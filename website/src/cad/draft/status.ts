@@ -3,6 +3,7 @@
  */
 import { draftNotesAudit, draftNotesLine } from "./agent-notes";
 import { draftFindingsLines } from "./notes-sort";
+import { radiusStatusLines } from "../w26pohyb/radius-label";
 import { tr } from "../i18n";
 import { colorLabel } from "./colors";
 import { boxUnion, emptyBox, isEmptyBox, type Box } from "./geom";
@@ -78,6 +79,7 @@ export function draftStatusText(model: DraftModel, session?: DraftSession | null
   // pravidla textu výkresu (vlna 23): řádky volného textu a odkazy s popisem celého výkresu, nálezy agenta / souboru
   out.push(draftNotesLine(model));
   out.push(...draftFindingsLines(draftNotesAudit(model))); // A14: nálezy utříděné po skupinách
+  out.push(...radiusStatusLines(model)); // N21-04
   if (s.selection.length) out.push(tr("Výběr: {0} ({1})", s.selection.length, s.selection.slice(0, 30).join(", ") + (s.selection.length > 30 ? " …" : "")));
   return out.join("\n");
 }

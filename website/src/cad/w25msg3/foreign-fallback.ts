@@ -10,11 +10,13 @@
  */
 import { tr } from "../i18n";
 import { hostAssets } from "../host-assets";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const originOf = (u: string): string | null => {
   try {
     return new URL(u).origin;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "foreign-fallback.originOf");
     return null;
   }
 };

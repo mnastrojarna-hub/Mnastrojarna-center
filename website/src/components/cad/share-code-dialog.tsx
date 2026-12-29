@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { Btn, Modal } from "./ui";
+import { QrPick } from "./qr-pick";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** otevře sdílený dokument podle zadaného kódu / odkazu; null = otevřeno (nebo se ptá na heslo), jinak text chyby */
@@ -43,8 +44,8 @@ export function ShareCodeField({
       live.current = false;
     };
   }, []);
-  const submit = async () => {
-    const text = code.trim();
+  const submit = async (from = code) => {
+    const text = from.trim();
     if (!text || busy) return;
     setBusy(true);
     setErr(null);
@@ -88,6 +89,14 @@ export function ShareCodeField({
       <button type="submit" disabled={!code.trim() || busy} className="rounded-md border border-[#d5dbe2] bg-white px-3 py-1.5 font-medium text-[#26303b] hover:border-brand/50 hover:text-brand disabled:opacity-50">
         {busy ? tr("Otevírám…") : tr("Otevřít")}
       </button>
+      <QrPick
+        paste
+        onError={setErr}
+        onText={(t) => {
+          setCode(t);
+          void submit(t);
+        }}
+      />
       {err && (
         <span role="alert" data-share-code-error className="w-full text-[12px] leading-snug text-brand">
           {err}
@@ -104,7 +113,7 @@ export function ShareCodeField({
 export function ShareCodeDialog({ initial, error, onOpen, onClose }: { initial?: string; error?: string; onOpen: OpenShareInput; onClose: () => void }) {
   return (
     <Modal title={tr("Otevřít sdílený dokument")} icon="share" tone="file" onClose={onClose} width="max-w-md" footer={<Btn onClick={onClose}>{tr("Zavřít")}</Btn>}>
-      <p className="mb-2 text-[12.5px] leading-relaxed text-[#26303b]">{tr("Zadejte kód, který vám odesílatel poslal (10 znaků, záleží na velikosti písmen), nebo vložte celý odkaz.")}</p>
+      <p className="mb-2 text-[12.5px] leading-relaxed text-[#26303b]">{tr("Zadejte kód, který vám odesílatel poslal (10 znaků, záleží na velikosti písmen), nebo vložte celý odkaz či obrázek QR kódu. Přijme se i odkaz do živé relace.")}</p>
       <ShareCodeField onOpen={onOpen} initial={initial} error={error} autoFocus id="mn-share-code-dialog" />
     </Modal>
   );

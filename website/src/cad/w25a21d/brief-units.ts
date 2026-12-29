@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 7 (A21, stopa a21d – nález N2 ověření kola 6): JEDNOTKY v zadání. Model MNCADu je v mm; zadání v cm / palcích
+ * Vlna 25 kolo 7 (A21, stopa a21d – nález N2 ověření kola 6): JEDNOTKY v zadání. Model MCADu je v mm; zadání v cm / palcích
  * se před čtením údajů převede na mm, jinak „Deska 8 × 5 × 1 cm“ s modelem 8 × 5 × 1 mm prošla jako SHODA (falešné HOTOVO)
  * a správný model 80 × 50 × 10 byl NESHODA.
  *

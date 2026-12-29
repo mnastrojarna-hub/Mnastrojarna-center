@@ -7,19 +7,19 @@
 //  6) upozornění „Zjednodušený náhled bez WebGL“ nezakrývá panel řezu (zavírací tlačítko jde stisknout),
 //  7) stará adresa obrázku přejmenované zakázky přesměruje na novou.
 // Spuštění: E2E_BASE=http://localhost:3305 node e2e/cad-viewport-fixes.e2e.cjs <složka pro výstupy>   (výchozí server :3100)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const CAD = BASE + '/cad';
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), t);
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), t);
 const start = async (p) => {
   await p.goto(CAD, { waitUntil: 'networkidle', timeout: 180000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 });
   await p.waitForTimeout(1200);
 };
 /** rozbor softwarového náhledu: počet pixelů modelu a jejich ohraničení */

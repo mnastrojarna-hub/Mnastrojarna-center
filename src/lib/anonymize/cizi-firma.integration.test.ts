@@ -12,7 +12,7 @@ import { buildForeignCompanyPdf } from "./__fixtures__/foreign-company-pdf.mjs";
 /**
  * Majitel 2. 11.: „výkresy, které jsou vedeny jako anonymizované, mají furt v hlavičce název firmy" ↔ lokální
  * Supabase (testovací AI AI_FAKE_ANON, migrace 20261103110000_anonymizace_v2_prepocet):
- *  - zakázka pro Strojmetal (CRM), v razítku BRISK Tábor a.s. + název jako křivky + Type3 + doložka + 2. list
+ *  - zakázka pro Fiktometal (CRM), v razítku MUSTR Tábor a.s. + název jako křivky + Type3 + doložka + 2. list
  *    → hotovo (detektor anon-v2.0), v kopii pro dodavatele žádná firma, technika a naše firma zůstanou,
  *  - výstupní kontrola najde zbylý název, který nejde smazat → kopie se nepoužije: jeden automatický pokus
  *    znovu, pak „selhalo" s důvodem (nic ke kontrole), dodavatel ji nedostane,
@@ -92,7 +92,7 @@ describe.skipIf(!LOCAL_ENABLED)("firma v razítku ≠ zákazník z CRM ↔ loká
   const vectorFor = (fx: Fx) => ({
     pages: [1, 2].map((p) => ({
       index: p, isDrawing: true, textLayerTrustworthy: true, titleBlock: { img: 0, x: 0, y: 0, w: 0, h: 0 }, redactLines: [], boxes: [], keep: [], customerStandard: [],
-      companies: fx.gone.filter((g) => g.page === p && /křivky|Type3/.test(g.label)).map((g) => ({ pt: g.box, role: "designer", form: /křivky|bez Unicode/.test(g.label) ? "curves" : "text", text: /křivky/.test(g.label) ? "KOVOTEX" : /bez Unicode/.test(g.label) ? "ALFAPLAST" : "HYDROTEK S.R.O." })),
+      companies: fx.gone.filter((g) => g.page === p && /křivky|Type3/.test(g.label)).map((g) => ({ pt: g.box, role: "designer", form: /křivky|bez Unicode/.test(g.label) ? "curves" : "text", text: /křivky/.test(g.label) ? "KOVOFIK" : /bez Unicode/.test(g.label) ? "ALFAPLAST" : "HYDROFIK S.R.O." })),
     })),
     confidence: 0.95,
   });
@@ -112,7 +112,7 @@ describe.skipIf(!LOCAL_ENABLED)("firma v razítku ≠ zákazník z CRM ↔ loká
     localSql("update automation_settings set mode = 'full', enabled = true where module = 'drawing_anonymize'");
     prevRedact = localSql("select redact::text from drawing_anon_settings where id = 1");
     localSql(`update drawing_anon_settings set redact = '${COMPANY_ONLY}'::jsonb where id = 1`);
-    const { data: c, error: ce } = await svc.from("customers").insert({ name: `E2E-CF ${STAMP} Strojmetal a.s.`, email: "nakup@strojmetal.cz", owner_id: salesId }).select("id").single();
+    const { data: c, error: ce } = await svc.from("customers").insert({ name: `E2E-CF ${STAMP} Fiktometal a.s.`, email: "nakup@fiktometal.test", owner_id: salesId }).select("id").single();
     if (ce) throw new Error(ce.message);
     customerId = (c as { id: string }).id;
     const { data: j, error } = await svc.from("orders").insert({ number: `Z-E2E-CF-${STAMP}`, title: "E2E cizí firma v razítku", source: "manual", status: "poptavka", customer_id: customerId, owner_id: salesId }).select("id").single();
@@ -153,22 +153,22 @@ describe.skipIf(!LOCAL_ENABLED)("firma v razítku ≠ zákazník z CRM ↔ loká
     for (const k of kept) expect(k.ink, k.label).toBeGreaterThan(0.05);
     // smazané texty (jen super admin) obsahují firmu z výkresu — v kopii ani v názvu souboru není
     const { data: texts } = await svc.from("drawing_anon_texts").select("text").eq("job_file_id", f.id as string);
-    expect(((texts ?? []) as { text: string }[]).map((t) => t.text).join("|")).toMatch(/BRISK/);
-    expect(String(r.anon_filename)).not.toMatch(/BRISK|KOVOTEX|HYDROTEK/i);
-    expect(Buffer.from(out).toString("latin1")).not.toMatch(/BRISK|Tabor|KOVOTEX|HYDROTEK|ALFAPLAST/);
+    expect(((texts ?? []) as { text: string }[]).map((t) => t.text).join("|")).toMatch(/MUSTR/);
+    expect(String(r.anon_filename)).not.toMatch(/MUSTR|KOVOFIK|HYDROFIK/i);
+    expect(Buffer.from(out).toString("latin1")).not.toMatch(/MUSTR|Tabor|KOVOFIK|HYDROFIK|ALFAPLAST/);
   });
 
   it("název v kopii zůstane (přes číslo výkresu, nejde vypálit) → kopie se nepoužije: 3 pokusy hned za sebou v JEDNOM běhu, pak selhalo s důvodem (nic ke kontrole, nic k naklikání)", async () => {
     const fx = await buildForeignCompanyPdf({ stamp: `${STAMP}B` });
     const dn = fx.kept.find((k) => k.label === "číslo výkresu")!;
-    // AI výstupní kontrola vidí „firmu" přes číslo výkresu (to se nikdy nevypálí) → neprošlo; BRISK už je termín
+    // AI výstupní kontrola vidí „firmu" přes číslo výkresu (to se nikdy nevypálí) → neprošlo; MUSTR už je termín
     // (z razítka) → stránka se znovu neprochází, celý pokus se opakuje (nová detekce)
     fake.setFakeAnonHandler((req) => {
       if (req.call === "vector") return vectorFor(fx);
       if (req.call !== "company_check") return null;
       const ov = req.images[0];
       const k = ov.s * (300 / 72);
-      return { items: [{ img: 0, x: Math.round(dn.box.x * k), y: Math.round(dn.box.y * k), w: Math.round(dn.box.w * k), h: Math.round(dn.box.h * k), text: "BRISK", role: "owner", form: "text" }] };
+      return { items: [{ img: 0, x: Math.round(dn.box.x * k), y: Math.round(dn.box.y * k), w: Math.round(dn.box.w * k), h: Math.round(dn.box.h * k), text: "MUSTR", role: "owner", form: "text" }] };
     });
     const f = await addFile(`BT-${STAMP}B.pdf`, fx.bytes);
     const o = await runQueue([f.id as string]);
@@ -184,7 +184,7 @@ describe.skipIf(!LOCAL_ENABLED)("firma v razítku ≠ zákazník z CRM ↔ loká
     expect(!d.ok && d.reason).toBe("failed");
     expect(r.anon_path).toBeNull();
     // jména z výkresu přežila opakování (cache se neresetuje celá — další pokus je má jako termíny od začátku)
-    expect((await cacheRow(fx.bytes))?.found ?? []).toEqual(expect.arrayContaining([expect.stringMatching(/BRISK/)]));
+    expect((await cacheRow(fx.bytes))?.found ?? []).toEqual(expect.arrayContaining([expect.stringMatching(/MUSTR/)]));
     const dbg = await debugOf(f.id as string);
     expect(dbg.map((e) => `${e.attempt}:${e.status}:${e.kind}`)).toEqual(["1:pending:company_leak", "2:pending:company_leak", "3:failed:decide"]);
     expect(dbg[0].error).toMatch(/zůstal název firmy/);

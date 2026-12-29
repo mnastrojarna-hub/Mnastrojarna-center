@@ -32,7 +32,9 @@ import type { DrawingIssue } from "./drawing-issues";
 import { annViewName, dimValue } from "./drawing-marks";
 import { CodedError } from "./engine/codes";
 import { tr } from "./i18n";
-import type { CadDoc, DrawingDoc } from "./types";
+import type { CadDoc, DrawingDoc, SheetChange } from "./types";
+import { diffViews, viewSigs, withViews } from "./w27vykres/view-changes";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type SheetBasis = NonNullable<DrawingDoc["basis"]>;
 
@@ -61,9 +63,10 @@ export function outdatedSheets(doc: CadDoc, id: ModelId = modelId(doc)): { idx: 
  * revize, ze které vznikl, není známa). Nic k doplnění = tentýž seznam.
  */
 export function stampBasis(doc: Pick<CadDoc, "kind"> & Partial<CadDoc>, drawings: DrawingDoc[], id?: ModelId): DrawingDoc[] {
-  if (doc.kind === "draft" || !drawings.some((s) => !s.basis)) return drawings;
-  const b = basisOf(id ?? modelId(doc as CadDoc));
-  return drawings.map((s) => (s.basis ? s : { ...s, basis: b }));
+  if (doc.kind === "draft") return drawings;
+  let b: SheetBasis | null = null;
+  const out = drawings.map((s) => withViews(s.basis ? s : { ...s, basis: (b ??= basisOf(id ?? modelId(doc as CadDoc))) })); // MG27-17: i rozměry pohledů
+  return out.some((s, i) => s !== drawings[i]) ? out : drawings;
 }
 
 /** osiřelé kóty: ruční kóty, jejichž geometrie (hrana, kružnice, vrcholy) v pohledu zanikla – kreslí se podle uložených bodů */
@@ -82,6 +85,8 @@ export type RecomputeResult = {
   outdated: Outdated | null;
   /** list se změnil (kóty nebo razítko přepočtu) */
   changed: boolean;
+  /** pohledy s jiným rozměrem nebo obrysem než při minulém přepočtu (MG27-17) */
+  views: SheetChange[];
 };
 
 /**
@@ -98,8 +103,9 @@ export function recomputeSheet(s: DrawingDoc, views: PlacedView[], id: ModelId, 
   const outdated = sheetOutdated(doc, s, id);
   const basisChanged = !s.basis || s.basis.sig !== id.sig || s.basis.rev !== id.rev;
   const changed = move.size > 0 || basisChanged;
-  const sheet: DrawingDoc = changed ? { ...s, annotations, basis: basisOf(id) } : s;
-  return { sheet, settled, orphans, outdated, changed };
+  const sigs = viewSigs(views);
+  const sheet: DrawingDoc = changed ? { ...s, annotations, basis: { ...basisOf(id), views: sigs } } : s;
+  return { sheet, settled, orphans, outdated, changed, views: outdated ? diffViews(s.basis?.views, sigs) : [] };
 }
 
 /** „a3 Ø10 H7 → Ø12 H7“ – kóta s hodnotou před a po přepočtu */
@@ -162,6 +168,8 @@ export function outdatedLine(s: Pick<DrawingDoc, "name">, od: Outdated, p: { mov
  */
 export function recomputeGate(doc: CadDoc, s: DrawingDoc, sheetName: string, views: PlacedView[], anns: DrawingDoc["annotations"], o?: Parameters<typeof annViewName>[1]): void {
   const p = pendingOf(views, anns);
+  // kóta, jejíž rameno jen dosedlo na geometrii (tatáž hodnota), není zastaralá – na listu je pravda (úhel z `dokótovat`)
+  p.moved = p.moved.filter((x) => dimLabel(x.ann, dimValue(views, settleDim(views, x.ann))) !== dimLabel(x.ann, x.was));
   if (p.moved.length) throw new CodedError("drawing.outdated", [sheetName, tr("export odmítnut – {0}", outdatedText(sheetName, sheetOutdated(doc, s), p.moved))], undefined, "error");
   const orph = orphanText(p.orphans, o);
   if (orph) throw new CodedError("drawing.dim-detached", [sheetName, tr("export odmítnut – {0}", orph)], undefined, "error");
@@ -185,7 +193,8 @@ export const modelChanges = {
     for (const f of [...subs]) {
       try {
         f(e);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "drawing-recompute.emit");
         /* posluchač nesmí shodit aplikaci */
       }
     }

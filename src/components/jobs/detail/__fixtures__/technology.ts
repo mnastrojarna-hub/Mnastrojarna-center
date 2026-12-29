@@ -3,9 +3,9 @@ import type { JobItem } from "@/lib/jobs/types";
 import type { JobOperation } from "@/lib/jobs/production-types";
 import type { PurchaseOrderView, SupplierQuoteView } from "@/lib/jobs/purchasing-types";
 
-export const NOVAK = { id: "s-novak", name: "Frézy Novák s.r.o." };
-export const TEPKAL = { id: "s-tepkal", name: "TepKal s.r.o." };
-export const HRUBY = { id: "s-hruby", name: "Kovoobrábění Hrubý s.r.o." };
+export const NOVAK = { id: "s-novak", name: "Frézy Fikták s.r.o." };
+export const TEPVZOR = { id: "s-tepvzor", name: "TepVzor s.r.o." };
+export const CVICNY = { id: "s-cvicny", name: "Kovoobrábění Cvičný s.r.o." };
 
 /** RRRR-MM-DD posunuté o n dní. */
 export function addDays(iso: string, n: number): string {

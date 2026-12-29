@@ -22,7 +22,7 @@ export async function briefOp(ctx: OpCtx, text: string, amend?: boolean): Promis
   if (amend) return (await import("../w25a21j/amend-op")).amendOp(ctx, job, text); // kolo 13 (a21j): doplněk zadání
   const nums = [...new Set(numbersOf(text).filter((v) => v > 0))];
   // bez zakázky (i přehrání deníku v čisté relaci – doklad původu) se zadání jen přečte: deník není, předat bez zakázky nikdy HOTOVO
-  if (!job) return sayKv(ctx, kv([["brief", nums.length], ["job", "none"]]), tr('ℹ zadání bez zakázky se s ničím neporovná – patří do zakázky (deník): zakázka začít model "název" (CLI mncad start), pak zadání "…"'));
+  if (!job) return sayKv(ctx, kv([["brief", nums.length], ["job", "none"]]), tr('ℹ zadání bez zakázky se s ničím neporovná – patří do zakázky (deník): zakázka začít model "název" (CLI mcad start), pak zadání "…"'));
   const disc = briefAllowsDiscretion([text]);
   const units = (await import("../w25a21d/brief-normalize")).briefNormalize(text).units; // kolo 7 (a21d): cm / palce → mm
   sayKv(ctx, kv([["brief", nums.length], ["discretion", disc ? 1 : 0], ["job", job.id]]),
@@ -70,7 +70,8 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   (await import("../w25a21m/brief-vague")).vagueVerdict(verdict, briefs, amends.map((a) => a.text), !!doc.refList); // kolo 15 (a21m): věta bez rozpoznané změny; kolo 17 (verd): příloha jen s předlohou
   (await import("../w25a21n/change-open")).openChangeVerdict(verdict, briefs); // kolo 16b (a21n): slovo změny bez rozpoznané hodnoty
   (await import("../w25a21m/pocket-depth")).dropReadPocketSentences(verdict, briefs); // kolo 15 (a21m): změnu hloubky kapsy nese nález kapsy
-  (await import("../w25a21i/brief-named")).namedVerdict(verdict, briefs); // kolo 12 (a21i): Hirth, drážkování, rýhování… = K POTVRZENÍ
+  (await import("../w25a21i/brief-named")).namedVerdict(verdict, briefs, doc); // kolo 12 (a21i): Hirth, drážkování, rýhování… = K POTVRZENÍ
+  (await import("../w26m1/pocet-prvku")).repeatVerdict(verdict, briefs, doc); // vlna 26 (M1): „16 lopatek“ bez lopatek v modelu
   (await import("../w25pravda18/hook")).pravdaVerdict(verdict, { briefs, doc, mc, model, prodSheet: _prodSheet, sourceNums }); // kolo 18 (pravda): každá hodnota má zdroj
   const changeSum = (await import("../w25verd17/amend-revision")).amendSummary(amends, bd.changeDiff, log?.later.length ?? 0); // kolo 17 (verd, AG17-08)
   return { rows: out, verdict, ...(changes.length ? { changes } : {}), briefs, ...(changeSum.n ? { changeSum } : {}) };

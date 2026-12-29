@@ -9,7 +9,7 @@
  *
  * Paměť: vlákno hlásí po každé operaci haldu WASM (`HEAPU8`/`wasmMemory`), haldu JS vlákna a RSS procesu. Během
  * dlouhého volání jádra hlídač každých 200 ms čte velikost haldy WASM ze sdílené paměti (háček `grow` ve vlákně,
- * `node-shims.ts`) a v `mncad run` (jedno vlákno) i RSS procesu; nad `--max-mem` → `run.memory`. V `mncad serve` (víc
+ * `node-shims.ts`) a v `mcad run` (jedno vlákno) i RSS procesu; nad `--max-mem` → `run.memory`. V `mcad serve` (víc
  * vláken v jednom procesu) se limit vztahuje na vlákno: halda WASM + halda JS vlákna; halda JS má navíc V8
  * `resourceLimits` (přetečení = `ERR_WORKER_OUT_OF_MEMORY` → `run.memory`).
  */
@@ -26,15 +26,19 @@ import { EXPORT_PHASES, exportPhaseText } from "../engine/export-phases";
 import type { DoneFile, FromJob, JobInit, JobRequest, Mem, SelftestResult, ToJob } from "./job";
 import type { RunStamp } from "../engine/run-queue";
 import { interruptedState, type RunSnap } from "../w25cli16/run-snapshot";
+import { retryMemoryHint } from "../w25vykres19/mem-budget";
+import { freeMemoryMB, machineStarved } from "../w26pohyb/mem-start";
 import { stallDetail } from "../w25pravda19/timeout-detail";
+import { nextDeadline } from "../w27limity/auto-limits";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 /** počet řádků skriptu (koncový konec řádku netvoří další řádek) */
 export const scriptLines = (text: string): number => (text ? text.replace(/\r?\n$/, "").split(/\r?\n/).length : 0);
 
-/** značka vlákna běhu ve `workerData` (shodně s `JobInit["mncad"]`) */
-export const JOB_TAG: JobInit["mncad"] = "mncad-job";
+/** značka vlákna běhu ve `workerData` (shodně s `JobInit["mcad"]`) */
+export const JOB_TAG: JobInit["mcad"] = "mcad-job";
 
-/** zásah hlídače; `cancelled` = zrušení úlohy `mncad serve` (`DELETE /run/<id>`, vlna 22 bod 12) */
+/** zásah hlídače; `cancelled` = zrušení úlohy `mcad serve` (`DELETE /run/<id>`, vlna 22 bod 12) */
 export type Interruption = "timeout" | "memory" | "crash" | "interrupted" | "cancelled";
 export type Outcome =
   | { kind: "done"; report: RunReport; files: DoneFile[]; session?: Uint8Array }
@@ -43,7 +47,7 @@ export type Outcome =
   | { kind: "failed"; error: string };
 
 export const INTERRUPTION_CODE: Record<Interruption, Code> = { timeout: "run.timeout", memory: "run.memory", crash: "run.crash", interrupted: "run.interrupted", cancelled: "run.cancelled" };
-/** kód ukončení zásahu hlídače (i `mncad selftest`) */
+/** kód ukončení zásahu hlídače (i `mcad selftest`) */
 export const INTERRUPTION_EXIT: Record<Interruption, number> = { crash: 4, timeout: 5, memory: 6, interrupted: 130, cancelled: 130 };
 
 /**
@@ -97,22 +101,25 @@ export type ThreadEvent =
   | { t: "op-start"; line: number | null; op: string; at: number }
   | { t: "op-end"; line: number | null; op: string; ms: number; mem: Mem; /** kolo 18 (obejit, OB18-09): nové záznamy operace – průběžný zápis běhu */ entries?: readonly { level: string; code?: string; line: number | null; text: string; data?: unknown }[] }
   | { t: "progress"; op: string; index?: number; total?: number; name?: string; phase?: string }
+  | { t: "note"; text: string }
   | { t: "dead"; reason: string };
 
 export type ThreadOptions = {
-  /** soubor svazku (`import.meta.url` v `mncad.mjs`) – vlákno spustí tentýž soubor */
+  /** soubor svazku (`import.meta.url` v `mcad.mjs`) – vlákno spustí tentýž soubor */
   entry: string | URL;
-  init: Omit<JobInit, "mncad">;
+  init: Omit<JobInit, "mcad">;
   /** limit paměti MB (0 = bez limitu) */
   maxMemMB: number;
-  /** `mncad run`: hlídat i RSS celého procesu (jediné vlákno) */
+  /** `mcad run`: hlídat i RSS celého procesu (jediné vlákno) */
   rssGuard?: boolean;
   onEvent?: (e: ThreadEvent) => void;
+  /** volná paměť stroje (MB) – v testech podvržená */
+  freeMB?: () => number;
   /** interval čtení RSS (ms) */
   pollMs?: number;
   /**
    * výstup vlákna na konzoli (knihovny, emscripten): stdout CLI patří jen protokolu / JSON, proto se výpisy vlákna nikdy
-   * nemíchají do stdout – bez obsluhy se zahodí, `mncad run --progress` je pošle na stderr
+   * nemíchají do stdout – bez obsluhy se zahodí, `mcad run --progress` je pošle na stderr
    */
   onConsole?: (text: string) => void;
 };
@@ -122,6 +129,8 @@ export type RunCall = {
   deadline: number | null;
   /** limit v sekundách pro text hlášky */
   timeoutSec: number;
+  /** W27: mez bez volby `--timeout` se posouvá, dokud výpočet postupuje (poslední posun < timeoutSec); nejpozdější konec (ms od epochy) */
+  extendTo?: number;
   /** jazyk hlášek hlídače */
   lang: CadLang;
 };
@@ -142,6 +151,8 @@ export type Current = {
   progress?: { op: string; index?: number; total?: number; name?: string; mesh?: boolean };
   /** kolo 19 (N19-05): čas posledního posunu průběhu – do ✗ zásahu „od posledního posunu průběhu N s“ */
   progressAt?: number;
+  /** W27: poslední známka postupu (začátek nebo konec operace, posun průběhu) – řídí prodloužení meze */
+  movedAt?: number;
   peak: number;
   t0: number;
   /** identita běhu z vlákna (id + revize vstupu) – i do protokolu přerušeného běhu */
@@ -163,6 +174,8 @@ export function trackProgress(c: Pick<Current, "phase" | "progress">, m: { op: s
     return;
   }
   if (!c.phase) c.phase = { op: m.op, phase: "model" };
+  // vlna 27: dvojice jedné polohy nepřepíšou, kolikátá poloha pohybu se počítá
+  if (c.progress?.op === "asm:motion" && /^(?:interference|clearance|clashDetail|process)$/.test(m.op)) return;
   c.progress = { op: m.op, index: m.index, total: m.total, name: m.name, ...(m.phase === "mesh" ? { mesh: true } : {}) };
 }
 
@@ -176,13 +189,17 @@ export function phaseInfo(c: Pick<Current, "phase" | "progress">): { phase: stri
   const p = c.progress;
   const count = p?.total ? `${Math.min((p.index ?? 0) + 1, p.total)}/${p.total}` : "";
   const progress = p ? (p.mesh ? `${p.op}: mesh` : count ? `${p.op} ${count}${p.name ? ` ${p.name}` : ""}` : "") : "";
+  if (p?.op === "asm:motion") return { phase: c.phase.phase, progress, text: tr(" ({0} {1})", p.name ?? "", count) };
+  // vlna 26 N20-08: přesná kontrola tělesa hlásí prověřené plochy
+  const exact = !!count && (p?.op === "validity" || p?.op === "exportStats");
+  if (exact) return { phase: c.phase.phase, progress, text: tr(" (přesná kontrola: plocha {0})", count) };
   const step = p?.mesh ? tr("síť modelu") : count;
   const what = exportPhaseText(c.phase.phase, fmt);
   return { phase: c.phase.phase, ...(progress ? { progress } : {}), text: tr(" (ve fázi: {0})", step ? `${what}, ${step}` : what) };
 }
 
 /**
- * Jedno vlákno běhu. `mncad run`: jedno vlákno, jeden běh, pak `close()`. `mncad serve`: vlákno připnuté k relaci, víc
+ * Jedno vlákno běhu. `mcad run`: jedno vlákno, jeden běh, pak `close()`. `mcad serve`: vlákno připnuté k relaci, víc
  * běhů za sebou (MemoryWorkspace i mezipaměti jádra žijí ve vlákně), ukončí se po nečinnosti, limitu nebo pádu.
  */
 export class JobThread {
@@ -209,8 +226,8 @@ export class JobThread {
       this.readyResolve = res;
       this.readyReject = rej;
     });
-    this.ready.catch(() => undefined);
-    const init: JobInit = { mncad: JOB_TAG, ...o.init, memSab: this.memView.buffer as SharedArrayBuffer };
+    this.ready.catch((bug0) => quiet(bug0, "watchdog", undefined));
+    const init: JobInit = { mcad: JOB_TAG, ...o.init, memSab: this.memView.buffer as SharedArrayBuffer, entry: String(o.entry), maxMemMB: o.maxMemMB };
     this.worker = new Worker(o.entry instanceof URL ? o.entry : new URL(o.entry), {
       workerData: init,
       // halda JS vlákna – přetečení je ERR_WORKER_OUT_OF_MEMORY (→ run.memory); WASM V8 limity nepokrývají
@@ -244,12 +261,24 @@ export class JobThread {
     return this.terminating;
   }
 
+  private polls = 0;
+  /** běh zastavila docházející paměť stroje, ne `--max-mem` */
+  private starved: { freeMB: number; usedMB: number } | null = null;
+
   private pollMem() {
     if (this.dead) return;
     const wasm = this.wasmMB;
     const rss = this.o.rssGuard ? process.memoryUsage.rss() / 1048576 : 0;
     const used = this.o.rssGuard ? Math.max(rss, wasm) : wasm + this.lastMem.jsMB;
     if (this.cur) this.cur.peak = Math.max(this.cur.peak, used);
+    // vlna 26 (M1, N19-04): paměť stroje berou i jiné programy – zastavit dřív, než běh zabije systém (kód 137, bez hlášky)
+    if (this.o.rssGuard && this.cur && ++this.polls % 3 === 0) {
+      const free = (this.o.freeMB ?? freeMemoryMB)();
+      if (machineStarved(free, used)) {
+        this.starved = { freeMB: free, usedMB: Math.round(used) };
+        return void this.kill("memory", `rss ${Math.round(rss)} MB, machine free ${free} MB`);
+      }
+    }
     if (this.o.maxMemMB > 0 && used > this.o.maxMemMB) void this.kill("memory", this.o.rssGuard && rss >= wasm ? `rss ${Math.round(rss)} MB` : `wasm ${wasm} MB + js ${this.lastMem.jsMB} MB`);
   }
 
@@ -281,6 +310,7 @@ export class JobThread {
       if (m.t === "failed") this.selftestWait.get(m.id)?.(new Error(m.error));
       return;
     }
+    if (m.t === "op-start" || m.t === "op-end" || m.t === "progress") c.movedAt = Date.now();
     switch (m.t) {
       case "op-start":
         c.inFlight = { line: m.line, op: m.op, at: Date.now() };
@@ -302,6 +332,7 @@ export class JobThread {
       case "progress":
         trackProgress(c, m);
         c.progressAt = Date.now();
+        if (m.note) this.o.onEvent?.({ t: "note", text: m.note });
         this.o.onEvent?.({ t: "progress", op: m.op, index: m.index, total: m.total, name: m.name, ...(m.phase ? { phase: m.phase } : {}) });
         break;
       case "snap":
@@ -344,17 +375,20 @@ export class JobThread {
     for (const e of c.entries) rb.add(e);
     for (const op of c.ops) rb.op(op.line, op.op, op.ms);
     const line = c.inFlight?.line ?? null;
+    const starved = kind === "memory" ? this.starved : null;
+    const head = starved ? tr("stroji docházela paměť (volných {0} MB, běh používal {1} MB) – běh se zastavil sám, jinak by ho ukončil systém bez hlášky (kód 137)", starved.freeMB, starved.usedMB) : null;
+    const more = starved ? tr(" – ukončete jiné výpočty, pouštějte je po jednom (mcad davka) a běh zopakujte") : kind === "memory" && this.o.maxMemMB ? retryMemoryHint(this.o.maxMemMB, c.peak, freeMemoryMB()) : "";
     const args = kind === "timeout" ? [c.call.timeoutSec] : kind === "memory" ? [this.o.maxMemMB] : kind === "crash" ? [detail] : [];
     // poslední fáze a průběh rozpracované operace: „časový limit 10 s vypršel (ve fázi: přestavba modelu, 2/2)“ + data.phase /
     // data.progress (vlna 22 kolo 6, bod 22h – dřív jen op a detail, nebylo vidět, co běželo)
     const where = phaseInfo(c);
-    const sess = c.req.out.kind === "dir" ? `${c.req.out.dir.replace(/[\\/]+$/, "")}/session.mncad-ws` : "session.mncad-ws";
+    const sess = c.req.out.kind === "dir" ? `${c.req.out.dir.replace(/[\\/]+$/, "")}/session.mcad-ws` : "session.mcad-ws";
     // kolo 19 (N19-05): poslední operace, čas v ní, od posledního posunu, poslední použitelný soubor
     const stall = kind === "crash" ? null : stallDetail(c, Date.now(), sess);
     rb.code(INTERRUPTION_CODE[kind], {
       line,
       args,
-      ...(where || stall ? { text: `${codeText(INTERRUPTION_CODE[kind], ...args)}${where?.text ?? ""}${stall?.text ?? ""}` } : {}),
+      ...(where || stall || more ? { text: `${head ?? codeText(INTERRUPTION_CODE[kind], ...args)}${where?.text ?? ""}${stall?.text ?? ""}${more}` } : {}),
       data: { op: c.inFlight?.op ?? null, detail, ...(where ? { phase: where.phase, ...(where.progress ? { progress: where.progress } : {}) } : {}), ...(stall ? { stall: stall.data } : {}) },
     });
     rb.memory(c.peak);
@@ -364,7 +398,7 @@ export class JobThread {
     const files = c.files.map((f) => ({ ...f, run: "fail" as const }));
     // kolo 16 (CLI16-03): J a P i po zásahu (dokument ze snímku), Σ docs = dokument snímku, P = jak pokračovat (--resume)
     const docs = c.snap ? [{ ref: "d0", name: c.snap.doc.name, kind: c.snap.doc.kind ?? "part", main: true }] : [];
-    return interruptedState(rb.finish({ docs, files, ms: Date.now() - c.t0 }), c.snap, c.req.script, !!c.req.resume, sess);
+    return interruptedState(rb.finish({ docs, files, ms: Date.now() - c.t0 }), c.snap, c.req.script, !!c.req.resume, sess, kind === "crash");
   }
 
   /** zásah hlídače: ukončí vlákno (přeruší i běžící volání WASM) a uzavře běžící požadavek */
@@ -377,7 +411,7 @@ export class JobThread {
     // čekající selftest se dozví důvod zásahu (ne „exit code 1“ z terminate)
     for (const w of this.selftestWait.values()) w(new Error(`${INTERRUPTION_CODE[kind]}: ${detail}`));
     this.selftestWait.clear();
-    await this.worker.terminate().catch(() => undefined);
+    await this.worker.terminate().catch((bug0) => quiet(bug0, "watchdog.kill", undefined));
   }
 
   private die(kind: Interruption, detail: string) {
@@ -404,7 +438,14 @@ export class JobThread {
         this.finish({ kind: this.terminating ?? "crash", report: report!, detail: this.deadReason });
         return;
       }
-      if (call.deadline !== null) c.timer = setTimeout(() => void this.kill("timeout", `${call.timeoutSec} s`), Math.max(0, call.deadline - Date.now()));
+      const arm = (at: number) => {
+        c.timer = setTimeout(() => {
+          const next = nextDeadline(call, Math.max(c.t0, c.movedAt ?? 0), Date.now());
+          if (next !== null && this.cur === c) return arm(next);
+          void this.kill("timeout", `${call.timeoutSec} s`);
+        }, Math.max(0, at - Date.now()));
+      };
+      if (call.deadline !== null) arm(call.deadline);
       this.ready.then(
         () => {
           if (this.cur !== c) return;
@@ -412,12 +453,12 @@ export class JobThread {
           const msg: ToJob = { t: "run", id: c.id, req };
           this.worker.postMessage(msg);
         },
-        () => undefined,
+        (bug0) => quiet(bug0, "watchdog.run", undefined),
       );
     });
   }
 
-  /** `mncad selftest` ve vlákně (jádro, písma, odkaz, smoke test příkladů); limit času = zásah hlídače (kód 5) */
+  /** `mcad selftest` ve vlákně (jádro, písma, odkaz, smoke test příkladů); limit času = zásah hlídače (kód 5) */
   async selftest(timeoutMs: number): Promise<SelftestResult> {
     await this.ready;
     const id = ++seq;
@@ -438,7 +479,7 @@ export class JobThread {
     return this.kill("interrupted", "SIGINT");
   }
 
-  /** zrušení běžící úlohy klientem (`mncad serve` `DELETE /run/<id>`): ✗ run.cancelled, vlákno se ukončí */
+  /** zrušení běžící úlohy klientem (`mcad serve` `DELETE /run/<id>`): ✗ run.cancelled, vlákno se ukončí */
   cancel(): Promise<void> {
     return this.kill("cancelled", "cancel");
   }
@@ -452,7 +493,8 @@ export class JobThread {
     try {
       const msg: ToJob = { t: "close" };
       this.worker.postMessage(msg);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "watchdog.close");
       /* vlákno už neběží */
     }
     const t = setTimeout(() => void this.worker.terminate(), 2000);

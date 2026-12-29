@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { b64ToBytes, blobId, blobOf, blobRefsIn, bytesToB64, dataBytes, docDataBytes, embedBlobs, internBlobs, isBlobRef, MissingBlob, missingBlobFiles, missingBlobs, putBlob, type SavedDoc } from "./blobs";
-import { fatalKernelText, isFatalKernelError, isOutOfMemory } from "./kernel-errors";
+import { fatalKernelText, isKernelLoadError, isFatalKernelError, isOutOfMemory } from "./kernel-errors";
 import type { CadDoc } from "./types";
 
 const bytes = (n: number, seed = 1) => {
@@ -33,7 +33,7 @@ describe("úložiště dat importů podle otisku", () => {
     expect([...blobRefsIn(msg)].sort()).toEqual([r1, r2].sort());
   });
 
-  it("otevření starého .mncad (base64 v prvku) → odkaz; uložení → mapa blobs (každá data jednou) → zpět shodně", () => {
+  it("otevření starého .mcad (base64 v prvku) → odkaz; uložení → mapa blobs (každá data jednou) → zpět shodně", () => {
     const raw = bytes(200_000, 7);
     const b64 = bytesToB64(raw);
     const doc = part(b64);
@@ -70,9 +70,9 @@ describe("úložiště dat importů podle otisku", () => {
     expect(embedBlobs({ ...d, features: [] }).underlays).toBeUndefined();
   });
 
-  it("modely vložené do výkresu (.mncad této verze s mapou blobs): otevření, uložení i kontrola chybějících dat je zahrnují", () => {
+  it("modely vložené do výkresu (.mcad této verze s mapou blobs): otevření, uložení i kontrola chybějících dat je zahrnují", () => {
     const raw = bytes(30_000, 11);
-    // vložený model = .mncad uložený touto verzí (data v mapě blobs), převedený při vložení na odkazy
+    // vložený model = .mcad uložený touto verzí (data v mapě blobs), převedený při vložení na odkazy
     const model = internBlobs(JSON.parse(JSON.stringify(embedBlobs(internBlobs(part(bytesToB64(raw)))))) as CadDoc);
     const ref = (model.features[0] as { data: string }).data;
     expect(isBlobRef(ref)).toBe(true);
@@ -94,6 +94,19 @@ describe("úložiště dat importů podle otisku", () => {
     expect(missingBlobs(lost)).toEqual(["mnblob:00000000feedbeefzz"]);
     expect(missingBlobFiles(lost)).toEqual(["a.step"]);
   });
+  it("díl vložený jako těleso (prvek s vlastním dokumentem): data importu se uloží jednou a po otevření sedí", () => {
+    const raw = bytes(30_000, 13);
+    const inner = internBlobs(part(bytesToB64(raw)));
+    const ref = (inner.features[0] as { data: string }).data;
+    const host: CadDoc = { ...part("x"), features: [{ id: "e", name: "Vložený díl", type: "ext", ext: "body.insert", data: { title: "P", doc: inner } }] };
+    expect(docDataBytes(host)).toBe(raw.length);
+    const saved = embedBlobs(host) as SavedDoc;
+    expect(Object.keys(saved.blobs ?? {})).toEqual([ref.slice(7)]);
+    const dataOf = (d: CadDoc) => (((d.features[0] as unknown as { data: { doc: CadDoc } }).data.doc.features[0] as { data: string }).data);
+    expect(dataOf(internBlobs(JSON.parse(JSON.stringify(saved))))).toBe(ref);
+    expect(b64ToBytes(dataOf(embedBlobs(host, { inline: true })))).toEqual(raw);
+  });
+
   it("chybějící data: seznam a srozumitelná chyba", () => {
     const d = part("mnblob:00000000deadbeefzz");
     expect(missingBlobs(d)).toEqual(["mnblob:00000000deadbeefzz"]);
@@ -110,6 +123,10 @@ describe("pád jádra (WASM)", () => {
     expect(isFatalKernelError(new Error("Soubor STEP je neúplný"))).toBe(false);
     expect(isOutOfMemory("Aborted(OOM)")).toBe(true);
     expect(fatalKernelText("Aborted(OOM)")).toMatch(/došla paměť/);
+    const net = "Aborted(NetworkError: Failed to execute 'send' on 'XMLHttpRequest': Failed to load 'https://x/replicad_single.wasm')";
+    expect(fatalKernelText(net)).toMatch(/připojení k internetu/);
+    expect(fatalKernelText(net)).not.toMatch(/poškozený/);
+    expect(isKernelLoadError("Aborted(OOM)")).toBe(false);
     expect(fatalKernelText("memory access out of bounds")).toMatch(/spadlo .*spuštěno znovu/);
   });
 });

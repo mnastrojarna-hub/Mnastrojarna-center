@@ -16,7 +16,7 @@ import type { BatchApplyState, BatchReviewModel, BatchSortModel, DocExtractSumma
 
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
 const FIXTURES = path.resolve(process.cwd(), "src/lib/jobs/__fixtures__/capture");
-const STROJMETAL = "d2000000-0000-0000-0000-000000000001";
+const FIKTOMETAL = "d2000000-0000-0000-0000-000000000001";
 
 function loadEnv(): Record<string, string> {
   const file = path.resolve(process.cwd(), ".local-supabase/env");
@@ -186,7 +186,7 @@ describe.skipIf(!ENABLED)("Dávkové focení ↔ lokální Supabase", () => {
     env = loadEnv();
     process.env.NEXT_PUBLIC_SUPABASE_URL = env.NEXT_PUBLIC_SUPABASE_URL;
     process.env.SUPABASE_SECRET_KEY = env.SUPABASE_SECRET_KEY;
-    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-strojmetal.json");
+    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-fiktometal.json");
     db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
     const { data: profiles } = await db.from("profiles").select("id, email, full_name, role");
     const by = (email: string) => (profiles ?? []).find((p) => p.email === email)!;
@@ -198,7 +198,7 @@ describe.skipIf(!ENABLED)("Dávkové focení ↔ lokální Supabase", () => {
   }, 30_000);
 
   afterAll(async () => {
-    const ids = [...jobIds].filter((id) => id !== STROJMETAL);
+    const ids = [...jobIds].filter((id) => id !== FIKTOMETAL);
     const { data: own } = await db.from("orders").select("id").in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]).gte("created_at", startedAt);
     const created = ((own ?? []) as { id: string }[]).map((r) => r.id);
     if (created.length) {
@@ -209,7 +209,7 @@ describe.skipIf(!ENABLED)("Dávkové focení ↔ lokální Supabase", () => {
       await db.from("orders").delete().in("id", created);
     }
     await db.from("drawings").delete().in("drawing_number", ["4711-02", "4711-03", "9999-77"]).gte("created_at", startedAt);
-    await db.from("customers").delete().in("ico", ["27654320", "27654321"]).gte("created_at", startedAt);
+    await db.from("customers").delete().in("ico", ["99101220", "99101221"]).gte("created_at", startedAt);
     await db.from("customers").delete().like("name", `${TAG}%`);
     await db.from("orders").delete().like("number", `${TAG}%`);
     // záznamy auditu o smazání vlastních testovacích řádků (20k zákazníků, 5k zakázek) — audit nezaplevelit
@@ -268,7 +268,7 @@ describe.skipIf(!ENABLED)("Dávkové focení ↔ lokální Supabase", () => {
     const dlId = active.find((d) => d.type === "dodaci_list_my")!.id;
     const dls = rv.initial.docs[dlId];
     expect(dls.kind === "business" && dls.state.confirmDelivered).toBe(true);
-    expect(g.model.customerMatch?.id).toBe(STROJMETAL);
+    expect(g.model.customerMatch?.id).toBe(FIKTOMETAL);
 
     const res = await apply(batch.captureId, rv.initial);
     expect(res.status, JSON.stringify({ failed: res.docs.filter((d) => !d.ok), pending: res.pending, error: res.error })).toBe("done");
@@ -299,7 +299,7 @@ describe.skipIf(!ENABLED)("Dávkové focení ↔ lokální Supabase", () => {
     expect(model.order_item_id).toBe(drawingFile.order_item_id);
     expect(jf.every((f) => f.capture_id === batch.captureId)).toBe(true);
     const { data: dr } = await db.from("drawings").select("*").eq("drawing_number", "4711-02").eq("revision", "B").maybeSingle();
-    expect(dr).toMatchObject({ storage_bucket: "job-files", job_id: jobId, customer_id: STROJMETAL, job_file_id: drawingFile.id });
+    expect(dr).toMatchObject({ storage_bucket: "job-files", job_id: jobId, customer_id: FIKTOMETAL, job_file_id: drawingFile.id });
     expect(model.drawing_id).toBe((dr as { id: string }).id);
     const { data: sq } = await db.from("supplier_quotes").select("*, items:supplier_quote_items!supplier_quote_id(*)").eq("job_id", jobId);
     expect(sq).toHaveLength(1);
@@ -307,7 +307,7 @@ describe.skipIf(!ENABLED)("Dávkové focení ↔ lokální Supabase", () => {
     expect(sq![0].items).toHaveLength(2);
     expect(sq![0].file_id).toBe(jf.find((f) => f.kind === "naceneni")!.id);
     const { data: job } = await db.from("orders").select("status, invoice_number, delivery_note_number, delivery_note_confirmed_at, customer_id, capture_key").eq("id", jobId).single();
-    expect(job).toMatchObject({ status: "fakturovano", invoice_number: "FV-E2E-1", delivery_note_number: "DL-E2E-1", customer_id: STROJMETAL, capture_key: `${batch.captureId}:${g.key}` });
+    expect(job).toMatchObject({ status: "fakturovano", invoice_number: "FV-E2E-1", delivery_note_number: "DL-E2E-1", customer_id: FIKTOMETAL, capture_key: `${batch.captureId}:${g.key}` });
     expect(job!.delivery_note_confirmed_at).toBeTruthy();
     const { data: ev } = await db.from("job_events").select("type, message, actor_id, data").eq("job_id", jobId);
     expect((ev ?? []).every((e) => e.actor_id === admin.id)).toBe(true);
@@ -356,7 +356,7 @@ describe.skipIf(!ENABLED)("Dávkové focení ↔ lokální Supabase", () => {
     const ids = res.groups.map((g) => g.jobId!);
     const { data } = await db.from("orders").select("id, customer:customers!customer_id(name, ico)").in("id", ids);
     const icos = ((data ?? []) as unknown as { customer: { ico: string } }[]).map((r) => r.customer.ico).sort();
-    expect(icos).toEqual(["27654320", "45274649"]);
+    expect(icos).toEqual(["99101220", "99100649"]);
     expect(res.groups.find((g) => g.customerName?.startsWith("Kovo"))?.customerCreated).toBe(true);
   }, 120_000);
 
@@ -521,7 +521,7 @@ describe.skipIf(!ENABLED)("Dávkové focení ↔ lokální Supabase", () => {
     h.user = worker;
     h.aiForAll = true;
     try {
-      const { data: j } = await db.from("orders").insert({ number: `${TAG}-NAK`, title: `${TAG} nákup`, status: "naceneni", customer_id: STROJMETAL } as never).select("id").single();
+      const { data: j } = await db.from("orders").insert({ number: `${TAG}-NAK`, title: `${TAG} nákup`, status: "naceneni", customer_id: FIKTOMETAL } as never).select("id").single();
       const jobId = (j as { id: string }).id;
       jobIds.add(jobId);
       const batch = await analyze([await upload(`${TAG}__nabidka_dodavatel.png`, png(30), "image/png")]);
@@ -634,7 +634,7 @@ describe.skipIf(!ENABLED)("Dávkové focení ↔ lokální Supabase", () => {
       const { error } = await db.from("customers").insert(customers.slice(i, i + 2000) as never);
       expect(error).toBeNull();
     }
-    const jobs = Array.from({ length: 5000 }, (_, i) => ({ number: `${TAG}-J${i}`, title: `Zakázka ${i}`, status: "poptavka", customer_id: STROJMETAL }));
+    const jobs = Array.from({ length: 5000 }, (_, i) => ({ number: `${TAG}-J${i}`, title: `Zakázka ${i}`, status: "poptavka", customer_id: FIKTOMETAL }));
     for (let i = 0; i < jobs.length; i += 1000) {
       const { error } = await db.from("orders").insert(jobs.slice(i, i + 1000) as never);
       expect(error).toBeNull();

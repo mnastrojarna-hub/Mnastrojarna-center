@@ -14,7 +14,7 @@ export type RefState = {
   /** poznámka importu DWG / DXF (co se převedlo, co ne) */
   note: string;
   version?: string;
-  /** poslední výsledky (pro window.mncad.reference) */
+  /** poslední výsledky (pro window.mcad.reference) */
   lastCompare?: RefCompare;
   lastDims?: RefDimCheck[];
 };
@@ -33,7 +33,7 @@ export const referenceStore = {
   delete(id: string) {
     states.delete(id);
   },
-  /** strukturovaný výsledek posledního příkazu předlohy (window.mncad.reference) */
+  /** strukturovaný výsledek posledního příkazu předlohy (window.mcad.reference) */
   setLast(d: unknown) {
     lastData = d;
   },

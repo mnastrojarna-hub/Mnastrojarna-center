@@ -52,7 +52,7 @@ export async function gatherTerms(db: unknown, input: { jobId: string | null; se
   const custom = [...input.settings.extraTerms];
   const crm: string[] = [];
   const drawing: string[] = [];
-  /** Názvy firem → i jednotlivá výrazná slova („STROJMETAL" z „Strojmetal Aluminium Forging s.r.o."). */
+  /** Názvy firem → i jednotlivá výrazná slova („FIKTOMETAL" z „Fiktometal Aluminium Forging s.r.o."). */
   const crmCompanies: string[] = [];
   if (input.jobId && input.settings.includeCrmCustomer) {
     try {

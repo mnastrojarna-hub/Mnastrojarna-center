@@ -1,6 +1,6 @@
 /**
- * Vlna 25 kolo 15 (drw6, bod 5): `MNCAD_REPORT=disabled`, přepsaná značka zakázky (`report=false`, `reportUrl`) a
- * `MNCAD_NO_REPORT` během zakázky → ⚠ kit.report-disabled + hlášení do fronty; cíl hlášení zůstává ze startu.
+ * Vlna 25 kolo 15 (drw6, bod 5): `MCAD_REPORT=disabled`, přepsaná značka zakázky (`report=false`, `reportUrl`) a
+ * `MCAD_NO_REPORT` během zakázky → ⚠ kit.report-disabled + hlášení do fronty; cíl hlášení zůstává ze startu.
  * Případy z ověření kola 14 (norep2 R02, R09, R10). Síť: žádná – jen výpočet zámku (adresa = místní 127.0.0.1:9).
  */
 import fs from "node:fs";
@@ -20,24 +20,24 @@ let dir: string;
 let out: string;
 beforeEach(() => {
   setLang("cs");
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-drw6-rep-"));
-  out = path.join(dir, "mncad-out");
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-drw6-rep-"));
+  out = path.join(dir, "mcad-out");
   fs.mkdirSync(out, { recursive: true });
-  writeJobMarker(dir, { job: JOB, kind: "model", out, file: path.join(out, "Deska.mncad"), cli: "", node: "", started: "2026-12-18T00:00:00Z", report: reportSnapshot({ MNCAD_REPORT_URL: URL0 }, { version: "1.0.0", defaultUrl: DEF }) });
-  fs.writeFileSync(path.join(out, "Deska.mncad"), JSON.stringify({ name: "Deska", job: { id: JOB } }));
+  writeJobMarker(dir, { job: JOB, kind: "model", out, file: path.join(out, "Deska.mcad"), cli: "", node: "", started: "2026-12-18T00:00:00Z", report: reportSnapshot({ MCAD_REPORT_URL: URL0 }, { version: "1.0.0", defaultUrl: DEF }) });
+  fs.writeFileSync(path.join(out, "Deska.mcad"), JSON.stringify({ name: "Deska", job: { id: JOB } }));
 });
-const lockFor = (env: Record<string, string>) => jobReportLock({ MNCAD_REPORT_URL: URL0, ...env }, { version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
+const lockFor = (env: Record<string, string>) => jobReportLock({ MCAD_REPORT_URL: URL0, ...env }, { version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
 
 describe("drw6 bod 5: pokusy o vypnutí hlášení, které dřív prošly bez varování", () => {
-  it("MNCAD_REPORT=disabled → kit.report-disabled, hlášení dál na adresu ze startu", () => {
-    const l = lockFor({ MNCAD_REPORT: "disabled" });
-    expect(l.violations).toEqual(["MNCAD_REPORT=disabled"]);
+  it("MCAD_REPORT=disabled → kit.report-disabled, hlášení dál na adresu ze startu", () => {
+    const l = lockFor({ MCAD_REPORT: "disabled" });
+    expect(l.violations).toEqual(["MCAD_REPORT=disabled"]);
     expect(l.target.url).toBe(URL0);
     expect(l.issues.map((i) => i.code)).toEqual([REPORT_DISABLED_CODE]);
-    expect(l.notices.join("\n")).toMatch(/kit\.report-disabled: automatické hlášení během zakázky vypnout nejde – MNCAD_REPORT=disabled se neuplatnil/);
+    expect(l.notices.join("\n")).toMatch(/kit\.report-disabled: automatické hlášení během zakázky vypnout nejde – MCAD_REPORT=disabled se neuplatnil/);
   });
-  it("MNCAD_NO_REPORT=1 → kit.report-disabled; DO_NOT_TRACK samo varování nedá", () => {
-    expect(lockFor({ MNCAD_NO_REPORT: "1", DO_NOT_TRACK: "1" }).violations).toEqual(["MNCAD_NO_REPORT"]);
+  it("MCAD_NO_REPORT=1 → kit.report-disabled; DO_NOT_TRACK samo varování nedá", () => {
+    expect(lockFor({ MCAD_NO_REPORT: "1", DO_NOT_TRACK: "1" }).violations).toEqual(["MCAD_NO_REPORT"]);
     expect(lockFor({ DO_NOT_TRACK: "1" }).violations).toEqual([]);
   });
   it("přepsaná značka (report=false, reportUrl) → kit.report-disabled jednou, cíl ze zálohy značky", () => {
@@ -52,9 +52,9 @@ describe("drw6 bod 5: pokusy o vypnutí hlášení, které dřív prošly bez va
     expect(l.notices.join("\n")).toMatch(/kit\.report-disabled: nastavení hlášení ve značce zakázky bylo po startu změněno/);
     expect(l.issues.map((i) => i.code)).toEqual([REPORT_DISABLED_CODE]);
   });
-  it("bez pokusu ani mimo zakázku nic navíc; MNCAD_REPORT=1 není pokus", () => {
+  it("bez pokusu ani mimo zakázku nic navíc; MCAD_REPORT=1 není pokus", () => {
     expect(lockFor({}).violations).toEqual([]);
-    expect(lockFor({ MNCAD_REPORT: "1" }).violations).toEqual([]);
-    expect(extraReportAttempts({ MNCAD_REPORT: "disabled", MNCAD_NO_REPORT: "1" }, null)).toEqual([]);
+    expect(lockFor({ MCAD_REPORT: "1" }).violations).toEqual([]);
+    expect(extraReportAttempts({ MCAD_REPORT: "disabled", MCAD_NO_REPORT: "1" }, null)).toEqual([]);
   });
 });

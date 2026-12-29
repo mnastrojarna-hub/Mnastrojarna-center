@@ -1,5 +1,5 @@
 # Výkres textem pro agenty: listy, razítko, revize, značky, ruční kóty, úpravy, detaily, modely, export (vlna 6, drawing)
-  detail {0} (z pohledu {1}, střed {2}, r {3}, {4}){5}	  Einzelheit {0} (aus Ansicht {1}, Mitte {2}, r {3}, {4}){5}
+  detail {0} (z pohledu {1}, střed {2}, {3}, {4}){5}	  Einzelheit {0} (aus Ansicht {1}, Mitte {2}, {3}, {4}){5}
   {0}{1}: x {2}…{3}, y {4}…{5} mm · {6} · na listu x {7}…{8}, y {9}…{10}	  {0}{1}: x {2}…{3}, y {4}…{5} mm · {6} · auf dem Blatt x {7}…{8}, y {9}…{10}
  (celý)	 (voll)
  (list {0}/{1})	 (Blatt {0}/{1})
@@ -90,13 +90,14 @@ revize {0} v tabulce není – revize: {1}	Änderung {0} ist nicht in der Tabell
 Revize: žádné	Änderungen: keine
 ruční kóta (nástroj Kóta): body v mm modelu v rovině pohledu, přichytí se ke koncům hran a kružnicím; konce jedné hrany = kóta hrany	manuelles Maß (Werkzeug Maß): Punkte in Modell-mm in der Ansichtsebene, gefangen an Kantenenden und Kreisen; beide Enden einer Kante = Kantenmaß
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, {0} × {1}):	Koordinaten (für „ansicht … bei x y“ und Maße: Modell-mm in der Ansichtsebene, y nach oben; Blatt: mm von der linken unteren Ecke, {0} × {1}):
-stav vybraného nebo všech listů: přehled listů, souřadnice pohledů pro značky a kóty, id kót a značek (a1…), razítko a revize; také window.mncad.drawingStatus({ sheet }) a export bez dialogu window.mncad.exportDrawing("pdf"|"dxf"|"dwg"|"svg"|"csv"|"png")	Status des gewählten oder aller Blätter: Blattübersicht, Ansichtskoordinaten für Symbole und Maße, Ids der Maße und Symbole (a1…), Schriftfeld und Änderungen; auch window.mncad.drawingStatus({ sheet }) und Export ohne Dialog window.mncad.exportDrawing("pdf"|"dxf"|"dwg"|"svg"|"csv"|"png")
+stav vybraného nebo všech listů: přehled listů, souřadnice pohledů pro značky a kóty, id kót a značek (a1…), razítko a revize; také window.mcad.drawingStatus({ sheet }) a export bez dialogu window.mcad.exportDrawing("pdf"|"dxf"|"dwg"|"svg"|"csv"|"png")	Status des gewählten oder aller Blätter: Blattübersicht, Ansichtskoordinaten für Symbole und Maße, Ids der Maße und Symbole (a1…), Schriftfeld und Änderungen; auch window.mcad.drawingStatus({ sheet }) und Export ohne Dialog window.mcad.exportDrawing("pdf"|"dxf"|"dwg"|"svg"|"csv"|"png")
 střed	Mitte
 střed detailu	Mitte der Einzelheit
 střed detailu {0} je mimo pohled {1} – rozsahy ukáže výkres stav	Mitte der Einzelheit {0} liegt außerhalb der Ansicht {1} – die Bereiche zeigt zeichnung status
 text se umisťuje na list: výkres značka text "…" v x y (mm listu od levého dolního rohu)	Text wird auf dem Blatt platziert: zeichnung symbol text "…" bei x y (Blatt-mm von der linken unteren Ecke)
 umístit	platzieren
-v bodě {0} je více kružnic (R {1}) – zadejte r	an {0} liegen mehrere Kreise (R {1}) – r angeben
+v bodě {0} je více kružnic (R {1}) – přidejte poloměr: {2}	an {0} liegen mehrere Kreise (R {1}) – Radius angeben: {2}
+výkres kóta {0} pohled {1} střed {2} r {3}	zeichnung maß {0} ansicht {1} mitte {2} r {3}
 v pohledu {0} není kružnice se středem {1}{2} – kružnice: {3}	in der Ansicht {0} gibt es keinen Kreis mit Mitte {1}{2} – Kreise: {3}
 volby listu výkresu (aktivní list – výkres list N; jinak první) a otevření výkresu; nové výkresy mají Chytré kóty	Blattoptionen der Zeichnung (aktives Blatt – zeichnung blatt N; sonst das erste) und Öffnen der Zeichnung; neue Zeichnungen nutzen die intelligente Bemaßung
 Volby: {0}	Optionen: {0}
@@ -133,7 +134,7 @@ základna: písmeno A, B, C… – „{0}“	Bezug: Buchstabe A, B, C… – „
 „{0}“ není komponenta sestavy ani otevřená záložka – k dispozici: {1}	„{0}“ ist weder eine Baugruppenkomponente noch ein offener Tab – verfügbar: {1}
 ⚠ detail {0} uložen, ale na listu není: {1}	⚠ Einzelheit {0} gespeichert, aber nicht auf dem Blatt: {1}
 ⚠ model „{0}“ uložen, ale na listu není: {1}	⚠ Modell „{0}“ gespeichert, aber nicht auf dem Blatt: {1}
-✓ detail {0} (pohled {1}, střed {2}, r {3}, {4}) – na listu x {5}…{6}, y {7}…{8}	✓ Einzelheit {0} (Ansicht {1}, Mitte {2}, r {3}, {4}) – auf dem Blatt x {5}…{6}, y {7}…{8}
+✓ detail {0} (pohled {1}, střed {2}, {3}, {4}) – na listu x {5}…{6}, y {7}…{8}	✓ Einzelheit {0} (Ansicht {1}, Mitte {2}, {3}, {4}) – auf dem Blatt x {5}…{6}, y {7}…{8}
 ✓ detail {0} smazán	✓ Einzelheit {0} gelöscht
 ✓ kóta {0} ({1}) · {2}	✓ Maß {0} ({1}) · {2}
 ✓ kóty: Auto + Ø – základní kóty zapečené do pohledů (odstraněno vygenerovaných: {0})	✓ Maße: Auto + Ø – einfache Maße fest in den Ansichten (entfernte generierte: {0})

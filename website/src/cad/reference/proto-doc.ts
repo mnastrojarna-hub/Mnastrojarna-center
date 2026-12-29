@@ -1,18 +1,19 @@
 /**
  * Protokol 1 : 1 spočítaný z dokumentu (vlna 24, R12): soupis předlohy × kontrolní výkres (pohledy z jádra, kóty listu) ×
  * model (hmotnost, kusovník). Jeden výpočet pro příkaz `předloha protokol` (reference/run.ts) i pro bránu exportu, která
- * uložený protokol přepočítá a porovná (kolo 4, OPP2-8 – podvržené počty v .mncad / JSON výstup neověří).
+ * uložený protokol přepočítá a porovná (kolo 4, OPP2-8 – podvržené počty v .mcad / JSON výstup neověří).
  */
 import type { DrawingResult, PlacedView } from "../drawing";
 import type { CadDoc, DrawingAnnotation } from "../types";
 import { controlSheetOf, modelPrint, sheetPrint } from "./print";
 import { invPrint } from "./gate";
+import { docLevel, levelExtras } from "../w26podsestavy/bom-level";
 import { buildProtocol, type ProtoBomRow } from "./protocol";
 import type { RefProtocol } from "./inventory";
 
 /** výpočet listu v jádře (meta, volby) – `env.drawing` příkazu předlohy i `DrawingCompute` exportu */
 export type ProtoDraw = (doc: CadDoc, meta: Record<string, unknown>, opts: Record<string, unknown>) => Promise<unknown>;
-export type ProtoExtras = { massKg?: number; bom?: { pos: number; name: string; qty: number; material?: string }[] };
+export type ProtoExtras = { massKg?: number; massAssumedKg?: number; massOpen?: string; bom?: { pos: number; name: string; qty: number; material?: string }[] };
 
 /** texty výkresu, proti kterým se porovnají textové položky soupisu (poznámky, razítko, úpravy, popisy z modelu) */
 export function docTexts(doc: CadDoc, skip?: string): string[] {
@@ -57,9 +58,9 @@ export async function docProtocol(doc: CadDoc, draw: ProtoDraw, extras: ProtoExt
     const meta = sheetMeta(doc, main, 0, extras as never);
     title = { name: meta.name, number: meta.number || doc.props?.number, material: meta.material, roughness: meta.roughness };
   }
-  const bom: ProtoBomRow[] | undefined = extras.bom?.map((b) => ({ pos: String(b.pos), qty: b.qty, name: b.name, ...(b.material ? { material: b.material } : {}) }));
+  const bom: ProtoBomRow[] | undefined = levelExtras(extras as never, docLevel(doc)).bom?.map((b) => ({ pos: String(b.pos), qty: b.qty, name: b.name, ...(b.material ? { material: b.material } : {}) }));
   const others = (doc.drawings ?? []).filter((x) => x.id !== s?.id).map((x) => x.annotations);
-  const p = buildProtocol({ inv: inv0, control, others, title, texts, massKg: extras.massKg, bom, kind: doc.kind ?? "part", prints: { model: modelPrint(doc), inv: invPrint(inv0), sheet: sheetPrint(s) }, ...(at ? { at } : {}) });
+  const p = buildProtocol({ inv: inv0, control, others, title, texts, massKg: extras.massKg, ...(extras.massAssumedKg !== undefined ? { massAssumedKg: extras.massAssumedKg } : {}), ...(extras.massOpen ? { massOpen: extras.massOpen } : {}), bom, kind: doc.kind ?? "part", prints: { model: modelPrint(doc), inv: invPrint(inv0), sheet: sheetPrint(s) }, ...(at ? { at } : {}) });
   return { p, ...(sheetOut ? { sheetOut } : {}), title };
 }
 

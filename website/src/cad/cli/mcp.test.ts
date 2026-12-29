@@ -1,6 +1,6 @@
 /**
- * `mncad mcp` (vlna 25, kit – plán 4c.1, 4c.2): protokol MCP nad náhradní výpočetní stranou. Pravidla v `instructions`,
- * pět nástrojů, hlavička J / P a otisk MNCAD-RULES v KAŽDÉ odpovědi nástroje (i v chybě a před začátkem zakázky),
+ * `mcad mcp` (vlna 25, kit – plán 4c.1, 4c.2): protokol MCP nad náhradní výpočetní stranou. Pravidla v `instructions`,
+ * pět nástrojů, hlavička J / P a otisk MCAD-RULES v KAŽDÉ odpovědi nástroje (i v chybě a před začátkem zakázky),
  * JSON-RPC chyby, oznámení bez odpovědi, smyčka stdio (jen JSON na stdout). Skutečné jádro přes stdio ověřuje
  * `scripts/cad-mcp-smoke.mjs` (balík z `npm pack`, viz poznámky stopy).
  */
@@ -32,8 +32,8 @@ class FakeEngine implements McpEngine {
   }
   async exec(script: string, o: { strict: boolean; formats: unknown; share: unknown }): Promise<ToolResult> {
     this.calls.push(`exec ${JSON.stringify(script)} strict=${o.strict} formats=${JSON.stringify(o.formats)} share=${String(o.share)}`);
-    if (script.includes("chyba")) return { text: "MNCAD/1 STOP", isError: true, agent: agent("stop") };
-    return { text: "MNCAD/1 OK" };
+    if (script.includes("chyba")) return { text: "MCAD/1 STOP", isError: true, agent: agent("stop") };
+    return { text: "MCAD/1 OK" };
   }
   async report(text: string): Promise<ToolResult> {
     this.calls.push(`report ${text}`);
@@ -46,7 +46,7 @@ const rpc = (id: number, method: string, params?: unknown) => ({ jsonrpc: "2.0",
 type CallRes = { content: { type: string; text: string }[]; isError?: boolean };
 const textOf = (r: unknown) => ((r as { result: CallRes }).result.content[0].text ?? "").trimEnd().split("\n");
 
-/** poslední řádky: J, P, (? …), MNCAD-RULES */
+/** poslední řádky: J, P, (? …), MCAD-RULES */
 function expectHeader(lines: string[]) {
   expect(lines.at(-1)).toBe(`${rulesStamp()} · https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md`);
   const j = lines.findIndex((l) => l.startsWith("J job="));
@@ -61,7 +61,7 @@ describe("McpServer – protokol", () => {
     const s = new McpServer(new FakeEngine(), "cs");
     const r = (await s.handle(rpc(1, "initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "t", version: "1" } }))) as { result: { instructions: string; protocolVersion: string; serverInfo: { name: string; version: string }; capabilities: { tools: unknown } } };
     expect(r.result.protocolVersion).toBe("2025-03-26");
-    expect(r.result.serverInfo).toMatchObject({ name: "mncad", version: "9.9.9-test" });
+    expect(r.result.serverInfo).toMatchObject({ name: "mcad", version: "9.9.9-test" });
     expect(r.result.capabilities.tools).toBeTruthy();
     expect(r.result.instructions).toContain(AGENT_RULES_SHORT.cs);
     expect(r.result.instructions).toContain(rulesStamp());
@@ -144,10 +144,10 @@ describe("mcpMain – stdio", () => {
   it("řádky JSON dovnitř, jen JSON ven (console.log jde na stderr), konec vstupu = kód 0", async () => {
     const out: string[] = [];
     const err: string[] = [];
-    const io: Io = { stdout: (s) => out.push(s), stderr: (s) => err.push(s), readStdin: async () => "", cwd: "/", env: {}, entry: "/x/mncad.mjs" };
+    const io: Io = { stdout: (s) => out.push(s), stderr: (s) => err.push(s), readStdin: async () => "", cwd: "/", env: {}, entry: "/x/mcad.mjs" };
     const input = new PassThrough();
     const eng = new FakeEngine();
-    const done = mcpMain({ cmd: "mcp", out: "mncad-out", lang: "cs", timeout: 300, maxMem: 2048 }, io, input, eng);
+    const done = mcpMain({ cmd: "mcp", out: "mcad-out", lang: "cs", timeout: 300, maxMem: 2048 }, io, input, eng);
     input.write(JSON.stringify(rpc(1, "initialize", {})) + "\n");
     input.write("{nesmysl\n");
     input.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");

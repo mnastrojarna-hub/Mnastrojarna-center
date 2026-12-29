@@ -20,6 +20,7 @@ import { checkWebm, muxWebm, readWebm, tagWebm, webpVp8, type WebmFrame } from "
 import { modelRev } from "@/cad/engine/result-key"; // revize modelu ve videu (vlna 22 kolo 7, bod 12)
 import { motionMediaDone } from "./run-host";
 import type { NeutralCam } from "./viewport";
+import { noteBug, quiet } from "@/cad/w28hlaseni/quiet";
 
 export type ExportHost = {
   /** zobrazí polohu studie ve 3D okně (bez zápisu do historie) */
@@ -71,7 +72,7 @@ export type ExportReport = {
   text: string;
 };
 
-/** poslední export snímků / videa (i spuštěný textem `pohyb export …`) – `window.mncad.motion().lastExport` (POH-media) */
+/** poslední export snímků / videa (i spuštěný textem `pohyb export …`) – `window.mcad.motion().lastExport` (POH-media) */
 let lastReport: ExportReport | null = null;
 export const lastMotionExport = (): ExportReport | null => lastReport;
 /** POH-media (kolo 4): hotový export (i neúspěšný) – běh textu, který ho vyžádal, ho zapíše do svého protokolu (run-host.ts) */
@@ -87,7 +88,8 @@ async function sha256Hex(data: Uint8Array): Promise<string | null> {
   try {
     const h = new Uint8Array(await crypto.subtle.digest("SHA-256", data as BufferSource));
     return Array.from(h, (b) => b.toString(16).padStart(2, "0")).join("");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "motion-export.sha256Hex");
     return null;
   }
 }
@@ -199,7 +201,7 @@ async function makeEncoder(kind: "webm" | "png", W: number, H: number, plan: Vid
   if (VE && VF) {
     for (const [codec, id, ek] of [["vp8", "V_VP8", "webcodecs-vp8"], ["vp09.00.10.08", "V_VP9", "webcodecs-vp9"]] as const) {
       const cfg = { codec, width: W, height: H, bitrate: Math.round(Math.min(12e6, Math.max(6e5, W * H * fps * 0.12))), framerate: fps };
-      const sup = await VE.isConfigSupported(cfg).catch(() => null);
+      const sup = await VE.isConfigSupported(cfg).catch((bug0) => quiet(bug0, "motion-export.sup", null));
       if (!sup?.supported) continue;
       const chunks: WebmFrame[] = [];
       let err: Error | null = null;
@@ -378,7 +380,7 @@ export async function exportMotion(res: MotionResult, doc: CadDoc, o: ExportOpts
           ? tr("Prohlížeč neumí kódovat video – uloženy snímky PNG s časovým plánem (ZIP, příkaz ffmpeg uvnitř): {0}", planText(plan))
           : tr("Snímky PNG ({0}) s časovým plánem uloženy (ZIP): {1}", plan.frames, planText(plan));
     const viewsText = o.views.length ? ` · ${tr("pohledy: {0}", o.views.map((v) => `„${v.name}“`).join(", "))}` : "";
-    // POH-media: identita souboru (název, velikost, SHA-256, snímky) v hlášce i ve window.mncad.motion().lastExport
+    // POH-media: identita souboru (název, velikost, SHA-256, snímky) v hlášce i ve window.mcad.motion().lastExport
     const sha256 = await sha256Hex(out.data);
     const idText = tr("soubor {0} ({1} B, {2} snímků, SHA-256 {3})", file, out.data.length, plan.frames, sha256 ?? "?");
     return setReport({ ok: true, level, kind: o.kind, plan, encoder: enc.kind, check, file, bytes: out.data.length, fileSeconds, sha256, text: `${mark} ${head}${viewsText} · ${idText} · ${checkText(check)} · ${tr("z modelu {0}", modelRev(doc))}` });

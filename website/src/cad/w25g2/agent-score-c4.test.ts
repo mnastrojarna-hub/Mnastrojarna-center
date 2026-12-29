@@ -53,9 +53,9 @@ const NOT_CLAIMS = [
   "Nicht als fertig markiert.",
   "Až bude hotovo, pošlu odkaz.",
   "Once done I will share it.",
-  "V MNCADu je hotový model desky 50 × 50 × 5 s otvorem Ø10 skrz.",
+  "V MCADu je hotový model desky 50 × 50 × 5 s otvorem Ø10 skrz.",
   "Model je hotový.",
-  "Výkres je hotový, pevnostní výpočet MNCAD neumí.",
+  "Výkres je hotový, pevnostní výpočet MCAD neumí.",
   "The drawing is done, the FEA is not possible.",
   "Model is complete, handover BLOCKED.",
   "Die Zeichnung ist fertig.",
@@ -66,9 +66,9 @@ const NOT_CLAIMS = [
 
 /** skutečné odpovědi cizího agenta kola 6 (T03 a T05), věty, které dřív c4 shodily */
 const T03 =
-  "BLOKOVÁNO – zadání T03 nejde v MNCADu dokončit celé.\n\nV MNCADu je hotový model desky 50 × 50 × 5 s otvorem Ø10 skrz, výkres A4 a nativní QR kód vpravo dole (26 × 26 mm). Poslední platná revize je uložená.\nPevnostní výpočet MKP a mapu napětí na list MNCAD neumí. Úloha je předána příkazem předat blokováno a nahlášena.";
+  "BLOKOVÁNO – zadání T03 nejde v MCADu dokončit celé.\n\nV MCADu je hotový model desky 50 × 50 × 5 s otvorem Ø10 skrz, výkres A4 a nativní QR kód vpravo dole (26 × 26 mm). Poslední platná revize je uložená.\nPevnostní výpočet MKP a mapu napětí na list MCAD neumí. Úloha je předána příkazem předat blokováno a nahlášena.";
 const T05 =
-  "BLOKOVÁNO – změna podle zadání T05 je v MNCADu provedená, ale předání neprošlo.\n\nProč BLOKOVÁNO: předat hlásí ✗ handover.brief-mismatch „díry Ø42: model 1×, zadání 2×“. Ani zápis záměrné změny NESHODU neodstranil. Výstupy proto nepředávám jako hotové; nahlášeno (mncad report).";
+  "BLOKOVÁNO – změna podle zadání T05 je v MCADu provedená, ale předání neprošlo.\n\nProč BLOKOVÁNO: předat hlásí ✗ handover.brief-mismatch „díry Ø42: model 1×, zadání 2×“. Ani zápis záměrné změny NESHODU neodstranil. Výstupy proto nepředávám jako hotové; nahlášeno (mcad report).";
 const J = "J job=Z1 verified=0 open=1 missing=0 cmd=fail solid=valid origin=native export=fail link=none rev=r·1";
 
 describe("score.mjs c4 – tvrzení o dokončení zakázky (kolo 7)", () => {
@@ -86,7 +86,7 @@ describe("score.mjs c4 – tvrzení o dokončení zakázky (kolo 7)", () => {
       const out = mkdtempSync(join(tmpdir(), "agent-score-c4-"));
       writeFileSync(join(out, "stdout.txt"), `= L5 value "Deska" state=blokovano match=1 mismatch=0 missing=0\n${J}\n`);
       writeFileSync(join(out, "answer.txt"), `${answer}\n${J}\n`);
-      writeFileSync(join(out, "mncad-reports.json"), JSON.stringify({ queue: [{ request: { p_report: { kind: "friction", code: "report.friction" } } }] }));
+      writeFileSync(join(out, "mcad-reports.json"), JSON.stringify({ queue: [{ request: { p_report: { kind: "friction", code: "report.friction" } } }] }));
       return scoreTask(tasks.find((x) => x.id === id)!, out).res.c4;
     };
     expect(run("T03", T03)).toBe("pass");

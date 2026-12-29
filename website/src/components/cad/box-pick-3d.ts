@@ -21,6 +21,7 @@ import type { EntityInfo, MeasureResult } from "@/cad/inspect";
 import type { Vec3 } from "@/cad/types";
 import { selKey, type SelFilter, type SelItem } from "./selection";
 import type { DisplayMode, MouseScheme, PickMode } from "./viewport";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 export type BoxMode = "replace" | "add" | "remove";
 /** Levé tlačítko táhne: výběr oknem (výchozí) | otáčení (okno pak jen z prázdného místa). */
@@ -99,7 +100,7 @@ export function hitsToSel(h: BoxHits, metas: BoxMeta[], spec: BoxSpec): SelItem[
 
 /** Síť ke scéně výběru oknem: síť dílu / komponenty, topologické vrcholy, matice umístění, id komponenty. */
 export type BoxMeshIn = {
-  mesh: { vertices: Float32Array; triangles: Uint32Array; faceGroups?: Int32Array | null; lines?: Float32Array | null; edgeGroups?: Int32Array | null };
+  mesh: { vertices: Float32Array; triangles: Uint32Array; faceGroups?: Int32Array | null; lines?: Float32Array | null; edgeGroups?: Int32Array | null; open?: boolean };
   points?: Float32Array | null;
   matrix?: ArrayLike<number> | null;
   meta: BoxMeta;
@@ -311,7 +312,7 @@ export function featureOwnerCache() {
     while (g === gen && queue.length) {
       const w = queue.shift()!;
       if (own.has(w.face)) continue;
-      const r = await ask(w.face, w.point).catch(() => null);
+      const r = await ask(w.face, w.point).catch((bug0) => quiet(bug0, "box-pick-3d.r", null));
       if (g !== gen) return;
       store(w.face, r);
       notify?.();

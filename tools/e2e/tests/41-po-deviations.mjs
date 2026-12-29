@@ -43,7 +43,7 @@ const BOX_PASS = "Objednavky41-Heslo-1";
 const P = "E2E41-";
 const TAG = Date.now().toString(36).toUpperCase();
 const DIGITS = String(Date.now() % 1_000_000);
-const CUSTOMER = `Kovolis Hranice ${DIGITS} s.r.o.`;
+const CUSTOMER = `Kovosen Hranice ${DIGITS} s.r.o.`;
 const ICO = String(30_000_000 + (Date.now() % 60_000_000));
 const CPO = `PO-${DIGITS}-41`;
 const USER = { email: `e2e41-${TAG.toLowerCase()}@local.test`, password: "Objednavky41-Prihlaseni-1!", name: `Olga Objednávková ${TAG}` };
@@ -122,7 +122,7 @@ async function cleanup() {
   sql(`delete from emails where mailbox_id in (select id from mailboxes where email = ${lit(BOX)})`);
   sql(`delete from mailboxes where email = ${lit(BOX)}`);
   sql(`delete from suppliers where name like ${lit(`${P}%`)}`);
-  sql(`delete from customers where name like 'Kovolis Hranice %'`);
+  sql(`delete from customers where name like 'Kovosen Hranice %'`);
   const users = sql(`select id from profiles where email like 'e2e41-%@local.test'`).split("\n").filter(Boolean);
   for (const id of users) {
     try { sql(`delete from commission_rules where owner_id = ${lit(id)}`); } catch { /* bez pravidel */ }
@@ -138,7 +138,7 @@ const UID = u.id ?? u.user?.id;
 sql(`update profiles set role = 'obchodnik', full_name = ${lit(USER.name)}, active = true, password_change_required = false where id = ${lit(UID)}`);
 
 const CUST = sql(`insert into customers (name, ico, dic, country, owner_id, email, contact_person, city)
-  values (${lit(CUSTOMER)}, ${lit(ICO)}, ${lit(`CZ${ICO}`)}, 'CZ', ${lit(UID)}, ${lit(`nakup@kovolis-${DIGITS}.test`)}, 'Ing. Hana Kovolisová', 'Hranice') returning id`).split("\n")[0];
+  values (${lit(CUSTOMER)}, ${lit(ICO)}, ${lit(`CZ${ICO}`)}, 'CZ', ${lit(UID)}, ${lit(`nakup@kovosen-${DIGITS}.test`)}, 'Ing. Hana Kovosenová', 'Hranice') returning id`).split("\n")[0];
 const SUP_MAIL = `kooperant41-${TAG.toLowerCase()}@dodavatel.test`;
 const SUP = sql(`insert into suppliers (name, email, technologies) values (${lit(`${P}Kooperant ${TAG}`)}, ${lit(SUP_MAIL)}, array['frezovani']) returning id`).split("\n")[0];
 const JOB_NUMBER = `Z-E2E41-${TAG}`;
@@ -152,10 +152,10 @@ const ITEM_B = sql(`insert into order_items (order_id, position, drawing_number,
 /** Výkres s hotovou anonymizovanou kopií (původní název nese jméno zákazníka). */
 async function drawing(item, dn, rev, archived = false) {
   const id = randomUUID();
-  const orig = `zakazky/${JOB}/${id}-Kovolis_${dn}_${rev}.pdf`;
+  const orig = `zakazky/${JOB}/${id}-Kovosen_${dn}_${rev}.pdf`;
   const anon = `zakazky/${JOB}/anon/${id}.pdf`;
   const anonBuf = tinyPdf(`VYKRES ${dn} REV ${rev}`);
-  await upload(orig, tinyPdf(`KOVOLIS ${dn} ${rev}`));
+  await upload(orig, tinyPdf(`KOVOSEN ${dn} ${rev}`));
   await upload(anon, anonBuf);
   const fid = sql(`insert into job_files (job_id, kind, title, filename, mime_type, storage_path, order_item_id, anon_status, anon_path, anon_filename, anon_mime, anon_sha256, anon_size, size_bytes, uploaded_by, archived)
     values (${lit(JOB)}, 'vykres', ${lit(`Výkres ${dn}`)}, ${lit(`${CUSTOMER} ${dn} rev ${rev}.pdf`)}, 'application/pdf', ${lit(orig)}, ${lit(item)}, 'done', ${lit(anon)}, ${lit(`${dn}_${rev}.pdf`)},
@@ -167,7 +167,7 @@ const CUR_A = await drawing(ITEM_A, DN_A, "C");
 sql(`update job_files set replaced_by = ${lit(CUR_A.id)} where id = ${lit(OLD_A.id)}`);
 const DRAW_B = await drawing(ITEM_B, DN_B, "A");
 const STEP = Buffer.from(`ISO-10303-21;\nHEADER;\nFILE_NAME('${CUSTOMER}');\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n`);
-const stepPath = `zakazky/${JOB}/${randomUUID()}-Kovolis_${DN_A}.step`;
+const stepPath = `zakazky/${JOB}/${randomUUID()}-Kovosen_${DN_A}.step`;
 await upload(stepPath, STEP, "application/octet-stream");
 const MODEL_A = sql(`insert into job_files (job_id, kind, title, filename, mime_type, storage_path, order_item_id, size_bytes, uploaded_by)
   values (${lit(JOB)}, 'model_3d', '3D model', ${lit(`${CUSTOMER} ${DN_A}.step`)}, 'application/octet-stream', ${lit(stepPath)}, ${lit(ITEM_A)}, ${STEP.length}, ${lit(UID)}) returning id`).split("\n")[0];
@@ -182,7 +182,7 @@ sql(`insert into job_mail_changes (job_id, order_item_id, kind, field, summary, 
   values (${lit(JOB)}, ${lit(ITEM_A)}, 'change', 'material', 'Materiál: 1.4404', '1.4404', '1.4301', '1.4301', 'applied', 'customer')`);
 sql(`update order_items set material = '1.4404', material_designation = '1.4404' where id = ${lit(ITEM_A)}`);
 
-const FORBIDDEN = [CUSTOMER, "Kovolis", ICO, CPO, "Kovolisová", `kovolis-${DIGITS}`];
+const FORBIDDEN = [CUSTOMER, "Kovosen", ICO, CPO, "Kovosenová", `kovosen-${DIGITS}`];
 function noCustomer(text, what) {
   const low = String(text ?? "").toLowerCase();
   for (const f of FORBIDDEN) expect(!low.includes(f.toLowerCase()), `${what}: bez „${f}“`);

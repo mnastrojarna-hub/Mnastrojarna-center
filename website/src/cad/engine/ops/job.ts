@@ -26,6 +26,7 @@ export const jobOp: OpHandler<"job"> = async (op, ctx) => {
     // první řádek deníku = nativní založení dokumentu, na kterém zakázka začíná (cad/job-genesis.ts – přehrání ho postaví)
     const job = withGenesis(newJob(op.cmd.kind, op.cmd.title, now), r.doc);
     r.doc = { ...r.doc, job };
+    r.runJob = job;
     r.changed = true;
     const chapters = jobChapters(job.kind);
     const texts = jobStartText(job, lang());
@@ -37,8 +38,9 @@ export const jobOp: OpHandler<"job"> = async (op, ctx) => {
   const any = jobOf(r.doc);
   if (!any) throw new CodedError("job.none");
   if (op.cmd.op === "end") {
-    if (ctx.host.agentJob) throw new CodedError("job.end-agent", [ctx.host.agentJob]); // kolo 18 (OB18-05): konec jen člověk (mncad end)
+    if (ctx.host.agentJob) throw new CodedError("job.end-agent", [ctx.host.agentJob]); // kolo 18 (OB18-05): konec jen člověk (mcad end)
     if (!cur) throw new CodedError("job.none");
+    delete r.runJob;
     r.doc = { ...r.doc, job: { ...cur, ended: new Date(now).toISOString() } };
     r.changed = true;
     sayKv(ctx, kv([["job", cur.id], ["ended", 1], ["entries", cur.journal.length + (cur.dropped ?? 0)]]), tr("✓ zakázka {0} ukončena – deník (s řádky tohoto běhu) zůstává v dokumentu", cur.id));

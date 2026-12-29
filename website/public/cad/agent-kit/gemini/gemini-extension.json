@@ -1,0 +1,13 @@
+{
+  "name": "mcad",
+  "version": "1.0.0",
+  "description": "MCAD – Mnástrojárna CAD: modelování, výkresy a předání dílů",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "mcad": {
+      "command": "npx",
+      "args": ["-y", "mncad", "mcp", "--out", "mcad-out"],
+      "timeout": 600000
+    }
+  }
+}

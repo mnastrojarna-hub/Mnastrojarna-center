@@ -97,6 +97,22 @@ export default {
     cmd: "rotovat 360",
     note: "Profil nesmí přecházet přes osu rotace.",
   },
+  extrudeCut: {
+    what: "Odebere z tělesa materiál podle uzavřené skici – kapsa, výřez nebo průchozí otvor libovolného tvaru.",
+    when: "Kapsy, okna a drážky, které nejsou kruhové (kruhovou díru dělá Díra).",
+    select: "Skica s uzavřeným obrysem na ploše nebo rovině tělesa.",
+    steps: ["Klikněte na Vyříznout; vybere se poslední skica.", "Zadejte hloubku; Obrátit směr otočí řez na druhou stranu.", "Zkontrolujte červený náhled a potvrďte."],
+    cmd: "vysunout 5 odebrat",
+    note: "Řez musí těleso protnout – jinak zkuste opačný směr.",
+  },
+  revolveCut: {
+    what: "Odebere materiál rotací skici kolem osy – zápich, kuželové sražení nebo tvarová drážka na hřídeli.",
+    when: "Zápichy, drážky pro kroužky a tvarové vybrání na rotačních dílech.",
+    select: "Skica s uzavřeným obrysem na jedné straně osy.",
+    steps: ["Klikněte na Rotací vyříznout; vybere se poslední skica.", "Zvolte osu a úhel (360° = kolem dokola).", "Zkontrolujte náhled a potvrďte."],
+    cmd: "rotovat 360 osa x odebrat",
+    note: "Obrys nesmí osu protínat.",
+  },
   sweep: {
     what: "Protáhne profil podél dráhy – ohnutá trubka, madlo, lišta po křivce.",
     when: "Tvar se stálým průřezem po zakřivené dráze: trubka, drát, těsnicí drážka.",

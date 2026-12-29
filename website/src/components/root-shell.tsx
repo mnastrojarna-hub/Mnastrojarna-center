@@ -6,8 +6,13 @@ import { organizationJsonLd } from "@/lib/seo";
 import { Analytics } from "./analytics";
 import { JsonLd } from "./json-ld";
 import { RevealObserver } from "./reveal-observer";
+import { WebUpdate } from "./web-update";
 import { display, mono, sans } from "../app/fonts";
 import "../app/globals.css";
+import "../app/cad-light.css";
+import "../app/cad-ui.css";
+import "./cad/w27okna/okna.css";
+import "./cad/w27oznameni/stack.css";
 
 export function rootMetadata(locale: Locale): Metadata {
   const t = getDict(locale);
@@ -38,6 +43,7 @@ export function RootShell({ locale, children }: { locale: Locale; children: Reac
         </a>
         {children}
         <RevealObserver />
+        <WebUpdate />
         <Analytics t={t.cookie} privacyHref={href(locale, "privacy")} />
         <JsonLd data={organizationJsonLd(locale)} />
       </body>

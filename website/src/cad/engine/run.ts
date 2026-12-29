@@ -1,6 +1,6 @@
 /**
  * Běh textového skriptu bez Reactu (CAD-HEADLESS-NAVRH.md kap. 2.2–2.5, balík B2) – smyčka přesunutá z `runAgentText`
- * v cad-app.tsx. Aplikace (`components/cad/engine-port.ts`) i CLI / `mncad serve` (cli/job.ts) volají tutéž funkci se
+ * v cad-app.tsx. Aplikace (`components/cad/engine-port.ts`) i CLI / `mcad serve` (cli/job.ts) volají tutéž funkci se
  * svým pracovním prostorem (`Workspace`) a hostitelem (`EngineHost`); obsluhy operací jsou v `engine/ops/*` (registr).
  *
  * Pořadí jako dřív: chyby rozboru a výsledky operací podle řádků skriptu, ověřovací stavba PŘED zápisem do dokumentu
@@ -34,7 +34,7 @@ import { freshenRunDoc } from "./spring-fresh";
 import { statusKv } from "./kv";
 import { ConsoleLog } from "./console";
 import { changedFrom, modelSig } from "./accept";
-import { staleGuard } from "../w25asm17/stale-guard";
+import { autoRefresh, staleGuard } from "../w25asm17/stale-guard";
 import { geoCopyDiffers } from "../w25asm17/geo-edit";
 import { MissingInputError, OutPathError, type EngineHost } from "./host";
 import "./ops";
@@ -43,15 +43,18 @@ import { ReportBuilder } from "./protocol";
 import type { Entry, RunOptions, RunReport } from "./protocol-types";
 import { docKeyOf, flush, runOf, type EngineRun } from "./run-doc";
 import { withValidity } from "./validity-store";
+import { saveRefused } from "../w26menu/refused-sheet";
 import { journalRows, jobStartLine, recordRunJournal } from "./job-run";
 import { MAX_DEPTH } from "../assembly";
+import { massSig } from "../mass-model";
 import type { Workspace } from "./workspace";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 /** háčky běhu pro hlídače CLI (průběh, rozpracovaná operace) a přísný režim */
 export type RunHooks = {
   opStart?(line: number | null, op: string): void;
   /** `cur` = rozpracovaný dokument běhu po operaci a jeho záložka (null = nový dokument, ještě bez záložky) – živá relace (CLI --live) */
-  opEnd?(line: number | null, op: string, ms: number, cur?: { doc: CadDoc; tab: string | null }): void;
+  opEnd?(line: number | null, op: string, ms: number, cur?: { doc: CadDoc; tab: string | null; hold?: boolean }): void;
   /** po každé operaci: záznamy, které operace přidala; true = zastavit běh (přísný režim – STOP zapíše volající) */
   stopAfter?(entries: readonly Entry[], line: number): boolean;
 };
@@ -64,10 +67,12 @@ export type EngineRunOptions = RunOptions & {
   hooks?: RunHooks;
   preloaded?: { key: string; doc: CadDoc }[];
   /**
-   * zrušení běhu (vlna 22, bod 12 – RunTracker: tlačítko Zrušit konzole, `window.mncad.cancelRun`, `run(text, { signal })`):
+   * zrušení běhu (vlna 22, bod 12 – RunTracker: tlačítko Zrušit konzole, `window.mcad.cancelRun`, `run(text, { signal })`):
    * kontroluje se před každou operací a před závěrečnou stavbou; zrušený běh skončí jako po Zrušit u výpočtu (✗ run.cancelled)
    */
   signal?: AbortSignal;
+  /** vlna 26 N20-06: pokračování od chyby – stav před prvním prováděným řádkem (záložka se vrátí do něj, w26pohyb/continue-run.ts) */
+  resumeAt?: { doc: CadDoc; tab: string | null };
 };
 
 /** popis operace pro hlášky a časy (`feature:box`, `asm:mate`, `drawingCmd:sheet`) */
@@ -103,6 +108,7 @@ export async function runScript(ws: Workspace, text: string, host: EngineHost, o
  */
 export async function runInto(ws: Workspace, text: string, host: EngineHost, rb: ReportBuilder, o: EngineRunOptions = {}): Promise<string> {
   ws.beginRun?.();
+  if (o.resumeAt) await (await import("../w26pohyb/continue-ws")).restorePoint(ws, o.resumeAt);
   // vlna 23, kolo 5 (bypass-F5): pravidla textu výkresu vidí ostatní dokumenty běhu („druhý výkres téhož dílu“ MN-1-B)
   setNotesSiblings(() => ws.listDocs().map((x) => x.doc));
   const hooks = o.hooks ?? {};
@@ -136,7 +142,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
   const run: EngineRun = { doc: JSON.parse(JSON.stringify(ws.present())) as CadDoc, changed: false, openNew: false, tabbed: false, added: [], currentBody: null, openDrawingAfter: false, lastOp: prog.ops[prog.ops.length - 1], srcLines, startTab: ws.tabs().find((t) => t.active)?.id };
   const ctx: OpCtx = { ws, host, opts: o, report: rb, run, line: 0, log, strict };
   // kolo 19 (pravda, N19-17): `uložit` v běhu zapíše deník až po svůj řádek – model, deník a export téže revize
-  (await import("../w25pravda19/save-journal")).registerRunJournal(rb, { ops: prog.ops, entries: () => rb.entries, srcLines, startedAt: runStartIso, startLine: jobStartLine(prog.ops), now });
+  (await import("../w25pravda19/save-journal")).registerRunJournal(rb, { ops: prog.ops, entries: () => rb.entries, srcLines, startedAt: runStartIso, startLine: jobStartLine(prog.ops), now, ws });
   /** řádek, na kterém prvek vznikl (záznamy ze stavby nesou řádek prvku – kap. 4.1) */
   const featureLine = new Map<string, number>();
   const verify = new RunVerifier(ctx);
@@ -196,6 +202,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         run.touched = [];
         hooks.opStart?.(op.line, label);
         const t0 = now();
+        await autoRefresh(op, ctx, (o2) => runEngineOp(o2, ctx)); // MG27-05: sestava obnovit samo ano
         staleGuard(op, ctx); // kolo 17 (asm, S17-01): kolize / vazby / export sestavy ze zastaralé kopie dílu = ⚠ na řádku příkazu
         let failed = false;
         try {
@@ -253,8 +260,8 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         });
         // popis plochy / oblastní úprava v modelu (vlna 23) mění list výkresu a JSON dokument s listy je přináší – list se
         // vyhodnotí jako po příkazu výkresu (pravidla poznámek, R7)
-        if (op.k === "drawingCmd" || (draw.open && sheetDimOp(op)) || ((op.k === "doc" || op.k === "open") && !!runOf(ctx).doc.drawings?.length) || (op.k === "functional" && (op.cmd.kind === "note" || op.cmd.kind === "treatment" || (op.cmd.kind === "clear" && (op.cmd.what === "note" || op.cmd.what === "treatment"))) && !!runOf(ctx).doc.drawings?.length)) draw.add(op.line);
-        hooks.opEnd?.(op.line, label, now() - t0, { doc: runOf(ctx).doc, tab: runOf(ctx).openNew && !runOf(ctx).tabbed ? null : (ctx.ws.tabs().find((t) => t.active)?.id ?? null) });
+        if (op.k === "drawingCmd" || (draw.open && sheetDimOp(op)) || ((op.k === "doc" || op.k === "open") && !!runOf(ctx).doc.drawings?.length) || (op.k === "functional" && (op.cmd.kind === "cond" || op.cmd.kind === "condClear" || op.cmd.kind === "note" || op.cmd.kind === "treatment" || (op.cmd.kind === "clear" && (op.cmd.what === "note" || op.cmd.what === "treatment"))) && !!runOf(ctx).doc.drawings?.length)) draw.add(op.line);
+        hooks.opEnd?.(op.line, label, now() - t0, { doc: runOf(ctx).doc, tab: runOf(ctx).openNew && !runOf(ctx).tabbed ? null : (ctx.ws.tabs().find((t) => t.active)?.id ?? null), hold: !!runOf(ctx).currentBody || ctx.ws.asm.stack.length > 0 });
         const fresh = rb.entries.slice(before);
         if (stopOn(fresh, op.line)) break;
         if (hooks.stopAfter?.(fresh, op.line)) break;
@@ -266,6 +273,8 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
     }
     const text = await finishRun(ctx, featureLine, now, verify, stopOn);
     // deník zakázky (vlna 25 – engine/job-run.ts): řádek za každý příkaz běhu do zakázky aktivního dokumentu
+    // zamítnuté změny výkresu zůstanou otevřeným bodem i v dalším běhu (AU26-03, w26menu/refused-sheet.ts)
+    saveRefused(ws, rb, ws.tabs().map((t) => ws.docOf?.(t.id)), ws.present(), srcLines);
     recordRunJournal(ws.present(), journalRows(prog.ops, rb.entries, srcLines, new Date(now()).toISOString(), rb.stopped ?? null), runStartIso, jobStartLine(prog.ops));
     return text;
   } catch (e) {
@@ -325,11 +334,12 @@ async function rollbackRun(ws: Workspace, run: EngineRun): Promise<{ closed: str
       if (docSig(cur) !== x.lastSig) continue;
       ws.commit(carryOutputs(x.prev, cur));
       restored.push(x.name);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "run.rollbackRun");
       /* záložku nešlo vrátit – zůstane vyjmenovaná */
     }
   }
-  if (run.startTab && ws.tabs().some((x) => x.id === run.startTab) && !ws.tabs().find((x) => x.id === run.startTab)?.active) await ws.activate(run.startTab).catch(() => undefined);
+  if (run.startTab && ws.tabs().some((x) => x.id === run.startTab) && !ws.tabs().find((x) => x.id === run.startTab)?.active) await ws.activate(run.startTab).catch((bug0) => quiet(bug0, "run.rollbackRun.2", undefined));
   const back = new Set(restored);
   return { closed: closed.reverse(), kept: [...new Set(w.committed)].filter((n) => !back.has(n)), restored: [...new Set(restored)].reverse() };
 }
@@ -349,10 +359,11 @@ async function keepRunRecords(ws: Workspace, run: EngineRun, tab: string | undef
     if (next === cur) return null;
     ws.commit(next);
     return cur.name;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "run.keepRunRecords");
     return null;
   } finally {
-    if (wasActive && wasActive !== tab && ws.tabs().some((t) => t.id === wasActive)) await ws.activate(wasActive).catch(() => undefined);
+    if (wasActive && wasActive !== tab && ws.tabs().some((t) => t.id === wasActive)) await ws.activate(wasActive).catch((bug0) => quiet(bug0, "run.keepRunRecords.2", undefined));
   }
 }
 
@@ -418,9 +429,16 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
       log.coded(null, e.code, { doc: r.doc.name, args: e.args });
     }
     host.ui?.afterRun?.();
+  } else if (r.wrote) {
+    // dokument zapsal už příkaz uprostřed běhu (`výkres`, `uložit`…): aplikace i tak zavře úvodní obrazovku a počká na záložku
+    await ws.settle?.();
+    host.ui?.afterRun?.();
   }
-  if (r.openDrawingAfter) host.ui?.openDrawing?.();
-  else if (r.closeDrawingAfter) host.ui?.closeDrawing?.(); // VY-010
+  // výkres dostal jiný dokument běhu a běh skončil v sestavě bez výkresu: okno výkresu by jí samo založilo nechtěný list (vlna 28)
+  const endDoc = ws.present();
+  if (r.openDrawingAfter) {
+    if (endDoc.drawings?.length || r.openDrawingOf === endDoc.name) host.ui?.openDrawing?.();
+  } else if (r.closeDrawingAfter) host.ui?.closeDrawing?.(); // VY-010
   if (res) {
     // výsledek až po výpočtu: ✓ = platné těleso a operace se projevila, ⚠ = zpracováno s výhradou, ✗ = selhalo; u delších prvků
     // čas výpočtu; prvek bez výsledku stavby = ⚠ feature.unverified (nikdy ✓); prvky jiných dokumentů běhu ohlásil `verify` výš
@@ -441,7 +459,7 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
   await reportStaleLink(ctx, d); // odkaz z běhu, který změny po sdílení předběhly – ⚠ share.stale (vlna 24, R20)
   reportLostRefs(ctx, d, { end: true, statusLine: r.lastOp?.k === "status" ? r.lastOp.line : null }); // načtený / změněný dokument se ztracenou referencí vazby – ⚠ mate.lost (bod 20, kolo 6)
   // načtený / změněný dokument s vazbou v konfliktu (Drážka F9+F9 …) – ⚠ mate.in-conflict s důvodem (VER6-SLOT-NACTENI, kolo 10)
-  if (d.kind === "assembly" && d.mates?.length) reportMateConflicts(ctx, d, await docMateConflicts(ctx, d).catch(() => []), { end: true, statusLine: r.lastOp?.k === "status" ? r.lastOp.line : null });
+  if (d.kind === "assembly" && d.mates?.length) reportMateConflicts(ctx, d, await docMateConflicts(ctx, d).catch((bug0) => quiet(bug0, "run.finishRun", [])), { end: true, statusLine: r.lastOp?.k === "status" ? r.lastOp.line : null });
   if (r.lastOp?.k === "status" && ranAll) reportMaterialConflicts(ctx, d, { end: true, statusLine: r.lastOp.line }); // `stav` na konci: ⚠ material.class-conflict jako `stav` uprostřed (VER-M1-doc)
   // přísný režim i po posledním řádku: ✗/⚠ závěrečné stavby (bez řádku = stav na konci skriptu) zastaví – v konzoli
   // prohlížeče stejně jako v CLI (pojistka cli/job.ts se ptá téže funkce)
@@ -477,7 +495,7 @@ function partMetaChange(a: import("../types").CadDoc, b: import("../types").CadD
   if (a.name !== b.name || a.kind !== b.kind) return [];
   const out: string[] = [];
   if ((a.props?.number ?? "").trim() !== (b.props?.number ?? "").trim()) out.push(tr("číslo"));
-  if (a.material !== b.material || (a.materialName ?? "").trim() !== (b.materialName ?? "").trim()) out.push(tr("materiál"));
+  if (a.material !== b.material || (a.materialName ?? "").trim() !== (b.materialName ?? "").trim() || massSig(a) !== massSig(b)) out.push(tr("materiál"));
   if ((a.supply?.kind ?? "") !== (b.supply?.kind ?? "")) out.push(tr("druh"));
   return out;
 }

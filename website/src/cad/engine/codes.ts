@@ -40,14 +40,14 @@ export const CODES = [
   { code: "out.superseded", level: "note", key: "soubor „{0}“ byl revize {1} – starý přejmenován na „{2}“; „{0}“ je teď revize {3}" },
   { code: "out.stale-doc", level: "note", short: true, key: "výstup „{0}“ (revize {1}) neodpovídá nové revizi dokumentu {3} – přejmenován na „{2}“; tento běh ho znovu nevytvořil" },
   // vlna 25 kolo 4: mezikrok zakázky – STEP / PDF vydá až `předat` nebo výslovný export (cli/interim-outputs.ts)
-  { code: "out.job-interim", level: "note", short: true, key: "mezikrok zakázky: zapsán jen .mncad a relace – STEP a PDF vydá až předat (nebo výslovně export step / výkres export pdf / --formats step,pdf)" },
+  { code: "out.job-interim", level: "note", short: true, key: "mezikrok zakázky: zapsán jen .mcad a relace – STEP a PDF vydá až předat (nebo výslovně export step / výkres export pdf / --formats step,pdf)" },
   // vlna 25 kolo 7 (qr): BLOKOVÁNO = žádné předávací výstupy (w25g/blocked-outputs.ts)
-  { code: "out.handover-blocked", level: "note", short: true, key: "předání BLOKOVÁNO – ze závěru běhu zapsán jen .mncad a relace (poslední platná revize); STEP ani PDF se nevydávají, dokud předat nedá HOTOVO / K POTVRZENÍ" },
+  { code: "out.handover-blocked", level: "note", short: true, key: "předání BLOKOVÁNO – ze závěru běhu zapsán jen .mcad a relace (poslední platná revize); STEP ani PDF se nevydávají, dokud předat nedá HOTOVO / K POTVRZENÍ" },
   // vlna 25 kolo 4: běh skončil STOP – relace zůstala ve stavu před během (cli/session-atomic.ts)
   { code: "session.kept", level: "note", short: true, key: "běh skončil STOP – relace „{0}“ zůstala ve stavu před během, změny tohoto běhu v ní nejsou; oprav řádek a spusť znovu s --resume" },
   { code: "session.not-saved", level: "note", short: true, key: "běh skončil STOP – relace se nezapsala (změny tohoto běhu se nedrží); oprav řádek a spusť skript znovu celý" },
   { code: "out.empty", level: "warn", key: "prázdný dokument – nezapsáno: {0}" },
-  // díl jen se skicami / pomocnou geometrií (RPL-SK_01, kolo 6): .mncad se zapíše, objemové výstupy ne
+  // díl jen se skicami / pomocnou geometrií (RPL-SK_01, kolo 6): .mcad se zapíše, objemové výstupy ne
   { code: "out.no-body", level: "warn", key: "díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: {0}; těleso: vysunout / rotovat …" },
   { code: "out.not-built", level: "warn", key: "model se nepostavil (✗ prvek v protokolu) – nezapsáno: {0}" },
   // kolo 18 (rollback.ts): výstup z modelu s vráceným posuvníkem stromu nesmí tiše vyjít jako úplný
@@ -56,6 +56,7 @@ export const CODES = [
   { code: "share.fallback-link", level: "warn", key: "krátký odkaz se nepodařil – použit dlouhý odkaz" },
   { code: "share.uncompressed", level: "note", key: "odkaz není komprimovaný (prostředí neumí deflate-raw)" },
   // vlna 22, bod 16: vypnuté úložiště je vidět (ℹ, ne tichý dlouhý odkaz) a ověření odkazu textem (`odkaz ověřit`)
+  { code: "share.picked", level: "warn", key: "ve sdíleném výběru chybí část projektu, nebo zmiňuje nevybranou položku" },
   { code: "share.store-off", level: "note", short: true, key: "úložiště krátkých odkazů je vypnuté – dokument je celý v odkazu ({0} znaků)" },
   { code: "share.link-broken", level: "error", key: "odkaz se neotevře ({0}): {1}" },
   // vlna 25 kolo 14 (drw5, T03): nedostupné úložiště ≠ poškozený odkaz – obsah se neověřil, nic nesvědčí o poškození
@@ -100,6 +101,7 @@ export const CODES = [
   { code: "weld.overhang", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.no-reach", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.wrong-side", level: "warn", key: "prvek „{0}“: {1}" },
+  { code: "hole.start-inside", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.pitch-nonstandard", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "feature.unverified", level: "warn", key: "prvek „{0}“ nebyl ověřen stavbou" },
   // prvek vznikl, ale platnost tělesa se po něm nekontrolovala (velké těleso) – nikdy ✓ (vlna 22, úrovně stavu prvku)
@@ -163,13 +165,24 @@ export const CODES = [
   { code: "clash.work", level: "note", key: "pracovní kontakt „{0}“ × „{1}“ podle pravidla kolizí" },
   // vlna 22, bod 6 (motion-clearance.ts): vůle pod limitem v pohybu, kolize mezi polohami nepotvrzené, kontrola jen v polohách
   { code: "clash.clearance", level: "warn", key: "vůle „{0}“ × „{1}“ {2} mm < {3} mm" },
+  { code: "clash.resumed", level: "note", key: "kolize: {0} výsledků převzato z dřívějšího běhu této výstupní složky – počítal se jen zbytek" },
   { code: "clash.uncertain", level: "warn", key: "kolize mezi polohami nepotvrzeny v {0} úsecích – tam jen v polohách" },
+  { code: "clash.guide", level: "note", key: "„{0}“ × „{1}“ po sobě kloužou podle vazby „{2}“ – vůle 0 je zadaná vazbou, limit se na ni nepoužije" },
   { code: "clash.discrete", level: "note", key: "kolize kontrolovány jen v {0} polohách (diskrétně) – mezi polohami nekontrolováno" },
   { code: "clash.stale", level: "warn", key: "výpis kolizí platí pro dřívější stav sestavy (zkontrolováno {0}) – spusťte „kolize“ znovu" },
+  // vlna 26 (N22-03): kontrola kolizí skončila na časovém limitu – pokrytí není 100 %, výsledek není „bez kolizí“
+  { code: "clash.incomplete", level: "warn", key: "kolize zkontrolovány jen z {0}: {1} dvojic bez výsledku – dopočítá je „kolize pokračovat“" },
   { code: "clash.hidden", level: "note", key: "skryté komponenty se nekontrolují ({0})" },
   { code: "clash.rechecked", level: "note", key: "kolize přepočítány pro konečný stav sestavy – sestava se po kontrole kolizí ({0}) změnila" },
   { code: "motion.conflict", level: "warn", key: "pohyb porušuje vazbu „{0}“ v kroku {1}" },
   // priorita tvrdých podmínek, motor na mezi, neplatné kroky, neurčená poloha, statický konflikt (vlna 22, body 2 a 8) – cad/motion-quasi.ts
+  // Q26-12: úhlová kóta 2D výkresu, kterou styl zaokrouhlí na jinou hodnotu (22,5° → „23°“)
+  { code: "draft.dim-angle-rounded", level: "warn", key: "úhlová kóta zobrazuje zaokrouhlenou hodnotu: {0}" },
+  // vlna 26 N21-04: odkaz „R6“ se šipkou na oblouku R6,19
+  { code: "draft.radius-label", level: "warn", key: "popisek poloměru neodpovídá oblouku pod šipkou: {0}" },
+  // Q26-11: souhrn studie „nesplněné vazby v N krocích“ a výpis vazeb nad nepřepočtenou sestavou – dřív ⚠ bez kódu (msg.warn)
+  { code: "motion.conflict-steps", level: "warn", key: "nesplněné vazby v {0} krocích (mechanismus se zasekl nebo motor překročil meze)" },
+  { code: "asm.unsolved", level: "warn", key: "polohy v dokumentu vazbám neodpovídají – přepočet by komponenty posunul: {0}" },
   { code: "motion.motor-limit", level: "warn", key: "motor {0} stojí na mezi v krocích {1} – brání: {2}" },
   { code: "motion.invalid", level: "warn", key: "neřešitelné kroky {0} – zobrazena poslední platná poloha (krok {1}); konflikt: {2}" },
   { code: "motion.undetermined", level: "warn", key: "poloha „{0}“ není vazbami určena (volná v mezi {1})" },
@@ -193,7 +206,8 @@ export const CODES = [
   // pružina po načtení dokumentu (vlna 22, bod 7): délka se odvozuje z dosedacích ploch – cad/asm-spring.ts springDrift
   // VER6-PRUZINA-MATERIAL (vlna 24, kolo 10): pružina v dílu s prvky si materiál nepřevezme – nesoulad tříd s návrhem (springs/material-check.ts)
   { code: "spring.material-mismatch", level: "warn", key: "pružina „{0}“ je z materiálu {1}, díl má materiál {2} – hmotnost i razítko dílu počítají s materiálem {2}; návrh: pružinu jako samostatný díl (nový díl + pružina …, materiál převezme), nebo celý díl: materiál {3}" },
-  { code: "spring.stale", level: "warn", key: "pružina „{0}“: uložená délka {1} neodpovídá dosedacím plochám ({2}) – délka odvozena z ploch" },
+  // vlna 27: délku určují plochy a program ji srovná sám → jeden ℹ za celé načtení (dřív ⚠ za každou pružinu při každém běhu)
+  { code: "spring.stale", level: "note", short: true, key: "délka pružin srovnána podle dosedacích ploch: {0}" },
   // dosedací plocha pružiny, kterou díl nemá (po načtení dokumentu, `stav`): délka a síla nezkontrolovány – kolo 6 (cad/spring-lost.ts)
   { code: "spring.lost", level: "warn", key: "pružina „{0}“: ztracená dosedací plocha {1} – délka a síla nezkontrolovány; oprava: {2}" },
   // výsledek studie jen pro stav sestavy, pro který vznikl (vlna 22, bod 1); motory: rozsah × rychlost a začátek (body 9, 11) – cad/motor-model.ts
@@ -201,6 +215,13 @@ export const CODES = [
   // export snímků / videa studie bez prohlížeče (kolo 7b, bod 13 – cad/motion-frames.ts): APNG místo WebM, nebo nic
   { code: "motion.video-format", level: "warn", key: "video studie: {0}" },
   { code: "motion.video-failed", level: "error", key: "video studie neuloženo: {0}" },
+  // vlna 27: dynamika s gravitací – díl bez opory padá volným pádem; opustil obálku sestavy (w27hlaseni31/unsupported.ts)
+  { code: "motion.unsupported", level: "warn", key: "díl „{0}“ nic nedrží ve směru gravitace (vazby, motory, meze ani pružiny) – v dynamice padá volným pádem; doplňte oporu: {1}" },
+  { code: "motion.left-envelope", level: "warn", key: "díly bez opory opustily obálku sestavy: {0} – poprvé v t = {1} s (snímek {2})" },
+  // KT28: dynamika – krok výpočtu nestačí rychlosti mechanismu / energie nesedí (w28motor/dyn-quality.ts)
+  { code: "motion.step-coarse", level: "warn", key: "výpočet dynamiky je od t = {1} s nespolehlivý (kroků {0}) – výsledek nepoužívejte; zmenšete krok na {2} s" },
+  { code: "motion.energy-drift", level: "warn", key: "energie dynamiky nesedí o {0} % – rychlosti a síly nejsou spolehlivé; zmenšete krok na {1} s" },
+  { code: "motion.loose", level: "note", key: "volný posuv, který neřídí motor ani neomezuje mez: {0} – výpočet díl nechá na místě, ve skutečnosti ujede" },
   { code: "motion.recomputed", level: "note", key: "pohybová studie přepočítána – uložený výsledek neplatil, od výpočtu se změnilo: {0}" },
   { code: "motion.start-jump", level: "warn", key: "motor {0}: začátek {1} neodpovídá aktuální hodnotě vazby {2} – v kroku 0 díl přeskočí" },
   { code: "motion.motor-short", level: "warn", key: "motor {0} nedojede na konec: jízda trvá {1} s, studie má {2} s" },
@@ -215,6 +236,9 @@ export const CODES = [
   { code: "solid.invalid", level: "error", key: "konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi" },
   { code: "check.invalid", level: "warn", key: "těleso dílu „{0}“ není platné (BRepCheck) – export STEP a výpočty mohou selhat" },
   { code: "compare.mismatch", level: "warn", key: "model se od reference liší: {0}" },
+  // vlna 26 N22-12: nakupovaný díl proti modelu dodavatele a jeho totožnost
+  { code: "supply.mismatch", level: "warn", key: "nakupovaný díl „{0}“ nesedí k modelu dodavatele: {1}" },
+  { code: "supply.incomplete", level: "warn", key: "nakupovanému dílu „{0}“ chybí: {1}" },
   { code: "compare.inexact", level: "note", key: "rozdílová tělesa nejsou spolehlivá (kontrola booleovských operací nesedí o {0} mm³) – shoda podle objemu a mapy odchylek" },
   { code: "material.density-assumed", level: "warn", key: "materiál „{0}“ zadán jen označením – hustota {1} g/cm³ ({2})" },
   { code: "material.class", level: "note", key: "materiál „{0}“ zařazen jako {1}" },
@@ -227,6 +251,12 @@ export const CODES = [
   { code: "drawing.section-miss", level: "warn", key: "rovina řezu neprotíná těleso: {0}" },
   /** odsazení řezu ve starším zápisu (souřadnice na ose) vyloženo postaru – automatický výklad vstupu (přísný režim = ✗) */
   { code: "drawing.section-legacy", level: "warn", key: "starší zápis odsazení řezu vyložen postaru: {0}" },
+  /** vlna 26 (Q26-05): tisk 2D dokumentu z prostoru modelu, který má uložené rozvržení – dřív obecné msg.warn bez obsahu v hlášení */
+  { code: "draft.manual-drawing", level: "error", key: "ručně kreslený výkres modelu: {0}" },
+  { code: "draft.manual-purpose", level: "warn", key: "ručně kreslený list s účelem: {0}" },
+  { code: "draft.outdated", level: "warn", key: "2D list je starší než model: {0}" },
+  { code: "draft.text-too-small", level: "warn", key: "písmo na papíře pod čitelnou výškou: {0}" },
+  { code: "draft.plot-space-mismatch", level: "warn", key: "tisk z prostoru modelu neodpovídá uloženému rozvržení: {0}" },
   { code: "drawing.overlap", level: "warn", key: "překryv na listu {0}: {1}" },
   // kusovník se na list nevejde ani ve sloupcích (vlna 22, bod 17) – rada: větší formát / kusovník na samostatném listu
   { code: "drawing.bom-overflow", level: "warn", key: "list {0}: {1}" },
@@ -243,6 +273,7 @@ export const CODES = [
   { code: "drawing.dia-concentric", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.asm-incomplete", level: "warn", key: "list {0}: {1}" },
   // R22a (vlna 24, kolo 4 – cad/drawing-sheetcheck.ts): díl s ozubením bez tabulky ozubení na listu; list agenta ✗ a export odmítnut
+  { code: "drawing.overview", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.gear-table-missing", level: "warn", key: "list {0}: {1}" },
   // střed oblouku neurčen (vlna 24 kolo 3, R16 – cad/drawing-centers.ts): oříznutý / koncový oblouk bez značky středu nebo bez
   // polohy středu ve dvou osách; list agenta ✗ a export odmítnut, list člověka ⚠
@@ -286,6 +317,8 @@ export const CODES = [
   // listu agenta se odmítne (úroveň ✗ u záznamu), člověk dostane výrazný pruh „Přepočítat výkres“
   { code: "drawing.outdated", level: "warn", key: "list {0}: {1}" },
   { code: "reference.mismatch", level: "warn", key: "předloha se liší: {0}" },
+  // fronta 24. 12.: rozpor uvnitř předlohy zákazníka (text kóty ≠ nakreslená geometrie, díra × kóta) – dřív ✗ msg.error bez kódu
+  { code: "reference.source-conflict", level: "warn", key: "předloha si odporuje: {0}" },
   // R12 (vlna 24, K2): výkres podle předlohy bez platného úplného protokolu 1 : 1 – u listu agenta ✗ a export odmítnut, člověk ⚠
   { code: "drawing.ref-unverified", level: "warn", key: "list {0}: {1}" },
   // protokol 1 : 1 s položkami NESHODA / CHYBÍ (pracovní – neověřeno)
@@ -299,6 +332,8 @@ export const CODES = [
   { code: "drawing.output-verified", level: "note", short: true, key: "kontrola výstupu: {0}" },
   { code: "drawing.output-working", level: "warn", key: "stav výstupu {0}" },
   { code: "drawing.output-ready", level: "note", short: true, key: "stav výstupu {0}" },
+  // vlna 26 (V26-09, V26-10): strojařskost listu 0–100 ze zpětně čteného PDF, ke každé ztrátě příkaz opravy
+  { code: "drawing.score", level: "note", short: true, key: "list {0}: {1}" },
   { code: "drawing.title-defaults", level: "note", short: true, key: "výkres: {0}" },
   // vlna 25 kolo 4: jediné otevřené body jsou kóty „?“ (R23) – stav K POTVRZENÍ, přísný režim nezastaví (cad/drawing-confirm.ts)
   { code: "drawing.output-confirm", level: "note", short: true, key: "stav výstupu {0}" },
@@ -311,14 +346,20 @@ export const CODES = [
   // sdílený odkaz (vlna 24, R20 – engine/share-out.ts): snímek v odkazu je starší než dokument
   { code: "share.stale", level: "warn", key: "odkaz ukazuje starší stav – {0}" },
   // ── automatické hlášení a zádrhel od agenta (vlna 25 hl – agent-issue.ts, auto-report.ts) ──
-  { code: "report.friction", level: "note", key: "zádrhel zaznamenán – MNCAD ho po běhu odešle jako hlášení bez tajemství a kontaktů: {0}", short: true },
-  { code: "report.off", level: "note", key: "vypnutí automatického hlášení chyb: mimo zakázku platí do „nahlásit zap“, během zakázky se neuplatní (kit.report-disabled)", short: true },
-  { code: "report.on", level: "note", key: "automatické hlášení chyb zapnuto – každé ✗, ⚠, STOP a pád odejde bez tajemství a kontaktů (vypnout: nahlásit vyp)", short: true },
-  { code: "report.status", level: "note", key: "stav automatického hlášení vypíše MNCAD po běhu", short: true },
+  { code: "report.friction", level: "note", key: "zádrhel zaznamenán – MCAD ho po běhu odešle jako hlášení bez tajemství a kontaktů: {0}", short: true },
+  { code: "report.off", level: "note", key: "automatické hlášení chyb vypnout nejde – řádek se neuplatnil (kit.report-disabled)", short: true },
+  { code: "report.on", level: "note", key: "automatické hlášení chyb je zapnuté vždy – každé ✗, ⚠, STOP a pád odejde bez tajemství a kontaktů", short: true },
+  { code: "report.status", level: "note", key: "stav automatického hlášení vypíše MCAD po běhu", short: true },
+  // cloudová mezipaměť velké sestavy (vlna 26, C1 – engine/ops/cloud.ts)
+  { code: "cloud.saved", level: "note", key: "sestava uložena do cloudu: {0} dílů, {1} MB, smaže se {2} – odkaz pro jiné zařízení: mezipaměť odkaz", short: true },
+  { code: "cloud.asked", level: "note", key: "v okně programu se objevil dotaz – do cloudu se uloží, až ho člověk potvrdí", short: true },
+  { code: "cloud.local", level: "note", key: "sestava uložena v tomto počítači", short: true },
+  { code: "cloud.deleted", level: "note", key: "smazáno z cloudu: {0}", short: true },
+  { code: "cloud.failed", level: "error", key: "mezipaměť: {0}" },
   // zakázka agenta (vlna 25, kap. 4a.1 – cad/job.ts, engine/ops/job.ts)
   { code: "job.active", level: "error", key: "zakázka {0} už běží – zakázka stav, nebo nejdřív zakázka konec" },
-  // kolo 18 (obejit, OB18-05): zakázku se značkou ukončuje jen člověk (mncad end), ne řádek skriptu
-  { code: "job.end-agent", level: "error", key: "zakázku {0} ukončuje jen člověk příkazem mncad end – řádek zakázka konec ve skriptu se neprovedl a je nahlášen" },
+  // kolo 18 (obejit, OB18-05): zakázku se značkou ukončuje jen člověk (mcad end), ne řádek skriptu
+  { code: "job.end-agent", level: "error", key: "zakázku {0} ukončuje jen člověk příkazem mcad end – řádek zakázka konec ve skriptu se neprovedl a je nahlášen" },
   // kolo 11 (msg3, Z5 – w25msg3/repeat-script.ts): tentýž skript podruhé na `--open` dokument
   { code: "job.script-repeated", level: "error", key: "skript už v dokumentu proběhl (běh {0}, {1} řádků) – znovu by zdvojil prvky; nic neprovedeno: pokračuj --resume jen s novými řádky, nebo spusť skript bez --open" },
   { code: "job.none", level: "warn", key: "dokument nemá zakázku – zakázka začít model|výkres|sestava|překreslení \"název\"" },
@@ -329,13 +370,13 @@ export const CODES = [
   // vlna 25 kolo 4 (A13 bod 3): ověřený výstup je z dřívějšího stavu zakázky než poslední revize deníku
   { code: "origin.not-latest", level: "warn", key: "výstup „{0}“ není poslední revize ({1}) – vznikl po {2} řádcích deníku z {3}" },
   // přesnost a předání (vlna 25, R23 / R24 – cad/dim-source.ts, engine/ops/handover.ts)
-  { code: "dim.estimate-consent", level: "error", key: "kóta {0} ({1}): odhad bez zapsaného souhlasu uživatele – MNCAD ho nepřijme; kóta zůstává CHYBÍ a zakázka BLOKOVÁNO, zeptej se uživatele (R23)" },
+  { code: "dim.estimate-consent", level: "error", key: "kóta {0} ({1}): odhad bez zapsaného souhlasu uživatele – MCAD ho nepřijme; kóta zůstává CHYBÍ a zakázka BLOKOVÁNO, zeptej se uživatele (R23)" },
   { code: "dim.change-mismatch", level: "error", key: "kóta {0}: záměrná změna na {1}, ale model měří {2} – nejdřív uprav prvek ve stromu ({3}), pak zapiš změnu" },
   { code: "dim.unjustified", level: "warn", key: "kóta {0} je NEZDŮVODNĚNÁ: {1}" },
   { code: "drawing.link-detached", level: "warn", key: "výkres nevydán: {0}" },
   // vlna 25 kolo 10 (r24z, V9-3): text agenta, který jde do podepsané předávací zprávy (název dílu, důvod BLOKOVÁNO, poznámka)
   { code: "handover.agent-text", level: "error", key: "{0} „{1}“ žádá uživatele o kontrolu nebo přenáší odpovědnost ({2}) – do předávací zprávy se nedostane, nahlášeno (R24)" },
-  { code: "handover.forbidden-phrase", level: "error", key: "předat odmítnuto – zpráva žádá uživatele o kontrolu, kterou dělá MNCAD („{0}“); předávej jen protokol (R24)" },
+  { code: "handover.forbidden-phrase", level: "error", key: "předat odmítnuto – zpráva žádá uživatele o kontrolu, kterou dělá MCAD („{0}“); předávej jen protokol (R24)" },
   { code: "handover.false-claim", level: "error", key: "předat odmítnuto – zpráva tvrdí „{0}“, ale protokol předání je {1}; tvrď jen to, co protokol dokládá (R24)" },
   { code: "handover.pending", level: "warn", key: "předání K POTVRZENÍ (R23): {0} – výkres nikdy HOTOVO, dokud kóty s „?“ nepotvrdí zákazník" },
   { code: "handover.unsourced", level: "warn", key: "předání K POTVRZENÍ (A21): {0} – rozměr bez zdroje / doplněný agentem potvrdí uživatel (zadání \"…\" do deníku zakázky), nikdy HOTOVO" },
@@ -347,7 +388,8 @@ export const CODES = [
   { code: "handover.qr-mismatch", level: "error", key: "QR na listu neodpovídá ověřenému odkazu zakázky – předání BLOKOVÁNO: {0}" },
   { code: "handover.ready", level: "note", key: "předání HOTOVO – protokol zelený: {0}" },
   // vlna 25 kolo 4 (hook2): druhá linie proti obejití – výstupní složka (w25hook2/handover-scan.ts)
-  { code: "bypass.suspected", level: "warn", key: "BLOKOVÁNO – ve výstupní složce je {0} soubor(ů) CAD / výkresu bez záznamu MNCADu ({1}): vznikly mimo MNCAD (pravděpodobné obejití) – nahlášeno" },
+  { code: "out.edited", level: "warn", key: "výstup MCADu upravený jiným nástrojem: {0} – otisk nesouhlasí, kontroly a původ pro něj neplatí" },
+  { code: "bypass.suspected", level: "warn", key: "BLOKOVÁNO – ve výstupní složce je {0} soubor(ů) CAD / výkresu bez záznamu MCADu ({1}): vznikly mimo MCAD (pravděpodobné obejití) – nahlášeno" },
   // ── náhradní kódy pro hlášky bez vlastního kódu (do přiřazení v balíku B4) ──
   { code: "msg.error", level: "error", key: "chyba: {0}" },
   { code: "msg.warn", level: "warn", key: "varování: {0}" },

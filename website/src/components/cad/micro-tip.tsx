@@ -18,9 +18,12 @@
  */
 import { tr } from "@/cad/i18n";
 import { lookupTip, onTipsLoaded } from "@/cad/help/tips";
+import { CadIcon } from "./cad-icons";
+import { hasIconB } from "./icons-b";
 import { loadSettings } from "@/cad/settings";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { RootFlag } from "./w27okna/root-flag";
 
 export type TipSpec = {
   /** id tlačítka = klíč návodu */
@@ -34,6 +37,10 @@ export type TipSpec = {
   disabled?: boolean;
   /** proč je tlačítko neaktivní (ukáže se jen u neaktivního) */
   why?: string;
+  /** id nadřazeného tlačítka: jeho návod se ukáže, když položka vlastní nemá */
+  parent?: string;
+  /** ikona příkazu: velký pohyblivý náhled, ve kterém se kresba složí (UI26-03) */
+  icon?: string;
   /** umístění: pod tlačítko (pás, lišty) nebo vedle nabídky (položky rozbalovací nabídky) */
   place?: "below" | "side";
 };
@@ -58,6 +65,30 @@ let timerFor: HTMLElement | null = null;
 let warmUntil = 0;
 /** tlačítko, na které se kliklo / u kterého se bublina zavřela Esc – do opuštění myší se znovu neukáže */
 let suppressed: HTMLElement | null = null;
+/** Kde naposledy byla myš a kde se naposledy klepnulo. Když se pod stojící myší (nebo pod místem klepnutí) vysune okno,
+ *  prohlížeč pošle novému tlačítku „najetí“, ačkoli se nikdo nepohnul – bublina by zakryla okno a sama nezmizela. */
+let mouseAt: { x: number; y: number } | null = null;
+let touchAt: { x: number; y: number } | null = null;
+if (typeof window !== "undefined") {
+  const at = (e: PointerEvent) => {
+    const q = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === "touch") touchAt = q;
+    else {
+      if (e.type === "pointerdown") touchAt = null;
+      mouseAt = q;
+    }
+  };
+  window.addEventListener("pointerdown", at, true);
+  window.addEventListener("pointermove", at, true);
+  window.addEventListener("keydown", () => void (touchAt = null), true);
+}
+/** „najetí“ bez pohybu ukazatele (posunulo se rozvržení, ne myš) */
+export const ghostHover = (e: { clientX: number; clientY: number }) => {
+  const near = (q: { x: number; y: number } | null, tol: number) => !!q && Math.hypot(e.clientX - q.x, e.clientY - q.y) < tol;
+  return near(mouseAt, 0.5) || near(touchAt, 3);
+};
+/** poslední vstup byl dotyk: fokus po klepnutí není ovládání klávesnicí */
+export const lastWasTouch = () => !!touchAt;
 
 /** Zapnuté mikronávody (Nastavení → Obecné)? Čte se při vykreslení i při zobrazení. */
 export const microTipsEnabled = (): boolean => loadSettings().microTips !== false;
@@ -97,6 +128,11 @@ export function hideTip() {
   describe(active, false);
   active = null;
   emit();
+}
+
+/** Skryje bublinu jen tohoto prvku; bublinu ani čekající zobrazení jiného tlačítka nechá být. */
+export function hideTipOf(el: HTMLElement) {
+  if (active?.anchor === el) hideTip();
 }
 
 function hoverEnter(get: () => TipSpec, el: HTMLElement) {
@@ -174,7 +210,7 @@ export function useMicroTip(spec: TipSpec, enabled = true): { on: boolean; wrap:
       "data-tip-ctx": spec.ctx,
       onPointerEnter: (e) => {
         elRef.current = e.currentTarget;
-        if (e.pointerType !== "touch" && own(e)) hoverEnter(get, e.currentTarget);
+        if (e.pointerType !== "touch" && own(e) && !ghostHover(e)) hoverEnter(get, e.currentTarget);
       },
       onPointerLeave: (e) => {
         if (e.pointerType !== "touch") hoverLeave(e.currentTarget);
@@ -222,7 +258,7 @@ export function useMicroTip(spec: TipSpec, enabled = true): { on: boolean; wrap:
         if (!own(e)) return;
         elRef.current = e.currentTarget;
         const t = e.target as HTMLElement;
-        if (suppressed !== e.currentTarget && t.matches?.(":focus-visible")) showTip(get, e.currentTarget);
+        if (!lastWasTouch() && suppressed !== e.currentTarget && t.matches?.(":focus-visible")) showTip(get, e.currentTarget);
       },
       onBlur: (e) => {
         if (active?.anchor === e.currentTarget) hideTip();
@@ -306,7 +342,7 @@ export function MicroTipLayer() {
     return null;
   }
   const spec = a.get();
-  const tip = lookupTip(spec.id, spec.ctx);
+  const tip = lookupTip(spec.id, spec.ctx) ?? (spec.parent ? lookupTip(spec.parent, spec.ctx) : null);
   const why = spec.disabled ? spec.why : undefined;
   return createPortal(
     <div
@@ -318,7 +354,13 @@ export function MicroTipLayer() {
       className="pointer-events-none fixed z-[130] w-max max-w-[min(340px,calc(100vw-16px))] select-none overflow-hidden rounded-lg border border-[#cfd6de] bg-white px-3 py-2 text-left text-[12px] leading-snug text-[#26303b] shadow-[0_12px_32px_-8px_rgba(15,23,42,.38)]"
       style={pos ? { left: pos.left, top: pos.top, maxHeight: pos.maxH } : { left: 0, top: 0, visibility: "hidden" }}
     >
+      <RootFlag name="data-cad-tip" />
       <div className="flex items-start gap-3">
+        {spec.icon && hasIconB(spec.icon) && (
+          <span data-tip-preview className="cad-icon-play -ml-1 shrink-0 rounded-md bg-[#f3f6f9] p-1">
+            <CadIcon name={spec.icon} className="h-16 w-16" />
+          </span>
+        )}
         <p className="min-w-0 flex-1 text-[12.5px] font-semibold text-[#1f2933]">{spec.label}</p>
         {spec.kbd && <kbd className="shrink-0 rounded border border-[#cfd6de] bg-[#f3f6f9] px-1.5 py-px font-mono text-[10.5px] font-medium text-[#4a5664]">{spec.kbd}</kbd>}
       </div>

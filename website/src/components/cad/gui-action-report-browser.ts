@@ -7,6 +7,7 @@ import { getLang } from "@/cad/i18n";
 import { guiActionRun, isErrorMessage, type GuiActionInfo } from "@/cad/w25hook/gui-action-report";
 import { browserReporter } from "./auto-report-browser";
 import { scriptOwnsBuild } from "./gui-auto-report-browser";
+import { noteBug, quiet } from "@/cad/w28hlaseni/quiet";
 
 /** chyba akce GUI (export / import / výkres) → hlášení (jednou na otisk v relaci stránky) */
 export function reportGuiAction(a: GuiActionInfo): void {
@@ -15,8 +16,9 @@ export function reportGuiAction(a: GuiActionInfo): void {
     const g = guiActionRun(a, getLang());
     void browserReporter()
       .observe(g.report, { script: g.script, path: "gui" })
-      .catch(() => undefined);
-  } catch {
+      .catch((bug0) => quiet(bug0, "gui-action-report-browser.reportGuiAction.2", undefined));
+  } catch (bug0) {
+    noteBug(bug0, "gui-action-report-browser.reportGuiAction");
     /* hlášení nikdy nezastaví práci */
   }
 }

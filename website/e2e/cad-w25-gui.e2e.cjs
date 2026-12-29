@@ -3,7 +3,7 @@
 // jedno hlášení na otisk (stejná chyba podruhé se jen započte), bez názvů souborů, dílů a textu chyby.
 // Nic na skutečný příjem (supabase.co / mnastrojarna.cz).
 // Spuštění: E2E_BASE=http://127.0.0.1:3935 node e2e/cad-w25-gui.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-gui').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -23,15 +23,15 @@ let b = null;
 
   b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 } });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   const greqs = [];
   const real = [];
-  await ctx.route('**/__mncad_report', async (route) => { greqs.push({ at: Date.now(), body: route.request().postData() || '' }); let id = null; try { id = JSON.parse(route.request().postData()).p_request_id; } catch {} await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); });
+  await ctx.route('**/__mcad_report', async (route) => { greqs.push({ at: Date.now(), body: route.request().postData() || '' }); let id = null; try { id = JSON.parse(route.request().postData()).p_request_id; } catch {} await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); });
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
-  const ready = async () => { await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }); await p.waitForTimeout(1500); };
+  const ready = async () => { await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }); await p.waitForTimeout(1500); };
   const by = (op) => (x) => (rep(x).operation || '') === op + ' · path=gui';
   const check = async (label, op, code, n = 1) => {
     await waitFor(() => greqs.filter(by(op)).length >= n, 30000);
@@ -67,7 +67,7 @@ let b = null;
   ok(await openSketch(), 'skica otevřena');
   const importDxf = async () => {
     const fc = p.waitForEvent('filechooser', { timeout: 10000 }).catch(() => null);
-    await p.evaluate(() => { const b = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === 'Import DXF…'); if (!b) throw new Error('tlačítko Import DXF…'); b.click(); });
+    await p.evaluate(async () => { const b = await window.__rib('Import DXF…'); if (!b) throw new Error('tlačítko Import DXF…'); b.click(); });
     const ch = await fc;
     ok(!!ch, 'skica: Import DXF… otevřel výběr souboru');
     if (ch) await ch.setFiles({ name: 'Tajny-Zakaznik-Omega.dxf', mimeType: 'application/dxf', buffer: junkDxf });
@@ -93,7 +93,7 @@ let b = null;
   await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
 
   // 4) výkres: logo razítka z poškozeného PNG
-  await p.evaluate(() => window.mncad.run('nový díl GuiV\nkvádr 40 30 10\nvýkres'));
+  await p.evaluate(() => window.mcad.run('nový díl GuiV\nkvádr 40 30 10\nvýkres'));
   await p.waitForSelector('[data-title-panel]', { timeout: 120000 });
   await afterRun();
   await p.locator('[data-title-logo-input]').setInputFiles({ name: 'Tajny-Zakaznik-Omega.png', mimeType: 'image/png', buffer: junkPng });
@@ -101,16 +101,16 @@ let b = null;
   await p.screenshot({ path: S + 'gui-drawing-logo.png' }).catch(() => {});
 
   // 5) 2D: otevření poškozeného DWG
-  await p.evaluate(() => window.mncad.run('2d nový GuiD'));
+  await p.evaluate(() => window.mcad.run('2d nový GuiD'));
   await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
   await afterRun();
   await p.locator('[data-draft-file]').setInputFiles({ name: 'Tajny-Zakaznik-Omega.dwg', mimeType: 'application/octet-stream', buffer: junkDwg });
-  await check('2d import', '2d import', 'gui.import-failed');
+  await check('2d import dxf', '2d import dxf', 'gui.import-failed');
   await p.screenshot({ path: S + 'gui-draft-import.png' }).catch(() => {});
 
   // 6) textový běh se stejnou chybou NEhlásí přes path=gui (hlásí běh sám) – žádné gui hlášení navíc
   const before = greqs.length;
-  await p.evaluate(() => window.mncad.run('nový díl GuiX\nkvádr 10 10 10')).catch(() => {});
+  await p.evaluate(() => window.mcad.run('nový díl GuiX\nkvádr 10 10 10')).catch(() => {});
   await p.waitForTimeout(3000);
   ok(greqs.slice(before).every((x) => !/path=gui/.test(rep(x).operation || '')), 'textový běh: žádné hlášení path=gui');
 

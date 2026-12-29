@@ -49,6 +49,8 @@ cylinder 20 40 axis X at 50 30 6 cut`);
     expect(parseEntity(["obdélník", "60", "40"])).toMatchObject({ type: "rect", cx: 0, cy: 0, w: 60, h: 40, r: 0 });
     expect(parseEntity(["obdélník", "60", "40", "roh", "10", "5", "zaoblení-rohů", "3"])).toMatchObject({ type: "rect", cx: 40, cy: 25, w: 60, h: 40, r: 3 });
     expect(parseEntity(["čtverec", "50", "střed"])).toMatchObject({ type: "rect", w: 50, h: 50 });
+    // vlna 26 (AU26-02): „střed“ s „roh“ si odporuje – nepřečtené slovo se hlásí
+    expect(() => parseEntity(["obdélník", "60", "40", "roh", "0", "0", "střed"])).toThrow(/nepřečtený zbytek „střed“/);
     expect(parseEntity(["mnohoúhelník", "6", "30", "v", "10", "-5"])).toMatchObject({ type: "polygon", sides: 6, r: 15, cx: 10, cy: -5 });
     expect(parseEntity(["drážka", "40", "10", "úhel", "45"])).toMatchObject({ type: "slot", length: 40, width: 10, angle: 45 });
     expect(parseEntity(["čára", "0", "0", "50", "0", "50", "30", "uzavřít"])).toMatchObject({ type: "polyline", points: [[0, 0], [50, 0], [50, 30]], closed: true });
@@ -135,7 +137,7 @@ describe("díra skrz: jen ve směru vrtání, „obousměrně“ na obě strany"
 });
 
 describe("JSON vstup", () => {
-  it("celý dokument .mncad → op doc; pole prvků → op features s doplněnými id, názvy a výchozími poli", () => {
+  it("celý dokument .mcad → op doc; pole prvků → op features s doplněnými id, názvy a výchozími poli", () => {
     const doc = { app: "mnastrojarna-cad", version: 2, name: "Deska", material: "ocel", features: [{ type: "box", size: [10, 20, 5] }] };
     const p = parseAgentText(JSON.stringify(doc));
     expect(p.errors).toEqual([]);

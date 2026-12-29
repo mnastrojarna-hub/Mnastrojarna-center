@@ -25,13 +25,13 @@ vi.mock("@/lib/email/send", () => ({
     mail.sent.push(a);
     return { sent: true, emailId: undefined, messageId: `<rfq-it-${mail.sent.length}@test>` };
   }),
-  senderSignatureText: vi.fn(async () => "Dominik Šponer\nMnástrojárna s.r.o."),
+  senderSignatureText: vi.fn(async () => "Daniel Špejbl\nMnástrojárna s.r.o."),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 
 const TAG = `RFQIT${Date.now().toString(36).toUpperCase()}`;
 // jméno zákazníka nesdílí slova se značkou (ta je v číslech výkresů a adresách dodavatelů)
-const CUSTOMER = `Strojmetal Brněnská ${Date.now() % 1_000_000} a.s.`;
+const CUSTOMER = `Fiktometal Brněnská ${Date.now() % 1_000_000} a.s.`;
 const ICO = String(10_000_000 + Math.floor(Math.random() * 80_000_000));
 const PO = `PO-${TAG}-77`;
 
@@ -59,7 +59,7 @@ describe.skipIf(!LOCAL_ENABLED)("poptávky dodavatelům ↔ lokální Supabase",
     reply = await import("./reply");
     adminId = localSql("select id from profiles where email = 'admin@local.test'");
     workerId = localSql("select id from profiles where email = 'dilna@local.test'");
-    const cust = localSql(`insert into customers (name, ico, country, email) values ('${CUSTOMER}', '${ICO}', 'CZ', 'nakup@strojmetal-${TAG.toLowerCase()}.test') returning id`).split("\n")[0];
+    const cust = localSql(`insert into customers (name, ico, country, email) values ('${CUSTOMER}', '${ICO}', 'CZ', 'nakup@fiktometal-${TAG.toLowerCase()}.test') returning id`).split("\n")[0];
     jobId = localSql(`insert into orders (number, title, status, source, owner_id, created_by, customer_id, customer_order_number, customer_inquiry_number, due_date)
       values ('Z-${TAG}', '${CUSTOMER} — hřídele', 'naceneni', 'manual', '${adminId}', '${adminId}', '${cust}', '${PO}', 'RFQ-${TAG}', app_today() + 30) returning id`).split("\n")[0];
     item1 = localSql(`insert into order_items (order_id, position, drawing_number, revision, name, material, quantity, unit, unit_price)
@@ -82,7 +82,7 @@ describe.skipIf(!LOCAL_ENABLED)("poptávky dodavatelům ↔ lokální Supabase",
     }
     pendingFile = localSql(`insert into job_files (job_id, kind, title, filename, mime_type, storage_path, order_item_id, anon_status)
       values ('${jobId}', 'vykres', 'Výkres 2', '${CUSTOMER} VK2.pdf', 'application/pdf', 'zakazky/${jobId}/${randomUUID()}-vk2.pdf', '${item2}', 'pending') returning id`).split("\n")[0];
-    for (const [n, tech] of [["Hrubý", "frezovani_3osy"], ["Novák", "soustruzeni"], ["Kalírna", "tepelne_zpracovani"]] as const) {
+    for (const [n, tech] of [["Cvičný", "frezovani_3osy"], ["Novák", "soustruzeni"], ["Kalírna", "tepelne_zpracovani"]] as const) {
       const email = `${n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()}-${TAG.toLowerCase()}@dod.test`;
       const id = localSql(`insert into suppliers (name, email, technologies, rating) values ('${n} ${TAG}', '${email}', array['${tech}'], 4.5) returning id`).split("\n")[0];
       sups.push({ id, name: `${n} ${TAG}`, email });
@@ -109,7 +109,7 @@ describe.skipIf(!LOCAL_ENABLED)("poptávky dodavatelům ↔ lokální Supabase",
     localSql(`delete from audit_log where diff->>'jobId' = '${jobId}'`);
   });
 
-  const guardTexts = () => [CUSTOMER, "Strojmetal", ICO, PO, `RFQ-${TAG}`, "hřídele"];
+  const guardTexts = () => [CUSTOMER, "Fiktometal", ICO, PO, `RFQ-${TAG}`, "hřídele"];
   function noCustomer(s: string, what: string) {
     for (const t of guardTexts()) expect(s.toLowerCase().includes(t.toLowerCase()), `${what} obsahuje „${t}“: ${s.slice(0, 400)}`).toBe(false);
   }
@@ -132,7 +132,7 @@ describe.skipIf(!LOCAL_ENABLED)("poptávky dodavatelům ↔ lokální Supabase",
     if ("error" in p) throw new Error(p.error);
     expect(p.mails.map((m) => m.to)).toEqual(sups.map((s) => [s.email]));
     expect(p.leaks).toEqual([]);
-    expect(p.redacted.length).toBeGreaterThan(0); // „Hřídel pro Strojmetal…" → bez zákazníka
+    expect(p.redacted.length).toBeGreaterThan(0); // „Hřídel pro Fiktometal…" → bez zákazníka
     expect(p.pending).toBe(1);
     for (const m of p.mails) noCustomer(`${m.subject}\n${m.body}\n${m.attachments.map((a) => a.name).join(" ")}`, "náhled");
   });
@@ -175,7 +175,7 @@ describe.skipIf(!LOCAL_ENABLED)("poptávky dodavatelům ↔ lokální Supabase",
     expect(localSql(`select kind || '|' || issuer || '|' || origin || '|' || filename from job_files where id = (select file_id from rfq_rounds where id = '${roundId}')`))
       .toBe(`naceneni|my|generated|Poptavka-${number}.pdf`);
     const view = await store.loadJobRfq(db as never, jobId);
-    expect(view?.rounds[0].items[0].name).not.toMatch(/strojmetal/i);
+    expect(view?.rounds[0].items[0].name).not.toMatch(/fiktometal/i);
   });
 
   it("výkres čeká na anonymizaci → fronta (neutrální názvy), stav „Čeká na anonymizaci“", async () => {
@@ -201,14 +201,14 @@ describe.skipIf(!LOCAL_ENABLED)("poptávky dodavatelům ↔ lokální Supabase",
     const pre = await store.replyText(db as never, novak);
     expect(pre?.text).toContain("410 Kč");
 
-    const hruby = localSql(`select id from rfq_recipients where round_id = '${roundId}' and supplier_id = '${sups[0].id}'`);
+    const cvicny = localSql(`select id from rfq_recipients where round_id = '${roundId}' and supplier_id = '${sups[0].id}'`);
     const kalirna = localSql(`select id from rfq_recipients where round_id = '${roundId}' and supplier_id = '${sups[2].id}'`);
     const offer = (p1: number, p1b: number, p2: number, lead: number) => ({
       leadTimeDays: lead, lines: [{ orderItemId: item1, quantity: 50, unitPrice: p1 }, { orderItemId: item1, quantity: 100, unitPrice: p1b }, { orderItemId: item2, quantity: 20, unitPrice: p2 }],
     });
     expect(await store.saveRecipientOffer(db as never, actor(), novak, offer(410, 380, 150, 10))).toMatchObject({ ok: true });
-    expect(await store.saveRecipientOffer(db as never, actor(), hruby, offer(450, 420, 140, 12))).toMatchObject({ ok: true });
-    expect(await store.saveRecipientOffer(db as never, actor(), hruby, { lines: [{ orderItemId: item1, quantity: 7, unitPrice: 1 }] })).toMatchObject({ error: "Množství nebylo poptáno." });
+    expect(await store.saveRecipientOffer(db as never, actor(), cvicny, offer(450, 420, 140, 12))).toMatchObject({ ok: true });
+    expect(await store.saveRecipientOffer(db as never, actor(), cvicny, { lines: [{ orderItemId: item1, quantity: 7, unitPrice: 1 }] })).toMatchObject({ error: "Množství nebylo poptáno." });
     expect(localSql(`select total from supplier_quotes where rfq_recipient_id = '${novak}'`)).toBe("23500.00");
 
     const data = await store.loadJobRfq(db as never, jobId);
@@ -217,10 +217,10 @@ describe.skipIf(!LOCAL_ENABLED)("poptávky dodavatelům ↔ lokální Supabase",
     const { compareRfq } = await import("./model");
     const cmp = compareRfq(round, new Map(data!.quality.map((q) => [q.supplierId, q])), data!.weights, new Map(data!.ratings.map((r) => [r.supplierId, r])));
     expect(cmp.rows[0].recommended?.recipientId).toBe(novak);
-    expect(cmp.rows[1].recommended?.recipientId).toBe(hruby);
+    expect(cmp.rows[1].recommended?.recipientId).toBe(cvicny);
 
     // jiný než doporučený bez důvodu → chyba; s důvodem → uloží se kdo / proč
-    expect(await store.selectWinner(db as never, actor(), roundId, { orderItemId: item1, recipientId: hruby })).toMatchObject({ error: expect.stringContaining("napiš krátce proč") });
+    expect(await store.selectWinner(db as never, actor(), roundId, { orderItemId: item1, recipientId: cvicny })).toMatchObject({ error: expect.stringContaining("napiš krátce proč") });
     expect(await store.selectWinner(db as never, actor(), roundId, { orderItemId: item1, recipientId: novak })).toEqual({ ok: true, overridden: false });
     expect(await store.selectWinner(db as never, actor(), roundId, { orderItemId: item2, recipientId: novak, reason: "jeden dodavatel na vše" })).toEqual({ ok: true, overridden: true });
     expect(localSql(`select purchase_unit_price from order_items where id = '${item1}'`)).toBe("410.00");
@@ -235,7 +235,7 @@ describe.skipIf(!LOCAL_ENABLED)("poptávky dodavatelům ↔ lokální Supabase",
     expect(localSql(`select status from rfq_recipients where id = '${kalirna}'`)).toBe("bez_odpovedi");
     expect(localSql(`select count(*) from supplier_quotes where total is null and rfq_recipient_id in (select id from rfq_recipients where round_id = '${roundId}')`)).toBe("0");
 
-    // poděkování nevybranému s nabídkou (Hrubý), ve vlákně
+    // poděkování nevybranému s nabídkou (Cvičný), ve vlákně
     mail.sent = [];
     expect(await store.thankOthers(db as never, actor(), roundId)).toEqual({ ok: true, sent: 1 });
     expect(mail.sent[0]).toMatchObject({ to: sups[0].email, subject: `Re: Poptávka ${number}` });
@@ -269,7 +269,7 @@ describe.skipIf(!LOCAL_ENABLED)("poptávky dodavatelům ↔ lokální Supabase",
   });
 
   it("pojistky: adresa zákazníka, stejná adresa u dvou dodavatelů, operace bez druhu", async () => {
-    expect(await store.previewRfq(db as never, actor(), baseInput({ recipients: [{ supplierId: sups[0].id, emails: [`nakup@strojmetal-${TAG.toLowerCase()}.test`] }] })))
+    expect(await store.previewRfq(db as never, actor(), baseInput({ recipients: [{ supplierId: sups[0].id, emails: [`nakup@fiktometal-${TAG.toLowerCase()}.test`] }] })))
       .toMatchObject({ error: expect.stringContaining("adresa zákazníka") });
     expect(await store.previewRfq(db as never, actor(), baseInput({ recipients: [{ supplierId: sups[0].id, emails: ["x@dod.test"] }, { supplierId: sups[1].id, emails: ["x@dod.test"] }] })))
       .toMatchObject({ error: expect.stringContaining("u dvou dodavatelů") });

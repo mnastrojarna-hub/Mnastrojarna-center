@@ -4,12 +4,14 @@
  * každým transportem – Web Worker v prohlížeči (`client.ts` → `cad.worker.ts`) i in-process ve vlákně běhu CLI
  * (`kernel-inprocess.ts`) – a obsluha `handleKernel` (`kernel-ops.ts`). Jen typy: modul se do prohlížeče nenačítá.
  */
+import type { ClashOpts } from "./w26pohyb/clash-opts";
+import type { Look } from "./asm-color";
 import type { CadLang } from "./i18n";
 import type { BuildProgress } from "./build";
 import type { EdgeLite, FaceLite } from "./agent";
 import type { DrawingMeta, DrawingOptions, DrawingResult } from "./drawing";
 import type { SmartDims } from "./drawing-dims";
-import type { Interference, MateFaceInfo } from "./asm-kernel";
+import type { Interference, InterferenceStats, MateFaceInfo } from "./asm-kernel";
 import type { CompareOptions, CompareResult, ReferenceFile } from "./compare";
 import type { ClashDetail, ClashPair } from "./clash-class";
 import type { ClrReq, ClrRes } from "./clearance-types";
@@ -20,10 +22,14 @@ import type { MeasureQuery, MeasureReport } from "./measure";
 import type { SurfQuery, SurfQueryResult } from "./surf-query";
 import type { DatumDisplay } from "./feat/refs-more";
 import type { Geo, PlaneDef, Ref, ResolvedPlane, Sig } from "./refs";
-import type { BodyInfo, BuildResult, CadDoc, ComponentSource, ExportFormat, FaceInfo, Feature, FeatureStatus, Vec3 } from "./types";
+import type { BodyInfo, BuildResult, CadDoc, ComponentSource, ExportFormat, FaceInfo, Feature, FeatureStatus, SketchPlane, Vec3 } from "./types";
+import type { ModelEdge } from "./w28nacrt/model-refs";
 import type { SplitPart, StepSplit } from "./formats/step-assembly";
 import type { KernelShapeStats } from "./export-verify";
 import type { ValidityResult } from "./validity";
+import type { FaceUnroll } from "./w27rozvin/face-flat";
+import type { FlatLayout } from "./ext/sheetmetal-flat";
+import type { DfmFacts } from "./w26vyroba/dfm-types";
 import type { PerfEntry } from "./perf-log";
 
 /** Požadavek na jádro (dřív `Req` v `cad.worker.ts`). `id` přidělí klient; odpověď nese totéž `id`. */
@@ -39,11 +45,23 @@ export type KernelReq =
   | { id: number; op: "exportStats"; doc: CadDoc; bytes: Uint8Array; format: "step" | "brep"; full?: boolean; exactMax?: number }
   /** přesná kontrola platnosti tělesa dokumentu (BRepCheck přesnou metodou, vlna 22 bod 22a – validity-kernel.ts) */
   | { id: number; op: "validity"; doc: CadDoc; maxFaces?: number }
+  /** vlna 26 (AU26-11): fakta o tělese pro kontrolu vyrobitelnosti (w26vyroba/dfm-kernel.ts) – na mezích nezávisí */
+  | { id: number; op: "dfm"; doc: CadDoc }
+  /** vlna 27 (RZ27-04): rozvin vybraných ploch modelu (w27rozvin/face-kernel.ts) */
+  | { id: number; op: "sheetFlat"; doc: CadDoc }
+  | { id: number; op: "unroll"; doc: CadDoc; faces: number[]; opts?: { t?: number; k?: number; sheet?: [number, number] } }
   /** `offset`/`total` = pořadí dávky v celém načítání sestavy (průběh „díl k z n“) */
-  | { id: number; op: "asmParts"; parts: { key: string; source: ComponentSource }[]; offset?: number; total?: number }
+  | { id: number; op: "asmParts"; parts: { key: string; source: ComponentSource }[]; offset?: number; total?: number; /** přidat hrubší síť pro kreslení (A4) */ lod?: boolean; /** pomocné jádro (A8): těleso i data dílu hned po odeslání sítě zahodit */ drop?: boolean }
   | { id: number; op: "asmFace"; key: string; index: number }
+  /** zdroje dílů postavených jinde (pomocná jádra paralelního načítání) – jádro je postaví samo, až je bude potřebovat */
+  | { id: number; op: "asmKnow"; parts: { key: string; source: ComponentSource }[] }
   | { id: number; op: "lang"; lang: CadLang }
-  | { id: number; op: "interference"; doc: CadDoc }
+  /** vlna 26 (A2): které z dílů mají v jádře přesné těleso (ostatní jsou v odlehčeném režimu – jen síť) */
+  | { id: number; op: "asmBodies"; keys: string[] }
+  /** vlna 26 (A8): jeden díl velké sestavy v pomocném jádře – míry a / nebo jeho STEP; data dílu se pak zahodí */
+  | { id: number; op: "asmPartJob"; source: ComponentSource; step?: boolean; /** barevná provedení dílu (MG27-10) */ looks?: Look[]; full?: boolean; exactMax?: number; drop?: boolean }
+  | { id: number; op: "stepStats"; bytes: Uint8Array; full?: boolean; exactMax?: number }
+  | { id: number; op: "interference"; doc: CadDoc; opts?: ClashOpts }
   /** přesná obálka sestavy z těles listových dílů (stav sestavy) */
   | { id: number; op: "asmEnvelope"; doc: CadDoc }
   /** zařazení dvojic kolizí šroub × závit geometricky (clash-detail.ts, kap. 6.3) */
@@ -56,11 +74,11 @@ export type KernelReq =
   | { id: number; op: "mateFace"; key: string; index: number }
   | { id: number; op: "mateEnt"; key: string; index: number; ent: "edge" | "vertex" | "mesh" }
   | { id: number; op: "cylFace"; key: string; radius: number }
-  | { id: number; op: "inspect"; src: ShapeSrc; ref: EntRef; density?: number }
+  | { id: number; op: "inspect"; src: ShapeSrc; ref: EntRef; density?: number | null }
   /** filtr výběru Prvek: prvek, který vytvořil plochu dílu, a jeho plochy (face-owner.ts) */
   | { id: number; op: "faceOwner"; doc: CadDoc; index: number; point?: [number, number, number] }
   | { id: number; op: "measureEnt"; a: { src: ShapeSrc; ref: EntRef }; b: { src: ShapeSrc; ref: EntRef } | null }
-  | { id: number; op: "measure"; q: MeasureQuery; doc?: CadDoc; density?: number; sources?: { key: string; source: ComponentSource }[] }
+  | { id: number; op: "measure"; q: MeasureQuery; doc?: CadDoc; density?: number | null; sources?: { key: string; source: ComponentSource }[] }
   | { id: number; op: "drawing"; doc: CadDoc; meta: DrawingMeta; opts?: Partial<DrawingOptions> }
   | { id: number; op: "refInfo"; doc: CadDoc; ref: Ref }
   /** odkaz vybraný v náhledu (poslední postavené těleso) převést na těleso před upravovaným prvkem (`doc` oříznutý před prvek) */
@@ -68,7 +86,8 @@ export type KernelReq =
   | { id: number; op: "planeDef"; doc: CadDoc; def: PlaneDef }
   | { id: number; op: "datumGfx"; doc: CadDoc }
   | { id: number; op: "pickSigs"; doc: CadDoc; feature: Feature }
-  | { id: number; op: "stepSplit"; bytes: Uint8Array; fileName: string }
+  | { id: number; op: "sketchEdges"; doc: CadDoc; plane: SketchPlane }
+  | { id: number; op: "stepSplit"; bytes: Uint8Array; fileName: string; /** vlna 26 (A5): velký soubor se čte po blocích (Blob ve workeru, cesta v CLI) – `bytes` prázdné */ file?: Blob | string }
   /** plochy třídy A: návaznost hran, hřebeny křivosti, řídicí body (surf-query.ts); `doc` = postavit nejdřív tento díl */
   | { id: number; op: "surfA"; q: SurfQuery; doc?: CadDoc };
 
@@ -85,7 +104,7 @@ export type KernelArgs<K extends KernelReqOp> = Omit<Extract<KernelReq, { op: K 
 export type TopologyResult = { faces: FaceLite[]; edges: EdgeLite[]; bbox: [Vec3, Vec3]; metrics: NonNullable<BuildResult["metrics"]>; /** tělesa dílu (aktivní první) s rozsahy indexů ploch a hran */ bodies?: BodyInfo[]; /** R4O1-20: víc těles – obálka aktivního tělesa (pravidla stran nad jeho plochami) */ activeBbox?: [Vec3, Vec3] };
 
 /** výsledek `stepSplit`: díly sestavy STEP s otiskem dat (`id`); `null` = soubor není sestava */
-export type StepSplitResult = (Omit<StepSplit, "parts"> & { parts: (SplitPart & { id: string })[] }) | null;
+export type StepSplitResult = (Omit<StepSplit, "parts"> & { parts: (SplitPart & { id: string })[]; /** false = jádro si data dílů nenechalo (velký soubor) */ kept?: boolean }) | null;
 
 /** Mapa výsledků: operace → `result` v odpovědi jádra. Typy hlídá obsluha (`kernel-ops.ts` `reply`) i klient (`call<op>`). */
 export interface KernelResults {
@@ -98,9 +117,16 @@ export interface KernelResults {
   export: ArrayBuffer;
   exportStats: { model: KernelShapeStats; file: KernelShapeStats };
   validity: ValidityResult;
+  dfm: DfmFacts;
+  unroll: FaceUnroll;
+  sheetFlat: FlatLayout;
   asmParts: { key: string; result: BuildResult }[];
   asmFace: FaceInfo | null;
-  interference: Interference[];
+  asmKnow: boolean;
+  asmBodies: string[];
+  asmPartJob: { step: Uint8Array | null; steps?: Uint8Array[]; stats: KernelShapeStats } | null;
+  stepStats: KernelShapeStats;
+  interference: Interference[] & { stats?: InterferenceStats };
   asmEnvelope: { bbox: [Vec3, Vec3] | null; leaves: number; turned: number; approx: number };
   clashDetail: ClashDetail[];
   clearance: ClrRes;
@@ -118,6 +144,7 @@ export interface KernelResults {
   refRebase: { ref: Ref } | { error: string };
   planeDef: { plane: ResolvedPlane | null; error?: string };
   datumGfx: { id: string; gfx: DatumDisplay }[];
+  sketchEdges: ModelEdge[];
   pickSigs: { feature: Feature; changed: boolean; warnings: string[] } | null;
   stepSplit: StepSplitResult;
   surfA: SurfQueryResult;
@@ -130,7 +157,7 @@ export type KernelCall = <K extends KernelReqOp>(req: KernelArgs<K> & { op: K })
  * Zpráva jádra klientovi: odpověď (`ok` + `result` / `error`, `fatal` = pád WASM – instance je nepoužitelná), průběh
  * dlouhé operace (`progress`, bez `ok`), nebo záznam měření (`perf`, bez `id`). `at` = čas odeslání výsledku (měření přenosu).
  */
-export type KernelMsg = { id?: number; ok?: boolean; result?: unknown; error?: string; progress?: BuildProgress; perf?: PerfEntry; fatal?: boolean; at?: number };
+export type KernelMsg = { /** chyba, kterou kód ve vlákně zahodil (w28hlaseni/quiet.ts) */ note?: { op: string; text: string }; id?: number; ok?: boolean; result?: unknown; error?: string; progress?: BuildProgress; perf?: PerfEntry; fatal?: boolean; at?: number };
 
 /** odeslání zprávy jádra (Web Worker: `postMessage`; in-process: kopie `structuredClone` s přenosem bufferů) */
 export type KernelPost = (m: KernelMsg, transfer?: Transferable[]) => void;

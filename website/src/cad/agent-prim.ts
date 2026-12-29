@@ -10,7 +10,7 @@
  *   osa:     osa X|Y|Z|-Z | osa x y z | osa hrana E3 | osa plocha F2 | osa "Osa 1" | osa body V1 V2 [obráceně]   (směr … = totéž)
  *   operace: přidat | odebrat | průnik | nové [těleso "Název"] · těleso "Název" · název "…"
  *
- * Čísla F/E/V jsou popisky pro výběr (F1 = první plocha; window.mncad.hints(), měřit) – odkaz se řeší při stavbě na tělese
+ * Čísla F/E/V jsou popisky pro výběr (F1 = první plocha; window.mcad.hints(), měřit) – odkaz se řeší při stavbě na tělese
  * před prvkem, takže zůstává asociativní. Pomocná osa / bod názvem se v aplikaci převede na id (`resolveDatumNames`).
  */
 import { tr } from "./i18n";
@@ -272,6 +272,9 @@ function scan(type: PrimType, tk: string[], isKey: (t: string) => boolean): Scan
   return out;
 }
 
+/** poloha odkazem a osa / směr z řádku tvaru rozšíření (hranol, jehlan, klín, prstenec – w27tvary/text.ts) */
+export const scanPlace = (tk: string[], isKey: (t: string) => boolean): { rest: string[]; posRef?: Ref; dir?: Direction } => scan("cylinder", tk, isKey);
+
 const FLAGS_OK: Record<PrimType, string[]> = {
   box: ["center", "reverse", "cut", "add", "intersect", "newbody"],
   cylinder: ["reverse", "cut", "add", "intersect", "newbody"],
@@ -290,6 +293,11 @@ export type PrimParse = { parse: (t: string[]) => OptsLike; canon: (t: string) =
 export function parsePrimLine(cmd: string, tokens: string[], opts: PrimParse, named: (type: PrimType, given?: string) => string, line: number): PrimOp | null {
   const type = CMD[cmd];
   if (!type) return null;
+  // „válec ⌀27 h465“, „trubka Ø40 Ø32 h100“ (zápis z výkresu, agenti ho píšou první): značka průměru a výšky před číslem na začátku
+  if (type === "cylinder" || type === "tube" || type === "cone" || type === "sphere") {
+    const k = tokens.findIndex((t) => !/^(?:[⌀Øø]|h(?==?\d))?=?\d/i.test(t));
+    tokens = tokens.map((t, i) => (k < 0 || i < k ? t.replace(/^(?:[⌀Øø]|h(?==?\d))=?/i, "") : t));
+  }
   const s = scan(type, tokens, opts.isKey);
   const o = opts.parse(s.rest);
   const said = (canonical: string) => s.rest.find((t) => opts.canon(t) === canonical) ?? canonical; // slovo tak, jak ho uživatel napsal

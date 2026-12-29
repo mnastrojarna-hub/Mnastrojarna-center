@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { CadSample } from "@/components/cad-sample";
+import { IconB } from "@/components/cad/icons-b";
 import { Icon } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
-import { CAD_LINKS, cadAppHref, cadDocsHref } from "@/content/cad-links";
+import { CAD_ASSISTANTS } from "@/content/cad-assistants";
+import { CAD_LINKS, cadAppHref, cadAssistantsHref, cadDocsHref } from "@/content/cad-links";
 import { CAD_OVERVIEW } from "@/content/cad-overview";
 import { SITE } from "@/content/site";
 import type { Locale } from "@/i18n/config";
@@ -66,7 +69,9 @@ export function CadOverviewView({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      <section className="section container" aria-labelledby="cad-features">
+      <CadSample locale={locale} />
+
+      <section className="section border-t border-ink-700/10 container" aria-labelledby="cad-features">
         <h2 id="cad-features" className="h-display text-4xl md:text-5xl">{t.featuresTitle}</h2>
         <div className="mt-9 grid gap-4 md:grid-cols-3">
           {t.features.map(({ icon, title, text }) => (
@@ -113,6 +118,9 @@ export function CadOverviewView({ locale }: { locale: Locale }) {
               {t.searchButton} <Icon name="arrow" className="h-4 w-4 shrink-0" />
             </button>
           </form>
+          <Link href={cadAssistantsHref(locale)} className="mr-6 mt-5 inline-flex items-center gap-2 text-sm font-medium text-ink-700 underline decoration-ink-700/35 underline-offset-4 hover:text-brand-600">
+            <IconB name="assistant" className="h-6 w-6 shrink-0" /> {CAD_ASSISTANTS[locale].headline}
+          </Link>
           <a href={agentGuide} className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-ink-700 underline decoration-ink-700/35 underline-offset-4 hover:text-brand-600">
             <Icon name="book" className="h-4 w-4 shrink-0" /> {t.agentGuide}
           </a>

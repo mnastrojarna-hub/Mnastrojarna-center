@@ -1,6 +1,6 @@
 /**
  * Doklad původu výstupu (vlna 25, kap. 4a.3 plánu – A10): deník nativních příkazů zakázky (`CadDoc.job.journal`, cad/job.ts)
- * je SKRIPT, který MNCAD přehraje v čisté relaci (engine/provenance-replay.ts) a porovná geometrii (objem, plochy, obálka,
+ * je SKRIPT, který MCAD přehraje v čisté relaci (engine/provenance-replay.ts) a porovná geometrii (objem, plochy, obálka,
  * počty ploch / hran / těles, otisk) a kóty výkresu. Výstup (STEP, PDF, DXF, sdílený odkaz) pak nese jeden ze tří štítků:
  *
  *   NATIVNÍ – ověřeno přehráním · S IMPORTEM (importy vyjmenované) · NEOVĚŘENO
@@ -12,6 +12,9 @@
  * Pravidla, která nejdou obejít:
  *  - kterýkoli prvek `import` v dokumentu (STEP / BREP / STL / IGES …, i z GUI) nebo řádek deníku, který do modelu vnáší
  *    soubor (otevřít "…", skica import "…", podklad převést …), = S IMPORTEM; NATIVNÍ nikdy;
+ *  - vlastní dokument (`otevřít "podsestava.mcad"`, vlna 27 MG27-03) není cizí import, ale ani důkaz: NATIVNÍ jen když se
+ *    přehrál i jeho vlastní deník a dal tentýž model; bez deníku, s jiným výsledkem nebo bez souboru = NEOVĚŘENO. Cizí
+ *    soubor kdekoli uvnitř (díl, podsestava v podsestavě, vložený STEP, řádek deníku vloženého dokumentu) = S IMPORTEM;
  *  - deník neúplný (nad limit řádků), bez zakázky, nebo přehrání nedá stejnou geometrii / kóty = NEOVĚŘENO;
  *  - NATIVNÍ jen po přehrání v této relaci, jehož výsledek odpovídá nynější revizi modelu a nynějšímu deníku.
  */
@@ -22,6 +25,7 @@ import { tr } from "./i18n";
 import { jobOf, type CadJob, type JobLogEntry } from "./job";
 import { lineReplayClass } from "./w25replay/replay-class";
 import type { CadDoc, Feature } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type OriginKind = "native" | "imported" | "undetermined";
 
@@ -69,7 +73,9 @@ export type Origin = {
 
 
 /** přípony souborů, které do modelu nebo listu vnášejí cizí geometrii */
-const IMPORT_EXT = /\.(step|stp|brep|brp|stl|iges|igs|obj|3mf|gltf|glb|wrl|vrml|dxf|dwg|pdf|svg|png|jpe?g|mncad|json)\b/i;
+const IMPORT_EXT = /\.(step|stp|brep|brp|stl|iges|igs|obj|3mf|gltf|glb|wrl|vrml|dxf|dwg|pdf|svg|png|jpe?g|mn?cad|json)\b/i;
+/** vlastní dokument programu */
+const OWN_EXT = /\.(mn?cad|json)$/i;
 /** názvy souborů v uvozovkách na řádku */
 const quoted = (line: string): string[] => [...line.matchAll(/"([^"]+)"|„([^“]+)“/g)].map((m) => (m[1] ?? m[2]).trim());
 
@@ -89,7 +95,8 @@ export type ReplayRun = { at: string; lines: string[] };
 function lineOps(line: string): AgentOp[] {
   try {
     return parseAgentText(line).ops;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "provenance.lineOps");
     return [];
   }
 }
@@ -106,12 +113,29 @@ const isTextOnly = (o: AgentOp): boolean => o.k === "handover" && (o.cmd.op === 
  * replay): třída každého příkazu z w25replay/replay-class.ts – řádek závislý na stavu mimo dokument (`external`: poslední
  * odkaz běhu, dnešní datum …) se přehraje jen ve vyřešeném tvaru zapsaném při běhu (`JobLogEntry.rec`), jinak se vynechá.
  */
-function replayLine(text: string): { skip: true } | { skip: false; imports: string[] } {
+type LineRole = { skip: true } | { skip: false; imports: string[]; own?: string[] };
+const roles = new Map<string, LineRole>();
+function replayLine(text: string): LineRole {
+  // týž řádek se čte mnohokrát (otisk, štítek, deníky vložených dokumentů velké sestavy) – role závisí jen na textu
+  const known = roles.get(text);
+  if (known) return known;
+  const r = lineRole(text);
+  if (roles.size > 20000) roles.clear();
+  roles.set(text, r);
+  return r;
+}
+function lineRole(text: string): LineRole {
   const ops = lineOps(text);
   const cls = lineReplayClass(ops);
   if (ops.length && (cls === "output" || cls === "external")) return { skip: true };
   if (ops.length && ops.every(isTextOnly)) return { skip: false, imports: [] };
-  if (cls === "import") return { skip: false, imports: quoted(text).length ? quoted(text) : [text] };
+  if (cls === "import") {
+    const names = ops.flatMap((o) => (o.k === "open" ? [o.name] : []));
+    const own = names.filter((n) => OWN_EXT.test(n.trim()) && !/^[a-z]+:\/\//i.test(n.trim()));
+    const q = quoted(text);
+    const foreign = (q.length ? q : names.length ? names : [text]).filter((n) => !own.includes(n));
+    return { skip: false, imports: foreign, ...(own.length ? { own } : {}) };
+  }
   return { skip: false, imports: lineImports(text) };
 }
 
@@ -142,8 +166,9 @@ export const verdictCode = (code: string | undefined): boolean => {
  * Skript přehrání z deníku: běhy v pořadí (řádky jednoho běhu mají týž čas `at`), jen řádky s výsledkem ok / note / warn
  * a ✗ jen z verdiktu kontroly (`verdictOnly`; ostatní ✗ a STOP model nezměnily), bez výstupů, výpisů, kontrol a zakázky. Importy deníku se vyjmenují zvlášť.
  */
-export function replayScript(journal: readonly JobLogEntry[]): { runs: ReplayRun[]; imports: string[]; lines: number } {
+export function replayScript(journal: readonly JobLogEntry[]): { runs: ReplayRun[]; imports: string[]; own: OwnDoc[]; lines: number } {
   const runs: ReplayRun[] = [];
+  const own: OwnDoc[] = [];
   const imports: string[] = [];
   let lines = 0;
   for (const e of journal) {
@@ -153,13 +178,22 @@ export function replayScript(journal: readonly JobLogEntry[]): { runs: ReplayRun
     const rl = replayLine(text);
     if (rl.skip) continue;
     imports.push(...rl.imports);
+    for (const file of rl.own ?? []) own.push({ file, ...(e.own ?? {}) });
     const last = runs[runs.length - 1];
     if (last && last.at === e.at) last.lines.push(text);
     else runs.push({ at: e.at, lines: [text] });
     lines++;
   }
-  return { runs, imports: [...new Set(imports)], lines };
+  return { runs, imports: [...new Set(imports)], own, lines };
 }
+
+/** vlastní dokument otevřený řádkem deníku; `name`, `rev` = co se otevřelo (deníky do vlny 27 je nemají) */
+export type OwnDoc = { file: string; name?: string; rev?: string };
+/** soubory vlastních dokumentů na řádku (prázdné = řádek žádný neotevírá) */
+export const lineOwn = (line: string): string[] => {
+  const r = replayLine(line);
+  return r.skip ? [] : (r.own ?? []);
+};
 
 /** prvních `n` přehrávaných řádků (výstup vznikl uprostřed historie – štítek nese počet řádků deníku v tu chvíli) */
 export function truncateRuns(runs: readonly ReplayRun[], n: number): ReplayRun[] {
@@ -185,10 +219,10 @@ export function journalFingerprint(job: Pick<CadJob, "id" | "journal">, upto?: n
   return runsFingerprint(job.id, upto === undefined ? s.runs : truncateRuns(s.runs, upto));
 }
 
-/** text deníku jako soubor skriptu (`zakázka deník`, vstup `mncad overit`): komentáře s hlavičkou, běhy oddělené řádkem `# běh` */
+/** text deníku jako soubor skriptu (`zakázka deník`, vstup `mcad overit`): komentáře s hlavičkou, běhy oddělené řádkem `# běh` */
 export function journalText(job: CadJob): string {
   const s = replayScript(job.journal);
-  const head = [`# MNCAD deník zakázky ${job.id} (${job.kind}${job.title ? `, ${job.title}` : ""})`, `# otisk deníku ${journalFingerprint(job)} · řádků ${s.lines} · běhů ${s.runs.length}${job.dropped ? ` · VYPUŠTĚNO ${job.dropped}` : ""}`, `# importy: ${s.imports.length ? s.imports.join(", ") : "-"}`];
+  const head = [`# MCAD deník zakázky ${job.id} (${job.kind}${job.title ? `, ${job.title}` : ""})`, `# otisk deníku ${journalFingerprint(job)} · řádků ${s.lines} · běhů ${s.runs.length}${job.dropped ? ` · VYPUŠTĚNO ${job.dropped}` : ""}`, `# importy: ${s.imports.length ? s.imports.join(", ") : "-"}`, ...(s.own.length ? [`# vlastní dokumenty: ${[...new Set(s.own.map((o) => o.file))].join(", ")}`] : [])];
   return [...head, ...s.runs.flatMap((r) => [`# běh ${r.at}`, ...r.lines])].join("\n") + "\n";
 }
 
@@ -203,7 +237,7 @@ export function parseJournalText(text: string): { runs: ReplayRun[]; imports: st
   for (const raw of text.split(/\r?\n/)) {
     const l = raw.trim();
     if (!l) continue;
-    const head = /^# MNCAD deník zakázky (\S+)/.exec(l);
+    const head = /^# MCAD deník zakázky (\S+)/.exec(l);
     if (head) id = head[1];
     if (/^# otisk deníku .*VYPUŠTĚNO/.test(l)) dropped = true;
     const run = /^# běh (\S+)/.exec(l);
@@ -228,14 +262,53 @@ export function parseJournalText(text: string): { runs: ReplayRun[]; imports: st
 
 /* ───────────────────────── importy v dokumentu ───────────────────────── */
 
-const featureImports = (fs: readonly Feature[] | undefined): string[] => (fs ?? []).filter((f) => f.type === "import").map((f) => (f as Extract<Feature, { type: "import" }>).fileName || tr("importované těleso"));
+// díl vložený do dílu jako těleso (w27tvary/insert.ts, prvek ext `body.insert`) nese snímek zdroje – import se hledá i v něm, do hloubky
+const featureImports = (fs: readonly Feature[] | undefined): string[] =>
+  (fs ?? []).flatMap((f) =>
+    f.type === "import"
+      ? [f.fileName || tr("importované těleso")]
+      : f.type === "ext" && f.data && typeof f.data.doc === "object" && f.data.doc
+        ? featureImports((f.data.doc as Partial<CadDoc>).features)
+        : [],
+  );
 
 /** importy v dokumentu (prvky `import` dílu i dílů komponent sestavy) – bez ohledu na to, jak se tam dostaly */
-export function docImports(doc: CadDoc | null | undefined, depth = 0): string[] {
-  if (!doc || depth > 8) return [];
-  const own = featureImports(doc.features);
-  for (const c of doc.components ?? []) if (c.source.kind === "part") own.push(...docImports(c.source.doc, depth + 1));
-  return [...new Set(own)];
+export function docImports(doc: CadDoc | null | undefined): string[] {
+  const out = new Set<string>();
+  const seen = new Set<CadDoc>();
+  const walk = (d: CadDoc) => {
+    if (seen.has(d)) return;
+    seen.add(d);
+    for (const n of featureImports(d.features)) out.add(n);
+    for (const c of d.components ?? []) {
+      // vlna 27 (MG27-03): komponenta ze souboru i cokoli v podsestavě – dřív se četly jen díly první úrovně
+      if (c.source.kind === "file") out.add(c.source.fileName || c.name || tr("importované těleso"));
+      else if (c.source.doc) walk(c.source.doc);
+    }
+  };
+  if (doc) walk(doc);
+  return [...out];
+}
+
+/** importy v denících vložených dokumentů (podsestava, která vznikla z cizího souboru, ho v sobě už mít nemusí) */
+export function nestedJournalImports(doc: CadDoc | null | undefined): string[] {
+  const out = new Set<string>();
+  const seen = new Set<CadDoc>();
+  const jobs = new Set<string>();
+  const walk = (d: CadDoc, top: boolean) => {
+    if (seen.has(d)) return;
+    seen.add(d);
+    const job = top ? null : jobOf(d);
+    if (job) {
+      const s = replayScript(job.journal);
+      const key = runsFingerprint(job.id, s.runs);
+      if (!jobs.has(key)) for (const n of s.imports) out.add(n);
+      jobs.add(key);
+    }
+    for (const c of d.components ?? []) if (c.source.kind !== "file" && c.source.doc) walk(c.source.doc, false);
+  };
+  if (doc?.components?.length) walk(doc, true);
+  return [...out];
 }
 
 /* ───────────────────────── otisky ───────────────────────── */
@@ -320,7 +393,7 @@ export const clearProofs = (): void => {
  */
 export function originOf(doc: CadDoc | null | undefined, rev: string | null): Origin {
   const job = jobOf(doc);
-  const imports = [...new Set([...docImports(doc), ...(job ? replayScript(job.journal).imports : [])])];
+  const imports = [...new Set([...docImports(doc), ...(job ? replayScript(job.journal).imports : []), ...nestedJournalImports(doc)])];
   const journal = job ? journalFingerprint(job) : null;
   const base = { imports, job: job?.id ?? null, journal, lines: job ? replayScript(job.journal).lines : 0, rev, geo: null as string | null, dims: null as string | null };
   if (imports.length) return { kind: "imported", ...base, reasons: [] };
@@ -355,7 +428,7 @@ export function originMachine(o: Origin): string {
  * text štítku na listu PDF / DXF (razítko původu): štítek v jazyce rozhraní a strojová značka
  * `[N|I|U:<zakázka>:<otisk deníku>:<řádků deníku>:<otisk geometrie>]` (čte ji `parseSheetStamp` – zpětné čtení PDF / DXF)
  */
-export const originStampText = (o: Origin): string => `${tr("Původ MNCAD")}: ${originLabel(o)} [${o.kind === "native" ? "N" : o.kind === "imported" ? "I" : "U"}:${o.job ?? "-"}:${o.journal ?? "-"}:${o.lines}:${o.geo ?? "-"}]`;
+export const originStampText = (o: Origin): string => `${tr("Původ MCAD")}: ${originLabel(o)} [${o.kind === "native" ? "N" : o.kind === "imported" ? "I" : "U"}:${o.job ?? "-"}:${o.journal ?? "-"}:${o.lines}:${o.geo ?? "-"}]`;
 
 /** strojová značka razítka původu z textu listu; null = text razítkem původu není */
 export function parseSheetStamp(text: string): StampInfo | null {
@@ -393,14 +466,14 @@ const bytesOf = (s: string) => {
 
 /**
  * Štítek původu v hlavičce STEP: další položka seznamu FILE_DESCRIPTION
- * (`'MNCAD origin: NATIVNI - overeno prehranim; origin=native job=… journal=… geo=… …'`). Už označený soubor se neoznačí
+ * (`'MCAD origin: NATIVNI - overeno prehranim; origin=native job=… journal=… geo=… …'`). Už označený soubor se neoznačí
  * podruhé; soubor bez FILE_DESCRIPTION zůstane beze změny.
  */
 export function stampStepOrigin(bytes: Uint8Array, o: Origin): Uint8Array {
   const head = latin1(bytes, 8192);
   const m = /FILE_DESCRIPTION\s*\(\s*\(((?:'(?:[^']|'')*'\s*,?\s*)*)\)/.exec(head);
-  if (!m || /MNCAD origin:/.test(m[1])) return bytes;
-  const tag = `'MNCAD origin: ${originAscii(o)}; ${originMachine(o).replace(/'/g, "")}'`;
+  if (!m || /MN?CAD origin:/.test(m[1])) return bytes;
+  const tag = `'MCAD origin: ${originAscii(o)}; ${originMachine(o).replace(/'/g, "")}'`;
   const at = m.index + m[0].length - 1;
   const ins = (m[1].trim() ? "," : "") + tag;
   const out = new Uint8Array(bytes.length + ins.length);
@@ -411,14 +484,32 @@ export function stampStepOrigin(bytes: Uint8Array, o: Origin): Uint8Array {
 }
 
 /** štítek z hlavičky STEP */
-export const stepOriginOf = (bytes: Uint8Array) => parseOriginMachine(/'MNCAD origin: [^']*'/.exec(latin1(bytes, 16384))?.[0] ?? "");
+export const stepOriginOf = (bytes: Uint8Array) => parseOriginMachine(/'MN?CAD origin: [^']*'/.exec(latin1(bytes, 16384))?.[0] ?? "");
 
 /** komentář DXF (skupina 999) se strojovým štítkem na začátku souboru; soubor, který komentář už má, se nemění */
 export function stampDxfOrigin(text: string, o: Origin): string {
-  if (/^\s*999\r?\nMNCAD origin/.test(text)) return text;
-  return `999\nMNCAD origin: ${originAscii(o)}; ${originMachine(o)}\n${text}`;
+  if (/^\s*999\r?\nMN?CAD origin/.test(text)) return text;
+  return `999\nMCAD origin: ${originAscii(o)}; ${originMachine(o)}\n${text}`;
 }
-export const dxfOriginOf = (text: string) => parseOriginMachine(/^999\r?\nMNCAD origin:[^\n]*/m.exec(text.slice(0, 4096))?.[0] ?? "");
+export const dxfOriginOf = (text: string) => parseOriginMachine(/^999\r?\nMN?CAD origin:[^\n]*/m.exec(text.slice(0, 4096))?.[0] ?? "");
 
-/** štítek z textu PDF (razítko původu na listu – řádek „Původ MNCAD“ čte čtečka PDF; strojové pole je v Info Keywords) */
+/**
+ * Štítek původu v PDF tisku samostatného 2D výkresu (vlna 26, N19-20): komentář PDF před `startxref`. Na papíře vidět není –
+ * 2D výkres má vlastní razítko a pod něj se nic nedokresluje; tabulka odkazů souboru se posunem nemění (leží před ním).
+ */
+export function stampPdfOrigin(bytes: Uint8Array, o: Origin, extra = ""): Uint8Array {
+  const from = Math.max(0, bytes.length - 2048);
+  const tail = latin1(bytes.subarray(from));
+  const at = tail.lastIndexOf("startxref");
+  if (at < 0 || pdfOriginOf(bytes)) return bytes;
+  const ins = bytesOf(`${extra}%MCAD origin: ${originAscii(o)}; ${originMachine(o)}\n`);
+  const out = new Uint8Array(bytes.length + ins.length);
+  out.set(bytes.subarray(0, from + at), 0);
+  out.set(ins, from + at);
+  out.set(bytes.subarray(from + at), from + at + ins.length);
+  return out;
+}
+export const pdfOriginOf = (bytes: Uint8Array) => parseOriginMachine(/%MN?CAD origin:[^\n]*/.exec(latin1(bytes.subarray(Math.max(0, bytes.length - 4096))))?.[0] ?? "");
+
+/** štítek z textu PDF (razítko původu na listu – řádek „Původ MCAD“ čte čtečka PDF; strojové pole je v Info Keywords) */
 export const pdfKeywordsOrigin = (keywords: string) => parseOriginMachine(keywords);

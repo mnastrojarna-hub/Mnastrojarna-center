@@ -1,4 +1,4 @@
-// Vlna 25 kolo 10 (A21, stopa a21g) v prohlížeči (konzole agenta a window.mncad.run):
+// Vlna 25 kolo 10 (A21, stopa a21g) v prohlížeči (konzole agenta a window.mcad.run):
 //  - změny zadání obecně: „šířka bude nakonec 55“, „místo díry Ø8 bude Ø10“, „Změna: díru posunout na 30; 25“, EN „change … to“
 //    – starý model NESHODA (BLOKOVÁNO), správný HOTOVO;
 //  - druhé zadání v zakázce (V9-7): ⚠ kit.brief-changed „tloušťka 8 → 12“, zpráva „Změny zadání“, J brief=changed:1;
@@ -6,7 +6,7 @@
 //  - díra Ø6 ↧10 v čele s drážkami: měřit díry hloubka 10 od roviny vstupu, ne 9,733; odsazení skici řezu 19 není doplněno agentem.
 // Syntetické díly, neutrální názvy, hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Spuštění (server na :3972): E2E_BASE=http://127.0.0.1:3972 node e2e/cad-w25-a21g.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-a21g').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -20,9 +20,9 @@ let b = null;
 (async () => {
   b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 1400, height: 900 } });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   const real = [];
-  await ctx.route('**/__mncad_report', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.route('**/__mcad_report', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -30,7 +30,7 @@ let b = null;
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
 
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
@@ -71,9 +71,9 @@ let b = null;
   ok(/brief=changed:1/.test(rb), 'J: brief=changed:1');
   await p.screenshot({ path: S + 'a21g-konzole.png' }).catch(() => {});
 
-  // T04 (syntetický náboj) přes window.mncad.run: hloubka díry od roviny vstupu, odsazení skici řezu pomocné
+  // T04 (syntetický náboj) přes window.mcad.run: hloubka díry od roviny vstupu, odsazení skici řezu pomocné
   const hub = ['zakázka konec', 'zakázka začít model "Naboj"', 'zadání "Náboj rotací profilu v rovině XZ: (20,0) (120,0) (120,12) (40,50) (40,70) (20,70), osa Z. Hirth: 36 drážek, profil trojúhelník šířky 6 a hloubky 3 na čele náboje. 2× Ø6 hloubka 10 na roztečné kružnici Ø60. Materiál ocel."', 'nový díl "Naboj"', 'skica XZ: čára 20 0 120 0 120 12 40 50 40 70 20 70 uzavřít', 'rotovat 360 osa Z', 'skica YZ odsazení 19: čára -3 70 3 70 0 67 uzavřít', 'vysunout 22 odebrat', 'pole kruhové 36 osa Z', 'díra 6 hloubka 10 v 30 0 70', 'pole kruhové 2 osa Z', 'měřit díry', 'výkres z modelu', 'výkres dokótovat', 'předat'];
-  const t = await p.evaluate((s) => window.mncad.run(s), hub.join('\n')).then(String);
+  const t = await p.evaluate((s) => window.mcad.run(s), hub.join('\n')).then(String);
   fs.writeFileSync(S + 'a21g-naboj.txt', t);
   ok(/D2 Ø 6 mm: vstup \[30; 0; 70\] · slepá, hloubka 10 mm/.test(t) && !/hloubka 9,733/.test(t), 'měřit díry: hloubka 10 od roviny vstupu (ne 9,733)');
   ok(!/doplněno agentem \(není v zadání\):[^\n]*\b19\b/.test(t), 'odsazení skici řezu 19 není doplněno agentem');

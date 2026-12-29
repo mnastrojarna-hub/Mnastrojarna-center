@@ -1,6 +1,7 @@
 // Vygeneruje out/.htaccess pro statický export na Apache hostingu (Hosting90 / Webglobe).
 // Spouští se po `STATIC_EXPORT=1 next build` (npm run build:ftp).
 // Přesměrování a bezpečnostní hlavičky bere z next.config.mjs, aby byly na Vercelu i na FTP stejné.
+import { rootCertificates } from "node:tls";
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { legacy, legacyDirs, securityHeaders } from "../next.config.mjs";
 
@@ -44,6 +45,10 @@ AddDefaultCharset utf-8
 <FilesMatch "^(robots|llms|llms-full|humans|security)\\.txt$">
   ForceType text/plain
 </FilesMatch>
+# ověření domény pro katalog ChatGPT (public/.well-known/openai-apps-challenge, soubor bez přípony)
+<Files "openai-apps-challenge">
+  ForceType text/plain
+</Files>
 <Files "opengraph-image">
   ForceType image/png
 </Files>
@@ -59,6 +64,17 @@ ErrorDocument 404 /404/index.html
   RewriteRule ^(.*)$ https://www.mnastrojarna.cz/$1 [R=301,L]
   RewriteCond %{HTTP_HOST} ^mnastrojarna\\.cz$ [NC]
   RewriteRule ^(.*)$ http://www.mnastrojarna.cz/$1 [R=301,L]
+
+  # Automatická aktualizace webu (PHP, out/nasazeni/index.php)
+  RewriteRule ^nasazeni/ - [L]
+
+  # Vzdálený MCP server MCADu: /mcp → předání do Supabase (PHP, out/mcp-predani/index.php). Bez přesměrování – klienti
+  # posílají POST a přesměrování by ho ztratilo.
+  RewriteRule ^mcp/?$ /mcp-predani/index.php [L]
+  RewriteRule ^mcp-predani/ - [L]
+
+  # Příjem hlášení chyb CADu (PHP, out/cad/report/index.php → databáze CADu)
+  RewriteRule ^cad/report/ - [L]
 
   # Úložiště sdílených odkazů CADu (PHP, out/cad/share/index.php) – nikdy nepřepisovat ani nepřesměrovávat
   RewriteRule ^cad/share/ - [L]
@@ -107,18 +123,22 @@ const missing = SHARE.filter((f) => !existsSync(`out/cad/share/${f}`));
 if (missing.length) console.warn(`[htaccess] POZOR: v out/cad/share chybí ${missing.join(", ")} – krátké sdílené odkazy CADu nebudou fungovat`);
 else console.log("[htaccess] out/cad/share/ (index.php, .htaccess, .user.ini) – úložiště krátkých sdílených odkazů CADu; po nahrání ověřte https://www.mnastrojarna.cz/cad/share/?ping");
 
-// CLI mncad (scripts/cad-cli-build.mjs, prebuild): verzované složky cad/cli/<verze>/ jsou neměnné (rok v mezipaměti),
+// CLI mcad (scripts/cad-cli-build.mjs, prebuild): verzované složky cad/cli/<verze>/ jsou neměnné (rok v mezipaměti),
 // ukazatel latest.json a README.txt se nesmí ukládat do mezipaměti; .txt jako text/plain (ne RSC text/x-component).
 if (existsSync("out/cad/cli")) {
   writeFileSync(
     "out/cad/cli/.htaccess",
-    `# Vygenerováno scripts/gen-htaccess.mjs — CLI mncad (verzované svazky cad/cli/<verze>/)
+    `# Vygenerováno scripts/gen-htaccess.mjs — CLI mcad (verzované svazky cad/cli/<verze>/)
 <IfModule mod_mime.c>
   AddType application/javascript .mjs
   AddType application/gzip .tgz
   AddType application/wasm .wasm
   AddType application/json .json
   AddType text/plain .txt
+</IfModule>
+# odkazy ze starého jména programu
+<IfModule mod_alias.c>
+  RedirectMatch 302 ^/cad/cli/(.*)mncad\\.(mjs|mcpb)$ /cad/cli/$1mcad.$2
 </IfModule>
 <Files "SHA256SUMS">
   ForceType text/plain
@@ -134,4 +154,30 @@ if (existsSync("out/cad/cli")) {
 `,
   );
   console.log("[htaccess] out/cad/cli/.htaccess zapsán (MIME .mjs/.tgz, bez mezipaměti latest.json a README.txt)");
-} else console.warn("[htaccess] POZOR: out/cad/cli chybí – CLI mncad se nepublikuje (npm run cad:cli)");
+} else console.warn("[htaccess] POZOR: out/cad/cli chybí – CLI mcad se nepublikuje (npm run cad:cli)");
+
+// Vzdálený MCP server MCADu: předání (mcp-predani/index.php) a svazek funkce (cad/mcp, vkládá se odkazem do Supabase)
+if (existsSync("out/mcp-predani/index.php")) {
+  for (const f of [".htaccess", ".user.ini"]) if (!existsSync(`out/mcp-predani/${f}`)) copyFileSync(`public/mcp-predani/${f}`, `out/mcp-predani/${f}`);
+  console.log("[htaccess] out/mcp-predani/ – vzdálený MCP server; po nahrání ověřte https://www.mnastrojarna.cz/mcp?stav");
+} else console.warn("[htaccess] POZOR: out/mcp-predani chybí – adresa /mcp nebude fungovat");
+if (existsSync("out/cad/mcp")) {
+  writeFileSync(
+    "out/cad/mcp/.htaccess",
+    `# Vygenerováno scripts/gen-htaccess.mjs — svazek vzdáleného MCP serveru
+AddType application/javascript .mjs
+AddType text/plain .txt
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-cache, max-age=0, must-revalidate"
+</IfModule>
+`,
+  );
+}
+
+// Automatická aktualizace webu (nasazeni/index.php): kořenové certifikáty pro ověření HTTPS GitHubu – PHP na hostingu
+// může mít vlastní sadu zastaralou nebo žádnou.
+if (existsSync("out/nasazeni/index.php")) {
+  writeFileSync("out/nasazeni/cacert.pem", rootCertificates.join("\n") + "\n");
+  if (!existsSync("out/nasazeni/.htaccess")) copyFileSync("public/nasazeni/.htaccess", "out/nasazeni/.htaccess");
+  console.log("[htaccess] out/nasazeni/ – automatická aktualizace webu; stav: https://www.mnastrojarna.cz/nasazeni/?stav");
+} else console.warn("[htaccess] POZOR: out/nasazeni chybí – web se nebude aktualizovat sám");

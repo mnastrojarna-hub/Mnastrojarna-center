@@ -1,13 +1,13 @@
 /**
- * Protokol běhu v prohlížeči stejný jako v CLI (vlna E, balík runs): `window.mncad.run(text, { protocol })` a přepínač
+ * Protokol běhu v prohlížeči stejný jako v CLI (vlna E, balík runs): `window.mcad.run(text, { protocol })` a přepínač
  * „Stručný protokol“ konzole Textové příkazy.
  *
  * * `console` (výchozí, beze změny) = dnešní text konzole: řádky ✓ / ✗ podle řádků skriptu a textový stav dokumentu;
- * * `short` = stručný protokol MNCAD/1 jako `mncad run` (≤ 2 048 B, gramatika `protocol.ts GRAMMAR`, řádky D všech dokumentů
+ * * `short` = stručný protokol MCAD/1 jako `mcad run` (≤ 2 048 B, gramatika `protocol.ts GRAMMAR`, řádky D všech dokumentů
  *   běhu, Σ) – stejný text jako CLI s `--formats none` kromě `t=`, `slow=` a `mem=` (čas a paměť); přebytek nad rozpočet
  *   označí řádek `… in protocol-full.txt` – v prohlížeči je celý protokol v `protocol: "full"` / `json` (`full`);
- * * `full` = plný protokol (`mncad run --full`);
- * * `json` = `RunReport` jako `mncad run --json` (jeden JSON objekt; v prohlížeči vždy s `full`).
+ * * `full` = plný protokol (`mcad run --full`);
+ * * `json` = `RunReport` jako `mcad run --json` (jeden JSON objekt; v prohlížeči vždy s `full`).
  *
  * Závěr běhu je stejný jako v CLI: engine (`runInto`), pak souhrny dokumentů (`runSummaries` – hlavní dokument, dokumenty
  * běhu, řádky D) a pojistka přísného režimu po závěru (⚠/✗ v přísném úseku = STOP), bez výstupů `--formats`. Soubory, které
@@ -29,7 +29,7 @@ import type { Workspace } from "./workspace";
 
 export const RUN_PROTOCOLS = ["console", "short", "full", "json"] as const;
 export type RunProtocol = (typeof RUN_PROTOCOLS)[number];
-/** volby `window.mncad.run(text, opts)`: druh protokolu, rozpočet stručného protokolu v bajtech, ℹ ve stručném protokolu */
+/** volby `window.mcad.run(text, opts)`: druh protokolu, rozpočet stručného protokolu v bajtech, ℹ ve stručném protokolu */
 export type RunApiOptions = {
   protocol?: RunProtocol;
   budget?: number;
@@ -54,7 +54,7 @@ export const BUDGET_MAX = 1_048_576;
 const OPTION_KEYS = ["protocol", "budget", "notes", "signal"] as const;
 
 /**
- * Volby `window.mncad.run(text, opts)` (a konzole) → `RunApiOptions`, nebo chyba s výčtem – žádná volba se tiše
+ * Volby `window.mcad.run(text, opts)` (a konzole) → `RunApiOptions`, nebo chyba s výčtem – žádná volba se tiše
  * nezahodí: `opts` = objekt `{ protocol, budget, notes }` nebo jen název protokolu; neznámý klíč (překlep `protocoll`),
  * `budget` mimo celé číslo 1…1 048 576, `notes` jiné než true / false, `budget` mimo `short` a `notes` u `console`.
  */

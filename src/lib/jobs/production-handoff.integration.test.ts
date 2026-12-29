@@ -103,8 +103,8 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
   const suppliers: string[] = [];
   let n = 0;
   let novak = "";
-  let hruby = "";
-  let tepkal = "";
+  let cvicny = "";
+  let tepvzor = "";
   let nomail = "";
   let modeBefore: string | null = null;
 
@@ -211,9 +211,9 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     const { data: m } = await svc.from("automation_settings").select("mode").eq("module", "purchase_order").maybeSingle();
     modeBefore = (m as { mode: string } | null)?.mode ?? null;
     await setMode("approval");
-    novak = await newSupplier("Frézy Novák s.r.o.", mailOf("novak"), ["frezovani_3osy"]);
-    hruby = await newSupplier("Kovoobrábění Hrubý s.r.o.", mailOf("hruby"), ["soustruzeni"]);
-    tepkal = await newSupplier("TepKal s.r.o.", mailOf("tepkal"), ["tepelne_zpracovani"]);
+    novak = await newSupplier("Frézy Fikták s.r.o.", mailOf("novak"), ["frezovani_3osy"]);
+    cvicny = await newSupplier("Kovoobrábění Cvičný s.r.o.", mailOf("cvicny"), ["soustruzeni"]);
+    tepvzor = await newSupplier("TepVzor s.r.o.", mailOf("tepvzor"), ["tepelne_zpracovani"]);
     nomail = await newSupplier("Bez Mailu s.r.o.", null, ["frezovani_3osy"]);
     act = await import("@/app/actions/production-handoff");
     pur = await import("@/app/actions/purchasing");
@@ -254,7 +254,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
   it("plán: nejlevnější srovnatelná nabídka primárně (i proti vítězi z Nákupu), termín z nabídky, objednávka teď, bez cen jen pro zaměstnance", async () => {
     A = await newJob();
     const cheap = await newQuote(A.id, novak, [40, 42]);                    // 8 000 + 4 200 = 12 200
-    const dear = await newQuote(A.id, hruby, [50, 50], { selected: true, note: "soustružení" }); // vítěz Nákupu, dražší
+    const dear = await newQuote(A.id, cvicny, [50, 50], { selected: true, note: "soustružení" }); // vítěz Nákupu, dražší
     as("sales");
     const p = await plan(A.id);
     expect(p.kind).toBe("predani");
@@ -333,7 +333,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
 
     const ev = await events(A.id);
     const msgs = ev.map((e) => String(e.message));
-    expect(msgs.some((m) => /^Předáno do výroby: 1\) Výroba · .*Frézy Novák/.test(m))).toBe(true);
+    expect(msgs.some((m) => /^Předáno do výroby: 1\) Výroba · .*Frézy Fikták/.test(m))).toBe(true);
     expect(msgs.some((m) => m.startsWith(`Vystavena objednávka ${po.number} dodavateli`))).toBe(true);
     expect(msgs.some((m) => m.startsWith("Stav:") && m.includes("Ve výrobě"))).toBe(true);
     expect(msgs.some((m) => m === `Objednávka ${po.number} čeká na odeslání (schválení)`)).toBe(true);
@@ -614,20 +614,20 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     // akce dalšího kroku: ne „Předat do výroby" (zakázka už je ve výrobě)
     expect((await plan(V.id)).kind).toBe("dalsi_krok");
 
-    // ve výrobě: kalírna (připravený krok bez firmy) dostane objednávku TepKalu i s termínem
+    // ve výrobě: kalírna (připravený krok bez firmy) dostane objednávku TepVzoru i s termínem
     const ins = await svc.from("job_operations").insert({ job_id: V.id, kind: "tepelne_zpracovani", status: "ceka", position: 5, order_item_ids: [V.items[0]] } as never).select("id").single();
     expect(ins.error).toBeNull();
-    const qt = await newQuote(V.id, tepkal, [10, null], { note: "kalení" });
+    const qt = await newQuote(V.id, tepvzor, [10, null], { note: "kalení" });
     const d2 = await pur.draftPurchaseOrder(V.id, { supplierQuoteId: qt });
     const i2 = await pur.issuePurchaseOrder(V.id, { ...d2.draft!, items: d2.draft!.items.slice(0, 1), requiredDate: "2026-12-02" });
     expect(i2.ok, i2.error).toBe(true);
     expect(i2.production).toBeUndefined();
     const m2 = await pur.draftPurchaseOrderEmail(String(i2.id));
-    const s2 = await pur.sendPurchaseOrder(String(i2.id), { to: mailOf("tepkal"), subject: m2.subject!, body: m2.body! });
+    const s2 = await pur.sendPurchaseOrder(String(i2.id), { to: mailOf("tepvzor"), subject: m2.subject!, body: m2.body! });
     expect(s2.ok, s2.error).toBe(true);
     expect(s2.production).toMatchObject({ moved: false, attached: true });
     const o2 = (await ops(V.id)).find((o) => o.id === (ins.data as { id: string }).id)!;
-    expect(o2).toMatchObject({ status: "ceka", supplier_id: tepkal, purchase_order_id: i2.id, po_mode: "existujici", planned_end: "2026-12-02" });
+    expect(o2).toMatchObject({ status: "ceka", supplier_id: tepvzor, purchase_order_id: i2.id, po_mode: "existujici", planned_end: "2026-12-02" });
     expect(await ops(V.id)).toHaveLength(2);
 
     // zrušení objednávky v Nákupu → krok zpět na „Vybrat, kdo to dělá" (vrácení z výroby jen nabídne)
@@ -645,7 +645,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     as("sales");
     const Y = await newJob();
     await newQuote(Y.id, novak, [40, 42]);
-    await newQuote(Y.id, hruby, [45, 45]);
+    await newQuote(Y.id, cvicny, [45, 45]);
     const p = await plan(Y.id);
     const r = await act.submitProductionHandoff(Y.id, inputOf(p, {}, [{ ...p.steps[0], plannedEnd: "2026-11-20" }]));
     expect(r.ok, r.error).toBe(true);
@@ -660,17 +660,17 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     expect(po1.file_id).not.toBe(po0.file_id);
     expect(String(((await queue(Y.id))[0].payload as Row).body)).toContain("27. 11. 2026");
     // dodavatel: zaměstnanec ne
-    const u2 = await prod.updateJobOperation(String(op.id), { supplierId: hruby });
+    const u2 = await prod.updateJobOperation(String(op.id), { supplierId: cvicny });
     expect(u2.ok).toBe(false);
     expect(u2.error).toMatch(/dodavatele změní obchodník nebo admin/);
     expect((await ops(Y.id))[0].supplier_id).toBe(novak);
-    // obchodník: objednávka přejde na Hrubého (položky z jeho nabídky)
+    // obchodník: objednávka přejde na Cvičného (položky z jeho nabídky)
     as("sales");
-    const u3 = await prod.updateJobOperation(String(op.id), { supplierId: hruby });
+    const u3 = await prod.updateJobOperation(String(op.id), { supplierId: cvicny });
     expect(u3.ok, u3.error).toBe(true);
     [po1] = await pos(Y.id);
-    expect(po1).toMatchObject({ supplier_id: hruby, total: 13_500, status: "vystavena" });
-    expect((await queue(Y.id))[0].target).toBe(mailOf("hruby"));
+    expect(po1).toMatchObject({ supplier_id: cvicny, total: 13_500, status: "vystavena" });
+    expect((await queue(Y.id))[0].target).toBe(mailOf("cvicny"));
     // odeslaná: změna termínu = změna objednávky (revize 2), krok „změna čeká", jeden čekající řádek „change"
     const sent = await act.sendStepPurchaseOrder(String(po1.id));
     expect(sent.ok, sent.error).toBe(true);
@@ -695,7 +695,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     as("sales");
     const ok = await appr.resolveApproval(String(changes[0].id), "approved");
     expect(ok, ok.error).toMatchObject({ ok: true, sent: true });
-    const changeMail = (await inbox(mailOf("hruby"))).find((m) => /^Změna objednávky/.test(String(m.subject)));
+    const changeMail = (await inbox(mailOf("cvicny"))).find((m) => /^Změna objednávky/.test(String(m.subject)));
     expect(changeMail).toBeTruthy();
     expect(String(changeMail!.subject)).toMatch(/\(změna 2\)/);
     // další změna po odeslané změně = změna 3, „mění z" = odeslaný termín
@@ -827,11 +827,11 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     expect((await ops(K.id))[0]).toMatchObject({ purchase_order_id: iss.id, po_mode: "existujici", supplier_id: novak, planned_end: "2026-11-27", deadline_source: "potvrzeni_dodavatele", status: "probiha" });
 
     const K2 = await newJob();
-    const q2 = await newQuote(K2.id, tepkal, [10, 10], { note: "kalení" });
+    const q2 = await newQuote(K2.id, tepvzor, [10, 10], { note: "kalení" });
     const d2 = await pur.draftPurchaseOrder(K2.id, { supplierQuoteId: q2 });
     const i2 = await pur.issuePurchaseOrder(K2.id, { ...d2.draft!, requiredDate: "2026-11-20" }, { handoff: false });
     expect(i2.ok, i2.error).toBe(true);
-    const party = { name: `${SUP} TepKal s.r.o.`, ico: "", dic: "", street: "", city: "", zip: "", country: "", email: "", phone: "", contactPerson: "" };
+    const party = { name: `${SUP} TepVzor s.r.o.`, ico: "", dic: "", street: "", city: "", zip: "", country: "", email: "", phone: "", contactPerson: "" };
     const h2 = await flow.captureProductionHandoff(db, salesActor, K2.id, { customerOrderNumber: null, promisedDeliveryDate: "2026-11-27", supplier: party }, "auto");
     expect(h2, h2.warning).toMatchObject({ moved: true });
     expect((await ops(K2.id))[0]).toMatchObject({ purchase_order_id: i2.id, po_mode: "existujici" });
@@ -853,7 +853,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     // (jinak by byla zakázka „Ve výrobě" bez běžícího kroku)
     const K4 = await newJob();
     const ins = await svc.from("job_operations").insert({
-      job_id: K4.id, kind: "tepelne_zpracovani", status: "ceka", position: 1, supplier_id: tepkal, planned_end: "2026-11-20", po_mode: "pri_predani",
+      job_id: K4.id, kind: "tepelne_zpracovani", status: "ceka", position: 1, supplier_id: tepvzor, planned_end: "2026-11-20", po_mode: "pri_predani",
     } as never);
     expect(ins.error).toBeNull();
     const h5 = await flow.captureProductionHandoff(db, salesActor, K4.id, { customerOrderNumber: null, promisedDeliveryDate: "2026-11-27", supplier: stranger, documentNumber: "POT-2" }, "review");
@@ -868,13 +868,13 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     as("sales");
     const N = await newJob();
     await newQuote(N.id, novak, [40, 42]);
-    await newQuote(N.id, tepkal, [5, 5], { note: "kalení" });
+    await newQuote(N.id, tepvzor, [5, 5], { note: "kalení" });
     const p = await plan(N.id);
-    // výroba u Nováka teď, kalení u TepKal později (objednávka až při předání)
+    // výroba u Nováka teď, kalení u TepVzor později (objednávka až při předání)
     const steps: HandoffStepInput[] = [
       { ...p.steps[0], plannedEnd: "2026-11-20" },
       {
-        kind: "tepelne_zpracovani", who: { type: "supplier", id: tepkal }, plannedEnd: "2026-11-27", endsAtCustomerDate: false, deadlineAgreed: false,
+        kind: "tepelne_zpracovani", who: { type: "supplier", id: tepvzor }, plannedEnd: "2026-11-27", endsAtCustomerDate: false, deadlineAgreed: false,
         whoSource: "nejlevnejsi_nabidka", supplierQuoteId: p.steps.find((s) => s.kind === "tepelne_zpracovani")?.supplierQuoteId ?? null,
         po: { mode: "pri_predani" },
       },
@@ -891,7 +891,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
       expect(o.map((x) => x.status)).toEqual(["hotovo", "probiha"]);
       const all = await pos(N.id);
       expect(all).toHaveLength(2);
-      expect(all[1]).toMatchObject({ supplier_id: tepkal, status: "odeslana" });
+      expect(all[1]).toMatchObject({ supplier_id: tepvzor, status: "odeslana" });
       const heat = (all[1].items as Row[]).sort((a, b) => Number(a.position) - Number(b.position));
       expect(heat[0]).toMatchObject({ name: "Příruba — tepelné zpracování", material: "1.2379", note: "kalit 58–60 HRC · 1,2 kg/ks" });
       expect(String(all[1].note)).toMatch(/Operace: Tepelné zpracování \(krok 2 ze 2\)\./);
@@ -913,7 +913,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     const rm = await act.submitProductionHandoff(M.id, inputOf(pm, {}, [{ ...pm.steps[0], plannedEnd: "2026-11-20" }, { ...steps[1], supplierQuoteId: null, whoSource: "rucne" }]));
     expect(rm.ok, rm.error).toBe(true);
     const del2 = await pur.updatePurchaseOrder(String((await pos(M.id))[0].id), { status: "dodana" });
-    expect(del2.hint).toMatch(/K předání dalšímu kroku: Tepelné zpracování · .*TepKal/);
+    expect(del2.hint).toMatch(/K předání dalšímu kroku: Tepelné zpracování · .*TepVzor/);
     expect((await ops(M.id)).map((x) => x.status)).toEqual(["hotovo", "ceka"]);
   }, 150_000);
 
@@ -936,11 +936,11 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     as("sales");
     const R = await newJob();
     await newQuote(R.id, novak, [40, 42]);
-    await newQuote(R.id, tepkal, [5, 5], { note: "kalení" });
+    await newQuote(R.id, tepvzor, [5, 5], { note: "kalení" });
     const p = await plan(R.id);
     const steps: HandoffStepInput[] = [
       { ...p.steps[0], plannedEnd: "2026-11-20" },
-      { kind: "tepelne_zpracovani", who: { type: "supplier", id: tepkal }, plannedEnd: "2026-11-27", endsAtCustomerDate: false, deadlineAgreed: false, orderItemIds: [R.items[0]], po: { mode: "pri_predani" } },
+      { kind: "tepelne_zpracovani", who: { type: "supplier", id: tepvzor }, plannedEnd: "2026-11-27", endsAtCustomerDate: false, deadlineAgreed: false, orderItemIds: [R.items[0]], po: { mode: "pri_predani" } },
     ];
     expect((await act.submitProductionHandoff(R.id, inputOf(p, { sendNow: ["*"] }, steps))).ok).toBe(true);
     const [po1] = await pos(R.id);
@@ -965,10 +965,10 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     const all = await pos(R.id);
     expect(all[0].status).toBe("odeslana");                                          // zbytek dorazí později
     expect((all[0].items as Row[]).map((i) => Number(i.received_quantity)).sort((a, b) => a - b)).toEqual([100, 120]);
-    expect(all[1]).toMatchObject({ supplier_id: tepkal });
+    expect(all[1]).toMatchObject({ supplier_id: tepvzor });
     expect((all[1].items as Row[]).map((i) => Number(i.quantity))).toEqual([120]);
     expect((await ops(R.id)).map((o) => o.status)).toEqual(["hotovo", "probiha"]);
-    expect((await events(R.id)).some((e) => /^Převzato od .*Frézy Novák s\.r\.o\.: PR-.*-20 120\/200 ks/.test(String(e.message)))).toBe(true);
+    expect((await events(R.id)).some((e) => /^Převzato od .*Frézy Fikták s\.r\.o\.: PR-.*-20 120\/200 ks/.test(String(e.message)))).toBe(true);
   }, 120_000);
 
   it("ukončení výroby dřív: zbylé kroky přeskočené, nevyslaná objednávka zrušená, sdílená (s hotovým krokem) jen odpojená", async () => {
@@ -978,7 +978,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     const r = await act.submitProductionHandoff(F.id, await manualInput(F.id, [
       supplierStep(novak, "2026-11-20"),
       supplierStep(novak, "2026-11-27", { kind: "brouseni", start: false, po: { mode: "pri_predani", orderNow: true } }),
-      supplierStep(tepkal, "2026-12-04", { kind: "tepelne_zpracovani", start: false, po: { mode: "pri_predani", orderNow: true } }),
+      supplierStep(tepvzor, "2026-12-04", { kind: "tepelne_zpracovani", start: false, po: { mode: "pri_predani", orderNow: true } }),
     ]));
     expect(r.ok, r.error).toBe(true);
     const [shared, heat] = await pos(F.id);
@@ -1040,7 +1040,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     await newQuote(V.id, novak, [40, 42]);
     const r = await act.submitProductionHandoff(V.id, await manualInput(V.id, [
       supplierStep(novak, "2026-11-20"),
-      supplierStep(tepkal, "2026-11-27", { kind: "tepelne_zpracovani", start: false, po: { mode: "pri_predani", orderNow: true } }),
+      supplierStep(tepvzor, "2026-11-27", { kind: "tepelne_zpracovani", start: false, po: { mode: "pri_predani", orderNow: true } }),
     ]));
     expect(r.ok, r.error).toBe(true);
     const [p1, p2] = await pos(V.id);
@@ -1083,7 +1083,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     const F = await newJob();
     await handoffOne(F.id, novak, {}, { who: { type: "u_nas" }, po: { mode: null } });
     const r = await act.submitProductionHandoff(F.id, await manualInput(F.id, [
-      supplierStep(tepkal, "2026-11-27", { kind: "tepelne_zpracovani", start: false, po: { mode: "pri_predani", orderNow: true } }),
+      supplierStep(tepvzor, "2026-11-27", { kind: "tepelne_zpracovani", start: false, po: { mode: "pri_predani", orderNow: true } }),
     ], { kind: "plan" }));
     expect(r.ok, r.error).toBe(true);
     const [po] = await pos(F.id);
@@ -1097,7 +1097,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     expect(fin.ok, fin.error).toBe(true);
     expect(fin.result!.stornos).toEqual([{ id: po.id, number: po.number, send: "odeslano" }]);
     expect((await pos(F.id))[0]).toMatchObject({ status: "zrusena", cancel_reason: "Výroba ukončena dřív — krok přeskočen" });
-    expect(await poMails(mailOf("tepkal"), po.number, "Storno objednávky")).toHaveLength(1);
+    expect(await poMails(mailOf("tepvzor"), po.number, "Storno objednávky")).toHaveLength(1);
   }, 120_000);
 
   it("review: opravený příjemce ve frontě platí (dodavatel bez e-mailu i jiná adresa); neupravený řádek bere e-mail z adresáře", async () => {
@@ -1211,7 +1211,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     expect((await job(K.id)).status).toBe("potvrzeno");
     // pojistka v jádru: zdroj „capture" s novou objednávkou se odmítne
     const core = await store.productionHandoffCore(db as never, { id: id("sales"), fullName: "Petr", margins: true, mailAll: false, via: "ai" }, K.id,
-      await manualInput(K.id, [supplierStep(hruby, "2026-11-27")]), { source: "capture" });
+      await manualInput(K.id, [supplierStep(cvicny, "2026-11-27")]), { source: "capture" });
     expect(core).toMatchObject({ ok: false });
     expect((await pos(K.id))).toHaveLength(1);
   }, 120_000);
@@ -1220,18 +1220,18 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     as("sales");
     const H = await newJob();
     await newQuote(H.id, novak, [40, 42]);
-    await newQuote(H.id, hruby, [45, 45]);
+    await newQuote(H.id, cvicny, [45, 45]);
     await handoffOne(H.id, novak, { sendNow: ["*"] });
     const op = (await ops(H.id))[0];
     const [old] = await pos(H.id);
     expect(old.status).toBe("odeslana");
-    const u = await prod.updateJobOperation(String(op.id), { supplierId: hruby }, { confirmReplace: true, notifySupplier: true });
+    const u = await prod.updateJobOperation(String(op.id), { supplierId: cvicny }, { confirmReplace: true, notifySupplier: true });
     expect(u.ok, u.error).toBe(true);
     const all = await pos(H.id);
-    expect(all.map((p) => [p.supplier_id, p.status])).toEqual([[novak, "zrusena"], [hruby, "vystavena"]]);
+    expect(all.map((p) => [p.supplier_id, p.status])).toEqual([[novak, "zrusena"], [cvicny, "vystavena"]]);
     expect(String(all[0].cancel_reason)).toBe(`Změna dodavatele — nahrazeno ${String(all[1].number)}`);
     const after = (await ops(H.id))[0];
-    expect(after).toMatchObject({ status: "probiha", supplier_id: hruby, purchase_order_id: all[1].id });
+    expect(after).toMatchObject({ status: "probiha", supplier_id: cvicny, purchase_order_id: all[1].id });
     expect(u.hint).toMatch(new RegExp(`stornována u dodavatele.*Vystavena ${String(all[1].number)}`));
     const storno = await poMails(mailOf("novak"), old.number, "Storno objednávky");
     expect(storno).toHaveLength(1);
@@ -1239,16 +1239,16 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     expect((all[1].items as Row[]).length).toBe(2);
     expect(Number(all[1].total)).toBe(13_500);
 
-    // selhání (Hrubý už má volnou objednávku z Nákupu): krok i stará odeslaná objednávka beze změny
+    // selhání (Cvičný už má volnou objednávku z Nákupu): krok i stará odeslaná objednávka beze změny
     const P = await newJob();
     await newQuote(P.id, novak, [40, 42]);
-    const hq = await newQuote(P.id, hruby, [45, 45]);
+    const hq = await newQuote(P.id, cvicny, [45, 45]);
     await handoffOne(P.id, novak, { sendNow: ["*"] });
     const dr = await pur.draftPurchaseOrder(P.id, { supplierQuoteId: hq });
     expect((await pur.issuePurchaseOrder(P.id, { ...dr.draft!, requiredDate: "2026-11-20" }, { handoff: false })).ok).toBe(true);
     const opP = (await ops(P.id))[0];
     const before = await pos(P.id);
-    const bad = await prod.updateJobOperation(String(opP.id), { supplierId: hruby }, { confirmReplace: true, notifySupplier: true });
+    const bad = await prod.updateJobOperation(String(opP.id), { supplierId: cvicny }, { confirmReplace: true, notifySupplier: true });
     expect(bad.ok).toBe(false);
     expect(bad.error).toMatch(/Dodavatel se nezměnil — .*už má k zakázce objednávku/);
     expect((await ops(P.id))[0]).toMatchObject({ supplier_id: novak, purchase_order_id: opP.purchase_order_id });
@@ -1263,13 +1263,13 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     const op = (await ops(G.id))[0];
     const [po] = await pos(G.id);
     as("worker");
-    const bypass = await prod.updateJobOperation(String(op.id), { supplierId: hruby, purchaseOrderId: null });
+    const bypass = await prod.updateJobOperation(String(op.id), { supplierId: cvicny, purchaseOrderId: null });
     expect(bypass.ok).toBe(false);
     expect(bypass.error).toMatch(/objednávku kroku změní obchodník nebo admin/);
     expect((await ops(G.id))[0]).toMatchObject({ supplier_id: novak, purchase_order_id: po.id });
     as("sales");
     // jiná objednávka u jiného dodavatele k tomuto kroku nepatří
-    const hq = await newQuote(G.id, hruby, [45, 45]);
+    const hq = await newQuote(G.id, cvicny, [45, 45]);
     const dr = await pur.draftPurchaseOrder(G.id, { supplierQuoteId: hq });
     const iss = await pur.issuePurchaseOrder(G.id, { ...dr.draft!, requiredDate: "2026-11-20" }, { handoff: false });
     expect(iss.ok, iss.error).toBe(true);
@@ -1364,9 +1364,9 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     as("sales");
     const T = await newJob();
     await newQuote(T.id, novak, [40, 42]);
-    const { data: hq } = await svc.from("supplier_quotes").insert({ job_id: T.id, supplier_id: tepkal, number: `NAB-${TAG}-kal`, currency: "CZK", lead_time_days: 5, source: "manual", total: null, note: "kalení" }).select("id").single();
+    const { data: hq } = await svc.from("supplier_quotes").insert({ job_id: T.id, supplier_id: tepvzor, number: `NAB-${TAG}-kal`, currency: "CZK", lead_time_days: 5, source: "manual", total: null, note: "kalení" }).select("id").single();
     await svc.from("supplier_quote_items").insert({ supplier_quote_id: (hq as Row).id, position: 0, drawing_number: `PR-${TAG}-20`, name: "Kalení 58–60 HRC", quantity: 240, unit: "kg", unit_price: 45 });
-    const tpl = await prod.applyOperationTemplate(T.id, "vyroba_kaleni", { byIndex: [novak, tepkal, novak] });
+    const tpl = await prod.applyOperationTemplate(T.id, "vyroba_kaleni", { byIndex: [novak, tepvzor, novak] });
     expect(tpl.ok, tpl.error).toBe(true);
     const p = await plan(T.id);
     const heat = p.steps.find((s) => s.kind === "tepelne_zpracovani")!;
@@ -1376,7 +1376,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     const steps = p.steps.map((s) => (s.kind === "tepelne_zpracovani" ? { ...s, po: { ...s.po, orderNow: true } } : { ...s }));
     const r = await act.submitProductionHandoff(T.id, inputOf(p, {}, steps));
     expect(r.ok, r.error).toBe(true);
-    const kal = (await pos(T.id)).find((x) => x.supplier_id === tepkal)!;
+    const kal = (await pos(T.id)).find((x) => x.supplier_id === tepvzor)!;
     expect((kal.items as Row[]).map((i) => [i.drawing_number, Number(i.quantity), i.unit, Number(i.unit_price)])).toEqual([[`PR-${TAG}-20`, 240, "kg", 45]]);
     expect(Number(kal.total)).toBe(10_800);
     expect(String(kal.note)).toMatch(/Dle výkresů: PR-.*-20\. Operace: Tepelné zpracování \(krok 2 ze 3\)\./);
@@ -1394,7 +1394,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     const R = await newJob();
     await setMode("full");
     try {
-      await handoffOne(R.id, hruby);
+      await handoffOne(R.id, cvicny);
     } finally {
       await setMode("approval");
     }
@@ -1416,7 +1416,7 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     const V = await newJob();
     const r = await act.submitProductionHandoff(V.id, await manualInput(V.id, [
       supplierStep(novak, "2026-11-20"),
-      supplierStep(tepkal, "2026-11-23", { kind: "tepelne_zpracovani", start: false, po: { mode: "pri_predani" } }),
+      supplierStep(tepvzor, "2026-11-23", { kind: "tepelne_zpracovani", start: false, po: { mode: "pri_predani" } }),
       supplierStep(novak, "2026-12-18", { kind: "vyroba", start: false, endsAtCustomerDate: true, po: { mode: "pri_predani" } }),
     ]));
     expect(r.ok, r.error).toBe(true);
@@ -1451,13 +1451,13 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     const tech = await import("@/app/actions/technology");
     const s = await tech.saveItemTechnology(T.id, [
       { itemId: T.items[0], supplierNote: "pozor popsat na čele", procedure: "1. soustružit\n2. frézovat drážku" },
-      { itemId: T.items[1], complete: true, completeBy: "Frézy Novák" },
+      { itemId: T.items[1], complete: true, completeBy: "Frézy Fikták" },
     ]);
     expect(s.ok, s.error).toBe(true);
     expect(s.saved).toBe(2);
     const its = ((await svc.from("order_items").select("id, tech_procedure, tech_complete, tech_complete_by, supplier_note").eq("order_id", T.id).order("position")).data ?? []) as Row[];
     expect(its[0]).toMatchObject({ supplier_note: "pozor popsat na čele", tech_procedure: "1. soustružit\n2. frézovat drážku", tech_complete: false });
-    expect(its[1]).toMatchObject({ tech_complete: true, tech_complete_by: "Frézy Novák" });
+    expect(its[1]).toMatchObject({ tech_complete: true, tech_complete_by: "Frézy Fikták" });
     const ev = (await events(T.id)).filter((e) => (e.data as Row)?.technology);
     expect(ev).toHaveLength(1);
     expect(ev[0].actor_id).toBe(id("worker"));
@@ -1491,18 +1491,18 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     expect((await events(P.id)).some((e) => /^Nabídka telefonem: .*Telefon CNC s\.r\.o\. — termín 10 dní · volal p\. Dvořák$/.test(String(e.message)))).toBe(true);
 
     as("sales");
-    const r = await act.recordPhoneQuote(P.id, { supplierId: hruby, price: 15_000, deliveryDate: "2026-12-01", kind: "vyroba", orderItemIds: [P.items[0]] });
+    const r = await act.recordPhoneQuote(P.id, { supplierId: cvicny, price: 15_000, deliveryDate: "2026-12-01", kind: "vyroba", orderItemIds: [P.items[0]] });
     expect(r.ok, r.error).toBe(true);
-    expect(r.suggestion).toMatchObject({ source: "nabidka", who: { type: "supplier", id: hruby }, price: 15_000, deliveryDate: "2026-12-01", reason: "Nabídka telefonem" });
-    const res = await act.submitProductionHandoff(P.id, await manualInput(P.id, [supplierStep(hruby, "2026-12-01", {
+    expect(r.suggestion).toMatchObject({ source: "nabidka", who: { type: "supplier", id: cvicny }, price: 15_000, deliveryDate: "2026-12-01", reason: "Nabídka telefonem" });
+    const res = await act.submitProductionHandoff(P.id, await manualInput(P.id, [supplierStep(cvicny, "2026-12-01", {
       supplierQuoteId: r.quoteId, whoSource: "nabidka", orderItemIds: [P.items[0]],
     })]));
     expect(res.ok, res.error).toBe(true);
     const [po] = await pos(P.id);
-    expect(po).toMatchObject({ supplier_id: hruby, supplier_quote_id: r.quoteId });
+    expect(po).toMatchObject({ supplier_id: cvicny, supplier_quote_id: r.quoteId });
     expect(Number(po.total)).toBe(15_000);
     expect((await ops(P.id))[0]).toMatchObject({ supplier_quote_id: r.quoteId });
-    expect((await act.recordPhoneQuote(P.id, { supplierId: hruby, kind: "vyroba" })).error).toMatch(/termín/);
+    expect((await act.recordPhoneQuote(P.id, { supplierId: cvicny, kind: "vyroba" })).error).toMatch(/termín/);
   }, 120_000);
 
   it("odesílatel = jako každý e-mail uživatele (send.ts: vlastní → firemní schránka / globální SMTP), nikdy cizí osobní; volbu má jen super admin", async () => {
@@ -1533,11 +1533,11 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     as("sales");
     const T = await newJob();
     const x = await newQuote(T.id, novak, [40, 42]);                         // 12 200 Kč
-    const hq = await newQuote(T.id, tepkal, [5, 5], { note: "kalení" });     // 1 500 Kč
+    const hq = await newQuote(T.id, tepvzor, [5, 5], { note: "kalení" });     // 1 500 Kč
     // starý dialog: přidaná „Výroba 2" převzala nabídku Výroby 1
     const r = await act.submitProductionHandoff(T.id, await manualInput(T.id, [
       supplierStep(novak, "2026-11-20", { supplierQuoteId: x, whoSource: "nejlevnejsi_nabidka" }),
-      supplierStep(tepkal, "2026-11-27", { kind: "tepelne_zpracovani", start: false, supplierQuoteId: hq, whoSource: "nejlevnejsi_nabidka", po: { mode: "pri_predani" } }),
+      supplierStep(tepvzor, "2026-11-27", { kind: "tepelne_zpracovani", start: false, supplierQuoteId: hq, whoSource: "nejlevnejsi_nabidka", po: { mode: "pri_predani" } }),
       supplierStep(novak, "2026-12-11", { start: false, supplierQuoteId: x, whoSource: "nejlevnejsi_nabidka", po: { mode: "pri_predani" } }),
     ]));
     expect(r.ok, r.error).toBe(true);
@@ -1575,10 +1575,10 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
   it("review WP3 #2: nabídka telefonem pro krok s víc díly — cena za kus u každého dílu, objednávka i náhled s cenami položek", async () => {
     as("sales");
     const P = await newJob();
-    const bad = await act.recordPhoneQuote(P.id, { supplierId: hruby, price: 9_800, leadTimeDays: 10, kind: "vyroba" });
+    const bad = await act.recordPhoneQuote(P.id, { supplierId: cvicny, price: 9_800, leadTimeDays: 10, kind: "vyroba" });
     expect(bad.ok).toBe(false);
     expect(bad.error).toMatch(/cenu za kus u každého dílu/);
-    const r = await act.recordPhoneQuote(P.id, { supplierId: hruby, itemPrices: { [P.items[0]]: 30, [P.items[1]]: 38 }, leadTimeDays: 10, kind: "vyroba" });
+    const r = await act.recordPhoneQuote(P.id, { supplierId: cvicny, itemPrices: { [P.items[0]]: 30, [P.items[1]]: 38 }, leadTimeDays: 10, kind: "vyroba" });
     expect(r.ok, r.error).toBe(true);
     expect(r.suggestion).toMatchObject({ price: 9_800, order: { itemCount: 2, unpriced: 0, total: 9_800 } });
     const qi = ((await svc.from("supplier_quote_items").select("unit_price, position").eq("supplier_quote_id", r.quoteId!).order("position")).data ?? []) as Row[];
@@ -1651,40 +1651,40 @@ describe.skipIf(!ENABLED)("předání do výroby — server (WP2) ↔ lokální 
     expect(r.result?.purchaseOrders).toHaveLength(1);
   }, 90_000);
 
-  it("follow-up WP3 #1: krok 1 z nabídky Nováka + „Výroba 2“ — kompletní dodávka Hrubý se nenabízí ani nenacení (obrábění dvakrát)", async () => {
+  it("follow-up WP3 #1: krok 1 z nabídky Nováka + „Výroba 2“ — kompletní dodávka Cvičný se nenabízí ani nenacení (obrábění dvakrát)", async () => {
     const K = await newJob();
     const nq = await newQuote(K.id, novak, [40, 42]);                                                       // 12 200 Kč obrábění
-    const kq = await newQuote(K.id, hruby, [50, 50], { operation_kinds: ["kompletni_dodavka"], selected: true, note: "kompletně" }); // 15 000 Kč komplet
-    await newQuote(K.id, tepkal, [5, 5], { note: "kalení" });                                               // kalení příruby 1 000 Kč → Novák + TepKal 13 200 < 15 000
+    const kq = await newQuote(K.id, cvicny, [50, 50], { operation_kinds: ["kompletni_dodavka"], selected: true, note: "kompletně" }); // 15 000 Kč komplet
+    await newQuote(K.id, tepvzor, [5, 5], { note: "kalení" });                                               // kalení příruby 1 000 Kč → Novák + TepVzor 13 200 < 15 000
     for (const u of ["sales", "worker"] as const) {
       as(u);
       const p = await plan(K.id);
       expect(p.steps[0]).toMatchObject({ who: { type: "supplier", id: novak }, supplierQuoteId: nq });
       const ks = p.client!.kindSuggestions.vyroba!;
-      // bez pravidla: zbylá „Jediná nabídka" = komplet Hrubý — dialog pro další výrobu bere variantu „covered"
+      // bez pravidla: zbylá „Jediná nabídka" = komplet Cvičný — dialog pro další výrobu bere variantu „covered"
       expect(ks.covered).toBeTruthy();
       expect(ks.covered!.primary).toBeNull();
-      expect(ks.covered!.alternatives.some((a) => a.supplierQuoteId === kq || (a.who.type === "supplier" && a.who.id === hruby))).toBe(false);
+      expect(ks.covered!.alternatives.some((a) => a.supplierQuoteId === kq || (a.who.type === "supplier" && a.who.id === cvicny))).toBe(false);
       expect(ks.covered!.alternatives.find((a) => a.who.type === "supplier" && a.who.id === novak)).toMatchObject({ supplierQuoteId: null, price: null });
-      expect(p.client!.quotes!.find((q) => q.id === kq)).toMatchObject({ complete: true, supplierId: hruby });
+      expect(p.client!.quotes!.find((q) => q.id === kq)).toMatchObject({ complete: true, supplierId: cvicny });
       expect(p.client!.quotes!.find((q) => q.id === nq)).toMatchObject({ complete: false });
       if (u === "worker") expect(JSON.stringify(p.client!.kindSuggestions)).not.toMatch(/"price":\d/);
     }
-    // zastaralý / ruční dialog pošle Výrobu 2 u Hrubého s kompletní nabídkou: objednávka bez cen, náklady jednou
+    // zastaralý / ruční dialog pošle Výrobu 2 u Cvičného s kompletní nabídkou: objednávka bez cen, náklady jednou
     as("sales");
     const p = await plan(K.id);
     const r = await act.submitProductionHandoff(K.id, inputOf(p, { acceptLate: true }, [
       ...p.steps.map((s) => ({ ...s })),
-      supplierStep(hruby, "2026-12-16", { start: false, supplierQuoteId: kq, whoSource: "nejlevnejsi_nabidka", po: { mode: "pri_predani", orderNow: true } }),
+      supplierStep(cvicny, "2026-12-16", { start: false, supplierQuoteId: kq, whoSource: "nejlevnejsi_nabidka", po: { mode: "pri_predani", orderNow: true } }),
     ]));
     expect(r.ok, r.error).toBe(true);
     const all = await pos(K.id);
-    const ph = all.find((x) => x.supplier_id === hruby)!;
+    const ph = all.find((x) => x.supplier_id === cvicny)!;
     expect(ph).toBeTruthy();
     expect(ph.supplier_quote_id).toBeNull();
     expect((ph.items as Row[]).map((i) => i.unit_price)).toEqual([null, null]);
     const o = await ops(K.id);
-    expect(o.find((x) => x.supplier_id === hruby)).toMatchObject({ supplier_quote_id: null });
+    expect(o.find((x) => x.supplier_id === cvicny)).toMatchObject({ supplier_quote_id: null });
     const q = (await queue(K.id)).find((x) => (x.payload as Row)?.purchaseOrderId === ph.id)!;
     expect(String(q.summary)).toContain("bez ceny z kompletní dodávky");
     expect((await jobCost(K.id))).toMatchObject({ cost: 12_200 });

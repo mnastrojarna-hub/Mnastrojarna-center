@@ -212,7 +212,7 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace výkresů ↔ lokální Supabase", 
   });
 
   it("vektorové PDF: běh služby → done, výstup bez textu a metadat, originál beze změny, texty jen super admin, událost s autorem AI", async () => {
-    const cust = await newCustomer("Strojmetal Kladno a.s.", "nakup@strojmetal.cz");
+    const cust = await newCustomer("Fiktometal Kladno a.s.", "nakup@fiktometal.test");
     const job = await newJob(cust);
     const f = await addFile(job, "12-345.pdf", vector.pdf, "application/pdf");
     const before = sha(vector.pdf);
@@ -225,7 +225,7 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace výkresů ↔ lokální Supabase", 
     expect(r.anon_filename).toBe("D-1234-01_B.pdf"); // číslo výkresu a revize z razítka (keep pole)
     expect(r.anon_actor_kind).toBe("ai");
     expect(r.anon_method).toBe("raster_pdf");
-    expect(JSON.stringify(r.anon_regions)).not.toMatch(/STROJMETAL|Novák|Kladno/i);
+    expect(JSON.stringify(r.anon_regions)).not.toMatch(/FIKTOMETAL|Novák|Kladno/i);
     const { data: out } = await svc.storage.from("job-files").download(String(r.anon_path));
     const bytes = new Uint8Array(await out!.arrayBuffer());
     expect(sha(bytes)).toBe(r.anon_sha256);
@@ -304,8 +304,8 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace výkresů ↔ lokální Supabase", 
   }, 180_000);
 
   it("DXF → done (jen firma pryč, jméno zůstane), 3D model (STEP / STL) se neanonymizuje vůbec, DWG zůstane unsupported", async () => {
-    const job = await newJob(await newCustomer("Strojmetal Aluminium Forging s.r.o.", "nakup@strojmetal-af.cz"));
-    const dxf = new TextEncoder().encode("  0\nSECTION\n  2\nENTITIES\n  0\nTEXT\n  8\n0\n 10\n1.0\n  1\nKreslil: J. Novak\n  0\nTEXT\n  1\nACME s.r.o.\n  0\nTEXT\n  1\nVyrobeno pro STROJMETAL\n  0\nENDSEC\n  0\nEOF\n");
+    const job = await newJob(await newCustomer("Fiktometal Aluminium Forging s.r.o.", "nakup@fiktometal-af.test"));
+    const dxf = new TextEncoder().encode("  0\nSECTION\n  2\nENTITIES\n  0\nTEXT\n  8\n0\n 10\n1.0\n  1\nKreslil: J. Novak\n  0\nTEXT\n  1\nACME s.r.o.\n  0\nTEXT\n  1\nVyrobeno pro FIKTOMETAL\n  0\nENDSEC\n  0\nEOF\n");
     const fd = await addFile(job, "dil.dxf", dxf, null, { kind: "vykres" });
     expect(fd.anon_status).toBe("pending");
     const rd = await run(fd.id as string);
@@ -313,14 +313,14 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace výkresů ↔ lokální Supabase", 
     const rdr = await row(fd.id as string);
     const { data: dxfOut } = await svc.storage.from("job-files").download(String(rdr.anon_path));
     const dtext = await dxfOut!.text();
-    expect(dtext).not.toMatch(/STROJMETAL|ACME/i);
+    expect(dtext).not.toMatch(/FIKTOMETAL|ACME/i);
     expect(dtext).toContain("Kreslil: J. Novak"); // osoby výchozí nemazat („nic víc")
     expect(dtext).toContain("Vyrobeno pro");
     // 3D modely nemají razítko ani název firmy (majitel 31. 10.) — žádný stav, žádná fronta
-    const step = new TextEncoder().encode("ISO-10303-21;\nHEADER;\nFILE_NAME('a.step','2026',(''),(''),'','','');\nENDSEC;\nDATA;\n#1=PRODUCT('D-1','STROJMETAL hridel','',(#2));\nENDSEC;\nEND-ISO-10303-21;\n");
+    const step = new TextEncoder().encode("ISO-10303-21;\nHEADER;\nFILE_NAME('a.step','2026',(''),(''),'','','');\nENDSEC;\nDATA;\n#1=PRODUCT('D-1','FIKTOMETAL hridel','',(#2));\nENDSEC;\nEND-ISO-10303-21;\n");
     const fs = await addFile(job, "dil.step", step, null, { kind: "model_3d" });
     expect(fs.anon_status).toBeNull();
-    const fl = await addFile(job, "dil.stl", new TextEncoder().encode("solid STROJMETAL\nendsolid\n"), null, { kind: "ostatni" });
+    const fl = await addFile(job, "dil.stl", new TextEncoder().encode("solid FIKTOMETAL\nendsolid\n"), null, { kind: "ostatni" });
     expect(fl.anon_status).toBeNull();
     expect(await run(fs.id as string)).toBeUndefined(); // claim nic nevezme
     const dwg = await addFile(job, "sestava.dwg", new Uint8Array([1, 2, 3]), null, { kind: "ostatni" });
@@ -565,12 +565,12 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace výkresů ↔ lokální Supabase", 
     const font = await doc.embedFont(StandardFonts.Helvetica);
     for (let i = 1; i <= 12; i++) {
       const pg = doc.addPage([420, 297]);
-      pg.drawText("STROJMETAL", { x: 200, y: 52, size: 8, font });
+      pg.drawText("FIKTOMETAL", { x: 200, y: 52, size: 8, font });
       pg.drawText(`Kreslil: J. Novák   Cislo vykresu: P-${i}`, { x: 200, y: 40, size: 7, font });
       pg.drawText("Material: 1.4301   Revize: A", { x: 200, y: 28, size: 7, font });
     }
     // výchozí: maže se jen název firmy zákazníka (z CRM) — na každé ze 12 stran
-    const job = await newJob(await newCustomer("Strojmetal Paging a.s.", "nakup@strojmetal-paging.cz"));
+    const job = await newJob(await newCustomer("Fiktometal Paging a.s.", "nakup@fiktometal-paging.test"));
     const pdf12 = await doc.save();
     const f = await addFile(job, "sada.pdf", pdf12, "application/pdf");
     // 1. dávka: odpověděl záložní model → poznámka se přes dávky neztratí (výsledek hotový)

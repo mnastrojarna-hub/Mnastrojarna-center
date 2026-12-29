@@ -1,10 +1,10 @@
 // Vlna 25, stopa a15:
 //  A) A15 myší – syntetické kolo (náboj, hladká lopatka loftem, pole 16 lopatek) přes dialogy pásu (Rotovat, Šablonovat,
 //     Pole); skici textem. Objem, počet těles a obálka se musí shodovat s textovou cestou (src/cad/w25a15/kolo-text.txt).
-//  B) 4a.6 č. 3 – syntetická chyba v CLI, API (mncad serve) a GUI → hlášení na místním podvrženém příjmu do minuty,
+//  B) 4a.6 č. 3 – syntetická chyba v CLI, API (mcad serve) a GUI → hlášení na místním podvrženém příjmu do minuty,
 //     bez názvů dílů a souborů; GUI s cestou path=gui. Nic na skutečný příjem (supabase.co / mnastrojarna.cz).
 // Spuštění: E2E_BASE=http://127.0.0.1:3915 node e2e/cad-w25-a15.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -17,14 +17,14 @@ for (const d of ['cli-out', 'serve-out']) fs.rmSync(S + d, { recursive: true, fo
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://127.0.0.1:3915').replace(/\/$/, '');
 const WEB = path.resolve(__dirname, '..');
-const SECRET = ['Tajny', 'Zakaznik', 'Omega', '.step', '.mncad', '://', '/home/'];
+const SECRET = ['Tajny', 'Zakaznik', 'Omega', '.step', '.mcad', '://', '/home/'];
 const clean = (body) => !SECRET.some((s) => body.includes(s));
 
 // ── místní podvržený příjem hlášení (Node HTTP na 127.0.0.1) ──
 const recv = [];
 const sink = http.createServer((q, r) => { let b = ''; q.on('data', (d) => (b += d)); q.on('end', () => { recv.push({ at: Date.now(), body: b }); let id = null; try { id = JSON.parse(b).p_request_id; } catch {} r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ id })); }); });
 const rep = (x) => { try { return JSON.parse(x.body).p_report || {}; } catch { return {}; } };
-const cliEnv = (port) => ({ ...process.env, MNCAD_REPORT_URL: `http://127.0.0.1:${port}/__mncad_report`, MNCAD_E2E: '', VITEST: '', NODE_ENV: 'production', CI: '' });
+const cliEnv = (port) => ({ ...process.env, MCAD_REPORT_URL: `http://127.0.0.1:${port}/__mcad_report`, MCAD_E2E: '', VITEST: '', NODE_ENV: 'production', CI: '' });
 const runCli = (args, env) => new Promise((res) => { const p = spawn(process.execPath, [path.join(WEB, 'scripts/cad-cli-build.mjs'), '--if-stale', '--run', ...args], { cwd: WEB, env }); let out = ''; p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d)); p.on('exit', (code) => res({ code, out })); });
 const waitFor = async (pred, ms) => { const t0 = Date.now(); while (!pred() && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 200)); return pred(); };
 
@@ -47,7 +47,7 @@ const waitFor = async (pred, ms) => { const t0 = Date.now(); while (!pred() && D
   }
   ok(!/odesláno hlášení: 0/.test(c.out) || recv.length > 0, 'B CLI: běh hlásí odeslání');
 
-  // ═══ B2) API (mncad serve) ═══
+  // ═══ B2) API (mcad serve) ═══
   const tokFile = path.join(S, 'token');
   const token = crypto.randomBytes(24).toString('hex');
   fs.writeFileSync(tokFile, token, { mode: 0o600 });
@@ -72,10 +72,10 @@ const waitFor = async (pred, ms) => { const t0 = Date.now(); while (!pred() && D
   // ═══ prohlížeč ═══
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 } });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   const greqs = [];
   const real = [];
-  await ctx.route('**/__mncad_report', async (route) => { greqs.push({ at: Date.now(), body: route.request().postData() || '' }); let id = null; try { id = JSON.parse(route.request().postData()).p_request_id; } catch {} await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); });
+  await ctx.route('**/__mcad_report', async (route) => { greqs.push({ at: Date.now(), body: route.request().postData() || '' }); let id = null; try { id = JSON.parse(route.request().postData()).p_request_id; } catch {} await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); });
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await ctx.newPage();
   p.setDefaultTimeout(10000);
@@ -84,17 +84,17 @@ const waitFor = async (pred, ms) => { const t0 = Date.now(); while (!pred() && D
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
-  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
+  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const okBtn = () => p.getByRole('button', { name: 'OK', exact: true }).first();
   const confirm = async () => { if (await okBtn().isVisible().catch(() => false)) await okBtn().click(); await p.waitForTimeout(800); await idle(); };
   const ribbon = async (id) => { const btn = p.locator(`[data-ribbon] [data-tip-id="${id}"] button`).first(); await btn.waitFor({ timeout: 20000 }); const bb = await btn.boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(120); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(900); await idle(); };
   const typeNum = async (label, text, key) => { const inp = p.getByRole('textbox', { name: label, exact: true }).first(); await inp.click(); await p.keyboard.press('Control+A'); await p.keyboard.type(text, { delay: 30 }); if (key) await p.keyboard.press(key); await p.waitForTimeout(700); };
-  const shot = async () => { await idle(); const m = await p.evaluate(() => window.mncad.measure('těleso')); const st = await run('stav'); return { V: m && m.volume, solids: Number((/Geometrie: [^·\n]*· (\d+) těles/.exec(st) || [])[1]), valid: (/Geometrie: (\S+)/.exec(st) || [])[1], bbox: (/Rozměry: [^\n]*?\(([^)]*)\)/.exec(st) || [])[1] }; };
+  const shot = async () => { await idle(); const m = await p.evaluate(() => window.mcad.measure('těleso')); const st = await run('stav'); return { V: m && m.volume, solids: Number((/Geometrie: [^·\n]*· (\d+) těles/.exec(st) || [])[1]), valid: (/Geometrie: (\S+)/.exec(st) || [])[1], bbox: (/Rozměry: [^\n]*?\(([^)]*)\)/.exec(st) || [])[1] }; };
   const same = (g, t) => !!g && !!t && !!g.bbox && Number.isFinite(g.V) && Math.abs(g.V - t.V) <= 1e-6 * Math.max(1, Math.abs(t.V)) && g.solids === t.solids && g.bbox === t.bbox;
   const fmt = (r) => `V=${r && r.V && r.V.toFixed(3)} tělesa=${r && r.solids} bbox=${r && r.bbox} valid=${r && r.valid}`;
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); } };

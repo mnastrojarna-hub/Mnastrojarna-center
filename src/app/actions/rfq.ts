@@ -17,7 +17,7 @@ import { RFQ_WEIGHTS_SETTING, normalizeWeights, parseSupplierReply, type ReplyPr
 
 /**
  * Poptávky dodavatelům (poptávkové kolo) — akce. Právo „rfq": obchodník, super admin, zaměstnanec se „Smí poptávat
- * dodavatele" (Šponer). Čte a zapisuje servisní klient s autorem (app_actor) — práva hlídá checkFeature.
+ * dodavatele" (Špejbl). Čte a zapisuje servisní klient s autorem (app_actor) — práva hlídá checkFeature.
  */
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };

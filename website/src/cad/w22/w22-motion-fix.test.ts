@@ -196,7 +196,7 @@ describe("6 – souběh výpočtů téhož vstupu", () => {
     expect(x.value).toBe(y.value); // jeden výpočet, týž výsledek
     expect(motionCached(doc, env)).toBe(x.value);
   });
-  it("textový příkaz `pohyb spustit` a současně `window.mncad.motion()` (motionRun) nad týmž stavem: oba ok", async () => {
+  it("textový příkaz `pohyb spustit` a současně `window.mcad.motion()` (motionRun) nad týmž stavem: oba ok", async () => {
     const env = fakeEnv();
     const a = await runLines(press(), env, MATE, MOTOR);
     const ch = { ...a.doc, motion: { ...a.doc.motion!, steps: 6 } };

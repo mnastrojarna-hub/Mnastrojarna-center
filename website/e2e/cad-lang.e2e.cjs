@@ -1,7 +1,7 @@
 // E2E: jazykové verze CADu – /en/cad a /de/cad: rozhraní, jádro (chybové hlášky), textové příkazy anglicky a německy,
 // stavový text, přepínač jazyka v Nastavení, odkazy na webu, dokumentace EN/DE, žádné chybějící překlady.
 // Spuštění (server na :3100): node e2e/cad-lang.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -9,8 +9,8 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100') + '';
 const coreReady = (page) => page.waitForFunction(() => document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade|OpenCascade-Kern wird geladen/.test(document.body.innerText), null, { timeout: 120000 });
 const start = async (page, cont) => { const c = page.getByText(cont); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), t);
-const missing = (p) => p.evaluate(() => window.mncad.missing().filter((k) => /\p{L}{3,}/u.test(k.replace(/\{\d+\}/g, ' '))));
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), t);
+const missing = (p) => p.evaluate(() => window.mcad.missing().filter((k) => /\p{L}{3,}/u.test(k.replace(/\{\d+\}/g, ' '))));
 const CZ = /Nástroje|Zobrazení|Výkres|Soubor|Nový díl|Načítám|Přepočítávám|Sestava|Pokračovat/;
 
 (async () => {
@@ -22,7 +22,7 @@ const CZ = /Nástroje|Zobrazení|Výkres|Soubor|Nový díl|Načítám|Přepočí
   // ── EN ──
   await p.goto(BASE + '/en/cad', { waitUntil: 'networkidle', timeout: 180000 }); await start(p, 'Continue working');
   ok(await p.evaluate(() => document.documentElement.lang) === 'en', 'html lang=en');
-  ok(await p.evaluate(() => window.mncad.lang) === 'en', 'window.mncad.lang = en');
+  ok(await p.evaluate(() => window.mcad.lang) === 'en', 'window.mcad.lang = en');
   ok(!(await p.locator('a[href="/en/about-us"], a[href="/en/contact"]').count()), 'bez hlavičky a patičky webu (aplikace mimo (site) skupinu)');
   for (const name of ['Tools', 'View', 'Drawing', 'File']) ok(await p.getByRole('button', { name, exact: true }).first().isVisible(), `EN karta „${name}“`);
   let body = await p.locator('body').innerText();
@@ -49,13 +49,13 @@ const CZ = /Nástroje|Zobrazení|Výkres|Soubor|Nový díl|Načítám|Přepočí
 
   // ── DE ──
   await p.waitForLoadState('networkidle'); await start(p, 'Weiterarbeiten');
-  ok(await p.evaluate(() => window.mncad.lang) === 'de', 'window.mncad.lang = de');
+  ok(await p.evaluate(() => window.mcad.lang) === 'de', 'window.mcad.lang = de');
   for (const name of ['Werkzeuge', 'Ansicht', 'Zeichnung', 'Datei']) ok(await p.getByRole('button', { name, exact: true }).first().isVisible(), `DE karta „${name}“`);
   body = await p.locator('body').innerText();
   ok(!CZ.test(body), 'DE: v rozhraní nezůstala čeština ' + (body.match(CZ) || [''])[0]);
   // vlna 24 (B117, lang-handoff.ts): záložky se při změně jazyka předají – otevřený je dál díl „Plate“ z anglické části;
   // skořepina na jeho tělese by hlásila jinou chybu (výběr ploch), proto chyba jádra „nic ke skořepinování“ v novém prázdném dílu
-  ok(await p.evaluate(() => window.mncad.getDocument().name) === 'Plate', 'DE: záložka „Plate“ předaná při změně jazyka (B117)');
+  ok(await p.evaluate(() => window.mcad.getDocument().name) === 'Plate', 'DE: záložka „Plate“ předaná při změně jazyka (B117)');
   log = await run(p, 'neues teil Leer\nschale 2');
   ok(/Nichts zu schalen\./.test(log), 'DE: chyba jádra přeložená: ' + (log.match(/Nichts[^\n]*/) || [''])[0]);
   log = await run(p, 'neues teil Platte\nwerkstoff edelstahl\nquader 100 60 12\nbohrung 8,5 tiefe 10 bei 20 30 12\nverrunden 2 kanten senkrecht');
@@ -74,16 +74,16 @@ const CZ = /Nástroje|Zobrazení|Výkres|Soubor|Nový díl|Načítám|Přepočí
 
   // ── CS zůstává česky ──
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 180000 }); await start(p, 'Pokračovat v práci');
-  ok(await p.evaluate(() => window.mncad.lang) === 'cs', 'window.mncad.lang = cs');
+  ok(await p.evaluate(() => window.mcad.lang) === 'cs', 'window.mcad.lang = cs');
   ok(await p.getByRole('button', { name: 'Nástroje', exact: true }).first().isVisible(), 'CS karta „Nástroje“');
   log = await run(p, 'skořepina 2');
   ok(/Není co skořepinovat\./.test(log), 'CS: chyba jádra česky');
 
   // ── web: odkazy a dokumentace ──
   await p.goto(BASE + '/en', { waitUntil: 'networkidle' });
-  ok((await p.locator('a[href="/en/cad"]').count()) > 0, 'EN web odkazuje na /en/cad');
+  ok((await p.locator('a[href="/en/cad"], a[href="/en/cad/"]').count()) > 0, 'EN web odkazuje na /en/cad');
   await p.goto(BASE + '/de', { waitUntil: 'networkidle' });
-  ok((await p.locator('a[href="/de/cad"]').count()) > 0, 'DE web odkazuje na /de/cad');
+  ok((await p.locator('a[href="/de/cad"], a[href="/de/cad/"]').count()) > 0, 'DE web odkazuje na /de/cad');
   for (const [u, re] of [['/en/cad/documentation', /Documentation|documentation/], ['/de/cad/dokumentation', /Dokumentation/]]) {
     const r = await p.goto(BASE + u, { waitUntil: 'networkidle' });
     const t = await p.locator('main').innerText();

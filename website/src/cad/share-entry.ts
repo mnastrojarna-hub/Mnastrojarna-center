@@ -10,16 +10,20 @@
  *    špatně – místo mlčky otevřeného prázdného CADu.
  */
 import { parseShareHash, shareCodeProblem, type ParsedShare } from "./share";
+import { parseCloudLink, type CloudLink } from "./w26cloud/cloud";
+import { parseScriptLink, scriptHash, type ScriptLink } from "./w27mcp/link"; // vlna 27: odkaz asistenta „otevřít a přepočítat“
 import { SHARE_ASK_PARAM, SHARE_STASH_KEY } from "./share-code";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** open = sdílený odkaz k otevření (`hash` = část za # ve tvaru pro odložení), ask = zeptat se na kód */
-export type ShareEntry = { kind: "open"; parsed: ParsedShare; hash: string } | { kind: "ask"; value: string; error?: string } | null;
+export type ShareEntry = { kind: "open"; parsed: ParsedShare; hash: string } | { kind: "ask"; value: string; error?: string } | { kind: "cloud"; link: CloudLink; hash: string } | { kind: "script"; link: ScriptLink } | null;
 
 /** odloží sdílený odkaz (část za #) pro tuto kartu – F5 ho otevře znovu */
 export function stashShare(hash: string) {
   try {
     sessionStorage.setItem(SHARE_STASH_KEY, hash);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share-entry.stashShare");
     /* soukromý režim bez úložiště */
   }
 }
@@ -27,14 +31,16 @@ export function stashShare(hash: string) {
 export function clearShareStash() {
   try {
     sessionStorage.removeItem(SHARE_STASH_KEY);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share-entry.clearShareStash");
     /* ignore */
   }
 }
 const stashed = () => {
   try {
     return sessionStorage.getItem(SHARE_STASH_KEY) || "";
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share-entry.stashed");
     return "";
   }
 };
@@ -46,7 +52,8 @@ function fieldText(hash: string): string {
   let t = hash.replace(/^#/, "");
   try {
     t = decodeURIComponent(t);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share-entry.fieldText");
     /* ponechat */
   }
   return t.replace(/[^0-9A-Za-z]+$/, "").slice(0, 40);
@@ -66,6 +73,20 @@ export function readShareEntry(initial: boolean): ShareEntry {
     const q = params.toString();
     history.replaceState(null, "", location.pathname + (q ? `?${q}` : ""));
   };
+  // sestava z cloudové mezipaměti (#c=…, vlna 26 C1)
+  const cloud = parseCloudLink(hash);
+  if (cloud) {
+    stashShare(hash);
+    clean();
+    return { kind: "cloud", link: cloud, hash };
+  }
+  // skript AI asistenta (#m=… / #k=…, vlna 27)
+  const script = parseScriptLink(hash);
+  if (script) {
+    stashShare(scriptHash(script));
+    clean();
+    return { kind: "script", link: script };
+  }
   const parsed = hash.length > 1 ? parseShareHash(hash) : null;
   if (parsed) {
     const form = stashForm(parsed, hash);
@@ -87,6 +108,10 @@ export function readShareEntry(initial: boolean): ShareEntry {
   }
   if (!initial) return null;
   const kept = stashed();
+  const keptCloud = parseCloudLink(kept);
+  if (keptCloud) return { kind: "cloud", link: keptCloud, hash: kept };
+  const keptScript = parseScriptLink(kept);
+  if (keptScript) return { kind: "script", link: keptScript };
   const old = parseShareHash(kept);
   return old ? { kind: "open", parsed: old, hash: kept } : null;
 }

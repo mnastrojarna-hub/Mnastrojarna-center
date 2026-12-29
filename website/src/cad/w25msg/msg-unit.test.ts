@@ -42,7 +42,7 @@ describe("otevřené body navíc (J open = seznam zprávy)", () => {
     expect(protocolMismatchItem(2, [])).toMatch(/NESHODA s předlohou: 2/);
   });
   it("handoverOpenCount zapíše body navíc do dat posledního předání a vrátí jejich součet; bez předání null", () => {
-    const data = { mncadHandover: 1, open: ["BLOKOVÁNO: MKP"] } as unknown;
+    const data = { mcadHandover: 1, open: ["BLOKOVÁNO: MKP"] } as unknown;
     const entries: Entry[] = [e("warn", "drawing.overlap", "překryv"), { level: "measure", code: "value", text: "x", line: 9, data } as Entry];
     expect(handoverOpenCount({ entries }, 0, 0)).toBe(2);
     expect((data as { extra?: string[] }).extra).toEqual(["⚠ L3 drawing.overlap: překryv"]);
@@ -94,7 +94,7 @@ describe("odkaz zakázky (přežije proces)", () => {
 
 describe("citace návodu v odpovědi start (P3 „✗ job.active“)", () => {
   it("řádek se značkou protokolu se odsadí", () => {
-    expect(quoteGuideText("text\n✗ `job.active`; běží\nJ open=1\n= L1\nMNCAD/1 OK")).toBe("text\n  ✗ `job.active`; běží\n  J open=1\n  = L1\n  MNCAD/1 OK");
+    expect(quoteGuideText("text\n✗ `job.active`; běží\nJ open=1\n= L1\nMCAD/1 OK")).toBe("text\n  ✗ `job.active`; běží\n  J open=1\n  = L1\n  MCAD/1 OK");
     expect(startsWithMarker("Jednotky")).toBe(false);
   });
   it("jobStartText žádného druhu nemá řádek začínající značkou protokolu", () => {
@@ -109,10 +109,10 @@ describe("citace návodu v odpovědi start (P3 „✗ job.active“)", () => {
 describe("J export", () => {
   const base = { stopped: false, ok: true, counts: { errors: 0, warnings: 0, notes: 0 }, docs: [], entries: [] as Entry[] };
   const f = (format: string, extra: object = {}) => ({ name: `a.${format}`, format, bytes: 1, sha256: "x", doc: "D", ...extra });
-  it("jen uložený projekt .mncad = export=none, ne ok", () => {
-    expect(agentState({ ...base, files: [f("mncad")] } as never, null).verdicts.export).toBe("none");
+  it("jen uložený projekt .mcad = export=none, ne ok", () => {
+    expect(agentState({ ...base, files: [f("mcad")] } as never, null).verdicts.export).toBe("none");
     expect(agentState({ ...base, files: [] } as never, null).verdicts.export).toBe("none");
-    expect(agentState({ ...base, files: [f("mncad", { run: "fail" })] } as never, null).verdicts.export).toBe("fail");
-    expect(agentState({ ...base, files: [f("mncad"), f("stl")] } as never, null).verdicts.export).not.toBe("none");
+    expect(agentState({ ...base, files: [f("mcad", { run: "fail" })] } as never, null).verdicts.export).toBe("fail");
+    expect(agentState({ ...base, files: [f("mcad"), f("stl")] } as never, null).verdicts.export).not.toBe("none");
   });
 });

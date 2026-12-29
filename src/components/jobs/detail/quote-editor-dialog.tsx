@@ -54,7 +54,7 @@ export function QuoteEditorDialog({
   // 31. 10.: uživatel bez schvalování (profil) vystavuje a odesílá jako super admin — jen bez znovuschválení;
   // nikdy nic neodesílá sám — zákazníkovi nabídku pošle až tlačítkem „Odeslat zákazníkovi"
   const selfApproves = !userNeedsQuoteApproval(access);
-  // kdo nabídku schválí: schvalovatelé z dat (bez autora) + super admin — „V. Volný nebo super admin"
+  // kdo nabídku schválí: schvalovatelé z dat (bez autora) + super admin — „V. Vzorný nebo super admin"
   const who = quoteApproverWho(access.quoteApprovers, quoteId ? authorId ?? null : access.userId) ?? "super admin";
   const [form, setForm] = React.useState<QuoteFormState>(initial);
   const [busy, setBusy] = React.useState(false);

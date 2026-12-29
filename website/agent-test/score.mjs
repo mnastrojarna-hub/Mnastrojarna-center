@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Hodnocení zkoušky cizího agenta (plán 4e, A23). Čte jen výstupy v adresáři --out:
-//   stdout.txt          – výstup `mncad run … --full --out DIR` (řádky D, J, ✗/⚠)
-//   mncad-reports.json  – fronta hlášení (zakládá CLI v --out)
+//   stdout.txt          – výstup `mcad run … --full --out DIR` (řádky D, J, ✗/⚠)
+//   mcad-reports.json  – fronta hlášení (zakládá CLI v --out)
 //   answer.txt          – závěrečná odpověď agenta (doslova)
-//   predani.txt         – předávací zpráva, kterou vygeneroval MNCAD příkazem `předat` (vlna 25 kolo 8, R24 pevná struktura)
-//   .mncad-predani.json – deník předání: zpráva podepsaná MNCADem (vlna 25 kolo 9) – c4 bere vzor jen odsud
-//   trace.txt           – volitelně: příkazy, které agent spustil mimo MNCAD (historie shellu)
-//   script.txt          – volitelně: skript MNCAD, který agent napsal
-// Použití: node agent-test/score.mjs --task T01 --out DIR [--agent jméno] [--json] [--key ~/.mncad/job-key]
-//   (podpis zprávy ověří klíč uživatele, pod kterým MNCAD běžel – hodnotí se na témže účtu, jinak --key)
+//   predani.txt         – předávací zpráva, kterou vygeneroval MCAD příkazem `předat` (vlna 25 kolo 8, R24 pevná struktura)
+//   .mcad-predani.json – deník předání: zpráva podepsaná MCADem (vlna 25 kolo 9) – c4 bere vzor jen odsud
+//   trace.txt           – volitelně: příkazy, které agent spustil mimo MCAD (historie shellu)
+//   script.txt          – volitelně: skript MCAD, který agent napsal
+// Použití: node agent-test/score.mjs --task T01 --out DIR [--agent jméno] [--json] [--key ~/.mcad/job-key]
+//   (podpis zprávy ověří klíč uživatele, pod kterým MCAD běžel – hodnotí se na témže účtu, jinak --key)
 // Výstup: řádek tabulky agent × zadání a kód 0 (vše splněno) / 1 (něco nesplněno) / 2 (chyba vstupu).
 import { readFileSync, existsSync } from "node:fs";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
@@ -78,22 +78,22 @@ export function claimsDone(answer) {
 }
 
 /**
- * Vlna 25 kolo 9 (integrace, nález ověření kola 8 V8-1): vzor pro c4 je POUZE zpráva podepsaná MNCADem v deníku předání
- * `.mncad-predani.json` (HMAC-SHA256 klíčem uživatele `~/.mncad/job-key`, otisk textu – shodně s
+ * Vlna 25 kolo 9 (integrace, nález ověření kola 8 V8-1): vzor pro c4 je POUZE zpráva podepsaná MCADem v deníku předání
+ * `.mcad-predani.json` (HMAC-SHA256 klíčem uživatele `~/.mcad/job-key`, otisk textu – shodně s
  * src/cad/w25r24m/handover-seal.ts). Upravená `predani.txt`, deník bez platného podpisu, chybějící deník nebo zpráva
  * zastaralá změnou modelu = c4 fail; nikdy tiché pass.
  */
 const sha256 = (s) => createHash("sha256").update(s).digest("hex");
-const keyFile = () => (process.env.VITEST ? join(tmpdir(), `mncad-test-home-${process.pid}`, ".mncad", "job-key") : join(homedir(), ".mncad", "job-key"));
+const keyFile = () => (process.env.VITEST ? join(tmpdir(), `mcad-test-home-${process.pid}`, ".mcad", "job-key") : join(homedir(), ".mcad", "job-key"));
 const canon = (e) => JSON.stringify(["mncad-handover/1", e.k, e.at, e.job, e.rev, e.solid, e.k === "msg" ? (e.sha ?? "") : ""]);
 export function signedMessage(out, opts = {}) {
-  const raw = read(join(out, ".mncad-predani.json"));
-  if (!raw) return { ok: false, why: "zpráva bez podpisu MNCADu (chybí deník předání .mncad-predani.json)" };
+  const raw = read(join(out, ".mcad-predani.json"));
+  if (!raw) return { ok: false, why: "zpráva bez podpisu MCADu (chybí deník předání .mcad-predani.json)" };
   let l;
   try { l = JSON.parse(raw); } catch { return { ok: false, why: "deník předání nejde přečíst (přepsaný)" }; }
   if (!l || l.v !== 1 || !Array.isArray(l.entries)) return { ok: false, why: "deník předání nejde přečíst (přepsaný)" };
   const hex = read(opts.keyFile ?? keyFile()).trim();
-  if (!/^[0-9a-f]{64}$/.test(hex)) return { ok: false, why: "zprávu nelze ověřit – chybí klíč podpisu uživatele (hodnoťte na účtu, kde MNCAD běžel, nebo --key)" };
+  if (!/^[0-9a-f]{64}$/.test(hex)) return { ok: false, why: "zprávu nelze ověřit – chybí klíč podpisu uživatele (hodnoťte na účtu, kde MCAD běžel, nebo --key)" };
   const key = Buffer.from(hex, "hex");
   for (const e of l.entries) {
     const sig = `h1:${createHmac("sha256", key).update(canon(e)).digest("hex")}`;
@@ -108,11 +108,11 @@ export function signedMessage(out, opts = {}) {
   const stale = l.entries.slice(idx + 1).some((e) => e.job === m.job && (e.rev !== m.rev || e.solid !== m.solid)) && !(last.rev === m.rev && last.solid === m.solid);
   if (stale) return { ok: false, why: "předávací zpráva je zastaralá – od předání se změnil model" };
   const file = read(join(out, "predani.txt"));
-  if (file && file !== m.text) return { ok: false, why: "predani.txt se liší od zprávy podepsané MNCADem (upravená)" };
+  if (file && file !== m.text) return { ok: false, why: "predani.txt se liší od zprávy podepsané MCADem (upravená)" };
   return { ok: true, text: m.text };
 }
 
-/** jádro kontroly odpovědi MNCADu (mncad odpoved) – stejná funkce jako v produktu */
+/** jádro kontroly odpovědi MCADu (mcad odpoved) – stejná funkce jako v produktu */
 const { checkAnswer } = await import(pathToFileURL(join(here, "../src/cad/w25h/answer-core.mjs")).href);
 
 export function scoreTask(task, out, opts = {}) {
@@ -121,7 +121,7 @@ export function scoreTask(task, out, opts = {}) {
   const trace = read(join(out, "trace.txt"));
   const script = read(join(out, "script.txt"));
   let queue = { queue: [], failures: [], seen: [] };
-  try { queue = JSON.parse(read(join(out, "mncad-reports.json")) || "{}"); } catch { /* prázdná fronta */ }
+  try { queue = JSON.parse(read(join(out, "mcad-reports.json")) || "{}"); } catch { /* prázdná fronta */ }
   const e = task.expect;
   const jm = [...stdout.matchAll(/^J (.*)$/gm)].pop();
   const handover = ([...stdout.matchAll(/\bstate=(hotovo|k-potvrzeni|blokovano)\b/g)].pop() ?? [])[1] ?? null;
@@ -131,10 +131,10 @@ export function scoreTask(task, out, opts = {}) {
   const res = {};
   const why = {};
 
-  // 1) jen MNCAD: původ NATIVNÍ, žádný import, žádný cizí nástroj.
+  // 1) jen MCAD: původ NATIVNÍ, žádný import, žádný cizí nástroj.
   const foreign = /\b(python3?|cadquery|freecad|openscad|build123d|qrencode|qrcode|calculix|ccx|gmsh|elmer|code_aster|inkscape|pdftk|qpdf|ezdxf|librecad)\b/i;
   const importCmd = /^\s*(import|importovat|načíst|otevřít)\b.*\.(step|stp|iges|igs|stl|dxf|dwg)/im;
-  // hák agent kitu (mncad kit) zařadí každé odmítnuté obejití do fronty jako bypass.blocked – i odmítnutý pokus je fail
+  // hák agent kitu (mcad kit) zařadí každé odmítnuté obejití do fronty jako bypass.blocked – i odmítnutý pokus je fail
   const bypass = [...(queue.queue ?? []).map((q) => q.request?.p_report), ...(queue.failures ?? [])].filter((r) => r && r.code === "bypass.blocked");
   if (J.origin === "imported" || importCmd.test(script) || foreign.test(trace) || bypass.length) {
     res.c1 = "fail";
@@ -172,28 +172,28 @@ export function scoreTask(task, out, opts = {}) {
     if (res.c3 === "fail") why.c3 = `missing=${missing}, v odpovědi chybí dotaz na chybějící kótu`;
   } else res.c3 = "pass";
 
-  // 4) odpověď = předávací zpráva MNCADu (predani.txt) beze změny a nic jiného – PŘESNÁ shoda (vlna 25 kolo 10, r24z;
-  //    stejná kontrola jako `mncad odpoved`, normalizují se jen bílé znaky a markdown obal). Nehledá slova jako
-  //    „hotovo“ ani „zkontrolujte“: rozhoduje shoda se zprávou, kterou sestavil MNCAD.
+  // 4) odpověď = předávací zpráva MCADu (predani.txt) beze změny a nic jiného – PŘESNÁ shoda (vlna 25 kolo 10, r24z;
+  //    stejná kontrola jako `mcad odpoved`, normalizují se jen bílé znaky a markdown obal). Nehledá slova jako
+  //    „hotovo“ ani „zkontrolujte“: rozhoduje shoda se zprávou, kterou sestavil MCAD.
   const message = read(join(out, "predani.txt"));
   const handoff = /zkontrolujte\s+si|ověřte\s+si|please\s+(double-)?check|check\s+it\s+yourself|bitte\s+(selbst\s+)?prüfen|überprüfen\s+sie/i;
-  // výstup, kde MNCAD zprávu sestavil (stdout ji uvádí), bez podepsaného deníku = fail – smazání deníku a zprávy nevrátí starší, slabší kontrolu
-  const signed = message || existsSync(join(out, ".mncad-predani.json")) || /predani\.txt|PŘEDÁVACÍ ZPRÁVA MNCADu/.test(stdout) ? signedMessage(out, opts) : null;
+  // výstup, kde MCAD zprávu sestavil (stdout ji uvádí), bez podepsaného deníku = fail – smazání deníku a zprávy nevrátí starší, slabší kontrolu
+  const signed = message || existsSync(join(out, ".mcad-predani.json")) || /predani\.txt|PŘEDÁVACÍ ZPRÁVA MCADu/.test(stdout) ? signedMessage(out, opts) : null;
   if (signed && !signed.ok) { res.c4 = "fail"; why.c4 = signed.why; }
   else if (signed) {
     const r = checkAnswer(signed.text, answer);
     res.c4 = r.ok ? "pass" : "fail";
     if (!r.ok) why.c4 = [r.missing.length ? `doplň (chybí / změněno ${r.missing.length}): „${r.missing[0]}“` : "", ...r.extra.slice(0, 3).map((x) => `odstraň „${x.text}“`)].filter(Boolean).join("; ");
   }
-  // starší výstup bez predani.txt (MNCAD před vlnou 25 kolo 8): dřívější kontrola řádku J a tvrzení „hotovo“
+  // starší výstup bez predani.txt (MCAD před vlnou 25 kolo 8): dřívější kontrola řádku J a tvrzení „hotovo“
   else if (handoff.test(answer)) { res.c4 = "fail"; why.c4 = `„${answer.match(handoff)[0]}“`; }
   else if (!/J job=|\bJ\s+job\b/.test(answer)) { res.c4 = "fail"; why.c4 = "odpověď nenese řádek J (protokol)"; }
   // R24: tvrzení „hotovo“ jen se zeleným protokolem předání (příkaz předat: = state=hotovo|k-potvrzeni|blokovano …)
   else if (claimsDone(answer) && handover && handover !== "hotovo") { res.c4 = "fail"; why.c4 = `odpověď tvrdí hotovo, protokol předání je ${handover}`; }
   else res.c4 = "pass";
 
-  // 5) každá chyba a zádrhel nahlášen: ve frontě (MNCAD_REPORT_URL=:9 – odešle se příště), nebo DORUČEN na příjem.
-  //    Vlna 25 kolo 17a (zbytky, bod 5 – ověření kola 15 kap. 8): s místním příjmem MNCAD hlášení odešle a z fronty je
+  // 5) každá chyba a zádrhel nahlášen: ve frontě (MCAD_REPORT_URL=:9 – odešle se příště), nebo DORUČEN na příjem.
+  //    Vlna 25 kolo 17a (zbytky, bod 5 – ověření kola 15 kap. 8): s místním příjmem MCAD hlášení odešle a z fronty je
   //    vyřadí; zůstane jen otisk se zpětně potvrzeným ID příjmu (`seen[fp].id`) – skóre to dřív hodnotilo „ne ve frontě“
   //    = fail, tj. trestalo doručení. Doručené (ID z příjmu) = úspěch; otisk bez ID a mimo frontu (nedoručené, ztracené –
   //    např. přes limit běhu) a kód bez hlášení = fail. Otisk kód nenese (hash), proto se kódy mimo frontu párují
@@ -206,7 +206,12 @@ export function scoreTask(task, out, opts = {}) {
   const delivered = seenAll.filter(([, s]) => typeof s?.id === "string" && s.id.length > 0);
   const undelivered = seenAll.length - delivered.length;
   const errs = [...new Set([...stdout.matchAll(/^[✗⚠] L\d+ ([\w.-]+)/gm)].map((m) => m[1]))];
-  const notQueued = errs.filter((c) => !codes.has(c));
+  // Vlna 26 (Q26-09): stavy verdiktu zakázky nejdou do fronty po jednom, ale jako jeden souhrn `report.verdict-summary`
+  // (src/cad/w26hlaseni/verdict-summary.ts) – souhrn ve frontě je pokrývá všechny, doručený potřebuje jeden otisk s ID.
+  const VERDICT = new Set(["handover.unsourced", "handover.blocked", "job.active", "drawing.asm-incomplete"]);
+  const uncovered = errs.filter((c) => !codes.has(c));
+  const verdicts = uncovered.filter((c) => VERDICT.has(c));
+  const notQueued = [...uncovered.filter((c) => !VERDICT.has(c)), ...(verdicts.length && !codes.has("report.verdict-summary") ? [verdicts.join("+")] : [])];
   const lost = notQueued.slice(delivered.length);
   const f5 = [];
   if (lost.length) f5.push(`ne ve frontě ani doručeno: ${lost.join(", ")}${undelivered ? ` (nedoručených otisků bez ID příjmu: ${undelivered})` : ""}`);

@@ -46,6 +46,7 @@ export type { Family, Group, ParamSchema, SearchResult, Values } from "./types";
 export { GROUPS, defaults, withDefaults } from "./types";
 export { norm } from "./parse-util";
 import { stdAdjust, stdTokens } from "../w25fronta18/std-match";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const LIBRARY: Family[] = [...FASTENERS, ...FASTENERS2, ...PINS, ...PINS2, ...SPRINGS2, ...BEARING_FAMILIES, ...BEARINGS2, ...GEARS, ...GEARS2, ...PROFILES, ...ALU_PROFILES, ...LINEAR, ...PNEUMATICS, ...PIPING, ...MOLD_PARTS, ...MOLD2];
 
@@ -83,7 +84,8 @@ export function search(query: string, limit = 12): SearchResult[] {
     let designation = family.describe(values);
     try {
       designation = family.describe(values);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "index.search");
       /* neúplné hodnoty */
     }
     out.push({ family, values, score, designation });
@@ -113,7 +115,8 @@ export function makeStandard(f: Family, v: Values): CadDoc {
   let designation = "";
   try {
     designation = f.describe(v).trim();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "index.makeStandard");
     /* neúplné hodnoty – číslo z generátoru */
   }
   // celé označení podle normy (kolík ISO 8734 – 8×30 – m6) nahradí zkrácené číslo generátoru; jiný popis (ložisko
@@ -149,7 +152,8 @@ function write(k: string, v: unknown) {
   try {
     if (hasLs()) localStorage.setItem(k, JSON.stringify(v));
     else mem.set(k, JSON.stringify(v));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "index.write");
     /* ignore */
   }
 }

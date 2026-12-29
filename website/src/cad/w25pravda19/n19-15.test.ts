@@ -33,8 +33,8 @@ function ribbed(n: number): CadDoc {
 describe("N19-15: přesné měření × odhad ze sítě ve stav", () => {
   it("stav po měřit těleso nese přesnou obálku a objem téže revize s V.src=exact; po změně geometrie zpět odhad (mesh) a measure.stale", { timeout: 600_000 }, async () => {
     const ws = new MemoryWorkspace();
-    const inputs = memoryFileSource({ "d.mncad": new TextEncoder().encode(JSON.stringify(ribbed(1000))) });
-    const script = 'otevřít "d.mncad"\nstav\nměřit těleso\nstav\nválec 50 5 v 0 0 -5\nstav';
+    const inputs = memoryFileSource({ "d.mcad": new TextEncoder().encode(JSON.stringify(ribbed(1000))) });
+    const script = 'otevřít "d.mcad"\nstav\nměřit těleso\nstav\nválec 50 5 v 0 0 -5\nstav';
     const rep = finalizeReport(await runReport(ws, script, { ...host(), inputs }), { full: true });
     const kv = (line: number) => rep.entries.filter((e) => e.line === line && e.level === "measure").map((e) => e.text).join("\n");
     if (process.env.N1915_LOG) console.log(rep.entries.map((e) => `${e.line} ${e.level} ${e.code ?? ""} ${e.text}`).join("\n"));

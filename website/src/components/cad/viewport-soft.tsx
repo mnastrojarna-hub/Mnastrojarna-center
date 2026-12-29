@@ -24,6 +24,7 @@ import { boxPreviewText, boxSpecFor, buildBoxScene, dragAction, queryBox, type B
 import type { AsmView, DisplayMode, Section } from "./viewport";
 import { bodyOpacity, capModule, softCapStyles } from "@/cad/section-cap";
 import { useListHint } from "./list-hint";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 /** Co se má vykreslit – stejná data, jaká dostává 3D okno. */
 export type SoftScene = {
@@ -95,9 +96,11 @@ export function sceneItems(sc: SoftScene, points?: Float32Array | null): PickIte
         lines: c.mesh.lines,
         faceGroups: c.mesh.faceGroups,
         edgeGroups: c.mesh.edgeGroups,
+        open: c.mesh.open,
         points: c.vertices ?? null,
         matrix: c.matrix,
         color: c.selected ? mix(base, SEL, 0.3) : base,
+        faceColors: c.faceColors && !c.clash ? Object.fromEntries(Object.entries(c.faceColors).map(([k, v]) => [k, c.selected ? mix(hexToRgb(v), SEL, 0.3) : hexToRgb(v)])) : undefined,
         edgeColor: c.selected ? SEL : null,
         opacity: op < 1 ? op : null,
         // tlumená komponenta nezakrývá výběr komponent za ní (jako dřív, kdy byla jen v hranách)
@@ -116,7 +119,7 @@ export function sceneItems(sc: SoftScene, points?: Float32Array | null): PickIte
   for (const [k, v] of Object.entries(sc.faceColors ?? {})) fc[Number(k)] = hexToRgb(v);
   // kolo 7: průhlednost tělesa dílu (tlačítko Průhledné) jako ve 3D okně; styl Průhledný 0,3
   const op = sc.display === "xray" ? 0.3 : (sc.bodyOpacity ?? 1);
-  return [{ vertices: m.vertices, triangles: m.triangles, normals: m.normals, lines: m.lines, faceGroups: m.faceGroups, edgeGroups: m.edgeGroups, points: points ?? null, faceColors: fc, vertexColors: sc.vertexColors && sc.vertexColors.length === m.vertices.length ? sc.vertexColors : null, color: hexToRgb(sc.color), opacity: op < 1 ? op : null }];
+  return [{ vertices: m.vertices, triangles: m.triangles, normals: m.normals, lines: m.lines, faceGroups: m.faceGroups, edgeGroups: m.edgeGroups, open: m.open, points: points ?? null, faceColors: fc, vertexColors: sc.vertexColors && sc.vertexColors.length === m.vertices.length ? sc.vertexColors : null, color: hexToRgb(sc.color), opacity: op < 1 ? op : null }];
 }
 
 /** Zvýraznění ploch, těles a komponent (výběr, entita pod kurzorem, plochy formuláře) – barvy ploch a sítí. */
@@ -190,7 +193,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   lhoverRef.current = lhover;
   const snaps = useRef<{ key: string; list: Snap[] }>({ key: "", list: [] });
   const pix = useRef<{ key: string; items: PickItem[]; ix: SoftPickIndex } | null>(null);
-  /** výběr oknem pro window.mncad.selectBox (nastaví obsluha myši) */
+  /** výběr oknem pro window.mcad.selectBox (nastaví obsluha myši) */
   const boxApi = useRef<((r: BoxRect, crossing: boolean) => SelItem[] | null) | null>(null);
   const [hintList, setHintList] = useState<SoftHint[]>([]);
   /** popisky pro index snímku; `blocked` = zkoušená místa zakrytá jiným prvkem stránky (x, y po dvojicích) */
@@ -709,7 +712,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
     const moving = () => {
-      quality.current = fullMs.current > 45 ? 0.5 : 1;
+      // DD27-01: díl zůstává ostrý i v pohybu; hruběji jen u modelu, který by se bez grafické karty nedal otáčet vůbec
+      quality.current = fullMs.current > 200 ? 0.7 : 1;
       if (settle) clearTimeout(settle);
       settle = setTimeout(() => {
         settle = null;
@@ -896,7 +900,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       downAt = pts.size === 1 ? { x: e.clientX, y: e.clientY, button: e.button } : null;
       try {
         cv.setPointerCapture?.(e.pointerId);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "viewport-soft.onDown");
         /* syntetická událost (klik na popisek) nemá aktivní ukazatel */
       }
       cancelLongPress();
@@ -967,7 +972,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       pts.delete(e.pointerId);
       try {
         if (cv.hasPointerCapture?.(e.pointerId)) cv.releasePointerCapture(e.pointerId);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "viewport-soft.onUp");
         /* bez zachycení */
       }
       const d = downAt;
@@ -1045,7 +1051,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
         draw();
         try {
           return cv.toDataURL("image/png");
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "viewport-soft.snapshot");
           return null;
         }
       },

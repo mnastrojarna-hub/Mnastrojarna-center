@@ -28,4 +28,4 @@ export function hugeNumber(line: string): string | null {
 }
 
 /** text chyby rozboru */
-export const hugeNumberText = (n: string): string => tr("číslo „{0}“ je nereálně velké (≥ 1 000 000 000 mm = 1 000 km) a nejde zapsat přesně – zapiš skutečný rozměr v mm; MNCAD hodnotu potichu nezaokrouhlí", n);
+export const hugeNumberText = (n: string): string => tr("číslo „{0}“ je nereálně velké (≥ 1 000 000 000 mm = 1 000 km) a nejde zapsat přesně – zapiš skutečný rozměr v mm; MCAD hodnotu potichu nezaokrouhlí", n);

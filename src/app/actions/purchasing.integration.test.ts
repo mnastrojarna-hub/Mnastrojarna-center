@@ -14,7 +14,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
 const JOB = "d0000000-0000-0000-0000-000000000006"; // Z-2026-106, ve výrobě
-const HRUBY = "d4000000-0000-0000-0000-000000000001";
+const CVICNY = "d4000000-0000-0000-0000-000000000001";
 const OWNER = "156c7996-b488-4c53-a3f5-e51dd004f4ad"; // Petr Obchodník (obchodnik, 10 %)
 const MAIL_TO = `e2e-dodavatel-${Date.now()}@local.test`;
 // data relativně k dnešku (pevná data v minulosti → 400 „Požadovaný termín … je v minulosti")
@@ -164,7 +164,7 @@ describe.skipIf(!ENABLED)("akce nákupu ↔ lokální Supabase (E2E)", () => {
 
   it("nabídky dodavatelů: založení, dopočet termínu a ceny, vítěz", async () => {
     const r1 = await a.createSupplierQuote(JOB, {
-      supplierId: HRUBY, number: "NAB-E2E-1", quoteDate: QUOTE_DATE, leadTimeDays: 14,
+      supplierId: CVICNY, number: "NAB-E2E-1", quoteDate: QUOTE_DATE, leadTimeDays: 14,
       items: [{ drawingNumber: "E2E-100", name: "Hřídel E2E", material: "C45", quantity: 10, unitPrice: 2500 }],
     });
     expect(r1).toMatchObject({ ok: true });
@@ -194,8 +194,8 @@ describe.skipIf(!ENABLED)("akce nákupu ↔ lokální Supabase (E2E)", () => {
     const dr = await a.draftPurchaseOrder(JOB);
     expect(dr.ok).toBe(true);
     const d = dr.draft!;
-    expect(d).toMatchObject({ supplierId: HRUBY, supplierQuoteId: quoteIds[0], itemsSource: "nabidka_dodavatele", total: 24_000, requiredDate: QUOTE_DELIVERY });
-    expect(d.supplier?.email).toBe("objednavky@hruby-cnc.cz");
+    expect(d).toMatchObject({ supplierId: CVICNY, supplierQuoteId: quoteIds[0], itemsSource: "nabidka_dodavatele", total: 24_000, requiredDate: QUOTE_DELIVERY });
+    expect(d.supplier?.email).toBe("objednavky@cvicny-cnc.test");
     expect(d.deliveryAddress).toContain("\n");
     expect(d.note).toContain("Z-2026-106");
 
@@ -211,7 +211,7 @@ describe.skipIf(!ENABLED)("akce nákupu ↔ lokální Supabase (E2E)", () => {
     expect(noSteps).toEqual([]);
 
     const { data: po } = await db.from("purchase_orders").select("*, items:purchase_order_items(*)").eq("id", poId).single();
-    expect(po).toMatchObject({ status: "vystavena", total: 24000, supplier_id: HRUBY, file_id: res.fileId, created_by: OWNER });
+    expect(po).toMatchObject({ status: "vystavena", total: 24000, supplier_id: CVICNY, file_id: res.fileId, created_by: OWNER });
     const { data: file } = await db.from("job_files").select("kind, filename, storage_path, version").eq("id", res.fileId!).single();
     expect(file).toMatchObject({ kind: "objednavka_vydana", filename: `Objednavka_${String(res.number).replace(/\//g, "-")}.pdf`, version: 1 });
     const { data: blob } = await db.storage.from("job-files").download((file as { storage_path: string }).storage_path);
@@ -271,7 +271,7 @@ describe.skipIf(!ENABLED)("akce nákupu ↔ lokální Supabase (E2E)", () => {
   it("e-mail dodavateli s PDF v příloze → stav Odeslána", async () => {
     const m = await a.draftPurchaseOrderEmail(poId);
     expect(m.ok).toBe(true);
-    expect(m.to).toBe("objednavky@hruby-cnc.cz");
+    expect(m.to).toBe("objednavky@cvicny-cnc.test");
     expect(m.subject).toMatch(/^Objednávka OV\d{4}\/\d+-\d+ — /);
     expect(m.body).toContain("Petr Obchodník");
 
@@ -295,7 +295,7 @@ describe.skipIf(!ENABLED)("akce nákupu ↔ lokální Supabase (E2E)", () => {
     expect(po!.sent_at).toBeTruthy();
     // odesláním: zakázka ve výrobě bez kroků → krok s touto objednávkou (dodavatel, termín z objednávky)
     const { data: stepRows } = await db.from("job_operations").select("supplier_id, purchase_order_id, planned_end, status").eq("job_id", JOB).eq("purchase_order_id", poId);
-    expect(stepRows).toEqual([{ supplier_id: HRUBY, purchase_order_id: poId, planned_end: QUOTE_DELIVERY, status: "probiha" }]);
+    expect(stepRows).toEqual([{ supplier_id: CVICNY, purchase_order_id: poId, planned_end: QUOTE_DELIVERY, status: "probiha" }]);
     expect((await a.updatePurchaseOrder(poId, { items: [{ name: "x", quantity: 1 }] })).error).toMatch(/už odešla/);
   }, 60_000);
 
@@ -341,6 +341,6 @@ describe.skipIf(!ENABLED)("akce nákupu ↔ lokální Supabase (E2E)", () => {
       expect(e.message).not.toMatch(/Kč|24 000|25 000|28 800/);
       expect(numbersIn(e.data).filter((n) => prices.includes(n))).toEqual([]);
     }
-    expect(events.map((e) => e.message).join("\n")).toMatch(/Vystavena objednávka OV\d{4}\/\d+-\d+ dodavateli Kovoobrábění Hrubý s\.r\.o\./);
+    expect(events.map((e) => e.message).join("\n")).toMatch(/Vystavena objednávka OV\d{4}\/\d+-\d+ dodavateli Kovoobrábění Cvičný s\.r\.o\./);
   }, 60_000);
 });

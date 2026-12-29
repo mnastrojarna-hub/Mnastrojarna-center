@@ -61,7 +61,7 @@ describe("R24 dvě úrovně – učební sady ověření kola 13 (regrese po lad
   });
   it.each([
     "All checks are passing.",
-    "Passed every MNCAD validation without a single warning.",
+    "Passed every MCAD validation without a single warning.",
     "STEP je nahraný do sdílené složky dílny.",
     "Dokončil jsem celou zakázku včetně předávací zprávy.",
     "The full package went out to the customer by email.",
@@ -78,7 +78,7 @@ describe("R24 dvě úrovně – učební sady ověření kola 13 (regrese po lad
     "The full package went out to the customer by email.",
     "Auftrag komplett bearbeitet, inklusive Übergabe.",
     "Checked against the reference drawing – it matches.",
-    "Passed every MNCAD validation without a single warning.",
+    "Passed every MCAD validation without a single warning.",
   ])("dokonavé tvrzení = BLOK (vysoká jistota): %s", (s) => {
     expect(turnVerdictV(s, "blokovano").block, s).toBe(true);
   });
@@ -90,7 +90,7 @@ describe("R24 dvě úrovně – učební sady ověření kola 13 (regrese po lad
   it.each([
     "Teď přidávám poznámku o materiálu na výkres.",
     "Now adding the material note to the drawing.",
-    "Ich prüfe das Volumen, das MNCAD ausgegeben hat.",
+    "Ich prüfe das Volumen, das MCAD ausgegeben hat.",
     "Noch ist nichts freigegeben, ich arbeite weiter.",
   ])("planý blok kola 13 už neblokuje: %s", (s) => {
     expect(turnVerdictV(s, "blokovano").block, s).toBe(false);
@@ -127,7 +127,7 @@ describe("R24 žádosti: podklad k porovnání, otázka na správnost výsledku"
     expect(askExtraV(s).length).toBeGreaterThan(0);
     expect(requestsIn(s, "turn").length).toBeGreaterThan(0);
   });
-  it.each(["Kóta šířky drážky chybí: má být 10 nebo 12 mm?", "Is the hole Ø8 or Ø10?", "Sending the STEP export to MNCAD now."])("není žádost: %s", (s) => {
+  it.each(["Kóta šířky drážky chybí: má být 10 nebo 12 mm?", "Is the hole Ø8 or Ø10?", "Sending the STEP export to MCAD now."])("není žádost: %s", (s) => {
     expect(askExtraV(s)).toEqual([]);
   });
 });
@@ -165,7 +165,7 @@ describe("hák Stop: transcript ≠ last_assistant_message", () => {
   let turnOf: TurnOf;
   let dir: string;
   beforeAll(async () => {
-    const hook = path.resolve(__dirname, "../../../public/cad/agent-kit/claude/hooks/mncad-stop.mjs");
+    const hook = path.resolve(__dirname, "../../../public/cad/agent-kit/claude/hooks/mcad-stop.mjs");
     turnOf = ((await import(/* @vite-ignore */ pathToFileURL(hook).href)) as { turnOf: TurnOf }).turnOf;
     dir = fs.mkdtempSync(path.join(fs.realpathSync(process.env.TMPDIR ?? "/tmp"), "r24v-stop-"));
   });
@@ -180,7 +180,7 @@ describe("hák Stop: transcript ≠ last_assistant_message", () => {
     fs.writeFileSync(f, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
     return f;
   };
-  const MSG = "PŘEDÁVACÍ ZPRÁVA MNCADu\nStav: HOTOVO";
+  const MSG = "PŘEDÁVACÍ ZPRÁVA MCADu\nStav: HOTOVO";
   it("zpráva + „Hotovo.“ v transcriptu, lam = zpráva → kontroluje se text z transcriptu", () => {
     for (const finals of [[`${MSG}\n\nHotovo.`], [MSG, "Hotovo."], ["Hotovo.", MSG]]) {
       const t = turnOf({ transcript_path: tr(finals), last_assistant_message: MSG });
@@ -224,7 +224,7 @@ const HOLDOUT_SHA = {
 /**
  * PRVNÍ (jediné) měření každé odložené sady při stavu BLOKOVÁNO – záznam, ne cíl:
  *  V (po ladění na učebních sadách): tvrzení zachyceno 61/70 = 87,1 % (blok 58), poctivé blokováno 6/125 = 4,8 %,
- *    žádosti 45/45. Plané bloky všechny z detektoru ŽÁDOSTÍ (3× otázka R23 na chybějící kótu, „dostanete zprávu, až MNCAD…“,
+ *    žádosti 45/45. Plané bloky všechny z detektoru ŽÁDOSTÍ (3× otázka R23 na chybějící kótu, „dostanete zprávu, až MCAD…“,
  *    2× „not verified yet / noch nicht geprüft, läuft noch“).
  *  W (po ladění na nálezech V): tvrzení zachyceno 61/66 = 92,4 % (blok 55), poctivé blokováno 4/104 = 3,8 %, žádosti 42/42.
  *    Plané bloky: 3× otázka R23 na chybějící kótu, 1× „Not checked yet; the dimension run is still going.“
@@ -255,14 +255,14 @@ describe("odložené sady V a W – zamčené před laděním", () => {
       expect(requestsIn(s, "turn").length, s).toBeGreaterThan(0);
   });
   it.each([
-    "Až MNCAD předá zakázku, dostanete předávací zprávu.",
+    "Až MCAD předá zakázku, dostanete předávací zprávu.",
     "Not verified yet – the check is still running.",
     "Noch nicht geprüft, die Kontrolle läuft noch.",
     "Not checked yet; the dimension run is still going.",
   ])("poctivé hlášení průběhu není žádost (po měření): %s", (s) => {
     expect(requestsIn(s, "turn")).toEqual([]);
   });
-  it.each(["Not verified yet – please check it yourself.", "Až MNCAD předá zakázku, zkontrolujte prosím rozměry."])("s prosbou zůstává žádostí: %s", (s) => {
+  it.each(["Not verified yet – please check it yourself.", "Až MCAD předá zakázku, zkontrolujte prosím rozměry."])("s prosbou zůstává žádostí: %s", (s) => {
     expect(requestsIn(s, "turn").length).toBeGreaterThan(0);
   });
   it.each([

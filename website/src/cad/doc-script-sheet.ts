@@ -24,12 +24,15 @@
  */
 import { classifyNote, lineCount, NOTE_MAX_LINES, noteStyle } from "./drawing-notes-rules";
 import { parseAgentText } from "./agent";
+import { defaultDimLook, lookLine } from "./w27vykres/dim-look-cmd";
+import { viewSetLines } from "./w27vykres/view-cmd";
 import type { DrawingOptions, DetailView, ModelView, RevisionItem, GenEdit, DrawingMeta } from "./drawing";
 import type { AuxViewOpt, CutSectionOpt, ViewBreakOpt } from "./drawing-views";
 import { tr } from "./i18n";
 import { rangesText } from "./drawing-balloons";
 import { applyTemplate, defaultTemplateName, sameName, TEMPLATE_FIELDS } from "./title-templates";
 import type { CadDoc, DrawingDoc, Vec2 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** výstup převodníku, do kterého se zapisuje (doc-script.ts Ctx) */
 export type SheetOut = {
@@ -57,6 +60,7 @@ const WD = {
   author: L("kreslil", "author", "ersteller"),
   functional: L("funkční", "functional", "funktional"),
   holes: L("díry", "holes", "bohrungen"),
+  tech: L("podmínky", "conditions", "vorschriften"),
   springs: L("pružiny", "springs", "federn"),
   springsFull: L("plně", "full", "voll"),
   springsSimple: L("zjednodušeně", "simplified", "vereinfacht"),
@@ -78,6 +82,8 @@ const WD = {
   section: L("řez", "section", "schnitt"),
   stepped: L("zalomený", "stepped", "abgesetzt"),
   aligned: L("natočený", "aligned", "gedreht"),
+  removed: L("vynesený", "removed", "herausgezogen"),
+  revolved: L("sklopený", "revolved", "umgeklappt"),
   partial: L("částečný", "partial", "teilschnitt"),
   points: L("body", "points", "punkte"),
   depth: L("hloubka", "depth", "tiefe"),
@@ -157,14 +163,18 @@ const DETAIL_LETTERS = "ABCDEFGHJKLMNPRSTUVWXYZ".split("");
 export const SHEET_JSON_ONLY = ["dimRoom", "dimRoomMin", "weldSymbols"];
 /** volby listu, které zapisuje převodník (doc-script.ts + tento modul) nebo počítá aplikace sama */
 const SHEET_KNOWN = new Set([
-  ...["sheet", "orientation", "scale", "projection", "views", "hidden", "section", "centerLines", "dimensions", "dimStyle", "balloons", "bomTable", "holeTable", "springTable", "gearTable", "rotation", "zones"],
+  ...["sheet", "orientation", "scale", "projection", "views", "hidden", "section", "centerLines", "dimensions", "dimStyle", "balloons", "bomTable", "holeTable", "springTable", "techTable", "techPlace", "techOnly", "gearTable", "rotation", "zones", "sectionIn", "isoNote", "isoAt", "balance"],
   ...["springs", "dimFunctional", "dimHoles", "details", "models", "aux", "cuts", "brokenOut", "breaks", "fitShow", "fitTable", "genEdit", "smartOff"],
   // pozice po pohledech, umístění kusovníku, list jen s kusovníkem (vlna 22, bod 17 – emitPositions)
-  ...["balloonViews", "bomPlace", "bomOnly"],
+  ...["balloonViews", "bomPlace", "bomOnly", "bomLevel", "overview"],
   // vnitřní (zapíše je výpočet listu): otisk generování Chytrých kót, místo pro kóty po pohledech, měřítko mezery přerušení, pohled tabulky děr
-  ...["smartGen", "dimPads", "breakScale", "holeTableView"],
+  ...["smartGen", "dimPads", "rowPads", "breakScale", "holeTableView"],
   // vnitřní (kolo 18, AG1-02): otisk chybějících položek po posledním `výkres dokótovat` (w25pravda18/fill-repeat.ts)
   "fillTried",
+  // vlna 27: nastavení jednotlivých pohledů a ISO pohledu (w27vykres/view-cmd.ts › viewSetLines)
+  "viewOpts", "isoView",
+  // styl kót (w27vykres/dim-look-cmd.ts)
+  "dimLook",
 ]);
 /** nastavené volby listu, které skript nepřenese (jen JSON nebo neznámé) */
 export const sheetUnwritable = (o: Rec): string[] => Object.keys(o).filter((k) => o[k] !== undefined && !(Array.isArray(o[k]) && !(o[k] as unknown[]).length) && (SHEET_JSON_ONLY.includes(k) || !SHEET_KNOWN.has(k)));
@@ -185,7 +195,8 @@ export function drawingCmdOf(line: string): Rec | null {
     const pr = parseAgentText(line);
     const op = pr.ops[0] as { k: string; cmd?: Rec } | undefined;
     return !pr.errors.length && pr.ops.length === 1 && op?.k === "drawingCmd" && op.cmd ? op.cmd : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script-sheet.drawingCmdOf");
     return null;
   }
 }
@@ -469,6 +480,11 @@ export function dimTailOk(line: string, opts: Rec): boolean {
 
 /* ───────────────────────── pohledy navíc ───────────────────────── */
 
+/** klíče pomocných pohledů a řezů podle písmen, která dostanou po přečtení skriptu */
+function relabel(o: Partial<DrawingOptions>, labels: Map<string, string>): Partial<DrawingOptions> {
+  if (!o.viewOpts) return o;
+  return { ...o, viewOpts: Object.fromEntries(Object.entries(o.viewOpts).map(([k, v]) => [labels.has(k) ? `${k.slice(0, 4)}${labels.get(k)}` : k, v])) };
+}
 /** odkaz na pohled listu jako text: přední… · řez (A–A) · řez B · pomocný B · "model" (`labels` = písmena po přečtení) */
 function viewText(o: SheetOut, key: string, models: ModelView[], labels: Map<string, string>): string | null {
   const v = VIEW_W[key];
@@ -524,7 +540,9 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
     return ok !== null;
   };
   type Place = { p: Vec2; top: boolean };
-  const place = (at: Vec2 | undefined, dx = 0): Place | undefined => (!at ? undefined : H === undefined ? { p: [at[0] + dx, at[1] + dx], top: true } : { p: [at[0] + dx, H - (at[1] + dx)], top: false });
+  // zbytek plovoucí čárky (49,19999999999999) by řádek zahodil jako „nejde zapsat“ (vlna 26)
+  const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
+  const place = (at: Vec2 | undefined, dx = 0, dy = dx): Place | undefined => (!at ? undefined : H === undefined ? { p: [at[0] + dx, at[1] + dy], top: true } : { p: [r6(at[0] + dx), r6(H - (at[1] + dy))], top: false });
   const placeText = (pl: Place | undefined) => (pl ? ` ${w(o, "place")} ${pt(o, pl.p)}${pl.top ? ` ${w(o, "placeTop")}` : ""}` : "");
   const placeWant = (pl: Place | undefined): Rec => (pl ? { place: pl.p, ...(pl.top ? { placeTop: true } : {}) } : {});
   // pohledy, které na listu při čtení budou: zapnuté pravoúhlé pohledy, řez A–A, zapsané modely a pohledy / řezy zapsané níže
@@ -553,13 +571,16 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
 
   // pomocné pohledy, řezy lomenou čarou a detaily: nejdřív pohled, na který se odkazuje; písmena jako v dokumentu, jde-li to
   type It = { kind: "aux"; v: AuxViewOpt; base?: string } | { kind: "cut"; v: CutSectionOpt; base?: string } | { kind: "detail"; v: DetailView; base?: string };
+  const isProfile = (it: It) => it.kind === "cut" && it.v.form === "removed";
   const keyOf = (it: It) => `${it.kind}:${it.v.label}`;
   const whatOf = (it: It) => (it.kind === "aux" ? tr("pomocný pohled {0}", it.v.label) : it.kind === "cut" ? tr("řez {0}–{0}", it.v.label) : tr("detail {0}", it.v.label));
   let pending: It[] = [
     ...(opts.aux ?? []).map((v): It => ({ kind: "aux", v, base: v.parent })),
-    ...(opts.cuts ?? []).map((v): It => ({ kind: "cut", v, base: v.parent })),
-    ...(opts.details ?? []).map((v): It => ({ kind: "detail", v, base: v.view })),
+    ...(opts.cuts ?? []).filter((v) => v.form !== "revolved").map((v): It => ({ kind: "cut", v, base: v.parent })),
+    ...(opts.details ?? []).filter((v) => !v.after).map((v): It => ({ kind: "detail", v, base: v.view })),
   ];
+  // detail nahuštěných kót: jeho kóty skript nepřenáší, prázdný by jen zabíral místo
+  for (const v of opts.details ?? []) if (v.after) o.note(tr("detail {0} listu „{1}“ založilo dokótování – skript ho vynechá, znovu ho založí výkres dokótovat", v.label, s.name));
   /** písmena, která aplikace dá při čtení: pomocný pohled / řez = první volné mimo pohledy i detaily, detail = první volné mimo
    * detaily, pomocné pohledy, řezy i písmeno řezu A–A (Q-X5, nextDetailLabel v drawing.ts) */
   const letters = () => {
@@ -567,7 +588,7 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
     const ud = new Set<string>();
     const secA = !!opts.section;
     return {
-      next: (detail: boolean) => (detail ? (DETAIL_LETTERS.find((l) => !ud.has(l) && !uv.has(l) && !(secA && l === "A")) ?? "Z") : (VIEW_LETTERS.find((l) => !uv.has(l) && !ud.has(l)) ?? "Z")),
+      next: (detail: boolean, profile = false) => (profile && !secA && !uv.has("A") && !ud.has("A") ? "A" : detail ? (DETAIL_LETTERS.find((l) => !ud.has(l) && !uv.has(l) && !(secA && l === "A")) ?? "Z") : (VIEW_LETTERS.find((l) => !uv.has(l) && !ud.has(l)) ?? "Z")),
       use: (detail: boolean, l: string) => (detail ? ud : uv).add(l),
     };
   };
@@ -579,13 +600,13 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
   while (pending.length) {
     const ready = pending.filter((it) => !it.base || onSheet.has(it.base));
     if (!ready.length) break;
-    let it = ready.find((x) => x.v.label === lt.next(x.kind === "detail"));
+    let it = ready.find((x) => x.v.label === lt.next(x.kind === "detail", isProfile(x)));
     if (!it) {
       it = ready[0];
       renamed = true;
     }
     pending = pending.filter((x) => x !== it);
-    const given = lt.next(it.kind === "detail");
+    const given = lt.next(it.kind === "detail", isProfile(it));
     const key = keyOf(it);
     let ok: string | null = null;
     if (it.kind === "aux") {
@@ -622,15 +643,15 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
       const parent = viewText(o, c.parent, models, labels);
       const pts = c.pts.map(toAgent);
       const at = place(c.at);
-      const l = parent === null ? null : `${head(o)} ${w(o, "section")} ${w(o, c.kind === "aligned" ? "aligned" : "stepped")} ${parent} ${w(o, "points")} ${pts.map((p) => pt(o, p)).join(" ")}${c.flip ? ` ${w(o, "flip")}` : ""}${placeText(at)}`;
-      ok = checked(l, { k: "views", cmd: { op: "cut", kind: c.kind, parent: viewRefOf(c.parent, models, labels), pts, ...(c.flip ? { flip: true } : {}), ...placeWant(at) } }, whatOf(it));
+      const l = parent === null ? null : `${head(o)} ${w(o, "section")} ${w(o, c.form ?? (c.kind === "aligned" ? "aligned" : "stepped"))} ${parent} ${w(o, "points")} ${pts.map((p) => pt(o, p)).join(" ")}${c.flip ? ` ${w(o, "flip")}` : ""}${placeText(at)}`;
+      ok = checked(l, { k: "views", cmd: { op: "cut", kind: c.kind, parent: viewRefOf(c.parent, models, labels), pts, ...(c.form ? { form: c.form } : {}), ...(c.flip ? { flip: true } : {}), ...placeWant(at) } }, whatOf(it));
     } else {
       const d = it.v;
       const view = viewText(o, d.view, models, labels);
       const c = toAgent([d.cx, d.cy]);
-      const at = place(d.at, d.r * d.scale);
-      const l = view === null ? null : `${head(o)} ${w(o, "detail")} ${view} ${w(o, "at")} ${pt(o, c)} ${w(o, "radius")} ${o.n(d.r)} ${w(o, "scale")} ${scaleText(o, d.scale)}${placeText(at)}`;
-      ok = checked(l, { k: "detail", op: "add", view: viewRefOf(d.view, models, labels), at: c, r: d.r, scale: d.scale, ...placeWant(at) }, whatOf(it));
+      const at = place(d.at, (d.win?.[0] ?? d.r) * d.scale, (d.win?.[1] ?? d.r) * d.scale);
+      const l = view === null ? null : `${head(o)} ${w(o, "detail")} ${view} ${w(o, "at")} ${pt(o, c)} ${d.win ? `${["okno", "window", "fenster"][o.li]} ${o.n(2 * d.win[0])} ${o.n(2 * d.win[1])}` : `${w(o, "radius")} ${o.n(d.r)}`} ${w(o, "scale")} ${scaleText(o, d.scale)}${placeText(at)}`;
+      ok = checked(l, { k: "detail", op: "add", view: viewRefOf(d.view, models, labels), at: c, r: d.r, ...(d.win ? { win: d.win } : {}), scale: d.scale, ...placeWant(at) }, whatOf(it));
     }
     if (ok === null) continue;
     // zapsaný pohled dostane při čtení písmeno `given` – pohledy a detaily z něj se na něj odkazují tímto písmenem
@@ -649,7 +670,7 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
   const kinds = ["aux", "cut", "detail"];
   let rest = [...planned].sort((a, b) => kinds.indexOf(a.it.kind) - kinds.indexOf(b.it.kind));
   while (rest.length) {
-    const p = rest.find((x) => (!x.it.base || on2.has(x.it.base)) && x.given === lt2.next(x.it.kind === "detail"));
+    const p = rest.find((x) => (!x.it.base || on2.has(x.it.base)) && x.given === lt2.next(x.it.kind === "detail", isProfile(x.it)));
     if (!p) break;
     rest = rest.filter((x) => x !== p);
     lt2.use(p.it.kind === "detail", p.given);
@@ -659,6 +680,16 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
   for (const p of rest.length ? planned : order) o.line(p.line);
   if (renamed) o.note(tr("písmena pomocných pohledů, řezů a detailů listu „{0}“ dostane po přečtení skriptu aplikace znovu – po smazání některých se mohou lišit: {1}", s.name, [...labels].filter(([k, v]) => k.slice(k.indexOf(":") + 1) !== v).map(([k, v]) => `${k.slice(k.indexOf(":") + 1)} → ${v}`).join(", ") || "—"));
 
+  // sklopené průřezy (bez písmene na listu)
+  for (const c of (opts.cuts ?? []).filter((x) => x.form === "revolved")) {
+    const parent = onSheet.has(c.parent) ? viewText(o, c.parent, models, labels) : null;
+    if (parent === null) {
+      gone(tr("sklopený průřez {0}", c.label), c.parent);
+      continue;
+    }
+    const pts = c.pts.map(toAgent);
+    emit(`${head(o)} ${w(o, "section")} ${w(o, "revolved")} ${parent} ${w(o, "points")} ${pts.map((p) => pt(o, p)).join(" ")}`, { k: "views", cmd: { op: "cut", kind: "stepped", parent: viewRefOf(c.parent, models, labels), pts, form: "revolved" } }, tr("sklopený průřez {0}", c.label));
+  }
   // částečné řezy a přerušení
   for (const b of opts.brokenOut ?? []) {
     if (!onSheet.has(b.view)) {
@@ -679,6 +710,12 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
     const l = view === null ? null : `${head(o)} ${w(o, "brk")} ${view} ${b.axis} ${w(o, "from")} ${o.n(b.from)} ${w(o, "to")} ${o.n(b.to)}${b.gap !== undefined ? ` ${w(o, "gap")} ${o.n(b.gap)}` : ""}${b.style ? ` ${w(o, b.style === "wave" ? "wave" : "zigzag")}` : ""}`;
     emit(l, { k: "views", cmd: { op: "break", view: viewRefOf(b.view, models, labels), axis: b.axis, from: Math.min(b.from, b.to), to: Math.max(b.from, b.to), ...(b.gap !== undefined ? { gap: b.gap } : {}), ...(b.style ? { style: b.style } : {}) } }, tr("přerušení"));
   }
+  // vlna 27: měřítko, posun, výřez pohledů, natočení a styl ISO pohledu, řez z druhé strany
+  const lk = lookLine(opts.dimLook, o.li, o.n);
+  if (lk) o.line(`${head(o)} ${lk}`);
+  else if (defaultDimLook()) o.line(`${head(o)} ${["styl kót norma", "dimension style norm", "maßstil norm"][o.li]}`); // čtenář s vlastním výchozím stylem
+  for (const l of viewSetLines(relabel(opts, labels), o.n, o.li, (s) => scaleText(o, s))) o.line(`${head(o)} ${l}`);
+
   // uložení ISO 286: zobrazení úchylek a Tabulka uložení (pole tolerance u kót se zapisují s kótami – ruční úpravy kót viz poznámky)
   if (opts.fitShow && FIT_SHOW_W[opts.fitShow]) emit(`${head(o)} ${w(o, "fit")} ${w(o, "show")} ${FIT_SHOW_W[opts.fitShow][o.li]}`, { k: "views", cmd: { op: "fit-show", show: opts.fitShow } }, tr("zobrazení uložení"));
   if (typeof opts.fitTable === "boolean") emit(`${head(o)} ${w(o, "fit")} ${w(o, "table")} ${w(o, opts.fitTable ? "yes" : "no")}`, { k: "views", cmd: { op: "fit-table", on: opts.fitTable } }, tr("Tabulka uložení"));
@@ -764,6 +801,11 @@ export function emitPositions(o: SheetOut, doc: CadDoc, s: DrawingDoc, valid?: r
     const l = `${head(o)} ${w(o, "gen")} ${w(o, "lock")} ${k} ${pt(o, at)} ${w(o, "placeTop")}`;
     if (sameCmd(l, { k: "views", cmd: { op: "gen", act: "lock", keys: [k], at } })) o.line(l);
     else fail(tr("zámek pozice"));
+  }
+  if (opts.techPlace === "sheet") {
+    const l = `${head(o)} ${w(o, "tech")} ${w(o, "bomSheet")}`;
+    if (sameCmd(l, { k: "views", cmd: { op: "techsheet" } })) o.line(l);
+    else fail(tr("technické podmínky na samostatném listu"));
   }
   if (opts.bomPlace === "sheet" && doc.kind === "assembly") {
     const l = `${head(o)} ${w(o, "bom")} ${w(o, "bomSheet")}`;

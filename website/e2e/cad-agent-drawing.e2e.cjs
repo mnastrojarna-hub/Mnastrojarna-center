@@ -1,9 +1,9 @@
 // E2E – výkres textem pro agenty (balík drawing): listy, razítko, revize, značky, ruční kóty, úpravy, detaily,
-// rozšířený „výkres stav“ a export bez dialogu window.mncad.exportDrawing (PDF, DXF, DWG, SVG, PNG, CSV).
+// rozšířený „výkres stav“ a export bez dialogu window.mcad.exportDrawing (PDF, DXF, DWG, SVG, PNG, CSV).
 // Díl textem → výkres A3 → kótovat → značky na Ø40 → razítko → nový list „Detail“ (na listu 2 jen odkaz ke geometrii – vlna 23, R5) → výkres stav vše (id, souřadnice
 // pohledů) → export → výkresové prostředí ukáže značky na správném listu a přepne list podle „výkres list 1“.
 // Spuštění: E2E_BASE=http://localhost:3322 node e2e/cad-agent-drawing.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-agent-drawing').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -24,7 +24,7 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
   p.on('dialog', (d) => d.accept());
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 }); await start(p);
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
   const sheetTexts = () => p.evaluate(() => [...document.querySelectorAll('[data-sheet] > div svg text')].map((t) => t.textContent));
   const activeTab = () => p.evaluate(() => {
     const strip = document.querySelector('[data-drawing-workspace] > div:nth-of-type(1)');
@@ -58,7 +58,7 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
   ok(!/^! /m.test(log1), 'značky na Ø40 a ruční kóta se nepřekrývají s jinými texty a nepřesahují rámeček' + (first(log1, /^! .*$/m) ? ' – ' + first(log1, /^! .*$/m) : ''));
   ok(/→ razítko: číslo „MN-1“, kreslil „AI“, materiál „ČSN 11 523“/.test(log1), 'výkres razítko číslo / kreslil / materiál');
   ok(/→ revize A .* „první vydání“/.test(log1), 'výkres revize A');
-  const doc1 = await p.evaluate(() => window.mncad.getDocument());
+  const doc1 = await p.evaluate(() => window.mcad.getDocument());
   ok(doc1.props?.number === 'MN-1' && doc1.props?.author === 'AI' && doc1.materialName === 'ČSN 11 523', 'číslo / kreslil do vlastností dokumentu, materiál do označení materiálu');
 
   // R13: na výrobním listu zachovej pomocnou kótu, hodnotu však odvoď z geometrie.
@@ -88,11 +88,11 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
   ok(!/^✗/m.test(log3), 'úpravy bez chyb' + (first(log3, /^✗.*$/m) ? ' – ' + first(log3, /^✗.*$/m) : ''));
   ok(new RegExp(`→ upraveno ${idRa}: Ra 1,6 → Ra 0,8`).test(log3) && /→ upraveno a\d+: Ø40.* → Ø40H7/.test(log3), 'výkres upravit podle id a popisku');
   ok(/^Výkres „List 1“ \(list 1\/2\)/m.test(log3), 'výkres list 1 → stav aktivního listu 1');
-  const st = await p.evaluate(() => window.mncad.drawingStatus({ sheet: 2 }));
-  ok(/^Výkres „Detail“ \(list 2\/2\)/.test(st) && /JEN LIST 2/.test(st), 'window.mncad.drawingStatus({ sheet: 2 })');
+  const st = await p.evaluate(() => window.mcad.drawingStatus({ sheet: 2 }));
+  ok(/^Výkres „Detail“ \(list 2\/2\)/.test(st) && /JEN LIST 2/.test(st), 'window.mcad.drawingStatus({ sheet: 2 })');
 
   // ── 4. export bez dialogu ──
-  const ex = (f, o) => p.evaluate(([f, o]) => window.mncad.exportDrawing(f, o).then((r) => ({ ...r, head: atob(r.base64.slice(0, 64)), text: f === 'svg' || f === 'dxf' ? new TextDecoder().decode(Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0))) : '' })), [f, o]);
+  const ex = (f, o) => p.evaluate(([f, o]) => window.mcad.exportDrawing(f, o).then((r) => ({ ...r, head: atob(r.base64.slice(0, 64)), text: f === 'svg' || f === 'dxf' ? new TextDecoder().decode(Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0))) : '' })), [f, o]);
   const before = downloads;
   const pdf = await ex('pdf', { sheet: 1 });
   fs.writeFileSync(S + 'list1.pdf', Buffer.from(pdf.base64, 'base64'));
@@ -111,9 +111,9 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
   const pngBuf = Buffer.from(png.base64, 'base64');
   fs.writeFileSync(S + 'list1.png', pngBuf);
   ok(pngBuf.slice(1, 4).toString() === 'PNG' && png.width === 1200 && pngBuf.readUInt32BE(16) === 1200 && png.height === Math.round((1200 * 297) / 420), `exportDrawing("png", width 1200) – PNG ${png.width}×${png.height}`);
-  const csvErr = await p.evaluate(() => window.mncad.exportDrawing('csv').then(() => '', (e) => e.message));
+  const csvErr = await p.evaluate(() => window.mcad.exportDrawing('csv').then(() => '', (e) => e.message));
   ok(/Kusovník CSV je jen u sestavy/.test(csvErr), 'exportDrawing("csv") u dílu → srozumitelná chyba');
-  const badSheet = await p.evaluate(() => window.mncad.exportDrawing('svg', { sheet: 9 }).then(() => '', (e) => e.message));
+  const badSheet = await p.evaluate(() => window.mcad.exportDrawing('svg', { sheet: 9 }).then(() => '', (e) => e.message));
   ok(/list 9 neexistuje/.test(badSheet), 'exportDrawing s neexistujícím listem → chyba se seznamem listů');
   ok(downloads === before, 'export bez dialogu a bez stažení souboru');
 
@@ -144,13 +144,13 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
   // ── 6. smazat, list smazat ──
   const log6 = await run('výkres smazat vlastní\nvýkres list smazat 2\nvýkres listy');
   ok(/→ smazáno \d+: /.test(log6) && /→ list 2 „Detail“ smazán – aktivní list 1 „List 1“/.test(log6) && /Listy \(1\): 1 „List 1“ A3 \(aktivní\)/.test(log6), 'výkres smazat vlastní, výkres list smazat 2');
-  const d2 = await p.evaluate(() => window.mncad.getDocument());
+  const d2 = await p.evaluate(() => window.mcad.getDocument());
   ok(d2.drawings.length === 1 && d2.drawings[0].annotations.every((a) => a.auto), 'dokument: 1 list, jen vygenerované kóty');
 
   // ── 7. příklad D z návodu pro AI (celý, v nové záložce) ──
   await p.locator('[data-drawing-workspace] header').getByRole('button', { name: 'Zavřít', exact: true }).click().catch(() => {});
   await p.waitForTimeout(1000);
-  const guide = await p.evaluate(() => window.mncad.guide());
+  const guide = await p.evaluate(() => window.mcad.guide());
   const gi = guide.indexOf('### Příklad D');
   const ga = guide.indexOf('```', gi) + 3;
   const D = gi < 0 ? '' : guide.slice(ga, guide.indexOf('```', ga)).trim();

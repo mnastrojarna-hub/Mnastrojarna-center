@@ -328,7 +328,7 @@ export default {
     when: "Box edges, angle bracket, holder, strap – the most common bend.",
     select: "Straight outline edges of the sheet (filter Edge) – or click them in the form.",
     steps: ["Select the edge and click Edge flange.", "Enter Flange length, Bend angle and Inner radius (0 = from the sheet).", "Choose Material position, optionally Bend to the opposite side; OK."],
-    note: "The Bend relief cuts notches at both ends of the edge in both material positions; Relief depth 0 = sheet thickness.",
+    note: "The Bend relief cuts notches at both ends of the edge, also in the flat pattern, DXF and drawing; Relief depth 0 = sheet thickness.",
   },
   "sheet.hem": {
     what: "Folds the sheet edge by 180° – an open or closed hem.",
@@ -343,7 +343,7 @@ export default {
     select: "A sketch with a line on the top or bottom sheet face (the last one is preset).",
     steps: ["Draw the bend line in a sketch on the sheet face.", "Click Sketched bend, enter Bend angle and Inner radius.", "Choose Bent side and Bend direction, confirm OK."],
     cmd: "feature sheet.bend sketchId=$last angle=90",
-    note: "The line must lie on the sheet face and pass through the material.",
+    note: "The line lies on the sheet face and passes through material. A through hole bends with the sheet; drill a blind one after bending.",
   },
 
   // ── Sheet metal › Flat pattern ──
@@ -352,7 +352,7 @@ export default {
     when: "Checking the blank, sizes for laser cutting, basis for a flat pattern drawing.",
     steps: ["Click Flatten – the feature is added to the end of the history.", "Suppress the Flatten feature to get the bent shape back."],
     cmd: "feature sheet.unfold",
-    note: "Features outside the Sheet metal tab (e.g. Hole) and bend reliefs are skipped in the flat pattern with a warning. Make openings with Cut-out.",
+    note: "Openings made with Hole or Extrude are in the right place. What cannot be unfolded (a blind or slanted hole) stops the flat pattern. Bend reliefs are drawn as notches.",
   },
   "sheet.dxf": {
     what: "Saves the flat pattern as DXF: outline, openings, bend lines and the bend table.",
@@ -366,6 +366,20 @@ export default {
     when: "Quick preview or print of the flat pattern, insertion into documentation.",
     steps: ["Finish the sheet-metal part.", "Click Flat pattern → SVG – the file is downloaded."],
     cmd: "action sheet.svg",
+  },
+  "sheet.shape": {
+    what: "Creates a shape rolled from sheet metal and shows the flat sheet right away.",
+    when: "Cone, funnel, square to round, segmented elbow, branch, sphere or a vase from its diameters.",
+    steps: ["Click the picture of the shape.", "Fill in the dimensions, sheet thickness and seam.", "Large flat pattern: roll the sheet with the slider and save DXF, SVG or 1:1 PDF."],
+    cmd: "develop cone d1=400 d2=200 h=300 t=1",
+    note: "For a sphere and a smooth vase the pattern is always approximate – the largest deviation in mm is shown.",
+  },
+  "sheet.unrollFace": {
+    what: "Unrolls the face you click in the model, including its holes.",
+    when: "A part from someone else's STEP file whose flat sheet you need.",
+    steps: ["Click Unroll face.", "Click the face; for several faces turn on “keep adding faces”.", "Save DXF, SVG or 1:1 PDF."],
+    cmd: "develop face F3 export dxf",
+    note: "Plane, cylinder and cone are exact. For other faces the colour shows where the sheet must stretch or shrink.",
   },
   "sheet.table": {
     what: "Lists the bend table: order, angles, radii and bend allowances BA.",

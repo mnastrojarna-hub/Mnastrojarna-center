@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 18 (gui, NPM-01/02/04/05): balík npm `mncad` – první spustitelný příklad README.md se tu SPUSTÍ doslova
+ * Vlna 25 kolo 18 (gui, NPM-01/02/04/05): balík npm `mcad` – první spustitelný příklad README.md se tu SPUSTÍ doslova
  * (script.txt + 3 příkazy přes sestavený svazek, očekávané soubory, řádek J), metadata package.json (popis cs/en,
  * klíčová slova), licence programu oddělená od licencí knihoven, CHANGELOG, nápověda jako samostatné příkazy,
  * report --status/--flush a minimální konfigurace MCP. Odkazy „npx -y mncad první“ v llms.txt / schema-pro-ai.md /
@@ -41,13 +41,13 @@ async function freePort(): Promise<number> {
 
 beforeAll(async () => {
   docs = (await import(/* @vite-ignore */ pathToFileURL(path.join(WEB, "scripts", "cad-npm", "npm-docs.mjs")).href)) as NpmDocs;
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-gui18-npm-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-gui18-npm-")));
   dead = `http://127.0.0.1:${await freePort()}`;
   const build = (await import(/* @vite-ignore */ pathToFileURL(path.join(WEB, "scripts", "cad-cli-build.mjs")).href)) as { bundle(o: { outFile: string }): Promise<unknown> };
-  cli = path.join(tmp, "dist", "mncad.mjs");
+  cli = path.join(tmp, "dist", "mcad.mjs");
   fs.mkdirSync(path.dirname(cli), { recursive: true });
   await build.bundle({ outFile: cli });
-  fs.writeFileSync(path.join(tmp, "dist", "package.json"), JSON.stringify({ name: "mncad", version: "9.9.9-gui18" }));
+  fs.writeFileSync(path.join(tmp, "dist", "package.json"), JSON.stringify({ name: "mcad", version: "9.9.9-gui18" }));
 }, 240_000);
 afterAll(() => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
@@ -56,16 +56,16 @@ afterAll(() => {
 const env = (): NodeJS.ProcessEnv => {
   const e: NodeJS.ProcessEnv = {
     ...process.env,
-    MNCAD_WASM: path.join(WEB, "node_modules", "replicad-opencascadejs", "dist", "replicad_single.wasm"),
-    MNCAD_FONTS: path.join(PUB, "fonts"),
-    MNCAD_REPORT_URL: `${dead}/`,
-    MNCAD_ORIGIN: "http://127.0.0.1:9",
-    MNCAD_LANG: "cs",
+    MCAD_WASM: path.join(WEB, "node_modules", "replicad-opencascadejs", "dist", "replicad_single.wasm"),
+    MCAD_FONTS: path.join(PUB, "fonts"),
+    MCAD_REPORT_URL: `${dead}/`,
+    MCAD_ORIGIN: "http://127.0.0.1:9",
+    MCAD_LANG: "cs",
     HOME: path.join(tmp, "home"),
     // síťová pojistka i v podprocesu (relativní `--import ./scripts/netguard.mjs` by v jiné cwd nenašel soubor)
     NODE_OPTIONS: `--import ${pathToFileURL(path.join(WEB, "scripts", "netguard.mjs")).href}`,
   };
-  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR", "MNCAD_REPORT", "CI", "NODE_ENV", "MNCAD_E2E"]) delete e[k];
+  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR", "MCAD_REPORT", "CI", "NODE_ENV", "MCAD_E2E"]) delete e[k];
   return e;
 };
 /** `npx -y mncad …` z README → týž svazek přes node (npx by stahoval z registru) */
@@ -90,13 +90,13 @@ describe("README.md – první spustitelný příklad (NPM-01)", () => {
     expect(ex.commands).toHaveLength(3);
     const res = ex.commands.map((c) => runCmd(P, c));
     for (const [i, r] of res.entries()) expect(r.status, `${ex.commands[i]}\n${r.err}\n${r.out.slice(-1500)}`).toBe(0);
-    expect(res[0].out).toMatch(/^mncad \d+\.\d+\.\d+-\S+/);
+    expect(res[0].out).toMatch(/^mcad \d+\.\d+\.\d+-\S+/);
     for (const f of ex.files) expect(fs.existsSync(path.join(P, f)), f).toBe(true);
     const j = [...res[2].out.matchAll(/^J .*$/gm)].pop()?.[0] ?? "";
     // řádek J z README: vše kromě proměnných částí (zakázka, revize) doslova
     const re = new RegExp("^" + ex.jLine.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace("Z<date>-<id>", "Z\\d{8}-\\w{4}").replace("r·<rev>", "r·\\w+") + "$");
     expect(j).toMatch(re);
-    expect(fs.readFileSync(path.join(P, "mncad-out", "predani.txt"), "utf8")).toMatch(/^Stav: HOTOVO$/m);
+    expect(fs.readFileSync(path.join(P, "mcad-out", "predani.txt"), "utf8")).toMatch(/^Stav: HOTOVO$/m);
   }, 600_000);
 });
 
@@ -113,31 +113,31 @@ describe("balík npm – metadata, licence, nápověda, hlášení, MCP (NPM-02/
     expect(lic).toMatch(/THIRD_PARTY_LICENSES\.txt/);
     expect(lic).toMatch(/NOT covered by\s+this license/);
     const md = docs.readmeMd("0.1.0-test");
-    expect(md).toMatch(/\*\*Program\*\* \(`mncad\.mjs`, `agent-kit\/`\): `LICENSE\.txt`/);
+    expect(md).toMatch(/\*\*Program\*\* \(`mcad\.mjs`, `agent-kit\/`\): `LICENSE\.txt`/);
     expect(md).toMatch(/\*\*Third-party components\*\*: `THIRD_PARTY_LICENSES\.txt`/);
     const src = fs.readFileSync(path.join(WEB, "scripts", "cad-cli-build.mjs"), "utf8");
     expect(src).toContain('license: "SEE LICENSE IN LICENSE.txt"');
     expect(src).toMatch(/files: \[[^\]]*"LICENSE\.txt"[^\]]*"CHANGELOG\.md"/);
   });
   it("CHANGELOG, nápověda jako samostatné příkazy, report --status/--flush, minimální MCP", () => {
-    expect(docs.changelogMd()).toMatch(/^# Changelog – mncad/);
+    expect(docs.changelogMd()).toMatch(/^# Changelog – mcad/);
     expect(docs.changelogMd()).toMatch(/0\.1\.0-<hash>/);
     const md = docs.readmeMd("0.1.0-test");
     for (const c of ["help", "help guide", "help commands", "help cheat", "help search hole thread"]) expect(md).toContain(`\nnpx -y mncad ${c}\n`);
     expect(md).not.toMatch(/help guide \| commands/);
-    expect(md).toContain("npx -y mncad report --status --out mncad-out");
-    expect(md).toContain("npx -y mncad report --flush --out mncad-out");
+    expect(md).toContain("npx -y mncad report --status --out mcad-out");
+    expect(md).toContain("npx -y mncad report --flush --out mcad-out");
     expect(md).toMatch(/fingerprints` \(unique defects/);
-    expect(md).toContain('{ "mcpServers": { "mncad": { "command": "npx", "args": ["-y", "mncad", "mcp"] } } }');
+    expect(md).toContain('{ "mcpServers": { "mcad": { "command": "npx", "args": ["-y", "mncad", "mcp"] } } }');
     expect(md).toContain(docs.NPM_URL);
     const txt = docs.readmeTxt("0.1.0-test");
     const first = txt.split("\n").findIndex((l) => /npx -y /.test(l));
     expect(txt.split("\n")[first]).toMatch(/^ {2}npx -y mncad run /); // první cesta = npx -y mncad, ne odkaz na .tgz
     expect(txt).toContain(docs.NPM_URL);
   });
-  it("mncad help: nápověda jako samostatné příkazy (usage)", async () => {
+  it("mcad help: nápověda jako samostatné příkazy (usage)", async () => {
     const { usageText } = await import("../cli/args");
-    expect(usageText()).toContain("mncad help · mncad help guide · mncad help commands · mncad help cheat · mncad help search <slova>");
+    expect(usageText()).toContain("mcad help · mcad help guide · mcad help commands · mcad help cheat · mcad help search <slova>");
     expect(usageText()).not.toContain("help [guide|");
   });
   it("npx -y mncad jako první cesta a odkaz na npm v llms.txt, schema-pro-ai.md a dokumentaci /cad", () => {
@@ -147,7 +147,7 @@ describe("balík npm – metadata, licence, nápověda, hlášení, MCP (NPM-02/
     const schema = fs.readFileSync(path.join(PUB, "cad", "schema-pro-ai.md"), "utf8");
     expect(schema.split("\n").slice(0, 4).join("\n")).toMatch(/První cesta: `npx -y mncad`.*https:\/\/www\.npmjs\.com\/package\/mncad/);
     const docsTs = fs.readFileSync(path.join(WEB, "src", "content", "cad-docs.ts"), "utf8");
-    const cli = docsTs.indexOf("Běh bez prohlížeče: příkazová řádka mncad");
+    const cli = docsTs.indexOf("Běh bez prohlížeče: příkazová řádka mcad");
     expect(docsTs.slice(cli, cli + 400)).toMatch(/Nejrychlejší cesta: `npx -y mncad`.*https:\/\/www\.npmjs\.com\/package\/mncad/);
   });
 });

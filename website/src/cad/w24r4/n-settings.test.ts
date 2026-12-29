@@ -1,7 +1,7 @@
 /**
  * Vlna 24 r4, stopa n: textová cesta ke každé volbě okna Nastavení (SETG-*, SETV-010, SETM-*, SETS-*, SETD-*, SETF-001,
  * SETA-001…003, KSET-001/004). Jeden obecný příkaz `nastavení …` – rozbor (cs / en / de), kontrola hodnot společná
- * s window.mncad.setSettings (žádná tichá oprava), provedení enginem (falešné jádro – geometrie tu nerozhoduje) a účinek
+ * s window.mcad.setSettings (žádná tichá oprava), provedení enginem (falešné jádro – geometrie tu nerozhoduje) a účinek
  * na nový díl / nový list výkresu.
  */
 import { afterEach, describe, expect, it } from "vitest";
@@ -37,7 +37,7 @@ const run = async (text: string, h = host()) => {
 
 describe("rozbor: jeden příkaz pro všechny volby okna Nastavení", () => {
   it("každý klíč okna (kromě jazyka, úložiště a zkratek) jde zadat textem a projde kontrolou", () => {
-    const sample: Record<string, string> = { units: "palce", decimals: "3", angleDecimals: "2", defaultMaterial: "hliník", author: '"J. Novák"', sheet: "A0", projection: "A", tolerance: '"ISO 2768-fH"', confirmDelete: "ano", autoExtrude: "ne", autoConstraints: "vyp", snapGrid: "zap", gridStep: "5", display: "drátový", ortho: "ano", showGrid: "ano", bg: "tmavý", mouse: "solidworks", leftDrag: "otáčení", microTips: "ne", startScreen: "ne", showViewCube: "ne", showTriad: "ne", showChips: "ne", edgeWidth: "silné", zoomToCursor: "ne", invertZoom: "ano", showConstraints: "ne", recentLimit: "20", roughness: '"Ra 1,6"', edges: '"ISO 13715 -0,5"', titleTemplate: "kompaktní", titleTemplateDefault: "žádná", autoRecompute: "ano", askWhereToSave: "ne", meshQuality: "jemná", theme: "tmavý" };
+    const sample: Record<string, string> = { units: "palce", decimals: "3", angleDecimals: "2", defaultMaterial: "hliník", author: '"J. Novák"', sheet: "A0", projection: "A", tolerance: '"ISO 2768-fH"', confirmDelete: "ano", autoExtrude: "ne", autoConstraints: "vyp", snapGrid: "zap", gridStep: "5", display: "drátový", ortho: "ano", showGrid: "ano", bg: "tmavý", mouse: "solidworks", leftDrag: "otáčení", microTips: "ne", startScreen: "ne", showViewCube: "ne", showTriad: "ne", showChips: "ne", edgeWidth: "silné", zoomToCursor: "ne", invertZoom: "ano", showConstraints: "ne", recentLimit: "20", roughness: '"Ra 1,6"', edges: '"ISO 13715 -0,5"', titleTemplate: "kompaktní", titleTemplateDefault: "žádná", autoRecompute: "ano", askWhereToSave: "ne", familyAuto: "ne", familyParts: "ano", meshQuality: "jemná", theme: "tmavý" };
     for (const k of AGENT_SETTINGS_KEYS) {
       expect(sample[k], k).toBeDefined();
       const c = P(`nastavení ${k} ${sample[k]}`);
@@ -76,7 +76,7 @@ describe("rozbor: jeden příkaz pro všechny volby okna Nastavení", () => {
     expect(() => P("nastavení nedávné 31")).toThrow(/1–30/);
     expect(() => P("nastavení materiál zlato")).toThrow(/ocel/);
     expect(() => P("nastavení barva modrá")).toThrow(/neznámý klíč „barva“/);
-    // stejná kontrola platí pro window.mncad.setSettings (rozšířené klíče)
+    // stejná kontrola platí pro window.mcad.setSettings (rozšířené klíče)
     expect(() => applySettingsPatch(DEFAULT_SETTINGS, { recentLimit: 0 })).toThrow(/1–30/);
     expect(applySettingsPatch(DEFAULT_SETTINGS, { microTips: false, zoomToCursor: false, titleTemplate: "compact" })).toMatchObject({ microTips: false, zoomToCursor: false, titleTemplate: "compact" });
   });

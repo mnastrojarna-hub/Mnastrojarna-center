@@ -1,0 +1,11 @@
+{
+  "description": "MCAD: hlídání zakázky (PreToolUse) a kontrola odpovědi (Stop)",
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/mcad-guard.mjs"], "timeout": 30 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/mcad-stop.mjs"], "timeout": 60 }] }
+    ]
+  }
+}

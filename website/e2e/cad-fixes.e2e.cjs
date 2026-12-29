@@ -2,7 +2,7 @@
 // ztráta rychlé změny ve formuláři, formát výkresu při okamžitém zavření, kusovník (číslo dílu, označení materiálu),
 // protokol agenta až po výpočtu (⚠ / ✓ / ✗), stav sestavy a kolize v textovém stavu, závit M18×1,5 v díře, patička bez automatické poznámky.
 // Spuštění (server na :3100): node e2e/cad-fixes.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -10,8 +10,8 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
 const CAD = (process.env.E2E_BASE || 'http://localhost:3100') + '/cad';
 const coreReady = (page) => page.waitForFunction(() => document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 });
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), t);
-const status = (p) => p.evaluate(() => window.mncad.status());
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), t);
+const status = (p) => p.evaluate(() => window.mcad.status());
 const part = (name, number, materialName, size) => ({ app: 'mnastrojarna-cad', version: 2, name, kind: 'part', material: 'ocel', materialName, props: { number }, features: [{ id: 'b', name: 'Kvádr', type: 'box', size, position: [0, 0, 0], centered: false, mode: 'new' }] });
 
 (async () => {
@@ -58,9 +58,9 @@ const part = (name, number, materialName, size) => ({ app: 'mnastrojarna-cad', v
   // vlna 22 (22e): hodnota napsaná automatizací bez fokusu a hned OK (< 450 ms, žádný blur, žádný časovač) se neztratí –
   // bariéra rozepsaných změn ji zapíše při zavření panelu; opuštění pole bez změny nepřidá krok Zpět
   await p.getByRole('button', { name: 'Díra', exact: true }).first().click(); await p.waitForTimeout(600);
-  const undo0 = await p.evaluate(() => window.mncad.history().undo);
+  const undo0 = await p.evaluate(() => window.mcad.history().undo);
   await p.locator('input[aria-label="Průměr"]').first().focus(); await p.keyboard.press('Tab'); await p.waitForTimeout(150);
-  ok((await p.evaluate(() => window.mncad.history().undo)) === undo0, '22e: opuštění pole bez změny nepřidalo krok Zpět');
+  ok((await p.evaluate(() => window.mcad.history().undo)) === undo0, '22e: opuštění pole bez změny nepřidalo krok Zpět');
   await p.evaluate(() => {
     const el = document.querySelector('input[aria-label="Průměr"]');
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '11');
@@ -77,7 +77,7 @@ const part = (name, number, materialName, size) => ({ app: 'mnastrojarna-cad', v
   await p.waitForFunction(() => /Rozměry v mm/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 120000 }); await p.waitForTimeout(500);
   const sheetTxt = await p.evaluate(() => document.querySelector('[data-sheet]')?.textContent || '');
   ok(!/Nekótované rozměry/.test(sheetTxt) && /List 1\/1/.test(sheetTxt), 'patička bez „Nekótované rozměry dle 3D modelu“ (jen na vyžádání)');
-  const sel = p.getByLabel('Formát listu');
+  const sel = p.getByLabel('Formát listu', { exact: true });
   const before = await sel.inputValue();
   const target = before === 'A3' ? 'A2' : 'A3';
   await sel.selectOption(target);
@@ -87,7 +87,7 @@ const part = (name, number, materialName, size) => ({ app: 'mnastrojarna-cad', v
   await p.keyboard.press('Escape');
   await p.waitForTimeout(100);
   const closed = (await p.locator('[data-sheet]').count()) === 0;
-  const dwg = await p.evaluate(() => window.mncad.getDocument());
+  const dwg = await p.evaluate(() => window.mcad.getDocument());
   ok(closed && dwg.drawings?.[0]?.options?.sheet === target, `formát ${target} uložen i při okamžitém zavření do 100 ms (bylo ${before}, dokument má ${dwg.drawings?.[0]?.options?.sheet}, výkres zavřen: ${closed})`);
 
   // ── 4. sestava: kusovník s číslem dílu a označením materiálu, stav sestavy, kolize do protokolu ──
@@ -116,7 +116,7 @@ const part = (name, number, materialName, size) => ({ app: 'mnastrojarna-cad', v
   const bom = await p.evaluate(() => document.querySelector('table')?.textContent || '');
   ok(/QA-101/.test(bom) && /QA-102/.test(bom) && /QA-103/.test(bom), 'kusovník: čísla dílů z vlastností dílu');
   ok(/TEST - S235/.test(bom) && /TEST - 1\.2311/.test(bom), 'kusovník: označení materiálu dílu (ne jen Ocel)');
-  ok(/Čep[^\n]*4|4[^\n]*Čep/.test(bom.replace(/\s+/g, ' ')), 'kusovník: 4 čepy v jedné položce');
+  ok(/3ČepQA-1032—/.test(bom.replace(/\s+/g, '')), `kusovník: oba čepy v jedné položce, 2 ks (${bom.replace(/\s+/g, ' ').slice(0, 400)})`);
   await p.screenshot({ path: S + 'fixes-bom.png' });
   await p.keyboard.press('Escape');
 
@@ -128,7 +128,7 @@ const part = (name, number, materialName, size) => ({ app: 'mnastrojarna-cad', v
   ok(/✓ [^\n]*\(ext\)/.test(lead) && /Geometrie: platná/.test(lead), 'náběh (výbrus hřbetu prvního závitu): ✓ a platná geometrie\n' + (lead.match(/⚠[^\n]*|✗[^\n]*/) || [''])[0]);
   await p.waitForTimeout(1500);
   await p.screenshot({ path: S + 'fixes-lead-in-top.png' });
-  await p.evaluate(() => window.mncad.run('zobraz iso'));
+  await p.evaluate(() => window.mcad.run('zobraz iso'));
   await p.waitForTimeout(800);
   await p.screenshot({ path: S + 'fixes-lead-in-iso.png' });
   log = await run(p, 'nový díl Matice\ntrubka 42 16.5 30\n' + JSON.stringify({ type: 'ext', ext: 'surf.helixSweep', data: { profile: 'thread60', side: 'internal', depth: 0.75, radius: 8.25, pitch: 1.5, turns: 12, position: [0, 0, 5], axis: 'Z', mode: 'cut' } }) + '\nstav');

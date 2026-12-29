@@ -1,4 +1,4 @@
-// Vlna 25, kolo 13, stopa msg4 – přísný režim a otevřené body v prohlížeči (window.mncad.run = konzole Textové příkazy;
+// Vlna 25, kolo 13, stopa msg4 – přísný režim a otevřené body v prohlížeči (window.mcad.run = konzole Textové příkazy;
 // žádná síť na skutečné úložiště ani produkci – požadavky na supabase.co / mnastrojarna.cz se ruší a počítají):
 //  1) „přísně“ + `výkres tolerance a4 H7` a `kóta a4 doplní zákazník poloha` v obou pořadích → bez STOP, zpráva K POTVRZENÍ
 //  2) P po HOTOVO: „beze změny a nic jiného“, nikdy „navíc jen otázky“
@@ -19,7 +19,7 @@ async function open(ctx) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
@@ -33,9 +33,9 @@ async function open(ctx) {
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await open(ctx);
   p.on('pageerror', (e) => errs.push(e.message));
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
-  const msgOf = (r) => { const i = r.lastIndexOf('MNCAD – předávací zpráva'); return i < 0 ? '' : r.slice(i); };
+  const msgOf = (r) => { const i = r.lastIndexOf('MCAD – předávací zpráva'); return i < 0 ? '' : r.slice(i); };
   const DESKA = (n) => [`nový díl "${n}"`, `zakázka začít model "${n}"`, `zadání "Deska 50 × 30 × 8, díra Ø6 skrz v 10; 15. Materiál ocel."`, 'kvádr 50 30 8', 'díra 6 skrz v 10 15', 'výkres z modelu', 'výkres dokótovat'];
   const POS = (n) => [`nový díl "${n}"`, `zakázka začít model "${n}"`, 'zadání "Deska 100 × 60 × 10, 2× díra Ø6 H7 skrz v 20; 30 a 80; 30, polohu děr doplní zákazník. Materiál ocel."', 'kvádr 100 60 10', 'díra 6 skrz v 20 30', 'díra 6 skrz v 80 30', 'výkres z modelu', 'výkres dokótovat'];
   const pOf = (r) => { const m = /^P (.*)$/m.exec(r.slice(r.lastIndexOf('\nJ ') + 1)); return m ? m[1] : ''; };

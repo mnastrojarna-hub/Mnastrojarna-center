@@ -141,6 +141,9 @@ export function splineDerivatives(e: SplineEnt): { t: number[]; m: Vec2[] } {
   return { t, m };
 }
 
+/** kreslí se přesnou interpolací plynulou i v zakřivení (C2, jako jádro): nové křivky (`smooth`) a křivky s tečnami */
+export const isExact = (e: SplineEnt): boolean => !!e.smooth || hasTangents(e);
+
 /** Body Hermitova splinu (`perSpan` vzorků na úsek; u otevřené včetně posledního bodu, u uzavřené bez opakování prvního). */
 export function hermitePoints(e: SplineEnt, perSpan = 16): Vec2[] {
   const pts = e.points;
@@ -172,7 +175,7 @@ export function curveAngleAt(e: SplineEnt, i: number, catmull: (pts: Vec2[], clo
   if (fx !== null) return fx;
   const n = e.points.length;
   if (n < 2) return 0;
-  if (hasTangents(e)) {
+  if (isExact(e)) {
     const { m } = splineDerivatives(e);
     return (Math.atan2(m[i][1], m[i][0]) * 180) / Math.PI;
   }

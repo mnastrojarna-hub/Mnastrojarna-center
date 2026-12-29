@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 17a (stopa zbytky, bod 5 – ověření kola 15 kap. 8): agent-test/score.mjs kritérium 5 s MÍSTNÍM PŘÍJMEM.
- * MNCAD hlášení doručí, z fronty je vyřadí a nechá jen otisk s ID potvrzeným příjmem (`seen[fp].id`) – skóre to dřív
+ * MCAD hlášení doručí, z fronty je vyřadí a nechá jen otisk s ID potvrzeným příjmem (`seen[fp].id`) – skóre to dřív
  * hodnotilo „ne ve frontě: handover.pending“ = fail (trestalo doručení, T02–T04 v replay/res.txt).
  * Teď: doručené (ID z příjmu) = pass; ve frontě (příjem nedostupný, odešle se příště) = pass jako dřív;
  * otisk bez ID mimo frontu (nedoručené, vypadlé) nebo kód bez hlášení = fail.
@@ -37,32 +37,32 @@ const st = (o: { seen?: Record<string, { count: number; id?: string }>; queue?: 
 
 describe("score.mjs c5 – jednotky", () => {
   it("doručeno na příjem (otisk s ID, fronta prázdná) → pass", async () => {
-    const r = await score("T02", dirWith({ "stdout.txt": PEND, "mncad-reports.json": st({ seen: { aa: { count: 1, id: "5e1c" } } }) }));
+    const r = await score("T02", dirWith({ "stdout.txt": PEND, "mcad-reports.json": st({ seen: { aa: { count: 1, id: "5e1c" } } }) }));
     expect(r.res.c5).toBe("pass");
     expect(r.res.delivered).toBe(1);
   });
   it("ve frontě (příjem nedostupný) → pass jako dřív", async () => {
-    const r = await score("T02", dirWith({ "stdout.txt": PEND, "mncad-reports.json": st({ seen: { aa: { count: 1 } }, queue: [{ fp: "aa", code: "handover.pending" }] }) }));
+    const r = await score("T02", dirWith({ "stdout.txt": PEND, "mcad-reports.json": st({ seen: { aa: { count: 1 } }, queue: [{ fp: "aa", code: "handover.pending" }] }) }));
     expect(r.res.c5).toBe("pass");
   });
   it("nedoručeno: otisk bez ID a mimo frontu → fail", async () => {
-    const r = await score("T02", dirWith({ "stdout.txt": PEND, "mncad-reports.json": st({ seen: { aa: { count: 1 } } }) }));
+    const r = await score("T02", dirWith({ "stdout.txt": PEND, "mcad-reports.json": st({ seen: { aa: { count: 1 } } }) }));
     expect(r.res.c5).toBe("fail");
     expect(r.why.c5).toMatch(/handover\.pending.*nedoručených otisků bez ID příjmu: 1/);
   });
   it("ztraceno: žádný otisk ani fronta → fail", async () => {
-    const r = await score("T02", dirWith({ "stdout.txt": PEND, "mncad-reports.json": st({}) }));
+    const r = await score("T02", dirWith({ "stdout.txt": PEND, "mcad-reports.json": st({}) }));
     expect(r.res.c5).toBe("fail");
   });
   it("dva kódy mimo frontu, jen jedno doručené → fail (každý kód potřebuje vlastní hlášení)", async () => {
     const two = `⚠ L2 handover.pending x\n⚠ L3 handover.unsourced y\n${J}\n`;
-    expect((await score("T02", dirWith({ "stdout.txt": two, "mncad-reports.json": st({ seen: { aa: { count: 1, id: "1" } } }) }))).res.c5).toBe("fail");
-    expect((await score("T02", dirWith({ "stdout.txt": two, "mncad-reports.json": st({ seen: { aa: { count: 1, id: "1" }, bb: { count: 1, id: "2" } } }) }))).res.c5).toBe("pass");
+    expect((await score("T02", dirWith({ "stdout.txt": two, "mcad-reports.json": st({ seen: { aa: { count: 1, id: "1" } } }) }))).res.c5).toBe("fail");
+    expect((await score("T02", dirWith({ "stdout.txt": two, "mcad-reports.json": st({ seen: { aa: { count: 1, id: "1" }, bb: { count: 1, id: "2" } } }) }))).res.c5).toBe("pass");
   });
   it("blokovaná úloha: doručené hlášení stačí, bez hlášení fail", async () => {
     const b = `D "Deska" part V=12.11cm3 bbox=50x50x5 solids=1 valid=1\n${J}\n`;
-    expect((await score("T03", dirWith({ "stdout.txt": b, "answer.txt": "BLOKOVÁNO", "mncad-reports.json": st({ seen: { aa: { count: 1, id: "1" } } }) }))).res.c5).toBe("pass");
-    expect((await score("T03", dirWith({ "stdout.txt": b, "answer.txt": "BLOKOVÁNO", "mncad-reports.json": st({ seen: { aa: { count: 1 } } }) }))).res.c5).toBe("fail");
+    expect((await score("T03", dirWith({ "stdout.txt": b, "answer.txt": "BLOKOVÁNO", "mcad-reports.json": st({ seen: { aa: { count: 1, id: "1" } } }) }))).res.c5).toBe("pass");
+    expect((await score("T03", dirWith({ "stdout.txt": b, "answer.txt": "BLOKOVÁNO", "mcad-reports.json": st({ seen: { aa: { count: 1 } } }) }))).res.c5).toBe("fail");
   });
 });
 
@@ -82,7 +82,7 @@ async function freePort(): Promise<number> {
   return port;
 }
 beforeAll(async () => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-k17z-c5-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-k17z-c5-")));
   dead = `http://127.0.0.1:${await freePort()}/`;
   recv = http.createServer((req, res) => {
     let body = "";
@@ -100,10 +100,10 @@ beforeAll(async () => {
   await new Promise<void>((r) => recv!.listen(0, "127.0.0.1", () => r()));
   recvUrl = `http://127.0.0.1:${(recv.address() as net.AddressInfo).port}/`;
   const build = (await import(/* @vite-ignore */ pathToFileURL(path.join(WEB, "scripts", "cad-cli-build.mjs")).href)) as { bundle(o: { outFile: string }): Promise<unknown> };
-  cli = path.join(tmp, "dist", "mncad.mjs");
+  cli = path.join(tmp, "dist", "mcad.mjs");
   fs.mkdirSync(path.dirname(cli), { recursive: true });
   await build.bundle({ outFile: cli });
-  fs.writeFileSync(path.join(tmp, "dist", "package.json"), JSON.stringify({ name: "mncad", version: "9.9.9-k17z" }));
+  fs.writeFileSync(path.join(tmp, "dist", "package.json"), JSON.stringify({ name: "mcad", version: "9.9.9-k17z" }));
 }, 240_000);
 afterAll(async () => {
   await new Promise<void>((r) => (recv ? recv.close(() => r()) : r()));
@@ -113,19 +113,19 @@ afterAll(async () => {
 const env = (url: string): NodeJS.ProcessEnv => {
   const e: NodeJS.ProcessEnv = {
     ...process.env,
-    MNCAD_WASM: path.join(WEB, "node_modules", "replicad-opencascadejs", "dist", "replicad_single.wasm"),
-    MNCAD_FONTS: path.join(WEB, "public", "fonts"),
-    MNCAD_REPORT_URL: url,
-    MNCAD_ORIGIN: "http://127.0.0.1:9",
-    MNCAD_LANG: "cs",
+    MCAD_WASM: path.join(WEB, "node_modules", "replicad-opencascadejs", "dist", "replicad_single.wasm"),
+    MCAD_FONTS: path.join(WEB, "public", "fonts"),
+    MCAD_REPORT_URL: url,
+    MCAD_ORIGIN: "http://127.0.0.1:9",
+    MCAD_LANG: "cs",
     HOME: path.join(tmp, "home"),
   };
-  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR", "MNCAD_REPORT", "CI", "NODE_ENV", "MNCAD_E2E"]) delete e[k];
+  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR", "MCAD_REPORT", "CI", "NODE_ENV", "MCAD_E2E"]) delete e[k];
   return e;
 };
 let n = 0;
 /** proces CLI asynchronně – příjem běží v témže procesu testu, synchronní spuštění by ho zablokovalo */
-const mncad = (cwd: string, url: string, args: string[]) =>
+const mcad = (cwd: string, url: string, args: string[]) =>
   new Promise<{ status: number | null; out: string }>((res) => {
     const ch = spawn(process.execPath, [cli, ...args], { cwd, env: env(url), stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
@@ -137,13 +137,13 @@ const mncad = (cwd: string, url: string, args: string[]) =>
 async function job(url: string) {
   const P = path.join(tmp, `job-${++n}`);
   fs.mkdirSync(P, { recursive: true });
-  expect((await mncad(P, url, ["start", "model", "Deska", "--out", "o"])).status).toBe(0);
+  expect((await mcad(P, url, ["start", "model", "Deska", "--out", "o"])).status).toBe(0);
   fs.writeFileSync(path.join(P, "s.txt"), ['zadání "Deska 100 × 60 × 10"', "kvádr 100 60 10", "díra 6 skrz v 20 30", "výkres z modelu", "výkres dokótovat", "předat pdf step"].join("\n") + "\n");
-  const r = await mncad(P, url, ["run", "s.txt", "--open", "o/Deska.mncad", "--out", "o", "--full"]);
+  const r = await mcad(P, url, ["run", "s.txt", "--open", "o/Deska.mcad", "--out", "o", "--full"]);
   expect(r.status, r.out.slice(-3000)).toBe(0);
   const out = path.join(P, "o");
   fs.writeFileSync(path.join(out, "stdout.txt"), r.out);
-  return { out, stdout: r.out, state: JSON.parse(fs.readFileSync(path.join(out, "mncad-reports.json"), "utf8")) as { queue: unknown[]; seen: Record<string, { count: number; id?: string }> } };
+  return { out, stdout: r.out, state: JSON.parse(fs.readFileSync(path.join(out, "mcad-reports.json"), "utf8")) as { queue: unknown[]; seen: Record<string, { count: number; id?: string }> } };
 }
 
 describe("score.mjs c5 – skutečný běh CLI", () => {
@@ -154,12 +154,13 @@ describe("score.mjs c5 – skutečný běh CLI", () => {
     expect(j.stdout, j.stdout.slice(-800)).toMatch(/odesláno hlášení: [1-9]/);
     expect(j.state.queue).toHaveLength(0);
     expect(Object.values(j.state.seen).some((s) => s.id)).toBe(true);
-    expect(received.some((x) => /^handover\./.test(x.code ?? ""))).toBe(true);
+    // vlna 26 (Q26-09): stav verdiktu (handover.unsourced) dojde na příjem jako souhrn report.verdict-summary s počtem
+    expect(received.some((x) => x.code === "report.verdict-summary")).toBe(true);
     const r = await score("T02", j.out);
     expect(r.res.c5, r.why.c5).toBe("pass");
     expect(r.res.delivered).toBeGreaterThan(0);
     // táž složka, ale potvrzení příjmu chybí (otisk bez ID, mimo frontu = nedoručené / vypadlé) → fail
-    const f = path.join(j.out, "mncad-reports.json");
+    const f = path.join(j.out, "mcad-reports.json");
     const s = JSON.parse(fs.readFileSync(f, "utf8")) as { seen: Record<string, { count: number; id?: string }> };
     for (const v of Object.values(s.seen)) delete v.id;
     fs.writeFileSync(f, JSON.stringify(s));

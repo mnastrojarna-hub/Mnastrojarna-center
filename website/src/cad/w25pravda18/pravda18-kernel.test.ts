@@ -42,7 +42,7 @@ describe("kolo 18 (pravda): hodnota bez zdroje = K POTVRZENÍ", async () => {
     const r = await runScript(ws, [`zakázka začít model "${name}"`, ...lines].join("\n"), h);
     const t = formatConsole(r);
     const d = handoverDataOf(r);
-    const msg = d ? handoverMessage(d, r.files, { file: "mncad-out/predani.txt" }) : "";
+    const msg = d ? handoverMessage(d, r.files, { file: "mcad-out/predani.txt" }) : "";
     const files = (h.files as ReturnType<typeof memoryFileSink>).files;
     const file = (ext: string) => [...files.entries()].filter(([n]) => n.toLowerCase().endsWith(ext)).map(([, f]) => new TextDecoder("latin1").decode(f.data)).pop() ?? "";
     return { t, msg, p: last(t), state: stateOf(t), file };
@@ -72,17 +72,21 @@ describe("kolo 18 (pravda): hodnota bez zdroje = K POTVRZENÍ", async () => {
   it("SOUHRA-honest-path: hustota bez zdroje (neznámé označení materiálu) je bod předání → K POTVRZENÍ v předat i ve zprávě", async () => {
     const x = await run(['zadání "Deska 100 × 60 × 10, díra Ø12 skrz v 50; 30. Materiál QX-77. Výkres A4."', "kvádr 100 60 10", "díra 12 skrz v 50 30", "materiál QX-77", "výkres A4 měřítko 1:2 pohledy přední,horní", "výkres dokótovat", "předat"]);
     expect(x.state, x.p).toBe("K POTVRZENÍ");
-    expect(x.p).toMatch(/materiál „QX-77“ – třída z označení nepoznána/);
+    expect(x.p).toMatch(/materiál „QX-77“ – hustotu program nezná/);
     expect(x.msg).toMatch(/K POTVRZENÍ/);
   }, 300_000);
 
-  it("NS18-03: úchylka h6 × vlastní vynášecí čára a značka Ra × kóta → překryv listu, ne 0", async () => {
+  // Vlna 26 (Q26-02): úchylku uložení už MCAD sám přes vlastní vynášecí čáru neklade (drawing.ts placeDevs) – tenhle list
+  // dřív dával „text kóty × vlastní vynášecí čára 1, značka × kóta 2“; detektor „text-ext“ dál hlídá pravda18-unit.test.ts
+  // (ručně postavená geometrie). Značka Ra přes čáru kóty se hlásí dál – nikdy „Překryvy na listu: 0“.
+  it("NS18-03: značka Ra × kóta → překryv listu, ne 0; úchylka h6 už neleží přes vlastní vynášecí čáru", async () => {
     setLang("cs");
     const h: EngineHost = { kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => 0 };
     const r = await runScript(new MemoryWorkspace(), ['nový díl "Kolik"', "válec 10 47", "válec 13 4 v 0 0 43", "materiál 1.2379", "výkres A4 měřítko 2:1 pohledy přední,horní", "výkres dokótovat", "výkres tolerance Ø10 h6", "výkres značka drsnost Ra 0,4 na Ø10", "výkres stav vše"].join("\n"), h);
     const t = formatConsole(r);
     expect(t).toMatch(/Překryvy na listu: [1-9]/);
-    expect(t).toMatch(/text kóty × vlastní vynášecí čára/);
+    expect(t).not.toMatch(/text kóty × vlastní vynášecí čára/);
     expect(t).toMatch(/značka × kóta/);
+    expect(t).toMatch(/Ø10 h6/);
   }, 300_000);
 });

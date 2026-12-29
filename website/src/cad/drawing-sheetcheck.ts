@@ -13,6 +13,9 @@
  *
  * Svařenec kreslený jedním listem je díl (svary jsou prvky dílu) – kontroluje ho kontrola kót dílu z výsledného tělesa.
  */
+import { subAssemblies } from "./w26podsestavy/bom-level";
+import { offSheetIssues } from "./drawing-outcheck";
+import { annRef } from "./w25e/ann-ids";
 import { docSupply } from "./bom-model";
 import { sourceKey, transformPoint } from "./assembly";
 import { presentDims, type DimKind } from "./dim-check";
@@ -79,7 +82,7 @@ export function concentricIssues(res: Res, anns: readonly DrawingAnnotation[], o
 }
 
 /** připojovací rozměr sestavy (kolo 4, stopa v – GUI-B08 / K1-7): hodnota (kterákoli z `values`) a popis pro výpis „chybí“ */
-export type ConnDim = { kind: DimKind; values: number[]; label: string };
+export type ConnDim = { kind: DimKind; values: number[]; label: string; /** kde kótu nakreslit (vlna 26, `výkres auto`): díra (střed, osa, počet), nebo rozteč dvou bodů po ose `k` */ at?: { c: Vec3; d: Vec3; r: number; n: number } | { a: Vec3; b: Vec3; d: Vec3; k: 0 | 1 | 2 } };
 
 const cfmt = (n: number) => (Math.round(n * 100) / 100).toString().replace(".", ",");
 const AX = ["X", "Y", "Z"] as const;
@@ -152,7 +155,7 @@ export function asmConnectionDims(doc: CadDoc, bbox: [Vec3, Vec3] | null): { bas
       if (!free.length) continue;
       own++;
       const cnt = free.length > 1 ? `${free.length}× ` : "";
-      dims.push({ kind: q.dim, values: [q.value], label: `${cnt}${q.dim === "thread" ? `M${cfmt(q.value)}` : `Ø${cfmt(q.value)}`} (${b.name})` });
+      dims.push({ kind: q.dim, values: [q.value], label: `${cnt}${q.dim === "thread" ? `M${cfmt(q.value)}` : `Ø${cfmt(q.value)}`} (${b.name})`, at: { c: free[0], d, r: h.r, n: free.length } });
       const perp = ([0, 1, 2] as const).filter((k) => Math.abs(d[k]) < 1e-6);
       // díry na kružnici (ne v pravoúhlé mřížce – rohy obdélníku leží na kružnici také, kótují se roztečemi): roztečná kružnice
       const grid = perp.every((k) => new Set(free.map((p) => Math.round(p[k] * 100))).size <= 2);
@@ -168,13 +171,13 @@ export function asmConnectionDims(doc: CadDoc, bbox: [Vec3, Vec3] | null): { bas
         for (const k of perp) {
           const lo = Math.min(...free.map((p) => p[k]));
           const hi = Math.max(...free.map((p) => p[k]));
-          if (hi - lo > 0.01) dims.push({ kind: "lin", values: [hi - lo], label: tr("rozteč děr {0} ({1}, {2})", cfmt(hi - lo), AX[k], b.name) });
+          if (hi - lo > 0.01) dims.push({ kind: "lin", values: [hi - lo], label: tr("rozteč děr {0} ({1}, {2})", cfmt(hi - lo), AX[k], b.name), at: { a: free.find((p) => p[k] === lo)!, b: free.find((p) => p[k] === hi)!, d, k } });
         }
       } else if (bbox) {
         for (const k of perp) {
           const a = free[0][k] - bbox[0][k];
           const z = bbox[1][k] - free[0][k];
-          if (a > 0.01 && z > 0.01) dims.push({ kind: "lin", values: [a, z], label: tr("poloha díry {0} od kraje ({1}, {2})", cfmt(Math.min(a, z)), AX[k], b.name) });
+          if (a > 0.01 && z > 0.01) dims.push({ kind: "lin", values: [a, z], label: tr("poloha díry {0} od kraje ({1}, {2})", cfmt(Math.min(a, z)), AX[k], b.name), at: { a: free[0], b: free[0].map((v, i) => (i === k ? (a <= z ? bbox[0][k] : bbox[1][k]) : v)) as Vec3, d, k } });
         }
       }
     }
@@ -260,6 +263,9 @@ function axisOf3(v: Vec3): 0 | 1 | 2 | null {
 /** výsledek kontroly listu sestavy (B08 / K1-7) */
 export type AsmSheetCheck = { lines: string[]; issues: DrawingIssue[]; missing: string[] };
 
+/** otevřený bod přehledového listu */
+const overviewText = (missing: number, of: number) => (missing ? tr("přehledový list – pro výrobu dílů nestačí: bez výkresu {0} z {1} vyráběných dílů", missing, of) : tr("přehledový list – všechny vyráběné díly mají svůj výkres"));
+
 /**
  * B08 / K1-7: list sestavy musí mít celkové rozměry, kusovník, pozice a každý vyráběný díl svůj výkres (úplnost kót dílů
  * kontrolují výkresy dílů). `partHasDrawing` = díl v záložce má výkres (kopie v sestavě bývá starší – hostitel ví víc).
@@ -279,7 +285,7 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
     if (ok < chk.length) missing.push(tr("celkové rozměry ({0}/{1}: {2})", ok, chk.length, chk.filter((x) => !x.present).map((x) => x.label).join(", ")));
     const sheets = doc.drawings ?? [];
     const bomHere = !!res.bomLayout || !!res.tables?.some((t) => t.kind === "bom");
-    const bomElsewhere = sheets.some((x) => (x.options as Partial<DrawingOptions> | undefined)?.bomOnly);
+    const bomElsewhere = sheets.some((x) => (x.options as Partial<DrawingOptions> | undefined)?.bomOnly && !(x.options as Partial<DrawingOptions>).techOnly);
     const bom = bomHere || bomElsewhere;
     lines.push(bom ? tr("kusovník ano") : tr("kusovník chybí"));
     if (!bom) missing.push(tr("kusovník (výkres kusovník ano)"));
@@ -303,10 +309,19 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
   // výkresy dílů jsou samostatné dokumenty: hlásí je výslovná kontrola (výkres stav / kontrola kót / panel), ne samočinné
   // vyhodnocení listu na konci bloku (to posuzuje obsah listu – sestava se kreslí dřív než výkresy dílů)
   const sheetOnly = missing.length;
-  if (noDrw.length) missing.push(tr("výkres dílu: {0} (výkresy dílů, pak sestava obnovit vše)", noDrw.slice(0, 6).join(", ") + (noDrw.length > 6 ? tr(" a dalších {0}", noDrw.length - 6) : "")));
+  if (noDrw.length && !o.overview) missing.push(tr("výkres dílu: {0} (výkresy dílů, pak sestava obnovit vše)", noDrw.slice(0, 6).join(", ") + (noDrw.length > 6 ? tr(" a dalších {0}", noDrw.length - 6) : "")));
+  if (o.bomLevel === "subs") {
+    // V26-11: kusovník po podsestavách odkazuje na výkresy podsestav – bez nich nejde podle listu sestavit
+    const subs = subAssemblies(doc, (c) => sourceKey(c.source), true);
+    const no = subs.filter((x) => !x.doc.drawings?.length).map((x) => x.name);
+    if (subs.length) lines.push(tr("výkresy podsestav {0}/{1}", subs.length - no.length, subs.length));
+    if (no.length && !o.overview) missing.push(tr("výkres podsestavy: {0} (výkresy dílů, pak výkres připojit díly)", no.slice(0, 6).join(", ") + (no.length > 6 ? tr(" a dalších {0}", no.length - 6) : "")));
+  }
   const bad = opt.parts === false ? missing.slice(0, sheetOnly) : missing;
   const head = tr("Kontrola listu sestavy: {0}", lines.join(" · ")) + (connChecked ? tr("; úplnost kót dílů kontrolují výkresy dílů") : tr(" · připojovací rozměry nezkontrolovány (určí konstruktér); úplnost kót dílů kontrolují výkresy dílů"));
   const issues: DrawingIssue[] = bad.length ? [{ level: opt.agent ? "error" : "warn", code: "drawing.asm-incomplete", kind: "asm-incomplete", text: tr("list sestavy neúplný – chybí: {0}", bad.join("; ")), data: { missing: bad, agent: !!opt.agent }, ...(s?.id ? { sheetId: s.id } : {}) }] : [];
+  // MG27-12: přehledový list – chybějící výkresy dílů export nezastaví, ale zůstanou vidět jako otevřený bod výstupu
+  if (o.overview) issues.push({ level: "warn", code: "drawing.overview", kind: "other", text: overviewText(noDrw.length, sup.make.length), data: { missing: noDrw.length, of: sup.make.length }, ...(s?.id ? { sheetId: s.id } : {}) });
   return { lines: [head], issues, missing };
 }
 
@@ -324,7 +339,17 @@ export function gearTableIssues(doc: CadDoc, s: Pick<DrawingDoc, "id"> | undefin
 
 /** Všechny kontroly listu stopy d (C1, C4, B08) a R22a pro vyhodnocení listu / `výkres stav`. */
 export function sheetExtraIssues(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | undefined, res: Res, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, opt: { agent?: boolean; partHasDrawing?: (name: string) => boolean; parts?: boolean } = {}): DrawingIssue[] {
-  return [...detailIssues(res, anns, s?.id), ...concentricIssues(res, anns, o, s?.id, doc), ...(asmSheetCheck(doc, s, res, o, opt)?.issues ?? []), ...gearTableIssues(doc, s, o, opt)];
+  return [...detailIssues(res, anns, s?.id), ...concentricIssues(res, anns, o, s?.id, doc), ...offSheetAnnIssues(res, anns, s?.id), ...(asmSheetCheck(doc, s, res, o, opt)?.issues ?? []), ...gearTableIssues(doc, s, o, opt)];
+}
+
+/**
+ * Q26-08: kóta / popis / značka zčásti ZA HRANOU LISTU → ⚠ drawing.overlap se jménem (krátké id) a přesahem už ve
+ * `výkres stav` a po vyhodnocení listu – dřív to řekl až export jako ✗ „chybí čáry 2, šipky 1“ bez příčiny (text kóty
+ * uvnitř rámu kontrola překryvů nehlásí, i když její čáry a šipka list opustily).
+ */
+export function offSheetAnnIssues(res: Pick<DrawingResult, "texts"> & Partial<Pick<DrawingResult, "sheet" | "polys">>, anns: readonly DrawingAnnotation[], sheetId?: string): DrawingIssue[] {
+  if (!res.sheet || !res.polys) return []; // list bez geometrie (dílčí výsledek) – není co měřit
+  return offSheetIssues({ sheet: res.sheet, polys: res.polys, texts: res.texts, annRefs: Object.fromEntries(anns.map((a, i) => [a.id, annRef(anns, i)])) }).map((text) => ({ level: "warn" as const, code: "drawing.overlap", kind: "other" as const, text, ...(sheetId ? { sheetId } : {}) }));
 }
 
 /**

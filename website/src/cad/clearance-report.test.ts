@@ -20,7 +20,7 @@ const clr = (p: Partial<ClearanceResult>): ClearanceResult => ({ limit: 0.05, mo
 describe("spojitost kontroly kolizí – štítek a strojová pole", () => {
   it("spojitě / částečně / diskrétně (i výsledek bez údaje = diskrétně s posunem mezi polohami)", () => {
     expect(sweepLabel({ steps: steps(10), collisionsChecked: true, sweep: sweep({}) } as never)).toMatch(/^kontrolováno spojitě i mezi polohami \(11 poloh \+ 4 mezipoloh ze zjemnění; úseky: mez posunu 6, dráha posuvu 4\)$/);
-    expect(sweepLabel({ steps: steps(10), collisionsChecked: true, sweep: sweep({ mode: "partial", unproven: 3, unprovenContact: 2, unprovenAt: [4, 5] }) } as never)).toMatch(/^spojitě jen částečně: .* nepotvrzeno v 3 úsecích \(od kroku 4, 5; dotyk bez objemu v poloze 2×, mez zjemnění 1×\) – tam jen v polohách$/);
+    expect(sweepLabel({ steps: steps(10), collisionsChecked: true, sweep: sweep({ mode: "partial", unproven: 3, unprovenContact: 2, unprovenAt: [4, 5] }) } as never)).toMatch(/^spojitě jen částečně: .* nepotvrzeno v 3 úsecích \(od kroku 4, 5; dotyk bez objemu v poloze 2×, mez zjemnění 1×\) – tam jen v polohách · dokázáno 76,9 % úseků$/);
     const old = { steps: steps(10), collisionsChecked: true };
     expect(sweepLabel(old as never)).toBe("kontrolováno jen v 11 polohách (diskrétně, posun mezi polohami až 5 mm) – mezi polohami nekontrolováno");
     expect(sweepKv(old as never)).toEqual(["clash.mode=discrete", "clash.poses=11", "clash.refined=0", "clash.maxstep=5mm"]);
@@ -31,6 +31,16 @@ describe("spojitost kontroly kolizí – štítek a strojová pole", () => {
     expect(clearanceCodes({ steps: steps(10), collisionsChecked: true, sweep: sweep({ mode: "partial", unproven: 1, unprovenAt: [3] }) } as never, { ...doc, motion: undefined }).map((c) => c.code)).toEqual(["clash.uncertain"]);
     expect(clearanceCodes({ steps: steps(10), collisionsChecked: true, sweep: sweep({}) } as never, { ...doc, motion: undefined })).toEqual([]);
     expect(clearanceCodes({ steps: steps(10), collisionsChecked: false } as never, { ...doc, motion: undefined })).toEqual([]);
+  });
+});
+
+describe("clash.uncertain u klouzavého dotyku (vlna 27)", () => {
+  it("jmenuje dvojici a neradí víc kroků", () => {
+    const sw = sweep({ mode: "partial", unproven: 2, unprovenContact: 2, unprovenAt: [3, 4], open: [{ a: "s", b: "v", why: "contact", step: 3 }] as never });
+    const [c] = clearanceCodes({ steps: steps(10), collisionsChecked: true, sweep: sw } as never, { ...doc, motion: undefined });
+    expect(c!.code).toBe("clash.uncertain");
+    expect(c!.text).toMatch(/„Střižník“ × „Vodítko“/);
+    expect(c!.text).not.toMatch(/jemnější kroky: pohyb kroky N/);
   });
 });
 

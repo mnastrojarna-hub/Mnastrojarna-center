@@ -22,7 +22,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const BOX = "zakazky@nastrojarstvi.test";
 const PASS = "Zakazky-Heslo-1";
 const TAG = `e2e20${Date.now()}`;
-const DOM = `strojmetal-${TAG}.test`;
+const DOM = `fiktometal-${TAG}.test`;
 const CUST_MAIL = `dvorak@${DOM}`;
 const DN = `H-200-${TAG}`;
 
@@ -51,7 +51,7 @@ const cleanup = () => {
   sql(`delete from email_shares where thread_id in (select thread_id from emails where mailbox_id in (select id from mailboxes where email = '${BOX}'))`);
   sql(`delete from emails where mailbox_id in (select id from mailboxes where email = '${BOX}')`);
   sql(`delete from mailboxes where email = '${BOX}'`);
-  sql(`delete from customers where name like 'Strojmetal e2e20%'`);
+  sql(`delete from customers where name like 'Fiktometal e2e20%'`);
 };
 cleanup();
 const adminId = sql(`select id from profiles where email = '${USERS.admin.email}'`);
@@ -76,7 +76,7 @@ async function eventually(fn, what, timeout = 60_000) {
   }
 }
 
-const customerId = sqlId(`insert into customers (name, email, owner_id) values ('Strojmetal ${TAG}', 'nakup@${DOM}', '${adminId}') returning id`);
+const customerId = sqlId(`insert into customers (name, email, owner_id) values ('Fiktometal ${TAG}', 'nakup@${DOM}', '${adminId}') returning id`);
 function newJob(title, drawing, qty) {
   const number = sql("select next_job_number()");
   const id = sqlId(`insert into orders (number, title, status, customer_id, owner_id, created_by, customer_contact, customer_contact_email)
@@ -295,7 +295,7 @@ if (SHOTS) {
         const picker = page.getByTestId("job-picker");
         await picker.getByTestId("job-picker-item").first().waitFor({ timeout: 20_000 });
         const firstItems = await picker.getByTestId("job-picker-item").allInnerTexts();
-        expect(firstItems.length >= 2 && firstItems.slice(0, 2).every((t) => t.includes(`Strojmetal ${TAG}`)), `výběr: nahoře zakázky zákazníka (${firstItems.slice(0, 3).join(" | ")})`);
+        expect(firstItems.length >= 2 && firstItems.slice(0, 2).every((t) => t.includes(`Fiktometal ${TAG}`)), `výběr: nahoře zakázky zákazníka (${firstItems.slice(0, 3).join(" | ")})`);
         await page.waitForTimeout(300);
         await page.screenshot({ path: name("vyber-zakazky") });
         await page.keyboard.press("Escape");

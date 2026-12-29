@@ -85,7 +85,8 @@ describe("bod 16: useknutý × změněný odkaz, ověření odkazu", () => {
   it("verifyShareLink: funkční (režim, platnost, obsah), useknutý, změněný, ne-odkaz – nic se neotevře", async () => {
     const r = await createShareLink(asm(4), { days: 7, mode: "link", base: BASE });
     const v = await verifyShareLink(r.url);
-    expect(v).toMatchObject({ ok: true, mode: "link", view: "model", content: { doc: "Sestava A", kind: "assembly", comp: 4, parts: 2, sheets: 0, files: 0 } });
+    // různé díly podle tvaru (jako řádek D a kontrola): čtyři desky téže geometrie = 1
+    expect(v).toMatchObject({ ok: true, mode: "link", view: "model", content: { doc: "Sestava A", kind: "assembly", comp: 4, parts: 1, sheets: 0, files: 0 } });
     if (v.ok) expect(v.exp).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     const t = await verifyShareLink(r.url.slice(0, Math.floor(r.url.length * 0.7)));
     expect(t).toMatchObject({ ok: false, reason: "truncated" });
@@ -102,7 +103,7 @@ describe("bod 16: useknutý × změněný odkaz, ověření odkazu", () => {
     a.drawings = [{ id: "d1", name: "List 1", options: {}, meta: {}, annotations: [] }, { id: "d2", name: "List 2", options: {}, meta: {}, annotations: [] }];
     (a.components![1].source as unknown) = { kind: "file", fileName: "ref.step", data: "U1RFUA==" };
     expect(shareContent(a)).toMatchObject({ kind: "assembly", comp: 5, sheets: 2, files: 1 });
-    expect(shareContentText(shareContent(a))).toMatch(/^sestava „Sestava A“ – komponent 5, různých dílů \d+, listů výkresu 2, příloh 1$/);
+    expect(shareContentText(shareContent(a))).toMatch(/^sestava „Sestava A“ – 5 komponent \(\d+ různých dílů\), listů výkresu 2, příloh 1$/);
   });
 });
 
@@ -134,9 +135,9 @@ describe("bod 15: id záznamů, pohled konzole, historie, souhrn pole", () => {
     expect(report().entries.map((e) => e.id)).toEqual(ids);
   });
 
-  it("souhrn = stručný protokol MNCAD/1; filtr úrovně, dokumentu a textu; JSON s id a plným protokolem", () => {
+  it("souhrn = stručný protokol MCAD/1; filtr úrovně, dokumentu a textu; JSON s id a plným protokolem", () => {
     const r = report();
-    expect(summaryText(r).split("\n")[0]).toMatch(/^MNCAD\/1 FAIL /);
+    expect(summaryText(r).split("\n")[0]).toMatch(/^MCAD\/1 FAIL /);
     expect(filterEntries(r, { level: "error" }).map((e) => e.level)).toEqual(["error", "error"]);
     expect(filterEntries(r, { level: "warn" }).every((e) => e.level === "warn")).toBe(true);
     expect(filterEntries(r, { level: "problems" }).length).toBe(filterEntries(r, { level: "error" }).length + filterEntries(r, { level: "warn" }).length);
@@ -146,7 +147,7 @@ describe("bod 15: id záznamů, pohled konzole, historie, souhrn pole", () => {
     expect(reportDocs(r)).toEqual(expect.arrayContaining(["Deska A", "Přidržovač", "Sestava A"]));
     const j = JSON.parse(reportJson(r));
     expect(j.run.id).toBe("r3");
-    expect(j.full).toMatch(/^MNCAD\/1/);
+    expect(j.full).toMatch(/^MCAD\/1/);
     expect(j.entries.every((e: { id?: string }) => typeof e.id === "string")).toBe(true);
   });
 

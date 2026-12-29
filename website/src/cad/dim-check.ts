@@ -4,6 +4,7 @@
  * (automatické i uživatelské). Automatické kótování je jen pomocný základ – tato kontrola ukáže, co chybí.
  * Čisté funkce (testovatelné v Node).
  */
+import { primDims } from "./w27tvary/dims";
 import { tr } from "./i18n";
 import { threadByName, threadLabel } from "./defaults";
 import { threadOfFeature } from "./thread-spec";
@@ -230,6 +231,8 @@ export function expectedDims(doc: CadDoc, bbox: [Vec3, Vec3] | null, opts: { aux
         break;
       }
       case "ext": {
+        // TV27-01: hranol / jehlan / klín / prstenec – rozměry přímo ze zadání (OK klíče u šestihranu)
+        for (const e of primDims(f.ext, f.data ?? {})) push(out, e.kind, e.value, e.label, src);
         // tažení po šroubovici s profilem závitu: závit M(velký Ø)×stoupání
         const d = f.data ?? {};
         // katalogové označení (thread=M18×1,5) má přednost: poloměr / hloubku / stoupání doplní až stavba (22d)
@@ -296,7 +299,8 @@ export function presentDims(texts: { s: string; layer?: string }[]): { kind: Dim
   for (const t of texts) {
     if (t.layer && t.layer !== "dim") continue;
     // pomocná kóta v závorce „(50)“, značky zahloubení „⌴ Ø14“ / „⌵ Ø16,5“, počet „4× “ (s mezerou – „1×45°“ je sražení)
-    const raw = t.s.replace(/^\s*\((.*)\)\s*$/, "$1").replace(/^\s*\d+\s*[×x]\s+/i, "").replace(/^\s*[⌴⌵]\s*/, "").trim();
+    // mezera mezi tisíci („3 225,25“ – starší listy, ruční text kóty) k číslu patří
+    const raw = t.s.replace(/(\d)[\u00a0\u202f](?=\d{3}(?!\d))/g, "$1").replace(/^\s*\((.*)\)\s*$/, "$1").replace(/^\s*\d+\s*[×x]\s+/i, "").replace(/^\s*[⌴⌵]\s*/, "").trim();
     let m: RegExpExecArray | null;
     if ((m = /^(\d+(?:[.,]\d+)?)\s*[×x]\s*\d+(?:[.,]\d+)?°/.exec(raw))) out.push({ kind: "lin", value: num(m[1]), text: t.s });
     else if ((m = /^M\s*(\d+(?:[.,]\d+)?)/i.exec(raw))) out.push({ kind: "thread", value: num(m[1]), text: t.s });

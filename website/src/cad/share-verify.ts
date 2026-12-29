@@ -1,6 +1,6 @@
 /**
  * Ověření sdíleného odkazu textem (vlna 22, bod 16): `odkaz ověřit [<odkaz|kód>] [heslo X]` (EN `link verify`, DE `link
- * prüfen`) – stejně v konzoli prohlížeče, ve `window.mncad.run` i v `mncad run`. Odkaz se otevře tak, jak ho otevře
+ * prüfen`) – stejně v konzoli prohlížeče, ve `window.mcad.run` i v `mcad run`. Odkaz se otevře tak, jak ho otevře
  * příjemce (stažení z úložiště hostitele odkazu, dešifrování, rozbalení, kontrola dokumentu a platnosti), a vrátí se:
  *  - u funkčního odkazu režim (self / store / link), platnost, pohled a obsah (`ShareContent`: komponenty, díly, listy,
  *    přílohy) – nic se neotevírá ani nemění;
@@ -14,6 +14,7 @@ import { tr } from "./i18n";
 import { openErrorText, openShareLink, parseShareInput, SELF_STORE_PATH, shareCodeProblem, type OpenResult, type ParsedShare, type ShareDamage, type ShareMode, type ShareView } from "./share";
 import { shareContent, type ShareContent } from "./engine/share-content";
 import { shareSnap, type ShareSnap } from "./share-stale";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type VerifyReason = Extract<OpenResult, { ok: false }>["reason"] | ShareDamage | "unrecognized";
 export type VerifyResult =
@@ -28,7 +29,8 @@ export function storeForLink(text: string): string | undefined {
   if (!m) return undefined;
   try {
     return new URL(m[0]).origin + SELF_STORE_PATH;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share-verify.storeForLink");
     return undefined;
   }
 }

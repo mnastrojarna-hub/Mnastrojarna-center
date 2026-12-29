@@ -116,7 +116,7 @@ v hlavičce zakázky, na `/quotes`). Do schválení ji nejde odeslat (tlačítko
 odmítnou); PDF náhled má vodoznak „NESCHVÁLENO — NEODESÍLAT". Super admin ji schválí jedním klikem
 (AI přehled → „Nabídky ke schválení", `/quotes` → „Ke schválení"), rovnou „Schválit a odeslat", nebo
 „Vrátit k přepracování…" s důvodem (autor ho uvidí v kartě nabídky a v odznaku „Nabídky"). Po schválení
-„Připravil(a) P. Obchodník · Schválil J. Semorád · 23. 10. 2026" a odeslat ji může autor, obchodník nebo
+„Připravil(a) P. Obchodník · Schválil J. Příkladný · 23. 10. 2026" a odeslat ji může autor, obchodník nebo
 řešitel zakázky. Jakákoli další změna ne-adminem schválení zruší; super admin nabídky schválení
 nepotřebují. Limit částky schválení se už nepoužívá.
 

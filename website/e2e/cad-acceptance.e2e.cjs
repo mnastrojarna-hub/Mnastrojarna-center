@@ -1,5 +1,5 @@
 // E2E (balík B6, brána hotovosti – nálezy, které mění aplikaci v prohlížeči): obálka sestavy v `stav` přesně (natočený
-// válec změřený jádrem, ne rohy lokální obálky), uprostřed skriptu, v závěrečném stavu konzole i ve window.mncad.status(); pohybová studie má
+// válec změřený jádrem, ne rohy lokální obálky), uprostřed skriptu, v závěrečném stavu konzole i ve window.mcad.status(); pohybová studie má
 // v konzoli dál výpis s rozsahem komponent (strojový souhrn na jeden řádek je jen v protokolu CLI/HTTP); kolize a
 // kontrola sestavy beze změny. Bez chyb stránky.
 // Spuštění: E2E_BASE=http://localhost:3473 node e2e/cad-acceptance.e2e.cjs <složka>
@@ -23,7 +23,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p);
   await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
   const bad = (l) => l.split('\n').filter((x) => x.startsWith('✗'));
   const line = (l, re) => (l.match(re) || [''])[0];
 
@@ -33,8 +33,8 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   ok(!bad(log).length, 'sestava s natočeným válcem bez ✗');
   const env = log.match(/obálka ([\d,]+) × ([\d,]+) × ([\d,]+) mm/g) || [];
   ok(env.length >= 2 && env.every((e) => /obálka 120 × 20 × 75 mm/.test(e)), 'stav uprostřed skriptu i závěrečný stav: obálka 120 × 20 × 75 mm (' + env.join(' | ') + ')');
-  const st = await p.evaluate(() => window.mncad.status());
-  ok(/Sestava: 2 komponent[^\n]*obálka 120 × 20 × 75 mm/.test(st), 'window.mncad.status(): táž přesná obálka (' + line(st, /^Sestava:[^\n]*/m).slice(0, 140) + ')');
+  const st = await p.evaluate(() => window.mcad.status());
+  ok(/Sestava: 2 komponent[^\n]*obálka 120 × 20 × 75 mm/.test(st), 'window.mcad.status(): táž přesná obálka (' + line(st, /^Sestava:[^\n]*/m).slice(0, 140) + ')');
 
   // ── pohybová studie: konzole s výpisem rozsahu komponent jako dřív ──
   log = await run('nový díl Vodítko\nkvádr 100 20 10\nnový díl Jezdec\nkvádr 20 20 10\nnová sestava Pohyb\nvložit "Vodítko" ukotvit\nvložit "Jezdec" v 0 0 10\nsestava vazba vzdálenost "Jezdec" -X "Vodítko" -X hodnota 10\npohyb motor lineární vazba 1 10..50 kroky 4\npohyb stav');

@@ -28,7 +28,7 @@ async function phoneJpg() {
     <rect x="30" y="30" width="${w - 60}" height="${h - 60}" fill="none" stroke="#000" stroke-width="6"/>
     <circle cx="${w * 0.35}" cy="${h * 0.45}" r="${h * 0.2}" fill="none" stroke="#000" stroke-width="6"/>
     <rect x="${w * 0.55}" y="${h * 0.72}" width="${w * 0.42}" height="${h * 0.24}" fill="none" stroke="#000" stroke-width="4"/>
-    <text x="${w * 0.57}" y="${h * 0.8}" font-family="DejaVu Sans" font-size="${h * 0.035}" font-weight="bold">Strojmetal a.s.</text>
+    <text x="${w * 0.57}" y="${h * 0.8}" font-family="DejaVu Sans" font-size="${h * 0.035}" font-weight="bold">Fiktometal a.s.</text>
     <text x="${w * 0.57}" y="${h * 0.9}" font-family="DejaVu Sans" font-size="${h * 0.03}">D-4711-02  1.4301</text></svg>`;
   // šum jako skutečná fotka z telefonu (několik MB)
   const base = await sharp(Buffer.from(svg)).raw().toBuffer({ resolveWithObject: true });
@@ -42,7 +42,7 @@ async function sixMegPdf() {
   const helv = await doc.embedFont(StandardFonts.Helvetica);
   const p = doc.addPage([1190.55, 841.89]);
   p.drawRectangle({ x: 20, y: 20, width: 1150, height: 800, borderColor: rgb(0, 0, 0), borderWidth: 1.2 });
-  p.drawText("STROJMETAL a.s.", { x: 700, y: 160, size: 12, font: helv });
+  p.drawText("FIKTOMETAL a.s.", { x: 700, y: 160, size: 12, font: helv });
   p.drawText("Kreslil: Ing. Jan Dvorak", { x: 700, y: 130, size: 8, font: helv });
   p.drawText(DRAWING_NO, { x: 760, y: 50, size: 14, font: helv });
   const noise = Buffer.alloc(1450 * 1450 * 3);
@@ -71,7 +71,7 @@ fs.writeFileSync(PHOTO, await phoneJpg());
 const PDF = path.join(DIR, `${DRAWING_NO}.pdf`);
 fs.writeFileSync(PDF, await sixMegPdf());
 const DWG = path.join(DIR, `sestava-${STAMP}.dwg`);
-fs.writeFileSync(DWG, Buffer.from([...Buffer.from("AC1032"), 0, 0, 0, 0, ...Buffer.from("Strojmetal a.s.", "utf16le")]));
+fs.writeFileSync(DWG, Buffer.from([...Buffer.from("AC1032"), 0, 0, 0, 0, ...Buffer.from("Fiktometal a.s.", "utf16le")]));
 console.log(`    fotka ${(fs.statSync(PHOTO).size / MB).toFixed(1)} MB, PDF ${(fs.statSync(PDF).size / MB).toFixed(1)} MB`);
 
 const env = localEnv();

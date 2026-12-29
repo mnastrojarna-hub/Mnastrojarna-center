@@ -8,12 +8,17 @@ next-env.d.ts
 .vercel
 public/vendor/occt-*
 public/vendor/pdfjs-*
-# CLI mncad – verzované svazky generuje scripts/cad-cli-build.mjs (prebuild)
+# CLI mcad – verzované svazky generuje scripts/cad-cli-build.mjs (prebuild)
 public/cad/cli/*/
 public/cad/cli/.build-*
 public/cad/cli/latest.json
 public/cad/cli/README.txt
 public/cad/cli/*.tgz
+public/cad/cli/*.mcpb
+# svazek vzdáleného MCP serveru – generuje scripts/cad-mcp-remote-build.mjs (prebuild)
+public/cad/mcp/server.mjs
+public/cad/mcp/vlozit.txt
+public/cad/mcp/version.json
 
 # CAD i18n – pracovní soubory sestavení slovníků
 .i18n-missing-*.txt
@@ -21,5 +26,12 @@ public/cad/cli/*.tgz
 # brána hotovosti B6 (scripts/cad-acceptance.mjs --json)
 cad-acceptance.json
 
-# CLI mncad – výchozí složka výstupů `mncad run` (--out mncad-out): pracovní výstupy, nikdy do repa (vlna 24, REG-2-5)
-mncad-out/
+# CLI mcad – výchozí složka výstupů `mcad run` (--out mcad-out): pracovní výstupy, nikdy do repa (vlna 24, REG-2-5)
+mcad-out/
+netguard.log
+
+# záznam síťového hlídače ze zkoušek
+/netguard.log
+# snímky zkoušky spuštěné s adresou místo složky (viz e2e/lib/slozka.cjs)
+/http:/
+/https:/

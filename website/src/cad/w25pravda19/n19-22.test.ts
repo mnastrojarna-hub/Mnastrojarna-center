@@ -1,5 +1,5 @@
 /**
- * Kolo 19 (pravda): N19-22 – `mncad overit` zná --timeout / --max-mem jako `run` a po vypršení vrátí postup obnovy;
+ * Kolo 19 (pravda): N19-22 – `mcad overit` zná --timeout / --max-mem jako `run` a po vypršení vrátí postup obnovy;
  * N19-05 – ✗ run.timeout jmenuje poslední operaci, čas v ní, čas od posledního posunu a poslední použitelný soubor,
  * `--progress` po 5 s ukazuje fázi, číslo prvku a čas od posledního posunu.
  */
@@ -40,7 +40,7 @@ describe("N19-22: overit --timeout / --max-mem", () => {
       expect(code).toBe(5);
       expect(seen!.timeout).toBe(7);
       expect(seen!.maxMem).toBe(1500);
-      expect(err.join("\n")).toMatch(/ověření nedoběhlo v limitu 7 s – výstup zůstává NEOVĚŘENO, nic nepředávej; zopakuj: mncad overit "a\.step" "b\.txt" --timeout 600/);
+      expect(err.join("\n")).toMatch(/ověření nedoběhlo v limitu 7 s – výstup zůstává NEOVĚŘENO, nic nepředávej; zopakuj: mcad overit "a\.step" "b\.txt" --timeout 600/);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -58,9 +58,9 @@ describe("N19-05: detail zásahu hlídače a průběh", () => {
   it("poslední operace, čas v ní, od posledního posunu, poslední použitelný soubor", () => {
     setLang("cs");
     const t0 = 1_000_000;
-    const d = stallDetail({ inFlight: { line: 5, op: "export:step", at: t0 }, files: [], progressAt: t0 + 30_000, snap: { line: 4 } }, t0 + 42_000, "out/session.mncad-ws");
-    expect(d.text).toBe(" – poslední operace L5 export:step běžela 42 s, od posledního posunu průběhu 12 s; poslední použitelný soubor: out/session.mncad-ws (relace po řádku 4)");
-    expect(d.data).toEqual({ line: 5, op: "export:step", inOpSec: 42, sinceProgressSec: 12, lastFile: "out/session.mncad-ws (relace po řádku 4)" });
+    const d = stallDetail({ inFlight: { line: 5, op: "export:step", at: t0 }, files: [], progressAt: t0 + 30_000, snap: { line: 4 } }, t0 + 42_000, "out/session.mcad-ws");
+    expect(d.text).toBe(" – poslední operace L5 export:step běžela 42 s, od posledního posunu průběhu 12 s; poslední použitelný soubor: out/session.mcad-ws (relace po řádku 4)");
+    expect(d.data).toEqual({ line: 5, op: "export:step", inOpSec: 42, sinceProgressSec: 12, lastFile: "out/session.mcad-ws (relace po řádku 4)" });
     // bez snímku: poslední zapsaný výstup, který neselhal kontrolou
     const e = stallDetail({ inFlight: { line: null, op: "out:pdf", at: t0 }, files: [{ name: "a.step", check: { ok: true, text: "" } }, { name: "b.step", check: { ok: false, text: "" } }] }, t0 + 3_000, "s");
     expect(e.text).toBe(" – poslední operace L- out:pdf běžela 3 s, od posledního posunu průběhu 3 s; poslední použitelný soubor: a.step");

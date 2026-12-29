@@ -59,7 +59,7 @@ export default {
   "menu:filter/component": {
     what: "In an assembly a click selects a single part (component).",
     when: "Moving, mating, inspecting or removing one part of the assembly.",
-    steps: ["Choose Component.", "Click a part – the component panel opens on the right; Ctrl+click adds more."],
+    steps: ["Choose Component.", "Click a part – the component window opens next to the tree; Ctrl+click adds more."],
     note: "Assembly only.",
   },
   "menu:filter/subasm": {
@@ -79,7 +79,7 @@ export default {
     when: "Mass for a quote or BOM, checking the volume, choosing the material, centre of gravity of an assembly.",
     steps: ["Click Mass.", "Part: in the Material field choose the material (density), optionally the Material designation (title block).", "Assembly: read Mass, Centre of gravity X ; Y ; Z and the part masses in the table."],
     cmd: "measure body",
-    note: "Hidden components are not counted in an assembly; change a part's material in the part (Edit part).",
+    note: "Material not in the list: Custom density; purchased part: Piece mass. Hidden components are not counted.",
   },
   section: {
     what: "Cuts the model display with a plane – view only, the geometry does not change.",
@@ -96,6 +96,20 @@ export default {
   },
 
   // ── Tools › Parametrisation, Moulds ──
+  techCond: {
+    what: "Numbers the requirements of a part or assembly: face finish, balancing, testing, measurement, reports, assembly drawing.",
+    when: "When the requirements do not fit the notes above the title block or apply to one face or operation only.",
+    steps: ["Select a face and click Technical conditions.", "Write the condition, optionally the operation and how it is checked.", "The drawing puts them in a table and marks the face TP 1."],
+    cmd: "condition F3 \"No scratches\" check \"visual\"",
+    note: "Inspection table on its own sheet: button On its own sheet in the drawing.",
+  },
+  dfm: {
+    what: "Finds places on the part that will be hard to make: deep holes, sharp inside corners, thin walls, holes near bends, tight tolerances.",
+    when: "Before quoting or releasing to production – machining, wire EDM, laser, bent sheet and 3D printing.",
+    steps: ["Click Manufacturability and choose the Technology.", "Click a finding – the model shows the face; each finding says why and how to fix it.", "Adjust the Limits to your machines."],
+    cmd: "manufacturability machining",
+    note: "Part only. Findings never block anything; whatever cannot be decided is listed as undetermined.",
+  },
   vars: {
     what: "Switches the left panel to the Variables tab – named dimensions that form fields can refer to.",
     when: "Parametric part: changing one dimension (d, t, L) recomputes the whole model.",
@@ -239,8 +253,15 @@ export default {
     cmd: "color #b9c2cc",
     note: "Appearance only – the material for the mass is chosen separately (Mass, left panel).",
   },
+  light: {
+    what: "Makes a large assembly smoother: only the largest parts are drawn while rotating, standard parts can be hidden and only the selected subassembly shown.",
+    when: "Rotating or working with a large assembly stutters.",
+    steps: ["Open the Lighten menu and turn on what you need.", "When you stop rotating, all parts are visible again.", "The bar at the bottom of the 3D window has a Show all button."],
+    cmd: "view lighten motion",
+    note: "Only the screen changes – the assembly, BOM and exports stay complete.",
+  },
   bg: {
-    what: "Changes the 3D window background: blue-grey gradient, light, graphite or white.",
+    what: "Changes the 3D window background: by the application theme, blue-grey gradient, light, graphite or white.",
     when: "Better contrast while working, white background for pictures and printing.",
     steps: ["Open the Background menu and click a variant."],
     note: "The choice is saved in the program settings (Settings › View).",
@@ -293,26 +314,26 @@ export default {
 
   // ── Data › File ──
   open: {
-    what: "Opens a .mncad project or a STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY or DXF model in a new tab.",
+    what: "Opens a .mcad project or a STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY or DXF model in a new tab.",
     when: "A model from a customer, a project in progress, a DXF drawing as a sketch underlay.",
     steps: ["Click Open / Import (Open in an assembly) and choose a file.", "The model opens in its own tab; a DXF is loaded as a sketch."],
     note: "Import into assembly or Insert part / model puts a file into the assembly; dropping it on an assembly window does too.",
   },
   importAsm: {
-    what: "Inserts a .mncad part or a STEP, IGES, STL… model from a file into the open assembly as a component.",
+    what: "Inserts a .mcad part or a STEP, IGES, STL… model from a file into the open assembly as a component.",
     when: "Building an assembly from finished parts and purchased models without switching to the Assembly tab.",
     steps: ["Click Import into assembly and choose a file.", "Place the component with the gizmo (Move / rotate) or with mates."],
     cmd: 'insert "Plate" at 100 0 0',
-    note: "Same as Insert part / model on the Assembly tab; a .mncad assembly file opens in a new tab.",
+    note: "Same as Insert part / model on the Assembly tab; a .mcad assembly file opens in a new tab.",
   },
   save: {
-    what: "Saves the whole project (.mncad) including the feature history, sketches and import data.",
+    what: "Saves the whole project (.mcad) including the feature history, sketches and import data.",
     when: "Saving work regularly; later open the file via Open / Import.",
     steps: ["The first time choose the location and file name.", "Further saves write to the same file without asking."],
     note: "Without a dialog (straight to Downloads): Settings › Files, switch off asking for location and name.",
   },
   saveAs: {
-    what: "Saves the project under a new name or in another location (.mncad).",
+    what: "Saves the project under a new name or in another location (.mcad).",
     when: "A part variant, a backup before a big change, a copy for the customer.",
     steps: ["Choose the location and file name and confirm.", "From then on Save project writes to this new file."],
   },
@@ -367,6 +388,13 @@ export default {
     steps: ["Click Text script, choose the location and name.", "Paste the text into the console – the same model appears in a new tab."],
     cmd: "export script",
     note: "Generated drawing dimensions are re-created by the dimension command; manual ones are not carried over.",
+  },
+  "menu:export/project": {
+    what: "Saves the assembly, subassemblies, parts and their drawings into one ZIP with folders and a list of contents.",
+    when: "Handing a job over to the shop, a customer or a subcontractor – complete, or only selected items.",
+    steps: ["Click Whole project.", "Tick the items and formats, then Export ZIP."],
+    cmd: "export whole project",
+    note: "A cancelled export continues where it stopped. A failed item does not stop the others and the window lists it.",
   },
 
   // ── Data › Assembly, Samples ──
@@ -500,12 +528,24 @@ export default {
   },
 
   // ── Assembly › Insert ──
+  "menu:ins/*": {
+    what: "Inserts a part or subassembly that is open in another tab.",
+    when: "You have just modelled the parts and want to assemble them without saving files.",
+    steps: ["Pick the part by name in the Open parts list.", "Move the component into place or add mates."],
+    note: "After changing the part in its tab, refresh the copy with Update.",
+  },
+  "menu:ins/ins-file": {
+    what: "Inserts a part or model from a file: .mcad, STEP, IGES or STL.",
+    when: "A purchased part, a customer's model or a part saved earlier.",
+    steps: ["Click From file… and choose the file.", "Move the component into place or add mates."],
+    note: "STL is only a triangle mesh – faces for mates are limited, prefer STEP.",
+  },
   ins: {
-    what: "Inserts a .mncad part or a STEP, IGES, STL… model from a file into the assembly as a component.",
+    what: "Inserts a .mcad part or a STEP, IGES, STL… model from a file into the assembly as a component.",
     when: "Assembling from finished parts, bought-in parts from a supplier in STEP.",
     steps: ["Click Insert part / model and choose a file.", "Place the component with Move / rotate or with mates."],
     cmd: 'insert "Plate" at 100 0 0',
-    note: "An assembly file (.mncad) is not inserted but opened in a new tab.",
+    note: "An assembly file (.mcad) is not inserted but opened in a new tab.",
   },
   asmWeld: {
     what: "Adds an ISO 2553 weld symbol to a joint between two components for the assembly drawing.",
@@ -627,7 +667,7 @@ export default {
   },
   "menu:sub/open": {
     what: "Opens a copy of the selected sub-assembly as a stand-alone assembly in a new tab.",
-    when: "Drawing or BOM of the sub-assembly, saving the sub-assembly as its own .mncad file.",
+    when: "Drawing or BOM of the sub-assembly, saving the sub-assembly as its own .mcad file.",
     select: "A sub-assembly (filter Sub-assembly or in the tree).",
     steps: ["Select the sub-assembly.", "Choose Open in a new tab (copy)."],
     cmd: 'assembly open "Guide"',
@@ -656,5 +696,12 @@ export default {
     steps: ["Assemble the parts (mates, positions).", "Click Weldment / derived part.", "After the assembly changes, open the feature and click Refresh from assembly."],
     cmd: "assembly derived part",
     note: "The part remembers the assembly; the feature form switches Merge (weldment) × Separate volumes.",
+  },
+  sameParts: {
+    what: "Finds parts that are identical after rotation and, once confirmed, turns them into one part with one drawing.",
+    when: "The same part is modelled or imported separately for every position in the assembly.",
+    steps: ["Click Identical parts.", "Check the list; mirrored parts are listed separately.", "Confirm with Unify."],
+    cmd: "assembly same parts unify",
+    note: "Positions in the assembly do not change. A mirrored part or a different drawing number or material stays separate.",
   },
 } satisfies Record<string, MicroTip>;

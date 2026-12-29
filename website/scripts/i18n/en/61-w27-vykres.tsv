@@ -1,0 +1,486 @@
+  drsnost bez místa na listu – doplňte značku ručně: {0}	  roughness without room on the sheet – add the symbol by hand: {0}
+plochy s odkazem TP {0} ({1}×)	faces with leader TP {0} ({1}×)
+{0} výkresu z modelu se zpětně neporovnává – ověřte PDF nebo DXF téhož listu	{0} of a model drawing is not compared back – verify the PDF or DXF of the same sheet
+{0}: štítek původu DWG R2000 zapsat neumí – původ doložte souborem DWG R2004 a novějším, DXF nebo PDF	{0}: DWG R2000 cannot hold the origin label – prove the origin with DWG R2004 or newer, DXF or PDF
+Čísla ploch (vyberte je v modelu, nebo napište, např. 3, 5)	Face numbers (pick them in the model or type them, e.g. 3, 5)
+dosedací plocha	seating face
+funkční plocha	functional face
+těsnicí plocha	sealing face
+kresba SVG se liší od výkresu	the SVG drawing differs from the drawing document
+obrázek PNG se s výkresem porovnat nedá – ověřen je jen štítek a deník	a PNG image cannot be compared with the drawing – only the label and the journal are verified
+obsah {0} se liší od výkresu	the {0} content differs from the drawing
+ověřit původ: formát „{0}“ – ověřit jde STEP, PDF, DXF, DWG, SVG, PNG a .mcad	verify origin: format “{0}” – STEP, PDF, DXF, DWG, SVG, PNG and .mcad can be verified
+podmínka: nejvýš {0} ploch na jednu podmínku	condition: at most {0} faces per condition
+SVG nemá údaj, z jakého tisku vzniklo	the SVG does not say which print it came from
+podmínka [F3 | F3 F5 | "Díra 1"] "text" [operace "broušení"] [místo "…"] [kontrola "…"] · podmínka 2 "nový text" · podmínka smazat 2|vše · podmínky	condition [F3 | F3 F5 | "Hole 1"] "text" [operation "grinding"] [place "…"] [check "…"] · condition 2 "new text" · condition clear 2|all · conditions
+ · řídí {0}	 · driven by {0}
+„{0}“ není pole ISO 286 (např. H7, g6, H7/g6).	"{0}" is not an ISO 286 class (e.g. H7, g6, H7/g6).
+{0} nová	{0} new
+{0} se nastavuje jen u ISO pohledu	{0} can only be set for the isometric view
+{0} zanikla	{0} gone
+{0}: označeno v modelu	{0}: marked in the model
+{0}: v modelu na tom místě žádná hrana není	{0}: there is no edge at that place in the model
+{0}: změnit znaménko	{0}: change the sign
+⚠ jediný pohled listu má měřítko listu – nastavte výkres měřítko {0}	⚠ the only view of the sheet uses the sheet scale – set drawing scale {0}
+✓ promítnutý pohled {0} (z pohledu {1}, metoda {2})	✓ projected view {0} (from view {1}, method {2})
+✓ změny listu vzaté na vědomí ({0})	✓ sheet changes acknowledged ({0})
+2 protilehlé rohy zvětšované oblasti v pohledu	2 opposite corners of the area to enlarge in a view
+2× větší než list	2× the sheet scale
+3D okno není k dispozici – vyberte natočení obrázkem.	The 3D window is not available – pick the orientation by picture.
+a – výška svaru	a – throat thickness
+Bez doplňku	No modifier
+Bez úběru	No removal
+Bez údaje	Not specified
+Beze směru (body)	Particulate, no direction
+Běžná	Normal
+Běžná (funkční) kóta	Normal (functional) dimension
+broušeno	ground
+Celkové házení	Total runout
+celý pohled	whole view
+Celý pohled	Whole view
+celý řez A–A středem dílu; rovinu, polohu a stranu nastavíte v okně	full section A–A through the middle of the part; set plane, position and side in the window
+částečný pohled – výřez	partial view – crop
+částečný pohled: 2 protilehlé rohy oblasti, která má na listu zůstat	partial view: 2 opposite corners of the area to keep on the sheet
+Délka [mm], 0 = celá	Length [mm], 0 = full
+Detail {0}	Detail {0}
+Detail {0} vložen.	Detail {0} added.
+detail obdélníkovou oblastí (okno š × v v mm modelu)	detail with a rectangular area (window w × h in model mm)
+Detail oknem	Window detail
+detail: okno = šířka a výška v mm modelu	detail: window = width and height in model mm
+Doplněk	Modifier
+drsnost: směr stop je =, ⊥, X, M, C, R nebo P	roughness: lay is =, ⊥, X, M, C, R or P
+druh kóty (teoretická v rámečku, kontrolní v oválu, pomocná v závorce), počet desetinných míst, předpona a údaje značky drsnosti	dimension kind (basic in a box, inspection in an oval, reference in brackets), number of decimals, prefix and roughness symbol data
+Druh řezu	Section type
+Formát auto	Format auto
+frézováno	milled
+Hodnota [mm]	Value [mm]
+Horní a dolní úchylka jsou stejné – tolerance by neměla žádné pásmo.	Upper and lower deviation are equal – the tolerance would have no zone.
+Horní a dolní úchylka se znaménky	Upper and lower deviation with signs
+Horní úchylka {0} je menší než dolní {1}.	The upper deviation {0} is smaller than the lower {1}.
+ℹ {0} na listu: {1}	ℹ {0} on the sheet: {1}
+ℹ {0}: list žádnou jeho kótu nemá	ℹ {0}: the sheet has none of its dimensions
+ℹ pohled {0} už na listu je	ℹ view {0} is already on the sheet
+ℹ změna modelu na listu nic nezměnila (nebo jsou změny vzaté na vědomí)	ℹ the model change altered nothing on the sheet (or the changes are acknowledged)
+ℹ změny listu po změně modelu ({0}):	ℹ sheet changes after the model change ({0}):
+ISO pohled	Isometric view
+ISO pohled: odkud se díváme, otočení na listu, vzhled (jen hrany, i skryté, stínovaný) a vlastní měřítko	isometric view: viewing direction, rotation on the sheet, look (edges, with hidden, shaded) and its own scale
+Jako list	Same as sheet
+jen pomocný pohled	auxiliary view only
+Jen výřez	Crop only
+Jiná hodnota	Other value
+Jiné pole nebo uložení	Other class or fit
+klik na pohled, pak klik na stranu, kam se má promítnout další pohled (jde i táhnout)	click a view, then the side where the next view should go (dragging works too)
+Klik změní znaménko	Click changes the sign
+Klikněte na hranu, kde se díly svařují.	Click the edge where the parts are welded.
+Klikněte na hranu, které se údaj týká.	Click the edge the value applies to.
+Klikněte na pohled, kótu nebo značku – otevře se nastavení. Vybraný pohled jde táhnout.	Click a view, dimension or symbol to open its settings. A selected view can be dragged.
+Klikněte na pohled, ze kterého se má promítat.	Click the view to project from.
+Klikněte vedle pohledu na stranu, kam promítnout.	Click beside the view, on the side to project to.
+Kolmo k hraně	Perpendicular to the edge
+Kontrolní	Inspection
+Kontrolní rozměr v oválu – měří se vždy	Inspection dimension in an oval – always measured
+Kóty a značky	Dimensions and symbols
+lapováno	lapped
+leštěno	polished
+leží jen na listu	lies only on the sheet
+Libovolně	Any process
+Maximum materiálu	Maximum material
+Měřítko auto	Scale auto
+měřítko jako list	scale same as sheet
+Měřítko listu	Sheet scale
+Měřítko pohledu	View scale
+měřítko pohledu jako 1:5, 2:1 nebo auto (jako list)	view scale such as 1:5, 2:1 or auto (same as sheet)
+Metoda svařování	Welding process
+Mezera [mm]	Gap [mm]
+Minimum materiálu	Least material
+místo v modelu {0}	place in the model {0}
+Model se ještě počítá.	The model is still being computed.
+Na listu k výběru patří: {0}	Items on the sheet for the selection: {0}
+Na listu zůstal jen výřez pohledu.	Only the crop of the view stays on the sheet.
+Napište měřítko jako 1:3 nebo 4:1.	Enter the scale as 1:3 or 4:1.
+Nejmenší rozměr [mm]	Smallest size [mm]
+Největší a nejmenší rozměr	Largest and smallest size
+Největší rozměr [mm]	Largest size [mm]
+Největší rozměr musí být větší než nejmenší.	The largest size must be greater than the smallest.
+Obalová plocha	Envelope requirement
+Oblast je moc malá – klikněte dva protilehlé rohy.	The area is too small – click two opposite corners.
+Odebrat z listu	Remove from sheet
+Odkud se díváme	Viewing direction
+ostrá hrana	sharp edge
+Otočení na listu [°]	Rotation on the sheet [°]
+otočit jde řez nebo pomocný pohled; u pohledu {0} zapněte pohled z druhé strany	only a section or an auxiliary view can be flipped; for view {0} turn on the view from the other side
+Otočit na listu	Rotate on sheet
+Otočit o 90° doleva	Rotate 90° left
+Otočit o 90° doprava	Rotate 90° right
+otřep do 0,3	burr up to 0.3
+Paprskovitě	Radial
+Písmeno základny	Datum letter
+Počet úseků	Number of segments
+Podle hodnoty	By value
+pohled {0} na listu není	view {0} is not on the sheet
+Pohled {0} už na listu je.	View {0} is already on the sheet.
+Pohled {0} vložen.	View {0} added.
+pohled z druhé strany	view from the other side
+Pohled z druhé strany	View from the other side
+Poloha roviny [mm]	Plane position [mm]
+polovina pohled, polovina řez – jedním klikem	half view, half section – in one click
+Pomocná	Reference
+Pomocný pohled z hrany	Auxiliary view from edge
+Pomocný rozměr v závorce – nevyrábí se podle něj	Reference dimension in brackets – not used for manufacturing
+Popis díry	Hole callout
+posun {0} {1} mm	move {0} {1} mm
+Posunout (nebo táhněte pohled na listu)	Move (or drag the view on the sheet)
+Posunout pohled o 5 mm {0}	Move the view by 5 mm {0}
+Povrch jakýmkoli způsobem	Surface by any process
+Prohodit meze	Swap limits
+Promítnout další pohled	Project another view
+Promítnout dolů	Project down
+Promítnout nahoru	Project up
+Promítnout vlevo	Project left
+Promítnout vpravo	Project right
+Promítnuté pole	Projected zone
+prvek „{0}“ v modelu není – {1}	feature "{0}" is not in the model – {1}
+Před hodnotou	Before the value
+přechod do 0,2	passing up to 0.2
+Převzít natočení z 3D okna	Take orientation from the 3D window
+Rovnoběžně s hranou	Parallel to the edge
+Rozteč úseků [mm]	Segment pitch [mm]
+Řez {0}–{0}	Section {0}–{0}
+Řezy a detaily	Sections and details
+řídí {0}	driven by {0}
+S úběrem	With removal
+směr ISO pohledu nesmí být nulový	the direction of the isometric view must not be zero
+směr ISO pohledu: {0}, nebo tři čísla dx dy dz	isometric view direction: {0}, or three numbers dx dy dz
+Směr stop po obrábění	Lay direction
+Souměrná tolerance ±	Symmetric tolerance ±
+soustruženo	turned
+Stav hrany	Edge condition
+stav hrany: hodnota se znaménkem, např. −0,3 (úběr), +0,2 (otřep), ±0,05 (ostrá)	edge condition: a value with a sign, e.g. −0.3 (undercut), +0.2 (burr), ±0.05 (sharp)
+stínovaný	shaded
+styl ISO pohledu: hrany, skryté nebo stínovaný	isometric view style: edges, hidden or shaded
+Svar	Weld
+Svar kolem dokola	Weld all around
+svar: {0} potřebuje kladné číslo	weld: {0} needs a positive number
+svar: neznámé „{0}“ – např. koutový a5 délka 50 počet 3 rozteč 100 kolem montážní metoda 135	weld: unknown "{0}" – e.g. fillet a5 length 50 count 3 pitch 100 all-around site process 135
+svar: zadejte velikost, např. a5, z7, s8	weld: enter the size, e.g. a5, z7, s8
+Teoretická	Basic
+Teoreticky přesný rozměr v rámečku, bez tolerance (ISO 1101)	Theoretically exact dimension in a box, no tolerance (ISO 1101)
+Tímto směrem základní pohled nevznikne – použijte Pomocný pohled.	This direction gives no principal view – use Auxiliary view.
+Toleranční pole ISO 286	ISO 286 tolerance class
+úběr 0,1 až 0,5	undercut 0.1 to 0.5
+úběr do 0,3	undercut up to 0.3
+úběr do 0,5	undercut up to 0.5
+Úběr materiálu je předepsaný (obrábění)	Material removal is required (machining)
+Úběr materiálu není dovolen	Material removal is not permitted
+Úhel rozevření [°]	Included angle [°]
+Úchylka ± [mm]	Deviation ± [mm]
+Úchylka ± je kladné číslo.	The ± deviation is a positive number.
+Ukázat na výkrese	Show in drawing
+Válcové toleranční pole Ø	Cylindrical tolerance zone Ø
+Velikost [mm]	Size [mm]
+Více směrů	Multidirectional
+Vlastní hodnota [mm]	Custom value [mm]
+Vlastní měřítko, např. 1:3 nebo 4:1	Custom scale, e.g. 1:3 or 4:1
+vlastní měřítko, posun a částečný pohled (výřez), pohled na řez z druhé strany a promítnutí dalšího pohledu podle metody listu – totéž co okno po kliknutí na pohled	own scale, move and partial view (crop), section seen from the other side, and projecting another view by the sheet method – same as the window after clicking a view
+Vlastní text místo hodnoty	Custom text instead of the value
+Vlastní…	Custom…
+vloží prostorový pohled a otevře volbu natočení, vzhledu a měřítka	adds a 3D view and opens its orientation, look and scale
+Volný stav	Free state
+Všechny plochy kolem obrysu	All surfaces around the outline
+Vybrané místo modelu na tomto listu žádnou kótu ani značku nemá.	The selected place of the model has no dimension or symbol on this sheet.
+Vybrat na listu	Select on the sheet
+výkres najít "<prvek modelu>", např. výkres najít "Díra 1"	drawing find "<model feature>", e.g. drawing find "Hole 1"
+výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný · šrafy 30 rozteč 2|auto; výkres pohled promítnout přední vpravo	drawing view <front|top|left|iso|section|B> scale 1:5|auto · move dx dy · crop x1 y1 x2 y2|no · flip; iso: direction front-left-top, rotate 90, style shaded · hatch 30 spacing 2|auto; drawing view project front right
+výkres pohled promítnout <pohled> vpravo|vlevo|nahoru|dolů	drawing view project <view> right|left|up|down
+výkres pohled: čekám číslo místo „{0}“	drawing view: expected a number instead of "{0}"
+výkres pohled: nečekané „{0}“	drawing view: unexpected "{0}"
+výkres ukázat <id kóty nebo značky z výkres stav>, např. výkres ukázat a3	drawing show <dimension or symbol id from drawing status>, e.g. drawing show a3
+výkres upravit: druh=běžný|teoretický|kontrolní|pomocný	drawing edit: kind=normal|basic|inspection|reference
+výkres upravit: místa=0 až 4, nebo auto	drawing edit: places=0 to 4, or auto
+výkres upravit: úběr=ano|ne|libovolně (bez úběru materiálu = ne)	drawing edit: removal=yes|no|any (no material removal = no)
+výkres změny · výkres změny hotovo	drawing changes · drawing changes done
+výřez jde u pohledů zepředu, shora, zleva, zprava, zezadu a zdola	cropping works for front, top, left, right, back and bottom views
+Výřez pohledu {0} leží mimo díl – kreslí se celý pohled.	The crop of view {0} lies outside the part – the whole view is drawn.
+výřez: dva protější rohy x1 y1 x2 y2 (mm modelu v rovině pohledu)	crop: two opposite corners x1 y1 x2 y2 (model mm in the view plane)
+vystružováno	reamed
+Vzít na vědomí	Acknowledge
+z – rameno svaru	z – leg length
+z pohledu {0} tímto směrem základní pohled nevznikne – použijte pomocný pohled	from view {0} this direction gives no principal view – use an auxiliary view
+Za hodnotou	After the value
+Zadejte horní i dolní úchylku.	Enter both the upper and the lower deviation.
+Základna {0}	Datum {0}
+Základny (1., 2., 3.)	Datums (1st, 2nd, 3rd)
+Zepředu	Front
+Zkříženě	Crossed
+Změna modelu na listu ({0}):	Model change on the sheet ({0}):
+Změna modelu na listu ({0}): {1} – výkres změny hotovo	Model change on the sheet ({0}): {1} – drawing changes done
+značka ISO 13715 (otřep, úběr): klik na hranu, pak umístění	ISO 13715 symbol (burr, undercut): click the edge, then the position
+značka svaru ISO 2553 a stav hrany ISO 13715 (− úběr, + otřep, ± ostrá)	ISO 2553 weld symbol and ISO 13715 edge condition (− undercut, + burr, ± sharp)
+značka svaru ISO 2553: klik na spoj, pak umístění – ostatní se nastaví v okně	ISO 2553 weld symbol: click the joint, then the position – set the rest in the window
+Zpět na místo	Back in place
+Zpět na původní stranu	Back to the original side
+vazba listu na model: co se na listu po přepočtu liší (jiná hodnota kóty, přidaná nebo zaniklá kóta), místo kóty v modelu a řídicí parametr, kóty daného prvku	sheet-to-model link: what differs on the sheet after recomputing (other dimension value, added or vanished dimension), the place of a dimension in the model with its driving parameter, dimensions of a given feature
+Způsob výroby	Production process
+okno {0} × {1}	window {0} × {1}
+Vytržení 1 klikem	Break-out by 1 click
+⚠ zbylé překryvy: větší formát nebo menší měřítko (výkres auto, výkres A3)	⚠ remaining overlaps: larger sheet or smaller scale (drawing auto, drawing A3)
+✓ list uspořádán: překryvů {0} → {1}, přesunuto {2}	✓ sheet arranged: overlaps {0} → {1}, moved {2}
+Hotovo, na listu se nic nepřekrývá (přesunuto {0}).	Done, nothing overlaps on the sheet (moved {0}).
+ℹ na listu se nic nepřekrývá	ℹ nothing overlaps on the sheet
+ℹ značky přesunuty na volné místo: {0}	ℹ marks moved to a free place: {0}
+ℹ názorný pohled přesunut na volné místo	ℹ pictorial view moved to a free place
+kóta × jiný pohled	dimension × another view
+Místo bylo obsazené – značka stojí vedle. Tažením ji posunete.	The place was occupied – the mark stands beside it. Drag to move it.
+Na listu se nic nepřekrývá.	Nothing overlaps on the sheet.
+obrys dílu	part outline
+odkaz popisu {0}	callout leader {0}
+pohled × pohled	view × view
+pohledy	views
+Pohledy by ležely přes sebe – postaveny na volné místo. Tažením je posunete jinam.	The views would overlap – placed in a free spot. Drag to move them.
+pohledy přes sebe: výkres uspořádat, menší měřítko nebo větší formát (výkres auto)	views over each other: drawing arrange, smaller scale or larger sheet (drawing auto)
+pohledy, kóty a značky, které leží přes sebe, postaví na volná místa	moves views, dimensions and marks lying over each other to free places
+pohledy, kóty a značky, které na listu leží přes sebe, postaví na volná místa (i ručně umístěné); co se nevejde, řekne s radou na větší formát nebo menší měřítko	moves views, dimensions and marks that overlap on the sheet to free places (also manually placed ones); what does not fit is reported with advice on a larger sheet or a smaller scale
+rám listu	sheet frame
+tabulka	table
+Zbývá překryvů: {0}. Zvolte větší formát nebo menší měřítko.	Overlaps left: {0}. Choose a larger sheet or a smaller scale.
+značka × pohled	mark × view
+značka × značka nebo text	mark × mark or text
+značky na volné místo: výkres uspořádat	marks to a free place: drawing arrange
+  žádný uložený styl – uložit: výkres styl kót uložit "Firma" výchozí	  no saved style – save one: drawing dimension style save "Company" default
+ jako výchozí pro nové listy	 as the default for new sheets
+„{0}“ není soubor stylu kót MCADu	“{0}” is not an MCAD dimension style file
+= styl kót listu: {0}	= dimension style of the sheet: {0}
+⚠ průřez se rozpadl na {0} samostatné části – podle ISO 128-3 se takové místo kreslí jako řez: výkres řez zalomený {1} body …	⚠ the cross-section falls into {0} separate parts – ISO 128-3 requires a section there: drawing section stepped {1} points …
+✓ {0} {1} (pohled {2}, čára {3}) – na listu x {4}…{5}, y {6}…{7}	✓ {0} {1} (view {2}, line {3}) – on the sheet x {4}…{5}, y {6}…{7}
+✓ nové listy mají styl kót „{0}“	✓ new sheets use the dimension style “{0}”
+✓ nové listy mají výchozí styl kót podle norem	✓ new sheets use the standard dimension style
+✓ řez {0} smazán	✓ section {0} deleted
+✓ styl kót „{0}“ načten, uložen a použit na listu{1}: {2}	✓ dimension style “{0}” loaded, saved and applied to the sheet{1}: {2}
+✓ styl kót „{0}“ smazán z uložených (listy, které ho mají, se nemění)	✓ dimension style “{0}” removed from the saved ones (sheets using it do not change)
+✓ styl kót „{0}“ uložen{1}: {2}	✓ dimension style “{0}” saved{1}: {2}
+✓ styl kót ({0} listů): {1}	✓ dimension style ({0} sheets): {1}
+✓ styl kót uložen do souboru {0}	✓ dimension style saved to file {0}
+✓ všechny pohledy: {0}	✓ all views: {0}
+bez tečných hran	no tangent edges
+Co se nakreslí	What is drawn
+čára {0}	line {0}
+čára řezu neprotíná díl	the cutting line does not cross the part
+čárka 0,5	comma 0,5
+Čárkovaně	Dashed
+desetinná tečka	decimal point
+Desetinný oddělovač	Decimal separator
+Doplňovat nuly (25,00)	Add trailing zeros (25.00)
+Hrany stejně ve všech pohledech	Same edges in all views
+ℹ v příkazové řádce platí uložené styly do konce běhu – natrvalo je drží soubor (výkres styl kót export)	ℹ in the command line saved styles last until the run ends – a file keeps them for good (drawing dimension style export)
+Jako obrys	As outline
+jen řezná plocha vedle pohledu: klik na místo řezu, druhý klik určí směr čáry (na stejné místo = napříč dílem)	only the cut face beside the view: click where to cut, the second click sets the line direction (same spot = across the part)
+mezera vynášecí čáry	extension line gap
+Místo řezu X [mm]	Cut position X [mm]
+Místo řezu Y [mm]	Cut position Y [mm]
+Načíst styl ze souboru	Load style from file
+název stylu	style name
+Název stylu kót	Dimension style name
+nejvýš {0} desetinných míst	at most {0} decimals
+Nekreslit	Do not draw
+Nové listy	New sheets
+otevřená šipka	open arrow
+písmo {0}	text {0}
+písmo, šipky, vynášecí čáry, desetinná místa a firemní styl	text, arrows, extension lines, decimals and company style
+plná šipka	filled arrow
+počet desetinných míst	number of decimals
+podle jazyka	by language
+podle norem	by the standards
+Použít na všechny listy	Apply to all sheets
+Průřez {0}–{0} vložen.	Cross-section {0}–{0} added.
+Průřez jde po pohledu i táhnout.	The cross-section can also be dragged along the view.
+průřez se na list nevešel – zvolte větší formát nebo menší měřítko	the cross-section does not fit on the sheet – choose a larger format or a smaller scale
+Průřez se rozpadl na {0} části – podle ISO 128-3 tu patří celý řez.	The cross-section falls into {0} parts – ISO 128-3 requires a full section here.
+Průřez sklopen do pohledu – jde po něm táhnout.	Cross-section revolved into the view – it can be dragged along it.
+Průřez v pohledu	Section in the view
+Průřez vedle	Section beside
+průřez: čára řezu je přímá – zadejte 2 body	cross-section: the cutting line is straight – give 2 points
+přesah vynášecí čáry	extension line overshoot
+řezná plocha otočená přímo do pohledu: klik na místo řezu, druhý klik určí směr čáry (na stejné místo = napříč dílem)	cut face revolved into the view: click where to cut, the second click sets the line direction (same spot = across the part)
+sklopený průřez	revolved section
+Sklopený průřez	Revolved section
+sklopený průřez {0}	revolved section {0}
+Sklopený průřez {0}	Revolved section {0}
+skryté hrany čárkovaně	hidden edges dashed
+skryté hrany jako list	hidden edges as on the sheet
+skryté hrany pohledu: ano (čárkovaně), ne, nebo auto (jako list)	hidden edges of the view: yes (dashed), no, or auto (as the sheet)
+Smazat uložený styl „{0}“	Delete the saved style “{0}”
+soubor „{0}“ nebyl nalezen – přetáhněte ho do okna CADu, nebo ho dejte do pracovní složky	file “{0}” was not found – drag it into the CAD window or put it in the working folder
+Styl kót	Dimension style
+Styl kót „{0}“ načten a použit na listu.	Dimension style “{0}” loaded and applied to the sheet.
+styl kót „{0}“ není uložený – uložené: {1}	dimension style “{0}” is not saved – saved: {1}
+Styl kót „{0}“ uložen{1}.	Dimension style “{0}” saved{1}.
+styl kót „{0}“: soubor není platný JSON	dimension style “{0}”: the file is not valid JSON
+Styl kót (písmo, šipky, desetinná místa)	Dimension style (text, arrows, decimals)
+styl kót: {0} je číslo {1} až {2} – zadáno {3}	dimension style: {0} is a number from {1} to {2} – got {3}
+styl kót: oddělovač je čárka nebo tečka	dimension style: the separator is a comma or a point
+styl kót: soubor „{0}“ tady nejde přečíst	dimension style: file “{0}” cannot be read here
+styl kót: šipka je plná, otevřená, čárka nebo tečka	dimension style: the arrow is filled, open, slash or dot
+tečka	dot
+tečka 0.5	point 0.5
+Tečné hrany (přechody zaoblení)	Tangent edges (fillet transitions)
+tečné hrany jako obrys	tangent edges as outline
+tečné hrany pohledu: tence, ne, nebo plně (jako obrys)	tangent edges of the view: thin, off, or full (as outline)
+tečné hrany tence	thin tangent edges
+Tence	Thin
+tloušťka čáry	line width
+ukládá se z okna Vzhled kót ve výkresu nebo příkazem výkres styl kót uložit	saved from the Dimension look window in the drawing or with drawing dimension style save
+Uložený styl kót	Saved dimension style
+Uložit jako firemní styl	Save as company style
+Uložit styl do souboru	Save style to file
+velikost písma	text size
+velikost šipky	arrow size
+vlastní nastavení	custom settings
+výchozí pro nové listy	default for new sheets
+Výchozí styl kót nových listů	Default dimension style of new sheets
+výkres pohled <přední|horní|levý|iso|řez|B> měřítko 1:5|auto · posun dx dy · výřez x1 y1 x2 y2|ne · otočit; iso: směr přední-levý-horní, otočit 90, styl stínovaný · skryté ano|ne|auto · tečné tence|ne|plně (i výkres pohled vše …) · šrafy 30 rozteč 2|auto; výkres pohled promítnout přední vpravo	drawing view <front|top|left|iso|section|B> scale 1:5|auto · shift dx dy · crop x1 y1 x2 y2|no · flip; iso: direction front-left-top, rotate 90, style shaded · hidden yes|no|auto · tangent thin|off|full (also drawing view all …) · hatch 30 spacing 2|auto; drawing view project front right
+výkres řez sklopený <rodič> x 50 | y 20 | body x1 y1 x2 y2	drawing section revolved <parent> x 50 | y 20 | points x1 y1 x2 y2
+výkres řez smazat <písmeno> – řez lomenou čarou nebo vynesený (B, C…), sklopený S1, S2…; řez A–A vypne: výkres řez ne	drawing section delete <letter> – stepped, aligned or removed section (B, C…), revolved S1, S2…; section A–A is turned off by: drawing section no
+výkres řez vynesený <rodič> x 50 | y 20 | body x1 y1 x2 y2 [otočit] [umístit x y]	drawing section removed <parent> x 50 | y 20 | points x1 y1 x2 y2 [flip] [place x y]
+výkres styl kót {0}: chybí název v uvozovkách – {1}	drawing dimension style {0}: the name in quotes is missing – {1}
+výkres styl kót písmo 5 šipka plná|otevřená|čárka|tečka velikost 4 mezera 1 přesah 2 čára 0,35 místa 2 nuly ano|ne oddělovač tečka|čárka|auto [všechny listy] · norma · uložit "Firma" [výchozí] · použít "Firma" · výchozí "Firma"|žádný · smazat "Firma" · export ["Firma"] · import "soubor.json"	drawing dimension style text 5 arrow filled|open|slash|dot size 4 gap 1 extension 2 line 0.35 decimals 2 zeros yes|no separator point|comma|auto [all sheets] · norm · save "Company" [default] · use "Company" · default "Company"|none · delete "Company" · export ["Company"] · import "file.json"
+výkres styl kót: neznámé „{0}“ – {1}	drawing dimension style: unknown “{0}” – {1}
+vynášecí čára mezera {0}, přesah {1}	extension line gap {0}, overshoot {1}
+vynesený průřez	removed section
+Vynesený průřez	Removed section
+Vzhled kót	Dimension look
+Vzhled kót mají všechny listy výkresu ({0}).	All sheets of the drawing now have this dimension look ({0}).
+vždy {0} desetinných míst	always {0} decimals
+Zakončení čáry	Line ends
+průřez v jednom místě (jen řezná plocha, ISO 128-3): vynesený vedle pohledu, sklopený přímo v pohledu tenkou čarou	cross-section at one spot (cut face only, ISO 128-3): removed beside the view, revolved inside the view in thin line
+skryté hrany (čárkovaně) a tečné hrany zaoblení zvlášť pro každý pohled	hidden edges (dashed) and tangent fillet edges separately for each view
+vzhled kót listu a firemní styl: uložit, výchozí pro nové listy, soubor pro kolegy	look of the sheet dimensions and company style: save, default for new sheets, file for colleagues
+ℹ písmeno A má řez A–A – dosavadní A na listu je teď {0}	ℹ letter A belongs to section A–A – the previous A on the sheet is now {0}
+Písmeno A má řez A–A – dosavadní A na listu je teď {0}.	Letter A belongs to section A–A – the previous A on the sheet is now {0}.
+„{0}“ se na listu nekreslí – obláček není kolem čeho dát	"{0}" is not drawn on the sheet – there is nothing to put the cloud around
+✓ délka oblouku {0} (R{1})	✓ arc length {0} (R{1})
+✓ kóty v jedné řadě, posunuto: {0}	✓ dimensions in one row, moved: {0}
+✓ revizní obláček (list nemá revizi – přidejte ji: výkres revize B "popis změny")	✓ revision cloud (the sheet has no revision – add one: drawing revision B "what changed")
+✓ revizní obláček, revize {0}	✓ revision cloud, revision {0}
+✓ řady kót po {0} mm, posunuto: {1}	✓ dimension rows every {0} mm, moved: {1}
+1. klik = jeden roh, 2. klik = protější roh obláčku. ({0}/2)	1st click = one corner, 2nd click = opposite corner of the cloud. ({0}/2)
+délka oblouku se značkou oblouku a poloměr se zalomenou čárou, když je střed daleko mimo list (ISO 129-1)	arc length with the arc symbol, and a radius with a jogged line when the centre lies far off the sheet (ISO 129-1)
+Do jedné řady	Into one row
+Druhý roh dejte dál – obláček obepíná obdélník.	Place the second corner further away – the cloud encloses a rectangle.
+dva rohy kolem změněného místa, písmeno poslední revize	two corners around the changed spot, letter of the latest revision
+geometrická tolerance: rámeček má nejvýš tři řádky	geometric tolerance: the frame has at most three rows
+ℹ kóty už zarovnané jsou	ℹ the dimensions are already aligned
+klik na oblouk – rozvinutá délka se značkou oblouku	click an arc – developed length with the arc symbol
+Klikněte na oblouk v pohledu – celá kružnice délku oblouku nemá, okótujte ji průměrem.	Click an arc in the view – a full circle has no arc length, dimension it by its diameter.
+Klikněte na oblouk v pohledu.	Click an arc in the view.
+kóty {0} a {1} by se v jedné řadě překryly – použijte rozestup řad	dimensions {0} and {1} would overlap in one row – use spaced rows
+kóty {0} a {1} leží na opačných stranách – zarovnejte je zvlášť	dimensions {0} and {1} lie on opposite sides – align them separately
+kóty {0} a {1} mají jiný směr – zarovnejte je zvlášť	dimensions {0} and {1} have different directions – align them separately
+Kóty už zarovnané jsou.	The dimensions are already aligned.
+List nemá revizi – písmeno doplňte v okně obláčku nebo v tabulce revizí.	The sheet has no revision – enter the letter in the cloud window or in the revision table.
+menší rozměr blíž k dílu, stejný rozestup	smaller dimension closer to the part, equal spacing
+obláček	cloud
+Obláček	Cloud
+obláček rev. {0}	cloud rev. {0}
+obláček: dva protější rohy musí tvořit obdélník	cloud: two opposite corners must form a rectangle
+obláček: za slovem revize patří písmeno, např. revize B	cloud: the word revision needs a letter, e.g. revision B
+oblouk se středem {0} v pohledu není – oblouky: {1}	there is no arc with centre {0} in the view – arcs: {1}
+Oblouk v pohledu už není – kótu smažte nebo vložte znovu.	The arc is no longer in the view – delete the dimension or place it again.
+Odebrat řádek	Remove row
+Písmeno revize	Revision letter
+Podle listu	As on the sheet
+pohled {0} šrafy nemá – úhel a rozteč jde nastavit u řezu a u pohledu s částečným řezem	view {0} has no hatch – angle and spacing apply to a section and to a view with a partial section
+Přidat řádek	Add row
+revizní obláček kolem změněného místa s trojúhelníkem revize; bez písmene poslední revize listu	revision cloud around the changed spot with the revision triangle; without a letter the latest sheet revision
+Rovná čára	Straight line
+Rozestup řad [mm]	Row spacing [mm]
+rozestup řad: 3 až 50 mm listu	row spacing: 3 to 50 mm on the sheet
+rozteč {0} mm	spacing {0} mm
+Rozteč šraf [mm]	Hatch spacing [mm]
+rozteč šraf: 0,7 až 20 mm listu	hatch spacing: 0.7 to 20 mm on the sheet
+Řádky rámečku	Frame rows
+Řady nad sebou	Stacked rows
+Složený rámeček – značka společná s řádkem nad ním	Composite frame – symbol shared with the row above
+složený rámeček geometrické tolerance až tří řádků: řádek bez charakteristiky má společnou značku, řádek s charakteristikou je rámeček pod sebou; víc řádků najednou oddělte lomítkem: Ø0,2 A B / Ø0,05 A	composite geometric tolerance frame with up to three rows: a row without a characteristic shares the symbol, a row with one is a stacked frame; separate several rows at once with a slash: Ø0.2 A B / Ø0.05 A
+Smazat vybrané	Delete selected
+střed oblouku leží daleko mimo list	the arc centre lies far off the sheet
+šrafy	hatch
+šrafy podle listu	hatch as on the sheet
+Šrafy: úhel [°] a rozteč [mm]	Hatch: angle [°] and spacing [mm]
+šrafy: úhel a rozteč v mm listu, např. šrafy 30 rozteč 2, nebo šrafy auto	hatch: angle and spacing in sheet mm, e.g. hatch 30 spacing 2, or hatch auto
+úhel {0}	angle {0}
+úhel a rozteč šrafování zvlášť pro řez, průřez nebo detail (rozteč 0,7–20 mm na listu)	hatch angle and spacing separately for a section, cross-section or detail (spacing 0.7–20 mm on the sheet)
+Úhel šraf [°]	Hatch angle [°]
+v pohledu {0} nejsou oblouky pro kótu	view {0} has no arcs to dimension
+ve středu {0} je oblouků {1} – přidejte směr: {2}	centre {0} has {1} arcs – add a direction: {2}
+ve středu {0} jsou oblouky R {1} – přidejte poloměr, např. r {2}	centre {0} has arcs R {1} – add the radius, e.g. r {2}
+všechny na čáru té, která je od dílu nejdál	all onto the line of the one furthest from the part
+vybrané délkové kóty jedné strany do jedné řady, nebo do řad nad sebou po stejném rozestupu (menší blíž k dílu)	selected linear dimensions of one side into one row, or into stacked rows with equal spacing (smaller closer to the part)
+Vybráno: {0}	Selected: {0}
+výkres kóta oblouk pohled přední střed x y [r R] [úhel 45] [odsazení 8] – délka oblouku; střed v mm modelu v rovině pohledu	drawing dimension arc view front center x y [r R] [angle 45] [offset 8] – arc length; centre in model mm in the view plane
+výkres kóty zarovnat a1 a2 a3 (do jedné řady) · výkres kóty rozestoupit a1 a2 a3 [po 7] (řady nad sebou)	drawing dimensions align a1 a2 a3 (into one row) · drawing dimensions space a1 a2 a3 [by 7] (stacked rows)
+výkres obláček pohled přední x1 y1 x2 y2 [revize B] · výkres obláček x1 y1 x2 y2 (mm listu) · výkres obláček na a3	drawing cloud view front x1 y1 x2 y2 [revision B] · drawing cloud x1 y1 x2 y2 (sheet mm) · drawing cloud on a3
+výkres upravit: zalomení=ano|ne (kóta poloměru)	drawing edit: jog=yes|no (radius dimension)
+Zalomená čára	Jogged line
+zalomit jde jen kóta poloměru	only a radius dimension can be jogged
+zarovnání potřebuje aspoň dvě délkové kóty	aligning needs at least two linear dimensions
+Zarovnat délkové kóty ({0})	Align linear dimensions ({0})
+zarovnat jdou jen délkové kóty, ne {0}	only linear dimensions can be aligned, not {0}
+délky oblouku	arc length
+obláčku	cloud
+řádky	rows
+zalomení	jog
+rozložená sestava, mezery {0} %	exploded assembly, gaps {0} %
+složená sestava	assembled
+rozložení sestavy	exploding the assembly
+rozložení sestavy: osa X, Y, Z nebo auto	exploded view: axis X, Y, Z or auto
+rozložení sestavy: mezery {0} až {1} %	exploded view: gaps {0} to {1} %
+rozložit jde jen pohled sestavy s aspoň dvěma díly	only the view of an assembly with at least two parts can be exploded
+Složená	Assembled
+Rozložená	Exploded
+díly odsunuté po ose montáže, s pozicemi	parts moved along the assembly axis, with balloons
+Mezery mezi díly [%]	Gaps between parts [%]
+Směr rozložení	Explode direction
+Sám	Auto
+podle toho, jak do sebe díly zapadají	by how the parts fit into each other
+sestava rozebraná po ose montáže s pozicemi dílů	assembly taken apart along its axis with part balloons
+rozložený pohled sestavy na listu: díly odsunuté po ose montáže s osami a pozicemi; ostatní pohledy zůstanou složené	exploded assembly view on the sheet: parts moved along the assembly axis with centre lines and balloons; other views stay assembled
+ – nahrazuje vygenerovanou kótu {0} téhož rozměru	 – replaces the generated dimension {0} of the same size
+hodnota délkové kóty podél kótovací čáry [mm listu, kladně vpravo nebo nahoru]; auto = nejbližší místo mimo osu, obrys a cizí text	value of a linear dimension along its dimension line [sheet mm, positive right or up]; auto = nearest place clear of axes, outlines and other text
+indukčně	induction
+Metoda pájení (ISO 4063)	Brazing process (ISO 4063)
+naměkko plamenem	flame soldering
+pájený (lepený) spoj podle ISO 2553: plošný nebo šikmý, metoda ISO 4063 (912 plamenem, 916 indukčně, 921 v peci, 942 naměkko) a pájka ve vidličce; velikost není povinná	brazed (bonded) joint per ISO 2553: surface or inclined, ISO 4063 process (912 flame, 916 induction, 921 furnace, 942 soft) and filler in the tail; the size is optional
+Pájený plošný	Brazed surface
+Pájený šikmý	Brazed inclined
+Pájka	Filler metal
+plamenem	flame
+pohledy se rozestoupily, aby se řada kót vešla mezi ně	views moved apart so the row of dimensions fits between them
+Pohledy se rozestoupily, aby se řada kót vešla mezi ně.	Views moved apart so the row of dimensions fits between them.
+pohledy vlevo nahoře	views at top left
+pohledy vyváženě po ploše listu	views balanced over the sheet
+Pohledy vyváženě po ploše listu	Balance views over the sheet
+pohledy vyváženě po ploše listu (nové listy samy), nebo namačkané vlevo nahoře jako dřív; měřítko se nemění	views balanced over the sheet (new sheets by default) or packed at top left as before; the scale does not change
+Posun hodnoty podél čáry [mm]	Value shift along the line [mm]
+rozmístění vyvážené|nahoře (pohledy po celé ploše listu, nebo vlevo nahoře)	placement balanced|top (views over the whole sheet, or at top left)
+rozmístění: vyvážené (po celé ploše listu) nebo nahoře (vlevo nahoře)	placement: balanced (over the whole sheet) or top (top left)
+řada kóty {0} leží přes: {1} – list pro ni nemá místo. Zmenšete odsazení, zvolte větší formát nebo menší měřítko.	the row of dimension {0} lies over: {1} – the sheet has no room for it. Reduce the offset, choose a larger format or a smaller scale.
+text podél čáry se posouvá jen u délkové kóty	only a linear dimension can shift its text along the line
+v peci	furnace
+Vlastní kóta nahradila vygenerovanou kótu téhož rozměru.	Your dimension replaced the generated one of the same size.
+Volné místo	Free place
+výkres upravit: posun-textu= je číslo v mm listu (kladně vpravo nebo nahoru), nebo auto	drawing edit: text-shift= is a number in sheet mm (positive right or up), or auto
+pohledy se vrátily blíž k sobě, řady kót už tolik místa nepotřebují	views moved closer again, the rows of dimensions no longer need the room
+víc řádků najednou oddělte lomítkem: Ø0,2 A B / Ø0,05 A	separate several rows at once with a slash: Ø0.2 A B / Ø0.05 A
+  řady kót rozmístěny po stejném rozestupu mimo obrys	  dimension rows laid out evenly spaced outside the outline
+  řady kót rozmístěny po stejném rozestupu mimo obrys, pohledy se kvůli nim rozestoupily	  dimension rows laid out evenly spaced outside the outline, the views moved apart to make room
+ℹ kóty by se kolem pohledů nevešly – měřítko listu změněno na {0}	ℹ the dimensions would not fit around the views – sheet scale changed to {0}
+ℹ kóty by se kolem pohledů nevešly – formát listu změněn na {0}	ℹ the dimensions would not fit around the views – sheet format changed to {0}
+  do závorky (rozměr určují i jiné kóty, R18b): {0}	  put in parentheses (other dimensions determine the size too, R18b): {0}
+✓ přidán pohled {0} – v dosavadních pohledech nejde okótovat: {1}	✓ view {0} added – cannot be dimensioned in the existing views: {1}
+✓ přidán vynesený průřez {0}–{0} osazením Ø{1} – {2} v podélných pohledech není vidět	✓ removed section {0}–{0} through the Ø{1} shoulder added – {2} is not visible in the longitudinal views
+ℹ tečka na konci poznámky vynechána (na výkres se píše heslovitě): „{0}“	ℹ full stop at the end of the note dropped (drawing notes are written as keywords): “{0}”
+  detail {0} ({1}): nahuštěné kóty přesunuty z pohledu {2} – {3}	  detail {0} ({1}): crowded dimensions moved from view {2} – {3}
+  popis {0} přesunut do pohledu {1} – tam je hrana vidět	  callout {0} moved to view {1} – the edge is visible there
+detail {0} listu „{1}“ založilo dokótování – skript ho vynechá, znovu ho založí výkres dokótovat	detail {0} of sheet “{1}” was created by autodimensioning – the script omits it; drawing autodimension creates it again
+odkaz na skrytou hranu, viditelnou v jiném pohledu	leader to a hidden edge that another view shows
+popis do pohledu, kde je hrana vidět: výkres dokótovat	callout into the view showing the edge: drawing autodimension

@@ -1,7 +1,7 @@
 // E2E vlna 25 (stopa VS): konzole Textové příkazy – první řádek jsou pravidla s odkazem a „začni: zakázka začít“,
-// zakázka začít vrátí pravidla (MNCAD-RULES), každá odpověď nese hlavičku stavu J/P, po chybě přijde rada „? <kód> …“.
+// zakázka začít vrátí pravidla (MCAD-RULES), každá odpověď nese hlavičku stavu J/P, po chybě přijde rada „? <kód> …“.
 // Syntetická geometrie, neutrální názvy. Spuštění (server na :3902): E2E_BASE=http://localhost:3902 node e2e/cad-w25-vs.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -18,11 +18,11 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
 
   // ── API: pravidla jako první pole ──
-  const pol = await p.evaluate(() => window.mncad.policy);
-  ok(pol && /^MNCAD-RULES [0-9a-f]{8}$/.test(pol.stamp), 'window.mncad.policy.stamp = MNCAD-RULES <otisk> ' + (pol && pol.stamp));
+  const pol = await p.evaluate(() => window.mcad.policy);
+  ok(pol && /^MCAD-RULES [0-9a-f]{8}$/.test(pol.stamp), 'window.mcad.policy.stamp = MCAD-RULES <otisk> ' + (pol && pol.stamp));
   ok(pol && /zakázka začít/.test(pol.start) && /^https?:\/\//.test(pol.url), 'policy: začni + odkaz na úplná pravidla');
 
   // ── konzole: první řádek = pravidla ──
@@ -47,7 +47,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   // ── zakázka začít vrátí pravidla; odpověď nese hlavičku ──
   let log = await run('zakázka začít model "Zkouška"\nkvádr 20 20 5');
   fs.writeFileSync(S + 'w25-vs-start.txt', log);
-  ok(log.includes('MNCAD-RULES'), 'zakázka začít vrátí pravidla s otiskem');
+  ok(log.includes('MCAD-RULES'), 'zakázka začít vrátí pravidla s otiskem');
   ok(/J job=Z\d{8}-[0-9a-f]{4}/.test(log), 'hlavička J s číslem zakázky');
   ok(/(^|\n)P /.test(log), 'hlavička P (pravidlo pro další krok)');
 
@@ -62,10 +62,10 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   ok(/foo bar/.test(log) || /deník|journal/i.test(log), 'zakázka stav ukazuje deník');
 
   // ── API: start a run vrací hlavičku ──
-  const st = await p.evaluate(() => window.mncad.start('model', 'Druhá'));
-  ok(/job\.active|zakázka/i.test(st), 'window.mncad.start při aktivní zakázce odpoví (job.active) ' + st.slice(0, 120).replace(/\n/g, ' '));
-  const short = await p.evaluate(() => window.mncad.run('kvádr 5 5 5', { protocol: 'short' }));
-  ok(/(^|\n)J job=/.test(short) && /(^|\n)P /.test(short), 'window.mncad.run (short) nese hlavičku J/P');
+  const st = await p.evaluate(() => window.mcad.start('model', 'Druhá'));
+  ok(/job\.active|zakázka/i.test(st), 'window.mcad.start při aktivní zakázce odpoví (job.active) ' + st.slice(0, 120).replace(/\n/g, ' '));
+  const short = await p.evaluate(() => window.mcad.run('kvádr 5 5 5', { protocol: 'short' }));
+  ok(/(^|\n)J job=/.test(short) && /(^|\n)P /.test(short), 'window.mcad.run (short) nese hlavičku J/P');
 
   await p.screenshot({ path: S + 'w25-vs-console.png' });
   ok(errs.length === 0, 'bez JS chyb ' + errs.join(' | '));

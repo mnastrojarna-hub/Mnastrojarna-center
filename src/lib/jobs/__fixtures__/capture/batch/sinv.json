@@ -1,7 +1,7 @@
 {
   "supplier": {
-    "name": "Kovoobrábění Hrubý s.r.o.", "ico": "25874411", "dic": "CZ25874411", "street": "Průmyslová 12", "city": "Brno", "zip": "61200",
-    "country": "CZ", "email": "fakturace@hruby-cnc.cz", "phone": "+420 541 000 111", "contactPerson": "Jana Hrubá", "bankAccount": "2401234567/2010"
+    "name": "Kovoobrábění Cvičný s.r.o.", "ico": "99100711", "dic": "CZ99100711", "street": "Průmyslová 12", "city": "Brno", "zip": "61200",
+    "country": "CZ", "email": "fakturace@cvicny-cnc.test", "phone": "+420 501 000 111", "contactPerson": "Jana Cvičná", "bankAccount": "2401234567/2010"
   },
   "number": "FA-2026-0815",
   "variableSymbol": "20260815",
@@ -21,6 +21,6 @@
   "isCreditNote": false,
   "isProforma": false,
   "confidence": 0.93,
-  "summary": "Faktura Kovoobrábění Hrubý za výrobu přírub, kalení a dopravu.",
+  "summary": "Faktura Kovoobrábění Cvičný za výrobu přírub, kalení a dopravu.",
   "needsClarification": []
 }

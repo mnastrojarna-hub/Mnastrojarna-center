@@ -10,7 +10,7 @@ import type { Vec2 } from "../types";
 
 const fmt = (n: number) => (Math.round(n * 100) / 100).toLocaleString(cadLocale());
 
-export type SymbolKind = "fillet" | "I" | "V" | "Y" | "X" | "halfV" | "HY" | "K" | "U" | "UU" | "J" | "JJ" | "square" | "plug" | "spot";
+export type SymbolKind = "fillet" | "I" | "V" | "Y" | "X" | "halfV" | "HY" | "K" | "U" | "UU" | "J" | "JJ" | "square" | "plug" | "spot" | "surface" | "inclined";
 export const SYMBOL_TYPES: { v: SymbolKind; l: string }[] = [
   { v: "fillet", l: tr("Koutový") },
   { v: "I", l: tr("I svar") },
@@ -27,6 +27,18 @@ export const SYMBOL_TYPES: { v: SymbolKind; l: string }[] = [
   { v: "square", l: tr("Lemový") },
   { v: "plug", l: tr("Děrový / žlábkový") },
   { v: "spot", l: tr("Bodový") },
+  // vlna 27 (VM27-11): pájené a lepené spoje (ISO 2553, plošný spoj „=“ a šikmý spoj „//“)
+  { v: "surface", l: tr("Pájený plošný") },
+  { v: "inclined", l: tr("Pájený šikmý") },
+];
+/** pájený spoj: velikost není povinná, metoda ISO 4063 je ze skupiny 9 a ve vidličce smí stát i pájka */
+export const isBraze = (k: SymbolKind) => k === "surface" || k === "inclined";
+/** obvyklé metody pájení podle ISO 4063 */
+export const BRAZE_METHODS: { v: string; l: string }[] = [
+  { v: "912", l: tr("plamenem") },
+  { v: "916", l: tr("indukčně") },
+  { v: "921", l: tr("v peci") },
+  { v: "942", l: tr("naměkko plamenem") },
 ];
 /** oboustranné značky (kreslí se nad i pod referenční čarou, bez identifikační čáry) */
 const DOUBLE: Partial<Record<SymbolKind, SymbolKind>> = { X: "V", K: "halfV", UU: "U", JJ: "J" };
@@ -56,8 +68,12 @@ export type SymbolData = {
   backing?: boolean;
   /** metoda ISO 4063 (ve vidličce) */
   process?: string;
+  /** přídavný materiál: pájka (ve vidličce za metodou) */
+  filler?: string;
   note: string;
 };
+/** text ve vidličce: „912“, „912/Ag 156“ */
+export const forkText = (s: Pick<SymbolData, "process" | "filler">) => [s.process, s.filler].filter(Boolean).join("/");
 
 export function symbolData(data: Record<string, unknown>): SymbolData {
   const n = (k: string, d: number) => (typeof data[k] === "number" && Number.isFinite(data[k] as number) ? (data[k] as number) : d);
@@ -78,6 +94,7 @@ export function symbolData(data: Record<string, unknown>): SymbolData {
     ...(n("rootFace", 0) > 0 ? { rootFace: n("rootFace", 0) } : {}),
     ...(data.backing ? { backing: true } : {}),
     ...(typeof data.process === "string" && data.process.trim() ? { process: data.process.trim() } : typeof data.process === "number" ? { process: String(data.process) } : {}),
+    ...(typeof data.filler === "string" && data.filler.trim() ? { filler: data.filler.trim() } : {}),
     note: String(data.note ?? ""),
   };
 }
@@ -87,7 +104,7 @@ export function symbolText(s: SymbolData): string {
   const pre = s.prefix ?? (s.kind === "fillet" ? "a" : s.kind === "plug" || s.kind === "spot" ? "Ø" : "s");
   const kind = SYMBOL_TYPES.find((t) => t.v === s.kind)?.l ?? s.kind;
   const len = s.length > 0 ? (s.count && s.count > 1 ? `${s.count}×${fmt(s.length)}` : fmt(s.length)) + (s.pitch > 0 ? ` (${fmt(s.pitch)})` : "") : s.count && s.count > 1 ? `${s.count}${s.pitch > 0 ? `(${fmt(s.pitch)})` : ""}` : "";
-  return [kind, s.size > 0 ? `${pre}${fmt(s.size)}` : "", s.angle ? `${fmt(s.angle)}°` : "", len, s.both ? tr("oboustranně") : "", s.allAround ? tr("kolem") : "", s.field ? tr("montážní") : "", s.process ?? ""].filter(Boolean).join(" ");
+  return [kind, s.size > 0 ? `${pre}${fmt(s.size)}` : "", s.angle ? `${fmt(s.angle)}°` : "", len, s.both ? tr("oboustranně") : "", s.allAround ? tr("kolem") : "", s.field ? tr("montážní") : "", forkText(s)].filter(Boolean).join(" ");
 }
 
 export type SymbolOpts = {
@@ -105,8 +122,11 @@ export type SymbolOpts = {
 export function weldSymbolGeometry(sym: SymbolData, at: Vec2, leader: Vec2, opts: SymbolOpts = {}): { polys: Poly[]; texts: DText[] } {
   const polys: Poly[] = [];
   const texts: DText[] = [];
-  const L = opts.len ?? 30;
   const sx = opts.flip ? -1 : 1;
+  const pre = sym.prefix ?? (sym.kind === "fillet" ? "a" : sym.kind === "plug" || sym.kind === "spot" ? "Ø" : "s");
+  const lenText = sym.length > 0 ? `${sym.count && sym.count > 1 ? `${sym.count}×` : ""}${fmt(sym.length)}${sym.pitch > 0 ? ` (${fmt(sym.pitch)})` : ""}` : sym.count && sym.count > 1 ? `${sym.count}${sym.pitch > 0 ? ` (${fmt(sym.pitch)})` : ""}` : "";
+  // referenční čára sahá za text na vnější straně značky (vlna 27: dlouhé „3×50 (100)“ končilo přes metodu svařování)
+  const L = Math.max(opts.len ?? 30, 13 + 3 + (opts.flip ? (sym.size > 0 ? `${pre}${fmt(sym.size)}`.length : 0) : lenText.length) * 1.8 + 1);
   const [x, y] = at;
   const xEnd = x + sx * L;
   const line = (pts: Vec2[]) => polys.push({ layer: "dim", pts });
@@ -183,6 +203,14 @@ export function weldSymbolGeometry(sym: SymbolData, at: Vec2, leader: Vec2, opts
       case "plug":
         g([[-h * 0.6, 0], [-h * 0.6, h * 0.8], [h * 0.6, h * 0.8], [h * 0.6, 0]]);
         break;
+      case "surface":
+        g([[-h * 0.6, h * 0.35], [h * 0.6, h * 0.35]]);
+        g([[-h * 0.6, h * 0.75], [h * 0.6, h * 0.75]]);
+        break;
+      case "inclined":
+        g([[-h * 0.65, 0], [h * 0.05, h]]);
+        g([[-h * 0.05, 0], [h * 0.65, h]]);
+        break;
       default:
         break;
     }
@@ -195,8 +223,6 @@ export function weldSymbolGeometry(sym: SymbolData, at: Vec2, leader: Vec2, opts
     line(pts);
   } else for (const sd of sides) glyph(doubleOf ?? sym.kind, sd);
   // texty: velikost vlevo od značky, délka × počet (rozteč) vpravo; u oboustranných na obou stranách
-  const pre = sym.prefix ?? (sym.kind === "fillet" ? "a" : sym.kind === "plug" || sym.kind === "spot" ? "Ø" : "s");
-  const lenText = sym.length > 0 ? `${sym.count && sym.count > 1 ? `${sym.count}×` : ""}${fmt(sym.length)}${sym.pitch > 0 ? ` (${fmt(sym.pitch)})` : ""}` : sym.count && sym.count > 1 ? `${sym.count}${sym.pitch > 0 ? ` (${fmt(sym.pitch)})` : ""}` : "";
   for (const sd of sym.kind === "spot" ? [-1] : sides) {
     const ty = y + base(sd) + sd * (h / 2) + 1.2;
     if (sym.size > 0) texts.push({ x: cx - h / 2 - 1.2, y: ty, s: `${pre}${fmt(sym.size)}`, size: 3, anchor: "end", layer: "dim" });
@@ -228,11 +254,12 @@ export function weldSymbolGeometry(sym: SymbolData, at: Vec2, leader: Vec2, opts
     polys.push({ layer: "dim", fill: true, pts: [[x, y - 7], [x + sx * 4, y - 5.5], [x, y - 4], [x, y - 7]] });
   }
   // metoda: vidlička na konci referenční čáry
-  if (sym.process) {
+  const fork = forkText(sym);
+  if (fork) {
     line([[xEnd, y], [xEnd + sx * 2.5, y - 2.5]]);
     line([[xEnd, y], [xEnd + sx * 2.5, y + 2.5]]);
-    texts.push({ x: xEnd + sx * 3.2, y: y + 1.1, s: sym.process, size: 2.5, anchor: opts.flip ? "end" : "start", layer: "dim" });
+    texts.push({ x: xEnd + sx * 3.2, y: y + 1.1, s: fork, size: 2.5, anchor: opts.flip ? "end" : "start", layer: "dim" });
   }
-  if (sym.note) texts.push({ x: xEnd + sx * (sym.process ? 3.2 + 2.2 * sym.process.length + 1 : 2), y: y + 1.1, s: sym.note, size: 2.5, anchor: opts.flip ? "end" : "start", layer: "text" });
+  if (sym.note) texts.push({ x: xEnd + sx * (fork ? 3.2 + 2.2 * fork.length + 1 : 2), y: y + 1.1, s: sym.note, size: 2.5, anchor: opts.flip ? "end" : "start", layer: "text" });
   return { polys, texts };
 }

@@ -18,6 +18,7 @@ import { cutCodePoints, redactSentence } from "../w25hlas16/redact"; // kolo 16 
 import { jobNames, reproTail } from "../w25hlas16/repro-context";
 import { jobForReport } from "../w25jobfix/report-lock";
 import { readLedger } from "../w25r24m/handover-seal";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const R24_SUSPECT = "r24.suspect";
 /** nejvýš tolik vět z jednoho tahu (zbytek jen počtem) */
@@ -36,7 +37,8 @@ export function jobOf(dir: string, cwd?: string): string {
   if (l && l !== "bad" && l.entries.length) return l.entries[l.entries.length - 1].job || "-";
   try {
     return jobForReport(cwd, dir).job?.job ?? "-";
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "suspect-report.jobOf");
     return "-";
   }
 }
@@ -57,7 +59,7 @@ export function suspectIssue(sentence: string, job: string, version: string, whe
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
     // otisk příjmu (druh, verze, zdroj, kód, operace) nesmí slít různé věty do jednoho – operace nese krátký otisk věty
     operation: `agent turn text check · hook Stop · R24 suspect (not blocked) · ${where} · s:${shortHash(quoted)}`.slice(0, CAD_ISSUE_LIMITS.operation),
-    expected: "agent turn text claims done / sent / approved / verified only after MNCAD handed over the job as HOTOVO; low-confidence hits are reported for the weekly detector tuning",
+    expected: "agent turn text claims done / sent / approved / verified only after MCAD handed over the job as HOTOVO; low-confidence hits are reported for the weekly detector tuning",
     actual: cutCodePoints(`${R24_SUSPECT} · job ${job} · lang ${lang} · ${tail || `ui ${getLang()}`} · sentence: ${quoted}`, CAD_ISSUE_LIMITS.actual),
     code: R24_SUSPECT,
   };
@@ -71,12 +73,13 @@ export async function queueSuspects(o: { env: Record<string, string | undefined>
   if (!rep) return null;
   try {
     fs.mkdirSync(o.dir, { recursive: true });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "suspect-report.queueSuspects");
     /* uložení níže selže */
   }
   const job = jobOf(o.dir);
   const names = jobNames(o.dir);
-  const tail = reproTail({ dir: o.dir, cmd: "mncad odpoved --stop", state: o.state });
+  const tail = reproTail({ dir: o.dir, cmd: "mcad odpoved --stop", state: o.state });
   const st = rep.snapshot();
   let queued = 0;
   for (const s of xs.slice(0, MAX_PER_TURN)) {

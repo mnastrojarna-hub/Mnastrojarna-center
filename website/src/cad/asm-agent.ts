@@ -6,6 +6,10 @@
  * takže ho lze testovat v Node s náhradním jádrem. Geometrie ploch a řešič vazeb jsou stejné jako v panelu sestavy
  * (seznam ploch: `faceRow` / `sortFaceRows`, vazby: `mateFromPending`, `measureMateIn`, `solveMates`).
  */
+import { jobOf } from "./job";
+import { DEFAULT_COLOR, recolor } from "./asm-color";
+import { componentDoc } from "./w26vykon/sub-export";
+import { posDesignations } from "./w26vystup/pos-designation";
 import { shareNumber } from "./w25asm17/bom-number";
 import { copiesText } from "./asm-bulk-text";
 import {
@@ -36,6 +40,7 @@ import {
   type FlatComponent,
   type HoleCyl,
   holePlan,
+  embedded,
 } from "./assembly";
 import { derivedData, derivedPartDoc, isDerived, refreshDerived } from "./derived-part";
 import {
@@ -68,8 +73,9 @@ import { getLang, tr } from "./i18n";
 import { bomCellIssue, type BomField } from "./drawing-notes-rules";
 import { scopedError } from "./engine/codes";
 import { csvCaption, supplyWord } from "./bom-model";
-import { copyFieldsText, refreshPlan, staleCopies, staleCopyText, staleHints, type PartLookup } from "./asm-refresh";
+import { copyFieldsText, linkForTab, refreshPlan, sameNameSub, staleCopies, staleCopyText, staleHints, type PartLookup } from "./asm-refresh";
 import type { MotionSlot } from "./motion-cache";
+import { assemblyFreedom, freedomKv, freedomLines } from "./w26m1/volnosti";
 import { applyKinMate, applyMotionCmd, type MotionSignal } from "./asm-agent-kin";
 import { applySpringCmd, refreshSprings } from "./asm-spring-agent";
 import { applySpringNew, applySpringPattern, springHelpLines } from "./asm-spring-between";
@@ -108,12 +114,15 @@ import {
   type PartFace,
 } from "./mates";
 import { uid, type AsmComponent, type BuildResult, type CadDoc, type ComponentSource, type LostRef, type Mate, type MateRef, type Vec3 } from "./types";
-import { designationNote, materialConflictLines, withDesignation } from "./material-designation";
+import { designationNote, materialConflictLines, noteText, withClass, withDesignation } from "./material-designation";
+import { massSaid } from "./agent-mass";
+import { massSource, withMass } from "./mass-model";
 import { materialClass } from "./agent-strict";
 import type { ClashDetail, ClashPair } from "./clash-class";
 import type { ClrReq, ClrRes } from "./clearance-types";
 import type { ProcReq, ProcRes } from "./process-types";
 import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT } from "./w25vstup19/face-scan";
+import { quiet } from "./w28hlaseni/quiet";
 
 /** Seznam ploch jednoho dílu (souřadnice dílu) – jako seznam ploch v panelu vazby. */
 export type PartFaces = { faces: { face: number; info: PartFace; area?: number; box?: [Vec3, Vec3] }[]; truncated: boolean };
@@ -148,6 +157,10 @@ export type AsmEnv = {
   process?: (req: ProcReq) => Promise<ProcRes>;
   /** díl má víc ploch, než se načte (`FACE_LIMIT`) – plochy navíc nejdou vybrat pro vazbu (⚠ asm.faces-truncated, 5.2 č. 30) */
   onFacesTruncated?: (key: string, limit: number) => void;
+  /** průběh výpočtu pohybové studie (krok k z n) */
+  onMotionStep?: (k: number, n: number, clash: boolean) => void;
+  /** průběh kontroly mezi polohami (vlna 27) */
+  onMotionRefine?: (p: import("./motion-clearance").RefineProgress) => void;
   /** výsledky pohybové studie podle dokumentu: úložiště pracovního prostoru a klíč dokumentu, se kterým prostředí pracuje (cad/motion-cache.ts) */
   motion?: MotionSlot;
   /** sestava otevřená v záložce podle názvu – odvozený díl ze sestavy (GUI-B09, `sestava odvozený obnovit`) */
@@ -169,6 +182,8 @@ export type AsmResult = {
   mateDoc?: CadDoc;
   /** `doc` je nový dokument do nové záložky (rám formy, otevřená komponenta) */
   newTab?: boolean;
+  /** sestava, která si pamatuje, z čeho karta vznikla (R26-05) – zapíše se před otevřením karty */
+  linkedAsm?: CadDoc;
   /** přepnuto na jinou záložku – `doc` je dokument nově aktivní záložky */
   switched?: boolean;
   /** změnil se zásobník úprav v kontextu (`env.stack`) */
@@ -177,6 +192,11 @@ export type AsmResult = {
   motion?: MotionSignal;
   /** záznamy protokolu s kódem (engine/codes.ts) – kolize v pohybu podle tříd (ℹ clash.thread, ⚠ clash.real) */
   codes?: { code: string; args?: unknown[]; text?: string }[];
+  /**
+   * Q26-11: kódy řádků ⚠ v `log` (přesný text řádku → kód z engine/codes.ts) – výpis vazeb nad nepřepočtenou sestavou
+   * (`asm.unsolved`), vazba v konfliktu (`mate.in-conflict`), souhrn nesplněných vazeb studie (`motion.conflict-steps` …)
+   */
+  lineCodes?: Record<string, string>;
   /** strojová část výpisu (`= <loc> asm "<sestava>" <kv>`, engine/ops/util.ts `sayKv`) – souhrn pohybové studie na jeden řádek */
   kv?: string;
   /**
@@ -215,7 +235,7 @@ export async function faceInfo(env: AsmEnv, key: string, index: number): Promise
   const k = `${key}:${index}`;
   const hit = env.geo.get(k);
   if (hit) return hit;
-  const f = await env.mateFace(key, index).catch(() => null);
+  const f = await env.mateFace(key, index).catch((bug0) => quiet(bug0, "asm-agent.f", null));
   if (f) env.geo.set(k, f);
   return f;
 }
@@ -246,7 +266,7 @@ export async function partFaces(env: AsmEnv, key: string, result: BuildResult | 
   for (let start = 0; start < n; start += 25) {
     const idx = Array.from({ length: Math.min(25, n - start) }, (_, k) => start + k);
     const infos = await Promise.all(idx.map((i) => faceInfo(env, key, i)));
-    const cones = await Promise.all(infos.map((f, k) => (f?.kind === "cylinder" && env.isCone ? env.isCone(key, idx[k]).catch(() => false) : Promise.resolve(false))));
+    const cones = await Promise.all(infos.map((f, k) => (f?.kind === "cylinder" && env.isCone ? env.isCone(key, idx[k]).catch((bug0) => quiet(bug0, "asm-agent.cones", false)) : Promise.resolve(false))));
     infos.forEach((f, k) => {
       if (f && f.kind !== "other") faces.push({ face: idx[k], info: { ...f, cone: cones[k] || undefined }, area: areas[idx[k]], ...(boxes[idx[k]] ? { box: boxes[idx[k]] } : {}) });
     });
@@ -313,7 +333,7 @@ async function entInfo(env: AsmEnv, key: string, index: number, ent: "edge" | "v
   const k = entKey(key, { face: index, ent });
   const hit = env.geo.get(k);
   if (hit) return hit;
-  const f = env.mateEnt ? await env.mateEnt(key, index, ent).catch(() => null) : null;
+  const f = env.mateEnt ? await env.mateEnt(key, index, ent).catch((bug0) => quiet(bug0, "asm-agent.f.2", null)) : null;
   if (f) env.geo.set(k, f);
   return f;
 }
@@ -418,13 +438,19 @@ export type ContextEditResult = {
   failures: { doc: string; name: string; error: string }[];
 };
 
+/** barva převzatá při vložení (= barva dílu před úpravou) se řídí novou barvou dílu; barva zvolená na kusu v sestavě zůstává */
+function followColor(c: AsmComponent, d: CadDoc): Pick<AsmComponent, "color"> {
+  if (c.source.kind !== "part" || !c.color || c.color.toLowerCase() !== (c.source.doc.color ?? DEFAULT_COLOR).toLowerCase()) return {};
+  return { color: (d.color ?? DEFAULT_COLOR).toLowerCase() };
+}
+
 /**
  * Vrátí upravený díl `d` do sestavy `top.asm` (všechny komponenty se stejným zdrojem `top.key`), prověří reference vazeb
  * podle geometrie (`remapAsmRefs`) a vyřeší vazby – ztracená reference komponentou nepohne. Jedna funkce pro text i GUI.
  */
 export async function finishContextEdit(top: { asm: CadDoc; key: string }, d: CadDoc, env: AsmEnv): Promise<ContextEditResult> {
   const sub = d.kind === "assembly";
-  const src: ComponentSource = sub ? { kind: "asm", doc: { ...d } } : { kind: "part", doc: { ...d, kind: "part" } };
+  const src: ComponentSource = sub ? { kind: "asm", doc: embedded(d, "assembly", jobOf(top.asm)?.id) } : { kind: "part", doc: embedded(d, "part") };
   let count = 0;
   const comps = (top.asm.components ?? []).map((c) => {
     if (c.source.kind === "file" || sourceKey(c.source) !== top.key) return c;
@@ -432,7 +458,7 @@ export async function finishContextEdit(top: { asm: CadDoc; key: string }, d: Ca
     // U113 (vlna 24): instance s výchozím názvem (= název zdroje před úpravou, např. „Nový díl“) převezme nový název dílu;
     // instanci, kterou uživatel přejmenoval, název zůstane
     const rename = !!d.name?.trim() && c.name === c.source.doc.name && d.name !== c.source.doc.name;
-    return { ...c, source: src, ...(rename ? { name: d.name } : {}) };
+    return { ...c, source: src, ...(rename ? { name: d.name } : {}), ...followColor(c, d) };
   });
   // upravený díl: stavba (objem, chyby prvků); reference vazeb podle geometrie (úprava mohla plochy přečíslovat nebo odstranit)
   const newKey = sourceKey(src);
@@ -617,10 +643,38 @@ function storedDevs(d: CadDoc, solved: CadDoc, env: AsmEnv): string[] {
   });
 }
 /** výpis vazeb nad dokumentem, jehož polohy vazbám neodpovídají: stav platí až pro polohy po přepočtu (žádné tiché „ok“) */
+/** Q26-11: o kolik by přepočet komponentu posunul / pootočil – „„Čep“ o 12,5 mm · 3,2°“ (největší změna úhlu Eulerových složek) */
+const shiftOf = (d: CadDoc, solved: CadDoc, id: string) => {
+  const a = d.components?.find((c) => c.id === id);
+  const b = solved.components?.find((c) => c.id === id);
+  if (!a || !b) return null;
+  const dp = Math.hypot(...b.placement.position.map((v, i) => v - a.placement.position[i]));
+  const dr = Math.max(...b.placement.rotation.map((v, i) => Math.abs(((v - a.placement.rotation[i] + 540) % 360) - 180)));
+  return { b, dp, dr };
+};
+/** komponenty, které by přepočet opravdu posunul; pod 0,0005 mm / 0,0005° jde o zaokrouhlení (dřív ⚠ „posun o 0 mm“ – UK27) */
+const reallyMoved = (d: CadDoc, solved: CadDoc, ids: string[]) =>
+  ids.filter((id) => {
+    const x = shiftOf(d, solved, id);
+    return !x || x.dp > 5e-4 || x.dr > 5e-4;
+  });
+const shiftText = (d: CadDoc, solved: CadDoc, ids: string[]): string =>
+  ids
+    .map((id) => {
+      const x = shiftOf(d, solved, id);
+      if (!x) return null;
+      const { b, dp, dr } = x;
+      const parts = [...(dp > 5e-4 || !(dr > 5e-4) ? [`${fmt(dp, 3)} mm`] : []), ...(dr > 5e-4 ? [`${fmt(dr, 3)}°`] : [])];
+      return tr("„{0}“ o {1}", b.name, parts.join(" · "));
+    })
+    .filter((x): x is string => !!x)
+    .join("; ");
 const unsolvedNote = (d: CadDoc, solved: CadDoc, moved: string[], env: AsmEnv) => {
   const devs = storedDevs(d, solved, env);
-  return `${tr("⚠ polohy v dokumentu vazbám neodpovídají – uvedený stav vazeb platí až po přepočtu, který by posunul: {0}", movedText(solved, moved))} – ${tr("přepočet: sestava vazby přepočítat")}${devs.length ? ` · ${tr("v uložených polohách nesplněno: {0}", devs.join("; "))}` : ""}`;
+  return `${tr("⚠ polohy v dokumentu vazbám neodpovídají – uvedený stav vazeb platí až po přepočtu, který by posunul: {0}", movedText(solved, moved))} – ${tr("velikost posunu: {0}", shiftText(d, solved, moved))} – ${tr("přepočet: sestava vazby přepočítat")}${devs.length ? ` · ${tr("v uložených polohách nesplněno: {0}", devs.join("; "))}` : ""}`;
 };
+/** Q26-11: kódy řádků ⚠ výpisu vazeb / komponent (nepřepočtená sestava, vazba v konfliktu) pro `AsmResult.lineCodes` */
+const listLineCodes = (unsolved: string | null, conflicts: string[]): Record<string, string> => ({ ...(unsolved ? { [unsolved]: "asm.unsolved" } : {}), ...Object.fromEntries(conflicts.map((c) => [c, "mate.in-conflict"])) });
 /**
  * RPL-VAZ-slot (vlna 24, kolo 6): vazba v konfliktu ve výpisu (`sestava`, `sestava vazby`) – ⚠ s důvodem. Vadné reference
  * (tatáž plocha na obou koncích drážky / stěnách šířky, nerovnoběžné stěny, kolmé osy Kardanu) = stejná hláška jako při
@@ -669,7 +723,12 @@ export async function storedMateConflicts(d: CadDoc, env: AsmEnv, status?: Recor
 /** Provede příkaz sestavy nad dokumentem `d` (kopie – nemění se); vrátí nový dokument, protokol a stav vazeb. */
 export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<AsmResult> {
   const log: string[] = [];
-  const done = (doc: CadDoc, changed: boolean, extra: Partial<AsmResult> = {}): AsmResult => ({ doc, log, changed, ...extra });
+  const done = (doc: CadDoc, changed: boolean, extra: Partial<AsmResult> = {}): AsmResult => {
+    // Q26-11: souhrnný ⚠ „v sestavě je konflikt vazeb“ nese kód mate.conflict (dřív msg.warn bez kódu)
+    const conflictLine = tr("⚠ v sestavě je konflikt vazeb – sestava vazby");
+    const lineCodes = { ...(log.includes(conflictLine) ? { [conflictLine]: "mate.conflict" } : {}), ...extra.lineCodes };
+    return { doc, log, changed, ...extra, ...(Object.keys(lineCodes).length ? { lineCodes } : {}) };
+  };
   const asmOnly = () => {
     if (d.kind !== "assembly") throw new Error(tr("otevřený dokument „{0}“ není sestava – nejdřív „nová sestava“, „záložka \"…\"“ nebo „sestava hotovo“ (při úpravě dílu v kontextu)", d.name));
   };
@@ -682,9 +741,11 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       asmOnly();
       const s = d.mates?.length ? await resolve(d) : null;
       log.push(...componentLines(d, s?.status));
-      if (s?.moved.length) log.push(unsolvedNote(d, s.doc, s.moved, env));
-      if (s) log.push(...conflictNotes(d, s.doc, s.status, env));
-      return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}) } : {});
+      const mv = s ? reallyMoved(d, s.doc, s.moved) : [];
+      const un = s && mv.length ? unsolvedNote(d, s.doc, mv, env) : null;
+      const cn = s ? conflictNotes(d, s.doc, s.status, env) : [];
+      log.push(...(un ? [un] : []), ...cn);
+      return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}), lineCodes: listLineCodes(un, cn) } : {});
     }
     case "faces": {
       asmOnly();
@@ -745,6 +806,13 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       log.push(...solveNotes(s.doc, s));
       return done(s.doc, true, { mateStatus: s.status, ...(s.conflict ? { codes: [conflictCode(s.conflict)] } : {}) });
     }
+    case "freedom": {
+      asmOnly();
+      if (!d.components?.length) throw new Error(tr("sestava nemá žádné komponenty – stupně volnosti není z čeho určit"));
+      const f = await assemblyFreedom(d, env);
+      log.push(...freedomLines(f));
+      return done(d, false, { kv: freedomKv(f) });
+    }
     case "mates": {
       asmOnly();
       if (cmd.resolve) {
@@ -759,9 +827,11 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       }
       const s = d.mates?.length ? await resolve(d) : null;
       log.push(...mateLines(d, s?.status));
-      if (s?.moved.length) log.push(unsolvedNote(d, s.doc, s.moved, env));
-      if (s) log.push(...conflictNotes(d, s.doc, s.status, env));
-      return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}) } : {});
+      const mv = s ? reallyMoved(d, s.doc, s.moved) : [];
+      const un = s && mv.length ? unsolvedNote(d, s.doc, mv, env) : null;
+      const cn = s ? conflictNotes(d, s.doc, s.status, env) : [];
+      log.push(...(un ? [un] : []), ...cn);
+      return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}), lineCodes: listLineCodes(un, cn) } : {});
     }
     case "mateEdit": {
       asmOnly();
@@ -864,8 +934,9 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       // vlna 23, kolo 5 (bypass-F6 / correct-F2): buňky kusovníku z textové cesty = text agenta – věta, pokyn nebo tepelné
       // zpracování / tvrdost / povrch v materiálu = ✗ (sestava se nezmění); zapsané pole nese původ „agent“
       const cells: [BomField, string | undefined][] = [["name", p.name], ["number", p.number], ["group", p.group], ["material", p.material], ["alias", p.alias], ["catalog", p.supply?.catalog], ["vendor", p.supply?.vendor], ["size", p.supply?.size], ["grade", p.supply?.grade]];
+      const positions = posDesignations(d.components, [p.alias]); // Q26-04: označení pozic sestavy nejsou údaj razítka
       for (const [f, v] of cells) {
-        const bi = v ? bomCellIssue(f, v) : null;
+        const bi = v ? bomCellIssue(f, v, positions) : null;
         if (bi) throw scopedError(bi.code, tr("komponenta „{0}“", c0.name), bi.text);
       }
       const textSet = cells.some(([, v]) => !!v?.trim());
@@ -874,7 +945,7 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       let c: AsmComponent = { ...doc.components!.find((x) => x.id === c0.id)!, placement: { position: [...c0.placement.position] as Vec3, rotation: [...c0.placement.rotation] as Vec3 } };
       const what: string[] = [];
       /** ℹ material.class / ⚠ material.density-assumed k označení materiálu komponenty (jako příkaz dílu `materiál …`) */
-      const matCodes: { code: string; args?: unknown[] }[] = [];
+      const matCodes: { code: string; args?: unknown[]; text?: string }[] = [];
       /** řádek „→ … uložen jako označení“ místo ✓, je-li hustota komponenty jen předpoklad */
       let assumed: string | undefined;
       /** označení komponenty, kterému zadaná třída hustoty odporuje (zůstává v razítku – ⚠) */
@@ -893,8 +964,12 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         c.hidden = p.hidden || undefined;
         what.push(p.hidden ? tr("skrytá") : tr("zobrazená"));
       }
+      if (p.section) {
+        c.section = p.section === "auto" ? undefined : p.section;
+        what.push(p.section === "cut" ? tr("v podélném řezu se řeže") : p.section === "whole" ? tr("v podélném řezu se neřeže") : tr("podélný řez podle druhu součásti (hřídele, čepy a spojovací díly se neřežou)"));
+      }
       if (p.color) {
-        c.color = p.color;
+        Object.assign(c, recolor(c, p.color)); // podsestava: barvu mají i její díly, jinak by nebyla vidět
         what.push(tr("barva {0}", p.color));
       }
       if (p.name !== undefined) {
@@ -918,6 +993,7 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         if (c.source.kind === "file") {
           if (!id) throw new Error(tr("materiál importované komponenty: jen třída hustoty – {0}", MATERIALS.map((m) => m.id).join(", ")));
           c.material = id;
+          delete c.density;
         } else {
           // jedno pravidlo s příkazem dílu `materiál …` a polem označení v GUI (material-designation.ts, vlna 22 kolo 6):
           // známá třída = hustota; označení s rozpoznanou třídou (ČSN 11 423 → ocel) nastaví i třídu – ℹ material.class;
@@ -925,12 +1001,12 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
           // třída hustoty (`materiál "nerez"`) = jako příkaz dílu `materiál nerez` a nabídka Materiál v GUI: třída se změní, označení
           // v razítku ZŮSTÁVÁ; odporuje-li mu (ČSN 11 423 = ocel, třída nerez) → „→“ + ⚠, ne ✓ (vlna 22 kolo 7 – dřív komponenta
           // označení tiše smazala, díl ho nechal: dva výsledky téhož textu)
-          const sd = id ? { ...c.source.doc, material: id } : withDesignation({ ...c.source.doc }, p.material);
+          const sd = id ? withClass(c.source.doc, id) : withDesignation({ ...c.source.doc }, p.material);
           c = { ...c, source: { kind: "part", doc: sd } };
           const n = sd.materialName?.trim();
           const of = n ? materialClass(n) : null;
           const note = designationNote(sd.materialName, sd.material);
-          if (!id && note) matCodes.push({ code: note.code, args: note.args });
+          if (!id && note && !(sd.density && note.code === "material.density-assumed")) matCodes.push({ code: note.code, args: note.args, ...(note.unknown ? { text: noteText(note) } : {}) });
           else if (id && note && of && of !== id) {
             classConflict = n;
             matCodes.push({ code: note.code, args: note.args });
@@ -941,15 +1017,22 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         else if (matCodes.some((x) => x.code === "material.density-assumed") && c.source.kind === "part") {
           // hustota je PŘEDPOKLAD → žádné ✓ pro materiál (jako příkaz dílu `materiál …` v engine/ops/meta.ts): vlastní řádek „→“
           // (ℹ msg.note) vedle ⚠ material.density-assumed; ostatní změny téhož příkazu (poloha, barva …) dál ✓ (vlna 22 kolo 6)
-          assumed = tr("→ komponenta „{0}“: materiál „{1}“ uložen jako označení do razítka – třída se z něj nepoznala, hustota zůstává podle třídy „{2}“ ({3} g/cm³); pro jinou hustotu zadejte: materiál {4}", c0.name, c.source.doc.materialName ?? p.material, cls?.label ?? "?", cls?.density ?? "?", MATERIALS.map((x) => x.id).join("|"));
+          assumed = matCodes.some((x) => x.text) ? tr("→ komponenta „{0}“: materiál „{1}“ uložen jako označení do razítka – hustotu z něj program nezná", c0.name, c.source.doc.materialName ?? p.material) : tr("→ komponenta „{0}“: materiál „{1}“ uložen jako označení do razítka – třída se z něj nepoznala, hustota zůstává podle třídy „{2}“ ({3} g/cm³); pro jinou hustotu zadejte: materiál {4}", c0.name, c.source.doc.materialName ?? p.material, cls?.label ?? "?", cls?.density ?? "?", MATERIALS.map((x) => x.id).join("|"));
         } else what.push(tr("materiál {0}", c.source.kind === "part" && c.source.doc.materialName ? tr("„{0}“ (hustota podle: {1})", c.source.doc.materialName, cls?.label ?? "?") : (cls?.label ?? id ?? p.material)));
+      }
+      if (p.density !== undefined || p.massEach !== undefined) {
+        // MG27-04: vlastní hustota / hmotnost kusu – u dílu v jeho dokumentu, u importovaného souboru na komponentě
+        if (c.source.kind === "asm") throw new Error(tr("hmotnost podsestavy je součet jejích dílů – zadejte ji dílům (sestava upravit \"{0}\")", c.name));
+        const mp = { density: p.density, massEach: p.massEach };
+        c = c.source.kind === "part" ? { ...c, source: { kind: "part", doc: withMass(c.source.doc, mp) } } : withMass(c, mp);
+        for (const f of ["density", "massEach"] as const) if (p[f] !== undefined) what.push(massSaid(f, p[f]!, (n) => fmt(n, 6)));
       }
       if (p.supply) {
         // druh položky kusovníku na komponentě (přepis druhu dílu); kind null = zpět na výchozí druh (bom-model.ts)
         const sp = { ...(c.supply ?? {}) };
         if (p.supply.kind === null) delete sp.kind;
         else if (p.supply.kind) sp.kind = p.supply.kind;
-        for (const k of ["catalog", "vendor", "size", "grade"] as const) {
+        for (const k of ["catalog", "vendor", "size", "grade", "rev", "link"] as const) {
           const v = p.supply[k];
           if (v === undefined) continue;
           if (v.trim()) sp[k] = v.trim();
@@ -962,6 +1045,8 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         if (p.supply.vendor !== undefined) what.push(tr("výrobce „{0}“", p.supply.vendor));
         if (p.supply.size !== undefined) what.push(tr("rozměr „{0}“", p.supply.size));
         if (p.supply.grade !== undefined) what.push(tr("třída „{0}“", p.supply.grade));
+        if (p.supply.rev !== undefined) what.push(tr("revize modelu „{0}“", p.supply.rev));
+        if (p.supply.link !== undefined) what.push(tr("odkaz „{0}“", p.supply.link));
       }
       if (p.alias !== undefined) {
         // přezdívka instance: odkaz ve vazbách místo #k; kusovník ji nepoužívá
@@ -1166,14 +1251,12 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       asmOnly();
       const c = findComp(d, cmd.comp);
       const s = c.source;
-      const doc: CadDoc =
-        s.kind === "file"
-          ? { app: "mnastrojarna-cad", version: 2, name: c.name, material: c.material ?? "ocel", kind: "part", color: c.color, features: [{ id: uid(), name: `Import ${s.fileName}`, type: "import", fileName: s.fileName, format: s.format, data: s.data }] }
-          : s.kind === "asm"
-            ? { ...clone(s.doc), kind: "assembly" }
-            : { ...clone(s.doc), kind: "part" };
-      log.push(s.kind === "file" ? tr("✓ komponenta „{0}“ otevřena jako díl v nové záložce (přesné těleso k modelování)", c.name) : tr("✓ komponenta „{0}“ otevřena v nové záložce jako kopie – změny se do sestavy nepropíší (úprava v sestavě: sestava upravit \"{0}\")", c.name));
-      return done(doc, true, { newTab: true });
+      const link = linkForTab(d, c.id);
+      const doc = link?.doc ?? componentDoc(c);
+      log.push(s.kind === "file" ? tr("✓ komponenta „{0}“ otevřena jako díl v nové záložce (přesné těleso k modelování)", c.name) : tr("✓ komponenta „{0}“ otevřena ve vlastní kartě – změny pak převezme sestava příkazem sestava obnovit vše (úprava přímo v sestavě: sestava upravit \"{0}\")", c.name));
+      // díl z karty se mezitím mohl změnit: otevírá se podoba ze sestavy, na kartu vede rodina přejít (R26)
+      if (s.kind === "part" && env.partOf?.(doc.name)) log.push(tr("ℹ díl „{0}“ už svou kartu má; tahle ukazuje podobu ze sestavy, na původní kartu: rodina přejít \"{0}\"", doc.name));
+      return done(doc, true, { newTab: true, ...(link && !c.origin ? { linkedAsm: link.asm } : {}) });
     }
     case "bom": {
       asmOnly();
@@ -1187,6 +1270,20 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
     case "refresh":
       asmOnly();
       return refreshCmd(d, cmd, env, log, (doc) => resolve(doc));
+    case "sameParts": {
+      // vlna 26 (N22-09): stejný díl ve více polohách → jeden díl a jeden list
+      asmOnly();
+      const sp = await import("./w26vykres/same-parts");
+      const found = await sp.findSameParts(d, env);
+      log.push(...sp.samePartsLines(found, cmd.unify));
+      if (!cmd.unify) return done(d, false);
+      const u = sp.unifySameParts(d, found);
+      log.push(...(u.done.length || u.kept.length ? sp.unifyLines(u) : [tr("✓ není co sjednotit – každý díl je v sestavě jen jednou nebo už z jednoho dílu")]));
+      if (u.doc === d) return done(d, false);
+      if (!u.refs) return done(u.doc, true);
+      const s = await resolve(u.doc);
+      return done(s.doc, true, { mateStatus: s.status });
+    }
     case "derive": {
       // GUI-B09: svařenec / odvozený díl ze sestavy – nový díl v záložce; v odvozeném dílu `obnovit` převezme stav sestavy
       const asmOf = env.asmOf ?? (() => null);
@@ -1260,12 +1357,12 @@ export async function bomData(d: CadDoc, env: AsmEnv, structured: boolean): Prom
 }
 
 /**
- * Záznamy ⚠ ke kusovníku (text, CLI, `window.mncad.bom`): zastaralé kopie dílů (díl v záložce se od vložení změnil –
+ * Záznamy ⚠ ke kusovníku (text, CLI, `window.mcad.bom`): zastaralé kopie dílů (díl v záložce se od vložení změnil –
  * `asm.stale-copy` s příkazem `sestava obnovit`) a vyráběné díly bez čísla / bez označení materiálu (`bom.make-incomplete`).
  */
-export function bomCodes(d: CadDoc, rows: BomRow[], env: Pick<AsmEnv, "partOf">): { code: string; text: string }[] {
+export function bomCodes(d: CadDoc, rows: BomRow[], env: Pick<AsmEnv, "partOf" | "asmOf">): { code: string; text: string }[] {
   const out: { code: string; text: string }[] = [];
-  for (const s of staleCopies(d, env.partOf)) out.push({ code: "asm.stale-copy", text: staleCopyText(s) });
+  for (const s of staleCopies(d, env.partOf, env.asmOf)) out.push({ code: "asm.stale-copy", text: staleCopyText(s) });
   for (const w of bomWarnings(rows, staleHints(d, env.partOf))) out.push({ code: "bom.make-incomplete", text: w });
   // díl s označením materiálu jiné třídy, než podle které se počítá hmotnost v kusovníku (22g, kolo 7b)
   for (const x of materialConflictLines(d)) out.push({ code: "material.class-conflict", text: x.text });
@@ -1278,12 +1375,32 @@ export function bomCodes(d: CadDoc, rows: BomRow[], env: Pick<AsmEnv, "partOf">)
  * (`remapAsmRefs`), plocha, kterou nejde jednoznačně najít, je ztracená reference (✗ mate.lost), a vazby se přepočítají.
  */
 async function refreshCmd(d: CadDoc, cmd: Extract<AsmCmd, { k: "refresh" }>, env: AsmEnv, log: string[], resolve: (doc: CadDoc) => ReturnType<typeof solveAsm>): Promise<AsmResult> {
-  const done = (doc: CadDoc, changed: boolean, extra: Partial<AsmResult> = {}): AsmResult => ({ doc, log, changed, ...extra });
+  const done = (doc: CadDoc, changed: boolean, extra: Partial<AsmResult> = {}): AsmResult => {
+    // Q26-11: souhrnný ⚠ „v sestavě je konflikt vazeb“ nese kód mate.conflict (dřív msg.warn bez kódu)
+    const conflictLine = tr("⚠ v sestavě je konflikt vazeb – sestava vazby");
+    const lineCodes = { ...(log.includes(conflictLine) ? { [conflictLine]: "mate.conflict" } : {}), ...extra.lineCodes };
+    return { doc, log, changed, ...extra, ...(Object.keys(lineCodes).length ? { lineCodes } : {}) };
+  };
+  if (cmd.auto !== undefined) {
+    // vlna 27 (MG27-05): volba patří sestavě (uloží se s ní); výchozí stav = jen upozornit
+    log.push(cmd.auto ? tr("✓ sestava „{0}“ převezme změny otevřených dílů a podsestav sama – jen u kopií, které nejsou upravené v sestavě", d.name) : tr("✓ sestava „{0}“ na změny dílů a podsestav jen upozorní (sestava obnovit vše je převezme)", d.name));
+    const { autoRefresh: _a, ...rest } = d;
+    void _a;
+    d = cmd.auto ? { ...rest, autoRefresh: true } : rest;
+    if (!cmd.auto) return done(d, true);
+    const own = env.partOf ? staleCopies(d, env.partOf, env.asmOf).filter((x) => !x.local.length && !x.legacy).map((x) => `#${x.index + 1}`) : [];
+    if (!own.length) return done(d, true);
+    cmd = { ...cmd, comps: own };
+  }
   if (!env.partOf) throw new Error(tr("sestava obnovit: díly v záložkách nejsou dostupné"));
   const comps = d.components ?? [];
-  const ids = cmd.comps === "all" ? comps.filter((c) => c.source.kind === "part").map((c) => c.id) : cmd.comps.map((r) => findComp(d, r).id);
-  const plan = refreshPlan(d, ids, env.partOf, { metaOnly: cmd.metaOnly });
+  // R26-05: „vše“ zahrnuje i podsestavy změněné ve své kartě nebo se změněným dílem uvnitř
+  const subs = new Set(cmd.comps === "all" && env.asmOf && !cmd.metaOnly ? staleCopies(d, env.partOf, env.asmOf).filter((x) => x.comp.source.kind === "asm").map((x) => x.comp.id) : []);
+  const ids = cmd.comps === "all" ? comps.filter((c) => c.source.kind === "part" || subs.has(c.id)).map((c) => c.id) : cmd.comps.map((r) => findComp(d, r).id);
+  const plan = refreshPlan(d, ids, env.partOf, { metaOnly: cmd.metaOnly, named: cmd.comps !== "all" && cmd.auto === undefined, ...(env.asmOf ? { asmOf: env.asmOf } : {}) });
   for (const x of plan.skipped) log.push(tr("ℹ „{0}“ se neobnovuje: {1}", x.name, x.why));
+  if (cmd.comps === "all" && env.asmOf)
+    for (const [i, c] of comps.entries()) if (!cmd.metaOnly && sameNameSub(c, env.asmOf)) log.push(tr("ℹ podsestava „{0}“ nemá záznam, ze které sestavy vznikla (starší soubor); otevřená sestava stejného názvu se liší – převzít ji: sestava obnovit {1}", c.name, c.alias ? `"${c.alias}"` : `#${i + 1}`));
   const changed = plan.done.filter((x) => x.fields.length || x.geometry);
   for (const x of plan.done) {
     if (!x.fields.length && !x.geometry) log.push(tr("✓ komponenta „{0}“ už odpovídá dílu v záložce", x.name));

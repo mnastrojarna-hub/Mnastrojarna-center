@@ -35,7 +35,7 @@ import type { ManagedUser, MailboxOption } from "./types";
 const users: ManagedUser[] = [
   {
     id: "u-admin", email: "sef@mnastrojarna.cz", fullName: "Jan Šéf", role: "super_admin", active: true, aiAccess: false,
-    phone: "+420 777 000 111", position: "jednatel", commissionPercent: 0, lastSeenAt: new Date().toISOString(),
+    phone: "+420 677 000 111", position: "jednatel", commissionPercent: 0, lastSeenAt: new Date().toISOString(),
     createdAt: "2026-01-01T00:00:00Z",
   },
   {
@@ -80,15 +80,15 @@ describe("správa uživatelů — render", () => {
   it("3. 11.: kontakt pro obchod a ceny — štítek v seznamu, volba a kandidáti", () => {
     const list: ManagedUser[] = [
       users[0],
-      { ...users[1], id: "u-vit", fullName: "Vít Volný" },
-      { ...users[2], id: "u-dom", fullName: "Dominik Šponer", active: true, salesContactId: "u-vit" },
+      { ...users[1], id: "u-vit", fullName: "Vít Vzorný" },
+      { ...users[2], id: "u-dom", fullName: "Daniel Špejbl", active: true, salesContactId: "u-vit" },
       { ...users[2], id: "u-off", fullName: "Ota Neaktivní", role: "obchodnik", active: false },
       { ...users[2], id: "u-full", fullName: "Petr Plný", active: true, fullAccess: true },
     ];
     const html = render(<UserManagement users={list} mailboxes={mailboxes} currentUserId="u-admin" aiForAll={false} />);
     expect(html.match(/data-sales-contact-chip="/g) ?? []).toHaveLength(1);
     expect(html).toContain('data-sales-contact-chip="u-vit"');
-    expect(html).toContain("obchod a ceny: Vít Volný");
+    expect(html).toContain("obchod a ceny: Vít Vzorný");
     // kandidáti: aktivní s přístupem k cenám, bez sebe; neaktivní jen jako aktuální volba
     expect(salesContactOptions(list, "u-dom", "u-vit").map((o) => o.id)).toEqual(["u-admin", "u-full", "u-vit"]);
     expect(salesContactOptions(list, "u-vit", null).map((o) => o.id)).toEqual(["u-admin", "u-full"]);
@@ -113,7 +113,7 @@ describe("správa uživatelů — render", () => {
   });
   it("smlouva a provize v řádku uživatele", () => {
     const withRule: ManagedUser[] = [{
-      ...users[1], id: "u-vit", fullName: "Vít Volný", commissionPercent: 0,
+      ...users[1], id: "u-vit", fullName: "Vít Vzorný", commissionPercent: 0,
       commissionRules: [{
         id: "r1", ownerId: "u-vit", name: "Dodatek", base: "margin_tiered", basis: "collected", rate: 0,
         tiers: [{ from: 0, to: 500000, rate: 0 }, { from: 500000, to: 1000000, rate: 0.1 }, { from: 1000000, to: 2000000, rate: 0.15 }, { from: 2000000, to: null, rate: 0.2 }],
@@ -128,21 +128,21 @@ describe("správa uživatelů — render", () => {
   it("31. 10.: schvalování nabídek per uživatel — štítek v seznamu, přepínač, zpráva o přepočtu", () => {
     const list: ManagedUser[] = [
       users[0],
-      { ...users[1], id: "u-vit", fullName: "Vít Volný", quoteNeedsApproval: false, canApproveQuotes: true },
-      { ...users[2], id: "u-dom", fullName: "Dominik Šponer", active: true },   // neuvedeno = se schvalováním, neschvaluje
+      { ...users[1], id: "u-vit", fullName: "Vít Vzorný", quoteNeedsApproval: false, canApproveQuotes: true },
+      { ...users[2], id: "u-dom", fullName: "Daniel Špejbl", active: true },   // neuvedeno = se schvalováním, neschvaluje
     ];
     const html = render(<UserManagement users={list} mailboxes={mailboxes} currentUserId="u-admin" aiForAll={false} />);
-    // super admin štítek nemá; Volný bez schválení + „schvaluje nabídky"; Šponer „nabídky se schválením"
+    // super admin štítek nemá; Vzorný bez schválení + „schvaluje nabídky"; Špejbl „nabídky se schválením"
     expect(html.match(/data-quote-approval="/g) ?? []).toHaveLength(2);
     expect(html).toContain('data-quote-approval="off"');
     expect(html).toContain("nabídky bez schválení");
     expect(html).toContain('data-quote-approval="on"');
     expect(html).toContain("nabídky se schválením");
-    // 31. 10.: štítek schvalovatele jen u Volného (super admin schvaluje vždy — štítek nepotřebuje)
+    // 31. 10.: štítek schvalovatele jen u Vzorného (super admin schvaluje vždy — štítek nepotřebuje)
     expect(html.match(/data-quote-approver="on"/g) ?? []).toHaveLength(1);
     expect(html).toContain("schvaluje nabídky");
-    expect(html.indexOf("schvaluje nabídky")).toBeGreaterThan(html.indexOf("Vít Volný"));
-    expect(html.indexOf("schvaluje nabídky")).toBeLessThan(html.indexOf("Dominik Šponer"));
+    expect(html.indexOf("schvaluje nabídky")).toBeGreaterThan(html.indexOf("Vít Vzorný"));
+    expect(html.indexOf("schvaluje nabídky")).toBeLessThan(html.indexOf("Daniel Špejbl"));
 
     const approverOn = render(<QuoteApproverToggle id="a1" checked onChange={() => {}} superAdmin={false} changedBy="Jan Šéf" changedAt="2026-10-31T09:00:00Z" />);
     expect(approverOn).toContain("Smí schvalovat nabídky ostatních");

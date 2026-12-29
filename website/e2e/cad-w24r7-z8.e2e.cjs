@@ -3,10 +3,10 @@
 //     „délka Vysunutí 1 – X 50“ a „šířka Vysunutí 1 – Y 30“ (velikost) i polohami a dnem; „Doplnit vše“ (= dokótovat) → n/n.
 //  2. kóta MYŠÍ (nástroj Kóta, klik na hranu kapsy): délka 50 zmizí z „Co chybí“, poloha X 20 zůstane; „Doplnit vše“ → n/n
 //     a délku podruhé nekótuje.
-//  3. textová cesta window.mncad (stejné jádro jako CLI / HTTP): drážka – „šířka drážky“ ✗ → dokótovat ✓; obecný obrys –
+//  3. textová cesta window.mcad (stejné jádro jako CLI / HTTP): drážka – „šířka drážky“ ✗ → dokótovat ✓; obecný obrys –
 //     „délka obrysu“ ✗ → dokótovat ✓; průchozí výřez bez položky dna; návod (schema-pro-ai.md) popisuje položky kapes.
 // Spuštění: E2E_BASE=http://localhost:3789 node e2e/cad-w24r7-z8.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -22,11 +22,11 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3789').replace(/\/$/, ''
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e && e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
   const closeDrawing = async () => {
     await p.locator('[data-drawing-workspace] header button', { hasText: /^Zavřít$/ }).first().click().catch(() => {});
@@ -131,7 +131,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3789').replace(/\/$/, ''
     await closeDrawing();
   });
 
-  // ═════════════ 3. textová cesta (window.mncad) ═════════════
+  // ═════════════ 3. textová cesta (window.mcad) ═════════════
   await step('text-drazka-obrys-vyrez', async () => {
     const SL = 'nový díl "Deska Z8c"\nkvádr 120 80 20\nskica XY odsazení 20: drážka 40 10 v 50 40\nvysunout 6 odebrat obráceně\nvýkres A3 na šířku pohledy přední,horní\nkótovat nic\n';
     const s0 = String(await run(SL + 'výkres kontrola úplnosti'));

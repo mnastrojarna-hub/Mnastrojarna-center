@@ -456,7 +456,7 @@ function buildRange(inp: MotorInput, o: { id: string; mate: string; abs: boolean
  * Upozornění k motoru: kód registru (engine/codes.ts), `args` = argumenty krátkého textu registru (nejvýš tři), `text` = celá věta
  * v aktuálním jazyce (s návodem, jak zadání opravit) – protokol i panel vypisují `text`.
  */
-export type MotorNote = { code: "motion.duration-extended" | "motion.duration-set" | "motion.motor-short" | "motion.start-jump" | "motion.gap-negative" | "motion.end-unused"; args: (string | number)[]; text: string };
+export type MotorNote = { code: "motion.duration-extended" | "motion.duration-set" | "motion.motor-short" | "motion.start-jump" | "motion.gap-negative" | "motion.end-unused" | "motion.unsupported" | "motion.left-envelope" | "motion.step-coarse" | "motion.energy-drift"; args: (string | number)[]; text: string };
 
 /**
  * Délka studie po zadání motoru `mo` (už vloženého do `study.motors` na pozici `index`). Rozsah × rychlost: doba jízdy
@@ -589,7 +589,9 @@ export function motorNotes(study: Pick<MotionStudy, "motors" | "duration" | "col
     }
     if (abs && m.type === "distance" && !m.flip && !study.collisions) {
       const lo = Math.min(s.start, s.endAt, s.end ?? s.endAt);
-      if (lo < -1e-9) out.push({ code: "motion.gap-negative", args: [i + 1, label(m), motorNum(lo)], text: tr("motor {0}: hodnota vazby „{1}“ klesne pod nulu ({2} mm) – plochy vazby se prostoupí a díly do sebe mohou vnikat; kolize se v této studii nekontrolují (pohyb kolize)", i + 1, label(m), motorNum(lo)) });
+      // celý zdvih v záporných hodnotách = plochy s opačnou normálou, vazba měří na druhou stranu; prostup hlásí jen přechod přes nulu
+      const hi = Math.max(s.start, s.endAt, s.end ?? s.endAt);
+      if (lo < -1e-9 && !(hi < -1e-9 && s.start < -1e-9)) out.push({ code: "motion.gap-negative", args: [i + 1, label(m), motorNum(lo)], text: tr("motor {0}: hodnota vazby „{1}“ klesne pod nulu ({2} mm) – plochy vazby se prostoupí a díly do sebe mohou vnikat; kolize se v této studii nekontrolují (pohyb kolize)", i + 1, label(m), motorNum(lo)) });
     }
   });
   return out;

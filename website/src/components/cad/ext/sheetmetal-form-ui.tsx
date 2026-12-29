@@ -4,8 +4,10 @@
  * UI tvářecích nástrojů plechu a křížového zlomu: ikony, formuláře (plocha, body umístění klikem i číselně, parametry
  * s živou kontrolou rozměrů), klik do modelu = plocha + bod umístění, výzva v řádku příkazů.
  */
+import { numList } from "@/cad/w26gui/num-list";
 import { numText } from "../w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { tr } from "@/cad/i18n";
+import { parseCoords } from "@/cad/w26pohyb/decimal-text";
 import { useEffect, useMemo, useState } from "react";
 import { cad } from "@/cad/client";
 import { getExt, type ExtParam } from "@/cad/ext/registry";
@@ -17,6 +19,7 @@ import { RefField } from "../ref-field";
 import type { Ref } from "@/cad/refs";
 import { registerIcon } from "./icons";
 import { registerExtUi, type ExtFormProps } from "./registry";
+import { noteBug, quiet } from "@/cad/w28hlaseni/quiet";
 
 // ---------- ikony ----------
 registerIcon("sheet-louvre", <><path d="M3 18h18" /><path d="M5 18c1-5 5-8 14-8" /><path d="M19 10v3" /></>);
@@ -34,7 +37,7 @@ const fmt = (n: number) => String(r2(n)).replace(".", ",");
 
 /** Rovina vybrané plochy (pro rozvin v UI bez jádra) – uloží se k prvku jako `faceGeom`. */
 async function faceGeomOf(index: number): Promise<{ origin: Vec3; normal: Vec3; face: number } | string> {
-  const info = await cad.face(index).catch(() => null);
+  const info = await cad.face(index).catch((bug0) => quiet(bug0, "sheetmetal-form-ui.info", null));
   if (!info) return tr("Plochu {0} se nepodařilo načíst.", index + 1);
   if (!info.planar) return tr("Tvářecí nástroj i křížový zlom se umisťují na rovinnou plochu plechu (plocha {0} není rovinná).", index + 1);
   return { origin: info.origin, normal: info.normal, face: index };
@@ -68,12 +71,14 @@ function PointsEditor({ value, onChange }: { value: number[][]; onChange: (v: nu
     onChange(value.map((p, j) => (j === i ? p.map((x, kk) => (kk === k ? n : x)) : p)));
   };
   const applyText = () => {
-    const pts = text
+    const read = text
       .split(/[;\n]/)
       .map((s) => s.trim())
       .filter(Boolean)
-      .map((s) => s.split(/[\s,]+(?=[-+\d.])/).map((x) => Number(x.replace(",", "."))));
-    // „10,5 20“ = desetinná čárka; čísla oddělená mezerou
+      .map((s) => parseCoords(s)); // AU26-15: „10,5 20“ = desetinná čárka (dřív se rozdělila na 10 · 5 · 20)
+    const wrong = read.find((r) => !r.ok);
+    if (wrong && !wrong.ok) return setErr(wrong.error);
+    const pts = read.map((r) => (r.ok ? r.v : []));
     const ok = pts.every((p) => (p.length === 2 || p.length === 3) && p.every(Number.isFinite));
     if (!pts.length || !ok) return setErr(tr("Zadejte body jako „x y; x y“ nebo „x y z; …“ (mm)."));
     setErr(null);
@@ -229,7 +234,8 @@ function CrossBreakForm({ f, doc, onChange }: ExtFormProps) {
 const pointsOf = (f: ExtF): number[][] => {
   try {
     return formPoints(f.data?.points);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "sheetmetal-form-ui.pointsOf");
     return [];
   }
 };

@@ -265,9 +265,9 @@ describe("K8 – původ D1: soubor z disku ⚠, ne ✗; úprava agentem ✗; JSO
     return { ...d, drawings: [{ ...s, annotations: [...s.annotations.map((a) => ({ ...a, by: undefined })), ...notes] }] } as unknown as CadDoc;
   };
   it("h1: `--open`/`otevřít` archivního výkresu se 7 poznámkami → ⚠ drawing.notes-loaded, export PDF proběhne, žádné ✓", async () => {
-    inputs = { "archiv.mncad": new TextEncoder().encode(JSON.stringify(await legacy())) };
+    inputs = { "archiv.mcad": new TextEncoder().encode(JSON.stringify(await legacy())) };
     const ws = new MemoryWorkspace();
-    const r = await run(ws, ['otevřít "archiv.mncad"', "výkres export pdf"]);
+    const r = await run(ws, ['otevřít "archiv.mcad"', "výkres export pdf"]);
     expect(errs(r)).toEqual([]);
     expect(warns(r)).toContain("drawing.notes-loaded");
     expect(out(".pdf").length).toBe(1);
@@ -279,9 +279,9 @@ describe("K8 – původ D1: soubor z disku ⚠, ne ✗; úprava agentem ✗; JSO
     const d = await legacy();
     const forged = { ...d, drawings: d.drawings!.map((s) => ({ ...s, annotations: s.annotations.map((a) => ({ ...a, by: "user" })) })) };
     expect(stampAgentNotes(forged as CadDoc, "loaded").drawings![0].annotations.every((a) => a.by === "loaded")).toBe(true);
-    inputs = { "archiv.mncad": new TextEncoder().encode(JSON.stringify(forged)) };
+    inputs = { "archiv.mcad": new TextEncoder().encode(JSON.stringify(forged)) };
     const ws = new MemoryWorkspace();
-    const r = await run(ws, ['otevřít "archiv.mncad"', 'výkres značka text "Leštit" v 30 60']);
+    const r = await run(ws, ['otevřít "archiv.mcad"', 'výkres značka text "Leštit" v 30 60']);
     expect(errs(r)).toContain("drawing.notes-limit");
   }, 120000);
   it("JSON dokument na řádku skriptu (agent v tomto běhu) se 7 poznámkami = ✗ a export odmítnut", async () => {

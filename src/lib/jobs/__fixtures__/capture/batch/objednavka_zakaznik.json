@@ -4,15 +4,15 @@
   "documentNumber": "PO-E2E-4471",
   "documentDate": "2026-10-21",
   "customer": {
-    "name": "STROJMETAL, a. s.",
-    "ico": "45274649",
-    "dic": "CZ45274649",
+    "name": "FIKTOMETAL, a. s.",
+    "ico": "99100649",
+    "dic": "CZ99100649",
     "street": "Průmyslová 124",
     "city": "Kladno",
     "zip": "272 01",
     "country": "CZ",
-    "email": "dvorak@strojmetal.cz",
-    "phone": "+420 603 111 222",
+    "email": "dvorak@fiktometal.test",
+    "phone": "+420 609 111 222",
     "contactPerson": "Ing. Jan Dvořák"
   },
   "supplier": {
@@ -64,7 +64,7 @@
   "paymentTerms": "30 dní",
   "deliveryTerms": "",
   "note": "",
-  "summary": "Objednávka PO-E2E-4471 od Strojmetal na 2 položky (4711-02, 4711-03).",
+  "summary": "Objednávka PO-E2E-4471 od Fiktometal na 2 položky (4711-02, 4711-03).",
   "confidence": 0.92,
   "needsClarification": []
 }

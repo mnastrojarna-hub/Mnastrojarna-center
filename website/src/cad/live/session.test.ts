@@ -420,8 +420,9 @@ describe("živá relace – paměťový přenos", () => {
     expect(got.find((g) => g.at === "B" && (g.c as { t: string }).t === "give")).toMatchObject({ from: A.me, c: { to: B.me } });
     expect(got.find((g) => g.at === "C" && (g.c as { t: string }).t === "pt")).toMatchObject({ c: { p: [1, 2, 3], s: [0.5, 0.25], tab: "t1" } });
     // po drátě žádný text řídicí zprávy
-    expect(wire.join("").includes("give")).toBe(false);
-    expect(wire.join("").includes("ask")).toBe(false);
+    // hledá se slovo v uvozovkách JSON: samotné „ask“ se v náhodném šifrovaném textu (base64) občas objeví samo
+    expect(wire.join("")).not.toMatch(/"give\\?"/);
+    expect(wire.join("")).not.toMatch(/"ask\\?"/);
     await room.leave();
   });
 

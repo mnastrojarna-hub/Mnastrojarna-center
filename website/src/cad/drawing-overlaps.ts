@@ -22,10 +22,12 @@ import { tr } from "./i18n";
 import type { Vec2 } from "./types";
 import { dimTextCrossings } from "./drawing-overlaps-dim";
 import { textOverlapTip } from "./w25mcpx/overlap-tip";
+import { spreadHits } from "./w27vykres/spread";
 import { allElementOverlaps } from "./w25pravda18/overlap-all";
+import { calloutsOnHatch, calloutTextHits, hiddenLeaders, unitId } from "./w27vykres/callout-hits";
 
-export type OverlapKind = "balloon-balloon" | "balloon-text" | "balloon-table" | "balloon-frame" | "balloon-geometry" | "leader-balloon" | "leader-anchor" | "leader-dim" | "text-text" | "text-geometry" | "text-axis" | "table-geometry" | "text-frame" | "table-frame" | "text-dim" | "text-ext" | "mark-dim";
-export const OVERLAP_KINDS: OverlapKind[] = ["balloon-balloon", "balloon-text", "balloon-table", "balloon-frame", "balloon-geometry", "leader-balloon", "leader-anchor", "leader-dim", "text-text", "text-geometry", "text-axis", "table-geometry", "text-frame", "table-frame", "text-dim", "text-ext", "mark-dim"];
+export type OverlapKind = "balloon-balloon" | "balloon-text" | "balloon-table" | "balloon-frame" | "balloon-geometry" | "leader-balloon" | "leader-anchor" | "leader-dim" | "text-text" | "text-geometry" | "text-axis" | "table-geometry" | "text-frame" | "table-frame" | "text-dim" | "text-ext" | "leader-hidden" | "mark-dim" | "view-view" | "dim-view" | "mark-view" | "mark-mark";
+export const OVERLAP_KINDS: OverlapKind[] = ["balloon-balloon", "balloon-text", "balloon-table", "balloon-frame", "balloon-geometry", "leader-balloon", "leader-anchor", "leader-dim", "text-text", "text-geometry", "text-axis", "table-geometry", "text-frame", "table-frame", "text-dim", "text-ext", "leader-hidden", "mark-dim", "view-view", "dim-view", "mark-view", "mark-mark"];
 /** odkazová čára vede blíž než toto ke kotvě jiné pozice → nejde poznat, ke které komponentě patří [mm listu] */
 export const LEADER_ANCHOR_GAP = 1;
 export type OverlapHit = { kind: OverlapKind; /** obdélník místa na listu [x0, y0, x1, y1] (mm, y dolů) */ at: [number, number, number, number]; /** co se překrývá (číslo pozice, text) */ what: string };
@@ -86,6 +88,8 @@ function axisSegs(polys: DrawingResult["polys"]): { a: Vec2; b: Vec2; box: Box }
   }
   return out;
 }
+/** čára řezu A–A (vlna 26) – text kóty se jí vyhýbá jako ose */
+const cutSegs = (polys: DrawingResult["polys"]) => axisSegs(polys.filter((p) => p.layer === "cut").map((p) => ({ ...p, layer: "center" as const })));
 const axisHit = (segs: readonly { a: Vec2; b: Vec2; box: Box }[], g: Box) => segs.some((x) => x.box[0] <= g[2] && x.box[2] >= g[0] && x.box[1] <= g[3] && x.box[3] >= g[1] && segInBox(x.a, x.b, g));
 
 /** vzdálenost bodu `c` od úsečky ab a parametr nejbližšího bodu (0 = a, 1 = b) */
@@ -134,8 +138,20 @@ function frameMarks(polys: DrawingResult["polys"], fr: Box): [Vec2, Vec2][] {
   return marks;
 }
 
+/** kreslený znak (↧ ⌴ ⌵) stojí v mezeře mezi dvěma kusy téhož popisu – hrana skrz něj je také překryv (vlna 26) */
+function symbolGap(t: DText, texts: readonly DText[]): Box | null {
+  if (!t.u?.startsWith("callout:") || t.rotate) return null;
+  const b = textBox(t);
+  for (const x of texts) {
+    if (x === t || x.u !== t.u || x.y !== t.y || x.size !== t.size || x.rotate) continue;
+    const d = textBox(x)[0] - b[2];
+    if (d > 0.5 && d < 6) return [b[2], b[1] + 0.35, textBox(x)[0], b[3] - 0.35];
+  }
+  return null;
+}
+
 /** Překryvy na hotovém listu (výsledek jádra po `withAnnotations`). */
-export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect" | "zones">): SheetOverlaps {
+export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect" | "zones"> & Partial<Pick<DrawingResult, "views" | "details" | "isoRect" | "marks" | "dimView">>): SheetOverlaps {
   const hits: OverlapHit[] = [];
   const push = (kind: OverlapKind, at: Box, what: string) => hits.push({ kind, at: at.map((v) => Math.round(v * 10) / 10) as Box, what });
   const balloons = (res.balloons ?? []).filter((b) => b.a && b.r);
@@ -144,10 +160,12 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
   // geometrie pohledů: viditelné hrany (pravoúhlé pohledy) a tenké čáry izometrie, mimo tabulky a razítko
   const geo = new SegIndex();
   for (const p of res.polys) {
-    if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin")) continue;
+    if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin" && !p.rev)) continue;
     for (let i = 0; i + 1 < p.pts.length; i++) geo.add(p.pts[i], p.pts[i + 1]);
   }
   const axes = axisSegs(res.polys);
+  // čára řezu A–A × texty (vlna 26) – mimo její vlastní písmena
+  const cuts = cutSegs(res.polys);
   const inTable = (b: Box) => tables.some((t) => inside(shrink(b, 0.3), t.box));
   const isBalloonText = (t: DText) => balloons.some((b) => Math.abs(t.x - b.x) < 0.01 && Math.abs(t.y - (b.y + 1.3)) < 0.01 && t.s === String(b.pos));
   // texty listu mimo tabulky (kóty, poznámky, popisky pohledů, odkazy děr …) bez čísel pozic
@@ -217,11 +235,14 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
     const a = shrink(texts[i].box, 0.25);
     for (let j = i + 1; j < texts.length; j++) {
       const b = shrink(texts[j].box, 0.25);
+      // úchylky „+0,015 / 0“ těsně za vlastním popiskem (šířka popisku je tu odhad, ne skutečné písmo)
+      if (texts[i].t.u && texts[i].t.u === texts[j].t.u && [texts[i].t, texts[j].t].some((q) => q.size === 2.2)) continue;
       if (hit(a, b)) push("text-text", union(texts[i].box, texts[j].box), `„${texts[i].t.s}“ × „${texts[j].t.s}“`);
     }
     const g = shrink(texts[i].box, 0.35);
-    if (geo.near(g).some(([p, q]) => segInBox(p, q, g))) push("text-geometry", texts[i].box, `„${texts[i].t.s}“`);
-    else if (axisHit(axes, g)) push("text-axis", texts[i].box, `„${texts[i].t.s}“`);
+    const gap = symbolGap(texts[i].t, res.texts);
+    if (geo.near(g).some(([p, q]) => segInBox(p, q, g)) || (gap && geo.near(gap).some(([p, q]) => segInBox(p, q, gap)))) push("text-geometry", texts[i].box, `„${texts[i].t.s}“`);
+    else if (axisHit(axes, g) || (!(texts[i].t.bold && /^[A-Z]$/.test(texts[i].t.s)) && axisHit(cuts, g))) push("text-axis", texts[i].box, `„${texts[i].t.s}“`);
     if (frame) {
       const tb = texts[i].box;
       const out = !inside(shrink(tb, 0.3), frame);
@@ -236,6 +257,10 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
     const id = h.by.slice(h.by.indexOf(":") + 1);
     push("text-dim", h.at, `„${h.text.s}“ × ${h.arrow ? tr("šipka kóty {0}", id) : tr("čára kóty {0}", id)}`);
   }
+  // ---- text popisu s odkazem × čára / šipka jiné kóty nebo popisu, odkaz na skrytou hranu, kterou jiný pohled ukazuje
+  for (const h of calloutTextHits(res)) if (!inTable(h.at)) push("text-dim", h.at, `„${h.text.s}“ × ${h.arrow ? tr("šipka kóty {0}", unitId(h.by)) : tr("čára kóty {0}", unitId(h.by))}`);
+  for (const h of calloutsOnHatch(res)) if (!inTable(h.at) && !hits.some((x) => x.kind === "text-geometry" && x.what === `„${h.text.s}“`)) push("text-geometry", h.at, `„${h.text.s}“`);
+  for (const h of hiddenLeaders(res)) push("leader-hidden", h.at, `„${h.text}“`);
   // ---- úchylka / text kóty × vlastní vynášecí čára, značky (drsnost, GD&T, základna, svar) × kóty – kolo 18 NS18-03
   for (const h of allElementOverlaps(res)) if (!inTable(h.at)) push(h.kind, h.at, h.what);
   // ---- tabulky × geometrie pohledů
@@ -252,6 +277,8 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
       for (const b of balloons) if (segmentHitsCircle(p, q, [b.x, b.y], R(b) - 0.2)) push("balloon-frame", bbox(b), String(b.pos));
     }
   }
+  // ---- pohledy přes sebe, kóta přes cizí pohled, značky přes cokoli (vlna 27, w27vykres/spread.ts)
+  if (res.views || res.marks) hits.push(...spreadHits(res, hits));
   const byKind: Partial<Record<OverlapKind, number>> = {};
   for (const h of hits) byKind[h.kind] = (byKind[h.kind] ?? 0) + 1;
   return { total: hits.length, byKind, hits, crossings, balloons: balloons.length };
@@ -276,7 +303,12 @@ export function overlapKindText(k: OverlapKind): string {
     case "table-frame": return tr("tabulka × rám");
     case "text-dim": return tr("text kóty × čára jiné kóty");
     case "text-ext": return tr("text kóty × vlastní vynášecí čára");
+    case "leader-hidden": return tr("odkaz na skrytou hranu, viditelnou v jiném pohledu");
     case "mark-dim": return tr("značka × kóta");
+    case "view-view": return tr("pohled × pohled");
+    case "dim-view": return tr("kóta × jiný pohled");
+    case "mark-view": return tr("značka × pohled");
+    case "mark-mark": return tr("značka × značka nebo text");
   }
 }
 
@@ -307,6 +339,9 @@ export function overlapAdvice(o: SheetOverlaps): string {
   if (k["table-geometry"] && (tg.has("bom") || !tg.size)) tips.push(tr("kusovník ve sloupcích nebo na samostatném listu (výkres kusovník sloupce | list)"));
   for (const t of new Set([...tf, ...tg])) if (t !== "bom") tips.push(tableTip(t, tg.has(t)));
   if (k["text-text"] || k["text-geometry"] || k["text-axis"] || k["text-frame"] || k["text-dim"] || k["text-ext"] || k["mark-dim"]) tips.push(textOverlapTip()); // vlna 25 kolo 12 (mcpx): jen úpravy, které výkres upravit u daného druhu přijme
+  if (k["leader-hidden"]) tips.push(tr("popis do pohledu, kde je hrana vidět: výkres dokótovat"));
+  if (k["view-view"] || k["dim-view"]) tips.push(tr("pohledy přes sebe: výkres uspořádat, menší měřítko nebo větší formát (výkres auto)"));
+  if (k["mark-view"] || k["mark-mark"]) tips.push(tr("značky na volné místo: výkres uspořádat"));
   return tips.join("; ");
 }
 
@@ -356,10 +391,10 @@ export class OverlapProbe {
   /** čáry a šipky kót kontextu (text nové kóty přes ně = překryv „text kóty × čára jiné kóty“, R4O1-12) */
   private readonly dimPolys: DrawingResult["polys"];
   constructor(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect">) {
-    this.axes = axisSegs(res.polys);
+    this.axes = [...axisSegs(res.polys), ...cutSegs(res.polys)];
     this.dimPolys = res.polys.filter((p) => p.layer === "dim" && !p.img);
     for (const p of res.polys) {
-      if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin")) continue;
+      if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin" && !p.rev)) continue;
       for (let i = 0; i + 1 < p.pts.length; i++) this.geo.add(p.pts[i], p.pts[i + 1]);
     }
     this.tables = (res.tables ?? []).map(rbox);
@@ -376,8 +411,9 @@ export class OverlapProbe {
       const box = textBox(t) as Box;
       const a = shrink(box, 0.25);
       const g = shrink(box, 0.35);
+      const gap = symbolGap(t, texts);
       if (this.boxes.some((b) => hit(a, shrink(b, 0.25)))) n++;
-      else if (this.geo.near(g).some(([p, q]) => segInBox(p, q, g))) n++;
+      else if (this.geo.near(g).some(([p, q]) => segInBox(p, q, g)) || (gap && this.geo.near(gap).some(([p, q]) => segInBox(p, q, gap)))) n++;
       else if (axisHit(this.axes, g)) n++; // středová čára přes text (vd1 – R4O1-13)
       else if (this.tables.some((b) => hit(g, b)) || this.balloons.some((b) => hit(g, b))) n++;
       else if (this.frame && !inside(shrink(box, 0.3), this.frame)) n++;

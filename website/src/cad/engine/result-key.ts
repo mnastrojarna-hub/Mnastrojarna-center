@@ -25,6 +25,7 @@ import type { MateStatus } from "../mates";
 import type { CadDoc } from "../types";
 import type { DocKey, Workspace } from "./workspace";
 import { shapeMemo } from "../doc-shape";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** druh uloženého výsledku */
 export type ResultKind = "clash" | "mates" | "measure" | "compare" | "motion" | "inspect" | "overlay";
@@ -133,12 +134,21 @@ function compIds(comps: readonly { id: string; source: { kind: string; doc?: Cad
  * `geometrySig` (s id – přísnější: jiná id = „neplatí“, slabší tvrzení), revize je jen k zobrazení a záznamům (soubor, export,
  * řádky F a D, PDF), kde musí být stejná pro tentýž model v prohlížeči i v CLI.
  */
-export function revisionSig(doc: CadDoc): string {
+export function revisionSig(doc: CadDoc, leaves?: readonly Leaf[]): string {
   if (doc.kind === "assembly") {
     const ids = compIds(doc.components, new Map());
     const q = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
-    const leaves = flattenLeaves(doc).map((l) => [l.id, l.comp.source.kind === "part" ? partRevSig(l.comp.source.doc) : l.key, l.hidden ? 1 : 0, l.matrix.map(q)]);
-    return `asm:${canonJson(leaves, ids)}`;
+    const rows = (leaves ?? flattenLeaves(doc)).map((l) => [l.id, l.comp.source.kind === "part" ? partRevSig(l.comp.source.doc) : l.key, l.hidden ? 1 : 0, l.matrix.map(q)] as const);
+    // id, které může být kusem čísla („12“, „1e-7“), se hledá v celém textu; jinak stačí cesta a klíč – čísla matic se
+    // neprohledávají (VE28-02: u 30 000 výskytů většina času), výsledný řetězec je týž
+    if ([...ids.keys()].some((k) => /^[-0-9e]+$/i.test(k) || k === "null")) return `asm:${canonJson(rows, ids)}`;
+    const parts = new Map<string, string>();
+    const canon = (s: string) => {
+      let r = parts.get(s);
+      if (r === undefined) parts.set(s, (r = canonJson(s, ids)));
+      return r;
+    };
+    return `asm:[${rows.map(([id, key, h, m]) => `[${canonJson(id, ids)},${canon(key)},${h},${JSON.stringify(m)}]`).join(",")}]`;
   }
   if (doc.kind === "draft") {
     const dr = doc.draft ?? null;
@@ -147,9 +157,9 @@ export function revisionSig(doc: CadDoc): string {
   return `part:${partRevSig(doc)}`;
 }
 
-/** krátká revize modelu k zobrazení: `r·` + 6 šestnáctkových znaků otisku `revisionSig` (stejný model = stejná revize všude) */
-export function modelRev(doc: CadDoc): string {
-  return revOf(revisionSig(doc));
+/** krátká revize modelu k zobrazení: `r·` + 6 šestnáctkových znaků otisku `revisionSig` (stejný model = stejná revize všude); `leaves` = už rozložené listy, když je volající má */
+export function modelRev(doc: CadDoc, leaves?: readonly Leaf[]): string {
+  return revOf(revisionSig(doc, leaves));
 }
 /** krátká revize z hotového otisku (když ho volající už má) */
 export const revOf = (sig: string): string => `r·${shortHash(sig)}`;
@@ -312,13 +322,15 @@ export function staleResults(ws: Workspace, key: DocKey, doc: CadDoc): ResultKin
     if ((doc.mates ?? []).length && mateStatusState(ws, key, doc).state === "stale") out.add("mates");
   }
   if (doc.kind !== "draft") {
-    const geo = geometrySig(doc);
-    for (const id of notedResults(ws, key)) if (id.sig !== geo) out.add(id.kind);
+    const noted = [...notedResults(ws, key)];
+    const geo = noted.length ? geometrySig(doc) : ""; // bez uložených výsledků není co porovnávat
+    for (const id of noted) if (id.sig !== geo) out.add(id.kind);
   }
   for (const [kind, probe] of probes) {
     try {
       if (probe(ws, key, doc)) out.add(kind);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "result-key.staleResults");
       /* sonda cizího balíku nesmí shodit stav dokumentu */
     }
   }

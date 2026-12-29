@@ -71,7 +71,7 @@ function systemPrompt(): string {
       "street, city, zip, country, email (adresa odesílatele), phone (telefon z podpisu, ne fax), contactPerson = JMÉNO podepsané osoby (nikdy e-mailová adresa, nikdy oddělení), " +
       `contactPosition = pozice z podpisu. Nikdy sem nedávej naši firmu ${COMPANY.name}. supplier vyplň jen u e-mailu od dodavatele (issuer dodavatel).`,
 
-    "POLOŽKY (items): každý díl, který text zmiňuje — drawingNumber (číslo výkresu / dílu; i když ho text nazývá podle přílohy, např. „dle přiloženého výkresu SDF000637.4“), " +
+    "POLOŽKY (items): každý díl, který text zmiňuje — drawingNumber (číslo výkresu / dílu; i když ho text nazývá podle přílohy, např. „dle přiloženého výkresu VZR900637.4“), " +
       "revision, name (název dílu, pokud ho text uvádí), material, quantity (počet kusů, 0 = text počet neuvádí), unit (ks…), unitPrice (0 = bez ceny), deliveryDate (termín u položky RRRR-MM-DD), " +
       "description (technické požadavky k dílu: tolerance, úprava, atest, balení). Přílohy nečteš — položku k výkresu z přílohy přidej jen tehdy, když ho text zmiňuje nebo udává počet kusů; " +
       "jediný počet kusů v textu u jediné přílohy výkresu patří tomu výkresu. Nic nedomýšlej.",

@@ -2,7 +2,7 @@
  * Vlna 25 kolo 4, stopa state – A13 bod 4: výstupy bez „ (2)“, „ (3)“.
  *  - v jednom běhu jeden soubor na název (file-sink.test.ts), závěr běhu zapíše PDF/STEP pod názvem ze skriptu (runAliasSink);
  *  - mezi běhy: táž revize přepíše (ℹ out.replaced), jiná revize – základní název nese nový soubor, starý se přejmenuje
- *    na „<název> (stará revize r-…)<přípona>“ (ℹ out.superseded) a evidence `.mncad-out.json` to zapíše;
+ *    na „<název> (stará revize r-…)<přípona>“ (ℹ out.superseded) a evidence `.mcad-out.json` to zapíše;
  *  - odložený soubor po přerušeném běhu se příště přejmenuje (recoverPrev).
  */
 import fs from "node:fs";
@@ -16,7 +16,7 @@ import { OUT_MANIFEST, readManifest, staleName } from "../cli/out-revisions";
 
 let tmp: string;
 beforeAll(() => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-rev-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-rev-")));
 });
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

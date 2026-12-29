@@ -5,11 +5,11 @@
 //      změna obdélníku, Zavřít; posuvník šipkou End na konec → vysunutí i díry dopočítané s novou skicou (objem)
 //  03  PC: nový prvek při vráceném posuvníku se vloží na místo posuvníku (nad čáru); Ctrl+Z vrátí, Ctrl+Y zopakuje
 //  04  PC: chybný prvek (✗) – „Vrátit sem“ postaví posuvník těsně nad něj: model platný, prvek označený ↩; Na konec = ✗ zpět
-//  05  PC: export STEP z vráceného modelu = ⚠ (window.mncad.exportFile), .mncad nese polohu posuvníku a po otevření ji obnoví
+//  05  PC: export STEP z vráceného modelu = ⚠ (window.mcad.exportFile), .mcad nese polohu posuvníku a po otevření ji obnoví
 //  06  telefon 390×844: panel historie, posuvník tažený prstem (dotyk CDP) → díry zašedlé, tlačítko Na konec dopočítá
 // Žádná síť mimo 127.0.0.1 / localhost; hlášení na podvržený místní příjem.
 // Spuštění: E2E_BASE=http://127.0.0.1:4100 node e2e/cad-w25-kolo18-rollback.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-kolo18-rollback').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -23,8 +23,8 @@ const HOLE = Math.PI * 25 * 20; // Ø10, hloubka 20
 async function ctxOf(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1400, height: 900 }, ...opts });
   ctx.blocked = [];
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
-  await ctx.route('**/__mncad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
+  await ctx.route('**/__mcad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), async (r) => { ctx.blocked.push(r.request().url()); await r.abort(); });
   return ctx;
 }
@@ -37,17 +37,17 @@ async function openCad(ctx) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText(/Pokračovat v práci/).first();
   if (await cont.isVisible({ timeout: 5000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   await p.waitForTimeout(1200);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
 }
-const idle = async (p) => { await p.waitForTimeout(150); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(250); };
+const idle = async (p) => { await p.waitForTimeout(150); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(250); };
 async function step(name, fn) {
   try { await fn(); } catch (e) { ok(false, `${name}: ${String(e && e.stack || e).slice(0, 500)}`); }
 }
 const MODEL = ['nový díl Deska', 'skica XY: obdélník 100 60', 'vysunout 20', 'díra 10 skrz v 20 0', 'díra 10 skrz v -20 0'].join('\n');
-const run = (p, t) => p.evaluate((x) => window.mncad.run(x), t);
+const run = (p, t) => p.evaluate((x) => window.mcad.run(x), t);
 const volume = async (p) => { const t = await run(p, 'stav'); const m = /objem ([\d\s ,.]+) cm³/.exec(t); return m ? parseFloat(m[1].replace(/[\s ]/g, '').replace(',', '.')) * 1000 : NaN; };
 const rolledRows = (p) => p.$$eval('[data-feature-row]', (rs) => rs.map((r) => `${r.getAttribute('data-feature-name')}:${r.hasAttribute('data-feature-rolled') ? 'R' : '-'}`).join(' '));
 const barAt = (p) => p.$eval('[data-rollbar]', (e) => Number(e.getAttribute('data-rollbar'))).catch(() => -1);
@@ -170,19 +170,19 @@ const longtasks = (p) => p.evaluate(() => { window.__ltpo?.disconnect(); return 
     });
 
     await step('05-export-save', async () => {
-      const step1 = await p.evaluate(() => window.mncad.exportFile('step'));
+      const step1 = await p.evaluate(() => window.mcad.exportFile('step'));
       ok(/posuvníkem stromu/.test(step1.warning || ''), `05: export STEP z vráceného modelu = ⚠ (${(step1.warning || '').slice(0, 140)})`);
-      const m = await p.evaluate(() => window.mncad.exportFile('mncad'));
+      const m = await p.evaluate(() => window.mcad.exportFile('mcad'));
       const json = Buffer.from(m.base64, 'base64').toString('utf8');
       const d = JSON.parse(json);
       const flags = (d.doc ?? d).features.map((f) => (f.rolled ? 1 : 0)).join('');
-      ok(flags === '00001', `05: .mncad nese polohu posuvníku (${flags})`);
+      ok(flags === '00001', `05: .mcad nese polohu posuvníku (${flags})`);
       await run(p, 'strom na konec\nsmazat poslední');
       await idle(p);
       ok(await barAt(p) === 4, '05: posuvník na konci, chybné zaoblení smazáno');
-      await p.evaluate((j) => window.mncad.setDocument(j), json);
+      await p.evaluate((j) => window.mcad.setDocument(j), json);
       await idle(p);
-      ok(await barAt(p) === 4 && /Zaoblení 1:R/.test(await rolledRows(p)), `05: otevřený .mncad obnoví posuvník (${await rolledRows(p)})`);
+      ok(await barAt(p) === 4 && /Zaoblení 1:R/.test(await rolledRows(p)), `05: otevřený .mcad obnoví posuvník (${await rolledRows(p)})`);
       ok(p.errs.length === 0 && ctx.blocked.length === 0, `PC: bez chyb stránky a vnějších požadavků (${p.errs.join('|')} ${ctx.blocked.join(',')})`);
     });
     await ctx.close();

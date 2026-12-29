@@ -9,6 +9,8 @@ import { bodyOp } from "./body";
 import { checkOp } from "../check";
 import { compareOp } from "../compare-text";
 import { clashOp } from "./clash";
+import { dfmOp } from "./dfm";
+import { developOp } from "./develop";
 import { docOp } from "./doc";
 import { draftOp } from "./draft";
 import { drawingOp } from "./drawing";
@@ -21,6 +23,7 @@ import { infoOp } from "./info";
 import { jobOp } from "./job";
 import { handoverOp } from "./handover";
 import { insertOp } from "./insert";
+import { cloudOp } from "./cloud";
 import { issueOp } from "./issue";
 import { libraryOp } from "./library";
 import { measureOp } from "./measure";
@@ -75,10 +78,13 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   info: infoOp,
   strict: strictOp,
   issue: issueOp,
+  cloud: cloudOp,
   reference: referenceOp,
   functional: functionalOp,
   job: jobOp,
   handover: handoverOp,
+  dfm: dfmOp,
+  develop: developOp,
 };
 
 /** zaregistruje obsluhy všech druhů operací (opakované volání je bez účinku) */

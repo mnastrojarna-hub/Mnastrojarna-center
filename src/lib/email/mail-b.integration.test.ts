@@ -64,7 +64,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta B ↔ lokální Supabase + testovací IM
   let srv: Srv;
   let svc: SupabaseClient;
   const TAG = `mailb${Date.now()}`;
-  const DOM = `strojmetal-${TAG}.test`;
+  const DOM = `fiktometal-${TAG}.test`;
   const SUP = `ocel-${TAG}.test`;
   const users: { a?: { id: string; email: string }; w?: { id: string; email: string } } = {};
   let boxId = "";
@@ -188,7 +188,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta B ↔ lokální Supabase + testovací IM
     expect(saved.ok).toBe(true);
     boxId = saved.id!;
     await sync(); // výchozí zprávy schránky (bez zákazníka — nic se nepřiřadí)
-    const { data: c } = await svc.from("customers").insert({ name: `Strojmetal ${TAG}`, email: `nakup@${DOM}`, owner_id: users.a!.id }).select("id").single();
+    const { data: c } = await svc.from("customers").insert({ name: `Fiktometal ${TAG}`, email: `nakup@${DOM}`, owner_id: users.a!.id }).select("id").single();
     customerId = (c as { id: string }).id;
     const { data: s } = await svc.from("suppliers").insert({ name: `Ocel ${TAG}`, email: `obchod@${SUP}` }).select("id").single();
     supplierId = (s as { id: string }).id;
@@ -210,7 +210,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta B ↔ lokální Supabase + testovací IM
     await new Promise((r) => setTimeout(r, 1100));
     srv.addMessage(USER, {
       subject: `Re: Nabídka k zakázce — hřídel ${TAG}`, from: `Jan Dvořák <dvorak@${DOM}>`, inReplyTo: out.message_id, references: out.message_id,
-      body: `Dobrý den,\n\nnabídku akceptujeme, prosím kalit, a 30 ks místo 20.\n\nS pozdravem\nJan Dvořák\nStrojmetal\n\nDne 29. 10. 2026 Adam napsal(a):\n> v příloze nabídka na 20 ks H-200-${TAG}.\n> materiál 1.4301`,
+      body: `Dobrý den,\n\nnabídku akceptujeme, prosím kalit, a 30 ks místo 20.\n\nS pozdravem\nJan Dvořák\nFiktometal\n\nDne 29. 10. 2026 Adam napsal(a):\n> v příloze nabídka na 20 ks H-200-${TAG}.\n> materiál 1.4301`,
     });
     await sync();
     const reply = emailBy(`body_text like 'Dobrý den,%nabídku akceptujeme%'`);

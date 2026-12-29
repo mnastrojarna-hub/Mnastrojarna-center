@@ -1,8 +1,8 @@
 -- ============================================================
--- 20261109120000 — Šponer odesílá cenové nabídky bez schvalování (9. 11.)
--- Majitel: „nově šponer nebude potřebovat schvalovat odesílání cenových nabídek"
+-- 20261109120000 — technolog odesílá cenové nabídky bez schvalování (9. 11.)
+-- Majitel: „nově technolog nebude potřebovat schvalovat odesílání cenových nabídek"
 --
--- Jednorázově (značka quote_approval_sponer_off_v1): Šponer → profiles.quote_needs_approval = false.
+-- Jednorázově (značka quote_approval_sponer_off_v1): technolog → profiles.quote_needs_approval = false.
 -- Trigger trg_profiles_quote_approval_after (20261030200000) hned přepočte jeho NEODESLANÉ čekající nabídky
 -- (navrh_ai / ke_schvaleni bez schválení) → už schválení nepotřebují, může je odeslat sám.
 -- Odeslané, přijaté, zamítnuté a schválené nabídky se nemění. Režim AI nabídek (quote_ai_needs_approval) beze změny.
@@ -24,7 +24,7 @@ begin
   on conflict (key) do nothing
   returning true into v_new;
   if not coalesce(v_new, false) then
-    raise notice 'Šponer bez schvalování nabídek: nastavení už proběhlo dřív — beze změny.';
+    raise notice 'technolog bez schvalování nabídek: nastavení už proběhlo dřív — beze změny.';
     return;
   end if;
   select array_agg(p.id order by p.created_at), string_agg(coalesce(p.full_name, '') || ' <' || coalesce(p.email, '') || '>', ', ')
@@ -40,10 +40,10 @@ begin
     select count(*) into v_after from quotes q
      where q.created_by = v_ids[1] and q.admin_approval_required and q.approved_by is null
        and q.status in ('navrh_ai', 'ke_schvaleni') and q.sent_at is null;
-    raise notice 'Šponer bez schvalování nabídek: % — odesílá sám; % čekajících nabídek už schválení nepotřebuje.',
+    raise notice 'technolog bez schvalování nabídek: % — odesílá sám; % čekajících nabídek už schválení nepotřebuje.',
       v_rows, v_before - v_after;
   else
-    raise notice 'Šponer bez schvalování nabídek: Šponera nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, přepni ve Správě uživatelů.',
+    raise notice 'technolog bez schvalování nabídek: technologa nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, přepni ve Správě uživatelů.',
       coalesce(array_length(v_ids, 1), 0), coalesce(v_rows, '—');
   end if;
 end $$;

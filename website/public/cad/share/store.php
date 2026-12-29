@@ -237,6 +237,7 @@ function mn_json($status, array $data, array $extra = [])
 }
 function mn_fail($status, $error, array $more = [], array $extra = [])
 {
+    if ($status >= 500 && \function_exists('mn_boot_report')) \mn_boot_report($error, ''); // porucha serveru, ne chyba volajícího
     mn_json($status, ['ok' => false, 'error' => $error] + $more, $extra);
 }
 
@@ -671,6 +672,7 @@ function mn_store_body($file, $limit, $offset)
  *   POST ?live=slot&t=<téma>&days=1..10   (hlavička X-Live-Token, tělo application/octet-stream) → {"ok":true,"size"}
  *        první zápis určí token (uloží se jen jeho otisk), další zápisy musí mít stejný – token zná jen ten, kdo smí
  *        zapisovat (zakladatel u obálky, upravující u snímku: odvozený z jejich klíče, nahlížející ho nemá)
+ *        &only=1 = jen přepsat platný slot a jeho platnost neprodloužit; jinak 404 (výsledek skriptu vzdáleného MCP)
  *   POST ?live=slot&t=<téma>&del=1     (X-Live-Token) → smazání
  * Log zpráv tématu je soubor po řádcích (generace po 2 MB, drží se aktuální a předchozí), presence s časem posledního
  * dotazu (bez dotazu 12 s = odešel). Úklid: téma bez dotazu hodinu, sloty po vypršení (mn_gc). Ochrana: stejný původ,
@@ -929,6 +931,13 @@ function mn_live_slot($method)
         fclose($lock);
         mn_json(200, ['ok' => true]);
     }
+    $only = isset($_GET['only']);
+    if ($only && !$m) {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+        @unlink($base . '.slotl');
+        mn_miss_reply(404, 'not_found');
+    }
     $ct = strtolower(trim(explode(';', (string)(isset($_SERVER['CONTENT_TYPE']) ? $_SERVER['CONTENT_TYPE'] : ''))[0]));
     $days = mn_int_param('days');
     $len = isset($_SERVER['CONTENT_LENGTH']) && ctype_digit((string)$_SERVER['CONTENT_LENGTH']) ? (int)$_SERVER['CONTENT_LENGTH'] : -1;
@@ -953,7 +962,7 @@ function mn_live_slot($method)
         mn_fail($n === 0 ? 400 : 413, $n === 0 ? 'empty_body' : 'too_large');
     }
     @rename($tmp, $bin);
-    mn_write_meta($metaFile, ['exp' => $now + $days * 86400, 'tok' => $m ? $m['tok'] : hash('sha256', $tok), 'size' => $n]);
+    mn_write_meta($metaFile, ['exp' => $only ? (int)$m['exp'] : $now + $days * 86400, 'tok' => $m ? $m['tok'] : hash('sha256', $tok), 'size' => $n]);
     flock($lock, LOCK_UN);
     fclose($lock);
     mn_json(200, ['ok' => true, 'size' => $n]);
@@ -979,7 +988,9 @@ function mn_live_gc($now)
             }
             continue;
         }
-        if (substr($f, -5) === '.slot' || substr($f, -6) === '.slotl') continue;
+        if (substr($f, -6) === '.slotl') continue;
+        // slot bez záznamu o platnosti (přerušený zápis) by jinak zůstal navždy
+        if (substr($f, -5) === '.slot' && is_file($p . 'm')) continue;
         $t = @filemtime($p);
         if ($t !== false && $now - $t > MN_LIVE_IDLE) @unlink($p);
     }

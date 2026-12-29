@@ -1,4 +1,4 @@
-// E2E 12. vlny – přejímka po sloučení balíků extr / hole / prim: nástrojařské díly jen přes konzoli (window.mncad.run),
+// E2E 12. vlny – přejímka po sloučení balíků extr / hole / prim: nástrojařské díly jen přes konzoli (window.mcad.run),
 // tak jak je modeluje agent v terénu. Každý krok porovná odebraný objem s analytickou hodnotou (do 0,1 %).
 //  1. střižnice 120 × 80 × 20: otvor střižníku = obdélník 40 × 20 se zaoblením R5 + kružnice Ø16, břit 3 mm a odlehčení 2° ven
 //  2. propad pod střižnicí (podložka 120 × 80 × 30): kanál skloněný o 25° k +X (šikmý hranol, objem = plocha × výška kolmo)
@@ -45,10 +45,10 @@ const obliqueCone = (d, alpha, theta) => { const k = Math.cos(alpha) ** 2 - Math
   await p.waitForFunction(() => document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
   for (let i = 0; i < 20; i++) { const st = p.locator('div.fixed.z-\\[65\\]'); if (await st.isVisible().catch(() => false)) { await st.getByText('Pokračovat v práci').first().click(); break; } await p.waitForTimeout(500); }
   await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }); await p.waitForTimeout(300); };
-  const measure = (q) => p.evaluate((x) => window.mncad.measure(x), q);
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }); await p.waitForTimeout(300); };
+  const measure = (q) => p.evaluate((x) => window.mcad.measure(x), q);
   const vol = async () => { const r = await measure('těleso'); return r && typeof r.volume === 'number' ? r.volume : NaN; };
   const fails = (log) => log.split('\n').filter((l) => /^\s*✗/.test(l));
   const step = async (cmd) => { const log = await run(cmd); await idle(); return log; };
@@ -98,7 +98,7 @@ const obliqueCone = (d, alpha, theta) => { const k = Math.cos(alpha) ** 2 - Math
     ok(seat && !seat.through && Math.abs(seat.depth - 12) < 1e-3 && seat.bottom === 'flat', '3: měřit díry – sedlo Ø10 hl. 12, dno ploché (' + JSON.stringify(seat && { d: seat.diameter, h: seat.depth, b: seat.bottom }) + ')');
     const mlog = await run('měřit díry');
     ok(/dno ploché/.test(mlog) && /hrot 118°/.test(mlog), '3: protokol měřit díry: „dno ploché“ i „hrot 118°“');
-    const st3 = await p.evaluate(() => window.mncad.status());
+    const st3 = await p.evaluate(() => window.mcad.status());
     ok(/vrták Ø6,647 zadán ručně/.test(st3) && /Ø10 hloubka 12 · dno ploché/.test(st3), '3: stav – vrták zadán ručně, Ø10 hloubka 12 · dno ploché');
     ev('3 díry M8 (Ø6,8 / Ø6,647) a sedlo pružiny', c3, { removed: f3(v1 - v3), analytic: f3(want3), dev: pct(v1 - v3, want3), holes: rep.map((h) => `Ø${h.diameter} ${h.through ? 'skrz' : 'hl. ' + h.depth} ${h.bottom || ''}${h.tipAngle ? ' ' + h.tipAngle + '°' : ''}`) });
 
@@ -114,7 +114,7 @@ const obliqueCone = (d, alpha, theta) => { const k = Math.cos(alpha) ** 2 - Math
     ok(within(v3 - v4, want4), `4: odebráno ${f3(v3 - v4)} mm³, analyticky ${f3(want4)} (odchylka ${pct(v3 - v4, want4)})`);
     const cone = (await doc()).features.find((f) => f.type === 'cone');
     ok(cone && cone.mode === 'cut' && cone.dirDef && cone.dirDef.kind === 'vector' && cone.position.join(';') === '100;12;27', '4: JSON kužel cut, poloha 100;12;27, dirDef vektor (' + JSON.stringify(cone && { m: cone.mode, d: cone.dirDef }) + ')');
-    const st4 = await p.evaluate(() => window.mncad.status());
+    const st4 = await p.evaluate(() => window.mcad.status());
     ok(/Ø12→Ø0 × 15 mm, cut/.test(st4) && /osa \[0; 0,5; -0,866\]/.test(st4), '4: stav kužele s osou [0; 0,5; -0,866]');
     ev('4 kuželová kapsa na skloněné ose', c4, { removed: f3(v3 - v4), analytic: f3(want4), dev: pct(v3 - v4, want4) });
     const total = PLATE - want1 - want3 - want4;

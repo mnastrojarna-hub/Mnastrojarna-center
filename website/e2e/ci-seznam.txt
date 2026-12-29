@@ -1,0 +1,104 @@
+# Zkoušky v prohlížeči, které musí projít na každé pracovní větvi (.github/workflows/vetev-testy.yml).
+# Jeden název na řádek, bez přípony. Nová zkouška se sem přidá, až když projde.
+cad-w22-m
+cad-w25-a18 A18_DIL=1/2
+cad-w22-sheet
+cad-w27-rozvin ONLY=pc
+cad-w27-rozvin ONLY=telefon
+cad-w26-menu
+cad-w26-gui
+cad-w26-vykres
+cad-w27-vykres
+cad-w27-vykres-okna
+cad-w27-vykres-doplnky
+cad-w27-vykres-doplnky4
+cad-w27-vykres-doplnky6
+cad-w27-vykres-cisty
+cad-w26-m1
+cad-w26-podsestavy
+cad-w7-sheet
+cad-agent-drawing
+cad-w7-drawing
+cad-drawing-dims
+cad-drawing-layout
+cad-w15-drawing
+cad-w25-gui
+cad-w25-a21e
+cad-w25-asm
+cad-w7-asm
+cad-agent-asm
+cad-asm-mates
+cad-import-persist
+cad-big-step
+cad-w15-asm
+cad-w26-vyroba
+cad-w26-vzhled
+cad-w22-a2
+cad-agent-edit
+cad-agent-out
+cad-e-export
+cad-e-runs
+cad-lang
+cad-poly-profile
+cad-viewport-fixes
+cad-w15-reference
+cad-w15-hole
+cad-w16-short
+cad-w8-share
+cad-w20-2d
+cad-w22-a3
+cad-w22-g
+cad-w25-hook
+cad-modules
+cad-w25-a18 A18_DIL=2/2
+cad-tips
+cad-w26-cloud
+cad-w26-rodina
+cad-w26-klik-skica
+cad-share
+cad-w26-klik-dily ONLY=pc-plochy
+cad-w26-klik-dily ONLY=tel-plochy
+cad-w26-klik-dily ONLY=plech|svarence
+cad-w26-klik-vystup
+cad-w27-okna
+cad-w27-ukazky
+cad-w27-vykres2d W27_JEN=pc-dxf
+cad-w27-vykres2d W27_JEN=pc-dwg
+cad-w27-vykres2d W27_JEN=tel-dxf
+cad-w27-vykres2d W27_JEN=tel-dwg
+cad-w27-lista E2E_WHO=PC
+cad-w27-lista E2E_WHO=telefon
+cad-perf-responsive
+cad-w27-velke E2E_WHO=PC
+cad-w27-velke E2E_WHO=telefon
+cad-w27-motogo ONLY=pc
+cad-w27-motogo ONLY=tel
+cad-w27-tvary ONLY=pc
+cad-w27-tvary ONLY=tel
+cad-w27-telesa ONLY=pc
+cad-w27-telesa ONLY=tel
+cad-w27-obraz-stranou
+cad-w27-velky-vykres ONLY=pc
+cad-w27-velky-vykres ONLY=tel
+cad-w27-dojezd E2E_WHO=PC
+cad-w27-dojezd E2E_WHO=telefon
+cad-w27-bez-karty E2E_WHO=PC
+cad-w27-bez-karty E2E_WHO=telefon
+cad-w27-spojena E2E_WHO=PC
+cad-w27-spojena E2E_WHO=telefon
+cad-w27-tolerance2d W27_JEN=pc-nakresleny
+cad-w27-tolerance2d W27_JEN=pc-dxf,pc-dwg
+cad-w27-tolerance2d W27_JEN=tel-nakresleny
+cad-w27-tolerance2d W27_JEN=tel-dxf,tel-dwg
+cad-w27-oznameni ONLY=pc
+cad-w27-oznameni ONLY=tel
+cad-w27-mcp ONLY=A,B
+cad-w27-mcp ONLY=C,D
+cad-w28-mobil
+cad-w28-neodeslana
+cad-w28-hlidac
+cad-w28-uplnost
+cad-w28-projekt
+cad-w28-sdilet
+cad-w28-tarify ONLY=pc
+cad-w28-tarify ONLY=tel

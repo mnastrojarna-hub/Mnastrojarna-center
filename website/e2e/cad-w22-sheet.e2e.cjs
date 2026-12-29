@@ -4,7 +4,7 @@
 // seznam se posouvá místo zavírání, ze seznamu nahoře se list stáhne, švihnutí zavře, klepnutí na podklad zavře,
 // systémové Zpět zavře list (stránka zůstane, bez nového načtení), Esc zavře; panel prvku (Kvádr) jako spodní list.
 // Spuštění (produkční server): E2E_BASE=http://localhost:3538 node e2e/cad-w22-sheet.e2e.cjs <složka>
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S + 'shots', { recursive: true });
@@ -139,12 +139,12 @@ async function phone(b, name) {
 
   // ── 9. položka nabídky dál funguje klepnutím (gesto nerozbilo klik) ──
   await openFileMenu(p);
-  await p.locator(SHEET).getByRole('button', { name: /Příruba DN50/ }).tap();
+  await p.locator(SHEET).getByRole('button', { name: /Čep M20/ }).tap();
   await p.waitForTimeout(3500);
-  ok(!(await sheetOpen(p)) && (await p.locator('[role=tab]').count()) >= 1 && /Příruba/.test(await p.evaluate(() => [...document.querySelectorAll('[role=tab]')].map((t) => (t.querySelector('input') ? t.querySelector('input').value : t.textContent)).join('|'))), `${name}: klepnutí na položku (Příruba DN50) ji otevřelo a list zavřelo`);
+  ok(!(await sheetOpen(p)) && (await p.locator('[role=tab]').count()) >= 1 && /Čep/.test(await p.evaluate(() => [...document.querySelectorAll('[role=tab]')].map((t) => (t.querySelector('input') ? t.querySelector('input').value : t.textContent)).join('|'))), `${name}: klepnutí na položku (Příruba DN50) ji otevřelo a list zavřelo`);
   ok((await navIndex(p)) === idx0, `${name}: historie po výběru položky na původním místě`);
 
-  // ── 10. panel prvku (Kvádr) je na mobilu spodní list: tažení za záhlaví zavře (= Storno), Zpět zavře ──
+  // ── 10. panel prvku (Kvádr) je na mobilu spodní list: tažení za záhlaví zatáhne na proužek, Zpět zavře ──
   const aside = p.locator('aside[data-bottom-sheet]');
   await p.getByRole('button', { name: 'Kvádr', exact: true }).first().click();
   await aside.waitFor({ state: 'visible', timeout: 8000 }).catch(() => null);
@@ -155,10 +155,12 @@ async function phone(b, name) {
     const head = await aside.locator('[data-sheet-grip]').nth(1).boundingBox();
     await swipe(p, cdp, Math.round(head.x + head.width * 0.35), Math.round(head.y + head.height / 2), Math.round(head.y + head.height / 2 + ab.height * 0.5), { steps: 14, stepMs: 18 });
     await p.waitForTimeout(600);
-    ok(!(await aside.isVisible().catch(() => false)), `${name}: tažení záhlaví panelu prvku dolů panel zavřelo`);
-    ok((await navIndex(p)) === idx0, `${name}: historie po zavření panelu na původním místě`);
-    await p.getByRole('button', { name: 'Kvádr', exact: true }).first().click();
-    await aside.waitFor({ state: 'visible', timeout: 8000 }).catch(() => null);
+    // vlna 28 (telefon): tažení dolů formulář jen zatáhne na proužek – rozdělaný prvek se neztratí; Zpět ho zavře
+    const low = await aside.boundingBox();
+    ok((await aside.isVisible()) && low.height < 80, `${name}: tažení záhlaví panelu prvku dolů panel zatáhlo na proužek (${Math.round(low.height)} px)`);
+    await aside.locator('[data-sheet-handle]').first().tap();
+    await p.waitForTimeout(500);
+    ok((await aside.boundingBox()).height > 150, `${name}: klepnutí na úchyt panel zase otevřelo`);
     await p.goBack({ timeout: 4000 }).catch(() => null);
     await p.waitForTimeout(700);
     ok(!(await aside.isVisible().catch(() => false)) && (await p.evaluate(() => window.__sheetMarker)) === 42, `${name}: Zpět zavřel panel prvku, CAD zůstal`);

@@ -17,9 +17,10 @@
  * Čisté funkce bez Reactu – stejné v prohlížeči i v CLI. Kusovník na listu (drawing.ts `partsList`) a balík D4 (čitelnost
  * listu) staví na stejných polích řádku.
  */
-import { MATERIALS, massKg } from "@/lib/mesh-metrics";
+import { MATERIALS } from "@/lib/mesh-metrics";
 import { groupKey } from "./asm-groups";
 import { getLang, tr } from "./i18n";
+import { densityClass, massSource, pieceMass } from "./mass-model";
 import type { AsmComponent, BuildResult, CadDoc, SupplyInfo, SupplyKind } from "./types";
 
 /** pořadí oddílů kusovníku */
@@ -68,8 +69,11 @@ export function stdParts(designation: string | undefined): { standard?: string; 
 /** díl je jen importovaný model (STEP / IGES bez vlastních prvků) – výchozí druh nakupovaný */
 export const importOnly = (d: CadDoc): boolean => d.features.length > 0 && d.features.every((f) => f.type === "import");
 
-/** číslo výkresu / normy řádku: z komponenty, jinak z vlastností vloženého dílu */
-export const compNumber = (c: AsmComponent): string | undefined => c.number?.trim() || (c.source.kind === "part" ? c.source.doc.props?.number?.trim() : undefined) || undefined;
+/** číslo výkresu / normy řádku: z komponenty, jinak z vlastností vloženého dílu; podsestava (V26-11) i z razítka svého listu */
+export const compNumber = (c: AsmComponent): string | undefined =>
+  c.number?.trim() ||
+  (c.source.kind === "part" ? c.source.doc.props?.number?.trim() : c.source.kind === "asm" ? c.source.doc.props?.number?.trim() || c.source.doc.drawings?.map((s) => (s.meta as { number?: unknown }).number).find((n): n is string => typeof n === "string" && !!n.trim())?.trim() : undefined) ||
+  undefined;
 
 /** výchozí druh dílu bez ruční volby a důvod (pro výpis a GUI „výchozí: …“) */
 export function defaultSupply(c: AsmComponent): { kind: SupplyKind; why: "file" | "import" | "library" | "own" } {
@@ -106,7 +110,7 @@ export function supplyOf(c: AsmComponent): Supply {
 /* ───────────────────────── materiál a hmotnost ───────────────────────── */
 
 /** české klíče tříd materiálu (MATERIALS.label se překládá při načtení modulu – v CLI ještě před volbou jazyka) */
-const CLASS_KEY: Record<string, string> = { ocel: "Ocel", nerez: "Nerez", hlinik: "Hliník", mosaz: "Mosaz", med: "Měď", titan: "Titan", pom: "POM (plast)" };
+const CLASS_KEY: Record<string, string> = { ocel: "Ocel", nerez: "Nerez", hlinik: "Hliník", mosaz: "Mosaz", med: "Měď", titan: "Titan", pom: "POM (plast)", litina: "Litina", bronz: "Bronz (cínový)" };
 /** třída materiálu (hustota) v jazyce rozhraní v okamžiku volání; označení oceli (1.2311 …) beze změny */
 export function materialClassLabel(id: string | undefined): string {
   const k = id ?? "ocel";
@@ -114,7 +118,6 @@ export function materialClassLabel(id: string | undefined): string {
   const mt = MATERIALS.find((x) => x.id === k);
   return (mt?.label ?? k).split(" – ")[0];
 }
-const densityOf = (id: string | undefined) => MATERIALS.find((x) => x.id === (id ?? "ocel"))?.density ?? 7.85;
 
 export type BomPartInfo = { material?: string; massKg?: number; /** vyráběný díl bez označení materiálu – v kusovníku jen třída */ noDesignation?: boolean };
 
@@ -124,8 +127,9 @@ export type BomPartInfo = { material?: string; massKg?: number; /** vyráběný 
  */
 export function bomPartInfo(c: AsmComponent, r: BuildResult | null | undefined): BomPartInfo {
   const part = c.source.kind === "part" ? c.source.doc : undefined;
-  const matId = part ? part.material : (c.material ?? "ocel");
-  const mass = r?.metrics ? massKg(r.metrics.volume, densityOf(matId)) : undefined;
+  const src = massSource(c);
+  const matId = densityClass(src);
+  const mass = r?.metrics ? pieceMass(src, r.metrics.volume) : src.massEach;
   const named = part?.materialName?.trim();
   const cls = materialClassLabel(matId);
   if (c.source.kind === "asm") return { massKg: mass };
@@ -311,7 +315,8 @@ export function makeIncomplete(s: DocSupply, hints?: ReadonlyMap<string, StaleHi
 export const supplyOptions = (): { v: SupplyKind | ""; l: string }[] => [{ v: "", l: tr("výchozí") }, ...SUPPLY_KINDS.map((k) => ({ v: k, l: supplyWord(k) }))];
 
 /** slova údajů druhu (CS / EN / DE, bez diakritiky) – příkaz dílu `druh …` a volby `sestava komponenta … druh …` */
-const FIELD_WORDS: Record<string, "catalog" | "vendor" | "size" | "grade"> = {
+const FIELD_WORDS: Record<string, "catalog" | "vendor" | "size" | "grade" | "rev" | "link"> = {
+  revize: "rev", revision: "rev", rev: "rev", odkaz: "link", link: "link", url: "link", verweis: "link",
   katalog: "catalog", katalogove: "catalog", catalog: "catalog", catalogue: "catalog", katalognummer: "catalog", bestellnummer: "catalog",
   vyrobce: "vendor", dodavatel: "vendor", vendor: "vendor", manufacturer: "vendor", supplier: "vendor", hersteller: "vendor", lieferant: "vendor",
   rozmer: "size", size: "size", grosse: "size", groesse: "size", abmessung: "size",
@@ -328,7 +333,7 @@ export function parseSupplyTokens(tokens: readonly string[]): SupplyInfo {
   const out: SupplyInfo = k === "auto" ? {} : { kind: k };
   for (let i = 1; i < tokens.length; i += 2) {
     const f = FIELD_WORDS[fold(tokens[i])];
-    if (!f) throw new Error(tr("druh: neznámá volba „{0}“ – katalog \"…\", výrobce \"…\", rozměr \"…\", třída \"…\"", tokens[i]));
+    if (!f) throw new Error(tr("druh: neznámá volba „{0}“ – katalog \"…\", výrobce \"…\", rozměr \"…\", třída \"…\", revize \"…\", odkaz \"…\"", tokens[i]));
     const v = tokens[i + 1]?.trim();
     if (!v) throw new Error(tr("{0}: chybí hodnota", tokens[i]));
     out[f] = v;

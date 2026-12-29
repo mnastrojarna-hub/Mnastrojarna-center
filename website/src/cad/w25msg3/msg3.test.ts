@@ -51,7 +51,7 @@ describe("M3: bez uložení do zvoleného úložiště žádný odkaz ani QR na 
 
 describe("Z4: výslovné BLOKOVÁNO agentem", () => {
   it("handover.blocked s daty agenta přísný režim nezastaví; jiný ⚠ ano", () => {
-    const blocked = { ...codeEntry("handover.blocked", { line: 8, args: [1, "MNCAD neumí pevnostní výpočet"] }), data: AGENT_BLOCK_DATA };
+    const blocked = { ...codeEntry("handover.blocked", { line: 8, args: [1, "MCAD neumí pevnostní výpočet"] }), data: AGENT_BLOCK_DATA };
     expect(agentBlockEntry(blocked)).toBe(true);
     const st = new StrictState(true);
     expect(st.hit([blocked], 8)).toBeFalsy();

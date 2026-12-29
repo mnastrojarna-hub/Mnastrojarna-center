@@ -1,0 +1,245 @@
+# vlna 27 (TV27): tvary s N hranami, práce s tělesy
+— vlastní rozměr —	— custom size —
+{0} (délka klínu nahoře)	{0} (wedge length at the top)
+{0} (délka klínu)	{0} (wedge length)
+{0} (přes plochy, {1} hran)	{0} (across flats, {1} sides)
+{0} (přes rohy, {1} hran)	{0} (across corners, {1} sides)
+{0} (strana, {1} hran)	{0} (side, {1} sides)
+{0} (šířka klínu)	{0} (wedge width)
+{0} (výška hranolu)	{0} (prism height)
+{0} (výška jehlanu)	{0} (pyramid height)
+{0} (výška klínu)	{0} (wedge height)
+{0} řídí proměnná – změňte ji ve formuláři.	{0} is driven by a variable – change it in the form.
+{0}: čekám {1} čísla, zadáno {2} – {3}	{0}: {1} numbers expected, {2} given – {3}
+{0}: délka strany musí být větší než 0.	{0}: the side length must be greater than 0.
+{0}: klíč {1}, výška {2}	{0}: across flats {1}, height {2}
+{0}: počet hran je {1} – zadejte {2} až {3} (víc hran už vypadá jako válec: použijte Válec nebo Kužel).	{0}: the number of sides is {1} – enter {2} to {3} (more sides look like a cylinder: use Cylinder or Cone).
+{0}: počet hran musí být celé číslo ({1}–{2}).	{0}: the number of sides must be a whole number ({1}–{2}).
+{0}: rozměr přes plochy (otvor klíče) musí být větší než 0.	{0}: the size across flats must be greater than 0.
+{0}: rozměr přes rohy musí být větší než 0.	{0}: the size across corners must be greater than 0.
+{0}: táhněte, nebo klepněte a napište číslo	{0}: drag, or tap and type a number
+{0}: výška musí být větší než 0.	{0}: the height must be greater than 0.
+{0}: za „{1}“ patří číslo – {2}	{0}: a number is expected after “{1}” – {2}
+0 = ostrá hrana	0 = sharp edge
+0 = špička	0 = point
+celé číslo 3 až 100	whole number 3 to 100
+Délka dole	Length at the bottom
+Délka nahoře	Length at the top
+Délka nahoře (0 = ostrá hrana)	Length at the top (0 = sharp edge)
+Délka strany	Side length
+Délka X	Length X
+Hlava šroubu podle normy (ISO 4014)	Bolt head per standard (ISO 4014)
+hranol	prism
+Hranol	Prism
+Hranol (N hran)	Prism (N sides)
+hranol s N hranami (3–100): S = rozměr přes plochy (otvor klíče; „rohy“ = přes rohy, „strana“ = délka strany), H = výška – hlava šroubu M12: nhranol 6 18 7,5; totéž „hranol 6 hran 18 7,5“ („hranol X Y Z“ bez slova „hran“ = kvádr)	prism with N sides (3–100): S = size across flats (“corners” = across corners, “side” = side length), H = height – M12 bolt head: prism 6 18 7.5
+jehlan	pyramid
+Jehlan	Pyramid
+Jehlan (N hran)	Pyramid (N sides)
+jehlan N S H [nahoře T] [klíč|rohy|strana] [natočení A]	pyramid N S H [top T] [flats|corners|side] [angle A]
+jehlan s N hranami; „nahoře T“ = komolý jehlan s horním rozměrem T (0 = špička)	pyramid with N sides; “top T” = truncated pyramid with top size T (0 = point)
+jehlan se 3 až 100 hranami; s horním rozměrem větším než 0 je komolý	pyramid with 3 to 100 sides; truncated when the top size is greater than 0
+Jehlan: horní a dolní rozměr jsou stejné – to je hranol, použijte Hranol, nebo horní rozměr změňte.	Pyramid: the top and bottom sizes are equal – that is a prism; use Prism or change the top size.
+Jehlan: horní rozměr nesmí být záporný (0 = špička).	Pyramid: the top size must not be negative (0 = point).
+klín	wedge
+Klín	Wedge
+klín X Y Z [nahoře T]	wedge X Y Z [top T]
+klín: délka × šířka × výška, šikmá plocha padá k +X; „nahoře T“ = délka horní plochy (0 = ostrá hrana)	wedge: length × width × height, the slope falls towards +X; “top T” = length of the top face (0 = sharp edge)
+Klín: délka nahoře nesmí být záporná (0 = ostrá hrana).	Wedge: the length at the top must not be negative (0 = sharp edge).
+Klín: délka nahoře se rovná délce dole – to je kvádr, použijte Kvádr, nebo délku nahoře změňte.	Wedge: the top length equals the bottom length – that is a box; use Box or change the top length.
+Klín: délka, šířka a výška musí být větší než 0.	Wedge: length, width and height must be greater than 0.
+kruhový prstenec (O-kroužek, oko) – vnější průměr a průměr průřezu	circular ring (O-ring, eye) – outer diameter and section diameter
+kvádr se šikmou plochou; délka nahoře 0 = ostrá hrana	box with a sloping face; length at the top 0 = sharp edge
+lichý počet hran: přes plochy = dvojnásobek vzdálenosti boku od osy	odd number of sides: across flats = twice the distance of a side face from the axis
+nhranol N S H [klíč|rohy|strana] [natočení A]	prism N S H [flats|corners|side] [angle A]
+Ø{0} (průřez prstence)	Ø{0} (ring section)
+Ø{0} (vnější průměr prstence)	Ø{0} (ring outer diameter)
+Počet hran	Number of sides
+Poloha X Y Z	Position X Y Z
+prstenec	torus
+Prstenec	Torus
+prstenec D d	torus D d
+prstenec: D = vnější průměr, d = průměr průřezu; poloha = střed prstence	torus: D = outer diameter, d = section diameter; position = ring centre
+Prstenec: vnější průměr {0} je na průřez {1} malý – musí být větší než dvojnásobek průřezu, jinak zmizí díra uprostřed.	Torus: the outer diameter {0} is too small for the section {1} – it must be greater than twice the section, otherwise the hole in the middle disappears.
+Prstenec: vnější průměr a průměr průřezu musí být větší než 0.	Torus: the outer diameter and the section diameter must be greater than 0.
+Průměr dole	Diameter at the bottom
+Průměr nahoře	Diameter at the top
+Průměr průřezu	Section diameter
+Přes plochy (klíč)	Across flats
+přes plochy {0} · přes rohy {1} · strana {2} mm	across flats {0} · across corners {1} · side {2} mm
+Přes rohy	Across corners
+Roh dole	Bottom corner
+Rozměr dole	Size at the bottom
+Rozměr nahoře	Size at the top
+Rozměr nahoře (0 = špička)	Size at the top (0 = point)
+Rozměr se měří	The size is measured
+Rozměry můžete táhnout i šipkami přímo v modelu; klepnutím na číslo u šipky ho napíšete přesně.	You can also drag the sizes by the arrows in the model; tap the number at an arrow to type it exactly.
+Střed dole	Bottom centre
+šestihran hlavy šroubu, čtyřhran, trojúhelník… 3 až 100 hran, rozměr přes plochy (klíč), přes rohy nebo délkou strany	hexagon of a bolt head, square, triangle… 3 to 100 sides, size across flats, across corners or by the side length
+Šířka Y	Width Y
+Vnitřní průměr	Inner diameter
+ (zavřené, nezjištěno: {0})	 (closed, not checked: {0})
+, vůle {0} mm	, clearance {0} mm
+„{0}“ je 2D výkres – jako těleso se vkládá 3D díl.	“{0}” is a 2D drawing – only a 3D part can be inserted as a body.
+„{0}“ je sestava – jako těleso se vkládá jeden díl.	“{0}” is an assembly – insert one part at a time as a body.
+„{0}“ je sestava – jako těleso se vkládá jeden díl. Ze sestavy nejdřív udělejte díl (Sestava › Odvozený díl).	“{0}” is an assembly – insert one part at a time as a body. Turn the assembly into a part first (Assembly › Derived part).
+„{0}“ je v dílu jako samostatné těleso. Posadíte ho tlačítkem Umístit k.	“{0}” is now a separate body in this part. Use Place at to put it in position.
+„{0}“ obsahuje jen 2D kresbu – jako těleso se vkládá 3D díl.	“{0}” contains only a 2D sketch – only a 3D part can be inserted as a body.
+{0} – kopie	{0} – copy
+{0} v dílu není – čísla ploch a hran vypíše „výpis“	{0} is not in the part – “list” shows the face and edge numbers
+✓ díl „{0}“ vložen jako těleso „{1}“	✓ part “{0}” inserted as body “{1}”
+✓ vložené díly aktualizovány: {0}	✓ inserted parts updated: {0}
+0 = přesně podle nástroje	0 = exactly the shape of the tool
+1. Klikněte na plochu nebo osu dílu, který se má posunout	1. Click a face or axis on the part that should move
+2. Klikněte, kam má přijít – plocha nebo osa na jiném tělese	2. Click where it should go – a face or axis on another body
+Aktualizováno: {0}. Zpět (Ctrl+Z) vrátí původní.	Updated: {0}. Undo (Ctrl+Z) brings the original back.
+Aktualizovat	Update
+Aktualizovat podle otevřeného dílu	Update from the open part
+Celé těleso „{0}“…	Whole body “{0}”…
+celé těleso několikrát v řadě nebo dokola	the whole body several times in a row or in a circle
+Co opakovat	What to repeat
+Co se posune	What moves
+Co udělat s tělesem {0}	What to do with body {0}
+čísla ploch a hran začínají 1 (F1, E1) – „{0}“	face and edge numbers start at 1 (F1, E1) – “{0}”
+Další dvojice patří témuž tělesu „{0}“ – klikněte na něj.	The next pair belongs to the same body “{0}” – click on it.
+Další kusy	More copies
+další samostatné těleso	another separate body
+Díl „{0}“ je prázdný – nemá těleso.	Part “{0}” is empty – it has no body.
+Díl „{0}“ má v sobě příliš mnoho dílů vložených do sebe.	Part “{0}” has too many parts inserted into each other.
+díl „{0}“ nejde vložit sám do sebe – kopii tělesa udělá: kopie těleso 1 posun 50 0 0	part “{0}” cannot be inserted into itself – to copy the body use: copy body 1 move 50 0 0
+Díl „{0}“ nemá objemové těleso – otevřete ho a opravte, pak ho vložte znovu.	Part “{0}” has no solid body – open it, fix it and insert it again.
+Díl „{0}“ není otevřený – drží se stav z vložení. Po otevření dílu půjde aktualizovat.	Part “{0}” is not open – the state from insertion is kept. Open the part to be able to update.
+Díl „{0}“ se od vložení změnil. Těleso zůstává beze změny, dokud ho sami neaktualizujete.	Part “{0}” has changed since it was inserted. The body stays as it is until you update it.
+Díl má jediné těleso – smažte prvky v historii, ze kterých vzniklo.	The part has only one body – delete the features in the history that created it.
+Díl má zatím jedno těleso. Druhé přidá Vložit díl, nebo tvar s operací Nové těleso.	The part has only one body so far. Add a second one with Insert part, or with a shape set to New body.
+díl nemá vložený díl spojený s otevřenou záložkou	the part has no inserted part linked to an open tab
+Díl se vkládá z karty Tělesa tlačítkem Vložit díl.	Insert a part with the Insert part button on the Bodies tab.
+Dvě kliknutí: nejdřív plocha nebo osa dílu, který se posune, potom místo, kam přijde. Rovná plocha dosedne na plochu, čep nebo díra se srovná do osy.	Two clicks: first a face or axis of the part that moves, then the place where it goes. Flat faces are put together, a pin or hole is lined up on its axis.
+Dvojice {0}	Pair {0}
+je v tomto dílu jako těleso	is in this part as body
+jedno těleso vyřízne svůj tvar do druhého	one body cuts its shape into the other
+jiný díl jako další těleso tohoto dílu	another part as one more body of this part
+jiný díl, soubor nebo šroub z knihovny jako další těleso v tomto dílu	another part, a file or a screw from the library as one more body in this part
+Kam se posadí	Where it goes
+Klikem kus {0} vynecháte	Click to leave out piece {0}
+Klikněte na těleso, které je nástroj	Click the body that is the tool
+Klikněte na těleso, které zůstane	Click the body that stays
+klikněte v modelu…	click in the model…
+klikněte…	click…
+Které těleso smazat	Which body to delete
+Kus {0} je vynechaný – klikem ho vrátíte	Piece {0} is left out – click to bring it back
+Model je zatím prázdný – nejdřív vytvořte nebo vložte těleso.	The model is empty – create or insert a body first.
+Nástroj v dílu ponechat jako samostatné těleso	Keep the tool in the part as a separate body
+nástroj vyřízne svůj tvar	the tool cuts out its shape
+Natočit kolem osy	Turn around the axis
+Natočit o	Turn by
+Nechat, jak je	Leave as is
+Odečíst	Subtract
+odečíst potřebuje dvě tělesa: odečíst <od čeho> <co> [vůle 0,1] [ponechat] – např. odečíst 1 2	subtract needs two bodies: subtract <from> <tool> [clearance 0.1] [keep] – e.g. subtract 1 2
+Odečíst těleso	Subtract body
+Odpovídá otevřenému dílu „{0}“.	Matches the open part “{0}”.
+Odsazení (mezera, u osy posun po ose)	Offset (gap; for an axis, shift along it)
+odstraní celé těleso z dílu, ostatní zůstanou	removes a whole body from the part, the others stay
+odstraní jedno těleso, ostatní zůstanou	removes one body, the others stay
+Otočení kolem X, Y, Z	Rotation about X, Y, Z
+Otočit na druhou stranu	Flip to the other side
+plocha nebo osa posouvaného tělesa{0}	face or axis of the moving body{0}
+plocha nebo osa, ke které se umísťuje{0}	face or axis to place it at{0}
+Pole {0}	Pattern {0}
+Pole prvku	Pattern feature
+Pole tělesa	Pattern body
+Pole tělesa {0}	Body pattern {0}
+posadí těleso na jiné: plocha k ploše, osa do osy (čep do díry)	puts a body onto another one: face to face, axis to axis (pin into hole)
+posadí těleso plochou na plochu nebo do osy – drží i po změně rozměru	puts a body face to face or onto an axis – it stays in place even when sizes change
+Posadit na místo (Umístit k…)	Put in position (Place at…)
+Posun X, Y, Z	Move X, Y, Z
+Pracovat s tímto tělesem	Work with this body
+Prohodit zelené a oranžové	Swap green and orange
+Průnik těles	Common part of bodies
+Přesunout, umístit, sloučit, odečíst…	Move, place, merge, subtract…
+Přidat další dvojici (např. ještě dosednutí na plochu)	Add another pair (e.g. also seat it on a face)
+Přidat kus	Add a piece
+Skrýt těleso {0}	Hide body {0}
+Sloučit	Merge
+sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] [vůle N]	combine <target> <tool> [remove|intersect] [keep] [clearance N]
+Smazat těleso	Delete body
+smazat těleso bere jeden název nebo číslo: smazat těleso 2 · smazat těleso "Čep"	delete body takes one name or number: delete body 2 · delete body "Pin"
+Spojit a odečíst	Merge and subtract
+Šroub, čep a další normálie…	Screw, pin and other standard parts…
+Tady je potřeba plocha nebo hrana – klikněte na stěnu, do díry, na čep nebo na hranu.	A face or edge is needed here – click a wall, a hole, a pin or an edge.
+táhnutím šipek nebo oblouků, nebo číslem	drag the arrows or arcs, or type a number
+Tělesa „{0}“ a „{1}“ se jen dotýkají – nemají společný objem. Posuňte nástroj hlouběji (Umístit k s odsazením, nebo Přesunout).	Bodies “{0}” and “{1}” only touch – they share no volume. Move the tool deeper (Place at with an offset, or Move).
+Tělesa „{0}“ a „{1}“ se nedotýkají (mezera {2} mm) – sloučené těleso má dva oddělené kusy.	Bodies “{0}” and “{1}” do not touch (gap {2} mm) – the merged body has two separate pieces.
+Tělesa „{0}“ a „{1}“ se neprotínají – je mezi nimi mezera {2} mm. Nejdřív nástroj posaďte na místo (Umístit k, nebo Přesunout).	Bodies “{0}” and “{1}” do not overlap – there is a gap of {2} mm between them. Put the tool in position first (Place at, or Move).
+Těleso „{0}“ je právě aktivní – nejdřív klikněte na jiné těleso v seznamu, pak ho smažte.	Body “{0}” is active right now – click another body in the list first, then delete it.
+To je totéž těleso „{0}“ – klikněte na jiné těleso, ke kterému se má posadit.	That is the same body “{0}” – click another body to place it at.
+Ubrat kus	Remove a piece
+Umístit	Place
+umístit <těleso> <plocha nebo hrana na něm> k <plocha nebo hrana jinde> [další dvojice] [odsazení N] [obráceně] [natočit úhel] – např. umístit "Čep" F3 k F12	place <body> <face or edge on it> at <face or edge elsewhere> [another pair] [offset N] [flip] [turn A] – e.g. place "Pin" F3 at F12
+Umístit k	Place at
+Umístit k potřebuje dvě tělesa. Druhé vložíte příkazem vložit "Díl", nebo tvarem s operací nové.	Place at needs two bodies. Add a second one with insert "Part", or with a shape using new body.
+Umístit k potřebuje dvě tělesa. Druhé vložíte tlačítkem Vložit díl, nebo tvarem s operací Nové těleso.	Place at needs two bodies. Add a second one with Insert part, or with a shape set to New body.
+Umístit k, dvojice {0}: na jednom tělese je plocha a na druhém osa. Vyberte plochu k ploše, nebo osu k ose.	Place at, pair {0}: one body has a face and the other an axis. Pick a face with a face, or an axis with an axis.
+Umístit k: {0} – {1}. Otevřete prvek a vyberte ji znovu.	Place at: {0} – {1}. Open the feature and pick it again.
+Umístit k: dvojice {0} odporuje té předchozí – obě najednou splnit nejde. Dvojici {0} smažte, nebo vyberte jinou plochu či osu.	Place at: pair {0} conflicts with the previous one – both cannot be met. Delete pair {0}, or pick another face or axis.
+Umístit k: chybí {0} – klikněte na ni v modelu.	Place at: {0} is missing – click it in the model.
+Umístit k: obě plochy dvojice {0} patří tělesu „{1}“ – druhou vyberte na jiném tělese.	Place at: both faces of pair {0} belong to body “{1}” – pick the second one on another body.
+Umístit k: první plocha dvojice {0} nepatří tělesu „{1}“, které se posouvá – vyberte ji na něm.	Place at: the first face of pair {0} does not belong to the moving body “{1}” – pick it there.
+Umístit k: tohle nemá ani rovinu, ani osu – klikněte na rovnou plochu, válcovou plochu (díra, čep), rovnou hranu nebo kružnici.	Place at: this has neither a plane nor an axis – click a flat face, a cylindrical face (hole, pin), a straight edge or a circle.
+Umístit k: tuhle dvojici splnit nejde – vyberte jinou plochu nebo osu.	Place at: this pair cannot be met – pick another face or axis.
+umístit: „{0}“ neznám – {1}	place: “{0}” is unknown – {1}
+umístit: chybí těleso, které se posouvá – {0}	place: the moving body is missing – {0}
+umístit: k „{0}“ chybí druhá plocha nebo hrana – {1}	place: “{0}” needs a second face or edge – {1}
+umístit: nejdřív dvojice ploch, pak volby – {0}	place: pairs of faces first, then options – {0}
+umístit: za „{0}“ patří číslo	place: “{0}” needs a number after it
+Upravit těleso	Edit body
+V modelu	In model
+Vlastní kopie dílu „{0}“ – se zdrojem už nesouvisí.	Own copy of part “{0}” – no longer linked to the source.
+Vložené díly {0} se od vložení změnily.	The inserted parts {0} have changed since they were inserted.
+vložené díly odpovídají otevřeným – není co aktualizovat{0}	the inserted parts match the open ones – nothing to update{0}
+Vložený díl	Inserted part
+Vložený díl „{0}“	Inserted part “{0}”
+Vložený díl „{0}“ se od vložení změnil.	The inserted part “{0}” has changed since it was inserted.
+Vložený díl nemá zdroj – vložte ho tlačítkem Vložit díl (karta Tělesa).	The inserted part has no source – insert it with Insert part (Bodies tab).
+Vložený díl v tomto jádře postavit nejde.	The inserted part cannot be built in this kernel.
+vloží díl jako těleso; když ho pak změníte, nabídne se aktualizace	inserts the part as a body; if you change it later, an update is offered
+vložit … ukotvit patří do sestavy – otevřený dokument je díl, vložený díl je jeho další těleso	insert … fixed belongs to an assembly – this document is a part, the inserted part becomes another body
+Vložit díl	Insert part
+Vložit do dílu jako těleso	Insert into part as body
+vložit: díl „{0}“ není mezi otevřenými záložkami ani v knihovně normálií – otevřené díly: {1}. Díl ze souboru nejdřív otevřete (otevřít "soubor.step").	insert: part “{0}” is not among the open tabs or in the standard parts library – open parts: {1}. Open a part from a file first (open "file.step").
+Vrátit kus {0}	Bring back piece {0}
+Vůle musí být kladná – zadejte mezeru na stranu v milimetrech, například 0,1.	The clearance must be positive – enter the gap per side in millimetres, for example 0.1.
+vůle N	clearance N
+Vůle na každou stranu	Clearance on each side
+vůle na stranu při odečtení	clearance per side when subtracting
+vůle potřebuje kladné číslo – mezera na stranu v mm: sloučit 1 2 odebrat vůle 0,1	clearance needs a positive number – the gap per side in mm: combine 1 2 remove clearance 0.1
+Vůli {0} mm se na tomhle nástroji nepodařilo vytvořit – zkuste menší vůli, nebo odečtěte bez vůle a stěny posuňte příkazem Odsadit plochy.	A clearance of {0} mm could not be made on this tool – try a smaller one, or subtract without clearance and move the walls with Offset faces.
+vybraná plocha nebo hrana se po změně dílu změnila	the picked face or edge changed after the part was edited
+vybrat	pick
+vynecháno {0}	{0} left out
+Vynechat kus {0}	Leave out piece {0}
+z obou těles bude jedno	both bodies become one
+ze dvou těles jedno	one body out of two
+Ze souboru (.mcad, STEP, IGES, STL)…	From a file (.mcad, STEP, IGES, STL)…
+Zobrazit těleso {0}	Show body {0}
+Zrcadlit prvek	Mirror feature
+Zrcadlit těleso	Mirror body
+zrcadlový obraz celého tělesa	mirror image of the whole body
+Zrušit dvojici	Remove pair
+Zůstane	Stays
+zůstane jen společná část	only the common part remains
+zvětší nebo zmenší těleso	makes the body larger or smaller
+Žádný jiný díl není otevřený	No other part is open
+odečte těleso od tělesa, vůle = mezera na každou stranu; stejné jako sloučit 1 2 odebrat vůle N	subtracts one body from another, clearance = gap on each side; same as combine 1 2 remove clearance N
+odstraní celé těleso z dílu, ostatní zůstanou (krok v historii)	removes a whole body from the part, the others stay (a step in the history)
+pole z celého aktivního tělesa (i načteného); kruhové: pole celé kruhové 6 osa Z	pattern of the whole active body (also an imported one); circular: pattern whole circular 6 axis Z
+posadí těleso na jiné: rovina k rovině dosedne, čep a díra se srovnají do osy; drží i po změně rozměru. Víc dvojic: umístit "Čep" F3 k F12 F1 k F6	puts a body onto another one: a plane seats on a plane, a pin and a hole share an axis; it holds when sizes change. More pairs: place "Pin" F3 at F12 F1 at F6
+převezme změny otevřených dílů, které jsou v dílu vložené jako tělesa (vložit "Díl" v otevřeném dílu); samo se nikdy neaktualizuje	takes over changes of open parts that are inserted in this part as bodies (insert "Part" in an open part); it never updates by itself
+sestava: vloží díl z otevřené záložky jako komponentu (vazby textem: sestava vazba …, viz níže); „jako "K48"“ = přezdívka instance – odkaz ve vazbách místo #k, ve stromu v [ ], kusovník ji nepoužívá · otevřená sestava se vloží jako podsestava (kopie) · v otevřeném dílu: vloží otevřený díl nebo normálii (vložit "šroub M8x30") jako další těleso	assembly: inserts a part from an open tab as a component (mates by text: assembly mate …, see below); “as "K48"” = instance alias – reference in mates instead of #k, shown in [ ] in the tree, not used by the BOM · an open assembly is inserted as a subassembly (a copy) · in an open part: inserts an open part or a standard part (insert "screw M8x30") as one more body
+Tvar se tělesa nedotýká, takže nic neodebere.	The shape does not touch the body, so it removes nothing.
+Zapustit do tělesa	Sink into the body
+Posune tvar doprostřed vrchu dílu a do poloviny ho zapustí.	Moves the shape to the middle of the part top and sinks it halfway.
+Celé těleso leží uvnitř tvaru, takže průnik nic neořízne.	The whole body lies inside the shape, so the intersection trims nothing.
+Tvar leží celý uvnitř tělesa, takže nic nepřidá.	The whole shape lies inside the body, so it adds nothing.
+Posadit na vrch	Set on top
+Posune tvar na vrch dílu, doprostřed.	Moves the shape to the middle of the part top.

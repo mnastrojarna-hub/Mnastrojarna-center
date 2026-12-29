@@ -8,38 +8,45 @@ import type { DynCmd } from "./agent-motion-dyn";
 import { findComp, findMate, fmt } from "./agent-asm";
 import { ensureBuilt, type AsmEnv, type AsmResult } from "./asm-agent";
 import type { MotionSignal } from "./asm-agent-kin";
+import { joinBox, placedBox, type Box } from "./w27hlaseni31/unsupported";
 import { tr } from "./i18n";
 import type { GeoProvider } from "./mates";
 import { MATE_LABEL } from "./mates";
 import { defaultDyn, runDynamic, type DynResult } from "./motion-dynamic";
-import { massMaterialId, partMassProps, sumMass, transformMass, withMass, type CompInertia, type MassProps } from "./motion-mass";
+import { effectiveDensity, massSource } from "./mass-model";
+import { partMassProps, sumMass, transformMass, withMass, type CompInertia, type MassProps } from "./motion-mass";
 import type { MotionClashes } from "./motion";
 import type { CadDoc, MotionDynamic, MotionStudy, Vec3 } from "./types";
-import { MATERIALS } from "@/lib/mesh-metrics";
 
 /** Hmotnostní vlastnosti komponent nejvyšší úrovně (v jejich souřadnicích) z postavených dílů; ruční hmotnost `study.dyn.masses`. */
 export async function compInertias(doc: CadDoc, env: AsmEnv, masses: Record<string, number> = {}): Promise<Map<string, CompInertia>> {
   const flat = flattenAssembly(doc);
   const built = await ensureBuilt(env, flat);
   const byTop = new Map<string, MassProps[]>();
+  const boxes = new Map<string, Box>();
+  const unknown = new Set<string>();
   for (const l of flat) {
     const r = built.get(l.key);
     const top = doc.components?.find((c) => c.id === l.path[0]);
     if (!r?.metrics || !top) continue;
-    const matId = massMaterialId(l.comp); // jedna definice s otiskem vstupu studie (motion-cache.ts)
-    const density = (MATERIALS.find((m) => m.id === matId) ?? MATERIALS[0]).density;
-    const mp = partMassProps({ volume: r.metrics.volume, density, bbox: r.metrics.bbox, vertices: r.mesh?.vertices, triangles: r.mesh?.triangles });
-    if (!mp) continue;
-    // list → souřadnice komponenty nejvyšší úrovně
     const rel = composePlacement(invertPlacement(top.placement), l.placement);
+    if (r.metrics.bbox) boxes.set(top.id, joinBox(boxes.get(top.id) ?? null, placedBox(r.metrics.bbox, rel)));
+    // vlastní hustota / hmotnost kusu před třídou; otisk vstupu studie nese totéž (motion-mass.ts massMaterialId)
+    const mp = partMassProps({ volume: r.metrics.volume, density: effectiveDensity(massSource(l.comp), r.metrics.volume), bbox: r.metrics.bbox, inertia: r.metrics.inertia, vertices: r.mesh?.vertices, triangles: r.mesh?.triangles });
+    if (!mp) {
+      unknown.add(top.id); // podsestava s dílem neznámé hmotnosti: raději „neznámá“ než část vydávaná za celek
+      continue;
+    }
+    // list → souřadnice komponenty nejvyšší úrovně
     byTop.set(top.id, [...(byTop.get(top.id) ?? []), transformMass(mp, rotMatrix(rel.rotation), rel.position)]);
   }
   const out = new Map<string, CompInertia>();
   for (const c of doc.components ?? []) {
     const mp = sumMass(byTop.get(c.id) ?? []);
     const kg = masses[c.id];
-    if (kg !== undefined && kg > 0) out.set(c.id, { ...withMass(mp, kg), source: "manual" });
-    else if (mp) out.set(c.id, { ...mp, source: "volume" });
+    const box = boxes.has(c.id) ? { box: boxes.get(c.id)! } : {};
+    if (kg !== undefined && kg > 0) out.set(c.id, { ...withMass(mp, kg), source: "manual", ...box });
+    else if (mp && !unknown.has(c.id)) out.set(c.id, { ...mp, source: "volume", ...box });
   }
   return out;
 }
@@ -91,7 +98,7 @@ export async function applyDynCmd(d: CadDoc, cmd: DynCmd, study: MotionStudy, ct
       if (cmd.damping !== undefined) dyn.damping = cmd.damping;
       if (cmd.restitution !== undefined) dyn.restitution = cmd.restitution;
       if (cmd.frames !== undefined) dyn.frames = cmd.frames;
-      const next: MotionStudy = { ...study, mode: "dynamic", dyn, ...(cmd.duration !== undefined ? { duration: cmd.duration } : {}) };
+      const next: MotionStudy = { ...study, mode: "dynamic", dyn, ...(cmd.duration !== undefined ? { duration: cmd.duration } : {}), ...(cmd.collisions !== undefined ? { collisions: cmd.collisions || undefined } : {}) };
       return done(next, true);
     }
     case "off": {
@@ -121,8 +128,8 @@ export async function applyDynCmd(d: CadDoc, cmd: DynCmd, study: MotionStudy, ct
   }
 }
 
-/** Text pro `window.mncad.motion({...})`: objekt nastavení → řádky příkazů `pohyb …` (bez slova pohyb). */
-export function motionApiLines(o: { mode?: "dynamic" | "kinematic"; duration?: number; dt?: number; gravity?: Vec3 | "off" | null | string; damping?: number; restitution?: number; frames?: number; masses?: Record<string, number | null>; forces?: { mate: string | number; value: number | null }[]; torques?: { mate: string | number; value: number | null }[]; run?: string }): string[] {
+/** Text pro `window.mcad.motion({...})`: objekt nastavení → řádky příkazů `pohyb …` (bez slova pohyb). */
+export function motionApiLines(o: { mode?: "dynamic" | "kinematic"; duration?: number; dt?: number; gravity?: Vec3 | "off" | null | string; damping?: number; restitution?: number; frames?: number; collisions?: boolean; masses?: Record<string, number | null>; forces?: { mate: string | number; value: number | null }[]; torques?: { mate: string | number; value: number | null }[]; run?: string }): string[] {
   const out: string[] = [];
   const q = (s: string) => `"${s.replace(/"/g, "")}"`;
   for (const [name, kg] of Object.entries(o.masses ?? {})) out.push(`hmotnost ${q(name)} ${kg === null ? "auto" : kg}`);
@@ -131,7 +138,7 @@ export function motionApiLines(o: { mode?: "dynamic" | "kinematic"; duration?: n
   if (o.mode === "kinematic") out.push("kinematika");
   else if (o.mode === "dynamic" || o.dt !== undefined || o.gravity !== undefined || o.damping !== undefined || o.restitution !== undefined) {
     const g = o.gravity === undefined ? "" : o.gravity === null || o.gravity === "off" ? " gravitace vyp" : Array.isArray(o.gravity) ? ` gravitace ${o.gravity.join(" ")}` : ` gravitace ${o.gravity}`;
-    out.push(`dynamika${o.duration !== undefined ? ` čas ${o.duration}` : ""}${o.dt !== undefined ? ` krok ${o.dt}` : ""}${g}${o.damping !== undefined ? ` tlumení ${o.damping}` : ""}${o.restitution !== undefined ? ` odraz ${o.restitution}` : ""}${o.frames !== undefined ? ` snímky ${o.frames}` : ""}`);
+    out.push(`dynamika${o.duration !== undefined ? ` čas ${o.duration}` : ""}${o.dt !== undefined ? ` krok ${o.dt}` : ""}${g}${o.damping !== undefined ? ` tlumení ${o.damping}` : ""}${o.restitution !== undefined ? ` odraz ${o.restitution}` : ""}${o.frames !== undefined ? ` snímky ${o.frames}` : ""}${o.collisions !== undefined ? ` kolize${o.collisions ? "" : " vyp"}` : ""}`);
   }
   if (o.run) out.push(o.run);
   return out;

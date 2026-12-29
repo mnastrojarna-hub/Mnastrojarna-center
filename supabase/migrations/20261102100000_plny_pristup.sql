@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
---  Plný přístup (2. 11.) — majitel: „potřebuji Volnému a Šponerovi dát komplet práva na vše kromě mého
+--  Plný přístup (2. 11.) — majitel: „potřebuji obchodníkovi a technologovi dát komplet práva na vše kromě mého
 --  mailu a změny uživatelů … každý bude vidět jen svůj mail, jinak budou moci vše".
 --
 --  1) profiles.full_access (výchozí false; u super admina nemá význam): aplikace takového uživatele bere
@@ -10,7 +10,7 @@
 --  2b) app_actor_is_super_admin(): DB pojistky zápisů z našeho serveru (obchodník zakázky / zákazníka, schvalování
 --     nabídek, platby, faktury dodavatelů …) berou plný přístup jako super admina — jinak by DB odmítla, co aplikace
 --     dovolí. Pošta ani správa uživatelů na této funkci nestojí (hlídá je aplikace + profiles_guard / is_super_admin).
---  3) Jednorázově (značka full_access_v1): Vít Volný a Dominik Šponer → plný přístup + bez schvalování
+--  3) Jednorázově (značka full_access_v1): obchodník a technolog → plný přístup + bez schvalování
 --     nabídek, smí schvalovat nabídky ostatních, smí poptávat dodavatele, AI přístup.
 --     Shoda podle e-mailu, jinak jména — jen když je právě jeden; jinak NOTICE a nastaví se ve Správě uživatelů.
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -45,7 +45,7 @@ language sql stable security definer set search_path = public as $$
                    from profiles p where p.id = app_actor()), false)
 $$;
 
--- ── 3) Volný + Šponer (jednorázově) ──────────────────────────
+-- ── 3) obchodník + technolog (jednorázově) ──────────────────────────
 do $$
 declare
   v_new  boolean;

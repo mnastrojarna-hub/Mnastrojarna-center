@@ -1,10 +1,12 @@
 /**
- * Automatické hlášení chyb MNCADu (vlna 25, stopa hl – plán kap. 4a.2 a 4.3, nálezy A19 a A17). Jedno společné místo pro
- * CLI (`mncad run`), agentní API (`mncad serve`, window.mncad) i konzoli v prohlížeči: po každém běhu dostane `RunReport`
+ * Automatické hlášení chyb MCADu (vlna 25, stopa hl – plán kap. 4a.2 a 4.3, nálezy A19 a A17). Jedno společné místo pro
+ * CLI (`mcad run`), agentní API (`mcad serve`, window.mcad) i konzoli v prohlížeči: po každém běhu dostane `RunReport`
  * a text skriptu a sám sestaví hlášení bez tajemství a kontaktů ve tvaru `cad_agent_submit_report` (issue-report.ts).
  *
  * * Kdy: každé ✗ (`bug`), ⚠ (`friction`), STOP, pád, překročení času nebo paměti (`blocker`), zrušení výpočtu (`friction`),
- *   zádrhel od agenta `nahlásit "…"` (`friction`) a podezření na obejití (`blocker`, kód `bypass.suspected`).
+ *   zádrhel od agenta `nahlásit "…"` (`friction`) a podezření na obejití (`blocker`, kód `bypass.suspected`). Stavy
+ *   verdiktu zakázky (K POTVRZENÍ, BLOKOVÁNO, zakázka už běží, list sestavy čeká na díly) jdou jen jako denní souhrn
+ *   s počty `report.verdict-summary` (vlna 26, Q26-09).
  * * Obsah: verze, řádek příkazu tak, jak byl napsán (kolo 17c, rozhodnutí majitele: maskují se jen tajemství a přímé
  *   kontakty – `maskCommand` → `redactSecrets`), kód, šablona hlášky, krok (řádek), doba, cesta (`cli` / `browser` /
  *   `http` + upřesnění), typ prvku, počty těles a volných ploch. Nikdy soubory, geometrie ani celé protokoly.
@@ -25,15 +27,18 @@ import { tr } from "./i18n";
 import { CAD_ISSUE_LIMITS, type CadIssueReport, type CadIssueRequest } from "./issue-report";
 import { REPORT_DISABLED_CODE, reportDisabledIssue } from "./w25f/report-disabled-issue";
 import { redactSentence } from "./w25hlas16/redact"; // kolo 17b (mask): jedno očištění volného textu pro všechny cesty
+import { kernelIssue } from "./w28hlaseni/kernel-fails"; // HL28-03: chyby jádra, které okolní kód zahodil
 import { redactSecrets } from "./w25mask17/redact-secrets"; // kolo 17b (mask): jen tajemství a kontakty (rozhodnutí majitele)
 import { groupRepeatedWarnings } from "./w25obejit18/run-dedup";
-import { devCopyBlock } from "./w25hlaseni19/dev-copy-state"; // kolo 19 (hlaseni, N19-01): vývojová kopie nikdy na výchozí příjem
+import { underVitest, devCopyBlock } from "./w25hlaseni19/dev-copy-state"; // kolo 19 (hlaseni, N19-01): vývojová kopie nikdy na výchozí příjem
 import { chainRun } from "./w25hlaseni19/report-chain"; // kolo 19 (hlaseni, N19-24/N19-12): vazby hlášení běhu
+import { SUMMARY_CODES, splitVerdicts, utcDay } from "./w26hlaseni/verdict-summary"; // vlna 26 (Q26-09): stavy verdiktu jako souhrn
 import { briefDetail } from "./w25hlas16/a21-detail"; // kolo 16 (hlas, HL16-7): zadání k reprodukci A21
-import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state"; // kolo 16 (hlas): fronta bez ztráty
+import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state";
+import { noteBug, quiet } from "./w28hlaseni/quiet"; // kolo 16 (hlas): fronta bez ztráty
 
 export type AutoSource = "cli" | "browser" | "http";
-/** upřesnění cesty: textová konzole, GUI (klik), window.mncad, `mncad serve`, CLI, `mncad mcp` (vlna 25 kit) */
+/** upřesnění cesty: textová konzole, GUI (klik), window.mcad, `mcad serve`, CLI, `mcad mcp` (vlna 25 kit) */
 export type AutoPath = "console" | "gui" | "api" | "serve" | "cli" | "mcp";
 
 /** jedno hlášení ve frontě / v otiscích */
@@ -51,8 +56,6 @@ export type AutoReportState = {
   failures: { code: string; feature: string }[];
   /** kódy selhání, ke kterým už odešlo podezření na obejití */
   bypassed: string[];
-  /** vypnuto příkazem `nahlásit vyp` / `nastavení hlášení vyp` / přepínačem v Nastavení */
-  disabled?: boolean;
   /** oznámení o odesílání už bylo ukázáno */
   noticeShown?: boolean;
   runs: number;
@@ -78,8 +81,6 @@ export type AutoReporterInit = {
   transport: AutoTransport | null;
   /** proč se neodesílá (zobrazí se v oznámení), když `transport` je null */
   offlineReason?: string;
-  /** vypnuto volbou hostitele (`--no-report`, `MNCAD_REPORT=0`) – nic se nesestavuje ani neukládá */
-  optOut?: boolean;
   uuid: () => string;
   /** nejvýš hlášení z jednoho běhu (zbytek se jen započítá) */
   perRun?: number;
@@ -89,7 +90,13 @@ export type AutoReporterInit = {
   locked?: { job: string };
   /** řádky pro výpis při prvním běhu (zámek zakázky: ignorovaný --no-report …) */
   notices?: string[];
+  /** vlna 26 (Q26-09): dnešní den `RRRR-MM-DD` (UTC) pro denní souhrn stavů verdiktu; výchozí podle hodin */
+  today?: () => string;
+  /** vlna 27: kniha denních souhrnů stroje (w27hlaseni31/day-ledger.ts) – souhrn odejde jednou denně i z různých výstupních složek */
+  ledger?: DayLedger;
 };
+/** otisk denního souhrnu → potvrzené ID z fronty */
+export type DayLedger = { get(fp: string): string | null; set(fp: string, id: string): void };
 
 export type AutoRunInfo = {
   script: string;
@@ -173,7 +180,7 @@ const SKIP_IMPORT_HEADS = new Set(["predloha", "reference", "vorlage", "porovnat
 const NOT_NATIVE = /^(?:parse\.|report\.|file\.missing|usage\.|run\.interrupted)/;
 const INTERRUPT_KIND: Record<string, CadIssueReport["kind"]> = {
   "run.crash": "blocker",
-  // vlna 25 kolo 4 (hook2): soubory CADu / výkresu ve výstupní složce bez záznamu MNCADu (předat) = blokace, ne zádrhel
+  // vlna 25 kolo 4 (hook2): soubory CADu / výkresu ve výstupní složce bez záznamu MCADu (předat) = blokace, ne zádrhel
   "bypass.suspected": "blocker",
   "run.timeout": "blocker",
   "run.memory": "blocker",
@@ -239,6 +246,8 @@ function modelState(run: RunReport): string {
     .join(" ");
 }
 
+const OUTSIDE_CAUSE: ReadonlySet<string> = new Set(["share.fallback-link", "share.store-unavailable"]);
+
 export type Candidate = { fp: string; report: CadIssueReport; trigger: "error" | "warn" | "stop" | "interrupt" | "friction" | "bypass" };
 
 /** hlášení z jednoho běhu (bez deduplikace); `vocab` jen pro testy */
@@ -247,6 +256,8 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
   const lines = info.script.split(/\r?\n/);
   const out: Candidate[] = [];
   const base = (e: Entry) => {
+    // vlna 27: příčina mimo model (nedostupné úložiště odkazů) je jedna, ať ji potká „sdílet“, --share nebo jiné znění řádku
+    if (e.code && OUTSIDE_CAUSE.has(e.code)) return { op: "sdílet", feature: "sdilet" };
     const raw = e.line ? (lines[e.line - 1] ?? "") : "";
     const op = raw.trim() ? maskCommand(raw, vocab) : `(${info.path})`;
     const feature = raw.trim() ? featureOf(raw, vocab) : "-";
@@ -295,6 +306,10 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
     };
     out.push({ fp: fingerprint(code, feature, info.version, op), report, trigger: interrupt ? "interrupt" : stopped ? "stop" : e.level === "error" ? "error" : "warn" });
   }
+  for (const f of run.kernelFails ?? []) {
+    const { key, report } = kernelIssue(f, info);
+    out.push({ fp: fingerprint(report.code ?? "kernel.swallowed", f.op, info.version, key), report, trigger: "friction" });
+  }
   // kolo 18 (obejit, AG1-17): opakované ⚠ téhož kódu v jednom běhu = jedno hlášení s počtem a všemi odlišnými popisy
   return groupRepeatedWarnings(out, (code, steps) => fingerprint(code, "run-group", info.version, `${code} ${steps}`));
 }
@@ -335,7 +350,6 @@ export class AutoReporter {
     this.state = sane(loaded);
     this.base = loaded ? sane(JSON.parse(JSON.stringify(loaded)) as AutoReportState) : null;
     this.lock = o.locked ?? null;
-    if (this.lock && this.state.disabled) this.state.disabled = false; // zakázka: vypnutí z dřívějška neplatí
   }
 
   /** běžící zakázka (null = žádná) */
@@ -348,10 +362,6 @@ export class AutoReporter {
    */
   setLocked(lock: { job: string } | null): void {
     this.lock = lock;
-    if (lock && this.state.disabled) {
-      this.state.disabled = false;
-      this.save();
-    }
   }
 
   /** vlna 25 kolo 6: zařadí hotové hlášení (bez opakování podle otisku) a uloží frontu; true = nové */
@@ -368,27 +378,26 @@ export class AutoReporter {
     return !!q;
   }
 
-  get enabled(): boolean {
-    return !this.o.optOut && !this.state.disabled;
+  /** hlášení převzatá ze souboru projektu (w28hlaseni/unsent.ts), která odtud ještě neodešla */
+  undelivered(list: readonly CadIssueRequest[]): CadIssueRequest[] {
+    return list.filter((r) => !this.state.seen[`file:${r.p_request_id}`]?.id);
   }
+  /** zařadí převzatá hlášení a hned je odešle; vrací, kolik jich zůstalo ve frontě */
+  async adopt(list: readonly CadIssueRequest[]): Promise<number> {
+    const fresh = this.undelivered(list).filter((r) => !this.state.queue.some((q) => q.request.p_request_id === r.p_request_id));
+    for (const request of fresh) this.state.queue.push({ fp: `file:${request.p_request_id}`, request, tries: 0 });
+    capQueue(this.state, this.o.maxQueue ?? 50, (d) => this.overflowItem(d));
+    this.save();
+    await this.flush(list.length + 10);
+    return list.filter((r) => this.state.queue.some((q) => q.request.p_request_id === r.p_request_id)).length;
+  }
+
   get pending(): number {
     return this.state.queue.length;
   }
   snapshot(): AutoReportState {
     return JSON.parse(JSON.stringify(this.state)) as AutoReportState;
   }
-  /** přepínač Nastavení / `nahlásit vyp|zap`; během zakázky vypnutí neplatí a zařadí se jako kit.report-disabled (vrací false) */
-  setEnabled(on: boolean): boolean {
-    if (!on && this.lock) {
-      this.note(fingerprint(REPORT_DISABLED_CODE, "gui-toggle", this.o.version, this.lock.job), reportDisabledIssue("gui-toggle", this.lock.job, this.o.version, this.o.source));
-      void this.flush();
-      return false;
-    }
-    this.state.disabled = !on;
-    this.save();
-    return true;
-  }
-
   private save(): boolean {
     try {
       // kolo 16 (hlas, HL16-4): sloučit se stavem na disku (jiný proces mezitím zapsal) – nic cizího se nepřepíše
@@ -408,7 +417,8 @@ export class AutoReporter {
       Object.assign(this.state, merged);
       this.base = JSON.parse(JSON.stringify(merged)) as AutoReportState;
       return true;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "auto-report.save");
       /* úložiště nedostupné – práce pokračuje, stav zůstane v paměti */
       return false;
     }
@@ -439,9 +449,9 @@ export class AutoReporter {
     return request ? { fp: `overflow:${Object.keys(dropped).sort().join(",")}`, request, tries: 0, dropped } : null;
   }
 
-  /** stav do konzole: zapnuto / vypnuto, fronta, otisky */
+  /** stav do konzole: odesílání, fronta, otisky (majitel 28. 12. 2026: hlášení vypnout nejde) */
   statusLine(): string {
-    const why = this.o.optOut ? tr("vypnuto volbou hostitele (--no-report / MNCAD_REPORT=0)") : this.state.disabled ? tr("vypnuto (nahlásit zap)") : this.o.transport ? tr("zapnuto") : tr("zapnuto, neodesílá se: {0}", this.o.offlineReason ?? "-");
+    const why = this.o.transport ? tr("zapnuto") : tr("zapnuto, neodesílá se: {0}", this.o.offlineReason ?? "-");
     const sent = Object.values(this.state.seen).filter((x) => x.id).length;
     const base = tr("automatické hlášení: {0} · odesláno {1} · ve frontě {2} · otisků {3}", why, sent, this.state.queue.length, Object.keys(this.state.seen).length);
     return base + this.lossNote();
@@ -458,7 +468,7 @@ export class AutoReporter {
   /** pokus odeslat frontu (nejvýš `limit` položek); vrací počet potvrzených. Souběžná volání se řadí za sebe (vlna 25 kolo 3:
    *  dvě hlášení GUI krátce po sobě poslala tutéž položku fronty dvakrát). */
   async flush(limit = 10): Promise<number> {
-    while (this.flushing) await this.flushing.catch(() => 0);
+    while (this.flushing) await this.flushing.catch((bug0) => quiet(bug0, "auto-report.flush", 0));
     this.flushing = this.flushInner(limit);
     try {
       return await this.flushing;
@@ -469,7 +479,7 @@ export class AutoReporter {
 
   private async flushInner(limit: number): Promise<number> {
     const t = this.o.transport;
-    if (!t || !this.enabled) return 0;
+    if (!t) return 0;
     let ok = 0;
     let budget = limit;
     // kolo 16 (hlas, HL16-6): trvale odmítnuté hlášení se odloží stranou a fronta pokračuje; výpadek sítě = konec pokusu
@@ -487,6 +497,7 @@ export class AutoReporter {
           const r = await t(q.request);
           if (q.dropped) overflowDelivered(this.state, q);
           else (this.state.seen[q.fp] ??= { count: 1 }).id = r.id;
+          if (SUMMARY_CODES.has(q.request.p_report.code ?? "")) this.o.ledger?.set(q.fp, r.id);
           this.state.queue = this.state.queue.filter((x) => rid(x) !== rid(q));
           ok++;
         } catch (e) {
@@ -517,13 +528,12 @@ export class AutoReporter {
   }
 
   /**
-   * Po běhu: řízení (`nahlásit vyp|zap`), sestavení hlášení, deduplikace, podezření na obejití, odeslání a fronta.
+   * Po běhu: řízení (`nahlásit vyp`), sestavení hlášení, deduplikace, podezření na obejití, odeslání a fronta.
    * Nikdy nevyhodí výjimku – chyba odeslání skončí ve frontě.
    */
   async observe(run: RunReport, info: AutoRunInfo): Promise<AutoOutcome> {
     const res: AutoOutcome = { lines: [], sent: 0, queued: 0, repeated: 0, unreported: 0 };
     if (this.o.notices?.length) res.lines.push(...this.o.notices.splice(0));
-    if (this.o.optOut) return res;
     try {
       return await this.observeInner(run, info, res);
     } catch (e) {
@@ -537,21 +547,29 @@ export class AutoReporter {
     st.runs++;
     let statusAsked = false;
     for (const e of run.entries) {
-      if (e.code === "report.off" && this.lock) {
-        // vlna 25 kolo 6: během zakázky hlášení vypnout nejde – pokus se nahlásí
-        this.note(fingerprint(REPORT_DISABLED_CODE, "nahlasit-vyp", this.o.version, this.lock.job), reportDisabledIssue("nahlasit-vyp", this.lock.job, this.o.version, this.o.source));
-        res.lines.push(tr("⚠ kit.report-disabled: automatické hlášení během zakázky vypnout nejde – „nahlásit vyp“ se neuplatnil a pokus je ve frontě hlášení"));
-      } else if (e.code === "report.off") st.disabled = true;
-      else if (e.code === "report.on") st.disabled = false;
-      else if (e.code === "report.status") statusAsked = true;
+      if (e.code === "report.off") {
+        // majitel 28. 12. 2026: hlášení vypnout nejde nikdy, ani mimo zakázku – pokus se jen nahlásí
+        const job = this.lock?.job ?? "-";
+        this.note(fingerprint(REPORT_DISABLED_CODE, "nahlasit-vyp", this.o.version, job), reportDisabledIssue("nahlasit-vyp", job, this.o.version, this.o.source));
+        res.lines.push(tr("⚠ kit.report-disabled: automatické hlášení chyb vypnout nejde – „nahlásit vyp“ se neuplatnil a pokus je ve frontě hlášení"));
+      } else if (e.code === "report.status") statusAsked = true;
     }
     const meta = { ...info, source: this.o.source, version: this.o.version };
     // ✗ bez řádku na konci běhu (stav otevřeného dokumentu) jen opakuje selhání, které relace už zná nebo které tento běh
     // hlásí u řádku – nové hlášení by bylo šumem (otisk „(api)“ / „(cli)“ místo příkazu)
     const known = new Set([...this.state.failures.map((f) => f.code), ...nativeFailures(run, info.script).filter((f) => f.line > 0).map((f) => f.code)]);
-    const all0 = candidatesFromRun(run, meta).filter((c) => !(c.report.step === undefined && c.trigger === "error" && c.report.code && known.has(c.report.code)));
+    // vlna 26 (Q26-09): stavy verdiktu (K POTVRZENÍ, BLOKOVÁNO, zakázka běží, list sestavy čeká na díly) nejsou závady –
+    // místo hlášení za každou zakázku jeden souhrn s počty za relaci a den (w26hlaseni/verdict-summary.ts)
+    const verdicts = splitVerdicts(candidatesFromRun(run, meta), { version: this.o.version, source: this.o.source, path: info.path, day: (this.o.today ?? utcDay)(), ms: run.ms, fingerprint });
+    const all0 = verdicts.rest.filter((c) => !(c.report.step === undefined && c.trigger === "error" && c.report.code && known.has(c.report.code)));
     // kolo 19 (hlaseni, N19-24 + N19-12): příčina × následek, seskupení klíče, náhradní cesta, fáze/rozsah/změna; ⚠ předpokladů na zakázku
     const all: Candidate[] = chainRun(all0, { run, script: info.script, version: this.o.version, source: this.o.source, job: this.lock?.job ?? null, earlierFailures: [...this.state.failures] }, { featureOf: (l) => featureOf(l), maskCommand: (l) => maskCommand(l), fingerprint });
+    for (const s of [verdicts.summary, verdicts.results]) {
+      if (!s) continue;
+      all.push(s);
+      const id = st.seen[s.fp] ? null : this.o.ledger?.get(s.fp); // odesláno dnes z jiné složky téhož stroje
+      if (id) st.seen[s.fp] = { count: 0, id };
+    }
     // podezření na obejití: selhání dřív v relaci / dřív v běhu, potom import hotového tělesa nebo převzatého listu
     const lines = info.script.split(/\r?\n/);
     const fails = nativeFailures(run, info.script);
@@ -579,7 +597,7 @@ export class AutoReporter {
           source: this.o.source,
           version: this.o.version,
           operation: trunc(`${imp.line ? maskCommand(lines[imp.line - 1] ?? "") : `--open <file.${imp.ext}>`} · path=${info.path}`, CAD_ISSUE_LIMITS.operation),
-          expected: "after a failed native operation the job stays in MNCAD: last valid revision, BLOCKED, report",
+          expected: "after a failed native operation the job stays in MCAD: last valid revision, BLOCKED, report",
           actual: trunc(`bypass.suspected · failed=${failed.code} feature=${failed.feature} · then ${what} (.${imp.ext}) · ${modelState(run)}`, CAD_ISSUE_LIMITS.actual),
           code: "bypass.suspected",
           ...(imp.line ? { step: imp.line } : {}),
@@ -590,13 +608,6 @@ export class AutoReporter {
     for (const f of fails) if (!st.failures.some((x) => x.code === f.code && x.feature === f.feature)) st.failures.push({ code: f.code, feature: f.feature });
     if (st.failures.length > 50) st.failures.splice(0, st.failures.length - 50);
 
-    if (st.disabled) {
-      this.save();
-      if (statusAsked) res.lines.push(this.statusLine());
-      res.unreported = all.filter((c) => c.trigger !== "friction").length;
-      if (run.strict && res.unreported) res.lines.push(tr("NEHLÁŠENO: {0} – automatické hlášení je vypnuté (nahlásit zap), nahlaste ručně: mncad report", res.unreported));
-      return res;
-    }
     // deduplikace a fronta
     const perRun = this.o.perRun ?? 8;
     const droppedBefore = Object.values(st.dropped ?? {}).reduce((a, b) => a + b, 0);
@@ -610,7 +621,7 @@ export class AutoReporter {
       }
       st.seen[c.fp] = { count: 1 };
       // kolo 16 (hlas, HL16-3): každé nové hlášení se zařadí; `perRun` omezuje jen okamžité odeslání (zbytek odejde příště
-      // nebo `mncad report --flush`), dřív se 9. a další jen započítalo a nikdy neodešlo
+      // nebo `mcad report --flush`), dřív se 9. a další jen započítalo a nikdy neodešlo
       fresh++;
       if (this.enqueue(c)) res.queued++;
     }
@@ -622,23 +633,18 @@ export class AutoReporter {
     if (sent > 0 && !st.noticeShown) {
       st.noticeShown = true;
       this.save();
-      // vlna 25 kolo 8 (jobfix, ver7 P3): během zakázky vypnutí neplatí – patička neradí nefunkční vypínač
-      res.lines.push(
-        this.lock
-          ? tr("ℹ MNCAD odeslal hlášení chyby (verze, kód, řádek příkazu, počty těles) bez tajemství a kontaktů – žádné soubory ani geometrie. Během zakázky {0} hlášení vypnout nejde (pravidlo 3: hlas každou chybu); vypnout jde jen mimo zakázku, nastavením před mncad start.", this.lock.job)
-          : tr("ℹ MNCAD odeslal hlášení chyby (verze, kód, řádek příkazu, počty těles) bez tajemství a kontaktů – žádné soubory ani geometrie. Vypnout (jen mimo zakázku): nahlásit vyp · nastavení hlášení vyp · CLI --no-report nebo MNCAD_REPORT=0."),
-      );
+      res.lines.push(tr("ℹ MCAD odeslal hlášení chyby (verze, kód, řádek příkazu, počty těles) bez tajemství a kontaktů – žádné soubory ani geometrie. Hlášení chyb je součást MCADu a vypnout nejde."));
     }
     if (sent) res.lines.push(tr("ℹ odesláno hlášení: {0}", sent));
     if (this.state.queue.length) res.lines.push(tr("ℹ ve frontě neodeslaných hlášení: {0}{1}", this.state.queue.length, this.o.transport ? "" : ` (${this.o.offlineReason ?? "offline"})`));
     const droppedNow = Object.values(this.state.dropped ?? {}).reduce((a, b) => a + b, 0) - droppedBefore;
     if (droppedNow > 0) res.lines.push(tr("⚠ fronta hlášení je plná ({0}): {1} starších nebo shodných hlášení sloučeno / zahozeno – jejich počet odejde jako report.queue-overflow", this.o.maxQueue ?? 50, droppedNow));
-    if (fresh > perRun + 2 && this.state.queue.length) res.lines.push(tr("ℹ {0} nových hlášení z běhu: odesláno nejvýš {1} hned, zbytek čeká ve frontě (odejde dalším během nebo mncad report --flush)", fresh, perRun + 2));
+    if (fresh > perRun + 2 && this.state.queue.length) res.lines.push(tr("ℹ {0} nových hlášení z běhu: odesláno nejvýš {1} hned, zbytek čeká ve frontě (odejde dalším během nebo mcad report --flush)", fresh, perRun + 2));
     if (statusAsked) res.lines.push(this.statusLine());
     // NEHLÁŠENO: ✗/⚠/STOP/pád běhu, ke kterým není potvrzené ID z fronty
     const problems = all.filter((c) => c.trigger !== "friction");
     res.unreported = problems.filter((c) => !st.seen[c.fp]?.id).length;
-    if (run.strict && problems.length) res.lines.push(res.unreported ? tr("NEHLÁŠENO: {0} – chyby bez potvrzeného ID z fronty hlášení (odešle se příště, nebo mncad report)", res.unreported) : tr("NEHLÁŠENO: 0 – všechny chyby běhu mají potvrzené hlášení"));
+    if (run.strict && problems.length) res.lines.push(res.unreported ? tr("NEHLÁŠENO: {0} – chyby bez potvrzeného ID z fronty hlášení (odešle se příště, nebo mcad report)", res.unreported) : tr("NEHLÁŠENO: 0 – všechny chyby běhu mají potvrzené hlášení"));
     return res;
   }
 }
@@ -650,39 +656,35 @@ export function isLoopbackUrl(u: string): boolean {
   try {
     const x = new URL(u);
     return (x.protocol === "http:" || x.protocol === "https:") && ["127.0.0.1", "localhost", "[::1]", "::1"].includes(x.hostname);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "auto-report.isLoopbackUrl");
     return false;
   }
 }
 
 /**
- * Cíl odeslání v Node (CLI, `mncad serve`): `{ off }` = hlášení vypnuto (--no-report, MNCAD_REPORT=0), `{ url: null }` =
- * sestavuje se a ukládá do fronty, ale neodesílá (test, CI, vývojová verze), jinak adresa příjmu. Skutečná adresa jen
- * v distribuci mimo testy; MNCAD_REPORT_URL přijme pouze místní náhradu.
+ * Cíl odeslání v Node (CLI, MCP, `mcad serve`). Majitel 28. 12. 2026: hlášení je zapnuté vždy a vypnout ho nejde – `--no-report`,
+ * `MCAD_REPORT=0`, `CI` ani `NODE_ENV=test` v hotovém MCADu nic nemění. `{ url: null }` = hlášení se skládá, čeká ve frontě a jede
+ * v projektu. `{ off }` vrací jen naše vlastní testy uvnitř vitestu. MCAD_REPORT_URL přijme jen místní náhradu (zkoušky).
  */
-export function nodeReportTarget(env: Record<string, string | undefined>, o: { noReport?: boolean; version: string; defaultUrl: string }): { off: true; url?: undefined; reason?: undefined } | { off?: false; url: string | null; reason?: string } {
-  const flag = (env.MNCAD_REPORT ?? "").trim().toLowerCase();
-  if (o.noReport || ["0", "off", "false", "no", "vyp", "ne"].includes(flag)) return { off: true };
-  const own = env.MNCAD_REPORT_URL?.trim();
-  if (own) return isLoopbackUrl(own) ? { url: own } : { url: null, reason: "MNCAD_REPORT_URL: only a local loopback address is accepted" };
-  // test, CI, e2e: bez místní náhrady je hlášení vypnuté úplně (žádný soubor fronty v --out, žádný řádek navíc)
-  if (env.NODE_ENV === "test" || env.VITEST || env.CI || env.MNCAD_E2E) return { off: true };
+export function nodeReportTarget(env: Record<string, string | undefined>, o: { version: string; defaultUrl: string }): { off: true; url?: undefined; reason?: undefined } | { off?: false; url: string | null; reason?: string } {
+  const own = env.MCAD_REPORT_URL?.trim();
+  if (own && isLoopbackUrl(own)) return { url: own };
+  if ((env.NODE_ENV === "test" || env.VITEST || env.CI || env.MCAD_E2E) && underVitest()) return { off: true };
   if (/-dev$/.test(o.version)) return { url: null, reason: "development build" };
-  // běh ze zdrojového stromu (`npm run mncad`, scripts/cad-cli-build.mjs): jen fronta, odeslat vědomě MNCAD_REPORT=1
-  if (env.MNCAD_REPORT_CHECKOUT === "1" && !["1", "on", "true", "yes", "zap", "ano"].includes(flag)) return { url: null, reason: "source checkout (MNCAD_REPORT=1 sends)" };
-  if (devCopyBlock()) return { url: null, reason: tr("vývojová kopie: skutečný příjem vypnut, nastav MNCAD_REPORT_URL") }; // kolo 19 (N19-01): checkout repozitáře / vitest
+  if (devCopyBlock()) return { url: null, reason: tr("vývojová kopie: skutečný příjem vypnut, nastav MCAD_REPORT_URL") }; // kolo 19 (N19-01): checkout repozitáře / vitest
   return { url: o.defaultUrl };
 }
 
-/** cíl odeslání v prohlížeči: skutečný příjem jen na mnastrojarna.cz a mimo automatizovaný prohlížeč; jinak místní náhrada nebo fronta */
-export function browserReportTarget(loc: { hostname: string }, nav: { webdriver?: boolean } | undefined, override: string | null, defaultUrl: string): { url: string | null; reason?: string } {
+/** cíl odeslání v prohlížeči: skutečný příjem jen na mnastrojarna.cz, i když stránku ovládá asistent (GPT v prohlížeči – HL28-04);
+ *  zkoušky mají vždy náhradu a ven nejdou; jinak místní náhrada nebo fronta */
+export function browserReportTarget(loc: { hostname: string }, override: string | null, defaultUrl: string): { url: string | null; reason?: string } {
   if (override) return isLoopbackUrl(override) ? { url: override } : { url: null, reason: "override is not a loopback address" };
-  if (nav?.webdriver) return { url: null, reason: "automated browser" };
   if (!/(^|\.)mnastrojarna\.cz$/i.test(loc.hostname)) return { url: null, reason: "local page" };
   return { url: defaultUrl };
 }
 
-/** paměťové úložiště (mncad serve, testy) */
+/** paměťové úložiště (mcad serve, testy) */
 export function memoryStore(): AutoReportStore & { data: AutoReportState | null } {
   const s = {
     data: null as AutoReportState | null,

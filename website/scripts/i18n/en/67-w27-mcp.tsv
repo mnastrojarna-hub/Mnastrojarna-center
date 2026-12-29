@@ -1,0 +1,23 @@
+hotovo {0} · varování {1} · chyby {2}	done {0} · warnings {1} · errors {2}
+Kopírovat skript	Copy script
+MCAD počítá model podle skriptu…	MCAD is computing the model from the script…
+Načítám skript…	Loading the script…
+sdílený odkaz vytvoří až člověk tlačítkem Sdílet	a share link is created by the person with the Share button
+Skript	Script
+Skript neproběhl celý – co se nepovedlo, je v protokolu.	The script did not finish – the log shows what failed.
+Skript od AI asistenta	Script from an AI assistant
+Skript od AI asistenta – {0}	Script from an AI assistant – {0}
+Skript proběhl bez chyby.	The script ran without errors.
+Skript se nepodařilo načíst: odkaz vypršel (platí 10 dní), je neúplný, nebo teď nejde spojení. Požádejte asistenta o nový odkaz.	The script could not be loaded: the link has expired (valid for 10 days), is incomplete, or there is no connection right now. Ask the assistant for a new link.
+Skript se počítá stranou: vaše otevřené dokumenty, soubory ani nastavení nevidí a nemění.	The script runs separately: it cannot see or change your open documents, files or settings.
+skript z odkazu nemá přístup k souborům	a script from a link has no access to files
+skript z odkazu nemůže ovládat okna aplikace	a script from a link cannot control the application windows
+skript z odkazu nesmí měnit nastavení	a script from a link must not change settings
+skript z odkazu nesmí pracovat s cloudem	a script from a link must not use the cloud
+skript z odkazu nesmí řídit hlášení ani přísný režim	a script from a link must not control reporting or strict mode
+Výpočet byl zastaven.	The computation was stopped.
+Výsledek (jen tento protokol) dostal asistent zpět.	The assistant received the result (only this log).
+Výsledek se asistentovi nevrátil sám – zkopírujte mu protokol.	The result did not reach the assistant by itself – copy the log for it.
+Zastavit výpočet	Stop computation
+Zobrazit model	Show model
+Zkopírováno	Copied

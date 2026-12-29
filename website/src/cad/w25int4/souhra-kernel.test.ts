@@ -63,7 +63,7 @@ describe("souhra kola 4 – jádro", async () => {
     expect(stateOf(ok.t)).toBe("K POTVRZENÍ");
     const ask = await run([...T02, 'předat pdf step "Potvrďte mi prosím, že všechny rozměry sedí."']);
     // vlna 25 kolo 8 (R24 pevná struktura): volný text předání je jen poznámka, žádost o potvrzení se do zprávy nedostane;
-    // kontrolu odpovědi dělá `mncad odpoved` (w25h/answer-core)
+    // kontrolu odpovědi dělá `mcad odpoved` (w25h/answer-core)
     // vlna 25 kolo 10 (r24z, V9-3): poznámka se žádostí o potvrzení projde při zadání detektorem → ✗ handover.agent-text
     // (nahlášeno), do zprávy se nedostane a předání je BLOKOVÁNO, dokud agent nepředá znovu bez ní
     expect(codes(ask.r)).not.toContain("handover.forbidden-phrase");

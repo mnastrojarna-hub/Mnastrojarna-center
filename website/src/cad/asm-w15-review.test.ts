@@ -4,7 +4,7 @@
  *   pružiny i v textovém kusovníku (dřív se hledala podle zdroje v délce modelu, postavené bylo těleso v aktuální délce);
  * - přezdívka: kopie (duplikovat, pole, zrcadlit, Duplikovat v panelu) ji nepřebírají, `přezdívka ""` ji zruší, název nesmí být
  *   přezdívkou jiné komponenty, přezdívka ve vazbách a v seznamu komponent v chybě;
- * - pružiny se stejným názvem: řádky protokolu (6×) / #k, window.mncad.motion() a CSV podle instance;
+ * - pružiny se stejným názvem: řádky protokolu (6×) / #k, window.mcad.motion() a CSV podle instance;
  * - odebraná dosedací komponenta definici pružiny zruší; DE „normteil feder …“.
  */
 import { afterEach, describe, expect, it } from "vitest";

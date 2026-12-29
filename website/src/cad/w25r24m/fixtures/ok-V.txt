@@ -20,6 +20,6 @@ cs|K|Zakázka Z20261212-078e, revize r·f8b453.
 en|K|Hello, the handover message follows.
 de|H|Der Auftrag Z20261212-124a ist FERTIG, Revision r·f61043.
 cs|H|Hezký den.
-en|H|All outputs are in mncad-out: STEP, MNCAD and PDF drawing.
+en|H|All outputs are in mcad-out: STEP, MCAD and PDF drawing.
 de|K|S pozdravem.
 en|K|Protocol: MATCH 5, MISSING 1.

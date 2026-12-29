@@ -11,7 +11,7 @@ import {
   switchTarget, syncLinkedTotals, visibleFieldGroups,
   type ReviewModel, type ReviewState, type ReviewTarget, type TargetJob,
 } from "./capture-review";
-import objednavkaFixture from "./__fixtures__/capture/objednavka-strojmetal.json";
+import objednavkaFixture from "./__fixtures__/capture/objednavka-fiktometal.json";
 import dodaciListFixture from "./__fixtures__/capture/dodaci-list-dodavatel.json";
 import poptavkaFixture from "./__fixtures__/capture/poptavka-novy-zakaznik.json";
 
@@ -33,8 +33,8 @@ function item(over: Partial<JobItem> & { id: string }): JobItem {
 
 function job(over: Partial<TargetJob> = {}): TargetJob {
   return {
-    id: JOB_ID, number: "Z-2026-103", stage: "nabidka", title: "Upínky pro Strojmetal",
-    customer: { id: "c-strojmetal", name: "Strojmetal a.s.", customerNumber: "ZAK-0001", ico: "45274649" },
+    id: JOB_ID, number: "Z-2026-103", stage: "nabidka", title: "Upínky pro Fiktometal",
+    customer: { id: "c-fiktometal", name: "Fiktometal a.s.", customerNumber: "ZAK-0001", ico: "99100649" },
     customerOrderNumber: null, customerInquiryNumber: null,
     customerContact: null, customerContactEmail: null, customerContactPhone: null,
     inquiryDate: "2026-09-01", orderDate: null, customerRequiredDate: null, dueDate: null,
@@ -97,7 +97,7 @@ describe("cíl: nová zakázka", () => {
   it("objednávka zákazníka → navržená pole, položky a stav", () => {
     const t = buildNewTarget({ plan: planNewJob(PO), margins: true, docKind: PO.docKind, issuer: PO.issuer });
     expect(t.key).toBe("new");
-    expect(t.proposed.customerOrderNumber).toBe("4795-2026");
+    expect(t.proposed.customerOrderNumber).toBe("4321-2026");
     expect(t.proposed.orderDate).toBe("2026-10-21");
     expect(t.proposed.customerRequiredDate).toBe("2026-11-27");
     expect(t.proposed.value).toBe("107000");
@@ -126,7 +126,7 @@ describe("cíl: nová zakázka", () => {
 
 describe("cíl: existující zakázka", () => {
   it("vyplněné údaje zakázky se zamknou a nenavrhují, jiné hodnoty z dokladu = upozornění", () => {
-    const j = job({ customerRequiredDate: "2026-12-15", customerOrderNumber: "4795-2026", items: [item({ id: ITEM_ID, drawingNumber: "VK-2291", quantity: 50 })] });
+    const j = job({ customerRequiredDate: "2026-12-15", customerOrderNumber: "4321-2026", items: [item({ id: ITEM_ID, drawingNumber: "VK-2291", quantity: 50 })] });
     const t = buildExistingTarget({ job: j, plan: planJobUpdate(j, PO), docValues: docFieldValues(PO), reason: "podle čísla", score: 95, margins: true });
     expect(t.existing.customerRequiredDate).toBe("2026-12-15");
     expect(isFieldLocked(t, "customerRequiredDate")).toBe(true);
@@ -152,7 +152,7 @@ describe("cíl: existující zakázka", () => {
 function model(over: Partial<ReviewModel> = {}): ReviewModel {
   const target = buildNewTarget({ plan: planNewJob(PO), margins: true, docKind: PO.docKind, issuer: PO.issuer });
   const initial = initialReviewState({
-    docKind: PO.docKind, issuer: PO.issuer, target, customerMatch: { id: CUSTOMER_ID, name: "Strojmetal a.s.", reason: "podle IČO 45274649", score: 100 },
+    docKind: PO.docKind, issuer: PO.issuer, target, customerMatch: { id: CUSTOMER_ID, name: "Fiktometal a.s.", reason: "podle IČO 99100649", score: 100 },
     supplierMatch: null, docCustomer: PO.customer, docSupplier: PO.supplier, docNote: PO.note,
   });
   return {
@@ -169,10 +169,10 @@ describe("výchozí stav formuláře", () => {
     const newT = buildNewTarget({ plan: null, margins: true, docKind: "poptavka", issuer: "zakaznik" });
     const exT = buildExistingTarget({ job: job(), plan: null, reason: null, score: null, margins: true });
     expect(defaultCustomerChoice(exT, { id: "c9", name: "Jiný", reason: "x", score: 90 }, RFQ.customer))
-      .toMatchObject({ mode: "existing", id: "c-strojmetal", reason: "zákazník zakázky" });
+      .toMatchObject({ mode: "existing", id: "c-fiktometal", reason: "zákazník zakázky" });
     expect(defaultCustomerChoice(newT, { id: "c9", name: "Jiný", reason: "podle IČO", score: 100 }, RFQ.customer))
       .toMatchObject({ mode: "existing", id: "c9" });
-    expect(defaultCustomerChoice(newT, noMatch, RFQ.customer)).toMatchObject({ mode: "new", party: { name: "Hydraulika Morava s.r.o." } });
+    expect(defaultCustomerChoice(newT, noMatch, RFQ.customer)).toMatchObject({ mode: "new", party: { name: "Hydraulika Nemorava s.r.o." } });
     expect(defaultCustomerChoice(newT, noMatch, emptyParty())).toEqual({ mode: "none" });
   });
 
@@ -183,7 +183,7 @@ describe("výchozí stav formuláře", () => {
     expect(m.initial.stage).toBe("objednavka");
     expect(m.initial.docNote).toContain("atest");
     expect(isAiValue(m.targets[0], m.initial, "customerOrderNumber", true)).toBe(true);
-    const edited = { ...m.initial, fields: { ...m.initial.fields, customerOrderNumber: "4795-2026-X" } };
+    const edited = { ...m.initial, fields: { ...m.initial.fields, customerOrderNumber: "4321-2026-X" } };
     expect(isAiValue(m.targets[0], edited, "customerOrderNumber", true)).toBe(false);
     expect(isAiValue(m.targets[0], m.initial, "customerOrderNumber", false)).toBe(false);
   });
@@ -220,14 +220,14 @@ describe("změna druhu dokladu a cíle", () => {
   it("přepnutí zakázky drží ruční úpravy, ale ne přes zamčená pole", () => {
     const m = model();
     const from = m.targets[0];
-    const j = job({ customerOrderNumber: "4795-2026" });
+    const j = job({ customerOrderNumber: "4321-2026" });
     const to = buildExistingTarget({ job: j, plan: planJobUpdate(j, PO), reason: "x", score: 95, margins: true });
     const edited: ReviewState = { ...m.initial, fields: { ...m.initial.fields, customerRequiredDate: "2026-12-01", customerOrderNumber: "PO-XYZ" } };
     const s = switchTarget(edited, from, to, { mode: "none" }, { mode: "none" });
     expect(s.targetKey).toBe(JOB_ID);
     expect(s.fields.customerRequiredDate).toBe("2026-12-01");
     expect(s.fields.customerOrderNumber).toBeUndefined(); // zakázka ho už má
-    expect(s.customer).toMatchObject({ mode: "existing", id: "c-strojmetal", reason: "zákazník zakázky" });
+    expect(s.customer).toMatchObject({ mode: "existing", id: "c-fiktometal", reason: "zákazník zakázky" });
     expect(s.items.map((i) => i.drawingNumber)).toEqual(to.newItems.map((i) => i.drawingNumber));
     expect(s.stage).toBe("objednavka");
     // zpět na novou → zákazník z dokladu, ne zákazník zakázky
@@ -293,7 +293,7 @@ describe("učení: rozdíly návrh AI × formulář", () => {
     const submitted: ReviewState = {
       ...m.initial,
       chip: "potvrzeni_my",
-      customer: { mode: "existing", id: "c2", name: "Beneš CNC s.r.o.", reason: null },
+      customer: { mode: "existing", id: "c2", name: "Vymyš CNC s.r.o.", reason: null },
       fields: { ...m.initial.fields, customerRequiredDate: "2026-11-30", customerInquiryNumber: "RFQ-1" },
       items: m.initial.items.slice(0, 1),
     };
@@ -307,10 +307,10 @@ describe("učení: rozdíly návrh AI × formulář", () => {
 
   it("finální doklad ve tvaru výstupu AI", () => {
     const m = model();
-    const state: ReviewState = { ...m.initial, fields: { ...m.initial.fields, customerOrderNumber: "4795-2026/A", orderDate: "2026-10-20" } };
-    const final = reviewToFinalDoc(PO, state, { customerName: "Strojmetal a.s.", margins: true });
-    expect(final).toMatchObject({ docKind: "objednavka", customerOrderNumber: "4795-2026/A", documentDate: "2026-10-20", documentNumber: "4795-2026/A", summary: "" });
-    expect(final.customer.name).toBe("Strojmetal a.s.");
+    const state: ReviewState = { ...m.initial, fields: { ...m.initial.fields, customerOrderNumber: "4321-2026/A", orderDate: "2026-10-20" } };
+    const final = reviewToFinalDoc(PO, state, { customerName: "Fiktometal a.s.", margins: true });
+    expect(final).toMatchObject({ docKind: "objednavka", customerOrderNumber: "4321-2026/A", documentDate: "2026-10-20", documentNumber: "4321-2026/A", summary: "" });
+    expect(final.customer.name).toBe("Fiktometal a.s.");
     expect(final.items).toHaveLength(2);
 
     const dl = initialReviewState({
@@ -320,7 +320,7 @@ describe("učení: rozdíly návrh AI × formulář", () => {
     });
     const finalDl = reviewToFinalDoc(SUPPLIER_DL, { ...dl, fields: { ...dl.fields, supplierOrderNumber: "OBJ-2026-046" } }, { margins: true });
     expect(finalDl.customerOrderNumber).toBe("OBJ-2026-046");
-    expect(finalDl.supplier.name).toBe("Kovoobrábění Hrubý s.r.o.");
+    expect(finalDl.supplier.name).toBe("Kovoobrábění Cvičný s.r.o.");
   });
 });
 

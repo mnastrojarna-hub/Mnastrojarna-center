@@ -63,7 +63,7 @@ describe("rychlý obalový kvádr = přesný kvádr jádra", () => {
     same(r.makeSphere(12) as r.Shape3D);
   });
   it("oběžné kolo (285 toroidních ploch): stejný výsledek, výpočet pod 1,5 s místo ~7 s; opakované volání je z paměti", async () => {
-    const d = JSON.parse(fs.readFileSync(path.resolve(__dirname, "fixtures/impeller-A.mncad.json"), "utf8")) as CadDoc;
+    const d = JSON.parse(fs.readFileSync(path.resolve(__dirname, "fixtures/impeller-A.mcad.json"), "utf8")) as CadDoc;
     const base = (await buildShape({ ...d, features: d.features.slice(0, 2) })).body!;
     const t0 = performance.now();
     const f = fast(base);

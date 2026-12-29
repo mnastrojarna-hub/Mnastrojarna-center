@@ -51,8 +51,8 @@ describe("A08: přesná kontrola velkého dílu na vyžádání, měřitelný d�
     const n = 1200;
     expect(n + 2).toBeGreaterThan(EXACT_AUTO_FACES);
     const ws = new MemoryWorkspace();
-    const inputs = memoryFileSource({ "d.mncad": new TextEncoder().encode(JSON.stringify(ribbed(n))) });
-    const rep = finalizeReport(await runReport(ws, 'otevřít "d.mncad"\nstav\nkontrola přesně\nstav', { ...host(), inputs }), { full: true });
+    const inputs = memoryFileSource({ "d.mcad": new TextEncoder().encode(JSON.stringify(ribbed(n))) });
+    const rep = finalizeReport(await runReport(ws, 'otevřít "d.mcad"\nstav\nkontrola přesně\nstav', { ...host(), inputs }), { full: true });
     expect(rep.entries.filter((e) => e.level === "error").map((e) => e.text)).toEqual([]);
     const docLine = (line: number) => rep.entries.filter((e) => e.line === line).map((e) => e.text).join("\n");
     if (process.env.A08_LOG) console.log(rep.entries.map((e) => `${e.line} ${e.level} ${e.code ?? ""} ${e.text}`).join("\n"));
@@ -63,8 +63,8 @@ describe("A08: přesná kontrola velkého dílu na vyžádání, měřitelný d�
 
   it("protokol nad mezí přesné kontroly (5 102 ploch > 5 000): „kontrola přesně“ řekne počet ploch a mez, díl zůstane valid=unchecked", { timeout: 300_000 }, async () => {
     const ws = new MemoryWorkspace();
-    const inputs = memoryFileSource({ "d.mncad": new TextEncoder().encode(JSON.stringify(ribbed(5100))) });
-    const rep = finalizeReport(await runReport(ws, 'otevřít "d.mncad"\nkontrola přesně\nstav', { ...host(), inputs }), { full: true });
+    const inputs = memoryFileSource({ "d.mcad": new TextEncoder().encode(JSON.stringify(ribbed(5100))) });
+    const rep = finalizeReport(await runReport(ws, 'otevřít "d.mcad"\nkontrola přesně\nstav', { ...host(), inputs }), { full: true });
     if (process.env.A08_LOG) console.log(rep.entries.map((e) => `${e.line} ${e.level} ${e.code ?? ""} ${e.text}`).join("\n"));
     expect(rep.entries.filter((e) => e.level === "error").map((e) => e.text)).toEqual([]);
     const all = (line: number) => rep.entries.filter((e) => e.line === line).map((e) => e.text).join("\n");

@@ -15,9 +15,9 @@
 export {0}	export {0}
 export {0}: výkres se exportuje příkazem „výkres export {0}“ (nejdřív „výkres A3 …“)	export {0}: a drawing is exported with “drawing export {0}” (first “drawing A3 …”)
 export dxf: výkres → „výkres export dxf“, skica → „skica export dxf“	export dxf: drawing → “drawing export dxf”, sketch → “sketch export dxf”
-export MNCAD	export MNCAD
+export MCAD	export MCAD
 export potřebuje formát: {0}	export needs a format: {0}
-export step|stl|brep|obj|glb|3mf|wrl|mncad [název] [bez kontroly]	export step|stl|brep|obj|glb|3mf|wrl|mncad [name] [no check]
+export step|stl|brep|obj|glb|3mf|wrl|mcad [název] [bez kontroly]	export step|stl|brep|obj|glb|3mf|wrl|mcad [name] [no check]
 export: model je prázdný – nejdřív vymodelujte díl	export: the model is empty – model a part first
 export: neznámý formát „{0}“ – {1}	export: unknown format “{0}” – {1}
 glTF binární (síť)	glTF binary (mesh)
@@ -28,11 +28,10 @@ model	model
 náhled listu PNG	sheet preview PNG
 obálka {0} mm (model {1} mm, odchylka {2} mm)	bounding box {0} mm (model {1} mm, deviation {2} mm)
 objem {0} (model {1}, rozdíl {2} %)	volume {0} (model {1}, difference {2} %)
-projekt .mncad se stáhne rovnou (bez dialogu „Uložit jako“); protokol napíše název souboru, velikost a počet prvků; také window.mncad.save(název)	the .mncad project is downloaded directly (no “Save as” dialog); the log shows the file name, size and number of features; also window.mncad.save(name)
-projekt Mnástrojárna CAD (.mncad)	Mnástrojárna CAD project (.mncad)
+projekt .mcad se stáhne rovnou (bez dialogu „Uložit jako“); protokol napíše název souboru, velikost a počet prvků; také window.mcad.save(název)	the .mcad project is downloaded directly (no “Save as” dialog); the log shows the file name, size and number of features; also window.mcad.save(name)
+projekt Mnástrojárna CAD (.mcad)	Mnástrojárna CAD project (.mcad)
 s heslem	with password
 sdílený odkaz (jako tlačítko Sdílet odkazem): ADRESA SE VYPÍŠE DO PROTOKOLU (a zkopíruje do schránky, když to prohlížeč dovolí); výchozí platnost 10 dní; „odkaz“ vypíše poslední odkaz znovu	shared link (like the Share link button): THE ADDRESS IS PRINTED IN THE LOG (and copied to the clipboard when the browser allows it); default validity 10 days; “link” prints the last link again
-sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od "Jméno"]	share [model|drawing] [days N|unlimited] [password X] [from "Name"]
 sdílet výkres: dokument zatím nemá výkres – nejdřív „výkres A3 …“, nebo sdílejte model	share drawing: the document has no drawing yet – first “drawing A3 …”, or share the model
 sdílet: neznámé slovo „{0}“ – {1}	share: unknown word “{0}” – {1}
 sdílet: platnost je 1 až 3650 dní, nebo „bez omezení“ – {0}	share: validity is 1 to 3650 days, or “unlimited” – {0}
@@ -48,7 +47,7 @@ STL (síť)	STL (mesh)
 těles {0} (model {1})	bodies {0} (model {1})
 těles: {0}, 	bodies: {0}, 
 uloženo	saved
-uložit [název] – projekt .mncad se stáhne bez dialogu	save [name] – the .mncad project is downloaded without a dialog
+uložit [název] – projekt .mcad se stáhne bez dialogu	save [name] – the .mcad project is downloaded without a dialog
 Uložit jako – název souboru:	Save as – file name:
 v odkazu	in the link
 v úložišti	in storage

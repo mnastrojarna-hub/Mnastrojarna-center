@@ -52,10 +52,14 @@ function inPoly(pt: Vec2, poly: Vec2[]): boolean {
 /** texty kót přeťaté čarou / šipkou jiné kóty (každý text nejvýš jednou) */
 export function dimTextCrossings(res: { polys: readonly Poly[]; texts: readonly DText[] }): DimTextHit[] {
   const segs: { a: Vec2; b: Vec2; u: string }[] = [];
-  const arrows: { pts: Vec2[]; u: string }[] = [];
+  const arrows: { pts: Vec2[]; u: string; box: [number, number, number, number] }[] = [];
   for (const p of res.polys) {
     if (p.layer !== "dim" || p.img || p.sym || !isDimUnit(p.u)) continue;
-    if (p.fill) arrows.push({ pts: p.pts, u: p.u });
+    if (p.fill) {
+      const b: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const [x, y] of p.pts) [b[0], b[1], b[2], b[3]] = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)];
+      arrows.push({ pts: p.pts, u: p.u, box: b });
+    }
     else for (let i = 0; i + 1 < p.pts.length; i++) segs.push({ a: p.pts[i], b: p.pts[i + 1], u: p.u });
   }
   if (!segs.length && !arrows.length) return [];
@@ -69,7 +73,9 @@ export function dimTextCrossings(res: { polys: readonly Poly[]; texts: readonly 
     // tělo písma v souřadnicích textu (y dolů, účaří y = 0): bez pásma u účaří / nad verzálkami a bez krajů textu – šířka je
     // odhad (0,6 výšky na znak; „1,5“ je ve skutečnosti užší), čára těsně u konce textu se nepočítá
     const inset = Math.max(0.3, 0.15 * w);
-    const core: [number, number, number, number] = [x0 + inset, -0.7 * t.size, x0 + w - inset, -0.12 * t.size];
+    // vlna 26: odhad je nepřesný jen na straně, kam text roste – u textu od začátku je levý kraj přesný (čára přes „R“ je překryv)
+    const [li, ri] = [t.anchor === "middle" || t.anchor === "end" ? inset : 0.3, t.anchor === "end" ? 0.3 : inset];
+    const core: [number, number, number, number] = [x0 + li, -0.7 * t.size, x0 + w - ri, -0.12 * t.size];
     if (core[2] <= core[0]) continue;
     const rad = ((t.rotate ?? 0) * Math.PI) / 180;
     const c = Math.cos(rad);
@@ -82,9 +88,14 @@ export function dimTextCrossings(res: { polys: readonly Poly[]; texts: readonly 
     // hrubé síto v souřadnicích listu
     const R = w + t.size;
     const near = (p: Vec2) => Math.abs(p[0] - t.x) < R + 50 && Math.abs(p[1] - t.y) < R + 50;
+    // přesné síto (MO28-26): čára mimo kruh opsaný tělu písma ho protnout nemůže – bez převodu souřadnic a zakládání polí
+    const Q = Math.hypot(Math.max(Math.abs(core[0]), Math.abs(core[2])), 0.7 * t.size) + 1e-6;
+    const [qx0, qy0, qx1, qy1] = [t.x - Q, t.y - Q, t.x + Q, t.y + Q];
     let by: string | undefined;
     let arrow = false;
     for (const g of segs) {
+      const { a, b } = g;
+      if ((a[0] < qx0 && b[0] < qx0) || (a[0] > qx1 && b[0] > qx1) || (a[1] < qy0 && b[1] < qy0) || (a[1] > qy1 && b[1] > qy1)) continue;
       if (g.u === t.u || (!near(g.a) && !near(g.b) && Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]) < 100)) continue;
       if (segHitsRect(loc(g.a), loc(g.b), core)) {
         by = g.u;
@@ -93,7 +104,7 @@ export function dimTextCrossings(res: { polys: readonly Poly[]; texts: readonly 
     }
     if (!by)
       for (const a of arrows) {
-        if (a.u === t.u || !a.pts.some(near)) continue;
+        if (a.u === t.u || a.box[0] > qx1 || a.box[2] < qx0 || a.box[1] > qy1 || a.box[3] < qy0 || !a.pts.some(near)) continue;
         const L = a.pts.map(loc);
         const corners: Vec2[] = [
           [core[0], core[1]],

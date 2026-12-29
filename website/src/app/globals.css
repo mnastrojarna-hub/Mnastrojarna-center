@@ -417,6 +417,8 @@ html.has-cursor .cursor-ring {
 .doc .doc-section + .doc-section {
   margin-top: 4rem;
 }
+/* UI26-06: ikona z programu u nadpisu a první buňky tabulky */
+.doc-ico { display: inline-block; vertical-align: middle; margin-right: 0.6rem; flex-shrink: 0; }
 .doc h2 {
   font-family: var(--font-display, var(--font-sans));
   font-weight: 700;
@@ -685,8 +687,58 @@ html.has-cursor .cursor-ring {
 .share-cta:not(:disabled) .share-cta-shine { animation: share-shine 2.8s ease-in-out infinite; }
 .share-cta:not(:disabled) .share-cta-icon { animation: share-wiggle 4.5s ease-in-out infinite; }
 .share-cta:disabled .share-cta-shine { display: none; }
+/* za výpočtu se nehýbe: stín a lesk by nutily stránku kreslit každý snímek (compute-chip.tsx) */
+:root[data-mcad-busy] .share-cta,
+:root[data-mcad-busy] .share-cta .share-cta-shine,
+:root[data-mcad-busy] .share-cta .share-cta-icon { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
   .share-cta:not(:disabled),
   .share-cta:not(:disabled) .share-cta-shine,
   .share-cta:not(:disabled) .share-cta-icon { animation: none; }
 }
+
+/* UI26-02: barvy ikon CADu (styl B); na tmavém podkladu třída cad-icons-dark */
+:root {
+  --i-ink: #272425; --i-ref: #2563eb; --i-add: #15883f; --i-cut: #d92e25;
+  --b-1: #fff; --b-2: #dde3ea; --b-3: #b9c2cd; --b-4: #6c7683; --b-paper: #fff; --b-plane: #d3e4ff;
+}
+.cad-icons-dark,
+html[data-mcad-theme="dark"] {
+  --i-ink: #f1f4f7; --i-ref: #78aeff; --i-add: #4ade80; --i-cut: #ff6b62;
+  --b-1: #8e9aa8; --b-2: #66717f; --b-3: #48525e; --b-4: #20262d; --b-paper: #3a4350; --b-plane: #234575;
+}
+
+/* UI26-02: velikost ikon v pásu a nabídkách (Nastavení → Zobrazení → Velikost ikon) */
+:root { --ri-big: 48px; --ri-small: 32px; --ri-font: 13px; --ri-tap: 48px; --ri-more: 48px; }
+:root[data-cad-icons="large"] { --ri-big: 60px; --ri-small: 40px; --ri-font: 15px; }
+:root[data-cad-icons="huge"] { --ri-big: 76px; --ri-small: 52px; --ri-font: 18px; }
+/* NA28-03: pás skici a 2D (DXF/DWG) – ikony asi o čtvrtinu menší a blíž u sebe; volba velikosti ikon platí dál */
+[data-ribbon][data-tight] { --ri-big: 34px; --ri-small: 24px; --ri-font: 12px; --ri-tap: 34px; --ri-more: 26px; }
+:root[data-cad-icons="large"] [data-ribbon][data-tight] { --ri-big: 44px; --ri-small: 30px; --ri-font: 13.5px; --ri-tap: 40px; --ri-more: 30px; }
+:root[data-cad-icons="huge"] [data-ribbon][data-tight] { --ri-big: 58px; --ri-small: 40px; --ri-font: 16px; --ri-tap: 48px; --ri-more: 36px; }
+[data-ribbon][data-tight] [data-ribbon-group] button { min-width: 0; min-height: var(--ri-tap); }
+/* na počítači drží pás skici výšku pásu modelu: jinak by po prvním kliknutí poskočil strom a dvojklik trefil jiný prvek */
+@media (min-width: 640px) and (min-height: 521px) {
+  [data-ribbon][data-tight="keep"] [data-ribbon-strip] { min-height: calc(var(--ri-keep) * 1px); --ri-keep: 126.6875; }
+  :root[data-cad-icons="large"] [data-ribbon][data-tight="keep"] [data-ribbon-strip] { --ri-keep: 143.5; }
+  :root[data-cad-icons="huge"] [data-ribbon][data-tight="keep"] [data-ribbon-strip] { --ri-keep: 166.6875; }
+  [data-ribbon][data-tight="keep"] [data-ribbon-group] > div { align-items: center; }
+}
+[data-ribbon][data-tight] [data-ribbon-group] > p { padding-block: 1px; font-size: 12px; }
+
+/* UI26-03: náhled v nápovědě – kresba se po částech složí, chvíli stojí a začne znovu */
+@keyframes cad-icon-in {
+  0% { opacity: 0; transform: translateY(5px) scale(0.92); }
+  14%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cad-icon-play svg > * { animation: cad-icon-in 3.6s ease-out infinite backwards; transform-origin: 24px 24px; }
+  .cad-icon-play svg > *:nth-child(n + 2) { animation-delay: 0.12s; }
+  .cad-icon-play svg > *:nth-child(n + 4) { animation-delay: 0.28s; }
+  .cad-icon-play svg > *:nth-child(n + 6) { animation-delay: 0.44s; }
+  .cad-icon-play svg > *:nth-child(n + 8) { animation-delay: 0.6s; }
+}
+
+/* 3D okno bez grafické karty (w27cpu/cpu-use.ts): rozostření nad plátnem by procesor počítal v každém snímku */
+html[data-cpu3d] main * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }

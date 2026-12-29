@@ -1,6 +1,6 @@
 /**
  * Souhrny dokumentů běhu – řádky `D` protokolu (CAD-HEADLESS-NAVRH.md kap. 3.1, 4.2) v CLI / HTTP (cli/job.ts `finishRun`)
- * i v prohlížeči (`window.mncad.run(text, { protocol: "short" })`, engine/run-protocol.ts). Přesunuto z cli/job.ts (vlna E,
+ * i v prohlížeči (`window.mcad.run(text, { protocol: "short" })`, engine/run-protocol.ts). Přesunuto z cli/job.ts (vlna E,
  * balík runs), aby prohlížeč dával tytéž řádky D jako CLI.
  *
  * Co se postaví a změří (vlna E, bod 2 „každý dokument vícedokumentového běhu má řádek D s čísly“):
@@ -12,21 +12,20 @@
  */
 import { sheetOverlapsOf } from "./sheet-eval";
 import { flattenLeaves } from "../asm-flatten";
-import { sourceKey } from "../assembly";
 import { clashStale } from "../clash-class";
 import { entryCounts } from "../clash-report";
 import { docHasContent } from "../draft/doc";
 import { featureCounts } from "../feature-levels";
 import { tr } from "../i18n";
+import { asmCountFields } from "./kv";
 import type { CadDoc } from "../types";
-import { MATERIALS } from "@/lib/mesh-metrics";
 import { cachedPartBuild } from "./asm-env";
 import { asmStatus } from "./asm-status";
 import { codeEntry, featureWarnCode, type Code, type CodeEntryInit } from "./codes";
 import { validityOf } from "./validity-store";
 import { reportInvalidSolid } from "./solid-verdict";
 import type { EngineHost } from "./host";
-import { matesCount, springsCount } from "./kv";
+import { massOf, matesCount, springsCount } from "./kv";
 import { checkClashes, clashFindings } from "./ops/clash";
 import type { ReportBuilder } from "./protocol";
 import type { DocSummary } from "./protocol-types";
@@ -96,17 +95,18 @@ export async function summarize(d: CadDoc, kernel: EngineHost["kernel"], rb: Rep
     if (ov !== null) s.overlaps = ov;
   }
   if (s.kind === "assembly") {
-    s.components = d.components?.length ?? 0;
-    s.parts = new Set((d.components ?? []).map((c) => sourceKey(c.source))).size;
+    Object.assign(s, asmCountFields(d));
     // ztracená dosedací plocha pružiny je vlastnost dokumentu (jako ztracená reference vazby) – `springs.lost=N` (vlna 22, bod 20)
     const sp = springsCount(d);
     if (sp) s.springs = sp;
-    if (ws && s.components > 0)
+    if (ws && (s.components ?? 0) > 0)
       try {
         // stav vazeb a kolize pod klíčem dokumentu záložky (přejmenování ho nezmění); chybějící stav vazeb se přepočítá
         const st = await asmStatus(ws, kernel, d, key !== undefined ? { key } : {});
         if (st?.volume != null) s.volume_mm3 = st.volume;
         if (st?.massKg != null) s.mass_kg = st.massKg;
+        if (st?.massUnknown) s.mass_unknown = st.massUnknown;
+        if (st?.massAssumed) s.mass_assumed = st.massAssumed;
         // obálka přesně z jádra (asmStatus → engine/asm-box.ts; zkouška 959: rohy lokálních obálek natočených dílů ji zvětšily o 3 mm)
         if (st?.bbox) s.bbox = st.bbox;
         reportLeafParts(d, ws, rb);
@@ -175,16 +175,12 @@ export async function summarize(d: CadDoc, kernel: EngineHost["kernel"], rb: Rep
         s.valid = exact.valid;
         s.validCheck = "exact";
       }
-      const mt = MATERIALS.find((m) => m.id === d.material);
-      if (mt) {
-        s.density = mt.density;
-        if (!noSolid) s.mass_kg = (res.metrics.volume / 1e6) * mt.density;
-      }
+      if (!noSolid) massOf(s, d, res.metrics.volume);
     }
     const error = s.features.error;
     const built = !!res.metrics && error === 0 && !(res.paramErrors?.length);
     // RPL-SK_01 / REG4-1-3 (kolo 6): díl jen se skicami (profil, dráha, zkouška vazeb) není chyba stavby – výstupy bez tělesa
-    // řeší závěr běhu (⚠ out.no-body, .mncad se zapíše); ✗ build.failed „model nemá těleso“ jen u dílu, kterému těleso chybí
+    // řeší závěr běhu (⚠ out.no-body, .mcad se zapíše); ✗ build.failed „model nemá těleso“ jen u dílu, kterému těleso chybí
     // z jiného důvodu (prvek tělesa nic nevytvořil)
     const sketchOnly = !built && !error && !(res.paramErrors?.length) && isSketchOnly(d);
     if (sketchOnly) {

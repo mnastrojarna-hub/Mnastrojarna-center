@@ -19,7 +19,7 @@ describe.skipIf(!PHP_OK)("J link u BLOKOVÁNO s neověřeným odkazem", () => {
     const E = await engine(true);
     const ws = E.newWorkspace();
     const h = E.host({ share: st.base });
-    const s = 'zakázka začít model "Deska"\nzadání "Deska 50 × 50 × 5, otvor Ø10 skrz uprostřed. Výpočet MKP."\nnový díl "Deska"\nkvádr 50 50 5\ndíra 10 skrz v 25 25 5\nvýkres z modelu\nvýkres dokótovat\nsdílet výkres\nvýkres qr vpravo dole\npředat blokováno "MKP MNCAD neumí"';
+    const s = 'zakázka začít model "Deska"\nzadání "Deska 50 × 50 × 5, otvor Ø10 skrz uprostřed. Výpočet MKP."\nnový díl "Deska"\nkvádr 50 50 5\ndíra 10 skrz v 25 25 5\nvýkres z modelu\nvýkres dokótovat\nsdílet výkres\nvýkres qr vpravo dole\npředat blokováno "MKP MCAD neumí"';
     const out1 = E.formatRun(await E.runReport(ws, s, h), { protocol: "full" });
     expect(out1).toMatch(/state=blokovano/);
     expect(out1).not.toMatch(/share\.link-broken/);

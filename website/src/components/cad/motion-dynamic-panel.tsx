@@ -23,6 +23,7 @@ import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { Num } from "./props";
 import { DecimalInput } from "./springs/decimal-input";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 const GRAV: { id: string; v: Vec3 | null; label: string }[] = [
   { id: "-Z", v: [0, 0, -1], label: "−Z" },
@@ -97,7 +98,7 @@ export function DynamicSettings({ doc, study, onStudy, env }: { doc: CadDoc; stu
     let live = true;
     void compInertias(doc, env())
       .then((m) => live && setAuto(new Map([...m].map(([id, x]) => [id, x.mass]))))
-      .catch(() => {});
+      .catch((bug0) => { noteBug(bug0, "motion-dynamic-panel.DynamicSettings"); });
     return () => {
       live = false;
     };

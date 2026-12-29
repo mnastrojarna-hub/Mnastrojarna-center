@@ -18,6 +18,7 @@ import type { RefDocInfo } from "./reference/types";
 import type { AxisDef, Direction, Extent, PlaneDef, Ref, Sig, StartFrom, Thin } from "./refs";
 import type { DraftModel } from "./draft/model";
 import type { DimTol } from "./dim-tol";
+import type { SymbolData } from "./ext/weld-symbol";
 export type { AxisDef, Direction, Extent, PlaneDef, Ref, StartFrom, Thin } from "./refs";
 
 /** Ukončení díry. */
@@ -35,11 +36,14 @@ export type HoleEnd =
 /** Řada průchozích děr ISO 273 (jemná / střední / hrubá). */
 export type HoleFit = "fine" | "medium" | "coarse";
 
+/** Hrana modelu, ze které je entita skici promítnutá (NA28-01); s vazbou „Pevně“ na celou entitu po změně modelu sleduje hranu – w28nacrt/model-refs.ts. */
+export type EdgeLink = { index: number; sig?: Sig; body?: string };
+
 /**
  * Entita skici. `construction` = pomocná geometrie (nevytváří profil). `autoClose` = uzavření rozhodl text, ne autor: lomená čára
  * s volnými konci uzavřená automaticky / uzavírací úsečka zaoblené čáry – otevře se, naváže-li na konce další entita (poly-close.ts).
  */
-export type SketchEntity = { construction?: boolean; autoClose?: boolean } & (
+export type SketchEntity = { construction?: boolean; autoClose?: boolean; from?: EdgeLink } & (
   | { id: string; type: "rect"; cx: number; cy: number; w: number; h: number; r: number; angle: number }
   | { id: string; type: "circle"; cx: number; cy: number; r: number }
   | { id: string; type: "polygon"; cx: number; cy: number; r: number; sides: number; angle: number }
@@ -50,7 +54,7 @@ export type SketchEntity = { construction?: boolean; autoClose?: boolean } & (
   | { id: string; type: "point"; p: Vec2 }
   | { id: string; type: "ellipse"; cx: number; cy: number; rx: number; ry: number; angle: number }
   /** hladká křivka (interpolační spline přes body); `tangents[i]` = tečna v bodě i (°, null = volná), `weights[i]` = její velikost (1 = přirozená) – viz spline-tangent.ts */
-  | { id: string; type: "spline"; points: Vec2[]; closed: boolean; tangents?: (number | null)[]; weights?: (number | null)[] }
+  | { id: string; type: "spline"; points: Vec2[]; closed: boolean; /** křivka se v tělese staví jednou hladkou hranou = jedna plocha (MO28-13); chybí = dřívější řetěz oblouků (starší projekty) */ smooth?: true; tangents?: (number | null)[]; weights?: (number | null)[] }
 );
 
 /** Odkaz na charakteristický bod/část entity skici: „a“, „b“, „c“ (konce/body), „center“, „p3“ (bod lomené čáry), „self“ (celá entita). */
@@ -221,7 +225,7 @@ export type Feature = { id: string; name: string; suppressed?: boolean; rolled?:
   /** Prvek z modulu rozšíření (plochy, plech, pokročilé modelování…) – definice v `cad/ext/registry.ts`, data podle modulu. */
   | { type: "ext"; ext: string; data: Record<string, unknown> }
   /** Více těles: booleovská operace dvou těles dílu (výsledek do `target`, `tool` se volitelně ponechá). */
-  | { type: "combine"; target: string; tool: string; op: "add" | "cut" | "intersect"; keepTool: boolean }
+  | { type: "combine"; target: string; tool: string; op: "add" | "cut" | "intersect"; keepTool: boolean; /** odečíst s vůlí [mm na stranu]: nástroj se před odečtením zvětší (TV27-04) */ clearance?: number }
   /** Více těles: rozříznutí tělesa rovinou na dvě samostatná tělesa (kladná strana si nechá název, záporná = `nameB`). */
   | { type: "splitBodies"; plane: PlaneName; offset: number; nameB?: string; planeDef?: PlaneDef }
   /** Více těles: kopie tělesa jako nové těleso s posunutím. */
@@ -257,14 +261,23 @@ export type Config = { id: string; name: string; values: Record<string, number>;
  */
 export type AsmWeld = { id: string; name?: string; a: string; b: string; at?: { p: Vec3; dir?: Vec3; out?: Vec3 }; ref?: string; sym: Record<string, unknown> };
 
+/** N20-10: podle které revize modelu je samostatný 2D list nakreslený (cad/w26vykres/draft-source.ts) */
+export type DraftSource = { name: string; kind?: "assembly"; rev: string; data: string; at: string };
+
 export type CadDoc = {
   app: "mnastrojarna-cad";
   version: 1 | 2;
   name: string;
+  /** sestava převezme změny otevřených dílů a podsestav sama (`sestava obnovit samo ano`, vlna 27 MG27-05); chybí = jen upozorní */
+  autoRefresh?: boolean;
   /** třída materiálu (hustota) – id z tabulky MATERIALS (ocel, nerez, hlinik…) */
   material: string;
   /** označení materiálu do razítka (volný text, např. „ČSN 11 423“, „1.0503“, „EN AW-6082“) – nezávislé na hustotě */
   materialName?: string;
+  /** vlastní hustota v g/cm³ (přednost před třídou) – cad/mass-model.ts (vlna 27) */
+  density?: number;
+  /** hmotnost kusu v kg zadaná ručně (nakupovaný díl nakreslený obrysem) – přednost před hustotou */
+  massEach?: number;
   /** kdo označení materiálu zapsal (vlna 23, R6 – agent = textová cesta v tomto běhu, loaded = ze souboru otevřeného z disku); chybí = ručně */
   materialBy?: "agent" | "user" | "loaded";
   /** kdo název dokumentu zapsal (vlna 23, D5 – název se tiskne v razítku): agent = textová cesta v tomto běhu, loaded = ze souboru; chybí = ručně */
@@ -289,6 +302,10 @@ export type CadDoc = {
   kind?: "part" | "assembly" | "draft";
   /** 2D výkres (hladiny, typy čar, entity, bloky, rozvržení) – cad/draft/model.ts */
   draft?: DraftModel;
+  /** zdrojový model 2D výkresu a jeho revize – upozornění „list je starší než model“ (N20-10) */
+  draftSource?: DraftSource;
+  /** MG27-13: počet ručních kreslicích příkazů 2D výkresu zadaných textovou cestou (w27rucne/manual-draft.ts) */
+  draftHand?: { n: number };
   /** komponenty sestavy */
   components?: AsmComponent[];
   /** barvy jednotlivých ploch výsledného tělesa (index plochy → #rrggbb) */
@@ -306,7 +323,7 @@ export type CadDoc = {
   functional?: FunctionalMark[];
   /**
    * pojmenované šablony hlavičky (razítka) s logem použité v dokumentu (vlna 22, bod 22j – cad/title-templates.ts): jdou
-   * s dokumentem do .mncad, sdíleného odkazu i skriptu (`výkres hlavička uložit …`)
+   * s dokumentem do .mcad, sdíleného odkazu i skriptu (`výkres hlavička uložit …`)
    */
   titleTemplates?: import("./title-templates").TitleTemplateRec[];
   /** trvalé vazby sestavy (řeší se při změně polohy komponent) */
@@ -386,11 +403,18 @@ export type AsmComponent = {
   source: ComponentSource;
   placement: Placement;
   color?: string;
+  /** importovaný soubor: barvy jednotlivých ploch načtené ze STEP (index plochy → #rrggbb); u dílu je nese jeho dokument */
+  faceColors?: Record<number, string>;
   hidden?: boolean;
   /** ukotvená (nepohyblivá) komponenta */
   fixed?: boolean;
+  /** v podélném řezu výkresu: "cut" = řezat, "whole" = neřezat (ISO 128-50); bez volby se pozná samo (cad/w26vykres/uncut.ts) */
+  section?: "cut" | "whole";
   /** materiál pro kusovník u importovaných souborů */
   material?: string;
+  /** importovaný soubor: vlastní hustota [g/cm³] a hmotnost kusu [kg] (u dílu jsou v jeho dokumentu) – cad/mass-model.ts */
+  density?: number;
+  massEach?: number;
   /** skupina v kusovníku (např. „Desky“, „Normálie“) */
   group?: string;
   /**
@@ -409,9 +433,9 @@ export type AsmComponent = {
 /** druh položky kusovníku: vyráběný díl (výkres, číslo), normálie (norma), nakupovaný díl (katalog) – vlna 22, bod 19 */
 export type SupplyKind = "make" | "standard" | "buy";
 /** druh a údaje položky kusovníku: norma, rozměr, pevnostní třída / tolerance (normálie), katalogové číslo a výrobce (nákup) */
-export type SupplyInfo = { kind?: SupplyKind; standard?: string; size?: string; grade?: string; catalog?: string; vendor?: string };
+export type SupplyInfo = { kind?: SupplyKind; standard?: string; size?: string; grade?: string; catalog?: string; vendor?: string; /** vlna 26 N22-12: revize modelu / katalogu a odkaz, odkud model a údaje jsou */ rev?: string; link?: string };
 /** stav dílu v okamžiku vložení / obnovení komponenty: název dílu, otisk geometrie (`sourceKey`) a vlastnosti do kusovníku */
-export type CopyOrigin = { part: string; sig: string; number?: string; material: string; materialName?: string; kind?: SupplyKind; /** otisk výkresů dílu */ drw?: string };
+export type CopyOrigin = { part: string; sig: string; number?: string; material: string; materialName?: string; density?: number; massEach?: number; kind?: SupplyKind; /** otisk výkresů dílu */ drw?: string; /** kopie je proti dílu v záložce v místní orientaci: pootočená [° kolem X, Y, Z], nebo bez posunů a otočení z konce historie (vlna 26 N22-09) */ turn?: Vec3 | "strip" };
 
 /**
  * Pružina v sestavě (cad/asm-spring.ts): komponenta s prvkem Pružina (normálie DIN 2095 nebo vlastní díl) mezi dosedací plochou
@@ -419,7 +443,7 @@ export type CopyOrigin = { part: string; sig: string; number?: string; material:
  * při přepočtu vazeb i v pohybové studii. `free` = volná délka L0, `solid` = délka na doraz Ln, `rate` = tuhost c [N/mm]
  * (síla F = c·(L0 − L)). `length`, `offset` (posun začátku pružiny po ose k dosedací ploše A) a `seat` zapíše poslední přepočet.
  * Řídicí × odvozené (vlna 22, bod 7): ŘÍDÍ polohy komponent, dosedací plochy `a`/`b` a `free`/`solid`/`rate`; `length`, `offset` a `seat`
- * jsou jen ODVOZENÁ mezipaměť z ploch – po načtení dokumentu (JSON, .mncad, `--open`, otevřít v aplikaci) se odvodí znovu a rozpor
+ * jsou jen ODVOZENÁ mezipaměť z ploch – po načtení dokumentu (JSON, .mcad, `--open`, otevřít v aplikaci) se odvodí znovu a rozpor
  * s uloženou hodnotou se ohlásí ⚠ `spring.stale` (cad/asm-spring.ts `springDrift`). Zápisem jiné `length` pružinu natáhnout nelze.
  */
 export type SpringDef = {
@@ -456,7 +480,17 @@ export type MeshData = {
   lines: Float32Array;
   /** [start, count, edgeIndex] po trojicích (start/count v bodech) */
   edgeGroups: Int32Array;
+  /**
+   * vlna 26 (AU26-13): těleso má volné plochy (jen plášť, nebo plocha vedle tělesa) – kreslí a vybírají se z obou stran.
+   * Uzavřené těleso rub nemá vidět, proto se u něj odvrácené stěny dál vynechávají (rychlost, řez).
+   */
+  open?: boolean;
+  /** vlna 26 (A4): hrubší síť jen pro kreslení malého / vzdáleného dílu velké sestavy (w26vykon/mesh-lod.ts) */
+  lod?: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array };
 };
+
+/** těžiště [mm] a tenzor setrvačnosti k němu na jednotku hmotnosti [mm²] (po řádcích) */
+export type UnitInertia = { com: Vec3; I: [number, number, number, number, number, number, number, number, number] };
 
 export type BuildResult = {
   status: FeatureStatus[];
@@ -483,13 +517,15 @@ export type BuildResult = {
     volumeFailed?: boolean;
     /** A5 (w24r4): trojúhelníky referenčních sítí v dílu (zobrazené a měřené bez převodu na těleso) */
     refMesh?: number;
+    /** KT28: rozložení hmoty z jádra – stejné s mezipamětí i bez ní (w28motor/inertia.ts) */
+    inertia?: UnitInertia;
   } | null;
   /** polohy topologických vrcholů tělesa (x,y,z po trojicích) – pro výběr bodů */
   vertices?: Float32Array;
   /** tělesa dílu (více těles) s globálními indexy ploch a hran */
   bodies?: BodyInfo[];
   /** asociativně vyřešené roviny skic (`planeDef`) a pomocných rovin – UI je promítne do dokumentu */
-  resolved?: { planes: Record<string, SketchPlane>; datums: Record<string, { origin: Vec3; normal: Vec3; xDir: Vec3 }> };
+  resolved?: { planes: Record<string, SketchPlane>; datums: Record<string, { origin: Vec3; normal: Vec3; xDir: Vec3 }>; sketches?: Record<string, { entities: SketchEntity[]; constraints?: SketchConstraint[] }> };
   ms: number;
 };
 
@@ -511,17 +547,21 @@ export const uid = () => Math.random().toString(36).slice(2, 9);
  * nynější polohu a měřítko detailu převede znovu (drawing.ts › bindDetailDims) – po změně měřítka / polohy detailu zůstane
  * na geometrii detailu a hodnota je skutečný rozměr modelu.
  */
-export type DetailDimRef = { label: string; view: string; p1: Vec2; p2: Vec2 };
-export type DrawingAnnotation = { id: string; view: string; /** vygenerovala „Chytré kóty“ (klíč významu kóty) – přegenerování nahradí jen tyto */ auto?: string; /** ručně umístěná vygenerovaná kóta / popis (odsazení, posun) – přegenerování po změně modelu polohu zachová (vlna 22, bod 17) */ placed?: "user"; /** revize, ve které se údaj změnil (trojúhelník s písmenem) */ rev?: string; /** kóta s polem tolerance ISO 286: jen značka / + úchylky / + mezní rozměry (jinak podle listu) */ tolShow?: "code" | "dev" | "limits"; /** kdo značku zapsal (vlna 23, R6): "agent" = textová cesta (engine – jazyk mncad, CLI, HTTP, window.mncad.run, JSON / otevřít v běhu – přerazítkuje se vždy), "user" = GUI výkresu; chybí = starší dokument (počítá se jako ruční) */ by?: "agent" | "user" | "loaded"; /** poznámka s odkazem bez cíle v geometrii (volný bod / místo na listu) – počítá se do volného textu nad razítkem (R4) */ free?: boolean; /** trvalé číslo id „a<no>“ (vlna 25 kolo 5 – po smazání poznámky se id ostatních nemění; cad/w25e/ann-ids.ts) */ no?: number; /** kótu doplnil `výkres dokótovat` (vlna 25 kolo 7 – ve `výkres stav` značka +, ne * vlastní kóty; cad/w25g/fill-mark.ts) */ filled?: true } & (
+export type DetailDimRef = { label: string; view: string; p1: Vec2; p2: Vec2; /** úhel: konce druhého ramene (MO28-36) */ q1?: Vec2; q2?: Vec2; /** průměr, jehož druhá površka v detailu není: kótovací čára jen od `p1` k ose (ISO 129-1) */ half?: true };
+export type DrawingAnnotation = { id: string; view: string; /** vlastní kóta: klíče vygenerovaných kót téhož rozměru, které nahradila (po jejím smazání se vrátí) */ covers?: string[]; /** kóta (vlna 27, VM27-06): basic = teoretický rozměr v rámečku, check = kontrolní rozměr v oválu */ role?: "basic" | "check"; /** kóta: pevný počet desetinných míst hodnoty (bez = nejvýš tři, bez koncových nul) */ places?: number; /** vygenerovala „Chytré kóty“ (klíč významu kóty) – přegenerování nahradí jen tyto */ auto?: string; /** ručně umístěná vygenerovaná kóta / popis (odsazení, posun) – přegenerování po změně modelu polohu zachová (vlna 22, bod 17) */ placed?: "user" | /** řadu určil program při dokótování (w27vykres/rows-pack.ts) */ "pack"; /** měřítko pohledu, pro které řada platí */ pack?: number; /** revize, ve které se údaj změnil (trojúhelník s písmenem) */ rev?: string; /** kóta s polem tolerance ISO 286: jen značka / + úchylky / + mezní rozměry (jinak podle listu) */ tolShow?: "code" | "dev" | "limits"; /** doložená výjimka z R10 – proč číselná / nepřednostní tolerance platí (vlna 26, N22-06) */ tolWhy?: string; /** kdo značku zapsal (vlna 23, R6): "agent" = textová cesta (engine – jazyk mcad, CLI, HTTP, window.mcad.run, JSON / otevřít v běhu – přerazítkuje se vždy), "user" = GUI výkresu; chybí = starší dokument (počítá se jako ruční) */ by?: "agent" | "user" | "loaded"; /** poznámka s odkazem bez cíle v geometrii (volný bod / místo na listu) – počítá se do volného textu nad razítkem (R4) */ free?: boolean; /** trvalé číslo id „a<no>“ (vlna 25 kolo 5 – po smazání poznámky se id ostatních nemění; cad/w25e/ann-ids.ts) */ no?: number; /** kótu doplnil `výkres dokótovat` (vlna 25 kolo 7 – ve `výkres stav` značka +, ne * vlastní kóty; cad/w25g/fill-mark.ts) */ filled?: true } & (
   | { type: "dim"; a: Vec2; b: Vec2; kind: "aligned" | "horizontal" | "vertical"; offset: number; prefix?: string; suffix?: string; text?: string; /** R13 (vlna 24): strukturovaná tolerance kóty (uložení / úchylky / ± / mezní rozměry) – cad/dim-tol.ts */ tolerance?: DimTol; /** kóta délky hrany – koncové body jsou konce hrany pohledu (dohledávají se v geometrii pohledu) */ edge?: boolean; /** kóta dvou bodů přichycených k vrcholům pohledu – po změně modelu se ověří, že tam vrcholy pořád jsou (cad/drawing-dim-attach.ts) */ geo?: boolean; /** vazba bodů a, b (vlna 24 kolo 4, R15b): "v" = vrchol / střed kružnice, "e" = na hraně / kružnici, "" = volný bod; po změně modelu bod bez své geometrie = osiřelá kóta (cad/drawing-dim-attach.ts) */ snap?: ("v" | "e" | "")[]; /** souřadnicová kóta (ISO 129-1): `a` = počátek (základna), `b` = bod; kreslí se jen vynášecí čára z `b` a hodnota na jejím konci, `jog` = posun textu podél řady [mm listu] (cad/drawing-ordinate.ts); u ostatních délkových kót `jog` = hodnota posunutá podél kótovací čáry za šipku (krátká kóta, ISO 129-1 – VER6-PROLIS-TEXT) */ ord?: boolean; jog?: number }
   /** průměr / poloměr kružnice nebo oblouku pohledu: střed `c` a poloměr `r` v souřadnicích pohledu, odkaz ve směru `ang` [°] o délce `offset` [mm listu] od kružnice */
-  | { type: "dim"; kind: "diameter" | "radius"; c: Vec2; r: number; ang: number; offset: number; prefix?: string; suffix?: string; text?: string; tolerance?: DimTol }
+  | { type: "dim"; kind: "diameter" | "radius"; c: Vec2; r: number; ang: number; offset: number; /** poloměr se zalomenou kótovací čárou – střed leží daleko mimo list (ISO 129-1) */ bend?: true; prefix?: string; suffix?: string; text?: string; tolerance?: DimTol }
   /** úhel dvou hran pohledu (a–b, a2–b2): oblouk o poloměru `offset` [mm listu] v sektoru, kam míří směr `ang` [°] */
-  | { type: "dim"; kind: "angle"; a: Vec2; b: Vec2; a2: Vec2; b2: Vec2; ang: number; offset: number; prefix?: string; suffix?: string; text?: string; tolerance?: DimTol }
-  | { type: "note"; at: Vec2; leader?: Vec2; text: string }
-  | { type: "roughness"; at: Vec2; ra: string; leader?: Vec2 }
-  | { type: "gdt"; at: Vec2; symbol: GdtSymbol; value: string; datum?: string; leader?: Vec2 }
-  | { type: "datum"; at: Vec2; label: string }
+  | { type: "dim"; kind: "angle"; a: Vec2; b: Vec2; a2: Vec2; b2: Vec2; ang: number; offset: number; /** posun hodnoty podél oblouku [mm listu] – úzký úhel mezi cizími čarami (KT28-10) */ jog?: number; prefix?: string; suffix?: string; text?: string; tolerance?: DimTol }
+  | { type: "note"; at: Vec2; leader?: Vec2; text: string; /** vlna 27 (VM27-07): místo textu značka svaru ISO 2553 / stav hrany ISO 13715; `text` = totéž slovy */ weld?: SymbolData; edge?: string }
+  | { type: "roughness"; at: Vec2; ra: string; leader?: Vec2; /** vlna 27 (VM27-07): s úběrem / bez úběru materiálu, směr stop, způsob výroby, všechny plochy kolem */ mat?: "remove" | "none"; lay?: "=" | "⊥" | "X" | "M" | "C" | "R" | "P"; proc?: string; around?: boolean; /** −90 = značka na svislé ploše (čte se zprava), vlna 26 */ rot?: -90 }
+  | { type: "gdt"; at: Vec2; symbol: GdtSymbol; value: string; datum?: string; leader?: Vec2; /** další řádky rámečku; bez charakteristiky = složený rámeček se společnou značkou (ISO 1101) */ rows?: GdtRow[] }
+  /** délka oblouku pohledu (cad/w27vykres/arc-len.ts): střed, poloměr, začátek a rozsah [rad, y dolů]; `offset` = odsazení kótovací čáry od oblouku ven [mm listu] */
+  | { type: "arclen"; c: Vec2; r: number; a0: number; da: number; offset: number; prefix?: string; suffix?: string; text?: string; tolerance?: DimTol }
+  /** revizní obláček kolem obdélníku dvou rohů (cad/w27vykres/cloud.ts); písmeno revize = `rev` */
+  | { type: "cloud"; a: Vec2; b: Vec2 }
+  | { type: "datum"; at: Vec2; label: string; /** směr od plochy ven (bez = nahoru) a délka odkazu [mm listu] – vlna 27 */ dir?: Vec2; len?: number }
   | { type: "text"; at: Vec2; text: string; size: number }
   /** popis s odkazovou čarou (díry, sražení, zaoblení, roztečná kružnice): šipka v `tip`, koleno v `at`, řádky textu (↧ ⌴ ⌵ se kreslí jako značky); `circle` = osová kružnice; `tol` = tolerance za prvním označením */
   | { type: "callout"; tip: Vec2; at: Vec2; lines: string[]; circle?: { c: Vec2; r: number }; tol?: string; /** značka skupiny děr (souřadnicové kóty s více druhy děr): písmeno `tag` u každé kružnice `tags` */ tag?: string; tags?: { c: Vec2; r: number }[] }
@@ -529,7 +569,8 @@ export type DrawingAnnotation = { id: string; view: string; /** vygenerovala „
   | { type: "centerline"; a: Vec2; b: Vec2; /** značka středu oblouku (vlna 24 kolo 3, R16 – cad/drawing-centers.ts): střed `c` a poloměr `r` oblouku pohledu; `a`–`b` = vodorovné rameno kříže. Kreslí se podle oblouku pohledu (kříž os, u vzdáleného středu osa ve směru poloměru) */ mark?: { c: Vec2; r: number } }
 );
 
-export type GdtSymbol = "straight" | "flat" | "circ" | "cyl" | "prof" | "par" | "perp" | "angle" | "pos" | "conc" | "sym" | "runout";
+export type GdtRow = { symbol?: GdtSymbol; value: string; datum?: string };
+export type GdtSymbol = "straight" | "flat" | "circ" | "cyl" | "prof" | "par" | "perp" | "angle" | "pos" | "conc" | "sym" | "runout" | "line" | "truns";
 
 export type DrawingDoc = {
   id: string;
@@ -559,8 +600,12 @@ export type DrawingDoc = {
    * otisk geometrie (`modelId`). Jiný otisk než nynější model = list je zastaralý – pruh „Přepočítat výkres“, ⚠ drawing.outdated;
    * zapíše ho založení listu a `výkres přepočítat` / tlačítko Přepočítat (ne úprava listu). Chybí = starší dokument (nezastaralý).
    */
-  basis?: { rev: string; sig: string };
+  basis?: { rev: string; sig: string; /** MG27-17: pohledy listu při přepočtu (šířka, výška, délka hran) – po změně modelu se pozná, které se změnily */ views?: Record<string, [number, number, number]> };
+  /** vlna 27 (VM27-08): co na listu změnila změna modelu a člověk to ještě nevzal na vědomí (cad/w27vykres/changes.ts) */
+  changes?: SheetChange[];
 };
+/** `view` = pohled `id` „view:<klíč>“ s jiným rozměrem (`was` → `now`) nebo obrysem (bez hodnot) – MG27-17 */
+export type SheetChange = { id: string; kind: "value" | "new" | "gone" | "view"; was?: string; now?: string };
 
 /**
  * Funkční prvek / základna v modelu (bod 18): prvek historie (díra, kapsa…) nebo plocha (index + otisk) se snímkem geometrie
@@ -572,7 +617,7 @@ export type FunctionalMark = {
    * `note` = popis plochy v modelu (PMI, vlna 23 R2) – výkres ho kreslí odkazovou čarou se šipkou / tečkou na ploše;
    * `treatment` = oblastní tepelná / povrchová úprava plochy (R3) – výkres ji kreslí tlustou čerchovanou čarou 04.2
    */
-  kind: "functional" | "datum" | "note" | "treatment";
+  kind: "functional" | "datum" | "note" | "treatment" | "condition";
   label?: string;
   feature?: string;
   /** profil jako celek (vlna 22, bod 18 – kolo 7b): id skici – všechny rozměry a polohy jejích obrysů jsou funkční */
@@ -587,6 +632,12 @@ export type FunctionalMark = {
   rev?: string;
   /** text popisu (`note`) nebo předpis úpravy (`treatment`, např. „58+2 HRC“, „Eht 0,8“, „černit“) – krátký, jeden řádek */
   text?: string;
+  /** technická podmínka (`condition`, vlna 26 N19-19a – w26vyroba/tech-table.ts): operace, místo slovy a způsob kontroly */
+  operation?: string;
+  place?: string;
+  check?: string;
+  /** další plochy téže podmínky (vlna 27): `podmínka F3, F5 "…"` */
+  also?: Pick<FunctionalMark, "face" | "geom" | "print" | "rev">[];
   /** druh oblastní úpravy (`treatment`): tepelná / povrchová */
   what?: "heat" | "surface";
   /** rozsah oblasti podél plochy v pohledu [mm modelu od začátku plochy] – chybí = celá plocha */
@@ -619,6 +670,8 @@ export type ExportRecord = {
   /** otisk údajů dílu / kusovníku (název, číslo, materiál, druh položky) – jen výkres a CSV kusovníku, které je nesou */
   data?: string;
   sheets?: string[];
+  /** otisk obsahu listů v souboru (R26-03): list upravený po exportu = soubor je starší než výkres; starší záznamy ho nemají */
+  sheetSig?: string;
   rev?: string;
   /** soubor nese písmeno revize listu vydaného z jiné revize modelu (export zastaralého vydaného listu) */
   revStale?: boolean;
@@ -703,7 +756,7 @@ export type MotionClearance = { pairs?: { a: string; b: string }[] | "moving"; l
  */
 export type ProcessOp = { id: string; kind: "cut" | "imprint"; tool: string; target: string; depth?: number; at?: MotionCond | { phase: string }; scrap?: "fall" | "tool" | "stay"; name?: string };
 /** Pohybová studie uložená v sestavě (cad/motion.ts): motory, délka [s], počet kroků, kontrola kolizí, stopa bodu komponenty. */
-export type MotionStudy = { motors: MotionMotor[]; duration: number; steps: number; collisions?: boolean; trace?: { compId: string; point: Vec3 }; loop?: boolean; /** režim studie (vlna 22, cad/motion-mode.ts): kinematika (polohy jen z vazeb), kvazistatika (rovnováha pružin a kontaktů v každém kroku), dynamika (cad/motion-dynamic.ts); nezadáno = automaticky (kvazistatika, když pružina dosedá na pohyblivou komponentu, jinak kinematika) */ mode?: "kinematic" | "quasistatic" | "dynamic"; dyn?: MotionDynamic; /** fáze studie v pořadí (vlna 22, bod 3): nájezd, sevření, zdvih, návrat … v jedné časové ose */ phases?: MotionPhase[]; /** vůle a spojitá kontrola (vlna 22, bod 6) */ clearance?: MotionClearance; /** procesní vrstva (vlna 22, bod 4 – cad/motion-process.ts): střih / otisk řízený pohybem, výsledek je odvozený (dokument se nemění) */ process?: ProcessOp[] } & MotionStudyViews;
+export type MotionStudy = { motors: MotionMotor[]; duration: number; steps: number; collisions?: boolean; /** N22-04: kolize jen ve skupině – vybrané komponenty, vazbami spojené díly se doplní (cad/w26pohyb/motion-group.ts) */ group?: string[]; trace?: { compId: string; point: Vec3 }; loop?: boolean; /** režim studie (vlna 22, cad/motion-mode.ts): kinematika (polohy jen z vazeb), kvazistatika (rovnováha pružin a kontaktů v každém kroku), dynamika (cad/motion-dynamic.ts); nezadáno = automaticky (kvazistatika, když pružina dosedá na pohyblivou komponentu, jinak kinematika) */ mode?: "kinematic" | "quasistatic" | "dynamic"; dyn?: MotionDynamic; /** fáze studie v pořadí (vlna 22, bod 3): nájezd, sevření, zdvih, návrat … v jedné časové ose */ phases?: MotionPhase[]; /** vůle a spojitá kontrola (vlna 22, bod 6) */ clearance?: MotionClearance; /** procesní vrstva (vlna 22, bod 4 – cad/motion-process.ts): střih / otisk řízený pohybem, výsledek je odvozený (dokument se nemění) */ process?: ProcessOp[] } & MotionStudyViews;
 /**
  * Pracovní prostředí přehrávání (vlna 22, bod 14 – cad/motion-views.ts): uložené pohledy studie (kamera + rovina řezu), aktivní
  * pohled, nastavení posledního exportu videa (bod 13 – cad/motion-video.ts) a anotací. Jen zobrazení – výsledek studie neovlivní.
@@ -737,7 +790,7 @@ export type ClashRule = {
   kind: "work" | "thread";
   a: string[];
   b?: string[];
-  when?: { steps?: [number, number]; mate?: string; from?: number; to?: number };
+  when?: { steps?: [number, number]; /** počet kroků studie, ke kterému `steps` patří (vlna 27) */ of?: number; mate?: string; from?: number; to?: number };
   note?: string;
 };
 export type MotionLoad = { mate: string; kind: "force" | "torque"; value: number };

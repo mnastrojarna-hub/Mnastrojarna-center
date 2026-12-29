@@ -1,7 +1,8 @@
 "use client";
 
 import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
-import { withDesignation } from "@/cad/material-designation";
+import { withClass, withDesignation } from "@/cad/material-designation";
+import { classValue, MassFields, UnknownOption } from "./mass-fields";
 import { MaterialNoteLine } from "./material-note";
 import { cadLocale, tr } from "@/cad/i18n";
 import { useRef, useState } from "react";
@@ -18,6 +19,7 @@ import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
 import type { RMenuEntry } from "./ribbon";
 import { useDisplayUnits } from "./use-display-units";
+import { toggleBody, useHiddenBodies } from "./w27tvary/view";
 
 export const FEATURE_TONE: Record<string, Tone> = {
   sketch: "sketch",
@@ -68,12 +70,14 @@ export function Manager({
   onContext,
   bodies,
   onActivateBody,
+  bodyMenu,
   tab: tabProp,
   onTab,
   selectedIds,
   bodyHidden,
   onToggleBody,
   onMarkProfile,
+  onShowInDrawing,
   onRoll,
   busy,
 }: {
@@ -87,6 +91,8 @@ export function Manager({
   busy?: boolean;
   /** „Označit profil jako funkční“ u skici / prvku ze skici (vlna 22, bod 18 – kolo 7b): text `funkční profil "…"` přes engine */
   onMarkProfile?: (f: Feature) => void;
+  /** vlna 27 (VM27-08): vybrat na výkrese kóty, které prvek řídí */
+  onShowInDrawing?: (f: Feature) => void;
   /** řízená záložka (bez ní si ji správce drží sám) */
   tab?: Tab;
   onTab?: (t: Tab) => void;
@@ -98,6 +104,8 @@ export function Manager({
   /** tělesa dílu z poslední stavby (víc než jedno → seznam těles s volbou aktivního) */
   bodies?: BodyInfo[];
   onActivateBody?: (name: string) => void;
+  /** co jde s tělesem udělat (TV27-05) */
+  bodyMenu?: (name: string) => RMenuEntry[];
   status: FeatureStatus[] | undefined;
   activeId: string | null;
   sketchId: string | null;
@@ -105,6 +113,7 @@ export function Manager({
   onCommit: (d: CadDoc) => void;
   onContext: (x: number, y: number, entries: RMenuEntry[]) => void;
 }) {
+  const hiddenBodies = useHiddenBodies();
   const [tabLocal, setTabLocal] = useState<Tab>("history");
   const tab = tabProp ?? tabLocal;
   const setTab = (t: Tab) => {
@@ -181,9 +190,9 @@ export function Manager({
     onRoll
       ? [
           { divider: true },
-          { id: "rollHere", label: tr("Vrátit sem (posuvník nad prvek)"), icon: "undo", onClick: () => onRoll(i) },
-          { id: "rollAfter", label: tr("Vrátit za prvek (posuvník pod prvek)"), icon: "undo", onClick: () => onRoll(i + 1) },
-          ...(roll < nFeat ? [{ id: "rollEnd", label: tr("Posuvník na konec (dopočítat vše)"), icon: "redo" as const, onClick: () => onRoll(nFeat) }] : []),
+          { id: "rollHere", label: tr("Vrátit sem (posuvník nad prvek)"), icon: "rollHere", onClick: () => onRoll(i) },
+          { id: "rollAfter", label: tr("Vrátit za prvek (posuvník pod prvek)"), icon: "rollAfter", onClick: () => onRoll(i + 1) },
+          ...(roll < nFeat ? [{ id: "rollEnd", label: tr("Posuvník na konec (dopočítat vše)"), icon: "rollEnd" as const, onClick: () => onRoll(nFeat) }] : []),
         ]
       : [];
   const rollBar = onRoll ? (
@@ -224,10 +233,11 @@ export function Manager({
   ) : null;
   const featureMenu = (f: Feature): RMenuEntry[] => [
     { id: "edit", label: f.type === "sketch" ? tr("Upravit skicu") : tr("Upravit parametry"), icon: "edit", onClick: () => onSelect(f) },
-    { id: "rename", label: tr("Přejmenovat"), icon: "text", onClick: () => setRenaming(f.id) },
-    { id: "supp", label: f.suppressed ? tr("Zapnout prvek") : tr("Potlačit prvek"), icon: "eye", onClick: () => setFeatures(doc.features.map((x) => (x.id === f.id ? ({ ...x, suppressed: !x.suppressed } as Feature) : x))) },
-    ...(onMarkProfile && (f.type === "sketch" || ("sketchId" in f && typeof (f as { sketchId?: unknown }).sketchId === "string")) ? [{ id: "fnprof", label: tr("Označit profil jako funkční"), icon: "check" as const, onClick: () => onMarkProfile(f) }] : []),
-    { id: "dup", label: tr("Duplikovat"), icon: "copy", onClick: () => {
+    { id: "rename", label: tr("Přejmenovat"), icon: "rename", onClick: () => setRenaming(f.id) },
+    { id: "supp", label: f.suppressed ? tr("Zapnout prvek") : tr("Potlačit prvek"), icon: "suppress", onClick: () => setFeatures(doc.features.map((x) => (x.id === f.id ? ({ ...x, suppressed: !x.suppressed } as Feature) : x))) },
+    ...(onMarkProfile && (f.type === "sketch" || ("sketchId" in f && typeof (f as { sketchId?: unknown }).sketchId === "string")) ? [{ id: "fnprof", label: tr("Označit profil jako funkční"), icon: "functional" as const, onClick: () => onMarkProfile(f) }] : []),
+    ...(onShowInDrawing ? [{ id: "in-drw", label: tr("Ukázat na výkrese"), icon: "drawing" as const, onClick: () => onShowInDrawing(f) }] : []),
+    { id: "dup", label: tr("Duplikovat"), icon: "duplicate", onClick: () => {
       const i = doc.features.findIndex((x) => x.id === f.id);
       const copy = { ...structuredClone(f), id: uid(), name: `${f.name} (kopie)` } as Feature;
       const next = [...doc.features];
@@ -258,7 +268,7 @@ export function Manager({
             onClick={() => setTab(t)}
             className={cn("flex flex-1 items-center justify-center gap-1.5 border-b-2 px-2 py-2 font-medium", tab === t ? "border-brand bg-white text-[#1f2933]" : "border-transparent text-[#5b6776] hover:text-[#1f2933]")}
           >
-            <CadIcon name={i} className="h-3.5 w-3.5" />
+            <CadIcon name={i} className="h-5 w-5 shrink-0" />
             {l}
           </button>
         ))}
@@ -267,7 +277,7 @@ export function Manager({
       {tab === "history" && (
         <div className="min-h-0 flex-1 overflow-y-auto py-1">
           <div className="group flex items-center gap-2 px-3 py-1.5 text-[12px] font-semibold text-[#1f2933]">
-            <CadIcon name="cube" tone="create" className={cn("h-4 w-4", bodyHidden && "opacity-40")} />
+            <CadIcon name="cube" tone="create" className={cn("h-6 w-6 shrink-0", bodyHidden && "opacity-40")} />
             <span className={cn("truncate", bodyHidden && "opacity-50")}>{doc.name}</span>
             {onToggleBody && (
               <button
@@ -296,8 +306,8 @@ export function Manager({
               ["XZ", tr("Rovina XZ")],
               ["YZ", tr("Rovina YZ")],
             ].map(([k, l]) => (
-              <div key={k} className="flex items-center gap-2 px-2 py-[3px] text-[12px] text-[#6b7785]">
-                <CadIcon name="datum" tone="ref" className="h-3.5 w-3.5" />
+              <div key={k} className="flex items-center gap-2 px-2 py-[3px] text-[12.5px] text-[#6b7785]">
+                <CadIcon name="datum" tone="ref" className="h-5 w-6 shrink-0" />
                 {l}
               </div>
             ))}
@@ -305,20 +315,36 @@ export function Manager({
               <div data-bodies className="my-1 border-y border-dashed border-[#cdd5de] py-1">
                 <div className="px-2 py-[2px] text-[10.5px] font-semibold uppercase tracking-wide text-[#8a95a3]">{tr("Tělesa ({0})", bodies.length)}</div>
                 {bodies.map((b) => (
-                  <button
-                    key={b.name}
-                    type="button"
-                    data-body={b.name}
-                    aria-pressed={b.active}
-                    title={b.active ? tr("Aktivní těleso – pracují s ním nové prvky") : tr("Kliknutím se těleso stane aktivním – nové prvky budou pracovat s ním")}
-                    onClick={() => !b.active && onActivateBody?.(b.name)}
-                    className={cn("flex w-full items-center gap-2 px-2 py-[3px] text-left text-[12px]", b.active ? "font-semibold text-[#1f2933]" : "text-[#4a5664] hover:bg-[#eef2f6]")}
-                  >
-                    <CadIcon name="cube" tone={b.active ? "create" : "ref"} className="h-3.5 w-3.5" />
-                    <span className="truncate">{b.name}</span>
-                    {b.active && <span className="rounded bg-[#e6f4ea] px-1 text-[10px] font-medium text-[#1e7a3c]">{tr("aktivní")}</span>}
-                    <span className="ml-auto font-mono text-[10.5px] font-normal text-[#8a95a3]">{(b.volume / 1000).toLocaleString(cadLocale(), { maximumFractionDigits: 2 })} cm³</span>
-                  </button>
+                  <div key={b.name} className={cn("flex items-center rounded", b.active ? "font-semibold text-[#1f2933]" : "text-[#4a5664] hover:bg-[#eef2f6]", hiddenBodies.has(b.name) && "opacity-50")} onContextMenu={(e) => (e.preventDefault(), bodyMenu && onContext(e.clientX, e.clientY, bodyMenu(b.name)))}>
+                    <button
+                      type="button"
+                      data-body-vis={b.name}
+                      aria-pressed={!hiddenBodies.has(b.name)}
+                      aria-label={hiddenBodies.has(b.name) ? tr("Zobrazit těleso {0}", b.name) : tr("Skrýt těleso {0}", b.name)}
+                      title={hiddenBodies.has(b.name) ? tr("Zobrazit těleso") : tr("Skrýt těleso")}
+                      onClick={() => toggleBody(b.name)}
+                      className="grid h-7 w-7 shrink-0 place-items-center rounded hover:bg-[#dfe5eb] [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
+                    >
+                      <CadIcon name={hiddenBodies.has(b.name) ? "hideComp" : "showComp"} className="h-5 w-5" />
+                    </button>
+                    <button
+                      type="button"
+                      data-body={b.name}
+                      aria-pressed={b.active}
+                      title={b.active ? tr("Aktivní těleso – pracují s ním nové prvky") : tr("Kliknutím se těleso stane aktivním – nové prvky budou pracovat s ním")}
+                      onClick={() => !b.active && onActivateBody?.(b.name)}
+                      className="flex min-w-0 flex-1 items-center gap-2 py-[3px] text-left text-[12px]"
+                    >
+                      <span className="truncate">{b.name}</span>
+                      {b.active && <span className="rounded bg-[#e6f4ea] px-1 text-[10px] font-medium text-[#1e7a3c]">{tr("aktivní")}</span>}
+                      <span className="ml-auto whitespace-nowrap font-mono text-[10.5px] font-normal text-[#8a95a3]">{(b.volume / 1000).toLocaleString(cadLocale(), { maximumFractionDigits: 2 })} cm³</span>
+                    </button>
+                    {bodyMenu && (
+                      <button type="button" data-body-more={b.name} aria-label={tr("Co udělat s tělesem {0}", b.name)} title={tr("Přesunout, umístit, sloučit, odečíst…")} onClick={(e) => onContext(e.clientX, e.clientY, bodyMenu(b.name))} className="grid h-7 w-7 shrink-0 place-items-center rounded text-[17px] leading-none text-[#6b7785] hover:bg-[#dfe5eb] [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10">
+                        ⋯
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
             )}
@@ -338,7 +364,7 @@ export function Manager({
                     data-feature-name={f.name}
                     {...featureStateAttrs(st)}
                     data-picked={picked || undefined}
-                    className={cn("group flex cursor-default items-center gap-2 rounded px-2 py-[3px] text-[12.5px]", isActive ? "bg-[#dbe7f5] text-[#0b1f33]" : picked ? "bg-[#eaf2fb] text-[#0b1f33] ring-1 ring-inset ring-[#8fb3dc]" : "text-[#26303b] hover:bg-[#edf2f7]", (off || rolledRow) && "opacity-45", rolledRow && "italic")}
+                    className={cn("group flex cursor-default items-center gap-2 rounded px-2 py-[3px] text-[12.5px]", isActive ? "bg-[#e3e9f0] font-medium text-[#0b1f33] shadow-[inset_3px_0_0_#E03930]" : picked ? "bg-[#eaf2fb] text-[#0b1f33] ring-1 ring-inset ring-[#8fb3dc]" : "text-[#26303b] hover:bg-[#edf2f7]", (off || rolledRow) && "opacity-45", rolledRow && "italic")}
                     onClick={() => onSelect(f)}
                     onDoubleClick={() => setRenaming(f.id)}
                     onContextMenu={(e) => {
@@ -346,11 +372,11 @@ export function Manager({
                       onContext(e.clientX, e.clientY, featureMenu(f));
                     }}
                   >
-                    <CadIcon name={featureIcon(f)} tone={((featureTone(f) as Tone | undefined) ?? FEATURE_TONE[f.type] ?? "create") as Tone} className="h-4 w-4 shrink-0" />
+                    <CadIcon name={featureIcon(f)} tone={((featureTone(f) as Tone | undefined) ?? FEATURE_TONE[f.type] ?? "create") as Tone} className="h-6 w-6 shrink-0" />
                     {renaming === f.id ? (
                       <input
                         autoFocus
-                        defaultValue={f.name}
+                        title={tr("Nový název prvku – Enter potvrdí, Esc zruší")} defaultValue={f.name}
                         className="min-w-0 flex-1 rounded border border-brand px-1 text-[12.5px] outline-none"
                         onClick={(e) => e.stopPropagation()}
                         onBlur={(e) => {
@@ -416,7 +442,8 @@ export function Manager({
       <div className="shrink-0 space-y-2 border-t border-[#d5dbe2] bg-[#f7f9fb] p-3">
         <label className="block">
           <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#6b7785]">{tr("Materiál")}</span>
-          <select value={doc.material} onChange={(e) => onCommit({ ...doc, material: e.target.value })} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12.5px]">
+          <select value={classValue(doc)} onChange={(e) => onCommit(withClass(doc, e.target.value))} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12.5px]">
+            <UnknownOption doc={doc} />
             {MATERIALS.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.label} ({x.density} {tr("g/cm³)")}
@@ -436,13 +463,14 @@ export function Manager({
             onBlur={(e) => {
               // jedno pravidlo s textovým příkazem `materiál …` (material-designation.ts, vlna 22 kolo 6)
               const next = withDesignation(doc, e.target.value);
-              if (next !== doc && (next.materialName !== doc.materialName || next.material !== doc.material)) onCommit(next);
+              if (next !== doc && (next.materialName !== doc.materialName || next.material !== doc.material || next.density !== doc.density)) onCommit(next);
             }}
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
             className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12.5px] outline-none focus:border-brand"
           />
           <MaterialNoteLine doc={doc} />
         </label>
+        <MassFields doc={doc} onChange={onCommit} />
         {(doc.configs?.length ?? 0) > 0 && (
           <label className="block">
             <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#6b7785]">{tr("Aktivní stav")}</span>
@@ -629,9 +657,9 @@ function Configs({ doc, values, onCommit }: { doc: CadDoc; values: Record<string
       {configs.map((c) => (
         <div key={c.id} className="mb-1 rounded border border-[#e3e8ee]">
           <div className={cn("flex items-center gap-2 px-2 py-1.5", doc.activeConfig === c.id && "bg-[#dbe7f5]")}>
-            <input type="radio" checked={doc.activeConfig === c.id} onChange={() => onCommit({ ...doc, activeConfig: c.id })} className="accent-[#E03930]" />
+            <input type="radio" title={tr("Přepnout díl do tohoto stavu")} checked={doc.activeConfig === c.id} onChange={() => onCommit({ ...doc, activeConfig: c.id })} className="accent-[#E03930]" />
             <input
-              defaultValue={c.name}
+              title={tr("Název stavu dílu")} defaultValue={c.name}
               onBlur={(e) => e.target.value.trim() && e.target.value !== c.name && set(configs.map((x) => (x.id === c.id ? { ...x, name: e.target.value.trim() } : x)))}
               className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 font-medium hover:border-[#cfd6de] focus:border-brand focus:outline-none"
             />

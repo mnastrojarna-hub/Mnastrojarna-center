@@ -240,7 +240,7 @@ describe("pružina – délka z dosedacích ploch (přepočet), síla, doraz", (
     expect(res.steps[5].springs!.S.force).toBeCloseTo(25 * (44 - 28), 6);
     const sum = motionSummary(res, d);
     expect(sum.find((l) => l.includes("pružina „S“"))).toBe(" ✓ pružina „S“: délka 38 → 18 mm (min 18 · L0 44 · Ln 18) · síla 150 → 650 N (max 650 N)");
-    expect(sum.find((l) => l.includes("motion.motor-limit"))).toMatch(/motor 1 stojí na mezi v krocích 11 \(t = 1 s\): žádáno 16 mm, dosaženo 18 mm – brání: pružina „S“ 18 mm – na délce na doraz Ln 18 mm/);
+    expect(sum.find((l) => l.includes("motion.motor-limit"))).toMatch(/motor 1 stojí na mezi v kroku 11 \(t = 1 s\): žádáno 16 mm, dosaženo 18 mm – brání: pružina „S“ 18 mm – na délce na doraz Ln 18 mm/);
     // krok jako dokument: délka pružiny z kroku (zobrazení / export / „pohyb krok“)
     expect(poseDoc(d, res.steps[5].place, res.steps[5].springs).components![2].spring).toMatchObject({ length: 28 });
     // CSV: sloupce délky a síly na konci řádku
@@ -256,7 +256,7 @@ describe("pružina – délka z dosedacích ploch (přepočet), síla, doraz", (
     const { doc } = springRig(58);
     const st = (i: number, length: number, seat: number, level: "ok" | "warn" | "error") => ({ i, t: i, springs: { S: { length, seat, offset: 0, level, force: 25 * (44 - length) } } });
     expect(springMotionLines(doc, [st(0, 40, 40, "ok"), st(1, 30, 30, "ok")])[0]).toBe("✓ pružina „S“: délka 40 → 30 mm (min 30 · L0 44 · Ln 18) · síla 100 → 350 N (max 350 N)");
-    expect(springMotionLines(doc, [st(0, 44, 46, "warn"), st(1, 40, 40, "ok")])[0]).toMatch(/^⚠ .* nedosedá v krocích 0 \(mezera max 2 mm\)$/);
+    expect(springMotionLines(doc, [st(0, 44, 46, "warn"), st(1, 40, 40, "ok")])[0]).toMatch(/^⚠ .* nedosedá v kroku 0 \(mezera max 2 mm\)$/);
     expect(springMotionLines(doc, [{ i: 0, t: 0 }])[0]).toMatch(/délku nešlo určit/);
     // 6 stejných pružin ve stejném stavu = jeden řádek s počtem (protokol 959 bez šesti stejných řádků)
     const six = { ...doc, components: [...doc.components!, ...[2, 3, 4, 5, 6].map((k) => ({ ...doc.components![2], id: `S${k}` }))] };

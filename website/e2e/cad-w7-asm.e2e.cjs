@@ -2,7 +2,7 @@
 // GUI: panel komponenty ▸ Mechanické vazby ▸ Ozubená kola – entity ze seznamů, poměr z poloměrů, Vytvořit vazbu; karta Sestava ▸
 // Pohybová studie – motor na Závěsu, počet kroků, Vypočítat, posuvník časové osy (3D se změní), přehrávání, export CSV / PNG (ZIP) / WebM.
 // Text: sestava vazba závěs / souosost / kontakt (klika – ojnice – píst), pohyb motor rotační "Klika" 0..360 krok 10 kolize stopa,
-// pohyb stav / krok / export csv, window.mncad.motion() – poloha pístu = analytický vzorec klikového mechanismu, první kolize
+// pohyb stav / krok / export csv, window.mcad.motion() – poloha pístu = analytický vzorec klikového mechanismu, první kolize
 // s dorazem v kroku 14 (140°), převod ozubených kol 2 : 1; stav; angličtina (motion, assembly mate gear).
 // Spuštění: E2E_BASE=http://localhost:3331 node e2e/cad-w7-asm.e2e.cjs <složka>
 const { chromium } = require('playwright');
@@ -13,8 +13,8 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const coreReady = (page) => page.waitForFunction(() => document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel/.test(document.body.innerText), null, { timeout: 180000 });
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), t);
-const getDoc = (p) => p.evaluate(() => window.mncad.getDocument());
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), t);
+const getDoc = (p) => p.evaluate(() => window.mcad.getDocument());
 const bad = (l) => l.split('\n').filter((x) => x.startsWith('✗'));
 const line = (l, re) => (l.match(re) || [''])[0];
 
@@ -63,9 +63,9 @@ sestava vazba závěs "Kolo2" Ø8,2 "Držák" Ø8`);
 
   // ── 2. GUI: Ozubená kola z panelu komponenty (seznamy entit, poměr z poloměrů) ──
   const tree = p.locator('aside').first();
-  const panel = p.locator('aside').filter({ hasText: 'Komponenta ·' });
+  const panel = p.locator('[data-command-window]').filter({ hasText: 'Komponenta' });
   await tree.getByText('Kolo1', { exact: true }).first().click();
-  await panel.getByText('Komponenta · Kolo1', { exact: false }).waitFor({ timeout: 8000 });
+  await panel.locator('.cad-okno-jmeno', { hasText: 'Kolo1' }).waitFor({ timeout: 8000 });
   await panel.locator('[data-mate-group="mechanical"] > button').first().click();
   const kinBtns = await panel.locator('[data-mate-group] [data-mate-mode]').count();
   await panel.locator('[data-mate-group="advanced"] > button').first().click();
@@ -95,7 +95,7 @@ sestava vazba závěs "Kolo2" Ø8,2 "Držák" Ø8`);
 
   // ── 2b. GUI: Mez vzdálenosti (pokročilá vazba s mezemi min / max předvyplněnými z aktuální polohy) ──
   await tree.getByText('Píst', { exact: true }).first().click();
-  await panel.getByText('Komponenta · Píst', { exact: false }).waitFor({ timeout: 8000 });
+  await panel.locator('.cad-okno-jmeno', { hasText: 'Píst' }).waitFor({ timeout: 8000 });
   if (!(await panel.locator('[data-mate-mode="limitDistance"]').isVisible().catch(() => false))) await panel.locator('[data-mate-group="advanced"] > button').first().click();
   await panel.locator('[data-mate-mode="limitDistance"]').click();
   const la = panel.locator('[data-ent-list="a"] [data-ent-row]');
@@ -182,10 +182,10 @@ sestava vazba závěs "Kolo2" Ø8,2 "Držák" Ø8`);
   ok(!bad(log).length && /✓ motor 2: rotační motor · Závěs „Klika“ → „Rám“ · natočení od výchozí polohy 0 → 360° ↺ otočení 360°/.test(log), 'text: pohyb motor rotační "Klika" 0..360 krok 10 kolize stopa – motor 2 na Závěsu klika → rám\n' + (bad(log).join('\n') || line(log, /^✓ motor[^\n]*/m)));
   // kolize v pohybu podle tříd (balík B4): souhrn studie + ⚠ clash.real na každou dvojici dílů s prvním krokem
   ok(/Kolize v pohybu: kroků s kolizí \d+ z 37 · .*skutečné: \d+ dvojic dílů v \d+ krocích, první v kroku 14/.test(log) && /⚠ řádek 1: v pohybu „(Doraz|Píst)“ × „(Doraz|Píst)“ od kroku 14 \(t = 0,778 s\)/.test(log), 'kolize v krocích: první v kroku 14 (140°) píst × doraz\n' + line(log, /^Kolize v pohybu[^\n]*/m) + '\n' + line(log, /^⚠ řádek 1: v pohybu[^\n]*/m));
-  const api = await p.evaluate(() => window.mncad.motion());
+  const api = await p.evaluate(() => window.mcad.motion());
   let worst = 0;
   for (const s of api.steps) worst = Math.max(worst, Math.abs(s.comps['Píst'].position[0] - slider(s.motors[1])), Math.abs(s.comps['Píst'].position[1]));
-  ok(api.steps.length === 37 && worst < 1e-4, `window.mncad.motion(): 37 kroků, poloha pístu = r·cos θ + √(l² − r²·sin² θ) s max. chybou ${worst.toExponential(2)} mm`);
+  ok(api.steps.length === 37 && worst < 1e-4, `window.mcad.motion(): 37 kroků, poloha pístu = r·cos θ + √(l² − r²·sin² θ) s max. chybou ${worst.toExponential(2)} mm`);
   const k2 = api.steps.map((s) => s.comps['Kolo2'].rotation[2]);
   ok(Math.abs(k2[9] + 45) < 1e-6 && Math.abs(k2[18] + 90) < 1e-6 && Math.abs(Math.abs(k2[36]) - 180) < 1e-6, 'převod 2 : 1 v téže studii: Kolo1 90° → Kolo2 −45°, 180° → −90°, 360° → ±180° (' + [k2[9], k2[18], k2[36]].join(', ') + ')');
   ok(api.collision && api.collision.step === 14 && ['Píst', 'Doraz'].includes(api.collision.a) && api.steps[14].clashes?.length && !api.steps[13].clashes?.length, 'API: první kolize krok 14, dvojice ' + JSON.stringify(api.collision));
@@ -225,7 +225,7 @@ sestava vazba závěs "Kolo2" Ø8,2 "Držák" Ø8`);
 sestava vazba souosost "Zdvihátko" Ø6,2 "Rám2" Ø6
 sestava vazba vačka "Zdvihátko" -Y "Vačka" válcová Ø40`);
   ok(!bad(log).length && /✓ vazba Vačka „Zdvihátko“ F\d+ → „Vačka“ F\d+: ok/.test(log), 'text: vazba Vačka (rovinné zdvihátko → válcová plocha vačky Ø40) ok\n' + (bad(log).join('\n') || line(log, /^.*vazba Vačka[^\n]*/m)));
-  const camApi = await p.evaluate(() => window.mncad.motion('motor rotační "Vačka" 0..360 krok 15'));
+  const camApi = await p.evaluate(() => window.mcad.motion('motor rotační "Vačka" 0..360 krok 15'));
   let camErr = 0;
   for (const s of camApi.steps) camErr = Math.max(camErr, Math.abs(s.comps['Zdvihátko'].position[1] - (20 + 5 * Math.sin((s.motors[0] * Math.PI) / 180))));
   ok(camApi.steps.length === 25 && camErr < 5e-3 && /Vazby splněny ve všech krocích/.test(camApi.summary.join('\n')), `vačka: zdvih zdvihátka = R + e·sin θ (excentr 5 mm) v 25 krocích, max. odchylka ${camErr.toExponential(2)} mm (síť plochy vačky ±0,002 mm)`);
@@ -235,7 +235,7 @@ sestava vazba vačka "Zdvihátko" -Y "Vačka" válcová Ø40`);
   ok(/✓ vazba Dráha „Kulička“ F1 → „Vačka“ E\d+: ok/.test(log) && Math.abs(Math.hypot(kp[0] - 5, kp[1]) - 20) < 1e-3 && Math.abs(kp[2] - 10) < 1e-3, 'dráha: střed kuličky na horní kružnici vačky Ø40 (hrana z jádra) – ' + kp.map((v) => v.toFixed(3)).join('; '));
   // vrchol (GUI seznam vrcholů) na rovinu – vazba Shodně
   await tree.getByText('Klín', { exact: true }).first().click();
-  await panel.getByText('Komponenta · Klín', { exact: false }).waitFor({ timeout: 8000 });
+  await panel.locator('.cad-okno-jmeno', { hasText: 'Klín' }).waitFor({ timeout: 8000 });
   if (!(await panel.locator('[data-mate-mode="coincident"]').isVisible().catch(() => false))) await panel.locator('[data-mate-group="advanced"] > button').first().click();
   await panel.locator('[data-mate-mode="coincident"]').click();
   const va = panel.locator('[data-ent-list="a"] [data-ent-row]');
@@ -255,7 +255,7 @@ sestava vazba vačka "Zdvihátko" -Y "Vačka" válcová Ø40`);
   ok(!!co && co.a.ent === 'vertex' && Math.abs(klin[0] - 100) < 1e-6 && Math.abs(klin[1]) < 1e-6 && (Math.abs(klin[2]) < 1e-6 || Math.abs(klin[2] + 10) < 1e-6), 'GUI Shodně: vrchol klínu (V) na horní rovinu rámu – klín sjel z z = 50 na ' + klin[2] + ' (x, y beze změny)');
 
   // ── 7. anglické a německé rozhraní: průvodce vazbou, pohybová studie, protokol – žádný chybějící překlad ──
-  for (const [lang, cont, comp, gearTxt, studyTxt] of [['en', 'Continue working', 'Component ·', 'Gears', 'Motion study'], ['de', 'Weiterarbeiten', 'Komponente ·', 'Zahnräder', 'Bewegungsstudie']]) {
+  for (const [lang, cont, comp, gearTxt, studyTxt] of [['en', 'Continue working', 'Component', 'Gears', 'Motion study'], ['de', 'Weiterarbeiten', 'Komponente', 'Zahnräder', 'Bewegungsstudie']]) {
     const e = await ctx.newPage();
     e.on('pageerror', (x) => errs.push(lang + ': ' + x.message));
     await e.goto(BASE + '/' + lang + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
@@ -264,7 +264,7 @@ sestava vazba vačka "Zdvihátko" -Y "Vačka" válcová Ø40`);
     await run(e, JSON.stringify(ASM)); await e.waitForTimeout(4000);
     await run(e, 'assembly mate hinge "Kolo1" Ø6,2 "Držák" Ø6\nassembly mate hinge "Kolo2" Ø8,2 "Držák" Ø8');
     const et = e.locator('aside').first();
-    const ep = e.locator('aside').filter({ hasText: comp });
+    const ep = e.locator('[data-command-window]').filter({ hasText: comp });
     await et.getByText('Kolo1', { exact: true }).first().click();
     await ep.locator('[data-mate-group="mechanical"] > button').first().click();
     await ep.locator('[data-mate-group="advanced"] > button').first().click();
@@ -283,7 +283,7 @@ sestava vazba vačka "Zdvihátko" -Y "Vačka" válcová Ø40`);
     await emp.locator('[data-motion-run]').click(); await emp.locator('[data-motion-result]').waitFor({ timeout: 120000 });
     const elog = await run(e, 'motion status\nassembly mates');
     await e.screenshot({ path: S + 'w7-asm-' + lang + '.png' });
-    const miss = await e.evaluate(() => window.mncad.missing());
+    const miss = await e.evaluate(() => window.mcad.missing());
     ok(lbl.trim() === gearTxt && miss.length === 0 && !/Pohybová|vazba/.test(elog), `${lang.toUpperCase()}: tlačítko „${lbl.trim()}“, průvodce, pohybová studie a protokol přeložené, chybějící klíče ${JSON.stringify(miss.slice(0, 8))}`);
     await e.close();
   }

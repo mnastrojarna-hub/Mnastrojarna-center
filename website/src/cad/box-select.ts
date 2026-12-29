@@ -46,6 +46,8 @@ export type BoxItem = {
   matrix?: ArrayLike<number> | null;
   /** zakrývá jiné entity (výchozí ano; průhledná / potlačená komponenta ne) */
   occluder?: boolean;
+  /** volné plochy – odvrácené stěny se nevynechávají (`MeshData.open`) */
+  open?: boolean;
 };
 
 export type BoxCamera = {
@@ -421,7 +423,7 @@ function ensureBuf(s: BoxScene): Buf {
       const x0 = X[a], y0 = Y[a], x1 = X[b], y1 = Y[b], x2 = X[c], y2 = Y[c];
       const A = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
       if (!(A > 1e-9 || A < -1e-9)) continue;
-      if (s.cull && (A < 0) === p.flip) continue;
+      if (s.cull && !p.it.open && (A < 0) === p.flip) continue;
       const minY = Math.min(y0, y1, y2), maxY = Math.max(y0, y1, y2);
       if (maxY < 0 || minY > s.H || Math.max(x0, x1, x2) < 0 || Math.min(x0, x1, x2) > s.W) continue;
       const cy0 = Math.max(0, Math.ceil(minY / cell - 0.5)), cy1 = Math.min(gh - 1, Math.floor(maxY / cell - 0.5));

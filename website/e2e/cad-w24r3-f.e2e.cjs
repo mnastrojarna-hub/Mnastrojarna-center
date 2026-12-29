@@ -1,11 +1,11 @@
-// Vlna 24, kolo 3, stopa f (R8 / K1 / R13 – kontrola úplnosti kót z výsledného tělesa) – GUI a cesta window.mncad:
+// Vlna 24, kolo 3, stopa f (R8 / K1 / R13 – kontrola úplnosti kót z výsledného tělesa) – GUI a cesta window.mcad:
 //  R8 / K1-1  list agenta: R5 na díře nesplní „4× R5“ zaoblení → ✗ drawing.dims-incomplete s plochami F… a pohledem;
-//             window.mncad.exportDrawing("pdf") (cesta agenta v prohlížeči) export odmítne.
+//             window.mcad.exportDrawing("pdf") (cesta agenta v prohlížeči) export odmítne.
 //  K1-kódy    člověk: panel „Kontrola kót – co chybí“ ukáže položky z tělesa (data-dim-item="brep:round:5", chybí),
 //             „Přidat kótu“ doplní 4× R5; list je pak člověka (by = user) a export nástroj nezakáže (⚠ jen varování),
 //             „Přidat kótu“ u polohy díry → nic nechybí; patička panelu: kontrola z výsledného tělesa.
 // Spuštění: E2E_BASE=http://localhost:3741 node e2e/cad-w24r3-f.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -21,13 +21,13 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 }).catch(() => {});
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
-  const exportPdf = () => p.evaluate(async () => { try { const r = await window.mncad.exportDrawing('pdf'); return { ok: true, name: r.name, warnings: r.warnings || [] }; } catch (e) { return { ok: false, msg: String(e && e.message || e) }; } });
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 }).catch(() => {});
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
+  const exportPdf = () => p.evaluate(async () => { try { const r = await window.mcad.exportDrawing('pdf'); return { ok: true, name: r.name, warnings: r.warnings || [] }; } catch (e) { return { ok: false, msg: String(e && e.message || e) }; } });
 
   // ── list agenta: R5 na díře ≠ 4× R5 zaoblení, chybí i poloha díry Y ──
   const script = [
@@ -44,7 +44,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   let d = await getDoc();
   ok(d.drawings && d.drawings[0].by === 'agent', `list nese původ agent (${d.drawings && d.drawings[0].by})`);
   let ex = await exportPdf();
-  ok(!ex.ok && /export odmítnut – výkres agenta musí být dokótovaný celý/.test(ex.msg || ''), `K1-kódy: window.mncad.exportDrawing listu agenta odmítnut (${(ex.msg || ex.name || '').slice(0, 120)})`);
+  ok(!ex.ok && /export odmítnut – výkres agenta musí být dokótovaný celý/.test(ex.msg || ''), `K1-kódy: window.mcad.exportDrawing listu agenta odmítnut (${(ex.msg || ex.name || '').slice(0, 120)})`);
 
   // ── člověk v GUI: panel Kontrola kót, Přidat kótu u zaoblení ──
   await run('výkres');

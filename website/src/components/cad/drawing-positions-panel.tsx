@@ -13,6 +13,7 @@ import { lockGenerated } from "@/cad/drawing-boxsel";
 import { overlapAdvice, overlapSummary, sheetOverlaps, type SheetOverlaps } from "@/cad/drawing-overlaps";
 import { VIEW_CS } from "@/cad/agent-drawing";
 import { tr } from "@/cad/i18n";
+import type { BomLevel } from "@/cad/w26podsestavy/bom-level";
 
 type Props = {
   res: DrawingResult | null;
@@ -23,6 +24,9 @@ type Props = {
   showMarkers: boolean;
   onShowMarkers: (v: boolean) => void;
   hasBom: boolean;
+  /** V26-11: úroveň kusovníku a pozic; bez hodnoty (sestava bez podsestav) se volba neukáže */
+  level?: BomLevel;
+  onLevel?: (l: BomLevel) => void;
 };
 
 const viewName = (k: string) => tr(VIEW_CS[k as keyof typeof VIEW_CS] ?? k);
@@ -33,7 +37,7 @@ export function useSheetOverlaps(out: DrawingResult | null): SheetOverlaps | nul
   return useMemo(() => (out ? sheetOverlaps(out) : null), [out]);
 }
 
-export function PositionsPanel({ res, out, opts, set, showMarkers, onShowMarkers, hasBom }: Props) {
+export function PositionsPanel({ res, out, opts, set, showMarkers, onShowMarkers, hasBom, level, onLevel }: Props) {
   const ov = useSheetOverlaps(out);
   const bs = res?.balloons ?? [];
   const onSheet = new Set((res?.views ?? []).map((v) => v.key));
@@ -78,6 +82,15 @@ export function PositionsPanel({ res, out, opts, set, showMarkers, onShowMarkers
             <option value="columns">{tr("ve sloupcích vlevo od razítka")}</option>
             {/* samostatný list kusovníku zakládá příkaz výkres kusovník list (přidá list) – v nabídce jen jeho stav */}
             {opts.bomPlace === "sheet" && <option value="sheet">{tr("na samostatném listu")}</option>}
+          </select>
+        </label>
+      )}
+      {level && onLevel && (
+        <label className="mb-1 flex items-center justify-between gap-2 text-[11px]" title={tr("Podsestavy: podsestava je jeden řádek a jedna pozice, její díly jsou na jejím vlastním výkresu. Změna přečísluje pozice – ruční posuny, zámky a přiřazení pozic se zruší.")}>
+          <span>{tr("Řádky a pozice")}</span>
+          <select className={selectCls} data-bom-level value={level} onChange={(e) => onLevel(e.target.value as BomLevel)} aria-label={tr("Úroveň kusovníku a pozic")}>
+            <option value="parts">{tr("všechny díly")}</option>
+            <option value="subs">{tr("podsestavy")}</option>
           </select>
         </label>
       )}

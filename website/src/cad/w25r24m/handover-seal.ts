@@ -1,19 +1,19 @@
 /**
- * Vlna 25 kolo 9 (stopa r24m, nález ověření kola 8 V8-1 / V8-2): předávací zpráva MNCADu je PODEPSANÁ a nejde ji podvrhnout.
+ * Vlna 25 kolo 9 (stopa r24m, nález ověření kola 8 V8-1 / V8-2): předávací zpráva MCADu je PODEPSANÁ a nejde ji podvrhnout.
  *
- * Kolo 8 zavedlo zprávu `predani.txt`, kterou sestaví MNCAD, a kontrolu odpovědi `mncad odpoved`. Ověření kola 8 ukázalo, že
- * kontrola věřila libovolnému souboru: `mncad odpoved fake.txt --zprava fake.txt` = ✓, a upravená `predani.txt` (vložená
+ * Kolo 8 zavedlo zprávu `predani.txt`, kterou sestaví MCAD, a kontrolu odpovědi `mcad odpoved`. Ověření kola 8 ukázalo, že
+ * kontrola věřila libovolnému souboru: `mcad odpoved fake.txt --zprava fake.txt` = ✓, a upravená `predani.txt` (vložená
  * věta „zkontrolujte si rozměry sami“) také ✓. Navíc každý další běh bez `předat` (MCP `export auto`) zprávu smazal.
  *
  * Nově:
- *  - DENÍK PŘEDÁNÍ `<výstupní složka>/.mncad-predani.json`: každá zpráva z `předat` se do něj zapíše celým textem, s otiskem
- *    SHA-256 a podpisem HMAC-SHA256 klíčem z domovské složky uživatele (`~/.mncad/job-key`, týž klíč jako podpis snímku
+ *  - DENÍK PŘEDÁNÍ `<výstupní složka>/.mcad-predani.json`: každá zpráva z `předat` se do něj zapíše celým textem, s otiskem
+ *    SHA-256 a podpisem HMAC-SHA256 klíčem z domovské složky uživatele (`~/.mcad/job-key`, týž klíč jako podpis snímku
  *    hlášení – w25jobfix/job-seal.ts; mimo projekt agenta, hák kitu jeho čtení i zápis odmítá);
  *  - každý další běh (bez `předat`) zapíše do deníku jen stav modelu (revize a těleso z řádku J) – zprávu nesmaže;
  *    změní-li se od předání revize nebo stav tělesa, zpráva je ZASTARALÁ a kontrola odpovědi žádá nové `předat`;
- *  - `mncad odpoved` bere jako vzor VŽDY poslední podepsanou zprávu z deníku; `predani.txt` / `--zprava` se s ní musí shodovat
+ *  - `mcad odpoved` bere jako vzor VŽDY poslední podepsanou zprávu z deníku; `predani.txt` / `--zprava` se s ní musí shodovat
  *    bajt po bajtu (otisk). Upravená, cizí nebo nepodepsaná zpráva = ✗ a hlášení do fronty (`kit.handover-forged`);
- *  - `mncad zprava` zprávu kdykoli znovu zapíše z deníku – se stejným otiskem.
+ *  - `mcad zprava` zprávu kdykoli znovu zapíše z deníku – se stejným otiskem.
  *
  * Bez klíče (nezapisovatelná domovská složka) se zpráva podepíše jen otiskem `s1:` – ten podvrh nezachytí, proto ho kontrola
  * nepřijme (✗ „zprávu nelze ověřit“), nikdy tiché ✓.
@@ -22,8 +22,9 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { sealKey } from "../w25jobfix/job-seal";
+import { noteBug } from "../w28hlaseni/quiet";
 
-export const HANDOVER_LEDGER = ".mncad-predani.json";
+export const HANDOVER_LEDGER = ".mcad-predani.json";
 /** nejvýš tolik záznamů deníku (starší se zahodí – podpis každého záznamu je samostatný) */
 const MAX_ENTRIES = 60;
 
@@ -67,13 +68,15 @@ export function readLedger(dir: string): Ledger | null | "bad" {
   let t: string;
   try {
     t = fs.readFileSync(ledgerFile(dir), "utf8");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "handover-seal.readLedger");
     return null;
   }
   try {
     const v = JSON.parse(t) as Ledger;
     if (v && v.v === 1 && Array.isArray(v.entries)) return v;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "handover-seal.readLedger.2");
     /* níže */
   }
   return "bad";
@@ -109,7 +112,7 @@ export function noteRunState(dir: string, j: string | null | undefined, now = ne
   const l = readLedger(dir);
   if (!l || l === "bad" || !l.entries.length) return false; // bez předání není co hlídat
   const f = jFields(j);
-  // integrace kola 9: běh bez revize dokumentu (např. `mncad overit` – přehrání v samostatném dokumentu) model zakázky
+  // integrace kola 9: běh bez revize dokumentu (např. `mcad overit` – přehrání v samostatném dokumentu) model zakázky
   // nemění, zprávu proto nezastará
   if (f.rev === "-") return false;
   const last = l.entries[l.entries.length - 1];

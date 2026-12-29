@@ -1,5 +1,5 @@
 /**
- * Úpravy EXISTUJÍCÍHO modelu textem (konzole „Textové příkazy“, `window.mncad.run`) – vše, co člověk dělá ve stromu prvků,
+ * Úpravy EXISTUJÍCÍHO modelu textem (konzole „Textové příkazy“, `window.mcad.run`) – vše, co člověk dělá ve stromu prvků,
  * v panelu Proměnné / Stavy a ve skicáři nad hotovou skicou:
  *
  * - prvky historie: `upravit <prvek> klíč=hodnota …` / `upravit <prvek> {JSON}` (i vazba na proměnné `klíč==výraz`, plochy a hrany
@@ -33,6 +33,7 @@ import { spacingModeEdit, spacingModeOf } from "./pattern-spacing";
 import { chainOf, offsetChain, projectModelLines, type ChainSeg } from "./sketch-tools";
 import { applySketchTool, parseSketchToolLine, type SketchToolCmd, type SketchToolEnv } from "./agent-sketch-tools";
 import { uid, type CadDoc, type Config, type Feature, type SketchConstraint, type SketchDim, type SketchEntity, type Vec2, type Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type SketchF = Extract<Feature, { type: "sketch" }>;
 
@@ -726,6 +727,8 @@ for (const k of ["rho", "setbacks"]) OPTIONAL_KEYS.add(k);
 OPTIONAL_KEYS.add("tapDrill");
 // vlna 22 (bod 22d, thread-spec.ts): provedení závitu skutečnou šroubovicí – upravit "Závit 1" helix=ano
 OPTIONAL_KEYS.add("helix");
+// vlna 27 (TV27-04): vůle na stranu při odečtení tělesa – upravit "Odečíst těleso 1" clearance=0,1
+OPTIONAL_KEYS.add("clearance");
 // vlna 24 kolo 4 (A5, stopa nq): referenční síť importu – upravit "Import 1" ref=ano|ne
 OPTIONAL_KEYS.add("ref");
 // vlna 12 (agent-extr.ts): břit a rohy úkosu vysunutí, výška kolmo na skicu u šikmého směru
@@ -864,7 +867,8 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
     if (bindings[bindKey] !== undefined)
       try {
         old = evalExpr(bindings[bindKey], scope());
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "agent-edit.editFeature");
         /* chyba výrazu – ukáže se uložené číslo */
       }
     // vazba na proměnné: klíč==výraz (hodnota začíná „=“)

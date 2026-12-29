@@ -3,6 +3,9 @@ import { annotUi } from "./ui-annot";
 import { editUi } from "./ui-edit";
 import { ioUi } from "./ui-io";
 import { layoutUi } from "./ui-layout";
+import { sourceUi } from "./ui-source";
+import { homeUi } from "./w27vykres2d/home-ribbon";
+import { moreUi } from "./w27vykres2d/more-ribbon";
 import type { DraftUiExt } from "./ui-ext";
 
-export const UI_EXTS: DraftUiExt[] = [editUi, annotUi, layoutUi, ioUi];
+export const UI_EXTS: DraftUiExt[] = [moreUi, editUi, annotUi, layoutUi, ioUi, sourceUi, homeUi];

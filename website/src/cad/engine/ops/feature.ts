@@ -13,6 +13,7 @@ import { buildDoc, prepare, runOf, topology } from "../run-doc";
 import { kv, vec } from "../kv";
 import { fmtNum } from "../protocol";
 import { coded, say, sayKv, type OpHandler, type OpCtx } from "./util";
+import { quiet } from "../../w28hlaseni/quiet";
 
 const vt = (v: readonly number[]) => `[${v.map((x) => fmtNum(x, 3)).join("; ")}]`;
 
@@ -25,8 +26,8 @@ export async function datumMeasure(ctx: OpCtx, id: string, name: string): Promis
   const k = ctx.host.kernel;
   if (typeof k.datumGfx !== "function") return false;
   // odkazy pomocných prvků se v jádře řeší nad naposledy postaveným tělesem – nejdřív postavit TENTO dokument
-  await buildDoc(ctx).catch(() => null);
-  const all = await k.datumGfx(runOf(ctx).doc).catch(() => null);
+  await buildDoc(ctx).catch((bug0) => quiet(bug0, "feature.datumMeasure", null));
+  const all = await k.datumGfx(runOf(ctx).doc).catch((bug0) => quiet(bug0, "feature.all", null));
   const g = all?.find((x) => x.id === id)?.gfx;
   if (!g) return false;
   // řádek měření (`= L<n> measure "<díl>" datum=csys origin=… x=… y=… z=…` + čitelný výpis), ne poznámka
@@ -76,10 +77,11 @@ export const featureOp: OpHandler<"feature"> = async (op, ctx) => {
       f.plane.offset = h ?? res.metrics.bbox[1][f.plane.name === "XY" ? 2 : f.plane.name === "XZ" ? 1 : 0];
     }
   }
+  if (f.type === "ext" && f.ext === "body.place") await (await import("../../w27tvary/engine")).anchorPlaceRefs(f, r.doc, ctx.host.kernel);
   // vlna 25 kolo 17 (S17-09): ohyb z hrany / lem bez hran = výchozí rovné hrany obrysu horní plochy (zapsané čísly)
   if (f.type === "ext" && (f.ext === "sheet.flange" || f.ext === "sheet.hem") && !(f.data?.edges as unknown[] | undefined)?.length) {
     const { fillDefaultSheetEdges } = await import("../../w25shdx17/sheet-edges");
-    const note = fillDefaultSheetEdges(r.doc, f, await topology(ctx, f.body).catch(() => null));
+    const note = fillDefaultSheetEdges(r.doc, f, await topology(ctx, f.body).catch((bug0) => quiet(bug0, "feature.note", null)));
     if (note) say(ctx, note);
   }
   // RPL-SPRING-01: prázdný díl s první pružinou převezme její materiál (třída + označení do razítka) – jako průvodce pružin

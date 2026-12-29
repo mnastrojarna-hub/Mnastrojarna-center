@@ -1,7 +1,7 @@
 /**
  * Přiložené soubory v prohlížeči (CAD-HEADLESS-NAVRH.md kap. 2.3 `FileSource`, 6.2; balík B5): vstupy příkazů
- * `porovnat "ref.step"` a `otevřít "díl.mncad"` z konzole – v CLI je dává `--files` / složka skriptu, v HTTP `body.files`,
- * v aplikaci tlačítko „Připojit soubor…“ konzole a `window.mncad.attach(…)`. Jen paměť záložky prohlížeče (po obnovení
+ * `porovnat "ref.step"` a `otevřít "díl.mcad"` z konzole – v CLI je dává `--files` / složka skriptu, v HTTP `body.files`,
+ * v aplikaci tlačítko „Připojit soubor…“ konzole a `window.mcad.attach(…)`. Jen paměť záložky prohlížeče (po obnovení
  * stránky se přiloží znovu); stejný název přiložený podruhé nahradí předchozí.
  *
  * Jediné úložiště připojených souborů aplikace: logo razítka (`výkres razítko logo="firma.png"`) a předloha DWG / PDF
@@ -63,7 +63,7 @@ function b64Bytes(s: string): Uint8Array {
   return out;
 }
 
-/** data přiloženého souboru z volání `window.mncad.attach` */
+/** data přiloženého souboru z volání `window.mcad.attach` */
 export function attachBytes(f: AttachInput): Uint8Array {
   if ("base64" in f && typeof f.base64 === "string") return b64Bytes(f.base64);
   if ("text" in f && typeof f.text === "string") return new TextEncoder().encode(f.text);
@@ -83,18 +83,20 @@ export function attachmentStore(): AttachmentStore {
   };
   const byAt = () => [...files.values()].sort((a, b) => a.at - b.at);
   let seq = 0;
+  const missingAdvice = () => tr(" – připojte ho v konzoli tlačítkem „Připojit soubor…“ a zopakujte příkaz");
   return {
+    missingAdvice,
     list: () => [...files.values()].map((f) => f.name).sort(),
     async read(name: string) {
       const f = files.get(k(name));
-      if (!f) throw new MissingInputError(name, [...files.values()].map((x) => x.name).sort());
+      if (!f) throw new MissingInputError(name, [...files.values()].map((x) => x.name).sort(), missingAdvice());
       return { name: f.name, data: f.data };
     },
     add(name: string, data: Uint8Array, mime?: string) {
       const n = baseName(name);
       if (!n) throw new Error(tr("attach: chybí název souboru"));
       const prev = files.get(k(n));
-      if (!prev && files.size >= ATTACH_LIMIT.files) throw new Error(tr("přiložit lze nejvýš {0} souborů – odeberte některý (window.mncad.detach)", ATTACH_LIMIT.files));
+      if (!prev && files.size >= ATTACH_LIMIT.files) throw new Error(tr("přiložit lze nejvýš {0} souborů – odeberte některý (window.mcad.detach)", ATTACH_LIMIT.files));
       if (total() - (prev?.data.length ?? 0) + data.length > ATTACH_LIMIT.bytes) throw new Error(tr("přiložené soubory by měly víc než {0} MB", Math.round(ATTACH_LIMIT.bytes / 1048576)));
       // pořadí připojení: čas a pořadové číslo (dvě připojení v téže milisekundě)
       files.set(k(n), { name: n, data, mime: mime || "application/octet-stream", at: Date.now() + ++seq / 1e6 });

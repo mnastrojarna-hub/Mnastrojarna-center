@@ -107,7 +107,7 @@ describe.skipIf(!ENABLED)("hodnota zakázky = součet položek napříč focení
     const a = p as { id: string; email: string; role: string; full_name: string };
     admin = { id: a.id, email: a.email, fullName: a.full_name, role: a.role, initials: "SA", roleLabel: a.role, aiAccess: false, active: true, hasProfile: true, mustChangePassword: false };
     h.user = admin;
-    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-strojmetal.json");
+    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-fiktometal.json");
   }, 60_000);
 
   afterAll(async () => {

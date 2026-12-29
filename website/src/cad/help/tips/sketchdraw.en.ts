@@ -458,6 +458,12 @@ export default {
     when: "Drawing in rows and columns without dimensions – corners and centres on one line.",
     steps: ["Click to turn on / off; while drawing follow the guide line shown."],
   },
+  "var-snaps": {
+    what: "List of cursor snaps, guides and automatic constraints – each can be turned on or off separately.",
+    when: "The cursor snaps where it should not, or misses an end, centre or intersection.",
+    steps: ["Click Snaps and tick what should be snapped to in the list."],
+    note: "The list stays open; close it with Esc or by clicking elsewhere.",
+  },
   "snap-auto": {
     what: "Adds constraints while drawing: coincident, horizontal, vertical, point on curve, midpoint, parallel, perpendicular, tangent.",
     when: "Everyday drawing – the outline keeps its shape right away; turn off for free sketching.",
@@ -595,6 +601,85 @@ export default {
   },
 
   // ── Drawing workspace: auxiliary views and sections ──
+  "drawing-ws/ann-weld": {
+    what: "ISO 2553 weld symbol: type, size a/z, length, number of segments and pitch, all around, site weld, process.",
+    when: "A joint of a weldment or a welded-on part in the drawing.",
+    steps: ["Click the edge where the parts are welded.", "Click the symbol position – a window opens to pick the weld type and sizes."],
+    cmd: "drawing symbol weld fillet a5 view front at 40 0",
+    note: "Click an existing symbol to open its settings again. Brazed joint: pick Brazed surface or Brazed inclined, no size needed.",
+  },
+  "drawing-ws/ann-edge": {
+    what: "Edge condition per ISO 13715: undercut (−), burr (+) or sharp edge (±).",
+    when: "An edge that differs from the general edge note in the title block.",
+    steps: ["Click the edge in the view.", "Click the symbol position and pick the value in the window."],
+    cmd: "drawing symbol edge -0.3 view front at 40 0",
+  },
+  "drawing-ws/ann-arclen": {
+    what: "Developed arc length with the arc symbol (ISO 129-1).",
+    when: "Bent sheet or strip where the length along the arc matters.",
+    steps: ["Click the arc in the view.", "Set offset, tolerance and text in the dimension window."],
+    cmd: "drawing dimension arc view front center 80 -110",
+    note: "Back to a radius: delete it and place a radius dimension.",
+  },
+  "drawing-ws/ann-cloud": {
+    what: "Revision cloud around the changed spot with the revision letter.",
+    when: "Colleagues should see at once what changed in the new revision.",
+    steps: ["Click one corner of the area.", "Click the opposite corner.", "Change the revision letter in the window if needed."],
+    cmd: "drawing cloud on a3 revision B",
+  },
+  "drawing-ws/vt-project": {
+    what: "Projects another view from a view – left, right, up or down, following the sheet projection method (E or A).",
+    when: "A side, top or rear view is missing.",
+    steps: ["Click the view to project from.", "Click the side where the new view should go (or drag it there)."],
+    cmd: "drawing view project front right",
+    note: "The arrows in the view window do the same.",
+  },
+  "drawing-ws/vt-crop": {
+    what: "Partial view: only the picked area stays on the sheet.",
+    when: "A large part where only a portion needs to be shown.",
+    steps: ["Click the first corner of the area in the view.", "Click the opposite corner."],
+    cmd: "drawing view front crop 0 0 40 30",
+    note: "The Whole view button in the view window restores it.",
+  },
+  "drawing-ws/vt-dwin": {
+    what: "Window detail: a rectangular area at its own scale; letter and area are marked automatically.",
+    when: "An elongated spot where a circle does not fit.",
+    steps: ["Click the first corner of the area in the view.", "Click the opposite corner – the detail goes to a free place."],
+    cmd: "drawing detail front at 45 10 window 30 20 scale 2:1",
+    note: "Change scale and position in the detail window; dimensions in the detail show true size.",
+  },
+  "drawing-ws/dw-iso": {
+    what: "Isometric view with its own orientation, look and scale.",
+    when: "The shop should see at a glance what the part looks like.",
+    steps: ["Click Isometric view – it goes to a free place.", "Pick orientation, rotation, look and scale in the window."],
+    cmd: "drawing view iso direction front-left-top style shaded",
+    note: "The orientation can also be taken from the 3D window.",
+  },
+  "drawing-ws/dw-explode": {
+    what: "Exploded view of the assembly: parts moved along the assembly axis, joined by centre lines and numbered as in the BOM.",
+    when: "Assembly sheet or manual: show what goes where.",
+    steps: ["Click Exploded view – the pictorial view comes apart.", "Set gaps, direction and rotation in the window."],
+    cmd: "drawing view iso explode 100",
+    note: "The other views of the sheet stay assembled.",
+  },
+  "drawing-ws/dw-section": {
+    what: "Full section A–A through the middle of the part; the cutting line, arrows and letter are marked automatically.",
+    when: "Holes, pockets and cavities hidden from outside.",
+    steps: ["Click Section.", "Set the plane position, viewing side and scale in the window."],
+    cmd: "drawing section XZ 0",
+  },
+  "drawing-ws/dw-arrange": {
+    what: "Moves views, dimensions and marks that lie over each other to the nearest free place.",
+    when: "The overlap warning is lit, or you added a view or reduced the sheet.",
+    steps: ["Click Arrange.", "If overlaps remain, choose a larger sheet or a smaller scale."],
+    cmd: "drawing arrange",
+  },
+  "drawing-ws/dw-half": {
+    what: "Half view, half section – divided by the symmetry axis.",
+    when: "Symmetric and turned parts: outside and inside in one view.",
+    steps: ["Click Half section.", "Switch to a full section or move the plane in the window."],
+    cmd: "drawing section XZ 0 half",
+  },
   "drawing-ws/vt-aux": {
     what: "Auxiliary view normal to an inclined face – shows it in its true shape.",
     when: "Inclined faces and holes on them that the principal views distort.",
@@ -609,6 +694,24 @@ export default {
     steps: ["Click the points of the cutting line in a view (segments straighten horizontally / vertically).", "Enter or Done (Enter) finishes the section – it gets the next free letter."],
     cmd: "drawing section stepped top points -50 5 0 5 0 -5 50 -5",
     note: "In the list the section can be flipped (viewed from the other side) or deleted.",
+  },
+  "drawing-ws/vt-removed": {
+    what: "Cross-section at one spot of the part, drawn next to the view on the extension of the cutting line – only the cut face, no edges behind it.",
+    when: "Shafts with a keyway, ribs, arms and profiles: shows the shape at that spot.",
+    steps: ["Click two points of the line across the part; a second click on the same spot = straight across the part.", "Set the position of the cut in the window; the section can be dragged elsewhere."],
+    cmd: "drawing section removed front x 50",
+  },
+  "drawing-ws/vt-revolved": {
+    what: "Cross-section revolved into the view itself: thin outline with hatching and an axis at the cut.",
+    when: "Long parts with a constant section – profile, shaft, arm – when there is no room beside the view.",
+    steps: ["Click two points of the line across the part; a second click on the same spot = straight across the part.", "Drag the section to move it along the part."],
+    cmd: "drawing section revolved front x 50",
+  },
+  "drawing-ws/dw-dimlook": {
+    what: "Look of all dimensions on the sheet: text size, arrows, extension lines, line width, decimals and separator.",
+    when: "Your company or customer has its own dimensioning conventions.",
+    steps: ["Set the look – the preview and the sheet change at once.", "Save it under a name as the company style; it can be the default for new sheets.", "Save it to a file for colleagues."],
+    cmd: "drawing dimension style text 5 arrow slash decimals 2",
   },
   "drawing-ws/vt-aligned": {
     what: "Aligned section: two legs of the cutting line, the inclined leg is rotated into the plane of the main one.",

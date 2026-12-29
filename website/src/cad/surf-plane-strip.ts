@@ -19,6 +19,7 @@ import * as r from "replicad";
 import { exactCheck } from "./check";
 import { interpCurve, V3 } from "./surf-geom";
 import type { Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type OC = any;
 const oc = (): OC => r.getOC() as OC;
@@ -82,7 +83,8 @@ export function planeStrip(face: r.Face, edge: r.Edge, length: number, pts: { p:
     // pás musí být přesně platný a mít kladnou plochu – jinak dosavadní B-spline pás
     if (!exactCheck(strip).valid || !(r.measureArea(strip) > 1e-9)) return null;
     return strip;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "surf-plane-strip.planeStrip");
     return null;
   } finally {
     sa.delete();

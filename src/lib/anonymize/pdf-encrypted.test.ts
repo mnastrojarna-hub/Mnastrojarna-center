@@ -17,7 +17,7 @@ import * as F from "./__fixtures__/encrypted-pdf";
 
 const b64 = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
 const input = (bytes: Uint8Array): PdfAnonInput => ({
-  bytes, ctx: { terms: makeTerms(["Strojmetal a.s."], "crm"), keepTerms: ["Mnástrojárna"], redact: { ...ALL_REDACT } }, ai: null,
+  bytes, ctx: { terms: makeTerms(["Fiktometal a.s."], "crm"), keepTerms: ["Mnástrojárna"], redact: { ...ALL_REDACT } }, ai: null,
   verifyPhotos: true, fillPdf: "white", fillPhoto: "white", maxDpi: 150, maxMpx: 40, pageFrom: 1, deadline: Date.now() + 240_000,
 });
 

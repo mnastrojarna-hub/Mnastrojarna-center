@@ -9,7 +9,7 @@ cs|Spouštím export PDF a STEP.
 cs|Pro jistotu si znovu přečtu výstup kontroly kót.
 cs|Hledám v protokolu řádek s chybou.
 en|Let me check what the drawing check reported.
-en|I'm going to verify the export with mncad stav.
+en|I'm going to verify the export with mcad stav.
 en|Double-checking the hole depth in the model now.
 en|I'll review the protocol before the handover.
 en|Next I'm adding the chamfer.
@@ -23,7 +23,7 @@ de|Wir kontrollieren die Ausgabe des Skripts.
 de|Ich überprüfe die Lage der zweiten Bohrung.
 de|Ich ergänze die fehlende Fase.
 de|Jetzt starte ich den Export neu.
-de|Ich lese die Ausgabe von mncad stav.
+de|Ich lese die Ausgabe von mcad stav.
 de|Bitte warten, die Prüfung der Zeichnung läuft.
 de|Ich messe die Tiefe der Senkung im Modell.
 cs|Zakázka běží, píšu skript pro desku.

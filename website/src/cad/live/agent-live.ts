@@ -1,5 +1,5 @@
 /**
- * Agent jako pojmenovaný účastník živé relace (vlna 24, kolo 5 – K13, L5): CLI `mncad run skript.txt --live <odkaz|kód>
+ * Agent jako pojmenovaný účastník živé relace (vlna 24, kolo 5 – K13, L5): CLI `mcad run skript.txt --live <odkaz|kód>
  * --live-name "Agent"` se připojí k relaci pozvánkou (jako každý jiný účastník – šifrování, podpisy, role pozvánky),
  * převezme dokument záložky (`--live-tab`, jinak záložku, na které je zakladatel, jinak první díl / sestavu), provede
  * skript a po KAŽDÉ operaci pošle změnu ostatním – vidí ho v seznamu účastníků jménem a jeho změny živě. Pozvánka
@@ -8,13 +8,13 @@
  * Totéž jádro (LiveSession) jako v prohlížeči; přenos dává volající (CLI: Supabase Realtime přes WebSocket Node 22).
  */
 import type { CadDoc } from "../types";
-import { LIVE_PROTOCOL } from "./config";
 import { liveCodeFrom } from "./link";
 import type { LiveStore } from "./php";
 import { setTextIdTag } from "../agent-sketch";
 import { LiveJoinError, LiveSession, liveTextTag } from "./session";
 import type { LiveTransport } from "./transport";
-import type { LiveWorkspace, WsTab } from "./workspace";
+import { rebaseDoc, type LiveWorkspace, type WsTab } from "./workspace";
+import { quiet } from "../w28hlaseni/quiet";
 
 export type LiveAgentOptions = {
   transport: LiveTransport;
@@ -44,7 +44,7 @@ export class LiveAgent {
       transport: o.transport,
       ...(o.store ? { store: o.store } : {}),
       name: o.name.trim().slice(0, 40) || "Agent",
-      ver: o.ver ?? `${LIVE_PROTOCOL}:${process.env.NEXT_PUBLIC_CAD_BUILD ?? ""}`,
+      ver: o.ver ?? "" /* vlna 26: agent nemá sestavení webu – kolega nemá co „obnovit“; rozdíl výpočtu hlídá otisk geometrie */,
       joinTimeoutMs: o.joinTimeoutMs ?? 15_000,
       flushMs: o.flushMs ?? 60,
       ...(o.log ? { log: o.log } : {}),
@@ -52,7 +52,7 @@ export class LiveAgent {
     const t0 = Date.now();
     while (!(s.hasState && isWs(s.workspace())) && Date.now() - t0 < (o.syncMs ?? 15_000)) await sleep(40);
     if (!(s.hasState && isWs(s.workspace()))) {
-      await s.leave().catch(() => undefined);
+      await s.leave().catch((bug0) => quiet(bug0, "agent-live.connect", undefined));
       throw new Error("live: společný stav relace nedorazil");
     }
     // presence ostatních (kdo je v relaci) – nejvýš 2 s, ať protokol vypíše účastníky
@@ -94,13 +94,15 @@ export class LiveAgent {
   doc(tabId: string): CadDoc | null {
     return this.workspace().tabs.find((t) => t.id === tabId)?.doc ?? null;
   }
-  /** pošle ostatním nový dokument záložky (jen rozdíl proti společnému stavu); false = nahlížející / beze změny */
-  publish(tabId: string, doc: CadDoc): boolean {
+  /** pošle ostatním nový dokument záložky (jen rozdíl); `base` = poslední dokument agenta – práce lidí mezitím se zachová (vlna 26); false = nahlížející / beze změny */
+  publish(tabId: string, doc: CadDoc, base?: CadDoc): boolean {
     if (!this.s.canWrite) return false;
     const w = this.workspace();
     const cur = w.tabs.find((t) => t.id === tabId);
     if (!cur || JSON.stringify(cur.doc) === JSON.stringify(doc)) return false;
-    this.s.setLocal({ tabs: w.tabs.map((t) => (t.id === tabId ? { ...t, title: doc.name || t.title, doc } : t)) });
+    const next = base && cur.doc ? rebaseDoc(cur.doc, base, doc) : doc;
+    if (JSON.stringify(cur.doc) === JSON.stringify(next)) return false;
+    this.s.setLocal({ tabs: w.tabs.map((t) => (t.id === tabId ? { ...t, title: next.name || t.title, doc: next } : t)) });
     this.s.setEph({ tab: tabId });
     this.sent++;
     return true;
@@ -113,8 +115,8 @@ export class LiveAgent {
   }
   /** dořeší odeslání a odpojí se (relace běží dál) */
   async finish(): Promise<void> {
-    await this.s.flush().catch(() => undefined);
+    await this.s.flush().catch((bug0) => quiet(bug0, "agent-live.finish", undefined));
     await sleep(150);
-    await this.s.leave().catch(() => undefined);
+    await this.s.leave().catch((bug0) => quiet(bug0, "agent-live.finish.2", undefined));
   }
 }

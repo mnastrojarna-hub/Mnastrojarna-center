@@ -1,6 +1,6 @@
 // E2E vlny 22, balík G, etapa G1 (produkční sestavení) – úrovně stavu prvku a bod 22i / 22b zprávy majitele:
-//  1) 22i: skript s úpravou na nemožný poloměr a řezem mimo těleso → window.mncad.run(…, { protocol: "full" }) dá TYTÉŽ řádky
-//     jako CLI (mncad run - --full) kromě t= / slow= / mem= a id prvků: přijetí ℹ op.accepted, ✗ na řádku úpravy, žádný
+//  1) 22i: skript s úpravou na nemožný poloměr a řezem mimo těleso → window.mcad.run(…, { protocol: "full" }) dá TYTÉŽ řádky
+//     jako CLI (mcad run - --full) kromě t= / slow= / mem= a id prvků: přijetí ℹ op.accepted, ✗ na řádku úpravy, žádný
 //     řádek s ✓ i ✗; stručný protokol totéž (≤ 2 kB, řádek D se solids= valid=)
 //  2) konzole Textové příkazy (Provést): „→ … – výsledek po výpočtu níže“, pak ✗ prvku; žádné „✓ Zaoblení 1: radius…“
 //  3) 22b + úrovně: strom prvků (data-feature-state / -effect / -body / -levels) ukazuje stejný stav jako protokol JSON
@@ -20,7 +20,7 @@
 //  7) etapa G3 (22c): objemový export bez tělesa – text v prohlížeči = CLI (✗ out.no-solid, nikdy „věrná kopie“ bez tělesa),
 //     export z menu Soubor ▸ STEP / STL ukáže tutéž hlášku ([data-export-check] error / warn / ok), panel „Objem –“
 // Spuštění: E2E_BASE=http://localhost:3532 node e2e/cad-w22-g.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -34,11 +34,12 @@ const latest = JSON.parse(fs.readFileSync(path.join(WEB, 'public/cad/cli/latest.
 const BIN = path.join(WEB, 'public/cad/cli', latest.bundle);
 const cli = (script, extra = [], lang = 'cs') => {
   const out = fs.mkdtempSync(path.join(S, 'cli-'));
-  const r = spawnSync(process.execPath, ['--max-old-space-size=2048', BIN, 'run', '-', '--out', out, '--formats', 'none', ...extra], { input: script, encoding: 'utf8', env: { ...process.env, MNCAD_LANG: lang } });
+  const r = spawnSync(process.execPath, ['--max-old-space-size=2048', BIN, 'run', '-', '--out', out, '--formats', 'none', ...extra], { input: script, encoding: 'utf8', env: { ...process.env, MCAD_LANG: lang } });
   return (r.stdout || '').trim();
 };
 // časy, paměť a náhodná id prvků se mezi běhy liší
-const norm = (s) => s.replace(/ t=[\d.]+/g, '').replace(/ slow=\S+/g, '').replace(/ mem=\d+MB/g, '').replace(/\bid [a-z0-9]{1,9}\]/g, 'id #]').replace(/ · [\d.,]+ s$/gm, '').trim();
+// AU26: stav fronty hlášení je vlastnost stroje (prohlížeč pod automatizací má vlastní frontu), ne výsledku – porovnává se bez něj
+const norm = (s) => s.replace(/\nℹ (?:ve frontě neodeslaných hlášení|unsent reports in queue|nicht gesendete Meldungen in der Warteschlange): \d+[^\n]*/g, '').replace(/ t=[\d.]+/g, '').replace(/ slow=\S+/g, '').replace(/ mem=\d+MB/g, '').replace(/\bid [a-z0-9]{1,9}\]/g, 'id #]').replace(/ · [\d.,]+ s$/gm, '').trim();
 const linesOf = (full, re) => full.split('\n').filter((l) => re.test(l));
 /** řádky skriptu, které mají ✓ i ✗ (pravidlo 22i: nesmí být žádný) */
 const greenThenRed = (full) => {
@@ -54,7 +55,7 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro|Loading (the )?(CAD )?kernel/.test(document.body.innerText), null, { timeout: 300000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro|Loading (the )?(CAD )?kernel/.test(document.body.innerText), null, { timeout: 300000 });
   await p.waitForTimeout(1200);
 };
 
@@ -74,13 +75,13 @@ const start = async (p, url) => {
   const runFresh = async (t, o) => {
     const q = await fresh();
     try {
-      return await q.evaluate(([t, o]) => window.mncad.run(t, o), [t, o]);
+      return await q.evaluate(([t, o]) => window.mcad.run(t, o), [t, o]);
     } finally {
       await q.context().close();
     }
   };
   const p = await fresh();
-  const run = (t, o) => p.evaluate(([t, o]) => window.mncad.run(t, o), [t, o]);
+  const run = (t, o) => p.evaluate(([t, o]) => window.mcad.run(t, o), [t, o]);
 
   // ════════════ 1) 22i: prohlížeč = CLI, přijetí ≠ výsledek ════════════
   const bFull = norm(await run(EDIT, { protocol: 'full' }));
@@ -183,7 +184,7 @@ const start = async (p, url) => {
   // ════════════ 3b) nezkontrolováno není ✓: těleso nad limit ploch (korpus 59-unchecked-large) ════════════
   const GRID = fs.readFileSync(path.join(WEB, 'src/cad/engine/__corpus__/59-unchecked-large.txt'), 'utf8').trim();
   const pg = await fresh();
-  const gFull = norm(await pg.evaluate(([t, o]) => window.mncad.run(t, o), [GRID, { protocol: 'full' }]));
+  const gFull = norm(await pg.evaluate(([t, o]) => window.mcad.run(t, o), [GRID, { protocol: 'full' }]));
   const gCli = norm(cli(GRID, ['--full']));
   fs.writeFileSync(S + 'w22g-grid-browser.txt', gFull + '\n');
   ok(gFull === gCli, '3b: velké těleso – plný protokol prohlížeč = CLI' + (gFull === gCli ? '' : ' – první rozdíl: ' + (gFull.split('\n').find((l, i) => l !== gCli.split('\n')[i]) || '').slice(0, 140)));
@@ -204,7 +205,7 @@ const start = async (p, url) => {
   // ════════════ 3c) potlačený prvek (aktivní konfigurace) se nestavěl – ℹ, ne ✓ (protokol = CLI, strom = protokol) ════════════
   const OFF = 'nový díl "Deska K"\nkvádr 60 40 10\nkvádr 10 10 30 v 40 10 10\nkonfigurace "Bez výstupku" potlačit "Kvádr 2"\nkonfigurace aktivní "Bez výstupku"\nstav';
   const po = await fresh();
-  const oFull = norm(await po.evaluate(([t, o]) => window.mncad.run(t, o), [OFF, { protocol: 'full' }]));
+  const oFull = norm(await po.evaluate(([t, o]) => window.mcad.run(t, o), [OFF, { protocol: 'full' }]));
   const oCli = norm(cli(OFF, ['--full']));
   ok(oFull === oCli, '3c: potlačený prvek – plný protokol prohlížeč = CLI' + (oFull === oCli ? '' : ' – první rozdíl: ' + (oFull.split('\n').find((l, i) => l !== oCli.split('\n')[i]) || '').slice(0, 140)));
   ok(/^ℹ L3 feature\.suppressed "Deska K": prvek „Kvádr 2“ je potlačený – nestaví se \(bez výsledku\)$/m.test(oFull) && !/^✓ L\d+ Kvádr 2/m.test(oFull), '3c: potlačený prvek je ℹ feature.suppressed, ne „✓ Kvádr 2 (box)“ (dřív)');
@@ -217,7 +218,7 @@ const start = async (p, url) => {
   // ════════════ 4) anglicky ════════════
   const pe = await fresh(BASE + '/en/cad');
   const EN = 'new part "Plate A"\nbox 20 20 10\nfillet 1 edges vertical\nedit "Fillet 1" radius=15';
-  const eFull = norm(await pe.evaluate(([t, o]) => window.mncad.run(t, o), [EN, { protocol: 'full' }]));
+  const eFull = norm(await pe.evaluate(([t, o]) => window.mcad.run(t, o), [EN, { protocol: 'full' }]));
   const eCli = norm(cli(EN, ['--full'], 'en'));
   ok(eFull === eCli, '4: EN plný protokol prohlížeč = CLI');
   ok(eFull.includes('ℹ L4 op.accepted "Plate A": Fillet 1: radius 1 → 15 – result after computation below') && /^✗ L4 feature\.failed /m.test(eFull) && greenThenRed(eFull).length === 0, '4: EN přijetí ℹ + ✗ na řádku úpravy');
@@ -234,9 +235,9 @@ const start = async (p, url) => {
     q.on('dialog', (d) => d.dismiss().catch(() => {}));
     await start(q, BASE + '/cad');
     ok(await q.evaluate(() => !document.createElement('canvas').getContext('webgl') && !document.createElement('canvas').getContext('webgl2')) && (await q.locator('[data-viewport-fallback]').getAttribute('data-viewport-fallback').catch(() => '')) === 'soft', '5: prostředí – WebGL vypnuté, softwarový náhled');
-    const nFull = norm(await q.evaluate(([t, o]) => window.mncad.run(t, o), [EDIT, { protocol: 'full' }]));
+    const nFull = norm(await q.evaluate(([t, o]) => window.mcad.run(t, o), [EDIT, { protocol: 'full' }]));
     ok(nFull === cFull && greenThenRed(nFull).length === 0 && /^✗ L4 feature\.failed /m.test(nFull), '5: bez WebGL – plný protokol = CLI, ✗ na řádku úpravy, žádný řádek s ✓ i ✗');
-    const nRep = JSON.parse(await q.evaluate(([t, o]) => window.mncad.run(t, o), [TREE, { protocol: 'json' }]));
+    const nRep = JSON.parse(await q.evaluate(([t, o]) => window.mcad.run(t, o), [TREE, { protocol: 'json' }]));
     await q.waitForFunction(() => document.querySelectorAll('[data-feature-row]').length === 5 && ![...document.querySelectorAll('[data-feature-row]')].some((r) => r.getAttribute('data-feature-state') === 'pending'), null, { timeout: 120000 });
     const nRows = await q.evaluate(() => [...document.querySelectorAll('[data-feature-row]')].map((r) => ({ name: r.getAttribute('data-feature-name'), state: r.getAttribute('data-feature-state'), effect: r.getAttribute('data-feature-effect') })));
     const nWant = (name) => {
@@ -264,7 +265,7 @@ const start = async (p, url) => {
 
     // 6b) GUI: formulář Závit – Provedení kosmetický / drážky / šroubovice (data-thread-geometry), varování ISO 261 (M18×3)
     const q = await fresh();
-    await q.evaluate((t) => window.mncad.run(t), 'nový díl "Čep B"\nválec 18 30\nzávit M18×3 délka 10 v 0 0 10');
+    await q.evaluate((t) => window.mcad.run(t), 'nový díl "Čep B"\nválec 18 30\nzávit M18×3 délka 10 v 0 0 10');
     await q.waitForFunction(() => document.querySelectorAll('[data-feature-row]').length === 2 && ![...document.querySelectorAll('[data-feature-row]')].some((r) => r.getAttribute('data-feature-state') === 'pending'), null, { timeout: 120000 });
     // formulář prvku otevře JEDEN klik na řádek stromu (manager.tsx onSelect); dvojklik je přejmenování (2. klik formulář zase zavře)
     await q.locator('[data-feature-row][data-feature-name="Závit 1"]').click();
@@ -276,19 +277,19 @@ const start = async (p, url) => {
     await q.waitForFunction(() => document.querySelector('[data-thread-geometry]')?.getAttribute('data-thread-geometry') === 'helix', null, { timeout: 30000 });
     ok(true, '6b: přepnuto na Šroubovice (data-thread-geometry=helix)');
     // 6c) stavový řádek: „platné · rychlá kontrola“ → klik → přesná kontrola (data-validity)
-    await q.evaluate((t) => window.mncad.run(t), 'nový díl "Deska V"\nkvádr 40 20 10');
+    await q.evaluate((t) => window.mcad.run(t), 'nový díl "Deska V"\nkvádr 40 20 10');
     await q.waitForSelector('[data-validity]', { timeout: 120000 });
     ok((await q.locator('[data-validity]').getAttribute('data-validity')) === 'fast' && /rychlá kontrola/.test((await q.locator('[data-validity]').textContent()) || ''), '6c: stavový řádek říká „rychlá kontrola“ (ne jen „platné“)');
     await q.locator('[data-validity]').click();
     await q.waitForFunction(() => /^exact-/.test(document.querySelector('[data-validity]')?.getAttribute('data-validity') || ''), null, { timeout: 120000 });
     ok((await q.locator('[data-validity]').getAttribute('data-validity')) === 'exact-ok' && /přesná kontrola/.test((await q.locator('[data-validity]').textContent()) || ''), '6c: klik → přesná kontrola „platné · přesná kontrola“');
-    await q.evaluate((t) => window.mncad.run(t), 'kvádr 5 5 5 v 0 0 10');
+    await q.evaluate((t) => window.mcad.run(t), 'kvádr 5 5 5 v 0 0 10');
     await q.waitForFunction(() => document.querySelector('[data-validity]')?.getAttribute('data-validity') === 'fast', null, { timeout: 120000 });
     ok(true, '6c: po změně modelu se přesný výsledek neukazuje (zpět „rychlá kontrola“)');
     await q.screenshot({ path: S + 'w22g-g2-validity.png' });
     // 6d) 22d (fáze 2): formulář Tažení po šroubovici s „Závit z katalogu“ ukáže poloměr / stoupání / hloubku z označení živě
     //     (data-ext-derived) – dřív ukazoval uložená čísla 10 / 5 / 1,2, která stavba nepoužila; přepnutí strany je přepočítá
-    await q.evaluate((t) => window.mncad.run(t), 'nový díl "Čep H"\nválec 18 30\nprvek surf.helixSweep profile=thread60 thread=M18 x 1,5 turns=10 mode=cut position=0,0,10');
+    await q.evaluate((t) => window.mcad.run(t), 'nový díl "Čep H"\nválec 18 30\nprvek surf.helixSweep profile=thread60 thread=M18 x 1,5 turns=10 mode=cut position=0,0,10');
     await q.waitForFunction(() => { const r = [...document.querySelectorAll('[data-feature-row]')]; return r.length === 2 && !r.some((x) => x.getAttribute('data-feature-state') === 'pending'); }, null, { timeout: 120000 });
     await q.locator('[data-feature-row][data-feature-name^="Tažení po šroubovici"]').click();
     await q.waitForSelector('[data-ext-derived="radius"]', { timeout: 30000 });
@@ -333,15 +334,19 @@ const start = async (p, url) => {
     const menuExport = async (name, blocked = false) => {
       await g.getByRole('button', { name: 'Soubor', exact: true }).click();
       await g.waitForTimeout(400);
+      const job = () => document.querySelector('[data-export-check][data-export-format]')?.closest('[data-export-job]')?.dataset.exportJob ?? '';
+      const before = await g.evaluate(job);
       const downloads = [];
       const onDownload = (d) => downloads.push(d);
       if (blocked) g.on('download', onDownload);
       const [d] = await Promise.all([blocked ? Promise.resolve(null) : g.waitForEvent('download', { timeout: 120000 }), g.getByRole('button', { name }).first().click()]);
-      await g.waitForSelector('[data-export-check][data-export-format]', { timeout: 120000 });
+      await g.waitForFunction((b) => { const j = document.querySelector('[data-export-check][data-export-format]')?.closest('[data-export-job]')?.dataset.exportJob; return !!j && j !== b; }, before, { timeout: 120000 });
       if (blocked) g.off('download', onDownload);
-      return { file: d?.suggestedFilename(), downloads: downloads.length, level: await g.locator('[data-export-check][data-export-format]').getAttribute('data-export-check'), text: ((await g.locator('[data-export-check][data-export-format]').innerText()) || '').replace(/×\s*$/, '').trim() };
+      // vlna 27 (OK27-08): každý export má svůj řádek s výsledkem a nejnovější je nahoře (dřív druhý export přepsal výsledek prvního)
+      const chk = g.locator('[data-export-check][data-export-format]').first();
+      return { file: d?.suggestedFilename(), downloads: downloads.length, level: await chk.getAttribute('data-export-check'), text: ((await chk.innerText()) || '').replace(/×\s*$/, '').trim() };
     };
-    await g.evaluate((t) => window.mncad.run(t), SHELL);
+    await g.evaluate((t) => window.mcad.run(t), SHELL);
     await g.waitForFunction(() => document.querySelectorAll('[data-feature-row]').length >= 7 && ![...document.querySelectorAll('[data-feature-row]')].some((r) => r.getAttribute('data-feature-state') === 'pending'), null, { timeout: 120000 });
     const gs = await menuExport(/STEP AP214 \(\.step\)/);
     const want = noSolidLine(sFull).replace(/^✗ L\d+ out\.no-solid "Deska A": /, '');
@@ -350,12 +355,12 @@ const start = async (p, url) => {
     const gl = await menuExport(/STL \(\.stl\)/);
     ok(gl.level === 'error' && /STL: model nemá objemové těleso/.test(gl.text), '7b: GUI export STL skořepiny → ✗ model nemá objemové těleso: ' + gl.text.slice(0, 100));
     ok((await g.locator('[data-volume-chip]').getAttribute('data-volume-chip').catch(() => '')) === 'none' && /^V –$/.test(((await g.locator('[data-volume-chip]').innerText().catch(() => '')) || '').trim()), '7b: čip objemu „V –“ u dílu bez tělesa (data-volume-chip=none)');
-    await g.evaluate((t) => window.mncad.run(t), FREE);
+    await g.evaluate((t) => window.mcad.run(t), FREE);
     await g.waitForFunction(() => !document.querySelector('[data-export-check][data-export-format]'), null, { timeout: 60000 }).catch(() => {});
     await g.waitForTimeout(1500);
     const gw = await menuExport(/STEP AP214 \(\.step\)/);
     ok(gw.level === 'warn' && /plochy mimo tělesa/.test(gw.text) && !/věrná kopie/.test(gw.text), '7b: GUI export STEP tělesa s volnou plochou → ⚠: ' + gw.text.slice(0, 100));
-    await g.evaluate((t) => window.mncad.run(t), SOLID);
+    await g.evaluate((t) => window.mcad.run(t), SOLID);
     await g.waitForTimeout(1500);
     const go = await menuExport(/STEP AP214 \(\.step\)/);
     ok(go.level === 'ok' && /věrná kopie modelu/.test(go.text) && /těles: 1/.test(go.text), '7b: GUI export STEP platného tělesa → ✓ věrná kopie (těles: 1)');
@@ -367,18 +372,18 @@ const start = async (p, url) => {
     // kontrola mezi nimi ne) – zůstane vadný, ať se zápis STEP zlepší jakkoli. Soubor se otevře (prohlížeč importFile, CLI
     // --open) a exportuje znovu: brána rozhoduje o souboru, jak ho načte příjemce.
     const dmgOut = fs.mkdtempSync(path.join(S, 'dmg-'));
-    spawnSync(process.execPath, ['--max-old-space-size=2048', BIN, 'run', '-', '--out', dmgOut, '--formats', 'none'], { input: 'nový díl "Kvádr V"\nkvádr 40 30 20\nexport step "kvadr"', encoding: 'utf8', env: { ...process.env, MNCAD_LANG: 'cs' } });
+    spawnSync(process.execPath, ['--max-old-space-size=2048', BIN, 'run', '-', '--out', dmgOut, '--formats', 'none'], { input: 'nový díl "Kvádr V"\nkvádr 40 30 20\nexport step "kvadr"', encoding: 'utf8', env: { ...process.env, MCAD_LANG: 'cs' } });
     const DMG = damageStepEdge(fs.readFileSync(path.join(dmgOut, 'kvadr.step'), 'utf8'));
     ok(!!DMG, '7c: synteticky poškozený STEP kvádru připraven (e2e/lib/step-damage.cjs)');
     const DMG_FILE = S + 'kvadr-poskozeny.step';
     fs.writeFileSync(DMG_FILE, DMG || '');
-    const openDmg = (q) => q.evaluate(([n, t]) => window.mncad.importFile({ name: n, text: t }), ['kvadr-poskozeny.step', DMG]);
+    const openDmg = (q) => q.evaluate(([n, t]) => window.mcad.importFile({ name: n, text: t }), ['kvadr-poskozeny.step', DMG]);
     const rFull = norm(await (async () => {
       const q = await fresh();
       try {
         await openDmg(q);
-        await q.evaluate(() => window.mncad.idle());
-        return await q.evaluate(() => window.mncad.run('export step', { protocol: 'full' }));
+        await q.evaluate(() => window.mcad.idle());
+        return await q.evaluate(() => window.mcad.run('export step', { protocol: 'full' }));
       } finally {
         await q.context().close();
       }
@@ -390,7 +395,7 @@ const start = async (p, url) => {
     const rl = (t) => linesOf(t, /^✗ L\d+ out\.reload-invalid /)[0] || '';
     ok(!!rl(rFull) && rl(rFull) === rl(rCli) && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(rl(rFull)) && /vadných ploch 2 z 6/.test(rl(rFull)) && !/věrná kopie/.test(rFull) && !/věrná kopie/.test(rCli), '7c: text – ✗ out.reload-invalid v prohlížeči = CLI (2 z 6), žádná „věrná kopie“: ' + rl(rFull).slice(0, 160));
     await openDmg(g);
-    await g.evaluate(() => window.mncad.idle());
+    await g.evaluate(() => window.mcad.idle());
     await g.waitForFunction(() => !document.querySelector('[data-export-check][data-export-format]'), null, { timeout: 60000 }).catch(() => {});
     await g.waitForTimeout(1500);
     const gr = await menuExport(/STEP AP214 \(\.step\)/, true);
@@ -412,10 +417,10 @@ const start = async (p, url) => {
     ok(/– zapsáno, nálezy níže$/.test(dl(dFull)) && dl(dFull) === dl(dCli) && !/^✓ L6 výkres PDF/m.test(dFull) && linesOf(dFull, /^⚠ L6 drawing\.warning "Deska D": /).some((l) => FIT.test(l)) && linesOf(dCli, /^⚠ L6 drawing\.warning "Deska D": /).some((l) => FIT.test(l)), '7d: výkres s ⚠ listu → zápis ℹ „zapsáno, nálezy níže“, ne ✓ (prohlížeč = CLI): ' + dl(dFull).slice(0, 120));
     const sCliD = norm(cli('přísně kromě drawing.fit-nonstandard\n' + DRAW, ['--full']));
     const sFullD = norm(await runFresh('přísně kromě drawing.fit-nonstandard\n' + DRAW, { protocol: 'full' }));
-    ok(/^MNCAD\/1 STOP /.test(sCliD) && /stop=L7:drawing\.warning/.test(sCliD) && !/^F pdf /m.test(sCliD) && /files=0/.test(sCliD) && /^⚠ L7 drawing\.warning "Deska D": soubor nezapsán \(přísný režim zastaví běh\) – a3 Ø20 skrz ±0,01: číselná tolerance/m.test(sCliD) && /soubor nezapsán \(přísný režim zastaví běh\)/.test(sFullD) && !/výkres PDF: /.test(sFullD), '7d: `přísně` + výkres s ⚠ → STOP, soubor nezapsán (CLI files=0, prohlížeč bez řádku zápisu)');
+    ok(/^MCAD\/1 STOP /.test(sCliD) && /stop=L7:drawing\.warning/.test(sCliD) && !/^F pdf /m.test(sCliD) && /files=0/.test(sCliD) && /^⚠ L7 drawing\.warning "Deska D": soubor nezapsán \(přísný režim zastaví běh\) – a3 Ø20 skrz ±0,01: číselná tolerance/m.test(sCliD) && /soubor nezapsán \(přísný režim zastaví běh\)/.test(sFullD) && !/výkres PDF: /.test(sFullD), '7d: `přísně` + výkres s ⚠ → STOP, soubor nezapsán (CLI files=0, prohlížeč bez řádku zápisu)');
     // bez výjimky zastaví přísný běh už ⚠ příkazu tolerance (R10) – ani tehdy se výkres nezapíše
     const sCliT = norm(cli('přísně\n' + DRAW, ['--full']));
-    ok(/^MNCAD\/1 STOP /.test(sCliT) && /stop=L6:drawing\.fit-nonstandard/.test(sCliT) && /files=0/.test(sCliT) && !/výkres PDF: /.test(sCliT), '7d: `přísně` bez výjimky → STOP na ⚠ tolerance (R10), výkres nezapsán');
+    ok(/^MCAD\/1 STOP /.test(sCliT) && /stop=L6:drawing\.fit-nonstandard/.test(sCliT) && /files=0/.test(sCliT) && !/výkres PDF: /.test(sCliT), '7d: `přísně` bez výjimky → STOP na ⚠ tolerance (R10), výkres nezapsán');
     const cCli = norm(cli('přísně\nnový díl "Deska D"\nkvádr 60 40 10\nvýkres A4\nvýkres nepředepsané ISO 2768-mK\nvýkres export pdf', ['--full']));
     ok(/^✓ L6 výkres PDF: /m.test(cCli) && /^F pdf /m.test(cCli) && !/STOP/.test(cCli), '7d: čistý list v přísném úseku → ✓ zápisu a soubor (F pdf)');
     // 7e) kolo 7 (oponentura): vyhodnocení listu s nálezem u exportu není „✓ … bez nálezů“ (ℹ s řádkem exportu, prohlížeč = CLI);
@@ -432,7 +437,7 @@ const start = async (p, url) => {
     const eCli = norm(cli(BARE, ['--full']));
     const eFull = norm(await runFresh(BARE, { protocol: 'full' }));
     fs.writeFileSync(S + 'w22g-22c-default-sheet-cli.txt', eCli + '\n');
-    ok(/^MNCAD\/1 STOP /.test(eCli) && /stop=L4:drawing\.default-sheet/.test(eCli) && !/^F pdf /m.test(eCli) && /files=0/.test(eCli) && /^ℹ L4 msg\.note "Deska E": soubor nezapsán \(přísný režim zastaví běh\) – dokument zatím nemá výkres/m.test(eCli) && /soubor nezapsán \(přísný režim zastaví běh\) – dokument zatím nemá výkres/.test(eFull) && !/výkres PDF: /.test(eFull), '7e: `přísně kromě drawing.warning` bez listu → STOP drawing.default-sheet, soubor nezapsán (CLI files=0, prohlížeč bez zápisu)');
+    ok(/^MCAD\/1 STOP /.test(eCli) && /stop=L4:drawing\.default-sheet/.test(eCli) && !/^F pdf /m.test(eCli) && /files=0/.test(eCli) && /^ℹ L4 msg\.note "Deska E": soubor nezapsán \(přísný režim zastaví běh\) – dokument zatím nemá výkres/m.test(eCli) && /soubor nezapsán \(přísný režim zastaví běh\) – dokument zatím nemá výkres/.test(eFull) && !/výkres PDF: /.test(eFull), '7e: `přísně kromě drawing.warning` bez listu → STOP drawing.default-sheet, soubor nezapsán (CLI files=0, prohlížeč bez zápisu)');
     await gc.close();
   }
 

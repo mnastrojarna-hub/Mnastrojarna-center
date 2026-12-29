@@ -1,0 +1,19 @@
+{
+  "name": "mnastrojarna",
+  "description": "MCAD – Mnástrojárna CAD pro AI agenty",
+  "owner": { "name": "Mnástrojárna s.r.o.", "url": "https://www.mnastrojarna.cz" },
+  "plugins": [
+    {
+      "name": "mcad",
+      "source": "./website/public/cad/agent-kit/claude",
+      "description": "Modelování, výkresy a předání dílů v MCADu (MCP server, pravidla, háky, /mcad-start a /mcad-predat)",
+      "category": "design"
+    },
+    {
+      "name": "mcad-online",
+      "source": "./website/public/cad/agent-kit/online",
+      "description": "MCAD bez instalace: vzdálený server zkontroluje skript a vydá odkaz, model spočítá prohlížeč",
+      "category": "design"
+    }
+  ]
+}

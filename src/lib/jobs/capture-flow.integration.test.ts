@@ -129,11 +129,11 @@ describe.skipIf(!ENABLED)("foto dokladu → podrobné stavy a autor (lokální S
 
   it("foto objednávky se stejným číslem → revize (Aktualizovaná), položky se nepřepíšou, soubor origin capture", async () => {
     const s = await import("./capture-service");
-    const jobId = await newJob({ status: "potvrzeno", customer_order_number: "4795-2026", order_date: "2026-10-05", value: 100_000, customer_required_date: "2026-11-20" });
+    const jobId = await newJob({ status: "potvrzeno", customer_order_number: "4321-2026", order_date: "2026-10-05", value: 100_000, customer_required_date: "2026-11-20" });
     await addItems(jobId, [{ dwg: "VK-2291", qty: 40, rev: "B" }]);
     expect((await job(jobId))).toMatchObject({ order_status: "potvrzena", order_revision: 1 });
 
-    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-strojmetal.json");
+    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-fiktometal.json");
     const page = await upload(s, `foto-rev-${TAG}.jpg`);
     const res = await s.analyzeCapture({ files: [page], jobId });
     if (!res.ok || !("model" in res)) throw new Error(JSON.stringify(res).slice(0, 300));
@@ -168,7 +168,7 @@ describe.skipIf(!ENABLED)("foto dokladu → podrobné stavy a autor (lokální S
     quotes.push((q as { id: string }).id);
     await svc.from("quote_items").insert({ quote_id: (q as { id: string }).id, position: 0, drawing_number: "VK-2291", name: "Upínka", quantity: 50, unit: "ks", unit_price: 2000 });
 
-    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-strojmetal.json");
+    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-fiktometal.json");
     const page = await upload(s, `foto-rozpor-${TAG}.jpg`);
     const res = await s.analyzeCapture({ files: [page], jobId });
     if (!res.ok || !("model" in res)) throw new Error(JSON.stringify(res).slice(0, 300));

@@ -18,6 +18,7 @@ export type MotionGraphKey = "pos" | "vel" | "acc" | "force" | "clearance";
 export type MotionUiCmd =
   | { op: "panel"; act: MotionPanelAct }
   | { op: "graph"; key: MotionGraphKey | null }
+  | { op: "diagram"; channels: string[]; unwrap: boolean; list: boolean }
   | { op: "exportCancel" }
   | { op: "goto"; what: "clash" | "min"; n: number };
 
@@ -25,6 +26,9 @@ const K = {
   panel: W("panel", "okno", "fenster", "window"),
   close: W("zavřít", "zavrit", "close", "schließen", "schliessen"),
   graph: W("graf", "grafu", "průběh", "graph", "chart", "plot", "diagramm", "grafik", "kurve", "verlauf"),
+  diagram: W("diagram", "diagramy", "kanaldiagramm"),
+  channels: W("kanály", "kanaly", "kanál", "kanal", "channels", "channel", "kanäle", "kanaele"),
+  unwrap: W("rozbalit", "unwrap", "abwickeln"),
   export: W("export", "exportovat", "exportieren"),
   cancel: W("zrušit", "zrusit", "přerušit", "prerusit", "cancel", "abort", "abbrechen"),
   goto: W("přejít", "prejit", "skočit", "skocit", "goto", "jump", "springen", "springe", "gehe"),
@@ -47,7 +51,7 @@ const GRAPHS: [Set<string>, MotionGraphKey][] = [
   [W("vůle", "vule", "clearance", "gap", "spiel", "abstand"), "clearance"],
 ];
 export const MOTION_UI_USE = () =>
-  tr("pohyb panel ukotvit|plovoucí|sbalit|rozbalit|zavřít · pohyb graf [poloha|rychlost|zrychlení|síla|vůle] · pohyb export zrušit · pohyb přejít kolize [N] | minimum");
+  tr("pohyb panel ukotvit|plovoucí|sbalit|rozbalit|zavřít · pohyb graf [poloha|rychlost|zrychlení|síla|vůle] · pohyb diagram kanály [\"A Z\" …] [rozbalit] · pohyb export zrušit · pohyb přejít kolize [N] | minimum");
 
 /** rozbor za slovem `pohyb`; null = jiný podpříkaz studie */
 export function parseMotionUiText(c: AsmCursor): MotionUiCmd | null {
@@ -74,6 +78,21 @@ export function parseMotionUiText(c: AsmCursor): MotionUiCmd | null {
     if (!key) throw new Error(tr("pohyb graf {0}: neznámá veličina – poloha | rychlost | zrychlení | síla | vůle (bez veličiny výpis grafů studie)", c.peek()!.t));
     c.i++;
     return end({ op: "graph", key }, tr("graf"));
+  }
+  // vlna 26 N22-11: `pohyb diagram [kanály] ["A Z" "B RX" …] [rozbalit]`; `pohyb diagram kanály` = výpis
+  if (c.is(K.diagram)) {
+    c.i++;
+    const kw = c.is(K.channels);
+    if (kw) c.i++;
+    const channels: string[] = [];
+    let unwrap = false;
+    while (!c.done) {
+      if (c.peek()!.t === ",") c.i++;
+      else if (!c.peek()!.q && c.is(K.unwrap)) (unwrap = true), c.i++;
+      else if (c.peek()!.q) channels.push(c.peek()!.t), c.i++;
+      else throw new Error(tr("pohyb diagram: název kanálu patří do uvozovek („{0}“) – pohyb diagram kanály \"A Z\" \"B RX\" [rozbalit]; výpis: pohyb diagram kanály", c.peek()!.t));
+    }
+    return { op: "diagram", channels, unwrap, list: kw && !channels.length };
   }
   // `pohyb export zrušit` – před `pohyb export <formát>` (cad/agent-motion.ts)
   if (c.is(K.export) && c.is(K.cancel, 1)) {

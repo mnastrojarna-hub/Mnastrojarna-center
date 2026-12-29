@@ -7,7 +7,7 @@
 //  RPL-N-SKICA-STAV  `skica stav` v aplikaci = výpis, žádná nová skica
 //  R4O2-17  `nastavení přichytávat k mřížce ne` podle popisku okna Nastavení
 // Spuštění: E2E_BASE=http://localhost:3786 node e2e/cad-w24r6-tc2.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w24r6-tc2').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -17,7 +17,7 @@ process.on('unhandledRejection', (e) => ok(false, 'nezachycené odmítnutí: ' +
 process.on('exit', (code) => console.log(`SOUHRN cad-w24r6-tc2: ${tally.ok} ok, ${tally.fail} FAIL, kód ${code}`));
 const BASE = (process.env.E2E_BASE || 'http://localhost:3786').replace(/\/$/, '');
 const ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
-const coreReady = (page) => page.waitForFunction(() => !!window.mncad && document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel|Lade den OpenCascade/.test(document.body.innerText), null, { timeout: 240000 });
+const coreReady = (page) => page.waitForFunction(() => !!window.mcad && document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel|Lade den OpenCascade/.test(document.body.innerText), null, { timeout: 240000 });
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
 const docOf = (name, features) => ({ app: 'mnastrojarna-cad', version: 2, name, material: 'ocel', features });
 
@@ -27,10 +27,10 @@ const docOf = (name, features) => ({ app: 'mnastrojarna-cad', version: 2, name, 
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then((r) => (typeof r === 'string' ? r : JSON.stringify(r)));
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then((r) => (typeof r === 'string' ? r : JSON.stringify(r)));
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const body = () => p.locator('body').innerText();
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(400); };
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(400); };
   const esc2 = async () => { await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(200); };
   const safe = async (name, fn) => {
     if (ONLY && !ONLY.has(name)) return;
@@ -50,7 +50,7 @@ const docOf = (name, features) => ({ app: 'mnastrojarna-cad', version: 2, name, 
 
   // ═══ skicář: pole a měřítko (R4O2-10, R4O2-11) ═══
   const canvas = () => p.locator('[data-sketch-canvas]').boundingBox();
-  const hints = () => p.evaluate(() => window.mncad.hints());
+  const hints = () => p.evaluate(() => window.mcad.hints());
   const sketch = async () => (await getDoc()).features.filter((f) => f.type === 'sketch').pop();
   const ents = async () => ((await sketch()) || { entities: [] }).entities;
   const viewOf = async () => {
@@ -75,7 +75,7 @@ const docOf = (name, features) => ({ app: 'mnastrojarna-cad', version: 2, name, 
   };
   const rect6040 = async () => {
     await p.keyboard.press('r'); await p.waitForTimeout(100);
-    await p.evaluate(() => window.mncad.clickHint('O')); await p.waitForTimeout(150);
+    await p.evaluate(() => window.mcad.clickHint('O')); await p.waitForTimeout(150);
     await p.keyboard.type('60'); await p.keyboard.press('Tab'); await p.keyboard.type('40'); await p.keyboard.press('Enter');
     await p.waitForTimeout(400);
     await esc2(); await p.keyboard.press('f'); await p.waitForTimeout(400);

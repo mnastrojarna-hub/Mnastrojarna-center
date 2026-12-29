@@ -1,7 +1,7 @@
 {
   "supplier": {
     "name": "E2E Kalírna Nová s.r.o.", "ico": "27999990", "dic": "CZ27999990", "street": "Tovární 5", "city": "Zlín", "zip": "76001",
-    "country": "CZ", "email": "info@e2e-kalirna.cz", "phone": "+420 577 000 222", "contactPerson": "Petr Nový", "bankAccount": "CZ6508000000192000145399"
+    "country": "CZ", "email": "info@e2e-kalirna.test", "phone": "+420 527 000 222", "contactPerson": "Petr Nový", "bankAccount": "CZ6508000000192000145399"
   },
   "number": "2026-7001",
   "variableSymbol": "20267001",

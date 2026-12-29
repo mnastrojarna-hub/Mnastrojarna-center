@@ -9,18 +9,13 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
 import { getLang } from "@/cad/i18n";
 import { isFormulaText } from "@/cad/w25gui18/num-expr";
+import { plainNumber } from "@/lib/decimal";
 import { numText } from "../w25gui18/num-field";
 
 const numOrNull = (v: number) => (Number.isFinite(v) ? v : null);
 
-const NUM = /^[-+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/;
-/** text → číslo (čárka i tečka); null = není (zatím) platné číslo */
-export function parseDecimal(t: string): number | null {
-  const s = t.trim();
-  if (!NUM.test(s)) return null;
-  const v = Number(s.replace(",", "."));
-  return Number.isFinite(v) ? v : null;
-}
+/** text → číslo (čárka i tečka); null = není (zatím) platné číslo – společné čtení celého webu */
+export const parseDecimal = plainNumber;
 const show = (v: number | null | undefined) => {
   if (v === null || v === undefined || !Number.isFinite(v)) return "";
   const s = String(Math.round(v * 1e6) / 1e6);

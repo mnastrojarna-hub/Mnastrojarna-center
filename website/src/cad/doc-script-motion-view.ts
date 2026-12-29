@@ -7,6 +7,7 @@ import { parseAgentText } from "./agent";
 import { tr } from "./i18n";
 import type { AsmOut } from "./doc-script-asm";
 import type { MotionStudy, MotionView, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type W3 = readonly [string, string, string];
 const L = (cs: string, en: string, de: string): W3 => [cs, en, de];
@@ -49,7 +50,8 @@ const viewOp = (line: string): Rec | null => {
     const m = op?.k === "asm" ? (op.cmd as { k?: string; cmd?: Rec } | undefined) : undefined;
     const mc = m?.k === "motion" ? (m.cmd as { op?: string; cmd?: Rec } | undefined) : undefined;
     return mc?.op === "view" ? (mc.cmd ?? null) : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script-motion-view.viewOp");
     return null;
   }
 };

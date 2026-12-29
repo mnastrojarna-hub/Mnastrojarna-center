@@ -17,6 +17,7 @@ import { motionStoreOf } from "../motion-cache";
 import type { CadDoc, ComponentSource } from "../types";
 import type { KernelApi } from "./kernel";
 import { syncKernelGeneration, type Workspace } from "./workspace";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 /** díl, jehož plochu jádro nemá a ani po novém postavení dílu nevrátilo */
 export type FaceMissing = { key: string; index: number; name: string };
@@ -67,7 +68,8 @@ export function makeAsmEnv(ws: Workspace, kernel: KernelApi, o: AsmEnvOptions = 
       if (!r?.result) return false;
       asm.cache.set(key, r.result);
       return true;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "asm-env.rebuild");
       return false;
     }
   };
@@ -100,7 +102,7 @@ export function makeAsmEnv(ws: Workspace, kernel: KernelApi, o: AsmEnvOptions = 
     // procesní vrstva pohybové studie (vlna 22, bod 4 – střih / otisk); jádro bez operace = procesní operace se ohlásí jako nespočítané
     ...(typeof kernel.process === "function" ? { process: (req: Parameters<KernelApi["process"]>[0]) => kernel.process(req) } : {}),
     cylFace: (key, r) => kernel.cylFace(key, r),
-    isCone: (key, i) => kernel.inspect({ kind: "comp", key, matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }, { kind: "face", index: i }).then((e) => e.surface === "CONE", () => false),
+    isCone: (key, i) => kernel.inspect({ kind: "comp", key, matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }, { kind: "face", index: i }).then((e) => e.surface === "CONE", (bug0) => quiet(bug0, "asm-env.isCone", false)),
     geo: asm.geo,
     faceLists: asm.faceLists,
     stack: o.stack,

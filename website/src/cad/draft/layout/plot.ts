@@ -20,6 +20,7 @@ import { extents } from "../status";
 import { isViewportInner, vpDrawList } from "./kinds";
 import { findLayout, parseSheet, printableRect, sheetRect } from "./sheets";
 import type { DViewport } from "./types";
+import { penColor } from "../w27vykres2d/pen";
 import { ratioLabel, unitMm, vpPolygon, vpXf } from "./util";
 
 export type RGB = [number, number, number];
@@ -31,10 +32,13 @@ export type PlotItem =
   | { k: "fill"; cmds: PathCmd[]; color: RGB }
   /** text: počátek účaří, vektory os textu (X včetně šířkového faktoru, Y včetně sklonu) pro výšku verzálek 1 */
   | { k: "text"; p: Vec2; x: Vec2; y: Vec2; h: number; s: string; color: RGB; font: string; bold?: boolean }
+  /** podložený obrázek (JPEG): levý dolní roh, vektory šířky a výšky v mm papíru, zesvětlení v % */
+  | { k: "img"; p: Vec2; u: Vec2; v: Vec2; src: string; fade: number }
   | { k: "clip"; poly: Vec2[] }
   | { k: "unclip" };
 export type PlotPage = { w: number; h: number; items: PlotItem[]; name: string; scale: number; ratio: string; /** U108: počet viditelných objektů modelu, které přesahují papír (oříznuté / vynechané) */ outside?: number };
-export type PlotStyle = "color" | "mono" | "gray";
+/** `ctb` = tabulka stylů tisku načtená do výkresu (w27vykres2d/ctb.ts); bez ní jako barevně */
+export type PlotStyle = "color" | "mono" | "gray" | "ctb";
 export type PlotOpts = {
   style?: PlotStyle;
   /** tisknout tloušťky objektů (jinak všechny 0,1 mm) */
@@ -106,7 +110,8 @@ const ellLoc = (c: Vec2, rx: number, ry: number, rot: number): Affine => {
   return [cs * rx, sn * rx, -sn * ry, cs * ry, c[0], c[1]];
 };
 const xfScale = (m: Affine) => Math.sqrt(Math.abs(xfDet(m)));
-const same = (a: Vec2, b: Vec2) => Math.abs(a[0] - b[0]) < 1e-12 && Math.abs(a[1] - b[1]) < 1e-12;
+// mm papíru: konec oblouku dopočtený ze středu a úhlu se od vrcholu liší zaokrouhlením – jinak by se uzavřená křivka rozpadla a „Z“ přidalo falešnou čáru
+const same = (a: Vec2, b: Vec2) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
 
 /** cesta z úseků (Bézier pro oblouky – plná čára) */
 function segsToCmds(segs: Seg[], closed: boolean | undefined, xf: Affine): PathCmd[] {
@@ -239,7 +244,9 @@ function emitPrim(c: Ctx, e: DraftEntity, prim: Prim, fr: Frame, st: ReturnType<
       ring.forEach((p, i) => cmds.push({ k: i ? "L" : "M", p: xfPt(fr.xf, p) }));
       cmds.push({ k: "Z" });
     }
-    if (cmds.length) c.out.push({ k: "fill", cmds, color });
+    if (cmds.length) c.out.push({ k: "fill", cmds, color: prim.mask ? [255, 255, 255] : color });
+  } else if (prim.k === "img") {
+    c.out.push({ k: "img", p: xfPt(fr.xf, prim.p), u: xfVec(fr.xf, prim.u), v: xfVec(fr.xf, prim.v), src: prim.src, fade: prim.fade });
   } else if (prim.k === "text") {
     if (!prim.s) return;
     const d0: Vec2 = [Math.cos(prim.rot), Math.sin(prim.rot)];
@@ -301,9 +308,11 @@ function emitEntity(c: Ctx, e0: DraftEntity, fr: Frame) {
   const e = fr.layer0 && e0.layer === "0" ? ({ ...e0, layer: fr.layer0 } as DraftEntity) : e0;
   if (e.type === "viewport") return emitViewport(c, e as DViewport, fr);
   if (!isVisible(c.model, e)) return;
-  const st = resolveStyle(c.model, e, fr.byBlock);
-  if (!st.plot) return;
-  const color = plotColor(st.color, c.style);
+  const st0 = resolveStyle(c.model, e, fr.byBlock);
+  if (!st0.plot) return;
+  const pen = c.style === "ctb" && typeof st0.color === "number" ? c.model.ctb?.pens[st0.color] : undefined;
+  const st = pen?.lw ? { ...st0, lineweight: pen.lw } : st0;
+  const color = penColor(pen, plotColor(st.color, c.style));
   const prims = e === e0 ? entityPrims(e, c.kctx) : (kindOf(e)?.prims(e, c.kctx) ?? []);
   for (const p of prims) emitPrim(c, e, p, fr, st, color);
 }

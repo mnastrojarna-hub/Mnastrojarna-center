@@ -113,8 +113,8 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta D ↔ lokální Supabase + testovací SM
       users[key] = { id: data.user!.id, email };
       await svc.from("profiles").update({
         role: key === "d" ? "super_admin" : "obchodnik", full_name: NAMES[key], active: true,
-        ...(key === "a" ? { phone: "777123456", position: "obchod" } : {}),
-        ...(key === "c" ? { mail_signature: "Cyril Starý\ntel. 777 000 111" } : {}),
+        ...(key === "a" ? { phone: "677123456", position: "obchod" } : {}),
+        ...(key === "c" ? { mail_signature: "Cyril Starý\ntel. 677 000 111" } : {}),
       }).eq("id", data.user!.id);
     }
     await svc.from("mailboxes").delete().eq("email", USER);
@@ -163,7 +163,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta D ↔ lokální Supabase + testovací SM
     if (!st.ok) return;
     expect(st.mailbox).toBe(USER);
     expect(st.source).toBe("auto");
-    expect(st.value).toMatchObject({ variant: "firemni", fullName: "Adam Podpisový", role: "obchod", phone: "+420 777 123 456", email: USER });
+    expect(st.value).toMatchObject({ variant: "firemni", fullName: "Adam Podpisový", role: "obchod", phone: "+420 677 123 456", email: USER });
     expect(st.company.name).toBe("Mnástrojárna s.r.o."); // podle logomanuálu, i když nastavení má „MNástrojárna"
     const res = await act.saveSignatureSettingsAction({ mailbox: USER, settings: { ...st.value, role: "obchodní zástupce", note: `Podpis ${TAG}` } });
     expect(res.ok).toBe(true);
@@ -249,7 +249,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta D ↔ lokální Supabase + testovací SM
   it("e-mail ve jménu uživatele (schválená odpověď AI): pozdrav z AI pryč, podpis s logem připojený jednou", async () => {
     const { sendMail } = await import("./send");
     const res = await sendMail({
-      to: "dvorak@strojmetal.test", subject: `Re: Objednávka ${TAG}`,
+      to: "dvorak@fiktometal.test", subject: `Re: Objednávka ${TAG}`,
       text: "Dobrý den,\n\nobjednávku jsme přijali, potvrzení pošleme do zítřka.\n\nS pozdravem,\nMNástrojárna s.r.o.",
       from: { ownerId: users.a.id }, senderId: users.a.id, signature: { userId: users.a.id, mode: "append" },
     });
@@ -267,10 +267,10 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta D ↔ lokální Supabase + testovací SM
     as("c");
     const compose = await import("@/app/actions/mail-compose");
     const ctx = await compose.composeContextAction({});
-    expect(ctx.signature).toBe("Cyril Starý\ntel. 777 000 111");
+    expect(ctx.signature).toBe("Cyril Starý\ntel. 677 000 111");
     const act = await import("@/app/actions/mail-signature");
     const st = await act.signatureEditorAction();
-    expect(st).toMatchObject({ ok: true, source: "legacy", legacyText: "Cyril Starý\ntel. 777 000 111" });
+    expect(st).toMatchObject({ ok: true, source: "legacy", legacyText: "Cyril Starý\ntel. 677 000 111" });
   }, 30_000);
 
   it("oprava kategorie (odeslaná i přijatá): uloženo s autorem a časem, korekce pro AI, filtr složky Odeslané", async () => {

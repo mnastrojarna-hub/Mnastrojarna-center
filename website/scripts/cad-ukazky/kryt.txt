@@ -1,0 +1,28 @@
+# Vlna 27 (UK27-04): plechový kryt řídicí jednotky – krabice ze čtyř stran, vratné lemy, uzavřený lem, žaluzie, prolisy, žebro, lemované závity
+nový díl "Kryt řídicí jednotky"
+skica XY: čára -117 -75 117 -75 117 75 -117 75 uzavřít
+prvek sheet.base sketchId=$last t=1,5 r=1,5 název="Panel 234×150"
+prvek sheet.flange edges=E4;E10 length=40 angle=90 flip=ano position=bendOutside název="Boky dlouhé"
+prvek sheet.flange edges=E14;E23 length=40 angle=90 flip=ano position=bendOutside název="Boky krátké"
+prvek sheet.flange edges=E64;E65 length=12 angle=90 flip=ano position=bendOutside název="Vratné lemy pro montáž"
+prvek sheet.hem edges=E56;E63 kind=closed length=8 název="Uzavřený lem hrany"
+# větrání panelu
+plech žaluzie 56 8 3,5 v -66 -42 opakovat 2 rozteč 68 řady 5 rozteč 17
+# okno displeje s vyztužujícím žebrem
+skica XY: čára 43 6 r 4 97 6 r 4 97 42 r 4 43 42 r 4 uzavřít
+prvek sheet.cut sketchId=$last název="Okno displeje"
+skica XY odsazení 1,5: čára 36 -1 r 8 104 -1 r 8 104 49 r 8 36 49 r 8 uzavřít
+plech žebro 5 1,6 skica $last
+# ovládání: tlačítka a lemované závity M4
+skica XY: kružnice 16 v 48 -28; kružnice 16 v 70 -28; kružnice 16 v 92 -28
+prvek sheet.cut sketchId=$last název="Tlačítka 3×Ø16"
+plech lem díry 3,3 3 v 58 -52 v 82 -52 dolů
+# zapuštěné upevnění v rozích
+plech prolis 15 2,5 v -108 -58 v 108 -58 v -108 58 v 108 58 dolů
+skica XY: kružnice 5,5 v -108 -58; kružnice 5,5 v 108 -58; kružnice 5,5 v -108 58; kružnice 5,5 v 108 58
+prvek sheet.cut sketchId=$last název="Upevnění 4×Ø5,5"
+# přední bok: průchodky kabelů s límcem, zadní bok: žaluzie
+plech lem díry 16 4 plocha -Y v 30 -21 v 60 -21 v 90 -21
+plech žaluzie 44 8 3,5 plocha +Y v -60 -26 opakovat 3 rozteč 60 řady 2 rozteč 13
+materiál DC01
+barva #7FAEE0

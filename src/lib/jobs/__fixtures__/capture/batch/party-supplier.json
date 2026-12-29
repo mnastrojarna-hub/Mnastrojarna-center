@@ -1,19 +1,19 @@
 {
-  "name": "Strojmetal",
+  "name": "Fiktometal",
   "ico": "",
   "dic": "",
   "street": "",
   "city": "",
   "zip": "",
   "country": "CZ",
-  "email": "kooperace@strojmetal-e2e.test",
+  "email": "kooperace@fiktometal-e2e.test",
   "phone": "",
   "website": "",
   "contacts": [
-    { "name": "Karel Kalič", "position": "vedoucí kalírny", "email": "karel@strojmetal-e2e.test", "phone": "+420 777 360 002" }
+    { "name": "Karel Kalič", "position": "vedoucí kalírny", "email": "karel@fiktometal-e2e.test", "phone": "+420 677 360 002" }
   ],
   "roleEmails": [
-    { "role": "nabidky", "email": "kooperace@strojmetal-e2e.test" }
+    { "role": "nabidky", "email": "kooperace@fiktometal-e2e.test" }
   ],
   "paymentTermsDays": 0,
   "supplierNumberAtCustomer": "",
@@ -23,6 +23,6 @@
   "certifications": ["ISO 9001"],
   "documentKind": "podpis e-mailu",
   "confidence": 0.7,
-  "summary": "E-mail od kalírny Strojmetal, bez IČO.",
+  "summary": "E-mail od kalírny Fiktometal, bez IČO.",
   "needsClarification": ["Na podkladu chybí IČO."]
 }

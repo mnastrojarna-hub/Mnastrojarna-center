@@ -1,6 +1,6 @@
 /**
  * Výstupy textového skriptu (balík B3; dřív jen v aplikaci – agent-out-host.ts): `uložit`, `export`, `výkres export`,
- * `skica export dxf`, `sdílet`, `odkaz` – stejně v prohlížeči, v CLI i v `mncad serve`. Soubor jde vždy hostiteli
+ * `skica export dxf`, `sdílet`, `odkaz` – stejně v prohlížeči, v CLI i v `mcad serve`. Soubor jde vždy hostiteli
  * (`host.files`, FileSink: prohlížeč = stažení bez dialogu, CLI = `--out`, serve = paměť relace); STEP / BREP se před
  * doručením znovu načte jádrem a porovná s modelem. Neplatný soubor se nedoručí; odkaz = řádek O
  * s `mode=self|store|link` podle skutečného výsledku (engine/share-out.ts). `… base64` = soubor se nezapíše, jeho obsah
@@ -15,9 +15,13 @@ import { materialConflictLines } from "../../material-designation";
 import { groupShareCode, SHARE_DEFAULT_DAYS } from "../../share";
 import type { CadDoc } from "../../types";
 import { drawExtras } from "../asm-status";
+import { drawingMemo } from "../sheet-eval";
+import { sheetStateText } from "../../w26vykres/attach";
 import type { Code, CodeEntryInit } from "../codes";
 import { assertDrawable, bytesToBase64, drawingGateSheets, drawingOutput, hasDrawings, isEmptyDoc, OUT_BASE64_MAX, OUT_MIME, plainName, projectFile, sheetScope, sketchDxf, type DrawEnv } from "../files";
 import { sha256Hex } from "../host";
+import { findComp } from "../../agent-asm";
+import { componentDoc } from "../../w26vykon/sub-export";
 import { quote } from "../protocol";
 import { rollText } from "../../rollback";
 import type { OutFile } from "../protocol-types";
@@ -34,9 +38,12 @@ import { outputsCmd, recordOutput, warnStaleExport } from "../outputs-ops";
 import { shareContent, shareContentText, shareLinkKv, verifyKv, type ShareContent } from "../share-content";
 import { modelId, sameModel } from "../../doc-outputs";
 import { issueArgs, sameSheetFinding, sheetIssueText, sheetLabel, sheetWarningCode } from "../sheet-eval";
-import { staleCopies, staleCopyText } from "../../asm-refresh";
+import { staleCopyText } from "../../asm-refresh";
+import { staleIn } from "../../w25asm17/stale-guard";
 import { directFileUrl, isFileLink, rememberQrTarget } from "../../share-file-verify";
 import { qrLinkCmd, verifyFileLinkCmd } from "../link-qr";
+import { refusedSheetPoints } from "../../w26menu/refused-sheet";
+import { noteBug } from "../../w28hlaseni/quiet"; // AU26-03
 
 /* ───────────────────────── zápis do konzole a reportu ───────────────────────── */
 
@@ -128,8 +135,12 @@ async function deliver(ctx: OpCtx, e: Emit, f: Out, what: string, label: string,
 async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: OutDelivery }, what: string): Promise<void> {
   // kolo 19 (pravda, N19-17): deník zakázky v souboru až po tento řádek (w25pravda19/save-journal.ts) – ne starší než model
   const d = (await import("../../w25pravda19/save-journal")).docWithRunJournal(ctx.report, runOf(ctx).doc, ctx.line ?? null);
-  const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name));
-  const f = await deliver(ctx, e, p, what, formatLabel("mncad"), cmd.deliver ?? "file");
+  await (await import("../../blobs")).ensureDocBlobs(d); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
+  const unsent = cmd.deliver ? [] : (ctx.host.unsentReports?.() ?? []); // vlna 28: jen do souboru na disk, ne k odkazu
+  const waiting = ("reports" in unsent ? unsent.reports : unsent).length;
+  const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name), unsent);
+  if (waiting) e.console(tr("ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MCADu na webu se odešlou samy; napiš člověku jejich počet", waiting));
+  const f = await deliver(ctx, e, p, what, formatLabel("mcad"), cmd.deliver ?? "file");
   if (!f) return;
   f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)
   if (!cmd.deliver) ctx.host.ui?.saved?.(d);
@@ -140,7 +151,7 @@ async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: 
 }
 
 async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "export" }>): Promise<void> {
-  if (cmd.format === "mncad") return saveProject(ctx, e, cmd, tr("export MNCAD"));
+  if (cmd.format === "mcad") return saveProject(ctx, e, cmd, tr("export MCAD"));
   const d = runOf(ctx).doc;
   const fmt = cmd.format;
   const FMT = fmt.toUpperCase();
@@ -303,7 +314,7 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   // 22g (kolo 6): výkres sestavy z kopie dílu starší než díl v záložce – řádek exportu to řekne sám (jako `--formats`),
   // ne jen dřívější řádek změny dílu / listu; údaje v souboru jsou z vložení
   if (d.kind === "assembly")
-    for (const sc of staleCopies(d, (n, w) => ctx.ws.findPart(n, w))) findings.push({ code: "asm.stale-copy", init: { text: tr("{0} sestavy se zapisuje z kopie dílu: {1}", FMT, staleCopyText(sc)) }, unwritten: staleCopyText(sc) });
+    for (const sc of staleIn(d, ctx.ws)) findings.push({ code: "asm.stale-copy", init: { text: tr("{0} sestavy se zapisuje z kopie dílu: {1}", FMT, staleCopyText(sc)) }, unwritten: staleCopyText(sc) });
   // neúplné kóty listu (bod 18) = ⚠ drawing.dims-incomplete, ostatní varování listu ⚠ drawing.warning
   // řez mimo těleso (22i kolo 6): ✗ drawing.section-miss jako u příkazu výkresu – a když ho protokol pro týž list už má
   // (příkaz `výkres řez …`, konec bloku), podruhé se nehlásí (dřív navíc ⚠ drawing.warning s odznakem bez kódu řezu)
@@ -380,13 +391,28 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   // výstupní brána (R19 / R21): soubor přečtený zpět a porovnaný s listem, stav výstupu hotovo / pracovní s otevřenými body
   if (f && p.gate) {
     const { gateEntries } = await import("../../drawing-outgate");
-    for (const g of gateEntries(p.gate)) e.code(g.code, { args: g.args, indent: "  " });
+    // Q26-07: záznam ověření nese formát a soubor – verdikt `export=` podle něj pozná, který soubor je ověřený
+    for (const g of gateEntries(p.gate)) e.code(g.code, { args: g.args, indent: "  ", ...(g.code === "drawing.output-verified" ? { data: { format: cmd.format, file: f.name } } : {}) });
     const tdn = (await import("../../w25cli16/title-defaults-note")).titleDefaultsNote(d, ids); // kolo 16 (CLI16-04)
     if (tdn) e.code("drawing.title-defaults", { args: [tdn], indent: "  " });
   }
 }
 
 /* ───────────────────────── kontrola hotového výstupu (vlna 24, R19) ───────────────────────── */
+
+/** `výkres náhled kontrolní` (vlna 26, N22-08): PDF „jen pro kontrolu“ – není výstup pro výrobu, do záznamu exportů se nepíše */
+async function checkPreviewCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "checkPreview" }>): Promise<void> {
+  const d = runOf(ctx).doc;
+  const { checkPreview } = await import("../../w26vykres/check-preview");
+  const extras = await drawExtras(ctx.ws, ctx.host.kernel, d, { ...asmHooks(ctx), flat: ctx.host.ui?.bomFlat?.() ?? true });
+  const p = await checkPreview(d, drawingMemo(ctx.host.kernel), extras, (n, w) => ctx.ws.findPart(n, w));
+  const { drawingsToPdf } = await import("../../pdf");
+  const blob = await drawingsToPdf(p.sheets, tr("Kontrolní náhled – {0}", d.name), ctx.host.fonts ? await ctx.host.fonts() : undefined);
+  const base = (cmd.name ?? `${d.name}`).replace(/\.pdf$/i, "");
+  const f: Out = { name: outFileName(`${base}_JEN-PRO-KONTROLU`, "nahled", ["pdf"]), mime: "application/pdf", data: new Uint8Array(await blob.arrayBuffer()), format: "pdf-check" };
+  if (!(await deliver(ctx, e, f, tr("kontrolní náhled, listů {0}", p.sheets.length), tr("PDF jen pro kontrolu – není pro výrobu"), cmd.deliver ?? "file", "note"))) return;
+  e.code("msg.note", { text: p.missing.length ? tr("díly bez platného výkresu ({0}): {1}", p.missing.length, p.missing.map((m) => `${m.name} – ${sheetStateText(m)}`).join("; ")) : tr("všechny vyráběné díly mají platný výkres") });
+}
 
 type OutSheet = number | string | "all" | "doc";
 type RunFile = { data: Uint8Array; format: OutDrawingFormat; sheet?: OutSheet };
@@ -421,6 +447,19 @@ async function zipFormat(data: Uint8Array): Promise<OutDrawingFormat> {
   throw new Error(tr("výkres ověřit výstup: ZIP neobsahuje listy výkresu (DXF / DWG / SVG) – „{0}“", first || "—"));
 }
 
+/** N20-03: 2D dokument – vytištěné PDF zpětným čtením, DXF / DWG zpětným otevřením (dřív příkaz 2D dokument odmítl) */
+async function draftOutCheckCmd(ctx: OpCtx, e: Emit, doc: string, model: import("../../draft/model").DraftModel, cmd: Extract<OutCmd, { kind: "outcheck" }>): Promise<void> {
+  const { lastPrint, verifyDraftPrint } = await import("../../w26pohyb/draft-outcheck");
+  const format = cmd.format ?? (cmd.file ? (cmd.file.split(".").pop()?.toLowerCase() as OutDrawingFormat) : "pdf");
+  if (format !== "pdf") throw new Error(tr("výkres ověřit výstup: u 2D dokumentu se ověřuje tisk PDF – 2d tisk, pak výkres ověřit výstup pdf (soubor DXF / DWG zkontroluje jeho otevření: --open soubor)"));
+  let src: { name: string; data: Uint8Array; req?: import("../../draft/layout/cmd-plot").PlotRequest } | null = cmd.file ? lastPrint(cmd.file) : lastPrint();
+  if (!src && cmd.file) src = await outCheckSource(ctx, cmd.file);
+  if (!src) throw new Error(tr("výkres ověřit výstup: z dokumentu „{0}“ se zatím nic nevytisklo – 2d tisk (nebo 2d export-pdf), pak výkres ověřit výstup pdf", doc));
+  const r = await verifyDraftPrint(model, src);
+  if (r.ok) e.code("drawing.output-verified", { args: [r.line], data: { format: "pdf" } });
+  else e.code("drawing.output-mismatch", { text: r.line });
+}
+
 /**
  * `výkres ověřit výstup [formát] [list N|vše|dokument] ["soubor"]` (R19): soubor exportu se přečte ZPĚT a porovná s listem;
  * bez souboru se list vyexportuje do paměti stejnou branou jako `výkres export` (rozdíl = ✗ drawing.output-mismatch).
@@ -428,6 +467,7 @@ async function zipFormat(data: Uint8Array): Promise<OutDrawingFormat> {
  */
 async function outCheckCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "outcheck" }>): Promise<void> {
   const d = runOf(ctx).doc;
+  if (d.kind === "draft" && d.draft) return draftOutCheckCmd(ctx, e, d.name, d.draft, cmd); // vlna 26 (N20-03)
   assertDrawable(d);
   const env: DrawEnv = { kernel: ctx.host.kernel, ws: ctx.ws, flat: ctx.host.ui?.bomFlat?.() ?? true, hooks: asmHooks(ctx), ...(ctx.host.fonts ? { fonts: ctx.host.fonts } : {}) };
   const src = cmd.file ? await outCheckSource(ctx, cmd.file) : null;
@@ -454,7 +494,7 @@ async function outCheckCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "ou
   if (sheets.length > 1) e.console(...sheets.map((x) => `  ${x.name}: ${countsLine([x])}`));
   if (gate.check.state === "mismatch") e.code("drawing.output-mismatch", { text: tr("výstup {0} neodpovídá listu (zpětné čtení): {1}", what, gate.check.errors.join("; ")) });
   else if (gate.check.state === "ok" && gate.state.state === "hotovo") {
-    // ✓ do protokolu i do konzole prohlížeče (výchozí protokol window.mncad.run ukazuje konzoli – výsledek kontroly v ní musí být)
+    // ✓ do protokolu i do konzole prohlížeče (výchozí protokol window.mcad.run ukazuje konzoli – výsledek kontroly v ní musí být)
     const line = src ? tr("{0}: {1}", src.name, gate.check.line) : gate.check.line;
     e.console(`✓ ${line}`);
     e.ok(line);
@@ -491,6 +531,7 @@ async function hostOpenPoints(ctx: OpCtx, d: CadDoc, ids: readonly string[]): Pr
     if (s?.issued && !sameModel(s.issued, mid)) out.push(tr("list „{0}“ byl vydán ze starší revize modelu – shoda modelu a výkresu neověřena (výkres vydat)", s.name));
   }
   out.push(...(await import("../../w25asm17/drawing-open")).asmDrawingOpenPoints(ctx.ws, docKeyOf(ctx), d)); // kolo 17 (asm, S17-02)
+  out.push(...refusedSheetPoints(ctx.ws, d, ids)); // AU26-03: zamítnutá změna listu v tomto běhu
   return out;
 }
 
@@ -502,7 +543,8 @@ async function exportedSheetIds(d: CadDoc, scope: number | string | "all" | "doc
   try {
     const { exportSheets } = await import("../../drawing-export");
     return exportSheets(d, scope).map((i) => list[i]?.id).filter((x): x is string => !!x);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "out.exportedSheetIds");
     return [];
   }
 }
@@ -518,7 +560,7 @@ async function exportSketch(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "s
 /* ───────────────────────── textový skript ───────────────────────── */
 
 /**
- * `export skript [cs|en|de] ["název"]` (vlna 17, doc-script.ts): dokument jako textové příkazy `<název>.mncad.txt`; čísla
+ * `export skript [cs|en|de] ["název"]` (vlna 17, doc-script.ts): dokument jako textové příkazy `<název>.mcad.txt`; čísla
  * vybraných hran a ploch ověří jádro hostitele podle otisků (doc-script-fresh.ts) – stejně v aplikaci i v CLI.
  */
 async function exportScript(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "script" }>): Promise<void> {
@@ -529,7 +571,7 @@ async function exportScript(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "s
   // doplňky razítka (kusovník a pozice sestavy) pro ověření upravených vygenerovaných pozic – jako příkazy výkresu (drawing-cmd.ts)
   const extras = (doc: CadDoc) => drawExtras(ctx.ws, k, doc, { ...asmHooks(ctx), flat: ctx.host.ui?.bomFlat?.() ?? true });
   const r = await scriptOfDocWith({ pickSigs: (before, f) => k.pickSigs(before, f), drawing: (doc, meta, o) => k.drawing(doc, meta, o), extras }, d, cmd.lang ? { lang: cmd.lang } : {});
-  const name = outFileName(cmd.name, plainName(d.name), ["mncad.txt", "txt"]);
+  const name = outFileName(cmd.name, plainName(d.name), ["mcad.txt", "txt"]);
   const data = new TextEncoder().encode(r.text);
   const f = await deliver(ctx, e, { name, mime: "text/plain", data, format: "script" }, tr("textový skript"), tr("textové příkazy, {0} řádků", r.stats.lines), cmd.deliver ?? "file");
   if (!f) return;
@@ -563,7 +605,10 @@ async function linkLines(ctx: OpCtx, l: LastLink, head: string, content?: ShareC
 }
 
 async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share" }>): Promise<void> {
-  const d = runOf(ctx).doc;
+  const all = runOf(ctx).doc;
+  const pick = cmd.pick ? await (await import("../../w28projekt/op")).pickedToShare(all, cmd.pick, !!cmd.agreed) : null;
+  for (const n of pick?.notes ?? []) e.code("share.picked", { text: n });
+  const d = pick?.doc ?? all;
   if (isEmptyDoc(d)) throw new Error(tr("Prázdný dokument nelze sdílet – nejdřív vytvořte nebo otevřete díl."));
   const view = cmd.view ?? "model";
   if (view === "drawing" && !d.drawings?.length) throw new Error(tr("sdílet výkres: dokument zatím nemá výkres – nejdřív „výkres A3 …“, nebo sdílejte model"));
@@ -589,7 +634,7 @@ async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share
   const content = shareContent(d);
   // snímek dokumentu v odkazu (R20): `odkaz`, `odkaz ověřit` a konec běhu ho porovnají s dokumentem
   const { shareSnap } = await import("../../share-stale");
-  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, snap: shareSnap(d), run: ctx.report, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) };
+  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, ...(pick ? {} : { snap: shareSnap(d) }), run: ctx.report, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) };
   rememberLink(l);
   // vlna 25 kolo 9 (msg): odkaz a zvolená platnost do zakázky – další proces je zná (w25msg/job-link.ts)
   (await import("../../w25msg/job-link")).rememberJobLink(ctx, { url: r.url, days: cmd.days === undefined ? SHARE_DEFAULT_DAYS : cmd.days, view, name: d.name });
@@ -755,7 +800,7 @@ export const outOp: OpHandler<"out"> = async (op, ctx) => {
   // doklad původu (vlna 25, A10): dokument se zakázkou se před výstupem přehraje, výstup pak nese štítek podle skutečnosti
   if (cmd.kind === "export" || cmd.kind === "drawing" || cmd.kind === "share") await (await import("../provenance-replay")).ensureForOutput(ctx);
   // posuvník stromu (kolo 18, rollback.ts): výstup z vráceného modelu nikdy tiše jako úplný – ⚠ out.rolled-back (předat = BLOKOVÁNO)
-  if ((cmd.kind === "export" && cmd.format !== "mncad") || cmd.kind === "drawing" || cmd.kind === "share") {
+  if ((cmd.kind === "export" && cmd.format !== "mcad") || cmd.kind === "drawing" || cmd.kind === "share") {
     const roll = rollText(runOf(ctx).doc);
     if (roll && (runOf(ctx).doc.kind ?? "part") === "part") coded(ctx, "out.rolled-back", { args: [roll, cmd.kind === "export" ? cmd.format.toUpperCase() : cmd.kind === "drawing" ? tr("výkres {0}", cmd.format.toUpperCase()) : tr("odkaz")] });
   }
@@ -764,18 +809,33 @@ export const outOp: OpHandler<"out"> = async (op, ctx) => {
     case "exports":
     case "outputs":
     case "recompute":
+    case "family": // rodina souborů (R26-07)
     case "partDrawings": // výkresy dílů (bod 19, kolo 7)
       return outputsCmd(ctx, cmd);
     case "save":
       return saveProject(ctx, e, cmd, tr("uloženo"));
-    case "export":
-      return export3d(ctx, e, cmd);
+    case "export": {
+      if (!cmd.part) return export3d(ctx, e, cmd);
+      // jen jedna komponenta sestavy (vlna 26, B5): vlastní dokument i klíč výsledků, sestava a její záznamy beze změny
+      const d = runOf(ctx).doc;
+      if (d.kind !== "assembly") throw new Error(tr("export podsestavy: otevřený dokument „{0}“ není sestava – celý model exportuje „export {1}“", d.name, cmd.format));
+      const c = findComp(d, cmd.part);
+      const sub: OpCtx = { ...ctx, run: { ...runOf(ctx), doc: { ...componentDoc(c), name: c.name }, openNew: true, tabbed: false, docId: `${docKeyOf(ctx)}:${c.id}` } as OpCtx["run"] };
+      return export3d(sub, emitter(sub), cmd);
+    }
     case "drawing":
       return exportDrawingCmd(ctx, e, cmd);
+    case "checkPreview":
+      return checkPreviewCmd(ctx, e, cmd);
     case "sketch":
       return exportSketch(ctx, e, cmd);
     case "share":
       return shareCmd(ctx, e, cmd);
+    case "project": {
+      const { projectCmd } = await import("../../w28projekt/op");
+      const say = (level: "error" | "warn") => (text: string) => e.code(level === "error" ? "out.check-failed" : "drawing.warning", { text, level });
+      return projectCmd(ctx, cmd, { console: (l) => e.console(l), item: (p) => void ctx.report.measure(ctx.line, "project", p, { doc: runOf(ctx).doc.name }), ok: (t) => e.ok(t), warn: say("warn"), error: say("error"), deliver: (f, what) => deliver(ctx, e, { ...f, format: f.format as Out["format"] }, what, "ZIP", "file") });
+    }
     case "script":
       return exportScript(ctx, e, cmd);
     case "link":

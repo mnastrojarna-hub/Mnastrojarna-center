@@ -4,10 +4,13 @@
  * popisy děr pod stálým úhlem 45°. Žádný text nesmí překrýt jiný text, obrys pohledu, izometrii ani razítko
  * a žádná čára kóty nesmí přeškrtnout text – co se čistě umístit nedá, se vynechá a nahlásí.
  */
+import { ringArcDirs, tipOnRing } from "./w28motor/ring-tip";
 import { annotationGeometry, annToSheet, dimLabel, sheetToAnn, type DrawingResult, type PlacedView } from "./drawing";
-import { boxesOverlap, calloutLines, calloutTexts, CALLOUT_SIZE, symbolsAsGeometry, textBox, textWidth, type Box } from "./drawing-symbols";
+import { boxesOverlap, calloutLines, calloutTexts, symbolsAsGeometry, textBox, textWidth, type Box } from "./drawing-symbols";
 import type { DrawingAnnotation, Vec2 } from "./types";
 import { ordinateGeom, spreadOrdinates } from "./drawing-ordinate";
+import { dimTextSize, setDimLook } from "./w27vykres/dim-look";
+import { rowScale } from "./w27vykres/rows-outside";
 import { onEdgeCorridor } from "./w25drw/overall-corridor"; // vlna 25 kolo 11 (drw): místo pro celkové kóty
 
 export type Side = "top" | "bottom" | "left" | "right";
@@ -18,6 +21,10 @@ type NewAnn = DrawingAnnotation extends infer T ? (T extends unknown ? Omit<T, "
 export type LinReq = { key: string; view: string; dir: "h" | "v"; a: Vec2; b: Vec2; sides: Side[]; prefix?: string; suffix?: string; text?: string; minRow?: number };
 /** požadavek na popis s odkazem: šipka v `tip` (souřadnice pohledu) */
 export type CallReq = {
+  /** týž popis podruhé – stejné díry z protějšího čela v pohledu z jejich strany (vlna 27) */
+  opp?: boolean;
+  /** týž text smí mít i jiný popis (stejné díry na druhé roztečné kružnici) */
+  own?: boolean;
   key: string;
   view: string;
   tip: Vec2;
@@ -34,7 +41,6 @@ export type CallReq = {
 
 export const ROW0 = 8;
 export const ROW_STEP = 7;
-const DIM_SIZE = 3.5;
 const MAX_ROWS = 7;
 
 const rectOf = (v: PlacedView): Box => ({ x0: v.px, y0: v.py, x1: v.px + v.w * v.s, y1: v.py + v.h * v.s });
@@ -90,17 +96,23 @@ export class DimLayout {
   /** vlna 25 kolo 11 (drw): popisy nejdřív mimo prodloužení hran pohledu (vynášecí čáry celkových kót) – w25drw/overall-corridor.ts */
   corridors = false;
 
-  constructor(d: Pick<DrawingResult, "views" | "sheet" | "texts" | "polys"> & Partial<Pick<DrawingResult, "titleBlock">>) {
+  constructor(d: Pick<DrawingResult, "views" | "sheet" | "texts" | "polys"> & Partial<Pick<DrawingResult, "titleBlock" | "extraViews" | "dimLook">>) {
+    if (d.dimLook !== undefined) setDimLook(d.dimLook);
     this.views = d.views;
     this.rects = d.views.map(rectOf);
     // izometrie (tenké čáry) a razítko jako překážky
-    const thin = d.polys.filter((p) => p.layer === "thin").flatMap((p) => p.pts);
+    const thin = d.polys.filter((p) => p.layer === "thin" && !p.width /* čáry závitu patří k pohledu */).flatMap((p) => p.pts);
     if (thin.length) this.rects.push({ x0: Math.min(...thin.map((p) => p[0])), y0: Math.min(...thin.map((p) => p[1])), x1: Math.max(...thin.map((p) => p[0])), y1: Math.max(...thin.map((p) => p[1])) });
     const W = d.sheet.w;
     const H = d.sheet.h;
     this.rects.push(titleBlockBox(d.titleBlock, W, H));
     for (const t of d.texts) this.boxes.push(textBox(t));
-    for (const p of d.polys) if (p.layer === "center" && !p.fill && !p.img) for (let i = 0; i + 1 < p.pts.length; i++) this.axes.push([p.pts[i], p.pts[i + 1]]);
+    // průřez sklopený do pohledu (ISO 128-3): kóta nepatří přes jeho šrafy
+    for (const x of d.extraViews ?? []) if (x.form === "revolved") this.boxes.push({ x0: x.x, y0: x.y, x1: x.x + x.w, y1: x.y + x.h });
+    // čára řezu A–A (vlna 26): text kóty přes její silný konec je nečitelný stejně jako přes osu
+    for (const p of d.polys) if ((p.layer === "center" || p.layer === "cut") && !p.fill && !p.img) for (let i = 0; i + 1 < p.pts.length; i++) this.axes.push([p.pts[i], p.pts[i + 1]]);
+    // vlna 27: hodnota kóty nepatří na centrovací značku rámu (ISO 5457)
+    this.axes.push([[0, H / 2], [25, H / 2]], [[W - 15, H / 2], [W, H / 2]], [[W / 2, 0], [W / 2, 15]], [[W / 2, H - 15], [W / 2, H]]);
     this.area = { x0: 21, y0: 11, x1: W - 11, y1: H - 11 };
   }
 
@@ -137,20 +149,20 @@ export class DimLayout {
     if (!r) return null;
     const A = this.S(req.view, req.a);
     const B = this.S(req.view, req.b);
-    const dist = ROW0 + ROW_STEP * row;
+    const dist = (ROW0 + ROW_STEP * row) * rowScale();
     if (req.dir === "h") {
       if (side !== "top" && side !== "bottom") return null;
       const y = side === "bottom" ? r.y1 + dist : r.y0 - dist;
       const A2: Vec2 = [A[0], y];
       const B2: Vec2 = [B[0], y];
-      const text = textBox({ x: (A[0] + B[0]) / 2, y: y - 1.2, s: label, size: DIM_SIZE, anchor: "middle" });
+      const text = textBox({ x: (A[0] + B[0]) / 2, y: y - 1.2, s: label, size: dimTextSize(), anchor: "middle" });
       return { offset: y - A[1], text, segs: [[A, A2], [B, B2], [A2, B2]] };
     }
     if (side !== "left" && side !== "right") return null;
     const x = side === "right" ? r.x1 + dist : r.x0 - dist;
     const A2: Vec2 = [x, A[1]];
     const B2: Vec2 = [x, B[1]];
-    const text = textBox({ x: x - 1.2, y: (A[1] + B[1]) / 2, s: label, size: DIM_SIZE, anchor: "middle", rotate: -90 });
+    const text = textBox({ x: x - 1.2, y: (A[1] + B[1]) / 2, s: label, size: dimTextSize(), anchor: "middle", rotate: -90 });
     return { offset: x - A[0], text, segs: [[A, A2], [B, B2], [A2, B2]] };
   }
 
@@ -205,7 +217,7 @@ export class DimLayout {
     for (const side of req.sides) {
       if ((req.dir === "h") !== (side === "top" || side === "bottom")) continue;
       for (let row = 0; row < MAX_ROWS; row++) {
-        const dist = ROW0 + ROW_STEP * row;
+        const dist = (ROW0 + ROW_STEP * row) * rowScale();
         const rowC = side === "bottom" ? r.y1 + dist : side === "top" ? r.y0 - dist : side === "left" ? r.x0 - dist : r.x1 + dist;
         // bod každé hodnoty nejblíž řadě (nejkratší vynášecí čára)
         const reps = vals.map((x) => x.pts.reduce((m, p) => (Math.abs(this.S(req.view, p)[across] - rowC) < Math.abs(this.S(req.view, m)[across] - rowC) ? p : m)));
@@ -265,30 +277,48 @@ export class DimLayout {
       [-s2, -s2],
       [s2, s2],
       [-s2, s2],
+      // vlna 26 (B6): strmější a plošší odkaz jen, když 45° vede přes jinou díru nebo roh obrysu
+      ...[[0.5, 0.866], [0.866, 0.5]].flatMap(([x, y]): Vec2[] => [[x, -y], [-x, -y], [x, y], [-x, y]]),
     ];
+    const circles = (view.ents ?? []).filter((e): e is Extract<typeof e, { t: "arc" }> => e.t === "arc" && !e.hidden && Math.abs(e.da) > 5).map((e) => ({ c: this.S(req.view, e.c), r: e.r * view.s }));
+    const corners: Vec2[] = [[r.x0, r.y0], [r.x1, r.y0], [r.x0, r.y1], [r.x1, r.y1]];
+    /** odkaz přes jinou díru / roh obrysu – čte se jako popis té druhé díry */
+    const across = (C: Vec2, T: Vec2, u: Vec2, exit: number): number => {
+      const near = (q: Vec2) => {
+        const t = Math.max(0, Math.min(exit + 5, (q[0] - T[0]) * u[0] + (q[1] - T[1]) * u[1]));
+        return Math.hypot(q[0] - T[0] - u[0] * t, q[1] - T[1] - u[1] * t);
+      };
+      return 80 * circles.filter((k) => Math.hypot(k.c[0] - C[0], k.c[1] - C[1]) > 0.3 && Math.hypot(k.c[0] - C[0], k.c[1] - C[1]) > k.r && near(k.c) < k.r + 0.8).length + (corners.some((q) => near(q) < 3) ? 40 : 0);
+    };
     const lines = calloutLines({ lines: req.lines });
-    const w = Math.max(6, ...lines.map((l) => textWidth(l, CALLOUT_SIZE))) + 2;
+    const w = Math.max(6, ...lines.map((l) => textWidth(l, dimTextSize()))) + 2;
     const rings = req.rings?.length ? req.rings : req.ring ? [req.ring] : [{ c: req.tip, r: 0 }];
     // kandidáti: kružnice × směr, seřazení podle preferovaného směru a délky odkazu
-    const cands: { T: Vec2; tip: Vec2; u: Vec2; exit: number; score: number }[] = [];
+    const cands: { T: Vec2; tip: Vec2; u: Vec2; exit: number; score: number; over: boolean }[] = [];
     for (const ring of rings) {
       const C = this.S(req.view, ring.c);
       const want: Vec2 = req.prefer ?? [C[0] - cx || 1, C[1] - cy || -1];
       const wl = Math.hypot(want[0], want[1]) || 1;
-      for (const u of dirs) {
+      // šipka jen na nakreslenou hranu, ne do výřezu, který kružnici přerušuje
+      const real = dirs.filter((u) => tipOnRing(view.ents, ring, u, 1 / view.s));
+      for (const u of real.length ? real : [...ringArcDirs(view.ents, ring), ...dirs]) {
         const T: Vec2 = [C[0] + u[0] * ring.r * view.s, C[1] + u[1] * ring.r * view.s];
         const tx = u[0] > 0 ? (r.x1 - T[0]) / u[0] : (r.x0 - T[0]) / u[0];
         const ty = u[1] > 0 ? (r.y1 - T[1]) / u[1] : (r.y0 - T[1]) / u[1];
         const exit = Math.max(0, Math.min(tx, ty));
         const align = (u[0] * want[0] + u[1] * want[1]) / wl;
         const tip: Vec2 = [ring.c[0] + u[0] * ring.r, ring.c[1] + u[1] * ring.r];
-        cands.push({ T, tip, u, exit, score: exit - 25 * align });
+        const over = across(C, T, u, exit);
+        cands.push({ T, tip, u, exit, over: over >= 80, score: exit - 25 * align + over + (Math.abs(Math.abs(u[0]) - s2) > 1e-6 ? 12 : 0) });
       }
     }
     cands.sort((a, b) => a.score - b.score);
+    // odkaz přes jinou díru až tehdy, když se popis nikam jinam nevejde (B6)
+    for (const strict of cands.some((q) => q.over) ? [true, false] : [false])
     for (const keepClear of this.corridors ? [true, false] : [false])
     for (const extra of [5, 8, 12, 16, 21, 27, 34]) {
-      for (const { T, tip, u, exit } of cands) {
+      for (const { T, tip, u, exit, over } of cands) {
+        if (strict && over) continue;
         const K: Vec2 = [T[0] + u[0] * (exit + extra), T[1] + u[1] * (exit + extra)];
         const right = u[0] >= 0;
         const texts = calloutTexts(K, lines, right).map((t) => textBox(t));

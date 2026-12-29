@@ -4,7 +4,10 @@ import { MATERIALS } from "@/lib/mesh-metrics";
 import { runOf } from "../run-doc";
 import { coded, say, type OpHandler } from "./util";
 import { supplyWord } from "../../bom-model";
-import { designationNote } from "../../material-designation";
+import { designationNote, materialOpen, materialOpenLine, noteText, withClass } from "../../material-designation";
+import { massSaid } from "../../agent-mass";
+import { withMass } from "../../mass-model";
+import { fmt } from "../../agent-asm";
 import { classifyNote, docNameIssue, titleDataLabel, titleHint } from "../../drawing-notes-rules";
 import { scopedError, scopedText } from "../codes";
 
@@ -18,11 +21,21 @@ export const metaOp: OpHandler<"meta"> = async (op, ctx) => {
     void _s;
     r.doc = sp ? { ...rest, supply: sp } : rest;
     r.changed = true;
-    const extra = sp ? [sp.catalog ? tr("katalog „{0}“", sp.catalog) : "", sp.vendor ? tr("výrobce „{0}“", sp.vendor) : "", sp.size ? tr("rozměr „{0}“", sp.size) : "", sp.grade ? tr("třída „{0}“", sp.grade) : ""].filter(Boolean) : [];
+    const extra = sp ? [sp.catalog ? tr("katalog „{0}“", sp.catalog) : "", sp.vendor ? tr("výrobce „{0}“", sp.vendor) : "", sp.size ? tr("rozměr „{0}“", sp.size) : "", sp.grade ? tr("třída „{0}“", sp.grade) : "", sp.rev ? tr("revize modelu „{0}“", sp.rev) : "", sp.link ? tr("odkaz „{0}“", sp.link) : ""].filter(Boolean) : [];
     say(ctx, sp?.kind ? tr("✓ druh dílu „{0}“: {1}{2}", r.doc.name, supplyWord(sp.kind), extra.length ? ` · ${extra.join(" · ")}` : "") : tr("✓ druh dílu „{0}“: výchozí podle původu", r.doc.name));
     return;
   }
-  const { supply: _ignored, ...patch } = op.patch;
+  if (op.patch.density !== undefined || op.patch.massEach !== undefined) {
+    if (r.doc.kind === "assembly") throw new Error(tr("hustota a hmotnost: v sestavě se zadávají komponentě – sestava komponenta \"…\" hustota 0,6 nebo hmotnost 3,25"));
+    r.doc = withMass(r.doc, op.patch);
+    r.changed = true;
+    for (const f of ["density", "massEach"] as const) if (op.patch[f] !== undefined) say(ctx, tr("✓ díl „{0}“: {1}", r.doc.name, massSaid(f, op.patch[f]!, (n) => fmt(n, 6))));
+    if (r.doc.massEach && op.patch.density) say(ctx, tr("→ hmotnost kusu {0} kg zadaná ručně má přednost před hustotou; zrušíš ji: hmotnost auto", fmt(r.doc.massEach, 6)));
+    return;
+  }
+  const { supply: _ignored, density: _d, massEach: _m, ...patch } = op.patch;
+  void _d;
+  void _m;
   void _ignored;
   // D3 / D5: označení materiálu s dalšími údaji razítka („1.2379 kalený na 58-60 HRC“) se rozdělí – materiál do modelu,
   // tvrdost / tepelné zpracování … do razítka všech listů (ℹ); bez výkresu ✗ s radou (razítko ještě není kam zapsat)
@@ -45,6 +58,10 @@ export const metaOp: OpHandler<"meta"> = async (op, ctx) => {
     }
   }
   r.doc = { ...r.doc, ...patch, ...(patch.materialName !== undefined ? { materialBy: "agent" as const } : {}), ...(patch.name !== undefined ? { nameBy: "agent" as const } : {}) };
+  // platí poslední zadání: třída (i z označení) zruší vlastní hustotu; u nepoznaného označení se zvolená třída zapíše jako hustota
+  const ownRho = r.doc.density;
+  if (patch.material !== undefined) r.doc = patch.materialName === undefined ? withClass(r.doc, patch.material) : withMass(r.doc, { density: null });
+  if (ownRho && ownRho !== r.doc.density) say(ctx, tr("→ vlastní hustota {0} g/cm³ zrušena – platí třída materiálu", fmt(ownRho, 6)));
   if (moved.length) coded(ctx, "drawing.note-to-title", { text: scopedText("drawing.note-to-title", tr("materiál"), tr("„{0}“ → materiál „{1}“, {2} (údaje razítka se do označení materiálu nepíšou)", op.patch.materialName ?? "", patch.materialName ?? "", moved.join(", "))) });
   const nameBad = typeof patch.name === "string" ? docNameIssue(patch.name) : null;
   if (nameBad) coded(ctx, nameBad.code, { text: scopedText(nameBad.code, tr("název dílu"), nameBad.text) });
@@ -59,6 +76,13 @@ export const metaOp: OpHandler<"meta"> = async (op, ctx) => {
       // označení s rozpoznanou třídou: hustota podle třídy (EN AW-6082 → hliník) – ℹ material.class (5.2 č. 37)
       say(ctx, tr("✓ materiál „{0}“ = označení do razítka, třída „{1}“ ({2} g/cm³)", patch.materialName, cls.label, cls.density));
       coded(ctx, note.code, { args: note.args });
+    } else if (materialOpen(patch.materialName)) {
+      say(ctx, materialOpenLine()); // Q26-14d: „?“ = otevřená otázka, ne označení – bez ⚠ o hustotě
+    } else if (note && d.density) {
+      say(ctx, tr("✓ materiál „{0}“ = označení do razítka, vlastní hustota {1} g/cm³ zůstává", patch.materialName, fmt(d.density, 6)));
+    } else if (note?.unknown) {
+      say(ctx, tr("→ materiál „{0}“ uložen jako označení do razítka – hustotu z něj program nezná", patch.materialName));
+      coded(ctx, note.code, { args: note.args, text: noteText(note) });
     } else if (note) {
       // jen označení: hustota zůstane podle dosavadní třídy – PŘEDPOKLAD, ne ověřený výsledek: → (ℹ msg.note) + ⚠ (nikdy ✓ vedle ⚠,
       // vlna 22 kolo 6); hmotnost v měření, kusovníku i razítku z ní (5.2 č. 37)

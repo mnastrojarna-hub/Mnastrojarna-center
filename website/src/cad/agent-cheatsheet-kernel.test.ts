@@ -63,7 +63,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
         expect(eq.filter((l) => / drawing /.test(l)).join("\n")).toMatch(/ sheet=2\/2 /);
         // soubory: PDF výkresu, projekt, STEP se zpětnou kontrolou, textový skript, DWG 2D výkresu
         const files = [...host.files.files.values()].map((x) => x.file.format).sort();
-        expect(files).toEqual(["dwg", "mncad", "pdf", "script", "step"]);
+        expect(files).toEqual(["dwg", "mcad", "pdf", "script", "step"]);
         // hledání v nápovědě z taháku vrací výsledky
         expect(eq.filter((l) => / help hits=[1-8]/.test(l)).length).toBeGreaterThanOrEqual(2);
         // odkaz ke sdílení: řádek `= L<n> link` je v každém jazyce, url nese model; délka url / bytes / chars závisí na
@@ -71,8 +71,10 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
         const links = eq.filter((l) => / link /.test(l));
         expect(links.length).toBeGreaterThanOrEqual(1);
         for (const l of links) expect(l).toMatch(/ url=\/cad#s=\S+ mode=link .* bytes=[1-9]\d* chars=[1-9]\d* .*features=\d+/);
+        // platnost odkazu jako počet dní od dne běhu – jazyky počítané přes půlnoc by se jinak lišily o den
+        const runDay = Date.parse(new Date().toISOString().slice(0, 10));
         /** jen tyto tři délkové údaje se nahradí – vše ostatní na řádku (mode, exp, view, pw, content, comp, parts, sheets, files, features) se porovnává */
-        const linkNorm = (l: string) => (/ link /.test(l) ? l.replace(/ url=\S+/, " url=…").replace(/ bytes=\d+/, " bytes=…").replace(/ chars=\d+/, " chars=…") : l);
+        const linkNorm = (l: string) => (/ link /.test(l) ? l.replace(/ url=\S+/, " url=…").replace(/ bytes=\d+/, " bytes=…").replace(/ chars=\d+/, " chars=…").replace(/ exp=(\d{4}-\d\d-\d\d)/, (_m, d: string) => ` exp=+${(Date.parse(d) - runDay) / 86_400_000}d`) : l);
         // souhrn nezávislý na jazyce: strojové řádky výpisů bez názvů a bez nápovědy, soubory, počet ✓
         // `groups=<n>:<osy>:<jméno>` (kolo 7, bod 15) nese jméno vedoucí komponenty – v taháku je jazykové (Čep / Pin / Stift)
         const groupsNorm = (l: string) => l.replace(/ groups=\S+/, (g) => g.replace(/:[^:,]+(?=,|$)/g, ":…"));
@@ -92,7 +94,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
 
   /** kolo 16 (CLI16-06): ukázka „zpět“ z taháku vypadla (zpět vrací celý běh, agenta mátla)
    *  ukázky za „Jinde:“ podle pořadí v taháku (stejné ve všech jazycích) – kontext česky (engine čte cs / en / de v každém běhu) */
-  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, treeEnd: 8, contact: 9, weld: 10, rotary: 11, drawingBom: 12, shareDays: 13, stepLink: 14, compare: 15, reference: 16, refInventory: 17, refControl: 18, refItem: 19, refPos: 20, refCheck: 21, refSheets: 22 } as const;
+  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, develop: 8, treeEnd: 9, contact: 10, weld: 11, rotary: 12, drawingBom: 13, shareDays: 14, stepLink: 15, openDwg: 16, compare: 17, reference: 18, refInventory: 19, refControl: 20, refItem: 21, refPos: 22, refCheck: 23, refSheets: 24 } as const;
 
   it.each(LANGS)(
     "%s: samostatné ukázky za „Jinde:“ fungují ve svém kontextu",
@@ -114,6 +116,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
         e[SAMPLE.treeEnd], // kolo 18: posuvník stromu na konci = ℹ, žádná změna
         'nový díl "Pružina"',
         e[SAMPLE.spring],
+        e[SAMPLE.develop], // vlna 27: výpis stáčených tvarů
         'nový díl "Deska"',
         "kvádr 100 60 12",
         "díra 21 hloubka 8 dno ploché v 25 30",
@@ -143,7 +146,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
       }
       // mimo zkoušku zůstávají jen ukázky, které potřebují něco mimo engine: úložiště odkazů
       // na síti a vstupní soubory zákazníka – jejich zápis hlídá rozbor (agent-cheatsheet.test.ts)
-      const outside = [SAMPLE.shareDays, SAMPLE.stepLink, SAMPLE.compare, SAMPLE.reference, SAMPLE.refInventory, SAMPLE.refControl, SAMPLE.refItem, SAMPLE.refCheck];
+      const outside = [SAMPLE.shareDays, SAMPLE.stepLink, SAMPLE.openDwg, SAMPLE.compare, SAMPLE.reference, SAMPLE.refInventory, SAMPLE.refControl, SAMPLE.refItem, SAMPLE.refCheck];
       expect(outside.map((i) => typeof e[i])).toEqual(Array(outside.length).fill("string"));
     },
     240_000,

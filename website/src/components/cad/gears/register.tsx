@@ -5,7 +5,7 @@
  * úprav všech 14 prvků `gear.*` = TATÁŽ tabulka jako v průvodci (vstupy, hlášky u řádků, spočtené řádky, náhled) – změna
  * z nebo m v historii kolo přestaví. Poloha odkazem a směr osy odkazem (hrana, plocha…) se zadávají jako u ostatních prvků.
  *
- * Bez okna (textový běh `akce gear.wizard`, `window.mncad.action`) akce průvodce nic neotevírá – vypíše do protokolu,
+ * Bez okna (textový běh `akce gear.wizard`, `window.mcad.action`) akce průvodce nic neotevírá – vypíše do protokolu,
  * jak kolo zadat textem (zachytávací API nemá `runText`).
  */
 import { useMemo } from "react";

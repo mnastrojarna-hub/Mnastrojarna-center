@@ -371,7 +371,7 @@ export function asciiPart(s: string | null | undefined, max = 60): string {
     .replace(/[._-]+$/g, "");
 }
 
-/** „FV-2026-012_Strojmetal_a.s.pdf" (přípona podle souboru). */
+/** „FV-2026-012_Fiktometal_a.s.pdf" (přípona podle souboru). */
 export function invoiceEntryName(it: Pick<IssuedInvoice, "number" | "customer">, ext = "pdf"): string {
   const num = asciiPart(it.number, 60) || "faktura";
   const cust = asciiPart(it.customer?.name, 40);

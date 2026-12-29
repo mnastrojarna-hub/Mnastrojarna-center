@@ -4,7 +4,7 @@
  *
  * Přesný scénář protokolu: R = dokument s prvkem uloženým z ručního rozhraní (myš), T = tentýž dokument bez posledního
  * prvku + textový příkaz `prvek …` z protokolu; po každém `stav` a `kontrola přesně`. Běh jde stejným enginem jako CLI
- * mncad (skutečné jádro v procesu). Kontrola z přesné kontroly: platnost (vcheck=exact), objem > 0, počet těles.
+ * mcad (skutečné jádro v procesu). Kontrola z přesné kontroly: platnost (vcheck=exact), objem > 0, počet těles.
  * Dokumenty mají neutrální názvy, geometrie je ze vstupů protokolu (neutrální zkušební díly auditu).
  */
 import { beforeAll, describe, expect, it } from "vitest";

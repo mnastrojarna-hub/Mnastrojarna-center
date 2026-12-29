@@ -3,22 +3,24 @@
  *
  * 1. `globalThis.location = { origin, pathname: "/cad", href, protocol, host }` (origin = základ sdílení, výchozí
  *    https://www.mnastrojarna.cz) – `share.ts` z něj odvodí úložiště krátkých odkazů jako v prohlížeči. S `--share-store
- *    <URL>` (bez `MNCAD_ORIGIN`) je stránkou odkazu web úložiště: `https://h/cad/share/` → `https://h/cad#q=…`, protože
+ *    <URL>` (bez `MCAD_ORIGIN`) je stránkou odkazu web úložiště: `https://h/cad/share/` → `https://h/cad#q=…`, protože
  *    prohlížeč hledá obsah odkazu `#q=` v `<origin stránky>/cad/share/` (`selfStoreBase`).
  * 2. obal `fetch`: `/fonts/*` a `<origin>/fonts/*` čte ze složky písem vedle svazku (`pdf.ts`, `build.ts`,
- *    `feat/refs-more.ts`, `ext/advanced.ts`); vše ostatní jde na síť s hlavičkou `User-Agent: mncad/<verze>`.
+ *    `feat/refs-more.ts`, `ext/advanced.ts`); vše ostatní jde na síť s hlavičkou `User-Agent: mcad/<verze>`.
+ *    `/cad/ukazky/*` (velké ukázky) čte ze souboru vedle programu, jinak z webu.
  * 3. paměť vlákna: velikost haldy WASM (háček `WebAssembly.Memory.prototype.grow` → sdílená paměť hlídače) a vzorek paměti.
  *
  * Jádro samo je od balíku B1 in-process klient `makeKernelClient(inProcessTransport())` (kernel-client.ts,
  * kernel-inprocess.ts) – žádný falešný `self` ani worker.
  *
  * Nic dalšího se nepředstírá: `Worker`, `document` a `window` zůstávají nedefinované – co je potřebuje, skončí řádnou
- * chybou (smoke test příkladů v `mncad selftest`). Shim se instaluje jen ve vlákně běhu, nikdy v hlavním vlákně.
+ * chybou (smoke test příkladů v `mcad selftest`). Shim se instaluje jen ve vlákně běhu, nikdy v hlavním vlákně.
  */
 import fs from "node:fs";
 import path from "node:path";
 import * as r from "replicad";
 import { tr } from "../i18n";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const DEFAULT_ORIGIN = "https://www.mnastrojarna.cz";
 
@@ -41,7 +43,8 @@ export function sharePageFor(store: string | undefined): { origin: string; pathn
     const u = new URL(store);
     const m = /^(.*\/cad)\/share\/?$/i.exec(u.pathname);
     return { origin: u.origin, pathname: m ? m[1] : "/cad" };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "node-shims.sharePageFor");
     return null;
   }
 }
@@ -71,7 +74,7 @@ export type InstalledShims = {
   origin: string;
   fontsDir: string | null;
   fontsRead: string[];
-  /** stránka dlouhého odkazu (`#s=`): `MNCAD_ORIGIN` / výchozí web CADu – nikdy web úložiště z `--share-store` (bod 16) */
+  /** stránka dlouhého odkazu (`#s=`): `MCAD_ORIGIN` / výchozí web CADu – nikdy web úložiště z `--share-store` (bod 16) */
   linkPage: string;
   restore(): void;
 };
@@ -87,7 +90,7 @@ export function installNodeShims(o: ShimOptions): InstalledShims {
   const fontsRead: string[] = [];
   Object.defineProperty(globalThis, "location", { value: Object.freeze(loc), configurable: true, writable: false, enumerable: true });
   if (o.shareStore !== undefined) process.env.NEXT_PUBLIC_CAD_SHARE_SELF = o.shareStore;
-  const ua = `mncad/${o.version}`;
+  const ua = `mcad/${o.version}`;
   const wrapped = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const font = fontNameOf(url, loc.origin);
@@ -96,6 +99,12 @@ export function installNodeShims(o: ShimOptions): InstalledShims {
       if (!file || !fs.existsSync(file)) return new Response(tr("písmo „{0}“ není ve složce písem", font), { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
       fontsRead.push(font);
       return new Response(new Uint8Array(fs.readFileSync(file)), { status: 200, headers: { "content-type": "font/ttf" } });
+    }
+    // vlna 27 (UK27): velké ukázky nejsou v balíčku npm – kopie vedle programu (web, repozitář), jinak soubor z webu
+    const ex = /^\/cad\/ukazky\/([\w-]+\.mnu)$/.exec(url)?.[1];
+    if (ex) {
+      const near = o.fontsDir ? [path.join(o.fontsDir, "../../../ukazky", ex), path.join(o.fontsDir, "../cad/ukazky", ex)].find((f) => fs.existsSync(f)) : undefined;
+      return near ? new Response(new Uint8Array(fs.readFileSync(near)), { status: 200 }) : prevFetch(`${DEFAULT_ORIGIN}${url}`, { ...init, headers: { "user-agent": ua } });
     }
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     if (!headers.has("user-agent")) headers.set("user-agent", ua);
@@ -126,7 +135,8 @@ export function wasmHeapMB(): number {
     const oc = r.getOC() as unknown as { HEAPU8?: Uint8Array; wasmMemory?: { buffer: ArrayBuffer } } | undefined;
     const bytes = oc?.HEAPU8?.length ?? oc?.wasmMemory?.buffer.byteLength ?? 0;
     return bytes / 1048576;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "node-shims.wasmHeapMB");
     return 0;
   }
 }
@@ -134,21 +144,22 @@ export function wasmHeapMB(): number {
 /**
  * Háček zvětšení haldy WASM: emscripten zvětšuje paměť z JS (`wasmMemory.grow`) i uprostřed jednoho dlouhého volání
  * OCCT, kdy vlákno běhu nemůže poslat zprávu. Háček zapíše novou velikost (MB) do sdílené paměti `sab[0]`; hlídač
- * v hlavním vlákně ji čte každých 200 ms a při překročení `--max-mem` vlákno ukončí (`run.memory`) – i v `mncad serve`,
+ * v hlavním vlákně ji čte každých 200 ms a při překročení `--max-mem` vlákno ukončí (`run.memory`) – i v `mcad serve`,
  * kde RSS procesu sdílí víc vláken. Musí se nainstalovat před načtením jádra.
  */
 export function installWasmGrowHook(sab: SharedArrayBuffer | undefined): void {
   if (!sab) return;
   const view = new Int32Array(sab);
-  const proto = WebAssembly.Memory.prototype as WebAssembly.Memory & { __mncadGrow?: boolean };
-  if (proto.__mncadGrow) return;
+  const proto = WebAssembly.Memory.prototype as WebAssembly.Memory & { __mcadGrow?: boolean };
+  if (proto.__mcadGrow) return;
   const orig = proto.grow;
-  Object.defineProperty(proto, "__mncadGrow", { value: true });
+  Object.defineProperty(proto, "__mcadGrow", { value: true });
   proto.grow = function (this: WebAssembly.Memory, delta: number) {
     const r = orig.call(this, delta);
     try {
       storeMax(view, Math.ceil(this.buffer.byteLength / 1048576));
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "node-shims.installWasmGrowHook");
       /* sdílená paměť nedostupná */
     }
     return r;

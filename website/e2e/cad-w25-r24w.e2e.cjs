@@ -5,7 +5,7 @@
 //    název „Check fixture B“ a poznámky „Deburr and clean“, „Verify flatness with surface plate“ ✗ nedají.
 // Syntetická geometrie, neutrální názvy, žádná síť mimo místní server. Spuštění:
 //   E2E_BASE=http://localhost:4001 node e2e/cad-w25-r24w.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -24,9 +24,9 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
 
   // ── veřejné soubory (stejný server) ──
   const get = async (rel) => { const r = await p.request.get(BASE + rel); return { st: r.status(), t: await r.text() }; };
-  const guard = await get('/cad/agent-kit/claude/hooks/mncad-guard.mjs');
+  const guard = await get('/cad/agent-kit/claude/hooks/mcad-guard.mjs');
   ok(guard.st === 200 && /ownNoteVerdict/.test(guard.t), 'kit: hák PreToolUse – vlastní poznámka agenta (echo > poznamka.txt)');
-  const skill = await get('/cad/agent-kit/claude/skills/mncad/SKILL.md');
+  const skill = await get('/cad/agent-kit/claude/skills/mcad/SKILL.md');
   ok(skill.st === 200 && /heuristická vrstva/.test(skill.t) && /r24\.suspect/.test(skill.t) && /87–92 %/.test(skill.t) && /poznamka\.txt/.test(skill.t), 'SKILL.md: detektor = druhá heuristická vrstva s naměřenými čísly; vlastní poznámka');
   const guide = await get('/cad/schema-pro-ai.md');
   ok(/Záruka a její meze/.test(guide.t) && /V tvrzení 87 %/.test(guide.t), 'návod: záruka (a)+(b) a naměřená čísla detektoru');
@@ -37,7 +37,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
   const out = p.locator('[data-agent-output]');
@@ -49,7 +49,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
     await p.waitForTimeout(300);
     return out.textContent();
   };
-  const block = (log) => (log.split('──── PŘEDÁVACÍ ZPRÁVA MNCADu')[1] || '').split('──── konec předávací zprávy')[0];
+  const block = (log) => (log.split('──── PŘEDÁVACÍ ZPRÁVA MCADu')[1] || '').split('──── konec předávací zprávy')[0];
 
   // A22 N03: údaj potvrdí jiný – sloveso před jmenovaným
   let log = await run('zakázka začít model "Deska"\nnový díl "Deska"\nkvádr 80 50 10\nvýkres A4\nvýkres poznámka "Hloubku kapsy potvrdí objednatel"\npředat');

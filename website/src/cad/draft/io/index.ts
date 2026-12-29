@@ -1,6 +1,6 @@
 /**
  * BALÍK 4 (io) – DWG / DXF import a export 2D výkresu. Vstupní bod balíku: registruje příkazy EXPORT a IMPORT
- * a poskytuje funkce pro GUI (Výstup → Export / Otevřít, Ctrl+O, přetažení souboru) a API (window.mncad.draftImport).
+ * a poskytuje funkce pro GUI (Výstup → Export / Otevřít, Ctrl+O, přetažení souboru) a API (window.mcad.draftImport).
  *
  * Zápis: DXF R12 (vlastní zapisovač), DXF R2000–R2018 ASCII i binární, DWG R2000–R2018 (acad-ts, opravený zápis
  * velkých výkresů). Čtení: DWG R2000–R2018, DXF R12–R2018 ASCII i binární, kódové stránky. Převod pokrývá všechny
@@ -8,6 +8,8 @@
  * tabulky (hladiny, typy čar, textové a kótovací styly), XDATA a handle; co model neumí, je v `ext` a zapíše se zpět.
  * Velké soubory se čtou v pracovním vlákně (průběh, Zrušit). Soubory balíku: draft/io/*.
  */
+import { watched } from "@/cad/w28hlaseni/quiet";
+import { withoutImages } from "../w27vykres2d/image-core";
 import { getLang, tr } from "../../i18n";
 import { registerCommand } from "../commands";
 import type { DraftModel } from "../model";
@@ -39,23 +41,32 @@ export const fromB64 = (s: string): Uint8Array => {
 };
 const safe = (s: string) => (s || "vykres").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_").slice(0, 60);
 
+/** poslední zápisy DWG: štítek původu se zapisuje jako vlastnost výkresu, tedy novým zápisem téhož modelu (N19-20) */
+const lastDwgs: { name: string; bytes: number; version: DwgVersion; again: (props: Record<string, string>) => Uint8Array }[] = [];
+export const lastDwg = (name: string, bytes: number) => lastDwgs.find((x) => x.name === name && x.bytes === bytes) ?? null;
+
 /**
  * Export 2D modelu do DXF / DWG. DWG R2000–R2018 (výchozí R2018); DXF R12 (vlastní zapisovač), R2000–R2018
  * (výchozí R2018), `binary` = binární DXF (R2000+).
  */
-export async function draftExport(model: DraftModel, format: DraftExportFormat, opts: { name?: string; version?: DraftExportVersion; binary?: boolean } = {}): Promise<DraftFile> {
+export async function draftExport(model0: DraftModel, format: DraftExportFormat, opts: { name?: string; version?: DraftExportVersion; binary?: boolean } = {}): Promise<DraftFile> {
   const io = await import("./files");
+  // podložený obrázek DWG ani DXF uvnitř souboru neunesou: vynechá se a řekne se to
+  const { model, n: pics } = withoutImages(model0);
+  const warn = (w: string[]) => (pics ? [tr("podložené obrázky ({0}) se do DWG a DXF neuloží, zůstávají jen v projektu a v PDF", pics), ...w] : w);
   const name = `${safe(opts.name ?? "vykres")}.${format}`;
   if (format === "dxf") {
     const version = opts.version ?? "R2018";
     const binary = !!opts.binary && version !== "R12";
     const r = io.draftToDxfFile(model, { version, binary });
-    return { name, mime: "image/vnd.dxf", bytes: r.data.length, ...(binary ? { base64: toB64(r.data) } : { text: r.text }), data: r.data, version: binary ? `${version} binary` : version, warnings: r.warnings };
+    return { name, mime: "image/vnd.dxf", bytes: r.data.length, ...(binary ? { base64: toB64(r.data) } : { text: r.text }), data: r.data, version: binary ? `${version} binary` : version, warnings: warn(r.warnings) };
   }
   if (opts.version === "R12") throw new Error(tr("DWG R12 nelze zapsat – použijte DXF R12 nebo DWG R2000 a novější"));
   const version = (opts.version ?? "R2018") as DwgVersion;
   const r = io.draftToDwgFile(model, version);
-  return { name, mime: "application/acad", bytes: r.data.length, base64: toB64(r.data), data: r.data, version, warnings: r.warnings };
+  lastDwgs.unshift({ name, bytes: r.data.length, version, again: (props) => io.draftToDwgFile(model, version, props).data });
+  lastDwgs.length = Math.min(lastDwgs.length, 4);
+  return { name, mime: "application/acad", bytes: r.data.length, base64: toB64(r.data), data: r.data, version, warnings: warn(r.warnings) };
 }
 
 /** text poznámky importu */
@@ -67,7 +78,7 @@ export function importNoteText(n: ImportNote, version?: string): string {
   if (Object.keys(n.kept).length) parts.push(tr("Uchováno bez zobrazení (zapíše se zpět): {0}.", list(n.kept)));
   if (Object.keys(n.skipped).length) parts.push(tr("Nepřevedeno: {0}.", list(n.skipped)));
   const xrefs = n.warnings.filter((w) => w.startsWith("xref:")).map((w) => w.slice(5));
-  if (xrefs.length) parts.push(tr("Externí reference (XREF) se nenačítají: {0}.", xrefs.join(", ")));
+  if (xrefs.length) parts.push(tr("⚠ Soubor se odkazuje na připojené výkresy, které v něm nejsou: {0}. Doplníte je tlačítkem Připojené výkresy na kartě Bloky.", xrefs.join(", ")));
   if (n.customObjects && Object.keys(n.customObjects).length) parts.push(tr("Negrafická data vlastních tříd (AutoCAD Mechanical – databáze kusovníku, normy; nezobrazují se ani nezapíší zpět): {0}.", list(n.customObjects)));
   if (n.dimText?.length) parts.push(tr("Kóty s textem jiným než geometrie: {0} ({1}).", n.dimText.length, n.dimText.slice(0, 4).map((d) => tr("kóta {0} ukazuje {1}, geometrie {2}", d.h, d.shown, +d.measured.toFixed(4))).join("; ") + (n.dimText.length > 4 ? " …" : "")));
   if (n.dimRounded) parts.push(tr("Kót se zaokrouhleným textem (geometrie má víc desetinných míst): {0}.", n.dimRounded));
@@ -104,7 +115,7 @@ export async function draftImport(name: string, bytes: Uint8Array, opts: { onPro
       return { model: r.model, note: importNoteText(r.note, r.version), format: r.format, version: r.version, report: r.note };
     }
     return await new Promise<DraftImportResult>((resolve, reject) => {
-      const w = new Worker(new URL("./import-worker.ts", import.meta.url), { type: "module" });
+      const w = watched(new Worker(new URL("./import-worker.ts", import.meta.url), { type: "module" }), "import");
       const done = () => {
         w.terminate();
         opts.signal?.removeEventListener("abort", abort);
@@ -206,18 +217,20 @@ registerCommand({
   id: "IMPORT",
   names: { cs: ["import", "otevřít-dxf", "importovat"], en: ["import", "dxfin", "open"], de: ["importieren", "import2"] },
   group: "output",
-  desc: () => tr("otevře DXF / DWG jako nový 2D výkres v nové záložce, nebo s volbou sloučit vloží jeho obsah do otevřeného výkresu (GUI: výběr souboru s průběhem; textem: import \"název.dxf\" base64)"),
-  usage: () => tr("import (GUI) | import sloučit (GUI) | import \"vykres.dxf\" <base64> | import \"deska.dwg\" <base64> sloučit"),
+  desc: () => tr("otevře DXF / DWG jako nový 2D výkres v nové záložce, nebo s volbou sloučit vloží jeho obsah do otevřeného výkresu (GUI: výběr souboru s průběhem; textem: import \"název.dxf\" ze souborů běhu, nebo s obsahem v base64)"),
+  usage: () => tr("import (GUI) | import sloučit (GUI) | import \"vykres.dxf\" | import \"vykres.dxf\" <base64> | import \"deska.dwg\" <base64> sloučit"),
   async: async (c, a) => {
     const merge = a.some(isMergeWord);
     const args = a.filter((w) => !isMergeWord(w));
-    if (!args[1]) {
+    // agent a CLI: soubor přiložený k běhu stačí jmenovat (`2d import "deska.dwg"`), base64 není potřeba
+    const near = args[0] && !args[1] && /\.(dwg|dxf)$/i.test(args[0]) && !c.interactive ? await (await import("../w27vykres2d/attach-files")).fileBytes(args[0]) : null;
+    if (!args[1] && !near) {
       if (c.interactive && ioUiBridge.open) return ioUiBridge.open({ merge });
       if (!merge && c.ui?.pickFile) return c.ui.pickFile();
-      throw new Error(tr("import: zadejte název a obsah souboru v base64, nebo použijte window.mncad.draftImport"));
+      throw new Error(tr("import: zadejte název a obsah souboru v base64, nebo použijte window.mcad.draftImport"));
     }
     if (args.length > 2) throw new Error(tr("import: neznámá volba {0}", args[2]));
-    const r = await draftImport(args[0], fromB64(args[1]));
+    const r = await draftImport(args[0], near ?? fromB64(args[1]));
     c.out("import", { format: r.format, version: r.version, ...r.report });
     if (merge) {
       const { mergeDraftInto } = await import("./merge");

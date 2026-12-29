@@ -42,7 +42,7 @@ export function openChangeSentences(briefs: readonly string[]): string[] {
 export function openChangeVerdict(v: BriefVerdict, briefs: readonly string[]): void {
   for (const s of openChangeSentences(briefs)) {
     if (v.open.some((o) => o.includes(s))) continue;
-    v.open.push(tr("K POTVRZENÍ (A21): věta zadání má slovo změny, ale MNCAD z ní nepozná hodnotu – „{0}“; o kolik / na kolik se má rozměr změnit, potvrď u uživatele (R23), nebo zadání zapiš s hodnotou", s));
+    v.open.push(tr("K POTVRZENÍ (A21): věta zadání má slovo změny, ale MCAD z ní nepozná hodnotu – „{0}“; o kolik / na kolik se má rozměr změnit, potvrď u uživatele (R23), nebo zadání zapiš s hodnotou", s));
     v.pending += 1;
   }
 }

@@ -133,7 +133,7 @@ export function muxWebm(v: WebmInput): Uint8Array {
   if (!v.frames[0].key) throw new Error("WebM: první snímek musí být klíčový");
   const duration = v.duration ?? (v.frames.length * 1000) / v.fps;
   const header = master(ID.EBML, [uint(ID.EBMLVersion, 1), uint(ID.EBMLReadVersion, 1), uint(ID.EBMLMaxIDLength, 4), uint(ID.EBMLMaxSizeLength, 8), str(ID.DocType, "webm"), uint(ID.DocTypeVersion, 2), uint(ID.DocTypeReadVersion, 2)]);
-  const info = master(ID.Info, [uint(ID.TimecodeScale, 1_000_000), str(ID.MuxingApp, "mncad-webm"), str(ID.WritingApp, v.app ?? "Mnástrojárna CAD"), float(ID.Duration, duration)]);
+  const info = master(ID.Info, [uint(ID.TimecodeScale, 1_000_000), str(ID.MuxingApp, "mcad-webm"), str(ID.WritingApp, v.app ?? "Mnástrojárna CAD"), float(ID.Duration, duration)]);
   const tracks = master(ID.Tracks, [
     master(ID.TrackEntry, [uint(ID.TrackNumber, 1), uint(ID.TrackUID, 1), uint(ID.FlagLacing, 0), str(ID.CodecID, v.codec), uint(ID.TrackType, 1), uint(ID.DefaultDuration, Math.round(1e9 / v.fps)), master(ID.Video, [uint(ID.PixelWidth, v.width), uint(ID.PixelHeight, v.height)])]),
   ]);

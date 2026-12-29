@@ -4,15 +4,15 @@
   "documentNumber": "RFQ-26-0412",
   "documentDate": "2026-10-22",
   "customer": {
-    "name": "Hydraulika Morava s.r.o.",
-    "ico": "08542311",
-    "dic": "CZ08542311",
-    "street": "Tovární 1402/12",
+    "name": "Hydraulika Nemorava s.r.o.",
+    "ico": "99101011",
+    "dic": "CZ99101011",
+    "street": "Smyšlená 9402/12",
     "city": "Prostějov",
     "zip": "796 01",
     "country": "CZ",
-    "email": "horakova@hydraulika-morava.cz",
-    "phone": "+420 582 333 410",
+    "email": "horakova@hydraulika-nemorava.test",
+    "phone": "+420 502 333 410",
     "contactPerson": "Lenka Horáková"
   },
   "supplier": {
@@ -57,7 +57,7 @@
   "deliveryTerms": "",
   "deliveryLeadTime": null,
   "note": "",
-  "summary": "Poptávka RFQ-26-0412 od nového zákazníka Hydraulika Morava s.r.o. na těleso ventilu a víko, 400 ks, termín do 15. 12. 2026.",
+  "summary": "Poptávka RFQ-26-0412 od nového zákazníka Hydraulika Nemorava s.r.o. na těleso ventilu a víko, 400 ks, termín do 15. 12. 2026.",
   "confidence": 0.88,
   "needsClarification": ["Množství u položky HM-1050-07 je ručně přepsané — ověřit, zda 400 ks"],
   "roleEmails": []

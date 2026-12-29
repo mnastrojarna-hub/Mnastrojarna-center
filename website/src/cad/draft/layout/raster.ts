@@ -2,6 +2,8 @@
  * BALÍK 3 (layout) – stránka tisku jako SVG (vektorově, mm) a na Canvas 2D (náhled tisku v GUI a export PNG).
  * Obojí kreslí stejné prvky jako PDF (plot.ts), takže náhled odpovídá výstupu.
  */
+import { loadedImage, paintImage } from "../w27vykres2d/image-core";
+import { tr } from "../../i18n";
 import type { PathCmd, PlotPage, RGB } from "./plot";
 import { pn } from "./pdf";
 
@@ -29,6 +31,7 @@ export function pageToSvg(p: PlotPage, title = ""): string {
   for (const it of p.items) {
     if (it.k === "stroke") out.push(`<path d="${svgPath(it.cmds, H)}" fill="none" stroke="${hex(it.color)}" stroke-width="${pn(Math.max(it.lw, 0.05))}" stroke-linecap="${it.cap}" stroke-linejoin="round"/>`);
     else if (it.k === "fill") out.push(`<path d="${svgPath(it.cmds, H)}" fill="${hex(it.color)}" fill-rule="evenodd"/>`);
+    else if (it.k === "img") out.push(`<image href="${it.src}" width="1" height="1" preserveAspectRatio="none" opacity="${pn(1 - it.fade / 100)}" transform="matrix(${pn(it.u[0])} ${pn(-it.u[1])} ${pn(-it.v[0])} ${pn(it.v[1])} ${pn(it.p[0] + it.v[0])} ${pn(H - it.p[1] - it.v[1])})"/>`);
     else if (it.k === "clip") {
       clipN++;
       out.push(`<clipPath id="c${clipN}"><polygon points="${it.poly.map((q) => `${pn(q[0])},${pn(H - q[1])}`).join(" ")}"/></clipPath><g clip-path="url(#c${clipN})">`);
@@ -84,6 +87,10 @@ export function drawPage(ctx: CanvasRenderingContext2D, p: PlotPage, pxPerMm: nu
       ctx.fillStyle = hex(it.color);
       path(it.cmds);
       ctx.fill("evenodd");
+    } else if (it.k === "img") {
+      const im = loadedImage(it.src);
+      const at = (q: readonly number[]): [number, number] => [X(it.p[0] + q[0]), Y(it.p[1] + q[1])];
+      if (im) paintImage(ctx, im, at([0, 0]), at(it.u), at(it.v), it.fade);
     } else if (it.k === "clip") {
       ctx.save();
       depth++;
@@ -125,7 +132,8 @@ export function pngSize(wMm: number, hMm: number, dpi: number): { w: number; h: 
 
 /** PNG stránky v daném rozlišení (jen v prohlížeči) */
 export async function pageToPng(p: PlotPage, dpi = 150): Promise<Uint8Array> {
-  if (typeof document === "undefined") throw new Error("PNG: canvas není k dispozici");
+  // fronta 24. 12. (`2d tisk … png` v CLI): hláška říká, co udělat – PNG kreslí canvas prohlížeče, bez něj jde PDF a SVG
+  if (typeof document === "undefined") throw new Error(tr("PNG kreslí jen aplikace v prohlížeči (canvas) – bez prohlížeče tiskněte vektorově: tisk pdf nebo tisk svg (stejné volby, např. tisk svg mono)"));
   const k = dpi / 25.4;
   const w = Math.max(1, Math.round(p.w * k));
   const h = Math.max(1, Math.round(p.h * k));

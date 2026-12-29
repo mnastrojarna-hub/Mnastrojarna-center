@@ -38,6 +38,8 @@ export type GuiErrorSite = {
 
 /** inventář míst GUI, která ukazují chybu a hlásí ji `reportGuiError` */
 export const GUI_ERROR_SITES = {
+  "export.project": { area: "export", file: "w28projekt/export-dialog.tsx", line: "export celý projekt" },
+  "model.freedom": { area: "model", file: "w26m1-freedom.tsx", line: "sestava volnosti" },
   // modelování
   "model.asm-return": { area: "model", file: "cad-app.tsx", line: "sestava díl obnovit" },
   "model.mate-face": { area: "model", file: "cad-app.tsx", line: "sestava vazba plocha" },
@@ -62,6 +64,10 @@ export const GUI_ERROR_SITES = {
   "model.sheetmetal-flat": { area: "model", file: "ext/sheetmetal-ui.tsx", line: "plech export dxf" },
   "model.sheetmetal-table": { area: "model", file: "ext/sheetmetal-ui.tsx", line: "plech tabulka" },
   "model.surface": { area: "model", file: "ext/surface-a-ui.tsx", line: "plocha kontrola" },
+  "model.shape-preview": { area: "model", file: "w27rozvin/shape-form.tsx", line: "rozvin stav" },
+  "model.unroll": { area: "model", file: "w27rozvin/face-panel.tsx", line: "rozvin plocha" },
+  "model.dfm": { area: "model", file: "dfm-panel.tsx", line: "vyrobitelnost" },
+  "model.tech": { area: "model", file: "tech-panel.tsx", line: "podmínky" },
   "model.wall": { area: "model", file: "ext/advanced-ui.tsx", line: "analýza tloušťky" },
   // skica a 2D kreslení
   "sketch.csys": { area: "sketch", file: "cad-app.tsx", line: "skica rovina" },
@@ -72,12 +78,14 @@ export const GUI_ERROR_SITES = {
   "sketch.draft-annot": { area: "sketch", file: "draft/ui-annot.tsx", line: "2d text" },
   "sketch.draft-scale": { area: "sketch", file: "draft/ui-layout.tsx", line: "2d měřítko" },
   // výkres
+  "drawing.rows": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres kóty zarovnat" },
   "drawing.compute": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres list" },
   "drawing.logo": { area: "drawing", file: "drawing-title-panel.tsx", line: "výkres logo" },
+  "drawing.auto": { area: "drawing", file: "w26-drawing-auto.tsx", line: "výkres auto" }, // vlna 26: panel Výkres auto / hodnocení
   "drawing.part-plan": { area: "drawing", file: "asm-panel.tsx", line: "výkresy dílů" },
   // export / import
   "export.step-mail": { area: "export", file: "cad-app.tsx", line: "export step" },
-  "import.draft-open": { area: "import", file: "draft/draft-workspace.tsx", line: "2d import" },
+  "export.part-data": { area: "export", file: "cad-app.tsx", line: "uložit" },
   "import.draft-io": { area: "import", file: "draft/ui-io.tsx", line: "2d import dxf" },
   "import.draft-insert": { area: "import", file: "draft/ui-io.tsx", line: "2d vložit" },
   // sdílení
@@ -88,12 +96,23 @@ export const GUI_ERROR_SITES = {
   // otevření souboru / odkazu
   "open.recent": { area: "open", file: "cad-app.tsx", line: "otevřít soubor" },
   "open.share": { area: "open", file: "cad-app.tsx", line: "otevřít odkaz" },
+  "open.script": { area: "open", file: "w27mcp/script-link.tsx", line: "otevřít skript" },
   "open.share-code": { area: "open", file: "share-code-dialog.tsx", line: "otevřít kód" },
   "open.asm-parts": { area: "open", file: "cad-app.tsx", line: "otevřít sestava" },
+  "open.cloud": { area: "open", file: "cad-app.tsx", line: "mezipaměť odkaz" },
+  "open.example": { area: "open", file: "cad-app.tsx", line: "ukázka" },
+  "share.cloud": { area: "share", file: "w26-cloud.tsx", line: "mezipaměť uložit" },
+  "share.billing": { area: "share", file: "w28tarify/parts.tsx", line: "nastavení stav" }, // vlna 28: závada serveru tarifů
+  "open.exact-body": { area: "open", file: "w26vykon-light.tsx", line: "otevřít sestava díl" },
+  "model.perf-measure": { area: "model", file: "w26vykon-sample.tsx", line: "sestava kolize" },
+  "share.perf-send": { area: "share", file: "w26vykon-sample.tsx", line: "nahlásit" },
   // tisk
   "print.sheets": { area: "print", file: "drawing-workspace.tsx", line: "výkres pdf" },
   "print.draft-plot": { area: "print", file: "draft/ui-layout.tsx", line: "2d pdf" },
+  "print.draft-verify": { area: "print", file: "draft/ui-layout.tsx", line: "2d ověřit-pdf" },
   // konzole
+  "model.bolt-circle": { area: "model", file: "w26menu/bolt-circle-dialog.tsx", line: "díra polárně" },
+  "console.job-attach": { area: "console", file: "w26menu/job-panel.tsx", line: "zakázka ověřit" },
   "console.attach": { area: "console", file: "agent-console.tsx", line: "soubor vložit" },
 } as const satisfies Record<string, GuiErrorSite>;
 
@@ -112,12 +131,16 @@ export const GUI_ERROR_EXEMPT: readonly { file: string; snippet: string; reason:
   { file: "outputs-panel.tsx", snippet: "setLast((e as Error).message)", reason: "`přepočítat vše` je textový běh – hlásí běh sám" },
   { file: "reference-panel.tsx", snippet: "setOut([`✗ ${e instanceof Error ? e.message : String(e)}`])", reason: "příkazy předlohy jsou textový běh – hlásí běh sám" },
   { file: "springs/spring-between.tsx", snippet: "o.flash((e as Error).message)", reason: "pružina mezi plochami je textový běh – hlásí běh sám" },
-  // schránka: odmítnutí kopírování je oprávnění prohlížeče, ne chyba MNCADu
+  { file: "drawing-workspace.tsx", snippet: "flash((e as Error).message); // zarovnání: jiný výběr", reason: "zarovnání vybraných kót: opačné strany, jiný směr nebo překryv – hláška vede k jinému výběru" },
+  { file: "w27vykres/dim-look-win.tsx", snippet: "setErr((e as Error).message)", reason: "hodnota mimo meze nebo cizí soubor stylu – špatný vstup uživatele, nic se nezmění" },
+  // schránka: odmítnutí kopírování je oprávnění prohlížeče, ne chyba MCADu
   { file: "*", snippet: "Kopírování se nezdařilo", reason: "schránka – oprávnění prohlížeče" },
   // kontrola vstupu: hláška vede uživatele k opravě zadání, není to chyba programu
+  { file: "w26rodina/dim-value.tsx", snippet: "return setErr((e as Error).message)", reason: "kontrola zadaného rozměru – rozměr v modelu nejde změnit na tuto hodnotu" },
   { file: "ask-dialog.tsx", snippet: "Zadejte číslo nebo výraz", reason: "kontrola zadaného čísla" },
   { file: "dir-vec-field.tsx", snippet: "setErr(e instanceof Error ? e.message : String(e))", reason: "kontrola zadaného směru" },
   { file: "entity-multi-pick.tsx", snippet: "setRuleErr((e as Error).message)", reason: "kontrola zadaného pravidla výběru" },
+  { file: "w27rozvin/shape-form.tsx", snippet: "setMsg({ ok: !bad.length", reason: "výstupy rozvinu jsou textový běh (rozvin export …) – hlásí běh sám" },
   // už hlášené jinou cestou (kola 2 a 3)
   { file: "cad-app.tsx", snippet: "} else flash((e as Error).message);", reason: "pád stavby hlásí guiBuildFailed v témže catch" },
   { file: "cad-app.tsx", snippet: "Soubor {0} se nepodařilo otevřít", reason: "import hlásí reportGuiAction o řádek výš" },

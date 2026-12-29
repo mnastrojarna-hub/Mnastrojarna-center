@@ -29,7 +29,7 @@ const FAKE: [string, RegExp][] = [
   ["číslo (IČO, účet, PSČ…)", /\d{3}/],
   ["právní forma", /s\.r\.o|a\.s\./],
   ["doména", /\b[\w-]+\.cz\b/],
-  ["konkrétní místo / jméno", /Brno|Praha|Hala|Mezná|Nov[aá]k|Dvořák|Svoboda|Strojmetal|Kalírna|STROJMETAL|Komerční banka/],
+  ["konkrétní místo / jméno", /Brno|Praha|Hala|Mezná|Nov[aá]k|Dvořák|Svoboda|Fiktometal|Kalírna|FIKTOMETAL|Komerční banka/],
 ];
 
 function placeholders(src: string): string[] {

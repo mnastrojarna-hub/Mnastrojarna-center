@@ -15,6 +15,7 @@
  */
 import { boxModeOf, type BoxMode } from "./box-pick-3d";
 import type { BoxRect } from "@/cad/box-select";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 export type BoxAccept = { box: boolean; longPress: boolean };
 export type BoxDragHooks = {
@@ -185,7 +186,8 @@ export function attachBoxDrag(host: HTMLElement, target: () => HTMLElement | nul
       setBusy(st, true);
       try {
         (target() ?? host).setPointerCapture?.(e.pointerId);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "box-drag-3d.onDown");
         /* syntetická událost bez aktivního ukazatele */
       }
       return;

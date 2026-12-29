@@ -16,10 +16,10 @@ describe("technologie položek", () => {
   });
 
   it("kompletně zadáno: zapnout s firmou, vypnout smaže firmu", () => {
-    const on = techPatchChanges(old, { itemId: "i1", complete: true, completeBy: "Frézy Novák" });
-    expect(on.patch).toEqual({ tech_complete: true, tech_complete_by: "Frézy Novák" });
-    expect(on.changes[0].toText).toBe("Bez technologie — kompletně zadáno Frézy Novák");
-    const off = techPatchChanges({ ...old, tech_complete: true, tech_complete_by: "Frézy Novák" }, { itemId: "i1", complete: false });
+    const on = techPatchChanges(old, { itemId: "i1", complete: true, completeBy: "Frézy Fikták" });
+    expect(on.patch).toEqual({ tech_complete: true, tech_complete_by: "Frézy Fikták" });
+    expect(on.changes[0].toText).toBe("Bez technologie — kompletně zadáno Frézy Fikták");
+    const off = techPatchChanges({ ...old, tech_complete: true, tech_complete_by: "Frézy Fikták" }, { itemId: "i1", complete: false });
     expect(off.patch).toEqual({ tech_complete: false, tech_complete_by: null });
   });
 

@@ -3,7 +3,7 @@
  * nápovědu CLI:
  *  1. hlava příkazu v anglickém a německém sloupci registru (AGENT_COMMANDS.en / .de) je příkaz, který parser zná;
  *  2. každá ukázka v publikované EN / DE dokumentaci pro agenty (tahák, režim pro agenty) se přečte bez chyby;
- *  3. nápověda CLI (`mncad help`): každý podpříkaz a každá volba `run` / `serve` z parseru je v nápovědě a každá volba
+ *  3. nápověda CLI (`mcad help`): každý podpříkaz a každá volba `run` / `serve` z parseru je v nápovědě a každá volba
  *     z nápovědy parser přijme.
  */
 import fs from "node:fs";
@@ -87,21 +87,24 @@ describe("dokumentace = test: nápověda CLI (4a.5)", () => {
     return [...m![1].matchAll(/^\s*"?([a-z][a-z-]*)"?:\s*\{/gm)].map((x) => x[1]);
   };
 
-  it("každý podpříkaz parseru je v nápovědě s ukázkou `mncad <příkaz>`", () => {
+  it("každý podpříkaz parseru je v nápovědě s ukázkou `mcad <příkaz>`", () => {
     const cmds = [...new Set([...src.matchAll(/if \(cmd === "([a-z]+)"/g)].map((m) => m[1]))]; // první (kanonický) název podpříkazu
     expect(cmds).toEqual(expect.arrayContaining(["run", "serve", "report", "start", "selftest", "version"]));
-    for (const c of cmds) expect(help, `mncad ${c}`).toMatch(new RegExp(`mncad ${c}\\b`));
+    for (const c of cmds) expect(help, `mcad ${c}`).toMatch(new RegExp(`mcad ${c}\\b`));
   });
 
   it("každá volba run / serve z parseru je v nápovědě a každá volba z nápovědy projde parserem", () => {
-    const runLines = help.split("\n").filter((l, i, a) => /^\s+mncad run\b/.test(l) || (/^\s{12}\[/.test(l) && a.slice(0, i).reverse().find((x) => /^\s+mncad /.test(x))?.includes("mncad run")));
-    const serveLines = help.split("\n").filter((l, i, a) => /^\s+mncad serve\b/.test(l) || (/^\s{14}\[/.test(l) && a.slice(0, i).reverse().find((x) => /^\s+mncad /.test(x))?.includes("mncad serve")));
+    const runLines = help.split("\n").filter((l, i, a) => /^\s+mcad run\b/.test(l) || (/^\s{12}\[/.test(l) && a.slice(0, i).reverse().find((x) => /^\s+mcad /.test(x))?.includes("mcad run")));
+    const serveLines = help.split("\n").filter((l, i, a) => /^\s+mcad serve\b/.test(l) || (/^\s{14}\[/.test(l) && a.slice(0, i).reverse().find((x) => /^\s+mcad /.test(x))?.includes("mcad serve")));
     const opts = (ls: string[]) => [...new Set(ls.join(" ").match(/--[a-z][a-z-]*/g) ?? [])].map((o) => o.slice(2));
     const runHelp = opts(runLines);
     const serveHelp = opts(serveLines);
-    for (const k of specKeys("RUN_SPEC")) expect(runHelp, `run --${k} chybí v nápovědě`).toContain(k);
-    for (const k of specKeys("SERVE_SPEC")) expect(serveHelp, `serve --${k} chybí v nápovědě`).toContain(k);
-    const sample: Record<string, string> = { out: "o", formats: "step", "share-days": "3", "share-store": "off", doc: "D", open: "a.mncad", files: "f", resume: "s.mncad-ws", budget: "2048", lang: "en", timeout: "30", "max-mem": "512", live: "ABCDEFGHJK", "live-name": "Agent", "live-tab": "Díl", port: "8787", host: "127.0.0.1", "token-file": "t", jobs: "1", "allow-host": "a", "idle-timeout": "60" };
+    // majitel 28. 12. 2026: hlášení nejde vypnout – `--no-report` se kvůli starým skriptům jen přijme a nápověda ho nenabízí
+    expect(help).not.toContain("--no-report");
+    const spec = (name: string) => specKeys(name).filter((k) => k !== "no-report");
+    for (const k of spec("RUN_SPEC")) expect(runHelp, `run --${k} chybí v nápovědě`).toContain(k);
+    for (const k of spec("SERVE_SPEC")) expect(serveHelp, `serve --${k} chybí v nápovědě`).toContain(k);
+    const sample: Record<string, string> = { out: "o", formats: "step", "share-days": "3", "share-store": "off", doc: "D", open: "a.mcad", files: "f", resume: "s.mcad-ws", budget: "2048", lang: "en", timeout: "30", "max-mem": "512", live: "ABCDEFGHJK", "live-name": "Agent", "live-tab": "Díl", port: "8787", host: "127.0.0.1", "token-file": "t", jobs: "1", "allow-host": "a", "idle-timeout": "60" };
     const tryArgs = (base: string[], k: string): boolean => {
       for (const v of [[], [sample[k] ?? "1"]]) {
         try {

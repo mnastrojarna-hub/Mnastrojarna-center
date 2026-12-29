@@ -260,6 +260,9 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     // otevření v témže běhu po zavření má přednost (poslední slovo běhu)
     await runScript(ws, ["výkres zavřít", "výkres A4 pohledy přední,horní"].join("\n"), host());
     expect(calls.slice(2)).toEqual(["open"]);
+    // vlna 28: výkres dílu a pak nová sestava – okno výkresu by sestavě samo založilo nechtěný list
+    await runScript(ws, ["nový díl Deska_B", "kvádr 40 30 8", "výkres A4 pohledy přední,horní", "nová sestava Celek_B", "vložit Deska_B"].join("\n"), host());
+    expect(calls.slice(3)).toEqual([]);
   }, 240_000);
 
   it("VY-038 (QA3-B129/U157): tažná pružina boční + poloviční očko – tabulka údajů listu s oběma očky, titulek n 12,38", async () => {

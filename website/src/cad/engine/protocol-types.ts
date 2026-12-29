@@ -1,6 +1,6 @@
 /**
- * Datové typy protokolu běhu textového skriptu (CAD-HEADLESS-NAVRH.md kap. 4.3) – stejné pro CLI (`mncad run --json`),
- * místní HTTP API (`mncad serve`) i konzoli prohlížeče. Formátování stručného a plného protokolu je v `protocol.ts`,
+ * Datové typy protokolu běhu textového skriptu (CAD-HEADLESS-NAVRH.md kap. 4.3) – stejné pro CLI (`mcad run --json`),
+ * místní HTTP API (`mcad serve`) i konzoli prohlížeče. Formátování stručného a plného protokolu je v `protocol.ts`,
  * registr kódů hlášek v `codes.ts`.
  *
  * Modul je čistě typový (žádný kód za běhu) – smí ho importovat engine, CLI i aplikace.
@@ -58,11 +58,19 @@ export type DocSummary = {
   /** objem přesně z B-rep (false = ze sítě, ℹ geom.approx) */
   exact?: boolean;
   mass_kg?: number;
+  /** počet výskytů bez známé hmotnosti: u dílu `m=?`, u sestavy je `mass_kg` jen součet známých (`m.unknown=N`) – MG27-04 */
+  mass_unknown?: number;
+  /** sestava: výskyty, jejichž hmotnost je jen z předpokládané hustoty (MG27-16) */
+  mass_assumed?: number;
   density?: number;
   densityAssumed?: boolean;
   bbox?: [Vec3, Vec3];
   components?: number;
+  /** různé díly v celém stromu (vlna 27, MG27-07: ne podsestavy) */
   parts?: number;
+  /** vložené podsestavy a výskyty dílů v celém stromu – jen u sestavy s podsestavami */
+  subs?: number;
+  occurrences?: number;
   mates?: { total: number; ok: number; conflict: number; missing: number; suppressed: number; /** ztracené reference (vlna 22, bod 20) */ lost?: number };
   /** pružiny sestavy: jen když má některá ztracenou dosedací plochu (řádek D / Σ `springs.lost=N`, vlna 22, bod 20) */
   springs?: { total: number; lost: number };
@@ -173,6 +181,8 @@ export type RunReport = {
    * vyplní `runScript`; do JSON / HTTP se nepřenáší (`finalizeReport` ho odebere)
    */
   console?: string;
+  /** chyby jádra, které v záznamech běhu nejsou (w28hlaseni/kernel-fails.ts) – jen pro automatické hlášení, `finalizeReport` je odebere */
+  kernelFails?: { op: string; text: string; count: number }[];
   /**
    * automatické hlášení po běhu (vlna 25 hl – auto-report.ts): odesláno, ve frontě, jen započítáno, ✗/⚠/STOP bez potvrzeného
    * ID (NEHLÁŠENO) a řádky oznámení; chybí, když hlášení je vypnuté nebo běh nic nehlásil

@@ -15,7 +15,7 @@ import type { BatchApplyState, BatchReviewModel, BatchSortModel } from "@/lib/jo
  */
 
 const FIXTURES = path.resolve(process.cwd(), "src/lib/jobs/__fixtures__/capture");
-const STROJMETAL = "d2000000-0000-0000-0000-000000000001";
+const FIKTOMETAL = "d2000000-0000-0000-0000-000000000001";
 
 const h = vi.hoisted(() => ({ user: null as Record<string, unknown> | null }));
 
@@ -165,7 +165,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     const env = loadLocalEnv();
     process.env.NEXT_PUBLIC_SUPABASE_URL = env.NEXT_PUBLIC_SUPABASE_URL;
     process.env.SUPABASE_SECRET_KEY = env.SUPABASE_SECRET_KEY;
-    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-strojmetal.json");
+    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-fiktometal.json");
     delete process.env.ANTHROPIC_API_KEY;
     svc = localAdmin();
     const { data: p } = await svc.from("profiles").select("id, email, full_name, role").eq("email", "admin@local.test").single();
@@ -200,7 +200,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
       if (fs.length) await svc.storage.from("job-files").remove(fs.map((x) => x.path));
       await svc.from("capture_sessions").delete().eq("id", id);
     }
-    await svc.from("customer_contacts").delete().eq("customer_id", STROJMETAL).like("email", `%${RUN}%`);
+    await svc.from("customer_contacts").delete().eq("customer_id", FIKTOMETAL).like("email", `%${RUN}%`);
     for (const id of createdCustomers) {
       await svc.from("customer_contacts").delete().eq("customer_id", id);
       await svc.from("customers").delete().eq("id", id);
@@ -213,10 +213,10 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
   }, 120_000);
 
   it("objednávka + 3 výkresy (1 skenovaný) + STEP + logo z podpisu → 1 zakázka, správné druhy, výkresy u položek, kontakt", async () => {
-    const sender = `petra.${RUN}@strojmetal.cz`;
+    const sender = `petra.${RUN}@fiktometal.test`;
     const emailId = await mail({
       subject: "Objednávka PO-E2E-MAIL-1", from: sender, fromName: "Petra Nová", category: "objednavka",
-      body: "Dobrý den,\nv příloze objednávka PO-E2E-MAIL-1 a výkresy.\n\nS pozdravem\nPetra Nová\nNákup\nTel.: +420 777 123 456\n",
+      body: "Dobrý den,\nv příloze objednávka PO-E2E-MAIL-1 a výkresy.\n\nS pozdravem\nPetra Nová\nNákup\nTel.: +420 677 123 456\n",
       attachments: [
         { filename: "8810-01__vykres-gm1a.pdf", mime: "application/pdf", body: await vectorPdf(1) },
         { filename: "8810-02__vykres-gm1b.pdf", mime: "application/pdf", body: await vectorPdf(2) },
@@ -232,8 +232,8 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     expect(plan.ok).toBe(true);
     if (!plan.ok) return;
     expect(plan.files).toBe(6); // malé logo vyřazené už podle velikosti, banner až podle rozměrů
-    expect(plan.customer?.id).toBe(STROJMETAL);
-    expect(plan.sender).toMatchObject({ status: "new", email: sender, phone: "+420 777 123 456" });
+    expect(plan.customer?.id).toBe(FIKTOMETAL);
+    expect(plan.sender).toMatchObject({ status: "new", email: sender, phone: "+420 677 123 456" });
 
     const batch = await analyzeMail(emailId);
     // loga z podpisu do dávky vůbec nejdou; všechny soubory jsou jeden balík e-mailu
@@ -253,7 +253,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     expect(rv.groups).toHaveLength(1);
     const g = rv.initial.groups[0];
     expect(g.job.targetKey).toBe("new");
-    expect(g.job.customer).toMatchObject({ mode: "existing", id: STROJMETAL });
+    expect(g.job.customer).toMatchObject({ mode: "existing", id: FIKTOMETAL });
     expect(g.job.items.map((i) => [i.drawingNumber, Number(i.quantity)])).toEqual([["8810-01", 5], ["8810-02", 8], ["8810-03", 3]]);
     for (const d of active.filter((x) => x.type === "vykres")) {
       const st = rv.initial.docs[d.id];
@@ -286,9 +286,9 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     expect(linked).toHaveLength(5);
     expect(linked.some((n) => /image001|firma/.test(n))).toBe(false);
     const { data: job } = await svc.from("orders").select("status, customer_id, customer_contact_id, customer_contact_email, email_id").eq("id", jobId).single();
-    expect(job).toMatchObject({ status: "objednavka", customer_id: STROJMETAL, customer_contact_email: sender, email_id: emailId });
-    const { data: k } = await svc.from("customer_contacts").select("id, name, phone").eq("customer_id", STROJMETAL).eq("email", sender).single();
-    expect(k).toMatchObject({ name: "Petra Nová", phone: "+420 777 123 456" });
+    expect(job).toMatchObject({ status: "objednavka", customer_id: FIKTOMETAL, customer_contact_email: sender, email_id: emailId });
+    const { data: k } = await svc.from("customer_contacts").select("id, name, phone").eq("customer_id", FIKTOMETAL).eq("email", sender).single();
+    expect(k).toMatchObject({ name: "Petra Nová", phone: "+420 677 123 456" });
     expect((job as { customer_contact_id: string }).customer_contact_id).toBe((k as { id: string }).id);
   }, 180_000);
 
@@ -296,7 +296,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     const sender = `jan.${RUN}@${DOM}`;
     const emailId = await mail({
       subject: "RE: Poptávka čepy a příruby", from: sender, fromName: "Jan Malý", category: "poptavka",
-      body: "Dobrý den,\nprosíme o cenovou nabídku dle výkresů:\n8820-01 – 10 ks\n8820-02 – 4 ks\n\nDěkuji\nJan Malý\nmobil 603 222 333",
+      body: "Dobrý den,\nprosíme o cenovou nabídku dle výkresů:\n8820-01 – 10 ks\n8820-02 – 4 ks\n\nDěkuji\nJan Malý\nmobil 609 222 333",
       attachments: [
         { filename: "8820-01__vykres-gm2a.pdf", mime: "application/pdf", body: await vectorPdf(3) },
         { filename: "8820-02__vykres-gm2b.pdf", mime: "application/pdf", body: await scannedPdf() },
@@ -343,7 +343,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
   it("„Přidat k zakázce“: další výkres z e-mailu na existující zakázku (počet z textu), vlákno přiřazeno ručně", async () => {
     expect(jobB.id).toBeTruthy();
     const emailId = await mail({
-      subject: `Doplnění ${jobB.number}`, from: `petra.${RUN}@strojmetal.cz`, fromName: "Petra Nová", category: "k_zakazce", customerId: STROJMETAL,
+      subject: `Doplnění ${jobB.number}`, from: `petra.${RUN}@fiktometal.test`, fromName: "Petra Nová", category: "k_zakazce", customerId: FIKTOMETAL,
       body: "Dobrý den,\nposíláme ještě jeden výkres:\n8810-04 – 6 ks\n\nPetra",
       attachments: [{ filename: "8810-04__vykres-gm1d.pdf", mime: "application/pdf", body: await vectorPdf(4) }],
     });
@@ -387,7 +387,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     if (dl.error || !dl.data) throw new Error(dl.error?.message ?? "soubor výkresu v úložišti chybí");
     const dupBytes = Buffer.from(await dl.data.arrayBuffer());
     const emailId = await mail({
-      subject: `Výkresy znovu ${jobB.number}`, from: `petra.${RUN}@strojmetal.cz`, fromName: "Petra Nová", category: "k_zakazce", customerId: STROJMETAL,
+      subject: `Výkresy znovu ${jobB.number}`, from: `petra.${RUN}@fiktometal.test`, fromName: "Petra Nová", category: "k_zakazce", customerId: FIKTOMETAL,
       body: "Dobrý den,\nposíláme výkres 8810-04 ještě jednou a jeden nový:\n8810-06 – 2 ks\n\nPetra",
       attachments: [
         { filename: "8810-04__vykres-znovu.pdf", mime: "application/pdf", body: dupBytes },
@@ -437,24 +437,24 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
   }, 180_000);
 
   // ── majitel 6. 11.: e-mail + výkres → vše provázané (text, zákazník z hlavičky, položka, kontakt) ──
-  const STEEL_ICO = "25931644";
-  const steelingMail = (over: { subject?: string; body?: string; from?: string } = {}) => {
-    const from = over.from ?? `jan.cejka@steeling-${RUN}.test`;
+  const STEEL_ICO = "99100444";
+  const vzorlingMail = (over: { subject?: string; body?: string; from?: string } = {}) => {
+    const from = over.from ?? `jan.cmarek@vzorling-${RUN}.test`;
     return {
       subject: over.subject ?? "Poptávka – stud bolt M42", from, fromName: from, category: "poptavka",
       body: over.body ?? [
         "Dobrý den,",
-        "prosím o cenovou nabídku na výrobu dle přiloženého výkresu SDF000637.4, 20 ks, termín dodání do 15. 12. 2026.",
+        "prosím o cenovou nabídku na výrobu dle přiloženého výkresu VZR900637.4, 20 ks, termín dodání do 15. 12. 2026.",
         "Dodat s atestem 3.1.",
         "",
         "S pozdravem",
-        "Jan Čejka",
+        "Jan Čmárek",
         "Nákup",
-        `STEELING ${RUN}, s.r.o.`,
-        "Tovární 1402/12, 796 01 Prostějov",
+        `VZORLING ${RUN}, s.r.o.`,
+        "Smyšlená 9402/12, 796 01 Prostějov",
         `IČO: ${STEEL_ICO}, DIČ: CZ${STEEL_ICO}`,
-        "Tel.: +420 777 248 197",
-        `${from} | www.steeling.cz`,
+        "Tel.: +420 677 555 197",
+        `${from} | www.vzorling.test`,
         "",
         "Dne 5. 11. 2026 napsal Mnástrojárna <obchod@mnastrojarna.cz>:",
         "> Dobrý den, posíláme ceník.",
@@ -463,15 +463,15 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
   };
 
   it("poptávka v textu + 1 výkres, neznámý odesílatel bez jména v hlavičce → zákazník z podpisu (nový, IČO, adresa), kontakt jménem, položka z textu s počtem, výkres na ni; uložení založí vše provázané", async () => {
-    const m = steelingMail();
-    const emailId = await mail({ ...m, attachments: [{ filename: "SDF000637.4__vykres-gm3.pdf", mime: "application/pdf", body: await vectorPdf(7) }] });
+    const m = vzorlingMail();
+    const emailId = await mail({ ...m, attachments: [{ filename: "VZR900637.4__vykres-gm3.pdf", mime: "application/pdf", body: await vectorPdf(7) }] });
 
     // plán dialogu: jméno z podpisu, nikdy surová adresa; pozice a firma pro nového zákazníka
     const plan = await mc.mailCapturePlan(emailId, null);
     expect(plan.ok).toBe(true);
     if (!plan.ok) return;
     expect(plan.customer).toBeNull();
-    expect(plan.sender).toMatchObject({ status: "none", name: "Jan Čejka", position: "Nákup", company: `STEELING ${RUN}, s.r.o.`, phone: "+420 777 248 197" });
+    expect(plan.sender).toMatchObject({ status: "none", name: "Jan Čmárek", position: "Nákup", company: `VZORLING ${RUN}, s.r.o.`, phone: "+420 677 555 197" });
 
     const batch = await analyzeMail(emailId);
     expect(batch.sort.docs.filter((d) => !d.excluded).map((d) => d.type)).toEqual(["vykres"]);
@@ -486,13 +486,13 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     // zákazník z hlavičky podpisu — návrh „Založit nového zákazníka" s vyplněnými údaji
     expect(g.job.customer).toEqual({
       mode: "new",
-      party: expect.objectContaining({ name: `STEELING ${RUN}, s.r.o.`, ico: STEEL_ICO, dic: `CZ${STEEL_ICO}`, street: "Tovární 1402/12", city: "Prostějov", zip: "796 01", email: m.from, phone: "+420 777 248 197", contactPerson: "Jan Čejka" }),
+      party: expect.objectContaining({ name: `VZORLING ${RUN}, s.r.o.`, ico: STEEL_ICO, dic: `CZ${STEEL_ICO}`, street: "Smyšlená 9402/12", city: "Prostějov", zip: "796 01", email: m.from, phone: "+420 677 555 197", contactPerson: "Jan Čmárek" }),
     });
-    expect(g.job.fields).toMatchObject({ customerContact: "Jan Čejka", customerContactEmail: m.from, customerContactPhone: "+420 777 248 197", customerRequiredDate: "2026-12-15", title: "Stud bolt M42 / Schraubenbolzen M42 SDF000637.4" });
+    expect(g.job.fields).toMatchObject({ customerContact: "Jan Čmárek", customerContactEmail: m.from, customerContactPhone: "+420 677 555 197", customerRequiredDate: "2026-12-15", title: "Stud bolt M42 / Schraubenbolzen M42 VZR900637.4" });
     expect(rg.fieldSources.customerContact?.label).toBe("z podpisu e-mailu");
     expect(rg.visibleFields).toEqual(expect.arrayContaining(["customerContact", "customerContactEmail", "customerContactPhone", "customerRequiredDate"]));
-    // položka z textu („SDF000637.4, 20 ks") v Položkách, výkres na ni míří, karta výkresu má počet z textu
-    expect(g.job.items.map((i) => [i.key, i.drawingNumber, i.quantity, i.revision, i.name])).toEqual([["ai-0", "SDF000637.4", "20", "A", "Stud bolt M42 / Schraubenbolzen M42"]]);
+    // položka z textu („VZR900637.4, 20 ks") v Položkách, výkres na ni míří, karta výkresu má počet z textu
+    expect(g.job.items.map((i) => [i.key, i.drawingNumber, i.quantity, i.revision, i.name])).toEqual([["ai-0", "VZR900637.4", "20", "A", "Stud bolt M42 / Schraubenbolzen M42"]]);
     const d = rv.docs[0];
     const st = rv.initial.docs[d.docId];
     expect(st.kind === "drawing" && [st.state.quantity, st.state.link]).toEqual(["20", { mode: "docItem", itemKey: "ai-0" }]);
@@ -511,21 +511,21 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     const fin = await mc.finishMailCapture({ emailId, captureId: batch.captureId, jobId, created: true, addContact: true });
     expect(fin.ok).toBe(true);
 
-    expect((await itemsOf(jobId)).map((i) => [i.drawing_number, i.quantity])).toEqual([["SDF000637.4", 20]]);
+    expect((await itemsOf(jobId)).map((i) => [i.drawing_number, i.quantity])).toEqual([["VZR900637.4", 20]]);
     const jf = await filesOf(jobId);
     expect(jf.map((f) => f.kind)).toEqual(["vykres"]);
     expect(jf[0].order_item_id).toBe((await itemsOf(jobId))[0].id);
     const { data: cust } = await svc.from("customers").select("name, ico, dic, city, zip, email").eq("id", custId).single();
-    expect(cust).toMatchObject({ name: `STEELING ${RUN}, s.r.o.`, ico: STEEL_ICO, city: "Prostějov", zip: "796 01", email: m.from });
+    expect(cust).toMatchObject({ name: `VZORLING ${RUN}, s.r.o.`, ico: STEEL_ICO, city: "Prostějov", zip: "796 01", email: m.from });
     const { data: k } = await svc.from("customer_contacts").select("id, name, email, phone, position").eq("customer_id", custId).eq("email", m.from).single();
-    expect(k).toMatchObject({ name: "Jan Čejka", phone: "+420 777 248 197", position: "Nákup" });
+    expect(k).toMatchObject({ name: "Jan Čmárek", phone: "+420 677 555 197", position: "Nákup" });
     const { data: job } = await svc.from("orders").select("status, title, customer_contact, customer_contact_email, customer_contact_id, customer_required_date, email_id").eq("id", jobId).single();
-    expect(job).toMatchObject({ status: "poptavka", title: "Stud bolt M42 / Schraubenbolzen M42 SDF000637.4", customer_contact: "Jan Čejka", customer_contact_email: m.from, customer_contact_id: (k as { id: string }).id, customer_required_date: "2026-12-15", email_id: emailId });
+    expect(job).toMatchObject({ status: "poptavka", title: "Stud bolt M42 / Schraubenbolzen M42 VZR900637.4", customer_contact: "Jan Čmárek", customer_contact_email: m.from, customer_contact_id: (k as { id: string }).id, customer_required_date: "2026-12-15", email_id: emailId });
   }, 180_000);
 
   it("AI čte text e-mailu (fixture): položka s názvem a popisem z textu, pozice kontaktu, údaje označené zdrojem", async () => {
     // jiný díl než v předchozím testu (stejné číslo výkresu by správně spárovalo tu zakázku); sken = výkres bez čísla v názvu
-    const m = steelingMail({ subject: "Poptávka – stud bolt M42 (2)", body: `${steelingMail().body.replace("SDF000637.4", "SDF000641.2")}\n__mail-steeling` });
+    const m = vzorlingMail({ subject: "Poptávka – stud bolt M42 (2)", body: `${vzorlingMail().body.replace("VZR900637.4", "VZR900641.2")}\n__mail-vzorling` });
     const emailId = await mail({ ...m, attachments: [{ filename: "sken_vykresu__vykres-gm6.pdf", mime: "application/pdf", body: await vectorPdf(9) }] });
     const batch = await analyzeMail(emailId);
     await extractAll(batch);
@@ -537,21 +537,21 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     expect(g.job.customer).toMatchObject({ mode: "existing", reason: "odesílatel e-mailu" });
     expect(createdCustomers.has((g.job.customer as { id: string }).id)).toBe(true);
     const plan = await mc.mailCapturePlan(emailId, null);
-    expect(plan.ok && plan.sender).toMatchObject({ status: "existing", name: "Jan Čejka" });
-    expect(g.job.items.map((i) => [i.key, i.drawingNumber, i.quantity, i.name, i.description])).toEqual([["ai-0", "SDF000641.2", "20", "Stud bolt M42", "dodat s atestem 3.1"]]);
-    expect(g.job.fields).toMatchObject({ customerContact: "Jan Čejka", customerRequiredDate: "2026-12-15" });
+    expect(plan.ok && plan.sender).toMatchObject({ status: "existing", name: "Jan Čmárek" });
+    expect(g.job.items.map((i) => [i.key, i.drawingNumber, i.quantity, i.name, i.description])).toEqual([["ai-0", "VZR900641.2", "20", "Stud bolt M42", "dodat s atestem 3.1"]]);
+    expect(g.job.fields).toMatchObject({ customerContact: "Jan Čmárek", customerRequiredDate: "2026-12-15" });
     const dst = rv.initial.docs[rv.docs[0].docId];
-    expect(dst.kind === "drawing" && [dst.state.drawingNumber, dst.state.quantity, dst.state.link]).toEqual(["SDF000641.2", "20", { mode: "docItem", itemKey: "ai-0" }]);
+    expect(dst.kind === "drawing" && [dst.state.drawingNumber, dst.state.quantity, dst.state.link]).toEqual(["VZR900641.2", "20", { mode: "docItem", itemKey: "ai-0" }]);
     const { data: sess } = await svc.from("capture_sessions").select("data").eq("id", batch.captureId).single();
     const ex = (sess as { data: { mail?: { extract?: { aiUsed: boolean; person: { name: string; position: string } } } } }).data.mail?.extract;
-    expect(ex).toMatchObject({ aiUsed: true, person: { name: "Jan Čejka", position: "nákup" } });
+    expect(ex).toMatchObject({ aiUsed: true, person: { name: "Jan Čmárek", position: "nákup" } });
   }, 180_000);
 
   it("objednávka zákazníka v příloze e-mailu (neznámý zákazník) → stejná kontrola jako focení: položky s cenami, nový zákazník z dokladu, stav Objednávka; text e-mailu jen doplní", async () => {
-    const from = `horakova@hydraulika-morava-${RUN}.test`;
+    const from = `horakova@hydraulika-nemorava-${RUN}.test`;
     const emailId = await mail({
       subject: "Objednávka PO-MAIL-HM-7", from, fromName: "Lenka Horáková", category: "objednavka",
-      body: "Dobrý den,\nv příloze zasílám objednávku, termín prosím dodržet.\n\nS pozdravem\nLenka Horáková\nnákup\nHydraulika Morava s.r.o.\nmobil: +420 602 555 777",
+      body: "Dobrý den,\nv příloze zasílám objednávku, termín prosím dodržet.\n\nS pozdravem\nLenka Horáková\nnákup\nHydraulika Nemorava s.r.o.\nmobil: +420 619 555 777",
       attachments: [{ filename: "Objednavka__objednavka_zakaznik-gm4.pdf", mime: "application/pdf", body: await orderPdf() }],
     });
     const batch = await analyzeMail(emailId);
@@ -564,7 +564,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     expect(rv.docs[0].kind === "business" && rv.docs[0].primary).toBe(true);
     expect(g.job.targetKey).toBe("new");
     expect(g.job.stage).toBe("objednavka");
-    expect(g.job.customer).toEqual({ mode: "new", party: expect.objectContaining({ name: "Hydraulika Morava s.r.o.", ico: "08542311", contactPerson: "Lenka Horáková" }) });
+    expect(g.job.customer).toEqual({ mode: "new", party: expect.objectContaining({ name: "Hydraulika Nemorava s.r.o.", ico: "99101011", contactPerson: "Lenka Horáková" }) });
     expect(g.job.items.map((i) => [i.drawingNumber, i.quantity, i.unitPrice])).toEqual([["HM-1050-03", "40", "1250"], ["HM-1050-07", "40", "310"]]);
     expect(g.job.fields).toMatchObject({ customerOrderNumber: "PO-MAIL-HM-7", customerRequiredDate: "2026-12-18", customerContact: "Lenka Horáková" });
     expect(rv.warnings.some((w) => w.code === "multiple_orders")).toBe(false);
@@ -579,13 +579,13 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     const fin = await mc.finishMailCapture({ emailId, captureId: batch.captureId, jobId, created: true, addContact: true });
     expect(fin.ok).toBe(true);
     const { data: k } = await svc.from("customer_contacts").select("name, phone, position").eq("customer_id", (job0 as { customer_id: string }).customer_id).eq("email", from).maybeSingle();
-    expect(k).toMatchObject({ name: "Lenka Horáková", phone: "+420 602 555 777", position: "nákup" });
+    expect(k).toMatchObject({ name: "Lenka Horáková", phone: "+420 619 555 777", position: "nákup" });
   }, 180_000);
 
   it("objednávka v příloze se stejným číslem jako existující zakázka → spárování se zakázkou (ne nová), upozornění na už uložený doklad", async () => {
     expect(jobB.id).toBeTruthy();
     const emailId = await mail({
-      subject: "FW: Objednávka PO-E2E-MAIL-1", from: `petra.${RUN}@strojmetal.cz`, fromName: "Petra Nová", category: "objednavka", customerId: STROJMETAL,
+      subject: "FW: Objednávka PO-E2E-MAIL-1", from: `petra.${RUN}@fiktometal.test`, fromName: "Petra Nová", category: "objednavka", customerId: FIKTOMETAL,
       body: "Posílám objednávku ještě jednou.\nPetra",
       attachments: [{ filename: "Objednavka__objednavka_zakaznik-gm1.pdf", mime: "application/pdf", body: await orderPdf() }],
     });
@@ -597,13 +597,13 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     const t = rv.groups[0].model.targets.find((x) => x.key === jobB.id);
     expect(t?.reason ?? "").toMatch(/objednávky/);
     expect(rv.warnings.some((w) => w.code === "already_saved")).toBe(true);
-    expect(g.job.customer).toMatchObject({ mode: "existing", id: STROJMETAL });
+    expect(g.job.customer).toMatchObject({ mode: "existing", id: FIKTOMETAL });
   }, 180_000);
 
   it("dodací list dodavatele v příloze e-mailu od dodavatele → jako u focení: cíl vybere člověk (žádná nová zakázka), dodavatel podle IČO", async () => {
     const emailId = await mail({
-      subject: "Dodací list DL-MAIL-91", from: "objednavky@hruby-cnc.cz", fromName: "", category: "potvrzeni_objednavky", supplierId: "d4000000-0000-0000-0000-000000000001",
-      body: "Dobrý den,\nv příloze dodací list k dnešní dodávce.\n\nPavel Hrubý\nKovoobrábění Hrubý s.r.o.\ntel. +420 315 700 120",
+      subject: "Dodací list DL-MAIL-91", from: "objednavky@cvicny-cnc.test", fromName: "", category: "potvrzeni_objednavky", supplierId: "d4000000-0000-0000-0000-000000000001",
+      body: "Dobrý den,\nv příloze dodací list k dnešní dodávce.\n\nPavel Cvičný\nKovoobrábění Cvičný s.r.o.\ntel. +420 345 700 120",
       attachments: [{ filename: "DL__dodaci_list_dodavatel-gm5.pdf", mime: "application/pdf", body: await orderPdf() }],
     });
     const batch = await analyzeMail(emailId);

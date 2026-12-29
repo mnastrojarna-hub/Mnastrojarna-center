@@ -6,8 +6,8 @@ import { outgoingSignature } from "@/lib/email/signature-server";
 /**
  * Odkud odchází e-mail, který posílá uživatel z aplikace — JEDNO pravidlo pro každé odeslání
  * (doklad, nabídka, objednávka dodavateli, poptávka dodavateli, psaní / odpověď, schválení ve frontě,
- * fronta anonymizace). Majitel 9. 11.: „Když cokoliv odesílá ze systému Šponer, jde to ze Šponerova
- * mailu. Když cokoliv posílá Volný, jde to z Volného mailu. Jediný já si to můžu vybrat jakožto super admin."
+ * fronta anonymizace). Majitel 9. 11.: „Když cokoliv odesílá ze systému Špejbl, jde to ze Špejblova
+ * mailu. Když cokoliv posílá Vzorný, jde to z Vzorného mailu. Jediný já si to můžu vybrat jakožto super admin."
  *
  *  - Kdokoli kromě super admina (i „plný přístup", obchodník, zaměstnanec): VŽDY vlastní schránka
  *    (send.ts pickSmtpMailbox: vlastní → u odpovědi firemní schránka, kam e-mail přišel → firemní → globální
@@ -57,7 +57,7 @@ export function decideSender(actor: { id: string; superAdmin: boolean }, rows: S
 export interface SenderOption {
   id: string;
   email: string;
-  /** „info@… · firemní", „volny@… · Václav Volný". */
+  /** „info@… · firemní", „vzorny@… · Václav Vzorný". */
   label: string;
   kind: "own" | "company" | "user";
 }

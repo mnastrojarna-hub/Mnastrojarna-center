@@ -49,9 +49,9 @@ describe("A14 – třídění nálezů textu 2D listu", () => {
     const mt = (id: string, y: number, s: string) => ({ type: "mtext", p: [10, y], h: 3.5, s, id, layer: "0", w: 120 });
     const all = [...ents, mt("m1", 150, "Kalit 58-60 HRC"), mt("m2", 140, "Kalit 58-60 HRC"), mt("m3", 130, "Při jakékoli nejasnosti kontaktujte konstruktéra a vyžádejte si měrný protokol."), mt("m4", 120, "Ra 0,8")];
     expect(dimN).toBe(2);
-    inputs = { "list-a14.mncad": new TextEncoder().encode(JSON.stringify({ ...d, draft: { ...draft, entities: all } })) };
+    inputs = { "list-a14.mcad": new TextEncoder().encode(JSON.stringify({ ...d, draft: { ...draft, entities: all } })) };
     const ws2 = new MemoryWorkspace();
-    const r = await runScript(ws2, ['otevřít "list-a14.mncad"', "2d stav"].join("\n"), host());
+    const r = await runScript(ws2, ['otevřít "list-a14.mcad"', "2d stav"].join("\n"), host());
     const txt = formatConsole(r);
     const w = r.entries.filter((e) => e.code === "drawing.notes-loaded");
     expect(w.length).toBe(1);

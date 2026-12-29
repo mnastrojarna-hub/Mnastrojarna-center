@@ -29,22 +29,22 @@ select
 -- ── Zákazníci ──────────────────────────────────────────────
 insert into customers (id, name, ico, dic, country, email, phone, street, city, zip, contact_person, supplier_number_at_customer, payment_terms_days, owner_id)
 select * from (values
-  ('d2000000-0000-0000-0000-000000000001'::uuid, 'Strojmetal a.s.', '45274649', 'CZ45274649', 'CZ', 'nakup@strojmetal.cz', '+420 312 555 101', 'Průmyslová 124', 'Kladno', '272 01', 'Ing. Jan Dvořák', 'D-88412', 30),
-  ('d2000000-0000-0000-0000-000000000002'::uuid, 'TDK Precision s.r.o.', '27082440', 'CZ27082440', 'CZ', 'nakup@tdkprecision.cz', '+420 571 888 222', 'Za Drahou 18', 'Vsetín', '755 01', 'Petra Nováková', null, 14),
-  ('d2000000-0000-0000-0000-000000000003'::uuid, 'Beneš CNC s.r.o.', '61852309', 'CZ61852309', 'CZ', 'info@benescnc.cz', null, 'Lipová 7', 'Plzeň', '301 00', 'Martin Beneš', null, 21),
-  ('d2000000-0000-0000-0000-000000000004'::uuid, 'AeroParts EU GmbH', null, 'DE811234567', 'DE', 'weber@aeroparts.eu', '+49 89 5551234', 'Flughafenstraße 3', 'München', '85356', 'Klaus Weber', 'L-20931', 45)
+  ('d2000000-0000-0000-0000-000000000001'::uuid, 'Fiktometal a.s.', '99100649', 'CZ99100649', 'CZ', 'nakup@fiktometal.test', '+420 342 555 101', 'Průmyslová 124', 'Kladno', '272 01', 'Ing. Jan Dvořák', 'D-88412', 30),
+  ('d2000000-0000-0000-0000-000000000002'::uuid, 'XYZ Precision s.r.o.', '99100240', 'CZ99100240', 'CZ', 'nakup@xyzprecision.test', '+420 521 888 222', 'Za Drahou 18', 'Vsetín', '755 01', 'Petra Nováková', null, 14),
+  ('d2000000-0000-0000-0000-000000000003'::uuid, 'Vymyš CNC s.r.o.', '99102609', 'CZ99102609', 'CZ', 'info@vymyscnc.test', null, 'Lipová 7', 'Plzeň', '301 00', 'Martin Vymyš', null, 21),
+  ('d2000000-0000-0000-0000-000000000004'::uuid, 'AeroFikt EU GmbH', null, 'DE811234567', 'DE', 'weber@aerofikt.test', '+49 89 5551234', 'Flughafenstraße 3', 'München', '85356', 'Klaus Weber', 'L-20931', 45)
 ) as c(id, name, ico, dic, country, email, phone, street, city, zip, contact_person, supplier_number_at_customer, payment_terms_days)
 cross join lateral (select obchod_id from u) o;
 
 insert into customer_contacts (customer_id, name, position, email, phone, is_primary) values
-  ('d2000000-0000-0000-0000-000000000001', 'Ing. Jan Dvořák', 'Nákup', 'dvorak@strojmetal.cz', '+420 603 111 222', true),
-  ('d2000000-0000-0000-0000-000000000002', 'Petra Nováková', 'Nákupčí', 'novakova@tdkprecision.cz', null, true);
+  ('d2000000-0000-0000-0000-000000000001', 'Ing. Jan Dvořák', 'Nákup', 'dvorak@fiktometal.test', '+420 609 111 222', true),
+  ('d2000000-0000-0000-0000-000000000002', 'Petra Nováková', 'Nákupčí', 'novakova@xyzprecision.test', null, true);
 
 -- ── Dodavatelé ─────────────────────────────────────────────
 insert into suppliers (id, name, country, email, technologies, materials, lead_days, rating, ico) values
-  ('d4000000-0000-0000-0000-000000000001', 'Kovoobrábění Hrubý s.r.o.', 'CZ', 'objednavky@hruby-cnc.cz', '{"Frézování 5-osé","Soustružení"}', '{"1.2379","1.2343","C45"}', 12, 4.6, '25874411'),
-  ('d4000000-0000-0000-0000-000000000002', 'TepKal s.r.o.', 'CZ', 'zakazky@tepkal.cz', '{"Kalení","Nitridace"}', '{}', 5, 4.8, '26112233'),
-  ('d4000000-0000-0000-0000-000000000003', 'CoatTech CZ', 'CZ', 'info@coattech.cz', '{"PVD povlaky"}', '{}', 6, 4.4, null);
+  ('d4000000-0000-0000-0000-000000000001', 'Kovoobrábění Cvičný s.r.o.', 'CZ', 'objednavky@cvicny-cnc.test', '{"Frézování 5-osé","Soustružení"}', '{"1.2379","1.2343","C45"}', 12, 4.6, '99100711'),
+  ('d4000000-0000-0000-0000-000000000002', 'TepVzor s.r.o.', 'CZ', 'zakazky@tepvzor.test', '{"Kalení","Nitridace"}', '{}', 5, 4.8, '26112233'),
+  ('d4000000-0000-0000-0000-000000000003', 'CoatFikt CZ', 'CZ', 'info@coatfikt.test', '{"PVD povlaky"}', '{}', 6, 4.4, null);
 
 -- ── Schránky (vlastník = uživatel) ─────────────────────────
 -- Obchodník odesílá nabídky / doklady ze SVÉ schránky (bez SMTP by se neodeslalo — žádná záloha na
@@ -136,9 +136,9 @@ select 'd0000000-0000-0000-0000-000000000006', 'comment', 'Dodavatel hlásí zpo
 -- Pošta (přijatá) — po jedné do každé schránky
 insert into emails (id, mailbox_id, direction, from_name, from_email, to_email, subject, snippet, body_text, category, priority, customer_id, owner_id, is_read, received_at)
 select * from (values
-  ('d3000000-0000-0000-0000-000000000001'::uuid, 'd5000000-0000-0000-0000-000000000001'::uuid, 'in', 'Ing. Jan Dvořák', 'dvorak@strojmetal.cz', 'obchod@mnastrojarna.test', 'Poptávka — upínky VK-2291, 50 ks', 'Dobrý den, poptáváme 50 ks upínek dle výkresu VK-2291 rev. B…', 'Dobrý den,\npoptáváme 50 ks upínek dle výkresu VK-2291 rev. B, materiál 1.2379.\nTermín do 30 dnů.\nS pozdravem Jan Dvořák', 'poptavka'::email_category, 'vysoka'::priority_level, 'd2000000-0000-0000-0000-000000000001'::uuid, null::uuid, false, now() - interval '3 hours'),
-  ('d3000000-0000-0000-0000-000000000002', 'd5000000-0000-0000-0000-000000000002', 'in', 'TepKal s.r.o.', 'zakazky@tepkal.cz', 'dilna@mnastrojarna.test', 'Kalení čepů — hotovo', 'Dobrý den, čepy CP-12 jsou zakalené, můžete si je vyzvednout.', 'Dobrý den,\nčepy CP-12 jsou zakalené.\nTepKal', 'ostatni', 'stredni', null, null, false, now() - interval '1 day'),
-  ('d3000000-0000-0000-0000-000000000003', 'd5000000-0000-0000-0000-000000000003', 'in', 'Klaus Weber', 'weber@aeroparts.eu', 'info@mnastrojarna.test', 'Order PO-4500021877', 'Please find attached our purchase order…', 'Please find attached our purchase order PO-4500021877.', 'objednavka', 'vysoka', 'd2000000-0000-0000-0000-000000000004', null, true, now() - interval '2 days')
+  ('d3000000-0000-0000-0000-000000000001'::uuid, 'd5000000-0000-0000-0000-000000000001'::uuid, 'in', 'Ing. Jan Dvořák', 'dvorak@fiktometal.test', 'obchod@mnastrojarna.test', 'Poptávka — upínky VK-2291, 50 ks', 'Dobrý den, poptáváme 50 ks upínek dle výkresu VK-2291 rev. B…', 'Dobrý den,\npoptáváme 50 ks upínek dle výkresu VK-2291 rev. B, materiál 1.2379.\nTermín do 30 dnů.\nS pozdravem Jan Dvořák', 'poptavka'::email_category, 'vysoka'::priority_level, 'd2000000-0000-0000-0000-000000000001'::uuid, null::uuid, false, now() - interval '3 hours'),
+  ('d3000000-0000-0000-0000-000000000002', 'd5000000-0000-0000-0000-000000000002', 'in', 'TepVzor s.r.o.', 'zakazky@tepvzor.test', 'dilna@mnastrojarna.test', 'Kalení čepů — hotovo', 'Dobrý den, čepy CP-12 jsou zakalené, můžete si je vyzvednout.', 'Dobrý den,\nčepy CP-12 jsou zakalené.\nTepVzor', 'ostatni', 'stredni', null, null, false, now() - interval '1 day'),
+  ('d3000000-0000-0000-0000-000000000003', 'd5000000-0000-0000-0000-000000000003', 'in', 'Klaus Weber', 'weber@aerofikt.test', 'info@mnastrojarna.test', 'Order PO-4500021877', 'Please find attached our purchase order…', 'Please find attached our purchase order PO-4500021877.', 'objednavka', 'vysoka', 'd2000000-0000-0000-0000-000000000004', null, true, now() - interval '2 days')
 ) as e(id, mailbox_id, direction, from_name, from_email, to_email, subject, snippet, body_text, category, priority, customer_id, owner_id, is_read, received_at);
 
 -- vlastník e-mailu = vlastník schránky

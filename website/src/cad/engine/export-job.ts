@@ -1,6 +1,6 @@
 /**
  * Export 3D modelu jako úloha s pojmenovanými fázemi (vlna 22, bod 22h) – stejný postup pro export z menu aplikace,
- * `window.mncad.exportFile`, textové `export step` (konzole, CLI, serve) i `--formats step` CLI:
+ * `window.mcad.exportFile`, textové `export step` (konzole, CLI, serve) i `--formats step` CLI:
  *
  *   model   – přestavba modelu (jen díl; mezipaměť jádra, průběh po prvcích „Počítám prvek k/n“)
  *   convert – převod do formátu (STEP, STL, BREP…; u sestavy včetně složení modelu)
@@ -27,7 +27,7 @@ import { CodedError } from "./codes";
 
 export { EXPORT_PHASES, exportPhaseText, type ExportPhase };
 
-export type ExportFormat3d = Exclude<Export3dFormat, "mncad">;
+export type ExportFormat3d = Exclude<Export3dFormat, "mcad">;
 
 export type ExportJobDeps<T> = {
   kernel: Pick<KernelApi, "check" | "exportFile" | "exportStats">;
@@ -61,7 +61,7 @@ export type ExportJobResult<T> = {
   phases: { phase: ExportPhase; ms: number }[];
 } & ({ data: Uint8Array; out: T; check?: ExportCheck } | { data: null; out: null; check: ExportCheck });
 
-/** revize modelu exportu: stejný výpočet jako uložený .mncad (data importů vložená – prohlížeč i CLI dají totéž) */
+/** revize modelu exportu: stejný výpočet jako uložený .mcad (data importů vložená – prohlížeč i CLI dají totéž) */
 export const exportModelRev = (doc: CadDoc): string => modelRev(embedBlobs(doc) as unknown as CadDoc);
 
 const verifiable = (f: ExportFormat3d): f is "step" | "brep" => f === "step" || f === "brep";

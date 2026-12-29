@@ -10,7 +10,7 @@
 --     (email). Víc adres na roli, jedna výchozí. Zdroj: manual | ai (AI ji našla v poště / dokladu) |
 --     migrace. Viditelnost = viditelnost zákazníka / dodavatele (RLS přes jejich tabulky).
 --  3) contact_tone — tykání / vykání, oslovení a tón: VŽDY za jednoho uživatele (user_id) a jednu
---     adresu (email, malými písmeny). Volný si s Novákem tyká, Šponer ne. Každý čte a mění jen své řádky.
+--     adresu (email, malými písmeny). Obchodník si s Novákem tyká, technolog ne. Každý čte a mění jen své řádky.
 --     AI texty odesílané pod jménem uživatele (návrhy odpovědí, e-maily k dokladům, objednávky…) se
 --     řídí nastavením ODESÍLATELE pro hlavního adresáta. Výchozí bez řádku = vykání, formální tón.
 -- Zapisuje hlavně aplikace (servisní klíč, viditelnost hlídá server); RLS pro přímý přístup.

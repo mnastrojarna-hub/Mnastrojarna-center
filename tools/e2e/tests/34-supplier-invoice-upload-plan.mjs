@@ -72,7 +72,7 @@ const MAIL_PDF = pdfBuffer(`mail-${STAMP}`);
 const mailPath = `e2e34/${STAMP}/faktura.pdf`;
 await storage("POST", "documents", mailPath, MAIL_PDF, "application/pdf");
 const EMAIL_ID = sql(`insert into emails (owner_id, direction, from_name, from_email, to_email, subject, body_text, snippet, category, message_id, thread_id, received_at, has_attachments)
-  values (${lit(OBCHOD)}, 'in', 'E2E Frézárna Plán', 'fakturace@e2e-27999934.cz', 'obchod@local.test', ${lit(SUBJECT)}, 'Dobrý den, v příloze posíláme fakturu.',
+  values (${lit(OBCHOD)}, 'in', 'E2E Frézárna Plán', 'fakturace@e2e-27999934.test', 'obchod@local.test', ${lit(SUBJECT)}, 'Dobrý den, v příloze posíláme fakturu.',
   'Dobrý den, v příloze posíláme fakturu.', 'faktura', ${lit(`<${STAMP}@e2e34>`)}, ${lit(`e2e34-${STAMP}`)}, now(), true) returning id`).split("\n")[0].trim();
 sql(`insert into email_attachments (email_id, filename, mime_type, size_bytes, storage_path) values
   (${lit(EMAIL_ID)}, 'logo.png', 'image/png', 2048, ${lit(`e2e34/${STAMP}/logo.png`)}),

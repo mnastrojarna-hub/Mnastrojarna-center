@@ -10,6 +10,7 @@ import type { MotionResult } from "@/cad/motion";
 import { processOf, processRequestWith, scrapOffset, scrapPlacement, type ProcAt } from "@/cad/motion-process";
 import { procKey, type ProcReq, type ProcRes } from "@/cad/process-types";
 import type { CadDoc, MeshData, Placement } from "@/cad/types";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 type Entry = { body: MeshData | null; scrap: MeshData | null };
 const store = new Map<string, Entry>();
@@ -101,7 +102,8 @@ export function ensureProcessMeshes(res: MotionResult, doc: CadDoc, proc: ((req:
           if (i > 0) store.set(`${key}#c${i}`, { body: s.mesh ?? null, scrap: null });
         });
         if (store.size > 600) for (const k of [...store.keys()].slice(0, store.size - 600)) store.delete(k);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "process-meshes.p");
         /* bez sítí: zobrazení zůstane u původního obrobku */
       }
     }

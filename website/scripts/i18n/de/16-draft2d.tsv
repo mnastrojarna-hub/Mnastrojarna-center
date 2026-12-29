@@ -44,7 +44,7 @@
 2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, uchopení, DXF / DWG – myší i textem.	2D-CAD wie AutoCAD: Ebenen, Linientypen, Befehlszeile, Objektfang, DXF / DWG – mit der Maus und per Text.
 2D výkres	2D-Zeichnung
 2D výkres – napište příkaz (čára, kružnice, hladina…, zkratky L, C, PL…) nebo vyberte nástroj na pásu karet.	2D-Zeichnung – geben Sie einen Befehl ein (linie, kreis, ebene…, Kürzel L, C, PL…) oder wählen Sie ein Werkzeug in der Multifunktionsleiste.
-2D výkres (jako AutoCAD): kreslení, hladiny, typy čar, vlastnosti, výběr, dotazy, export DXF / DWG – stejné příkazy jako příkazový řádek 2D výkresu; také window.mncad.draft()	2D-Zeichnung (wie AutoCAD): Zeichnen, Ebenen, Linientypen, Eigenschaften, Auswahl, Abfragen, DXF-/DWG-Export – dieselben Befehle wie die 2D-Befehlszeile; auch window.mncad.draft()
+2D výkres (jako AutoCAD): kreslení, hladiny, typy čar, vlastnosti, výběr, dotazy, export DXF / DWG – stejné příkazy jako příkazový řádek 2D výkresu; také window.mcad.draft()	2D-Zeichnung (wie AutoCAD): Zeichnen, Ebenen, Linientypen, Eigenschaften, Auswahl, Abfragen, DXF-/DWG-Export – dieselben Befehle wie die 2D-Befehlszeile; auch window.mcad.draft()
 2D výkres{0} · jednotky {1} · přesnost {2} · LTSCALE {3} · prostor {4}	2D-Zeichnung{0} · Einheiten {1} · Genauigkeit {2} · LTFAKTOR {3} · Bereich {4}
 3 body	3 Punkte
 Aktuální hladina	Aktuelle Ebene
@@ -106,7 +106,7 @@ chybí hodnota vlastnosti {0}	Wert der Eigenschaft {0} fehlt
 chybí název hladiny	Ebenenname fehlt
 chybí název typu čáry	Linientypname fehlt
 chybí zadání – {0}	Eingabe fehlt – {0}
-import: zadejte název a obsah souboru v base64, nebo použijte window.mncad.draftImport	import: Dateiname und Inhalt in Base64 angeben oder window.mncad.draftImport verwenden
+import: zadejte název a obsah souboru v base64, nebo použijte window.mcad.draftImport	import: Dateiname und Inhalt in Base64 angeben oder window.mcad.draftImport verwenden
 jedna entita z úseků a oblouků (Oblouk = tečný oblouk, Druhý = oblouk třemi body, Úsečka = zpět na úseky), šířka, uzavření	ein Objekt aus Segmenten und Bögen (Bogen = tangentialer Bogen, Zweiter = Bogen durch drei Punkte, Linie = zurück zu Segmenten), Breite, schließen
 jednořádkový text	einzeiliger Text
 jednořádkový text: bod, výška, natočení, obsah (v uvozovkách); Zarovnání (Střed, Vpravo, Uprostřed, TL…BR, Zarovnat, Přizpůsobit), Styl	einzeiliger Text: Punkt, Höhe, Drehung, Inhalt (in Anführungszeichen); Ausrichten (Zentrum, Rechts, Mitte, OL…UR, Ausrichten, Einpassen), Stil
@@ -299,7 +299,7 @@ typy čar: načíst z knihovny (BORDER, CENTER, DASHDOT, DASHED, DIVIDE, DOT, HI
 úhel bodem potřebuje výchozí bod – zadejte úhel ve stupních	ein Winkel per Punkt braucht einen Ausgangspunkt – geben Sie den Winkel in Grad ein
 úhel oblouku musí být mezi 0° a 360°	der Bogenwinkel muss zwischen 0° und 360° liegen
 UCHOP	OFANG
-Uložit .mncad	.mncad speichern
+Uložit .mcad	.mcad speichern
 úsečky na sebe navazující · Uzavřít, Zpět	verbundene Linien · Schließen, Zurück
 úsečky na sebe navazující (každý úsek je samostatná entita); Uzavřít spojí s prvním bodem, Zpět vrátí poslední úsek	verbundene Linien (jedes Segment ist ein eigenes Objekt); Schließen verbindet mit dem ersten Punkt, Zurück entfernt das letzte Segment
 úsek {0} neexistuje	Segment {0} existiert nicht

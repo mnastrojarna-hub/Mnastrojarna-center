@@ -33,14 +33,14 @@ import type { JobDetail, JobFormOptions } from "@/lib/jobs/types";
 import type { JobOperation } from "@/lib/jobs/production-types";
 import type { JobPurchasing, PurchaseOrderView, SupplierQuoteView } from "@/lib/jobs/purchasing-types";
 import type { JobProductionData } from "@/components/jobs/production/production-tab";
-import { HRUBY, NOVAK, TEPKAL, addDays, item, op, purchaseOrder, quote, stepPo, supplierRef } from "./__fixtures__/technology";
+import { CVICNY, NOVAK, TEPVZOR, addDays, item, op, purchaseOrder, quote, stepPo, supplierRef } from "./__fixtures__/technology";
 
 const TODAY = todayInPrague();
 
 function job(over: Partial<JobDetail> = {}): JobDetail {
   return {
     id: "j1", number: "Z-2026-120", title: "Příruby", stage: "naceneni", priority: "stredni",
-    customer: { id: "c1", name: "StrojMetal s.r.o.", customerNumber: null, ico: null },
+    customer: { id: "c1", name: "FiktoMetal s.r.o.", customerNumber: null, ico: null },
     customerOrderNumber: null, customerInquiryNumber: null, drawingNumbers: [], itemCount: 0, totalQuantity: 0,
     value: 60000, purchaseCost: null, currency: "CZK", inquiryDate: null, orderDate: null, customerRequiredDate: null,
     dueDate: null, expectedDeliveryDate: null, supplierPromisedDate: null, maxToleratedDate: null, receivedAt: null,
@@ -69,7 +69,7 @@ function purchasing(quotes: SupplierQuoteView[], orders: PurchaseOrderView[] = [
   return { supplierQuotes: quotes, purchaseOrders: orders } as unknown as JobPurchasing;
 }
 
-const options: JobFormOptions = { users: [], customers: [], suppliers: [NOVAK, TEPKAL, HRUBY] };
+const options: JobFormOptions = { users: [], customers: [], suppliers: [NOVAK, TEPVZOR, CVICNY] };
 const ADMIN = { canDelete: true, margins: true, aiCapture: true };
 const WORKER = { canDelete: false, margins: false, aiCapture: false };
 
@@ -102,12 +102,12 @@ describe("Karta Technologie v Přehledu — render", () => {
 
   it("nacenění: kroky v pořadí, Novák s cenou z nabídky, kalení „Čeká na nabídku dodavatele“, poznámka pro dodavatele, další krok", () => {
     const qN = quote({ id: "qn", supplier: supplierRef(NOVAK), total: 8200, operationKinds: ["frezovani"], leadTimeDays: 21 });
-    const qT = quote({ id: "qt", supplier: supplierRef(TEPKAL), total: null, operationKinds: ["tepelne_zpracovani"] });
+    const qT = quote({ id: "qt", supplier: supplierRef(TEPVZOR), total: null, operationKinds: ["tepelne_zpracovani"] });
     const ops = [op({ id: "a", supplier: NOVAK, supplierQuoteId: "qn" }), op({ id: "b", position: 1, kind: "tepelne_zpracovani", label: "Tepelné zpracování" })];
     const html = render(job({ items: ITEMS }), production(ops), purchasing([qN, qT]));
     const t = text(html);
-    expect(t).toContain("2 kroky · Frézy Novák s.r.o.");
-    expect(t).toMatch(/1\. Frézování .*Frézy Novák s\.r\.o\..*Nabídka s cenou.*2\. Tepelné zpracování .*Poptáno: TepKal s\.r\.o\..*Čeká na nabídku dodavatele/);
+    expect(t).toContain("2 kroky · Frézy Fikták s.r.o.");
+    expect(t).toMatch(/1\. Frézování .*Frézy Fikták s\.r\.o\..*Nabídka s cenou.*2\. Tepelné zpracování .*Poptáno: TepVzor s\.r\.o\..*Čeká na nabídku dodavatele/);
     expect(t).not.toContain("Nevybráno");
     expect(t).toContain("8 200 Kč");
     expect(t).toContain("dle nabídky NAB-qn");
@@ -133,7 +133,7 @@ describe("Karta Technologie v Přehledu — render", () => {
     const items = [item({ id: "i1", drawingNumber: "PR-30", name: "Matrice", quantity: 4 }), item({ id: "i2", position: 1, drawingNumber: "PR-31", name: "Vodicí čep", quantity: 10, material: "16MnCr5" })];
     const ops = [
       op({ id: "a", supplier: NOVAK, plannedEnd: addDays(TODAY, 12), orderItemIds: ["i1"], deadlineState: "dohodnuto" }),
-      op({ id: "b", position: 1, kind: "tepelne_zpracovani", label: "Tepelné zpracování", supplier: TEPKAL, plannedEnd: addDays(TODAY, 24), orderItemIds: ["i1"] }),
+      op({ id: "b", position: 1, kind: "tepelne_zpracovani", label: "Tepelné zpracování", supplier: TEPVZOR, plannedEnd: addDays(TODAY, 24), orderItemIds: ["i1"] }),
       op({ id: "c", position: 2, kind: "soustruzeni", label: "Soustružení", inHouse: true, plannedEnd: addDays(TODAY, 15), orderItemIds: ["i2"], deadlineState: "plan" }),
     ];
     const html = render(job({ stage: "potvrzeno", items, dueDate: due }), production(ops, due), purchasing([]));
@@ -153,7 +153,7 @@ describe("Karta Technologie v Přehledu — render", () => {
     const p2 = purchaseOrder({ id: "p2", number: "OV-2026-042", status: "vystavena", total: 1800 });
     const ops = [
       op({ id: "a", supplier: NOVAK, status: "probiha", startedAt: "2026-10-27T08:00:00Z", plannedEnd: addDays(TODAY, 6), purchaseOrderId: "p1", purchaseOrder: stepPo(p1), deadlineState: "potvrzeno" }),
-      op({ id: "b", position: 1, kind: "tepelne_zpracovani", label: "Tepelné zpracování", supplier: TEPKAL, plannedEnd: addDays(TODAY, 11), purchaseOrderId: "p2", purchaseOrder: stepPo(p2) }),
+      op({ id: "b", position: 1, kind: "tepelne_zpracovani", label: "Tepelné zpracování", supplier: TEPVZOR, plannedEnd: addDays(TODAY, 11), purchaseOrderId: "p2", purchaseOrder: stepPo(p2) }),
       op({ id: "c", position: 2, kind: "brouseni", label: "Broušení", inHouse: true, plannedEnd: addDays(TODAY, 18), endsAtCustomerDate: true, deadlineState: "plan" }),
     ];
     const due = addDays(TODAY, 18);
@@ -179,17 +179,17 @@ describe("Karta Technologie v Přehledu — render", () => {
     expect(t).toContain("Odeslat objednávku");
   });
 
-  it("částečně dodáno: „Částečně dodáno k nám (1/2 položky)“ a „Zákazníkovi dodáno 2 z 8 ks“; kompletně zadáno Hrubý", () => {
+  it("částečně dodáno: „Částečně dodáno k nám (1/2 položky)“ a „Zákazníkovi dodáno 2 z 8 ks“; kompletně zadáno Cvičný", () => {
     const p = purchaseOrder({ id: "p", number: "OV-51", status: "potvrzena", total: 11000, receipt: { done: 1, total: 2, partial: true } });
     const items = [
-      item({ id: "i1", drawingNumber: "PR-50", quantity: 5, deliveredQuantity: 2, tech: { procedure: null, complete: true, completeBy: HRUBY.name, supplierNote: null } }),
-      item({ id: "i2", position: 1, drawingNumber: "PR-51", quantity: 3, tech: { procedure: null, complete: true, completeBy: HRUBY.name, supplierNote: null } }),
+      item({ id: "i1", drawingNumber: "PR-50", quantity: 5, deliveredQuantity: 2, tech: { procedure: null, complete: true, completeBy: CVICNY.name, supplierNote: null } }),
+      item({ id: "i2", position: 1, drawingNumber: "PR-51", quantity: 3, tech: { procedure: null, complete: true, completeBy: CVICNY.name, supplierNote: null } }),
     ];
-    const ops = [op({ id: "a", kind: "kompletni_dodavka", label: "Kompletní dodávka", supplier: HRUBY, status: "probiha", purchaseOrderId: "p", purchaseOrder: stepPo(p) })];
+    const ops = [op({ id: "a", kind: "kompletni_dodavka", label: "Kompletní dodávka", supplier: CVICNY, status: "probiha", purchaseOrderId: "p", purchaseOrder: stepPo(p) })];
     const t = text(render(job({ stage: "ve_vyrobe", items }), production(ops), purchasing([], [p])));
     expect(t).toContain("Částečně dodáno k nám (1/2 položky)");
     expect(t).toContain("Zákazníkovi dodáno 2 z 8 ks");
-    expect(t).toContain(`Bez technologie — kompletně zadáno ${HRUBY.name}`);
+    expect(t).toContain(`Bez technologie — kompletně zadáno ${CVICNY.name}`);
   });
 
   it("dodáno: kroky Dodáno k nám / Hotovo, bez tlačítka dalšího kroku", () => {
@@ -206,7 +206,7 @@ describe("Karta Technologie v Přehledu — render", () => {
   });
 
   it("karta zakázky: Přehled ukazuje kroky z výroby; „Dodavatel & peníze“ bez dodavatele zakázky jmenuje firmy kroků", () => {
-    const ops = [op({ id: "a", supplier: NOVAK }), op({ id: "b", position: 1, kind: "tepelne_zpracovani", label: "Tepelné zpracování", supplier: TEPKAL })];
+    const ops = [op({ id: "a", supplier: NOVAK }), op({ id: "b", position: 1, kind: "tepelne_zpracovani", label: "Tepelné zpracování", supplier: TEPVZOR })];
     const html = renderToString(
       <JobDetailView job={job({ items: ITEMS })} options={options} perms={ADMIN} production={production(ops)} purchasing={purchasing([])} />,
     ).replace(/<!-- -->/g, "");
@@ -214,7 +214,7 @@ describe("Karta Technologie v Přehledu — render", () => {
     expect(html).toContain('data-testid="tech-card"');
     expect(html.match(/data-testid="tech-step"/g)).toHaveLength(2);
     expect(t).toContain("Po krocích — viz Technologie");
-    expect(t).toContain(`Kroky dělá: ${NOVAK.name}, ${TEPKAL.name}`);
+    expect(t).toContain(`Kroky dělá: ${NOVAK.name}, ${TEPVZOR.name}`);
     expect(t).not.toContain("Vyrábíme sami / nevybráno");
   });
 });

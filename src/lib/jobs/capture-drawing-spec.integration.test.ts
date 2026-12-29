@@ -15,7 +15,7 @@ import type { BatchSortModel, DrawingReviewState } from "@/lib/jobs/capture-batc
 
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
 const FIXTURES = path.resolve(process.cwd(), "src/lib/jobs/__fixtures__/capture");
-const STROJMETAL = "d2000000-0000-0000-0000-000000000001";
+const FIKTOMETAL = "d2000000-0000-0000-0000-000000000001";
 
 function loadEnv(): Record<string, string> {
   const file = path.resolve(process.cwd(), ".local-supabase/env");
@@ -143,7 +143,7 @@ describe.skipIf(!ENABLED)("Výkres → materiál a úpravy ↔ lokální Supabas
     const env = loadEnv();
     process.env.NEXT_PUBLIC_SUPABASE_URL = env.NEXT_PUBLIC_SUPABASE_URL;
     process.env.SUPABASE_SECRET_KEY = env.SUPABASE_SECRET_KEY;
-    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-strojmetal.json");
+    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-fiktometal.json");
     db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
     const { data: profiles } = await db.from("profiles").select("id, email");
     const by = (email: string) => (profiles ?? []).find((p) => p.email === email)!;
@@ -223,7 +223,7 @@ describe.skipIf(!ENABLED)("Výkres → materiál a úpravy ↔ lokální Supabas
   it("ručně zadané u položky i v archivu zůstane; AI doplní jen prázdné; ruční úprava v kontrole přepíše", async () => {
     h.user = admin;
     const { data: job, error } = await db.from("orders").insert({
-      number: `${TAG}-H`, title: `${TAG} H`, status: "objednavka", customer_id: STROJMETAL,
+      number: `${TAG}-H`, title: `${TAG} H`, status: "objednavka", customer_id: FIKTOMETAL,
     } as never).select("id").single();
     if (error || !job) throw new Error(error?.message ?? "insert");
     const jobId = (job as { id: string }).id;
@@ -235,7 +235,7 @@ describe.skipIf(!ENABLED)("Výkres → materiál a úpravy ↔ lokální Supabas
     const itemId = (it as { id: string }).id;
     // archiv: ručně „bez PÚ“ a skupina od AI (hliník) u téhož zákazníka
     await db.from("drawings").insert({
-      drawing_number: NUMBERS[0], revision: "-", customer_id: STROJMETAL, file_type: "PDF", storage_path: "x", storage_bucket: "job-files",
+      drawing_number: NUMBERS[0], revision: "-", customer_id: FIKTOMETAL, file_type: "PDF", storage_path: "x", storage_bucket: "job-files",
       surface_status: "bez", spec_sources: { surface: "rucne", material_group: "ai" }, material_group: "hlinik", ai_metadata: {},
     } as never);
 
@@ -270,7 +270,7 @@ describe.skipIf(!ENABLED)("Výkres → materiál a úpravy ↔ lokální Supabas
     h.user = admin;
     const NUM = "E2E-VK-1901";
     const { data: job, error } = await db.from("orders").insert({
-      number: `${TAG}-R`, title: `${TAG} R`, status: "objednavka", customer_id: STROJMETAL,
+      number: `${TAG}-R`, title: `${TAG} R`, status: "objednavka", customer_id: FIKTOMETAL,
     } as never).select("id").single();
     if (error || !job) throw new Error(error?.message ?? "insert");
     const jobId = (job as { id: string }).id;

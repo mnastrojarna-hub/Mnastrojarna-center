@@ -4,9 +4,9 @@
  * - `stallDetail` doplní ✗ run.timeout / run.memory / run.cancelled o poslední operaci (řádek + op), čas strávený v ní,
  *   čas od posledního posunu průběhu a poslední použitelný soubor (relace po dokončeném řádku, jinak poslední zapsaný
  *   výstup). Dřív hláška říkala jen „časový limit 300 s vypršel“ – agent nevěděl, co zdržuje a z čeho pokračovat.
- * - `ProgressTicker` je stav `mncad run --progress`: každých 5 s řádek s fází, číslem prvku a časem od posledního posunu
+ * - `ProgressTicker` je stav `mcad run --progress`: každých 5 s řádek s fází, číslem prvku a časem od posledního posunu
  *   (dřív jen „L5 export:step … 42 s“ – stejné pro zaseknutý i postupující výpočet).
- * - `verifyRecovery` je postup obnovy po vypršení `mncad overit` (dřív overit --timeout vůbec neznal).
+ * - `verifyRecovery` je postup obnovy po vypršení `mcad overit` (dřív overit --timeout vůbec neznal).
  */
 import { tr } from "../i18n";
 import type { OutFile } from "../engine/protocol-types";
@@ -50,7 +50,7 @@ export function stallDetail(s: StallState, now: number, session: string): { text
   return { text: ` – ${parts.join("; ")}`, data: { line: f?.line ?? null, op: f?.op ?? null, inOpSec: inOp, sinceProgressSec: since, lastFile: last } };
 }
 
-/** stav `mncad run --progress` pro řádek každých 5 s: operace, fáze, číslo prvku, čas v operaci a od posledního posunu */
+/** stav `mcad run --progress` pro řádek každých 5 s: operace, fáze, číslo prvku, čas v operaci a od posledního posunu */
 export class ProgressTicker {
   inFlight: { line: number | null; op: string; at: number } | null = null;
   phase?: Phase;
@@ -78,11 +78,11 @@ export class ProgressTicker {
   }
 }
 
-/** N19-22: postup obnovy po vypršení limitu `mncad overit` (kód 5 čas, 6 paměť) */
+/** N19-22: postup obnovy po vypršení limitu `mcad overit` (kód 5 čas, 6 paměť) */
 export function verifyRecovery(code: number, timeoutSec: number, maxMemMB: number, output: string, journal: string): string | null {
   if (code === 5)
-    return tr("mncad overit: ověření nedoběhlo v limitu {0} s – výstup zůstává NEOVĚŘENO, nic nepředávej; zopakuj: mncad overit \"{1}\" \"{2}\" --timeout {3} (0 = bez limitu)", timeoutSec, output, journal, Math.max(600, timeoutSec * 2));
+    return tr("mcad overit: ověření nedoběhlo v limitu {0} s – výstup zůstává NEOVĚŘENO, nic nepředávej; zopakuj: mcad overit \"{1}\" \"{2}\" --timeout {3} (0 = bez limitu)", timeoutSec, output, journal, Math.max(600, timeoutSec * 2));
   if (code === 6)
-    return tr("mncad overit: ověření překročilo limit paměti {0} MB – výstup zůstává NEOVĚŘENO, nic nepředávej; zopakuj: mncad overit \"{1}\" \"{2}\" --max-mem {3}", maxMemMB, output, journal, Math.max(4096, maxMemMB * 2));
+    return tr("mcad overit: ověření překročilo limit paměti {0} MB – výstup zůstává NEOVĚŘENO, nic nepředávej; zopakuj: mcad overit \"{1}\" \"{2}\" --max-mem {3}", maxMemMB, output, journal, Math.max(4096, maxMemMB * 2));
   return null;
 }

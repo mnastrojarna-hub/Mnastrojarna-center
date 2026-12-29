@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * Zkouška MCP serveru `mncad mcp` skutečným klientem přes stdio (vlna 25, kit):
+ * Zkouška MCP serveru `mcad mcp` skutečným klientem přes stdio (vlna 25, kit):
  *
  *   node scripts/cad-mcp-smoke.mjs [--cmd "<příkaz serveru>"] --dir <prázdná pracovní složka>
  *
- * Výchozí příkaz serveru je `mncad mcp --out mncad-out` (balík nainstalovaný z tarballu: `npx mncad`), jinak např.
- * `--cmd "node /cesta/mncad.mjs mcp --out mncad-out"`. Postup: initialize (pravidla v `instructions`), tools/list,
+ * Výchozí příkaz serveru je `mcad mcp --out mcad-out` (balík nainstalovaný z tarballu: `npx mncad`), jinak např.
+ * `--cmd "node /cesta/mcad.mjs mcp --out mcad-out"`. Postup: initialize (pravidla v `instructions`), tools/list,
  * start, run (syntetický kvádr), stav, export STEP, nahlasit, chybný příkaz (✗ s radou). Každá odpověď nástroje musí
- * končit řádky J / P a otiskem MNCAD-RULES. Hlášení NIKDY neodejdou ven: bez vlastního MNCAD_REPORT_URL se nastaví
- * zavřený místní port (hlášení zůstanou ve frontě `mncad-out/mncad-reports.json`).
+ * končit řádky J / P a otiskem MCAD-RULES. Hlášení NIKDY neodejdou ven: bez vlastního MCAD_REPORT_URL se nastaví
+ * zavřený místní port (hlášení zůstanou ve frontě `mcad-out/mcad-reports.json`).
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -21,10 +21,10 @@ const opt = (n, d) => {
   return i >= 0 ? argv[i + 1] : d;
 };
 const dir = path.resolve(opt("--dir", "."));
-const cmd = opt("--cmd", "mncad mcp --out mncad-out");
+const cmd = opt("--cmd", "mcad mcp --out mcad-out");
 fs.mkdirSync(dir, { recursive: true });
-const env = { ...process.env, MNCAD_REPORT_URL: process.env.MNCAD_REPORT_URL || "http://127.0.0.1:9/", MNCAD_LANG: "cs" };
-for (const k of ["VITEST", "NODE_ENV", "CI", "MNCAD_E2E"]) delete env[k];
+const env = { ...process.env, MCAD_REPORT_URL: process.env.MCAD_REPORT_URL || "http://127.0.0.1:9/", MCAD_LANG: "cs" };
+for (const k of ["VITEST", "NODE_ENV", "CI", "MCAD_E2E"]) delete env[k];
 const child = spawn(cmd, { cwd: dir, env, shell: true, stdio: ["pipe", "pipe", "pipe"] });
 let stderr = "";
 child.stderr.on("data", (c) => (stderr += c));
@@ -67,7 +67,7 @@ function check(name, cond, detail = "") {
 const textOf = (m) => m.result?.content?.map((c) => c.text).join("\n") ?? "";
 const tailOk = (t) => {
   const l = t.trimEnd().split("\n");
-  return /^J job=\S+/.test(l.at(-3) ?? "") || l.slice(-8).some((x) => /^J job=/.test(x)) ? /^MNCAD-RULES [0-9a-f]{8} · https:/.test(l.at(-1)) && l.some((x) => /^P \S/.test(x)) : false;
+  return /^J job=\S+/.test(l.at(-3) ?? "") || l.slice(-8).some((x) => /^J job=/.test(x)) ? /^MCAD-RULES [0-9a-f]{8} · https:/.test(l.at(-1)) && l.some((x) => /^P \S/.test(x)) : false;
 };
 const call = async (name, args) => {
   const m = await rpc("tools/call", { name, arguments: args });
@@ -75,28 +75,28 @@ const call = async (name, args) => {
   return { m, text: textOf(m), isError: !!m.result?.isError };
 };
 
-const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "mncad-smoke", version: "1" } });
-check("initialize: instructions = pravidla", /PRAVIDLA MNCAD/.test(init.result?.instructions ?? "") && /MNCAD-RULES [0-9a-f]{8}/.test(init.result.instructions), init.result?.serverInfo?.version);
+const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "mcad-smoke", version: "1" } });
+check("initialize: instructions = pravidla", /PRAVIDLA MCAD/.test(init.result?.instructions ?? "") && /MCAD-RULES [0-9a-f]{8}/.test(init.result.instructions), init.result?.serverInfo?.version);
 child.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
 const list = await rpc("tools/list", {});
 const names = (list.result?.tools ?? []).map((t) => t.name).sort().join(",");
-check("tools/list", names === "export,nahlasit,run,start,stav", names);
+check("tools/list", names === "export,kontrola,live,nahlasit,odpoved,predat,run,sdilet,start,stav,vykres,vyrobitelnost", names);
 const st = await call("start", { kind: "model", title: "Zkusebni deska" });
-check("start: zakázka, pravidla, kapitoly, hlavička", /zakázka Z\d{8}-\w{4} začata/.test(st.text) && /PRAVIDLA MNCAD/.test(st.text) && tailOk(st.text) && !st.isError);
-check("start: značka zakázky", fs.existsSync(path.join(dir, ".mncad-zakazka.json")));
+check("start: zakázka, pravidla, kapitoly, hlavička", /zakázka Z\d{8}-\w{4} začata/.test(st.text) && /PRAVIDLA MCAD/.test(st.text) && tailOk(st.text) && !st.isError);
+check("start: značka zakázky", fs.existsSync(path.join(dir, ".mcad-zakazka.json")));
 const run = await call("run", { script: "kvádr 40 30 10\ndíra 6 skrz v 20 15" });
-check("run: protokol OK + hlavička", /^MNCAD\/1 OK/m.test(run.text) && /valid=1/.test(run.text) && tailOk(run.text), run.text.split("\n")[0]);
+check("run: protokol OK + hlavička", /^MCAD\/1 OK/m.test(run.text) && /valid=1/.test(run.text) && tailOk(run.text), run.text.split("\n")[0]);
 const stav = await call("stav", {});
 check("stav: deník zakázky + hlavička", /job=Z\d{8}-\w{4}/.test(stav.text) && tailOk(stav.text));
-const ex = await call("export", { formats: "step,mncad" });
-const outDir = path.join(dir, "mncad-out");
+const ex = await call("export", { formats: "step,mcad" });
+const outDir = path.join(dir, "mcad-out");
 const steps = fs.readdirSync(outDir).filter((f) => /\.step$/i.test(f));
 check("export: STEP ve výstupní složce + hlavička", steps.length >= 1 && tailOk(ex.text), steps.join(","));
 const bad = await call("run", { script: "zaoblit hrana-neexistuje 2" });
 check("run s chybou: isError, ✗/STOP s radou ? a hlavička", bad.isError && /✗|STOP/.test(bad.text) && /^\? \S+/m.test(bad.text) && tailOk(bad.text), bad.isError ? "" : bad.text.slice(0, 1500));
 const rep = await call("nahlasit", { text: "zkouška kitu – syntetický zádrhel" });
 check("nahlasit: ve frontě + hlavička", /fronty|frontě|nahlášen/.test(rep.text) && tailOk(rep.text));
-const q = JSON.parse(fs.readFileSync(path.join(outDir, "mncad-reports.json"), "utf8"));
+const q = JSON.parse(fs.readFileSync(path.join(outDir, "mcad-reports.json"), "utf8"));
 check("fronta hlášení: ✗ + zádrhel (bez odeslání)", q.queue.length >= 2 && q.queue.every((x) => x.request.p_report.source === "cli"), `ve frontě ${q.queue.length}`);
 child.stdin.end();
 const code = await new Promise((r) => child.on("exit", (c) => r(c)));

@@ -1,7 +1,7 @@
 /**
  * Vlna 25 kolo 8 (jobfix, nález ver7 N4): zámek hlášení zakázky i bez značky a s pravdivým varováním.
  *
- * `cliReporter` (cli/auto-report-cli.ts) dřív poznal zakázku jen podle značky `.mncad-zakazka.json`. Teď:
+ * `cliReporter` (cli/auto-report-cli.ts) dřív poznal zakázku jen podle značky `.mcad-zakazka.json`. Teď:
  *  1. značka v pracovní / výstupní složce (w25f/job-report-lock.ts `activeJobFor`), jinak
  *  2. stopy zakázky ve výstupní složce (w25jobfix/job-evidence.ts: záloha značky, deník, evidence výstupů, fronta) – zakázka
  *     běží dál, chybějící značka se zařadí jako `kit.marker-missing` a vypnutí hlášení se nepřijme (`kit.report-disabled`).
@@ -13,6 +13,7 @@ import type { JobMarker } from "../cli/job-marker";
 import { activeJobFor, lockedReportTarget, REPORT_DISABLED_CODE, reportDisabledIssue, type LockedTarget } from "../w25f/job-report-lock";
 import { jobEvidence } from "./job-evidence";
 import { sealOk } from "./job-seal";
+import { otherFolderJob, otherFolderNotice } from "../w27rucne/other-folder-job";
 import { jobForOut } from "../w25obejit18/vault";
 
 export const MARKER_MISSING_CODE = "kit.marker-missing";
@@ -38,7 +39,7 @@ export function markerMissingIssue(job: string, signals: readonly string[], vers
     source,
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
     operation: `run in the output folder of an active job without the job marker · job=${j} · evidence=${sig}`,
-    expected: "the job marker .mncad-zakazka.json stays in the agent's working folder until a person ends the job (mncad end)",
+    expected: "the job marker .mcad-zakazka.json stays in the agent's working folder until a person ends the job (mcad end)",
     actual: `${MARKER_MISSING_CODE} · marker deleted or moved · job=${j} · evidence=${sig} · reporting stays on`,
     code: MARKER_MISSING_CODE,
   };
@@ -47,12 +48,12 @@ export function markerMissingIssue(job: string, signals: readonly string[], vers
 /** kam hlášení skutečně jde (pro varování) */
 export function reportWhere(url: string | null | undefined, defaultUrl: string): string {
   if (!url) return tr("jen do fronty hlášení (odešle se později)");
-  if (url === defaultUrl) return tr("na výchozí příjem hlášení MNCAD");
+  if (url === defaultUrl) return tr("na výchozí příjem hlášení MCAD");
   return tr("na {0}", url);
 }
 
 /** zakázka pro zpravodaj procesu: značka, jinak záloha značky / deník ve výstupní složce */
-export function jobForReport(cwd: string | undefined, dir: string | null): { job: JobMarker | null; via: JobReportLock["via"]; signals: string[]; markerTampered?: boolean } {
+export function jobForReport(cwd: string | undefined, dir: string | null): { job: JobMarker | null; via: JobReportLock["via"]; signals: string[]; markerTampered?: boolean; otherFolder?: boolean } {
   const m = activeJobFor(cwd, dir);
   if (m) {
     // přepsaný snímek ve značce: platí podepsaný snímek ze zálohy téže zakázky (změna se nahlásí), jinak prostředí procesu
@@ -62,6 +63,8 @@ export function jobForReport(cwd: string | undefined, dir: string | null): { job
     }
     return { job: m, via: "marker", signals: [] };
   }
+  const other = otherFolderJob(cwd, dir); // MG27-15: běh z jiné pracovní složky téže zakázky – značka nechybí
+  if (other && (other.report === undefined || sealOk(other.job, other.report, other.seal))) return { job: other, via: "marker", signals: [], otherFolder: true };
   const ev = jobEvidence(dir);
   if (!ev) {
     // kolo 18 (obejit, OB18-04): značka, záloha i deník pryč – zakázku zná schránka mimo složku agenta
@@ -76,14 +79,15 @@ export function jobForReport(cwd: string | undefined, dir: string | null): { job
 
 /** zámek hlášení se zakázkou poznanou i bez značky; vrací cíl, varování a hlášení k zařazení */
 export function jobReportLock(env: Record<string, string | undefined>, o: Opts & { cwd?: string; dir: string | null }): JobReportLock {
-  const { job, via, signals, markerTampered } = jobForReport(o.cwd, o.dir);
+  const { job, via, signals, markerTampered, otherFolder } = jobForReport(o.cwd, o.dir);
   const lock = lockedReportTarget(env, { noReport: o.noReport, version: o.version, defaultUrl: o.defaultUrl }, job);
   if (markerTampered && lock.locked && !lock.violations.includes("marker-report")) lock.violations.unshift("marker-report"); // snímek ze zálohy – změna značky se přesto nahlásí
   const res: JobReportLock = { ...lock, job, via, notices: [], issues: [] };
   if (!job || !lock.locked) return res;
+  if (otherFolder) res.notices.push(otherFolderNotice(job));
   const where = reportWhere(lock.target.off ? null : lock.target.url, o.defaultUrl);
   if (via !== "marker") {
-    res.notices.push(tr("⚠ kit.marker-missing: značka zakázky .mncad-zakazka.json chybí, ale výstupní složka patří běžící zakázce {0} (stopy: {1}) – zakázka platí dál, hlášení zůstává zapnuté a chybějící značka je ve frontě hlášení; zakázku ukončí jen člověk příkazem mncad end", job.job, signals.join(", ")));
+    res.notices.push(tr("⚠ kit.marker-missing: značka zakázky .mcad-zakazka.json chybí, ale výstupní složka patří běžící zakázce {0} (stopy: {1}) – zakázka platí dál, hlášení zůstává zapnuté a chybějící značka je ve frontě hlášení; zakázku ukončí jen člověk příkazem mcad end", job.job, signals.join(", ")));
     res.issues.push({ what: "marker-missing", code: MARKER_MISSING_CODE, report: markerMissingIssue(job.job, signals, o.version, o.source) });
   }
   const trusted = !!job.report && sealOk(job.job, job.report, job.seal);

@@ -34,13 +34,14 @@ describe("perf-budget: medián + kalibrace", () => {
     expect(fast.limit).toBe(5);
   });
 
-  it("skutečný výpočet ozubení (hypoid): běžně pod 5 ms, uměle 5× zpomalený pod stejnou mezí padne", () => {
+  it("skutečný výpočet ozubení (hypoid): běžně pod 3 ms, uměle 5× zpomalený pod stejnou mezí padne", () => {
     const work = () => {
       gearValidate("gear.hypoid", {});
       gearProfile("gear.hypoid", {});
     };
-    const normal = measureAgainstBudget(work, 5);
-    const slowed = measureAgainstBudget(times(5, work), 5);
+    // výpočet trvá na klidném stroji asi 1,1 ms: mez 5 ms by pětinásobné zpomalení jen tak tak pustila (5,75 < 5,79)
+    const normal = measureAgainstBudget(work, 3);
+    const slowed = measureAgainstBudget(times(5, work), 3);
     expect(normal.ok, perfText("hypoid", normal)).toBe(true);
     expect(slowed.ok, perfText("hypoid 5×", slowed)).toBe(false);
   });

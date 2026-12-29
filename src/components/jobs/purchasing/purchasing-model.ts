@@ -541,7 +541,7 @@ export function matchesPurchaseFilter(
 // ── Kdo co udělal (razítka ze sloupců DB, ne z historie) ─────
 export interface PurchaseStep {
   key: "vystavena" | "odeslana" | "potvrzena" | "prevzato" | "dodana" | "zrusena";
-  /** Stav / krok bez rodového slovesa: „Vystavena · Vít Volný · před 5 min". */
+  /** Stav / krok bez rodového slovesa: „Vystavena · Vít Vzorný · před 5 min". */
   label: string;
   stamp: ChangeStamp;
 }

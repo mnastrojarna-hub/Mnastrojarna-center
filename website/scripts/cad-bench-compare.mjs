@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Srovnávací měření rychlosti dvou verzí CLI `mncad` na STEJNÝCH skriptech a STEJNÉM stroji (vlna 22 kolo 7, bod 23 –
+ * Srovnávací měření rychlosti dvou verzí CLI `mcad` na STEJNÝCH skriptech a STEJNÉM stroji (vlna 22 kolo 7, bod 23 –
  * „bez stejného srovnávacího testu nelze tvrdit, že je nová verze rychlejší“).
  *
- *   node scripts/cad-bench-compare.mjs --old <mncad.mjs> --new <mncad.mjs> [--runs 3] <skript.txt> [skript.txt…]
+ *   node scripts/cad-bench-compare.mjs --old <mcad.mjs> --new <mcad.mjs> [--runs 3] <skript.txt> [skript.txt…]
  *
  * Každý skript se pustí střídavě starou a novou verzí (`--runs` kol, pořadí verzí se v každém kole prohodí, aby zahřátí disku
  * a mezipaměti nezvýhodnilo jednu stranu). Měří se čas celého procesu (načtení jádra WASM + běh) a čas běhu `t=` z hlavičky
- * MNCAD/1. Výstup: řádek na skript s mediány a poměrem nová/stará, a příznak `same=1|0`, zda obě verze daly stejnou hlavičku
+ * MCAD/1. Výstup: řádek na skript s mediány a poměrem nová/stará, a příznak `same=1|0`, zda obě verze daly stejnou hlavičku
  * (počet řádků, operací, chyb a varování; počet ℹ poznámek se jen vypíše – nová verze hlásí víc informací, práce je táž). Při
  * `same=0` čísla nejsou srovnatelná (verze dělají něco jiného) – skript to napíše a do souhrnu ho nezapočítá. Nic se netvrdí obecně: výsledek platí jen pro uvedené skripty, stroj a zátěž v době měření.
  */
@@ -27,7 +27,7 @@ const oldCli = opt("--old");
 const newCli = opt("--new");
 const runs = Math.max(1, Number(opt("--runs", "3")) || 3);
 if (!oldCli || !newCli || !args.length) {
-  console.error("použití: node scripts/cad-bench-compare.mjs --old <mncad.mjs> --new <mncad.mjs> [--runs 3] <skript.txt>…");
+  console.error("použití: node scripts/cad-bench-compare.mjs --old <mcad.mjs> --new <mcad.mjs> [--runs 3] <skript.txt>…");
   process.exit(2);
 }
 const median = (xs) => {
@@ -35,11 +35,11 @@ const median = (xs) => {
   const m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
-/** hlavička bez času: MNCAD/1 OK lines=… ops=… err=… warn=… note=… */
-const head = (out) => out.split("\n").find((l) => l.startsWith("MNCAD/1 ")) ?? "";
+/** hlavička bez času: MCAD/1 OK lines=… ops=… err=… warn=… note=… */
+const head = (out) => out.split("\n").find((l) => l.startsWith("MCAD/1 ")) ?? "";
 const headOf = (out) => head(out).replace(/ note=\d+/, "").replace(/ t=[\d.]+$/, "");
 const notesOf = (out) => /note=(\d+)/.exec(head(out))?.[1] ?? "?";
-const tOf = (out) => Number(/ t=([\d.]+)$/m.exec(out.split("\n").find((l) => l.startsWith("MNCAD/1 ")) ?? "")?.[1] ?? NaN);
+const tOf = (out) => Number(/ t=([\d.]+)$/m.exec(out.split("\n").find((l) => l.startsWith("MCAD/1 ")) ?? "")?.[1] ?? NaN);
 
 function once(cli, script) {
   const t0 = process.hrtime.bigint();
@@ -50,7 +50,7 @@ function once(cli, script) {
 }
 
 const ver = (cli) => path.basename(path.dirname(path.resolve(cli)));
-console.log(`# srovnání mncad ${ver(oldCli)} (stará) × ${ver(newCli)} (nová) · ${runs} kola · node ${process.version} · ${new Date().toISOString()}`);
+console.log(`# srovnání mcad ${ver(oldCli)} (stará) × ${ver(newCli)} (nová) · ${runs} kola · node ${process.version} · ${new Date().toISOString()}`);
 let sumOld = 0;
 let sumNew = 0;
 let comparable = 0;

@@ -23,7 +23,7 @@ describe("host – názvy souborů", () => {
     const long = "900-01-00 Nástroj – sestava střižného nástroje pro díl 900-01-00-12 s vodicími sloupky a pružinami (verze 3) final";
     const cases: [string, string][] = [
       ["a".repeat(119) + "😀.pdf", ".pdf"],
-      ["x".repeat(200) + ".mncad", ".mncad"],
+      ["x".repeat(200) + ".mcad", ".mcad"],
       [long + " výkres sestavy.step", ".step"],
       ["„Střižník“–".repeat(30) + "výkres.pdf", ".pdf"], // 3 B na znak: bez limitu v bajtech by to bylo 330 B > 255 (ENAMETOOLONG)
       ["😀".repeat(100) + ".dxf", ".dxf"],
@@ -44,9 +44,9 @@ describe("host – názvy souborů", () => {
     expect(safeFileName(long + ".step")).toBe(long + ".step"); // krátký název (119 znaků) beze změny
   });
   it("zapsaný soubor má na disku přesně vrácený název (i po zkrácení a s náhradními znaky)", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-names-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-names-"));
     try {
-      const raws = ["a".repeat(119) + "😀.pdf", "„Střižník“–".repeat(30) + "výkres.pdf", "😀".repeat(100) + ".dxf", "Díl\udc00.step", "x".repeat(200) + ".mncad"];
+      const raws = ["a".repeat(119) + "😀.pdf", "„Střižník“–".repeat(30) + "výkres.pdf", "😀".repeat(100) + ".dxf", "Díl\udc00.step", "x".repeat(200) + ".mcad"];
       const names = raws.map((r) => safeFileName(r));
       for (const n of names) fs.writeFileSync(path.join(dir, n), "x");
       expect(fs.readdirSync(dir).sort()).toEqual([...names].sort());
@@ -74,16 +74,16 @@ describe("host – soubory v paměti", () => {
     await expect(sink.write({ name: "..", mime: "x", data, doc: "D", format: "step" })).rejects.toThrow(OutPathError);
   });
   it("memoryFileSource čte jen klíče mapy (název i s cestou / jinou velikostí písmen = tentýž klíč), chybějící = seznam dostupných", async () => {
-    const src = memoryFileSource({ "ref.step": new Uint8Array([1, 2]), "b.mncad": new Uint8Array([3]) });
-    expect(src.list()).toEqual(["b.mncad", "ref.step"]);
+    const src = memoryFileSource({ "ref.step": new Uint8Array([1, 2]), "b.mcad": new Uint8Array([3]) });
+    expect(src.list()).toEqual(["b.mcad", "ref.step"]);
     expect((await src.read("ref.step")).data).toEqual(new Uint8Array([1, 2]));
     // stejné pravidlo jako přiložené soubory v prohlížeči a CLI: bez cesty, bez ohledu na velikost písmen – jen klíče mapy
     expect(await src.read("../ref.step")).toEqual({ name: "ref.step", data: new Uint8Array([1, 2]) });
     expect((await src.read("REF.STEP")).name).toBe("ref.step");
     const err = await src.read("../jiny.step").catch((e: unknown) => e);
     expect(err).toBeInstanceOf(MissingInputError);
-    expect((err as MissingInputError).available).toEqual(["b.mncad", "ref.step"]);
-    expect((err as Error).message).toBe("soubor „../jiny.step“ není k dispozici – dostupné: b.mncad, ref.step");
+    expect((err as MissingInputError).available).toEqual(["b.mcad", "ref.step"]);
+    expect((err as Error).message).toBe("soubor „../jiny.step“ není k dispozici – dostupné: b.mcad, ref.step");
   });
   it("sha256Hex = node:crypto", async () => {
     for (const s of ["", "abc", "ž".repeat(10000)]) {

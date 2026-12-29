@@ -1,15 +1,15 @@
 /**
- * `mncad start --open <dokument.mncad> [--out DIR]` (vlna 25 kolo 4, hook2 – T05 zkoušky cizího agenta): ÚPRAVA existujícího
+ * `mcad start --open <dokument.mcad> [--out DIR]` (vlna 25 kolo 4, hook2 – T05 zkoušky cizího agenta): ÚPRAVA existujícího
  * dokumentu jde v zakázce, takže platí značka zakázky (hák kitu), deník a doklad původu.
  *
  *  - dokument má běžící zakázku → pokračuje se v ní (dokument se nemění, značka ukazuje na něj);
- *  - dokument má ukončenou zakázku (`mncad end` / `zakázka konec`) → zakázka se znovu otevře: zmizí `ended`, čas se zapíše
+ *  - dokument má ukončenou zakázku (`mcad end` / `zakázka konec`) → zakázka se znovu otevře: zmizí `ended`, čas se zapíše
  *    do `reopened`; deník pokračuje, takže přehrání v čisté relaci postaví celou historii a štítek NATIVNÍ zůstává možný;
  *  - dokument bez zakázky → nová zakázka s počátkem deníku (job-genesis.ts); obsah, který dokument měl už předtím, v deníku
  *    není → přehrání ho nepostaví a původ zůstane NEOVĚŘENO (obejití importem cizího dokumentu se nevyplatí).
  *
  * Změněný dokument se zapíše do výstupní složky (uvnitř ní na místo, jinak jako nový soubor bez přepsání cizího) a do
- * záznamu výstupů (out-ledger.ts). Odpověď = táž jako `mncad start` (pravidla, otisky, kapitoly, `Pokračuj: …`).
+ * záznamu výstupů (out-ledger.ts). Odpověď = táž jako `mcad start` (pravidla, otisky, kapitoly, `Pokračuj: …`).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -23,6 +23,7 @@ import { prepareOutDir, isInside } from "../cli/file-sink";
 import type { StartResult } from "../cli/start";
 import { recordOutput, sha256 } from "./out-ledger";
 import { markStartFile } from "../cli/out-revisions";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type OpenMode = "continue" | "reopen" | "new";
 
@@ -35,10 +36,10 @@ export function startOpenFile(a: StartArgs, cwd: string, now = Date.now()): { te
   try {
     raw = JSON.parse(fs.readFileSync(src, "utf8")) as Record<string, unknown>;
   } catch (e) {
-    throw new UsageError(tr("mncad start --open: dokument „{0}“ nelze načíst: {1}", a.open ?? "", (e as Error).message));
+    throw new UsageError(tr("mcad start --open: dokument „{0}“ nelze načíst: {1}", a.open ?? "", (e as Error).message));
   }
   if (!raw || typeof raw !== "object" || Array.isArray(raw) || typeof raw.name !== "string" || (!Array.isArray(raw.features) && !Array.isArray(raw.components) && !raw.draft))
-    throw new UsageError(tr("mncad start --open: „{0}“ není dokument MNCADu (.mncad)", a.open ?? ""));
+    throw new UsageError(tr("mcad start --open: „{0}“ není dokument MCADu (.mcad)", a.open ?? ""));
   const doc = raw as unknown as CadDoc;
   const at = new Date(now).toISOString();
   const cur = jobOf(doc) as JobWithReopen | null;
@@ -60,7 +61,7 @@ export function startOpenFile(a: StartArgs, cwd: string, now = Date.now()): { te
     } catch (e) {
       throw new UsageError((e as Error).message);
     }
-    if (!cmd || cmd.op !== "start") throw new UsageError(tr("mncad start [model|výkres|sestava|překreslení] [\"název\"] --open dokument.mncad"));
+    if (!cmd || cmd.op !== "start") throw new UsageError(tr("mcad start [model|výkres|sestava|překreslení] [\"název\"] --open dokument.mcad"));
     job = withGenesis(newJob(cmd.kind, cmd.title ?? doc.name, now), doc);
     mode = "new";
   }
@@ -71,7 +72,8 @@ export function startOpenFile(a: StartArgs, cwd: string, now = Date.now()): { te
     let real = src;
     try {
       real = fs.realpathSync(src);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "start-open.startOpenFile");
       /* níže */
     }
     if (isInside(dir, real)) {
@@ -81,10 +83,10 @@ export function startOpenFile(a: StartArgs, cwd: string, now = Date.now()): { te
       file = real;
     } else {
       // cizí soubor mimo výstupní složku se nepřepisuje: kopie zakázky do výstupní složky (bez přepsání existujícího)
-      const base = path.basename(src).replace(/\.json$/i, ".mncad");
-      const stem = base.replace(/\.mncad$/i, "");
+      const base = path.basename(src).replace(/\.(?:json|mncad)$/i, ".mcad");
+      const stem = base.replace(/\.mn?cad$/i, "");
       file = path.join(dir, base);
-      for (let i = 2; fs.existsSync(file) && i < 10000; i++) file = path.join(dir, `${stem} (${i}).mncad`);
+      for (let i = 2; fs.existsSync(file) && i < 10000; i++) file = path.join(dir, `${stem} (${i}).mcad`);
       fs.writeFileSync(file, json, { flag: "wx" });
     }
     recordOutput(dir, file, sha256(json));
@@ -92,7 +94,7 @@ export function startOpenFile(a: StartArgs, cwd: string, now = Date.now()): { te
   }
   const lang: PolicyLang = (["cs", "en", "de"] as const).includes(getLang() as PolicyLang) ? (getLang() as PolicyLang) : "cs";
   const rel = path.relative(cwd, file) || file;
-  const next = `mncad run skript.txt --open ${JSON.stringify(rel)} --out ${JSON.stringify(a.out)}`;
+  const next = `mcad run skript.txt --open ${JSON.stringify(rel)} --out ${JSON.stringify(a.out)}`;
   const result = { job: job.id, kind: job.kind, ...(job.title ? { title: job.title } : {}), rules: rulesStamp(), docs: job.docs, short: AGENT_RULES_SHORT[lang], url: AGENT_RULES_URL[lang], chapters: jobChapters(job.kind), file: rel, next, mode };
   const modeLine =
     mode === "continue"

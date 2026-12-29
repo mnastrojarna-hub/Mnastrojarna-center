@@ -624,7 +624,7 @@ function PhoneQuoteForm({ jobId, plan, step, onCancel, onSaved }: {
   );
 }
 
-/** „Pozor: Hrubý má nabídku na kompletní dodávku — díly dělá i krok 1 (Výroba 1)…" (bez cen). */
+/** „Pozor: Cvičný má nabídku na kompletní dodávku — díly dělá i krok 1 (Výroba 1)…" (bez cen). */
 function OverlapWarning({ text }: { text: string }) {
   return (
     <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-900 dark:bg-amber-500/10 dark:text-amber-200" data-testid="handoff-overlap-warning">

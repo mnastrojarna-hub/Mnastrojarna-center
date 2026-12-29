@@ -1,9 +1,9 @@
 // E2E: 2D CAD – balík 1 edit (úpravy, vlna 9 fáze B): karta Úpravy, OŘÍZNOUT klikem (přesně na průsečíku),
 // Shift + klik = prodloužit, ZAOBLIT s volbou Poloměr z příkazového řádku, POSUN s PICKFIRST z pásu a s uchopením,
 // zpět = jeden krok, táhnutí úchopu s uchopením na koncový bod, klik na úchop → ÚCHOP (mezera = další režim),
-// Esc zruší táhnutí, textové příkazy přes window.mncad.draft (pole, ekvidistanta, zamčená hladina, EN / DE názvy).
+// Esc zruší táhnutí, textové příkazy přes window.mcad.draft (pole, ekvidistanta, zamčená hladina, EN / DE názvy).
 // Spuštění (server na :3381): E2E_BASE=http://localhost:3381 node e2e/cad-w9-edit.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -19,12 +19,12 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   const cerrs = []; p.on('console', (m) => { if (m.type() === 'error') cerrs.push(m.text().slice(0, 400)); });
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 180000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 5000 }).catch(() => false)) await c.click();
   await p.keyboard.press('Escape');
   await p.waitForTimeout(500);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
   const ents = async () => (await doc()).draft.entities;
   const ent = async (id) => (await ents()).find((e) => e.id === id);
   const prompt = async () => (await p.textContent('[data-draft-prompt]')) || '';
@@ -34,7 +34,7 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
   await p.getByText('Nový 2D výkres', { exact: true }).first().click();
   await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
   await p.waitForTimeout(800);
-  let r = await p.evaluate(() => window.mncad.draft('čára 0,0 100,0; čára 50,-30 50,30; čára 0,40 100,40; čára 0,20 30,20; zoom okno -20,-50 140,70'));
+  let r = await p.evaluate(() => window.mcad.draft('čára 0,0 100,0; čára 50,-30 50,30; čára 0,40 100,40; čára 0,20 30,20; zoom okno -20,-50 140,70'));
   ok(r.ok && r.status.entities === 4, `výchozí geometrie: 4 úsečky (${JSON.stringify(r.results.map((q) => [q.cmd, q.ok]))})`);
   await p.waitForTimeout(500);
   const box = await p.locator('[data-draft-canvas]').boundingBox();
@@ -46,7 +46,8 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
   await p.waitForTimeout(300);
   const rb = (t) => p.locator('[data-draft-workspace] [data-ribbon] button').filter({ hasText: t }).first();
   const vis = [];
-  for (const t of ['Posun', 'Kopie', 'Otočit', 'Zrcadlit', 'Oříznout', 'Zaoblit', 'Ekvidistanta', 'Obdélníkové', 'Polární', 'Přenést vlastnosti']) if (await rb(t).count()) vis.push(t);
+  const vse = await p.evaluate(() => window.__ribLabels()); // od vlny 26 i příkazy ve skupinách variant
+  for (const t of ['Posun', 'Kopie', 'Otočit', 'Zrcadlit', 'Oříznout', 'Zaoblit', 'Ekvidistanta', 'Obdélníkové', 'Polární', 'Přenést vlastnosti']) if ((await rb(t).count()) || vse.some((l) => l.includes(t))) vis.push(t);
   ok(vis.length === 10, `karta Úpravy: skupiny Upravit, Pole, Uspořádat (${vis.join(', ')})`);
   await p.screenshot({ path: S + 'w9-edit-ribbon.png' });
 
@@ -54,14 +55,14 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
   await rb('Oříznout').click();
   await p.waitForTimeout(300);
   ok(/Oříznout objekt/.test(await prompt()), `OŘÍZNOUT z pásu: výzva „${await prompt()}“`);
-  // vlna 24 (B90): rozpracovaný příkaz s úpravou je „rozepsaná změna“ a bariéra před každým voláním window.mncad (22e/22f)
+  // vlna 24 (B90): rozpracovaný příkaz s úpravou je „rozepsaná změna“ a bariéra před každým voláním window.mcad (22e/22f)
   // ho ukončí jako Esc – čtení dokumentu getDocument() uprostřed příkazu by OŘÍZNOUT samo ukončilo. Stav uprostřed příkazu
   // se proto čte bez bariéry: history() (počet kroků Zpět) a pending() (rozepsaná změna čeká)
-  const undoN = () => p.evaluate(() => window.mncad.history().undo);
+  const undoN = () => p.evaluate(() => window.mcad.history().undo);
   const u0 = await undoN();
   await click(80, 0);
   // během příkazu se ukazuje rozpracovaný výsledek, do dokumentu se zapíše až po Enter (jeden krok historie)
-  ok((await undoN()) === u0 && (await p.evaluate(() => window.mncad.pending())) >= 1, 'během OŘÍZNOUT dokument ještě beze změny (zápis po skončení příkazu)');
+  ok((await undoN()) === u0 && (await p.evaluate(() => window.mcad.pending())) >= 1, 'během OŘÍZNOUT dokument ještě beze změny (zápis po skončení příkazu)');
   // Shift + klik = prodloužit e4 k hraně e2
   const [sx, sy] = await scr(27, 20);
   await p.mouse.move(sx, sy); await p.waitForTimeout(100);
@@ -97,7 +98,7 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
 
   // ── POSUN s PICKFIRST: výběr klikem, tlačítko pásu, uchopení koncového bodu, @0,10 ──
   await click(70, 40);
-  ok((await p.evaluate(() => window.mncad.draft('stav'))).status.selection.length === 1, 'klik na e3 ji vybere');
+  ok((await p.evaluate(() => window.mcad.draft('stav'))).status.selection.length === 1, 'klik na e3 ji vybere');
   await rb('Posun').click();
   await p.waitForTimeout(300);
   ok(/základní bod/.test(await prompt()), `POSUN s výběrem přeskočí výběr (PICKFIRST): „${await prompt()}“`);
@@ -106,7 +107,7 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
   await p.waitForTimeout(400);
   let e3 = await ent('e3');
   ok(P(e3.a, 0, 50) && P(e3.b, 100, 50), `posun o @0,10 z uchopeného koncového bodu (${JSON.stringify([e3.a, e3.b])})`);
-  await p.evaluate(() => window.mncad.run('2d zpět'));
+  await p.evaluate(() => window.mcad.run('2d zpět'));
   await p.waitForTimeout(500);
   e3 = await ent('e3');
   ok(P(e3.a, 0, 40) && P(e3.b, 100, 40), 'zpět vrátí celý POSUN jedním krokem');
@@ -154,23 +155,23 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
   await p.keyboard.press('Escape');
 
   // ── textové příkazy (agenti): pole, ekvidistanta, zamčená hladina, EN / DE ──
-  r = await p.evaluate(() => window.mncad.draft('kružnice 100,-40 3; pole-polární poslední 80,-40 6 360 ano'));
+  r = await p.evaluate(() => window.mcad.draft('kružnice 100,-40 3; pole-polární poslední 80,-40 6 360 ano'));
   all = await ents();
   const circ = all.filter((e) => e.type === 'circle');
   const angs = circ.map((q) => ((Math.atan2(q.c[1] + 40, q.c[0] - 80) * 180) / Math.PI + 360) % 360).sort((a, b2) => a - b2);
   ok(r.ok && circ.length === 6 && angs.every((a, i) => near(a, i * 60, 1e-9)) && r.results[1].created.length === 5, `pole-polární 6×: úhly ${angs.map((a) => a.toFixed(6)).join(', ')}`);
-  r = await p.evaluate(() => window.mncad.draft('ekvidistanta 5 e1 20,10'));
+  r = await p.evaluate(() => window.mcad.draft('ekvidistanta 5 e1 20,10'));
   const off = await ent(r.results[0].created[0]);
   ok(r.ok && off && P(off.a, 0, 5) && P(off.b, 40, 5), `ekvidistanta 5 textem (created ${JSON.stringify(r.results[0].created)})`);
-  r = await p.evaluate(() => window.mncad.draft('hladina nová Z zamknout; vlastnosti e4 hladina Z; posun e4 e1 0,0 0,100'));
+  r = await p.evaluate(() => window.mcad.draft('hladina nová Z zamknout; vlastnosti e4 hladina Z; posun e4 e1 0,0 0,100'));
   const e4b = await ent('e4');
   ok(r.ok && P(e4b.a, 0, 20) && r.results[2].log.join(' ').includes('zamčené'), `zamčená hladina: e4 zůstane, protokol ⚠ (${r.results[2].log.join(' | ')})`);
-  r = await p.evaluate(() => window.mncad.draft('move e1 0,0 0,-1; schieben e1 0,0 0,1; offset 1 e1 20,-5'));
+  r = await p.evaluate(() => window.mcad.draft('move e1 0,0 0,-1; schieben e1 0,0 0,1; offset 1 e1 20,-5'));
   ok(r.ok && r.results.length === 3 && r.results[2].created.length === 1, 'anglické a německé názvy příkazů (move, schieben, offset)');
-  const bad = await p.evaluate(() => window.mncad.draft('oříznout e99@1,1'));
+  const bad = await p.evaluate(() => window.mcad.draft('oříznout e99@1,1'));
   ok(!bad.ok && /e99/.test(bad.results[0].error), `chybné zadání: ok false s důvodem (${bad.results[0].error})`);
   // ── GUI: EKVIDISTANTA z příkazového řádku (vzdálenost 7, klik na objekt, klik na stranu, Enter) ──
-  r = await p.evaluate(() => window.mncad.draft('vyber nic; čára 300,0 400,0; zoom okno 280,-120 420,60'));
+  r = await p.evaluate(() => window.mcad.draft('vyber nic; čára 300,0 400,0; zoom okno 280,-120 420,60'));
   const L = r.results[1].created[0];
   await p.waitForTimeout(500);
   const n0 = (await ents()).length;
@@ -194,7 +195,7 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
   all = await ents();
   const cps = all.filter((e) => e.type === 'line' && (P(e.a, 300, -20) && P(e.b, 400, -20) || P(e.a, 300, -40) && P(e.b, 400, -40)));
   ok(cps.length === 2, `KOPIE vícenásobná: 2 kopie přesně o 0,-20 a 0,-40 (${cps.length})`);
-  await p.evaluate(() => window.mncad.run('2d zpět'));
+  await p.evaluate(() => window.mcad.run('2d zpět'));
   await p.waitForTimeout(500);
   all = await ents();
   ok(all.filter((e) => e.type === 'line' && (P(e.a, 300, -20) || P(e.a, 300, -40))).length === 0 && all.length === n0 + 1, 'zpět odebere obě kopie jedním krokem');
@@ -213,7 +214,7 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
   await p.keyboard.press('Escape');
 
   // ── Pořadí ▾ → Dopředu BEZ výběru: volba přežije výzvu výběru (dřív „nadbytečné zadání _front“ a pak <back>) ──
-  r = await p.evaluate(() => window.mncad.draft('vyber nic; čára 500,0 600,0; čára 500,5 600,5; čára 500,10 600,10; zoom okno 480,-20 620,30'));
+  r = await p.evaluate(() => window.mcad.draft('vyber nic; čára 500,0 600,0; čára 500,5 600,5; čára 500,10 600,10; zoom okno 480,-20 620,30'));
   const [o1, o2, o3] = r.results.slice(1, 4).map((q) => q.created[0]);
   await p.waitForTimeout(500);
   await p.keyboard.press('Escape');
@@ -248,7 +249,7 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
   await p.keyboard.press('Escape');
 
   // ── výchozí volba v jazyce rozhraní: ZRCADLIT „<Ne>“, ne „<no>“ ──
-  await p.evaluate((id) => window.mncad.draft('vyber ' + id), o1);
+  await p.evaluate((id) => window.mcad.draft('vyber ' + id), o1);
   await p.waitForTimeout(300);
   await p.locator('[data-draft-input]').click();
   await p.keyboard.type('mi'); await p.keyboard.press('Space'); await p.waitForTimeout(300);

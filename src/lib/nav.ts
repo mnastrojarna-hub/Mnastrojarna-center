@@ -24,6 +24,7 @@ import { BadgePercent,
   UserRound,
   ListChecks,
   FileSpreadsheet,
+  Box,
   type LucideIcon,
 } from "lucide-react";
 import type { Feature } from "@/lib/auth/permissions";
@@ -113,6 +114,7 @@ export const navSections: NavSection[] = [
       { title: "Můj účet", href: "/account", icon: UserRound, feature: null, description: "Heslo, moje e-mailová schránka, podpis", color: "text-sky-600" },
       { title: "Provize", href: "/commissions", icon: Wallet, feature: "commissions", description: "Obrat, marže, provize", color: "text-emerald-600" },
       { title: "Uživatelé", href: "/users", icon: UserCog, feature: "users", description: "Účty, role, hesla, schránky, AI", color: "text-rose-500" },
+      { title: "MCAD", href: "/mncad", icon: Box, feature: "mncad", description: "Licence firem, platby a vypínač placené verze", color: "text-primary" },
       { title: "Nastavení", href: "/settings", icon: Settings, feature: "settings", description: "Připojení, klíče, firma", color: "text-slate-500" },
       { title: "Audit", href: "/settings/audit", icon: ScrollText, feature: "settings", description: "Kdo, kdy a co změnil", color: "text-teal-600" },
     ],

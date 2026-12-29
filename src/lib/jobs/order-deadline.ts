@@ -13,7 +13,7 @@ import {
 
 /** Dodací podmínky naší nabídky (doklad z dávky, dříve uložený doklad, nebo nabídka v systému). */
 export interface QuoteTerms {
-  /** „NAB-6", „136/026" */
+  /** „NAB-6", „836/026" */
   number: string;
   /** Nabídka je už v systému (quotes / dříve uložený doklad zakázky). */
   inSystem: boolean;

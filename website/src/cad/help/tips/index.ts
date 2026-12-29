@@ -13,12 +13,14 @@ import type { MicroTip } from "../tips";
 import create from "./create.cs";
 import edit from "./edit.cs";
 import ext from "./ext.cs";
+import job from "./job.cs"; // vlna 26 (AU26-06)
 import sketchdraw from "./sketchdraw.cs";
+import tvary from "./tvary.cs"; // vlna 27 (TV27)
 
-export const TIP_PACKAGES = ["create", "edit", "sketchdraw", "ext"] as const;
+export const TIP_PACKAGES = ["create", "edit", "sketchdraw", "ext", "job", "tvary"] as const;
 export type TipPackage = (typeof TIP_PACKAGES)[number];
 
-export const CS_TIPS: Record<TipPackage, Record<string, MicroTip>> = { create, edit, sketchdraw, ext };
+export const CS_TIPS: Record<TipPackage, Record<string, MicroTip>> = { create, edit, sketchdraw, ext, job, tvary };
 
 type Mod = Promise<{ default: Record<string, MicroTip> }>;
 const LOADERS: Record<"en" | "de", Record<TipPackage, () => Mod>> = {
@@ -27,12 +29,16 @@ const LOADERS: Record<"en" | "de", Record<TipPackage, () => Mod>> = {
     edit: () => import("./edit.en"),
     sketchdraw: () => import("./sketchdraw.en"),
     ext: () => import("./ext.en"),
+    job: () => import("./job.en"),
+    tvary: () => import("./tvary.en"),
   },
   de: {
     create: () => import("./create.de"),
     edit: () => import("./edit.de"),
     sketchdraw: () => import("./sketchdraw.de"),
     ext: () => import("./ext.de"),
+    job: () => import("./job.de"),
+    tvary: () => import("./tvary.de"),
   },
 };
 
@@ -40,4 +46,18 @@ const LOADERS: Record<"en" | "de", Record<TipPackage, () => Mod>> = {
 export async function loadTipPackage(lang: "cs" | "en" | "de", p: TipPackage): Promise<Record<string, MicroTip>> {
   if (lang === "cs") return CS_TIPS[p];
   return (await LOADERS[lang][p]()).default;
+}
+
+/**
+ * Balíky 2D výkresu (klíče `draft/<id>`, úplnost hlídá src/cad/draft/draft-tips.test.ts). Načítají se ve všech jazycích až
+ * při prvním použití pásu 2D, nejsou v úvodním balíku aplikace.
+ */
+const DRAFT: Record<"cs" | "en" | "de", (() => Promise<{ default: Record<string, unknown> }>)[]> = {
+  cs: [() => import("./draft-core.cs"), () => import("./draft-edit.cs"), () => import("./draft-annot.cs"), () => import("./draft-layout.cs"), () => import("./draft-io.cs"), () => import("./draft-domu.cs")],
+  en: [() => import("./draft-core.en"), () => import("./draft-edit.en"), () => import("./draft-annot.en"), () => import("./draft-layout.en"), () => import("./draft-io.en"), () => import("./draft-domu.en")],
+  de: [() => import("./draft-core.de"), () => import("./draft-edit.de"), () => import("./draft-annot.de"), () => import("./draft-layout.de"), () => import("./draft-io.de"), () => import("./draft-domu.de")],
+};
+export async function loadDraftTips(lang: "cs" | "en" | "de"): Promise<Record<string, MicroTip>> {
+  const parts = await Promise.all(DRAFT[lang].map((f) => f()));
+  return Object.assign({}, ...parts.map((m) => m.default)) as Record<string, MicroTip>;
 }

@@ -1,6 +1,6 @@
 /**
  * Vlna 24, kolo 4, stopa x2 – zpřesnění p-křivek a průsečnic hran při zápisu STEP (formats/step-pcurves.ts), jedno místo
- * pro všechny cesty exportu (writeStepFile: text, CLI, HTTP, JSON, window.mncad, menu).
+ * pro všechny cesty exportu (writeStepFile: text, CLI, HTTP, JSON, window.mcad, menu).
  *
  * Čtečka STEP (OCCT) odhadne toleranci hrany z 23 vzorků p-křivky proti 3D křivce a přesnost uvedenou v souboru
  * (UNCERTAINTY) nepoužije; přesná kontrola pak mezi vzorky najde odchylku nad tolerancí → vadná plocha. Oprava: p-křivky
@@ -59,7 +59,7 @@ describe("záznam o zpřesnění v hlavičce STEP", () => {
   it("markStepRefine / readStepRefine: hrany, p-křivky, odchylka před/po, počet nových 3D křivek (volitelný)", () => {
     expect(readStepRefine(bytes)).toBeNull();
     const a = markStepRefine(bytes, { edges: 11, pcurves: 21, devBefore: 6.84e-7, devAfter: 6.46e-8 });
-    expect(new TextDecoder().decode(a)).toMatch(/FILE_DESCRIPTION\(\('Open CASCADE Model','MN CAD pcurve-refine edges=11 pcurves=21 dev-before=6\.84e-7 dev-after=6\.46e-8 mm'\),'2;1'\);/);
+    expect(new TextDecoder().decode(a)).toMatch(/FILE_DESCRIPTION\(\('Open CASCADE Model','MCAD pcurve-refine edges=11 pcurves=21 dev-before=6\.84e-7 dev-after=6\.46e-8 mm'\),'2;1'\);/);
     expect(readStepRefine(a)).toEqual({ edges: 11, pcurves: 21, devBefore: 6.84e-7, devAfter: 6.46e-8, curves3d: 0 });
     const b = markStepRefine(bytes, { edges: 26, pcurves: 52, devBefore: 5.9e-5, devAfter: 6.4e-8, curves3d: 4 });
     expect(readStepRefine(b)).toEqual({ edges: 26, pcurves: 52, devBefore: 5.9e-5, devAfter: 6.4e-8, curves3d: 4 });

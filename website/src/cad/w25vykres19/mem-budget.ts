@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import { tr } from "../i18n";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** podíl fyzické meze, kterou smí běh použít (zbytek: Node, vlákna, systém) */
 export const BUDGET_SHARE = 0.85;
@@ -18,7 +19,8 @@ export type MemProbe = { totalMB: number; cgroupMB: number | null };
 export function cgroupLimitMB(read: (f: string) => string | null = (f) => {
   try {
     return fs.readFileSync(f, "utf8");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "mem-budget.cgroupLimitMB");
     return null;
   }
 }): number | null {
@@ -47,6 +49,17 @@ export function effectiveMaxMem(requested: number, p: MemProbe = probeMemory()):
   const mb = budget;
   const what = requested > 0 ? tr("--max-mem {0} MB", requested) : tr("--max-mem 0 (bez meze)");
   return { mb, note: tr("ℹ mez paměti běhu snížena na {0} MB ({1} je nad pamětí stroje {2} MB) – při vyčerpání skončí běh srozumitelně ✗ run.memory, ne zabitím procesu (kód 137); velký list (A0 sestavy) rozdělte na menší listy nebo exportujte po listech", mb, what, Math.min(p.totalMB, p.cgroupMB ?? Infinity)) };
+}
+
+/**
+ * Vlna 26 (M1, N19-04): běh narazil na `--max-mem`, ale stroj má víc – hláška řekne mez, se kterou se dá zopakovat (list A0 sestavy
+ * o 460 výskytech potřebuje 2,9 GB, výchozí mez je 2 GB). `freeMB` = volná paměť bez běhu, `usedMB` = paměť, kterou běh po skončení
+ * uvolní. Prázdné, když stroj výrazně víc nedovolí.
+ */
+export function retryMemoryHint(limitMB: number, usedMB: number, freeMB: number, p: MemProbe = probeMemory()): string {
+  const can = Math.floor(Math.min(machineBudgetMB(p), (freeMB + usedMB) * 0.8) / 256) * 256;
+  if (!(limitMB > 0) || can < limitMB * 1.25) return tr(" – víc paměti stroj teď nedá: rozdělte práci na menší běhy (list po částech, podsestavy zvlášť)");
+  return tr(" – stroj teď dovolí víc: zopakujte s --max-mem {0}", can);
 }
 
 /** rada k zabitému běhu podle paměti procesu (MB) před zabitím */

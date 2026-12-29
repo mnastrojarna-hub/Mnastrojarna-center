@@ -7,7 +7,7 @@
 //  – nálezy revize: výchozí cykloidní soukolí s vazbou, řádek z brífu s nábojem Ø40, stejné kolo po sjednocení a odebrání,
 //  – anglické rozhraní: souhrn `stav` přeložený (spur …).
 // Spuštění (produkční build): E2E_BASE=http://localhost:3461 node e2e/cad-w19-core.e2e.cjs <složka pro snímky>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w19-core').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -22,7 +22,7 @@ async function open(b, path = '/cad') {
   await p.goto(BASE + path, { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText(/Pokračovat v práci|Continue working/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám jádro|Loading kernel/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám jádro|Loading kernel/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return { p, ctx, errs };
@@ -32,10 +32,10 @@ async function open(b, path = '/cad') {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
   const { p, errs } = await open(b);
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
-  const status = () => p.evaluate(() => window.mncad.status());
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const status = () => p.evaluate(() => window.mcad.status());
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
   const vol = async () => { const m = (await status()).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
   const volBecomes = async (test, ms = 90000) => { const t0 = Date.now(); let v = NaN; while (Date.now() - t0 < ms) { v = await vol(); if (test(v)) return v; await p.waitForTimeout(500); } return v; };
   const param = (key) => p.locator(`[data-ext-param="${key}"]`).first();
@@ -108,9 +108,9 @@ async function open(b, path = '/cad') {
   const vh = await vol();
   st = await status();
   ok(/Geometrie: platná/.test(st) && /šikmé m2 z20 β15° pravý/.test(st), `šikmé kolo m 2 z 20 β 15° postaveno (${Date.now() - t0} ms), objem ${vh} cm³`);
-  const step = await p.evaluate(() => window.mncad.exportFile('step'));
+  const step = await p.evaluate(() => window.mcad.exportFile('step'));
   ok(step.bytes > 100000, `export STEP šikmého kola: ${step.bytes} B`);
-  const imp = await p.evaluate((s) => window.mncad.importFile({ name: 'sikme.step', base64: s }), step.base64);
+  const imp = await p.evaluate((s) => window.mcad.importFile({ name: 'sikme.step', base64: s }), step.base64);
   await idle();
   st = await status();
   const vi = await vol();
@@ -164,9 +164,9 @@ async function open(b, path = '/cad') {
 
   // ── 8. anglické rozhraní ──
   const en = await open(b, '/en/cad');
-  await en.p.evaluate((t) => window.mncad.run(t), 'new part Gear\nfeature gear.spur m=2 z=24 b=20');
-  await en.p.waitForTimeout(500); await en.p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {});
-  const stEn = await en.p.evaluate(() => window.mncad.status());
+  await en.p.evaluate((t) => window.mcad.run(t), 'new part Gear\nfeature gear.spur m=2 z=24 b=20');
+  await en.p.waitForTimeout(500); await en.p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {});
+  const stEn = await en.p.evaluate(() => window.mcad.status());
   ok(/spur m2 z24 x0 b20 · d 48 · dₐ 52 · W3 15\.433/.test(stEn), 'EN: souhrn „spur m2 z24 x0 b20 · d 48 · dₐ 52 · W3 15.433 …“ (desetinná tečka)');
   ok(en.errs.length === 0, 'EN: bez chyb stránky');
   } finally {

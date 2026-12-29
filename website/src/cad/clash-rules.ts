@@ -16,6 +16,7 @@
  * Změna pravidla tedy uložený výsledek nezneplatní (geometrie se nezměnila), jen ho jinak roztřídí. Bez jádra a Reactu –
  * stejný v prohlížeči i v CLI.
  */
+import { windowSteps } from "./w27hlaseni31/rule-window";
 import type { ClashClass, ClashDetail, ClashPair, ClashWhy } from "./clash-class";
 import type { CadDoc, ClashRule } from "./types";
 
@@ -29,7 +30,7 @@ export const touchTol = (doc: Pick<CadDoc, "clashTol">): number => (doc.clashTol
  * Statická kontrola (poloha z dokumentu) krok nemá – pravidlo s oknem kroků v ní neplatí; okno hodnoty motoru se porovná
  * s hodnotou vazby v dokumentu.
  */
-export type RuleCtx = { step?: number; motorValue?: (mateId: string) => number | undefined };
+export type RuleCtx = { step?: number; /** počet kroků studie */ steps?: number; motorValue?: (mateId: string) => number | undefined };
 
 /** kontext statické kontroly: hodnoty vazeb z dokumentu */
 export function staticRuleCtx(doc: Pick<CadDoc, "mates">): RuleCtx {
@@ -39,6 +40,7 @@ export function staticRuleCtx(doc: Pick<CadDoc, "mates">): RuleCtx {
 export function stepRuleCtx(doc: Pick<CadDoc, "mates" | "motion">, step: { i: number; motors: readonly number[] }): RuleCtx {
   return {
     step: step.i,
+    ...(doc.motion ? { steps: doc.motion.steps } : {}),
     motorValue: (id) => {
       const k = doc.motion?.motors.findIndex((m) => m.mate === id) ?? -1;
       return k >= 0 && step.motors[k] !== undefined ? step.motors[k] : doc.mates?.find((m) => m.id === id)?.value;
@@ -61,7 +63,7 @@ export function ruleActive(rule: Pick<ClashRule, "when">, ctx: RuleCtx): boolean
   const w = rule.when;
   if (!w) return true;
   if (w.steps) {
-    const [k0, k1] = w.steps[0] <= w.steps[1] ? w.steps : [w.steps[1], w.steps[0]];
+    const [k0, k1] = windowSteps(w, ctx.steps)!;
     return ctx.step !== undefined && ctx.step >= k0 && ctx.step <= k1;
   }
   if (w.mate !== undefined) {

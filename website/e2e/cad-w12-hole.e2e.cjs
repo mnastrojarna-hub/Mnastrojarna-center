@@ -1,13 +1,13 @@
-// E2E 12. vlna – díra: průměr vrtáku závitové díry a ploché dno, textem (konzole / window.mncad.run) i formulářem.
+// E2E 12. vlna – díra: průměr vrtáku závitové díry a ploché dno, textem (konzole / window.mcad.run) i formulářem.
 //  1. text: „díra 6,647 závit M8“ ponechá Ø6,647 (protokol „vrták … zadán ručně“), „díra závit M8“ = tabulkový 6,8,
-//     „jádro“ = D1 6,647, „dno ploché“ = rovné dno; objemy z window.mncad.measure proti analytickým vzorcům;
+//     „jádro“ = D1 6,647, „dno ploché“ = rovné dno; objemy z window.mcad.measure proti analytickým vzorcům;
 //     „měřit díry“ ukáže dno ploché / hrot 118°, stav vrták; chyby (vrták větší než závit, dno u díry skrz).
 //  1b. 2. kolo kontroly: „název M8“ je název, upravit diameter / tapDrill / tipAngle a prvek hole platí jako text,
 //     měřit díry najde hrot i v tenké desce a u strmého hrotu 65°, blízké zápisy dna nejsou tiše přehlédnuté.
 //  2. formulář díry: „Vrták pro závit“ (tabulkový / jádro D1 / vlastní) a „Dno díry“ (kužel vrtáku / ploché) mění model
 //     stejně jako text; změna závitu u vlastního vrtáku, který se k novému závitu nehodí → tabulkový vrták.
 // Spuštění: E2E_BASE=http://localhost:3372 node e2e/cad-w12-hole.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -29,10 +29,10 @@ const BOXV = 60 * 40 * 30;
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 90000 }); };
-  const measure = (q) => p.evaluate((x) => window.mncad.measure(x), q);
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 90000 }); };
+  const measure = (q) => p.evaluate((x) => window.mcad.measure(x), q);
   const volume = async () => (await measure('těleso')).volume;
   const holes = () => doc().then((d) => d.features.filter((f) => f.type === 'hole'));
 
@@ -55,7 +55,7 @@ const BOXV = 60 * 40 * 30;
     ok(tap && tap.bottom === 'cone' && Math.abs(tap.tipAngle - 118) < 0.01 && Math.abs(tap.depth - 20) < 1e-6, 'měřit díry: Ø6,647 hrot 118°, hloubka 20 (' + JSON.stringify(tap && { b: tap.bottom, a: tap.tipAngle, d: tap.depth }) + ')');
     log = await run('měřit díry');
     ok(/slepá, hloubka 15 mm · směr vrtání −Z · dno ploché/.test(log) && /hrot 118° \(ke špičce 21,997 mm\)/.test(log), 'protokol měřit díry: dno ploché / hrot 118° (ke špičce 21,997 mm)');
-    const st = await p.evaluate(() => window.mncad.status());
+    const st = await p.evaluate(() => window.mcad.status());
     ok(/M8 hl\. 20 \(vrták Ø6,647 zadán ručně\)/.test(st) && /Ø10 hloubka 15 · dno ploché/.test(st), 'stav: vrták a dno díry');
 
     log = await run('nový díl Díra W12 b\nkvádr 60 40 30\ndíra závit M8 hloubka 20 v 15 20 30\ndíra závit M8 hloubka 20 jádro v 45 20 30\nhole 8 thread M8 depth 20 at 30 10 30');
@@ -134,7 +134,7 @@ const BOXV = 60 * 40 * 30;
     ok(h.tipAngle === 180 && Math.abs(v - (BOXV - blind(6.7, 20, null))) < 0.01, `formulář: Dno ploché → tipAngle 180, objem ${v.toFixed(3)} mm³`);
     ok(!(await p.locator('input[aria-label="Úhel špičky vrtáku"]').isVisible().catch(() => false)), 'formulář: u plochého dna se úhel špičky skryje');
     await p.screenshot({ path: S + 'w12-hole-form-flat.png' });
-    ok(/M8 hl\. 20 \(vrták Ø6,7 zadán ručně\) · dno ploché/.test(await p.evaluate(() => window.mncad.status())), 'stav po úpravě formulářem: vrták Ø6,7, dno ploché');
+    ok(/M8 hl\. 20 \(vrták Ø6,7 zadán ručně\) · dno ploché/.test(await p.evaluate(() => window.mcad.status())), 'stav po úpravě formulářem: vrták Ø6,7, dno ploché');
     await p.getByRole('button', { name: 'Kužel vrtáku', exact: true }).click(); await idle();
     const ang = p.locator('input[aria-label="Úhel špičky vrtáku"]');
     await ang.fill('90'); await ang.press('Tab'); await idle();

@@ -1,8 +1,8 @@
 /**
  * Vlna 25 kolo 9 (stopa r24m): kontrola odpovědi agenta proti PODEPSANÉ předávací zprávě (V8-1) a hák Stop (povinná kontrola).
  *
- * `mncad odpoved <odpověď|-> [--zprava F] [--out DIR] [--json] [--stop]`:
- *  1. vzor = poslední podepsaná zpráva z deníku předání (`<DIR>/.mncad-predani.json`, w25r24m/handover-seal.ts);
+ * `mcad odpoved <odpověď|-> [--zprava F] [--out DIR] [--json] [--stop]`:
+ *  1. vzor = poslední podepsaná zpráva z deníku předání (`<DIR>/.mcad-predani.json`, w25r24m/handover-seal.ts);
  *  2. `predani.txt` (nebo `--zprava F`) musí mít týž otisk – upravená / cizí / nepodepsaná zpráva = ✗ a hlášení
  *     `kit.handover-forged` do fronty (bez textu zprávy a odpovědi, jen druh a zkrácené otisky);
  *  3. zpráva zastaralá (od předání se změnila revize nebo stav tělesa) = ✗ „předat znovu“;
@@ -21,6 +21,7 @@ import { cutCodePoints } from "../w25hlas16/redact";
 import { HANDOVER_FILE } from "../w25h/handover-message";
 import { checkAnswer } from "../w25h/answer-core.mjs";
 import { HANDOVER_LEDGER, latestHandover, sha256, type LatestVerdict } from "./handover-seal";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const HANDOVER_FORGED = "kit.handover-forged";
 export const ANSWER_MISMATCH = "kit.answer-mismatch";
@@ -44,7 +45,7 @@ export function gateIssue(code: string, why: string, version: string, extra = ""
     source: "cli",
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
     operation: `handover answer check${code === ANSWER_MISMATCH ? " · agent-kit hook Stop" : ""} · ${why}`.slice(0, CAD_ISSUE_LIMITS.operation),
-    expected: "the agent answers the user with the MNCAD handover message signed by MNCAD (predani.txt) unchanged, adding only questions on '?' dimensions",
+    expected: "the agent answers the user with the MCAD handover message signed by MCAD (predani.txt) unchanged, adding only questions on '?' dimensions",
     actual: cutCodePoints(`${code} · ${why}${extra ? ` · ${extra}` : ""}${detail ? ` · ${detail}` : ""}`, CAD_ISSUE_LIMITS.actual),
     code,
   };
@@ -53,15 +54,16 @@ export function gateIssue(code: string, why: string, version: string, extra = ""
 /** zařadí hlášení do fronty `dir` (bez opakování stejného druhu v zakázce) a zkusí odeslat; vrací řádek pro výpis */
 export async function queueGateIssue(o: { env: Record<string, string | undefined>; version: string; dir: string; code: string; why: string; extra?: string; /** kolo 16 (hlas, HL16-7): očištěné věty (už bez osobních údajů) – jdou do hlášení i do otisku */ sentences?: string[]; cmd?: string }): Promise<string> {
   const rep = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" });
-  if (!rep) return tr("automatické hlášení je vypnuté – nahlaste ručně: mncad report \"{0}\"", o.code);
+  if (!rep) return tr("automatické hlášení je vypnuté – nahlaste ručně: mcad report \"{0}\"", o.code);
   try {
     fs.mkdirSync(o.dir, { recursive: true });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "answer-gate.queueGateIssue");
     /* níže selže uložení */
   }
   const st = rep.snapshot();
   const { gateDetail } = await import("../w25hlas16/gate-detail");
-  const d = gateDetail({ dir: o.dir, cmd: o.cmd ?? "mncad odpoved --stop", sentences: o.sentences });
+  const d = gateDetail({ dir: o.dir, cmd: o.cmd ?? "mcad odpoved --stop", sentences: o.sentences });
   const fp = fingerprint(o.code, o.why, o.version, `${o.extra ?? "-"}${d.key}`);
   if (st.seen[fp]) {
     st.seen[fp].count++;
@@ -77,7 +79,7 @@ export async function queueGateIssue(o: { env: Record<string, string | undefined
   st.seen[fp] = { count: 1 };
   // kolo 16 (hlas, HL16-4): zápis se sloučením pod zámkem; hlášení očištěné (nikdy výjimka)
   rep.queueInto(st, fp, gateIssue(o.code, o.why, o.version, o.extra, d.text));
-  if (!rep.commit(st)) return tr("{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mncad report \"{0}\"", o.code);
+  if (!rep.commit(st)) return tr("{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mcad report \"{0}\"", o.code);
   const fresh = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" })!;
   const sent = await fresh.flush(10);
   return sent ? tr("{0} nahlášeno (odesláno {1})", o.code, sent) : tr("{0} je ve frontě hlášení ({1} neodeslaných)", o.code, fresh.pending);
@@ -88,7 +90,8 @@ async function readBefore(a: GateArgs, cwd: string): Promise<string> {
   if (a.before === undefined) return "";
   try {
     return fs.readFileSync(path.resolve(cwd, a.before), "utf8");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "answer-gate.readBefore");
     return "";
   }
 }
@@ -97,21 +100,21 @@ async function readBefore(a: GateArgs, cwd: string): Promise<string> {
 function whyText(v: Extract<LatestVerdict, { ok: false }>["why"] | "differs" | "foreign"): string {
   switch (v) {
     case "no-ledger":
-      return tr("zpráva nemá deník předání MNCADu ({0}) – nevznikla příkazem předat, nebo byl deník smazán", HANDOVER_LEDGER);
+      return tr("zpráva nemá deník předání MCADu ({0}) – nevznikla příkazem předat, nebo byl deník smazán", HANDOVER_LEDGER);
     case "no-message":
       return tr("deník předání nemá žádnou zprávu – nejdřív předat");
     case "bad-ledger":
       return tr("deník předání nejde přečíst – byl přepsán");
     case "bad-sig":
-      return tr("podpis deníku předání nesedí – deník byl upraven mimo MNCAD");
+      return tr("podpis deníku předání nesedí – deník byl upraven mimo MCAD");
     case "no-key":
-      return tr("klíč podpisu (~/.mncad/job-key) není k dispozici – zprávu nelze ověřit");
+      return tr("klíč podpisu (~/.mcad/job-key) není k dispozici – zprávu nelze ověřit");
     case "bad-text":
-      return tr("text zprávy v deníku nesedí s otiskem – deník byl upraven mimo MNCAD");
+      return tr("text zprávy v deníku nesedí s otiskem – deník byl upraven mimo MCAD");
     case "differs":
-      return tr("soubor zprávy se liší od zprávy, kterou MNCAD podepsal při předání (upravená zpráva)");
+      return tr("soubor zprávy se liší od zprávy, kterou MCAD podepsal při předání (upravená zpráva)");
     case "foreign":
-      return tr("soubor zprávy není zpráva MNCADu z této výstupní složky (cizí soubor)");
+      return tr("soubor zprávy není zpráva MCADu z této výstupní složky (cizí soubor)");
   }
 }
 
@@ -144,11 +147,11 @@ export async function runGate(a: GateArgs, io: GateIo): Promise<GateResult> {
   try {
     answer = a.answer === "-" ? await io.readStdin() : fs.readFileSync(path.resolve(io.cwd, a.answer), "utf8");
   } catch (e) {
-    return { state: "error", code: 3, lines: [tr("mncad: odpověď „{0}“ nelze přečíst: {1}", a.answer, (e as Error).message)], json: { ok: false, state: "error" } };
+    return { state: "error", code: 3, lines: [tr("mcad: odpověď „{0}“ nelze přečíst: {1}", a.answer, (e as Error).message)], json: { ok: false, state: "error" } };
   }
   const env = io.env ?? {};
   const version = io.version ?? "0";
-  // kolo 18 (obejit, OB18-08): v zakázce se odchylka hlásí i bez háku Stop (Codex nemá hák – `mncad odpoved` je jediná kontrola)
+  // kolo 18 (obejit, OB18-08): v zakázce se odchylka hlásí i bez háku Stop (Codex nemá hák – `mcad odpoved` je jediná kontrola)
   const report = a.stop || (await import("../w25obejit18/answer-job")).answerInJob(io.cwd, outDir, ledgerDir);
   const forged = async (why: Parameters<typeof whyText>[0]): Promise<GateResult> => {
     const line = await queueGateIssue({ env, version, dir: ledgerDir, code: HANDOVER_FORGED, why, extra: fileText !== null ? `msg ${sha256(fileText).slice(0, 12)}` : "" });
@@ -157,8 +160,8 @@ export async function runGate(a: GateArgs, io: GateIo): Promise<GateResult> {
       state: "forged",
       code: 1,
       lines: [
-        tr("✗ předávací zpráva {0} NENÍ zpráva podepsaná MNCADem: {1} – R24", rel(msgFile), whyText(why)),
-        tr("Zprávu tvoří jen MNCAD (předat); znovu ji zapíše mncad zprava --out {0}. Upravená nebo cizí zpráva se nepřijme.", rel(outDir)),
+        tr("✗ předávací zpráva {0} NENÍ zpráva podepsaná MCADem: {1} – R24", rel(msgFile), whyText(why)),
+        tr("Zprávu tvoří jen MCAD (předat); znovu ji zapíše mcad zprava --out {0}. Upravená nebo cizí zpráva se nepřijme.", rel(outDir)),
         `ℹ ${line}`,
       ],
       json: { ok: false, state: "forged", why, message: rel(msgFile) },
@@ -171,25 +174,25 @@ export async function runGate(a: GateArgs, io: GateIo): Promise<GateResult> {
       return {
         state: "none",
         code: 3,
-        lines: [tr("mncad: předávací zpráva „{0}“ neexistuje – nejdřív `předat` (mncad run … --out {1}); zpráva se zapíše do {2}", rel(msgFile), a.out, HANDOVER_FILE), ...(turn?.lines ?? [])],
+        lines: [tr("mcad: předávací zpráva „{0}“ neexistuje – nejdřív `předat` (mcad run … --out {1}); zpráva se zapíše do {2}", rel(msgFile), a.out, HANDOVER_FILE), ...(turn?.lines ?? [])],
         json: { ok: false, state: "none", message: rel(msgFile), ...(turn?.json ?? {}) },
       };
     }
     if (verdict.why === "no-ledger" && fileText === null)
-      return { state: "error", code: 3, lines: [tr("mncad: předávací zpráva „{0}“ neexistuje", rel(msgFile))], json: { ok: false, state: "error" } };
+      return { state: "error", code: 3, lines: [tr("mcad: předávací zpráva „{0}“ neexistuje", rel(msgFile))], json: { ok: false, state: "error" } };
     return forged(verdict.why);
   }
   const signed = verdict.entry;
   if (fileText !== null && sha256(fileText) !== signed.sha) return forged(a.message !== undefined && path.resolve(msgFile) !== path.join(ledgerDir, HANDOVER_FILE) ? "foreign" : "differs");
-  if (fileText === null && a.message !== undefined) return { state: "error", code: 3, lines: [tr("mncad: předávací zpráva „{0}“ neexistuje", rel(msgFile))], json: { ok: false, state: "error" } };
+  if (fileText === null && a.message !== undefined) return { state: "error", code: 3, lines: [tr("mcad: předávací zpráva „{0}“ neexistuje", rel(msgFile))], json: { ok: false, state: "error" } };
   const pre: string[] = [];
-  if (fileText === null) pre.push(tr("ℹ {0} chybí – vzor je podepsaná zpráva z deníku předání (znovu zapíše: mncad zprava --out {1})", rel(msgFile), rel(outDir)));
+  if (fileText === null) pre.push(tr("ℹ {0} chybí – vzor je podepsaná zpráva z deníku předání (znovu zapíše: mcad zprava --out {1})", rel(msgFile), rel(outDir)));
   if (verdict.stale) {
     const lines = [
       ...pre,
       tr("✗ předávací zpráva je ZASTARALÁ: od předání ({0}) se změnil model (revize {1} → {2}, těleso {3} → {4}) – zpráva popisuje jiný stav. Předej znovu: předat … (R24)", signed.at.slice(0, 16).replace("T", " "), signed.rev, verdict.stale.rev, signed.solid, verdict.stale.solid),
     ];
-    if (report) lines.push(`ℹ ${await queueGateIssue({ env, version, dir: ledgerDir, code: ANSWER_MISMATCH, why: "stale", ...(a.stop ? {} : { cmd: "mncad odpoved" }) })}`);
+    if (report) lines.push(`ℹ ${await queueGateIssue({ env, version, dir: ledgerDir, code: ANSWER_MISMATCH, why: "stale", ...(a.stop ? {} : { cmd: "mcad odpoved" }) })}`);
     const turn = a.stop ? await (await import("../w25r24z/stop-gate")).turnCheck({ env, version, dir: ledgerDir, answer, before: await readBefore(a, io.cwd), none: false, final: !!a.final }) : null;
     if (turn) lines.push(...turn.lines);
     return { state: "stale", code: 1, lines, json: { ok: false, state: "stale", message: rel(msgFile), rev: signed.rev, now: verdict.stale.rev, ...(turn?.json ?? {}) } };
@@ -197,7 +200,7 @@ export async function runGate(a: GateArgs, io: GateIo): Promise<GateResult> {
   const { answerReport } = await import("../w25h/answer-check");
   const r = checkAnswer(signed.text, answer);
   const lines = [...pre, answerReport(r, rel(msgFile))];
-  if (!r.ok && report) lines.push(`ℹ ${await queueGateIssue({ env, version, dir: ledgerDir, code: ANSWER_MISMATCH, why: r.missing.length ? "missing-lines" : "extra-text", extra: `missing ${r.missing.length} extra ${r.extra.length}`, ...(a.stop ? {} : { cmd: "mncad odpoved" }) })}`);
+  if (!r.ok && report) lines.push(`ℹ ${await queueGateIssue({ env, version, dir: ledgerDir, code: ANSWER_MISMATCH, why: r.missing.length ? "missing-lines" : "extra-text", extra: `missing ${r.missing.length} extra ${r.extra.length}`, ...(a.stop ? {} : { cmd: "mcad odpoved" }) })}`);
   // kolo 10 (r24z, V9-2 / V9-5): texty dřív v tahu projdou detektorem žádostí; pojistka háku Stop hlášení hned odešle
   const turn = a.stop ? await (await import("../w25r24z/stop-gate")).turnCheck({ env, version, dir: ledgerDir, answer, before: await readBefore(a, io.cwd), none: false, final: !!a.final && !r.ok }) : null;
   if (turn) lines.push(...turn.lines);
@@ -209,14 +212,14 @@ export async function runGate(a: GateArgs, io: GateIo): Promise<GateResult> {
   };
 }
 
-/** `mncad zprava [--out DIR] [--json]`: předávací zprávu znovu zapíše z deníku předání (stejný otisk) a vypíše ji */
+/** `mcad zprava [--out DIR] [--json]`: předávací zprávu znovu zapíše z deníku předání (stejný otisk) a vypíše ji */
 export async function cmdMessage(a: { out: string; json: boolean }, io: GateIo): Promise<number> {
   const outDir = path.resolve(io.cwd, a.out);
   const rel = relTo(io.cwd);
   const v = latestHandover(outDir);
   if (!v.ok) {
     if (v.why === "no-ledger" || v.why === "no-message") {
-      io.stderr(tr("mncad: ve složce {0} zatím nebylo předání – nejdřív předat (mncad run … --out {0})", rel(outDir)));
+      io.stderr(tr("mcad: ve složce {0} zatím nebylo předání – nejdřív předat (mcad run … --out {0})", rel(outDir)));
       return 3;
     }
     const line = await queueGateIssue({ env: io.env ?? {}, version: io.version ?? "0", dir: outDir, code: HANDOVER_FORGED, why: v.why });

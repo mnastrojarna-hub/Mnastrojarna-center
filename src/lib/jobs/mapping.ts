@@ -758,7 +758,7 @@ export const MATCH_JOB_SELECT = [
   "customer:customers!customer_id(id, name, ico, dic, email, contacts:customer_contacts!customer_id(email))",
   "items:order_items!order_id(drawing_number)",
   "quotes:quotes!job_id(number, items:quote_items!quote_id(drawing_number))",
-  // vyfocená naše nabídka (doklad zakázky) — její číslo páruje další doklady („dle nabídky 136/026")
+  // vyfocená naše nabídka (doklad zakázky) — její číslo páruje další doklady („dle nabídky 836/026")
   "quote_docs:job_files!job_id(kind, doc_no:ai_extracted->>documentNumber)",
 ].join(", ");
 

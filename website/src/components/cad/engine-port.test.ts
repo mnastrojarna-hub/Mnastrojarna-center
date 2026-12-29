@@ -265,7 +265,7 @@ describe("aplikace: opakovaný běh téhož skriptu = stejné záložky (jako Me
   });
 });
 
-describe("aplikace: stručný protokol (window.mncad.run protocol short) = CLI --formats none", async () => {
+describe("aplikace: stručný protokol (window.mcad.run protocol short) = CLI --formats none", async () => {
   const fs = await import("node:fs");
   const path = await import("node:path");
   const { setHostAssets } = await import("@/cad/host-assets");

@@ -256,7 +256,7 @@ export interface BatchGroupReview {
   key: string;
   docIds: string[];
   primaryDocId: string | null;
-  /** „Strojmetal · PO-4471" */
+  /** „Fiktometal · PO-4471" */
   label: string;
   /** Proč samostatná skupina. */
   autoReason: string | null;

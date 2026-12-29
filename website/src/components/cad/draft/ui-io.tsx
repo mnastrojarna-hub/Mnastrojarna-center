@@ -7,25 +7,30 @@
  * - karta Výstup, skupina „DWG / DXF“: Otevřít (nová záložka), Vložit výkres (obsah do otevřeného výkresu), Export
  *   (rychlá volba verze) a panel „DWG / DXF“ (formát, verze R12–R2018, binární DXF, název souboru, jednotky INSUNITS,
  *   protokol posledního importu);
- * - průběh čtení velkých souborů s tlačítkem Zrušit (plovoucí okénko – funguje i při otevření z 3D části aplikace);
+ * - průběh čtení velkých souborů se Zrušit (řádek společného zásobníku – i při otevření z 3D části aplikace);
  * - `openDraftFile` – směrování Otevřít / Ctrl+O / přetažení .dxf a .dwg do 2D výkresu (cad-app.tsx), s volbou
  *   „Otevřít jako 3D skicu“ v hlášce po otevření; `dwgAsDxf` – DWG pro 3D skicu; `importDraftForAgent` –
- *   window.mncad.importFile(…, { as: "draft" }) (agent-api-host.ts).
+ *   window.mcad.importFile(…, { as: "draft" }) (agent-api-host.ts).
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { createRoot, type Root } from "react-dom/client";
 import { cadLocale, tr } from "@/cad/i18n";
 import type { CadDoc } from "@/cad/types";
 import { draftDocStatus } from "@/cad/draft/agent";
 import { emptyDraftDoc, isDraftDoc, normalizeDraftDoc } from "@/cad/draft/doc";
 import { DRAFT_IMPORT_ACCEPT, DXF_VERSIONS, draftExport, draftImport, DraftImportCancelled, ioUiBridge, mergeNoteText, type DraftExportFormat, type DraftExportVersion, type DraftImportResult } from "@/cad/draft/io";
 import type { ImportNote } from "@/cad/draft/io/from-cad";
+import { extents } from "@/cad/draft/status";
 import { mergeDraftInto } from "@/cad/draft/io/merge";
 import type { DraftUnits } from "@/cad/draft/model";
 import { DraftTx } from "@/cad/draft/tx";
+import { pickFiles } from "@/cad/draft/w27vykres2d/attach-files";
+import { missingXrefs } from "@/cad/draft/w27vykres2d/xref";
 import { UNITS } from "@/cad/draft/units";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../cad-icons";
+import { beginOp, type OpHandle } from "@/cad/w27oznameni/ops";
+import { exportDraft } from "../w27oznameni/draft-save";
+import { StackSlot } from "../w27oznameni/slot";
 import type { DraftUiApi, DraftUiExt, RMenuEntry } from "./ui-ext";
 import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
@@ -33,7 +38,11 @@ import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A1
 
 type Stage = "read" | "build" | "convert" | "show";
 type Job = { name: string; bytes: number; stage: Stage; f: number; t0: number; abort: () => void; mode: "open" | "merge" };
-type Done = { text: string; toSketch?: () => void; t: number };
+/** karta „Otevřeno“ zmizí, jakmile člověk začne pracovat (nezakrývá výkres) */
+export const dismissDone = () => void (state.done && setIo({ done: null }));
+
+/** po otevření: hlavní věta (název, velikost), co chybí, podrobnosti pod rozbalením */
+type Done = { text: string; name: string; size?: string; missing?: string; xrefs?: string; toSketch?: () => void; t: number };
 type LastImport = { name: string; format: string; version: string; report: ImportNote; note: string; mode: "open" | "merge"; merge?: string; ms: number };
 type IoState = { job: Job | null; done: Done | null; last: LastImport | null };
 
@@ -58,100 +67,85 @@ const STAGE: Record<Stage, () => string> = {
 const mb = (n: number) => (n / 1048576).toLocaleString(cadLocale(), { maximumFractionDigits: 1 });
 const sizeText = (n: number) => (n >= 1048576 ? `${mb(n)} MB` : `${Math.max(1, Math.round(n / 1024))} kB`);
 
-// ---------------------------------------------------------------- plovoucí okénko průběhu (mimo strom React aplikace)
+// ---------------------------------------------------------------- karta po otevření (společný zásobník, cad-app ji kreslí jednou)
 
-let root: Root | null = null;
-function ensureOverlay() {
-  if (root || typeof document === "undefined") return;
-  const el = document.createElement("div");
-  el.setAttribute("data-io-overlay-root", "");
-  document.body.appendChild(el);
-  root = createRoot(el);
-  root.render(<IoOverlay />);
-}
-
-function IoOverlay() {
+export function DraftOpened() {
   const s = useIo();
-  const [, tick] = useState(0);
-  const [visible, setVisible] = useState(false);
-  const t0 = s.job?.t0;
-  // průběh až po 250 ms (malé soubory bez probliknutí); čas běží po sekundách
-  useEffect(() => {
-    setVisible(false);
-    if (!t0) return;
-    const a = setTimeout(() => setVisible(true), 250);
-    const b = setInterval(() => tick((x) => x + 1), 1000);
-    return () => {
-      clearTimeout(a);
-      clearInterval(b);
-    };
-  }, [t0]);
   const doneT = s.done?.t;
   useEffect(() => {
     if (!doneT) return;
     const a = setTimeout(() => setIo({ done: null }), 15000);
     return () => clearTimeout(a);
   }, [doneT]);
-  const box = "fixed top-[118px] left-1/2 z-[95] w-[min(440px,94vw)] -translate-x-1/2 rounded-md border border-[#cfd6de] bg-white p-3 text-[12.5px] text-[#1f2933] shadow-2xl";
-  if (s.job && visible) {
-    const j = s.job;
-    const pct = j.stage === "show" ? 100 : Math.round((j.stage === "convert" ? 0.85 + j.f * 0.15 : j.f * 0.85) * 100);
-    return (
-      <div className={box} role="status" data-io-progress data-io-stage={j.stage} data-io-pct={pct}>
-        <div className="flex items-center gap-2">
-          <CadIcon name="open" className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1 truncate font-semibold">{j.mode === "merge" ? tr("Vkládám {0}", j.name) : tr("Otevírám {0}", j.name)}</span>
-          <span className="shrink-0 text-[#6b7785]">{sizeText(j.bytes)}</span>
+  if (!s.done || s.job) return null;
+  const d = s.done;
+  return (
+    <StackSlot name="note">
+      <div className="cad-zas-poznamka" role="status" data-io-done>
+        <div className="flex items-start gap-2">
+          <p className="min-w-0 flex-1 leading-snug">
+            <b className="break-words">{tr("Otevřeno: {0}", d.name)}</b>
+            {d.size && <span className="block text-[#46434a]">{d.size}</span>}
+          </p>
+          <button type="button" data-io-done-close aria-label={tr("Zavřít")} onClick={() => setIo({ done: null })} className="cad-zas-x">
+            <CadIcon name="x" className="h-4 w-4" />
+          </button>
         </div>
-        <div className="mt-2 h-2 overflow-hidden rounded bg-[#e3e9f0]">
-          <div className="h-full bg-brand transition-[width] duration-200" style={{ width: `${pct}%` }} />
-        </div>
-        <div className="mt-1.5 flex items-center gap-2 text-[11.5px] text-[#6b7785]">
-          <span className="flex-1">
-            {STAGE[j.stage]()} · {pct} % · {tr("{0} s", Math.round((Date.now() - j.t0) / 1000))}
-          </span>
-          {j.stage !== "show" && (
-            <button type="button" data-io-cancel onClick={j.abort} className="rounded border border-[#cfd6de] px-2.5 py-0.5 font-medium text-[#1f2933] hover:bg-[#eef2f6]">
-              {tr("Zrušit")}
+        {d.missing && <p className="mt-1.5 rounded-lg bg-[#fff4e5] px-2 py-1.5 text-[12.5px] text-[#8a4b00]">{tr("Nenačetlo se: {0}", d.missing)}</p>}
+        {d.xrefs && (
+          <div className="mt-1.5 rounded-lg bg-[#fff4e5] px-2 py-1.5 text-[12.5px] text-[#8a4b00]" data-io-xrefs>
+            {tr("Chybí připojené výkresy: {0}. Jsou to jiné soubory, tento se na ně jen odkazuje.", d.xrefs)}
+            <button type="button" data-io-xref-add onClick={() => pickFiles(DRAFT_IMPORT_ACCEPT, true, "XREF")} className="cad-zas-tl mt-1">
+              {tr("Přiložit chybějící soubory…")}
             </button>
-          )}
-        </div>
-      </div>
-    );
-  }
-  if (s.done && !s.job) {
-    const d = s.done;
-    return (
-      <div className={box} role="status" data-io-done>
-        <p className="max-h-32 overflow-auto leading-snug">{d.text}</p>
-        <div className="mt-2 flex justify-end gap-2">
+          </div>
+        )}
+        <div className="mt-1 flex flex-wrap items-start gap-x-3 text-[12px] text-[#5a5859]">
+          <details className="min-w-0 flex-1">
+            <summary className="cursor-pointer py-1.5">{tr("Podrobnosti")}</summary>
+            <p className="leading-snug">{d.text}</p>
+          </details>
           {d.toSketch && (
-            <button type="button" data-io-to-sketch onClick={d.toSketch} className="rounded border border-[#cfd6de] px-2.5 py-1 font-medium hover:bg-[#eef2f6]">
+            <button type="button" data-io-to-sketch onClick={d.toSketch} className="cad-zas-tl">
               {tr("Otevřít jako 3D skicu")}
             </button>
           )}
-          <button type="button" data-io-done-close onClick={() => setIo({ done: null })} className="rounded bg-brand px-3 py-1 font-semibold text-white">
-            {tr("OK")}
-          </button>
         </div>
       </div>
-    );
-  }
-  return null;
+    </StackSlot>
+  );
 }
 
 // ---------------------------------------------------------------- čtení s průběhem a Zrušit
 
 /** jeden snímek prohlížeče (okénko průběhu se překreslí) */
 const frame = () => new Promise<void>((res) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => setTimeout(res, 0)) : setTimeout(res, 0)));
+/** řádek otevírání souboru ve společném zásobníku */
+let jobRow: OpHandle | null = null;
+const showJob = (j: Job) => {
+  const pct = j.stage === "show" ? 100 : Math.round((j.stage === "convert" ? 0.85 + j.f * 0.15 : j.f * 0.85) * 100);
+  const attrs = { "data-io-progress": "", "data-io-stage": j.stage, "data-io-pct": String(pct) };
+  const text = `${STAGE[j.stage]()} · ${sizeText(j.bytes)}`;
+  jobRow ??= beginOp({ title: j.mode === "merge" ? tr("Vkládám {0}", j.name) : tr("Otevírám {0}", j.name), text, pct, lazy: true, cancel: j.abort, cancelAttr: "data-io-cancel", attrs });
+  // poslední krok (zobrazení) blokuje stránku a zrušit nejde: ukázat hned
+  if (j.stage === "show") jobRow.set({ pct, text, attrs, cancel: undefined });
+  else jobRow.step(pct, text, attrs);
+};
 /** konec úlohy (idempotentní) */
-const endJob = () => void (state.job && setIo({ job: null }));
+const endJob = () => {
+  jobRow?.remove();
+  jobRow = null;
+  if (state.job) setIo({ job: null });
+};
 /**
  * Po dočtení souboru: okénko průběhu zůstane („zobrazení výkresu“, bez Zrušit), dokud se nová záložka / vložené entity
  * nevykreslí – vykreslení velkého výkresu blokuje hlavní vlákno a bez okénka by aplikace vypadala zamrzlá.
  */
 async function showing<T>(fn: () => T): Promise<T> {
-  if (state.job) setIo({ job: { ...state.job, stage: "show", f: 1 } });
+  if (state.job) {
+    setIo({ job: { ...state.job, stage: "show", f: 1 } });
+    showJob(state.job);
+  }
   await frame(); // okénko se překreslí dřív, než vykreslení zablokuje hlavní vlákno
   try {
     return fn();
@@ -165,18 +159,22 @@ async function showing<T>(fn: () => T): Promise<T> {
 /** přečte DXF / DWG s průběhem (plovoucí okénko, Zrušit); zrušení = DraftImportCancelled. Úlohu ukončí volající (showing / endJob). */
 async function runImport(file: File, mode: "open" | "merge"): Promise<DraftImportResult> {
   if (state.job) throw new Error(tr("Už se načítá jiný soubor ({0}) – počkejte nebo ho zrušte.", state.job.name));
-  ensureOverlay();
   const ctrl = new AbortController();
   const t0 = Date.now();
   setIo({ done: null, job: { name: file.name, bytes: file.size, stage: "read", f: 0, t0, abort: () => ctrl.abort(), mode } });
+  showJob(state.job!);
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (ctrl.signal.aborted) throw new DraftImportCancelled();
-    const r = await draftImport(file.name, bytes, { signal: ctrl.signal, onProgress: (stage, f) => state.job && setIo({ job: { ...state.job, stage, f } }) });
+    const r = await draftImport(file.name, bytes, { signal: ctrl.signal, onProgress: (stage, f) => {
+      if (!state.job) return;
+      state = { ...state, job: { ...state.job, stage, f } }; // průběh hlásí řádek zásobníku, panel se kvůli němu nepřekresluje
+      showJob(state.job!);
+    } });
     setIo({ last: { name: file.name, format: r.format, version: r.version, report: r.report, note: r.note, mode, ms: Date.now() - t0 } });
     return r;
   } catch (e) {
-    setIo({ job: null });
+    endJob();
     throw e;
   }
 }
@@ -192,10 +190,20 @@ export async function openDraftFile(file: File, deps: { openDoc: (d: CadDoc) => 
     const r = await runImport(file, "open");
     await showing(() => deps.openDoc(normalizeDraftDoc({ ...emptyDraftDoc(baseName(file.name)), draft: r.model })));
     const text = `${file.name}: ${r.note}`;
-    if (deps.asSketch) {
-      const to = deps.asSketch;
-      setIo({ done: { text, t: Date.now(), toSketch: () => (setIo({ done: null }), to(file)) } });
-    } else deps.flash(text);
+    const b = extents(r.model, r.model.entities);
+    const num = (v: number) => v.toLocaleString(cadLocale(), { maximumFractionDigits: 1 });
+    const to = deps.asSketch;
+    setIo({
+      done: {
+        text,
+        name: file.name,
+        size: b ? tr("{0} × {1} {2}, objektů {3}", num(b.x1 - b.x0), num(b.y1 - b.y0), r.model.vars.units === "unitless" ? tr("jednotek") : UNITS[r.model.vars.units].label, r.report.entities) : tr("Ve výkresu nic není"),
+        missing: Object.entries(r.report.skipped).map(([k, n]) => `${k} ${n}×`).join(", ") || undefined,
+        xrefs: missingXrefs(r.model).join(", ") || undefined,
+        t: Date.now(),
+        ...(to ? { toSketch: () => (setIo({ done: null }), to(file)) } : {}),
+      },
+    });
   } catch (e) {
     if (e instanceof DraftImportCancelled) deps.flash(tr("Otevírání souboru {0} zrušeno.", file.name));
     else (deps.flash((e as Error).message), reportGuiError("import.draft-io", e));
@@ -218,7 +226,7 @@ export async function dwgAsDxf(file: File, flash?: (s: string) => void): Promise
   }
 }
 
-/** window.mncad.importFile(soubor, { as: "draft" }): 2D výkres v nové záložce; vrátí protokol + stav výkresu */
+/** window.mcad.importFile(soubor, { as: "draft" }): 2D výkres v nové záložce; vrátí protokol + stav výkresu */
 export async function importDraftForAgent(file: File, open: (d: CadDoc) => void, current: () => CadDoc): Promise<string> {
   const r = await runImport(file, "open");
   let d: CadDoc;
@@ -351,7 +359,7 @@ function IoPanel({ api }: { api: DraftUiApi }) {
         <span className="text-[#6b7785]">{tr("Název souboru")}</span>
         <input className={sel} value={name} onChange={(e) => setName(e.target.value)} data-io-name />
       </label>
-      <button type="button" data-io-export-go onClick={() => void api.run(exportLine(fmt, v, canBin && bin, name))} className="mt-1 flex w-full items-center justify-center gap-1.5 rounded bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-600">
+      <button type="button" data-io-export-go onClick={() => void exportDraft(api, exportLine(fmt, v, canBin && bin, name), fmt, name)} className="mt-1 flex w-full items-center justify-center gap-1.5 rounded bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-600">
         <CadIcon name="export" className="h-4 w-4" />
         {tr("Exportovat {0}", `${fmt.toUpperCase()} ${v}${canBin && bin ? ` ${tr("binární")}` : ""}`)}
       </button>
@@ -411,12 +419,12 @@ function IoPanel({ api }: { api: DraftUiApi }) {
 
 const quickExport = (api: DraftUiApi): RMenuEntry[] => [
   { divider: true, label: "DXF" },
-  ...DXF_VERSIONS.map((v) => ({ id: `dxf-${v}`, label: `DXF ${VER_HINT[v]}`, icon: "export" as CadIconName, onClick: () => void api.run(exportLine("dxf", v, false)) })),
-  { id: "dxf-bin", label: tr("DXF binární (R2018)"), icon: "export" as CadIconName, onClick: () => void api.run(exportLine("dxf", "R2018", true)) },
+  ...DXF_VERSIONS.map((v) => ({ id: `dxf-${v}`, label: `DXF ${VER_HINT[v]}`, icon: "fmt-dxf" as CadIconName, onClick: () => void exportDraft(api, exportLine("dxf", v, false), "dxf") })),
+  { id: "dxf-bin", label: tr("DXF binární (R2018)"), icon: "fmt-dxf" as CadIconName, onClick: () => void exportDraft(api, exportLine("dxf", "R2018", true), "dxf") },
   { divider: true, label: "DWG" },
-  ...DXF_VERSIONS.filter((v) => v !== "R12").map((v) => ({ id: `dwg-${v}`, label: `DWG ${VER_HINT[v]}`, icon: "export" as CadIconName, onClick: () => void api.run(exportLine("dwg", v, false)) })),
+  ...DXF_VERSIONS.filter((v) => v !== "R12").map((v) => ({ id: `dwg-${v}`, label: `DWG ${VER_HINT[v]}`, icon: "fmt-dwg" as CadIconName, onClick: () => void exportDraft(api, exportLine("dwg", v, false), "dwg") })),
   { divider: true },
-  { id: "opts", label: tr("Možnosti exportu…"), icon: "settings" as CadIconName, onClick: () => api.openPanel("io") },
+  { id: "opts", label: tr("Možnosti exportu…"), icon: "dwgOptions" as CadIconName, onClick: () => api.openPanel("io") },
 ];
 
 export const ioUi: DraftUiExt = {
@@ -430,10 +438,10 @@ export const ioUi: DraftUiExt = {
           label: tr("DWG / DXF"),
           big: 3,
           items: [
-            { id: "io-open", label: tr("Otevřít DXF / DWG"), icon: "open", tone: "file", kbd: "Ctrl+O", hint: tr("nová záložka, průběh a Zrušit u velkých souborů"), onClick: () => openIn("open") },
-            { id: "io-insert", label: tr("Vložit výkres"), icon: "import", tone: "file", hint: tr("obsah DXF / DWG do otevřeného výkresu (vybrané, jeden krok zpět)"), onClick: () => openIn("merge") },
-            { id: "io-export", label: tr("Uložit jako…"), icon: "export", tone: "file", hint: tr("DWG / DXF ve zvolené verzi (R12–R2018, binární DXF)"), menu: quickExport(api) },
-            { id: "io-panel", label: tr("Možnosti DWG / DXF"), icon: "settings", active: false, onClick: () => api.openPanel("io") },
+            { id: "io-open", label: tr("Otevřít DXF / DWG"), icon: "dwgOpen", tone: "file", kbd: "Ctrl+O", hint: tr("nová záložka, průběh a Zrušit u velkých souborů"), onClick: () => openIn("open") },
+            { id: "io-insert", label: tr("Vložit výkres"), icon: "dwgInsert", tone: "file", hint: tr("obsah DXF / DWG do otevřeného výkresu (vybrané, jeden krok zpět)"), onClick: () => openIn("merge") },
+            { id: "io-export", label: tr("Uložit jako…"), icon: "dwgExport", tone: "file", hint: tr("DWG / DXF ve zvolené verzi (R12–R2018, binární DXF)"), menu: quickExport(api) },
+            { id: "io-panel", label: tr("Možnosti DWG / DXF"), icon: "dwgOptions", active: false, onClick: () => api.openPanel("io") },
           ],
         },
       ],

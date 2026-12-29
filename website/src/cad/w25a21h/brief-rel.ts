@@ -6,7 +6,7 @@
  *    „statt dessen 12 mm dick“,
  *  - RELATIVNÍ změna: „Délku prodloužit o 10 mm“, „Šířku zkrátit o 5“, „Increase the length by 10 mm“, „Länge um 10 mm
  *    verlängern“ – nová hodnota = stará hodnota zadání ± N (stará se určí jako u „X bude N“, brief-set.ts); bez slova
- *    rozměru („Prodloužit o 10 mm“) MNCAD nepozná, čeho se týká → otázka (R23), nikdy tichá zelená.
+ *    rozměru („Prodloužit o 10 mm“) MCAD nepozná, čeho se týká → otázka (R23), nikdy tichá zelená.
  * Výstup je změna „X bude N“ (`SetChange`), kterou dál zpracuje `w25a21f/brief-set.ts` (napojení jedním řádkem).
  * Čisté funkce bez jádra.
  */

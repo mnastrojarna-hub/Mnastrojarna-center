@@ -1,10 +1,10 @@
 /**
- * `mncad serve` – místní HTTP API (CAD-HEADLESS-NAVRH.md kap. 3.2).
+ * `mcad serve` – místní HTTP API (CAD-HEADLESS-NAVRH.md kap. 3.2).
  *
  * ```
  * POST /run     Content-Type: application/json   Authorization: Bearer <token>
  * { "script": "…", "strict": false, "formats": ["step","pdf"], "share": { "view": "model", "days": 10 } | false,
- *   "files": { "ref.step": "<base64>" }, "open": ["a.mncad"], "return": "base64" | "paths", "full": false, "lang": "cs",
+ *   "files": { "ref.step": "<base64>" }, "open": ["a.mcad"], "return": "base64" | "paths", "full": false, "lang": "cs",
  *   "session": "id", "timeoutSec": 120, "budget": 2048 }
  * → 200 RunReport (+ files[].base64 | files[].path); HTTP 200 i při ✗ (ok:false)
  *   400 špatný požadavek · 401 token · 403 původ/Host · 404 · 405 · 413 tělo > 64 MB · 415 jiný Content-Type
@@ -15,7 +15,7 @@
  *
  * Úlohy (vlna 22, bod 12 – engine/run-queue.ts, týž model jako běhy v prohlížeči): každý `POST /run` je úloha s id
  * (`j<n>`, nebo vlastní `id` z těla), stavem čeká / počítá / dokončeno / zrušeno / chyba a revizí vstupu; id je v hlavičce
- * odpovědi `x-mncad-run` a v `report.run`. `GET /runs` vypíše úlohy (i čekající ve frontě relace), `DELETE /run/<id>` úlohu
+ * odpovědi `x-mcad-run` a v `report.run`. `GET /runs` vypíše úlohy (i čekající ve frontě relace), `DELETE /run/<id>` úlohu
  * zruší: čekající se vyřadí (odpověď jejího `POST /run` = protokol ✗ run.cancelled, nic se neprovedlo), běžící se přeruší
  * ukončením vlákna (✗ run.cancelled; relace zůstane ve stavu před touto úlohou).
  *
@@ -49,7 +49,8 @@ import { BODY_MAX, checkBody, checkRequest, loadOrCreateToken, validateBind, typ
 import { httpStatusFor, JobThread, scriptLines, type Outcome } from "./watchdog";
 import { isFinal, RunTracker } from "../engine/run-queue";
 import { cliReporter, reportRun } from "./auto-report-cli";
-import { guardedShareStore } from "./share-guard"; // vlna 25 a15: checkout / test nesdílí na produkci
+import { guardedShareStore } from "./share-guard";
+import { quiet } from "../w28hlaseni/quiet"; // vlna 25 a15: checkout / test nesdílí na produkci
 
 /** první neprázdný řádek skriptu (popis úlohy v `GET /runs`) */
 const firstLine = (s: string) => (s.split(/\r?\n/).find((l) => l.trim()) ?? "").trim().slice(0, 80);
@@ -204,9 +205,9 @@ export type ServerHandle = { url: string; port: number; tokenFile: string; close
 /** Spustí server; vrací ovladač (testy) – `serveMain` na něm čeká do SIGINT/SIGTERM. */
 export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
   validateBind(a.host, a.allowRemote, a.tokenFile);
-  const init0 = jobInit(io, "cs", guardedShareStore(io.env, undefined)); // jednou při startu: špatné MNCAD_WASM = chyba použití (kód 3), ne pád každého požadavku
+  const init0 = jobInit(io, "cs", guardedShareStore(io.env, undefined)); // jednou při startu: špatné MCAD_WASM = chyba použití (kód 3), ne pád každého požadavku
   const tok = loadOrCreateToken(a.tokenFile, io.env);
-  if (tok.created) io.stderr(tr("mncad serve: vygenerován token do „{0}“ (práva 0600)", tok.file));
+  if (tok.created) io.stderr(tr("mcad serve: vygenerován token do „{0}“ (práva 0600)", tok.file));
   const outRoot = a.out !== undefined ? prepareOutDir(path.resolve(io.cwd, a.out)) : null;
   const sessions = new Map<string, Session>();
   const slots: Slot[] = [];
@@ -227,7 +228,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
     const thread = new JobThread({ entry: io.entry, init: { ...init0, lang }, maxMemMB: a.maxMem, rssGuard: false });
     const slot: Slot = { thread, lang, session: null, busy: false, lastUsed: Date.now() };
     slots.push(slot);
-    void thread.ready.catch(() => undefined);
+    void thread.ready.catch((bug0) => quiet(bug0, "serve.spawn", undefined));
     thread.worker.once("exit", () => drop(slot));
     return slot;
   };
@@ -244,7 +245,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
   };
   const retire = async (slot: Slot) => {
     drop(slot);
-    await slot.thread.close().catch(() => undefined);
+    await slot.thread.close().catch((bug0) => quiet(bug0, "serve.retire", undefined));
   };
 
   /** volné vlákno pro relaci (připnuté), nebo nové; čeká, když je dosaženo `--jobs` a žádné vlákno nejde uvolnit */
@@ -371,9 +372,9 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
       return { outcome, outDir };
     };
     const p = session ? session.chain.then(work, work) : work();
-    if (session) session.chain = p.catch(() => undefined);
-    void p.catch(() => undefined); // zrušená čekající úloha: odpověď odešla dřív, práce jen doběhne naprázdno
-    const runHeader = { "x-mncad-run": job.id };
+    if (session) session.chain = p.catch((bug0) => quiet(bug0, "serve.handleRun", undefined));
+    void p.catch((bug0) => quiet(bug0, "serve.handleRun.2", undefined)); // zrušená čekající úloha: odpověď odešla dřív, práce jen doběhne naprázdno
+    const runHeader = { "x-mcad-run": job.id };
     try {
       let got: Awaited<typeof p> | "cancelled";
       try {
@@ -417,7 +418,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
         outFiles.push(o);
       }
       const report: RunReport = { ...fin, files: outFiles };
-      // vlna 25 kolo 9 (r24m): text předávací zprávy MNCADu (jako predani.txt v CLI a odpověď MCP run)
+      // vlna 25 kolo 9 (r24m): text předávací zprávy MCADu (jako predani.txt v CLI a odpověď MCP run)
       const handover = (await import("../w25r24m/serve-handover")).serveHandover(outcome.report, outDir, outRoot ?? null);
       send(res, httpStatusFor(outcome), handover ? { ...report, handover } : report, runHeader);
     } finally {
@@ -446,7 +447,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
     const h = (async () => {
       if (closing) return fail(res, 503, "shutting-down", tr("server se ukončuje"), { connection: "close" });
       const rej = checkRequest(req.headers, cfg);
-      if (rej) return fail(res, rej.status, rej.code, rej.message, rej.status === 401 ? { "www-authenticate": 'Bearer realm="mncad"' } : {});
+      if (rej) return fail(res, rej.status, rej.code, rej.message, rej.status === 401 ? { "www-authenticate": 'Bearer realm="mcad"' } : {});
       const url = new URL(req.url ?? "/", "http://localhost");
       const p = url.pathname.replace(/\/+$/, "") || "/";
       if (p === "/run") {
@@ -542,23 +543,23 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
       await Promise.race([settle, new Promise((r) => setTimeout(r, 3000).unref?.())]);
       server.closeAllConnections?.();
       await closed;
-      await Promise.all(slots.slice().map((s) => s.thread.close().catch(() => undefined)));
+      await Promise.all(slots.slice().map((s) => s.thread.close().catch((bug0) => quiet(bug0, "serve.close", undefined))));
     },
   };
 }
 
-/** `mncad serve` až do SIGINT/SIGTERM (kód 130) */
+/** `mcad serve` až do SIGINT/SIGTERM (kód 130) */
 export async function serveMain(a: ServeArgs, io: Io): Promise<number> {
   let h: ServerHandle;
   try {
     h = await startServer(a, io);
   } catch (e) {
     if (e instanceof UsageError) throw e;
-    io.stderr(tr("mncad serve: server nelze spustit: {0}", (e as Error).message));
+    io.stderr(tr("mcad serve: server nelze spustit: {0}", (e as Error).message));
     return 3;
   }
   io.stdout(JSON.stringify({ url: h.url, port: h.port, tokenFile: h.tokenFile, version: cliVersion(io.entry) }));
-  io.stderr(tr("mncad serve: naslouchá na {0} (token: {1}; Ctrl+C ukončí)", h.url, h.tokenFile));
+  io.stderr(tr("mcad serve: naslouchá na {0} (token: {1}; Ctrl+C ukončí)", h.url, h.tokenFile));
   await new Promise<void>((resolve) => {
     const off = io.onSignal?.(() => {
       off?.();

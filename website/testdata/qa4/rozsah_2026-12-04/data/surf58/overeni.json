@@ -59,11 +59,11 @@
   "ruzne_konfigurace": "Jeden případ dvou sousedních šikmých rovin a jedné otevřené úsečky.",
   "postup_a_primarni_doklady": [
     "vstup.txt",
-    "pred.mncad",
+    "pred.mcad",
     "07_leva.txt",
     "08_obe.txt",
     "09_po_potvrzeni.txt",
-    "po.mncad",
+    "po.mcad",
     "po.step",
     "12_export_hotovo.txt"
   ]

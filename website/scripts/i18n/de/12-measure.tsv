@@ -1,4 +1,4 @@
-# Měření pro AI agenty: příkaz měřit / measure / messen, window.mncad.measure (agent-measure.ts, measure.ts)
+# Měření pro AI agenty: příkaz měřit / measure / messen, window.mcad.measure (agent-measure.ts, measure.ts)
  – díra	 – Bohrung
  – vnější válec	 – Außenzylinder
 „{0}:“ – komponentu lze uvést jen v sestavě; v dílu stačí F3, E5, V2	„{0}:“ – eine Komponente kann nur in einer Baugruppe angegeben werden; im Teil genügt F3, E5, V2
@@ -21,7 +21,7 @@ Hrany podle pravidla „{0}“: {1}	Kanten nach Regel „{0}“: {1}
 kolmé	senkrecht
 komponenta „{0}“ v sestavě není – komponenty: {1}	Komponente „{0}“ ist nicht in der Baugruppe – Komponenten: {1}
 kulová plocha	Kugelfläche
-měření pro kontrolu modelu: údaje o ploše / hraně / vrcholu (čísla jako popisky pro výběr), vzdálenost, úhel a rovnoběžnost dvou entit, rozteč os děr, těleso (obálka, objem, hmotnost, těžiště), seznam děr (Ø, hloubka, osa, střed, po průměrech) a vnějších válců; v sestavě Komponenta:F3; také window.mncad.measure()	Messen zur Modellkontrolle: Daten zu Fläche / Kante / Ecke (Nummern wie die Auswahlbeschriftungen), Abstand, Winkel und Parallelität zweier Elemente, Achsabstand von Bohrungen, Körper (Hüllquader, Volumen, Masse, Schwerpunkt), Liste der Bohrungen (Ø, Tiefe, Achse, Mitte, nach Durchmesser gruppiert) und Außenzylinder; in der Baugruppe Komponente:F3; auch window.mncad.measure()
+měření pro kontrolu modelu: údaje o ploše / hraně / vrcholu (čísla jako popisky pro výběr), vzdálenost, úhel a rovnoběžnost dvou entit, rozteč os děr, těleso (obálka, objem, hmotnost, těžiště), seznam děr (Ø, hloubka, osa, střed, po průměrech) a vnějších válců; v sestavě Komponenta:F3; také window.mcad.measure()	Messen zur Modellkontrolle: Daten zu Fläche / Kante / Ecke (Nummern wie die Auswahlbeschriftungen), Abstand, Winkel und Parallelität zweier Elemente, Achsabstand von Bohrungen, Körper (Hüllquader, Volumen, Masse, Schwerpunkt), Liste der Bohrungen (Ø, Tiefe, Achse, Mitte, nach Durchmesser gruppiert) und Außenzylinder; in der Baugruppe Komponente:F3; auch window.mcad.measure()
 měřit díry nemá další volby – vypíše všechny díry tělesa: {0}	messen bohrungen hat keine weiteren Optionen – es listet alle Bohrungen des Körpers: {0}
 měřit F3 | E5 | V2 · měřit F3 F7 (dvě entity) · měřit V1 x y z · měřit těleso · měřit díry · měřit válce · měřit plocha <pravidlo> · měřit hrany <pravidlo> · v sestavě Komponenta:F3	messen F3 | E5 | V2 · messen F3 F7 (zwei Elemente) · messen V1 x y z · messen körper · messen bohrungen · messen zylinder · messen fläche <Regel> · messen kanten <Regel> · in der Baugruppe Komponente:F3
 měřit hrany potřebuje pravidlo: měřit hrany kruhové | svislé | horní | poloměr 4 | delší 20	messen kanten braucht eine Regel: messen kanten kreisförmig | senkrecht | oben | radius 4 | länger 20

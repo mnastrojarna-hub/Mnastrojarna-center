@@ -33,7 +33,7 @@ const person = (id: string, name: string) => ({ id, name });
 function fixture(over: Partial<JobDetail> = {}): JobDetail {
   return {
     id: "j1", number: "Z-2026-105", title: "Vodicí lišty 1.2379 — 12 ks", stage: "ve_vyrobe", priority: "vysoka",
-    customer: { id: "c1", name: "StrojMetal s.r.o.", customerNumber: "Z-0042", ico: "12345678" },
+    customer: { id: "c1", name: "FiktoMetal s.r.o.", customerNumber: "Z-0042", ico: "12345678" },
     customerOrderNumber: "PO-4500123", customerInquiryNumber: "RFQ-77", drawingNumbers: ["VL-12"], itemCount: 1,
     totalQuantity: 12, value: 48000, purchaseCost: 30000, currency: "CZK",
     inquiryDate: "2026-09-01", orderDate: "2026-09-10", customerRequiredDate: "2026-10-30", dueDate: "2026-11-02",
@@ -44,17 +44,17 @@ function fixture(over: Partial<JobDetail> = {}): JobDetail {
     createdAt: "2026-09-01T08:00:00Z", updatedAt: "2026-10-20T08:00:00Z", stageChangedAt: "2026-10-01T08:00:00Z",
     note: "Pozor na kalení.", tags: ["expres"], technology: "frézování", manufacturingLocation: "u dodavatele",
     specificRequirements: null, deliveryMethod: "naše doprava", supplierOrderNumber: "OBJ-2026-9", invoiceNumber: null,
-    deliveryNoteNumber: null, customerContact: "Jan Dvořák", customerContactEmail: "dvorak@strojmetal.cz",
-    customerContactPhone: "+420 777 111 222", customerContactId: "k1", pricedBy: person("u1", "Petra Obchodní"), approvedBy: person("u0", "Admin"),
+    deliveryNoteNumber: null, customerContact: "Jan Dvořák", customerContactEmail: "dvorak@fiktometal.test",
+    customerContactPhone: "+420 677 111 222", customerContactId: "k1", pricedBy: person("u1", "Petra Obchodní"), approvedBy: person("u0", "Admin"),
     approvedAt: "2026-09-05T08:00:00Z", confirmedAt: "2026-09-11T08:00:00Z", productionStartedAt: "2026-10-01T08:00:00Z",
     shippedAt: null, invoicedAt: null, emailId: null, aiConfidence: 0.91, acceptedQuoteId: "q2", margin: 0.375,
     customerDetail: {
-      id: "c1", name: "StrojMetal s.r.o.", customerNumber: "Z-0042", supplierNumberAtCustomer: null, ico: "12345678",
-      dic: "CZ12345678", street: "Průmyslová 1", city: "Brno", zip: "60200", country: "CZ", email: "info@strojmetal.cz",
+      id: "c1", name: "FiktoMetal s.r.o.", customerNumber: "Z-0042", supplierNumberAtCustomer: null, ico: "12345678",
+      dic: "CZ12345678", street: "Průmyslová 1", city: "Brno", zip: "60200", country: "CZ", email: "info@fiktometal.test",
       phone: null, contactPerson: "Jan Dvořák", deliveryAddress: null, paymentTermsDays: 30,
       contacts: [
-        { id: "k1", name: "Jan Dvořák", email: "dvorak@strojmetal.cz", phone: "+420 777 111 222", position: "nákupčí", isPrimary: true },
-        { id: "k2", name: "Eva Malá", email: "mala@strojmetal.cz", phone: null, position: null, isPrimary: false },
+        { id: "k1", name: "Jan Dvořák", email: "dvorak@fiktometal.test", phone: "+420 677 111 222", position: "nákupčí", isPrimary: true },
+        { id: "k2", name: "Eva Malá", email: "mala@fiktometal.test", phone: null, position: null, isPrimary: false },
       ],
     },
     items: [{
@@ -105,7 +105,7 @@ function fixture(over: Partial<JobDetail> = {}): JobDetail {
 
 const options: JobFormOptions = {
   users: [{ id: "u1", name: "Petra Obchodní", role: "obchodnik" }, { id: "u2", name: "Karel Dílna", role: "zamestnanec" }],
-  customers: [{ id: "c1", name: "StrojMetal s.r.o.", customerNumber: "Z-0042", ico: "12345678" }],
+  customers: [{ id: "c1", name: "FiktoMetal s.r.o.", customerNumber: "Z-0042", ico: "12345678" }],
   suppliers: [{ id: "s1", name: "Kalírna Brno" }],
 };
 
@@ -121,7 +121,7 @@ describe("Karta zakázky — render", () => {
     const html = render(fixture());
     expect(html).toContain("Z-2026-105");
     expect(html).toContain("Vodicí lišty 1.2379 — 12 ks");
-    expect(html).toContain("StrojMetal s.r.o.");
+    expect(html).toContain("FiktoMetal s.r.o.");
     expect(html).toContain("zák. č. Z-0042");
     expect(html).toContain("Přidat doklad (foto)");
     expect(html).toContain("Nahrát soubory");
@@ -133,7 +133,7 @@ describe("Karta zakázky — render", () => {
     expect(html).toContain("Termíny");
     expect(html).toContain("Dodavatel slíbil 4. 11. 2026"); // varování: dodavatel později než termín
     expect(html).toContain("Zákazník &amp; kontakt");
-    expect(html).toContain("dvorak@strojmetal.cz");
+    expect(html).toContain("dvorak@fiktometal.test");
     expect(html).toContain("Nákupní náklady");
     expect(html).toContain("37,5 %");
     expect(html).toContain("expres");
@@ -161,7 +161,7 @@ describe("Karta zakázky — render", () => {
     const html = render(fixture({ customerPremium: true }));
     expect(html).toContain('data-testid="premium-banner"');
     expect(html).toContain("Pozor — prémiový zákazník");
-    expect(html).toContain("Zakázka pro <strong class=\"font-semibold\">StrojMetal s.r.o.</strong> má přednost");
+    expect(html).toContain("Zakázka pro <strong class=\"font-semibold\">FiktoMetal s.r.o.</strong> má přednost");
     expect(html.match(/data-testid="premium-badge"/g)).toHaveLength(2); // lišta: mobil ikona, od sm „Prémiový"
     const plain = render(fixture());
     expect(plain).not.toContain("premium-banner");
@@ -278,7 +278,7 @@ describe("Karta zakázky — render", () => {
     expect(html).toContain("Jan Dvořák");
     expect(html).toContain('data-field="contact-email"');
     expect(html).toContain('data-field="contact-phone"');
-    expect(html).toContain("+420 777 111 222");
+    expect(html).toContain("+420 677 111 222");
     expect(html).toContain("Upravit v Kartě zákazníka");
     expect(html).toContain('href="/customers/c1#kontakty"');
     expect(html).toContain("Napsat");

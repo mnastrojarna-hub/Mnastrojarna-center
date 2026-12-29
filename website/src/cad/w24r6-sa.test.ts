@@ -57,7 +57,7 @@ describe("vlna 24, kolo 6 (sa): sestava – přesné auditní vstupy, skutečné
     const src = lines("M_05.txt", 8, 14);
     const r = await run(src);
     // R: polohy v dokumentu Kardanu neodpovídají – hláška jmenuje vazbu a odchylku (dřív jen „přepočet by posunul …“)
-    expect(r.out).toMatch(/⚠ L2,L3 ×2 msg\.warn "R_vazba_universal": polohy v dokumentu vazbám neodpovídají – .* · v uložených polohách nesplněno: „Kardan QA106 CEP → QA106 ZAKLADNA“ odchylka 11,447°/);
+    expect(r.out).toMatch(/⚠ L2,L3 ×2 asm\.unsolved "R_vazba_universal": polohy v dokumentu vazbám neodpovídají – .* · v uložených polohách nesplněno: „Kardan QA106 CEP → QA106 ZAKLADNA“ odchylka 11,447°/);
     // T: nová vazba v téže poloze zachytí fázi v ní (nula = poloha při vytvoření) – beze změny, bez ⚠
     expect(r.out).toMatch(/✓ L5 vazba Kardan „QA106 CEP“ F1 → „QA106 ZAKLADNA“ F9: ok · poloha beze změny/);
     expect(r.out).not.toMatch(/"T_vazba_universal": polohy v dokumentu/);
@@ -88,9 +88,9 @@ describe("vlna 24, kolo 6 (sa): sestava – přesné auditní vstupy, skutečné
 
   it("RPL-VAZ-slot: M_04 L22–28 – uložená Drážka F9+F9 ve výpisu s důvodem (tatáž plocha) a ⚠; text vazbu dál odmítne", async () => {
     const r = await run(lines("M_04.txt", 22, 28));
-    expect(r.out).toMatch(/⚠ L2,L3 ×2 msg\.warn "R_vazba_slot": vazba 2 Drážka „QA106 CEP“ F1 → „QA106 ZAKLADNA“ F9\+F9 · poloha 0 mm v konfliktu: vazba Drážka: oba konce drážky jsou tatáž plocha/);
+    expect(r.out).toMatch(/⚠ L2,L3 ×2 mate\.in-conflict "R_vazba_slot": vazba 2 Drážka „QA106 CEP“ F1 → „QA106 ZAKLADNA“ F9\+F9 · poloha 0 mm v konfliktu: vazba Drážka: oba konce drážky jsou tatáž plocha/);
     expect(r.out).toMatch(/✗ L5 op\.failed "T_vazba_slot": příkaz selhal: vazba Drážka: oba konce drážky jsou tatáž plocha/);
-    expect(r.out).toMatch(/^MNCAD\/1 FAIL .* warn=2/m);
+    expect(r.out).toMatch(/^MCAD\/1 FAIL .* warn=2/m);
     // platná drážka (různé konce F9 + F7) dál bez ⚠ – pravidlo chytá jen skutečný konflikt
     const R = JSON.parse(lines("M_04.txt", 22, 22)[0]) as CadDoc;
     const good = { ...R, name: "Dobra", mates: R.mates!.map((m) => (m.type === "slot" ? { ...m, c: { ...m.c!, face: 6 } } : m)) };
@@ -247,7 +247,7 @@ describe("vlna 24, kolo 6 (sa): sestava – přesné auditní vstupy, skutečné
     expect(out).not.toMatch(/je otevřená 2×/);
     expect(out).not.toMatch(/✗/);
     expect(ws.tabs().map((t) => t.title).filter((t) => t.startsWith("Příruba"))).toEqual(["Příruba DN50", "Příruba DN50 (2)"]);
-    // druhý běh téhož skriptu (jako --resume / window.mncad.run podruhé): převezme obě záložky, žádná třetí
+    // druhý běh téhož skriptu (jako --resume / window.mcad.run podruhé): převezme obě záložky, žádná třetí
     const again = formatFull(await runScript(ws, script, host()));
     expect(again).toMatch(/✓ L2 ukázka „Příruba DN50“ – znovu použitá záložka z dřívějšího běhu/);
     expect(again).toMatch(/✓ L3 ukázka „Příruba DN50 \(2\)“ – znovu použitá záložka z dřívějšího běhu/);

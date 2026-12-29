@@ -2,7 +2,7 @@
  * Vlna 25 kolo 6 (stopa replay): „nový proces“ pro testy determinismu přehrání deníku. Běh A a běh B CLI jsou dva procesy –
  * stav modulů (poslední odkaz běhu, zapamatovaná přehrání, ověření odkazů …) se mezi nimi NEPŘENÁŠÍ. Test to napodobí
  * `vi.resetModules()`: každá relace dostane čerstvý graf modulů enginu; přenáší se jen bajty relace (`ws.save()` →
- * `loadWorkspace`) jako `session.mncad-ws` u `mncad run --resume`. Každý „proces“ má vlastní instanci jádra OCCT (WASM), jako
+ * `loadWorkspace`) jako `session.mcad-ws` u `mcad run --resume`. Každý „proces“ má vlastní instanci jádra OCCT (WASM), jako
  * skutečný nový proces CLI. Hlášení se nikam neposílají, sdílení jen na místní úložiště testu.
  */
 import fs from "node:fs";

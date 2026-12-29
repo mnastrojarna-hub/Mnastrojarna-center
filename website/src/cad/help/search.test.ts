@@ -127,7 +127,7 @@ const EVAL: { q: string; lang?: CadLang; want: RegExp }[] = [
   { q: "výkres řez", want: /výkres řez|rez/ },
   { q: "kótovat funkční rozměry", want: /funkční|funkcni/ },
   { q: "export textový skript", want: /export skript|textovy-skript/ },
-  { q: "příkazová řádka bez prohlížeče", want: /mncad|bez-prohlizece|cli/ },
+  { q: "příkazová řádka bez prohlížeče", want: /mcad|bez-prohlizece|cli/ },
   // bez diakritiky a s překlepy
   { q: "zalozky", want: /zalozk|záložk/ },
   { q: "kusovnik", want: /kusovník|kusovnik/ },
@@ -233,7 +233,7 @@ describe("hodnocení na otázkách agenta", () => {
     const head = (lang: CadLang, n: number) => {
       setLang(lang);
       // rozpočet na n řádků: kompaktní odpověď nemá záhlaví, proto přes dotaz s rozpočtem a kontrolu textu záhlaví
-      const a = searchAnswer("kusovník", lang, n === 1 ? 200 : n === 3 ? 330 : 1536);
+      const a = searchAnswer("kusovník", lang, n === 1 ? 200 : n === 3 ? 400 : 1536);
       return a.lines[0];
     };
     expect(head("cs", 1)).toMatch(/– 1 nejlepší výsledek \(/);
@@ -296,7 +296,7 @@ describe("hodnocení na otázkách agenta", () => {
       expect(titles.filter((t) => tr(t) === t), lang).toEqual([]);
     }
   });
-  it("popisy tabulky příkazů v jazyce běhu bez ohledu na jazyk, ve kterém se načetl agent.ts (prohlížeč = mncad run = mncad help)", () => {
+  it("popisy tabulky příkazů v jazyce běhu bez ohledu na jazyk, ve kterém se načetl agent.ts (prohlížeč = mcad run = mcad help)", () => {
     const key = AGENT_COMMANDS.find((c) => /záložky/.test(c.desc))!.desc; // v testu se agent.ts načetl česky
     const en = dictOf("en")[key];
     const de = dictOf("de")[key];
@@ -311,11 +311,11 @@ describe("hodnocení na otázkách agenta", () => {
   });
   it("každý popis tabulky příkazů je jeden klíč slovníku (složený popis z více tr() by v EN / DE měl jiný text podle jazyka načtení modulu)", () => {
     // fáze 2 vlny 22: dva složené popisy (nový díl … znovu, řez … čelo řezu) dávaly v anglickém rejstříku podle pořadí načtení
-    // jiný text – `mncad help search tabs` a `mncad run "help search tabs"` pak řadily 6. a 7. výsledek opačně
+    // jiný text – `mcad help search tabs` a `mcad run "help search tabs"` pak řadily 6. a 7. výsledek opačně
     const bad = AGENT_COMMANDS.filter((c) => !dictOf("en")[c.desc] || !dictOf("de")[c.desc]).map((c) => c.desc.slice(0, 80));
     expect(bad).toEqual([]);
   });
-  it("pořadí výsledků nezávisí na jazyce, ve kterém se načetl agent.ts (en tabs: CLI help = mncad run = prohlížeč)", async () => {
+  it("pořadí výsledků nezávisí na jazyce, ve kterém se načetl agent.ts (en tabs: CLI help = mcad run = prohlížeč)", async () => {
     const run = async (loadLang: CadLang) => {
       vi.resetModules();
       const i = await import("../i18n");

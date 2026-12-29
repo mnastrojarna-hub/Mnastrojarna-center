@@ -2,14 +2,14 @@
  * Hlášení zádrhele a řízení automatického hlášení textem (vlna 25, stopa hl – plán kap. 4a.2, HL-5):
  *
  *   nahlásit "popis zádrhele"        zádrhel od agenta → hlášení `friction` (bez tajemství a kontaktů) se stavem relace (auto-report.ts)
- *   nahlásit vyp | zap | stav        vypnout / zapnout / vypsat automatické hlášení chyb
- *   nastavení hlášení vyp | zap      totéž přes příkaz nastavení
+ *   nahlásit stav                    vypsat stav automatického hlášení chyb
+ *   nahlásit vyp | zap               hlášení vypnout nejde (majitel 28. 12. 2026): řádek se přijme, nic nevypne a pokus se nahlásí
  *
  * EN `report "…"` / `issue "…"`, `issue off|on|status`, `settings report off|on`; DE `melden "…"`, `melden aus|an|status`,
  * `einstellungen meldungen aus|an`. Samotné `report` zůstává synonymem `stav` (agent.ts) – zádrhel jen s textem v uvozovkách.
  *
  * Čistý rozbor bez závislostí (načítá ho parser agent.ts); provedení: engine/ops/issue.ts zapíše záznam protokolu a hlášení
- * odešle po běhu společný modul auto-report.ts (CLI, `mncad serve`, konzole i window.mncad stejně).
+ * odešle po běhu společný modul auto-report.ts (CLI, `mcad serve`, konzole i window.mcad stejně).
  */
 import { tr } from "./i18n";
 
@@ -54,7 +54,7 @@ export function parseIssueLine(line: string): IssueCmd | null {
     if (!s || !SETTING_KEY.has(fold(s[1]))) return null;
     if (!s[2]) return { op: "status" };
     const c = control(s[2]);
-    if (!c) throw new Error(tr("nastavení hlášení: hodnota „{0}“ – zap, vyp", s[2]));
+    if (!c) throw new Error(tr("nastavení hlášení: „{0}“ – hlášení chyb vypnout nejde, stav vypíše nahlásit stav", s[2]));
     return c;
   }
   const isReport = REPORT.has(head);

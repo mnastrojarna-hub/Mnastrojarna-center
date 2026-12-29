@@ -25,8 +25,15 @@ import { reportMaterialConflicts, reportStaleCopies } from "../bom-notes";
 import { modelId } from "../../doc-outputs";
 import { staleData } from "../outputs-ops";
 import { inputFile } from "./reference";
-import { designationNote } from "../../material-designation";
+import { designationNote, materialOpen, materialOpenLine, noteText } from "../../material-designation";
 import { recordDrawingLine } from "../../w25replay/resolve-drawing";
+
+/** texty zadání zakázky z deníku a z řádků běžícího skriptu */
+async function briefTextsOf(ctx: Parameters<OpHandler<"drawingCmd">>[1]): Promise<string[]> {
+  const job = runOf(ctx).doc.job;
+  const [{ pendingOf }, { briefsOfLines }, { parseBriefLine }] = await Promise.all([import("../provenance-replay"), import("../../w25a21j/brief-amend"), import("../../w25gui/brief-check")]);
+  return briefsOfLines([...(job?.journal ?? []), ...(await pendingOf(ctx))].map((e) => (e.src ?? e.cmd).trim()), parseBriefLine).texts;
+}
 
 export const drawingCmdOp: OpHandler<"drawingCmd"> = async (op, ctx) => {
   const r = runOf(ctx);
@@ -44,9 +51,10 @@ export const drawingCmdOp: OpHandler<"drawingCmd"> = async (op, ctx) => {
   const kernel = ctx.host.kernel;
   const extras = await drawExtras(ctx.ws, kernel, r.doc, { ...asmHooks(ctx), flat: ctx.host.ui?.bomFlat?.() ?? true });
   const compute: DrawingCompute = drawingMemo(kernel); // tentýž list se v bloku příkazů / při vyhodnocení bloku nepočítá znovu
-  const res = await applyDrawingCmd(r.doc, op.cmd, compute, { extras: () => extras, tabs: () => ctx.ws.listDocs(), input: (n) => inputFile(ctx.host.inputs, n) });
+  const res = await applyDrawingCmd(r.doc, op.cmd, compute, { extras: () => extras, tabs: () => ctx.ws.listDocs(), input: (n) => inputFile(ctx.host.inputs, n), brief: () => briefTextsOf(ctx) });
   r.doc = res.doc;
   r.changed = r.changed || res.changed;
+  for (const x of res.files ?? []) await ctx.host.files.write({ name: x.name, mime: "application/json", data: new TextEncoder().encode(x.text), doc: r.doc.name, format: "json" });
   // vlna 25 kolo 6: QR posledního odkazu / dnešní datum → deterministický tvar řádku pro přehrání deníku (w25replay)
   recordDrawingLine(ctx.report.entries, ctx.line, op.cmd, r.srcLines?.[ctx.line - 1] ?? "", r.doc, activeSheetIndex(r.doc));
   r.openDrawingAfter = r.openDrawingAfter || res.open;
@@ -72,7 +80,8 @@ export const drawingCmdOp: OpHandler<"drawingCmd"> = async (op, ctx) => {
   // stejné hlášky jako příkaz `materiál …`; dřív razítko textem nechalo hustotu cizí třídy bez jediného slova)
   if (op.cmd.k === "title" && op.cmd.fields.material !== undefined && r.doc.kind !== "assembly") {
     const note = designationNote(r.doc.materialName, r.doc.material);
-    if (note) coded(ctx, note.code, { args: note.args });
+    if (note && !(r.doc.density && note.code === "material.density-assumed")) coded(ctx, note.code, { args: note.args, ...(note.unknown ? { text: noteText(note) } : {}) });
+    else if (materialOpen(r.doc.materialName)) sayKv(ctx, drawingKv(r.doc, activeSheetIndex(r.doc)), materialOpenLine()); // Q26-14d
   }
   for (const x of issues) {
     if (deferredIssue(x)) {

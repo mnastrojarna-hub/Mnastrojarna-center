@@ -127,7 +127,7 @@ await T("vlákno + odpověď z aplikace → odchozí ve vlákně, kopie v Odesla
   await dlg.waitFor();
   await dlg.getByTestId("compose-from").filter({ hasText: BOX }).waitFor({ timeout: 20_000 });
   const chips = await dlg.getByTestId("recipient-chip").allInnerTexts();
-  expect(chips.join(" ").includes("dvorak@strojmetal.test"), `Komu = odesílatel: ${chips}`);
+  expect(chips.join(" ").includes("dvorak@fiktometal.test"), `Komu = odesílatel: ${chips}`);
   const body = dlg.getByLabel("Text zprávy");
   await eventually(async () => /napsal\(a\):\n> Dobrý den/.test(await body.inputValue()), "citace původní zprávy", 10_000).catch(async (e) => {
     throw new Error(`${e.message}: ${JSON.stringify((await body.inputValue()).slice(0, 300))}`);
@@ -149,7 +149,7 @@ await T("vlákno + odpověď z aplikace → odchozí ve vlákně, kopie v Odesla
   // Pošta po zprávách (16. 11.): detail ukazuje jen otevřenou zprávu — odpověď je samostatně v Odeslaných
   // zákazník odpoví → Přijmout a odeslat → 3 zprávy ve vlákně
   await new Promise((r) => setTimeout(r, 1100));
-  await addMsg({ subject: "Re: Posta: Poptávka hřídele 50 ks", body: `Děkujeme ${TAG}`, from: "Jan Dvořák <dvorak@strojmetal.test>", inReplyTo: mid, references: `<e2e-1.postanastrojarstvitest@nastrojarstvi.test> ${mid}` });
+  await addMsg({ subject: "Re: Posta: Poptávka hřídele 50 ks", body: `Děkujeme ${TAG}`, from: "Jan Dvořák <dvorak@fiktometal.test>", inReplyTo: mid, references: `<e2e-1.postanastrojarstvitest@nastrojarstvi.test> ${mid}` });
   await page.getByRole("button", { name: /Přijmout a odeslat/ }).click();
   // stáhne tlačítko, nebo dřív živá pošta na pozadí (v otevřené Poště každých 30 s) — výsledek je stejný
   await page.getByTestId("sync-msg").filter({ hasText: /Přijato \d+, odesláno \d+/ }).waitFor({ timeout: 90_000 });

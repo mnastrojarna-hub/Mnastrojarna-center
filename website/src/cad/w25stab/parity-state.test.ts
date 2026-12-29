@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 14 (stab, bod 3): parita korpusu v prohlížeči odděluje stavový blok J/P/? a patičku hlášení z KONCE výstupu
- * `window.mncad.run` a obsah porovná se zlatým snímkem beze změny (e2e/lib/engine-parity-state.cjs). Tady: oddělí se
+ * `window.mcad.run` a obsah porovná se zlatým snímkem beze změny (e2e/lib/engine-parity-state.cjs). Tady: oddělí se
  * jen správně utvořený blok na konci, obsah zůstane celý, rozbitý nebo chybějící blok je nález – a hlavička, kterou
  * opravdu skládá engine (`withHeader`), projde.
  */
@@ -15,7 +15,7 @@ const P = createRequire(import.meta.url)("../../../e2e/lib/engine-parity.cjs") a
 
 const CONTENT = ["✓ nový díl „Příruba“ – nová záložka", "✗ Zaoblení 1 (fillet): Zaoblení R2 nelze provést", "", "Dokument: „Příruba“ · díl"].join("\n");
 const J = "J job=none verified=0 open=1 missing=0 cmd=fail solid=valid origin=undetermined export=none link=none rev=r·abc123";
-const PL = "P po chybě: neobcházej – ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu";
+const PL = "P po chybě: neobcházej – ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mcad report) a pokračuj v MCADu";
 const ADV = "? feature.failed prvek se nepostavil: uprav jeho parametr → Stav prvku: ✓ / ⚠ / ✗";
 const QUEUE = "ℹ ve frontě neodeslaných hlášení: 1 (automated browser)";
 
@@ -32,7 +32,7 @@ describe("parita korpusu: stavový blok za obsahem běhu (kolo 14)", () => {
   });
 
   it("patička přísného běhu: fronta + NEHLÁŠENO (58b-drawing-export-findings) i odesláno / oznámení se oddělí; fronta 2× je nález", () => {
-    const NEH = "NEHLÁŠENO: 1 – chyby bez potvrzeného ID z fronty hlášení (odešle se příště, nebo mncad report)";
+    const NEH = "NEHLÁŠENO: 1 – chyby bez potvrzeného ID z fronty hlášení (odešle se příště, nebo mcad report)";
     const s = SP.splitState([CONTENT, J, PL, ADV, QUEUE, NEH].join("\n"));
     expect(s.problems).toEqual([]);
     expect(s.content).toBe(CONTENT);

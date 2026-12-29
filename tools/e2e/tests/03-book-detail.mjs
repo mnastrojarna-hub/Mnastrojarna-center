@@ -27,7 +27,7 @@ console.log(`03 · Kniha zakázek a karta zakázky (značka ${TAG})`);
 const leftovers = await cleanupOwnData();
 if (leftovers.jobs || leftovers.customers) console.log(`  (úklid po minulém běhu: ${leftovers.jobs} zakázek, ${leftovers.customers} zákazníků)`);
 const ID = userIds();
-const HRUBY = "d4000000-0000-0000-0000-000000000001";
+const CVICNY = "d4000000-0000-0000-0000-000000000001";
 const CUST = createCustomer(`${PREFIX}Kovo ${TAG} s.r.o.`, ID.obchod);
 
 const F1 = createJob({
@@ -35,7 +35,7 @@ const F1 = createJob({
   cpo: `E2EB-PO-${TAG}`, dueDays: -2, value: 3000, purchaseCost: 1555.54, priority: "vysoka",
   items: [{ drawing: `E2EB-DWG-${TAG}`, rev: "C", name: "Deska F1", material: "1.2379", qty: 2, price: 1500, purchase: 777.77 }],
 });
-sql(`insert into job_operations (job_id, position, kind, supplier_id, status, created_by) values (${lit(F1.id)}, 0, 'frezovani', ${lit(HRUBY)}, 'probiha', ${lit(ID.obchod)})`);
+sql(`insert into job_operations (job_id, position, kind, supplier_id, status, created_by) values (${lit(F1.id)}, 0, 'frezovani', ${lit(CVICNY)}, 'probiha', ${lit(ID.obchod)})`);
 const F2 = createJob({
   title: `${PREFIX}F2 faktura ${TAG}`, status: "fakturovano", customerId: CUST.id, ownerId: ID.admin,
   invoiceNumber: `E2EB-FA-${TAG}`, invoiceDays: -20, invoiceDueDays: -5, value: 12000, dueDays: -25,
@@ -245,7 +245,7 @@ await T("kniha: hledání — číslo Z-…, zákazník, číslo obj. zákazník
     [CUST.number, (n) => n.includes(F1.number) && !n.includes(F2.number), "naše číslo zákazníka"],
     [`E2EB-PO-${TAG}`, (n) => n.length === 1 && n[0] === F1.number, "číslo objednávky zákazníka"],
     [`e2eb-dwg-${tagLc}`, (n) => n.length === 1 && n[0] === F1.number, "číslo výkresu"],
-    ["PO-4500021877", (n) => n.length === 1 && n[0] === "Z-2026-104", "obj. zákazníka demo (AeroParts)"],
+    ["PO-4500021877", (n) => n.length === 1 && n[0] === "Z-2026-104", "obj. zákazníka demo (AeroFikt)"],
     ["priruby al 7075", (n) => n.length === 1 && n[0] === "Z-2026-104", "bez diakritiky, víc slov"],
   ];
   for (const [q, ok, what] of cases) {
@@ -339,10 +339,10 @@ await T("kniha: filtry obchodník, zpracovává, zákazník, termín, výroba, k
   expect(sql(`select count(*) from orders where number in (${nums.map(lit).join(",")}) and production_step is distinct from 'frezovani'`) === "0", "všechny řádky mají aktuální operaci frézování");
   await reset();
   const loc = page.getByLabel("Kde: firma");
-  await loc.selectOption("Kovoobrábění Hrubý s.r.o.");
-  await waitParams(page, (sp) => sp.get("location") === "Kovoobrábění Hrubý s.r.o.", "filtr Kde");
+  await loc.selectOption("Kovoobrábění Cvičný s.r.o.");
+  await waitParams(page, (sp) => sp.get("location") === "Kovoobrábění Cvičný s.r.o.", "filtr Kde");
   nums = numbersOf(await readRows(page));
-  expect(nums.includes(F1.number), "kde = Hrubý: F1");
+  expect(nums.includes(F1.number), "kde = Cvičný: F1");
   await reset();
 
   // platba — vyfakturovaná F2 je v Dokončených (DL vystaven); Dodání v Dokončených = jen Dodáno / DL potvrzen
@@ -772,7 +772,7 @@ await T("nová zakázka: nový zákazník z hledání se založí (s naším č�
   await dlg.getByLabel("Název zakázky").fill(`${PREFIX}Nový zákazník ${TAG}`);
   // existující název v režimu „Nový" → nápověda Použít
   await dlg.getByRole("button", { name: "Nový", exact: true }).click();
-  await dlg.getByLabel("Název nového zákazníka").fill("strojmetal A.S.");
+  await dlg.getByLabel("Název nového zákazníka").fill("fiktometal A.S.");
   await dlg.getByText("Tohoto zákazníka už máme:").waitFor({ timeout: 5_000 });
   expect(await dlg.getByRole("button", { name: "Použít" }).isVisible(), "tlačítko Použít");
   // zpět do adresáře a „+ Nový zákazník …" z hledání

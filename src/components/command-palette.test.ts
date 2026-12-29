@@ -6,9 +6,9 @@ const e = (label: string, ...kw: string[]) => ({ label, keywords: searchNormaliz
 
 describe("⌘K hledání", () => {
   const jobs = [
-    e("Z-2026-014 · Příruby AL", "Strojmetal a.s.", "PO-4500021877", "PR-1"),
+    e("Z-2026-014 · Příruby AL", "Fiktometal a.s.", "PO-4500021877", "PR-1"),
     e("Z-2026-002 · Hřídel 42CrMo4", "Česká Ocel s.r.o."),
-    e("Z-2025-099 · Pouzdra", "Hofmann GmbH"),
+    e("Z-2025-099 · Pouzdra", "Mustermeier GmbH"),
   ];
 
   it("bez hledání vrátí prvních N", () => {
@@ -24,10 +24,10 @@ describe("⌘K hledání", () => {
   });
 
   it("začátek popisku má přednost před shodou v klíčových slovech", () => {
-    const list = [e("Hofmann objednávka", "x"), e("Pouzdra", "hofmann")];
-    expect(rankEntries([...list].reverse(), "hofmann", 8).map((x) => x.label)).toEqual(["Hofmann objednávka", "Pouzdra"]);
-    expect(paletteScore("hof", list[0])).toBe(3);
-    expect(paletteScore("hof", list[1])).toBe(1);
+    const list = [e("Mustermeier objednávka", "x"), e("Pouzdra", "mustermeier")];
+    expect(rankEntries([...list].reverse(), "mustermeier", 8).map((x) => x.label)).toEqual(["Mustermeier objednávka", "Pouzdra"]);
+    expect(paletteScore("mus", list[0])).toBe(3);
+    expect(paletteScore("mus", list[1])).toBe(1);
     expect(paletteScore("", list[1])).toBe(1);
   });
 

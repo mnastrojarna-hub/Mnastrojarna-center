@@ -28,8 +28,8 @@ const DATA: PaymentPlanData = {
     { id: "p2", payee: "Kalírna", amount: 3_000, currency: "CZK", dueOn: "2026-10-29", note: null, invoice: { id: "i1", number: "FA-9", supplierName: "Kalírna", paymentStatus: "nezaplaceno" }, paidAt: null, paidByName: null, createdByName: null, createdAt: "2026-10-28T08:00:00Z" },
     { id: "p3", payee: "Zaplacený", amount: 100, currency: "CZK", dueOn: "2026-10-30", note: null, invoice: null, paidAt: "2026-10-30", paidByName: "Admin", createdByName: null, createdAt: "2026-10-28T08:00:00Z" },
   ],
-  upcomingInvoices: [{ id: "i2", number: "FA-77", supplierName: "Hrubý", dueDate: "2026-11-05", amount: 38_115, currency: "CZK", overdue: false, inPlan: false }],
-  payees: ["Franta Vomáčka", "Hrubý"],
+  upcomingInvoices: [{ id: "i2", number: "FA-77", supplierName: "Cvičný", dueDate: "2026-11-05", amount: 38_115, currency: "CZK", overdue: false, inPlan: false }],
+  payees: ["Franta Vomáčka", "Cvičný"],
 };
 
 describe("Platební plán — vykreslení", () => {

@@ -5,9 +5,11 @@
 import { subShapes } from "./fastbox";
 import { cadLocale, tr } from "./i18n";
 import * as r from "replicad";
+import { areaOf, centreOf, volumeOf } from "./w28motor/spline-mass";
 import { eulerXYZ, type Mat3 } from "./assembly";
 import { placed } from "./asm-kernel";
 import type { Placement, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 
@@ -130,7 +132,7 @@ function subShape(shape: Shape, ref: EntRef): r.AnyShape | null {
  * `lists` (Q-U12a): předem načtené seznamy ploch / hran – replicad `shape.faces` / `shape.edges` prochází při KAŽDÉM přístupu
  * celou topologii, takže popis všech n hran stál O(n²) (rám 1164 hran ≈ 11 s). Seznam všech entit je načte jednou.
  */
-export function entityInfo(shape: Shape, ref: EntRef, density = 7.85, lists?: { faces?: readonly unknown[]; edges?: readonly unknown[] }): EntityInfo {
+export function entityInfo(shape: Shape, ref: EntRef, density: number | null = 7.85, lists?: { faces?: readonly unknown[]; edges?: readonly unknown[] }): EntityInfo {
   const oc = r.getOC() as unknown as OcAny;
   if (ref.kind === "point") return { title: tr("Bod"), rows: [[tr("Souřadnice"), fv(ref.point)]], point: ref.point };
   if (ref.kind === "vertex") {
@@ -139,19 +141,19 @@ export function entityInfo(shape: Shape, ref: EntRef, density = 7.85, lists?: { 
     return { title: tr("Bod {0}", ref.index + 1), rows: [[tr("X"), f(p[0])], [tr("Y"), f(p[1])], [tr("Z"), f(p[2])]], point: p };
   }
   if (ref.kind === "body") {
-    const vol = r.measureVolume(shape);
-    const area = r.measureArea(shape);
+    const vol = volumeOf(shape);
+    const area = areaOf(shape);
     const bb = shape.boundingBox.bounds as [Vec3, Vec3];
     let com: Vec3 | undefined;
     try {
-      com = r.measureShapeVolumeProperties(shape).centerOfMass as Vec3;
+      com = centreOf(shape);
     } catch {
       com = undefined;
     }
     const rows: Row[] = [
       [tr("Objem"), `${f(vol, 2)} mm³`],
       [tr("Povrch"), `${f(area, 2)} mm²`],
-      [tr("Hmotnost (ρ {0})", f(density, 2)), `${f((vol / 1e6) * density, 4)} kg`],
+      density === null ? [tr("Hmotnost"), tr("neznámá – zadejte hustotu nebo hmotnost kusu")] : [tr("Hmotnost (ρ {0})", f(density, 2)), `${f((vol / 1e6) * density, 4)} kg`],
       [tr("Rozměry"), fv(sub(bb[1], bb[0]), 2) + " mm"],
       [tr("Plochy / hrany"), `${shape.faces.length} / ${shape.edges.length}`],
     ];
@@ -162,7 +164,7 @@ export function entityInfo(shape: Shape, ref: EntRef, density = 7.85, lists?: { 
     const face = ((lists?.faces as Shape["faces"] | undefined) ?? shape.faces)[ref.index];
     if (!face) return { title: tr("Plocha"), rows: [[tr("Chyba"), "plocha nenalezena"]] };
     const type = face.geomType as string;
-    const area = r.measureArea(face);
+    const area = areaOf(face);
     const c = vt(face.center);
     const info: EntityInfo = { title: tr("Plocha {0}", ref.index + 1), rows: [[tr("Typ"), tr(SURF[type] ?? type)], [tr("Plocha"), `${f(area, 2)} mm²`], [tr("Střed"), fv(c, 2)]], center: c, area, surface: type };
     if (type === "PLANE") {
@@ -170,7 +172,8 @@ export function entityInfo(shape: Shape, ref: EntRef, density = 7.85, lists?: { 
         const n = vt(face.normalAt(face.center));
         info.normal = n;
         info.rows.push([tr("Normála"), fv(n, 4)]);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "inspect.entityInfo");
         /* normálu nelze určit */
       }
     }
@@ -198,7 +201,8 @@ export function entityInfo(shape: Shape, ref: EntRef, density = 7.85, lists?: { 
         info.rows.push([tr("Poloměry"), `${f(t.MajorRadius())} / ${f(t.MinorRadius())} mm`]);
       }
       (ad as unknown as { delete(): void }).delete();
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "inspect.entityInfo.2");
       /* typ nepodporuje dotaz */
     }
     return info;
@@ -225,7 +229,8 @@ export function entityInfo(shape: Shape, ref: EntRef, density = 7.85, lists?: { 
       const full = edge.isClosed;
       info.rows.push([tr("Poloměr"), `${f(info.radius)} mm`], [tr("Průměr"), `Ø ${f(info.radius * 2)} mm`], [tr("Střed"), fv(c, 2)]);
       if (!full) info.rows.push([tr("Úhel oblouku"), `${f(((length / info.radius) * 180) / Math.PI, 2)}°`]);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "inspect.entityInfo.3");
       /* bez kružnice */
     }
   }

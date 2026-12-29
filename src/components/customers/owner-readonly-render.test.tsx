@@ -35,7 +35,7 @@ import { ownerPreview } from "@/components/jobs/book/job-form-model";
 import type { JobFormOptions } from "@/lib/jobs/types";
 
 const html = (el: React.ReactElement) => renderToString(el).replace(/<!-- -->/g, "");
-const OWNERS = [{ id: "u1", name: "Petr Obchodník" }, { id: "u2", name: "Jana Zaměstnanec" }, { id: "u9", name: "Jan Semorád" }];
+const OWNERS = [{ id: "u1", name: "Petr Obchodník" }, { id: "u2", name: "Jana Zaměstnanec" }, { id: "u9", name: "Jan Příkladný" }];
 
 /** Text read-only pole „Obchodník“ (bez značek). */
 function ownerReadonly(markup: string): string | null {
@@ -50,7 +50,7 @@ describe("#25 Nový zákazník — Obchodník podle role", () => {
     const out = html(<CustomerDialog owners={OWNERS} defaultOwnerId="u9" />);
     expect(out).toContain('id="cust-ownerId"');
     expect(out).not.toContain('data-field="owner-readonly"');
-    expect(out).toMatch(/<option value="u9" selected="">Jan Semorád<\/option>/);
+    expect(out).toMatch(/<option value="u9" selected="">Jan Příkladný<\/option>/);
   });
 
   it("obchodník: jen pro čtení se svým jménem, bez výběru", () => {
@@ -96,10 +96,10 @@ describe("Dialog zákazníka — kontakty a „Kam posílat“ přímo v okně (
 const OPTIONS: JobFormOptions = {
   users: [
     { id: "u1", name: "Petr Obchodník", role: "obchodnik" }, { id: "u2", name: "Jana Zaměstnanec", role: "zamestnanec" },
-    { id: "u9", name: "Jan Semorád", role: "super_admin" },
+    { id: "u9", name: "Jan Příkladný", role: "super_admin" },
   ],
   customers: [
-    { id: "c1", name: "Strojmetal a.s.", customerNumber: "ZK0007", ico: null, ownerId: "u1" },
+    { id: "c1", name: "Fiktometal a.s.", customerNumber: "ZK0007", ico: null, ownerId: "u1" },
     { id: "c2", name: "Bez obchodníka s.r.o.", customerNumber: "ZK0008", ico: null, ownerId: null },
   ],
   suppliers: [],

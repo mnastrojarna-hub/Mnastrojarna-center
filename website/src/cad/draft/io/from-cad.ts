@@ -88,6 +88,7 @@ import { checkDimText, parseDimText } from "./dimtext";
 import { codePageDecoder, payloadStrings, proxyToEntities, stdPartInfo, type ProxyTables } from "./proxy";
 import type { AcmData, DraftRawObject, HatchEdge, PatLine, XRec } from "./types";
 import { readXData } from "./xdata";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 export type ImportNote = {
   /** převedené entity (všechny prostory) */
@@ -160,7 +161,7 @@ type Ctx = {
   hatchBoundary: { e: DHatch; handles: number[] }[];
   /** MTEXT připojené k LEADER (v textu odkazu) */
   annotations: Set<number>;
-  /** id z MNCAD XDATA (zabraná – nová id je přeskočí) */
+  /** id z MCAD XDATA (zabraná – nová id je přeskočí) */
   reserved: Set<string>;
   raw: DraftRawObject[];
   done: number;
@@ -189,7 +190,8 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
     try {
       const val = (h as unknown as Record<string, unknown>)[k];
       if (typeof val === "number" || typeof val === "string" || typeof val === "boolean") header[k] = val;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "from-cad.cadToDraft");
       /* proměnná chybí */
     }
   }
@@ -234,9 +236,9 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
     const flags = Number(L.layerFlags ?? 0);
     const lx = readXData(L);
     const xd = lx.xdata;
-    const lc = lx.mncad?.json?.c;
-    const loff = !!lx.mncad?.json?.off;
-    const loc = lx.mncad?.json?.oc;
+    const lc = lx.mcad?.json?.c;
+    const loff = !!lx.mcad?.json?.off;
+    const loc = lx.mcad?.json?.oc;
     let desc: string | undefined;
     let transparency: number | undefined;
     if (xd?.AcAecLayerStandard) {
@@ -292,7 +294,8 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
   try {
     const lt = h.currentLineTypeName;
     if (lt && (/^by(layer|block)$/i.test(lt) || /^continuous$/i.test(lt) || linetypes.some((l) => l.name.toLowerCase() === lt.toLowerCase()))) model.vars = { ...model.vars, celtype: /^bylayer$/i.test(lt) ? "ByLayer" : /^byblock$/i.test(lt) ? "ByBlock" : lt };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.cadToDraft.2");
     /* bez $CELTYPE */
   }
   try {
@@ -300,17 +303,19 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
     if (ts && textStyles.some((s) => s.name === ts)) model.vars = { ...model.vars, textstyle: ts };
     const ds = h.currentDimensionStyleName;
     if (ds && dimStyles.some((s) => s.name === ds)) model.vars = { ...model.vars, dimstyle: ds };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.cadToDraft.3");
     /* hlavička bez stylů */
   }
   note.layers = layers.length;
-  // údaje výkresu z MNCAD (modelový prostor): měřítko poznámek, PSLTSCALE
+  // údaje výkresu z MCAD (modelový prostor): měřítko poznámek, PSLTSCALE
   try {
-    const dj = doc.modelSpace ? readXData(doc.modelSpace).mncad?.json : undefined;
+    const dj = doc.modelSpace ? readXData(doc.modelSpace).mcad?.json : undefined;
     const ps = Number((h as unknown as { paperSpaceLineTypeScaling?: number }).paperSpaceLineTypeScaling);
     if (typeof dj?.cs === "number" && dj.cs > 0) model.vars = { ...model.vars, cannoscale: dj.cs };
     if (dj?.ps === 0 || ps === 0) model.vars = { ...model.vars, psltscale: 0 };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.cadToDraft.4");
     /* bez údajů */
   }
   const ctx: Ctx = {
@@ -341,12 +346,12 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
       linetypes: [...doc.lineTypes!].map((t) => (/^bylayer$/i.test(t.name) ? undefined : /^byblock$/i.test(t.name) ? "ByBlock" : /^continuous$/i.test(t.name) ? "Continuous" : linetypes.some((x) => x.name === decodeText(t.name)) ? decodeText(t.name) : undefined)),
     },
   };
-  // počet entit pro průběh; id z MNCAD XDATA se zaberou předem (bloky se převádí před modelovým prostorem)
+  // počet entit pro průběh; id z MCAD XDATA se zaberou předem (bloky se převádí před modelovým prostorem)
   const records = [...doc.blockRecords!];
   for (const r of records) {
     ctx.total += r.entities.count;
     for (const ent of r.entities) {
-      const id = mncadId(ent);
+      const id = mcadId(ent);
       if (id) ctx.reserved.add(id);
     }
   }
@@ -359,7 +364,7 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
     // bloky šipek kótovacích stylů (_CLOSEDBLANK…) – vytvoří je zápis DXF / DWG, nejsou to bloky uživatele
     if ((ARROWS as readonly string[]).includes(String(r.name).toUpperCase()) && r.name.startsWith("_")) continue;
     const flags = Number(r.combinedFlags ?? 0);
-    const bj = readXData(r).mncad?.json;
+    const bj = readXData(r).mcad?.json;
     const b: DraftBlock = {
       name: decodeText(r.name),
       base: v2(r.blockEntity?.basePoint ?? { x: 0, y: 0 }),
@@ -370,7 +375,10 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
       ...(bj?.su ? { scaleUniformly: true } : {}),
       ...(r.isAnonymous ? { anonymous: true } : {}),
     } as DraftBlock;
-    if (flags & 4 /* XRef */) note.warnings.push(`xref:${r.name}`);
+    if (flags & (4 | 8) /* XRef, překrytý XRef */) {
+      b.xref = { path: decodeText(r.blockEntity?.xRefPath ?? "") };
+      note.warnings.push(`xref:${r.name}`);
+    }
     blocks.push(b);
   }
   note.blocks = blocks.filter((b) => !(b as { anonymous?: boolean }).anonymous).length;
@@ -400,6 +408,8 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
   note.layouts = layouts.length;
   const entities = convertList(ctx, doc.modelSpace!.entities, "model");
   blocks.push(...ctx.extraBlocks);
+  // pojmenované pohledy modelového prostoru
+  const views = [...(doc.views ?? [])].filter((x) => x.width > 0 && x.height > 0).map((x) => ({ name: decodeText(x.name), box: { x0: x.center.x - x.width / 2, y0: x.center.y - x.height / 2, x1: x.center.x + x.width / 2, y1: x.center.y + x.height / 2 }, space: "model" as const }));
   const acmData = customObjectData(ctx, opts.payloads ?? []);
   // hranice šraf podle handle → id
   for (const hb of ctx.hatchBoundary) {
@@ -412,7 +422,8 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
     entities,
     ...(blocks.length ? { blocks } : {}),
     ...(layouts.length ? { layouts } : {}),
-    ext: { ...model.ext, ...(ctx.raw.length ? { raw: ctx.raw } : {}), ...(acmData.length ? { acmData } : {}), appIds: [...doc.appIds!].map((a) => a.name).filter((n) => !/^(ACAD|MNCAD)$/i.test(n)) },
+    ...(views.length ? { views } : {}),
+    ext: { ...model.ext, ...(ctx.raw.length ? { raw: ctx.raw } : {}), ...(acmData.length ? { acmData } : {}), appIds: [...doc.appIds!].map((a) => a.name).filter((n) => !/^(ACAD|MN?CAD)$/i.test(n)) },
   };
   // seq za nejvyšší číslo id
   for (const id of ctx.used) {
@@ -424,7 +435,7 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
 
 function fromDimStyle(D: DimensionStyle): DraftDimStyle {
   const s: DraftDimStyle & Record<string, unknown> = { name: decodeText(D.name) };
-  if (readXData(D).mncad?.json?.an === 1) s.dimanno = true;
+  if (readXData(D).mcad?.json?.an === 1) s.dimanno = true;
   const put = (k: string, v: unknown) => {
     if (v !== undefined && v !== null && !(typeof v === "number" && !Number.isFinite(v))) s[k] = v;
   };
@@ -475,11 +486,12 @@ function fromDimStyle(D: DimensionStyle): DraftDimStyle {
     put("dimtdec", D.toleranceDecimalPlaces);
     put("dimtzin", Number(D.toleranceZeroHandling));
     put("dimarcsym", Number(D.arcLengthSymbolPosition));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.fromDimStyle");
     /* bez odkazů */
   }
-  // přesný návrat z MNCAD (B62)
-  const sj = readXData(D).mncad?.json?.st;
+  // přesný návrat z MCAD (B62)
+  const sj = readXData(D).mcad?.json?.st;
   if (sj && typeof sj === "object") for (const [k, v] of Object.entries(sj as Record<string, unknown>)) put(k, v);
   return s;
 }
@@ -497,10 +509,10 @@ function convertList(ctx: Ctx, list: Iterable<Entity>, space: string): DraftEnti
   const arr = [...list];
   // MTEXT připojené k odkazům (LEADER 340) – jejich text přejde do odkazu
   for (const ent of arr) if (ent instanceof Leader && ent.associatedAnnotation instanceof MText) ctx.annotations.add(ent.associatedAnnotation.handle);
-  // hranice ořezu výřezu zapsaná MNCAD (B88) – ořez se vrací z XDATA, hranice není samostatný objekt výkresu
+  // hranice ořezu výřezu zapsaná MCAD (B88) – ořez se vrací z XDATA, hranice není samostatný objekt výkresu
   for (const ent of arr) {
-    if (ent instanceof Viewport && ent.boundary && Array.isArray(readXData(ent).mncad?.json?.clip)) ctx.annotations.add(ent.boundary.handle);
-    else if (ent instanceof LwPolyline && readXData(ent).mncad?.json?.vpb === 1) ctx.annotations.add(ent.handle);
+    if (ent instanceof Viewport && ent.boundary && Array.isArray(readXData(ent).mcad?.json?.clip)) ctx.annotations.add(ent.boundary.handle);
+    else if (ent instanceof LwPolyline && readXData(ent).mcad?.json?.vpb === 1) ctx.annotations.add(ent.handle);
   }
   const out: DraftEntity[] = [];
   for (const ent of arr) {
@@ -521,7 +533,7 @@ function convertList(ctx: Ctx, list: Iterable<Entity>, space: string): DraftEnti
       ctx.note.entities++;
     });
   }
-  // text odkazu zapsaný naším exportem jako MTEXT s MNCAD {ld: id odkazu} (DWG odkaz na anotaci acad-ts nepropojí)
+  // text odkazu zapsaný naším exportem jako MTEXT s MCAD {ld: id odkazu} (DWG odkaz na anotaci acad-ts nepropojí)
   const folded = new Set<DraftEntity>();
   for (const e of out) {
     const ld = (e as { __ld?: string }).__ld;
@@ -531,7 +543,7 @@ function convertList(ctx: Ctx, list: Iterable<Entity>, space: string): DraftEnti
     if (!L || L.text) continue;
     const m = e as unknown as DMText;
     L.text = m.s;
-    // vypočtená poloha (MNCAD ntp): poloha i výška textu se znovu počítají z odkazu (výška ve výkrese = × měřítko poznámek)
+    // vypočtená poloha (MCAD ntp): poloha i výška textu se znovu počítají z odkazu (výška ve výkrese = × měřítko poznámek)
     if (!(L as { __ntp?: number }).__ntp) {
       L.textPos = L.textPos ?? m.p;
       L.textH = m.h;
@@ -547,34 +559,35 @@ function convertList(ctx: Ctx, list: Iterable<Entity>, space: string): DraftEnti
   return out;
 }
 
-/** id entity z MNCAD XDATA (bez převodu ostatních XDATA) */
-function mncadId(ent0: Entity): string | undefined {
+/** id entity z MCAD XDATA (bez převodu ostatních XDATA) */
+function mcadId(ent0: Entity): string | undefined {
   try {
     const ent = ent0 instanceof Insert && ent0.attributes?.length && !ent0.extendedData?.size ? ent0.attributes[0] : ent0;
     const d = ent.extendedData;
     if (!d || d.size === 0) return undefined;
-    const r = d.tryGetByName("MNCAD");
+    const r = d.tryGetByName("MCAD");
     const v = r.found ? r.value?.records[0]?.rawValue : undefined;
     return typeof v === "string" && /^e\d+$/.test(v) ? v : undefined;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.mcadId");
     return undefined;
   }
 }
 
-/** společné vlastnosti, id (MNCAD XDATA), handle, XDATA, otisk geometrie */
+/** společné vlastnosti, id (MCAD XDATA), handle, XDATA, otisk geometrie */
 function finish(ctx: Ctx, ent: Entity, ne: NewEntity, main: boolean): DraftEntity {
   const lname = ent.layer?.name ? decodeText(ent.layer.name) : LAYER0;
   const layer = ctx.layerNames.has(lname) ? lname : LAYER0;
   const color = fromColor(ent.color);
   const ltn = ent.lineType?.name;
   const lw = fromLw(ent.lineWeight);
-  const xd = main ? readXData(ent, (app) => app.toUpperCase() === "ACAD" && ent.objectName === "DIMENSION") : {};
-  // MNCAD vložení s atributy je v DXF na prvním atributu (viz to-cad.ts)
-  if (main && !xd.mncad && ent instanceof Insert && ent.attributes?.length) {
-    const ax = readXData(ent.attributes[0]).mncad;
-    if (ax) xd.mncad = ax;
+  const xd = main ? readXData(ent, (app) => /^ACAD(_DSTYLE)?$/i.test(app) && ent.objectName === "DIMENSION") : {};
+  // MCAD vložení s atributy je v DXF na prvním atributu (viz to-cad.ts)
+  if (main && !xd.mcad && ent instanceof Insert && ent.attributes?.length) {
+    const ax = readXData(ent.attributes[0]).mcad;
+    if (ax) xd.mcad = ax;
   }
-  let id = main ? xd.mncad?.id : undefined;
+  let id = main ? xd.mcad?.id : undefined;
   if (!id || ctx.used.has(id) || !/^e\d+$/.test(id)) {
     do id = `e${++ctx.seq}`;
     while (ctx.used.has(id) || ctx.reserved.has(id));
@@ -606,11 +619,11 @@ function finish(ctx: Ctx, ent: Entity, ne: NewEntity, main: boolean): DraftEntit
   delete (e as { ext?: unknown }).ext;
   if (extIn.dxf || extIn.block || extIn.loops || extIn.pat || extIn.z) ext.key = geomKey(e);
   if (Object.keys(ext).length) e.ext = ext;
-  // MNCAD JSON: údaje bez obdoby v DXF
-  const j = xd.mncad?.json;
+  // MCAD JSON: údaje bez obdoby v DXF
+  const j = xd.mcad?.json;
   if (j && main) applyJson(e, j);
   if (!main) {
-    const jj = readXData(ent).mncad?.json;
+    const jj = readXData(ent).mcad?.json;
     if (jj) applyJson(e, jj);
   }
   if (e.type === "dimension") noteDimText(ctx, e as DraftEntity & DDimension);
@@ -619,7 +632,7 @@ function finish(ctx: Ctx, ent: Entity, ne: NewEntity, main: boolean): DraftEntit
 
 /**
  * Zobrazený text kóty (blok *D, `ext.shown`) × změřená geometrie × DIMLFAC – až nad hotovou entitou, aby platilo
- * i přepsání DIMLFAC jednotlivé kóty (XDATA ACAD DSTYLE / MNCAD ov z našeho zápisu), ne jen styl.
+ * i přepsání DIMLFAC jednotlivé kóty (XDATA ACAD DSTYLE / MCAD ov z našeho zápisu), ne jen styl.
  */
 function noteDimText(ctx: Ctx, e: DraftEntity & DDimension) {
   const shown = e.ext?.shown;
@@ -633,7 +646,7 @@ function noteDimText(ctx: Ctx, e: DraftEntity & DDimension) {
   else if (chk === "rounded") ctx.note.dimRounded = (ctx.note.dimRounded ?? 0) + 1;
 }
 
-/** doplnění údajů z MNCAD JSON (zapsal je náš export) */
+/** doplnění údajů z MCAD JSON (zapsal je náš export) */
 function applyJson(e: DraftEntity, j: Record<string, unknown>) {
   const o = e as unknown as Record<string, unknown>;
   if (typeof j.c === "string" && /^#[0-9a-f]{6}$/i.test(j.c)) o.color = j.c;
@@ -684,6 +697,9 @@ function applyJson(e: DraftEntity, j: Record<string, unknown>) {
       // zalomená kóta poloměru (B61): náhradní střed a bod zalomení
       const jg = j.jg as { center?: unknown; jog?: unknown } | undefined;
       if (jg && Array.isArray(jg.center) && Array.isArray(jg.jog)) o.jog = { center: jg.center as Vec2, jog: jg.jog as Vec2 };
+      // přerušení kóty při křížení (w27vykres2d/dim-break.ts)
+      const bk = j.bk as DDimension["brk"];
+      if (bk && Array.isArray(bk.ids) && Array.isArray(bk.pts) && bk.r > 0) o.brk = bk;
       break;
   }
 }
@@ -903,7 +919,8 @@ function fromEnt(ctx: Ctx, ent: Entity, space: string): NewEntity | NewEntity[] 
         inc(ctx.note.kept, name);
         return null;
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "from-cad.fromEnt");
       /* bez dat ACIS */
     }
     return skip(ctx, name);
@@ -993,7 +1010,7 @@ function dimOf(ctx: Ctx, d: DimensionAligned | DimensionRadius | DimensionDiamet
   else if (d instanceof DimensionAngular3Pt) o = { kind: "angular3", vertex: z(d.angleVertex), p1: z(d.firstPoint), p2: z(d.secondPoint), arc: z(d.definitionPoint) };
   else if (d instanceof DimensionOrdinate) {
     o = { kind: "ordinate", origin: z(d.definitionPoint), p1: z(d.featureLocation), p2: z(d.leaderEndpoint), ...(d.isOrdinateTypeX ? { xAxis: true } : {}) };
-    // směr osy X (51) – cizí soubory; náš export ho vrátí přesně z MNCAD
+    // směr osy X (51) – cizí soubory; náš export ho vrátí přesně z MCAD
     const hd = Number(d.horizontalDirection);
     if (Number.isFinite(hd) && Math.abs(hd) > 1e-12) o.hdir = (hd * 180) / Math.PI;
   }
@@ -1018,10 +1035,12 @@ function dimOf(ctx: Ctx, d: DimensionAligned | DimensionRadius | DimensionDiamet
         else if (k === "dimlwd" || k === "dimlwe") {
           const lw = fromLw(Number(val) as LineWeightType);
           if (lw !== undefined) ov[k] = lw;
-        } else ov[k] = val;
+        } else if (k === "dimdsep") ov[k] = typeof val === "number" ? String.fromCharCode(val) : val;
+        else ov[k] = val;
       }
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.dimOf");
     /* bez přepsání */
   }
   const tp = d.isTextUserDefinedLocation ? z(d.textMiddlePoint) : undefined;
@@ -1055,7 +1074,8 @@ function shownDimText(d: { block?: BlockRecord | null }): { s: string; at?: Vec2
       }
     }
     return parts.length ? { s: parts.join(" "), ...(at ? { at } : {}) } : undefined;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "from-cad.shownDimText");
     return undefined;
   }
 }
@@ -1204,8 +1224,8 @@ function insertOf(ctx: Ctx, I: Insert): NewEntity | null {
       ...(ac !== undefined ? { color: ac } : {}),
     });
   }
-  // kóta, kterou náš export do DXF zapsal jako blok (ARC_DIMENSION) – MNCAD JSON ji vrátí přesně
-  const j = readXData(I).mncad?.json as { dim?: Partial<DDimension> } | undefined;
+  // kóta, kterou náš export do DXF zapsal jako blok (ARC_DIMENSION) – MCAD JSON ji vrátí přesně
+  const j = readXData(I).mcad?.json as { dim?: Partial<DDimension> } | undefined;
   if (j?.dim?.kind) return { type: "dimension", ...j.dim } as unknown as NewEntity;
   const multi = (I.columnCount ?? 1) > 1 || (I.rowCount ?? 1) > 1;
   return {

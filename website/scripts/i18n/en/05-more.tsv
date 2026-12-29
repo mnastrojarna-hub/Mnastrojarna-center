@@ -31,7 +31,7 @@ Komponenta vybrána: G = gizmo přesunu, vazby Kontakt/Zarovnat/Vystředit · pr
 Sestava · {0} komponent · filtr výběru: {1} · pravé tlačítko = nabídka	Assembly · {0} components · selection filter: {1} · right-click = menu
 Vyberte rovinnou plochu, na které se založí skica · Esc zruší	Select the planar face for the sketch · Esc cancels
 Táhněte šipkami gizma (posun 1 mm) nebo oblouky (otočení 15°) · R přepne režim · Hotovo potvrdí	Drag the gizmo arrows (move 1 mm) or arcs (rotate 15°) · R toggles the mode · Done confirms
-Skica na rovině {0} · kreslete myší, rozměry upravíte v panelu vpravo	Sketch on plane {0} · draw with the mouse, edit dimensions in the panel on the right
+Skica na rovině {0} · kreslete myší, rozměry upravíte v okně vlevo	Sketch on plane {0} · draw with the mouse, edit dimensions in the window on the left
 Zaoblí/srazí se všechny hrany · Enter = OK, Esc = Storno	All edges will be filleted/chamfered · Enter = OK, Esc = Cancel
 Vyberte hrany v modelu (vybráno {0}) · Enter = OK	Select edges in the model ({0} selected) · Enter = OK
 Vyberte plochy, které se otevřou · Enter = OK	Select the faces to open · Enter = OK
@@ -237,7 +237,7 @@ výkres	drawing
 výkresy	drawings
 výkresů	drawings
 Zvolte úložiště.	Choose the storage.
-Uložte .mncad nebo STEP a pošlete soubor, nebo nastavte úložiště sdílení.	Save .mncad or STEP and send the file, or set up the sharing storage.
+Uložte .mcad nebo STEP a pošlete soubor, nebo nastavte úložiště sdílení.	Save .mcad or STEP and send the file, or set up the sharing storage.
 ; přeskočeno: {0}	; skipped: {0}
 soubor se nepodařilo načíst.	the file could not be loaded.
 Síťový model ({0} trojúhelníků) – vloženo jako těleso z plošek.	Mesh model ({0} triangles) – inserted as a faceted body.

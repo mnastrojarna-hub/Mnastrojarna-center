@@ -1,6 +1,6 @@
 /**
  * Vlna 24, kolo 4, stopa vr – pravidla výkresu R8–R11, R13, R16, R18, R22 v enginu se skutečným jádrem in-process (stejná
- * cesta jako CLI / `mncad serve` / konzole). Reprodukce oponenta a kontrolora kola 3 na neutrálních dílech:
+ * cesta jako CLI / `mcad serve` / konzole). Reprodukce oponenta a kontrolora kola 3 na neutrálních dílech:
  *  * R13: číslice v předponě / příponě (OPP1-2), „<>“ v textu kóty (OPP1-3), cesta JSON dokumentu (OPP1-10);
  *  * R9b: tolerance kdekoli v doplňku kóty (OPP1-4); R9 / R10: nesmyslná tolerance (OPP1-6);
  *  * R8: kóty zapečené v pohledu polohy neurčují (OPP1-1); pomocná kóta v závorce polohu neurčuje (OPP1-13).
@@ -141,7 +141,9 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     // R16 (OPP1-20, kolo 4 vr2): průměty průsečnice konců drážky s čepem (proložené oblouky R15,4 v pohledu zepředu) na obrys
     // čepu tečně navazují – značku středu nepotřebují; zůstávají dva koncové oblouky R4 drážky (dřív 5/5)
     expect(ok.txt).toMatch(/Středy oblouků \(R16\): 2\/2 určeno/);
-    expect(stavLine(ok.r, "přední")).toMatch(/· 26 \*?$|· 26 /);
+    // vlna 27: dno drážky není v podélném pohledu vidět – hloubka od protější površky je ve vyneseném průřezu (ISO 128-3)
+    expect(ok.txt).toMatch(/přidán vynesený průřez [A-Z]–[A-Z] osazením Ø30/);
+    expect(ok.txt).toMatch(/· a\d+ 26 \(ře[zs] [A-Z]–[A-Z]\)|ře[zs] [A-Z]–[A-Z]: [^\n]*\b26\b/);
     expect(errs(ok.r, "drawing.dims-incomplete")).toEqual([]);
     expect(pdfs(ok.host.files)).toHaveLength(1);
     const bad = await run([...SHAFT, "výkres smazat a15", "výkres stav", "výkres export pdf"]);
@@ -228,7 +230,7 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     const doc = base.ws.present() as CadDoc;
     const strip = (by?: string) => new TextEncoder().encode(JSON.stringify({ ...doc, drawings: doc.drawings!.map((s) => ({ ...s, annotations: [], by })) }));
     for (const by of [undefined, "user"]) {
-      const { r, host } = await run(['otevřít "deska-v9.mncad"', "výkres stav", "výkres export pdf"], { "deska-v9.mncad": strip(by) });
+      const { r, host } = await run(['otevřít "deska-v9.mcad"', "výkres stav", "výkres export pdf"], { "deska-v9.mcad": strip(by) });
       expect(errs(r, "drawing.dims-incomplete").some((e) => /export odmítnut/.test(e.text)), formatConsole(r)).toBe(true);
       expect(pdfs(host.files)).toEqual([]);
     }
@@ -236,7 +238,7 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     const sh = await run(SHAFT);
     const sdoc = sh.ws.present() as CadDoc;
     const file = new TextEncoder().encode(JSON.stringify({ ...sdoc, drawings: sdoc.drawings!.map((x) => ({ ...x, by: "user" })) }));
-    const t = await run(['otevřít "hridel-v9.mncad"', "výkres export pdf"], { "hridel-v9.mncad": file });
+    const t = await run(['otevřít "hridel-v9.mcad"', "výkres export pdf"], { "hridel-v9.mcad": file });
     expect(errs(t.r, "drawing.dim-untoleranced-functional").some((e) => /export odmítnut/.test(e.text)), t.txt).toBe(true);
     expect(pdfs(t.host.files)).toEqual([]);
   }, 300_000);
@@ -398,19 +400,30 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     expect(codes(sec.r, "drawing.output-ready").length, sec.txt).toBe(1);
   }, 600_000);
   it("M1-18 (R8): šikmá rovina (klín) – úhel stopy od osy X a poloha šikmé plochy; dokótovat → HOTOVO; úhel jinde než na šikmé ploše položku nesplní", async () => {
-    const WEDGE = ['nový díl "Klín V41"', "skica XZ: čára 0 0 80 0 80 10 40 30 0 30 uzavřít", "vysunout 40", ...DRAW("přední,horní,levý")];
-    const bad = await run([...WEDGE, "výkres kontrola úplnosti"]);
-    expect(bad.txt).toMatch(/chybí 2 \(velikosti 3\/4, polohy 0\/1\): úhel šikmé plochy F3 – 26,57° od osy X[^\n]*; poloha šikmé plochy F3 – X 40/);
-    const ok = await run([...WEDGE, "výkres dokótovat", "výkres stav", "výkres export pdf"]);
-    expect(ok.txt).toMatch(/26,57° \(úhel šikmé plochy F3 – 26,57° od osy X\)/);
+    const WEDGE = ['nový díl "Klín V41"', "skica XZ: čára 0 0 80 0 80 10 50 40 0 40 uzavřít", "vysunout 40", ...DRAW("přední,horní,levý")];
+    // vlna 27, doplňky výkresu: nový list úhel i polohu šikmé plochy okótuje sám; smazané položky kontrola dál hlásí
+    const own = await run([...WEDGE, "výkres kontrola úplnosti"]);
+    expect(own.txt).toMatch(/Úplnost kót: velikosti 4\/4 · polohy 1\/1/);
+    const bad = await run([...WEDGE, "výkres smazat a1 a5", "výkres kontrola úplnosti"]);
+    expect(bad.txt).toMatch(/chybí 2 \(velikosti 3\/4, polohy 0\/1\): úhel šikmé plochy F3 – 45° od osy X[^\n]*; poloha šikmé plochy F3 – X 50/);
+    const ok = await run([...WEDGE, "výkres smazat a5", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
+    expect(ok.txt).toMatch(/45° \(úhel šikmé plochy F3 – 45° od osy X\)/);
     expect(ok.txt).toMatch(/Úplnost kót po dokótování: velikosti 4\/4 · polohy 1\/1/);
     expect(codes(ok.r, "drawing.output-ready").length, ok.txt).toBe(1);
     expect(pdfs(ok.host.files).length, ok.txt).toBe(1);
     // úhel 90° v rohu klínu (horní a levá hrana) místo úhlu šikmé plochy → ✗, export odmítnut
     // (vlna 24, kolo 6, vd2 R4O1-11: dokótovat doplní úhel až po poloze – úhlová kóta je a5)
-    const wrong = await run([...WEDGE, "výkres dokótovat", "výkres smazat a5", "výkres kóta úhel pohled přední 0 30 40 30 0 30 0 0", "výkres kontrola úplnosti", "výkres export pdf"]);
+    const wrong = await run([...WEDGE, "výkres dokótovat", "výkres smazat a5", "výkres kóta úhel pohled přední 0 40 50 40 0 40 0 0", "výkres kontrola úplnosti", "výkres export pdf"]);
     expect(wrong.txt).toMatch(/chybí[^\n]*úhel šikmé plochy F3/);
     expect(pdfs(wrong.host.files)).toEqual([]);
+    // vlna 27: dopočtený úhel (26,57°) s okrouhlými rohy se kótuje délkami; bez jedné z nich položka chybí
+    const LENS = WEDGE.map((l) => l.replace("80 10 50 40 0 40", "80 10 40 30 0 30"));
+    const len = await run([...LENS, "výkres kontrola úplnosti"]);
+    expect(len.txt).toMatch(/Úplnost kót: velikosti 4\/4 · polohy 1\/1/);
+    expect(len.txt).not.toMatch(/a\d+ 26,57°/);
+    const less = await run([...LENS, "výkres smazat 10", "výkres kontrola úplnosti", "výkres export pdf"]);
+    expect(less.txt).toMatch(/chybí \d[^\n]*šikmé plochy F3/);
+    expect(pdfs(less.host.files)).toEqual([]);
   }, 600_000);
   it("M1-18 (R8): kužel na čepu – vrcholový úhel (sklon k ose) a polohy konců kužele; dokótovat → HOTOVO, úhel mimo čerchovanou osu", async () => {
     const PIN = ['nový díl "Čep V42"', "skica XZ: čára 0 0 0 15 30 15 60 8 90 8 90 0 uzavřít", "rotovat osa X", ...DRAW("přední,levý")];

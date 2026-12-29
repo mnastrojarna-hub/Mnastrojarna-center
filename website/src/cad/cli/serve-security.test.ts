@@ -68,10 +68,10 @@ describe("checkBody – jen JSON, limit těla", () => {
 describe("token (0600) a adresa naslouchání", () => {
   let tmp: string;
   beforeAll(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-tok-"));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-tok-"));
   });
   afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
-  it("vygeneruje 32 bajtů do $XDG_CONFIG_HOME/mncad/token s právy 0600 a příště ho znovu použije", () => {
+  it("vygeneruje 32 bajtů do $XDG_CONFIG_HOME/mcad/token s právy 0600 a příště ho znovu použije", () => {
     const env = { XDG_CONFIG_HOME: path.join(tmp, "cfg") };
     const a = loadOrCreateToken(undefined, env, tmp);
     expect(a.created).toBe(true);

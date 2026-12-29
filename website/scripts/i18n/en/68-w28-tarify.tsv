@@ -1,0 +1,118 @@
+aspoň {0} znaků	at least {0} characters
+Bez firmy	No company
+Co je zdarma dnes, zůstává zdarma i bez přihlášení. Licence přidává věci, které běží na našem serveru.	What is free today stays free even without signing in. A licence adds things that run on our server.
+Dnes už bylo moc pokusů. Zkuste to zítra.	Too many attempts today. Try again tomorrow.
+Dosavadní heslo	Current password
+dostanete od své firmy; jde zadat i později	your company gives it to you; you can enter it later
+E-mail	E-mail
+E-mail je potvrzený. Teď se přihlaste.	Your e-mail is confirmed. Now sign in.
+E-mail nebo heslo nesedí.	The e-mail or password is not right.
+Firemní klíč	Company key
+Firma nemá zaplaceno, obraťte se na {0}.	The company has not paid, please contact {0}.
+Firma nemá zaplaceno.	The company has not paid.
+Firmu založíme my a dáme jí klíč. Každý si založí účet a klíč jednou zadá, potom se jen přihlašuje. Platí vždy jedna firma.	We set up the company and give it a key. Everyone creates an account and enters the key once, then just signs in. One company always pays.
+Heslo	Password
+Heslo je moc jednoduché. Zvolte delší, aspoň 10 znaků.	The password is too simple. Choose a longer one, at least 10 characters.
+Heslo je změněné	Password changed
+Heslo je změněné. Přihlaste se s ním.	The password is changed. Sign in with it.
+Heslo musí mít aspoň {0} znaků.	The password must have at least {0} characters.
+Jak to funguje	How it works
+jmeno@firma.cz	name@company.com
+K úhradě	To pay
+Když období skončí, vše ještě chvíli běží a program na platbu upozorní. Potom se vypnou jen placené věci, o data nepřijdete.	When the period ends, everything keeps running for a while and the program reminds you to pay. Then only the paid things stop; you do not lose your data.
+Modelovat jde dál i bez přihlášení, zdarma.	You can keep modelling without signing in, for free.
+Modelování, výkresy i výstupy fungují jako dosud, bez placení.	Modelling, drawings and exports work as before, free of charge.
+Moment…	One moment…
+Můj účet	My account
+Na e-mail vám přijde odkaz, kterým si nastavíte nové heslo.	You will get an e-mail with a link to set a new password.
+Na ostatních počítačích a telefonech se s ním přihlaste znovu.	Sign in with it again on your other computers and phones.
+Na {0} jsme poslali odkaz. Klepněte na něj a pak se tady přihlaste. Firemní klíč zadáte po přihlášení.	We sent a link to {0}. Click it and then sign in here. You enter the company key after signing in.
+Napište celý e-mail, třeba jmeno@firma.cz.	Enter the full e-mail, for example name@company.com.
+Napište heslo.	Enter your password.
+Napište nám	Contact us
+Naskenujte kód v bankovní aplikaci, nebo údaje opište. Bez variabilního symbolu platbu nepoznáme. Tarif se zapne, jakmile platbu zpracujeme.	Scan the code in a Czech banking app or copy the details. We cannot recognise the payment without the variable symbol. The plan starts as soon as we process the payment.
+Nejdřív potvrďte svůj e-mail: klepněte na odkaz ve zprávě, kterou jsme vám poslali.	Confirm your e-mail first: click the link in the message we sent you.
+Nemám účet	I have no account
+Nemáte ještě firemní licenci?	No company licence yet?
+Nezaplaceno	Unpaid
+Nové heslo je stejné jako dosavadní.	The new password is the same as the current one.
+Nový účet	New account
+Objednaný: {0}.	Ordered: {0}.
+Odebrat se z firmy	Leave the company
+Odebrat se z firmy {0}?	Leave the company {0}?
+Odhlásit se	Sign out
+Odhlásit všude	Sign out everywhere
+Odhlásit všude?	Sign out everywhere?
+Odhlásíte se tady i na všech ostatních počítačích a telefonech.	You will be signed out here and on all your other computers and phones.
+Odkaz z e-mailu už neplatí. Nechte si poslat nový.	The link from the e-mail is no longer valid. Have a new one sent.
+placené věci jsou vypnuté	paid things are switched off
+Placené věci jsou vypnuté. Důvod: {0}. Vaše data zůstávají.	The paid things are switched off. Reason: {0}. Your data stays.
+Placené věci jsou vypnuté. Vaše data zůstávají.	The paid things are switched off. Your data stays.
+Platí bez časového omezení.	Valid with no time limit.
+Platí do {0}.	Valid until {0}.
+Platí se převodem. Jakmile platbu zpracujeme, tarif se zapne; vy už nic nezadáváte.	You pay by bank transfer. The plan starts once we process the payment; you do not enter anything else.
+Platí tarif {0}.	Current plan: {0}.
+Po splatnosti	Overdue
+Pokud u nás účet {0} je, přijde na něj odkaz pro nové heslo. Podívejte se i do nevyžádané pošty.	If the account {0} exists, it will get a link for a new password. Check your spam folder too.
+Poslat odkaz	Send link
+Přestane vám platit firemní licence. Účet i práce vám zůstanou. Zpátky se připojíte firemním klíčem.	The company licence will stop applying to you. You keep your account and your work. You can rejoin with the company key.
+Přihlásit se	Sign in
+Přihlásit se…	Sign in…
+Přihlášen: {0}	Signed in: {0}
+Přihlášení	Sign in
+Přihlášení skončilo. Přihlaste se znovu.	Your session has ended. Sign in again.
+Přihlášení teď není dostupné.	Signing in is not available right now.
+Přihlášení zůstane v tomto prohlížeči, dokud se neodhlásíte. Na cizím počítači se odhlaste.	You stay signed in in this browser until you sign out. Sign out on a shared computer.
+Připojit se k firmě	Join the company
+Příliš mnoho pokusů za sebou. Počkejte minutu a zkuste to znovu.	Too many attempts. Wait a minute and try again.
+QR kód pro platbu	Payment QR code
+Server neodpovídá. Zkontrolujte připojení a zkuste to znovu.	The server does not respond. Check your connection and try again.
+Server požadavek nezpracoval. Zkuste to znovu.	The server did not process the request. Try again.
+splatnost byla {0}	was due {0}
+splatnost {0}	due {0}
+Spotřeba minut	Minutes used
+Stáhnout moje data	Download my data
+Tarif se zapne po zaplacení. Do té doby platí tarif Zdarma.	The plan starts after payment. Until then the Free plan applies.
+Tarif si zkoušíte zdarma do {0}. Potom se bez zaplacení vrátí tarif Zdarma.	You are trying the plan for free until {0}. Without payment the Free plan returns afterwards.
+tarif {0}, měsíců: {1}	plan {0}, months: {1}
+Tento e-mail server nepřijal. Zkontrolujte adresu.	The server did not accept this e-mail. Check the address.
+Tento firemní klíč neplatí. Zkontrolujte ho, nebo si ve firmě řekněte o nový.	This company key is not valid. Check it, or ask your company for a new one.
+Ukázat	Show
+Uložit heslo	Save password
+Uložit QR kód	Save QR code
+V telefonu ho pak otevřete v bankovní aplikaci z obrázků	On a phone, open it from your pictures in the banking app
+Variabilní symbol	Variable symbol
+Výpočet na serveru tento měsíc: {0} minut, bez omezení	Server computing this month: {0} minutes, unlimited
+Výpočet na serveru tento měsíc: {0} z {1} minut	Server computing this month: {0} of {1} minutes
+Výzva k platbě není daňový doklad. Fakturu dostanete zvlášť.	A payment request is not an invoice. You receive the invoice separately.
+Výzvu k platbě a QR kód vidí jen člověk, kterého firma určila pro platby.	Only the person the company named for payments sees the payment request and the QR code.
+vše běží do {0}	everything runs until {0}
+Všechna místa v licenci firmy jsou obsazená.	All seats in the company licence are taken.
+Zablokováno	Blocked
+Zadat jiný klíč	Enter another key
+zadáte ho jen jednou	you enter it only once
+Založit účet	Create account
+Zaplaceno	Paid
+Zaplacené období skončilo {0}. Placené věci jsou vypnuté, vaše data zůstávají. Po zaplacení se vše samo zapne.	The paid period ended {0}. The paid things are switched off, your data stays. Everything switches back on after payment.
+Zaplacené období skončilo {0}. Vše běží dál do {1}, potom se placené věci vypnou.	The paid period ended {0}. Everything keeps running until {1}, then the paid things switch off.
+Zaplatit {0}	Pay {0}
+Zapomenuté heslo	Forgotten password
+Zdarma	Free
+Zkušební doba	Trial
+Změnit heslo	Change password
+Zpět na přihlášení	Back to sign in
+Zrušit účet	Delete account
+Zrušit účet natrvalo	Delete the account for good
+Účet	Account
+Klíč je zadaný, znovu už ho nezadáváte.	The key is set; you never enter it again.
+Účet s tímto e-mailem už existuje. Přihlaste se.	An account with this e-mail already exists. Sign in.
+Účet zrušíme hned a nejde to vrátit. Soubory v tomto počítači zůstanou.	The account is deleted at once and this cannot be undone. Files on this computer stay.
+Částka	Amount
+Číslo účtu	Account number
+Číslo účtu zatím chybí.	The account number is not available yet.
+#!dynamic
+Zdarma	Free
+Firma	Company
+Firma Výkon	Company Power
+Bez omezení	Unlimited
+Nejdřív se přihlaste	Sign in first

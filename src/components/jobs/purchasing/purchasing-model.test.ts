@@ -15,7 +15,7 @@ function quote(over: Partial<SupplierQuoteView> = {}): SupplierQuoteView {
     id: "q1", jobId: "j1", supplier: { id: "s1", name: "Kalírna Brno", email: null, phone: null, ico: null, dic: null, address: null, contactPerson: null, country: null },
     supplierName: "Kalírna Brno", number: "N-1", quoteDate: "2026-10-01", validUntil: "2026-11-30", leadTimeDays: 14,
     deliveryDate: "2026-10-15", currency: "CZK", total: 30_000, selected: false, note: null, fileId: null, source: "manual",
-    createdBy: { id: "u1", name: "Vít Volný" }, createdAt: "2026-10-01T08:00:00Z", updatedAt: "2026-10-01T08:00:00Z",
+    createdBy: { id: "u1", name: "Vít Vzorný" }, createdAt: "2026-10-01T08:00:00Z", updatedAt: "2026-10-01T08:00:00Z",
     items: [{ id: "i1", position: 0, drawingNumber: "VL-12", name: "Lišta", material: "1.2379", quantity: 12, unit: "ks", unitPrice: 2500, note: null }],
     ...over,
   };
@@ -167,7 +167,7 @@ describe("kdo co udělal (razítka ze sloupců)", () => {
       stamps: {
         created: st("Admin", "2026-10-22T12:05:00Z"),
         status: st("Petr", "2026-10-24T08:00:00Z"),
-        sent: st("Vít Volný", "2026-10-22T13:00:00Z"),
+        sent: st("Vít Vzorný", "2026-10-22T13:00:00Z"),
         confirmed: st("Petr", "2026-10-23T08:00:00Z"),
         delivered: null,
         cancelled: st("Petr", "2026-10-24T08:00:00Z"),
@@ -176,7 +176,7 @@ describe("kdo co udělal (razítka ze sloupců)", () => {
     });
     expect(steps.map((s) => [s.label, s.stamp.by?.name])).toEqual([
       ["Vystavena", "Admin"],
-      ["Odeslána", "Vít Volný"],
+      ["Odeslána", "Vít Vzorný"],
       ["Potvrzena dodavatelem", "Petr"],
       ["Převzato 1/2 položek", "Pavel Dílna"],
       ["Zrušena — Objednáno jinde", "Petr"],

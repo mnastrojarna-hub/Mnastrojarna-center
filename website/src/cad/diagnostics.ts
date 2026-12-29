@@ -1,12 +1,13 @@
 import { tr } from "./i18n";
-import { MNCAD_VERSION } from "./w25gui18/app-version";
+import { MCAD_VERSION } from "./w25gui18/app-version";
+import { noteBug } from "./w28hlaseni/quiet";
 /**
  * Diagnostika prostředí pro 3D okno a podporu: dostupnost WebGL, prohlížeč, jádro, chyba.
  * Nikdy neobsahuje data dokumentu (geometrii, názvy dílů, historii) – lze ji bez obav poslat e-mailem.
  */
 
-// kolo 18 gui: verze MNCADu = verze CLI (0.1.0-<hash>) – nesou ji hlášení i diagnostika
-export const CAD_VERSION = MNCAD_VERSION;
+// kolo 18 gui: verze MCADu = verze CLI (0.1.0-<hash>) – nesou ji hlášení i diagnostika
+export const CAD_VERSION = MCAD_VERSION;
 
 export type WebGLProbe = {
   ok: boolean;
@@ -19,6 +20,9 @@ export type WebGLProbe = {
 };
 
 /** Ověří, zda prohlížeč poskytne WebGL kontext (zkouší WebGL 2, pak WebGL 1). Bez vedlejších účinků. */
+/** kreslí WebGL procesor? SwiftShader (Chrome), llvmpipe (Linux), „Microsoft Basic Render Driver“ / WARP (Windows bez ovladače karty) */
+export const isSoftwareGl = (name: string) => /swiftshader|llvmpipe|softpipe|software|disabled|basic render|\bwarp\b/i.test(name);
+
 export function probeWebGL(): WebGLProbe {
   const none = (reason: string): WebGLProbe => ({ ok: false, api: null, vendor: null, renderer: null, software: false, reason });
   if (typeof document === "undefined") return none(tr("mimo prohlížeč"));
@@ -31,10 +35,11 @@ export function probeWebGL(): WebGLProbe {
     const dbg = gl.getExtension("WEBGL_debug_renderer_info") as { UNMASKED_VENDOR_WEBGL: number; UNMASKED_RENDERER_WEBGL: number } | null;
     const vendor = String(dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR));
     const renderer = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-    const software = /swiftshader|llvmpipe|softpipe|software|disabled/i.test(`${vendor} ${renderer}`);
+    const software = isSoftwareGl(`${vendor} ${renderer}`);
     try {
       (gl.getExtension("WEBGL_lose_context") as { loseContext: () => void } | null)?.loseContext();
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "diagnostics.probeWebGL");
       /* uvolnění zkušebního kontextu není nutné */
     }
     return { ok: true, api: gl2 ? "webgl2" : "webgl", vendor, renderer, software, reason: null };

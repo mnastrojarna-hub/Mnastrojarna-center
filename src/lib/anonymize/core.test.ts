@@ -51,12 +51,12 @@ const item = (id: string, str: string, x: number, y: number, size = 10, rot = 0)
 
 describe("skládání řádků", () => {
   it("po znacích rozsypaný řádek se složí a termín se najde", () => {
-    const letters = "STROJMETAL".split("").map((c, i) => item(`i${i}`, c, 100 + i * 5.2, 200));
+    const letters = "FIKTOMETAL".split("").map((c, i) => item(`i${i}`, c, 100 + i * 5.2, 200));
     const lines = buildLines([...letters, item("x", "Kreslil:", 100, 260)], 1, () => "title_block");
-    const l = lines.find((x) => x.text.startsWith("STROJ"))!;
-    expect(l.text).toBe("STROJMETAL");
+    const l = lines.find((x) => x.text.startsWith("FIKTO"))!;
+    expect(l.text).toBe("FIKTOMETAL");
     expect(l.spans).toHaveLength(10);
-    const t = makeTerm("Strojmetal", "crm")!;
+    const t = makeTerm("Fiktometal", "crm")!;
     expect(findTermRanges(l.text, t)).toEqual([{ start: 0, end: 10 }]);
     const parts = lineRangeToItems(l, 2, 5);
     expect(parts.map((p) => p.itemId)).toEqual(["i2", "i3", "i4"]);
@@ -66,7 +66,7 @@ describe("skládání řádků", () => {
     expect(lines.map((l) => l.text)).toEqual(["Kreslil: J. Novák", "12.3.2024"]);
   });
   it("podřetězec natočené položky dává natočený čtyřúhelník", () => {
-    const q = substringQuad(item("r", "STROJMETAL", 100, 200, 10, 90), 0, 5, 0);
+    const q = substringQuad(item("r", "FIKTOMETAL", 100, 200, 10, 90), 0, 5, 0);
     expect(Math.abs(q[2] - q[0])).toBeLessThan(1e-6); // směr textu svisle
   });
 });
@@ -145,7 +145,7 @@ describe("anonymní názvy", () => {
     expect(anonFilename({ drawingNumber: "x".repeat(200), ext: "pdf" }).filename.length).toBeLessThanOrEqual(84);
   });
   it("termín v čísle → review a náhradní název", () => {
-    const r = anonFilename({ drawingNumber: "STM-1234", ext: "pdf", jobNumber: "Z-2026-012", index: 2, terms: makeTerms(["STM"], "custom") });
+    const r = anonFilename({ drawingNumber: "FTM-1234", ext: "pdf", jobNumber: "Z-2026-012", index: 2, terms: makeTerms(["FTM"], "custom") });
     expect(r.review).toBeTruthy();
     expect(r.filename).toBe("Z-2026-012-V2.pdf");
   });
@@ -306,9 +306,9 @@ describe("pickShareFile (matice)", () => {
 
 describe("ověření přepisem", () => {
   it("Levenshtein ≤ 1 na tokenech ≥ 4", () => {
-    expect(levenshtein("strojmetal", "strojmetai")).toBe(1);
-    expect(lineHasToken("STR0JMETAL a.s.", ["strojmetal"])).toBe("strojmetal");
-    expect(lineHasToken("Hřídel vstupní", ["strojmetal"])).toBeNull();
+    expect(levenshtein("fiktometal", "fiktometai")).toBe(1);
+    expect(lineHasToken("FIKT0METAL a.s.", ["fiktometal"])).toBe("fiktometal");
+    expect(lineHasToken("Hřídel vstupní", ["fiktometal"])).toBeNull();
   });
   it("keep hodnoty přítomné (i s drobnou chybou přepisu)", () => {
     expect(keepPresent(["Číslo výkresu D-1234-01"], "D-1234-01")).toBe(true);
@@ -401,7 +401,7 @@ describe("pravidla nad stránkou bez diakritiky (CAD písma)", () => {
 
 describe("nastavení", () => {
   it("řádek ↔ nastavení, validace", async () => {
-    const s = settingsFromRow({ enabled: false, redact: { company: false }, extra_terms: [" STM ", "x", "STM"], max_dpi: 5000, fill_photo: "nonsense" });
+    const s = settingsFromRow({ enabled: false, redact: { company: false }, extra_terms: [" FTM ", "x", "FTM"], max_dpi: 5000, fill_photo: "nonsense" });
     expect(s.enabled).toBe(false);
     expect(s.redact.company).toBe(false);
     // výchozí jen název firmy („Nic víc") — ostatní skupiny vypnuté
@@ -411,7 +411,7 @@ describe("nastavení", () => {
       company: true, logo: false, person_drawn: false, person_checked: false, person_revisions: false, signature: false,
       path: false, contact: false, code: false, copyright_owner: false, copyright_whole: false, filename: false,
     });
-    expect(s.extraTerms).toEqual(["STM"]);
+    expect(s.extraTerms).toEqual(["FTM"]);
     expect(s.maxDpi).toBe(600);
     expect(s.fillPhoto).toBe("background");
     const r = settingsToRow({ ...DEFAULT_ANON_SETTINGS, dailyUsd: 12.345 });
@@ -427,8 +427,8 @@ describe("jen název firmy, nic jiného (28. 11.)", () => {
     const t = "Kalit 58 HRC · BOSCH Rexroth";
     const r = looseRange(t, "bosch rexroth")!;
     expect(t.slice(r[0], r[1])).toBe("BOSCH Rexroth");
-    expect(looseRange("Nitridace — Brisk Tábor a.s.", "BRISK TABOR")).not.toBeNull();
-    expect(looseRange("Materiál 42CrMo4", "Hitachi")).toBeNull();
+    expect(looseRange("Nitridace — Mustr Tábor a.s.", "MUSTR TABOR")).not.toBeNull();
+    expect(looseRange("Materiál 42CrMo4", "Nikachi")).toBeNull();
   });
   it("štít: logo z obrazu se ořízne o technický text, přes text celé → nezakryje se; textová oblast beze změny", async () => {
     const { shieldText } = await import("./regions");
@@ -448,12 +448,12 @@ describe("jen název firmy, nic jiného (28. 11.)", () => {
 describe("celý název firmy, ne jeho kus (28. 11.)", () => {
   it("rozšíří zásah na celý známý název a právní formu, technika zůstane", async () => {
     const { expandCompanyRange } = await import("./company-names");
-    const t = "Kalit 58 HRC · BRISK Tábor a.s.";
-    const s = t.indexOf("BRISK");
-    const [a, b] = expandCompanyRange(t, [s, s + 5], ["Brisk Tábor a.s."]);
-    expect(t.slice(a, b)).toBe("BRISK Tábor a.s.");
-    const u = "Bosch GmbH, Nitridace";
-    const [c, d] = expandCompanyRange(u, [0, 5], []);
-    expect(u.slice(c, d)).toBe("Bosch GmbH");
+    const t = "Kalit 58 HRC · MUSTR Tábor a.s.";
+    const s = t.indexOf("MUSTR");
+    const [a, b] = expandCompanyRange(t, [s, s + 5], ["Mustr Tábor a.s."]);
+    expect(t.slice(a, b)).toBe("MUSTR Tábor a.s.");
+    const u = "Vorsch GmbH, Nitridace";
+    const [c, d] = expandCompanyRange(u, [0, 6], []);
+    expect(u.slice(c, d)).toBe("Vorsch GmbH");
   });
 });

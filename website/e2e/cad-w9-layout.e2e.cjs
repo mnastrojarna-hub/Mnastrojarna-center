@@ -4,7 +4,7 @@
 // razítka poklepáním, úprava bloku (pruh Uložit), Ctrl+P = panel Tisk s náhledem, tisk PDF textem – velikost stránky A3
 // a délka čáry na papíře = délka v modelu × měřítko (rozbalení obsahu PDF v prohlížeči), EXPORT-PDF, PNG.
 // Spuštění (server na :3100): E2E_BASE=http://localhost:3100 node e2e/cad-w9-layout.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -20,13 +20,13 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   p.on('dialog', (d) => d.accept());
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 180000 });
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 120000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 120000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 5000 }).catch(() => false)) await c.click();
   await p.keyboard.press('Escape');
   await p.waitForTimeout(500);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const draft = (t) => p.evaluate((x) => window.mncad.draft(x), t);
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const draft = (t) => p.evaluate((x) => window.mcad.draft(x), t);
   // celý řádek do příkazového řádku (mezera v GUI = Enter, proto vyplnit a potvrdit)
   const cmd = async (text) => {
     await p.keyboard.press('Escape');

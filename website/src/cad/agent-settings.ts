@@ -4,14 +4,14 @@
  *
  *   nastavení [výpis]                          všechny klíče, hodnoty a možnosti
  *   nastavení <klíč>                           jeden klíč s možnostmi
- *   nastavení <klíč> <hodnota>                 změna (klíče jako window.mncad.setSettings nebo česky / anglicky / německy)
+ *   nastavení <klíč> <hodnota>                 změna (klíče jako window.mcad.setSettings nebo česky / anglicky / německy)
  *   nastavení <klíč> výchozí · nastavení výchozí    jeden klíč / vše na výchozí (Obnovit výchozí)
  *   nastavení export ["název.json"]            soubor nastavení jako tlačítko Export
  *   nastavení import "soubor.json"             načte přiložený soubor jako tlačítko Import
  *   nastavení zkratky                          klávesové zkratky (3D a skica)
  *   nastavení zkratka <příkaz> <klávesa> [přeřadit]   vlastní zkratka (Ctrl+Shift+B); výchozí | žádná
  *
- * Kontrola hodnot je jedna pro text i window.mncad.setSettings (agent-api.ts `applySettingsPatch`); neplatná hodnota = chyba
+ * Kontrola hodnot je jedna pro text i window.mcad.setSettings (agent-api.ts `applySettingsPatch`); neplatná hodnota = chyba
  * s možnostmi, nikdy tichá oprava. Rozbor je čistý (testovatelný), provedení v engine/ops/settings.ts.
  */
 import { tr } from "./i18n";
@@ -80,6 +80,8 @@ const KEY_WORDS: Record<AgentSettingsKey, string[]> = {
   edges: ["hrany", "stavhran", "kanten", "werkstuckkanten", "werkstueckkanten"],
   titleTemplate: ["razitko", "sablonarazitka", "druhrazitka", "titleblock", "schriftfeld", "schriftfeldvorlage"],
   titleTemplateDefault: ["hlavicka", "sablonahlavicky", "vychozihlavicka", "titletemplateheader", "kopfvorlage"],
+  familyAuto: ["prepisovatsoubory", "automatikasouboru", "automatikarodiny", "autofiles", "updatefiles", "dateienautomatisch"],
+  familyParts: ["prevzitzmenydilu", "automatikadilu", "autoparts", "teileautomatisch"],
   askWhereToSave: ["ptatse", "ptatseukladani", "dotaznaulozeni", "askonsave", "speicherortfragen", "nachfragen"],
   recentLimit: ["nedavne", "pocetnedavnych", "recent", "zuletzt", "zuletztgeoffnet"],
   theme: ["motiv", "motivaplikace", "barevnymotiv", "tmavyrezim", "theme", "colortheme", "colorscheme", "darkmode", "thema", "farbschema", "dunkelmodus"],
@@ -87,6 +89,8 @@ const KEY_WORDS: Record<AgentSettingsKey, string[]> = {
 
 /** popisek klíče = text volby v okně Nastavení (už přeložený) */
 const KEY_LABEL: Record<AgentSettingsKey, string> = {
+  familyAuto: "Přepisovat zastaralé soubory (STEP, PDF, DXF) samo",
+  familyParts: "Převzít změny dílů do sestavy samo",
   askWhereToSave: "Při ukládání a exportu se zeptat na místo a název souboru",
   meshQuality: "Kvalita sítě (přesnost zobrazení)",
   units: "Délkové jednotky",
@@ -135,7 +139,7 @@ const VALUE_WORDS: Partial<Record<AgentSettingsKey, Record<string, string | numb
   units: { mm: "mm", milimetry: "mm", millimeter: "mm", millimetre: "mm", metric: "mm", metricky: "mm", inch: "inch", in: "inch", palce: "inch", palec: "inch", inches: "inch", zoll: "inch", imperial: "inch" },
   meshQuality: { draft: "draft", hruba: "draft", hrube: "draft", coarse: "draft", grob: "draft", normal: "normal", normalni: "normal", stredni: "normal", fine: "fine", jemna: "fine", jemne: "fine", fein: "fine" },
   display: { shadededges: "shadedEdges", hrany: "shadedEdges", shrany: "shadedEdges", stinovanyshranami: "shadedEdges", edges: "shadedEdges", kanten: "shadedEdges", shaded: "shaded", stinovany: "shaded", schattiert: "shaded", wireframe: "wireframe", dratovy: "wireframe", drahtmodell: "wireframe", hiddenline: "hiddenLine", skryte: "hiddenLine", skrytehrany: "hiddenLine", hidden: "hiddenLine", verdeckt: "hiddenLine", xray: "xray", pruhledny: "xray", rentgen: "xray", transparent: "xray", rontgen: "xray" },
-  bg: { blue: "blue", modry: "blue", modre: "blue", modrosedy: "blue", blau: "blue", light: "light", svetly: "light", svetle: "light", hell: "light", dark: "dark", tmavy: "dark", grafit: "dark", dunkel: "dark", white: "white", bily: "white", bile: "white", tisk: "white", weiss: "white", weis: "white" },
+  bg: { auto: "auto", podlemotivu: "auto", motiv: "auto", theme: "auto", motiv3d: "auto", blue: "blue", modry: "blue", modre: "blue", modrosedy: "blue", blau: "blue", light: "light", svetly: "light", svetle: "light", hell: "light", dark: "dark", tmavy: "dark", grafit: "dark", dunkel: "dark", white: "white", bily: "white", bile: "white", tisk: "white", weiss: "white", weis: "white" },
   edgeWidth: { "1": 1, tenke: 1, thin: 1, dunn: 1, duenn: 1, "2": 2, silne: 2, thick: 2, dick: 2 },
   mouse: { zw3d: "zw3d", solidworks: "solidworks", sw: "solidworks", inventor: "solidworks", simple: "simple", jednoduche: "simple", touchpad: "simple", einfach: "simple" },
   leftDrag: { window: "window", okno: "window", vyber: "window", vyberoknem: "window", fenster: "window", auswahl: "window", orbit: "orbit", otaceni: "orbit", otacet: "orbit", drehen: "orbit", rotate: "orbit" },
@@ -263,7 +267,7 @@ function shortcutId(words: string[]): string {
 /* ───────────────────────── import souboru nastavení ───────────────────────── */
 /**
  * Soubor nastavení (tlačítko Import v okně Nastavení, `nastavení import "x.json"`) – vlna 24, kolo 6 (R4O2-7): každá hodnota
- * ze souboru projde TOUTÉŽ kontrolou jako `nastavení <klíč> <hodnota>` a window.mncad.setSettings (`applySettingsPatch`), zkratky
+ * ze souboru projde TOUTÉŽ kontrolou jako `nastavení <klíč> <hodnota>` a window.mcad.setSettings (`applySettingsPatch`), zkratky
  * stejnou kontrolou jako `nastavení zkratka` (pevně obsazené Ctrl+Z / S / O / K / L / Y / „,“, klávesa jiného příkazu téže
  * skupiny, neznámá klávesa). Neplatná hodnota = chyba s výčtem všech nálezů a nic se nezmění – dřív se záporný krok mřížky
  * tiše přepsal na 0 a vyhrazené / kolizní zkratky se přijaly. Výsledek je celé nastavení ze souboru (chybějící klíče = výchozí,
@@ -280,7 +284,7 @@ export function importSettingsChecked(json: string, cur: Settings, file = ""): {
   }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(tr("nastavení import „{0}“: {1}", file, tr("Soubor není nastavení Mnástrojárna CAD.")));
   const errs: string[] = [];
-  let next = { ...imp, titleTemplates: imp.titleTemplates ?? cur.titleTemplates } as Settings;
+  let next = { ...imp, titleTemplates: imp.titleTemplates ?? cur.titleTemplates, dimLooks: imp.dimLooks ?? cur.dimLooks, dimLookDefault: imp.dimLooks ? imp.dimLookDefault : cur.dimLookDefault } as Settings;
   // hodnota ze souboru, ne ta, kterou importSettings už „opravil“ (gridStep −5 → 0)
   for (const k of KEYS) {
     if (!(k in raw) && !(k in imp)) continue;
@@ -342,7 +346,7 @@ export function parseSettingsCommand(tokens: string[]): SettingsCmd | null {
     return { kind: "settings", op: "export", ...(rest[1] ? { name: rest[1] } : {}) };
   }
   if (IMPORT.has(f1)) {
-    if (rest.length !== 2) throw new Error(tr("nastavení import potřebuje přiložený soubor: nastavení import \"nastaveni.json\" (konzole → Připojit soubor…, window.mncad.attach, CLI --files)"));
+    if (rest.length !== 2) throw new Error(tr("nastavení import potřebuje přiložený soubor: nastavení import \"nastaveni.json\" (konzole → Připojit soubor…, window.mcad.attach, CLI --files)"));
     return { kind: "settings", op: "import", file: rest[1] };
   }
   if (SHORTCUTS.has(f1) && rest.length === 1) return { kind: "settings", op: "shortcuts" };
@@ -403,7 +407,7 @@ export function settingsStep(cmd: SettingsCmd, cur: Settings, importText?: strin
         return { next, changed: [cmd.key], log: [tr("✓ nastavení {0} = {1} (výchozí) · {2}", cmd.key, shown(v), tr(KEY_LABEL[cmd.key]))] };
       }
       // jako Obnovit výchozí + OK; uložené šablony hlavičky (panel Razítko) zůstanou – nejsou volbou okna
-      const next: Settings = { ...DEFAULT_SETTINGS, shortcuts: withDefaultShortcuts(), titleTemplates: cur.titleTemplates, titleTemplateDefault: undefined };
+      const next: Settings = { ...DEFAULT_SETTINGS, shortcuts: withDefaultShortcuts(), titleTemplates: cur.titleTemplates, titleTemplateDefault: undefined, dimLooks: cur.dimLooks, dimLookDefault: undefined };
       const changed = KEYS.filter((k) => JSON.stringify((cur as Record<string, unknown>)[k]) !== JSON.stringify((next as Record<string, unknown>)[k]));
       const keys = Object.keys(next.shortcuts).filter((id) => shortcutOf(cur.shortcuts, id) !== next.shortcuts[id]).length;
       return { next, changed, log: [tr("✓ nastavení obnoveno na výchozí: změněno {0} klíčů{1}, zkratek {2}; uložené šablony hlavičky zůstávají", changed.length, changed.length ? ` (${changed.join(", ")})` : "", keys)] };
@@ -414,7 +418,7 @@ export function settingsStep(cmd: SettingsCmd, cur: Settings, importText?: strin
     }
     case "import": {
       if (importText === undefined) throw new Error(tr("nastavení import: soubor „{0}“ nelze přečíst", cmd.file));
-      // hodnoty ze souboru projdou stejnou kontrolou jako text a window.mncad.setSettings – neplatná = chyba, nic se nezmění
+      // hodnoty ze souboru projdou stejnou kontrolou jako text a window.mcad.setSettings – neplatná = chyba, nic se nezmění
       const { next, changed } = importSettingsChecked(importText, cur, cmd.file);
       return { next, changed, log: [tr("✓ nastavení načteno ze souboru „{0}“: změněno {1} klíčů{2}", cmd.file, changed.length, changed.length ? ` (${changed.join(", ")})` : "")] };
     }

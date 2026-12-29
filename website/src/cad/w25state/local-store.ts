@@ -7,6 +7,7 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const PHP_OK = spawnSync("php", ["-v"], { stdio: "ignore" }).status === 0;
 const SHARE = path.resolve(__dirname, "../../../public/cad/share");
@@ -37,7 +38,8 @@ export async function localStore(o: { /** vlna 25 kolo 6: false = web bez strán
   for (let i = 0; i < 200; i++) {
     try {
       if ((await fetch(`${base}?ping`)).ok) return { base, stop };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "local-store.localStore");
       /* ještě neběží */
     }
     await new Promise((r) => setTimeout(r, 50));

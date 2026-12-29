@@ -22,7 +22,7 @@ const log = (s) => process.stderr.write(`[${((Date.now() - t00) / 1000).toFixed(
   await p.goto(CAD, { waitUntil: 'networkidle', timeout: 300000 });
   const c0 = p.getByText('Pokračovat v práci');
   if (await c0.isVisible({ timeout: 6000 }).catch(() => false)) await c0.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 300000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 300000 });
   await p.waitForTimeout(1500);
   // úvodní obrazovka (čistý prohlížeč): Začít › Nový díl
   const start = p.getByRole('heading', { name: 'Začít' });
@@ -30,9 +30,9 @@ const log = (s) => process.stderr.write(`[${((Date.now() - t00) / 1000).toFixed(
     await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => (x.textContent || '').includes('Prázdný díl:'))?.click());
     await p.waitForTimeout(800);
   }
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const status = () => p.evaluate(() => window.mncad.status());
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const status = () => p.evaluate(() => window.mcad.status());
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
 
   // ---------- 1) průvodce z pásu karet ----------
   log('průvodce');
@@ -71,7 +71,7 @@ const log = (s) => process.stderr.write(`[${((Date.now() - t00) / 1000).toFixed(
   ok((await cell('L0').inputValue()) === '45', 'po přepnutí druhu zůstanou zadané hodnoty');
   await p.locator('[data-spring-create] button').click();
   await wiz.waitFor({ state: 'detached', timeout: 20000 }).catch(() => {});
-  await p.waitForFunction(() => window.mncad.getDocument().features.some((f) => f.ext === 'spring.compression'), null, { timeout: 60000 });
+  await p.waitForFunction(() => window.mcad.getDocument().features.some((f) => f.ext === 'spring.compression'), null, { timeout: 60000 });
   let st = await status();
   for (let k = 0; k < 60 && !/Rozměry: 20 × 20 × 45 mm/.test(st); k++) {
     await p.waitForTimeout(1500);
@@ -80,7 +80,7 @@ const log = (s) => process.stderr.write(`[${((Date.now() - t00) / 1000).toFixed(
   ok(/Rozměry: 20 × 20 × 45 mm \(X -10…10, Y -10…10, Z 0…45\)/.test(st), 'těleso měří De × De × L0 a leží mezi rovinami 0 a L0');
   ok(/Geometrie: platná/.test(st), 'těleso pružiny je platné');
   ok(/tlačná d 2,5 · De 20 · L0 45 · n 7 · R 10,608 N\/mm · Ln 22,5 mm/.test(st), 'stav: řádek pružiny se souhrnem výpočtu');
-  const meas = await p.evaluate(() => window.mncad.measure('plochy rovinné'));
+  const meas = await p.evaluate(() => window.mcad.measure('plochy rovinné'));
   ok(meas.lines.join('\n').length > 0, 'měření rovinných ploch (broušené konce) proběhlo');
 
   // ---------- 2) úprava v historii = stejná tabulka ----------
@@ -131,7 +131,7 @@ const log = (s) => process.stderr.write(`[${((Date.now() - t00) / 1000).toFixed(
   await p.locator('[data-spring-wizard]').waitFor({ timeout: 30000 });
   await p.locator('[data-spring-target="this"]').click();
   await p.locator('[data-spring-create] button').click();
-  await p.waitForFunction(() => window.mncad.getDocument().features.some((f) => f.ext === 'spring.compression'), null, { timeout: 60000 });
+  await p.waitForFunction(() => window.mcad.getDocument().features.some((f) => f.ext === 'spring.compression'), null, { timeout: 60000 });
   const added = (await doc()).features.find((x) => x.ext === 'spring.compression');
   ok(added.data.mode === 'add', `pružina do dílu s tělesem: operace přidat (${added.data.mode})`);
   await p.waitForTimeout(1500);
@@ -218,7 +218,7 @@ const log = (s) => process.stderr.write(`[${((Date.now() - t00) / 1000).toFixed(
   let ds = '';
   for (let k = 0; k < 80 && !/Tabulka pružiny/.test(ds); k++) {
     await p.waitForTimeout(2500);
-    ds = await p.evaluate(() => window.mncad.drawingStatus().catch((e) => String(e)));
+    ds = await p.evaluate(() => window.mcad.drawingStatus().catch((e) => String(e)));
   }
   ok(/Tabulka pružiny: 1× nad razítkem \(EN ISO 2162-2\)/.test(ds), `výkres tabulka pružiny ano → tabulka nad razítkem (${(ds.match(/Tabulka pružiny[^\n]*/) || [''])[0]})`);
   const svg = await p.evaluate(() => (document.querySelector('[data-drawing-sheet] svg, svg[data-sheet]') || {}).outerHTML || '');

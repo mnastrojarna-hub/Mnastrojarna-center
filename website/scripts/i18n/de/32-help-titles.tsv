@@ -27,8 +27,8 @@ Příklad – tažná pružina upínky a sloupec talířových pružin	Beispiel 
 Příklad – příruba DN50 (6 řádků)	Beispiel – Flansch DN50 (6 Zeilen)
 Příklad – sedlo pružiny (ploché dno) a závit s vrtákem z výkresu	Beispiel – Federsitz (flacher Grund) und Gewinde mit dem Bohrer aus der Zeichnung
 Příklad – deska s drážkou a zahloubenými dírami	Beispiel – Platte mit Nut und Senkbohrungen
-2D výkres (2D CAD jako AutoCAD) – 2d …, window.mncad.draft()	2D-Zeichnung (2D-CAD wie AutoCAD) – 2d …, window.mncad.draft()
-JSON (formát .mncad) – přístup ke všemu	JSON (Format .mncad) – Zugriff auf alles
+2D výkres (2D CAD jako AutoCAD) – 2d …, window.mcad.draft()	2D-Zeichnung (2D-CAD wie AutoCAD) – 2d …, window.mcad.draft()
+JSON (formát .mcad) – přístup ke všemu	JSON (Format .mcad) – Zugriff auf alles
 Výstupy z konzole bez dialogů – uložit, export, výkres, sdílet	Ausgaben aus der Konsole ohne Dialoge – speichern, exportieren, Zeichnung, freigeben
 Prohlížeč ovládaný automatizací – žádná systémová okna	Per Automatisierung gesteuerter Browser – keine Systemdialoge
 Dokument → textový skript, kontrola tam a zpět	Dokument → Textskript, Hin- und Rückprüfung
@@ -58,7 +58,7 @@ Stav prvku: ✓ / ⚠ / ✗ – co znamená	Feature-Status: ✓ / ⚠ / ✗ – 
 Závity – jak je zadat správně	Gewinde – wie man sie richtig eingibt
 Zpětná vazba a doporučený postup pro agenta	Rückmeldung und empfohlenes Vorgehen für einen Agenten
 Omezení	Einschränkungen
-Jeden engine v prohlížeči i bez něj (CLI mncad, HTTP mncad serve)	Eine Engine im Browser und ohne ihn (CLI mncad, HTTP mncad serve)
+Jeden engine v prohlížeči i bez něj (CLI mcad, HTTP mcad serve)	Eine Engine im Browser und ohne ihn (CLI mcad, HTTP mcad serve)
 Výstupy textem – soubory, PDF všech listů, base64, odkazy (aplikace, CLI, HTTP)	Ausgaben per Text – Dateien, PDF aller Blätter, base64, Links (App, CLI, HTTP)
 Kontrola modelu, porovnání s referencí a třídy kolizí (kontrola, porovnat, kolize)	Modellprüfung, Vergleich mit einer Referenz und Kollisionsklassen (prüfen, vergleichen, kollision)
 1. Co je Mnástrojárna CAD	1. Was Mnástrojárna CAD ist
@@ -87,3 +87,7 @@ Kontrola modelu, porovnání s referencí a třídy kolizí (kontrola, porovnat,
 24. Vaše data a soukromí	24. Ihre Daten und Datenschutz
 25. Slovníček pojmů	25. Glossar
 26. Historie verzí	26. Versionsgeschichte
+Technické podmínky dílu a sestavy (podmínka …)	Technische Vorschriften für Teil und Baugruppe (vorschrift …)
+Kontrola vyrobitelnosti dílu (vyrobitelnost …)	Fertigbarkeitsprüfung eines Teils (fertigbarkeit …)
+Rozviny stáčených tvarů a ploch (rozvin …, EN develop …, DE abwickeln …)	Abwicklungen gerollter Formen und Flächen (abwickeln …, CS rozvin …, EN develop …)
+Celý projekt v jednom ZIPu	Ganzes Projekt in einer ZIP-Datei

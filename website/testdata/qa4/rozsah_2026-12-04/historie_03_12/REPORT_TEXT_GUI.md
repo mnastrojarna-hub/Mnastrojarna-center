@@ -65,7 +65,7 @@ Z desky 80 × 40 × 10 mm vytvořte horní pohled 1:1, celkové kóty a výrobn�
 
 Deska 80 × 60 × 20 mm, průchozí díra Ø10 na [40, 30, 20]. Textem použijte `smrštění 2`, myší **Nástroje → Formařské nástroje → Smrštění → PE-HD 2 % → Použít**. Oběma cestami vzroste objem z 94,429 na 100,209 cm³ a obálka na 81,6 × 61,2 × 20,4 mm. Funkce Měřit díry najde F7, Ø10,2, skrz, na [40,8, 30,6, 20,4]. Ve stejné přesné kontrole přijde `check.hole-missing` pro prvek „Díra 1“.
 
-**Akceptace opravy.** Po transformaci stále přiřadit nalezenou válcovou plochu k původní díře. Přesná kontrola, seznam děr a poloha musí souhlasit. [Text](beh/58_smrs_pred.json) · [po aplikaci myší](beh/71_smrs_overeni.json) · [nativní model](mys/GUI_smrsteni.mncad)
+**Akceptace opravy.** Po transformaci stále přiřadit nalezenou válcovou plochu k původní díře. Přesná kontrola, seznam děr a poloha musí souhlasit. [Text](beh/58_smrs_pred.json) · [po aplikaci myší](beh/71_smrs_overeni.json) · [nativní model](mys/GUI_smrsteni.mcad)
 
 ### TXT-10 · P2 · Uzavření ploch vytvoří platné těleso, ale historie hlásí nulový účinek
 

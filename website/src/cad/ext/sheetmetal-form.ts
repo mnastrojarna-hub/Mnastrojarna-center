@@ -22,6 +22,7 @@ import type { Seg } from "../sketch";
 import { registerExt, type ExtBuildCtx, type ExtParam, type Shape } from "./registry";
 import { baseFeatureIndex, sheetParamsAt } from "./sheetmetal-flat";
 import { CROSS_BREAK_EXT, FORM_EXT, formDims, formPoints, formSection, formToolLabel, halfShell, lipOf, pointOnPlane, refOffsetPoint, repeatPoints, sketchChains, tangentAt, toolAxes, type FormSection, type FormTool } from "./sheetmetal-form-geom";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Rep = typeof R;
 let repP: Promise<Rep> | null = null;
@@ -45,7 +46,8 @@ const vol = async (s: Shape) => {
   const r = await rep();
   try {
     return r.measureVolume(s);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "sheetmetal-form.vol");
     return 0;
   }
 };
@@ -90,7 +92,8 @@ export async function formFace(ctx: ExtBuildCtx, d: Data, probePoint?: (o: Vec3,
       const p = pointOnPlane(probe, c.o, c.n);
       try {
         return r.measureDistanceBetween(c.face, r.makeVertex(p)) < 1e-3;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "sheetmetal-form.hit");
         return false;
       }
     });

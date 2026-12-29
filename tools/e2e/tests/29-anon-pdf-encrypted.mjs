@@ -21,7 +21,7 @@ const FAKE = process.env.ANON_FAKE_DIR || "";
 const STAMP = Date.now().toString(36).toUpperCase();
 const NUMBER = `Z-E2E-ANONENC29-${STAMP}`;
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "anon-enc-"));
-const LEAK = /strojmetal|dvo[rř][aá]k|jdvorak|777 ?123 ?456/i;
+const LEAK = /fiktometal|dvo[rř][aá]k|jdvorak|677 ?123 ?456/i;
 const PASSWORD_TEXT = "PDF je zaheslované — bez hesla k otevření ho nejde přečíst. Požádej o soubor bez hesla.";
 const LIE = /poškozené nebo zaheslované|Požádej o nový soubor/;
 
@@ -41,7 +41,7 @@ async function plainPdf() {
   const tbx = W - 540, tby = 20;
   p.drawRectangle({ x: tbx, y: tby, width: 520, height: 170, borderColor: rgb(0, 0, 0), borderWidth: 1 });
   const t = (s, x, y, size = 8, f = helv) => p.drawText(s, { x, y, size, font: f, color: rgb(0, 0, 0) });
-  t("STROJMETAL a.s.", tbx + 50, tby + 150, 12, bold);
+  t("FIKTOMETAL a.s.", tbx + 50, tby + 150, 12, bold);
   t("Kreslil:", tbx + 5, tby + 122, 7); t("Ing. Jan Dvorak", tbx + 50, tby + 122);
   t("Material:", tbx + 265, tby + 92, 7); t("1.4301", tbx + 305, tby + 92);
   t("Cislo vykresu:", tbx + 5, tby + 30, 7); t(`D-${STAMP}`, tbx + 135, tby + 28, 14, bold);
@@ -72,7 +72,7 @@ function cleanup() {
 cleanup();
 
 const salesId = sql(`select id from profiles where email='${USERS.obchod.email}'`);
-const customerId = sql(`insert into customers (name, email, contact_person, owner_id) values ('E2E-ANONENC29 ${STAMP} Strojmetal a.s.', 'jan.dvorak@strojmetal.cz', 'Ing. Jan Dvořák', '${salesId}') returning id`).split("\n")[0];
+const customerId = sql(`insert into customers (name, email, contact_person, owner_id) values ('E2E-ANONENC29 ${STAMP} Fiktometal a.s.', 'jan.dvorak@fiktometal.test', 'Ing. Jan Dvořák', '${salesId}') returning id`).split("\n")[0];
 const jobId = sql(`insert into orders (number, title, source, status, owner_id, customer_id) values ('${NUMBER}', 'Poptávka — šifrovaná PDF (E2E)', 'manual', 'poptavka', '${salesId}', '${customerId}') returning id`).split("\n")[0];
 for (const f of FILES) { f.fp = path.join(DIR, f.name); fs.writeFileSync(f.fp, f.data); }
 const faulty = FILES.find((f) => f.fault);

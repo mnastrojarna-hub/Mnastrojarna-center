@@ -4,6 +4,7 @@
 import { hexRgb } from "../colors";
 import type { DraftColor, DraftEntity, DraftLw, TextHAlign, TextVAlign, Vec2 } from "../model";
 import { snapLineweight } from "../model";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 export const rad = (d: number) => (d * Math.PI) / 180;
 export const deg = (r: number) => (r * 180) / Math.PI;
@@ -89,7 +90,9 @@ export function chunks(s: string, n = 240): string[] {
 }
 
 /** název XDATA aplikace pro vlastní údaje Mnástrojárna CAD (id entity, údaje bez obdoby v DXF) */
-export const MNCAD_APP = "MNCAD";
+export const MCAD_APP = "MCAD";
+/** aplikace v XDATA – i soubory z doby, kdy se program jmenoval MNCAD */
+export const isMcadApp = (name: string): boolean => /^MN?CAD$/i.test(name);
 
 /** obsah MTEXT bez formátovacích kódů (náhrada MTEXT → TEXT pro R12 a hledání) */
 export function mtextPlain(s: string): string[] {
@@ -111,7 +114,8 @@ export function cp1250Map(): Map<number, number> {
       const ch = dec.decode(new Uint8Array([b]));
       if (ch && ch !== "\ufffd") cp1250.set(ch.charCodeAt(0), b);
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "common.cp1250Map");
     /* bez dekodéru – vše mimo ASCII jako \U+ */
   }
   return cp1250;

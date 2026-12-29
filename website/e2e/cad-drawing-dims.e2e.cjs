@@ -3,7 +3,7 @@
 // uložení do dokumentu a znovuotevření výkresu, export DXF / PDF / DWG s novými kótami, asociativita po změně modelu
 // (kóta sleduje průměr díry a délku hrany, zmizelá geometrie se označí ⚠), přejmenování listu přímo na záložce (bez window.prompt).
 // Spuštění: E2E_BASE=http://localhost:3202 node e2e/cad-drawing-dims.e2e.cjs <složka>   (výchozí server :3100)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
@@ -25,8 +25,8 @@ const near = (a, b, e = 0.06) => Math.abs(a - b) <= e;
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(CAD, { waitUntil: 'networkidle', timeout: 240000 }); await start(p);
 
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const sheetTexts = () => p.evaluate(() => [...document.querySelectorAll('[data-sheet] > div svg text')].map((t) => t.textContent));
   const hoverText = () => p.evaluate(() => document.querySelector('[data-dim-hover]')?.textContent || '');
   const waitText = (s) => p.waitForFunction((s) => [...document.querySelectorAll('[data-sheet] > div svg text')].some((t) => t.textContent === s), s, { timeout: 15000 }).then(() => true, () => false);

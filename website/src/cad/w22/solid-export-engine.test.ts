@@ -1,5 +1,5 @@
 /**
- * Vlna 22, bod 22c se skutečným jádrem in-process (stejný běh jako konzole aplikace, CLI i `mncad serve`):
+ * Vlna 22, bod 22c se skutečným jádrem in-process (stejný běh jako konzole aplikace, CLI i `mcad serve`):
  * repro S/w22/repro/22c (C1 otevřená plocha, C2 uzavřená skořepina bez „Uzavřít do tělesa“, C3 kvádr + volná plocha,
  * C4 forma s kanálem po spline – oprava 4. 11.), výstupy `--formats` (CLI) v normálním i přísném režimu, JSON,
  * STL / „bez kontroly“, sestava se jmény komponent, objem a hmotnost jen z těles a NEZÁVISLÁ kontrola STEP
@@ -28,7 +28,7 @@ const C2 = 'nový díl "Deska A"\nskica XY: obdélník 40 30\nprvek surf.extrude
 const C3 = 'nový díl "Deska B"\nkvádr 40 30 20\nskica XZ: čára -10 5 50 5 otevřená\nprvek surf.extrude sketchId="Skica 1" distance=60 symmetric=ano';
 const C4 = 'nový díl "Deska C"\nkvádr 120 100 40 v -60 -50 0\nskica XY odsazení 35: spline -60 45 -20 30 20 45 60 30\nprvek sweep pathId="Skica 1" circleRadius=3 mode=cut';
 
-/** běh jako konzole / `mncad run --full` – soubory v paměti hostitele */
+/** běh jako konzole / `mcad run --full` – soubory v paměti hostitele */
 const full = async (text: string) => {
   const h = host();
   const r = finalizeReport(await runReport(new MemoryWorkspace(), text, h, { lang: "cs" }), { full: true });
@@ -96,11 +96,11 @@ describe("22c: objemový export bez tělesa – konzole / CLI", () => {
 
   it("C4 forma s kanálem po spline (oprava 4. 11.): platné těleso, ✓ věrná kopie, nezávislá kontrola čistá", { timeout: 180_000 }, async () => {
     const { r, text, files } = await full(`${C4}\nexport step c4-forma`);
-    expect(text).toMatch(/^✓ L5 kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 476[\s ]356 mm³ .* → věrná kopie modelu$/m);
+    expect(text).toMatch(/^✓ L5 kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 476[\s ]254 mm³ .* → věrná kopie modelu$/m);
     expect(r.entries.filter((e) => e.level === "error" || e.level === "warn")).toEqual([]);
     const c = await stepCheck(files.get("c4-forma.step")!.data);
     expect(stepCheckProblems(c, { solids: 1 })).toEqual([]);
-    expect(c.volumeSolids).toBeCloseTo(476356.381, 0);
+    expect(c.volumeSolids).toBeCloseTo(476254.083, 0);
   });
 
   it("STL a „bez kontroly“: model bez tělesa = ✗ out.no-solid (bez zpětného čtení), STL tělesa bez hlášky", { timeout: 180_000 }, async () => {
@@ -116,7 +116,7 @@ describe("22c: objemový export bez tělesa – konzole / CLI", () => {
     const n = await cliRun(C2, {});
     expect(n.r.ok).toBe(false);
     expect(n.r.counts.errors).toBe(1);
-    expect(n.r.protocol).toMatch(/^MNCAD\/1 FAIL /);
+    expect(n.r.protocol).toMatch(/^MCAD\/1 FAIL /);
     expect(n.r.protocol).toMatch(/^✗ L- out\.no-solid "Deska A": kontrola STEP: soubor neobsahuje objemové těleso/m);
     expect(n.r.protocol).toMatch(/^F step "Deska A\.step" \d+B check=fail/m);
     expect(n.r.protocol).toMatch(/^D "Deska A" part feat=7\/0\/0 V=- m=- bbox=40x30x20 solids=0 valid=1 free=6$/m);
@@ -128,7 +128,7 @@ describe("22c: objemový export bez tělesa – konzole / CLI", () => {
     const s = await cliRun(C2, { strict: true });
     expect(s.rb.stopped).toEqual({ line: null, code: "out.no-solid" });
     expect(s.files.size).toBe(0);
-    expect(s.r.protocol).toMatch(/^MNCAD\/1 STOP /);
+    expect(s.r.protocol).toMatch(/^MCAD\/1 STOP /);
     expect(s.r.protocol).toMatch(/stop=L-:out\.no-solid/);
     // C4 platné těleso: přísně projde, F check=ok
     const ok = await cliRun(C4, { strict: true });

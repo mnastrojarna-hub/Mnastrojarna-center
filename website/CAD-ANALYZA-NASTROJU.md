@@ -7,7 +7,7 @@ Stav podle kódu v `website/src` (listopad 2026). Rozhoduje kód, ne dokumentace
 ## 1. Shrnutí
 
 - Program má **10 karet pásu** (`cad-app.tsx:2530`): Tvorba / Sestava (podle druhu dokumentu), Plochy, Plech, Svařence, Skica (jen při otevřené skice), Nástroje, Zobrazení, Výkres, Data. Dohromady jde o cca **210 tlačítek**: Skica 64 položek (19 kreslicích, 16 úprav, 13 vazeb, kóta, 4 nástroje, 11 přepínačů uchopení), Tvorba 34 vestavěných + 15 rozšiřujících, Plochy 19, Plech 12, Svařence 10, Nástroje 11, Zobrazení 19, Výkres 1 (+ 7 nástrojů ve výkresovém prostředí), Data 9 (s 19 položkami nabídek), Sestava 18. **59 prvků rozšíření** vzniká z registru (`ext/registry.ts:94`), jejich formulář se generuje automaticky z `params`.
-- Hlavní způsoby zadání: (1) **klik v 3D** s filtrem výběru a uchopením na hranách (`viewport.tsx:633–760`), (2) **číselná pole** s výrazy a vazbou na proměnné (`props.tsx:60`), (3) **referenční pole** bod / směr / rovina / osa / ukončení s nabídkou pravého tlačítka, psaním souřadnic a výběrem ze seznamu (`ref-field.tsx:76`), (4) **číselné zadání u kurzoru** ve skice s Tab/Enter (`sketcher.tsx:1959`), (5) **textové příkazy a JSON** v konzoli, paletě a přes `window.mncad` (`agent.ts:208`, `cad-app.tsx:713`), (6) **paleta příkazů** Ctrl+K s fuzzy hledáním přes všechna tlačítka (`cad-app.tsx:2645`), (7) **popisky F1/E2/V3 a P1/O** pro agenty a dotyk (`viewport.tsx:196`, `sketcher.tsx:744`).
+- Hlavní způsoby zadání: (1) **klik v 3D** s filtrem výběru a uchopením na hranách (`viewport.tsx:633–760`), (2) **číselná pole** s výrazy a vazbou na proměnné (`props.tsx:60`), (3) **referenční pole** bod / směr / rovina / osa / ukončení s nabídkou pravého tlačítka, psaním souřadnic a výběrem ze seznamu (`ref-field.tsx:76`), (4) **číselné zadání u kurzoru** ve skice s Tab/Enter (`sketcher.tsx:1959`), (5) **textové příkazy a JSON** v konzoli, paletě a přes `window.mcad` (`agent.ts:208`, `cad-app.tsx:713`), (6) **paleta příkazů** Ctrl+K s fuzzy hledáním přes všechna tlačítka (`cad-app.tsx:2645`), (7) **popisky F1/E2/V3 a P1/O** pro agenty a dotyk (`viewport.tsx:196`, `sketcher.tsx:744`).
 - **Nejsilnější místa:** referenční vrstva (14 voleb bodu, 8 směrů, 12 rovin, 10 os, 8 ukončení – `refs.ts`), vysunutí / díra / zaoblení / sražení / pole / tažení / šablonování s plnými formuláři 5. vlny, skicář s číselným zadáním u kurzoru pro každý nástroj (`sketch-tools.ts:615`) a textové rozhraní s pravidly výběru hran/ploch (`agent.ts:597`).
 - **Slabá místa:** (a) textové příkazy pokrývají jen 25 příkazů; 59 prvků rozšíření, přímé úpravy, pomocná geometrie, transformace a celé sestavy/výkresy jdou textem jen přes JSON; (b) tři typy prvků pro více těles (`combine`, `splitBodies`, `copyBody`) nemají vůbec žádné tlačítko ani formulář; (c) několik dialogů používá `window.prompt` (odsazené roviny skici, hodnoty v nabídce bodu, název listu); (d) nejednotné zadání plochy/hrany u prvků rozšíření a přímých úprav – jen klik v modelu, bez „Vybrat ze seznamu“ a bez odkazů s otiskem; (e) skica nemá textový příkaz pro vazby, kóty a oblouky; (f) vazby sestav jen klikem na plochy, bez výběru z nabídky komponent; (g) výkresové kóty jen 2 body + umístění, bez výběru hrany/kružnice.
 
@@ -34,13 +34,13 @@ Stav podle kódu v `website/src` (listopad 2026). Rozhoduje kód, ne dokumentace
 | **Zadání hodnoty u kurzoru (AskBox)** | Malý box u kurzoru pro hodnotu kóty, poloměr zaoblení rohu, počet kusů pole; přijímá výrazy (`evalExpr`), Enter/Esc. | `sketcher.tsx:2857` |
 | **Výzva (prompt line)** | Řádek příkazů v patičce 3D okna popisuje očekávaný krok (co vybrat, Enter/Esc); ve skice modrý štítek vpravo dole s textem podle nástroje a kroku. | `cad-app.tsx:2544`, `sketcher.tsx:2671` (promptFor) |
 | **Textové příkazy** | Konzole (Ctrl+Shift+K): řádkové příkazy česky/anglicky nebo JSON (celý dokument / pole prvků / jeden prvek); Ctrl+Enter provede; protokol ✓/⚠/✗ + textový stav. Pravidla pro výběr hran: vše, horní, spodní, ±X/Y/Z, svislé, vodorovné, kruhové, rovné, poloměr N, delší/kratší N; ploch: ±X/Y/Z, horní, spodní, boční, válcové, rovinné, největší. Podrobně oddíl 3.12. | `agent.ts:208` (parser), `:468` (entity), `:529` (JSON), `:597`/`:616` (pravidla), `:726` (AGENT_COMMANDS), `cad-app.tsx:408` (vykonání), `agent-console.tsx:30` |
-| **JSON** | Formát `.mncad`; `sketchId`/`featureId` může být `$last`; `mode` se doplní (`$auto`); id/název se dogenerují; jednořádkový JSON lze míchat s textovými příkazy. Přístup ke **všem 36 typům prvků** včetně `ext` a sestav. Podrobně oddíl 3.14. | `agent.ts:548` (normalizeFeatures), `:223` (JSON na řádku), `cad-app.tsx:420` (prepare) |
-| **JavaScript API** | `window.mncad` – podrobně oddíl 3.13. | `cad-app.tsx:713–745`, `agent.ts:756` |
+| **JSON** | Formát `.mcad`; `sketchId`/`featureId` může být `$last`; `mode` se doplní (`$auto`); id/název se dogenerují; jednořádkový JSON lze míchat s textovými příkazy. Přístup ke **všem 36 typům prvků** včetně `ext` a sestav. Podrobně oddíl 3.14. | `agent.ts:548` (normalizeFeatures), `:223` (JSON na řádku), `cad-app.tsx:420` (prepare) |
+| **JavaScript API** | `window.mcad` – podrobně oddíl 3.13. | `cad-app.tsx:713–745`, `agent.ts:756` |
 | **Paleta příkazů** | Ctrl+K: fuzzy hledání přes všechna tlačítka a položky nabídek všech karet (včetně právě skrytých karet), + položky Program (knihovna, nastavení, úvodní obrazovka, nápověda, dokumentace, PDF, sdílení, textové příkazy, popisky, poptávka); zapsaný platný textový příkaz nabídne „Provést příkaz“. Šipky, Enter. | `command-palette.tsx:42`, `cad-app.tsx:2645` (buildCommands), `:3521` (extra) |
 | **Klávesové zkratky** | Viz tabulka 2.1. | `cad-app.tsx:1955–2050`, `settings.ts:50`, `sketcher.tsx:238`, `drawing-workspace.tsx:337` |
 | **Dotyk / mobil** | 3D: dlouhý stisk prstem (550 ms) = kontextová nabídka; nabídky pásu a ContextMenu se pod 640 px otevírají jako spodní list; pravý panel formuláře se na úzké obrazovce stane spodním listem; pole odkazu reaguje na dlouhý stisk (450 ms). Skicář nemá speciální dotykové chování (jen pointer events, pan prostředním/pravým tlačítkem). | `viewport.tsx:806–815`, `ribbon.tsx:169–203`, `cad-app.tsx:3241`, `:3282` (max-sm třídy), `ref-field.tsx:223` |
-| **Popisky pro agenty** | Ctrl+Shift+L: štítky F1 (plochy, modré), E2 (hrany, zelené), V3 (vrcholy, fialové) na viditelných entitách, `title` s popisem (rovinná/zakřivená, normála, délka, souřadnice); limity 300 ploch / 400 hran / 200 vrcholů. Ve skice P1…, O (počátek) s popisem bodu. `window.mncad.hints()` vrátí seznam, `clickHint("F3")` klikne syntetickou událostí. | `viewport.tsx:196–300`, `:1481–1500`, `:1526`, `sketcher.tsx:744–790` |
-| **Drag & drop / soubor** | Přetažení souboru kamkoli do okna (STEP, IGES, BREP, STL, OBJ, 3MF, glTF/GLB, PLY, OFF, DXF, .mncad), v sestavě se vloží jako komponenta; DXF se otevře jako skica. | `cad-app.tsx:1846` (openFile), `:1916` (onDrop), `formats/import.ts:19` |
+| **Popisky pro agenty** | Ctrl+Shift+L: štítky F1 (plochy, modré), E2 (hrany, zelené), V3 (vrcholy, fialové) na viditelných entitách, `title` s popisem (rovinná/zakřivená, normála, délka, souřadnice); limity 300 ploch / 400 hran / 200 vrcholů. Ve skice P1…, O (počátek) s popisem bodu. `window.mcad.hints()` vrátí seznam, `clickHint("F3")` klikne syntetickou událostí. | `viewport.tsx:196–300`, `:1481–1500`, `:1526`, `sketcher.tsx:744–790` |
+| **Drag & drop / soubor** | Přetažení souboru kamkoli do okna (STEP, IGES, BREP, STL, OBJ, 3MF, glTF/GLB, PLY, OFF, DXF, .mcad), v sestavě se vloží jako komponenta; DXF se otevře jako skica. | `cad-app.tsx:1846` (openFile), `:1916` (onDrop), `formats/import.ts:19` |
 
 ### 2.1 Klávesové zkratky podle kontextu
 
@@ -288,10 +288,10 @@ Vše je jen myší + formuláře; výkres nemá textové příkazy ani JSON vstu
 | Nastavení | 7 záložek (Obecné, Zobrazení, Myš a ovládání, Skica, Výkres, Soubory, Klávesové zkratky), export/import JSON | dialog | Ctrl+, (`settings-dialog.tsx:50`) |
 | Paleta příkazů | fuzzy hledání | dialog | Ctrl+K |
 | Úvodní obrazovka | nový díl / sestava / výkres, nedávné, ukázky | dialog | nabídka Soubor |
-| Otevřít / Import | STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, OFF, DXF, .mncad | souborový dialog | Ctrl+O; drag & drop; v sestavě → komponenta |
-| Uložit projekt | .mncad; první uložení se ptá, další do téhož souboru (File System Access) | dialog | Ctrl+S (`:1818–1835`) |
+| Otevřít / Import | STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, OFF, DXF, .mcad | souborový dialog | Ctrl+O; drag & drop; v sestavě → komponenta |
+| Uložit projekt | .mcad; první uložení se ptá, další do téhož souboru (File System Access) | dialog | Ctrl+S (`:1818–1835`) |
 | Uložit jako… | nový soubor | dialog | nabídka Soubor |
-| Export ▼ | STEP, BREP, STL, 3MF, OBJ, GLB, WRL | nabídka → dialog uložení | `window.mncad.exportFile()` bez dialogu (`:70` EXPORTS) |
+| Export ▼ | STEP, BREP, STL, 3MF, OBJ, GLB, WRL | nabídka → dialog uložení | `window.mcad.exportFile()` bez dialogu (`:70` EXPORTS) |
 | Sestava ▼ | nová prázdná, z aktuálního dílu, rám vstřikovací formy | nabídka | Txt `nová sestava` |
 | Ukázkové díly ▼ | 6 ukázek (příruba, hřídel, úhelník, madlo, čep M20, přechodový kus) | nabídka | úvodní obrazovka (`defaults.ts:475`) |
 | Sdílet odkazem (titulní lišta / Soubor) | platnost (dny / bez omezení), heslo, odesílatel, režim odkaz / šifrované úložiště | dialog | – (`share-dialog.tsx:22–31`) |
@@ -307,7 +307,7 @@ Textové pole přijímá označení („M8x30“, „matice M10“, „ložisko 
 
 | Nástroj | Co dělá | Zadání | Alternativy | Poznámky |
 | --- | --- | --- | --- | --- |
-| Vložit díl / model | .mncad nebo STEP… jako komponenta | souborový dialog / drag&drop | Ctrl+O | importovaný soubor nelze upravovat historií (`:946`) |
+| Vložit díl / model | .mcad nebo STEP… jako komponenta | souborový dialog / drag&drop | Ctrl+O | importovaný soubor nelze upravovat historií (`:946`) |
 | Knihovna normálií | vložit normálii | viz 3.10 | Ctrl+L | |
 | Nový díl | prázdný díl + úprava v kontextu | hned | – | |
 | Šroub ISO 4762 ▼ / Vodicí sloupek ▼ / Pouzdro ▼ / Vyhazovač ▼ / Středicí kroužek | rychlé normálie | pevné nabídky velikostí (M6–M16 × 20/40/60, Ø16–40, Ø3–10) | – | bez vlastních rozměrů (ty přes knihovnu) |
@@ -350,23 +350,23 @@ Textové pole přijímá označení („M8x30“, „matice M10“, „ložisko 
 | `text "ABC" výška H hloubka D v x y [z] [gravírovat] [úhel a] [XZ|YZ]` | Text | rovina odkazem, střed odkazem |
 | `smazat poslední` · `stav` · `zobraz iso|přední|…` · `kolize` | Smazat / Stav / Pohledy / Kolize | smazání konkrétního prvku, potlačení, přejmenování |
 | `{ … }` / `[ … ]` JSON | vše | – (viz 3.14) |
-| **chybí** | Tažení, Šablonovat, Žebro, Pružina, Rozříznout, Úkos, Vytáhnout/Odsadit/Odstranit/Zesílit, Přesunout/otočit, Rovina/Osa/Bod/CSYS, všech 59 prvků rozšíření, Knihovna, Vložit díl, Vazby, Pole komponent, Výkres, Export | jen JSON (nebo vůbec: výkres, export – ten přes `window.mncad.exportFile`) |
+| **chybí** | Tažení, Šablonovat, Žebro, Pružina, Rozříznout, Úkos, Vytáhnout/Odsadit/Odstranit/Zesílit, Přesunout/otočit, Rovina/Osa/Bod/CSYS, všech 59 prvků rozšíření, Knihovna, Vložit díl, Vazby, Pole komponent, Výkres, Export | jen JSON (nebo vůbec: výkres, export – ten přes `window.mcad.exportFile`) |
 
 Chování vykonání (`cad-app.tsx:408–600`): příkazy se připojují k otevřenému dokumentu; `$last` = poslední skica/prvek; první tvarový prvek = `new`, další `add`; díra/text bez `z` se umístí na povrch podle sítě (`topAt`, `agent.ts:792`); pravidla hran/ploch se vyhodnocují na stavu **před** příkazem (`topology()` `:438`); výsledek každého přidaného prvku (✓/⚠/✗) se vypíše až po stavbě (`:589–595`); nakonec se vždy připojí textový stav (`docStatusText`, `agent.ts:691`).
 
-### 3.13 JavaScript API `window.mncad` (`cad-app.tsx:713–745`, typ `agent.ts:756`)
+### 3.13 JavaScript API `window.mcad` (`cad-app.tsx:713–745`, typ `agent.ts:756`)
 
 | Funkce | Co dělá | Omezení |
 | --- | --- | --- |
 | `run(text)` | provede textové příkazy / JSON, vrátí protokol + stav | stejné možnosti jako konzole |
-| `getDocument()` | kopie otevřeného dokumentu (.mncad) | – |
+| `getDocument()` | kopie otevřeného dokumentu (.mcad) | – |
 | `setDocument(docOrJson)` | nahradí / otevře dokument (nová záložka) | – |
 | `status()` | textový stav (rozměry, objem, geometrie, prvky, sestava, kolize) | staví model znovu |
 | `guide()` / `commands()` | návod (Markdown) / seznam příkazů | – |
 | `openConsole()` | otevře konzoli | – |
 | `hints(on?)` | zapne/vypne popisky F/E/V a vrátí seznam se souřadnicemi a `title` | jen 3D díl; ve skice se štítky P/O zobrazují, ale API je nevrací (`viewport.tsx:1481`) |
 | `clickHint(id, additive?)` | klikne na entitu podle štítku syntetickou událostí | jen 3D (`viewport.tsx:1483`) |
-| `exportFile(format)` | STEP/STL/BREP/OBJ/GLB/3MF/WRL/mncad jako base64 bez dialogu | výkres (PDF/DXF/DWG) nelze |
+| `exportFile(format)` | STEP/STL/BREP/OBJ/GLB/3MF/WRL/mcad jako base64 bez dialogu | výkres (PDF/DXF/DWG) nelze |
 
 ### 3.14 Typy prvků v JSON (36, `agent.ts:20`) a jejich dostupnost
 
@@ -398,7 +398,7 @@ Chování vykonání (`cad-app.tsx:408–600`): příkazy se připojují k otev�
 15. **Knihovna normálií není dostupná textem v konzoli** (chybí v `agent.ts`), ačkoli `makeFromText` existuje (`library/index.ts:92`); do sestavy ji agent vloží jen přes JSON celé komponenty. Jednoduchý příkaz `normálie M8x30 [v x y z]` by to vyřešil.
 16. **Ukončení díry nemá všechny varianty vysunutí**: `HoleEnd` (`types.ts:20`) nezná `toVertex`/`offsetFromFace`/`toBody`; formulář díry nabízí jen 4 druhy (`props.tsx:831`). Sjednotit s `Extent` vysunutí.
 17. **Formuláře přímých úprav nemají „Použít aktuální výběr“** – výběr se použije jen při spuštění příkazu (`cad-app.tsx:1333–1348`); je-li prvek už otevřený, musí se klikat znovu. Doplnit do `PickInfo` (`props.tsx:857`) tlačítko „+ výběr“ jako v `RefListField` (`ref-field.tsx:738`).
-18. **Dotyk ve skicáři:** `sketcher.tsx` nemá dlouhý stisk pro kontextovou nabídku (jen `button === 2`, `:1815`) ani pinch-zoom; pan jen prostředním/pravým tlačítkem (`:1711`). Na mobilu je skica prakticky neovladatelná bez myši – dokumentace (`cad-docs.ts:590`) to u skici nepřiznává. Štítky P/O ve skice nejsou dostupné přes `window.mncad.hints()` (`viewport.tsx:1481` vrací jen 3D).
+18. **Dotyk ve skicáři:** `sketcher.tsx` nemá dlouhý stisk pro kontextovou nabídku (jen `button === 2`, `:1815`) ani pinch-zoom; pan jen prostředním/pravým tlačítkem (`:1711`). Na mobilu je skica prakticky neovladatelná bez myši – dokumentace (`cad-docs.ts:590`) to u skici nepřiznává. Štítky P/O ve skice nejsou dostupné přes `window.mcad.hints()` (`viewport.tsx:1481` vrací jen 3D).
 19. **Drobnosti:** u pole „Opakovaný prvek“ se ve vestavěné větvi (`props.tsx:670`, fallback bez registrace formuláře) nabízí jen lineární/kruhové, zatímco registrovaný `PatternForm` všech 5 – mrtvý kód, ale při výpadku registru by zmátl; `Text` ve vestavěné větvi (`props.tsx:647`) nemá `planeDef`/`positionRef`, registrovaný formulář ano – stejný případ. `AsmProps` název/číslo/skupina potvrzuje až na blur (bez Enter) (`asm-panel.tsx:223–232`). `Variables` neumí název potvrdit Enterem bez blur (`manager.tsx:278`). Šablonování ploch (`surface.ts:382`) má skici jako zaškrtávací seznam bez možnosti změnit pořadí, na rozdíl od objemového šablonování.
 
 ## 5. Stav po opravách (13. 11. 2026)
@@ -424,5 +424,5 @@ Opravy proběhly ve větvi `claude/cnc-sales-os-ai-cbR2f` (PR #82). Oprava k tvr
 | 15 | Normálie textem | hotovo | `normálie M8x30 [v x y z]` |
 | 16 | Ukončení díry | hotovo | k vrcholu, odsazeně od plochy, k tělesu |
 | 17 | „Použít aktuální výběr“ | hotovo | tlačítko + výběr a výběr ze seznamu v každém formuláři s hranami/plochami |
-| 18 | Dotyk ve skicáři | hotovo | dlouhý stisk = nabídka, pinch-zoom, posun dvěma prsty, štítky bodů skici pro `window.mncad.hints()` |
+| 18 | Dotyk ve skicáři | hotovo | dlouhý stisk = nabídka, pinch-zoom, posun dvěma prsty, štítky bodů skici pro `window.mcad.hints()` |
 | 19 | Drobnosti | hotovo | mrtvé větve formulářů odstraněny, Enter u sestavy a proměnných, pořadí skic u šablonování ploch |

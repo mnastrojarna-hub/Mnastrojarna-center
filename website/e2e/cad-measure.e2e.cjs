@@ -1,10 +1,10 @@
-// E2E: měření pro AI agenty – příkaz „měřit“ (window.mncad.run + konzole) a window.mncad.measure:
+// E2E: měření pro AI agenty – příkaz „měřit“ (window.mcad.run + konzole) a window.mcad.measure:
 //  1. deska s průchozími a slepou dírou + čep textem → měřit díry / těleso / válce / plocha horní (řádky protokolu, čísla)
-//  2. window.mncad.measure: plochy pravidlem → čísla F, vzdálenost rovnoběžných ploch = rozměr, úhel 90°, rozteč děr, bod
+//  2. window.mcad.measure: plochy pravidlem → čísla F, vzdálenost rovnoběžných ploch = rozměr, úhel 90°, rozteč děr, bod
 //  3. chyby: neexistující číslo plochy (platný rozsah), F0; měření nemění dokument
 //  4. sestava: Komponenta:těleso / válce, vzdálenost komponent; konzole Textové příkazy
 // Spuštění: E2E_BASE=http://localhost:3310 node e2e/cad-measure.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -35,10 +35,10 @@ měřit plocha horní`;
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-  const measure = (a, bb) => p.evaluate(([x, y]) => window.mncad.measure(x, y === null ? undefined : y), [a, bb === undefined ? null : bb]);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+  const measure = (a, bb) => p.evaluate(([x, y]) => window.mcad.measure(x, y === null ? undefined : y), [a, bb === undefined ? null : bb]);
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
 
   // ── 1. model textem + měřit v protokolu ──
   let log = await run(PLATE);
@@ -54,7 +54,7 @@ měřit plocha horní`;
   const d0 = await doc();
   ok(d0.features.length === 5 && !d0.features.some((f) => f.type === 'measure'), `měření nepřidá prvky (${d0.features.length})`);
 
-  // ── 2. window.mncad.measure ──
+  // ── 2. window.mcad.measure ──
   const px = await measure('plocha +X'); const nx = await measure('plocha -X');
   const bot = await measure('plocha spodní');
   ok(px.ok && nx.ok && bot.ok && px.report.entities.length === 1, 'plochy pravidlem přes API: ' + [px, nx, bot].map((x) => x.lines && x.lines[1]).join(' | ').slice(0, 160));
@@ -105,7 +105,7 @@ měřit F1`);
   ok(/Kostka:těleso ↔ Čep:těleso: vzdálenost 15 mm/.test(log), 'sestava: vzdálenost komponent 15 mm – ' + line(log, /↔/));
   ok(/✗ řádek 11: v sestavě uveďte komponentu: měřit Hřídel:F3 Deska:F1 – komponenty: Kostka, Čep/.test(log), 'sestava bez komponenty → nápověda se seznamem komponent');
 
-  await p.evaluate(() => window.mncad.openConsole()); await p.waitForTimeout(500);
+  await p.evaluate(() => window.mcad.openConsole()); await p.waitForTimeout(500);
   const ta = p.getByLabel('Textové příkazy nebo JSON', { exact: true });
   await ta.fill('měřit Čep:válce');
   await p.getByRole('button', { name: 'Provést', exact: true }).click();

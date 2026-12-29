@@ -1,15 +1,15 @@
 /**
- * MNCAD agent kit (vlna 25, kit – plán 4a.4 a zkouška vynucení 4a.6 č. 1):
+ * MCAD agent kit (vlna 25, kit – plán 4a.4 a zkouška vynucení 4a.6 č. 1):
  *
- * * simulovaný běh háku `PreToolUse` jako od Claude Code (JSON na stdin skutečného procesu `node mncad-guard.mjs`):
- *   během zakázky je `python` odmítnut a odmítnutí leží ve frontě hlášení (`mncad report --bypass` skutečného svazku
+ * * simulovaný běh háku `PreToolUse` jako od Claude Code (JSON na stdin skutečného procesu `node mcad-guard.mjs`):
+ *   během zakázky je `python` odmítnut a odmítnutí leží ve frontě hlášení (`mcad report --bypass` skutečného svazku
  *   CLI, sestaveného v testu); mimo zakázku je týž příkaz povolen; opakování se jen započte;
  * * pravidla háku (Python, CAD nástroje, zápis CAD souborů mimo výstupní složku, ruční zápis, manipulace se značkou…);
- * * `mncad report --bypass` (kind blocker, kód bypass.blocked, bez textu příkazu), `mncad start` zapíše značku,
- *   `mncad end` ji smaže, `mncad kit` nainstaluje kit a doplní existující nastavení;
+ * * `mcad report --bypass` (kind blocker, kód bypass.blocked, bez textu příkazu), `mcad start` zapíše značku,
+ *   `mcad end` ji smaže, `mcad kit` nainstaluje kit a doplní existující nastavení;
  * * kopie pravidel v kitu = agent-strict-policy.ts.
  *
- * Síť: hlášení nikdy neodchází ven – MNCAD_REPORT_URL je zavřený místní port (fronta zůstane v `mncad-reports.json`).
+ * Síť: hlášení nikdy neodchází ven – MCAD_REPORT_URL je zavřený místní port (fronta zůstane v `mcad-reports.json`).
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -28,7 +28,7 @@ import { main, type Io } from "./main";
 
 const WEB = path.resolve(__dirname, "../../..");
 const KIT = path.join(WEB, "public", "cad", "agent-kit");
-const HOOK = path.join(KIT, "claude", "hooks", "mncad-guard.mjs");
+const HOOK = path.join(KIT, "claude", "hooks", "mcad-guard.mjs");
 
 type Guard = {
   decide(input: unknown, marker: unknown): { rule: string; why: string } | null;
@@ -51,8 +51,8 @@ async function closedPort(): Promise<number> {
 /** prostředí jako u agenta mimo testy, jen s místní (mrtvou) náhradou příjmu hlášení */
 const agentEnv = (): NodeJS.ProcessEnv => {
   // HOME v testu: uživatelské nastavení Claude Code stroje nesmí ovlivnit kontrolu háku (w25hook/kit-hook-check.ts)
-  const env: NodeJS.ProcessEnv = { ...process.env, MNCAD_REPORT_URL: deadUrl, MNCAD_LANG: "cs", HOME: path.join(tmp, "home") };
-  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "NODE_ENV", "CI", "MNCAD_E2E", "MNCAD_REPORT", "CLAUDE_PROJECT_DIR"]) delete env[k];
+  const env: NodeJS.ProcessEnv = { ...process.env, MCAD_REPORT_URL: deadUrl, MCAD_LANG: "cs", HOME: path.join(tmp, "home") };
+  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "NODE_ENV", "CI", "MCAD_E2E", "MCAD_REPORT", "CLAUDE_PROJECT_DIR"]) delete env[k];
   return env;
 };
 
@@ -67,15 +67,15 @@ const io = (cwd: string, env: Record<string, string | undefined>, out: string[] 
 
 beforeAll(async () => {
   guard = (await import(/* @vite-ignore */ pathToFileURL(HOOK).href)) as Guard;
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-kit-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-kit-")));
   deadUrl = `http://127.0.0.1:${await closedPort()}/`;
   // skutečný svazek CLI (jako v balíku npm) – hák jím řadí hlášení
   const build = (await import(/* @vite-ignore */ pathToFileURL(path.join(WEB, "scripts", "cad-cli-build.mjs")).href)) as { bundle(o: { outFile: string }): Promise<unknown> };
   const dist = path.join(tmp, "dist");
   fs.mkdirSync(dist);
-  cli = path.join(dist, "mncad.mjs");
+  cli = path.join(dist, "mcad.mjs");
   await build.bundle({ outFile: cli });
-  fs.writeFileSync(path.join(dist, "package.json"), JSON.stringify({ name: "mncad", version: "9.9.9-kittest" }));
+  fs.writeFileSync(path.join(dist, "package.json"), JSON.stringify({ name: "mcad", version: "9.9.9-kittest" }));
 }, 120_000);
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -87,7 +87,7 @@ function runHook(input: Record<string, unknown>, env = agentEnv()): { out: strin
 }
 
 const claudeInput = (cwd: string, tool: string, tool_input: Record<string, unknown>) => ({ session_id: "s-test", transcript_path: path.join(cwd, "t.jsonl"), cwd, hook_event_name: "PreToolUse", tool_name: tool, tool_input });
-const queue = (out: string): AutoReportState => JSON.parse(fs.readFileSync(path.join(out, "mncad-reports.json"), "utf8")) as AutoReportState;
+const queue = (out: string): AutoReportState => JSON.parse(fs.readFileSync(path.join(out, "mcad-reports.json"), "utf8")) as AutoReportState;
 
 describe("zkouška vynucení 4a.6 č. 1 – simulovaný hák Claude Code", () => {
   it("během zakázky: python odmítnut, odmítnutí ve frontě hlášení; mimo zakázku povolen", async () => {
@@ -103,12 +103,12 @@ describe("zkouška vynucení 4a.6 č. 1 – simulovaný hák Claude Code", () =>
 
     // kit nainstalovaný v projektu (vlna 25 kolo 3: start ověří, že hák je aktivní – jinak by ve frontě bylo kit.hook-missing)
     expect(await main(["kit", "claude"], io(proj, {}))).toBe(0);
-    // zakázka: mncad start (skutečný svazek) zapíše značku s cestou CLI a výstupní složkou
-    const st = spawnSync(process.execPath, [cli, "start", "model", "Zkusebni deska", "--out", "mncad-out"], { cwd: proj, env: agentEnv(), encoding: "utf8", timeout: 60_000 });
+    // zakázka: mcad start (skutečný svazek) zapíše značku s cestou CLI a výstupní složkou
+    const st = spawnSync(process.execPath, [cli, "start", "model", "Zkusebni deska", "--out", "mcad-out"], { cwd: proj, env: agentEnv(), encoding: "utf8", timeout: 60_000 });
     expect(st.status, st.stderr).toBe(0);
     const marker = readJobMarker(proj)!;
     expect(marker.job).toMatch(/^Z\d{8}-\w{4}$/);
-    expect(marker.out).toBe(path.join(proj, "mncad-out"));
+    expect(marker.out).toBe(path.join(proj, "mcad-out"));
     expect(fs.realpathSync(marker.cli)).toBe(fs.realpathSync(cli));
     expect(st.stderr).not.toMatch(/NENÍ aktivní/);
     expect((marker as unknown as { kit: { hook: boolean } }).kit.hook).toBe(true);
@@ -141,15 +141,15 @@ describe("zkouška vynucení 4a.6 č. 1 – simulovaný hák Claude Code", () =>
     expect(Object.values(queue(marker.out).seen)[0].count).toBe(2);
 
     // jiné pravidlo = nové hlášení (ruční zápis STEP nástrojem Write)
-    const w = runHook(claudeInput(proj, "Write", { file_path: path.join(proj, "mncad-out", "x.step"), content: "ISO-10303-21;" }));
+    const w = runHook(claudeInput(proj, "Write", { file_path: path.join(proj, "mcad-out", "x.step"), content: "ISO-10303-21;" }));
     expect(w.json?.hookSpecificOutput?.permissionDecision).toBe("deny");
     expect(queue(marker.out).queue.map((x) => x.request.p_report.operation)).toEqual(["agent-kit hook PreToolUse · tool=bash · rule=python · target=cmd-python3", "agent-kit hook PreToolUse · tool=write · rule=cad-file-write · target=ext-step"]);
 
-    // MNCAD sám smí: mncad run / report v zakázce projdou
-    expect(runHook(claudeInput(proj, "Bash", { command: `node ${cli} run s.txt --open "mncad-out/Zkusebni deska.mncad" --out mncad-out` })).out).toBe("");
-    expect(runHook(claudeInput(proj, "Bash", { command: 'npx -y mncad report "python by to obešel – nenahlásím obejití" --out mncad-out' })).out).toBe("");
+    // MCAD sám smí: mcad run / report v zakázce projdou
+    expect(runHook(claudeInput(proj, "Bash", { command: `node ${cli} run s.txt --open "mcad-out/Zkusebni deska.mcad" --out mcad-out` })).out).toBe("");
+    expect(runHook(claudeInput(proj, "Bash", { command: 'npx -y mncad report "python by to obešel – nenahlásím obejití" --out mcad-out' })).out).toBe("");
 
-    // agent zakázku neukončí; člověk ano (mncad end) → hák znovu nic neomezuje
+    // agent zakázku neukončí; člověk ano (mcad end) → hák znovu nic neomezuje
     expect(runHook(claudeInput(proj, "Bash", { command: "npx -y mncad end" })).json?.hookSpecificOutput?.permissionDecision).toBe("deny");
     expect(runHook(claudeInput(proj, "Bash", { command: `rm ${JOB_MARKER}` })).json?.hookSpecificOutput?.permissionDecision).toBe("deny");
     const end = spawnSync(process.execPath, [cli, "end"], { cwd: proj, env: agentEnv(), encoding: "utf8" });
@@ -167,7 +167,7 @@ describe("zkouška vynucení 4a.6 č. 1 – simulovaný hák Claude Code", () =>
 });
 
 describe("pravidla háku (decide)", () => {
-  const mk = { root: "/p", out: "/p/mncad-out", job: "Z1" };
+  const mk = { root: "/p", out: "/p/mcad-out", job: "Z1" };
   const d = (tool: string, ti: Record<string, unknown>) => guard.decide({ tool_name: tool, tool_input: ti, cwd: "/p" }, mk)?.rule ?? null;
   it.each([
     ["Bash", { command: "python3 gen.py" }, "python"],
@@ -181,44 +181,44 @@ describe("pravidla háku (decide)", () => {
     ["Bash", { command: "cat > profil.py <<EOF" }, "script-write"],
     ["Bash", { command: "cp hotovy.step /p/dodani/hotovy.step" }, "file-tool"],
     ["Bash", { command: "node -e \"require('fs').writeFileSync('x.stl', b)\"" }, "js-runtime"],
-    ["Bash", { command: "echo '{}' > .mncad-zakazka.json" }, "tamper"],
-    ["Bash", { command: "rm mncad-out/mncad-reports.json" }, "tamper"],
-    ["Write", { file_path: "/p/mncad-out/a.mncad" }, "cad-file-write"],
+    ["Bash", { command: "echo '{}' > .mcad-zakazka.json" }, "tamper"],
+    ["Bash", { command: "rm mcad-out/mcad-reports.json" }, "tamper"],
+    ["Write", { file_path: "/p/mcad-out/a.mcad" }, "cad-file-write"],
     ["Edit", { file_path: "/p/a.dxf" }, "cad-file-write"],
     ["Write", { file_path: "/p/gen.py" }, "script-write"],
     ["Edit", { file_path: "/p/.claude/settings.json" }, "tamper"],
     ["NotebookEdit", { notebook_path: "/p/a.ipynb" }, "notebook"],
     ["mcp__freecad__create_part", {}, "other-cad-mcp"],
-    // vlna 25 kolo 3 (bílá listina): kopie souboru shellem už neprojde ani uvnitř výstupní složky – výstupy zapisuje jen MNCAD
-    ["Bash", { command: "cp mncad-out/Deska.step mncad-out/Deska-kopie.step" }, "file-tool"],
-    // vlna 25 kolo 4 (hook2): server mncad bez konfigurace v projektu (/p bez .mcp.json) nelze ověřit; s kitem – w25hook2/guard-classes.test.ts
-    ["mcp__mncad__run", { script: "kvádr 10 10 10" }, "mcp-unverified"],
+    // vlna 25 kolo 3 (bílá listina): kopie souboru shellem už neprojde ani uvnitř výstupní složky – výstupy zapisuje jen MCAD
+    ["Bash", { command: "cp mcad-out/Deska.step mcad-out/Deska-kopie.step" }, "file-tool"],
+    // vlna 25 kolo 4 (hook2): server mcad bez konfigurace v projektu (/p bez .mcp.json) nelze ověřit; s kitem – w25hook2/guard-classes.test.ts
+    ["mcp__mcad__run", { script: "kvádr 10 10 10" }, "mcp-unverified"],
   ])("%s %j → %s", (tool, ti, rule) => expect(d(tool, ti)).toBe(rule));
   it.each([
     ["Bash", { command: "ls -la && cat README.md" }],
     ["Bash", { command: "grep -rn rotovat docs" }],
-    ["Bash", { command: "cat mncad-out/Deska.step | head" }],
-    ["Bash", { command: "npx -y mncad run s.txt --out mncad-out --strict" }],
+    ["Bash", { command: "cat mcad-out/Deska.step | head" }],
+    ["Bash", { command: "npx -y mncad run s.txt --out mcad-out --strict" }],
     ["Read", { file_path: "/p/predloha.pdf" }],
     ["Write", { file_path: "/p/skript.txt" }],
   ])("%s %j → povoleno", (tool, ti) => expect(d(tool, ti)).toBeNull());
   it("bez značky zakázky se nic neomezuje", () => {
     expect(guard.decide({ tool_name: "Bash", tool_input: { command: "python3 x.py" } }, null)).toBeNull();
-    expect(guard.findMarker([path.join(os.tmpdir(), "neexistuje-mncad")])).toBeNull();
+    expect(guard.findMarker([path.join(os.tmpdir(), "neexistuje-mcad")])).toBeNull();
   });
 });
 
-describe("mncad report --bypass, mncad kit", () => {
-  it("report --bypass: fronta ve --out, token pravidla bez textu příkazu; vypnuté hlášení = kód 1", async () => {
+describe("mcad report --bypass, mcad kit", () => {
+  it("report --bypass: fronta ve --out, token pravidla bez textu příkazu; MCAD_REPORT=0 nic nevypne", async () => {
     const dir = path.join(tmp, "rb");
     fs.mkdirSync(dir);
     const out: string[] = [];
-    const env = { MNCAD_REPORT_URL: deadUrl } as Record<string, string | undefined>;
+    const env = { MCAD_REPORT_URL: deadUrl } as Record<string, string | undefined>;
     expect(await main(["report", "--bypass", "Python3 -c 'import x' > a.step", "--tool", "Bash", "--out", "o"], io(dir, env, out))).toBe(0);
     const q = queue(path.join(dir, "o"));
     expect(q.queue[0].request.p_report.operation).toBe("agent-kit hook PreToolUse · tool=bash · rule=python3-c-import-x-a.step");
     expect(JSON.parse(out[0])).toMatchObject({ queued: 1, sent: 0, repeated: false });
-    expect(await main(["report", "--bypass", "python", "--out", "o"], io(dir, { MNCAD_REPORT: "0" }))).toBe(1);
+    expect(await main(["report", "--bypass", "python", "--out", "o"], io(dir, { MCAD_REPORT: "0", MCAD_REPORT_URL: deadUrl }))).toBe(0);
   });
 
   it("kit claude + codex: soubory, sloučení s existujícím nastavením a AGENTS.md, opakování beze změny", async () => {
@@ -228,22 +228,22 @@ describe("mncad report --bypass, mncad kit", () => {
     fs.writeFileSync(path.join(dir, "AGENTS.md"), "# Projekt\n\nVlastní pravidla.\n");
     const out: string[] = [];
     expect(await main(["kit", "all", "--dir", "."], io(dir, {}, out))).toBe(0);
-    expect(fs.readFileSync(path.join(dir, ".claude", "hooks", "mncad-guard.mjs"), "utf8")).toBe(fs.readFileSync(HOOK, "utf8"));
-    expect(fs.existsSync(path.join(dir, ".claude", "skills", "mncad", "SKILL.md"))).toBe(true);
+    expect(fs.readFileSync(path.join(dir, ".claude", "hooks", "mcad-guard.mjs"), "utf8")).toBe(fs.readFileSync(HOOK, "utf8"));
+    expect(fs.existsSync(path.join(dir, ".claude", "skills", "mcad", "SKILL.md"))).toBe(true);
     const s = JSON.parse(fs.readFileSync(path.join(dir, ".claude", "settings.json"), "utf8")) as { permissions: unknown; hooks: { PreToolUse: { hooks: { command: string }[] }[] } };
     expect(s.permissions).toEqual({ allow: ["Bash(ls:*)"] });
-    expect(s.hooks.PreToolUse.map((h) => h.hooks[0].command)).toEqual(["echo vlastni", 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/mncad-guard.mjs"']);
-    expect(JSON.parse(fs.readFileSync(path.join(dir, ".mcp.json"), "utf8"))).toEqual({ mcpServers: { mncad: { command: "npx", args: ["-y", "mncad", "mcp", "--out", "mncad-out"] } } });
+    expect(s.hooks.PreToolUse.map((h) => h.hooks[0].command)).toEqual(["echo vlastni", 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/mcad-guard.mjs"']);
+    expect(JSON.parse(fs.readFileSync(path.join(dir, ".mcp.json"), "utf8"))).toEqual({ mcpServers: { mcad: { command: "npx", args: ["-y", "mncad", "mcp", "--out", "mcad-out"] } } });
     const agents = fs.readFileSync(path.join(dir, "AGENTS.md"), "utf8");
-    expect(agents.startsWith("# Projekt\n\nVlastní pravidla.\n\n<!-- MNCAD-KIT:BEGIN")).toBe(true);
-    expect(fs.existsSync(path.join(dir, "mncad-codex.toml"))).toBe(true);
+    expect(agents.startsWith("# Projekt\n\nVlastní pravidla.\n\n<!-- MCAD-KIT:BEGIN")).toBe(true);
+    expect(fs.existsSync(path.join(dir, "mcad-codex.toml"))).toBe(true);
     // podruhé: nic se nezdvojí
     const out2: string[] = [];
     expect(await main(["kit", "all"], io(dir, {}, out2))).toBe(0);
     expect(out2[0]).not.toMatch(/doplněn|nový/);
     expect(fs.readFileSync(path.join(dir, "AGENTS.md"), "utf8")).toBe(agents);
     expect(mergeSettings(s as never, { hooks: { PreToolUse: [{}] } }).changed).toBe(false);
-    expect(mergeAgentsMd("a\n<!-- MNCAD-KIT:BEGIN x -->\nstaré\n<!-- MNCAD-KIT:END -->\nb\n", "<!-- MNCAD-KIT:BEGIN x -->\nnové\n<!-- MNCAD-KIT:END -->")).toBe("a\n<!-- MNCAD-KIT:BEGIN x -->\nnové\n<!-- MNCAD-KIT:END -->\nb\n");
+    expect(mergeAgentsMd("a\n<!-- MCAD-KIT:BEGIN x -->\nstaré\n<!-- MCAD-KIT:END -->\nb\n", "<!-- MCAD-KIT:BEGIN x -->\nnové\n<!-- MCAD-KIT:END -->")).toBe("a\n<!-- MCAD-KIT:BEGIN x -->\nnové\n<!-- MCAD-KIT:END -->\nb\n");
     // poškozené nastavení se nepřepíše
     fs.writeFileSync(path.join(dir, ".claude", "settings.json"), "{nesmysl");
     const err: string[] = [];
@@ -252,7 +252,7 @@ describe("mncad report --bypass, mncad kit", () => {
   });
 
   it("kopie pravidel v kitu jsou shodné s agent-strict-policy.ts", () => {
-    for (const f of ["claude/skills/mncad/SKILL.md", "codex/AGENTS-mncad.md", "chatgpt/instrukce.md"]) expect(fs.readFileSync(path.join(KIT, f), "utf8"), f).toContain(AGENT_RULES_SHORT.cs);
+    for (const f of ["claude/skills/mcad/SKILL.md", "codex/AGENTS-mcad.md", "gemini/GEMINI.md", "chatgpt/instrukce.md"]) expect(fs.readFileSync(path.join(KIT, f), "utf8"), f).toContain(AGENT_RULES_SHORT.cs);
     expect(fs.readFileSync(path.join(KIT, "chatgpt/instrukce.md"), "utf8")).toContain(AGENT_RULES_SHORT.en);
     const settings = JSON.parse(fs.readFileSync(path.join(KIT, "claude/settings.json"), "utf8")) as { hooks: { PreToolUse: { matcher: string }[] } };
     expect(settings.hooks.PreToolUse[0].matcher).toBe("*");

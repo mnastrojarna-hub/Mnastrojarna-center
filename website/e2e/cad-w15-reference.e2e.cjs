@@ -1,4 +1,4 @@
-// E2E – předloha (w15, zpráva 959 kap. 5.1 / 5.2) přes TEXTOVOU KONZOLI (bez window.mncad) a v GUI:
+// E2E – předloha (w15, zpráva 959 kap. 5.1 / 5.2) přes TEXTOVOU KONZOLI (bez window.mcad) a v GUI:
 //  - konzole: díl desky textem, předloha bez připojeného souboru (✗ s návodem), Připojit soubor… (DXF předlohy
 //    z src/cad/reference/__fixtures__/deska-predloha.dxf – vygenerovaná, žádná data zákazníka), předloha "…" (v pracovním
 //    vlákně importu, ne ve vlákně okna; stav:
@@ -8,7 +8,7 @@
 //    kontrola kót ✗ s hodnotou modelu; předloha otevřít → 2D výkres v nové záložce;
 //  - GUI: seznam připojených souborů v konzoli, záložka 2D výkresu předlohy.
 // Spuštění: E2E_BASE=http://localhost:3425 node e2e/cad-w15-reference.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e-w15-reference').replace(/\/?$/, '/');
@@ -77,7 +77,7 @@ const PLATE = (dc) => ['kvádr 120 80 20 střed', 'díra 8 skrz v -45 -25 20 v 4
 
   // 2. předloha bez připojeného souboru → ✗ s návodem (žádné tiché nic)
   log = await run('předloha "deska-predloha.dxf"');
-  ok(/✗ řádek 1: předloha „deska-predloha\.dxf“: soubor není připojený – připojte ho v konzoli tlačítkem „Připojit soubor…“/.test(log), 'bez souboru: ✗ soubor není připojený + návod');
+  ok(/✗ řádek 1: soubor „deska-predloha\.dxf“ není k dispozici – .*připojte ho v konzoli tlačítkem „Připojit soubor…“/.test(log), 'bez souboru: ✗ soubor není připojený + návod: ' + (first(log, /^✗.*$/m) || ''));
 
   // 3. Připojit soubor… (GUI konzole) a připojení předlohy
   await openConsole();
@@ -180,7 +180,7 @@ const PLATE = (dc) => ['kvádr 120 80 20 střed', 'díra 8 skrz v -45 -25 20 v 4
 
   // 11. API hned za sebou: další volání vidí dokument předchozího (attach → reference → reference, run → run)
   const api = await p.evaluate(async (b64) => {
-    const m = window.mncad;
+    const m = window.mcad;
     m.attach('api-deska.dxf', b64);
     const a = await m.reference('"api-deska.dxf"');
     const b = await m.reference('výtah kóty');

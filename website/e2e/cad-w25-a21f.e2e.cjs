@@ -1,12 +1,12 @@
-// Vlna 25 kolo 9 (A21, stopa a21f – nálezy V8-3 / V8-4 / V8-5 ověření kola 8) v prohlížeči (konzole agenta a window.mncad.run):
+// Vlna 25 kolo 9 (A21, stopa a21f – nálezy V8-3 / V8-4 / V8-5 ověření kola 8) v prohlížeči (konzole agenta a window.mcad.run):
 //  - změna „tloušťka bude 12“: model 10 → NESHODA (BLOKOVÁNO), model 12 → HOTOVO;
 //  - tolerance ze zadání H7 × výkres H8 → NESHODA; materiál EN AW-6082 × S235JR → NESHODA;
 //  - zahloubení Ø15 hloubky 9 (model 9) → HOTOVO; „deska … celková výška 45“ → HOTOVO; „1 200 × 300 × 20“ → HOTOVO;
 //  - „Plate 4 x 2 x 1/2 in“ (model 12,7) → HOTOVO; „25 mm od levé hrany a 15 mm od spodní hrany“ → HOTOVO / NESHODA;
-//  - kapsa „uprostřed“ → HOTOVO; DE „bei 10/10“ → HOTOVO (window.mncad.run).
+//  - kapsa „uprostřed“ → HOTOVO; DE „bei 10/10“ → HOTOVO (window.mcad.run).
 // Syntetické díly, neutrální názvy, hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Spuštění (server na :3962): E2E_BASE=http://127.0.0.1:3962 node e2e/cad-w25-a21f.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-a21f').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -20,9 +20,9 @@ let b = null;
 (async () => {
   b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 1400, height: 900 } });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   const real = [];
-  await ctx.route('**/__mncad_report', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.route('**/__mcad_report', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -30,7 +30,7 @@ let b = null;
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
 
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
@@ -65,12 +65,12 @@ let b = null;
   }
   await p.screenshot({ path: S + 'a21f-konzole.png' }).catch(() => {});
 
-  // DE „bei 10/10“ přes window.mncad.run (agentní API)
-  const t1 = await p.evaluate(() => window.mncad.run(['zakázka konec', 'zakázka začít model "Platte"', 'zadání "Platte 90 x 45 x 8 mm, Bohrung Ø 6 durchgehend bei 10/10. Materiál ocel."', 'nový díl "Platte"', 'kvádr 90 45 8', 'díra 6 skrz v 10 10', 'výkres z modelu', 'výkres dokótovat', 'předat'].join('\n'))).then(String);
+  // DE „bei 10/10“ přes window.mcad.run (agentní API)
+  const t1 = await p.evaluate(() => window.mcad.run(['zakázka konec', 'zakázka začít model "Platte"', 'zadání "Platte 90 x 45 x 8 mm, Bohrung Ø 6 durchgehend bei 10/10. Materiál ocel."', 'nový díl "Platte"', 'kvádr 90 45 8', 'díra 6 skrz v 10 10', 'výkres z modelu', 'výkres dokótovat', 'předat'].join('\n'))).then(String);
   fs.writeFileSync(S + 'a21f-bei.txt', t1);
-  ok(stateOf(t1) === 'HOTOVO', `window.mncad.run „bei 10/10“, model 10; 10: stav ${stateOf(t1)}`);
-  const t2 = await p.evaluate(() => window.mncad.run(['zakázka konec', 'zakázka začít model "Platte 2"', 'zadání "Platte 90 x 45 x 8 mm, Bohrung Ø 6 durchgehend bei 10/10. Materiál ocel."', 'nový díl "Platte 2"', 'kvádr 90 45 8', 'díra 6 skrz v 10 12', 'výkres z modelu', 'výkres dokótovat', 'předat'].join('\n'))).then(String);
-  ok(stateOf(t2) === 'BLOKOVÁNO' && /NESHODA [1-9]/.test(proto(t2)), `window.mncad.run „bei 10/10“, model 10; 12: stav ${stateOf(t2)}`);
+  ok(stateOf(t1) === 'HOTOVO', `window.mcad.run „bei 10/10“, model 10; 10: stav ${stateOf(t1)}`);
+  const t2 = await p.evaluate(() => window.mcad.run(['zakázka konec', 'zakázka začít model "Platte 2"', 'zadání "Platte 90 x 45 x 8 mm, Bohrung Ø 6 durchgehend bei 10/10. Materiál ocel."', 'nový díl "Platte 2"', 'kvádr 90 45 8', 'díra 6 skrz v 10 12', 'výkres z modelu', 'výkres dokótovat', 'předat'].join('\n'))).then(String);
+  ok(stateOf(t2) === 'BLOKOVÁNO' && /NESHODA [1-9]/.test(proto(t2)), `window.mcad.run „bei 10/10“, model 10; 12: stav ${stateOf(t2)}`);
 
   ok(real.length === 0, `žádný požadavek na skutečný příjem (${real.length})`);
   ok(errs.length === 0, `bez chyb stránky (${errs.slice(0, 2).join(' | ')})`);

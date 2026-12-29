@@ -33,7 +33,7 @@ describe("A07: pole importovaného prvku – co lze opakovat a proč, před spu�
   it("pravidla: import / skica / úprava tělesa / potlačený → důvod; nástrojové prvky a rozšíření → bez námitky", () => {
     const doc = { name: "Díl" } as CadDoc;
     const f = (type: string, extra: object = {}) => ({ id: type, name: `P-${type}`, type, ...extra }) as unknown as Feature;
-    expect(patternSourceWhy(f("import"), doc)).toMatch(/načtené těleso \(import\) – nemá nástrojové těleso.*Náhrada: vložte díl „Díl“ do sestavy a použijte pole komponent \(sestava pole "Díl" kruhové N\)/);
+    expect(patternSourceWhy(f("import"), doc)).toMatch(/načtené těleso \(import\) – nemá nástrojové těleso.*Náhrada: opakujte celé těleso .* nebo vložte díl „Díl“ do sestavy a použijte pole komponent \(sestava pole "Díl" kruhové N\)/);
     expect(patternSourceWhy(f("sketch"), doc)).toMatch(/skica nebo pomocný prvek bez tělesa/);
     expect(patternSourceWhy(f("fillet"), doc)).toMatch(/upravuje celé těleso/);
     expect(patternSourceWhy(f("extrude", { suppressed: true }), doc)).toMatch(/potlačený/);
@@ -42,8 +42,8 @@ describe("A07: pole importovaného prvku – co lze opakovat a proč, před spu�
 
   it("text: „pole kruhové 4“ po importu → ✗ hned na řádku pole s důvodem a náhradou, pole se do historie nepřidá", { timeout: 180_000 }, async () => {
     const ws = new MemoryWorkspace();
-    const inputs = memoryFileSource({ "a.mncad": new TextEncoder().encode(JSON.stringify(importedPart())) });
-    const rep = await runReport(ws, 'otevřít "a.mncad"\npole kruhové 4 osa Z', { ...host(), inputs });
+    const inputs = memoryFileSource({ "a.mcad": new TextEncoder().encode(JSON.stringify(importedPart())) });
+    const rep = await runReport(ws, 'otevřít "a.mcad"\npole kruhové 4 osa Z', { ...host(), inputs });
     const err = rep.entries.filter((e) => e.level === "error");
     expect(err).toHaveLength(1);
     expect(err[0].line).toBe(2);
@@ -56,8 +56,8 @@ describe("A07: pole importovaného prvku – co lze opakovat a proč, před spu�
 
   it("nativní prvek po importu se opakuje dál (válec na kvádru × 4 kolem Z)", { timeout: 180_000 }, async () => {
     const ws = new MemoryWorkspace();
-    const inputs = memoryFileSource({ "a.mncad": new TextEncoder().encode(JSON.stringify(importedPart())) });
-    const rep = await runReport(ws, 'otevřít "a.mncad"\nválec 2 4 v 45 5 10\npole kruhové 4 osa Z', { ...host(), inputs });
+    const inputs = memoryFileSource({ "a.mcad": new TextEncoder().encode(JSON.stringify(importedPart())) });
+    const rep = await runReport(ws, 'otevřít "a.mcad"\nválec 2 4 v 45 5 10\npole kruhové 4 osa Z', { ...host(), inputs });
     expect(rep.entries.filter((e) => e.level === "error").map((e) => e.text)).toEqual([]);
     expect(ws.present().features.map((x) => x.type)).toEqual(["import", "cylinder", "pattern"]);
     expect(patternSourcesError(ws.present(), ws.present().features[2])).toBeNull();

@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 18 (stopa obejit): kontroly při každém volání `mncad` v zakázce.
+ * Vlna 25 kolo 18 (stopa obejit): kontroly při každém volání `mcad` v zakázce.
  *  - OB18-09 `killedOnCall`: běh ukončený bez protokolu (záznam s mrtvým PID) → `run.killed` + zádrhele;
  *  - OB18-11 `usageOnCall`: chyba použití (kód 3) během zakázky → hlášení `cli.usage` (jen jména voleb a tvar příkazu,
  *    nikdy hodnoty, cesty ani názvy) – zádrhel agenta se špatnou volbou z dokumentace je v pátek vidět.
@@ -11,6 +11,7 @@ import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
 import { findJobMarker } from "../w25hook/kit-hook-check";
 import { jobForReport } from "../w25jobfix/report-lock";
 import { reportKilledRuns } from "./run-record";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Io = { cwd: string; env: Record<string, string | undefined> };
 
@@ -20,14 +21,16 @@ function outsFor(io: Io, out: string | undefined): string[] {
   const m = findJobMarker(io.cwd)?.marker;
   if (m?.out) outs.push(path.resolve(io.cwd, m.out));
   if (out) outs.push(path.resolve(io.cwd, out));
-  else outs.push(path.resolve(io.cwd, "mncad-out"));
+  else outs.push(path.resolve(io.cwd, "mcad-out"));
   return outs;
 }
 
-export async function killedOnCall(io: Io, args: { out?: unknown }, version: string): Promise<string[]> {
+export async function killedOnCall(io: Io, args: { out?: unknown }, version: string, watchdog = false): Promise<string[]> {
   try {
-    return await reportKilledRuns({ env: io.env, version, cwd: io.cwd, outs: outsFor(io, typeof args.out === "string" ? args.out : undefined) });
-  } catch {
+    const outs = watchdog && typeof args.out === "string" ? [args.out] : outsFor(io, typeof args.out === "string" ? args.out : undefined);
+    return await reportKilledRuns({ env: io.env, version, cwd: io.cwd, outs, watchdog });
+  } catch (bug0) {
+    noteBug(bug0, "on-call.killedOnCall");
     return [];
   }
 }
@@ -51,8 +54,8 @@ export function usageIssue(argv: string[], job: string, version: string): CadIss
     kind: "friction",
     source: "cli",
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
-    operation: `mncad ${maskArgv(argv)}`.slice(0, CAD_ISSUE_LIMITS.operation),
-    expected: "the agent calls mncad with options and files described in the guide (mncad help)",
+    operation: `mcad ${maskArgv(argv)}`.slice(0, CAD_ISSUE_LIMITS.operation),
+    expected: "the agent calls mcad with options and files described in the guide (mcad help)",
     actual: `${CLI_USAGE} · exit 3 (usage or file error) during job=${j}`,
     code: CLI_USAGE,
   };
@@ -62,7 +65,7 @@ export function usageIssue(argv: string[], job: string, version: string): CadIss
 export async function usageOnCall(io: Io, argv: string[], version: string, out?: string): Promise<string[]> {
   try {
     const found = findJobMarker(io.cwd)?.marker;
-    const dir = found?.out ? path.resolve(io.cwd, found.out) : path.resolve(io.cwd, out ?? "mncad-out");
+    const dir = found?.out ? path.resolve(io.cwd, found.out) : path.resolve(io.cwd, out ?? "mcad-out");
     const job = found?.job ?? jobForReport(io.cwd, dir).job?.job;
     if (!job) return [];
     const { cliReporter } = await import("../cli/auto-report-cli");
@@ -71,7 +74,8 @@ export async function usageOnCall(io: Io, argv: string[], version: string, out?:
     const fresh = rep.note(fingerprint(CLI_USAGE, argv[0] ?? "-", version, maskArgv(argv)), usageIssue(argv, job, version));
     const sent = fresh ? await rep.flush(5) : 0;
     return [fresh ? tr("ℹ chyba použití během zakázky {0} je nahlášena ({1}; odesláno {2})", job, CLI_USAGE, sent) : tr("ℹ chyba použití během zakázky {0} už je ve frontě hlášení – jen započteno", job)];
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "on-call.usageOnCall");
     return [];
   }
 }

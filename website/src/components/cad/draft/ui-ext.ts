@@ -12,7 +12,7 @@ import type { CadIconName } from "../cad-icons";
 import type { RGroup, RMenuEntry } from "../ribbon";
 
 /** karty pásu 2D výkresu */
-export type DraftRibbonTab = "draw" | "modify" | "layers" | "annotate" | "blocks" | "layout" | "output";
+export type DraftRibbonTab = "home" | "draw" | "modify" | "layers" | "annotate" | "blocks" | "layout" | "output";
 
 /** rozhraní pracovní plochy pro rozšíření */
 export type DraftUiApi = {
@@ -41,6 +41,15 @@ export type DraftUiApi = {
   download: (name: string, data: Uint8Array | string, mime: string) => void;
   /** otevře dokument v nové záložce (import) */
   openDoc: (d: CadDoc) => void;
+  /** otevřené díly a sestavy (zdrojový model listu – N20-10) */
+  models?: () => CadDoc[];
+  /** zapíše dokument (ne jen model kresby) jako jeden krok historie */
+  setDoc?: (d: CadDoc) => void;
+  /** tažení posouvá (pan) nebo přiblíží oknem (zoom) – tlačítka pohledu (DD27-03) */
+  nav?: "pan" | "zoom" | null;
+  setNav?: (n: "pan" | "zoom" | null) => void;
+  /** okna DD27: oprava měřítka, PDF, převod (`to` = rovnou na formát) */
+  openWin?: (w: "scale" | "pdf" | "convert" | "sketch" | "table" | "dimtol", to?: "dxf" | "dwg" | "pdf", id?: string) => void;
   /** překreslit plátno (po změně stavu rozšíření) */
   redraw: () => void;
 };

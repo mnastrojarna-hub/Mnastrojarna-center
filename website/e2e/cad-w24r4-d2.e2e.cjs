@@ -8,7 +8,7 @@
 //  2DTS-004 (B58) Text: Standard ▾ jiný styl → starý text beze změny
 //  2DMF-001 (B59) editor odstavcového textu: výběr + B → kód {\f<písmo stylu>|b1;…}
 // Spuštění: E2E_BASE=http://localhost:3806 node e2e/cad-w24r4-d2.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w24r4-d2').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -25,15 +25,15 @@ const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(800);
   await p.keyboard.press('Escape');
-  await p.evaluate(() => window.mncad.run('2d nový D2'));
+  await p.evaluate(() => window.mcad.run('2d nový D2'));
   await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
   await p.waitForTimeout(600);
 
-  const draft = (s) => p.evaluate((s) => window.mncad.draft(s), s);
-  const doc = () => p.evaluate(() => window.mncad.getDocument().draft);
+  const draft = (s) => p.evaluate((s) => window.mcad.draft(s), s);
+  const doc = () => p.evaluate(() => window.mcad.getDocument().draft);
   const ents = async () => (await doc()).entities;
   const ids = async () => new Set((await ents()).map((e) => e.id));
   const fresh = async (before) => (await ents()).filter((e) => !before.has(e.id));
@@ -41,7 +41,8 @@ const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
   const cmd = async (t) => { const i = input(); await i.click(); await i.fill(t); await i.press('Enter'); await p.waitForTimeout(300); };
   const tab = async (t) => { await p.locator(`[data-draft-tab="${t}"]`).click(); await p.waitForTimeout(250); };
   const btn = (label) => p.locator('[data-draft-workspace] [data-ribbon]').getByRole('button', { name: new RegExp('^' + label + '\\s*▼?$') }).first();
-  const menu = async (label, item) => { await btn(label).click(); await p.waitForTimeout(200); await p.locator('[data-cad-menu] button').filter({ hasText: item }).first().click(); await p.waitForTimeout(350); };
+  // od vlny 26 je příkaz s nabídkou ve skupině variant: položka se hledá v rozbalené nabídce skupiny (▼)
+  const menu = async (label, item) => { const own = btn(label); if (await own.count() && /▼/.test(await own.innerText())) { await own.click(); await p.waitForTimeout(200); await p.locator('[data-cad-menu] button').filter({ hasText: item }).first().click(); } else await p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('položka ' + l); b.click(); }, item); await p.waitForTimeout(350); };
   const count = () => p.locator('[data-draft-count]').innerText();
   const prompt = () => p.locator('[data-draft-prompt]').innerText().catch(() => '');
   const esc = async () => { await p.keyboard.press('Escape'); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await p.waitForTimeout(200); };

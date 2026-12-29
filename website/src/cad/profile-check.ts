@@ -12,6 +12,7 @@ import { clusterPoints } from "./point-cluster";
 import { findLoops, prims, type Prim } from "./sketch";
 import { intersect, nearestOnPrim, primPoint } from "./sketch-ops";
 import type { Feature, SketchEntity, Vec2 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type SketchF = Extract<Feature, { type: "sketch" }>;
 
@@ -411,7 +412,8 @@ const loopIds = (ids: string[]) => {
 export function profileStatusLines(entities: SketchEntity[], indent = "    "): string[] {
   try {
     return statusLines(entities, indent);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "profile-check.profileStatusLines");
     return [];
   }
 }
@@ -439,7 +441,8 @@ function statusLines(entities: SketchEntity[], indent: string): string[] {
 export function profileNote(f: Feature, sketches: Map<string, SketchF>, failed: boolean): string {
   try {
     return note(f, sketches, failed);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "profile-check.profileNote");
     return ""; // kontrola profilu je jen nápověda – nikdy nesmí shodit stavbu prvku
   }
 }

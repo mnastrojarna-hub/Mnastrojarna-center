@@ -115,7 +115,7 @@ export function classifyPrompt(): string {
       "- flags: signed = podpis nebo razítko převzetí; accepted = naše nabídka podepsaná / orazítkovaná zákazníkem " +
       "jako objednávka; proforma = zálohová / proforma faktura; credit_note = dobropis; partial = dílčí dodávka " +
       "(menší množství, „částečně“); paid = razítko „zaplaceno“; complaint = reklamace / vada.\n" +
-      "- title = krátce česky („Objednávka Strojmetal PO-4471“), documentNumber = číslo dokladu přesně, " +
+      "- title = krátce česky („Objednávka Fiktometal PO-4471“), documentNumber = číslo dokladu přesně, " +
       "partyName = druhá strana, drawingNumbers = VŠECHNA čísla výkresů / dílů viditelná na stránkách, pageLabels = krátký " +
       "popis každé strany („str. 2/4 · tabulka položek“), reason = 1 věta proč, confidence 0–1.\n" +
       "- VÝKRES: firma v razítku výkresu je ta, kdo výkres KRESLIL (projekce, konstrukce) — NENÍ to zákazník ani " +

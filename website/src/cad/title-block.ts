@@ -47,7 +47,7 @@ export type TitleLogo = {
 export type LogoTrace = { cols: number; rows: number; color: string; rects: number[] };
 
 /** Obrázek na listu (logo): obdélník v mm listu, zdroj a obrys. */
-export type SheetImage = { x: number; y: number; w: number; h: number; src: string; trace?: LogoTrace; /** vektorové logo (data URL SVG) – SVG / PDF výkresu ho vloží místo bitmapy */ svg?: string };
+export type SheetImage = { x: number; y: number; w: number; h: number; src: string; trace?: LogoTrace; /** vektorové logo (data URL SVG) – SVG / PDF výkresu ho vloží místo bitmapy */ svg?: string; /** stínovaný ISO pohled (vlna 27): jen SVG, PDF a obrázek; DXF a DWG ho nekreslí */ shade?: true };
 
 /** Nepředepsané tolerance: třída ISO 2768-1 (délky f/m/c/v) + ISO 2768-2 (geometrie H/K/L), tabulka podle desetinných míst, nebo volný text. */
 export type GeneralTol =
@@ -507,7 +507,9 @@ export function fieldValue(k: string, meta: DrawingMeta, ctx: TitleCtx): string 
     case "chamferTol": return s(meta.chamferTol) || (g?.kind === "iso2768" ? `ISO 2768-${g.lin}` : "");
     default: {
       const v = (meta as unknown as Record<string, unknown>)[k];
-      return typeof v === "string" ? v.trim() : "";
+      // vlna 26 (V26-06): list z `výkres auto` prázdnou povinnou buňku přizná otazníkem (R23)
+      const t = typeof v === "string" ? v.trim() : "";
+      return t || (meta.ask && (k === "number" || k === "author" || k === "material") ? "?" : "");
     }
   }
 }
@@ -664,10 +666,12 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
   // poznámky k plechu (křížový zlom) jedním řádkem
   if (meta.formNotes?.length) req.push(meta.formNotes.join(", "));
   // revize modelu, ze které list vznikl (vlna 22, bod 20) – na konci řádku poznámky a čísla listu
-  const noteRow = [meta.note?.trim() ?? "", keys.has("sheet") ? "" : tr("List {0}/{1}", meta.sheetIndex ?? 1, meta.sheetCount ?? 1), meta.modelRev ? tr("Model {0}", meta.modelRev) : ""].filter(Boolean);
+  const noteRow = [meta.overview ? tr("PŘEHLEDOVÝ LIST – nenahrazuje výkresy dílů") : "", meta.note?.trim() ?? "", keys.has("sheet") ? "" : tr("List {0}/{1}", meta.sheetIndex ?? 1, meta.sheetCount ?? 1), meta.modelRev ? tr("Model {0}", meta.modelRev) : ""].filter(Boolean);
   const footer = footerLines([req.join(" · "), ...(meta.zoneLegend ?? []), ...(meta.dimLegend ?? []), noteRow.join(" · ")].filter(Boolean), def.w);
   const ny = y - a.above;
-  footer.lines.forEach((l, i) => Tx(x, ny - 1.8 - (footer.lines.length - 1 - i) * footer.pitch, l, footer.size));
+  // vlna 26: list na výšku – razítko sahá k levému rámu (ISO 5457: 20 mm); text patičky by ležel přes jeho čáru
+  const fx = x <= 20.5 ? x + 1.5 : x;
+  footer.lines.forEach((l, i) => Tx(fx, ny - 1.8 - (footer.lines.length - 1 - i) * footer.pitch, l, footer.size));
   return {
     template: tpl,
     x,

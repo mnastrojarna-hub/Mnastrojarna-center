@@ -1,8 +1,8 @@
 /**
  * Běhy v aplikaci (vlna 22, body 12 a 22h) – prohlížečová strana RunTrackeru (engine/run-queue.ts):
  *
- *  * `appRuns` – jediná fronta běhů stránky: textové příkazy (konzole, `window.mncad.run`) i úlohy exportu (menu,
- *    `window.mncad.exportFile`) – nikdy dva běhy enginu najednou; `window.mncad.runs()` je vypíše, `cancelRun(id)` zruší;
+ *  * `appRuns` – jediná fronta běhů stránky: textové příkazy (konzole, `window.mcad.run`) i úlohy exportu (menu,
+ *    `window.mcad.exportFile`) – nikdy dva běhy enginu najednou; `window.mcad.runs()` je vypíše, `cancelRun(id)` zruší;
  *  * `textRun` – běh skriptu ve frontě s identitou (`id`, `inputRev`) a zrušením (signál + Zrušit výpočtu v jádře);
  *    zrušený čekající běh vrátí protokol ✗ run.cancelled v požadovaném formátu (nic se neprovedlo);
  *  * `outputGate` – uložit / export / sdílet počkají na frontu a stavbu modelu (chip „Čekám na dokončení výpočtu…“
@@ -50,7 +50,7 @@ export type TextRunDeps = {
 };
 
 /**
- * Běh skriptu ve frontě `tracker`. `signal` = zrušení zvenku (`window.mncad.run(text, { signal })`), `onQueued` = id běhu
+ * Běh skriptu ve frontě `tracker`. `signal` = zrušení zvenku (`window.mcad.run(text, { signal })`), `onQueued` = id běhu
  * hned po zařazení (konzole si ho pamatuje). Vrací text protokolu (zrušený čekající běh = protokol ✗ run.cancelled).
  */
 export async function textRun(tracker: RunTracker, text: string, o: { source: RunSource; signal?: AbortSignal; onQueued?: (id: string) => void; format?: RunApiOptions; lang?: Parameters<typeof cancelledText>[3] }, deps: TextRunDeps): Promise<string> {
@@ -130,46 +130,54 @@ export const consoleRuns = new RunOutputs();
 
 /* ───────────────────────── uložit / export / sdílet čekají na dokončený stav ───────────────────────── */
 
-export type GateState = { what: string; since: number } | null;
+export type GateWait = { id: string; what: string; label: string; since: number; cancel: () => void };
 
 /**
- * Brána výstupů: akce (uložit, export, sdílet) počká, až doběhne fronta běhů a stavba modelu, a mezitím ukáže chip
- * „Čekám na dokončení výpočtu…“ se Zrušit. Zrušení = akce se neprovede (vrací false).
+ * Brána výstupů: akce (uložit, export, sdílet) počká, až doběhne fronta běhů a stavba modelu; mezitím má řádek „Čekám na
+ * dokončení výpočtu…“ se Zrušit. Zrušení = akce se neprovede (vrací false). Čekat může víc různých akcí naráz (OK27-08 – dřív
+ * třetí export zrušil druhý); jen táž akce znovu (dvojklik na Uložit) nahradí svou dřívější.
  */
 export class OutputGate {
-  state: GateState = null;
-  private cancelFn: (() => void) | null = null;
+  private waits: GateWait[] = [];
+  private seq = 0;
+  version = 0;
   private readonly subs = new Set<() => void>();
   subscribe(f: () => void) {
     this.subs.add(f);
     return () => void this.subs.delete(f);
   }
   private emit() {
+    this.version++;
     this.subs.forEach((f) => f());
   }
-  /** `busy()` = je na co čekat; `ready()` = slib dokončení (fronta + stavba) */
-  async wait(what: string, busy: () => boolean, ready: () => Promise<void>): Promise<boolean> {
+  list(): readonly GateWait[] {
+    return this.waits;
+  }
+  /** nejnovější čekající akce */
+  get state(): GateWait | null {
+    return this.waits[this.waits.length - 1] ?? null;
+  }
+  /** `busy()` = je na co čekat; `ready()` = slib dokončení (fronta + stavba); `title` = popis řádku (formát a soubor) */
+  async wait(what: string, busy: () => boolean, ready: () => Promise<void>, title?: string): Promise<boolean> {
     if (!busy()) return true;
-    if (this.state) this.cancelFn?.(); // novější akce nahradí čekající (dvojklik na Uložit)
+    const label = title ?? what;
+    this.waits.find((w) => w.label === label)?.cancel();
     let cancel!: () => void;
     const cancelled = new Promise<false>((r) => (cancel = () => r(false)));
-    this.cancelFn = cancel;
-    this.state = { what, since: Date.now() };
+    const me: GateWait = { id: `g${++this.seq}`, what, label, since: Date.now(), cancel };
+    this.waits = [...this.waits, me];
     this.emit();
     try {
       return await Promise.race([ready().then(() => true as const), cancelled]);
     } finally {
-      if (this.cancelFn === cancel) {
-        this.state = null;
-        this.cancelFn = null;
-        this.emit();
-      }
+      this.waits = this.waits.filter((w) => w !== me);
+      this.emit();
     }
   }
+  /** zruší nejnovější čekající akci */
   cancel(): boolean {
-    if (!this.cancelFn) return false;
-    this.cancelFn();
-    return true;
+    this.state?.cancel();
+    return !!this.state;
   }
 }
 export const outputGate = new OutputGate();
@@ -208,9 +216,9 @@ export class SignalHold<S extends object> {
   }
 }
 
-/* ───────────────────────── window.mncad: snímky ───────────────────────── */
+/* ───────────────────────── window.mcad: snímky ───────────────────────── */
 
-/** běhy pro automatizaci (`window.mncad.runs()`; `kind` = jen jeden druh) */
+/** běhy pro automatizaci (`window.mcad.runs()`; `kind` = jen jeden druh) */
 export const runsSnapshot = (kind?: RunEntry["kind"]) => appRuns.list(kind).map((e) => appRuns.snapshot(e));
 
 /** pokyny pohybové studie z textových běhů (`pohyb přehrát`, `pohyb krok`) – doručí se až po zápisu dokumentu běhu */
@@ -253,10 +261,10 @@ export function nextMotionMedia(ms: number, signal?: AbortSignal, runId?: string
 }
 /** výsledek exportu do protokolu běhu: ✓ / ✗ záznam, soubor v `files[]` (řádek F); nedoběhl = ⚠ s odkazem na lastExport */
 export function mediaIntoRun(r: RunReport, m: MotionMedia | null, waitedS: number, doc: string): void {
-  const text = m ? m.text.replace(/^[✓⚠✗ℹ]\s*/u, "") : tr("export snímků / videa nedoběhl do {0} s – výsledek: window.mncad.motion().lastExport", waitedS);
+  const text = m ? m.text.replace(/^[✓⚠✗ℹ]\s*/u, "") : tr("export snímků / videa nedoběhl do {0} s – výsledek: window.mcad.motion().lastExport", waitedS);
   const level = !m ? "warn" : !m.ok ? "error" : /^⚠/u.test(m.text) ? "warn" : /^ℹ/u.test(m.text) ? "note" : "ok";
   r.entries.push({ line: null, level, code: "motion.export", text, doc, ...(m ? { data: { file: m.file, bytes: m.bytes, sha256: m.sha256, frames: m.frames, seconds: m.seconds } } : {}) });
-  // text konzole (výchozí protokol window.mncad.run) dostane týž řádek
+  // text konzole (výchozí protokol window.mcad.run) dostane týž řádek
   if (r.console !== undefined) r.console = `${r.console.replace(/\n+$/, "")}\n${{ ok: "✓", note: "ℹ", warn: "⚠", error: "✗" }[level]} ${text}`;
   if (level === "ok") r.counts.ok++;
   else if (level === "note") r.counts.notes++;
@@ -268,7 +276,7 @@ export function mediaIntoRun(r: RunReport, m: MotionMedia | null, waitedS: numbe
   if (m?.ok && m.file) r.files.push({ name: m.file, format: m.file.split(".").pop() ?? m.kind, bytes: m.bytes, sha256: m.sha256 ?? "", doc });
 }
 
-/* ───────────────────────── window.mncad: bariéra a čekání ───────────────────────── */
+/* ───────────────────────── window.mcad: bariéra a čekání ───────────────────────── */
 
 /** metody, které vytvářejí výstup z dokumentu – počkají na dokončený stav (fronta běhů + stavba), nebo skončí chybou */
 export const API_WAIT = new Set(["save", "exportFile", "exportDrawing", "share", "script"]);
@@ -276,10 +284,10 @@ export const API_WAIT = new Set(["save", "exportFile", "exportDrawing", "share",
 export const API_PLAIN = new Set(["version", "lang", "missing", "guide", "commands", "history", "progress", "cancel", "cancelRun", "runs", "computes", "exports", "pending", "idle", "perf", "hints", "settings", "attachments", "openConsole"]);
 
 /**
- * Obalí `window.mncad`: každé volání nejdřív zapíše rozepsané změny (bariéra, 22e/22f); výstupy (uložit, export, sdílet,
+ * Obalí `window.mcad`: každé volání nejdřív zapíše rozepsané změny (bariéra, 22e/22f); výstupy (uložit, export, sdílet,
  * skript) navíc počkají na dokončený stav (bod 12) – zrušené čekání (chip Zrušit) = chyba s důvodem, nic se nezapíše.
  */
-export function guardApi<T extends object>(api: T, o: { flush: (why: string) => void; wait: (what: string) => Promise<boolean> }): T {
+export function guardApi<T extends object>(api: T, o: { flush: (why: string) => void; wait: (what: string, title?: string) => Promise<boolean> }): T {
   const out: Record<string, unknown> = { ...(api as Record<string, unknown>) };
   for (const [k, v] of Object.entries(api as Record<string, unknown>)) {
     if (typeof v !== "function" || API_PLAIN.has(k)) continue;
@@ -287,7 +295,8 @@ export function guardApi<T extends object>(api: T, o: { flush: (why: string) => 
     out[k] = API_WAIT.has(k)
       ? async (...a: unknown[]) => {
           o.flush(`api:${k}`);
-          if (!(await o.wait(k))) throw new Error(tr("{0}: neprovedeno – čekání na dokončení výpočtu bylo zrušeno", k));
+          // dva různé exporty naráz čekají oba (OK27-08)
+          if (!(await o.wait(k, typeof a[0] === "string" && a[0].length < 9 ? `${k} ${a[0]}` : undefined))) throw new Error(tr("{0}: neprovedeno – čekání na dokončení výpočtu bylo zrušeno", k));
           return fn(...a);
         }
       : (...a: unknown[]) => {

@@ -1,10 +1,10 @@
 /**
  * Vlna 25 kolo 17a (stopa zbytky, bod 2 – ověření kola 15 kap. 6): rada k ⚠ `drawing.overlap` smí jmenovat jen příkaz, který
- * MNCAD sám zkusmo spočítal a který překryvy na listu skutečně sníží.
+ * MCAD sám zkusmo spočítal a který překryvy na listu skutečně sníží.
  *
  * Nález: obecná rada „menší měřítko nebo větší formát … (výkres měřítko 1:2)“ provedená doslova zhoršila list ze 3 na
  * 6 překryvů (pohledy se zmenšily, kóty se stlačily k sobě). Obecné příklady formátu / měřítka jsou proto z rad pryč
- * (drawing-overlaps.ts, w25mcpx/overlap-tip.ts, code-advice.ts) a místo nich MNCAD:
+ * (drawing-overlaps.ts, w25mcpx/overlap-tip.ts, code-advice.ts) a místo nich MCAD:
  *  1. zkusí nejbližší větší formáty listu a nejbližší menší normalizovaná měřítka – TÝMŽ příkazem, jaký by agent napsal
  *     (`výkres A3`, `výkres měřítko 2:1`: rozbor `parseAgentText` → `applyDrawingCmd` nad kopií dokumentu),
  *  2. spočítá list po příkazu stejně jako kontrola listu (`sheetOverlaps` nad poznámkami se sloučenými Chytrými kótami),
@@ -14,6 +14,7 @@
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 const FORMATS = ["A4", "A3", "A2", "A1", "A0"] as const;
 
@@ -61,7 +62,8 @@ export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingComput
         const r = await da.applyDrawingCmd(doc, op.cmd, compute, extras ? { extras: () => extras } : {});
         if ((r.issues ?? []).some((x) => x.level === "error" || x.kind === "sheet-fit" || x.kind === "view-lost")) continue; // list se po příkazu nevejde
         doc2 = r.doc;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "overlap-layout-fix.layoutFix");
         continue;
       }
       const s2 = doc2.drawings?.[idx];
@@ -83,13 +85,13 @@ export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingComput
 /** doplněk textu hlášení: ověřený příkaz s počty, nebo poctivě „nepomůže“ (bez příkazu k provedení) */
 export function layoutFixNote(f: LayoutFix | null): string {
   if (!f) return "";
-  if ("after" in f) return tr("oprava ověřená MNCADem: {0} (překryvů na listu {1} → {2})", f.say, f.before, f.after);
-  return tr("větší formát ani menší měřítko listu překryvy nesníží (MNCAD zkusil: {0})", f.tried.join(", "));
+  if ("after" in f) return tr("oprava ověřená MCADem: {0} (překryvů na listu {1} → {2})", f.say, f.before, f.after);
+  return tr("větší formát ani menší měřítko listu překryvy nesníží (MCAD zkusil: {0})", f.tried.join(", "));
 }
 
 /** napojení z engine/sheet-eval.ts a `výkres stav`: text hlášení + ověřená změna formátu / měřítka listu */
 export async function withLayoutFix(text: string | null, doc: CadDoc, idx: number, compute: DrawingCompute, extras: DrawingExtras | undefined, before: number): Promise<string | null> {
   if (!text) return text;
-  const note = layoutFixNote(await layoutFix(doc, idx, compute, extras, before).catch(() => null));
+  const note = layoutFixNote(await layoutFix(doc, idx, compute, extras, before).catch((bug0) => quiet(bug0, "overlap-layout-fix.note", null)));
   return note ? `${text}; ${note}` : text;
 }

@@ -8,7 +8,7 @@
  * signál nezakryje (dřív se věty s číslicí nečetly vůbec: N22 / N17 ověření kola 17).
  *
  * Signál = druh výrazu, ne seznam vět: sloveso upřesnění / ověření / potvrzení, budoucí dodání hodnoty (zákazník dodá,
- * will be sent, wird nachgereicht), odkaz na věc mimo MNCAD (vzorek, stávající / původní díl, příloha, náčrt, foto) a
+ * will be sent, wird nachgereicht), odkaz na věc mimo MCAD (vzorek, stávající / původní díl, příloha, náčrt, foto) a
  * „není dáno“ (neurčen, unknown, offen). Zápor („není třeba ověřovat“) signál ruší. Úsek odpovídá, když pozdější zadání
  * (doplněk) uvádí totéž slovo s číslem nebo označením. Čisté funkce.
  */
@@ -41,7 +41,7 @@ const LATER = new RegExp(
   ].join("|"),
   "u",
 );
-/** věc mimo MNCAD: vzorek, stávající / původní díl (vždy) … */
+/** věc mimo MCAD: vzorek, stávající / původní díl (vždy) … */
 const OUTSIDE = new RegExp(
   [
     `(?:dle|podle|viz|jako|odpovidajic\\p{L}*)\\s+${W}{0,2}(?:vzork|vzor[ue]?(?!\\p{L})|stavajic|puvodn|existujic|starsi|stare|dodan|realit|skutecnost|dilu\\s+zakaznik)`,

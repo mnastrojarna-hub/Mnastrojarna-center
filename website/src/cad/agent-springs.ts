@@ -302,7 +302,7 @@ export function springScriptLine(f: Feature, lang: Lang): string | null {
   return parts.join(" ");
 }
 
-/** řádky AGENT_COMMANDS (nápověda příkazů, `window.mncad.commands()`) */
+/** řádky AGENT_COMMANDS (nápověda příkazů, `window.mcad.commands()`) */
 export const SPRING_COMMANDS: { cmd: string; en: string; de: string; desc: string }[] = [
   {
     cmd: "pružina tlačná d 2 De 20 L0 50 n 8 [konce broušené|přiložené|otevřené] [materiál SH|DH|VDSiCr|1.4310] [L1 40] [L2 30] [uložení 0,5] [v x y z] [osa X|-Z] [tvar 35]",

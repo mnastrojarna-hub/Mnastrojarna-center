@@ -2,7 +2,7 @@
  * Vlna 25, stopa a18 (A18): programový inventář VŠECH příkazů a ovládacích prvků, vytažený z kódu.
  *
  *  - textové příkazy 3D: hlavy příkazů (1–2 vedoucí slova) ze všech řádků AGENT_COMMANDS (jediný zdroj návodu,
- *    taháku i `mncad help commands`), včetně variant oddělených „·“, „/“ a „|“;
+ *    taháku i `mcad help commands`), včetně variant oddělených „·“, „/“ a „|“;
  *  - textové příkazy 2D výkresu: registr `commands()` modulu draft;
  *  - ovládací prvky GUI: TIP_MANIFEST (každé tlačítko / položka nabídky / dialog 3D – jeho úplnost vůči zdrojákům
  *    hlídá help/tips.test.ts), tlačítka pásu 2D výkresu (jádro + rozšíření) a klávesové zkratky (settings.ts).

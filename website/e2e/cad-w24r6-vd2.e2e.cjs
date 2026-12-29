@@ -5,13 +5,13 @@
 //  R4O1-6   díra se složeným úhlem: položky „výstup osy díry se složeným úhlem“ (X, Y), „Doplnit vše“ → n/n.
 //  R4O1-14  zápich uvnitř válce: položka „poloha středu zápichu R3 – Ø56“, „Doplnit vše“ → n/n, Středy oblouků bez „bez středu“.
 //  R4O1-10 / REG4-2-6  prolis plechu: položky Ø / hloubka / poloha osy, kuželová stěna není sražení „×30°“.
-//  Textová cesta window.mncad (stejné jádro jako CLI / HTTP):
+//  Textová cesta window.mcad (stejné jádro jako CLI / HTTP):
 //  REG4-2-7 pole děr se zahloubením není „opakovaný profil“ · REG4-2-8 sražení v pohledech horní + pravý ·
 //  REG4-2-2 / RPL-67 pružiny bez úhlů drátu, oblouky oček nekontroluje R16 · R4O1-11 úhel určený délkami (klín, kužel, R18b) ·
 //  R4O1-12 pero na hřídeli souměrně k ose + text kóty × čára jiné kóty v `výkres stav` · R4O1-20 příklad tupého svaru z návodu
 //  bez select.fallback · R4O1-21 návod (schema-pro-ai.md).
 // Spuštění: E2E_BASE=http://localhost:3784 node e2e/cad-w24r6-vd2.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -27,11 +27,11 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3784').replace(/\/$/, ''
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e && e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
   const closeDrawing = async () => {
     await p.locator('[data-drawing-workspace] header button', { hasText: /^Zavřít$/ }).first().click().catch(() => {});
@@ -142,7 +142,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3784').replace(/\/$/, ''
     await closeDrawing();
   });
 
-  // ═════════════ textová cesta window.mncad ═════════════
+  // ═════════════ textová cesta window.mcad ═════════════
   await step('text-prvky', async () => {
     const fl = String(await run('nový díl "Příruba E14"\nválec 160 20\ndíra 50 skrz v 0 0 20\ndíra 11 skrz v 60 0 20 zahloubení 18 11\npole kruhové 6\nsrazit 1 hrany kruhové poloměr 80\nvýkres A3 na šířku pohledy přední,horní\nvýkres dokótovat\nvýkres stav'));
     ok(!/opakovaný profil/.test(fl), 'REG4-2-7: příruba s polem děr se zahloubením – R16 nehlásí opakovaný profil');

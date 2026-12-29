@@ -1,6 +1,6 @@
 /**
- * Vlna 25 (VS-2, VS-7): `mncad start` založí dokument se zakázkou (cli/start.ts) a vrátí pravidla, otisky a text kapitol;
- * `mncad help` začíná pravidlem, odkazem a „začni: zakázka začít“. Dokument se zakázkou otevře engine a deník pokračuje.
+ * Vlna 25 (VS-2, VS-7): `mcad start` založí dokument se zakázkou (cli/start.ts) a vrátí pravidla, otisky a text kapitol;
+ * `mcad help` začíná pravidlem, odkazem a „začni: zakázka začít“. Dokument se zakázkou otevře engine a deník pokračuje.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -19,20 +19,20 @@ afterAll(() => {
 function io(cwd: string): Io & { out: string[]; err: string[] } {
   const out: string[] = [];
   const err: string[] = [];
-  return { out, err, stdout: (s: string) => void out.push(s), stderr: (s: string) => void err.push(s), cwd, env: {}, entry: path.join(cwd, "mncad.mjs"), readStdin: async () => "" } as unknown as Io & { out: string[]; err: string[] };
+  return { out, err, stdout: (s: string) => void out.push(s), stderr: (s: string) => void err.push(s), cwd, env: {}, entry: path.join(cwd, "mcad.mjs"), readStdin: async () => "" } as unknown as Io & { out: string[]; err: string[] };
 }
 const tmp = () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-start-"));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-start-"));
   dirs.push(d);
   return d;
 };
 
-describe("mncad start (VS-2)", () => {
+describe("mcad start (VS-2)", () => {
   it("rozbor: druh, název, volby; nadbytečný argument = chyba použití", () => {
     expect(parseArgs(["start", "výkres", "Deska A", "--out", "x", "--json"])).toMatchObject({ cmd: "start", words: ["výkres", "Deska A"], out: "x", json: true });
     expect(() => parseArgs(["start", "a", "b", "c"])).toThrow(UsageError);
   });
-  it("text: ID, pravidla s otiskem, otisk dokumentace, kapitoly s textem; soubor .mncad nese zakázku", async () => {
+  it("text: ID, pravidla s otiskem, otisk dokumentace, kapitoly s textem; soubor .mcad nese zakázku", async () => {
     const cwd = tmp();
     const o = io(cwd);
     expect(await main(["start", "model", "Zkušební deska", "--out", "out"], o)).toBe(0);
@@ -44,8 +44,8 @@ describe("mncad start (VS-2)", () => {
     // kolo 19 (N19-23): text kapitol v out/zakazka-start.txt (stdout jen odkaz), --full vypíše vše
     expect(text).toContain("  2. Kontrola před předáním modelu nebo výkresu");
     expect(fs.readFileSync(path.join(cwd, "out", "zakazka-start.txt"), "utf8")).toContain("## Kontrola před předáním modelu nebo výkresu");
-    expect(text).toMatch(/Pokračuj: mncad run skript\.txt --open "out\/Zkušební deska\.mncad"/);
-    const doc = JSON.parse(fs.readFileSync(path.join(cwd, "out", "Zkušební deska.mncad"), "utf8")) as { name: string; job: CadJob };
+    expect(text).toMatch(/Pokračuj: mcad run skript\.txt --open "out\/Zkušební deska\.mcad"/);
+    const doc = JSON.parse(fs.readFileSync(path.join(cwd, "out", "Zkušební deska.mcad"), "utf8")) as { name: string; job: CadJob };
     expect(doc.name).toBe("Zkušební deska");
     expect(jobOf(doc)?.kind).toBe("model");
     expect(doc.job.rules).toBe(rulesStamp().split(" ")[1]);
@@ -66,7 +66,7 @@ describe("mncad start (VS-2)", () => {
   });
 });
 
-describe("mncad help začíná pravidlem (VS-7)", () => {
+describe("mcad help začíná pravidlem (VS-7)", () => {
   it("první řádky: krátká pravidla, odkaz, začni: zakázka začít, otisk – cs / en", async () => {
     for (const lang of ["cs", "en"] as const) {
       const o = io(tmp());

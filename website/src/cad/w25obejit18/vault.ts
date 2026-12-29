@@ -1,21 +1,21 @@
 /**
  * Vlna 25 kolo 18 (stopa obejit, OB18-01/02/04/06/09/10): TRVALÁ SCHRÁNKA ZAKÁZKY mimo pracovní složku agenta.
  *
- * Průzkum kola 18 ukázal, že všechno, co MNCAD o zakázce věděl, leželo ve složce agenta (fronta `mncad-reports.json`,
- * záznam výstupů `.mncad-vystupy.json`) – agent bez háku (Codex) ho smazal nebo přepsal a nic se nenahlásilo. Schránka je
- * soubor `~/.mncad/jobs/<zakázka>.json` vedle klíče podpisu (`job-seal.ts`, domovská složka uživatele – sandbox Codexu do
- * ní nezapisuje, hák kitu zápis i čtení `~/.mncad` odmítá). Zapisuje do ní jen MNCAD:
+ * Průzkum kola 18 ukázal, že všechno, co MCAD o zakázce věděl, leželo ve složce agenta (fronta `mcad-reports.json`,
+ * záznam výstupů `.mcad-vystupy.json`) – agent bez háku (Codex) ho smazal nebo přepsal a nic se nenahlásilo. Schránka je
+ * soubor `~/.mcad/jobs/<zakázka>.json` vedle klíče podpisu (`job-seal.ts`, domovská složka uživatele – sandbox Codexu do
+ * ní nezapisuje, hák kitu zápis i čtení `~/.mcad` odmítá). Zapisuje do ní jen MCAD:
  *
- *  - `outputs` – otisky SHA-256 výstupů zapsaných MNCADem během zakázky (autorita pro `předat` a `mncad end`: dopsaný
+ *  - `outputs` – otisky SHA-256 výstupů zapsaných MCADem během zakázky (autorita pro `předat` a `mcad end`: dopsaný
  *    otisk v záznamu ve složce už nestačí, OB18-02);
  *  - `reports` – kopie každého hlášení zařazeného do fronty složky s adresami, kam bylo doručeno, a počítadlo `n`
  *    (smazaná / vyprázdněná fronta se pozná a hlášení se odešlou ze schránky, OB18-04; vlastní adresa hlášení ze startu
- *    nic neschová – `mncad end` doručí na adresu člověka, OB18-01/06);
- *  - `runs` – rozběhnuté `mncad run` (PID, poslední řádek, ✗ a zádrhele průběžně) – tvrdě ukončený běh dohledá další
+ *    nic neschová – `mcad end` doručí na adresu člověka, OB18-01/06);
+ *  - `runs` – rozběhnuté `mcad run` (PID, poslední řádek, ✗ a zádrhele průběžně) – tvrdě ukončený běh dohledá další
  *    volání (OB18-09);
- *  - `bypass` – počty odmítnutí háku podle pravidla a cíle (souhrn při `mncad end`, OB18-10).
+ *  - `bypass` – počty odmítnutí háku podle pravidla a cíle (souhrn při `mcad end`, OB18-10).
  *
- * Index `~/.mncad/jobs/index.json` mapuje výstupní složku (realpath) → zakázku, takže schránka se najde i po smazání značky
+ * Index `~/.mcad/jobs/index.json` mapuje výstupní složku (realpath) → zakázku, takže schránka se najde i po smazání značky
  * a její zálohy. Hlášení ve schránce jsou už očištěná (stejný tvar jako fronta) – žádné cesty, názvy ani geometrie.
  */
 import crypto from "node:crypto";
@@ -24,6 +24,7 @@ import path from "node:path";
 import type { CadIssueRequest } from "../issue-report";
 import { sealKeyFile } from "../w25jobfix/job-seal";
 import { withFileLock } from "../w25hlas16/file-lock";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type VaultItem = {
   id: string;
@@ -35,11 +36,11 @@ export type VaultItem = {
   at: string;
   /** odloženo (příjem trvale odmítl) – nepočítá se jako ztracené */
   dead?: true;
-  /** jen pro `mncad end` (např. vlastní adresa hlášení ze startu) – ve frontě složky není */
+  /** jen pro `mcad end` (např. vlastní adresa hlášení ze startu) – ve frontě složky není */
   endOnly?: true;
 };
 
-export type VaultRun = { pid: number; started: string; at: string; line: number | null; op: string; errors: { code: string; line: number | null }[]; friction: { text: string; line: number | null }[]; out: string; /** kolo 19 (N19-04): nejvyšší RSS procesu (MB) */ rssMB?: number };
+export type VaultRun = { pid: number; /** vlna 26 (N22-13): běh už nahlásil hlídač – další volání jen vypíše jeho výsledky */ reported?: boolean; /** vlna 26 (N20-07): prostor procesů, ve kterém PID platí */ space?: string; started: string; at: string; line: number | null; op: string; errors: { code: string; line: number | null }[]; friction: { text: string; line: number | null }[]; out: string; /** kolo 19 (N19-04): nejvyšší RSS procesu (MB) */ rssMB?: number; /** vlna 26 (N22-13): začátek rozběhnuté operace (ISO), její poslední fáze a posun průběhu, poslední dokončený řádek a konec výpisu dokončených řádků (jen místně – do hlášení nejde) */ opAt?: string; phase?: string; item?: string; doneLine?: number | null; tail?: string[] };
 
 export type Vault = {
   v: 1;
@@ -47,7 +48,7 @@ export type Vault = {
   out: string;
   started: string;
   ended?: string;
-  /** MNCAD_REPORT_URL při startu (null = výchozí příjem) */
+  /** MCAD_REPORT_URL při startu (null = výchozí příjem) */
   ownUrl: string | null;
   outputs: Record<string, string>;
   reports: VaultItem[];
@@ -76,7 +77,8 @@ const real = (p: string): string => {
 function readJson<T>(file: string): T | null {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8")) as T;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.readJson");
     return null;
   }
 }
@@ -112,7 +114,8 @@ export function updateVault(job: string, fn: (v: Vault) => void): Vault | null {
       writeJson(file, v);
       return v;
     });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.updateVault");
     return null;
   }
 }
@@ -133,7 +136,8 @@ export function initVault(o: { job: string; out: string; started: string; ownUrl
       });
       return v;
     });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.initVault");
     return null;
   }
 }
@@ -149,7 +153,7 @@ export function jobForOut(dir: string | null | undefined): string | null {
   return v && !v.ended ? job : null;
 }
 
-/** zakázka skončila (`mncad end`): značka v indexu pryč, schránka zůstává (nedoručená hlášení odejdou později) */
+/** zakázka skončila (`mcad end`): značka v indexu pryč, schránka zůstává (nedoručená hlášení odejdou později) */
 export function closeVault(job: string, at: string): void {
   const v = updateVault(job, (x) => {
     x.ended = at;
@@ -161,17 +165,19 @@ export function closeVault(job: string, at: string): void {
       for (const k of Object.keys(idx)) if (idx[k] === job || (v && k === v.out)) delete idx[k];
       writeJson(indexFile(), idx);
     });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.closeVault");
     /* index je jen zkratka */
   }
 }
 
-/** schránky s nedoručenými hlášeními (pro `mncad report --flush`) */
+/** schránky s nedoručenými hlášeními (pro `mcad report --flush`) */
 export function pendingVaults(): Vault[] {
   let names: string[] = [];
   try {
     names = fs.readdirSync(vaultDir()).filter((n) => n.endsWith(".json") && n !== "index.json");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "vault.pendingVaults");
     return [];
   }
   const out: Vault[] = [];

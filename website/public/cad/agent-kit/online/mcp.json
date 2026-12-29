@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "mcad-online": {
+      "type": "streamable-http",
+      "url": "https://www.mnastrojarna.cz/mcp",
+      "extensions": { "com.openai": { "auth": { "type": "none" } } }
+    }
+  }
+}

@@ -33,9 +33,9 @@ const num = (s) => Number(String(s).replace(/\s| /g, '').replace(',', '.'));
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(400); };
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(400); };
   const safe = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `fail-${name}.png` }).catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); } };
   const featRow = async (pred) => { const d = await getDoc(); const f = d.features.find(pred); await p.locator(`[data-feature-row="${f.id}"]`).first().click(); await p.waitForTimeout(500); return f; };
 
@@ -63,7 +63,11 @@ const num = (s) => Number(String(s).replace(/\s| /g, '').replace(',', '.'));
     await p.waitForTimeout(600);
     let d = await getDoc();
     const dia = () => d.features.find((f) => f.id === hole.id).diameter;
-    ok(Math.abs(dia() - 8) < 1e-9 && (await field.inputValue()) === v0, `E9: Esc vrátí původní hodnotu, nic nezapíše (${dia()} mm, pole ${await field.inputValue()})`);
+    // Esc v poli odpovídá Stornu: okno se zavře a nic se nezapíše; řádek stromu ho otevře znovu s původní hodnotou
+    ok(Math.abs(dia() - 8) < 1e-9 && !(await field.isVisible()), `E9: Esc nic nezapíše a okno zavře jako Storno (${dia()} mm)`);
+    await featRow((f) => f.type === 'hole');
+    await field.waitFor({ timeout: 10000 });
+    ok((await field.inputValue()) === v0, `E9: po novém otevření je v poli původní hodnota (${v0})`);
     // Tab potvrdí (palce → mm)
     await field.click();
     await field.fill('0.5');
@@ -143,8 +147,8 @@ const num = (s) => Number(String(s).replace(/\s| /g, '').replace(',', '.'));
     await run('2d nový POLEZ1');
     await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
     await p.waitForTimeout(800);
-    await p.evaluate(() => window.mncad.draft('kružnice 0,0 2'));
-    const dd = async () => (await p.evaluate(() => window.mncad.getDocument())).draft;
+    await p.evaluate(() => window.mcad.draft('kružnice 0,0 2'));
+    const dd = async () => (await p.evaluate(() => window.mcad.getDocument())).draft;
     const id = (await dd()).entities[0].id;
     const input = p.getByLabel('Příkazový řádek');
     const cmd = async (t, wait = 300) => { await input.click(); await input.fill(t); await input.press('Enter'); await p.waitForTimeout(wait); };

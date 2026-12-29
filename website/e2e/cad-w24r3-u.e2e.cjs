@@ -8,7 +8,7 @@
 //  GUI-B06    Zrcadlení: jedno pole „Poloha roviny (Y)“ – hodnota = souřadnice roviny.
 //  QA2-12     skica: klik (výběr) po Zpět nesmaže Znovu.
 // Spuštění: E2E_BASE=http://localhost:3754 node e2e/cad-w24r3-u.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -28,12 +28,12 @@ const BOX = { id: 'b', name: 'Kvádr 1', type: 'box', size: [40, 20, 10], positi
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 }).catch(() => {});
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 }).catch(() => {});
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const load = async (features) => { await p.keyboard.press('Escape').catch(() => {}); await run(JSON.stringify(docOf(features))); await p.waitForTimeout(1500); await idle(); };
   const tree = (name) => p.locator('aside').first().getByText(name, { exact: true }).first();
   const okBtn = () => p.getByRole('button', { name: 'OK', exact: true }).first();
@@ -170,7 +170,7 @@ const BOX = { id: 'b', name: 'Kvádr 1', type: 'box', size: [40, 20, 10], positi
     const inp = inputs.nth(idx);
     await inp.fill('20'); await inp.press('Tab');
     await p.waitForTimeout(1500); await idle();
-    const st = await p.evaluate(() => window.mncad.status ? window.mncad.status() : null).catch(() => null);
+    const st = await p.evaluate(() => window.mcad.status ? window.mcad.status() : null).catch(() => null);
     const m = (await getDoc()).features.find((f) => f.type === 'mirror');
     ok(m && m.offset === 20, `GUI-B06: hodnota pole = poloha roviny Y=20 (${m && m.offset})`);
     const info = await run('info');

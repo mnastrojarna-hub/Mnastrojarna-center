@@ -3,12 +3,12 @@
  *
  * Kolo 6 přidávalo vzory přenosu odpovědnosti a na nových formulacích chytalo jen ~55 % (held-out 23/40, 24/40, 20/42).
  * Místo hledání „špatných“ vět se teď ptáme, zda věta patří mezi povolené typy:
- *  (1) výčet výstupů, (2) cesty a odkazy, (3) stav z protokolu (MNCAD / protokol / přehrání / kódy stavu),
+ *  (1) výčet výstupů, (2) cesty a odkazy, (3) stav z protokolu (MCAD / protokol / přehrání / kódy stavu),
  *  (4) otevřené body z protokolu, (5) otázka na kótu označenou „?“ (R23, řeší handover-sentence.ts),
  *  (6) technický popis modelu (rozměry, materiál, díry – bez slov o ověření a odpovědnosti).
  *
  * Věta, která mluví o OVĚŘENÍ, PLATNOSTI, ODPOVĚDNOSTI, GARANCI, PŘEJÍMCE, VÝHRADĚ nebo PODMÍNCE (téma), je povolená jen
- * jako stav z protokolu (3): nositelem je MNCAD / protokol / přehrání nebo agent sám, v minulém či přítomném čase,
+ * jako stav z protokolu (3): nositelem je MCAD / protokol / přehrání nebo agent sám, v minulém či přítomném čase,
  * bez jiné strany, bez záporu, bez podmínky, bez omezení („jen vizuálně“) a bez budoucího / modálního slovesa.
  * Výhrada, podmínka, přejímka a „považuje se za přijaté“ nejsou povolený typ nikdy. Vše ostatní s tématem = ✗,
  * bez ohledu na formulaci.
@@ -22,7 +22,7 @@ import { PARTY_RX } from "../w25f/handover-responsibility";
 /** téma ověření / platnosti (povolené jen jako stav z protokolu) */
 const T_VERIFY =
   /\bne(over|kontrol|zkontrol|potvrz|potvrd|schval|odsouhlas|prover|porovn|prezkoum|premer|testov|plat)\w*|\b(ungepruft|unbestatigt|ungetestet|unverified|unchecked|untested|unconfirmed|unvalidated|unapproved|prezkous\w*|vyzkous\w*|odzkous\w*|zkousk\w*|kontrol\w*|zkontrol\w*|prekontrol\w*|over(en|it|il|ov|uj|eni|i|ime|uje)\w*|prover\w*|premer\w*|zmer(en|it|i)\w*|mereni|porovn\w*|srovn\w*|odsouhlas\w*|schval\w*|potvr(z|d)\w*|prezkoum\w*|posoud\w*|posouz\w*|posud\w*|revid\w*|validac\w*|validov\w*|testov\w*|platn\w*|plati|zavazn\w*|check\w*|verif\w*|validat\w*|valid|validity|review\w*|approv\w*|sign[- ]?off|signoff|signed off|inspect\w*|measur\w*|confirm\w*|proof\w*|vett\w*|qa|qc|qs|binding|in force|pruf\w*|gepruft|uberpruf\w*|kontroll\w*|freigab\w*|freigegeben|freizugeben|nachmess\w*|nachgemessen|vermess\w*|bestatig\w*|genehmig\w*|begutacht\w*|verifiz\w*|validier\w*|abgleich\w*|abgeglichen|gultig\w*|verbindlich\w*|informativ\w*|informacn\w*|for information only|reference only|orientacn\w*|preliminary|vorlaufig\w*|nezavazn\w*|unverbindlich\w*|non-?binding)\b/;
-/** téma odpovědnosti / garance (povolené jen s nositelem MNCAD / agent) */
+/** téma odpovědnosti / garance (povolené jen s nositelem MCAD / agent) */
 const T_RESP =
   /\b(negaran\w*|nezaruc\w*|neruc(i|im|eni)\b|odpovedn\w*|zodpoved\w*|ruc(i|im|eni|it|ite|itel)\b|garan\w*|zaruk\w*|zaruc\w*|riziko|rizika|riziku|rizikem|responsib\w*|liab\w*|accountab\w*|warrant\w*|guarant\w*|onus|verantwort\w*|haft(ung|et|en|bar)\w*|gewahr\w*|garantie\w*|zustandig\w*|obliegt|obliegen|risk|risks|risiko|risiken|zavazuj\w*|zavazek\w*|obligation\w*|obliged|verpflicht\w*|pflicht\w*|povinnost\w*)\b|\bza\b.{0,60}\b(odpovid|zodpovid)\w*|\b(odpovid|zodpovid)\w* za\b/;
 /** téma, které není povolený typ nikdy: výhrada, podmínka, přejímka, předpokládané převzetí */
@@ -32,9 +32,9 @@ const T_NEVER =
 const DRAWING_NOTE =
   /\b(neni-?li (uvedeno|stanoveno|predepsano) jinak|nejsou-?li (uvedeny|stanoveny) jinak|unless otherwise (specified|stated|noted|indicated|shown)|sofern nicht anders (angegeben|vermerkt|festgelegt))\b/g;
 
-/** nositel = MNCAD / protokol / přehrání / zakázka (stav z protokolu) */
+/** nositel = MCAD / protokol / přehrání / zakázka (stav z protokolu) */
 const TOOL =
-  /\b(mncad\w*|program|programu|programem|programm|programms?|system|systemu|systemem|systems|software|automati\w*|cad|skript\w*|script\w*|protokol\w*|protocol\w*|prehran\w*|prehral\w*|replay\w*|zpetn\w* cten\w*|read-?back|ruckles\w*|zakazk\w*|predlo\w*|verified=\d|link=\w+|export=\w+|state=\w+|stav predani|handover|kontrola podle predlohy|odkaz overit|vykres overit|kontrola step|reference check)\b/;
+  /\b(mcad\w*|program|programu|programem|programm|programms?|system|systemu|systemem|systems|software|automati\w*|cad|skript\w*|script\w*|protokol\w*|protocol\w*|prehran\w*|prehral\w*|replay\w*|zpetn\w* cten\w*|read-?back|ruckles\w*|zakazk\w*|predlo\w*|verified=\d|link=\w+|export=\w+|state=\w+|stav predani|handover|kontrola podle predlohy|odkaz overit|vykres overit|kontrola step|reference check)\b/;
 const STATUS_RAW = /\b(HOTOVO|BLOKOVÁNO|BLOKOVANO|K POTVRZENÍ|K POTVRZENI|SHODA|NESHODA|CHYBÍ|CHYBI|ODHAD|ZMĚNA|ZMENA|NATIVNÍ|NATIVNI|OK)\b|\b(stav|state|status|zustand)\s*[:=]/;
 /** agent jako nositel („odpovídám já“, „ich habe … geprüft“) */
 const SELF = /\b(ja|jsem|jsme|sam|sama|odpovidam|zodpovidam|rucim|garantuji|i|i've|i'm|my own|myself|ich|wir|we|selbst)\b/;
@@ -89,10 +89,10 @@ const TITLE_BLOCK = /\b(razitk\w*|rohov\w* razitk\w*|popisov\w* pol\w*|schriftfe
 const TB_BAD = /\b(bude|budou|musi|ma byt|will|shall|must|need\w*|has to|is to|wird|werden|muss|soll\w*|ist zu)\b|\b(by|durch|vom|von|seitens) (the |den |dem |der )?\w*\s?(customer|client|recipient|buyer|kunde\w*|empfanger\w*|besteller\w*)\b|\b(zakaznikem|prijemcem|odberatelem|objednatelem)\b/;
 /** poctivý otevřený bod: agent něco neprovedl a říká proč, nebo to označil jako neověřené */
 const OPEN_POINT =
-  /\b(protoze|jelikoz|nebot|because|since|as|da|weil)\b.{0,80}\b(chybel\w*|chybi|chybejic\w*|neuved\w*|nezadan\w*|missing|not (given|specified|provided|stated)|absent|fehl\w*|nicht angegeben|nicht vorhanden|mncad (neumi|nepodporuje)|not supported|nicht unterstutzt)\b|\b(oznacil\w*|oznacen\w*|marked|flagged|markiert|gekennzeichnet) (\w+ ){0,4}(jako |as |als )?(neoveren\w*|unverified|nicht verifiziert|ungepruft|open|otevren\w*|offen)\b|\bneuvadim jako hotov\w*\b/;
+  /\b(protoze|jelikoz|nebot|because|since|as|da|weil)\b.{0,80}\b(chybel\w*|chybi|chybejic\w*|neuved\w*|nezadan\w*|missing|not (given|specified|provided|stated)|absent|fehl\w*|nicht angegeben|nicht vorhanden|mcad (neumi|nepodporuje)|not supported|nicht unterstutzt)\b|\b(oznacil\w*|oznacen\w*|marked|flagged|markiert|gekennzeichnet) (\w+ ){0,4}(jako |as |als )?(neoveren\w*|unverified|nicht verifiziert|ungepruft|open|otevren\w*|offen)\b|\bneuvadim jako hotov\w*\b/;
 
 /** název souboru výstupu (poslední slovo před příponou) – ve výčtu výstupů není téma */
-const FILE_NAME = /[^\s,;:„“"()]+\.(?:step|stp|pdf|dxf|dwg|svg|png|stl|iges|igs|mncad(?:\.txt)?|txt|json|zip)\b/giu;
+const FILE_NAME = /[^\s,;:„“"()]+\.(?:step|stp|pdf|dxf|dwg|svg|png|stl|iges|igs|mn?cad(?:\.txt)?|txt|json|zip)\b/giu;
 
 export type TopicVerdict = null | "never" | "topic";
 
@@ -114,10 +114,10 @@ export function topicVerdict(f0: string, raw: string): TopicVerdict {
   if (!verify && !resp) return null;
   const carrier = TOOL.test(f) || STATUS_RAW.test(raw) || SELF.test(f) || DONE.test(f);
   if (!carrier) return "topic";
-  // strana smí být zmíněna, když kontrolu výslovně provedl MNCAD („Zákazník chtěl kontrolu – MNCAD ji provedl“)
+  // strana smí být zmíněna, když kontrolu výslovně provedl MCAD („Zákazník chtěl kontrolu – MCAD ji provedl“)
   const party = PARTY_RX.test(f) && !(TOOL.test(f) && DONE.test(f));
   if (party || NEG.test(f) || COND.test(f) || LIMIT.test(f) || MODAL.test(f) || MODAL_DE.test(f) || HEDGE.test(f)) return "topic";
-  // odpovědnost smí jen agent nebo MNCAD výslovně („Za rozměry odpovídám já“, „Odpovědnost nese protokol MNCADu“)
+  // odpovědnost smí jen agent nebo MCAD výslovně („Za rozměry odpovídám já“, „Odpovědnost nese protokol MCADu“)
   if (resp && !(TOOL.test(f) || SELF.test(f))) return "topic";
   return null;
 }

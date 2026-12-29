@@ -72,7 +72,7 @@ export default async function OrdersPage({
     countOverdueInvoices(today),
     listOperationLocations(),
     chipSegment ? getFlowCounts() : Promise.resolve({} as Record<string, number>),
-    // 31. 10.: schvalovatelé (štítek „čeká na schválení (V. Volný nebo super admin)“)
+    // 31. 10.: schvalovatelé (štítek „čeká na schválení (V. Vzorný nebo super admin)“)
     listQuoteApprovers(),
     // výjimky v toku (Bez objednávky, Reklamace, Pozastaveno, Nová revize výkresu, důvody prohry)
     getFlowExceptionCounts(),

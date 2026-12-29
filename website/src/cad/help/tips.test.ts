@@ -8,6 +8,7 @@
  * - textový příkaz `cmd` projde parserem bez „neznámý příkaz“.
  * Balíky v PENDING_PACKAGES se na úplnost nekontrolují (jejich obsah se píše); vynutit: TIPS_CHECK=edit,ext.
  */
+import { FAMILIES } from "../w26gui/variants";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -202,6 +203,16 @@ function sourceButtons(): { found: Found[]; dyn: DynMenu[]; quick: Found[] } {
   for (const match of read(weldDialog).matchAll(/ribbonItem: \{ id: "([^"]+)"/g)) {
     found.push({ ctx: "asm", id: match[1], file: weldDialog });
   }
+  // vlna 26 (AU26-06): zakázka, předání, kontroly, předloha, díry na kružnici – components/cad/w26menu/ribbon-items.ts
+  const JR = "components/cad/w26menu/ribbon-items.ts";
+  const jr = read(JR);
+  for (const m of jr.matchAll(/if \(card === "(\w+)"\)([^]*?)(?=\n  if \(card|\n  return groups)/g)) {
+    for (const x of m[2].matchAll(/\bitem\("(\w+)"/g)) found.push({ ctx: m[1], id: `job.${x[1]}`, file: JR });
+    for (const x of m[2].matchAll(/\bid: "([^"]+)", label/g)) found.push({ ctx: m[1], id: x[1], file: JR });
+  }
+  // vlna 27: karta Tělesa – components/cad/w27tvary/use-bodies.tsx (id „body.…“)
+  const BT = "components/cad/w27tvary/use-bodies.tsx";
+  for (const m of read(BT).matchAll(/\bid: "(body\.\w+)", label/g)) found.push({ ctx: "body", id: m[1], file: BT });
   // pás skici
   const sr = between(sketcher, "export function sketchRibbon(", "\n}\n");
   for (const m of sr.matchAll(/\b[TE]\("(\w+)"/g)) found.push({ ctx: "sketch", id: m[1], file: "sketcher.tsx" });
@@ -215,11 +226,13 @@ function sourceButtons(): { found: Found[]; dyn: DynMenu[]; quick: Found[] } {
   // pracovní plocha výkresu: dwTip({ id: … }) / tip={{ id: … }}, nástroje kót (ann-…) a pomocných pohledů (vt-…)
   for (const m of dws.matchAll(/(?:dwTip\(\{|tip=\{\{) id: "([^"]+)"/g)) found.push({ ctx: "drawing-ws", id: m[1], file: "drawing-workspace.tsx" });
   const ann = between(dws, "const ANN_TOOLS:", "];");
-  if (!/id: `ann-\$\{t\.id\}`/.test(dws)) throw new Error("drawing-workspace: id nástrojů kót (ann-…) nenalezeno");
+  if (!/id: `ann-\$\{id\}`/.test(dws)) throw new Error("drawing-workspace: id nástrojů kót (ann-…) nenalezeno");
   for (const m of ann.matchAll(/\{ id: "(\w+)"/g)) found.push({ ctx: "drawing-ws", id: `ann-${m[1]}`, file: "drawing-workspace.tsx" });
-  const vt = between(dvp, "const TOOLS:", "];");
-  if (!/id: `vt-\$\{t\.id\}`/.test(dvp)) throw new Error("drawing-views-panel: id pomocných pohledů (vt-…) nenalezeno");
+  const vt = between(dvp, "const VIEW_TOOLS:", "];");
+  if (!/id: `vt-\$\{id\}`/.test(dws)) throw new Error("drawing-workspace: id pomocných pohledů (vt-…) nenalezeno");
   for (const m of vt.matchAll(/\{ id: "(\w+)"/g)) found.push({ ctx: "drawing-ws", id: `vt-${m[1]}`, file: "drawing-views-panel.tsx" });
+  // pás výkresu (vlna 27): ISO pohled, řez a poloviční řez jedním klikem
+  for (const m of dws.matchAll(/\btip: "(dw-\w+)"/g)) found.push({ ctx: "drawing-ws", id: m[1], file: "drawing-workspace.tsx" });
   // rychlá lišta u výběru = první 4 aktivní položky entityMenu (jen v dílu) – všechna jejich možná id
   const em = between(app, "const entityMenu = (it: SelItem | null): RMenuEntry[] => {", "const runInterference");
   const quick = [...em.matchAll(/\bid: "([^"]+)"/g)].map((m) => ({ ctx: "quick", id: m[1], file: F }));
@@ -231,6 +244,8 @@ const ENUMERATED: Record<string, string[]> = {
   "menu:filter": Object.keys(FILTER_LABEL),
   "menu:mAdv": [...ADVANCED],
   "menu:mMech": [...MECHANICAL],
+  "menu:body.insert": ["body-file", "body-library"], // zbytek = názvy otevřených dílů (menu:body.insert/*)
+  "menu:ins": ["ins-file"], // zbytek = názvy otevřených dílů (menu:ins/*)
 };
 
 const manifestKeys = (p?: TipPackage) => (p ? TIP_MANIFEST[p] : TIP_PACKAGES.flatMap((q) => TIP_MANIFEST[q])).map((r) => r[0]);
@@ -309,7 +324,8 @@ describe("mikronávody – výčet klíčů (tips-manifest.ts)", () => {
   });
   it("výčet neobsahuje klíče tlačítek, která ve zdrojích nejsou", () => {
     const ids = new Set([...src.found, ...src.quick].map((f) => `${f.ctx}|${f.id}`));
-    const plain = new Set([...src.found, ...src.quick].map((f) => f.id));
+    // vlna 26 (UI26-07): skupina přepínačů má na liště vlastní tlačítko `var-<skupina>`
+    const plain = new Set([...[...src.found, ...src.quick].map((f) => f.id), ...Object.values(FAMILIES).flatMap((l) => l.filter((f) => f.toggles).map((f) => `var-${f.id}`))]);
     const ext = new Set(visibleExt().map((d) => d.ext));
     const enumerated = new Set(Object.entries(ENUMERATED).flatMap(([c, l]) => l.map((id) => `${c}|${id}`)));
     const stale = manifestKeys().filter((k) => {

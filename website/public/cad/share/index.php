@@ -41,6 +41,14 @@ function mn_boot_out($status, $data)
     foreach ($data as $k => $v) $parts[] = '"' . $k . '":' . mn_boot_json_value($v);
     echo '{' . implode(',', $parts) . '}';
 }
+/** vlastní chyba serveru se sama nahlásí (cad/report/hlas.php); bez toho souboru nebo na velmi starém PHP jen odpověď */
+function mn_boot_report($code, $detail)
+{
+    $f = dirname(dirname(__FILE__)) . '/report/hlas.php';
+    if (version_compare(PHP_VERSION, '5.6.0', '<') || !@is_file($f)) return;
+    require_once $f;
+    mcad_hlas('share', $code, $detail);
+}
 /** text chyby bez cest na serveru (soubor a řádek jen jménem) */
 function mn_boot_detail($e)
 {
@@ -56,6 +64,7 @@ function mn_boot_shutdown()
     if (!in_array($e['type'], $fatal, true)) return;
     if (headers_sent()) return; // odpověď už běží (stahování) – nic dalšího nepřidávat
     mn_boot_out(500, array('ok' => false, 'error' => 'php_fatal', 'php' => PHP_VERSION, 'detail' => mn_boot_detail($e)));
+    mn_boot_report('php_fatal', basename((string)$e['file']) . ':' . (int)$e['line']);
 }
 register_shutdown_function('mn_boot_shutdown');
 
@@ -75,6 +84,7 @@ foreach ($mn_need as $f) {
 }
 if ($mn_missing) {
     mn_boot_out(500, array('ok' => false, 'error' => 'php_functions_disabled', 'php' => PHP_VERSION, 'missing' => $mn_missing));
+    mn_boot_report('php_functions_disabled', implode(' ', $mn_missing));
     exit;
 }
 
@@ -84,6 +94,7 @@ function mn_boot_caught($t)
     if (headers_sent()) return;
     mn_boot_out(500, array('ok' => false, 'error' => 'php_fatal', 'php' => PHP_VERSION,
         'detail' => mn_boot_detail(array('message' => get_class($t) . ': ' . $t->getMessage(), 'file' => $t->getFile(), 'line' => $t->getLine()))));
+    mn_boot_report('php_fatal', get_class($t) . ' ' . basename($t->getFile()) . ':' . $t->getLine());
 }
 try {
     require dirname(__FILE__) . '/store.php';

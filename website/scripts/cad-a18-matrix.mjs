@@ -3,8 +3,8 @@
  * Vlna 25, stopa a18 (A18): složí matici příkazů × cest z naměřených výsledků.
  *
  *  - testdata/matice/a18-text.json      – textová cesta (vitest a18-parity: cs, en, de, lidské zadání, překlepy → ✗ s radou)
- *  - testdata/matice/a18-api.json       – CLI `mncad run` a MCP `run` (scripts/cad-a18-api.mjs)
- *  - testdata/matice/a18-gui.json       – GUI a window.mncad.run v produkčním buildu (e2e/cad-w25-a18.e2e.cjs)
+ *  - testdata/matice/a18-api.json       – CLI `mcad run` a MCP `run` (scripts/cad-a18-api.mjs)
+ *  - testdata/matice/a18-gui.json       – GUI a window.mcad.run v produkčním buildu (e2e/cad-w25-a18.e2e.cjs)
  *  - testdata/matice/a18-inventory.json – inventář všech příkazů a ovládacích prvků se zařazením (vitest a18-inventory)
  *
  *   node scripts/cad-a18-matrix.mjs [--out testdata/matice/a18-matice.md]
@@ -23,7 +23,7 @@ const api = rd("a18-api.json");
 const gui = rd("a18-gui.json");
 const inv = rd("a18-inventory.json");
 
-const COLS = ["text cs", "text en", "text de", "lidské", "překlep ✗", "GUI", "window.mncad", "CLI cs/en/de", "MCP cs/en/de"];
+const COLS = ["text cs", "text en", "text de", "lidské", "překlep ✗", "GUI", "window.mcad", "CLI cs/en/de", "MCP cs/en/de"];
 const NA = "neaplikovatelné";
 const mark = (cells) => (!cells.length ? "–" : cells.every((c) => c.status === NA) ? "n/a" : cells.every((c) => c.status === "prošlo") ? `✓${cells.length > 1 ? ` ${cells.length}` : ""}` : `✗ ${cells.filter((c) => c.status !== "prošlo").length}/${cells.length}`);
 const rows = [];
@@ -41,7 +41,7 @@ for (const s of SCENARIOS) {
     lidské: t.filter((c) => c.path === "lidské"),
     "překlep ✗": t.filter((c) => c.path === "překlep"),
     GUI: gui.results.filter((c) => c.id === s.id && c.path === "GUI"),
-    "window.mncad": gui.results.filter((c) => c.id === s.id && c.path === "API (window.mncad)"),
+    "window.mcad": gui.results.filter((c) => c.id === s.id && c.path === "API (window.mcad)"),
     "CLI cs/en/de": api.cells.filter((c) => c.id === s.id && c.path === "CLI"),
     "MCP cs/en/de": api.cells.filter((c) => c.id === s.id && c.path === "MCP"),
   };

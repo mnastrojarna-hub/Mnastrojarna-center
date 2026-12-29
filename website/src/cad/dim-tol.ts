@@ -166,7 +166,8 @@ export function dimAffixes(a: DrawingAnnotation, value?: number): { tol: string[
     if (/\d/.test(s) || rd.look.length) stray.push(s0.trim());
   };
   pre(a.prefix ?? "");
-  suf(a.suffix ?? "", thread);
+  // vlna 26: zápich „1,3 × Ø23,8“ z Chytrých kót (ne ruční přípona) – Ø ověřuje kontrola úplnosti z tělesa
+  suf((a.auto || a.filled) && !thread ? (a.suffix ?? "").replace(new RegExp(String.raw`^\s*×\s*Ø\s*${N}`), "") : (a.suffix ?? ""), thread);
   const t = a.text ?? "";
   const at = t.indexOf("<>");
   if (at >= 0) {

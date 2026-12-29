@@ -50,7 +50,7 @@
 ✓ zebra pruhy zapnuty (návaznost ploch) – analýza vyp je vypne	✓ Zebrastreifen eingeschaltet (Flächenübergänge) – analyse aus schaltet sie aus
 akce „{0}“ nemá v této verzi provedení	Aktion „{0}“ ist in dieser Version nicht umgesetzt
 akce „{0}“ nic nevytvořila: {1}	Aktion „{0}“ hat nichts erzeugt: {1}
-akce rozšíření bez prvku v historii: akce sheet.dxf (Rozvin → DXF), sheet.svg, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica dxf; text okna jde do protokolu, soubory vrací window.mncad.action()	Erweiterungsaktionen ohne Element im Verlauf: aktion sheet.dxf (Abwicklung → DXF), sheet.svg, biegetabelle, zuschnittliste, schweißtabelle, wandstärke, skizze dxf; der Fenstertext geht ins Protokoll, Dateien liefert window.mncad.action()
+akce rozšíření bez prvku v historii: akce sheet.dxf (Rozvin → DXF), sheet.svg, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica dxf; text okna jde do protokolu, soubory vrací window.mcad.action()	Erweiterungsaktionen ohne Element im Verlauf: aktion sheet.dxf (Abwicklung → DXF), sheet.svg, biegetabelle, zuschnittliste, schweißtabelle, wandstärke, skizze dxf; der Fenstertext geht ins Protokoll, Dateien liefert window.mcad.action()
 Akce: {0}	Aktionen: {0}
 analýza	analyse
 analýza {0} nemá další volby – {1}	analyse {0} hat keine weiteren Optionen – {1}
@@ -113,7 +113,7 @@ Nastavení „gridStep“ je krok mřížky skici v mm (0 = automaticky) – zad
 nelze vyhodit bez posuvných čelistí	ohne Schieber nicht entformbar
 neznámá akce „{0}“ – akce: {1}	unbekannte Aktion „{0}“ – Aktionen: {1}
 neznámé id výběru „{0}“ – F3, E2, V5, těleso, comp:Název, feature:Název, v sestavě Komponenta:F3	unbekannte Auswahl-ID „{0}“ – F3, E2, V5, körper, comp:Name, feature:Name, in einer Baugruppe Komponente:F3
-plocha F{0} v tělese není – plochy F1 až F{1} (popisky pro výběr / window.mncad.hints())	Fläche F{0} ist nicht im Körper – Flächen F1 bis F{1} (Auswahlbeschriftungen / window.mncad.hints())
+plocha F{0} v tělese není – plochy F1 až F{1} (popisky pro výběr / window.mcad.hints())	Fläche F{0} ist nicht im Körper – Flächen F1 bis F{1} (Auswahlbeschriftungen / window.mcad.hints())
 porovnání s referencí pracuje s dílem – otevřený dokument je sestava	der Vergleich mit einer Referenz arbeitet mit einem Bauteil – das geöffnete Dokument ist eine Baugruppe
 porovnání: díl nemá těleso	Vergleich: das Bauteil hat keinen Körper
 Prázdný dokument nelze sdílet – nejdřív vytvořte nebo otevřete díl.	Ein leeres Dokument kann nicht geteilt werden – erstellen oder öffnen Sie zuerst ein Bauteil.
@@ -151,8 +151,8 @@ smrštění: otevřený dokument je sestava – smrštění se přidává do dí
 smrštění: zadejte procenta nebo materiál ({0}) – {1}	schwindung: geben Sie Prozent oder ein Material an ({0}) – {1}
 snímek se nepodařilo načíst jako obrázek	die Aufnahme konnte nicht als Bild geladen werden
 snímek: prohlížeč nedovolil kreslit do plátna	Aufnahme: der Browser hat das Zeichnen in die Leinwand nicht erlaubt
-soubor {0} ({1} B, {2}) – data vrací window.mncad.action()	Datei {0} ({1} B, {2}) – die Daten liefert window.mncad.action()
-styl 3D okna (trvale, jako Zobrazení ▸ styl) a přizpůsobení pohledu; snímek pro agenta: window.mncad.screenshot()	Stil des 3D-Fensters (dauerhaft, wie Ansicht ▸ Stil) und Einpassen; Bild für den Agenten: window.mncad.screenshot()
+soubor {0} ({1} B, {2}) – data vrací window.mcad.action()	Datei {0} ({1} B, {2}) – die Daten liefert window.mcad.action()
+styl 3D okna (trvale, jako Zobrazení ▸ styl) a přizpůsobení pohledu; snímek pro agenta: window.mcad.screenshot()	Stil des 3D-Fensters (dauerhaft, wie Ansicht ▸ Stil) und Einpassen; Bild für den Agenten: window.mcad.screenshot()
 těleso	körper
 Tloušťka stěn: nejtenčí {0} mm{1} · průměr {2} mm · pod limitem {3} mm: {4} % vzorků	Wandstärke: dünnste {0} mm{1} · Mittel {2} mm · unter der Grenze {3} mm: {4} % der Proben
 Tloušťku stěn se nepodařilo změřit (otevřená síť nebo plochy bez tělesa).	Die Wandstärke konnte nicht gemessen werden (offenes Netz oder Flächen ohne Körper).

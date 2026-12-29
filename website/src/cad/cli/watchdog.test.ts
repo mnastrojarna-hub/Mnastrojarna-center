@@ -32,7 +32,9 @@ parentPort.on("message", (m) => {
   if (mode === "throw") throw new Error("boom");
   if (mode === "exit") process.exit(9);
   if (mode === "mem") { parentPort.postMessage({ t: "op-end", id, line: 7, op: "clash", ms: 1, entries: [], files: [], mem: mem(900, 300) }); const t = Date.now(); while (Date.now() - t < 60000) {} }
-  if (mode === "done") {
+  // W27: postupující výpočet – průběh každých 100 ms, konec po 1,5 s
+  if (mode === "steps") { const t = Date.now(); let i = 0; while (Date.now() - t < 1500) { const n = Date.now(); while (Date.now() - n < 100) {} parentPort.postMessage({ t: "progress", id, op: "build", index: i++, total: 20 }); } }
+  if (mode === "done" || mode === "steps") {
     parentPort.postMessage({ t: "op-end", id, line: 7, op: "clash", ms: 1, entries: [], files: [], mem: mem() });
     const report = { v: 1, ok: true, strict: false, ms: 3, lang: "cs", counts: { lines: 7, ops: 2, ok: 0, notes: 0, warnings: 1, errors: 0 }, entries: [{ line: 3, level: "warn", code: "select.ambiguous", text: "více ploch" }], docs: [], files: [], timing: [], peakMB: 200, protocol: "" };
     parentPort.postMessage({ t: "done", id, report, files: [], session: new Uint8Array([1, 2]), mem: mem() });
@@ -43,14 +45,14 @@ parentPort.on("message", (m) => {
 let dir: string;
 let entry: string;
 beforeAll(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-wd-"));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-wd-"));
   entry = path.join(dir, "fake-job.mjs");
   fs.writeFileSync(entry, FAKE);
 });
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 const req = (): JobRequest => ({ script: "a\nb\nc\nd\ne\nf\ng\n", lang: "cs", strict: false, open: [], formats: "auto", allDocs: false, noOutputOnError: false, share: false, inputs: { kind: "memory", files: {} }, out: { kind: "memory" }, saveSession: false });
-const thread = (fault: string, maxMemMB = 0, rssGuard = false) => new JobThread({ entry: pathToFileURL(entry).href, init: { lang: "cs", version: "test", fontsDir: null, fault }, maxMemMB, rssGuard });
+const thread = (fault: string, maxMemMB = 0, rssGuard = false, freeMB?: () => number) => new JobThread({ entry: pathToFileURL(entry).href, init: { lang: "cs", version: "test", fontsDir: null, fault }, maxMemMB, rssGuard, ...(freeMB ? { freeMB } : {}) });
 const report = (o: Outcome) => (o as { report: RunReport }).report;
 
 describe("hlídač vlákna běhu", () => {
@@ -102,7 +104,7 @@ describe("hlídač vlákna běhu", () => {
   it("paměť hlášená po operaci (WASM + JS vlákna) nad limit → run.memory, kód 6", async () => {
     const o = await thread("mem", 500).run(req(), { deadline: null, timeoutSec: 0, lang: "cs" });
     expect(o.kind).toBe("memory");
-    expect(report(o).entries.at(-1)).toMatchObject({ code: "run.memory", text: "překročen limit paměti 500 MB – poslední použitelný soubor: a.step" }); // kolo 19 (N19-05)
+    expect(report(o).entries.at(-1)).toMatchObject({ code: "run.memory", text: expect.stringMatching(/^překročen limit paměti 500 MB – poslední použitelný soubor: a\.step – (stroj teď dovolí víc: zopakujte s --max-mem \d+|víc paměti stroj teď nedá: .*)$/) }); // kolo 19 (N19-05) + vlna 26 (M1): s čím zopakovat
     expect(report(o).peakMB).toBeGreaterThanOrEqual(900);
     expect(exitCodeFor(o)).toBe(6);
     expect(httpStatusFor(o)).toBe(507);
@@ -118,15 +120,33 @@ describe("hlídač vlákna běhu", () => {
     expect(report(o).peakMB).toBeGreaterThanOrEqual(900);
     expect(t.interruption).toBe("memory");
   });
+  it("mez bez --timeout se posouvá, dokud výpočet postupuje; stojící výpočet a zadaná mez skončí (W27)", async () => {
+    const t0 = Date.now();
+    const go = (fault: string, extend: number | null) => {
+      const t = thread(fault);
+      return t.ready.then(() => t.run(req(), { deadline: Date.now() + 600, timeoutSec: 0.6, ...(extend ? { extendTo: Date.now() + extend } : {}), lang: "cs" }));
+    };
+    expect((await go("steps", 20_000)).kind).toBe("done"); // 1,5 s práce s mezí 0,6 s
+    expect((await go("steps", null)).kind).toBe("timeout"); // zadaná mez je pevná
+    expect((await go("steps", 900)).kind).toBe("timeout"); // strop celého běhu
+    expect((await go("grow", 20_000)).kind).toBe("timeout"); // bez postupu
+    expect(Date.now() - t0).toBeLessThan(15_000);
+  });
   it("selftest: limit času = zásah hlídače (interruption timeout → kód 5)", async () => {
     const t = thread("done");
     await expect(t.selftest(300)).rejects.toThrow();
     expect(t.interruption).toBe("timeout");
   });
-  it("RSS procesu čtené během dlouhé práce (mncad run) nad limit → run.memory", async () => {
+  it("RSS procesu čtené během dlouhé práce (mcad run) nad limit → run.memory", async () => {
     const t = thread("busy", 1, true);
     const o = await t.run(req(), { deadline: Date.now() + 20_000, timeoutSec: 20, lang: "cs" });
     expect(o.kind).toBe("memory");
+  });
+  it("vlna 26 (N19-04): stroji dochází paměť → běh se zastaví sám s hláškou (dřív kód 137 bez slova)", async () => {
+    const t = thread("grow", 0, true, () => 100);
+    const o = await t.run(req(), { deadline: Date.now() + 20_000, timeoutSec: 20, lang: "cs" });
+    expect(o.kind).toBe("memory");
+    expect(report(o).entries.at(-1)).toMatchObject({ code: "run.memory", text: expect.stringMatching(/^stroji docházela paměť \(volných 100 MB, běh používal \d+ MB\).*pouštějte je po jednom/) });
   });
   it("Ctrl+C → run.interrupted, kód 130", async () => {
     const t = thread("busy");

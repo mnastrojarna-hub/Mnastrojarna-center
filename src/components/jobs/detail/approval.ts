@@ -42,7 +42,7 @@ export function approvalHint(kind: QuoteApprovalFlag["kind"] | null | undefined,
 }
 
 /** Štítek neschválené / vrácené nabídky pro její kartu (volající ví, že je zobrazená jako „Neschválená“).
- *  31. 10.: `approvers` = schvalovatelé (ne super admin) — „čeká na schválení (V. Volný nebo super admin)“. */
+ *  31. 10.: `approvers` = schvalovatelé (ne super admin) — „čeká na schválení (V. Vzorný nebo super admin)“. */
 export function quoteCardFlag(q: JobQuote, approvers?: readonly QuoteApprover[] | null): QuoteApprovalFlag | null {
   if (q.archived) return null;
   return quoteApprovalFlag([{

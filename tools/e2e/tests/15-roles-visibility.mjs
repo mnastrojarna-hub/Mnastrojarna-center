@@ -329,7 +329,7 @@ try {
     await dlg.getByRole("heading", { name: "Nová nabídka" }).waitFor({ timeout: 30_000 });
     await dlg.locator('input[aria-label="Cena za MJ"]').first().fill("650");
     await dlg.getByRole("button", { name: "Vytvořit nabídku", exact: true }).click();
-    // 31. 10.: „super admina“, nebo se schvalovateli z dat „(V. Volný nebo super admin)“
+    // 31. 10.: „super admina“, nebo se schvalovateli z dat „(V. Vzorný nebo super admin)“
     await waitToast(page, /vytvořena — čeká na schválení (super admina|\([^)]*super admin\))/);
     const row = await eventually(() => {
       const r = sql(`select id || '|' || number from quotes where job_id = ${lit(M1.id)}`);

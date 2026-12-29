@@ -5,7 +5,7 @@
 //  3. uložení (ložisko šneku + čep kola: Ukotvit + Závěs) a pohyb o jednu rozteč kola – šnek 0 → 90° (z₁ 4: 1/7 otáčky
 //     = 1 zub kola 12,857°), 4 kroky, kolize v polohách: žádný průnik v 5 polohách, kolo se natočí o 12,857°
 // Spuštění: E2E_BASE=http://localhost:3811 node e2e/cad-w24r4-x3b.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w24r4-x3b').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -19,7 +19,7 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working|Weiterarbeiten/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 
@@ -31,9 +31,9 @@ const start = async (p, url) => {
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   await start(p, `${BASE}/cad?agent=0`);
-  const run = (t) => p.evaluate((t) => window.mncad.run(t, { protocol: 'json' }), t).then((x) => JSON.parse(String(x)));
-  const status = () => p.evaluate(() => window.mncad.status());
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 600000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const run = (t) => p.evaluate((t) => window.mcad.run(t, { protocol: 'json' }), t).then((x) => JSON.parse(String(x)));
+  const status = () => p.evaluate(() => window.mcad.status());
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 600000 }).catch(() => {}); await p.waitForTimeout(300); };
   const ribbonBtn = (id) => p.locator(`[data-ribbon] [data-tip-id="${id}"] button`).first();
   const ribbonTab = async (re) => { await p.getByRole('button', { name: re }).first().click().catch(() => {}); await p.waitForTimeout(300); };
   const W = '[data-gear-wizard]';
@@ -90,7 +90,7 @@ const start = async (p, url) => {
   ok(jm.counts.errors === 0 && !!mo && /clash\.steps=0\/5 .*real=0/.test(mo.text) && !jm.entries.some((e) => e.code === 'clash.real'), `pohyb šnek 0 → 90° (rozteč kola) ve 4 krocích: žádný průnik v 5 polohách (${mo ? mo.text.slice(0, 220) : JSON.stringify(jm.entries.map((e) => [e.level, e.code, (e.text || '').slice(0, 100)]))})`);
   const turn = (mo && mo.text) || '';
   // natočení po dílech: text konzole (protokol json nese jen záznamy s kódem) – `pohyb detail` = řádek na díl s „natáčí se“
-  const con = String(await p.evaluate(() => window.mncad.run('pohyb detail', { protocol: 'console' })));
+  const con = String(await p.evaluate(() => window.mcad.run('pohyb detail', { protocol: 'console' })));
   await idle();
   const line = (re) => (con.split('\n').find((l) => re.test(l)) || '').trim();
   const wl = line(/Šnekové kolo m2 z28.*rozsah pohybu/);

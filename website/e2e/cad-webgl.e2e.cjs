@@ -2,7 +2,7 @@
 // nabídky, nápověda, soubory a diagnostika fungují dál; jádro OCCT počítá i bez 3D okna.
 // Místo 3D okna je softwarový náhled modelu; příčina a postup jsou pod tlačítkem „Proč nevidím 3D?“.
 // Spuštění (výchozí server :3100): E2E_BASE=http://localhost:3100 node e2e/cad-webgl.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -44,8 +44,7 @@ const CAD = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '')
   await p.getByRole('button', { name: /Zkopírovat diagnostiku/ }).first().click(); await p.waitForTimeout(500);
   const diag = await p.evaluate(() => navigator.clipboard.readText()).catch(() => '');
   ok(/Mnástrojárna CAD – diagnostika/.test(diag) && /WebGL: nedostupné/.test(diag) && /Prohlížeč: /.test(diag) && /Verze CADu: /.test(diag), 'Nápověda → Zkopírovat diagnostiku: verze, prohlížeč, WebGL');
-  await p.getByRole('button', { name: 'Soubor', exact: true }).click();
-  await p.getByRole('button', { name: /Příruba DN50/ }).click(); await p.waitForTimeout(4000);
+  await p.waitForFunction(() => !!window.mcad); await p.evaluate(() => window.mcad.run('ukázka příruba')); await p.waitForTimeout(4000);
   ok(/Díra 1/.test(await p.locator('aside').first().innerText()), 'díl se načte a jádro ho přepočítá i bez 3D okna');
   const tris = Number(await p.locator('[data-soft-canvas]').getAttribute('data-tris'));
   ok(tris > 100, `načtený díl je vidět v náhledu bez WebGL (${tris} trojúhelníků)`);

@@ -1,9 +1,9 @@
 // E2E: 2D CAD – jádro (vlna 9, fáze A): nový 2D výkres ze Souboru, kreslení myší s psanými souřadnicemi a uchopením,
 // příkazový řádek (psaní kamkoli, mezera = Enter, Esc), hladiny v GUI (nová, barva ACI, vypnout), panel vlastností,
-// textové příkazy `2d …` a window.mncad.draft (strukturované výsledky), zpět, uložení a znovuotevření .mncad,
+// textové příkazy `2d …` a window.mcad.draft (strukturované výsledky), zpět, uložení a znovuotevření .mcad,
 // DXF export → import (hladiny), 20 000 entit (vykreslení).
 // Spuštění (server na :3100): E2E_BASE=http://localhost:3100 node e2e/cad-w9-core.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -17,12 +17,12 @@ const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 180000 });
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 120000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 120000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 5000 }).catch(() => false)) await c.click();
   await p.keyboard.press('Escape');
   await p.waitForTimeout(500);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
   const ents = async () => (await doc()).draft.entities;
 
   // ── nový 2D výkres ze Souboru ──
@@ -32,7 +32,7 @@ const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
   await p.waitForTimeout(800);
   let d = await doc();
   ok(d.kind === 'draft' && d.draft.layers[0].name === '0' && d.draft.vars.units === 'mm', `Soubor → Nový 2D výkres: dokument druhu draft, hladina 0, mm (${d.kind}, ${d.draft && d.draft.vars.units})`);
-  const tabs = await p.evaluate(() => window.mncad.tabs());
+  const tabs = await p.evaluate(() => window.mcad.tabs());
   ok(tabs.some((t) => t.kind === 'draft' && t.active), 'záložka 2D výkresu je aktivní');
   ok(await p.locator('[data-draft-tab="draw"]').isVisible() && await p.locator('[data-draft-tab="output"]').isVisible(), 'vlastní pás karet: Kreslení … Výstup');
 
@@ -53,7 +53,7 @@ const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
   ok(e.length === 4 && e[0].b[0] === 100 && e[2].b[0] === 0 && e[2].b[1] === 50 && e[3].b[0] === 0 && e[3].b[1] === 0, `ČÁRA 0,0 100,0 @0,50 @-100,0 Uzavřít → 4 úsečky přesně (${JSON.stringify(e.map((x) => [x.a, x.b]))})`);
 
   // přepočet souřadnic výkresu na obrazovku (atribut data-view plátna)
-  await p.evaluate(() => window.mncad.draft('zoom okno -20,-20 140,80'));
+  await p.evaluate(() => window.mcad.draft('zoom okno -20,-20 140,80'));
   await p.waitForTimeout(500);
   const box = await p.locator('[data-draft-canvas]').boundingBox();
   const scr = async (X, Y) => { const v = JSON.parse(await p.getAttribute('[data-draft-canvas]', 'data-view')); return [box.x + (X - v.cx) * v.scale + v.w / 2, box.y + v.h / 2 - (Y - v.cy) * v.scale]; };
@@ -120,33 +120,33 @@ const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
   ok((await ents())[0].layer === 'OSY', 'panel vlastností: změna hladiny vybrané úsečky');
   await p.evaluate(() => document.activeElement && document.activeElement.blur());
 
-  // ── textové příkazy a window.mncad.draft ──
-  const log = await p.evaluate(() => window.mncad.run('2d hladina nová TEXT barva 3\n2d hladina aktuální TEXT\n2d text 0,60 5 0 "Deska 100×50"\n2d stav'));
+  // ── textové příkazy a window.mcad.draft ──
+  const log = await p.evaluate(() => window.mcad.run('2d hladina nová TEXT barva 3\n2d hladina aktuální TEXT\n2d text 0,60 5 0 "Deska 100×50"\n2d stav'));
   ok(/Text: e\d+/.test(log) && /Hladiny \(3\), aktuální: TEXT/.test(log), 'textové příkazy 2d: hladina, text, stav v protokolu');
-  const r = await p.evaluate(() => window.mncad.draft('vzdálenost e1.start e1.end; plocha objekt e6; kružnice x(e5,e7) 5; vyber typ circle'));
+  const r = await p.evaluate(() => window.mcad.draft('vzdálenost e1.start e1.end; plocha objekt e6; kružnice x(e5,e7) 5; vyber typ circle'));
   console.log('   draft:', JSON.stringify({ ok: r.ok, d: r.results[0].data, a: r.results[1].data, c: r.results[2].created, sel: r.status && r.status.selection, log: r.log.slice(0, 300) }));
-  ok(r.ok && r.results[0].data.distance === 100 && near(r.results[1].data.area, Math.PI * 400, 1e-6) && r.results[2].created.length === 1 && r.status.selection.length === 2, `window.mncad.draft: vzdálenost 100, plocha kružnice, kružnice v průsečíku, výběr 2 (${JSON.stringify(r.results.map((q) => [q.cmd, q.ok, q.error]))})`);
-  const bad = await p.evaluate(() => window.mncad.draft('kružnice 0,0 abc'));
+  ok(r.ok && r.results[0].data.distance === 100 && near(r.results[1].data.area, Math.PI * 400, 1e-6) && r.results[2].created.length === 1 && r.status.selection.length === 2, `window.mcad.draft: vzdálenost 100, plocha kružnice, kružnice v průsečíku, výběr 2 (${JSON.stringify(r.results.map((q) => [q.cmd, q.ok, q.error]))})`);
+  const bad = await p.evaluate(() => window.mcad.draft('kružnice 0,0 abc'));
   ok(!bad.ok && /abc/.test(bad.results[0].error), 'chybné zadání vrátí ok: false s důvodem');
-  const en = await p.evaluate(() => window.mncad.run('draft circle 200,0 10\nzeichnen kreis 230,0 10'));
+  const en = await p.evaluate(() => window.mcad.run('draft circle 200,0 10\nzeichnen kreis 230,0 10'));
   ok(/Kružnice: e\d+/.test(en) && (await ents()).filter((q) => q.type === 'circle').length === 4, 'předpony draft (en) a zeichnen (de)');
 
-  // ── uložení a znovuotevření .mncad ──
-  const f = await p.evaluate(() => window.mncad.exportFile('mncad'));
+  // ── uložení a znovuotevření .mcad ──
+  const f = await p.evaluate(() => window.mcad.exportFile('mcad'));
   const json = Buffer.from(f.base64, 'base64').toString('utf8');
   const saved = JSON.parse(json);
-  ok(saved.kind === 'draft' && saved.draft.entities.length === (await ents()).length, `.mncad obsahuje 2D výkres (${saved.draft.entities.length} entit)`);
-  await p.evaluate((j) => window.mncad.setDocument(j), json);
+  ok(saved.kind === 'draft' && saved.draft.entities.length === (await ents()).length, `.mcad obsahuje 2D výkres (${saved.draft.entities.length} entit)`);
+  await p.evaluate((j) => window.mcad.setDocument(j), json);
   await p.waitForTimeout(1200);
   d = await doc();
-  ok(d.kind === 'draft' && d.draft.entities.length === saved.draft.entities.length && d.draft.layers.map((l) => l.name).join() === saved.draft.layers.map((l) => l.name).join() && await p.locator('[data-draft-workspace]').isVisible(), 'znovuotevřený .mncad v nové záložce: stejné entity a hladiny, 2D pracovní plocha');
+  ok(d.kind === 'draft' && d.draft.entities.length === saved.draft.entities.length && d.draft.layers.map((l) => l.name).join() === saved.draft.layers.map((l) => l.name).join() && await p.locator('[data-draft-workspace]').isVisible(), 'znovuotevřený .mcad v nové záložce: stejné entity a hladiny, 2D pracovní plocha');
 
   // ── DXF export → import (hladiny) ──
-  await p.evaluate(() => window.mncad.draft('hladina OSY vypnout; hladina nová SKRYTE barva #336699 typčáry HIDDEN tloušťka 0.35 zamknout'));
-  const ex = await p.evaluate(() => window.mncad.draft('export dxf'));
+  await p.evaluate(() => window.mcad.draft('hladina OSY vypnout; hladina nová SKRYTE barva #336699 typčáry HIDDEN tloušťka 0.35 zamknout'));
+  const ex = await p.evaluate(() => window.mcad.draft('export dxf'));
   const file = ex.results[0].data.file;
   ok(file && /\.dxf$/.test(file.name) && file.text.includes('SKRYTE'), `export DXF (${file && file.bytes} B)`);
-  const imp = await p.evaluate((t) => window.mncad.draftImport({ name: 'zpet.dxf', text: t }), file.text);
+  const imp = await p.evaluate((t) => window.mcad.draftImport({ name: 'zpet.dxf', text: t }), file.text);
   await p.waitForTimeout(1200);
   const L = (n) => imp.status.layers.find((l) => l.name === n);
   ok(imp.ok && L('OSY') && L('OSY').color === 1 && L('OSY').linetype === 'CENTER' && L('OSY').on === false && L('SKRYTE').color === '#336699' && L('SKRYTE').linetype === 'HIDDEN' && L('SKRYTE').lineweight === 0.35 && L('SKRYTE').locked && L('TEXT').color === 3, `DXF zpět: hladiny (barva ACI i pravá, typ čáry, tloušťka, vypnutá, zamčená) (${JSON.stringify(imp.status.layers.map((l) => [l.name, l.color, l.linetype, l.on, l.locked]))})`);
@@ -158,11 +158,11 @@ const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
     const lines = ['nový Velký'];
     for (let i = 0; i < 20000; i++) lines.push(`čára ${(i % 200) * 10},${Math.floor(i / 200) * 10} @8,6`);
     const t0 = performance.now();
-    const r = await window.mncad.draft(lines.join('\n'));
+    const r = await window.mcad.draft(lines.join('\n'));
     return { ms: performance.now() - t0, n: r.status.entities, ok: r.ok };
   });
   ok(big.ok && big.n === 20000, `20 000 úseček skriptem za ${Math.round(big.ms)} ms`);
-  await p.evaluate(() => window.mncad.draft('zoom rozsah'));
+  await p.evaluate(() => window.mcad.draft('zoom rozsah'));
   await p.waitForTimeout(1500);
   const v = JSON.parse(await p.getAttribute('[data-draft-canvas]', 'data-view'));
   console.log('   view:', JSON.stringify(v));

@@ -425,7 +425,7 @@ describe("drobnosti", () => {
     expect(parseTags("  ")).toEqual([]);
   });
   it("tagTone je stabilní", () => {
-    expect(tagTone("Škoda")).toBe(tagTone("škoda"));
+    expect(tagTone("Šmoda")).toBe(tagTone("šmoda"));
   });
   it("filterOptions bez diakritiky, prefix první", () => {
     const opts = [{ label: "Strojírny Brno" }, { label: "Brněnské strojírny" }, { label: "Kovo", sub: "12345678" }];

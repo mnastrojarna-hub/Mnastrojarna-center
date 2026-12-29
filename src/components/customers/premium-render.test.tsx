@@ -29,7 +29,7 @@ const html = (node: React.ReactNode) => renderToString(node).replace(/<!-- -->/g
 function job(over: Partial<JobListItem> = {}): JobListItem {
   return {
     id: "j1", number: "Z-2026-101", title: "Hřídel", stage: "poptavka", priority: "stredni",
-    customer: { id: "c1", name: "Strojmetal a.s.", customerNumber: "ZK0007", ico: null },
+    customer: { id: "c1", name: "Fiktometal a.s.", customerNumber: "ZK0007", ico: null },
     customerOrderNumber: null, customerInquiryNumber: null, drawingNumbers: [], itemCount: 0, totalQuantity: 0,
     value: null, purchaseCost: null, currency: "CZK", inquiryDate: null, orderDate: null, customerRequiredDate: null, dueDate: null,
     expectedDeliveryDate: null, supplierPromisedDate: null, maxToleratedDate: null, receivedAt: null, deliveredAt: null,
@@ -49,8 +49,8 @@ describe("datová vrstva: příznak živě ze zákazníka", () => {
 
   it("rowToJobListItem: customerPremium z embedu (objekt i pole), chybí = ne", () => {
     const base = { id: "j", number: "Z-1", status: "objednavka", created_at: "2026-11-01T00:00:00Z" } as JobRow;
-    expect(rowToJobListItem({ ...base, customer: { id: "c", name: "Hitachi", is_premium: true } }, { margins: false }).customerPremium).toBe(true);
-    expect(rowToJobListItem({ ...base, customer: [{ id: "c", name: "Hitachi", is_premium: true }] }, { margins: false }).customerPremium).toBe(true);
+    expect(rowToJobListItem({ ...base, customer: { id: "c", name: "Nikachi", is_premium: true } }, { margins: false }).customerPremium).toBe(true);
+    expect(rowToJobListItem({ ...base, customer: [{ id: "c", name: "Nikachi", is_premium: true }] }, { margins: false }).customerPremium).toBe(true);
     expect(rowToJobListItem({ ...base, customer: { id: "c", name: "ACME", is_premium: false } }, { margins: false }).customerPremium).toBe(false);
     expect(rowToJobListItem({ ...base, customer: { id: "c", name: "ACME" } }, { margins: false }).customerPremium).toBe(false);
     expect(rowToJobListItem(base, { margins: false }).customerPremium).toBe(false);
@@ -64,7 +64,7 @@ describe("datová vrstva: příznak živě ze zákazníka", () => {
   });
 
   it("zákazník: view a formulář nesou isPremium", () => {
-    const v = rowToCustomerView({ id: "c", name: "Eden Europe", is_premium: true });
+    const v = rowToCustomerView({ id: "c", name: "Utopie Europe", is_premium: true });
     expect(v.isPremium).toBe(true);
     expect(rowToCustomerView({ id: "c", name: "X" }).isPremium).toBe(false);
     expect(customerFormFromView(v).isPremium).toBe(true);
@@ -98,7 +98,7 @@ describe("přednostní řazení v seznamech toku", () => {
   it("FlowJobList (Poptávky, Potvrzení): prémiová zakázka první, výrazně „Prémiový zákazník — přednostně“", () => {
     const out = html(
       <FlowJobList
-        jobs={[job({ id: "a", number: "Z-A" }), job({ id: "b", number: "Z-B", customerPremium: true, customer: { id: "c9", name: "Hitachi Energy", customerNumber: null, ico: null } })]}
+        jobs={[job({ id: "a", number: "Z-A" }), job({ id: "b", number: "Z-B", customerPremium: true, customer: { id: "c9", name: "Nikachi Energy", customerNumber: null, ico: null } })]}
         today="2026-11-09"
       />,
     );
@@ -130,9 +130,9 @@ describe("štítek, banner a přepínač", () => {
   });
 
   it("banner „Pozor — prémiový zákazník“", () => {
-    const out = html(<PremiumBanner customerName="Hitachi Energy" />);
+    const out = html(<PremiumBanner customerName="Nikachi Energy" />);
     expect(out).toContain("Pozor — prémiový zákazník");
-    expect(out).toContain("Hitachi Energy");
+    expect(out).toContain("Nikachi Energy");
   });
 
   it("přepínač v kartě zákazníka ukazuje stav", () => {

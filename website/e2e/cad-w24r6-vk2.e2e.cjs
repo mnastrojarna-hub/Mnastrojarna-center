@@ -1,4 +1,4 @@
-// Vlna 24, kolo 6, stopa vk2 (výkres: stav HOTOVO, revize a přepočet) – cesta window.mncad (agent) i GUI (člověk):
+// Vlna 24, kolo 6, stopa vk2 (výkres: stav HOTOVO, revize a přepočet) – cesta window.mcad (agent) i GUI (člověk):
 //  R4O1-17        neprostavený prvek historie (koutový svar na vnější hraně) = otevřený bod výstupu: exportDrawing →
 //                 „pracovní“, v GUI hláška exportu PDF „PRACOVNÍ – otevřené body … nepostavily“ (ne HOTOVO).
 //  VER4-vp-R21    ⚠ detail bez kót a ⚠ Ø na soustředných kružnicích = otevřené body i v GUI exportu (výpočet listu jako text).
@@ -7,7 +7,7 @@
 //  R4O1-7         `výkres vydat A` po změně modelu = ✗ s radou `výkres vydat B`; GUI pruh „Vydat novou revizi B“ vydá B.
 //  R4O1-15        list sestavy přední + iso: `výkres stav` = celkové rozměry 2/3 (ne 0/0), přední + horní = 3/3.
 // Spuštění: E2E_BASE=http://localhost:3782 node e2e/cad-w24r6-vk2.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -30,12 +30,12 @@ const ASM = (views, k) => [`nový díl "Deska E18${k}"`, 'kvádr 100 60 10', 'v�
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 }).catch(() => {});
-  const exp = (f) => p.evaluate(async (f) => { try { const r = await window.mncad.exportDrawing(f); return { ok: true, state: r.state, check: r.check }; } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; } }, f);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 }).catch(() => {});
+  const exp = (f) => p.evaluate(async (f) => { try { const r = await window.mcad.exportDrawing(f); return { ok: true, state: r.state, check: r.check }; } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; } }, f);
   const lines = (log, re) => log.split('\n').filter((l) => re.test(l)).join(' | ').slice(0, 400);
   const pdfBtn = p.getByRole('button', { name: 'PDF', exact: true }).first();
   /** otevře výkresové prostředí, stáhne PDF a vrátí hlášku exportu (PRACOVNÍ / HOTOVO / ✗) */

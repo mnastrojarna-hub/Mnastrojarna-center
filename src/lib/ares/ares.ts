@@ -11,7 +11,7 @@ export interface AresCompany {
   name: string;
   /** DIČ (CZ…), null = registr ho neuvádí (neplátce DPH). */
   dic: string | null;
-  /** Ulice a číslo („Varšavská 715/36"; bez ulice „Kamenice 66"). */
+  /** Ulice a číslo („Varšavská 715/36"; bez ulice „Kocourkov 66"). */
   street: string | null;
   /** Obec pro poštu („Praha 2", „Brno"). */
   city: string | null;
@@ -142,7 +142,7 @@ const LEGAL_FORMS = [
   "s p", "druzstvo", "gmbh", "co kg", "kg", "ag", "ltd", "limited", "inc", "llc", "sp z o o", "spolka akcyjna", "sa", "bv", "nv", "srl", "spa",
 ];
 
-/** Název pro porovnání: bez diakritiky, interpunkce a právní formy („ČEZ, a. s." → „cez"). */
+/** Název pro porovnání: bez diakritiky, interpunkce a právní formy („ČVUK, a. s." → „cvuk"). */
 export function companyNameKey(v: unknown): string {
   let s = String(v ?? "")
     .normalize("NFD")

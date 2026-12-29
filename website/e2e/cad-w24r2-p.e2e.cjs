@@ -6,7 +6,7 @@
 //  QA3-B120 / U156      průvodce rámem: nekladná dutina zablokuje Vytvořit; nad rámem nabídne přestavbu s jeho parametry
 //  QA3-B121             pružina v dílu: Operace „Nové těleso“ založí těleso (pole body)
 // Spuštění: E2E_BASE=http://localhost:3720 node e2e/cad-w24r2-p.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -22,9 +22,9 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const c = p.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }); await p.waitForTimeout(300); };
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }); await p.waitForTimeout(300); };
   const tab = (name) => p.getByRole('button', { name, exact: true }).first().click().then(() => p.waitForTimeout(400));
   const field = (label) => p.getByLabel(label, { exact: true }).first();
   const typeTab = async (label, v) => { const f = field(label); await f.click(); await f.fill(v); await f.press('Tab'); await p.waitForTimeout(500); };
@@ -105,7 +105,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   await p.getByRole('button', { name: 'Vrtat do dílu (negativ)' }).click(); await idle();
   const fs1 = (await doc()).features;
   ok(fs1.length > n0 && fs1.slice(n0).every((f) => f.type !== 'cylinder' || f.mode === 'cut'), `U48: kanály přidány do dílu (${fs1.length - n0} prvků)`);
-  const st = await p.evaluate(() => window.mncad.status());
+  const st = await p.evaluate(() => window.mcad.status());
   const vm = st.match(/objem ([\d\s  ,]+) cm³/);
   ok(vm && parseFloat(vm[1].replace(/[^\d,]/g, '').replace(',', '.')) < 50, 'U48: objem dílu se zmenšil (kanály opravdu vyvrtány): ' + (vm ? vm[1] : st.slice(0, 200)));
   await p.screenshot({ path: S + 'u48-chlazeni.png' });
@@ -124,7 +124,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
     d = await doc();
     const s2 = d.features.find((f) => f.id === spr.id);
     ok(s2 && s2.data.mode === 'new' && /^Těleso \d/.test(s2.body || ''), `B121: Nové těleso uloží mode new + body (${s2 && s2.body})`);
-    ok(/tělesa?: 2|2 tělesa|Těleso 2/.test(await p.evaluate(() => window.mncad.status())), 'B121: díl má dvě tělesa');
+    ok(/tělesa?: 2|2 tělesa|Těleso 2/.test(await p.evaluate(() => window.mcad.status())), 'B121: díl má dvě tělesa');
   }
 
   // ── B120 / U156: průvodce rámem formy ──

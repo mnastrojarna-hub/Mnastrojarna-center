@@ -25,7 +25,7 @@ const isImageBytes = (u8: Uint8Array) =>
 /** přípony, které předloha čte (výkres i fotografie / sken k ručnímu soupisu) */
 const SUPPORTED = new Set(["dwg", "dxf", "pdf", "png", "jpg", "jpeg", "webp", "gif"]);
 /** přípony, které jsou zjevně něco jiného než výkres (model, dokument) – rozhodne přípona, i když obsah nečteme */
-const KNOWN_OTHER = new Set(["step", "stp", "iges", "igs", "stl", "obj", "3mf", "brep", "mncad", "doc", "docx", "xls", "xlsx", "csv", "txt", "svg", "tif", "tiff", "bmp", "zip"]);
+const KNOWN_OTHER = new Set(["step", "stp", "iges", "igs", "stl", "obj", "3mf", "brep", "mcad", "doc", "docx", "xls", "xlsx", "csv", "txt", "svg", "tif", "tiff", "bmp", "zip"]);
 
 const ext = (n: string) => (/\.([a-z0-9]{1,5})$/i.exec(n)?.[1] ?? "").toLowerCase();
 
@@ -45,7 +45,7 @@ export function refInputIssue(name: string, file: { name: string; bytes: Uint8Ar
 
 /** argument ✗ host.app-only u PDF předlohy: přechod do prohlížeče se stejnou zakázkou (žádné „připoj znovu přes --files“) */
 export const pdfAppOnlyArg = (name: string) =>
-  tr("předloha PDF „{0}“ (pdf.js) – pokračuj v prohlížeči se stejnou zakázkou: otevři uložený projekt .mncad v aplikaci (www.mnastrojarna.cz/cad, Soubor → Otevřít), připoj tentýž PDF (konzole → Připojit soubor…) a zopakuj příkaz; DWG / DXF předlohu lze připojit i bez prohlížeče", name);
+  tr("předloha PDF „{0}“ (pdf.js) – pokračuj v prohlížeči se stejnou zakázkou: otevři uložený projekt .mcad v aplikaci (www.mnastrojarna.cz/cad, Soubor → Otevřít), připoj tentýž PDF (konzole → Připojit soubor…) a zopakuj příkaz; DWG / DXF předlohu lze připojit i bez prohlížeče", name);
 
 /** text ✗ reference.unsupported */
 export const unsupportedArgs = (issue: Extract<RefInputIssue, { kind: "unsupported" }>) => [issue.name, issue.format];

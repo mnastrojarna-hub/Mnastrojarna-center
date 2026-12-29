@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { decidePurchaseOrderAuto, purchaseOrderScope, purchaseOrderStepKind, type PoAutoFacts } from "./production-po-auto";
 
 const ITEMS = ["i1", "i2"];
-const PO: PoAutoFacts["po"] = { id: "po1", supplierId: "s1", supplierName: "Oskar Kremlička", status: "vystavena", kinds: [], itemIds: ["i1", "i2"] };
+const PO: PoAutoFacts["po"] = { id: "po1", supplierId: "s1", supplierName: "Oskar Zkušebka", status: "vystavena", kinds: [], itemIds: ["i1", "i2"] };
 type Op = PoAutoFacts["ops"][number];
 const op = (over: Partial<Op> = {}): Op => ({
   id: "o1", kind: "vyroba", status: "ceka", inHouse: false, supplier: null, supplierName: null, purchaseOrderId: null,
@@ -42,7 +42,7 @@ describe("objednávka dodavateli → předání do výroby (decidePurchaseOrderA
   });
 
   it("ve výrobě: navázat na krok bez objednávky, jinak přidat krok; už navázaná = nic", () => {
-    const running = op({ id: "r", status: "probiha", supplier: { id: "s2", name: "Hrubý" }, purchaseOrderId: "poX", purchaseOrder: { status: "odeslana" } });
+    const running = op({ id: "r", status: "probiha", supplier: { id: "s2", name: "Cvičný" }, purchaseOrderId: "poX", purchaseOrder: { status: "odeslana" } });
     const waiting = op({ id: "w", kind: "tepelne_zpracovani" });
     expect(decidePurchaseOrderAuto(facts({ stage: "ve_vyrobe", ops: [running, waiting], po: { ...PO, kinds: ["tepelne_zpracovani"] } })))
       .toEqual({ action: "link", operationId: "w" });

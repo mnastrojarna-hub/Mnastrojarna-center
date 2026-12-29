@@ -2,15 +2,15 @@ import { describe, it, expect } from "vitest";
 import { matchPartyByEmail, emailDomain, FREEMAIL_DOMAINS } from "./match";
 
 const parties = [
-  { id: "c1", email: "dvorak@strojmetal.cz" },
-  { id: "c2", email: "nakup@tdkprecision.com" },
+  { id: "c1", email: "dvorak@fiktometal.test" },
+  { id: "c2", email: "nakup@xyzprecision.test" },
   { id: "c3", email: "pepa@gmail.com" },
   { id: "c4", email: null },
 ];
 
 describe("emailDomain", () => {
   it("vrátí doménu malými písmeny", () => {
-    expect(emailDomain("Jan.Dvorak@StrojMetal.CZ")).toBe("strojmetal.cz");
+    expect(emailDomain("Jan.Dvorak@FiktoMetal.TEST")).toBe("fiktometal.test");
   });
   it("vrátí null pro neplatný vstup", () => {
     expect(emailDomain("bez-zavinace")).toBeNull();
@@ -21,13 +21,13 @@ describe("emailDomain", () => {
 
 describe("matchPartyByEmail", () => {
   it("najde přesnou shodu adresy", () => {
-    expect(matchPartyByEmail("dvorak@strojmetal.cz", parties)).toBe("c1");
+    expect(matchPartyByEmail("dvorak@fiktometal.test", parties)).toBe("c1");
   });
   it("přesná shoda ignoruje velikost písmen", () => {
-    expect(matchPartyByEmail("DVORAK@STROJMETAL.CZ", parties)).toBe("c1");
+    expect(matchPartyByEmail("DVORAK@FIKTOMETAL.TEST", parties)).toBe("c1");
   });
   it("napáruje jinou osobu ze stejné firemní domény", () => {
-    expect(matchPartyByEmail("uctarna@strojmetal.cz", parties)).toBe("c1");
+    expect(matchPartyByEmail("uctarna@fiktometal.test", parties)).toBe("c1");
   });
   it("freemail se na doménu nepáruje (jiný gmail ≠ stejná firma)", () => {
     expect(matchPartyByEmail("nekdo-jiny@gmail.com", parties)).toBeUndefined();

@@ -34,9 +34,9 @@ describe("PartyAutofill", () => {
   });
 
   it("upozornění na duplicitu s odkazem", () => {
-    const html = renderToString(<DuplicateNotice kind="customer" duplicate={{ id: "c1", label: "ZK0007 Strojmetal a.s.", by: "ico" }} />);
+    const html = renderToString(<DuplicateNotice kind="customer" duplicate={{ id: "c1", label: "ZK0007 Fiktometal a.s.", by: "ico" }} />);
     expect(html).toContain("Tento zákazník už v adresáři je");
-    expect(html).toContain("ZK0007 Strojmetal a.s.");
+    expect(html).toContain("ZK0007 Fiktometal a.s.");
     expect(html).toContain("stejné IČO");
     expect(html).toContain('href="/customers/c1"');
     expect(renderToString(<DuplicateNotice kind="supplier" duplicate={null} />)).toBe("");
@@ -51,7 +51,7 @@ describe("PartyAutofill", () => {
   });
 
   it("druh dokladu se v souhrnu AI nezdvojuje", () => {
-    expect(docLine("objednávka", "Objednávka od Strojmetal.")).toBe("Objednávka od Strojmetal.");
+    expect(docLine("objednávka", "Objednávka od Fiktometal.")).toBe("Objednávka od Fiktometal.");
     expect(docLine("podpis e-mailu", "Karel Kalič, kalírna.")).toBe("Podpis e-mailu: Karel Kalič, kalírna.");
     expect(docLine("", "Něco.")).toBe("Něco.");
   });

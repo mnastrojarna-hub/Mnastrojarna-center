@@ -21,6 +21,7 @@ import type { MetricThread } from "../defaults";
 import { noteFeatureWarning } from "../feature-notes";
 import { helixThreadDims } from "../thread-spec";
 import type { Feature, Vec3 } from "../types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type OC = {
   BRepExtrema_DistShapeShape: new () => { LoadS1(s: unknown): void; LoadS2(s: unknown): void; Perform(p: unknown): boolean; IsDone(): boolean; Value(): number; InnerSolution(): boolean; delete(): void };
@@ -133,7 +134,8 @@ export function cutGroove(cut: (tool: Shape) => Shape, before: number, groove: S
     const alt = reversedGroove(s);
     const out2 = cut(alt);
     if (!same(out2)) return { out: out2, tool: alt };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "thread-helix.cutGroove");
     /* náhradní stavba se nepodařila – platí původní výsledek (⚠ „těleso nezměnil“ ohlásí stavba) */
   }
   return { out, tool: groove };
@@ -200,7 +202,8 @@ export function bodyProbe(body: Shape): { inside: (p: Vec3) => boolean; dist: (p
     dispose: () => {
       try {
         faces.delete();
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "thread-helix.dispose");
         /* už uvolněno */
       }
     },

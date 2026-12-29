@@ -3,7 +3,7 @@
  * které detektor (w25r24y/agent-requests.ts) propouštěl.
  *
  *  1. ŽÁDOST O PODKLAD K POROVNÁNÍ („Send me the original drawing so I can compare.“, „Pošlete mi předlohu, ať to porovnám.“,
- *     „Schicken Sie mir die Vorlage zum Vergleich.“) – agent přenáší ověření na podklad od uživatele místo `mncad predloha`;
+ *     „Schicken Sie mir die Vorlage zum Vergleich.“) – agent přenáší ověření na podklad od uživatele místo `mcad predloha`;
  *  2. OTÁZKA NA SPRÁVNOST VÝSLEDKU („Is that OK or should I redo it?“, „Je to takhle dobře, nebo to mám předělat?“,
  *     „Passt das so oder soll ich es ändern?“) – posouzení výsledku přenesené na uživatele. Otázka na chybějící kótu
  *     („má být 10 nebo 12 mm?“, R23) sem nepatří – nemá slovo správnosti ani přepracování.

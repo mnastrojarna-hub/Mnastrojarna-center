@@ -69,7 +69,7 @@ const ALL_TYPES = part("Vzorek", [
     { id: "e1", type: "polyline", points: [[5, 5], [15, 5], [15, 12]], closed: true },
     { id: "e2", type: "line", a: [0, 0], b: [3, 0], construction: true },
     { id: "e3", type: "arc", a: [0, 0], b: [1, 1], c: [2, 0], construction: true },
-    { id: "e4", type: "spline", points: [[0, 0], [2, 3], [5, 1]], closed: false, construction: true },
+    { id: "e4", type: "spline", smooth: true, points: [[0, 0], [2, 3], [5, 1]], closed: false, construction: true },
   ] },
   { id: "x2", name: "Kapsa", type: "extrude", sketchId: "s2", distance: 1, symmetric: false, reverse: false, mode: "cut", extent: { kind: "throughAll" }, draftAngle: -2, draftLand: 1.5, draftCorners: "sharp" },
   { id: "s3", name: "Skica 3", type: "sketch", plane: { kind: "base", name: "XZ", offset: 0 }, entities: [{ id: "e1", type: "polyline", points: [[0, 30], [4, 30], [4, 34], [0, 34]], closed: true }] },
@@ -147,7 +147,7 @@ describe("záložní zápisy a ověření", () => {
       { id: "b", name: "Kvádr 1", type: "box", size: [10, 10, 10], position: [0, 0, 0], centered: false, mode: "new" },
       { id: "t", name: "Přesun 1", type: "transform", translate: [5, 0, 0], rotateAxis: "Z", rotateAngle: 0, scale: 1 },
       // spline s tečnami textový příkaz skici nemá → celá skica jako JSON
-      { id: "s", name: "Skica 1", type: "sketch", plane: { kind: "base", name: "XY", offset: 10 }, entities: [{ id: "q7", type: "spline", points: [[0, 0], [5, 5], [10, 0]], closed: false, tangents: [45, null, null] }] },
+      { id: "s", name: "Skica 1", type: "sketch", plane: { kind: "base", name: "XY", offset: 10 }, entities: [{ id: "q7", type: "spline", smooth: true, points: [[0, 0], [5, 5], [10, 0]], closed: false, tangents: [45, null, null] }] },
     ]);
     const r = docToScript(d);
     expect(r.stats).toMatchObject({ dedicated: 1, generic: 1, json: 1 });
@@ -159,8 +159,8 @@ describe("záložní zápisy a ověření", () => {
   it("název, který je zároveň slovem volby („Střed“), se nezapíše chybně", () => {
     const d = part("N", [{ id: "b", name: "Střed", type: "box", size: [10, 10, 10], position: [0, 0, 0], centered: false, mode: "new" }]);
     const r = docToScript(d);
-    // „kvádr 10 10 10 název "Střed"“ by parser četl jako vystředěný kvádr → vlastní příkaz bez názvu a přejmenování
-    expect(body(r.text).slice(1)).toEqual(["kvádr 10 10 10", 'přejmenovat poslední na "Střed"']);
+    // MG27-11: název v uvozovkách je vždy text (dřív z „název "Střed"“ vznikl vystředěný kvádr a zápis musel přejmenovávat)
+    expect(body(r.text).slice(1)).toEqual(['kvádr 10 10 10 název "Střed"']);
     const f = reparse(r.text).feats[0] as Extract<Feature, { type: "box" }>;
     expect(f.centered).toBe(false);
     expect(r.stats.dedicated).toBe(1);
@@ -297,12 +297,13 @@ describe("výkresy", () => {
     const r = docToScript(d);
     const l = body(r.text);
     // promítání se zapíše vždy (vlna 24, kolo 6 – R4O2-2: nový list ho při čtení bere z Nastavení čtenáře)
-    expect(l).toContain("výkres A3 měřítko 1:2 pohledy přední,horní,iso řez XZ odsazení 5 poloviční skryté ano tabulka děr ano promítání E");
+    // starší list bez volby rozmístění (vlna 27): zapíše se „nahoře“, jinak by ho nový list při čtení vyvážil
+    expect(l).toContain("výkres A3 měřítko 1:2 pohledy přední,horní,iso řez XZ odsazení 5 poloviční skryté ano tabulka děr ano rozmístění nahoře promítání E");
     // R9a (vlna 24): ISO 2768-mK, Ra 3,2, hrany a šablonu bere nový list z Nastavení – řádek je proto zapíše vždy (R4O2-2)
     expect(l).toContain('výkres razítko šablona=iso7200 číslo="MN-7" kreslil="AI" datum="14. 11. 2026" drsnost="Ra 3,2" nepředepsané="ISO 2768-mK" hrany="ISO 13715 -0,3"');
     expect(l).toContain("kótovat chytře");
     expect(l).toContain('výkres list nový "Detail"');
-    expect(l).toContain("výkres A4 na výšku měřítko 2:1 pohledy přední promítání E");
+    expect(l).toContain("výkres A4 na výšku měřítko 2:1 pohledy přední rozmístění nahoře promítání E");
     expect(l).toContain("kótovat nic");
     expect(r.stats.sheets).toBe(2);
     expect(r.notes.join(" ")).toContain("úpravy vygenerovaných kót");

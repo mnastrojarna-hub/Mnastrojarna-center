@@ -458,6 +458,12 @@ export default {
     when: "Kreslení v řadě a pod sebou bez kót – rohy a středy na jedné přímce.",
     steps: ["Kliknutím zapněte / vypněte; při kreslení sledujte zobrazené vodítko."],
   },
+  "var-snaps": {
+    what: "Seznam uchopení kurzoru, vodítek a automatických vazeb – každé jde zapnout nebo vypnout zvlášť.",
+    when: "Kurzor se chytá, kam nemá, nebo naopak mine konec, střed či průsečík.",
+    steps: ["Klikněte na Uchopení a v seznamu zaškrtněte, co se má chytat."],
+    note: "Seznam zůstane otevřený, zavřete ho klávesou Esc nebo klikem jinam.",
+  },
   "snap-auto": {
     what: "Při kreslení přidává vazby samo: totožnost, vodorovně, svisle, bod na křivce, střed, rovnoběžně, kolmo, tečně.",
     when: "Běžné kreslení – obrys rovnou drží tvar; vypněte pro volné skicování.",
@@ -595,6 +601,85 @@ export default {
   },
 
   // ── Pracovní plocha výkresu: pomocné pohledy a řezy ──
+  "drawing-ws/ann-weld": {
+    what: "Značka svaru podle ISO 2553: druh, velikost a/z, délka, počet úseků a rozteč, svar kolem, montážní svar, metoda.",
+    when: "Spoj svařence nebo přivařený díl na výkrese.",
+    steps: ["Klikněte na hranu, kde se díly svařují.", "Klikněte na místo značky – otevře se okno, kde vyberete druh a rozměry svaru."],
+    cmd: "výkres značka svar koutový a5 pohled přední v 40 0",
+    note: "Klik na hotovou značku otevře nastavení znovu. Pájený spoj: druh Pájený plošný nebo Pájený šikmý, bez velikosti.",
+  },
+  "drawing-ws/ann-edge": {
+    what: "Stav hrany podle ISO 13715: úběr (−), otřep (+) nebo ostrá hrana (±).",
+    when: "Hrana, která se liší od obecného předpisu hran v razítku.",
+    steps: ["Klikněte na hranu v pohledu.", "Klikněte na místo značky a v okně vyberte hodnotu."],
+    cmd: "výkres značka hrana -0,3 pohled přední v 40 0",
+  },
+  "drawing-ws/ann-arclen": {
+    what: "Rozvinutá délka oblouku se značkou oblouku (ISO 129-1).",
+    when: "Ohýbaný plech nebo pás, kde rozhoduje délka po oblouku.",
+    steps: ["Klikněte na oblouk v pohledu.", "Odsazení, toleranci a text upravíte v okně kóty."],
+    cmd: "výkres kóta oblouk pohled přední střed 80 -110",
+    note: "Zpět na poloměr: smažte ji a vložte kótu poloměru.",
+  },
+  "drawing-ws/ann-cloud": {
+    what: "Revizní obláček kolem změněného místa s písmenem revize.",
+    when: "Kolega má na nové revizi hned vidět, co se změnilo.",
+    steps: ["Klikněte jeden roh oblasti.", "Klikněte protější roh.", "Písmeno revize případně změňte v okně."],
+    cmd: "výkres obláček na a3 revize B",
+  },
+  "drawing-ws/vt-project": {
+    what: "Promítne z pohledu další pohled – vlevo, vpravo, nahoru nebo dolů, podle metody promítání listu (E nebo A).",
+    when: "Chybí bokorys, půdorys nebo pohled zezadu.",
+    steps: ["Klikněte na pohled, ze kterého se promítá.", "Klikněte na stranu, kam se má pohled promítnout (nebo ho tam přetáhněte)."],
+    cmd: "výkres pohled promítnout přední vpravo",
+    note: "Totéž dělají šipky v okně pohledu.",
+  },
+  "drawing-ws/vt-crop": {
+    what: "Částečný pohled: na listu zůstane jen vybraná oblast.",
+    when: "Velký díl, z něhož stačí ukázat jen část.",
+    steps: ["Klikněte první roh oblasti v pohledu.", "Klikněte protilehlý roh."],
+    cmd: "výkres pohled přední výřez 0 0 40 30",
+    note: "Celý pohled vrátí tlačítko Celý pohled v okně pohledu.",
+  },
+  "drawing-ws/vt-dwin": {
+    what: "Detail oknem: obdélníková oblast ve vlastním měřítku, písmeno a oblast se označí samy.",
+    when: "Podlouhlé místo, na které se kruh nehodí.",
+    steps: ["Klikněte první roh oblasti v pohledu.", "Klikněte protilehlý roh – detail se umístí na volné místo."],
+    cmd: "výkres detail přední v 45 10 okno 30 20 měřítko 2:1",
+    note: "Měřítko a polohu změníte v okně detailu; kóty se v detailu kreslí ve skutečné velikosti.",
+  },
+  "drawing-ws/dw-iso": {
+    what: "Prostorový (ISO) pohled s vlastním natočením, vzhledem a měřítkem.",
+    when: "Výrobce má hned vidět, jak díl vypadá.",
+    steps: ["Klikněte na ISO pohled – vloží se na volné místo.", "V okně vyberte natočení obrázkem, otočení, vzhled a měřítko."],
+    cmd: "výkres pohled iso směr přední-levý-horní styl stínovaný",
+    note: "Natočení jde převzít i z 3D okna.",
+  },
+  "drawing-ws/dw-explode": {
+    what: "Rozložený pohled sestavy: díly odsunuté po ose montáže, spojené osou a očíslované podle kusovníku.",
+    when: "Montážní list nebo návod: má být vidět, co kam patří.",
+    steps: ["Klikněte na Rozložený pohled – prostorový pohled se rozloží.", "V okně nastavte mezery, směr a natočení."],
+    cmd: "výkres pohled iso rozložit 100",
+    note: "Ostatní pohledy listu zůstanou složené.",
+  },
+  "drawing-ws/dw-section": {
+    what: "Celý řez A–A středem dílu; čára řezu, šipky a písmeno se označí samy.",
+    when: "Díry, kapsy a dutiny, které zvenku nejsou vidět.",
+    steps: ["Klikněte na Řez.", "V okně nastavte polohu roviny, stranu pohledu a měřítko."],
+    cmd: "výkres řez XZ 0",
+  },
+  "drawing-ws/dw-arrange": {
+    what: "Pohledy, kóty a značky, které leží přes sebe, postaví na nejbližší volné místo.",
+    when: "Dole svítí výstraha o překryvu, nebo jste přidali pohled či zmenšili list.",
+    steps: ["Klikněte na Uspořádat.", "Když překryvy zbudou, zvolte větší formát nebo menší měřítko."],
+    cmd: "výkres uspořádat",
+  },
+  "drawing-ws/dw-half": {
+    what: "Polovina pohled, polovina řez – dělí je osa souměrnosti.",
+    when: "Souměrné a soustružené díly: v jednom pohledu tvar zvenku i uvnitř.",
+    steps: ["Klikněte na Poloviční řez.", "V okně jde přepnout na celý řez nebo posunout rovinu."],
+    cmd: "výkres řez XZ 0 poloviční",
+  },
   "drawing-ws/vt-aux": {
     what: "Pomocný pohled kolmo na šikmou plochu – ukáže ji ve skutečném tvaru.",
     when: "Šikmé plochy a díry na nich, které hlavní pohledy zkreslí.",
@@ -609,6 +694,24 @@ export default {
     steps: ["Klikejte body čáry řezu v pohledu (úseky se srovnají vodorovně / svisle).", "Enter nebo Hotovo (Enter) řez dokončí – dostane další volné písmeno."],
     cmd: "výkres řez zalomený horní body -50 5 0 5 0 -5 50 -5",
     note: "V seznamu lze řez otočit (pohled z druhé strany) nebo smazat.",
+  },
+  "drawing-ws/vt-removed": {
+    what: "Průřez v jednom místě dílu, nakreslený vedle pohledu na prodloužení čáry řezu – jen řezná plocha, bez hran za ní.",
+    when: "Hřídele s drážkou, žebra, ramena a profily: ukáže tvar v daném místě.",
+    steps: ["Klikněte dva body čáry přes díl; druhý klik do stejného místa = čára rovně přes díl.", "V okně nastavte místo řezu; průřez lze přetáhnout jinam."],
+    cmd: "výkres řez vynesený přední x 50",
+  },
+  "drawing-ws/vt-revolved": {
+    what: "Průřez sklopený přímo do pohledu: tenký obrys se šrafami a osou na místě řezu.",
+    when: "Dlouhé díly se stálým průřezem – profil, hřídel, rameno – když vedle není místo.",
+    steps: ["Klikněte dva body čáry přes díl; druhý klik do stejného místa = čára rovně přes díl.", "Tažením průřez posunete po délce dílu."],
+    cmd: "výkres řez sklopený přední x 50",
+  },
+  "drawing-ws/dw-dimlook": {
+    what: "Vzhled všech kót listu: velikost písma, šipky, vynášecí čáry, tloušťka, desetinná místa a oddělovač.",
+    when: "Firma nebo zákazník má vlastní zvyklosti kótování.",
+    steps: ["Nastavte vzhled – náhled i list se mění hned.", "Pod názvem ho uložte jako firemní styl; může být výchozí pro nové listy.", "Pro kolegy ho uložte do souboru."],
+    cmd: "výkres styl kót písmo 5 šipka čárka místa 2 nuly ano",
   },
   "drawing-ws/vt-aligned": {
     what: "Natočený řez: dvě ramena čáry řezu, šikmé rameno se sklopí do roviny hlavního.",

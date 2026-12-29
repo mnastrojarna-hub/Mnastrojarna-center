@@ -85,7 +85,7 @@ describe("runScript – protokol konzole a záznamy s kódem", () => {
     const r = await runScript(ws, "nový díl V\nkvádr 4 4 4\nzobraz iso\nřez X 1\nuložit\nanalýza zebra\nvýkres\nbarva plochy F1 červená", hostOf(fakeKernel().kernel));
     expect(r.entries.filter((e) => e.code === "ui.no-view" || e.code === "host.app-only").map((e) => `${e.line} ${e.code}`)).toEqual(["3 ui.no-view", "4 ui.no-view", "6 ui.no-view", "7 ui.no-view", "8 host.app-only"]);
     expect(formatConsole(r)).toMatch(/^ℹ řádek 3: bez 3D okna nemá příkaz účinek: pohled iso$/m);
-    expect(formatConsole(r)).toMatch(/^✓ uloženo: V\.mncad · \d+ B · projekt Mnástrojárna CAD \(\.mncad\) – staženo \(bez dialogu\)$/m);
+    expect(formatConsole(r)).toMatch(/^✓ uloženo: V\.mcad · \d+ B · projekt Mnástrojárna CAD \(\.mcad\) – staženo \(bez dialogu\)$/m);
   });
   it("„stav“ jako poslední příkaz = vyžádaný výpis = (status) se závěrečným stavem", async () => {
     const r = await runScript(new MemoryWorkspace(), "nový díl S\nkvádr 1 1 1\nstav", hostOf(fakeKernel().kernel));
@@ -138,7 +138,7 @@ describe("stav vazeb a kolizí podle dokumentu (klíč = id dokumentu záložky)
     expect(clashLine(r)).toMatch(/^Kolize: 1 – skutečné 1: Blok #1 × Blok #2/);
     expect(r.entries.find((e) => e.code === "status")!.text).toBe("asm comp=2 parts=1 V.sum=2cm3 m=0.02kg bbox=40x10x10 clash=1(thread=0,real=1)");
   });
-  it("window.mncad.status() = `stav` (presentStatusText: díly postavené, kolize pod klíčem aktivní záložky)", async () => {
+  it("window.mcad.status() = `stav` (presentStatusText: díly postavené, kolize pod klíčem aktivní záložky)", async () => {
     const ws = new MemoryWorkspace();
     const host = hostOf(asmKernel());
     await runScript(ws, ASM2.replace("nová sestava B", "kolize\nnová sestava B"), host);
@@ -171,8 +171,8 @@ describe("stav vazeb a kolizí podle dokumentu (klíč = id dokumentu záložky)
 
 describe("otevřít \"soubor\" (FileSource)", () => {
   const plate: CadDoc = { ...emptyDoc("Zkušební díl"), features: [{ id: "b", name: "Kvádr 1", type: "box", size: [10, 10, 10], position: [0, 0, 0], centered: false, mode: "new" }] };
-  const files = { "zkusebni.mncad": new TextEncoder().encode(JSON.stringify(plate)) };
-  const open = 'otevřít "zkusebni.mncad"';
+  const files = { "zkusebni.mcad": new TextEncoder().encode(JSON.stringify(plate)) };
+  const open = 'otevřít "zkusebni.mcad"';
   const rejected = (doc: CadDoc): BuildResult => {
     const r = result(doc);
     return { ...r, status: r.status.map((s) => ({ ...s, warning: "Výsledné těleso je neplatné" })), metrics: r.metrics && { ...r.metrics, valid: false } };
@@ -180,22 +180,22 @@ describe("otevřít \"soubor\" (FileSource)", () => {
   const rejectedParts = (parts: Parameters<KernelApi["asmParts"]>[0]) => parts.map(({ key, source }) => ({ key, result: rejected(source.kind === "part" ? source.doc : emptyDoc()) }));
 
   it("rozbor CS / EN / DE", () => {
-    expect(parseOpenLine('otevřít "deska.mncad"')).toBe("deska.mncad");
+    expect(parseOpenLine('otevřít "deska.mcad"')).toBe("deska.mcad");
     expect(parseOpenLine("open plate.step")).toBe("plate.step");
-    expect(parseOpenLine("öffnen „Platte 2.mncad“")).toBe("Platte 2.mncad");
+    expect(parseOpenLine("öffnen „Platte 2.mcad“")).toBe("Platte 2.mcad");
     expect(parseOpenLine("kvádr 1 2 3")).toBeNull();
     expect(() => parseOpenLine("otevřít")).toThrow(/chybí název souboru/);
     expect(() => parseOpenLine('open ""')).toThrow(/chybí název souboru/);
   });
-  it(".mncad do nové záložky, chybějící soubor = ✗ file.missing, STEP bez hlavičky = ✗ op.failed", async () => {
+  it(".mcad do nové záložky, chybějící soubor = ✗ file.missing, STEP bez hlavičky = ✗ op.failed", async () => {
     const plate: CadDoc = { ...emptyDoc("Deska 1"), features: [{ id: "b", name: "Kvádr 1", type: "box", size: [5, 5, 5], position: [0, 0, 0], centered: false, mode: "new" } as CadDoc["features"][number]] };
     const ws = new MemoryWorkspace();
-    const files = { "deska.mncad": new TextEncoder().encode(JSON.stringify(plate)), "x.step": new TextEncoder().encode("nic") };
-    const r = await runScript(ws, 'otevřít "deska.mncad"\nzaoblit 1\nopen "chybí.mncad"\notevřít x.step', hostOf(fakeKernel().kernel, files));
+    const files = { "deska.mcad": new TextEncoder().encode(JSON.stringify(plate)), "x.step": new TextEncoder().encode("nic") };
+    const r = await runScript(ws, 'otevřít "deska.mcad"\nzaoblit 1\nopen "chybí.mcad"\notevřít x.step', hostOf(fakeKernel().kernel, files));
     expect(ws.present()).toMatchObject({ name: "Deska 1", features: [{ type: "box" }, { type: "fillet" }] });
     expect(r.entries.filter((e) => e.level === "error").map((e) => `${e.line} ${e.code}`)).toEqual(["3 file.missing", "4 op.failed"]);
     // vlna 22 (22i): otevření dokumentu s prvky je přijetí (→ … výsledek po výpočtu níže), ne ✓ – výsledek dá ověřovací stavba
-    expect(formatConsole(r)).toMatch(/^→ otevřeno „deska\.mncad“ – dokument „Deska 1“ v nové záložce – výsledek po výpočtu níže$/m);
+    expect(formatConsole(r)).toMatch(/^→ otevřeno „deska\.mcad“ – dokument „Deska 1“ v nové záložce – výsledek po výpočtu níže$/m);
     // … a protože řádek 2 dokument hned změnil, stav „po otevření“ se samostatně nestavěl: ℹ op.superseded, žádné ✓ za něj
     expect(r.entries.filter((e) => e.line === 1).map((e) => `${e.level}:${e.code ?? ""}`)).toEqual(["note:op.accepted", "note:op.superseded"]);
     expect(r.entries.some((e) => e.level === "ok" && /postaven/.test(e.text))).toBe(false);

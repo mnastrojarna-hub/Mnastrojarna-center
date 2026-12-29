@@ -407,10 +407,6 @@ const PART_SHEET_DETAILS = {
   plate: [
     'výkres poznámka "Tvar dle 3D modelu"',
     "výkres dokótovat",
-    // At 10:1 even the short glyph edges can anchor the angle arms. Reverse both rays to place the labels clear of the drawing.
-    'výkres kóta úhel pohled horní 26,71533 13,53516 26,52783 13,53223 26,52783 13,53223 26,52783 12,82617 odsazení 3 místo "89,1°"',
-    'výkres kóta úhel pohled horní 42,2251 15,81738 43,23584 16,13086 43,23584 12,86719 43,23584 16,13086 odsazení 30 místo "72,77°"',
-    'výkres kóta úhel pohled horní 26,73584 12,8291 26,52783 12,82617 26,52783 13,53223 26,52783 12,82617 odsazení 3 místo "89,19°"',
   ],
 };
 const LIBRARY = ["pillar", "bush", "pin", "spring", "washer"];
@@ -420,7 +416,7 @@ const header = (t) => [``, `# ── ${t}`];
 /** parts + assembly placement (the first kernel pass runs exactly this text) */
 export function partsScript() {
   const P = parts();
-  const L = [`# ${NAMES.asm} – syntetický nástroj pro zkoušku hotovosti MN CAD (scripts/cad-harness/synth-tool.mjs)`, `# 19 dílů · 70 komponent · 53 vazeb · pohyb 40 kroků s kolizemi · ${1 + PART_SHEETS.length} listů výkresu`];
+  const L = [`# ${NAMES.asm} – syntetický nástroj pro zkoušku hotovosti MCAD (scripts/cad-harness/synth-tool.mjs)`, `# 19 dílů · 70 komponent · 53 vazeb · pohyb 40 kroků s kolizemi · ${1 + PART_SHEETS.length} listů výkresu`];
   const order = ["base", "die", "stripper", "holder", "backing", "top", "rail", "stop", "plate", "shank", "punch", "m10x45", "m10x50", "m8x16"];
   for (const k of order) L.push(...header(P[k].name), `nový díl "${P[k].name}"`, ...P[k].lines);
   // výkresy dílů PŘED vložením do sestavy (vlna 22, bod 22g): číslo z razítka je pak i v kopii dílu v sestavě – změna dílu po

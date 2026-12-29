@@ -10,5 +10,5 @@ cykloidní reduktor: kotouč (posunutý o výstřednost e) a věnec s čepy, ses
 druhy a slova: kolo nápověda · soukolí: akce gear.pair	kinds and words: gear help · gear pair: action gear.pair
 druhy a slova: soukolí nápověda čelní	kinds and words: gearpair help spur
 soubor {0} ({1} B, {2} snímků, SHA-256 {3})	file {0} ({1} B, {2} frames, SHA-256 {3})
-soubor uloží panel Pohyb po doběhnutí běhu; název, velikost, SHA-256 a počet snímků: window.mncad.motion().lastExport (v CLI/HTTP export snímků není – host.app-only)	the Motion panel saves the file after the run finishes; name, size, SHA-256 and frame count: window.mncad.motion().lastExport (no frame export in CLI/HTTP – host.app-only)
+soubor uloží panel Pohyb po doběhnutí běhu; název, velikost, SHA-256 a počet snímků: window.mcad.motion().lastExport (v CLI/HTTP export snímků není – host.app-only)	the Motion panel saves the file after the run finishes; name, size, SHA-256 and frame count: window.mcad.motion().lastExport (no frame export in CLI/HTTP – host.app-only)
 zadáno {0} s = méně než 2 snímky při {1} fps → nejkratší video 2 snímky = {2} s	requested {0} s = fewer than 2 frames at {1} fps → shortest video 2 frames = {2} s

@@ -88,7 +88,8 @@ describe("bod 9 – rozsah × rychlost: přesný příkaz ze zprávy", () => {
     expect(r.log[0]).toMatch(/natočení od výchozí polohy 0 → 720° ↺ otočení 720° · 60 ot\/min · 2 s$/);
     const r2 = await runLines(r.doc, env, "pohyb motor lineární vazba 2 0..30 rychlost 10");
     expect(r2.doc.motion!.duration).toBe(3);
-    expect(r2.codes.map((c) => c.code)).toEqual(["motion.duration-extended"]);
+    // deska A má jen Souosost a motor otáčení – po ose může ujet (KT28-14)
+    expect(r2.codes.map((c) => c.code)).toEqual(["motion.duration-extended", "motion.loose"]);
     expect(r2.codes[0].text).toBe("délka studie prodloužena z 2 s na 3 s – motor 2 potřebuje na svůj rozsah 3 s (ostatní motory s rozsahem bez rychlosti tím zpomalí)");
     // první motor po 2 s stojí na 720° – je to v jeho popisu
     const st = await runLines(r2.doc, env, "pohyb stav");

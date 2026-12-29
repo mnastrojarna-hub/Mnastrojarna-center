@@ -40,7 +40,8 @@ describe("dokótovat dvakrát beze změny → ⚠ drawing.fill-repeat (jádro)",
     clearDrawingMemo();
     setLang(lang0);
   });
-  const base = ['nový díl "Deska"', "kvádr 100 60 20", "díra 8 skrz v 15 15 20", "materiál S235", "výkres A3 na šířku pohledy přední", "výkres nepředepsané ISO 2768-mK", "výkres smazat vše"];
+  const base = ['nový díl "Deska"', "kvádr 100 60 20", "díra 8 skrz v 15 15 20", "materiál S235", // vlna 27: chybějící pohled si dokótovat přidá – tady se vedle předního pohledu při zadaném měřítku na list nevejde
+    "výkres A4 na šířku měřítko 2:1 pohledy přední", "výkres nepředepsané ISO 2768-mK", "výkres smazat vše"];
   const host = (): EngineHost => ({ kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => 0 });
 
   it("první dokótovat: bez ⚠ opakování; druhé beze změny: ⚠ s radou (kóta ručně / předat blokováno)", async () => {

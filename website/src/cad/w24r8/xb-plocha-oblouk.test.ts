@@ -188,9 +188,9 @@ describe("RES7-XV-PL022-OBLOUK: cesta textem – prvek ✓ a kontrola přesně p
     expect(pre.body.edges[e].geomType).toBe("CIRCLE");
     const doc = base(feats);
     const ws = new MemoryWorkspace();
-    const h = { ...host(), inputs: memoryFileSource({ "plocha.mncad": new TextEncoder().encode(JSON.stringify(doc)) }) };
+    const h = { ...host(), inputs: memoryFileSource({ "plocha.mcad": new TextEncoder().encode(JSON.stringify(doc)) }) };
     const text = [
-      'otevřít "plocha.mncad"',
+      'otevřít "plocha.mcad"',
       `prodloužit plochu E${e + 1} 10 G2`,
       "kontrola přesně",
       'export step "pg2"',

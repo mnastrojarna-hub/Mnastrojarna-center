@@ -21,7 +21,7 @@ function inv(p: Partial<IssuedInvoice> & { number: string }): IssuedInvoice {
   return {
     id: p.number, issueDate: "2026-11-05", taxableDate: "2026-11-05", dueDate: "2026-11-19", variableSymbol: null, currency: "CZK",
     vat: Math.round((gross - net) * 100) / 100, vatRate: 21,
-    customer: { id: "c1", name: "Strojmetal a.s.", ico: "12345678", dic: null },
+    customer: { id: "c1", name: "Fiktometal a.s.", ico: "12345678", dic: null },
     job: { id: "j1", number: "Z-2026-001", title: "Hřídel" },
     file: { id: "f1", filename: `Faktura_${p.number}.pdf`, mimeType: "application/pdf", generated: true },
     payment: paymentOf({ net, gross, dueDate: p.dueDate ?? "2026-11-19" }, [], TODAY),
@@ -33,7 +33,7 @@ function inv(p: Partial<IssuedInvoice> & { number: string }): IssuedInvoice {
 const NOV: IssuedPeriod = { kind: "month", year: 2026, month: 11 };
 const items = [
   inv({ number: "FV-2026-001", net: 12_500, gross: 15_125 }),
-  inv({ number: "FV-2026-002", net: 5_000, gross: 6_050, dueDate: "2026-11-01", payment: paymentOf({ net: 5_000, gross: 6_050, dueDate: "2026-11-01" }, [], TODAY), customer: { id: "c2", name: "Škoda Auto a.s.", ico: null, dic: null } }),
+  inv({ number: "FV-2026-002", net: 5_000, gross: 6_050, dueDate: "2026-11-01", payment: paymentOf({ net: 5_000, gross: 6_050, dueDate: "2026-11-01" }, [], TODAY), customer: { id: "c2", name: "Šmoda Auto a.s.", ico: null, dic: null } }),
   inv({ number: "FV-2026-003", net: 1_000, gross: 1_210, file: null, external: true, payment: paymentOf({ net: 1_000, gross: 1_210, dueDate: null }, [{ paid_on: "2026-11-06", amount: 1_000 }], TODAY) }),
 ];
 

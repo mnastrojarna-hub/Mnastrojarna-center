@@ -2,7 +2,7 @@
 //   2D výkres (draft), skica a výkres dílu. Okno zleva doprava = celé uvnitř, zprava doleva = křížení; bez modifikátoru
 //   nahradí (ve výzvě „Vyberte objekty“ přidá), Ctrl / Shift přidá, Ctrl+Shift / Alt odebere, Esc zruší jen okno.
 // Spuštění: E2E_BASE=http://localhost:3492 node e2e/cad-w20-2d.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w20-2d').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -55,24 +55,26 @@ const sorted = (a) => [...a].sort();
 
   // ═══════════════════════════════ 1. 2D výkres ═══════════════════════════════
   await p.keyboard.press('Escape');
-  await p.evaluate(() => window.mncad.run('2d nový W20'));
+  await p.evaluate(() => window.mcad.run('2d nový W20'));
+  // skript bez modelu smí po 40 čarách dál jen s udaným účelem (draft.manual-drawing)
+  await p.evaluate(() => window.mcad.run('2d účel jiné "zkouška výběru v husté mřížce"'));
   await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
   await p.waitForTimeout(800);
   // e1..e3 kružnice, e4 dlouhá úsečka pod nimi, e5..e64 hustá mřížka svislých úseček (rozteč 1 mm)
   let script = 'kružnice 10,10 5; kružnice 30,10 5; kružnice 50,10 5; čára -20,-10 80,-10';
   for (let i = 0; i < 60; i++) script += `; čára ${100 + i},0 ${100 + i},40`;
-  let r = await p.evaluate((s) => window.mncad.draft(s), script);
+  let r = await p.evaluate((s) => window.mcad.draft(s), script);
   ok(r.ok && r.status.entities === 64, `výchozí geometrie: 3 kružnice, úsečka, mřížka 60 úseček (${r.status.entities})`);
-  await p.evaluate(() => window.mncad.draft('zoom okno -30,-30 170,60'));
+  await p.evaluate(() => window.mcad.draft('zoom okno -30,-30 170,60'));
   await p.waitForTimeout(500);
   const dbox = await p.locator('[data-draft-canvas]').boundingBox();
   const view = async () => JSON.parse(await p.getAttribute('[data-draft-canvas]', 'data-view'));
   const scr = async (X, Y) => { const v = await view(); return [dbox.x + (X - v.cx) * v.scale + v.w / 2, dbox.y + v.h / 2 - (Y - v.cy) * v.scale]; };
-  const sel = async () => sorted((await p.evaluate(() => window.mncad.draft('stav'))).status.selection);
-  const clear = async () => { await p.evaluate(() => window.mncad.draft('vyber nic')); await p.waitForTimeout(150); };
+  const sel = async () => sorted((await p.evaluate(() => window.mcad.draft('stav'))).status.selection);
+  const clear = async () => { await p.evaluate(() => window.mcad.draft('vyber nic')); await p.waitForTimeout(150); };
   const dragW = async (A, B, opt) => { const [x0, y0] = await scr(...A); const [x1, y1] = await scr(...B); await dragPx(x0, y0, x1, y1, opt); };
   const prompt = () => p.textContent('[data-draft-prompt]');
-  const ents = async () => (await p.evaluate(() => window.mncad.getDocument())).draft.entities.map((e) => e.id);
+  const ents = async () => (await p.evaluate(() => window.mcad.getDocument())).draft.entities.map((e) => e.id);
 
   // okno zleva doprava z prázdného místa: jen celé kružnice; během tažení počítadlo u okna
   await clear();
@@ -120,7 +122,7 @@ const sorted = (a) => [...a].sort();
   await clear();
 
   // nález W20-2d: Alt (odebrat) na úchopu vybrané entity úchop nechytí – klik odebere, tažení odebírá křížením
-  const ent = async (id) => (await p.evaluate(() => window.mncad.getDocument())).draft.entities.find((e) => e.id === id);
+  const ent = async (id) => (await p.evaluate(() => window.mcad.getDocument())).draft.entities.find((e) => e.id === id);
   const idle = async () => /Příkaz/.test(await prompt());
   await clickW(10, -10);
   const e4a = await ent('e4');
@@ -166,7 +168,7 @@ const sorted = (a) => [...a].sort();
   await p.keyboard.press('Enter'); await p.waitForTimeout(400);
   let E = await ents();
   ok(!E.includes('e1') && !E.includes('e2') && E.includes('e3'), `Enter: SMAZAT smazal e1, e2 (${E.length} entit)`);
-  await p.evaluate(() => window.mncad.run('2d zpět')); await p.waitForTimeout(400);
+  await p.evaluate(() => window.mcad.run('2d zpět')); await p.waitForTimeout(400);
   ok((await ents()).includes('e1'), 'zpět vrátí smazané');
   await clear();
 
@@ -182,9 +184,9 @@ const sorted = (a) => [...a].sort();
   ok(J(await sel()) === J(['e2', 'e3', 'e4']), `tlačítko Křížení + dva kliky zleva doprava = křížení: přidá e2, e4 (${J(await sel())})`);
   await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   await clear();
-  r = await p.evaluate(() => window.mncad.draft('vyber o 3,22 37,-2; stav'));
+  r = await p.evaluate(() => window.mcad.draft('vyber o 3,22 37,-2; stav'));
   ok(r.ok && J(sorted(r.status.selection)) === J(['e1', 'e2']), `text: vyber o x,y x,y (${J(r.status.selection)})`);
-  r = await p.evaluate(() => window.mncad.draft('vyber nic; vyber k 56,6 44,-14; stav'));
+  r = await p.evaluate(() => window.mcad.draft('vyber nic; vyber k 56,6 44,-14; stav'));
   ok(r.ok && J(sorted(r.status.selection)) === J(['e3', 'e4']), `text: vyber k x,y x,y (${J(r.status.selection)})`);
   await clear();
 
@@ -197,14 +199,14 @@ const sorted = (a) => [...a].sort();
   await touchDrag(tx0, ty0, tx0 + 120, ty0 + 40, 60);
   const v2 = await view();
   ok(Math.abs(v2.cx - v1.cx) > 1 && J(await sel()) === J(['e1', 'e2']), `dotyk: rychlé tažení prstem posune pohled (Δcx ${(v2.cx - v1.cx).toFixed(1)} mm), výběr beze změny`);
-  await p.evaluate(() => window.mncad.draft('zoom okno -30,-30 170,60')); await p.waitForTimeout(400);
+  await p.evaluate(() => window.mcad.draft('zoom okno -30,-30 170,60')); await p.waitForTimeout(400);
 
   // výkon: 10 000 entit, okno přes všechno skutečným tažením < 200 ms (výběr + vykreslení zvýraznění)
-  await p.evaluate(() => window.mncad.draft('vyber vše; smazat výběr'));
+  await p.evaluate(() => window.mcad.draft('vyber vše; smazat výběr'));
   const big = [];
   for (let i = 0; i < 10000; i++) { const x = (i % 100) * 3, y = Math.floor(i / 100) * 3; big.push(`čára ${x},${y} ${x + 2},${y + 2}`); }
-  await p.evaluate((t) => window.mncad.draft(t), big.join('; '));
-  await p.evaluate(() => window.mncad.draft('zoom okno -20,-20 320,320')); await p.waitForTimeout(800);
+  await p.evaluate((t) => window.mcad.draft(t), big.join('; '));
+  await p.evaluate(() => window.mcad.draft('zoom okno -20,-20 320,320')); await p.waitForTimeout(800);
   await clear();
   await dragW([-10, 310], [310, -10], { wait: 900 });
   const bs = JSON.parse((await p.getAttribute('[data-draft-canvas]', 'data-boxsel')) || '{}');
@@ -213,7 +215,7 @@ const sorted = (a) => [...a].sort();
   await p.screenshot({ path: S + 'w20-draft-10k.png' });
 
   // ═══════════════════════════════ 2. skica ═══════════════════════════════
-  await p.evaluate(() => window.mncad.run('nový díl W20Skica'));
+  await p.evaluate(() => window.mcad.run('nový díl W20Skica'));
   await p.waitForTimeout(800);
   await p.keyboard.press('Escape');
   await p.keyboard.press('s');
@@ -221,13 +223,13 @@ const sorted = (a) => [...a].sort();
   if (await xy.isVisible({ timeout: 3000 }).catch(() => false)) await xy.click();
   await p.waitForSelector('[data-sketch-canvas]', { timeout: 15000 });
   await p.waitForTimeout(400);
-  await p.evaluate(() => window.mncad.run('úsečka 0 0 60 0\núsečka -20 30 80 30\nkružnice 10 v 10 15\nkružnice 10 v 50 15\nbod 30 15'));
+  await p.evaluate(() => window.mcad.run('úsečka 0 0 60 0\núsečka -20 30 80 30\nkružnice 10 v 10 15\nkružnice 10 v 50 15\nbod 30 15'));
   await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   await p.keyboard.press('f'); await p.waitForTimeout(500);
   const sb = await p.locator('[data-sketch-canvas]').boundingBox();
   const sat = async (X, Y) => { const [cx, cy, sc, w, h] = (await p.getAttribute('[data-sketch-canvas]', 'data-view')).split(' ').map(Number); return [sb.x + w / 2 + (X - cx) * sc, sb.y + h / 2 - (Y - cy) * sc]; };
   const ssel = async () => sorted(((await p.getAttribute('[data-sketch-canvas]', 'data-sel')) || '').split(' ').filter(Boolean));
-  const sk = async () => { const d = await p.evaluate(() => window.mncad.getDocument()); return d.features.filter((f) => f.type === 'sketch').pop(); };
+  const sk = async () => { const d = await p.evaluate(() => window.mcad.getDocument()); return d.features.filter((f) => f.type === 'sketch').pop(); };
   const ids = (await sk()).entities.map((e) => `${e.id}:${e.type}`);
   ok(ids.length === 5, `skica: 2 úsečky, 2 kružnice, bod (${ids.join(' ')})`);
   const [L1, L2, C1, C2, P1] = (await sk()).entities.map((e) => e.id);
@@ -240,8 +242,9 @@ const sorted = (a) => [...a].sort();
   ok(J(await ssel()) === J(sorted([L2, C2])), `skica: Ctrl + okno přidá (${J(await ssel())})`);
   await dragS([35, 2], [65, 25], { mods: ['Control', 'Shift'] });
   ok(J(await ssel()) === J([L2]), `skica: Ctrl+Shift + okno odebere (${J(await ssel())})`);
-  await dragS([-5, 2], [65, 25], { esc: true });
+  await dragS([65, 25], [20, 2], { esc: true }); // od pravého okraje – vlevo leží okno vybrané úsečky (OK27-01)
   ok(J(await ssel()) === J([L2]), `skica: Esc během tažení zruší okno, výběr zůstane (${J(await ssel())})`);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200); // zrušit výběr, ať okno úsečky uvolní levý okraj
   // nález W20-2d: klik s modifikátory jako ve 2D výkresu – Ctrl/Shift přepne, Ctrl+Shift / Alt jen odebere (i na úchopu)
   const clickS = async (X, Y, mods = []) => { const [x, y] = await sat(X, Y); await clickPx(x, y, mods, 700); };
   const d45 = 5 / Math.SQRT2;
@@ -288,18 +291,19 @@ const sorted = (a) => [...a].sort();
   await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 
   // ═══════════════════════════════ 3. výkres dílu ═══════════════════════════════
-  await p.evaluate(() => window.mncad.run('nový díl W20Vykres\nkvádr 80 50 20\nvýkres\nvýkres značka text "AAA" v 40 40\nvýkres značka text "BBB" v 80 40\nvýkres značka text "CCC" v 120 40'));
+  await p.evaluate(() => window.mcad.run('nový díl W20Vykres\nkvádr 80 50 20\nvýkres\nvýkres značka text "AAA" v 40 40\nvýkres značka text "BBB" v 80 40\nvýkres značka text "CCC" v 120 40'));
   await p.waitForFunction(() => /Rozměry v mm/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 240000 });
   await p.waitForTimeout(1500);
-  const anns = async () => { const d = await p.evaluate(() => window.mncad.getDocument()); return (d.drawings || []).flatMap((x) => x.annotations || []); };
+  const anns = async () => { const d = await p.evaluate(() => window.mcad.getDocument()); return (d.drawings || []).flatMap((x) => x.annotations || []); };
   const tpos = (txt) => p.evaluate((t) => { const el = [...document.querySelectorAll('[data-sheet] > div svg text')].find((x) => x.textContent === t); if (!el) return null; const q = el.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, txt);
   const dsel = async () => Number((await p.getAttribute('[data-ann-selection]', 'data-ann-selection').catch(() => null)) || 0);
-  const tf = () => p.evaluate(() => [...document.querySelectorAll('[data-sheet] > div')].map((d) => d.style.transform).join('|'));
+  const tf = () => p.evaluate(() => [...document.querySelectorAll('[data-sheet] > div')].map((d) => d.style.transform).find((t) => /translate\(/.test(t)) ?? '');
   const a0 = await anns();
   const A = await tpos('AAA'); const B = await tpos('BBB');
   ok(a0.length >= 6 && A && B, `výkres: ${a0.length} poznámek a kót (3 texty + chytré kóty)`);
   const tf0 = await tf();
   await dragPx(A.x - 30, A.y - 25, B.x + 35, B.y + 25, { shot: 'w20-drawing-window.png' });
+  for (let i = 0; i < 30 && (await dsel()) !== 2; i++) await p.waitForTimeout(100); // výběr se vykreslí po uvolnění tlačítka, na pomalém stroji později
   ok((await tf()) === tf0 && (await dsel()) === 2, `výkres: levé tažení = okno, vybere AAA a BBB (${await dsel()}), list se neposunul`);
   const rows = await p.locator('[data-ann-selected]').count();
   ok(rows === 2, `výkres: seznam poznámek ukazuje 2 vybrané řádky (${rows})`);
@@ -345,17 +349,17 @@ const sorted = (a) => [...a].sort();
   // nález W20-2d: vygenerované kóty celkových rozměrů a pozice (balónky) jdou vybrat klikem / oknem, Delete je skryje,
   // tažení posune, „Obnovit vygenerované“ je vrátí
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-  await p.evaluate(() => window.mncad.run('nový díl Deska\nkvádr 100 60 10\nnový díl Čep\nválec 10 30'));
+  await p.evaluate(() => window.mcad.run('nový díl Deska\nkvádr 100 60 10\nnový díl Čep\nválec 10 30'));
   await p.waitForTimeout(2500);
-  await p.evaluate(() => window.mncad.run('nová sestava S21\nvložit "Deska" ukotvit\nvložit "Čep" v 20 20 10\nvýkres'));
+  await p.evaluate(() => window.mcad.run('nová sestava S21\nvložit "Deska" ukotvit\nvložit "Čep" v 20 20 10\nvýkres'));
   await p.waitForFunction(() => /Rozměry v mm/.test(document.querySelector('[data-sheet]')?.textContent || '') && [...document.querySelectorAll('[data-sheet] > div svg text')].some((x) => x.textContent === '100'), null, { timeout: 240000 });
   await p.waitForTimeout(1500);
   const gsel = async () => ((await p.getAttribute('[data-ann-selection]', 'data-ann-sel-ids').catch(() => null)) || '').split(' ').filter(Boolean).sort();
-  const sheetOpts = async () => (await p.evaluate(() => window.mncad.getDocument())).drawings?.[0]?.options || {};
+  const sheetOpts = async () => (await p.evaluate(() => window.mcad.getDocument())).drawings?.[0]?.options || {};
   const T100 = await tpos('100');
   ok(!!T100, 'výkres sestavy: kóta celkového rozměru „100“ je na listu');
-  // křížení začíná v prázdnu nad kótou (stisk na kótě by ji táhl – posun) a končí na jejím textu
-  await dragPx(T100.x + 30, T100.y - 25, T100.x - 30, T100.y + 2, { shot: 'w20-asm-crossing.png' });
+  // křížení začíná v prázdnu nad kótou, ještě na listu (vedle listu tah posouvá pohled; stisk na kótě by ji táhl – posun) a končí na jejím textu
+  await dragPx(T100.x + 30, T100.y - 16, T100.x - 30, T100.y + 2, { shot: 'w20-asm-crossing.png' });
   const g1 = await gsel();
   ok(g1.length === 1 && /^gen:dim:/.test(g1[0]) && !(await sheetOpts()).genEdit, `výkres sestavy: křížení přes text kóty „100“ ji vybere, nic se neposune (${J(g1)})`);
   await clickPx(T100.x, T100.y);
@@ -383,7 +387,7 @@ const sorted = (a) => [...a].sort();
   const B1c = await ball(1);
   ok(!(await sheetOpts()).genEdit && !!(await tpos('100')) && B1c && Math.abs(B1c.x - B1.x) < 3, 'výkres sestavy: Obnovit vrátí kótu i balónek na výchozí místo');
   // okno kolem balónku vybere jen balónek (odkazová čára se do tvaru nepočítá)
-  await dragPx(B1c.x - 22, B1c.y - 22, B1c.x + 22, B1c.y + 22);
+  await dragPx(B1c.x - 14, B1c.y - 14, B1c.x + 14, B1c.y + 14);
   ok(J(await gsel()) === J(['gen:pos:1']), `výkres sestavy: okno kolem balónku 1 vybere jen jeho (${J(await gsel())})`);
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
 

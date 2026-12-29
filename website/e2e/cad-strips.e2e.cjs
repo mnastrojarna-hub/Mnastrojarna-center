@@ -1,7 +1,7 @@
 // E2E: vodorovné pruhy CADu (pás karet, řádek záložek pásu, záložky dokumentů, lišta výkresu) se posouvají jen
 // vodorovně – žádný svislý přetok („plavání“ nahoru a dolů na dotyku) – a na mobilu jsou všechny karty pásu dosažitelné.
 // Spuštění (produkční server na :3100): node e2e/cad-strips.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -41,7 +41,7 @@ const strips = (page) => page.evaluate(() => [...document.querySelectorAll('*')]
   const sheet = m.locator('div.z-\\[95\\]');
   ok(await sheet.getByRole('button', { name: 'Nový díl', exact: true }).isVisible() && await sheet.getByRole('button', { name: 'Uložit jako…' }).isVisible(), 'mobil: nabídka Soubor se otevře celá (spodní list), nic není oříznuté');
   await m.screenshot({ path: S + 'mobile-file-menu.png' });
-  await sheet.getByRole('button', { name: /Příruba DN50/ }).click(); await m.waitForTimeout(3500);
+  await sheet.getByRole('button', { name: /Čep M20/ }).click(); await m.waitForTimeout(3500);
   // lišta výkresu: posuvná, Zavřít dosažitelné
   await m.getByRole('button', { name: 'Soubor', exact: true }).click();
   await m.locator('div.z-\\[95\\]').getByRole('button', { name: /Výkres PDF/ }).click(); await m.waitForTimeout(2500);

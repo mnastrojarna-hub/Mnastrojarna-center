@@ -12,6 +12,7 @@ import { rowsOf } from "./rows";
 import { calcTorsion, readTorsion, torsionDefaults } from "./torsion";
 import type { CalcRow, Lang, SpringCalc, SpringData, SpringExt, SpringKind, SpringModel, SpringPath, SpringRow } from "./types";
 import { fmt } from "./types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type KindDef = {
   kind: SpringKind;
@@ -74,7 +75,8 @@ export function springAutoRename(ext: string, before: SpringData, patch: SpringD
     if (name !== springCalc(ext, before).title) return null;
     const next = springCalc(ext, { ...before, ...patch }).title;
     return next && next !== name ? next : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "registry.springAutoRename");
     return null;
   }
 }

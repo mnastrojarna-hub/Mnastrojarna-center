@@ -32,8 +32,8 @@ Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 420 × 297):
-  přední (x = X, y = Z): x 0…100, y 0…20 mm · 2:1 · na listu x 115…315, y 233…273
-  horní (x = X, y = Y): x 0…100, y 0…60 mm · 2:1 · na listu x 115…315, y 89…209
+  přední (x = X, y = Z): x 0…100, y 0…20 mm · 2:1 · na listu x 88…288, y 233…273
+  horní (x = X, y = Y): x 0…100, y 0…60 mm · 2:1 · na listu x 88…288, y 89…209
 ℹ řádek 13: list List 1: rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): 2× Ø8 skrz – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖ na kótě / popisu té skupiny (výkres značka tolerance poloha 0,1 na aN) (u šroubů v průchozích dírách obecná tolerance obvykle stačí – ověřte, zda nejde o kolíky / lícované díry)
 ℹ řádek 13: výkres: list „List 1“ vyhodnocen – nálezy listu hlásí řádek 13
 ✓ Kvádr 1 (box) · přidáno 120000 mm³ · těleso platné
@@ -81,8 +81,8 @@ Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 420 × 297):
-  přední (x = X, y = Z): x 0…100, y 0…20 mm · 2:1 · na listu x 115…315, y 233…273
-  horní (x = X, y = Y): x 0…100, y 0…60 mm · 2:1 · na listu x 115…315, y 89…209
+  přední (x = X, y = Z): x 0…100, y 0…20 mm · 2:1 · na listu x 88…288, y 233…273
+  horní (x = X, y = Y): x 0…100, y 0…60 mm · 2:1 · na listu x 88…288, y 89…209
 ✗ řádek 8: list List 1: kóty neúplné – chybí 9 (velikosti 3/4, polohy 0/8): 2× Ø8 skrz (Díra 1, Díra 2) – na listu 1× z 2×; poloha Díra 1 – X 15 [pohled přední]; poloha Díra 1 – Y 15 [pohled horní]; poloha Díra 2 – X 85 [pohled přední]; poloha Díra 2 – Y 45 [pohled horní]; poloha plochy F8 – Y 20 (výsledné těleso) [pohled horní]; a dalších 3
 ✗ řádek 9: list List 1: export odmítnut – výkres agenta musí být dokótovaný celý (R8): chybí 9 (velikosti 3/4, polohy 0/8): 2× Ø8 skrz (Díra 1, Díra 2) – na listu 1× z 2×; poloha Díra 1 – X 15 [pohled přední]; poloha Díra 1 – Y 15 [pohled horní]; poloha Díra 2 – X 85 [pohled přední]; poloha Díra 2 – Y 45 [pohled horní]; poloha plochy F8 – Y 20 (výsledné těleso) [pohled horní]; a dalších 3; doplňte kóty (výkres doplnit kóty, výkres kóta …), podrobně výkres kontrola kót
 

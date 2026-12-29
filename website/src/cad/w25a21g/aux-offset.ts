@@ -12,6 +12,7 @@
  */
 import type { KernelClient } from "../kernel-client";
 import type { CadDoc, Feature } from "../types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type ExtrudeF = Extract<Feature, { type: "extrude" }>;
 type SketchF = Extract<Feature, { type: "sketch" }>;
@@ -46,7 +47,8 @@ export async function auxCutNumbers(kernel: Pick<KernelClient, "measure">, doc: 
     try {
       const r = await kernel.measure({ kind: "body", src: { kind: "part" }, label: "" }, { doc: d });
       return r && r.kind === "body" ? r.body.volume : null;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "aux-offset.vol");
       return null;
     }
   };

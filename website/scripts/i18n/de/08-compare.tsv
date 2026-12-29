@@ -123,7 +123,7 @@ Umístění reference	Lage der Referenz
 Upozornění	Hinweis
 Upozornění: {0}	Hinweis: {0}
 v automatickém režimu se otočení hledá samo	im automatischen Modus wird die Drehung selbst gesucht
-v modelu chybí díra / vybrání Ø{0}	im Modell fehlt eine Bohrung / Aussparung Ø{0}
+v modelu chybí díra / vybrání Ø{0} (nebo má čep navíc či větší)	im Modell fehlt eine Bohrung / Aussparung Ø{0} (oder es hat einen zusätzlichen oder größeren Zapfen)
 v modelu chybí drážka / zápich R{0}	im Modell fehlt eine Nut / ein Einstich R{0}
 v modelu chybí materiál (výstupek)	im Modell fehlt Material (ein Vorsprung)
 v modelu chybí vybrání (materiál navíc)	im Modell fehlt eine Aussparung (zusätzliches Material)

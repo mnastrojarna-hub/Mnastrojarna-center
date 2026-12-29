@@ -4,9 +4,12 @@
  * text vloženým písmem Roboto (čeština, Type0 / Identity-H, ToUnicode – text jde v PDF hledat a kopírovat).
  * Bez písma (např. offline) se použije Helvetica a diakritika se odstraní.
  */
+import { jpegBytes, jpegSize } from "../w27vykres2d/image-core";
 import type { PathCmd, PlotItem, PlotPage, RGB } from "./plot";
 import { parseTtf, type TtfFont } from "./ttf";
+import { SYMBOL_EM, glyphLines } from "../../drawing-symbols";
 import { hostPdfFontBytes } from "../../w25vykres19/plot-font";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 const PT = 72 / 25.4;
 
@@ -55,7 +58,8 @@ async function deflate(data: Uint8Array): Promise<Uint8Array | null> {
     const cs = new CS("deflate");
     const stream = new Blob([data as BlobPart]).stream().pipeThrough(cs);
     return new Uint8Array(await new Response(stream).arrayBuffer());
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "pdf.deflate");
     return null;
   }
 }
@@ -76,10 +80,11 @@ const pdfText = (s: string) => {
 };
 const latin = (s: string) => {
   let o = "";
-  for (const ch of strip(s)) {
-    const c = ch.charCodeAt(0);
+  // náhradní písmo zná jen WinAnsi: minus jako pomlčka, průměr jako Ø, co v něm není, je „?“
+  for (const ch of strip(s).replace(/⌀/g, "Ø")) {
+    const c = ch === "\u2212" ? 0x96 : ch.charCodeAt(0);
     const b = c < 256 ? c : 63;
-    o += b < 32 || b === 40 || b === 41 || b === 92 || b > 126 ? `\\${b.toString(8).padStart(3, "0")}` : ch;
+    o += b < 32 || b === 40 || b === 41 || b === 92 || b > 126 ? `\\${b.toString(8).padStart(3, "0")}` : String.fromCharCode(b);
   }
   return `(${o})`;
 };
@@ -94,7 +99,7 @@ function pathOps(cmds: PathCmd[], out: string[]) {
 }
 
 /** obsah stránky (operátory PDF); souřadnice v mm, jednotky převede `cm` na začátku */
-function pageContent(p: PlotPage, font: TtfFont | null, used: Map<number, number>): string {
+function pageContent(p: PlotPage, font: TtfFont | null, used: Map<number, number>, imgs: string[] = []): string {
   const out: string[] = [`q ${pn(PT)} 0 0 ${pn(PT)} 0 0 cm`, "1 j"];
   type GS = { stroke: string; fill: string; lw: number; cap: string };
   let gs: GS = { stroke: "", fill: "", lw: -1, cap: "" };
@@ -124,6 +129,9 @@ function pageContent(p: PlotPage, font: TtfFont | null, used: Map<number, number
       if (gs.fill !== fc) out.push(`${fc} rg`), (gs.fill = fc);
       pathOps(it.cmds, out);
       out.push("f*");
+    } else if (it.k === "img") {
+      if (!imgs.includes(it.src)) imgs.push(it.src);
+      out.push(`q /GS${it.fade} gs ${[...it.u, ...it.v, ...it.p].map(pn).join(" ")} cm /Im${imgs.indexOf(it.src)} Do Q`);
     } else if (it.k === "clip") {
       stack.push({ ...gs });
       out.push("q");
@@ -137,19 +145,31 @@ function pageContent(p: PlotPage, font: TtfFont | null, used: Map<number, number
       if (gs.fill !== fc) out.push(`${fc} rg`), (gs.fill = fc);
       const cap = font ? font.capHeight / font.unitsPerEm : 0.718;
       const fs = it.h / cap;
-      const m = [it.x[0] * fs, it.x[1] * fs, it.y[0] * fs, it.y[1] * fs, it.p[0], it.p[1]].map(pn).join(" ");
-      let str: string;
-      if (font) {
+      const show = (at: readonly number[], str: string) => out.push(`BT /F1 1 Tf ${[it.x[0] * fs, it.x[1] * fs, it.y[0] * fs, it.y[1] * fs, at[0], at[1]].map(pn).join(" ")} Tm ${str} Tj ET`);
+      if (!font) {
+        show(it.p, latin(it.s));
+        continue;
+      }
+      const at = (dx: number, dy = 0): [number, number] => [it.p[0] + (it.x[0] * dx + it.y[0] * dy) * fs, it.p[1] + (it.x[1] * dx + it.y[1] * dy) * fs];
+      for (const r of textRuns(font, it.s)) {
+        if (r.sym) {
+          out.push(`q ${fc} RG ${pn(0.1 * it.h)} w 1 J 1 j`);
+          for (const l of symbolLines(r.s)) {
+            l.forEach(([x, y], k) => out.push(`${at(r.em + x, -y).map(pn).join(" ")} ${k ? "l" : "m"}`));
+            out.push("S");
+          }
+          out.push("Q");
+          continue;
+        }
         let hex = "";
-        for (const ch of it.s) {
+        for (const ch of r.s) {
           const cp = ch.codePointAt(0)!;
           const g = font.glyph(cp);
           if (!used.has(g)) used.set(g, cp);
           hex += g.toString(16).padStart(4, "0");
         }
-        str = `<${hex}>`;
-      } else str = latin(it.s);
-      out.push(`BT /F1 1 Tf ${m} Tm ${str} Tj ET`);
+        show(at(r.em), `<${hex}>`);
+      }
     }
   }
   while (stack.length) {
@@ -180,6 +200,29 @@ function toUnicodeCMap(used: Map<number, number>): string {
   return lines.join("\n");
 }
 
+/** čáry značky, kterou písmo nemá; neznámý znak = ⚠ */
+export const symbolLines = (ch: string) => {
+  const l = glyphLines(ch);
+  return l.length ? l : glyphLines("⚠");
+};
+/**
+ * Text → úseky psané písmem a značky kreslené čarami (`sym`), `em` = posun od začátku. Znak, který písmo nemá (↧ ⌴ ⌵ ⌀ …),
+ * by jinak vyšel jako prázdný čtvereček. Podle stejného rozdělení čte soubor zpět `2d ověřit-pdf`.
+ */
+export function textRuns(font: TtfFont, s: string): { s: string; em: number; sym: boolean }[] {
+  const out: { s: string; em: number; sym: boolean }[] = [];
+  let em = 0;
+  for (const ch of s) {
+    const g = font.glyph(ch.codePointAt(0)!);
+    const last = out[out.length - 1];
+    if (g === 0) out.push({ s: ch, em, sym: true });
+    else if (last && !last.sym) last.s += ch;
+    else out.push({ s: ch, em, sym: false });
+    em += g === 0 ? SYMBOL_EM : font.advance(g) / font.unitsPerEm;
+  }
+  return out;
+}
+
 export type PdfOpts = { title?: string; font?: TtfFont | null; compress?: boolean };
 
 /** Stránky tisku → PDF (bajty). Každá stránka má svůj formát (MediaBox v pt přesně podle mm). */
@@ -208,10 +251,25 @@ export async function pagesToPdf(pages: PlotPage[], opts: PdfOpts = {}): Promise
   const fontObj = add(null);
   const used = new Map<number, number>();
   const kids: number[] = [];
+  const imgs: string[] = [];
+  const imgObj: number[] = [];
   for (const p of pages) {
-    const content = enc.encode(pageContent(p, font, used));
+    const content = enc.encode(pageContent(p, font, used, imgs));
+    for (let i = imgObj.length; i < imgs.length; i++) {
+      const data = jpegBytes(imgs[i]);
+      const z = jpegSize(data);
+      const head = enc.encode(`<< /Type /XObject /Subtype /Image /Width ${z?.w ?? 1} /Height ${z?.h ?? 1} /ColorSpace /${z?.n === 1 ? "DeviceGray" : z?.n === 4 ? "DeviceCMYK" : "DeviceRGB"} /BitsPerComponent 8 /Filter /DCTDecode /Length ${data.length} >>\nstream\n`);
+      const o = new Uint8Array(head.length + data.length + 10);
+      o.set(head, 0);
+      o.set(data, head.length);
+      o.set(enc.encode("\nendstream"), head.length + data.length);
+      imgObj.push(add(o));
+    }
+    const mine = [...new Set(p.items.flatMap((x) => (x.k === "img" ? [x.src] : [])))];
+    const fades = [...new Set(p.items.flatMap((x) => (x.k === "img" ? [x.fade] : [])))];
+    const extra = mine.length ? ` /XObject << ${mine.map((s) => `/Im${imgs.indexOf(s)} ${imgObj[imgs.indexOf(s)]} 0 R`).join(" ")} >> /ExtGState << ${fades.map((f) => `/GS${f} << /ca ${pn(1 - f / 100)} >>`).join(" ")} >>` : "";
     const cId = add(await stream("", content));
-    const pid = add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${pn(p.w * PT)} ${pn(p.h * PT)}] /Resources << /Font << /F1 ${fontObj} 0 R >> >> /Contents ${cId} 0 R >>`);
+    const pid = add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${pn(p.w * PT)} ${pn(p.h * PT)}] /Resources << /Font << /F1 ${fontObj} 0 R >>${extra} >> /Contents ${cId} 0 R >>`);
     kids.push(pid);
   }
   set(pagesObj, `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`);

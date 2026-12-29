@@ -4,9 +4,9 @@
 
 ## Reprodukce
 
-1. Otevřít pracovní kopii původního projektu a potlačit původní prvek „Záplata z hran 1“. Zůstane plošné vysunutí lomeného profilu ve tvaru L, dlouhé 20 mm. Vodorovná stěna má 200 mm², kolmá stěna 100 mm². Původní obálka je 20 × 10 × 5 mm. [Výchozí model](QA3_SURF141_ZAPLATA_PROSTOR_SMYCKA_6.mncad) · [Potlačení původní záplaty](01_puvodni_zaplata_potlacena.txt)
+1. Otevřít pracovní kopii původního projektu a potlačit původní prvek „Záplata z hran 1“. Zůstane plošné vysunutí lomeného profilu ve tvaru L, dlouhé 20 mm. Vodorovná stěna má 200 mm², kolmá stěna 100 mm². Původní obálka je 20 × 10 × 5 mm. [Výchozí model](QA3_SURF141_ZAPLATA_PROSTOR_SMYCKA_6.mcad) · [Potlačení původní záplaty](01_puvodni_zaplata_potlacena.txt)
 2. V pásu Plochy otevřít **Výplň N-stran (G0/G1/G2)**. Kliknout G0 – jen dotyk, ponechat vypnuté sešití, v seznamu zaškrtnout E1, E2, E4, E5, E6, E7. E3 je vnitřní hrana společná oběma stěnám a zůstane nezvolená. Dát Hotovo a OK. [Výběr všech šesti hran](02_vyber_sesti_hran.txt)
-3. Očekávaný výsledek je jedna nová platná plocha ohraničená celou smyčkou. CAD vytvořil potvrzený prvek Výplň N-stran 1, revize 501416. Nová obecná plocha má podle UI 1 584 mm², střed (10; −7,2; 12,9) a obálka zobrazená pro celý model narostla na 20 × 35,8 × 28,2 mm. Původní rovinné stěny zůstaly zachované. [Nativní model](SURF_30_VYPLN_G0_6_HRAN.mncad) · [Výpis všech tří ploch po obnovení kopie](06_rozpis_ploch_po_vyplni.txt)
+3. Očekávaný výsledek je jedna nová platná plocha ohraničená celou smyčkou. CAD vytvořil potvrzený prvek Výplň N-stran 1, revize 501416. Nová obecná plocha má podle UI 1 584 mm², střed (10; −7,2; 12,9) a obálka zobrazená pro celý model narostla na 20 × 35,8 × 28,2 mm. Původní rovinné stěny zůstaly zachované. [Nativní model](SURF_30_VYPLN_G0_6_HRAN.mcad) · [Výpis všech tří ploch po obnovení kopie](06_rozpis_ploch_po_vyplni.txt)
 4. V Soubor zvolit STEP AP214. Z čistě načtené kopie vznikl STEP o délce 72 300 B. GUI po zpětném načtení hlásí dvě volné skořepiny a nula těles. To odpovídá otevřenému plošnému modelu a samo o sobě neprokazuje chybu. U prvního pokusu havarovala karta prohlížeče, opakování z uložené kopie uspělo. [První pokus](05_export_STEP_projev.txt) · [Dokončený export](12_export_opakovany_uspesny.txt) · [STEP k reprodukci](SURF_30_VYPLN_G0_6_HRAN.step)
 
 ## Přesný výsledek

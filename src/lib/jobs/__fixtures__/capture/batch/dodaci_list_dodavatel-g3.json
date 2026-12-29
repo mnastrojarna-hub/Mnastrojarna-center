@@ -16,16 +16,16 @@
     "contactPerson": ""
   },
   "supplier": {
-    "name": "Kovoobrábění Hrubý s.r.o.",
-    "ico": "25874411",
-    "dic": "CZ25874411",
-    "street": "Dělnická 455",
+    "name": "Kovoobrábění Cvičný s.r.o.",
+    "ico": "99100711",
+    "dic": "CZ99100711",
+    "street": "Zkušební 455",
     "city": "Kralupy nad Vltavou",
     "zip": "278 01",
     "country": "CZ",
-    "email": "objednavky@hruby-cnc.cz",
-    "phone": "+420 315 700 120",
-    "contactPerson": "Pavel Hrubý"
+    "email": "objednavky@cvicny-cnc.test",
+    "phone": "+420 345 700 120",
+    "contactPerson": "Pavel Cvičný"
   },
   "customerOrderNumber": "OV-E2E-MULTI-1",
   "customerInquiryNumber": "",

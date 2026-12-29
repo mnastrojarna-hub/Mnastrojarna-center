@@ -1,7 +1,7 @@
 /**
  * Akce rozšíření, které potřebují jen dokument a píšou text do protokolu (vlna 21): provádí je engine – stejně v aplikaci
- * i v příkazové řádce (`mncad run`), bez okna aplikace. Text i strojový řádek dává jedna čistá funkce; tlačítko / API okna
- * (`window.mncad.action`) volá tutéž funkci přes registraci UI akce (components/cad/springs/register.tsx).
+ * i v příkazové řádce (`mcad run`), bez okna aplikace. Text i strojový řádek dává jedna čistá funkce; tlačítko / API okna
+ * (`window.mcad.action`) volá tutéž funkci přes registraci UI akce (components/cad/springs/register.tsx).
  *
  *   spring.table – `pružina tabulka ["Název"|vše]`, `akce spring.table`: spočtené údaje pružin z tabulky (agent-springs.ts)
  *     = <loc> spring "<díl>" springs=1 name="Pružina" kind=compression d=2mm De=20mm L0=50mm n=8 R=3.494N/mm Ln=20mm …

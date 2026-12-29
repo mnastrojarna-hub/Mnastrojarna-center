@@ -1,8 +1,8 @@
 // E2E 7. vlna – plech: tvářecí nástroje (žaluzie, prolis, žebro, výstřih, můstek, lem díry, vodítko) a křížový zlom.
-// Ručně (pás karet Plech → formulář → klik na plochu / body číselně → OK) i textem (window.mncad.run: CS / EN / DE,
+// Ručně (pás karet Plech → formulář → klik na plochu / body číselně → OK) i textem (window.mcad.run: CS / EN / DE,
 // obecný příkaz „prvek“, stav), rozvin DXF / tabulka (vrstva FORM) a poznámka KŘÍŽOVÝ ZLOM na výkrese.
 // Spuštění (server na E2E_BASE, výchozí :3335): node e2e/cad-w7-sheet.e2e.cjs <složka pro snímky>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w7-sheet').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -21,10 +21,10 @@ const b64 = (s) => Buffer.from(s, 'base64').toString('utf8');
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const status = () => p.evaluate(() => window.mncad.status());
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 });
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const status = () => p.evaluate(() => window.mcad.status());
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 });
   const vol = async () => { const m = (await status()).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
   const last = async () => (await doc()).features.slice(-1)[0];
   const okBtn = () => p.getByRole('button', { name: 'OK', exact: true }).click();
@@ -38,7 +38,7 @@ const b64 = (s) => Buffer.from(s, 'base64').toString('utf8');
   await run('nový díl Plech ručně\n' + PLATE); await idle();
   ok(Math.abs((await vol()) - 48) < 0.01, `základní plech 200 × 120 × 2 = ${await vol()} cm³`);
   await p.getByRole('button', { name: 'Plech', exact: true }).first().click(); await p.waitForTimeout(600);
-  for (const n of ['Žaluzie', 'Prolis (důlek)', 'Žebro podél dráhy', 'Výstřih (jazýček)', 'Můstek', 'Lem díry (límec)', 'Vodítko desky', 'Křížový zlom']) ok(await p.getByRole('button', { name: n, exact: true }).first().isVisible(), `pás karet Plech → Tvarování: tlačítko „${n}“`);
+  for (const n of ['Žaluzie', 'Prolis (důlek)', 'Žebro podél dráhy', 'Výstřih (jazýček)', 'Můstek', 'Lem díry (límec)', 'Vodítko desky', 'Křížový zlom']) ok(await p.evaluate(async (l) => { const x = !!(await window.__rib(l)); await window.__ribClose(); return x; }, n), `pás karet Plech → Tvarování: tlačítko „${n}“`);
   await ribbon('Žaluzie');
   let f = await last();
   ok(f.type === 'ext' && f.ext === 'sheet.louvre' && /Žaluzie/.test(f.name), `pás karet „Žaluzie“ založí prvek sheet.louvre (${f.name})`);
@@ -94,12 +94,12 @@ const b64 = (s) => Buffer.from(s, 'base64').toString('utf8');
   await p.screenshot({ path: S + 'sheet-crossbreak.png' });
 
   // rozvin: vrstva FORM, tabulka tvarování
-  let act = await p.evaluate(() => window.mncad.action('sheet.dxf'));
+  let act = await p.evaluate(() => window.mcad.action('sheet.dxf'));
   let dxf = act.files[0] ? b64(act.files[0].base64) : '';
   ok(/\nFORM\n/.test(dxf) && dxf.includes('T1 \\U+017D') && dxf.includes('K\\U+0158\\U+00CD\\U+017D'), `Rozvin → DXF: vrstva FORM, T1 ŽALUZIE a KŘÍŽOVÝ ZLOM (${dxf.length} B)`);
-  act = await p.evaluate(() => window.mncad.action('sheet.table'));
+  act = await p.evaluate(() => window.mcad.action('sheet.table'));
   ok(/Tvarování \(nerozvinuto, vrstva FORM\)/.test(act.log) && /T1: Žaluzie.*3 ks/.test(act.log) && /T2: Prolis \(důlek\).*dolů, 2 ks/.test(act.log) && /Z1: KŘÍŽOVÝ ZLOM 1°/.test(act.log), 'Tabulka ohybů: oddíl Tvarování (T1 žaluzie 3 ks, T2 prolis dolů 2 ks, Z1 zlom)');
-  act = await p.evaluate(() => window.mncad.action('sheet.svg'));
+  act = await p.evaluate(() => window.mcad.action('sheet.svg'));
   ok(act.files[0] && b64(act.files[0].base64).includes('data-form="louvre"'), 'Rozvin → SVG: stopa žaluzií');
 
   // ═════════════ text: CS (příklady ze zadání) ═════════════
@@ -115,20 +115,20 @@ const b64 = (s) => Buffer.from(s, 'base64').toString('utf8');
   ok(vText > 48 && vText < 50, `objem dílu s nástroji ${vText} cm³`);
   await p.screenshot({ path: S + 'sheet-text.png' });
   // rozvin z textových prvků (plochy bez uložené roviny se dopočtou v jádře)
-  act = await p.evaluate(() => window.mncad.action('sheet.table'));
+  act = await p.evaluate(() => window.mcad.action('sheet.table'));
   ok(/T1: Žaluzie/.test(act.log) && /T6: Vodítko desky/.test(act.log) && /T7: Žebro podél dráhy/.test(act.log) && /Z1: KŘÍŽOVÝ ZLOM 1,5°/.test(act.log) && /předděr/.test(act.log), 'tabulka: 7 nástrojů, křížový zlom, předděr lemu díry');
   // výkres: poznámka KŘÍŽOVÝ ZLOM v patičce
-  // vlna 24 (R8): výchozí list, který exportuje agent (window.mncad.exportDrawing bez výkresu), je list agenta a musí být
+  // vlna 24 (R8): výchozí list, který exportuje agent (window.mcad.exportDrawing bez výkresu), je list agenta a musí být
   // dokótovaný celý – plech s nástroji (R1/R3 ohybů, Ø lemů, polohy) ani po `výkres doplnit kóty` celý není → ✗ a export
   // odmítnut. Tady se zkouší poznámka křížového zlomu, ne úplnost kót: odmítnutí listu agenta se ověří a výkres pak založí
   // člověk v GUI (Výkres › Nový výkres) – list člověka brána R8 propustí (nálezy kót ohlásí export jako ⚠)
-  const refused = await p.evaluate(async () => { try { await window.mncad.exportDrawing('svg'); return ''; } catch (e) { return String((e && e.message) || e); } });
+  const refused = await p.evaluate(async () => { try { await window.mcad.exportDrawing('svg'); return ''; } catch (e) { return String((e && e.message) || e); } });
   ok(/export odmítnut – výkres agenta musí být dokótovaný celý \(R8\)/.test(refused), 'výkres SVG výchozího listu agenta: ✗ R8 (kóty neúplné) – ' + refused.slice(0, 100));
-  await p.evaluate(() => { const row = document.querySelector('[data-ribbon]').previousElementSibling; [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === 'Výkres').click(); });
+  await p.evaluate(() => { const row = document.querySelector('[data-pas-karty]'); [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === 'Výkres').click(); });
   await p.waitForTimeout(400);
-  await p.evaluate(() => [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === 'Nový výkres').click());
+  await p.evaluate(async () => (await window.__rib('Nový výkres')).click());
   await p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 }); await idle(); await p.waitForTimeout(3000);
-  const svgD = await p.evaluate(() => window.mncad.exportDrawing('svg'));
+  const svgD = await p.evaluate(() => window.mcad.exportDrawing('svg'));
   ok(b64(svgD.base64).includes('KŘÍŽOVÝ ZLOM 1,5° nahoru'), 'výkres SVG (list z GUI): poznámka „KŘÍŽOVÝ ZLOM 1,5° nahoru“');
 
   // ═════════════ text: EN / DE / obecný příkaz / plocha pravidlem ═════════════
@@ -143,7 +143,7 @@ const b64 = (s) => Buffer.from(s, 'base64').toString('utf8');
   ok(lines.length === 4 && lines.every((l) => /✓/.test(l)), 'obecný příkaz prvek (body JSON, jeden bod 0;30) a plocha pravidlem ✓');
   f = (await doc()).features.find((x) => x.ext === 'sheet.dimple');
   ok(f.data.face.length === 1 && !f.data.faceGeom, `plocha pravidlem „horní“ vybrána aplikací: F${f.data.face[0] + 1} (bez uložené roviny)`);
-  act = await p.evaluate(() => window.mncad.action('sheet.dxf'));
+  act = await p.evaluate(() => window.mcad.action('sheet.dxf'));
   dxf = act.files[0] ? b64(act.files[0].base64) : '';
   ok((dxf.match(/T1 PROLIS/g) || []).length === 1 && (dxf.match(/T2 M\\U\+016ESTEK/g) || []).length === 2, 'rozvin: nástroj s plochou zadanou pravidlem (bez uložené roviny) dopočten jádrem a nakreslen, můstek ve 2 bodech – ' + (dxf.match(/T\d [A-Z\\+0-9]+/g) || []).join(', '));
   // úprava existujícího nástroje textem
@@ -160,9 +160,9 @@ const b64 = (s) => Buffer.from(s, 'base64').toString('utf8');
   ok(/překrývají/.test(await featLine('Prolis (důlek) 2')), 'překrývající se prolisy → ✗');
 
   // nápověda příkazů a návod
-  const cmds = await p.evaluate(() => JSON.stringify(window.mncad.commands()));
-  ok(/plech \[tvarování\] žaluzie/.test(cmds) && /plech křížový zlom/.test(cmds), 'window.mncad.commands() obsahuje příkazy plechu');
-  const guide = await p.evaluate(() => window.mncad.guide());
+  const cmds = await p.evaluate(() => JSON.stringify(window.mcad.commands()));
+  ok(/plech \[tvarování\] žaluzie/.test(cmds) && /plech křížový zlom/.test(cmds), 'window.mcad.commands() obsahuje příkazy plechu');
+  const guide = await p.evaluate(() => window.mcad.guide());
   ok(/Plech – tvářecí nástroje a křížový zlom/.test(guide), 'návod pro AI obsahuje sekci plechu');
 
   ok(errs.length === 0, 'žádné chyby stránky' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

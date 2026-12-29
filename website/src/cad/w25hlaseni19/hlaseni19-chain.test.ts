@@ -84,7 +84,7 @@ describe("N19-13 stavy hlášení a dedup", () => {
     expect(line).toContain("ve frontě 1 → přijato 1");
     expect(line).toContain("převzato / opraveno vidí jen správce");
     expect(line).toContain("událostí 6, různých závad 2");
-    expect(line).toContain("mncad report --flush");
+    expect(line).toContain("mcad report --flush");
     expect(statesLine({ seen: {}, queue: [] })).not.toContain("--flush");
   });
 });

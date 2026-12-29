@@ -201,7 +201,7 @@ function fileTextBox(f: RbText): { x0: number; y0: number; x1: number; y1: numbe
 type Unit = { key: string; kind: string; polys: number[]; fills: number[]; texts: number[] };
 
 /** Popis jednotky pro výpis („kóta a7 „25““). */
-function unitLabel(u: Unit, texts: readonly DText[]): string {
+function unitLabel(u: Pick<Unit, "key" | "kind" | "texts">, texts: readonly DText[], refs?: Readonly<Record<string, string>>): string {
   const kinds: Record<string, string> = {
     dim: tr("kóta"),
     callout: tr("popis"),
@@ -215,18 +215,73 @@ function unitLabel(u: Unit, texts: readonly DText[]): string {
     pos: tr("pozice"),
     gen: tr("kóta"),
   };
-  const id = u.key.slice(u.key.indexOf(":") + 1);
+  const id0 = u.key.slice(u.key.indexOf(":") + 1);
+  // krátké id listu (a4) – to, které přijme `výkres upravit`; vnitřní id poznámky agent nezná (Q26-08)
+  const id = refs?.[id0] ?? id0;
   const t = u.texts.map((i) => norm(texts[i].s)).filter(Boolean)[0];
   return `${kinds[u.kind] ?? u.kind} ${id}${t ? ` „${t}“` : ""}`;
 }
 
 const fmtN = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
 
+/** list pro porovnání: obsah + krátká id poznámek (`annRefs`: vnitřní id → a4) */
+export type OutSheet = Pick<DrawingResult, "sheet" | "polys" | "texts" | "tables" | "annRefs">;
+
+/** obal textu listu (mm listu) – šířka odhadem písma, výška verzálek 0,72 a dotažnice 0,2 velikosti (jako `fileTextBox`) */
+function sheetTextBox(t: DText): { x0: number; y0: number; x1: number; y1: number } {
+  return fileTextBox({ s: t.s, x: t.x, y: t.y, size: t.size, rot: t.rotate ?? 0, anchor: t.anchor ?? "start" });
+}
+
+/**
+ * Jednotky listu (kóta, popis, značka …), jejichž čáry, šipky nebo texty leží ZA HRANOU LISTU (Q26-08): papír ani soubor
+ * je nenese celé – PDF končí na hraně stránky, takže zpětné čtení by je hlásilo jen jako „chybí čáry 2, šipky 1“ bez
+ * příčiny. Vrací přesah [mm] podle klíče jednotky; jen přesah nad 0,01 mm.
+ */
+export function offSheetUnits(out: Pick<DrawingResult, "sheet" | "polys" | "texts">): Map<string, number> {
+  const W = out.sheet.w;
+  const H = out.sheet.h;
+  const over = new Map<string, number>();
+  const put = (u: string, x: number, y: number) => {
+    const d = Math.max(-x, x - W, -y, y - H);
+    if (d > 0.01 && d > (over.get(u) ?? 0)) over.set(u, d);
+  };
+  for (const p of out.polys) if (p.u && !p.img) for (const q of p.pts) put(p.u, q[0], q[1]);
+  for (const t of out.texts) {
+    if (!t.u || !norm(t.s)) continue;
+    const b = sheetTextBox(t);
+    put(t.u, b.x0, b.y0);
+    put(t.u, b.x1, b.y1);
+  }
+  return over;
+}
+
+/** hláška jednotky za hranou listu – s krátkým id a s úpravou, kterou `výkres upravit` přijme */
+function offSheetText(label: string, ref: string | undefined, mm: number): string {
+  return tr("{0} leží zčásti mimo list (přesah {1} mm) – papír ani soubor ji nenese celou; zmenšete odsazení nebo ji posuňte (výkres upravit {2} odsazení=… | posun=\"dx dy\"), případně zvolte větší formát listu", label, fmtN(mm), ref ?? "<id>");
+}
+
+/**
+ * Otevřené body listu „poznámka za hranou listu“ (Q26-08) – pro `výkres stav` a výstupní bránu PŘED zápisem souboru:
+ * jen ruční a vygenerované poznámky listu (klíč `druh:id` s id z `annRefs`), ne obsah pohledů.
+ */
+export function offSheetIssues(out: Pick<DrawingResult, "sheet" | "polys" | "texts" | "annRefs">): string[] {
+  const refs = out.annRefs;
+  if (!refs) return [];
+  const res: string[] = [];
+  for (const [key, mm] of offSheetUnits(out)) {
+    const id = key.slice(key.indexOf(":") + 1);
+    if (!(id in refs)) continue;
+    const texts = out.texts.flatMap((t, i) => (t.u === key && norm(t.s) ? [i] : []));
+    res.push(offSheetText(unitLabel({ key, kind: unitKind(key), texts }, out.texts, refs), refs[id], mm));
+  }
+  return res;
+}
+
 /**
  * Porovná list `out` se stránkou souboru `page`. `out` = to, co zapisovač dostal (u PDF po `fontSafe` – znaky bez písma
  * jako čáry). Vrací počty, chybějící jednotky, oříznutí, překryvy textů kót a obsah navíc.
  */
-export function compareSheet(name: string, out: Pick<DrawingResult, "sheet" | "polys" | "texts" | "tables">, page: RbPage, format: ReadFormat): OutCheckSheet {
+export function compareSheet(name: string, out: OutSheet, page: RbPage, format: ReadFormat): OutCheckSheet {
   const tolL = 0.02;
   const tolT = format === "pdf" ? 0.25 : 0.05;
   const missing: string[] = [];
@@ -345,6 +400,7 @@ export function compareSheet(name: string, out: Pick<DrawingResult, "sheet" | "p
     counts[k].exp += n;
     if (ok) counts[k].got += n;
   };
+  const offSheet = offSheetUnits(out);
   for (const u of units.values()) {
     const ok = unitPresent(u);
     const key: CountKey | null = u.kind === "dim" ? "dims" : u.kind === "callout" ? "callouts" : u.kind === "roughness" ? "roughness" : u.kind === "weld" ? "welds" : u.kind === "gdt" ? "gdt" : u.kind === "datum" ? "datums" : u.kind === "pos" ? "balloons" : null;
@@ -357,7 +413,11 @@ export function compareSheet(name: string, out: Pick<DrawingResult, "sheet" | "p
       if (ml) what.push(tr("čáry {0}", ml));
       if (mf) what.push(tr("šipky / plošky {0}", mf));
       if (mt.length) what.push(tr("texty {0}", mt.join(", ")));
-      missing.push(tr("chybí {0}: {1}", unitLabel(u, out.texts), what.join(", ")));
+      // příčina místo příznaku (Q26-08): jednotka za hranou listu – soubor ji nést nemůže
+      const off = offSheet.get(u.key);
+      const id0 = u.key.slice(u.key.indexOf(":") + 1);
+      if (off !== undefined) missing.push(`${offSheetText(unitLabel(u, out.texts, out.annRefs), out.annRefs?.[id0], off)} (${tr("v souboru chybí: {0}", what.join(", "))})`);
+      else missing.push(tr("chybí {0}: {1}", unitLabel(u, out.texts, out.annRefs), what.join(", ")));
     }
   }
   // automatické kóty (Chytré kóty v režimu auto, řady průměrů, odkazy děr) jednotku nemají – kóta = text hodnoty na hladině kót
@@ -468,7 +528,7 @@ export function compareSheet(name: string, out: Pick<DrawingResult, "sheet" | "p
 
 /* ───────────── soubor ↔ listy ───────────── */
 
-export type OutCheckSheetIn = { out: Pick<DrawingResult, "sheet" | "polys" | "texts" | "tables">; name: string };
+export type OutCheckSheetIn = { out: OutSheet; name: string };
 
 const FORMAT_LABEL: Record<string, string> = { pdf: "PDF", dxf: "DXF", dwg: "DWG", svg: "SVG", csv: "CSV", png: "PNG" };
 

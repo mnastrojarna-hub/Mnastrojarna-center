@@ -14,7 +14,7 @@ export type { KernelClient };
  * operace jádra, které engine používá: celý klient bez odběru průběhu (to je věc UI / hlídače); `generation()` = pořadí
  * instance jádra – zvýší se při restartu (pád WASM, zrušení); mezipaměti sestavy `ws.asm` platí jen pro jednu generaci
  */
-export type KernelApi = Omit<KernelClient, "onProgress" | "progress">;
+export type KernelApi = Omit<KernelClient, "onProgress" | "progress" | "lightParts" | "onLight"> & Partial<Pick<KernelClient, "lightParts">>;
 
 /** názvy operací jádra (pro časy operací v protokolu a hlášky hlídače) */
 export type KernelOp = Exclude<keyof KernelApi, "generation">;

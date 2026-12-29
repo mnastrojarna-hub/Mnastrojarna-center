@@ -22,6 +22,7 @@ import { getLang, tr } from "./i18n";
 import { getPath, pickFieldsOf, pickSigs, withPath } from "./pick-fields";
 import type { Sig } from "./refs";
 import type { CadDoc, Feature } from "./types";
+import { quiet } from "./w28hlaseni/quiet";
 
 export type ScriptKernel = {
   /** otisky a aktuální indexy výběru prvku nad dokumentem oříznutým před prvek – `cad.pickSigs` (pick-sigs.ts `stampPicks`) */
@@ -89,7 +90,7 @@ async function freshPart(doc: CadDoc, k: ScriptKernel, out: FreshScriptDoc): Pro
     let f = f0;
     let lost = false;
     if (fields.length) {
-      const res = await k.pickSigs(before, f0).catch(() => null);
+      const res = await k.pickSigs(before, f0).catch((bug0) => quiet(bug0, "doc-script-fresh.res", null));
       if (res && !res.warnings.length) {
         f = res.feature;
         for (const fd of pickFieldsOf(f)) f = withPath(f, fd.sigPath, undefined);
@@ -98,7 +99,7 @@ async function freshPart(doc: CadDoc, k: ScriptKernel, out: FreshScriptDoc): Pro
     if (refs.length && !lost) {
       const g = JSON.parse(JSON.stringify(f)) as Feature;
       for (const r of sigRefs(g)) {
-        const res = r.index >= 0 ? await k.pickSigs(before, probe(r.kind, r.index, r.sig!)).catch(() => null) : null;
+        const res = r.index >= 0 ? await k.pickSigs(before, probe(r.kind, r.index, r.sig!)).catch((bug0) => quiet(bug0, "doc-script-fresh.res.2", null)) : null;
         const j = res && !res.warnings.length ? probeIndex(res.feature, r.kind) : undefined;
         if (typeof j === "number") {
           r.index = j;
@@ -216,7 +217,7 @@ export async function freshScriptDoc(doc: CadDoc, k: ScriptKernel): Promise<Fres
   return out;
 }
 
-/** volby převodu dokumentu na skript (`window.mncad.script(opts)`, `export skript`); `sigs: "keep"` = otisky výběru beze změny */
+/** volby převodu dokumentu na skript (`window.mcad.script(opts)`, `export skript`); `sigs: "keep"` = otisky výběru beze změny */
 export type ScriptOfDocOptions = { lang?: ScriptLang; names?: "auto" | "all"; sigs?: "drop" | "keep"; comments?: boolean };
 
 /**

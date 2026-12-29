@@ -9,7 +9,7 @@
 //                    c) skutečná kolize jen mezi kroky (klika projde kolíkem mezi polohami 30°): Spočítat v panelu → tlačítko
 //                       kolize mezi kroky 11–12 (data-clearance-between), štítek spojitě, diskrétně by ji nenašlo.
 // Spuštění: E2E_BASE=http://localhost:3798 node e2e/cad-w24r11-xe.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w24r11-xe').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -22,7 +22,7 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working|Weiterarbeiten/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 
@@ -34,10 +34,10 @@ const start = async (p, url) => {
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   await start(p, `${BASE}/cad?agent=0`);
-  const run = (t) => p.evaluate((t) => window.mncad.run(t, { protocol: 'json' }), t).then((x) => JSON.parse(String(x)));
-  const status = () => p.evaluate(() => window.mncad.status());
-  const motionDoc = () => p.evaluate(() => window.mncad.getDocument().motion);
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 600000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const run = (t) => p.evaluate((t) => window.mcad.run(t, { protocol: 'json' }), t).then((x) => JSON.parse(String(x)));
+  const status = () => p.evaluate(() => window.mcad.status());
+  const motionDoc = () => p.evaluate(() => window.mcad.getDocument().motion);
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 600000 }).catch(() => {}); await p.waitForTimeout(300); };
   const ribbonBtn = (id) => p.locator(`[data-ribbon] [data-tip-id="${id}"] button`).first();
   const ribbonTab = async (re) => { await p.getByRole('button', { name: re }).first().click().catch(() => {}); await p.waitForTimeout(300); };
   const openMotion = async () => {

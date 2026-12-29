@@ -34,7 +34,9 @@ export function useDrawingSelection(o: {
   ann: DrawingAnnotation[];
   setAnn: (f: (a: DrawingAnnotation[]) => DrawingAnnotation[]) => void;
   /** smazané vygenerované kóty (klíče) – Chytré kóty je nevrátí */
-  onSmartOff: (keys: string[]) => void;
+  onSmartOff: (keys: string[], back: string[]) => void;
+  /** kóty a značky posunuté tažením nebo šipkami */
+  onMoved: (list: DrawingAnnotation[], ids: readonly string[]) => void;
   /** úprava vygenerovaných kót celkových rozměrů a pozic (skrytí, posun) – DrawingOptions.genEdit */
   onGenEdit: (f: (e: GenEdit | undefined) => GenEdit | undefined) => void;
   markDirty: () => void;
@@ -45,7 +47,7 @@ export function useDrawingSelection(o: {
   /** dlouhý stisk prstem: zrušit rozjetý posun listu */
   cancelPan: () => void;
 }) {
-  const { res, ann, setAnn, onSmartOff, onGenEdit, markDirty, view, host, enabled, cancelPan } = o;
+  const { res, ann, setAnn, onMoved, onSmartOff, onGenEdit, markDirty, view, host, enabled, cancelPan } = o;
   const [sel, setSel] = useState<string[]>([]);
   const coarse = useCoarsePointer();
   const [g, setG] = useState<Gesture | null>(null);
@@ -155,7 +157,7 @@ export function useDrawingSelection(o: {
   /** posun vybraných: poznámky přímo, vygenerované kóty a pozice přes volby listu (přepočet výkresu) */
   const shiftSel = (ids: readonly string[], d: Vec2) => {
     if (!res) return;
-    if (ids.some((id) => !isGenId(id))) setAnn((l) => moveAnnotations(res.views, l, ids, d));
+    if (ids.some((id) => !isGenId(id))) onMoved(moveAnnotations(res.views, ann, ids, d), ids);
     if (ids.some(isGenId)) onGenEdit((e) => moveGenerated(e, ids, d));
     markDirty();
   };
@@ -164,7 +166,7 @@ export function useDrawingSelection(o: {
     if (!sel.length) return 0;
     const r = deleteAnnotations(ann, sel);
     if (r.removed) setAnn(() => r.anns);
-    if (r.smartOff.length) onSmartOff(r.smartOff);
+    if (r.smartOff.length || r.back) onSmartOff(r.smartOff, r.back ?? []);
     // vygenerované kóty celkových rozměrů a pozice se skryjí (Obnovit vygenerované je vrátí)
     const gen = sel.filter(isGenId);
     if (gen.length) onGenEdit((e) => hideGenerated(e, gen));
@@ -250,12 +252,14 @@ export function useDrawingSelection(o: {
   }
   // kolo 16 (drwm, GUI16-02): na dotykovém displeji nápověda pro myš (okno, Ctrl/Shift, tlačítka myši) list nezakrývá
   const hint = enabled && res && !(coarse && !sel.length) ? (
-    <div data-ann-hint className="pointer-events-none absolute left-3 top-3 max-w-[min(560px,70%)] rounded-md bg-white/90 px-2 py-1 text-[11px] text-ink-700/70 shadow">
+    <div data-ann-hint className="pointer-events-none absolute left-3 top-3 max-sm:top-11 max-w-[min(560px,70%)] rounded-md bg-white/90 px-2 py-1 text-[11px] text-ink-700/70 shadow">
       {sel.length && coarse ? tr("Vybráno {0} · táhněte = posun", sel.length) : sel.length ? tr("Vybráno {0} · Delete smaže · táhněte = posun · šipky posunou o 1 mm (Shift 10 mm) · Esc zruší výběr", sel.length) : tr("Okno ⇢ celé uvnitř · ⇠ křížení · Ctrl/Shift přidá · Ctrl+Shift odebere · posun listu: prostřední / pravé tlačítko")}
     </div>
   ) : null;
 
-  return { sel, setSel, down, move, up, key, rowClick, removeSel, overlay, hint, busy: !!g };
+  /** poznámka / kóta pod bodem listu */
+  const hitAt = (q: Vec2) => annotationAt(shapes, q, (coarse ? 14 : PICK_PX) / view.z);
+  return { sel, setSel, hitAt, down, move, up, key, rowClick, removeSel, overlay, hint, busy: !!g };
 }
 
 const modeTail = (m: "replace" | "add" | "remove") => (m === "replace" ? undefined : m);

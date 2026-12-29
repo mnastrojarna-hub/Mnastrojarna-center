@@ -168,7 +168,7 @@ export function sortThread<T extends ThreadMessageLike>(messages: readonly T[]):
   return messages.slice().sort((a, b) => (Date.parse(a.receivedAt) || 0) - (Date.parse(b.receivedAt) || 0) || a.id.localeCompare(b.id));
 }
 
-// ── Pravidlo vlákna (Pošta E, majitel 30. 10.: „Poptávka Brisk" ≠ jedna konverzace) ──
+// ── Pravidlo vlákna (Pošta E, majitel 30. 10.: „Poptávka Mustr" ≠ jedna konverzace) ──
 // TS dvojče SQL triggeru emails_thread_assign (migrace 20261030130000). Vlákno = JEN skutečná konverzace:
 //  1. In-Reply-To / References → vlákno odkazované zprávy (stejná schránka),
 //  2. starší zpráva přišla až po odpovědi → vlákno odpovědi, která na ni odkazuje (hlavičkami, nebo

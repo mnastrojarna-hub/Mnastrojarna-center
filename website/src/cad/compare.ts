@@ -17,10 +17,12 @@
  * Umístění reference: „jak je“, středy obalových kvádrů na sebe, nebo levné automatické hledání (poloha „jak je“ + 24 otočení
  * o násobky 90°); k tomu ruční otočení po 90° a posun. Obecné nejlepší proložení (šikmá poloha) se nedělá.
  */
+import { attachDiff, type AttachDiff, type Cyl } from "./w26pohyb/supply-check";
 import * as r from "replicad";
+import { areaOf, centreOf, volumeOf } from "./w28motor/spline-mass";
 import { tr } from "./i18n";
 import { deepCopy, meshArrays, shapeResult } from "./build";
-import { checkShape } from "./check";
+import { checkShape, compositionOf } from "./check";
 import { axisAngle } from "./geo-pick";
 import type { Mat3 } from "./assembly";
 import { booleanOnce, MESH_ANGULAR, meshTolerance } from "./fastbool";
@@ -40,6 +42,7 @@ import {
   type Placement3,
 } from "./mesh-distance";
 import type { KernelImportFormat, MeshData, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type OC = any;
@@ -141,6 +144,8 @@ export type CompareMap = {
 };
 
 export type CompareResult = {
+  /** vlna 26 N22-12: připojovací válce, obálka a natočení proti referenci (nakupovaný díl – objem sám nestačí) */
+  attach?: AttachDiff;
   model: { volume: number; area: number; bbox: [Vec3, Vec3]; faces: number; solids: number };
   /** reference po umístění */
   reference: { volume: number; area: number; bbox: [Vec3, Vec3]; faces: number; solids: number; valid?: boolean; format: KernelImportFormat; fileName: string };
@@ -179,7 +184,8 @@ const boundsOf = (s: Shape): [Vec3, Vec3] => {
 const del = (o: unknown) => {
   try {
     (o as { delete?: () => void } | null)?.delete?.();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "compare.del");
     /* už uvolněno */
   }
 };
@@ -230,7 +236,7 @@ export async function importReference(file: ReferenceFile): Promise<Shape> {
   const s = shape as Shape;
   let vol = 0;
   try {
-    vol = Math.abs(r.measureVolume(s));
+    vol = Math.abs(volumeOf(s));
   } catch {
     vol = 0;
   }
@@ -263,6 +269,32 @@ export function placeShape(shape: Shape, p: Pick<Placement3, "rot" | "t"> & { m?
 // ── rozdílová tělesa ───────────────────────────────────────────────────────────────────────────────────────────
 
 const round = (v: number | undefined) => (v == null ? "" : String(Math.round(v * 1000) / 1000));
+
+/** N22-12: nad tolik ploch se připojovací válce neporovnávají (kvadratické párování) */
+const ATTACH_MAX = 3000;
+/** válcové plochy tělesa: poloměr a osa */
+function cylsOf(faces: Shape["faces"]): Cyl[] {
+  const oc: OC = r.getOC();
+  const out: Cyl[] = [];
+  for (const f of faces) {
+    if ((f.geomType as string) !== "CYLINDRE") continue;
+    let ad: any = null;
+    try {
+      ad = new oc.BRepAdaptor_Surface(f.wrapped, true);
+      const g = ad.Cylinder();
+      const ax = g.Axis();
+      const [p, d] = [ax.Location(), ax.Direction()];
+      out.push({ r: g.Radius(), p: [p.X(), p.Y(), p.Z()], d: [d.X(), d.Y(), d.Z()] });
+      [p, d, ax, g].forEach(del);
+    } catch (bug0) {
+      noteBug(bug0, "compare.cylsOf");
+      /* plocha bez určené osy se neporovnává */
+    } finally {
+      del(ad);
+    }
+  }
+  return out;
+}
 
 /** Charakteristické plochy tělesa (válce, koule, anuloidy s poloměry; počty rovin a ostatních). */
 function surfaceHints(solid: Shape, limit = 300): { hints: SurfaceHint[]; faces: number } {
@@ -328,7 +360,8 @@ function meshOfSolid(solid: Shape, tolerance: number): TriMeshData | undefined {
   try {
     const m = meshArrays(solid, tolerance, MESH_ANGULAR);
     return m.triangles.length ? { vertices: m.vertices, normals: m.normals, triangles: m.triangles } : undefined;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "compare.meshOfSolid");
     return undefined;
   }
 }
@@ -342,9 +375,10 @@ function sideOf(diff: Shape, side: DiffRegion["side"], o: SideOpts, t0: number):
     let volume = 0;
     let area = 0;
     try {
-      volume = Math.abs(r.measureVolume(s));
-      area = r.measureArea(s);
-    } catch {
+      volume = Math.abs(volumeOf(s));
+      area = areaOf(s);
+    } catch (bug0) {
+      noteBug(bug0, "compare.items");
       /* neměřitelné těleso → šum */
     }
     return { s, volume, area };
@@ -365,7 +399,7 @@ function sideOf(diff: Shape, side: DiffRegion["side"], o: SideOpts, t0: number):
       const { hints, faces } = surfaceHints(it.s);
       let centroid: Vec3 | null = null;
       try {
-        centroid = V(r.measureShapeVolumeProperties(it.s).centerOfMass as unknown as number[]);
+        centroid = V(centreOf(it.s));
       } catch {
         centroid = null;
       }
@@ -449,7 +483,7 @@ export function distanceMap(model: Shape, ref: Shape, o: { tolerance: number; me
   o.onDistances?.();
   const distances = distancesToMesh(ix, refined.vertices, { signed: true });
   return {
-    mesh: { vertices: refined.vertices, normals: refined.normals ?? mm.normals, triangles: refined.triangles, faceGroups: refined.faceGroups, lines: mm.lines, edgeGroups: mm.edgeGroups },
+    mesh: { vertices: refined.vertices, normals: refined.normals ?? mm.normals, triangles: refined.triangles, faceGroups: refined.faceGroups, lines: mm.lines, edgeGroups: mm.edgeGroups, ...(compositionOf(model).free ? { open: true } : {}) },
     distances,
     stats: distanceStats(distances, o.tolerance, { vertices: refined.vertices, triangles: refined.triangles }),
     meshTolerance: tol,
@@ -489,9 +523,10 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
   let mVol = 0;
   let mArea = 0;
   try {
-    mVol = r.measureVolume(model);
-    mArea = r.measureArea(model);
-  } catch {
+    mVol = volumeOf(model);
+    mArea = areaOf(model);
+  } catch (bug0) {
+    noteBug(bug0, "compare.compareShapes");
     /* otevřené těleso */
   }
   if (!(Math.abs(mVol) > 1e-9)) throw new Error(tr("Model není objemové těleso – porovnání objemů nelze provést."));
@@ -499,6 +534,7 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
   const mFaces = model.faces;
   const modelInfo = { volume: mVol, area: mArea, bbox: mBox, faces: mFaces.length, solids: mSolids.length };
   mSolids.forEach(del);
+  const mCyl = cylsOf(mFaces);
   mFaces.forEach(del);
 
   // umístění reference
@@ -532,10 +568,11 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
     // pro porovnání musí být reference změřená stejně přesně jako model (jinak falešný rozdíl objemů)
     const refInfo = { volume: rr.metrics.volume, area: rr.metrics.area, bbox: rr.metrics.bbox, faces: rr.metrics.faces, solids: rr.metrics.solids ?? 0, valid: rr.metrics.valid, format: info.format ?? "step", fileName: info.fileName ?? "" };
     try {
-      refInfo.volume = r.measureVolume(ref);
-      refInfo.area = r.measureArea(ref);
+      refInfo.volume = volumeOf(ref);
+      refInfo.area = areaOf(ref);
       refInfo.bbox = boundsOf(ref);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "compare.compareShapes.2");
       /* otevřené těleso – zůstanou hodnoty ze sítě */
     }
     if (refInfo.valid === undefined && refInfo.faces <= 2000)
@@ -543,7 +580,8 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
         const chk = checkShape(ref);
         refInfo.valid = chk.valid;
         refInfo.solids = chk.solids;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "compare.compareShapes.3");
         /* bez kontroly */
       }
     const ghost: TriMeshData | null = opts.ghost === false ? null : { vertices: rr.mesh.vertices, normals: rr.mesh.normals, triangles: rr.mesh.triangles };
@@ -593,7 +631,7 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
       let common: number | null = null;
       try {
         const c = booleanOnce("Common", model, [ref], 0, COMPARE_BOOLEAN);
-        common = r.measureVolume(c);
+        common = volumeOf(c);
         del(c);
       } catch {
         common = null;
@@ -622,7 +660,12 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
     }
     const msMap = Date.now() - tMap;
 
+    const rFaces = ref.faces;
+    const attach = mCyl.length <= ATTACH_MAX && rFaces.length <= ATTACH_MAX ? attachDiff(mCyl, cylsOf(rFaces), mBox, refInfo.bbox, tolerance) : undefined;
+    rFaces.forEach(del);
+
     return {
+      ...(attach ? { attach } : {}),
       model: modelInfo,
       reference: refInfo,
       transform: { ...place, mode: align.mode, identity, ...fit },

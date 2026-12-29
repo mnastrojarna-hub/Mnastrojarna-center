@@ -1,6 +1,6 @@
 /**
  * Tykání / vykání, oslovení a tón e-mailů — čistá logika (testy v tone.test.ts).
- * Nastavení je vždy ODESÍLATELE vůči ADRESÁTOVI (Volný si s Novákem tyká, Šponer vyká).
+ * Nastavení je vždy ODESÍLATELE vůči ADRESÁTOVI (Vzorný si s Novákem tyká, Špejbl vyká).
  * Výchozí stav bez nastavení = vykání, formální tón, „Dobrý den, pane Nováku,".
  */
 
@@ -148,7 +148,7 @@ export function vocativeMale(word: string): string {
   if (/ec$/i.test(w)) return `${w}i`; // Kadlec → Kadleci
   if (/[^aeiouyáéíóúůýě]r$/i.test(w)) return `${w.slice(0, -1)}ře`; // Petr → Petře, Alexandr → Alexandře
   if (SOFT_END.test(w) || /s$/i.test(w)) return `${w}i`; // Tomáš → Tomáši, Ondřej → Ondřeji, Klaus → Klausi
-  return `${w}e`; // Jan → Jane, Šponer → Šponere, Václav → Václave
+  return `${w}e`; // Jan → Jane, Špejbl → Špejble, Václav → Václave
 }
 
 /** Ženské křestní jméno v 5. pádě: Jana → Jano, Lucie → Lucie, Dagmar → Dagmar. */

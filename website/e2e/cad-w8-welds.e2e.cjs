@@ -1,7 +1,7 @@
 // E2E 8. vlna – svary: tupý svar s úpravou ISO 9692-1 (text i formulář), koutový oboustranný, děrový / bodový, tabulka svarů
 // se součty (hmotnost svarového kovu, přídavný materiál), těleso „Svar k“, značky ISO 2553 na výkrese (SVG / DXF / PDF).
 // Spuštění: E2E_BASE=http://localhost:3342 node e2e/cad-w8-welds.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-welds').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -23,18 +23,18 @@ const tan = (d) => Math.tan((d * Math.PI) / 180);
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 8000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = async () => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }); await p.waitForTimeout(300); };
-  const status = () => p.evaluate(() => window.mncad.status());
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = async () => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }); await p.waitForTimeout(300); };
+  const status = () => p.evaluate(() => window.mcad.status());
   const num = (s) => parseFloat(String(s).replace(/\s| /g, '').replace(',', '.'));
-  const ex = (f, o) => p.evaluate(([f, o]) => window.mncad.exportDrawing(f, o).then((r) => ({ ...r, head: atob(r.base64.slice(0, 64)), text: f === 'svg' || f === 'dxf' ? new TextDecoder().decode(Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0))) : '' })), [f, o]);
-  /** index hrany podle koncových bodů (window.mncad.measure) */
+  const ex = (f, o) => p.evaluate(([f, o]) => window.mcad.exportDrawing(f, o).then((r) => ({ ...r, head: atob(r.base64.slice(0, 64)), text: f === 'svg' || f === 'dxf' ? new TextDecoder().decode(Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0))) : '' })), [f, o]);
+  /** index hrany podle koncových bodů (window.mcad.measure) */
   const edgeIdx = async (a, bb) => {
-    const hints = await p.evaluate(() => window.mncad.hints());
+    const hints = await p.evaluate(() => window.mcad.hints());
     const n = Math.max(0, ...hints.filter((h) => h.kind === 'edge').map((h) => h.index)) + 40;
     for (let i = 0; i < n; i++) {
-      const m = await p.evaluate((id) => window.mncad.measure(id).catch(() => null), `E${i + 1}`);
+      const m = await p.evaluate((id) => window.mcad.measure(id).catch(() => null), `E${i + 1}`);
       const pts = m && m.points ? m.points : [];
       const near = (q, r) => q && Math.hypot(q[0] - r[0], q[1] - r[1], q[2] - r[2]) < 1e-3;
       if (pts.length >= 2 && ((near(pts.find((q) => near(q, a)), a) && pts.some((q) => near(q, bb))))) return i;
@@ -98,13 +98,13 @@ const tan = (d) => Math.tan((d * Math.PI) / 180);
   ok(await p.locator('[data-groove-preview]').isVisible(), 'formulář ukazuje náhled průřezu drážky');
   await p.locator('[data-weld-prep]').selectOption('HV'); await p.waitForTimeout(400);
   await p.getByRole('button', { name: 'Hrana spáry / kout' }).click(); await p.waitForTimeout(400);
-  await p.evaluate(() => window.mncad.hints(true)); await p.waitForTimeout(900);
-  const hints = await p.evaluate(() => window.mncad.hints());
+  await p.evaluate(() => window.mcad.hints(true)); await p.waitForTimeout(900);
+  const hints = await p.evaluate(() => window.mcad.hints());
   const h = hints.find((x) => x.kind === 'edge' && x.index === eRight);
   ok(!!h, 'popisek hrany E' + (eRight + 1) + ' je vidět');
-  if (h) await p.evaluate((id) => window.mncad.clickHint(id), h.id);
+  if (h) await p.evaluate((id) => window.mcad.clickHint(id), h.id);
   await p.waitForTimeout(700);
-  await p.evaluate(() => window.mncad.hints(false));
+  await p.evaluate(() => window.mcad.hints(false));
   let f = (await doc()).features.slice(-1)[0];
   ok(f.ext === 'weld.groove' && JSON.stringify(f.data.edges) === JSON.stringify([eRight]) && f.data.prep === 'HV', 'klik na hranu uloží hranu spáry do prvku: ' + JSON.stringify({ edges: f.data.edges, prep: f.data.prep }));
   const setNum = async (label, v) => { const inp = p.getByLabel(label).first(); await inp.fill(String(v)); await inp.press('Enter'); await p.waitForTimeout(250); };
@@ -127,13 +127,13 @@ const tan = (d) => Math.tan((d * Math.PI) / 180);
   await run('pohled levý'); await p.waitForTimeout(600); // hrana na druhé straně stojiny musí být vidět
   await p.getByRole('button', { name: /Svarová housenka/ }).first().click(); await p.waitForTimeout(1200);
   ok(await p.locator('[data-weld-form="bead"]').isVisible(), 'tlačítko Svarová housenka otevře formulář koutového svaru');
-  await p.evaluate(() => window.mncad.hints(true)); await p.waitForTimeout(900);
-  const hints2 = await p.evaluate(() => window.mncad.hints());
+  await p.evaluate(() => window.mcad.hints(true)); await p.waitForTimeout(900);
+  const hints2 = await p.evaluate(() => window.mcad.hints());
   const h2 = hints2.find((x) => x.kind === 'edge' && x.index === eLeft);
   ok(!!h2, 'popisek hrany E' + (eLeft + 1) + ' je v pohledu zleva vidět');
-  if (h2) await p.evaluate((id) => window.mncad.clickHint(id), h2.id);
+  if (h2) await p.evaluate((id) => window.mcad.clickHint(id), h2.id);
   await p.waitForTimeout(700);
-  await p.evaluate(() => window.mncad.hints(false));
+  await p.evaluate(() => window.mcad.hints(false));
   const aIn = p.getByLabel('Účinná tloušťka a').first();
   await aIn.fill('4'); await aIn.press('Enter'); await p.waitForTimeout(400);
   ok(/z = a·√2 = 5,66 mm/.test(await p.locator('[data-weld-az]').innerText()), 'převod a → z ve formuláři: z = a·√2 = 5,66 mm');
@@ -171,18 +171,18 @@ const tan = (d) => Math.tan((d * Math.PI) / 180);
   await idle();
   let topFace = -1;
   for (let i = 0; i < 20 && topFace < 0; i++) {
-    const m = await p.evaluate((id) => window.mncad.measure(id).catch(() => null), `F${i + 1}`);
+    const m = await p.evaluate((id) => window.mcad.measure(id).catch(() => null), `F${i + 1}`);
     if (m && Math.abs((m.area || 0) - 20000) < 1 && (m.points || []).some((q) => Math.abs(q[2] - 18) < 1e-3)) topFace = i;
   }
   ok(topFace >= 0, `horní plocha horního plechu F${topFace + 1}`);
   await p.getByRole('button', { name: 'Svařence', exact: true }).click(); await p.waitForTimeout(400);
   await p.getByRole('button', { name: /Bodový svar/ }).first().click(); await p.waitForTimeout(1200);
-  await p.evaluate(() => window.mncad.hints(true)); await p.waitForTimeout(900);
-  const hf = (await p.evaluate(() => window.mncad.hints())).find((x) => x.kind === 'face' && x.index === topFace);
+  await p.evaluate(() => window.mcad.hints(true)); await p.waitForTimeout(900);
+  const hf = (await p.evaluate(() => window.mcad.hints())).find((x) => x.kind === 'face' && x.index === topFace);
   ok(!!hf, 'popisek horní plochy je vidět');
-  if (hf) await p.evaluate((id) => window.mncad.clickHint(id), hf.id);
+  if (hf) await p.evaluate((id) => window.mcad.clickHint(id), hf.id);
   await p.waitForTimeout(700);
-  await p.evaluate(() => window.mncad.hints(false));
+  await p.evaluate(() => window.mcad.hints(false));
   f = (await doc()).features.slice(-1)[0];
   ok(f.ext === 'weld.spot' && JSON.stringify(f.data.faces) === JSON.stringify([topFace]), 'klik na plochu uloží plochu bodového svaru');
   await p.getByRole('button', { name: 'OK', exact: true }).click(); await idle();

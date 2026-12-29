@@ -1,0 +1,245 @@
+# vlna 27 (TV27): tvary s N hranami, práce s tělesy
+— vlastní rozměr —	— eigene Größe —
+{0} (délka klínu nahoře)	{0} (Keillänge oben)
+{0} (délka klínu)	{0} (Keillänge)
+{0} (přes plochy, {1} hran)	{0} (Schlüsselweite, {1} Kanten)
+{0} (přes rohy, {1} hran)	{0} (Eckmaß, {1} Kanten)
+{0} (strana, {1} hran)	{0} (Seite, {1} Kanten)
+{0} (šířka klínu)	{0} (Keilbreite)
+{0} (výška hranolu)	{0} (Prismenhöhe)
+{0} (výška jehlanu)	{0} (Pyramidenhöhe)
+{0} (výška klínu)	{0} (Keilhöhe)
+{0} řídí proměnná – změňte ji ve formuláři.	{0} wird von einer Variablen gesteuert – im Formular ändern.
+{0}: čekám {1} čísla, zadáno {2} – {3}	{0}: {1} Zahlen erwartet, {2} angegeben – {3}
+{0}: délka strany musí být větší než 0.	{0}: Die Seitenlänge muss größer als 0 sein.
+{0}: klíč {1}, výška {2}	{0}: Schlüsselweite {1}, Höhe {2}
+{0}: počet hran je {1} – zadejte {2} až {3} (víc hran už vypadá jako válec: použijte Válec nebo Kužel).	{0}: Kantenzahl ist {1} – {2} bis {3} eingeben (mehr Kanten sehen wie ein Zylinder aus: Zylinder oder Kegel verwenden).
+{0}: počet hran musí být celé číslo ({1}–{2}).	{0}: Die Kantenzahl muss eine ganze Zahl sein ({1}–{2}).
+{0}: rozměr přes plochy (otvor klíče) musí být větší než 0.	{0}: Die Schlüsselweite muss größer als 0 sein.
+{0}: rozměr přes rohy musí být větší než 0.	{0}: Das Eckmaß muss größer als 0 sein.
+{0}: táhněte, nebo klepněte a napište číslo	{0}: ziehen oder antippen und Zahl eingeben
+{0}: výška musí být větší než 0.	{0}: Die Höhe muss größer als 0 sein.
+{0}: za „{1}“ patří číslo – {2}	{0}: Nach „{1}“ gehört eine Zahl – {2}
+0 = ostrá hrana	0 = scharfe Kante
+0 = špička	0 = Spitze
+celé číslo 3 až 100	ganze Zahl 3 bis 100
+Délka dole	Länge unten
+Délka nahoře	Länge oben
+Délka nahoře (0 = ostrá hrana)	Länge oben (0 = scharfe Kante)
+Délka strany	Seitenlänge
+Délka X	Länge X
+Hlava šroubu podle normy (ISO 4014)	Schraubenkopf nach Norm (ISO 4014)
+hranol	Prisma
+Hranol	Prisma
+Hranol (N hran)	Prisma (N Kanten)
+hranol s N hranami (3–100): S = rozměr přes plochy (otvor klíče; „rohy“ = přes rohy, „strana“ = délka strany), H = výška – hlava šroubu M12: nhranol 6 18 7,5; totéž „hranol 6 hran 18 7,5“ („hranol X Y Z“ bez slova „hran“ = kvádr)	Prisma mit N Kanten (3–100): S = Schlüsselweite („ecken“ = Eckmaß, „seite“ = Seitenlänge), H = Höhe – Schraubenkopf M12: prisma 6 18 7,5
+jehlan	Pyramide
+Jehlan	Pyramide
+Jehlan (N hran)	Pyramide (N Kanten)
+jehlan N S H [nahoře T] [klíč|rohy|strana] [natočení A]	pyramide N S H [oben T] [sw|ecken|seite] [drehung A]
+jehlan s N hranami; „nahoře T“ = komolý jehlan s horním rozměrem T (0 = špička)	Pyramide mit N Kanten; „oben T“ = Pyramidenstumpf mit oberem Maß T (0 = Spitze)
+jehlan se 3 až 100 hranami; s horním rozměrem větším než 0 je komolý	Pyramide mit 3 bis 100 Kanten; mit oberem Maß größer als 0 ein Stumpf
+Jehlan: horní a dolní rozměr jsou stejné – to je hranol, použijte Hranol, nebo horní rozměr změňte.	Pyramide: oberes und unteres Maß sind gleich – das ist ein Prisma; Prisma verwenden oder oberes Maß ändern.
+Jehlan: horní rozměr nesmí být záporný (0 = špička).	Pyramide: Das obere Maß darf nicht negativ sein (0 = Spitze).
+klín	Keil
+Klín	Keil
+klín X Y Z [nahoře T]	keil X Y Z [oben T]
+klín: délka × šířka × výška, šikmá plocha padá k +X; „nahoře T“ = délka horní plochy (0 = ostrá hrana)	Keil: Länge × Breite × Höhe, die Schräge fällt nach +X; „oben T“ = Länge der oberen Fläche (0 = scharfe Kante)
+Klín: délka nahoře nesmí být záporná (0 = ostrá hrana).	Keil: Die Länge oben darf nicht negativ sein (0 = scharfe Kante).
+Klín: délka nahoře se rovná délce dole – to je kvádr, použijte Kvádr, nebo délku nahoře změňte.	Keil: Die Länge oben ist gleich der Länge unten – das ist ein Quader; Quader verwenden oder Länge oben ändern.
+Klín: délka, šířka a výška musí být větší než 0.	Keil: Länge, Breite und Höhe müssen größer als 0 sein.
+kruhový prstenec (O-kroužek, oko) – vnější průměr a průměr průřezu	Kreisring (O-Ring, Öse) – Außendurchmesser und Querschnittdurchmesser
+kvádr se šikmou plochou; délka nahoře 0 = ostrá hrana	Quader mit schräger Fläche; Länge oben 0 = scharfe Kante
+lichý počet hran: přes plochy = dvojnásobek vzdálenosti boku od osy	ungerade Kantenzahl: Schlüsselweite = doppelter Abstand der Seitenfläche von der Achse
+nhranol N S H [klíč|rohy|strana] [natočení A]	prisma N S H [sw|ecken|seite] [drehung A]
+Ø{0} (průřez prstence)	Ø{0} (Ringquerschnitt)
+Ø{0} (vnější průměr prstence)	Ø{0} (Ring-Außendurchmesser)
+Počet hran	Kantenzahl
+Poloha X Y Z	Position X Y Z
+prstenec	Torus
+Prstenec	Torus
+prstenec D d	torus D d
+prstenec: D = vnější průměr, d = průměr průřezu; poloha = střed prstence	Torus: D = Außendurchmesser, d = Querschnittdurchmesser; Position = Ringmitte
+Prstenec: vnější průměr {0} je na průřez {1} malý – musí být větší než dvojnásobek průřezu, jinak zmizí díra uprostřed.	Torus: Der Außendurchmesser {0} ist für den Querschnitt {1} zu klein – er muss größer als der doppelte Querschnitt sein, sonst verschwindet das Loch in der Mitte.
+Prstenec: vnější průměr a průměr průřezu musí být větší než 0.	Torus: Außendurchmesser und Querschnittdurchmesser müssen größer als 0 sein.
+Průměr dole	Durchmesser unten
+Průměr nahoře	Durchmesser oben
+Průměr průřezu	Querschnittdurchmesser
+Přes plochy (klíč)	Schlüsselweite
+přes plochy {0} · přes rohy {1} · strana {2} mm	Schlüsselweite {0} · Eckmaß {1} · Seite {2} mm
+Přes rohy	Eckmaß
+Roh dole	Ecke unten
+Rozměr dole	Maß unten
+Rozměr nahoře	Maß oben
+Rozměr nahoře (0 = špička)	Maß oben (0 = Spitze)
+Rozměr se měří	Das Maß gilt für
+Rozměry můžete táhnout i šipkami přímo v modelu; klepnutím na číslo u šipky ho napíšete přesně.	Die Maße lassen sich auch mit den Pfeilen im Modell ziehen; Zahl am Pfeil antippen, um sie genau einzugeben.
+Střed dole	Mitte unten
+šestihran hlavy šroubu, čtyřhran, trojúhelník… 3 až 100 hran, rozměr přes plochy (klíč), přes rohy nebo délkou strany	Sechskant eines Schraubenkopfs, Vierkant, Dreieck… 3 bis 100 Kanten, Maß als Schlüsselweite, Eckmaß oder Seitenlänge
+Šířka Y	Breite Y
+Vnitřní průměr	Innendurchmesser
+ (zavřené, nezjištěno: {0})	 (geschlossen, nicht geprüft: {0})
+, vůle {0} mm	, Spiel {0} mm
+„{0}“ je 2D výkres – jako těleso se vkládá 3D díl.	„{0}“ ist eine 2D-Zeichnung – als Körper lässt sich nur ein 3D-Teil einfügen.
+„{0}“ je sestava – jako těleso se vkládá jeden díl.	„{0}“ ist eine Baugruppe – als Körper wird jeweils ein Teil eingefügt.
+„{0}“ je sestava – jako těleso se vkládá jeden díl. Ze sestavy nejdřív udělejte díl (Sestava › Odvozený díl).	„{0}“ ist eine Baugruppe – als Körper wird jeweils ein Teil eingefügt. Machen Sie zuerst ein Teil daraus (Baugruppe › Abgeleitetes Teil).
+„{0}“ je v dílu jako samostatné těleso. Posadíte ho tlačítkem Umístit k.	„{0}“ ist jetzt ein eigener Körper in diesem Teil. Mit Platzieren an setzen Sie ihn an seinen Platz.
+„{0}“ obsahuje jen 2D kresbu – jako těleso se vkládá 3D díl.	„{0}“ enthält nur eine 2D-Skizze – als Körper lässt sich nur ein 3D-Teil einfügen.
+{0} – kopie	{0} – Kopie
+{0} v dílu není – čísla ploch a hran vypíše „výpis“	{0} gibt es im Teil nicht – Nummern der Flächen und Kanten zeigt „Liste“
+✓ díl „{0}“ vložen jako těleso „{1}“	✓ Teil „{0}“ als Körper „{1}“ eingefügt
+✓ vložené díly aktualizovány: {0}	✓ eingefügte Teile aktualisiert: {0}
+0 = přesně podle nástroje	0 = genau nach dem Werkzeug
+1. Klikněte na plochu nebo osu dílu, který se má posunout	1. Klicken Sie auf eine Fläche oder Achse des Teils, das sich bewegen soll
+2. Klikněte, kam má přijít – plocha nebo osa na jiném tělese	2. Klicken Sie auf das Ziel – Fläche oder Achse an einem anderen Körper
+Aktualizováno: {0}. Zpět (Ctrl+Z) vrátí původní.	Aktualisiert: {0}. Rückgängig (Strg+Z) stellt den alten Stand wieder her.
+Aktualizovat	Aktualisieren
+Aktualizovat podle otevřeného dílu	Nach dem geöffneten Teil aktualisieren
+Celé těleso „{0}“…	Ganzer Körper „{0}“…
+celé těleso několikrát v řadě nebo dokola	der ganze Körper mehrmals in einer Reihe oder im Kreis
+Co opakovat	Was wiederholen
+Co se posune	Was sich bewegt
+Co udělat s tělesem {0}	Was mit Körper {0} tun
+čísla ploch a hran začínají 1 (F1, E1) – „{0}“	Nummern der Flächen und Kanten beginnen bei 1 (F1, E1) – „{0}“
+Další dvojice patří témuž tělesu „{0}“ – klikněte na něj.	Das nächste Paar gehört zum selben Körper „{0}“ – klicken Sie auf ihn.
+Další kusy	Weitere Stücke
+další samostatné těleso	ein weiterer eigener Körper
+Díl „{0}“ je prázdný – nemá těleso.	Teil „{0}“ ist leer – es hat keinen Körper.
+Díl „{0}“ má v sobě příliš mnoho dílů vložených do sebe.	In Teil „{0}“ sind zu viele Teile ineinander eingefügt.
+díl „{0}“ nejde vložit sám do sebe – kopii tělesa udělá: kopie těleso 1 posun 50 0 0	Teil „{0}“ lässt sich nicht in sich selbst einfügen – den Körper kopiert: kopiere körper 1 verschieben 50 0 0
+Díl „{0}“ nemá objemové těleso – otevřete ho a opravte, pak ho vložte znovu.	Teil „{0}“ hat keinen Volumenkörper – öffnen und reparieren Sie es, dann erneut einfügen.
+Díl „{0}“ není otevřený – drží se stav z vložení. Po otevření dílu půjde aktualizovat.	Teil „{0}“ ist nicht geöffnet – es gilt der Stand vom Einfügen. Nach dem Öffnen lässt es sich aktualisieren.
+Díl „{0}“ se od vložení změnil. Těleso zůstává beze změny, dokud ho sami neaktualizujete.	Teil „{0}“ wurde seit dem Einfügen geändert. Der Körper bleibt unverändert, bis Sie ihn selbst aktualisieren.
+Díl má jediné těleso – smažte prvky v historii, ze kterých vzniklo.	Das Teil hat nur einen Körper – löschen Sie die Schritte im Verlauf, aus denen er entstand.
+Díl má zatím jedno těleso. Druhé přidá Vložit díl, nebo tvar s operací Nové těleso.	Das Teil hat bisher einen Körper. Einen zweiten ergibt Teil einfügen oder eine Form mit der Option Neuer Körper.
+díl nemá vložený díl spojený s otevřenou záložkou	das Teil enthält kein eingefügtes Teil mit Verbindung zu einem geöffneten Tab
+Díl se vkládá z karty Tělesa tlačítkem Vložit díl.	Ein Teil fügen Sie auf der Karte Körper mit der Taste Teil einfügen ein.
+Dvě kliknutí: nejdřív plocha nebo osa dílu, který se posune, potom místo, kam přijde. Rovná plocha dosedne na plochu, čep nebo díra se srovná do osy.	Zwei Klicks: zuerst eine Fläche oder Achse des Teils, das sich bewegt, dann das Ziel. Ebene Flächen liegen aufeinander, Zapfen oder Bohrung richten sich auf die Achse aus.
+Dvojice {0}	Paar {0}
+je v tomto dílu jako těleso	ist in diesem Teil als Körper
+jedno těleso vyřízne svůj tvar do druhého	ein Körper schneidet seine Form in den anderen
+jiný díl jako další těleso tohoto dílu	ein anderes Teil als weiterer Körper dieses Teils
+jiný díl, soubor nebo šroub z knihovny jako další těleso v tomto dílu	ein anderes Teil, eine Datei oder eine Schraube aus der Bibliothek als weiterer Körper in diesem Teil
+Kam se posadí	Wohin es kommt
+Klikem kus {0} vynecháte	Klick lässt Stück {0} weg
+Klikněte na těleso, které je nástroj	Klicken Sie auf den Körper, der das Werkzeug ist
+Klikněte na těleso, které zůstane	Klicken Sie auf den Körper, der bleibt
+klikněte v modelu…	klicken Sie im Modell…
+klikněte…	klicken…
+Které těleso smazat	Welchen Körper löschen
+Kus {0} je vynechaný – klikem ho vrátíte	Stück {0} ist weggelassen – Klick holt es zurück
+Model je zatím prázdný – nejdřív vytvořte nebo vložte těleso.	Das Modell ist noch leer – zuerst einen Körper erstellen oder einfügen.
+Nástroj v dílu ponechat jako samostatné těleso	Werkzeug als eigenen Körper im Teil behalten
+nástroj vyřízne svůj tvar	das Werkzeug schneidet seine Form aus
+Natočit kolem osy	Um die Achse drehen
+Natočit o	Drehen um
+Nechat, jak je	So lassen
+Odečíst	Abziehen
+odečíst potřebuje dvě tělesa: odečíst <od čeho> <co> [vůle 0,1] [ponechat] – např. odečíst 1 2	abziehen braucht zwei Körper: abziehen <wovon> <was> [spiel 0,1] [behalten] – z. B. abziehen 1 2
+Odečíst těleso	Körper abziehen
+Odpovídá otevřenému dílu „{0}“.	Entspricht dem geöffneten Teil „{0}“.
+Odsazení (mezera, u osy posun po ose)	Abstand (Spalt; bei einer Achse Verschiebung entlang der Achse)
+odstraní celé těleso z dílu, ostatní zůstanou	entfernt einen ganzen Körper aus dem Teil, die anderen bleiben
+odstraní jedno těleso, ostatní zůstanou	entfernt einen Körper, die anderen bleiben
+Otočení kolem X, Y, Z	Drehung um X, Y, Z
+Otočit na druhou stranu	Auf die andere Seite drehen
+plocha nebo osa posouvaného tělesa{0}	Fläche oder Achse des bewegten Körpers{0}
+plocha nebo osa, ke které se umísťuje{0}	Fläche oder Achse, an die platziert wird{0}
+Pole {0}	Muster {0}
+Pole prvku	Muster aus Element
+Pole tělesa	Muster aus Körper
+Pole tělesa {0}	Körpermuster {0}
+posadí těleso na jiné: plocha k ploše, osa do osy (čep do díry)	setzt einen Körper auf einen anderen: Fläche an Fläche, Achse auf Achse (Zapfen in Bohrung)
+posadí těleso plochou na plochu nebo do osy – drží i po změně rozměru	setzt den Körper Fläche an Fläche oder auf eine Achse – hält auch nach einer Maßänderung
+Posadit na místo (Umístit k…)	An den Platz setzen (Platzieren an…)
+Posun X, Y, Z	Verschiebung X, Y, Z
+Pracovat s tímto tělesem	Mit diesem Körper arbeiten
+Prohodit zelené a oranžové	Grün und Orange tauschen
+Průnik těles	Schnittmenge der Körper
+Přesunout, umístit, sloučit, odečíst…	Verschieben, platzieren, vereinigen, abziehen…
+Přidat další dvojici (např. ještě dosednutí na plochu)	Weiteres Paar hinzufügen (z. B. noch auf eine Fläche aufsetzen)
+Přidat kus	Stück hinzufügen
+Skrýt těleso {0}	Körper {0} ausblenden
+Sloučit	Vereinigen
+sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] [vůle N]	kombinieren <ziel> <werkzeug> [abziehen|schnitt] [behalten] [spiel N]
+Smazat těleso	Körper löschen
+smazat těleso bere jeden název nebo číslo: smazat těleso 2 · smazat těleso "Čep"	Körper löschen nimmt einen Namen oder eine Nummer: lösche körper 2 · lösche körper "Zapfen"
+Spojit a odečíst	Verbinden und abziehen
+Šroub, čep a další normálie…	Schraube, Stift und andere Normteile…
+Tady je potřeba plocha nebo hrana – klikněte na stěnu, do díry, na čep nebo na hranu.	Hier wird eine Fläche oder Kante gebraucht – klicken Sie auf eine Wand, in eine Bohrung, auf einen Zapfen oder eine Kante.
+táhnutím šipek nebo oblouků, nebo číslem	Pfeile oder Bögen ziehen oder eine Zahl eingeben
+Tělesa „{0}“ a „{1}“ se jen dotýkají – nemají společný objem. Posuňte nástroj hlouběji (Umístit k s odsazením, nebo Přesunout).	Die Körper „{0}“ und „{1}“ berühren sich nur – sie haben kein gemeinsames Volumen. Schieben Sie das Werkzeug tiefer (Platzieren an mit Abstand oder Verschieben).
+Tělesa „{0}“ a „{1}“ se nedotýkají (mezera {2} mm) – sloučené těleso má dva oddělené kusy.	Die Körper „{0}“ und „{1}“ berühren sich nicht (Spalt {2} mm) – der vereinigte Körper besteht aus zwei getrennten Stücken.
+Tělesa „{0}“ a „{1}“ se neprotínají – je mezi nimi mezera {2} mm. Nejdřív nástroj posaďte na místo (Umístit k, nebo Přesunout).	Die Körper „{0}“ und „{1}“ überschneiden sich nicht – dazwischen ist ein Spalt von {2} mm. Setzen Sie das Werkzeug zuerst an seinen Platz (Platzieren an oder Verschieben).
+Těleso „{0}“ je právě aktivní – nejdřív klikněte na jiné těleso v seznamu, pak ho smažte.	Körper „{0}“ ist gerade aktiv – klicken Sie zuerst in der Liste auf einen anderen Körper, dann löschen.
+To je totéž těleso „{0}“ – klikněte na jiné těleso, ke kterému se má posadit.	Das ist derselbe Körper „{0}“ – klicken Sie auf einen anderen Körper, an den er gesetzt werden soll.
+Ubrat kus	Stück entfernen
+Umístit	Platzieren
+umístit <těleso> <plocha nebo hrana na něm> k <plocha nebo hrana jinde> [další dvojice] [odsazení N] [obráceně] [natočit úhel] – např. umístit "Čep" F3 k F12	platzieren <körper> <fläche oder kante daran> an <fläche oder kante woanders> [weiteres paar] [abstand N] [umgekehrt] [drehen winkel] – z. B. platzieren "Zapfen" F3 an F12
+Umístit k	Platzieren an
+Umístit k potřebuje dvě tělesa. Druhé vložíte příkazem vložit "Díl", nebo tvarem s operací nové.	Platzieren an braucht zwei Körper. Den zweiten fügt der Befehl einfügen "Teil" ein oder eine Form mit neuem Körper.
+Umístit k potřebuje dvě tělesa. Druhé vložíte tlačítkem Vložit díl, nebo tvarem s operací Nové těleso.	Platzieren an braucht zwei Körper. Den zweiten ergibt Teil einfügen oder eine Form mit der Option Neuer Körper.
+Umístit k, dvojice {0}: na jednom tělese je plocha a na druhém osa. Vyberte plochu k ploše, nebo osu k ose.	Platzieren an, Paar {0}: ein Körper hat eine Fläche und der andere eine Achse. Wählen Sie Fläche zu Fläche oder Achse zu Achse.
+Umístit k: {0} – {1}. Otevřete prvek a vyberte ji znovu.	Platzieren an: {0} – {1}. Öffnen Sie den Schritt und wählen Sie sie neu.
+Umístit k: dvojice {0} odporuje té předchozí – obě najednou splnit nejde. Dvojici {0} smažte, nebo vyberte jinou plochu či osu.	Platzieren an: Paar {0} widerspricht dem vorherigen – beide zugleich gehen nicht. Löschen Sie Paar {0} oder wählen Sie eine andere Fläche oder Achse.
+Umístit k: chybí {0} – klikněte na ni v modelu.	Platzieren an: es fehlt {0} – klicken Sie im Modell darauf.
+Umístit k: obě plochy dvojice {0} patří tělesu „{1}“ – druhou vyberte na jiném tělese.	Platzieren an: beide Flächen von Paar {0} gehören zu Körper „{1}“ – wählen Sie die zweite an einem anderen Körper.
+Umístit k: první plocha dvojice {0} nepatří tělesu „{1}“, které se posouvá – vyberte ji na něm.	Platzieren an: die erste Fläche von Paar {0} gehört nicht zum bewegten Körper „{1}“ – wählen Sie sie dort.
+Umístit k: tohle nemá ani rovinu, ani osu – klikněte na rovnou plochu, válcovou plochu (díra, čep), rovnou hranu nebo kružnici.	Platzieren an: hier gibt es weder eine Ebene noch eine Achse – klicken Sie auf eine ebene Fläche, eine Zylinderfläche (Bohrung, Zapfen), eine gerade Kante oder einen Kreis.
+Umístit k: tuhle dvojici splnit nejde – vyberte jinou plochu nebo osu.	Platzieren an: dieses Paar ist nicht erfüllbar – wählen Sie eine andere Fläche oder Achse.
+umístit: „{0}“ neznám – {1}	platzieren: „{0}“ ist unbekannt – {1}
+umístit: chybí těleso, které se posouvá – {0}	platzieren: der bewegte Körper fehlt – {0}
+umístit: k „{0}“ chybí druhá plocha nebo hrana – {1}	platzieren: zu „{0}“ fehlt die zweite Fläche oder Kante – {1}
+umístit: nejdřív dvojice ploch, pak volby – {0}	platzieren: zuerst die Flächenpaare, dann die Optionen – {0}
+umístit: za „{0}“ patří číslo	platzieren: nach „{0}“ gehört eine Zahl
+Upravit těleso	Körper bearbeiten
+V modelu	Im Modell
+Vlastní kopie dílu „{0}“ – se zdrojem už nesouvisí.	Eigene Kopie von Teil „{0}“ – ohne Verbindung zur Quelle.
+Vložené díly {0} se od vložení změnily.	Die eingefügten Teile {0} wurden seit dem Einfügen geändert.
+vložené díly odpovídají otevřeným – není co aktualizovat{0}	die eingefügten Teile entsprechen den geöffneten – nichts zu aktualisieren{0}
+Vložený díl	Eingefügtes Teil
+Vložený díl „{0}“	Eingefügtes Teil „{0}“
+Vložený díl „{0}“ se od vložení změnil.	Das eingefügte Teil „{0}“ wurde seit dem Einfügen geändert.
+Vložený díl nemá zdroj – vložte ho tlačítkem Vložit díl (karta Tělesa).	Das eingefügte Teil hat keine Quelle – fügen Sie es mit Teil einfügen ein (Karte Körper).
+Vložený díl v tomto jádře postavit nejde.	Das eingefügte Teil lässt sich in diesem Kern nicht aufbauen.
+vloží díl jako těleso; když ho pak změníte, nabídne se aktualizace	fügt das Teil als Körper ein; ändern Sie es später, wird eine Aktualisierung angeboten
+vložit … ukotvit patří do sestavy – otevřený dokument je díl, vložený díl je jeho další těleso	einfügen … fixiert gehört in eine Baugruppe – dieses Dokument ist ein Teil, das eingefügte Teil wird ein weiterer Körper
+Vložit díl	Teil einfügen
+Vložit do dílu jako těleso	Als Körper ins Teil einfügen
+vložit: díl „{0}“ není mezi otevřenými záložkami ani v knihovně normálií – otevřené díly: {1}. Díl ze souboru nejdřív otevřete (otevřít "soubor.step").	einfügen: Teil „{0}“ ist weder unter den offenen Tabs noch in der Normteilbibliothek – offene Teile: {1}. Öffnen Sie ein Teil aus einer Datei zuerst (öffnen "datei.step").
+Vrátit kus {0}	Stück {0} zurückholen
+Vůle musí být kladná – zadejte mezeru na stranu v milimetrech, například 0,1.	Das Spiel muss positiv sein – geben Sie den Spalt je Seite in Millimetern ein, zum Beispiel 0,1.
+vůle N	spiel N
+Vůle na každou stranu	Spiel auf jeder Seite
+vůle na stranu při odečtení	Spiel je Seite beim Abziehen
+vůle potřebuje kladné číslo – mezera na stranu v mm: sloučit 1 2 odebrat vůle 0,1	spiel braucht eine positive Zahl – Spalt je Seite in mm: kombinieren 1 2 abziehen spiel 0,1
+Vůli {0} mm se na tomhle nástroji nepodařilo vytvořit – zkuste menší vůli, nebo odečtěte bez vůle a stěny posuňte příkazem Odsadit plochy.	Ein Spiel von {0} mm ließ sich an diesem Werkzeug nicht erzeugen – versuchen Sie weniger, oder ziehen Sie ohne Spiel ab und versetzen Sie die Wände mit Flächen versetzen.
+vybraná plocha nebo hrana se po změně dílu změnila	die gewählte Fläche oder Kante hat sich nach der Änderung des Teils geändert
+vybrat	wählen
+vynecháno {0}	{0} weggelassen
+Vynechat kus {0}	Stück {0} weglassen
+z obou těles bude jedno	aus beiden Körpern wird einer
+ze dvou těles jedno	aus zwei Körpern einer
+Ze souboru (.mcad, STEP, IGES, STL)…	Aus Datei (.mcad, STEP, IGES, STL)…
+Zobrazit těleso {0}	Körper {0} einblenden
+Zrcadlit prvek	Element spiegeln
+Zrcadlit těleso	Körper spiegeln
+zrcadlový obraz celého tělesa	Spiegelbild des ganzen Körpers
+Zrušit dvojici	Paar entfernen
+Zůstane	Bleibt
+zůstane jen společná část	nur der gemeinsame Teil bleibt
+zvětší nebo zmenší těleso	vergrößert oder verkleinert den Körper
+Žádný jiný díl není otevřený	Kein anderes Teil ist geöffnet
+odečte těleso od tělesa, vůle = mezera na každou stranu; stejné jako sloučit 1 2 odebrat vůle N	zieht einen Körper von einem anderen ab, Spiel = Spalt auf jeder Seite; wie kombinieren 1 2 abziehen spiel N
+odstraní celé těleso z dílu, ostatní zůstanou (krok v historii)	entfernt einen ganzen Körper aus dem Teil, die anderen bleiben (Schritt im Verlauf)
+pole z celého aktivního tělesa (i načteného); kruhové: pole celé kruhové 6 osa Z	Muster aus dem ganzen aktiven Körper (auch importiert); kreisförmig: muster ganz kreisförmig 6 achse Z
+posadí těleso na jiné: rovina k rovině dosedne, čep a díra se srovnají do osy; drží i po změně rozměru. Víc dvojic: umístit "Čep" F3 k F12 F1 k F6	setzt einen Körper an einen anderen: Ebene liegt auf Ebene, Zapfen und Bohrung teilen die Achse; hält auch nach Maßänderung. Mehrere Paare: platzieren "Zapfen" F3 an F12 F1 an F6
+převezme změny otevřených dílů, které jsou v dílu vložené jako tělesa (vložit "Díl" v otevřeném dílu); samo se nikdy neaktualizuje	übernimmt Änderungen geöffneter Teile, die hier als Körper eingefügt sind (einfügen "Teil" im geöffneten Teil); nie automatisch
+sestava: vloží díl z otevřené záložky jako komponentu (vazby textem: sestava vazba …, viz níže); „jako "K48"“ = přezdívka instance – odkaz ve vazbách místo #k, ve stromu v [ ], kusovník ji nepoužívá · otevřená sestava se vloží jako podsestava (kopie) · v otevřeném dílu: vloží otevřený díl nebo normálii (vložit "šroub M8x30") jako další těleso	Baugruppe: fügt ein Teil aus einer geöffneten Registerkarte als Komponente ein (Verknüpfungen per Text: baugruppe verknüpfung …, siehe unten); „als "K48"“ = Instanz-Alias – Verweis in Verknüpfungen statt #k, im Baum in [ ], die Stückliste verwendet ihn nicht · eine offene Baugruppe wird als Unterbaugruppe eingefügt (Kopie) · im geöffneten Teil: fügt ein geöffnetes Teil oder Normteil (einfügen "schraube M8x30") als weiteren Körper ein
+Tvar se tělesa nedotýká, takže nic neodebere.	Die Form berührt den Körper nicht und entfernt daher nichts.
+Zapustit do tělesa	In den Körper versenken
+Posune tvar doprostřed vrchu dílu a do poloviny ho zapustí.	Verschiebt die Form in die Mitte der Teiloberseite und versenkt sie zur Hälfte.
+Celé těleso leží uvnitř tvaru, takže průnik nic neořízne.	Der ganze Körper liegt in der Form, der Schnitt entfernt daher nichts.
+Tvar leží celý uvnitř tělesa, takže nic nepřidá.	Die Form liegt ganz im Körper und fügt daher nichts hinzu.
+Posadit na vrch	Oben aufsetzen
+Posune tvar na vrch dílu, doprostřed.	Verschiebt die Form in die Mitte der Teiloberseite.

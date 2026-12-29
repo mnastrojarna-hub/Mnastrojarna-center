@@ -21,7 +21,7 @@ import { HARDNESS_UNITS, HEAT_STEP_KINDS, SHAPE_HINTS, SURFACE_STEP_KINDS, TREAT
  * projde normalizeExtracted, takže volající dostane úplný a uklizený objekt.
  *
  * TESTOVACÍ HÁČEK: když je nastavena proměnná prostředí AI_FAKE_CAPTURE na cestu
- * k JSON souboru (např. src/lib/jobs/__fixtures__/capture/objednavka-strojmetal.json),
+ * k JSON souboru (např. src/lib/jobs/__fixtures__/capture/objednavka-fiktometal.json),
  * API se nevolá a vrátí se normalizovaný obsah souboru — E2E testy tak běží bez
  * Claude API klíče. V produkci proměnnou NENASTAVOVAT.
  */

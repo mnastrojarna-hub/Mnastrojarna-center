@@ -1,4 +1,4 @@
-// E2E 26 (Pošta E, zpětná vazba 30. 10. — „U Víta Volného nejde v poště nastavení prokliknout"):
+// E2E 26 (Pošta E, zpětná vazba 30. 10. — „U Víta Vzorného nejde v poště nastavení prokliknout"):
 //  - obchodník (ne super admin) otevře Pošta → Nastavení pošty → Schránka a SÁM si nastaví schránku:
 //    e-mail, heslo, příchozí IMAP (server, port, šifrování), odchozí SMTP (server, port, šifrování),
 //    Otestovat připojení (příjem + odesílání), uložit — bez odchodu z Pošty,
@@ -25,7 +25,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const BOX = "vit26@nastrojarstvi.test";
 const BOX_PASS = "Vit26-Heslo-1";
 const TAG = `E2E26-${Date.now()}`;
-const USER = { email: `${TAG.toLowerCase()}-vit@local.test`, password: "Vit26-Prihlaseni-1!", name: "Vít Volný (E2E 26)" };
+const USER = { email: `${TAG.toLowerCase()}-vit@local.test`, password: "Vit26-Prihlaseni-1!", name: "Vít Vzorný (E2E 26)" };
 
 const browser = await launch();
 const errors = [];
@@ -169,7 +169,7 @@ await T("živá pošta: nová zpráva se v otevřené Poště objeví sama (bez 
   await page.getByTestId("mail-updated").filter({ hasText: /Aktualizováno/ }).waitFor({ timeout: 45_000 });
   const subject = `Živě ${TAG}`;
   await new Promise((r) => setTimeout(r, 1000));
-  await addMsg({ subject, body: "Přišlo samo, nikdo neklikl.", from: "Jan Dvořák <dvorak@strojmetal.test>" });
+  await addMsg({ subject, body: "Přišlo samo, nikdo neklikl.", from: "Jan Dvořák <dvorak@fiktometal.test>" });
   const t0 = Date.now();
   await rowOf(page, subject).waitFor({ timeout: 80_000 });
   const ms = Date.now() - t0;
@@ -234,10 +234,10 @@ await T("Přijmout a odeslat: zpráva z K odeslání (dřív neodešla — špat
   await page.close();
 });
 
-await T("vlákna a hlavní akce: dvě „Poptávka Brisk“ = dvě vlákna; poptávka → Vytvořit nabídku (editor nabídky), faktura → Zapsat fakturu dodavatele, oprava kategorie přepne tlačítko", async (context) => {
+await T("vlákna a hlavní akce: dvě „Poptávka Mustr“ = dvě vlákna; poptávka → Vytvořit nabídku (editor nabídky), faktura → Zapsat fakturu dodavatele, oprava kategorie přepne tlačítko", async (context) => {
   sql(`update mailboxes set config = jsonb_set(config, '{imap_password}', to_jsonb('${BOX_PASS}'::text)) where email = '${BOX}'`);
-  const S = `Poptávka Brisk ${TAG}`;
-  const from = "Nákup Brisk <nakup@brisk.test>";
+  const S = `Poptávka Mustr ${TAG}`;
+  const from = "Nákup Mustr <nakup@mustr.test>";
   const a1 = await addMsg({ subject: S, body: "Dobrý den, poptáváme 50 ks pouzder dle výkresu BR-100, termín do konce měsíce.", from });
   await addMsg({ subject: `Re: ${S}`, body: "Upřesnění: materiál 11SMnPb30.", from, inReplyTo: a1.messageId, references: a1.messageId });
   await addMsg({ subject: S, body: "Dobrý den, nová poptávka: 200 ks čepů dle výkresu BR-555.", from });
@@ -251,8 +251,8 @@ await T("vlákna a hlavní akce: dvě „Poptávka Brisk“ = dvě vlákna; popt
   await page.waitForLoadState("networkidle");
   await page.getByTestId("btn-send-receive").click();
   await page.getByTestId("sync-msg").filter({ hasText: /Přijato \d+/ }).waitFor({ timeout: 90_000 });
-  await page.getByTestId("mail-search").fill(`Brisk ${TAG}`);
-  await eventually(async () => (await page.getByTestId("thread-row").filter({ hasText: S }).count()) === 2, "dvě vlákna „Poptávka Brisk“ (stejný předmět, jiná poptávka)", 20_000);
+  await page.getByTestId("mail-search").fill(`Mustr ${TAG}`);
+  await eventually(async () => (await page.getByTestId("thread-row").filter({ hasText: S }).count()) === 2, "dvě vlákna „Poptávka Mustr“ (stejný předmět, jiná poptávka)", 20_000);
   const counts = await page.getByTestId("thread-row").filter({ hasText: S }).evaluateAll((els) => els.map((e) => e.querySelector('[aria-label$="zpráv"]')?.textContent ?? "1"));
   expect(counts.sort().join(",") === "1,2", `odpověď s hlavičkami ve vlákně první poptávky (${counts})`);
   // rychlá akce v řádku: Vytvořit nabídku
@@ -306,7 +306,7 @@ await T("vlákna a hlavní akce: dvě „Poptávka Brisk“ = dvě vlákna; popt
 });
 
 await T("výkres zákazníka v odpovědi dodavateli: neanonymizovaný se zablokuje s hláškou, „Odeslat bez tohoto výkresu“ odešle zbytek", async (context) => {
-  const S = `Poptávka Brisk ${TAG}`;
+  const S = `Poptávka Mustr ${TAG}`;
   const jobId = sql(`select order_id from emails where subject = '${S}' and body_text like '%BR-555%' and order_id is not null limit 1`);
   expect(Boolean(jobId), "zakázka z poptávky (předchozí krok)");
   const fname = `vykres-BR-555-${TAG}.pdf`;
@@ -316,7 +316,7 @@ await T("výkres zákazníka v odpovědi dodavateli: neanonymizovaný se zabloku
   await loginAs(page);
   await page.goto(`${BASE}/inbox`);
   await page.waitForLoadState("networkidle");
-  await page.getByTestId("mail-search").fill(`Brisk ${TAG}`);
+  await page.getByTestId("mail-search").fill(`Mustr ${TAG}`);
   const row = page.getByTestId("thread-row").filter({ hasText: S }).filter({ has: page.getByTestId("row-job-chip") }).first();
   await row.waitFor({ timeout: 20_000 });
   await row.locator("button").first().click();

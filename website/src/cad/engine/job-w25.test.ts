@@ -66,7 +66,7 @@ describe("zakázka – rozbor řádku (cs/en/de)", () => {
 });
 
 describe("zakázka v běhu – pravidla, deník, uložení a znovuotevření", () => {
-  it("začít vrátí pravidla, otisk a text kapitol; deník přežije .mncad; stav a konec", async () => {
+  it("začít vrátí pravidla, otisk a text kapitol; deník přežije .mcad; stav a konec", async () => {
     const ws = new MemoryWorkspace();
     const r = await runReport(ws, 'nový díl "Deska"\nzakázka začít model "Zkouška"\nkvádr 40 20 5', hostOf());
     expect(r.ok).toBe(true);
@@ -93,12 +93,12 @@ describe("zakázka v běhu – pravidla, deník, uložení a znovuotevření", (
     // uložení a znovuotevření
     const { json } = projectJson(ws.present());
     const ws2 = new MemoryWorkspace();
-    const r2 = await runReport(ws2, 'otevřít "zkouska.mncad"\nzakázka stav', hostOf({ "zkouska.mncad": json }));
+    const r2 = await runReport(ws2, 'otevřít "zkouska.mcad"\nzakázka stav', hostOf({ "zkouska.mcad": json }));
     expect(r2.counts.errors).toBe(0);
     const j2 = jobOf(ws2.present())!;
     expect(j2.id).toBe(job.id);
     expect(j2.journal.slice(1, 3).map((e) => e.cmd)).toEqual(['zakázka začít model "Zkouška"', "kvádr 40 20 5"]);
-    expect(j2.journal.slice(3).map((e) => e.cmd)).toEqual(['otevřít "zkouska.mncad"', "zakázka stav"]);
+    expect(j2.journal.slice(3).map((e) => e.cmd)).toEqual(['otevřít "zkouska.mcad"', "zakázka stav"]);
     const st = formatRun(r2);
     expect(st).toContain(`zakázka ${job.id}`);
     expect(st).toMatch(/verdikty: příkaz ok · těleso \w+ · původ undetermined/);
@@ -144,7 +144,7 @@ describe("zakázka v běhu – pravidla, deník, uložení a znovuotevření", (
     const short = formatRun(r, { protocol: "short" });
     grammarOk(short);
     expect(short).toMatch(/\nJ job=none [^\n]*cmd=fail/);
-    expect(short).toMatch(/\nP [^\n]*neobcházej[^\n]*mncad report/);
+    expect(short).toMatch(/\nP [^\n]*neobcházej[^\n]*mcad report/);
     const adv = short.split("\n").filter((l) => l.startsWith("? "));
     expect(adv.length).toBeGreaterThan(0);
     for (const l of adv) expect(l).toMatch(/^\? [a-z0-9.-]+ \S.* → \S/);

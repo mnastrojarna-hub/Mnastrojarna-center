@@ -17,8 +17,8 @@ import { todayIso } from "./mapping";
 
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
 const JOB = "d0000000-0000-0000-0000-000000000004"; // Z-2026-104, objednávka, zákazník se splatností 45 dní
-const HRUBY = "d4000000-0000-0000-0000-000000000001";
-const TEPKAL = "d4000000-0000-0000-0000-000000000002";
+const CVICNY = "d4000000-0000-0000-0000-000000000001";
+const TEPVZOR = "d4000000-0000-0000-0000-000000000002";
 const COAT = "d4000000-0000-0000-0000-000000000003";
 
 const perms = vi.hoisted(() => ({ deny: new Set<string>() }));
@@ -155,7 +155,7 @@ describe.skipIf(!ENABLED)("akce výroby ↔ lokální Supabase (E2E)", () => {
 
   it("postup ze šablony + vložená operace; souhrn v zakázce, stav se nemění", async () => {
     const t = await a.applyOperationTemplate(JOB, "soustruzeny", {
-      soustruzeni: HRUBY, tepelne_zpracovani: TEPKAL, brouseni: "u_nas", povrchova_uprava: COAT,
+      soustruzeni: CVICNY, tepelne_zpracovani: TEPVZOR, brouseni: "u_nas", povrchova_uprava: COAT,
     });
     expect(t.ok, t.error).toBe(true);
     expect(t.ids).toHaveLength(4);
@@ -169,12 +169,12 @@ describe.skipIf(!ENABLED)("akce výroby ↔ lokální Supabase (E2E)", () => {
     expect(rows.map((r) => [r.kind, r.position])).toEqual([
       ["soustruzeni", 0], ["tepelne_zpracovani", 1], ["brouseni", 2], ["kontrola", 3], ["povrchova_uprava", 4],
     ]);
-    expect(rows[0]).toMatchObject({ supplier_id: HRUBY, in_house: false, status: "ceka", created_by: "156c7996-b488-4c53-a3f5-e51dd004f4ad" });
+    expect(rows[0]).toMatchObject({ supplier_id: CVICNY, in_house: false, status: "ceka", created_by: "156c7996-b488-4c53-a3f5-e51dd004f4ad" });
     expect(rows[2]).toMatchObject({ in_house: true, supplier_id: null });
 
     const j = await job();
     expect(j).toMatchObject({
-      status: "objednavka", production_step: "soustruzeni", production_location: "Kovoobrábění Hrubý s.r.o.",
+      status: "objednavka", production_step: "soustruzeni", production_location: "Kovoobrábění Cvičný s.r.o.",
       production_done: 0, production_total: 5, production_problem: false,
     });
 
@@ -184,7 +184,7 @@ describe.skipIf(!ENABLED)("akce výroby ↔ lokální Supabase (E2E)", () => {
     expect((await a.addJobOperations("00000000-0000-0000-0000-000000000000", [{ kind: "jine" }])).error).toBe("Zakázka nenalezena.");
 
     const view = await data.getJobOperations(JOB);
-    expect(view.map((o) => o.location)).toEqual(["Kovoobrábění Hrubý s.r.o.", "TepKal s.r.o.", "U nás", "U nás", "CoatTech CZ"]);
+    expect(view.map((o) => o.location)).toEqual(["Kovoobrábění Cvičný s.r.o.", "TepVzor s.r.o.", "U nás", "U nás", "CoatFikt CZ"]);
     expect(view[3]).toMatchObject({ label: "Kontrola / měření", overdue: true, createdBy: { name: "Petr Obchodník" } });
   }, 60_000);
 
@@ -192,14 +192,14 @@ describe.skipIf(!ENABLED)("akce výroby ↔ lokální Supabase (E2E)", () => {
     const s1 = await a.advanceJobOperation(ids.sou);
     expect(s1).toMatchObject({ ok: true, status: "probiha" });
     expect((await op(ids.sou)).started_at).toBeTruthy();
-    expect(await job()).toMatchObject({ status: "ve_vyrobe", production_step: "soustruzeni", production_location: "Kovoobrábění Hrubý s.r.o." });
+    expect(await job()).toMatchObject({ status: "ve_vyrobe", production_step: "soustruzeni", production_location: "Kovoobrábění Cvičný s.r.o." });
     expect((await job()).production_started_at).toBeTruthy();
 
     const s2 = await a.advanceJobOperation(ids.sou);
     expect(s2).toMatchObject({ ok: true, status: "hotovo" });
     expect(s2.nextId).toBeUndefined(); // kalení je u jiné firmy → čeká na převoz
     expect((await op(ids.tep)).status).toBe("ceka");
-    expect(await job()).toMatchObject({ production_step: "tepelne_zpracovani", production_location: "TepKal s.r.o.", production_done: 1 });
+    expect(await job()).toMatchObject({ production_step: "tepelne_zpracovani", production_location: "TepVzor s.r.o.", production_done: 1 });
     expect((await a.advanceJobOperation(ids.sou)).error).toBe("Operace je už hotová.");
 
     const st = await a.setJobOperationStatus(ids.tep, "probiha", "odvezeno do kalírny");
@@ -324,12 +324,12 @@ describe.skipIf(!ENABLED)("akce výroby ↔ lokální Supabase (E2E)", () => {
   it("historie zakázky: výroba, stavy, bez částek", async () => {
     const ev = await events();
     const text = ev.map((e) => e.message).join("\n");
-    expect(text).toContain("Postup výroby ze šablony „Soustružený díl — kalený a broušený\": Soustružení (Kovoobrábění Hrubý s.r.o.), Tepelné zpracování (TepKal s.r.o.), Broušení (U nás), Povrchová úprava (CoatTech CZ)");
+    expect(text).toContain("Postup výroby ze šablony „Soustružený díl — kalený a broušený\": Soustružení (Kovoobrábění Cvičný s.r.o.), Tepelné zpracování (TepVzor s.r.o.), Broušení (U nás), Povrchová úprava (CoatFikt CZ)");
     expect(text).toContain("Přidána operace: Kontrola / měření (U nás)");
-    expect(text).toContain("Výroba: Soustružení (Kovoobrábění Hrubý s.r.o.) → Probíhá");
-    expect(text).toContain("Výroba: Tepelné zpracování (TepKal s.r.o.) → Probíhá — odvezeno do kalírny");
+    expect(text).toContain("Výroba: Soustružení (Kovoobrábění Cvičný s.r.o.) → Probíhá");
+    expect(text).toContain("Výroba: Tepelné zpracování (TepVzor s.r.o.) → Probíhá — odvezeno do kalírny");
     expect(text).toContain("Výroba: Broušení (U nás) → Probíhá — navazuje automaticky");
-    expect(text).toContain("Výroba: Povrchová úprava (CoatTech CZ) — kdo: Galvanika Novák, termín 30. 11. 2026, poznámka");
+    expect(text).toContain("Výroba: Povrchová úprava (CoatFikt CZ) — kdo: Galvanika Novák, termín 30. 11. 2026, poznámka");
     expect(text).toContain("Stav: Objednávka → Ve výrobě — výroba začala");
     expect(text).toContain("Potvrzený dodací list vrácen (22. 10. 2026)");
     expect(text).toContain("Stav: Ve výrobě → Dodáno zákazníkovi — potvrzený dodací list");

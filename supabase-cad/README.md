@@ -1,4 +1,4 @@
-# Samostatná databáze hlášení MNCADu
+# Samostatná databáze hlášení MCADu
 
 Příjem hlášení běží v CAD projektu s referencí `qoquknfrhhahlmwznvff`. Migrace z této složky se nasazuje samostatně. Workflow **Supabase Deploy** v kořeni repozitáře obsluhuje CRM.
 
@@ -12,7 +12,7 @@ Pro ověření práv a chování v testovací databázi použijte [regresi pří
 
 ## Úzké čtení fronty čtecím tokenem (vlna 25)
 
-Týdenní úloha „MNCAD noční oprava hlášení (čt → pá)“ (každý čtvrtek v noci, 23:17 Praha; do 19. 12. 2026 pátek dopoledne; Claude Code v cloudu; záložně Codex) čte frontu a posouvá stav hlášení **bez tajného (service) klíče a bez hesla
+Týdenní úloha „MCAD noční oprava hlášení (čt → pá)“ (každý čtvrtek v noci, 23:17 Praha; do 19. 12. 2026 pátek dopoledne; Claude Code v cloudu; záložně Codex) čte frontu a posouvá stav hlášení **bez tajného (service) klíče a bez hesla
 k databázi**. Stačí veřejný (publishable) klíč projektu a čtecí token v hlavičce `x-cad-reader-token`. V databázi je jen
 SHA-256 otisk tokenu. Token neumí nic jiného než číst frontu (`cad_agent_report_queue_token`) a posouvat stav hlášení
 dopředu `new → triaged → resolved | dismissed` (`cad_agent_set_report_status_token`).
@@ -57,6 +57,31 @@ a založte nový podle kroků 2–4.
 Regresní zkouška: [test čtecího tokenu](tests/test_cad_agent_report_reader_token.sql) (po obou migracích, v transakci,
 s rollbackem). Ověřeno na PostgreSQL 16 se syntetickými rolemi `anon`, `authenticated`, `service_role`.
 
+## Cloudová mezipaměť velkých sestav (vlna 26, C1)
+
+**Zapnuto 26. 12. 2026.** [Migrace](migrations/20261226120000_cad_cloud_cache.sql) založí soukromé úložiště `cad-cloud` a pět funkcí `cad_cloud_*`.
+Server drží jen zašifrované soubory s náhodnými názvy, jejich velikost a dobu platnosti. Klíč, názvy, čísla výkresů ani otisky
+dílů nikdy nedostane. Stačí tarif zdarma.
+
+Postup pro majitele (jednou):
+
+1. V SQL Editoru projektu `qoquknfrhhahlmwznvff` (tarif Free) spusťte celou migraci a po ní opravu
+   [20261226190000](migrations/20261226190000_cad_cloud_read_operation.sql) (bez ní nejde stáhnout). První migrace sama zapne rozšíření `pg_cron` a `pg_net`
+   a naplánuje úklid každých 10 minut.
+2. Ověřte `select public.cad_cloud_status();` → `{"ok": true, …}`. `reason: cleanup` znamená, že úklid vypršelých
+   sestav přes 6 hodin neběží; server pak nic nového nepřijme.
+3. V `website/src/cad/w26cloud/config.ts` je `CLOUD_READY = true`; sestavení s `NEXT_PUBLIC_CAD_CLOUD=off` cloud vypne.
+
+Pevné stropy (tabulka `cad_cloud_private.settings`): celkem 500 MB, sestava 40 MB, soubor 8 MB, 300 sestav, nejvýš 30 dní,
+100 uložení za den (20 z jednoho zařízení), 100 otevření z jednoho zařízení za den, 2 GB stahování za měsíc. Free má 1 GB a 5 GB
+na celou organizaci, zbytek je rezerva. Po dosažení stropu server uložení odmítne a sestava zůstane jen v počítači.
+
+Vypnutí hned a bez nasazení webu: `update cad_cloud_private.settings set enabled = false;` (uložené sestavy se dál samy mažou).
+Smazat vše: `update cad_cloud_private.sets set expires_at = now();` – soubory zmizí při nejbližších úklidech.
+
+Zkouška proti místní Supabase v Dockeru (skutečné Storage API, PostgREST, pg_cron): `CLOUD_DIR=/tmp/cad-cloud
+supabase-cad/tests/cloud/stack.sh up` a `node supabase-cad/tests/cloud/test.mjs`.
+
 ## Kvóty příjmu podle zdroje, otisku a verze (vlna 25, kolo 2)
 
 [Migrace kvót](migrations/20261211150000_cad_agent_report_quota.sql) se spouští po obou předchozích. Nahrazuje jedinou
@@ -73,3 +98,11 @@ Páteční úloha vidí opakování přes `cad_agent_report_repeats_token` (čte
 přes `psql` volá `cad_agent_report_repeats` (role `cad_agent_report_reader`). Regresní zkouška: [test kvót](tests/test_cad_agent_report_quota.sql) (po všech třech
 migracích, v transakci, s rollbackem; ověřeno na PostgreSQL 16). Útočník s mnoha adresami dál může vyčerpat společnou mez
 5 000 – proti tomu by pomohla až captcha nebo podpis klienta (mimo tento krok).
+
+## Vzdálený MCP server (vlna 27)
+
+Funkce `functions/mcad-mcp` běží bez databáze a bez tajných klíčů. Zapnutí krok za krokem: [MCP-NASAZENI.md](MCP-NASAZENI.md).
+
+## Tarify firem (vlna 28)
+
+Firmy, výzvy k platbě, párování plateb a blokování. Zapnutí krok za krokem: [TARIFY-NASAZENI.md](TARIFY-NASAZENI.md).

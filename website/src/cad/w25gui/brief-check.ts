@@ -28,6 +28,7 @@ import { briefFacts, briefNumbers } from "../w25a21/brief-facts";
 import { inSet, roleSet } from "../w25a21/brief-derive";
 import { parseAmendLine } from "../w25a21j/brief-amend";
 import type { GeomFinding } from "../w25a21/brief-geom";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type BriefCmd = { op: "brief"; text: string; /** kolo 13 (a21j): `zadání doplnit "…"` – doplněk zadání (w25a21j/brief-amend.ts) */ amend?: true };
 
@@ -51,7 +52,8 @@ export function parseBriefLine(line: string): BriefCmd | null {
 export function briefOfLine(line: string): string | null {
   try {
     return parseBriefLine(line)?.text ?? null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "brief-check.briefOfLine");
     return null;
   }
 }
@@ -97,7 +99,8 @@ export async function journalDims(lines: readonly string[], o: { /** díry kontr
     let ops: ReturnType<typeof parseAgentText>["ops"];
     try {
       ops = parseAgentText(line).ops;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "brief-check.journalDims");
       continue;
     }
     if (!ops.some((op) => MODEL_KINDS.has(op.k))) continue;
@@ -172,7 +175,7 @@ export function briefVerdict(i: { briefs: readonly string[]; sourceNums: readonl
   const units = brief ? briefFacts(i.briefs).units : undefined;
   const list = (xs: BriefFinding[]) => xs.slice(0, 12).map((x) => (x.where === "model" ? tr("{0} (model)", x.label) : x.label)).join(", ") + (xs.length > 12 ? tr(" a další {0}", xs.length - 12) : "");
   if (!brief && !source) {
-    open.push(tr('K POTVRZENÍ (A21): zadání nezapsáno – MNCAD nemá s čím porovnat rozměry; zapiš zadání uživatele doslova: zadání "…" a předat znovu'));
+    open.push(tr('K POTVRZENÍ (A21): zadání nezapsáno – MCAD nemá s čím porovnat rozměry; zapiš zadání uživatele doslova: zadání "…" a předat znovu'));
     return { brief, source, discretion, added, mismatch, pending: Math.max(1, added.length), open };
   }
   if (mismatch.length) open.push(tr("NESHODA (A21): výslovně zadaný rozměr má model jinak: {0} – oprav model podle zadání (upravit prvek ve stromu), nebo zapiš záměrnou změnu (kóta aN změna \"…\")", mismatch.slice(0, 8).join("; ") + (mismatch.length > 8 ? tr(" a další {0}", mismatch.length - 8) : "")));

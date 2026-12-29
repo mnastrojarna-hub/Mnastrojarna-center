@@ -1,7 +1,7 @@
 // E2E: směr a osa u prvků rozšíření (parametry „direction“ / „axis“), skryté starší duplicitní prvky a směr vyhození
 // ve formařských nástrojích zadaný vektorem nebo odkazem.
 // Spuštění (server na :3100 nebo E2E_BASE): node e2e/cad-ext-forms.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -19,10 +19,10 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 8000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = async () => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }); await p.waitForTimeout(250); };
-  const status = () => p.evaluate(() => window.mncad.status());
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = async () => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }); await p.waitForTimeout(250); };
+  const status = () => p.evaluate(() => window.mcad.status());
   const vol = async () => { const m = (await status()).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
   /** čeká, až objem odpovídá (přepočet po změně formuláře běží asynchronně) */
   const volBecomes = async (want, tol = 0.01, ms = 60000) => { const t0 = Date.now(); let v = NaN; while (Date.now() - t0 < ms) { v = await vol(); if (Math.abs(v - want) < tol) return v; await p.waitForTimeout(400); } return v; };
@@ -33,11 +33,11 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const param = (key) => p.locator(`[data-ext-param="${key}"]`).first();
   /** vybere entitu přes popisky (F/E) stejnou cestou jako myš; `test(title)` vybere vhodnou */
   const pickHint = async (kind, test) => {
-    await p.evaluate(() => window.mncad.hints(true)); await p.waitForTimeout(900);
-    const hints = await p.evaluate(() => window.mncad.hints());
+    await p.evaluate(() => window.mcad.hints(true)); await p.waitForTimeout(900);
+    const hints = await p.evaluate(() => window.mcad.hints());
     const h = hints.find((x) => x.kind === kind && test(x.title));
-    await p.evaluate((id) => id && window.mncad.clickHint(id), h && h.id); await p.waitForTimeout(700);
-    await p.evaluate(() => window.mncad.hints(false));
+    await p.evaluate((id) => id && window.mcad.clickHint(id), h && h.id); await p.waitForTimeout(700);
+    await p.evaluate(() => window.mcad.hints(false));
     return h;
   };
   const openFeature = async (name) => {
@@ -104,7 +104,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   // ── 4. starší dokument s osou „X“ (dřívější zápis) se postaví stejně a formulář ukáže osu X ──
   const old = await doc();
   old.features[old.features.length - 1].data.axis = 'X';
-  await p.evaluate((d) => window.mncad.setDocument(d), old); await idle();
+  await p.evaluate((d) => window.mcad.setDocument(d), old); await idle();
   v = await volBecomes(VH);
   ok(Math.abs(v - VH) < 0.01 && (await noErrors()), `dokument s dřívějším "axis": "X" se postaví stejně: ${v} cm³`);
   await openFeature(f.name);
@@ -115,7 +115,8 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   // ── 5. starší duplicitní prvky: nejsou na pásu karet ani v paletě, uložený dokument i příkaz prvek fungují ──
   const LEGACY = ['Proměnné zaoblení', 'Plné zaoblení', 'Sražení D1×D2 / D×úhel', 'Pole podél křivky', 'Výplňové pole', 'Díry v bodech'];
   await p.getByRole('button', { name: 'Tvorba', exact: true }).click(); await p.waitForTimeout(400);
-  const ribbonText = await p.evaluate(() => { const r = document.querySelector('[data-ribbon]'); return [...r.querySelectorAll('*')].map((e) => `${e.getAttribute('title') || ''} ${e.getAttribute('aria-label') || ''} ${e.children.length ? '' : e.textContent}`).join('\n'); });
+  // vlna 26 (UI26-07): varianty skupin jsou v rozbalovacích nabídkách – projdou se i ty
+  const ribbonText = await p.evaluate(async () => { const r = document.querySelector('[data-ribbon]'); const all = [...r.querySelectorAll('*')]; for (const o of r.querySelectorAll('[data-variants-open]')) { o.click(); await new Promise((d) => setTimeout(d, 80)); all.push(...document.querySelectorAll('[data-cad-menu] *')); await window.__ribClose(); } return all.map((e) => `${e.getAttribute('title') || ''} ${e.getAttribute('aria-label') || ''} ${e.children.length ? '' : e.textContent}`).join('\n'); });
   ok(LEGACY.every((l) => !ribbonText.includes(l)) && /Zaoblení řetězce/.test(ribbonText), 'karta Tvorba: žádný ze 6 starších prvků, „Zaoblení řetězce“ zůstává');
   await p.keyboard.press('Control+k'); await p.waitForTimeout(500);
   const palInput = p.locator('input[placeholder]').last();
@@ -131,7 +132,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const lf = legacyDoc.features.find((x) => x.type === 'ext' && x.ext === 'adv.varFillet');
   ok(!!lf && lf.data.edges.length === 4, 'prvek má 4 svislé hrany: ' + JSON.stringify(lf && lf.data.edges));
   await run('nový díl Načtený'); await idle();
-  await p.evaluate((d) => window.mncad.setDocument(d), legacyDoc); await idle();
+  await p.evaluate((d) => window.mcad.setDocument(d), legacyDoc); await idle();
   v = await vol();
   ok(v < V0 - 0.01 && v > V0 - 1 && (await noErrors()), `uložený dokument se starším prvkem (Proměnné zaoblení) se postaví: ${v} cm³ < 32`);
   await p.getByText(lf.name, { exact: true }).first().click(); await p.waitForTimeout(800);

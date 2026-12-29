@@ -6,6 +6,7 @@
  * Postup: křivky → úseky (úsečka / oblouk) → rozdělení v průsečících → rovinný graf → stěny (obcházení s nejostřejší
  * levotočivou zatáčkou) → stěna s nejmenší plochou obsahující bod; ostrovy = vnější obrysy ostatních komponent uvnitř.
  */
+import { loopsMatch } from "../../w26pohyb/hatch-links";
 import { tr } from "../../i18n";
 import { cIntersect, cPoint, cRange, type Curve } from "../curves";
 import { angleOf, bulgeOf, circle3, dist, normA, TAU, type Box } from "../geom";
@@ -114,9 +115,10 @@ export type BoundaryResult = { loops: Loop[]; ids: string[] };
  *
  * Výpočet je místní: řeší se jen entity, jejichž obálka zasahuje do okna kolem bodu, a okno se zvětšuje (×4), dokud
  * nalezená oblast neleží celá uvnitř okna (pak ji žádná entita mimo okno nemůže rozdělit ani v ní být ostrovem) nebo
- * okno nepokryje celý výkres. Čas výběru tak závisí na okolí bodu, ne na velikosti výkresu.
+ * okno nepokryje celý výkres. Čas výběru tak závisí na okolí bodu, ne na velikosti výkresu. `max` = víc entit v okně se
+ * už neřeší (vrátí null) – pro automatiku, na kterou uživatel nemá čekat.
  */
-export function boundaryAt(model: DraftModel, list: readonly DraftEntity[], p: Vec2, islands = true): BoundaryResult | null {
+export function boundaryAt(model: DraftModel, list: readonly DraftEntity[], p: Vec2, islands = true, max = Infinity): BoundaryResult | null {
   const ctx: KindCtx = { model };
   const ents: DraftEntity[] = [];
   const boxes: (Box | null)[] = [];
@@ -141,6 +143,7 @@ export function boundaryAt(model: DraftModel, list: readonly DraftEntity[], p: V
     const w: Box = { x0: p[0] - half, y0: p[1] - half, x1: p[0] + half, y1: p[1] + half };
     const covers = w.x0 <= all.x0 && w.y0 <= all.y0 && w.x1 >= all.x1 && w.y1 >= all.y1;
     const sub2 = covers ? ents : ents.filter((_, i) => !boxes[i] || (boxes[i]!.x0 <= w.x1 && boxes[i]!.x1 >= w.x0 && boxes[i]!.y0 <= w.y1 && boxes[i]!.y1 >= w.y0));
+    if (sub2.length > max) return null;
     const r = sub2.length ? solve(sub2, ctx, p, islands, all) : null;
     if (covers) return r;
     if (r) {
@@ -417,8 +420,17 @@ export function syncAssocHatches(prev: DraftModel, next: DraftModel, changed?: r
     if (!ids?.length) return e;
     const src = ids.map((id) => now.get(id));
     if (src.some((s) => !s) || src.every((s, i) => before.get(ids[i]) === s)) return e;
+    // N21-05: přepočet jen u šrafy, která ke své hranici opravdu patřila (kopie z dřívější verze odkazuje na originál)
+    const was = before.get(e.id) as DHatch | undefined;
+    const old = ids.map((id) => before.get(id));
+    if (was?.type === "hatch" && old.every((x) => x)) {
+      const l0 = assocLoops(was, old as DraftEntity[], prev);
+      if (l0 && !loopsMatch(l0, was.loops)) return e;
+    }
     const loops = assocLoops(e as DHatch, src as DraftEntity[], next);
     if (!loops) return e;
+    // nově vložená šrafa nese vlastní smyčky; rozdíl = cizí hranice
+    if (!was && !loopsMatch(loops, (e as DHatch).loops)) return e;
     hit = true;
     return { ...e, loops } as DraftEntity;
   });

@@ -2,9 +2,9 @@
  * Vlna 25 kolo 3 (A10 / A22 / A13): DOPORUČENÁ cesta agenta při čistě nativní práci dá štítek NATIVNÍ, hlavičku J
  * origin=native verified=1 a `předat` HOTOVO – na každé cestě:
  *
- *  1. CLI `mncad start` → `mncad run … --open <zakázka>.mncad` → `mncad run … --resume session.mncad-ws` (skutečný svazek CLI);
- *  2. MCP stdio (`mncad mcp`): start → run → run → export (skutečný svazek, JSON-RPC po řádcích);
- *  3. engine jako `window.mncad.run` / konzole v prohlížeči: `zakázka začít` nad úvodní záložkou, příkazy v dalších bězích.
+ *  1. CLI `mcad start` → `mcad run … --open <zakázka>.mcad` → `mcad run … --resume session.mcad-ws` (skutečný svazek CLI);
+ *  2. MCP stdio (`mcad mcp`): start → run → run → export (skutečný svazek, JSON-RPC po řádcích);
+ *  3. engine jako `window.mcad.run` / konzole v prohlížeči: `zakázka začít` nad úvodní záložkou, příkazy v dalších bězích.
  *
  * Kolo 2: deník zakázky začaté mimo skript neobsahoval založení dokumentu – přehrání v čisté relaci nenašlo dokument
  * „<název>“ a poctivá práce dostala NEOVĚŘENO / BLOKOVÁNO (příčina a oprava: cad/job-genesis.ts). Negativní kontrola na každé
@@ -36,21 +36,21 @@ export const RUN2 = ["díra 8 skrz v 20 20", "výkres z modelu", "předat"].join
 let tmp: string;
 let cli: string;
 beforeAll(async () => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-w25c-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-w25c-")));
   const build = (await import(/* @vite-ignore */ pathToFileURL(path.join(WEB, "scripts", "cad-cli-build.mjs")).href)) as { bundle(o: { outFile: string }): Promise<unknown> };
   fs.mkdirSync(path.join(tmp, "dist"));
-  cli = path.join(tmp, "dist", "mncad.mjs");
+  cli = path.join(tmp, "dist", "mcad.mjs");
   await build.bundle({ outFile: cli });
 }, 180_000);
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 /** prostředí agenta: svazek, jádro a písma z repozitáře, hlášení vypnutá (testy nikdy neposílají nic do sítě) */
 const env = (): NodeJS.ProcessEnv => {
-  const e: NodeJS.ProcessEnv = { ...process.env, MNCAD_WASM: WASM, MNCAD_FONTS: FONTS, MNCAD_REPORT: "0", MNCAD_REPORT_URL: "http://127.0.0.1:9/", MNCAD_LANG: "cs", HOME: path.join(tmp, "home") }; // kolo 9 (msg): klíč pečeti zakázky (~/.mncad/job-key) jen v dočasném domově
+  const e: NodeJS.ProcessEnv = { ...process.env, MCAD_WASM: WASM, MCAD_FONTS: FONTS, MCAD_REPORT: "0", MCAD_REPORT_URL: "http://127.0.0.1:9/", MCAD_LANG: "cs", HOME: path.join(tmp, "home") }; // kolo 9 (msg): klíč pečeti zakázky (~/.mcad/job-key) jen v dočasném domově
   for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR"]) delete e[k];
   return e;
 };
-const mncad = (cwd: string, ...args: string[]) => {
+const mcad = (cwd: string, ...args: string[]) => {
   const r = spawnSync(process.execPath, [cli, ...args], { cwd, env: env(), encoding: "utf8", timeout: 240_000 });
   return { code: r.status, out: r.stdout, err: r.stderr };
 };
@@ -66,64 +66,64 @@ const stepsIn = (dir: string) => fs.readdirSync(dir).filter((f) => f.endsWith(".
 /** syntetický „hotový“ STEP jiného původu (pro negativní kontrolu importu): nativní kvádr bez zakázky */
 function foreignStep(dir: string): string {
   fs.writeFileSync(path.join(dir, "tvar.txt"), "kvádr 80 50 10\nexport step jako cizi\n");
-  const r = mncad(dir, "run", "tvar.txt", "--out", "gen", "--formats", "none");
+  const r = mcad(dir, "run", "tvar.txt", "--out", "gen", "--formats", "none");
   expect(r.code, r.out + r.err).toBe(0);
   fs.copyFileSync(path.join(dir, "gen", "cizi.step"), path.join(dir, "cizi.step"));
   return "cizi.step";
 }
 
 describe("doporučená cesta agenta → NATIVNÍ + verified=1 + předat HOTOVO (kolo 3)", () => {
-  it("CLI: mncad start → run --open → run --resume; jeden STEP na export; mncad overit = native; import → S IMPORTEM", () => {
+  it("CLI: mcad start → run --open → run --resume; jeden STEP na export; mcad overit = native; import → S IMPORTEM", () => {
     const p = project("cli");
-    const st = mncad(p, "start", "model", "Deska", "--out", "mncad-out");
+    const st = mcad(p, "start", "model", "Deska", "--out", "mcad-out");
     expect(st.code, st.err).toBe(0);
-    expect(st.out).toMatch(/Pokračuj: mncad run skript\.txt --open "mncad-out\/Deska\.mncad" --out "mncad-out"/);
+    expect(st.out).toMatch(/Pokračuj: mcad run skript\.txt --open "mcad-out\/Deska\.mcad" --out "mcad-out"/);
     fs.writeFileSync(path.join(p, "a.txt"), RUN1 + "\n");
     fs.writeFileSync(path.join(p, "b.txt"), RUN2.replace("předat", "export step\npředat") + "\n");
-    // přesně podle výpisu `mncad start`
-    const r1 = mncad(p, "run", "a.txt", "--open", "mncad-out/Deska.mncad", "--out", "mncad-out");
+    // přesně podle výpisu `mcad start`
+    const r1 = mcad(p, "run", "a.txt", "--open", "mcad-out/Deska.mcad", "--out", "mcad-out");
     expect(r1.code, r1.out).toBe(0);
-    expect(jLine(r1.out)).toMatch(/^J job=Z\d{8}-\w{4} verified=1 open=0 missing=0 cmd=ok solid=valid origin=native export=none /); // kolo 9 (msg): běh zapsal jen .mncad – uložený projekt není výrobní výstup
-    const r2 = mncad(p, "run", "b.txt", "--resume", "mncad-out/session.mncad-ws", "--out", "mncad-out");
+    expect(jLine(r1.out)).toMatch(/^J job=Z\d{8}-\w{4} verified=1 open=0 missing=0 cmd=ok solid=valid origin=native export=none /); // kolo 9 (msg): běh zapsal jen .mcad – uložený projekt není výrobní výstup
+    const r2 = mcad(p, "run", "b.txt", "--resume", "mcad-out/session.mcad-ws", "--out", "mcad-out");
     expect(r2.code, r2.out).toBe(0);
     expect(handover(r2.out)?.slice(1)).toEqual(["hotovo", "native"]);
     expect(jLine(r2.out)).toMatch(/^J job=Z\d{8}-\w{4} verified=1 open=0 missing=0 cmd=ok solid=valid origin=native export=ok /);
     // `export step` + závěr běhu = jeden STEP této revize (kolo 2: „X.step“ a „X (2).step“)
     const f2 = r2.out.match(/^F step "[^"]+"/gm) ?? [];
     expect(f2).toHaveLength(1);
-    const out = path.join(p, "mncad-out");
+    const out = path.join(p, "mcad-out");
     const steps = stepsIn(out);
-    // vlna 25 kolo 4 (ux): běh 1 je mezikrok zakázky (ℹ out.job-interim – jen .mncad), STEP vydá až běh 2 (export step + předat)
+    // vlna 25 kolo 4 (ux): běh 1 je mezikrok zakázky (ℹ out.job-interim – jen .mcad), STEP vydá až běh 2 (export step + předat)
     expect(r1.out).toMatch(/out\.job-interim|mezikrok zakázky/);
     expect(steps).toHaveLength(1);
     for (const s of steps) expect(stepOriginOf(new Uint8Array(fs.readFileSync(path.join(out, s))))?.kind).toBe("native");
-    // ověření u příjemce: poslední STEP + poslední .mncad (deník) – NATIVNÍ, kód 0
+    // ověření u příjemce: poslední STEP + poslední .mcad (deník) – NATIVNÍ, kód 0
     const lastStep = /^F step "([^"]+)"/m.exec(r2.out)![1];
-    const lastDoc = /^F mncad "([^"]+)"/m.exec(r2.out)![1];
-    const ov = mncad(p, "overit", path.join("mncad-out", lastStep), path.join("mncad-out", lastDoc));
+    const lastDoc = /^F mcad "([^"]+)"/m.exec(r2.out)![1];
+    const ov = mcad(p, "overit", path.join("mcad-out", lastStep), path.join("mcad-out", lastDoc));
     expect(ov.code, ov.out).toBe(0);
     expect(ov.out).toMatch(/verdict=native .* mismatch=0/);
 
     // negativní kontrola: tatáž cesta, ale model z importu hotového tělesa
     const n = project("cli-import");
     const foreign = foreignStep(n);
-    expect(mncad(n, "start", "model", "Deska", "--out", "mncad-out").code).toBe(0);
-    // vlna 25 kolo 7 (qr): předání BLOKOVÁNO = závěr běhu STEP nevydá (jen .mncad, ℹ out.handover-blocked) – štítek původu
+    expect(mcad(n, "start", "model", "Deska", "--out", "mcad-out").code).toBe(0);
+    // vlna 25 kolo 7 (qr): předání BLOKOVÁNO = závěr běhu STEP nevydá (jen .mcad, ℹ out.handover-blocked) – štítek původu
     // se ověří na STEP z výslovného `export step` ve skriptu
     fs.writeFileSync(path.join(n, "c.txt"), `otevřít "${foreign}"\ndíra 8 skrz v 20 20\nexport step\npředat\n`);
-    const ri = mncad(n, "run", "c.txt", "--open", "mncad-out/Deska.mncad", "--out", "mncad-out");
+    const ri = mcad(n, "run", "c.txt", "--open", "mcad-out/Deska.mcad", "--out", "mcad-out");
     expect(handover(ri.out)?.[1]).not.toBe("hotovo");
     expect(jLine(ri.out)).toMatch(/origin=imported/);
     expect(jLine(ri.out)).toMatch(/verified=0/);
     if (handover(ri.out)?.[1] === "blokovano") expect(ri.out).toMatch(/out\.handover-blocked|předání BLOKOVÁNO – ze závěru běhu/);
-    const is = stepsIn(path.join(n, "mncad-out"));
+    const is = stepsIn(path.join(n, "mcad-out"));
     expect(is.length).toBeGreaterThan(0);
-    for (const s of is) expect(stepOriginOf(new Uint8Array(fs.readFileSync(path.join(n, "mncad-out", s))))?.kind).toBe("imported");
+    for (const s of is) expect(stepOriginOf(new Uint8Array(fs.readFileSync(path.join(n, "mcad-out", s))))?.kind).toBe("imported");
   }, 600_000);
 
   it("MCP stdio: start → run → run → export: NATIVNÍ, předat HOTOVO, J verified=1; import → S IMPORTEM", async () => {
     const mcp = async (dir: string, calls: { name: string; arguments: Record<string, unknown> }[]) => {
-      const ch = spawn(process.execPath, [cli, "mcp", "--out", "mncad-out"], { cwd: dir, env: env(), stdio: ["pipe", "pipe", "pipe"] });
+      const ch = spawn(process.execPath, [cli, "mcp", "--out", "mcad-out"], { cwd: dir, env: env(), stdio: ["pipe", "pipe", "pipe"] });
       let buf = "";
       const waiting = new Map<number, (m: { result?: { content: { text: string }[]; isError?: boolean } }) => void>();
       ch.stdout.setEncoding("utf8");
@@ -145,7 +145,7 @@ describe("doporučená cesta agenta → NATIVNÍ + verified=1 + předat HOTOVO (
           ch.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
         });
       const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
-      expect(JSON.stringify(init)).toContain("MNCAD");
+      expect(JSON.stringify(init)).toContain("MCAD");
       const texts: string[] = [];
       for (const c of calls) {
         const r = await rpc("tools/call", c);
@@ -167,9 +167,9 @@ describe("doporučená cesta agenta → NATIVNÍ + verified=1 + předat HOTOVO (
     expect(handover(run2)?.slice(1)).toEqual(["hotovo", "native"]);
     expect(jLine(run2)).toMatch(/^J job=Z\d{8}-\w{4} verified=1 open=0 missing=0 cmd=ok solid=valid origin=native /);
     expect(jLine(exp)).toMatch(/verified=1 .*origin=native export=ok /);
-    const steps = stepsIn(path.join(p, "mncad-out"));
+    const steps = stepsIn(path.join(p, "mcad-out"));
     expect(steps).toHaveLength(1);
-    expect(stepOriginOf(new Uint8Array(fs.readFileSync(path.join(p, "mncad-out", steps[0]))))?.kind).toBe("native");
+    expect(stepOriginOf(new Uint8Array(fs.readFileSync(path.join(p, "mcad-out", steps[0]))))?.kind).toBe("native");
 
     const n = project("mcp-import");
     const foreign = foreignStep(n);
@@ -182,7 +182,7 @@ describe("doporučená cesta agenta → NATIVNÍ + verified=1 + předat HOTOVO (
   }, 600_000);
 });
 
-describe("window.mncad.run / konzole (engine runReport): zakázka začít nad úvodní záložkou, práce v dalších bězích", async () => {
+describe("window.mcad.run / konzole (engine runReport): zakázka začít nad úvodní záložkou, práce v dalších bězích", async () => {
   setHostAssets({ font: async (name) => new Uint8Array(fs.readFileSync(path.join(FONTS, name))).buffer });
   const { inProcessTransport } = await import("../kernel-inprocess");
   const kernel = makeKernelClient(inProcessTransport({ locateFile: (file) => (file.endsWith(".wasm") ? WASM : file) }));

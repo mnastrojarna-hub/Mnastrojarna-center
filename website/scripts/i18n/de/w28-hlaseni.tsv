@@ -1,0 +1,5 @@
+ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MCADu na webu se odešlou samy; napiš člověku jejich počet	ℹ das Projekt enthält {0} nicht gesendete Fehlermeldungen – sie werden nach dem Öffnen in MCAD im Web von selbst gesendet; nennen Sie der Person die Anzahl
+Z projektu se odesílá {0} neodeslaných hlášení chyb, {1} čeká na připojení a odejde samo.	{0} nicht gesendete Fehlermeldungen aus dem Projekt werden gesendet, {1} warten auf eine Verbindung und gehen von selbst.
+Z projektu se automaticky odeslala neodeslaná hlášení chyb: {0}. Děkujeme.	Nicht gesendete Fehlermeldungen aus dem Projekt wurden automatisch gesendet: {0}. Vielen Dank.
+MCAD se zastavil kvůli chybě programu.	MCAD wurde wegen eines Programmfehlers angehalten.
+Chyba se nahlásila sama. Po novém načtení nabídneme poslední uloženou práci.	Der Fehler hat sich selbst gemeldet. Nach dem Neuladen bieten wir Ihre zuletzt gespeicherte Arbeit an.

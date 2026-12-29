@@ -1,0 +1,57 @@
+  pokračuji: hotovo už {0} z {1}	  Fortsetzung: {0} von {1} bereits fertig
+ – archiv je poškozený	 – das Archiv ist beschädigt
+, nepovedlo se {0}	, fehlgeschlagen: {0}
+Balík projektu je větší než 4 GB – vyberte méně položek nebo formátů.	Das Projektpaket ist größer als 4 GB – wählen Sie weniger Elemente oder Formate.
+Balík projektu má víc než 65 535 souborů – vyberte méně položek nebo formátů.	Das Projektpaket hat mehr als 65.535 Dateien – wählen Sie weniger Elemente oder Formate.
+celý projekt, souborů {0}{1}	ganzes Projekt, Dateien: {0}{1}
+Celý projekt…	Ganzes Projekt…
+Číslo	Nummer
+export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mcad,pdf,dxf,dwg,csv] ["soubor"]	exportieren ganzes projekt [liste] [nur zeichnungen|teile|baugruppen|"Name"|#3|#5-#9 …] [formate step,stl,mcad,pdf,dxf,dwg,csv] ["Datei"]
+export celý projekt: nečekané slovo „{0}“ – {1}	exportieren ganzes projekt: unerwartetes Wort „{0}“ – {1}
+export celý projekt: neznámý formát „{0}“ – {1}	exportieren ganzes projekt: unbekanntes Format „{0}“ – {1}
+export celý projekt: výběru neodpovídá žádný soubor – změňte výběr nebo formáty	exportieren ganzes projekt: keine Datei passt zur Auswahl – ändern Sie Auswahl oder Formate
+export celý projekt: za „jen“ chybí, co vybrat – {0}	exportieren ganzes projekt: nach „nur“ fehlt die Auswahl – {0}
+Exportovat celý projekt	Ganzes Projekt exportieren
+Exportovat ZIP	ZIP exportieren
+Exportuji…	Export läuft…
+Hledat název nebo číslo	Name oder Nummer suchen
+Hotovo: {0}	Fertig: {0}
+kontrola ZIP: znovu přečteno souborů {0}{1}	ZIP-Prüfung: Dateien erneut gelesen: {0}{1}
+listů {0}	Blätter: {0}
+Nic neodpovídá hledání.	Keine Treffer für die Suche.
+Podle čísla	Nach Nummer
+Podle data změny	Nach Änderungsdatum
+Podle druhu	Nach Art
+Podle názvu	Nach Name
+Podle stromu	Nach Baum
+Projekt .mcad	.mcad-Projekt
+Řadit podle	Sortieren nach
+sestava, díly a výkresy v jednom ZIPu – vyberete položky a formáty	Baugruppe, Teile und Zeichnungen in einer ZIP-Datei – Sie wählen Elemente und Formate
+sestava, podsestavy, díly a jejich výkresy v jednom ZIPu se složkami podle podsestav a se soupisem (výchozí STEP, PDF, kusovník CSV); „seznam“ vypíše projekt s čísly; výběr: jen výkresy | díly | sestavy | "Název" (i s větví) | #3 | #5-#9; formáty step, stl, mcad, pdf, dxf, dwg, csv; položka, která se nepovede, ostatní nezastaví; přerušený export pokračuje týmž příkazem	Baugruppe, Unterbaugruppen, Teile und ihre Zeichnungen in einer ZIP-Datei mit Ordnern nach Unterbaugruppen und Inhaltsliste (Standard STEP, PDF, Stückliste CSV); „liste“ zeigt das Projekt mit Nummern; Auswahl: nur zeichnungen | teile | baugruppen | "Name" (mit ganzem Zweig) | #3 | #5-#9; Formate step, stl, mcad, pdf, dxf, dwg, csv; ein fehlgeschlagenes Element hält die anderen nicht auf; ein unterbrochener Export wird mit demselben Befehl fortgesetzt
+soubor nevznikl	die Datei wurde nicht erstellt
+soupis projektu	Projektliste
+soupis projektu: položek {0}	Projektliste: {0} Elemente
+starší než model	älter als das Modell
+výkres je starší než model – před vydáním ho přepočítejte	die Zeichnung ist älter als das Modell – vor der Freigabe neu berechnen
+Zastaveno, hotovo {0} z {1}. Hotové soubory zůstaly připravené.	Angehalten, {0} von {1} fertig. Die fertigen Dateien bleiben bereit.
+Zobrazit nebo skrýt v seznamu	In der Liste ein- oder ausblenden
+Zrušit export	Export abbrechen
+„{0}“ v projektu není – vypište ho: export celý projekt seznam	„{0}“ ist nicht im Projekt – auflisten mit: export ganzes projekt liste
+{0} (v položce {1})	{0} (in Element {1})
+{0}. Nic se neodeslalo – upravte texty, nebo sdílení potvrďte slovem „souhlasím“.	{0}. Es wurde nichts gesendet – ändern Sie die Texte oder bestätigen Sie mit dem Wort „bestätigt“.
+Položka #{0} v soupisu projektu není (položek {1})	Element #{0} ist nicht in der Projektliste (Elemente: {1})
+celý projekt	ganzes Projekt
+Co se pošle:	Was gesendet wird:
+Není vybráno nic ke sdílení.	Es ist nichts zum Teilen ausgewählt.
+S výkresem se pošle i model dílu: {0}	Mit der Zeichnung wird auch das Teilemodell gesendet: {0}
+sdílet [model|výkres] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9] [dní N|bez omezení] [heslo X] [od "Jméno"]	freigeben [modell|zeichnung] [nur zeichnungen|teile|baugruppen|"Name"|#3|#5-#9] [tage N|unbegrenzt] [passwort X] [von "Name"]
+sdílet: za „{0}“ chybí, co sdílet (výkresy, díly, sestavy, "Název", #číslo) – {1}	freigeben: nach „{0}“ fehlt, was geteilt wird (zeichnungen, teile, baugruppen, "Name", #nummer) – {1}
+Sestava „{0}“ i její výkres se pošlou bez: {1}	Baugruppe „{0}“ und ihre Zeichnung werden gesendet ohne: {1}
+Sestava „{0}“ se pošle bez: {1}	Baugruppe „{0}“ wird gesendet ohne: {1}
+Skupina {0}	Gruppe {0}
+Texty vybraných položek zmiňují i nevybrané: {0}	Texte der ausgewählten Elemente erwähnen auch nicht ausgewählte: {0}
+Vím o tom, přesto poslat	Ich weiß das, trotzdem senden
+Výběr z projektu	Auswahl aus dem Projekt
+Vyberte aspoň jednu položku.	Wählen Sie mindestens ein Element.
+Živě se posílá vždy celý projekt, výběr jde jen odkazem.	Live wird immer das ganze Projekt gesendet; eine Auswahl geht nur per Link.
+souměrně s okótovanou plochou	symmetrisch zur bemaßten Fläche

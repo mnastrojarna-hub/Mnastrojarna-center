@@ -12,6 +12,7 @@ import { cad } from "@/cad/client";
 import { hasPicks, mergePicks, picksKey } from "@/cad/pick-fields";
 import type { CadDoc, Feature } from "@/cad/types";
 import { docBefore } from "./entity-multi-pick";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 const ids = new WeakMap<object, number>();
 let seq = 0;
@@ -51,7 +52,7 @@ export function usePickSigs(doc: CadDoc, activeId: string | null, update: (fn: (
             return { ...d, features: d.features.map((x) => (x === cur ? next : x)) };
           });
         },
-        () => undefined, // zrušený výpočet / chyba jádra: výběr zůstane bez otisku (stavba jako dřív)
+        (bug0) => quiet(bug0, "use-pick-sigs.t", undefined), // zrušený výpočet / chyba jádra: výběr zůstane bez otisku (stavba jako dřív)
       );
     }, 120);
     return () => {

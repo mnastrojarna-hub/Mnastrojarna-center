@@ -1,8 +1,8 @@
 // Vlna 24, kolo 3, stopa p (R12 / R13 – překreslení 1 : 1: soupis předlohy, kontrolní výkres, protokol, brána exportu) – GUI
-// a cesta window.mncad:
+// a cesta window.mcad:
 //  K2-2a/3/4/7  agent: neutrální DXF (deska 120×80, Ø20 H7, 4× Ø8) → předloha soupis → model s Ø18 (záměrná NESHODA) →
 //               předloha kontrolní výkres → předloha protokol: ⚠ pracovní – neověřeno, ≠ P5 Ø20 NESHODA, CHYBÍ tolerance;
-//               výrobní list agenta: window.mncad.exportDrawing odmítne (drawing.ref-unverified).
+//               výrobní list agenta: window.mcad.exportDrawing odmítne (drawing.ref-unverified).
 //  K2-5         panel „Kontrola podle předlohy“: stav PRACOVNÍ – NEOVĚŘENO, řádky se stavem, filtr neshod, klik na řádek
 //               přepne na kontrolní výkres a vybere kótu, obrázek předlohy (výkres) s místy položek.
 //  K2-2b, K2-6  člověk, fotografie: Připojit předlohu… (PNG), ruční položka z nabídky, klik do obrázku = místo, kontrolní
@@ -37,13 +37,13 @@ function png(w, h) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 }).catch(() => {});
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
-  const exportPdf = () => p.evaluate(async () => { try { const r = await window.mncad.exportDrawing('pdf'); return { ok: true, name: r.name, warnings: r.warnings || [] }; } catch (e) { return { ok: false, msg: String(e && e.message || e) }; } });
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 }).catch(() => {});
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
+  const exportPdf = () => p.evaluate(async () => { try { const r = await window.mcad.exportDrawing('pdf'); return { ok: true, name: r.name, warnings: r.warnings || [] }; } catch (e) { return { ok: false, msg: String(e && e.message || e) }; } });
   const panel = () => p.locator('[data-ref-panel]').first();
 
   // ── agent: neutrální DXF → soupis → model (Ø18 místo Ø20) → kontrolní výkres → protokol ──

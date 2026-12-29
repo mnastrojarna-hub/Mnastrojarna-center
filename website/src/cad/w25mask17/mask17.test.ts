@@ -2,8 +2,8 @@
  * Vlna 25 kolo 17b (mask) – ROZHODNUTÍ MAJITELE 19. 12. 2026: text hlášení zůstává tak, jak ho uživatel / agent napsal.
  * Jména, firmy, adresy, označení dílů a výkresů ani technický text se NEMASKUJÍ; maskují se jen tajemství (tokeny, hesla,
  * tajné části odkazu) a přímé kontakty (e-maily, telefony, domovská složka uživatele).
- * Cesty: `nahlásit "…"` ve skriptu (CLI / konzole / window.mncad – candidatesFromRun), `mncad report "…"`, nástroj MCP
- * `nahlasit`, `mncad report --input`, věta R24 / A21 / gate / pád (redactSentence) a ruční formulář (redactSecrets).
+ * Cesty: `nahlásit "…"` ve skriptu (CLI / konzole / window.mcad – candidatesFromRun), `mcad report "…"`, nástroj MCP
+ * `nahlasit`, `mcad report --input`, věta R24 / A21 / gate / pád (redactSentence) a ruční formulář (redactSecrets).
  * Příjem je jen místní server 127.0.0.1 nebo podvržený fetch – nikdy skutečný Supabase.
  */
 import fs from "node:fs";
@@ -125,14 +125,14 @@ afterAll(() => new Promise<void>((r) => server.close(() => r())));
 let dir: string;
 beforeEach(() => {
   got = [];
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-mask17-"));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-mask17-"));
 });
 afterEach(() => {
   vi.unstubAllGlobals();
   fs.rmSync(dir, { recursive: true, force: true });
 });
-const env = () => ({ NODE_ENV: "test", MNCAD_REPORT_URL: url });
-const io = (): Io => ({ stdout: () => undefined, stderr: () => undefined, readStdin: async () => "", cwd: dir, env: env(), entry: pathToFileURL(path.join(dir, "mncad.mjs")).href });
+const env = () => ({ NODE_ENV: "test", MCAD_REPORT_URL: url });
+const io = (): Io => ({ stdout: () => undefined, stderr: () => undefined, readStdin: async () => "", cwd: dir, env: env(), entry: pathToFileURL(path.join(dir, "mcad.mjs")).href });
 const all = (r: CadIssueRequest) => [r.p_report.operation, r.p_report.expected, r.p_report.actual].join(" | ");
 
 function frictionRun(texts: string[], docs: string[] = []): RunReport {
@@ -145,7 +145,7 @@ function frictionRun(texts: string[], docs: string[] = []): RunReport {
 }
 
 describe("VER16-HL-A: všechny cesty volného textu do hlášení", () => {
-  it("nahlásit \"…\" ve skriptu (CLI, konzole, window.mncad): text beze změny, jen tajemství a kontakty pryč", () => {
+  it("nahlásit \"…\" ve skriptu (CLI, konzole, window.mcad): text beze změny, jen tajemství a kontakty pryč", () => {
     const texts = [...TECH_SENTENCES.slice(0, 40).map((c) => c.text), ...KEEP_CASES.map((c) => c.text), ...MIXED_CASES.map((c) => c.text)];
     const want = [...TECH_SENTENCES.slice(0, 40).map((c) => c.text), ...KEEP_CASES.map((c) => c.text), ...MIXED_CASES.map((c) => c.expect)];
     const cands = candidatesFromRun(frictionRun(texts, ["Konzola Alfa"]), { script: "kvádr 10 10 10", path: "cli", source: "cli", version: "1.0.0" } as Parameters<typeof candidatesFromRun>[1]);
@@ -157,7 +157,7 @@ describe("VER16-HL-A: všechny cesty volného textu do hlášení", () => {
     expect(named[0].report.expected).toBe("díl Konzola Alfa se neuložil");
   });
 
-  it("mncad report \"…\" (doklad ověřovatele v1-expected) i nástroj MCP nahlasit: text beze změny, tajemství a kontakty pryč", async () => {
+  it("mcad report \"…\" (doklad ověřovatele v1-expected) i nástroj MCP nahlasit: text beze změny, tajemství a kontakty pryč", async () => {
     const v1 = [
       "Ing. Petra Dvořáková z firmy Strojírna Kovo s.r.o., tel. +420 603 123 456, IČ 12345678 chce výkres 4711-02 do pátku",
       "pošli to na petra.dvorakova@kovo.cz nebo www.kovo.cz/zakazky?id=99 a ulice Dlouhá 12, Brno",
@@ -184,7 +184,7 @@ describe("VER16-HL-A: všechny cesty volného textu do hlášení", () => {
     got.forEach((r, i) => expect(r.p_report.expected).toBe(mcp[i][1]));
   });
 
-  it("mncad report --input: hotové hlášení agenta se očistí před odesláním (podvržený fetch, žádná síť)", async () => {
+  it("mcad report --input: hotové hlášení agenta se očistí před odesláním (podvržený fetch, žádná síť)", async () => {
     const sentBodies: CadIssueRequest[] = [];
     vi.stubGlobal("fetch", async (_u: string, init: { body: string }) => {
       const b = JSON.parse(init.body) as CadIssueRequest;

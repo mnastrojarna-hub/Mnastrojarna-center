@@ -6,7 +6,7 @@
 //                       kóta patní kružnice nástrojem Kóta (klávesa D, Ø průměr, klik na oblouk patní kružnice, umístění, Enter)
 //                       není chyba: bez ✗ / ⚠, kontrola kót dál úplná, bez duplicit.
 // Spuštění: E2E_BASE=http://localhost:3795 node e2e/cad-w24r10-v.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -26,11 +26,11 @@ const KOLO = ['nový díl "Kolo N1"', 'kolo čelní m 3 z 30 b 25 díra 30 pero 
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e && e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
   /** klepnutí myší doprostřed prvku (skutečný pohyb a klik kurzoru) */
   const mclick = async (loc) => {
@@ -139,7 +139,7 @@ const KOLO = ['nový díl "Kolo N1"', 'kolo čelní m 3 z 30 b 25 díra 30 pero 
     // (Esc bez nástroje by výkres zavřel – nástroj se zapíná rovnou klávesou D)
     await p.locator('[data-sheet]').first().hover({ position: { x: 20, y: 20 } }).catch(() => {});
     await p.keyboard.press('d'); await p.waitForTimeout(300);
-    if (!(await p.locator('[data-circ-kind]').isVisible().catch(() => false))) await mclick(p.locator('[data-drawing-workspace] aside button', { hasText: /^Kóta$/ }).first()).catch(() => {});
+    if (!(await p.locator('[data-circ-kind]').isVisible().catch(() => false))) await mclick(p.locator('[data-drawing-workspace] [data-ann-tool="dim"]').first()).catch(() => {});
     await p.waitForTimeout(200);
     ok(await p.locator('[data-circ-kind]').isVisible().catch(() => false), 'PATNI: nástroj Kóta zapnut (přepínač Kružnice Auto / Ø / R)');
     const dia = p.locator('[data-circ-kind] button', { hasText: 'Ø průměr' }).first();

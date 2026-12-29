@@ -2,9 +2,9 @@
 // hřídel z příkladu A návodu pro AI → „výkres A3 …“ → „kótovat“ → „výkres stav“ (očekávané kóty, žádné duplicity,
 // Kontrola kót bez chybějících) → list: texty se nepřekrývají (obdélníky textů SVG v prohlížeči), svislé kóty zdola nahoru;
 // deska z příkladu C: popis díry se značkou hloubky (↧ jako čáry), tolerance, export PDF; volba Chytré kóty / řetězově /
-// od základny a tlačítko Přegenerovat kóty; window.mncad.drawingStatus().
+// od základny a tlačítko Přegenerovat kóty; window.mcad.drawingStatus().
 // Spuštění: E2E_BASE=http://localhost:3208 node e2e/cad-drawing-smart.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-smart').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -29,8 +29,8 @@ const example = (guide, title) => {
   p.on('dialog', (d) => d.accept());
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 }); await start(p);
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const guide = await p.evaluate(() => window.mncad.guide());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const guide = await p.evaluate(() => window.mcad.guide());
   const sheetTexts = () => p.evaluate(() => [...document.querySelectorAll('[data-sheet] > div svg text')].map((t) => t.textContent));
   const waitSheet = () => p.waitForFunction(() => /Rozměry v mm/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 240000 });
   /** obdélníky textů listu (mm listu) mimo razítko a dvojice, které se překrývají */
@@ -104,9 +104,9 @@ const example = (guide, title) => {
   const log2 = await run(C);
   fs.writeFileSync(S + 'smart-plate-log.txt', log2);
   ok(!/^✗/m.test(log2) && /Duplicity: žádné/.test(log2) && /Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/.test(log2), 'příklad C: bez chyb, bez duplicit, Kontrola kót bez chybějících' + ((/^✗.*$/m.exec(log2) || [''])[0] ? ' – ' + (/^✗.*$/m.exec(log2) || [''])[0] : ''));
-  const st = await p.evaluate(() => window.mncad.drawingStatus());
+  const st = await p.evaluate(() => window.mcad.drawingStatus());
   // vlna 24 (stopa t): třída závitu v popisu díry („M8-6H“), tolerance s mezerou („90 ±0,05“)
-  ok(/4× M8-6H ↧10 \/ Ø6,8 ↧14/.test(st) && /2× Ø8,5 skrz/.test(st) && /90 ±0,05/.test(st), 'window.mncad.drawingStatus(): popis díry se značkou hloubky ↧ a tolerance 90 ±0,05');
+  ok(/4× M8-6H ↧10 \/ Ø6,8 ↧14/.test(st) && /2× Ø8,5 skrz/.test(st) && /90 ±0,05/.test(st), 'window.mcad.drawingStatus(): popis díry se značkou hloubky ↧ a tolerance 90 ±0,05');
   await waitSheet();
   await p.waitForFunction(() => [...document.querySelectorAll('[data-sheet] > div svg text')].some((t) => t.textContent === '4× M8-6H'), null, { timeout: 120000 }).catch(() => {});
   t = await sheetTexts();

@@ -16,7 +16,7 @@ const { DrawingDock } = await import("./pricing-drawing");
 
 const job: PricingJob = {
   id: "j1", number: "Z-2026-101", title: "Příruby", stage: "poptavka", priority: "stredni",
-  customerName: "Strojmetal a.s.", customerNumber: null, customerInquiryNumber: null, customerRequiredDate: null,
+  customerName: "Fiktometal a.s.", customerNumber: null, customerInquiryNumber: null, customerRequiredDate: null,
   dueDate: null, maxToleratedDate: null, supplierPromisedDate: null, owner: null, pricedBy: null,
   currency: "CZK", value: null, aiFilled: false,
   items: [

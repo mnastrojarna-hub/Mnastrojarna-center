@@ -3,6 +3,7 @@ import { vaultGet, vaultRemove, vaultSet } from "./vault";
 import { emptyDoc, type CadDoc } from "./types";
 /** Uživatelské nastavení CAD – uložené v prohlížeči (localStorage), s exportem/importem JSON. */
 import type { DisplayMode, MouseScheme } from "@/components/cad/viewport";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type Settings = {
   /** revize výchozích hodnot (migrace uložených nastavení) */
@@ -30,6 +31,8 @@ export type Settings = {
   confirmDelete: boolean;
   /** mikronávody u ikon pásu karet (bublina: co příkaz dělá, kdy ho použít, co vybrat, postup) */
   microTips: boolean;
+  /** velikost ikon pásu a nabídek (UI26-02): 48 px (výchozí) / 60 / 76 px */
+  iconSize?: "normal" | "large" | "huge";
   // jednotky
   units: "mm" | "inch";
   decimals: 1 | 2 | 3 | 4;
@@ -59,8 +62,17 @@ export type Settings = {
   /** pojmenované šablony hlavičky s logem (vlna 22, bod 22j – cad/title-templates.ts) a výchozí pro nové listy (název) */
   titleTemplates?: import("./title-templates").TitleTemplateRec[];
   titleTemplateDefault?: string;
+  /** uložené styly kót (w27vykres/dim-look.ts) a výchozí pro nové listy (název) */
+  dimLooks?: import("./w27vykres/dim-look").DimLookRec[];
+  dimLookDefault?: string;
   /** výkres se po změně modelu přepočítá sám (vlna 24, R15); vypnuto = nad listem výrazný pruh „Přepočítat výkres“ */
   autoRecompute?: boolean;
+  /** R26: zastaralé soubory (STEP, PDF, DXF) se po uložení nebo po chvíli klidu přepíšou samy (nezadáno = zapnuto) */
+  familyAuto?: boolean;
+  /** R26-05: změna dílu v jeho kartě se do sestavy převezme sama, jakmile se na ni přejde (nezadáno = vypnuto, jen nabídne) */
+  familyParts?: boolean;
+  /** vlna 26 (AU26-11): kontrola vyrobitelnosti – zvolená technologie a vlastní meze (jen odlišné od výchozích) */
+  dfm?: { tech?: import("./w26vyroba/dfm-types").DfmTech | "auto"; limits?: Partial<import("./w26vyroba/dfm-types").DfmLimits> };
   // zkratky (příkaz → klávesa)
   shortcuts: Record<string, string>;
 };
@@ -207,9 +219,9 @@ export function sketchShortcutAction(shortcuts: Record<string, string> | null | 
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  rev: 5,
+  rev: 6,
   display: "shadedEdges",
-  bg: "blue",
+  bg: "auto",
   ortho: false,
   showGrid: false,
   askWhereToSave: true,
@@ -284,6 +296,11 @@ function readStored(): Settings | null {
         if (!s.edges?.trim()) s.edges = DEFAULT_SETTINGS.edges;
         s.rev = 5;
       }
+      // rev 6 (vlna 26, UI26-04): výchozí pozadí 3D okna se řídí motivem; modrošedá uložená jen jako dřívější výchozí se převede
+      if (s.rev < 6) {
+        if (s.bg === "blue") s.bg = "auto";
+        s.rev = 6;
+      }
       return { ...DEFAULT_SETTINGS, ...s, gridStep: cleanGridStep(s.gridStep), shortcuts: withDefaultShortcuts(s.shortcuts) };
     }
     const legacy = localStorage.getItem(LEGACY);
@@ -291,7 +308,8 @@ function readStored(): Settings | null {
       const s = JSON.parse(legacy) as Partial<Settings>;
       return { ...DEFAULT_SETTINGS, ...s, shortcuts: withDefaultShortcuts(s.shortcuts) };
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "settings.readStored");
     /* poškozená data */
   }
   return null;
@@ -312,7 +330,8 @@ export function saveSettings(s: Settings) {
   current = s;
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "settings.saveSettings");
     /* soukromý režim */
   }
 }
@@ -399,7 +418,8 @@ export async function loadRecent(): Promise<RecentDoc[]> {
   try {
     const t = await vaultGet(RECENT);
     return t ? (JSON.parse(t) as RecentDoc[]) : [];
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "settings.loadRecent");
     return [];
   }
 }
@@ -418,7 +438,8 @@ export async function pushRecent(r: RecentDoc, limit = 12) {
     const next = list.filter((x) => x.id !== r.id);
     next.unshift({ ...r, thumb: r.thumb ?? prev?.thumb });
     await writeRecent(next, limit);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "settings.pushRecent");
     /* ignore */
   }
 }
@@ -438,7 +459,8 @@ export async function trimRecent(limit: number): Promise<number> {
     const list = await loadRecent();
     if (list.length > recentLimitOf(limit)) await writeRecent(list, limit);
     return Math.min(list.length, recentLimitOf(limit));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "settings.trimRecent");
     return 0;
   }
 }
@@ -447,7 +469,8 @@ export async function removeRecent(id: string) {
   try {
     await vaultSet(RECENT, JSON.stringify((await loadRecent()).filter((x) => x.id !== id)));
     vaultRemove(`mn-cad-doc-${id}`);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "settings.removeRecent");
     /* ignore */
   }
 }
@@ -504,5 +527,5 @@ export function reservedShortcut(id: string, combo: string): string | null {
 
 /** QA3-U55: nastavení doplněné o šablony hlavičky z úložiště (ukládají se mimo stav aplikace – panel Razítko). */
 export function withStoredTemplates(s: Settings, stored: Settings = loadSettings()): Settings {
-  return { ...s, titleTemplates: stored.titleTemplates ?? s.titleTemplates, titleTemplateDefault: stored.titleTemplates ? stored.titleTemplateDefault : s.titleTemplateDefault };
+  return { ...s, titleTemplates: stored.titleTemplates ?? s.titleTemplates, titleTemplateDefault: stored.titleTemplates ? stored.titleTemplateDefault : s.titleTemplateDefault, dimLooks: stored.dimLooks ?? s.dimLooks, dimLookDefault: stored.dimLooks ? stored.dimLookDefault : s.dimLookDefault };
 }

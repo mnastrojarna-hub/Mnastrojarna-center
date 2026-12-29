@@ -208,7 +208,11 @@ describe("ruční kóty, úpravy a mazání", () => {
 
 describe("překryv textů a posun značky", () => {
   it("kóta přes jinou kótu → varování s radou; značka posun=\"dx dy\" (mm listu, y nahoru)", async () => {
-    const { doc, log } = await run(plateDoc(), "výkres kóta vodorovně pohled přední -50 0 50 0 odsazení 12\nvýkres značka drsnost Ra 1,6 na Ø40");
+    // kóta 100 podruhé = nahradí vygenerovanou (vlna 27); hodnota se cizímu textu vyhne sama – překryv jen ručním posunem
+    const twin = await run(plateDoc(), "výkres kóta vodorovně pohled přední -50 0 50 0 odsazení 12");
+    expect(twin.log).toMatch(/nahrazuje vygenerovanou kótu/);
+    expect(twin.log).not.toMatch(/překrývá/);
+    const { doc, log } = await run(plateDoc(), "výkres kóta vodorovně pohled přední -30 0 50 0 odsazení 12\nvýkres upravit a5 posun-textu=-10\nvýkres značka drsnost Ra 1,6 na Ø40");
     expect(log).toMatch(/! text kóty se překrývá s „100“ – změňte odsazení: výkres upravit a5 odsazení=…/);
     const far = await run(doc, "výkres kóta vodorovně pohled přední -50 20 50 20 odsazení 40");
     expect(far.log).toMatch(/! kóta přesahuje rámeček listu – zmenšete odsazení: výkres upravit a7 odsazení=…/);
@@ -218,7 +222,7 @@ describe("překryv textů a posun značky", () => {
     expect(ra.at).toEqual([was.at[0] + 10, was.at[1] - 5]);
     expect(ra.leader).toEqual(was.leader ?? was.at);
     expect(r.log).toMatch(/✓ upraveno a6: Ra 1,6 → Ra 1,6 \(posun 10 5\)/);
-    await expect(run(doc, 'výkres upravit a1 posun="1 1"')).rejects.toThrow(/posun nelze u kóty upravit – lze: odsazení, text, přípona/);
+    await expect(run(doc, 'výkres upravit a1 posun="1 1"')).rejects.toThrow(/posun nelze u kóty upravit – lze: odsazení, posun-textu, text, přípona/);
   });
 });
 

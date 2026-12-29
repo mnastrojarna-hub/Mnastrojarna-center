@@ -1,4 +1,4 @@
-// Vlna 25 kolo 18, stopa fronta – GUI cesta agenta (window.mncad.run v prohlížeči, WebGL swiftshader) na PC i telefonu:
+// Vlna 25 kolo 18, stopa fronta – GUI cesta agenta (window.mcad.run v prohlížeči, WebGL swiftshader) na PC i telefonu:
 //  F1 2d křivka s opakovaným režimem oblouk/úsečka · F5 pohyb pohled uložit … kamera směr/cíl · F4 výkres z modelu
 //  řez osou válce mimo Y=0 · NS18-01 Z01 platné těleso · NS18-04/05 kusovník (normálie 1 řádek, pružina = normálie)
 //  NS18-06 ISO 4026 / DIN 912 · NS18-02 bez falešného asm.stale-copy po výkresu dílu se skicou.
@@ -15,7 +15,7 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working|Weiterarbeiten/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 
@@ -42,7 +42,7 @@ const SCRIPTS = {
       p.on('pageerror', (e) => errs.push(e.message));
       await p.route((u) => !String(u).startsWith(BASE), (r) => r.abort());
       await start(p, `${BASE}/cad?agent=0`);
-      const t = String(await p.evaluate((s) => window.mncad.run(s), SCRIPTS[name]));
+      const t = String(await p.evaluate((s) => window.mcad.run(s), SCRIPTS[name]));
       fs.writeFileSync(`${S}${dev.tag}-${name}.txt`, t);
       await p.screenshot({ path: `${S}${dev.tag}-${name}.png` });
       await ctx.close();

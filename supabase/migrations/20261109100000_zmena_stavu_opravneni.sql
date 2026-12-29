@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
---  Ruční změna stavu zakázky (9. 11.) — majitel: „Šponer má mít oprávnění změnit ručně stav zakázky dopředu
+--  Ruční změna stavu zakázky (9. 11.) — majitel: „technolog má mít oprávnění změnit ručně stav zakázky dopředu
 --  i dozadu." + „Každý by měl mít možnost — bez ohledu na to, jestli smí měnit stav dopředu či dozadu — přepnout
 --  zakázku do speciálních stavů, kde se něco pokazilo nebo zakázka nedopadla: nerealizováno, reklamace a podobně."
 --
@@ -12,7 +12,7 @@
 --     (nerealizováno / zrušeno); zaměstnanec ho ale musí zapsat s důvodem (lost_reason, jako aplikace). Ostatní
 --     pojistky rozhodnutí (odmítnutí / stažení poptávky a jejich obnovení, storno objednávky a jeho zrušení;
 --     schválení / zamítnutí nabídky) se NEMĚNÍ.
---  4) Jednorázově (značka stage_change_sponer_v1): Šponer = smí (shoda jména / e-mailu jako 20261031160000, jen když
+--  4) Jednorázově (značka stage_change_sponer_v1): technolog = smí (shoda jména / e-mailu jako 20261031160000, jen když
 --     je právě jeden; jinak NOTICE a nastaví se ve Správě uživatelů).
 --
 -- POZOR — PŘEDEFINOVANÉ FUNKCE:
@@ -380,7 +380,7 @@ end $$;
 
 -- trigger trg_orders_stage (BEFORE INSERT OR UPDATE) zůstává z 20261022090000 — volá novou verzi funkce
 
--- ── 4) Šponer (jednorázově) ─────────────────────────────────
+-- ── 4) technolog (jednorázově) ─────────────────────────────────
 do $$
 declare
   v_new  boolean;
@@ -403,7 +403,7 @@ begin
     update profiles set can_change_stage = true where id = v_ids[1] and not can_change_stage;
     raise notice 'Ruční změna stavu zakázky: % — smí měnit stav zakázky.', v_rows;
   else
-    raise notice 'Ruční změna stavu zakázky: Šponera nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, nastav ve Správě uživatelů.',
+    raise notice 'Ruční změna stavu zakázky: technologa nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, nastav ve Správě uživatelů.',
       coalesce(array_length(v_ids, 1), 0), coalesce(v_rows, '—');
   end if;
 end $$;

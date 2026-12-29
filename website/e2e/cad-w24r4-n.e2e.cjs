@@ -1,5 +1,5 @@
 // Vlna 24, kolo 4, stopa n – nastavení a ovládání (neutrální geometrie, jeden běh):
-//  SET*/KSET/SETA  textový příkaz `nastavení …` v aplikaci (window.mncad.run): výpis, změna s okamžitým účinkem v okně
+//  SET*/KSET/SETA  textový příkaz `nastavení …` v aplikaci (window.mcad.run): výpis, změna s okamžitým účinkem v okně
 //  QA3-B45         palce: kóty, dotaz Měřit a náhled kreslení ve skicáři, dotaz na hodnotu kóty (0,5 in → 12,7 mm),
 //                  vazba sestavy, popisek Poloha [in], poznámka v Proměnných; stavový řádek
 //  SETG-006/010    desetinná místa délky a úhlu v dotazu Měřit skicáře (úhel 360/7: 51,4° / 51,43° / 51°)
@@ -20,7 +20,7 @@
 //  NAB-157         výkres export pdf dokument · export step base64 · export step odkaz (php úložiště → stránka ke stažení,
 //                  SHA-256 = base64) · sdílet úložiště / nebo odkaz
 // Spuštění: E2E_BASE=http://localhost:3810 node e2e/cad-w24r4-n.e2e.cjs <složka>  (E2E_ONLY=B49,SURF = jen vybrané oddíly)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const os = require('os');
 const net = require('net');
@@ -62,19 +62,19 @@ async function openApp(ctx) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel|Lade den OpenCascade/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel|Lade den OpenCascade/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(800);
   await p.keyboard.press('Escape').catch(() => {});
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(400); };
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(400); };
   const ls = () => p.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } }, KEY);
   const safe = async (name, fn) => { if (ONLY && !ONLY.some((n) => name.startsWith(n))) return; try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `fail-${name}.png` }).catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); } };
   const featRow = async (pred) => { const d = await getDoc(); const f = d.features.find(pred); await p.locator(`[data-feature-row="${f.id}"]`).first().click(); await p.waitForTimeout(500); return f; };
   const tab = (name) => p.getByRole('button', { name, exact: true }).first().click().then(() => p.waitForTimeout(400));
-  const clickRibbon = async (label) => { await p.evaluate((l) => { const b = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(400); };
+  const clickRibbon = async (label) => { await p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(400); };
   const blur = () => p.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
-  const hints = async () => { await p.evaluate(() => window.mncad.hints(true)); await p.waitForTimeout(900); return p.evaluate(() => window.mncad.hints(true)); };
+  const hints = async () => { await p.evaluate(() => window.mcad.hints(true)); await p.waitForTimeout(900); return p.evaluate(() => window.mcad.hints(true)); };
   const openSettings = async (tabName) => { await blur(); await p.keyboard.press('Control+,'); await p.waitForTimeout(500); await p.getByRole('button', { name: new RegExp('^' + tabName + '$') }).last().click(); await p.waitForTimeout(300); };
   const historyTab = () => p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Historie'); if (b) b.click(); }).then(() => p.waitForTimeout(300));
   const settingsOk = async () => { await p.getByRole('button', { name: 'OK', exact: true }).click(); await p.waitForTimeout(500); };
@@ -189,7 +189,7 @@ async function zoomChecks(A, canvasSel, tag) {
     // dotaz Měřit: klik na úsečku 1 (štítky bodů skici → px)
     // dvojklik v historii nechá fokus v poli názvu – nejdřív ho opustit, pak tlačítko Měřit na pásu skici
     await blur();
-    const hs = await p.evaluate(() => window.mncad.hints());
+    const hs = await p.evaluate(() => window.mcad.hints());
     const mid = hs.find((h) => /úsečka 1 – střed/.test(h.title));
     const cv = await p.locator('[data-sketch-canvas]').boundingBox();
     await clickRibbon('Měřit');
@@ -268,7 +268,7 @@ async function zoomChecks(A, canvasSel, tag) {
       await p.waitForSelector('[data-sketch-canvas]', { timeout: 10000 });
       await p.waitForTimeout(600);
       await blur();
-      const hs = await p.evaluate(() => window.mncad.hints());
+      const hs = await p.evaluate(() => window.mcad.hints());
       const m1 = hs.find((h) => /úsečka 1 – střed/.test(h.title));
       const m2 = hs.find((h) => /úsečka 2 – střed/.test(h.title));
       const cv = await p.locator('[data-sketch-canvas]').boundingBox();
@@ -294,7 +294,8 @@ async function zoomChecks(A, canvasSel, tag) {
   // ═══ B46 / SETG-019: výchozí materiál nového dílu ═══
   await safe('B46', async () => {
     await run('nastavení materiál hliník');
-    await p.getByRole('button', { name: 'Nová záložka', exact: true }).first().click();
+    await p.getByRole('button', { name: 'Nová záložka', exact: true }).first().click(); // od vlny 27 nabídka: díl / sestava / 2D výkres
+    await p.locator('[data-cad-menu]').getByText('Nový díl', { exact: true }).first().click();
     await p.waitForTimeout(800);
     const m1 = (await getDoc()).material;
     await run('nový díl "Mat text"');
@@ -384,7 +385,7 @@ async function zoomChecks(A, canvasSel, tag) {
     await p.mouse.click(cv.x + cv.width / 2 + 171, cv.y + cv.height / 2 - 119);
     await p.waitForTimeout(400);
     await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
-    const sk = await p.evaluate(() => window.mncad.getDocument().features.filter((f) => f.type === 'sketch').pop());
+    const sk = await p.evaluate(() => window.mcad.getDocument().features.filter((f) => f.type === 'sketch').pop());
     const pts = [];
     for (const e of sk?.entities || []) {
       if (e.type === 'line') pts.push(e.a, e.b);
@@ -517,7 +518,7 @@ async function zoomChecks(A, canvasSel, tag) {
     await run('nastavení výchozí');
     let s = await ls();
     const resetOk = s.author === '' && s.sheet === 'auto';
-    await p.evaluate((t) => window.mncad.attach({ name: 'nastaveni.json', text: t }), exported || JSON.stringify({ app: 'mnastrojarna-cad-settings', settings: { author: 'Export Test', sheet: 'A2' } }));
+    await p.evaluate((t) => window.mcad.attach({ name: 'nastaveni.json', text: t }), exported || JSON.stringify({ app: 'mnastrojarna-cad-settings', settings: { author: 'Export Test', sheet: 'A2' } }));
     const im = await run('nastavení import "nastaveni.json"');
     s = await ls();
     ok(ok1, `SETA-002: nastavení export → stažený soubor s nastavením (${ex.split('\n')[0]}; ${exported ? exported.length + ' B' : 'bez stažení'})`);
@@ -529,13 +530,13 @@ async function zoomChecks(A, canvasSel, tag) {
   // ═══ SETG-016: úvodní obrazovka v nové kartě ═══
   await safe('SETG-016', async () => {
     await run('nastavení úvodní obrazovka ne');
-    // nová karta: počkat na aplikaci (window.mncad), teprve pak hledat úvodní obrazovku
+    // nová karta: počkat na aplikaci (window.mcad), teprve pak hledat úvodní obrazovku
     const fresh = async () => {
       const q = await ctx.newPage();
       await q.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
-      await q.waitForFunction(() => !!window.mncad, null, { timeout: 240000 }).catch(() => {});
+      await q.waitForFunction(() => !!window.mcad, null, { timeout: 240000 }).catch(() => {});
       await q.waitForTimeout(3000);
-      const vis = await q.getByText(/Prázdný díl: skica/).first().isVisible().catch(() => false);
+      const vis = await q.locator('[data-start-screen]').first().isVisible().catch(() => false);
       await q.screenshot({ path: S + `setg016-${vis ? 'uvod' : 'bez'}.png` }).catch(() => {});
       await q.close();
       return vis;
@@ -564,7 +565,9 @@ async function zoomChecks(A, canvasSel, tag) {
       await p.mouse.move(bx.x + bx.width * 0.6 + 140, bx.y + bx.height * 0.8 - 30, { steps: 8 });
       await p.mouse.up();
       await p.waitForTimeout(1000);
-      const h1 = spreadOf(await A.hints());
+      let h1 = spreadOf(await A.hints());
+      // štítky se přepočtou až po doběhnutí tlumeného otáčení (na vytíženém stroji i několik sekund) – čeká se na změnu, nejvýš 8 s
+      for (let i = 0; i < 8 && h0 && h1 && Math.hypot(h1.cx - h0.cx, h1.cy - h0.cy) + Math.abs(h1.d - h0.d) < 1; i++) { await p.waitForTimeout(1000); h1 = spreadOf(await A.hints()); }
       await p.keyboard.press('Escape');
       return h0 && h1 ? Math.hypot(h1.cx - h0.cx, h1.cy - h0.cy) + Math.abs(h1.d - h0.d) : NaN;
     };

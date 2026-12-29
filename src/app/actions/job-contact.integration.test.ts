@@ -92,8 +92,8 @@ describe.skipIf(!ENABLED)("Kontaktní osoba zakázky z Karty zákazníka (lokál
     acme = await customer("Acme");
     beta = await customer("Beta");
     empty = await customer("Bez kontaktů");
-    pavel = await contact(acme, { name: "Ing. Pavel Novák", email: `pavel@acme-${TAG}.test`, phone: "+420 777 000 111", position: "nákupčí", is_primary: true });
-    jana = await contact(acme, { name: "Jana Malá", email: `jana@acme-${TAG}.test`, phone: "+420 777 000 222", position: "technik" });
+    pavel = await contact(acme, { name: "Ing. Pavel Novák", email: `pavel@acme-${TAG}.test`, phone: "+420 677 000 111", position: "nákupčí", is_primary: true });
+    jana = await contact(acme, { name: "Jana Malá", email: `jana@acme-${TAG}.test`, phone: "+420 677 000 222", position: "technik" });
     betaBoss = await contact(beta, { name: "Boris Beta", email: `boris@beta-${TAG}.test`, phone: "+420 600 000 333", is_primary: true });
   }, 60_000);
 

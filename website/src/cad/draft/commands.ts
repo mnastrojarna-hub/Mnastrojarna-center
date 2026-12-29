@@ -15,11 +15,15 @@ import { pruneSelection, pushHist, setSelection, touch, type DraftCmdResult, typ
 import { directDistance } from "./snap";
 import { spatialIndex } from "./spatial";
 import { DraftTx } from "./tx";
+import type { Feature } from "../types";
+import type { Measurement } from "./w27vykres2d/measure";
+import type { ScaleRef } from "./w27vykres2d/rescale";
 import { evalNumber, fmtAng, fmtLen, fmtPt, normDeg } from "./units";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** klíčové slovo výzvy (popisky ve třech jazycích; `_id` = anglický zápis vždy) */
 /** volba výzvy; `alias` = zkratky AutoCADu, které nejsou začátkem názvu (TRIM: T = cuTting edges, O = mOde, R = eRase) */
-export type Kw = { id: string; cs: string; en: string; de: string; alias?: string[]; on?: boolean };
+export type Kw = { id: string; cs: string; en: string; de: string; alias?: string[]; on?: boolean; /** volba pro text a agenty – tlačítko v nápovědě nad plátnem nemá */ quiet?: boolean };
 /** přepínací volba s viditelným stavem (☑ / ☐ v GUI, aria-pressed) – stav se počítá při každé výzvě znovu */
 export const kwOn = (k: Kw, on: boolean): Kw => ({ ...k, on });
 /** položka klikací nabídky textové výzvy (název stylu, vzoru, bloku, barvy…): `v` = zadání, `label` = popisek, `swatch` = barva vzorku */
@@ -30,7 +34,8 @@ export const kw = (id: string, cs: string, en: string, de: string, alias?: strin
 export type Preview = (p: Vec2) => NewEntity[];
 
 export type Prompt =
-  | { k: "point"; msg: string; base?: Vec2; kw?: Kw[]; none?: boolean; preview?: Preview; dir?: Vec2 }
+  /** bod; `pick` = místo bodu jde kliknout i na objekt (čára, kružnice…) – příkaz pak dostane `ent` s místem kliknutí (DD27-04) */
+  | { k: "point"; msg: string; base?: Vec2; kw?: Kw[]; none?: boolean; preview?: Preview; dir?: Vec2; pick?: (e: DraftEntity) => boolean }
   /** vzdálenost: číslo, nebo bod (vzdálenost od `base`); `pt` = bod se předá jako bod (orientace podle bodu) */
   | { k: "dist"; msg: string; base?: Vec2; kw?: Kw[]; def?: number; none?: boolean; preview?: Preview; min?: number; pt?: boolean }
   /** úhel ve stupních, nebo bod (úhel směru od `base`); `pt` = bod se předá jako bod */
@@ -65,6 +70,8 @@ export type Input =
 export type CmdGen = Generator<Prompt, void, Input>;
 
 /** GUI háčky (v textovém režimu chybí) */
+/** prvky 3D dílu z výkresu; `into` = název otevřeného dílu, null = nový díl */
+export type DraftPart = { features: Feature[]; into: string | null; name: string };
 export type DraftUiHooks = {
   /** otevře panel pracovní plochy (layers, properties… – balíky přidávají své) */
   openPanel?: (panel: string) => void;
@@ -76,6 +83,18 @@ export type DraftUiHooks = {
   pickFile?: () => void;
   /** název dokumentu (výchozí název souboru) */
   docName?: () => string;
+  /** výsledek měření – ukáže se velkým písmem u kurzoru (DD27-04) */
+  measured?: (m: Measurement) => void;
+  /** vybraná známá míra – otevře okno opravy měřítka s náhledem (DD27-05) */
+  scaleRef?: (r: ScaleRef) => void;
+  /** vybraná oblast pro PDF (dva rohy) */
+  plotArea?: (w: [Vec2, Vec2]) => void;
+  /** skica z výkresu → nový nebo otevřený díl (DD27-10) */
+  openPart?: (p: DraftPart) => void;
+  /** co je právě vidět na plátně (uložený pohled) */
+  viewBox?: () => { x0: number; y0: number; x1: number; y1: number } | null;
+  /** výsledek počítání – karta s tabulkou (DD27-11) */
+  counted?: (title: string, rows: { label: string; n: number }[]) => void;
 };
 
 export type CmdCtx = {
@@ -211,9 +230,17 @@ export type FeedOpts = {
   dir?: Vec2 | null;
 };
 
+/**
+ * AU26-15 (vlna 26): „23,5“ u výzvy na vzdálenost nebo úhel je číslo 23,5. Dřív se četlo jako bod (23; 5) a kružnice dostala
+ * poloměr 24,04 bez hlášky. Bod se u takové výzvy píše #23,5 (absolutně), @23,5 (relativně).
+ */
+const DECIMAL_COMMA = /^[+-]?\d+,\d+$/;
+
 /** převod textového zadání na vstup výzvy (chyba = InputError s důvodem) */
 export function tokenToInput(tok: string, p: Prompt, cctx: CoordCtx, opts: FeedOpts = {}): Input {
-  const t = tok.trim();
+  let t = tok.trim();
+  // vzdálenost, úhel a celé číslo: „23,5“ je číslo s desetinnou čárkou, ne bod (bod se tu dá zadat myší, odkazem nebo @x,y)
+  if (p.k !== "point" && p.k !== "text" && /^[+-]?\d+,\d+°?$/.test(t)) t = t.replace(",", ".");
   if (!t) {
     if ("def" in p && p.def !== undefined) return p.k === "kw" ? { k: "kw", id: String(p.def) } : p.k === "text" ? { k: "text", s: String(p.def) } : { k: "num", v: Number(p.def) };
     if ("none" in p && p.none) return { k: "none" };
@@ -234,6 +261,7 @@ export function tokenToInput(tok: string, p: Prompt, cctx: CoordCtx, opts: FeedO
       return { k: "num", v };
     }
     case "point": {
+      if (p.pick && /^e\d+(@.+)?$/i.test(t)) return tokenToInput(t, { k: "entity", msg: p.msg, filter: p.pick }, cctx, opts);
       if (isNum) {
         const base = p.base;
         if (!base) throw new InputError(tr("samotné číslo („{0}“) je vzdálenost od předchozího bodu – tady zadejte bod x,y", tok));
@@ -251,6 +279,7 @@ export function tokenToInput(tok: string, p: Prompt, cctx: CoordCtx, opts: FeedO
         if (p.min !== undefined && v < p.min) throw new InputError(tr("hodnota musí být alespoň {0}", p.min));
         return { k: "num", v };
       }
+      if (DECIMAL_COMMA.test(t)) return tokenToInput(t.replace(",", "."), p, cctx, opts);
       const pt = safePoint(t, { ...cctx, base: p.base ?? cctx.base });
       if (!pt) throw new InputError(tr("očekávám vzdálenost nebo bod, ne „{0}“", tok));
       if (p.pt) return { k: "point", p: pt };
@@ -258,6 +287,7 @@ export function tokenToInput(tok: string, p: Prompt, cctx: CoordCtx, opts: FeedO
       return { k: "num", v: dist(p.base, pt) };
     }
     case "angle": {
+      if (DECIMAL_COMMA.test(t)) return tokenToInput(t.replace(",", "."), p, cctx, opts);
       if (isNum || /^-?[\d.]+°$/.test(t)) return { k: "num", v: evalNumber(t.replace("°", "")) };
       const pt = safePoint(t, { ...cctx, base: p.base ?? cctx.base });
       if (!pt) throw new InputError(tr("očekávám úhel ve stupních nebo bod, ne „{0}“", tok));
@@ -453,7 +483,8 @@ export class CmdRun {
     if (this.done) return;
     try {
       this.gen?.return();
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "commands.cancel");
       /* ignore */
     }
     this.finish(true);
@@ -622,7 +653,7 @@ export async function runCommandLineAsync(model: DraftModel, session: DraftSessi
   return { model: out, result };
 }
 
-/** Skript s asynchronními příkazy (agenti, window.mncad.draft). */
+/** Skript s asynchronními příkazy (agenti, window.mcad.draft). */
 export async function runScriptAsync(model: DraftModel, session: DraftSession, text: string, opts: RunOpts = {}): Promise<{ model: DraftModel; results: DraftCmdResult[] }> {
   let m = model;
   const results: DraftCmdResult[] = [];

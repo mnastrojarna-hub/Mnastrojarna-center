@@ -23,6 +23,8 @@ import type { DraftEntity, DraftModel, Vec2 } from "@/cad/draft/model";
 import { drawEntities, toScreen, type View } from "@/cad/draft/render";
 import { blockAttDefs, blockUseCount, findBlock } from "@/cad/draft/layout/blocks";
 import { syncGeometry, viewportContent } from "@/cad/draft/layout/kinds";
+import { loadPdfFont, pagesToPdf } from "@/cad/draft/layout/pdf";
+import { plotSpaceNote, shortRatio } from "@/cad/w25vykres19/plot-check";
 import { styleFromTable, plotPages, type PlotRequest } from "@/cad/draft/layout/cmd-plot";
 import { blockWordPrompts } from "@/cad/draft/layout/cmd-blocks";
 import { layoutWordPrompts } from "@/cad/draft/layout/cmd-layout";
@@ -34,7 +36,8 @@ import { MENU_SCALES, parseRatio, ratioLabel, ratioToScale, scaleToRatio, vpInv,
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../cad-icons";
 import type { DraftUiApi, DraftUiExt, RGroup, RMenuEntry } from "./ui-ext";
-import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { reportGuiError } from "../gui-error-report";
+import { noteBug } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 const field = "w-full min-w-0 rounded border border-[#cfd6de] bg-white px-1.5 py-0.5 text-[12px] outline-none focus:border-brand";
 const btn = "rounded border border-[#cfd6de] bg-white px-2 py-0.5 text-[11.5px] hover:bg-[#eef2f6] disabled:opacity-40";
@@ -273,7 +276,8 @@ function darkBg(): boolean {
   try {
     const raw = localStorage.getItem("mn-cad-draft-prefs-v1");
     if (raw) v = (JSON.parse(raw) as { dark?: boolean }).dark !== false;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "ui-layout.darkBg");
     /* soukromý režim */
   }
   darkCache = { t: now, v };
@@ -747,6 +751,23 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
   const m = api.model;
   const layouts = layoutsOf(m);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // N20-03: ověření posledního tisku (bez něj tisku do paměti podle voleb panelu); po změně dokumentu nebo voleb výsledek neplatí
+  const [verified, setVerified] = useState<{ ok: boolean; line: string; m: unknown; p: unknown } | null>(null);
+  if (verified && (verified.m !== m || verified.p !== p)) setVerified(null);
+  const verifyPrint = async () => {
+    const { lastPrint, reqKey, verifyDraftPrint, checkDraftPdf } = await import("@/cad/w26pohyb/draft-outcheck");
+    try {
+      const last = lastPrint();
+      const same = last && req && reqKey(last.req) === reqKey(req);
+      if (!req) throw new Error(tr("tisk nejde připravit – zkontrolujte volby"));
+      const pages = plotPages(m, req);
+      const r = same ? await verifyDraftPrint(m, last) : await checkDraftPdf("PDF", await pagesToPdf(pages, { font: (await loadPdfFont()) ?? null }), pages);
+      setVerified({ ok: r.ok, line: r.line, m, p });
+    } catch (e) {
+      setVerified({ ok: false, line: (e as Error).message, m, p });
+      reportGuiError("print.draft-verify", e);
+    }
+  };
   const req = useMemo((): PlotRequest | null => {
     const cur = layoutOfSpace(api);
     const target: PlotRequest["target"] = p.target === "model" ? { kind: "model" } : p.target === "all" ? { kind: "all" } : p.target === "current" ? (cur ? { kind: "layout", id: cur } : { kind: "model" }) : { kind: "layout", id: p.target };
@@ -760,11 +781,14 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
         ...(p.style !== "auto" ? { style: p.style } : {}),
         lineweights: p.lw,
       };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "ui-layout.req");
       return null;
     }
   }, [p, api]);
   const [info, setInfo] = useState("");
+  // N19-20: aktivní prostor, formát a měřítko proti uloženým rozvržením – ještě před tiskem (text totéž: ⚠ draft.plot-space-mismatch)
+  const [spaceNote, setSpaceNote] = useState<string | null>(null);
   const [pgInfo, setPgInfo] = useState<{ w: number; h: number; outside: number } | null>(null);
   // U110 / U111: DPI jako text – neplatné zadání zůstane viditelné s vysvětlením (žádná tichá náhrada) + odhad px a max. DPI papíru
   const [dpiTxt, setDpiTxt] = useState(String(p.dpi));
@@ -794,6 +818,7 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
       return;
     }
     const pg = pages[0];
+    setSpaceNote(plotSpaceNote(m, req.target.kind, pages));
     const W = c.clientWidth || 320;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const k = Math.min((W - 16) / pg.w, 360 / pg.h);
@@ -807,7 +832,7 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
     g.fillRect(0, 0, W, pg.h * k + 16);
     drawPage(g, pg, k, [(W - pg.w * k) / 2, 8]);
     setPgInfo({ w: pg.w, h: pg.h, outside: pages.reduce((n, x) => n + (x.outside ?? 0), 0) });
-    setInfo(tr("{0} · {1} × {2} mm · měřítko {3}{4}", pg.name, Math.round(pg.w * 10) / 10, Math.round(pg.h * 10) / 10, pg.ratio, pages.length > 1 ? ` · ${tr("{0} stran", pages.length)}` : ""));
+    setInfo(tr("{0} · {1} × {2} mm · měřítko {3}{4}", req.target.kind === "model" ? tr("prostor modelu") : pg.name, Math.round(pg.w * 10) / 10, Math.round(pg.h * 10) / 10, shortRatio(pg.ratio), pages.length > 1 ? ` · ${tr("{0} stran", pages.length)}` : ""));
   }, [req, m]);
   const sel = (label: string, value: string, opts: [string, string][], on: (v: string) => void, attr?: string) => (
     <label className="flex items-center gap-1">
@@ -852,6 +877,14 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
           </button>
         </div>
       )}
+      {spaceNote && (
+        <div className="flex flex-wrap items-center gap-1 rounded border border-[#f59e0b] bg-[#fffbeb] px-1.5 py-1 text-[10.5px] text-[#92400e]" data-plot-space="model">
+          {spaceNote}
+          <button type="button" className="rounded border border-[#d97706] px-1 hover:bg-white" onClick={() => set({ target: layouts[0].id, scale: "", size: "" })} data-plot-use-layout>
+            {tr("Tisknout rozvržení „{0}“", layouts[0].name)}
+          </button>
+        </div>
+      )}
       <canvas ref={canvas} className="block w-full rounded" data-plot-preview />
       <div className="text-[10.5px] text-[#6b7785]" data-plot-info>
         {info}
@@ -860,12 +893,22 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
         <button type="button" className={cn(btnMain, "disabled:opacity-40")} disabled={!!dpiErr} title={dpiErr || undefined} onClick={() => void api.run(plotCommand(p, api))} data-plot-go>
           {tr("Tisk {0}", p.format.toUpperCase())}
         </button>
+        {p.format === "pdf" && (
+          <button type="button" data-plot-verify className={btn} title={tr("Vytištěné PDF přečte zpět: počet stran, rozměr papíru, měřítko, texty s diakritikou")} onClick={() => void verifyPrint()}>
+            {tr("Ověřit PDF")}
+          </button>
+        )}
         {layouts.length > 1 && (
           <button type="button" className={btn} onClick={() => void api.run(`export-pdf${p.style !== "auto" ? ` ${p.style === "color" ? "barevně" : p.style === "mono" ? "mono" : "šedě"}` : ""}`)}>
             {tr("PDF všech rozvržení")}
           </button>
         )}
       </div>
+      {verified && (
+        <p role="status" data-plot-verified={verified.ok ? "ok" : "bad"} className={cn("rounded px-2 py-1 text-[11.5px] leading-snug", verified.ok ? "bg-[#ecfdf3] text-[#14532d]" : "bg-[#fef2f2] text-[#b91c1c]")}>
+          {verified.line}
+        </p>
+      )}
       <div className="text-[10.5px] text-[#6b7785]">{tr("Text: {0}", plotCommand(p, api))}</div>
     </div>
   );
@@ -912,27 +955,27 @@ function ribbon(api: DraftUiApi): Partial<Record<"blocks" | "layout" | "output",
         label: tr("Blok"),
         big: 3,
         items: [
-          { id: "lo-block", label: tr("Vytvořit blok"), icon: "cube", tone: "sketch", kbd: "B", hint: tr("z vybraných objektů – název, bod vložení"), onClick: () => api.command("BLOCK") },
-          { id: "lo-insert", label: tr("Vložit blok"), icon: "import", tone: "sketch", kbd: "I", onClick: () => api.command("INSERT"), menu: [{ id: "ins-cmd", label: tr("Vložit… (název na příkazovém řádku)"), icon: "import", onClick: () => api.command("INSERT") }, { divider: true }, ...blockMenu((n) => api.command("INSERT", [n]), "cube")] },
-          { id: "lo-blocks", label: tr("Správce bloků"), icon: "table", tone: "view", onClick: () => api.openPanel("blocks") },
-          { id: "lo-bedit", label: tr("Upravit blok"), icon: "edit", kbd: "BE", onClick: () => api.command("BEDIT", selIns ? [selIns.block] : []), menu: [{ id: "be-cmd", label: selIns ? tr("Vybraný blok „{0}“", selIns.block) : tr("Upravit… (název na příkazovém řádku)"), icon: "edit", onClick: () => api.command("BEDIT", selIns ? [selIns.block] : []) }, { divider: true }, ...blockMenu((n) => api.command("BEDIT", [n]), "edit")] },
-          { id: "lo-bclose", label: tr("Zavřít blok"), icon: "check", disabled: !sp.startsWith("block:"), onClick: () => api.command("BCLOSE") },
-          { id: "lo-wblock", label: tr("Uložit blok jako soubor"), icon: "save", kbd: "W", onClick: () => (selIns ? run(`uložit-blok ${q(selIns.block)} dxf`) : api.openPanel("blocks")), menu: [...blockMenu((n) => run(`uložit-blok ${q(n)} dxf`), "save"), { divider: true }, { id: "lo-wblock-sel", label: tr("Výběr jako DXF"), icon: "select", onClick: () => run("uložit-blok výběr dxf") }, { id: "lo-wblock-all", label: tr("Celý výkres jako .mncad"), icon: "save", onClick: () => run("uložit-blok * mncad") }] },
+          { id: "lo-block", label: tr("Vytvořit blok"), icon: "blockNew", tone: "sketch", kbd: "B", hint: tr("z vybraných objektů – název, bod vložení"), onClick: () => api.command("BLOCK") },
+          { id: "lo-insert", label: tr("Vložit blok"), icon: "blockInsert", tone: "sketch", kbd: "I", onClick: () => api.command("INSERT"), menu: [{ id: "ins-cmd", label: tr("Vložit… (název na příkazovém řádku)"), icon: "blockInsert", onClick: () => api.command("INSERT") }, { divider: true }, ...blockMenu((n) => api.command("INSERT", [n]), "blockInsert")] },
+          { id: "lo-blocks", label: tr("Správce bloků"), icon: "blockManager", tone: "view", onClick: () => api.openPanel("blocks") },
+          { id: "lo-bedit", label: tr("Upravit blok"), icon: "blockEdit", kbd: "BE", onClick: () => api.command("BEDIT", selIns ? [selIns.block] : []), menu: [{ id: "be-cmd", label: selIns ? tr("Vybraný blok „{0}“", selIns.block) : tr("Upravit… (název na příkazovém řádku)"), icon: "blockEdit", onClick: () => api.command("BEDIT", selIns ? [selIns.block] : []) }, { divider: true }, ...blockMenu((n) => api.command("BEDIT", [n]), "blockEdit")] },
+          { id: "lo-bclose", label: tr("Zavřít blok"), icon: "blockClose", disabled: !sp.startsWith("block:"), onClick: () => api.command("BCLOSE") },
+          { id: "lo-wblock", label: tr("Uložit blok jako soubor"), icon: "blockSave", kbd: "W", onClick: () => (selIns ? run(`uložit-blok ${q(selIns.block)} dxf`) : api.openPanel("blocks")), menu: [...blockMenu((n) => run(`uložit-blok ${q(n)} dxf`), "blockSave"), { divider: true }, { id: "lo-wblock-sel", label: tr("Výběr jako DXF"), icon: "select", onClick: () => run("uložit-blok výběr dxf") }, { id: "lo-wblock-all", label: tr("Celý výkres jako .mcad"), icon: "save", onClick: () => run("uložit-blok * mcad") }] },
         ],
       },
       {
         label: tr("Atributy"),
         items: [
-          { id: "lo-attdef", label: tr("Definovat atribut"), icon: "text", kbd: "ATT", onClick: () => api.command("ATTDEF") },
-          { id: "lo-attedit", label: tr("Upravit atributy"), icon: "edit", kbd: "ATE", onClick: () => (selIns?.attribs?.length ? api.openPanel("blocks") : api.command("ATTEDIT")) },
+          { id: "lo-attdef", label: tr("Definovat atribut"), icon: "attDef", kbd: "ATT", onClick: () => api.command("ATTDEF") },
+          { id: "lo-attedit", label: tr("Upravit atributy"), icon: "attEdit", kbd: "ATE", onClick: () => (selIns?.attribs?.length ? api.openPanel("blocks") : api.command("ATTEDIT")) },
           // U86: výslovná volba – přímá vložení, nebo kusovník (vnoření, konstanty, počty polí)
           {
             id: "lo-attext",
             label: tr("Atributy do CSV"),
-            icon: "table",
+            icon: "attCsv",
             menu: [
-              { id: "attext-direct", label: tr("Přímá vložení (pole = 1 řádek)"), icon: "table" as CadIconName, onClick: () => run("extrahovat-atributy") },
-              { id: "attext-bom", label: tr("Kusovník – i vnořené bloky, konstanty, počty polí"), icon: "table" as CadIconName, onClick: () => run("extrahovat-atributy kusovník") },
+              { id: "attext-direct", label: tr("Přímá vložení (pole = 1 řádek)"), icon: "attCsv" as CadIconName, onClick: () => run("extrahovat-atributy") },
+              { id: "attext-bom", label: tr("Kusovník – i vnořené bloky, konstanty, počty polí"), icon: "attBom" as CadIconName, onClick: () => run("extrahovat-atributy kusovník") },
             ],
           },
         ],
@@ -943,15 +986,15 @@ function ribbon(api: DraftUiApi): Partial<Record<"blocks" | "layout" | "output",
           {
             id: "lo-purge",
             label: tr("Vyčistit nepoužité"),
-            icon: "trash",
+            icon: "purge",
             kbd: "PU",
             onClick: () => run("vyčistit"),
             menu: [
-              { id: "pu-all", label: tr("Vše nepoužité"), icon: "trash", onClick: () => run("vyčistit") },
-              { id: "pu-blocks", label: tr("Bloky"), icon: "cube", onClick: () => run("vyčistit bloky") },
-              { id: "pu-layers", label: tr("Hladiny"), icon: "layers", onClick: () => run("vyčistit hladiny") },
-              { id: "pu-lt", label: tr("Typy čar"), icon: "centerline", onClick: () => run("vyčistit typy-čar") },
-              { id: "pu-st", label: tr("Textové styly"), icon: "text", onClick: () => run("vyčistit styly") },
+              { id: "pu-all", label: tr("Vše nepoužité"), icon: "purge", onClick: () => run("vyčistit") },
+              { id: "pu-blocks", label: tr("Bloky"), icon: "purgeBlocks", onClick: () => run("vyčistit bloky") },
+              { id: "pu-layers", label: tr("Hladiny"), icon: "purgeLayers", onClick: () => run("vyčistit hladiny") },
+              { id: "pu-lt", label: tr("Typy čar"), icon: "purgeLinetypes", onClick: () => run("vyčistit typy-čar") },
+              { id: "pu-st", label: tr("Textové styly"), icon: "purgeStyles", onClick: () => run("vyčistit styly") },
             ],
           },
         ],
@@ -965,18 +1008,18 @@ function ribbon(api: DraftUiApi): Partial<Record<"blocks" | "layout" | "output",
           {
             id: "lo-new",
             label: tr("Nové rozvržení"),
-            icon: "drawing",
+            icon: "layoutNew",
             tone: "file",
             kbd: "LO",
             onClick: () => run("rozvržení nové A3"),
             menu: [
-              ...SHEET_NAMES.map((s) => ({ id: `new-${s}`, label: tr("{0} s rámečkem a razítkem", s), icon: "drawing" as CadIconName, onClick: () => run(`rozvržení nové ${s}${s === "A4" ? " na-výšku" : ""}`) })),
+              ...SHEET_NAMES.map((s) => ({ id: `new-${s}`, label: tr("{0} s rámečkem a razítkem", s), icon: "layoutNew" as CadIconName, onClick: () => run(`rozvržení nové ${s}${s === "A4" ? " na-výšku" : ""}`) })),
               { divider: true as const },
-              { id: "new-plain", label: tr("A3 bez rámečku a razítka"), icon: "rect" as CadIconName, onClick: () => run("rozvržení nové A3 bez-rámečku bez-razítka") },
-              { id: "new-copy", label: tr("Kopie aktuálního rozvržení"), icon: "copy" as CadIconName, disabled: !curLayout(api), onClick: () => run("rozvržení kopírovat") },
+              { id: "new-plain", label: tr("A3 bez rámečku a razítka"), icon: "layoutPlain" as CadIconName, onClick: () => run("rozvržení nové A3 bez-rámečku bez-razítka") },
+              { id: "new-copy", label: tr("Kopie aktuálního rozvržení"), icon: "layoutCopy" as CadIconName, disabled: !curLayout(api), onClick: () => run("rozvržení kopírovat") },
             ],
           },
-          { id: "lo-pagesetup", label: tr("Vzhled stránky"), icon: "settings", tone: "view", onClick: () => api.openPanel("pagesetup") },
+          { id: "lo-pagesetup", label: tr("Vzhled stránky"), icon: "pageSetup", tone: "view", onClick: () => api.openPanel("pagesetup") },
         ],
       },
       {
@@ -986,38 +1029,38 @@ function ribbon(api: DraftUiApi): Partial<Record<"blocks" | "layout" | "output",
           {
             id: "lo-mview",
             label: tr("Výřez listu"),
-            icon: "rect",
+            icon: "viewport",
             tone: "sketch",
             kbd: "MV",
             disabled: !inLayout,
             onClick: () => api.command("MVIEW"),
             menu: [
-              { id: "mv-rect", label: tr("Obdélník (dva rohy)"), icon: "rect", onClick: () => api.command("MVIEW") },
-              { id: "mv-fit", label: tr("Vejít do kreslicí plochy"), icon: "fit", onClick: () => api.command("MVIEW", ["_fit"]) },
-              { id: "mv-2v", label: tr("Dva vedle sebe"), icon: "rect", onClick: () => api.command("MVIEW", ["_two", "_vertical"]) },
-              { id: "mv-2h", label: tr("Dva nad sebou"), icon: "rect", onClick: () => api.command("MVIEW", ["_two", "_horizontal"]) },
-              { id: "mv-3", label: tr("Tři"), icon: "rect", onClick: () => api.command("MVIEW", ["_three"]) },
-              { id: "mv-4", label: tr("Čtyři"), icon: "rect", onClick: () => api.command("MVIEW", ["_four"]) },
-              { id: "mv-poly", label: tr("Mnohoúhelník"), icon: "polygon", onClick: () => api.command("MVIEW", ["_polygonal"]) },
-              { id: "mv-obj", label: tr("Z objektu (kružnice, uzavřená křivka)"), icon: "circle", onClick: () => api.command("MVIEW", ["_object"]) },
+              { id: "mv-rect", label: tr("Obdélník (dva rohy)"), icon: "viewport", onClick: () => api.command("MVIEW") },
+              { id: "mv-fit", label: tr("Vejít do kreslicí plochy"), icon: "viewportFit", onClick: () => api.command("MVIEW", ["_fit"]) },
+              { id: "mv-2v", label: tr("Dva vedle sebe"), icon: "viewport2v", onClick: () => api.command("MVIEW", ["_two", "_vertical"]) },
+              { id: "mv-2h", label: tr("Dva nad sebou"), icon: "viewport2h", onClick: () => api.command("MVIEW", ["_two", "_horizontal"]) },
+              { id: "mv-3", label: tr("Tři"), icon: "viewport3", onClick: () => api.command("MVIEW", ["_three"]) },
+              { id: "mv-4", label: tr("Čtyři"), icon: "viewport4", onClick: () => api.command("MVIEW", ["_four"]) },
+              { id: "mv-poly", label: tr("Mnohoúhelník"), icon: "viewportPoly", onClick: () => api.command("MVIEW", ["_polygonal"]) },
+              { id: "mv-obj", label: tr("Z objektu (kružnice, uzavřená křivka)"), icon: "viewportObj", onClick: () => api.command("MVIEW", ["_object"]) },
             ],
           },
           {
             id: "lo-vpscale",
             label: curVp ? tr("Měřítko {0}", vpScaleLabel(m, curVp)) : tr("Měřítko výřezu"),
-            icon: "scale",
-            menu: MENU_SCALES.map(([a, b]) => ({ id: `sc-${a}-${b}`, label: ratioLabel(a / b), icon: "scale" as CadIconName, active: !!curVp && Math.abs(scaleToRatio(m, curVp.scale) - a / b) < 1e-12, onClick: () => vpScale(a / b) })),
+            icon: "viewportScale",
+            menu: MENU_SCALES.map(([a, b]) => ({ id: `sc-${a}-${b}`, label: ratioLabel(a / b), icon: "viewportScale" as CadIconName, active: !!curVp && Math.abs(scaleToRatio(m, curVp.scale) - a / b) < 1e-12, onClick: () => vpScale(a / b) })),
           },
-          { id: "lo-vplock", label: curVp?.locked ? tr("Odemknout výřez") : tr("Zamknout výřez"), icon: "lock", active: !!curVp?.locked, onClick: () => vpLock(!curVp?.locked) },
-          { id: "lo-vplayer", label: tr("Hladiny výřezu"), icon: "layers", onClick: () => {
+          { id: "lo-vplock", label: curVp?.locked ? tr("Odemknout výřez") : tr("Zamknout výřez"), icon: "viewportLock", active: !!curVp?.locked, onClick: () => vpLock(!curVp?.locked) },
+          { id: "lo-vplayer", label: tr("Hladiny výřezu"), icon: "viewportLayers", onClick: () => {
             const selVp = api.session.sel.find((id) => api.model.layouts?.some((l) => l.entities.some((e) => e.id === id && e.type === "viewport")));
             VPL_REQ.id = selVp ?? null;
             VPL_REQ.any = true;
             api.openPanel("pagesetup");
             for (const f of vplSubs) f();
           } },
-          { id: "lo-mspace", label: tr("Modelový prostor"), icon: "cube", kbd: "MS", active: !!av, disabled: !inLayout && !av, onClick: mspace },
-          { id: "lo-pspace", label: tr("Papírový prostor"), icon: "drawing", kbd: "PS", active: inLayout, disabled: !av, onClick: () => leaveMspace(api) },
+          { id: "lo-mspace", label: tr("Modelový prostor"), icon: "modelSpace", kbd: "MS", active: !!av, disabled: !inLayout && !av, onClick: mspace },
+          { id: "lo-pspace", label: tr("Papírový prostor"), icon: "paperSpace", kbd: "PS", active: inLayout, disabled: !av, onClick: () => leaveMspace(api) },
         ],
       },
     ],
@@ -1026,10 +1069,10 @@ function ribbon(api: DraftUiApi): Partial<Record<"blocks" | "layout" | "output",
         label: tr("Tisk"),
         big: 2,
         items: [
-          { id: "lo-plot", label: tr("Tisk / PDF"), icon: "export", tone: "file", kbd: "Ctrl+P", hint: tr("náhled, papír, měřítko, styl tisku"), onClick: () => api.openPanel("plot") },
-          { id: "lo-exportpdf", label: tr("PDF všech rozvržení"), icon: "export", tone: "file", onClick: () => run("export-pdf") },
-          { id: "lo-png", label: tr("Obrázek PNG"), icon: "export", onClick: () => run("tisk png") },
-          { id: "lo-svg", label: tr("Vektor SVG"), icon: "export", onClick: () => run("tisk svg") },
+          { id: "lo-plot", label: tr("Tisk / PDF"), icon: "plot", tone: "file", kbd: "Ctrl+P", hint: tr("náhled, papír, měřítko, styl tisku"), onClick: () => api.openPanel("plot") },
+          { id: "lo-exportpdf", label: tr("PDF všech rozvržení"), icon: "plotPdf", tone: "file", onClick: () => run("export-pdf") },
+          { id: "lo-png", label: tr("Obrázek PNG"), icon: "exportPng", onClick: () => run("tisk png") },
+          { id: "lo-svg", label: tr("Vektor SVG"), icon: "exportSvg", onClick: () => run("tisk svg") },
         ],
       },
     ],
@@ -1056,18 +1099,18 @@ export const layoutUi: DraftUiExt = {
   context: (api) => {
     const out: RMenuEntry[] = [];
     const av = activeViewport(api.session, api.model);
-    if (av) out.push({ divider: true }, { id: "ctx-pspace", label: tr("Zpět na papír (PAPÍROVÝ-PROSTOR)"), icon: "drawing", onClick: () => leaveMspace(api) });
+    if (av) out.push({ divider: true }, { id: "ctx-pspace", label: tr("Zpět na papír (PAPÍROVÝ-PROSTOR)"), icon: "paperSpace", onClick: () => leaveMspace(api) });
     const vps = api.session.space.startsWith("layout:") ? selectedViewports(api).filter((v) => api.session.sel.includes(v.id)) : [];
     if (vps.length === 1) {
       const l = curLayout(api)!;
-      out.push({ divider: true }, { id: "ctx-ms", label: tr("Modelový prostor výřezu"), icon: "cube", onClick: () => enterMspace(api, l.id, vps[0]) }, { id: "ctx-vps", label: tr("Měřítko a hladiny výřezu…"), icon: "scale", onClick: () => api.openPanel("pagesetup") });
+      out.push({ divider: true }, { id: "ctx-ms", label: tr("Modelový prostor výřezu"), icon: "modelSpace", onClick: () => enterMspace(api, l.id, vps[0]) }, { id: "ctx-vps", label: tr("Měřítko a hladiny výřezu…"), icon: "viewportScale", onClick: () => api.openPanel("pagesetup") });
     }
     const ins = api.session.sel.length === 1 ? (spaceList(api).find((e) => e.id === api.session.sel[0] && e.type === "insert") as DInsert | undefined) : undefined;
     if (ins) {
-      out.push({ divider: true }, { id: "ctx-bedit", label: tr("Upravit blok „{0}“", ins.block), icon: "edit", onClick: () => api.command("BEDIT", [ins.block]) });
-      if (ins.attribs?.length) out.push({ id: "ctx-att", label: tr("Upravit atributy"), icon: "table", onClick: () => api.openPanel("blocks") });
+      out.push({ divider: true }, { id: "ctx-bedit", label: tr("Upravit blok „{0}“", ins.block), icon: "blockEdit", onClick: () => api.command("BEDIT", [ins.block]) });
+      if (ins.attribs?.length) out.push({ id: "ctx-att", label: tr("Upravit atributy"), icon: "attEdit", onClick: () => api.openPanel("blocks") });
     }
-    out.push({ divider: true }, { id: "ctx-plot", label: tr("Tisk… (Ctrl+P)"), icon: "export", onClick: () => api.openPanel("plot") });
+    out.push({ divider: true }, { id: "ctx-plot", label: tr("Tisk… (Ctrl+P)"), icon: "plot", onClick: () => api.openPanel("plot") });
     return out;
   },
   underlay: (ctx, api, view) => paperUnderlay(ctx, api, view),

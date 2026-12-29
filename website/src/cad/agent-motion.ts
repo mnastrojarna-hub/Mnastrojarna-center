@@ -75,8 +75,11 @@ export type MotionCmd =
   | { op: "clearance"; cmd: ClearanceCmd }
   /** procesní vrstva: střih / otisk řízený pohybem (vlna 22, bod 4 – cad/agent-process.ts) */
   | { op: "process"; cmd: ProcessCmd }
+  | { op: "group"; comps: string[] | null }
   | { op: "set"; steps?: number; step?: number; duration?: number; collisions?: boolean; trace?: { comp: string; point?: Vec3 } | null }
   | { op: "run" }
+  /** vlna 26 (N22-03): `pohyb pokračovat [120]` – dopočítat jen neurčené úseky kontroly kolizí mezi polohami */
+  | { op: "resume"; limit?: number }
   | { op: "play"; loop?: boolean }
   | { op: "stop" }
   | { op: "step"; n: number }
@@ -87,6 +90,7 @@ export type MotionCmd =
   | { op: "ui"; cmd: MotionUiCmd };
 
 const K = {
+  resume: W("pokračovat", "pokracovat", "continue", "resume", "fortsetzen"),
   status: W("stav", "status", "zustand", "info"),
   motor: W("motor", "pohon", "antrieb", "drive"),
   rotary: W("rotační", "rotacni", "otočný", "rotary", "rotation", "rotational", "dreh", "rotativ", "drehantrieb"),
@@ -103,6 +107,8 @@ const K = {
   clash: W("kolize", "kolizí", "collisions", "collision", "interference", "kollision", "kollisionen"),
   off: W("vyp", "vypnout", "ne", "off", "no", "aus"),
   on: W("zap", "zapnout", "ano", "on", "yes", "ein"),
+  group: W("skupina", "skupinu", "skupině", "group", "gruppe"),
+  all: W("vše", "vse", "všechny", "celá", "all", "whole", "alles", "alle", "ganze"),
   trace: W("stopa", "trajektorie", "trace", "path-trace", "spur", "bahnkurve"),
   point: W("bod", "point", "punkt"),
   run: W("spustit", "vypočítat", "spočítat", "run", "compute", "calculate", "start", "berechnen", "starten"),
@@ -406,7 +412,23 @@ export function parseMotionText(line: string): MotionCmd {
     c.i++;
     return { op: "phase", cmd: parsePhaseText(c, { event: true }) };
   }
+  if (c.is(K.group)) {
+    c.i++;
+    if (c.is(K.all) || c.is(K.off)) {
+      c.i++;
+      return { op: "group", comps: null };
+    }
+    const comps: string[] = [];
+    while (!c.done) comps.push(c.next()!.t.trim());
+    if (!comps.length) throw new Error(tr("pohyb skupina: vyjmenujte komponenty – pohyb skupina \"Šnek\" \"Kolo\" (díly spojené vazbami se doplní samy), nebo pohyb skupina vše"));
+    return { op: "group", comps };
+  }
   if (c.is(K.run)) return { op: "run" };
+  if (c.is(K.resume)) {
+    c.i++;
+    if (c.is(K.limit)) c.i++;
+    return { op: "resume", ...(c.done ? {} : { limit: Math.max(1, c.num(tr("limit"))) }) };
+  }
   if (c.is(K.play)) {
     c.i++;
     return { op: "play", ...(c.is(K.loop) ? { loop: true } : {}) };

@@ -1,11 +1,11 @@
-// Vlna 25 kolo 16 (stopa cli) v prohlížeči (konzole agenta a window.mncad.run) – změny jádra sdílené s CLI:
+// Vlna 25 kolo 16 (stopa cli) v prohlížeči (konzole agenta a window.mcad.run) – změny jádra sdílené s CLI:
 //  - CLI16-05: „zpět“ bez historie = ✗ history.empty s radou (? řádek), ne obecné msg.error;
 //  - CLI16-09: nereálně velké číslo v příkazu = ✗ parse.error (dřív potichu zaokrouhleno); číslo v razítku projde;
 //  - CLI16-13: export skript – šum plovoucí čárky (12.000000000000002) se nezapíše;
 //  - CLI16-04: výchozí drsnost / hrany z Nastavení = ℹ drawing.title-defaults u exportu PDF.
 // Syntetické díly, neutrální názvy, hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Spuštění (server na :4045): E2E_BASE=http://127.0.0.1:4045 node e2e/cad-w25-cli.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-cli').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -17,9 +17,9 @@ let b = null;
 (async () => {
   b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   const real = [];
-  await ctx.route('**/__mncad_report', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.route('**/__mcad_report', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -27,7 +27,7 @@ let b = null;
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
 
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
@@ -49,22 +49,22 @@ let b = null;
   await p.screenshot({ path: S + 'cli05-konzole.png' }).catch(() => {});
 
   // CLI16-09: nereálně velké číslo
-  const t9 = await p.evaluate((s) => window.mncad.run(s), ['nový díl "Deska H"', 'kvádr 12345678901 60 12'].join('\n')).then(String);
+  const t9 = await p.evaluate((s) => window.mcad.run(s), ['nový díl "Deska H"', 'kvádr 12345678901 60 12'].join('\n')).then(String);
   fs.writeFileSync(S + 'cli09.txt', t9);
   ok(/parse\.error/.test(t9) && /nereálně velké/.test(t9), 'CLI16-09: ✗ parse.error „nereálně velké“');
-  const t9b = await p.evaluate((s) => window.mncad.run(s), ['nový díl "Deska R"', 'kvádr 100 60 12', 'výkres z modelu', 'výkres razítko číslo="12345678901234"'].join('\n')).then(String);
+  const t9b = await p.evaluate((s) => window.mcad.run(s), ['nový díl "Deska R"', 'kvádr 100 60 12', 'výkres z modelu', 'výkres razítko číslo="12345678901234"'].join('\n')).then(String);
   fs.writeFileSync(S + 'cli09-razitko.txt', t9b);
   ok(!/nereálně velké/.test(t9b), 'CLI16-09: dlouhé číslo v razítku není rozměr – bez chyby');
 
   // CLI16-13: export skript bez šumu
-  const t13 = await p.evaluate((s) => window.mncad.run(s), ['nový díl "Deska S"', 'kvádr 100 60 10', 'díra 9 skrz v 50 10 12.000000000000002', 'export skript'].join('\n')).then(String);
+  const t13 = await p.evaluate((s) => window.mcad.run(s), ['nový díl "Deska S"', 'kvádr 100 60 10', 'díra 9 skrz v 50 10 12.000000000000002', 'export skript'].join('\n')).then(String);
   fs.writeFileSync(S + 'cli13.txt', t13);
-  const script = await p.evaluate(() => { try { return String(window.mncad.script ? window.mncad.script() : ''); } catch { return ''; } });
+  const script = await p.evaluate(() => { try { return String(window.mcad.script ? window.mcad.script() : ''); } catch { return ''; } });
   const both = t13 + '\n' + script;
   ok(!/12\.000000000000002/.test(both), 'CLI16-13: v protokolu ani skriptu není 12.000000000000002');
 
   // CLI16-04: výchozí razítko z Nastavení = ℹ u exportu PDF
-  const t4 = await p.evaluate((s) => window.mncad.run(s), ['nový díl "Deska T"', 'kvádr 80 50 10', 'výkres z modelu', 'výkres dokótovat', 'výkres nepředepsané ISO 2768-mK', 'výkres export pdf'].join('\n')).then(String);
+  const t4 = await p.evaluate((s) => window.mcad.run(s), ['nový díl "Deska T"', 'kvádr 80 50 10', 'výkres z modelu', 'výkres dokótovat', 'výkres nepředepsané ISO 2768-mK', 'výkres export pdf'].join('\n')).then(String);
   fs.writeFileSync(S + 'cli04.txt', t4);
   ok(/drawing\.title-defaults|výchozí údaje z Nastavení/.test(t4), 'CLI16-04: ℹ drawing.title-defaults u exportu PDF');
 

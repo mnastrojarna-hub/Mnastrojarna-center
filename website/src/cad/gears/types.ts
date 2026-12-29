@@ -4,7 +4,7 @@
  */
 import type { Vec3 } from "../types";
 
-export type GearKind = "spur" | "helical" | "herringbone" | "internal" | "rack" | "bevel" | "hypoid" | "worm" | "wormwheel" | "cycloid" | "cyclodisc" | "sprocket" | "pulley" | "ratchet";
+export type GearKind = "spur" | "helical" | "herringbone" | "internal" | "rack" | "bevel" | "hypoid" | "worm" | "wormwheel" | "cycloid" | "cyclodisc" | "sprocket" | "pulley" | "ratchet" | "spline";
 /** id prvku rozšíření */
 export type GearExt = `gear.${GearKind}`;
 /** data prvku (plochá tabulka klíč → hodnota, JSON) */

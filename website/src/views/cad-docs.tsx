@@ -1,11 +1,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CtaBand, FaqList, SectionHeading } from "@/components/blocks";
+import { IconB } from "@/components/cad/icons-b";
 import { DocsSearch, DocsSearchBar } from "@/components/docs-search";
 import { JsonLd } from "@/components/json-ld";
 import { CAD_DOCS, CAD_DOCS_META, CAD_FAQ, CAD_FEATURES, CAD_HOWTO, type DocBlock } from "@/content/cad-docs";
+import { cadAssistantsHref } from "@/content/cad-links";
+import { DOC_CHAPTER_ICONS, headingIcon, rowIcon } from "@/content/cad-docs-icons";
 import { SITE } from "@/content/site";
 import { ORG_ID, breadcrumbJsonLd, faqJsonLd } from "@/lib/seo";
+
+/** ikona z programu před nadpisem nebo buňkou (UI26-06) */
+const Ico = ({ name, size }: { name?: string; size: string }) => (name ? <IconB name={name} className={`doc-ico ${size}`} /> : null);
 
 /** Jednoduché značky v textu: **tučně** a `kód`. */
 export function rich(text: string): ReactNode[] {
@@ -30,7 +36,12 @@ function Block({ b, print }: { b: DocBlock; print?: boolean }) {
     case "p":
       return <p>{rich(b.text)}</p>;
     case "h3":
-      return <h3>{b.text}</h3>;
+      return (
+        <h3>
+          <Ico name={headingIcon(b.text)} size="h-9 w-9" />
+          {b.text}
+        </h3>
+      );
     case "ul":
       return (
         <ul>
@@ -62,7 +73,10 @@ function Block({ b, print }: { b: DocBlock; print?: boolean }) {
               {b.rows.map((r, i) => (
                 <tr key={i}>
                   {r.map((c, j) => (
-                    <td key={j}>{rich(c)}</td>
+                    <td key={j}>
+                      {j === 0 && <Ico name={rowIcon(c)} size="h-8 w-8" />}
+                      {rich(c)}
+                    </td>
                   ))}
                 </tr>
               ))}
@@ -203,6 +217,9 @@ export function CadDocsView() {
             <a href={CAD_DOCS_META.mdUrl} className="btn-ghost">
               Textová verze (Markdown)
             </a>
+            <Link href={cadAssistantsHref("cs")} className="btn-ghost">
+              Pro AI asistenty
+            </Link>
           </div>
           <p className="mt-4 text-[13px] text-ink-700/55">
             {CAD_DOCS.length} kapitol · {CAD_FAQ.length} otázek a odpovědí · aktualizováno {CAD_DOCS_META.updated.split("-").reverse().join(". ")} · česky
@@ -232,7 +249,10 @@ export function CadDocsView() {
           <article className="doc min-w-0">
             {CAD_DOCS.map((s) => (
               <section key={s.id} id={s.id} className="doc-section">
-                <h2>{s.title}</h2>
+                <h2>
+                  <Ico name={DOC_CHAPTER_ICONS[s.id]} size="h-12 w-12" />
+                  {s.title}
+                </h2>
                 {s.lead && <p className="doc-lead">{rich(s.lead)}</p>}
                 {s.blocks.map((b, i) => (
                   <Block key={i} b={b} />
@@ -287,7 +307,10 @@ export function CadDocsPrint() {
       </section>
       {CAD_DOCS.map((s) => (
         <section key={s.id} id={s.id} className="doc-section">
-          <h2>{s.title}</h2>
+          <h2>
+                  <Ico name={DOC_CHAPTER_ICONS[s.id]} size="h-12 w-12" />
+                  {s.title}
+                </h2>
           {s.lead && <p className="doc-lead">{rich(s.lead)}</p>}
           {s.blocks.map((b, i) => (
             <Block key={i} b={b} print />

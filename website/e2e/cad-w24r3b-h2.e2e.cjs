@@ -1,9 +1,9 @@
-// Vlna 24, kolo 3b, stopa h2 – vazby sestavy: myš (průvodce vazbou v panelu sestavy) × text (window.mncad.run) na přesných
+// Vlna 24, kolo 3b, stopa h2 – vazby sestavy: myš (průvodce vazbou v panelu sestavy) × text (window.mcad.run) na přesných
 // scénářích protokolu TEXT/GUI (deska 100 × 80 × 10, čep Ø20 × 40, neutrální názvy). Pro každou vazbu: stav „ok“ a STEJNÁ
 // konečná poloha čepu oběma cestami (VAZ-coincident, VAZ-symmetric, VAZ-limitAngle, VAZ-limitDistance, VAZ-universal), u Kolmo
 // (VAZ-perpendicular) ok myší; uložený model mimo mez (Mez úhlu 31°): aplikace ukáže neplatný stav a Přepočítat vazby = text.
 // Spuštění: E2E_BASE=http://localhost:3774 node e2e/cad-w24r3b-h2.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -11,8 +11,8 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const coreReady = (page) => page.waitForFunction(() => document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel/.test(document.body.innerText), null, { timeout: 180000 });
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), t);
-const getDoc = (p) => p.evaluate(() => window.mncad.getDocument());
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), t);
+const getDoc = (p) => p.evaluate(() => window.mcad.getDocument());
 
 const PL = (position, rotation = [0, 0, 0]) => ({ position, rotation });
 const plate = (slot) => ({

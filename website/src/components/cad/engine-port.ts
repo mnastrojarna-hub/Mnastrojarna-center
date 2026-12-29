@@ -1,7 +1,7 @@
 /**
  * Engine v aplikaci (CAD-HEADLESS-NAVRH.md kap. 2.4, balík B2): React implementace pracovního prostoru (`Workspace`) nad
  * záložkami a historií cad-app.tsx a hostitel (`EngineHost`) s háčky UI. `runAgentText` aplikace =
- * `formatConsole(await runScript(port.ws, text, port.host, { inPlace }))` – stejná smyčka jako CLI a `mncad serve`.
+ * `formatConsole(await runScript(port.ws, text, port.host, { inPlace }))` – stejná smyčka jako CLI a `mcad serve`.
  *
  * Stav aplikace se čte vždy čerstvý přes `get()` (funkce cad-app se mění s každým vykreslením). Záložky se čtou jako
  * snímek s živou historií aktivní záložky (`snapshotTabs` v cad-app) – `vložit`, `výkres model` a seznam dílů vidí aktuální
@@ -28,6 +28,7 @@ import type { KernelApi } from "@/cad/engine/kernel";
 import type { MateStatus, PartFace } from "@/cad/mates";
 import type { BuildResult, CadDoc } from "@/cad/types";
 import type { Settings } from "@/cad/settings";
+import { noteBug, quiet } from "@/cad/w28hlaseni/quiet";
 
 /** přepnutí záložky se do ~5 s nepromítlo do stavu aplikace – dřív tiše pokračovalo nad jiným dokumentem (5.2 č. 22) */
 const settled = (ok: boolean | void) => {
@@ -111,14 +112,16 @@ const loadRunTabs = (): [string, RunOrigin][] => {
     const v: unknown = JSON.parse(globalThis.sessionStorage?.getItem(RUN_TABS_KEY) ?? "[]");
     if (!Array.isArray(v)) return [];
     return v.flatMap((x): [string, RunOrigin][] => (typeof x === "string" ? [[x, "new"]] : Array.isArray(x) && typeof x[0] === "string" && (x[1] === "new" || x[1] === "open") ? [[x[0], x[1]]] : []));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "engine-port.loadRunTabs");
     return [];
   }
 };
 const saveRunTabs = (m: Map<string, RunOrigin>) => {
   try {
     globalThis.sessionStorage?.setItem(RUN_TABS_KEY, JSON.stringify([...m].slice(-500)));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "engine-port.saveRunTabs");
     /* soukromé okno / plné úložiště – platí do obnovení stránky */
   }
 };
@@ -297,6 +300,8 @@ export type AppHostDeps = Required<Pick<UiHooks, "openSketchId" | "openDrawing" 
   download(name: string, data: Uint8Array, mime: string): Promise<void> | void;
   /** zavřít editor skici (textové `skica dokončit` / `skica zavřít`) */
   closeSketch?(sketchId: string, mode: "finish" | "close"): void;
+  /** `rodina aktualizovat` (R26-07): přepsat soubory cestou pruhu */
+  family(op: "update"): void;
   /** `nastavení …` (engine/ops/settings.ts): použít nové nastavení jako OK v okně Nastavení */
   settings(s: Settings): void;
 };
@@ -309,7 +314,7 @@ export function makeAppHost(kernel: KernelApi, get: () => AppHostDeps): EngineHo
       await get().download(name, f.data, f.mime);
       // SHA-256 jako CLI (JSON `files[].sha256` protokolu prohlížeče – engine/run-protocol.ts); stránka bez šifrování
       // (http mimo localhost nemá `crypto.subtle`) soubor stáhne dál, jen bez otisku
-      const sha256 = await sha256Hex(f.data).catch(() => "");
+      const sha256 = await sha256Hex(f.data).catch((bug0) => quiet(bug0, "engine-port.sha256", ""));
       return { name, format: f.format, bytes: f.data.length, sha256, doc: f.doc };
     },
   };
@@ -331,8 +336,9 @@ export function makeAppHost(kernel: KernelApi, get: () => AppHostDeps): EngineHo
     restoreKernel: () => get().restoreKernel(),
     afterRun: () => get().afterRun(),
     settings: (s) => get().settings(s),
+    family: (op) => get().family(op),
   };
-  // vstupy příkazů (porovnat "ref.step", otevřít "díl.mncad"): soubory přiložené v konzoli / window.mncad.attach
+  // vstupy příkazů (porovnat "ref.step", otevřít "díl.mcad"): soubory přiložené v konzoli / window.mcad.attach
   // předloha PDF (`předloha "výkres.pdf"`): pdf.js z /public/vendor s cestami k písmům a tabulkám znaků
   const pdfjs = async () => {
     const { loadPdfJs, pdfDocOptions } = await import("@/cad/pdfjs");
@@ -341,5 +347,6 @@ export function makeAppHost(kernel: KernelApi, get: () => AppHostDeps): EngineHo
     void _d;
     return { lib, docOptions };
   };
-  return { kernel, files, inputs: appAttachments, ui, pdfjs, now: () => Date.now() };
+  const projectReports = (raw: unknown) => void import("./w28hlaseni/unsent-card").then((m) => m.offerUnsent(raw));
+  return { kernel, files, inputs: appAttachments, projectReports, ui, pdfjs, now: () => Date.now() };
 }

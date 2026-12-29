@@ -3,7 +3,7 @@
  *
  * Engine (`runScript`, balík B2) pracuje jen přes toto rozhraní: v aplikaci ho implementuje React adaptér
  * (`components/cad/engine-port.ts`, B2) nad dnešními funkcemi `commit` / `openDocInTab` / `activateTab` / `closeTab`,
- * v Node a v `mncad serve` `MemoryWorkspace` (memory-workspace.ts).
+ * v Node a v `mcad serve` `MemoryWorkspace` (memory-workspace.ts).
  */
 import type { TabInfo } from "../agent-asm";
 import type { PartFaces } from "../asm-agent";
@@ -17,7 +17,7 @@ export type { TabInfo };
 /**
  * Původ záložky, kterou založil běh skriptu (opakovaný běh – engine/runs.ts): `new` = dokument vytvořený příkazem běhu
  * (`nový díl`, `nová sestava`, normálie, rám formy, `2d nový`, sestava z vyhazovačů…), `open` = dokument načtený zvenku
- * (`otevřít "soubor"`, JSON / `window.mncad.setDocument`, `předloha otevřít`). Opakovaný běh převezme jen záložku téhož
+ * (`otevřít "soubor"`, JSON / `window.mcad.setDocument`, `předloha otevřít`). Opakovaný běh převezme jen záložku téhož
  * původu – `nový díl "A"` nikdy nepřepíše otevřený soubor „A“.
  */
 export type RunOrigin = "new" | "open";
@@ -104,7 +104,7 @@ export interface Workspace {
   beginRun?(): void;
   /**
    * Konec běhu po zápisu (`commit` / `openInTab`): počká, až hostitel zápis promítne – v aplikaci do stavu Reactu, aby další
-   * volání API hned za sebou (`window.mncad.run`, `reference`) vidělo tento dokument (vlna 15); paměťový prostor nic nečeká.
+   * volání API hned za sebou (`window.mcad.run`, `reference`) vidělo tento dokument (vlna 15); paměťový prostor nic nečeká.
    * Nepromítne-li se, vyhodí CodedError `tab.settle-timeout`.
    */
   settle?(): Promise<void>;

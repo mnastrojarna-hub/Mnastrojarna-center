@@ -88,7 +88,7 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
           <summary className="cursor-pointer px-1 text-[11px] font-semibold uppercase tracking-wider text-ink-700/60">{tr("Pružina mezi komponentami")}</summary>
           <div className="mt-2 space-y-2">
           {s && lost.length > 0 && (
-            <p className="rounded border border-[#f3c4c0] bg-[#fef3f2] px-2 py-1 text-[11.5px] text-[#912018]" data-asm-spring-state data-asm-spring-lost={lost.length}>
+            <p className="rounded border border-[#f3c4c0] bg-[#fef3f2] px-2 py-1 text-[11.5px] text-[#912018]" data-asm-spring-state data-asm-spring-lost={lost.length} data-vystraha="chyba">
               ✗ {tr("Ztracená dosedací plocha – délka a síla pružiny se nekontrolují:")}
               {lost.map((t) => (
                 <span key={t} className="block">
@@ -99,7 +99,7 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
             </p>
           )}
           {s && !lost.length && (
-            <p className="text-[11.5px] text-[#4a5563]" data-asm-spring-state>
+            <p className="text-[11.5px] text-[#4a5563]" data-asm-spring-state data-vystraha={state?.level === "error" ? "chyba" : state?.level === "warn" ? "pozor" : undefined}>
               {state?.level === "error" ? "✗" : state?.level === "warn" ? "⚠" : "✓"} {tr("délka {0} mm", fmt(s.length ?? s.free, 3))} · L0 {fmt(s.free, 3)}
               {solidOf(c) !== undefined ? ` · Ln ${fmt(solidOf(c)!, 3)}` : ""}
               {s.rate !== undefined && s.length !== undefined ? ` · F ${fmt(s.rate * (s.free - s.length), 1)} N` : ""}
@@ -173,7 +173,7 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
               disabled={!a || !b || a === b || !(free > 0)}
               // 0 = zrušit dřív zadanou hodnotu (blok 0 = délka na doraz z modelu, tuhost 0 = bez síly) – jinak by stará hodnota zůstala
               onClick={() => onRun(`sestava pružina ${ref(c.id)} mezi ${ref(a)}${seatA?.comp === a ? ` ${seatA.spec}` : ""} ${ref(b)}${seatB?.comp === b ? ` ${seatB.spec}` : ""} volná ${free}${solid > 0 || s?.solid !== undefined ? ` blok ${solid}` : ""}${rate > 0 || s?.rate !== undefined ? ` tuhost ${rate}` : ""}`)}
-              className="flex-1 rounded bg-[#2563eb] py-1.5 text-[12px] font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-40"
+              className="cad-okno-storno flex-1 disabled:opacity-40"
             >
               {s ? tr("Upravit pružinu") : tr("Nastavit pružinu")}
             </button>

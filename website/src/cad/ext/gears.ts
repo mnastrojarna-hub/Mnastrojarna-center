@@ -279,11 +279,14 @@ function buildCycloDisc(def: AnyKind, i: CycloDiscIn, c: CycloDiscC): Built {
 
 // ---------------- šnek a šnekové kolo ----------------
 
+/** jedna plocha závitu nejvýš přes třetinu otáčky (víc = jádro při sjednocení s válcem chybuje) */
+const WORM_ARC = TAU / 3;
+
 function buildWorm(def: AnyKind, i: WormIn, c: WormC): Built {
   const g: BodyG = { tipR: c.da / 2, rootR: c.df / 2, m: i.m };
   const o: BodyOpts = { ...i.body, b: c.L, hubD: i.shaftD, hubL: i.shaftL, hubSide: "both" };
   const tau = ((i.hand === "left" ? -1 : 1) * TAU) / c.pz;
-  const thread = (z0: number, z1: number, opts: VolumeOpts = {}) => sweptProfileSolid(wormTransverse(i, c), [helixStations(z0, z1, tau, c.L / 2, 0, 0.09)], opts);
+  const thread = (z0: number, z1: number, opts: VolumeOpts = {}) => sweptProfileSolid(wormTransverse(i, c), [helixStations(z0, z1, tau, c.L / 2, 0, 0.09)], { ...opts, helixArc: WORM_ARC });
   /** čepy hřídele přišité přímo do pláště závitu (bez booleovské operace): víko závitu má otvor Ø čepu, čepy a díra jsou stěny */
   const withJournals = (): Shape | null => {
     const rj = i.shaftD / 2;
@@ -359,6 +362,7 @@ function builders(def: AnyKind, i: unknown, c: unknown): Built {
     case "helical":
     case "herringbone":
     case "internal":
+    case "spline":
       return buildCyl(def, i as CylIn, c as CylC);
     case "rack":
       return buildRack(i as RackIn, c as RackC);
@@ -448,12 +452,30 @@ export function buildGear(def: AnyKind, raw: Data, ctx: ExtBuildCtx): Shape {
   return ctx.body ? (ctx.body.fuse(tool) as Shape) : tool;
 }
 
+/** UI26-02: každý druh ozubení má vlastní kresbu */
+const GEAR_ICON: Record<string, string> = {
+  "gear.spur": "lib-gear",
+  "gear.helical": "lib-gearHelical",
+  "gear.herringbone": "gear-herringbone",
+  "gear.internal": "lib-gearInternal",
+  "gear.rack": "lib-rack",
+  "gear.bevel": "lib-gearBevel",
+  "gear.hypoid": "gear-hypoid",
+  "gear.worm": "lib-worm",
+  "gear.wormwheel": "lib-wormWheel",
+  "gear.cycloid": "gear-cycloid",
+  "gear.cyclodisc": "gear-cyclodisc",
+  "gear.sprocket": "lib-sprocket",
+  "gear.pulley": "lib-htd",
+  "gear.ratchet": "gear-ratchet",
+  "gear.spline": "gear-spline",
+};
 for (const kind of GEAR_KINDS) {
   const def = KINDS[kind];
   registerExt({
     ext: def.ext,
     label: def.label,
-    icon: "gear",
+    icon: GEAR_ICON[def.ext] ?? "gear",
     tone: "create",
     tab: "create",
     group: "Kola a ozubení",
@@ -467,4 +489,4 @@ for (const kind of GEAR_KINDS) {
 }
 
 /** Akce „Tabulka ozubení“ (vypíše tabulky všech kol dílu) – její obsluhu v UI doplňuje balík text (components/cad/ext/gears-text-ui.ts). */
-registerExt({ ext: "gear.table", label: tr("Tabulka ozubení"), icon: "gear", tone: "tool", tab: "tools", group: "Kola a ozubení", hidden: true, action: true, scope: "part", hint: tr("vypíše tabulku ozubení všech kol dílu (modul, počet zubů, průměry, rozměr přes zuby a přes kuličky)"), make: () => ({}), report: (doc, arg) => gearTableReport(doc, arg ?? "*") });
+registerExt({ ext: "gear.table", label: tr("Tabulka ozubení"), icon: "gearTable", tone: "tool", tab: "tools", group: "Kola a ozubení", hidden: true, action: true, scope: "part", hint: tr("vypíše tabulku ozubení všech kol dílu (modul, počet zubů, průměry, rozměr přes zuby a přes kuličky)"), make: () => ({}), report: (doc, arg) => gearTableReport(doc, arg ?? "*") });

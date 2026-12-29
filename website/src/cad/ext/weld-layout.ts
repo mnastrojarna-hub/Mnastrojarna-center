@@ -7,6 +7,7 @@ import { cadLocale, tr } from "../i18n";
 import { toWorld } from "../defaults";
 import { HEB, IPE, UPN, type IProfile } from "../library/tables";
 import type { CadDoc, Feature, SketchEntity, Vec2, Vec3 } from "../types";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const STEEL_DENSITY = 7.85e-6; // kg/mm³
 
@@ -479,7 +480,8 @@ export function membersOf(doc: CadDoc): { feature: Feature; designation: string;
         const lay = [...layoutMembers(rect.slice(0, 4), { mode: d.corner, gap: 0, extStart: 0, extEnd: 0, corners }), ...layoutMembers(rect.slice(4), { mode: d.corner, gap: 0, extStart: 0, extEnd: 0, corners }), ...layoutMembers(posts, { mode: "none", gap: 0, extStart: 0, extEnd: 0, corners })];
         out.push({ feature: f, designation: sec.designation, area: sec.area, layouts: lay });
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "weld-layout.membersOf");
       /* chybný prvek – v kusovníku se neobjeví */
     }
   }

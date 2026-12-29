@@ -1,0 +1,279 @@
+/**
+ * Vlna 28 (MO28, výkres skříně motoru): rychlý průmět dílu s mnoha průniky oblých ploch (válcová nebo kuželová skříň
+ * s řadou příčných děr). Hrany i obrysy dává jádro přesně za setiny sekundy, ale výpočet jejich zakrytí (HLRBRep `Hide`)
+ * u pohledu přesně v ose porovnává splývající průnikové křivky a trvá desítky sekund na pohled – skříň s 22 otvory a 80
+ * dírami výkres nedokončila ani za 5 minut. Tady zakrytí rozhodne jemná síť tělesa; geometrie čar zůstává přesná.
+ */
+import * as r from "replicad";
+import { fastBounds } from "../fastbox";
+import type { Cam } from "../drawing";
+import type { Vec2, Vec3 } from "../types";
+import { arcsToPaths, polyPath } from "../w27velky/edge-paths";
+
+const QUADRIC = /^(?:CYLINDRE|CYLINDER|CONE|SPHERE|TORUS)$/;
+/** tvarovaná plocha (stěna profilového žebra); s kuželem nebo válcem dělá stejně drahé průniky */
+const FREE = /^(?:BSPLINE_SURFACE|BEZIER_SURFACE|EXTRUSION_SURFACE|REVOLUTION_SURFACE)$/;
+/** od tolika průnikových křivek na oblých plochách je přesný výpočet pomalý (8 děr = 16 křivek ≈ 5 s na pohled) */
+const MANY = 16;
+
+type Side = { faces: r.Face[] };
+/** hrana → plochy, ke kterým patří */
+function neighbours(shape: r.Shape3D): { edges: r.Edge[]; of: Side[] } {
+  const edges = shape.edges;
+  const by = new Map<number, number[]>();
+  edges.forEach((e, i) => ((l) => (l ? l.push(i) : by.set(e.hashCode, [i])))(by.get(e.hashCode)));
+  const of: Side[] = edges.map(() => ({ faces: [] }));
+  for (const f of shape.faces)
+    for (const e of f.edges) {
+      const i = by.get(e.hashCode)?.find((k) => edges[k].isSame(e));
+      if (i !== undefined && !of[i].faces.includes(f)) of[i].faces.push(f);
+    }
+  return { edges, of };
+}
+
+const memo = new WeakMap<object, boolean>();
+/** díl, u kterého by přesný výpočet zakrytí trval neúměrně dlouho */
+export function wantsMeshHide(shape: r.Shape3D): boolean {
+  const hit = memo.get(shape);
+  if (hit !== undefined) return hit;
+  let n = 0;
+  if (shape.edges.length >= 2 * MANY) {
+    const kind = new Map<r.Face, string>();
+    const kindOf = (f: r.Face) => kind.get(f) ?? (kind.set(f, String(f.geomType)), kind.get(f)!);
+    const { edges, of } = neighbours(shape);
+    edges.forEach((e, i) => {
+      if (of[i].faces.length !== 2 || /^(?:LINE|CIRCLE)$/.test(String(e.geomType))) return;
+      const kinds = of[i].faces.map(kindOf);
+      if (kinds.some((k) => QUADRIC.test(k)) && kinds.every((k) => QUADRIC.test(k) || FREE.test(k))) n++;
+    });
+  }
+  memo.set(shape, n >= MANY);
+  return n >= MANY;
+}
+
+type P3 = [number, number, number];
+/** trojúhelníky sítě v souřadnicích pohledu (u vpravo, v dolů, z k pozorovateli) a dotaz, zda bod leží za plochou */
+export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number): (p: P3) => boolean {
+  const T: number[] = [];
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let k = 0; k < t.length; k += 3) {
+    const [a, b, c] = [3 * t[k], 3 * t[k + 1], 3 * t[k + 2]];
+    const n: P3 = [
+      (v[b + 1] - v[a + 1]) * (v[c + 2] - v[a + 2]) - (v[b + 2] - v[a + 2]) * (v[c + 1] - v[a + 1]),
+      (v[b + 2] - v[a + 2]) * (v[c] - v[a]) - (v[b] - v[a]) * (v[c + 2] - v[a + 2]),
+      (v[b] - v[a]) * (v[c + 1] - v[a + 1]) - (v[b + 1] - v[a + 1]) * (v[c] - v[a]),
+    ];
+    const len = Math.hypot(...n);
+    // zakrývají jen plochy přivrácené k pozorovateli: plocha viděná z hrany ne, a odvrácená (rub tělesa) by těsně u obrysu
+    // zakryla obrys sám; co je za rubem, je vždy i za některou přivrácenou plochou
+    // (v míří dolů, proto má přivrácený trojúhelník v pohledu opačný smysl)
+    if (!(len > 1e-12) || n[2] > -1e-6 * len) continue;
+    const s = -1 / len;
+    T.push(v[a], v[a + 1], v[c], v[c + 1], v[b], v[b + 1], n[0] * s, n[1] * s, n[2] * s, (n[0] * v[a] + n[1] * v[a + 1] + n[2] * v[a + 2]) * s);
+    for (const i of [a, b, c]) {
+      x0 = Math.min(x0, v[i]);
+      x1 = Math.max(x1, v[i]);
+      y0 = Math.min(y0, v[i + 1]);
+      y1 = Math.max(y1, v[i + 1]);
+    }
+  }
+  const m = T.length / 10;
+  const side = Math.max(x1 - x0, y1 - y0, 1e-9);
+  const N = Math.max(8, Math.min(400, Math.ceil(Math.sqrt(m))));
+  const step = (side * 1.0001 + 4 * tol) / N;
+  const [ox, oy] = [x0 - 2 * tol, y0 - 2 * tol];
+  const cell = (q: number, o: number) => Math.max(0, Math.min(N - 1, Math.floor((q - o) / step)));
+  const bins: number[][] = Array.from({ length: N * N }, () => []);
+  const lat = 1.5 * tol;
+  for (let k = 0; k < m; k++) {
+    const q = 10 * k;
+    const [ax, ay, bx, by, cx, cy] = [T[q], T[q + 1], T[q + 2], T[q + 3], T[q + 4], T[q + 5]];
+    const [i0, i1] = [cell(Math.min(ax, bx, cx) - lat, ox), cell(Math.max(ax, bx, cx) + lat, ox)];
+    const [j0, j1] = [cell(Math.min(ay, by, cy) - lat, oy), cell(Math.max(ay, by, cy) + lat, oy)];
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) bins[j * N + i].push(q);
+  }
+  // rovina trojúhelníku protažená přes sousední dílek oblé plochy je od ní až 3× dál než odchylka sítě
+  const back = 4.5 * tol + 1e-4;
+  return ([x, y, z]) => {
+    for (const q of bins[cell(y, oy) * N + cell(x, ox)]) {
+      // bod musí být za rovinou trojúhelníku dál, než je odchylka sítě – hrana na své vlastní ploše se nezakryje
+      if (T[q + 9] - (T[q + 6] * x + T[q + 7] * y + T[q + 8] * z) <= back) continue;
+      let inside = true;
+      for (let e = 0; e < 3 && inside; e++) {
+        const [a, b] = [q + 2 * e, q + 2 * ((e + 1) % 3)];
+        const [dx, dy] = [T[b] - T[a], T[b + 1] - T[a + 1]];
+        inside = dx * (y - T[a + 1]) - dy * (x - T[a]) >= -lat * Math.hypot(dx, dy);
+      }
+      if (inside) return true;
+    }
+    return false;
+  };
+}
+
+type Curve = { pt: (t: number) => P3; n: number; smooth: boolean; /** v prostoru kružnice – oblouk i z krátkého úseku */ circle: boolean };
+export type HidePaths = { visible: string[]; hidden: string[]; tangent: string[] };
+
+type Fine = { size: number; tol: number; m: { vertices: number[]; triangles: number[] } };
+const meshes = new WeakMap<object, Fine>();
+/** jemná síť pro zakrytí – jedna pro všechny pohledy tělesa */
+function fineMesh(shape: r.Shape3D): Fine {
+  const old = meshes.get(shape);
+  if (old) return old;
+  const [lo, hi] = fastBounds(shape);
+  const size = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  const tol = Math.max(0.004, Math.min(0.06, size / 40_000));
+  // síť na kopii: jemná síť by jinak zůstala na tělese a změnila by STL i náhled
+  const copy = r.deserializeShape(shape.serialize()) as r.Shape3D;
+  const { vertices, triangles } = copy.mesh({ tolerance: tol, angularTolerance: 0.2 });
+  copy.delete();
+  const out = { size, tol, m: { vertices, triangles } };
+  meshes.set(shape, out);
+  return out;
+}
+
+/** průmět tělesa: přesné hrany a obrysy, zakrytí podle sítě; cesty SVG jako u `splitPaths` */
+export function meshHide(shape: r.Shape3D, cam: Cam): HidePaths {
+  const up: Vec3 = [cam.d[1] * cam.x[2] - cam.d[2] * cam.x[1], cam.d[2] * cam.x[0] - cam.d[0] * cam.x[2], cam.d[0] * cam.x[1] - cam.d[1] * cam.x[0]];
+  const view = (x: number, y: number, z: number): P3 => [cam.x[0] * x + cam.x[1] * y + cam.x[2] * z, -(up[0] * x + up[1] * y + up[2] * z), cam.d[0] * x + cam.d[1] * y + cam.d[2] * z];
+  const { size, tol, m } = fineMesh(shape);
+  const v = new Float64Array(m.vertices.length);
+  for (let i = 0; i < v.length; i += 3) v.set(view(m.vertices[i], m.vertices[i + 1], m.vertices[i + 2]), i);
+  const masked = maskOf(v, m.triangles, tol);
+
+  const curves: Curve[] = [];
+  const add = (e: r.Edge, smooth: boolean) => {
+    const kind = String(e.geomType);
+    const at = (t: number) => ((q) => view(q.x, q.y, q.z))(e.pointAt(t));
+    if (kind === "LINE") {
+      const [a, b] = [at(0), at(1)];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len < 1e-6) return;
+      curves.push({ pt: (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], n: Math.max(16, Math.min(400, Math.ceil((len / size) * 400))), smooth, circle: false });
+    } else curves.push({ pt: at, n: samples(at, size), smooth, circle: kind === "CIRCLE" });
+  };
+  const { edges, of } = neighbours(shape);
+  edges.forEach((e, i) => {
+    if (of[i].faces.length === 1) {
+      // šev plochy se nekreslí – leda když je zároveň jejím obrysem (jádro ho pak mezi obrysy nevrátí)
+      const edge = [0.13, 0.5, 0.87].every((t) => ((q) => ((n) => Math.abs(n.x * cam.d[0] + n.y * cam.d[1] + n.z * cam.d[2]) < 1e-5)(of[i].faces[0].normalAt([q.x, q.y, q.z])))(e.pointAt(t)));
+      if (edge) add(e, false);
+      return;
+    }
+    let smooth = false;
+    if (of[i].faces.length === 2) {
+      const q = e.pointAt(0.37);
+      const [a, b] = of[i].faces.map((f) => f.normalAt([q.x, q.y, q.z]));
+      smooth = Math.abs(a.dot(b)) > 1 - 1e-7;
+    }
+    add(e, smooth);
+  });
+  for (const e of outlines(shape, cam)) add(e, false);
+
+  const out: Record<keyof HidePaths, { poly: Vec2[][]; arcs: { p: Vec2[]; rad: number }[] }> = { visible: { poly: [], arcs: [] }, hidden: { poly: [], arcs: [] }, tangent: { poly: [], arcs: [] } };
+  for (const c of curves) {
+    const pts = Array.from({ length: c.n + 1 }, (_, i) => c.pt(i / c.n));
+    // nakloněná kružnice je v pohledu elipsa – její krátký úsek oblouk není
+    const round = c.circle && Math.max(...pts.map((q) => q[2])) - Math.min(...pts.map((q) => q[2])) < 1e-4;
+    // uzly přesně na hraně zakrývající plochy nerozhodují – viditelnost se měří uprostřed dílků
+    const dark = Array.from({ length: c.n }, (_, i) => masked(c.pt((i + 0.5) / c.n)));
+    const cuts: { t: number; dark: boolean }[] = [{ t: 0, dark: dark[0] }];
+    for (let i = 1; i < c.n; i++) {
+      if (dark[i] === dark[i - 1]) continue;
+      let [a, b] = [(i - 0.5) / c.n, (i + 0.5) / c.n];
+      for (let k = 0; k < 30; k++) {
+        const t = (a + b) / 2;
+        if (masked(c.pt(t)) === dark[i]) b = t;
+        else a = t;
+      }
+      cuts.push({ t: (a + b) / 2, dark: dark[i] });
+    }
+    cuts.forEach((s, k) => {
+      const end = cuts[k + 1]?.t ?? 1;
+      const sub = [c.pt(s.t), ...pts.filter((_, i) => i / c.n > s.t + 1e-9 && i / c.n < end - 1e-9), c.pt(end)].map((q): Vec2 => [q[0], q[1]]);
+      put(out[s.dark ? "hidden" : c.smooth ? "tangent" : "visible"], sub, round);
+    });
+  }
+  const paths = (o: (typeof out)["visible"]) => [...o.poly.map(polyPath), ...arcsToPaths(o.arcs)];
+  return { visible: paths(out.visible), hidden: paths(out.hidden), tangent: paths(out.tangent) };
+}
+
+/** obrysy oblých ploch (kde se plocha odklání od pozorovatele) z jádra, v prostoru – bez výpočtu zakrytí */
+function outlines(shape: r.Shape3D, cam: Cam): r.Edge[] {
+  const oc = r.getOC() as unknown as Record<string, new (...a: unknown[]) => never> & { BRepLib: { BuildCurves3d(s: unknown): unknown } };
+  const algo = new oc.HLRBRep_Algo() as { Add(s: unknown, n: number): void; Projector(p: unknown): void; Update(): void; delete?(): void };
+  const proj = new oc.HLRAlgo_Projector(new r.ProjectionCamera([0, 0, 0], cam.d, cam.x).wrapped) as { delete?(): void };
+  try {
+    algo.Add(shape.wrapped, 0);
+    algo.Projector(proj);
+    algo.Update();
+    const c = (new oc.HLRBRep_HLRToShape(algo) as { OutLineVCompound3d(): { IsNull(): boolean } }).OutLineVCompound3d();
+    const l = c.IsNull() ? [] : ((r.cast(c as never) as unknown as { edges: r.Edge[] }).edges ?? []);
+    for (const e of l) oc.BRepLib.BuildCurves3d(e.wrapped);
+    return l;
+  } finally {
+    proj.delete?.();
+    algo.delete?.();
+  }
+}
+
+/** počet dílků křivky: podle celkového stočení (celý oblouk 96) a délky; krátká skoro rovná hranička nepotřebuje stovku bodů */
+function samples(at: (t: number) => P3, size: number): number {
+  const p = Array.from({ length: 9 }, (_, i) => at(i / 8));
+  const d = p.slice(1).map((q, i): P3 => [q[0] - p[i][0], q[1] - p[i][1], q[2] - p[i][2]]);
+  const len = d.map((q) => Math.hypot(...q));
+  let turn = 0;
+  for (let i = 1; i < 8; i++) if (len[i] && len[i - 1]) turn += Math.acos(Math.max(-1, Math.min(1, (d[i][0] * d[i - 1][0] + d[i][1] * d[i - 1][1] + d[i][2] * d[i - 1][2]) / (len[i] * len[i - 1]))));
+  const total = len.reduce((a, b) => a + b, 0);
+  // devět bodů kruhu ukáže jen 7/8 stočení
+  return Math.max(12, Math.min(96, Math.ceil(Math.max((turn * (8 / 7) * 96) / (2 * Math.PI), (total / size) * 300))));
+}
+
+/** úsek křivky v pohledu: úsečka, oblouk, nebo lomená čára */
+function put(o: { poly: Vec2[][]; arcs: { p: Vec2[]; rad: number }[] }, pts: Vec2[], circle: boolean): void {
+  const box = [0, 1].map((k) => Math.max(...pts.map((q) => q[k])) - Math.min(...pts.map((q) => q[k])));
+  if (Math.hypot(box[0], box[1]) < 1e-4) return;
+  // přímka (i kružnice viděná z hrany – kreslí se jednou od kraje ke kraji)
+  const a = pts[0];
+  const far = pts.reduce((m, q) => (Math.hypot(q[0] - a[0], q[1] - a[1]) > Math.hypot(m[0] - a[0], m[1] - a[1]) ? q : m), a);
+  const len = Math.hypot(far[0] - a[0], far[1] - a[1]);
+  const [ux, uy] = [(far[0] - a[0]) / len, (far[1] - a[1]) / len];
+  if (pts.every((q) => Math.abs((q[0] - a[0]) * uy - (q[1] - a[1]) * ux) < 1e-4)) {
+    const s = pts.map((q) => (q[0] - a[0]) * ux + (q[1] - a[1]) * uy);
+    const [p, q] = [Math.min(...s), Math.max(...s)];
+    return void o.poly.push([[a[0] + ux * p, a[1] + uy * p], [a[0] + ux * q, a[1] + uy * q]]);
+  }
+  // krátký úsek průnikové křivky se kružnici podobá vždy – smyšlený střed by se pak musel kótovat
+  const f = circleOf(pts, circle ? 0 : Math.PI / 2);
+  if (!f) return void o.poly.push(pts);
+  // po čtvrtinách jako u přesné cesty, smysl kladný
+  const n = pts.length - 1;
+  const quarter = [0, 1, 2, 3, 4].map((k) => pts[Math.round((k * n) / 4)]);
+  o.arcs.push({ p: f.turn > 0 ? quarter : quarter.reverse(), rad: f.r });
+}
+
+/** kružnice, na které leží všechny body; null = jiná křivka */
+function circleOf(pts: Vec2[], min: number): { r: number; turn: number } | null {
+  if (pts.length < 6) return null;
+  const n = pts.length - 1;
+  const closed = Math.hypot(pts[n][0] - pts[0][0], pts[n][1] - pts[0][1]) < 1e-6;
+  const [a, b, c] = [pts[0], pts[Math.round(n / 3)], pts[closed ? Math.round((2 * n) / 3) : n]];
+  const k = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  if (Math.abs(k) < 1e-9) return null;
+  const [B, C] = [(b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, (c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2];
+  const [x, y] = [((c[1] - a[1]) * B - (b[1] - a[1]) * C) / (2 * k), ((b[0] - a[0]) * C - (c[0] - a[0]) * B) / (2 * k)];
+  const rad = Math.hypot(x, y);
+  const tol = Math.max(2e-4, 1e-6 * rad);
+  // oba smysly na jedné kružnici (průnik viděný v ose díry tam a zpět) oblouk nejsou
+  let turn = 0;
+  let sweep = 0;
+  for (let i = 0; i < pts.length; i++) {
+    if (Math.abs(Math.hypot(pts[i][0] - a[0] - x, pts[i][1] - a[1] - y) - rad) > tol) return null;
+    if (!i) continue;
+    const z = (pts[i - 1][0] - a[0] - x) * (pts[i][1] - a[1] - y) - (pts[i - 1][1] - a[1] - y) * (pts[i][0] - a[0] - x);
+    const s = Math.sign(z);
+    sweep += Math.abs(z) / (rad * rad);
+    if (s && turn && s !== turn) return null;
+    turn ||= s;
+  }
+  return sweep >= min ? { r: rad, turn } : null;
+}

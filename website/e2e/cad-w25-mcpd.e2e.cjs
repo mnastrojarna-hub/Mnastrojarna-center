@@ -1,6 +1,6 @@
-// Vlna 25, kolo 17 (stopa mcpd): v prohlížeči (window.mncad.run) řez + dokótovat nepřidá k vlastní kótě „2× Ø6 H7“ duplicitní
+// Vlna 25, kolo 17 (stopa mcpd): v prohlížeči (window.mcad.run) řez + dokótovat nepřidá k vlastní kótě „2× Ø6 H7“ duplicitní
 // auto popis „2× Ø6 ↧10“ (AG17-04), výkresové prostředí ho po otevření nepřidá také (mergeSmart s pohledy), a návod pro agenty
-// (rezim-pro-agenty.md cs/en/de) už nevelí „otázku polož v odpovědi“ – otázka jde předávací zprávou MNCADu (AG17-09).
+// (rezim-pro-agenty.md cs/en/de) už nevelí „otázku polož v odpovědi“ – otázka jde předávací zprávou MCADu (AG17-09).
 // Syntetická geometrie (kotouč s nábojem), žádný vnější požadavek: vše mimo místní server se zastaví.
 // Spuštění: E2E_BASE=http://localhost:4062 node e2e/cad-w25-mcpd.e2e.cjs <složka>
 const { chromium } = require('playwright');
@@ -46,9 +46,9 @@ const MODEL = [
     const cs = await md('rezim-pro-agenty.md');
     const en = await md('rezim-pro-agenty.en.md');
     const de = await md('rezim-pro-agenty.de.md');
-    ok(!/v odpovědi polož/.test(cs) && /během zakázky jen předávací zprávou MNCADu \(R24\)/.test(cs), 'rezim-pro-agenty.md: otázka během zakázky jen předávací zprávou (R24), ne v odpovědi');
-    ok(!/ask the question in your answer/.test(en) && /during a job only through the MNCAD handover message \(R24\)/.test(en), 'rezim-pro-agenty.en.md: totéž anglicky');
-    ok(!/die Frage in der Antwort stellen/.test(de) && /während eines Auftrags nur über die Übergabenachricht von MNCAD \(R24\)/.test(de), 'rezim-pro-agenty.de.md: totéž německy');
+    ok(!/v odpovědi polož/.test(cs) && /během zakázky jen předávací zprávou MCADu \(R24\)/.test(cs), 'rezim-pro-agenty.md: otázka během zakázky jen předávací zprávou (R24), ne v odpovědi');
+    ok(!/ask the question in your answer/.test(en) && /during a job only through the MCAD handover message \(R24\)/.test(en), 'rezim-pro-agenty.en.md: totéž anglicky');
+    ok(!/die Frage in der Antwort stellen/.test(de) && /während eines Auftrags nur über die Übergabenachricht von MCAD \(R24\)/.test(de), 'rezim-pro-agenty.de.md: totéž německy');
 
     // ── AG17-04: řez + dokótovat bez duplicity ──
     await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
@@ -56,7 +56,7 @@ const MODEL = [
     if (await c.isVisible({ timeout: 8000 }).catch(() => false)) await c.click();
     await coreReady(p);
     await p.waitForTimeout(800);
-    const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
+    const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
     const log1 = await run([...MODEL, 'výkres A0 měřítko 1:1 pohledy přední,horní,iso', 'výkres dokótovat', 'výkres tolerance Ø6 H7', 'výkres stav'].join('\n'));
     fs.writeFileSync(S + 'log1.txt', log1);
     ok(/2× Ø6 ↧10 H7|2× Ø6 H7/.test(log1), 'po tolerovaní je na listu kóta 2× Ø6 s H7');

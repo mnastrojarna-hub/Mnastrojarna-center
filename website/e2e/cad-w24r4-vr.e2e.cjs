@@ -3,9 +3,9 @@
 //           (dřív Ø díry s úchylkami a poloha čela náboje přes obrys = PRACOVNÍ).
 //  OPP1-20  plech s prolisem: blok „Středy oblouků (R16)“ – tečné oblouky R1 / R2,5 tvářeného prvku nejsou „bez středu“.
 //  M1-18    šikmá díra: u Ø díry bez pohledu podél osy tlačítko „Pomocný pohled“ → POHLED B na listu → „Doplnit vše“
-//           doplní Ø, úhel osy a polohy (n/n); textová cesta window.mncad.run('výkres dokótovat') pohled založí sama.
+//           doplní Ø, úhel osy a polohy (n/n); textová cesta window.mcad.run('výkres dokótovat') pohled založí sama.
 // Spuštění: E2E_BASE=http://localhost:3814 node e2e/cad-w24r4-vr.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -21,11 +21,11 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3814').replace(/\/$/, ''
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e && e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
   const closeDrawing = async () => {
     await p.locator('[data-drawing-workspace] header button', { hasText: /^Zavřít$/ }).first().click().catch(() => {});
@@ -108,18 +108,18 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3814').replace(/\/$/, ''
     await closeDrawing();
   });
 
-  // ═════════════ M1-18: textová cesta window.mncad – dokótovat založí pohled sám, klín a kužel ═════════════
+  // ═════════════ M1-18: textová cesta window.mcad – dokótovat založí pohled sám, klín a kužel ═════════════
   await step('dokotovat-text', async () => {
     const log = String(await run('nový díl "Blok E4"\nkvádr 100 60 30\ndíra 8 skrz v 50 30 30 sklon 30\nvýkres A3 na šířku pohledy přední,horní,pravý\nvýkres dokótovat\nvýkres kontrola úplnosti'));
-    ok(/pomocný pohled B ve směru osy šikmé díry Díra 1/.test(log), 'M1-18 (window.mncad): dokótovat založí pomocný pohled B ve směru osy díry');
-    ok(/Úplnost kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2/.test(log), `M1-18 (window.mncad): kontrola úplnosti n/n – ${(/Úplnost kót: [^\n]*/.exec(log) || [''])[0]}`);
+    ok(/pomocný pohled B ve směru osy šikmé díry Díra 1/.test(log), 'M1-18 (window.mcad): dokótovat založí pomocný pohled B ve směru osy díry');
+    ok(/Úplnost kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2/.test(log), `M1-18 (window.mcad): kontrola úplnosti n/n – ${(/Úplnost kót: [^\n]*/.exec(log) || [''])[0]}`);
     const w = String(await run('nový díl "Klín E5"\nskica XZ: čára 0 0 80 0 80 10 40 30 0 30 uzavřít\nvysunout 40\nvýkres A3 na šířku pohledy přední,horní,levý\nvýkres kontrola úplnosti\nvýkres dokótovat\nvýkres kontrola úplnosti'));
-    ok(/úhel šikmé plochy F3 – 26,57° od osy X/.test(w) && /poloha šikmé plochy F3 – X 40/.test(w), 'M1-18 (window.mncad): klín – chybí úhel šikmé plochy a její poloha');
-    ok(/Úplnost kót po dokótování: velikosti 4\/4 · polohy 1\/1/.test(w), `M1-18 (window.mncad): klín po dokótování 4/4 · 1/1`);
+    ok(/úhel šikmé plochy F3 – 26,57° od osy X/.test(w) && /poloha šikmé plochy F3 – X 40/.test(w), 'M1-18 (window.mcad): klín – chybí úhel šikmé plochy a její poloha');
+    ok(/Úplnost kót po dokótování: velikosti 4\/4 · polohy 1\/1/.test(w), `M1-18 (window.mcad): klín po dokótování 4/4 · 1/1`);
     const c = String(await run('nový díl "Čep E6"\nskica XZ: čára 0 0 0 15 30 15 60 8 90 8 90 0 uzavřít\nrotovat osa X\nvýkres A3 na šířku pohledy přední,levý\nvýkres dokótovat\nvýkres kontrola úplnosti'));
     // kolo 6 (R4O1-11): úhel kužele je určen průměry a polohami obou konců – dokótovat doplní polohy konců, úhel ne (byl by R18b)
-    ok(/poloha konce kužele F3 – X 30/.test(c) && /poloha konce kužele F3 – X 60/.test(c) && !/\(úhel kužele F3/.test(c), 'M1-18 (window.mncad): kužel – dokótovat doplní polohy obou konců kužele (úhel určen délkami)');
-    ok(/Úplnost kót po dokótování: velikosti 6\/6 · polohy 4\/4/.test(c), 'M1-18 (window.mncad): čep s kuželem po dokótování 6/6 · 4/4');
+    ok(/poloha konce kužele F3 – X 30/.test(c) && /poloha konce kužele F3 – X 60/.test(c) && !/\(úhel kužele F3/.test(c), 'M1-18 (window.mcad): kužel – dokótovat doplní polohy obou konců kužele (úhel určen délkami)');
+    ok(/Úplnost kót po dokótování: velikosti 6\/6 · polohy 4\/4/.test(c), 'M1-18 (window.mcad): čep s kuželem po dokótování 6/6 · 4/4');
     await closeDrawing();
   });
 

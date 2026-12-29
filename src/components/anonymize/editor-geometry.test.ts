@@ -9,7 +9,7 @@ const server: ServerRegion[] = [
   { id: "r2", page: 1, x: 0.6, y: 0.85, w: 0.05, h: 0.02, category: "person", source: "ai", manual: "removed" },
   { id: "m1", page: 1, x: 0.1, y: 0.1, w: 0.1, h: 0.1, category: "other", source: "manual", manual: "added" },
 ];
-const line = (id: string, x: number, y: number, w = 0.1, h = 0.02, text = "STROJMETAL a.s."): EdLine => ({ id, x, y, w, h, text, zone: "title_block" });
+const line = (id: string, x: number, y: number, w = 0.1, h = 0.02, text = "FIKTOMETAL a.s."): EdLine => ({ id, x, y, w, h, text, zone: "title_block" });
 
 describe("editor anonymizace — geometrie", () => {
   it("server → stav → ruční sada (removed / added) beze ztráty", () => {
@@ -68,7 +68,7 @@ describe("editor anonymizace — geometrie", () => {
     // jedna oblast (sloučená mergeRegions) přes adresu i telefon
     const merged: ServerRegion[] = [{ id: "rm", page: 1, x: 0.6, y: 0.80, w: 0.3, h: 0.05, category: "contact", source: "rule", zone: "title_block" }];
     const addr = line("A", 0.6, 0.80, 0.3, 0.02, "Prumyslova 1234/5, Kladno");
-    const tel = line("T", 0.6, 0.825, 0.3, 0.02, "Tel.: +420 312 456 789");
+    const tel = line("T", 0.6, 0.825, 0.3, 0.02, "Tel.: +420 342 456 789");
     let ed = fromServer(merged);
     expect(lineState(addr, ed, 1)).toBe("on");
     expect(lineState(tel, ed, 1)).toBe("on");

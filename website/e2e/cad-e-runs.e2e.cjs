@@ -1,8 +1,8 @@
 // E2E (vlna E, balík runs) na produkčním sestavení – opakovatelné běhy a protokol v prohlížeči:
-//  1) window.mncad.run(skript 3 dokumentů) dvakrát → stejné záložky (Deska, Čep, S), stejné řádky D / objemy, ✓ „znovu použitá
+//  1) window.mcad.run(skript 3 dokumentů) dvakrát → stejné záložky (Deska, Čep, S), stejné řádky D / objemy, ✓ „znovu použitá
 //     záložka“ a ℹ doc.reused; `nový` = nová záložka; konzole (Provést) dvakrát = stejné záložky
 //  2) každý dokument vícedokumentového běhu má řádek D s čísly (protocol "full"): díl i sestava
-//  3) window.mncad.run(text, { protocol: "short" }) = stručný protokol CLI (mncad run - --formats none) kromě t= / slow= / mem=,
+//  3) window.mcad.run(text, { protocol: "short" }) = stručný protokol CLI (mcad run - --formats none) kromě t= / slow= / mem=,
 //     ≤ 2 kB, gramatika; "json" / "full"; neznámý protokol = chyba; přepínač konzole „Stručný protokol“ (pamatuje si ho)
 //  4) ověření: stav v témže běhu, který sestavu založil (natočená komponenta) = přesná obálka jako samostatné status();
 //     B1 prázdná sestava běhu = vlastní záložka + řádek D; B2 27× nový díl = 27 záložek
@@ -11,7 +11,7 @@
 //     dvakrát = stejné záložky; `nový díl` nepřepíše dokument z setDocument (ℹ doc.name-taken); řádky F souborů skriptu ve
 //     stručném protokolu = CLI; převzetí záložky vidět ve stručném protokolu bez notes (jeden řádek ℹ ×N + Σ reused=); volby run kontrolované
 // Spuštění: E2E_BASE=http://localhost:3522 node e2e/cad-e-runs.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -21,7 +21,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const WEB = path.resolve(__dirname, '..');
 const G = [
-  /^MNCAD\/1 (OK|FAIL|STOP) lines=\d+ ops=\d+ err=\d+ warn=\d+ note=\d+ t=\d+(\.\d+)?$/,
+  /^MCAD\/1 (OK|FAIL|STOP) lines=\d+ ops=\d+ err=\d+ warn=\d+ note=\d+ t=\d+(\.\d+)?$/,
   /^(✗|⚠|ℹ) (L-|L\d+-L\d+|L\d+(?:,L\d+)*)(?: ×(\d+))? ([a-z0-9]+(?:[.-][a-z0-9]+)*)(?: (.*))?$/,
   /^= (L-|L\d+) ([a-z0-9]+(?:[.-][a-z0-9]+)*) (.*)$/, /^ {2}\S/,
   /^D "((?:[^"\\]|\\.)*)" (part|asm|draft) (.*)$/,
@@ -32,17 +32,20 @@ const G = [
   /^J job=(none|Z\d{8}-[0-9a-f]{4}) verified=[01] open=\d+ missing=\d+ cmd=(ok|fail|stop) solid=(valid|invalid|unchecked|none) origin=\w+ export=(ok|fail|unchecked|none) link=(verified|broken|unverified|none) rev=\S+$/,
   /^P \S.*$/, /^\? [a-z0-9]+(?:[.-][a-z0-9]+)* \S.* → \S.*$/,
 ];
-const grammarOk = (text) => text.trim().split('\n').every((l) => G.some((re) => re.test(l)));
+const grammarOk = (text) => text.replace(QUEUE, '').trim().split('\n').every((l) => G.some((re) => re.test(l)));
 // vlna 22 (bod 12): Σ nese id běhu (prohlížeč r<n>, CLI r1) – liší se jako čas, proto se porovnává bez něj
-const strip = (s) => s.replace(/ t=[\d.]+/g, '').replace(/ slow=\S+/g, '').replace(/ mem=\d+MB/g, '').replace(/ run=[a-z]+\d+/g, '').trim();
+// AU26: stav fronty hlášení je vlastnost stroje (prohlížeč pod automatizací má vlastní frontu), ne výsledku – porovnává se bez něj
+// stav fronty hlášení a v přísném běhu řádek NEHLÁŠENO: v CLI jde na stderr, v prohlížeči stojí za protokolem
+const QUEUE = /\nℹ (?:ve frontě neodeslaných hlášení|unsent reports in queue|nicht gesendete Meldungen in der Warteschlange): \d+[^\n]*|\n(?:NEHLÁŠENO|UNREPORTED|NICHT GEMELDET): \d+[^\n]*/g;
+const strip = (s) => s.replace(QUEUE, '').replace(/ t=[\d.]+/g, '').replace(/ slow=\S+/g, '').replace(/ mem=\d+MB/g, '').replace(/ run=[a-z]+\d+/g, '').trim();
 const dLines = (full) => full.split('\n').filter((l) => l.startsWith('D '));
 
-// CLI ze svazku sestaveného s tímto buildem (prebuild → public/cad/cli/<verze>/mncad.mjs)
+// CLI ze svazku sestaveného s tímto buildem (prebuild → public/cad/cli/<verze>/mcad.mjs)
 const latest = JSON.parse(fs.readFileSync(path.join(WEB, 'public/cad/cli/latest.json'), 'utf8'));
 const BIN = path.join(WEB, 'public/cad/cli', latest.bundle);
 const cliShort = (script, extra = []) => {
   const out = fs.mkdtempSync(path.join(S, 'cli-'));
-  const r = spawnSync(process.execPath, ['--max-old-space-size=2048', BIN, 'run', '-', '--out', out, '--formats', 'none', ...extra], { input: script, encoding: 'utf8', env: { ...process.env, MNCAD_LANG: '' } });
+  const r = spawnSync(process.execPath, ['--max-old-space-size=2048', BIN, 'run', '-', '--out', out, '--formats', 'none', ...extra], { input: script, encoding: 'utf8', env: { ...process.env, MCAD_LANG: '' } });
   return { code: r.status, text: (r.stdout || '').trim(), err: r.stderr };
 };
 
@@ -52,7 +55,7 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro') && !document.body.innerText.includes('Loading'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro') && !document.body.innerText.includes('Loading'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 
@@ -64,8 +67,8 @@ const start = async (p, url) => {
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await start(p, BASE + '/cad');
-  const run = (t, o) => p.evaluate(([t, o]) => window.mncad.run(t, o), [t, o]);
-  const tabs = () => p.evaluate(() => window.mncad.tabs().map((t) => `${t.title}:${t.kind}`));
+  const run = (t, o) => p.evaluate(([t, o]) => window.mcad.run(t, o), [t, o]);
+  const tabs = () => p.evaluate(() => window.mcad.tabs().map((t) => `${t.title}:${t.kind}`));
 
   // ════════════ 1) + 2) opakovaný běh, řádky D ════════════
   const f1 = await run(THREE, { protocol: 'full' });
@@ -81,16 +84,16 @@ const start = async (p, url) => {
   const c2 = await run(THREE);
   ok(/✓ nový díl „Čep“ – znovu použitá záložka z dřívějšího běhu\nℹ řádek 3: záložka „Čep“ z dřívějšího běhu použita znovu/.test(c2), '1: výchozí protokol (konzole) ohlásí převzetí i ℹ řádkem');
   ok(JSON.stringify(await tabs()) === JSON.stringify(t1), '1: třetí běh (výchozí protokol) → pořád 3 záložky');
-  const doc = await p.evaluate(() => window.mncad.getDocument());
+  const doc = await p.evaluate(() => window.mcad.getDocument());
   ok(doc.name === 'S' && doc.components.length === 2, `1: sestava má 2 komponenty, ne 4 (${doc.components.length})`);
   await run('nový díl "Deska" nový\nkvádr 1 1 1');
   ok((await tabs()).filter((t) => t === 'Deska:part').length === 2, '1: `nový díl "Deska" nový` = nová záložka (vědomě druhá „Deska“)');
-  await p.evaluate(() => window.mncad.closeTab());
+  await p.evaluate(() => window.mcad.closeTab());
   await p.waitForTimeout(800);
   ok(JSON.stringify(await tabs()) === JSON.stringify(t1), '1: po zavření druhé „Deska“ zase 3 záložky');
 
   // konzole: Provést dvakrát
-  await p.evaluate(() => window.mncad.openConsole());
+  await p.evaluate(() => window.mcad.openConsole());
   const input = p.getByLabel('Textové příkazy nebo JSON');
   await input.waitFor({ timeout: 20000 });
   const out = p.locator('[data-agent-output]');
@@ -128,11 +131,11 @@ const start = async (p, url) => {
   await sw.check();
   await consoleRun(K);
   const ks = await p.locator('[data-console-summary]').innerText();
-  ok(/^MNCAD\/1 OK lines=4 /.test(ks) && grammarOk(ks) && /^D "Konzolová sestava" asm comp=1 /m.test(ks) && /^Σ docs=/m.test(ks), `3: konzole se stručným protokolem → MNCAD/1 (${ks.split('\n')[0]})`);
+  ok(/^MCAD\/1 OK lines=4 /.test(ks) && grammarOk(ks) && /^D "Konzolová sestava" asm comp=1 /m.test(ks) && /^Σ docs=/m.test(ks), `3: konzole se stručným protokolem → MCAD/1 (${ks.split('\n')[0]})`);
   await p.screenshot({ path: S + 'e-runs-console-short.png' });
   await p.reload({ waitUntil: 'networkidle' });
   await start(p, BASE + '/cad');
-  await p.evaluate(() => window.mncad.openConsole());
+  await p.evaluate(() => window.mcad.openConsole());
   await p.getByLabel('Textové příkazy nebo JSON').waitFor({ timeout: 20000 });
   ok(await p.locator('[data-agent-short]').isChecked(), '3: přepínač „Stručný souhrn“ přežije obnovení stránky');
   await p.locator('[data-agent-short]').uncheck();
@@ -140,7 +143,7 @@ const start = async (p, url) => {
   await p.keyboard.press('Escape').catch(() => {});
   await p.getByRole('button', { name: 'Zavřít', exact: true }).first().click().catch(() => {});
 
-  // ════════════ 3) window.mncad.run protocol: short = CLI ════════════
+  // ════════════ 3) window.mcad.run protocol: short = CLI ════════════
   const scripts = [
     THREE,
     `${THREE}\nkolize\nstav`,
@@ -152,28 +155,30 @@ const start = async (p, url) => {
     // čerstvá stránka = čerstvá relace jako jeden běh CLI
     const q = await ctx.newPage();
     await start(q, BASE + '/cad');
-    const web = await q.evaluate((t) => window.mncad.run(t, { protocol: 'short' }), sc);
+    const web = await q.evaluate((t) => window.mcad.run(t, { protocol: 'short' }), sc);
     await q.close();
     const cli = cliShort(sc);
-    ok(cli.code !== null && cli.text.startsWith('MNCAD/1'), `3: CLI ${latest.version} proběhl (skript ${i + 1}, kód ${cli.code})`);
+    ok(cli.code !== null && cli.text.startsWith('MCAD/1'), `3: CLI ${latest.version} proběhl (skript ${i + 1}, kód ${cli.code})`);
+    // relaci mezi běhy drží jen CLI – jeho oznámení „relace se nezapsala“ (a započtení do note=) v prohlížeči nemá protějšek
+    if (/^ℹ L- session\.not-saved /m.test(cli.text)) cli.text = cli.text.replace(/\nℹ L- session\.not-saved [^\n]*/, '').replace(/ note=(\d+)/, (_, x) => ` note=${x - 1}`);
     ok(strip(web) === strip(cli.text), `3: skript ${i + 1}: stručný protokol prohlížeče = CLI kromě t=/slow=/mem=${strip(web) === strip(cli.text) ? '' : `\n--- web\n${web}\n--- cli\n${cli.text}`}`);
     if (i === 3) ok(/^D "Jen sestava" asm comp=0 parts=0 V\.sum=-$/m.test(web), '4b B1: prázdná sestava (čerstvá stránka) má řádek D i ve stručném protokolu');
-    ok(grammarOk(web) && Buffer.byteLength(web, 'utf8') + 1 <= 2048, `3: skript ${i + 1}: gramatika MNCAD/1, ${Buffer.byteLength(web, 'utf8') + 1} B ≤ 2048`);
+    ok(grammarOk(web) && Buffer.byteLength(web, 'utf8') + 1 <= 2048, `3: skript ${i + 1}: gramatika MCAD/1, ${Buffer.byteLength(web, 'utf8') + 1} B ≤ 2048`);
   }
   const js = JSON.parse(await run('nový díl "J"\nkvádr 10 10 10', { protocol: 'json' }));
-  ok(js.v === 1 && js.docs.some((d) => d.name === 'J' && Math.abs(d.volume_mm3 - 1000) < 1e-6) && /^MNCAD\/1 OK/.test(js.protocol) && typeof js.full === 'string' && !('console' in js), '3: protocol "json" = RunReport (docs, protocol, full, bez console)');
-  const err = await p.evaluate(() => window.mncad.run('stav', { protocol: 'brief' }).then(() => '', (e) => String(e.message || e)));
+  ok(js.v === 1 && js.docs.some((d) => d.name === 'J' && Math.abs(d.volume_mm3 - 1000) < 1e-6) && /^MCAD\/1 OK/.test(js.protocol) && typeof js.full === 'string' && !('console' in js), '3: protocol "json" = RunReport (docs, protocol, full, bez console)');
+  const err = await p.evaluate(() => window.mcad.run('stav', { protocol: 'brief' }).then(() => '', (e) => String(e.message || e)));
   ok(/neznámý protokol „brief“ – console, short, full, json/.test(err), `3: neznámý protokol = chyba (${err})`);
   const def = await run('stav');
-  ok(/^Dokument: „J“/m.test(def) && !/^MNCAD\/1/.test(def), '3: bez volby = text konzole beze změny');
+  ok(/^Dokument: „J“/m.test(def) && !/^MCAD\/1/.test(def), '3: bez volby = text konzole beze změny');
 
   // ════════════ 4) stav v témže běhu; B1; B2 ════════════
   const st = await run('nový díl "Hřídel"\nválec 20 100\nnová sestava "Natočená"\nvložit "Hřídel" v 0 0 0 otočení 45 0 0\nvložit "Hřídel" v 50 0 0\nstav\nzáložky', { protocol: 'full' });
-  const sep = await p.evaluate(() => window.mncad.status());
+  const sep = await p.evaluate(() => window.mcad.status());
   const env = (t) => (/obálka ([\d,  ×]+) mm/.exec(t) || [])[1];
   ok(!/se stavějí zvlášť/.test(st) && !!env(st) && env(st) === env(sep), `4a: stav uprostřed běhu, který sestavu založil = přesná obálka jako samostatné status() (${env(st)} / ${env(sep)})`);
   const st2 = await run('nový díl "Hřídel 2"\nválec 20 100\nnová sestava "Natočená 2"\nvložit "Hřídel 2" v 0 0 0 otočení 45 0 0\nstav');
-  const sep2 = await p.evaluate(() => window.mncad.status());
+  const sep2 = await p.evaluate(() => window.mcad.status());
   ok(!/se stavějí zvlášť/.test(st2) && !!env(st2) && env(st2) === env(sep2), `4a: stav jako poslední řádek téhož běhu = tatáž obálka jako samostatné status() (${env(st2)} / ${env(sep2)})`);
   const before = (await tabs()).length;
   // plný protokol: ve stručném je řádek D jen u hlavního dokumentu (zde je hlavní starší sestava s komponentami) a u ✗/⚠
@@ -193,11 +198,24 @@ const start = async (p, url) => {
     const r = await ctx.newPage();
     r.on('pageerror', (e) => errs.push(e.message));
     await start(r, BASE + '/cad');
-    const rr = (t, o) => r.evaluate(([t, o]) => window.mncad.run(t, o), [t, o]);
-    const rtabs = () => r.evaluate(() => window.mncad.tabs().map((t) => `${t.title}:${t.kind}`));
+    const rr = (t, o) => r.evaluate(([t, o]) => window.mcad.run(t, o), [t, o]);
+    const rtabs = () => r.evaluate(() => window.mcad.tabs().map((t) => `${t.title}:${t.kind}`));
     const feats = async (name) => { const o = await rr(`záložka "${name}"\nstav`); return Number((/prvků (\d+)/.exec(o) || [])[1]); };
     // 6a – zpět / znovu a hned přepnutí záložky, nová záložka, zavření (dřív ✗ tab.settle-timeout po 5 s)
     await rr('nový díl "W1"\nkvádr 10 10 10\nnový díl "W2"\nkvádr 5 5 5');
+    // první vykreslení na stroji bez grafické karty připravuje 3D procesorem a stránku na sekundy zdrží (kontrola 52191141122:
+    // 5,0 s bez ✗) – měří se až po něm: tři snímky za sebou do 100 ms, nejvýš 30 s
+    await rr('záložka "W1"\nměření\nzáložka "W2"\nměření');
+    await r.evaluate(async () => {
+      const t = performance.now();
+      const frame = () => new Promise((ok) => requestAnimationFrame(ok));
+      await new Promise((ok) => setTimeout(ok, 1500));
+      for (let calm = 0, last = await frame(); calm < 3 && performance.now() - t < 30000; ) {
+        const now = await frame();
+        calm = now - last < 100 ? calm + 1 : 0;
+        last = now;
+      }
+    });
     let t0 = Date.now();
     const a1 = await rr('záložka "W1"\nválec 3 30\nzpět\nzáložka "W2"\nválec 2 10', { protocol: 'full' });
     const ms1 = Date.now() - t0;
@@ -220,21 +238,22 @@ const start = async (p, url) => {
     ok(/✓ normálie „ISO 8734 – 8×40 – m6“ – znovu použitá záložka z dřívějšího běhu/.test(no2) && !/^✗/m.test(no2), '6b: druhý běh ohlásí převzetí záložky normálie');
     // 6c – JSON / setDocument: dvakrát = jedna záložka; `nový díl` téhož názvu ji nepřepíše
     const docA = { app: 'mnastrojarna-cad', version: 2, name: 'Agent JSON', material: 'ocel', features: [{ id: 'j1', name: 'Kvádr 1', type: 'box', size: [5, 5, 5], position: [0, 0, 0], centered: false, mode: 'new' }] };
-    await r.evaluate((d) => window.mncad.setDocument(d), docA);
-    await r.evaluate((d) => window.mncad.setDocument(d), docA);
+    await r.evaluate((d) => window.mcad.setDocument(d), docA);
+    await r.evaluate((d) => window.mcad.setDocument(d), docA);
     ok((await rtabs()).filter((t) => t === 'Agent JSON:part').length === 1, '6c: setDocument téhož dokumentu dvakrát → jedna záložka');
-    await r.evaluate((d) => window.mncad.setDocument({ ...d, name: 'Ručně', features: [] }), docA);
+    await r.evaluate((d) => window.mcad.setDocument({ ...d, name: 'Ručně', features: [] }), docA);
     const nt = await rr('nový díl "Ručně"\nkvádr 3 3 3');
     ok((await rtabs()).filter((t) => t === 'Ručně:part').length === 2 && /doc\.name-taken|nezaložil ji stejný druh příkazu/.test(nt) && /– nová záložka/.test(nt), '6c: `nový díl "Ručně"` po setDocument „Ručně“ → nová záložka + ℹ doc.name-taken (dokument z JSON zůstal)');
     // 6e – převzetí záložky ve stručném protokolu bez notes
     await rr(THREE.replace(/"S"/g, '"S6"'));
     const sh = await rr(THREE.replace(/"S"/g, '"S6"'), { protocol: 'short' });
     ok(/^ℹ L1,L3,L5 ×3 doc\.reused záložky z dřívějšího běhu použité znovu – obsah nahrazen \(volba „nový“ = nová záložka\): „Deska“, „Čep“, „S6“$/m.test(sh) && / reused=3 /.test(sh) && grammarOk(sh), `6e: stručný protokol bez notes ukáže převzetí jedním řádkem (ℹ ×3 s názvy, Σ reused=3)\n${sh}`);
-    const shn = await rr(THREE.replace(/"S"/g, '"S6"'), { protocol: 'short', notes: true });
+    const shn = await rr(THREE.replace(/"S"/g, '"S6"'), { protocol: 'short', notes: true, budget: 6000 });
     ok((shn.match(/^ℹ L\d+ doc\.reused "/gm) || []).length === 3 && grammarOk(shn), '6e: s notes každé převzetí zvlášť (ℹ L1 / L3 / L5 doc.reused "…")');
+    if ((shn.match(/^ℹ L\d+ doc\.reused "/gm) || []).length !== 3 || !grammarOk(shn)) console.log(shn);
     // 6f – volby run
-    const rej = (o) => r.evaluate((o) => window.mncad.run('stav', o).then(() => 'OK', (e) => String(e.message || e)), o);
-    ok(/^MNCAD\/1 /.test(await r.evaluate(() => window.mncad.run('stav', 'short'))), '6f: run(text, "short") = stručný protokol');
+    const rej = (o) => r.evaluate((o) => window.mcad.run('stav', o).then(() => 'OK', (e) => String(e.message || e)), o);
+    ok(/^MCAD\/1 /.test(await r.evaluate(() => window.mcad.run('stav', 'short'))), '6f: run(text, "short") = stručný protokol');
     ok(/neznámá volba „protocoll“/.test(await rej({ protocoll: 'short' })), '6f: překlep {protocoll} = chyba');
     ok(/budget musí být celé číslo 1–1048576/.test(await rej({ protocol: 'short', budget: -5 })) && /budget musí být celé číslo/.test(await rej({ protocol: 'short', budget: 'abc' })), '6f: budget -5 / "abc" = chyba');
     ok(/budget platí jen pro protokol short/.test(await rej({ budget: 500 })), '6f: budget bez short = chyba');
@@ -246,7 +265,7 @@ const start = async (p, url) => {
   for (const sc of ['nový díl "E"\nkvádr 10 10 10\nexport step', 'nový díl "E2"\nkvádr 10 10 10\nvýkres A4 pohledy přední,horní\nkótovat\nvýkres export pdf']) {
     const q = await ctx.newPage();
     await start(q, BASE + '/cad');
-    const web = await q.evaluate((t) => window.mncad.run(t, { protocol: 'short' }), sc);
+    const web = await q.evaluate((t) => window.mcad.run(t, { protocol: 'short' }), sc);
     await q.close();
     const cli = cliShort(sc);
     const fl = (t) => (t.match(/^F .*$/m) || [''])[0];
@@ -259,12 +278,12 @@ const start = async (p, url) => {
   // ════════════ 5) anglické rozhraní ════════════
   const e = await ctx.newPage();
   await start(e, BASE + '/en/cad');
-  const en = (t) => e.evaluate((t) => window.mncad.run(t), t);
+  const en = (t) => e.evaluate((t) => window.mcad.run(t), t);
   await en('new part "Plate"\nbox 10 10 10');
   const enOut = await en('new part "Plate"\nbox 10 10 10');
-  const enTabs = await e.evaluate(() => window.mncad.tabs().map((t) => t.title));
+  const enTabs = await e.evaluate(() => window.mcad.tabs().map((t) => t.title));
   ok(enTabs.filter((t) => t === 'Plate').length === 1 && /reused the tab from an earlier run/.test(enOut), `5: EN: new part "Plate" dvakrát → jedna záložka, anglická hláška (${enTabs.join(', ')})`);
-  const enShort = await e.evaluate(() => window.mncad.run('new part "Plate" again\nbox 20 20 20', { protocol: 'short', notes: true }));
+  const enShort = await e.evaluate(() => window.mcad.run('new part "Plate" again\nbox 20 20 20', { protocol: 'short', notes: true }));
   ok(/^ℹ L1 doc\.reused "Plate": the tab “Plate” from an earlier run was reused/m.test(enShort), '5: EN: `again` + notes → ℹ doc.reused anglicky ve stručném protokolu');
   await e.close();
 

@@ -1,0 +1,12 @@
+{
+  "name": "mcad",
+  "displayName": "MCAD – Mnástrojárna CAD",
+  "version": "1.0.0",
+  "description": "Modelování, výkresy, sestavy a předání dílů v MCADu: MCP server, pravidla zakázky, háky a příkazy. CAD modelling, drawings and handover with MCAD.",
+  "author": { "name": "Mnástrojárna s.r.o.", "url": "https://www.mnastrojarna.cz" },
+  "homepage": "https://www.mnastrojarna.cz/cad/agent-kit/README.md",
+  "keywords": ["cad", "step", "drawing", "výkres", "cnc", "mcad"],
+  "mcpServers": {
+    "mcad": { "command": "npx", "args": ["-y", "mncad", "mcp", "--out", "mcad-out"] }
+  }
+}

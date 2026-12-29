@@ -29,8 +29,8 @@ import type { Box, TextItem, TextLine } from "./types";
 vi.setConfig({ testTimeout: 180_000 });
 
 const KEEP = ["Mnástrojárna", "Mnastrojarna"];
-/** Zakázka je pro Strojmetal (CRM) — v razítku je ale BRISK / KOVOTEX / HYDROTEK / ALFAPLAST. */
-const CRM = ["Strojmetal a.s."];
+/** Zakázka je pro Fiktometal (CRM) — v razítku je ale MUSTR / KOVOFIK / HYDROFIK / ALFAPLAST. */
+const CRM = ["Fiktometal a.s."];
 const ctx = (): RuleContext => ({ terms: [...makeTerms(CRM, "crm", KEEP), ...makeWordTerms(CRM, "crm", KEEP)], keepTerms: KEEP, redact: { ...DEFAULT_REDACT } });
 const AI = { apiKey: "x", model: "claude-opus-5-5", deadline: Date.now() + 20 * 60_000, sha: "c".repeat(64) };
 
@@ -77,7 +77,7 @@ function vectorWithCompanies(f: Fixture, labels: RegExp) {
       index: p, isDrawing: true, textLayerTrustworthy: true, titleBlock: { img: 0, x: 0, y: 0, w: 0, h: 0 }, redactLines: [], boxes: [], keep: [], customerStandard: [],
       companies: f.gone.filter((g) => g.page === p && labels.test(g.label)).map((g) => ({
         pt: g.box, role: "designer", form: /křivky|bez Unicode/.test(g.label) ? "curves" : "text",
-        text: /křivky/.test(g.label) ? "KOVOTEX" : /bez Unicode/.test(g.label) ? "ALFAPLAST" : "HYDROTEK S.R.O.",
+        text: /křivky/.test(g.label) ? "KOVOFIK" : /bez Unicode/.test(g.label) ? "ALFAPLAST" : "HYDROFIK S.R.O.",
       })),
     })),
     confidence: 0.95,
@@ -87,42 +87,42 @@ function vectorWithCompanies(f: Fixture, labels: RegExp) {
 describe("pravidla: firma z výkresu (ne z CRM)", () => {
   const C = ctx();
   it("samostatný řádek s firmou × kusovník / výrobce / věta", () => {
-    for (const t of ["BRISK Tábor a.s.", "Robert Bosch GmbH, Stuttgart", "Firma: ACME Engineering s.r.o.", "Müller & Söhne GmbH & Co. KG"]) expect(isStandaloneCompanyLine(t), t).toBe(true);
+    for (const t of ["MUSTR Tábor a.s.", "Robert Vorsch GmbH, Stuttgart", "Firma: ACME Engineering s.r.o.", "Müller & Söhne GmbH & Co. KG"]) expect(isStandaloneCompanyLine(t), t).toBe(true);
     for (const t of ["Výrobce: SKF GmbH", "2 ks Lozisko SKF GmbH", "Povrch dle normy firmy ACME GmbH", "pozink Wiegel GmbH", "s.r.o.", "Netolerovane rozmery ISO 2768-mK"]) {
       expect(isStandaloneCompanyLine(t), t).toBe(false);
     }
   });
   it("jméno vlastníka v doložce: jen název (bez roku a věty)", () => {
-    const t = "© Strojmetal 2024 — rozmnožování zakázáno";
-    expect(t.slice(2, ownerNameEnd(t, 2, t.length))).toBe("Strojmetal");
-    const u = "© BRISK Tabor a.s. - Vykres je dusevnim vlastnictvim.";
-    expect(u.slice(2, ownerNameEnd(u, 2, u.length))).toBe("BRISK Tabor a.s.");
+    const t = "© Fiktometal 2024 — rozmnožování zakázáno";
+    expect(t.slice(2, ownerNameEnd(t, 2, t.length))).toBe("Fiktometal");
+    const u = "© MUSTR Tabor a.s. - Vykres je dusevnim vlastnictvim.";
+    expect(u.slice(2, ownerNameEnd(u, 2, u.length))).toBe("MUSTR Tabor a.s.");
   });
   it("jméno z úseku: do konce právní formy; hodnota pole bez právní formy není jisté jméno", () => {
-    expect(companyNameFromHit("BRISK Tábor a.s., Vožická 2068, 390 02 Tábor", "legal_form")).toBe("BRISK Tábor a.s.");
-    expect(companyNameFromHit("© BRISK Tabor a.s. - Vykres je…", "legal_form")).toBe("BRISK Tabor a.s.");
+    expect(companyNameFromHit("MUSTR Tábor a.s., Smyšlená 9068, 390 02 Tábor", "legal_form")).toBe("MUSTR Tábor a.s.");
+    expect(companyNameFromHit("© MUSTR Tabor a.s. - Vykres je…", "legal_form")).toBe("MUSTR Tabor a.s.");
     expect(companyNameFromHit("Hydraulický lis HL-200", "company_label")).toBeNull();
-    expect(companyNameFromHit("Bosch", "copyright_owner")).toBe("Bosch");
+    expect(companyNameFromHit("Vorsch", "copyright_owner")).toBe("Vorsch");
     expect(companyNameFromHit("1.4301", "legal_form")).toBeNull();
   });
   it("DXF / holé texty: firma z razítka i doložky; naše firma ne", () => {
     const names = discoverCompanyNames([
-      { text: "BRISK Tábor a.s.", zone: "title_block" }, { text: "© Robert Bosch GmbH 2024", zone: "title_block" },
+      { text: "MUSTR Tábor a.s.", zone: "title_block" }, { text: "© Robert Vorsch GmbH 2024", zone: "title_block" },
       { text: "Výroba: Mnastrojarna s.r.o.", zone: "title_block" }, { text: "Projekt: Hydraulický lis", zone: "title_block" },
     ], C);
-    expect(names).toEqual(expect.arrayContaining(["BRISK Tábor a.s.", "Robert Bosch GmbH"]));
+    expect(names).toEqual(expect.arrayContaining(["MUSTR Tábor a.s.", "Robert Vorsch GmbH"]));
     expect(names.join("|")).not.toMatch(/Mnastrojarna|Hydraulick/);
-    expect(mergeNames(["BRISK Tábor a.s."], ["BRISK TABOR", "Bosch"])).toEqual(["BRISK Tábor a.s.", "Bosch"]);
+    expect(mergeNames(["MUSTR Tábor a.s."], ["MUSTR TABOR", "Vorsch"])).toEqual(["MUSTR Tábor a.s.", "Vorsch"]);
   });
-  it("jména z výkresu → termíny kdekoli (holé „BRISK“ na 2. listu); bez volby firma nic", () => {
-    const c2 = withCompanyNames(C, ["BRISK Tábor a.s."]);
-    expect(companyLeaks("BRISK", "body", c2)).toHaveLength(1);
-    expect(companyLeaks("B R I S K", "body", c2)).toHaveLength(1);
+  it("jména z výkresu → termíny kdekoli (holé „MUSTR“ na 2. listu); bez volby firma nic", () => {
+    const c2 = withCompanyNames(C, ["MUSTR Tábor a.s."]);
+    expect(companyLeaks("MUSTR", "body", c2)).toHaveLength(1);
+    expect(companyLeaks("M U S T R", "body", c2)).toHaveLength(1);
     expect(companyLeaks("Kooperace: Mnastrojarna s.r.o.", "title_block", c2)).toEqual([]);
-    expect(withCompanyNames({ ...C, redact: { ...C.redact, company: false } }, ["BRISK"]).terms).toHaveLength(C.terms.length);
+    expect(withCompanyNames({ ...C, redact: { ...C.redact, company: false } }, ["MUSTR"]).terms).toHaveLength(C.terms.length);
   });
   it("výstupní kontrola textu: co po vypálení zbylo, je pořád firma → boxy znaků; vypálené / keep → nic", () => {
-    const it0: TextItem = { id: "i1", page: 1, str: "BRISK Tábor a.s.", x: 100, y: 100, w: 120, h: 12, fontSize: 12, rot: 0, source: "text" };
+    const it0: TextItem = { id: "i1", page: 1, str: "MUSTR Tábor a.s.", x: 100, y: 100, w: 120, h: 12, fontSize: 12, rot: 0, source: "text" };
     const line: TextLine = { id: "p1:L1", page: 1, text: it0.str, spans: [{ itemId: "i1", start: 0, end: it0.str.length, offset: 0 }], box: { x: 100, y: 100, w: 120, h: 12 }, fontSize: 12, rot: 0, zone: "title_block" };
     const byId = new Map([["i1", it0]]);
     const leaks = textCompanyLeaks([line], C, [], [], byId);
@@ -135,12 +135,12 @@ describe("pravidla: firma z výkresu (ne z CRM)", () => {
   });
   it("kusovník nad razítkem: výrobce zůstává (pravidla stránky)", () => {
     const mk = (id: string, text: string, x: number, y: number): TextLine => ({ id, page: 1, text, spans: [], box: { x, y, w: 60, h: 7 }, fontSize: 7, rot: 0, zone: "body" });
-    const r = rulePage([mk("a", "1", 600, 500), mk("b", "Lozisko 6205-2RS", 630, 500), mk("c", "2 ks", 800, 500), mk("d", "SKF GmbH", 900, 500), mk("e", "BRISK Tábor a.s.", 600, 560)], C);
+    const r = rulePage([mk("a", "1", 600, 500), mk("b", "Lozisko 6205-2RS", 630, 500), mk("c", "2 ks", 800, 500), mk("d", "SKF GmbH", 900, 500), mk("e", "MUSTR Tábor a.s.", 600, 560)], C);
     expect(r.hits.filter((h) => h.lineId === "d")).toEqual([]);
     expect(r.hits.some((h) => h.lineId === "e" && h.category === "company")).toBe(true);
   });
   it("nález AI ve výstupu: únik jen firma k smazání (ne naše, ne norma, logo bez textu jen s volbou)", () => {
-    expect(isCompanyLeak({ role: "owner", text: "BRISK Tábor a.s.", form: "text" }, KEEP, false)).toBe(true);
+    expect(isCompanyLeak({ role: "owner", text: "MUSTR Tábor a.s.", form: "text" }, KEEP, false)).toBe(true);
     expect(isCompanyLeak({ role: "ours", text: "Mnástrojárna", form: "text" }, KEEP, false)).toBe(false);
     expect(isCompanyLeak({ role: "other_company", text: "Mnastrojarna s.r.o.", form: "text" }, KEEP, false)).toBe(false);
     expect(isCompanyLeak({ role: "referenced_maker", text: "SKF", form: "text" }, KEEP, false)).toBe(false);
@@ -159,7 +159,7 @@ describe("PDF: firma v razítku není zákazník z CRM", () => {
     const res = await anonymizePdf(input(fx.bytes));
     expect(res.failure).toBeNull();
     expect(res.outputProblems).toEqual([]);
-    expect(res.companyNames.join("|")).toMatch(/BRISK T[aá]bor a\.s\./);
+    expect(res.companyNames.join("|")).toMatch(/MUSTR T[aá]bor a\.s\./);
     const out = await renderAll(res.partPdf!);
     for (const g of fx.gone.filter((x) => !/křivky|Type3/.test(x.label))) expect(ink(out[g.page - 1], g.box), g.label).toBeLessThan(0.003);
     for (const k of fx.kept) expect(ink(out[k.page - 1], k.box), k.label).toBeGreaterThan(0.05);
@@ -192,10 +192,10 @@ describe("PDF: firma v razítku není zákazník z CRM", () => {
       if (req.call !== "company_check" || !req.images.length) return null;
       checks++;
       const ov = req.images[0];
-      // jen 1. kontrola strany 1: „KOVOTEX" (křivky) je pořád vidět
+      // jen 1. kontrola strany 1: „KOVOFIK" (křivky) je pořád vidět
       if (checks !== 1) return { items: [] };
       const s = ov.s * (150 / 72);
-      return { items: [{ img: 0, x: Math.round(curves.box.x * s), y: Math.round(curves.box.y * s), w: Math.round(curves.box.w * s), h: Math.round(curves.box.h * s), text: "KOVOTEX", role: "designer", form: "curves" }] };
+      return { items: [{ img: 0, x: Math.round(curves.box.x * s), y: Math.round(curves.box.y * s), w: Math.round(curves.box.w * s), h: Math.round(curves.box.h * s), text: "KOVOFIK", role: "designer", form: "curves" }] };
     });
     const res = await anonymizePdf(input(fx.bytes, { ai: AI }));
     expect(res.outputProblems).toEqual([]);
@@ -215,7 +215,7 @@ describe("PDF: firma v razítku není zákazník z CRM", () => {
         const ov = req.images[0];
         const s = ov.s * (150 / 72);
         const b = variant === "keep" ? dn.box : { x: 900, y: 650, w: 80, h: 14 };
-        return { items: [{ img: 0, x: Math.round(b.x * s), y: Math.round(b.y * s), w: Math.round(b.w * s), h: Math.round(b.h * s), text: "BRISK", role: "owner", form: "text" }] };
+        return { items: [{ img: 0, x: Math.round(b.x * s), y: Math.round(b.y * s), w: Math.round(b.w * s), h: Math.round(b.h * s), text: "MUSTR", role: "owner", form: "text" }] };
       });
       const res = await anonymizePdf(input(fx.bytes, { ai: AI }));
       expect(res.pages.some((p) => p.companyLeak), variant).toBe(true);
@@ -235,18 +235,18 @@ describe("PDF: firma v razítku není zákazník z CRM", () => {
 
 describe("DXF: firma z razítka (ne z CRM) i holé jméno v jiné entitě", () => {
   const dxf = (pairs: [number, string][]) => pairs.map(([c, v]) => `${String(c).padStart(3, " ")}\n${v}`).join("\n") + "\n";
-  it("BRISK Tábor a.s. v razítku → i holé „BRISK“ v poznámce pryč; kóta zůstane; ověřeno", () => {
+  it("MUSTR Tábor a.s. v razítku → i holé „MUSTR“ v poznámce pryč; kóta zůstane; ověřeno", () => {
     const src = dxf([
       [0, "SECTION"], [2, "HEADER"], [9, "$ACADVER"], [1, "AC1027"], [0, "ENDSEC"],
       [0, "SECTION"], [2, "ENTITIES"],
-      [0, "TEXT"], [8, "0"], [10, "100.0"], [20, "40.0"], [40, "3.5"], [1, "BRISK Tábor a.s."],
-      [0, "TEXT"], [8, "0"], [10, "10.0"], [20, "10.0"], [40, "2.5"], [1, "BRISK"],
+      [0, "TEXT"], [8, "0"], [10, "100.0"], [20, "40.0"], [40, "3.5"], [1, "MUSTR Tábor a.s."],
+      [0, "TEXT"], [8, "0"], [10, "10.0"], [20, "10.0"], [40, "2.5"], [1, "MUSTR"],
       [0, "TEXT"], [8, "0"], [10, "200.0"], [20, "30.0"], [40, "2.5"], [1, "%%c25 h7"],
       [0, "ENDSEC"], [0, "EOF"],
     ]);
     const r = anonymizeDxf(new TextEncoder().encode(src), ctx());
     const out = new TextDecoder().decode(r.bytes!);
-    expect(out).not.toMatch(/BRISK|Tábor/);
+    expect(out).not.toMatch(/MUSTR|Tábor/);
     expect(out).toContain("%%c25 h7");
     expect(r.verified).toBe(true);
   });

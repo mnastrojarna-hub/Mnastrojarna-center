@@ -18,9 +18,9 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const STAMP = Date.now().toString(36).toUpperCase();
 const PREFIX = "Z-E2E-SINV-";
 const PO_NUMBER = "OV2099/901-1";
-const HRUBY = "d4000000-0000-0000-0000-000000000001";
+const CVICNY = "d4000000-0000-0000-0000-000000000001";
 const lit = (v) => (v === null || v === undefined ? "null" : `'${String(v).replace(/'/g, "''")}'`);
-const INVOICE_WHERE = "(supplier_key = '25874411' and number_norm = 'FA20260815') or supplier_key = '27999990' or number like 'E2E-SINV-%'";
+const INVOICE_WHERE = "(supplier_key = '99100711' and number_norm = 'FA20260815') or supplier_key = '27999990' or number like 'E2E-SINV-%'";
 const RECORDED = "Faktura zapsána ✓";
 
 async function removeBucket(bucket, paths) {
@@ -83,9 +83,9 @@ const jobA = mkJob("A", "Příruby DN80 (E2E faktury)");
 const jobB = mkJob("B", "Hřídele kalené (E2E faktury)");
 const numA = `${PREFIX}${STAMP}-A`;
 const numB = `${PREFIX}${STAMP}-B`;
-sql(`insert into purchase_orders (job_id, supplier_id, number, status, total) values (${lit(jobA)}, ${lit(HRUBY)}, ${lit(PO_NUMBER)}, 'potvrzena', 30000)`);
+sql(`insert into purchase_orders (job_id, supplier_id, number, status, total) values (${lit(jobA)}, ${lit(CVICNY)}, ${lit(PO_NUMBER)}, 'potvrzena', 30000)`);
 
-const INVOICE_FILE = pngFile(`faktura-hruby-${STAMP}__faktura_dodavatel.png`, 7);
+const INVOICE_FILE = pngFile(`faktura-cvicny-${STAMP}__faktura_dodavatel.png`, 7);
 const ctxOpts = (mobile, dark) => (mobile
   ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "cs-CZ", colorScheme: dark ? "dark" : "light" }
   : { viewport: { width: 1280, height: 860 }, locale: "cs-CZ", colorScheme: dark ? "dark" : "light" });
@@ -136,7 +136,7 @@ async function eventually(fn, timeout = 30_000) {
   }
   return last;
 }
-const invoiceRow = () => sql(`select id || '|' || status || '|' || coalesce(supplier_id::text, '') || '|' || coalesce(payment_status, '') from supplier_invoices where supplier_key = '25874411' and number_norm = 'FA20260815' and duplicate_of_id is null`);
+const invoiceRow = () => sql(`select id || '|' || status || '|' || coalesce(supplier_id::text, '') || '|' || coalesce(payment_status, '') from supplier_invoices where supplier_key = '99100711' and number_norm = 'FA20260815' and duplicate_of_id is null`);
 
 async function uploadAsWorker(page, shotName) {
   await page.goto(`${BASE}/supplier-invoices/upload`);
@@ -162,7 +162,7 @@ await test("zaměstnanec (390 px): Zanést fakturu → „Faktura zapsána ✓�
     expect(msg === RECORDED, `potvrzení: „${msg}“`);
     // 31. 10.: nahrávající vidí potvrzení s hlavičkou (dodavatel, číslo, částka, splatnost) — nic dalšího
     const body = await page.locator("main").getByTestId("invoice-upload-done").textContent();
-    expect(/FA-2026-0815/.test(body ?? "") && /Hrubý/.test(body ?? "") && /38\s?115/.test(body ?? ""), `potvrzení bez hlavičky: ${body}`);
+    expect(/FA-2026-0815/.test(body ?? "") && /Cvičný/.test(body ?? "") && /38\s?115/.test(body ?? ""), `potvrzení bez hlavičky: ${body}`);
     expect((await page.locator("main").getByRole("link", { name: /Otevřít fakturu/ }).count()) === 0, "zaměstnanec má odkaz na fakturu");
     // seznam faktur a soubor faktury jsou pro zaměstnance zavřené
     const row = await eventually(() => invoiceRow());
@@ -186,7 +186,7 @@ await test("zaměstnanec (390 px): Zanést fakturu → „Faktura zapsána ✓�
   }
 });
 
-await test("AI přečetla fakturu: dodavatel Hrubý, 3 položky, návrhy (OV2099/901-1 → zakázka A, doprava → režie), ke kontrole", async () => {
+await test("AI přečetla fakturu: dodavatel Cvičný, 3 položky, návrhy (OV2099/901-1 → zakázka A, doprava → režie), ke kontrole", async () => {
   expect(invoiceId, "chybí faktura z předchozího kroku");
   const row = await eventually(() => {
     const r = sql(`select status || '|' || coalesce(supplier_id::text, '') || '|' || (select count(*) from supplier_invoice_items where invoice_id = ${lit(invoiceId)}) from supplier_invoices where id = ${lit(invoiceId)}`);
@@ -194,7 +194,7 @@ await test("AI přečetla fakturu: dodavatel Hrubý, 3 položky, návrhy (OV2099
   }, 60_000);
   expect(row, `faktura se nezpracovala: ${sql(`select status from supplier_invoices where id = ${lit(invoiceId)}`)}`);
   const [, supplier, items] = row.split("|");
-  expect(supplier === HRUBY, `dodavatel ${supplier}`);
+  expect(supplier === CVICNY, `dodavatel ${supplier}`);
   expect(items === "3", `položek ${items}`);
   const allocs = sql(`select a.target || ':' || coalesce(o.number, a.overhead_category) || ':' || a.amount::numeric(12,2) || ':' || a.ai_suggested || ':' || (a.confirmed_at is not null)
     from supplier_invoice_allocations a join supplier_invoice_items i on i.id = a.item_id left join orders o on o.id = a.job_id
@@ -205,7 +205,7 @@ await test("AI přečetla fakturu: dodavatel Hrubý, 3 položky, návrhy (OV2099
   expect(queue === "1", `fronta ke schválení: ${queue}`);
   // řádek fronty: krátký titulek kdo + číslo + částka (na mobilu čitelný), souhrn s částkou
   const qt = sql(`select title || '|' || summary from approval_queue where type::text = 'supplier_invoice' and payload->>'invoiceId' = ${lit(invoiceId)} and status = 'pending'`);
-  expect(/^[^|]*Hrubý[^|]* · č\. FA-2026-0815 · 31\s500 Kč\|.*31\s500 Kč bez DPH/.test(qt), `fronta: ${qt}`);
+  expect(/^[^|]*Cvičný[^|]* · č\. FA-2026-0815 · 31\s500 Kč\|.*31\s500 Kč bez DPH/.test(qt), `fronta: ${qt}`);
   {
     const q = await ctx(USERS.admin, { mobile: true, dark: true });
     try {
@@ -415,7 +415,7 @@ await test("Dodavatelé → Přiložit fakturu: AI z hlavičky založí dodavate
 await test("faktura v EUR bez kurzu: banner „Chybí kurz“, náklad zakázky neúplný; „Načíst kurz ČNB“ ho dopočítá", async () => {
   const num = `E2E-SINV-EUR-${STAMP}`;
   const id = sql(`insert into supplier_invoices (supplier_id, supplier_ico, supplier_name, number, currency, total_net, total_vat, total_gross, status, source, issue_date, taxable_date)
-    values (${lit(HRUBY)}, '25874411', 'Kovoobrábění Hrubý s.r.o.', ${lit(num)}, 'EUR', 240, 50.4, 290.4, 'ke_kontrole', 'upload', '2026-10-20', '2026-10-20') returning id`).split("\n")[0].trim();
+    values (${lit(CVICNY)}, '99100711', 'Kovoobrábění Cvičný s.r.o.', ${lit(num)}, 'EUR', 240, 50.4, 290.4, 'ke_kontrole', 'upload', '2026-10-20', '2026-10-20') returning id`).split("\n")[0].trim();
   const item = sql(`insert into supplier_invoice_items (invoice_id, position, text, amount) values (${lit(id)}, 0, 'Broušení hřídelí', 240) returning id`).split("\n")[0].trim();
   sql(`insert into supplier_invoice_allocations (invoice_id, item_id, target, job_id, amount, confirmed_at) values (${lit(id)}, ${lit(item)}, 'job', ${lit(jobB)}, 240, now())`);
   const before = sql(`select cost::numeric(12,2) || '|' || known from job_cost(${lit(jobB)})`);
@@ -448,9 +448,9 @@ await test("faktura v EUR bez kurzu: banner „Chybí kurz“, náklad zakázky 
 
 await test("dílčí faktura na objednávku 30 000: náklad zůstane 30 000; „Faktura konečná“ → skutečnost 10 000 (i provize)", async () => {
   const job = mkJob("PO", "Příruby — dílčí faktura (E2E)");
-  const po = sql(`insert into purchase_orders (job_id, supplier_id, number, status, total) values (${lit(job)}, ${lit(HRUBY)}, 'OV2099/977-1', 'potvrzena', 30000) returning id`).split("\n")[0].trim();
+  const po = sql(`insert into purchase_orders (job_id, supplier_id, number, status, total) values (${lit(job)}, ${lit(CVICNY)}, 'OV2099/977-1', 'potvrzena', 30000) returning id`).split("\n")[0].trim();
   const inv = sql(`insert into supplier_invoices (supplier_id, supplier_ico, supplier_name, number, currency, total_net, total_vat, total_gross, status, source, issue_date)
-    values (${lit(HRUBY)}, '25874411', 'Kovoobrábění Hrubý s.r.o.', ${lit(`E2E-SINV-PART-${STAMP}`)}, 'CZK', 10000, 2100, 12100, 'ke_kontrole', 'upload', '2026-10-25') returning id`).split("\n")[0].trim();
+    values (${lit(CVICNY)}, '99100711', 'Kovoobrábění Cvičný s.r.o.', ${lit(`E2E-SINV-PART-${STAMP}`)}, 'CZK', 10000, 2100, 12100, 'ke_kontrole', 'upload', '2026-10-25') returning id`).split("\n")[0].trim();
   const item = sql(`insert into supplier_invoice_items (invoice_id, position, text, amount) values (${lit(inv)}, 0, 'Soustružení — 1. část dle obj. OV2099/977-1', 10000) returning id`).split("\n")[0].trim();
   sql(`insert into supplier_invoice_allocations (invoice_id, item_id, target, job_id, purchase_order_id, amount, confirmed_at) values (${lit(inv)}, ${lit(item)}, 'job', ${lit(job)}, ${lit(po)}, 10000, now())`);
   const cost = () => sql(`select cost::numeric(12,2) || '|' || known from job_cost(${lit(job)})`);
@@ -528,7 +528,7 @@ await test("foto přeznačené na „Faktura — od dodavatele“ (390 px): form
       const r = sql(`select status || '|' || coalesce(supplier_id::text, '') || '|' || (select string_agg(text, ' / ' order by position) from supplier_invoice_items i where i.invoice_id = s.id) from supplier_invoices s where capture_key = ${lit(key)}`);
       return r.startsWith("ke_kontrole|") ? r : null;
     }, 30_000);
-    expect(row && row.includes(HRUBY) && /Výroba přírub/.test(row) && !/Upínka/.test(row), `faktura z přeznačeného fota: ${row}`);
+    expect(row && row.includes(CVICNY) && /Výroba přírub/.test(row) && !/Upínka/.test(row), `faktura z přeznačeného fota: ${row}`);
   } finally {
     await context.close();
   }

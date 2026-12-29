@@ -76,7 +76,7 @@ export function techStateOf(t: { procedure: string | null; complete: boolean } |
   return "chybi";
 }
 
-/** „Bez technologie — kompletně zadáno Hrubý" / „Technologický postup (3 řádky)" / „Bez postupu". */
+/** „Bez technologie — kompletně zadáno Cvičný" / „Technologický postup (3 řádky)" / „Bez postupu". */
 export function techStateText(t: { procedure: string | null; complete: boolean; completeBy: string | null } | null | undefined): string {
   const s = techStateOf(t);
   if (s === "kompletne") return `Bez technologie — kompletně zadáno${t?.completeBy ? ` ${t.completeBy}` : ""}`;

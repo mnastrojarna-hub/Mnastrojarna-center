@@ -89,7 +89,7 @@
     const isPdf = (meta.mime || "") === "application/pdf" && new TextDecoder().decode(data.subarray(0, 5)) === "%PDF-";
     const op = document.getElementById("open");
     if (isPdf) { op.href = url; op.hidden = false; }
-    window.mncadFile = { name: meta.name, mime: meta.mime, bytes: meta.bytes, sha256: meta.sha256, exp: meta.exp, pdf: isPdf, url: isPdf ? url : null };
+    window.mcadFile = { name: meta.name, mime: meta.mime, bytes: meta.bytes, sha256: meta.sha256, exp: meta.exp, pdf: isPdf, url: isPdf ? url : null };
     document.body.dataset.state = "ready";
     if (isPdf && /(?:#|&)open(?:&|$)/.test(location.hash)) { document.body.dataset.open = "1"; location.replace(url); }
   } catch (e) {

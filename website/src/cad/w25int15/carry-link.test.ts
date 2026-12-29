@@ -19,8 +19,8 @@ vi.mock("../w25r24m/handover-seal", async (orig) => ({
   latestHandover: () => ({ ok: true, stale: null, entry: { k: "msg", job: JOB, rev: REV, solid: "valid", text: msgText } }),
 }));
 
-const P_BEFORE_LINK = () => `P ${tr("R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny a nic jiného (otázky ke kótám „?“ už ve zprávě jsou)")}`;
-const P_DONE = () => `P ${tr("R24: předáno – odpověď uživateli = podepsaná předávací zpráva MNCADu (predani.txt, znovu ji vypíše mncad zprava) beze změny a nic jiného")}`;
+const P_BEFORE_LINK = () => `P ${tr("R24: předej příkazem předat – odpověď uživateli = předávací zpráva MCADu (predani.txt) beze změny a nic jiného (otázky ke kótám „?“ už ve zprávě jsou)")}`;
+const P_DONE = () => `P ${tr("R24: předáno – odpověď uživateli = podepsaná předávací zpráva MCADu (predani.txt, znovu ji vypíše mcad zprava) beze změny a nic jiného")}`;
 
 function report(link: string): RunReport {
   const kv = `job=${JOB} kind=model ended=0 entries=11 cmd=ok solid=valid origin=native export=none link=${link} rev="${REV}"`;

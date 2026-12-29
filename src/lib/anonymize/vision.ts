@@ -324,7 +324,7 @@ export async function runVision(input: VisionInput): Promise<VisionOutput> {
       // „custom" jen s termínem zakázky — jinak běžná kategorie s technickou výjimkou
       let category = (isCategory(ln.category) ? ln.category : "other") as AnonCategory;
       if (category === "custom" && !containsTerm(text, input.ctx.terms)) category = "other";
-      // jen samotný název (redactText), ne celý řádek — „Kalit 58 HRC · BOSCH" smaže jen BOSCH (28. 11.)
+      // jen samotný název (redactText), ne celý řádek — „Kalit 58 HRC · VORSCH" smaže jen VORSCH (28. 11.)
       const sub = String(ln.redactText ?? "").trim();
       const found = redact && sub ? looseRange(text, sub) : null;
       // celý název firmy s právní formou, ne jeho kus (28. 11.)

@@ -458,6 +458,12 @@ export default {
     when: "In Reihen und Spalten zeichnen ohne Maße – Ecken und Mitten auf einer Linie.",
     steps: ["Zum Ein- / Ausschalten klicken; beim Zeichnen der angezeigten Hilfslinie folgen."],
   },
+  "var-snaps": {
+    what: "Liste der Fangpunkte, Hilfslinien und automatischen Beziehungen – jede lässt sich einzeln ein- oder ausschalten.",
+    when: "Der Cursor fängt an der falschen Stelle oder verfehlt Ende, Mitte oder Schnittpunkt.",
+    steps: ["Auf Fang klicken und in der Liste ankreuzen, was gefangen werden soll."],
+    note: "Die Liste bleibt offen; mit Esc oder Klick daneben schließen.",
+  },
   "snap-auto": {
     what: "Fügt beim Zeichnen selbst Beziehungen hinzu: deckungsgleich, horizontal, vertikal, Punkt auf Kurve, Mitte, parallel, senkrecht, tangential.",
     when: "Alltägliches Zeichnen – die Kontur behält gleich ihre Form; für freies Skizzieren ausschalten.",
@@ -595,6 +601,85 @@ export default {
   },
 
   // ── Zeichnungsarbeitsbereich: Hilfsansichten und Schnitte ──
+  "drawing-ws/ann-weld": {
+    what: "Schweißsymbol nach ISO 2553: Art, Maß a/z, Länge, Anzahl der Abschnitte und Teilung, umlaufend, Baustellennaht, Verfahren.",
+    when: "Verbindung einer Schweißbaugruppe oder ein angeschweißtes Teil in der Zeichnung.",
+    steps: ["Kante anklicken, an der die Teile verschweißt werden.", "Platz des Symbols anklicken – ein Fenster für Nahtart und Maße öffnet sich."],
+    cmd: "zeichnung symbol naht kehlnaht a5 ansicht vorne bei 40 0",
+    note: "Klick auf ein vorhandenes Symbol öffnet die Einstellungen wieder. Lötverbindung: Gelötet flächig oder Gelötet schräg, ohne Maß.",
+  },
+  "drawing-ws/ann-edge": {
+    what: "Werkstückkante nach ISO 13715: Abtragung (−), Grat (+) oder scharfkantig (±).",
+    when: "Eine Kante, die von der allgemeinen Kantenangabe im Schriftfeld abweicht.",
+    steps: ["Kante in der Ansicht anklicken.", "Platz des Symbols anklicken und den Wert im Fenster wählen."],
+    cmd: "zeichnung symbol kante -0,3 ansicht vorne bei 40 0",
+  },
+  "drawing-ws/ann-arclen": {
+    what: "Gestreckte Bogenlänge mit Bogenzeichen (ISO 129-1).",
+    when: "Gebogenes Blech oder Band, bei dem die Länge am Bogen zählt.",
+    steps: ["Bogen in der Ansicht anklicken.", "Abstand, Toleranz und Text im Maßfenster einstellen."],
+    cmd: "zeichnung maß bogen ansicht vorne mitte 80 -110",
+    note: "Zurück zum Radius: Maß löschen und Radiusmaß setzen.",
+  },
+  "drawing-ws/ann-cloud": {
+    what: "Revisionswolke um die geänderte Stelle mit Revisionsbuchstabe.",
+    when: "Kollegen sollen in der neuen Revision sofort sehen, was sich geändert hat.",
+    steps: ["Eine Ecke des Bereichs anklicken.", "Gegenüberliegende Ecke anklicken.", "Buchstaben bei Bedarf im Fenster ändern."],
+    cmd: "zeichnung revisionswolke auf a3 revision B",
+  },
+  "drawing-ws/vt-project": {
+    what: "Projiziert aus einer Ansicht eine weitere – links, rechts, oben oder unten, nach der Projektionsmethode des Blatts (E oder A).",
+    when: "Seitenansicht, Draufsicht oder Rückansicht fehlt.",
+    steps: ["Ansicht anklicken, aus der projiziert wird.", "Die Seite anklicken, auf der die neue Ansicht liegen soll (oder dorthin ziehen)."],
+    cmd: "zeichnung ansicht projizieren vorne rechts",
+    note: "Die Pfeile im Ansichtsfenster tun dasselbe.",
+  },
+  "drawing-ws/vt-crop": {
+    what: "Teilansicht: auf dem Blatt bleibt nur der gewählte Bereich.",
+    when: "Großes Teil, von dem nur ein Ausschnitt gezeigt werden soll.",
+    steps: ["Erste Ecke des Bereichs in der Ansicht anklicken.", "Gegenüberliegende Ecke anklicken."],
+    cmd: "zeichnung ansicht vorne ausschnitt 0 0 40 30",
+    note: "Ganze Ansicht im Ansichtsfenster stellt sie wieder her.",
+  },
+  "drawing-ws/vt-dwin": {
+    what: "Einzelheit per Fenster: rechteckiger Bereich in eigenem Maßstab; Buchstabe und Bereich werden selbst markiert.",
+    when: "Längliche Stelle, für die ein Kreis nicht passt.",
+    steps: ["Erste Ecke des Bereichs in der Ansicht anklicken.", "Gegenüberliegende Ecke anklicken – die Einzelheit kommt an einen freien Platz."],
+    cmd: "zeichnung detail vorne bei 45 10 fenster 30 20 massstab 2:1",
+    note: "Maßstab und Lage im Fenster der Einzelheit ändern; Maße zeigen dort die wahre Größe.",
+  },
+  "drawing-ws/dw-iso": {
+    what: "Isometrische Ansicht mit eigener Orientierung, Darstellung und eigenem Maßstab.",
+    when: "Die Fertigung soll sofort sehen, wie das Teil aussieht.",
+    steps: ["ISO-Ansicht anklicken – sie kommt an einen freien Platz.", "Im Fenster Orientierung, Drehung, Darstellung und Maßstab wählen."],
+    cmd: "zeichnung ansicht iso richtung vorne-links-oben schattiert",
+    note: "Die Orientierung lässt sich auch aus dem 3D-Fenster übernehmen.",
+  },
+  "drawing-ws/dw-explode": {
+    what: "Explosionsansicht: Teile entlang der Montageachse verschoben, mit Achsen verbunden und nach Stückliste nummeriert.",
+    when: "Montageblatt oder Anleitung: zeigen, was wohin gehört.",
+    steps: ["Explosionsansicht anklicken – die räumliche Ansicht wird zerlegt.", "Abstände, Richtung und Drehung im Fenster einstellen."],
+    cmd: "zeichnung ansicht iso explodieren 100",
+    note: "Die anderen Ansichten bleiben zusammengebaut.",
+  },
+  "drawing-ws/dw-section": {
+    what: "Vollschnitt A–A durch die Teilmitte; Schnittlinie, Pfeile und Buchstabe werden selbst gesetzt.",
+    when: "Bohrungen, Taschen und Hohlräume, die von außen nicht sichtbar sind.",
+    steps: ["Schnitt anklicken.", "Im Fenster Lage der Ebene, Blickseite und Maßstab einstellen."],
+    cmd: "zeichnung schnitt XZ 0",
+  },
+  "drawing-ws/dw-arrange": {
+    what: "Stellt Ansichten, Maße und Zeichen, die übereinander liegen, an den nächsten freien Platz.",
+    when: "Unten steht die Warnung vor einer Überlappung, oder eine Ansicht kam dazu bzw. das Blatt wurde kleiner.",
+    steps: ["Anordnen anklicken.", "Bleiben Überlappungen, größeres Format oder kleineren Maßstab wählen."],
+    cmd: "zeichnung anordnen",
+  },
+  "drawing-ws/dw-half": {
+    what: "Halb Ansicht, halb Schnitt – getrennt durch die Symmetrieachse.",
+    when: "Symmetrische Teile und Drehteile: außen und innen in einer Ansicht.",
+    steps: ["Halbschnitt anklicken.", "Im Fenster auf Vollschnitt wechseln oder die Ebene verschieben."],
+    cmd: "zeichnung schnitt XZ 0 halb",
+  },
   "drawing-ws/vt-aux": {
     what: "Hilfsansicht senkrecht auf eine schräge Fläche – zeigt sie in wahrer Gestalt.",
     when: "Schräge Flächen und Bohrungen darauf, die die Hauptansichten verzerren.",
@@ -609,6 +694,24 @@ export default {
     steps: ["Punkte der Schnittlinie in einer Ansicht anklicken (Abschnitte richten sich waagerecht / senkrecht aus).", "Enter oder Fertig (Enter) beendet den Schnitt – er erhält den nächsten freien Buchstaben."],
     cmd: "zeichnung schnitt abgesetzt oben punkte -50 5 0 5 0 -5 50 -5",
     note: "In der Liste lässt sich der Schnitt umkehren (Ansicht von der anderen Seite) oder löschen.",
+  },
+  "drawing-ws/vt-removed": {
+    what: "Querschnitt an einer Stelle des Teils, neben der Ansicht auf der Verlängerung der Schnittlinie – nur die Schnittfläche, ohne Kanten dahinter.",
+    when: "Wellen mit Nut, Rippen, Arme und Profile: zeigt die Form an dieser Stelle.",
+    steps: ["Zwei Punkte der Linie quer über das Teil anklicken; zweiter Klick auf dieselbe Stelle = gerade quer über das Teil.", "Im Fenster die Schnittstelle einstellen; der Querschnitt lässt sich verschieben."],
+    cmd: "zeichnung schnitt herausgezogen vorne x 50",
+  },
+  "drawing-ws/vt-revolved": {
+    what: "Querschnitt direkt in die Ansicht umgeklappt: dünner Umriss mit Schraffur und Achse an der Schnittstelle.",
+    when: "Lange Teile mit gleichbleibendem Querschnitt – Profil, Welle, Arm – wenn daneben kein Platz ist.",
+    steps: ["Zwei Punkte der Linie quer über das Teil anklicken; zweiter Klick auf dieselbe Stelle = gerade quer über das Teil.", "Durch Ziehen entlang des Teils verschieben."],
+    cmd: "zeichnung schnitt umgeklappt vorne x 50",
+  },
+  "drawing-ws/dw-dimlook": {
+    what: "Aussehen aller Maße des Blatts: Schriftgröße, Pfeile, Maßhilfslinien, Linienbreite, Nachkommastellen und Trennzeichen.",
+    when: "Firma oder Kunde hat eigene Bemaßungsregeln.",
+    steps: ["Aussehen einstellen – Vorschau und Blatt ändern sich sofort.", "Unter einem Namen als Firmenstil speichern; er kann Standard für neue Blätter sein.", "Für Kollegen in eine Datei speichern."],
+    cmd: "zeichnung maßstil schrift 5 pfeil strich stellen 2 nullen ja",
   },
   "drawing-ws/vt-aligned": {
     what: "Gedrehter Schnitt: zwei Schenkel der Schnittlinie, der schräge Schenkel wird in die Ebene des Hauptschenkels gedreht.",

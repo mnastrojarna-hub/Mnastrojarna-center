@@ -1,4 +1,4 @@
-// Vlna 25, kolo 9, stopa msg – předávací zpráva v prohlížeči (window.mncad.run = konzole Textové příkazy; MÍSTNÍ php -S
+// Vlna 25, kolo 9, stopa msg – předávací zpráva v prohlížeči (window.mcad.run = konzole Textové příkazy; MÍSTNÍ php -S
 // úložiště, nic na skutečné úložiště ani produkci):
 //  1) BLOKOVÁNO se sdíleným odkazem a QR: zpráva uvede skutečný odkaz („k předání neuvolněn (stav BLOKOVÁNO)“), J open =
 //     „Otevřené body (N)“, export=none (jen BLOKOVÁNO bez výrobního výstupu)
@@ -58,7 +58,7 @@ async function open(ctx) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
@@ -75,9 +75,9 @@ async function open(ctx) {
   await ctx.route(isShare, forward);
   const p = await open(ctx);
   p.on('pageerror', (e) => errs.push(e.message));
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
-  const msgOf = (r) => { const i = r.lastIndexOf('MNCAD – předávací zpráva'); return i < 0 ? '' : r.slice(i); };
+  const msgOf = (r) => { const i = r.lastIndexOf('MCAD – předávací zpráva'); return i < 0 ? '' : r.slice(i); };
   const openN = (m) => { const a = /^Otevřené body \((\d+)\):/m.exec(m); return a ? a[1] : /^Otevřené body: žádné/m.test(m) ? '0' : '?'; };
   const jOf = (m) => (/^J [^\n]*/m.exec(m) || [''])[0];
   const PART = ['kvádr 80 50 10', 'díra 8 skrz v 40 25', 'výkres z modelu'];

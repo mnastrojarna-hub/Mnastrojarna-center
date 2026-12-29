@@ -1,6 +1,6 @@
 /**
  * TXT-09: textový výsledek analýz nad sítí dílu (úkosy, tloušťka stěn, křivost) – jeden řádek, stejný v aplikaci
- * (agent-api-host.ts) i bez ní (CLI mncad, engine/ops/api.ts). Barevná mapa („zobrazit“) je jen v aplikaci.
+ * (agent-api-host.ts) i bez ní (CLI mcad, engine/ops/api.ts). Barevná mapa („zobrazit“) je jen v aplikaci.
  */
 import { curvatureReport, draftReport, thicknessReport, type ApiCmd } from "./agent-api";
 import { curvatureColors, wallThickness } from "./analysis";

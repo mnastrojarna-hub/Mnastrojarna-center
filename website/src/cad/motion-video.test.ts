@@ -67,7 +67,7 @@ describe("plán videa: délka = délka studie / rychlost ± 1 snímek (bod 13)",
     expect(p.frames).toBe(5);
     expect(p.samples).toEqual([0, 0.5, 1, 1.5, 2]);
   });
-  it("window.mncad.motion().video – plán z uložených voleb studie", () => {
+  it("window.mcad.motion().video – plán z uložených voleb studie", () => {
     const api = videoApi(study(112, 0.65), { motors: [], duration: 0.65, steps: 112, video: { speed: 0.25 } });
     expect("seconds" in api && api.seconds).toBeCloseTo(2.6, 6);
     expect("error" in videoApi(null, undefined)).toBe(true);

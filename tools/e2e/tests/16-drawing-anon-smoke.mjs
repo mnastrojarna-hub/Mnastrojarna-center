@@ -31,15 +31,15 @@ async function vectorPdf() {
   p.drawRectangle({ x: tbx, y: tby, width: 520, height: 170, borderColor: rgb(0, 0, 0), borderWidth: 1 });
   for (const yy of [50, 80, 110, 140]) p.drawLine({ start: { x: tbx, y: tby + yy }, end: { x: tbx + 520, y: tby + yy }, thickness: 0.5 });
   const t = (s, x, y, size = 8, f = helv) => p.drawText(s, { x, y, size, font: f, color: rgb(0, 0, 0) });
-  t("STROJMETAL a.s.", tbx + 50, tby + 150, 12, bold);
-  t("Tel.: +420 312 456 789", tbx + 200, tby + 148, 7);
+  t("FIKTOMETAL a.s.", tbx + 50, tby + 150, 12, bold);
+  t("Tel.: +420 342 456 789", tbx + 200, tby + 148, 7);
   t("Kreslil:", tbx + 5, tby + 122, 7); t("J. Novák", tbx + 50, tby + 122);
   t("Schvalil:", tbx + 265, tby + 122, 7); t("Ing. P. Dvorak", tbx + 310, tby + 122);
   t("Nazev:", tbx + 5, tby + 92, 7); t("Hridel vstupni", tbx + 40, tby + 92, 9, bold);
   t("Material:", tbx + 265, tby + 92, 7); t("1.4301 CSN EN 10088-2", tbx + 305, tby + 92);
   t("Meritko: 1:2", tbx + 5, tby + 62); t("ISO 2768-mK", tbx + 265, tby + 62);
   t("Cislo vykresu:", tbx + 5, tby + 30, 7); t("D-1234-01", tbx + 135, tby + 28, 14, bold); t("Revize: B", tbx + 395, tby + 30, 9);
-  t("C:\\Projekty\\Strojmetal\\D-1234.dwg  23.10.2026 14:05  novak", 30, 26, 6);
+  t("C:\\Projekty\\Fiktometal\\D-1234.dwg  23.10.2026 14:05  novak", 30, 26, 6);
   p.drawRectangle({ x: 200, y: 360, width: 420, height: 120, borderColor: rgb(0, 0, 0), borderWidth: 0.7 });
   t("420 ±0,1", 390, 334, 9); t("Ø25 h7", 640, 415, 9); t("Ra 1,6", 300, 490);
   t("Poznamky: Nekotovane hrany srazit 0,5x45°", 60, 300); t("Kalit na 58±2 HRC", 60, 288);
@@ -212,7 +212,7 @@ for (const c of CONFIGS) {
         const fp = path.join(os.tmpdir(), `anon-dl-${STAMP}.pdf`);
         await dl.saveAs(fp);
         const txt = fs.readFileSync(fp).toString("latin1");
-        expect(!/STROJMETAL|Nov.k|Projekty/.test(txt), "stažený soubor bez textové vrstvy a metadat");
+        expect(!/FIKTOMETAL|Nov.k|Projekty/.test(txt), "stažený soubor bez textové vrstvy a metadat");
         expect(!/^tmp|D-1234-STAMP/i.test(name), `anonymní název: ${name}`);
       }
       await page.keyboard.press("Escape");

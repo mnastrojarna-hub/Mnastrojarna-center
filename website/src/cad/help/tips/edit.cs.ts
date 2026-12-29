@@ -59,7 +59,7 @@ export default {
   "menu:filter/component": {
     what: "V sestavě vybere kliknutím jednotlivý díl (komponentu).",
     when: "Přesun, vazby, vlastnosti nebo odebrání jednoho dílu sestavy.",
-    steps: ["Zvolte Komponenta.", "Klikněte na díl – vpravo se otevře panel komponenty; Ctrl+klik přidá další."],
+    steps: ["Zvolte Komponenta.", "Klikněte na díl – vedle stromu se otevře okno komponenty; Ctrl+klik přidá další."],
     note: "Jen v sestavě.",
   },
   "menu:filter/subasm": {
@@ -77,9 +77,9 @@ export default {
   mass: {
     what: "Ukáže hmotnost, objem, povrch a rozměry dílu; v sestavě součet dílů podle jejich materiálů a těžiště.",
     when: "Hmotnost do nabídky nebo kusovníku, kontrola objemu, volba materiálu, těžiště sestavy.",
-    steps: ["Klikněte na Hmotnost.", "Díl: v poli Materiál zvolte materiál (hustota), případně Označení materiálu (razítko).", "Sestava: odečtěte Hmotnost, Těžiště X ; Y ; Z a hmotnosti dílů v tabulce."],
+    steps: ["Klikněte na Hmotnost.", "Díl: zvolte Materiál, případně Označení materiálu (razítko).", "Sestava: odečtěte Hmotnost, Těžiště X ; Y ; Z a hmotnosti dílů v tabulce."],
     cmd: "měřit těleso",
-    note: "V sestavě se skryté komponenty nepočítají; materiál dílu změníte v dílu (Upravit díl).",
+    note: "Materiál mimo nabídku: Vlastní hustota; nakupovaný díl: Hmotnost kusu. Skryté komponenty se nepočítají.",
   },
   section: {
     what: "Rozřízne zobrazení modelu rovinou – jen pohled, geometrie se nemění.",
@@ -96,6 +96,20 @@ export default {
   },
 
   // ── Nástroje › Parametrizace, Formy ──
+  techCond: {
+    what: "Očísluje požadavky na díl nebo sestavu: povrch ploch, vyvážení, zkoušky, měření, protokoly, výkres sestavy.",
+    when: "Když se požadavky nevejdou do poznámek nad razítkem nebo platí jen pro jednu plochu či operaci.",
+    steps: ["Vyberte plochu a klikněte na Technické podmínky.", "Napište podmínku, případně operaci a způsob kontroly.", "Výkres z nich nakreslí tabulku a k ploše dá odkaz TP 1."],
+    cmd: "podmínka F3 \"Bez rysek\" kontrola \"vizuálně\"",
+    note: "Kontrolní tabulka na samostatný list: ve Výkresu tlačítko Na samostatný list.",
+  },
+  dfm: {
+    what: "Najde místa, která půjdou těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, díry u ohybu, tolerance.",
+    when: "Před nabídkou nebo předáním do výroby – obrábění, drát, laser, ohýbaný plech i 3D tisk.",
+    steps: ["Klikněte na Vyrobitelnost a zvolte Technologii.", "Klikněte na nález – model ukáže plochu; u nálezu je proč a návrh opravy.", "V Mezích upravte hodnoty podle svých strojů."],
+    cmd: "vyrobitelnost obrábění",
+    note: "Jen v dílu. Nálezy nic neblokují; co kontrola určit neumí, vypíše jako neurčeno.",
+  },
   vars: {
     what: "Přepne levý panel na záložku Proměnné – pojmenované rozměry, na které se odkazují pole formulářů.",
     when: "Parametrický díl: změna jednoho rozměru (d, t, L) přepočítá celý model.",
@@ -239,8 +253,15 @@ export default {
     cmd: "barva #b9c2cc",
     note: "Jen vzhled – materiál pro hmotnost se volí zvlášť (Hmotnost, levý panel).",
   },
+  light: {
+    what: "Velká sestava plynuleji: při otáčení se kreslí jen největší díly, normálie jde skrýt a zobrazit jen vybranou podsestavu.",
+    when: "Otáčení nebo práce s velkou sestavou se seká.",
+    steps: ["Otevřete nabídku Odlehčit a zapněte, co potřebujete.", "Po zastavení otáčení jsou vidět zase všechny díly.", "Pruh dole ve 3D okně má tlačítko Ukázat vše."],
+    cmd: "zobraz odlehčit pohyb",
+    note: "Mění se jen obrazovka – sestava, kusovník i export zůstávají celé.",
+  },
   bg: {
-    what: "Změní pozadí 3D okna: modrošedý přechod, světlé, grafitové nebo bílé.",
+    what: "Změní pozadí 3D okna: podle motivu aplikace, modrošedý přechod, světlé, grafitové nebo bílé.",
     when: "Lepší kontrast při práci, bílé pozadí pro snímky a tisk.",
     steps: ["Otevřete nabídku Pozadí a klikněte na variantu."],
     note: "Volba se uloží do nastavení programu (Nastavení › Zobrazení).",
@@ -293,26 +314,26 @@ export default {
 
   // ── Data › Soubor ──
   open: {
-    what: "Otevře projekt .mncad nebo model STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY či DXF v nové záložce.",
+    what: "Otevře projekt .mcad nebo model STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY či DXF v nové záložce.",
     when: "Model od zákazníka, rozpracovaný projekt, výkres DXF jako podklad skici.",
     steps: ["Klikněte na Otevřít / Import (v sestavě Otevřít) a vyberte soubor.", "Model se otevře ve vlastní záložce; DXF se načte jako skica."],
     note: "Do sestavy soubor vloží Import do sestavy nebo Vložit díl / model; přetažení do okna sestavy ho vloží také.",
   },
   importAsm: {
-    what: "Vloží do otevřené sestavy díl .mncad nebo model STEP, IGES, STL… ze souboru jako komponentu.",
+    what: "Vloží do otevřené sestavy díl .mcad nebo model STEP, IGES, STL… ze souboru jako komponentu.",
     when: "Skládání sestavy z hotových dílů a nakupovaných modelů bez přepnutí na kartu Sestava.",
     steps: ["Klikněte na Import do sestavy a vyberte soubor.", "Komponentu umístěte gizmem (Přesunout / otočit) nebo vazbami."],
     cmd: 'vložit "Deska" v 100 0 0',
-    note: "Totéž jako Vložit díl / model na kartě Sestava; soubor sestavy .mncad se otevře v nové záložce.",
+    note: "Totéž jako Vložit díl / model na kartě Sestava; soubor sestavy .mcad se otevře v nové záložce.",
   },
   save: {
-    what: "Uloží celý projekt (.mncad) včetně historie prvků, skic a dat importů.",
+    what: "Uloží celý projekt (.mcad) včetně historie prvků, skic a dat importů.",
     when: "Průběžné ukládání práce; soubor později otevřete přes Otevřít / Import.",
     steps: ["Poprvé zvolte místo a název souboru.", "Další uložení zapisuje do stejného souboru bez dotazu."],
     note: "Bez dialogu (rovnou do Stažené): Nastavení › Soubory, vypněte dotaz na místo a název.",
   },
   saveAs: {
-    what: "Uloží projekt pod novým názvem nebo na jiné místo (.mncad).",
+    what: "Uloží projekt pod novým názvem nebo na jiné místo (.mcad).",
     when: "Varianta dílu, záloha před velkou změnou, kopie pro zákazníka.",
     steps: ["Zvolte místo a název souboru a potvrďte.", "Další Uložit projekt už ukládá do tohoto nového souboru."],
   },
@@ -367,6 +388,13 @@ export default {
     steps: ["Klikněte na Textový skript, zvolte místo a název.", "Text vložte do konzole – vznikne tentýž model v nové záložce."],
     cmd: "export skript",
     note: "Vygenerované kóty výkresu skript vytvoří znovu příkazem kótovat; ruční kóty nepřenáší.",
+  },
+  "menu:export/project": {
+    what: "Uloží sestavu, podsestavy, díly a jejich výkresy do jednoho ZIPu se složkami a soupisem.",
+    when: "Předání zakázky dílně, zákazníkovi nebo kooperaci – celé, nebo jen vybraných položek.",
+    steps: ["Klikněte na Celý projekt.", "Zaškrtněte položky a formáty, pak Exportovat ZIP."],
+    cmd: "export celý projekt",
+    note: "Zrušený export pokračuje tam, kde skončil. Co se nepovede, ostatní soubory nezastaví a okno to vypíše.",
   },
 
   // ── Data › Sestava, Ukázky ──
@@ -500,12 +528,24 @@ export default {
   },
 
   // ── Sestava › Vložit ──
+  "menu:ins/*": {
+    what: "Vloží do sestavy díl nebo podsestavu, která je otevřená v jiné záložce.",
+    when: "Díly jste právě vymodelovali a chcete je složit bez ukládání do souboru.",
+    steps: ["Vyberte díl podle názvu v seznamu Otevřené díly.", "Komponentu posuňte na místo nebo přidejte vazby."],
+    note: "Po změně dílu v jeho záložce obnovte kopii tlačítkem Aktualizovat.",
+  },
+  "menu:ins/ins-file": {
+    what: "Vloží do sestavy díl nebo model ze souboru: .mcad, STEP, IGES nebo STL.",
+    when: "Nakupovaný díl, model od zákazníka nebo dříve uložený díl.",
+    steps: ["Klikněte na Ze souboru… a vyberte soubor.", "Komponentu posuňte na místo nebo přidejte vazby."],
+    note: "STL je jen síť trojúhelníků – plochy pro vazby má omezené, raději STEP.",
+  },
   ins: {
-    what: "Vloží do sestavy díl .mncad nebo model STEP, IGES, STL… ze souboru jako komponentu.",
+    what: "Vloží do sestavy díl .mcad nebo model STEP, IGES, STL… ze souboru jako komponentu.",
     when: "Sestavování z hotových dílů, nakupované díly od dodavatele ve STEP.",
     steps: ["Klikněte na Vložit díl / model a vyberte soubor.", "Komponentu umístěte tlačítkem Přesunout / otočit nebo vazbami."],
     cmd: 'vložit "Deska" v 100 0 0',
-    note: "Soubor sestavy (.mncad) se nevloží, ale otevře v nové záložce.",
+    note: "Soubor sestavy (.mcad) se nevloží, ale otevře v nové záložce.",
   },
   asmWeld: {
     what: "Přidá ke spoji dvou komponent značku svaru ISO 2553 pro výkres sestavy.",
@@ -626,12 +666,12 @@ export default {
     cmd: 'sestava rozpustit "Vedení"',
   },
   "menu:sub/open": {
-    what: "Otevře kopii vybrané podsestavy jako samostatnou sestavu v nové záložce.",
-    when: "Výkres nebo kusovník podsestavy, uložení podsestavy jako vlastního souboru .mncad.",
+    what: "Otevře vybranou podsestavu ve vlastní kartě, propojené se sestavou.",
+    when: "Výkres nebo kusovník podsestavy, uložení podsestavy jako vlastního souboru .mcad.",
     select: "Podsestavu (filtr Podsestava nebo ve stromu).",
-    steps: ["Vyberte podsestavu.", "Zvolte Otevřít v nové záložce (kopie)."],
+    steps: ["Vyberte podsestavu.", "Zvolte Otevřít ve vlastní kartě."],
     cmd: 'sestava otevřít "Vedení"',
-    note: "Je to kopie – změny v nové záložce se do sestavy nepropíší. Úprava v sestavě: Upravit v kontextu.",
+    note: "Po změně sestava nabídne převzetí nové podoby. Úprava přímo v sestavě: Upravit v kontextu.",
   },
   "menu:sub/edit": {
     what: "Upraví vybranou podsestavu přímo v sestavě (pruh Úprava podsestavy) – změny se do sestavy vrátí.",
@@ -656,5 +696,12 @@ export default {
     steps: ["Sestavte díly (vazby, polohy).", "Klikněte na Svařenec / odvozený díl.", "Po změně sestavy otevřete prvek a klikněte na Obnovit ze sestavy."],
     cmd: "sestava odvozený díl",
     note: "Díl si pamatuje sestavu; ve formuláři prvku přepnete Sloučit (svařenec) × Oddělené objemy.",
+  },
+  sameParts: {
+    what: "Najde díly, které jsou totožné po otočení, a po potvrzení je převede na jeden díl s jedním výkresem.",
+    when: "Tentýž díl je v sestavě vymodelovaný nebo importovaný zvlášť pro každou polohu.",
+    steps: ["Klikněte na Stejné díly.", "Projděte seznam; zrcadlové díly jsou vypsané zvlášť.", "Potvrďte Sjednotit."],
+    cmd: "sestava stejné díly sjednotit",
+    note: "Polohy v sestavě se nezmění. Zrcadlový díl nebo jiné číslo výkresu a materiál zůstanou samostatné.",
   },
 } satisfies Record<string, MicroTip>;

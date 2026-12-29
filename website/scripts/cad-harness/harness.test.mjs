@@ -352,7 +352,7 @@ test("watchdog: a terminated or killed bench takes its watched child down (no or
 });
 
 test("bench-strict: a run with ⚠ lines is not clean (loopback)", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-warn-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-warn-"));
   // `díra … v 50 50 10` lies outside the 10 mm box: the build leaves the body unchanged → ⚠ in the strict run
   fs.writeFileSync(path.join(dir, "warn.txt"), 'nový díl "A"\nkvádr 10 10 10\ndíra 2 hloubka 3 v 50 50 10\nnový díl "B"\nkvádr 10 10 10\n');
   const r = spawnSync(process.execPath, [path.join(HARNESS, "bench-strict.mjs"), "--script", path.join(dir, "warn.txt"), "--skip", "motion,drawings", "--max-overhead", "100"], { encoding: "utf8", timeout: 120000 });
@@ -371,7 +371,7 @@ test("the documented test command points at an existing file", () => {
   assert.ok(m && fs.statSync(path.join(WEB, m[1])).isFile(), head);
 });
 
-test("bench-strict: verdict and CLI mode against a stub mncad", () => {
+test("bench-strict: verdict and CLI mode against a stub mcad", () => {
   assert.deepEqual(verdict([100, 120, 110], [130, 140, 125], 0.25), { normalMs: 110, strictMs: 130, overhead: 0.1818, max: 0.25, ok: true });
   // the overall overhead must not hide a doubled geometry time behind minutes of sheet projection (both parts ≤ max)
   const kinds = { normal: [{ parts: 10000, mates: 10000, drawings: 300000, endOfRun: 100000 }], strict: [{ parts: 30000, mates: 10000, drawings: 300000, endOfRun: 100000 }] };
@@ -383,7 +383,7 @@ test("bench-strict: verdict and CLI mode against a stub mncad", () => {
   assert.equal(verdict([20000], [22000], 0.25, { normal: [{ parts: 19900, endOfRun: 69 }], strict: [{ parts: 21800, endOfRun: 114 }] }).drawings.overhead, null);
   assert.equal(verdict([100], [130], 0.25).ok, false);
   assert.equal(median([3, 1, 2, 10]), 2.5);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-stub-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-stub-"));
   const stub = (file, normalMs, strictMs, strictExit = 0) =>
     fs.writeFileSync(
       path.join(dir, file),

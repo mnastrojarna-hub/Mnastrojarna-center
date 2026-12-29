@@ -36,14 +36,14 @@ export function refState(doc: CadDoc): RefState {
   if (!p) return { need: true, ok: false, source, why: tr("{0}: soupis {1} položek bez protokolu – předloha kontrolní výkres, předloha protokol", source, inv.items.length) };
   const stale = p.model !== modelPrint(doc) ? tr("model se od protokolu změnil") : p.inv !== invPrint(inv) ? tr("soupis se od protokolu změnil") : p.sheet !== sheetPrint(controlSheetOf(doc)) ? tr("kontrolní výkres se od protokolu změnil") : "";
   if (stale) return { need: true, ok: false, source, why: tr("{0}: protokol je zastaralý ({1}) – předloha protokol znovu", source, stale), ...(p.model === modelPrint(doc) && p.inv === invPrint(inv) ? { sheetOnly: true } : {}) };
-  if (!protocolOk(p)) return { need: true, ok: false, source, why: tr("{0}: protokol – NESHODA {1}, CHYBÍ {2} ({3}) – opravte model / výkres, pak předloha protokol znovu", source, p.counts.mismatch, p.counts.missing, p.rows.filter((r) => r.status === "mismatch" || r.status === "missing").slice(0, 8).map((r) => r.id).join(", ")) };
+  if (!protocolOk(p)) return { need: true, ok: false, source, why: tr("{0}: protokol – NESHODA {1}, CHYBÍ {2} ({3}) – opravte model / výkres, pak předloha protokol znovu", source, p.counts.mismatch, p.counts.missing, p.rows.filter((r) => r.status === "mismatch" || r.status === "missing" || r.status === "unpaired").slice(0, 8).map((r) => r.id).join(", ")) + (p.counts.unpaired ? tr(" (NESPÁROVÁNO {0})", p.counts.unpaired) : "") };
   return { need: true, ok: true, source, why: "" };
 }
 
 /**
  * Stav ověření předlohy s přepočtem protokolu z dokumentu (kolo 4, OPP2-8): uložený protokol (počty, stavy položek), který
  * platí podle otisků, se přepočítá ze soupisu, kontrolního výkresu (jádro – `compute`) a modelu; jiný výsledek = neověřeno
- * („uložený protokol neodpovídá dokumentu“) – podvržené počty v .mncad / JSON výstup jako hotový neuvolní.
+ * („uložený protokol neodpovídá dokumentu“) – podvržené počty v .mcad / JSON výstup jako hotový neuvolní.
  */
 export async function refStateDeep(doc: CadDoc, compute: (doc: CadDoc, meta: never, opts: never) => Promise<unknown>, extras?: { massKg?: number; bom?: { pos: number; name: string; qty: number; material?: string }[] }): Promise<RefState> {
   const st = refState(doc);

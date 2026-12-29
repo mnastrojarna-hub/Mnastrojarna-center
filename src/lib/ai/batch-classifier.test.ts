@@ -58,7 +58,7 @@ describe("prompt a obsah", () => {
   });
   it("kontext dávky jen z povolených polí, zabalený", () => {
     const t = batchContextText([
-      { label: "Objednávka zákazníka", documentNumber: "PO-4471", partyName: "Strojmetal" },
+      { label: "Objednávka zákazníka", documentNumber: "PO-4471", partyName: "Fiktometal" },
       { label: "Faktura", documentNumber: "FV 118 <script>", partyName: "x".repeat(100) },
     ]);
     expect(t.startsWith("<kontext_davky>")).toBe(true);

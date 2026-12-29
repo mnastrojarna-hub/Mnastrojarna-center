@@ -1,7 +1,7 @@
 /**
  * Textové rozhraní CADu – pro AI agenty, automatizaci i lidi, kteří raději píší než klikají.
  *
- * Vstup je buď JSON (celý dokument `.mncad`, pole prvků nebo jeden prvek), nebo řádkové příkazy
+ * Vstup je buď JSON (celý dokument `.mcad`, pole prvků nebo jeden prvek), nebo řádkové příkazy
  * (česky i anglicky, např. `kvádr 100 60 20`, `díra 8,5 skrz v 20 30`, `zaoblit 2 hrany svislé`).
  * Výstupem je program operací (`AgentOp`), který aplikace provede nad dokumentem a vrátí textový protokol
  * (co se podařilo, co ne a proč) + textový stav dokumentu, aby agent měl zpětnou vazbu bez obrázku.
@@ -9,6 +9,7 @@
  * Čisté funkce bez prohlížeče (testovatelné v Node). Operace, které potřebují topologii tělesa
  * (výběr hran/ploch pravidlem, poloha díry „na horní ploše“), nechávají doplnění na aplikaci.
  */
+import { assumedNames } from "./w26vykres/asm-mass";
 import { rollText } from "./rollback";
 import { sheetAllEdges } from "./w25shdx17/sheet-all";
 import { hugeNumber, hugeNumberText } from "./w25cli16/huge-number";
@@ -19,7 +20,7 @@ import { MATERIALS } from "@/lib/mesh-metrics";
 import { threadByName, threadLabel } from "./defaults";
 import { rectRadiusError } from "./sketch";
 import { mergeThreadText, mergeThreadTokens } from "./thread-spec";
-import { allExt } from "./ext/registry";
+import { allExt, getExt } from "./ext/registry";
 import { parseDimension, parseDrawing, type DrawingCmd } from "./agent-drawing";
 import { asmStatusLines, parseAsmText, type AsmCmd } from "./agent-asm";
 import { parseMotionText } from "./agent-motion";
@@ -40,7 +41,7 @@ import { paramStatusLines, parseEditLine, type EditOp } from "./agent-edit";
 import { entityVariant, setSketchEntityParser } from "./agent-sketch-tools";
 import { toAxisDef, toDirection } from "./ext/place";
 import { emptyDoc, uid, type Axis, type BuildResult, type CadDoc, type Feature, type PlaneName, type SketchEntity, type SupplyInfo, type Vec2, type Vec3 } from "./types";
-import { parseApiCommand, type ApiOp, type MncadApiExt } from "./agent-api";
+import { parseApiCommand, type ApiOp, type McadApiExt } from "./agent-api";
 import { parseSettingsCommand } from "./agent-settings";
 import { parseShapesLine, shapesSummary } from "./agent-shapes";
 import { polarHoleTokens } from "./agent-hole-polar";
@@ -51,24 +52,38 @@ import type { DraftApiResult } from "./draft/agent";
 import type { DraftStatus } from "./draft/status";
 import { extrudeFromText, extrudeOptTokens, extrudeSummary } from "./agent-extr";
 import { parsePrimLine, primSummary } from "./agent-prim";
+import { parseSolidLine } from "./w27tvary/text";
+import { parseBodiesLine, patternExtras, takeClearance } from "./w27tvary/text-bodies";
 import { parseFeatureHelp, type HelpRequest } from "./agent-help";
 import { COMMON_FIELDS, fieldsOf } from "./feature-fields";
 import { gapSummary, parseGapLine } from "./agent-gaps";
-import { OUT_COMMANDS, outTokens, parseOutLine, type MncadOutApi, type OutOp } from "./agent-out";
+import { OUT_COMMANDS, outTokens, parseOutLine, type McadOutApi, type OutOp } from "./agent-out";
+import { DRAFT_OUT_RE } from "./w26vyroba/draft-origin";
+import { TECH_COMMAND } from "./w26vyroba/tech-parse";
+import { techLine, techMarks } from "./w26vyroba/tech-table";
 import { FUNCTIONAL_COMMAND, parseFunctionalLine, PMI_COMMAND, type FunctionalCmd } from "./agent-functional";
 import { stripLineComment } from "./agent-comment";
 import { newDocTail, type NewDocMode } from "./agent-runs";
 import type { RunApiOptions } from "./engine/run-protocol";
 import { parseReferenceLine, REFERENCE_COMMANDS, type RefCmd } from "./reference/parse";
-import { parseOpenLine, type OpenOp } from "./agent-open";
+import { openAsSketch, parseOpenLine, type OpenOp } from "./agent-open";
+import { parseCloudLine, type CloudOp } from "./agent-cloud";
 import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
+import { DFM_COMMANDS, parseDfmLine } from "./w26vyroba/dfm-parse";
+import { DEVELOP_COMMANDS, parseDevelopLine } from "./w27rozvin/parse";
+import { shapeSummary } from "./w27rozvin/source";
 import { polylineClose, takeCloseWords } from "./poly-close";
 import { CodedParseError, parseStrictLine, trackOpts } from "./agent-strict";
+import { ambiguousPairs } from "./w26pohyb/decimal-text"; // vlna 26 AU26-15
+import { splitEntities, unreadTokens } from "./w26pohyb/unread"; // vlna 26 AU26-02
 import { parseJobLine } from "./job";
 import { HANDOVER_COMMANDS, parseHandoverLine } from "./handover-parse";
+import { densityInfo } from "./mass-model";
+import { parseMassValue } from "./agent-mass";
 import { designationPatch } from "./material-designation";
 import { literalTokens } from "./agent-quoted";
+import { isQuotedMark, maskQuoted, type QuotedLine } from "./w27slova/quoted-text";
 import { parseSupplyTokens } from "./bom-model";
 import { outputsStatusLines } from "./doc-outputs";
 import { HUMAN_HEADS, humanTokens, swapPatternHead, typoMessage, typoOf } from "./agent-human";
@@ -76,6 +91,8 @@ import { parseXformLine } from "./agent-xform";
 import { splitCutFeature } from "./w25a18/split-cut";
 import { textOddWords } from "./w25a18/text-words";
 import { loftSweepLine, curvePatternLine } from "./agent-loft";
+import { bentTubeLine } from "./w28trubky/text";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export const AGENT_API_VERSION = 1;
 
@@ -121,7 +138,7 @@ export type AgentOp =
   /** kontrola (tabulka dílu / sestavy) a porovnat (se souborem reference) – agent-check.ts, provedení engine/check.ts, compare-text.ts */
   | CheckOp
   | { k: "new"; name: string; assembly: boolean; line: number; /** `znovu` / `nový` za názvem (agent-runs.ts) */ reuse?: NewDocMode }
-  | { k: "meta"; patch: { name?: string; material?: string; materialName?: string; color?: string; /** druh položky kusovníku dílu ({} = výchozí) – bod 19 */ supply?: SupplyInfo }; line: number }
+  | { k: "meta"; patch: { name?: string; material?: string; materialName?: string; /** vlastní hustota [g/cm³] a hmotnost kusu [kg]; null = zrušit (MG27-04) */ density?: number | null; massEach?: number | null; color?: string; /** druh položky kusovníku dílu ({} = výchozí) – bod 19 */ supply?: SupplyInfo }; line: number }
   /**
    * prvek; `fillTop` = souřadnice v ose prvku doplnit na horní plochu tělesa (díra „v x y“ bez z, text); `fillPoints` = u díry
    * s více polohami, které body `points` se doplní (fillHoleTops, agent-hole.ts); `note` = poznámka do protokolu
@@ -136,7 +153,7 @@ export type AgentOp =
    */
   | { k: "select"; feature: Feature; rule: Rule; line: number; into?: { path: string; kind: "faces" | "edges" }; /** referenční plocha pravidlem (`srazit 2 úhel 30 plocha horní` – RPL-68) */ faceRule?: Rule }
   /** další prvky pracují s tímto tělesem dílu (více těles) */
-  | { k: "body"; name: string; line: number }
+  | { k: "body"; name: string; /** těleso aktualizovat = vložené díly podle otevřených (TV27-02) */ refresh?: true; line: number }
   /** normálie z knihovny podle textu („M8x30“, „ložisko 6204“): v dílu nová záložka, v sestavě komponenta */
   | { k: "library"; query: string; at?: Vec3; line: number }
   /** sestava: vloží komponentu z otevřené záložky (díl podle názvu) */
@@ -170,10 +187,16 @@ export type AgentOp =
   | { k: "strict"; on: boolean; except?: string[]; line: number }
   /** zádrhel od agenta a řízení automatického hlášení: nahlásit "…" / nahlásit vyp (agent-issue.ts, vlna 25 hl) */
   | IssueOp
+  /** rychlé znovuotevření velké sestavy: mezipaměť uložit cloud … (agent-cloud.ts, vlna 26 C1) */
+  | CloudOp
   /** zakázka agenta: zakázka začít [druh] ["název"] · zakázka stav · zakázka konec (vlna 25 – cad/job.ts, engine/ops/job.ts) */
   | { k: "job"; cmd: import("./job").JobCmd; line: number }
   /** přesnost a předání: překreslit, vymodelovat podle, výkres z modelu, předat, kóta aN … (vlna 25 r23 – cad/handover-parse.ts) */
-  | { k: "handover"; cmd: import("./handover-parse").HandoverCmd; line: number };
+  | { k: "handover"; cmd: import("./handover-parse").HandoverCmd; line: number }
+  /** kontrola vyrobitelnosti dílu: vyrobitelnost [technologie] [mez=hodnota] (vlna 26, AU26-11 – cad/w26vyroba) */
+  | { k: "dfm"; cmd: import("./w26vyroba/dfm-parse").DfmCmd; line: number }
+  /** rozviny stáčených tvarů a ploch modelu: rozvin stav | export | výkres | plocha F3 (vlna 27 – cad/w27rozvin) */
+  | { k: "develop"; cmd: import("./w27rozvin/parse").DevelopCmd; line: number };
 /** chyba rozboru řádku; `code` = kód protokolu (engine/codes.ts), jinak `parse.error` */
 export type AgentError = { line: number; text: string; message: string; code?: string };
 /** varování rozboru řádku (tichá změna zápisu – CAD-HEADLESS-NAVRH.md 5.2): kód protokolu a argumenty jeho textu */
@@ -185,6 +208,9 @@ const diag = (code: string, ...args: unknown[]) => void lineDiags?.push({ code, 
 
 /* ───────────────────────── pomocné ───────────────────────── */
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+/** slova příkazů pro návrh opravy překlepu – jedna množina na běh modulu, ať drží mezipaměť `typoOf` */
+let synSet: Set<string> | null = null;
+const synWords = () => (synSet ??= new Set(Object.keys(SYN)));
 const isNum = (t: string) => /^[+-]?ø?(\d+[.,]?\d*|[.,]\d+)(mm|°)?$/i.test(t.replace(/^[øØ]/, ""));
 export const num = (t: string): number => {
   const m = /^[+-]?(\d+[.,]?\d*|[.,]\d+)/.exec(t.replace(/^[øØ]/, ""));
@@ -210,6 +236,8 @@ syn("assembly", "sestava");
 syn("name", "název", "nazev", "pojmenovat");
 syn("material", "materiál", "material");
 syn("color", "barva", "colour");
+syn("density", "hustota", "rho", "dichte", "měrná-hmotnost"); // vlna 27 (MG27-04)
+syn("piecemass", "hmotnost", "váha", "vaha", "weight", "piece-mass", "masse", "gewicht", "stückgewicht"); // „mass“ je už kóta (Maß)
 // druh položky kusovníku dílu: vyráběný / normálie / nakupovaný (vlna 22, bod 19 – cad/bom-model.ts)
 syn("supply", "druh", "beschaffung");
 syn("box", "kvádr", "kvadr", "hranol", "deska");
@@ -265,6 +293,7 @@ syn("open", "otevřít", "otevrit", "bez", "remove");
 syn("height", "výška", "vyska", "h");
 syn("engrave", "gravírovat", "gravirovat", "vyrýt", "vyryt");
 syn("construction", "pomocná", "pomocna", "pomocný", "konstrukční");
+syn("arcs", "oblouky", "arcs", "bögen", "boegen"); // spline z oblouků jako do 12/2026 (starší projekty, MO28-13)
 syn("closed", "uzavřít", "uzavrit", "uzavřený", "uzavreny", "close");
 syn("keep", "ponechat", "zachovat");
 syn("radius", "poloměr", "polomer", "r");
@@ -412,7 +441,7 @@ const VIEWS: Record<string, string> = { iso: "iso", izo: "iso", izometrie: "iso"
 /** volby za příkazem: `{klíč: čísla | slova}` + příznaky */
 /** `groups` = čísla číselné volby po jednotlivých výskytech klíčového slova (`v 1 2 v 3 4 5` → at: [[1, 2], [3, 4, 5]]) */
 type Opts = { flags: Set<string>; nums: Record<string, number[]>; words: Record<string, string[]>; free: number[]; strings: string[]; groups?: Record<string, number[][]> };
-const FLAGS = new Set(["fixed", "center", "through", "bothways", "symmetric", "reverse", "cut", "add", "intersect", "newbody", "engrave", "construction", "closed", "keep", "linear", "circular", "internal", "modeled", "helix"]);
+const FLAGS = new Set(["fixed", "center", "through", "bothways", "symmetric", "reverse", "cut", "add", "intersect", "newbody", "engrave", "construction", "closed", "arcs", "keep", "linear", "circular", "internal", "modeled", "helix"]);
 const NUM_OPTS = new Set(["threaddepth", "tilt", "origin", "normal", "xdir", "rotation", "at", "depth", "angle", "draft", "offset", "spacing", "count", "counterbore", "countersink", "height", "radius", "diameter", "sides", "rect-r", "length", "width", "longer", "shorter", "corner"]);
 const WORD_OPTS = new Set(["axis", "direction", "thread", "edges", "open", "name", "material", "color", "body", "as"]);
 function parseOpts(tokens: string[]): Opts {
@@ -478,7 +507,7 @@ function sketchOnSpec(tk: string[], o: Opts): Pick<SketchOnOp, "on" | "offset" |
     // číslo F jako popisky pro výběr (F1 = první plocha), nebo pravidlo jako u skořepiny: horní, spodní, +X, boční -Y…
     const m = /^f?(\d+)$/i.exec(rest[0] ?? "");
     if (m && rest.length === 1 && Number(m[1]) >= 1) return { on: { face: Number(m[1]) }, ...placed };
-    if (!rest.length || /^f?\d+$/i.test(rest[0])) throw new Error(tr("skica na ploše potřebuje číslo plochy nebo pravidlo: skica plocha F3 | horní | +X [odsazení 5] [obráceně] – čísla ploch F1, F2… ukazují popisky pro výběr (Ctrl+Shift+L, window.mncad.hints())"));
+    if (!rest.length || /^f?\d+$/i.test(rest[0])) throw new Error(tr("skica na ploše potřebuje číslo plochy nebo pravidlo: skica plocha F3 | horní | +X [odsazení 5] [obráceně] – čísla ploch F1, F2… ukazují popisky pro výběr (Ctrl+Shift+L, window.mcad.hints())"));
     return { on: { faceRule: rest.map(fold) }, ...placed };
   }
   const name = rest.join(" ").trim();
@@ -566,6 +595,13 @@ function keyValues(text: string): [string, string][] {
   return out;
 }
 
+/** prvky, které bez odkazu na skicu, hranu nebo bod postavit nejde – ukázka zápisu do chyby */
+const NEEDS_REF: Partial<Record<(typeof FEATURE_TYPES)[number], string>> = {
+  rib: 'prvek rib sketchId="Skica 2" thickness=3',
+  datumAxis: 'prvek datumAxis def={"kind":"global","axis":"Z"} length=100',
+  datumPoint: 'prvek datumPoint ref={"kind":"xyz","p":[30,20,40]}',
+  csys: 'prvek csys origin={"kind":"xyz","p":[0,0,40]} xDir={"kind":"axis","axis":"X"} zDir={"kind":"axis","axis":"Z"} size=20',
+};
 /**
  * Obecný příkaz `prvek <typ> klíč=hodnota …` – přístup ke všem typům prvků i prvkům rozšíření bez JSON.
  * Typ = název typu (sweep, loft, draft…), id rozšíření (sheet.bend) nebo jeho popisek („Ohyb plechu“).
@@ -582,6 +618,8 @@ function parseGenericFeature(rest: string, named: (type: Feature["type"], name?:
   const ext = base ? undefined : allExt().find((d) => fold(d.ext) === fw || fold(d.label) === fw || fold(d.labelSrc ?? "") === fw);
   if (!base && !ext) throw new Error(tr("neznámý typ prvku „{0}“ – typy: {1}; rozšíření: {2}", word, FEATURE_TYPES.join(", "), allExt().map((d) => d.ext).join(", ")));
   if (ext?.action) throw new Error(tr("„{0}“ není prvek, ale akce (bez prvku v historii) – spusťte ji příkazem: akce {1}", ext.label, ext.ext));
+  const bare = base && !pairs.length ? NEEDS_REF[base] : undefined; // vlna 26 (A18): dřív jen obecná chyba stavby bez ukázky
+  if (bare) throw new Error(tr("prvek {0} potřebuje, na čem stojí – např. {1}", base, bare));
   const nameAt = pairs.findIndex(([k]) => ["name", "nazev"].includes(fold(k)));
   const name = nameAt >= 0 ? pairs.splice(nameAt, 1)[0][1] : undefined;
   let into: { path: string; kind: "faces" | "edges" } | undefined;
@@ -602,7 +640,8 @@ function parseGenericFeature(rest: string, named: (type: Feature["type"], name?:
       const prm = params.find((x) => fold(x.key) === fk || fold(x.label) === fk);
       const key = prm?.key ?? (k in data || k.includes(".") ? k : undefined);
       if (!key) throw new Error(tr("prvek {0}: neznámý parametr „{1}“ – parametry: {2}", ext.ext, k, [...new Set([...params.map((x) => x.key), ...Object.keys(data)])].join(", ")));
-      let v = parseValue(raw);
+      // textový parametr se středníky zůstává textem (dráha trubky „0 0 0; 0 0 200“), jinak by z něj byl seznam
+      let v = prm?.kind === "text" && /[^\d;.,+\-\s]|\d\s+[+-]?[\d.]/.test(raw) && raw.includes(";") ? raw.trim() : parseValue(raw);
       if (prm?.kind === "edges") v = sheetAllEdges(ext.ext, key, v); // kolo 17 (S17-09): all u ohybu = hrany obrysu horní plochy
       if ((prm?.kind === "faces" || prm?.kind === "edges") && !(Array.isArray(v) && !v.length)) v = pick(`data.${key}`, prm.kind, v);
       else if (prm?.kind === "enum" && typeof v === "string") {
@@ -648,7 +687,7 @@ function parseGenericFeature(rest: string, named: (type: Feature["type"], name?:
 }
 
 /* ───────────────────────── parser ───────────────────────── */
-export function parseAgentText(text: string): AgentProgram {
+export function parseAgentText(text: string, o: { /** false = bez společné kontroly nepřečteného zbytku (vnořené čtení z ní samé) */ unread?: boolean } = {}): AgentProgram {
   const trimmed = text.trim();
   if (!trimmed) return { ops: [], errors: [{ line: 0, text: "", message: tr("Prázdný vstup.") }] };
   // Celý vstup je JSON jen tehdy, když jde jako celek přečíst (dokument, pole prvků, víceřádkový prvek). JSON na PRVNÍM řádku,
@@ -669,7 +708,7 @@ export function parseAgentText(text: string): AgentProgram {
   const ops: AgentOp[] = [];
   const errors: AgentError[] = [];
   const counts: Record<string, number> = {}; // čítače názvů podle typu prvku
-  const lines = trimmed.split(/\r?\n/);
+  const lines = text.trimEnd().split(/\r?\n/); // prázdné řádky na začátku se počítají: číslo řádku v protokolu = číslo řádku v souboru
   const named = (type: Feature["type"], name?: string) => name ?? `${tr(FEATURE_LABEL[type] ?? type)} ${(counts[type] = (counts[type] ?? 0) + 1)}`;
   /** blok skici (řádek skica + entity, vazby, kóty): jeho řádky patří ke skice bloku; skončí-li blok entitami, skica se pak vyřeší (`end`) */
   let block: { sketch?: SketchTarget; last?: Extract<AgentOp, { k: "entities" }> } | null = null;
@@ -686,6 +725,9 @@ export function parseAgentText(text: string): AgentProgram {
     const no = idx + 1;
     const mine: Omit<AgentDiag, "line">[] = [];
     let failed = false;
+    let quoted: QuotedLine | null = null; // nápis a názvy v uvozovkách (MG27-11)
+    const opsBefore = ops.length;
+    const inBlock = block !== null;
     lineDiags = mine;
     try {
       // R4O2-3 (vlna 24, kolo 6): JSON řádek {"cmd": "…"} = tentýž textový řádek (návod ho uvádí vedle konzole, CLI a HTTP);
@@ -713,7 +755,7 @@ export function parseAgentText(text: string): AgentProgram {
         const undo = draftUndoLine(dl);
         const prev = ops[ops.length - 1];
         if (undo) for (const op of parseAgentText(undo).ops) ops.push({ ...op, line: no });
-        else if (prev?.k === "draft" && !/^(nový|novy|nová|nova|new|neu)(\s|$)/i.test(dl)) {
+        else if (prev?.k === "draft" && !/^(nový|novy|nová|nova|new|neu)(\s|$)/i.test(dl) && !DRAFT_OUT_RE.test(dl) && !DRAFT_OUT_RE.test(prev.text)) {
           // navazující 2D řádky = jeden běh (rychlost); protokol ale ukazuje skutečný řádek každého členu dávky (TXT-04)
           prev.text += `\n${dl}`;
           (prev.lines ??= [prev.line]).push(no);
@@ -725,6 +767,12 @@ export function parseAgentText(text: string): AgentProgram {
       if (issue) {
         endBlock();
         ops.push({ k: "issue", cmd: issue, line: no });
+        return;
+      }
+      const cloud = parseCloudLine(line);
+      if (cloud) {
+        endBlock();
+        ops.push({ k: "cloud", cmd: cloud, line: no });
         return;
       }
       // přísný režim od tohoto řádku: přísně [vyp] [kromě kód,…] (EN strict, DE streng) – agent-strict.ts, engine/strict.ts
@@ -748,11 +796,11 @@ export function parseAgentText(text: string): AgentProgram {
         ops.push({ k: "handover", cmd: hand, line: no });
         return;
       }
-      // otevřít "a.mncad" / open "a.step" / öffnen …: dokument ze vstupních souborů hostitele (engine/ops/open.ts)
+      // otevřít "a.mcad" / open "a.step" / öffnen …: dokument ze vstupních souborů hostitele (engine/ops/open.ts)
       const opened = parseOpenLine(line);
       if (opened) {
         endBlock();
-        ops.push({ k: "open", name: opened, line: no });
+        ops.push({ k: "open", name: opened, line: no, ...(openAsSketch(line) ? { as: "sketch" as const } : {}) });
         return;
       }
       // kontrola [díl "A"|sestava|vše] [díry] [polohy] · porovnat "ref.step" … (agent-check.ts) – null = jiný příkaz
@@ -760,6 +808,20 @@ export function parseAgentText(text: string): AgentProgram {
       if (chk) {
         endBlock();
         ops.push({ ...chk, line: no } as CheckOp);
+        return;
+      }
+      // kontrola vyrobitelnosti (vlna 26, AU26-11) – null = jiný příkaz
+      const dfm = parseDfmLine(line);
+      if (dfm) {
+        endBlock();
+        ops.push({ k: "dfm", cmd: dfm, line: no });
+        return;
+      }
+      // rozvin (vlna 27): tvar = prvek historie, stav / export / výkres / plocha = operace – null = jiný příkaz
+      const dev = parseDevelopLine(line, no, (l) => `${l} ${(counts[`ext:${l}`] = (counts[`ext:${l}`] ?? 0) + 1)}`);
+      if (dev) {
+        endBlock();
+        ops.push(dev);
         return;
       }
       // funkční prvky a základny: funkční F7 H7 · základna A F3 (vlna 22, bod 18 – agent-functional.ts) – null = jiný příkaz
@@ -783,6 +845,9 @@ export function parseAgentText(text: string): AgentProgram {
         ops.push({ k: "reference", cmd: ref, line: no });
         return;
       }
+      // text v uvozovkách je vždy text: nápis „L“, název „D“ (w27slova/quoted-text.ts)
+      quoted = maskQuoted(line, canon);
+      if (quoted) line = quoted.line;
       // úpravy existujícího modelu a skici (agent-edit.ts): upravit, potlačit / zapnout, smazat <prvek>, přejmenovat, přesunout,
       // duplikovat, zpět / znovu, proměnná, konfigurace; skica "Skica 1" (cíl bloku), entita e3, smazat e3 / v1 / k1, kóta k1 65, odsadit, promítnout
       // „kruhové pole 6“ / „circular pattern 6“ = „pole kruhové 6“ (vlna 25, agent-human.ts)
@@ -792,9 +857,11 @@ export function parseAgentText(text: string): AgentProgram {
       }
       // šablonovat "A" "B" / tažení "Profil" po "Dráha" = prvek loft / sweep (vlna 25, agent-loft.ts)
       {
-        const ls = loftSweepLine(line, canon, (w) => (SYN[fold(w)] ? null : typoOf(w, Object.keys(SYN))));
+        const ls = loftSweepLine(line, canon, (w) => (SYN[fold(w)] ? null : typoOf(w, synWords())));
         if (ls) line = ls;
       }
+      // trubka ohýbaná D d r R body x y z; … = prvek tube.bent (TR28-01, w28trubky/text.ts)
+      line = bentTubeLine(line) ?? line;
       // pole po křivce "Skica 1" 5 [rozteč P] [pevně] = prvek pattern kind=curve (vlna 25, agent-loft.ts)
       {
         const cp = curvePatternLine(line, canon);
@@ -807,6 +874,13 @@ export function parseAgentText(text: string): AgentProgram {
         const f = { ...xf.feature, name: named("transform") } as Feature;
         if (xf.body) f.body = bodyName([xf.body]);
         ops.push({ k: "feature", feature: f, line: no });
+        return;
+      }
+      // TV27: umístit k, odečíst, smazat těleso, těleso aktualizovat (w27tvary/text-bodies.ts) – null = jiný příkaz
+      const bl = parseBodiesLine(tokenize(line), (label) => `${label} ${(counts[label] = (counts[label] ?? 0) + 1)}`);
+      if (bl) {
+        endBlock();
+        ops.push("refresh" in bl ? { k: "body", name: "", refresh: true, line: no } : { k: "feature", feature: bl.feature, line: no });
         return;
       }
       const ed = parseEditLine(line, block !== null, no);
@@ -822,7 +896,7 @@ export function parseAgentText(text: string): AgentProgram {
         if (blk) blk.last = undefined;
         ops.push({ k: "edit", cmd: ed.cmd, line: no, ...(blk?.sketch ? { sketch: blk.sketch } : {}) });
         if (blk && ed.entities) {
-          const op: Extract<AgentOp, { k: "entities" }> = { k: "entities", entities: ed.entities.split(";").map((s) => s.trim()).filter(Boolean).flatMap((s) => parseEntities(tokenize(s))), line: no, ...(blk.sketch ? { sketch: blk.sketch } : {}) };
+          const op: Extract<AgentOp, { k: "entities" }> = { k: "entities", entities: splitEntities(ed.entities, isEntityWord).flatMap((s) => parseEntities(tokenize(s))), line: no, ...(blk.sketch ? { sketch: blk.sketch } : {}) };
           ops.push(op);
           blk.last = op;
         }
@@ -874,24 +948,22 @@ export function parseAgentText(text: string): AgentProgram {
             return;
           }
           if (extra.length) throw new Error(tr("skica: neznámé slovo „{0}“ – skica XY|XZ|YZ [odsazení N] [název \"…\"]: entity …; skica plocha F3 | rovina \"…\"; výpis skic: skica stav", extra.join(" ")));
+          // číslo hned za základní rovinou („skica XY 30:“) je její odsazení jako u `rozdělit XY 30`; dřív se tiše zahodilo
+          const planeNums = o0.strings.some((w) => PLANES[fold(w)]) ? [...(o0.nums.offset ?? []), ...o0.free] : [];
+          if (planeNums.length > 1) throw new Error(tr("skica: číslo „{0}“ navíc – odsazení roviny se píše skica XY odsazení 30", planeNums[1]));
         }
         // id doplní založená skica; nepovede-li se řádek přečíst, entity bloku ohlásí, že skica nevznikla (nepřidají se do jiné skici)
         const blk: NonNullable<typeof block> & { sketch: SketchTarget } = (block = { sketch: { id: "", line: no } });
         // REG-2-4: entity za dvojtečkou se přečtou PŘED založením skici (i před číslem názvu) – odmítnutý řádek (✗ parse.error) nesmí nechat prázdnou skicu
         const ents =
           colon >= 0
-            ? line
-                .slice(colon + 1)
-                .split(";")
-                .map((s) => s.trim())
-                .filter(Boolean)
-                .flatMap((s) => parseEntities(tokenize(s)))
+            ? splitEntities(line.slice(colon + 1), isEntityWord).flatMap((s) => parseEntities(tokenize(s)))
             : [];
         const o = parseOpts(headTokens.slice(1));
         const on = sketchOnSpec(headTokens.slice(1), o);
         const planeWord = o.strings.map(fold).find((w) => PLANES[w]);
         const plane: PlaneName = planeWord ? PLANES[planeWord] : "XY";
-        const f: Feature = { id: uid(), name: named("sketch", o.words.name?.join(" ")), type: "sketch", plane: { kind: "base", name: plane, offset: o.nums.offset?.[0] ?? 0 }, entities: [] };
+        const f: Feature = { id: uid(), name: named("sketch", o.words.name?.join(" ")), type: "sketch", plane: { kind: "base", name: plane, offset: o.nums.offset?.[0] ?? (planeWord ? o.free[0] : undefined) ?? 0 }, entities: [] };
         // obecná rovina: `skica počátek x y z normála nx ny nz [osax ux uy uz]` – osa X skici se bez zadání zvolí kolmo na normálu
         if (o.nums.normal?.length) {
           if (o.nums.normal.length < 3) throw new Error(tr("skica v obecné rovině potřebuje normálu třemi čísly: skica počátek x y z normála nx ny nz [osax ux uy uz]"));
@@ -913,11 +985,7 @@ export function parseAgentText(text: string): AgentProgram {
       }
       if (isEntity) {
         const blk = (block ??= {});
-        const ents = line
-          .split(";")
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .flatMap((s) => parseEntities(tokenize(s)));
+        const ents = splitEntities(line, isEntityWord).flatMap((s) => parseEntities(tokenize(s)));
         const op: Extract<AgentOp, { k: "entities" }> = { k: "entities", entities: ents, line: no, ...(blk.sketch ? { sketch: blk.sketch } : {}) };
         ops.push(op);
         blk.last = op;
@@ -957,7 +1025,8 @@ export function parseAgentText(text: string): AgentProgram {
       }
       // označení závitu s mezerami („m18 x 1,5“, „M18 ×1.5“) = jedno slovo u závitu a díry (vlna 22, bod 22d – thread-spec.ts)
       // lidské zápisy (kolem osy Z, 90°, 1,5 rad, 4x, R2, 1x45° – vlna 25, agent-human.ts)
-      const tokens = humanTokens(cmd, cmd === "thread" || cmd === "hole" ? mergeThreadTokens(tokenize(line).slice(1)) : tokenize(line).slice(1), canon);
+      const px = patternExtras(cmd, humanTokens(cmd, cmd === "thread" || cmd === "hole" ? mergeThreadTokens(tokenize(line).slice(1)) : tokenize(line).slice(1), canon)); // pole: „celé“, „vynechat 2 3“ (w27tvary)
+      const tokens = px.tokens;
       // díra: dno ploché, hrot N, jádro / vrták [N], M8 (agent-hole.ts); hodnota názvu / materiálu… zůstane obecnému parseru
       // díra polárně Ø216 11,25 = poloha na roztečné kružnici ze zadaného průměru (vlna 25 kolo 4, agent-hole-polar.ts)
       const hx = cmd === "hole" ? holeTextExtras(polarHoleTokens(tokens) ?? tokens, (t) => (WORD_OPTS.has(canon(t)) && !["axis", "direction", "thread"].includes(canon(t)) ? "words" : FLAGS.has(canon(t)) || NUM_OPTS.has(canon(t)) || WORD_OPTS.has(canon(t)) ? "key" : null)) : null;
@@ -980,7 +1049,7 @@ export function parseAgentText(text: string): AgentProgram {
       // primitiva (kvádr, válec, koule, kužel, trubka, pružina, závit): poloha odkazem, osa směrem, operace (agent-prim.ts);
       // osa / směr / rovina odkazem u rotace, pole, zrcadlení a sražení s úhlem (agent-gaps.ts) – null = běžný zápis níže
       const po = { parse: parseOpts, canon, isKey: (t: string) => FLAGS.has(canon(t)) || NUM_OPTS.has(canon(t)) || WORD_OPTS.has(canon(t)) };
-      const prim = parsePrimLine(cmd, tokens, po, (t, given) => named(t, given ?? nm), no) ?? parseGapLine(cmd, tokens, po, (t) => named(t, nm), no);
+      const prim = parseSolidLine(tokenize(line)[0] ?? "", tokens, po, (x, given) => given ?? nm ?? `${tr(getExt(x)?.label ?? x)} ${(counts[x] = (counts[x] ?? 0) + 1)}`, no) ?? parsePrimLine(cmd, tokens, po, (t, given) => named(t, given ?? nm), no) ?? parseGapLine(cmd, tokens, po, (t) => named(t, nm), no);
       if (prim) {
         ops.push(prim);
         ownBody = true;
@@ -1005,6 +1074,12 @@ export function parseAgentText(text: string): AgentProgram {
           ops.push({ k: "meta", patch: designationPatch(q), line: no });
           return;
         }
+        case "density":
+          ops.push({ k: "meta", patch: { density: parseMassValue("density", tokens) }, line: no });
+          return;
+        case "piecemass":
+          ops.push({ k: "meta", patch: { massEach: parseMassValue("massEach", tokens) }, line: no });
+          return;
         case "color":
           ops.push({ k: "meta", patch: { color: tokens[0] }, line: no });
           return;
@@ -1167,12 +1242,13 @@ export function parseAgentText(text: string): AgentProgram {
           return;
         }
         case "text": {
-          const str = o.strings[0];
+          const str = o.strings.find(isQuotedMark) ?? o.strings[0]; // nápis v uvozovkách smí stát i za rovinou
           if (!str) throw new Error(tr("text potřebuje nápis v uvozovkách: text \"ABC\" výška 10 hloubka 1 v X Y [Z]"));
           const at = o.nums.at ?? [];
-          const planeWord = o.strings.slice(1).map(fold).find((w) => PLANES[w]);
+          const rest = o.strings.filter((_, i) => i !== o.strings.indexOf(str));
+          const planeWord = rest.map(fold).find((w) => PLANES[w]);
           // vlna 25 A18b: neznámé slovo (překlep „hlubka“) dřív tiše výchozí hloubka – ✗ s radou (w25a18/text-words.ts)
-          textOddWords(o.strings.slice(1), fold, PLANES, headTokens[0]);
+          textOddWords(rest, fold, PLANES, headTokens[0]);
           ops.push({ k: "feature", feature: { id: uid(), name: named("text", nm), type: "text", text: str, height: o.nums.height?.[0] ?? o.free[0] ?? 10, depth: o.nums.depth?.[0] ?? o.free[1] ?? 1, plane: { kind: "base", name: planeWord ? PLANES[planeWord] : "XY", offset: at[2] ?? 0 }, position: [at[0] ?? 0, at[1] ?? 0], angle: o.nums.angle?.[0] ?? 0, mode: o.flags.has("engrave") || o.flags.has("cut") ? "cut" : "add" }, line: no, fillTop: at.length < 3 });
           return;
         }
@@ -1210,14 +1286,15 @@ export function parseAgentText(text: string): AgentProgram {
           // sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] – tělesa číslem (2 = „Těleso 2“) nebo názvem v uvozovkách
           const names: string[] = [];
           const flags = new Set<string>();
-          for (const t of tokens) {
+          const cl = takeClearance(tokens);
+          for (const t of cl.tokens) {
             const c = canon(t);
             if (c === "body") continue;
             if (c === "cut" || c === "intersect" || c === "add" || c === "keep") flags.add(c);
             else names.push(bodyName([t]));
           }
           if (names.length !== 2) throw new Error(tr("sloučit potřebuje dvě tělesa: sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] – např. sloučit 1 2 odebrat"));
-          ops.push({ k: "feature", feature: { id: uid(), name: named("combine", nm), type: "combine", target: names[0], tool: names[1], op: flags.has("cut") ? "cut" : flags.has("intersect") ? "intersect" : "add", keepTool: flags.has("keep") }, line: no });
+          ops.push({ k: "feature", feature: { id: uid(), name: named("combine", nm), type: "combine", target: names[0], tool: names[1], op: flags.has("cut") ? "cut" : flags.has("intersect") ? "intersect" : "add", keepTool: flags.has("keep"), ...(cl.clearance && flags.has("cut") ? { clearance: cl.clearance } : {}) }, line: no });
           return;
         }
         case "library": {
@@ -1283,20 +1360,21 @@ export function parseAgentText(text: string): AgentProgram {
         }
         default:
           {
-            const hint = typoOf(headTokens[0], Object.keys(SYN));
+            const hint = typoOf(headTokens[0], synWords());
             if (hint) throw new Error(tr("neznámý příkaz „{0}“ – myslíte „{1}“? Příkazy: {2}", headTokens[0], hint, commandWords().join(", ")));
           }
           throw new Error(tr("neznámý příkaz „{0}“ – příkazy: {1}", headTokens[0], commandWords().join(", ")));
       }
       } finally {
         // „nové“ bez názvu = nové těleso s dalším volným názvem (doplní aplikace); u prvního tělesa dílu se nic nemění
+        if (px.apply) for (const op of ops.slice(before)) if (op.k === "feature") px.apply(op.feature);
         const body = ownBody ? "" : targetBody || (o.flags.has("newbody") ? "$new" : "");
         if (body) for (const op of ops.slice(before)) if ((op.k === "feature" || op.k === "select") && !op.feature.body) op.feature.body = body;
         if (switched && ops.length > before && UNUSED_CHECK[cmd]) {
           const skip = new Set([...UNUSED_CHECK[cmd], ...(cmd === "hole" && hasPhrase(tokens, TO_BODY) ? TO_BODY.flat() : [])]);
           const left = tracked.unused().filter((w) => !skip.has(canon(w)) && !skip.has(fold(w)));
           // překlep klíčového slova (hlubka, kolm, roztc) = ✗ s radou, žádný tiše jiný výsledek (vlna 25, A18)
-          const typo = left.flatMap((w) => w.split(/\s+/)).map((w) => [w, SYN[fold(w)] ? null : typoOf(w, Object.keys(SYN))] as const).find(([, t]) => t);
+          const typo = left.flatMap((w) => w.split(/\s+/)).map((w) => [w, SYN[fold(w)] ? null : typoOf(w, synWords())] as const).find(([, t]) => t);
           if (typo) {
             ops.length = before;
             // eslint-disable-next-line no-unsafe-finally
@@ -1307,9 +1385,20 @@ export function parseAgentText(text: string): AgentProgram {
       }
     } catch (e) {
       failed = true;
-      errors.push({ line: no, text: line, message: (e as Error).message, ...(e instanceof CodedParseError ? { code: e.code } : {}) });
+      if (quoted) line = quoted.restore(line);
+      errors.push({ line: no, text: line, message: quoted ? quoted.restore((e as Error).message) : (e as Error).message, ...(e instanceof CodedParseError ? { code: e.code } : {}) });
     } finally {
       lineDiags = outerDiags;
+      if (quoted) {
+        line = quoted.restore(line);
+        for (const op of ops.slice(opsBefore)) quoted.restoreOp(op);
+        for (const d of mine) d.args = d.args?.map((x) => (typeof x === "string" ? quoted!.restore(x) : x));
+      }
+      // AU26-02: co příkaz nepřečetl a ani neohlásil, je ⚠ parse.unused – platí pro každý příkaz (w26pohyb/unread.ts)
+      if (!failed && !mine.length && o.unread !== false && !/^[[{]/.test(line) && (draftLine(line) === null || draftUndoLine(draftLine(line)!))) {
+        const left = unreadTokens(line, (l) => parseAgentText(inBlock ? `skica XY\n${l}` : l, { unread: false }));
+        if (left.length) mine.push({ code: "parse.unused", args: [left.join(" ")] } as Omit<AgentDiag, "line">);
+      }
       // varování řádku jen u přečteného řádku (chybný řádek hlásí svou chybu)
       if (!failed) for (const d of mine) warnings.push({ line: no, ...d });
     }
@@ -1339,6 +1428,7 @@ const numRule = (o: Opts): string[] => {
   return r;
 };
 
+const isEntityWord = (w: string) => ENTITY.has(canon(w)) || canon(w) === "construction";
 const ENTITY = new Set(["rect", "circle", "polygon", "slot", "line", "polyline", "point", "ellipse", "arc", "spline"]);
 
 /**
@@ -1438,7 +1528,20 @@ export function parseEntity(tokens: string[]): SketchEntity {
   if (variant) return variant;
   const tg = t === "spline" ? splitSplineTangents(tokens.slice(1)) : null; // tečny splinu (agent-surfaces.ts)
   const pc = t === "polyline" ? takeCloseWords(tokens.slice(1)) : null; // uzavřít / otevřená (poly-close.ts)
-  const o = parseOpts(tg ? tg.rest : pc ? pc.rest : tokens.slice(1));
+  const tr0 = trackOpts(parseOpts(tg ? tg.rest : pc ? pc.rest : tokens.slice(1)), (k) => tokens.find((x) => canon(x) === k) ?? k);
+  const amb = ambiguousPairs(t, tokens.slice(1), tr0.opts.nums.at); // AU26-15: „10,10“ jako dvojice souřadnic = ✗, ne 10,1
+  if (amb) throw new Error(`${tokens[0]}: ${amb}`);
+  const ent = entityOf(t, tokens[0], tr0.opts, construction, pc?.close ?? null, tg?.specs ?? []);
+  // AU26-02: co entita nepřečte, je ✗ – dřív se zbytek řádku tiše zahodil a díl vyšel bez díry
+  // „střed“ u tvaru kladeného středem jen opakuje výchozí chování (čtverec 50 střed) – je přečtený, s „roh“ si odporuje
+  const centred = /^(?:rect|circle|polygon|slot|ellipse)$/.test(t) && !tr0.opts.nums.corner;
+  const left = tr0.unused().filter((w) => !/^(?:mm|=|-|–)$/i.test(w) && !(centred && canon(w) === "center"));
+  if (left.length && left.every((w) => /^[+-]?\d+(?:[.,]\d+)?$/.test(w))) throw new Error(tr("{0}: nepřečtená čísla „{1}“ – polohu napište slovem v: obdélník 40 20 v 30 20; další entitu oddělte středníkem", tokens[0], left.join(" ")));
+  if (left.length) throw new Error(tr("{0}: nepřečtený zbytek „{1}“ – další entitu skici oddělte středníkem: obdélník 40 20; kružnice 8 v 5 5", tokens[0], left.join(" ")));
+  return ent;
+}
+/** entita z přečtených voleb (`t` = kanonické slovo, `said` = napsané) */
+function entityOf(t: string, said: string, o: Opts, construction: boolean, close: Parameters<typeof polylineClose>[1], specs: Parameters<typeof applySplineTangents>[1]): SketchEntity {
   const at = o.nums.at ?? [];
   const cx = at[0] ?? 0;
   const cy = at[1] ?? 0;
@@ -1480,7 +1583,7 @@ export function parseEntity(tokens: string[]): SketchEntity {
       if (o.free.length < 4 || o.free.length % 2) throw new Error(tr("čára potřebuje body po dvojicích: čára x1 y1 x2 y2 x3 y3 … [uzavřít]"));
       const points: [number, number][] = [];
       for (let i = 0; i < o.free.length; i += 2) points.push([o.free[i], o.free[i + 1]]);
-      return { ...base, type: "polyline", ...polylineClose(points, pc?.close ?? null) };
+      return { ...base, type: "polyline", ...polylineClose(points, close) };
     }
     case "arc": {
       // oblouk třemi body: začátek, bod na oblouku, konec
@@ -1493,7 +1596,7 @@ export function parseEntity(tokens: string[]): SketchEntity {
       if (o.free.length < 4 || o.free.length % 2) throw new Error(tr("spline potřebuje aspoň dva body po dvojicích: spline x1 y1 x2 y2 x3 y3 … [uzavřít]"));
       const points: [number, number][] = [];
       for (let i = 0; i < o.free.length; i += 2) points.push([o.free[i], o.free[i + 1]]);
-      return applySplineTangents({ ...base, type: "spline", points, closed: o.flags.has("closed") }, tg?.specs ?? []);
+      return applySplineTangents({ ...base, type: "spline", points, closed: o.flags.has("closed"), ...(o.flags.has("arcs") ? {} : { smooth: true as const }) }, specs);
     }
     case "point":
       return { ...base, type: "point", p: [o.free[0] ?? cx, o.free[1] ?? cy] };
@@ -1503,7 +1606,7 @@ export function parseEntity(tokens: string[]): SketchEntity {
       return { ...base, type: "ellipse", cx, cy, rx, ry, angle: o.nums.angle?.[0] ?? 0 };
     }
     default:
-      throw new Error(tr("neznámá entita skici „{0}“ – obdélník, kružnice, mnohoúhelník, drážka, úsečka, čára, oblouk, spline, bod, elipsa", tokens[0]));
+      throw new Error(tr("neznámá entita skici „{0}“ – obdélník, kružnice, mnohoúhelník, drážka, úsečka, čára, oblouk, spline, bod, elipsa", said));
   }
 }
 
@@ -1518,7 +1621,8 @@ function isJson(text: string): boolean {
   try {
     JSON.parse(text);
     return true;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "agent.isJson");
     return false;
   }
 }
@@ -1532,7 +1636,8 @@ export function cmdJsonLine(line: string): string | null {
   try {
     const v = JSON.parse(line) as Record<string, unknown>;
     return v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 1 && typeof v.cmd === "string" ? v.cmd : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "agent.cmdJsonLine");
     return null;
   }
 }
@@ -1728,9 +1833,9 @@ export function featureSummary(f: Feature, doc?: CadDoc): string {
     case "copyBody":
       return tr("kopie tělesa {0}, posun [{1}]", f.source ? `„${f.source}“` : tr("(aktivní)"), f.translate.map((v) => fmt(v)).join("; "));
     case "combine":
-      return tr("{0} „{1}“ {2} „{3}“{4}", f.op === "cut" ? tr("odebrat od") : f.op === "intersect" ? tr("průnik") : tr("sjednotit"), f.target || tr("aktivní"), f.op === "cut" ? "−" : f.op === "intersect" ? "∩" : "+", f.tool, f.keepTool ? tr(", nástroj ponechán") : "");
+      return tr("{0} „{1}“ {2} „{3}“{4}", f.op === "cut" ? tr("odebrat od") : f.op === "intersect" ? tr("průnik") : tr("sjednotit"), f.target || tr("aktivní"), f.op === "cut" ? "−" : f.op === "intersect" ? "∩" : "+", f.tool, (f.clearance && f.op === "cut" ? tr(", vůle {0} mm", fmt(f.clearance)) : "") + (f.keepTool ? tr(", nástroj ponechán") : ""));
     default:
-      return sheetSummary(f) || weldSummary(f) || springSummary(f) || gearSummary(f);
+      return sheetSummary(f) || shapeSummary(f) || weldSummary(f) || springSummary(f) || gearSummary(f);
   }
 }
 /** Stav sestavy pro textový stav (počítá aplikace z načtených komponent). */
@@ -1740,8 +1845,14 @@ export type AsmStatus = {
   bbox?: [Vec3, Vec3];
   /** kolik listů má obálku ze sítě (velké importy) – jinak je obálka přesná z těles */
   bboxApprox?: number;
+  /** vlna 26 (A2): díly jen v odlehčeném zobrazení (síť) a díly s přesným tělesem v jádře; chybí = všechny přesné */
+  detail?: { lightweight: number; exact: number };
   volume?: number;
   massKg?: number;
+  /** výskyty bez známé hmotnosti – `massKg` je pak jen součet známých (MG27-04) */
+  massUnknown?: number;
+  /** výskyty s předpokládanou hustotou – součet je odhad (MG27-16) */
+  massAssumed?: number;
   /** null = kolize zatím nekontrolovány */
   clash?: { count: number; pairs: string[]; at: string; /** sestava se od kontroly změnila – výsledek neplatí */ stale?: boolean; /** třídy po pravidlech dokumentu (vlna 22, bod 5) – `clash=5(thread=3,real=2)` */ classes?: ClashCounts } | null;
   /** stav vazeb z posledního přepočtu (řádek „Vazby:“) */
@@ -1763,6 +1874,16 @@ const STALE_NOTE_TEXT: Record<string, () => string> = {
   compare: () => tr("Porovnání s referencí"),
 };
 
+/** materiál do stavu: označení, podle čeho je hustota (třída / vlastní / neznámá) a ruční hmotnost kusu (MG27-04) */
+export function materialText(doc: CadDoc): string {
+  const rho = densityInfo(doc);
+  const cls = MATERIALS.find((x) => x.id === rho.cls);
+  const name = doc.materialName?.trim();
+  const by = rho.value === null ? tr("hustota neznámá") : rho.by === "own" ? tr("vlastní hustota {0} g/cm³", String(rho.value).replace(".", ",")) : "";
+  const base = name ? (by ? `${name} (${by})` : tr("{0} (hustota podle: {1})", name, cls?.label ?? doc.material)) : cls ? (by ? `${cls.label} (${by})` : `${cls.label} (${cls.density} g/cm³)`) : doc.material || "–";
+  return doc.massEach ? tr("{0}, hmotnost kusu {1} kg zadaná ručně", base, fmt(doc.massEach, 6)) : base;
+}
+
 /** Textový stav dokumentu – zpětná vazba pro agenta bez obrázku. */
 export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmStatus, stale: readonly StaleNote[] = []): string {
   if (doc.kind === "draft") return draftDocStatusText(doc);
@@ -1776,14 +1897,15 @@ export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmSta
   // posuvník stromu (kolo 18, rollback.ts): vrácené prvky pod posuvníkem – ℹ vrácen (počítají se mezi „off“, text zvlášť)
   const rolledCount = doc.features.filter((f) => st.get(f.id)?.rolled || (!st.get(f.id) && f.rolled)).length;
   const lines: string[] = [];
-  const matClass = MATERIALS.find((x) => x.id === doc.material);
-  const matText = doc.materialName?.trim() ? tr("{0} (hustota podle: {1})", doc.materialName.trim(), matClass?.label ?? doc.material) : (matClass ? `${matClass.label} (${matClass.density} g/cm³)` : doc.material || "–");
+  const matText = materialText(doc);
   lines.push(tr("Dokument: „{0}“ · {1} · materiál {2} · prvků {3} ({4} ✓{5}, {6} ✗){7}", doc.name, doc.kind === "assembly" ? tr("sestava") : tr("díl"), matText, doc.features.length, okCount - warnCount - uncheckedCount - offCount, `${uncheckedCount ? `, ${uncheckedCount} ℹ ${tr("nezkontrolováno")}` : ""}${offCount - rolledCount > 0 ? `, ${offCount - rolledCount} ℹ ${tr("potlačeno")}` : ""}${rolledCount ? `, ${rolledCount} ℹ ${tr("vráceno")}` : ""}${warnCount ? `, ${warnCount} ⚠` : ""}`, doc.features.length - okCount, res?.bodies && res.bodies.length > 1 ? tr(" · těles {0}", res.bodies.length) : ""));
   const roll = doc.kind === "assembly" ? null : rollText(doc);
   if (roll) lines.push(tr("Posuvník stromu: vrácen {0} – model je stav v čase posuvníku, prvky pod ním se nestaví; výstupy a předání: nejdřív strom na konec", roll));
   if (res?.bodies && res.bodies.length > 1) lines.push(tr("Tělesa: {0}", res.bodies.map((b) => `${b.name}${b.active ? tr(" (aktivní)") : ""} ${fmt(b.volume / 1000, 2)} cm³`).join(" · ")));
   // popisy a oblastní úpravy ploch v modelu (vlna 23, R2 / D7 – jeden zdroj s výkresem, jako ve stromu prvků)
   const pmi = doc.kind === "assembly" ? [] : (doc.functional ?? []).filter((m) => (m.kind === "note" || m.kind === "treatment") && m.text);
+  const tech = techMarks(doc);
+  if (tech.length) lines.push(tr("Technické podmínky ({0}): {1}", tech.length, tech.map((m, i) => techLine(doc, m, i + 1)).join("; ")));
   if (pmi.length) lines.push(tr("Popisy ploch ({0}): {1}", pmi.length, pmi.map((m) => `${m.face?.index !== undefined ? `F${m.face.index + 1}` : "F?"} ${m.kind === "note" ? `„${m.text}“` : tr("úprava {0} „{1}“", m.what === "surface" ? tr("povrchová") : tr("tepelná"), m.text ?? "")}`).join(" · ")));
   if (res?.metrics) {
     const [a, b] = res.metrics.bbox;
@@ -1798,12 +1920,13 @@ export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmSta
     lines.push(...asmStatusLines(doc, asm?.mates, asm?.matesStale, asm?.springs, asm?.mateConflicts)); // komponenty s polohou (⚓ = ukotvená), souhrn vazeb, pružiny
     if (asm) {
       const [a, b] = asm.bbox ?? [null, null];
-      lines.push(tr("Sestava: {0} komponent ({1} dílů po rozložení podsestav){2}{3}{4}", asm.components, asm.parts, a && b ? tr(" · obálka {0} × {1} × {2} mm", fmt(b[0] - a[0]), fmt(b[1] - a[1]), fmt(b[2] - a[2])) + (asm.bboxApprox ? tr(" (u {0} velkých importů ze sítě)", asm.bboxApprox) : "") : "", asm.volume != null ? tr(" · objem Σ {0} cm³", fmt(asm.volume / 1000, 2)) : "", asm.massKg != null ? tr(" · hmotnost Σ {0} kg", fmt(asm.massKg, 3)) : ""));
+      lines.push(tr("Sestava: {0} komponent ({1} dílů po rozložení podsestav){2}{3}{4}", asm.components, asm.parts, a && b ? tr(" · obálka {0} × {1} × {2} mm", fmt(b[0] - a[0]), fmt(b[1] - a[1]), fmt(b[2] - a[2])) + (asm.bboxApprox ? tr(" (u {0} velkých importů ze sítě)", asm.bboxApprox) : "") : "", asm.volume != null ? tr(" · objem Σ {0} cm³", fmt(asm.volume / 1000, 2)) : "", asm.massKg != null ? tr(" · hmotnost Σ {0} kg", fmt(asm.massKg, 3)) + (asm.massUnknown ? tr(" – NEÚPLNÁ: {0} výskytů bez známé hmotnosti", asm.massUnknown) : "") + (asm.massAssumed ? tr(" – Z PŘEDPOKLADŮ: {0} výskytů má jen předpokládanou hustotu ({1})", asm.massAssumed, assumedNames(doc)) : "") : ""));
       lines.push(
         asm.clash
           ? `${tr("Kolize: {0} (zkontrolováno {1})", asm.clash.count ? `${asm.clash.count} – ${asm.clash.pairs.join("; ")}` : tr("žádný průnik · vůle nekontrolována"), asm.clash.at)}${asm.clash.stale ? ` – ${tr("NEPLATÍ: sestava se od kontroly změnila, spusťte „kolize“ znovu")}` : ""}`
           : tr("Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kartě Sestava"),
       );
+      if (asm.detail) lines.push(tr("Odlehčený režim: {0} dílů jen ze sítě, {1} přesně – přesné těleso se načte samo při měření, vazbě, kolizi nebo exportu [lightweight={0} exact={1}]", asm.detail.lightweight, asm.detail.exact));
       if (asm.motion) lines.push(asm.motion.line);
     } else lines.push(tr("Sestava: tělesa komponent se stavějí zvlášť (objem a hmotnost viz kusovník)"));
   }
@@ -1837,6 +1960,11 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "koule D [v x y z | na …] [přidat|odebrat|průnik|nové]", en: "sphere", de: "kugel", desc: tr("koule průměr; poloha = střed koule") },
   { cmd: "kužel D1 D2 H [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "cone", de: "kegel", desc: tr("kužel / komolý kužel: D1 = průměr podstavy v poloze, D2 = průměr ve výšce H po ose (0 = špička); „odebrat“ = kuželový otvor, zahloubení, sedlo hrotu (v ústí díry na výkrese ⌵ Ø × úhel)") },
   { cmd: "trubka D d H [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "tube", de: "rohr", desc: tr("trubka vnější / vnitřní průměr × délka; poloha = střed podstavy") },
+  { cmd: "trubka ohýbaná D d r R body x y z; x y z; x y z [r vlastní] [přidat|odebrat|průnik|nové] [název …]", en: "bent-tube", de: "biegerohr", desc: tr("trubka s ohyby podle bodů ve 3D (průsečíky os rovných kusů), R = poloměr ohybu na ose, d 0 = plná tyč; vypíše rozvinutou délku") },
+  { cmd: "nhranol N S H [klíč|rohy|strana] [natočení A] [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "prism", de: "prisma", desc: tr("hranol s N hranami (3–100): S = rozměr přes plochy (otvor klíče; „rohy“ = přes rohy, „strana“ = délka strany), H = výška – hlava šroubu M12: nhranol 6 18 7,5; totéž „hranol 6 hran 18 7,5“ („hranol X Y Z“ bez slova „hran“ = kvádr)") },
+  { cmd: "jehlan N S H [nahoře T] [klíč|rohy|strana] [natočení A] [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "pyramid", de: "pyramide", desc: tr("jehlan s N hranami; „nahoře T“ = komolý jehlan s horním rozměrem T (0 = špička)") },
+  { cmd: "klín X Y Z [nahoře T] [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "wedge", de: "keil", desc: tr("klín: délka × šířka × výška, šikmá plocha padá k +X; „nahoře T“ = délka horní plochy (0 = ostrá hrana)") },
+  { cmd: "prstenec D d [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "torus", de: "torus", desc: tr("prstenec: D = vnější průměr, d = průměr průřezu; poloha = střed prstence") },
   { cmd: "pružina D stoupání P závity N|délka L drát d [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "spring", de: "feder", desc: tr("šroubovitá pružina: D = střední průměr (osa drátu), stoupání a počet závitů nebo volná délka, průměr drátu; poloha = začátek osy; EN spring D pitch P turns N wire d, DE feder D steigung P windungen N draht d") },
   { cmd: "kvádr|válec|koule|kužel|trubka|pružina|závit … [v x y z | na V3 | na střed hrany E2 | na střed kružnice E5 | na střed plochy F3 | na začátek|konec hrany E2 | na bod \"Bod 1\" | na mezi V1 V5 | na počátek] [osa X|Y|Z|-Z | osa 1 0 1 | osa hrana E3 | osa plocha F2 | osa \"Osa 1\" | osa body V1 V5] [obráceně]", en: "box, cylinder, sphere, cone, tube, spring, thread", de: "quader, zylinder, kugel, kegel, rohr, feder, gewinde", desc: tr("poloha a osa primitiv jako ve formuláři: poloha čísly nebo odkazem na vrchol / hranu / kružnici / plochu (F, E, V jako popisky pro výběr) / pomocný bod; osa X|Y|Z, vektor, podél hrany nebo osy kružnice, normála plochy nebo osa válcové plochy, pomocná osa, dva body; „směr“ = „osa“; EN at V3 / at mid edge E2 / at center circle E5 / axis edge E3, DE bei V3 / bei mitte kante E2 / achse kante E3; odkaz je asociativní (počítá se na tělese před prvkem)") },
   { cmd: "skica XY|XZ|YZ [odsazení N]: entita; entita… · skica počátek x y z normála nx ny nz [osax ux uy uz]: …", en: "sketch", de: "skizze", desc: tr("nová skica na základní nebo obecné rovině (osa X skici se bez zadání zvolí kolmo na normálu); entity i na dalších řádcích") },
@@ -1846,7 +1974,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "drážka L W [v x y] [úhel a]", en: "slot", de: "langloch", desc: tr("drážka") },
   { cmd: "úsečka x1 y1 x2 y2 · čára x1 y1 x2 y2 [r N] x3 y3 … [uzavřít] · oblouk x1 y1 xm ym x2 y2 · spline x1 y1 x2 y2 … [uzavřít] · bod x y · elipsa rx ry", en: "line, polyline, arc, spline, point, ellipse", de: "linie, polylinie, bogen, spline, punkt, ellipse", desc: tr("další entity; „r N“ za bodem čáry zaoblí tento roh; oblouk = začátek, bod na oblouku, konec; předpona „pomocná“ = konstrukční") },
   { cmd: "čára x1 y1 x2 y2 x3 y3 … [uzavřít|otevřená]", en: "polyline … [close|open]", de: "polylinie … [schließen|offen]", desc: tr("uzavření lomené čáry (i se zaoblenými rohy): „uzavřít“ / „otevřená“ platí vždy, první bod = poslední → uzavřená; jinak rozhodne skica – tvoří-li čára s dalšími entitami uzavřený obrys (oba konce propojené přes jiné entity), je otevřená, jinak se uzavře a protokol to ohlásí (ne, kdyby ji uzavírací úsek křížil); vznikne-li obrys později, čára se otevře; jako dráha (tažení, žebro, dělicí čára, pole podél křivky) se automatické uzavření nepoužije") },
-  { cmd: "skica plocha F3|horní|+X [odsazení N] [obráceně]: … · skica rovina <název pomocné roviny | souř. systému (XY)> [odsazení N]: …", en: "sketch face, sketch plane", de: "skizze fläche, skizze ebene", desc: tr("skica na rovinné ploše modelu – číslem (F1, F2… jako popisky pro výběr / window.mncad.hints()) nebo pravidlem jako u skořepiny (horní, +X…) – nebo na pomocné rovině podle názvu; rovina je asociativní – přepočítá se se změnou modelu, protokol vypíše její počátek a osy") },
+  { cmd: "skica plocha F3|horní|+X [odsazení N] [obráceně]: … · skica rovina <název pomocné roviny | souř. systému (XY)> [odsazení N]: …", en: "sketch face, sketch plane", de: "skizze fläche, skizze ebene", desc: tr("skica na rovinné ploše modelu – číslem (F1, F2… jako popisky pro výběr / window.mcad.hints()) nebo pravidlem jako u skořepiny (horní, +X…) – nebo na pomocné rovině podle názvu; rovina je asociativní – přepočítá se se změnou modelu, protokol vypíše její počátek a osy") },
   { cmd: "vazba <druh> <odkaz> [<odkaz> …]; <druh> …", en: "constraint", de: "bedingung", desc: tr("vazba ve skice: vodorovně, svisle, shodně, rovnoběžně, kolmo, tečně, stejně, pevně, soustředně, středem, na křivce, symetricky, kolineárně; odkaz = e3 (celá entita; id entit ukazuje stav), e3.a / e3.b / e3.c / e3.střed / e3.p0 (bod), e3.s0 (strana obdélníku) nebo počátek; po řádku se skica vyřeší a protokol napíše Plně určeno / Nedourčeno (N st. volnosti) / Přeurčeno") },
   { cmd: "kóta <druh> <odkaz> [<odkaz>] <hodnota> [referenční]; <druh> …", en: "dim", de: "bemaßung, maß", desc: tr("kóta ve skice: délka, vzdálenost, vodorovně, svisle, poloměr, průměr, úhel, délka oblouku; hodnota i s desetinnou čárkou, Ø20 / R10; řídicí kóta změní geometrii, „referenční“ jen měří") },
   {
@@ -1875,31 +2003,38 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "šablonovat \"Skica 1\" \"Skica 2\" [\"Skica 3\" …] [uzavřené] [přímkové] [odebrat|nové] · tažení \"Profil\" po \"Dráha\" [odebrat|nové]", en: "loft, sweep", de: "ausformen, ziehen", desc: tr("šablonování průřezů a tažení profilu po dráze = prvek loft / sweep; názvy skic v uvozovkách (vlna 25)") },
   { cmd: "pole kruhové 6 90° kolem osy Z · pole 4x rozteč 25 mm · zaoblit R2 · srazit 1x45° · rotuj · zrcadli · vysuň · zaobli · sraz", en: "circular pattern, fillet R2, chamfer 1x45", de: "verrunden R2, fase 1x45", desc: tr("lidské zadání se převede na kanonický zápis; překlep klíčového slova (hlubka, kolm) = ✗ s radou, nikdy tiše jiný výsledek; záporný úhel kruhového pole / rotace s osou = opačný smysl (vlna 25, A18)") },
   { cmd: "text \"ABC\" výška H hloubka D v x y [z] [gravírovat]", en: "text", de: "text", desc: tr("nápis vystouplý / gravírovaný") },
-  { cmd: "těleso N · rozdělit XY|XZ|YZ [odsazení N] [jako Název] · kopie [těleso N] [posun dx dy dz] [jako Název] · sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat]", en: "body, splitbodies, copybody, combine", de: "körper, teilen, kopieren, kombinieren", desc: tr("více těles v dílu: „těleso 2“ přepne další prvky na Těleso 2; rozdělit = dvě tělesa rovinou; kopie = další těleso; sloučit = sjednotit / odebrat / průnik dvou těles. U prvků: „… nové [těleso Název]“ založí nové těleso, „… těleso 2“ pracuje se zvoleným") },
+  { cmd: "těleso N · rozdělit XY|XZ|YZ [odsazení N] [jako Název] · kopie [těleso N] [posun dx dy dz] [jako Název] · sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] [vůle N]", en: "body, splitbodies, copybody, combine", de: "körper, teilen, kopieren, kombinieren", desc: tr("více těles v dílu: „těleso 2“ přepne další prvky na Těleso 2; rozdělit = dvě tělesa rovinou; kopie = další těleso; sloučit = sjednotit / odebrat / průnik dvou těles. U prvků: „… nové [těleso Název]“ založí nové těleso, „… těleso 2“ pracuje se zvoleným") },
+  { cmd: "umístit <těleso> <F|E na něm> k <F|E jinde> [další dvojice] [odsazení N] [obráceně] [natočit A]", en: "place <body> F3 at F12 [offset N] [flip] [turn A]", de: "platzieren <körper> F3 an F12 [abstand N] [umgekehrt] [drehen A]", desc: tr("posadí těleso na jiné: rovina k rovině dosedne, čep a díra se srovnají do osy; drží i po změně rozměru. Víc dvojic: umístit \"Čep\" F3 k F12 F1 k F6") },
+  { cmd: "odečíst <od čeho> <co> [vůle N] [ponechat]", en: "subtract 1 2 [clearance N] [keep]", de: "abziehen 1 2 [spiel N] [behalten]", desc: tr("odečte těleso od tělesa, vůle = mezera na každou stranu; stejné jako sloučit 1 2 odebrat vůle N") },
+  { cmd: "smazat těleso N", en: "delete body N", de: "löschen körper N", desc: tr("odstraní celé těleso z dílu, ostatní zůstanou (krok v historii)") },
+  { cmd: "těleso aktualizovat", en: "body update", de: "körper aktualisieren", desc: tr("převezme změny otevřených dílů, které jsou v dílu vložené jako tělesa (vložit \"Díl\" v otevřeném dílu); samo se nikdy neaktualizuje") },
+  { cmd: "pole celé N rozteč P [směr X] [vynechat 2 3]", en: "pattern whole N spacing P [skip 2 3]", de: "muster ganz N abstand P [auslassen 2 3]", desc: tr("pole z celého aktivního tělesa (i načteného); kruhové: pole celé kruhové 6 osa Z") },
   { cmd: "rozříznout XY|XZ|YZ [odsazení N] [obráceně]", en: "split YZ offset 15 [reverse]", de: "trennen YZ versatz 15 [umkehren]", desc: tr("prvek Rozříznout (tlačítko Split / Trennen): rovina řízne těleso a ponechá stranu −osy, „obráceně“ stranu +osy; na dvě tělesa = rozdělit (EN splitbodies)") },
   ...SHEET_COMMANDS,
+  ...DEVELOP_COMMANDS,
   ...WELD_COMMANDS,
   ...SPRING_COMMANDS,
   ...GEAR_COMMANDS,
   { cmd: "prvek <typ|rozšíření> klíč=hodnota …", en: "feature", de: "element", desc: tr("kterýkoli typ prvku i prvek rozšíření bez JSON: prvek sweep profileId=\"Skica 1\" pathId=$last · prvek draft angle=3 faces=boční · prvek \"Ohyb plechu\" úhel=90; hodnoty: číslo, ano/ne, seznam a;b;c, text v uvozovkách; skici a prvky názvem nebo $last; plochy a hrany čísly nebo pravidlem") },
   { cmd: "rotovat [úhel] osa hrana E3|plocha F7|\"Osa 1\"|body V1 V5 [symetricky] · pole N rozteč P směr hrana E3|body V1 V5 · pole kruhové N osa hrana E3|plocha F7|\"Osa 1\" · zrcadlit plocha F3|rovina \"Rovina 1\" [odsazení N] · srazit D úhel A plocha F3 [hrany …] · srazit D1 D2 plocha F3 · zaoblit R hrany E3 E7 · skořepina T otevřít F3 F5", en: "revolve, pattern, mirror, chamfer, fillet, shell", de: "rotieren, muster, spiegeln, fase, verrunden, schale", desc: tr("odkazy místo čísel: osa rotace a kruhového pole hranou, osou válcové plochy, pomocnou osou nebo dvěma body; směr řady pole hranou / dvěma body; rovina zrcadlení plochou nebo pomocnou rovinou; sražení vzdálenost + úhel nebo dvě vzdálenosti od referenční plochy; hrany a plochy čísly (E, F jako popisky pro výběr) místo pravidla") },
   { cmd: "prvek nápověda <typ|rozšíření> · nápověda <typ> · prvek nápověda", en: "feature help, help", de: "element hilfe, hilfe", desc: tr("všechna pole typu prvku pro „prvek <typ> klíč=hodnota“ a „upravit“: název, druh hodnoty, jednotka, povolené hodnoty, výchozí / povinné, význam a zápis vlastním textovým příkazem (typ i slovem příkazu: díra, kužel, pružina; u rozšíření jeho parametry); bez typu = přehled typů a polí, která jdou zadat jen přes prvek") },
-  { cmd: "nápověda hledat <slova> · nápověda <slova> · nápověda tahák", en: "help search, help cheatsheet", de: "hilfe suchen, hilfe spickzettel", desc: tr("hledání v návodu pro AI, v tabulce příkazů a v příručce (bez diakritiky, začátek slova i překlep, česky / anglicky / německy): 5–8 nejlepších oddílů s příkazy a větou, ≤ 1,5 kB, výpis „= L3 help hits=6 q=…“; „nápověda <slova>“ hledá, když slovo není typ prvku; tahák = nejčastější příkazy (≤ 5 kB, /cad/tahak.md, mncad help cheat); v CLI také mncad help search <slova>") },
+  { cmd: "nápověda hledat <slova> · nápověda <slova> · nápověda tahák", en: "help search, help cheatsheet", de: "hilfe suchen, hilfe spickzettel", desc: tr("hledání v návodu pro AI, v tabulce příkazů a v příručce (bez diakritiky, začátek slova i překlep, česky / anglicky / německy): 5–8 nejlepších oddílů s příkazy a větou, ≤ 1,5 kB, výpis „= L3 help hits=6 q=…“; „nápověda <slova>“ hledá, když slovo není typ prvku; tahák = nejčastější příkazy (≤ 5 kB, /cad/tahak.md, mcad help cheat); v CLI také mcad help search <slova>") },
   { cmd: "normálie <označení> [v x y z]", en: "library", de: "normteil", desc: tr("díl z knihovny podle textu (M8x30, ložisko 6204, pero 8x7x40): v dílu nová záložka, v sestavě komponenta") },
-  { cmd: "otevřít \"díl.mncad\" · otevřít \"sestava.step\"", en: "open \"part.mncad\"", de: "öffnen \"teil.mncad\"", desc: tr("otevře dokument ze vstupních souborů v nové záložce (CLI: --files a složka skriptu, HTTP: files, v prohlížeči přiložené soubory): .mncad / JSON, STEP (velká sestava se rozdělí na díly), BREP, STL, OBJ, 3MF, DXF jako skica; chybějící soubor = ✗ file.missing se seznamem dostupných") },
-  { cmd: "vložit \"název záložky\" [v x y z] [otočení rx ry rz] [ukotvit] [jako \"přezdívka\"]", en: "insert … as", de: "einfügen … als", desc: tr("sestava: vloží díl z otevřené záložky jako komponentu (vazby textem: sestava vazba …, viz níže); „jako \"K48\"“ = přezdívka instance – odkaz ve vazbách místo #k, ve stromu v [ ], kusovník ji nepoužívá · otevřená sestava se vloží jako podsestava (kopie)") },
+  { cmd: "otevřít \"díl.mcad\" · otevřít \"sestava.step\"", en: "open \"part.mcad\"", de: "öffnen \"teil.mcad\"", desc: tr("otevře dokument ze vstupních souborů v nové záložce (CLI: --files a složka skriptu, HTTP: files, v prohlížeči přiložené soubory): .mcad / JSON, STEP (velká sestava se rozdělí na díly), BREP, STL, OBJ, 3MF, DXF jako skica; chybějící soubor = ✗ file.missing se seznamem dostupných") },
+  { cmd: "vložit \"název záložky\" [v x y z] [otočení rx ry rz] [ukotvit] [jako \"přezdívka\"]", en: "insert … as", de: "einfügen … als", desc: tr("sestava: vloží díl z otevřené záložky jako komponentu (vazby textem: sestava vazba …, viz níže); „jako \"K48\"“ = přezdívka instance – odkaz ve vazbách místo #k, ve stromu v [ ], kusovník ji nepoužívá · otevřená sestava se vloží jako podsestava (kopie) · v otevřeném dílu: vloží otevřený díl nebo normálii (vložit \"šroub M8x30\") jako další těleso") },
   { cmd: "výkres", en: "drawing", de: "zeichnung", desc: tr("otevře výkres otevřeného dokumentu v záložce") },
-  { cmd: "výkres [A4|A3|A2|A1|A0] [na šířku|na výšku] [měřítko 1:2|auto] [pohledy přední,horní,levý,pravý,zadní,spodní,iso] [řez XZ|YZ|XY [odsazení N]|ne] [skryté ano|ne] [osy ano|ne] [tabulka děr ano|ne] [promítání E|A]", en: "drawing A3 landscape scale 1:2 views front,top,iso section XZ offset 0 hidden no axes yes holetable no projection E", de: "zeichnung A3 quer maßstab 1:2 ansichten vorne,oben,iso schnitt XZ versatz 0 verdeckt nein achsen ja bohrungstabelle nein projektion E", desc: tr("volby listu výkresu (aktivní list – výkres list N; jinak první) a otevření výkresu; nové výkresy mají Chytré kóty") },
+  { cmd: "výkres [A4|A3|A2|A1|A0] [na šířku|na výšku] [měřítko 1:2|auto] [pohledy přední,horní,levý,pravý,zadní,spodní,iso] [řez XZ|YZ|XY [odsazení N|Y=N]|ano|ne] [skryté ano|ne] [osy ano|ne] [tabulka děr ano|ne] [promítání E|A]", en: "drawing A3 landscape scale 1:2 views front,top,iso section XZ offset 0 hidden no axes yes holetable no projection E", de: "zeichnung A3 quer maßstab 1:2 ansichten vorne,oben,iso schnitt XZ versatz 0 verdeckt nein achsen ja bohrungstabelle nein projektion E", desc: tr("volby listu výkresu (aktivní list – výkres list N; jinak první) a otevření výkresu; nové výkresy mají Chytré kóty") },
   { cmd: "kótovat [chytře|celkově|nic] [řetězově|od základny]", en: "dimension smart chain / dimension smart baseline / dimension overall / dimension none", de: "bemaßen intelligent kette / bemaßen intelligent basis / bemaßen gesamt / bemaßen keine", desc: tr("(pře)generuje Chytré kóty podle prvků modelu – nahradí jen vygenerované, vlastní kóty zůstanou; vypíše počet kót podle pohledů a co se nevešlo") },
-  { cmd: "výkres tolerance <kóta> <tolerance> · výkres poznámka \"…\" · výkres nepředepsané ISO 2768-mK · výkres razítko geometrie=\"ISO 2768-2 K\" · výkres hrany ISO 13715 … · výkres drsnost Ra 3,2", en: "drawing tolerance Ø40 h6, drawing note, drawing general ISO 2768-mK, drawing edges ISO 13715, drawing roughness Ra 3.2", de: "zeichnung toleranz Ø40 h6, zeichnung notiz, zeichnung allgemein ISO 2768-mK, zeichnung kanten ISO 13715, zeichnung rauheit Ra 3,2", desc: tr("tolerance ke kótě podle číselné hodnoty modelu nebo id (Ø40 h6, 74,175 -0,005, M8 6H, a12 ±0,1); nepředepsané tolerance, obecné geometrické tolerance, hrany a obecná drsnost do buněk razítka (u dílu povinné – R9a: chybí-li u agenta, ✗ drawing.title-tolerances-missing a export se odmítne; nový list je má z Nastavení firmy); poznámka = jeden krátký heslovitý řádek (údaj razítka v ní se přesune do razítka, věta = ✗)") },
+  { cmd: "výkres tolerance <kóta> <tolerance> · výkres poznámka \"…\" · výkres poznámka přidat \"…\" · výkres nepředepsané ISO 2768-mK · výkres razítko geometrie=\"ISO 2768-2 K\" · výkres hrany ISO 13715 … · výkres drsnost Ra 3,2", en: "drawing tolerance Ø40 h6, drawing note, drawing general ISO 2768-mK, drawing edges ISO 13715, drawing roughness Ra 3.2", de: "zeichnung toleranz Ø40 h6, zeichnung notiz, zeichnung allgemein ISO 2768-mK, zeichnung kanten ISO 13715, zeichnung rauheit Ra 3,2", desc: tr("tolerance ke kótě podle číselné hodnoty modelu nebo id (Ø40 h6, 74,175 -0,005, M8 6H, a12 ±0,1); nepředepsané tolerance, obecné geometrické tolerance, hrany a obecná drsnost do buněk razítka (u dílu povinné – R9a: chybí-li u agenta, ✗ drawing.title-tolerances-missing a export se odmítne; nový list je má z Nastavení firmy); poznámka = jeden krátký heslovitý řádek (údaj razítka v ní se přesune do razítka, věta = ✗)") },
+  { cmd: TECH_COMMAND.cmd + " · výkres podmínky ano|ne|list", en: TECH_COMMAND.en + " / drawing conditions yes|no|sheet", de: TECH_COMMAND.de + " / zeichnung vorschriften ja|nein|blatt", desc: tr("technické podmínky dílu nebo sestavy (povrch plochy, vyvážení, NDT, měření, protokol, odkaz na výkres sestavy): každá má číslo, místo nebo operaci a způsob kontroly; výkres je kreslí v tabulce a k ploše dá odkaz TP n; list = kontrolní tabulka na samostatném listu") },
   { cmd: PMI_COMMAND.cmd, en: PMI_COMMAND.en, de: PMI_COMMAND.de, desc: tr("popis plochy a oblastní tepelná / povrchová úprava v modelu (vlna 23): výkres je přebírá – popis jako odkaz se šipkou na plochu, úpravu jako tlustou čerchovanou čáru 04.2 s kótou rozsahu a značkou Z1; text krátce (≤ 40 znaků, heslovitě); vysvětlivka úpravy se počítá do 5 řádků nad razítkem") },
   { cmd: "výkres list <N|\"název\"> · výkres list nový [\"název\"] · výkres list přejmenovat [N] \"název\" · výkres list smazat N · výkres listy", en: "drawing sheet 2 / drawing sheet new \"Detail\" / drawing sheet rename 2 \"Main\" / drawing sheet delete 2 / drawing sheets", de: "zeichnung blatt 2 / zeichnung blatt neu \"Detail\" / zeichnung blatt umbenennen 2 \"Haupt\" / zeichnung blatt löschen 2 / zeichnung blätter", desc: tr("listy výkresu: další příkazy výkresu pracují s vybraným listem a výkres se otevře na něm; „výkres list A3“ dál znamená formát") },
   { cmd: "výkres razítko název=\"…\" číslo=\"…\" kreslil=\"…\" revize=\"…\" datum=\"…\" materiál=\"…\" · výkres revize <znak> \"popis\" [datum …] · výkres revize smazat <znak>", en: "drawing titleblock name=\"Flange\" number=\"MN-1\" author=\"AI\" revision=A date=2026-11-13 material=\"1.0503\" / drawing revision B \"new hole\" date 2026-11-13 / drawing revision delete B", de: "zeichnung schriftfeld benennung=\"Flansch\" nummer=\"MN-1\" ersteller=\"AI\" revision=A datum=13.11.2026 werkstoff=\"1.0503\" / zeichnung änderung B \"Bohrung\" datum 13.11.2026 / zeichnung änderung löschen B", desc: tr("razítko listu (číslo, kreslil a revize i do vlastností dokumentu, materiál do označení materiálu) a tabulka revizí") },
   { cmd: "výkres vydat [B] [\"popis změny\"] [vše] · výkres vydat zrušit", en: "drawing issue [B] [\"change\"] [all] / drawing issue cancel", de: "zeichnung freigeben [B] [\"Änderung\"] [alle] / zeichnung freigeben aufheben", desc: tr("vydání listu: písmeno revize + revize modelu r·… + datum (chybí-li revize v tabulce, přidá se); po změně modelu je vydaný list zastaralý – ⚠ drawing.stale ve výkres stav, stav, na konci běhu, při exportu se stejným písmenem (přísně ✗), řádek D stale=drawing; vydejte novou revizi") },
-  { cmd: "nápověda hledat pravidla výkresu (R8–R22)", en: "help search drawing rules (R8–R22)", de: "hilfe suchen zeichnungsregeln (R8–R22)", desc: tr("pravidla výkresu pro každého agenta (vynucuje je nástroj – list agenta s porušením = ✗ a export odmítnut, člověk v GUI ⚠): R8 kóty z geometrie 100 % (výkres dokótovat), R9 hlavička s obecnými tolerancemi, drsností a hranami + tolerance kóty strukturovaně, R10 přednostní uložení ISO 286, R11 třída závitu ISO 965, R12 překreslení podle předlohy jen s protokolem 1 : 1, R13 přepsaný text kóty není shoda, R14 pravidla v návodu, taháku a nápovědě CLI, R15 výkres přepočítat po změně modelu, R16 střed každého oblouku určen, R17 čáry podle ISO 128, R18 funkční kóta nikdy v závorce a žádný uzavřený řetězec, R19 soubor přečten zpět a porovnán, R20 sdílený odkaz = poslední stav, R21 HOTOVO jen bez otevřených bodů (jinak PRACOVNÍ), R22 normové tabulky (ozubení vpravo nahoře, kusovník sestavy); přehled s kódy hlášek v návodu pro AI (mncad help guide)") },
+  { cmd: "nápověda hledat pravidla výkresu (R8–R22)", en: "help search drawing rules (R8–R22)", de: "hilfe suchen zeichnungsregeln (R8–R22)", desc: tr("pravidla výkresu pro každého agenta (vynucuje je nástroj – list agenta s porušením = ✗ a export odmítnut, člověk v GUI ⚠): R8 kóty z geometrie 100 % (výkres dokótovat), R9 hlavička s obecnými tolerancemi, drsností a hranami + tolerance kóty strukturovaně, R10 přednostní uložení ISO 286, R11 třída závitu ISO 965, R12 překreslení podle předlohy jen s protokolem 1 : 1, R13 přepsaný text kóty není shoda, R14 pravidla v návodu, taháku a nápovědě CLI, R15 výkres přepočítat po změně modelu, R16 střed každého oblouku určen, R17 čáry podle ISO 128, R18 funkční kóta nikdy v závorce a žádný uzavřený řetězec, R19 soubor přečten zpět a porovnán, R20 sdílený odkaz = poslední stav, R21 HOTOVO jen bez otevřených bodů (jinak PRACOVNÍ), R22 normové tabulky (ozubení vpravo nahoře, kusovník sestavy); přehled s kódy hlášek v návodu pro AI (mcad help guide)") },
   { cmd: "výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] [\"soubor\"]", en: "drawing verify output", de: "zeichnung prüfen ausgabe", desc: tr("R19 / R21 na požádání: soubor výkresu (zapsaný během, přiložený v CLI --files, nebo vyexportovaný do paměti) se přečte zpět a porovná s listem – kóty, šipky, popisy, značky, texty, tabulky a čáry; rozdíl = ✗ drawing.output-mismatch, shoda = ℹ drawing.output-verified a stav HOTOVO (ℹ drawing.output-ready), nebo PRACOVNÍ s otevřenými body (⚠ drawing.output-working); každý export výkresu to dělá sám") },
   { cmd: "předloha soupis [list N] [výpis] · předloha položka kóta \"40\" [tolerance H7] [pohled X] [nečitelné] · předloha kontrolní výkres · předloha protokol [csv|pdf] [vše]", en: "reference inventory / reference item / reference control drawing / reference protocol [csv|pdf]", de: "vorlage verzeichnis / vorlage eintrag / vorlage kontrollzeichnung / vorlage protokoll [csv|pdf]", desc: tr("překreslení výkresu zákazníka 1 : 1 (R12, R13): soupis předlohy s ID P1… (kóty, tolerance, drsnosti, texty, razítko, kusovník, hmotnost; z fotografie ručně, nečitelné se nevymýšlí), kontrolní výkres s týmiž kótami na týchž entitách a hodnotou z modelu, protokol SHODA / NESHODA / CHYBÍ / NEČITELNÉ (CSV, PDF); bez úplné shody je výkres pracovní – export listu agenta ✗ drawing.ref-unverified") },
-  { cmd: "výkres dokótovat · výkres kontrola úplnosti", en: "drawing autodimension / drawing check completeness", de: "zeichnung vollbemaßen / zeichnung prüfen vollständigkeit", desc: tr("dokótování (K1-6, R8): doplní všechny chybějící kóty svázané s entitami (polohy rovin, Ø, R s počtem, popisy sražení; Ø válce z boku), každou ověří kontrolou a co doplnit nejde, vypíše s důvodem; kontrola úplnosti = Úplnost kót: velikosti n/n · polohy n/n a číslovaný seznam chybějících (plocha F…, pohled); list sestavy: celkové rozměry, kusovník, pozice a výkresy vyráběných dílů (drawing.asm-incomplete)") },
+  { cmd: "výkres dokótovat · výkres kontrola úplnosti", en: "drawing autodimension / drawing check completeness", de: "zeichnung vollbemaßen / zeichnung prüfen vollständigkeit", desc: tr("dokótování (K1-6, R8): doplní všechny chybějící kóty svázané s entitami (polohy rovin, Ø, R s počtem, popisy sražení; Ø válce z boku), každou ověří kontrolou a co doplnit nejde, vypíše s důvodem; nahuštěné drobné kóty přesune do zvětšeného detailu; kontrola úplnosti = Úplnost kót: velikosti n/n · polohy n/n a číslovaný seznam chybějících (plocha F…, pohled); list sestavy: celkové rozměry, kusovník, pozice a výkresy vyráběných dílů (drawing.asm-incomplete)") },
   { cmd: "výkres přepočítat [vše] · výkres kóta průměr pohled horní střed 85 45 místo a4", en: "drawing recompute [all] / drawing dim diameter view top center 85 45 replace a4", de: "zeichnung aktualisieren [alle] / zeichnung maß durchmesser ansicht oben mitte 85 45 statt a4", desc: tr("přepočet výkresu po změně modelu (R15): kóty dostanou nové hodnoty, tolerance, uložení, přípony a poloha popisku zůstanou; kóta, jejíž hrana / kružnice zanikla, se nesmaže – je osiřelá (výpis, místo aN ji připojí k nové geometrii se zachovaným id a tolerancí); vydaný list se nepřepisuje; znovu kontrola kót a překryvů. Zastaralý list (razítko přepočtu ≠ revize modelu) ukáže výkres stav; list agenta se zasaženými kótami = ✗ drawing.outdated / drawing.dim-detached a export odmítnut") },
   { cmd: "výkres kontrola kót · výkres doplnit kóty [polohy|velikosti|vše|1 3 …] · " + FUNCTIONAL_COMMAND.cmd, en: "drawing check dims / drawing complete dims [positions|sizes|all] / " + FUNCTIONAL_COMMAND.en, de: "zeichnung prüfen maße / zeichnung maße ergänzen [lagen|größen|alle] / " + FUNCTIONAL_COMMAND.de, desc: tr("kontrola kót pro výrobu (bod 18, R8): velikosti i polohy prvků výsledného tělesa podle geometrie kót – zaoblení, sražení, Ø, polohy ploch F… a díry po skupinách s počtem n× (pomocná tělesa sloučit … odebrat se nekótují; přepsaný text kóty se nepočítá), funkční prvky a základny vyznačené v modelu (velikost, poloha od základny, tolerance; přesná tolerance na nefunkčním rozměru = ℹ drawing.tol-nonfunctional); chybějící = drawing.dims-incomplete ve výkres stav, na konci běhu a při exportu – list agenta ✗ a export odmítnut, list člověka ⚠; nikdy „kompletní“ – výkres doplnit kóty přidá navržené kóty i popisy sražení (jako tlačítko Přidat kótu)") },
   { cmd: "kótovat … funkční 26,5 74,175 · kótovat funkční ne", en: "dimension smart functional 26.5 74.175 / dimension functional no", de: "bemaßen intelligent funktional 26,5 74,175 / bemaßen funktional nein", desc: tr("funkční rozměry (mm modelu, oddělené mezerou nebo středníkem): nikdy nebudou pomocnou kótou v závorce – uzavřený řetěz rozbije jiný článek (jsou-li funkční všechny, celková délka; jsou-li funkční i ta, funkční rozměr bez tolerance); pamatují se u listu, „ne“ je zruší") },
@@ -1907,6 +2042,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "výkres tolerance <hodnota|id> H7|±0,1|úchylky +0,1 -0,05|mezní 20,1 19,95|ne [pohled <p>] · výkres tolerance <závit> 6H", en: "drawing tolerance 74.175 -0.005 / drawing tolerance a12 h7 / drawing tolerance a5 deviations +0.1 -0.05 / drawing tolerance a5 limits 20.1 19.95 / drawing tolerance 40 ±0.1 view top", de: "zeichnung toleranz 74,175 -0,005 / zeichnung toleranz a12 h7 / zeichnung toleranz a5 abmaße +0,1 -0,05 / zeichnung toleranz a5 grenzmaße 20,1 19,95 / zeichnung toleranz 40 ±0,1 ansicht oben", desc: tr("tolerance se uloží strukturovaně (vlna 24, C8): uložení ISO 286 (H7, g6, H7/g6), souměrná ±, úchylky, mezní rozměry, „ne“ = volný rozměr podle hlavičky; u závitu toleranční třída ISO 965 (6H vnitřní, 6g vnější – R11); číselná ± na lícovaném Ø = ⚠ drawing.fit-nonstandard s nejbližším přednostním uložením (R10); kóta se najde číselnou hodnotou modelu (±0,000001; popisky mají až 3 desetinná místa), druhem (Ø40, M8) nebo id (a12 z výkres stav); pohled zúží výběr; desetinná tečka tolerance se na českém listu zapíše čárkou; tolerance na pomocné kótě „(50)“ udělá rozměr funkčním a pomocnou kótou se stane jiný článek (přeurčený řetěz: funkční rozměr bez tolerance; ruční náhradní kóta se odstraní)") },
   { cmd: "výkres kontrola tolerancí", en: "drawing check tolerances", de: "zeichnung prüfen toleranzen", desc: tr("funkční rozměry (kótovat … funkční), které na listu nemají toleranci (⚠ s id kót a radou); tolerované kóty předlohy až po připojení předlohy (balík předlohy) – bez ní protokol řekne „předloha není připojena“") },
   { cmd: "výkres otočení 0|90|180|270 · výkres řez XZ [odsazení N] poloviční|celý · výkres kusovník ano|ne · výkres balónky ano|ne · kótovat základní", en: "drawing rotation 90 / drawing section XZ offset 0 half / drawing bom yes / drawing balloons no / dimension basic", de: "zeichnung drehung 90 / zeichnung schnitt XZ versatz 0 halb / zeichnung stückliste ja / zeichnung positionsnummern nein / bemaßen einfach", desc: tr("další volby listu: otočení hlavního pohledu, poloviční řez, kusovník nad razítkem, pozice komponent; kóty „Auto + Ø“ zapečené do pohledů") },
+  { cmd: "výkres řez ano · výkres řez XZ Y=-7", en: "drawing section yes · drawing section XZ Y=-7", de: "zeichnung schnitt ja · zeichnung schnitt XZ Y=-7", desc: tr("řez ano = řez osou rotačního prvku, jinak středem dílu (protokol řekne rovinu); řez XZ Y=N / YZ X=N / XY Z=N = rovina zadaná souřadnicí na ose kolmé k rovině (bez znaménkové konvence skici)") },
   { cmd: "výkres řez XZ|YZ|XY odsazení N", en: "drawing section XZ offset 57", de: "zeichnung schnitt XZ versatz 57", desc: tr("odsazení roviny řezu se měří podél normály roviny jako u skici (skica XZ odsazení 57 = rovina Y = −57): XY → Z = N, XZ → Y = −N, YZ → X = N; rovina mimo těleso = ✗ s rozsahem odsazení, které těleso protne") },
   { cmd: "výkres pružiny zjednodušeně|plně", en: "drawing springs simplified / drawing springs full", de: "zeichnung federn vereinfacht / zeichnung federn vollständig", desc: tr("pružiny na listu (prvek Pružina, normálie, komponenty sestavy): zjednodušeně podle ISO 2162-1 = obrys vinutí, osa a čerchované osy drátu (výchozí, list se spočítá rychle), plně = skutečná šroubovice (skrytí hran trvá u každé pružiny desítky sekund)") },
   { cmd: "výkres značka poznámka \"…\" | drsnost Ra 1,6 | tolerance kolmost 0,02 A | základna A <cíl> [posun dx dy] · výkres značka text \"…\" v x y [výška 5]", en: "drawing mark roughness Ra 1.6 on Ø40 / drawing mark gdt perpendicularity 0.02 A on Ø40 / drawing mark note \"Lap\" on Ø40 shift 5 5 / drawing mark datum A view top at -50 0 / drawing mark text \"Note\" at 20 30 height 5", de: "zeichnung symbol rauheit Ra 1,6 an Ø40 / zeichnung symbol form rechtwinkligkeit 0,02 A an Ø40 / zeichnung symbol hinweis \"Läppen\" an Ø40 / zeichnung symbol bezug A ansicht oben bei -50 0 / zeichnung symbol text \"Hinweis\" bei 20 30 höhe 5", desc: tr("značky jako nástroje výkresu: cíl „na <kóta>“ (popisek nebo id a3) nebo „pohled přední v x y“ (mm modelu v rovině pohledu, přichytí se ke geometrii); text v mm listu od levého dolního rohu") },
@@ -1916,22 +2052,44 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "výkres upravit <id> pomocná=ano|ne", en: "drawing edit a3 aux=yes|no", de: "zeichnung bearbeiten a3 hilfsmass=ja|nein", desc: tr("kóta v závorce (100) = pomocná odvozená kóta (ISO 129-1, vlna 24 R18): funkční / tolerovaná kóta v závorce = ✗ drawing.dim-aux-functional (list agenta, export odmítnut), uzavřený řetězec kót bez pomocné kóty = ⚠ drawing.dim-chain-closed s návrhem, součet dílčích ≠ celková = ✗ drawing.dim-chain-conflict; „ne“ závorku odebere") },
   { cmd: "výkres smazat <id> (duplicitní kóta)", en: "drawing delete a3", de: "zeichnung löschen a3", desc: tr("týž rozměr okótovaný dvakrát i v jiném pohledu nebo druhem kóty (52 přes obrys a Ø52, 165 × 165 a Ø165, popis díry Ø16 a R8) = ⚠ drawing.dim-duplicate (ISO 129-1, vlna 24 kolo 6) – nadbytečnou kótu smažte nebo ji dejte do závorky (výkres upravit aN pomocná=ano); dokótovat duplicitu nevytvoří") },
   { cmd: "výkres vygenerované · výkres vygenerované skrýt|zobrazit dim:<pohled>:t|l pos:<číslo> · výkres vygenerované posun <klíč> dx dy · výkres vygenerované obnovit [<klíč>]", en: "drawing generated / drawing generated hide dim:front:t pos:3 / drawing generated move pos:1 5 -3 / drawing generated restore", de: "zeichnung generiert / zeichnung generiert ausblenden dim:front:t pos:3 / zeichnung generiert verschieben pos:1 5 -3 / zeichnung generiert wiederherstellen", desc: tr("vygenerované kóty celkových rozměrů (dim:<pohled>:t nahoře, :l vlevo) a pozice sestavy (pos:<číslo>) – skrýt, zobrazit, posunout (mm listu, y nahoru; kóta jen kolmo k sobě), obnovit; totéž jako výběr a Delete / tažení ve výkresu (volba listu genEdit)") },
-  { cmd: "výkres pozice · výkres pozice pohled horní 1-12,15 · výkres pozice pohled auto [1-12] · výkres pozice zamknout|odemknout 7 8 · výkres vygenerované zamknout pos:7 [x y odshora] · výkres kusovník nad|sloupce|auto|list", en: "drawing positions / drawing positions view top 1-12,15 / drawing positions lock 7 / drawing generated lock pos:7 / drawing bom columns / drawing bom sheet", de: "zeichnung positionen / zeichnung positionen ansicht oben 1-12,15 / zeichnung positionen sperren 7 / zeichnung generiert sperren pos:7 / zeichnung stückliste spalten / zeichnung stückliste blatt", desc: tr("pozice (balónky) výkresu sestavy po pohledech (ručně, jinak automaticky – co se k hlavnímu pohledu nevejde, přejde k dalšímu), zámek pozice na místě (přežije přepočet), kusovník nad razítkem / ve sloupcích / na samostatném listu; výpis = pozice po pohledech, překryvy a křížení odkazů (kontrola celého listu, ⚠ drawing.overlap)") },
-  { cmd: "výkres hlavička · výkres hlavička uložit \"Firma\" [výchozí] [šablona=… logo=\"logo.svg\" firma=\"…\" …] · výkres hlavička použít \"Firma\" · výkres hlavička smazat \"Firma\" · výkres razítko šablona=\"Firma\"", en: "drawing title-template / drawing title-template save \"Firma\" default / drawing title-template use \"Firma\"", de: "zeichnung kopfvorlage / zeichnung kopfvorlage speichern \"Firma\" standard / zeichnung kopfvorlage verwenden \"Firma\"", desc: tr("pojmenovaná šablona hlavičky (druh razítka, logo PNG nebo SVG jako vektor, firma, kreslil / kontroloval / schválil, nepředepsané tolerance) – v Nastavení i v dokumentu (jde do .mncad, sdílení a skriptu); výchozí šablonu převezmou nové listy; logo názvem souboru i z CLI --files") },
+  { cmd: "výkres pozice · výkres pozice pohled horní 1-12,15 · výkres pozice pohled auto [1-12] · výkres pozice zamknout|odemknout 7 8 · výkres vygenerované zamknout pos:7 [x y odshora] · výkres kusovník nad|sloupce|auto|list|podsestavy|díly", en: "drawing positions / drawing positions view top 1-12,15 / drawing positions lock 7 / drawing generated lock pos:7 / drawing bom columns|sheet|subassemblies|parts", de: "zeichnung positionen / zeichnung positionen ansicht oben 1-12,15 / zeichnung positionen sperren 7 / zeichnung generiert sperren pos:7 / zeichnung stückliste spalten|blatt|baugruppen|teile", desc: tr("pozice (balónky) výkresu sestavy po pohledech (ručně, jinak automaticky – co se k hlavnímu pohledu nevejde, přejde k dalšímu), zámek pozice na místě (přežije přepočet), kusovník nad razítkem / ve sloupcích / na samostatném listu; výpis = pozice po pohledech, překryvy a křížení odkazů (kontrola celého listu, ⚠ drawing.overlap)") },
+  { cmd: "výkres hlavička · výkres hlavička uložit \"Firma\" [výchozí] [šablona=… logo=\"logo.svg\" firma=\"…\" …] · výkres hlavička použít \"Firma\" · výkres hlavička smazat \"Firma\" · výkres razítko šablona=\"Firma\"", en: "drawing title-template / drawing title-template save \"Firma\" default / drawing title-template use \"Firma\"", de: "zeichnung kopfvorlage / zeichnung kopfvorlage speichern \"Firma\" standard / zeichnung kopfvorlage verwenden \"Firma\"", desc: tr("pojmenovaná šablona hlavičky (druh razítka, logo PNG nebo SVG jako vektor, firma, kreslil / kontroloval / schválil, nepředepsané tolerance) – v Nastavení i v dokumentu (jde do .mcad, sdílení a skriptu); výchozí šablonu převezmou nové listy; logo názvem souboru i z CLI --files") },
   { cmd: "výkres hlavička žádná", en: "drawing title-template none", de: "zeichnung kopfvorlage keine", desc: tr("list bez šablony hlavičky – pole, logo a druh razítka, které šablona listu nastavila, jako u nového listu bez šablony; skript ho píše u prvního listu výkresu (přehrání nezdědí výchozí šablonu Nastavení čtenáře)") },
+  { cmd: "výkres styl kót [písmo 5 šipka plná|otevřená|čárka|tečka velikost 4 mezera 1 přesah 2 čára 0,35 místa 2 nuly ano oddělovač tečka] [všechny listy] · výkres styl kót uložit \"Firma\" [výchozí] · výkres styl kót použít \"Firma\" · výkres styl kót norma · výkres styl kót export · výkres styl kót import \"firma.kotstyl.json\"", en: "drawing dimension style text 5 arrow slash decimals 2 / drawing dimension style save \"Company\" default / drawing dimension style export", de: "zeichnung maßstil schrift 5 pfeil strich stellen 2 / zeichnung maßstil speichern \"Firma\" standard / zeichnung maßstil export", desc: tr("vzhled kót listu a firemní styl: uložit, výchozí pro nové listy, soubor pro kolegy") },
   { cmd: "výkres detail <pohled> v x y poloměr r [měřítko 2:1] [umístit x y [odshora]] · výkres detail A měřítko 4:1 · výkres detail smazat A · výkres model \"<komponenta|záložka>\" [pohled horní] [měřítko 1:2] · výkres model smazat \"…\"", en: "drawing detail front at 45 10 radius 5 scale 2:1 place 330 200 / drawing detail front at 45 10 radius 5 place 330 97 from-top / drawing detail A scale 4:1 / drawing detail delete A / drawing model \"Shaft\" view top scale 1:2 / drawing model delete \"Shaft\"", de: "zeichnung einzelheit vorne bei 45 10 radius 5 maßstab 2:1 platzieren 330 200 / zeichnung einzelheit vorne bei 45 10 radius 5 platzieren 330 97 von-oben / zeichnung einzelheit A maßstab 4:1 / zeichnung einzelheit löschen A / zeichnung modell \"Welle\" ansicht oben maßstab 1:2 / zeichnung modell löschen \"Welle\"", desc: tr("detailní pohled (střed v mm modelu, umístění středu v mm listu) a další modely na listu (komponenta sestavy nebo otevřená záložka)") },
   { cmd: "výkres pohled pomocný <rodič> hrana x1 y1 x2 y2 [podél] [otočit] [umístit x y [odshora]] · výkres pohled pomocný [<rodič>] plocha F7 | směr dx dy dz · výkres pohled pomocný smazat B", en: "drawing view auxiliary front edge 40 50 100 15.36 place 330 120 from-top / drawing view auxiliary front edge 40 50 100 15.36 / drawing view auxiliary face F7 / drawing view auxiliary direction 0.5 0 0.87 / drawing view auxiliary delete B", de: "zeichnung ansicht hilfsansicht vorne kante 40 50 100 15,36 platzieren 330 120 von-oben / zeichnung ansicht hilfsansicht vorne kante 40 50 100 15,36 / zeichnung ansicht hilfsansicht fläche F7 / zeichnung ansicht hilfsansicht richtung 0,5 0 0,87 / zeichnung ansicht hilfsansicht löschen B", desc: tr("pomocný pohled (POHLED B, metoda šipky): kolmo na šikmou plochu viděnou jako hrana v rodičovském pohledu (skutečný tvar), podél hrany, podle rovinné plochy F… nebo směru; zarovnaně s rodičem, šipka s písmenem") },
+  { cmd: "výkres pohled <pohled> [měřítko 1:5|auto] [posun dx dy] [výřez x1 y1 x2 y2|ne] · výkres pohled řez|B otočit · výkres pohled promítnout <pohled> vpravo|vlevo|nahoru|dolů", en: "drawing view front scale 1:5 / drawing view front crop 0 0 40 30 / drawing view project front right", de: "zeichnung ansicht vorne massstab 1:5 / zeichnung ansicht vorne ausschnitt 0 0 40 30 / zeichnung ansicht projizieren vorne rechts", desc: tr("vlastní měřítko, posun a částečný pohled (výřez), pohled na řez z druhé strany a promítnutí dalšího pohledu podle metody listu – totéž co okno po kliknutí na pohled") },
+  { cmd: "výkres pohled iso [směr přední-levý-horní|dx dy dz] [otočit 90] [styl hrany|skryté|stínovaný] [měřítko 1:2]", en: "drawing view iso direction front-left-top rotate 90 style shaded scale 1:2", de: "zeichnung ansicht iso richtung vorne-links-oben drehen 90 stil schattiert massstab 1:2", desc: tr("ISO pohled: odkud se díváme, otočení na listu, vzhled (jen hrany, i skryté, stínovaný) a vlastní měřítko") },
+  { cmd: "výkres detail <pohled> v x y okno š v [měřítko 2:1]", en: "drawing detail front at 45 10 window 30 20 scale 2:1", de: "zeichnung detail vorne bei 45 10 fenster 30 20 massstab 2:1", desc: tr("detail obdélníkovou oblastí (okno š × v v mm modelu)") },
+  { cmd: "výkres značka svar koutový a5 [délka 50] [počet 3 rozteč 100] [kolem] [montážní] [metoda 135] pohled <p> v x y · výkres značka hrana -0.3 pohled <p> v x y", en: "drawing symbol weld fillet a5 all-around view front at 40 0 / drawing symbol edge -0.3 view front at 40 0", de: "zeichnung symbol schweißnaht kehlnaht a5 umlaufend ansicht vorne bei 40 0 / zeichnung symbol kante -0.3 ansicht vorne bei 40 0", desc: tr("značka svaru ISO 2553 a stav hrany ISO 13715 (− úběr, + otřep, ± ostrá)") },
+  { cmd: "výkres upravit <id> druh=teoretická|kontrolní|pomocná|ne místa=2|auto předpona=\"4× \" · výkres upravit <id> úběr=ano|ne směr== způsob=\"broušeno\" dokola=ano", en: "drawing edit a3 kind=basic places=2 / drawing edit a4 removal=yes process=\"ground\"", de: "zeichnung bearbeiten a3 art=theoretisch stellen=2 / zeichnung bearbeiten a4 abtrag=ja verfahren=\"geschliffen\"", desc: tr("druh kóty (teoretická v rámečku, kontrolní v oválu, pomocná v závorce), počet desetinných míst, předpona a údaje značky drsnosti") },
+  { cmd: "výkres značka svar pájený|šikmý [metoda 912] [pájka \"Ag 156\"] [kolem] pohled <p> v x y", en: "drawing symbol weld brazed process 912 filler \"Ag 156\" view front at 40 0", de: "zeichnung symbol schweißnaht gelötet verfahren 912 lot \"Ag 156\" ansicht vorne bei 40 0", desc: tr("pájený (lepený) spoj podle ISO 2553: plošný nebo šikmý, metoda ISO 4063 (912 plamenem, 916 indukčně, 921 v peci, 942 naměkko) a pájka ve vidličce; velikost není povinná") },
+  { cmd: "výkres rozmístění vyvážené|nahoře", en: "drawing placement balanced / drawing placement top", de: "zeichnung anordnung ausgewogen / zeichnung anordnung oben", desc: tr("pohledy vyváženě po ploše listu (nové listy samy), nebo namačkané vlevo nahoře jako dřív; měřítko se nemění") },
+  { cmd: "výkres upravit <id> posun-textu=12|auto", en: "drawing edit a3 text-shift=12", de: "zeichnung bearbeiten a3 textversatz=12", desc: tr("hodnota délkové kóty podél kótovací čáry [mm listu, kladně vpravo nebo nahoru]; auto = nejbližší místo mimo osu, obrys a cizí text") },
+  { cmd: "výkres uspořádat", en: "drawing arrange", de: "zeichnung anordnen", desc: tr("pohledy, kóty a značky, které na listu leží přes sebe, postaví na volná místa (i ručně umístěné); co se nevejde, řekne s radou na větší formát nebo menší měřítko") },
+  { cmd: "výkres změny [hotovo] · výkres ukázat <id> · výkres najít \"<prvek>\"", en: "drawing changes / drawing changes done / drawing show a3 / drawing find \"Hole 1\"", de: "zeichnung modelländerungen / zeichnung modelländerungen fertig / zeichnung zeigen a3 / zeichnung finden \"Bohrung 1\"", desc: tr("vazba listu na model: co se na listu po přepočtu liší (jiná hodnota kóty, přidaná nebo zaniklá kóta), místo kóty v modelu a řídicí parametr, kóty daného prvku") },
   { cmd: "výkres řez zalomený|natočený <rodič> body x1 y1 x2 y2 … [otočit] [umístit x y [odshora]] · výkres řez smazat B · výkres řez částečný <pohled> body … hloubka 12 [křivka] · výkres řez částečný smazat [N|vše]", en: "drawing section stepped top points -70 10 -20 10 -20 -10 70 -10 / drawing section aligned top points 60 0 0 0 -30 52 / drawing section partial front points -25 5 25 5 25 45 -25 45 depth 30 spline", de: "zeichnung schnitt abgesetzt oben punkte -70 10 -20 10 -20 -10 70 -10 / zeichnung schnitt gedreht oben punkte 60 0 0 0 -30 52 / zeichnung schnitt teilschnitt vorne punkte -25 5 25 5 25 45 -25 45 tiefe 30 kurve", desc: tr("řez lomenou čarou (ŘEZ B–B): zalomený (rovnoběžné úseky se skoky), natočený (rameno otočené do roviny); částečný řez oblastí pohledu do hloubky se šrafováním a hranicí od ruky") },
+  { cmd: "výkres řez vynesený|sklopený <pohled> x 50 | y 20 | body x1 y1 x2 y2 [umístit x y] · výkres řez smazat S1", en: "drawing section removed front x 50 / drawing section revolved front x 50 / drawing section delete S1", de: "zeichnung schnitt herausgezogen vorne x 50 / zeichnung schnitt umgeklappt vorne x 50 / zeichnung schnitt löschen S1", desc: tr("průřez v jednom místě (jen řezná plocha, ISO 128-3): vynesený vedle pohledu, sklopený přímo v pohledu tenkou čarou") },
+  { cmd: "výkres pohled <pohled|vše> skryté ano|ne|auto tečné tence|ne|plně", en: "drawing view front hidden yes / drawing view all tangent thin", de: "zeichnung ansicht vorne verdeckt ja / zeichnung ansicht alle tangential dünn", desc: tr("skryté hrany (čárkovaně) a tečné hrany zaoblení zvlášť pro každý pohled") },
+  { cmd: "výkres kóta oblouk pohled <p> střed x y [r R] [úhel 45] [odsazení 8] · výkres kóta poloměr zalomený pohled <p> střed x y r R · výkres upravit <id> zalomení=ano|ne", en: "drawing dimension arc view front center 80 -110 offset 8 / drawing dimension radius jogged view front center 80 -110 r 170 / drawing edit a4 jog=yes", de: "zeichnung maß bogen ansicht vorne mitte 80 -110 abstand 8 / zeichnung maß radius geknickt ansicht vorne mitte 80 -110 r 170 / zeichnung bearbeiten a4 knick=ja", desc: tr("délka oblouku se značkou oblouku a poloměr se zalomenou čárou, když je střed daleko mimo list (ISO 129-1)") },
+  { cmd: "výkres pohled iso rozložit [100] [osa X|Y|Z|auto] · výkres pohled iso složit", en: "drawing view iso explode 100 axis Z / drawing view iso collapse", de: "zeichnung ansicht iso explodieren 100 achse Z / zeichnung ansicht iso zusammensetzen", desc: tr("rozložený pohled sestavy na listu: díly odsunuté po ose montáže s osami a pozicemi; ostatní pohledy zůstanou složené") },
+  { cmd: "výkres kóty zarovnat a1 a2 a3 · výkres kóty rozestoupit a1 a2 a3 [po 7]", en: "drawing dimensions align a1 a2 a3 / drawing dimensions space a1 a2 a3 by 7", de: "zeichnung maße ausrichten a1 a2 a3 / zeichnung maße verteilen a1 a2 a3 um 7", desc: tr("vybrané délkové kóty jedné strany do jedné řady, nebo do řad nad sebou po stejném rozestupu (menší blíž k dílu)") },
+  { cmd: "výkres obláček pohled <p> x1 y1 x2 y2 [revize B] · výkres obláček x1 y1 x2 y2 · výkres obláček na a3", en: "drawing cloud view front 100 5 140 35 revision B / drawing cloud on a3", de: "zeichnung revisionswolke ansicht vorne 100 5 140 35 revision B / zeichnung revisionswolke auf a3", desc: tr("revizní obláček kolem změněného místa s trojúhelníkem revize; bez písmene poslední revize listu") },
+  { cmd: "výkres pohled <řez|detail> šrafy úhel 30 rozteč 4 | šrafy auto", en: "drawing view section hatch angle 30 spacing 4 / drawing view section hatch auto", de: "zeichnung ansicht schnitt schraffur winkel 30 abstand 4 / zeichnung ansicht schnitt schraffur auto", desc: tr("úhel a rozteč šrafování zvlášť pro řez, průřez nebo detail (rozteč 0,7–20 mm na listu)") },
+  { cmd: "výkres značka tolerance poloha Ø0,2 A B na Ø10 · výkres upravit <id> řádky=\"Ø0,05 A\"", en: "drawing symbol gdt position Ø0.2 A B on Ø10 / drawing edit a5 rows=\"Ø0.05 A\"", de: "zeichnung symbol toleranz position Ø0,2 A B auf Ø10 / zeichnung bearbeiten a5 zeilen=\"Ø0,05 A\"", desc: tr("složený rámeček geometrické tolerance až tří řádků: řádek bez charakteristiky má společnou značku, řádek s charakteristikou je rámeček pod sebou; víc řádků najednou oddělte lomítkem: Ø0,2 A B / Ø0,05 A") },
   { cmd: "výkres přerušení <pohled> x|y od a do b [mezera 8] [vlnovka|cikcak] · výkres přerušení smazat [N|vše]", en: "drawing break front x from 50 to 250 gap 8 wave / drawing break delete all", de: "zeichnung unterbrechung vorne x von 50 bis 250 lücke 8 welle / zeichnung unterbrechung löschen alle", desc: tr("přerušený pohled: dlouhý díl se zkrátí (i v pohledech ve stejné promítací čáře), kóty přes přerušení drží skutečnou délku") },
   { cmd: "výkres qr [odkaz \"https://…\"] · výkres qr smazat", en: "drawing qr [link \"https://…\"] / drawing qr delete", de: "zeichnung qr [link \"https://…\"] / zeichnung qr löschen", desc: tr("nativní QR kód odkazu na aktivním listu (vlastní kodér, úroveň M, vektorově – jde do PDF, SVG i tisku): bez adresy poslední odkaz běhu (krátký „sdílet výkres úložiště“ nebo PDF „výkres export pdf odkaz“); místo vlevo od razítka mimo pohledy a tabulky, popisek „QR · K POTVRZENÍ“, má-li list kóty „?“; dlouhý odkaz s dokumentem v adrese se nevejde = ✗ s radou") },
   { cmd: "výkres qr vpravo dole · výkres qr odkaz \"https://…\" vlevo nahoře · výkres qr automaticky", en: "drawing qr bottom right / drawing qr top left", de: "zeichnung qr rechts unten / zeichnung qr links oben", desc: tr("QR do zvoleného rohu listu (vpravo dole = nad razítkem a tabulkami u pravého okraje, vlevo dole, vpravo nahoře, vlevo nahoře; „v pravém dolním rohu“ i „roh“ jde také); obsazený roh = ✗ s radou a QR zůstane, kde byl; „automaticky“ = zpět vlevo od razítka; bez odkazu jen přesune stávající QR") },
   { cmd: "výkres uložení <kóta> H7 [zobrazení odchylky|mezní|značka] · výkres uložení tabulka ano|ne · výkres uložení zobrazení … · výkres uložení dotaz 40 H7/g6", en: "drawing fit Ø40 H7 / drawing fit table yes / drawing fit show limits / drawing fit query 40 H7/g6", de: "zeichnung passung Ø40 H7 / zeichnung passung tabelle ja / zeichnung passung anzeige grenzmaße / zeichnung passung abfrage 40 H7/g6", desc: tr("tolerance uložení ISO 286 (díry A…ZC, hřídele a…zc, IT1…IT18 do 500 mm): úchylky „(+0,025/0)“ nebo mezní rozměry u kóty, Tabulka uložení na listu, dotaz na vůli / přesah") },
   { cmd: "výkres revize značka <znak> na <kóta>[, <kóta>…] · výkres revize značka smazat na <kóta> · výkres revize <znak> značky ano|ne · výkres zóny ano|ne", en: "drawing revision mark B on Ø40 / drawing revision mark delete on Ø40 / drawing revision B marks no / drawing zones yes", de: "zeichnung änderung zeichen B auf Ø40 / zeichnung änderung zeichen löschen auf Ø40 / zeichnung änderung B dreiecke nein / zeichnung zonen ja", desc: tr("trojúhelník revize u změněné kóty (volitelně pro každou revizi), zóny listu ISO 5457 a sloupec Zóna v tabulce revizí") },
-  { cmd: "výkres nový [\"název\"] · výkres výkresy [N|přejmenovat|smazat] · výkres export pdf|dxf|dwg|svg|csv|png [vše|list N]", en: "drawing new / drawing drawings 2 / drawing export pdf all", de: "zeichnung neu / zeichnung zeichnungen 2 / zeichnung export pdf alle", desc: tr("další výkres téhož dílu s vlastními listy (Výkres 2…), přepnutí a správa výkresů; export do souboru – vše = všechny listy aktivního výkresu (PDF vícestránkové, jinak ZIP), také window.mncad.exportDrawing(\"pdf\", { sheet: \"all\" })") },
+  { cmd: "výkres nový [\"název\"] · výkres výkresy [N|přejmenovat|smazat] · výkres export pdf|dxf|dwg|svg|csv|png [vše|list N]", en: "drawing new / drawing drawings 2 / drawing export pdf all", de: "zeichnung neu / zeichnung zeichnungen 2 / zeichnung export pdf alle", desc: tr("další výkres téhož dílu s vlastními listy (Výkres 2…), přepnutí a správa výkresů; export do souboru – vše = všechny listy aktivního výkresu (PDF vícestránkové, jinak ZIP), také window.mcad.exportDrawing(\"pdf\", { sheet: \"all\" })") },
   { cmd: "výkres zavřít", en: "drawing close", de: "zeichnung schließen", desc: tr("zavře výkresové prostředí jako tlačítko „Zavřít výkres“ – zpět v modelu, výkres zůstává v dokumentu (v CLI jen ℹ)") },
-  { cmd: "výkres stav [list N|vše]", en: "drawing status sheet 2 / drawing status all", de: "zeichnung status blatt 2 / zeichnung status alle", desc: tr("stav vybraného nebo všech listů: přehled listů, souřadnice pohledů pro značky a kóty, id kót a značek (a1…), razítko a revize; také window.mncad.drawingStatus({ sheet }) a export bez dialogu window.mncad.exportDrawing(\"pdf\"|\"dxf\"|\"dwg\"|\"svg\"|\"csv\"|\"png\")") },
+  { cmd: "výkres auto [A4|A3|A2] [lomený řez] · výkres hodnocení · výkres drsnost potvrdit", en: "drawing auto [A3] [stepped section] / drawing score / drawing roughness confirm", de: "zeichnung auto [A3] [abgesetzt schnitt] / zeichnung bewertung / zeichnung rauheit bestätigen", desc: tr("celý strojařský list jedním příkazem (formát, měřítko, pohledy, řez, detaily, 3D náhled, kóty, drsnost jako návrh); „lomený řez“ vede řez přes všechny druhy děr; hodnocení = skóre 0–100 ze zpětně čteného PDF s příkazem opravy u každé ztráty") },
+  { cmd: "výkres připojit díly · výkres náhled kontrolní [\"název\"]", en: "drawing attach parts / drawing preview check", de: "zeichnung anhängen teile / zeichnung vorschau prüfung", desc: tr("u sestavy: připojí ke kopiím dílů (i v podsestavách) platné výkresy ze záložek, jen když geometrie dílu souhlasí – ostatní vypíše s příkazem opravy (výkres auto sestavy to dělá sám); kontrolní náhled = PDF „jen pro kontrolu“ se seznamem dílů bez platného výkresu, výrobní export neúplné sestavy zůstává zakázaný") },
+  { cmd: "výkres náhled auto|1:2 v 250 20 · výkres skupina 10 0 · výkres řez XZ odsazení -30 místo předního", en: "drawing preview auto|1:2 at 250 20 / drawing group 10 0 / drawing section XZ offset -30 instead of front", de: "zeichnung vorschau auto|1:2 bei 250 20 / zeichnung gruppe 10 0 / zeichnung schnitt XZ versatz -30 statt vorne", desc: tr("menší 3D náhled s vlastním měřítkem, posun všech pohledů (mm listu, y dolů) a řez kreslený na místě pohledu") },
+  { cmd: "výkres stav [list N|vše]", en: "drawing status sheet 2 / drawing status all", de: "zeichnung status blatt 2 / zeichnung status alle", desc: tr("stav vybraného nebo všech listů: přehled listů, souřadnice pohledů pro značky a kóty, id kót a značek (a1…), razítko a revize; také window.mcad.drawingStatus({ sheet }) a export bez dialogu window.mcad.exportDrawing(\"pdf\"|\"dxf\"|\"dwg\"|\"svg\"|\"csv\"|\"png\")") },
   { cmd: "výkres razítko šablona=iso7200|kompaktní|nástrojářská logo=\"firma.png\" firma=\"…\" zákazník=\"…\" projekt=\"…\" kontroloval=\"…\" schválil=\"…\" polotovar=\"…\" počet=4 tepelné=\"…\" tvrdost=\"58–60 HRC\" povrch=\"…\" drsnost=\"Ra 3,2\" úhly=\"…\" sražení=\"…\" · výkres nepředepsané ISO 2768-mK|desetinná [±0,1 ±0,1 ±0,01 ±0,005]|ne", en: "drawing titleblock template=toolmaker logo=\"logo.png\" company=\"…\" customer=\"…\" project=\"…\" checked=\"…\" approved=\"…\" stock=\"…\" quantity=4 heat=\"…\" hardness=\"58-60 HRC\" surface=\"…\" roughness=\"Ra 3.2\" angles=\"…\" chamfers=\"…\" / drawing general ISO 2768-fH / drawing general decimals", de: "zeichnung schriftfeld vorlage=werkzeugbau logo=\"logo.png\" firma=\"…\" kunde=\"…\" projekt=\"…\" geprüft=\"…\" genehmigt=\"…\" rohteil=\"…\" menge=4 wärmebehandlung=\"…\" härte=\"58–60 HRC\" oberflächenbehandlung=\"…\" rauheit=\"Ra 3,2\" winkel=\"…\" fasen=\"…\" / zeichnung allgemein ISO 2768-mK / zeichnung allgemein dezimal", desc: tr("šablona razítka (ISO 7200, kompaktní, nástrojářská se všemi poli), logo z připojeného souboru (konzole → Připojit soubor…) nebo data URL, další pole a nepředepsané tolerance ISO 2768 nebo tabulkou podle desetinných míst; dlouhé texty se zmenší / zalomí, nic se nezkracuje; export dílu bez nepředepsaných tolerancí = ⚠") },
-  { cmd: "měřit F3|E5|V2 [F7|E9|V8|x y z] · měřit těleso · měřit díry · měřit válce · měřit plocha|hrany <pravidlo> · měřit pomocné", en: "measure", de: "messen", desc: tr("měření pro kontrolu modelu: údaje o ploše / hraně / vrcholu (čísla jako popisky pro výběr), vzdálenost, úhel a rovnoběžnost dvou entit, rozteč os děr, těleso (obálka, objem, hmotnost, těžiště), seznam děr (Ø, hloubka, osa, střed, po průměrech) a vnějších válců; v sestavě Komponenta:F3; také window.mncad.measure()") },
+  { cmd: "měřit F3|E5|V2 [F7|E9|V8|x y z] · měřit těleso · měřit díry · měřit válce · měřit plocha|hrany <pravidlo> · měřit pomocné", en: "measure", de: "messen", desc: tr("měření pro kontrolu modelu: údaje o ploše / hraně / vrcholu (čísla jako popisky pro výběr), vzdálenost, úhel a rovnoběžnost dvou entit, rozteč os děr, těleso (obálka, objem, hmotnost, těžiště), seznam děr (Ø, hloubka, osa, střed, po průměrech) a vnějších válců; v sestavě Komponenta:F3; také window.mcad.measure()") },
   { cmd: "smazat poslední · stav · zobraz iso|přední|horní…", en: "delete last, status, view", de: "löschen letzte, status, ansicht", desc: tr("správa") },
   // ── úpravy existujícího modelu (agent-edit.ts) ──
   { cmd: "upravit <prvek> klíč=hodnota … · upravit <prvek> {JSON} · upravit <prvek> klíč==výraz", en: "edit, modify", de: "bearbeiten, ändern", desc: tr("změní parametry existujícího prvku na místě (prvek = název v uvozovkách, id, $last nebo @3 = 3. prvek historie); klíče jako u příkazu prvek, u rozšíření i popisek; plochy / hrany čísly, E7 / F3 nebo pravidlem nad tělesem před prvkem; „==výraz“ naváže parametr na proměnné, číslo vazbu zruší; bez klíčů vypíše parametry") },
@@ -1941,7 +2099,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "přesunout <prvek> před|za <prvek> · přesunout <prvek> nahoru|dolů [N] · přesunout <prvek> na začátek|konec", en: "move … before|after … / move … up|down [N]", de: "verschieben … vor|nach … / verschieben … hoch|runter [N]", desc: tr("změní pořadí v historii; skica (použitý prvek) musí zůstat před prvky, které ji používají – jinak ✗ s důvodem") },
   { cmd: "strom · strom vrátit za|před <prvek> · strom vrátit na začátek · strom na konec", en: "tree, tree rollback after|before …, tree rollback start, tree end", de: "baum, baum zurück nach|vor …, baum zurück an den anfang, baum ans ende", desc: tr("posuvník stromu (vzor ZW3D): model se staví jen po posuvník, prvky pod ním jsou vrácené (nesmazané, nepotlačené); nový prvek se vloží na místo posuvníku; strom na konec dopočítá zbytek – export s vráceným posuvníkem ⚠ out.rolled-back, předat BLOKOVÁNO") },
   { cmd: "duplikovat <prvek> [jako \"Název\"]", en: "duplicate … as …", de: "duplizieren … als …", desc: tr("kopie prvku hned za originálem") },
-  { cmd: "zpět [N] · znovu [N]", en: "undo [N], redo [N]", de: "rückgängig [N], wiederherstellen [N]", desc: tr("kroky historie dokumentu jako Ctrl+Z / Ctrl+Y (jeden běh příkazů = jeden krok); také window.mncad.undo(n) / redo(n) / history()") },
+  { cmd: "zpět [N] · znovu [N]", en: "undo [N], redo [N]", de: "rückgängig [N], wiederherstellen [N]", desc: tr("kroky historie dokumentu jako Ctrl+Z / Ctrl+Y (jeden běh příkazů = jeden krok); také window.mcad.undo(n) / redo(n) / history()") },
   { cmd: "proměnná <název> = <výraz> [poznámka \"…\"] · proměnná smazat <název> · proměnná přejmenovat <starý> <nový> · proměnná odvázat \"<prvek>\" <parametr> · proměnné", en: "variable, var, variables", de: "variable, variablen", desc: tr("proměnné dílu (rovnice): přidat / změnit výraz, smazat, výpis s hodnotami a chybami; parametr na ni navážete: upravit \"Vysunutí 1\" distance==h*2") },
   { cmd: "konfigurace \"<název>\" [proměnná=hodnota …] [potlačit <prvek>;<prvek>] · konfigurace aktivní \"<název>\"|žádná · konfigurace smazat \"<název>\" · konfigurace", en: "config, config active, config delete", de: "konfiguration, konfiguration aktiv, konfiguration löschen", desc: tr("stavy dílu (varianty): hodnoty proměnných a potlačené prvky; založí / přepíše, aktivuje, smaže, vypíše") },
   { cmd: "skica \"<název skici>\"[: entity…]", en: "sketch \"<name>\"", de: "skizze \"<name>\"", desc: tr("znovu otevře existující skicu jako cíl dalších řádků (entity, vazby, kóty, entita, smazat e3, kóta k1)") },
@@ -1953,41 +2111,46 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "kružnice body 0 0 20 0 10 10 · obdélník body 0 0 40 0 10 20 · oblouk středem 0 0 10 0 0 10 · oblouk tečně e1.b 30 10 · drážka oblouk 0 0 20 0 0 20 šířka 8 · body ze seznamu 0 0 10 5 20 0", en: "circle points …, rect points …, arc center …, arc tangent e1.b x y, slot arc … width 8, points from list …", de: "kreis punkte …, rechteck punkte …, bogen mittelpunkt …, bogen tangential e1.b x y, nut bogen … breite 8, punkte aus liste …", desc: tr("kreslicí nástroje skicáře: kružnice 3 nebo 2 body, obdélník 3 body (i natočený), oblouk středem, tečný oblouk z konce úsečky / oblouku, drážka obloukem, seznam souřadnic jako dialog Body ze seznamu ([čára|spline|úsečky] [volně])") },
   { cmd: "měřit skica e1 [e2] · měřit e1.a e2.b · skica import \"obrys.dxf\" [posun x y] [hladiny A;B] · skica import \"plan.png\" šířka 100 · skica dokončit · skica zavřít", en: "measure sketch e1 e2, sketch import \"file\", sketch finish, sketch close", de: "messen skizze e1 e2, skizze import \"datei\", skizze fertig, skizze schließen", desc: tr("měření ve skice (tytéž řádky jako panel Měřit), DXF do entit skici a obrázek PNG / JPEG jako podklad skici (vstupní soubor), dokončení a zavření skici (prázdná se při zavření smaže)") },
   { cmd: "uchopení [konec|střed|kvadrant|průsečík|na křivce|kolmo|tečně|počátek|vodítka|vazby|kóty|mřížka|vše] [zap|vyp] · úsečka e1.b x(e1,e3) · úsečka 10 25 kolmo(e1) · kružnice 6 v e2.střed", en: "snap …, line e1.b x(e1,e3), line 10 25 perp(e1)", de: "fang …, linie e1.b x(e1,e3), linie 10 25 lot(e1)", desc: tr("uchopení skicáře: přepínače pro kliknutí v okně (v CLI bez okna: mřížka / vazby zapíší klíč Nastavení snapGrid / autoConstraints, výpis ukáže jejich stav, ostatní ℹ); v textu se bod zadá odkazem – e1.b konec, e1.střed, e2.q1 kvadrant, x(e1,e3) průsečík, na(e3,x,y) na křivce, kolmo(e1), tečně(e5[,1]), počátek; vazby jako při kliknutí se zapnutými AV, „bez vazeb“ je vypne") },
-  { cmd: "zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit", en: "view shaded / view edges / view wireframe / view hidden / view xray / view fit", de: "ansicht schattiert / ansicht kanten / ansicht drahtmodell / ansicht verdeckt / ansicht röntgen / ansicht einpassen", desc: tr("styl 3D okna (trvale, jako Zobrazení ▸ styl) a přizpůsobení pohledu; snímek pro agenta: window.mncad.screenshot()") },
-  { cmd: "nastavení [výpis] · nastavení <klíč> <hodnota>|výchozí · nastavení výchozí · nastavení export · nastavení import \"soubor.json\" · nastavení zkratky · nastavení zkratka <příkaz> <klávesa>|výchozí|žádná [přeřadit]", en: "settings list / settings units inch / settings reset / settings export / settings import / settings shortcut feature.fillet Ctrl+Shift+B", de: "einstellungen liste / einstellungen einheiten zoll / einstellungen zurücksetzen / einstellungen export / einstellungen import / einstellungen kürzel feature.fillet Strg+Umschalt+B", desc: tr("každá volba okna Nastavení textem (jednotky, desetinná místa, materiál nového dílu, formát, promítání, autor a tolerance nového listu, druh razítka, kvalita sítě, myš, kolečko, mřížka, mikronávody, úvodní obrazovka, dotaz při ukládání…): klíč jako u window.mncad.setSettings nebo česky (nastavení jednotky palce); výchozí = Obnovit výchozí, export / import = soubor nastavení, zkratka = vlastní klávesa příkazu (konflikt jen s „přeřadit“); neplatná hodnota = chyba s možnostmi; v CLI platí do konce procesu") },
-  { cmd: "vyber F3 E2 V5 [přidat] · vyber Čep:F3|#2:F3|comp:Čep · vyber nic · vyber", en: "select F3 E2 / select F4 add / select none", de: "auswählen F3 E2 / auswählen F4 hinzufügen / auswählen nichts", desc: tr("výběr entit textem stejně jako klik do modelu (i v náhledu bez WebGL): čísla jako popisky pro výběr a měřit; přidat = Ctrl + klik; nic = Esc; bez id vypíše výběr; v sestavě se stejnými komponentami #2:F3. Výběr převezmou tlačítka Zaoblit / Sražení / Skica na pásu karet a „+ aktuální výběr“ ve formulářích – textové příkazy ne: zaoblit 3 bez hran zaoblí všechny hrany, vybrané zadejte čísly (zaoblit 3 hrany E2;E5, skica plocha F3); také window.mncad.select()") },
+  { cmd: "zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit", en: "view shaded / view edges / view wireframe / view hidden / view xray / view fit", de: "ansicht schattiert / ansicht kanten / ansicht drahtmodell / ansicht verdeckt / ansicht röntgen / ansicht einpassen", desc: tr("styl 3D okna (trvale, jako Zobrazení ▸ styl) a přizpůsobení pohledu; snímek pro agenta: window.mcad.screenshot()") },
+  { cmd: "nastavení [výpis] · nastavení <klíč> <hodnota>|výchozí · nastavení výchozí · nastavení export · nastavení import \"soubor.json\" · nastavení zkratky · nastavení zkratka <příkaz> <klávesa>|výchozí|žádná [přeřadit]", en: "settings list / settings units inch / settings reset / settings export / settings import / settings shortcut feature.fillet Ctrl+Shift+B", de: "einstellungen liste / einstellungen einheiten zoll / einstellungen zurücksetzen / einstellungen export / einstellungen import / einstellungen kürzel feature.fillet Strg+Umschalt+B", desc: tr("každá volba okna Nastavení textem (jednotky, desetinná místa, materiál nového dílu, formát, promítání, autor a tolerance nového listu, druh razítka, kvalita sítě, myš, kolečko, mřížka, mikronávody, úvodní obrazovka, dotaz při ukládání…): klíč jako u window.mcad.setSettings nebo česky (nastavení jednotky palce); výchozí = Obnovit výchozí, export / import = soubor nastavení, zkratka = vlastní klávesa příkazu (konflikt jen s „přeřadit“); neplatná hodnota = chyba s možnostmi; v CLI platí do konce procesu") },
+  { cmd: "vyber F3 E2 V5 [přidat] · vyber Čep:F3|#2:F3|comp:Čep · vyber nic · vyber", en: "select F3 E2 / select F4 add / select none", de: "auswählen F3 E2 / auswählen F4 hinzufügen / auswählen nichts", desc: tr("výběr entit textem stejně jako klik do modelu (i v náhledu bez WebGL): čísla jako popisky pro výběr a měřit; přidat = Ctrl + klik; nic = Esc; bez id vypíše výběr; v sestavě se stejnými komponentami #2:F3. Výběr převezmou tlačítka Zaoblit / Sražení / Skica na pásu karet a „+ aktuální výběr“ ve formulářích – textové příkazy ne: zaoblit 3 bez hran zaoblí všechny hrany, vybrané zadejte čísly (zaoblit 3 hrany E2;E5, skica plocha F3); také window.mcad.select()") },
   { cmd: "řez X|Y|Z [poloha] [obráceně] · řez vyp", en: "section x 25 flip / section off", de: "schnitt x 25 umkehren / schnitt aus", desc: tr("řez modelem rovinou kolmou na osu v poloze (mm, bez polohy střed modelu); obráceně = druhá strana; protokol vypíše rozsah modelu v ose; v sestavě má každá komponenta s objemem čelo řezu v rovině řezu (barva komponenty a šrafy – sousední díly se liší; kolize červeně), i bez WebGL, při přehrávání studie a ve snímcích / videu; čelo se nevybírá; v drátovém zobrazení čela nejsou") },
+  { cmd: "hustota 0,6 | hustota 600 kg/m3 | hmotnost 3,25 | hmotnost 850 g | … auto", en: "density, weight", de: "dichte, gewicht", desc: tr("vlastní hustota materiálu (g/cm³) nebo hmotnost jednoho kusu (kg) u dílu; v sestavě: sestava komponenta „X“ hustota … / hmotnost …; auto = zpět podle třídy a objemu") },
   { cmd: "barva plochy F3 [F5 …]|<pravidlo> #rrggbb|výchozí", en: "color face F3 #e03930 / color face top default", de: "farbe fläche F3 #e03930 / farbe fläche oben standard", desc: tr("barva ploch číslem (F1… jako popisky pro výběr) nebo pravidlem jako u skořepiny (horní, +X, válcové…); výchozí = barva tělesa") },
   // a2 (kolo 4): volby karty Zobrazení, filtr výběru, Smazat nad výběrem, katalog normálií, podklad skici
-  { cmd: "zobraz pravoúhlá|perspektiva · zobraz pozadí modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad", en: "view orthographic / view perspective / view background white / view mouse touchpad", de: "ansicht orthogonal / ansicht perspektive / ansicht hintergrund weiß / ansicht maus einfach", desc: tr("volby karty Zobrazení jako tlačítka pásu (uloží se do Nastavení a platí i pro další dokumenty): promítání, pozadí 3D okna, ovládání myši (touchpad = levé tažení otáčí); protokol vypíše stav pohledu view=webgl|soft projection=persp|ortho; v CLI bez okna zapíše tentýž klíč jako nastavení (ortho, bg, mouse) s ℹ ui.no-view – platí do konce běhu") },
+  { cmd: "zobraz pravoúhlá|perspektiva · zobraz pozadí motiv|modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad", en: "view orthographic / view perspective / view background white / view mouse touchpad", de: "ansicht orthogonal / ansicht perspektive / ansicht hintergrund weiß / ansicht maus einfach", desc: tr("volby karty Zobrazení jako tlačítka pásu (uloží se do Nastavení a platí i pro další dokumenty): promítání, pozadí 3D okna, ovládání myši (touchpad = levé tažení otáčí); protokol vypíše stav pohledu view=webgl|soft projection=persp|ortho; v CLI bez okna zapíše tentýž klíč jako nastavení (ortho, bg, mouse) s ℹ ui.no-view – platí do konce běhu") },
+  { cmd: "zobraz odlehčit [pohyb|normálie|jen \"Podsestava\"|vyp]", en: "view lighten motion / view lighten fasteners / view lighten only \"Sub\" / view lighten off", de: "ansicht entlasten bewegung / ansicht entlasten normteile / ansicht entlasten nur \"Sub\" / ansicht entlasten aus", desc: tr("odlehčené zobrazení velké sestavy (Zobrazení ▸ Odlehčit), mění jen 3D okno: při otáčení jen největší díly, bez normálií, jen jedna komponenta nejvyšší úrovně; vyp = vše zpět; bez volby vypíše stav; model, kusovník a export zůstávají celé") },
   { cmd: "filtr [výběru] vše|prvek|plocha|hrana|bod|těleso|komponenta|podsestava · filtr skryté zap|vyp · filtr", en: "filter face / filter hidden on / filter", de: "filter fläche / filter verdeckte ein / filter", desc: tr("filtr výběru 3D okna (Nástroje ▸ Filtr) a „Okno vybírá i skryté“; bez volby vypíše stav; prvek jen v dílu, komponenta a podsestava jen v sestavě; v CLI ℹ ui.no-view") },
   { cmd: "smazat výběr", en: "delete selection", de: "löschen auswahl", desc: tr("tlačítko Smazat / klávesa Delete nad výběrem 3D okna: vyber F3 → nový prvek Odstranit plochu, vyber \"feature:Díra 1\" → smaže prvek, v sestavě odebere vybrané komponenty, těleso → celá historie dílu; prázdný výběr nebo samotná hrana = ✗ s návodem; bez aplikace ✗ host.app-only – textem přímo smazat <prvek> nebo prvek deleteFace faces=F3") },
   { cmd: "katalog hledat <text> · katalog kategorie [<skupina>] · katalog oblíbené [přidat|odebrat <rodina>] · katalog nedávné", en: "catalog search m8x30 / catalog category / catalog favorites add ISO 4762 / catalog recent", de: "katalog suchen m8x30 / katalog kategorie / katalog favoriten hinzufügen ISO 4762 / katalog zuletzt", desc: tr("katalog normálií (okno Normálie) textem: vyhledání podle názvu, normy a rozměru, kategorie s počty rodin, oblíbené rodiny (výslovně přidat / odebrat; rodina názvem, normou nebo id, nejednoznačná = ✗ se seznamem id), nedávno použité (i z normálie …); vložení dílu: normálie <označení>; v CLI platí oblíbené a nedávné jen po dobu běhu") },
   { cmd: "podklad · podklad kalibrovat x1 y1 x2 y2 délka L · podklad posun dx dy · podklad střed x y · podklad šířka W · podklad natočení A · podklad krytí P · podklad skrýt|zobrazit · podklad odebrat · podklad převést [pomocné] · podklad strana N", en: "underlay / underlay calibrate 0 0 100 0 length 120 / underlay move 10 0 / underlay remove / underlay convert", de: "unterlage / unterlage kalibrieren 0 0 100 0 länge 120 / unterlage verschieben 10 0 / unterlage entfernen / unterlage umwandeln", desc: tr("podklad skici (panel Podklad skici) textem: výpis, kalibrace měřítka dvěma body (x y v mm skici, px x y = pixel obrázku, e3.a = bod entity) a skutečnou vzdáleností, posun / střed, šířka, natočení, krytí 5–100 %, skrýt, odebrat; převod vektorových čar PDF na entity skici (e…, pomocné) a jiná strana PDF jen v aplikaci (čtečka PDF a původní soubor relace); cíl jako u úprav skici (skica bloku, otevřená ve skicáři, jinak poslední); podklad se vkládá tlačítkem Podklad ve skicáři") },
-  { cmd: "akce <id|popisek>", en: "action", de: "aktion", desc: tr("akce rozšíření bez prvku v historii: akce sheet.dxf (Rozvin → DXF), sheet.svg, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica dxf; text okna jde do protokolu, soubory vrací window.mncad.action()") },
-  { cmd: "ukázka [příruba|hřídel|úhelník|madlo|čep|přechod|1–6] · program dokumentace|příručka|paleta [hledat …]|úvodní obrazovka", en: "example [flange|shaft|bracket|handle|bolt|transition|1–6], program docs|manual|palette|start", de: "beispiel [flansch|welle|winkel|griff|bolzen|übergang|1–6], programm dokumentation|handbuch|palette|start", desc: tr("karta Data textem: ukázkový díl jako nový dokument v nové záložce (bez názvu výpis ukázek, i v CLI); dokumentace a příručka PDF = adresa v protokolu a v aplikaci nová záložka prohlížeče; paleta příkazů (s hledaným textem) a úvodní obrazovka jen v aplikaci – v CLI ℹ ui.no-view") },
+  { cmd: "akce <id|popisek>", en: "action", de: "aktion", desc: tr("akce rozšíření bez prvku v historii: akce sheet.dxf (Rozvin → DXF), sheet.svg, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica dxf; text okna jde do protokolu, soubory vrací window.mcad.action()") },
+  { cmd: "ukázka [nástroj|převodovka|svařenec|kryt|drážkovaná|přechod|čep|1–7] · program dokumentace|příručka|paleta [hledat …]|úvodní obrazovka", en: "example [tool|gearbox|weldment|cover|gearshaft|transition|bolt|1–7], program docs|manual|palette|start", de: "beispiel [werkzeug|getriebe|schweißteil|haube|keilwelle|übergang|bolzen|1–7], programm dokumentation|handbuch|palette|start", desc: tr("karta Data textem: ukázkový díl jako nový dokument v nové záložce (bez názvu výpis ukázek, i v CLI); dokumentace a příručka PDF = adresa v protokolu a v aplikaci nová záložka prohlížeče; paleta příkazů (s hledaným textem) a úvodní obrazovka jen v aplikaci – v CLI ℹ ui.no-view") },
   { cmd: "výplň E3 E4 E5 [G0|G1|G2] [sešít] · přechod E3 E7 [G1|G2] [G1|G2] [napětí 1 1,5] [obrátit] · prodloužit plochu E5 10 [G1|G2]", en: "fill, blend, extend surface", de: "füllen, übergang, verlängern fläche", desc: tr("plochy třídy A: N-stranná výplň otvoru s návazností na sousední plochy, přechodová plocha mezi dvěma hranami (napětí 1 = přirozené), prodloužení plochy přes hranu (G1 tečně, G2 s křivostí)") },
   { cmd: "plocha F3 cv · plocha F3 cv [síť 4 4] 2 3 posun 0 0 1,5 · plocha F3 cv řada u 2 posun 0 0 1", en: "face F3 cv", de: "fläche F3 cv", desc: tr("řídicí body (CV) B-spline plochy: seznam, posun bodu [u v] nebo celé řady o vektor; síť = přesné zjemnění (stupeň 3)") },
   { cmd: "analýza návaznosti [E3 E5 …] [zobrazit] · analýza hřebenu [E3 …] [měřítko 50] [zobrazit]", en: "analyze continuity / analyze comb", de: "analyse stetigkeit / analyse kamm", desc: tr("návaznost ploch napříč hranami: G0 mezera (mm), G1 úhel normál (°), G2 rozdíl křivostí (1/mm) a třída G0/G1/G2; hřebeny křivosti hran; „zobrazit“ obarví hrany / ukáže hřebeny v 3D okně") },
   { cmd: "analýza skrýt", en: "analyze hide", de: "analyse ausblenden", desc: tr("jako tlačítko Skrýt barvy a hřebeny v panelu Návaznost a křivost hran: skryje obarvení hran a hřebeny křivosti, mapa ploch zůstává (vypne ji analýza vyp)") },
   { cmd: "analýza úkosů [směr +Z] [min 1] [zobrazit] · analýza tloušťky [limit 2] [zobrazit] · analýza křivosti [zobrazit] · analýza zebra · analýza vyp", en: "analyze draft / analyze thickness / analyze curvature / analyze zebra / analyze off", de: "analyse formschräge / analyse wandstärke / analyse krümmung / analyse zebra / analyse aus", desc: tr("formařské analýzy jako text: podíly úkosů a podkosy, nejtenčí stěna a místo, křivost; „zobrazit“ = barevná mapa v 3D okně (pro screenshot)") },
   { cmd: "dělicí rovina [směr +Z] · vyhazovače [Ø 6] [rozteč 60] [směr +Z] [díry|sestava] · chlazení [Ø8] [hloubka 15] [větve 4] [přesah 10] [díl|sestava] · smrštění 0,5|ABS", en: "parting plane / ejectors / cooling / shrinkage", de: "trennebene / auswerfer / kühlung / schwindung", desc: tr("formařské nástroje: návrh dělicí roviny (nastaví řez), polohy vyhazovačů (díry do dílu / sestava s vyhazovači), chladicí okruh (vrty do dílu / sestava), smrštění jako měřítko") },
+  { cmd: "kolize limit 120 · kolize pokračovat 120 · kolize export \"kolize.csv\"", en: "clash limit 120 · clash continue 120 · clash export \"clashes.csv\"", de: "kollision limit 120 · kollision fortsetzen 120 · kollision export \"kollisionen.csv\"", desc: tr("velká sestava: kontrola po částech – časový limit [s] s pokrytím, dopočet zbylých dvojic, tabulka CSV; neúplná kontrola není „bez kolizí“ (⚠ clash.incomplete)") },
+  { cmd: "pohyb skupina \"A\" \"B\" · pohyb skupina vše · pohyb pokračovat 120 · pohyb diagram kanály [\"A Z\" …] [rozbalit]", en: "motion group \"A\" \"B\" · motion group all · motion continue 120 · motion diagram channels [\"A Z\" …] [unwrap]", de: "bewegung gruppe \"A\" \"B\" · bewegung gruppe alle · bewegung fortsetzen 120 · bewegung kanaldiagramm kanäle [\"A Z\" …] [abwickeln]", desc: tr("pohybová studie: kolize jen ve skupině dílů, dopočet nepotvrzených úseků mezi polohami, diagram kanálů do SVG (bez jmen = výpis kanálů)") },
   { cmd: "kolize", en: "clash", de: "kollision", desc: tr("sestava: kontrola průniků komponent; výsledek zůstane v protokolu i ve stavu (řádek „Kolize:“)") },
   { cmd: "kolize seznam [skutečné|nevyhodnotitelné|závit|pod hlavou|dotyk|pracovní|závady|vše]", en: "clash list [real|undetermined|thread|underhead|touch|work|faults|all]", de: "kollision liste [echte|unbestimmt|gewinde|unterkopf|berührung|arbeit|fehler|alle]", desc: tr("výpis poslední kontroly kolizí po třídách a skupinách (opakované nálezy jednou s počtem a instancemi [S2] / #4, místo průniku a obálka) s filtrem třídy; pravidla dokumentu se uplatní hned") },
   { cmd: "kolize pravidlo pracovní \"A\" [\"B\"] [kroky 10..20 | pohyb \"ZDVIH\" 30..27] [pozn …] · kolize pravidlo závit \"A\" [\"B\"] · kolize pravidla · kolize pravidlo N smazat", en: "clash rule work \"A\" [\"B\"] [steps 10..20 | motion \"STROKE\" 30..27] · clash rule thread · clash rules · clash rule N delete", de: "kollision regel arbeit \"A\" [\"B\"] [schritte 10..20 | bewegung \"HUB\" 30..27] · kollision regel gewinde · kollision regeln · kollision regel N löschen", desc: tr("pravidla kolizí sestavy: pracovní kontakt nástroj × plech v okně operace (kroky studie / hodnota motoru vazby) = ℹ clash.work, mimo okno ⚠ skutečná kolize; závit = šroub v hladké jádrové díře bez prvku závitu je závitový záběr; díl v podsestavě cestou \"Skupina/Díl\"") },
   { cmd: "kolize tolerance 0,01", en: "clash tolerance 0.01", de: "kollision toleranz 0,01", desc: tr("tolerance dotyku [mm]: průnik tenčí než tolerance (přesah 0,0001 mm) = ℹ clash.touch, ne kolize") },
   { cmd: "zakázka začít [model|výkres|sestava|překreslení] [\"název\"] · zakázka stav · zakázka konec", en: "job start [model|drawing|assembly|redraw] [\"name\"] · job status · job end", de: "auftrag beginnen [modell|zeichnung|baugruppe|nachzeichnen] [\"name\"] · auftrag status · auftrag ende", desc: tr("zakázka agenta: vrátí ID, závazná pravidla, otisk dokumentace a text kapitol návodu povinných pro druh úlohy; zapíše se do dokumentu a vede deník příkazů; každá odpověď pak končí hlavičkou J / P") },
-  { cmd: "zakázka ověřit [\"výstup\" \"deník\"] · zakázka deník [\"soubor\"]", en: "job verify [\"output\" \"journal\"] · job journal [\"file\"]", de: "auftrag prüfen [\"ausgabe\" \"protokoll\"] · auftrag protokoll [\"datei\"]", desc: tr("doklad původu: deník zakázky se přehraje v čisté relaci a porovná (geometrie, kóty listu) – štítek NATIVNÍ / S IMPORTEM / NEOVĚŘENO; s výstupem a deníkem ověří hotový STEP / PDF / DXF (jako mncad overit); deník = skript zakázky do souboru") },
+  { cmd: "zakázka ověřit [\"výstup\" \"deník\"] · zakázka deník [\"soubor\"]", en: "job verify [\"output\" \"journal\"] · job journal [\"file\"]", de: "auftrag prüfen [\"ausgabe\" \"protokoll\"] · auftrag protokoll [\"datei\"]", desc: tr("doklad původu: deník zakázky se přehraje v čisté relaci a porovná (geometrie, kóty listu) – štítek NATIVNÍ / S IMPORTEM / NEOVĚŘENO; s výstupem a deníkem ověří hotový STEP / PDF / DXF (jako mcad overit); deník = skript zakázky do souboru") },
   { cmd: "přísně [vyp] [kromě kód,kód]", en: "strict [off] [except code,code]", de: "streng [aus] [außer Code,Code]", desc: tr("přísný režim od tohoto řádku: chyba nebo varování rozboru = nic se neprovede, za běhu první ⚠ / ✗ zastaví (model se staví po každé operaci, list výkresu po bloku příkazů výkres); výjimky kódem nebo předponou (hole.); ℹ nezastaví nikdy") },
   { cmd: "sestava · sestava plochy \"<komponenta>\" [rovinné|válcové]", en: "assembly, assembly faces", de: "baugruppe, baugruppe flächen", desc: tr("sestava: výpis komponent (poloha, natočení, ukotvení, viditelnost, vazby); plochy komponenty pro vazby – F-číslo, druh, normála / osa a Ø, střed v souřadnicích sestavy, plocha / délka") },
-  { cmd: "sestava vazba kontakt|zarovnat|vystředit|souosost|vzdálenost|úhel|rovnoběžně \"<A>\" <plocha A> \"<B>\" <plocha B> [hodnota N] [obráceně] [název \"…\"] · sestava vazba ukotvit \"<A>\"", en: "assembly mate", de: "baugruppe verknüpfung", desc: tr("trvalá vazba jako v panelu sestavy: plocha = F12 (sestava plochy) nebo pravidlo +Z|-X|horní|spodní|největší|nejmenší|válcová|rovinná|Ø8|R4; bez hodnoty se u Vzdálenosti / Úhlu vezme naměřená; po vazbě se sestava přepočítá a protokol napíše stav vazby a novou polohu komponenty") },
+  { cmd: "sestava vazba kontakt|zarovnat|vystředit|souosost|vzdálenost|úhel|rovnoběžně \"<A>\" <plocha A> \"<B>\" <plocha B> [hodnota N] [obráceně] [název \"…\"] · sestava vazba ukotvit \"<A>\"", en: "assembly mate", de: "baugruppe verknüpfung", desc: tr("trvalá vazba jako v panelu sestavy: plocha = F12 (sestava plochy) nebo pravidlo +Z|-X|horní|dolní|přední|zadní|levá|pravá|největší|nejmenší|válcová|rovinná|Ø8|R4; bez hodnoty se u Vzdálenosti / Úhlu vezme naměřená; po vazbě se sestava přepočítá a protokol napíše stav vazby a novou polohu komponenty") },
   { cmd: "sestava vazby · sestava vazba <č.|\"název\"> hodnota=N|obráceně|potlačit|zapnout|smazat", en: "assembly mates", de: "baugruppe verknüpfungen", desc: tr("výpis vazeb (číslo, druh, komponenty a plochy, hodnota, stav ok / konflikt) a úprava vazby podle čísla nebo názvu; po změně se vazby přepočítají") },
+  { cmd: "sestava volnosti", en: "assembly freedom", de: "baugruppe freiheitsgrade", desc: tr("stupně volnosti sestavy podle vazeb: kolik a jakých pohybů každé komponentě zbývá (posuv / natočení po osách, spřažený pohyb), co je omezené mezí a co pohání motor; = tlačítko Volnosti u seznamu vazeb. Dokument se nemění") },
   { cmd: "sestava vazby přepočítat", en: "assembly mates resolve", de: "baugruppe verknüpfungen neuberechnen", desc: tr("= tlačítko Přepočítat vazby: polohy komponent podle vazeb se zapíší do dokumentu (po ⚠ „polohy v dokumentu vazbám neodpovídají“, např. u ručně psaného JSON); konflikt = polohy beze změny") },
   { cmd: "sestava rozložit [N %] · sestava složit", en: "assembly explode [N], assembly collapse", de: "baugruppe explodieren [N], baugruppe zusammenfügen", desc: tr("= posuvník Rozložený pohled ve 3D okně: bez čísla 120 %, rozsah 0–300 %, složit = 0 %; mění jen pohled, ne polohy v dokumentu; bez aplikace ℹ ui.no-view") },
   { cmd: "sestava vazba <č.> plocha [a|b] <plocha>", en: "assembly mate face", de: "baugruppe verknüpfung fläche", desc: tr("nová plocha strany vazby – oprava ztracené reference: po úpravě dílu v kontextu (sestava hotovo, Zpět do sestavy) se plochy vazeb ověří podle geometrie; plocha, která zmizela nebo jde na víc míst, je ✗ mate.lost a vazba je mimo řešení (komponenta stojí); plocha = F-číslo nebo pravidlo jako u nové vazby, bez strany = ztracená strana") },
   { cmd: "sestava vazba kolmo|tečně|shodně|symetricky|šířka|dráha|drážka|závěs|zámek|mez vzdálenosti|mez úhlu \"<A>\" <F|E|V> [2. plocha] \"<B>\" <F|E|V> [2. plocha] [rovina \"<C>\" F] [min N max N] [obráceně]", en: "assembly mate perpendicular, assembly mate tangent, assembly mate coincident, assembly mate symmetric, assembly mate width, assembly mate path, assembly mate slot, assembly mate hinge, assembly mate lock, assembly mate limit distance, assembly mate limit angle", de: "baugruppe verknüpfung senkrecht, baugruppe verknüpfung tangential, baugruppe verknüpfung koinzident, baugruppe verknüpfung symmetrisch, baugruppe verknüpfung breite, baugruppe verknüpfung pfad, baugruppe verknüpfung langloch, baugruppe verknüpfung scharnier, baugruppe verknüpfung sperren, baugruppe verknüpfung abstandsgrenze, baugruppe verknüpfung winkelgrenze", desc: tr("pokročilé vazby jako v panelu sestavy: entita = F12 (plocha), E5 (hrana), V3 (vrchol) nebo pravidlo (+Z, válcová Ø8, koule, kružnice Ø40); Šířka a Závěs berou dvě plochy na straně, Drážka dva konce; meze min / max") },
   { cmd: "sestava vazba ozubení|hřeben|šroub|vačka|kardan \"<A>\" [plocha] \"<B>\" [plocha] [poměr N | zuby z1 z2 | stoupání P | dráha mm/ot | modul m zuby z] [obráceně|levý|vnitřní]", en: "assembly mate gear, assembly mate rack, assembly mate screw, assembly mate cam, assembly mate universal", de: "baugruppe verknüpfung zahnrad, baugruppe verknüpfung zahnstange, baugruppe verknüpfung schraube, baugruppe verknüpfung nocken, baugruppe verknüpfung kardangelenk", desc: tr("mechanické vazby: vztah stupňů volnosti (otáčení A ↔ otáčení / posuv B); bez plochy se vezme osa z vazby Závěs / Souosost komponenty nebo největší válec, bez hodnoty poměr poloměrů / stoupání ISO / 2π·r") },
-  { cmd: "pohyb motor rotační|lineární \"<komponenta>\"|vazba <N> <od>..<do> | [od <A>] zdvih <Δ> [krok S | kroky N] [čas T] [ot/min R | rychlost V] [kolize] [stopa \"<X>\" [bod x y z]] · pohyb [stav] · pohyb spustit|přehrát|zastavit|krok N|export csv|png|webm|smazat", en: "motion motor rotary, motion motor linear, motion motor … stroke, motion status, motion run, motion play, motion stop, motion step, motion export", de: "bewegung antrieb dreh, bewegung antrieb linear, bewegung antrieb … hub, bewegung status, bewegung starten, bewegung abspielen, bewegung stop, bewegung schritt, bewegung export", desc: tr("pohybová studie sestavy: motor na vazbě Závěs / Souosost / Šroub (°) nebo Vzdálenost / Drážka / Dráha (mm), řešič spočítá polohy všech komponent v každém kroku (mechanické vazby, meze), volitelně kolize a stopa bodu; tabulka poloh CSV, přehrání v 3D okně; window.mncad.motion()") },
+  { cmd: "pohyb motor rotační|lineární \"<komponenta>\"|vazba <N> <od>..<do> | [od <A>] zdvih <Δ> [krok S | kroky N] [čas T] [ot/min R | rychlost V] [kolize] [stopa \"<X>\" [bod x y z]] · pohyb [stav] · pohyb spustit|přehrát|zastavit|krok N|export csv|png|webm|smazat", en: "motion motor rotary, motion motor linear, motion motor … stroke, motion status, motion run, motion play, motion stop, motion step, motion export", de: "bewegung antrieb dreh, bewegung antrieb linear, bewegung antrieb … hub, bewegung status, bewegung starten, bewegung abspielen, bewegung stop, bewegung schritt, bewegung export", desc: tr("pohybová studie sestavy: motor na vazbě Závěs / Souosost / Šroub (°) nebo Vzdálenost / Drážka / Dráha (mm), řešič spočítá polohy všech komponent v každém kroku (mechanické vazby, meze), volitelně kolize a stopa bodu; tabulka poloh CSV, přehrání v 3D okně; window.mcad.motion()") },
   { cmd: "pohyb motor … <od>..<do> rychlost V | ot/min R · pohyb motor … [od <A>] zdvih <Δ> [rychlost V] · pohyb motor … [od <A>] rychlost ±V", en: "motion motor … <from>..<to> speed V | rpm R, motion motor … [from <A>] stroke <Δ>, motion motor … [from <A>] speed ±V", de: "bewegung antrieb … <von>..<bis> geschwindigkeit V | u/min R, bewegung antrieb … [von <A>] hub <Δ>, bewegung antrieb … [von <A>] geschwindigkeit ±V", desc: tr("motor pohybové studie – význam zadání: u vazby Vzdálenost (a Drážky s polohou) jsou hodnoty hodnotou vazby, jinak posuv / natočení od výchozí polohy; zdvih Δ = konec o Δ od začátku (bez „od“ od aktuální hodnoty vazby); rozsah nebo zdvih + rychlost = dojede na konec a stojí, doba = zdvih / rychlost (kratší zadaný čas je chyba); jen rychlost = od začátku bez konce. Protokol vždy uvádí začátek → konec, zdvih, směr a dobu; ⚠ motion.start-jump, když začátek neodpovídá aktuální hodnotě. Výsledek studie platí jen pro stav sestavy, pro který vznikl: po změně dílu, polohy, vazby nebo studie stav hlásí motion.stale a pohyb spustit přepočítá") },
   { cmd: "stav → motion=ok|mates-ok|warn|conflict|clash|stale|-; = … motion … m<i>=<průběh>:<začátek>><konec>:<směr> · pohyb motor … od <A> rychlost V", en: "status → motion=…; = … motion … m1=…, motion motor … from <A> speed V", de: "status → motion=…; = … motion … m1=…, bewegung antrieb … von <A> geschwindigkeit V", desc: tr("strojové výstupy pohybové studie: motion=ok jen po kontrole kolizí v krocích bez průniku a bez upozornění k motorům (mates-ok = vazby splněny, kolize nekontrolovány; warn = ⚠ k motorům); na konci řádku motion každý motor jako m1=ranged:57.5>27.15:- (průběh range | back | ranged | open, začátek > konec, směr + / -). Starší zápis A..B rychlost V (dřív jízda od A bez konce) dnes znamená rozsah × rychlost – dřívější význam zapíšete od A rychlost V; uložený nepoužitý konec starého dokumentu hlásí ⚠ motion.end-unused") },
   { cmd: "pohyb kinematika | kvazistatika | dynamika | automaticky · pohyb motor … na mezi stop|chyba · sestava vazba <N> preferovat min|max|ne", en: "motion kinematics | quasistatic | dynamics | auto, motion motor … at limit stop|error, assembly mate N prefer min|max|no", de: "bewegung kinematik | quasistatisch | dynamik | automatisch, bewegung antrieb … an grenze stopp|fehler, baugruppe verknüpfung N bevorzugen min|max|nein", desc: tr("režim a úroveň pohybové studie (vlna 22): kinematika = polohy jen z vazeb (díl volný v mezi zůstává, kde byl – ⚠ motion.undetermined), kvazistatika = v každém kroku rovnováha pružin a kontaktů (meze, Ln pružiny jako doraz) nezávisle na předchozím kroku a směru, dynamika; automaticky = kvazistatika s pružinou na pohyblivém dílu; úroveň v protokolu (Úroveň simulace: …) a na konci řádku motion (level=kin|quasi|dyn). Tvrdé podmínky (ukotvení, vazby, meze, Ln) mají přednost před motorem: motor na mezi stojí (⚠ motion.motor-limit s blokujícími vazbami a odchylkami) nebo s „na mezi chyba“ jsou kroky neplatné a zůstane poslední platná poloha (⚠ motion.invalid); žádný kompromis s ujetím a naklopením. Preferovaná strana meze drží díl u meze, když ho vazby neurčují (nikdy proti pevné vazbě či motoru); statický přepočet při úpravě dá díly volné v mezi do rovnováhy pružin, konflikt nezapíše kompromis (⚠ mate.conflict s nejbližší dosažitelnou hodnotou)") },
@@ -1997,42 +2160,47 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "pohyb panel ukotvit|plovoucí|sbalit|rozbalit|zavřít · pohyb zavřít · pohyb graf [poloha|rychlost|zrychlení|síla|vůle] · pohyb export zrušit · pohyb přejít kolize [N] | minimum", en: "motion panel dock|float|collapse|expand|close, motion close, motion chart [position|velocity|acceleration|force|clearance], motion export cancel, motion goto clash [N] | minimum", de: "bewegung panel andocken|schwebend|einklappen|ausklappen|schließen, bewegung schließen, bewegung diagramm [lage|geschwindigkeit|beschleunigung|kraft|spiel], bewegung export abbrechen, bewegung springe kollision [N] | minimum", desc: tr("panel pohybové studie textem (= tlačítka panelu): ukotvit vpravo / plovoucí, sbalit na lištu, zavřít; graf = hodnoty veličiny v protokolu (min / max s časem, řada hodnot) a graf v panelu; export zrušit = Zrušit běžícího exportu snímků / videa; přejít kolize / minimum = mezipoloha kolize mezi kroky nebo minima vůle (čas, motory, polohy komponent) ve 3D okně; bez aplikace text stejný, okno ℹ ui.no-view") },
   { cmd: "pohyb motor … A..B..C [rychlost V] [pak B čas T | rychlost V] [prodleva T] [klíče t:v …] [okno T0..T1] [fáze \"<název>\"] [navázat] · pohyb fáze \"<název>\" [při vazba N <=|>= v | při motor N >= v | od T s] [zapnout|potlačit vazba N] [kinematika|kvazistatika] · pohyb fáze N upravit|smazat|nahoru|dolů", en: "motion motor … [then] [dwell] [keys] [window] [phase] [append], motion phase \"Clamp\" when mate N <= v enable mate N suppress mate N, motion phase N edit|delete|up|down", de: "bewegung antrieb … [dann] [verweilen] [schlüssel] [fenster] [phase] [anhängen], bewegung phase \"Klemmen\" wenn verknüpfung N <= v aktivieren verknüpfung N unterdrücken verknüpfung N, bewegung phase N bearbeiten|löschen|hoch|runter", desc: tr("jedna pohybová studie s fázemi (vlna 22): úseky a klíčové polohy motoru, časové okno, motor začínající s fází, navázání úseků na motor téže vazby (nahrazení motoru jen s ℹ motion.motor-replaced); fáze v pořadí s podmínkou začátku (čas, hodnota vazby / motoru – okamžik zpřesněný mezi kroky), zapnutím / potlačením vazeb (zapnutá vazba zachytí polohu v tom okamžiku) a režimem; protokol po fázích (kroky, čas, úroveň, nesplněné vazby), ⚠ motion.phase-unreached, strojově phases=N/M") },
   { cmd: "pohyb detail · pohyb stav detail → = … motion … groups=<n>:<osy±Δ>:<kořen> · pohyb motor … → pohání: … nebo ⚠ motion.motor-conflict", en: "motion detail, motion status detail → = … motion … groups=…, motion motor … → drives: … or ⚠ motion.motor-conflict", de: "bewegung detail, bewegung zustand detail → = … motion … groups=…, bewegung antrieb … → treibt: … oder ⚠ motion.motor-conflict", desc: tr("souhrn pohybu po tuhých skupinách (díly se stále stejnou vzájemnou polohou, tolerance místo zaokrouhlení – jedna skupina se nerozpadne): „Horní deska“ + 20 dílů (tuhá skupina): ΔZ −30 mm, stojí N, nesplněné vazby; detail po dílech pohyb detail; strojově groups=21:z-30:Horní%20deska (počet dílů:osy:jméno kořene, mezera = %20). Při zadání motoru řádek pohání (řízený díl + díly spojené zámkem, směr osy) a ⚠ motion.motor-conflict, když jiný motor pohání tentýž stupeň volnosti od stejného okamžiku") },
-  { cmd: "pohyb dynamika [čas T] [krok dt] [gravitace -Z|+Y|vyp] [tlumení c] [odraz e] [snímky N] · pohyb kinematika · pohyb hmotnost \"<komponenta>\" <kg>|auto · pohyb síla|moment vazba <N> <N | N·m>|smazat · pohyb motor … tam a zpět", en: "motion dynamics time … step … gravity … damping … restitution …, motion kinematics, motion mass, motion force mate, motion torque mate, motion motor … there and back", de: "bewegung dynamik zeit … schritt … schwerkraft … dämpfung … stoßzahl …, bewegung kinematik, bewegung masse, bewegung kraft verknüpfung, bewegung moment, bewegung antrieb … hin und zurück", desc: tr("dynamická pohybová studie: síly pružin (s tlumičem), gravitace a zadané síly / momenty hýbou díly po stupních volnosti vazeb, motory pohánějí jako v kinematice; meze vazeb a Ln pružin jsou dorazy s odrazem; hmotnosti z objemu × hustoty (ručně přepsatelné); protokol s největší silou pružiny, dotyky a nárazy na dorazech a kontrolou energie, CSV s polohou / rychlostí / zrychlením, graf v panelu; window.mncad.motion({ mode: \"dynamic\" })") },
-  { cmd: "pohyb pohled uložit \"<název>\" [kamera přední|horní|…] [směr dx dy dz] [cíl x y z] [výška H] [řez X|Y|Z <poloha> [obráceně] | řez normála nx ny nz | bez řezu] · pohyb pohled \"<název>\"|N|okno · pohyb pohled smazat N · pohyb pohledy · pohyb video [rychlost 0,5 | 0,25×] [fps 30] [délka 5] [pohled \"<A>\" \"<B>\" | pohledy vše] [anotace vyp] · pohyb export webm|png [volby videa] [kroky] · pohyb anotace zap|vyp", en: "motion view save … section … camera …, motion view, motion views, motion video speed … fps … length …, motion export webm speed …, motion annotations on|off", de: "bewegung ansicht speichern … schnitt … kamera …, bewegung ansicht, bewegung ansichten, bewegung video geschwindigkeit … fps … länge …, bewegung export webm …, bewegung anmerkungen ein|aus", desc: tr("pracovní prostředí pohybové studie: uložené pohledy (kamera + rovina řezu) jsou součástí studie a použijí se při přehrávání i exportu; video a snímky PNG s pevným časováním – délka videa = délka studie / rychlost (± 1 snímek), FPS a ruční délka zvlášť, protokol uvádí délku videa a poměr ke studii; víc pohledů = synchronní dlaždice vedle sebe; anotace polohy (čas, krok, motory, vůle z kontroly vůle) v okně i v obrázku; v CLI ✗ host.app-only s časovým plánem; window.mncad.motion().video") },
-  { cmd: "sestava komponenta \"<X>\" [v x y z] [otočení rx ry rz] [posun dx dy dz] [pootočit X 90] [ukotvit|uvolnit] [skrýt|zobrazit] [barva #hex] [název \"…\"] [číslo \"…\"] [skupina \"…\"] [materiál …] [přezdívka \"…\"] · sestava odebrat|duplikovat|izolovat|skrýt|zobrazit|ukotvit|uvolnit \"<X>\" · sestava zobrazit vše", en: "assembly component, assembly remove, assembly duplicate, assembly isolate, assembly show all", de: "baugruppe komponente, baugruppe entfernen, baugruppe duplizieren, baugruppe isolieren, baugruppe alle einblenden", desc: tr("vlastnosti komponenty jako v panelu (poloha, natočení, ukotvení, viditelnost, popis, materiál do kusovníku); komponenta = název, pořadí #3 nebo přezdívka (vložit … jako \"K48\", sestava komponenta #3 přezdívka \"K48\"; EN alias, DE als); po přesunu se vazby přepočítají; kusovník sčítá komponenty podle zdroje (dílu) – přejmenování instance řádek nerozdělí") },
+  { cmd: "pohyb dynamika [čas T] [krok dt] [gravitace -Z|+Y|vyp] [tlumení c] [odraz e] [snímky N] [kolize [vyp]] · pohyb kinematika · pohyb hmotnost \"<komponenta>\" <kg>|auto · pohyb síla|moment vazba <N> <N | N·m>|smazat · pohyb motor … tam a zpět", en: "motion dynamics time … step … gravity … damping … restitution … collisions, motion kinematics, motion mass, motion force mate, motion torque mate, motion motor … there and back", de: "bewegung dynamik zeit … schritt … schwerkraft … dämpfung … stoßzahl … kollision, bewegung kinematik, bewegung masse, bewegung kraft verknüpfung, bewegung moment, bewegung antrieb … hin und zurück", desc: tr("dynamická pohybová studie: síly pružin (s tlumičem), gravitace a zadané síly / momenty hýbou díly po stupních volnosti vazeb, motory pohánějí jako v kinematice; meze vazeb a Ln pružin jsou dorazy s odrazem; hmotnosti z objemu × hustoty (ručně přepsatelné); protokol s největší silou pružiny, dotyky a nárazy na dorazech a kontrolou energie, CSV s polohou / rychlostí / zrychlením, graf v panelu; window.mcad.motion({ mode: \"dynamic\" })") },
+  { cmd: "pohyb pohled uložit \"<název>\" [kamera přední|horní|…] [směr dx dy dz] [cíl x y z] [výška H] [řez X|Y|Z <poloha> [obráceně] | řez normála nx ny nz | bez řezu] · pohyb pohled \"<název>\"|N|okno · pohyb pohled smazat N · pohyb pohledy · pohyb video [rychlost 0,5 | 0,25×] [fps 30] [délka 5] [pohled \"<A>\" \"<B>\" | pohledy vše] [anotace vyp] · pohyb export webm|png [volby videa] [kroky] · pohyb anotace zap|vyp", en: "motion view save … section … camera …, motion view, motion views, motion video speed … fps … length …, motion export webm speed …, motion annotations on|off", de: "bewegung ansicht speichern … schnitt … kamera …, bewegung ansicht, bewegung ansichten, bewegung video geschwindigkeit … fps … länge …, bewegung export webm …, bewegung anmerkungen ein|aus", desc: tr("pracovní prostředí pohybové studie: uložené pohledy (kamera + rovina řezu) jsou součástí studie a použijí se při přehrávání i exportu; video a snímky PNG s pevným časováním – délka videa = délka studie / rychlost (± 1 snímek), FPS a ruční délka zvlášť, protokol uvádí délku videa a poměr ke studii; víc pohledů = synchronní dlaždice vedle sebe; anotace polohy (čas, krok, motory, vůle z kontroly vůle) v okně i v obrázku; v CLI ✗ host.app-only s časovým plánem; window.mcad.motion().video") },
+  { cmd: "sestava komponenta \"<X>\" [v x y z] [otočení rx ry rz] [posun dx dy dz] [pootočit X 90] [ukotvit|uvolnit] [skrýt|zobrazit] [řez ano|ne|auto] [barva #hex] [název \"…\"] [číslo \"…\"] [skupina \"…\"] [materiál …] [přezdívka \"…\"] · sestava odebrat|duplikovat|izolovat|skrýt|zobrazit|ukotvit|uvolnit \"<X>\" · sestava zobrazit vše", en: "assembly component, assembly remove, assembly duplicate, assembly isolate, assembly show all", de: "baugruppe komponente, baugruppe entfernen, baugruppe duplizieren, baugruppe isolieren, baugruppe alle einblenden", desc: tr("vlastnosti komponenty jako v panelu (poloha, natočení, ukotvení, viditelnost, popis, materiál do kusovníku); komponenta = název, pořadí #3 nebo přezdívka (vložit … jako \"K48\", sestava komponenta #3 přezdívka \"K48\"; EN alias, DE als); po přesunu se vazby přepočítají; kusovník sčítá komponenty podle zdroje (dílu) – přejmenování instance řádek nerozdělí") },
   { cmd: "sestava pružina \"<P>\" mezi \"<A>\" [plocha] \"<B>\" [plocha] [volná L0] [blok Ln] [tuhost c] [vedená ano|ne] · sestava pružina \"<P>\" odebrat · sestava pružiny", en: "assembly spring … between … free … solid … rate … guided yes|no, assembly springs", de: "baugruppe feder … zwischen … frei … block … steifigkeit … geführt ja|nein, baugruppe federn", desc: tr("pružina mezi dvěma komponentami: díl s prvkem Pružina (normálie pružina …, pružina D stoupání …) nebo trubkou; délka = vzdálenost dosedacích ploch A a B po ose pružiny (bez plochy nejbližší kolmá rovinná plocha obrácená k pružině), mění se při přepočtu vazeb i v pohybové studii; síla F = c·(L0 − L), ✗ pod délkou na doraz Ln (výchozí (závity + 1)·drát), ⚠ nedosedá nad L0; plocha, kterou pružina prochází otvorem, se přeskočí; blok 0 / tuhost 0 = zrušit; export STEP s tvarem v aktuální délce; stejný název = všechny instance") },
-  { cmd: "stav → Pružiny: … – délka odvozená z dosedacích ploch; po načtení ⚠ spring.stale", en: "status → Springs: … length derived from the seat faces; after loading ⚠ spring.stale", de: "status → Federn: … Länge aus den Auflageflächen; nach dem Laden ⚠ spring.stale", desc: tr("délka pružiny v sestavě je odvozená (vlna 22, bod 7): řídí polohy komponent a dosedací plochy, spring.length/offset/seat je jen mezipaměť; po načtení dokumentu (JSON, .mncad, --open, otevřít, aplikace) se délka odvodí z ploch a rozpor s uloženou délkou se ohlásí ⚠ spring.stale (uložená × z ploch) a opraví; stav píše „délka odvozená z dosedacích ploch“, rozpor ⚠ nebo „nezkontrolováno“") },
+  { cmd: "stav → Pružiny: … – délka odvozená z dosedacích ploch; po načtení ℹ spring.stale", en: "status → Springs: … length derived from the seat faces; after loading ℹ spring.stale", de: "status → Federn: … Länge aus den Auflageflächen; nach dem Laden ℹ spring.stale", desc: tr("délka pružiny v sestavě je odvozená (vlna 22, bod 7): řídí polohy komponent a dosedací plochy, spring.length/offset/seat je jen mezipaměť; po načtení dokumentu (JSON, .mcad, --open, otevřít, aplikace) se délka odvodí z ploch a rozpor s uloženou délkou se srovná a řekne jednou ℹ spring.stale (uložená → z ploch); stav píše „délka odvozená z dosedacích ploch“, rozpor ⚠ nebo „nezkontrolováno“") },
   { cmd: "sestava pružina nová [d 2] [De 20] [L0 35] [n 6] [materiál SH] [tuhost c] [blok Ln] mezi \"<A>\" <díra|plocha> \"<B>\" <plocha> [v x y z] [do děr vzoru] [název \"P\"] · sestava pružina \"<P>\" mezi \"<A>\" \"<B>\" do děr vzoru · sestava pružina nápověda", en: "assembly spring new … between … all holes, assembly spring … pattern, assembly spring help", de: "baugruppe feder neu … zwischen … alle bohrungen, baugruppe feder hilfe", desc: tr("nová pružina z tabulky mezi díly (Sestava › Pružina mezi díly): osa z díry / kapsy nebo roviny, změřená vzdálenost dosedacích ploch, rozměry předvyplněné podle díry (De s vůlí, d ≈ De/10, L0 = 1,15 × vzdálenost), tuhost R = G·d⁴/(8·D³·n) a Ln = (n + 2)·d podle EN 13906-1, kontrola nejmenší pracovní délky Ln + Sa, napětí τ vůči τzul = 0,5·Rm (statická kontrola EN 13906-1, korigované τk = k·τ jako přísnější rada) a vzpěru (v díře vedená; ✗ L0 ≤ Ln); komponenta se zámkem k A a definicí pružiny; do děr vzoru = do všech děr stejného Ø a osy (i kopie existující pružiny); nápověda = přehled příkazů") },
   { cmd: "sestava pole \"<X>\" N rozteč P [směr X|dx dy dz] · sestava pole \"<X>\" kruhové N [úhel 360] [osa Z|dx dy dz] [v cx cy cz] · sestava zrcadlit \"<X>\" XY|XZ|YZ [odsazení N] [tvar|poloha]", en: "assembly pattern, assembly mirror … [geometry]", de: "baugruppe muster, baugruppe spiegeln … [geometrisch]", desc: tr("pole komponenty (kopie „X (2)“…) a zrcadlení komponenty: „tvar“ = zrcadlový díl (přesný zrcadlový obraz, Q-U07), bez volby jen poloha a natočení; protokol vypíše rozsah kopie") },
   { cmd: "sestava odvozený díl [jako \"<Název>\"] [oddělené] · sestava odvozený obnovit", en: "assembly derived part [as \"Name\"] [separate] · assembly derived refresh", de: "baugruppe abgeleitet teil [als \"Name\"] [getrennt] · baugruppe abgeleitet aktualisieren", desc: tr("svařenec / odvozený díl ze sestavy (GUI-B09): nový díl v záložce s komponentami na svých místech, sloučenými do jednoho tělesa (oddělené = více objemů); vazba na sestavu – v odvozeném dílu „sestava odvozený obnovit“ převezme změněnou sestavu") },
+  { cmd: "sestava stejné díly [sjednotit]", en: "assembly same parts [unify]", de: "baugruppe gleiche teile [vereinheitlichen]", desc: tr("stejný díl ve více polohách (N22-09): najde díly totožné po otočení, zrcadlové vypíše zvlášť; sjednotit = jeden díl v místní orientaci, jeden řádek kusovníku a jeden výkres, polohy v sestavě beze změny") },
   { cmd: "sestava svar \"<A>\" \"<B>\" [hrana E7|plocha F3|vrchol V2] [koutový|I|V|Y|X|½V|½Y|K|U|2U|J|2J|lemový|děrový|bodový] [a5|z7|s8|Ø6] [délka N] [rozteč N] [počet N] [úhel N] [mezera N] [otupení N] [podložka] [kolem] [montážní] [druhá strana] [oboustranně] [metoda 135] [poznámka \"…\"] [název \"…\"] · sestava svar N <volby>|smazat · sestava svary", en: "assembly weld \"A\" \"B\" [edge E7] [fillet|V|…] [a5] [length N] [all around] [field] [process 135] · assembly weld N <options>|delete · assembly welds", de: "baugruppe naht \"A\" \"B\" [kante E7] [kehlnaht|V|…] [a5] [länge N] [ringsum] [baustelle] [prozess 135] · baugruppe naht N <optionen>|löschen · baugruppe nähte", desc: tr("značka svaru ISO 2553 mezi dvěma dotýkajícími se komponentami (U12): dotyk ověří jádro (≤ 3 mm), hrana spoje komponenty A musí ležet u B; výkres sestavy značku nakreslí šipkou ke spoji; v aplikaci tlačítko Značka svaru (karta Sestava)") },
   { cmd: "sestava šroub \"<X>\" <plocha díry> [matice] [bez podložky] [obráceně]", en: "assembly bolt", de: "baugruppe schraube", desc: tr("šroubový spoj do válcové plochy díry (F12 nebo Ø9): šroub ISO 4762 podle průměru díry, délka podle sevřené tloušťky, podložka (výchozí) a matice, vazba Souosost; hlava nahoře, „obráceně“ = na druhém konci díry") },
-  { cmd: "sestava podsestava \"<A>\" \"<B>\" … [jako \"název\"] · sestava rozpustit \"<P>\" · sestava upravit \"<X>\" … sestava hotovo · sestava otevřít \"<X>\"", en: "assembly subassembly, assembly dissolve, assembly edit, assembly done, assembly open", de: "baugruppe unterbaugruppe, baugruppe auflösen, baugruppe bearbeiten, baugruppe fertig, baugruppe öffnen", desc: tr("podsestavy (vazby se převedou), úprava dílu v kontextu sestavy – příkazy mezi upravit a hotovo pracují s dílem a změna se propíše do všech stejných komponent; otevřít = kopie v nové záložce") },
-  { cmd: "sestava komponenta \"<X>\" druh vyráběný|normálie|nakupovaný|auto [katalog \"…\"] [výrobce \"…\"] [rozměr \"…\"] [třída \"…\"] · druh nakupovaný [katalog \"…\"] [výrobce \"…\"] (v dílu)", en: "assembly component … kind make|standard|buy|auto catalog vendor size class · supply buy catalog … (part)", de: "baugruppe komponente … art fertigung|norm|kauf|auto katalog hersteller größe klasse · beschaffung kauf katalog … (Teil)", desc: tr("druh položky kusovníku: vyráběný díl (výkres, číslo, označení materiálu), normálie (norma, rozměr, pevnostní třída) nebo nakupovaný díl (katalogové číslo, výrobce); výchozí: normálie z knihovny = normálie, importovaný STEP bez prvků = nakupovaný, vlastní díl = vyráběný; kusovník je v oddílech podle druhu a výkresy se přibalují jen u vyráběných dílů") },
-  { cmd: "sestava obnovit \"<X>\" [\"<Y>\" …] | vše [údaje]", en: "assembly refresh \"X\" | all [props]", de: "baugruppe aktualisieren \"X\" | alle [daten]", desc: tr("komponenta je kopie dílu: převezme díl ze záložky (geometrie, číslo, materiál, druh, výkresy), poloha, vazby a přezdívka zůstanou; „údaje“ = jen číslo, materiál a druh; kusovník, list sestavy a stav hlásí ⚠ asm.stale-copy, dokud je kopie starší než díl") },
-  { cmd: "kusovník [strukturovaně] [csv]", en: "bom", de: "stückliste", desc: tr("kusovník otevřené sestavy jako tabulka do protokolu (poz., název, číslo / norma, ks, materiál, hmotnost); strukturovaně = podsestavy s díly; také window.mncad.bom()") },
+  { cmd: "sestava podsestava \"<A>\" \"<B>\" … [jako \"název\"] · sestava rozpustit \"<P>\" · sestava upravit \"<X>\" … sestava hotovo · sestava otevřít \"<X>\"", en: "assembly subassembly, assembly dissolve, assembly edit, assembly done, assembly open", de: "baugruppe unterbaugruppe, baugruppe auflösen, baugruppe bearbeiten, baugruppe fertig, baugruppe öffnen", desc: tr("podsestavy (vazby se převedou), úprava dílu v kontextu sestavy – příkazy mezi upravit a hotovo pracují s dílem a změna se propíše do všech stejných komponent; otevřít = vlastní karta propojená se sestavou, změny pak převezme sestava obnovit vše") },
+  { cmd: "sestava komponenta \"<X>\" druh vyráběný|normálie|nakupovaný|auto [katalog \"…\"] [výrobce \"…\"] [rozměr \"…\"] [třída \"…\"] [revize \"…\"] [odkaz \"…\"] · druh nakupovaný [katalog \"…\"] [výrobce \"…\"] [revize \"…\"] [odkaz \"…\"] (v dílu)", en: "assembly component … kind make|standard|buy|auto catalog vendor size class · supply buy catalog … (part)", de: "baugruppe komponente … art fertigung|norm|kauf|auto katalog hersteller größe klasse · beschaffung kauf katalog … (Teil)", desc: tr("druh položky kusovníku: vyráběný díl (výkres, číslo, označení materiálu), normálie (norma, rozměr, pevnostní třída) nebo nakupovaný díl (katalogové číslo, výrobce); výchozí: normálie z knihovny = normálie, importovaný STEP bez prvků = nakupovaný, vlastní díl = vyráběný; kusovník je v oddílech podle druhu a výkresy se přibalují jen u vyráběných dílů") },
+  { cmd: "sestava obnovit \"<X>\" [\"<Y>\" …] | vše [údaje] · sestava obnovit samo ano|ne", en: "assembly refresh \"X\" | all [props] | auto yes|no", de: "baugruppe aktualisieren \"X\" | alle [daten] | automatisch ja|nein", desc: tr("komponenta je kopie dílu: převezme díl ze záložky (geometrie, číslo, materiál, druh, výkresy), poloha, vazby a přezdívka zůstanou; „údaje“ = jen číslo, materiál a druh; kusovník, list sestavy a stav hlásí ⚠ asm.stale-copy, dokud je kopie starší než díl") },
+  { cmd: "kusovník [strukturovaně] [csv]", en: "bom", de: "stückliste", desc: tr("kusovník otevřené sestavy jako tabulka do protokolu (poz., název, číslo / norma, ks, materiál, hmotnost); strukturovaně = podsestavy s díly; také window.mcad.bom()") },
   { cmd: "rám formy [šířka délka] [deska-a N] [deska-b N] [upínací N] [opěrná N] [rozpěrky N] [šířka-rozpěrek N] [vyhazovací N] [kotevní N] [sloupky Ø] [dutina X Y H | bez dutiny] [materiál …]", en: "moldbase", de: "formaufbau", desc: tr("rám vstřikovací formy jako průvodce (výchozí 296 × 346 mm) – nová záložka se sestavou desek, vedení, šroubů a vyhazovačů") },
-  { cmd: "záložky · záložka \"název\"|N · zavřít záložku [\"název\"|N]", en: "tabs, tab, close tab", de: "registerkarten, registerkarte, registerkarte schließen", desc: tr("otevřené dokumenty: výpis, přepnutí (další příkazy pracují s vybranou záložkou), zavření; také window.mncad.tabs(), activateTab(), closeTab()") },
-  { cmd: "2d <příkaz 2D výkresu> · 2d nový [název] [mm] · 2d čára 0,0 100,0 @0,50 · 2d hladina nová OSY barva 1 · 2d stav", en: "2d, draft", de: "2d, zeichnen", desc: tr("2D výkres (jako AutoCAD): kreslení, hladiny, typy čar, vlastnosti, výběr, dotazy, export DXF / DWG – stejné příkazy jako příkazový řádek 2D výkresu; také window.mncad.draft()") },
+  { cmd: "záložky · záložka \"název\"|N · zavřít záložku [\"název\"|N]", en: "tabs, tab, close tab", de: "registerkarten, registerkarte, registerkarte schließen", desc: tr("otevřené dokumenty: výpis, přepnutí (další příkazy pracují s vybranou záložkou), zavření; také window.mcad.tabs(), activateTab(), closeTab()") },
+  { cmd: "2d účel [skica|schéma|předloha|jiné \"<důvod>\" | zrušit]", en: "2d purpose [sketch|schematic|reference|other \"<why>\" | clear]", de: "2d zweck [skizze|schema|vorlage|andere \"<Grund>\" | entfernen]", desc: tr("ručně kreslený list, který není výkresem modelu (MG27-13): účel se vytiskne na okraj listu a nahlásí se; výkres dílu nebo sestavy dělá výkres auto") },
+  { cmd: "2d zdroj [\"<díl nebo sestava>\" | potvrdit | zrušit]", en: "2d source [\"<part or assembly>\" | confirm | clear]", de: "2d quelle [\"<Teil oder Baugruppe>\" | bestätigen | entfernen]", desc: tr("zdrojový model samostatného 2D listu (N20-10): list si pamatuje revizi modelu; po změně modelu 2d stav, tisk a export hlásí ⚠ draft.outdated s oběma revizemi, list se sám nemění; potvrdit = zkontrolováno podle nynějšího modelu") },
+  { cmd: "2d <příkaz 2D výkresu> · 2d nový [název] [mm] · 2d čára 0,0 100,0 @0,50 · 2d hladina nová OSY barva 1 · 2d stav", en: "2d, draft", de: "2d, zeichnen", desc: tr("2D výkres (jako AutoCAD): kreslení, hladiny, typy čar, vlastnosti, výběr, dotazy, export DXF / DWG – stejné příkazy jako příkazový řádek 2D výkresu; také window.mcad.draft()") },
   ...OUT_COMMANDS,
   ...REFERENCE_COMMANDS,
   ...HANDOVER_COMMANDS,
   ...CHECK_COMMANDS,
-  { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mncad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
-  { cmd: "nahlásit \"popis\" · nahlásit vyp|zap|stav", en: "issue \"…\" / issue off|on|status", de: "melden \"…\" / melden aus|an|status", desc: tr("zádrhel při obsluze odešle MNCAD jako hlášení se stavem relace (text beze změny, bez tajemství a kontaktů); vyp / zap / stav řídí automatické hlášení každého ✗, ⚠, STOP a pádu – totéž nastavení hlášení vyp, v CLI --no-report nebo MNCAD_REPORT=0") },
+  ...DFM_COMMANDS,
+  { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mcad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
+  { cmd: "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše|počítač]", en: "cache [status] / cache save cloud [days 10] / cache save local / cache link / cache delete [all|local]", de: "zwischenspeicher [status] / zwischenspeicher speichern cloud [tage 10] / zwischenspeicher speichern lokal / zwischenspeicher link / zwischenspeicher löschen [alle|lokal]", desc: tr("rychlé znovuotevření velké sestavy: uloží zašifrované zobrazení dílů (bez názvů a původního souboru) do cloudu na 1–30 dní nebo jen do počítače; odkaz otevře sestavu na jiném zařízení; v okně se na cloud nejdřív zeptá, v CLI jen s --cloud") },
+  { cmd: "nahlásit \"popis\" · nahlásit stav", en: "issue \"…\" / issue status", de: "melden \"…\" / melden status", desc: tr("zádrhel při obsluze odešle MCAD jako hlášení se stavem relace (text beze změny, bez tajemství a kontaktů); stav vypíše odesláno a ve frontě; každé ✗, ⚠, STOP a pád hlásí MCAD sám a vypnout to nejde") },
 ];
 
-/** JavaScript API v prohlížeči (`window.mncad`) – pro automatizaci a agenty, kteří umí spustit skript. */
+/** JavaScript API v prohlížeči (`window.mcad`) – pro automatizaci a agenty, kteří umí spustit skript. */
 /**
- * `window.mncad.motion({...})` – nastavení studie objektem (vlna 21, cad/asm-agent-dyn.ts motionApiLines): `mode: "dynamic"` zapne
+ * `window.mcad.motion({...})` – nastavení studie objektem (vlna 21, cad/asm-agent-dyn.ts motionApiLines): `mode: "dynamic"` zapne
  * dynamiku (`duration` s, `dt` s, `gravity` "-Z" | [x,y,z] | "off", `damping` N·s/mm, `restitution` 0–1, `frames`), hmotnosti
  * komponent `masses` {název: kg | null = z objemu}, síly / momenty na vazbách `forces` / `torques` [{mate: číslo | název, value}],
  * `run` = další příkaz „pohyb …“ (např. 'motor lineární vazba "LIS" 60..30 tam a zpět').
  */
 export type MotionApiOpts = { mode?: "dynamic" | "kinematic"; duration?: number; dt?: number; gravity?: Vec3 | "off" | null | string; damping?: number; restitution?: number; frames?: number; masses?: Record<string, number | null>; forces?: { mate: string | number; value: number | null }[]; torques?: { mate: string | number; value: number | null }[]; run?: string };
-/** výsledek dynamiky v `window.mncad.motion`: tělesa (hmotnost), největší síla pružiny, dotyky na dorazech, energie */
+/** výsledek dynamiky v `window.mcad.motion`: tělesa (hmotnost), největší síla pružiny, dotyky na dorazech, energie */
 export type MotionApiDynamic = { bodies: { name: string; mass: number; source: string }[]; springMax: { name: string; force: number; t: number } | null; contacts: { label: string; bound: string; limit: number; intervals: [number, number][]; impacts: { t: number; v: number }[] }[]; energy: { e0: number; end: number; drift: number | null; damping: number; contacts: number } };
-export type MncadApi = MncadApiExt & MncadOutApi & {
+export type McadApi = McadApiExt & McadOutApi & {
   version: number;
   /** jazyk rozhraní (cs / en / de) – podle adresy /cad, /en/cad, /de/cad */
   lang: "cs" | "en" | "de";
@@ -2051,11 +2219,11 @@ export type MncadApi = MncadApiExt & MncadOutApi & {
   commands: () => string[];
   /**
    * provede textové příkazy nebo JSON; vrátí protokol + stav dokumentu (výchozí text konzole); `protocol: "short"` = stručný
-   * protokol MNCAD/1 jako `mncad run` (řádky D, F, Σ; `budget` B, `notes` = i ℹ), `"full"` = plný protokol, `"json"` = RunReport;
+   * protokol MCAD/1 jako `mcad run` (řádky D, F, Σ; `budget` B, `notes` = i ℹ), `"full"` = plný protokol, `"json"` = RunReport;
    * místo objektu stačí název protokolu (`run(text, "short")`); neznámá volba nebo hodnota = chyba (engine/run-protocol.ts)
    */
   run: (text: string, opts?: RunApiOptions | NonNullable<RunApiOptions["protocol"]>) => Promise<string>;
-  /** kopie otevřeného dokumentu (formát .mncad) */
+  /** kopie otevřeného dokumentu (formát .mcad) */
   getDocument: () => CadDoc;
   /**
    * otevře dokument (objekt nebo JSON text) v nové záložce; `inPlace: true` = nahradí dokument aktivní záložky jako jeden krok
@@ -2120,16 +2288,16 @@ export type MncadApi = MncadApiExt & MncadOutApi & {
   hints: (on?: boolean) => { id: string; kind: "face" | "edge" | "vertex" | "origin" | "point"; index: number; x: number; y: number; title: string }[];
   /** klikne na entitu podle popisku stejnou cestou jako myš (additive = přidat k výběru) */
   clickHint: (id: string, additive?: boolean) => boolean;
-  /** export bez dialogu: STEP, STL, BREP, OBJ, GLB, 3MF, WRL, projekt .mncad nebo skica DXF (`sketch` = název skici, výchozí otevřená / poslední) – vrátí název, MIME, velikost a base64 */
+  /** export bez dialogu: STEP, STL, BREP, OBJ, GLB, 3MF, WRL, projekt .mcad nebo skica DXF (`sketch` = název skici, výchozí otevřená / poslední) – vrátí název, MIME, velikost a base64 */
   exportFile: (
-    format: "step" | "stl" | "brep" | "obj" | "glb" | "3mf" | "wrl" | "mncad" | "dxf",
+    format: "step" | "stl" | "brep" | "obj" | "glb" | "3mf" | "wrl" | "mcad" | "dxf",
     opts?: { sketch?: string },
   ) => Promise<{
     name: string;
     mime: string;
     bytes: number;
     base64: string;
-    /** .mncad bez dat některých importů (nejsou v paměti) */ warning?: string;
+    /** .mcad bez dat některých importů (nejsou v paměti) */ warning?: string;
     /** revize modelu souboru (`r·a1b2c3`) – vlna 22, bod 12 */ modelRev?: string;
     /** kontrola STEP / BREP zpětným načtením (jako textové `export step`) */ check?: { ok: boolean; text: string };
     /** úloha exportu (id, stav, fáze s časy) – vlna 22, bod 22h; zrušení `cancelRun(job.id)` */ job?: RunSnapshot;
@@ -2146,7 +2314,9 @@ export type MncadApi = MncadApiExt & MncadOutApi & {
 };
 declare global {
   interface Window {
-    mncad?: MncadApi;
+    mcad?: McadApi;
+    /** jméno před přejmenováním programu – totéž API */
+    mncad?: McadApi;
   }
 }
 

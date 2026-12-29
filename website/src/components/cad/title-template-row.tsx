@@ -3,7 +3,7 @@
 /**
  * Pojmenované šablony hlavičky v panelu razítka (vlna 22, bod 22j): výběr šablony (dokument + Nastavení) a „Použít“,
  * „Uložit jako šablonu hlavičky“ (název, volitelně výchozí pro nové listy). Stejný model jako text `výkres hlavička …`
- * (cad/title-templates.ts): šablona se uloží do Nastavení i do dokumentu (jde do .mncad, sdílení a skriptu).
+ * (cad/title-templates.ts): šablona se uloží do Nastavení i do dokumentu (jde do .mcad, sdílení a skriptu).
  */
 import { useState } from "react";
 import type { DrawingMeta } from "@/cad/drawing";

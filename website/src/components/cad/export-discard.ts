@@ -13,6 +13,7 @@
  */
 import { tr } from "@/cad/i18n";
 import type { ExportTarget } from "./export-run";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 export type DiscardOutcome = "none" | "removed" | "kept-existing" | "left-empty" | "unknown";
 
@@ -34,7 +35,8 @@ export async function discardEmptyTarget(t: ExportTarget | null): Promise<Discar
   try {
     await h.remove();
     return "removed";
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "export-discard.discardEmptyTarget");
     return "left-empty";
   }
 }

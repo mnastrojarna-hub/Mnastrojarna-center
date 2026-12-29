@@ -1,6 +1,6 @@
 /**
  * Dynamika pohybové studie textem (čistý parser – provedení cad/asm-agent-dyn.ts, výpočet cad/motion-dynamic.ts):
- * - `pohyb dynamika [čas T] [krok dt] [gravitace -Z|+Y|vyp] [tlumení c] [odraz e] [snímky N]` – zapne dynamiku a spočítá ji,
+ * - `pohyb dynamika [čas T] [krok dt] [gravitace -Z|+Y|vyp] [tlumení c] [odraz e] [snímky N] [kolize [vyp]]` – zapne dynamiku a spočítá ji,
  * - `pohyb kinematika` – zpět na kinematickou studii (nastavení dynamiky zůstává),
  * - `pohyb hmotnost "<komponenta>" <kg>|auto` – ruční hmotnost (auto = z objemu × hustoty),
  * - `pohyb síla vazba <N|"název"> <N>|smazat`, `pohyb moment vazba <N> <N·m>|smazat` – síla / moment na vazbě,
@@ -13,7 +13,7 @@ import { tr } from "./i18n";
 import type { Vec3 } from "./types";
 
 export type DynCmd =
-  | { k: "on"; duration?: number; dt?: number; gravity?: Vec3 | null; damping?: number; restitution?: number; frames?: number }
+  | { k: "on"; duration?: number; dt?: number; gravity?: Vec3 | null; damping?: number; restitution?: number; frames?: number; /** kontrola kolizí ve snímcích (vlna 27 – stejná volba jako `pohyb kroky … kolize`) */ collisions?: boolean }
   | { k: "off" }
   | { k: "mass"; comp: string; kg: number | null }
   | { k: "load"; kind: "force" | "torque"; mate: string; value: number | null };
@@ -31,6 +31,8 @@ const K = {
   damping: W("tlumení", "tlumeni", "tlumič", "damping", "dämpfung", "daempfung"),
   rest: W("odraz", "restituce", "restitution", "bounce", "stoß", "stoss", "stoßzahl", "stosszahl"),
   frames: W("snímky", "snimky", "snímků", "frames", "bilder"),
+  clash: W("kolize", "kolizí", "collisions", "collision", "interference", "kollision", "kollisionen"),
+  on: W("zap", "zapnout", "ano", "on", "yes", "an", "ein", "ja"),
   off: W("vyp", "vypnout", "ne", "off", "no", "none", "aus", "keine"),
   auto: W("auto", "automaticky", "objem", "volume", "automatisch"),
   del: W("smazat", "zrušit", "odebrat", "delete", "remove", "clear", "löschen", "loeschen", "entfernen"),
@@ -39,7 +41,7 @@ const K = {
 };
 
 export const DYN_USE = () =>
-  tr("pohyb dynamika [čas T] [krok dt] [gravitace -Z|vyp] [tlumení c] [odraz e] · pohyb kinematika · pohyb hmotnost \"<komponenta>\" <kg>|auto · pohyb síla vazba <N> <N>|smazat · pohyb moment vazba <N> <N·m>|smazat");
+  tr("pohyb dynamika [čas T] [krok dt] [gravitace -Z|vyp] [tlumení c] [odraz e] [snímky N] [kolize [vyp]] · pohyb kinematika · pohyb hmotnost \"<komponenta>\" <kg>|auto · pohyb síla vazba <N> <N>|smazat · pohyb moment vazba <N> <N·m>|smazat");
 
 /** směr gravitace: „-Z“, „+y“, „z“, „−Z“, tři čísla, nebo vyp */
 function gravityArg(c: AsmCursor): Vec3 | null {
@@ -98,6 +100,10 @@ export function parseDynText(c: AsmCursor): DynCmd | null {
         c.i++;
         o.frames = Math.round(c.num(tr("snímky")));
         if (!(o.frames >= 10 && o.frames <= 5000)) throw new Error(tr("snímky: 10 až 5000"));
+      } else if (c.is(K.clash)) {
+        c.i++;
+        o.collisions = !c.is(K.off);
+        if (c.is(K.off) || c.is(K.on)) c.i++;
       } else throw new Error(tr("pohyb dynamika: neznámá volba „{0}“ – {1}", c.peek()!.t, DYN_USE()));
     }
     return o;

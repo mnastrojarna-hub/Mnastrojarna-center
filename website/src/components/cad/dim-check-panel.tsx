@@ -5,6 +5,7 @@
  * pomocná (nástrojová) tělesa šedě, funkční prvky a jejich tolerance, přetolerování (ℹ). Nikdy „všech N“ – panel říká, co
  * zkontroloval, co chybí a co se nekontroluje.
  */
+import { guiAdvice } from "@/cad/gui-advice"; // vlna 26 (AU26-07): tlačítko místo textového příkazu
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { isMissing, itemText, markLabel, type DimReq } from "@/cad/dim-complete";
@@ -46,11 +47,13 @@ type Props = {
   onAux?: (aux: AuxViewOpt[]) => void;
   /** kolo 16 (drwm, GUI16-01): překryv na listu (`overlapNote`) – panel pak neříká „Co chybí: nic“ */
   overlap?: string | null;
+  /** MG27-12: přehledový list sestavy (`výkres přehled`) – bez výkresů dílů, s větou v patičce */
+  onOverview?: (on: boolean) => void;
 };
 
 const MARK: Record<DimReq["status"], string> = { ok: "✓", partial: "◐", missing: "✗", unchecked: "–" };
 
-export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash, children, onFocus, focusId, onRefind, onAux, overlap }: Props) {
+export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash, children, onFocus, focusId, onRefind, onAux, overlap, onOverview }: Props) {
   const r = useMemo(() => (out ? sheetDimCheck(doc, out, ann, opts) : null), [doc, out, ann, opts]);
   // položky, které doplnit nešly – u každé důvod (Q-X6); drží se do další akce
   const [failed, setFailed] = useState<{ id: string; label: string; why: string }[]>([]);
@@ -86,6 +89,15 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash,
           </>
         ) : (
           <p>{tr("List sestavy – rozměry dílů se kontrolují na výkresech dílů.")}</p>
+        )}
+        {onOverview && (
+          <label className="mt-1.5 flex min-h-[28px] cursor-pointer items-start gap-2 rounded border border-ink-700/10 bg-white/70 px-2 py-1.5">
+            <input type="checkbox" data-dim-overview className="mt-0.5 h-4 w-4 accent-brand" checked={!!opts.overview} onChange={(e) => onOverview(e.target.checked)} />
+            <span>
+              <b className="font-semibold">{tr("Přehledový list")}</b>
+              <span className="block text-ink-700/60">{tr("ukazuje celek a nečeká na výkresy dílů; v patičce listu to stojí")}</span>
+            </span>
+          </label>
         )}
         {extraBlock}
         {children}
@@ -131,7 +143,7 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash,
       <span className={cn("w-3 shrink-0 text-center", q.status === "ok" ? "text-emerald-700" : q.status === "unchecked" ? "text-ink-700/40" : "text-brand")}>{MARK[q.status]}</span>
       <span className="min-w-0 flex-1 truncate" title={`${q.label} · ${q.source}${q.why ? ` · ${q.why}` : ""}`}>
         {q.label}
-        {q.why ? <span className="text-ink-700/50"> · {q.why}</span> : null}
+        {q.why ? <span className="text-ink-700/50"> · {guiAdvice(q.why)}</span> : null}
         {q.functional ? <span className={cn("ml-1 rounded px-1 text-[10px]", q.tolState === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>{q.tolState === "ok" ? tr("funkční · tol. {0}", (q.tols ?? []).find((t) => t.trim()) ?? "") : q.tolState === "differs" ? tr("funkční · tol. ≠ {0}", q.tol ?? "") : tr("funkční · bez tolerance")}</span> : null}
       </span>
       {isMissing(q) && onAux && needsHoleAux(q, out.views) ? (
@@ -187,7 +199,7 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash,
           <ul data-dim-failed className="mt-1 space-y-0.5 text-red-700">
             {failed.map((x) => (
               <li key={x.id} data-dim-failed-item={x.id}>
-                {tr("nejde doplnit automaticky: {0} – {1}", x.label, x.why)}
+                {guiAdvice(tr("nejde doplnit automaticky: {0} – {1}", x.label, x.why))}
               </li>
             ))}
           </ul>
@@ -222,9 +234,9 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash,
         </p>
       )}
       <div data-dim-functional-marks className="mt-1">
-        {doc.functional?.length ? (
+        {doc.functional?.some((m) => m.kind !== "condition") ? (
           <p className="text-ink-700/70">
-            {tr("Funkční prvky a základny: {0} · tolerance {1}/{2}", doc.functional.map((m) => markLabel(doc, m)).join(", "), r.tol.ok, r.tol.ok + r.tol.missing.length)}
+            {tr("Funkční prvky a základny: {0} · tolerance {1}/{2}", doc.functional.filter((m) => m.kind !== "condition").map((m) => markLabel(doc, m)).join(", "), r.tol.ok, r.tol.ok + r.tol.missing.length)}
           </p>
         ) : (
           <p className="text-ink-700/55">{tr("Tolerance neověřeny – funkční prvky nejsou vyznačené (pravým tlačítkem na plochu v modelu: Označit jako funkční / základnu; textem funkční F7 H7, základna A F3).")}</p>

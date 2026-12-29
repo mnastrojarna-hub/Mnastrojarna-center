@@ -138,7 +138,7 @@ describe.skipIf(!ENABLED)("Zanést fakturu + Platební plán ↔ lokální Supab
     const env = loadEnv();
     process.env.NEXT_PUBLIC_SUPABASE_URL = env.NEXT_PUBLIC_SUPABASE_URL;
     process.env.SUPABASE_SECRET_KEY = env.SUPABASE_SECRET_KEY;
-    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-strojmetal.json");
+    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-fiktometal.json");
     db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
     const { data: profiles } = await db.from("profiles").select("id, email, full_name, role");
     const by = (email: string) => (profiles ?? []).find((p) => p.email === email)!;
@@ -236,7 +236,7 @@ describe.skipIf(!ENABLED)("Zanést fakturu + Platební plán ↔ lokální Supab
     const body = pdf(`mail-${RUN}`);
     expect((await db.storage.from("documents").upload(path1, body, { contentType: "application/pdf" })).error).toBeNull();
     const { data: em } = await db.from("emails").insert({
-      owner_id: sales.id, direction: "in", subject: `E2E-REC faktura ${RUN}`, from_email: "fakturace@e2e-27999936.cz", category: "faktura",
+      owner_id: sales.id, direction: "in", subject: `E2E-REC faktura ${RUN}`, from_email: "fakturace@e2e-27999936.test", category: "faktura",
       received_at: new Date().toISOString(),
     }).select("id").single();
     emailId = (em as { id: string }).id;

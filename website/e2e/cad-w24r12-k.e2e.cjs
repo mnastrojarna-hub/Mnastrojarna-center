@@ -7,7 +7,7 @@
 //  3. šablonování kruh → obdélník (plochy volného tvaru): panel ukáže ⚠ „plochy volného tvaru … na listu nic neurčuje“;
 //     poznámka „Tvar dle 3D modelu“ ho uzavře.
 // Spuštění: E2E_BASE=http://localhost:3799 node e2e/cad-w24r12-k.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -23,11 +23,11 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3799').replace(/\/$/, ''
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const screenshot = async (name) => {
     try {
       await p.screenshot({ path: S + name + '.png', timeout: 5000 });
@@ -58,7 +58,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3799').replace(/\/$/, ''
   /** karta pásu „Výkres“ a tlačítko „Nový výkres“ myší – výchozí list Chytrých kót */
   const openDefaultSheetByMouse = async () => {
     const tab = await p.evaluate(() => {
-      const row = document.querySelector('[data-ribbon]').previousElementSibling;
+      const row = document.querySelector('[data-pas-karty]');
       const t = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === 'Výkres');
       if (!t) return null;
       const r = t.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height };

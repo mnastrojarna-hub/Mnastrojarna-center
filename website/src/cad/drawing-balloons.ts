@@ -15,11 +15,12 @@
  * Klíče úprav zůstávají `pos:<číslo>` (vlna E, `výkres vygenerované …`).
  */
 import type { Vec2, Vec3 } from "./types";
+import { clockwiseRing, ringDisorder, ringSpots } from "./w26podsestavy/ring-order";
 
 export type BRect = { x: number; y: number; w: number; h: number };
 /** pohled pro pozice: klíč, obdélník geometrie na listu, promítnutí bodu modelu na list, místo pro kóty po stranách */
-export type BView = { key: string; rect: BRect; project: (p: Vec3) => Vec2; pad?: Partial<Record<"l" | "t" | "r" | "b", number>> };
-export type BItem = { pos: number; name?: string; /** obálky výskytů komponenty (svět) – kotva na prvním viditelném */ boxes: [Vec3, Vec3][] };
+export type BView = { key: string; rect: BRect; project: (p: Vec3) => Vec2; pad?: Partial<Record<"l" | "t" | "r" | "b", number>>; /** co je v pohledu vidět (souřadnice listu, N22-08 – w26vykres/owner.ts): pořadí položky na místě, body uvnitř viditelných ploch položky, viditelná plocha [mm²] */ seen?: { at: (q: Vec2) => number; spots: (item: number) => { p: Vec2; d: number }[]; area: (item: number) => number } };
+export type BItem = { pos: number; name?: string; /** obálky výskytů komponenty (svět) – kotva na prvním viditelném */ boxes: [Vec3, Vec3][]; /** podsestava – její pozice drží pohromadě v jednom pohledu */ group?: string };
 export type BalloonMode = "auto" | "moved" | "locked";
 export type PlacedBalloon = {
   id: string;
@@ -36,7 +37,7 @@ export type PlacedBalloon = {
   /** nenašlo se volné místo – leží na nejlepším možném (kontrola překryvů ho započte) */
   lost?: boolean;
 };
-export type BalloonLayout = { placed: PlacedBalloon[]; lost: number; crossings: number; /** pozice s přiřazeným pohledem, který na listu není */ missingView: number[] };
+export type BalloonLayout = { placed: PlacedBalloon[]; lost: number; crossings: number; /** pozice s přiřazeným pohledem, který na listu není */ missingView: number[]; /** pozice, jejichž odkaz vede přes jiný díl nebo pohled (jen s mapou viditelnosti, N22-08) */ through: number[] };
 
 export type BalloonInput = {
   items: BItem[];
@@ -56,16 +57,26 @@ export type BalloonInput = {
   lines?: [Vec2, Vec2][];
   /** krok 3b (přesun na volný slot) – false jen pro testy: poloha pozice před přesunem */
   relocate?: boolean;
+  /**
+   * vlna 26: pohled v řezu – součásti v sobě (čep v pouzdru v desce). Kotva leží tam, kde průmět součásti nezakrývá průmět jiné;
+   * střed obálky pouzdra jinak ukazoval na čep
+   */
+  nested?: boolean;
 };
 
 /** odkaz nesmí vést blíž než toto ke kotvě jiné pozice (kontrola listu hlásí pod 1 mm – drawing-overlaps.ts) [mm] */
 const ANCHOR_GAP = 1.5;
+/** nejvíc pozic, které se řadí podle čísel – víc jich obíhá pohled podle polohy dílů */
+const ORDER_MAX = 12;
+/** odkaz přes cizí součást: raději o tolik mm delší odkaz odjinud (N22-08) */
+const FOREIGN = 40;
 /** vzdálenost bodu c od úsečky ab */
 function segDist(a: Vec2, b: Vec2, c: Vec2): number {
-  const ab = sub(b, a);
-  const L2 = ab[0] * ab[0] + ab[1] * ab[1];
-  const t = L2 > 1e-12 ? Math.max(0, Math.min(1, ((c[0] - a[0]) * ab[0] + (c[1] - a[1]) * ab[1]) / L2)) : 0;
-  return dist([a[0] + ab[0] * t, a[1] + ab[1] * t], c);
+  const x = b[0] - a[0];
+  const y = b[1] - a[1];
+  const L2 = x * x + y * y;
+  const t = L2 > 1e-12 ? Math.max(0, Math.min(1, ((c[0] - a[0]) * x + (c[1] - a[1]) * y) / L2)) : 0;
+  return Math.hypot(a[0] + x * t - c[0], a[1] + y * t - c[1]);
 }
 /** mřížka úseček (čáry kót) pro dotaz „kříží odkaz nějakou čáru“ (buňka 10 mm) */
 class LineIndex {
@@ -95,25 +106,20 @@ class LineIndex {
   }
 }
 
-const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const cross2 = (a: Vec2, b: Vec2) => a[0] * b[1] - a[1] * b[0];
+/** strana bodu c od přímky ab */
+const turnOf = (a: Vec2, b: Vec2, c: Vec2) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 
 /** úsečky ab a cd se protínají (vlastní průnik, společný konec se nepočítá) */
 export function segmentsCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
-  const d1 = cross2(sub(b, a), sub(c, a));
-  const d2 = cross2(sub(b, a), sub(d, a));
-  const d3 = cross2(sub(d, c), sub(a, c));
-  const d4 = cross2(sub(d, c), sub(b, c));
-  return d1 * d2 < -1e-9 && d3 * d4 < -1e-9;
+  // bez dočasných polí: u stovek pozic se volá stomilionkrát (vlna 27, velká sestava)
+  if (!(turnOf(a, b, c) * turnOf(a, b, d) < -1e-9)) return false;
+  return turnOf(c, d, a) * turnOf(c, d, b) < -1e-9;
 }
 
 /** úsečka ab prochází kruhem (střed c, poloměr r) */
 export function segmentHitsCircle(a: Vec2, b: Vec2, c: Vec2, r: number): boolean {
-  const ab = sub(b, a);
-  const L2 = ab[0] * ab[0] + ab[1] * ab[1];
-  const t = L2 > 1e-12 ? Math.max(0, Math.min(1, ((c[0] - a[0]) * ab[0] + (c[1] - a[1]) * ab[1]) / L2)) : 0;
-  return dist([a[0] + ab[0] * t, a[1] + ab[1] * t], c) < r - 1e-6;
+  return segDist(a, b, c) < r - 1e-6;
 }
 
 const rectHit = (a: BRect, b: BRect) => a.x < b.x + b.w - 1e-6 && b.x < a.x + a.w - 1e-6 && a.y < b.y + b.h - 1e-6 && b.y < a.y + a.h - 1e-6;
@@ -216,6 +222,48 @@ export function rangesText(ps: number[]): string {
   return out.join(", ");
 }
 
+/**
+ * Pozice v řadě nad / pod / vedle pohledu v pořadí čísel: kotvy i balónky jdou stejným směrem (odkazy se nekříží), řada má
+ * stálou rozteč a leží na volném místě. null = nevejde se (zůstane běžné rozmístění).
+ */
+function orderedRow(v: BView, items: { it: BItem; a: Vec2[] }[], R: number, free: (p: Vec2) => boolean, hits: (p: Vec2, a: Vec2) => boolean, extra: (p: Vec2, a: Vec2, i: number) => number = () => 0, turned = false): { row: { p: Vec2; a: Vec2 }[]; cost: number } | null {
+  const n = items.length;
+  const step = 2 * R + 2;
+  let best: { row: { p: Vec2; a: Vec2 }[]; cost: number } | null = null;
+  const dirs = turned ? ([1, -1] as const) : ([1] as const); // −1 = čísla zdola nahoru / zprava doleva
+  for (const dir of dirs) for (const side of ["b", "t", "r", "l"] as const)
+    for (let ring = 0; ring < 3; ring++) {
+      const off = Math.max(8, (v.pad?.[side] ?? 0) + 3) + R + ring * step;
+      const k: 0 | 1 = side === "b" || side === "t" ? 0 : 1; // podél které osy řada běží
+      const c = side === "b" ? v.rect.y + v.rect.h + off : side === "t" ? v.rect.y - off : side === "r" ? v.rect.x + v.rect.w + off : v.rect.x - off;
+      const [lo, hi] = k === 0 ? [v.rect.x, v.rect.x + v.rect.w] : [v.rect.y, v.rect.y + v.rect.h];
+      for (const gap of [step, 1.6 * step, 2.4 * step])
+        for (let s = lo - step; s + (n - 1) * gap <= hi + step; s += 4) {
+          const ps = items.map((_, j): Vec2 => ((i) => (k === 0 ? [s + i * gap, c] : [c, s + i * gap]) as Vec2)(dir > 0 ? j : n - 1 - j));
+          if (!ps.every(free)) continue;
+          // kotvy: nejkratší součet odkazů, souřadnice podél řady roste (dynamicky po položkách)
+          let st: { a: Vec2[]; cost: number; at: number }[] = [{ a: [], cost: 0, at: -Infinity }];
+          for (let i = 0; i < n && st.length; i++) {
+            const next: typeof st = [];
+            for (const q of items[i].a) {
+              if (hits(ps[i], q)) continue;
+              const slant = Math.abs(q[k] - ps[i][k]);
+              const prev = st.filter((t) => t.at + ANCHOR_GAP < dir * q[k]).sort((x, y) => x.cost - y.cost)[0];
+              if (prev) next.push({ a: [...prev.a, q], cost: prev.cost + dist(ps[i], q) + slant + extra(ps[i], q, i), at: dir * q[k] });
+            }
+            st = next;
+          }
+          const w = st.sort((x, y) => x.cost - y.cost)[0];
+          if (!w) continue;
+          const row = ps.map((p, i) => ({ p, a: w.a[i] }));
+          const clean = row.every((x, i) => row.every((y, j) => i === j || (!segmentsCross(x.p, x.a, y.p, y.a) && !segmentHitsCircle(x.p, x.a, y.p, R + 0.3) && segDist(x.p, x.a, y.a) >= ANCHOR_GAP)));
+          const cost = w.cost + ring * 10 + (k ? 10 : 0) + (dir < 0 ? 10 : 0);
+          if (clean && (!best || cost < best.cost)) best = { row, cost };
+        }
+    }
+  return best;
+}
+
 /** Rozmístí pozice na listu. */
 export function layoutBalloons(inp: BalloonInput): BalloonLayout {
   const R = inp.R ?? 4;
@@ -227,7 +275,7 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
   for (const v of views) occ.add({ x: v.rect.x - 1, y: v.rect.y - 1, w: v.rect.w + 2, h: v.rect.h + 2 });
   const placed: PlacedBalloon[] = [];
   const box = (p: Vec2): BRect => ({ x: p[0] - R - 0.6, y: p[1] - R - 0.6, w: 2 * R + 1.2, h: 2 * R + 1.2 });
-  const free = (p: Vec2) => inRect(box(p), inp.bounds) && !occ.hit(box(p)) && placed.every((b) => dist([b.x, b.y], p) >= 2 * R + 1);
+  const free = (p: Vec2) => inRect(box(p), inp.bounds) && !occ.hit(box(p)) && placed.every((b) => Math.hypot(b.x - p[0], b.y - p[1]) >= 2 * R + 1);
   const lines = new LineIndex(inp.lines ?? []);
   /**
    * odkaz z `p` ke kotvě `a` nevede přes jiný balónek, balónek v `p` neleží na cizím odkazu; odkaz nevede přes kotvu jiné
@@ -238,6 +286,8 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     placed.every((b) => b === self || (!segmentHitsCircle(p, a, [b.x, b.y], R + 0.3) && !segmentHitsCircle([b.x, b.y], b.a, p, R + 0.3) && (!anchors || (segDist(p, a, b.a) >= ANCHOR_GAP && segDist([b.x, b.y], b.a, a) >= ANCHOR_GAP)) && (b.mode !== "locked" || !segmentsCross(p, a, [b.x, b.y], b.a)))) && !lines.crosses(p, a);
   /** nejdelší rozumný odkaz pohledu: dál od kotvy je pozice nečitelná (kolo 6 – na A3 byl odkaz 243 mm) */
   const maxLead = (v: BView) => Math.max(40, 0.3 * (v.rect.w + v.rect.h));
+  /** odkaz, který se tím vyhne cizímu dílu, smí být o něco delší – u velkých pohledů ne, tam je mez dlouhá už sama (N22-08) */
+  const clearLead = (v: BView) => Math.max(maxLead(v), Math.min(100, 1.4 * maxLead(v)));
   const missingView: number[] = [];
   // klíče úprav (opakovaná pozice → pos:<n>#k jako vlna E)
   const seen = new Map<number, number>();
@@ -248,10 +298,68 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
   });
   const edit = inp.edit ?? {};
   const shown = items.filter((x) => !edit.off?.includes(x.id));
+  const indexOf = new Map(inp.items.map((it, i) => [it, i]));
+  /**
+   * cizí součásti, přes které odkaz z balónku `p` ke kotvě `a` vede (N22-08): počet součástí, u jiného pohledu na trase
+   * pohled jako celek. Bez mapy viditelnosti 0 (rozmístění po obálkách jako dřív).
+   */
+  const foreignIds = (p: Vec2, a: Vec2, it: BItem, v: BView): Set<number | string> => {
+    if (!v.seen) return new Set();
+    const me = indexOf.get(it)!;
+    const L = dist(p, a);
+    const ids = new Set<number | string>();
+    for (let t = R; t < L; t += 0.5) {
+      const q: Vec2 = [p[0] + ((a[0] - p[0]) * t) / L, p[1] + ((a[1] - p[1]) * t) / L];
+      const o = v.seen.at(q);
+      if (o !== -1 && o !== me) ids.add(o);
+      for (const w of views) if (w !== v && q[0] > w.rect.x && q[0] < w.rect.x + w.rect.w && q[1] > w.rect.y && q[1] < w.rect.y + w.rect.h) ids.add(w.key);
+    }
+    return ids;
+  };
+  // tentýž odkaz zkouší řada i kruh pozic v několika kolech (vlna 27)
+  const foreignMemo = new Map<string, number>();
+  const foreign = (p: Vec2, a: Vec2, it: BItem, v: BView): number => {
+    if (!v.seen) return 0;
+    const k = `${v.key}|${indexOf.get(it)}|${p[0]}|${p[1]}|${a[0]}|${a[1]}`;
+    const m = foreignMemo.get(k) ?? foreignIds(p, a, it, v).size;
+    foreignMemo.set(k, m);
+    return m;
+  };
+  const rectOf = (b: [Vec3, Vec3], v: BView): [number, number, number, number] => {
+    const q = [0, 1, 2, 3, 4, 5, 6, 7].map((m) => v.project([b[m & 1][0], b[(m >> 1) & 1][1], b[(m >> 2) & 1][2]]));
+    return [Math.min(...q.map((c) => c[0])), Math.min(...q.map((c) => c[1])), Math.max(...q.map((c) => c[0])), Math.max(...q.map((c) => c[1]))];
+  };
+  // průměty obálek a kotvy se během rozmístění nemění – počítají se jednou na pohled (vlna 27: u 260 pozic šly na ně minuty)
+  const boxRects = new Map<string, [number, number, number, number][][]>();
+  const boxRectsIn = (v: BView) => boxRects.get(v.key) ?? boxRects.set(v.key, inp.items.map((x) => x.boxes.slice(0, 4).map((b) => rectOf(b, v)))).get(v.key)!;
+  const anchorMemo = new Map<string, Map<BItem, Vec2[]>>();
+  const anchorsIn = (it: BItem, v: BView): Vec2[] => {
+    const m = anchorMemo.get(v.key) ?? anchorMemo.set(v.key, new Map()).get(v.key)!;
+    let a = m.get(it);
+    if (!a) m.set(it, (a = findAnchors(it, v)));
+    return a;
+  };
+  const findAnchors = (it: BItem, v: BView): Vec2[] => {
+    // skutečně viditelné plochy součásti; tečka se na ni musí vejít (0,7 mm), jinak nejhlubší bod
+    const sp = v.seen?.spots(indexOf.get(it)!);
+    if (sp?.length) return sp.filter((x, i) => i === 0 || x.d >= 1).map((x) => x.p);
+    const all = anchorsOf(it, v);
+    if (!inp.nested || !it.boxes[0]) return all;
+    const r = rectOf(it.boxes[0], v);
+    const others = boxRectsIn(v).flatMap((l, i) => (inp.items[i] === it ? [] : l));
+    // tenká stěna (pouzdro) je vidět jen u kraje průmětu
+    const edge: Vec2[] = [0.06, 0.94].flatMap((fx) => [0.3, 0.7, 0.5].map((fy): Vec2 => [r[0] + (r[2] - r[0]) * fx, r[1] + (r[3] - r[1]) * fy]));
+    // bod patří nejužší součásti, jejíž průmět ho obsahuje (čep v pouzdru v desce)
+    const wide = (q: number[]) => Math.min(q[2] - q[0], q[3] - q[1]);
+    // (jen v její ose – krajní body obálky stupňovitého čepu leží mimo čep)
+    const mid = (c: Vec2) => Math.abs(c[0] - (r[0] + r[2]) / 2) < 0.01 * (r[2] - r[0]) + 0.01;
+    const own = [...all, ...edge].filter((c) => !others.some((q) => (!mid(c) || wide(q) < wide(r) + 0.3) && c[0] > q[0] - 0.3 && c[0] < q[2] + 0.3 && c[1] > q[1] - 0.3 && c[1] < q[3] + 0.3));
+    return own.length ? own : all;
+  };
   const usedAnchors = new Map<string, Vec2[]>();
   /** kotva v pohledu: střed prvního výskytu; splývá-li s kotvou jiné pozice, bod uvnitř průmětu nejdál od ostatních */
   const anchorPick = (it: BItem, v: BView): Vec2 => {
-    const cands = anchorsOf(it, v);
+    const cands = anchorsIn(it, v);
     const used = usedAnchors.get(v.key) ?? [];
     let best = cands[0] ?? [v.rect.x + v.rect.w / 2, v.rect.y + v.rect.h / 2];
     if (used.some((u) => dist(u, best) < 1.5)) {
@@ -298,7 +406,44 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     });
     return n;
   };
-  const prefsOf = (i: number, it: BItem) =>
+  /** pohledy s mapou viditelnosti: 0 = díl je dobře vidět, 1 = jen kousek, ∞ = schovaný za jinými */
+  const visible = (it: BItem, v: BView): number => {
+    const s = v.seen?.spots(indexOf.get(it)!)[0];
+    return !s ? Infinity : s.d >= 1 ? 0 : 1;
+  };
+  const mapped = views.length > 0 && views.every((v) => v.seen || v.key === "iso");
+  /**
+   * N22-08: rozdělení pozic před kreslením – podsestava drží v jednom pohledu (tam, kde je jejích dílů vidět nejvíc), pohled
+   * dostane nejvýš tolik pozic, kolik se jich vejde do první řady kolem něj; jinak další pohled, kde je díl vidět.
+   */
+  const planned = new Map<BItem, BView>();
+  if (mapped) {
+    const open = shown.map((x) => x.it).filter((it) => !inp.assign?.[String(it.pos)]);
+    const groups = new Map<string, BItem[]>();
+    open.forEach((it) => {
+      const k = it.group ? `g:${it.group}` : "";
+      groups.set(k, [...(groups.get(k) ?? []), it]);
+    });
+    const step = 2 * R + 2;
+    const cap = new Map(views.map((v) => [v.key, Math.floor((1.4 * (v.rect.w + v.rect.h)) / step)]));
+    const load = new Map<string, number>();
+    const put = (it: BItem, v: BView) => (planned.set(it, v), load.set(v.key, (load.get(v.key) ?? 0) + 1));
+    const room = (v: BView) => cap.get(v.key)! - (load.get(v.key) ?? 0);
+    const flat = views.filter((v) => v.seen);
+    for (const [k, list] of [...groups].sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1) || b[1].length - a[1].length)) {
+      const best = k ? flat.map((v, i) => ({ v, i, n: list.filter((it) => visible(it, v) === 0).length })).sort((a, b) => (room(b.v) >= b.n ? 1 : 0) - (room(a.v) >= a.n ? 1 : 0) || b.n - a.n || a.i - b.i)[0]?.v : undefined;
+      for (const it of list) {
+        const c = flat.map((v, i) => ({ v, c: visible(it, v), i })).filter((x) => x.c < Infinity).sort((a, b) => a.c - b.c || (b.v === best ? 1 : 0) - (a.v === best ? 1 : 0) || (room(b.v) > 0 ? 1 : 0) - (room(a.v) > 0 ? 1 : 0) || a.i - b.i);
+        if (c[0]) put(it, c[0].v);
+      }
+    }
+  }
+  const prefsOf = (i: number, it: BItem) => {
+    const v0 = planned.get(it);
+    const rest = views.filter((v) => v !== v0 && v.seen && visible(it, v) < Infinity).sort((a, b) => visible(it, a) - visible(it, b));
+    return v0 ? [v0, ...rest] : prefsByBox(i, it);
+  };
+  const prefsByBox = (i: number, it: BItem) =>
     views
       .map((v, k) => ({ v, k, c: visibleIn(it, v) ? crowd(i, v) : Infinity }))
       .filter((x) => x.c < Infinity)
@@ -335,7 +480,8 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     const a = anchorPick(x.it, v);
     return Math.atan2(a[1] - (v.rect.y + v.rect.h / 2), a[0] - (v.rect.x + v.rect.w / 2));
   };
-  let pending = [...rest].sort((p, q) => views.indexOf(p.prefs[0]) - views.indexOf(q.prefs[0]) || angleIn(p) - angleIn(q));
+  const angles = new Map(rest.map((x) => [x, angleIn(x)]));
+  let pending = [...rest].sort((p, q) => views.indexOf(p.prefs[0]) - views.indexOf(q.prefs[0]) || angles.get(p)! - angles.get(q)!);
   /**
    * kotvy k vyzkoušení: zvolená (střed prvního výskytu, nebo bod nejdál od použitých) a body uvnitř průmětu prvního výskytu,
    * které nesplývají s kotvou jiné pozice a neleží na cizím odkazu – kotva se volí spolu s místem balónku tak, aby odkaz
@@ -345,13 +491,13 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     const first = anchorPick(it, v);
     const used = usedAnchors.get(v.key) ?? [];
     const okA = (c: Vec2) => used.every((u) => dist(u, c) >= ANCHOR_GAP) && placed.every((b) => b.view !== v.key || segDist([b.x, b.y], b.a, c) >= ANCHOR_GAP);
-    const out = [first, ...anchorsOf(it, v).slice(0, 9)].filter((c, i, all) => all.findIndex((d) => dist(c, d) < 1e-6) === i && okA(c));
+    const out = [first, ...anchorsIn(it, v).slice(0, v.seen ? 14 : 9)].filter((c, i, all) => all.findIndex((d) => dist(c, d) < 1e-6) === i && okA(c));
     return out.length ? out : [first];
   };
-  const tryPlace = (x: Rest, lim: number, strict: boolean): boolean => {
+  const tryPlace = (x: Rest, lim: number, strict: boolean, long = false): boolean => {
     for (const v of x.prefs) {
       const cands = strict ? anchorCands(x.it, v) : [anchorPick(x.it, v)];
-      const Lmax = maxLead(v);
+      const Lmax = long ? clearLead(v) : maxLead(v);
       let best: { p: Vec2; a: Vec2; cost: number } | null = null;
       const slots = slotsAll.get(v.key)!.filter((sl) => sl.ring < lim && free(sl.p));
       cands.forEach((a, ai) => {
@@ -361,7 +507,9 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
           const cost = L + sl.ring * 6 + ai * 1.5;
           if (best && cost >= best.cost) continue;
           if (strict && !leaderClear(sl.p, a)) continue;
-          best = { p: sl.p, a, cost };
+          const full = cost + FOREIGN * foreign(sl.p, a, x.it, v);
+          if (best && full >= best.cost) continue;
+          best = { p: sl.p, a, cost: full };
         }
       });
       if (best) {
@@ -376,6 +524,8 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     return false;
   };
   for (let lim = 1; lim <= RINGS && pending.length; lim++) pending = pending.filter((x) => !tryPlace(x, lim, true));
+  // vlna 27 (V26-11): o něco delší čistý odkaz je lepší než krátký přes kótu (`výkres auto` by kvůli němu vzalo větší formát)
+  pending = pending.filter((x) => !tryPlace(x, RINGS, true, true));
   // odkaz bez průchodu balónkem nejde: volné místo i tak (kontrola překryvů ho započte)
   pending = pending.filter((x) => !tryPlace(x, RINGS, false));
   // nikde místo: nejbližší slot v rámu (i přes překážky) – kontrola překryvů listu ho započte
@@ -394,7 +544,7 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     const v = vmap.get(b.view);
     if (!it || !v) return false;
     const others = placed.filter((o) => o !== b && o.view === b.view);
-    for (const c of anchorsOf(it, v).slice(0, 9)) {
+    for (const c of anchorsIn(it, v).slice(0, 9)) {
       if (others.some((o) => dist(o.a, c) < ANCHOR_GAP)) continue;
       if (leaderClear([b.x, b.y], c, b)) {
         b.a = c;
@@ -440,7 +590,14 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
   //     uvnitř průmětu), odkud odkaz nekříží žádný jiný, nevede přes balónek / kotvu / kótu a je kratší. Každý přesun počet
   //     křížení nezvýší a odkaz nezdlouží – výsledek je vždy aspoň tak dobrý jako před tímto krokem.
   const crossesAny = (p: Vec2, a: Vec2, self: PlacedBalloon) => placed.some((o) => o !== self && segmentsCross(p, a, [o.x, o.y], o.a));
-  const freeFor = (p: Vec2, self: PlacedBalloon) => inRect(box(p), inp.bounds) && !occ.hit(box(p)) && placed.every((b) => b === self || dist([b.x, b.y], p) >= 2 * R + 1);
+  // místo proti rámu a překážkám se nemění (jednou na místo), jen ostatní balónky
+  const still = new Map<Vec2, boolean>();
+  const gapR = 2 * R + 1;
+  const freeFor = (p: Vec2, self: PlacedBalloon) => {
+    let ok = still.get(p);
+    if (ok === undefined) still.set(p, (ok = inRect(box(p), inp.bounds) && !occ.hit(box(p))));
+    return ok && placed.every((b) => b === self || Math.hypot(b.x - p[0], b.y - p[1]) >= gapR);
+  };
   for (let pass = 0; pass < (inp.relocate === false ? 0 : 3); pass++) {
     let moved = false;
     for (const b of results) {
@@ -455,18 +612,21 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
       const Lmax = maxLead(v);
       if (!c0 && L0 <= Lmax + 1e-6) continue;
       const others = placed.filter((o) => o !== b && o.view === b.view);
-      const anchors = [b.a, ...anchorsOf(it, v).slice(0, 9)].filter((c, i, all) => all.findIndex((d) => dist(c, d) < 1e-6) === i && (i === 0 || others.every((o) => dist(o.a, c) >= ANCHOR_GAP)));
+      const anchors = [b.a, ...anchorsIn(it, v).slice(0, 9)].filter((c, i, all) => all.findIndex((d) => dist(c, d) < 1e-6) === i && (i === 0 || others.every((o) => dist(o.a, c) >= ANCHOR_GAP)));
       // s křížením: kratší než 2× mez pohledu (jako výměny); bez křížení: jen kratší odkaz. Kandidáti od nejkratšího odkazu,
       // první vyhovující je nejlepší (levné testy první – přepočet listu v okně výkresu nesmí zdržet)
       const bound = (c0 ? Math.max(L0, 2 * Lmax) : L0) - 1e-6;
       const cands: { p: Vec2; a: Vec2; L: number }[] = [];
+      const open = slotsAll.get(v.key)!.filter((sl) => freeFor(sl.p, b)); // volnost místa nezávisí na kotvě
       for (const a of anchors)
-        for (const sl of slotsAll.get(v.key)!) {
+        for (const sl of open) {
           const L = dist(sl.p, a);
           if (L < bound) cands.push({ p: sl.p, a, L });
         }
       cands.sort((x, y) => x.L - y.L);
-      const best = cands.find((c) => freeFor(c.p, b) && !crossesAny(c.p, c.a, b) && leaderClear(c.p, c.a, b)) ?? null;
+      // zkrácení nesmí vést odkaz přes další cizí díl (vlna 26, N22-08); hodně dlouhý odkaz je ale horší než ten přes díl
+      const f0 = L0 > clearLead(v) ? Infinity : foreign([b.x, b.y], b.a, it, v);
+      const best = cands.find((c) => !crossesAny(c.p, c.a, b) && leaderClear(c.p, c.a, b) && foreign(c.p, c.a, it, v) <= f0) ?? null;
       if (best) {
         b.x = best.p[0];
         b.y = best.p[1];
@@ -475,6 +635,129 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
       }
     }
     if (!moved) break;
+  }
+
+  // 3c) přeplněný list (vlna 26, N22-08 zbytek): řady kolem pohledu se plní zevnitř, takže pozice mohla dostat blízké místo,
+  //     odkud odkaz vede přes cizí díl, i když vnější řada nebo jiný pohled nabízí čisté. Taková pozice se zkusí přesunout –
+  //     nejdřív ve svém pohledu, pak v dalším, kde je díl vidět. Přesun nikdy nepřidá křížení a cizích dílů musí ubýt.
+  for (let pass = 0; pass < (inp.relocate === false || !mapped ? 0 : 3); pass++) {
+    let moved = false;
+    for (const b of results) {
+      const it = itemOf.get(b.id);
+      const v0 = vmap.get(b.view);
+      if (!it || !v0 || b.lost || edit.move?.[b.id]) continue;
+      let now = foreign([b.x, b.y], b.a, it, v0);
+      if (!now) continue;
+      const from = b.view;
+      for (const v of b.assigned === "user" ? [v0] : [v0, ...views.filter((w) => w !== v0 && w.key !== "iso" && w.seen && visible(it, w) === 0)]) {
+        if (!now) break;
+        const others = placed.filter((o) => o !== b && o.view === v.key);
+        const cands: { p: Vec2; a: Vec2; L: number }[] = [];
+        const open = slotsAll.get(v.key)!.filter((sl) => freeFor(sl.p, b));
+        for (const a of anchorsIn(it, v).slice(0, 14)) {
+          if (others.some((o) => dist(o.a, a) < ANCHOR_GAP)) continue;
+          for (const sl of open) {
+            const L = dist(sl.p, a);
+            if (L <= clearLead(v)) cands.push({ p: sl.p, a, L });
+          }
+        }
+        cands.sort((x, y) => x.L - y.L);
+        for (const c of cands) {
+          if (crossesAny(c.p, c.a, b)) continue;
+          const n = foreign(c.p, c.a, it, v);
+          if (n >= now || (v !== v0 && n > 0) || !leaderClear(c.p, c.a, b)) continue;
+          Object.assign(b, { view: v.key, x: c.p[0], y: c.p[1], a: c.a });
+          now = n;
+          moved = true;
+          if (!n) break;
+        }
+        if (b.view !== from) break;
+      }
+    }
+    if (!moved) break;
+  }
+
+  // vlna 26 (B11), vlna 27: pozice v řadách podle čísel – jedna řada u řezu 1-2-3, jinak po směru hodin kolem pohledu
+  // ruční posun pořadí nevypíná: je to rozdíl proti automatické poloze (krok 4), jinak by posun jedné pozice přeskládal ostatní
+  const hands = placed.some((b) => b.mode === "locked");
+  if (views[0] && !hands && results.length > 1 && results.length === placed.length - placed.filter((b) => b.lost).length && placed.length <= ORDER_MAX) {
+    const freeBut = (p: Vec2, own: readonly PlacedBalloon[]) => inRect(box(p), inp.bounds) && !occ.hit(box(p)) && placed.every((b) => own.includes(b) || dist([b.x, b.y], p) >= 2 * R + 1);
+    type Lead = { p: Vec2; a: Vec2; it: BItem; v: BView };
+    const over = (l: Lead[]) => l.reduce((n, q) => n + foreign(q.p, q.a, q.it, q.v), 0);
+    /**
+     * Řada má přednost před volným rozmístěním, jen když se list nezhorší (N22-08): odkazy nevedou přes víc cizích součástí,
+     * nebo vedou jen přes ty, přes které už stejně vedou (deska pod řezem: tři pozice pod ní, čtvrtá se přidá do řady).
+     */
+    const better = (row: { p: Vec2; a: Vec2 }[], own: PlacedBalloon[], v: BView) => {
+      if (!v.seen || own.some((b) => b.lost) || countCrossings(placed) > 0) return true;
+      const ids = (l: Lead[]) => l.map((q) => foreignIds(q.p, q.a, q.it, q.v));
+      const now = ids(own.map((b) => ({ p: [b.x, b.y], a: b.a, it: itemOf.get(b.id)!, v: vmap.get(b.view)! })));
+      const then = ids(row.map((q, i) => ({ ...q, it: itemOf.get(own[i].id)!, v })));
+      const sum = (l: Set<number | string>[]) => l.reduce((n, x) => n + x.size, 0);
+      const known = new Set(now.flatMap((x) => [...x]));
+      return sum(then) <= sum(now) || (Math.max(...then.map((x) => x.size)) <= 1 && then.every((x) => [...x].every((k) => known.has(k))));
+    };
+    const put = (row: { p: Vec2; a: Vec2 }[], own: PlacedBalloon[], v: BView) =>
+      own.forEach((b, i) => {
+        Object.assign(b, { view: v.key, x: row[i].p[0], y: row[i].p[1], a: row[i].a });
+        delete b.lost;
+      });
+    type Ln = { p: Vec2; a: Vec2 };
+    /** pozice `own` (podle čísel) kolem pohledu po směru hodin */
+    const ring = (v: BView, own: PlacedBalloon[]) => {
+      const its = own.map((b) => itemOf.get(b.id)!);
+      const rest0 = placed.filter((b) => !own.includes(b));
+      const gap = 2 * R + 2;
+      // odkazy s obálkami dál od sebe než kterákoli mez se nesrazí nikdy
+      const M = Math.max(R + 0.3, ANCHOR_GAP) + 1e-6;
+      const off1 = (x: Ln, y: Ln, k: 0 | 1) => Math.max(x.p[k], x.a[k]) + M < Math.min(y.p[k], y.a[k]) || Math.max(y.p[k], y.a[k]) + M < Math.min(x.p[k], x.a[k]);
+      const apart = (x: Ln, y: Ln) => off1(x, y, 0) || off1(x, y, 1);
+      let best: { row: { p: Vec2; a: Vec2 }[]; cost: number } | null = null;
+      for (let k = 0; k < 3; k++) {
+        const spots = ringSpots(v.rect, (s) => Math.max(8, (v.pad?.[s] ?? 0) + 3) + R + k * gap).filter((s) => freeBut(s.p, own));
+        const found = clockwiseRing({
+          spots, gap, anchors: its.map((it) => anchorsIn(it, v).slice(0, v.seen ? 14 : 9)),
+          cost: (p, a, i) => {
+            const L = dist(p, a);
+            if (L > clearLead(v) || lines.crosses(p, a) || rest0.some((o) => segmentsCross(p, a, [o.x, o.y], o.a) || segmentHitsCircle(p, a, [o.x, o.y], R + 0.3))) return null;
+            return L + FOREIGN * foreign(p, a, its[i], v);
+          },
+          clash: (x, y) => !apart(x, y) && (segmentsCross(x.p, x.a, y.p, y.a) || segmentHitsCircle(x.p, x.a, y.p, R + 0.3) || segmentHitsCircle(y.p, y.a, x.p, R + 0.3) || segDist(x.p, x.a, y.a) < ANCHOR_GAP || segDist(y.p, y.a, x.a) < ANCHOR_GAP),
+        });
+        if (found && (!best || found.cost + 10 * k < best.cost)) best = { row: found.row, cost: found.cost + 10 * k };
+      }
+      return best && better(best.row, own, v) ? best : null;
+    };
+    const line = (v: BView, own: PlacedBalloon[], turned: boolean) => {
+      const its = own.map((b) => itemOf.get(b.id)!);
+      const rest0 = placed.filter((b) => !own.includes(b));
+      const hits = (p: Vec2, a: Vec2) => lines.crosses(p, a) || rest0.some((o) => segmentsCross(p, a, [o.x, o.y], o.a) || segmentHitsCircle(p, a, [o.x, o.y], R + 0.3) || segmentHitsCircle([o.x, o.y], o.a, p, R + 0.3));
+      const r = orderedRow(v, its.map((it) => ({ it, a: anchorsIn(it, v) })), R, (p) => freeBut(p, own), hits, (p, a, i) => FOREIGN * foreign(p, a, its[i], v), turned);
+      return r && better(r.row, own, v) ? r : null;
+    };
+    /** nejlepší uspořádání podle čísel: jedna řada, jinak po směru hodin; `turned` = nouzově i řada čtená obráceně */
+    const arrange = (v: BView, own: PlacedBalloon[], turned: boolean) => {
+      const cross = (r: { row: { p: Vec2; a: Vec2 }[] }) => over(r.row.map((q, i) => ({ ...q, it: itemOf.get(own[i].id)!, v })));
+      const one = line(v, own, false);
+      const round = !one || cross(one) ? ring(v, own) : null;
+      return one && (!round || cross(one) <= cross(round)) ? one : (round ?? (turned ? line(v, own, true) : null));
+    };
+    const all = [...placed].sort((p, q) => p.pos - q.pos);
+    const v = views[0];
+    let done = false;
+    if (inp.nested && placed.every((b) => b.assigned === "auto") && (!v.seen || all.every((b) => visible(itemOf.get(b.id)!, v) < Infinity))) {
+      const found = arrange(v, all, !!v.seen);
+      if (found) put(found.row, all, v);
+      done = !!found;
+    }
+    // pozice rozdělené do víc pohledů: řada u každého zvlášť
+    if (!done && mapped)
+      for (const w of views) {
+        const own = all.filter((b) => b.view === w.key);
+        if (own.length < 2 || !ringDisorder(own.map((b) => ({ n: b.pos, c: [b.x, b.y] })))) continue;
+        const r = arrange(w, own, false);
+        if (r) put(r.row, own, w);
+      }
   }
 
   // 4) ručně posunuté (relativně k automatické poloze)
@@ -486,7 +769,9 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
       b.mode = "moved";
     }
   }
-  return { placed, lost: placed.filter((b) => b.lost).length, crossings: countCrossings(placed), missingView };
+  const itemAt = new Map(shown.map((x) => [x.id, x.it]));
+  const through = placed.filter((b) => vmap.get(b.view)?.seen && foreign([b.x, b.y], b.a, itemAt.get(b.id)!, vmap.get(b.view)!) > 0).map((b) => b.pos);
+  return { placed, lost: placed.filter((b) => b.lost).length, crossings: countCrossings(placed), missingView, through };
 }
 
 /** počet křížení odkazových čar (dvojice) */

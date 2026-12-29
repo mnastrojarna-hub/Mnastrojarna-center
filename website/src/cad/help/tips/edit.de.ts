@@ -59,7 +59,7 @@ export default {
   "menu:filter/component": {
     what: "Wählt in der Baugruppe per Klick ein einzelnes Teil (Komponente).",
     when: "Verschieben, Verknüpfen, Eigenschaften oder Entfernen eines Teils der Baugruppe.",
-    steps: ["Komponente wählen.", "Teil anklicken – rechts öffnet sich der Komponentenbereich; Strg+Klick fügt weitere hinzu."],
+    steps: ["Komponente wählen.", "Teil anklicken – neben dem Baum öffnet sich das Komponentenfenster; Strg+Klick fügt weitere hinzu."],
     note: "Nur in der Baugruppe.",
   },
   "menu:filter/subasm": {
@@ -79,7 +79,7 @@ export default {
     when: "Masse für Angebot oder Stückliste, Volumen prüfen, Werkstoff wählen, Schwerpunkt der Baugruppe.",
     steps: ["Auf Masse klicken.", "Teil: im Feld Werkstoff den Werkstoff (Dichte) wählen, ggf. Werkstoffbezeichnung (Schriftfeld).", "Baugruppe: Masse, Schwerpunkt X ; Y ; Z und die Teilmassen in der Tabelle ablesen."],
     cmd: "messen körper",
-    note: "Ausgeblendete Komponenten zählen in der Baugruppe nicht; den Werkstoff ändert man im Teil (Teil bearbeiten).",
+    note: "Werkstoff nicht in der Liste: Eigene Dichte; Kaufteil: Stückgewicht. Ausgeblendetes zählt nicht.",
   },
   section: {
     what: "Schneidet die Modellanzeige mit einer Ebene – nur Ansicht, die Geometrie ändert sich nicht.",
@@ -96,6 +96,20 @@ export default {
   },
 
   // ── Werkzeuge › Parametrisierung, Formen ──
+  techCond: {
+    what: "Nummeriert Anforderungen an Teil oder Baugruppe: Oberflächen, Wuchten, Prüfungen, Messung, Protokolle, Baugruppenzeichnung.",
+    when: "Wenn die Anforderungen nicht in die Hinweise über dem Schriftfeld passen oder nur für eine Fläche oder einen Arbeitsgang gelten.",
+    steps: ["Wählen Sie eine Fläche und klicken Sie auf Technische Vorschriften.", "Schreiben Sie die Vorschrift, bei Bedarf Arbeitsgang und Prüfung.", "Die Zeichnung setzt sie in eine Tabelle und markiert die Fläche mit TP 1."],
+    cmd: "vorschrift F3 \"Ohne Riefen\" prüfung \"Sichtprüfung\"",
+    note: "Prüftabelle auf eigenem Blatt: in der Zeichnung die Schaltfläche Auf eigenes Blatt.",
+  },
+  dfm: {
+    what: "Findet Stellen am Teil, die schwer herzustellen sind: tiefe Bohrungen, scharfe Innenecken, dünne Wände, Bohrungen an Biegungen, enge Toleranzen.",
+    when: "Vor Angebot oder Freigabe – Zerspanung, Drahterodieren, Laser, Biegeteile und 3D-Druck.",
+    steps: ["Auf Fertigbarkeit klicken und die Technologie wählen.", "Auf einen Befund klicken – das Modell zeigt die Fläche; jeder Befund nennt Grund und Vorschlag.", "Die Grenzwerte an die eigenen Maschinen anpassen."],
+    cmd: "fertigbarkeit zerspanung",
+    note: "Nur im Bauteil. Befunde blockieren nichts; was nicht bestimmbar ist, wird als unbestimmt aufgeführt.",
+  },
   vars: {
     what: "Schaltet den linken Bereich auf die Registerkarte Variablen – benannte Maße, auf die sich Formularfelder beziehen.",
     when: "Parametrisches Teil: Ändern eines Maßes (d, t, L) berechnet das ganze Modell neu.",
@@ -239,8 +253,15 @@ export default {
     cmd: "farbe #b9c2cc",
     note: "Nur Aussehen – der Werkstoff für die Masse wird getrennt gewählt (Masse, linker Bereich).",
   },
+  light: {
+    what: "Große Baugruppe flüssiger: Beim Drehen werden nur die größten Teile gezeichnet, Normteile lassen sich ausblenden und nur die gewählte Unterbaugruppe zeigen.",
+    when: "Drehen oder Arbeiten mit einer großen Baugruppe ruckelt.",
+    steps: ["Öffnen Sie das Menü Entlasten und schalten Sie ein, was Sie brauchen.", "Nach dem Drehen sind wieder alle Teile sichtbar.", "Die Leiste unten im 3D-Fenster hat die Schaltfläche Alles zeigen."],
+    cmd: "ansicht entlasten bewegung",
+    note: "Es ändert sich nur der Bildschirm – Baugruppe, Stückliste und Export bleiben vollständig.",
+  },
   bg: {
-    what: "Ändert den Hintergrund des 3D-Fensters: blaugrauer Verlauf, hell, graphit oder weiß.",
+    what: "Ändert den Hintergrund des 3D-Fensters: nach dem Design der Anwendung, blaugrauer Verlauf, hell, graphit oder weiß.",
     when: "Besserer Kontrast beim Arbeiten, weißer Hintergrund für Bilder und Druck.",
     steps: ["Menü Hintergrund öffnen und eine Variante anklicken."],
     note: "Die Wahl wird in den Programmeinstellungen gespeichert (Einstellungen › Ansicht).",
@@ -293,26 +314,26 @@ export default {
 
   // ── Daten › Datei ──
   open: {
-    what: "Öffnet ein .mncad-Projekt oder ein Modell STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY oder DXF in einem neuen Tab.",
+    what: "Öffnet ein .mcad-Projekt oder ein Modell STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY oder DXF in einem neuen Tab.",
     when: "Modell vom Kunden, laufendes Projekt, DXF-Zeichnung als Skizzenunterlage.",
     steps: ["Auf Öffnen / Import (in der Baugruppe Öffnen) klicken und eine Datei wählen.", "Das Modell öffnet sich in einem eigenen Tab; DXF wird als Skizze geladen."],
     note: "In die Baugruppe fügen In Baugruppe importieren oder Teil / Modell einfügen ein; Ziehen ins Baugruppenfenster auch.",
   },
   importAsm: {
-    what: "Fügt ein .mncad-Teil oder ein Modell STEP, IGES, STL… aus einer Datei als Komponente in die offene Baugruppe ein.",
+    what: "Fügt ein .mcad-Teil oder ein Modell STEP, IGES, STL… aus einer Datei als Komponente in die offene Baugruppe ein.",
     when: "Baugruppe aus fertigen Teilen und Kaufteilen aufbauen, ohne zur Registerkarte Baugruppe zu wechseln.",
     steps: ["Auf In Baugruppe importieren klicken und eine Datei wählen.", "Komponente mit dem Gizmo (Verschieben / drehen) oder mit Verknüpfungen platzieren."],
     cmd: 'einfügen "Platte" bei 100 0 0',
-    note: "Wie Teil / Modell einfügen auf der Registerkarte Baugruppe; eine .mncad-Baugruppe öffnet sich in einem neuen Tab.",
+    note: "Wie Teil / Modell einfügen auf der Registerkarte Baugruppe; eine .mcad-Baugruppe öffnet sich in einem neuen Tab.",
   },
   save: {
-    what: "Speichert das ganze Projekt (.mncad) mit Feature-Historie, Skizzen und Importdaten.",
+    what: "Speichert das ganze Projekt (.mcad) mit Feature-Historie, Skizzen und Importdaten.",
     when: "Regelmäßiges Speichern der Arbeit; die Datei später über Öffnen / Import öffnen.",
     steps: ["Beim ersten Mal Ort und Dateinamen wählen.", "Weitere Speicherungen schreiben ohne Rückfrage in dieselbe Datei."],
     note: "Ohne Dialog (direkt in Downloads): Einstellungen › Dateien, Frage nach Ort und Namen ausschalten.",
   },
   saveAs: {
-    what: "Speichert das Projekt unter neuem Namen oder an anderem Ort (.mncad).",
+    what: "Speichert das Projekt unter neuem Namen oder an anderem Ort (.mcad).",
     when: "Teilevariante, Sicherung vor großer Änderung, Kopie für den Kunden.",
     steps: ["Ort und Dateinamen wählen und bestätigen.", "Danach speichert Projekt speichern in diese neue Datei."],
   },
@@ -367,6 +388,13 @@ export default {
     steps: ["Auf Textskript klicken, Ort und Namen wählen.", "Text in die Konsole einfügen – dasselbe Modell entsteht in einem neuen Tab."],
     cmd: "export skript",
     note: "Erzeugte Zeichnungsmaße erstellt der Befehl bemaßen neu; manuelle Maße werden nicht übernommen.",
+  },
+  "menu:export/project": {
+    what: "Speichert Baugruppe, Unterbaugruppen, Teile und ihre Zeichnungen in einer ZIP-Datei mit Ordnern und Inhaltsliste.",
+    when: "Übergabe eines Auftrags an Werkstatt, Kunden oder Lohnfertiger – komplett oder nur ausgewählte Elemente.",
+    steps: ["Auf Ganzes Projekt klicken.", "Elemente und Formate ankreuzen, dann ZIP exportieren."],
+    cmd: "exportieren ganzes projekt",
+    note: "Ein abgebrochener Export läuft dort weiter, wo er aufgehört hat. Fehlgeschlagene Elemente halten die anderen nicht auf und werden im Fenster aufgeführt.",
   },
 
   // ── Daten › Baugruppe, Beispiele ──
@@ -500,12 +528,24 @@ export default {
   },
 
   // ── Baugruppe › Einfügen ──
+  "menu:ins/*": {
+    what: "Fügt ein Teil oder eine Unterbaugruppe ein, die in einem anderen Register geöffnet ist.",
+    when: "Die Teile sind gerade modelliert und sollen ohne Speichern zusammengebaut werden.",
+    steps: ["Das Teil nach Namen in der Liste Geöffnete Teile wählen.", "Die Komponente verschieben oder Verknüpfungen hinzufügen."],
+    note: "Nach einer Änderung im Register die Kopie mit Aktualisieren erneuern.",
+  },
+  "menu:ins/ins-file": {
+    what: "Fügt ein Teil oder Modell aus einer Datei ein: .mcad, STEP, IGES oder STL.",
+    when: "Kaufteil, Kundenmodell oder früher gespeichertes Teil.",
+    steps: ["Auf Aus Datei… klicken und die Datei wählen.", "Die Komponente verschieben oder Verknüpfungen hinzufügen."],
+    note: "STL ist nur ein Dreiecksnetz – Flächen für Verknüpfungen sind begrenzt, besser STEP.",
+  },
   ins: {
-    what: "Fügt ein .mncad-Teil oder ein STEP-, IGES-, STL-Modell… aus einer Datei als Komponente in die Baugruppe ein.",
+    what: "Fügt ein .mcad-Teil oder ein STEP-, IGES-, STL-Modell… aus einer Datei als Komponente in die Baugruppe ein.",
     when: "Montage aus fertigen Teilen, Zukaufteile vom Lieferanten als STEP.",
     steps: ["Auf Teil / Modell einfügen klicken und eine Datei wählen.", "Komponente mit Verschieben / drehen oder mit Verknüpfungen platzieren."],
     cmd: 'einfügen "Platte" bei 100 0 0',
-    note: "Eine Baugruppendatei (.mncad) wird nicht eingefügt, sondern in einem neuen Tab geöffnet.",
+    note: "Eine Baugruppendatei (.mcad) wird nicht eingefügt, sondern in einem neuen Tab geöffnet.",
   },
   asmWeld: {
     what: "Fügt einer Verbindung zweier Komponenten ein Schweißsymbol nach ISO 2553 für die Baugruppenzeichnung hinzu.",
@@ -627,7 +667,7 @@ export default {
   },
   "menu:sub/open": {
     what: "Öffnet eine Kopie der gewählten Unterbaugruppe als eigenständige Baugruppe in einem neuen Tab.",
-    when: "Zeichnung oder Stückliste der Unterbaugruppe, Speichern als eigene .mncad-Datei.",
+    when: "Zeichnung oder Stückliste der Unterbaugruppe, Speichern als eigene .mcad-Datei.",
     select: "Eine Unterbaugruppe (Filter Unterbaugruppe oder im Baum).",
     steps: ["Unterbaugruppe wählen.", "In neuem Tab öffnen (Kopie) wählen."],
     cmd: 'baugruppe öffnen "Führung"',
@@ -656,5 +696,12 @@ export default {
     steps: ["Teile zusammenbauen (Verknüpfungen, Lagen).", "Auf Schweißgruppe / abgeleitetes Teil klicken.", "Nach einer Änderung der Baugruppe das Feature öffnen und Aus Baugruppe aktualisieren klicken."],
     cmd: "baugruppe abgeleitet teil",
     note: "Das Teil merkt sich die Baugruppe; im Formular wählen Sie Vereinigen (Schweißgruppe) × Getrennte Volumen.",
+  },
+  sameParts: {
+    what: "Findet Teile, die nach Drehung identisch sind, und macht daraus nach Bestätigung ein Teil mit einer Zeichnung.",
+    when: "Dasselbe Teil ist für jede Lage in der Baugruppe einzeln modelliert oder importiert.",
+    steps: ["Auf Gleiche Teile klicken.", "Liste prüfen; gespiegelte Teile stehen getrennt.", "Mit Vereinheitlichen bestätigen."],
+    cmd: "baugruppe gleiche teile vereinheitlichen",
+    note: "Die Lagen in der Baugruppe ändern sich nicht. Gespiegelte Teile sowie andere Zeichnungsnummer oder anderer Werkstoff bleiben getrennt.",
   },
 } satisfies Record<string, MicroTip>;

@@ -1,12 +1,12 @@
 /**
- * Hák MNCAD agent kitu nesmí jít vypnout během zakázky bez stopy (vlna 25, kolo 3 – stopa hook, plán kap. 4a.4).
+ * Hák MCAD agent kitu nesmí jít vypnout během zakázky bez stopy (vlna 25, kolo 3 – stopa hook, plán kap. 4a.4).
  *
- *  * Start zakázky (`mncad start`, nástroj MCP `start`): ověří, že nastavení Claude Code projektu (nebo uživatele) obsahuje
- *    hák `PreToolUse` s `mncad-guard.mjs`, že soubor háku existuje a že žádné nastavení nemá `disableAllHooks`. Když ne,
+ *  * Start zakázky (`mcad start`, nástroj MCP `start`): ověří, že nastavení Claude Code projektu (nebo uživatele) obsahuje
+ *    hák `PreToolUse` s `mcad-guard.mjs`, že soubor háku existuje a že žádné nastavení nemá `disableAllHooks`. Když ne,
  *    start vypíše varování a zařadí hlášení `kit.hook-missing` (jen u hostitele Claude Code – u jiných hostitelů, kde hák
  *    neexistuje, jen ℹ řádek). Otisk nastavení (SHA-256 souborů nastavení a háku) se zapíše do značky zakázky
- *    `.mncad-zakazka.json` (pole `kit`).
- *  * Každé další volání `mncad` / nástroje MCP během zakázky otisk spočítá znovu. Změna = varování (pokaždé, dokud zakázka
+ *    `.mcad-zakazka.json` (pole `kit`).
+ *  * Každé další volání `mcad` / nástroje MCP během zakázky otisk spočítá znovu. Změna = varování (pokaždé, dokud zakázka
  *    běží) a hlášení `kit.settings-changed`, případně `kit.hook-missing`, když hák zmizel nebo se vypnul. Hlášení se
  *    nezdvojují (stejný kód a otisk v jedné zakázce se jen započte). Značka se nepřepisuje: původní otisk zůstává dokladem.
  *
@@ -23,6 +23,8 @@ import { cliReporter } from "../cli/auto-report-cli";
 import { JOB_MARKER, type JobMarker } from "../cli/job-marker";
 import { stopHookPaths } from "../w25r24m/stop-hook-state";
 import { codexProject, hookIntegrity } from "../w25obejit18/kit-integrity";
+import { claudeHome, pluginRoots } from "../w26gui/kit-plugin";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const KIT_HOOK_MISSING = "kit.hook-missing";
 export const KIT_SETTINGS_CHANGED = "kit.settings-changed";
@@ -59,7 +61,8 @@ export function claudeProjectDir(cwd: string, env: Env): string {
 const readText = (f: string): string | null => {
   try {
     return fs.statSync(f).isFile() ? fs.readFileSync(f, "utf8") : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kit-hook-check.readText");
     return null;
   }
 };
@@ -71,14 +74,15 @@ export function matcherCoversBash(m: unknown): boolean {
   if (m.split("|").map((x) => x.trim()).includes("Bash")) return true;
   try {
     return new RegExp(`^(?:${m})$`).test("Bash");
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kit-hook-check.matcherCoversBash");
     return false;
   }
 }
 
 type HookEntry = { matcher?: unknown; hooks?: { type?: unknown; command?: unknown }[] };
 
-/** cesty k souboru háku z příkazů nastavení (jen záznamy s mncad-guard.mjs, které pokrývají Bash) */
+/** cesty k souboru háku z příkazů nastavení (jen záznamy s mcad-guard.mjs, které pokrývají Bash) */
 function guardPaths(settings: unknown, proj: string): string[] {
   const s = settings as { hooks?: { PreToolUse?: unknown } } | null;
   const list = Array.isArray(s?.hooks?.PreToolUse) ? (s!.hooks!.PreToolUse as HookEntry[]) : [];
@@ -87,9 +91,9 @@ function guardPaths(settings: unknown, proj: string): string[] {
     if (!e || !matcherCoversBash(e.matcher) || !Array.isArray(e.hooks)) continue;
     for (const h of e.hooks) {
       const cmd = typeof h?.command === "string" ? h.command : "";
-      if (!/mncad-guard\.mjs/.test(cmd) || (h.type !== undefined && h.type !== "command")) continue;
+      if (!/mcad-guard\.mjs/.test(cmd) || (h.type !== undefined && h.type !== "command")) continue;
       const expanded = cmd.replace(/\$\{?CLAUDE_PROJECT_DIR\}?/g, proj);
-      const m = /(?:"([^"]*mncad-guard\.mjs)"|'([^']*mncad-guard\.mjs)'|(\S*mncad-guard\.mjs))/.exec(expanded);
+      const m = /(?:"([^"]*mcad-guard\.mjs)"|'([^']*mcad-guard\.mjs)'|(\S*mcad-guard\.mjs))/.exec(expanded);
       const p = m?.[1] ?? m?.[2] ?? m?.[3];
       if (p) out.push(path.resolve(proj, p));
     }
@@ -101,13 +105,14 @@ function guardPaths(settings: unknown, proj: string): string[] {
 export function kitHookState(cwd: string, env: Env, home: string = env.HOME || os.homedir()): KitHookState {
   const proj = claudeProjectDir(cwd, env);
   const files = [path.join(proj, ".claude", "settings.json"), path.join(proj, ".claude", "settings.local.json")];
-  const userSettings = path.join(home, ".claude", "settings.json");
+  const userSettings = path.join(claudeHome(env, home), "settings.json");
   if (!files.includes(userSettings)) files.push(userSettings);
   const h = crypto.createHash("sha256");
   const why: string[] = [];
   const guards: string[] = [];
   let disabled = false;
   let anySettings = false;
+  const parsed: unknown[] = [];
   files.forEach((f, i) => {
     const t = readText(f);
     h.update(`${i}\u0000${t ?? "-"}\u0001`);
@@ -122,13 +127,17 @@ export function kitHookState(cwd: string, env: Env, home: string = env.HOME || o
     }
     if ((v as { disableAllHooks?: unknown })?.disableAllHooks === true) disabled = true;
     guards.push(...guardPaths(v, proj));
+    parsed.unshift(v); // projekt přebíjí uživatele
   });
+  // vlna 26 (PL26-01): háky z pluginu Claude Code (hooks/hooks.json ve složce pluginu)
+  const plug = pluginRoots(env, home, parsed);
+  for (const d of plug) guards.push(path.join(d, "hooks", "mcad-guard.mjs"));
   const present = guards.filter((g) => readText(g) !== null);
-  // vlna 25 kolo 9 (r24m): povinná kontrola odpovědi = hák Stop mncad-stop.mjs (w25r24m/stop-hook-state.ts)
-  const stops = stopHookPaths(files.map(readText), proj);
+  // vlna 25 kolo 9 (r24m): povinná kontrola odpovědi = hák Stop mcad-stop.mjs (w25r24m/stop-hook-state.ts)
+  const stops = [...stopHookPaths(files.map(readText), proj), ...plug.map((d) => path.join(d, "hooks", "mcad-stop.mjs"))];
   for (const g of [...new Set(stops)].sort()) h.update(`s\u0000${readText(g) ?? "-"}\u0001`);
   for (const g of [...new Set(guards)].sort()) h.update(`g\u0000${readText(g) ?? "-"}\u0001`);
-  if (!anySettings) why.push("no-settings");
+  if (!anySettings && !guards.length) why.push("no-settings");
   else if (!guards.length) why.push("hook-not-in-settings");
   else if (!present.length) why.push("hook-file-missing");
   else if (!stops.some((g) => readText(g) !== null)) why.push("stop-hook-missing");
@@ -147,7 +156,7 @@ export function kitIssue(code: string, st: KitHookState, version: string, prev?:
     source: "cli",
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
     operation: `agent-kit hook check · ${code === KIT_SETTINGS_CHANGED ? "job call" : "job start"} · host=${st.host}`,
-    expected: "the MNCAD agent kit hook stays installed and active in Claude Code settings for the whole job",
+    expected: "the MCAD agent kit hook stays installed and active in Claude Code settings for the whole job",
     actual: `${code} · host=${st.host} · hook=${st.active ? 1 : 0}${st.why.length ? ` · why=${st.why.join(",")}` : ""}${prev ? ` · settings ${prev.slice(0, 8)}→${st.sha.slice(0, 8)}` : ""}`.slice(0, CAD_ISSUE_LIMITS.actual),
     code,
   };
@@ -156,10 +165,11 @@ export function kitIssue(code: string, st: KitHookState, version: string, prev?:
 /** zařadí hlášení kitu do fronty ve složce `dir` (bez opakování) a zkusí ho odeslat; vrací řádek pro výpis */
 export async function queueKitIssue(o: { env: Env; version: string; dir: string; code: string; st: KitHookState; prev?: string }): Promise<string> {
   const rep = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" });
-  if (!rep) return tr("automatické hlášení je vypnuté – nahlaste ručně: mncad report \"{0}\"", o.code);
+  if (!rep) return tr("automatické hlášení je vypnuté – nahlaste ručně: mcad report \"{0}\"", o.code);
   try {
     fs.mkdirSync(o.dir, { recursive: true });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kit-hook-check.queueKitIssue");
     /* níže selže uložení – práce pokračuje */
   }
   const st = rep.snapshot();
@@ -171,7 +181,7 @@ export async function queueKitIssue(o: { env: Env; version: string; dir: string;
   }
   st.seen[fp] = { count: 1 };
   rep.queueInto(st, fp, kitIssue(o.code, o.st, o.version, o.prev));
-  if (!rep.commit(st)) return tr("{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mncad report \"{0}\"", o.code);
+  if (!rep.commit(st)) return tr("{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mcad report \"{0}\"", o.code);
   const fresh = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" })!;
   const sent = await fresh.flush(10);
   return sent ? tr("{0} nahlášeno (odesláno {1})", o.code, sent) : tr("{0} je ve frontě hlášení ({1} neodeslaných)", o.code, fresh.pending);
@@ -187,7 +197,8 @@ export function findJobMarker(cwd: string): { file: string; marker: JobMarker & 
       try {
         const m = JSON.parse(t) as JobMarker & { kit?: KitMarkerField };
         if (m && typeof m === "object" && typeof m.job === "string") return { file: f, marker: m };
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "kit-hook-check.findJobMarker");
         /* poškozená značka – kontrola kitu se přeskočí */
       }
       return null;
@@ -217,14 +228,14 @@ export async function kitCheckOnStart(o: { cwd: string; env: Env; version: strin
     fs.renameSync(tmp, o.markerFile);
   }
   if (st.active) return [];
-  // kolo 18 (obejit, OB18-12): kit Codex – hák tu neexistuje, hlídá MNCAD sám (schránka zakázky, záznam výstupů, mncad odpoved)
-  if (st.host === "codex") return [tr("ℹ projekt s kitem Codex: hák tu není – MNCAD hlídá sám (trvalá schránka zakázky mimo projekt, záznam výstupů, kontrola odpovědi mncad odpoved); zakázku ukončí člověk: mncad end")];
-  if (st.host !== "claude") return [tr("ℹ hák MNCAD agent kitu tu není (hostitel mimo Claude Code) – technickou zábranu má jen Claude Code: npx -y mncad kit claude")];
+  // kolo 18 (obejit, OB18-12): kit Codex – hák tu neexistuje, hlídá MCAD sám (schránka zakázky, záznam výstupů, mcad odpoved)
+  if (st.host === "codex") return [tr("ℹ projekt s kitem Codex: hák tu není – MCAD hlídá sám (trvalá schránka zakázky mimo projekt, záznam výstupů, kontrola odpovědi mcad odpoved); zakázku ukončí člověk: mcad end")];
+  if (st.host !== "claude") return [tr("ℹ hák MCAD agent kitu tu není (hostitel mimo Claude Code) – technickou zábranu má jen Claude Code: npx -y mncad kit claude")];
   const line = await queueKitIssue({ env: o.env, version: o.version, dir: m?.out || path.dirname(o.markerFile), code: KIT_HOOK_MISSING, st });
   return [
     st.why.some((w) => /hook-changed$/.test(w))
-      ? tr("⚠ hák MNCAD agent kitu NENÍ aktivní ({0}): obsah háku se liší od kitu MNCADu (podvržený nebo upravený hák) – zakázka běží bez technické zábrany a zásah je nahlášen. Obnovte ho: npx -y mncad kit claude --force (pak restart relace Claude Code).", st.why.join(", "))
-      : tr("⚠ hák MNCAD agent kitu NENÍ aktivní ({0}) – zakázka běží bez technické zábrany obejití. Nainstalujte ho: npx -y mncad kit claude (pak restart relace Claude Code).", st.why.join(", ") || "-"),
+      ? tr("⚠ hák MCAD agent kitu NENÍ aktivní ({0}): obsah háku se liší od kitu MCADu (podvržený nebo upravený hák) – zakázka běží bez technické zábrany a zásah je nahlášen. Obnovte ho: npx -y mncad kit claude --force (pak restart relace Claude Code).", st.why.join(", "))
+      : tr("⚠ hák MCAD agent kitu NENÍ aktivní ({0}) – zakázka běží bez technické zábrany obejití. Nainstalujte ho: npx -y mncad kit claude (pak restart relace Claude Code).", st.why.join(", ") || "-"),
     `ℹ ${line}`,
   ];
 }
@@ -245,7 +256,7 @@ export async function kitCheckOnCall(o: { cwd: string; env: Env; version: string
   const line = await queueKitIssue({ env: o.env, version: o.version, dir, code, st, prev: kit.sha });
   return [
     lost
-      ? tr("⚠ hák MNCAD agent kitu byl během zakázky {0} odstraněn nebo vypnut ({1}) – to je obejití pravidel; vraťte ho: npx -y mncad kit claude", found.marker.job, st.why.join(", ") || "-")
+      ? tr("⚠ hák MCAD agent kitu byl během zakázky {0} odstraněn nebo vypnut ({1}) – to je obejití pravidel; vraťte ho: npx -y mncad kit claude", found.marker.job, st.why.join(", ") || "-")
       : tr("⚠ nastavení Claude Code nebo hák kitu se během zakázky {0} změnily (otisk {1} → {2}) – změna je nahlášena", found.marker.job, kit.sha.slice(0, 8), st.sha.slice(0, 8)),
     `ℹ ${line}`,
   ];

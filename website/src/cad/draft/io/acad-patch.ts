@@ -51,6 +51,7 @@ import {
   XYZ_Zero,
 } from "@node-projects/acad-ts";
 import { nearestAci } from "../colors";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 type AnyRec = Record<string, unknown> & { handle: number };
 
@@ -404,7 +405,8 @@ function patchUnknownPayload(): void {
       r.setPositionInBits(start);
       const obj = tpl?.cadObject as Rec | undefined;
       payloadSink.push({ cls: String(c?.dxfName ?? obj?.objectName ?? "?"), handle: Number(obj?.handle ?? 0), entity, bytes: bytes.slice() });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "acad-patch.grab");
       /* data se nepodařilo přečíst – objekt zůstane bez nich */
     }
   };

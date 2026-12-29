@@ -52,7 +52,7 @@ const CUST = sql(`insert into customers (name, country, owner_id, email, contact
 const SUP = sql(`insert into suppliers (name, email) values (${lit(`${P}Kooperant ${TAG}`)}, ${lit(`kooperant36-${TAG.toLowerCase()}@local.test`)}) returning id`).split("\n")[0];
 
 let seq = 0;
-/** Zakázka v daném stavu s jednou oceněnou položkou (výkres F0N603W88 rev. 02). */
+/** Zakázka v daném stavu s jednou oceněnou položkou (výkres X0N900W88 rev. 02). */
 function job(name, stage, extra = "") {
   seq += 1;
   const number = `Z-E2E36-${TAG}-${seq}`;
@@ -63,7 +63,7 @@ function job(name, stage, extra = "") {
       ${order ? `, ${lit(`PO-${TAG}-${seq}`)}, app_today() - 5` : ""})
     returning id`).split("\n")[0];
   const item = sql(`insert into order_items (order_id, position, drawing_number, revision, name, material, quantity, unit, unit_price)
-    values (${lit(id)}, 0, 'F0N603W88', '02', 'Příruba DN50', '11 523', 10, 'ks', 100) returning id`).split("\n")[0];
+    values (${lit(id)}, 0, 'X0N900W88', '02', 'Příruba DN50', '11 523', 10, 'ks', 100) returning id`).split("\n")[0];
   if (stage !== "poptavka") sql(`update orders set status = ${lit(stage)} ${extra} where id = ${lit(id)}`);
   return { id, number, item };
 }
@@ -295,7 +295,7 @@ await test("desktop: Kniha → menu stavu „Co se stalo?“ → „Pozastavit�
 const J6 = job("vykres", "potvrzeno");
 sql(`update orders set status = 've_vyrobe' where id = ${lit(J6.id)}`);
 const PO6 = sql(`insert into purchase_orders (job_id, supplier_id, status, number, sent_at) values (${lit(J6.id)}, ${lit(SUP)}, 'odeslana', ${lit(`OV-E2E36-${TAG}`)}, now()) returning id`).split("\n")[0];
-sql(`insert into purchase_order_items (purchase_order_id, position, drawing_number, name, quantity, unit, order_item_id) values (${lit(PO6)}, 0, 'F0N603W88', 'Příruba DN50', 10, 'ks', ${lit(J6.item)})`);
+sql(`insert into purchase_order_items (purchase_order_id, position, drawing_number, name, quantity, unit, order_item_id) values (${lit(PO6)}, 0, 'X0N900W88', 'Příruba DN50', 10, 'ks', ${lit(J6.item)})`);
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
 for (const mobile of [false, true]) {
   await test(`${mobile ? "390 px" : "desktop"}: „Aktualizace výkresu…“ → výrazný banner (objednávka u dodavatele) → „Poslat dodavateli novou revizi“ → štítek v Knize → „Beru na vědomí“`, () => withContext(browser, errors, async (context) => {
@@ -307,7 +307,7 @@ for (const mobile of [false, true]) {
     const dlg = dialog(page, "Aktualizace výkresu");
     await dlg.waitFor({ timeout: 10_000 });
     expect((await dlg.getByLabel(/^Nová revize/).inputValue()) === rev, `navržená revize ${rev}`);
-    await dlg.locator('input[type="file"]').setInputFiles({ name: `F0N603W88_${rev}.pdf`, mimeType: "application/pdf", buffer: PDF });
+    await dlg.locator('input[type="file"]').setInputFiles({ name: `X0N900W88_${rev}.pdf`, mimeType: "application/pdf", buffer: PDF });
     await dlg.getByLabel("Co se změnilo (nepovinné)").fill("změna tolerance díry");
     if (mobile) await expectNoOverflow(page, "dialog Aktualizace výkresu 390 px");
     await snap(page, `06-aktualizace-vykresu${mobile ? "-390" : ""}`);
@@ -318,7 +318,7 @@ for (const mobile of [false, true]) {
     const banner = page.locator('[data-testid="drawing-change-banner"]');
     await banner.waitFor({ timeout: 15_000 });
     const bt = norm(await banner.innerText());
-    expect(bt.includes(`Nová revize výkresu F0N603W88: ${mobile ? "03" : "02"} → ${rev}`) && bt.includes(USERS.obchod.name), `banner (${bt.slice(0, 200)})`);
+    expect(bt.includes(`Nová revize výkresu X0N900W88: ${mobile ? "03" : "02"} → ${rev}`) && bt.includes(USERS.obchod.name), `banner (${bt.slice(0, 200)})`);
     expect(bt.includes(`Objednávka OV-E2E36-${TAG}`) && bt.includes("Díly jsou ve výrobě podle staré revize"), `dopad: objednávka u dodavatele + výroba (${bt})`);
     if (mobile) await expectNoOverflow(page, "banner revize 390 px");
     await snap(page, `06b-banner-nova-revize${mobile ? "-390" : ""}`);
@@ -330,8 +330,8 @@ for (const mobile of [false, true]) {
       await compose.getByTestId("po-mail-attachments").waitFor({ timeout: 30_000 });
       await eventually(async () => expect((await recipients(compose, "Komu")).includes(`kooperant36-${TAG.toLowerCase()}@local.test`), "Komu = e-mail dodavatele"));
       expect((await compose.getByLabel("Předmět").inputValue()).includes(`Změna objednávky OV-E2E36-${TAG}`), "předmět");
-      expect(norm(await compose.innerText()).includes(`F0N603W88_${rev}.pdf`), "příloha = nová revize");
-      expect((await compose.locator("textarea").first().inputValue()).includes(`Výkres F0N603W88: platí nová revize ${rev}`), "text: nová revize");
+      expect(norm(await compose.innerText()).includes(`X0N900W88_${rev}.pdf`), "příloha = nová revize");
+      expect((await compose.locator("textarea").first().inputValue()).includes(`Výkres X0N900W88: platí nová revize ${rev}`), "text: nová revize");
       await snap(page, "06c-poslat-dodavateli");
       await page.keyboard.press("Escape");
       await eventually(() => expect(sql(`select drawing_changed_at is not null from purchase_orders where id = ${lit(PO6)}`) === "t", "objednávka označena „změna výkresu“"));
@@ -364,7 +364,7 @@ await test("desktop: „Oprava zakázky…“ (množství + termín, důvod) →
   const dlg = dialog(page, "Oprava zakázky");
   await dlg.waitFor({ timeout: 10_000 });
   await dlg.getByRole("button", { name: "Zákazník změnil množství" }).click();
-  await dlg.getByLabel("Množství F0N603W88 (rev. 02)").fill("15");
+  await dlg.getByLabel("Množství X0N900W88 (rev. 02)").fill("15");
   await snap(page, "07-oprava-zakazky");
   await dlg.getByRole("button", { name: "Uložit opravu" }).click();
   const done = page.locator('[data-testid="correction-done"]');

@@ -10,7 +10,7 @@ nová díra {0}	neue Bohrung {0}
 počet děr {0}: {1} → {2}	Anzahl Bohrungen {0}: {1} → {2}
 pokyn v zadání: {0}	Anweisung in der Vorgabe: {0}
 poloha díry {0}: {1} → {2}	Lage der Bohrung {0}: {1} → {2}
-posun díry „{0}“ – MNCAD nepozná, které díry zadání se týká; potvrď ho u uživatele (R23)	Verschiebung der Bohrung „{0}“ – MNCAD erkennt nicht, welche Bohrung der Vorgabe gemeint ist; beim Benutzer bestätigen (R23)
+posun díry „{0}“ – MCAD nepozná, které díry zadání se týká; potvrď ho u uživatele (R23)	Verschiebung der Bohrung „{0}“ – MCAD erkennt nicht, welche Bohrung der Vorgabe gemeint ist; beim Benutzer bestätigen (R23)
 roztečná kružnice děr {0}: Ø{1} → Ø{2}	Teilkreis der Bohrungen {0}: Ø{1} → Ø{2}
 sražení {0} ze zadání model nemá	die Fase {0} aus der Vorgabe fehlt im Modell
 sražení: zadání {0}, model {1}	Fase: Vorgabe {0}, Modell {1}

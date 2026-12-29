@@ -6,6 +6,8 @@
  * a stopa bodu komponenty. Výsledek = tabulka poloh a natočení po krocích (CSV).
  * Čisté funkce bez jádra (geometrii ploch dodá volající jako v řešiči vazeb).
  */
+import { oneStep } from "./w26m1/krok"; // jeden krok v jednotném čísle
+import { yielder } from "./yield-main";
 import type { InterferenceStats } from "./asm-kernel";
 import { clashCsvCell, leafLabel, motionClashSummary } from "./clash-report";
 import { isFault, type MaybeClassified } from "./clash-rules";
@@ -15,12 +17,16 @@ import { getLang, tr } from "./i18n";
 import { kinCluster, kinCtx, mateLost, memoGeo, MATE_LABEL, solveMates, type GeoProvider } from "./mates";
 import { DEG, LINEAR_MOTOR_TYPES, ROTARY_MOTOR_TYPES, dofValue, initMate, kinResidual, L, pivotOf, placementOf, poseOf, rigidGroups, syncGroups, toWorld, worldOf, wrap, type Pose } from "./mates-kin";
 import { DEFAULT_STUDY_DURATION, JUMP_EPS, motorIsAbsolute, motorKeys, motorMeaningText, motorNotes, motorNum, motorStartTime, profileAt, type MotorInfo, type MotorNote } from "./motor-model";
+import { findTurns, mayTurnBetween, motionTimes } from "./w26pohyb/motion-extremes"; // vlna 26 N22-02
+import { substepTimes, turnPerUnit } from "./w26pohyb/motion-substeps"; // vlna 26 N22-01
 import { levelLine, levelOf, studyMode, type LevelInfo, type StudyMode } from "./motion-mode";
-import { condMet, condValue, crossTime, phaseFindings, phaseLines, phaseProblems, type CondProbe, type MotionEvent, type PhaseRun } from "./motion-phases";
+import { condMet, condValue, crossTime, markHeld, phaseFindings, phaseLines, phaseProblems, type CondProbe, type MotionEvent, type PhaseRun } from "./motion-phases";
 import { groupLines, rigidMotionGroups } from "./motion-groups";
-import { devText, eqResidual, freeLimits, isLimitMate, limitGap, mateDev, mateName, mateTerm, preferTerms, solveStep, springDev, springEnergyTerm, springStopTerm, springTerms, type MateDev, type Term } from "./motion-quasi";
+import { devText, eqResidual, freeLimits, isLimitMate, limitGap, mateComps, mateDev, mateName, mateTerm, preferTerms, solveStep, springDev, springEnergyTerm, springStopTerm, springTerms, type MateDev, type Term } from "./motion-quasi";
 import { clearanceOf, type PoseAt } from "./motion-clearance";
 import { clearanceCsvCells, clearanceCsvHead, clearanceSummaryLines } from "./clearance-report";
+import { unsupportedNotes } from "./w27hlaseni31/unsupported";
+import { dynCoarse, dynQualityNotes } from "./w28motor/dyn-quality";
 import { processCsvCells, processCsvHead } from "./motion-process";
 import type { CadDoc, Mate, MotionMotor, MotionStudy, Placement, Vec3 } from "./types";
 
@@ -50,16 +56,35 @@ export type MotionTiming = {
  * úsek kroků (`steps`, `t`), `step` = první krok; `mate` = id vazby („motor:…“ = motor nedosáhl hodnoty).
  */
 export type MotionIssue = { code: "motion.conflict"; level: "warn"; step: number; steps: [number, number]; t: [number, number]; mate: string; args: [string, string]; text: string };
+/** vazby v podmínce procesní operace, které nepohání žádný motor: jejich hodnota v poloze kroku (jinak null) */
+export function condMateValues(study: Pick<MotionStudy, "motors" | "process">, value: (id: string) => number | null): Record<string, number> | null {
+  const out: Record<string, number> = {};
+  for (const op of study.process ?? []) {
+    if (!op.at || !("mate" in op.at) || study.motors.some((m) => m.mate === (op.at as { mate: string }).mate)) continue;
+    const v = value(op.at.mate);
+    if (v !== null) out[op.at.mate] = v;
+  }
+  return Object.keys(out).length ? out : null;
+}
 export type MotionStep = {
   i: number;
   /** čas [s] */
   t: number;
+  /** krajní poloha pohonu nebo výstupu mezi rovnoměrnými kroky (vlna 26 N22-02) */
+  extra?: true;
   /** hodnoty motorů v pořadí `study.motors` (° / mm, jak byly zadány) */
   motors: number[];
   /** umístění komponent nejvyšší úrovně */
   place: Record<string, Placement>;
   /** vazby (id), které se v kroku nepodařilo splnit; „motor:…“ = motor nedosáhl hodnoty */
   conflicts: string[];
+  /**
+   * úhel [°], který komponenta urazila od předchozího kroku, spočtený přes mezikroky (vlna 27) – jen když se za krok něco otočí
+   * o víc než 90°. Rozdíl poloh dvou kroků zná jen nejkratší cestu a z 622° za krok dělal 98°.
+   */
+  turned?: Record<string, number>;
+  /** hodnoty vazeb, na které čeká procesní operace a které nepohání motor (vlna 26, M26-06 bod 4) – id vazby → mm / ° */
+  condMates?: Record<string, number>;
   /** stopa bodu (světové souřadnice) */
   trace?: Vec3;
   /** kolize v kroku (jen při kontrole kolizí) */
@@ -93,6 +118,8 @@ export type MotionResult = {
   /** první kolize (krok, čas, dvojice komponent) */
   collision: (MotionCollision & { step: number; t: number }) | null;
   collisionsChecked: boolean;
+  /** N22-04: kolize kontrolované jen ve skupině – dílů ve skupině a mimo ni */
+  group?: { n: number; out: number };
   /** počet kroků s nesplněnou vazbou */
   conflictSteps: number;
   /** vazby se doplněným výchozím stavem (uložit do dokumentu) */
@@ -124,6 +151,8 @@ export type MotionResult = {
    * v těchto stupních volnosti není fyzikální – ⚠ motion.undetermined (vlna 22, body 2 a 8 – kolo 6)
    */
   unguided?: { comp: string; springs: string[]; steps: [number, number]; d: number; deg: number }[];
+  /** vnitřní: časy krajních poloh nalezené prvním průchodem (N22-02) */
+  turns?: number[];
 };
 
 export const defaultStudy = (): MotionStudy => ({ motors: [], duration: DEFAULT_STUDY_DURATION, steps: 36 });
@@ -174,8 +203,16 @@ export async function runMotion(
     cancel?: () => boolean;
     /** po každém kroku: vůle a spojitá kontrola úseku (předchozí krok → tento) s mezipolohami z řešiče (vlna 22, bod 6 – motion-clearance.ts) */
     between?: (row: MotionStep, prev: MotionStep | null, poseAt: PoseAt) => Promise<void>;
+    /** vnitřní: časy krajních poloh navíc k rovnoměrným krokům (vlna 26 N22-02) – doplní si je první průchod sám */
+    extremes?: number[];
   } = {},
 ): Promise<MotionResult> {
+  // N22-02: první průchod bez kolizí najde krajní polohy mechanismu (úvrať kliky mezi kroky); jen když mohou vzniknout
+  if (!opts.extremes && mayTurnBetween(doc, study)) {
+    const pre = await runMotion(doc, geo, { ...study, collisions: false }, { extremes: [], cancel: opts.cancel, ...(opts.collide || opts.between ? {} : { onStep: opts.onStep }) });
+    if (!pre.turns?.length && !(study.collisions && opts.collide) && !opts.between) return pre;
+    return runMotion(doc, geo, study, { ...opts, extremes: pre.turns ?? [] });
+  }
   const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
   const tStart = now();
   const comps = doc.components ?? [];
@@ -247,6 +284,7 @@ export async function runMotion(
   };
   const driveTerms: Term[] = motors.map((x) => ({
     id: x.abs ? x.m.id : x.key,
+    on: mateComps(x.m),
     r: () => {
       const v = dofValue(x.m, x.mo.kind, ctx);
       if (v === null) return [0];
@@ -336,8 +374,10 @@ export async function runMotion(
   let cur = -1;
   /** hodnota vazby podmínky: Vzdálenost / Drážka s polohou = hodnota vazby, jinak posuv / natočení od výchozí polohy */
   const mate0 = new Map<string, number>();
+  const probeMates = new Map(allMates.filter((m) => !defs.has(m.id) && !mateLost(m)).map((m) => [m.id, m] as const));
   const mateNow = (id: string): number | null => {
-    const m = defs.get(id);
+    // potlačená vazba polohu neřídí, ale její hodnotu jde měřit (podmínka na „měřicí“ vazbě)
+    const m = defs.get(id) ?? probeMates.get(id);
     if (!m) return null;
     // mez vzdálenosti / úhlu / drážka bez polohy: hodnota = mezera meze (limitGap) – dofValue ji pro tyto typy nevrací, podmínka
     // „vazba "Dosed" <= 0“ by jinak nikdy nenastala (vlna 22, bod 3 – kolo 6)
@@ -349,7 +389,7 @@ export async function runMotion(
     if (!mate0.has(id)) return 0;
     return rot ? wrap(v - mate0.get(id)!) * DEG : v - mate0.get(id)!;
   };
-  for (const m of usable) {
+  for (const m of [...usable, ...probeMates.values()]) {
     const rot = m.type === "angle" || m.type === "hinge" || m.type === "limitAngle";
     const v = dofValue(m, rot ? "rotary" : "linear", ctx);
     if (v !== null) mate0.set(m.id, v);
@@ -369,9 +409,12 @@ export async function runMotion(
     if (own.some((x) => x.start === null)) return Infinity;
     return Math.max(...own.map((x) => (x.prof.after.mode === "hold" ? x.prof.keys[x.prof.keys.length - 1].t : Infinity)));
   };
+  /** nastavení platné před začátky fází v právě počítaném kroku – mezipoloha před začátkem fáze se počítá s ním, ne s novou fází */
+  let before: { until: number; M: typeof M; motors: { start: number | null; prof: Mo["prof"] }[] }[] = [];
   /** začátek fáze `i` v kroku `k` v čase `t`: zapnout / potlačit vazby (zapnutá vazba zachytí nynější polohu), režim, motory fáze */
   const startPhase = (i: number, k: number, t: number) => {
     const ph = phases[i];
+    before.push({ until: t, M, motors: motors.map((x) => ({ start: x.start, prof: x.prof })) });
     cur = i;
     runs[i].reached = true;
     runs[i].step = k;
@@ -400,8 +443,44 @@ export async function runMotion(
     const nx = phases[i + 1]?.start;
     if (nx && !("t" in nx)) armed[i + 1] = !condMet(nx, probe(t));
   };
+  /* ───── mezikroky podle úhlu (vlna 26 N22-01, w26pohyb/motion-substeps.ts) ───── */
+  const gains = motors.map((x) => turnPerUnit(x.mo.kind, x.m.id, usable));
+  /** čas, ke kterému patří rozbalené úhly `state` / poslední vypočtená poloha `poses`; stav předchozího kroku studie (návrat) */
+  let tState = 0;
+  let tPose = 0;
+  let stepState: { t: number; state: Map<string, number> } = { t: 0, state };
+  /** rozbalené úhly v nynější poloze → stav pro další výpočet */
+  const recordAngles = (t: number) => {
+    rec = new Map();
+    for (const x of M.terms.hard) x.r();
+    for (const x of M.terms.drive) x.r();
+    state = new Map([...state, ...rec]);
+    rec = null;
+    tState = t;
+  };
+  /** polohy mezikroků od posledního zapsaného kroku studie (čas → polohy) – skutečná dráha natočení (MotionStep.turned) */
+  const legs = new Map<number, Record<string, Placement>>();
+  let keepLegs = true;
+  /** dopočítá polohy mezikroků před časem `t`, když se za krok něco otočí o víc než 90° (jinak nic nedělá) */
+  const advanceTo = (t: number, solve: (t: number) => string) => {
+    const run = motors.map((x, i) => ({ prof: x.prof, gain: x.start !== null && x.start < t ? gains[i] : 0 }));
+    if (!substepTimes(tState, t, run).length) return;
+    if (tPose > tState + 1e-12) recordAngles(tPose);
+    for (const tm of substepTimes(tState, t, run)) {
+      if (solve(tm) === "invalid") return;
+      recordAngles(tm);
+      if (keepLegs) legs.set(tm, Object.fromEntries([...poses].map(([id, P]) => [id, placementOf(P)])));
+    }
+  };
+  const solveSub = (tm: number): string => {
+    tNow = tm;
+    motors.forEach((x) => (x.target = profileAt(x.prof, tm)));
+    return solveStep(poses, M.vars, M.terms, { groups: M.groups, maxIter: 60, atLimit: (short) => (short.some((id) => motorOfTerm(id)?.mo.atLimit === "error") ? "error" : "stop") }).status;
+  };
   /** výpočet polohy v čase `t` z nynějších poloh (krok `frac` = bitově stejné hodnoty motorů jako dřív) */
   const solveAt = (t: number, frac?: { k: number; n: number }) => {
+    const before = new Map(poses);
+    advanceTo(t, solveSub);
     tNow = t;
     // motor, který právě začíná (okno): hodnota vazby v okamžiku začátku proti začátku motoru (skok = ⚠ motion.start-jump)
     for (const x of motors)
@@ -420,6 +499,9 @@ export async function runMotion(
       atLimit: (short) => (short.some((id) => motorOfTerm(id)?.mo.atLimit === "error") ? "error" : "stop"),
       describe: devsOf,
     });
+    // neplatný krok zůstává na poloze před ním (ne na mezikroku)
+    if (out.status === "invalid") for (const [id, P] of before) poses.set(id, P);
+    tPose = t;
     return { out, vals };
   };
   /** poloha a čas předchozího kroku (zpřesnění okamžiku začátku fáze mezi kroky) */
@@ -479,6 +561,8 @@ export async function runMotion(
         const P0 = prevPoses;
         const at = (x: number) => {
           for (const [id, P] of P0) poses.set(id, P);
+          state = stepState.state;
+          tState = tPose = stepState.t;
           solveAt(x);
           return condValue(c, probe(x));
         };
@@ -559,6 +643,8 @@ export async function runMotion(
   const trace = study.trace && poses.has(study.trace.compId) ? study.trace : undefined;
   const hasSprings = springComps(doc).length > 0;
   let undetermined: MotionUndetermined[] = [];
+  /** úhly a čas kroku před právě hotovým krokem (mezipolohy se počítají od něj) */
+  let betweenFrom: { t: number; state: Map<string, number> } | null = null;
   /**
    * mezipoloha v čase `tm` pro zjemnění úseku (vlna 22, bod 6): řešič z polohy `seed` (předchozí krok) s motory v čase `tm`, úhly
    * se rozbalují vůči stavu posledního kroku; stav řešiče (polohy, cíle motorů) se pak obnoví. Nesplněné vazby → null.
@@ -567,9 +653,24 @@ export async function runMotion(
     const keep = new Map(poses);
     const targets = motors.map((x) => x.target);
     const tKeep = tNow;
+    const keepAng = { state, tState, tPose };
     tNow = tm; // aktivní motory podle času mezipolohy (okna / fáze, vlna 22 bod 3)
+    keepLegs = false;
+    const nowM = M;
+    const nowMotors = motors.map((x) => ({ start: x.start, prof: x.prof }));
+    const old = before.find((c) => tm < c.until - 1e-9);
+    if (old) {
+      M = old.M;
+      motors.forEach((x, i) => Object.assign(x, old.motors[i]));
+    }
     try {
       for (const [id, pl] of Object.entries(seed)) if (poses.has(id)) poses.set(id, poseOf(pl));
+      if (betweenFrom && substepTimes(betweenFrom.t, tKeep, motors.map((x, i) => ({ prof: x.prof, gain: gains[i] }))).length) {
+        state = betweenFrom.state;
+        tState = tPose = betweenFrom.t;
+        advanceTo(tm, solveSub);
+        tNow = tm;
+      }
       const vals = motors.map((x) => profileAt(x.prof, tm, { k: (tm / duration) * n, n }));
       motors.forEach((x, i) => (x.target = vals[i]));
       // týž krok s prioritou jako krok studie (motion-quasi.ts solveStep, vlna 22 bod 8); mezipoloha jen ze splněného kroku
@@ -582,10 +683,14 @@ export async function runMotion(
       }
       return { place, motors: vals, t: tm };
     } finally {
+      M = nowM;
+      motors.forEach((x, i) => Object.assign(x, nowMotors[i]));
       poses.clear();
       for (const [id, P] of keep) poses.set(id, P);
       motors.forEach((x, i) => (x.target = targets[i]));
       tNow = tKeep;
+      ({ state, tState, tPose } = keepAng);
+      keepLegs = true;
     }
   };
   /**
@@ -667,23 +772,32 @@ export async function runMotion(
       unguided.set(root, u);
     }
   };
-  for (let k = 0; k <= n; k++) {
+  // kolo 17f: řešič vazeb běží v prohlížeči na hlavním vlákně – po krocích předá řízení (překreslení, ukazatel průběhu, Zrušit)
+  const breathe = yielder();
+  // časová osa: rovnoměrné kroky + zlomy a krajní polohy pohonů, které mezi ně padnou (N22-02) – zdvih pak nezávisí na počtu kroků
+  const times = motionTimes(n, duration, [...motors.filter((x) => !x.mo.phase).flatMap((x) => (x.prof.back ? [x.prof.duration / 2] : x.prof.keys.map((q) => q.t))), ...(opts.extremes ?? [])]);
+  const N = times.length - 1;
+  const states: { t: number; state: Map<string, number> }[] = [];
+  for (let k = 0; k <= N; k++) {
+    await breathe();
     if (opts.cancel?.()) break;
-    const t = (duration * k) / n;
+    const t = times[k].t;
+    const frac = times[k].k === null ? undefined : { k: times[k].k!, n };
     const tStep = now();
+    before = [];
     if (phases.length) timeAdvance(k, t);
     // motor s časovým oknem, který začíná mezi kroky: poloha těsně před jeho začátkem (ještě se starým pohonem) – skok začátku
     // (⚠ motion.start-jump) se pak měří v okamžiku začátku, ne v předchozím kroku
     if (k > 0) {
-      const tPrevStep = (duration * (k - 1)) / n;
+      const tPrevStep = times[k - 1].t;
       const due = motors.filter((x) => !x.started && x.start !== null && x.start > tPrevStep + 1e-9 && x.start < t - 1e-9).map((x) => x.start!);
       if (due.length) solveAt(Math.min(...due) - 1e-6);
     }
-    let { out, vals } = solveAt(t, { k, n });
+    let { out, vals } = solveAt(t, frac);
     // podmínky hodnot v poloze kroku: fáze začne v přesném okamžiku a krok se spočítá znovu s jejím nastavením
     // po přepočtu kroku s nastavením nové fáze se podmínka DALŠÍ fáze znovu posoudí v poloze kroku: hodnota, která podmínku nesplňuje,
     // ji „nabije“ (hrana) – dřív se posoudila jen v okamžiku začátku fáze mezi kroky a krok obratu se přeskočil (kolo 6)
-    if (phases.length) for (let g = 0; g < phases.length && valueAdvance(k, t); g++) ({ out, vals } = solveAt(t, { k, n }));
+    if (phases.length) for (let g = 0; g < phases.length && valueAdvance(k, t); g++) ({ out, vals } = solveAt(t, frac));
     // nevedený díl, který rovnováha pružin posunula v rovině / natočila: zpět na nejmenší změnu (kolo 6)
     holdUnguided(k);
     lastPoses = new Map(poses);
@@ -701,6 +815,10 @@ export async function runMotion(
     const reached = out.status === "stopped" ? motors.map((x) => motorNow(x) ?? NaN) : undefined;
     state = new Map([...state, ...rec]);
     rec = null;
+    betweenFrom = k > 0 ? stepState : null;
+    tState = tPose = t;
+    stepState = { t, state };
+    states.push(stepState);
     if (conflicts.length) conflictSteps++;
     if (out.status !== "invalid") lastValid = k;
     const place: Record<string, Placement> = {};
@@ -708,7 +826,15 @@ export async function runMotion(
       const P = poses.get(c.id);
       if (P) place[c.id] = placementOf(P);
     }
-    const row: MotionStep = { i: k, t, motors: vals, place, conflicts };
+    const row: MotionStep = { i: k, t, motors: vals, place, conflicts, ...(times[k].k === null ? { extra: true } : {}) };
+    const last = steps[steps.length - 1];
+    if (last && legs.size && out.status !== "invalid") {
+      const path = [last.place, ...[...legs].filter(([x]) => x > last.t && x < t).sort((a, b) => a[0] - b[0]).map((x) => x[1]), place];
+      row.turned = Object.fromEntries(Object.keys(place).map((id) => [id, path.slice(1).reduce((a, q, i) => a + (path[i][id] && q[id] ? rotationAngleDeg(path[i][id].rotation, q[id].rotation) : 0), 0)] as const).filter((x) => x[1] > 1e-9));
+    }
+    legs.clear();
+    const cm = condMateValues(study, mateNow);
+    if (cm) row.condMates = cm;
     if (out.status !== "ok") {
       row.status = out.status;
       if (out.cause) row.cause = out.cause;
@@ -754,7 +880,7 @@ export async function runMotion(
     }
     const stepMs = now() - tStep;
     if (!timing.slowStep || stepMs > timing.slowStep.ms) timing.slowStep = { i: k, ms: stepMs };
-    opts.onStep?.(k, n, { ms: stepMs, solveMs: stepMs - collideMs, collideMs });
+    opts.onStep?.(k, N, { ms: stepMs, solveMs: stepMs - collideMs, collideMs });
   }
   /**
    * Meze, jejichž hodnotu ostatní vazby a motory neurčují (cad/motion-quasi.ts freeLimits) a které neurčuje ani preference, ani –
@@ -781,7 +907,30 @@ export async function runMotion(
     }
     return [...by.values()];
   }
+  // N22-02: první průchod – úvratě výstupních dílů mezi kroky (klika, vačka): čas největší a nejmenší polohy zpřesněný řešičem
+  const turns: number[] = [];
+  if (opts.extremes && !opts.extremes.length && !opts.cancel?.() && steps.every((s) => !s.status) && !phases.length) {
+    const roots = [...new Set(comps.filter((c) => M.moving(c.id)).map((c) => M.rootOf(c.id)))];
+    // velká sestava: hledání má nejvýš TURN_MS, pak platí nejkrajnější nalezený krok (vlna 27 – dřív až 1 500 řešení, minuty)
+    const turnPoses = new Map<string, Map<string, Vec3 | null> | null>();
+    const turnEnd = now() + TURN_MS;
+    turns.push(
+      ...findTurns(steps, roots, (kBase, tm, id) => {
+        const hit = turnPoses.get(`${kBase}|${tm}`);
+        if (hit !== undefined) return hit?.get(id) ?? null;
+        if (now() > turnEnd) return null;
+        for (const [cid, pl] of Object.entries(steps[kBase].place)) if (poses.has(cid)) poses.set(cid, poseOf(pl));
+        state = states[kBase].state;
+        tState = tPose = states[kBase].t;
+        // stejný čas se ptá každý díl v každé ose: poloha všech dílů z jednoho řešení
+        const at = solveAt(tm).out.status === "ok" ? new Map(roots.map((r) => [r, poses.get(r) ? ([...poses.get(r)!.p] as Vec3) : null] as const)) : null;
+        turnPoses.set(`${kBase}|${tm}`, at);
+        return at?.get(id) ?? null;
+      }),
+    );
+  }
   timing.ms = now() - tStart;
+  markHeld(runs, armed, phases, cur);
   // krok 0 proti poloze dokumentu: skok výchozí polohy (kinematika s preferencí, kterou v sestavě drží pružina u druhé meze …)
   // jen díly mezí s preferovanou stranou (a jejich tuhé skupiny): kinematika je drží u preference, kterou v sestavě mohla přebít
   // rovnováha pružin – jinde je krok 0 vyřešená poloha vazeb (nevyřešený dokument řeší sestava, skok motoru motion.start-jump motoru)
@@ -796,6 +945,7 @@ export async function runMotion(
     if (d > START0_EPS || deg > START0_EPS) start0.push({ comp: c.id, d, deg, cause: pref ? "pref" : "springs" });
   }
   return {
+    ...(turns.length ? { turns } : {}),
     steps,
     comps: comps.map((c) => ({ id: c.id, name: c.name })),
     motors: study.motors,
@@ -816,6 +966,8 @@ export async function runMotion(
 }
 /** tolerance posuvu v rovině [mm] / natočení [°] nevedeného dílu mezi kroky */
 const UNGUIDED_EPS = 0.01;
+/** nejdelší hledání úvratí mezi kroky [ms] */
+const TURN_MS = 4000;
 /** mez skoku výchozí polohy studie proti dokumentu (mm / °) – menší rozdíl je zaokrouhlení řešiče */
 export const START0_EPS = 0.01;
 
@@ -856,12 +1008,13 @@ export function motorText(mo: MotionMotor, doc: CadDoc, duration = doc.motion?.d
 /**
  * Upozornění k motorům výsledku (⚠ s kódem – cad/motor-model.ts `motorNotes`): začátek jiný než aktuální hodnota vazby, motor
  * s rozsahem × rychlostí nedojede, mezera vazby pod nulou bez kontroly kolizí. Protokol je vypíše jako záznamy s kódem, panel
- * a `window.mncad.motion().summary` jako řádky souhrnu.
+ * a `window.mcad.motion().summary` jako řádky souhrnu.
  */
 export function motionMotorNotes(res: MotionResult, doc: CadDoc): MotorNote[] {
   const mates = res.mates ?? doc.mates ?? [];
   const duration = doc.motion?.duration ?? res.steps[res.steps.length - 1]?.t ?? 0;
-  return motorNotes({ motors: res.motors, duration, collisions: res.collisionsChecked }, mates, (m) => m.name ?? tr(MATE_LABEL[m.type]), res.motorInfo);
+  // dynamika: díly bez opory ve směru gravitace nejdřív (vlna 27 – w27hlaseni31/unsupported.ts)
+  return [...dynQualityNotes(res), ...unsupportedNotes(res, doc), ...motorNotes({ motors: res.motors, duration, collisions: res.collisionsChecked }, mates, (m) => m.name ?? tr(MATE_LABEL[m.type]), res.motorInfo)];
 }
 
 /** Tabulka studie jako CSV (středník, desetinná čárka, BOM pro Excel): krok, čas, motory, poloha a natočení komponent, stopa, kolize. */
@@ -960,6 +1113,29 @@ export function stepsWord(n: number): string {
   return a === 1 ? tr("{0} krok", n) : a >= 2 && a <= 4 ? tr("{0} kroky", n) : tr("{0} kroků", n);
 }
 
+/**
+ * Souhrnný řádek o vazbách studie a jeho kód (Q26-11): ⚠ řádek dřív neměl kód (v protokolu `msg.warn`, přísný režim STOP bez
+ * možnosti výjimky, hlášení bez textu). „Vazby splněny“ jen tam, kde vazby polohu určují: díl volný v mezi = ⚠, ne výsledek.
+ */
+function constraintLine(res: MotionResult, doc: CadDoc): { text: string; code?: "motion.conflict-steps" | "motion.undetermined" | "motion.start-jump" | "motion.step-coarse" } {
+  const nm = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? id;
+  if (res.conflictSteps) return { code: "motion.conflict-steps", text: tr("⚠ nesplněné vazby v {0} krocích (mechanismus se zasekl nebo motor překročil meze)", res.conflictSteps) };
+  if (dynCoarse(res)) return { code: "motion.step-coarse", text: tr("⚠ výsledek dynamiky NEPLATÍ – krok výpočtu je na tuto rychlost příliš hrubý (motion.step-coarse)") };
+  if (res.undetermined?.length || res.unguided?.length)
+    return { code: "motion.undetermined", text: tr("⚠ vazby splněny ve všech krocích, ale polohu {0} neurčují – zobrazená poloha není fyzikální výsledek (motion.undetermined)", [...new Set([...(res.undetermined ?? []), ...(res.unguided ?? [])].map((u) => `„${nm(u.comp)}“`))].join(", ")) };
+  // krok 0 jinde než sestava: vazby výsledku splněné jsou, ale pro jinou výchozí polohu, než ukazuje sestava (kolo 6)
+  if (res.start0?.length) return { code: "motion.start-jump", text: tr("⚠ vazby splněny ve všech krocích, ale krok 0 je jinde než poloha v sestavě ({0}) – motion.start-jump", res.start0.map((u) => `„${nm(u.comp)}“`).join(", ")) };
+  return { text: tr("Vazby splněny ve všech krocích") };
+}
+/** Q26-11: kódy řádků ⚠ souhrnu studie (přesný text řádku → kód) – souhrn vazeb a řádky ` ⚠ motion.conflict …` */
+export function motionSummaryLineCodes(res: MotionResult, doc: CadDoc): Record<string, string> {
+  const out: Record<string, string> = {};
+  const c = constraintLine(res, doc);
+  if (c.code) out[c.text] = c.code;
+  for (const x of motionIssues(res, doc).slice(0, 4)) out[` ⚠ ${x.code} ${x.text}`] = x.code;
+  return out;
+}
+
 /** „v 1 kroku“ / „v 4 krocích“ (6. pád; dřív „v 1 krocích“ v řádku stavu, kolo 7) – EN „in 1 step“ / „in 4 steps“ */
 export function inStepsWord(n: number): string {
   return Math.abs(n) === 1 ? tr("v {0} kroku", n) : tr("v {0} krocích", n);
@@ -999,16 +1175,7 @@ export function motionSummary(res: MotionResult, doc: CadDoc, o: { collisionLine
   // „Vazby splněny“ jen tam, kde vazby polohu určují: díl volný v mezi (kinematika ho nechává, kde byl) = ⚠, ne výsledek (bod 2)
   const nm = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? id;
   out.push(...clearanceSummaryLines(res, doc)); // vůle sledovaných dvojic (vlna 22, bod 6 – clearance-report.ts)
-  out.push(
-    res.conflictSteps
-      ? tr("⚠ nesplněné vazby v {0} krocích (mechanismus se zasekl nebo motor překročil meze)", res.conflictSteps)
-      : res.undetermined?.length || res.unguided?.length
-        ? tr("⚠ vazby splněny ve všech krocích, ale polohu {0} neurčují – zobrazená poloha není fyzikální výsledek (motion.undetermined)", [...new Set([...(res.undetermined ?? []), ...(res.unguided ?? [])].map((u) => `„${nm(u.comp)}“`))].join(", "))
-        : res.start0?.length
-          ? // krok 0 jinde než sestava: vazby výsledku splněné jsou, ale pro jinou výchozí polohu, než ukazuje sestava (kolo 6)
-            tr("⚠ vazby splněny ve všech krocích, ale krok 0 je jinde než poloha v sestavě ({0}) – motion.start-jump", res.start0.map((u) => `„${nm(u.comp)}“`).join(", "))
-          : tr("Vazby splněny ve všech krocích"),
-  );
+  out.push(constraintLine(res, doc).text);
   if (res.steps.some((s) => s.springs)) out.push(...springMotionLines(doc, res.steps).map((l) => ` ${l}`)); // pružiny: délka, síla, doraz
   const issues = motionIssues(res, doc);
   for (const x of issues.slice(0, 4)) out.push(` ⚠ ${x.code} ${x.text}`);
@@ -1103,8 +1270,8 @@ export function motionFindings(res: MotionResult, doc: CadDoc): MotionFinding[] 
         steps: [s0.i, s1.i],
         // QA3-U136: dva motory na tomtéž stupni volnosti – poloha je kompromis obou požadavků (nejmenší čtverce), ne zastavení na mezi
         text: rivals.length
-          ? tr("motor {0} je v rozporu s jiným motorem v krocích {1}: žádáno {2}, dosaženo {3} – rozpor: {4}; příčina: dva motory žádají tentýž stupeň volnosti různě – poloha dílů je KOMPROMIS obou požadavků (žádný motor nedosáhne své hodnoty), ne zastavení na mezi; motory dejte na různé stupně volnosti, rozdělte jim časová okna, nebo nastavte na mezi chyba (neplatné kroky)", mi + 1, when, want, got, blockers)
-          : tr("motor {0} stojí na mezi v krocích {1}: žádáno {2}, dosaženo {3} – brání: {4}; příčina: motor žádá hodnotu, kterou tvrdé podmínky (meze, dorazy, pevné vazby) nedovolí – díly stojí v poslední dosažitelné poloze (motor na mezi: stop; neplatné kroky místo zastavení: pohyb motor … na mezi chyba)", mi + 1, when, want, got, blockers),
+          ? oneStep(tr("motor {0} je v rozporu s jiným motorem v krocích {1}: žádáno {2}, dosaženo {3} – rozpor: {4}; příčina: dva motory žádají tentýž stupeň volnosti různě – poloha dílů je KOMPROMIS obou požadavků (žádný motor nedosáhne své hodnoty), ne zastavení na mezi; motory dejte na různé stupně volnosti, rozdělte jim časová okna, nebo nastavte na mezi chyba (neplatné kroky)", mi + 1, when, want, got, blockers))
+          : oneStep(tr("motor {0} stojí na mezi v krocích {1}: žádáno {2}, dosaženo {3} – brání: {4}; příčina: motor žádá hodnotu, kterou tvrdé podmínky (meze, dorazy, pevné vazby) nedovolí – díly stojí v poslední dosažitelné poloze (motor na mezi: stop; neplatné kroky místo zastavení: pohyb motor … na mezi chyba)", mi + 1, when, want, got, blockers)),
       });
     } else {
       const shows = s0.shows ?? 0;
@@ -1149,7 +1316,7 @@ export function motionFindings(res: MotionResult, doc: CadDoc): MotionFinding[] 
       code: "motion.undetermined",
       args: [nm(u.comp), when],
       steps: u.steps,
-      text: tr("díl „{0}“ není veden – {1} ho v krocích {2} posouval v rovině / natáčel (až {3} mm · {4}°); posuv v rovině a natočení vazby neurčují, poloha drží nejmenší změnu od předchozího kroku a v těchto směrech není fyzikální – přidejte vedení (souosost, zarovnání, drážka)", nm(u.comp), by, when, txt(u.d, 3), txt(u.deg, 3)),
+      text: oneStep(tr("díl „{0}“ není veden – {1} ho v krocích {2} posouval v rovině / natáčel (až {3} mm · {4}°); posuv v rovině a natočení vazby neurčují, poloha drží nejmenší změnu od předchozího kroku a v těchto směrech není fyzikální – přidejte vedení (souosost, zarovnání, drážka)", nm(u.comp), by, when, txt(u.d, 3), txt(u.deg, 3))),
     });
   }
   // fáze, které nenastaly, a motory, které začaly později se skokem (vlna 22, bod 3)

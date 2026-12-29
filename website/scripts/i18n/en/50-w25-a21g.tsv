@@ -10,7 +10,7 @@ nová díra {0}	new hole {0}
 počet děr {0}: {1} → {2}	hole count {0}: {1} → {2}
 pokyn v zadání: {0}	instruction in the brief: {0}
 poloha díry {0}: {1} → {2}	hole position {0}: {1} → {2}
-posun díry „{0}“ – MNCAD nepozná, které díry zadání se týká; potvrď ho u uživatele (R23)	hole move “{0}” – MNCAD cannot tell which hole of the brief it refers to; confirm it with the user (R23)
+posun díry „{0}“ – MCAD nepozná, které díry zadání se týká; potvrď ho u uživatele (R23)	hole move “{0}” – MCAD cannot tell which hole of the brief it refers to; confirm it with the user (R23)
 roztečná kružnice děr {0}: Ø{1} → Ø{2}	pitch circle of holes {0}: Ø{1} → Ø{2}
 sražení {0} ze zadání model nemá	the model has no chamfer {0} from the brief
 sražení: zadání {0}, model {1}	chamfer: brief {0}, model {1}

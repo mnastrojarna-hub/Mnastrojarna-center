@@ -1,0 +1,9 @@
+# noční oprava 24. 12., stopa gui – Q26-15 pomocná rovina / osa / bod z GUI, M26-04 vzorce v polích
+{0} – klepněte v modelu nad tímto panelem.	{0} – tap in the model above this panel.
+Funkční rozměr musí být kladný (zadáno {0}).	A functional dimension must be positive (entered {0}).
+pole „{0}“ – klikněte na ně a pak na {1} v modelu.	field “{0}” – click it, then pick {1} in the model.
+pole „{0}“ potřebuje těleso – nejdřív vytvořte tvar, nebo zvolte jiný způsob zadání.	field “{0}” needs a body – create a shape first, or choose another definition method.
+Položka „{0}“: {1}	Item “{0}”: {1}
+v seznamu zvolte pomocnou osu (když žádná není, zvolte jiný způsob zadání).	choose a datum axis from the list (if there is none, choose another definition method).
+v seznamu zvolte pomocnou rovinu (když žádná není, zvolte jiný způsob zadání).	choose a datum plane from the list (if there is none, choose another definition method).
+Zpět do formuláře	Back to the form

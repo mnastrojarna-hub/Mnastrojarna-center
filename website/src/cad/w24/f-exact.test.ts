@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
+import { placed } from "../asm-kernel";
 import opencascade from "replicad-opencascadejs";
 import { buildDoc } from "../build";
 import { exactCheck, exactCheckBySolid } from "../check";
@@ -59,6 +60,26 @@ describe("Q-B06: přesná kontrola po tělesech", () => {
     const ok = exactCheckBySolid(r.makeCompound([r.makeBox([200, 0, 0], [220, 20, 20]) as r.Shape3D, r.makeBox([0, 0, 0], [5, 5, 5]) as r.Shape3D]) as unknown as r.Shape3D, 400);
     expect(ok).toMatchObject({ valid: true, checked: 2, skipped: 0 });
   });
+  it("opakovaný díl v jiné poloze se neprověřuje znovu, počítá se ale mezi zkontrolované", () => {
+    const pin = r.makeCylinder(5, 20) as unknown as r.Shape3D;
+    const at = (x: number) => placed(pin, { position: [x, 0, 0], rotation: [0, 0, 30] });
+    const oc = r.getOC() as unknown as { BRepCheck_Analyzer: new (...a: unknown[]) => object };
+    const Orig = oc.BRepCheck_Analyzer;
+    let runs = 0;
+    oc.BRepCheck_Analyzer = new Proxy(Orig, {
+      construct: (t, a) => {
+        runs++;
+        return Reflect.construct(t, a) as object;
+      },
+    });
+    try {
+      const x = exactCheckBySolid(r.makeCompound([at(0), at(50), at(100)]) as unknown as r.Shape3D, 400);
+      expect(x).toMatchObject({ valid: true, checked: 3, skipped: 0, faces: 9 });
+      expect(runs).toBe(1);
+    } finally {
+      oc.BRepCheck_Analyzer = Orig;
+    }
+  });
   it("souhrn exportu: přesná kontrola přeskočená = ℹ „PŘESNĚ NEOVĚŘENO“, ne ✓; vadný soubor nese čísla ploch", () => {
     const box: [[number, number, number], [number, number, number]] = [[0, 0, 0], [10, 10, 10]];
     const skipped = exportCheck({ solids: 3, volume: 1000, bbox: box, valid: true }, { solids: 3, volume: 1000, bbox: box, valid: true, validExact: null, faces: 1240, exactChecked: 2, exactSkipped: 1 }, "STEP");
@@ -76,7 +97,7 @@ describe("Q-B06: přesná kontrola po tělesech", () => {
 });
 
 describe("Q-B01 / Q-X1: skořepina na tělese s úkosem", () => {
-  const doc = (): CadDoc => JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../testdata/qa1/reprodukce/QA_B01_SKOREPINA_UKOS2_T5_NEPLATNA.mncad"), "utf8"));
+  const doc = (): CadDoc => JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../testdata/qa1/reprodukce/QA_B01_SKOREPINA_UKOS2_T5_NEPLATNA.mcad"), "utf8"));
   it("neplatný výsledek skořepiny = prvek odmítnut s vysvětlením (ne obecná hláška o tečnosti), těleso zůstává platné", async () => {
     const res = await buildDoc(doc());
     const st = res.status[res.status.length - 1];
@@ -96,7 +117,7 @@ describe("Q-B01 / Q-X1: skořepina na tělese s úkosem", () => {
 });
 
 describe("QA2-03 / QA2-04: plný anuloid z jedné uzavřené plochy", () => {
-  const load = (f: string): CadDoc => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../../../testdata/qa2/${f}.mncad`), "utf8"));
+  const load = (f: string): CadDoc => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../../../testdata/qa2/${f}.mcad`), "utf8"));
   const torus = (r1: number, r2: number) => 2 * Math.PI ** 2 * r1 * r2 * r2;
   it("Uzavřít do tělesa přijme jedinou uzavřenou plochu (počet ploch nerozhoduje); prvek těleso mění", async () => {
     const res = await buildDoc(load("QA-FULL-05_PLOCHY"));

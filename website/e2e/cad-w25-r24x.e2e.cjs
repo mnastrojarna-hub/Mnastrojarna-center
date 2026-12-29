@@ -1,5 +1,5 @@
 // E2E vlna 25 kolo 12 (stopa r24x): R24 – co z toho vidí prohlížeč a veřejný web:
-//  - veřejné soubory: hák PreToolUse chrání fakta zakázky (.mncad-fakta.json – objem, hmotnost, materiál pro kontrolu textu
+//  - veřejné soubory: hák PreToolUse chrání fakta zakázky (.mcad-fakta.json – objem, hmotnost, materiál pro kontrolu textu
 //    v tahu);
 //  - konzole Textové příkazy: poznámka výkresu „Customer to verify all dims before machining“ a materiál
 //    „AlMg3 (to be confirmed)“ = ✗ handover.agent-text a předání BLOKOVÁNO; název „Verify gauge“ s výrobními poznámkami
@@ -9,7 +9,7 @@
 // BLOKOVÁNO; „Odjehlit a srazit ostré hrany 0,5×45°“ a „Netolerované rozměry ISO 2768-mK“ dopadnou jako EN/DE (bez ✗).
 // Syntetická geometrie, neutrální názvy, žádná síť mimo místní server. Spuštění:
 //   E2E_BASE=http://localhost:3991 node e2e/cad-w25-r24x.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -27,10 +27,10 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   await p.route((u) => !u.href.startsWith(BASE), (r) => r.abort());
 
   const get = async (rel) => { const r = await p.request.get(BASE + rel); return { st: r.status(), t: await r.text() }; };
-  const guard = await get('/cad/agent-kit/claude/hooks/mncad-guard.mjs');
-  ok(guard.st === 200 && /mncad-fakta/.test(guard.t), 'kit: hák PreToolUse chrání fakta zakázky .mncad-fakta.json');
+  const guard = await get('/cad/agent-kit/claude/hooks/mcad-guard.mjs');
+  ok(guard.st === 200 && /mcad-fakta/.test(guard.t), 'kit: hák PreToolUse chrání fakta zakázky .mcad-fakta.json');
 
-  const stop = await get('/cad/agent-kit/claude/hooks/mncad-stop.mjs');
+  const stop = await get('/cad/agent-kit/claude/hooks/mcad-stop.mjs');
   ok(stop.st === 200 && /export function sameText/.test(stop.t) && /mismatch: true/.test(stop.t) && /U\+/.test(stop.t), 'kit (kolo 15): hák Stop – nesoulad transcriptu a zprávy blokuje vždy, neviditelné znaky vypíše');
   ok(!/String\(x\)\.trim\(\)|final\.join\("\\n"\)\.trim\(\)/.test(stop.t), 'kit (kolo 15): odpověď se neořezává String.trim (BOM zůstane vidět)');
 
@@ -38,7 +38,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
   const out = p.locator('[data-agent-output]');
@@ -50,7 +50,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
     await p.waitForTimeout(300);
     return out.textContent();
   };
-  const block = (log) => (log.split('──── PŘEDÁVACÍ ZPRÁVA MNCADu')[1] || '').split('──── konec předávací zprávy')[0];
+  const block = (log) => (log.split('──── PŘEDÁVACÍ ZPRÁVA MCADu')[1] || '').split('──── konec předávací zprávy')[0];
 
   // bod 4: poznámka výkresu čekající na kontrolu u zákazníka
   let log = await run('zakázka začít model "Deska"\nnový díl "Deska"\nkvádr 80 50 10\nvýkres A4\nvýkres poznámka "Customer to verify all dims before machining"\npředat');

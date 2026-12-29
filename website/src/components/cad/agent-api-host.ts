@@ -1,18 +1,21 @@
 /**
  * Automatizační rozhraní pro AI agenty – provedení se stavem aplikace (prohlížeč):
  *  - textové příkazy z agent-api.ts (řez, styl zobrazení, barva ploch, akce rozšíření, analýzy, formařské nástroje),
- *  - metody `window.mncad`: importFile, screenshot, compare, share, settings / setSettings, selection / select /
- *    clearSelection, action, export skici DXF (`exportFile("dxf")`) a save (projekt .mncad bez dialogu, agent-out-host.ts).
+ *  - metody `window.mcad`: importFile, screenshot, compare, share, settings / setSettings, selection / select /
+ *    clearSelection, action, export skici DXF (`exportFile("dxf")`) a save (projekt .mcad bez dialogu, agent-out-host.ts).
  * Aplikace (cad-app.tsx) předá přístup ke svému stavu objektem `ApiHost` (obnovuje se při každém vykreslení).
  */
+import { ownExt } from "@/cad/w28jmeno/old-name";
+import { findComp } from "@/cad/agent-asm";
 import { isEmptyDoc } from "@/cad/engine/files";
+import { lightView, setLightView } from "@/cad/w26vykon/light-view";
 import { shareContent } from "@/cad/engine/share-content";
 import { shareSnap } from "@/cad/share-stale";
 import type { Dispatch, SetStateAction } from "react";
 import { cad } from "@/cad/client";
 import { cadLocale, tr } from "@/cad/i18n";
 import { scriptOfDoc } from "./doc-script-host";
-import { selectFaces, type MncadApi } from "@/cad/agent";
+import { selectFaces, type McadApi } from "@/cad/agent";
 import { pendingSelection } from "@/cad/agent-select";
 import type { AppWhat } from "@/cad/agent-app";
 import {
@@ -31,7 +34,7 @@ import {
   type CompareApiOptions,
   type CompareApiResult,
   type ImportFileInput,
-  type MncadApiExt,
+  type McadApiExt,
   type Screenshot,
   type ScreenshotOptions,
   type SelectionEntry,
@@ -66,15 +69,17 @@ import { deleteBySelection } from "@/cad/delete-selection";
 import { viewStatusLine } from "@/cad/soft-view";
 import { asmImportOutcome, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
 import { flattenLeaves } from "./asm-flatten";
+import { paintDoc } from "@/cad/asm-color";
 import { compRef, leafByRef } from "./leaf-ref";
 import type { DraftSetup, SurfaceSetup } from "./mold-panel";
 import { setSurfOverlay } from "./surf-overlay";
 import { rememberLink, saveProjectFile } from "./agent-out-host";
-import type { MncadOutApi } from "@/cad/agent-out";
+import type { McadOutApi } from "@/cad/agent-out";
 import type { DrawingExtras } from "@/cad/drawing-agent";
 import type { CompareView } from "./compare-dialog";
 import { FILTER_LABEL, type SelFilter, type SelItem } from "./selection";
 import type { DisplayMode, Section, ViewName, ViewportHandle } from "./viewport";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 type SketchFeature = Extract<Feature, { type: "sketch" }>;
 
@@ -120,7 +125,9 @@ export type ApiHost = {
   setPending: (p: PendingImport | null) => void;
   /** výsledky dílů otevřené sestavy, když jsou načtené všechny (jinak null) */
   asmParts: () => (BuildResult | undefined)[] | null;
-  /** textový stav dokumentu (jako window.mncad.status) */
+  /** vlna 26 (B3): kolik dílů čeká, protože je plná paměť na zobrazení */
+  asmHeld?: () => number;
+  /** textový stav dokumentu (jako window.mcad.status) */
   status: () => Promise<string>;
   exportModel: (format: string) => Promise<void>;
   /** hmotnost, kusovník a balónky pro razítko výkresu (výstupy z konzole – agent-out-host.ts) */
@@ -161,10 +168,10 @@ function base64ToBytes(s: string): Uint8Array {
   for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
   return u8;
 }
-const extOf = (name: string) => (/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase();
+const extOf = (name: string) => ownExt((/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase());
 const isPartDoc = (d: CadDoc) => d.kind !== "assembly";
 const emptyDocLike = (d: CadDoc) => !d.features.length && !d.components?.length;
-const BG_LABEL: Record<ViewBg, string> = { blue: "Modrošedý přechod", light: "Světlý", dark: "Grafit", white: "Bílý (tisk)" };
+const BG_LABEL: Record<ViewBg, string> = { auto: "Podle motivu", blue: "Modrošedý přechod", light: "Světlý", dark: "Grafit", white: "Bílý (tisk)" };
 const MOUSE_LABEL: Record<ViewMouse, string> = { zw3d: "ZW3D – pravé otáčí, prostřední posouvá", solidworks: "SolidWorks – prostřední otáčí, Ctrl+prostř. posouvá", simple: "Touchpad – levé otáčí, pravé posouvá" };
 const DISPLAY_LABEL: Record<DisplayMode, string> = { shadedEdges: "Stínovaný s hranami", shaded: "Stínovaný", wireframe: "Drátový", hiddenLine: "Skryté hrany", xray: "Průhledný" };
 const unit = (v: Vec3): Vec3 => {
@@ -211,7 +218,7 @@ async function runAction(host: ApiHost, id: string, d?: CadDoc, arg?: string): P
   }
   const ui = getExtUi(a.id);
   if (!ui?.action) throw new Error(tr("akce „{0}“ nemá v této verzi provedení", a.label));
-  const result = isPartDoc(doc) ? (d ? await cad.build(doc).catch(() => null) : (host.result() ?? (await cad.build(doc).catch(() => null)))) : null;
+  const result = isPartDoc(doc) ? (d ? await cad.build(doc).catch((bug0) => quiet(bug0, "agent-api-host.result", null)) : (host.result() ?? (await cad.build(doc).catch((bug0) => quiet(bug0, "agent-api-host.result.2", null))))) : null;
   let notices = 0;
   const cap = captureActionApi<Omit<ExtActionApi, "flash" | "notice" | "download">>({ doc, result, selection: host.selection(), commit: host.commit, exportModel: host.exportModel, arg });
   const notice = cap.api.notice;
@@ -271,6 +278,22 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       if (p.mouse) out.push(tr("✓ ovládání myši: {0}", tr(MOUSE_LABEL[p.mouse])));
       return { log: out };
     }
+    case "lightView": {
+      // vlna 27 (VS27-03): tytéž volby jako Zobrazení → Odlehčit; mění jen 3D okno
+      const c = cmd.cmd;
+      if (c.on !== undefined && c.what === "motion") setLightView({ motion: c.on });
+      if (d.kind !== "assembly" && (c.what === "std" || c.what === "focus")) throw new Error(tr("zobraz odlehčit: normálie a podsestavu jde skrýt jen v sestavě"));
+      const here = lightView().doc === host.docId();
+      if (c.what === "std" && c.on !== undefined) setLightView({ doc: host.docId(), std: c.on, ...(here ? {} : { focus: null }) });
+      if (c.what === "focus") {
+        setLightView({ doc: host.docId(), focus: findComp(d, c.name ?? "").id, ...(here ? {} : { std: false }) });
+      }
+      if (c.what === "off") setLightView({ motion: false, std: false, focus: null });
+      const v = lightView();
+      const mine = v.doc === host.docId();
+      const name = mine && v.focus ? (d.components?.find((x) => x.id === v.focus)?.name ?? "") : "";
+      return { log: [`lightview motion=${v.motion ? "on" : "off"} std=${mine && v.std ? "hidden" : "shown"} only=${name ? JSON.stringify(name) : "all"}`, tr("✓ odlehčení: při otáčení {0}, normálie {1}, {2}", v.motion ? tr("jen velké díly") : tr("všechny díly"), mine && v.std ? tr("skryté") : tr("vidět"), name ? tr("jen „{0}“", name) : tr("celá sestava"))] };
+    }
     case "pickFilter": {
       // a2 (kolo 4, NA-003): filtr výběru (co se vybírá kliknutím) a „Okno vybírá i skryté“ – jako nabídka Filtr
       const isAsm = d.kind === "assembly";
@@ -294,7 +317,7 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
     }
     case "select": {
       // výběr textem (jako klik): indexy se ověří proti dokumentu tohoto běhu (díl se mohl právě změnit)
-      const res = isPartDoc(d) ? await cad.build(d).catch(() => null) : null;
+      const res = isPartDoc(d) ? await cad.build(d).catch((bug0) => quiet(bug0, "agent-api-host.res", null)) : null;
       select(host, cmd.ids, { additive: cmd.additive }, res);
       const list = selectionOf(host);
       const ids = list.map((x) => x.id);
@@ -310,7 +333,7 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       return { log: [tr("✓ výběr zrušen")] };
     case "selectShow": {
       const list = selectionOf(host).map((x) => (x.title && x.kind === "vertex" ? `${x.id} ${x.title}` : x.id));
-      return { log: [list.length ? tr("Výběr: {0}", list.join(", ")) : tr("Výběr je prázdný – klik do modelu, vyber F3 E2 nebo window.mncad.select([…])")] };
+      return { log: [list.length ? tr("Výběr: {0}", list.join(", ")) : tr("Výběr je prázdný – klik do modelu, vyber F3 E2 nebo window.mcad.select([…])")] };
     }
     case "faceColor": {
       if (!isPartDoc(d)) throw new Error(tr("barva plochy: otevřený dokument je sestava – barvu ploch lze měnit v dílu"));
@@ -322,7 +345,7 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
         if (!faces.length) throw new Error(tr("žádná plocha neodpovídá pravidlu „{0}“ (ploch celkem {1})", cmd.rule.join(" "), t.faces.length));
       }
       const bad = faces.filter((i) => i >= t.faces.length);
-      if (bad.length) throw new Error(tr("plocha F{0} v tělese není – plochy F1 až F{1} (popisky pro výběr / window.mncad.hints())", bad[0] + 1, t.faces.length));
+      if (bad.length) throw new Error(tr("plocha F{0} v tělese není – plochy F1 až F{1} (popisky pro výběr / window.mcad.hints())", bad[0] + 1, t.faces.length));
       const fc = { ...(d.faceColors ?? {}) };
       for (const i of faces) {
         if (cmd.color) fc[i] = cmd.color;
@@ -423,7 +446,7 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       const ok = host.openApp?.(cmd.what, cmd.query) ?? false;
       if (cmd.what === "palette") return { log: [ok ? (cmd.query ? tr("✓ paleta příkazů otevřena – hledá „{0}“", cmd.query) : tr("✓ paleta příkazů otevřena (Ctrl+K)")) : tr("ℹ paletu příkazů se nepodařilo otevřít")] };
       if (cmd.what === "start") return { log: [ok ? tr("✓ úvodní obrazovka otevřena") : tr("ℹ úvodní obrazovku se nepodařilo otevřít")] };
-      const what = cmd.what === "docs" ? tr("dokumentace") : tr("příručka PDF");
+      const what = cmd.what === "docs" ? tr("dokumentace") : cmd.what === "assistants" ? tr("stránka MCAD pro AI asistenty") : tr("příručka PDF");
       return { log: [ok ? tr("✓ {0} otevřena v nové záložce prohlížeče", what) : tr("ℹ prohlížeč novou záložku zablokoval ({0}) – adresa je výše", what)] };
     }
     case "settings":
@@ -588,7 +611,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
   let pending: PendingImport | null = null;
   let announce = true;
 
-  if (ext === "mncad" || ext === "json") {
+  if (ext === "mcad" || ext === "json") {
     let d: CadDoc;
     try {
       d = internBlobs(JSON.parse(await file.text()) as CadDoc);
@@ -609,7 +632,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
       wait = isPartDoc(d) ? "part" : "asm";
     }
     pending = { docId: h().docId(), name: d.name, t0, kind: wait === "asm" ? "asm" : "part", bytes: file.size };
-    announce = file.size > 2 * 1048576; // jako Otevřít: projekt .mncad hlásí průběh jen u velkých souborů
+    announce = file.size > 2 * 1048576; // jako Otevřít: projekt .mcad hlásí průběh jen u velkých souborů
   } else {
     const res = await prepareImport(file);
     if (res.kind === "unsupported") throw new Error(res.title ? `${res.title}: ${res.message}` : res.message);
@@ -649,7 +672,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
       if (as === "sketch") throw new Error(tr("{0}: 3D model nelze vložit do skici", file.name));
       if (as === "component" || (as === "auto" && asm)) {
         needAsm();
-        h().insertComponent({ id: uid(), name: res.fileName.replace(/\.[^.]+$/, ""), source: { kind: "file", fileName: res.fileName, format: res.format, data: res.data }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Díly", color: "#9fb4c8" });
+        h().insertComponent({ id: uid(), name: res.fileName.replace(/\.[^.]+$/, ""), source: { kind: "file", fileName: res.fileName, format: res.format, data: res.data }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Díly", color: "#9fb4c8", ...paintDoc(res.paint) });
         line = tr("✓ model {0} vložen do sestavy jako komponenta", file.name);
         wait = "asm";
         pending = { docId: h().docId(), name: file.name, t0, kind: "asm", bytes: file.size };
@@ -657,7 +680,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
         const name = file.name.replace(/\.[^.]+$/, "");
         const f: Feature = { id: uid(), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data, ...(res.ref ? { ref: true } : {}) };
         const base = as === "tab" || !emptyDocLike(cur) || asm ? { app: "mnastrojarna-cad" as const, version: 2 as const, name, material: "ocel" } : { ...cur, name: cur.name === tr("Nový díl") ? name : cur.name };
-        h().openDocInTab({ ...base, kind: "part", features: [f] });
+        h().openDocInTab({ ...base, kind: "part", ...paintDoc(res.paint), features: [f] });
         pending = { docId: h().docId(), name: file.name, t0, kind: "part", featureId: f.id, bytes: file.size };
         line = tr("✓ model {0} otevřen (prvek Import)", file.name);
       }
@@ -670,7 +693,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
     await waitFor(() => !!h().asmParts(), 15 * 60_000, tr("Načítání sestavy {0}", file.name));
     await settle(200);
     if (pending) {
-      const out = asmImportOutcome(h().asmParts() ?? [], pending);
+      const out = asmImportOutcome(h().asmParts() ?? [], pending, h().asmHeld?.() ?? 0);
       if (!out.ok) throw new Error(`${out.title}: ${out.body}`);
       line += ` · ${out.text}`;
     }
@@ -822,7 +845,7 @@ function select(host: ApiHost, ids: string[], o: { additive?: boolean } = {}, pa
   return next.length;
 }
 
-/** window.mncad.selectBox: výběr oknem / křížením jako tažení myší (obdélník v px 3D okna) – box-pick-3d.ts */
+/** window.mcad.selectBox: výběr oknem / křížením jako tažení myší (obdélník v px 3D okna) – box-pick-3d.ts */
 function selectBox(host: ApiHost, o: { x0: number; y0: number; x1: number; y1: number; crossing?: boolean; mode?: "replace" | "add" | "remove" }): SelectionEntry[] {
   if (!o || typeof o !== "object" || !["x0", "y0", "x1", "y1"].every((k) => Number.isFinite((o as Record<string, unknown>)[k])))
     throw new Error(tr("selectBox potřebuje obdélník v px 3D okna, např. {0}", "{ x0: 40, y0: 60, x1: 700, y1: 500 }"));
@@ -852,12 +875,12 @@ export function textSelectionNote(f: Feature, host: ApiHost | null): string | nu
   return tr("! {0}: zpracují se všechny hrany – vybrané hrany ({1}) textové příkazy nečtou; jen vybrané: {2}", f.name, edges.join(", "), how);
 }
 
-/* ───────────────────────── window.mncad ───────────────────────── */
+/* ───────────────────────── window.mcad ───────────────────────── */
 /**
- * Doplní `window.mncad` o metody tohoto modulu a export skici DXF (`exportFile("dxf", { sketch })`).
+ * Doplní `window.mcad` o metody tohoto modulu a export skici DXF (`exportFile("dxf", { sketch })`).
  * `getHost` vrací aktuální přístup ke stavu aplikace (obnovuje se při každém vykreslení).
  */
-export function extendMncad(core: Omit<MncadApi, keyof MncadApiExt | keyof MncadOutApi>, getHost: () => ApiHost | null): MncadApi {
+export function extendMcad(core: Omit<McadApi, keyof McadApiExt | keyof McadOutApi>, getHost: () => ApiHost | null): McadApi {
   const host = () => {
     const h = getHost();
     if (!h) throw new Error(tr("CAD ještě není připravený"));
@@ -885,7 +908,7 @@ export function extendMncad(core: Omit<MncadApi, keyof MncadApiExt | keyof Mncad
       const bytes = typeof data === "string" ? b64ToBytes(data.replace(/^data:[^,]*,/, "")) : (data ?? new Uint8Array(0));
       const m = mime || (typeof data === "string" ? /^data:([^;,]+)/.exec(data)?.[1] : undefined) || "application/octet-stream";
       return appAttachments.add(a, bytes, m);
-    }) as MncadApi["attach"],
+    }) as McadApi["attach"],
     attachments: () => appAttachments.entries(),
     detach: (name) => {
       if (name === undefined) appAttachments.clear();

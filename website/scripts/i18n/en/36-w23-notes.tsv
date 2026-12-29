@@ -22,7 +22,6 @@
 ✓ {0} v modelu{1} – výkres ji přebírá jako tlustou čerchovanou čáru s kótou rozsahu a značkou; vysvětlivka se počítá do 5 řádků poznámek	✓ {0} in the model{1} – the drawing takes it over as a thick chain line with an extent dimension and a reference; the legend line counts towards the 5 note lines
 ✓ obecná drsnost {0} (razítko)	✓ general roughness {0} (title block)
 ✓ poznámka u razítka zrušena	✓ title block note removed
-✓ poznámka: {0} (nahrazuje „{1}“)	✓ note: {0} (replaces “{1}”)
 agent	agent
 agent {0}	agent {0}
 drsnost „{0}“: zadejte hodnotu – např. drsnost="Ra 3,2" (obecná drsnost ISO 1302 v razítku)	roughness “{0}”: enter a value – e.g. roughness="Ra 3.2" (general roughness ISO 1302 in the title block)

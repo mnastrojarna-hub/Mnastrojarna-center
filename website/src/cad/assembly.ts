@@ -5,6 +5,7 @@
 import { groupKey, groupLabel } from "./asm-groups";
 import { bomCsvText, supplyOf, supplyRank, type BomLine } from "./bom-model";
 import { cadLocale, tr } from "./i18n";
+import { massSig } from "./mass-model";
 import { springEffective } from "./asm-spring-geom";
 import { bodiesAt } from "./bodies";
 import { emptyDoc, uid, type AsmComponent, type CadDoc, type ComponentSource, type Feature, type Mate, type MateRef, type Placement, type Vec3 } from "./types";
@@ -17,9 +18,10 @@ const rad = (d: number) => (d * Math.PI) / 180;
 const deg = (r: number) => Math.round(((r * 180) / Math.PI) * 1e6) / 1e6;
 
 export function mul3(a: Mat3, b: Mat3): Mat3 {
-  const r = new Array(9).fill(0) as Mat3;
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) r[i * 3 + j] += a[i * 3 + k] * b[k * 3 + j];
-  return r;
+  // rozepsáno (vlna 27): u sestavy s tisíci výskyty patřil součin s poli a cykly k nejdražším krokům hlavního vlákna; „0 +“ drží
+  // výsledek bit po bitu stejný (nikdy −0)
+  const e = (i: number, j: number) => 0 + a[i] * b[j] + a[i + 1] * b[j + 3] + a[i + 2] * b[j + 6];
+  return [e(0, 0), e(0, 1), e(0, 2), e(3, 0), e(3, 1), e(3, 2), e(6, 0), e(6, 1), e(6, 2)];
 }
 export function apply3(m: Mat3, v: Vec3): Vec3 {
   return [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
@@ -118,6 +120,10 @@ export function alignFaces(placement: Placement, local: { origin: Vec3; normal: 
 
 /** Rychlý hash obsahu zdroje – stejné díly sdílí síť (instancování) a sčítají se v kusovníku. */
 export function sourceKey(s: ComponentSource, depth = 0): string {
+  // vlna 26 (A3): opakovaný díl ze souboru (30 000 výskytů šroubu) má stejný odkaz na data – otisk se počítá jen jednou
+  const memo = s.kind === "file" && s.data.startsWith("mnblob:") ? `${s.format}|${s.data}` : null;
+  const known = memo ? fileKeys.get(memo) : undefined;
+  if (known) return known;
   const str =
     s.kind === "part"
       ? JSON.stringify({ f: s.doc.features, v: s.doc.variables, b: s.doc.bindings, c: s.doc.activeConfig, cf: s.doc.configs })
@@ -127,8 +133,11 @@ export function sourceKey(s: ComponentSource, depth = 0): string {
           : "asm:" + JSON.stringify((s.doc.components ?? []).map((c) => [sourceKey(c.source, depth + 1), c.placement, c.hidden ? 1 : 0, ...(c.spring?.length != null ? [c.spring.length, c.spring.offset ?? 0] : [])]))
         : `${s.format}:${s.data.length}:${s.data.slice(0, 2048)}:${s.data.slice(-2048)}`;
   const [h1, h2] = hashPair(str);
-  return h1.toString(36) + h2.toString(36) + str.length.toString(36);
+  const key = h1.toString(36) + h2.toString(36) + str.length.toString(36);
+  if (memo) fileKeys.set(memo, key);
+  return key;
 }
+const fileKeys = new Map<string, string>();
 
 /** dvojice 32bitových otisků řetězce (FNV) – jediné hashování klíčů obsahu: `sourceKey` i krátká revize modelu (engine/result-key.ts) */
 export function hashPair(str: string): [number, number] {
@@ -148,7 +157,7 @@ export function hashPair(str: string): [number, number] {
  * Řádek kusovníku. `level` = úroveň zanoření (0 = hlavní sestava) ve strukturovaném kusovníku. Druh (vyráběný / normálie /
  * nakupovaný), norma, rozměr, třída, katalog a výrobce – cad/bom-model.ts `supplyOf` (vlna 22, bod 19).
  */
-export type BomRow = { pos: number; name: string; number?: string; qty: number; material?: string; massKg?: number; group?: string; ids: string[]; level?: number; assembly?: boolean } & Pick<BomLine, "parent" | "kind" | "standard" | "size" | "grade" | "catalog" | "vendor" | "noDesignation">;
+export type BomRow = { pos: number; name: string; number?: string; qty: number; material?: string; massKg?: number; group?: string; ids: string[]; level?: number; assembly?: boolean; /** název podsestavy, když je řádek podsestava (V26-11) */ sub?: string } & Pick<BomLine, "parent" | "kind" | "standard" | "size" | "grade" | "catalog" | "vendor" | "noDesignation">;
 /** materiál a hmotnost komponenty do kusovníku (bom-model.ts `bomPartInfo`) */
 export type BomInfo = (c: AsmComponent) => { material?: string; massKg?: number; noDesignation?: boolean };
 
@@ -180,7 +189,7 @@ export function instanceRef(doc: CadDoc, c: AsmComponent): string {
   return c.alias ? `[${c.alias}]` : `#${(doc.components ?? []).findIndex((x) => x.id === c.id) + 1}`;
 }
 /**
- * Jednoznačný klíč instance pro strojové výstupy (window.mncad.motion): název, když je v sestavě jediný; jinak „název [K3]“
+ * Jednoznačný klíč instance pro strojové výstupy (window.mcad.motion): název, když je v sestavě jediný; jinak „název [K3]“
  * (přezdívka) nebo „název #3“ (pořadí) – stejné názvy se nesmí slít do jednoho záznamu.
  */
 export function instanceKey(doc: CadDoc, id: string): string {
@@ -239,7 +248,7 @@ function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level
     // číslo výkresu: z komponenty, jinak z vlastností vloženého dílu (props.number) – ať se do kusovníku dostane
     const number = c.number?.trim() || (c.source.kind === "part" ? c.source.doc.props?.number?.trim() : undefined) || undefined;
     // zdroj = obsah dílu (sourceKey) + jeho název a materiál – dva různé díly se stejnou geometrií zůstanou dvě položky
-    const mat = c.source.kind === "part" ? `${c.source.doc.material ?? ""}/${c.source.doc.materialName ?? ""}` : (c.material ?? "");
+    const mat = c.source.kind === "part" ? `${c.source.doc.material ?? ""}/${c.source.doc.materialName ?? ""}${massSig(c.source.doc)}` : `${c.material ?? ""}${massSig(c)}`;
     // druh položky a údaje normálie / nákupu (bom-model.ts) – jiný druh nebo katalog = jiná položka
     const s = supplyOf(c);
     // kolo 18 (NS18-04): normálie s označením = jedna položka (každé `normálie M8x30` je nový dokument s jinými id prvků)
@@ -429,12 +438,26 @@ export function dissolveSubassembly(asm: CadDoc, compId: string): CadDoc {
   return { ...asm, components: next, ...(mates.length || asm.mates ? { mates } : {}) };
 }
 
+/**
+ * Dokument uvnitř sestavy: geometrie a údaje dílu bez zakázky (zadání, deník příkazů). Zakázku vede sestava; díl otevřený
+ * v téže relaci ji převzal taky a každý vložený šroub pak nesl další kopii celého zadání.
+ */
+export function embedded(doc: CadDoc, kind: "part" | "assembly", hostJob?: string): CadDoc {
+  const job = (doc as CadDoc & { job?: { id?: string } }).job;
+  // vlastní deník podsestavy je její doklad původu (MG27-03) – nechat; převzatou zakázku hostitele a deník dílu zahodit (bloat)
+  const keep = kind === "assembly" && !!job && job.id !== hostJob;
+  const nextHost = keep ? job!.id : hostJob;
+  const comps = kind !== "part" ? doc.components?.map((c) => (c.source.kind !== "file" && "job" in c.source.doc ? { ...c, source: { ...c.source, doc: embedded(c.source.doc, c.source.kind === "asm" ? "assembly" : "part", nextHost) } } : c)) : undefined;
+  const base = keep ? doc : (() => { const { job: _job, ...rest } = doc as CadDoc & { job?: unknown }; return rest; })();
+  return { ...base, kind, ...(comps ? { components: comps } : {}) };
+}
+
 /** Vloží sestavu jako podsestavu (komponentu). */
-export function asmComponent(doc: CadDoc, placement: Partial<Placement> = {}, extra: Partial<AsmComponent> = {}): AsmComponent {
+export function asmComponent(doc: CadDoc, placement: Partial<Placement> = {}, extra: Partial<AsmComponent> = {}, hostJob?: string): AsmComponent {
   return {
     id: uid(),
     name: doc.name,
-    source: { kind: "asm", doc: { ...doc, kind: "assembly" } },
+    source: { kind: "asm", doc: embedded(doc, "assembly", hostJob) },
     placement: { position: placement.position ?? [0, 0, 0], rotation: placement.rotation ?? [0, 0, 0] },
     group: "Podsestavy",
     ...extra,
@@ -452,11 +475,11 @@ export function emptyAssembly(name = tr("Nová sestava")): CadDoc {
   return { ...emptyDoc(name), kind: "assembly", components: [] };
 }
 
-export function partComponent(doc: CadDoc, placement: Partial<Placement> = {}, extra: Partial<AsmComponent> = {}): AsmComponent {
+export function partComponent(doc: CadDoc, placement: Partial<Placement> = {}, extra: Partial<AsmComponent> = {}, hostJob?: string): AsmComponent {
   return {
     id: uid(),
     name: doc.name,
-    source: { kind: "part", doc: { ...doc, kind: "part" } },
+    source: { kind: "part", doc: embedded(doc, "part", hostJob) },
     placement: { position: placement.position ?? [0, 0, 0], rotation: placement.rotation ?? [0, 0, 0] },
     ...extra,
   };
@@ -1020,6 +1043,10 @@ export function mirroredPlacement(p: Placement, plane: PlaneName3, offset = 0): 
   return { position: pos, rotation: eulerXYZ(mul3(mul3(S, rotMatrix(p.rotation)), S)) };
 }
 
+/** zdroj jako díl s historií (importovaný soubor = díl s prvkem Import) */
+export const partOfSource = (s: Exclude<ComponentSource, { kind: "asm" }>): CadDoc =>
+  s.kind === "part" ? s.doc : { ...emptyDoc(s.fileName.replace(/\.[^.]+$/, "")), features: [{ id: uid(), name: s.fileName, type: "import", fileName: s.fileName, format: s.format, data: s.data }] };
+
 /**
  * Zdroj komponenty zrcadlený v jejích vlastních souřadnicích rovinou kolmou na osu `k` přes počátek (Q-U07). Spolu s
  * `mirroredPlacement` dá přesný zrcadlový obraz: S·(R·x + p) + 2·o·e = (S·R·S)·(S·x) + p'. Díl = na konec historie prvek Zrcadlení
@@ -1033,8 +1060,7 @@ export function mirrorSource(s: ComponentSource, k: 0 | 1 | 2): ComponentSource 
     const feats: Feature[] = names.map((b) => ({ id: uid(), name: names.length > 1 ? tr("Zrcadlový díl – {0}", b) : tr("Zrcadlový díl"), type: "mirror", plane, offset: 0, keepOriginal: false, ...(names.length > 1 ? { body: b } : {}) }));
     return { ...d, name: tr("{0} (zrcadlový)", d.name), features: [...d.features, ...feats] };
   };
-  if (s.kind === "part") return { kind: "part", doc: mirrorPart(s.doc) };
-  if (s.kind === "file") return { kind: "part", doc: mirrorPart({ ...emptyDoc(s.fileName.replace(/\.[^.]+$/, "")), features: [{ id: uid(), name: s.fileName, type: "import", fileName: s.fileName, format: s.format, data: s.data }] }) };
+  if (s.kind !== "asm") return { kind: "part", doc: mirrorPart(partOfSource(s)) };
   const sub = s.doc;
   return { kind: "asm", doc: { ...sub, name: tr("{0} (zrcadlová)", sub.name), components: (sub.components ?? []).map((c) => ({ ...c, placement: mirroredPlacement(c.placement, plane, 0), source: mirrorSource(c.source, k) })) } };
 }

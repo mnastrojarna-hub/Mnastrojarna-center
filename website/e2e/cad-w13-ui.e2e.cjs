@@ -5,7 +5,7 @@
 //  8 Otevřít v sestavě = nová záložka, Import do sestavy = komponenta, 9 skryté těleso jde znovu zobrazit (3 cesty),
 //  10 Souřadnice otevře skrytý panel Vlastnosti, 11 skupiny uložené česky a ve stromu přeložené / sloučené, 12 G nepřesune ukotvenou komponentu.
 // Spuštění: E2E_BASE=http://localhost:3401 node e2e/cad-w13-ui.e2e.cjs [složka]   (ONLY=1,2,… jen vybrané)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -24,25 +24,25 @@ async function open(p, url = '/cad') {
   await p.waitForTimeout(800);
   await p.keyboard.press('Escape').catch(() => {});
 }
-const idle = (p) => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
-const run = async (p, text) => { const r = await p.evaluate((t) => window.mncad.run(t), text); await idle(p); await p.waitForTimeout(700); return r; };
-const doc = (p) => p.evaluate(() => window.mncad.getDocument());
-const tabs = (p) => p.evaluate(() => window.mncad.tabs());
-const clickTab = (p, name) => p.evaluate((n) => { const row = document.querySelector('[data-ribbon]').previousElementSibling; const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, name);
+const idle = (p) => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
+const run = async (p, text) => { const r = await p.evaluate((t) => window.mcad.run(t), text); await idle(p); await p.waitForTimeout(700); return r; };
+const doc = (p) => p.evaluate(() => window.mcad.getDocument());
+const tabs = (p) => p.evaluate(() => window.mcad.tabs());
+const clickTab = (p, name) => p.evaluate((n) => { const row = document.querySelector('[data-pas-karty]'); const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, name);
 const btnSel = (l) => [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === l);
-const ribbonBtn = (p, label) => p.evaluate((l) => { const b = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === l); return b ? { disabled: b.disabled, active: /bg-\[#fde3e1\]/.test(b.className) } : null; }, label);
-const clickRibbon = async (p, label) => { await p.evaluate((l) => { const b = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(350); };
+const ribbonBtn = (p, label) => p.evaluate(async (l) => { const b = await window.__rib(l); const r = b ? { disabled: b.disabled, active: /bg-\[#fde3e1\]/.test(b.className) } : null; await window.__ribClose(); return r; }, label);
+const clickRibbon = async (p, label) => { await p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(350); };
 // nabídky pásu a rychlá lišta mají data-cad-menu, kontextová nabídka (pravé tlačítko) je pevná vrstva .fixed
 const MENU = '[data-cad-menu] button, div.fixed button';
 const clickMenu = async (p, label) => { await p.evaluate(([l, sel]) => { const b = [...document.querySelectorAll(sel)].find((x) => x.innerText.trim() === l); if (!b) throw new Error('položka ' + l); b.click(); }, [label, MENU]); await p.waitForTimeout(400); };
 const menuHas = (p, label) => p.evaluate(([l, sel]) => [...document.querySelectorAll(sel)].some((x) => x.innerText.trim() === l), [label, MENU]);
 const bodyHas = (p, t) => p.evaluate((x) => document.body.innerText.includes(x), t);
 const closeModal = (p) => p.evaluate(() => { const b = [...document.querySelectorAll('.fixed button[aria-label]')].find((x) => /Zavřít|Close|Schließen/.test(x.getAttribute('aria-label'))); b && b.click(); });
-const hints = async (p) => { await p.evaluate(() => window.mncad.hints(true)); await p.waitForTimeout(1200); return p.evaluate(() => window.mncad.hints(true)); };
-const clickHint = async (p, id, additive = false) => { await p.evaluate(([i, a]) => window.mncad.clickHint(i, a), [id, additive]); await p.waitForTimeout(900); };
+const hints = async (p) => { await p.evaluate(() => window.mcad.hints(true)); await p.waitForTimeout(1200); return p.evaluate(() => window.mcad.hints(true)); };
+const clickHint = async (p, id, additive = false) => { await p.evaluate(([i, a]) => window.mcad.clickHint(i, a), [id, additive]); await p.waitForTimeout(900); };
 const setFilter = (p, f) => p.evaluate((v) => { const s = document.querySelector('footer select'); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(s, v); s.dispatchEvent(new Event('change', { bubbles: true })); }, f);
 const treeRow = (p, name) => p.evaluate((n) => { const el = [...document.querySelectorAll('aside span')].find((s) => s.innerText.trim() === n); el && el.click(); return !!el; }, name);
-const inspectPanel = (p) => p.evaluate(() => [...document.querySelectorAll('main .absolute.z-20')].some((d) => d.className.includes('bottom-12')));
+const inspectPanel = (p) => p.evaluate(() => !!document.querySelector('main [data-okno-panel="info"]'));
 const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside button')].filter((x) => /border-brand/.test(x.className)).map((x) => x.innerText.trim())[0] || '');
 
 (async () => {
@@ -70,7 +70,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await clickRibbon(p, 'Vlastnosti');
     await p.waitForTimeout(700);
     ok((await inspectPanel(p)) && (await ribbonBtn(p, 'Vlastnosti'))?.active === true, '#2 další klik ukáže údaje o aktuálním výběru (dělá, co slibuje popisek)');
-    await p.evaluate(() => window.mncad.hints(false));
+    await p.evaluate(() => window.mcad.hints(false));
   }
 
   if (want(10)) {
@@ -88,7 +88,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     const co = await p.evaluate(() => { const b = [...document.querySelectorAll('[data-cad-menu] button')].find((x) => /^Souřadnice/.test(x.innerText.trim())); if (b) b.click(); return !!b; });
     await p.waitForTimeout(900);
     ok(co && (await inspectPanel(p)), '#10 Souřadnice v rychlé liště otevře skrytý panel Vlastnosti');
-    await p.evaluate(() => window.mncad.hints(false));
+    await p.evaluate(() => window.mcad.hints(false));
     await setFilter(p, 'all');
   }
 
@@ -112,7 +112,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     // boční stěny: menšího kvádru (střed Z mezi 20 a 30) a desky (střed Z = 10)
     const faces = [];
     for (const h of (await hints(p)).filter((x) => x.kind === 'face')) {
-      const r = await p.evaluate((id) => window.mncad.measure(id), h.id);
+      const r = await p.evaluate((id) => window.mcad.measure(id), h.id);
       const e = r.report && r.report.entity;
       if (e && e.center && e.normal) faces.push({ id: h.id, z: e.center[2], nz: e.normal[2] });
     }
@@ -129,7 +129,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     const picked2 = await p.evaluate(() => [...document.querySelectorAll('[data-feature-row][data-picked]')].map((x) => x.getAttribute('data-feature-row')).sort());
     ok(JSON.stringify(picked2) === JSON.stringify([box.id, top.id].sort()), '#4 Ctrl+klik na boční stěnu desky přidá první kvádr (desku)');
     ok(!(await p.evaluate(() => [...document.querySelectorAll('[data-cad-menu]')].some((m) => m.innerText.includes('Přesunout / otočit (gizmo)')))), '#4 filtr Prvek už nevybírá těleso (žádná lišta tělesa)');
-    await p.evaluate(() => window.mncad.hints(false));
+    await p.evaluate(() => window.mcad.hints(false));
     await setFilter(p, 'all');
     await p.waitForTimeout(400);
     ok((await p.evaluate(() => document.querySelectorAll('[data-feature-row][data-picked]').length)) === 0, '#4 změna filtru výběr prvků zruší');
@@ -139,14 +139,14 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await p.keyboard.press('Delete');
     await p.waitForTimeout(1200);
     ok((await doc(p)).features.length === nF, `#4 po změně filtru Delete nic nesmaže (prvků ${nF} → ${(await doc(p)).features.length})`);
-    if ((await doc(p)).features.length !== nF) { await p.evaluate(() => window.mncad.undo(1)); await idle(p); }
+    if ((await doc(p)).features.length !== nF) { await p.evaluate(() => window.mcad.undo(1)); await idle(p); }
     // Esc zruší zvýraznění ve stromu i výběr – Delete pak nic nesmaže
     await setFilter(p, 'feature');
     await p.waitForTimeout(400);
     await clickHint(p, (await hints(p)).find((x) => x.id === side.id)?.id || side.id);
     await p.waitForTimeout(1500);
     const pk = await p.evaluate(() => document.querySelectorAll('[data-feature-row][data-picked]').length);
-    await p.evaluate(() => window.mncad.hints(false));
+    await p.evaluate(() => window.mcad.hints(false));
     await p.mouse.move(700, 500);
     await p.keyboard.press('Escape');
     await p.waitForTimeout(500);
@@ -187,7 +187,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await roundTrip('pruh');
     await roundTrip('strom');
     await roundTrip('nabídka');
-    await p.evaluate(() => window.mncad.hints(false));
+    await p.evaluate(() => window.mcad.hints(false));
     await setFilter(p, 'all');
   }
 
@@ -204,7 +204,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await clickTab(p, 'Zobrazení');
     ok((await ribbonBtn(p, 'Mřížka a osy'))?.active === false, '#6 … a platí po dalším spuštění');
     // skica: Přichytit k mřížce podle Nastavení (vypnuto), přepnutí se uloží
-    await p.evaluate(() => window.mncad.setDocument({ app: 'mnastrojarna-cad', version: 2, name: 'Skica', material: 'ocel', features: [] }));
+    await p.evaluate(() => window.mcad.setDocument({ app: 'mnastrojarna-cad', version: 2, name: 'Skica', material: 'ocel', features: [] }));
     await idle(p);
     await clickTab(p, 'Tvorba');
     await clickRibbon(p, 'Skica');
@@ -218,7 +218,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
   }
 
   if (want(7)) {
-    await p.evaluate(() => window.mncad.setDocument({ app: 'mnastrojarna-cad', version: 2, name: 'Vložka', material: 'ocel', features: [] }));
+    await p.evaluate(() => window.mcad.setDocument({ app: 'mnastrojarna-cad', version: 2, name: 'Vložka', material: 'ocel', features: [] }));
     await idle(p);
     await run(p, 'kvádr 40 40 10');
     const t0 = await tabs(p);
@@ -230,12 +230,12 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await p.waitForTimeout(2500);
     const t1 = await tabs(p);
     ok(t1.length === t0.length + 1 && /Rám formy/.test(t1.find((t) => t.active)?.title || ''), `#7 Data › Rám formy otevře novou záložku (${t0.length} → ${t1.length})`);
-    await p.evaluate(() => window.mncad.activateTab('Vložka'));
+    await p.evaluate(() => window.mcad.activateTab('Vložka'));
     await p.waitForTimeout(1200);
     const vl = await doc(p);
     ok(vl.kind !== 'assembly' && vl.features.length === before, '#7 rozpracovaný díl zůstal v původní záložce beze změny');
     // tlačítko Rám formy na kartě Sestava (v otevřené sestavě) – taky nová záložka, sestava zůstane
-    await p.evaluate(() => window.mncad.activateTab(window.mncad.tabs().find((t) => /Rám formy/.test(t.title)).id));
+    await p.evaluate(() => window.mcad.activateTab(window.mcad.tabs().find((t) => /Rám formy/.test(t.title)).id));
     await p.waitForTimeout(1500);
     const n0 = (await tabs(p)).length;
     const comps0 = (await doc(p)).components.length;
@@ -248,15 +248,15 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Vytvořit nový rám v nové záložce'); b && b.click(); });
     await p.waitForTimeout(2500);
     ok((await tabs(p)).length === n0 + 1, '#7 Sestava › Rám formy otevře další záložku');
-    await p.evaluate(() => window.mncad.activateTab(2));
+    await p.evaluate(() => window.mcad.activateTab(2));
     await p.waitForTimeout(800);
   }
 
   // ── sestava: deska (ukotvená) a čep ──
   await run(p, 'nový díl Deska\nkvádr 40 30 20');
-  const plate = await p.evaluate(() => window.mncad.measure('těleso'));
+  const plate = await p.evaluate(() => window.mcad.measure('těleso'));
   await run(p, 'nový díl Čep\nválec 10 30');
-  const pin = await p.evaluate(() => window.mncad.measure('těleso'));
+  const pin = await p.evaluate(() => window.mcad.measure('těleso'));
   await run(p, 'nová sestava Test\nvložit "Deska" ukotvit\nvložit "Čep" v 60 0 0');
   await p.waitForTimeout(3000);
 
@@ -279,10 +279,10 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     // příznak okna nesmí zůstat viset: otevřít, přepnout záložku (okno se zavře), díl → nic se samo neotevře
     await clickRibbon(p, 'Hmotnost');
     await p.waitForTimeout(300);
-    await p.evaluate(() => window.mncad.activateTab('Deska'));
+    await p.evaluate(() => window.mcad.activateTab('Deska'));
     await p.waitForTimeout(2500);
     ok(!(await bodyHas(p, 'Hmotnostní vlastnosti')), '#1 po přepnutí záložky se okno hmotnosti samo neotevře');
-    await p.evaluate(() => window.mncad.activateTab('Test'));
+    await p.evaluate(() => window.mcad.activateTab('Test'));
     await p.waitForTimeout(2000);
   }
 
@@ -291,7 +291,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     if (!(await ribbonBtn(p, 'Vlastnosti'))?.active) await clickRibbon(p, 'Vlastnosti');
     await treeRow(p, 'Čep');
     await p.waitForTimeout(800);
-    const shown = (await inspectPanel(p)) && (await p.evaluate(() => [...document.querySelectorAll('main .absolute.z-20.bottom-12')].some((d) => d.innerText.includes('Komponenta · Čep'))));
+    const shown = (await inspectPanel(p)) && (await p.evaluate(() => [...document.querySelectorAll('main [data-okno-panel="info"]')].some((d) => d.innerText.includes('Komponenta · Čep'))));
     ok(shown && (await ribbonBtn(p, 'Vlastnosti'))?.active === true, '#2 v sestavě: klik na komponentu ve stromu ukáže panel Vlastnosti (jak slibuje mikronávod)');
     await treeRow(p, 'Čep');
     await p.waitForTimeout(500);
@@ -323,7 +323,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     let cs = (await doc(p)).components.map((c) => [c.name, c.color]);
     ok(cs.find((x) => x[0] === 'Čep')[1] === '#e03930' && cs.find((x) => x[0] === 'Deska')[1] !== '#e03930', `#5 barva vybrané komponenty (${JSON.stringify(cs)})`);
     // výběr zrušit klikem do prázdného místa 3D okna
-    const cv = await p.evaluate(() => { const r = document.querySelector('main canvas').getBoundingClientRect(); return { x: r.left + 60, y: r.top + 120 }; });
+    const cv = await p.evaluate(() => { const r = document.querySelector('main canvas').getBoundingClientRect(); return { x: r.right - 380, y: r.bottom - 110 }; }); // vlevo leží okno Komponenta
     await p.mouse.click(cv.x, cv.y);
     await p.waitForTimeout(500);
     await clickTab(p, 'Zobrazení');
@@ -331,7 +331,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await clickMenu(p, 'Modrá');
     cs = (await doc(p)).components.map((c) => c.color);
     ok(cs.every((c) => c === '#4f81bd'), `#5 bez výběru se obarví všechny komponenty (${JSON.stringify(cs)})`);
-    await p.evaluate(() => window.mncad.undo(2));
+    await p.evaluate(() => window.mcad.undo(2));
     await p.waitForTimeout(500);
   }
 
@@ -357,11 +357,11 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
 
   if (want(8)) {
     await run(p, 'nový díl Kolík ze souboru\nválec 6 20');
-    const exp = await p.evaluate(() => window.mncad.exportFile('mncad'));
-    const file = path.join(S, 'kolik.mncad');
+    const exp = await p.evaluate(() => window.mcad.exportFile('mcad'));
+    const file = path.join(S, 'kolik.mcad');
     fs.writeFileSync(file, Buffer.from(exp.base64, 'base64'));
-    await p.evaluate(() => window.mncad.closeTab('Kolík ze souboru'));
-    await p.evaluate(() => window.mncad.activateTab('Test'));
+    await p.evaluate(() => window.mcad.closeTab('Kolík ze souboru'));
+    await p.evaluate(() => window.mcad.activateTab('Test'));
     await p.waitForTimeout(1500);
     await clickTab(p, 'Data');
     ok(!!(await ribbonBtn(p, 'Otevřít')) && !!(await ribbonBtn(p, 'Import do sestavy')), '#8 v sestavě má karta Data tlačítka Otevřít a Import do sestavy');
@@ -373,7 +373,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await p.waitForTimeout(2500);
     const t1 = await tabs(p);
     ok(t1.length === n0 + 1 && t1.find((t) => t.active)?.title === 'Kolík ze souboru', '#8 Otevřít v sestavě otevře soubor v nové záložce');
-    await p.evaluate(() => window.mncad.activateTab('Test'));
+    await p.evaluate(() => window.mcad.activateTab('Test'));
     await p.waitForTimeout(1500);
     ok((await doc(p)).components.length === c0, '#8 … a do sestavy nic nevložil');
     await clickTab(p, 'Data');
@@ -406,12 +406,12 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     const act = await doc(p);
     // DXF / DWG se otevírá jako 2D výkres (vlna 9; do 3D skici jen volbou) – v nové záložce, sestava se nemění
     ok(t2.length === n1 + 1 && act.kind !== 'assembly' && (act.kind === 'draft' || (act.features || []).some((f) => f.type === 'sketch')), `#8 Otevřít ${asmBefore.name}.dxf v sestavě ${asmBefore.name}: 2D výkres v nové záložce (${n1} → ${t2.length}, ${act.kind})`);
-    await p.evaluate((id) => window.mncad.activateTab(id), asmTab);
+    await p.evaluate((id) => window.mcad.activateTab(id), asmTab);
     await p.waitForTimeout(1500);
     const asmAfter = await doc(p);
     ok(asmAfter.kind === 'assembly' && asmAfter.components.length === asmBefore.components.length, `#8 sestava ${asmBefore.name} zůstala beze změny (${asmAfter.components.length} komponent)`);
     const partTab = (await tabs(p)).find((t) => t.title === 'Deska').id;
-    await p.evaluate((id) => window.mncad.activateTab(id), partTab);
+    await p.evaluate((id) => window.mcad.activateTab(id), partTab);
     await p.waitForTimeout(1500);
     const partBefore = (await doc(p)).features.map((f) => f.type);
     const n2 = (await tabs(p)).length;
@@ -421,11 +421,11 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await (await fc).setFiles(dxf('Deska.dxf'));
     await p.waitForTimeout(2500);
     ok((await tabs(p)).length === n2 + 1, `#8 Ctrl+O Deska.dxf v dílu Deska otevře novou záložku (${n2} → ${(await tabs(p)).length})`);
-    await p.evaluate((id) => window.mncad.activateTab(id), partTab);
+    await p.evaluate((id) => window.mcad.activateTab(id), partTab);
     await p.waitForTimeout(1500);
     const partAfter = (await doc(p)).features.map((f) => f.type);
     ok(JSON.stringify(partAfter) === JSON.stringify(partBefore), `#8 díl Deska si nechal historii (${JSON.stringify(partAfter)})`);
-    await p.evaluate((id) => window.mncad.activateTab(id), asmTab);
+    await p.evaluate((id) => window.mcad.activateTab(id), asmTab);
     await p.waitForTimeout(1500);
   }
 
@@ -454,7 +454,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await pe.waitForTimeout(1500);
     await pe.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === '← Back to assembly'); b && b.click(); });
     await pe.waitForTimeout(1500);
-    const asmDoc = await pe.evaluate(() => window.mncad.getDocument());
+    const asmDoc = await pe.evaluate(() => window.mcad.getDocument());
     ok(asmDoc.kind === 'assembly' && asmDoc.components.length === 3, `#11 Nový díl zůstane v sestavě i po „Zpět do sestavy“ (${asmDoc.components.length} komponenty)`);
     const groups = asmDoc.components.map((c) => c.group);
     ok(JSON.stringify(groups) === JSON.stringify(['Normálie', 'Normálie', 'Díly']), `#11 (en) skupiny uložené česky jako všude jinde: ${JSON.stringify(groups)}`);
@@ -464,7 +464,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     const pc = await ctx.newPage();
     pc.on('pageerror', (e) => errs.push(e.message));
     await open(pc, '/cad');
-    await pc.evaluate((d) => window.mncad.setDocument(d), { ...asmDoc, components: [...asmDoc.components, { ...asmDoc.components[0], id: 'legacy-en', name: 'Starý kroužek', group: 'Standard parts' }] });
+    await pc.evaluate((d) => window.mcad.setDocument(d), { ...asmDoc, components: [...asmDoc.components, { ...asmDoc.components[0], id: 'legacy-en', name: 'Starý kroužek', group: 'Standard parts' }] });
     await pc.waitForTimeout(2500);
     const hc = await pc.evaluate(() => [...document.querySelectorAll('aside button')].filter((x) => x.querySelector('span.font-mono')).map((x) => x.innerText.replace(/\s+/g, ' ').trim()).filter((x) => !/VAZBY|MATES/i.test(x)));
     ok(JSON.stringify(hc) === JSON.stringify(['Normálie 3', 'Díly 1']), `#11 (cs) tentýž dokument + starší skupina „Standard parts“: Normálie 3, Díly 1 (${hc.join(' | ')})`);
@@ -475,22 +475,22 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await clickTab(pe, 'Assembly');
     await clickRibbon(pe, 'Locating ring');
     await pe.waitForTimeout(1200);
-    const mold = await pe.evaluate(() => window.mncad.getDocument());
-    const pinFile = path.join(S, 'Pin.mncad');
+    const mold = await pe.evaluate(() => window.mcad.getDocument());
+    const pinFile = path.join(S, 'Pin.mcad');
     await run(pe, 'new part Pin\ncylinder 6 20');
-    const pinExp = await pe.evaluate(() => window.mncad.exportFile('mncad'));
+    const pinExp = await pe.evaluate(() => window.mcad.exportFile('mcad'));
     fs.writeFileSync(pinFile, Buffer.from(pinExp.base64, 'base64'));
-    await pe.evaluate(() => window.mncad.closeTab('Pin'));
-    await pe.evaluate((n) => window.mncad.activateTab(n), mold.name);
+    await pe.evaluate(() => window.mcad.closeTab('Pin'));
+    await pe.evaluate((n) => window.mcad.activateTab(n), mold.name);
     await pe.waitForTimeout(1500);
-    await pe.evaluate((b64) => window.mncad.importFile({ name: 'Pin.mncad', base64: b64 }, { as: 'component' }), pinExp.base64);
+    await pe.evaluate((b64) => window.mcad.importFile({ name: 'Pin.mcad', base64: b64 }, { as: 'component' }), pinExp.base64);
     await pe.waitForTimeout(1500);
     await clickTab(pe, 'Data');
     const fc = pe.waitForEvent('filechooser', { timeout: 15000 });
     await clickRibbon(pe, 'Import into assembly');
     await (await fc).setFiles(pinFile);
     await pe.waitForTimeout(2500);
-    const md = await pe.evaluate(() => window.mncad.getDocument());
+    const md = await pe.evaluate(() => window.mcad.getDocument());
     const mg = [...new Set(md.components.map((c) => c.group))];
     ok(mg.every((x) => ['Desky', 'Vyhazování', 'Normálie', 'Vedení', 'Díly'].includes(x)), `#11 (en) rám formy + kroužek + 2× import: jen české skupiny (${mg.join(', ')})`);
     hs = await heads();

@@ -1,7 +1,7 @@
 /**
- * Vlna 25 kolo 14 (stab, bod 3): parita korpusu na cestě `runReport` (window.mncad.run, CLI, HTTP) v Node.
+ * Vlna 25 kolo 14 (stab, bod 3): parita korpusu na cestě `runReport` (window.mcad.run, CLI, HTTP) v Node.
  *
- * e2e `cad-engine-parity` porovnává prohlížeč (window.mncad.run → runReport) se zlatými snímky `runScript`. runReport na
+ * e2e `cad-engine-parity` porovnává prohlížeč (window.mcad.run → runReport) se zlatými snímky `runScript`. runReport na
  * konci každého běhu přepočítá zastaralou kontrolu kolizí sestavy pro souhrny D (engine/run-summary.ts, záměr) – další
  * běh pak ukáže v řádku `Kolize:` tuto novější kontrolu. Tento test:
  *  - pustí KAŽDÝ skript korpusu (i cross) přes runReport a obsah konzole porovná se zlatým snímkem: buď `golden`
@@ -44,7 +44,7 @@ const PR = req("../../../e2e/lib/engine-parity-report.cjs") as {
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
 
-describe("parita korpusu na cestě runReport (window.mncad.run) – kolo 14", async () => {
+describe("parita korpusu na cestě runReport (window.mcad.run) – kolo 14", async () => {
   setLang("cs");
   setHostAssets({ font: async (name) => new Uint8Array(fs.readFileSync(path.join(FONTS, name))).buffer });
   const { inProcessTransport } = await import("../kernel-inprocess");

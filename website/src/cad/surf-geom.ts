@@ -8,6 +8,7 @@ import * as r from "replicad";
 import { tr } from "./i18n";
 import { solveDense } from "./spline-tangent";
 import type { Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type OC = any;
 const oc = (): OC => r.getOC() as OC;
@@ -193,6 +194,77 @@ export function faceOf(surf: OC, b?: { u0: number; u1: number; v0: number; v1: n
   }
 }
 
+/**
+ * Část válcové plochy ohraničená drátem, který na ní leží (do ~1e-5 mm). Švová přímka válce se otočí proti `mid` (bod
+ * uprostřed plochy), aby ji obrys do oblouku menšího než 360° nikdy nepřekročil.
+ */
+export function cylinderFace(at: Vec3, axis: Vec3, rad: number, mid: Vec3, wire: { wrapped: unknown }): r.Face {
+  const o_ = oc();
+  const d: Vec3 = [mid[0] - at[0], mid[1] - at[1], mid[2] - at[2]];
+  const h = d[0] * axis[0] + d[1] * axis[1] + d[2] * axis[2];
+  const x = [0, 1, 2].map((i) => -(d[i] - h * axis[i]));
+  const p = pnt(o_, at);
+  const [dz, dx] = [new o_.gp_Dir(...axis), new o_.gp_Dir(x[0], x[1], x[2])];
+  const ax = new o_.gp_Ax3(p, dz, dx);
+  const srf = new o_.Geom_CylindricalSurface(ax, rad);
+  const mk = new o_.BRepBuilderAPI_MakeFace(srf, wire.wrapped, true);
+  let fix: OC = null;
+  try {
+    if (!mk.IsDone()) throw new Error(tr("Z plochy se nepodařilo vytvořit stěnu."));
+    fix = new o_.ShapeFix_Face(mk.Face());
+    fix.Perform();
+    fix.FixOrientation();
+    const f = r.cast(fix.Face());
+    if (!(f instanceof r.Face) || f.edges.length === 0) throw new Error(tr("Z plochy se nepodařilo vytvořit stěnu."));
+    return f;
+  } finally {
+    [fix, mk, ax, dx, dz, p].forEach((q) => q?.delete());
+  }
+}
+
+/**
+ * Kosočtverec na válci kolem osy Z: mezi z0 a z1 pás úhlů a0…a1 (rad, v z0), který se šroubovitě stáčí o `tau` rad/mm. Hranice
+ * jsou v parametrech válce přesné přímky (šroubovice, kružnice) – s křivkami jen přiloženými zvenku jádro po dalším řezu
+ * hlásilo protnutí obrysu. `dir` = směr osy plochy.
+ */
+export function helixBand(rad: number, z0: number, z1: number, a0: number, a1: number, tau: number, dir: 1 | -1 = 1): r.Face {
+  const o_ = oc();
+  const gc: { delete(): void }[] = [];
+  const keep = <T extends { delete(): void }>(x: T): T => {
+    gc.push(x);
+    return x;
+  };
+  try {
+    const zm = (z0 + z1) / 2;
+    const am = (a0 + a1 + tau * (z1 - z0)) / 2;
+    const ax = keep(new o_.gp_Ax3(keep(pnt(o_, [0, 0, zm])), keep(new o_.gp_Dir(0, 0, dir)), keep(new o_.gp_Dir(-Math.cos(am), -Math.sin(am), 0))));
+    const srf = new o_.Geom_CylindricalSurface(ax, rad);
+    const uv = (a: number, z: number): [number, number] => [dir * (a + tau * (z - z0) - am) + Math.PI, dir * (z - zm)];
+    const q = [uv(a0, z0), uv(a1, z0), uv(a1, z1), uv(a0, z1)];
+    const V = q.map(([u, v]) => {
+      const p = srf.EvalD0 ? srf.EvalD0(u, v) : srf.Value(u, v);
+      return keep(new o_.BRepBuilderAPI_MakeVertex(p)).Vertex();
+    });
+    const mw = keep(new o_.BRepBuilderAPI_MakeWire());
+    q.forEach((a, i) => {
+      const b = q[(i + 1) % 4];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const ln = new o_.Geom2d_Line(keep(new o_.gp_Pnt2d(a[0], a[1])), keep(new o_.gp_Dir2d((b[0] - a[0]) / L, (b[1] - a[1]) / L)));
+      const me = keep(new o_.BRepBuilderAPI_MakeEdge(ln, srf, V[i], V[(i + 1) % 4], 0, L));
+      mw.Add(me.Edge());
+    });
+    const mk = keep(new o_.BRepBuilderAPI_MakeFace(srf, mw.Wire(), true));
+    if (!mk.IsDone()) throw new Error(tr("Z plochy se nepodařilo vytvořit stěnu."));
+    const raw = mk.Face();
+    o_.BRepLib.BuildCurves3d(raw, 1e-7, o_.GeomAbs_Shape.GeomAbs_C2, 8, 200);
+    const f = r.cast(raw);
+    if (!(f instanceof r.Face)) throw new Error(tr("Z plochy se nepodařilo vytvořit stěnu."));
+    return f;
+  } finally {
+    gc.reverse().forEach((x) => x.delete());
+  }
+}
+
 /** Uzavřená plocha (nebo skořepina z jedné plochy) → objemové těleso se správnou orientací. */
 export function solidFromClosedFace(face: r.Face): r.Shape3D {
   const o_ = oc();
@@ -282,7 +354,8 @@ export function projectOnSurface(surf: OC, p: Vec3, b?: { u0: number; u1: number
     const uv = pr.LowerDistanceParameters();
     const q = xyz(pr.NearestPoint());
     return { u: uv.U, v: uv.V, d: pr.LowerDistance(), q };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "surf-geom.projectOnSurface");
     return null;
   } finally {
     pr.delete();

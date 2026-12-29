@@ -1,10 +1,10 @@
 /**
  * Vlna 25 kolo 4, stopa state – A13 bod 3 (nález ver3 1c/1d) se skutečným jádrem: `zakázka ověřit "výstup" "deník"`
- * (= `mncad overit`) v relaci bez zakázky.
+ * (= `mcad overit`) v relaci bez zakázky.
  *
  *  - hlavička J popisuje OVĚŘENÝ výstup: `job=<zakázka ze štítku>` a `origin=native`, ne `job=none origin=undetermined`;
  *    prázdná relace nemá `solid=unchecked`;
- *  - STEP z dřívějšího běhu (jen kvádr) proti finálnímu `.mncad` (kvádr + díra): ⚠ `origin.not-latest` „není poslední
+ *  - STEP z dřívějšího běhu (jen kvádr) proti finálnímu `.mcad` (kvádr + díra): ⚠ `origin.not-latest` „není poslední
  *    revize (rN/rM)“, výpis `latest=0 revs=rN/rM`; STEP poslední revize `latest=1` bez varování.
  * Neutrální „Deska V“ (80 × 50 × 10, díra Ø8).
  */
@@ -21,7 +21,7 @@ import { runReport } from "../engine/run-protocol";
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
 
-describe("mncad overit: J z verdiktu, není poslední revize", async () => {
+describe("mcad overit: J z verdiktu, není poslední revize", async () => {
   setHostAssets({ font: async (name) => new Uint8Array(fs.readFileSync(path.join(FONTS, name))).buffer });
   const { inProcessTransport } = await import("../kernel-inprocess");
   const kernel = makeKernelClient(inProcessTransport({ locateFile: (file) => (file.endsWith(".wasm") ? WASM : file) }));
@@ -32,13 +32,13 @@ describe("mncad overit: J z verdiktu, není poslední revize", async () => {
   const a = await runScript(ws, ['zakázka začít model "Deska V"', 'nový díl "Deska V"', "kvádr 80 50 10", "export step"].join("\n"), hA);
   const hB = host();
   const b = await runScript(ws, ["díra 8 skrz v 20 20", "export step"].join("\n"), hB);
-  // deník se do zakázky zapisuje až na konci běhu → `.mncad` s řádky běhu B uloží až další běh
+  // deník se do zakázky zapisuje až na konci běhu → `.mcad` s řádky běhu B uloží až další běh
   const hC = host();
   const c = await runScript(ws, "uložit", hC);
   const file = (h: typeof hA, ext: string) => [...h.files.files.values()].find((f) => f.file.name.endsWith(ext))!.data;
-  const inputs = { "stara.step": file(hA, ".step"), "nova.step": file(hB, ".step"), "Deska V.mncad": file(hC, ".mncad") };
+  const inputs = { "stara.step": file(hA, ".step"), "nova.step": file(hB, ".step"), "Deska V.mcad": file(hC, ".mcad") };
   const job = /\bjob=(Z\d{8}-\w{4})/.exec(a.entries.map((e) => e.text).join("\n"))?.[1];
-  const verify = (out: string) => runReport(new MemoryWorkspace(), `zakázka ověřit "${out}" "Deska V.mncad"`, { kernel, files: memoryFileSink(), inputs: memoryFileSource(inputs), now: () => Date.now() });
+  const verify = (out: string) => runReport(new MemoryWorkspace(), `zakázka ověřit "${out}" "Deska V.mcad"`, { kernel, files: memoryFileSink(), inputs: memoryFileSource(inputs), now: () => Date.now() });
 
   it("přípravné běhy bez ✗", () => {
     expect(a.entries.filter((e) => e.level === "error"), JSON.stringify(a.entries.filter((e) => e.level === "error"))).toEqual([]);

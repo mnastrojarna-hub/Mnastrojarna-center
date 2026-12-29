@@ -10,13 +10,28 @@ import { tr } from "../i18n";
 import { eulerXYZ } from "../assembly";
 import type { AsmComponent, CadDoc, Vec3 } from "../types";
 import { uid } from "../types";
-import { closure, closureWithin, extractProduct, hasGeometry, indexStep, stepTree, type StepIndex, type StepTree } from "./step-tree";
+import { blobId } from "../blobs";
+import type { ByteSource } from "../w26vykon/byte-source";
+import { closeIndex, closure, closureWithin, hasGeometry, indexStep, joinSlices, pointsBox, productSlices, stepTree, type ProductSlices, type StepIndex, type StepProduct, type StepTree } from "./step-tree";
 
 /**
  * Díl vyříznutý ze sestavy. `own` = vlastní tělesa sestavy / podsestavy `pd` (výrobek s dětmi, který má i svou geometrii –
  * typicky kořenová komponenta Fusion 360 s tělesy vedle výskytů komponent); vkládá se do ní jako komponenta v počátku.
  */
-export type SplitPart = { pd: number; name: string; color?: string; bytes: Uint8Array; own?: boolean };
+export type SplitPart = {
+  pd: number;
+  name: string;
+  color?: string;
+  /** barvy ploch odlišné od `color` */
+  faceColors?: Record<number, string>;
+  /** data dílu; u velkého souboru prázdné – viz `slices` */
+  bytes: Uint8Array;
+  own?: boolean;
+  /** vlna 26 (A5): velký soubor – díl jako úseky původního souboru, otisk obsahu a obálka bodů (mm, souřadnice dílu) */
+  slices?: ProductSlices;
+  id?: string;
+  box?: [Vec3, Vec3] | null;
+};
 /** Uzel stromu výrobku (sestava): výskyty dětí s maticí umístění. */
 export type SplitNode = { pd: number; name: string; children: { pd: number; matrix: number[]; name: string }[] };
 export type StepSplit = {
@@ -42,15 +57,30 @@ export const ASSEMBLY_MIN_BYTES = 1024 * 1024;
 /**
  * Rozdělí sestavu STEP na díly. Vrátí `null`, když soubor sestavu nemá (jeden díl, nebo jen jeden výskyt dílu) –
  * takový soubor se otevře jako díl s prvkem Import. Poškozený soubor vyhodí chybu (`StepFormatError`).
+ * `from` = bajty, nebo zdroj čtený po blocích (velký soubor): díly pak nesou jen úseky souboru a otisk, žádná data.
  */
-export function splitStepAssembly(bytes: Uint8Array, onProgress?: (done: number, total: number) => void): StepSplit | null {
+export function splitStepAssembly(from: Uint8Array | ByteSource, onProgress?: (done: number, total: number) => void, onIndex?: (done: number, total: number) => void): StepSplit | null {
   const t0 = Date.now();
-  const ix: StepIndex = indexStep(bytes);
+  const lazy = !(from instanceof Uint8Array);
+  const ix: StepIndex = indexStep(from, { onProgress: onIndex });
+  try {
+    return splitIndexed(ix, lazy, t0, onProgress);
+  } finally {
+    closeIndex(ix);
+  }
+}
+
+function splitIndexed(ix: StepIndex, lazy: boolean, t0: number, onProgress?: (done: number, total: number) => void): StepSplit | null {
   const t1 = Date.now();
   const tree: StepTree | null = stepTree(ix);
   const t2 = Date.now();
   if (!tree || tree.leafInstances < 2) return null;
   const parts: SplitPart[] = [];
+  const data = (p: StepProduct, ids: number[]): Pick<SplitPart, "bytes" | "slices" | "id" | "box"> => {
+    const slices = productSlices(ix, p, ids);
+    const bytes = joinSlices(slices, (s, e) => ix.src.slice(s, e));
+    return lazy ? { bytes: new Uint8Array(0), slices, id: blobId(bytes), box: pointsBox(bytes, p.unitMm) } : { bytes };
+  };
   const nodes: SplitNode[] = [];
   const empty: string[] = [];
   const loose = new Set(tree.loose);
@@ -70,7 +100,7 @@ export function splitStepAssembly(bytes: Uint8Array, onProgress?: (done: number,
       if (!hasGeometry(ix, own.ids)) continue;
       // vlastní tělesa sestavy, ale jejich soubor nejde oddělit od umístění dětí → přesné čtení celého souboru (žádné ztracené těleso)
       if (own.stopped) return null;
-      parts.push({ pd: p.pd, name: p.name, color: p.color, bytes: extractProduct(ix, p, own.ids), own: true });
+      parts.push({ pd: p.pd, name: p.name, color: p.color, ...(p.faceColors ? { faceColors: p.faceColors } : {}), ...data(p, own.ids), own: true });
       continue;
     }
     const ids = closure(ix, p.geomRoots);
@@ -78,7 +108,7 @@ export function splitStepAssembly(bytes: Uint8Array, onProgress?: (done: number,
       if (!loose.has(p.pd)) empty.push(p.name); // výrobek mimo strom bez geometrie (dokument, výkres) se nehlásí
       continue;
     }
-    parts.push({ pd: p.pd, name: p.name, color: p.color, bytes: extractProduct(ix, p, ids) });
+    parts.push({ pd: p.pd, name: p.name, color: p.color, ...(p.faceColors ? { faceColors: p.faceColors } : {}), ...data(p, ids) });
     onProgress?.(++k, leaves.length);
   }
   if (!parts.length) return null;
@@ -111,7 +141,8 @@ export function assemblyDocFromSplit(split: StepSplit, fileName: string, refOf: 
     source: { kind: "file", fileName: `${leaf.name}.step`, format: "step", data: refOf(leaf.pd) },
     placement,
     group: "Díly",
-    color: leaf.color ?? PALETTE[(leaf.i ?? 0) % PALETTE.length],
+    color: leaf.color ?? (leaf.faceColors ? undefined : PALETTE[(leaf.i ?? 0) % PALETTE.length]),
+    ...(leaf.faceColors ? { faceColors: leaf.faceColors } : {}),
   });
   const ORIGIN = () => ({ position: [0, 0, 0] as Vec3, rotation: [0, 0, 0] as Vec3 });
   const memo = new Map<number, CadDoc | null>();

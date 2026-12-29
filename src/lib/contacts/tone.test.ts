@@ -9,8 +9,8 @@ describe("5. pád (vokativ)", () => {
     ["Pavel", "Pavle"], ["Karel", "Karle"], ["Jan", "Jane"], ["Petr", "Petře"], ["Tomáš", "Tomáši"], ["Ondřej", "Ondřeji"],
     ["Marek", "Marku"], ["Zdeněk", "Zdeňku"], ["Radek", "Radku"], ["Jiří", "Jiří"], ["Daniel", "Danieli"], ["Michal", "Michale"],
     ["Honza", "Honzo"], ["Oldřich", "Oldřichu"], ["Dominik", "Dominiku"], ["Igor", "Igore"], ["Alexandr", "Alexandře"],
-    ["Novák", "Nováku"], ["Dvořák", "Dvořáku"], ["Svoboda", "Svobodo"], ["Novotný", "Novotný"], ["Šponer", "Šponere"],
-    ["Volný", "Volný"], ["Jelínek", "Jelínku"], ["Vaněk", "Vaňku"], ["Beneš", "Beneši"], ["Kolář", "Koláři"], ["Němec", "Němče"],
+    ["Novák", "Nováku"], ["Dvořák", "Dvořáku"], ["Svoboda", "Svobodo"], ["Novotný", "Novotný"], ["Špejbl", "Špejble"],
+    ["Vzorný", "Vzorný"], ["Jelínek", "Jelínku"], ["Vaněk", "Vaňku"], ["Beneš", "Beneši"], ["Kolář", "Koláři"], ["Němec", "Němče"],
     ["Klaus", "Klausi"], ["Havel", "Havle"], ["Procházka", "Procházko"],
   ])("%s → %s", (a, b) => expect(vocativeMale(a)).toBe(b));
 
@@ -31,7 +31,7 @@ describe("parseName", () => {
     expect(parseName("Pavel")).toEqual({ first: "Pavel", last: null, gender: "m" });
     expect(parseName("Nikola Nováková").gender).toBe("f");
     expect(parseName("Pavel Skála").gender).toBe("m");
-    expect(parseName("p.novak@bosch.cz")).toEqual({ first: null, last: null, gender: "?" });
+    expect(parseName("p.novak@vorsch.test")).toEqual({ first: null, last: null, gender: "?" });
     expect(parseName("Petr Obchodník | MNástrojárna s.r.o.").first).toBe("Petr");
   });
 });
@@ -40,7 +40,7 @@ describe("oslovení", () => {
   it("výchozí = vykání formálně se jménem v 5. pádě", () => {
     expect(salutationFor(DEFAULT_TONE, "Pavel Novák")).toBe("Dobrý den, pane Nováku,");
     expect(salutationFor(DEFAULT_TONE, "Ing. Jana Nováková")).toBe("Dobrý den, paní Nováková,");
-    expect(salutationFor(DEFAULT_TONE, "Tomáš Šponer")).toBe("Dobrý den, pane Šponere,");
+    expect(salutationFor(DEFAULT_TONE, "Tomáš Špejbl")).toBe("Dobrý den, pane Špejble,");
     expect(salutationFor(DEFAULT_TONE, null)).toBe("Dobrý den,");
     expect(salutationFor(DEFAULT_TONE, "info@firma.cz")).toBe("Dobrý den,");
   });

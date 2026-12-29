@@ -10,6 +10,7 @@
  */
 import * as r from "replicad";
 import type { Feature, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 /** Stav po `n` prvcích historie: tělesa dílu (aktivní a ostatní). */
@@ -41,7 +42,8 @@ function nearest(face: r.Face, p: Vec3): { d: number; q: Vec3 } | null {
     const out = { d: q.Value(), q: [pt.X(), pt.Y(), pt.Z()] as Vec3 };
     pt.delete();
     return out;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "face-owner.nearest");
     return null;
   } finally {
     q.delete();
@@ -53,7 +55,8 @@ type Probe = { t: string; p: Vec3; n: Vec3 | null };
 const normalAt = (f: r.Face, p: Vec3): Vec3 | null => {
   try {
     return unit(vt(f.normalAt(p)));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "face-owner.normalAt");
     return null;
   }
 };

@@ -1,5 +1,5 @@
 // E2E (vlna 22, balík C, etapa C1 – bod 5 zprávy majitele) na produkčním sestavení: třídy kolizí všude – panel Kolize,
-// zvýraznění, panel pohybu, window.mncad.motion(), `stav`, pravidla pracovního kontaktu (text i tlačítko v panelu).
+// zvýraznění, panel pohybu, window.mcad.motion(), `stav`, pravidla pracovního kontaktu (text i tlačítko v panelu).
 //  1) sestava se šrouby v závitu (S1, S3), hlavou S2 zapuštěnou do přidržovače a bokem hlavy S3 v plechu: tlačítko Kolize →
 //     titulek „Kolize (5) · skutečné 2 · šroub v závitu 3“, přepínače tříd s počty, závady rozbalené, závity sbalené,
 //     položka s instancí [S2] a místem [50; 30; 28,5]; zvýraznění jen listů se závadou (ne šroub S1, ne deska)
@@ -9,7 +9,7 @@
 //  5) pracovní kontakt: „Pracovní kontakt…“ → okno „při hodnotě motoru / vazby“ → Uložit → třída pracovní kontakt; pravidlo
 //     v seznamu pravidel, × ho odebere (zpět skutečná kolize)
 //  6) pohyb uvnitř podsestavy: panel pohybu bez „⚠ … Horní skupina × Horní skupina“, štítek kroku bez „· kolize“ (jen závit);
-//     window.mncad.motion().collision = null; studie s dorazem: collision = první skutečná (krok 9, „Šroub M12 [S2]“)
+//     window.mcad.motion().collision = null; studie s dorazem: collision = první skutečná (krok 9, „Šroub M12 [S2]“)
 //  7) `stav` / `kolize seznam`: třídy a instance stejně jako v panelu (text = GUI)
 //  8) EN a DE: titulek a přepínače tříd přeložené
 //  9) totéž (1–2) v náhledu bez WebGL (majitel testoval bez WebGL)
@@ -18,14 +18,14 @@
 //     data-clash-clearance=unchecked); `pohyb vůle … min 0,05` → sekce Vůle s dvojicí a limitem, výsledek 0,01 mm pod limitem
 //     (data-clearance-min / -below), graf vůle, „Na minimum“ → úsečka vůle ve 3D / v náhledu (data-gap-label „min 0,01 mm“,
 //     pod limitem červená; bez WebGL červené pixely v překryvné vrstvě)
-// 11) nůž přes kolík (korpus 74b): spojitě = tlačítko „Kolize mezi kroky 17 a 18“, window.mncad.motion(): between, sweep.mode
+// 11) nůž přes kolík (korpus 74b): spojitě = tlačítko „Kolize mezi kroky 17 a 18“, window.mcad.motion(): between, sweep.mode
 //     continuous, collisions.between=1; odškrtnout „Kolize i mezi kroky“ + Vypočítat → data-motion-sweep=discrete a text
 //     „mezi polohami nekontrolováno“, žádný kontakt mezi kroky; přidání dvojice v GUI zapíše doc.motion.clearance
 // Etapa C3 – bod 4 (procesní vrstva: střih a otisk během pohybu), s WebGL i bez něj:
 // 12) razník Ø20 × plech 1 mm (korpus 74d): `pohyb proces střih` → panel pohybu oddíl Procesní vrstva s operací, věta „geometrická
 //     aproximace … ne simulace materiálu“; krok 0 = data-process-state=full (plný plech, žádná náhrada sítě), krok 19 = engaged
 //     (157 mm³), krok 21 = pierced, data-process-scrapped=1, data-process-removed≈314,159; 3D okno / softwarový náhled ukazuje plech
-//     po střihu a odpad (main[data-process-view] ≥ 2, síť „proc:…“); úroveň „kinematika + geometrická aproximace“; window.mncad
+//     po střihu a odpad (main[data-process-view] ≥ 2, síť „proc:…“); úroveň „kinematika + geometrická aproximace“; window.mcad
 //     .motion().process (stav po krocích, removed); pracovní záběr bez štítku „· kolize“; přidání operace otisk v GUI zapíše
 //     doc.motion.process; export PNG snímků obsahuje plech po operaci (snímek kroku 21 se liší od kroku 0); druhý střih do téže díry
 //     = celkem 314 mm³ jednou, odpad 1, main[data-process-combined]=1 (kombinovaný stav obrobku, ne síť poslední operace)
@@ -37,7 +37,7 @@
 //     data-clash-at → data-clash-focused); korpus 74l – podmínka operace `při motor 1 <= 5` splněná uprostřed kroku, bez kolizí:
 //     krok 1 data-process-state=pierced 314 mm³ (dřív „nezasáhl“, plný)
 // Spuštění: E2E_BASE=http://localhost:3535 node e2e/cad-w22-c.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e-w22-c').replace(/\/?$/, '/');
@@ -52,15 +52,15 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working|Weiterarbeiten/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 
 /** pomocníci nad stránkou */
 const helpers = (p) => {
-  const run = (t, o) => p.evaluate(([t, o]) => window.mncad.run(t, o), [t, o]);
-  const status = () => p.evaluate(() => window.mncad.status());
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 });
+  const run = (t, o) => p.evaluate(([t, o]) => window.mcad.run(t, o), [t, o]);
+  const status = () => p.evaluate(() => window.mcad.status());
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 });
   const panel = () =>
     p.evaluate(() => {
       const el = document.querySelector('[data-clash-panel]');
@@ -108,7 +108,7 @@ async function classesFlow(p, tag) {
   // zvýraznění: listy se závadou (přidržovač, S2, plech, S3), ne deska ani S1 (jen v závitu)
   ok(a && a.hl.length === 4, `[${tag}] zvýrazněné 4 listy se závadou (${a && a.hl.length})`);
   const ids = await p.evaluate(() => {
-    const d = window.mncad.getDocument();
+    const d = window.mcad.getDocument();
     return Object.fromEntries((d.components || []).map((c) => [c.alias || c.name, c.id]));
   });
   ok(a && !a.hl.includes(ids['S1']) && !a.hl.includes(ids['Deska A']), `[${tag}] šroub S1 a deska (jen závit) nesvítí`);
@@ -175,8 +175,8 @@ async function clearanceFlow(p, tag, soft) {
     ok(red > 0, `[${tag}] úsečka vůle nakreslená v překryvné vrstvě náhledu bez WebGL (${red} px)`);
   }
   await p.screenshot({ path: `${S}w22c-${tag}-10-clearance.png` });
-  const api = await p.evaluate(() => window.mncad.motion());
-  ok(api.clearance && api.clearance.limit === 0.05 && Math.abs(api.clearance.min.d - 0.01) < 1e-6 && api.clearance.pairs[0].below.length === 11, `[${tag}] window.mncad.motion().clearance: limit, minimum, kroky pod limitem`);
+  const api = await p.evaluate(() => window.mcad.motion());
+  ok(api.clearance && api.clearance.limit === 0.05 && Math.abs(api.clearance.min.d - 0.01) < 1e-6 && api.clearance.pairs[0].below.length === 11, `[${tag}] window.mcad.motion().clearance: limit, minimum, kroky pod limitem`);
   // ── 11. nůž přes kolík: spojitě × diskrétně ──
   const knife = corpus('74b-clearance-knife-pin').split('\n').filter((l) => !/^(#|pohyb)/.test(l)).join('\n');
   ok(!/^✗/m.test(await run(knife + '\npohyb motor lineární vazba "POSUV" 12..192 kroky 36 kolize')), `[${tag}] 74b: sestava 6 a studie 36 kroků`);
@@ -184,7 +184,7 @@ async function clearanceFlow(p, tag, soft) {
   await openMotion();
   ok(await motionDone(), `[${tag}] studie nože spočítána`);
   ok((await p.locator('[data-clearance-between="17-18"]').count()) === 1, `[${tag}] „Kolize mezi kroky 17 a 18“ v panelu (dřív „Kolize: žádné ve všech krocích“)`);
-  const m1 = await p.evaluate(() => window.mncad.motion());
+  const m1 = await p.evaluate(() => window.mcad.motion());
   ok(m1.sweep && m1.sweep.mode === 'continuous' && m1.between && m1.between[0].k0 === 17 && m1.collisions && m1.collisions.between === 1 && m1.collision && m1.collision.between, `[${tag}] API: sweep.mode=continuous, between[0].k0=17, collisions.between=1, collision mezi kroky`);
   await p.locator('[data-motion-continuous]').uncheck();
   await p.waitForTimeout(400);
@@ -198,7 +198,7 @@ async function clearanceFlow(p, tag, soft) {
   await p.locator('[data-clearance-comp="b"]').selectOption({ label: 'Kolík' });
   await p.locator('[data-clearance-add]').click().catch(() => {});
   await p.waitForTimeout(600);
-  const st = await p.evaluate(() => JSON.stringify(window.mncad.doc ? window.mncad.doc().motion?.clearance ?? null : null));
+  const st = await p.evaluate(() => JSON.stringify(window.mcad.doc ? window.mcad.doc().motion?.clearance ?? null : null));
   const pairs2 = await p.locator('[data-clearance-pair]').allTextContents();
   ok(pairs2.some((x) => /Nůž/.test(x) && /Kolík/.test(x)), `[${tag}] dvojice přidaná v GUI je ve studii (${pairs2.join(' | ')} ${st})`);
 }
@@ -246,8 +246,8 @@ async function processFlow(p, tag, soft) {
   ok(s21 && s21.state === 'pierced' && Math.abs(s21.removed - 314.159) < 3.2 && s21.scrap === 1 && s21.view >= 2, `[${tag}] krok 21: děrovaný, 314,16 mm³ ± 1 %, odpad 1 – plech i odpad ve ${soft ? 'softwarovém náhledu' : '3D okně'} (${JSON.stringify(s21)})`);
   ok((await p.locator('[data-motion-step-flag], [data-motion-panel] .text-brand', { hasText: /kolize/ }).count()) === 0, `[${tag}] pracovní záběr: krok bez štítku „· kolize“`);
   await p.screenshot({ path: `${S}w22c-${tag}-12-step21.png` });
-  const api = await p.evaluate(() => window.mncad.motion());
-  ok(api.process && api.process.level === 'geometric-approximation' && Math.abs(api.process.ops[0].removed - 314.159) < 3.2 && api.process.ops[0].through && api.process.steps[0].states[0].state === 'full' && api.process.steps[21].states[0].state === 'pierced', `[${tag}] window.mncad.motion().process: úroveň, removed, prostřižení, stav po krocích`);
+  const api = await p.evaluate(() => window.mcad.motion());
+  ok(api.process && api.process.level === 'geometric-approximation' && Math.abs(api.process.ops[0].removed - 314.159) < 3.2 && api.process.ops[0].through && api.process.steps[0].states[0].state === 'full' && api.process.steps[21].states[0].state === 'pierced', `[${tag}] window.mcad.motion().process: úroveň, removed, prostřižení, stav po krocích`);
   ok(!api.collision && api.collisions && api.collisions.real === 0 && api.collisions.work === 1, `[${tag}] API: žádná skutečná kolize, pracovní kontakt 1 (${JSON.stringify(api.collisions)})`);
   // dokument se nemění: plech v dokumentu má dál plný objem (restart = plný)
   await step(0);
@@ -260,7 +260,7 @@ async function processFlow(p, tag, soft) {
   await p.locator('[data-process-depth] input').first().press('Enter').catch(() => {});
   await p.locator('[data-process-add]').click();
   await p.waitForTimeout(800);
-  const ops = await p.evaluate(() => (window.mncad.getDocument().motion?.process || []).map((o) => [o.kind, o.depth]));
+  const ops = await p.evaluate(() => (window.mcad.getDocument().motion?.process || []).map((o) => [o.kind, o.depth]));
   ok(ops.length === 2 && ops[1][0] === 'imprint' && Math.abs(ops[1][1] - 0.3) < 1e-9, `[${tag}] otisk přidaný v GUI je ve studii (${JSON.stringify(ops)})`);
   await p.locator('[data-process-remove="2"]').click();
   await p.waitForTimeout(400);
@@ -415,7 +415,7 @@ async function round7Flow(p, tag, soft) {
   await p.waitForFunction(() => document.querySelector('[data-clash-panel]')?.getAttribute('data-clash-thread') === '1', null, { timeout: 30000 }).catch(() => {});
   const u2 = await panel();
   ok(u2 && u2.state === 'clash' && u2.thread === '1' && u2.undetermined === '0', `4: „Je to závit“ → pravidlo, třída šroub v závitu, výsledek dál platí (stav ${u2 && u2.state})`);
-  const doc4 = await p.evaluate(() => window.mncad.getDocument());
+  const doc4 = await p.evaluate(() => window.mcad.getDocument());
   ok((doc4.clashRules || []).length === 1 && doc4.clashRules[0].kind === 'thread', '4: pravidlo závit uložené v dokumentu (clashRules)');
 
   // ── 5. pracovní kontakt z panelu ──
@@ -447,8 +447,8 @@ async function round7Flow(p, tag, soft) {
   const mlog = await run(corpus('73-clash-motion-sub').split('#--- run')[0] + '\n' + corpus('73-clash-motion-sub').split('#--- run')[1]);
   await idle();
   ok(!/Horní skupina“ × „Horní skupina/.test(mlog) && /clash\.steps=0\/6|kroků s kolizí 0 z 6/.test(mlog), `6: pohyb v podsestavě – šroub v závitu, žádný ⚠ „Horní skupina × Horní skupina“`);
-  const api1 = await p.evaluate(() => window.mncad.motion());
-  ok(api1 && api1.collision === null && api1.collisions && api1.collisions.thread === 2 && api1.collisions.steps === 0, `6: mncad.motion().collision = null (jen závit), collisions ${api1 && JSON.stringify(api1.collisions)}`);
+  const api1 = await p.evaluate(() => window.mcad.motion());
+  ok(api1 && api1.collision === null && api1.collisions && api1.collisions.thread === 2 && api1.collisions.steps === 0, `6: mcad.motion().collision = null (jen závit), collisions ${api1 && JSON.stringify(api1.collisions)}`);
   ok(api1 && api1.steps[0].clashList && api1.steps[0].clashList.every((c) => c.cls === 'thread') && /Horní skupina › Šroub M12 \[S1\]/.test(JSON.stringify(api1.steps[0].clashList)), '6: kroky API s třídou a popisem listu v podsestavě');
   const stepLbl = await p.locator('[data-motion-step]').first().innerText().catch(() => '');
   ok(!/· kolize/.test(stepLbl), `6: štítek kroku bez „· kolize“ (jen závit): ${stepLbl}`);
@@ -456,7 +456,7 @@ async function round7Flow(p, tag, soft) {
   ok(/kroků s kolizí 0 z 6/.test(sum1) && !/první kolize/.test(sum1), `6: souhrn panelu pohybu podle tříd\n   ${sum1.split('\n')[0] || sum1}`);
   await run(corpus('73-clash-motion-sub').split('#--- run')[0] + '\n' + corpus('73-clash-motion-sub').split('#--- run')[2]);
   await idle();
-  const api2 = await p.evaluate(() => window.mncad.motion());
+  const api2 = await p.evaluate(() => window.mcad.motion());
   // dvojice je neuspořádaná (pořadí a/b dává pořadí listů v jádře) – musí to být doraz × šroub S2
   ok(api2 && api2.collision && api2.collision.step === 9 && [api2.collision.a, api2.collision.b].sort().join(' × ') === 'Doraz × Šroub M12 [S2]' && api2.collision.cls === 'real' && api2.collision.volume > 0 && Array.isArray(api2.collision.at), `6: collision = první skutečná (krok 9, S2, místo) ${api2 && JSON.stringify(api2.collision)}`);
   ok(api2 && api2.collisions.steps === 7 && api2.collisions.of === 16, `6: kroků s kolizí 7 z 16 (${api2 && JSON.stringify(api2.collisions)})`);

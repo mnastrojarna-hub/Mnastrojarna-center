@@ -2,14 +2,15 @@
 // → automatické hlášení s path=gui na místním podvrženém příjmu, bez názvů souborů a dílů; stejná chyba podruhé
 // se jen započte (žádné nové hlášení), jiný formát = nový otisk. Nic na skutečný příjem (supabase.co / mnastrojarna.cz).
 // Spuštění: E2E_BASE=http://127.0.0.1:3922 node e2e/cad-w25-hook.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-hook').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://127.0.0.1:3922').replace(/\/$/, '');
 const SECRET = ['Tajny', 'Zakaznik', 'Omega', '.step', '.stl', '://', '/home/', '/tmp/'];
-const clean = (body) => !SECRET.some((s) => body.includes(s));
+// název souboru je v hlášení nahrazený „<name>“; samotná přípona za ním nic neprozrazuje
+const clean = (body) => !SECRET.some((s) => body.replace(/<name>\.(step|stl)/g, '<name>').includes(s));
 const rep = (x) => { try { return JSON.parse(x.body).p_report || {}; } catch { return {}; } };
 const waitFor = async (pred, ms) => { const t0 = Date.now(); while (!pred() && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 200)); return pred(); };
 
@@ -21,18 +22,18 @@ const waitFor = async (pred, ms) => { const t0 = Date.now(); while (!pred() && D
 
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 } });
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
   const greqs = [];
   const real = [];
-  await ctx.route('**/__mncad_report', async (route) => { greqs.push({ at: Date.now(), body: route.request().postData() || '' }); let id = null; try { id = JSON.parse(route.request().postData()).p_request_id; } catch {} await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); });
+  await ctx.route('**/__mcad_report', async (route) => { greqs.push({ at: Date.now(), body: route.request().postData() || '' }); let id = null; try { id = JSON.parse(route.request().postData()).p_request_id; } catch {} await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); });
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1500);
-  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(300); };
   const imp = (x) => rep(x).code === 'gui.import-failed';
   const closeNotice = async () => { for (const n of ['OK', 'Zavřít']) { const bt = p.getByRole('button', { name: n, exact: true }).first(); if (await bt.isVisible().catch(() => false)) { await bt.click().catch(() => {}); await p.waitForTimeout(400); } } await p.keyboard.press('Escape').catch(() => {}); };
   const openBad = async (f) => { await p.locator('header input[type=file]').first().setInputFiles(f); await p.waitForTimeout(1500); await idle(); await p.waitForTimeout(1500); };
@@ -65,7 +66,7 @@ const waitFor = async (pred, ms) => { const t0 = Date.now(); while (!pred() && D
   ok(!!r3 && /^import stl /.test(rep(r3).operation || '') && clean(r3.body), `import STL: nové hlášení „${r3 ? rep(r3).operation : '-'}“`);
   await closeNotice();
 
-  ok(greqs.every((x) => clean(x.body)), `všechna hlášení (${greqs.length}) bez názvů a cest`);
+  ok(greqs.every((x) => clean(x.body)), `všechna hlášení (${greqs.length}) bez názvů a cest${greqs.filter((x) => !clean(x.body)).map((x) => `\n   ${SECRET.filter((s) => x.body.includes(s)).join(' ')}: ${x.body.slice(0, 1500)}`).join('')}`);
   ok(real.length === 0, `žádný požadavek na skutečný příjem (${real.length})`);
   ok(errs.length === 0, `bez chyb stránky (${errs.slice(0, 2).join(' | ')})`);
   fs.writeFileSync(S + 'hook-reports.json', JSON.stringify(greqs.map((x) => { let id = null; try { id = JSON.parse(x.body).p_request_id; } catch {} return { at: x.at, id, ...rep(x) }; }), null, 1));

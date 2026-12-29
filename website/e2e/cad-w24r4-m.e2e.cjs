@@ -6,7 +6,7 @@
 //  NFC-01 / NFC-03         Formařské nástroje → Chlazení: kanály mimo díl odmítnuty; Vložit do sestavy = nová sestava s dílem
 //  QA3-U77 / V76           2D polární pole Asociativní = jedno vložení s parametry v panelu vlastností; Esc v kontextové nabídce
 // Spuštění: E2E_BASE=http://localhost:3804 node e2e/cad-w24r4-m.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 let sharp = null;
 try { sharp = require('sharp'); } catch { /* bez sharp porovná PNG po bajtech */ }
@@ -44,13 +44,13 @@ const pixelDiff = async (a, b) => {
   let acceptDialogs = false;
   const dialogs = [];
   p.on('dialog', (d) => { dialogs.push(d.message()); (acceptDialogs ? d.accept() : d.dismiss()).catch(() => {}); });
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const body = () => p.locator('body').innerText();
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(500); };
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(500); };
   const vol = async () => num(((await p.locator('[data-volume-chip]').first().innerText().catch(() => '')).match(/[\d  ,.]+/) || [''])[0]);
   const tab = async (name) => { await p.getByRole('button', { name, exact: true }).first().click(); await p.waitForTimeout(400); };
-  const ribbon = async (label) => { await p.evaluate((l) => { const b = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(400); };
+  const ribbon = async (label) => { await p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(400); };
   const featRow = (id) => p.locator(`[data-feature-row="${id}"]`).first();
   const load = async (name, features) => { await p.keyboard.press('Escape').catch(() => {}); await run(JSON.stringify(docOf(name, features))); await p.waitForTimeout(1200); await idle(); };
   const safe = async (name, fn) => {
@@ -219,7 +219,7 @@ const pixelDiff = async (a, b) => {
     await run('2d nový POLEM');
     await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
     await p.waitForTimeout(800);
-    const draft = (s) => p.evaluate((s) => window.mncad.draft(s), s);
+    const draft = (s) => p.evaluate((s) => window.mcad.draft(s), s);
     const ents = async () => (await getDoc()).draft.entities;
     const prompt = async () => (await p.textContent('[data-draft-prompt]').catch(() => '')) || '';
     const logText = async () => (await p.textContent('[data-draft-log]').catch(() => '')) || '';

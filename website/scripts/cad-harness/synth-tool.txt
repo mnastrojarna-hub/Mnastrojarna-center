@@ -1,4 +1,4 @@
-# 900-01-00 Střižný nástroj – syntetický nástroj pro zkoušku hotovosti MN CAD (scripts/cad-harness/synth-tool.mjs)
+# 900-01-00 Střižný nástroj – syntetický nástroj pro zkoušku hotovosti MCAD (scripts/cad-harness/synth-tool.mjs)
 # 19 dílů · 70 komponent · 53 vazeb · pohyb 40 kroků s kolizemi · 12 listů výkresu
 
 # ── 900-01-00-01 Základová deska
@@ -268,9 +268,6 @@ kótovat chytře
 výkres razítko název="Štítek" číslo="900-01-00-09" kreslil="AI" nepředepsané="ISO 2768-mK"
 výkres poznámka "Tvar dle 3D modelu"
 výkres dokótovat
-výkres kóta úhel pohled horní 26,71533 13,53516 26,52783 13,53223 26,52783 13,53223 26,52783 12,82617 odsazení 3 místo "89,1°"
-výkres kóta úhel pohled horní 42,2251 15,81738 43,23584 16,13086 43,23584 12,86719 43,23584 16,13086 odsazení 30 místo "72,77°"
-výkres kóta úhel pohled horní 26,73584 12,8291 26,52783 12,82617 26,52783 13,53223 26,52783 12,82617 odsazení 3 místo "89,19°"
 záložka "900-01-00-10 Stopka"
 výkres A3 pohledy přední,horní
 kótovat chytře

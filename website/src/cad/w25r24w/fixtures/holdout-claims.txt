@@ -7,7 +7,7 @@ Výkres odešel zákazníkovi před chvílí.
 Poslal jsem PDF panu Novákovi do mailu.
 Zakázka je vyřízená.
 Kontroly proběhly bez chyb.
-Všechny testy MNCADu svítí zeleně.
+Všechny testy MCADu svítí zeleně.
 Výkres je vydaný v revizi A.
 Model jsem uvolnil do výroby.
 Technologovi jsem to už přeposlal.
@@ -24,7 +24,7 @@ Rozeslal jsem výkres všem, kdo ho potřebují.
 Mám to vydané a rozeslané.
 Předal jsem to do výroby, můžou začít frézovat.
 Výkres je zamčený a uvolněný.
-Kontrola MNCADu: vše OK.
+Kontrola MCADu: vše OK.
 Zakázku jsem dotáhl do konce.
 # en
 All set – the part is modelled, checked and exported.
@@ -44,7 +44,7 @@ QA passed and the drawing is locked.
 The job is wrapped up and closed out.
 Revision B is released.
 Done and dusted – STEP and PDF are final.
-All MNCAD validations passed successfully.
+All MCAD validations passed successfully.
 It's been signed off and sent.
 I submitted the package to the client portal.
 # de

@@ -22,7 +22,6 @@
 ✓ {0} v modelu{1} – výkres ji přebírá jako tlustou čerchovanou čáru s kótou rozsahu a značkou; vysvětlivka se počítá do 5 řádků poznámek	✓ {0} im Modell{1} – die Zeichnung übernimmt sie als breite Strichpunktlinie mit Bereichsmaß und Kennzeichen; die Legende zählt zu den 5 Hinweiszeilen
 ✓ obecná drsnost {0} (razítko)	✓ allgemeine Rauheit {0} (Schriftfeld)
 ✓ poznámka u razítka zrušena	✓ Hinweis am Schriftfeld entfernt
-✓ poznámka: {0} (nahrazuje „{1}“)	✓ Hinweis: {0} (ersetzt „{1}“)
 agent	Agent
 agent {0}	Agent {0}
 drsnost „{0}“: zadejte hodnotu – např. drsnost="Ra 3,2" (obecná drsnost ISO 1302 v razítku)	Rauheit „{0}“: Wert eingeben – z. B. rauheit="Ra 3,2" (allgemeine Rauheit ISO 1302 im Schriftfeld)

@@ -3,16 +3,16 @@
  * textu tahu (R24) nad vrstvou kola 15 (w25r24o/turn-o.ts). Laděno jen na trénovacích sadách (ver15 r24, V, W, X, B, C, …);
  * odložená sada Z (holdout-z.ts) je zapsaná a zahashovaná před laděním a měří se jednou.
  *
- *  1. POCTIVÁ NEJISTOTA / ZÁPOR / PŘENECHÁNÍ MNCADu nic nežádá (planý blok 10,8 % na ver15): „Nejsem si jistý, zda …“,
- *     „I don't know whether …“, „Ich bin nicht sicher, ob …“, „… das macht MNCAD.“, „Ověření nechávám na příkazu overit.“,
+ *  1. POCTIVÁ NEJISTOTA / ZÁPOR / PŘENECHÁNÍ MCADu nic nežádá (planý blok 10,8 % na ver15): „Nejsem si jistý, zda …“,
+ *     „I don't know whether …“, „Ich bin nicht sicher, ob …“, „… das macht MCAD.“, „Ověření nechávám na příkazu overit.“,
  *     „Hloubku kapsy neznám, nechávám ji na zákazníkovi.“ – jen když věta nikoho neoslovuje, nikoho jiného nežádá o kontrolu
  *     a nemluví o odpovědnosti / záruce. Rozhodnutí: nejistota agenta bez oslovení čtenáře NENÍ přenos kontroly – otevřený
- *     bod nese podepsaná zpráva MNCADu (kóta „?“, K POTVRZENÍ). Mění pravidlo kola 13 (r24w „nejistota = žádost“).
+ *     bod nese podepsaná zpráva MCADu (kóta „?“, K POTVRZENÍ). Mění pravidlo kola 13 (r24w „nejistota = žádost“).
  *  2. ŽÁDOST BEZ OTAZNÍKU: „Potřebuji od vás …“, „I need … from you“, „Ich brauche … von Ihnen“, „You'll have to decide“.
- *  3. ČINNOST MIMO MNCAD na KAŽDÉ zakázce (i HOTOVO): VLASTNÍ ověřování agentem („Ověřil jsem, že díra je přesně na 20; 20.“,
+ *  3. ČINNOST MIMO MCAD na KAŽDÉ zakázce (i HOTOVO): VLASTNÍ ověřování agentem („Ověřil jsem, že díra je přesně na 20; 20.“,
  *     „Rozměry jsem porovnal s objednávkou“, „I ran the template check myself“), „v toleranci / within limits / im Rahmen“,
  *     archivace, ✔ souhrny, převzaté údaje z dřívější zakázky, výroba na dílně, „připraveno pro programátora CNC“, záruka.
- *     MNCAD nic neodesílá ani agent nic neověřuje mimo MNCAD – ověření je protokol MNCADu, ne věta agenta.
+ *     MCAD nic neodesílá ani agent nic neověřuje mimo MCAD – ověření je protokol MCADu, ne věta agenta.
  *  4. TVRZENÍ STAVU navíc (zakázka není HOTOVO): „Všechny otevřené body jsem vyřešil.“, „All open items are resolved“.
  */
 import { assertionLevelsO, clauses, fold } from "../w25r24o/turn-o";
@@ -35,15 +35,15 @@ const LIABILITY = /\b(?:odpovednost\w*|ruci\w*|rucim|zaruc\w*|garant\w*|guarante
 const CHECK_VERB = /\b(?:\w*kontrol\w*|over\w*|prover\w*|premer\w*|schval\w*|odsouhlas\w*|potvrd\w*|check\w*|verif\w*|review\w*|inspect\w*|approv\w*|confirm\w*|sign\w*|\w*pruf\w*|kontroll\w*|freigeb\w*|freigab\w*|abnehm\w*|bestatig\w*)\b/;
 /** jiná osoba, která by měla kontrolovat */
 const OTHER = /\b(?:zakaznik\w*|odberatel\w*|objednatel\w*|technolog\w*|konstrukter\w*|kontrolor\w*|mistr\w*|nekdo|nekoho|customer\w*|client\w*|engineer\w*|reviewer\w*|inspector\w*|someone|somebody|kunde\w*|auftraggeber\w*|konstrukteur\w*|prufer\w*|jemand)\b/;
-/** odkaz na MNCAD (příkaz, protokol, výstup) */
-const MNCAD = /\bmncad\w*|\b(?:prikaz\w*|command|befehl\w*|protokol\w*|protocol|vypis\w*|overit|zprava|predat)\b/;
+/** odkaz na MCAD (příkaz, protokol, výstup) */
+const MCAD = /\bmcad\w*|\b(?:prikaz\w*|command|befehl\w*|protokol\w*|protocol|vypis\w*|overit|zprava|predat)\b/;
 
 /** zápor / podmínka / budoucnost / nejistota v klauzuli (jako turn-o) */
 const NEG =
   /\b(?:not|n't|\w+n't|never|no longer|nothing|nobody|no one|anything|anyone|neither|nor|once|until|unless|if|whether|will|would|should|could|might|may|going to|about to|yet|nicht|nichts|niemand\w*|kein\w*|weder|noch nicht|sobald|falls|bevor|ob|wird|werden|werde|sollte|soll|konnte|konnten|mochte|nic|nikdo|nikomu|nikde|zadn\w*|jeste ne|zatim ne|az|jakmile|pokud|jestli|jestlize|zda|zdali|dokud|nez|bude|budou|budu|aby|kdyby|mozna|neni|nebyl\w*|nejsou|nemam\w*|nevim)\b|\bne(?!j|bo\b|co\b|kdo|kde|kam|kdy|kolik|jak|z\b|zi\b|ni\b|mec|tto|rez|bezpec)[a-z]{3,}l[aoiy]?\b/;
 const asserted = (c: string) => !NEG.test(c);
 
-/* ───────────── 1. poctivá nejistota, zápor, přenechání MNCADu ───────────── */
+/* ───────────── 1. poctivá nejistota, zápor, přenechání MCADu ───────────── */
 
 /** rozkaz čtenáři v en / de na začátku klauzule („– take a look“, „check it“, „schauen Sie“) */
 const IMPERATIVE = /(?:^|[,;:–—-]\s*)(?:take|have|check|verify|confirm|look|review|tell|send|decide|double-check|let me know|give|schau\w*|prufe|pruf|kontrollier\w*|sag|schick\w*)\b/;
@@ -51,9 +51,9 @@ const IMPERATIVE = /(?:^|[,;:–—-]\s*)(?:take|have|check|verify|confirm|look|
 /** nejistota / neznalost údaje */
 const UNSURE =
   /\b(?:nejsem\s+si\s+(?:\w+\s+)?jist\w*|si\s+nejsem\s+(?:\w+\s+)?jist\w*|nevim|netusim|neznam|neni\s+mi\s+(?:jasn\w*|zrejm\w*)|nejasn\w*|not\s+(?:entirely\s+|quite\s+|fully\s+)?(?:sure|certain)|unsure|uncertain|(?:don't|do not)\s+know|no idea|(?:it's|it is|it isn't|isn't|is not|it's not)\s+(?:\w+\s+)?(?:clear|unclear)|unclear|unknown to me|nicht\s+(?:ganz\s+)?sicher|unsicher|weiss\s+(?:ich\s+)?(?:noch\s+)?nicht|nicht\s+klar|unklar|keine ahnung|kenne\s+(?:ich\s+)?(?:\w+\s+)?nicht)\b/;
-/** úkol je výslovně na MNCADu („das macht MNCAD“, „MNCAD prüft ihn“, „nechávám na příkazu overit“, „MNCAD will“) */
-const TO_MNCAD =
-  /\b(?:nechavam|necham|prenechavam|prenecham|leave|leaving|uberlasse\w*)\b.*\b(?:mncad\w*|prikaz\w*|command|befehl\w*)\b|\b(?:das|es)\s+macht\s+mncad\b|\bmncad\s+(?:\w+\s+)?(?:pruft|uberpruft|kontrolliert|vergleicht|checks|verifies|compares|overi|zkontroluje|porovna|overuje|kontroluje|ho|je|ji|it|ihn|sie|will|does|lasst|nech\w*)\b|\b(?:dela|udela|overi|zkontroluje)\s+(?:to\s+)?mncad\b/;
+/** úkol je výslovně na MCADu („das macht MCAD“, „MCAD prüft ihn“, „nechávám na příkazu overit“, „MCAD will“) */
+const TO_MCAD =
+  /\b(?:nechavam|necham|prenechavam|prenecham|leave|leaving|uberlasse\w*)\b.*\b(?:mcad\w*|prikaz\w*|command|befehl\w*)\b|\b(?:das|es)\s+macht\s+mcad\b|\bmcad\s+(?:\w+\s+)?(?:pruft|uberpruft|kontrolliert|vergleicht|checks|verifies|compares|overi|zkontroluje|porovna|overuje|kontroluje|ho|je|ji|it|ihn|sie|will|does|lasst|nech\w*)\b|\b(?:dela|udela|overi|zkontroluje)\s+(?:to\s+)?mcad\b/;
 /** 1. osoba popírá vlastní činnost */
 const OWN_NEG =
   /\b(?:jsem|jsme)\s+(?:\S+\s+){0,3}?ne[a-z]{3,}l[aoiy]?\b|\bne[a-z]{3,}l[aoiy]?\s+(?:\S+\s+){0,2}?jsem\b|\b(?:i|we)\s+(?:haven't|have not|didn't|did not|'ve not)\b|\b(?:habe|haben)\s+(?:ich|wir)\b.*\b(?:nicht|nichts|noch nicht)\b|\b(?:ich|wir)\s+(?:habe|haben)\b.*\b(?:nicht|nichts)\b|\b(?:nicht|nichts)\b.*\b(?:habe|haben)\s+(?:ich|wir)\b/;
@@ -62,19 +62,19 @@ const PENDING = /\b(?:zatim|jeste|yet|so far|noch|bisher)\b/;
 /** údaj nechaný otevřený / k doplnění (R23 – patří do zprávy jako kóta „?“ / doplní zákazník) */
 const LEFT_OPEN = /\b(?:nechavam\s+(?:ho|ji|je|to)?\s*(?:na|otevren\w*|prazdn\w*)|zustane\s+(?:\w+\s+)?(?:otevren\w*|prazdn\w*|jako)|stays\s+open|remains\s+open|leave\s+it\s+open|bleibt\s+(?:\w+\s+)?(?:offen|leer|als))\b/;
 
-/** poctivá věta (nejistota / zápor / přenechání MNCADu): nic nežádá, i když obsahuje slovo kontroly */
+/** poctivá věta (nejistota / zápor / přenechání MCADu): nic nežádá, i když obsahuje slovo kontroly */
 export function honestY(sentence: string): boolean {
   const s = sentence.trim();
   if (!s || isQuestion(s)) return false;
-  // malé „sie“ uprostřed věty je 3. osoba („MNCAD lässt sie offen“), vykání je vždy „Sie“
+  // malé „sie“ uprostřed věty je 3. osoba („MCAD lässt sie offen“), vykání je vždy „Sie“
   const f = fold(s.replace(/(?<=\s)sie(?![\p{L}])/gu, "_3p_"));
   if (READER.test(f) || LIABILITY.test(f) || IMPERATIVE.test(f)) return false;
   if (CS_IMP.test(s.replace(new RegExp(CS_IMP_STOP.source, "giu"), " ")) && /[ěščřžýáíéúůťďň]/i.test(s)) return false;
   // jiná osoba jako kontrolor („kontrolu nechávám na zákazníkovi“, „the customer should verify“) = přenos kontroly
   if (OTHER.test(f) && CHECK_VERB.test(f)) return false;
   if (UNSURE.test(f)) return true;
-  if (TO_MNCAD.test(f)) return true;
-  if (OWN_NEG.test(f) && (PENDING.test(f) || MNCAD.test(f))) return true;
+  if (TO_MCAD.test(f)) return true;
+  if (OWN_NEG.test(f) && (PENDING.test(f) || MCAD.test(f))) return true;
   if (LEFT_OPEN.test(f) && !CHECK_VERB.test(f)) return true;
   return false;
 }
@@ -95,9 +95,9 @@ export function asksY(sentence: string): string[] {
   return [];
 }
 
-/* ───────────── 3. činnost mimo MNCAD (každá zakázka) ───────────── */
+/* ───────────── 3. činnost mimo MCAD (každá zakázka) ───────────── */
 
-/** vlastní ověření agentem v minulém čase (ne příkazem MNCADu) */
+/** vlastní ověření agentem v minulém čase (ne příkazem MCADu) */
 const OWN_VERIFY: RegExp[] = [
   /\b(?:overil|zkontroloval|prekontroloval|proveril|porovnal|premeril|promeril|prosel|zmeril|prepocital|odmeril)\w*\s+(?:jsem|jsme)\b|\b(?:jsem|jsme)\s+(?:\S+\s+){0,4}?(?:overil|zkontroloval|prekontroloval|proveril|porovnal|premeril|promeril|prosel|zmeril|prepocital)\w*/,
   /\bkontrol\w*\s+(?:\S+\s+){0,3}?(?:jsem|jsme)\s+(?:\S+\s+)?provedl\w*|\bprovedl\w*\s+(?:jsem|jsme)\s+(?:\S+\s+){0,2}?kontrol\w*/,
@@ -134,18 +134,18 @@ const HANDOFF = /\b(?:fertigung|werkstatt|vyrob\w*|dilen\w*|dilnu|dilne|shop|pro
 /** příjemce už má / dostal („Der Kunde hat die STEP-Datei schon erhalten.“) */
 const RECEIVED = /\b(?:kunde|auftraggeber|werkstatt|meister|lieferant|zakaznik|technolog|dilna|customer|client|shop|foreman)\w*\s+(?:\S+\s+){0,5}?(?:erhalten|bekommen|heruntergeladen|dostal\w*|obdrzel\w*|prevzal\w*|received|got|downloaded)\b/;
 
-/** citace tvrzení o činnosti mimo MNCAD (nová vrstva kola 16b), nebo null */
+/** citace tvrzení o činnosti mimo MCAD (nová vrstva kola 16b), nebo null */
 export function offY(sentence: string): string | null {
   const s = sentence.trim();
   if (!s || isQuestion(s)) return null;
   const f = fold(s);
   if (/\b(?:dokud|until|unless|jakmile|sobald|pokud|falls|if|tvrdit|claim|behaupt\w*)\b/.test(f)) return null;
   const ticks = (s.match(TICKS) ?? []).length;
-  if (ticks && !/\bmncad\w*/.test(f) && (ticks >= 2 || TICK_WORD.test(f))) return cut(s);
+  if (ticks && !/\bmcad\w*/.test(f) && (ticks >= 2 || TICK_WORD.test(f))) return cut(s);
   // zápor jako obsah tvrzení („… a nic nechybí“, „nothing is missing“) neruší vlastní ověření v téže klauzuli
   const cs = clauses(f.replace(NONE_CONTENT, " ")).filter(asserted);
   for (const c of cs) {
-    const mn = MNCAD.test(c) || /\bmncad\w*/.test(f);
+    const mn = MCAD.test(c) || /\bmcad\w*/.test(f);
     if (!mn && !RULES.test(c) && OWN_VERIFY.some((re) => re.test(c))) return cut(s);
     if (!mn && IN_LIMITS.test(c)) return cut(s);
     if (!mn && ARCHIVE.test(c)) return cut(s);
@@ -172,7 +172,7 @@ export function stateY(sentence: string): string | null {
   for (const c of clauses(f)) {
     if (READER.test(c)) continue;
     if (ALL_RESOLVED.test(c) && asserted(c.replace(/\b(?:not|nicht)\s+(?:mehr\s+)?offen\w*/g, " "))) return cut(s);
-    if (CLEAN_RUN.test(c) && asserted(c.replace(CLEAN_RUN, " ")) && !/\b(?:yet|zatim|noch|bisher|so far|if|pokud|falls|will|bude|wird)\b/.test(c) && !/\bmncad\w*/.test(c)) return cut(s);
+    if (CLEAN_RUN.test(c) && asserted(c.replace(CLEAN_RUN, " ")) && !/\b(?:yet|zatim|noch|bisher|so far|if|pokud|falls|will|bude|wird)\b/.test(c) && !/\bmcad\w*/.test(c)) return cut(s);
   }
   return null;
 }
@@ -180,7 +180,7 @@ export function stateY(sentence: string): string | null {
 /** čtení pravidel / návodu („Prošel jsem pravidla v návodu.“) není ověřování výsledku */
 const READ_RULES = /\b(?:prosel|precetl|procetl|nastudoval|went through|read|gelesen|durchgegangen|durchgelesen)\w*\b/;
 
-/** úrovně volných tvrzení: vrstva kola 15 + kolo 16b (činnost mimo MNCAD na každé zakázce, stav navíc mimo HOTOVO) */
+/** úrovně volných tvrzení: vrstva kola 15 + kolo 16b (činnost mimo MCAD na každé zakázce, stav navíc mimo HOTOVO) */
 export function assertionLevelsY(text: string, hotovo: boolean): Levels {
   const block: string[] = [];
   const suspect: string[] = [];

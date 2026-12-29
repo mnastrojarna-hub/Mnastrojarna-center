@@ -22,6 +22,7 @@ Prvky:
 → Kvádr 1: size [60; 40; 10] → [30; 40; 10] – výsledek po výpočtu níže
 ✓ smazáno: Díra 1
 Výkres „List 1“: list A4 na šířku · měřítko 1:1 · pohledy: přední, horní, levý, izometrie · kóty: Chytré kóty (řetězově)
+Změna modelu na listu (3): 60 → 30, 45 zanikla, Ø8 skrz zanikla – výkres změny hotovo
 Listy (1): 1 „List 1“ A4 (aktivní)
 Kóty a popisy (5, z toho vygenerovaných 3):
   přední: 30 · 10 · 30 (zadáno 60) * ⚠
@@ -44,9 +45,9 @@ Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
 ⚠ Přepočet: model se změnil – list „List 1“ je spočítaný z modelu r·?, model je teď r·?: kóty mají novou hodnotu (a7 60 → 30) – přepočítejte výkres (výkres přepočítat): kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 297 × 210):
-  přední (x = X, y = Z): x 0…30, y 0…10 mm · 1:1 · na listu x 44…74, y 166…176
-  horní (x = X, y = Y): x 0…30, y 0…40 mm · 1:1 · na listu x 44…74, y 92…132
-  levý (x = −Y, y = Z): x −40…0, y 0…10 mm · 1:1 · na listu x 108…148, y 166…176
+  přední (x = X, y = Z): x 0…30, y 0…10 mm · 1:1 · na listu x 44…74, y 140,22…150,22
+  horní (x = X, y = Y): x 0…30, y 0…40 mm · 1:1 · na listu x 44…74, y 66,22…106,22
+  levý (x = −Y, y = Z): x −40…0, y 0…10 mm · 1:1 · na listu x 108…148, y 140,22…150,22
 ⚠ řádek 4: list List 1: model se změnil – list „List 1“ je spočítaný z modelu r·?, model je teď r·?: kóty mají novou hodnotu (a7 60 → 30) – přepočítejte výkres (výkres přepočítat): kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót
 ⚠ řádek 4: list List 1: ruční kóty po změně modelu neodpovídají geometrii (2): a7 60 (přední) – přichycena ke změněné geometrii, na listu teď 30; a8 Ø8 (horní) – prvek modelu, ke kterému se kóta váže, byl smazán; kóta se na jiný prvek nepřepojuje (ani na nový na stejném místě) – přichycenou kótu zkontrolujte a potvrďte (výkres upravit a7 odsazení=…); kótu bez geometrie vložte znovu nebo smažte (výkres smazat a8)
 ✓ Kvádr 1 (box) · přidáno 12000 mm³ · těleso platné
@@ -60,6 +61,7 @@ Prvky:
 → upraveno a7: 60 → 30 (odsazení 10) – výsledek po vyhodnocení listu níže
 → smazáno 1: a8 Ø8 – id ostatních poznámek se nemění – výsledek po vyhodnocení listu níže
 Výkres „List 1“: list A4 na šířku · měřítko 1:1 · pohledy: přední, horní, levý, izometrie · kóty: Chytré kóty (řetězově)
+Změna modelu na listu (3): 60 → 30, 45 zanikla, Ø8 skrz zanikla – výkres změny hotovo
 Listy (1): 1 „List 1“ A4 (aktivní)
 Kóty a popisy (4, z toho vygenerovaných 3):
   přední: 30 · 10 · 30 *
@@ -82,9 +84,9 @@ Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
 Přepočet: list spočítaný z modelu r·?, model je teď r·? – změna modelu ruční kóty listu nezasáhla (pohledy a Chytré kóty jsou z nynějšího modelu); výkres přepočítat zapíše nynější revizi
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 297 × 210):
-  přední (x = X, y = Z): x 0…30, y 0…10 mm · 1:1 · na listu x 44…74, y 166…176
-  horní (x = X, y = Y): x 0…30, y 0…40 mm · 1:1 · na listu x 44…74, y 92…132
-  levý (x = −Y, y = Z): x −40…0, y 0…10 mm · 1:1 · na listu x 108…148, y 166…176
+  přední (x = X, y = Z): x 0…30, y 0…10 mm · 1:1 · na listu x 44…74, y 140,22…150,22
+  horní (x = X, y = Y): x 0…30, y 0…40 mm · 1:1 · na listu x 44…74, y 66,22…106,22
+  levý (x = −Y, y = Z): x −40…0, y 0…10 mm · 1:1 · na listu x 108…148, y 140,22…150,22
 ⚠ řádek 4: list List 1: duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): a4 30 = a7 30 – nadbytečnou kótu smažte (výkres smazat a7) nebo ji dejte do závorky (výkres upravit a7 pomocná=ano)
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)

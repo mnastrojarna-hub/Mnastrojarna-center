@@ -52,9 +52,9 @@ let dir: string;
 beforeEach(() => {
   got = [];
   mode = "ok";
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-hlas16-"));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-hlas16-"));
 });
-const env = () => ({ NODE_ENV: "test", MNCAD_REPORT_URL: url });
+const env = () => ({ NODE_ENV: "test", MCAD_REPORT_URL: url });
 // kolo 17b – rozhodnutí majitele: jména, firmy a označení dílů zůstávají; maskují se jen tajemství a kontakty
 const PII = /jan\.novak@|\+420|777 123 456|abcdefghijklmnop1234|#k1/;
 
@@ -89,7 +89,7 @@ describe("HL16-1 / HL16-2: věta agenta očištěná, nikdy výjimka", () => {
     expect(got).toHaveLength(3);
     expect(JSON.stringify(got)).not.toMatch(PII);
     expect(got[2].p_report.actual).toMatch(/sentence: All checks are passing for Jan Novák, drawing ABC-12345 for Acme Corp\./);
-    expect(got[0].p_report.actual).toMatch(/kit none · cmd mncad odpoved --stop · state none/);
+    expect(got[0].p_report.actual).toMatch(/kit none · cmd mcad odpoved --stop · state none/);
   });
   it("pád příkazu se nahlásí sám (cli.crash) bez cest a argumentů", async () => {
     const e = new Error("actual: remove credentials or private link fragments. /home/u/x https://e.com/a#b");
@@ -99,7 +99,7 @@ describe("HL16-1 / HL16-2: věta agenta očištěná, nikdy výjimka", () => {
     const lines = await reportCrash({ argv: ["odpoved", "secret.txt", "--stop"], cmd: "odpoved", out: dir, cwd: dir, env: env(), version: "1.0.0", error: e });
     expect(lines.join("\n")).toMatch(/nahlášen/);
     expect(got.map((g) => g.p_report.code)).toEqual(["cli.crash"]);
-    expect(got[0].p_report.operation).toBe("mncad odpoved --stop · unexpected error");
+    expect(got[0].p_report.operation).toBe("mcad odpoved --stop · unexpected error");
     expect(JSON.stringify(got[0])).not.toMatch(/secret\.txt/);
   });
 });
@@ -196,7 +196,7 @@ describe("HL16-6: trvale odmítnuté hlášení neblokuje frontu, ořez nedělí
       store,
       uuid: () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`,
       transport: async (req) => {
-        if (req.p_report.code === "poison") throw new Error("MNCAD issue intake returned HTTP 400.");
+        if (req.p_report.code === "poison") throw new Error("MCAD issue intake returned HTTP 400.");
         got.push(req);
         return { id: req.p_request_id };
       },
@@ -212,22 +212,22 @@ describe("HL16-6: trvale odmítnuté hlášení neblokuje frontu, ořez nedělí
     expect(rep.statusLine()).toMatch(/odloženo \(příjem trvale odmítl\) 1/);
   });
   it("výpadek (503, síť) není trvalé odmítnutí; 400/404/409/422 je", () => {
-    expect(permanentFailure(new Error("MNCAD issue intake returned HTTP 503."))).toBeNull();
-    expect(permanentFailure(new Error("MNCAD issue intake returned HTTP 429."))).toBeNull();
+    expect(permanentFailure(new Error("MCAD issue intake returned HTTP 503."))).toBeNull();
+    expect(permanentFailure(new Error("MCAD issue intake returned HTTP 429."))).toBeNull();
     expect(permanentFailure(new TypeError("fetch failed"))).toBeNull();
-    for (const s of [400, 404, 409, 422]) expect(permanentFailure(new Error(`MNCAD issue intake returned HTTP ${s}.`))).toBe(`HTTP ${s}`);
+    for (const s of [400, 404, 409, 422]) expect(permanentFailure(new Error(`MCAD issue intake returned HTTP ${s}.`))).toBe(`HTTP ${s}`);
   });
 });
 
 describe("HL16-7: podklad k páteční reprodukci", () => {
   it("hlášení kontroly tahu nese očištěnou větu, jazyk, otisk kitu, příkaz a stav", () => {
     fs.mkdirSync(path.join(dir, ".claude", "hooks"), { recursive: true });
-    fs.writeFileSync(path.join(dir, ".claude", "hooks", "mncad-stop.mjs"), "// hák\n");
-    const out = path.join(dir, "mncad-out");
+    fs.writeFileSync(path.join(dir, ".claude", "hooks", "mcad-stop.mjs"), "// hák\n");
+    const out = path.join(dir, "mcad-out");
     fs.mkdirSync(out);
-    fs.writeFileSync(path.join(out, "Lista.mncad"), "{}");
-    const d = gateDetail({ dir: out, cmd: "mncad odpoved --stop", sentences: ["Výkres Lista jsem odeslal zákazníkovi Jan Novák e-mailem a zakázka je hotová."] });
-    expect(d.text).toMatch(/^kit k:[0-9a-f]{8} · cmd mncad odpoved --stop · state none · lang cs · ui \w+ · sentence: Výkres Lista jsem odeslal zákazníkovi Jan Novák e-mailem a zakázka je hotová\.$/);
+    fs.writeFileSync(path.join(out, "Lista.mcad"), "{}");
+    const d = gateDetail({ dir: out, cmd: "mcad odpoved --stop", sentences: ["Výkres Lista jsem odeslal zákazníkovi Jan Novák e-mailem a zakázka je hotová."] });
+    expect(d.text).toMatch(/^kit k:[0-9a-f]{8} · cmd mcad odpoved --stop · state none · lang cs · ui \w+ · sentence: Výkres Lista jsem odeslal zákazníkovi Jan Novák e-mailem a zakázka je hotová\.$/);
     expect(d.key).toMatch(/^ s:[0-9a-f]{12}$/);
   });
 });

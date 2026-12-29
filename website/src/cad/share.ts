@@ -44,12 +44,13 @@
  *                              "MNQ" 0x01 | příznaky | [sůl 16 B] | iv 12 B | AES-GCM                              (#q=)
  * (hlavička je ověřená jako AAD). Kontejner = délka JSON (uint32 LE) | JSON {v, exp, from, view, doc (odkazy mnblob), bin: [[otisk, délka]…]} | data importů.
  */
-import { blobId, blobOf, docBlobRefs, embedBlobs, blobIdOf, putBlobAs } from "./blobs";
+import { blobId, blobOf, docBlobRefs, embedBlobs, ensureDocBlobs, blobIdOf, putBlobAs } from "./blobs";
 import { hostAssets } from "./host-assets";
 import { cadLocale, tr } from "./i18n";
 import { SHARE_CODE_ALPHABET, SHARE_CODE_CLASS, SHARE_CODE_HASH_SRC, SHARE_CODE_LEN } from "./share-code";
 import { pruneUnderlays } from "./sketch-underlay";
 import type { CadDoc } from "./types";
+import { noteBug, quiet } from "./w28hlaseni/quiet";
 
 export type ShareView = "model" | "drawing";
 export type SharePayload = { v: 1; exp: number | null; from?: string; view?: ShareView; doc: CadDoc; /** štítek původu při sdílení (vlna 25, A10 – cad/provenance.ts `originMachine`); příjemce ho ověří přehráním */ origin?: string };
@@ -140,15 +141,16 @@ const hasCompression = () => typeof CompressionStream !== "undefined" && typeof 
 async function pipe(bytes: Uint8Array, stream: { readable: ReadableStream; writable: WritableStream }): Promise<Uint8Array> {
   const w = stream.writable.getWriter();
   // chyby zápisu (poškozená data) se projeví při čtení – sliby zápisu nesmí zůstat neodchycené
-  w.write(bytes).catch(() => undefined);
-  w.close().catch(() => undefined);
+  w.write(bytes).catch((bug0) => quiet(bug0, "share.pipe", undefined));
+  w.close().catch((bug0) => quiet(bug0, "share.pipe.2", undefined));
   return new Uint8Array(await new Response(stream.readable).arrayBuffer());
 }
 export async function deflate(bytes: Uint8Array): Promise<Uint8Array | null> {
   if (!hasCompression()) return null;
   try {
     return await pipe(bytes, new CompressionStream("deflate-raw"));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share.deflate");
     return null;
   }
 }
@@ -310,7 +312,7 @@ export function selfStoreBase(): string | null {
   return origin + (env.startsWith("/") ? env.replace(/\/?$/, "/") : SELF_STORE_PATH);
 }
 /** dočte (zahodí) tělo odpovědi, která se dál nepoužije – spojení se hned uvolní a požadavek nezůstane viset rozpracovaný */
-const drain = (res: Response): Promise<void> => res.arrayBuffer().then(() => undefined).catch(() => undefined);
+const drain = (res: Response): Promise<void> => res.arrayBuffer().then(() => undefined).catch((bug0) => quiet(bug0, "share.drain", undefined));
 export type SelfStoreInfo = {
   base: string;
   maxBytes: number;
@@ -383,7 +385,7 @@ export function probeSelfStore(force = false, store?: string | null): Promise<Se
         await drain(res); // např. stránka 404 hostingu bez PHP nebo prázdná chyba 500
         throw new Error(res.status === 404 ? tr("HTTP 404: na serveru chybí skript úložiště (/cad/share/index.php nebyl nahrán)") : storeErrorText(res.status, null));
       }
-      const j = (await res.json().catch(() => null)) as { ok?: unknown; v?: unknown; max_bytes?: unknown; chunk_bytes?: unknown; max_days?: unknown; perm?: unknown; error?: unknown } | null;
+      const j = (await res.json().catch((bug0) => quiet(bug0, "share.j", null))) as { ok?: unknown; v?: unknown; max_bytes?: unknown; chunk_bytes?: unknown; max_days?: unknown; perm?: unknown; error?: unknown } | null;
       const max = Number(j?.max_bytes);
       if (!res.ok || !j || j.ok !== true || !(max > 0)) throw new Error(storeErrorText(res.status, j));
       const chunk = Number(j.chunk_bytes);
@@ -491,7 +493,7 @@ export const setUploadTimeoutBase = (ms: number) => void (uploadBaseMs = ms);
 export const timeoutSignal = (ms: number): AbortSignal | undefined => (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined);
 const mb = (n: number) => (n / 1024 / 1024).toLocaleString(cadLocale(), { maximumFractionDigits: 1 }) + " MB";
 const tooBig = (bytes: number, max: number) =>
-  tr("Model je pro sdílení odkazem příliš velký: {0} po kompresi a zašifrování, limit úložiště je {1}. Uložte .mncad nebo STEP a pošlete soubor (např. přes úschovnu).", mb(bytes), mb(max));
+  tr("Model je pro sdílení odkazem příliš velký: {0} po kompresi a zašifrování, limit úložiště je {1}. Uložte .mcad nebo STEP a pošlete soubor (např. přes úschovnu).", mb(bytes), mb(max));
 /**
  * Poznámka k platnosti „bez omezení“, kterou úložiště neumí (starší skript úložiště na webu bez trvalého uložení,
  * Supabase): odkaz je krátký, ale platí `days` dní – pravdivě a krátce, i co s tím.
@@ -571,7 +573,8 @@ async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, o
     let j: { error?: string; max_bytes?: number } = {};
     try {
       j = (await res.json()) as typeof j;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "share.fail");
       /* odpověď bez JSON */
     }
     if (res.status === 413) throw new ShareStoreError(tooBig(blob.length, j.max_bytes || info.maxBytes), false);
@@ -604,6 +607,7 @@ async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, o
 
 /** Sestaví odkaz. Vyhodí chybu s česky formulovaným důvodem (příliš velký dokument, úložiště nedostupné…). */
 export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<ShareResult> {
+  await ensureDocBlobs(doc); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
   const password = o.password?.trim() || "";
   const base = baseUrl(o.base);
   const from = o.from?.trim() || undefined;
@@ -639,7 +643,7 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
   };
   const linkOrThrow = async (note?: string, hint?: () => Promise<string | undefined>): Promise<ShareResult> => {
     const r = await asLink(note);
-    if (r.url.length > LINK_MAX_CHARS) throw new Error(tr("Dokument je pro odkaz příliš velký ({0} kB, zřejmě importovaná geometrie). {1}", Math.round(r.url.length / 1024), (await hint?.()) ?? tr("Uložte .mncad nebo STEP a pošlete soubor, nebo nastavte úložiště sdílení.")));
+    if (r.url.length > LINK_MAX_CHARS) throw new Error(tr("Dokument je pro odkaz příliš velký ({0} kB, zřejmě importovaná geometrie). {1}", Math.round(r.url.length / 1024), (await hint?.()) ?? tr("Uložte .mcad nebo STEP a pošlete soubor, nebo nastavte úložiště sdílení.")));
     return r;
   };
 
@@ -670,7 +674,7 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
         body: body as BodyInit,
       });
     } catch {
-      throw new ShareStoreError(tr("Úložiště sdílení není dostupné (síť). Zkuste to znovu nebo pošlete soubor .mncad."), true);
+      throw new ShareStoreError(tr("Úložiště sdílení není dostupné (síť). Zkuste to znovu nebo pošlete soubor .mcad."), true);
     }
     if (!res.ok) throw new ShareStoreError(tr("Úložiště sdílení odmítlo nahrání ({0}). Zkontrolujte nastavení bucketu „cad-share“.", res.status), res.status !== 413);
     const url = `${base}#r=${path.replace("/", "~").replace(/\.bin$/, "")}.${b64u(raw)}${salt ? ".p" + b64u(salt) : ""}`;
@@ -770,7 +774,8 @@ export async function revokeShare(r: Pick<ShareResult, "mode" | "id" | "del">): 
       selfCache.delete(r.id);
       return true;
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share.revokeShare");
     /* síť */
   }
   return false;
@@ -898,7 +903,8 @@ async function unpack(bytes: Uint8Array, compressed: boolean): Promise<SharePayl
     const plain = compressed ? await inflate(bytes) : bytes;
     const p = JSON.parse(dec.decode(plain)) as SharePayload;
     return validPayload(p) ? p : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share.unpack");
     return null;
   }
 }
@@ -932,7 +938,8 @@ const jsonComplete = (t: string): boolean => {
   try {
     JSON.parse(t);
     return true;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share.jsonComplete");
     return false;
   }
 };
@@ -1104,7 +1111,8 @@ async function fetchSelf(id: string, o: OpenOptions = {}): Promise<Uint8Array | 
       const j = (await res.json()) as { exp?: number; error?: string };
       exp = typeof j.exp === "number" ? j.exp * 1000 : null;
       revoked = j.error === "revoked";
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "share.fetchSelf");
       /* bez data */
     }
     return revoked ? { ok: false, reason: "revoked" } : { ok: false, reason: "expired", exp };

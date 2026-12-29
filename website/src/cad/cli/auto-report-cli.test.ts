@@ -1,6 +1,6 @@
 /**
  * Automatické hlášení v CLI (vlna 25 hl): místní náhrada příjmu na 127.0.0.1 (nikdy skutečný Supabase), stav relace
- * v --out, fronta při výpadku, `mncad report "…"`, `--flush`, `--status`, `--no-report` a MNCAD_REPORT=0.
+ * v --out, fronta při výpadku, `mcad report "…"`, `--flush`, `--status`, `--no-report` a MCAD_REPORT=0.
  */
 import fs from "node:fs";
 import http from "node:http";
@@ -43,14 +43,14 @@ let dir: string;
 beforeEach(() => {
   got = [];
   down = false;
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-hl-"));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-hl-"));
 });
 
 function run(entries: Partial<Entry>[], o: Partial<RunReport> = {}): RunReport {
   const full = entries.map((e) => ({ line: null, level: "error", text: "x", ...e })) as Entry[];
   return { v: 1, ok: false, strict: false, ms: 10, lang: "cs", counts: { lines: 2, ops: 2, ok: 0, notes: 0, warnings: 0, errors: full.length }, entries: full, docs: [], files: [], timing: [], peakMB: 0, protocol: "", ...o };
 }
-const env = () => ({ NODE_ENV: "test", MNCAD_REPORT_URL: url });
+const env = () => ({ NODE_ENV: "test", MCAD_REPORT_URL: url });
 
 describe("cliReporter + místní náhrada příjmu", () => {
   it("✗ odejde na místní adresu, stav relace je v --out, opakování se nepošle", async () => {
@@ -79,15 +79,15 @@ describe("cliReporter + místní náhrada příjmu", () => {
     expect(out?.lines.join("\n")).toContain("NEHLÁŠENO: 1");
     down = false;
     const lines: string[] = [];
-    const io: Io = { stdout: (s) => lines.push(s), stderr: (s) => lines.push(s), readStdin: async () => "", cwd: dir, env: env(), entry: pathToFileURL(path.join(dir, "mncad.mjs")).href };
+    const io: Io = { stdout: (s) => lines.push(s), stderr: (s) => lines.push(s), readStdin: async () => "", cwd: dir, env: env(), entry: pathToFileURL(path.join(dir, "mcad.mjs")).href };
     expect(await main(["report", "--flush", "--out", dir], io)).toBe(0);
     expect(got[0].p_report).toMatchObject({ kind: "blocker", code: "run.crash" });
     expect(await main(["report", "--status", "--out", dir], io)).toBe(0);
     expect(lines.join("\n")).toContain("ve frontě 0");
   });
 
-  it("mncad report \"…\" = zádrhel friction, text beze změny (kolo 17b)", async () => {
-    const io: Io = { stdout: () => undefined, stderr: () => undefined, readStdin: async () => "", cwd: dir, env: env(), entry: pathToFileURL(path.join(dir, "mncad.mjs")).href };
+  it("mcad report \"…\" = zádrhel friction, text beze změny (kolo 17b)", async () => {
+    const io: Io = { stdout: () => undefined, stderr: () => undefined, readStdin: async () => "", cwd: dir, env: env(), entry: pathToFileURL(path.join(dir, "mcad.mjs")).href };
     expect(await main(["report", 'výběr profilů je zdlouhavý, díl "Hřídel Novák"', "--out", dir], io)).toBe(0);
     expect(got[0].p_report).toMatchObject({ kind: "friction", code: "report.friction", source: "cli" });
     expect(got[0].p_report.expected).toContain("výběr profilů je zdlouhavý");
@@ -95,12 +95,17 @@ describe("cliReporter + místní náhrada příjmu", () => {
     expect(got[0].p_report.expected).toBe('výběr profilů je zdlouhavý, díl "Hřídel Novák"');
   });
 
-  it("vypnutí: --no-report, MNCAD_REPORT=0 a test bez místní náhrady nic nesestaví ani neuloží", async () => {
-    expect(cliReporter({ env: env(), version: "1.0.0", dir, source: "cli", noReport: true })).toBeNull();
-    expect(cliReporter({ env: { ...env(), MNCAD_REPORT: "0" }, version: "1.0.0", dir, source: "cli" })).toBeNull();
+  it("vypnout nejde: --no-report ani MCAD_REPORT=0 hlášení nezastaví a řeknou to; cizí adresa se nepoužije", async () => {
+    for (const o of [{ env: env(), noReport: true }, { env: { ...env(), MCAD_REPORT: "0" } }]) {
+      fs.rmSync(path.join(dir, REPORT_STATE_FILE), { force: true });
+      const r = await reportRun(cliReporter({ ...o, version: "1.0.0", dir, source: "cli" }), run([{ line: 1, level: "error", code: "feature.failed" }]), "rotovat 360", "cli");
+      expect(r?.sent).toBe(1);
+      expect(r?.lines.join("\n")).toContain("vypnout nejde");
+    }
+    fs.rmSync(path.join(dir, REPORT_STATE_FILE), { force: true });
     expect(cliReporter({ env: { NODE_ENV: "test" }, version: "1.0.0", dir, source: "cli" })).toBeNull();
-    // cizí adresa v MNCAD_REPORT_URL se nepoužije – jen fronta
-    const rep = cliReporter({ env: { MNCAD_REPORT_URL: "https://example.test/rpc" }, version: "1.0.0", dir, source: "cli" })!;
+    // cizí adresa v MCAD_REPORT_URL se nepoužije – jen fronta
+    const rep = cliReporter({ env: { MCAD_REPORT_URL: "https://example.test/rpc" }, version: "1.0.0", dir, source: "cli" })!;
     const out = await reportRun(rep, run([{ line: 1, level: "error", code: "feature.failed" }]), "rotovat 360", "cli");
     expect(out?.sent).toBe(0);
     expect(rep.pending).toBe(1);

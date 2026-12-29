@@ -1,7 +1,7 @@
 -- ============================================================
 -- 20261031160000 — Poptávky dodavatelům (poptávkové kolo, RFQ) — 31. 10.
 -- Majitel: „Chybí mi flow, když mám poptávku od zákazníka, vytvořit poptávku pro naše dodavatele … pošlu 2, 3, 5
--- poptávek … všechno anonymizované, aby mi nevyfoukli zákazníka … To bude dělat hlavně Šponer."
+-- poptávek … všechno anonymizované, aby mi nevyfoukli zákazníka … To bude dělat hlavně technolog."
 -- + „Měl by z toho vyjít i doporučený dodavatel, především na základě ceny, termínu a kvality."
 --
 --  1) rfq_rounds — poptávkové kolo k zakázce (číslo PD-RRRR-NNN, co se poptává: celý díl / operace, položky a
@@ -12,7 +12,7 @@
 --  3) rfq_selections — výběr vítěze po položkách (nebo celé kolo): doporučený vs. vybraný, kdo / proč přebil doporučení.
 --  4) supplier_quotes.rfq_recipient_id — nabídka dodavatele z poptávkového kola (čekající = bez ceny).
 --  5) profiles.can_rfq — „Smí poptávat dodavatele" (zaměstnanec; obchodník a super admin vždy). Mění jen super admin
---     (profiles_guard). Jednorázově (značka rfq_sponer_v1): Šponer = smí (shoda jména / e-mailu, jen když je právě jeden).
+--     (profiles_guard). Jednorázově (značka rfq_sponer_v1): technolog = smí (shoda jména / e-mailu, jen když je právě jeden).
 --  6) supplier_quality_stats(p_ids) — kvalita dodavatele z historie: dokončené objednávky, včas / pozdě (dodáno k nám
 --     vs. potvrzený / požadovaný termín), průměrné zpoždění, problémy (zmetek „výroba se nepovedla" / reklamace na
 --     zakázkách, kde dodavatel dělal krok nebo měl objednávku).
@@ -203,7 +203,7 @@ $$;
 revoke all on function supplier_quality_stats(uuid[]) from public, anon;
 grant execute on function supplier_quality_stats(uuid[]) to authenticated, service_role;
 
--- ── 5b) Šponer smí poptávat (jednorázově) ────────────────────
+-- ── 5b) technolog smí poptávat (jednorázově) ────────────────────
 do $$
 declare
   v_new  boolean;
@@ -226,7 +226,7 @@ begin
     update profiles set can_rfq = true where id = v_ids[1] and not can_rfq;
     raise notice 'Poptávky dodavatelům: % — smí poptávat dodavatele.', v_rows;
   else
-    raise notice 'Poptávky dodavatelům: Šponera nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, nastav ve Správě uživatelů.',
+    raise notice 'Poptávky dodavatelům: technologa nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, nastav ve Správě uživatelů.',
       coalesce(array_length(v_ids, 1), 0), coalesce(v_rows, '—');
   end if;
 end $$;

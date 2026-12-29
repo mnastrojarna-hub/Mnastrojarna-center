@@ -9,6 +9,7 @@ import { buildDoc, docKeyOf, runOf } from "../engine/run-doc";
 import { withValidity } from "../engine/validity-store";
 import type { OpCtx } from "../engine/ops/util";
 import type { RunReport } from "../engine/protocol-types";
+import { quiet } from "../w28hlaseni/quiet";
 
 type Part = Pick<RunReport, "docs">;
 
@@ -16,7 +17,7 @@ type Part = Pick<RunReport, "docs">;
 export async function withActiveDoc<T extends Part>(fin: T, ctx: OpCtx): Promise<T> {
   const r = runOf(ctx);
   if ((r.doc.kind ?? "part") !== "part" || !r.doc.features.length || fin.docs.some((d) => d.name === r.doc.name)) return fin;
-  const res = await buildDoc(ctx).catch(() => null);
+  const res = await buildDoc(ctx).catch((bug0) => quiet(bug0, "job-status-solid.res", null));
   if (!res) return fin;
   const shown = withValidity(ctx.ws, docKeyOf(ctx), r.doc, res);
   return { ...fin, docs: [...fin.docs, docSummaryOf(r.doc, shown)] };

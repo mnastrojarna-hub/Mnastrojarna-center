@@ -3,7 +3,8 @@
  * řekne VŠUDE, kde se kusovník ukazuje – `kusovník` (asm-agent.ts `bomCodes`), list sestavy (`výkres …`), `stav` sestavy –
  * jednou ⚠ `asm.stale-copy` za běh a komponentu, s příkazem, který kopii obnoví (`sestava obnovit`).
  */
-import { staleCopies, staleCopyText } from "../asm-refresh";
+import { staleCopyText } from "../asm-refresh";
+import { staleIn } from "../w25asm17/stale-guard";
 import { materialConflictLines } from "../material-designation";
 import type { CadDoc } from "../types";
 import type { OpCtx } from "./ops/registry";
@@ -12,7 +13,7 @@ import { coded } from "./ops/util";
 /** ⚠ asm.stale-copy za každou zastaralou kopii dílu v sestavě `doc` (stejný text v běhu jen jednou) */
 export function reportStaleCopies(ctx: OpCtx, doc: CadDoc): void {
   if (doc.kind !== "assembly" || !doc.components?.length) return;
-  for (const s of staleCopies(doc, (n, w) => ctx.ws.findPart(n, w))) {
+  for (const s of staleIn(doc, ctx.ws)) {
     const text = staleCopyText(s);
     if (ctx.report.entries.some((e) => e.code === "asm.stale-copy" && e.text === text)) continue;
     coded(ctx, "asm.stale-copy", { text });

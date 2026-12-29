@@ -6,6 +6,7 @@
  */
 import { SHARE_CODE_CLASS, SHARE_CODE_LEN } from "../share-code";
 import { shareShortBase } from "../share";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const LIVE_STASH_KEY = "mn-cad-live";
 /** parametr adresy po přesměrování z `/l` (`/l` → `/cad?zive=1`) */
@@ -33,7 +34,8 @@ export function liveCodeFrom(text: string): string | null {
   let t = text.trim();
   try {
     t = decodeURIComponent(t);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "link.liveCodeFrom");
     /* ponechat */
   }
   const h = t.indexOf("#");
@@ -53,7 +55,8 @@ export function readLiveEntry(): LiveEntry {
   try {
     const st = sessionStorage.getItem(LIVE_STASH_KEY);
     if (st) code = liveCodeFrom(st);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "link.readLiveEntry");
     /* bez úložiště */
   }
   const m = LHASH_RE.exec(location.hash);
@@ -75,7 +78,8 @@ export function stashLive(code: string | null) {
   try {
     if (code) sessionStorage.setItem(LIVE_STASH_KEY, `#${code}`);
     else sessionStorage.removeItem(LIVE_STASH_KEY);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "link.stashLive");
     /* ignore */
   }
 }

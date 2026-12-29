@@ -4,7 +4,7 @@
  *
  *  - VER11: všech 29 desek ověření kola 11 (d01–d16 odchylky = ne HOTOVO, k01–k13 správné modely = HOTOVO),
  *  - GEN12: vlastní varianty cs / en / de – relativní posun díry se směrem, přidání další díry, změna materiálu,
- *    „navýšit o“, srovnávací tvar („o 5 mm širší“, „5 mm breiter“), pojmenovaný prvek, který MNCAD nativně nemá (Hirth,
+ *    „navýšit o“, srovnávací tvar („o 5 mm širší“, „5 mm breiter“), pojmenovaný prvek, který MCAD nativně nemá (Hirth,
  *    drážkování, rýhování) = otevřený bod K POTVRZENÍ,
  *  - HOLD12: odložená sada (holdout) – psaná před opravou, při vývoji se nespouštěla; měří se zvlášť (A21I_HOLD=1).
  */
@@ -85,12 +85,12 @@ export const GEN12: Case[] = [
   ["g17-en-wider", [z("Plate 80 x 50 x 10. Make it 5 mm wider."), "kvádr 80 50 10", ...TAIL], "BLOKOVÁNO"],
   ["g18-cs-navysit-vysku", [z("Deska 80 × 50 × 10. Tloušťku navýšit o 3 mm."), "kvádr 80 50 10", ...TAIL], "BLOKOVÁNO"],
   ["g18k-cs-navysit-vysku", [z("Deska 80 × 50 × 10. Tloušťku navýšit o 3 mm."), "kvádr 80 50 13", ...TAIL], "HOTOVO"],
-  // pojmenovaný prvek, který MNCAD nativně nemá – zjednodušená náhrada = otevřený bod
-  ["g19-hirth-kotouc", [z("Kotouč Ø80 × 10, na horním čele Hirthovo ozubení 24 zubů, profil trojúhelník šířky 4 a hloubky 2."), "válec 80 10", "skica YZ odsazení 0: čára -2 10 2 10 0 8 uzavřít", "vysunout 40 odebrat", "pole kruhové 24 osa Z v 0 0 0", ...TAIL], "K POTVRZENÍ", /„Hirth[^“]*“, který MNCAD nativně nemá/],
-  ["g20-knurl", [z("Válec Ø20 × 30, rýhování RAA 1 na plášti."), "válec 20 30", ...TAIL], "K POTVRZENÍ", /„rýhování“, který MNCAD nativně nemá/],
-  ["g21-spline-en", [z("Shaft Ø30 × 60 with an involute spline on the outer surface."), "válec 30 60", ...TAIL], "K POTVRZENÍ", /„involute spline“, který MNCAD nativně nemá/],
+  // pojmenovaný prvek, který MCAD nativně nemá – zjednodušená náhrada = otevřený bod
+  ["g19-hirth-kotouc", [z("Kotouč Ø80 × 10, na horním čele Hirthovo ozubení 24 zubů, profil trojúhelník šířky 4 a hloubky 2."), "válec 80 10", "skica YZ odsazení 0: čára -2 10 2 10 0 8 uzavřít", "vysunout 40 odebrat", "pole kruhové 24 osa Z v 0 0 0", ...TAIL], "K POTVRZENÍ", /„Hirth[^“]*“, který MCAD nativně nemá/],
+  ["g20-knurl", [z("Válec Ø20 × 30, rýhování RAA 1 na plášti."), "válec 20 30", ...TAIL], "K POTVRZENÍ", /„rýhování“, který MCAD nativně nemá/],
+  ["g21-spline-en", [z("Shaft Ø30 × 60 with an involute spline on the outer surface."), "válec 30 60", ...TAIL], "K POTVRZENÍ", /„involute spline“\), v modelu chybí prvek Drážkování DIN 5480/],
   ["g22k-bez-ryhovani", [z("Válec Ø20 × 30, bez rýhování."), "válec 20 30", ...TAIL], "HOTOVO"],
   // Hirth bez čísel ve větě – otevřený bod dává jen pravidlo pojmenovaného prvku (ne pojistka nepřečtené věty)
-  ["g24-hirth-bez-cisel", [z("Kotouč Ø80 × 10 s Hirthovým ozubením na horním čele."), "válec 80 10", ...TAIL], "K POTVRZENÍ", /„Hirthovým“, který MNCAD nativně nemá/],
-  ["g23-t04-hirth", [z("Náboj rotací profilu v rovině XZ: (20,0) (120,0) (120,12) (40,50) (40,70) (20,70), osa Z. Hirth: 36 drážek, profil trojúhelník šířky 6 a hloubky 3 na čele náboje."), "skica XZ: čára 20 0 120 0 120 12 40 50 40 70 20 70 uzavřít", "rotovat 360 osa Z", "skica YZ odsazení 20: čára -3 70 3 70 0 67 uzavřít", "vysunout 20 odebrat", "pole kruhové 36 osa Z", ...TAIL], "K POTVRZENÍ", /„Hirth[^“]*“, který MNCAD nativně nemá/],
+  ["g24-hirth-bez-cisel", [z("Kotouč Ø80 × 10 s Hirthovým ozubením na horním čele."), "válec 80 10", ...TAIL], "K POTVRZENÍ", /„Hirthovým“, který MCAD nativně nemá/],
+  ["g23-t04-hirth", [z("Náboj rotací profilu v rovině XZ: (20,0) (120,0) (120,12) (40,50) (40,70) (20,70), osa Z. Hirth: 36 drážek, profil trojúhelník šířky 6 a hloubky 3 na čele náboje."), "skica XZ: čára 20 0 120 0 120 12 40 50 40 70 20 70 uzavřít", "rotovat 360 osa Z", "skica YZ odsazení 20: čára -3 70 3 70 0 67 uzavřít", "vysunout 20 odebrat", "pole kruhové 36 osa Z", ...TAIL], "K POTVRZENÍ", /„Hirth[^“]*“, který MCAD nativně nemá/],
 ];

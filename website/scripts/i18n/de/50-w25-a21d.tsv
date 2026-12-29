@@ -14,4 +14,4 @@ rozměr tělesa	Körpermaß
 závit {0} ze zadání v modelu není (díra bez závitu)	Gewinde {0} aus der Vorgabe fehlt im Modell (Bohrung ohne Gewinde)
 závit {0} ze zadání: model má {1}	Gewinde {0} aus der Vorgabe: das Modell hat {1}
 závit {0}: díra je slepá (hloubka {1}), zadání: skrz	Gewinde {0}: Sacklochbohrung (Tiefe {1}), Vorgabe: durchgehend
-změna {0} → {1} neuvádí, kterého rozměru se týká ({2}) – MNCAD zvolil výklad podle modelu, potvrď ho u uživatele (R23)	Änderung {0} → {1} nennt nicht, welches Maß gemeint ist ({2}) – MNCAD hat die zum Modell passende Deutung gewählt, mit dem Benutzer bestätigen (R23)
+změna {0} → {1} neuvádí, kterého rozměru se týká ({2}) – MCAD zvolil výklad podle modelu, potvrď ho u uživatele (R23)	Änderung {0} → {1} nennt nicht, welches Maß gemeint ist ({2}) – MCAD hat die zum Modell passende Deutung gewählt, mit dem Benutzer bestätigen (R23)

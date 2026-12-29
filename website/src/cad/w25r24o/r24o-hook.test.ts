@@ -19,7 +19,7 @@ import { setLang } from "../i18n";
 
 setLang("cs");
 
-const MSG = ["PŘEDÁVACÍ ZPRÁVA MNCADu – Z1 (podepsaná)", "Díl: Lišta", "Stav: HOTOVO", "Výstupy: Lista.step, Lista.pdf"].join("\n");
+const MSG = ["PŘEDÁVACÍ ZPRÁVA MCADu – Z1 (podepsaná)", "Díl: Lišta", "Stav: HOTOVO", "Výstupy: Lista.step, Lista.pdf"].join("\n");
 
 /** varianty, které se od zprávy LIŠÍ, i když vypadají stejně (každá musí být neshoda) */
 export const INVISIBLE: [string, string][] = [
@@ -66,7 +66,7 @@ describe("díra 2: nesoulad transcript × last_assistant_message blokuje vždy",
   let sameText: (a: string, b: string) => boolean;
   let dir: string;
   beforeAll(async () => {
-    const hook = path.resolve(__dirname, "../../../public/cad/agent-kit/claude/hooks/mncad-stop.mjs");
+    const hook = path.resolve(__dirname, "../../../public/cad/agent-kit/claude/hooks/mcad-stop.mjs");
     const m = (await import(/* @vite-ignore */ pathToFileURL(hook).href)) as { turnOf: TurnOf; sameText: typeof sameText };
     turnOf = m.turnOf;
     sameText = m.sameText;

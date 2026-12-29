@@ -3,11 +3,11 @@
  * Entity komponent (plochy včetně koulí a obecných ploch vaček, hrany, vrcholy) se vyberou podle F/E/V čísla nebo pravidla,
  * vazba se vytvoří stejně jako v panelu sestavy (cad/mate-spec.ts) a sestava se přepočítá. Pohybová studie se počítá řešičem
  * (cad/motion.ts) nad geometrií z jádra; výsledek se drží podle dokumentu a otisku jeho stavu (cad/motion-cache.ts – panel
- * v aplikaci, `pohyb stav / krok / export`, `stav` i `window.mncad.motion()` čtou tentýž záznam; po změně dílu, polohy, vazby nebo
+ * v aplikaci, `pohyb stav / krok / export`, `stav` i `window.mcad.motion()` čtou tentýž záznam; po změně dílu, polohy, vazby nebo
  * studie neplatí a nikdy se nevydává za platný).
  */
 import { flattenAssembly, instanceKey, transformPoint } from "./assembly";
-import { F_CIRCLE, F_LINE, F_POINT, F_SPHERE, faceArgWords, findComp, findMate, fmt, mateText, pt, type AsmCmd, type FaceSpec } from "./agent-asm";
+import { F_CIRCLE, F_LINE, F_POINT, F_SPHERE, faceArgWords, findComp, findMate, fmt, leafMatch, mateText, pt, type AsmCmd, type FaceSpec } from "./agent-asm";
 import type { MotionCmd } from "./agent-motion";
 import type { MotorLeg } from "./motor-model";
 import { conflictCode, ensureBuilt, faceInfo, geoProvider, leafId, movedText, partFaces, pathNames, solveAsm, solveNotes, STATUS_WORD, type AsmEnv, type AsmResult } from "./asm-agent";
@@ -21,7 +21,7 @@ import { KIN_SPEC, accepts, entKindOf, kinDefaults, kinHasValue, kinLimitsIssue,
 import { MATE_LABEL, faceAreas, worldGeo, type FaceGeo, type KinMateType } from "./mates";
 import { LINEAR_MOTOR_TYPES, ROTARY_MOTOR_TYPES } from "./mates-kin";
 import { springSeatMates } from "./asm-spring";
-import { defaultStudy, motionFindings, motionGroups, motionMotorNotes, motorProblem, motorText, poseDoc, runMotion, type MotionResult, type MotionStep } from "./motion";
+import { defaultStudy, motionFindings, motionGroups, motionMotorNotes, motionSummaryLineCodes, motorProblem, motorText, poseDoc, runMotion, type MotionResult, type MotionStep } from "./motion";
 import { levelKv, levelLine, levelOf, studyMode } from "./motion-mode";
 import { devText } from "./motion-quasi";
 import { motionSlot, motionState, motionStateOf, runStored } from "./motion-cache";
@@ -34,7 +34,9 @@ import { fmtNum } from "./engine/protocol";
 import { applyDynCmd, dynamicRun, dynStudyLine } from "./asm-agent-dyn";
 import { applyMotionViewCmd, type MotionVideoSignal } from "./agent-motion-view";
 // vůle a spojitá kontrola kolizí mezi kroky (vlna 22, bod 6): sledovač, výstupy, příkaz `pohyb vůle …`
-import { clearancePost, clearanceTracker, type PoseAt } from "./motion-clearance";
+import { clearanceOf, clearancePost, clearanceTracker, type PoseAt } from "./motion-clearance";
+import { resumable, RESUME_S } from "./w26pohyb/motion-open";
+import { groupLines, groupOf, onlyGroup } from "./w26pohyb/motion-group";
 import { clearanceCodes, clearanceKv, clearanceStepLines } from "./clearance-report";
 import { applyClearanceCmd } from "./agent-clearance";
 import { applyProcessCmd, processListLines } from "./agent-process";
@@ -46,6 +48,7 @@ import { isDyn, studyCsv as motionCsv, studySummary as motionSummary } from "./m
 import type { DynMotionStep } from "./motion-dynamic";
 import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT, isPartial, markPartial, scanNote } from "./w25vstup19/face-scan";
 import { uid, type AsmComponent, type CadDoc, type Mate, type MateRef, type MotionMotor, type MotionPhase, type MotionStudy, type Vec3 } from "./types";
+import { quiet } from "./w28hlaseni/quiet";
 
 /** Pokyn pro panel pohybové studie v aplikaci. */
 export type MotionSignal = { play?: boolean; loop?: boolean; stop?: boolean; step?: number; export?: "csv" | "png" | "webm"; open?: boolean; /** volby exportu (časování, pohledy, anotace) a aktivní pohled ("" = okno) – vlna 22, cad/agent-motion-view.ts */ video?: MotionVideoSignal; view?: string } & /** panel, graf, zrušení exportu, mezipoloha – vlna 24, kolo 4 (asm-agent-motion-ui.ts) */ MotionUiSignal;
@@ -89,7 +92,7 @@ export async function compEntRows(doc: CadDoc, compId: string, env: AsmEnv, want
         const k = entKey(l.key, { face: i, ent: "edge" });
         let info = env.geo.get(k) ?? null;
         if (!info) {
-          info = await env.mateEnt(l.key, i, "edge").catch(() => null);
+          info = await env.mateEnt(l.key, i, "edge").catch((bug0) => quiet(bug0, "asm-agent-kin.compEntRows", null));
           if (info) env.geo.set(k, info);
         }
         if (info) rows.push({ ...base, index: i, ent: "edge", kind: entKindOf(info), g: { ...worldGeo(l.placement, info), pts: info.pts?.map((p) => transformPoint(l.placement, p)) }, size: (info as { length?: number }).length ?? 0 });
@@ -130,7 +133,7 @@ export function pickEnt(spec: FaceSpec | undefined, rows: EntRow[], kinds: EntKi
     if (!accepts(kinds, hit[0].kind)) throw new Error(tr("{0}{1} komponenty „{2}“ je {3} – vazba potřebuje {4}; {5}", what, spec.raw, compName, tr(KIND_TEXT[hit[0].kind]), kindsText(kinds), offer()));
     return hit[0];
   }
-  let list = ok;
+  let list = spec?.leaf ? ok.filter((r) => leafMatch(r.part, spec.leaf!)) : ok;
   if (spec) {
     const W = faceArgWords();
     let side: Vec3 | null = null;
@@ -266,29 +269,42 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
  * podsestavy, u dynamiky materiál) = nový výpočet. Běží-li výpočet téhož stavu, volání se k němu připojí (motion-cache.ts
  * `runStored`); výpočet jiného stavu téhož dokumentu předchozí ruší; zrušený / nahrazený výpočet se neukládá.
  */
-export async function motionRun(d: CadDoc, env: AsmEnv, opts: { onStep?: (k: number, n: number) => void; cancel?: () => boolean; force?: boolean } = {}): Promise<MotionResult> {
+export async function motionRun(d: CadDoc, env: AsmEnv, opts: { onStep?: (k: number, n: number) => void; cancel?: () => boolean; force?: boolean; /** vlna 26 (N22-03): dopočítat jen neurčené úseky uloženého výsledku, nejvýš tolik sekund */ resume?: number } = {}): Promise<MotionResult> {
   const study = d.motion;
   // dynamika (cad/motion-dynamic.ts) motor nepotřebuje – hýbou síly pružin, gravitace a zadané síly
   if (!study?.motors.length && study?.mode !== "dynamic") throw new Error(tr("pohybová studie nemá žádný motor – pohyb motor rotační \"Klika\" 0..360"));
   const slot = motionSlot(env);
-  if (!opts.force) {
-    const st = motionStateOf(slot.store, slot.key, d);
-    if (st.state === "ok") return st.entry.res;
-  }
+  const kept = motionStateOf(slot.store, slot.key, d);
+  const old = kept.state === "ok" ? kept.entry.res : null;
+  const resume = opts.resume && old ? resumable(old) : null;
+  if (!opts.force && old && !resume) return old;
   return runStored(
     slot,
     d,
-    async (cancel, onStep) => {
+    async (cancel, step0) => {
       const doc = await studyDoc(d, env);
+      const onStep: typeof step0 = env.onMotionStep ? (k, n) => (step0?.(k, n), env.onMotionStep!(k, n, !!study!.collisions)) : step0;
       // kolize v kroku: jádro kontroluje přírůstkově (dvojice se stejnou vzájemnou polohou se nepočítají znovu); počty jdou do časů studie;
       // dvojice se hned zařadí (šroub v závitu / skutečná… – clash-motion.ts), s cestami listů a místem průniku
-      const collide = collideClassified(env);
+      const collide0 = collideClassified(env);
+      // N22-04: skupina omezuje jen kontrolu kolizí – polohy řeší celá sestava, takže dráhy jsou shodné s celou studií
+      const group = groupOf(doc, study);
+      const collide = collide0 && group ? (x: CadDoc) => collide0(onlyGroup(x, group)) : collide0;
+      const total = (doc.components ?? []).filter((c) => !c.hidden).length;
+      const mark = <R extends MotionResult>(r: R): R => (group && r.collisionsChecked ? { ...r, group: { n: group.size, out: total - (doc.components ?? []).filter((c) => !c.hidden && group.has(c.id)).length } } : r);
       // vůle sledovaných dvojic a kontrola kolizí i mezi kroky (motion-clearance.ts): kinematika mezipolohami řešiče, dynamika snímky
-      const tracker = clearanceTracker(doc, study!, { ...(env.clearance ? { clearance: env.clearance } : {}), ...(collide ? { collide } : {}) }, { collisions: !!(study!.collisions && collide), cancel, steps: study!.steps });
+      const tracker = clearanceTracker(doc, study!, { ...(env.clearance ? { clearance: env.clearance } : {}), ...(collide ? { collide } : {}) }, { collisions: !!(study!.collisions && collide), cancel, steps: study!.steps, group, ...(env.onMotionRefine ? { onProgress: env.onMotionRefine } : {}), ...(resume ? { resume, timeMs: opts.resume! * 1000 } : {}) });
+      if (resume && old && tracker) {
+        // N22-03: polohy řešiče znovu (bez kolizí v krocích), zjemní se jen neurčené úseky; kroky a kolize v nich zůstávají
+        await runMotion(doc, geoProvider(doc, env), study!, { onStep, cancel, between: async (row, prev, poseAt) => tracker.step({ ...row, clashes: old.steps[row.i]?.clashes }, prev ? { ...prev, clashes: old.steps[prev.i]?.clashes } : null, poseAt) });
+        const { sweep: _s, between: _b, ...base } = old as MotionResult & { sweep?: unknown; between?: unknown };
+        void [_s, _b];
+        return mark(tracker.finish(base as MotionResult));
+      }
       if (study!.mode === "dynamic") {
         const r = await dynamicRun(doc, env, geoProvider(doc, env), study!, { collide, onStep, cancel });
         // procesní vrstva (vlna 22, bod 4): střih / otisk nad polohami kroků – odvozený výsledek, uloží se s výsledkem studie
-        return processRun(doc, tracker ? await clearancePost(r, tracker) : r, env);
+        return mark(await processRun(doc, tracker ? await clearancePost(r, tracker) : r, env));
       }
       // mezipolohy řešiče úseků (k−1, k) – i pro procesní vrstvu (kolo 6: razník projde plechem mezi kroky → mezipolohy, ne „nezasáhl“)
       const poseAts = new Map<number, PoseAt>();
@@ -298,7 +314,7 @@ export async function motionRun(d: CadDoc, env: AsmEnv, opts: { onStep?: (k: num
         if (tracker) await tracker.step(row, prev, poseAt);
       } : undefined;
       const r = await runMotion(doc, geoProvider(doc, env), study!, { collide, onStep, cancel, ...(between ? { between } : {}) });
-      return processRun(doc, tracker ? tracker.finish(r) : r, env, { poseAt: (k, t) => poseAts.get(k)?.(t) ?? null });
+      return mark(await processRun(doc, tracker ? tracker.finish(r) : r, env, { poseAt: (k, t) => poseAts.get(k)?.(t) ?? null }));
     },
     opts.cancel,
     opts.onStep,
@@ -342,7 +358,7 @@ export const motionCached = (d: CadDoc, env: Pick<AsmEnv, "motion" | "geo">): Mo
 };
 
 /**
- * Řádky tabulky pro window.mncad.motion: krok, čas, motory, polohy a natočení komponent, stopa, kolize, pružiny. Klíč komponenty =
+ * Řádky tabulky pro window.mcad.motion: krok, čas, motory, polohy a natočení komponent, stopa, kolize, pružiny. Klíč komponenty =
  * název, u stejných názvů „název #k“ / „název [přezdívka]“ (instanceKey) – 70 komponent 959 = 70 záznamů, ne 27 podle názvů.
  */
 export function motionTable(d: CadDoc, res: MotionResult) {
@@ -380,7 +396,7 @@ export function motorMate(d: CadDoc, comp: AsmComponent, kind: "rotary" | "linea
 
 export { classifyStepClashes, motionClashLines, type MotionClashStats };
 
-const signal = (doc: CadDoc, log: string[], changed: boolean, motion?: MotionSignal, codes?: AsmResult["codes"], kv?: string): AsmResult => ({ doc, log, changed, ...(motion ? { motion } : {}), ...(codes?.length ? { codes } : {}), ...(kv ? { kv } : {}) });
+const signal = (doc: CadDoc, log: string[], changed: boolean, motion?: MotionSignal, codes?: AsmResult["codes"], kv?: string, lineCodes?: Record<string, string>): AsmResult => ({ doc, log, changed, ...(lineCodes && Object.keys(lineCodes).length ? { lineCodes } : {}), ...(motion ? { motion } : {}), ...(codes?.length ? { codes } : {}), ...(kv ? { kv } : {}) });
 
 /**
  * Motory studie na strojovém řádku (vlna 22, bod 9 – směr a konec i ve stručném protokolu): `m<i>=<průběh>:<začátek>><konec>:<směr>`
@@ -466,6 +482,8 @@ function dynKv(res: import("./motion-dynamic").DynResult): string[] {
   return [
     "mode=dyn",
     `bodies=${d.bodies.length}`,
+    ...(d.sub ? [`substeps=${d.sub.max}`] : []),
+    ...(d.sub?.coarse ? [`coarse=${d.sub.coarse.n}@${n(d.sub.coarse.t, 4)}s`] : []),
     ...(d.springMax ? [`spring.max=${n(d.springMax.force, 1)}N@${n(d.springMax.t, 4)}s`] : []),
     `stops=${d.contacts.filter((c) => c.intervals.length).length}`,
     ...(back.length ? [`return=${n(Math.min(...back), 4)}s`] : []),
@@ -497,6 +515,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
   const study: MotionStudy = d.motion ? { ...d.motion, motors: [...d.motion.motors] } : defaultStudy();
   const codes: NonNullable<AsmResult["codes"]> = [];
   let kv: string | undefined;
+  const lineCodes: Record<string, string> = {};
   // definice studie (studyLines) už vypsaná → souhrn výpočtu nezačíná druhým řádkem „Pohybová studie: …“ (vlna 22, bod 15)
   let listed = false;
   const runLog = async (doc: CadDoc, detail = false) => {
@@ -506,12 +525,20 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
     // pohyb dílů po tuhých skupinách, po dílech jen `pohyb detail` (vlna 22, bod 15)
     log.push(...motionSummary(res, doc, { ...(cl ? { collisionLines: cl.lines } : {}), notes: false, detail, head: !listed }));
     log.push(...processLines(res, doc)); // procesní vrstva: úroveň, operace, stav výrobku (vlna 22, bod 4)
+    Object.assign(lineCodes, motionSummaryLineCodes(res, doc)); // Q26-11: ⚠ řádky souhrnu s kódem, ne msg.warn
     if (cl) codes.push(...cl.codes);
     codes.push(...processCodes(res, doc));
     codes.push(...clearanceCodes(res, doc)); // ⚠ vůle pod limitem, ⚠ nepotvrzené úseky, ℹ jen diskrétně (vlna 22, bod 6)
     for (const x of motionMotorNotes(res, doc)) codes.push({ code: x.code, args: x.args, text: x.text });
     // motor na mezi, neplatné kroky, vazbami neurčená poloha (body 2 a 8) – záznamy s kódem a celou větou
     for (const x of motionFindings(res, doc)) codes.push({ code: x.code, args: x.args, text: x.text });
+    // KT28-14: volný posuv, který neřídí motor ani neomezuje mez – výpočet díl drží na místě, ve skutečnosti ujede
+    if (!isDyn(res) && doc.motion && studyMode(doc, doc.motion).mode === "kinematic") {
+      const { looseComps, looseText } = await import("./w26m1/volnosti");
+      const ready = await studyDoc(doc, env);
+      const loose = looseComps(ready, geoProvider(ready, env));
+      if (loose.length) codes.push({ code: "motion.loose", args: [looseText(loose)] });
+    }
     kv = motionKv(res, cl?.stats ?? null, doc.motion?.duration, doc);
     return res;
   };
@@ -532,6 +559,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
     return [
       tr("Pohybová studie: motorů {0} · kroků {1} · {2} s{3}{4}", s.motors.length, s.steps, fmt(s.duration, 3), s.collisions ? tr(" · kolize") : "", tc ? tr(" · stopa „{0}“ {1}", tc.name, pt(s.trace!.point)) : ""),
       ...s.motors.map((mo, i) => ` ${i + 1}. ${motorText(mo, doc)}`),
+      ...groupLines(doc, s), // N22-04
       // fáze (vlna 22, bod 3): pořadí, podmínka začátku, zapnuté / potlačené vazby, režim, motory fáze
       ...(s.phases?.length ? [tr("Fáze studie: {0}", s.phases.length), ...s.phases.map((ph, i) => `  ${phaseText(ph, i, doc, s)}`)] : []),
       ...(s.process?.length ? processListLines(doc) : []),
@@ -564,7 +592,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
           kv = [`motion steps=${d.motion.steps} t=${fmtNum(d.motion.duration, 3)} motors=${d.motion.motors.length} motion.stale=1`, ...motorKv(d.motion.motors, d.motion.duration), ...motorShortKv(d.motion.motors, d.motion.duration)].join(" ");
         } else await runLog(d);
       }
-      return signal(d, log, false, undefined, codes, kv);
+      return signal(d, log, false, undefined, codes, kv, lineCodes);
     }
     case "motor": {
       let mate: Mate;
@@ -623,7 +651,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
       if (chk.reach) log.push(` ${reachText(chk.reach, doc)}`);
       for (const c of chk.conflicts) codes.push({ code: "motion.motor-conflict", args: [String(c.a + 1), c.b === null ? "-" : String(c.b + 1)], text: c.text });
       await runLog(doc);
-      return signal(doc, log, true, { open: true }, codes, kv);
+      return signal(doc, log, true, { open: true }, codes, kv, lineCodes);
     }
     case "phase": {
       // fáze studie (vlna 22, bod 3): přidat / upravit / smazat / pořadí / výpis
@@ -640,7 +668,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
         const doc = { ...d, motion: r.study };
         log.push(tr("✓ fáze {0} „{1}“ smazána{2}", i + 1, name, r.motors ? tr(" – motorů, které s ní začínaly: {0} (začnou od začátku studie)", r.motors) : ""));
         if (doc.motion.motors.length) await runLog(doc);
-        return signal(doc, log, true, { open: true }, codes, kv);
+        return signal(doc, log, true, { open: true }, codes, kv, lineCodes);
       }
       if (pc.k === "move") {
         const { i } = findPhase(study, pc.ref);
@@ -648,7 +676,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
         const doc = { ...d, motion: { ...study, phases } };
         log.push(tr("✓ fáze „{0}“ je teď {1}. v pořadí", list[i].name, phases.indexOf(list[i]) + 1));
         if (study.motors.length) await runLog(doc);
-        return signal(doc, log, true, { open: true }, codes, kv);
+        return signal(doc, log, true, { open: true }, codes, kv, lineCodes);
       }
       const mateIds = (refs?: string[]) => refs?.map((r) => findMate(d, r).id);
       const spec = (x: PhaseSpec) => {
@@ -684,7 +712,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
       const doc = { ...d, motion: next };
       log.push(tr("✓ fáze {0}", phaseText(list[i], i, doc, next)));
       if (next.motors.length) await runLog(doc);
-      return signal(doc, log, true, { open: true }, codes, kv);
+      return signal(doc, log, true, { open: true }, codes, kv, lineCodes);
     }
     case "detail": {
       // souhrn po dílech na vyžádání (výchozí výpis = tuhé skupiny)
@@ -694,14 +722,23 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
         if (st.state === "stale") codes.push({ code: "motion.stale", args: [st.changed.join("; ")] });
         else await runLog(d, true);
       }
-      return signal(d, log, false, undefined, codes, kv);
+      return signal(d, log, false, undefined, codes, kv, lineCodes);
     }
     case "set": {
       applyOpts(cmd, study.motors[0] ? motorSpan(study.motors[0], cmd.duration ?? study.duration).stroke : undefined);
       const doc = { ...d, motion: study };
       log.push(...studyLines(doc));
       if (study.motors.length || study.mode === "dynamic") await runLog(doc);
-      return signal(doc, log, true, { open: true }, codes, kv);
+      return signal(doc, log, true, { open: true }, codes, kv, lineCodes);
+    }
+    case "group": {
+      // N22-04: kolize jen ve skupině; výběr se doplní podle vazeb oběma směry a řekne se, co je mimo
+      if (cmd.comps) study.group = [...new Set(cmd.comps.map((n) => findComp(d, n).id))];
+      else delete study.group;
+      const doc = { ...d, motion: study };
+      log.push(cmd.comps ? tr("✓ kontrola kolizí pohybu omezena na skupinu") : tr("✓ kontrola kolizí pohybu v celé sestavě"), ...groupLines(doc, study));
+      if (study.motors.length) await runLog(doc);
+      return signal(doc, log, true, { open: true }, codes, kv, lineCodes);
     }
     case "mode": {
       // režim studie (bod 2): kvazistatika = rovnováha pružin a kontaktů v každém kroku; automaticky = podle pružin v sestavě
@@ -710,22 +747,22 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
       const doc = { ...d, motion: study };
       log.push(tr("✓ pohybová studie: {0}", levelLine(levelOf(studyMode(doc, study)))));
       if (study.motors.length) await runLog(doc);
-      return signal(doc, log, true, { open: true }, codes, kv);
+      return signal(doc, log, true, { open: true }, codes, kv, lineCodes);
     }
     case "clearance": {
       // vůle a spojitost kontroly kolizí (cad/agent-clearance.ts); souhrn a kódy z `runLog` jako u ostatních
       const r = await applyClearanceCmd(d, cmd.cmd, study, { runLog, lines: studyLines, cached: (x) => motionCached(x, env), log });
-      return signal(r.doc, r.log, r.changed, r.open ? { open: true } : undefined, codes, kv);
+      return signal(r.doc, r.log, r.changed, r.open ? { open: true } : undefined, codes, kv, lineCodes);
     }
     case "process": {
       // procesní vrstva: střih / otisk řízený pohybem (vlna 22, bod 4 – cad/agent-process.ts); souhrn a kódy z `runLog`
       const r = await applyProcessCmd(d, cmd.cmd, study, { runLog, cached: (x) => motionCached(x, env), log });
-      return signal(r.doc, log, r.changed, r.open ? { open: true } : undefined, codes, kv);
+      return signal(r.doc, log, r.changed, r.open ? { open: true } : undefined, codes, kv, lineCodes);
     }
     case "dyn": {
       // dynamika, hmotnost, síla / moment (cad/asm-agent-dyn.ts); kódy kolizí a strojový řádek studie z `runLog` jako u ostatních
       const r = await applyDynCmd(d, cmd.cmd, study, { runLog, lines: studyLines, log });
-      return signal(r.doc, r.log, r.changed, r.motion, codes, kv);
+      return signal(r.doc, r.log, r.changed, r.motion, codes, kv, lineCodes);
     }
     case "view":
       // pohledy studie, video s pevným časováním, anotace (vlna 22, body 13–14 – cad/agent-motion-view.ts)
@@ -734,7 +771,22 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
       log.push(...studyLines(d));
       noteRecompute(d);
       await runLog(d);
-      return signal(d, log, false, { open: true }, codes, kv);
+      return signal(d, log, false, { open: true }, codes, kv, lineCodes);
+    case "resume": {
+      noteRecompute(d);
+      const before = await motionRun(d, env);
+      if (!resumable(before)) {
+        const s = clearanceOf(before).sweep;
+        log.push(s?.open?.length ? tr("✓ pokračovat není v čem: {0} zbylých úseků je dotyk nebo díly téměř v dotyku – víc času nepomůže (kolize export je vypíše)", s.open.length) : tr("✓ pokračovat není v čem – kontrola mezi polohami nemá neurčené úseky"));
+        return signal(d, log, false, { open: true }, codes);
+      }
+      await motionRun(d, env, { resume: cmd.limit ?? RESUME_S });
+      const s1 = clearanceOf(before).sweep!;
+      await runLog(d);
+      const s2 = clearanceOf(motionCached(d, env)).sweep!;
+      log.push(tr("pokračování kontroly mezi polohami: neurčených úseků {0} → {1}", s1.unproven, s2.unproven));
+      return signal(d, log, false, { open: true }, codes, kv, lineCodes);
+    }
     case "play": {
       noteRecompute(d);
       const res = await motionRun(d, env);
@@ -788,7 +840,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
     }
     case "ui": {
       // vlna 24, kolo 4: panel / graf / zrušení exportu / mezipoloha – graf a mezipoloha z výsledku studie (asm-agent-motion-ui.ts)
-      const need = cmd.cmd.op === "graph" || cmd.cmd.op === "goto";
+      const need = cmd.cmd.op === "graph" || cmd.cmd.op === "diagram" || cmd.cmd.op === "goto";
       if (need) noteRecompute(d);
       const sig = motionUiCmd(d, cmd.cmd, need ? await motionRun(d, env) : null, log);
       return signal(d, log, false, sig, codes);

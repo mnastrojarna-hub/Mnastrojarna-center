@@ -108,7 +108,7 @@ export function mergeSuggestions(
   return scored.slice(0, opts.limit ?? 10).map((x) => ({ ...x.s, roles: x.s.roles?.length ? x.s.roles : undefined }));
 }
 
-/** Druhý řádek položky: „Bosch s.r.o. · nákupčí · Fakturace · 12× v poště". */
+/** Druhý řádek položky: „Vorsch s.r.o. · nákupčí · Fakturace · 12× v poště". */
 export function suggestionDetail(s: RecipientSuggestion): string {
   const parts: string[] = [];
   if (s.company && s.company !== s.name) parts.push(s.company);

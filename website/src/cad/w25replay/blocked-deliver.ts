@@ -11,6 +11,7 @@ import { tr } from "../i18n";
 import type { HandoverCmd } from "../handover-parse";
 import { runOf } from "../engine/run-doc";
 import { say, type OpCtx } from "../engine/ops/util";
+import { withdrawRefused } from "../w26menu/refused-sheet";
 import { blockedOf, withBlocked } from "./blocked-state";
 
 export async function deliverBlocked(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>): Promise<string | null> {
@@ -23,11 +24,14 @@ export async function deliverBlocked(ctx: OpCtx, cmd: Extract<HandoverCmd, { op:
   }
   const had = blockedOf(r.doc);
   if (cmd.unblock) {
+    // vlna 26 (AU26-03): výslovný ústup od zamítnutých změn výkresu – vyjmenují se v protokolu, příkaz zůstane v deníku
+    const gone = withdrawRefused(ctx.ws, r.doc, ctx.line);
+    if (gone.length) say(ctx, tr("→ zamítnuté změny výkresu se už nepožadují a na listu NEJSOU: {0}", gone.map((x) => `„${x}“`).join(", ")));
     if (had) {
       r.doc = withBlocked(r.doc, null, at);
       r.changed = true;
       say(ctx, tr("→ BLOKOVÁNO zrušeno (předat odblokovat) – dřívější důvod: {0}", had.reason));
-    } else say(ctx, tr("→ zakázka blokovaná nebyla – předat odblokovat nic nemění"));
+    } else if (!gone.length) say(ctx, tr("→ zakázka blokovaná nebyla – předat odblokovat nic nemění"));
     return null;
   }
   return had?.reason ?? null;

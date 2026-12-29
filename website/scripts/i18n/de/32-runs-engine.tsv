@@ -1,7 +1,7 @@
 # Vlna E, balík runs: opakovaný běh (nový díl "A" znovu|nový), řádky D dokumentů běhu, stručný protokol v prohlížeči
 ✓ {0} „{1}“ – znovu použitá záložka z dřívějšího běhu	✓ {0} „{1}“ – Tab aus einem früheren Lauf wiederverwendet
 run: neznámý protokol „{0}“ – console, short, full, json	run: unbekanntes Protokoll „{0}“ – console, short, full, json
-# recenze: opakovaný běh normálií, otevřít a JSON; volby window.mncad.run
+# recenze: opakovaný běh normálií, otevřít a JSON; volby window.mcad.run
 ✓ normálie „{0}“ – znovu použitá záložka z dřívějšího běhu	✓ Normteil „{0}“ – Tab aus einem früheren Lauf wiederverwendet
 ✓ otevřeno „{0}“ – dokument „{1}“ ve znovu použité záložce z dřívějšího běhu	✓ geöffnet „{0}“ – Dokument „{1}“ im wiederverwendeten Tab aus einem früheren Lauf
 ✓ dokument „{0}“ ({1} prvků) – nahradí záložku téhož názvu z dřívějšího běhu	✓ Dokument „{0}“ ({1} Elemente) – ersetzt den gleichnamigen Tab aus einem früheren Lauf

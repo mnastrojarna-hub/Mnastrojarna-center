@@ -1,7 +1,7 @@
 // E2E vlna E, balík export (převodník dokument → textový skript, src/cad/doc-script*.ts) na produkčním sestavení:
 //  A) díl s výkresem: celé razítko (šablona, firma, zákazník, projekt, polotovar, počet, tepelné, povrch, úhly, sražení, logo
 //     data URL), nepředepsané tolerance podle desetinných míst, tabulka revizí se skrytými trojúhelníky, funkční kóty a polohy
-//     děr, pružiny plně, detail, pomocný pohled, řez lomenou čarou, částečný řez, přerušení, uložení → window.mncad.script()
+//     děr, pružiny plně, detail, pomocný pohled, řez lomenou čarou, částečný řez, přerušení, uložení → window.mcad.script()
 //     → skript v NOVÉM sezení → list výkresu má stejné volby i údaje razítka
 //  B) sestava: přezdívky, pružiny „Pružina mezi díly“ do děr vzoru (vedené) a jedna změněná textem (vedená ne), dynamika,
 //     výkres sestavy s modelem a upravenými vygenerovanými kótami (`výkres vygenerované skrýt|posun`) → skript → nové
@@ -12,7 +12,7 @@
 //     formátem (umístit x y odshora), zastaralé úpravy vygenerovaných kót a pozic (i skryté myší), pořadí pohledů (řez před
 //     pohledem z něj), pohledy na vypnutém pohledu, přezdívky D / H / R, obnovit s neznámým klíčem, revize dokumentu
 // Spuštění: E2E_BASE=http://localhost:3523 node e2e/cad-e-export.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-e-export').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -25,7 +25,7 @@ const ready = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro') && !document.body.innerText.includes('Loading'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro') && !document.body.innerText.includes('Loading'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 /** list v porovnatelném tvaru (stejně jako doc-script-export.roundtrip.test.ts) */
@@ -38,6 +38,7 @@ const sheetCanon = (d) => {
   for (const k of ['aux', 'cuts', 'details', 'brokenOut', 'breaks', 'models'])
     if (Array.isArray(o[k])) o[k] = o[k].map(({ id, ...x }) => (x.source && x.source.kind === 'component' ? { ...x, source: { kind: 'component', comp: d.components.findIndex((c) => c.id === x.source.compId) } } : x));
   const m = { ...s.meta };
+  delete m.prefDefaults; // odkud hodnota je (buňky vyplněné z Nastavení); skript je zapíše výslovně, údaj razítka to není
   if (m.logo) m.logo = { w: m.logo.w, h: m.logo.h, trace: m.logo.trace };
   return stable(round({ options: o, meta: m }));
 };
@@ -65,9 +66,9 @@ let b;
   const q = await ctx2.newPage();
   q.on('pageerror', (e) => errs.push('q: ' + e.message));
   await ready(q, BASE + '/cad');
-  const runIn = (pg, t) => pg.evaluate((x) => window.mncad.run(x), t);
-  const docIn = (pg) => pg.evaluate(() => window.mncad.getDocument());
-  const settle = async (pg, name) => { await pg.waitForFunction((n) => window.mncad.getDocument().name === n, name, { timeout: 240000 }); await pg.waitForTimeout(600); };
+  const runIn = (pg, t) => pg.evaluate((x) => window.mcad.run(x), t);
+  const docIn = (pg) => pg.evaluate(() => window.mcad.getDocument());
+  const settle = async (pg, name) => { await pg.waitForFunction((n) => window.mcad.getDocument().name === n, name, { timeout: 240000 }); await pg.waitForTimeout(600); };
   const errLines = (log) => String(log).split('\n').filter((l) => /^\s*✗/.test(l));
   // vlna 24 (R8): list agenta, který není dokótovaný celý, má ✗ drawing.dims-incomplete „kóty neúplné – chybí …“ (dřív ⚠).
   // Scénáře zde zkoušejí převod dokument → skript → dokument, ne úplnost kót: jediné dovolené ✗ je R8 a v novém sezení
@@ -100,8 +101,8 @@ let b;
   const errA1 = errLines(log);
   ok(!notR8(errA1).length, `A: díl s výkresem a všemi volbami vznikl bez ✗ (kromě R8 kóty neúplné) ${J(errA1)}`);
   const dA = await docIn(p);
-  const sA = await p.evaluate(() => window.mncad.script());
-  fs.writeFileSync(S + 'deska-e.mncad.txt', sA);
+  const sA = await p.evaluate(() => window.mcad.script());
+  fs.writeFileSync(S + 'deska-e.mcad.txt', sA);
   const want = [
     /^výkres A2 pohledy přední,horní,levý řez XZ odsazení -?40 promítání E pružiny plně$/m,
     /^výkres revize A "první vydání" datum="1.11.2026" kreslil="JN"$/m,
@@ -151,13 +152,13 @@ let b;
   ok(!errLines(log).length, `B: sestava s přezdívkami, pružinami, dynamikou a výkresem vznikla bez ✗ ${J(errLines(log))}`);
   const dB = await docIn(p);
   ok(J(dB.components.map((c) => c.alias || '')) === J(['SD', 'K48', 'HD', '', '']) && springs(dB).length === 2 && J(dB.drawings[0].options.genEdit) === J({ off: ['dim:front:t'], move: { 'pos:1': [5, 3] } }), `B: přezdívky, 2 pružiny a úpravy vygenerovaných kót (${J(dB.drawings[0].options.genEdit)})`);
-  const sB = await p.evaluate(() => window.mncad.script());
-  fs.writeFileSync(S + 'strizik-e.mncad.txt', sB);
+  const sB = await p.evaluate(() => window.mcad.script());
+  fs.writeFileSync(S + 'strizik-e.mcad.txt', sB);
   const wantB = [/^vložit "Spodní deska" ukotvit jako "SD"$/m, /^vložit "Horní deska" v 0 0 85 jako "HD"$/m, /^sestava pružina #4 mezi #3 F\d+ #2 F\d+ volná 41 blok 16 tuhost [\d.]+ vedená ano$/m, /^sestava pružina #5 mezi #3 F\d+ #2 F\d+ volná 42 blok 15 tuhost 4.5 vedená ne$/m, /^pohyb dynamika čas 0.02 krok 0.0004 gravitace 0 -0.6 -0.8 tlumení 0.05 odraz 0.2 snímky 40$/m, /^výkres model "Stírací deska" pohled horní měřítko 1:4$/m, /^výkres vygenerované skrýt dim:front:t$/m, /^výkres vygenerované posun pos:1 5 -3$/m];
   const missB = wantB.filter((r) => !r.test(sB)).map(String);
   ok(!missB.length, `B: skript zapsal přezdívky, pružiny (vedení), dynamiku, model a vygenerované kóty ${J(missB)}`);
   // klíče vygenerovaných pozic ověřilo jádro podle kusovníku a pozic otevřené sestavy (ne jen podle voleb listu)
-  ok(!/nejsou ověřené jádrem|už na listu nejsou/.test(sB), 'B: window.mncad.script() ověřil klíče vygenerovaných kót a pozic jádrem (bez poznámky)');
+  ok(!/nejsou ověřené jádrem|už na listu nejsou/.test(sB), 'B: window.mcad.script() ověřil klíče vygenerovaných kót a pozic jádrem (bez poznámky)');
   log = await runIn(q, sB);
   await settle(q, 'Střižník E');
   ok(!errLines(log).length, `B: skript sestavy v novém sezení bez ✗ ${J(errLines(log))}`);
@@ -192,7 +193,7 @@ let b;
     await p.waitForTimeout(2500);
     const g = (await docIn(p)).drawings[0].options.genEdit;
     ok(!!g && (g.off || []).length === 1, `C: Delete skryl vybranou kótu (${J(g)})`);
-    const sC = await p.evaluate(() => window.mncad.script());
+    const sC = await p.evaluate(() => window.mcad.script());
     ok(!!g && new RegExp(`^výkres vygenerované skrýt ${(g.off || [''])[0]}$`, 'm').test(sC), `C: skript zapíše kótu skrytou myší: ${(sC.match(/^výkres vygenerované.*$/m) || [''])[0]}`);
   }
 
@@ -202,7 +203,7 @@ let b;
   dD.drawings[0].options.dimRoom = 12;
   await runIn(p, JSON.stringify(dD));
   await settle(p, 'Deska JSON');
-  await p.evaluate(() => window.mncad.openConsole());
+  await p.evaluate(() => window.mcad.openConsole());
   const input = p.getByLabel('Textové příkazy nebo JSON');
   await input.waitFor({ timeout: 20000 });
   const out = p.locator('[data-agent-output]');
@@ -223,17 +224,17 @@ let b;
   await p.waitForFunction(() => !document.querySelector('[data-console-summary]'), null, { timeout: 10000 }).catch(() => {});
 
   // ════════════ E) nálezy kontroly: skript se píše proti stavu při čtení ════════════
-  /** postaví dokument v p, převede window.mncad.script() a skript přečte v novém sezení q */
+  /** postaví dokument v p, převede window.mcad.script() a skript přečte v novém sezení q */
   const trip = async (lines, name) => {
     const l1 = await runIn(p, lines.join('\n'));
     await settle(p, name);
     const d1 = await docIn(p);
-    const sc = await p.evaluate(() => window.mncad.script());
+    const sc = await p.evaluate(() => window.mcad.script());
     const l2 = await runIn(q, sc);
     await settle(q, name);
     return { d1, sc, d2: await docIn(q), e1: errLines(l1), e2: errLines(l2) };
   };
-  const filled = (m) => Object.fromEntries(Object.entries(m).filter(([k, v]) => v !== '' && v !== undefined && k !== 'date'));
+  const filled = (m) => Object.fromEntries(Object.entries(m).filter(([k, v]) => v !== '' && v !== undefined && k !== 'date' && k !== 'prefDefaults'));
   // E1: razítko dalšího listu – list 2 (založený před vyplněním listu 1) nepřevezme šablonu, číslo, revizi, zákazníka, tolerance
   const e1 = await trip(['nový díl "E1 dva listy"', 'kvádr 80 60 10', 'výkres A3 pohledy přední,horní', 'výkres list nový "Detaily"', 'výkres A4 pohledy přední,horní,iso', 'výkres list 1', 'výkres razítko šablona=nástrojářská číslo="D-7" zákazník="Zákazník G" polotovar="P 10×80×60" úhly="±0°30′" geometrie="ISO 2768-2 K"', 'výkres nepředepsané desetinná ±0,2 ±0,1 ±0,02 ±0,01', 'výkres revize A "první vydání" datum 3.3.2026'], 'E1 dva listy');
   ok(!e1.e2.length, `E1: skript v novém sezení bez ✗ ${J(e1.e2)}`);
@@ -248,9 +249,9 @@ let b;
   const changedTitleKeys = [...new Set([...Object.keys(firstTitle), ...Object.keys(replayedTitle)])].filter((k) => stable(firstTitle[k]) !== stable(replayedTitle[k]));
   ok(changedTitleKeys.length === 0 && (e1.d2.props || {}).number === 'D-7', `E1: list 1 a číslo dokumentu beze změny (${J(e1.d2.props)}), rozdíly: ${J(changedTitleKeys.map((k) => [k, firstTitle[k], replayedTitle[k]]))}`);
   ok(/^výkres razítko šablona=iso7200 číslo="" revize="" (?:datum="" )?zákazník="" polotovar="" nepředepsané="ISO 2768-mK" úhly="" geometrie=""$/m.test(e1.sc), `E1: skript na listu 2 vyprázdní zděděná pole a vrátí výchozí nepředepsané (${(e1.sc.match(/^výkres razítko šablona=iso7200.*$/m) || [''])[0]})`);
-  // E2: automatický formát, který při čtení roste (A4 → A3) – umístěný řez zůstane na místě
-  const e2 = await trip(['nový díl "E2 auto"', 'kvádr 300 40 30', 'válec 60 80 v 150 20 0', 'výkres pohledy přední,horní', 'výkres řez zalomený horní body -10 20 150 20 150 60 310 60 umístit 150 30', 'výkres pohled pomocný přední směr 0,5 0 0,87'], 'E2 auto');
-  ok(!notR8(e2.e2).length && sameR8(e2.e2, e2.e1) && /umístit 150 180 odshora$/m.test(e2.sc), `E2: skript píše umístění od levého horního rohu (${(e2.sc.match(/^výkres řez zalomený.*$/m) || [''])[0]}) ${J(e2.e2)}`);
+  // E2: automatický formát, který při čtení roste (A4 → A3; díl do 1:1 na A4 – delší dostane od vlny 27 rovnou A3) – umístěný řez zůstane na místě
+  const e2 = await trip(['nový díl "E2 auto"', 'kvádr 120 24 15', 'válec 24 30 v 60 12 0', 'výkres pohledy přední,horní', 'výkres řez zalomený horní body -10 12 60 12 60 24 130 24 umístit 100 30', 'výkres pohled pomocný přední směr 0,5 0 0,87'], 'E2 auto');
+  ok(!notR8(e2.e2).length && sameR8(e2.e2, e2.e1) && /umístit 100 180 odshora$/m.test(e2.sc), `E2: skript píše umístění od levého horního rohu (${(e2.sc.match(/^výkres řez zalomený.*$/m) || [''])[0]}) ${J(e2.e2)}`);
   ok(J(e2.d2.drawings[0].options.cuts[0].at) === J(e2.d1.drawings[0].options.cuts[0].at), `E2: řez je po přečtení na stejném místě ${J(e2.d1.drawings[0].options.cuts[0].at)} → ${J(e2.d2.drawings[0].options.cuts[0].at)}`);
   // E3: kóty skryté MYŠÍ, pak pohled vypnut – skript zapíše jen kótu, která na listu je (žádné ✗)
   log = await runIn(p, ['nový díl "E3 stale"', 'kvádr 100 60 40', 'výkres A3 pohledy přední,horní,levý', 'kótovat celkově'].join('\n'));
@@ -282,7 +283,7 @@ let b;
   ok(J([...g3].sort()) === J(['dim:front:t', 'dim:left:t']), `E3: Delete skryl kóty levého a předního pohledu (${J(g3)})`);
   await runIn(p, 'výkres A3 pohledy přední,horní');
   await p.waitForTimeout(1500);
-  const s3 = await p.evaluate(() => window.mncad.script());
+  const s3 = await p.evaluate(() => window.mcad.script());
   ok(/^výkres vygenerované skrýt dim:front:t$/m.test(s3) && !/dim:left:t/.test(s3.replace(/^#.*$/gm, '')) && /^# ℹ úpravy vygenerovaných kót a pozic listu „List 1“, které už na listu nejsou \(dim:left:t\), skript vynechá$/m.test(s3), `E3: skript zapíše jen kótu, která na listu je, zastaralou ohlásí ℹ (${(s3.match(/^výkres vygenerované.*$/gm) || []).join(' | ')})`);
   log = await runIn(q, s3);
   await settle(q, 'E3 stale');

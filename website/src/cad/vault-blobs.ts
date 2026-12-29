@@ -12,6 +12,7 @@ import { BLOB_PREFIX, blobIdOf, blobOf, docBlobEntries, docBlobRefs, hasBlob, mi
 import { tr } from "./i18n";
 import type { CadDoc } from "./types";
 import { BLOB_DB, isUnlocked, persistMode, storedDocKeys, vaultGeneration, vaultGet, vaultSeal, vaultUnseal } from "./vault";
+import { noteBug, quiet } from "./w28hlaseni/quiet";
 
 /** úložiště zašifrovaných dat podle otisku (IndexedDB; v testech náhrada v paměti) */
 export type BlobBackend = {
@@ -137,7 +138,7 @@ export async function persistDocBlobs(doc: CadDoc): Promise<PersistReport> {
         let p = pending.get(id);
         const mine = !p;
         if (!p) {
-          p = persistOne(id).catch(() => false);
+          p = persistOne(id).catch((bug0) => quiet(bug0, "vault-blobs.persistDocBlobs", false));
           pending.set(id, p);
         }
         const ok = await p;
@@ -174,7 +175,8 @@ export async function loadDocBlobs(doc: CadDoc): Promise<string[]> {
             putBlobAs(id, bytes);
             persisted.add(id);
           }
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "vault-blobs.loadDocBlobs");
           /* chybí – ohlásí se názvem souboru */
         }
       }),
@@ -208,4 +210,4 @@ export async function gcVaultBlobs(): Promise<number> {
 
 /** hlášení pro uživatele: obnovený dokument odkazuje na soubory, jejichž data nejsou v paměti ani v úložišti */
 export const lostImportsText = (names: string[]) =>
-  tr("Dokument odkazuje na importované soubory, jejichž data nejsou v paměti ani v úložišti prohlížeče: {0}. Tyto prvky se nepostaví – otevřete soubory znovu (nebo uložený projekt .mncad).", names.join(", "));
+  tr("Dokument odkazuje na importované soubory, jejichž data nejsou v paměti ani v úložišti prohlížeče: {0}. Tyto prvky se nepostaví – otevřete soubory znovu (nebo uložený projekt .mcad).", names.join(", "));

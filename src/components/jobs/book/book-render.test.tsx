@@ -37,14 +37,14 @@ import type { JobStage } from "@/lib/supabase/database.types";
 
 const OPTIONS: JobFormOptions = {
   users: [{ id: "u1", name: "Petr Obchodník", role: "obchodnik" }, { id: "u2", name: "Jana Zpracovatelka", role: "zamestnanec" }],
-  customers: [{ id: "c1", name: "Strojmetal a.s.", customerNumber: "ZK0007", ico: "45274649" }],
+  customers: [{ id: "c1", name: "Fiktometal a.s.", customerNumber: "ZK0007", ico: "99100649" }],
   suppliers: [{ id: "s1", name: "Kalírna Brno" }],
 };
 
 function job(over: Partial<JobListItem> = {}): JobListItem {
   return {
     id: "j1", number: "Z-2026-104", title: "Příruby AL 7075 — 200 ks", stage: "objednavka", priority: "vysoka",
-    customer: { id: "c1", name: "Strojmetal a.s.", customerNumber: "ZK0007", ico: null },
+    customer: { id: "c1", name: "Fiktometal a.s.", customerNumber: "ZK0007", ico: null },
     customerOrderNumber: "PO-4500021877", customerInquiryNumber: null,
     drawingNumbers: ["PR-1", "PR-2", "PR-3", "PR-4"], itemCount: 4, totalQuantity: 200,
     value: 94000, purchaseCost: null, currency: "CZK",
@@ -193,7 +193,7 @@ describe("Kniha zakázek — vykreslení", () => {
 
   it("výroba, platba a domluvy v řádku i na kartě tabule", () => {
     const heat = job({
-      id: "j3", stage: "ve_vyrobe", productionStep: "tepelne_zpracovani", productionLocation: "TepKal s.r.o.",
+      id: "j3", stage: "ve_vyrobe", productionStep: "tepelne_zpracovani", productionLocation: "TepVzor s.r.o.",
       productionDone: 1, productionTotal: 4, productionProblem: true, customerNote: "Balit po 10 ks do VCI.",
       productionStepNo: 2, productionDue: "2026-11-12", productionDueState: "odhad", productionPoStatus: "vystavena",
     });
@@ -202,8 +202,8 @@ describe("Kniha zakázek — vykreslení", () => {
     const paid = job({ id: "j6", number: "Z-2026-112", stage: "dokonceno", paidAt: "2026-10-03", productionStep: "hotovo", productionDone: 2, productionTotal: 2 });
     const html = render(<JobRows jobs={[heat, late, soon, paid]} today="2026-10-22" />);
     expect(html).toContain('href="/orders/j3?tab=vyroba"');
-    // „Krok 2/4 · Tepelné zpracování · TepKal · do 12. 11." + stav termínu + tečka „Objednávka neodeslána"
-    expect(html).toContain("Krok 2/4 · Tepelné zpracování · TepKal s.r.o. · do 12. 11.");
+    // „Krok 2/4 · Tepelné zpracování · TepVzor · do 12. 11." + stav termínu + tečka „Objednávka neodeslána"
+    expect(html).toContain("Krok 2/4 · Tepelné zpracování · TepVzor s.r.o. · do 12. 11.");
     expect(html).toContain('aria-label="Objednávka neodeslána"');
     expect(html).toContain(">odhad<");
     expect(html).toContain("krok do 12. 11.");
@@ -216,7 +216,7 @@ describe("Kniha zakázek — vykreslení", () => {
     expect(html).toContain("zaplaceno");
     expect(html).toContain("Výroba hotová");
     const board = render(<JobBoard jobs={[heat]} stages={["ve_vyrobe"]} today="2026-10-22" />);
-    expect(board).toContain("Krok 2/4 · Tepelné zpracování · TepKal s.r.o. · do 12. 11.");
+    expect(board).toContain("Krok 2/4 · Tepelné zpracování · TepVzor s.r.o. · do 12. 11.");
     // sloupec „Ve výrobě": mezititulek podle aktuálního kroku
     expect(board).toContain("Tepelné zpracování (1)");
     expect(board).toContain('aria-label="Domluvy se zákazníkem"');
@@ -226,7 +226,7 @@ describe("Kniha zakázek — vykreslení", () => {
     const counts = { byStage, overdue: 0, dueThisWeek: 0, active: 13, total: 16 };
     const production = {
       steps: [{ key: "tepelne_zpracovani", label: "Tepelné zpracování", count: 3 }, { key: "hotovo", label: "Výroba hotová", count: 1 }],
-      locations: [{ name: "TepKal s.r.o.", count: 2 }, { name: "U nás", count: 1 }],
+      locations: [{ name: "TepVzor s.r.o.", count: 2 }, { name: "U nás", count: 1 }],
     };
     const html = render(
       <>
@@ -242,7 +242,7 @@ describe("Kniha zakázek — vykreslení", () => {
     expect(html).toContain("Tepelné zpracování (3)");
     expect(html).toContain("Výroba hotová (1)");
     expect(html).toContain("Kde: kdekoli");
-    expect(html).toContain("TepKal s.r.o. (2)");
+    expect(html).toContain("TepVzor s.r.o. (2)");
     expect(html).toContain("Platba: vše");
     expect(html).toContain("Nezaplaceno");
     // bez dat výroby se filtry operace / místa neukazují
@@ -264,7 +264,7 @@ describe("Kniha zakázek — vykreslení", () => {
   });
 
   it("9. 11.: prémiový zákazník — řádek i karta tabule výrazně červeně „Pozor, prémiový zákazník“, ostatní beze změny", () => {
-    const premium = job({ id: "jp", number: "Z-2026-777", customerPremium: true, customer: { id: "c9", name: "Hitachi Energy", customerNumber: "ZK0009", ico: null } });
+    const premium = job({ id: "jp", number: "Z-2026-777", customerPremium: true, customer: { id: "c9", name: "Nikachi Energy", customerNumber: "ZK0009", ico: null } });
     const rows = render(<JobRows jobs={[premium, job()]} today="2026-10-22" />);
     // jen prémiová zakázka: štítek s výstražnou ikonou, červený okraj / podklad a pruh
     expect(rows.match(/data-testid="premium-badge"/g)).toHaveLength(1);

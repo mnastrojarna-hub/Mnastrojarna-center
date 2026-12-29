@@ -337,7 +337,7 @@ describe("kóty podle vybrané geometrie (kružnice Ø / R, hrana, úhel)", asyn
     expect(dimFromPicks(D, [arc], [30, 30], { ...modes, invert: true })).toMatchObject({ kind: "diameter" });
 
     const g = annotationGeometry(D, [withId({ ...dia, suffix: "H7" })]);
-    expect(g.texts.map((t) => t.s)).toEqual(["Ø12H7", "(+0,018/0)"]); // pole tolerance ISO 286 s úchylkami
+    expect(g.texts.map((t) => t.s)).toEqual(["Ø12H7", "+0,018", "0"]); // vlna 26 (A4): nad sebou, dřív „(+0,018/0)“; pole tolerance ISO 286 s úchylkami
     expect(g.polys.filter((p) => p.fill)).toHaveLength(1); // šipka na kružnici
     const leader = g.polys.find((p) => !p.fill)!;
     expect(Math.hypot(leader.pts[0][0] - 55, leader.pts[0][1] - 55)).toBeCloseTo(3, 6); // začíná na kružnici (r = 6 · 0,5)
@@ -485,7 +485,7 @@ describe("rozvržení výkresu: oběžné kolo B (řez, otočení, poloviční �
   const metaB = { name: "Oběžné kolo B", material: "ocel", number: "604200.001" };
   let B: r.Shape3D;
   beforeAll(async () => {
-    B = (await buildShape(fixture("impeller-B.mncad.json"))).body!;
+    B = (await buildShape(fixture("impeller-B.mcad.json"))).body!;
   }, 120_000);
 
   type Box = [number, number, number, number];

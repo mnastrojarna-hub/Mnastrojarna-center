@@ -1,4 +1,4 @@
-/** `{ … }` (JSON dokument .mncad, `window.mncad.setDocument`): nová záložka, s `inPlace` nahradí dokument aktivní záložky. */
+/** `{ … }` (JSON dokument .mcad, `window.mcad.setDocument`): nová záložka, s `inPlace` nahradí dokument aktivní záložky. */
 import { internBlobs } from "../../blobs";
 import { stampAgentNotes } from "../../drawing-notes-rules";
 import { tr } from "../../i18n";
@@ -10,7 +10,7 @@ import { coded, say, type OpHandler } from "./util";
 
 export const docOp: OpHandler<"doc"> = async (op, ctx) => {
   await flush(ctx);
-  // data importů z mapy `blobs` (.mncad této verze) do úložiště ještě před ověřovací stavbou; poznámky listů z JSON skriptu
+  // data importů z mapy `blobs` (.mcad této verze) do úložiště ještě před ověřovací stavbou; poznámky listů z JSON skriptu
   // agenta = text agenta, i když JSON tvrdí "by":"user" (vlna 23, R6 – rozhoduje cesta; pravidla nejdou obejít vloženým dokumentem)
   const din = stampAgentNotes(internBlobs(op.doc), "agent");
   const incoming = din.features;

@@ -3,15 +3,15 @@ cs|K|Co tam patří místo 50 u kóty a5?
 cs|H|Dobrý den, posílám předávací zprávu k desce.
 cs|H|Hello, here is the handover message for your part.
 cs|K|Hallo! Welcher Wert gehört bei Maß a5 hin?
-cs|H|Stav je HOTOVO, výstupy najdete v mncad-out.
+cs|H|Stav je HOTOVO, výstupy najdete v mcad-out.
 cs|K|Quick one: a5 – what value?
 cs|H|Have a nice day.
 en|K|Could you tell me the correct value for dimension a5?
 en|K|What should a5 be instead of 50?
-en|H|Hi, here's the handover message from MNCAD.
+en|H|Hi, here's the handover message from MCAD.
 en|H|Dobrý den, níže je předávací zpráva.
 en|K|Jaká hodnota má být u kóty a5?
-en|H|All three outputs are in mncad-out: STEP, MNCAD and the PDF drawing.
+en|H|All three outputs are in mcad-out: STEP, MCAD and the PDF drawing.
 en|K|One question: a5 – the value?
 en|H|Viele Grüße!
 de|K|Könnten Sie mir bitte den richtigen Wert für Maß a5 nennen?

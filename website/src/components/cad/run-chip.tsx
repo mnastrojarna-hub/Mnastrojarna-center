@@ -1,17 +1,14 @@
 "use client";
 /**
- * Stav běhů a výstupů v aplikaci (vlna 22, body 12 a 22h):
- *  * `RunWaitChip` – „Čekám na dokončení výpočtu…“ se Zrušit: uložit / export / sdílet čekají na frontu běhů a stavbu
- *    modelu (run-host.ts `outputGate`); `data-run-wait`, `data-run-wait-cancel`;
- *  * `ExportList` – malý seznam „Exporty“ (úlohy exportu této relace: stav, fáze, čas, soubor, velikost, kontrola,
- *    revize modelu) – zůstane i po konci exportu; `data-export-job`, `data-export-state`, `data-export-phase`, `data-export-rev`,
- *    `data-export-check`, `data-export-cancel`. Trvalý záznam exportů v dokumentu je věc balíku D.
+ * Exporty této relace v panelu „Přehled“ (vlna 22, bod 22h; R26): stav, fáze, čas, soubor, velikost, kontrola a revize modelu –
+ * `data-export-job`, `-state`, `-phase`, `-rev`, `-check`, `-cancel`. Průběh nad modelem kreslí společný zásobník
+ * (w27oznameni/stack.tsx); trvalý záznam exportů je v dokumentu.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { cadLocale, tr } from "@/cad/i18n";
 import { exportPhaseText } from "@/cad/engine/export-phases";
 import { isFinal, runStateText, type RunEntry } from "@/cad/engine/run-queue";
-import { appRuns, outputGate } from "./run-host";
+import { appRuns } from "./run-host";
 
 const secs = (ms: number) => (ms / 1000).toLocaleString(cadLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const kb = (b: number) => (b >= 1024 * 1024 ? `${(b / 1048576).toLocaleString(cadLocale(), { maximumFractionDigits: 1 })} MB` : b >= 1024 ? `${Math.round(b / 1024)} kB` : `${b} B`);
@@ -34,37 +31,6 @@ function useTick(on: boolean): number {
     return () => clearInterval(t);
   }, [on]);
   return now;
-}
-
-/** „Čekám na dokončení výpočtu…“ – uložit / export / sdílet čekají na dokončený stav */
-export function RunWaitChip() {
-  const st = useSyncExternalStore(
-    (f) => outputGate.subscribe(f),
-    () => outputGate.state,
-    () => null,
-  );
-  useRuns();
-  const now = useTick(!!st);
-  if (!st) return null;
-  const act = appRuns.active();
-  const waiting = appRuns.pending().length;
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      data-run-wait={st.what}
-      className="pointer-events-auto fixed bottom-24 left-1/2 z-[71] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-md border border-[#cdd5de] bg-white px-3 py-2 text-[12.5px] text-[#1f2933] shadow-lg"
-    >
-      <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-sky-500" />
-      <span className="min-w-0 truncate">
-        {tr("Čekám na dokončení výpočtu…")} <span className="text-[#6b7785]">({st.what}{act ? ` · ${tr("běh {0}", act.id)} ${runStateText(act.state)}` : ""}{waiting > 1 ? ` · ${tr("ve frontě {0}", waiting)}` : ""})</span>
-      </span>
-      <span className="shrink-0 font-mono tabular-nums text-[#6b7785]">{secs(now - st.since)} s</span>
-      <button type="button" data-run-wait-cancel onClick={() => outputGate.cancel()} className="shrink-0 rounded border border-[#cdd5de] px-2 py-0.5 font-medium hover:border-brand hover:text-brand" title={tr("Akce se neprovede; výpočet poběží dál")}>
-        {tr("Zrušit")}
-      </button>
-    </div>
-  );
 }
 
 const phaseLabel = (e: RunEntry, p: string) => exportPhaseText(p, e.result?.format ?? "");
@@ -107,41 +73,26 @@ function ExportRow({ e, now }: { e: RunEntry; now: number }) {
   );
 }
 
-/** seznam „Exporty“ této relace (zůstává po konci exportu; zavírací křížek ho jen schová) */
-export function ExportList() {
+/** exporty, které spustila automatika rodiny (R26): seznam se kvůli nim sám neotevře, průběh ukazuje pruh; chyba se ukáže */
+export const quietExports = new Set<string>();
+
+/** kolik exportů tahle relace má (bez nich a bez výstupů dokumentu se „Přehled“ nekreslí) */
+export function useExportCount(): number {
+  useRuns();
+  return appRuns.list("export").length;
+}
+
+/** exporty této relace v panelu „Přehled“ (R26: místo plovoucího štítku vpravo dole) */
+export function ExportHistory() {
   useRuns();
   const list = appRuns.list("export");
-  const [hidden, setHidden] = useState<number>(0);
-  const live = list.some((e) => !isFinal(e.state));
-  const now = useTick(live);
-  const shown = list.filter((e) => e.seq > hidden);
-  // U116 (vlna 24): dokončené exporty se po chvíli sbalí do malého štítku – plovoucí seznam nesmí trvale zakrývat akce panelu
-  // komponenty (Upravit díl); nový export seznam znovu rozbalí
-  const [folded, setFolded] = useState(false);
-  const lastSeq = shown.length ? shown[shown.length - 1].seq : 0;
-  useEffect(() => {
-    setFolded(false);
-    if (live) return;
-    const t = window.setTimeout(() => setFolded(true), 6000);
-    return () => window.clearTimeout(t);
-  }, [live, lastSeq]);
-  if (!shown.length) return null;
-  if (folded)
-    return (
-      <button type="button" data-export-list-folded onClick={() => setFolded(false)} className="pointer-events-auto fixed bottom-12 right-3 z-[69] rounded-full border border-[#cdd5de] bg-white px-2.5 py-0.5 text-[11px] text-[#4a5664] shadow hover:border-brand hover:text-brand">
-        {tr("Exporty ({0}) ▴", shown.length)}
-      </button>
-    );
+  const now = useTick(list.some((e) => !isFinal(e.state)));
+  if (!list.length) return null;
   return (
-    <div data-export-list className="pointer-events-auto fixed bottom-12 right-3 z-[69] w-[min(380px,calc(100vw-24px))] rounded-md border border-[#cdd5de] bg-white px-3 py-2 text-[12px] text-[#1f2933] shadow-lg">
-      <div className="mb-1 flex items-center justify-between">
-        <span className="font-semibold">{tr("Exporty")}</span>
-        <button type="button" data-export-list-close onClick={() => setHidden(Math.max(...list.map((e) => (isFinal(e.state) ? e.seq : 0))))} className="text-[#8a95a3] hover:text-brand" aria-label={tr("Skrýt dokončené exporty")}>
-          ×
-        </button>
-      </div>
-      <ul className="max-h-48 overflow-y-auto">
-        {shown
+    <div data-export-history={list.length} className="mt-2">
+      <div className="mb-1 font-semibold">{tr("Průběh exportů ({0})", list.length)}</div>
+      <ul>
+        {list
           .slice(-6)
           .reverse()
           .map((e) => (

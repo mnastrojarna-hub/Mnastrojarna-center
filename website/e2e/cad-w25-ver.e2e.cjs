@@ -1,6 +1,6 @@
 // Vlna 25 (stopa ver): formulář /cad/report odesílá jen přes podvržený příjem. Žádný požadavek mimo místní server neodejde.
 // Spuštění: E2E_BASE=http://localhost:3905 node e2e/cad-w25-ver.e2e.cjs
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 
 const BASE = (process.env.E2E_BASE || 'http://localhost:3905').replace(/\/$/, '');
 let fails = 0;
@@ -46,17 +46,17 @@ const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) fails
     await p.locator('input[name=step]').fill('3');
     await p.getByRole('button', { name: 'Odeslat hlášení' }).click();
     await p.getByText('Přijetí hlášení se nepodařilo potvrdit.').waitFor({ timeout: 15000 });
-    ok(intake.length === 1 && intake[0].body.p_report.source === 'browser' && intake[0].body.p_report.step === 3 && intake[0].body.p_report.version === 'unknown', `první pokus: 1 požadavek, pole ${JSON.stringify(intake[0]?.body?.p_report)}`);
+    ok(intake.length === 1 && intake[0].body.p_report.source === 'browser' && intake[0].body.p_report.step === 3 && intake[0].body.p_report.version !== 'unknown' && /^\d+\.\d+\.\d+/.test(intake[0].body.p_report.version), `první pokus: 1 požadavek, pole ${JSON.stringify(intake[0]?.body?.p_report)}`);
     ok(/^sb_publishable_/.test(intake[0].apikey), 'v hlavičce je jen veřejný publishable klíč');
     const firstId = intake[0].body.p_request_id;
-    const stored = await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('mncad.pending-issue-report:')));
+    const stored = await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('mcad.pending-issue-report:')));
     ok(stored.length === 1 && stored[0].endsWith(firstId), 'nepotvrzené hlášení je uložené v prohlížeči');
 
     reply = 'ok';
     await p.getByRole('button', { name: 'Zkusit odeslat znovu' }).click();
     await p.getByText('Hlášení bylo přijato. ID hlášení').waitFor({ timeout: 15000 });
     ok(intake.length === 2 && intake[1].body.p_request_id === firstId && JSON.stringify(intake[1].body) === JSON.stringify(intake[0].body), 'opakování posílá totéž ID a týž obsah');
-    const left = await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('mncad.pending-issue-report:')).length);
+    const left = await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('mcad.pending-issue-report:')).length);
     ok(left === 0, 'po potvrzení se uložené hlášení smaže');
     ok(external.length === 0, `žádný jiný vnější požadavek (${external.join(', ') || '0'})`);
     ok(errs.length === 0, `bez chyb stránky ${errs.join(' | ')}`);

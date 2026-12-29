@@ -54,6 +54,7 @@ export type Feature =
   | "issued_invoices"          // Faktury vydané — kniha našich faktur, součty, hromadný export pro účetní (10. 11.: jen super admin)
   | "customer_rebates"         // Slevy zákazníkům — čtvrtletní zpětné slevy (11. 12.: jen skutečný super admin + vyjmenovaní uživatelé)
   | "rfq"                      // poptávky dodavatelům — kolo, ceny dodavatelů v porovnání (obchodník, admin; zaměstnanec s příznakem)
+  | "mncad"                    // licence, platby a vypínač MCADu — jen skutečný super admin
   | "stage_any";               // ruční změna stavu zakázky na kterýkoli stav, dopředu i dozadu (super admin; ostatní s příznakem)
 // „margins": obchodník a super admin; 9. 11. i zaměstnanec s příznakem „Vidí nákupní ceny a marže"
 
@@ -62,7 +63,7 @@ export const ALL_FEATURES: Feature[] = [
   "ai_assistant", "ai_tuning", "knowledge", "drawings", "ai_pricing", "ai_capture",
   "commissions", "commissions_all", "margins", "users", "settings", "delete",
   "pricing", "quote_approval", "flow_all", "supplier_invoices_upload", "supplier_invoices", "supplier_invoices_paid", "rfq",
-  "stage_any", "approval_queue", "issued_invoices", "customer_rebates",
+  "stage_any", "approval_queue", "issued_invoices", "customer_rebates", "mncad",
 ];
 
 export interface AccessSubject {
@@ -75,14 +76,14 @@ export interface AccessSubject {
   /** 31. 10.: super admin povolil „Smí schvalovat nabídky ostatních" (profiles.can_approve_quotes) → quote_approval. */
   canApproveQuotes?: boolean;
   /**
-   * 31. 10.: super admin povolil „Smí poptávat dodavatele" (profiles.can_rfq) → rfq i bez marží (zaměstnanec Šponer).
+   * 31. 10.: super admin povolil „Smí poptávat dodavatele" (profiles.can_rfq) → rfq i bez marží (zaměstnanec Špejbl).
    * Vidí ceny dodavatelů jen v poptávkovém kole (porovnání, výběr) — ne marže, provize ani objednávky dodavatelům.
    */
   canRfq?: boolean;
   /**
    * 9. 11.: „Smí ručně měnit stav zakázky" (profiles.can_change_stage; obchodník smí vždy) → stage_any: korekce stavu
    * na kterýkoli stav dopředu i dozadu, včetně koncových (vyfakturováno, dokončeno, nerealizováno, zrušeno) — zaměstnanec
-   * Šponer. Jen stav: marže, ceny ani faktury tím neuvidí.
+   * Špejbl. Jen stav: marže, ceny ani faktury tím neuvidí.
    */
   canChangeStage?: boolean;
   /**
@@ -93,7 +94,7 @@ export interface AccessSubject {
   canResolveQueue?: boolean;
   /**
    * 9. 11.: „Vidí nákupní ceny a marže" (profiles.can_see_margins; obchodník a super admin vždy) → margins: nákupní
-   * ceny, marže, nákupní doklady, objednávky dodavatelům, faktura a úhrady — zaměstnanec Šponer. Provize ostatních ne.
+   * ceny, marže, nákupní doklady, objednávky dodavatelům, faktura a úhrady — zaměstnanec Špejbl. Provize ostatních ne.
    */
   canSeeMargins?: boolean;
   /**
@@ -135,10 +136,10 @@ const ADMIN_ONLY: Feature[] = [
   "mail_all", "dashboard", "ai_assistant", "ai_tuning", "knowledge", "drawings",
   "commissions_all", "users", "settings", "delete", "pricing", "quote_approval", "flow_all", "supplier_invoices_paid",
   // 10. 11.: Faktury vydané — faktury všech zakázek (citlivé finance) jen super admin / plný přístup
-  "issued_invoices",
+  "issued_invoices", "mncad",
 ];
-/** Plný přístup (ne skutečný super admin): pošta jen vlastních schránek, bez správy uživatelů a schránek. */
-export const FULL_ACCESS_DENIED: Feature[] = ["users", "mail_all"];
+/** Plný přístup (ne skutečný super admin): pošta jen vlastních schránek, bez správy uživatelů, schránek a MCADu. */
+export const FULL_ACCESS_DENIED: Feature[] = ["users", "mail_all", "mncad"];
 /** Funkce, které reálně volají AI — vyžadují hlavní vypínač i klíč (bez klíče se pracuje ručně). */
 const AI_RUNTIME: Feature[] = ["ai_pricing", "ai_capture"];
 
@@ -229,6 +230,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   supplier_invoices: "Faktury dodavatelů",
   supplier_invoices_paid: "Zaplaceno u faktur dodavatelů",
   rfq: "Poptávky dodavatelům",
+  mncad: "MCAD",
   stage_any: "Ruční změna stavu zakázky",
   approval_queue: "Fronta ke schválení",
   issued_invoices: "Faktury vydané",

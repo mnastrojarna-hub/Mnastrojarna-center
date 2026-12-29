@@ -5,14 +5,14 @@
 //     textový stav hlásí NEPLATÍ; nová kontrola → platný výsledek; krok zpět → zase neplatí
 //  3) přepnutí záložky, když kontrola běží: výsledek sestavy C se nad B neukáže (ani v panelu, ani zeleným oznámením)
 //  4) stav vazeb: zelená sestavy M se nepřenese na sestavu N se stejnými id vazeb (a naopak); krok zpět = stav pro vrácený dokument
-//  5) mapa porovnání s referencí (window.mncad.compare show) nepřežije přepnutí záložky ani změnu modelu
+//  5) mapa porovnání s referencí (window.mcad.compare show) nepřežije přepnutí záložky ani změnu modelu
 //  6) měření v panelu: po změně modelu „Neplatí“ + „Změřit znovu“
 //  7) poloha mechanismu: zobrazený krok pohybové studie ≠ zkontrolovaná poloha → „neplatí“; kontrola v kroku uvádí polohu „krok studie“
 //  8) změna konfigurace dílu v sestavě (bez posunu komponent) → „neplatí“
 //  9) anglické rozhraní: tytéž stavy panelu
 // 10) totéž (1–2) v náhledu bez WebGL (majitel testoval bez WebGL)
 // Spuštění: E2E_BASE=http://localhost:3531 node e2e/cad-w22-a.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -33,15 +33,15 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 
 /** jeden průchod kroky 1–2 (panel Kolize) – s WebGL i bez něj */
 async function clashFlow(p, tag) {
-  const run = (t, o) => p.evaluate(([t, o]) => window.mncad.run(t, o), [t, o]);
-  const status = () => p.evaluate(() => window.mncad.status());
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
+  const run = (t, o) => p.evaluate(([t, o]) => window.mcad.run(t, o), [t, o]);
+  const status = () => p.evaluate(() => window.mcad.status());
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
   const tab = async (name) => {
     await p.getByRole('tab').filter({ hasText: name }).locator('button').first().click();
     await p.waitForFunction((n) => document.querySelector('[role=tab][aria-selected=true] input')?.value === n, name, { timeout: 15000 });
@@ -113,7 +113,7 @@ async function clashFlow(p, tag) {
   // krok zpět (Ctrl+Z): dokument je jinde než zkontrolovaný stav → výsledek zase neplatí
   // (potvrzení pole klávesou Enter může zapsat týž stav dvakrát – krok zpět se opakuje, dokud se přidržovač nevrátí na Z = 30)
   await p.locator('main').click({ position: { x: 700, y: 500 } }).catch(() => {});
-  const zNow = () => p.evaluate(() => window.mncad.getDocument().components.find((c) => c.name === 'Přidržovač').placement.position[2]);
+  const zNow = () => p.evaluate(() => window.mcad.getDocument().components.find((c) => c.name === 'Přidržovač').placement.position[2]);
   for (let i = 0; i < 4 && (await zNow()) !== 30; i++) {
     await p.keyboard.press('Control+z');
     await p.waitForTimeout(400);
@@ -164,7 +164,7 @@ const browsers = [];
   let log = await run('nová sestava "Sestava M"\nvložit "Deska A" ukotvit\nvložit "Přidržovač" v 40 10 30\nsestava vazba vzdálenost "Přidržovač" spodní "Deska A" horní hodnota 20');
   ok(/✓ vazba Vzdálenost/.test(log), 'sestava M: vazba Vzdálenost 20 mm splněna');
   await idle();
-  const docM = await p.evaluate(() => window.mncad.getDocument());
+  const docM = await p.evaluate(() => window.mcad.getDocument());
   // sestava N = kopie M (stejná id komponent i vazby), přidržovač ukotvený o 25 mm výš → vazba nesplnitelná
   const docN = JSON.parse(JSON.stringify(docM));
   docN.name = 'Sestava N';
@@ -205,7 +205,7 @@ const browsers = [];
   const ref = { name: 'ref.step', base64: fs.readFileSync(path.join(out, stepFile)).toString('base64') };
   await tab('Deska A');
   await idle();
-  const cmp = await p.evaluate((ref) => window.mncad.compare(ref, { show: true, tolerance: 0.1 }).then((x) => ({ ok: x.ok, n: x.regions.length }), (e) => ({ err: String(e) })), ref);
+  const cmp = await p.evaluate((ref) => window.mcad.compare(ref, { show: true, tolerance: 0.1 }).then((x) => ({ ok: x.ok, n: x.regions.length }), (e) => ({ err: String(e) })), ref);
   ok(cmp && cmp.ok === false, `porovnání dílu Deska A s referencí (vyšší o 2 mm) hlásí rozdíl: ${JSON.stringify(cmp)}`);
   const mapOn = () => p.evaluate(() => document.querySelector('main')?.getAttribute('data-compare-map') || '');
   await p.waitForFunction(() => !!document.querySelector('main')?.getAttribute('data-compare-map'), null, { timeout: 15000 }).catch(() => {});
@@ -215,7 +215,7 @@ const browsers = [];
   ok((await mapOn()) === '', 'po přepnutí na díl Přidržovač se mapa dílu Deska A nekreslí');
   await tab('Deska A');
   ok((await mapOn()) === '', 'po návratu na Deska A se stará mapa sama neobjeví (nepřežila přepnutí)');
-  await p.evaluate((ref) => window.mncad.compare(ref, { show: true, tolerance: 0.1 }), ref);
+  await p.evaluate((ref) => window.mcad.compare(ref, { show: true, tolerance: 0.1 }), ref);
   await p.waitForFunction(() => !!document.querySelector('main')?.getAttribute('data-compare-map'), null, { timeout: 15000 }).catch(() => {});
   ok((await mapOn()) !== '', 'nové porovnání mapu zobrazí');
   await run('kvádr 10 10 30 v 0 0 10');
@@ -289,11 +289,8 @@ const browsers = [];
   log = await run('sestava upravit "Deska K"\nkonfigurace aktivní žádná\nsestava hotovo');
   ok(/vrácen do sestavy/.test(log), 'K: konfigurace dílu přepnuta v kontextu sestavy (výstupek zasahuje do přidržovače)');
   await idle();
-  ok(await waitState('stale'), 'K po změně konfigurace dílu (bez posunu komponent): panel Kolize „neplatí“');
-  const k1 = await panel();
-  ok(k1 && !/Bez kolizí|Bez průniku|✓/.test(k1.text) && /Zkontrolovat znovu/.test(k1.text), 'K: žádná zelená z dřívější konfigurace, nabídnuto „Zkontrolovat znovu“');
-  await p.locator('[data-clash-recheck]').click();
-  ok(await waitState('clash'), 'K: nová kontrola → kolize výstupku s přidržovačem');
+  // kontrola se po změně dílu přepočítá sama (dřív se čekalo na „neplatí“ a klik na Zkontrolovat znovu)
+  ok(await waitState('clash'), 'K po změně konfigurace dílu (bez posunu komponent): panel se sám přepočítal → kolize výstupku s přidržovačem');
   const k2 = await panel();
   ok(k2 && /Kolize \(1\)/.test(k2.text) && k2.rev !== k0.rev, `K: Kolize (1) s jinou revizí modelu (${k0 && k0.rev} → ${k2 && k2.rev})`);
   await p.screenshot({ path: `${S}w22a-8-config.png` });
@@ -305,7 +302,7 @@ const browsers = [];
   const pe = await ctxE.newPage();
   pe.on('dialog', (d) => d.dismiss().catch(() => {}));
   await start(pe, BASE + '/en/cad');
-  const runE = (t) => pe.evaluate((t) => window.mncad.run(t), t);
+  const runE = (t) => pe.evaluate((t) => window.mcad.run(t), t);
   const stateE = (st) => pe.waitForFunction((s) => document.querySelector('[data-clash-panel]')?.getAttribute('data-clash-state') === s, st, { timeout: 60000 }).then(() => true, () => false);
   const textE = () => pe.evaluate(() => document.querySelector('[data-clash-panel]')?.parentElement.parentElement.innerText || '');
   await runE(SETUP);
@@ -316,9 +313,10 @@ const browsers = [];
   // vlna 22 C2: bez průniku ≠ bez kolize – panel říká „No intersection · clearance not checked“ a nikde ✓
   ok(/No intersection · clearance not checked/.test(eOk) && !/✓/.test(eOk) && /“Sestava A”|„Sestava A“/.test(eOk) && /positions from the document/.test(eOk), `EN: „No intersection · clearance not checked“ (bez ✓) s hlavičkou (dokument · poloha)\n   ${eOk.replace(/\n/g, ' | ')}`);
   await runE('sestava komponenta "Přidržovač" v 40 10 5');
-  ok(await stateE('stale'), 'EN: po posunu komponenty stav stale');
+  // po posunu se kontrola přepočítá sama a najde průnik
+  ok(await stateE('clash'), 'EN: po posunu komponenty se panel sám přepočítal → průnik');
   const eSt = await textE();
-  ok(/Interference: not valid/.test(eSt) && /Not valid – the assembly has changed since the check\./.test(eSt) && /Check again/.test(eSt) && !/✓/.test(eSt), `EN: „Interference: not valid“ + „Check again“, žádné ✓\n   ${eSt.replace(/\n/g, ' | ')}`);
+  ok(/Interferences \(1\)/.test(eSt) && !/✓/.test(eSt), `EN: „Interferences (1)“, žádné ✓\n   ${eSt.replace(/\n/g, ' | ')}`);
   await runE('záložka "Sestava B"');
   ok(await stateE('unchecked'), 'EN: přepnutí na sestavu B → stav unchecked');
   const eUn = await textE();

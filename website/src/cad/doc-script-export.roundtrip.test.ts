@@ -1,7 +1,7 @@
 /**
  * Kontrola tam a zpět převodníku dokument → skript pro vše, co agent umí napsat textem (vlna E, balík export): dokument
- * se postaví textem v enginu (stejná smyčka operací jako konzole prohlížeče i `mncad run`, skutečné jádro v procesu),
- * převede se `scriptOfDocWith` (jádro hostitele – jako `export skript` a `window.mncad.script()`), skript se spustí v novém
+ * se postaví textem v enginu (stejná smyčka operací jako konzole prohlížeče i `mcad run`, skutečné jádro v procesu),
+ * převede se `scriptOfDocWith` (jádro hostitele – jako `export skript` a `window.mcad.script()`), skript se spustí v novém
  * pracovním prostoru a dokumenty se porovnají: volby a údaje listů (razítko, revize, funkční kóty, díry, pohledy navíc,
  * detaily, řezy, přerušení, uložení, upravené vygenerované kóty), komponenty s přezdívkami, pružiny, vazby, pohyb.
  * Co skript nepřenese, musí říct poznámka (ℹ v protokolu `export skript`) i komentář ve skriptu.
@@ -198,11 +198,11 @@ výkres detail řez E v ${mid("cut:E")} poloměr 6 měřítko 2:1`, "Deska");
   it("automatický formát listu: umístění od levého horního rohu (umístit x y odshora) – stejně s jádrem i bez něj", async () => {
     const { orig, rt, script } = await roundTrip(`${PART}\nvýkres pohledy přední,horní\nvýkres detail přední v 20 10 poloměr 8 měřítko 2:1 umístit 40 40`, "Deska");
     expect((orig.drawings![0].options as Rec).sheet ?? "auto").toBe("auto");
-    // list A4 na šířku (210): střed 40 mm od dolního okraje = 170 mm od horního
-    expect(script.text).toMatch(/^výkres detail přední v 20 10 poloměr 8 měřítko 2:1 umístit 40 170 odshora$/m);
+    // list A3 (297; od vlny 27 má 1:1 přednost před menším listem): střed 40 mm od dolního okraje = 257 mm od horního
+    expect(script.text).toMatch(/^výkres detail přední v 20 10 poloměr 8 měřítko 2:1 umístit 40 257 odshora$/m);
     expect(sheetCanon(rt)).toEqual(sheetCanon(orig));
     const pure = docToScript(orig);
-    expect(pure.text).toMatch(/^výkres detail přední v 20 10 poloměr 8 měřítko 2:1 umístit 40 170 odshora$/m);
+    expect(pure.text).toMatch(/^výkres detail přední v 20 10 poloměr 8 měřítko 2:1 umístit 40 257 odshora$/m);
     expect(pure.notes.filter((n) => /umístění/.test(n))).toEqual([]);
   }, 300_000);
 
@@ -243,15 +243,15 @@ výkres revize A "první vydání" datum 3.3.2026`,
   }, 600_000);
 
   it("kontrola 2 a 7: automatický formát, který při čtení roste – umístěný řez / detail zůstane na místě (díl i list sestavy), druhý export stejný", async () => {
-    const { orig, rt, script, sameAgain } = await roundTrip(`nový díl "P2"\nkvádr 300 40 30\nválec 60 80 v 150 20 0\nvýkres pohledy přední,horní\nvýkres řez zalomený horní body -10 20 150 20 150 60 310 60 umístit 150 30\nvýkres pohled pomocný přední směr 0,5 0 0,87`, "P2");
+    const { orig, rt, script, sameAgain } = await roundTrip(`nový díl "P2"\nkvádr 120 24 15\nválec 24 30 v 60 12 0\nvýkres pohledy přední,horní\nvýkres řez zalomený horní body -10 12 60 12 60 24 130 24 umístit 100 30\nvýkres pohled pomocný přední směr 0,5 0 0,87`, "P2");
     const at = (d: CadDoc) => (d.drawings![0].options as unknown as { cuts: { at: number[] }[] }).cuts[0].at;
-    expect(at(orig)).toEqual([150, 180]); // A4: 210 − 30; po pomocném pohledu je list A3 (297)
-    expect(script.text).toMatch(/^výkres řez zalomený horní body -10 20 150 20 150 60 310 60 umístit 150 180 odshora$/m);
-    expect(at(rt)).toEqual([150, 180]);
+    expect(at(orig)).toEqual([100, 180]); // A4: 210 − 30; po pomocném pohledu je list A3 (297)
+    expect(script.text).toMatch(/^výkres řez zalomený horní body -10 12 60 12 60 24 130 24 umístit 100 180 odshora$/m);
+    expect(at(rt)).toEqual([100, 180]);
     expect(sheetCanon(rt)).toEqual(sheetCanon(orig));
     await sameAgain();
     const asm = await roundTrip(`nový díl "Kus"\nkvádr 100 40 30\nnová sestava "Asm"\nvložit "Kus" ukotvit\nvložit "Kus" v 0 60 0\nvýkres pohledy přední,horní\nvýkres detail přední v 50 15 poloměr 10 měřítko 2:1 umístit 230 60`, "Asm");
-    expect(asm.script.text).toMatch(/^výkres detail přední v 50 15 poloměr 10 měřítko 2:1 umístit 230 150 odshora$/m);
+    expect(asm.script.text).toMatch(/^výkres detail přední v 50 15 poloměr 10 měřítko 2:1 umístit 230 237 odshora$/m);
     expect(asm.script.notes.filter((n) => /umístění|jádr/.test(n))).toEqual([]);
     expect(sheetCanon(asm.rt)).toEqual(sheetCanon(asm.orig));
     await asm.sameAgain();

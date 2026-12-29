@@ -19,7 +19,7 @@
 //   U12 Sestava › Značka svaru: klik na hranu spoje + na druhou komponentu → značka, chyba u hrany mimo spoj, výkres sestavy
 //   nakreslí značku, smazání; telefon 390 px klepnutím (dialog se při výběru sbalí)
 // Spuštění: E2E_BASE=http://localhost:3812 node e2e/cad-w24r4-ux.e2e.cjs <složka>   (ONLY=regex omezí kroky)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -42,13 +42,13 @@ async function open(b, ctxOpts) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const c0 = p.getByText(/Pokračovat v práci/);
   if (await c0.isVisible({ timeout: 5000 }).catch(() => false)) await c0.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(800);
   if (await c0.isVisible().catch(() => false)) await c0.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 90000 }).catch(() => {});
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
-  const sel = () => p.evaluate(() => window.mncad.selection());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 90000 }).catch(() => {});
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
+  const sel = () => p.evaluate(() => window.mcad.selection());
   const load = async (features, extra) => { await p.keyboard.press('Escape').catch(() => {}); await run(JSON.stringify(docOf(features, extra))); await p.waitForTimeout(1200); await idle(); await p.waitForTimeout(400); };
   const tree = (name) => p.locator('aside').first().getByText(name, { exact: true }).first();
   const okBtn = () => p.getByRole('button', { name: 'OK', exact: true }).first();
@@ -57,8 +57,8 @@ async function open(b, ctxOpts) {
     if (ONLY && !ONLY.test(name)) return;
     try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e && e.message || e).split('\n')[0]}`); await p.screenshot({ path: S + name + '-chyba.png' }).catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); }
   };
-  const pt = (q) => p.evaluate((q) => window.mncadTest.screenOfPoint(q), q);
-  const scr = (comp, kind, i) => p.evaluate(([c, k, i]) => window.mncadTest.screenOf(c, k, i), [comp, kind, i]);
+  const pt = (q) => p.evaluate((q) => window.mcadTest.screenOfPoint(q), q);
+  const scr = (comp, kind, i) => p.evaluate(([c, k, i]) => window.mcadTest.screenOf(c, k, i), [comp, kind, i]);
   const tip = () => p.evaluate(() => { const t = document.querySelector('[data-pick-tip]'); return t ? { text: t.getAttribute('data-pick-tip'), n: Number(t.getAttribute('data-pick-count')) } : null; });
   const loupe = () => p.evaluate(() => document.querySelector('[data-loupe]')?.getAttribute('data-loupe') || null);
   return { ctx, p, errs, run, idle, getDoc, sel, load, tree, closeForm, step, pt, scr, tip, loupe };
@@ -159,7 +159,7 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
 
     await step('u2-hidden-face', async () => {
       await load([{ ...BOX, size: [40, 40, 10] }]);
-      await p.evaluate(() => window.mncad.clearSelection && window.mncad.clearSelection());
+      await p.evaluate(() => window.mcad.clearSelection && window.mcad.clearSelection());
       // horní plocha (z = 10) uprostřed – za ní je spodní plocha (zakrytá, z kamery odvrácená)
       const c = await pt([20, 20, 10]);
       await p.mouse.move(c.x + 2, c.y); await p.mouse.move(c.x, c.y); await p.waitForTimeout(450);
@@ -320,7 +320,7 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       if (kind === 'ok') console.log('   (U7 ladění: ' + String(await run('stav')).split('\n').filter((l) => /Zaoblení|✗|⚠/.test(l)).join(' | ').slice(0, 300) + ')');
       const text = (await st.innerText()).trim();
       ok((kind === 'error' || kind === 'warning') && /nelze provést/.test(text), `U7: nemožné zaoblení hlásí formulář, ne „v pořádku“ (${kind}: „${text.slice(0, 140)}“)`);
-      ok(!/upravit\s+"|vyber\s+[FEV]\d|window\.mncad|příkazem|`/.test(text), 'U7: hláška bez textových příkazů');
+      ok(!/upravit\s+"|vyber\s+[FEV]\d|window\.mcad|příkazem|`/.test(text), 'U7: hláška bez textových příkazů');
       await closeForm();
     });
 
@@ -488,7 +488,8 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       return (await p.getByLabel('Název', { exact: true }).first().inputValue().catch(() => '')) === name;
     };
     const ribbonBtn = async (group) => {
-      const btn = p.locator(`[data-ribbon-group="${group}"] button`).first();
+      // Značka svaru sestavy je od vlny 26 ve skupině Svařenec / odvozený díl ▼
+      const btn = p.locator(group === 'Svary' ? '[data-ribbon] [data-tip-id="asmWeld"] button' : `[data-ribbon-group="${group}"] button`).first();
       if (!(await btn.isVisible().catch(() => false))) await p.getByRole('button', { name: 'Sestava', exact: true }).first().click().catch(() => {});
       await p.waitForTimeout(300);
       await btn.scrollIntoViewIfNeeded().catch(() => {});
@@ -716,8 +717,8 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
     });
     // ── ux2 U12 na telefonu: Značka svaru klepnutím (dialog se při výběru sbalí, aby prst dosáhl na díl) ──
     await step('m-ux2-u12-weld', async () => {
-      const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
-      const scr = (comp, kind, i) => p.evaluate(([c, k, i]) => window.mncadTest.screenOf(c, k, i), [comp, kind, i]);
+      const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
+      const scr = (comp, kind, i) => p.evaluate(([c, k, i]) => window.mcadTest.screenOf(c, k, i), [comp, kind, i]);
       const canvasAt = (h) => p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS', [h.x, h.y]);
       const log = await run(['nový díl "Deska M"', 'kvádr 100 50 10', 'nový díl "Žebro M"', 'kvádr 10 50 40', 'nová sestava "Rám M"', 'vložit "Deska M" ukotvit', 'vložit "Žebro M" v 45 0 10'].join('\n'));
       ok(!/^✗/m.test(log), 'telefon U12: sestava Deska M + Žebro M');
@@ -728,7 +729,7 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       const cov1 = await cover();
       ok(cov1 === 'CANVAS', `telefon U12: model volný ke klepnutí (${cov0} → ${cov1})`);
       await idle(); await run('zobraz přizpůsobit'); await p.waitForTimeout(2500);
-      let btn = p.locator('[data-ribbon-group="Svary"] button').first();
+      let btn = p.locator('[data-ribbon] [data-tip-id="asmWeld"] button').first();
       if (!(await btn.isVisible().catch(() => false))) { await p.getByRole('button', { name: 'Sestava', exact: true }).first().tap().catch(() => {}); await p.waitForTimeout(400); }
       await btn.scrollIntoViewIfNeeded().catch(() => {});
       await btn.tap(); await p.waitForTimeout(600);

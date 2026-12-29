@@ -1,7 +1,7 @@
 /**
  * Fronta hlášení stopy hook2 (vlna 25 kolo 4): `kit.marker-overwrite` (pokus o novou zakázku přes běžící) a
- * `bypass.suspected` z kontroly výstupní složky při `mncad end`. Týž tvar a fronta jako cli/bypass-report.ts
- * (`<out>/mncad-reports.json`, bez opakování podle otisku, hned pokus o odeslání). Obsah jen kód, počty a přípony –
+ * `bypass.suspected` z kontroly výstupní složky při `mcad end`. Týž tvar a fronta jako cli/bypass-report.ts
+ * (`<out>/mcad-reports.json`, bez opakování podle otisku, hned pokus o odeslání). Obsah jen kód, počty a přípony –
  * nikdy cesty, názvy souborů, dílů ani zakázek.
  */
 import fs from "node:fs";
@@ -9,6 +9,7 @@ import { fingerprint } from "../auto-report";
 import { cliReporter } from "../cli/auto-report-cli";
 import { tr } from "../i18n";
 import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Env = Record<string, string | undefined>;
 
@@ -23,7 +24,7 @@ export function markerOverwriteIssue(version: string, sameOut: boolean, via: "cl
     source: "cli",
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
     operation: `job start while a job runs · path=${via}`,
-    expected: "a running MNCAD job ends only by the human (mncad end); a new job never overwrites the job marker",
+    expected: "a running MCAD job ends only by the human (mcad end); a new job never overwrites the job marker",
     actual: `${MARKER_OVERWRITE} · out=${sameOut ? "same" : "other"} · refused, marker kept`,
     code: MARKER_OVERWRITE,
   };
@@ -34,8 +35,8 @@ export function outForeignIssue(version: string, n: number, exts: readonly strin
     kind: "blocker",
     source: "cli",
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
-    operation: `output folder scan · ${step === "end" ? "mncad end" : "předat"}`,
-    expected: "every CAD / drawing file in the job output folder was written by MNCAD (record with SHA-256)",
+    operation: `output folder scan · ${step === "end" ? "mcad end" : "předat"}`,
+    expected: "every CAD / drawing file in the job output folder was written by MCAD (record with SHA-256)",
     actual: `${BYPASS_SUSPECTED} · out.foreign files=${Math.min(n, 9999)} ext=${tok(exts.join(","))} · BLOCKED`.slice(0, CAD_ISSUE_LIMITS.actual),
     code: BYPASS_SUSPECTED,
   };
@@ -45,10 +46,11 @@ export function outForeignIssue(version: string, n: number, exts: readonly strin
 export async function queueIssue(o: { env: Env; version: string; dir: string; issue: CadIssueReport; key: string }): Promise<string> {
   const code = o.issue.code ?? "-";
   const rep = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" });
-  if (!rep) return tr("automatické hlášení je vypnuté – nahlaste ručně: mncad report \"{0}\"", code);
+  if (!rep) return tr("automatické hlášení je vypnuté – nahlaste ručně: mcad report \"{0}\"", code);
   try {
     fs.mkdirSync(o.dir, { recursive: true });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "report-queue.queueIssue");
     /* uložení níže selže */
   }
   const st = rep.snapshot();
@@ -61,7 +63,7 @@ export async function queueIssue(o: { env: Env; version: string; dir: string; is
   }
   st.seen[fp] = { count: 1 };
   rep.queueInto(st, fp, o.issue);
-  if (!rep.commit(st)) return tr("{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mncad report \"{0}\"", code);
+  if (!rep.commit(st)) return tr("{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mcad report \"{0}\"", code);
   const fresh = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" })!;
   const sent = await fresh.flush(10);
   return sent ? tr("{0} nahlášeno (odesláno {1})", code, sent) : tr("{0} je ve frontě hlášení ({1} neodeslaných)", code, fresh.pending);

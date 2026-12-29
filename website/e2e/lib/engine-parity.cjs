@@ -3,7 +3,7 @@
 // e2e v prohlížeči (cad-engine-parity.e2e.cjs) i test v Node (src/cad/engine/parity.test.ts).
 //
 // Skript může mít víc běhů oddělených řádkem `#--- run` (komentář – parser ho přeskočí): každý běh = jedno volání
-// `window.mncad.run` / `runScript` nad týmž pracovním prostorem (zpět/znovu, záložky a sestavy přes běhy).
+// `window.mcad.run` / `runScript` nad týmž pracovním prostorem (zpět/znovu, záložky a sestavy přes běhy).
 // Normalizuje se jen to, co se mezi běhy mění samo: id prvků a komponent, časy výpočtu, čas kontroly kolizí, data.
 const fs = require('fs');
 const path = require('path');
@@ -90,7 +90,7 @@ function normalize(text, o = {}) {
  * Korpus smlouvy B2 „prohlížeč = Node“ (`__corpus__/cross/*.txt`, oprava po recenzi): víc běhů nad týmž pracovním prostorem
  * (záložky z dřívějších běhů, přejmenování, stav vazeb a kolizí podle dokumentu, díl změněný v dřívějším běhu). Zlatý
  * snímek `cross/golden/<skript>.txt` je výstup enginu v Node (CROSS_UPDATE=1 vitest parity) a prohlížeč přes
- * `window.mncad.run` musí dát po normalizaci přesně totéž, včetně seznamu záložek (bez záložek výkresu) na konci.
+ * `window.mcad.run` musí dát po normalizaci přesně totéž, včetně seznamu záložek (bez záložek výkresu) na konci.
  */
 const CROSS_DIR = path.join(CORPUS_DIR, 'cross');
 const CROSS_GOLDEN_DIR = path.join(CROSS_DIR, 'golden');

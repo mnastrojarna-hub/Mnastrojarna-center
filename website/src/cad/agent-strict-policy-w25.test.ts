@@ -1,7 +1,7 @@
 /**
  * Vlna 25 (VS-1): jeden zdroj pravidel pro agenty (agent-strict-policy.ts). Krátká verze ≤ 600 znaků, úplná s R23 a R24;
  * každá kopie – AGENTS.md, public/cad/rezim-pro-agenty{,.en,.de}.md, public/llms.txt, public/cad/schema-pro-ai.md a návod
- * AGENT_GUIDE – nese TOTÉŽ znění se stejným otiskem `MNCAD-RULES <fp>`. Po změně pravidel: npm run docs:text a ruční úprava
+ * AGENT_GUIDE – nese TOTÉŽ znění se stejným otiskem `MCAD-RULES <fp>`. Po změně pravidel: npm run docs:text a ruční úprava
  * AGENTS.md + bloku na začátku agent-guide.ts (test řekne, která kopie zastarala).
  */
 import fs from "node:fs";
@@ -24,10 +24,10 @@ describe("pravidla pro agenty – jeden zdroj a otisk (VS-1)", () => {
       expect(AGENT_RULES_SHORT[l].length, l).toBeLessThanOrEqual(600);
       expect(AGENT_RULES_SHORT[l]).toMatch(/R23/);
       expect(AGENT_RULES_SHORT[l]).toMatch(/R24/);
-      expect(AGENT_RULES_SHORT[l]).toMatch(/mncad report/);
+      expect(AGENT_RULES_SHORT[l]).toMatch(/mcad report/);
     }
     expect(rulesFingerprint()).toMatch(/^[0-9a-f]{8}$/);
-    expect(rulesStamp()).toBe(`MNCAD-RULES ${rulesFingerprint()}`);
+    expect(rulesStamp()).toBe(`MCAD-RULES ${rulesFingerprint()}`);
   });
   it("úplná verze: R23 (chybějící kóta – zeptat se / „?“), R24 (zakázané „zkontrolujte si to“), zakázka a hlavička J / P", () => {
     const cs = AGENT_STRICT_POLICY.cs;
@@ -54,7 +54,7 @@ describe("pravidla pro agenty – jeden zdroj a otisk (VS-1)", () => {
       expect(text, `${name}: otisk (npm run docs:text)`).toContain(rulesStamp());
       for (const l of langs) expect(text, `${name}: krátká pravidla ${l}`).toContain(AGENT_RULES_SHORT[l]);
       // žádný jiný (zastaralý) otisk
-      for (const m of text.matchAll(/MNCAD-RULES ([0-9a-f]{8})/g)) expect(m[1], name).toBe(rulesFingerprint());
+      for (const m of text.matchAll(/MCAD-RULES ([0-9a-f]{8})/g)) expect(m[1], name).toBe(rulesFingerprint());
     }
     // vstup llms.txt začíná pravidly (VS-7)
     expect(read(path.join(PUB, "llms.txt")).split("\n").slice(0, 6).join("\n")).toContain(rulesEntryBlock("cs"));

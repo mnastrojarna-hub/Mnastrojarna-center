@@ -10,6 +10,7 @@ import type { CadDoc, KernelImportFormat, SketchEntity } from "../types";
 import { parseDXF } from "./dxf";
 import { parse3MF, parseGLTF, parseOBJ, parseOFF, parsePLY, parseSTL, triangleCount, writeBinarySTL, type TriMesh } from "./mesh-io";
 import { ASSEMBLY_MIN_BYTES, assemblyDocFromSplit, leafCount, type StepSplit } from "./step-assembly";
+import { hasPaint, readStepPaint, type Paint } from "../w27barvy/step-paint";
 import { stepHasAssembly, stepHasHeader, stepIsComplete, truncatedStepText } from "./step-check";
 
 /**
@@ -17,14 +18,14 @@ import { stepHasAssembly, stepHasHeader, stepIsComplete, truncatedStepText } fro
  * `assembly` = velká sestava STEP rozdělená na díly (lehký režim): dokument sestavy s komponentami ze souborů.
  */
 export type ImportResult =
-  | { kind: "body"; format: KernelImportFormat; data: string; fileName: string; note?: string; /** A5 (w24r4): velká síť → referenční síť (bez převodu na těleso) */ ref?: boolean }
+  | { kind: "body"; format: KernelImportFormat; data: string; fileName: string; note?: string; /** A5 (w24r4): velká síť → referenční síť (bez převodu na těleso) */ ref?: boolean; /** barvy ze STEP: díl a jeho jednotlivé plochy (MG27-10) */ paint?: Paint }
   | { kind: "assembly"; doc: CadDoc; fileName: string; note: string }
   | { kind: "sketch"; name: string; entities: SketchEntity[]; note?: string }
   | { kind: "unsupported"; message: string; title?: string };
 
 /** Hodnota atributu accept pro <input type="file">. */
 export const IMPORT_EXTENSIONS = [
-  ".mncad", ".json",
+  ".mcad", ".mncad", ".json",
   ".step", ".stp", ".brep", ".brp", ".igs", ".iges",
   ".stl", ".obj", ".3mf", ".gltf", ".glb", ".ply", ".off",
   ".dxf",
@@ -93,6 +94,14 @@ function meshBody(m: TriMesh, fileName: string, extra?: string): ImportResult {
 /** rozdělení sestavy STEP (v jádře hostitele); aplikace dává klienta `cad` (import.ts), engine `host.kernel.stepSplit` */
 export type StepSplitter = (bytes: Uint8Array, fileName: string) => Promise<(Omit<StepSplit, "parts"> & { parts: (StepSplit["parts"][number] & { id?: string })[] }) | null>;
 
+type Split = NonNullable<Awaited<ReturnType<StepSplitter>>>;
+/** vlna 26 (A5): dělení velkého souboru přímo z disku – díly nesou jen úseky souboru, data se čtou až na vyžádání (blobs.ts) */
+export type StepFileSplitter = (file: Blob, fileName: string) => Promise<Split | null>;
+/** od této velikosti se STEP nečte celý do paměti, ale po blocích */
+export const BIG_STEP = 64 * 1048576;
+/** do této velikosti se dá načíst celý soubor do jednoho bufferu (jeden díl bez stromu výrobku) */
+const WHOLE_MAX = 2 ** 31 - 4096;
+
 /**
  * STEP: kontrola hlavičky a úplnosti; sestava (strom výrobku s ≥ 2 výskyty dílů) se rozdělí na díly a otevře jako sestava,
  * jinak (jeden díl) jako prvek Import v dílu.
@@ -103,36 +112,51 @@ const OCCT_DEFAULT_PRODUCT = /^Open CASCADE STEP translator \d+(?:\.\d+)*(?: \d+
 export const namedStepTree = (split: { parts: readonly { name: string }[]; nodes: readonly { name: string }[] }): boolean =>
   [...split.parts.map((p) => p.name), ...split.nodes.map((n) => n.name)].some((n) => !!n?.trim() && !OCCT_DEFAULT_PRODUCT.test(n.trim()));
 
+function assemblyResult(split: Split, fileName: string): ImportResult {
+  const ids = new Map(split.parts.map((p) => [p.pd, p.id ? BLOB_PREFIX + p.id : putBlob(p.bytes)]));
+  const doc = assemblyDocFromSplit({ ...split, parts: split.parts }, fileName, (pd) => ids.get(pd)!);
+  const n = leafCount(doc);
+  const notes = [tr("Sestava STEP {0}: {1} různých dílů, {2} výskytů – otevřena jako sestava, díly se načítají postupně.", fileName, split.parts.length, n)];
+  if (split.empty.length) notes.push(tr("Bez geometrie (vynecháno): {0}.", split.empty.slice(0, 6).join(", ") + (split.empty.length > 6 ? "…" : "")));
+  return { kind: "assembly", doc, fileName, note: notes.join(" ") };
+}
+
+/** Velký soubor STEP po blocích z disku; null = není sestava a vejde se do paměti (otevře se jako díl). */
+async function prepareBigStep(file: File, big: StepFileSplitter): Promise<ImportResult | null> {
+  const part = async (s: number, e: number) => new Uint8Array(await file.slice(s, e).arrayBuffer());
+  if (!stepHasHeader(await part(0, 512))) throw new Error(tr("Soubor nevypadá jako STEP (chybí hlavička ISO-10303-21)."));
+  const title = tr("Soubor {0} se nepodařilo otevřít", file.name);
+  if (!stepIsComplete(await part(Math.max(0, file.size - 4096), file.size))) return { kind: "unsupported", message: truncatedStepText(file.name), title };
+  const split = await big(file, file.name);
+  if (split) return assemblyResult(split, file.name);
+  if (file.size <= WHOLE_MAX) return null;
+  return { kind: "unsupported", title, message: tr("{0} má {1} MB a neobsahuje strom výrobku – je to jeden díl. Tak velký díl se do paměti CAD jádra (4 GB) nevejde. Ve zdrojovém programu ho uložte jako sestavu, nebo ho rozdělte na menší soubory.", file.name, Math.round(file.size / 1048576)) };
+}
+
 async function prepareStep(buf: Uint8Array, fileName: string, splitter: StepSplitter): Promise<ImportResult> {
   if (!stepHasHeader(buf)) throw new Error(tr("Soubor nevypadá jako STEP (chybí hlavička ISO-10303-21)."));
   if (!stepIsComplete(buf)) return { kind: "unsupported", message: truncatedStepText(fileName), title: tr("Soubor {0} se nepodařilo otevřít", fileName) };
   // kolo 17 (asm, S17-04): sestava podle stromu výrobku (≥ 2 výskyty dílů – splitStepAssembly), ne podle velikosti souboru;
-  // dřív se sestava pod 1 MB (i vlastní export sestavy MNCADu) otevřela jako díl se ztracenými názvy výrobků
+  // dřív se sestava pod 1 MB (i vlastní export sestavy MCADu) otevřela jako díl se ztracenými názvy výrobků
   if (stepHasAssembly(buf)) {
     const split = await splitter(buf, fileName);
-    // integrace kola 17: malý strom jen s výchozími názvy zapisovače OCCT = vícetělesový DÍL (export dílu MNCADu s tělesem
-    // a plochou, dvě tělesa průniku) – otevírá se jako díl jako dřív; sestava = pojmenované výrobky (export sestavy MNCADu,
+    // integrace kola 17: malý strom jen s výchozími názvy zapisovače OCCT = vícetělesový DÍL (export dílu MCADu s tělesem
+    // a plochou, dvě tělesa průniku) – otevírá se jako díl jako dřív; sestava = pojmenované výrobky (export sestavy MCADu,
     // jiný CAD) nebo velký soubor
-    if (split && (buf.length >= ASSEMBLY_MIN_BYTES || namedStepTree(split))) {
-      const ids = new Map(split.parts.map((p) => [p.pd, p.id ? BLOB_PREFIX + p.id : putBlob(p.bytes)]));
-      const doc = assemblyDocFromSplit({ ...split, parts: split.parts }, fileName, (pd) => ids.get(pd)!);
-      const n = leafCount(doc);
-      const notes = [tr("Sestava STEP {0}: {1} různých dílů, {2} výskytů – otevřena jako sestava, díly se načítají postupně.", fileName, split.parts.length, n)];
-      if (split.empty.length) notes.push(tr("Bez geometrie (vynecháno): {0}.", split.empty.slice(0, 6).join(", ") + (split.empty.length > 6 ? "…" : "")));
-      return { kind: "assembly", doc, fileName, note: notes.join(" ") };
-    }
+    if (split && (buf.length >= ASSEMBLY_MIN_BYTES || namedStepTree(split))) return assemblyResult(split, fileName);
   }
   const t = performance.now();
+  const paint = readStepPaint(buf);
   const ref = putBlob(buf);
   perfMark("ui.hash", performance.now() - t, { mb: +(buf.length / 1048576).toFixed(2), id: blobIdOf(ref) });
-  return { kind: "body", format: "step", data: ref, fileName };
+  return { kind: "body", format: "step", data: ref, fileName, ...(hasPaint(paint) ? { paint } : {}) };
 }
 
 /**
  * Rozpozná formát podle přípony i obsahu a připraví data pro jádro / skicu. `splitter` = dělení velké sestavy STEP
  * (bez klienta jádra prohlížeče – modul načítá i engine v Node, CAD-HEADLESS-NAVRH.md kap. 2.5).
  */
-export async function prepareImportWith(file: File, splitter: StepSplitter): Promise<ImportResult> {
+export async function prepareImportWith(file: File, splitter: StepSplitter, big?: StepFileSplitter): Promise<ImportResult> {
   const ext = extOf(file.name);
   const base = file.name.replace(/\.[^.]+$/, "");
   try {
@@ -142,6 +166,10 @@ export async function prepareImportWith(file: File, splitter: StepSplitter): Pro
         kind: "unsupported",
         message: tr("{0}: nativní formát programu {1} je uzavřený a v prohlížeči ho bez licencovaného převodníku nepřečte žádný CAD. {2} Pak otevřete soubor STEP zde.", file.name, n.app, n.how),
       };
+    }
+    if (big && file.size > BIG_STEP && (ext === "step" || ext === "stp")) {
+      const res = await prepareBigStep(file, big);
+      if (res) return res;
     }
     const tr0 = performance.now();
     const buf = new Uint8Array(await file.arrayBuffer());

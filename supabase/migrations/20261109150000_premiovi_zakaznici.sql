@@ -1,6 +1,6 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 --  Prémioví zákazníci (9. 11.) — majitel: „Chtěl bych výrazně zvýrazňovat zakázky pro důležité zákazníky — označit
---  některé zákazníky jako prémiové. Pro začátek Hitachi, Expertbuy, Charvát Pacovské strojírny a Eden Europe. Všechny
+--  některé zákazníky jako prémiové. Pro začátek Nikachi, Vzorbuy, Zkušát Kocourkovské strojírny a Utopie Europe. Všechny
 --  zakázky pro ně budou mít jasně danou prioritu — červený, výstražný ‚Pozor, prémiový zákazník‘ … A pak to půjde
 --  nastavit v kartě zákazníka."
 --
@@ -12,9 +12,9 @@
 --     checkFeature("customers") — src/app/actions/crm.ts setCustomerPremium / updateCustomer). Žádná nová pojistka.
 --  3) Historie změn: náš server zapisuje audit sám (customer_premium_changed); mimo něj (REST, psql, tato migrace)
 --     záchranná síť customers_premium_audit — stejně jako profiles_audit (20261023100000).
---  4) Jednorázově (značka premium_customers_v1): prémioví = názvy (bez diakritiky, malými) obsahující „hitachi",
---     „expertbuy" / „expert buy", „charvat" nebo „pacovske strojirny", „eden europe". Všechny shody (víc firem
---     Hitachi), NOTICE se seznamem a s těmi ze čtyř, které nemají žádnou shodu. Nikdy neodznačuje.
+--  4) Jednorázově (značka premium_customers_v1): prémioví = názvy (bez diakritiky, malými) obsahující „nikachi",
+--     „vzorbuy" / „expert buy", „zkusat" nebo „kocourkovske strojirny", „utopie europe". Všechny shody (víc firem
+--     Nikachi), NOTICE se seznamem a s těmi ze čtyř, které nemají žádnou shodu. Nikdy neodznačuje.
 -- Idempotentní: druhé spuštění nic nezmění.
 -- ═══════════════════════════════════════════════════════════════════════════
 
@@ -55,7 +55,7 @@ declare
   v_missing text[] := '{}';
 begin
   insert into integration_settings (key, category, label, is_secret, value)
-  values ('premium_customers_v1', 'ai_access', 'Prémioví zákazníci — Hitachi, Expertbuy, Charvát Pacovské strojírny, Eden Europe (9. 11.)', false, 'done')
+  values ('premium_customers_v1', 'ai_access', 'Prémioví zákazníci — Nikachi, Vzorbuy, Zkušát Kocourkovské strojírny, Utopie Europe (9. 11.)', false, 'done')
   on conflict (key) do nothing
   returning true into v_new;
   if not coalesce(v_new, false) then
@@ -65,15 +65,15 @@ begin
 
   for v_group in
     select * from (values
-      (1, 'Hitachi',                        '%hitachi%',      null::text),
-      (2, 'Expertbuy',                      '%expertbuy%',    '%expert buy%'),
-      (3, 'Charvát Pacovské strojírny',     '%charvat%',      '%pacovske strojirny%'),
-      (4, 'Eden Europe',                    '%eden europe%',  null::text)
+      (1, 'Nikachi',                        '%nikachi%',      null::text),
+      (2, 'Vzorbuy',                      '%vzorbuy%',    '%expert buy%'),
+      (3, 'Zkušát Kocourkovské strojírny',     '%zkusat%',      '%kocourkovske strojirny%'),
+      (4, 'Utopie Europe',                    '%utopie europe%',  null::text)
     ) as g(ord, label, p1, p2)
     order by ord
   loop
     -- název bez diakritiky a malými (translate i pro velká písmena — lower() při ctype C diakritiku nezmenší),
-    -- mezery / pomlčky / podtržítka / tečky sjednocené na jednu mezeru („Expert-Buy", „EDEN  Europe")
+    -- mezery / pomlčky / podtržítka / tečky sjednocené na jednu mezeru („Expert-Buy", „UTOPIE  Europe")
     select array_agg(c.id), count(*), string_agg(c.name || coalesce(' (' || c.customer_number || ')', ''), ', ' order by c.name)
       into v_ids, v_count, v_rows
       from customers c

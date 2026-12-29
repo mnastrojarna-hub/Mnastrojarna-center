@@ -16,6 +16,7 @@ import { apply3, mul3, type Mat3 } from "@/cad/assembly";
 import { fitPairs, fmtPt } from "@/cad/geo-pick";
 import { RefPickContext } from "./ref-field";
 import { alignText, compareReportCsv, compareReportText, regionHint, regionList, sideText, surfacesText, type NumberedRegion } from "@/cad/compare-report";
+import { attachLines, attachOk } from "@/cad/w26pohyb/supply-check";
 import { prepareImport } from "@/cad/formats/import";
 import { dataBytes } from "@/cad/blobs";
 import { cadLocale, getLang, tr } from "@/cad/i18n";
@@ -26,7 +27,8 @@ import { saveFile } from "@/lib/save-file";
 import { CadIcon } from "./cad-icons";
 import { Btn, FloatPanel, Segmented, Toggle } from "./ui";
 import type { Ghost, ViewportHandle } from "./viewport";
-import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { reportGuiError } from "./gui-error-report";
+import { quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** co má viewport ukázat: síť modelu pro mapu + barvy vrcholů (obojí null = běžný model) a průhledná tělesa */
 export type CompareView = { mesh: MeshData | null; colors: Float32Array | null; ghosts: Ghost[]; /** QA3-U44: klik na průhlednou referenci při zarovnání podle bodů */ ghostPick?: (p: Vec3) => void };
@@ -288,15 +290,15 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
   const meta = () => ({ model: doc.name, tolerance: tol, date: resAt });
   const live = (r: CompareResult): CompareResult => (r.map && stats ? { ...r, map: { ...r.map, stats } } : r);
   const base = () => (doc.name || "model").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_").slice(0, 60);
-  const exportCsv = () => res && void saveFile(`${base()}-porovnani.csv`, compareReportCsv(live(res), meta()), "text/csv").catch(() => undefined);
-  const exportTxt = () => res && void saveFile(`${base()}-porovnani.txt`, compareReportText(live(res), meta()), "text/plain").catch(() => undefined);
-  const copyTxt = () => res && void navigator.clipboard?.writeText(compareReportText(live(res), meta())).catch(() => undefined);
+  const exportCsv = () => res && void saveFile(`${base()}-porovnani.csv`, compareReportCsv(live(res), meta()), "text/csv").catch((bug0) => quiet(bug0, "compare-dialog.exportCsv", undefined));
+  const exportTxt = () => res && void saveFile(`${base()}-porovnani.txt`, compareReportText(live(res), meta()), "text/plain").catch((bug0) => quiet(bug0, "compare-dialog.exportTxt", undefined));
+  const copyTxt = () => res && void navigator.clipboard?.writeText(compareReportText(live(res), meta())).catch((bug0) => quiet(bug0, "compare-dialog.copyTxt", undefined));
 
   const noise = res ? (res.extra?.noise.count ?? 0) + (res.missing?.noise.count ?? 0) : 0;
   const noiseVol = res ? (res.extra?.noise.volume ?? 0) + (res.missing?.noise.volume ?? 0) : 0;
 
   return (
-    <FloatPanel title={tr("Porovnat s referenčním modelem")} icon="xray" onClose={onClose} width={width} initial={{ x: 12, y: 12 }}>
+    <FloatPanel winId="compare" tab={tr("Porovnání")} title={tr("Porovnat s referenčním modelem")} icon="xray" onClose={onClose} width={width}>
       <div data-compare-dialog className="-mx-3 -my-3 max-h-[calc(100vh-190px)] overflow-y-auto px-3 py-3 text-[12px]">
         {/* soubor reference */}
         <input
@@ -403,12 +405,12 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
           <span data-compare-run>{running ? tr("Porovnávám…") : res ? tr("Porovnat znovu") : tr("Porovnat")}</span>
         </Btn>
         {running && <p className="mt-1 text-[11px] text-[#6b7785]">{tr("Průběh a tlačítko Zrušit jsou dole uprostřed.")}</p>}
-        {err && <p className="mt-1.5 text-[11.5px] leading-snug text-brand" data-compare-error>{err}</p>}
+        {err && <p className="mt-1.5 text-[11.5px] leading-snug text-brand" data-compare-error data-vystraha="chyba">{err}</p>}
 
         {/* výsledky */}
         {res && (
           <div className="mt-3 border-t border-[#e3e8ee] pt-2" data-compare-result data-volume-diff={res.volumeDiff} data-extra={res.balance === null ? "" : (res.balance?.extra ?? res.extra?.volume ?? "")} data-missing={res.balance === null ? "" : (res.balance?.missing ?? res.missing?.volume ?? "")} data-regions={list.length}>
-            {stale && <p className="mb-2 rounded bg-amber-50 px-2 py-1 text-[11.5px] text-[#8a5a00]">{tr("Model se od porovnání změnil – mapa je skrytá. Porovnejte znovu.")}</p>}
+            {stale && <p data-vystraha="pozor" className="mb-2 rounded bg-amber-50 px-2 py-1 text-[11.5px] text-[#8a5a00]">{tr("Model se od porovnání změnil – mapa je skrytá. Porovnejte znovu.")}</p>}
             <Stat k={tr("Objem modelu")} v={`${cm3(res.model.volume)} cm³`} />
             <Stat k={tr("Objem reference")} v={`${cm3(res.reference.volume)} cm³`} />
             <Stat k={tr("Rozdíl (model − reference)")} v={<span data-compare-diff>{`${cm3(res.volumeDiff)} cm³`}</span>} strong />
@@ -422,11 +424,18 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
                 <Stat k={tr("V toleranci ±{0} mm", nf(tol, 3))} v={`${nf(100 * (stats.withinArea ?? stats.within), 1)} % ${tr("plochy")}`} data="within" />
               </>
             )}
+            {res.attach && (
+              <div data-compare-attach={attachOk(res.attach, tol) ? "ok" : "bad"} className={cn("mt-1.5 rounded px-2 py-1 text-[11.5px] leading-snug", attachOk(res.attach, tol) ? "bg-[#eef7f1] text-[#2f7d4f]" : "bg-amber-50 text-[#8a5a00]")}>
+                {attachLines(res.attach, tol).map((l) => (
+                  <p key={l}>{l.trim()}</p>
+                ))}
+              </div>
+            )}
             <p className="mt-1 text-[11px] leading-snug text-[#6b7785]">
               {tr("Zarovnání: {0}", alignText(res))} · {tr("výpočet {0} s", nf(res.ms.total / 1000, 1))}
             </p>
             {res.warnings.map((w, i) => (
-              <p key={i} className="mt-1 rounded bg-amber-50 px-2 py-1 text-[11.5px] leading-snug text-[#8a5a00]" data-compare-warning>
+              <p key={i} className="mt-1 rounded bg-amber-50 px-2 py-1 text-[11.5px] leading-snug text-[#8a5a00]" data-compare-warning data-vystraha="pozor">
                 {w}
               </p>
             ))}

@@ -218,7 +218,7 @@ describe("#25 zamčené dokumenty", async () => {
   const f = (over: Record<string, unknown>) => ({
     id: "f1", kind: "naceneni" as const, title: "Nabídka Kalírna", filename: "kalirna.pdf", mimeType: "application/pdf", sizeBytes: 1000,
     version: 1, archived: false, note: null, createdAt: "2026-10-22T10:00:00Z", uploadedBy: "Pavel Dílna", hasAiData: false,
-    job: { id: "j1", number: "Z-2026-101", title: "Hřídel", customerName: "Strojmetal" }, flow: null, ...over,
+    job: { id: "j1", number: "Z-2026-101", title: "Hřídel", customerName: "Fiktometal" }, flow: null, ...over,
   });
 
   it("nákupní doklad bez práva: řádek s textem, bez náhledu, otevření a stažení; neschválená / zastaralá nabídka", () => {

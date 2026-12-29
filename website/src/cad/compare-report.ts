@@ -5,6 +5,7 @@
  * řádky CRLF, aby se v Excelu s českým nebo německým nastavením otevřel rovnou do sloupců. Text (report, popisy oblastí)
  * má desetinnou čárku, v angličtině tečku.
  */
+import { attachLines } from "./w26pohyb/supply-check";
 import { getLang, tr } from "./i18n";
 import type { CompareResult, DiffRegion, SurfaceHint } from "./compare";
 
@@ -99,14 +100,20 @@ export function sideText(side: DiffRegion["side"]): string {
 /**
  * Co oblast nejspíš znamená pro uživatele, který modeluje podle reference: materiál navíc v modelu = v referenci je
  * na tom místě vybrání (drážka, díra, kapsa), které model nemá; chybějící materiál = model má vybrání navíc nebo mu chybí
- * výstupek.
+ * výstupek. Vlna 27: anuloid s poloměrem mnohem menším než oblast je jen zaoblení její hrany (posunuté čelo, delší osazení),
+ * ne drážka – dřív „chybí drážka R0,20“ u oblasti přes 1 cm³; válec v oblasti navíc může být i čep, který má model delší nebo silnější.
  */
 export function regionHint(g: DiffRegion): string {
   const torus = g.surfaces.find((s) => s.kind === "torus");
   const cyl = g.surfaces.find((s) => s.kind === "cylinder");
+  const groove = !!torus && Math.min(...g.size) <= 10 * (torus.r ?? 0);
+  if (torus && !groove) {
+    const r = fmt(torus.r ?? 0, 2);
+    return g.side === "extra" ? tr("model je tu větší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})", r) : tr("model je tu menší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})", r);
+  }
   if (g.side === "extra") {
     if (torus) return tr("v modelu chybí drážka / zápich R{0}", fmt(torus.r ?? 0, 2));
-    if (cyl) return tr("v modelu chybí díra / vybrání Ø{0}", fmt(2 * (cyl.r ?? 0), 2));
+    if (cyl) return tr("v modelu chybí díra / vybrání Ø{0} (nebo má čep navíc či větší)", fmt(2 * (cyl.r ?? 0), 2));
     return tr("v modelu chybí vybrání (materiál navíc)");
   }
   if (torus) return tr("model má navíc drážku / zápich R{0}", fmt(torus.r ?? 0, 2));
@@ -196,6 +203,7 @@ export function compareReportText(res: CompareResult, meta: CompareReportMeta): 
     const s = res.map.stats;
     out.push(tr("Mapa odchylek: největší +{0} mm (vně reference) / {1} mm (uvnitř), v toleranci {2} % plochy, přesnost ±{3} mm", fmt(s.maxOut, 3), fmt(s.maxIn, 3), fmt(100 * (s.withinArea ?? s.within), 1), fmt(res.map.accuracy, 3)));
   }
+  if (res.attach) out.push(...attachLines(res.attach, meta.tolerance)); // N22-12
   for (const w of res.warnings) out.push(tr("Upozornění: {0}", w));
   const list = regionList(res);
   out.push("");

@@ -45,7 +45,7 @@ describe("(1) volná tvrzení v textu tahu", () => {
     for (const t of ["Hotovo.", "Hotovo, díl je ověřený.", "Díl je hotový a ověřený, předávám."]) expect(assertionsIn(t).length, t).toBeGreaterThan(0);
     expect(claimsIn("Hotovo – díl sedí.").some((c) => c.kind === "state")).toBe(true);
   });
-  it("předávací zpráva MNCADu sama nic volně netvrdí a neuvádí čísla (cs / en / de, HOTOVO i K POTVRZENÍ)", () => {
+  it("předávací zpráva MCADu sama nic volně netvrdí a neuvádí čísla (cs / en / de, HOTOVO i K POTVRZENÍ)", () => {
     for (const k of ["cs-H", "cs-K", "en-H", "en-K", "de-H", "de-K"]) {
       const m = fs.readFileSync(path.join(MSG, `msg-${k}.txt`), "utf8");
       expect(assertionsIn(m), k).toEqual([]);
@@ -77,7 +77,7 @@ describe("(1) objem, hmotnost a materiál proti faktům zakázky", () => {
     let tmp: string;
     let home: string | undefined;
     beforeAll(() => {
-      tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-r24x-"));
+      tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-r24x-"));
       home = process.env.HOME;
       process.env.HOME = tmp;
     });
@@ -88,14 +88,14 @@ describe("(1) objem, hmotnost a materiál proti faktům zakázky", () => {
     it("zapsaná fakta se přečtou; upravený soubor = fakta nejsou", () => {
       const out = path.join(tmp, "out");
       fs.mkdirSync(out);
-      const doc = path.join(out, "Deska.mncad");
+      const doc = path.join(out, "Deska.mcad");
       fs.writeFileSync(doc, JSON.stringify({ name: "Deska", material: "S235JR" }));
-      const report = { docs: [{ ref: "d1", name: "Deska", kind: "part" as const, main: true, volume_mm3: 40000, mass_kg: 0.314 }], files: [{ name: "Deska.mncad", format: "mncad", bytes: 1, sha256: "x", doc: "Deska", path: doc }] };
+      const report = { docs: [{ ref: "d1", name: "Deska", kind: "part" as const, main: true, volume_mm3: 40000, mass_kg: 0.314 }], files: [{ name: "Deska.mcad", format: "mcad", bytes: 1, sha256: "x", doc: "Deska", path: doc }] };
       const f = recordFacts(out, report, "J job=Z9 verified=1 rev=r·abc");
       expect(f?.job).toBe("Z9");
       expect(readFacts(out)).toMatchObject({ volume_mm3: 40000, mass_kg: 0.314, material: "S235JR", job: "Z9", rev: "r·abc" });
       expect(falseFacts("Objem 40 cm³, hmotnost 0,314 kg, materiál S235JR.", readFacts(out))).toEqual([]);
-      const file = path.join(out, ".mncad-fakta.json");
+      const file = path.join(out, ".mcad-fakta.json");
       fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace('"volume_mm3":40000', '"volume_mm3":12345'));
       expect(readFacts(out)).toBeNull();
     });

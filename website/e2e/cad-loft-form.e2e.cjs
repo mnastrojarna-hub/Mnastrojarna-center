@@ -1,6 +1,6 @@
-// Native loft profile selection and feature form keyboard controls (MNCAD-A04/A05).
+// Native loft profile selection and feature form keyboard controls (MCAD-A04/A05).
 const assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 
 const base = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 
@@ -13,11 +13,11 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 1430, height: 900 } });
     page.setDefaultTimeout(30_000);
     await page.goto(`${base}/cad`, { timeout: 240_000 });
-    await page.waitForFunction(() => window.mncad?.getDocument && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180_000 });
+    await page.waitForFunction(() => window.mcad?.getDocument && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180_000 });
 
-    const run = (text) => page.evaluate((script) => window.mncad.run(script), text);
-    const doc = () => page.evaluate(() => window.mncad.getDocument());
-    const noProgress = () => page.waitForFunction(() => !window.mncad.progress());
+    const run = (text) => page.evaluate((script) => window.mcad.run(script), text);
+    const doc = () => page.evaluate(() => window.mcad.getDocument());
+    const noProgress = () => page.waitForFunction(() => !window.mcad.progress());
     const cancel = page.getByRole('button', { name: 'Storno', exact: true });
     const panel = page.locator('aside').filter({ has: cancel });
     const confirm = panel.getByRole('button', { name: 'OK', exact: true });
@@ -113,7 +113,7 @@ async function main() {
     await confirm.press('Enter');
     await cancel.waitFor({ state: 'hidden' });
     assert.equal((await doc()).features.at(-1).count, 16);
-    const status = await page.evaluate(() => window.mncad.status());
+    const status = await page.evaluate(() => window.mcad.status());
     assert.match(status, /, 0 ✗\)/);
     console.log('ok: positive keyboard path through a two-profile loft and a 16-instance circular pattern');
   } finally {

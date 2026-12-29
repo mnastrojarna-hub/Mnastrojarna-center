@@ -1,0 +1,60 @@
+{
+  "name": "mcad-online",
+  "version": "1.0.0",
+  "description": "Create 3D parts, assemblies and technical drawings in MCAD, a free web CAD by the Czech machine shop Mnástrojárna.",
+  "author": { "name": "Mnástrojárna s.r.o.", "url": "https://www.mnastrojarna.cz" },
+  "homepage": "https://www.mnastrojarna.cz/en/cad/assistants",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": ["cad", "3d", "drawing", "cnc", "mechanical"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "MCAD",
+        "shortDescription": "3D parts and drawings by chat",
+        "longDescription": "Describe a mechanical part and get it in MCAD, a free web CAD made by the Czech machine shop Mnástrojárna.\n\nChatGPT looks up the exact MCAD commands, writes the script and checks it with the same parser MCAD uses. You receive a link and a QR code. Open it on a computer or a phone, without installing anything or signing in: MCAD computes the part in your browser and shows the 3D model, the drawings and a log. From there you can edit the part and save STEP, PDF, DXF or the native file.\n\nAfter you open the link, ChatGPT can read the log and fix the script if something failed.\n\nWhat it does not do: ChatGPT does not compute the geometry itself and does not confirm a part as finished. A person has to check dimensions and tolerances before manufacturing. The MCAD server reads the script to check it and stores only an encrypted copy. The link stops working after 10 days; until then anyone who has it can see the content, so do not include confidential data.",
+        "developerName": "Mnástrojárna s.r.o.",
+        "category": "Design",
+        "capabilities": ["Write and check MCAD scripts for 3D parts and assemblies", "Create 2D technical drawings", "Open the result in the browser with a link or QR code", "Read the computation log and fix errors"],
+        "websiteURL": "https://www.mnastrojarna.cz/en/cad/assistants",
+        "supportURL": "https://www.mnastrojarna.cz/en/contact",
+        "privacyPolicyURL": "https://www.mnastrojarna.cz/en/privacy-policy",
+        "termsOfServiceURL": "https://www.mnastrojarna.cz/en/cad/assistants/terms",
+        "defaultPrompt": ["Model a 100 × 60 × 12 mm plate with a 20 mm centre hole and four M8 holes 10 mm from the edges.", "Draw a 2D frame 120 × 80 mm with a 20 mm circle in the centre and dimensions.", "How do I write a thread in MCAD?"],
+        "brandColor": "#C42E26",
+        "logo": "./assets/icon.png",
+        "composerIcon": "./assets/icon.png"
+      },
+      "onboardingSkill": "./skills/mcad-online/SKILL.md",
+      "review": {
+        "demo_recording_url": "",
+        "test_cases": {
+          "positive": [
+            { "description": "Simple 3D part with a link", "prompt": "Use MCAD. Model a steel plate 100 × 60 × 12 mm with a 20 mm through hole in the centre and give me the link.", "tools_triggered": "start, hledat, kontrola_zapisu, otevrit", "expected_behavior": "Returns a https://www.mnastrojarna.cz/en/cad#m=… link with a QR code and says the model is computed after opening it. Does not claim the part is finished." },
+            { "description": "2D drawing", "prompt": "Use MCAD to draw a 2D rectangle 120 × 80 mm with a 20 mm circle in the centre and two dimensions.", "tools_triggered": "start, kontrola_zapisu, otevrit", "expected_behavior": "The syntax check really executes the 2D commands with 0 errors; the link opens the 2D drawing." },
+            { "description": "Syntax search", "prompt": "What is the exact MCAD command for an M8 threaded hole?", "tools_triggered": "hledat", "expected_behavior": "Quotes the command from the MCAD help. Creates no link." },
+            { "description": "Result after opening the link", "prompt": "I have opened the MCAD link, what is the result?", "tools_triggered": "stav", "expected_behavior": "Reads the log from the browser: number of successful commands, warnings and errors. If the link has not been opened yet, says so." },
+            { "description": "Wrong script is refused", "prompt": "Check this MCAD script: box 100 60 12, then hol 9 through", "tools_triggered": "kontrola_zapisu", "expected_behavior": "Reports the misspelled command on line 2 with a suggestion and issues no link until it is fixed." }
+          ],
+          "negative": [
+            { "description": "General CAD question", "prompt": "What is the difference between parametric and direct modelling?" },
+            { "description": "Another CAD program", "prompt": "Write a FreeCAD macro that creates a cube." },
+            { "description": "Picture instead of a model", "prompt": "Generate a photorealistic picture of a gearbox." }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "First version: rules and guide, help search, exact syntax check, link that opens and computes the script in MCAD, result read-back, QR code, problem reports.",
+        "translations": {
+          "cs-CZ": {
+            "subtitle": "3D díly a výkresy z chatu",
+            "description": "Popište strojní díl a dostanete ho v MCADu, bezplatném webovém CADu české nástrojárny Mnástrojárna.\n\nChatGPT najde přesné příkazy, napíše skript a zkontroluje ho stejným parserem jako MCAD. Dostanete odkaz a QR kód. Otevřete ho na počítači nebo v telefonu, bez instalace a přihlášení: MCAD díl spočítá ve vašem prohlížeči a ukáže 3D model, výkresy a protokol. Díl pak můžete upravit a uložit jako STEP, PDF, DXF nebo vlastní soubor.\n\nPo otevření odkazu si ChatGPT přečte protokol a opraví skript, když se něco nepovedlo.\n\nCo neumí: ChatGPT sám geometrii nepočítá a díl nepotvrzuje jako hotový. Rozměry a tolerance musí před výrobou zkontrolovat člověk. Server MCADu skript při kontrole přečte a uloží jen zašifrovanou kopii. Odkaz přestane platit po 10 dnech; do té doby obsah vidí každý, kdo ho má, proto do něj nedávejte důvěrné údaje."
+          },
+          "de-DE": {
+            "subtitle": "3D-Teile und Zeichnungen",
+            "description": "Beschreiben Sie ein mechanisches Teil und erhalten Sie es in MCAD, dem kostenlosen Web-CAD der tschechischen Werkstatt Mnástrojárna.\n\nChatGPT sucht die genauen Befehle, schreibt das Skript und prüft es mit demselben Parser wie MCAD. Sie erhalten einen Link und einen QR-Code. Öffnen Sie ihn am Computer oder Telefon, ohne Installation und Anmeldung: MCAD berechnet das Teil im Browser und zeigt 3D-Modell, Zeichnungen und Protokoll. Danach können Sie es ändern und als STEP, PDF, DXF oder eigene Datei speichern.\n\nWas es nicht tut: ChatGPT berechnet die Geometrie nicht selbst und bestätigt kein Teil als fertig. Maße und Toleranzen prüft vor der Fertigung ein Mensch. Der MCAD-Server liest das Skript bei der Prüfung und speichert nur eine verschlüsselte Kopie. Der Link gilt nach 10 Tagen nicht mehr; bis dahin sieht jeder den Inhalt, der ihn hat, daher keine vertraulichen Angaben eintragen."
+          }
+        }
+      }
+    }
+  }
+}

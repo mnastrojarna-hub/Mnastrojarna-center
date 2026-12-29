@@ -1,6 +1,6 @@
 /**
  * Hlídání stavby velkého dílu v GUI (vlna 25, kolo 2 – A06): průběh jádra (prvek k z n, fáze) se zapisuje do záznamu výpočtu
- * stavby (`computeRuns` – `window.mncad.computes()` ukáže aktivní prvek, fázi, revizi vstupu, čas a čas od posledního průběhu);
+ * stavby (`computeRuns` – `window.mcad.computes()` ukáže aktivní prvek, fázi, revizi vstupu, čas a čas od posledního průběhu);
  * ukazatel výpočtu (compute-chip.tsx) z `buildWatch.state()` ukáže revizi a „bez průběhu N s“, když prvek dlouho nehlásí krok.
  * Pád jádra během stavby zanechá ZÁZNAM: u kterého prvku, v jaké fázi, nad jakou revizí a po jaké době – do poznámky výpočtu
  * a do automatického hlášení pádu (gui-auto-report-browser.ts `guiBuildFailed` si ho vezme `takeCrash`).

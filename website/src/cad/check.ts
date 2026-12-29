@@ -8,6 +8,9 @@
  */
 import { tr } from "./i18n";
 import * as r from "replicad";
+import { splineMass } from "./w28motor/spline-mass";
+import { exactSpan, validByFaces } from "./w26pohyb/exact-progress";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type Shape = r.Shape3D;
 type OC = {
@@ -90,7 +93,8 @@ export function solidComposition(shape: r.AnyShape): SolidComposition {
   const closed = (s: unknown) => {
     try {
       return o.BRep_Tool.IsClosed(s);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "check.closed");
       return false; // bez informace o uzavřenosti
     }
   };
@@ -122,8 +126,9 @@ export function solidsVolume(shape: r.AnyShape): number {
     for (; ex.More(); ex.Next()) {
       const gp = new o.GProp_GProps();
       try {
-        o.BRepGProp.VolumeProperties(ex.Current(), gp, false, false, false);
-        v += Math.abs(gp.Mass());
+        const fine = splineMass({ wrapped: ex.Current() });
+        if (!fine) o.BRepGProp.VolumeProperties(ex.Current(), gp, false, false, false);
+        v += Math.abs(fine ? fine.volume : gp.Mass());
       } finally {
         gp.delete();
       }
@@ -145,7 +150,8 @@ export function isValidShape(shape: r.AnyShape, exact = false): boolean {
   try {
     a = exact ? new o.BRepCheck_Analyzer(shape.wrapped, true, false, true) : new o.BRepCheck_Analyzer(shape.wrapped, true);
     return a.IsValid();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "check.isValidShape");
     return false;
   } finally {
     a?.delete();
@@ -183,6 +189,9 @@ export function exactCheck(shape: r.AnyShape): ExactCheck {
   let faces = 0;
   let badFaces = 0;
   try {
+    const count = countSub(shape, "FACE");
+    // vlna 26 N20-08: velké těleso po plochách s průběhem (stejný verdikt); vada = kontrola celku níže
+    if (validByFaces(shape, count)) return { valid: true, faces: count, badFaces: 0, ms: Date.now() - t0 };
     a = new o.BRepCheck_Analyzer(shape.wrapped, true, false, true);
     const valid = a.IsValid();
     const ex = new o.TopExp_Explorer();
@@ -202,7 +211,8 @@ export function exactCheck(shape: r.AnyShape): ExactCheck {
     try {
       const sh = shape as unknown as { faces: { wrapped: unknown }[]; edges: { wrapped: unknown }[] };
       ids = { badFaceIds: badIds(a, sh.faces), badEdgeIds: badIds(a, sh.edges) };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "check.exactCheck");
       /* bez čísel – počet stačí */
     }
     return { valid, faces, badFaces: Math.max(1, badFaces), ms: Date.now() - t0, ...ids };
@@ -234,6 +244,7 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
   let skipped = 0;
   let skippedFaces = 0;
   let anyBad = false;
+  const good: unknown[] = [];
   const badF: Subshape[] = [];
   const badE: Subshape[] = [];
   const keepBad = (subs: Subshape[], ids: number[], bad: Subshape[]) => {
@@ -251,9 +262,11 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
       subs.forEach((s) => s.delete());
     }
   };
+  const all = countSub(shape, "FACE");
   try {
     for (const s of list) {
       const n = countSub(s, "FACE");
+      exactSpan(faces, all);
       faces += n;
       if (n > perSolid) {
         skipped++;
@@ -261,8 +274,14 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
         continue;
       }
       checked++;
+      // vlna 27 (MG27-02): opakovaný díl (tatáž geometrie, jen jiná poloha – výskyty v sestavě i v souboru STEP) stačí ověřit jednou
+      const w = s.wrapped as unknown as { IsPartner(x: unknown): boolean };
+      if (good.some((g) => w.IsPartner(g))) continue;
       const x = exactCheck(s);
-      if (x.valid) continue;
+      if (x.valid) {
+        good.push(s.wrapped);
+        continue;
+      }
       anyBad = true;
       badFaces += x.badFaces;
       const ss = s as unknown as IndexedShape;
@@ -272,7 +291,8 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
     let ids: { badFaceIds?: number[]; badEdgeIds?: number[] } = {};
     try {
       if (anyBad) ids = { badFaceIds: globalIds(sh.faces, badF), badEdgeIds: globalIds(sh.edges, badE) };
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "check.exactCheckBySolid");
       /* bez čísel */
     }
     return { valid: anyBad ? false : skipped ? null : true, faces, badFaces, ms: Date.now() - t0, checked, skipped, skippedFaces, ...ids };
@@ -306,7 +326,8 @@ export function tryFixShape(shape: Shape): Shape | null {
     const out = fixed.length === 1 ? fixed[0] : r.makeCompound(fixed);
     if (!r.isShape3D(out) || !isValidShape(out)) return null;
     return out;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "check.tryFixShape");
     return null;
   }
 }
@@ -318,7 +339,7 @@ export function signatureOf(shape: Shape | null): ShapeSignature | null {
   if (!shape) return null;
   let volume = 0;
   try {
-    volume = r.measureVolume(shape);
+    volume = r.measureVolume(shape); // jen srovnání před / po operaci – musí být rychlé
   } catch {
     volume = NaN;
   }

@@ -7,9 +7,11 @@
  *  – zvolit z nabídky pravého tlačítka / tlačítka ⋯ (střed hrany, střed kružnice, mezi dvěma body, průsečík…).
  * Výběr v 3D směruje aplikace přes `RefPickContext`.
  */
+import { numList } from "@/cad/w26gui/num-list";
 import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { askNumber } from "./ask-dialog";
 import { tr } from "@/cad/i18n";
+import { parseCoords } from "@/cad/w26pohyb/decimal-text";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { cad } from "@/cad/client";
 import {
@@ -38,6 +40,8 @@ import type { Axis, CadDoc, Feature, PlaneName, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { PickList } from "./pick-list";
 import { ContextMenu, type RMenuEntry } from "./ribbon";
+import { ExtentTiles } from "./w27okna/parts";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 export type Want = "point" | "vertex" | "edge" | "face" | "plane" | "axis" | "any";
 
@@ -52,6 +56,9 @@ export const RefPickContext = createContext<{
   lastPoint: Vec3 | null;
   /** počty entit aktuálního tělesa (pro „Vybrat ze seznamu…“) */
   counts?: { faces: number; edges: number; vertices: number };
+  /** telefon: formulář sbalený na proužek, aby šlo klepat do modelu – text proužku (počet vybraných); null = formulář otevřený */
+  peek?: string | null;
+  setPeek?: (text: string | null) => void;
 } | null>(null);
 
 let seq = 0;
@@ -61,15 +68,19 @@ const WANT_LABEL: Record<Want, string> = { point: "bod", vertex: "vrchol", edge:
 
 const fieldCls = "flex min-h-[32px] w-full items-center gap-1 rounded-lg border px-2 py-1 text-[12.5px]";
 
-function parseXyz(text: string, last: Vec3 | null): Vec3 | null {
+function parseXyz(text: string, last: Vec3 | null): Vec3 | string {
   let t = text.trim();
   let rel = false;
   if (t.startsWith("@")) {
     rel = true;
     t = t.slice(1);
   }
-  const parts = t.split(/[;,\s]+/).filter(Boolean).map((x) => Number(x.replace(",", ".")));
-  if (parts.length < 2 || parts.some((v) => !Number.isFinite(v))) return null;
+  const hint = tr("Zadejte X; Y; Z (např. 10; 20; 0 nebo @5; 0; 0)");
+  if (!t.trim()) return hint;
+  const c = parseCoords(t); // AU26-15: „10,5 20 0“ je 10,5 · 20 · 0 (dřív čtyři čísla)
+  if (!c.ok) return `${c.error} · ${hint}`;
+  const parts = c.v;
+  if (parts.length < 2 || parts.length > 3) return hint;
   const p: Vec3 = [parts[0], parts[1], parts[2] ?? 0];
   if (rel && last) return [last[0] + p[0], last[1] + p[1], last[2] + p[2]];
   return p;
@@ -115,7 +126,7 @@ export function RefField({ label, value, onChange, want = "point", allowXyz = wa
           else if (r.geo?.point) setInfo(`${r.geo.kindLabel ?? ""} ${r.geo.point.map((v) => String(Math.round(v * 100) / 100).replace(".", ",")).join("; ")}`.trim());
           else setInfo(null);
         },
-        () => undefined,
+        (bug0) => quiet(bug0, "ref-field.t", undefined),
       );
     }, 180);
     return () => {
@@ -172,10 +183,7 @@ export function RefField({ label, value, onChange, want = "point", allowXyz = wa
   };
   const commitText = () => {
     const p = parseXyz(text, ctx?.lastPoint ?? null);
-    if (!p) {
-      setErr(tr("Zadejte X; Y; Z (např. 10; 20; 0 nebo @5; 0; 0)"));
-      return;
-    }
+    if (typeof p === "string") return setErr(p);
     setErr(null);
     setTyping(false);
     onChange({ kind: "xyz", p });
@@ -185,13 +193,13 @@ export function RefField({ label, value, onChange, want = "point", allowXyz = wa
     if (r) onChange(r);
   };
   const entries: RMenuEntry[] = [
-    ...(want === "point" || want === "any" || want === "vertex" ? POINT_OPTIONS.filter((o) => want !== "vertex" || ["vertex", "edgeMid", "edgeStart", "edgeEnd", "center", "faceCenter", "percent", "mid", "between", "offset", "project", "intersect", "origin", "xyz"].includes(o.id)).map((o) => ({ id: o.id, label: o.label, icon: o.picks[0]?.want === "edge" ? "edge" : o.picks[0]?.want === "face" ? "face" : "point", hint: o.hint, onClick: () => runOption(o) })) : []),
-    ...(want === "face" || want === "plane" ? [{ id: "face", label: tr("Vybrat plochu klikem"), icon: "face", onClick: pickPlain }] : []),
-    ...(want === "edge" || want === "axis" ? [{ id: "edge", label: tr("Vybrat hranu klikem"), icon: "edge", onClick: pickPlain }] : []),
-    { id: "list", label: tr("Vybrat ze seznamu…"), icon: "table", hint: tr("seznam ploch / hran / vrcholů s filtrem a hledáním"), onClick: () => setList(true) },
+    ...(want === "point" || want === "any" || want === "vertex" ? POINT_OPTIONS.filter((o) => want !== "vertex" || ["vertex", "edgeMid", "edgeStart", "edgeEnd", "center", "faceCenter", "percent", "mid", "between", "offset", "project", "intersect", "origin", "xyz"].includes(o.id)).map((o) => ({ id: o.id, label: o.label, icon: `pt-${o.id}`, hint: o.hint, onClick: () => runOption(o) })) : []),
+    ...(want === "face" || want === "plane" ? [{ id: "face", label: tr("Vybrat plochu klikem"), icon: "pick-face", onClick: pickPlain }] : []),
+    ...(want === "edge" || want === "axis" ? [{ id: "edge", label: tr("Vybrat hranu klikem"), icon: "pick-edge", onClick: pickPlain }] : []),
+    { id: "list", label: tr("Vybrat ze seznamu…"), icon: "pick-list", hint: tr("seznam ploch / hran / vrcholů s filtrem a hledáním"), onClick: () => setList(true) },
     { divider: true },
-    { id: "sel", label: tr("Použít aktuální výběr"), icon: "select", disabled: !ctx?.selectionRefs.length, onClick: useSelection },
-    { id: "clear", label: tr("Vymazat"), icon: "delete", onClick: () => onChange({ kind: want === "face" || want === "plane" ? "face" : want === "edge" || want === "axis" ? "edge" : "vertex", index: -1 }) },
+    { id: "sel", label: tr("Použít aktuální výběr"), icon: "pick-current", disabled: !ctx?.selectionRefs.length, onClick: useSelection },
+    { id: "clear", label: tr("Vymazat"), icon: "clear", onClick: () => onChange({ kind: want === "face" || want === "plane" ? "face" : want === "edge" || want === "axis" ? "edge" : "vertex", index: -1 }) },
   ];
 
   return (
@@ -315,17 +323,19 @@ export function ExtentField({ label, value, onChange, kinds, defaultDistance = 2
     onChange(next.kind === "toFace" && lastOffset.current !== undefined && next.offset === undefined ? { ...next, offset: lastOffset.current } : next);
   };
   return (
-    <div className="space-y-2 rounded-lg border border-ink-700/10 bg-steel-50/60 p-2">
-      <label className="block">
+    <div className="space-y-2" data-extent={cur.v}>
+      <div>
         <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</span>
-        <select className={selectCls} value={cur.v} onChange={(e) => switchTo(e.target.value as ExtentKind)} title={cur.hint}>
-          {list.map((k) => (
-            <option key={k.v} value={k.v} title={k.hint}>
-              {k.l}
-            </option>
-          ))}
-        </select>
-      </label>
+        <ExtentTiles list={list} value={cur.v} onChange={switchTo}>
+          <select value={cur.v} aria-label={label} onChange={(e) => switchTo(e.target.value as ExtentKind)}>
+            {list.map((k) => (
+              <option key={k.v} value={k.v} title={k.hint}>
+                {k.l}
+              </option>
+            ))}
+          </select>
+        </ExtentTiles>
+      </div>
       {(value.kind === "blind" || value.kind === "midPlane") && <NumIn label={value.kind === "midPlane" ? tr("Celková délka") : tr("Vzdálenost")} value={value.d} min={0.001} onChange={(d) => onChange({ ...value, d })} />}
       {value.kind === "toVertex" && <RefField label={tr("Vrchol / bod")} value={value.ref} want="point" onChange={(ref) => onChange({ ...value, ref })} />}
       {value.kind === "toFace" && (
@@ -340,7 +350,6 @@ export function ExtentField({ label, value, onChange, kinds, defaultDistance = 2
           <NumIn label={tr("Odsazení")} value={value.d} onChange={(d) => onChange({ ...value, d })} />
         </>
       )}
-      <p className="text-[11px] text-ink-700/45">{cur.hint}</p>
     </div>
   );
 }
@@ -737,7 +746,7 @@ export function RefListField({ label, value, onChange, want = "point" }: { label
   const [err, setErr] = useState<string | null>(null);
   const commitNew = () => {
     const p = parseXyz(text, ctx?.lastPoint ?? null);
-    if (!p) return setErr(tr("Zadejte X; Y; Z (např. 10; 20; 0 nebo @5; 0; 0)"));
+    if (typeof p === "string") return setErr(p);
     setErr(null);
     setTyping(false);
     setText("");

@@ -13,7 +13,7 @@
 //  5. Upravit zákazníka: „Doplnit z dokladu" je sbalené a doplní jen prázdná pole (název zůstane);
 //  6. 390 px: panel v dialogu bez vodorovného přetékání.
 //   E2E_BASE_URL=http://localhost:3100 [PARTY_SHOTS=<adresář>] node tools/e2e/tests/36-party-from-document.mjs
-// Data: firmy s IČO 25037684 (fixture ARES) / e-maily @strojmetal-e2e.test — na začátku i na konci se uklidí.
+// Data: firmy s IČO 99100584 (fixture ARES) / e-maily @fiktometal-e2e.test — na začátku i na konci se uklidí.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -22,9 +22,9 @@ import { lit, userIds, eventually, waitHydrated } from "../lib-quotes-docs-flow.
 
 const browser = await launch();
 const errors = [];
-const ICO = "25037684";
-const ARES_NAME = "Strojmetal Aluminium Forging a.s.";
-const DOM = "strojmetal-e2e.test";
+const ICO = "99100584";
+const ARES_NAME = "Fiktometal Aluminium Forging a.s.";
+const DOM = "fiktometal-e2e.test";
 const ID = userIds();
 const SHOTS = process.env.PARTY_SHOTS || null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -125,13 +125,13 @@ await T("Nový zákazník → Nahrát screenshot e-mailu → AI + ARES vyplní f
   expect((await val(dlg, "cust-name")) === ARES_NAME, `název z ARES (${await val(dlg, "cust-name")})`);
   expect((await val(dlg, "cust-ico")) === ICO, "IČO");
   expect((await val(dlg, "cust-dic")) === `CZ${ICO}`, `DIČ z ARES (${await val(dlg, "cust-dic")})`);
-  expect((await val(dlg, "cust-street")) === "Ringhofferova 66", "ulice");
-  expect((await val(dlg, "cust-city")) === "Kamenice", "město");
-  expect((await val(dlg, "cust-zip")) === "251 68", "PSČ");
+  expect((await val(dlg, "cust-street")) === "Smyšlená 66", "ulice");
+  expect((await val(dlg, "cust-city")) === "Kocourkov", "město");
+  expect((await val(dlg, "cust-zip")) === "999 01", "PSČ");
   expect((await dlg.locator("#cust-name").getAttribute("data-filled")) === "ares", "název zvýrazněný jako ARES");
   // z dokladu
   expect((await val(dlg, "cust-email")) === `info@${DOM}`, `e-mail firmy (${await val(dlg, "cust-email")})`);
-  expect((await val(dlg, "cust-phone")) === "+420 323 600 100", "telefon");
+  expect((await val(dlg, "cust-phone")) === "+420 343 600 100", "telefon");
   expect((await val(dlg, "cust-website")) === `www.${DOM}`, "web");
   expect((await val(dlg, "cust-paymentTermsDays")) === "45", "splatnost");
   expect((await val(dlg, "cust-supplierNumberAtCustomer")) === "D-4711", "naše číslo dodavatele");
@@ -152,7 +152,7 @@ await T("Nový zákazník → Nahrát screenshot e-mailu → AI + ARES vyplní f
   const row = sql(`select name || '|' || ico || '|' || dic || '|' || street || '|' || city || '|' || zip || '|' || email || '|' || payment_terms_days || '|' || supplier_number_at_customer
     from customers where ico = ${lit(ICO)}`).split("\n").filter(Boolean);
   expect(row.length === 1, `právě jeden zákazník (${row.length})`);
-  expect(row[0] === `${ARES_NAME}|${ICO}|CZ${ICO}|Ringhofferova 66|Kamenice|251 68|info@${DOM}|45|D-4711`, `řádek zákazníka (${row[0]})`);
+  expect(row[0] === `${ARES_NAME}|${ICO}|CZ${ICO}|Smyšlená 66|Kocourkov|999 01|info@${DOM}|45|D-4711`, `řádek zákazníka (${row[0]})`);
   const cid = sql(`select id from customers where ico = ${lit(ICO)}`);
   expect(page.url().endsWith(cid), "otevřela se karta nového zákazníka");
   const contacts = sql(`select name || '|' || coalesce(position,'') || '|' || email || '|' || is_primary from customer_contacts where customer_id = ${lit(cid)} order by name`);
@@ -177,11 +177,11 @@ await T("Obchodník: napíše jen IČO → ARES doplní název, DIČ, adresu + u
   // bez názvu se ARES zeptá sám
   await eventually(async () => expect((await val(dlg, "cust-name")) === ARES_NAME, `název z ARES (${await val(dlg, "cust-name")})`));
   expect((await val(dlg, "cust-dic")) === `CZ${ICO}`, "DIČ");
-  expect((await val(dlg, "cust-street")) === "Ringhofferova 66", "ulice");
+  expect((await val(dlg, "cust-street")) === "Smyšlená 66", "ulice");
   expect(/Doplněno z ARES/.test(await dlg.getByTestId("ares-note").innerText()), "poznámka u IČO");
   const dup = dlg.getByTestId("party-duplicate");
   await dup.waitFor({ timeout: 10_000 });
-  expect(/už v adresáři je.*Strojmetal Aluminium Forging/.test(norm(await dup.innerText())), `upozornění na duplicitu (${norm(await dup.innerText())})`);
+  expect(/už v adresáři je.*Fiktometal Aluminium Forging/.test(norm(await dup.innerText())), `upozornění na duplicitu (${norm(await dup.innerText())})`);
   await snap(page, "2-ico-ares");
   await dlg.getByRole("button", { name: "Založit zákazníka" }).click();
   const err = dlg.getByTestId("customer-dialog-error");
@@ -197,7 +197,7 @@ await T("Vložit text (podpis z e-mailu) → vyplní stejně; upozornění na ex
   page.on("dialog", (d) => d.accept());
   const dlg = await openNewCustomer(page);
   await dlg.getByTestId("party-autofill-text-btn").click();
-  await dlg.getByTestId("party-autofill-text").fill(`Jana Nákupčí\nnákupčí\nStrojmetal Aluminium Forging a.s., IČ ${ICO}\njana.nakupci@${DOM}`);
+  await dlg.getByTestId("party-autofill-text").fill(`Jana Nákupčí\nnákupčí\nFiktometal Aluminium Forging a.s., IČ ${ICO}\njana.nakupci@${DOM}`);
   await dlg.getByTestId("party-autofill-text-submit").click();
   const sum = await waitDone(dlg);
   expect(/název/.test(sum), `souhrn (${sum})`);
@@ -233,7 +233,7 @@ await T("Nový dodavatel → Nahrát .eml bez IČO → výběr z ARES → IČO, 
   await eventually(async () => expect((await val(dlg, "sup-ico")) === ICO, `IČO z ARES (${await val(dlg, "sup-ico")})`));
   expect((await val(dlg, "sup-name")) === ARES_NAME, "název");
   expect((await val(dlg, "sup-dic")) === `CZ${ICO}`, "DIČ");
-  expect((await val(dlg, "sup-address")) === "Ringhofferova 66, 251 68 Kamenice", `adresa (${await val(dlg, "sup-address")})`);
+  expect((await val(dlg, "sup-address")) === "Smyšlená 66, 999 01 Kocourkov", `adresa (${await val(dlg, "sup-address")})`);
   expect((await val(dlg, "sup-email")) === `kooperace@${DOM}`, "e-mail");
   expect((await dlg.getByTestId("party-autofill-ares").getAttribute("data-status")) === "picked", "vybraná firma");
   const tags = norm(await dlg.innerText());
@@ -245,7 +245,7 @@ await T("Nový dodavatel → Nahrát .eml bez IČO → výběr z ARES → IČO, 
   const sid = sql(`select id from suppliers where ico = ${lit(ICO)}`);
   const row = sql(`select name || '|' || dic || '|' || address || '|' || email || '|' || array_to_string(technologies, ',') || '|' || array_to_string(materials, ',') || '|' || array_to_string(certifications, ',')
     from suppliers where id = ${lit(sid)}`);
-  expect(row === `${ARES_NAME}|CZ${ICO}|Ringhofferova 66, 251 68 Kamenice|kooperace@${DOM}|kalení,kování|hliník|ISO 9001`, `řádek dodavatele (${row})`);
+  expect(row === `${ARES_NAME}|CZ${ICO}|Smyšlená 66, 999 01 Kocourkov|kooperace@${DOM}|kalení,kování|hliník|ISO 9001`, `řádek dodavatele (${row})`);
   const contact = sql(`select name || '|' || email from supplier_contacts where supplier_id = ${lit(sid)}`);
   expect(contact === `Karel Kalič|karel@${DOM}`, `kontakt dodavatele (${contact})`);
   const roles = sql(`select role || ':' || coalesce(email, '') from party_role_emails where supplier_id = ${lit(sid)}`);
@@ -256,7 +256,7 @@ await T("Nový dodavatel → Nahrát .eml bez IČO → výběr z ARES → IČO, 
 // ═════════════ 5. Úprava: jen prázdná pole ═════════════
 await T("Upravit zákazníka: „Doplnit z dokladu“ sbalené, doplní jen prázdná pole — název z adresáře zůstane", async (context) => {
   const cid = sql(`select id from customers where ico = ${lit(ICO)}`);
-  sql(`update customers set name = 'Strojmetal (náš název)', phone = null where id = ${lit(cid)}`);
+  sql(`update customers set name = 'Fiktometal (náš název)', phone = null where id = ${lit(cid)}`);
   const page = await context.newPage();
   await login(page, USERS.admin);
   page.on("dialog", (d) => d.accept());
@@ -269,11 +269,11 @@ await T("Upravit zákazníka: „Doplnit z dokladu“ sbalené, doplní jen prá
   expect(!(await dlg.getByTestId("party-autofill").count()), "u úpravy panel sbalený");
   await dlg.getByTestId("party-autofill-expand").click();
   await dlg.getByTestId("party-autofill-text-btn").click();
-  await dlg.getByTestId("party-autofill-text").fill(`Strojmetal, IČ ${ICO}, tel. +420 323 600 100`);
+  await dlg.getByTestId("party-autofill-text").fill(`Fiktometal, IČ ${ICO}, tel. +420 343 600 100`);
   await dlg.getByTestId("party-autofill-text-submit").click();
   const sum = await waitDone(dlg);
-  expect((await val(dlg, "cust-name")) === "Strojmetal (náš název)", "název nepřepsán");
-  expect((await val(dlg, "cust-phone")) === "+420 323 600 100", "prázdný telefon doplněn");
+  expect((await val(dlg, "cust-name")) === "Fiktometal (náš název)", "název nepřepsán");
+  expect((await val(dlg, "cust-phone")) === "+420 343 600 100", "prázdný telefon doplněn");
   expect(/telefon/.test(sum) && !/název/.test(sum), `souhrn jen doplněných polí (${sum})`);
   expect(!(await dlg.getByTestId("party-duplicate").count()), "sám sebe za duplicitu nepovažuje");
   expect(!(await dlg.getByLabel("2. kontakt — jméno").count()), "Jana se nezdvojila");

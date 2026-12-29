@@ -73,6 +73,19 @@ export function flangeGeometry(data: Record<string, unknown>, p: SheetParams, he
   return { angle: 180, R: data.kind === "closed" ? Math.max(0.05, 0.1 * p.t) : bendRadius(data, p), length: num(data.length, dflt.length) };
 }
 
+/**
+ * Úleva ohybu z dat prvku: šířka (výchozí t) a hloubka za začátek ohybu (0 = automaticky tloušťka plechu); null = bez úlevy.
+ * Platí pro obě polohy materiálu (Ohyb vně i Materiál uvnitř); lem úlevu nemá.
+ */
+export function flangeRelief(d: Record<string, unknown>, t: number): { rw: number; rd: number } | null {
+  if (!d.relief || d.relief === "none") return null;
+  const rw = num(d.reliefWidth, t);
+  const rd = num(d.reliefDepth, 0);
+  if (!(rw > 0)) throw new Error(tr("Šířka úlevy musí být kladná."));
+  if (rd < 0) throw new Error(tr("Hloubka úlevy nesmí být záporná (0 = tloušťka plechu)."));
+  return { rw, rd: rd > 0 ? rd : t };
+}
+
 export function baseFeatureIndex(doc: CadDoc, before = doc.features.length): number {
   for (let i = 0; i < Math.min(before, doc.features.length); i++) if (!doc.features[i].suppressed && isSheet(doc.features[i], "sheet.base")) return i;
   return -1;
@@ -84,7 +97,17 @@ type Affine2 = { o: Vec2; x: Vec2; y: Vec2 };
 type Frame3 = { O: Vec3; X: Vec3; Y: Vec3; N: Vec3 };
 type Region = { a: Vec2; w: Vec2; min?: number; max?: number };
 /** `outline` = obrys panelu v rozvinu (pro křížový zlom) */
-type Panel = { id: string; frame: Frame3; toFlat: Affine2; regions: Region[]; outline?: Vec2[] };
+type Panel = { id: string; frame: Frame3; toFlat: Affine2; regions: Region[]; outline?: Vec2[]; /** celá část rozvinu, ze které panel je (obrys základny, obdélník příruby) */ dom: Seg[]; /** poloroviny, které z ní panel vymezují (ohyby podle čáry) */ clips: Region[] };
+export type FlatPanel = Panel;
+/** Ohyb v prostoru i v rozvinu: střed `C`, osa `u`, směr ven `w`, k vnitřku ohybu `n`; `a` = bod rozvinu pro C, `u2` / `w2` směry v rozvinu. */
+export type FlatZone = { C: Vec3; u: Vec3; w: Vec3; n: Vec3; R: number; angle: number; ba: number; from: number; to: number; a: Vec2; u2: Vec2; w2: Vec2; /** panely po obou stranách */ panels: string[] };
+/** Co z plechu odebral prvek, který rozvin sám nezná (díra, vysunutí ubrat, pole…) – počítá jádro z těles (sheetmetal-flat-kernel.ts). Co rozvinout nejde, skončí chybou. */
+export type FlatCutter = ((a: { index: number; f: Feature; baseIndex: number; panels: FlatPanel[]; zones: FlatZone[]; outer: Seg[]; holes: Seg[][]; t: number; k: number }) => Promise<{ outer: Seg[]; holes: Seg[][]; warnings: string[] }>) & {
+  /** odečte smyčky z obrysu rozvinu (úlevy ohybu); null = nezbyl by jeden souvislý plech */
+  subtract?: (outer: Seg[], holes: Seg[][], loops: Seg[][]) => { outer: Seg[]; holes: Seg[][] } | null;
+  /** o kolik mm³ prvek `index` změnil objem plechu v modelu (kontrola, že rozvin odpovídá) */
+  volumeStep?: (index: number, baseIndex: number) => Promise<number>;
+};
 
 export type FlatBend = { n: number; feature: string; a: Vec2; b: Vec2; a2: Vec2; b2: Vec2; angle: number; radius: number; ba: number; dir: "up" | "down" };
 export type FlatLayout = {
@@ -185,7 +208,7 @@ function lineEntity(entities: SketchEntity[]): [Vec2, Vec2] {
 
 // ---------------- výpočet rozvinu ----------------
 
-type Ctx = { doc: CadDoc; outer: Seg[]; holes: Seg[][]; bends: FlatBend[]; panels: Panel[]; warnings: string[]; t: number; tol: number; forms: FlatForm[] };
+type Ctx = { doc: CadDoc; outer: Seg[]; holes: Seg[][]; bends: FlatBend[]; panels: Panel[]; zones: FlatZone[]; warnings: string[]; t: number; tol: number; forms: FlatForm[] };
 
 function findPanel(ctx: Ctx, pts: Vec3[], within = false, tolN = ctx.tol): { panel: Panel; onTop: boolean } | null {
   for (let i = ctx.panels.length - 1; i >= 0; i--) {
@@ -362,6 +385,59 @@ function addCut(ctx: Ctx, hole: Seg[], name: string) {
   ctx.holes.push(hole);
 }
 
+const polySegs = (p: Vec2[]): Seg[] => p.map((a, i) => ({ kind: "line", a, b: p[(i + 1) % p.length] }));
+
+/** přesná plocha smyčky: mnohoúhelník z konců úseků + kruhové úseče oblouků */
+function loopArea(l: Seg[]): number {
+  let a = polygonArea(l.map((s) => s.a));
+  for (const s of l) {
+    const c = s.kind === "arc" ? circleFrom3(s.a, s.m, s.b) : null;
+    if (!c || s.kind !== "arc") continue;
+    const ang = (p: Vec2) => Math.atan2(p[1] - c.c[1], p[0] - c.c[0]);
+    const ccw = (s.m[0] - s.a[0]) * (s.b[1] - s.a[1]) - (s.m[1] - s.a[1]) * (s.b[0] - s.a[0]) > 0;
+    const sw = ((((ccw ? 1 : -1) * (ang(s.b) - ang(s.a))) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    a += ((ccw ? 1 : -1) * c.r * c.r * (sw - Math.sin(sw))) / 2;
+  }
+  return Math.abs(a);
+}
+
+/** Obrys, ve kterém rovné úseky zůstanou rozdělené v zadaných bodech (odečtení v jádře je spojí). */
+function splitAt(outer: Seg[], pts: Vec2[]): Seg[] {
+  return outer.flatMap((s) => {
+    if (s.kind !== "line") return [s];
+    const L = d2(s.a, s.b);
+    const u = unit2([s.b[0] - s.a[0], s.b[1] - s.a[1]]);
+    const at = pts
+      .map((p) => ({ p, x: (p[0] - s.a[0]) * u[0] + (p[1] - s.a[1]) * u[1], y: (p[0] - s.a[0]) * u[1] - (p[1] - s.a[1]) * u[0] }))
+      .filter((q) => Math.abs(q.y) < 1e-5 && q.x > 1e-4 && q.x < L - 1e-4)
+      .sort((a, b) => a.x - b.x);
+    const res: Seg[] = [];
+    let a = s.a;
+    for (const q of at) {
+      if (d2(a, q.p) < 1e-4) continue;
+      res.push({ kind: "line", a, b: q.p });
+      a = q.p;
+    }
+    return [...res, { kind: "line", a, b: s.b }];
+  });
+}
+
+/** Zářezy úlevy ohybu v rozvinu: na obou koncích začátku ohybu A–B dovnitř plechu (proti `w`), oválná s půlkruhem navíc. */
+function reliefLoops(A: Vec2, B: Vec2, w: Vec2, { rw, rd }: { rw: number; rd: number }, round: boolean): Seg[][] {
+  const L = d2(A, B);
+  const u = unit2([B[0] - A[0], B[1] - A[1]]);
+  const at = (s: number, d: number): Vec2 => [A[0] + u[0] * s - w[0] * d, A[1] + u[1] * s - w[1] * d];
+  return [0, L - rw].map((s) => {
+    const [a, b, c, d] = [at(s, 0), at(s + rw, 0), at(s + rw, rd), at(s, rd)];
+    return [
+      { kind: "line", a, b },
+      { kind: "line", a: b, b: c },
+      round ? { kind: "arc", a: c, m: at(s + rw / 2, rd + rw / 2), b: d } : { kind: "line", a: c, b: d },
+      { kind: "line", a: d, b: a },
+    ];
+  });
+}
+
 /** Najde v obrysu rovný segment s danými koncovými body (v libovolném pořadí). */
 function findSegment(outer: Seg[], a: Vec2, b: Vec2, tol: number): { index: number; reversed: boolean } | null {
   for (let i = 0; i < outer.length; i++) {
@@ -416,6 +492,8 @@ function clipHalf(poly: Vec2[], a: Vec2, w: Vec2, k: number, side: 1 | -1): Vec2
  * Rozvin plechu z historie prvků (do indexu `upTo` výlučně). `resolve` dodá hranu (koncové body ve světě)
  * pro ohyb z hrany / lem – v jádře ze stavby tělesa, v UI z uložené geometrie.
  */
+/** Prvky bez vlivu na těleso (skica, pomocné roviny, osy, body) */
+const NO_SHAPE: ReadonlySet<string> = new Set(["sketch", "datum", "datumAxis", "datumPoint", "csys"]);
 /** Prvky, které jen kontrolují / analyzují těleso a jeho tvar nemění. */
 const ANALYTIC_EXT = new Set(["adv.check", "adv.wallThickness", "surf.analysis"]);
 
@@ -427,7 +505,7 @@ function refPoint(ref: unknown): Vec3 | null {
   return Array.isArray(v) && v.length >= 3 && v.slice(0, 3).every((x) => typeof x === "number" && Number.isFinite(x)) ? [v[0], v[1], v[2]] : null;
 }
 
-export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.features.length, resolveFace?: FaceResolver, resolvePoint?: (ref: unknown) => Vec3 | null): Promise<FlatLayout> {
+export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.features.length, resolveFace?: FaceResolver, resolvePoint?: (ref: unknown) => Vec3 | null, cutter?: FlatCutter): Promise<FlatLayout> {
   const bi = baseFeatureIndex(doc, upTo);
   if (bi < 0) throw new Error(tr("Nejdřív vytvořte Základní plech (karta Plech)."));
   const base = doc.features[bi] as ExtF;
@@ -444,10 +522,11 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
     outer,
     holes,
     bends: [],
+    zones: [],
     warnings: [],
     t,
     tol: 0.03,
-    panels: [{ id: base.id, frame: { O: add(pb.origin, mul(pb.n, topOffset)), X: pb.x, Y: pb.y, N: pb.n }, toFlat: { o: [0, 0], x: [1, 0], y: [0, 1] }, regions: [], outline: dropCollinear(segsPolygon(outer)) }],
+    panels: [{ id: base.id, frame: { O: add(pb.origin, mul(pb.n, topOffset)), X: pb.x, Y: pb.y, N: pb.n }, toFlat: { o: [0, 0], x: [1, 0], y: [0, 1] }, regions: [], outline: dropCollinear(segsPolygon(outer)), dom: outer.map((s) => ({ ...s })), clips: [] }],
     forms: [],
   };
   // tvářecí nástroje a křížový zlom (sheetmetal-flat-forms.ts): umístění na panelu → stopa ve vrstvě FORM
@@ -471,21 +550,47 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
     push: (f) => ctx.forms.push(f),
   };
 
+  let unfolded = false;
+  /** prvek, který rozvin nezná: co z plechu odebral, dodá jádro; bez něj se výstup zastaví – nikdy se nevynechá */
+  const cutBy = async (i: number, f: Feature) => {
+    if (!cutter) throw new Error(tr("Rozvin zastaven – prvek „{0}“ v něm nejde správně zakreslit: {1}", f.name, tr("bez jádra nejde určit, co z plechu odebral.")));
+    const flat: Panel = { ...ctx.panels[0], frame: { ...ctx.panels[0].frame }, dom: ctx.outer, clips: [], regions: [] };
+    const res = await cutter({ index: i, f, baseIndex: bi, panels: unfolded ? [flat] : ctx.panels, zones: unfolded ? [] : ctx.zones, outer: ctx.outer, holes: ctx.holes, t, k: sheetParamsAt(doc, i).k });
+    if (res.outer !== ctx.outer) {
+      // zářez v okraji znají i obrysy panelů (křížový zlom)
+      ctx.outer = res.outer;
+      const poly = segsPolygon(res.outer);
+      if (ctx.panels.length === 1 && res.outer.every((s) => s.kind === "line")) ctx.panels[0].outline = dropCollinear(poly);
+    }
+    ctx.holes = res.holes;
+    ctx.warnings.push(...res.warnings);
+  };
+
   for (let i = bi + 1; i < Math.min(upTo, doc.features.length); i++) {
     const f = doc.features[i];
     if (f.suppressed) continue;
-    if (f.type === "sketch" || f.type === "datum") continue;
+    if (NO_SHAPE.has(f.type)) continue;
     // analytické prvky (kontrola geometrie, analýzy) tvar nemění – v rozvinu se tiše přeskočí (Q-U05)
     if (f.type === "ext" && ANALYTIC_EXT.has(f.ext)) continue;
     if (f.type !== "ext" || !f.ext.startsWith("sheet.")) {
-      ctx.warnings.push(tr("Prvek „{0}“ není plechový – v rozvinu je vynechán.", f.name));
+      if (f.type === "ext" && f.ext.startsWith("weld.")) {
+        ctx.warnings.push(tr("{0}: svar do rozvinu nepatří – dělá se po ohnutí.", f.name));
+        continue;
+      }
+      if (f.type === "thread") {
+        ctx.warnings.push(tr("{0}: závit se v rozvinu nekreslí – řeže se do vypáleného otvoru.", f.name));
+        continue;
+      }
+      await cutBy(i, f);
       continue;
     }
     const p = sheetParamsAt(doc, i);
     const data = f.data ?? {};
     switch (f.ext) {
       case "sheet.params":
+        break;
       case "sheet.unfold":
+        unfolded = true; // další prvky pracují s rozvinutým tělesem
         break;
       case "sheet.flange":
       case "sheet.hem": {
@@ -493,8 +598,14 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
         if (!edges.length) throw new Error(tr("{0}: není vybrána hrana.", f.name));
         const { angle, R, length } = flangeGeometry(data, p, f.ext === "sheet.hem");
         const ba = bendAllowance(angle, R, t, p.k);
-        // zářezy úlevy ohybu jsou jen v 3D modelu – rozvin je nekreslí, aby to nebylo potichu, ohlásí se
-        if (f.ext === "sheet.flange" && data.relief && data.relief !== "none") ctx.warnings.push(tr("{0}: úleva ohybu se v rozvinu nekreslí – zářezy doplňte ručně.", f.name));
+        // zářezy úlevy ohybu (W27-P1-2): stejné jako v jádře – na obou koncích hrany, za začátkem ohybu; bez nich by rozvin byl špatně
+        const relief = f.ext === "sheet.flange" ? flangeRelief(data, t) : null;
+        const noRelief = (why: string): never => {
+          throw new Error(tr("Rozvin zastaven – prvek „{0}“ v něm nejde správně zakreslit: {1}", f.name, why));
+        };
+        let want = 0;
+        // „materiál uvnitř“: ohyb začíná o R + t před hranou (jádro o to základní plech zkrátí) – rozvin je o totéž kratší
+        const shift = data.position === "materialInside" ? R + t : 0;
         for (const ei of edges) {
           const eg = await resolve(i, ei);
           if (!eg) throw new Error(tr("{0}: hranu ohybu se nepodařilo určit – otevřete prvek a vyberte hranu znovu.", f.name));
@@ -512,9 +623,11 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
           const A: Vec2 = seg.reversed ? s.b : s.a;
           const B: Vec2 = seg.reversed ? s.a : s.b;
           const w2 = outwardOf(ctx.outer, A, B);
-          const Lw = ba + length;
+          const Lw = ba + length - shift;
+          if (Lw <= 0) throw new Error(tr("{0}: příruba s materiálem uvnitř je kratší než její ohyb – prodlužte ji.", f.name));
           const far = (q: Vec2): Vec2 => [q[0] + w2[0] * Lw, q[1] + w2[1] * Lw];
-          const bend2 = (q: Vec2): Vec2 => [q[0] + w2[0] * ba, q[1] + w2[1] * ba];
+          const start2 = (q: Vec2): Vec2 => [q[0] - w2[0] * shift, q[1] - w2[1] * shift];
+          const bend2 = (q: Vec2): Vec2 => [q[0] + w2[0] * (ba - shift), q[1] + w2[1] * (ba - shift)];
           const sa = s.a;
           const sb = s.b;
           const rect: Seg[] = [
@@ -526,7 +639,7 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
           // směr ohybu z pohledu rozvinu (shora na základní plech)
           const flip = !!data.flip;
           const nSign = (onTop ? 1 : -1) * (flip ? -1 : 1) * (det2(panel.toFlat) < 0 ? -1 : 1);
-          ctx.bends.push({ n: ctx.bends.length + 1, feature: f.id, a: A, b: B, a2: bend2(A), b2: bend2(B), angle, radius: R, ba, dir: nSign > 0 ? "up" : "down" });
+          ctx.bends.push({ n: ctx.bends.length + 1, feature: f.id, a: start2(A), b: start2(B), a2: bend2(A), b2: bend2(B), angle, radius: R, ba, dir: nSign > 0 ? "up" : "down" });
           // nový panel (ohnutá část) – 3D rámec
           const nEff = mul(panel.frame.N, (onTop ? 1 : -1) * (flip ? -1 : 1));
           const wl = localVec(panel.toFlat, w2);
@@ -537,7 +650,7 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
           const otherF = s0 === eg.a ? fb : fa;
           const lz = local3(panel.frame, s0)[2];
           const s0top = sub(s0, mul(panel.frame.N, lz));
-          const innerOrigin = dot(nEff, panel.frame.N) > 0 ? s0top : sub(s0top, mul(panel.frame.N, t));
+          const innerOrigin = sub(dot(nEff, panel.frame.N) > 0 ? s0top : sub(s0top, mul(panel.frame.N, t)), mul(wW, shift));
           const c = add(innerOrigin, mul(nEff, R));
           const ar = (angle * Math.PI) / 180;
           const dW: Vec3 = add(mul(wW, Math.cos(ar)), mul(nEff, Math.sin(ar)));
@@ -545,7 +658,10 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
           const NF: Vec3 = sub(mul(nEff, Math.cos(ar)), mul(wW, Math.sin(ar)));
           const u2f = unit2([otherF[0] - s0f[0], otherF[1] - s0f[1]]);
           const L = d2(fa, fb);
-          const o2: Vec2 = [s0f[0] + w2[0] * ba, s0f[1] + w2[1] * ba];
+          const o2: Vec2 = bend2(s0f);
+          const outline: Vec2[] = [o2, [o2[0] + u2f[0] * L, o2[1] + u2f[1] * L], [o2[0] + u2f[0] * L + w2[0] * length, o2[1] + u2f[1] * L + w2[1] * length], [o2[0] + w2[0] * length, o2[1] + w2[1] * length]];
+          ctx.zones.push({ C: c, u: uW, w: wW, n: nEff, R, angle, ba, from: 0, to: L, a: start2(s0f), u2: u2f, w2, panels: [panel.id, `${f.id}:${ei}`] });
+          if (shift) panel.clips = [...panel.clips, { a: start2(A), w: w2, max: 0 }];
           ctx.panels.push({
             id: `${f.id}:${ei}`,
             frame: { O: arcEnd, X: uW, Y: dW, N: NF },
@@ -554,8 +670,32 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
               { a: o2, w: u2f, min: 0, max: L },
               { a: o2, w: w2, min: 0, max: length },
             ],
-            outline: [o2, [o2[0] + u2f[0] * L, o2[1] + u2f[1] * L], [o2[0] + u2f[0] * L + w2[0] * length, o2[1] + u2f[1] * L + w2[1] * length], [o2[0] + w2[0] * length, o2[1] + w2[1] * length]],
+            outline,
+            dom: outline.map((a, j) => ({ kind: "line", a, b: outline[(j + 1) % 4] })),
+            clips: [],
           });
+          if (relief) {
+            if (!cutter?.subtract) return noRelief(tr("bez jádra nejde určit, co z plechu odebral."));
+            const loops = reliefLoops(start2(A), start2(B), w2, relief, data.relief === "obround");
+            const area = () => loopArea(ctx.outer) - ctx.holes.reduce((n, h) => n + loopArea(h), 0);
+            const a0 = area();
+            const res = cutter.subtract(ctx.outer, ctx.holes, loops);
+            if (!res) return noRelief(tr("po jeho odebrání by rozvin nebyl jeden souvislý plech."));
+            // hrany mezi přírubou a základnou zůstanou zvlášť – další ohyb se hledá na celé hraně
+            ctx.outer = splitAt(res.outer, ctx.outer.map((q) => q.a));
+            ctx.holes = res.holes;
+            if (panel.outline) {
+              const o = cutter.subtract(polySegs(panel.outline), [], loops);
+              if (o) panel.outline = dropCollinear(segsPolygon(o.outer));
+            }
+            want -= (a0 - area()) * t;
+          }
+          want += L * ((((angle * Math.PI) / 180) * ((R + t) ** 2 - R * R)) / 2 + (length - shift) * t);
+        }
+        // pojistka: zářez v modelu může zasáhnout i sousední ohyb – pak by zářez v rozvinu neseděl
+        if (relief && cutter?.volumeStep) {
+          const got = await cutter.volumeStep(i, bi);
+          if (Math.abs(got - want) > Math.max(0.05, 1e-3 * relief.rw * relief.rd * t)) noRelief(tr("úleva ohybu zasahuje v modelu i mimo rovnou plochu u ohybu (sousední ohyb nebo otvor). Zmenšete úlevu, nebo ji udělejte Rohovou úlevou."));
         }
         break;
       }
@@ -598,17 +738,30 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
           toFlat: panel.toFlat,
           regions: [...panel.regions, { a: A, w: w2, min: ba }],
           outline: panel.outline ? clipHalf(panel.outline, A, w2, ba, 1) : undefined,
+          dom: panel.dom,
+          clips: [...panel.clips, { a: A, w: w2, min: ba }],
         };
+        {
+          // rozsah plechu podél osy ohybu (skica čáry může být kratší než plech)
+          const u2 = unit2(flatVec(panel.toFlat, [dot(uW, panel.frame.X), dot(uW, panel.frame.Y)]));
+          const ss = segsPolygon(panel.dom).map((q) => (q[0] - A[0]) * u2[0] + (q[1] - A[1]) * u2[1]);
+          ctx.zones.push({ C: c, u: uW, w: wW, n: nEff, R, angle, ba, from: Math.min(...ss) - 1, to: Math.max(...ss) + 1, a: A, u2, w2, panels: [panel.id, moving.id] });
+        }
+        panel.clips = [...panel.clips, { a: A, w: w2, max: 0 }];
         panel.regions = [...panel.regions, { a: A, w: w2, max: 0 }];
         if (panel.outline) panel.outline = clipHalf(panel.outline, A, w2, 0, -1);
         ctx.panels.push(moving);
         break;
       }
       case "sheet.cut": {
+        // s jádrem se výřez bere z těles: vede skrz celý díl, takže může zasáhnout i přírubu nebo ohyb
+        if (cutter) {
+          await cutBy(i, f);
+          break;
+        }
         const csk = doc.features.find((x) => x.id === data.sketchId && x.type === "sketch") as Extract<Feature, { type: "sketch" }> | undefined;
         if (!csk) {
-          ctx.warnings.push(tr("{0}: bez skici – vynechán.", f.name));
-          break;
+          throw new Error(tr("{0}: výřez nemá skicu – rozvin bez něj by byl špatně.", f.name));
         }
         const { loops } = findLoops(csk.entities.filter((e) => !e.construction));
         for (const l of loops) {
@@ -617,8 +770,7 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
           // skica výřezu leží na ploše plechu, nebo uvnitř jeho tloušťky (střední rovina souměrného plechu)
           const hit = findPanel(ctx, pts) ?? findPanel(ctx, pts, true);
           if (!hit) {
-            ctx.warnings.push(tr("{0}: výřez neleží na rovné ploše plechu – v rozvinu vynechán.", f.name));
-            continue;
+            throw new Error(tr("{0}: výřez neleží na rovné ploše plechu – rozvin bez něj by byl špatně.", f.name));
           }
           const m = (q: Vec2): Vec2 => {
             const l3 = local3(hit.panel.frame, toWorld(csk.plane, q));

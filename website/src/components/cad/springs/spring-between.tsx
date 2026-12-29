@@ -20,6 +20,7 @@ import { springRunNote } from "../asm-spring-props";
 import type { Leaf } from "../asm-flatten";
 import { FloatPanel } from "../ui";
 import { DecimalInput } from "./decimal-input";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 /** díl s prvkem pružiny (Pružina nebo tabulková pružina balíku part) – ne deska s válcovou dírou */
 const isSpringPart = (d: CadDoc) => d.features.some((f) => !f.suppressed && (f.type === "spring" || (f.type === "ext" && f.ext.startsWith("spring."))));
@@ -65,7 +66,7 @@ export function useSpringBetween(o: { doc: CadDoc; isAsm: boolean; leaves: Leaf[
     if (!pick || face < 0) return;
     const leaf = o.leaves.find((l) => l.id === leafId);
     if (!leaf) return;
-    const info = await o.faceInfo(leaf.key, face).catch(() => null);
+    const info = await o.faceInfo(leaf.key, face).catch((bug0) => quiet(bug0, "spring-between.info", null));
     if (!info || (info.kind !== "plane" && info.kind !== "cylinder")) return o.flash(tr("Pružina dosedá na rovinnou plochu nebo do díry (válcová plocha) – klikněte na jinou plochu."));
     const p: Picked = { compId: leaf.topId, leafId, face, kind: info.kind, origin: tp(leaf.matrix, info.origin), normal: td(leaf.matrix, info.normal), ...(info.radius ? { radius: info.radius } : {}), ...(info.extent ? { extent: info.extent } : {}), ...(point ? { point } : {}), ...(leaf.id !== leaf.topId ? { part: leaf.comp.name } : {}) };
     choose(p);
@@ -114,7 +115,7 @@ export function useSpringBetween(o: { doc: CadDoc; isAsm: boolean; leaves: Leaf[
     onFace,
     prompt,
     dialog,
-    ribbonItem: { id: "springBetween", label: tr("Pružina mezi díly"), icon: "sweep", tone: "pattern" as const, active: !!pick, disabled: !o.isAsm || comps.length < 2, why: tr("Sestava potřebuje aspoň dva díly."), onClick: () => (pick ? setPick(null) : setPick({})), hint: tr("klik na díru nebo plochu A a protější plochu B – tabulka pružiny, do všech děr vzoru") },
+    ribbonItem: { id: "springBetween", label: tr("Pružina mezi díly"), icon: "springBetween", tone: "pattern" as const, active: !!pick, disabled: !o.isAsm || comps.length < 2, why: tr("Sestava potřebuje aspoň dva díly."), onClick: () => (pick ? setPick(null) : setPick({})), hint: tr("klik na díru nebo plochu A a protější plochu B – tabulka pružiny, do všech děr vzoru") },
   };
 }
 
@@ -167,7 +168,7 @@ function SpringBetweenDialog({ a, b, doc, existing, onCancel, onCreate }: { a: P
     return <polyline points={pts.join(" ")} fill="none" stroke={dash ? "#9aa7b5" : "#E03930"} strokeWidth={dash ? 1 : Math.max(1, s.d * k)} strokeDasharray={dash ? "3 2" : undefined} />;
   };
   return (
-    <FloatPanel title={tr("Pružina mezi díly")} icon="sweep" tone="pattern" width={380} initial={{ x: 380, y: 56 }} onClose={onCancel}>
+    <FloatPanel winId="spring-between" title={tr("Pružina mezi díly")} icon="sweep" tone="pattern" width={380} onClose={onCancel}>
       <div data-spring-between className="max-h-[72vh] space-y-2.5 overflow-y-auto p-3 text-[12px]">
         <p className="text-[11.5px] text-[#4a5664]">
           {tr("A: „{0}“ {1} → B: „{2}“ {3} · vzdálenost dosedacích ploch {4} mm{5}", nm(a.compId), a.kind === "cylinder" ? tr("díra Ø{0}", fmt(2 * (a.radius ?? 0))) : tr("rovina"), nm(b.compId), b.kind === "cylinder" ? tr("díra Ø{0}", fmt(2 * (b.radius ?? 0))) : tr("rovina"), fmt(lay.seat, 3), "")}
@@ -238,12 +239,12 @@ function SpringBetweenDialog({ a, b, doc, existing, onCancel, onCreate }: { a: P
           </tbody>
         </table>
         {Object.keys(badFields).length > 0 && (
-          <p data-spring-invalid className="rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">
+          <p data-spring-invalid data-vystraha="chyba" className="rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">
             ✗ {tr("Neplatná hodnota v poli {0} – zadejte kladné číslo (u R prázdné = spočtená tuhost). Hodnota se nepoužila.", Object.values(badFields).join(", "))}
           </p>
         )}
         {calc.issues.map((t) => (
-          <p key={t} data-spring-issue className="rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">
+          <p key={t} data-spring-issue data-vystraha={calc.bad ? "chyba" : "pozor"} className="rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">
             {calc.bad ? "✗" : "⚠"} {t}
           </p>
         ))}
@@ -324,7 +325,7 @@ function FacePicker({ doc, step, exclude, chosen, faceRows, onPick, onCancel }: 
   const list = (rows ?? []).filter((r) => r.kind === "cylinder" || r.kind === "plane").sort((x, y) => (x.kind === y.kind ? (x.kind === "plane" ? (y.area ?? 0) - (x.area ?? 0) : (y.radius ?? 0) - (x.radius ?? 0)) : x.kind === "cylinder" ? -1 : 1));
   const nm = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? "?";
   return (
-    <FloatPanel title={tr("Pružina mezi díly")} icon="sweep" tone="pattern" width={330} initial={{ x: 380, y: 56 }} onClose={onCancel}>
+    <FloatPanel winId="spring-between" title={tr("Pružina mezi díly")} icon="sweep" tone="pattern" width={330} onClose={onCancel}>
       <div data-spring-pick={step} className="space-y-2 p-3 text-[12px]">
         <p className="text-[11.5px] text-[#4a5664]">{step === "a" ? tr("1/2 Dosedací plocha A – díra / kapsa, ve které pružina sedí, nebo rovinná plocha. Klikněte do modelu nebo vyberte ze seznamu.") : tr("2/2 Protější plocha B jiného dílu (pružinu stlačuje).")}</p>
         {chosen && (

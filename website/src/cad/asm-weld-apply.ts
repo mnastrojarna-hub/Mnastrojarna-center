@@ -18,6 +18,7 @@ import { tr } from "./i18n";
 import { entKey } from "./mate-geo";
 import type { PartFace } from "./mates";
 import { uid, type AsmWeld, type CadDoc, type Vec3 } from "./types";
+import { quiet } from "./w28hlaseni/quiet";
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = (a: Vec3) => Math.hypot(a[0], a[1], a[2]);
@@ -53,7 +54,7 @@ async function entGeo(env: AsmEnv, key: string, ent: AsmWeldEnt): Promise<PartFa
   const k = entKey(key, { face: ent.index, ent: ent.ent });
   const hit = env.geo.get(k);
   if (hit) return hit;
-  const g = env.mateEnt ? await env.mateEnt(key, ent.index, ent.ent).catch(() => null) : null;
+  const g = env.mateEnt ? await env.mateEnt(key, ent.index, ent.ent).catch((bug0) => quiet(bug0, "asm-weld-apply.g", null)) : null;
   if (g) env.geo.set(k, g);
   return g;
 }

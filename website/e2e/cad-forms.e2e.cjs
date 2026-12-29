@@ -2,7 +2,7 @@
 // zkratky B / N / S s výběrem, zkratky prvků rozšíření, samozhušťovací pás karet, číslování záložek, nápověda,
 // zrcadlení vybraných prvků, rovina odkazem u prvků rozšíření, seznam příkazů v konzoli.
 // Spuštění (server na :3100): node e2e/cad-forms.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -20,10 +20,10 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 });
-  const vol = async () => { const m = (await p.evaluate(() => window.mncad.status())).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 });
+  const vol = async () => { const m = (await p.evaluate(() => window.mcad.status())).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
   const last = async () => (await doc()).features.slice(-1)[0];
   const okBtn = () => p.getByRole('button', { name: 'OK', exact: true }).click();
 
@@ -32,7 +32,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   await idle();
   const ribbonFits = async () => p.evaluate(() => {
     const r = document.querySelector('[data-ribbon]'); const s = r.firstElementChild;
-    return { density: r.getAttribute('data-ribbon-density'), overflow: s.scrollWidth - s.clientWidth, arrows: document.querySelectorAll('[data-ribbon-scroll]').length, scrollbar: getComputedStyle(s).scrollbarWidth };
+    return { overflow: s.scrollWidth - s.clientWidth, arrows: document.querySelectorAll('[data-ribbon-scroll]').length, scrollbar: getComputedStyle(s).scrollbarWidth };
   });
   let rb = await ribbonFits();
   ok(rb.scrollbar === 'none' && (rb.overflow <= 1 || rb.arrows > 0), `karta Tvorba při 1430 px: bez posuvníku, vejde se nebo má šipky (${JSON.stringify(rb)})`);
@@ -42,7 +42,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   ok((await last()).type === 'sketch' && (await last()).plane.name === 'XZ', 'výběr z nabídky založí skicu na rovině XZ');
   rb = await ribbonFits();
   const groups = await p.evaluate(() => [...document.querySelectorAll('[data-ribbon-group]')].map((g) => ({ label: g.getAttribute('data-ribbon-group'), right: Math.round(g.getBoundingClientRect().right) })));
-  ok(rb.scrollbar === 'none' && (rb.overflow <= 1 || rb.arrows > 0), `karta Skica při 1430 px: bez posuvníku, hustota ${rb.density}, přesah ${rb.overflow} px, šipky ${rb.arrows}`);
+  ok(rb.scrollbar === 'none' && (rb.overflow <= 1 || rb.arrows > 0), `karta Skica při 1430 px: bez posuvníku, přesah ${rb.overflow} px, šipky ${rb.arrows}`);
   const koty = groups.find((g) => /Kóty/.test(g.label));
   if (koty && koty.right > 1430) {
     await p.locator('[data-ribbon-scroll="right"]').click(); await p.waitForTimeout(600);
@@ -90,10 +90,10 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   ok(Math.abs(vF - (48 - 4 * (4 - Math.PI) * 20 / 1000)) < 0.01, `zaoblení R2 čtyř svislých hran: ${vF} cm³`);
 
   // ── N s vybranou hranou: sražení ji použije rovnou; + aktuální výběr ──
-  await p.evaluate(() => window.mncad.hints(true)); await p.waitForTimeout(700);
-  const edgeHint = await p.evaluate(() => window.mncad.hints().find((h) => h.kind === 'edge')?.id);
-  await p.evaluate((id) => window.mncad.clickHint(id), edgeHint); await p.waitForTimeout(400);
-  await p.evaluate(() => window.mncad.hints(false));
+  await p.evaluate(() => window.mcad.hints(true)); await p.waitForTimeout(700);
+  const edgeHint = await p.evaluate(() => window.mcad.hints().find((h) => h.kind === 'edge')?.id);
+  await p.evaluate((id) => window.mcad.clickHint(id), edgeHint); await p.waitForTimeout(400);
+  await p.evaluate(() => window.mcad.hints(false));
   await p.keyboard.press('n'); await p.waitForTimeout(600);
   const ch = await last();
   ok(ch.type === 'chamfer' && Array.isArray(ch.edges) && ch.edges.length === 1, 'klávesa N s vybranou hranou založí sražení rovnou s touto hranou (' + JSON.stringify(ch.edges) + ')');

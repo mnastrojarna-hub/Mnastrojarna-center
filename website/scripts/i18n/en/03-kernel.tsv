@@ -18,7 +18,7 @@ R{0}, hrany {1}	R{0}, edges {1}
 Sestava: tělesa komponent se stavějí zvlášť (objem a hmotnost viz kusovník)	Assembly: component bodies are built separately (see the bill of materials for volume and mass)
 Sestava: {0} komponent ({1} dílů po rozložení podsestav){2}{3}{4}	Assembly: {0} components ({1} parts after expanding sub-assemblies){2}{3}{4}
 Text	Text
-celý dokument .mncad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy	a whole .mncad document, an array of features or a single feature – gives access to all 36 feature types; one feature per line can be mixed with text commands
+celý dokument .mcad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy	a whole .mcad document, an array of features or a single feature – gives access to all 36 feature types; one feature per line can be mixed with text commands
 drážka	slot
 drážka potřebuje délku a šířku: drážka 40 10 [v x y] [úhel 0]	slot needs a length and a width: slot 40 10 [at x y] [angle 0]
 díra potřebuje průměr: díra 8,5 [hloubka 20 | skrz] v X Y [Z]	hole needs a diameter: hole 8.5 [depth 20 | through] at X Y [Z]
@@ -425,12 +425,10 @@ Prvek rozšíření {0} je už zaregistrovaný.	Extension feature {0} is already
 Nejdřív vytvořte Základní plech (karta Plech).	Create a Base flange first (Sheet metal tab).
 Ohyb {0}: {1}° {2}, R{3}, BA {4} mm	Bend {0}: {1}° {2}, R{3}, BA {4} mm
 Ohyb {0}: úhel {1}°, {2}, vnitřní R {3} mm, délka osy {4} mm, BA {5} mm	Bend {0}: angle {1}°, {2}, inner R {3} mm, axis length {4} mm, BA {5} mm
-Prvek „{0}“ není plechový – v rozvinu je vynechán.	Feature “{0}” is not a sheet-metal feature – it is omitted from the flat pattern.
 Skica ohybu musí obsahovat úsečku (čáru ohybu).	The bend sketch must contain a line (bend line).
 Skica plechu neobsahuje uzavřený profil.	The sheet sketch contains no closed profile.
 Základní plech nemá přiřazenou skicu.	The base flange has no sketch assigned.
 {0} - rozvin, plech t={1} mm	{0} - flat pattern, sheet t={1} mm
-{0}: bez skici – vynechán.	{0}: no sketch – omitted.
 {0}: bod úlevy neleží na plechu – vynechán.	{0}: the relief point is not on the sheet – omitted.
 {0}: hrana neleží na rovné ploše plechu.	{0}: the edge is not on a flat face of the sheet.
 {0}: hranu ohybu se nepodařilo určit – otevřete prvek a vyberte hranu znovu.	{0}: the bend edge could not be determined – open the feature and select the edge again.
@@ -439,7 +437,6 @@ Základní plech nemá přiřazenou skicu.	The base flange has no sketch assigne
 {0}: ohyb lze založit jen na celé rovné hraně obrysu plechu (ne na oblouku ani části hrany).	{0}: a bend can only be based on a whole straight edge of the sheet outline (not on an arc or part of an edge).
 {0}: prolis se v rozvinu nezobrazuje (tvářený prvek).	{0}: the bead is not shown in the flat pattern (formed feature).
 {0}: vyberte skicu s čárou ohybu.	{0}: select a sketch with the bend line.
-{0}: výřez neleží na rovné ploše plechu – v rozvinu vynechán.	{0}: the cut-out is not on a flat face of the sheet – omitted from the flat pattern.
 {0}: výřez zasahuje mimo obrys – v rozvinu je zobrazen jako samostatná křivka.	{0}: the cut-out extends beyond the outline – shown as a separate curve in the flat pattern.
 {0}: čára ohybu musí ležet na ploše plechu (skica na ploše nebo rovině plechu).	{0}: the bend line must lie on the sheet face (sketch on the face or plane of the sheet).
 Žádné ohyby – díl je rovný plech.	No bends – the part is a flat sheet.
@@ -1183,7 +1180,7 @@ Nesprávné heslo.	Wrong password.
 Odkaz není platný sdílený dokument Mnástrojárna CAD (zkontrolujte, zda se zkopíroval celý).	The link is not a valid shared Mnástrojárna CAD document (check that it was copied completely).
 Platnost sdíleného odkazu vypršela{0}. Požádejte odesílatele o nové sdílení.	The shared link has expired{0}. Ask the sender to share it again.
 Sdílený dokument už v úložišti není (platnost vypršela nebo byl smazán). Požádejte odesílatele o nové sdílení.	The shared document is no longer in storage (it expired or was deleted). Ask the sender to share it again.
-Úložiště sdílení není dostupné (síť). Zkuste to znovu nebo pošlete soubor .mncad.	The sharing storage is unavailable (network). Try again or send the .mncad file.
+Úložiště sdílení není dostupné (síť). Zkuste to znovu nebo pošlete soubor .mcad.	The sharing storage is unavailable (network). Try again or send the .mcad file.
 Úložiště sdílení není dostupné. Zkuste to znovu později.	The sharing storage is unavailable. Try again later.
 Úložiště sdílení není nastavené (NEXT_PUBLIC_CAD_SHARE_URL / NEXT_PUBLIC_CAD_SHARE_KEY).	The sharing storage is not configured (NEXT_PUBLIC_CAD_SHARE_URL / NEXT_PUBLIC_CAD_SHARE_KEY).
 Úložiště sdílení odmítlo nahrání ({0}). Zkontrolujte nastavení bucketu „cad-share“.	The sharing storage rejected the upload ({0}). Check the settings of the “cad-share” bucket.

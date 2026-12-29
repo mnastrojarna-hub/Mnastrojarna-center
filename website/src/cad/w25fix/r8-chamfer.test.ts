@@ -11,6 +11,7 @@ import type { EngineHost } from "../engine/host";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { finalizeReport } from "../engine/protocol";
 import { runReport } from "../engine/run-protocol";
+import { cornerOfDraft } from "../dim-complete";
 import { realHost } from "../w22/real-host";
 
 let host: () => EngineHost;
@@ -19,13 +20,14 @@ beforeAll(async () => {
   host = await realHost();
 }, 120_000);
 
+type V = [number, number, number];
 const run = async (text: string) => finalizeReport(await runReport(new MemoryWorkspace(), text, host()), { full: true });
 
 describe("R8: sražení prvkem a degenerovaná rovina", () => {
   it("W7: deska se sraženými svislými hranami 10×45° – list přední/horní bez ✗, kóty úplné", { timeout: 300_000 }, async () => {
     const r = await run("nový díl Deska S\nkvádr 100 60 20\ndíra 12 skrz v 30 30\ndíra 8 skrz v 70 15\ndíra 8 skrz v 70 45\nsrazit 10 hrany svislé\nvýkres A3 na šířku pohledy přední,horní\nvýkres stav");
     const full = r.full ?? "";
-    expect(r.protocol.split("\n")[0]).toMatch(/^MNCAD\/1 OK .*err=0/);
+    expect(r.protocol.split("\n")[0]).toMatch(/^MCAD\/1 OK .*err=0/);
     expect(full).toMatch(/4× 10×45°/);
     expect(full).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
     expect(full).not.toMatch(/šikmé plochy/);
@@ -50,6 +52,28 @@ describe("R8: sražení prvkem a degenerovaná rovina", () => {
     const full = r.full ?? "";
     expect(full).not.toMatch(/úhel šikmé plochy/);
     expect(full).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
-    expect(r.protocol.split("\n")[0]).toMatch(/^MNCAD\/1 OK /);
+    expect(r.protocol.split("\n")[0]).toMatch(/^MCAD\/1 OK /);
+  });
+
+  it("vlna 26: zaoblený roh úkosu má sklon z kóty úkosu – bez ní (jen kótovat) úhel kužele dál chybí", { timeout: 300_000 }, async () => {
+    const pocket = ["nový díl Roh S", "kvádr 120 80 20", "skica XY odsazení 20: obdélník 40 20 v 45 40 zaoblení-rohů 5", "vysunout skrz odebrat obráceně úkos 2 ven"];
+    const sheet = ["výkres A2 na šířku pohledy horní,přední řez XZ odsazení -40", "kótovat nic"];
+    const bare = (await run([...pocket, ...sheet, "výkres stav"].join("\n"))).full ?? "";
+    expect(bare).toMatch(/chybí:.*úhel úkosu 2°/);
+    expect(bare).toMatch(/chybí:.*úhel kužele F\d+ – vrcholový 4°/);
+  });
+
+  it("roh úkosu: jen kužel tečný ke dvěma stěnám s týmž sklonem; posunutý, jinak skloněný nebo u jedné stěny si kótu úhlu žádá dál", () => {
+    const a = (2 * Math.PI) / 180;
+    // kapsa otevřená nahoru: stěny procházejí v z = 0 přímkami x = 0 a y = 0; roh R5 (z = 0) s osou v [5, 5], poloměr roste s výškou
+    const wx = { p: [0, 30, 0] as V, n: [Math.cos(a), 0, Math.sin(a)] as V };
+    const wy = { p: [30, 0, 0] as V, n: [0, Math.cos(a), Math.sin(a)] as V };
+    const draft = { value: 2, ang: { kind: "plane" as const, ...wx, alts: [wy] } };
+    const cone = (x: number, y: number, k: number) => ({ kind: "cone" as const, p: [x, y, 0] as V, dir: [0, 0, 1] as V, t0: 0, t1: 20, r0: 5, r1: 5 + 20 * Math.tan(k) });
+    expect(cornerOfDraft(cone(5, 5, a), draft)).toBe(true);
+    expect(cornerOfDraft(cone(40, 40, a), draft)).toBe(false);
+    expect(cornerOfDraft(cone(5, 40, a), draft)).toBe(false);
+    expect(cornerOfDraft(cone(5, 5, 1.5 * a), draft)).toBe(false);
+    expect(cornerOfDraft(cone(5, 5, a), { value: 2, ang: { kind: "plane", ...wx } })).toBe(false);
   });
 });

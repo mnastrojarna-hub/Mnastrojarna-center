@@ -4,7 +4,7 @@
 // Souosost nabízí jen válcové plochy, kombinace seznamu s kliknutím v modelu, směr pole komponenty (X / Y / Z, obrátit, z plochy
 // v modelu), Enter potvrdí název komponenty, anglické rozhraní bez chybějících překladů.
 // Spuštění: E2E_BASE=http://localhost:3203 node e2e/cad-asm-mates.e2e.cjs <složka>   (výchozí server http://localhost:3100)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -12,9 +12,9 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const coreReady = (page) => page.waitForFunction(() => document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel/.test(document.body.innerText), null, { timeout: 180000 });
 const start = async (page, cont = 'Pokračovat v práci') => { const c = page.getByText(cont); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), t);
-const status = (p) => p.evaluate(() => window.mncad.status());
-const getDoc = (p) => p.evaluate(() => window.mncad.getDocument());
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), t);
+const status = (p) => p.evaluate(() => window.mcad.status());
+const getDoc = (p) => p.evaluate(() => window.mcad.getDocument());
 const comp = (d, id) => (d.components || []).find((c) => c.id === id);
 const near = (a, b, tol = 1e-3) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= tol);
 const envelope = (st) => (st.match(/obálka ([^·\n]*) mm/) || ['', ''])[1].trim();
@@ -41,12 +41,12 @@ const ASM = { app: 'mnastrojarna-cad', version: 2, name: 'Vazby', kind: 'assembl
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 }); await start(p);
 
   const tree = p.locator('aside').first();
-  const panel = p.locator('aside').filter({ hasText: 'Komponenta ·' });
+  const panel = p.locator('[data-command-window]').filter({ hasText: 'Komponenta' });
   /** vybere komponentu ve stromu (pravý panel pak patří jí) */
   const select = async (name) => {
-    if (await panel.getByText('Komponenta · ' + name, { exact: false }).isVisible().catch(() => false)) return;
+    if (await panel.locator('.cad-okno-jmeno', { hasText: name }).isVisible().catch(() => false)) return;
     await tree.getByText(name, { exact: true }).first().click();
-    await panel.getByText('Komponenta · ' + name, { exact: false }).waitFor({ timeout: 5000 });
+    await panel.locator('.cad-okno-jmeno', { hasText: name }).waitFor({ timeout: 5000 });
   };
   const rows = (step) => panel.locator(`[data-face-list="${step}"] [data-face-row]`);
   const pickRow = async (step, text) => { const r = rows(step).filter({ hasText: text }).first(); await r.waitFor({ timeout: 20000 }); await r.click(); };
@@ -236,7 +236,7 @@ const ASM = { app: 'mnastrojarna-cad', version: 2, name: 'Vazby', kind: 'assembl
   await e.goto(BASE + '/en/cad', { waitUntil: 'networkidle', timeout: 240000 }); await start(e, 'Continue working');
   await run(e, JSON.stringify(ASM)); await e.waitForTimeout(4000);
   const etree = e.locator('aside').first();
-  const epanel = e.locator('aside').filter({ hasText: 'Component ·' });
+  const epanel = e.locator('[data-command-window]').filter({ hasText: 'Component' });
   await etree.getByText('Blok', { exact: true }).first().click();
   await epanel.locator('[data-mate-mode="distance"]').click();
   const erowsA = epanel.locator('[data-face-list="a"] [data-face-row]');
@@ -251,7 +251,7 @@ const ASM = { app: 'mnastrojarna-cad', version: 2, name: 'Vazby', kind: 'assembl
   await epanel.locator('[data-mate-mode="fixed"]').click(); await e.waitForTimeout(600);
   ok(/Fix\s*Blok/.test((await etree.locator('[data-mate-type="fixed"]').innerText()).replace(/\n/g, ' ')), 'EN: vazba Ukotvit v seznamu jako „Fix“');
   await e.screenshot({ path: S + 'asm-mates-en.png' });
-  const missing = await e.evaluate(() => window.mncad.missing());
+  const missing = await e.evaluate(() => window.mcad.missing());
   ok(missing.length === 0, 'EN: žádný chybějící překlad ' + JSON.stringify(missing.slice(0, 8)));
 
   ok(errs.length === 0, 'bez JS chyb ' + errs.join(' | '));

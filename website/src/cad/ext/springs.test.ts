@@ -3,6 +3,7 @@
  * objem = objem drátu (průřez × délka střednice, u broušených konců numericky jen část drátu mezi rovinami) do 1 %,
  * doba stavby (n ≤ 20 pod 2 s), stlačený tvar, natočení do osy, tažná / zkrutná / talířová, starý prvek Pružina beze změny.
  */
+import { measureRatioAsync, ratioText } from "../w25msg4/perf-ratio";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
@@ -87,16 +88,13 @@ describe("tlačná pružina – tvar, který měří jako skutečná", () => {
   it("broušené konce: platné těleso, délka = L0, Ø = De, rovinné dosedací plochy v 0 a L0, objem = drát do 1 %, n = 8 / 20 pod 2 s CPU", async () => {
     for (const n of [8, 20]) {
       const L0 = 50 + (n - 8) * 4;
-      const t0 = Date.now();
-      const usage = process.threadCpuUsage ?? process.cpuUsage;
-      const cpuStart = usage();
-      const { body } = await buildShape(doc(spring("spring.compression", { d: 2, De: 20, L0, n, ends: "ground", material: "SH" })));
-      const ms = Date.now() - t0;
-      const { user, system } = usage(cpuStart);
-      const cpuMs = (user + system) / 1000;
-      // Rozpočet jádra bez sítě pro zobrazení. Čas CPU nezahrnuje čekání na volné jádro sdíleného stroje.
-      console.log(`tlačná n ${n}, L0 ${L0}: buildShape celkem ${ms} ms, CPU ${Math.round(cpuMs)} ms`);
-      expect(cpuMs).toBeLessThan(2000);
+      // Rozpočet jádra bez sítě pro zobrazení: 2 s CPU převedené kalibrací na referenční stroj (perf-ratio.ts) – pomalejší
+      // server (GitHub Actions) výsledek nezmění, zpomalení stavby ano.
+      const m = await measureRatioAsync(() => buildShape(doc(spring("spring.compression", { d: 2, De: 20, L0, n, ends: "ground", material: "SH" }))), 2000);
+      const { body } = m.value;
+      const zprava = ratioText(`tlačná n ${n}, L0 ${L0}`, m);
+      console.log(zprava);
+      expect(m.ok, zprava).toBe(true);
       expect(body).toBeTruthy();
       expect(isValidShape(body!)).toBe(true);
       const [[x0, y0, z0], [x1, y1, z1]] = body!.boundingBox.bounds;

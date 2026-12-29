@@ -11,4 +11,8 @@ import "./sheetmetal-form";
 import "./springs";
 import "./gears";
 import "./derived";
+import "../w27rozvin/ext";
+import "../w27tvary/prims";
+import "../w27tvary/bodies-ext";
+import "../w28trubky/ext";
 export * from "./registry";

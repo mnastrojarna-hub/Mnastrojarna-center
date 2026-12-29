@@ -14,7 +14,8 @@ import { noteFeatureWarning } from "../feature-notes";
 import type { CadDoc, Feature, Vec2, Vec3 } from "../types";
 import type { Ref } from "../refs";
 import { registerExt, type ExtBuildCtx, type Shape } from "./registry";
-import { baseFeatureIndex, bendAllowance, bendRadius, flangeGeometry, flatLayout, sheetParamsAt, type EdgeGeom } from "./sheetmetal-flat";
+import { baseFeatureIndex, bendAllowance, bendRadius, flangeGeometry, flangeRelief, sheetParamsAt, type EdgeGeom } from "./sheetmetal-flat";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Rep = typeof R;
 let repP: Promise<Rep> | null = null;
@@ -113,7 +114,8 @@ async function materialOn(body: Shape, p: Vec3, n: Vec3, t: number): Promise<boo
   const probe = r.makeBox([c[0] - s, c[1] - s, c[2] - s], [c[0] + s, c[1] + s, c[2] + s]) as Shape;
   try {
     return r.measureVolume(body.clone().intersect(probe)) > 1e-9;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "sheetmetal.materialOn");
     return false;
   }
 }
@@ -189,18 +191,7 @@ const FLANGE_PARAMS = [
   { key: "reliefDepth", label: tr("Hloubka úlevy"), kind: "number" as const, min: 0, hint: tr("za začátek ohybu; 0 = tloušťka plechu") },
 ];
 
-/**
- * Úleva ohybu z dat prvku: šířka (výchozí t) a hloubka za začátek ohybu (0 = automaticky tloušťka plechu); null = bez úlevy.
- * Platí pro obě polohy materiálu (Ohyb vně i Materiál uvnitř); lem úlevu nemá.
- */
-export function flangeRelief(d: Record<string, unknown>, t: number): { rw: number; rd: number } | null {
-  if (!d.relief || d.relief === "none") return null;
-  const rw = num(d.reliefWidth, t);
-  const rd = num(d.reliefDepth, 0);
-  if (!(rw > 0)) throw new Error(tr("Šířka úlevy musí být kladná."));
-  if (rd < 0) throw new Error(tr("Hloubka úlevy nesmí být záporná (0 = tloušťka plechu)."));
-  return { rw, rd: rd > 0 ? rd : t };
-}
+export { flangeRelief };
 
 /**
  * Stav polí formuláře Ohyb z hrany / Lem podle ostatních hodnot (vlastní formulář `FlangeForm`): `off` = pole se neuplatní
@@ -365,9 +356,14 @@ registerExt({
     const angle = num(d.angle, 90);
     const R = bendRadius(d, p);
     const ba = bendAllowance(angle, R, t, p.k);
-    const pm = mul(add(p0, p1), 0.5);
-    const matAbove = await materialOn(ctx.body, pm, ns, t);
-    const matBelow = await materialOn(ctx.body, pm, mul(ns, -1), t);
+    // střed čáry může padnout do otvoru – zkusí se i další místa na ní
+    let [matAbove, matBelow] = [false, false];
+    for (const k of [0.5, 0.35, 0.65, 0.2, 0.8, 0.08, 0.92]) {
+      const pm = add(p0, mul(sub(p1, p0), k));
+      matAbove = await materialOn(ctx.body, pm, ns, t);
+      matBelow = await materialOn(ctx.body, pm, mul(ns, -1), t);
+      if (matAbove || matBelow) break;
+    }
     if (!matAbove && !matBelow) throw new Error(tr("Čára ohybu musí ležet na ploše plechu (skica na horní nebo spodní ploše) a procházet materiálem."));
     const down = d.direction === "down";
     const nEff = down ? mul(ns, -1) : ns;
@@ -382,25 +378,16 @@ registerExt({
     const vol = (s: Shape) => {
       try {
         return r.measureVolume(s);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "sheetmetal.vol");
         return 0;
       }
     };
     if (vol(fixed) < 1e-6 || vol(moving) < 1e-6) throw new Error(tr("Čára ohybu musí rozdělit plech na dvě části (leží mimo plech nebo u okraje)."));
-    // rozsah materiálu podél osy ohybu
-    const corners = strip.boundingBox.bounds;
-    const us = [corners[0], corners[1]].flatMap((c) => [[c[0], corners[0][1], corners[0][2]], [c[0], corners[1][1], corners[1][2]]]);
-    let umin = Infinity;
-    let umax = -Infinity;
-    for (const x of [corners[0][0], corners[1][0]]) for (const y of [corners[0][1], corners[1][1]]) for (const z of [corners[0][2], corners[1][2]]) {
-      const v = dot([x, y, z], u);
-      umin = Math.min(umin, v);
-      umax = Math.max(umax, v);
-    }
-    void us;
-    const uBase = dot(innerOrigin, u);
-    const start = add(innerOrigin, mul(u, umin - uBase));
-    const arc = await bendSolid(start, w, nEff, u, umax - umin, angle, R, t, 0, 0);
+    // oblouk přes rozsah materiálu podél osy ohybu; otvory, zářezy a obrys pruhu se do něj přenesou (nebo se ohyb zastaví)
+    const { cutBend, extentAlong } = await import("./sheetmetal-bend-cut");
+    const [umin, umax] = extentAlong(strip, innerOrigin, u);
+    const arc = cutBend(await bendSolid(add(innerOrigin, mul(u, umin)), w, nEff, u, umax - umin, angle, R, t, 0, 0), strip, { o: innerOrigin, u, w, n: nEff, ba, R, t, angle }, umin, umax);
     const c = add(innerOrigin, mul(nEff, R));
     const moved = moving.translate(mul(w, -ba)).rotate(angle, c, u) as Shape;
     return fixed.fuse(arc).fuse(moved) as Shape;
@@ -532,7 +519,8 @@ registerExt({
         const e = Math.max(0.005, p.t * 0.01);
         try {
           return r.measureVolume(ctx.body!.clone().intersect(r.makeBox([c[0] - e, c[1] - e, c[2] - e], [c[0] + e, c[1] + e, c[2] + e]) as Shape)) > 1e-12;
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "sheetmetal.solidAt");
           return false;
         }
       };
@@ -552,7 +540,8 @@ registerExt({
       const bottom = new r.Plane(toWorld(sk.plane, [0, 0]) as Vec3, pb.x as Vec3, pb.n as Vec3);
       const f = base.fillet(Math.min(wdt / 2.2, hgt * 0.9), (e) => e.not((x) => x.inPlane(bottom))) as Shape;
       if (r.measureVolume(f) > 0) rib = f;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "sheetmetal.build");
       /* bez zaoblení */
     }
     const vol0 = r.measureVolume(ctx.body);
@@ -576,31 +565,18 @@ registerExt({
   params: [],
   build: async (_d, ctx) => {
     const r = await rep();
-    const { buildShape, planeOf } = await bld();
-    const cache = new Map<number, Shape | null>();
-    const resolve = async (fi: number, ei: number): Promise<EdgeGeom | null> => {
-      if (!cache.has(fi)) cache.set(fi, (await buildShape(ctx.doc, fi - 1)).body);
-      const b = cache.get(fi);
-      if (!b) return null;
-      const e = b.edges[ei];
-      if (!e || e.geomType !== "LINE") return null;
-      return { a: vt(e.startPoint), b: vt(e.endPoint) };
-    };
-    const resolveFace = async (fi: number, fx: number) => {
-      if (!cache.has(fi)) cache.set(fi, (await buildShape(ctx.doc, fi - 1)).body);
-      const f = cache.get(fi)?.faces[fx];
-      if (!f || f.geomType !== "PLANE") return null;
-      return { origin: vt(f.center), normal: norm(vt(f.normalAt(f.center))) };
-    };
+    const { planeOf } = await bld();
     // referenční bod tvářecího nástroje (QA3-U37) – přes odkazy jádra; nevyřešený = přibližně z otisku
     const resolvePoint = (ref: unknown) => {
       try {
         return ctx.resolvePoint ? ctx.resolvePoint(ref as Ref) : null;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "sheetmetal.resolvePoint");
         return null;
       }
     };
-    const lay = await flatLayout(ctx.doc, resolve, ctx.index, resolveFace, resolvePoint);
+    const { kernelLayout } = await import("./sheetmetal-flat-kernel");
+    const lay = await kernelLayout(ctx.doc, ctx.index, resolvePoint);
     // co rozvin vynechal (úleva ohybu, prolisy, neplechové prvky…), ohlásí varování u prvku – ne tichý ✓ (hlásí se až po
     // vnořených stavbách výše, které hlášky průběžně vybírají)
     for (const w of lay.warnings) noteFeatureWarning(w);
@@ -614,7 +590,7 @@ registerExt({
       try {
         dr = dr.cut(toPen(h));
       } catch {
-        /* díra mimo obrys */
+        throw new Error(tr("Rozvin zastaven – otvor se do plochého dílu nepodařilo vyříznout. Zkontrolujte, že otvory leží v obrysu a nepřekrývají se."));
       }
     }
     const plane = planeOf(lay.basePlane);
@@ -630,7 +606,7 @@ registerExt({
 
 // akce (UI): export rozvinu, tabulka ohybů
 registerExt({ ext: "sheet.dxf", label: tr("Rozvin → DXF"), icon: "sheet-dxf", tone: "file", tab: "sheet", group: "Rozvin", order: 1, hint: tr("obrys, díry, čáry ohybů a tabulka ohybů (AutoCAD, laser, ohraňovací lis)"), make: () => ({}), action: true, scope: "both" });
-registerExt({ ext: "sheet.svg", label: tr("Rozvin → SVG"), icon: "sheet-dxf", tone: "file", tab: "sheet", group: "Rozvin", order: 2, hint: tr("rozvin s čarami ohybů pro tisk/náhled"), make: () => ({}), action: true, scope: "both" });
+registerExt({ ext: "sheet.svg", label: tr("Rozvin → SVG"), icon: "sheet-svg", tone: "file", tab: "sheet", group: "Rozvin", order: 2, hint: tr("rozvin s čarami ohybů pro tisk/náhled"), make: () => ({}), action: true, scope: "both" });
 registerExt({ ext: "sheet.table", label: tr("Tabulka ohybů"), icon: "sheet-table", tone: "tool", tab: "sheet", group: "Rozvin", order: 3, hint: tr("pořadí, úhly, poloměry a BA všech ohybů"), make: () => ({}), action: true, scope: "both" });
 
 /** Pomocné exporty pro testy a UI. */

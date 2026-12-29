@@ -29,7 +29,7 @@ const SALES_ALL: SupplierInvoicePerms = { upload: true, view: true, amounts: tru
 const WORKER_ALL: SupplierInvoicePerms = { upload: true, view: true, amounts: false, edit: false, paid: false };
 
 const item: SupplierInvoiceListItem = {
-  id: "inv1", number: "FA-2026-0815", supplierId: "s1", supplierName: "Kovoobrábění Hrubý s.r.o.", issueDate: "2026-10-15", dueDate: "2026-10-20",
+  id: "inv1", number: "FA-2026-0815", supplierId: "s1", supplierName: "Kovoobrábění Cvičný s.r.o.", issueDate: "2026-10-15", dueDate: "2026-10-20",
   currency: "CZK", totalNet: 31_000, totalGross: 37_510, status: "ke_kontrole", paymentStatus: "nezaplaceno", paidAt: null, paidAmount: null, overdue: true,
   unallocated: 1_000, isProforma: false, missingRate: false, pendingAi: 2, jobs: [{ id: "j1", number: "Z-2026-101" }], hasOverhead: true, duplicateOfId: null, source: "photo",
   uploadedByName: "Dílna", createdAt: "2026-10-29T10:00:00Z", fileCount: 1,
@@ -42,8 +42,8 @@ function detail(perms: SupplierInvoicePerms): SupplierInvoiceDetail {
     currency: "CZK", exchangeRate: null, totalNet: 31_000, totalVat: 6_510, totalGross: 37_510, status: "ke_kontrole",
     paymentStatus: perms.paid ? "nezaplaceno" : null, paidAt: null, paidAmount: null, paidByName: null, overdue: perms.paid ? false : null,
     source: "photo", isCreditNote: false, isProforma: false, missingRate: false,
-    supplier: { id: "s1", name: "Kovoobrábění Hrubý s.r.o.", ico: "25874411", dic: null },
-    supplierHeader: { name: "Kovoobrábění Hrubý s.r.o.", ico: "25874411", dic: "", address: "", bankAccount: "123/0100", email: "", phone: "" },
+    supplier: { id: "s1", name: "Kovoobrábění Cvičný s.r.o.", ico: "99100711", dic: null },
+    supplierHeader: { name: "Kovoobrábění Cvičný s.r.o.", ico: "99100711", dic: "", address: "", bankAccount: "123/0100", email: "", phone: "" },
     supplierMatch: null, duplicateOf: null, aiUsed: true, aiConfidence: 0.9, aiError: null, aiProcessedAt: "2026-10-29T10:00:00Z", aiSummary: "x",
     needsClarification: [], note: null, uploadedByName: "Dílna", createdAt: "2026-10-29T10:00:00Z", processedByName: null, processedAt: null,
     files: [{ id: "f1", filename: "faktura.jpg", mimeType: "image/jpeg", size: 100, href: "/api/supplier-invoices/files/f1" }],
@@ -52,7 +52,7 @@ function detail(perms: SupplierInvoicePerms): SupplierInvoiceDetail {
       { id: "i2", position: 1, text: "Doprava", code: null, quantity: null, unit: null, unitPrice: null, amount: 1_000, vatRate: 21 },
     ],
     allocations: [
-      { id: "a1", itemId: "i1", target: "job", job: { id: "j1", number: "Z-2026-101", title: "Příruby", customerName: "Strojmetal" }, category: null,
+      { id: "a1", itemId: "i1", target: "job", job: { id: "j1", number: "Z-2026-101", title: "Příruby", customerName: "Fiktometal" }, category: null,
         amount: 10_000, purchaseOrderId: "po1", purchaseOrderNumber: "OV-2026-014", purchaseOrderItemId: null, orderItemId: null, orderItemLabel: null,
         note: null, aiSuggested: true, aiReason: "podle naší objednávky OV-2026-014 v řádku", confirmed: false, confirmedAt: null, confirmedByName: null },
       { id: "a2", itemId: "i1", target: "job", job: { id: "j2", number: "Z-2026-102", title: "", customerName: null }, category: null,
@@ -68,7 +68,7 @@ function detail(perms: SupplierInvoicePerms): SupplierInvoiceDetail {
 describe("Faktury dodavatelů — vykreslení", () => {
   it("seznam: filtry, součty, karta s po splatnosti, nepřiřazeno a zakázkou", () => {
     const h = html(<InvoiceList items={[item]} totals={TOTALS}
-      suppliers={[{ id: "s1", name: "Kovoobrábění Hrubý s.r.o." }]} perms={ADMIN}
+      suppliers={[{ id: "s1", name: "Kovoobrábění Cvičný s.r.o." }]} perms={ADMIN}
       filter={{ view: "vse", supplierId: "", jobId: "", from: "", to: "", q: "", period: "" }} visibility="super_admin" today="2026-10-29" />);
     for (const t of ["Ke kontrole", "Nepřiřazené", "Nezaplacené", "Po splatnosti", "Celkem bez DPH", "Nezaplaceno", "FA-2026-0815", "Z-2026-101", "po splatnosti", "nepřiřazeno", "AI návrh čeká", "Kdo vidí faktury dodavatelů"]) {
       expect(h).toContain(t);

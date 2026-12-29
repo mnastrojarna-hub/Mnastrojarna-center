@@ -15,7 +15,7 @@ export interface ClientAccess {
   userId: string | null;
   /** Nabídky přihlášeného musí schválit super admin (profil, 31. 10.). Neuvedeno = ano (kromě super admina). */
   quoteNeedsApproval?: boolean;
-  /** 31. 10.: schvalovatelé nabídek, kteří nejsou super admin (texty „čeká na schválení (V. Volný nebo super admin)“). */
+  /** 31. 10.: schvalovatelé nabídek, kteří nejsou super admin (texty „čeká na schválení (V. Vzorný nebo super admin)“). */
   quoteApprovers?: { id: string; name: string }[];
 }
 

@@ -1,17 +1,20 @@
 // Vlna 25, stopa a18 (A18) – matice modelovacích příkazů v GUI. Každý scénář ze scripts/cad-a18-lib.mjs se udělá
 // v prohlížeči tlačítkem pásu karet a formulářem (myš + klávesnice, čárka v čísle), změří se (objem, obálka, plochy,
 // hrany, tělesa, strom prvků) a porovná s referencí textové cesty (testdata/matice/a18-text.json). Zároveň se týž
-// kanonický skript pustí přes window.mncad.run (sloupec API). Výsledek: <složka>/a18-gui.json. Jen syntetické díly.
+// kanonický skript pustí přes window.mcad.run (sloupec API). Výsledek: <složka>/a18-gui.json. Jen syntetické díly.
 // Spuštění: E2E_BASE=http://localhost:3984 node e2e/cad-w25-a18.e2e.cjs <složka>   (A18_ONLY=id,id… jen vybrané; F6 = kontrola výchozí roviny Rozdělit)
 // Kolo 9 (a18b): recepty pro dřívější mezery (závit … sloučit) a zbylá tlačítka karty Tvorba; scénář bez tlačítka (noGui) = „neaplikovatelné“ s důvodem.
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
+const { pick: pickKlik, tab: tabKlik } = require('./lib/klik.cjs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://localhost:3984').replace(/\/$/, '');
 const ONLY = (process.env.A18_ONLY || '').split(',').filter(Boolean);
+// A18_DIL=1/2: jen každý druhý scénář (celá matice trvá přes 18 minut, na GitHubu běží po částech); kontroly F6 a FC má díl 1
+const [DIL, DILU] = (process.env.A18_DIL || '1/1').split('/').map(Number);
 const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/a18-text.json'), 'utf8'));
 
 (async () => {
@@ -24,19 +27,20 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText(/Pokračovat v práci/);
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
 
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
-  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(300); };
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
+  const idle = async () => { await p.waitForTimeout(500); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(300); };
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const okBtn = () => p.getByRole('button', { name: 'OK', exact: true }).first();
   const click = async (loc) => { await loc.scrollIntoViewIfNeeded().catch(() => {}); const bb = await loc.boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(450); };
   /** metriky aktivního dílu stejnou cestou jako text/CLI: měřit těleso + stav → parseMetrics */
   // + `měřit pomocné` (kolo 9): poloha osy / bodu / souřadného systému – bez tělesa by se porovnal jen typ ve stromu
   const shot = async () => { await idle(); return lib.parseMetrics(await run('měřit pomocné\nměřit těleso\nstav')); };
   const ribbon = async (id) => {
+    if (id.startsWith('body.')) await tabKlik(p, 'Tělesa'); // karta Tělesa (vlna 27)
     const btn = p.locator(`[data-ribbon] [data-tip-id="${id}"] button`).first();
     await btn.waitFor({ timeout: 20000 });
     await btn.scrollIntoViewIfNeeded().catch(() => {}); // pás po skicáři může zůstat odrolovaný (kolo 9)
@@ -123,7 +127,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     const inp = p.locator('[data-a18-row]').first();
     await inp.click(); await p.keyboard.press('Control+A'); await p.keyboard.type(val, { delay: 25 }); await p.keyboard.press('Tab'); await p.waitForTimeout(500);
   };
-  /** výběr ve 3D stejně jako klik (vyber F1 / V1 = window.mncad.select) – pak formulář „⋯ › Použít aktuální výběr“ */
+  /** výběr ve 3D stejně jako klik (vyber F1 / V1 = window.mcad.select) – pak formulář „⋯ › Použít aktuální výběr“ */
   const pickSelection = async () => {
     await click(p.getByRole('button', { name: '⋯', exact: true }).filter({ visible: true }).last());
     await click(p.getByRole('menuitem', { name: /Použít aktuální výběr/ }).or(p.getByRole('button', { name: /Použít aktuální výběr/ })).first());
@@ -151,6 +155,11 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     'koule': async () => { await ribbon('sphere'); await typeNum('Průměr', '20'); await typeExact('Střed', ['0', '0', '10']); await confirm(); },
     'kuzel': async () => { await ribbon('cone'); await typeNum('Ø dole', '30'); await typeNum('Ø nahoře', '10'); await typeNum('Výška', '20'); await typeExact('Poloha podstavy', ['0', '0', '0']); await confirm(); },
     'trubka': async () => { await ribbon('tube'); await typeNum('Ø vnější', '30'); await typeNum('Ø vnitřní', '20'); await typeNum('Délka', '40'); await typeExact('Poloha podstavy', ['0', '0', '0']); await confirm(); },
+    'nhranol': async () => { await ribbon('prim.prism'); await typeNum('Počet hran', '6'); await typeNum('Přes plochy (klíč)', '18'); await typeNum('Výška', '7,5'); await confirm(); },
+    'jehlan': async () => { await ribbon('prim.pyramid'); await typeNum('Počet hran', '4'); await typeNum('Rozměr dole', '30'); await typeNum('Rozměr nahoře (0 = špička)', '10'); await typeNum('Výška', '20'); await confirm(); },
+    'klin': async () => { await ribbon('prim.wedge'); await typeNum('Délka dole', '40'); await typeNum('Délka nahoře (0 = ostrá hrana)', '10'); await typeNum('Šířka', '20'); await typeNum('Výška', '15'); await confirm(); },
+    'prstenec': async () => { await ribbon('prim.torus'); await typeNum('Vnější průměr', '40'); await typeNum('Průměr průřezu', '5'); await confirm(); },
+    'trubka-ohybana': async () => { await ribbon('tube.bent'); await typeNum('Vnější průměr', '30'); await typeNum('Vnitřní průměr', '26'); await typeNum('Poloměr ohybu', '50'); await typeNum('Body dráhy', '0 0 0; 0 0 200; 150 0 200; 150 120 200'); await confirm(); },
     'skica-vysunout': async () => {
       await ribbon('sketch');
       await p.getByRole('button', { name: /Rovina XY/ }).first().click({ timeout: 4000 }).catch(() => {});
@@ -164,7 +173,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
       if (!(await lastFeature('extrude'))) await ribbon('extrude');
       await typeNum('Vzdálenost', '12,5'); await confirm();
     },
-    'odebrat': async () => { await ribbon('extrude'); await typeNum('Vzdálenost', '4'); await check('Opačný směr', true); await seg('Operace', 'Odebrat'); await confirm(); },
+    'odebrat': async () => { await ribbon('extrudeCut'); await typeNum('Vzdálenost', '4'); await check('Opačný směr', true); await confirm(); },
     'rotovat': async () => {
       await ribbon('revolve'); await typeNum('Úhel', '270,0');
       await selectIn('Osa rotace', 'global'); await p.waitForTimeout(400);
@@ -212,7 +221,11 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
       await typeNum('Odsazení', '5'); await typeExactAny(['5', '5']); await confirm();
     },
     'teleso': async () => { await ribbon('fillet'); await selectIn('Těleso', 'Těleso 2').catch(() => p.getByRole('combobox', { name: /^Těleso, na kterém/ }).first().selectOption('Těleso 2')); await typeNum('Poloměr', '1'); await pickRule('svislé'); await confirm(); },
-    'slouceni': async () => { await ribbon('combine'); await selectIn('Nástrojové těleso', 'Těleso 2'); await btn('Sjednotit'); await confirm(); },
+    'slouceni': async () => { await ribbon('combine'); await selectIn('Nástrojové těleso', 'Těleso 2'); await click(p.locator('[data-combine-op="add"]').first()); await confirm(); },
+    'umistit': async () => { await ribbon('body.place'); await p.locator('[data-place-form]').waitFor(); await pickKlik(p, 'face', 1); await pickKlik(p, 'face', 8); await confirm(); },
+    'odecist': async () => { await ribbon('body.cut'); await selectIn('Cílové těleso', 'Těleso 1'); await selectIn('Nástrojové těleso', 'Těleso 2'); await typeNum('Vůle na každou stranu', '0,1'); await confirm(); },
+    'pole-celeho': async () => { await ribbon('body.pattern'); await typeNum('Počet kusů', '3'); await typeNum('Rozteč', '20'); await confirm(); },
+    'smazat-teleso': async () => { await ribbon('body.delete'); await selectIn('Které těleso smazat', 'Těleso 1'); await confirm(); },
     'rozriznout': async () => { await ribbon('split'); await click(p.getByRole('button', { name: /^YZ/ }).filter({ visible: true }).first()); await typeNum('Poloha roviny (X)', '15'); await btn('Stranu −X'); await confirm(); },
     'zebro': async () => { await ribbon('rib'); await selectHaving('Skica 1', true); await typeNum('Tloušťka', '4'); await btn('V rovině skici'); await confirm(); },
     'pruzina': async () => { await ribbon('spring'); await tableRow(/^průměr drátu d/, '2'); await tableRow(/^vnější průměr De/, '20'); await tableRow(/^volná délka L0/, '50'); await tableRow(/^činné závity n/, '8'); await btn('Vytvořit'); await idle(); },
@@ -286,7 +299,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
 
   const results = [];
   // F6 (kolo 9, a18b): formulář Rozdělit na tělesa / Rozříznout na dílu od Z = 0 otevře rovinu středem obálky, ne chybou
-  if (!ONLY.length || ONLY.includes('F6')) for (const id of ['splitBodies', 'split']) {
+  if (ONLY.length ? ONLY.includes('F6') : DIL === 1) for (const id of ['splitBodies', 'split']) {
     try {
       await run(`nový díl "Zkouska F6 ${id}" nový\nkvádr 40 20 10`); await idle();
       await ribbon(id); await p.waitForTimeout(1500); await idle();
@@ -298,8 +311,8 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     } catch (e) { ok(false, `F6 ${id}: výjimka ${String(e && e.message).split('\n')[0]}`); await p.keyboard.press('Escape').catch(() => {}); }
   }
   // FC (kolo 9, a18b): Barva plochy ▼ (faceColor, menu:faceColor/*, reset) – jen vzhled, v CLI app-only (host.app-only),
-  // proto mimo matici: GUI (výběr F1 + položka nabídky) = window.mncad.run `barva plochy F1 #e03930` / `… výchozí` (doc.faceColors)
-  if (!ONLY.length || ONLY.includes('FC')) {
+  // proto mimo matici: GUI (výběr F1 + položka nabídky) = window.mcad.run `barva plochy F1 #e03930` / `… výchozí` (doc.faceColors)
+  if (ONLY.length ? ONLY.includes('FC') : DIL === 1) {
     try {
       const menuItem = (re) => p.getByRole('menuitem', { name: re }).or(p.getByRole('button', { name: re })).filter({ visible: true }).and(p.locator(':not([data-ribbon] *)')).first();
       await run('nový díl "Zkouska FC GUI" nový\nkvádr 20 10 10'); await idle();
@@ -313,8 +326,8 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
       const a2 = JSON.stringify((await getDoc()).faceColors || {});
       const good1 = g1 === a1 && g1 !== '{}';
       const good2 = g2 === a2;
-      ok(good1, `FC barva plochy: GUI (F1, ● Červená) = window.mncad (${g1} vs ${a1})`);
-      ok(good2, `FC výchozí barva: GUI = window.mncad (${g2} vs ${a2})`);
+      ok(good1, `FC barva plochy: GUI (F1, ● Červená) = window.mcad (${g1} vs ${a1})`);
+      ok(good2, `FC výchozí barva: GUI = window.mcad (${g2} vs ${a2})`);
       results.push({ id: 'FC', path: 'GUI', status: good1 ? 'prošlo' : 'selhalo', detail: `faceColor + menu:faceColor/* · doc.faceColors ${g1} = ${a1}` });
       results.push({ id: 'FC-reset', path: 'GUI', status: good2 ? 'prošlo' : 'selhalo', detail: `menu:faceColor/reset · doc.faceColors ${g2} = ${a2}` });
     } catch (e) { ok(false, `FC: výjimka ${String(e && e.message).split('\n')[0]}`); results.push({ id: 'FC', path: 'GUI', status: 'selhalo', detail: String(e && e.message).split('\n')[0] }); await p.keyboard.press('Escape').catch(() => {}); }
@@ -322,18 +335,18 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
   let n = 0;
   for (const s of lib.SCENARIOS) {
     n++;
-    if (ONLY.length && !ONLY.includes(s.id)) continue;
+    if (ONLY.length ? !ONLY.includes(s.id) : (n - 1) % DILU !== DIL - 1) continue;
     const ref = (REF.scenarios.find((x) => x.id === s.id) || {}).ref;
-    // API: kanonický skript přes window.mncad.run
+    // API: kanonický skript přes window.mcad.run
     try {
       const log = await run(`nový díl "Zkouska API ${n}" nový\n${lib.scriptFor(s, s.cmd.cs)}`);
       const m = lib.parseMetrics(log);
       const c = lib.sameMetrics(m, ref);
-      ok(c.ok && !m.errors.length, `${s.id}: API window.mncad.run = text (${c.ok ? lib.fmtMetrics(m) : [...m.errors, ...c.diff].join(' | ')})`);
-      results.push({ id: s.id, path: 'API (window.mncad)', status: c.ok && !m.errors.length ? 'prošlo' : 'selhalo', detail: c.ok ? lib.fmtMetrics(m) : [...m.errors, ...c.diff].join(' | ') });
+      ok(c.ok && !m.errors.length, `${s.id}: API window.mcad.run = text (${c.ok ? lib.fmtMetrics(m) : [...m.errors, ...c.diff].join(' | ')})`);
+      results.push({ id: s.id, path: 'API (window.mcad)', status: c.ok && !m.errors.length ? 'prošlo' : 'selhalo', detail: c.ok ? lib.fmtMetrics(m) : [...m.errors, ...c.diff].join(' | ') });
     } catch (e) {
       ok(false, `${s.id}: API výjimka ${String(e && e.message).slice(0, 200)}`);
-      results.push({ id: s.id, path: 'API (window.mncad)', status: 'selhalo', detail: String(e && e.message).slice(0, 200) });
+      results.push({ id: s.id, path: 'API (window.mcad)', status: 'selhalo', detail: String(e && e.message).slice(0, 200) });
     }
     // GUI
     const recipe = RECIPES[s.id];

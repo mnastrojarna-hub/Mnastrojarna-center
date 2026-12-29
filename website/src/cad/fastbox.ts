@@ -7,6 +7,7 @@
  * souřadnic), ostatní plochy dál přesně přes jádro. Výsledek se pamatuje pro každý tvar (tvary se po vzniku nemění).
  */
 import * as r from "replicad";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type B6 = [number, number, number, number, number, number];
@@ -126,7 +127,8 @@ function onFace(oc: OC, face: r.Face, p: V3): boolean {
     dist.LoadS2(face.wrapped);
     dist.Perform();
     return dist.Value() < 1e-6;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "fastbox.onFace");
     return true; // nelze ověřit → raději větší kvádr než menší
   } finally {
     dist.delete();
@@ -327,7 +329,8 @@ const isFreeTrimmed = (oc: OC, f: r.Face): boolean => {
   if (!FREE_TYPES.has(f.geomType)) return false;
   try {
     return !oc.BRep_Tool.NaturalRestriction(f.wrapped);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "fastbox.isFreeTrimmed");
     return false;
   }
 };
@@ -388,7 +391,8 @@ export function fastBounds(shape: Shape): [V3, V3] {
               if (fixed !== null) out[k] = fixed;
             }
           }
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "fastbox.fastBounds");
           /* ověření se nepovedlo – kvádr jádra */
         } finally {
           sm?.done();

@@ -1,4 +1,4 @@
-// Síťová pojistka pro testy a zkoušky MNCADu.
+// Síťová pojistka pro testy a zkoušky MCADu.
 // Použití: NODE_OPTIONS="--import ./scripts/netguard.mjs" npx vitest run …
 // Povolí jen spojení na loopback (127.0.0.1, ::1, localhost) a proxy tunel (HTTP CONNECT) jen na loopback. Vše ostatní odmítne
 // a zapíše do NETGUARD_LOG (výchozí ./netguard.log). Testy ani zkoušky tak nikdy
@@ -64,5 +64,5 @@ if (typeof globalThis.fetch === "function") {
     return origFetch(input, init);
   };
   // kolo 19: značka pro pojistku vývojové kopie (src/cad/w25hlaseni19/dev-copy-state.ts – skutečný, ne podvržený fetch)
-  Object.defineProperty(globalThis.fetch, Symbol.for("mncad.netguard"), { value: true });
+  Object.defineProperty(globalThis.fetch, Symbol.for("mcad.netguard"), { value: true });
 }

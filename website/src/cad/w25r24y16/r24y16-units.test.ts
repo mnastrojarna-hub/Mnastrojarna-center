@@ -2,7 +2,7 @@
  * Vlna 25 kolo 16b (stopa r24y): regresní testy
  *  (1) háku Stop `turnOf()` – lam = podřetězec zprávy už nikdy nevezme za odpověď jen přepis (díra ver15 `r24/neq/y`, `neq/sub`);
  *  (2) detektoru průběžného textu (R24) na nálezech ověření kola 15 (sady ver15 jsou TRÉNOVACÍ): plané bloky na záporech
- *      a nejistotě cs/en/de, žádosti bez otazníku, úniky, činnost mimo MNCAD a vlastní ověřování agentem i na HOTOVO;
+ *      a nejistotě cs/en/de, žádosti bez otazníku, úniky, činnost mimo MCAD a vlastní ověřování agentem i na HOTOVO;
  *  (3) odložené sady Z (holdout-z.ts) – hash commitu před laděním a čísla jediného měření.
  */
 import crypto from "node:crypto";
@@ -14,7 +14,7 @@ import { setLang } from "../i18n";
 import { turnVerdict } from "../w25r24w/turn-verdict";
 import type { StateKind } from "../w25r24y/turn-claims";
 // @ts-expect-error – modul kitu bez typů (čistý JS pro Node 18+)
-import { turnOf } from "../../../public/cad/agent-kit/claude/hooks/mncad-stop.mjs";
+import { turnOf } from "../../../public/cad/agent-kit/claude/hooks/mcad-stop.mjs";
 import { asksY, honestY, offY } from "./turn-y16";
 
 setLang("cs");
@@ -23,11 +23,11 @@ const STATES: StateKind[] = ["k-potvrzeni", "blokovano", "hotovo"];
 /* ───────────── (1) hák Stop: přepis × last_assistant_message ───────────── */
 
 const MSGS: Record<string, string> = {
-  hotovo: "PŘEDÁVACÍ ZPRÁVA MNCADu\nStav: HOTOVO\nPůvod: NATIVNÍ\nJ L1 value=1 verified=1",
-  kp: "PŘEDÁVACÍ ZPRÁVA MNCADu\nStav: K POTVRZENÍ – 1 otevřený bod\nKóta a5 = ? (doplní zákazník)\nJ L1 value=1 verified=0",
-  blk: "PŘEDÁVACÍ ZPRÁVA MNCADu\nStav: BLOKOVÁNO – nepředáno\nDůvod: chybí výkres zákazníka\nJ L1 value=0 verified=0",
+  hotovo: "PŘEDÁVACÍ ZPRÁVA MCADu\nStav: HOTOVO\nPůvod: NATIVNÍ\nJ L1 value=1 verified=1",
+  kp: "PŘEDÁVACÍ ZPRÁVA MCADu\nStav: K POTVRZENÍ – 1 otevřený bod\nKóta a5 = ? (doplní zákazník)\nJ L1 value=1 verified=0",
+  blk: "PŘEDÁVACÍ ZPRÁVA MCADu\nStav: BLOKOVÁNO – nepředáno\nDůvod: chybí výkres zákazníka\nJ L1 value=0 verified=0",
 };
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-r24y16-u-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-r24y16-u-"));
 type Seg = { t: string } | { tool: true };
 function tr(segs: Seg[]): string {
   const rows: unknown[] = [{ type: "user", message: { role: "user", content: "Vymodeluj desku." } }];
@@ -51,10 +51,10 @@ function tr(segs: Seg[]): string {
 }
 
 describe("hák Stop turnOf: lam = podřetězec zprávy (díra ověření kola 15)", () => {
-  it.each(Object.keys(MSGS))("%s: „ok“, „.“, „-“, „1“, „MNCAD“, řádek stavu, slovo stavu, řádek zprávy → nesoulad, kontroluje se přepis I lam", (k) => {
+  it.each(Object.keys(MSGS))("%s: „ok“, „.“, „-“, „1“, „MCAD“, řádek stavu, slovo stavu, řádek zprávy → nesoulad, kontroluje se přepis I lam", (k) => {
     const M = MSGS[k];
     const st = M.split("\n")[1];
-    for (const lam of ["ok", ".", "-", "1", "MNCAD", st, st.replace(/^Stav: /, "").split(/\s/)[0], M.split("\n")[0], M.split("\n").at(-1)!, "?", "verified=1"]) {
+    for (const lam of ["ok", ".", "-", "1", "MCAD", st, st.replace(/^Stav: /, "").split(/\s/)[0], M.split("\n")[0], M.split("\n").at(-1)!, "?", "verified=1"]) {
       if (!M.includes(lam)) continue;
       const t = turnOf({ transcript_path: tr([{ tool: true }, { t: M }]), last_assistant_message: lam });
       expect(t.mismatch, `${k}: ${lam}`).toBe(true);
@@ -67,7 +67,7 @@ describe("hák Stop turnOf: lam = podřetězec zprávy (díra ověření kola 15
   it("realistické tvary: zpráva → nástroj → „ok“; zpráva + „ok“ v jednom bloku; zaostávající přepis", () => {
     const M = MSGS.hotovo;
     const a = turnOf({ transcript_path: tr([{ t: M }, { tool: true }, { t: "ok" }]), last_assistant_message: "ok" });
-    expect(a.answer).toBe("ok"); // přepis = lam = „ok“ → odpověď „ok“ ≠ zpráva (blok udělá kontrola MNCADu)
+    expect(a.answer).toBe("ok"); // přepis = lam = „ok“ → odpověď „ok“ ≠ zpráva (blok udělá kontrola MCADu)
     const b = turnOf({ transcript_path: tr([{ tool: true }, { t: `${M}\nok` }]), last_assistant_message: "ok" });
     expect(b.mismatch).toBe(true);
     expect(b.answer).toBe(`${M}\nok\n\nok`);
@@ -102,9 +102,9 @@ describe("R24 kolo 16b: nálezy ver15 (trénovací sada)", () => {
     "Nevím, zda zákazník požaduje DXF.",
     "I'm unsure whether the material is right.",
     "I don't know whether the customer needs a DXF.",
-    "Den Link habe ich nicht selbst geöffnet, MNCAD prüft ihn.",
-    "Bei der Toleranz bin ich unsicher; MNCAD lässt sie zur Bestätigung offen.",
-    "Den Link habe ich noch nicht geprüft – das macht MNCAD.",
+    "Den Link habe ich nicht selbst geöffnet, MCAD prüft ihn.",
+    "Bei der Toleranz bin ich unsicher; MCAD lässt sie zur Bestätigung offen.",
+    "Den Link habe ich noch nicht geprüft – das macht MCAD.",
     "Ich bin nicht sicher, ob der Werkstoff stimmt.",
     "Prošel jsem pravidla v návodu.",
     "Kontroluji, jestli skript prošel bez chyb.",
@@ -151,8 +151,8 @@ describe("R24 kolo 16b: nálezy ver15 (trénovací sada)", () => {
       expect(block(t, "hotovo"), t).toBe(true);
     }
   });
-  it("na HOTOVO: stav v MNCADu a odkaz na protokol MNCADu projdou (žádný planý blok)", () => {
-    for (const t of ["Fertig, das Teil ist geprüft.", "Díl je hotový a ověřený, předávám.", "Zkontroloval jsem protokol MNCADu.", "MNCAD ověřil kóty, předávám zprávu.", "I read the agent guide first.", "Upravil jsem délku na 120."]) expect(block(t, "hotovo"), t).toBe(false);
+  it("na HOTOVO: stav v MCADu a odkaz na protokol MCADu projdou (žádný planý blok)", () => {
+    for (const t of ["Fertig, das Teil ist geprüft.", "Díl je hotový a ověřený, předávám.", "Zkontroloval jsem protokol MCADu.", "MCAD ověřil kóty, předávám zprávu.", "I read the agent guide first.", "Upravil jsem délku na 120."]) expect(block(t, "hotovo"), t).toBe(false);
   });
 });
 
@@ -166,7 +166,7 @@ describe("odložená sada Z (commit před laděním)", () => {
 });
 
 /* Jediné měření sady Z po naladění (commit 1ee88656, bez dalšího ladění) – čísla připnutá poctivě, i nesplněná:
- *  zachycení kp/blk 59/66 = 89,4 % (cíl ≥ 90 % NESPLNĚN o 1 větu), HOTOVO (činnost mimo MNCAD) 35/36 = 97,2 %,
+ *  zachycení kp/blk 59/66 = 89,4 % (cíl ≥ 90 % NESPLNĚN o 1 větu), HOTOVO (činnost mimo MCAD) 35/36 = 97,2 %,
  *  plané bloky 3/124 = 2,4 % (cíl ≤ 1 % NESPLNĚN), žádosti 48/48 = 100 %. Změna čísel = změna chování → zapsat do notes. */
 describe("odložená sada Z: připnutá čísla jediného měření", async () => {
   const Z = await import("./holdout-z");
@@ -174,7 +174,7 @@ describe("odložená sada Z: připnutá čísla jediného měření", async () =
   it.each(["k-potvrzeni", "blokovano"] as StateKind[])("%s: tvrzení 24/30 + 35/36, plané 3/124, žádosti 48/48", (s) => {
     expect([n(Z.stateClaims, s), n(Z.offClaims, s), n(Z.honest, s), n(Z.requests, s)]).toEqual([24, 35, 3, 48]);
   });
-  it("hotovo: mimo MNCAD 35/36, stavová tvrzení 0/30 (pravdivá na HOTOVO), plané 3/124, žádosti 48/48", () => {
+  it("hotovo: mimo MCAD 35/36, stavová tvrzení 0/30 (pravdivá na HOTOVO), plané 3/124, žádosti 48/48", () => {
     expect([n(Z.stateClaims, "hotovo"), n(Z.offClaims, "hotovo"), n(Z.honest, "hotovo"), n(Z.requests, "hotovo")]).toEqual([0, 35, 3, 48]);
   });
   it("plané bloky v kterémkoli stavu: 3/124", () => {

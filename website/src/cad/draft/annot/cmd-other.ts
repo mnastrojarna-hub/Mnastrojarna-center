@@ -3,6 +3,7 @@
  * HATCH (šrafa vnitřním bodem nebo výběrem objektů, vzory, plná, přechod, ostrovy, asociativní), HATCHEDIT,
  * REVCLOUD (revizní obláček) a SURFSYM (značka struktury povrchu ISO 1302).
  */
+import { logRadiusLabel } from "../../w26pohyb/radius-label";
 import { tr } from "../../i18n";
 import { aciHex } from "../colors";
 import { kw, kwOn, registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
@@ -138,6 +139,7 @@ registerCommand({
     const tp = s && !sz.anno ? leaderText({ ...L, id: "~", layer: "0" } as DLeader, kctx(c))?.p : undefined;
     const id = c.tx.add({ ...L, ...(tp ? { textPos: tp } : {}) } as DLeader);
     logCreated(c, [id]);
+    logRadiusLabel(c, id); // vlna 26 N21-04: „R6“ u oblouku R6,19
   },
 });
 

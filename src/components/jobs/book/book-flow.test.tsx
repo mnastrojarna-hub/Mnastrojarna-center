@@ -65,7 +65,7 @@ function job(over: Partial<JobListItem> = {}): JobListItem {
   const stage = over.stage ?? "poptavka";
   return {
     id: "j1", number: "Z-2026-101", title: "Příruby", stage, priority: "stredni",
-    customer: { id: "c1", name: "Strojmetal a.s.", customerNumber: null, ico: null },
+    customer: { id: "c1", name: "Fiktometal a.s.", customerNumber: null, ico: null },
     customerOrderNumber: null, customerInquiryNumber: null, drawingNumbers: [], itemCount: 0, totalQuantity: 0,
     value: 10_000, purchaseCost: null, currency: "CZK", inquiryDate: null, orderDate: null, customerRequiredDate: null,
     dueDate: null, expectedDeliveryDate: null, supplierPromisedDate: null, maxToleratedDate: null, receivedAt: null,

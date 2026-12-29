@@ -38,7 +38,7 @@ const codes = (r: RunReport, code: string) => r.entries.filter((e) => e.code ===
 const THREE = 'nový díl "Deska"\nkvádr 100 50 10\nnový díl "Čep"\nválec 5 30\nnová sestava "S"\nvložit "Deska" v 0 0 0\nvložit "Čep" v 20 20 10';
 
 const noHooks: RunHooks = { opStart: () => undefined, opEnd: () => undefined };
-/** běh jako `mncad run - --formats none` (cli/job.ts handleRun bez vlákna): engine + závěr CLI → RunReport */
+/** běh jako `mcad run - --formats none` (cli/job.ts handleRun bez vlákna): engine + závěr CLI → RunReport */
 async function cliRun(ws: MemoryWorkspace, script: string, host: EngineHost, o: { resume?: boolean } = {}): Promise<RunReport> {
   const rb = new ReportBuilder({ lang: "cs", lines: scriptLines(script), strict: false });
   if (o.resume) rb.code("session.history");
@@ -47,7 +47,7 @@ async function cliRun(ws: MemoryWorkspace, script: string, host: EngineHost, o: 
   // jako cli/job.ts: hlavička stavu (vlna 25) – CLI ji připíše za protokol (main.ts finishOutput)
   return attachAgentState(rb.finish({ docs: fin.docs, files: [] }), ws.present());
 }
-/** text stručného protokolu CLI (`mncad run` bez --json): protokol + hlavička J / P / ? (vlna 25) */
+/** text stručného protokolu CLI (`mcad run` bez --json): protokol + hlavička J / P / ? (vlna 25) */
 const cliShort = (r: RunReport): string => withHeader(finalizeReport(r).protocol, r.agent!);
 
 describe("opakovaný běh – nový díl \"A\" použije záložku dřívějšího běhu (engine/runs.ts)", () => {
@@ -149,7 +149,7 @@ describe("protokol v prohlížeči = CLI (engine/run-protocol.ts)", () => {
     expect(() => formatRun(r, { protocol: "brief" as never })).toThrow(/neznámý protokol „brief“ – console, short, full, json/);
     const short = formatRun(r, { protocol: "short" });
     for (const l of short.split("\n")) expect(Object.values(GRAMMAR).some((re) => re.test(l)), l).toBe(true);
-    expect(short).toMatch(/^MNCAD\/1 OK lines=2 ops=2 err=0 warn=0 note=\d+ t=[\d.]+\nD "P" part feat=1\/0\/0 V=1cm3 m=0\.008kg bbox=10x10x10 solids=1 valid=1\nΣ docs=1 V=1cm3 m=0\.008kg files=0 t=/);
+    expect(short).toMatch(/^MCAD\/1 OK lines=2 ops=2 err=0 warn=0 note=\d+ t=[\d.]+\nD "P" part feat=1\/0\/0 V=1cm3 m=0\.008kg bbox=10x10x10 solids=1 valid=1\nΣ docs=1 V=1cm3 m=0\.008kg files=0 t=/);
     const j = JSON.parse(formatRun(r, { protocol: "json" })) as RunReport;
     // JSON: pole protocol / full beze změny, hlavička je v poli `agent` (vlna 25)
     expect(withHeader(j.protocol!, j.agent!)).toBe(short);
@@ -182,9 +182,9 @@ describe("recenze (nález 2): opakovaný běh je idempotentní i pro normálie, 
     expect(b.docs.map((d) => d.name)).toEqual(a.docs.map((d) => d.name));
   });
 
-  it("`otevřít \"Deska.mncad\"` dvakrát = jedna záložka (CLI --resume: Σ docs 3 → 3, ne 5); JSON dokument dvakrát = jedna záložka", async () => {
-    const host = fileHost({ "Deska.mncad": { ...emptyDoc("Deska"), features: box("f1", 50) } });
-    const script = 'otevřít "Deska.mncad"\nnormálie kolík 8x40 ISO 8734\nnová sestava "S"\nvložit "Deska"\nvložit "Kolík Ø8×40 ISO 8734" v 10 10 10';
+  it("`otevřít \"Deska.mcad\"` dvakrát = jedna záložka (CLI --resume: Σ docs 3 → 3, ne 5); JSON dokument dvakrát = jedna záložka", async () => {
+    const host = fileHost({ "Deska.mcad": { ...emptyDoc("Deska"), features: box("f1", 50) } });
+    const script = 'otevřít "Deska.mcad"\nnormálie kolík 8x40 ISO 8734\nnová sestava "S"\nvložit "Deska"\nvložit "Kolík Ø8×40 ISO 8734" v 10 10 10';
     const ws = new MemoryWorkspace();
     const a = await cliRun(ws, script, host);
     const saved = ws.save();
@@ -214,9 +214,9 @@ describe("recenze (nález 2): opakovaný běh je idempotentní i pro normálie, 
 
 describe("recenze (nález 3): dokument, který běh OTEVŘEL, `nový díl` téhož názvu nepřepíše", () => {
   it("`otevřít` → `nový díl \"Deska\"` (i přes relaci CLI): nová záložka + ℹ doc.name-taken, otevřený dokument zůstane", async () => {
-    const host = fileHost({ "Deska.mncad": { ...emptyDoc("Deska"), features: box("f1", 50) } });
+    const host = fileHost({ "Deska.mcad": { ...emptyDoc("Deska"), features: box("f1", 50) } });
     const ws = new MemoryWorkspace();
-    await cliRun(ws, 'otevřít "Deska.mncad"', host);
+    await cliRun(ws, 'otevřít "Deska.mcad"', host);
     const ws2 = loadWorkspace(ws.save());
     const r = await cliRun(ws2, 'nový díl "Deska"\nkvádr 10 10 10', host, { resume: true });
     expect(titles(ws2)).toEqual(["Deska:part", "Deska:part"]);
@@ -226,7 +226,7 @@ describe("recenze (nález 3): dokument, který běh OTEVŘEL, `nový díl` tého
     // opačně: `otevřít` nepřepíše záložku, kterou založil `nový díl` téhož názvu
     const ws3 = new MemoryWorkspace();
     await runScript(ws3, 'nový díl "Deska"\nkvádr 10 10 10', host);
-    const r3 = await runScript(ws3, 'otevřít "Deska.mncad"', host);
+    const r3 = await runScript(ws3, 'otevřít "Deska.mcad"', host);
     expect(titles(ws3)).toEqual(["Deska:part", "Deska:part"]);
     expect(codes(r3, "doc.name-taken")).toHaveLength(1);
   });
@@ -292,7 +292,7 @@ describe("recenze (nález 6): převzetí záložky je vidět i ve stručném pro
   });
 });
 
-describe("recenze (nález 7): volby window.mncad.run se kontrolují, nikdy tiše", () => {
+describe("recenze (nález 7): volby window.mcad.run se kontrolují, nikdy tiše", () => {
   it("název protokolu místo objektu; překlep, budget mimo rozsah / ne-číslo, notes ne-boolean a volby bez účinku = chyba", () => {
     expect(checkRunOptions(undefined)).toEqual({});
     expect(checkRunOptions("short")).toEqual({ protocol: "short" });
@@ -365,12 +365,12 @@ describe("se skutečným jádrem: řádky D všech dokumentů běhu, objemy po o
     const r = await cliRun(new MemoryWorkspace(), 'nový díl "Profil"\nskica XY\nobdélník 40 20\nnový díl "Pevný"\nkvádr 10 10 10\n', hostOf(kernel));
     expect(codes(r, "build.failed")).toEqual([]);
     expect(r.counts.errors).toBe(0);
-    expect(finalizeReport(r).protocol).toMatch(/^MNCAD\/1 OK /);
+    expect(finalizeReport(r).protocol).toMatch(/^MCAD\/1 OK /);
     // vlna 22 (úrovně stavu): díl s tělesem nese solids= valid=, díl bez tělesa ne
     expect(r.docs.map(docLine)).toEqual(['D "Profil" part feat=1/0/0 V=- bbox=-', 'D "Pevný" part feat=1/0/0 V=1cm3 m=0.008kg bbox=10x10x10 solids=1 valid=1']);
     const main = await cliRun(new MemoryWorkspace(), 'nový díl "Profil"\nskica XY\nobdélník 40 20\n', hostOf(kernel));
     // vlna 24 kolo 6 (RPL-SK_01 / REG4-1-3, záměrná změna): hlavní díl jen se skicou není ✗ build.failed – výstupy bez tělesa
-    // hlásí závěr běhu ⚠ out.no-body (zde --formats none = žádné výstupy), .mncad se zapíše (w24r6/tc2.test.ts)
+    // hlásí závěr běhu ⚠ out.no-body (zde --formats none = žádné výstupy), .mcad se zapíše (w24r6/tc2.test.ts)
     expect(codes(main, "build.failed")).toEqual([]);
     expect(main.counts.errors).toBe(0);
   }, 240_000);

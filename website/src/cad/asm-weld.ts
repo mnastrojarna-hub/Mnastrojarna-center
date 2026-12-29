@@ -1,6 +1,6 @@
 /**
  * U12 (vlna 24, kolo 4, stopa ux2): značka svaru ISO 2553 v SESTAVĚ – mezi dvěma dotýkajícími se komponentami (svařenec ze
- * sestavy). Jedna cesta pro všechny vstupy: text `sestava svar …` (konzole, CLI mncad, HTTP, window.mncad, řádek skriptu) a dialog
+ * sestavy). Jedna cesta pro všechny vstupy: text `sestava svar …` (konzole, CLI mcad, HTTP, window.mcad, řádek skriptu) a dialog
  * aplikace „Značka svaru“ (klik na hranu spoje komponenty A a na komponentu B → stejná data jako prvek dílu Značka svaru
  * `weld.symbol` → text téhož příkazu). Výkres sestavy značku nakreslí šipkou ke spoji (kernel-ops → drawing-welds.ts).
  *
@@ -292,7 +292,7 @@ export const quoteText = (t: string): string | null => (/\n/.test(t) ? null : !t
 export function asmWeldOptText(sym: Record<string, unknown>, lang: "cs" | "en" | "de" = "cs"): string {
   const s = symbolData(sym);
   const L = (cs: string, en: string, de: string) => (lang === "en" ? en : lang === "de" ? de : cs);
-  const kindWord: Record<SymbolKind, string> = { fillet: L("koutový", "fillet", "kehlnaht"), square: L("lemový", "square", "bördelnaht"), plug: L("děrový", "plug", "lochnaht"), spot: L("bodový", "spot", "punktnaht"), I: "I", V: "V", Y: "Y", X: "X", halfV: "½V", HY: "½Y", K: "K", U: "U", UU: "2U", J: "J", JJ: "2J" };
+  const kindWord: Record<SymbolKind, string> = { fillet: L("koutový", "fillet", "kehlnaht"), square: L("lemový", "square", "bördelnaht"), plug: L("děrový", "plug", "lochnaht"), spot: L("bodový", "spot", "punktnaht"), surface: L("pájený", "brazed", "gelötet"), inclined: L("šikmý", "inclined", "schräg"), I: "I", V: "V", Y: "Y", X: "X", halfV: "½V", HY: "½Y", K: "K", U: "U", UU: "2U", J: "J", JJ: "2J" };
   const n = (v: number) => String(Math.round(v * 1000) / 1000).replace(".", lang === "en" ? "." : ",");
   const pre = s.prefix ?? (s.kind === "fillet" ? "a" : s.kind === "plug" || s.kind === "spot" ? "Ø" : "s");
   const out = [kindWord[s.kind], `${pre}${n(s.size)}`];

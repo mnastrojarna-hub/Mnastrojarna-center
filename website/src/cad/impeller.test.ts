@@ -71,7 +71,7 @@ describe("díra skrz – jen ve směru vrtání", () => {
 
 describe("oběžné kolo 604200.001", () => {
   it("model B (z kót): otvory Ø13 skrz od z = 29 jen dolů → 4 338,09 cm³ (dřív 4 260,66)", async () => {
-    const res = await buildDoc(fixture("impeller-B.mncad.json"));
+    const res = await buildDoc(fixture("impeller-B.mcad.json"));
     expect(res.status.filter((s) => !s.ok)).toEqual([]);
     expect(cm3(res.metrics!.volume)).toBeCloseTo(4338.09, 1);
     const [a, b] = res.metrics!.bbox;
@@ -80,7 +80,7 @@ describe("oběžné kolo 604200.001", () => {
   }, 180_000);
 
   it("model A (profil, 16 šikmých otvorů, 36 drážek Hirth): 4 324,95 cm³, platné těleso, průběh po prvcích, do 60 s", async () => {
-    const d = fixture("impeller-A.mncad.json");
+    const d = fixture("impeller-A.mcad.json");
     const seen: BuildProgress[] = [];
     const t0 = Date.now();
     const res = await buildDoc(d, { onProgress: (p) => seen.push(p) });
@@ -249,7 +249,7 @@ describe("mezipaměť stavby – další stavba naváže na poslední shodný st
   });
   it("oběžné kolo: přidání díry k hotovému modelu B trvá zlomek první stavby", async () => {
     clearBuildCache();
-    const d = fixture("impeller-B.mncad.json");
+    const d = fixture("impeller-B.mcad.json");
     const t0 = performance.now();
     await buildDoc(d);
     const first = performance.now() - t0;

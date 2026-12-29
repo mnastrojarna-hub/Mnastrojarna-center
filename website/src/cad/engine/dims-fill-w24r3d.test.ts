@@ -23,7 +23,7 @@ import { clearDrawingMemo } from "./sheet-eval";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
-const QA1 = path.resolve(__dirname, "../../../testdata/qa1/modely/MN-QA-01_SKRIN_GUI_S_VYKRESEM.mncad");
+const QA1 = path.resolve(__dirname, "../../../testdata/qa1/modely/MN-QA-01_SKRIN_GUI_S_VYKRESEM.mcad");
 
 const codes = (r: RunReport, code: string) => r.entries.filter((e) => e.code === code);
 const HEAD = ["výkres nepředepsané ISO 2768-mK"];
@@ -79,10 +79,10 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
   }, 240_000);
 
   it("K1-6a skříň z qa1: kontrola úplnosti vypíše chybějící s entitou, dokótovat → n/n (R10 jako R10, ne R9,5 – Q-X6) a export projde", async () => {
-    const host = hostOf({ "skrin.mncad": new Uint8Array(fs.readFileSync(QA1)) });
+    const host = hostOf({ "skrin.mcad": new Uint8Array(fs.readFileSync(QA1)) });
     // souhra se stopou t (R9): list nese značku drsnosti Ra 1,6, ale hlavička obecnou drsnost nemá – po změně agentem
     // (dokótování) platí brána R9 i pro tento list → agent doplní hlavičku (`výkres drsnost Ra 3,2`), pak export projde
-    const r = await runScript(new MemoryWorkspace(), ['otevřít "skrin.mncad"', "výkres kontrola úplnosti", "výkres dokótovat", "výkres kontrola úplnosti", "výkres drsnost Ra 3,2", "výkres export pdf"].join("\n"), host);
+    const r = await runScript(new MemoryWorkspace(), ['otevřít "skrin.mcad"', "výkres kontrola úplnosti", "výkres dokótovat", "výkres kontrola úplnosti", "výkres drsnost Ra 3,2", "výkres export pdf"].join("\n"), host);
     const txt = formatConsole(r);
     expect(txt).toMatch(/Úplnost kót: velikosti \d+\/\d+ · polohy \d+\/\d+ – chybí \d+/);
     expect(txt).toMatch(/· \d+\. 4× R10 \(F\d+/);
@@ -96,8 +96,13 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
   }, 240_000);
 
   it("Q-X6: co doplnit nejde, má u položky důvod – Ø díry bez pohledu podél osy", async () => {
-    const lines = ['nový díl "Deska"', "kvádr 100 60 20", "díra 8 skrz v 15 15 20", "výkres A3 na šířku pohledy přední", ...HEAD, "výkres smazat vše", "výkres dokótovat"];
-    const r = await runScript(new MemoryWorkspace(), lines.join("\n"), hostOf());
+    const lines = ['nový díl "Deska"', "kvádr 100 60 20", "díra 8 skrz v 15 15 20", "výkres A3 na šířku pohledy přední", ...HEAD, "výkres smazat vše"];
+    // vlna 27: `výkres dokótovat` si chybějící pohled přidá samo a díru okótuje v něm
+    const all = formatConsole(await runScript(new MemoryWorkspace(), [...lines, "výkres dokótovat", "výkres kontrola úplnosti"].join("\n"), hostOf()));
+    expect(all).toMatch(/přidán pohled horní – v dosavadních pohledech nejde okótovat: .*Ø8/);
+    expect(full(all.split("Úplnost kót po dokótování")[1] ?? "")).toBe(true);
+    // doplnění vybraných položek pohledy listu nemění – důvod zůstává
+    const r = await runScript(new MemoryWorkspace(), [...lines, "výkres doplnit kóty velikosti"].join("\n"), hostOf());
     const txt = formatConsole(r);
     expect(txt).toMatch(/nejde doplnit automaticky: .*Ø8.* – na listu není pohled podél osy díry/);
   }, 240_000);
@@ -124,7 +129,9 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
       if (a.type !== "dim" || !("a" in a) || !("b" in a) || (a.kind !== "horizontal" && a.kind !== "vertical")) continue;
       const k = a.kind === "horizontal" ? 0 : 1;
       const key = `${a.view}:${a.kind}:${Math.sign(a.offset)}`;
-      rows.set(key, [...(rows.get(key) ?? []), { len: Math.abs(a.b[k] - a.a[k]), off: Math.abs(a.offset) }]);
+      // vlna 27: poloha řady na listu (měřený bod + odsazení, list 2:1) – samotné odsazení se počítá od měřeného bodu, a ten
+      // u díry leží uvnitř obrysu
+      rows.set(key, [...(rows.get(key) ?? []), { len: Math.abs(a.b[k] - a.a[k]), off: Math.sign(a.offset) * (a.a[1 - k] * 2 + a.offset) }]);
     }
     const multi = [...rows.values()].filter((x) => x.length >= 2);
     expect(multi.length).toBeGreaterThanOrEqual(1);
@@ -163,7 +170,7 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
     expect(codes(k, "drawing.detail-without-dims")).toEqual([]);
     // průměr v detailu příkazem nejde – chyba s radou (kótovat v pohledu, ze kterého je detail)
     const bad = await runScript(new MemoryWorkspace(), [...PIN, "výkres detail přední v 32 18 poloměr 6", "výkres kóta průměr pohled detail A střed 32 0"].join("\n"), hostOf());
-    expect(formatConsole(bad)).toMatch(/v detailu jde jen délková kóta/);
+    expect(formatConsole(bad)).toMatch(/v detailu jde délková kóta .* a úhel/);
   }, 240_000);
 
   it("B08 / K1-7: list sestavy agenta bez výkresů dílů = ✗ drawing.asm-incomplete; Q-U11: výkresy dílů i pro díl mimo záložku, s plánem předem", async () => {

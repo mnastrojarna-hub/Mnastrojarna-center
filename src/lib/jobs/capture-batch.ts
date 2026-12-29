@@ -384,7 +384,7 @@ export function batchResultHeadline(r: Pick<BatchResult, "groups" | "docs">): st
   return withInvoices(created ? `${head} · ${created === 1 ? "1 nová zakázka" : `${created} ${plural(created, "nová zakázka", "nové zakázky", "nových zakázek")}`}` : head);
 }
 
-/** Souhrn nad „Uložit vše" („2 zakázky · 6 dokladů · + nový zákazník Kovo Plus · + 3 položky · …"). */
+/** Souhrn nad „Uložit vše" („2 zakázky · 6 dokladů · + nový zákazník Kovo Vzor · + 3 položky · …"). */
 export function batchSummaryLine(review: BatchReviewModel, state: BatchApplyState): string {
   const active = state.sort.docs.filter((d) => !d.excluded);
   const excluded = state.sort.docs.filter((d) => d.excluded).length;

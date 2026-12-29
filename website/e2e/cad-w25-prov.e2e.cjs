@@ -6,7 +6,7 @@
 //  c) úprava mimo deník (smazání prvku myší v Historii – díra zmizí, deník ji má) → sdílet → příjemce: Ověřit = NEOVĚŘENO;
 //  d) telefon (390×844): pruh se štítkem a tlačítkem se vejde, bez vodorovného posuvníku.
 // Spuštění: E2E_BASE=http://localhost:3912 node e2e/cad-w25-prov.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-prov').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -17,7 +17,7 @@ const start = async (p, url) => {
   await p.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText(/Pokračovat v práci|Continue working|Weiterarbeiten/);
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1200);
 };
 const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"', 'kvádr 40 30 10', 'díra 6 skrz v 20 15', 'zakázka ověřit'].join('\n');
@@ -36,7 +36,7 @@ const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"
   };
   const p = await page();
   await start(p, `${BASE}/cad?agent=0`);
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t).then(String);
 
   // ═══ a) zakázka + díl + zakázka ověřit ═══
   const out = await run(SCRIPT);
@@ -51,6 +51,9 @@ const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"
   ok(!!url, `odkaz vznikl (${url.length} znaků)`);
   const q = await page();
   await start(q, url.replace(/^https?:\/\/[^/]+/, BASE));
+  // vlna 27 (OK27-10): původ je v nízkém pruhu pod „Podrobnosti“
+  const vic = (x) => x.locator('[data-info-bar="share"] [data-info-more]').click({ timeout: 30000 });
+  await vic(q);
   const badge = q.locator('[data-testid="share-origin"]').first();
   await badge.waitFor({ timeout: 30000 }).catch(() => {});
   const claimed = await badge.innerText().catch(() => '');
@@ -66,13 +69,13 @@ const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"
   // myší: Historie → řádek díry → formulář → Smazat prvek → OK (mimo deník zakázky)
   await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Historie'); if (b) b.click(); });
   await p.waitForTimeout(300);
-  const hole = (await p.evaluate(() => window.mncad.getDocument())).features.find((f) => f.type === 'hole');
+  const hole = (await p.evaluate(() => window.mcad.getDocument())).features.find((f) => f.type === 'hole');
   await p.locator(`[data-feature-row="${hole.id}"]`).first().click({ timeout: 10000 });
   await p.waitForTimeout(500);
   await p.locator('button[title="Smazat prvek"]').first().click({ timeout: 10000 });
   await p.locator('[data-ask-ok]').first().click({ timeout: 4000 }).catch(() => {});
   await p.waitForTimeout(2500);
-  const st = String(await p.evaluate(() => window.mncad.status()));
+  const st = String(await p.evaluate(() => window.mcad.status()));
   const holeGone = /prvků 1 /.test(st) && !/Díra 1 \[hole/.test(st);
   ok(holeGone, `smazání díry myší v GUI (${(st.match(/prvků \d+[^\n]*/) || [''])[0]})`);
   const sh2 = await run('sdílet odkazem bez omezení');
@@ -80,6 +83,7 @@ const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"
   fs.writeFileSync(S + 'c-share.txt', `${st}\n---\n${sh2}`);
   const r = await page();
   await start(r, url2.replace(/^https?:\/\/[^/]+/, BASE));
+  await vic(r);
   const badge2 = r.locator('[data-testid="share-origin"]').first();
   await badge2.waitFor({ timeout: 30000 }).catch(() => {});
   const claimed2 = await badge2.innerText().catch(() => '');
@@ -93,6 +97,7 @@ const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"
   // ═══ d) telefon ═══
   const m = await page({ width: 390, height: 844 });
   await start(m, url.replace(/^https?:\/\/[^/]+/, BASE));
+  await vic(m);
   const mb = m.locator('[data-testid="share-origin"]').first();
   await mb.waitFor({ timeout: 30000 }).catch(() => {});
   const box = await mb.boundingBox().catch(() => null);

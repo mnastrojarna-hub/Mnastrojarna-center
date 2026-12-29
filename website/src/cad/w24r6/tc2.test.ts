@@ -143,7 +143,7 @@ describe("RPL-N-SKICA-STAV: `skica stav` vypíše stav, neznámé slovo v hlavi�
   });
 });
 
-describe("RPL-SK_01 / REG4-1-3: díl jen se skicou – ne ✗ build.failed; CLI zapíše .mncad a ⚠ out.no-body (nikdy tiše)", () => {
+describe("RPL-SK_01 / REG4-1-3: díl jen se skicou – ne ✗ build.failed; CLI zapíše .mcad a ⚠ out.no-body (nikdy tiše)", () => {
   const pol = (o: Partial<OutputPolicy> = {}): OutputPolicy => ({ formats: "auto", allDocs: false, noOutputOnError: false, share: false, ...o });
   const hooks: RunHooks = { opStart: () => undefined, opEnd: () => undefined };
   const cli = async (script: string, p: Partial<OutputPolicy> = {}) => {
@@ -161,12 +161,12 @@ describe("RPL-SK_01 / REG4-1-3: díl jen se skicou – ne ✗ build.failed; CLI 
     expect(isSketchOnly(d(["sketch", "extrude"]))).toBe(false);
     expect(isSketchOnly(d([]))).toBe(false);
   });
-  it("formáty auto: ⚠ out.no-body, .mncad zapsán, běh OK; výslovné --formats step = ✗", async () => {
+  it("formáty auto: ⚠ out.no-body, .mcad zapsán, běh OK; výslovné --formats step = ✗", async () => {
     const a = await cli('nový díl "A"\nskica XY: kružnice 10');
     expect(a.rb.entries.filter((e) => e.code === "build.failed")).toEqual([]);
     expect(a.rb.entries.filter((e) => e.code === "out.no-body").map((e) => `${e.level} ${e.text}`)).toEqual(["warn díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: STEP; těleso: vysunout / rotovat …"]);
     expect(a.rb.count("error")).toBe(0);
-    expect(a.files).toEqual(["A.mncad"]);
+    expect(a.files).toEqual(["A.mcad"]);
     const b = await cli('nový díl "B"\nskica XY: kružnice 10', { formats: ["step"] });
     expect(b.rb.entries.find((e) => e.code === "out.no-body")?.level).toBe("error");
     expect(b.files).toEqual([]);

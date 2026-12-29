@@ -1,8 +1,8 @@
 /**
  * Vlna 25 kolo 8 (stopa r24s, R24 – pevná struktura): CLI a MCP strana předávací zprávy.
  *
- *  - `handoverAfterRun` – po běhu s `předat` zapíše zprávu MNCADu do `<out>/predani.txt` a vrátí blok pro stdout;
- *  - `mncad odpoved <soubor|->` – kontrola odpovědi agenta proti zprávě (jádro w25h/answer-core.mjs): odpověď = zpráva
+ *  - `handoverAfterRun` – po běhu s `předat` zapíše zprávu MCADu do `<out>/predani.txt` a vrátí blok pro stdout;
+ *  - `mcad odpoved <soubor|->` – kontrola odpovědi agenta proti zprávě (jádro w25h/answer-core.mjs): odpověď = zpráva
  *    beze změny, přidat smí jen rámec (pozdrav, uvození, podpis), otázku na kótu „?“ z části Otázky a zopakování údaje
  *    ze zprávy. Kód 0 = shoda, 1 = odchylka (text navíc / změněný řádek), 3 = chyba vstupu.
  */
@@ -34,14 +34,16 @@ export function handoverAfterRun(report: RunReport, sink: Sink | null, outDir: s
   const j = report.agent?.header?.[0] ?? null;
   try {
     recordFacts(outDir, report, j); // kolo 12 (r24x): objem, hmotnost, materiál zakázky pro kontrolu textu v tahu (R24)
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "answer-check.handoverAfterRun");
     /* bez fakt kontrola tahu čísla nepřijme – nikdy tiché ✓ */
   }
   if (!d) {
     // vlna 25 kolo 9 (r24m, V8-2): zpráva se nemaže – deník předání si zapíše stav modelu; změna revize = zpráva zastaralá
     try {
       noteRunState(outDir, j);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "answer-check.handoverAfterRun.2");
       /* nic */
     }
     return null;
@@ -51,12 +53,14 @@ export function handoverAfterRun(report: RunReport, sink: Sink | null, outDir: s
   try {
     if (sink) sink.writeFixed(HANDOVER_FILE, text);
     else fs.writeFileSync(file, text);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "answer-check.handoverAfterRun.3");
     /* zpráva zůstane jen na stdout */
   }
   try {
     sealHandover(outDir, text, j); // vlna 25 kolo 9 (r24m, V8-1): podpis zprávy do deníku předání
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "answer-check.handoverAfterRun.4");
     /* bez deníku kontrola odpovědi zprávu nepřijme (✗) – nikdy tiché ✓ */
   }
   return messageBlock(text, rel(file));
@@ -66,14 +70,15 @@ export type AnswerResult = ReturnType<typeof checkAnswer>;
 
 /** text výsledku kontroly odpovědi – vlna 25 kolo 10 (r24z): přesná shoda, při neshodě přesný rozdíl (w25r24z/answer-diff.ts) */
 export function answerReport(r: AnswerResult, file: string): string {
-  if (r.ok) return tr("✓ odpověď = předávací zpráva MNCADu ({0}) beze změny", file);
+  if (r.ok) return tr("✓ odpověď = předávací zpráva MCADu ({0}) beze změny", file);
   return answerDiffLines(r, file).join("\n");
 }
 
 export type { AnswerArgs } from "../cli/args";
 import type { AnswerArgs } from "../cli/args";
+import { noteBug } from "../w28hlaseni/quiet";
 
-/** `mncad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json] [--stop]` – vzor je podepsaná zpráva (w25r24m/answer-gate.ts) */
+/** `mcad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json] [--stop]` – vzor je podepsaná zpráva (w25r24m/answer-gate.ts) */
 export async function cmdAnswer(a: AnswerArgs, io: { cwd: string; env?: Record<string, string | undefined>; version?: string; stdout(s: string): void; stderr(s: string): void; readStdin(max?: number): Promise<string> }): Promise<number> {
   const { runGate } = await import("../w25r24m/answer-gate");
   const g = await runGate({ answer: a.answer, ...(a.message !== undefined ? { message: a.message } : {}), out: a.out, json: a.json, ...(a.stop ? { stop: true } : {}), ...(a.before !== undefined ? { before: a.before } : {}), ...(a.final ? { final: true } : {}) }, io);

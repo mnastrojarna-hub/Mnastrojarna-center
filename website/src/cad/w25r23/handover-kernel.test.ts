@@ -75,7 +75,8 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
     const r3 = await runScript(ws, ["výkres přepočítat", "výkres stav", "výkres export pdf"].join("\n"), h);
     const t3 = formatConsole(r3);
     expect(t3).toMatch(/přední: Ø140 · 20/);
-    expect(t3).toMatch(/horní: Ø90 · 8× Ø10 skrz rovnoměrně/);
+    // vlna 26 (V26-04, záměrná změna): `výkres z modelu` kreslí přírubu v řezu vodorovně a kruhový pohled vedle (levý) – ne horní
+    expect(t3).toMatch(/(horní|levý): Ø90 · 8× Ø10 skrz rovnoměrně/);
     expect(t3).toMatch(/Kontrola kót: velikosti 5\/5 · polohy 3\/3/);
     const p3 = await pdfText(h);
     expect(p3).toMatch(/Ø140/);
@@ -111,7 +112,7 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
     // vlna 25 kolo 10 (msg2, T04-3): samostatná tabulka r23 – nadpis, legenda a položky jako řádky tabulky (dřív jeden řádek patičky)
     expect(pdf).toMatch(/Kóty k potvrzení zákazníkem \(2\) \| \? = rozměr nedodán, nutno potvrdit \| • 20\? odhad \| • 6× Ø\? skrz rovnoměrně dodá zákazník/);
     const step = [...h.files.files.entries()].find(([n]) => n.endsWith(".step"));
-    expect(new TextDecoder().decode(step![1].data).slice(0, 3000)).toMatch(/MNCAD R23 TO BE CONFIRMED: 2 dimension\(s\) marked \?/);
+    expect(new TextDecoder().decode(step![1].data).slice(0, 3000)).toMatch(/MCAD R23 TO BE CONFIRMED: 2 dimension\(s\) marked \?/);
 
     const r2 = await runScript(ws, ['předat "Hotovo, zkontrolujte si to prosím"', 'předat "Vše sedí"', "předat"].join("\n"), h);
     // vlna 25 kolo 8 (R24 pevná struktura): volný text je jen poznámka – žádné ✗ z textu, stav určí protokol

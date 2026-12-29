@@ -1,35 +1,36 @@
 /**
- * Druhá obranná linie proti obejití MNCADu (vlna 25 kolo 4, stopa hook2 – nález A16 z ver3): nezávislá na háku agent kitu,
+ * Druhá obranná linie proti obejití MCADu (vlna 25 kolo 4, stopa hook2 – nález A16 z ver3): nezávislá na háku agent kitu,
  * funguje i pro Codex, ChatGPT a jiné hostitele bez háku.
  *
- * Každý soubor, který MNCAD zapíše do výstupní složky CLI / MCP (`CliFileSink.write` / `writeFixed`, `mncad start`, relace
- * MCP), se zapíše do ZÁZNAMU VÝSTUPŮ `<out>/.mncad-vystupy.json` s otiskem SHA-256. `předat` (engine/ops/handover.ts přes
- * `host.outScan`) a `mncad end` projdou výstupní složku zakázky: každý soubor CADu nebo výkresu (podle přípony i podle
- * hlavičky obsahu – STEP / PDF / SVG / DXF / STL / IGES / BREP), jehož otisk v záznamu není, vznikl mimo MNCAD → předání
+ * Každý soubor, který MCAD zapíše do výstupní složky CLI / MCP (`CliFileSink.write` / `writeFixed`, `mcad start`, relace
+ * MCP), se zapíše do ZÁZNAMU VÝSTUPŮ `<out>/.mcad-vystupy.json` s otiskem SHA-256. `předat` (engine/ops/handover.ts přes
+ * `host.outScan`) a `mcad end` projdou výstupní složku zakázky: každý soubor CADu nebo výkresu (podle přípony i podle
+ * hlavičky obsahu – STEP / PDF / SVG / DXF / STL / IGES / BREP), jehož otisk v záznamu není, vznikl mimo MCAD → předání
  * BLOKOVÁNO a hlášení `bypass.suspected` (jen počet a přípony, nikdy názvy ani obsah).
  *
  * Hranice: záznam je soubor ve složce agenta – agent bez háku ho může vědomě podvrhnout (spočítat SHA-256 a zapsat JSON).
- * To už není „omyl“ ani tiché obejití; štítek původu ve STEP / PDF a `mncad overit` (přehrání deníku) zůstávají. Hák kitu
+ * To už není „omyl“ ani tiché obejití; štítek původu ve STEP / PDF a `mcad overit` (přehrání deníku) zůstávají. Hák kitu
  * zápis záznamu odmítá (TAMPER).
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { signOutput, trustedOutputs, vaultRecordOutput } from "../w25obejit18/out-trust"; // kolo 18 (obejit, OB18-02)
+import { signOutput, trustedOutputs, vaultRecordOutput } from "../w25obejit18/out-trust";
+import { noteBug } from "../w28hlaseni/quiet"; // kolo 18 (obejit, OB18-02)
 
-export const LEDGER_FILE = ".mncad-vystupy.json";
+export const LEDGER_FILE = ".mcad-vystupy.json";
 
-/** přípony výstupů CADu a výkresu – shodné se seznamem háku kitu (`CAD_OUT_EXT` v mncad-guard.mjs, hlídá test) */
+/** přípony výstupů CADu a výkresu – shodné se seznamem háku kitu (`CAD_OUT_EXT` v mcad-guard.mjs, hlídá test) */
 export const CAD_OUT_EXT = [
-  "mncad", "mncad-ws", "step", "stp", "p21", "stpz", "stpx", "iges", "igs", "stl", "3mf", "obj", "brep", "brp", "x_t", "x_b", "xmt_txt", "sat", "sab",
+  "mcad", "mcad-ws", "mncad", "mncad-ws", "step", "stp", "p21", "stpz", "stpx", "iges", "igs", "stl", "3mf", "obj", "brep", "brp", "x_t", "x_b", "xmt_txt", "sat", "sab",
   "ply", "off", "glb", "gltf", "fcstd", "ifc", "jt", "3dm", "dxf", "dwg", "dwf", "dwfx", "dgn", "pdf", "svg", "svgz", "eps", "ps", "ai", "hpgl", "plt",
   "prt", "asm", "sldprt", "sldasm", "slddrw", "ipt", "iam", "idw", "par", "psm", "catpart", "catproduct", "catdrawing", "f3d", "f3z", "skp", "dae",
   "fbx", "wrl", "vrml", "x3d", "amf", "usd", "usda", "usdc", "usdz", "png", "jpg", "jpeg", "tif", "tiff", "bmp", "gif", "webp",
 ] as const;
 const EXT_RE = new RegExp(`\\.(${CAD_OUT_EXT.join("|")})(?:\\.[A-Za-z0-9_-]{1,12})*$`, "i");
 
-/** soubory MNCADu ve složce, které nejsou výstupem CADu (fronta hlášení, protokol, záznam) */
-const OWN_FILES = new Set([LEDGER_FILE, "mncad-reports.json", "protocol-full.txt"]);
+/** soubory MCADu ve složce, které nejsou výstupem CADu (fronta hlášení, protokol, záznam) */
+const OWN_FILES = new Set([LEDGER_FILE, "mcad-reports.json", "mcad-sealed-reports.json", "protocol-full.txt"]);
 
 /** hlavičky formátů CADu / výkresu v prvních bajtech souboru */
 const SNIFF: [RegExp, string][] = [
@@ -64,15 +65,16 @@ function readLedger(dir: string): Ledger {
   try {
     const v = JSON.parse(fs.readFileSync(path.join(dir, LEDGER_FILE), "utf8")) as Ledger;
     if (v && v.v === 1 && v.files && typeof v.files === "object") return v;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "out-ledger.readLedger");
     /* žádný nebo poškozený záznam = prázdný */
   }
   return { v: 1, files: {} };
 }
 
 /**
- * Zapíše otisk výstupu MNCADu (`sha` = SHA-256 hex celého souboru) do záznamu složky `dir`. Selhání záznamu práci nezastaví
- * (výstup pak `předat` / `mncad end` označí jako cizí – bezpečnější strana).
+ * Zapíše otisk výstupu MCADu (`sha` = SHA-256 hex celého souboru) do záznamu složky `dir`. Selhání záznamu práci nezastaví
+ * (výstup pak `předat` / `mcad end` označí jako cizí – bezpečnější strana).
  */
 export function recordOutput(dir: string, name: string, sha: string): void {
   try {
@@ -85,13 +87,14 @@ export function recordOutput(dir: string, name: string, sha: string): void {
     const tmp = path.join(dir, `.${LEDGER_FILE}.${process.pid}.${Date.now().toString(36)}.tmp`);
     fs.writeFileSync(tmp, JSON.stringify(l) + "\n", { mode: 0o644 });
     fs.renameSync(tmp, f);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "out-ledger.recordOutput");
     /* viz výše */
   }
 }
 
 export type ForeignScan = {
-  /** počet souborů CADu / výkresu bez záznamu MNCADu */
+  /** počet souborů CADu / výkresu bez záznamu MCADu */
   foreign: number;
   /** jejich přípony / formáty (seřazené, bez opakování) – jediné, co smí do hlášení */
   exts: string[];
@@ -117,7 +120,8 @@ export function scanForeign(dir: string): ForeignScan {
     let list: fs.Dirent[];
     try {
       list = fs.readdirSync(d, { withFileTypes: true });
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "out-ledger.walk");
       return;
     }
     for (const e of list) {

@@ -17,6 +17,7 @@ import { flattenLeaves, matrixToPlacement } from "./asm-flatten";
 import { CadIcon } from "./cad-icons";
 import { Num } from "./props";
 import type { SelItem } from "./selection";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 /* ───────────────────────── tlačítka druhů vazeb ───────────────────────── */
 
@@ -68,12 +69,12 @@ function loadPartEnts(key: string, source: ComponentSource): Promise<PartEnts> {
     const edges: PartEnts["edges"] = [];
     for (let s = 0; s < nf; s += 25) {
       const idx = Array.from({ length: Math.min(25, nf - s) }, (_, k) => s + k);
-      const infos = await Promise.all(idx.map((i) => cad.mateFace(key, i).catch(() => null)));
+      const infos = await Promise.all(idx.map((i) => cad.mateFace(key, i).catch((bug0) => quiet(bug0, "asm-mates-kin.infos", null))));
       infos.forEach((f, k) => f && faces.push({ i: idx[k], info: f, area: areas[idx[k]] }));
     }
     for (let s = 0; s < ne; s += 25) {
       const idx = Array.from({ length: Math.min(25, ne - s) }, (_, k) => s + k);
-      const infos = await Promise.all(idx.map((i) => cad.mateEnt(key, i, "edge").catch(() => null)));
+      const infos = await Promise.all(idx.map((i) => cad.mateEnt(key, i, "edge").catch((bug0) => quiet(bug0, "asm-mates-kin.infos.2", null))));
       infos.forEach((f, k) => f && edges.push({ i: idx[k], info: f }));
     }
     const v = res?.vertices ?? new Float32Array();

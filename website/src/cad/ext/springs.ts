@@ -98,4 +98,4 @@ for (const k of Object.values(KINDS)) {
 }
 
 // akce textu `pružina tabulka` (provedení: components/cad/springs/register.tsx → protokol)
-registerExt({ ext: "spring.table", label: tr("Tabulka pružin"), icon: "spring", tone: "tool", tab: "create", group: "Konstrukční prvky", hidden: true, action: true, hint: tr("spočtené údaje pružin z tabulky v dílu"), make: () => ({}) });
+registerExt({ ext: "spring.table", label: tr("Tabulka pružin"), icon: "springTable", tone: "tool", tab: "create", group: "Konstrukční prvky", hidden: true, action: true, hint: tr("spočtené údaje pružin z tabulky v dílu"), make: () => ({}) });

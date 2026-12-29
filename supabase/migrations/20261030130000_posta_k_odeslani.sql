@@ -6,7 +6,7 @@
 --    samo na pozadí (žádné dvojí odeslání bez vědomí uživatele).
 --  * payload = obsah okna psaní (komu, kopie, předmět, text, přílohy jako odkazy, odpověď na …) — bez hesel.
 --  * Vidí jen autor (a super admin); zapisuje jen server (service role).
--- + Vlákna JEN podle skutečné konverzace (majitel: „Poptávka Brisk" ≠ jedno vlákno) — viz oddíl 2 níže:
+-- + Vlákna JEN podle skutečné konverzace (majitel: „Poptávka Mustr" ≠ jedno vlákno) — viz oddíl 2 níže:
 --    nový trigger emails_thread_assign (bez párování podle předmětu) a jednorázové rozdělení špatně
 --    spojených vláken (mail_rethread_split) včetně zrušení automatického přiřazení zděděného z vlákna.
 -- Idempotentní (lze spustit opakovaně).

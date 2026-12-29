@@ -22,6 +22,7 @@ import { tr } from "./i18n";
 import { V } from "./ref-resolve";
 import { noteFeatureWarning } from "./feature-notes";
 import type { Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 
@@ -145,7 +146,8 @@ function polygonSolid(pts: Vec3[], n0: Vec3, rings: { shift: Vec3; delta: number
     for (let k = 0; k + 1 < R.length; k++) for (let i = 0; i < n; i++) faces.push(r.makePolygon([R[k][i], R[k][(i + 1) % n], R[k + 1][(i + 1) % n], R[k + 1][i]]));
     const solid = r.makeSolid(faces) as Shape;
     return r.measureVolume(solid) > 1e-9 ? solid : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "extrude-draft.polygonSolid");
     return null;
   }
 }
@@ -175,7 +177,8 @@ export function draftedExtrusion(wires: { wire: r.Wire; depth: number }[], o: Dr
           const w = wire.clone().offset2D(sgn * rg.inset, k).translate(rg.shift) as r.Wire;
           if (k !== kind) noteFeatureWarning(tr("Ostré rohy úkosu se u tohoto profilu nepodařilo vytvořit – rohy jsou zaoblené."));
           return w;
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "extrude-draft.sections");
           /* zkusí zaoblené rohy, jinak chyba níže */
         }
       }

@@ -1,0 +1,25 @@
+ – číslo výkresu a revize se doplní, až je bude mít razítko listu	 – the drawing number and revision are filled in as soon as the sheet title block has them
+„{0}“ platí pro celý výkres a patří do razítka ({1}): upravit-atributy <razítko> …	"{0}" applies to the whole drawing and belongs in the title block ({1}): attedit <title block> …
+✓ kontrolní tabulka: {0} měr, {1}{2}	✓ inspection table: {0} dimensions, {1}{2}
+✓ technické podmínky: {0}, {1}	✓ technical conditions: {0}, {1}
+Čísla řádků, sloupce Naměřeno a Vyhovuje, číslo výkresu a revizi doplní program. Měřidlo je nepovinné.	The program adds row numbers, the Measured and Pass columns, the drawing number and the revision. The gauge is optional.
+Druh tabulky	Table type
+konec oblouku R{0} – poloha {1}	end of arc R{0} – {1} position
+Kontrolní míry oddělené svislou čárou |, za středníkem měřidlo	Inspection dimensions separated by a vertical bar |, gauge after a semicolon
+Kontrolní tabulka	Inspection table
+Měřidlo	Gauge
+očíslovaná tabulka technických podmínek 2D výkresu (vyvážení, NDT, měření, protokoly); do limitu poznámek se nepočítá	numbered table of technical conditions of a 2D drawing (balancing, NDT, measuring, reports); does not count towards the note limit
+podmínka: samostatný 2D výkres nemá model – očíslovaná tabulka podmínek: 2d podmínky "Vyvážit G2,5;protokol|NDT 100 % ploch" 20,280	condition: a standalone 2D drawing has no model – numbered table of conditions: 2d conditions "Balance G2.5;report|NDT 100 % of faces" 20,280
+Podmínky oddělené svislou čárou |, za středníkem způsob kontroly	Conditions separated by a vertical bar |, inspection method after a semicolon
+Pořadová čísla doplní program. Kontrola je nepovinná.	The program adds the item numbers. Inspection is optional.
+tabulka kontrolních měr s prázdnými sloupci Naměřeno a Vyhovuje; nadpis nese číslo výkresu a revizi z razítka	table of inspection dimensions with empty Measured and Pass columns; the caption carries the drawing number and revision from the title block
+Vyhovuje	Pass
+kontrolní-tabulka "Ø20 h6;mikrometr|30 ±0,1;posuvné měřítko" 20,150	inspection-table "Ø20 h6;micrometer|30 ±0.1;caliper" 20,150
+podmínky "Vyvážit G2,5;protokol o vyvážení|NDT 100 % ploch;atest" 20,280	conditions "Balance G2.5;balancing report|NDT 100 % of faces;certificate" 20,280
+podmínky: nejvýš {0}	conditions: {0} at most
+; {0} se po sobě pohybují v dotyku ({1}) – víc kroků to nepotvrdí, pomůže skutečná vůle v modelu (díra větší než čep) nebo vlastní posouzení dvojice	; {0} slide in contact ({1}) – more steps will not confirm it, a real clearance in the model (hole larger than the pin) or your own judgement of the pair will
+díly	parts
+dvojice	pairs
+kolize mezi polohami nepotvrzeny v {0} úsecích (od kroku {1}) – tam jen v polohách	collisions between poses not confirmed in {0} segments (from step {1}) – there only at the poses
+kontrola tabulky CSV: soubor přečtený zpět nesouhlasí – chybí řádků {0}, řádků s jiným počtem sloupců {1}	CSV table check: the file read back does not match – missing rows {0}, rows with a different number of columns {1}
+kontrola tabulky CSV: soubor přečten zpět – řádků {0} z {1}, sloupců {2}	CSV table check: file read back – rows {0} of {1}, columns {2}

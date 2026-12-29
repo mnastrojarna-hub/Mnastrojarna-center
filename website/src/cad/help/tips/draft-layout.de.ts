@@ -53,7 +53,7 @@ export default {
     cmd: "2d bschließen",
   },
   "draft/lo-wblock": {
-    what: "Speichert einen Block als eigene DXF-Zeichnung (oder DWG, .mncad) mit dem Einfügepunkt im Ursprung 0,0.",
+    what: "Speichert einen Block als eigene DXF-Zeichnung (oder DWG, .mcad) mit dem Einfügepunkt im Ursprung 0,0.",
     when: "Eine Bibliothek von Teilen und Symbolen für andere Zeichnungen oder für Kollegen mit AutoCAD.",
     select: "Eine Blockreferenz, oder den Block im Menü wählen.",
     steps: ["Block im Menü wählen.", "Die Datei wird gespeichert; das Protokoll zeigt Name und Größe."],

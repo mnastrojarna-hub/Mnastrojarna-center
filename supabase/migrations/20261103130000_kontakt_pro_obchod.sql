@@ -1,13 +1,13 @@
 -- ============================================================
 -- 20261103130000 — „Kontakt pro obchod a ceny" (3. 11.)
--- Majitel / Vít Volný: e-mail s nabídkou, kterou posílá technolog Dominik Šponer, má výrobní a technologické
+-- Majitel / obchodník: e-mail s nabídkou, kterou posílá technolog, má výrobní a technologické
 -- dotazy směrovat na něj a obchodní záležitosti a ceny na obchodníka („Ohledně obchodních záležitostí a cen
--- se s Vámi rád spojí kolega pan Vít Volný. tel. … e-mail: …").
+-- se s Vámi rád spojí kolega pan … tel. … e-mail: …").
 --
 --  1) profiles.sales_contact_id — kolega, na kterého text e-mailu k nabídce odkáže obchod a ceny (jméno,
 --     telefon a e-mail z jeho profilu). Bez nastavení = dosavadní text. Nastavuje super admin ve Správě
 --     uživatelů. Smazání kolegy → null.
---  2) Jednorázově Šponer → Volný (podle e-mailu profilu; jen když ještě není nastaveno — změnu admina
+--  2) Jednorázově technolog → obchodník (podle e-mailu profilu; jen když ještě není nastaveno — změnu admina
 --     nepřepíše). Když některý z účtů neexistuje, nic se nenastaví.
 -- Idempotentní (lze spustit opakovaně).
 -- ============================================================

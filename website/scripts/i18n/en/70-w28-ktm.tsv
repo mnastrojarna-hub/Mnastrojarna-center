@@ -1,0 +1,43 @@
+#!dynamic texty kódů a rady (codes.ts, code-advice.ts)
+⚠ výsledek dynamiky NEPLATÍ – krok výpočtu je na tuto rychlost příliš hrubý (motion.step-coarse)	⚠ dynamics result is INVALID – the calculation step is too coarse for this speed (motion.step-coarse)
+ krok se u rychlého pohybu sám dělil: až na {0} dílů, v {1} krocích	 the step was split automatically for fast motion: up to {0} parts, in {1} steps
+výpočet dynamiky je od t = {1} s nespolehlivý: mechanismus se pohybuje na zvolený krok příliš rychle a těleso mohlo přeskočit do jiné polohy (kroků {0}) – výsledek nepoužívejte; zmenšete krok (pohyb dynamika krok {2}), sílu nebo dobu studie	the dynamics calculation is unreliable from t = {1} s: the mechanism moves too fast for the chosen step and a body may have jumped to another position (steps: {0}) – do not use the result; reduce the step (motion dynamics step {2}), the force or the study duration
+energie dynamiky nesedí o {0} % – rychlosti a síly nejsou spolehlivé; zmenšete krok (pohyb dynamika krok {1})	dynamics energy is off by {0} % – speeds and forces are unreliable; reduce the step (motion dynamics step {1})
+výpočet dynamiky je od t = {1} s nespolehlivý (kroků {0}) – výsledek nepoužívejte; zmenšete krok na {2} s	the dynamics calculation is unreliable from t = {1} s (steps: {0}) – do not use the result; reduce the step to {2} s
+energie dynamiky nesedí o {0} % – rychlosti a síly nejsou spolehlivé; zmenšete krok na {1} s	dynamics energy is off by {0} % – speeds and forces are unreliable; reduce the step to {1} s
+výsledek dynamiky neplatí: zmenši krok, sílu nebo dobu studie a spusť ji znovu	the dynamics result is invalid: reduce the step, the force or the study duration and run it again
+síly a rychlosti nejsou spolehlivé: zmenši krok dynamiky a studii spusť znovu	forces and speeds are unreliable: reduce the dynamics step and run the study again
+volný posuv, který neřídí motor ani neomezuje mez: {0} – výpočet díl nechá na místě, ve skutečnosti ujede	free translation neither driven by a motor nor limited: {0} – the calculation leaves the part in place, in reality it would slide away
+doplň vazbu nebo mez (sestava vazba mez vzdálenosti … min … max …), případně motor; všechny volnosti vypíše sestava volnosti	add a mate or a limit (assembly mate distance limit … min … max …) or a motor; assembly freedom lists all degrees of freedom
+Ohýbaná trubka	Bent tube
+trubka nebo plná tyč s ohyby podle bodů ve 3D a poloměru ohybu – výfuk, potrubí, zábradlí, rám	tube or solid bar with bends along 3D points and a bend radius – exhaust, piping, handrail, frame
+0 = plná tyč	0 = solid bar
+na ose trubky; platí pro ohyby bez vlastního poloměru	on the tube axis; applies to bends without their own radius
+Body dráhy	Path points
+body oddělené středníkem: x y z; x y z; x y z – vlastní poloměr ohybu za bodem: x y z r60	points separated by semicolons: x y z; x y z; x y z – own bend radius after a point: x y z r60
+Bod {0} dráhy „{1}“ nejde přečíst – {2}	Path point {0} “{1}” cannot be read – {2}
+Dráha trubky potřebuje aspoň dva body – {0}	The tube path needs at least two points – {0}
+Body {0} a {1} dráhy jsou totožné.	Path points {0} and {1} are identical.
+V bodě {0} se dráha vrací sama po sobě – posuňte bod.	At point {0} the path runs back along itself – move the point.
+Poloměr ohybu {0} v bodě {1} musí být větší než polovina vnějšího průměru ({2}).	The bend radius {0} at point {1} must be greater than half the outer diameter ({2}).
+Mezi body {0} a {1} ({2} mm) se ohyby nevejdou – potřebují {3} mm. Zmenšete poloměr, nebo body oddalte.	The bends do not fit between points {0} and {1} ({2} mm) – they need {3} mm. Reduce the radius or move the points apart.
+Vnější průměr trubky musí být větší než 0.	The outer tube diameter must be greater than 0.
+Vnitřní průměr {0} musí být menší než vnější {1} (0 = plná tyč).	The inner diameter {0} must be smaller than the outer {1} (0 = solid bar).
+rozvinutá délka {0} mm, ohybů {1}	developed length {0} mm, bends {1}
+trubka ohýbaná D d r R body x y z; x y z; x y z [r vlastní] [odebrat|průnik|nové] [název "…"]	bent-tube D d r R points x y z; x y z; x y z [r own] [cut|intersect|new] [name "…"]
+trubka ohýbaná: chybí rozměry nebo body – {0}	bent-tube: dimensions or points are missing – {0}
+trubka s ohyby podle bodů ve 3D (průsečíky os rovných kusů), R = poloměr ohybu na ose, d 0 = plná tyč; vypíše rozvinutou délku	tube with bends along 3D points (intersections of the straight axes), R = bend radius on the axis, d 0 = solid bar; prints the developed length
+Poloměr ohybu	Bend radius
+trubka ohýbaná: neznámé slovo „{0}“ – {1}	bent-tube: unknown word “{0}” – {1}
+odmítnuté jsou i výkresy dílů ({0}): {1}	part drawings also refused ({0}): {1}
+tělesa „{0}“ a „{1}“ v dílu sahají do sebe (společný objem {2} mm³, hloubka asi {3} mm) – objem a hmotnost se tam počítají dvakrát; tělesa spoj, jedno od druhého odečti, nebo posuň	bodies “{0}” and “{1}” in the part overlap (shared volume {2} mm³, depth about {3} mm) – volume and mass are counted twice there; join the bodies, subtract one from the other, or move one
+překryv těles uvnitř dílu není ověřen u {0} dvojic (příliš složité)	overlap of bodies inside the part is not verified for {0} pairs (too complex)
+text „{0}“ výška {1} · hloubka {2}	text “{0}” height {1} · depth {2}
+text „{0}“ výška {1} · vystouplý {2}	text “{0}” height {1} · raised {2}
+poloha nápisu „{0}“ (určuje model)	position of the lettering “{0}” (defined by the model)
+text „{0}“	text “{0}”
+výška {0} · hloubka {1}	height {0} · depth {1}
+výška {0} · vystouplý {1}	height {0} · raised {1}
+šikmá plocha je uvnitř dílu a zvenku není vidět – přidejte řez a list znovu rozvrhněte: výkres řez {0}, pak výkres auto a výkres dokótovat	the slanted face is inside the part and cannot be seen from outside – add a section and lay the sheet out again: drawing section {0}, then drawing auto and drawing complete dimensions
+Tvar dle 3D modelu	Shape per 3D model
+✓ poznámka „Tvar dle 3D modelu“ – plochy volného tvaru určuje 3D model předaný s výkresem	✓ note “Shape per 3D model” – free-form faces are defined by the 3D model supplied with the drawing

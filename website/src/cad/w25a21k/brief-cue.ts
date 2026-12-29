@@ -61,7 +61,7 @@ const MOVE_S = /(?<![\p{L}])(?:posun\w*|presun\w*|move\w*|shift\w*|verschieb\w*|
 export function cueVerdict(v: BriefVerdict, briefs: readonly string[]): void {
   const us = cueUnread(briefs);
   for (const u of us) {
-    v.open.push(tr("K POTVRZENÍ (A21): věta zadání nepřečtena – „{0}“: MNCAD jí nerozumí (změna bez rozměru); potvrď význam u uživatele (R23), nebo zadání zapiš s rozměrem", u.text));
+    v.open.push(tr("K POTVRZENÍ (A21): věta zadání nepřečtena – „{0}“: MCAD jí nerozumí (změna bez rozměru); potvrď význam u uživatele (R23), nebo zadání zapiš s rozměrem", u.text));
     v.pending += 1;
   }
   // věta posouvá díru bez rozměru („Díru posunout trochu doprava“) → poloha díry ze zadání už neplatí doslova: NESHODA polohy

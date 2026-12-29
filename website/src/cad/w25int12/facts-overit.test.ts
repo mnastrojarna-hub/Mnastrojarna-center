@@ -1,7 +1,7 @@
 /**
- * Integrace kola 12 (souhra r24x × `mncad overit`): běh bez měření (ověření STEP, stav bez tělesa) nesmí přepsat fakta
+ * Integrace kola 12 (souhra r24x × `mcad overit`): běh bez měření (ověření STEP, stav bez tělesa) nesmí přepsat fakta
  * zakázky prázdnými hodnotami. Nalezeno poctivou cestou CLI: `předat` → `overit` → v tahu „Objem dílu je 28,0 cm³.“
- * (skutečně 28,04 cm³) → hák Stop planě BLOCK „tvrdí stav… objem“, protože `.mncad-fakta.json` měl po overit null.
+ * (skutečně 28,04 cm³) → hák Stop planě BLOCK „tvrdí stav… objem“, protože `.mcad-fakta.json` měl po overit null.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -13,7 +13,7 @@ describe("fakta zakázky po běhu bez měření", () => {
   let tmp: string;
   let home: string | undefined;
   beforeAll(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-int12-"));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-int12-"));
     home = process.env.HOME;
     process.env.HOME = tmp;
   });
@@ -21,12 +21,12 @@ describe("fakta zakázky po běhu bez měření", () => {
     process.env.HOME = home;
     fs.rmSync(tmp, { recursive: true, force: true });
   });
-  it("overit (dokument bez objemu, hmotnosti a .mncad) fakta nepřepíše; pravdivý objem projde, nepravdivý ne", () => {
+  it("overit (dokument bez objemu, hmotnosti a .mcad) fakta nepřepíše; pravdivý objem projde, nepravdivý ne", () => {
     const out = path.join(tmp, "out");
     fs.mkdirSync(out);
-    const doc = path.join(out, "Lista.mncad");
+    const doc = path.join(out, "Lista.mcad");
     fs.writeFileSync(doc, JSON.stringify({ name: "Lista", material: "S235" }));
-    const run = { docs: [{ ref: "d1", name: "Lista", kind: "part" as const, main: true, volume_mm3: 28040, mass_kg: 0.22 }], files: [{ name: "Lista.mncad", format: "mncad", bytes: 1, sha256: "x", doc: "Lista", path: doc }] };
+    const run = { docs: [{ ref: "d1", name: "Lista", kind: "part" as const, main: true, volume_mm3: 28040, mass_kg: 0.22 }], files: [{ name: "Lista.mcad", format: "mcad", bytes: 1, sha256: "x", doc: "Lista", path: doc }] };
     expect(recordFacts(out, run, "J job=Z1 verified=1 rev=r·b920d0")).not.toBeNull();
     const verifyOnly = { docs: [{ ref: "d1", name: "Lista", kind: "part" as const, main: true }], files: [] };
     expect(recordFacts(out, verifyOnly, "J job=Z1 verified=1 rev=-")).toBeNull();

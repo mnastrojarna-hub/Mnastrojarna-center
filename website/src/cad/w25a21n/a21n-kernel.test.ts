@@ -49,7 +49,7 @@ describe("A21 kolo 16b (a21n): obecný parser změn – zlomky, procenta, poměr
     const r = await runScript(new MemoryWorkspace(), ['zakázka začít model "Deska"', ...lines].join("\n"), h);
     const t = formatConsole(r);
     const d = handoverDataOf(r);
-    const msg = d ? handoverMessage(d, r.files, { file: "mncad-out/predani.txt" }) : "";
+    const msg = d ? handoverMessage(d, r.files, { file: "mcad-out/predani.txt" }) : "";
     return { t: `${t}\n${msg}`, p: last(t), state: stateOf(t) };
   };
   afterEach(() => {

@@ -6,9 +6,9 @@
 //  02  konzole GUI: nahlásit "…" s osobou, firmou, telefonem a technikou → beze změny kromě telefonu (stejné jádro jako CLI / MCP)
 //  03  telefon 390×844, skica XY: krychle pohledů („Pohled: …“) není schovaná pod lištou skici (ve skice skrytá a nezaměřitelná),
 //      Zobrazit vše je v liště skici vidět, netrefí ho jiný prvek a mění pohled skici; po Zavřít je krychle zpět a dotyk ji trefí
-// Hlášení jen na místní příjem (localStorage mncad.report.url / podvržená trasa), požadavky mimo 127.0.0.1 / localhost se ruší.
+// Hlášení jen na místní příjem (localStorage mcad.report.url / podvržená trasa), požadavky mimo 127.0.0.1 / localhost se ruší.
 // Spuštění: E2E_BASE=http://127.0.0.1:4065 node e2e/cad-w25-mask17.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-mask17').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -22,8 +22,8 @@ const SECRET = ['603 123 456', 'petra@kovo.example', 'abcdefghijkl123456mnopqr',
 async function ctxOf(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1400, height: 900 }, ...opts });
   ctx.reports = []; ctx.blocked = [];
-  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
-  await ctx.route('**/__mncad_report', async (r) => { ctx.reports.push(r.request().postData() || ''); const id = JSON.parse(r.request().postData() || '{}').p_request_id ?? null; await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); });
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mcad.report.url', u); } catch {} }, `${BASE}/__mcad_report`);
+  await ctx.route('**/__mcad_report', async (r) => { ctx.reports.push(r.request().postData() || ''); const id = JSON.parse(r.request().postData() || '{}').p_request_id ?? null; await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); });
   await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), async (r) => {
     const u = new URL(r.request().url());
     if (u.pathname.endsWith('/rest/v1/rpc/cad_agent_submit_report')) { // ruční formulář posílá na pevnou adresu → podvržený příjem
@@ -44,12 +44,12 @@ async function openCad(ctx) {
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const cont = p.getByText(/Pokračovat v práci/).first();
   if (await cont.isVisible({ timeout: 5000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForFunction(() => !!window.mcad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   await p.waitForTimeout(1200);
   if (await cont.isVisible().catch(() => false)) await cont.click();
   return p;
 }
-const idle = (p) => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 90000 }).catch(() => {});
+const idle = (p) => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 90000 }).catch(() => {});
 async function step(name, fn) {
   try { await fn(); } catch (e) { ok(false, `${name}: ${String(e && e.stack || e).slice(0, 400)}`); }
 }
@@ -86,7 +86,7 @@ async function step(name, fn) {
     await step('02-console', async () => {
       const ctx = await ctxOf(b);
       const p = await openCad(ctx);
-      await p.evaluate((t) => window.mncad.run(t), 'kvádr 10 10 10\nnahlásit "Herr Dipl.-Ing. Hans Müller von der Muster Maschinenbau GmbH, Tel. 0171 2345678: Bohrung Ø20 H7 fehlt, 42CrMo4 nitrieren 0,3 mm"');
+      await p.evaluate((t) => window.mcad.run(t), 'kvádr 10 10 10\nnahlásit "Herr Dipl.-Ing. Hans Müller von der Muster Maschinenbau GmbH, Tel. 0171 2345678: Bohrung Ø20 H7 fehlt, 42CrMo4 nitrieren 0,3 mm"');
       await idle(p);
       await p.waitForFunction((n) => true, null).catch(() => {});
       for (let i = 0; i < 30 && !ctx.reports.some((x) => /report\.friction/.test(x)); i++) await p.waitForTimeout(500);
@@ -102,7 +102,7 @@ async function step(name, fn) {
     await step('03-phone-sketch', async () => {
       const ctx = await ctxOf(b, PHONE);
       const p = await openCad(ctx);
-      await p.evaluate((t) => window.mncad.run(t), 'nový díl "Skica telefon"'); await idle(p); await p.waitForTimeout(1200);
+      await p.evaluate((t) => window.mcad.run(t), 'nový díl "Skica telefon"'); await idle(p); await p.waitForTimeout(1200);
       const cubeHit = () => p.evaluate(() => {
         const btns = [...document.querySelectorAll('[data-viewcube] button')].filter((x) => (x.getAttribute('title') || '').startsWith('Pohled:'));
         const res = { n: btns.length, visible: 0, hit: 0, hidden: [] };

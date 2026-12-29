@@ -9,26 +9,28 @@ import * as r from "replicad";
 import { sourceKey } from "./assembly";
 import { partEntry, shapeOfDoc } from "./asm-kernel";
 import { missingBlobs } from "./blobs";
+import { docGeometryKey } from "./drawing-key";
 import { drawingDoc, drawingSource, hasDrawnSprings, type SpringDraw } from "./drawing-doc";
 import { partGeom, type PartGeom } from "./drawing-dims-geom";
 import type { ModelView } from "./drawing";
 import type { CadDoc } from "./types";
+import { noteBug, quiet } from "./w28hlaseni/quiet";
 
 /** vložené dokumenty: obsah (bez názvu a výkresů) → těleso */
 const docShapes = new Map<string, Promise<r.Shape3D | null>>();
 const MAX_DOCS = 12;
 
 /** klíč obsahu dokumentu, který mění geometrii (stejné údaje jako mezipaměť tělesa výkresu ve workeru) */
-export const docGeometryKey = (d: CadDoc) => JSON.stringify({ f: d.features, v: d.variables, bindings: d.bindings, c: d.configs, a: d.activeConfig, b: d.bodies, k: d.kind ?? "part", comp: d.components, mates: d.mates });
+export { docGeometryKey };
 
 function docShape(doc: CadDoc, used: Set<string>, springs: SpringDraw): Promise<r.Shape3D | null> {
   const dd = drawingDoc(doc, springs);
-  if (missingBlobs(dd).length) return shapeOfDoc(dd).catch(() => null); // bez dat importu nic nezapamatovat
+  if (missingBlobs(dd).length) return shapeOfDoc(dd).catch((bug0) => quiet(bug0, "drawing-models.docShape", null)); // bez dat importu nic nezapamatovat
   const key = docGeometryKey(dd);
   used.add(key);
   let p = docShapes.get(key);
   if (p) docShapes.delete(key); // naposledy použité na konec (vyřazuje se nejdéle nepoužité)
-  else p = shapeOfDoc(dd).catch(() => null);
+  else p = shapeOfDoc(dd).catch((bug0) => quiet(bug0, "drawing-models.docShape.2", null));
   docShapes.set(key, p);
   return p;
 }
@@ -135,7 +137,8 @@ export async function drawingModelShapes(doc: CadDoc, models: ModelView[] | unde
         const s = await docShape(m.source.doc, used, springs);
         if (s) out[m.id] = s;
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing-models.drawingModelShapes");
       /* model nejde postavit – výkres na to upozorní */
     }
   }

@@ -5,6 +5,7 @@
  */
 import * as r from "replicad";
 import type { Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type GAxis = { /** jednotkový směr (největší složka kladná) */ dir: Vec3; /** bod osy nejblíž počátku */ p: Vec3 };
 /** obálka bodů hran plochy (souřadnice modelu) – kde plocha leží; kontrola kót (cad/dim-brep.ts) podle ní páruje kótu s plochou */
@@ -18,7 +19,15 @@ export type GPlane = { n: Vec3; c: Vec3; area: number; face: number; /** polomě
  * SPHERE, …), plocha, obálka hran a poloměry kruhových hran. Kontrola kót (dim-brep.ts) z nich pozná rohový přechod zaoblení
  * se setbackem a obecnou plochu volného tvaru (vlna 24, kolo 12 – INT3-SETBACK-LIST).
  */
-export type GOther = { face: number; area: number; type: string; box?: GBox; /** poloměry kruhových hran plochy */ arcs: number[] };
+export type GOther = { face: number; area: number; type: string; box?: GBox; /** poloměry kruhových hran plochy */ arcs: number[]; /** koule: střed a poloměr */ ball?: { c: Vec3; r: number }; /** plocha zapsaná jako spline je ve skutečnosti rovina (bok šablonovaného zubu): normála a bod */ flat?: { n: Vec3; c: Vec3 } };
+/** celý díl je koule (kulička ložiska) – kótuje se jednou „SØ“ (ISO 129-1) */
+export function wholeBall(g: Pick<PartGeom, "bbox" | "others" | "cyls" | "cones" | "tori" | "planes">): { c: Vec3; r: number } | null {
+  if (g.cyls.length || g.cones.length || g.tori.length || g.planes.length || !g.others?.length) return null;
+  const b = g.others[0].ball;
+  return b && g.others.every((x) => x.ball && Math.abs(x.ball.r - b.r) < 1e-6) && [0, 1, 2].every((k) => Math.abs(g.bbox[1][k] - g.bbox[0][k] - 2 * b.r) < 1e-3) ? b : null;
+}
+/** nápis na dílu: střed, normála roviny, směr řádku, poloviny šířky a výšky */
+export type GText = { id: string; name: string; text: string; height: number; depth: number; cut: boolean; c: Vec3; n: Vec3; u: Vec3; half: [number, number] };
 export type PartGeom = {
   bbox: [Vec3, Vec3];
   cyls: GCyl[];
@@ -34,7 +43,13 @@ export type PartGeom = {
    * nich) – RES-INT4-SEDLO: R8 a Chytré kóty kótují desku, rozměry pružiny nese pružina (tabulka pružiny)
    */
   springFree?: string[];
+  /** nápisy (prvek Text), jejichž plochy ve výtahu nejsou – určuje je popis s textem, výškou a hloubkou (w28motor/text-faces.ts) */
+  texts?: GText[];
+  /** anuloidy a válce z oblouků, kterými se staví křivka (spline) skici – přesunuté mezi `others` (w27vykres/curve-faces.ts) */
+  curve?: { tori: GTorus[]; cyls: GCyl[]; seams: CurveSeam[] };
 };
+/** spoj dvou oblouků křivky na tělese: kružnice (střed, osa, poloměr) z rotace, nebo přímka (bod, směr) z vysunutí */
+export type CurveSeam = { p: Vec3; dir: Vec3; r?: number; /** body křivky těsně před spojem a za ním – poznají obrys (bod obratu křivky v pohledu) */ nb?: Vec3[] };
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -71,7 +86,8 @@ function edgeInfo(f: r.Face): { pts: Vec3[]; circles: { c: Vec3; r: number; n: V
         const n: Vec3 = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]];
         if (cc) circles.push({ c: cc, r: len(sub(a, cc)), n: mul(n, 1 / (len(n) || 1)) });
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing-dims-geom.edgeInfo");
       /* hrana bez geometrie */
     }
   }
@@ -92,6 +108,17 @@ function boxOf(pts: Vec3[]): GBox | undefined {
   return [lo.map(r6) as Vec3, hi.map(r6) as Vec3];
 }
 
+/** plocha obíhá celý obvod (rozsah parametru u = 2π) */
+function aroundU(f: r.Face): boolean {
+  try {
+    const b = f.UVBounds;
+    return b.uMax - b.uMin >= 2 * Math.PI - 1e-3;
+  } catch (bug0) {
+    noteBug(bug0, "drawing-dims-geom.aroundU");
+    return false;
+  }
+}
+
 function circumcenter(a: Vec3, b: Vec3, c: Vec3): Vec3 | null {
   const ab = sub(b, a);
   const ac = sub(c, a);
@@ -103,6 +130,40 @@ function circumcenter(a: Vec3, b: Vec3, c: Vec3): Vec3 | null {
   const t2 = mul(cross(ac, n), dot(ab, ab));
   const s = mul([t1[0] + t2[0], t1[1] + t2[1], t1[2] + t2[2]], 1 / (2 * n2));
   return [a[0] + s[0], a[1] + s[1], a[2] + s[2]];
+}
+
+/** střed a poloměr kulové plochy */
+function ballOf(f: r.Face): Pick<GOther, "ball"> {
+  const oc = r.getOC() as unknown as { BRepAdaptor_Surface: new (f: unknown, restr: boolean) => { Sphere(): { Radius(): number; Location(): { X(): number; Y(): number; Z(): number } }; delete(): void } };
+  const ad = new oc.BRepAdaptor_Surface(f.wrapped, false);
+  try {
+    const s = ad.Sphere();
+    return { ball: { c: pnt(s.Location()), r: s.Radius() } };
+  } catch (e) {
+    noteBug(e, "drawing-dims-geom.ball");
+    return {};
+  } finally {
+    ad.delete();
+  }
+}
+/** spline, jejíž body i normály leží v jedné rovině (přímkové šablonování mezi rovnoběžnými hranami) */
+function flatOf(f: r.Face, type: string, pts: readonly Vec3[]): Pick<GOther, "flat"> {
+  if (!/BSPLINE|BEZIER|EXTRUSION/.test(type) || pts.length < 6) return {};
+  try {
+    const c = V(f.pointOnSurface(0.5, 0.5));
+    const one = (v: Vec3) => mul(v, 1 / (len(v) || 1));
+    const n = one(V(f.normalAt(f.pointOnSurface(0.5, 0.5))));
+    const off = (q: Vec3) => Math.abs(dot(sub(q, c), n));
+    if (pts.some((q) => off(q) > 1e-4)) return {};
+    for (const [u, v] of [[0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]]) {
+      const q = f.pointOnSurface(u, v);
+      if (off(V(q)) > 1e-4 || dot(one(V(f.normalAt(q))), n) < 1 - 1e-7) return {};
+    }
+    return { flat: { n, c } };
+  } catch (bug0) {
+    noteBug(bug0, "drawing-dims-geom.flatOf");
+    return {};
+  }
 }
 
 const cache = new WeakMap<object, PartGeom>();
@@ -125,11 +186,12 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
     let info: { pts: Vec3[]; circles: { r: number }[] } = { pts: [], circles: [] };
     try {
       info = edgeInfo(f);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing-dims-geom.other");
       /* hrany bez geometrie */
     }
     const box = boxOf(info.pts);
-    out.others!.push({ face: index, area, type, ...(box ? { box } : {}), arcs: info.circles.map((c) => c.r) });
+    out.others!.push({ face: index, area, type, ...(box ? { box } : {}), arcs: info.circles.map((c) => c.r), ...(type === "SPHERE" ? ballOf(f) : {}), ...flatOf(f, type, info.pts) });
   };
   let faces: r.Face[] = [];
   try {
@@ -142,7 +204,8 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
     let area = 0;
     try {
       area = r.measureArea(f);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "drawing-dims-geom.partGeomRaw");
       /* bez plochy */
     }
     let type = "";
@@ -176,8 +239,19 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
           const t0 = Math.min(...ts);
           const t1 = Math.max(...ts);
           // úhel plochy kolem osy z plochy (A = r·φ·délka); díra proříznutá jinou dírou má o kousek méně než 2π
-          const sweep = Math.min(2 * Math.PI, area / Math.max(1e-12, cyl.Radius() * Math.max(1e-9, t1 - t0)));
-          out.cyls.push({ ...ax, r: cyl.Radius(), t0, t1, ext: dot(radialOf(ax, mid), nrm) > 0, area, face: index, sweep, ...(boxOf(pts) ? { box: boxOf(pts) } : {}) });
+          let sweep = Math.min(2 * Math.PI, area / Math.max(1e-12, cyl.Radius() * Math.max(1e-9, t1 - t0)));
+          const ext = dot(radialOf(ax, mid), nrm) > 0;
+          let box = boxOf(pts);
+          // KT28-10: krátká díra ve stěně trubky má oba konce zakřivené – z plochy vyjde 227° místo celého obvodu a její hrany jsou
+          // proložené křivky bez kružnic. Rozhodne rozsah parametru plochy: celý obvod = díra (Ø), obálka z osy a poloměru
+          // MO28-38: totéž vnější válec s okny (klec ložiska) – „R99,1“ vedle Ø198,2 nemá smysl
+          if (sweep < 2 * Math.PI - 0.05 && aroundU(f)) {
+            sweep = 2 * Math.PI;
+            const h = [0, 1, 2].map((k) => cyl.Radius() * Math.sqrt(Math.max(0, 1 - ax.dir[k] ** 2)));
+            const e = [t0, t1].map((t) => [0, 1, 2].map((k) => ax.p[k] + ax.dir[k] * t));
+            box = [[0, 1, 2].map((k) => Math.min(e[0][k], e[1][k]) - h[k]), [0, 1, 2].map((k) => Math.max(e[0][k], e[1][k]) + h[k])] as GBox;
+          }
+          out.cyls.push({ ...ax, r: cyl.Radius(), t0, t1, ext, area, face: index, sweep, ...(box ? { box } : {}) });
         } finally {
           ad.delete();
         }

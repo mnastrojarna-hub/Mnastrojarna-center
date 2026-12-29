@@ -94,7 +94,7 @@ komponenta {0} v sestavě není – komponenty: {1}	component {0} is not in the 
 konflikt	conflict
 kruhové, úhel {0}°, osa {1}, střed {2}	circular, angle {0}°, axis {1}, centre {2}
 Kusovník „{0}“ ({1}): položek {2}, kusů {3}, hmotnost Σ {4} kg{5}	BOM „{0}“ ({1}): items {2}, pieces {3}, mass Σ {4} kg{5}
-kusovník otevřené sestavy jako tabulka do protokolu (poz., název, číslo / norma, ks, materiál, hmotnost); strukturovaně = podsestavy s díly; také window.mncad.bom()	BOM of the open assembly as a table in the log (item, name, number / standard, qty, material, mass); structured = sub-assemblies with their parts; also window.mncad.bom()
+kusovník otevřené sestavy jako tabulka do protokolu (poz., název, číslo / norma, ks, materiál, hmotnost); strukturovaně = podsestavy s díly; také window.mcad.bom()	BOM of the open assembly as a table in the log (item, name, number / standard, qty, material, mass); structured = sub-assemblies with their parts; also window.mcad.bom()
 kusovník: neznámá volba „{0}“ – kusovník [strukturovaně] [csv]	bom: unknown option „{0}“ – bom [structured] [csv]
 kusovník: otevřený dokument „{0}“ není sestava	bom: the open document „{0}“ is not an assembly
 lineární, rozteč {0} mm, směr {1}	linear, spacing {0} mm, direction {1}
@@ -112,7 +112,7 @@ nepřepočteno	not recomputed
 neznámý podpříkaz sestavy „{0}“ – podpříkazy: {1} (bez podpříkazu vypíše komponenty)	unknown assembly subcommand „{0}“ – subcommands: {1} (without a subcommand it lists the components)
 obráceně	flipped
 odsazení	offset
-otevřené dokumenty: výpis, přepnutí (další příkazy pracují s vybranou záložkou), zavření; také window.mncad.tabs(), activateTab(), closeTab()	open documents: list, switch (the following commands work on the selected tab), close; also window.mncad.tabs(), activateTab(), closeTab()
+otevřené dokumenty: výpis, přepnutí (další příkazy pracují s vybranou záložkou), zavření; také window.mcad.tabs(), activateTab(), closeTab()	open documents: list, switch (the following commands work on the selected tab), close; also window.mcad.tabs(), activateTab(), closeTab()
 otevřený dokument „{0}“ není sestava – nejdřív „nová sestava“, „záložka "…"“ nebo „sestava hotovo“ (při úpravě dílu v kontextu)	the open document „{0}“ is not an assembly – first „new assembly“, „tab "…"“ or „assembly done“ (when editing a part in context)
 otočení	rotation
 plocha {0} není válcová plocha díry	face {0} is not the cylindrical face of a hole
@@ -165,7 +165,7 @@ smazána	deleted
 strukturovaný	structured
 střed osy	axis centre
 šroubový spoj do válcové plochy díry (F12 nebo Ø9): šroub ISO 4762 podle průměru díry, délka podle sevřené tloušťky, podložka (výchozí) a matice, vazba Souosost; hlava nahoře, „obráceně“ = na druhém konci díry	bolted joint into the cylindrical face of a hole (F12 or Ø9): ISO 4762 screw by hole diameter, length by clamped thickness, washer (default) and nut, Concentric mate; head on top, „flip“ = at the other end of the hole
-trvalá vazba jako v panelu sestavy: plocha = F12 (sestava plochy) nebo pravidlo +Z|-X|horní|spodní|největší|nejmenší|válcová|rovinná|Ø8|R4; bez hodnoty se u Vzdálenosti / Úhlu vezme naměřená; po vazbě se sestava přepočítá a protokol napíše stav vazby a novou polohu komponenty	persistent mate as in the assembly panel: face = F12 (assembly faces) or a rule +Z|-X|top|bottom|largest|smallest|cylindrical|planar|Ø8|R4; without a value Distance / Angle take the measured one; after the mate the assembly is recomputed and the log shows the mate status and the new component position
+trvalá vazba jako v panelu sestavy: plocha = F12 (sestava plochy) nebo pravidlo +Z|-X|horní|dolní|přední|zadní|levá|pravá|největší|nejmenší|válcová|rovinná|Ø8|R4; bez hodnoty se u Vzdálenosti / Úhlu vezme naměřená; po vazbě se sestava přepočítá a protokol napíše stav vazby a novou polohu komponenty	persistent mate as in the assembly panel: face = F12 (assembly faces) or a rule +Z|-X|top|bottom|front|back|left|right|largest|smallest|cylindrical|planar|Ø8|R4; without a value Distance / Angle take the measured one; after the mate the assembly is recomputed and the log shows the mate status and the new component position
 ukotvená	fixed
 ukotvená ⚓	fixed ⚓
 úprava v kontextu je dostupná jen v aplikaci	editing in context is only available in the application
@@ -180,7 +180,7 @@ vazba {0}: chybí komponenta A – {1}	mate {0}: component A missing – {1}
 vazba potřebuje dvě různé komponenty – „{0}“ je A i B	a mate needs two different components – „{0}“ is both A and B
 vazba Ukotvit má jen jednu komponentu: sestava vazba ukotvit "A"	the Fix mate has only one component: assembly mate fixed "A"
 vazba: {0}	mate: {0}
-vazba: neznámá volba „{0}“ (plochu zadejte hned za názvem komponenty: F12, +Z, horní, největší, válcová Ø8) – {1}	mate: unknown option „{0}“ (give the face right after the component name: F12, +Z, top, largest, cylindrical Ø8) – {1}
+vazba: neznámá volba „{0}“ (plochu zadejte hned za názvem komponenty: F12, +Z, horní, přední, levá, největší, válcová Ø8) – {1}	mate: unknown option „{0}“ (give the face right after the component name: F12, +Z, top, front, left, largest, cylindrical Ø8) – {1}
 vazbu Ukotvit nelze otočit	the Fix mate cannot be flipped
 Vazby sestavy „{0}“: {1}	Mates of assembly „{0}“: {1}
 Vazby: {0}	Mates: {0}

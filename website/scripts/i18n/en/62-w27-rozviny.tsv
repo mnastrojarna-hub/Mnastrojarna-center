@@ -1,0 +1,264 @@
+# Vlna 27 – rozviny složitých tvarů (RZ27)
+{0} – kus {1} z {2}	{0} – piece {1} of {2}
+{0} – rozvin	{0} – flat pattern
+{0} kusů	{0} pieces
+{0} listů {1}: přehled a rozvin 1:1	{0} sheets {1}: overview and 1:1 pattern
+{0} mm – přeměřte	{0} mm – check with a ruler
+{0} musí být {1} až {2} {3} (zadáno {4})	{0} must be {1} to {2} {3} (entered {4})
+{0} musí být celé číslo (zadáno {1})	{0} must be a whole number (entered {1})
+{0}: „{1}“ není číslo	{0}: “{1}” is not a number
+{0}: neutrální osa se u obecné a spojené plochy bere ve středu tloušťky (K = 0,5).	{0}: for general and joined faces the neutral axis is taken at mid-thickness (K = 0.5).
+{0}: neznámá volba „{1}“ ({2})	{0}: unknown option “{1}” ({2})
+{0}: plech se musí natáhnout až o {1} % a stlačit až o {2} % – bez tváření (tažení, vyklepání) z jednoho kusu nevznikne. Zvažte dílky nebo pásy.	{0}: the sheet must stretch by up to {1} % and shrink by up to {2} % – it cannot be made from one piece without forming (drawing, hammering). Consider gores or bands.
+{0}: uzavřený pás je rozříznutý nejkratší cestou – tam vyjde šev.	{0}: the closed band is cut along the shortest path – the seam will be there.
+{0}{1}: přístřih {2} × {3} mm, plocha {4} dm²	{0}{1}: blank {2} × {3} mm, area {4} dm²
+✓ 2D výkres „{0}“ v nové záložce (rozvin s kótami, 1:1)	✓ 2D drawing “{0}” in a new tab (dimensioned pattern, 1:1)
+✓ rozvin {0}: {1} – {2}	✓ pattern {0}: {1} – {2}
+0 = navrhne program podle povolené odchylky	0 = the program proposes it from the allowed deviation
+neutrální osa: 0,5 = střed tloušťky, ostrý ohyb 0,3–0,45	neutral axis: 0.5 = mid-thickness, sharp bend 0.3–0.45
+Ani dělení po obvodu nestačí – zvolte větší tabuli nebo tvar rozdělte na výšku.	Splitting around the girth is not enough – choose a larger sheet or divide the shape by height.
+anuloid	torus
+Celé	Fit
+Čar stáčení po obvodu	Roll lines around the girth
+čáry stáčení – délka	roll lines – length
+čáry stáčení 0–{0}: všechny {1} mm, rozteč {2} mm	roll lines 0–{0}: all {1} mm, spacing {2} mm
+Čtverec na kruh	Square to round
+Délka hlavní trubky	Main pipe length
+Délka hrdla	Neck length
+Délka odbočky od osy	Branch length from the axis
+dílek ohýbat jen po délce podle tvaru, napříč zůstává rovný	bend the gore only lengthwise to the shape, across it stays straight
+Dílek rozdělte po délce na {0} částí nebo zvolte vodorovné pásy.	Divide the gore lengthwise into {0} parts or choose horizontal bands.
+dolní polovina	lower half
+DXF	DXF
+Hlavní trubka	Main pipe
+Hloubka dole	Depth at the bottom
+Hloubka nahoře	Depth at the top
+horní polovina	upper half
+hotový	finished
+Hrdlo	Neck
+Hrdlo trychtýře musí být užší než velký průměr.	The funnel neck must be narrower than the large diameter.
+ℹ v dílu je víc tvarů, beru poslední „{0}“ (další: {1})	ℹ the part has several shapes, using the last one “{0}” (others: {1})
+K faktor	K factor
+Kalhotový kus	Pants branch
+Kde má být šev	Where the seam goes
+klikněte na plochu modelu a dostanete její rozvin, i ze souboru STEP	click a model face and get its flat pattern, also from a STEP file
+Klikněte v modelu na plochu, kterou chcete rozvinout.	Click the model face you want to unroll.
+Koleno ze segmentů	Segmented elbow
+Kruh	Circle
+Kruhový přístřih	Round blank
+Kruhový přístřih je spočítaný ze stejné plochy při stejné tloušťce; po obvodu se plech stlačí až o {0} % a natáhne až o {1} %. Přídavek na ořez okraje si připočtěte.	The round blank is calculated from equal area at equal thickness; around the girth the sheet shrinks by up to {0} % and stretches by up to {1} %. Add an allowance for trimming the edge.
+list {0} z {1}	sheet {0} of {1}
+měřítko 1:1 v mm	scale 1:1 in mm
+Mezi průměry	Between the diameters
+Mezi těmito tvary nejde udělat plášť bez zvlnění – zmenšete sklon nebo posun vršku.	A shell between these profiles would ripple – reduce the tilt or the offset of the top.
+místo tabulky: otevřená čára zdola nahoru, svislá osa skici = osa tvaru	instead of the table: an open line from bottom to top, the vertical sketch axis = the shape axis
+modrá = čáry stáčení, červená = ohyb, zelená = šev; čísla jsou stejná jako na tvaru	blue = roll lines, red = bend, green = seam; the numbers match those on the shape
+Na odchylku {0} mm by bylo potřeba víc než 200 dílků – povolte větší odchylku.	A deviation of {0} mm would need more than 200 pieces – allow a larger deviation.
+Na tabuli {0} × {1} mm se nevejde: {2}. {3}	Does not fit the {0} × {1} mm sheet: {2}. {3}
+Na tento úhel je segmentů málo – přidejte segment.	Too few segments for this angle – add a segment.
+Náhled se nepovedl spočítat.	The preview could not be calculated.
+Náhled tvaru z plechu, tažením se otáčí	Preview of the sheet metal shape, drag to rotate
+natáhnout +{0} %	stretch +{0} %
+Natočení dole	Rotation at the bottom
+Natočení nahoře	Rotation at the top
+Natupo	Butt
+Navrhnout	Suggest
+Navrhuji {0} dílků.	Suggested: {0} pieces.
+Navrhuji rozdělit po obvodu na {0} kusů.	Suggestion: divide around the girth into {0} pieces.
+Nebo profil ze skici	Or a profile from a sketch
+Neznámý formát papíru „{0}“ – použijte A4, A3, A2, A1, A0 nebo rozměr 610x5000	Unknown paper size “{0}” – use A4, A3, A2, A1, A0 or a size such as 610x5000
+Neznámý tvar „{0}“. Tvary: {1}	Unknown shape “{0}”. Shapes: {1}
+Noha	Leg
+Obě nohy jsou stejné; spojují se podél čáry v rovině souměrnosti.	Both legs are the same; they join along the line in the plane of symmetry.
+Odbočka	Branch
+Odbočka je krátká: od osy hlavní trubky musí mít víc než {0} mm.	The branch is short: it must be longer than {0} mm from the main pipe axis.
+Odbočka mimo osu	Branch off the axis
+Odbočka přečnívá přes hlavní trubku: průměr odbočky a dvojnásobek posunu mimo osu nesmí dát víc než průměr hlavní trubky ({0} mm).	The branch overhangs the main pipe: the branch diameter plus twice the offset must not exceed the main pipe diameter ({0} mm).
+Odbočka trubky	Pipe branch
+ohyby – délka čáry (úhel)	bends – line length (angle)
+Otvor dole	Opening at the bottom
+Otvor nahoře	Opening at the top
+Otvor pro odbočku se do hlavní trubky nevejde – délka hlavní trubky musí být víc než {0} mm.	The branch opening does not fit the main pipe – it must be longer than {0} mm.
+otvorů {0}	{0} openings
+otvorů v rozvinu: {0}	openings in the pattern: {0}
+Ovál (elipsa)	Oval (ellipse)
+Papír {0} je na tisk rozvinu moc malý	Paper {0} is too small for printing the pattern
+Papír pro PDF	Paper for the PDF
+Pás {0}	Band {0}
+Pásy musí být aspoň 2.	At least 2 bands are needed.
+PDF 1:1	PDF 1:1
+Plášť	Shell
+plech {0} mm, K = {1}	sheet {0} mm, K = {1}
+Plech je na tento průměr moc tlustý – vnitřní průměr by vyšel nulový nebo záporný.	The sheet is too thick for this diameter – the inner diameter would be zero or negative.
+plocha {0} dm²	area {0} dm²
+Plynule	Smooth
+Počet dílků	Number of pieces
+Počet dílků {0} navrhl program podle povolené odchylky {1} mm.	The program proposed {0} pieces for the allowed deviation of {1} mm.
+Počet segmentů	Number of segments
+Počet stran dole	Number of sides at the bottom
+Počet stran nahoře	Number of sides at the top
+Podle úhlu	By angle
+Poloha švu	Seam position
+Poloměr osy kolena	Elbow axis radius
+Poloměr osy kolena musí být větší než poloměr trubky ({0} mm), jinak se segmenty uvnitř ohybu protnou.	The elbow axis radius must be larger than the pipe radius ({0} mm), otherwise the segments cross inside the bend.
+Posun horního středu	Offset of the top centre
+Posun kruhu do hloubky	Circle offset in depth
+Posun kruhu do šířky	Circle offset in width
+Posun vršku do hloubky	Top offset in depth
+Posun vršku do šířky	Top offset in width
+Povolená odchylka od tvaru	Allowed deviation from the shape
+Profil přechodu nesmí mít zářezy (musí být vypuklý) – rozdělte tvar na víc přechodů.	The transition profile must not have notches (it must be convex) – divide the shape into several transitions.
+Profil ze skici	Profile from a sketch
+Profil ze skici: čára musí zdola nahoru pořád stoupat (u výšky {0} mm neroste) – vodorovné a převislé části rozdělte do dalšího tvaru.	Profile from a sketch: the line must keep rising from bottom to top (at height {0} mm it does not) – put horizontal and overhanging parts into another shape.
+Profil ze skici: čára přechází přes svislou osu – celý profil musí ležet na jedné straně osy.	Profile from a sketch: the line crosses the vertical axis – the whole profile must lie on one side of the axis.
+Profil ze skici: čáry na sebe nenavazují – spojte jejich konce.	Profile from a sketch: the lines are not connected – join their ends.
+Profil ze skici: nakreslete jen otevřenou čáru od spodku k vršku (úsečky, oblouky, křivku) – uzavřený tvar nejde stočit kolem osy.	Profile from a sketch: draw only an open line from bottom to top (lines, arcs, a curve) – a closed shape cannot be rolled around the axis.
+Profil ze skici: skica je prázdná – nakreslete čáru od spodku k vršku, svislá osa skici je osa tvaru.	Profile from a sketch: the sketch is empty – draw a line from bottom to top, the vertical sketch axis is the shape axis.
+Profil ze skici: skica není před prvkem v historii – vyberte ji znovu.	Profile from a sketch: the sketch is not before the feature in the history – select it again.
+Průměr dole	Bottom diameter
+Průměr hlavní trubky	Main pipe diameter
+Průměr hrdla	Neck diameter
+Průměr koule	Sphere diameter
+Průměr nahoře	Top diameter
+Průměr nesmí být nulový dole i nahoře.	The diameter must not be zero both at the bottom and at the top.
+Průměr odbočky	Branch diameter
+průměr přístřihu {0} mm	blank diameter {0} mm
+Průměr trubky	Pipe diameter
+Průměr vstupu	Inlet diameter
+Průměr výstupů	Outlet diameter
+Průměry podle výšky (odspodu)	Diameters by height (from the bottom)
+PŘEHLED – není v měřítku. Další listy jsou 1:1: tiskněte „skutečná velikost“ a přeměřte úsečku 100 mm.	OVERVIEW – not to scale. The other sheets are 1:1: print at “actual size” and check the 100 mm line.
+Přechod dvou tvarů	Transition of two profiles
+Přeplátování	Lap
+Při dělení na {0} kusů by se rozřízl otvor pro odbočku – zvolte méně kusů.	Dividing into {0} pieces would cut through the branch opening – choose fewer pieces.
+Přidat řádek pod	Add a row below
+přidávat další plochy (navazující se rozvinou dohromady)	keep adding faces (adjacent ones unroll together)
+přístřih {0} × {1} mm	blank {0} × {1} mm
+Přístřih počítá s plným rovným dnem o průměru {0} mm; otvor se vystřihne až po vytlačení.	The blank includes a full flat bottom {0} mm in diameter; cut the opening only after spinning.
+Rovně	Straight
+rovný	flat
+Rovný konec navíc	Extra straight end
+Rozdělit po obvodu na kusů	Split around the girth into pieces
+Rozteč os výstupů	Spacing of the outlet axes
+Rozvíjím…	Unrolling…
+Rozvin „{0}“ – {1}: plech {2} mm, K = {3}, rozměry {4}, šev {5}	Pattern “{0}” – {1}: sheet {2} mm, K = {3}, dimensions {4}, seam {5}
+rozvin <tvar> klíč=hodnota … · rozvin stav · rozvin export dxf|svg|pdf [A3] · rozvin výkres · rozvin plocha F3 · rozvin tvary (tvary: {0})	develop <shape> key=value … · develop status · develop export dxf|svg|pdf [A3] · develop drawing · develop face F3 · develop shapes (shapes: {0})
+Rozvin 1:1 by na {0} zabral {1} listů – zvolte větší papír (A1, A0 nebo šířku role, třeba 610x5000).	The 1:1 pattern would take {1} sheets of {0} – choose larger paper (A1, A0 or a roll width such as 610x5000).
+rozvin export: dxf, svg nebo pdf (pdf tiskne 1:1 po listech, papír A4–A0 nebo 610x5000)	develop export: dxf, svg or pdf (pdf prints 1:1 on sheets, paper A4–A0 or 610x5000)
+Rozvin je přesný (plocha se stočí bez natažení)	The pattern is exact (the surface rolls up without stretching)
+Rozvin je PŘIBLIŽNÝ: plech se natáhne až o {0} % a stlačí až o {1} %	The pattern is APPROXIMATE: the sheet stretches by up to {0} % and shrinks by up to {1} %
+Rozvin je přibližný: složený tvar se od zadaného liší nejvýš o {0} mm	The pattern is approximate: the assembled shape differs from the given one by at most {0} mm
+Rozvin je přibližný: velikost přístřihu podle stejné plochy	The pattern is approximate: blank size from equal area
+Rozvin plechu	Sheet metal pattern
+rozvin plocha: chybí číslo plochy – rozvin plocha F3 [F5 …] (čísla ukáže „stav“ nebo popisky výběru)	develop face: the face number is missing – develop face F3 [F5 …] (numbers are shown by “status” or the selection labels)
+rozvin plocha: K faktor musí být 0 až 1	develop face: the K factor must be 0 to 1
+rozvin plocha: tloušťka musí být 0 až 50 mm	develop face: thickness must be 0 to 50 mm
+Rozvin plochy	Unroll face
+Rozvin plochy {0}	Pattern of face {0}
+rozvin plochy hotového modelu (i načteného STEP) včetně otvorů: rovina, válec a kužel přesně, ostatní plochy přibližně s vypsaným natažením a stlačením v %; t a k posunou rozvin z plochy na neutrální osu plechu	flat pattern of a face of the finished model (also a loaded STEP) including openings: plane, cylinder and cone exact, other faces approximate with stretch and shrink in %; t and k move the pattern from the face to the neutral axis of the sheet
+Rozvin plochy:	Unroll face:
+Rozvin plochy: model nemá žádné těleso.	Unroll face: the model has no body.
+Rozvin plochy: plech {0} mm je na válec o poloměru {1} mm moc tlustý.	Unroll face: the {0} mm sheet is too thick for a cylinder of radius {1} mm.
+Rozvin plochy: plocha F{0} v modelu není (ploch je {1})	Unroll face: face F{0} is not in the model (it has {1} faces)
+Rozvin plochy: vybraná plocha je úplně uzavřená a do roviny rozložit nejde – vyberte jen její část, nebo použijte tvar Koule či Váza (dílky).	Unroll face: the selected surface is completely closed and cannot be laid flat – select only part of it, or use the Sphere or Vase shape (gores).
+Rozvin plochy: vybrané plochy dohromady tvoří tvar s uchem (jako prstenec) – vyberte je po částech.	Unroll face: the selected faces form a shape with a handle (like a ring) – select them in parts.
+Rozvin plochy: vybrané plochy na sebe navazují s opačnou orientací nebo se jich na jedné hraně stýká víc – vyberte je po částech.	Unroll face: the selected faces join with opposite orientation or more than two meet at one edge – select them in parts.
+rozvin přímo plochy modelu (bez posunu na neutrální osu)	pattern of the model face itself (not moved to the neutral axis)
+Rozvin se nepovedl. Zkuste vybrat méně ploch.	Unrolling failed. Try selecting fewer faces.
+rozvin stáčeného tvaru: rozměry přístřihů, délky čar stáčení a ohybů, poloměry zakružení, největší odchylka od tvaru (dev v mm) a zda se vejde na tabuli; DXF s vrstvami OBRYS, STACENI, OHYBY, SEV, TEXT, KOTY, PDF 1:1 po listech se značkami na slepení, výkres = nová záložka 2D výkresu s kótami	pattern of a rolled shape: blank sizes, lengths of roll and bend lines, rolling radii, largest deviation from the shape (dev in mm) and whether it fits the sheet; DXF with layers OBRYS, STACENI, OHYBY, SEV, TEXT, KOTY, 1:1 PDF on sheets with joining marks, drawing = a new 2D drawing tab with dimensions
+Rozvin tohoto tvaru se nepodařilo spočítat – zkontrolujte rozměry.	The pattern of this shape could not be calculated – check the dimensions.
+Rozvin ve velkém	Large pattern view
+Rozvin ve velkém a výstupy	Large pattern view and outputs
+rozvin: „{0}“ patří jen k váze	develop: “{0}” belongs only to the vase
+Rozvin: {0}	Pattern: {0}
+rozvin: mode = new, add, cut nebo intersect	develop: mode = new, add, cut or intersect
+rozvin: nerozumím „{0}“ – {1}	develop: cannot understand “{0}” – {1}
+rozvin: otevřený dokument není díl – otevřete díl se stáčeným tvarem nebo plochou	develop: the open document is not a part – open a part with a rolled shape or a face
+rozvin: tabule se zadává jako 2000x1000	develop: enter the sheet as 2000x1000
+rozvin: tvar „{0}“ v dílu není – jsou tu: {1}	develop: shape “{0}” is not in the part – there are: {1}
+rozvin: tvar {0} nemá rozměr „{1}“ – {2}	develop: shape {0} has no dimension “{1}” – {2}
+rozvin: v dílu není žádný stáčený tvar – vytvořte ho třeba příkazem rozvin kužel d1=400 d2=200 h=300 t=1, nebo rozviňte plochu: rozvin plocha F3	develop: the part has no rolled shape – create one, for example develop cone d1=400 d2=200 h=300 t=1, or unroll a face: develop face F3
+řádky „výška průměr“ oddělené středníkem: 0 120; 80 200; 180 140	rows “height diameter” separated by semicolons: 0 120; 80 200; 180 140
+Segment {0}	Segment {0}
+Sklon vršku	Tilt of the top
+Smazat řádek	Delete row
+Stáčené tvary (rozvin <tvar> klíč=hodnota …; společné: t, k, ref, seam, seamW, parts, lines, sheetW, sheetH):	Rolled shapes (develop <shape> key=value …; common: t, k, ref, seam, seamW, parts, lines, sheetW, sheetH):
+Stáčený tvar	Rolled shape
+stáčený tvar z plechu: skutečné těleso s tloušťkou i rozvin z týchž rozměrů. rozvin kužel d1=400 d2=200 h=300 t=1 ref=outer|mid|inner seam=butt|lap|lock seamW=10; koule a váza method=gore|band|spin n=8 (0 = navrhnout podle tol=1); váza points="0 120; 80 200; 180 140" nebo skica="Profil"; klíče a výchozí hodnoty vypíše rozvin tvary kužel; úprava: upravit "Kužel 1" d1=450	rolled sheet metal shape: a real body with thickness and the pattern from the same dimensions. develop cone d1=400 d2=200 h=300 t=1 ref=outer|mid|inner seam=butt|lap|lock seamW=10; sphere and vase method=gore|band|spin n=8 (0 = propose from tol=1); vase points="0 120; 80 200; 180 140" or sketch="Profile"; develop shapes cone lists keys and defaults; edit: edit "Cone 1" d1=450
+stlačit −{0} %	shrink −{0} %
+Stočit	Roll up
+Stočit / rozvinout plech	Roll / unroll the sheet
+Stočitelná plocha: rozvin vyšel prakticky bez natažení (nejvýš {0} %)	Developable surface: the pattern came out practically without stretching (at most {0} %)
+Strana k vám je vnější strana tvaru – stáčí se a ohýbá směrem od vás.	The side facing you is the outer side of the shape – it is rolled and bent away from you.
+SVG	SVG
+Svislé dílky	Vertical gores
+Svislý dílek	Vertical gore
+Svislých dílků musí být aspoň 3.	At least 3 vertical gores are needed.
+Šev	Seam
+Šev a čáry stáčení	Seam and roll lines
+Šikmé řezy se protnou – na nejkratší straně by nezbyl žádný plech. Zvětšete výšku nebo zmenšete úhel.	The oblique cuts cross – no sheet would remain on the shortest side. Increase the height or reduce the angle.
+Šikmý řez dole	Oblique cut at the bottom
+Šikmý řez nahoře	Oblique cut at the top
+Šikmý vršek zasahuje pod spodek – zvětšete výšku nebo zmenšete sklon.	The tilted top reaches below the bottom – increase the height or reduce the tilt.
+šířka dílku {0} mm, délka {1} mm	gore width {0} mm, length {1} mm
+Šířka dole	Width at the bottom
+Šířka nahoře	Width at the top
+Šířka přídavku na šev	Seam allowance width
+Tabule – délka	Sheet – length
+Tabule – šířka	Sheet – width
+Tabule plechu	Metal sheet size
+Tabulka průměrů potřebuje aspoň dva řádky (výška a průměr).	The diameter table needs at least two rows (height and diameter).
+Tabulka průměrů: nulový průměr smí být jen úplně dole nebo úplně nahoře (řádek {0}).	Diameter table: a zero diameter is allowed only at the very bottom or the very top (row {0}).
+Tabulka průměrů: průměr v řádku {0} je záporný.	Diameter table: the diameter in row {0} is negative.
+Tabulka průměrů: řádek „{0}“ nerozumím – pište výšku a průměr, řádky oddělte středníkem (0 120; 80 200)	Diameter table: cannot understand row “{0}” – enter height and diameter, separate rows with a semicolon (0 120; 80 200)
+Tabulka průměrů: řádek {0} není číslo.	Diameter table: row {0} is not a number.
+Tabulka průměrů: výšky musí odshora dolů v tabulce růst (řádek {0}: {1} po {2}).	Diameter table: heights must increase down the table (row {0}: {1} after {2}).
+Tabulka výška a průměr	Height and diameter table
+Těleso tohoto tvaru se nepodařilo vytvořit – zkontrolujte rozměry.	The body of this shape could not be created – check the dimensions.
+Trychtýř	Funnel
+Tvar dole	Bottom profile
+Tvar nahoře	Top profile
+Údaje pro dílnu	Workshop data
+Úhel kolena	Elbow angle
+Úhel odbočky	Branch angle
+Uzavřený tvar se dělá ze dvou polovin spojených na největším průměru.	A closed shape is made of two halves joined at the largest diameter.
+Válec (i šikmo seříznutý)	Cylinder (also cut obliquely)
+válec, kužel, trychtýř, přechod, koleno, koule, váza… → těleso i rozvin plechu	cylinder, cone, funnel, transition, elbow, sphere, vase… → body and flat pattern
+Váza podle průměrů	Vase from diameters
+včetně obou krajních – ty jsou poloviční	including both end ones – those are half segments
+Velký průměr	Large diameter
+Vnější	Outer
+Vnitřní	Inner
+Vodorovné pásy	Horizontal bands
+vrstvy OBRYS (stříhat), STACENI, OHYBY, SEV, TEXT, KOTY	layers OBRYS (cut), STACENI, OHYBY, SEV, TEXT, KOTY
+Všechny díly	All pieces
+Vybrané plochy: {0}	Selected faces: {0}
+Výkres s kótami	Drawing with dimensions
+výseč: velký poloměr {0} mm, malý poloměr {1} mm, úhel {2}°	sector: large radius {0} mm, small radius {1} mm, angle {2}°
+Výstředný kužel	Eccentric cone
+Výstupy kalhotového kusu se překrývají – rozteč os musí být větší než jejich průměr ({0} mm).	The outlets overlap – the axis spacing must be larger than their diameter ({0} mm).
+Výška kužele	Cone height
+Výška v ose	Height on the axis
+vytažená plocha	extruded face
+Z čeho tvar složit	What to build it from
+Zadané rozměry jsou	The entered dimensions are
+Zadejte {0} až {1}	Enter {0} to {1}
+Zadejte celé číslo	Enter a whole number
+zakružit kuželově, vrcholový úhel {0}°	roll conically, apex angle {0}°
+zakružit kuželově: vnitřní poloměr dole {0} mm, nahoře {1} mm	roll conically: inner radius {0} mm at the bottom, {1} mm at the top
+zakružit na vnitřní poloměr {0} mm	roll to inner radius {0} mm
+Zaoblení rohů {0} mm je větší než polovina kratší strany.	Corner rounding {0} mm is larger than half the shorter side.
+Zaoblení rohů dole	Corner rounding at the bottom
+Zaoblení rohů nahoře	Corner rounding at the top
+Zastavit	Stop
+Zmenšit	Zoom out
+Zvětšit	Zoom in
+Zvolte větší tabuli nebo plochu rozdělte.	Choose a larger sheet or divide the face.
+Zvolte větší tabuli nebo svislé dílky.	Choose a larger sheet or vertical gores.
+Zvolte víc pásů nebo větší tabuli.	Choose more bands or a larger sheet.
+Otvor nesmí být větší než průměr koule (stejně velký = polokoule).	The opening must not be larger than the sphere diameter (same size = hemisphere).
+Oba otvory jsou stejné jako průměr koule – z koule by nic nezbylo.	Both openings equal the sphere diameter – nothing would be left of the sphere.
+otvor stejný jako průměr = polokoule	opening equal to the diameter = hemisphere
+tloušťka {0} = rozvinout přímo plochu modelu	thickness {0} = flatten the model face itself
+#!dynamic
+Tvary a rozviny	Shapes and flat patterns

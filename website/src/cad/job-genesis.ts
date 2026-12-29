@@ -1,6 +1,6 @@
 /**
- * Počátek deníku zakázky (vlna 25 kolo 3, A10/A22): zakázka začatá MIMO skript, který dokument založil – `mncad start`,
- * MCP nástroj `start`, `window.mncad.start()`, konzole v prohlížeči (`zakázka začít` nad otevřenou záložkou) – by jinak měla
+ * Počátek deníku zakázky (vlna 25 kolo 3, A10/A22): zakázka začatá MIMO skript, který dokument založil – `mcad start`,
+ * MCP nástroj `start`, `window.mcad.start()`, konzole v prohlížeči (`zakázka začít` nad otevřenou záložkou) – by jinak měla
  * deník bez příkazu, který dokument vytvořil. Přehrání v čisté relaci (engine/provenance-replay.ts) pak nenašlo dokument
  * téhož názvu („přehrání deníku nevytvořilo dokument …“) a poctivá nativní práce nikdy nedostala štítek NATIVNÍ.
  *

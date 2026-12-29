@@ -14,7 +14,7 @@ import { PDFDocument } from "pdf-lib";
  */
 
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
-const CUSTOMER = "d2000000-0000-0000-0000-000000000001"; // Strojmetal a.s.
+const CUSTOMER = "d2000000-0000-0000-0000-000000000001"; // Fiktometal a.s.
 const COUNTERS = ["Z", "FV"];
 
 function loadEnv(): Record<string, string> {
@@ -232,7 +232,7 @@ describe.skipIf(!ENABLED)("Faktury vydané ↔ lokální Supabase", () => {
     expect(mine.map((it) => it.number).sort()).toEqual([inv.A.number, inv.B.number, inv.D.number].sort());
     const a = mine.find((it) => it.number === inv.A.number)!;
     expect(a).toMatchObject({ net: 2000, vat: 420, gross: 2420, currency: "CZK", external: false, estimated: false });
-    expect(a.customer?.name).toBe("Strojmetal a.s.");
+    expect(a.customer?.name).toBe("Fiktometal a.s.");
     expect(a.file?.filename).toBe(`Faktura_${inv.A.number}.pdf`);
     expect(a.file?.generated).toBe(true);
     expect(["nezaplaceno", "po_splatnosti"]).toContain(a.payment.state);
@@ -267,12 +267,12 @@ describe.skipIf(!ENABLED)("Faktury vydané ↔ lokální Supabase", () => {
     const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
     const names = Object.keys(files);
     for (const k of ["A", "B"] as const) {
-      const name = `${inv[k].number}_Strojmetal_a.s.pdf`;
+      const name = `${inv[k].number}_Fiktometal_a.s.pdf`;
       expect(names, name).toContain(name);
       expect(strFromU8(files[name].subarray(0, 4))).toBe("%PDF");
     }
     expect(names.some((n) => n.startsWith(inv.D.number))).toBe(false); // bez PDF
-    expect(strFromU8(files["CHYBI.txt"])).toContain(`${inv.D.number} (Strojmetal a.s.) — faktura nemá PDF`);
+    expect(strFromU8(files["CHYBI.txt"])).toContain(`${inv.D.number} (Fiktometal a.s.) — faktura nemá PDF`);
     const csvBytes = files[`Prehled_Faktury_vydane_${month}.csv`];
     expect([...csvBytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]); // BOM (dekodér ho při čtení zahodí)
     const csv = strFromU8(csvBytes);
@@ -306,7 +306,7 @@ describe.skipIf(!ENABLED)("Faktury vydané ↔ lokální Supabase", () => {
     expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const text = new TextDecoder().decode(bytes);
     const line = text.split("\r\n").find((l) => l.startsWith(`${inv.A.number};`))!;
-    expect(line).toContain(";Strojmetal a.s.;");
+    expect(line).toContain(";Fiktometal a.s.;");
     expect(line).toContain(";2000,00;21;420,00;2420,00;CZK;");
     expect(text.split("\r\n").find((l) => l.startsWith(`${inv.B.number};`))).toContain(";Zaplaceno;");
   }, 60_000);

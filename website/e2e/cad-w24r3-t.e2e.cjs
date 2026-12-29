@@ -6,7 +6,7 @@
 //                         pole „Obecné geometrické tolerance“ v panelu Razítko; Nastavení → Výkres: drsnost a hrany
 //  K6 / R11               agent v prohlížeči: díra M60×2 – kóta „M60×2-6H“ (třída ISO 965) na listu
 // Spuštění: E2E_BASE=http://localhost:3742 node e2e/cad-w24r3-t.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -23,7 +23,7 @@ const NO_GL = ['--disable-3d-apis', '--disable-webgl', '--disable-webgl2', '--di
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const c0 = p.getByText('Pokračovat v práci');
   if (await c0.isVisible({ timeout: 6000 }).catch(() => false)) await c0.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1500);
   if (await c0.isVisible().catch(() => false)) await c0.click();
   const safe = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: ${String(e && e.message || e).split('\n')[0]}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
@@ -47,7 +47,7 @@ const NO_GL = ['--disable-3d-apis', '--disable-webgl', '--disable-webgl2', '--di
     for (let k = 0; k < 6 && !(await input.isVisible().catch(() => false)); k++) { await p.keyboard.press('Control+Shift+K'); await input.waitFor({ timeout: 15000 }).catch(() => {}); }
   };
   const closeConsole = async () => {
-    const modal = p.locator('div.fixed.inset-0.grid.place-items-center').filter({ has: input });
+    const modal = p.locator('[data-modal-backdrop]').filter({ has: input });
     for (let i = 0; i < 3 && (await modal.count()) > 0; i++) { await modal.first().getByRole('button', { name: 'Zavřít', exact: true }).first().click({ timeout: 5000 }).catch(() => {}); await p.waitForTimeout(500); }
   };
   const run = async (text, ms = 300000) => {

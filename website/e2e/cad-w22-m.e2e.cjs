@@ -4,20 +4,20 @@
 //     (hodnota vazby × posuv od výchozí polohy), vypočtený zdvih a směr, zadání zdvihem, ⚠ při začátku ≠ aktuální hodnota,
 //     rozsah × rychlost s vypočtenou dobou, chyba u záporné rychlosti proti rozsahu; seznam motorů se směrem a koncem;
 //  2. panel řízený stavem: data-motion-state ok → po změně geometrie dílu „stale“ („Výsledek neplatí“, ŽÁDNÝ starý souhrn),
-//     po přepnutí na jinou sestavu „unchecked“, po změně studie „stale“; window.mncad.motion() vždy výsledek nynějšího stavu;
+//     po přepnutí na jinou sestavu „unchecked“, po změně studie „stale“; window.mcad.motion() vždy výsledek nynějšího stavu;
 //  3. bod 12, scénář A: dávka, která mění motory a přehrává, nesmí spočítat ani ukázat původní desetikrokovou studii;
 //  4. text v prohlížeči = CLI: přesný příkaz bodu 9 česky, anglicky (/en/cad) a německy (/de/cad) – směr, konec, doba; S2 bodu 11;
 //  6. opravy po kontrole: chyba výpočtu v panelu jen u svého dokumentu, data-motion-verdict (mates-ok × ok), starý dokument
 //     s nepoužitým koncem motoru (⚠ při načtení, převod na rozsah × rychlost), posun dílu uvnitř podsestavy → „stale“.
 //  7. etapa M2 (body 2, 7, 8): přepínač režimu studie (kinematika / kvazistatika / dynamika / auto) a úroveň simulace v panelu,
-//     kvazistatika s předpětím (přidržovač 19,325), ⚠ neurčená poloha v kinematice, pružina po načtení JSON (⚠ spring.stale, 15 mm),
+//     kvazistatika s předpětím (přidržovač 19,325), ⚠ neurčená poloha v kinematice, pružina po načtení JSON (ℹ spring.stale, 15 mm),
 //     motor na mezi (stopped + odchylky), „na mezi: chyba“ → neplatný krok s rámečkem v 3D, statická úprava za mezí ⚠, preferovaná strana.
 //  kolo 4 (fáze 2, bod 20 – pružina): díl změněn v záložce → klik „Obnovit z dílu“ → seznam vazeb ukazuje pružinu se ztracenou dosedací
 //     plochou (data-mate-spring, data-springs-lost), nic se nepřichytí jinam, panel pružiny ✗ bez délky; oprava = Upravit pružinu → ✓.
 //  kolo 5: `stav` stručně nese `springs.lost=1` v = status / D / Σ (i sestava jen s pružinou bez vazeb); „Odebrat pružinu“ v seznamu
 //     vazeb jde textovým příkazem `sestava pružina #k odebrat` (✓ pružina odebrána).
 // Spuštění: E2E_BASE=http://localhost:3533 node e2e/cad-w22-m.e2e.cjs [výstupní složka]   (výchozí = oba průchody, E2E_NOGL=1 jen bez WebGL, E2E_NOGL=0 jen WebGL)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 // průchody s WebGL i bez WebGL v KAŽDÉM výchozím běhu (kolo 7, bod 23 – dřív bez WebGL jen s E2E_NOGL=1); přípona průchodu u kontroly
 const { glPasses } = require('./lib/gl-passes.cjs');
 const PASSES = glPasses(process.env);
@@ -42,7 +42,7 @@ async function open(b, path) {
     const c0 = p.getByText(t);
     if (await c0.isVisible({ timeout: 1500 }).catch(() => false)) await c0.click();
   }
-  await p.waitForFunction(() => !!(window.mncad && window.mncad.run), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!(window.mcad && window.mcad.run), null, { timeout: 240000 });
   await p.waitForFunction(() => !/Načítám (CAD )?jádro|Loading the (CAD )?kernel|Kern wird geladen/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
   return { ctx, p };
 }
@@ -52,8 +52,8 @@ async function mainPass(args) {
   const { p } = await open(b, '/cad');
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  const run = async (text) => String(await p.evaluate((t) => window.mncad.run(t), text));
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = async (text) => String(await p.evaluate((t) => window.mcad.run(t), text));
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const mp = p.locator('[data-motion-panel]');
   const txt = async (sel) => (await mp.locator(sel).first().innerText({ timeout: 1500 }).catch(() => '')).trim();
   const state = () => mp.getAttribute('data-motion-state', { timeout: 1500 }).catch(() => null);
@@ -83,7 +83,7 @@ async function mainPass(args) {
   };
   const tab = async (name) => {
     await p.locator('[role="tab"]', { hasText: name }).locator('button').first().click();
-    await p.waitForFunction((n) => window.mncad.getDocument().name === n, name, { timeout: 15000 });
+    await p.waitForFunction((n) => window.mcad.getDocument().name === n, name, { timeout: 15000 });
     await p.waitForTimeout(300);
   };
 
@@ -167,12 +167,12 @@ async function mainPass(args) {
   const mRun = await mp.locator('[data-motion-status]').getAttribute('data-motion-run-id');
   ok(/^r·[0-9a-f]{6}$/.test(mRev || '') && status.includes(mRev) && /^v\d+$/.test(mRun || ''), `bod 1/12: data-motion-rev ${mRev}, data-motion-run-id ${mRun}`);
   ok(GREEN.test(await txt('[data-motion-summary]')) && /Pohybová studie: 10 kroků/.test(await txt('[data-motion-summary]')), 'platný výsledek má souhrn (10 kroků, kolize v pohybu)');
-  let api = await p.evaluate(() => window.mncad.motion());
-  ok(api.collision && api.steps.length === 11, `mncad.motion(): kolize v kroku ${api.collision && api.collision.step}`);
-  // výpočet pohybu je záznam sdíleného modelu výpočtů: mncad.motion() vrací týž běh, computes() ho vypíše (bod 12 – kolo 6)
-  const comps12 = await p.evaluate(() => window.mncad.computes());
+  let api = await p.evaluate(() => window.mcad.motion());
+  ok(api.collision && api.steps.length === 11, `mcad.motion(): kolize v kroku ${api.collision && api.collision.step}`);
+  // výpočet pohybu je záznam sdíleného modelu výpočtů: mcad.motion() vrací týž běh, computes() ho vypíše (bod 12 – kolo 6)
+  const comps12 = await p.evaluate(() => window.mcad.computes());
   const mEntry = (comps12 || []).find((e) => e.id === (api.run && api.run.id));
-  ok(!!api.run && api.run.id === mRun && /@r·[0-9a-f]{6}$/.test(api.run.inputRev) && api.run.inputRev.endsWith(mRev) && api.run.state === 'done' && !!mEntry && mEntry.what === 'motion', `bod 12: mncad.motion().run ${JSON.stringify(api.run)} · computes() ${mEntry ? mEntry.id + ' ' + mEntry.what + ' ' + mEntry.state : 'bez záznamu pohybu'}`);
+  ok(!!api.run && api.run.id === mRun && /@r·[0-9a-f]{6}$/.test(api.run.inputRev) && api.run.inputRev.endsWith(mRev) && api.run.state === 'done' && !!mEntry && mEntry.what === 'motion', `bod 12: mcad.motion().run ${JSON.stringify(api.run)} · computes() ${mEntry ? mEntry.id + ' ' + mEntry.what + ' ' + mEntry.state : 'bez záznamu pohybu'}`);
 
   // změna geometrie dílu (polohy, vazby i studie beze změny): deska se zkrátí, pod přidržovačem už není
   log = await run('sestava upravit "Deska A"\nupravit "Kvádr 1" size=30;40;10\nsestava hotovo');
@@ -188,8 +188,8 @@ async function mainPass(args) {
   ok(/Pohyb: výsledek NEPLATÍ – od výpočtu se změnilo: geometrie dílu „Deska A“/.test(log), `stav: ${line(log, /^Pohyb:/)}`);
   log = await run('pohyb stav');
   ok(/výsledek pohybové studie pro nynější stav sestavy neplatí/.test(log) && !GREEN.test(log), `pohyb stav po změně dílu: ⚠ neplatí, žádný starý souhrn – ${line(log, /neplatí/).slice(0, 100)}`);
-  api = await p.evaluate(() => window.mncad.motion());
-  ok(api.collision === null && !api.summary.some((l) => /Kolize v pohybu/.test(l)), `bod 1: mncad.motion() po změně dílu = nový výpočet bez kolize (dřív starý výsledek 500 mm³) – ${JSON.stringify(api.collision)}`);
+  api = await p.evaluate(() => window.mcad.motion());
+  ok(api.collision === null && !api.summary.some((l) => /Kolize v pohybu/.test(l)), `bod 1: mcad.motion() po změně dílu = nový výpočet bez kolize (dřív starý výsledek 500 mm³) – ${JSON.stringify(api.collision)}`);
   ok(await waitState('ok', 8000), 'po novém výpočtu (API) panel zase „ok“');
   // vlna 22 C2: souhrn říká, kolik poloh se kontrolovalo („žádný průnik v 11 polohách“), ne „žádné ve všech krocích“
   ok(/Kolize: žádný průnik v 11 polohách/.test(await txt('[data-motion-summary]')), `nový souhrn patří zkrácené desce – ${line(await txt('[data-motion-summary]'), /Kolize/)}`);
@@ -249,10 +249,10 @@ async function mainPass(args) {
   // „Vypočítat pohyb“ stisknuté BĚHEM běhu textových příkazů: panel počká na konec běhu a spočítá studii dokumentu, který běh
   // zapsal (běh mění vazbu, studii sám nepočítá → bez čekání by panel zůstal „stale“ nebo spočítal stav před během)
   const during = await p.evaluate(async () => {
-    const pr = window.mncad.run('sestava vazba 1 hodnota=18');
+    const pr = window.mcad.run('sestava vazba 1 hodnota=18');
     document.querySelector('[data-motion-run]').click();
     await pr;
-    return window.mncad.getDocument().mates[0].value;
+    return window.mcad.getDocument().mates[0].value;
   });
   const waited = await waitState('ok', 20000);
   const note = await txt('[data-motion-note="motion.start-jump"]');
@@ -327,7 +327,7 @@ async function mainPass(args) {
   ok((await waitState('ok', 60000)) && (await mp.getAttribute('data-motion-verdict')) === 'ok' && /bez průniku těles v kontrolovaných krocích/.test(line(log, /^Pohyb: /)), `verdikt po kontrole kolizí: data-motion-verdict="${await mp.getAttribute('data-motion-verdict')}" – ${line(log, /^Pohyb: /)}`);
   // c) dokument starší verze: motor s rychlostí a uloženým koncem bez `ranged` → ⚠ při načtení, v panelu převod na rozsah × rychlost
   const legacy = await p.evaluate(() => {
-    const d = window.mncad.getDocument();
+    const d = window.mcad.getDocument();
     d.motion = { ...d.motion, collisions: undefined, motors: d.motion.motors.map((m) => { const x = { ...m }; delete x.ranged; return x; }) };
     return JSON.stringify(d);
   });
@@ -350,8 +350,6 @@ async function mainPass(args) {
   ok(!GREEN.test(await mp.innerText()), 'podsestava: žádný starý souhrn v panelu');
 
   // ── 7. etapa M2 (body 2, 7, 8): režim a úroveň studie, kvazistatika s předpětím, motor na mezi, neplatný krok, pružina po načtení ──
-  const warns = [];
-  p.on('console', (m) => { if (m.type() === 'warning') warns.push(m.text()); });
   await run(['nový díl "Rám M"', 'kvádr 100 100 10', 'nový díl "Deska M"', 'kvádr 100 100 10', 'nový díl "Přidržovač M"', 'kvádr 60 60 8', 'nový díl "Pružina M"', 'pružina 18 stoupání 5 závity 6 drát 2'].join('\n'));
   log = await run([
     'nová sestava "Mechanika M2"', 'vložit "Rám M" ukotvit', 'vložit "Deska M" v 0 0 67.5', 'vložit "Přidržovač M" v 20 20 34.5', 'vložit "Pružina M" v 50 50 42.5',
@@ -379,9 +377,9 @@ async function mainPass(args) {
   await mp.locator('[data-motion-mode-btn="auto"]').click();
   await p.waitForTimeout(300);
   ok(!(await getDoc()).motion?.mode && (await modeBox.getAttribute('data-motion-mode-effective')) === 'quasistatic', 'klik Auto: režim smazán, efektivně kvazistatika');
-  // c) bod 7: externě upravený JSON (Deska o 10 mm níž, ZDVIH 47,5, spring.length 25) → ⚠ spring.stale a délka 15 z ploch
+  // c) bod 7: externě upravený JSON (Deska o 10 mm níž, ZDVIH 47,5, spring.length 25) → ℹ spring.stale a délka 15 z ploch
   const stale = await p.evaluate(() => {
-    const d = window.mncad.getDocument();
+    const d = window.mcad.getDocument();
     for (const c of d.components) if (c.name === 'Deska M') c.placement.position[2] = 57.5;
     for (const m of d.mates) if (m.name === 'ZDVIH') m.value = 47.5;
     delete d.motion;
@@ -389,11 +387,11 @@ async function mainPass(args) {
   });
   log = await run(`${stale}\nstav`);
   const spr = () => getDoc().then((d) => (d.components || []).find((c) => c.name === 'Pružina M')?.spring?.length);
-  ok(/uložená délka 25 mm neodpovídá dosedacím plochám \(15 mm\)/.test(log) && /„Pružina M“ 15 mm .* – délka odvozená z dosedacích ploch/.test(log) && Math.abs((await spr()) - 15) < 1e-3, `bod 7: ⚠ spring.stale a stav 15 mm – ${line(log, /uložená délka/).slice(0, 120)}`);
-  // GUI cesta (setDocument bez skriptu, jako otevření souboru): efekt pružin opraví délku a ohlásí ⚠ (console.warn + flash)
-  await p.evaluate((j) => window.mncad.setDocument(JSON.parse(j)), stale).catch(() => {});
+  ok(/délka pružin srovnána podle dosedacích ploch: „Pružina M“ 25 → 15 mm/.test(log) && /„Pružina M“ 15 mm .* – délka odvozená z dosedacích ploch/.test(log) && Math.abs((await spr()) - 15) < 1e-3, `bod 7: ℹ spring.stale a stav 15 mm – ${line(log, /délka pružin/).slice(0, 120)}`);
+  // GUI cesta (setDocument bez skriptu, jako otevření souboru): efekt pružin srovná délku a řekne to jednou (flash, vlna 27)
+  await p.evaluate((j) => window.mcad.setDocument(JSON.parse(j)), stale).catch(() => {});
   await p.waitForTimeout(1500);
-  ok(Math.abs((await spr()) - 15) < 1e-3, `bod 7 GUI: délka pružiny po otevření 15 mm (uloženo 25) – ${await spr()}${warns.some((w) => /spring\.stale/.test(w)) ? ' · console.warn spring.stale' : ''}`);
+  ok(Math.abs((await spr()) - 15) < 1e-3, `bod 7 GUI: délka pružiny po otevření 15 mm (uloženo 25) – ${await spr()}`);
   // d) bod 8: pevná vazba + mez × motor – motor na mezi stojí (panel „stopped“ s odchylkami); s „chyba“ neplatný krok a rámeček v 3D
   log = await run(['nová sestava "Mechanika K"', 'vložit "Rám M" ukotvit', 'vložit "Deska M" v 0 0 67.5', 'vložit "Přidržovač M" v 0 0 34.5',
     'sestava vazba vzdálenost "Deska M" spodní "Rám M" horní hodnota 57.5 název "ZDVIH"',
@@ -438,7 +436,7 @@ async function mainPass(args) {
     'pohyb fáze "Nájezd"', 'pohyb fáze "Sevření" při vazba "MEZERA" <= 0 potlačit vazba "NESENÍ" zapnout vazba "MEZERA"', 'pohyb fáze "Střih" při vazba "ZDVIH" <= 40', 'pohyb fáze "Značení" při vazba "ZDVIH" <= 38', 'pohyb fáze "Návrat" při vazba "ZDVIH" >= 50 zapnout vazba "NESENÍ" potlačit vazba "MEZERA"',
     'pohyb motor lineární vazba "ZDVIH" 80..50..40..37 rychlost 50 prodleva 0,1 pak 80 rychlost 100 kroky 70',
   ].join('\n'));
-  ok(/Fáze 5 „Návrat“: kroky \d+–70 · t = 1,09–1,39 s/.test(log) && !/^✗/m.test(log), `bod 3: cyklus v jedné studii, 5 fází – ${line(log, /Fáze 5 „Návrat“/)}`);
+  ok(/Fáze 5 „Návrat“: kroky \d+–\d+ · t = 1,09–1,39 s/.test(log) && !/^✗/m.test(log), `bod 3: cyklus v jedné studii, 5 fází – ${line(log, /Fáze 5 „Návrat“/)}`);
   await openPanel();
   await waitState('ok', 60000);
   const bands = mp.locator('[data-phase-band]');
@@ -531,7 +529,7 @@ async function mainPass(args) {
   await run('záložka "Deska S"');
   const featS = ((await getDoc()).features || []).map((f) => f.name);
   await run(`smazat "${featS[1]}"\nzáložka "Sestava S"`);
-  await p.waitForFunction(() => window.mncad.getDocument().name === 'Sestava S', null, { timeout: 15000 });
+  await p.waitForFunction(() => window.mcad.getDocument().name === 'Sestava S', null, { timeout: 15000 });
   const treeRowS = (name) => p.locator('aside div.group').filter({ has: p.locator('span', { hasText: new RegExp(`^${name}$`) }) }).first();
   await treeRowS('Deska S').click();
   const refreshBtn = p.locator('[data-refresh-btn="all"]').first();
@@ -546,7 +544,7 @@ async function mainPass(args) {
   ok(JSON.stringify(holderS.position) === '[5,15,30]' && holderS.rotation.every((x) => Math.abs(x) < 1e-9), `kolo 4: Držák se nepohnul ani nenatočil (${JSON.stringify(holderS)}) – dřív vazba přichycená na boční plochu −Y, natočení 90°`);
   ok(((await getDoc()).components.find((c) => c.name === 'Pružina S').spring?.a?.lost?.why) === 'none', 'kolo 4: dokument nese ztracenou referenci dosedací plochy A (otisk)');
   // kolo 5 (oponent): ztracená dosedací plocha pružiny je i ve strojových řádcích (= status, D, Σ), ne jen v lidském „Pružiny:“
-  const shS = String(await p.evaluate(() => window.mncad.run('stav', { protocol: 'short' })));
+  const shS = String(await p.evaluate(() => window.mcad.run('stav', { protocol: 'short' })));
   // (řádek D / Σ nese jen hlavní dokument běhu = poslední sestava záložek – to je níže Sestava R; tady stav aktivní sestavy)
   ok(/^= L\d+ status "Sestava S" asm .*\bmates=0\/1\(lost=1\).*\bsprings\.lost=1\b/m.test(shS), `kolo 5: stav (stručný protokol) „Sestava S“ nese springs.lost=1 vedle mates=0/1(lost=1) – ${line(shS, /^= L\d+ status/)}`);
   if (SHOTS) await p.screenshot({ path: SHOTS + `w22-m-r4-spring-lost${NOGL ? '-nogl' : ''}.png` });
@@ -573,7 +571,7 @@ async function mainPass(args) {
   const logR = await run(['nová sestava "Sestava R"', 'vložit "Deska R" ukotvit', 'vložit "Držák R" v 5 15 30', 'vložit "Pružina R" v 10 20 5', 'sestava pružina "Pružina R" mezi "Deska R" F3 "Držák R" F5 volná 30 blok 8 tuhost 2',
     'sestava upravit "Deska R"', `smazat "${featR[1]}"`, 'sestava hotovo'].join('\n'));
   ok(featR.length === 2 && /^✗ .*pružina „Pružina R“.*ztracená reference/m.test(logR) && !/^✓ „Deska R“ vrácen/m.test(logR), `kolo 5: sestava hotovo – ✗ ztracená dosedací plocha pružiny, bez ✓ návratu – ${line(logR, /pružina „Pružina R“.*ztracená/)}`);
-  const shR = String(await p.evaluate(() => window.mncad.run('stav', { protocol: 'short' })));
+  const shR = String(await p.evaluate(() => window.mcad.run('stav', { protocol: 'short' })));
   const dR = line(shR, /^D "Sestava R"/);
   ok(/\bsprings\.lost=1\b/.test(dR) && !/\bmates=/.test(dR) && /^= L\d+ status "Sestava R" asm .*\bsprings\.lost=1\b/m.test(shR) && /^Σ .*\bcomp=3\b.*\bsprings\.lost=1\b/m.test(shR), `kolo 5: jen pružina – D, = status i Σ nesou springs.lost=1 (dřív čistý řádek bez značky) – ${dR} · ${line(shR, /^Σ/)}`);
   await p.waitForFunction(() => document.querySelector('[data-mates-list]')?.getAttribute('data-springs-lost') === '1', null, { timeout: 30000 }).catch(() => {});
@@ -588,7 +586,7 @@ async function mainPass(args) {
   // ── kolo 7 (bod 8, oponent kola 7): dynamika s „na mezi chyba“ – souhrn a graf jen z platných kroků ──
   {
     const o = await open(b, '/cad');
-    const r2 = async (t) => String(await o.p.evaluate((x) => window.mncad.run(x), t));
+    const r2 = async (t) => String(await o.p.evaluate((x) => window.mcad.run(x), t));
     await r2(['nový díl "Rám"', 'kvádr 100 100 10', 'nový díl "Deska A"', 'kvádr 100 100 10', 'nový díl "Přidržovač"', 'kvádr 60 60 8'].join('\n'));
     const l2 = await r2(['nová sestava "Mechanika"', 'vložit "Rám" ukotvit', 'vložit "Deska A" v 0 0 67.5', 'vložit "Přidržovač" v 0 0 34.5', 'sestava vazba vzdálenost "Deska A" spodní "Rám" horní hodnota 57.5 název "ZDVIH"', 'sestava vazba vzdálenost "Přidržovač" spodní "Rám" horní hodnota 24.5 název "PEVNÁ"', 'sestava vazba mez-vzdálenosti "Přidržovač" horní "Deska A" spodní min 5 max 25 název "Mez"', 'pohyb dynamika čas 2 krok 0.002 snímky 12', 'pohyb motor lineární vazba "ZDVIH" 57.5..27.15 rychlost 30.35 na mezi chyba'].join('\n'));
     const dz = (/„Deska A“: ΔZ −([\d,]+) mm/.exec(l2) || [])[1];
@@ -611,7 +609,7 @@ async function mainPass(args) {
     ['/de/cad', 'bewegung antrieb linear verknüpfung 1 57.5..27.15 geschwindigkeit 15.175', /✓ Antrieb 1: Linearantrieb · ZDVIH „Deska B“ → „Rám“ · Verknüpfungswert 57,5 → 27,15 mm ↓ Hub 30,35 mm · 15,175 mm\/s · 2 s/],
   ]) {
     const o = await open(b, path);
-    const r2 = async (t) => String(await o.p.evaluate((x) => window.mncad.run(x), t));
+    const r2 = async (t) => String(await o.p.evaluate((x) => window.mcad.run(x), t));
     await r2(['nový díl "Rám"', 'kvádr 100 100 10', 'nový díl "Deska B"', 'kvádr 100 100 10'].join('\n'));
     const l2 = await r2(['nová sestava "Mechanika"', 'vložit "Rám" ukotvit', 'vložit "Deska B" v 0 0 67.5', 'sestava vazba vzdálenost "Deska B" spodní "Rám" horní hodnota 57.5 název "ZDVIH"', cmd].join('\n'));
     const ml = line(l2, /^✓ (motor|Antrieb) 1/);

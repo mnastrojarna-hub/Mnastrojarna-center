@@ -8,16 +8,16 @@
     "email": "", "phone": "", "contactPerson": ""
   },
   "supplier": {
-    "name": "Kovoobrábění Hrubý s.r.o.",
-    "ico": "25874411",
-    "dic": "CZ25874411",
-    "street": "Dělnická 455",
+    "name": "Kovoobrábění Cvičný s.r.o.",
+    "ico": "99100711",
+    "dic": "CZ99100711",
+    "street": "Zkušební 455",
     "city": "Kralupy nad Vltavou",
     "zip": "278 01",
     "country": "CZ",
-    "email": "objednavky@hruby-cnc.cz",
-    "phone": "+420 315 700 120",
-    "contactPerson": "Pavel Hrubý"
+    "email": "objednavky@cvicny-cnc.test",
+    "phone": "+420 345 700 120",
+    "contactPerson": "Pavel Cvičný"
   },
   "customerOrderNumber": "OBJ-2026-045",
   "customerInquiryNumber": "",
@@ -46,7 +46,7 @@
   "deliveryTerms": "Osobní odběr",
   "deliveryLeadTime": null,
   "note": "Razítko a podpis převzetí: 20. 10. 2026, J. Malá",
-  "summary": "Dodací list DL-2026-0877 od Kovoobrábění Hrubý s.r.o. — dodáno 200 ks přírub PR-7075-20 k naší objednávce OBJ-2026-045.",
+  "summary": "Dodací list DL-2026-0877 od Kovoobrábění Cvičný s.r.o. — dodáno 200 ks přírub PR-7075-20 k naší objednávce OBJ-2026-045.",
   "confidence": 0.9,
   "needsClarification": [],
   "roleEmails": []

@@ -13,10 +13,12 @@
  * Dokud je dotaz otevřený nebo čeká ve frontě, `askBusy()` vrací true – klávesové zkratky aplikace se pak neprovedou
  * (jako u systémového okna, které stránku blokuje): druhé rychlé Delete tak nepoloží druhé potvrzení.
  */
+import { cn } from "@/lib/cn";
 import { getNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { tr } from "@/cad/i18n";
 import { evalExpr } from "@/cad/params";
+import { plainNumber } from "@/lib/decimal";
 
 type AskKind = "number" | "text" | "confirm";
 type AskReq = {
@@ -52,7 +54,8 @@ export const askBusy = () => unanswered > 0;
 
 const parseNumber = (text: string, scope?: Record<string, number>): number => {
   const t = text.trim().replace(/^=\s*/, "");
-  if (/^-?\d+(?:[.,]\d+)?$/.test(t)) return parseFloat(t.replace(",", "."));
+  const plain = plainNumber(t); // jedno čtení čísla pro celé GUI (AU26-15)
+  if (plain !== null) return plain;
   return evalExpr(t.replace(/(\d),(\d)/g, "$1.$2"), scope ?? getNumScope()); // kolo 18 gui: proměnné aktivního modelu
 };
 
@@ -122,10 +125,16 @@ export function AskHost() {
   const input = useRef<HTMLInputElement>(null);
   const okBtn = useRef<HTMLButtonElement>(null);
   const queue = useRef<AskReq[]>([]);
+  /** dotaz, který je právě na obrazovce – fronta se nesmí vybírat uvnitř setState (React ho smí spustit dvakrát a dotaz by zmizel) */
+  const shown = useRef<AskReq | null>(null);
+  const show = (r: AskReq | null) => {
+    shown.current = r;
+    setReq(r);
+  };
   useEffect(() => {
     const mine = (r: AskReq) => {
-      queue.current.push(r);
-      setReq((cur) => cur ?? queue.current.shift() ?? null);
+      if (shown.current) queue.current.push(r);
+      else show(r);
     };
     host = mine;
     for (const r of waiting.splice(0)) mine(r);
@@ -168,7 +177,7 @@ export function AskHost() {
   const isConfirm = req.kind === "confirm";
   const close = (v: number | string | boolean | null) => {
     req.resolve(v);
-    setReq(queue.current.shift() ?? null);
+    show(queue.current.shift() ?? null);
   };
   // oznámení (jen OK) se i klávesou Esc / klikem mimo „potvrdí“
   const cancel = () => close(isConfirm ? req.cancel === null : null);
@@ -189,14 +198,14 @@ export function AskHost() {
   };
   keys.current = { ok: confirm, cancel };
   return (
-    <div className="fixed inset-0 z-[90] grid place-items-center bg-black/30 p-4" data-ask={req.kind} onPointerDown={(e) => e.target === e.currentTarget && cancel()}>
+    <div className="fixed inset-0 z-[90] grid grid-cols-[minmax(0,1fr)] place-items-center bg-black/30 p-4" data-ask={req.kind} onPointerDown={(e) => e.target === e.currentTarget && cancel()}>
       <div
         ref={box}
         role={isConfirm ? "alertdialog" : "dialog"}
         aria-modal="true"
         aria-label={req.title}
         aria-describedby={req.body ? `ask-body-${req.id}` : undefined}
-        className="w-full max-w-[380px] rounded-lg border border-[#cdd5de] bg-white p-4 text-[13px] text-[#1f2933] shadow-2xl"
+        className="cad-okno-telo cad-male w-full max-w-[400px] rounded-xl border p-5 text-[13px] text-[#1f2933] shadow-2xl"
         onKeyDown={(e) => {
           // dotaz má klávesy pro sebe – Enter / Esc nesmí zároveň potvrdit nebo zrušit rozpracovaný prvek pod ním
           e.stopPropagation();
@@ -210,11 +219,11 @@ export function AskHost() {
         }}
       >
         {isConfirm ? (
-          <p className="font-medium leading-snug" data-ask-title>
+          <p className="text-[15px] font-bold leading-snug" data-ask-title>
             {req.title}
           </p>
         ) : (
-          <label className="block font-medium leading-snug" htmlFor={`ask-${req.id}`} data-ask-title>
+          <label className="block text-[15px] font-bold leading-snug" htmlFor={`ask-${req.id}`} data-ask-title>
             {req.title}
           </label>
         )}
@@ -226,6 +235,7 @@ export function AskHost() {
         {!isConfirm && (
           <div className="mt-2 flex items-center gap-2">
             <input
+              title={tr("Napište odpověď a potvrďte Enterem")}
               id={`ask-${req.id}`}
               ref={input}
               data-ask-input
@@ -249,7 +259,7 @@ export function AskHost() {
         )}
         <div className="mt-3 flex justify-end gap-2">
           {!(isConfirm && req.cancel === null) && (
-            <button type="button" data-ask-cancel className="rounded border border-[#cdd5de] px-3 py-1.5 hover:bg-[#f3f6f9]" onClick={cancel}>
+            <button type="button" data-ask-cancel className="cad-okno-storno" onClick={cancel}>
               {req.cancel || tr("Storno")}
             </button>
           )}
@@ -257,7 +267,7 @@ export function AskHost() {
             type="button"
             ref={okBtn}
             data-ask-ok
-            className={req.danger ? "rounded bg-brand px-4 py-1.5 font-semibold text-white hover:bg-brand-600" : "rounded bg-[#16a34a] px-4 py-1.5 font-semibold text-white hover:bg-[#15803d]"}
+            className={cn("cad-okno-ok min-w-[96px]", req.danger && "cad-okno-pozor")}
             onClick={confirm}
           >
             {req.ok || "OK"}

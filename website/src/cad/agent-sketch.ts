@@ -1,5 +1,5 @@
 /**
- * Vazby, kóty a roviny skici z textových příkazů (konzole „Textové příkazy“, `window.mncad.run`).
+ * Vazby, kóty a roviny skici z textových příkazů (konzole „Textové příkazy“, `window.mcad.run`).
  *
  * - `vazba <druh> <odkaz> [<odkaz> …]` (EN `constraint`, DE `bedingung`) a `kóta <druh> <odkaz> [<odkaz>] <hodnota> [referenční]`
  *   (EN `dim`, DE `bemaßung`) – rozbor řádku, ověření odkazů, uložení do skice, vyřešení řešičem skici a stav určenosti
@@ -19,6 +19,7 @@ import { addWithAutoClose } from "./poly-close";
 import { profileStatusLines } from "./profile-check";
 import { analyzeSketch, measureDim, paramsOf, refCircle, refLine, refPoint, solveSketch, type SketchAnalysis } from "./sketch-solver";
 import { uid, type BuildResult, type CadDoc, type Feature, type SketchConstraint, type SketchDim, type SketchEntity, type SketchPlane, type SketchRef, type Vec2, type Vec3 } from "./types";
+import { quiet } from "./w28hlaseni/quiet";
 
 type SketchF = Extract<Feature, { type: "sketch" }>;
 type ConType = SketchConstraint["type"];
@@ -685,14 +686,14 @@ const axisName = (n?: number[]) => {
 };
 /** rovinné plochy tělesa jako nápověda do chybové hlášky (F číslo, normála, střed) */
 async function planarFaces(k: SketchKernel, doc: CadDoc): Promise<string> {
-  const t = await k.topology?.(doc).catch(() => null);
+  const t = await k.topology?.(doc).catch((bug0) => quiet(bug0, "agent-sketch.t", null));
   if (!t) return "";
   const list = t.faces.filter((f) => f.planar).slice(0, 16).map((f) => `F${f.index + 1} (${tr("normála {0}", axisName(f.normal))}${f.center ? `, ${tr("střed {0}", vecText(f.center))}` : ""})`);
   return list.length ? " " + tr("– rovinné plochy: {0}", list.join(", ")) : "";
 }
 
 /**
- * Založí skicu na rovinné ploše (F číslo jako popisky pro výběr / `window.mncad.hints()`, F1 = plocha s indexem 0) nebo na pomocné
+ * Založí skicu na rovinné ploše (F číslo jako popisky pro výběr / `window.mcad.hints()`, F1 = plocha s indexem 0) nebo na pomocné
  * rovině podle názvu. Plocha dostane otisk (`sig`) stejně jako při výběru myší (`cad.refInfo`), takže odkaz přežije změnu
  * historie; rovinu (`plane`) vyřeší stavba stejně jako u skici s asociativní rovinou v GUI (`result.resolved.planes`).
  */
@@ -719,7 +720,7 @@ export async function sketchOnPlane(f0: Feature, op: Pick<SketchOnOp, "on" | "of
     // Rovinnost se čte z `topology` (stavba + inspekce v JEDNOM požadavku jádra). `face` a `refInfo` čtou naposledy postavené těleso
     // a mezi dvěma požadavky ho může přepsat stavba jiné záložky, kterou rozhraní spouští samo – skript s „skica plocha F12“ pak
     // občas skončil „plocha F12 není rovinná“, i když rovinná je. Otisk z `refInfo` se proto ověří plochou z `topology`.
-    const tf = (await k.topology?.(doc).catch(() => null))?.faces.find((x) => x.index === index);
+    const tf = (await k.topology?.(doc).catch((bug0) => quiet(bug0, "agent-sketch.tf", null)))?.faces.find((x) => x.index === index);
     if (!(tf ? tf.planar : (await k.face(index))?.planar)) throw new Error(tr("plocha F{0} není rovinná – skicu lze založit jen na rovinné ploše{1}", n, await planarFaces(k, doc)));
     const sameFace = (sg: Sig | null) => !sg || tf?.area === undefined || Math.abs(sg.s - tf.area) <= 1e-6 * Math.max(1, tf.area);
     let ri = await k.refInfo(doc, { kind: "face", index });

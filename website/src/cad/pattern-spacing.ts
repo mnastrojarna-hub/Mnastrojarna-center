@@ -33,7 +33,7 @@ export function spacingModeOf(v: unknown): SpacingMode | null {
 }
 
 /**
- * Úprava lineárního pole textem, CLI, HTTP, JSON řádkem i window.mncad (agent-edit.ts – `upravit "Pole 1" spacingMode=total`):
+ * Úprava lineárního pole textem, CLI, HTTP, JSON řádkem i window.mcad (agent-edit.ts – `upravit "Pole 1" spacingMode=total`):
  * změna režimu vzdálenosti BEZ nové hodnoty rozteče převede rozteč stejnou funkcí jako formulář (spacingModePatch), takže
  * polohy kusů zůstanou (VER6-U6-TEXT, vlna 24 kolo 10 – dřív text jen přepnul režim a z rozteče 20 se tiše stala celková
  * délka 20). Kdo v tomtéž příkazu zadá i spacing / spacing2, myslí novou hodnotu – ta se nepřevádí.

@@ -1,7 +1,7 @@
-// E2E vlna 25 kolo 8 (stopa r24s): R24 pevná struktura – předávací zprávu sestaví MNCAD sám a vypíše ji na konec textu
-// běhu (konzole Textové příkazy i window.mncad.run); volný text `předat "…"` je jen poznámka a do zprávy se nedostane.
+// E2E vlna 25 kolo 8 (stopa r24s): R24 pevná struktura – předávací zprávu sestaví MCAD sám a vypíše ji na konec textu
+// běhu (konzole Textové příkazy i window.mcad.run); volný text `předat "…"` je jen poznámka a do zprávy se nedostane.
 // Syntetická geometrie, neutrální názvy. Spuštění: E2E_BASE=http://localhost:3981 node e2e/cad-w25-r24s.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -18,7 +18,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
 
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
@@ -36,24 +36,24 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   fs.writeFileSync(S + 'r24s-model.txt', log);
   ok(/výkres z modelu/.test(log) && !/PŘEDÁVACÍ ZPRÁVA/.test(log), 'model a výkres; běh bez předat nemá předávací zprávu');
 
-  // ── konzole: volný text s žádostí o kontrolu = jen poznámka, zprávu sestaví MNCAD ──
+  // ── konzole: volný text s žádostí o kontrolu = jen poznámka, zprávu sestaví MCAD ──
   // vlna 25 kolo 10 (r24z): poznámka se žádostí o kontrolu je ✗ handover.agent-text (e2e cad-w25-r24z); tady věcná poznámka
   log = await run('předat "Model podle zadání dokončen."');
   fs.writeFileSync(S + 'r24s-console.txt', log);
   ok(/jen poznámka/.test(log) && !/handover\.forbidden-phrase/.test(log), 'konzole: volný text = jen poznámka, bez ✗');
-  ok(/──── PŘEDÁVACÍ ZPRÁVA MNCADu/.test(log) && /──── konec předávací zprávy/.test(log), 'konzole: blok předávací zprávy na konci běhu');
-  const blk = (log.split('──── PŘEDÁVACÍ ZPRÁVA MNCADu')[1] || '').split('──── konec předávací zprávy')[0];
+  ok(/──── PŘEDÁVACÍ ZPRÁVA MCADu/.test(log) && /──── konec předávací zprávy/.test(log), 'konzole: blok předávací zprávy na konci běhu');
+  const blk = (log.split('──── PŘEDÁVACÍ ZPRÁVA MCADu')[1] || '').split('──── konec předávací zprávy')[0];
   ok(/Stav: K POTVRZENÍ/.test(blk) && /Protokol předání: SHODA \d+/.test(blk), 'zpráva: stav K POTVRZENÍ a souhrn protokolu');
   ok(/Otázky ke kótám „\?“ \(\d+\):/.test(blk) && /kóta a2 „[^“]*\?“ – jaká je správná hodnota\?/.test(blk), 'zpráva: otázka na kótu a2 „?“');
   ok(/(^|\n)J job=\S+ /.test(blk), 'zpráva: řádek J');
   ok(!/dokončen/i.test(blk), 'zpráva neobsahuje volný text agenta');
 
-  // ── window.mncad.run: totéž (stručný protokol) ──
-  const api = await p.evaluate(() => window.mncad.run('předat', { protocol: 'short' }));
+  // ── window.mcad.run: totéž (stručný protokol) ──
+  const api = await p.evaluate(() => window.mcad.run('předat', { protocol: 'short' }));
   fs.writeFileSync(S + 'r24s-api.txt', api);
-  ok(/PŘEDÁVACÍ ZPRÁVA MNCADu/.test(api) && /Stav: K POTVRZENÍ/.test(api), 'window.mncad.run: předávací zpráva na konci');
-  const json = await p.evaluate(() => window.mncad.run('předat', { protocol: 'json' }));
-  ok(!/PŘEDÁVACÍ ZPRÁVA MNCADu/.test(json), 'window.mncad.run json: bez textového bloku (data v záznamu)');
+  ok(/PŘEDÁVACÍ ZPRÁVA MCADu/.test(api) && /Stav: K POTVRZENÍ/.test(api), 'window.mcad.run: předávací zpráva na konci');
+  const json = await p.evaluate(() => window.mcad.run('předat', { protocol: 'json' }));
+  ok(!/PŘEDÁVACÍ ZPRÁVA MCADu/.test(json), 'window.mcad.run json: bez textového bloku (data v záznamu)');
 
   await p.screenshot({ path: S + 'r24s-console.png' });
   ok(!errs.length, 'bez chyb stránky ' + errs.slice(0, 2).join(' | '));

@@ -3,7 +3,7 @@
  * `r24.suspect`, `kit.answer-request`…, A21 `handover.*`).
  *
  * Páteční úloha (plán 5.2 krok 3) musí hlášení zopakovat SYNTETICKÝM vstupem. K tomu potřebuje: tvar věty (očištěný –
- * redact.ts), jazyk věty a rozhraní, verzi CLI (pole `version`) a VERZI KITU (otisk háků `.claude/hooks/mncad-*.mjs`,
+ * redact.ts), jazyk věty a rozhraní, verzi CLI (pole `version`) a VERZI KITU (otisk háků `.claude/hooks/mcad-*.mjs`,
  * které hlášení vyvolaly – háky nemají vlastní číslo verze), příkaz, kterým kontrola běžela, a stav zakázky v té chvíli.
  * Nikdy text zprávy ani zadání doslova, cesty, názvy souborů ani jména.
  */
@@ -14,6 +14,7 @@ import { getLang } from "../i18n";
 import { activeJobFor } from "../w25f/job-report-lock";
 import { latestHandover } from "../w25r24m/handover-seal";
 import { truthOfMessage } from "../w25r24y/turn-claims";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** otisk háků kitu v projektu (`k:<8 hex>`), `none` = kit v projektu není */
 export function kitVersion(...roots: (string | undefined)[]): string {
@@ -22,8 +23,9 @@ export function kitVersion(...roots: (string | undefined)[]): string {
     const dir = path.join(r, ".claude", "hooks");
     let files: string[] = [];
     try {
-      files = fs.readdirSync(dir).filter((f) => /^mncad-.*\.(?:mjs|js|cjs|sh)$/.test(f)).sort();
-    } catch {
+      files = fs.readdirSync(dir).filter((f) => /^mcad-.*\.(?:mjs|js|cjs|sh)$/.test(f)).sort();
+    } catch (bug0) {
+      noteBug(bug0, "repro-context.kitVersion");
       continue;
     }
     if (!files.length) continue;
@@ -31,7 +33,8 @@ export function kitVersion(...roots: (string | undefined)[]): string {
     for (const f of files) {
       try {
         h.update(f).update("\0").update(fs.readFileSync(path.join(dir, f)));
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "repro-context.kitVersion.2");
         /* nečitelný hák – otisk bez něj */
       }
     }
@@ -52,14 +55,16 @@ export function jobNames(dir: string, cwd?: string): string[] {
     }
   };
   try {
-    for (const f of fs.readdirSync(dir)) if (/\.mncad$/i.test(f)) add(f);
-  } catch {
+    for (const f of fs.readdirSync(dir)) if (/\.mn?cad$/i.test(f)) add(f);
+  } catch (bug0) {
+    noteBug(bug0, "repro-context.jobNames");
     /* složka chybí */
   }
   try {
     const m = activeJobFor(cwd, dir);
     add(m?.file);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "repro-context.jobNames.2");
     /* bez značky */
   }
   return [...out];
@@ -79,7 +84,8 @@ export function jobState(dir: string): string {
     if (!v.ok) return "none";
     if (v.stale) return "stale";
     return truthOfMessage(v.entry.text).state ?? "none";
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "repro-context.jobState");
     return "none";
   }
 }

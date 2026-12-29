@@ -82,7 +82,7 @@ kóta {0} ve skice „{1}“: {2} → {3}	Bemaßung {0} in Skizze „{1}“: {2}
 kóta {0}: referenční kóta jen měří – hodnotu nelze zadat zároveň s „referenční“	bemaßung {0}: eine Referenzbemaßung misst nur – ein Wert kann nicht zusammen mit „referenz“ angegeben werden
 kóta k1 65 (nová hodnota) · kóta k1 referenční · kóta k1 řídicí – čísla kót k1, k2… vypíše stav skici	bemaßung k1 65 (neuer Wert) · bemaßung k1 referenz · bemaßung k1 steuernd – die Nummern k1, k2… zeigt der Skizzenstatus
 kóty: {0}	Bemaßungen: {0}
-kroky historie dokumentu jako Ctrl+Z / Ctrl+Y (jeden běh příkazů = jeden krok); také window.mncad.undo(n) / redo(n) / history()	Schritte im Dokumentverlauf wie Strg+Z / Strg+Y (ein Befehlslauf = ein Schritt); auch window.mncad.undo(n) / redo(n) / history()
+kroky historie dokumentu jako Ctrl+Z / Ctrl+Y (jeden běh příkazů = jeden krok); také window.mcad.undo(n) / redo(n) / history()	Schritte im Dokumentverlauf wie Strg+Z / Strg+Y (ein Befehlslauf = ein Schritt); auch window.mcad.undo(n) / redo(n) / history()
 název nesmí být prázdný	der Name darf nicht leer sein
 neplatný název proměnné „{0}“ – písmena, číslice, podtržítko; nesmí začínat číslicí	ungültiger Variablenname „{0}“ – Buchstaben, Ziffern, Unterstrich; darf nicht mit einer Ziffer beginnen
 odsadit e1 [e2 …] <vzdálenost> [ven|dovnitř|vlevo|vpravo] [řetězec]	versetzen e1 [e2 …] <Abstand> [außen|innen|links|rechts] [kette]

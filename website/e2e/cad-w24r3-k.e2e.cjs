@@ -32,8 +32,8 @@ const step = async (name, fn) => {
   await p.addInitScript(() => { Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }); });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
-  const run = (t) => p.evaluate((x) => window.mncad.run(x), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((x) => window.mcad.run(x), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const sheet0 = async () => { await p.waitForTimeout(900); const d = await getDoc(); return d.drawings?.[0] ?? {}; };
   const busyDone = () => p.waitForFunction(() => !/Přepočítávám/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 120000 }).catch(() => {});
   /** list (mm, y dolů) ↔ obrazovka; bod modelu v rovině pohledu (x, y nahoru) → px obrazovky podle data-views */
@@ -45,7 +45,7 @@ const step = async (name, fn) => {
     return { v, g, at: (x, y) => [g.l + (v.px + (x - v.x0) * v.s) * g.k, g.t + (v.py + (-y - v.y0) * v.s) * g.k] };
   };
   const clickAt = async (xy) => { await p.mouse.move(xy[0], xy[1]); await p.waitForTimeout(120); await p.mouse.click(xy[0], xy[1]); await p.waitForTimeout(300); };
-  const annBtn = (label) => p.locator('[data-drawing-workspace] aside button').filter({ hasText: new RegExp('^' + label + '$') }).first();
+  const annBtn = (label) => p.locator('[data-drawing-workspace] :is([data-drawing-bar], aside) button').filter({ hasText: new RegExp('^' + label + '$') }).first();
   const openDrawing = async (script) => {
     await p.keyboard.press('Escape').catch(() => {});
     const log = await run(script);
@@ -76,7 +76,7 @@ const step = async (name, fn) => {
     ok(c0 === '0/1', `R16: bez os střed R250 neurčen – blok Středy oblouků ${c0}`);
     ok(/chybí značka středu/.test(await p.locator('[data-center-item]').first().textContent().catch(() => '')), 'R16: položka uvádí chybějící značku středu');
     await annBtn('Značka středu').click();
-    ok(/Klikněte na oblouk nebo kružnici v pohledu/.test(await p.locator('[data-drawing-workspace] aside').textContent()), 'nástroj Značka středu aktivní s nápovědou');
+    ok(/Klikněte na oblouk nebo kružnici v pohledu/.test(await p.locator('[data-tool-strip]').textContent()), 'nástroj Značka středu aktivní s nápovědou');
     const T = await mapper('top');
     await clickAt(T.at(40, 33.220746));
     await p.waitForTimeout(1200); await busyDone();

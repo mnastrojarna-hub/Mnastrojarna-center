@@ -18,9 +18,10 @@
  * („4× Přidržovač × Šroub M12 [#3, #4, #5, #6]“), u položky instance a místo průniku. Pravidla dokumentu (pracovní kontakt
  * operace, závit bez prvku, tolerance dotyku – cad/clash-rules.ts) se uplatní hned bez nové kontroly (geometrie se nemění).
  */
+import { windowOf } from "@/cad/w27hlaseni31/rule-window";
 import { useMemo, useState } from "react";
 import type { ClashClass } from "@/cad/clash-class";
-import { CLASS_ORDER, className, entryClashes, faultLeafIds, groupClashes, groupPairText, groupVolText, placeText, ruleText, undeterminedWhy, type ClashGroup } from "@/cad/clash-report";
+import { CLASS_ORDER, className, countsText, entryClashes, faultLeafIds, groupClashes, groupPairText, groupVolText, placeText, ruleText, undeterminedWhy, type ClashGroup } from "@/cad/clash-report";
 import { isFault, touchTol } from "@/cad/clash-rules";
 import { countClasses } from "@/cad/clash-class";
 import type { ClashState, ResultId } from "@/cad/engine/result-key";
@@ -28,6 +29,9 @@ import { tr } from "@/cad/i18n";
 import type { CadDoc, ClashRule, Vec3 } from "@/cad/types";
 import { clashHeader, clashNote, clashTitleClasses, type ClashPanelEntry } from "./clash-view";
 import { FloatPanel } from "./ui";
+import { ClashOpen } from "./w26pohyb/clash-open";
+import { coverageText } from "@/cad/w26pohyb/clash-run";
+import type { InterferenceStats } from "@/cad/asm-kernel";
 import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 
 /** pravidlo bez id (id přidělí dokument) */
@@ -40,6 +44,8 @@ export function ClashPanel({
   entry,
   id,
   busy,
+  progress,
+  onStop,
   top,
   onRecheck,
   onClose,
@@ -59,6 +65,9 @@ export function ClashPanel({
   id?: ResultId;
   /** kontrola právě běží */
   busy?: boolean;
+  /** vlna 26 (N22-03): průběh kontroly (hotové / všechny přesné dvojice) a přerušení s částečným výsledkem */
+  progress?: string;
+  onStop?: () => void;
   top?: number;
   onRecheck: () => void;
   onClose: () => void;
@@ -73,6 +82,9 @@ export function ClashPanel({
   focused?: string;
 }) {
   const valid = state === "ok" || state === "clash";
+  // vlna 26 (N22-03): neúplná kontrola se v titulku nikdy nevydává za „bez průniku“
+  const stats = (entry?.res as { stats?: InterferenceStats } | undefined)?.stats;
+  const unread = !!stats?.openCount;
   const n = entry?.res.length ?? 0;
   // výsledné třídy po NYNĚJŠÍCH pravidlech dokumentu (bez nové kontroly – pravidla geometrii nemění)
   const list = useMemo(() => (valid && entry ? entryClashes(entry, doc) : []), [valid, entry, doc]);
@@ -85,9 +97,10 @@ export function ClashPanel({
   const toggle = (c: ClashClass) => setOpen((s) => (s.has(c) ? new Set([...s].filter((x) => x !== c)) : new Set([...s, c])));
   const rules = doc.clashRules ?? [];
   return (
-    <FloatPanel title={clashTitleClasses(state, n, counts)} icon="section" tone={state === "ok" || (state === "clash" && !faults) ? "tool" : "cut"} width={312} onClose={onClose} initial={{ x: 12, y: top ?? 12 }}>
+    <FloatPanel winId="clash" tab={tr("Kolize")} title={unread && valid ? tr("Kolize: neúplná kontrola ({0}) · {1}", coverageText(stats), n ? countsText(counts!) : tr("zatím bez průniku")) : clashTitleClasses(state, n, counts)} icon="clash" tone={(state === "ok" && !unread) || (state === "clash" && !faults) ? "tool" : "cut"} width={312} onClose={onClose}>
       <div
         data-clash-panel
+        data-vystraha={state === "clash" && faults ? "chyba" : unread && valid ? "pozor" : undefined}
         data-clash-state={state}
         data-clash-doc={docKey}
         data-clash-name={doc.name}
@@ -185,7 +198,7 @@ export function ClashPanel({
         )}
         {!valid && (
           <>
-            <p data-clash-note className="mb-2 rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1.5 text-[11.5px] leading-snug text-[#7a5600]">
+            <p data-clash-note data-vystraha="pozor" className="mb-2 rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1.5 text-[11.5px] leading-snug text-[#7a5600]">
               {clashNote(state)}
             </p>
             {state === "stale" && entry && (
@@ -198,7 +211,17 @@ export function ClashPanel({
             </button>
           </>
         )}
-        {valid && busy && <p className="mt-1 text-[11px] text-[#8a95a3]">{tr("Kontroluji kolize…")}</p>}
+        {valid && entry && <ClashOpen entry={entry} doc={doc} busy={!!busy} onResume={onRecheck} />}
+        {busy && (
+          <div className="mt-1 flex items-center gap-2 text-[11px] text-[#4a5664]">
+            <span data-clash-progress className="min-w-0 flex-1">{progress || tr("Kontroluji kolize…")}</span>
+            {onStop && (
+              <button type="button" data-clash-stop onClick={onStop} className="min-h-9 rounded border border-[#cfd6de] px-2.5 text-[12px] hover:bg-[#f3f6f9]">
+                {tr("Přerušit")}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </FloatPanel>
   );
@@ -292,7 +315,7 @@ function WorkRuleForm({ g, doc, onCancel, onSave }: { g: ClashGroup; doc: CadDoc
         </div>
       )}
       <div className="flex gap-1">
-        <button type="button" data-clash-rule-save onClick={() => onSave(mode === "steps" ? { steps: [k0, k1] } : mode === "mate" && mate ? { mate, from: v0, to: v1 } : undefined)} className="rounded border border-brand bg-[#fde3e1] px-2 py-0.5 text-brand-600">
+        <button type="button" data-clash-rule-save onClick={() => onSave(mode === "steps" ? { steps: [k0, k1], ...(windowOf(doc) ? { of: windowOf(doc) } : {}) } : mode === "mate" && mate ? { mate, from: v0, to: v1 } : undefined)} className="rounded border border-brand bg-[#fde3e1] px-2 py-0.5 text-brand-600">
           {tr("Uložit pravidlo")}
         </button>
         <button type="button" onClick={onCancel} className="rounded border border-[#cfd6de] px-2 py-0.5">

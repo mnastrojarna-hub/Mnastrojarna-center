@@ -1,5 +1,5 @@
 /**
- * Vlna 22, bod 22h – export z menu / `window.mncad.exportFile` jako úloha RunTrackeru (export-run.ts) a zrušení bez prázdného
+ * Vlna 22, bod 22h – export z menu / `window.mcad.exportFile` jako úloha RunTrackeru (export-run.ts) a zrušení bez prázdného
  * zápisu po dialogu „Uložit jako“ (File System Access API): zrušená nebo odmítnutá úloha ponechá existující soubor.
  * Jádro a dialog jsou náhrady (bez prohlížeče).
  */
@@ -112,7 +112,7 @@ describe("export jako úloha v aplikaci", () => {
     expect(e.result?.check).toBeUndefined();
   });
 
-  it("window.mncad.exportFile (bez cíle): data volajícímu, žádný zápis, stav úlohy a fáze v trackeru", async () => {
+  it("window.mcad.exportFile (bez cíle): data volajícímu, žádný zápis, stav úlohy a fáze v trackeru", async () => {
     resetExportChecks();
     const t = new RunTracker();
     const { d, writes } = deps();

@@ -61,8 +61,8 @@ const thread = (p: Partial<ThreadSummary> & { threadId: string; subject: string 
 });
 const threads: ThreadSummary[] = [
   thread({
-    threadId: "t1", from: "Jan Dvořák", fromEmail: "dvorak@strojmetal.cz", subject: "Poptávka hřídele", preview: "Dobrý den, 50 ks",
-    category: "Poptávka", customer: "StrojMetal", aiConfidence: 0.93, aiSummary: "Zákazník poptává 50 ks hřídelí", unreadCount: 1,
+    threadId: "t1", from: "Jan Dvořák", fromEmail: "dvorak@fiktometal.test", subject: "Poptávka hřídele", preview: "Dobrý den, 50 ks",
+    category: "Poptávka", customer: "FiktoMetal", aiConfidence: 0.93, aiSummary: "Zákazník poptává 50 ks hřídelí", unreadCount: 1,
     hasDraft: true, mailboxEmail: "obchod@mnastrojarna.cz", priority: 2, messageCount: 3, flagged: true, hasAttachments: true,
   }),
   thread({

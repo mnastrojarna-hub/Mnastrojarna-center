@@ -14,6 +14,7 @@ import type { EngineHost } from "../host";
 import type { ReportBuilder } from "../protocol";
 import type { RunOptions } from "../protocol-types";
 import type { StrictState } from "../strict";
+import { beginSheetRun, noteSheetOp } from "../../w26menu/refused-sheet";
 import type { Workspace } from "../workspace";
 
 export type OpKind = AgentOp["k"];
@@ -29,6 +30,10 @@ export interface RunState {
   openNew: boolean;
   /** nový dokument už v tomto běhu záložku dostal (`flush`) – další změny jdou do ní, nevzniká druhá záložka */
   tabbed?: boolean;
+  /** sestava, u které už běh zkusil převzít změny sám (w25asm17/stale-guard.ts `autoRefresh`) */
+  autoSeen?: string;
+  /** zakázka začatá tímto během (`zakázka začít`) – patří dokumentům, které běh založí za ní, i když mezitím otevře soubor s jinou zakázkou */
+  runJob?: import("../../job").CadJob;
   /**
    * klíč nového dokumentu (`Workspace.docKey`) ještě před jeho záložkou – `flush` ho předá `openInTab` jako `docId`, takže
    * stav vazeb a kolizí zapsaný před zápisem do záložky k dokumentu patří i potom (`docKeyOf` v run-doc.ts)
@@ -59,6 +64,8 @@ export interface RunState {
   currentBody?: string | null;
   /** po běhu otevřít výkres (aplikace) */
   openDrawingAfter?: boolean;
+  /** holé `výkres` – dokument, kterému se smí při otevření založit první list */
+  openDrawingOf?: string;
   /** po běhu zavřít výkresové prostředí (aplikace – `výkres zavřít`, VY-010) */
   closeDrawingAfter?: boolean;
   /** poslední operace skriptu („stav“ na konci vypíše jen závěrečný stav) */
@@ -127,8 +134,20 @@ export async function runEngineOp(op: AgentOp, ctx: OpCtx): Promise<boolean> {
   ctx.line = op.line;
   ctx.kind = op.k;
   const t0 = now();
+  // AU26-03: zamítnutá změna listu = otevřený bod výstupu běhu (w26menu/refused-sheet.ts)
+  beginSheetRun(ctx.ws, ctx.report);
+  const sheetOp = async (error?: unknown) => {
+    const d = ctx.run?.doc;
+    if (!d || !ctx.ws) return;
+    const sheet = error !== undefined && d.drawings?.length ? (d.drawings[(await import("../../drawing-agent")).activeSheetIndex(d)]?.id ?? null) : null;
+    noteSheetOp(op, { ws: ctx.ws, report: ctx.report, line: op.line, srcLines: ctx.run.srcLines, doc: d, sheet, ...(error !== undefined ? { error } : {}) });
+  };
   try {
     await h(op as OpOf<OpKind>, ctx);
+    await sheetOp();
+  } catch (e) {
+    await sheetOp(e ?? new Error("?"));
+    throw e;
   } finally {
     ctx.report.op(op.line, op.k, Math.max(0, now() - t0));
   }
@@ -137,7 +156,7 @@ export async function runEngineOp(op: AgentOp, ctx: OpCtx): Promise<boolean> {
 
 /** je druh operace v registru? */
 export const hasOp = (k: OpKind): boolean => handlers.has(k);
-/** zaregistrované druhy operací (seřazené) – pro kontrolu pokrytí v testech a `mncad selftest` */
+/** zaregistrované druhy operací (seřazené) – pro kontrolu pokrytí v testech a `mcad selftest` */
 export const registeredOps = (): OpKind[] => [...handlers.keys()].sort();
 /** odebere obsluhu (jen testy) */
 export const unregisterOp = (k: OpKind): boolean => (owners.delete(k), handlers.delete(k));

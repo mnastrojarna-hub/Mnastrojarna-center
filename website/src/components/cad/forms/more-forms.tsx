@@ -16,6 +16,7 @@ import { AXES, Check, Details, ExactVec, Field, Info, Num, PickInfo, Seg, Vec, s
 import { CustomThreadField, ThreadClassField } from "./thread-gui";
 import { DirectionField, PlaneDefField, RefField } from "../ref-field";
 import { registerFeatureForm, type FeatureFormProps } from "./registry";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 type Set = (patch: Record<string, unknown>) => void;
 const fmtMm = (n: number) => String(Math.round(n * 1000) / 1000).replace(".", ",");
@@ -30,7 +31,7 @@ function before(doc: CadDoc, f: Feature): Feature[] {
 // ---------------- společná pole ----------------
 
 /** Poloha: odkazem (vrchol, střed hrany, střed kružnice, bod skici, odvozený bod…) nebo čísly. */
-function PositionField({ label = tr("Poloha"), value, refValue, bind, set }: { label?: string; value: Vec3; refValue: Ref | undefined; bind: string; set: Set }) {
+export function PositionField({ label = tr("Poloha"), value, refValue, bind, set }: { label?: string; value: Vec3; refValue: Ref | undefined; bind: string; set: Set }) {
   return (
     <div className="space-y-1.5">
       <RefField label={`${label} odkazem`} value={refValue} want="point" hint={refValue ? tr("Vymazat = zpět na čísla") : tr("volitelné")} onChange={(r) => set({ positionRef: opt(r) })} />
@@ -46,7 +47,7 @@ function PositionField({ label = tr("Poloha"), value, refValue, bind, set }: { l
 }
 
 /** Osa X / Y / Z, nebo libovolný směr (hrana, osa válce, dva body, normála plochy, vektor). */
-function AxisDirField({ axis, dirDef, set, label = tr("Osa") }: { axis?: Axis; dirDef: Direction | undefined; set: Set; label?: string }) {
+export function AxisDirField({ axis, dirDef, set, label = tr("Osa") }: { axis?: Axis; dirDef: Direction | undefined; set: Set; label?: string }) {
   const def: Direction = { kind: "axis", axis: axis ?? "Z" };
   return (
     <div className="space-y-1.5">
@@ -201,7 +202,7 @@ function DatumInfo({ doc, ref }: { doc: CadDoc; ref: Ref }) {
           }
           setText(`${g.kindLabel ?? ""}: bod ${fmtVec(g.point)}${g.dir ? ` · směr ${fmtVec(g.dir)}` : ""}`.trim());
         },
-        () => undefined,
+        (bug0) => quiet(bug0, "more-forms.t", undefined),
       );
     }, 180);
     return () => {
@@ -354,7 +355,7 @@ registerFeatureForm("text", ({ f, set, b }) => (
       <Num label={tr("Výška písma")} value={f.height} min={0.5} bind={b("height")} onChange={(v) => set({ height: v })} />
       <Num label={tr("Hloubka")} value={f.depth} min={0.01} step={0.1} bind={b("depth")} onChange={(v) => set({ depth: v })} />
     </div>
-    <Seg label={tr("Způsob")} value={f.mode} options={[{ v: "cut", l: tr("Gravírovat") }, { v: "add", l: tr("Vystoupit") }]} onChange={(v) => set({ mode: v })} />
+    <Seg label={tr("Způsob")} value={f.mode} options={[{ v: "cut", icon: "op-cut", l: tr("Gravírovat") }, { v: "add", icon: "op-add", l: tr("Vystoupit") }]} onChange={(v) => set({ mode: v })} />
     <PlaneDefField label={tr("Rovina textu")} value={f.planeDef} allowNone noneLabel={f.plane.kind === "base" ? tr("Základní rovina + odsazení (níže)") : tr("Pevná rovina ({0})", planeLabel(f.plane))} onChange={(planeDef) => set({ planeDef })} />
     {!f.planeDef && f.plane.kind === "base" && (
       <div className="grid grid-cols-[1fr_96px] items-end gap-2">

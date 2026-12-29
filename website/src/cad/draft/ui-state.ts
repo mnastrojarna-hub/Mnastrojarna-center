@@ -4,11 +4,12 @@
  * (otevřít panel, rozbalit historii příkazového řádku F2).
  *
  * Jedno místo pro tlačítka, klávesy F i textové příkazy (`2d režimy …`, `2d panel …`, `2d historie`) – ve všech
- * cestách agenta (konzole, CLI, HTTP, window.mncad.draft). Pracovní plocha (draft-workspace.tsx) se připojí
+ * cestách agenta (konzole, CLI, HTTP, window.mcad.draft). Pracovní plocha (draft-workspace.tsx) se připojí
  * (`attachDraftView`) a stav čte odsud; bez připojeného okna (CLI) příkazy jen vypíšou stav a ohlásí ℹ, nic tiše nemění.
  */
 import type { SnapKind } from "./kinds";
 import { DEFAULT_SNAPS, SNAP_KINDS } from "./snap";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type DraftPrefs = {
   dark: boolean;
@@ -55,7 +56,8 @@ export function setDraftPrefs(p: Partial<DraftPrefs>): DraftPrefs {
   cur = n;
   try {
     if (typeof localStorage !== "undefined") localStorage.setItem(KEY, JSON.stringify(n));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "ui-state.setDraftPrefs");
     /* soukromý režim – platí jen pro tuto relaci */
   }
   for (const f of subs) f();

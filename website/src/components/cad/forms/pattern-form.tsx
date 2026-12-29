@@ -4,6 +4,7 @@
  * takže `props.tsx` zůstává beze změny. Stavbu dělá `src/cad/feat/pattern.ts`.
  */
 import { tr } from "@/cad/i18n";
+import { parseIndexList } from "@/cad/w26pohyb/decimal-text";
 import { useState } from "react";
 import type { AxisDef, Direction, Feature, Ref, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
@@ -11,7 +12,7 @@ import { AXES, AXIS_PLANES, Check, Details, ExactVec, Field, Info, Num, PickInfo
 import { AxisField, DirectionField, PlaneDefField, RefField } from "../ref-field";
 import { registerFeatureForm, type FeatureFormProps } from "./registry";
 import { spacingModePatch } from "@/cad/pattern-spacing";
-import { patternBlockedSources, patternToolsText } from "@/cad/pattern-sources";
+import { WHOLE_BODY, isBodyPattern, patternBlockedSources, patternToolsText } from "@/cad/pattern-sources";
 import { circularAngleError } from "@/cad/pattern-angle";
 
 type PatternF = Extract<Feature, { type: "pattern" }>;
@@ -19,26 +20,32 @@ type ShellF = Extract<Feature, { type: "shell" }>;
 type DraftF = Extract<Feature, { type: "draft" }>;
 type Kind = PatternF["kind"];
 
-const KINDS: { v: Kind; l: string }[] = [
-  { v: "linear", l: tr("Lineární") },
-  { v: "circular", l: tr("Kruhové") },
-  { v: "curve", l: tr("Po křivce") },
-  { v: "sketch", l: tr("Podle skici") },
-  { v: "fill", l: tr("Výplň") },
+const KINDS: { v: Kind; l: string; icon: string }[] = [
+  { v: "linear", icon: "patternLinear", l: tr("Lineární") },
+  { v: "circular", icon: "patternCircular", l: tr("Kruhové") },
+  { v: "curve", icon: "patternPath", l: tr("Po křivce") },
+  { v: "sketch", icon: "pat-sketch", l: tr("Podle skici") },
+  { v: "fill", icon: "adv-fillpattern", l: tr("Výplň") },
 ];
 const MAX_GRID = 12;
 const MAX_CHIPS = 48;
 const chipCls = (on: boolean, disabled = false) =>
-  cn("min-w-[26px] rounded-md border px-1.5 py-1 text-center text-[11px] leading-none transition", disabled ? "cursor-default border-ink-700/10 bg-steel-100 text-ink-700/35" : on ? "border-brand bg-brand/10 text-brand line-through" : "border-ink-700/12 bg-white text-ink-700 hover:border-brand/50");
+  cn("min-w-[26px] shrink-0 rounded-md max-sm:min-w-[44px] border px-1.5 py-1 text-center text-[11px] leading-none transition", disabled ? "cursor-default border-ink-700/10 bg-steel-100 text-ink-700/35" : on ? "border-brand bg-brand/10 text-brand line-through" : "border-ink-700/12 bg-white text-ink-700 hover:border-brand/50");
 const linkCls = "text-[12px] text-brand underline";
 
 /** Čárkami oddělené indexy (pro velká pole, kde se mřížka nevykreslí). */
 function SkipText({ value, onChange, hint }: { value: number[]; onChange: (v: number[]) => void; hint: string }) {
   const [t, setT] = useState(value.join(", "));
-  const commit = () => onChange([...new Set(t.split(/[\s,;]+/).map((x) => Number(x)).filter((x) => Number.isInteger(x) && x > 0))].sort((a, b) => a - b));
+  const [err, setErr] = useState<string | null>(null);
+  const commit = () => {
+    const r = parseIndexList(t);
+    setErr(r.ok ? null : r.error);
+    if (r.ok) onChange(r.v);
+  };
   return (
     <Field label={tr("Vynechané kusy (indexy)")}>
-      <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 text-[13px] outline-none focus:border-brand" value={t} placeholder={tr("např. 2, 5, 7")} onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />
+      <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 text-[13px] outline-none focus:border-brand" value={t} placeholder={tr("např. 2, 5, 7")} onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} aria-invalid={err ? true : undefined} />
+      {err && <span role="alert" className="mt-1 block text-[11px] text-brand">{err}</span>}
       <span className="mt-1 block text-[11px] text-ink-700/55">{hint}</span>
     </Field>
   );
@@ -118,9 +125,13 @@ function SourcePick({ f, toolFeatures, set }: { f: PatternF; toolFeatures: Featu
     const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
     set({ featureIds: next, featureId: next[0] ?? "" });
   };
-  if (!toolFeatures.length) return <Info>{tr("Pole opakuje existující prvek – nejdřív vytvořte díru, vysunutí nebo jiné těleso.")}</Info>;
+  const whole = ids.includes(WHOLE_BODY);
+  const what = <Seg label={tr("Co opakovat")} value={whole ? "body" : "feature"} options={[{ v: "feature", l: tr("Vybrané prvky") }, { v: "body", l: tr("Celé těleso") }]} onChange={(v) => (v === "body" ? set({ featureIds: [WHOLE_BODY], featureId: WHOLE_BODY }) : set({ featureIds: undefined, featureId: toolFeatures[toolFeatures.length - 1]?.id ?? "" }))} />;
+  if (whole) return what;
+  if (!toolFeatures.length) return <>{what}<Info>{tr("Pole opakuje existující prvek – nejdřív vytvořte díru, vysunutí nebo jiné těleso.")}</Info></>;
   return (
     <div>
+      <div className="mb-3">{what}</div>
       <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Opakované prvky")}{" "}{ids.length > 1 && `(${ids.length})`}</p>
       <div className="max-h-36 space-y-0.5 overflow-y-auto rounded-lg border border-ink-700/12 bg-white p-1">
         {toolFeatures.map((t) => (
@@ -173,7 +184,7 @@ function PatternForm({ f, doc, set, b, sketches, toolFeatures }: FeatureFormProp
   return (
     <>
       <SourcePick f={f} toolFeatures={toolFeatures} set={set} />
-      <BlockedSources f={f} doc={doc} />
+      {!isBodyPattern(f) && <BlockedSources f={f} doc={doc} />}
       <Seg label={tr("Druh pole")} value={f.kind} options={KINDS} onChange={switchKind} />
 
       {f.kind === "linear" && (

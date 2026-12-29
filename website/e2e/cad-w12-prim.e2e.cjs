@@ -14,12 +14,12 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
   await p.waitForTimeout(1000);
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
-  const vol = async () => { const m = (await p.evaluate(() => window.mncad.status())).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
+  const vol = async () => { const m = (await p.evaluate(() => window.mcad.status())).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
   const near = (a, b, tol = 0.02) => Math.abs(a - b) <= tol;
 
   // ── kužel odebraný v poloze na šikmé ose (dřív „směr“ tiše ignorován) ──
@@ -55,7 +55,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   log = await run('pružina 20 stoupání 5 závity 4 drát 2 v 100 0 0 osa X nové těleso "Pružina"');
   await idle();
   ok(!/(^|\n)✗/.test(log) && (await doc()).features.some((x) => x.type === 'spring' && x.axis === 'X' && x.turns === 4), 'pružina 20 stoupání 5 závity 4 drát 2 osa X → prvek spring');
-  ok(/Tělesa: .*Pružina/.test(await p.evaluate(() => window.mncad.status())), 'pružina jako nové těleso „Pružina“');
+  ok(/Tělesa: .*Pružina/.test(await p.evaluate(() => window.mcad.status())), 'pružina jako nové těleso „Pružina“');
 
   // ── chyby místo tichého ignorování ──
   log = await run('kužel 20 10 30 směr');
@@ -102,7 +102,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   // ── nové těleso s polohou odkazem: pružina do sedla ──
   log = await run('nový díl W12 pružina\nkvádr 60 40 30\nválec 12,5 15 v 30 20 30 osa -Z odebrat\npružina 11 stoupání 4 závity 5 drát 1,5 na střed plochy F8 nové těleso "Pružina"');
   await idle();
-  ok(!/(^|\n)✗/.test(log) && /Tělesa: .*Pružina/.test(await p.evaluate(() => window.mncad.status())), 'pružina na střed plochy F8 jako nové těleso (dřív ✗ odkaz vyžaduje těleso)');
+  ok(!/(^|\n)✗/.test(log) && /Tělesa: .*Pružina/.test(await p.evaluate(() => window.mcad.status())), 'pružina na střed plochy F8 jako nové těleso (dřív ✗ odkaz vyžaduje těleso)');
   // ── kruhové pole: osa kruhovou hranou = osa kružnice; rovinná plocha = chyba ──
   log = await run('nový díl W12 pole\nválec 80 20\nválec 6 20 v 35 0 0 odebrat\npole kruhové 36 osa hrana E1\nměřit díry');
   await idle();
@@ -123,12 +123,14 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   // vlna 24 (stopa t): popis závitu nese toleranční třídu „M8-6H“; kontrola z tělesa bere Ø6,8 ↧16 z popisu jako vrták a dno díry
   ok(/M8(-6H)? ↧12 \/ Ø6,8 ↧16/.test(log) && /Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/.test(log), 'výkres: válec odebrat + vnitřní závit odkazem → „M8-6H ↧12 / Ø6,8 ↧16“, kontrola kót bez chybějících');
   // ── příklad z návodu vložený beze změny ──
-  const guide = await p.evaluate(() => window.mncad.guide());
+  const guide = await p.evaluate(() => window.mcad.guide());
   const gi = guide.indexOf('### Primitiva – poloha a osa odkazem');
-  const ga = guide.indexOf('```', gi) + 3;
+  // vlna 27: první ukázka kapitoly = tvary s N hranami, druhá = poloha a osa odkazem
+  const g1 = guide.indexOf('```', guide.indexOf('```', gi) + 3) + 3;
+  const ga = guide.indexOf('```', g1) + 3;
   log = await run('nový díl W12 návod\n' + guide.slice(ga, guide.indexOf('```', ga)).trim());
   await idle();
-  ok(!/(^|\n)✗/.test(log) && /Tělesa: .*Pružina/.test(await p.evaluate(() => window.mncad.status())), 'příklad z návodu (primitiva odkazem) – všechny řádky ✓: ' + (log.match(/(^|\n)✗[^\n]*/) || [''])[0]);
+  ok(!/(^|\n)✗/.test(log) && /Tělesa: .*Pružina/.test(await p.evaluate(() => window.mcad.status())), 'příklad z návodu (primitiva odkazem) – všechny řádky ✓: ' + (log.match(/(^|\n)✗[^\n]*/) || [''])[0]);
 
   ok(errs.length === 0, 'bez chyb stránky: ' + errs.join(' | '));
   await b.close();

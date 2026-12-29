@@ -1,3 +1,5 @@
+import { noteBug } from "../w28hlaseni/quiet";
+
 /**
  * Vlna 25 kolo 11 (A21, stopa a21h – Z3 cizího agenta kola 10): ZASTARALÁ HODNOTA Z PŘEPSANÉ ÚPRAVY.
  *
@@ -15,7 +17,8 @@ async function editOf(line: string): Promise<Edit> {
   let ops: ReturnType<typeof parseAgentText>["ops"];
   try {
     ops = parseAgentText(line).ops;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "edit-superseded.editOf");
     return null;
   }
   if (ops.length !== 1 || ops[0].k !== "edit") return null;

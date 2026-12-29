@@ -1,6 +1,6 @@
 /**
  * Vlna 22, kolo 7b, bod 13 („Video jen v aplikaci“ – CAD-M1-OPRAVY.md „Co zbývá“): `pohyb export webm | png` v CLI
- * (`mncad run`, engine bez aplikace) dřív dal ✗ host.app-only („export snímků pohybu WEBM“) a nic neuložil. Teď snímky
+ * (`mcad run`, engine bez aplikace) dřív dal ✗ host.app-only („export snímků pohybu WEBM“) a nic neuložil. Teď snímky
  * vykreslí softwarový vykreslovač (stejný jako náhled bez WebGL) se stejným časovým plánem jako aplikace: WebM = APNG se
  * stejným časováním a ⚠ motion.video-format (kodér WebM je jen v prohlížeči), PNG = ZIP se snímky a casovani.txt.
  * Na 7d72099 testy padají (soubor nevznikne, v protokolu ✗ host.app-only).

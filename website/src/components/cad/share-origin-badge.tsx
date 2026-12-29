@@ -38,11 +38,11 @@ export function ShareOriginBadge({ origin, storeId, run }: { origin?: string; st
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-2" data-testid="share-origin">
       {shown ? (
-        <span className={`whitespace-nowrap rounded border px-1.5 py-0.5 font-medium ${tone(shown)}`} data-origin={shown}>
+        <span className={`min-w-0 break-words rounded border px-1.5 py-0.5 font-medium ${tone(shown)}`} data-origin={shown}>
           {originLabel({ kind: shown, imports: shown === "imported" ? (claimed?.imports ?? []) : [] })}
         </span>
       ) : claimed ? (
-        <span className={`whitespace-nowrap rounded border px-1.5 py-0.5 ${tone("claimed")}`} data-origin="claimed" title={tr("štítek uvádí odesílatel – platí až po ověření přehráním")}>
+        <span className={`min-w-0 break-words rounded border px-1.5 py-0.5 ${tone("claimed")}`} data-origin="claimed" title={tr("štítek uvádí odesílatel – platí až po ověření přehráním")}>
           {tr("uvádí: {0}", originLabel({ kind: claimed.kind, imports: claimed.imports }))}
         </span>
       ) : (
@@ -51,7 +51,7 @@ export function ShareOriginBadge({ origin, storeId, run }: { origin?: string; st
         </span>
       )}
       {st.sig?.signed ? <span className="whitespace-nowrap text-[11px] text-[#6b7785]">{st.sig.valid ? tr("podpis serveru platí") : tr("podpis serveru NEPLATÍ ({0})", st.sig.why ?? "-")}</span> : null}
-      {st.text ? <span className="max-w-[18rem] truncate text-[11px] text-[#9b1c1c]" title={st.text}>{st.text}</span> : null}
+      {st.text ? <span className="min-w-0 break-words text-[11px] text-[#9b1c1c]">{st.text}</span> : null}
       <button type="button" disabled={st.busy || !claimed?.job} onClick={() => void verify()} title={claimed?.job ? tr("přehraje deník zakázky v čisté relaci a porovná model; ověří podpis serveru") : tr("dokument nemá zakázku – deník k přehrání chybí")} className="whitespace-nowrap rounded border border-[#cfd6de] bg-white px-2 py-0.5 hover:border-brand/50 disabled:opacity-50">
         {st.busy ? tr("Ověřuji…") : tr("Ověřit")}
       </button>

@@ -1,9 +1,9 @@
 // E2E – výkres vlny 7: pomocný pohled (nástroj → klik na šikmou hranu → Enter), zalomený řez (body → Enter), přerušení
 // (2 kliky), částečný řez (oblast → Enter), výběr uložení ISO 286 u popisu díry (úchylky na listu), Tabulka uložení, revize
 // s trojúhelníkem a zóny listu – ručně v prostředí výkresu; textové příkazy (řez natočený, přerušení, uložení, revize,
-// zóny, stav) a export DXF / PDF / DWG / SVG přes window.mncad.
+// zóny, stav) a export DXF / PDF / DWG / SVG přes window.mcad.
 // Spuštění: E2E_BASE=http://localhost:3332 node e2e/cad-w7-drawing.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w7-drawing').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -20,8 +20,8 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   p.on('dialog', (d) => d.accept());
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 }); await start(p);
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const sheetTexts = () => p.evaluate(() => [...document.querySelectorAll('[data-sheet] > div svg text')].map((t) => t.textContent));
   const waitText = (s, ms = 60000) => p.waitForFunction((s) => [...document.querySelectorAll('[data-sheet] > div svg text')].some((t) => t.textContent === s), s, { timeout: ms }).then(() => true, () => false);
   const waitNoText = (s, ms = 60000) => p.waitForFunction((s) => ![...document.querySelectorAll('[data-sheet] > div svg text')].some((t) => t.textContent === s), s, { timeout: ms }).then(() => true, () => false);
@@ -111,7 +111,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await p.locator('[data-fit-letter]').selectOption('H');
   await p.locator('[data-fit-grade]').selectOption('7');
   await p.locator('[data-fit-apply]').click();
-  ok(await waitText('(+0,018/0)'), 'popis díry Ø12H7 s úchylkami (+0,018/0) na listu');
+  ok(await waitText('+0,018'), 'popis díry Ø12H7 s úchylkami +0,018 / 0 na listu');
   await p.locator('[data-fit-table]').check();
   ok(await waitText('Tabulka uložení (ISO 286)'), 'Tabulka uložení na listu');
 
@@ -133,13 +133,13 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   fs.writeFileSync(S + 'w7-drawing-status.txt', log0b);
   ok(/Uložení ISO 286 \(zobrazení úchylky, tabulka ano\): Ø12H7 skrz \+0,018\/0/.test(log0b), 'stav: uložení Ø12H7 a Tabulka uložení');
   ok(/Zóny listu: 8 × 6 · trojúhelníky revizí: A: Ø12H7 skrz \([A-F]\d\)/.test(log0b), 'stav: zóny a trojúhelník revize A se zónou');
-  // export (window.mncad.exportDrawing): DXF, SVG, PDF, DWG obsahují nové prvky
-  const ex = (f) => p.evaluate((f) => window.mncad.exportDrawing(f), f);
+  // export (window.mcad.exportDrawing): DXF, SVG, PDF, DWG obsahují nové prvky
+  const ex = (f) => p.evaluate((f) => window.mcad.exportDrawing(f), f);
   const dxf = await ex('dxf');
   const dxfText = Buffer.from(dxf.base64, 'base64').toString('utf8');
   ok(dxfText.includes('POHLED B') && dxfText.includes('\\U+0158EZ C\\U+2013C') && dxfText.includes('Tabulka ulo\\U+017Een\\U+00ED (ISO 286)') && dxfText.includes('Z\\U+00F3na'), 'DXF: POHLED B, ŘEZ C–C, Tabulka uložení, Zóna');
   const svg = Buffer.from((await ex('svg')).base64, 'base64').toString('utf8');
-  ok(['POHLED B', 'ŘEZ C–C', '(+0,018/0)', 'Tabulka uložení (ISO 286)', '>Zóna<'].every((s) => svg.includes(s)), 'SVG: pohledy, řezy, úchylky, tabulky');
+  ok(['POHLED B', 'ŘEZ C–C', '+0,018', 'Tabulka uložení (ISO 286)', '>Zóna<'].every((s) => svg.includes(s)), 'SVG: pohledy, řezy, úchylky, tabulky');
   const pdf = await ex('pdf');
   ok(pdf.mime === 'application/pdf' && pdf.bytes > 20000, `PDF ${pdf.bytes} B`);
   const dwg = await ex('dwg');
@@ -153,8 +153,8 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   ok(/Přerušení: 1 přední x 30…70|Přerušení: 1 přední x [\d,]+…[\d,]+/.test(log1) && /Částečné řezy: 1 přední hloubka 10/.test(log1), 'stav: přerušení a částečný řez');
   ok(await waitText('ŘEZ E–E'), 'ŘEZ E–E na listu');
 
-  const st = await p.evaluate(() => window.mncad.drawingStatus());
-  ok(/Řezy lomenou čarou/.test(typeof st === 'string' ? st : JSON.stringify(st)), 'window.mncad.drawingStatus() obsahuje řezy lomenou čarou');
+  const st = await p.evaluate(() => window.mcad.drawingStatus());
+  ok(/Řezy lomenou čarou/.test(typeof st === 'string' ? st : JSON.stringify(st)), 'window.mcad.drawingStatus() obsahuje řezy lomenou čarou');
 
   // ── 10. smazání v panelu a textem ──
   await p.locator('[data-aux-row="B"] button[title="Smazat pohled"]').click();

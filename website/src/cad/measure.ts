@@ -1,14 +1,16 @@
 /**
- * Měření pro textový příkaz `měřit` a `window.mncad.measure` (běží ve workeru nad postaveným tělesem).
- * Entity se adresují stejně jako popisky pro výběr (F3 = plocha s indexem 2, E5, V2 – viz `window.mncad.hints()`).
+ * Měření pro textový příkaz `měřit` a `window.mcad.measure` (běží ve workeru nad postaveným tělesem).
+ * Entity se adresují stejně jako popisky pro výběr (F3 = plocha s indexem 2, E5, V2 – viz `window.mcad.hints()`).
  * Vrací jen čísla (mm, mm², mm³, stupně); text do protokolu skládá `agent-measure.ts` v jazyce rozhraní.
  */
 import * as r from "replicad";
+import { areaOf, centreOf, volumeOf } from "./w28motor/spline-mass";
 import { subShapes } from "./fastbox";
 import { compositionOf, solidsVolume } from "./check";
 import { tr } from "./i18n";
 import { entityInfo, measureEntities, vertexPositions, type EntRef, type ShapeSrc } from "./inspect";
 import type { Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 
@@ -62,7 +64,7 @@ export type MeasurePair = {
   /** vzdálenost středů (kružnice, válcové plochy – střed úseku osy, koule) */
   centerDistance?: number;
 };
-export type MeasureBody = { label: string; bbox: [Vec3, Vec3]; size: Vec3; volume: number; area: number; mass: number; density: number; com?: Vec3; faces: number; edges: number; vertices: number; solids: number };
+export type MeasureBody = { label: string; bbox: [Vec3, Vec3]; size: Vec3; volume: number; area: number; /** kg a g/cm³; chybí = materiál s neznámou hustotou (cad/mass-model.ts) */ mass?: number; density?: number; com?: Vec3; faces: number; edges: number; vertices: number; solids: number };
 /** Díra nebo vnější válec (souosé válcové plochy stejného průměru sloučené do jednoho úseku). */
 export type MeasureCyl = {
   diameter: number;
@@ -167,7 +169,8 @@ function cylGeom(face: r.Face): CylGeom | null {
     const w = sub(p, origin);
     const radial = sub(w, mul(dir, dot(w, dir)));
     return { radius: cyl.Radius(), origin, dir, vMin, vMax, span: Math.min(360, deg(uMax - uMin)), inner: dot(n, radial) < 0 };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "measure.cylGeom");
     return null;
   } finally {
     (ad as unknown as { delete(): void }).delete();
@@ -179,7 +182,8 @@ function coneAngleOf(face: r.Face): number | undefined {
   try {
     const c = ad.Cone() as unknown as { SemiAngle(): number };
     return deg(Math.abs(c.SemiAngle()) * 2);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "measure.coneAngleOf");
     return undefined;
   } finally {
     (ad as unknown as { delete(): void }).delete();
@@ -218,7 +222,8 @@ export function measureEnt(shape: Shape, ref: EntRef, label: string): MeasureEnt
         const ad = new (oc().BRepAdaptor_Surface)(face.wrapped, false);
         e.center = qv(pnt((ad.Sphere() as unknown as { Location(): never }).Location()));
         (ad as unknown as { delete(): void }).delete();
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "measure.measureEnt");
         /* střed koule nelze určit */
       }
     }
@@ -229,7 +234,8 @@ export function measureEnt(shape: Shape, ref: EntRef, label: string): MeasureEnt
   try {
     e.start = qv(vt(edge.startPoint));
     e.end = qv(vt(edge.endPoint));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "measure.measureEnt.2");
     /* bez koncových bodů */
   }
   if (info.dir) e.dir = qv(info.dir);
@@ -296,18 +302,18 @@ export function measurePair(sa: Shape, ra: EntRef, la: string, sb: Shape, rb: En
 }
 
 /* ───────────── těleso ───────────── */
-export function measureBody(shape: Shape, label: string, density = 7.85): MeasureBody {
+export function measureBody(shape: Shape, label: string, density: number | null = 7.85): MeasureBody {
   const solids = subShapes(shape, "SOLID");
   const nSolids = solids.length;
   for (const s of solids) (s as { delete(): void }).delete();
   // objem, hmotnost a těžiště jen z objemových těles (22c): plocha / skořepina objem nemá; těleso s volnou plochou = jen těleso
   const free = nSolids ? compositionOf(shape).free : 0;
-  const volume = !nSolids ? 0 : free ? solidsVolume(shape) : r.measureVolume(shape);
-  const area = r.measureArea(shape);
+  const volume = !nSolids ? 0 : free ? solidsVolume(shape) : volumeOf(shape);
+  const area = areaOf(shape);
   const bb = shape.boundingBox.bounds as [Vec3, Vec3];
   let com: Vec3 | undefined;
   try {
-    com = nSolids && !free ? qv(r.measureShapeVolumeProperties(shape).centerOfMass as Vec3) : undefined;
+    com = nSolids && !free ? qv(centreOf(shape)) : undefined;
   } catch {
     com = undefined;
   }
@@ -317,8 +323,7 @@ export function measureBody(shape: Shape, label: string, density = 7.85): Measur
     size: qv(sub(bb[1], bb[0])),
     volume: q6(volume),
     area: q6(area),
-    density,
-    mass: q6((volume / 1e6) * density),
+    ...(density === null ? {} : { density, mass: q6((volume / 1e6) * density) }),
     com,
     faces: shape.faces.length,
     edges: shape.edges.length,
@@ -483,7 +488,7 @@ export function measureCylinders(shape: Shape, holes: boolean, o: { bottom?: boo
 
 /* ───────────── dotaz z UI ───────────── */
 /** Provede dotaz měření; `get` vrací těleso pro zdroj (díl / komponenta sestavy), `density` v g/cm³ (hmotnost tělesa). */
-export function measureQuery(get: (src: ShapeSrc) => Shape | null, qy: MeasureQuery, density?: number): MeasureReport {
+export function measureQuery(get: (src: ShapeSrc) => Shape | null, qy: MeasureQuery, density?: number | null): MeasureReport {
   const need = (src: ShapeSrc) => {
     const s = get(src);
     if (!s) throw new Error(src.kind === "part" ? tr("žádné těleso – nejdřív vytvořte tvar (kvádr, vysunutí…)") : tr("těleso komponenty není načtené – otevřete sestavu a zopakujte měření"));

@@ -3,7 +3,7 @@
 //   upravuje) i A zapisují čas každé nové polohy bodu v dokumentu (stejné hodiny stroje). Zpoždění = čas u B − čas u A
 //   pro tutéž polohu; cíl L2: tažení < 150 ms. Na konci táhne B a měří se opačný směr; poslední poloha je u obou stejná.
 // Spuštění: E2E_BASE=http://localhost:3792 node e2e/cad-w24r5-live5.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
@@ -29,7 +29,7 @@ async function openCad(b, ctxOpts, url, name) {
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 300000 });
-  await p.waitForFunction(() => !!window.mncad && !!window.mncadLive && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 300000 });
+  await p.waitForFunction(() => !!window.mcad && !!window.mcadLive && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 300000 });
   return { p, ctx, errs };
 }
 /** zapisovač poloh: první čas každé nové hodnoty počátečního bodu u1.a (kontrola co 2 ms) */
@@ -38,17 +38,17 @@ const watch = (p) => p.evaluate(() => {
   let last = '';
   const f = () => {
     let v = null;
-    try { v = window.mncad.getDocument().features.find((x) => x.id === 's1').entities.find((e) => e.id === 'u1').a; } catch { /* */ }
+    try { v = window.mcad.getDocument().features.find((x) => x.id === 's1').entities.find((e) => e.id === 'u1').a; } catch { /* */ }
     const k = v ? v.map((x) => Math.round(x * 1000) / 1000).join(',') : '';
     if (k && k !== last) { last = k; window.__pos.push([k, Date.now()]); }
   };
   window.__posT = setInterval(f, 2);
 });
 const positions = (p) => p.evaluate(() => { clearInterval(window.__posT); return window.__pos; });
-/** pohled skici ze štítků bodů (window.mncad.hints) → px/mm a počátek v okně */
+/** pohled skici ze štítků bodů (window.mcad.hints) → px/mm a počátek v okně */
 async function viewOf(p) {
   const bx = await p.locator('[data-sketch-canvas]').boundingBox();
-  const hs = await p.evaluate(() => window.mncad.hints());
+  const hs = await p.evaluate(() => window.mcad.hints());
   const mmOf = (h) => { const m = /\[(-?[\d,.]+); (-?[\d,.]+)\]$/.exec(h.title || ''); return m ? [parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))] : null; };
   const pts = hs.map((h) => { const mm = mmOf(h); return mm ? { mm, px: [bx.x + h.x, bx.y + h.y] } : null; }).filter(Boolean);
   let best = null;
@@ -101,16 +101,16 @@ function lat(src, dst) {
     const { p: A, errs: errA } = await openCad(bA, { viewport: { width: 1400, height: 880 } }, BASE + '/cad', 'Jana');
     const cont = A.getByText('Pokračovat v práci');
     if (await cont.isVisible({ timeout: 1500 }).catch(() => false)) await cont.click();
-    await A.evaluate((d) => window.mncad.run(JSON.stringify(d)), DOC);
-    await A.waitForFunction(() => window.mncad.getDocument().features.length === 1, null, { timeout: 60000 });
+    await A.evaluate((d) => window.mcad.run(JSON.stringify(d)), DOC);
+    await A.waitForFunction(() => window.mcad.getDocument().features.length === 1, null, { timeout: 60000 });
     await A.locator('[data-share-cta]').first().click();
     await A.locator('[data-share-live]').click();
     await A.locator('[data-live-invite="edit"] [data-live-url]').waitFor({ timeout: 30000 });
     const editUrl = await A.locator('[data-live-invite="edit"] [data-live-url]').inputValue();
     await A.locator('[data-live-btn="invite"]').click();
     const { p: B, errs: errB } = await openCad(bR, { viewport: { width: 1280, height: 800 } }, editUrl, 'Petr');
-    await B.waitForFunction(() => window.mncadLive?.status() === 'live' && window.mncad.getDocument().features.length === 1, null, { timeout: 120000 });
-    await A.waitForFunction(() => window.mncadLive.peers().length === 2, null, { timeout: 30000 });
+    await B.waitForFunction(() => window.mcadLive?.status() === 'live' && window.mcad.getDocument().features.length === 1, null, { timeout: 120000 });
+    await A.waitForFunction(() => window.mcadLive.peers().length === 2, null, { timeout: 30000 });
     await sleep(1000);
 
     // ── A táhne, B sleduje ──

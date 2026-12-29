@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** verze svazku CLI (public/cad/cli/latest.json); bez sestaveného CLI „0.1.0-dev“ */
-function mncadCliVersion() {
+function mcadCliVersion() {
   try {
     const v = JSON.parse(fs.readFileSync(new URL("./public/cad/cli/latest.json", import.meta.url), "utf8")).version;
     return /^\d+\.\d+\.\d+-[0-9a-f]{8}$/.test(v) ? v : "0.1.0-dev";
@@ -72,9 +72,13 @@ const nextConfig = {
   ...(staticExport ? { output: "export", trailingSlash: true } : {}),
   outputFileTracingRoot: path.dirname(fileURLToPath(import.meta.url)),
   poweredByHeader: false,
+  // jen místní zkouška na stroji s málo paměti: typy a eslint se pak pouštějí zvlášť (tsc, npm run lint)
+  ...(process.env.MCAD_BEZ_TYPU === "1" ? { typescript: { ignoreBuildErrors: true }, eslint: { ignoreDuringBuilds: true } } : {}),
+  // jen místní rozbor výkonu: mapy zdrojů, aby profil procesoru ukázal skutečná jména funkcí
+  ...(process.env.MCAD_MAPY === "1" ? { productionBrowserSourceMaps: true } : {}),
   // verze sestavení pro živý sdílený odkaz (vlna 24 kolo 5, K13): různá u účastníků → výzva k obnovení stránky
-  // kolo 18 gui: verze MNCADu v GUI = verze CLI (0.1.0-<hash> z public/cad/cli/latest.json, vzniká v prebuild před next build)
-  env: { NEXT_PUBLIC_CAD_BUILD: process.env.NEXT_PUBLIC_CAD_BUILD || Date.now().toString(36), NEXT_PUBLIC_MNCAD_VERSION: process.env.NEXT_PUBLIC_MNCAD_VERSION || mncadCliVersion() },
+  // kolo 18 gui: verze MCADu v GUI = verze CLI (0.1.0-<hash> z public/cad/cli/latest.json, vzniká v prebuild před next build)
+  env: { NEXT_PUBLIC_CAD_BUILD: process.env.NEXT_PUBLIC_CAD_BUILD || Date.now().toString(36), NEXT_PUBLIC_MCAD_VERSION: process.env.NEXT_PUBLIC_MCAD_VERSION || mcadCliVersion() },
   images: staticExport ? { unoptimized: true } : { formats: ["image/avif", "image/webp"] },
   webpack(config, { isServer, webpack }) {
     if (!isServer) {

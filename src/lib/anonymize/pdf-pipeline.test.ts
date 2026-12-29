@@ -63,7 +63,7 @@ describe("anonymizace vektorového PDF", () => {
   });
 
   it("jen pravidla: smaže firmu, jména, kontakty, cestu, logo a pole formuláře; vše ostatní zůstane", async () => {
-    const res = await anonymizePdf(input(sample.pdf, { ctx: ctx(["Strojmetal Kladno a.s."]) }));
+    const res = await anonymizePdf(input(sample.pdf, { ctx: ctx(["Fiktometal Kladno a.s."]) }));
     expect(res.failure).toBeNull();
     expect(res.isCad).toBe(true);
     const p = res.pages[0];
@@ -73,7 +73,7 @@ describe("anonymizace vektorového PDF", () => {
     for (const c of ["company", "person", "path", "contact", "logo"]) expect(cats.has(c as never), c).toBe(true);
     // žádný čitelný text v oblastech, jen hash
     expect(p.regions.every((r) => !("text" in r))).toBe(true);
-    expect(p.texts.some((t) => t.text.includes("STROJMETAL"))).toBe(true);
+    expect(p.texts.some((t) => t.text.includes("FIKTOMETAL"))).toBe(true);
 
     expect(res.partPdf).toBeTruthy();
     const out = res.partPdf!;
@@ -84,7 +84,7 @@ describe("anonymizace vektorového PDF", () => {
     // takže výstup zůstává barevný (malé barevné prvky už se nepřevádějí na šedou); šedou hlídá pdf-robustness
     expect(raw).toContain("/DeviceRGB");
     expect(raw).toContain("/Predictor 15");
-    for (const word of ["STROJMETAL", "Novak", "Kladno", "SOLIDWORKS", "kusovnik"]) expect(raw.includes(word), word).toBe(false);
+    for (const word of ["FIKTOMETAL", "Novak", "Kladno", "SOLIDWORKS", "kusovnik"]) expect(raw.includes(word), word).toBe(false);
 
     const before = await render(sample.pdf);
     const after = await render(out);

@@ -8,6 +8,7 @@ import { svgPdfPaths } from "./title-logo-svg";
 import { hostFont } from "./host-assets";
 import { LAYER_STYLE, polyArcOk, type DrawingResult, type PolyArc } from "./drawing";
 import { fontSafe } from "./drawing-symbols";
+import { noteBug, quiet } from "./w28hlaseni/quiet";
 
 export type PdfFonts = { regular: ArrayBuffer; bold?: ArrayBuffer };
 
@@ -17,7 +18,7 @@ let fontCache: Promise<PdfFonts> | null = null;
 function loadFonts(): Promise<PdfFonts> {
   if (!fontCache) {
     const get = (u: string) => hostFont(u.slice("/fonts/".length)) ?? fetch(u).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(tr("Písmo se nenačetlo."))))); // písma od hostitele (CLI), jinak z webu
-    fontCache = Promise.all([get("/fonts/Roboto-Regular.ttf"), get("/fonts/Roboto-Bold.ttf").catch(() => undefined)]).then(([regular, bold]) => ({ regular, bold }));
+    fontCache = Promise.all([get("/fonts/Roboto-Regular.ttf"), get("/fonts/Roboto-Bold.ttf").catch((bug0) => quiet(bug0, "pdf.loadFonts", undefined))]).then(([regular, bold]) => ({ regular, bold }));
     fontCache.catch(() => (fontCache = null));
   }
   return fontCache;
@@ -141,7 +142,8 @@ function drawPage(pdf: JsPdf, page: PdfPage, f: PdfFonts) {
           }
           continue;
         }
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "pdf.drawPage");
         /* bitmapa níže */
       }
     }
@@ -151,7 +153,8 @@ function drawPage(pdf: JsPdf, page: PdfPage, f: PdfFonts) {
         const kind = /^data:image\/jpe?g/i.test(p.img.src) ? "JPEG" : "PNG";
         pdf.addImage(p.img.src, kind, p.img.x, p.img.y, p.img.w, p.img.h, undefined, "FAST");
         continue;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "pdf.drawPage.2");
         /* rámeček níže */
       }
     }

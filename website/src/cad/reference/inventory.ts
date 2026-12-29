@@ -50,11 +50,13 @@ export type RefItem = {
   pl?: { a: [number, number]; b: [number, number]; u: [number, number] } | { c: [number, number]; r: number };
   /** kontrola kót předlohy hledala body kóty v modelu a nenašla je (nemodelováno – C10) */
   nomodel?: boolean;
+  /** pohled předlohy, ve kterém kóta leží, nemá v modelu protějšek – kóta se neporovnala (vlna 26 N21-01) */
+  unpaired?: boolean;
   /** poznámka ručního zásahu (hodnota upravena, čitelnost změněna) */
   edit?: string;
 };
 
-export type RefProtocolStatus = "match" | "mismatch" | "missing" | "illegible";
+export type RefProtocolStatus = "match" | "mismatch" | "missing" | "illegible" | "unpaired";
 /**
  * třída nevyřešené položky (C10): param = parametr modelu sedí, kóta na výkresu chybí; unmodeled = v modelu není;
  * unresolved = předloha si odporuje / čitelnost pravděpodobná; unbound = ruční položka bez přiřazené kóty
@@ -64,7 +66,8 @@ export type RefProtocolRow = { id: string; kind: RefItemKind; value: string; act
 export type RefProtocol = {
   at: string;
   rows: RefProtocolRow[];
-  counts: Record<RefProtocolStatus, number>;
+  /** `unpaired` jen když nějaký pohled předlohy nemá protějšek (vlna 26 N21-01) */
+  counts: Record<Exclude<RefProtocolStatus, "unpaired">, number> & { unpaired?: number };
   /** otisky, pro které protokol platí: model, soupis, kontrolní výkres (print.ts) */
   model: string;
   inv: string;
@@ -124,7 +127,7 @@ export const KIND_ORDER: RefItemKind[] = ["dim", "tol", "rough", "text", "ref", 
 export const kindName = (k: RefItemKind): string =>
   ({ dim: tr("kóta"), tol: tr("tolerance"), rough: tr("drsnost"), text: tr("text"), ref: tr("odkaz"), treat: tr("úprava"), title: tr("razítko"), bom: tr("kusovník"), mass: tr("hmotnost") })[k];
 export const readName = (r: RefLegibility): string => ({ sure: tr("jisté"), likely: tr("pravděpodobné"), illegible: tr("nečitelné") })[r];
-export const statusName = (s: RefProtocolStatus): string => ({ match: tr("SHODA"), mismatch: tr("NESHODA"), missing: tr("CHYBÍ"), illegible: tr("NEČITELNÉ V PŘEDLOZE") })[s];
+export const statusName = (s: RefProtocolStatus): string => ({ match: tr("SHODA"), mismatch: tr("NESHODA"), missing: tr("CHYBÍ"), illegible: tr("NEČITELNÉ V PŘEDLOZE"), unpaired: tr("NESPÁROVÁNO") })[s];
 export const titleKeyName = (k: string): string => ({ name: tr("název"), number: tr("číslo výkresu"), material: tr("materiál"), treatment: tr("úprava") })[k] ?? k;
 
 const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
@@ -178,8 +181,8 @@ export function inventoryFromExtract(ex: RefExtract, o: { sheet?: number; keep?:
     if (!onSheet(d.sheet)) continue;
     const shape = shapeOf(d);
     const qty = d.count && d.count > 1 ? d.count : undefined;
-    const base: Omit<RefItem, "id" | "kind" | "value"> = { view: d.view, sheet: d.sheet, at: [d.at[0], d.at[1]], read: d.value === undefined ? "illegible" : d.check === "mismatch" ? "likely" : "sure", src: "auto", refDim: d.id };
-    items.push({ ...base, id: "", kind: "dim", value: d.value === undefined ? d.text : dimText(shape, d.value, qty), ...(d.value !== undefined ? { num: d.value } : {}), shape, ...(qty ? { qty } : {}) });
+    const base: Omit<RefItem, "id" | "kind" | "value"> = { view: d.view, sheet: d.sheet, at: [d.at[0], d.at[1]], read: d.value === undefined ? "illegible" : d.check === "mismatch" || d.uncertain ? "likely" : "sure", src: "auto", refDim: d.id };
+    items.push({ ...base, id: "", kind: "dim", value: d.value === undefined ? d.text : d.chamfer ? d.text : d.thread ? `${qty ? `${qty}× ` : ""}${d.thread}` : dimText(shape, d.value, qty), ...(d.value !== undefined ? { num: d.value } : {}), shape, ...(qty ? { qty } : {}) });
     const t = dimTolOfRef(d);
     if (t) items.push({ ...base, id: "", kind: "tol", value: fmtDimTol(t), tol: t, of: d.id });
   }

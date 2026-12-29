@@ -1,0 +1,40 @@
+# Vlna 27 – evolventní drážkování DIN 5480
+Drážkování DIN 5480	DIN 5480 spline
+Drážkování DIN 5480 má úhel záběru 30°, v označení je {0}°.	A DIN 5480 spline has a 30° pressure angle, the designation says {0}°.
+Drážkování DIN 5480 – {0}	Spline DIN 5480 – {0}
+Drážkování Ø{0} s modulem {1} má jen {2} zubů (nejméně 6) – zvolte menší modul.	A Ø{0} spline with module {1} has only {2} teeth (at least 6) – choose a smaller module.
+Evolventní drážkování DIN 5480	Involute spline DIN 5480
+Hřídel (W)	Shaft (W)
+K POTVRZENÍ (A21): zadání jmenuje drážkování („{0}“), v modelu chybí prvek Drážkování DIN 5480 – přidejte ho: kolo drážkování W 30 × 1,25 × 30 × 22 (hřídel) nebo N… (náboj), zuby do tělesa přidáním slova zuby.	TO CONFIRM (A21): the brief names a spline (“{0}”) but the model has no DIN 5480 spline feature – add it: gear spline W 30 × 1.25 × 30 × 22 (shaft) or N… (hub); add the word toothcut to cut the teeth into the body.
+Náboj (N)	Hub (N)
+Obrážení	Shaping
+Odvalování	Hobbing
+Označení drážkování DIN 5480 má čtyři čísla: vztažný průměr × modul × 30 × počet zubů, např. W 30 × 1,25 × 30 × 22.	A DIN 5480 designation has four numbers: reference diameter × module × 30 × number of teeth, e.g. W 30 × 1.25 × 30 × 22.
+Posunutí profilu x = {0} je mimo řadu DIN 5480 (−0,05 až 0,45); norma má pro {1} × {2} {3} zubů.	Profile shift x = {0} is outside the DIN 5480 range (−0.05 to 0.45); for {1} × {2} the standard has {3} teeth.
+Pro vztažný průměr {0} a modul {1} nejde drážkování s {2} zuby vyrobit – podle DIN 5480 má {3} zubů.	A spline with {2} teeth cannot be made for reference diameter {0} and module {1} – DIN 5480 has {3} teeth.
+Protahování	Broaching
+Průměr měřicího válečku D_M	Measuring pin diameter D_M
+Přesně: evolventa 30°, hlavový a patní průměr, posunutí a tloušťka zubu podle DIN 5480, středění na bocích. Přibližně: zaoblení paty náboje (oblouk 0,16·m). Nemodeluje se: toleranční třídy boků (zadejte úchylku tloušťky zubu) a výběh nástroje.	Exact: 30° involute, tip and root diameter, profile shift and tooth thickness to DIN 5480, flank centring. Approximate: hub root fillet (arc 0.16·m). Not modelled: flank tolerance classes (enter the tooth thickness deviation) and tool run-out.
+Rozměr mezi válečky	Dimension between pins
+Spojení hřídele s nábojem	Shaft-hub connection
+Toleranční třídu „{0}“ MCAD na úchylku nepřevádí – vynechte ji a zadejte úchylka <mm> (ztenčení zubu hřídele nebo rozšíření mezery náboje).	MCAD does not convert the tolerance class “{0}” to a deviation – leave it out and enter allowance <mm> (thinner shaft tooth or wider hub space).
+Vnější průměr náboje	Hub outer diameter
+Vnější průměr náboje Ø{0} musí být větší než patní průměr drážkování Ø{1} aspoň o 1·m.	The hub outer diameter Ø{0} must exceed the spline root diameter Ø{1} by at least 1·m.
+Vztažný průměr	Reference diameter
+Vztažný průměr d_B	Reference diameter d_B
+Váleček Ø{0} nedosedne na boky zubů nebo nepřečnívá hlavy – pro toto drážkování se hodí Ø{1}.	A Ø{0} pin does not sit on the tooth flanks or does not project past the tips – Ø{1} suits this spline.
+Výroba hřídele	Shaft manufacturing
+druhé číslo označení DIN 5480; norma má moduly 0,5 až 10	second number of the DIN 5480 designation; the standard has modules 0.5 to 10
+drážkování	spline
+délka drážkování	spline length
+hřídel (vnější zuby, W) nebo náboj (vnitřní zuby, N)	shaft (external teeth, W) or hub (internal teeth, N)
+jen náboj; 0 = automaticky	hub only; 0 = automatic
+náboj Ø{0}	hub Ø{0}
+o kolik je zub hřídele tenčí nebo mezera náboje širší než jmenovitá, v mm (z toleranční třídy boků, např. 8f nebo 9H – zadá konstruktér); 0 = jmenovité drážkování	how much thinner the shaft tooth or wider the hub space is than nominal, in mm (from the flank tolerance class, e.g. 8f or 9H – entered by the designer); 0 = nominal spline
+poslední číslo označení DIN 5480; 0 = podle řady normy ze vztažného průměru a modulu	last number of the DIN 5480 designation; 0 = from the standard series for the reference diameter and module
+první číslo označení DIN 5480 (obvykle průměr hřídele nebo ložiska); patní průměr náboje	first number of the DIN 5480 designation (usually the shaft or bearing diameter); root diameter of the hub
+určuje patní průměr hřídele: protahování d_B − 2,2·m, odvalování d_B − 2,3·m, obrážení d_B − 2,4·m	sets the shaft root diameter: broaching d_B − 2.2·m, hobbing d_B − 2.3·m, shaping d_B − 2.4·m
+váleček pro rozměr M; 0 = vybere se tak, aby seděl na bocích zubů	pin for dimension M; 0 = chosen so that it sits on the tooth flanks
+Úchylka tloušťky zubu	Tooth thickness deviation
+Úchylka tloušťky zubu {0} mm je větší než 0,2·m – zub by byl příliš tenký.	The tooth thickness deviation {0} mm exceeds 0.2·m – the tooth would be too thin.
+Šířka zubové mezery	Space width

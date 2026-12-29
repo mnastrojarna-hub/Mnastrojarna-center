@@ -220,14 +220,20 @@ export default {
   },
   // ── Ausgabe ──
   "draft/save": {
-    what: "Speichert die Zeichnung als .mncad mit allen Layern, Blöcken und Layouts (Strg+S).",
+    what: "Speichert die Zeichnung als .mcad mit allen Layern, Blöcken und Layouts (Strg+S).",
     when: "Regelmäßiges Speichern der eigenen Arbeit.",
-    steps: ["Speichern .mncad anklicken oder Strg+S drücken."],
+    steps: ["Speichern .mcad anklicken oder Strg+S drücken."],
     note: "Für AutoCAD die Gruppe DWG / DXF ▸ Speichern unter… verwenden.",
   },
   "draft/share": {
     what: "Erstellt einen Freigabelink zur Zeichnung – sie öffnet sich im Browser ohne Installation.",
     when: "Eine Zeichnung schnell an Kollegen, Kunden oder Lieferanten zur Ansicht weitergeben.",
     steps: ["Per Link teilen anklicken.", "Link kopieren und senden."],
+  },
+  "draft/src-model": {
+    what: "Merkt sich, nach welcher Revision eines Teils oder einer Baugruppe das 2D-Blatt gezeichnet ist, und vergleicht sie mit dem aktuellen Modell.",
+    when: "Ein eigenständiges 2D-Blatt nach einem Modell; es zeichnet sich nach einer Modelländerung nicht selbst neu.",
+    steps: ["Auf Quellmodell klicken.", "Teil oder Baugruppe wählen und Festlegen klicken.", "Erscheint Blatt ist älter als das Modell, das Blatt anpassen und Blatt entspricht dem Modell bestätigen."],
+    note: "Als Text: 2d quelle \"Flansch\", bestätigen mit 2d quelle bestätigen.",
   },
 } satisfies Record<string, MicroTip>;

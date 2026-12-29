@@ -4,15 +4,15 @@
   "documentNumber": "NAB-E2E-1",
   "documentDate": "2026-10-14",
   "customer": {
-    "name": "Strojmetal Kladno, závod Slaný",
+    "name": "Fiktometal Kladno, závod Slaný",
     "ico": "",
     "dic": "",
     "street": "Průmyslová 124",
     "city": "Kladno",
     "zip": "272 01",
     "country": "CZ",
-    "email": "dvorak@strojmetal.cz",
-    "phone": "+420 603 111 222",
+    "email": "dvorak@fiktometal.test",
+    "phone": "+420 609 111 222",
     "contactPerson": "Ing. Jan Dvořák"
   },
   "supplier": {
@@ -64,7 +64,7 @@
   "paymentTerms": "",
   "deliveryTerms": "",
   "note": "",
-  "summary": "Naše nabídka NAB-E2E-1 (zákazník psán jinak — Strojmetal Kladno).",
+  "summary": "Naše nabídka NAB-E2E-1 (zákazník psán jinak — Fiktometal Kladno).",
   "confidence": 0.92,
   "needsClarification": []
 }

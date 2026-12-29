@@ -10,6 +10,7 @@
  */
 import type { DText, Poly } from "./drawing";
 import type { DrawingAnnotation, Vec2 } from "./types";
+import { dimEnd, dimTextSize, lineWidth, withSep } from "./w27vykres/dim-look";
 
 /** znaky kreslené jako geometrie */
 export const GLYPHS = "↧⌴⌵";
@@ -22,6 +23,7 @@ export const FALLBACK_GLYPHS = "◺▲△◣⊿▼▽⌀→✓✗⚠□⌑"; // 
 const ANY_GLYPH_RE = /[↧⌴⌵◺▲△◣⊿▼▽⌀→✓✗⚠□⌑]/;
 /** šířka značky (em) včetně okrajů */
 const GW = 0.92;
+export const SYMBOL_EM = GW;
 
 /** přibližné šířky znaků písma Roboto (em) – pro rozvržení kót a kontrolu překryvů textů */
 const W: Record<string, number> = { " ": 0.248, ",": 0.197, ".": 0.264, ":": 0.242, "-": 0.276, "–": 0.6, "(": 0.342, ")": 0.348, "Ø": 0.688, "ø": 0.56, "×": 0.534, "°": 0.377, "±": 0.535, "M": 0.872, "R": 0.63, "W": 0.887, "m": 0.876, "w": 0.75, "i": 0.243, "l": 0.243, "j": 0.239, "I": 0.272, "f": 0.348, "t": 0.327, "r": 0.338, "/": 0.412 };
@@ -49,7 +51,7 @@ export function textBox(t: Pick<DText, "x" | "y" | "s" | "size" | "anchor" | "ro
 export const boxesOverlap = (a: Box, b: Box, gap = 0) => a.x0 < b.x1 + gap && b.x0 < a.x1 + gap && a.y0 < b.y1 + gap && b.y0 < a.y1 + gap;
 
 /** geometrie značky v souřadnicích em (počátek = levý konec na účaří, y dolů) */
-function glyphLines(ch: string): Vec2[][] {
+export function glyphLines(ch: string): Vec2[][] {
   switch (ch) {
     case "↧": // hloubka: šipka dolů na vodorovnou čáru
       return [
@@ -182,6 +184,8 @@ export type Callout = Extract<DrawingAnnotation, { type: "callout" }>;
 export const CALLOUT_SIZE = 3.5;
 /** řádkování víceřádkového popisu [mm] */
 export const CALLOUT_LEAD = 5.2;
+/** řádkování podle velikosti písma stylu listu */
+export const calloutLead = () => (CALLOUT_LEAD * dimTextSize()) / CALLOUT_SIZE;
 
 /** první řádek s tolerancí za prvním označením (M8 → M8-6H, Ø8,5 → Ø8,5H7, jinak na konec) */
 export function calloutLines(a: Pick<Callout, "lines" | "tol">): string[] {
@@ -200,25 +204,16 @@ export function calloutLines(a: Pick<Callout, "lines" | "tol">): string[] {
 export function calloutTexts(K: Vec2, lines: string[], right: boolean): DText[] {
   return lines.map((s, i) => ({
     x: K[0] + (right ? 1 : -1),
-    y: i === 0 ? K[1] - 1 : K[1] + CALLOUT_SIZE + 0.4 + (i - 1) * CALLOUT_LEAD,
-    s,
-    size: CALLOUT_SIZE,
+    y: i === 0 ? K[1] - 1 : K[1] + dimTextSize() + 0.4 + (i - 1) * calloutLead(),
+    s: withSep(s),
+    size: dimTextSize(),
     anchor: right ? ("start" as const) : ("end" as const),
     layer: "dim" as const,
   }));
 }
 
-function arrowTo(polys: Poly[], tip: Vec2, dir: Vec2) {
-  const l = 3;
-  const w = 0.8;
-  const d = Math.hypot(dir[0], dir[1]) || 1;
-  const ux = dir[0] / d;
-  const uy = dir[1] / d;
-  polys.push({ layer: "dim", fill: true, pts: [tip, [tip[0] - ux * l - uy * w, tip[1] - uy * l + ux * w], [tip[0] - ux * l + uy * w, tip[1] - uy * l - ux * w], tip] });
-}
-
 /** Geometrie popisu: (osová kružnice) + odkazová čára se šipkou + police + řádky textu. `S` = souřadnice pohledu → list. */
-export function calloutGeometry(polys: Poly[], texts: DText[], a: Callout, S: (q: Vec2) => Vec2) {
+export function calloutGeometry(polys: Poly[], texts: DText[], a: Callout, S: (q: Vec2) => Vec2, /** místo pro mezní úchylky za prvním řádkem [mm listu] (N22-10) */ tail = 0) {
   if (a.circle) {
     const n = 72;
     const pts: Vec2[] = [];
@@ -229,8 +224,9 @@ export function calloutGeometry(polys: Poly[], texts: DText[], a: Callout, S: (q
   const K = S(a.at);
   const lines = calloutLines(a);
   const right = K[0] >= T[0];
-  const w = Math.max(6, ...lines.map((l) => textWidth(l, CALLOUT_SIZE))) + 2;
-  polys.push({ layer: "dim", pts: [T, K, [K[0] + (right ? w : -w), K[1]]] });
-  arrowTo(polys, T, [T[0] - K[0], T[1] - K[1]]);
-  texts.push(...calloutTexts(K, lines, right));
+  const w = Math.max(6, ...lines.map((l, i) => textWidth(l, dimTextSize()) + (i ? 0 : tail))) + 2;
+  polys.push({ layer: "dim", pts: [T, K, [K[0] + (right ? w : -w), K[1]]], ...lineWidth() });
+  dimEnd(polys, T, [T[0] - K[0], T[1] - K[1]], false);
+  // text vlevo od zlomu odkazu ustoupí o šířku úchylek – ty pak leží na polici, ne přes odkazovou čáru
+  texts.push(...calloutTexts(K, lines, right).map((t, i) => (tail && !right && !i ? { ...t, x: t.x - tail } : t)));
 }

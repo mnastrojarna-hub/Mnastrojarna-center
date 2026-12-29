@@ -59,7 +59,7 @@ blok „{0}“ ve výkresu není – bloky: {1}	Block „{0}“ ist nicht in der
 Blok je vložený – nejdřív smažte vložení	Der Block ist eingefügt – zuerst die Referenzen löschen
 blok ŠROUB 0,0 e1 e2 e3 | blok RÁM 10,10 okno 0,0 200,100 ponechat | blok ?	block SCHRAUBE 0,0 e1 e2 e3 | block RAHMEN 10,10 fenster 0,0 200,100 beibehalten | block ?
 bloky	Blöcke
-Celý výkres jako .mncad	Ganze Zeichnung als .mncad
+Celý výkres jako .mcad	Ganze Zeichnung als .mcad
 Černobíle	Schwarzweiß
 Čtyři	Vier
 Definice atributu	Attributdefinition
@@ -112,7 +112,7 @@ neupravujete žádný blok (UPRAVIT-BLOK název)	Sie bearbeiten keinen Block (BB
 neviditelný	unsichtbar
 Neviditelný	Unsichtbar
 neznámé zadání „{0}“ – blok X, výběr, oddělovač ;, název soubor	unbekannte Eingabe „{0}“ – block X, auswahl, trennzeichen ;, name Datei
-neznámé zadání „{0}“ – dxf, dwg, mncad, záložka, verze R2018, název X	unbekannte Eingabe „{0}“ – dxf, dwg, mncad, registerkarte, version R2018, name X
+neznámé zadání „{0}“ – dxf, dwg, mcad, záložka, verze R2018, název X	unbekannte Eingabe „{0}“ – dxf, dwg, mcad, registerkarte, version R2018, name X
 neznámé zadání „{0}“ – formát A4–A0, na-šířku, na-výšku, bez-razítka, bez-rámečku, bez-výřezu, měřítko 1:50, ZNAČKA=hodnota	unbekannte Eingabe „{0}“ – Format A4–A0, quer, hoch, ohne-schriftfeld, ohne-rahmen, ohne-ansichtsfenster, maßstab 1:50, BEZEICHNUNG=Wert
 neznámé zadání tisku „{0}“ – rozvržení X, model, vše, pdf/png/svg, A4–A0, na-šířku, měřítko 1:1|vejít, mono|barevně|šedě, tloušťky ano|ne, okno x,y x,y, dpi N, název X	unbekannte Ploteingabe „{0}“ – layout X, modell, alle, pdf/png/svg, A4–A0, quer, maßstab 1:1|einpassen, mono|farbe|grau, linienstärken ja|nein, fenster x,y x,y, dpi N, name X
 neznámý formát „{0}“ – A4, A3, A2, A1, A0 nebo šířka×výška v mm	unbekanntes Format „{0}“ – A4, A3, A2, A1, A0 oder Breite×Höhe in mm
@@ -198,10 +198,10 @@ Tloušťky čar	Linienstärken
 Tři	Drei
 typy čar	Linientypen
 ukončí úpravu bloku: Uložit (výchozí – všechna vložení se obnoví) nebo Zahodit (vrátí definici před UPRAVIT-BLOK)	beendet die Blockbearbeitung: Speichern (Vorgabe – alle Referenzen werden aktualisiert) oder Verwerfen (stellt die Definition vor BBEARB wieder her)
-uloží blok (nebo výběr, nebo celý výkres „*“) jako samostatný výkres: DXF (výchozí), DWG, .mncad, nebo nová záložka; bod vložení bloku = počátek 0,0	speichert einen Block (oder die Auswahl, oder die ganze Zeichnung „*“) als eigene Zeichnung: DXF (Vorgabe), DWG, .mncad oder neue Registerkarte; Einfügepunkt des Blocks = Ursprung 0,0
+uloží blok (nebo výběr, nebo celý výkres „*“) jako samostatný výkres: DXF (výchozí), DWG, .mcad, nebo nová záložka; bod vložení bloku = počátek 0,0	speichert einen Block (oder die Auswahl, oder die ganze Zeichnung „*“) als eigene Zeichnung: DXF (Vorgabe), DWG, .mcad oder neue Registerkarte; Einfügepunkt des Blocks = Ursprung 0,0
 Uložit	Speichern
 Uložit blok jako soubor	Block als Datei speichern
-uložit-blok ŠROUB | uložit-blok ŠROUB dwg verze R2013 | uložit-blok výběr dxf název detail | uložit-blok * mncad | uložit-blok ŠROUB záložka	wblock SCHRAUBE | wblock SCHRAUBE dwg version R2013 | wblock auswahl dxf name detail | wblock * mncad | wblock SCHRAUBE registerkarte
+uložit-blok ŠROUB | uložit-blok ŠROUB dwg verze R2013 | uložit-blok výběr dxf název detail | uložit-blok * mcad | uložit-blok ŠROUB záložka	wblock SCHRAUBE | wblock SCHRAUBE dwg version R2013 | wblock auswahl dxf name detail | wblock * mcad | wblock SCHRAUBE registerkarte
 Úprava bloku „{0}“	Bearbeitung von Block „{0}“
 úprava definice bloku: přepne do prostoru bloku (kreslí se a upravuje obsah bloku, počátek = bod vložení); neexistující název založí nový blok; konec ZAVŘÍT-BLOK [Uložit/Zahodit]	Blockdefinition bearbeiten: wechselt in den Blockbereich (Blockinhalt zeichnen und ändern, Ursprung = Einfügepunkt); ein nicht vorhandener Name legt einen neuen Block an; Ende mit BSCHLIESSEN [Speichern/Verwerfen]
 Upravit atributy	Attribute bearbeiten
@@ -307,7 +307,7 @@ zpět na list rozvržení (papírový prostor) z modelového prostoru výřezu	z
 Zpět na papír (PAPÍROVÝ-PROSTOR)	Zurück zum Papier (PBEREICH)
 # kontrola balíku 3 (výřezy, okraje, PSLTSCALE, bloky)
 {0} není uzavřený objekt – ořez výřezu potřebuje uzavřenou křivku, spline, kružnici nebo celou elipsu	{0} ist kein geschlossenes Objekt – ein Zuschnitt des Ansichtsfensters braucht eine geschlossene Polylinie, Spline, einen Kreis oder eine volle Ellipse
-{0}: formát {1} zatím neumí zapsat {2} – použijte .mncad (uložit-blok {3} mncad) nebo záložku	{0}: das Format {1} kann {2} noch nicht schreiben – .mncad (wblock {3} mncad) oder eine neue Registerkarte verwenden
+{0}: formát {1} zatím neumí zapsat {2} – použijte .mcad (uložit-blok {3} mcad) nebo záložku	{0}: das Format {1} kann {2} noch nicht schreiben – .mcad (wblock {3} mcad) oder eine neue Registerkarte verwenden
 {0}: na zamčené hladině – nejdřív hladinu odemkněte	{0}: auf einem gesperrten Layer – zuerst den Layer entsperren
 ⚠ nezapsáno (převodník je zatím nepodporuje): {0}	⚠ nicht geschrieben (vom Konverter noch nicht unterstützt): {0}
 ⚠ výřezy mimo list: {0} – upravte je úchopy nebo vlastnostmi (c, w, h)	⚠ Ansichtsfenster außerhalb des Blatts: {0} – mit Griffen oder Eigenschaften anpassen (c, w, h)

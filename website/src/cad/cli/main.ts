@@ -1,6 +1,6 @@
 /**
- * Vstup `mncad` (CAD-HEADLESS-NAVRH.md kap. 3.1): jeden soubor svazku `mncad.mjs` slouží hlavnímu vláknu (hlídač,
- * příkazová řádka, `serve`) i vláknu běhu (`worker_threads`, `workerData.mncad === "mncad-job"` → `job.ts`). Graf modulů
+ * Vstup `mcad` (CAD-HEADLESS-NAVRH.md kap. 3.1): jeden soubor svazku `mcad.mjs` slouží hlavnímu vláknu (hlídač,
+ * příkazová řádka, `serve`) i vláknu běhu (`worker_threads`, `workerData.mcad === "mcad-job"` → `job.ts`). Graf modulů
  * vlákna běhu (parser, engine, jádro) se v hlavním vlákně nevyhodnocuje – načítá se dynamickým importem jen ve vlákně.
  *
  * Kód ukončení nastavuje výhradně hlavní vlákno (`process.exitCode`), nikdy emscripten ve vlákně:
@@ -21,9 +21,18 @@ import type { JobInit, JobRequest } from "./job";
 import { exitCodeFor, INTERRUPTION_EXIT, JOB_TAG, JobThread, type Outcome, type ThreadEvent } from "./watchdog";
 import { exportPhaseText } from "../engine/export-phases";
 import { withHeader } from "../engine/agent-header";
-import { guardedShareStore } from "./share-guard"; // vlna 25 a15: checkout / test nesdílí na produkci
+import { KILLED_CMD, startWatchdog } from "../w26pohyb/run-watchdog"; // vlna 26 (N22-13)
+import { cloudInit } from "../w26cloud/cli";
+import { detectDevCopy } from "../w25hlaseni19/dev-copy";
+import { guardedShareStore } from "./share-guard";
+import { adoptOldHome, adoptOldOut } from "../w28jmeno/old-files";
+import { fillOldEnv } from "../w28jmeno/old-name";
+import { noteBug, quiet } from "../w28hlaseni/quiet"; // vlna 25 a15: checkout / test nesdílí na produkci
 
-export const SESSION_FILE = "session.mncad-ws";
+/** pomocné CAD jádro (part-worker.ts `PART_TAG`) – literál, aby hlavní vlákno nenačítalo graf vlákna běhu */
+const PART_TAG = "mcad-part";
+
+export const SESSION_FILE = "session.mcad-ws";
 
 export type Io = {
   stdout: (s: string) => void;
@@ -44,17 +53,18 @@ export const entryDir = (entry: string) => path.dirname(entry.startsWith("file:"
 export function cliVersion(entry: string): string {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(entryDir(entry), "package.json"), "utf8")) as { name?: string; version?: string };
-    if (pkg.name === "mncad" && pkg.version) return pkg.version;
-  } catch {
+    if (/^mn?cad$/.test(pkg.name ?? "") && pkg.version) return pkg.version;
+  } catch (bug0) {
+    noteBug(bug0, "main.cliVersion");
     /* mimo distribuci */
   }
   return "0.0.0-dev";
 }
 
-/** složka písem: `fonts/` vedle svazku, `MNCAD_FONTS`, jinak `public/fonts` repozitáře nad svazkem */
+/** složka písem: `fonts/` vedle svazku, `MCAD_FONTS`, jinak `public/fonts` repozitáře nad svazkem */
 export function fontsDir(entry: string, env: Record<string, string | undefined>): string | null {
   const ok = (d: string) => fs.existsSync(path.join(d, "Roboto-Regular.ttf"));
-  const cands = [path.join(entryDir(entry), "fonts"), env.MNCAD_FONTS ?? ""];
+  const cands = [path.join(entryDir(entry), "fonts"), env.MCAD_FONTS ?? ""];
   for (let d = entryDir(entry), i = 0; i < 8; i++, d = path.dirname(d)) cands.push(path.join(d, "public", "fonts"));
   return cands.find((d) => d && ok(d)) ?? null;
 }
@@ -65,21 +75,22 @@ const HASHED_WASM = /^replicad_single\.[\w-]+\.wasm$/;
 const isFile = (p: string) => {
   try {
     return fs.statSync(p).isFile();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "main.isFile");
     return false;
   }
 };
 
 /**
- * WASM jádra pro vlákno běhu (`JobInit.wasm` → `locateFile`, CAD-HEADLESS-NAVRH.md kap. 3.6): `MNCAD_WASM` (soubor; když
+ * WASM jádra pro vlákno běhu (`JobInit.wasm` → `locateFile`, CAD-HEADLESS-NAVRH.md kap. 3.6): `MCAD_WASM` (soubor; když
  * neexistuje, je to chyba použití), `replicad_single.wasm` vedle svazku, jinak `replicad_single.<hash>.wasm` vedle svazku
  * (nejnovější). `undefined` = nic nenalezeno: emscripten hledá sám vedle svazku a vlákno při chybě napíše, kam soubor patří.
  */
 export function wasmFile(entry: string, env: Record<string, string | undefined>, cwd: string): string | undefined {
-  const own = env.MNCAD_WASM?.trim();
+  const own = env.MCAD_WASM?.trim();
   if (own) {
     const p = path.resolve(cwd, own);
-    if (!isFile(p)) throw new UsageError(tr("MNCAD_WASM: soubor jádra „{0}“ neexistuje", p));
+    if (!isFile(p)) throw new UsageError(tr("MCAD_WASM: soubor jádra „{0}“ neexistuje", p));
     return p;
   }
   const dir = entryDir(entry);
@@ -87,7 +98,8 @@ export function wasmFile(entry: string, env: Record<string, string | undefined>,
   let names: string[] = [];
   try {
     names = fs.readdirSync(dir).filter((f) => HASHED_WASM.test(f));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "main.wasmFile");
     /* složku svazku nejde číst – hledá emscripten */
   }
   const mtime = (p: string) => fs.statSync(p).mtimeMs;
@@ -97,14 +109,14 @@ export function wasmFile(entry: string, env: Record<string, string | undefined>,
     .sort((a, b) => mtime(b) - mtime(a) || a.localeCompare(b))[0];
 }
 
-/** společné `workerData` vlákna běhu; špatná cesta v `MNCAD_WASM` = `UsageError` (kód 3) */
-export function jobInit(io: Io, lang: JobInit["lang"], shareStore?: string): Omit<JobInit, "mncad"> {
-  const fault = io.env.MNCAD_TEST_FAULT;
+/** společné `workerData` vlákna běhu; špatná cesta v `MCAD_WASM` = `UsageError` (kód 3) */
+export function jobInit(io: Io, lang: JobInit["lang"], shareStore?: string): Omit<JobInit, "mcad"> {
+  const fault = io.env.MCAD_TEST_FAULT;
   const wasm = wasmFile(io.entry, io.env, io.cwd);
   return {
     lang,
     version: cliVersion(io.entry),
-    origin: io.env.MNCAD_ORIGIN || undefined,
+    origin: io.env.MCAD_ORIGIN || undefined,
     fontsDir: fontsDir(io.entry, io.env),
     ...(wasm ? { wasm } : {}),
     ...(shareStore !== undefined ? { shareStore } : {}),
@@ -133,6 +145,7 @@ export const fmtEvent = (e: ThreadEvent): string | null => {
       if (e.phase) return `  ${e.op}: ${progressPhaseText(e.op, e.phase)}`;
       return e.total ? `  ${e.op} ${Math.min((e.index ?? 0) + 1, e.total)}/${e.total}${e.name ? ` ${e.name}` : ""}` : null;
     case "dead":
+    case "note":
       return null;
   }
 };
@@ -145,14 +158,14 @@ export function finishOutput(o: Outcome & { report: RunReport }, a: Pick<RunArgs
       const p = sink.writeFixed(OVERFLOW_FILE, formatFull(fin) + "\n");
       fin.overflow = { ...fin.overflow, file: p };
     } catch (e) {
-      io.stderr(tr("mncad: {0} se nepodařilo zapsat: {1}", OVERFLOW_FILE, (e as Error).message));
+      io.stderr(tr("mcad: {0} se nepodařilo zapsat: {1}", OVERFLOW_FILE, (e as Error).message));
     }
   }
   if (session && sink) {
     try {
       sink.writeFixed(SESSION_FILE, session);
     } catch (e) {
-      io.stderr(tr("mncad: {0} se nepodařilo zapsat: {1}", SESSION_FILE, (e as Error).message));
+      io.stderr(tr("mcad: {0} se nepodařilo zapsat: {1}", SESSION_FILE, (e as Error).message));
     }
   }
   if (a.json) return JSON.stringify(fin);
@@ -162,7 +175,11 @@ export function finishOutput(o: Outcome & { report: RunReport }, a: Pick<RunArgs
 }
 
 async function cmdRun(a: RunArgs, io: Io): Promise<number> {
-  const init = jobInit(io, a.lang, guardedShareStore(io.env, a.shareStore)); // dřív než výstupní složka: špatné MNCAD_WASM = kód 3 bez zápisu
+  const init = jobInit(io, a.lang, guardedShareStore(io.env, a.shareStore)); // dřív než výstupní složka: špatné MCAD_WASM = kód 3 bez zápisu
+  const cache = a.cache ?? io.env.MCAD_CACHE?.trim(); // vlna 26 (A1)
+  if (cache) init.cacheDir = path.resolve(io.cwd, cache);
+  const cloud = cloudInit(a.cloud, io.env, !!detectDevCopy(io.entry)); // vlna 26 (C1)
+  if (cloud) init.cloud = cloud;
   let script: string;
   let scriptDir: string | null = null;
   try {
@@ -173,7 +190,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
       scriptDir = path.dirname(p);
     }
   } catch (e) {
-    io.stderr(tr("mncad: skript „{0}“ nelze přečíst: {1}", a.script, (e as Error).message));
+    io.stderr(tr("mcad: skript „{0}“ nelze přečíst: {1}", a.script, (e as Error).message));
     return 3;
   }
   let outDir: string;
@@ -182,14 +199,14 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     outDir = prepareOutDir(path.resolve(io.cwd, a.out));
     sink = CliFileSink.create(outDir);
   } catch (e) {
-    io.stderr(tr("mncad: výstupní složku „{0}“ nelze použít: {1}", a.out, (e as Error).message));
+    io.stderr(tr("mcad: výstupní složku „{0}“ nelze použít: {1}", a.out, (e as Error).message));
     return 3;
   }
   const roots: string[] = [];
   if (a.files !== undefined) {
     const d = path.resolve(io.cwd, a.files);
     if (!fs.existsSync(d) || !fs.statSync(d).isDirectory()) {
-      io.stderr(tr("mncad: složka vstupů „{0}“ neexistuje", a.files));
+      io.stderr(tr("mcad: složka vstupů „{0}“ neexistuje", a.files));
       return 3;
     }
     roots.push(d);
@@ -201,12 +218,30 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     try {
       resume = new Uint8Array(fs.readFileSync(path.resolve(io.cwd, a.resume)));
     } catch (e) {
-      io.stderr(tr("mncad: relaci „{0}“ nelze přečíst: {1}", a.resume, (e as Error).message));
+      io.stderr(tr("mcad: relaci „{0}“ nelze přečíst: {1}", a.resume, (e as Error).message));
       return 3;
     }
   }
+  // vlna 26 N20-06: pokračování od chyby minulého běhu v téže složce
+  const cs = await import("../w26pohyb/continue-store");
+  let cont: JobRequest["cont"];
+  let runText = script;
+  if (a.cont) {
+    const c = cs.loadPoint(outDir, script);
+    if ("error" in c) {
+      io.stderr(`mcad: ${c.error}`);
+      return 3;
+    }
+    cont = { text: script, line: c.point.line, next: c.point.next };
+    runText = c.script;
+    resume = c.point.state;
+    io.stderr(tr("pokračuji od řádku {0} – řádky 1–{1} jsou hotové z minulého běhu", c.point.next, c.point.next - 1));
+  }
+  // vlna 26 (M26-01): relace složky `.mcad-live` – vlastní se sleduje sama, cizí (join) jen s --live
+  const liveBox = a.live || a.noLive || a.verifyOnly ? null : await (await import("../w26gui/live-cmd")).liveForRun(io, a.live === "");
   const req: JobRequest = {
-    script,
+    ...(cont ? { cont } : {}),
+    script: runText,
     lang: a.lang,
     strict: a.strict,
     open: a.open,
@@ -219,68 +254,88 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     out: { kind: "dir", dir: outDir },
     resume,
     saveSession: !a.noSession, // vlna 25 kolo 4: i --formats none – další běh --resume relaci potřebuje (T04: ENOENT); kolo 5: overit jen ke čtení
-    ...(a.verifyOnly ? {} : await (await import("../w25obejit18/agent-job")).agentJobReq(io.cwd)), // kolo 18 (OB18-05): zakázka ze značky
+    ...(a.verifyOnly ? { recompute: true } : await (await import("../w25obejit18/agent-job")).agentJobReq(io.cwd, outDir)), // kolo 18 (OB18-05): zakázka ze značky
     runId: "r1", // identita běhu (vlna 22, bod 12): jeden běh na spuštění; Σ run=r1, JSON run.inputRev
+    ...(liveBox ? { liveBox: { ...liveBox, ...(a.liveTab ? { tab: a.liveTab } : {}) } } : {}),
     ...(a.live ? { live: { link: a.live, name: a.liveName || "Agent", ...(a.liveTab ? { tab: a.liveTab } : {}) } } : {}),
   };
   let ticker: ReturnType<typeof setInterval> | undefined;
   const tick = new (await import("../w25pravda19/timeout-detail")).ProgressTicker(); // kolo 19 (N19-05): fáze, prvek, od posledního posunu
+  const thin = new (await import("../w26vykon/progress-thin")).ProgressThin();
   const runRec = a.verifyOnly ? null : (await import("../w25obejit18/run-record")).runBegin(outDir); // kolo 18 (OB18-09): průběžný zápis běhu
+  const watchdog = runRec ? startWatchdog({ entry: String(io.entry), out: outDir, env: io.env }) : () => {}; // vlna 26 (N22-13)
   const onEvent = (e: ThreadEvent) => {
     runRec?.event(e);
     tick.event(e, Date.now());
+    if (e.t === "note") return void io.stderr(e.text); // vlna 27: odhad dlouhého pohybu i bez --progress
     if (!a.progress) return;
-    const s = fmtEvent(e);
-    if (s) io.stderr(s);
+    const th = e.t === "progress" ? thin.next(e, Date.now()) : { pct: -1, restSec: null }; // vlna 26 (A9): tisíce dílů = řádek za sekundu
+    const s = th && fmtEvent(e);
+    if (s && th) io.stderr(s + (th.pct < 0 ? "" : ` · ${th.pct} %`) + (th.restSec === null ? "" : ` · ${tr("zbývá ~{0} s", th.restSec)}`));
   };
-  const mb19 = (await import("../w25vykres19/mem-budget")).effectiveMaxMem(a.maxMem); // kolo 19 (N19-04): mez pod pamětí stroje
+  const al27 = await import("../w27limity/auto-limits"); // W27: bez --timeout / --max-mem se meze řídí samy
+  const mb19 = (await import("../w25vykres19/mem-budget")).effectiveMaxMem(a.auto?.mem ? al27.autoMaxMem() : a.maxMem); // kolo 19 (N19-04): mez pod pamětí stroje
   if (mb19.note) io.stderr(mb19.note);
+  const low = (await import("../w26pohyb/mem-start")).lowMemoryNote(mb19.mb); // vlna 26 (N20-09)
+  if (low) io.stderr(low);
   const thread = new JobThread({ entry: io.entry, init, maxMemMB: mb19.mb, rssGuard: true, onEvent, ...(a.progress ? { onConsole: (t: string) => io.stderr(t.replace(/\n$/, "")) } : {}) });
   if (a.progress)
     ticker = setInterval(() => {
       const s = tick.line(Date.now());
       if (s) io.stderr(s);
     }, 5000);
+  // vlna 26 (N22-13): záznam běhu se zapisuje i během dlouhé operace – po zabití nese paměť a čas z doby těsně před ním
+  const recTicker = runRec ? setInterval(() => runRec.tick(), 2000) : undefined;
+  recTicker?.unref?.();
   const jm16 = a.verifyOnly ? null : await import("../w25cli16/run-job-marker"); // kolo 16 (CLI16-10)
   const preJob = jm16 ? jm16.jobBeforeRun(io.cwd, outDir) : null;
   const off = io.onSignal?.(() => void thread.interrupt());
   let outcome: Outcome;
   try {
-    outcome = await thread.run(req, { deadline: a.timeout > 0 ? thread.startedAt + a.timeout * 1000 : null, timeoutSec: a.timeout, lang: a.lang });
+    outcome = await thread.run(req, { deadline: a.timeout > 0 ? thread.startedAt + a.timeout * 1000 : null, timeoutSec: a.timeout, ...(a.auto?.time && a.timeout > 0 ? { extendTo: thread.startedAt + al27.AUTO_CAP_SEC * 1000 } : {}), lang: a.lang });
   } finally {
     off?.();
     if (ticker) clearInterval(ticker);
+    if (recTicker) clearInterval(recTicker);
   }
   await thread.close(); // vlákno po zásahu hlídače už neběží; jinak řádný konec (i po odmítnutém požadavku)
   setLang(a.lang);
   if (outcome.kind === "failed") {
     runRec?.end();
-    io.stderr(`mncad: ${outcome.error}`);
+    watchdog();
+    io.stderr(`mcad: ${outcome.error}`);
     return 3;
   }
-  // kolo 16 (CLI16-10): zakázka začatá tímto během si zapíše značku jako po mncad start (žádný planý kit.marker-missing)
+  // kolo 16 (CLI16-10): zakázka začatá tímto během si zapíše značku jako po mcad start (žádný planý kit.marker-missing)
   const marked = jm16?.markRunStartedJob(io, outDir, preJob, { version: cliVersion(io.entry), defaultUrl: (await import("../issue-report")).CAD_ISSUE_ENDPOINT });
   if (marked) io.stderr(marked);
   // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu (auto-report-cli.ts) – nikdy nezmění kód ukončení
   const auto = await autoReportAfterRun(io, a, outDir, outcome.report, script);
   (await import("../w25msg4/carry-handover")).carryHandoverVerdicts(outcome.report, outDir); // kolo 13 (msg4): J stavu po předání
+  if (liveBox && !a.json) outcome.report.entries.filter((e) => e.code === "live.joined" || e.code === "live.left").forEach((e) => io.stderr(`ℹ ${e.text}`)); // stručný protokol poznámky vynechá
   io.stdout(finishOutput(outcome, a, sink, io, outcome.session)); // kolo 16 (CLI16-03): i snímek přerušeného běhu
-  // vlna 25 kolo 8 (r24s): předávací zprávu sestaví MNCAD (predani.txt + stdout) – agent ji předá beze změny
+  // vlna 25 kolo 8 (r24s): předávací zprávu sestaví MCAD (predani.txt + stdout) – agent ji předá beze změny
   const hb = (await import("../w25h/answer-check")).handoverAfterRun(outcome.report, sink, outDir, io.cwd);
   if (hb && !a.json) io.stdout(hb);
+  // vlna 26 (M26-01 doplněk): ke každému krátkému odkazu běhu obrázek QR do výstupní složky
+  if (outcome.report.shares?.length || outcome.report.share) for (const l of (await (await import("../w26gui/share-qr-out")).shareQrs(outcome.report, outDir, io.cwd)).lines) (a.json ? io.stderr : io.stdout)(l);
+  if (!a.verifyOnly) for (const l of (await import("../w27motogo-hints")).runHints(outcome.report)) io.stderr(l); // vlna 27 (MG27-08)
   for (const l of auto) io.stderr(l);
+  const hint = a.verifyOnly || a.noSession ? null : cs.continueHint(outDir, a.script);
+  if (hint) io.stderr(hint);
   runRec?.end();
+  watchdog();
   return exitCodeFor(outcome);
 }
 
 /**
- * Automatické hlášení po `mncad run` (vlna 25 hl): modul se načte jen, když běh něco hlásí nebo složka už má stav relace
+ * Automatické hlášení po `mcad run` (vlna 25 hl): modul se načte jen, když běh něco hlásí nebo složka už má stav relace
  * (podezření na obejití v dalším běhu). Vrací řádky pro stderr.
  */
 async function autoReportAfterRun(io: Io, a: RunArgs, outDir: string, report: RunReport, script: string): Promise<string[]> {
-  if (a.verifyOnly) return []; // integrace kola 9: `mncad overit` nic neodesílá – dřív vnitřní --no-report v zakázce = planý kit.report-disabled
+  if (a.verifyOnly) return []; // integrace kola 9: `mcad overit` nic neodesílá – dřív vnitřní --no-report v zakázce = planý kit.report-disabled
   const hasIssue = report.entries.some((e) => e.level === "error" || e.level === "warn" || e.code?.startsWith("report.")) || !!report.stopped;
-  if (!hasIssue && !fs.existsSync(path.join(outDir, "mncad-reports.json"))) return [];
+  if (!hasIssue && !["mcad-reports.json", "mcad-sealed-reports.json"].some((f) => fs.existsSync(path.join(outDir, f)))) return [];
   try {
     const { cliReporter, reportRun } = await import("./auto-report-cli");
     const rep = cliReporter({ env: io.env, version: cliVersion(io.entry), noReport: a.noReport, dir: outDir, source: "cli", cwd: io.cwd });
@@ -300,19 +355,19 @@ async function cmdSelftest(a: SelftestArgs, io: Io): Promise<number> {
     const res = await thread.selftest(a.timeout * 1000);
     if (a.json) io.stdout(JSON.stringify({ version: cliVersion(io.entry), node: process.version, readyMs: ready.ms, ...res }));
     else {
-      io.stdout(`mncad ${cliVersion(io.entry)} · node ${process.version} · ${tr("jádro připraveno za {0} ms", ready.ms)}`);
+      io.stdout(`mcad ${cliVersion(io.entry)} · node ${process.version} · ${tr("jádro připraveno za {0} ms", ready.ms)}`);
       for (const c of res.checks) io.stdout(`${c.ok ? "ok" : "FAIL"}: ${c.name} (${c.ms} ms) ${c.detail}`);
       io.stdout(`mem: WASM ${res.mem.heapMB} MB, RSS ${res.mem.rssMB} MB`);
     }
     return res.ok ? 0 : 1;
   } catch (e) {
-    io.stderr(tr("mncad: selftest selhal: {0}", (e as Error).message));
+    io.stderr(tr("mcad: selftest selhal: {0}", (e as Error).message));
     // zásah hlídače má stejné kódy jako `run`: 5 časový limit, 6 paměť, 130 Ctrl+C; jinak pád (4)
     const k = thread.interruption;
     return k ? INTERRUPTION_EXIT[k] : 4;
   } finally {
     off?.();
-    await thread.close().catch(() => undefined);
+    await thread.close().catch((bug0) => quiet(bug0, "main.cmdSelftest", undefined));
   }
 }
 
@@ -327,14 +382,14 @@ async function readUtf8(input: AsyncIterable<Buffer>, maxBytes = Infinity): Prom
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/** `mncad report "…"` / `--flush` / `--status` (vlna 25 hl): týž zpravodaj a stav relace jako `mncad run --out` */
+/** `mcad report "…"` / `--flush` / `--status` (vlna 25 hl): týž zpravodaj a stav relace jako `mcad run --out` */
 async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
-  const { cliReporter, frictionRun, reportRun } = await import("./auto-report-cli");
-  const dir = path.resolve(io.cwd, a.out ?? "mncad-out");
+  const { cliReporter, frictionRun, reportRun, sendCarried } = await import("./auto-report-cli");
+  const dir = path.resolve(io.cwd, a.out ?? "mcad-out");
   const useDir = fs.existsSync(dir) && fs.statSync(dir).isDirectory() ? dir : null;
   const rep = cliReporter({ env: io.env, version: cliVersion(io.entry), dir: useDir, source: "cli", cwd: io.cwd });
   if (!rep) {
-    io.stderr(tr("mncad: automatické hlášení je vypnuté (--no-report, MNCAD_REPORT=0 nebo testovací prostředí) – hotové hlášení pošlete: mncad report --input report.json"));
+    io.stderr(tr("mcad: automatické hlášení je vypnuté (testovací prostředí) – hotové hlášení pošlete: mcad report --input report.json"));
     return 1;
   }
   if (a.status) {
@@ -345,6 +400,7 @@ async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
   if (a.flush) {
     const before = rep.pending;
     const sent = await rep.flush(50);
+    await sendCarried(rep);
     io.stdout(tr("odesláno {0} z {1} hlášení ve frontě", sent, before) + rep.lossNote()); // kolo 16 (hlas): zahozené / odložené nikdy tiše
     // kolo 18 (obejit, OB18-01/04): i trvalé schránky zakázek mimo projekt
     const fv = await (await import("../w25obejit18/report-vault")).flushVaults(io.env, cliVersion(io.entry));
@@ -365,7 +421,7 @@ async function cmdReport(a: ReportArgs, io: Io): Promise<number> {
   if (a.bypass !== undefined) {
     // vlna 25 kit: odmítnuté obejití z háku agent kitu → fronta hlášení (cli/bypass-report.ts)
     const { reportBypass } = await import("./bypass-report");
-    const dir = prepareOutDir(path.resolve(io.cwd, a.out ?? "mncad-out"));
+    const dir = prepareOutDir(path.resolve(io.cwd, a.out ?? "mcad-out"));
     const r = await reportBypass({ env: io.env, version: cliVersion(io.entry), dir, rule: a.bypass, tool: a.tool, ...(a.target !== undefined ? { target: a.target } : {}), uuid: () => crypto.randomUUID() });
     io.stderr(r.line);
     if (r.ok) io.stdout(JSON.stringify({ queued: r.queued, sent: r.sent, repeated: r.repeated }));
@@ -400,7 +456,7 @@ async function cmdReport(a: ReportArgs, io: Io): Promise<number> {
     throw new UsageError((e as Error).message);
   }
   try {
-    io.stdout(JSON.stringify(await submitCadIssue(request, (await import("../w25hlaseni19/report-input")).inputTransport(io.env)))); // kolo 19: MNCAD_REPORT_URL (loopback)
+    io.stdout(JSON.stringify(await submitCadIssue(request, (await import("../w25hlaseni19/report-input")).inputTransport(io.env)))); // kolo 19: MCAD_REPORT_URL (loopback)
     return 0;
   } catch (e) {
     io.stderr(tr("Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}", request.p_request_id, (e as Error).message));
@@ -442,7 +498,7 @@ async function cmdHelp(topic: string[], io: Io): Promise<number> {
   return 0;
 }
 
-/** Celý příkaz `mncad …`; vrací kód ukončení (volající ho nastaví do `process.exitCode`). */
+/** Celý příkaz `mcad …`; vrací kód ukončení (volající ho nastaví do `process.exitCode`). */
 export async function main(argv: string[], io: Io): Promise<number> {
   // kolo 19 (hlaseni, N19-01): CLI / MCP / hák z checkoutu repozitáře nebo pod vitestem nikdy na výchozí příjem
   (await import("../w25hlaseni19/dev-copy-state")).setDevCopy((await import("../w25hlaseni19/dev-copy")).detectDevCopy(io.entry));
@@ -458,22 +514,28 @@ export async function main(argv: string[], io: Io): Promise<number> {
 
 async function mainInner(argv: string[], io: Io): Promise<number> {
   let args: CliArgs;
-  setLang((io.env.MNCAD_LANG as JobInit["lang"]) ?? "cs");
+  setLang((io.env.MCAD_LANG as JobInit["lang"]) ?? "cs");
+  if (argv[0] === KILLED_CMD) {
+    // vlna 26 (N22-13): hlídač zjistil, že běh zmizel – zařadit a odeslat run.killed (bez výpisu)
+    await (await import("../w25obejit18/on-call")).killedOnCall(io, { out: argv[2] }, cliVersion(io.entry), true);
+    return 0;
+  }
   try {
     args = parseArgs(argv);
   } catch (e) {
     if (e instanceof UsageError) {
-      io.stderr(`mncad: ${e.message}`);
+      io.stderr(`mcad: ${e.message}`);
       return 3;
     }
     throw e;
   }
+  for (const d of new Set([io.cwd, path.resolve(io.cwd, (args as { out?: string }).out ?? "mcad-out")])) adoptOldOut(d);
   setLang(args.lang);
   try {
     // vlna 25 kolo 3 (hook): během zakázky každé volání ověří otisk nastavení Claude Code a háku kitu (w25hook/kit-hook-check.ts)
-    if (!["help", "version", "end", "kit", "start", "mcp", "serve"].includes(args.cmd)) for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnCall({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry) })) io.stderr(l);
+    if (!["help", "version", "end", "kit", "start", "mcp", "serve", "live"].includes(args.cmd)) for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnCall({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry) })) io.stderr(l);
     // kolo 18 (obejit, OB18-09): běh ukončený bez protokolu (SIGKILL) dohledá další volání
-    if (!["help", "version", "kit", "mcp", "serve"].includes(args.cmd)) for (const l of await (await import("../w25obejit18/on-call")).killedOnCall(io, args as { out?: unknown }, cliVersion(io.entry))) io.stderr(l);
+    if (!["help", "version", "kit", "mcp", "serve", "live"].includes(args.cmd)) for (const l of await (await import("../w25obejit18/on-call")).killedOnCall(io, args as { out?: unknown }, cliVersion(io.entry))) io.stderr(l);
     switch (args.cmd) {
       case "help":
         return await cmdHelp(args.topic, io);
@@ -485,16 +547,24 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
         parseStartWords(args); // chyba použití dřív než kontrola běžící zakázky
         // vlna 25 kolo 4 (hook2): běžící zakázku nikdo nepřepíše (kit.marker-overwrite); --open = úprava existujícího dokumentu v zakázce
         await (await import("../w25hook2/start-guard")).guardStart({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry), out: args.out, via: "cli", open: args.open });
+        if (args.open !== undefined) args.open = await (await import("../w26gui/open-share-file")).materializeShare(args.open, io, args.out); // vlna 26: odkaz / kód / obrázek QR
         const s = args.open !== undefined ? (await import("../w25hook2/start-open")).startOpenFile(args, io.cwd) : startJobFile(args, io.cwd);
         await markJob(io, s.result, args.out); // vlna 25 kit: značka zakázky pro hák agent kitu (cli/job-marker.ts)
         // vlna 25 kolo 3 (hook): hák kitu aktivní? otisk nastavení do značky, jinak varování + hlášení kit.hook-missing
-        for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnStart({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry), markerFile: path.join(io.cwd, ".mncad-zakazka.json") })) io.stderr(l);
+        for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnStart({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry), markerFile: path.join(io.cwd, ".mcad-zakazka.json") })) io.stderr(l);
         // kolo 19 (N19-23): krátká odpověď, plný text kapitol do <out>/zakazka-start.txt, --full = vše
         io.stdout(args.json ? JSON.stringify(s.result) : (await import("../w25pravda19/start-short")).startOutput(s.text, s.result.kind as import("../job").JobKind, args, io.cwd).text);
+        if (args.live) {
+          const { liveStart } = await import("../w26gui/live-cmd");
+          const l = await liveStart(io, { name: "Agent", edit: false, fresh: false, hours: 24, open: s.result.file });
+          (args.json ? io.stderr : io.stdout)(l.text);
+        }
         return 0;
       }
+      case "live":
+        return await (await import("../w26gui/live-cmd")).cmdLive(args, io);
       case "version":
-        io.stdout(args.json ? JSON.stringify({ version: cliVersion(io.entry), node: process.version, platform: `${process.platform}-${process.arch}` }) : `mncad ${cliVersion(io.entry)} (node ${process.version}, ${process.platform}-${process.arch})`);
+        io.stdout(args.json ? JSON.stringify({ version: cliVersion(io.entry), node: process.version, platform: `${process.platform}-${process.arch}` }) : `mcad ${cliVersion(io.entry)} (node ${process.version}, ${process.platform}-${process.arch})`);
         return 0;
       case "selftest":
         return await cmdSelftest(args, io);
@@ -503,9 +573,16 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
         const { cmdVerify } = await import("./overit");
         return await cmdVerify(args, io, cmdRun);
       }
+      case "vyrobitelnost": {
+        // vlna 26 (AU26-11): kontrola vyrobitelnosti souboru – jen čte
+        const { cmdDfm } = await import("./vyrobitelnost");
+        return await cmdDfm(args, io, cmdRun);
+      }
       case "run":
         return await cmdRun(args, io);
-      case "odpoved": // vlna 25 kolo 8 (r24s): odpověď agenta = předávací zpráva MNCADu
+      case "davka": // vlna 26 N22-14: dávka přes mnoho skriptů, položky izolovaně
+        return await (await import("../w26pohyb/batch")).cmdBatch(args, { ...io, entry: String(io.entry) });
+      case "odpoved": // vlna 25 kolo 8 (r24s): odpověď agenta = předávací zpráva MCADu
         return await (await import("../w25h/answer-check")).cmdAnswer(args, { ...io, version: cliVersion(io.entry) });
       case "zprava": // vlna 25 kolo 9 (r24m): předávací zprávu znovu zapíše z podepsaného deníku předání
         return await (await import("../w25r24m/answer-gate")).cmdMessage(args, { ...io, version: cliVersion(io.entry) });
@@ -528,10 +605,10 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
     }
   } catch (e) {
     if (e instanceof UsageError) {
-      io.stderr(`mncad: ${e.message}`);
+      io.stderr(`mcad: ${e.message}`);
       return 3;
     }
-    io.stderr(tr("mncad: neočekávaná chyba: {0}", (e as Error).stack ?? String(e)));
+    io.stderr(tr("mcad: neočekávaná chyba: {0}", (e as Error).stack ?? String(e)));
     // vlna 25 kolo 16 (hlas, HL16-2): pád se vždy nahlásí sám (cli.crash) – dřív o něm fronta nevěděla
     for (const l of await (await import("../w25hlas16/crash-report")).reportCrash({ argv, cmd: args.cmd, out: (args as { out?: string }).out, cwd: io.cwd, env: io.env, version: cliVersion(io.entry), error: e })) io.stderr(l);
     return 4;
@@ -539,7 +616,7 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
 }
 
 /**
- * Zápis na stdout/stderr procesu, který nespadne na zavřené rouře (`mncad help guide | head`): EPIPE (a jiné chyby
+ * Zápis na stdout/stderr procesu, který nespadne na zavřené rouře (`mcad help guide | head`): EPIPE (a jiné chyby
  * proudu) se zachytí, další výstup se zahodí a kód ukončení zůstane ten, který nastaví `main` (ne 1 a výpis zásobníku).
  */
 export function streamWriter(stream: NodeJS.WritableStream & { on(ev: "error", fn: (e: NodeJS.ErrnoException) => void): unknown }): (s: string) => void {
@@ -562,13 +639,15 @@ export function streamWriter(stream: NodeJS.WritableStream & { on(ev: "error", f
  * vytvoří virtuální vstup `import { boot } from "…/main"; boot()`), import modulu v testech nic nespouští.
  */
 export async function boot(): Promise<void> {
+  fillOldEnv(process.env);
   if (!isMainThread) {
-    if ((workerData as { mncad?: string } | null)?.mncad === JOB_TAG) {
+    if ((workerData as { mcad?: string } | null)?.mcad === JOB_TAG) {
       const { jobMain } = await import("./job");
       await jobMain();
-    }
+    } else if ((workerData as { mcad?: string } | null)?.mcad === PART_TAG) await (await import("./part-worker")).partMain();
     return;
   }
+  adoptOldHome();
   const io: Io = {
     stdout: streamWriter(process.stdout),
     stderr: streamWriter(process.stderr),

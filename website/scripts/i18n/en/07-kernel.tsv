@@ -113,3 +113,4 @@ Výsledek zůstane v cílovém tělese; nástrojové těleso zanikne, pokud ho n
 zaoblení rohu potřebuje aspoň tři body čáry	a corner fillet needs at least three polyline points
 zaoblení rohu se píše za bod: čára 0 0 50 0 r 5 50 30 … (r 5 zaoblí roh v bodě 50 0)	a corner fillet is written after the point: polyline 0 0 50 0 r 5 50 30 … (r 5 fillets the corner at point 50 0)
 zaoblení se nevejde na úsek mezi body {0} a {1} (délka {2}) – zmenšete poloměr	the fillet does not fit on the segment between points {0} and {1} (length {2}) – reduce the radius
+zbývá ~{0} s	~{0} s left

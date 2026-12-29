@@ -1,0 +1,59 @@
+✓ odlehčení: při otáčení {0}, normálie {1}, {2}	✓ lighter view: while rotating {0}, standard parts {1}, {2}
+✓ Z počítače smazáno: {0} dílů, {1} MB.	✓ Deleted from this computer: {0} parts, {1} MB.
+Během otáčení se může kreslit jen část dílů, ty největší. Po zastavení se hned ukážou všechny, ostře jako teď.	While rotating, only the largest parts can be drawn. When you stop, all parts appear again at once, as sharp as now.
+Dochází paměť	Memory is running low
+Hned pomůže ukázat jen část sestavy. Sestava uložená v počítači se příště otevře rychleji a s menší pamětí.	Showing only part of the assembly helps right away. An assembly saved on this computer opens faster next time and with less memory.
+jen „{0}“	only “{0}”
+Jen na obrazovce. V sestavě, kusovníku i exportu normálie zůstávají.	On screen only. The standard parts stay in the assembly, the BOM and exports.
+jen velké díly	only large parts
+mezipaměť: použijte stav, uložit cloud [dní 1–30], uložit počítač, odkaz, smazat [vše], smazat počítač	cache: use status, save cloud [days 1–30], save local, link, delete [all], delete local
+na disku není dost místa	not enough disk space
+na disku není dost místa: je potřeba asi {0} MB, prohlížeč má volných {1} MB	not enough disk space: about {0} MB needed, the browser has {1} MB free
+Nabídnout pomoc, když se sestava seká	Offer help when the assembly stutters
+Nejdřív vyberte podsestavu nebo díl ve stromu.	Select a subassembly or part in the tree first.
+Normálie jsou skryté	Standard parts are hidden
+Odlehčit	Lighten
+Odlehčit otáčení	Lighten rotation
+Otáčení se seká: nestíhá grafika	Rotation stutters: graphics cannot keep up
+Po dokončení výpočtu bude otáčení zase plynulé. Výpočet můžete zrušit.	Rotation will be smooth again when the calculation finishes. You can cancel the calculation.
+Při otáčení jen velké díly	Only large parts while rotating
+Seká se to kvůli běžícímu výpočtu	It stutters because of a running calculation
+Skrýt normálie	Hide standard parts
+Skrýt normálie ({0})	Hide standard parts ({0})
+skryté	hidden
+skrytých dílů: {0}, v sestavě zůstávají	hidden parts: {0}, they stay in the assembly
+Smazat uložené sestavy z počítače	Delete saved assemblies from this computer
+Teď ne	Not now
+Tento počítač: zapnuto, uloženo {0} dílů, {1} MB, volno {2} GB.	This computer: on, {0} parts saved, {1} MB, {2} GB free.
+tento prohlížeč ukládání nepovoluje (soukromé okno?)	this browser does not allow saving (private window?)
+U velké sestavy, když nestíhá grafika. Po zastavení jsou vidět zase všechny díly, obraz zůstává ostrý.	For a large assembly when graphics cannot keep up. When you stop, all parts are visible again; the picture stays sharp.
+Ukázat jen „{0}“	Show only “{0}”
+Ukázat jen vybranou podsestavu	Show only the selected subassembly
+Ukázat vše	Show all
+Ukládám do tohoto počítače… {0} %	Saving to this computer… {0}%
+Ukládání do počítače zrušeno.	Saving to this computer cancelled.
+Uložit do počítače pro rychlé otevření…	Save to this computer for fast opening…
+Uložit do počítače…	Save to this computer…
+Už se neptat	Do not ask again
+Už uložené sestavy: {0} MB.	Already saved assemblies: {0} MB.
+V počítači zabere asi {0} MB, volno je {1}.	It takes about {0} MB on this computer, {1} is free.
+V počítači zabere asi {0} MB.	It takes about {0} MB on this computer.
+v příkazovém řádku smažte složku zadanou přepínačem --cache	on the command line, delete the folder given by --cache
+V sestavě nejsou vidět žádné normálie.	No standard parts are visible in the assembly.
+velká sestava plynuleji: při otáčení jen velké díly, bez normálií, jen vybraná podsestava	smoother large assembly: only large parts while rotating, no standard parts, only the selected subassembly
+vidět	visible
+Vidět je jen „{0}“	Only “{0}” is visible
+volno: {0} GB	free: {0} GB
+Zase ukázat celou sestavu	Show the whole assembly again
+zobraz odlehčit: normálie a podsestavu jde skrýt jen v sestavě	view lighten: standard parts and subassemblies can be hidden only in an assembly
+zobraz odlehčit: použijte pohyb [vyp], normálie [vyp], jen "název" nebo #číslo, vyp	view lighten: use motion [off], fasteners [off], only "name" or #number, off
+Zrušit výpočet	Cancel calculation
+odlehčené zobrazení velké sestavy (Zobrazení ▸ Odlehčit), mění jen 3D okno: při otáčení jen největší díly, bez normálií, jen jedna komponenta nejvyšší úrovně; vyp = vše zpět; bez volby vypíše stav; model, kusovník a export zůstávají celé	lighter view of a large assembly (View ▸ Lighten), changes only the 3D window: only the largest parts while rotating, no standard parts, only one top-level component; off = back to everything; without an option prints the state; model, BOM and export stay complete
+Sestava je uložená v tomto počítači.	The assembly is saved on this computer.
+Tuto sestavu to skoro nezrychlí: má jen {0} různých dílů a čas zabere vykreslení všech kusů.	This will hardly speed up this assembly: it has only {0} different parts and the time goes into drawing all the pieces.
+MCAD kreslí bez grafické karty	MCAD is drawing without a graphics card
+Prohlížeč se ke grafické kartě nedostal, proto MCAD přešel na rychlé kreslení procesorem. S kartou bude otáčení plynulejší a podrobnější.	The browser could not reach the graphics card, so MCAD switched to fast drawing by the processor. With the card, rotation will be smoother and more detailed.
+Jak kartu zapnout	How to turn the card on
+Windows: Správce zařízení → Grafické adaptéry. Není některá karta zakázaná nebo s vykřičníkem? Zakázanou povolte, u vykřičníku přeinstalujte ovladač od výrobce počítače.	Windows: Device Manager → Display adapters. Is any card disabled or marked with an exclamation mark? Enable a disabled one; for an exclamation mark, reinstall the driver from the computer manufacturer.
+Chrome a Edge: Nastavení → Systém → zapněte grafickou (hardwarovou) akceleraci a prohlížeč spusťte znovu.	Chrome and Edge: Settings → System → turn on graphics (hardware) acceleration and restart the browser.
+Připojení přes vzdálenou plochu kartu často nepoužije.	A remote desktop connection often does not use the card.

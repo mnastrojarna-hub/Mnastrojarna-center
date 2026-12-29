@@ -5,7 +5,7 @@
  *    EN / DE: třída přeložená, desetinný oddělovač CSV podle jazyka;
  *  * bod 19: druh dílu (`druh nakupovaný katalog …`) i komponenty (`sestava komponenta … druh …`), oddíly kusovníku,
  *    normálie z knihovny = pevnostní třída, kolík s m6, výkresy jen vyráběných dílů (CLI), ⚠ vyráběný bez výkresu / čísla,
- *    druh v .mncad a ve skriptu z dokumentu.
+ *    druh v .mcad a ve skriptu z dokumentu.
  * Skutečné jádro (výkresy, razítko) pokrývá korpus 75 / 76 (parity.test.ts).
  */
 import { afterEach, describe, expect, it } from "vitest";

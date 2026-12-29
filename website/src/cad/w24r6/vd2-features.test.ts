@@ -258,10 +258,8 @@ describe("R4O1-11 – klín / kužel: úhel určený délkami je alternativní �
   const CONE = ['nový díl "Čep T21"', "skica XZ: čára 0 0 0 10 30 10 50 6 70 6 70 0 uzavřít", "rotovat osa X", "výkres A3 na šířku pohledy přední,levý"];
   const angAnn = (sh: { s: { annotations: readonly { type: string; kind?: string; id: string }[] } }) => sh.s.annotations.find((a) => a.type === "dim" && a.kind === "angle");
   it("klín okótovaný výškami a délkou (bez úhlu): úhel šikmé plochy splněn délkami, R8 úplná", async () => {
-    const x = await runLines([...WEDGE, "výkres dokótovat"]);
-    const ang = /(\w+) 26,57° \(úhel šikmé plochy/.exec(x.txt)?.[1];
-    expect(ang).toBeDefined();
-    const y = await runLines([...WEDGE, "výkres dokótovat", `výkres smazat ${ang}`, "výkres kóta svisle pohled přední 80 0 80 20", "výkres kontrola úplnosti"]);
+    // vlna 27: odvozený úhel (26,57°) s okrouhlými rohy kótuje list rovnou délkami – nic se nemaže ani nedoplňuje ručně
+    const y = await runLines([...WEDGE, "výkres dokótovat", "výkres kontrola úplnosti"]);
     const sh = (await y.sheet())!;
     expect(angAnn(sh)).toBeUndefined();
     const q = sh.dc.items.find((i) => i.id.startsWith("brep:obl:"))!;
@@ -273,7 +271,7 @@ describe("R4O1-11 – klín / kužel: úhel určený délkami je alternativní �
     expect(y.txt).not.toMatch(/chybí.*úhel šikmé plochy/);
   }, T);
   it("klín s úhlem i oběma výškami: předurčený rozměr → ⚠ R18b drawing.dim-chain-closed", async () => {
-    const x = await runLines([...WEDGE, "výkres dokótovat", "výkres kóta svisle pohled přední 80 0 80 20", "výkres kontrola úplnosti"]);
+    const x = await runLines([...WEDGE, "výkres dokótovat", "výkres kóta úhel pohled přední 40 40 80 20 0 0 80 0", "výkres kontrola úplnosti"]);
     const sh = (await x.sheet())!;
     expect(sh.dc.overdet?.map((o) => o.ann)).toEqual([angAnn(sh)!.id]);
     expect(x.txt).toMatch(/uzavřený řetězec kót bez pomocné kóty v závorce \(R18b\): úhel šikmé plochy F\d+ – 26,57° od osy X – úhel je určen i délkami na listu/);
@@ -362,6 +360,8 @@ describe("R4O1-12 – kontrola listu: text kóty přeťatý čarou / šipkou jin
       "výkres dokótovat",
       "výkres kóta svisle pohled horní 58 -4 58 4",
       "výkres kóta svisle pohled horní 58 -20 58 -4",
+      // vlna 27: dokótování řady rovná mimo obrys, „16“ by se s nimi samo nepotkalo – kóta přes jeho text se vloží ručně
+      "výkres kóta vodorovně pohled horní 33 -15 83 -15 odsazení -3",
       "výkres stav",
     ]);
     const sh = (await x.sheet())!;

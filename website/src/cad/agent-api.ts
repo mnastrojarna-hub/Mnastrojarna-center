@@ -12,7 +12,7 @@
  *   smrštění 0,5 | ABS                                        měřítko dutiny formy
  *
  * Dále: textové výsledky analýz (úkosy, tloušťka, křivost, dělicí rovina, vyhazovače, chlazení), kontrola nastavení
- * pro `window.mncad.setSettings`, rozbor id výběru (`F3`, `comp:Čep`, `feature:Díra 1`), volby snímku a zachytávací
+ * pro `window.mcad.setSettings`, rozbor id výběru (`F3`, `comp:Čep`, `feature:Díra 1`), volby snímku a zachytávací
  * API akcí rozšíření (text okna → protokol, stažené soubory → base64). Provedení se stavem aplikace je
  * v components/cad/agent-api-host.ts.
  */
@@ -60,6 +60,8 @@ export type ApiCmd =
   | SnapCmd
   /** a2 (kolo 4): volby karty Zobrazení – promítání, pozadí, ovládání myši (uloží se do Nastavení jako tlačítko pásu) */
   | { kind: "viewPref"; patch: ViewPrefPatch }
+  /** vlna 27 (VS27-03): odlehčené zobrazení velké sestavy (Zobrazení ▸ Odlehčit); bez volby = výpis stavu */
+  | { kind: "lightView"; cmd: LightCmd }
   /** a2 (kolo 4): filtr výběru 3D okna (Nástroje ▸ Filtr) a „Okno vybírá i skryté“; bez volby = výpis stavu */
   | { kind: "pickFilter"; filter?: PickFilter; through?: boolean }
   /** a2 (kolo 4): tlačítko Smazat / klávesa Delete nad aktuálním výběrem (TV-035) */
@@ -68,8 +70,10 @@ export type ApiCmd =
   | { kind: "catalog"; cmd: CatalogCmd }
   /** nastavení <klíč> <hodnota> · výpis · výchozí · export · import · zkratka (agent-settings.ts) – provádí engine */
   | SettingsCmd;
+/** co odlehčit: pohyb (jen velké díly), normálie, jen jedna komponenta, vše vypnout */
+export type LightCmd = { what: "status" | "motion" | "std" | "focus" | "off"; on?: boolean; name?: string };
 /** pozadí 3D okna (Zobrazení ▸ Pozadí) */
-export type ViewBg = "blue" | "light" | "dark" | "white";
+export type ViewBg = "auto" | "blue" | "light" | "dark" | "white";
 /** ovládání myši (Zobrazení ▸ Ovládání myši) */
 export type ViewMouse = "zw3d" | "solidworks" | "simple";
 export type ViewPrefPatch = { ortho?: boolean; bg?: ViewBg; mouse?: ViewMouse; leftDrag?: "window" | "orbit" };
@@ -218,8 +222,13 @@ const SHRINK_HEADS = set("smrštění", "smrsteni", "smrštit", "smrstit", "shri
 const ORTHO_WORDS = set("pravoúhlá", "pravouhla", "pravoúhlé", "pravouhle", "pravoúhlý", "pravouhly", "ortho", "orthographic", "orthogonal", "orthografisch", "orthogonale", "parallel", "parallelprojektion");
 const PERSP_WORDS = set("perspektiva", "perspektivní", "perspektivni", "perspektivu", "perspective", "persp", "perspektive", "perspektivisch");
 const PROJ_FILLER = set("promítání", "promitani", "projekce", "projection", "projektion", "kamera", "camera");
+const LIGHT_HEADS = set("odlehčit", "odlehčené", "lighten", "light-view", "entlasten");
+const LIGHT_MOTION = set("pohyb", "otáčení", "motion", "rotation", "bewegung", "drehen");
+const LIGHT_STD = set("normálie", "standard", "standards", "fasteners", "normteile");
+const LIGHT_ONLY = set("jen", "only", "nur");
 const BG_HEADS = set("pozadí", "pozadi", "background", "hintergrund");
 const BG_WORDS: [Set<string>, ViewBg][] = [
+  [set("motiv", "motivu", "auto", "automaticky", "theme", "motif", "thema"), "auto"],
   [set("modré", "modre", "modrošedé", "modrosede", "modrošedý", "modrosedy", "přechod", "prechod", "blue", "gradient", "blau", "verlauf"), "blue"],
   [set("světlé", "svetle", "světlý", "svetly", "light", "hell"), "light"],
   [set("grafit", "tmavé", "tmave", "tmavý", "tmavy", "dark", "graphite", "dunkel", "graphit"), "dark"],
@@ -258,7 +267,7 @@ const usage = {
   ejectors: () => tr("vyhazovače [Ø 6] [rozteč 60] [směr +Z] [díry|sestava]"),
   cooling: () => tr("chlazení [Ø8] [hloubka 15] [větve 4] [přesah 10] [směr +Z] [díl|sestava]"),
   shrink: () => tr("smrštění 0,5 (%) · smrštění ABS|PP|PA6…"),
-  viewPref: () => tr("zobraz pravoúhlá|perspektiva · zobraz pozadí modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad"),
+  viewPref: () => tr("zobraz pravoúhlá|perspektiva · zobraz pozadí motiv|modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad"),
   filter: () => tr("filtr [výběru] vše|prvek|plocha|hrana|bod|těleso|komponenta|podsestava · filtr skryté zap|vyp · filtr (výpis)"),
 };
 
@@ -273,7 +282,7 @@ const ACTION_ALIASES: Record<string, string> = {
   tloustkasten: "adv.wallThickness", tloustka: "adv.wallThickness", wallthickness: "adv.wallThickness", thickness: "adv.wallThickness", wandstarke: "adv.wallThickness", wanddicke: "adv.wallThickness",
   skicadxf: "sketch.dxf", exportskicidxf: "sketch.dxf", exportsketchtodxf: "sketch.dxf", skizzealsdxfexportieren: "sketch.dxf", schweisstabelle: "weld.weldTable", exportskici: "sketch.dxf", dxfskici: "sketch.dxf", sketchdxf: "sketch.dxf", exportsketch: "sketch.dxf", exportsketchdxf: "sketch.dxf", skizzedxf: "sketch.dxf", skizzeexportieren: "sketch.dxf", skizzenexport: "sketch.dxf",
 };
-/** Všechny akce, které jde spustit příkazem `akce` / `window.mncad.action()`. */
+/** Všechny akce, které jde spustit příkazem `akce` / `window.mcad.action()`. */
 export function apiActions(): ApiAction[] {
   return [...allExt().filter((d) => d.action).map((d) => ({ id: d.ext, label: d.label })), { id: "sketch.dxf", label: tr("Export skici DXF") }];
 }
@@ -491,10 +500,19 @@ function parseViewPref(rest: string[]): ApiCmd | null {
   if (!w.length) return null;
   if (w.length === 1 && ORTHO_WORDS.has(w[0])) return { kind: "viewPref", patch: { ortho: true } };
   if (w.length === 1 && PERSP_WORDS.has(w[0])) return { kind: "viewPref", patch: { ortho: false } };
+  if (LIGHT_HEADS.has(w[0])) {
+    const [, a, b] = w;
+    if (!a) return { kind: "lightView", cmd: { what: "status" } };
+    if (w.length === 2 && (OFF_WORDS.has(a) || a === "zrusit")) return { kind: "lightView", cmd: { what: "off" } };
+    if (LIGHT_ONLY.has(a) && b) return { kind: "lightView", cmd: { what: "focus", name: rest.slice(rest.findIndex((x) => foldWord(x) === a) + 1).join(" ").replace(/^["„“”']+|["„“”']+$/g, "") } };
+    const what = LIGHT_MOTION.has(a) ? "motion" : LIGHT_STD.has(a) ? "std" : null;
+    if (what && w.length <= 3 && (!b || ON_WORDS.has(b) || OFF_WORDS.has(b))) return { kind: "lightView", cmd: { what, on: !b || ON_WORDS.has(b) } };
+    throw new Error(tr("zobraz odlehčit: použijte pohyb [vyp], normálie [vyp], jen \"název\" nebo #číslo, vyp"));
+  }
   if (BG_HEADS.has(w[0])) {
     const opts = w.slice(1);
     const hit = BG_WORDS.find(([ws]) => opts.length === 1 && ws.has(opts[0]));
-    if (!hit) throw new Error(tr("zobraz pozadí: {0} – volby: modré | světlé | grafit | bílé", opts.length ? tr("neznámá volba „{0}“", rest.slice(1).join(" ")) : tr("chybí volba")));
+    if (!hit) throw new Error(tr("zobraz pozadí: {0} – volby: motiv | modré | světlé | grafit | bílé", opts.length ? tr("neznámá volba „{0}“", rest.slice(1).join(" ")) : tr("chybí volba")));
     return { kind: "viewPref", patch: { bg: hit[1] } };
   }
   if (MOUSE_HEADS.has(w[0])) {
@@ -616,10 +634,10 @@ export function sectionReport(s: SectionState | null, bbox?: [Vec3, Vec3] | null
   return s.normal ? tr("✓ řez obecnou rovinou s normálou {0} v {1} mm{2}", vecText(s.normal), fmtN(s.offset, 2), s.flip ? tr(", obráceně") : "") : tr("✓ řez kolmo na {0} v {1} mm{2}{3}", s.axis, fmtN(s.offset, 2), s.flip ? tr(", obráceně") : "", range);
 }
 
-/* ───────────────────────── nastavení (window.mncad.setSettings) ───────────────────────── */
+/* ───────────────────────── nastavení (window.mcad.setSettings) ───────────────────────── */
 // vlna 24 r4 (SET*, stopa n): všechny volby okna Nastavení kromě jazyka, úložiště a zkratek (ty mají vlastní cestu –
 // `nastavení zkratka …`); stejné klíče čte textový příkaz `nastavení <klíč> <hodnota>` (agent-settings.ts)
-export const AGENT_SETTINGS_KEYS = ["askWhereToSave", "meshQuality", "units", "decimals", "angleDecimals", "defaultMaterial", "author", "sheet", "projection", "tolerance", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "gridStep", "display", "ortho", "showGrid", "bg", "mouse", "leftDrag", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "edgeWidth", "zoomToCursor", "invertZoom", "showConstraints", "recentLimit", "roughness", "edges", "titleTemplate", "titleTemplateDefault", "autoRecompute", "theme"] as const;
+export const AGENT_SETTINGS_KEYS = ["askWhereToSave", "meshQuality", "units", "decimals", "angleDecimals", "defaultMaterial", "author", "sheet", "projection", "tolerance", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "gridStep", "display", "ortho", "showGrid", "bg", "mouse", "leftDrag", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "edgeWidth", "zoomToCursor", "invertZoom", "showConstraints", "recentLimit", "roughness", "edges", "titleTemplate", "titleTemplateDefault", "autoRecompute", "theme", "familyAuto", "familyParts"] as const;
 export type AgentSettingsKey = (typeof AGENT_SETTINGS_KEYS)[number];
 export type AgentSettingsPatch = Partial<Pick<Settings, AgentSettingsKey>>;
 const ENUM_SETTINGS: Partial<Record<AgentSettingsKey, readonly (string | number)[]>> = {
@@ -630,14 +648,14 @@ const ENUM_SETTINGS: Partial<Record<AgentSettingsKey, readonly (string | number)
   sheet: ["auto", "A4", "A3", "A2", "A1", "A0"],
   projection: ["E", "A"],
   display: ["shadedEdges", "shaded", "wireframe", "hiddenLine", "xray"],
-  bg: ["blue", "light", "dark", "white"],
+  bg: ["auto", "blue", "light", "dark", "white"],
   mouse: ["zw3d", "solidworks", "simple"],
   leftDrag: ["window", "orbit"],
   edgeWidth: [1, 2],
   titleTemplate: ["iso7200", "compact", "toolmaker"],
   theme: ["system", "light", "dark"], // kolo 16 GUI16-05: motiv aplikace
 };
-const BOOL_SETTINGS = new Set<AgentSettingsKey>(["askWhereToSave", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "ortho", "showGrid", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "zoomToCursor", "invertZoom", "showConstraints", "autoRecompute"]);
+const BOOL_SETTINGS = new Set<AgentSettingsKey>(["askWhereToSave", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "ortho", "showGrid", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "zoomToCursor", "invertZoom", "showConstraints", "autoRecompute", "familyAuto", "familyParts"]);
 const TEXT_SETTINGS = new Set<AgentSettingsKey>(["author", "tolerance", "roughness", "edges"]);
 /** hodnoty voleb s výčtem (textový příkaz `nastavení výpis`, chybové hlášky) */
 export const settingsOptions = (k: AgentSettingsKey): readonly (string | number)[] | undefined => (k === "defaultMaterial" ? MATERIALS.map((m) => m.id) : ENUM_SETTINGS[k]);
@@ -681,7 +699,7 @@ export function applySettingsPatch(cur: Settings, patch: unknown): Settings {
   return next as Settings;
 }
 
-/* ───────────────────────── výběr (window.mncad.select) ───────────────────────── */
+/* ───────────────────────── výběr (window.mcad.select) ───────────────────────── */
 export type SelectionId =
   | { kind: "face" | "edge" | "vertex"; index: number; comp?: string }
   | { kind: "body"; comp?: string }
@@ -709,7 +727,7 @@ export function parseSelectionId(id: string): SelectionId {
   throw new Error(tr("neznámé id výběru „{0}“ – F3, E2, V5, těleso, comp:Název, feature:Název, v sestavě Komponenta:F3", t));
 }
 
-/* ───────────────────────── snímek (window.mncad.screenshot) ───────────────────────── */
+/* ───────────────────────── snímek (window.mcad.screenshot) ───────────────────────── */
 export type ScreenshotView = "iso" | "front" | "top" | "right" | "back" | "bottom" | "left" | "current";
 export type ScreenshotOptions = {
   view?: ScreenshotView;
@@ -793,9 +811,9 @@ export function captureActionApi<B extends object>(base: B): ActionCapture<B> {
   };
 }
 /** Řádek protokolu o zachyceném souboru. */
-export const fileLine = (f: CapturedFile) => tr("soubor {0} ({1} B, {2}) – data vrací window.mncad.action()", f.name, f.bytes, f.mime);
+export const fileLine = (f: CapturedFile) => tr("soubor {0} ({1} B, {2}) – data vrací window.mcad.action()", f.name, f.bytes, f.mime);
 
-/* ───────────────────────── typy rozšíření window.mncad ───────────────────────── */
+/* ───────────────────────── typy rozšíření window.mcad ───────────────────────── */
 export type ImportFileInput = { name: string; base64: string } | { name: string; text: string } | File;
 export type CompareApiOptions = {
   tolerance?: number;
@@ -819,11 +837,11 @@ export type ShareApiOptions = { days?: number | null; password?: string; from?: 
  */
 export type ShareApiResult = { url: string; mode: "link" | "store" | "self"; bytes: number; exp: number | null; message: string; chars: number; code?: string; note?: string };
 export type SelectionEntry = { id: string; kind: "face" | "edge" | "vertex" | "body" | "component" | "feature"; index?: number; compId?: string; title?: string };
-/** Metody `window.mncad` z tohoto modulu (provedení: components/cad/agent-api-host.ts). */
-export type MncadApiExt = {
+/** Metody `window.mcad` z tohoto modulu (provedení: components/cad/agent-api-host.ts). */
+export type McadApiExt = {
   /**
    * otevře / importuje soubor stejnou cestou jako Otevřít a přetažení (STEP, IGES, BREP, STL, OBJ, 3MF, glTF/GLB, PLY, OFF,
-   * DXF, .mncad); `as`: auto = jako Otevřít, tab = samostatný dokument v záložce (nikdy do sestavy ani do dílu), component = do otevřené sestavy, sketch = DXF do skici.
+   * DXF, .mcad); `as`: auto = jako Otevřít, tab = samostatný dokument v záložce (nikdy do sestavy ani do dílu), component = do otevřené sestavy, sketch = DXF do skici.
    * Slib se splní po dokončení importu a stavby – vrátí protokol + stav dokumentu; chyba = výjimka s důvodem.
    */
   importFile: (file: ImportFileInput, opts?: { as?: "auto" | "tab" | "component" | "sketch" }) => Promise<string>;
@@ -832,7 +850,7 @@ export type MncadApiExt = {
   /** porovnání s referenčním modelem (STEP / BREP / IGES / STL…) – text, CSV a seznam rozdílových oblastí */
   compare: (ref: { name: string; base64: string }, opts?: CompareApiOptions) => Promise<CompareApiResult>;
   /**
-   * připojí soubor pro textové příkazy, které berou soubor podle názvu (`porovnat "ref.step"`, `otevřít "díl.mncad"`,
+   * připojí soubor pro textové příkazy, které berou soubor podle názvu (`porovnat "ref.step"`, `otevřít "díl.mcad"`,
    * `předloha "výkres.dwg"`, logo razítka) – jako tlačítko „Připojit soubor…“ v konzoli; stejný název nahradí předchozí.
    * Jen paměť stránky (po obnovení připojit znovu). Dva zápisy: `attach({ name, base64 | text | data })` vrátí všechny
    * připojené soubory; `attach("název", base64 | data URL | bajty, mime?)` vrátí připojený soubor.

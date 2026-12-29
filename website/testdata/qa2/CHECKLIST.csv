@@ -1,6 +1,6 @@
 ﻿ID,Operace,Inventář voleb,Běžný scénář,Volby,Neplatný vstup,Zrušení,Úprava,Undo/Redo,Uložení/obnova,Geometrie/export,UX poznámka,Důkaz
 TV-001,Skica,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
-TV-002,Vysunout,VOLBY ZMAPOVÁNY,PROBÍHÁ,,,,,,,,,DENIK.md: REF/EXT; QA-FULL-02_REFERENCE.mncad
+TV-002,Vysunout,VOLBY ZMAPOVÁNY,PROBÍHÁ,,,,,,,,,DENIK.md: REF/EXT; QA-FULL-02_REFERENCE.mcad
 TV-003,Rotovat,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 TV-004,Tažení,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 TV-005,Šablonovat,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
@@ -34,7 +34,7 @@ TV-032,Rozdělit na tělesa,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 TV-033,Kopie tělesa,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 TV-034,Sloučit tělesa,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 TV-035,Smazat,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
-TV-036,Rovina,VOLBY ZMAPOVÁNY,PROBÍHÁ,,,,,,,,,DENIK.md: REF/EXT; QA-FULL-02_REFERENCE.mncad
+TV-036,Rovina,VOLBY ZMAPOVÁNY,PROBÍHÁ,,,,,,,,,DENIK.md: REF/EXT; QA-FULL-02_REFERENCE.mcad
 TV-037,Osa,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 TV-038,Bod,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 TV-039,Souř. systém,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
@@ -57,12 +57,12 @@ PL-004,Rovinná plocha,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 PL-005,Šablonování ploch,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 PL-006,Odsazená plocha,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 PL-007,Prodloužit plochu,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
-PL-008,Oříznout rovinou,ZBÝVÁ,DÍLČÍ PRŮCHOD,YZ; obě strany,,,,PRŮCHOD,,Obě čtvrtiny přesně platné4plochy,,ANULOID_OREZ_ZESILENI_PRUNIK.mncad
+PL-008,Oříznout rovinou,ZBÝVÁ,DÍLČÍ PRŮCHOD,YZ; obě strany,,,,PRŮCHOD,,Obě čtvrtiny přesně platné4plochy,,ANULOID_OREZ_ZESILENI_PRUNIK.mcad
 PL-009,Oříznout skicou,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 PL-010,Sešít plochy,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 PL-011,Záplata z hran,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
-PL-012,Uzavřít do tělesa,ZBÝVÁ,SELHÁNÍ,,,,,,,,,QA-FULL-05_PLOCHY.mncad; uzavřená jediná plocha odmítnuta
-PL-013,Zesílit plochu,ZBÝVÁ,SMÍŠENÝ VÝSLEDEK,,,,,,,"360° selže; 180° platné4plochy, STEP shodný",,DENIK.md; ANULOID_*.mncad
+PL-012,Uzavřít do tělesa,ZBÝVÁ,SELHÁNÍ,,,,,,,,,QA-FULL-05_PLOCHY.mcad; uzavřená jediná plocha odmítnuta
+PL-013,Zesílit plochu,ZBÝVÁ,SMÍŠENÝ VÝSLEDEK,,,,,,,"360° selže; 180° platné4plochy, STEP shodný",,DENIK.md; ANULOID_*.mcad
 PL-014,Rozdělit těleso,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 PL-015,Nahradit plochu (posun),ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 PL-016,Křivka průniku,ZBÝVÁ,ČÁSTEČNĚ OVĚŘENO,,Rovina mimo model správně odmítnuta,,,,,Křivka ve softwarovém náhledu nepotvrzena,,DENIK.md
@@ -141,7 +141,7 @@ ZO-019,Ovládání myši,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 DA-001,Nový díl,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 DA-002,Nový 2D výkres,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 DA-003,Otevřít/importovat,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
-DA-004,Uložit mncad,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
+DA-004,Uložit mcad,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 DA-005,Uložit jako,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 DA-006,Sdílet odkazem,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
 DA-007,Otevřít sdílený dokument,ZBÝVÁ,NETESTOVÁNO,,,,,,,,,
@@ -229,7 +229,7 @@ GEAR-05,Hřeben,ZMAPOVÁNO,NETESTOVÁNO,,,,,,,,,
 GEAR-06,Kuželové,ZMAPOVÁNO,DÍLČÍ PRŮCHOD,,,,,,,Přesná kontrola platná; export zatím ne,,DENIK.md; nativní modely
 GEAR-07,Hypoidní,ZMAPOVÁNO,DÍLČÍ PRŮCHOD,,,,,,,Přesná kontrola platná; export zatím ne,,DENIK.md; nativní modely
 GEAR-08,Šnek,ZMAPOVÁNO,DÍLČÍ PRŮCHOD,,,,,,,Přesná kontrola platná; export zatím ne,,DENIK.md; nativní modely
-GEAR-09,Šnekové kolo,ZMAPOVÁNO,SELHÁNÍ,,,,,,,90/242 vadných ploch: levé2 i pravé1,,DENIK.md; Snekove_kolo_*.mncad
+GEAR-09,Šnekové kolo,ZMAPOVÁNO,SELHÁNÍ,,,,,,,90/242 vadných ploch: levé2 i pravé1,,DENIK.md; Snekove_kolo_*.mcad
 GEAR-10,Cykloidní hodinové,ZMAPOVÁNO,NETESTOVÁNO,,,,,,,,,
 GEAR-11,Kotouč reduktoru,ZMAPOVÁNO,NETESTOVÁNO,,,,,,,,,
 GEAR-12,Řetězové,ZMAPOVÁNO,DÍLČÍ PRŮCHOD,,,,,,,,,DENIK.md

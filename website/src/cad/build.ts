@@ -2,10 +2,15 @@
  * Stavba modelu z historie prvků nad jádrem OpenCascade (replicad).
  * Běží ve web workeru (prohlížeč) i v Node (testy). Předpokládá zavolané setOC().
  */
+import { kernelInertia, meshInertia } from "./w28motor/inertia";
+import type { UnitInertia } from "./types";
+import { grownTool, missText } from "./w27tvary/combine-tool";
 import { rollIndex } from "./rollback";
 import { cadLocale, tr } from "./i18n";
 import { hostFont } from "./host-assets";
 import * as r from "replicad";
+import { packShapes } from "./w28motor/carry-shapes";
+import { splineMass, volumeOf } from "./w28motor/spline-mass";
 import { DEFAULT_BODY, isNewBodyMode, nextBodyName } from "./bodies";
 import "./fastbox";
 import { MESH_ANGULAR, meshTolerance } from "./fastbool";
@@ -18,6 +23,7 @@ import "./feat/index";
 import { getFeatureBuilder } from "./feat/registry";
 import { resolvePicks } from "./pick-sigs";
 import { countFaces, importBody, wasmMB } from "./formats/kernel-import";
+import { breatheAt } from "./kernel-breathe";
 import { perfMark } from "./perf-log";
 import { missingBlobs } from "./blobs";
 import { BIG_FACES, meshMetrics, meshParams, quickDiag, withMeshQuality, type MeshQuality } from "./mesh-budget";
@@ -25,9 +31,12 @@ import { threadByName } from "./defaults";
 import { drillFitsThread, fmtDrill, headBelowThread, holeHeadOf, holeKindOf, holeTip, staleHeadOf, tapDrillD, tipAngleOk, type HoleHead } from "./hole-spec";
 import { resolveDoc } from "./params";
 import { entityIndex, planeDefToSketchPlane, pointOf, resolveAxis, resolveDirection, resolvePlaneDef, resolveRef, V, type ResolveCtx } from "./ref-resolve";
+import { linkedEdge } from "./w28nacrt/edge2d";
+import { relinkSketch } from "./w28nacrt/model-refs";
+import { withoutSeams } from "./w28nacrt/seams";
 import { datumCycleRef, planeDefLabel, type Extent, type PlaneDef, type Thin } from "./refs";
 import { findLoops, nestLoops, shapeSegs, splinePoints, type Loop, type Seg } from "./sketch";
-import { hasTangents } from "./spline-tangent";
+import { isExact } from "./spline-tangent";
 import { sketchSplineEdge } from "./spline-occ";
 import { noteFeatureInfo, noteFeatureWarning, takeFeatureInfo, takeFeatureNoteCode, takeFeatureNotes } from "./feature-notes";
 import { refImports, refMeshOf, refMeshInfo, withRefMeshes } from "./ref-mesh";
@@ -37,6 +46,12 @@ import { draftedExtrusion, planeReach, throughLength, tiltCos, wireBounds } from
 import { profileNote } from "./profile-check";
 import { pathEntities } from "./poly-close";
 import type { Axis, BodyInfo, BoolMode, BuildResult, CadDoc, FaceInfo, Feature, FeatureStatus, MeshData, PlaneName, SketchPlane, Vec2, Vec3 } from "./types";
+import { flagBodyOverlaps } from "./w28motor/body-overlap";
+import { curveCrossing } from "./w28motor/curve-cross";
+import { loopParts } from "./w28motor/smooth-curve";
+import { curveTo } from "./w28motor/smooth-edge";
+import { flagSplinters } from "./w28motor/splinter";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 
@@ -64,11 +79,21 @@ export function sketchDrawing(f: Extract<Feature, { type: "sketch" }>, outerOnly
   return result;
 }
 
+const fmtXY = (v: number) => (Math.round(v * 100) / 100).toString().replace(".", ",");
+
 function loopDrawing(l: Loop): r.Drawing | null {
   if (l.kind === "circle") return r.drawCircle(l.r).translate(l.cx, l.cy);
   if (!l.segs.length) return null;
-  let pen = r.draw(l.segs[0].a);
-  for (const s of l.segs) {
+  const parts = loopParts(l.segs);
+  const only = parts.length === 1 && "curve" in parts[0] ? curveCrossing(parts[0].curve) : null;
+  if (only) noteFeatureWarning(tr("Křivka profilu kříží sama sebe u X {0}, Y {1} (souřadnice skici) – přidejte tam body, nebo profil v tom místě rozšiřte.", fmtXY(only[0]), fmtXY(only[1])));
+  let pen = r.draw("seg" in parts[0] ? parts[0].seg.a : parts[0].a);
+  for (const p of parts) {
+    if ("curve" in p) {
+      pen = curveTo(pen, p.curve, p.back, p.a, p.b); // hladká křivka = jedna hrana (MO28-13)
+      continue;
+    }
+    const s = p.seg;
     if (s.kind === "line") pen = pen.lineTo(s.b);
     else pen = pen.threePointsArcTo(s.b, s.m);
   }
@@ -138,7 +163,8 @@ function looseCurves(body: Shape): r.Edge[] {
     if (!all.length) return [];
     const onFace = new Set(faces.flatMap((f) => f.edges.map((e) => e.hashCode)));
     return all.filter((e) => !onFace.has(e.hashCode));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "build.looseCurves");
     return [];
   }
 }
@@ -313,7 +339,7 @@ export function sketchPathWire(sk: SketchF, asPath = true): r.Wire {
   const others = ents.filter((e) => !e.construction && e.type !== "point" && e.type !== "spline");
   if (splines.length === 1 && !others.length) {
     const e = splines[0] as Extract<typeof splines[number], { type: "spline" }>;
-    if (hasTangents(e)) return r.assembleWire([sketchSplineEdge(e, plane)]); // tečny → přesná interpolace (GeomAPI_Interpolate)
+    if (isExact(e)) return r.assembleWire([sketchSplineEdge(e, plane)]); // tečny → přesná interpolace (GeomAPI_Interpolate)
     const pts = splinePoints(e.points, e.closed, 8).map(W);
     if (e.closed) pts.push(pts[0]);
     const edge = r.makeBSplineApproximation(pts, { tolerance: 1e-3, degMin: 3, degMax: 3 });
@@ -413,7 +439,7 @@ export function combine(parts: { solid: Shape; depth: number }[]): Shape {
 
 // ---------------- text ----------------
 
-const FONT_FAMILY = "MnRoboto";
+export const FONT_FAMILY = "MnRoboto";
 let fontReady: Promise<void> | null = null;
 
 /** Zaregistruje písmo pro prvek Text (v Node testech; v prohlížeči se načte /fonts/Roboto-Bold.ttf). */
@@ -524,6 +550,30 @@ function revolvedAlongAny(profile: [number, number][], dir: Vec3, at: Vec3): Sha
     s = s.rotate((Math.acos(Math.max(-1, Math.min(1, c))) * 180) / Math.PI, [0, 0, 0], ax);
   }
   return s.translate(at);
+}
+
+/**
+ * Začíná díra uvnitř materiálu? Vrták pak odebere i materiál nad bodem (nástup v délce poloměru hlavy) – vrátí upozornění.
+ * Zkouší se bod těsně nad začátkem: na ploše (rovné, šikmé i válcové) je ve vzduchu, uvnitř tělesa má od něj vzdálenost 0.
+ */
+function holeStartInside(f: HoleF, ctx: Ctx, body: Shape): string | null {
+  const rc = rctx(ctx);
+  const h = holeHead(f);
+  const pts: Vec3[] = f.points?.length ? f.points.map((p) => pointOf(rc, p, tr("bod díry"))) : [f.position];
+  const d: Vec3 = f.dirDef ? resolveDirection(rc, f.dirDef, { normal: axisVec(f.axis) }) : axisVec(f.axis);
+  const up = f.flip ? V.mul(d, -1) : d; // proti směru vrtání
+  const lift = Math.min(0.2, h.back / 4);
+  const solids = solidsOf(body); // „uvnitř“ pozná jádro jen u objemového tělesa, ne u složeného tvaru
+  const inside = pts.filter((at) => {
+    try {
+      return solids.some((s) => r.measureDistanceBetween(r.makeVertex(V.add(at, V.mul(up, lift))) as unknown as Shape, s) < 1e-7);
+    } catch (bug0) {
+      noteBug(bug0, "build.inside");
+      return false; // vzdálenost nejde změřit – bez upozornění, tvar díry se nemění
+    }
+  });
+  if (!inside.length) return null;
+  return tr("Bod díry [{0}] leží uvnitř materiálu – díra odebrala i {1} mm nad ním. Zadejte bod na povrchu, odkud se vrtá; při vrtání zespodu obraťte směr (směr 0 0 1).", inside[0].map(fmtDrill).join("; "), fmtDrill(h.back));
 }
 
 /** Všechny díry prvku (více poloh), s ukončením slepá / skrz / k dalšímu / k ploše. */
@@ -739,6 +789,10 @@ function revolveTool(f: RevolveF, ctx: Ctx): Shape {
   // A4: úhel mimo (0; 360] se tiše neořezává (−360 dříve dalo 0,01° a jiný objem) – odmítnout s vysvětlením
   for (const [w, a] of [[tr("Úhel"), f.angle], [tr("Úhel (směr 2)"), f.angle2 ?? 0]] as const)
     if (!Number.isFinite(a) || a < 0 || a > 360) throw new Error(tr("{0} rotace {1}° je mimo rozsah 0–360° – pro opačný směr použijte volbu Směr nebo jinou osu.", w, a));
+  // UK27: osa kolmá na rovinu skici otočí profil sám v sobě – vznikla „platná“ plocha s objemem 0 (skica XZ + „osa Y“ = osa modelu)
+  const nz = plane.zDir;
+  if (Math.abs(nz.x * ax.dir[0] + nz.y * ax.dir[1] + nz.z * ax.dir[2]) > 0.9999 * Math.hypot(...ax.dir))
+    throw new Error(tr("Osa rotace je kolmá na rovinu skici – těleso by nemělo objem. Zvolte osu ležící v rovině skici (bez volby osy se použije svislá osa Y skici)."));
   const a1 = Math.max(0.01, Math.min(360, f.angle || 360));
   const rev = (dir: Vec3, angle: number) => prof().revolve(dir, { origin: ax.origin, angle }) as Shape;
   let s = rev(ax.dir, a1);
@@ -905,6 +959,31 @@ export function clearBuildCache() {
   chains = [];
   lastDocResult = null;
 }
+/** stavba kratší než tohle se po výměně jádra udělá znovu (ms) */
+export const carryLimit = { minMs: 3000 };
+/**
+ * Mezipaměť stavby přes výměnu jádra (w28motor/carry-shapes.ts): volá se před zahozením starého jádra, vrácená funkce ji obnoví
+ * v novém. Stavy s ⚠ nebo ✗ se nepřenášejí – jejich nález drží odkaz na původní těleso.
+ */
+export function carryBuildCache(): (() => void) | null {
+  const clean = (p: Checkpoint) => p.status.every((s) => s.ok && !s.warning);
+  const kept = chains.map((c) => ({ ...c, points: c.points.filter(clean) })).filter((c) => c.points.reduce((ms, p) => ms + p.ms, 0) >= carryLimit.minMs);
+  if (!kept.length) return null;
+  const last = lastDocResult && lastDocResult.res.ms >= carryLimit.minMs && lastDocResult.res.status.every((s) => s.ok && !s.warning) ? lastDocResult : null;
+  const shapes: Shape[] = last?.res.body ? [last.res.body] : [];
+  for (const c of kept) for (const p of c.points) shapes.push(...(p.body ? [p.body] : []), ...p.others.map(([, s]) => s), ...p.tools.map(([, t]) => t.tool));
+  const load = packShapes(shapes);
+  if (!load) return null;
+  return () => {
+    const it = load().values();
+    const next = () => it.next().value as Shape;
+    const body = last?.res.body ? next() : null;
+    const back = kept.map((c) => ({ ...c, points: c.points.map((p) => ({ ...p, body: p.body && next(), others: p.others.map(([k]): [string, Shape] => [k, next()]), tools: p.tools.map(([k, t]): [string, ToolEntry] => [k, { ...t, tool: next() }]) })) }));
+    if (chains.length || lastDocResult) return; // mezitím vznikla nová stavba
+    chains = back;
+    if (last) lastDocResult = { key: last.key, res: { ...last.res, body } };
+  };
+}
 /** vstupy na úrovni dokumentu, které mohou ovlivnit geometrii prvků */
 const docKeyOf = (d: CadDoc) => JSON.stringify([d.variables ?? null, d.bindings ?? null, d.configs ?? null, d.activeConfig ?? null, d.material, d.kind ?? "part"]);
 /** Tělesa po jednotlivých prvcích z mezipaměti stavby celého dokumentu (jen ke čtení; filtr výběru Prvek – face-owner.ts). */
@@ -971,7 +1050,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
   /** Dokončení prvku: kontrola, že se operace projevila a že výsledek je platné objemové těleso → ✓ / ⚠ / ✗. */
   const finish = (f: Feature, next: Shape | null): Shape | null => {
     const info = takeFeatureInfo(); // výsledek prvku (svarový kov) do stavu
-    const extra = info ? { info: info.text, ...(info.data ? { data: info.data } : {}) } : {};
+    const extra = info ? { ...(info.text ? { info: info.text } : {}), ...(info.data ? { data: info.data } : {}) } : {};
     if (next === body || !next) {
       // prvek bez změny tělesa (kosmetický závit, pomocná geometrie…) může mít hlášku stavitele (nestandardní stoupání – 22d)
       const early = takeFeatureNotes();
@@ -1044,7 +1123,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
     const notes = takeFeatureNotes(); // přiblížení / nedosažená návaznost ohlášené stavitelem (feature-notes.ts)
     let warnCode = takeFeatureNoteCode(); // kód hlášky stavitele (thread.tip-tangent …) – protokol ho použije místo feature.warning
     notes.push(profileNote(f, sketches, false)); // vada profilu skici (křížení, mezera, překryv…) – profile-check.ts
-    if (notes.some(Boolean)) warning = [warning, ...notes].filter(Boolean).join(" ");
+    if (notes.some(Boolean)) warning = [f.type === "combine" ? "" : warning, ...notes].filter(Boolean).join(" ");
     const levels: Pick<FeatureStatus, "effect" | "body"> = { body: { ...comp, valid: changing && sig && sig.faces <= FEATURE_CHECK_FACES ? valid : null, ...(changing && sig && sig.faces <= FEATURE_CHECK_FACES ? {} : { why: changing ? ("feature-faces" as const) : ("feature-none" as const) }) } };
     // QA3-U17: plášť / plochy → objemové těleso (Uzavřít do tělesa): „objem“ pláště není objem tělesa – účinek = nové těleso
     const becameSolid = !!body && compBefore?.solids === 0 && comp.solids > 0;
@@ -1102,6 +1181,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       for (let i = 0; i < cp.n; i++) features[i] = cp.features[i];
       Object.assign(resolved.planes, cp.resolved.planes);
       Object.assign(resolved.datums, cp.resolved.datums);
+      if (cp.resolved.sketches) resolved.sketches = { ...cp.resolved.sketches };
     }
     // řetěz, na který se navázalo, se nahradí; jinak se uvolní nejdéle nepoužitý
     if (best) {
@@ -1135,7 +1215,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       tools: [...tools].map(([k, v]) => [k, { tool: v.tool.clone() as Shape, mode: v.mode }]),
       status: status.map((x) => ({ ...x })),
       features: features.slice(0, n),
-      resolved: { planes: { ...resolved.planes }, datums: { ...resolved.datums } },
+      resolved: { planes: { ...resolved.planes }, datums: { ...resolved.datums }, ...(resolved.sketches ? { sketches: { ...resolved.sketches } } : {}) },
     });
     if (mine.points.length > CHECKPOINT_MAX) {
       // vyřadit nejlevnější stav (jeho prvek se příště přepočítá nejrychleji); poslední stav zůstává
@@ -1161,6 +1241,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
   };
 
   for (let i = start; i < doc.features.length && i <= untilIndex; i++) {
+    await breatheAt(wasmMB() * 1048576); // mezi prvky: díl s desítkami řezů jinak nechá v haldě stovky MB mrtvých tvarů
     const { feature: f, warnings: pickWarn, error: pickErr } = picksFor(doc.features[i]);
     if (f.suppressed) {
       status.push({ id: f.id, ok: true, suppressed: true }); // nestaví se: stav „potlačen“ (ℹ), ne ✓ (feature-levels.ts)
@@ -1209,15 +1290,24 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       switch (f.type) {
         case "sketch": {
           const pd = f.planeDef ?? legacyDatumDef(f, doc.features, i);
+          /** entity navázané na hrany modelu před skicou (NA28-01) */
+          const follow = (s: SketchF): SketchF => {
+            const got = relinkSketch(s, (l, pl) => linkedEdge(rctx(ctxOf()), l, pl));
+            for (const w of got.warnings) pickWarn.push(w);
+            if (!got.changed) return s;
+            (resolved.sketches ??= {})[s.id] = { entities: got.sketch.entities, constraints: got.sketch.constraints };
+            features[i] = got.sketch;
+            return got.sketch;
+          };
           if (!pd) {
-            sketches.set(f.id, f);
+            sketches.set(f.id, follow(f));
             break;
           }
           try {
             const plane = planeDefToSketchPlane(rctx(ctxOf()), pd, f.planeDef ? planeDefLabel(pd) : f.plane.kind === "custom" ? f.plane.label : undefined);
             const sk: SketchF = { ...f, plane };
-            sketches.set(f.id, sk);
             features[i] = sk;
+            sketches.set(f.id, follow(sk));
             resolved.planes[f.id] = plane;
           } catch (e) {
             sketches.set(f.id, f); // rovinu nelze vyřešit – použije se poslední známá
@@ -1321,7 +1411,16 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
           // ponechaný nástroj: operace pracuje s jeho nezávislou kopií, aby výsledek s nástrojem nesdílel plochy
           const toolShape = f.keepTool ? deepCopy(others.get(toolName)!) : others.get(toolName)!;
           const target = body!;
-          next = f.op === "cut" ? target.cut(toolShape) : f.op === "intersect" ? target.intersect(toolShape) : target.fuse(toolShape);
+          if (f.op === "cut" && f.clearance) next = target.cut(grownTool(toolShape, f.clearance));
+          else next = f.op === "cut" ? target.cut(toolShape) : f.op === "intersect" ? target.intersect(toolShape) : target.fuse(toolShape);
+          {
+            // TV27-04: tělesa, která se neprotínají – důvod místo obecného „prvek těleso nezměnil“ (w27tvary/combine-tool.ts)
+            const [v0, v1] = [r.measureVolume(target), next ? r.measureVolume(next) : 0];
+            const missed = f.op === "cut" ? Math.abs(v0 - v1) <= 1e-9 * Math.max(1, v0) : f.op === "intersect" ? !(v1 > 1e-6) : solidsOf(next).length > solidsOf(target).length;
+            const why = missed ? missText(target, toolShape, f.op, targetName, toolName) : null;
+            if (why && f.op === "intersect") throw new Error(why);
+            if (why) noteFeatureWarning(why);
+          }
           if (!f.keepTool) others.delete(toolName);
           break;
         }
@@ -1421,7 +1520,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
                 const before = r.measureVolume(body.clone().intersect(t.tool.clone()) as Shape);
                 const after = r.measureVolume(next.clone().intersect(t.tool.clone()) as Shape);
                 if (after - before > Math.max(0.5, 0.01 * r.measureVolume(t.tool))) filled.push(ff.name);
-              } catch {
+              } catch (bug0) {
+                noteBug(bug0, "build.buildShape");
                 /* průnik nešel spočítat – bez hlášky */
               }
             }
@@ -1437,7 +1537,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
             if (name === activeName) throw new Error(tr("Aktivní těleso vrací prvek výsledkem stavby."));
             others.set(name, shape); // svarový kov (weld-kernel.ts): nové těleso / úprava dalšího tělesa
           };
-          const out = await def.build(f.data ?? {}, { body, sketches, doc, index: i, featureId: f.id, tools, bodies: new Map<string, Shape>([...(body ? [[activeName, body] as [string, Shape]] : []), ...others]), activeBody: activeName, resolvePlane: (pd) => resolvePlaneDef(rctx(ctxOf()), pd), resolvePoint: (ref) => pointOf(rctx(ctxOf()), ref, tr("bod prvku")), resolveDirection: (dd, base) => resolveDirection(rctx(ctxOf()), dd, base ?? { normal: [0, 0, 1] }), resolveAxis: (ad, sid) => resolveAxis(rctx(ctxOf()), ad, sid ? (sketches.get(sid) ?? null) : null), putBody });
+          const dropBody = (name: string) => void others.delete(name);
+          const out = await def.build(f.data ?? {}, { body, sketches, doc, index: i, featureId: f.id, tools, bodies: new Map<string, Shape>([...(body ? [[activeName, body] as [string, Shape]] : []), ...others]), activeBody: activeName, resolvePlane: (pd) => resolvePlaneDef(rctx(ctxOf()), pd), resolvePoint: (ref) => pointOf(rctx(ctxOf()), ref, tr("bod prvku")), resolveDirection: (dd, base) => resolveDirection(rctx(ctxOf()), dd, base ?? { normal: [0, 0, 1] }), resolveAxis: (ad, sid) => resolveAxis(rctx(ctxOf()), ad, sid ? (sketches.get(sid) ?? null) : null), putBody, dropBody });
           if (out !== null && out !== undefined) next = out; // null = prvek bez geometrie (těleso zůstává)
           break;
         }
@@ -1449,6 +1550,9 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
           tools.set(f.id, { tool: tool.clone(), mode });
           next = applyMode(body, tool, mode);
           if (f.type === "hole" && body && !f.bothWays) {
+            // bod uvnitř materiálu: nástup odebere i kus nad bodem (dutina, nebo otvor až k povrchu) – nikdy tiše
+            const over = holeStartInside(f, ctxOf(), body);
+            if (over) noteFeatureWarning(over, "hole.start-inside");
             // Krátký nástup nad zadaným bodem nesmí být jediné, co díra odebrala: bod na spodní ploše s vrtáním ven z tělesa
             // by jinak tiše vyřízl mělkou kapsu. Je-li úbytek jen v rozsahu nástupu, ověří se díra přesně od bodu.
             const h = holeHead(f);
@@ -1459,7 +1563,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
               try {
                 const strict = applyMode(body, holeTools(f, ctxOf(), true), mode);
                 if (Math.abs(r.measureVolume(strict) - v0) <= 1e-9 * Math.max(1, Math.abs(v0))) next = strict; // ve směru vrtání není materiál → ⚠ „těleso nezměnil“
-              } catch {
+              } catch (bug0) {
+                noteBug(bug0, "build.buildShape.2");
                 /* kontrolu nelze provést – platí výsledek s nástupem */
               }
             }
@@ -1553,7 +1658,7 @@ export function humanError(e: unknown): string {
 type DocResult = BuildResult & { body: Shape | null };
 /** poslední výsledek `buildDoc` – tentýž dokument podruhé (ověřovací stavba konzole a hned nato stavba aplikace, opakovaný „stav“) se nepočítá znovu */
 let lastDocResult: { key: string; res: DocResult } | null = null;
-const copyMeshData = (m: MeshData): MeshData => ({ vertices: m.vertices.slice(), normals: m.normals.slice(), triangles: m.triangles.slice(), faceGroups: m.faceGroups.slice(), lines: m.lines.slice(), edgeGroups: m.edgeGroups.slice() });
+const copyMeshData = (m: MeshData): MeshData => ({ vertices: m.vertices.slice(), normals: m.normals.slice(), triangles: m.triangles.slice(), faceGroups: m.faceGroups.slice(), lines: m.lines.slice(), edgeGroups: m.edgeGroups.slice(), ...(m.open ? { open: true } : {}) });
 /** kopie výsledku: pole sítě se do UI předávají přenosem (původní pole tím zanikají) a těleso si jádro po další stavbě uvolní */
 const copyDocResult = (x: DocResult): DocResult => ({ ...x, mesh: x.mesh ? copyMeshData(x.mesh) : null, vertices: x.vertices?.slice(), status: x.status.map((s) => ({ ...s })), body: x.body ? (x.body.clone() as Shape) : null });
 
@@ -1584,7 +1689,9 @@ export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgre
   if (sr.metrics?.valid === false) flagInvalidBody(doc.features, status, cachedSteps(doc));
   // úroveň „konečné těleso“: prvky, po kterých se platnost nekontrolovala, dostanou výsledek závěrečné kontroly (nebo důvod, proč není)
   const settled = sr.metrics ? settleBodyChecks(status, { valid: sr.metrics.valid, faces: sr.metrics.faces, approx: sr.metrics.approx }, invalidLeadText()) : status;
-  const res: DocResult = { ...sr, status: settled, resolved, bodies: bodyInfos(bodies, bodies.length === 1 ? sr.metrics?.volume : undefined) };
+  // KT28-16: tělesa zaříznutá do sebe uvnitř jednoho dílu (lehká komponenta velké sestavy se nekontroluje – hlásí se v jejím dílu)
+  const checked = opts.light ? settled : flagSplinters(body, solidsOf, doc.features, flagBodyOverlaps(bodies, doc.features, settled));
+  const res: DocResult = { ...sr, status: checked, resolved, bodies: bodyInfos(bodies, bodies.length === 1 ? sr.metrics?.volume : undefined) };
   if (!missingBlobs(doc).length) {
     const cached = copyDocResult(res);
     lastDocResult?.res.body?.delete();
@@ -1603,8 +1710,9 @@ export function bodyInfos(bodies: NamedBody[], knownVolume?: number): BodyInfo[]
     let volume = knownVolume ?? 0;
     if (knownVolume === undefined)
       try {
-        volume = r.measureVolume(b.shape);
-      } catch {
+        volume = volumeOf(b.shape);
+      } catch (bug0) {
+        noteBug(bug0, "build.bodyInfos");
         /* otevřené těleso */
       }
     const info: BodyInfo = { name: b.name, active: i === 0, faceStart: fs, faceCount, edgeStart: es, edgeCount, volume };
@@ -1675,6 +1783,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   let volume = 0;
   let area = 0;
   let volumeFailed = false;
+  let inertia: UnitInertia | undefined;
   let bb: [Vec3, Vec3];
   if (big) {
     const mm = meshMetrics(m.vertices, m.triangles);
@@ -1683,8 +1792,11 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
     bb = mm.bbox;
   } else {
     try {
-      volume = r.measureVolume(body);
-      area = r.measureArea(body);
+      const fine = splineMass(body); // plochy z hladkých křivek jádro integruje nepřesně (MO28-15)
+      const vp = fine ? null : r.measureShapeVolumeProperties(body);
+      volume = fine?.volume ?? vp!.volume;
+      inertia = fine?.inertia ?? kernelInertia(vp!.wrapped);
+      area = fine?.area ?? r.measureArea(body);
     } catch {
       volumeFailed = true; // otevřené těleso – objem 0 se v protokolu ohlásí (⚠ geom.volume-failed)
     }
@@ -1700,7 +1812,8 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
     solids = comp.solids;
     free = comp.free;
     if (!big && faces.length <= FINAL_CHECK_FACES) valid = isValidShape(body);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "build.shapeResult");
     /* bez kontroly */
   }
   // 22c: objem (a z něj hmotnost) jen z objemových těles – otevřená plocha ani skořepina bez „Uzavřít do tělesa“ objem
@@ -1711,16 +1824,19 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   } else if (free && !big && !volumeFailed)
     try {
       volume = solidsVolume(body);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "build.shapeResult.2");
       /* zůstane objem celého tvaru */
     }
+  if (!solids) inertia = undefined;
+  else if (big || free || !inertia) inertia = meshInertia(m.vertices, m.triangles);
   return {
     status,
     paramErrors,
     body,
     ms: Date.now() - t0,
-    mesh: { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups, lines: m.lines, edgeGroups },
-    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(big ? { approx: true } : {}), ...(volumeFailed ? { volumeFailed: true } : {}) },
+    mesh: { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups, ...withoutSeams(body, m.lines, edgeGroups), ...(solids === 0 || free ? { open: true } : {}) },
+    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(big ? { approx: true } : {}), ...(volumeFailed ? { volumeFailed: true } : {}), ...(inertia ? { inertia } : {}) },
     vertices: safeVertices(body),
   };
 }

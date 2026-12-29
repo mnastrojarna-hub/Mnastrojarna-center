@@ -9,8 +9,11 @@ import { useEffect } from "react";
 import { cad } from "@/cad/client";
 import { sheetLayout } from "@/cad/w25shdx17/sheet-layout";
 import { getExt, type ExtParam } from "@/cad/ext/registry";
+import { develop } from "@/cad/w27rozvin/develop";
+import { reportText } from "@/cad/w27rozvin/report";
+import { resolveShape, shapesOf, sketchOf } from "@/cad/w27rozvin/source";
 import { flangeFieldState } from "@/cad/ext/sheetmetal";
-import { bendTable, flangeNumber, flatToDxf, flatToSvg, sheetParamsAt, type EdgeGeom } from "@/cad/ext/sheetmetal-flat";
+import { baseFeatureIndex, bendTable, flangeNumber, flatToDxf, flatToSvg, sheetParamsAt, type EdgeGeom } from "@/cad/ext/sheetmetal-flat";
 import type { CadDoc, Vec3 } from "@/cad/types";
 import { Num, Seg } from "../props";
 import { registerIcon } from "./icons";
@@ -125,7 +128,16 @@ async function layoutFromDoc(doc: CadDoc) {
 
 const safe = (s: string) => (s || "rozvin").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_").slice(0, 60);
 
+/** stáčené tvary bez plechu z ohybů (vlna 27): tlačítka Rozvin → DXF / SVG a tabulka jdou týmž příkazem jako konzole */
+async function shapesOnly(api: ExtActionApi, line: string): Promise<boolean> {
+  if (!shapesOf(api.doc).length || baseFeatureIndex(api.doc) >= 0 || !api.runText) return false;
+  const out = (await api.runText(line)).split("\n").filter((l) => /^\s*[✓✗]/.test(l)).map((l) => l.replace(/^\s*[✓✗]\s*(?:L\d+\s*)?/, ""));
+  api.flash(out.join(" "));
+  return true;
+}
+
 async function exportFlat(api: ExtActionApi, kind: "dxf" | "svg") {
+  if (await shapesOnly(api, `rozvin export ${kind}`)) return;
   try {
     const lay = await layoutFromDoc(api.doc);
     if (kind === "dxf") api.download(`${safe(api.doc.name)}_rozvin.dxf`, flatToDxf(lay, api.doc.name), "application/dxf");
@@ -134,7 +146,8 @@ async function exportFlat(api: ExtActionApi, kind: "dxf" | "svg") {
     const h = Math.round((lay.bbox[1][1] - lay.bbox[0][1]) * 10) / 10;
     api.flash(lay.warnings.length ? tr("Rozvin uložen ({0} ohybů). Upozornění: {1}", lay.bends.length, lay.warnings[0]) : lay.forms.length ? tr("Rozvin uložen – {0} ohybů, {1} × {2} mm. Omezení: {3} tvářených prvků je v rozvinu jen jako značky ve vrstvě FORM – jejich tvar ani protažení materiálu rozvin nezahrnuje.", lay.bends.length, w, h, lay.forms.length) : tr("Rozvin uložen – {0} ohybů, {1} × {2} mm.", lay.bends.length, w, h));
   } catch (e) {
-    api.flash((e as Error).message);
+    // zastavený rozvin: okno s důvodem, které zůstane, dokud ho člověk nezavře (soubor nevznikl)
+    api.notice(tr("Rozvin"), (e as Error).message);
     reportGuiError("model.sheetmetal-flat", e);
   }
 }
@@ -144,10 +157,13 @@ registerExtUi("sheet.svg", { action: (api) => exportFlat(api, "svg") });
 registerExtUi("sheet.table", {
   action: async (api) => {
     try {
+      const shapes = shapesOf(api.doc);
+      if (shapes.length && baseFeatureIndex(api.doc) < 0) return api.notice(tr("Údaje pro dílnu"), shapes.map((s) => reportText(develop(resolveShape(s.data ?? {}, sketchOf(api.doc))), s.name).join("\n")).join("\n\n"));
       const lay = await layoutFromDoc(api.doc);
       api.notice(tr("Tabulka ohybů"), bendTable(lay));
     } catch (e) {
-      api.flash((e as Error).message);
+      // zastavený rozvin: okno s důvodem, které zůstane, dokud ho člověk nezavře (soubor nevznikl)
+      api.notice(tr("Rozvin"), (e as Error).message);
       reportGuiError("model.sheetmetal-table", e);
     }
   },

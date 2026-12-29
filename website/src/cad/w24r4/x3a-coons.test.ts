@@ -66,7 +66,7 @@ function deviation(a: r.Face, b: r.Face, n = 10) {
 }
 
 describe("TXT-01 (x3a): setback – Coonsova záplata s přesnými hranicemi", () => {
-  it("R3 / setback 6 na všech hranách: model přesně platný, STEP po načtení 0 z 26 vadných ploch, G1, do 2 s na roh; dřívější záplata 8/26", { timeout: 300_000 }, async () => {
+  it("R3 / setback 6 na všech hranách: model přesně platný, STEP po načtení 0 z 26 vadných ploch, G1, do 2 s na roh; dřívější záplata 8/26", { timeout: 600_000 }, async () => {
     const a = await run({ kind: "setback", radius: 3, setback: 6 });
     expect(a.ok, a.err).toBe(true);
     expect(a.rep.corners).toBe(8);

@@ -18,7 +18,8 @@ import type { OpCtx, RunState } from "./ops/registry";
 import type { RunOrigin } from "./workspace";
 import { codeDef, type Code, type CodeEntryInit } from "./codes";
 import { canon, FEATURE_LABEL } from "../agent";
-import { patternSourcesError } from "../pattern-sources";
+import { patternSourcesError, WHOLE_BODY } from "../pattern-sources";
+import { prepareBodies } from "../w27tvary/engine";
 
 /**
  * záznam s kódem na řádku právě prováděné operace (jako `coded` v ops/util.ts – tady bez cyklického importu); ℹ (neškodná
@@ -92,7 +93,9 @@ export async function flush(ctx: OpCtx): Promise<void> {
 export function startDoc(ctx: OpCtx, d: CadDoc, o: { openNew?: boolean; origin?: RunOrigin } = {}): void {
   const r = runOf(ctx);
   // zakázka (vlna 25 – cad/job.ts) přechází na dokumenty, které běh založí za ní (`zakázka začít` → `nový díl …`)
-  const job = activeJob(r.doc);
+  // vlna 27 (MG27-03): zakázka začatá tímto během má přednost před zakázkou souboru, který běh mezitím otevřel (`zakázka začít`,
+  // `otevřít "podsestava.mcad"`, `nová sestava` – sestava dřív převzala zakázku i deník poslední otevřené podsestavy)
+  const job = r.runJob?.ended ? null : (r.runJob ?? activeJob(r.doc));
   r.doc = job && !d.job ? { ...d, job } : d;
   r.openNew = o.openNew ?? true;
   r.origin = o.origin ?? "new";
@@ -119,7 +122,7 @@ export const docKeyOf = (ctx: OpCtx): string => {
 
 /** odkaz na skicu / prvek: id, název (bez ohledu na velikost písmen) nebo `$last` */
 export function refId(d: CadDoc, v: unknown, what: "sketch" | "feature"): unknown {
-  if (typeof v !== "string" || d.features.some((x) => x.id === v)) return v;
+  if (typeof v !== "string" || v === WHOLE_BODY || d.features.some((x) => x.id === v)) return v;
   if (v === "$last") {
     const hit = what === "sketch" ? lastSketch(d) : lastFeature(d);
     if (!hit) throw new Error(what === "sketch" ? tr("není žádná skica – nejdřív „skica XY: …“") : tr("není žádný prvek, na který by se pole / zrcadlení vztahovalo"));
@@ -180,13 +183,14 @@ export function prepare(ctx: OpCtx, f0: Feature, keepName = false): Feature {
       f.tool = fix(f.tool) ?? "";
     }
   }
+  prepareBodies(f, d); // TV27: Umístit k, Smazat těleso – čísla těles na názvy
   // více těles: „nové“ = nové těleso s dalším volným názvem; „těleso N“ = cílové těleso dalších prvků
   if (f.body === "$new") f.body = hasSolid(d) ? nextBodyName(bodiesAt(d).names) : undefined;
   if (f.body) {
     const bs = bodiesAt(d);
     if (bs.started && !bs.names.includes(f.body) && !isNewBodyMode(f)) throw new Error(tr("těleso „{0}“ v dílu není – tělesa: {1}", f.body, bs.names.join(", ")));
     if (isNewBodyMode(f) && !bs.names.includes(f.body)) r.currentBody = null;
-  } else if (r.currentBody && !NO_BODY_TYPES.has(f.type) && f.type !== "combine" && f.type !== "copyBody") f.body = r.currentBody;
+  } else if (r.currentBody && !NO_BODY_TYPES.has(f.type) && f.type !== "combine" && f.type !== "copyBody" && !(f.type === "ext" && f.ext === "body.place")) f.body = r.currentBody;
   const g = f as Feature & { sketchId?: string; featureId?: string; profileId?: string; mode?: string };
   if (g.sketchId === "$last" || g.profileId === "$last") {
     const sk = lastSketch(d);

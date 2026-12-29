@@ -1,11 +1,12 @@
 /**
  * Vlna 25 kolo 16 (stopa hlas, HL16-4): zámek souboru fronty hlášení pro souběžné procesy nad toutéž výstupní složkou
- * (dva agenti, hák Stop + běh, 16× `mncad report` naráz). Kritická sekce je jen načíst → sloučit → zapsat (milisekundy),
+ * (dva agenti, hák Stop + běh, 16× `mcad report` naráz). Kritická sekce je jen načíst → sloučit → zapsat (milisekundy),
  * proto stačí synchronní zámek `<soubor>.lock` (O_EXCL) s krátkým čekáním; zámek mrtvého procesu nebo starší než 10 s
  * se uvolní. Když zámek nejde získat ani po čekání, zapíše se i tak (sloučení zabrání ztrátě aspoň u pozdějšího zápisu)
  * – práce agenta se kvůli hlášení nikdy nezastaví.
  */
 import fs from "node:fs";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const sleep = (ms: number) => {
   try {
@@ -30,7 +31,8 @@ function stale(lock: string, maxAgeMs: number): boolean {
       }
     }
     return Date.now() - fs.statSync(lock).mtimeMs > maxAgeMs;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "file-lock.stale");
     return false;
   }
 }
@@ -56,7 +58,8 @@ export function withFileLock<T>(file: string, fn: () => T, o: { timeoutMs?: numb
       if (stale(lock, o.staleMs ?? 10_000)) {
         try {
           fs.rmSync(lock, { force: true });
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "file-lock.withFileLock");
           /* jiný proces ho právě uvolnil */
         }
         continue;
@@ -71,7 +74,8 @@ export function withFileLock<T>(file: string, fn: () => T, o: { timeoutMs?: numb
     if (held)
       try {
         fs.rmSync(lock, { force: true });
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "file-lock.withFileLock.2");
         /* nic */
       }
   }

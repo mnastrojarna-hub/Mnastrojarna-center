@@ -30,7 +30,7 @@ export function messageInvariant(msg: string, j: string, files: readonly Pick<Ou
     if (/^Výstupy: žádné/.test(head) && files.length) bad.push(`Výstupy: žádné, ale zapsáno ${files.length} souborů`);
     for (const x of files) if (!rows.some((r) => r.includes(x.name))) bad.push(`zapsaný soubor ${x.name} ve Výstupech chybí`);
     for (const r of rows) {
-      const p = / – (\S+\.(?:step|stp|pdf|mncad|dxf|svg|stl|dwg))\b/i.exec(r)?.[1];
+      const p = / – (\S+\.(?:step|stp|pdf|mcad|dxf|svg|stl|dwg))\b/i.exec(r)?.[1];
       if (p && !files.some((x) => p.endsWith(x.name))) bad.push(`Výstupy uvádějí ${p}, který běh nezapsal`);
     }
     if (stav === "BLOKOVÁNO" && files.length && !/pracovní, nepředávat/.test(head)) bad.push("BLOKOVÁNO s výstupy bez označení pracovní");

@@ -8,7 +8,7 @@
  *
  * `flushPending()` zapíše všechno rozepsané SYNCHRONNĚ (`flushSync` – stav aplikace i `histRef` jsou hned aktuální) – volá
  * se PŘED: přepnutím záložky, otevřením jiného dokumentu nebo výkresu, zavřením panelu / záložky / karty prohlížeče,
- * uložením, exportem, sdílením, zpět / znovu a před každým voláním `window.mncad` (cad-app.tsx). Zápis jde vždy do
+ * uložením, exportem, sdílením, zpět / znovu a před každým voláním `window.mcad` (cad-app.tsx). Zápis jde vždy do
  * dokumentu, ke kterému změna patří: když se aktuální dokument mezitím změnil (`owner` ≠ `currentDocKey()`), změna se do
  * jiného dokumentu NEZAPÍŠE – zapisovač dostane `wrongDoc = true` a rozhodne sám (výkres zapíše do záložky svého
  * dokumentu, pole hodnotu zahodí a ohlásí).
@@ -18,6 +18,7 @@
  * nezapíše (ani pozdějším časovačem).
  */
 import { flushSync } from "react-dom";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 /**
  * zapisovač rozepsané změny; `wrongDoc` = aktuální dokument není ten, do kterého změna patří; `discard` = změnu zahodit
@@ -31,7 +32,7 @@ type Flusher = { owner: string | null; flush: FlushFn; kind: FlushKind };
 const flushers = new Map<number, Flusher>();
 let seq = 0;
 let docKeyNow: () => string = () => "";
-/** poslední provedená bariéra (diagnostika, e2e: `window.mncad.pending()`) */
+/** poslední provedená bariéra (diagnostika, e2e: `window.mcad.pending()`) */
 let last: { reason: string; flushed: number; at: number } | null = null;
 let sync: (fn: () => void) => void = (fn) => flushSync(fn);
 
@@ -65,7 +66,8 @@ export function discardPending(kind: FlushKind = "field", reason = "discard"): n
     try {
       f.flush({ wrongDoc: false, reason, discard: true });
       n++;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "flush-barrier.discardPending");
       /* zapisovač nesmí zastavit ostatní */
     }
   }
@@ -91,7 +93,8 @@ export function flushPending(reason = ""): number {
       try {
         f.flush({ wrongDoc: !!(f.owner && key && f.owner !== key), reason });
         n++;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "flush-barrier.run");
         /* jeden zapisovač nesmí zastavit ostatní */
       }
     }

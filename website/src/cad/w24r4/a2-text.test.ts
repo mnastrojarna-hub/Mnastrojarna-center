@@ -39,7 +39,16 @@ describe("ZO-015/018/019: zobraz pravoúhlá | perspektiva | pozadí | myš", ()
     expect(api("zobraz přizpůsobit")).toEqual({ kind: "fit" });
   });
   it("neznámá volba = chyba s výčtem voleb (nic se tiše neuhádne)", () => {
-    expect(() => api("zobraz pozadí zelené")).toThrow(/modré \| světlé \| grafit \| bílé/);
+    // vlna 27: odlehčené zobrazení velké sestavy
+    const light = (l: string) => (api(l) as unknown as { cmd: unknown }).cmd;
+    expect(light("zobraz odlehčit")).toEqual({ what: "status" });
+    expect(light("zobraz odlehčit pohyb")).toEqual({ what: "motion", on: true });
+    expect(light("view lighten fasteners off")).toEqual({ what: "std", on: false });
+    expect(light('zobraz odlehčit jen "Rám A"')).toEqual({ what: "focus", name: "Rám A" });
+    expect(light("ansicht entlasten nur #2")).toEqual({ what: "focus", name: "#2" });
+    expect(light("zobraz odlehčit vyp")).toEqual({ what: "off" });
+    expect(() => api("zobraz odlehčit rychle")).toThrow(/pohyb \[vyp\]/);
+    expect(() => api("zobraz pozadí zelené")).toThrow(/motiv \| modré \| světlé \| grafit \| bílé/);
     expect(() => api("zobraz pozadí")).toThrow(/chybí volba/);
     expect(() => api("zobraz myš blender")).toThrow(/zw3d .* solidworks .* touchpad/);
   });

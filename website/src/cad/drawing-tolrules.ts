@@ -2,7 +2,7 @@
  * Vlna 24, kolo 3 – pravidla tolerancí výkresu pro agenty (R9, R10, R11) nad listem dílu. Čisté funkce bez jádra; volají je
  * všechna místa, kudy jde list agenta: vyhodnocení listu na konci běhu (engine/sheet-eval.ts), `výkres stav` a `výkres
  * kontrola kót` (drawing-agent.ts) a brána exportu `renderSheet(..., { agent })` (drawing-export.ts – `výkres export`, CLI
- * `--formats`, HTTP, `window.mncad.exportDrawing`). Člověk v GUI dostane stejná hlášení jako ⚠ (nástroj mu nic nezakazuje).
+ * `--formats`, HTTP, `window.mcad.exportDrawing`). Člověk v GUI dostane stejná hlášení jako ⚠ (nástroj mu nic nezakazuje).
  *
  *  - **R9a** hlavička: obecné tolerance délek a úhlů (ISO 2768-1 / tabulka / DIN 7168 …), obecné geometrické tolerance
  *    (ISO 2768-2 H/K/L, volba ISO 22081), obecná drsnost (razítko kreslí „Ra … (√)“), hrany ISO 13715. Chybí u agenta →
@@ -17,6 +17,7 @@
  *    s nejbližším přednostním uložením ISO 286.
  *  - **R11** označení závitu na listu bez toleranční třídy ISO 965 → `drawing.thread-class-missing` (agent ✗, člověk ⚠).
  */
+import { whyText } from "./w26vykres/tol-why";
 import { dimAffixes, dimTolDeviations, dimTolImplausible, dimTolOf, parseDimTol, type DimTol } from "./dim-tol";
 import { fitDeviations, itValue, parseFit, FIT_MAX_SIZE } from "./drawing-fits";
 import { annLabel, dimAnchorDir, dimValue, shortId } from "./drawing-marks";
@@ -30,6 +31,7 @@ import { CodedError } from "./engine/codes";
 import { keyForShaft } from "./library/tables";
 import { hasQMark } from "./dim-source";
 import type { CadDoc, DrawingAnnotation, DrawingDoc } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /* ───────────────────────── zadání tolerance příkazem (C8) ───────────────────────── */
 
@@ -144,7 +146,9 @@ const TITLE_CMD: Record<TitleTolKey, string> = { lin: "výkres nepředepsané IS
 
 /** přednostní uložení ISO 286 (R10): díry a hřídele */
 export const PREFERRED_HOLE = ["H7", "H8", "H11", "G7", "F8", "D10", "K7", "N7", "P7"];
-export const PREFERRED_SHAFT = ["f7", "g6", "h6", "h7", "h9", "h11", "k6", "n6", "p6", "s6"];
+// Q26-14c: m6 je pole předepsané výrobkovou normou kolíků (ISO 2338, ISO 8734) a uložení H7/m6 je běžná dílenská praxe –
+// kolík s m6 nesmí dostat ⚠ „nepřednostní“ (v přísném režimu STOP) a číselné úchylky m6 se nesmějí „opravovat“ na k6 / n6
+export const PREFERRED_SHAFT = ["f7", "g6", "h6", "h7", "h9", "h11", "k6", "m6", "n6", "p6", "s6"];
 /** přednostní pole drážek pro pero (šířka drážky – ISO 286 / DIN 6885) */
 export const PREFERRED_KEYWAY = ["P9", "N9", "JS9", "D10"];
 
@@ -258,6 +262,9 @@ export function tolRuleIssues(
     if (!cs.length) return null;
     return cs.every((c) => c.ext) ? "shaft" : cs.every((c) => !c.ext) ? "hole" : null;
   };
+  // MO28: popis „Ø80“ s odkazem nese i vnější průměr (krk mezi dvěma přírubami) a roztečnou kružnici – strana z tělesa;
+  // díra jen tam, kde těleso válce nezná (dřív natvrdo díra a správné h6 / k6 na hřídeli zastavilo export listu)
+  const calloutSide = (nominal: number): "hole" | "shaft" | null => (res.brep?.cyls?.length ? sideOf(nominal) : "hole");
   // R10 – číselná tolerance na lícovaném průměru
   const keyItems = keywayFunctional(doc, res);
   for (const { a, i } of dims) {
@@ -316,7 +323,7 @@ export function tolRuleIssues(
     const m = /^(?:\d+×\s*)?Ø\s*(\d+(?:[.,]\d+)?)/.exec(a.lines[0] ?? "");
     const t = m ? parseDimTol(a.tol) : null;
     if (!m || !t || t.kind !== "fit") return;
-    fitCheck(`${a.lines[0]} ${a.tol}`, a.id, t.code, Number(m[1].replace(",", ".")), "hole", i);
+    fitCheck(`${a.lines[0]} ${a.tol}`, a.id, t.code, Number(m[1].replace(",", ".")), calloutSide(Number(m[1].replace(",", "."))), i);
   });
 
   // R10 i u popisu díry („Ø10 skrz“ s tolerancí popisu)
@@ -329,10 +336,19 @@ export function tolRuleIssues(
     const nominal = Number(m[1].replace(",", "."));
     const dev = dimTolDeviations(t, nominal);
     if (!dev || !fitQuality(nominal, dev)) return;
-    const best = nearestPreferredFit(nominal, dev, "hole");
+    const best = nearestPreferredFit(nominal, dev, calloutSide(nominal) ?? "hole");
     if (!best) return;
     out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší {2} ({3}/{4}): výkres tolerance {0} {2}", shortId(i, anns), `${a.lines[0]} ${a.tol}`, best.code, sgn(best.upper), sgn(best.lower)), data: data({ ann: a.id, nominal, suggest: best.code }) });
   });
+
+  // N22-06 (vlna 26): doložená výjimka u kóty – ⚠ číselné / nepřednostní tolerance se změní v ℹ s důvodem (záměna díra / hřídel ✗ platí dál)
+  for (const r of out) {
+    if (r.code !== "drawing.fit-nonstandard" || r.level !== "warn") continue;
+    const a = anns.find((x) => x.id === (r.data as { ann?: string } | undefined)?.ann);
+    if (!a?.tolWhy) continue;
+    r.level = "note";
+    r.text = `${shortId(anns.indexOf(a), anns)} ${a.type === "dim" ? annLabel(views, a) : a.type === "callout" ? `${a.lines[0]} ${a.tol ?? ""}` : ""}: ${whyText(a.tolWhy)}`;
+  }
 
   // R11 – závit bez toleranční třídy (kóty se závitem, popisy, texty listu)
   const noClass: string[] = [];
@@ -451,10 +467,13 @@ function posFramedAnns(views: DrawingResult["views"], anns: readonly DrawingAnno
       let p: [number, number];
       try {
         p = dimAnchorDir(views, a).p;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "drawing-tolrules.posFramedAnns");
         continue;
       }
-      const d = Math.hypot(p[0] - L[0], p[1] - L[1]);
+      let d = Math.hypot(p[0] - L[0], p[1] - L[1]);
+      // výkresy uložené před MO28 mají konec odkazu až 10 mm za policí popisu (dřívější odhad její délky)
+      if (d >= 2 && a.type === "callout" && Math.abs(p[1] - L[1]) < 0.5 && d < 0.6 * 3.5 * Math.max(0, ...a.lines.map((l) => l.length))) d = 1.99;
       if (d < 2 && (!best || d < best.d)) best = { id: a.id, d };
     }
     if (best) ids.add(best.id);

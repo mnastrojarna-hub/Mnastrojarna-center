@@ -19,7 +19,7 @@
 //   E2E_ONLY=http,cross … jen vybrané části (viz ONLY níže)
 //   (server = next start nad produkčním sestavením; potřebuje příkazy php ≥ 5.6 a openssl; starší skript úložiště bere z gitu
 //   a spustí ho jen na PHP ≥ 7.0; MN_SHARE_PHP=<cesta>/scripts/php-docker.sh = úložiště na PHP 5.6 z Dockeru)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const { spawn, execFileSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -55,7 +55,7 @@ const idOfCode = (code) => {
 };
 /** krátká doména (smyšlená, jen v této zkoušce): přesměruje vše na CAD; s E2E_SHORT ji nese i sestavená aplikace */
 const SHORT = (process.env.E2E_SHORT || '').replace(/\/+$/, '');
-const SHORT_HOST = SHORT ? new URL(SHORT).hostname : 'mncad.cz';
+const SHORT_HOST = SHORT ? new URL(SHORT).hostname : 'mcad.cz';
 /** cizí web (útočník) – stránka s obrázky mířícími na úložiště */
 const EVIL = 'http://evil.test';
 /** překlep: první písmeno, které jde zapsat i v opačné velikosti, v opačné velikosti (výsledek zůstává v abecedě kódu) */
@@ -194,12 +194,11 @@ const ready = async (page) => {
   if (await c.isVisible({ timeout: 1500 }).catch(() => false)) await c.click().catch(() => page.keyboard.press('Escape'));
 };
 const volumeOf = async (page) => {
-  const st = await page.evaluate(() => window.mncad.status());
+  const st = await page.evaluate(() => window.mcad.status());
   return /(?:objem|volume|Volumen) (?:Σ )?([\d\s ,.]+) cm³/.exec(st)?.[1]?.trim() ?? null;
 };
 const loadFlange = async (page) => {
-  await page.getByRole('button', { name: 'Soubor', exact: true }).click();
-  await page.getByRole('button', { name: /Příruba DN50/ }).click();
+  await page.waitForFunction(() => !!window.mcad); await page.evaluate(() => window.mcad.run('ukázka příruba')); // starší ukázka: v nabídce od vlny 27 není
   await page.waitForTimeout(3500);
 };
 const dlgOf = (page) => page.locator('div.fixed.z-\\[70\\]');
@@ -265,7 +264,7 @@ let prod = null;
   // přímo proti sestavené aplikaci (Vercel / next start): přesměrování z next.config.mjs
   for (const [from, to] of [['/s', '/cad?kod=1'], ['/en/s', '/en/cad?kod=1'], ['/de/s', '/de/cad?kod=1']]) {
     const res = await fetch(BASE + from, { redirect: 'manual' });
-    ok([301, 308].includes(res.status) && res.headers.get('location') === to, `next start: ${from} → ${res.status} ${res.headers.get('location')}`);
+    ok([301, 308].includes(res.status) && (res.headers.get('location') || '').replace('/?', '?') === to, `next start: ${from} → ${res.status} ${res.headers.get('location')}`);
   }
 
   // Zkouška odkazů ověřuje načtený model přes jádro. Bez WebGL se při otevírání desítek karet nehromadí kontexty GPU.
@@ -298,9 +297,9 @@ let prod = null;
   if (SHORT) {
     // ── aplikace sestavená s NEXT_PUBLIC_CAD_SHARE_SHORT=<krátká doména>: odkaz míří na krátkou doménu ──
     await loadFlange(p);
-    const a = await p.evaluate(() => window.mncad.share({ days: 1 }));
+    const a = await p.evaluate(() => window.mcad.share({ days: 1 }));
     const bare = a.url.replace(/^https:\/\//, '');
-    ok(new RegExp('^' + SHORT.replace(/[.]/g, '\\.') + '#' + CODE + '$').test(a.url) && a.chars === SHORT.length + 11 && a.code === codeOf(a.url), `window.mncad.share() → ${a.url} (${a.chars} znaků, bez https:// ${bare.length})`);
+    ok(new RegExp('^' + SHORT.replace(/[.]/g, '\\.') + '#' + CODE + '$').test(a.url) && a.chars === SHORT.length + 11 && a.code === codeOf(a.url), `window.mcad.share() → ${a.url} (${a.chars} znaků, bez https:// ${bare.length})`);
     ok(bare.length <= 20, `bez https:// má odkaz ${bare.length} znaků (cíl ≤ 20)`);
     ok(fs.existsSync(path.join(php.data, idOfCode(a.code) + '.bin')), 'obsah je v úložišti hlavního webu pod id odvozeným z kódu');
     await p.getByRole('button', { name: 'Sdílet odkazem', exact: true }).first().click();
@@ -315,7 +314,7 @@ let prod = null;
     watchErrs(r);
     const hops = navHops(r);
     await r.goto(a.url, { waitUntil: 'commit', timeout: 240000 });
-    ok(await sharedOpen(r) && hops.length === 1 && /^https:\/\/www\.mnastrojarna\.cz\/cad\/?$/.test(r.url()) && (await r.evaluate(() => window.mncad.getDocument().name)) === 'Příruba DN50', `příjemce: ${hops.join(' | ')} → ${r.url()} – dokument otevřen`);
+    ok(await sharedOpen(r) && hops.length === 1 && /^https:\/\/www\.mnastrojarna\.cz\/cad\/?$/.test(r.url()) && (await r.evaluate(() => window.mcad.getDocument().name)) === 'Příruba DN50', `příjemce: ${hops.join(' | ')} → ${r.url()} – dokument otevřen`);
     await r.close();
     const t2 = await c2.newPage();
     await t2.goto(SHORT, { waitUntil: 'networkidle', timeout: 240000 });
@@ -363,9 +362,9 @@ let prod = null;
   const vol = await volumeOf(p);
   ok(!!vol, `odesílatel: objem příruby ${vol} cm³`);
   let t0 = Date.now();
-  const api = await p.evaluate(() => window.mncad.share({ days: 1 }));
+  const api = await p.evaluate(() => window.mcad.share({ days: 1 }));
   const tShare = Date.now() - t0;
-  ok(new RegExp('^https://mnastrojarna\\.cz/s#' + CODE + '$').test(api.url), `window.mncad.share() → ${api.url}`);
+  ok(new RegExp('^https://mnastrojarna\\.cz/s#' + CODE + '$').test(api.url), `window.mcad.share() → ${api.url}`);
   ok(api.url.length === 36 && api.chars === 36 && api.url.replace('https://', '').length === 28 && api.url.split('mnastrojarna.cz')[1].length === 13, `délka odkazu ${api.url.length} znaků (bez https:// ${api.url.replace('https://', '').length}, za doménou ${api.url.split('mnastrojarna.cz')[1].length}); vytvoření ${tShare} ms`);
   ok(api.mode === 'self' && api.code === codeOf(api.url) && api.message.split('\n').includes(api.url), 'výsledek: mode "self", code = část za #, zpráva nese odkaz na vlastním řádku');
   const typo = mistype(api.code);
@@ -392,7 +391,7 @@ let prod = null;
   // ── příjemce: https://mnastrojarna.cz/s#KÓD → www → /s → /cad/ ──
   if (want('recipient')) {
   // heslo
-  const apiPw = await p.evaluate(() => window.mncad.share({ days: 1, password: 'tajne' }));
+  const apiPw = await p.evaluate(() => window.mcad.share({ days: 1, password: 'tajne' }));
   ok(apiPw.url.length === 36 && apiPw.code !== api.code, `odkaz s heslem stejně krátký (${apiPw.url.length} znaků)`);
   const ctx2 = await newCtx();
   const r = await ctx2.newPage();
@@ -438,7 +437,7 @@ let prod = null;
     const h = navHops(q);
     await q.goto(url, { waitUntil: 'commit', timeout: 240000 });
     const o = await sharedOpen(q);
-    const name = o ? await q.evaluate(() => window.mncad.getDocument().name) : '';
+    const name = o ? await q.evaluate(() => window.mcad.getDocument().name) : '';
     ok(o && name === 'Příruba DN50' && h.length === want && !q.url().includes('#') && !q.url().includes('kod='), `${what}: ${h.length} přesměrování, otevřeno „${name}“`);
     await q.close();
   }
@@ -520,7 +519,7 @@ let prod = null;
     await f.waitFor({ timeout: 60000 });
     await f.fill(text);
     await f.press('Enter');
-    ok(await sharedOpen(q) && (await q.evaluate(() => window.mncad.getDocument().name)) === 'Příruba DN50', `pole přijme: ${what}`);
+    ok(await sharedOpen(q) && (await q.evaluate(() => window.mcad.getDocument().name)) === 'Příruba DN50', `pole přijme: ${what}`);
     await q.close();
   }
   }
@@ -562,7 +561,7 @@ let prod = null;
   watchErrs(w);
   await w.goto(WWW + '/cad/', { waitUntil: 'networkidle', timeout: 240000 });
   await ready(w);
-  await w.evaluate(() => window.mncad.run('nový díl Rozdělaná práce\nskica XY: obdélník 30 20\nvysunout 5'));
+  await w.evaluate(() => window.mcad.run('nový díl Rozdělaná práce\nskica XY: obdélník 30 20\nvysunout 5'));
   await w.waitForTimeout(1500);
   await w.goto(APEX + '/s', { waitUntil: 'networkidle', timeout: 240000 });
   ok(await w.getByLabel('Kód sdíleného dokumentu').waitFor({ timeout: 60000 }).then(() => true, () => false) && !(await w.getByText('Pokračovat v práci').isVisible().catch(() => false)), 'karta, kde se už v CADu pracovalo: …/s zobrazí dialog pro kód (úvodní obrazovka se neukazuje)');
@@ -576,7 +575,7 @@ let prod = null;
   ok(await wf.waitFor({ timeout: 10000 }).then(() => true, () => false), 'nabídka Soubor → „Otevřít sdílený dokument…“ otevře dialog pro kód');
   await wf.fill(api.code);
   await wf.press('Enter');
-  ok(await sharedOpen(w) && (await w.evaluate(() => window.mncad.getDocument().name)) === 'Příruba DN50', 'kód zadaný z nabídky Soubor dokument otevře');
+  ok(await sharedOpen(w) && (await w.evaluate(() => window.mcad.getDocument().name)) === 'Příruba DN50', 'kód zadaný z nabídky Soubor dokument otevře');
   await w.close();
   await ctx4.close();
   // V nové relaci nejdřív vypneme úvodní obrazovku a v další kartě ověříme uloženou volbu.
@@ -646,10 +645,10 @@ let prod = null;
   const hz = await ctxH.newPage();
   await hz.goto('http://www.mnastrojarna.cz/cad/', { waitUntil: 'networkidle', timeout: 240000 });
   await ready(hz);
-  await hz.evaluate(() => window.mncad.run('nový díl Na http\nskica XY: obdélník 30 20\nvysunout 5'));
-  await hz.waitForFunction(() => window.mncad.getDocument().features.length === 2, null, { timeout: 60000 }).catch(() => {});
+  await hz.evaluate(() => window.mcad.run('nový díl Na http\nskica XY: obdélník 30 20\nvysunout 5'));
+  await hz.waitForFunction(() => window.mcad.getDocument().features.length === 2, null, { timeout: 60000 }).catch(() => {});
   await hz.waitForTimeout(800);
-  const insecure = await hz.evaluate(async () => ({ secure: isSecureContext, href: location.href, err: await window.mncad.share({ days: 1 }).then(() => '', (e) => String(e.message || e)) }));
+  const insecure = await hz.evaluate(async () => ({ secure: isSecureContext, href: location.href, err: await window.mcad.share({ days: 1 }).then(() => '', (e) => String(e.message || e)) }));
   ok(insecure.secure === false && insecure.href.startsWith('http://') && /zabezpečené připojení.*https:\/\//.test(insecure.err) && !/undefined|importKey/.test(insecure.err), `CAD na http://: sdílení → „${insecure.err.slice(0, 70)}…“`);
   // kód zadaný na http stránce (dopsaný za adresu): stránka přejde na https a otevře
   await hz.evaluate((c) => { location.hash = '#' + c; }, api.code);
@@ -690,12 +689,12 @@ let prod = null;
   if (want('en')) {
   const e = await ctx.newPage();
   await e.goto(WWW + '/en/cad/', { waitUntil: 'networkidle', timeout: 240000 });
-  await e.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+  await e.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
   const c1 = e.getByText(/Continue working|Pokračovat v práci/);
   if (await c1.isVisible({ timeout: 6000 }).catch(() => false)) await c1.click();
   await coreReady(e);
-  await e.evaluate(() => window.mncad.run('nový díl Plate\nskica XY: obdélník 80 50\nvysunout 12'));
-  const apiEn = await e.evaluate(() => window.mncad.share({ days: 1 }));
+  await e.evaluate(() => window.mcad.run('nový díl Plate\nskica XY: obdélník 80 50\nvysunout 12'));
+  const apiEn = await e.evaluate(() => window.mcad.share({ days: 1 }));
   ok(new RegExp('^https://mnastrojarna\\.cz/en/s#' + CODE + '$').test(apiEn.url) && apiEn.url.length === 39, `EN: ${apiEn.url} (${apiEn.url.length} znaků)`);
   await e.close();
   const er = await ctx3.newPage();
@@ -703,7 +702,7 @@ let prod = null;
   await er.goto(apiEn.url, { waitUntil: 'commit', timeout: 240000 });
   const eo = await sharedOpen(er);
   ok(eo && eh.length === 2 && eh[1] === `301 ${WWW}/en/s → /en/cad/?kod=1` && /\/en\/cad\/?$/.test(er.url()), `EN: ${eh.join('  |  ')} → ${er.url()}`);
-  ok(/Shared document/.test(await sharedBanner(er).innerText().catch(() => '')) && (await er.evaluate(() => window.mncad.getDocument().name)) === 'Plate', 'EN: příjemci se otevře anglické rozhraní se sdíleným dílem');
+  ok(/Shared document/.test(await sharedBanner(er).innerText().catch(() => '')) && (await er.evaluate(() => window.mcad.getDocument().name)) === 'Plate', 'EN: příjemci se otevře anglické rozhraní se sdíleným dílem');
   await er.close();
   }
 
@@ -716,7 +715,7 @@ let prod = null;
   const o1 = await ctx3.newPage();
   await o1.goto(oldUrl, { waitUntil: 'commit', timeout: 240000 });
   const oo = await sharedOpen(o1);
-  ok(oo && /^[0-9A-Za-z]{10}$/.test(up.id) && (await o1.evaluate(() => window.mncad.getDocument().name)) === 'Příruba DN50' && !o1.url().includes('#'), `starší odkaz ${oldUrl.slice(0, 48)}… (${oldUrl.length} znaků) se otevře dál`);
+  ok(oo && /^[0-9A-Za-z]{10}$/.test(up.id) && (await o1.evaluate(() => window.mcad.getDocument().name)) === 'Příruba DN50' && !o1.url().includes('#'), `starší odkaz ${oldUrl.slice(0, 48)}… (${oldUrl.length} znaků) se otevře dál`);
   await o1.close();
 
   // ── starší skript úložiště na serveru (nasazená jen nová aplikace): odkaz #q= s vysvětlením, jde otevřít ──
@@ -726,13 +725,13 @@ let prod = null;
     const lp = await ctx.newPage();
     await lp.goto(WWW + '/cad/', { waitUntil: 'networkidle', timeout: 240000 });
     await ready(lp);
-    await lp.evaluate(() => window.mncad.run('nový díl Stará deska\nskica XY: obdélník 60 40\nvysunout 8'));
-    const old = await lp.evaluate(() => window.mncad.share({ days: 1 }));
+    await lp.evaluate(() => window.mcad.run('nový díl Stará deska\nskica XY: obdélník 60 40\nvysunout 8'));
+    const old = await lp.evaluate(() => window.mcad.share({ days: 1 }));
     ok(old.mode === 'self' && /^https:\/\/www\.mnastrojarna\.cz\/cad\/?#q=[0-9A-Za-z]{10}\.[A-Za-z0-9_-]{22}$/.test(old.url) && /starší verze/.test(old.note || '') && !old.code, `proti staršímu skriptu vznikne starší tvar s vysvětlením: ${old.url.slice(0, 44)}… (${old.url.length} znaků)`);
     await lp.close();
     const lr = await ctx3.newPage();
     await lr.goto(old.url, { waitUntil: 'commit', timeout: 240000 });
-    ok(await sharedOpen(lr) && (await lr.evaluate(() => window.mncad.getDocument().name)) === 'Stará deska', 'odkaz ze staršího úložiště jde otevřít');
+    ok(await sharedOpen(lr) && (await lr.evaluate(() => window.mcad.getDocument().name)) === 'Stará deska', 'odkaz ze staršího úložiště jde otevřít');
     await lr.close();
     state.php = php;
   } else console.log(PHP_ID < 70000 ? `# PHP ${PHP_ID} < 7.0 – starší skript úložiště (bf91b0b, PHP 7+) se nezkouší` : '# git není k dispozici – zkouška proti staršímu skriptu úložiště přeskočena');
@@ -749,4 +748,5 @@ let prod = null;
     if (prod) { prod.server.close(); prod.plain.close(); prod.tunnel.close(); }
     for (const s of phps) { try { s.proc.kill(); } catch { /* */ } }
     for (const d of tmpDirs) fs.rmSync(d, { recursive: true, force: true });
+    process.exit(); // otevřené spojení místní proxy by jinak proces drželo až do limitu brány (výsledek nese exitCode)
   });

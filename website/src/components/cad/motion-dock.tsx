@@ -7,9 +7,10 @@
  */
 import { tr } from "@/cad/i18n";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 export type MotionDock = "float" | "right";
-const KEY = "mncad.motion.dock";
+const KEY = "mcad.motion.dock";
 const subs = new Set<() => void>();
 let mem: MotionDock | null = null;
 
@@ -28,7 +29,8 @@ export function setMotionDock(d: MotionDock) {
   mem = d;
   try {
     localStorage.setItem(KEY, d);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "motion-dock.setMotionDock");
     /* bez úložiště jen pro tuto relaci */
   }
   for (const f of subs) f();
@@ -66,7 +68,7 @@ export function useMotionDock(): MotionDock {
 }
 
 /** id sloupce pro ukotvený panel (cad-app ho vykreslí vedle `<main>`) */
-export const MOTION_DOCK_SLOT = "mncad-motion-dock";
+export const MOTION_DOCK_SLOT = "mcad-motion-dock";
 
 /** cíl ukotveného panelu: sloupec vedle pracovní plochy, když je panel ukotvený a sloupec existuje (jinak null = plovoucí) */
 export function useMotionDockTarget(): HTMLElement | null {

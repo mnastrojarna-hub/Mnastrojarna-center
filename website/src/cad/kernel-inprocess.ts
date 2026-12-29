@@ -1,6 +1,6 @@
 /**
  * In-process transport CAD jádra (CAD-HEADLESS-NAVRH.md kap. 2.2, 2.3, balík B1): jádro (`kernel-ops.ts` `handleKernel`)
- * běží ve stejném vlákně jako klient – ve vlákně běhu CLI / `mncad serve` (`worker_threads`) a v testech v Node.
+ * běží ve stejném vlákně jako klient – ve vlákně běhu CLI / `mcad serve` (`worker_threads`) a v testech v Node.
  *
  * * Zprávy obou směrů se kopírují `structuredClone` (s přenosem bufferů) jako u `postMessage` Web Workeru: klient a jádro
  *   nesdílí objekty, výsledky se chovají stejně jako v prohlížeči. Požadavek se obslouží v mikroúloze (ne uvnitř `post`),
@@ -21,12 +21,13 @@
  *   vlna 24 kolo 6). Replicad maže objekty OCCT až v úklidu `FinalizationRegistry` a ten běží jen mezi makroúlohami: při
  *   doručení v mikroúloze se celý běh CLI nedostal k úklidu ani jednou – obaly i objekty OCCT všech operací zůstaly v paměti
  *   (sada ozubení G_06_11: halda JS 1,5 GB + WASM 0,8 GB, ✗ run.memory 2048 MB na 5. soukolí). V prohlížeči to platilo vždy
- *   (worker), teď stejně i ve vlákně běhu CLI, `mncad serve` a v testech.
+ *   (worker), teď stejně i ve vlákně běhu CLI, `mcad serve` a v testech.
  */
 import { tr } from "./i18n";
 import { configureKernel, handleKernel, resetKernel, type KernelInit } from "./kernel-ops";
 import type { KernelInstance, KernelTransport, KernelTransportEvents } from "./kernel-client";
 import type { KernelMsg } from "./kernel-protocol";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /** volby in-process transportu: načtení jádra (`locateFile`) a nová instance po pádu */
 export type InProcessOptions = KernelInit & {
@@ -35,10 +36,15 @@ export type InProcessOptions = KernelInit & {
    * běhu CLI, které po pádu ukončí hlídač). Výchozí true – nová instance s `resetKernel()` (testy, jiní hostitelé).
    */
   restart?: boolean;
+  /**
+   * Úklid paměti před požadavkem (vlna 26, AU26-05): vrátí-li true (proběhl úplný úklid V8), požadavek počká makroúlohu –
+   * teprve v ní replicad smaže mrtvé objekty OCCT a převod / kontrola souboru použije jejich místo místo růstu haldy WASM.
+   */
+  beforeRequest?: (op: string) => boolean;
 };
 
 export type InProcessTransport = KernelTransport & {
-  /** zkušební závada: doručí zprávu běžící instanci, jako by ji poslalo jádro (`MNCAD_TEST_FAULT=fatal`) */
+  /** zkušební závada: doručí zprávu běžící instanci, jako by ji poslalo jádro (`MCAD_TEST_FAULT=fatal`) */
   inject(m: KernelMsg): void;
 };
 
@@ -57,7 +63,7 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** In-process transport. `o.locateFile` = kde emscripten najde `replicad_single.wasm` (výchozí: vedle modulu / svazku). */
 export function inProcessTransport(o: InProcessOptions = {}): InProcessTransport {
-  if (o.locateFile) configureKernel({ locateFile: o.locateFile });
+  if (o.locateFile) configureKernel({ locateFile: o.locateFile, openFile: o.openFile });
   let cur: { alive: boolean; on: KernelTransportEvents } | null = null;
   /** poslední pád instance tohoto transportu (původní chyba) */
   let lastCrash: string | null = null;
@@ -89,7 +95,8 @@ export function inProcessTransport(o: InProcessOptions = {}): InProcessTransport
         start = Promise.allSettled([...running]).then(() => {
           try {
             resetKernel();
-          } catch {
+          } catch (bug0) {
+            noteBug(bug0, "kernel-inprocess.spawn");
             /* zbytky staré instance – nová se načte i tak */
           }
         });
@@ -99,6 +106,11 @@ export function inProcessTransport(o: InProcessOptions = {}): InProcessTransport
       const deliver = (m: KernelMsg, transfer?: Transferable[]) => {
         if (!me.alive) return;
         if (m.fatal) lastCrash = m.error ?? "";
+        // vlna 26 (A9): průběh hned – dávka dílů sestavy makroúlohu nepustí, takže by přišel celý až po jejím konci
+        if ((m as { progress?: unknown }).progress) {
+          if (me.alive) on.message(structuredClone(m));
+          return;
+        }
         const copy = structuredClone(m, transfer?.length ? { transfer } : undefined);
         // RPL-G_06_11: v makroúloze jako postMessage – mezi požadavky proběhne úklid FinalizationRegistry (viz hlavička)
         macrotask(() => me.alive && on.message(copy));
@@ -106,7 +118,7 @@ export function inProcessTransport(o: InProcessOptions = {}): InProcessTransport
       return {
         post(msg) {
           const copy = structuredClone(msg);
-          void start.then(() => {
+          const run = () => {
             if (!me.alive) return;
             const job = handleKernel(copy, deliver).catch((e) => {
               if (!me.alive) return;
@@ -115,7 +127,8 @@ export function inProcessTransport(o: InProcessOptions = {}): InProcessTransport
             });
             running.add(job);
             void job.finally(() => running.delete(job));
-          });
+          };
+          void start.then(() => (me.alive && o.beforeRequest?.(copy.op) ? macrotask(() => macrotask(run)) : run()));
         },
         terminate() {
           if (!me.alive) return;

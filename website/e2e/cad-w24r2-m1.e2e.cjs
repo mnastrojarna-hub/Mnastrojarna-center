@@ -4,7 +4,7 @@
 //  B115 pole s nulovou roztečí odmítnuto · U148 osa kruhového pole z plochy (tlačítko) · U149 text zrcadlení · U150 karta komponenty
 //  U151 odklon nerovnoběžných ploch · U135 rada pro posuv + otáčení · U116 sbalení seznamu exportů · U113 název instance nového dílu
 // Spuštění: E2E_BASE=http://localhost:3715 node e2e/cad-w24r2-m1.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -12,8 +12,8 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const coreReady = (page) => page.waitForFunction(() => document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel/.test(document.body.innerText), null, { timeout: 180000 });
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
-const run = (p, t) => p.evaluate((t) => window.mncad.run(t), t);
-const getDoc = (p) => p.evaluate(() => window.mncad.getDocument());
+const run = (p, t) => p.evaluate((t) => window.mcad.run(t), t);
+const getDoc = (p) => p.evaluate(() => window.mcad.getDocument());
 
 const part = (id, name, feat) => ({ app: 'mnastrojarna-cad', version: 2, name, material: 'ocel', kind: 'part', features: [{ id: id + 'f', name: 'Těleso 1', mode: 'new', position: [0, 0, 0], ...feat }] });
 const P = (position, rotation = [0, 0, 0]) => ({ position, rotation });
@@ -144,12 +144,13 @@ const DOC = {
   ok(/Komponenta · Kolo hnací/.test(await card()), `U150: karta se obnoví po přejmenování (${await card()})`);
 
   // ── U116: seznam exportů se sbalí ──
-  await p.evaluate(() => window.mncad.exportFile('stl')).catch(() => null);
+  await p.evaluate(() => window.mcad.exportFile('stl')).catch(() => null);
   ok(await p.locator('[data-export-list]').isVisible().catch(() => false), 'U116: po exportu seznam Exporty viditelný');
   await p.waitForTimeout(7000);
-  ok((await p.locator('[data-export-list]').count()) === 0 && (await p.locator('[data-export-list-folded]').isVisible()), 'U116: dokončené exporty sbalené do štítku (nezakrývají panel)');
-  await p.locator('[data-export-list-folded]').click(); await p.waitForTimeout(300);
-  ok(await p.locator('[data-export-list]').isVisible(), 'U116: štítek seznam znovu rozbalí');
+  ok((await p.locator('[data-export-list]').count()) === 0 && (await p.locator('[data-outputs-chip]').first().isVisible()), 'U116: dokončené exporty sbalené (nezakrývají panel)');
+  await p.locator('[data-outputs-chip]').first().click(); await p.waitForTimeout(300); // R26: seznam je v Přehledu v pruhu souborů
+  ok(await p.locator('[data-export-history]').isVisible(), 'U116: Přehled exporty ukáže');
+  await p.locator('[data-outputs-chip]').first().click();
 
   // ── U135: motor posuvu na Souososti s rotačním motorem ──
   const sLog = await run(p, 'sestava vazba souosost "Cep" Ø20 "Kolo hnací" Ø40').catch((e) => 'ERR ' + e.message);

@@ -1,6 +1,6 @@
 /**
  * Výstupní brána výkresu (vlna 24, R19–R21) – JEDNO místo, kterým projdou všechny cesty agenta k souboru výkresu
- * (`výkres export`, `výkres export … dokument`, CLI `--formats`, HTTP, `window.mncad.exportDrawing`):
+ * (`výkres export`, `výkres export … dokument`, CLI `--formats`, HTTP, `window.mcad.exportDrawing`):
  *
  *  1. otevřené body listu (R21): varování listu (pohled se nevešel, nepředepsané tolerance, neúplné kóty listu člověka, kóty
  *     po změně modelu mimo geometrii, ztracené úpravy, uzavřené řetězce kót R18b …), překryvy na listu a body hostitele
@@ -42,7 +42,7 @@ export function stampWorking(out: DrawingResult, n: number): DrawingResult {
   const x = (out.frameRect?.x ?? 20) + 2;
   const y = Math.max(3.2, (out.frameRect?.y ?? 10) - 3);
   const texts = [...out.texts, { x, y, s: workingStampText(n), size: 3, bold: true, brand: true, layer: "text" as const, u: STAMP_UNIT }];
-  return { ...out, texts, svg: toSvg(out.sheet.w, out.sheet.h, out.polys, texts), dxf: toDxf(out.sheet.h, out.polys, texts) };
+  return { ...out, texts, svg: toSvg(out.sheet.w, out.sheet.h, out.polys, texts), dxf: toDxf(out.sheet.h, out.polys, texts, out.dimLook) };
 }
 
 /** jednotka razítka původu na listu (vlna 25, kap. 4a.3 – cad/provenance.ts) */
@@ -58,7 +58,7 @@ export function stampOrigin(out: DrawingResult, text: string): DrawingResult {
   const x = (fr?.x ?? 20) + 2;
   const y = fr ? Math.min(out.sheet.h - 1.2, fr.y + fr.h + Math.max(2.4, (out.sheet.h - fr.y - fr.h) * 0.6)) : out.sheet.h - 2;
   const texts = [...out.texts, { x, y, s: text, size: 2, layer: "text" as const, u: ORIGIN_UNIT }];
-  return { ...out, texts, svg: toSvg(out.sheet.w, out.sheet.h, out.polys, texts), dxf: toDxf(out.sheet.h, out.polys, texts) };
+  return { ...out, texts, svg: toSvg(out.sheet.w, out.sheet.h, out.polys, texts), dxf: toDxf(out.sheet.h, out.polys, texts, out.dimLook) };
 }
 
 /** text razítka původu (jakýkoli jazyk – rozhoduje strojová značka na konci) */
@@ -78,7 +78,10 @@ export async function openPoints(sheets: readonly GateSheet[], extra: readonly s
     const at = multi ? `${s.name}: ` : "";
     for (const w of s.warnings ?? []) out.push(at + w);
     if (s.lost) out.push(at + tr("Kóty a poznámky bez geometrie: {0}", s.lost));
-    const ov = overlapIssueText(sheetOverlaps(s.out));
+    // vlna 26 (M1, A18): i otevřený bod jmenuje kótu id listu a1…aN („čára kóty a5“, dřív vnitřní „fzzw1nb“, které výkres upravit nezná)
+    const all = sheetOverlaps(s.out);
+    const ref = s.out.annRefs;
+    const ov = overlapIssueText(ref ? { ...all, hits: all.hits.map((h) => ({ ...h, what: h.what.replace(/\S+$/, (id) => ref[id] ?? id) })) } : all);
     if (ov) out.push(at + tr("překryvy na listu: {0}", ov));
   }
   out.push(...extra);

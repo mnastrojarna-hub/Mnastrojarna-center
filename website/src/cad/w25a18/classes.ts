@@ -36,7 +36,7 @@ export type Cat =
 /** kde je kategorie pokrytá jinými testy (sloupec „jiné testy“ matice); vzory test ověří proti souborům */
 export const CAT_TESTS: Record<Cat, string[]> = {
   model: ["src/cad/w25a18/a18-parity.test.ts", "src/cad/w25mat/*.test.ts", "src/cad/agent-prim.test.ts", "src/cad/agent-extr.test.ts", "src/cad/agent-more.test.ts"],
-  "model-speciální": ["src/cad/agent-gears.test.ts", "src/cad/agent-springs.test.ts", "src/cad/agent-welds.test.ts", "src/cad/agent-sheet.test.ts", "src/cad/ext/sheetmetal*.test.ts"],
+  "model-speciální": ["src/cad/agent-gears.test.ts", "src/cad/agent-springs.test.ts", "src/cad/agent-welds.test.ts", "src/cad/agent-sheet.test.ts", "src/cad/w27rozvin/*.test.ts", "src/cad/ext/sheetmetal*.test.ts"],
   skica: ["src/cad/agent-sketch-text.test.ts", "src/cad/sketch*.test.ts", "e2e/cad-sketch-kbd.e2e.cjs"],
   výkres: ["src/cad/agent-drawing*.test.ts", "src/cad/drawing*.test.ts"],
   sestava: ["src/cad/agent-asm.test.ts", "src/cad/asm-*.test.ts", "src/cad/mates*.test.ts", "src/cad/agent-clash.test.ts"],
@@ -60,13 +60,13 @@ export const CAT_TESTS: Record<Cat, string[]> = {
 /** první slovo hlavy textového příkazu → kategorie */
 export const FIRST_WORD: Record<string, Cat> = {
   // modelování (hlavy musí mít scénář nebo MODEL_GAPS)
-  kvádr: "model", válec: "model", koule: "model", kužel: "model", trubka: "model", závit: "model",
+  kvádr: "model", válec: "model", koule: "model", kužel: "model", trubka: "model", nhranol: "model", jehlan: "model", klín: "model", prstenec: "model", závit: "model",
   vysunout: "model", vysuň: "model", rotovat: "model", rotuj: "model", díra: "model", prvek: "model",
   zaoblit: "model", zaobli: "model", úkos: "model", srazit: "model", sraz: "model", skořepina: "model",
   pole: "model", zrcadlit: "model", zrcadli: "model", otočit: "model", posunout: "model", šablonovat: "model",
-  tažení: "model", text: "model", těleso: "model", rozdělit: "model", kopie: "model", sloučit: "model", rozříznout: "model",
+  tažení: "model", text: "model", těleso: "model", umístit: "model", odečíst: "model", rozdělit: "model", kopie: "model", sloučit: "model", rozříznout: "model",
   // speciální generátory (vlastní testy a návody)
-  pružina: "model-speciální", plech: "model-speciální", svar: "model-speciální", kolo: "model-speciální",
+  pružina: "model-speciální", plech: "model-speciální", rozvin: "model-speciální", svar: "model-speciální", kolo: "model-speciální",
   soukolí: "model-speciální", normálie: "model-speciální", katalog: "model-speciální", rám: "model-speciální",
   druh: "model-speciální",
   // skica
@@ -81,11 +81,11 @@ export const FIRST_WORD: Record<string, Cat> = {
   // sestava a pohyb
   sestava: "sestava", vložit: "sestava", kolize: "sestava", pohyb: "pohyb",
   // kontrola, zakázka
-  měřit: "kontrola", stav: "kontrola", kontrola: "kontrola", přepočítat: "kontrola",
+  měřit: "kontrola", stav: "kontrola", kontrola: "kontrola", přepočítat: "kontrola", vyrobitelnost: "kontrola", podmínka: "výkres", podmínky: "výkres",
   zakázka: "zakázka", přísně: "zakázka", předat: "zakázka", zadání: "zakázka", nahlásit: "zakázka",
   // soubor a dokument
-  nový: "dokument", nová: "dokument", název: "dokument", záložky: "dokument", záložka: "dokument", zavřít: "dokument",
-  otevřít: "soubor", uložit: "soubor", export: "soubor", exporty: "soubor", výstupy: "soubor", sdílet: "soubor", odkaz: "soubor",
+  nový: "dokument", nová: "dokument", název: "dokument", hustota: "dokument", záložky: "dokument", záložka: "dokument", zavřít: "dokument",
+  otevřít: "soubor", uložit: "soubor", export: "soubor", exporty: "soubor", výstupy: "soubor", rodina: "soubor", sdílet: "soubor", odkaz: "soubor", mezipaměť: "soubor",
   // úpravy stromu
   smazat: "úpravy", upravit: "úpravy", potlačit: "úpravy", zapnout: "úpravy", přejmenovat: "úpravy", přesunout: "úpravy",
   duplikovat: "úpravy", zpět: "úpravy", znovu: "úpravy", proměnná: "úpravy", proměnné: "úpravy", konfigurace: "úpravy",
@@ -99,6 +99,7 @@ export const FIRST_WORD: Record<string, Cat> = {
 
 /** modelovací hlavy bez scénáře matice – vedené mezery (důvod / kde jinde testováno) */
 export const MODEL_GAPS: Record<string, string> = {
+  "těleso aktualizovat": "potřebuje druhý otevřený díl, který se mezitím změnil – ověřuje w27tvary/bodies-text.test.ts a e2e cad-w27-telesa",
   // kolo 9 (a18b): všech 12 dřívějších mezer (závit, díra závit, prvek, prvek nápověda, zaoblit eliptické, zaoblit roh,
   // úkos, srazit roh, zrcadlit plocha, text, těleso, sloučit) má scénář v scripts/cad-a18-lib-b.mjs
 };
@@ -106,6 +107,7 @@ export const MODEL_GAPS: Record<string, string> = {
 /** první úsek umístění z TIP_MANIFEST (`where`) → kategorie ovládacího prvku */
 export const GUI_AREA: Record<string, Cat> = {
   Tvorba: "model",
+  Tělesa: "model",
   Nástroje: "kontrola",
   Zobrazení: "zobrazení",
   Data: "soubor",
@@ -128,8 +130,10 @@ export const KBD_PREFIX: Record<string, Cat> = { view: "zobrazení", tool: "klá
  */
 export const GUI_MODEL: Record<string, string[] | string> = {
   sketch: ["skica-vysunout"],
-  extrude: ["skica-vysunout", "odebrat"],
+  extrude: ["skica-vysunout"],
+  extrudeCut: ["odebrat"],
   revolve: ["rotovat"],
+  revolveCut: "vlna 26 (UI26-07): varianta tlačítka Rotovat s předvolbou Odebrat – e2e cad-w25-mat krok „rotací vyříznout“ (GUI = text)",
   sweep: ["tazeni"],
   loft: ["sablonovat"],
   text: ["text", "adv-textoncyl"],
@@ -138,7 +142,13 @@ export const GUI_MODEL: Record<string, string[] | string> = {
   tube: ["trubka"],
   cone: ["kuzel"],
   sphere: ["koule"],
+  "prim.prism": ["nhranol"],
+  "prim.pyramid": ["jehlan"],
+  "prim.wedge": ["klin"],
+  "prim.torus": ["prstenec"],
+  "tube.bent": ["trubka-ohybana"],
   hole: ["dira", "dira-zavit"],
+  holeCircle: "vlna 26 (AU26-06): dialog Díry na kružnici – e2e cad-w26-menu (PC i telefon), src/cad/w26menu/panel-cmd.kernel.test.ts",
   thread: ["zavit"],
   split: ["rozriznout"],
   rib: ["zebro"],
@@ -154,15 +164,29 @@ export const GUI_MODEL: Record<string, string[] | string> = {
   offsetFace: ["offsetface"],
   deleteFace: ["deleteface"],
   thicken: ["thicken"],
-  // kolo 9 (a18b): barva je jen vzhled (žádný objem/plochy/hrany) a v CLI je app-only – proto mimo matici; GUI = window.mncad.run
+  // kolo 9 (a18b): barva je jen vzhled (žádný objem/plochy/hrany) a v CLI je app-only – proto mimo matici; GUI = window.mcad.run
   // ověřuje e2e cad-w25-a18 blok FC (doc.faceColors po „● Červená“ = `barva plochy F1 #e03930`, „Výchozí barva“ = `… výchozí`)
-  faceColor: "barva plochy – jen vzhled bez geometrie, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC",
+  faceColor: "barva plochy – jen vzhled bez geometrie, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC",
   pattern: ["pole-linearni", "pole-kruhove", "pole-krivka"],
   mirror: ["zrcadlit", "zrcadlit-plocha"],
   transform: ["otocit", "posunout"],
   splitBodies: ["rozdelit"],
   copyBody: ["kopie"],
   combine: ["slouceni"],
+  "body.insert": "potřebuje druhou otevřenou kartu nebo soubor – klik na PC i telefonu ověřuje e2e cad-w27-telesa, text bodies-text.test.ts",
+  "menu:body.insert/body-file": "položka nabídky Vložit díl – klik ověřuje e2e cad-w27-telesa (pc-zdroj)",
+  "menu:body.insert/body-library": "položka nabídky Vložit díl – klik ověřuje e2e cad-w27-telesa (pc-zdroj)",
+  "menu:body.insert/*": "položka nabídky Vložit díl – klik ověřuje e2e cad-w27-telesa (pc-zdroj)",
+  "body.place": ["umistit"],
+  "body.move": ["posunout"],
+  "body.add": ["slouceni"],
+  "body.cut": ["odecist"],
+  "body.intersect": ["slouceni"],
+  "body.copy": ["kopie"],
+  "body.pattern": ["pole-celeho"],
+  "body.mirror": ["zrcadlit"],
+  "body.scale": "pole Měřítko prvku Přesunout / otočit – klik ověřuje e2e cad-w27-telesa",
+  "body.delete": ["smazat-teleso"],
   delete: ["smazat"],
   datum: ["datum"],
   datumAxis: ["osa"],
@@ -180,8 +204,8 @@ export const GUI_MODEL: Record<string, string[] | string> = {
   "menu:sketch/mid": ["skica-stredni"],
   "menu:sketch/pts":
     "rovina ze 3 vybraných vrcholů – textový jazyk nemá hlavu pro rovinu třemi body (skica bere XY|XZ|YZ, plochu nebo pomocnou rovinu), takže parita text = GUI není definovaná; stejná rovina je dosažitelná přes `pomocná rovina` + `skica rovina \"…\"` (scénář datum)",
-  "menu:faceColor/*": "položky palety Barva plochy – jen vzhled, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC (● Červená)",
-  "menu:faceColor/reset": "Výchozí barva – jen vzhled, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC-reset",
+  "menu:faceColor/*": "položky palety Barva plochy – jen vzhled, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC (● Červená)",
+  "menu:faceColor/reset": "Výchozí barva – jen vzhled, CLI app-only; GUI = window.mcad ověřuje e2e cad-w25-a18 blok FC-reset",
   "menu:sketch/*": "nabídka Skica je jen rozcestník – sama nic nevytváří; každá její položka má vlastní řádek výše",
   "adv.chainFillet": ["adv-chainfillet"],
   "adv.partingDraft": ["adv-partingdraft"],

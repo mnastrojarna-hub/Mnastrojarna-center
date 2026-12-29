@@ -1,0 +1,23 @@
+hotovo {0} · varování {1} · chyby {2}	fertig {0} · Warnungen {1} · Fehler {2}
+Kopírovat skript	Skript kopieren
+MCAD počítá model podle skriptu…	MCAD berechnet das Modell nach dem Skript…
+Načítám skript…	Skript wird geladen…
+sdílený odkaz vytvoří až člověk tlačítkem Sdílet	den Freigabelink erstellt erst der Mensch mit der Schaltfläche Teilen
+Skript	Skript
+Skript neproběhl celý – co se nepovedlo, je v protokolu.	Das Skript lief nicht vollständig durch – was fehlschlug, steht im Protokoll.
+Skript od AI asistenta	Skript vom KI-Assistenten
+Skript od AI asistenta – {0}	Skript vom KI-Assistenten – {0}
+Skript proběhl bez chyby.	Das Skript lief fehlerfrei durch.
+Skript se nepodařilo načíst: odkaz vypršel (platí 10 dní), je neúplný, nebo teď nejde spojení. Požádejte asistenta o nový odkaz.	Das Skript konnte nicht geladen werden: Der Link ist abgelaufen (10 Tage gültig), unvollständig oder es besteht gerade keine Verbindung. Bitten Sie den Assistenten um einen neuen Link.
+Skript se počítá stranou: vaše otevřené dokumenty, soubory ani nastavení nevidí a nemění.	Das Skript läuft getrennt: Ihre offenen Dokumente, Dateien und Einstellungen sieht und ändert es nicht.
+skript z odkazu nemá přístup k souborům	ein Skript aus einem Link hat keinen Zugriff auf Dateien
+skript z odkazu nemůže ovládat okna aplikace	ein Skript aus einem Link kann die Fenster der Anwendung nicht steuern
+skript z odkazu nesmí měnit nastavení	ein Skript aus einem Link darf keine Einstellungen ändern
+skript z odkazu nesmí pracovat s cloudem	ein Skript aus einem Link darf nicht mit der Cloud arbeiten
+skript z odkazu nesmí řídit hlášení ani přísný režim	ein Skript aus einem Link darf weder Meldungen noch den strengen Modus steuern
+Výpočet byl zastaven.	Die Berechnung wurde angehalten.
+Výsledek (jen tento protokol) dostal asistent zpět.	Der Assistent hat das Ergebnis erhalten (nur dieses Protokoll).
+Výsledek se asistentovi nevrátil sám – zkopírujte mu protokol.	Das Ergebnis kam nicht von selbst beim Assistenten an – kopieren Sie ihm das Protokoll.
+Zastavit výpočet	Berechnung anhalten
+Zobrazit model	Modell anzeigen
+Zkopírováno	Kopiert

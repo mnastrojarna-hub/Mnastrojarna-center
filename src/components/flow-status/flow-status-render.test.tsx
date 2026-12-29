@@ -160,9 +160,9 @@ describe("komponenty podrobných stavů", () => {
     expect(text(returned)).toContain("Vráceno k přepracování: Doplň výkres — S. Admin · 23. 10. 2026");
     expect(returned).toMatch(/sm:hidden[^"]*">Vráceno</);
 
-    const approved = html(<QuoteApprovalFlag flag={quoteApprovalFlag([q({ state: "schvalena", approvedBy: "u9" })], { author: "Petr Obchodník", approver: "Jan Semorád", at: "2026-10-23T10:00:00Z" })} />);
+    const approved = html(<QuoteApprovalFlag flag={quoteApprovalFlag([q({ state: "schvalena", approvedBy: "u9" })], { author: "Petr Obchodník", approver: "Jan Příkladný", at: "2026-10-23T10:00:00Z" })} />);
     expect(approved).toContain('data-approval="approved"');
-    expect(text(approved)).toBe("Připravil(a) P. Obchodník · Schválil J. Semorád · 23. 10. 2026");
+    expect(text(approved)).toBe("Připravil(a) P. Obchodník · Schválil J. Příkladný · 23. 10. 2026");
     expect(approved).toContain("bg-emerald-50");
     expect(html(<QuoteApprovalFlag flag={null} />)).toBe("");
     // withNumber: štítek místo chipu stavu nabídky nese i číslo

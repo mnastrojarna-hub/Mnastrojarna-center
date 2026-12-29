@@ -1,10 +1,10 @@
-// E2E: vazby, kóty a roviny skici textem (analýza nástrojů, bod 6) – přes window.mncad.run a konzoli Textové příkazy:
+// E2E: vazby, kóty a roviny skici textem (analýza nástrojů, bod 6) – přes window.mcad.run a konzoli Textové příkazy:
 //  1. obdélník ze čtyř úseček + vazby + kóty → protokol „Plně určeno“, id e1–e4, souřadnice 80 × 50, stav s id entit; vysunout → 40 cm³
-//  2. chybný odkaz → česká chyba na správném řádku (window.mncad.run i konzole), nic se nepřidá
+//  2. chybný odkaz → česká chyba na správném řádku (window.mcad.run i konzole), nic se nepřidá
 //  3. kvádr, skica na horní ploše „skica plocha F<n>“ (číslo z popisků pro výběr) + vysunout 3 → objem vzroste; otisk plochy v planeDef
 //  4. plocha pravidlem (horní, +X) – příklad 4 z návodu pro AI; skica na pomocné rovině podle názvu
 // Spuštění: E2E_BASE=http://localhost:3100 node e2e/cad-sketch-text.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -36,10 +36,10 @@ kóta délka e2 50`;
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-  const status = () => p.evaluate(() => window.mncad.status());
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+  const status = () => p.evaluate(() => window.mcad.status());
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
   const lastSketch = async () => (await doc()).features.filter((f) => f.type === 'sketch').pop();
 
   // ── 1. obdélník ze čtyř úseček: vazby + kóty → Plně určeno ──
@@ -71,7 +71,7 @@ kóta délka e2 50`;
   sk = await lastSketch();
   ok(sk.constraints.length === 9 && sk.dims.length === 2, 'chybné řádky nic nepřidaly (vazeb ' + sk.constraints.length + ', kót ' + sk.dims.length + ')');
   // konzole Textové příkazy (UI): stejná chyba v protokolu
-  await p.evaluate(() => window.mncad.openConsole()); await p.waitForTimeout(500);
+  await p.evaluate(() => window.mcad.openConsole()); await p.waitForTimeout(500);
   const ta = p.getByLabel('Textové příkazy nebo JSON', { exact: true });
   await ta.fill('kóta poloměr e1 5');
   await p.getByRole('button', { name: 'Provést', exact: true }).click();
@@ -87,11 +87,11 @@ kóta délka e2 50`;
   log = await run('nový díl Plocha\nkvádr 40 30 20\nstav');
   await idle(); await p.waitForTimeout(1500);
   const v0 = vol(log);
-  await p.evaluate(() => window.mncad.hints(true)); await p.waitForTimeout(1200);
-  const hints = await p.evaluate(() => window.mncad.hints());
+  await p.evaluate(() => window.mcad.hints(true)); await p.waitForTimeout(1200);
+  const hints = await p.evaluate(() => window.mcad.hints());
   const top = hints.find((h) => h.kind === 'face' && /normála \+Z/.test(h.title));
   ok(!!top, 'popisky pro výběr: horní plocha kvádru má štítek ' + (top ? top.id + ' – ' + top.title : '(nenalezen) ' + hints.filter((h) => h.kind === 'face').map((h) => h.id + ' ' + h.title).join('; ')));
-  await p.evaluate(() => window.mncad.hints(false));
+  await p.evaluate(() => window.mcad.hints(false));
   const F = top ? top.id : 'F1';
   log = await run(`skica plocha ${F}: kružnice 5\nvysunout 3\nstav`);
   await idle();

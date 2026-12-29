@@ -55,6 +55,7 @@ type LayerDef = { name: string; aci: number; lt: "CONTINUOUS" | "HIDDEN" | "CENT
 /** Vrstvy jako v DXF (drawing.ts → DXF_LAYER) + tloušťky dle ISO 128. */
 const LAYERS: LayerDef[] = [
   { name: "OBRYS", aci: 7, lt: "CONTINUOUS", lw: LineWeightType.W50 },
+  { name: "TECNE", aci: 8, lt: "CONTINUOUS", lw: LineWeightType.W25 }, // tečné hrany pohledu tenkou čarou
   { name: "SKRYTE", aci: 8, lt: "HIDDEN", lw: LineWeightType.W25 },
   { name: "OSY", aci: 5, lt: "CENTER", lw: LineWeightType.W18 },
   { name: "UPRAVY", aci: 1, lt: "CENTER", lw: LineWeightType.W70 },
@@ -148,8 +149,9 @@ function toBuffer(doc: CadDocument): ArrayBuffer {
 // ---------------------------------------------------------------- výkres
 
 function addPoly(ctx: Ctx, p: Poly, H: number) {
-  const layer = ctx.layers.get(DWG_LAYER[p.layer] ?? "OBRYS")!;
+  const layer = ctx.layers.get((p.tan ? "TECNE" : DWG_LAYER[p.layer]) ?? "OBRYS")!;
   const Y = (y: number) => H - y;
+  if (p.img?.shade) return; // vlna 27: stínování jen v SVG a PDF
   if (p.img) {
     // logo razítka: obrys z plošek SOLID (rohy 1-2-4-3) v nejbližší barvě ACI; bez obrysu zůstane jen rámeček obrázku
     const rs = imageRects(p.img);

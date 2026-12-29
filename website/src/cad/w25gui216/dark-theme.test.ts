@@ -92,7 +92,7 @@ describe("tmavý motiv: pravidla tříd CADu", () => {
 
   it("selektory: jen v tmavém motivu, ne na papíře výkresu; varianty najetí, skupiny a médií", () => {
     const r = darkRuleFor("bg-white")!;
-    expect(r.startsWith('html[data-mncad-theme="dark"] .bg-white:not([data-sheet] *)')).toBe(true);
+    expect(r.startsWith('html[data-mcad-theme="dark"] .bg-white:not([data-sheet] *)')).toBe(true);
     expect(darkRuleFor("hover:bg-steel-100")).toContain(".hover\\:bg-steel-100:hover:not([data-sheet] *)");
     expect(darkRuleFor("group-hover:text-[#26303b]")).toContain(".group:hover .group-hover\\:text-\\[\\#26303b\\]");
     expect(darkRuleFor("max-sm:bg-white")).toMatch(/^@media not all and \(min-width: 640px\)\{/);

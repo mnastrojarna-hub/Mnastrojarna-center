@@ -72,6 +72,6 @@ describe("kolo 6 – pružina mezi deskami bez vedení: statický přepočet a p
       expect(l).not.toMatch(/natáčí se/);
     }
     expect(con).toMatch(/✓ pružina „Pružina 2×20×44“: délka 38 → 18 mm \(min 18 · L0 44 · Ln 18\) · síla 150 → 650 N \(max 650 N\)/);
-    expect(con).toMatch(/motor 1 stojí na mezi v krocích 11 .*dosaženo 18 mm/);
+    expect(con).toMatch(/motor 1 stojí na mezi v kroku 11 .*dosaženo 18 mm/);
   }, 300_000);
 });

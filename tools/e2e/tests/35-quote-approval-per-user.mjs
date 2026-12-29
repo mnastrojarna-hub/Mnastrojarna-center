@@ -1,8 +1,8 @@
-// E2E 35 · Schvalování nabídek PER UŽIVATEL (31. 10.) — „Schvalovat nabídky bude nutné jen u Šponera — ten je
-// vystaví, ale nemůže je bez schválení odeslat. Volný a superadmin je budou moci posílat a vystavovat bez schvalování."
+// E2E 35 · Schvalování nabídek PER UŽIVATEL (31. 10.) — „Schvalovat nabídky bude nutné jen u Špejbla — ten je
+// vystaví, ale nemůže je bez schválení odeslat. Vzorný a superadmin je budou moci posílat a vystavovat bez schvalování."
 // Super admin ve Správě uživatelů vypne obchodníkovi A „Nabídky musí schválit super admin" (štítek v seznamu,
-// atribuce, audit) a zapne mu „Smí schvalovat nabídky ostatních" (31. 10.: „Volný může schvalovat nabídky
-// Šponera") → A vytvoří nabídku, vystaví PDF (nic neodejde — zůstává rozpracovaná) a odešle ji až tlačítkem
+// atribuce, audit) a zapne mu „Smí schvalovat nabídky ostatních" (31. 10.: „Vzorný může schvalovat nabídky
+// Špejbla") → A vytvoří nabídku, vystaví PDF (nic neodejde — zůstává rozpracovaná) a odešle ji až tlačítkem
 // „Odeslat zákazníkovi" (bez upozornění adminům); obchodník B (výchozí = se schvalováním) dál čeká —
 // „Odeslat zákazníkovi" zamčené, REST pojistka; A dostane upozornění, vidí ji v Nabídkách → Ke schválení,
 // schválí ji; B ji pak odešle zákazníkovi; Můj účet podle nastavení; zapnutí schvalování zpět přepočte
@@ -25,7 +25,7 @@ const PREFIX = "E2E32-";
 const ID = userIds();
 const ADMIN = { email: "admin@local.test", password: "Admin123!" };
 const PASSWORD = "E2e32-Heslo-1!";
-// A = „Volný" (bez schvalování, smí schvalovat ostatní), B = „Šponer" (se schvalováním, neschvaluje)
+// A = „Vzorný" (bez schvalování, smí schvalovat ostatní), B = „Špejbl" (se schvalováním, neschvaluje)
 const A = { email: `e2e32-a-${TAG.toLowerCase()}@local.test`, password: PASSWORD, name: `Adam Rychlý E2E32 ${TAG}`, short: `A. Rychlý E2E32 ${TAG}` };
 const B = { email: `e2e32-b-${TAG.toLowerCase()}@local.test`, password: PASSWORD, name: `Bohdan Pečlivý E2E32 ${TAG}`, short: `B. Pečlivý E2E32 ${TAG}` };
 const CUST_EMAIL = `e2e32-${TAG.toLowerCase()}@local.test`;
@@ -57,7 +57,7 @@ async function cleanup() {
     sql(`update orders set quote_id = null, email_id = null where id in (${inList})`);
     sql(`update job_files set quote_id = null where job_id in (${inList})`);
     sql(`delete from job_files where job_id in (${inList})`);
-    // upozornění „Ke schválení" (i schvalovatelům mimo test, např. Volnému) k našim nabídkám
+    // upozornění „Ke schválení" (i schvalovatelům mimo test, např. Vzornému) k našim nabídkám
     sql(`delete from audit_log where action = 'quote_approval_notice' and diff->>'quoteId' in (select id::text from quotes where job_id in (${inList}))`);
     sql(`delete from quote_items where quote_id in (select id from quotes where job_id in (${inList}))`);
     sql(`delete from quotes where job_id in (${inList})`);

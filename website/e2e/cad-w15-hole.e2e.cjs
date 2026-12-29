@@ -1,5 +1,5 @@
 // E2E 15. vlna (test 959, balík „hole“) – agent, který má jen textovou konzoli (Ctrl+Shift+K) a prohlížeč BEZ WebGL,
-// bez window.mncad: všechno se zadá psaním do konzole a ověří z řádků protokolu (✓ / ⚠ / ✗ s čísly řádků) a z formuláře.
+// bez window.mcad: všechno se zadá psaním do konzole a ověří z řádků protokolu (✓ / ⚠ / ✗ s čísly řádků) a z formuláře.
 //  B3: `díra … v x y v x y` – polohy po skupinách (2 čísla = na povrchu tělesa v místě díry, 3 = x y z), stav vypíše
 //      všechny polohy, objem z `měřit těleso` = 2 díry od povrchu (různé výšky) + 1 od z = 5; skupina s 1 číslem = ✗ řádku.
 //  B4: zahloubení + závit = zahloubení + vrták + závit: stav, objem, `měřit díry`, ⚠ při zahloubení menším než závit,
@@ -11,7 +11,7 @@
 //      a všechny polohy; tabulka děr: závitová díra se zahloubením jedním řádkem („M8 Ø6,8 ⌴Ø20“); hřídel podél X s pohledem
 //      shora: tabulka z pohledu, který díru vidí, díry jiné osy vyjmenované; průchozí závit s hloubka-závitu „M8 ↧12“.
 // Spuštění: E2E_BASE=http://localhost:3421 node e2e/cad-w15-hole.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w15-hole').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -55,7 +55,9 @@ const near = (a, b, tol = 0.01) => Number.isFinite(a) && Math.abs(a - b) <= tol;
 
     // ════════ B3: polohy po skupinách ════════
     let log = await run('nový díl W15 B3\nkvádr 40 40 30\nkvádr 20 40 10 v 0 0 30\ndíra 5 skrz v 10 10 v 30 10 v 30 30 5');
-    ok(/✓ Díra 1 \(hole\)/.test(log) && !/^[✗⚠]/m.test(log), 'B3: „díra 5 skrz v 10 10 v 30 10 v 30 30 5“ → ✓ Díra 1, bez ⚠ / ✗');
+    // třetí díra začíná uvnitř materiálu (z = 5): program to řekne, jiné upozornění ani chyba být nesmí
+    const warn = log.split('\n').filter((l) => /^\s*[✗⚠]/.test(l));
+    ok(/Díra 1 \(hole\)/.test(log) && warn.length > 0 && warn.every((l) => /Bod díry \[30; 30; 5\] leží uvnitř materiálu/.test(l)), `B3: „díra 5 skrz v 10 10 v 30 10 v 30 30 5“ → Díra 1, jediné upozornění = třetí bod leží uvnitř materiálu (${warn.length}× ${(warn[0] || '-').slice(0, 160)})`);
     ok(/· polohy \(3\): \[10; 10; 40\] \[30; 10; 30\] \[30; 30; 5\]/.test(log), 'B3: stav – tři polohy, z = povrch v místě každé díry (40 / 30) a zadané 5');
     log = await run('měřit těleso');
     const full = 40 * 40 * 30 + 20 * 40 * 10;
@@ -115,7 +117,7 @@ const near = (a, b, tol = 0.01) => Number.isFinite(a) && Math.abs(a - b) <= tol;
     await csD.fill('7'); await csD.press('Tab'); await p.waitForTimeout(2500);
     ok(await p.locator('[data-head-warning]').isVisible().catch(() => false), 'formulář: kuželové Ø7 < M8 → upozornění ⚠ ve formuláři');
     await p.screenshot({ path: S + 'w15-hole-form-csink.png' });
-    await p.keyboard.press('Escape'); await p.waitForTimeout(300); // Esc opustí číselné pole – zkratky v poli neplatí
+    await p.getByRole('button', { name: 'OK', exact: true }).first().click(); await p.waitForTimeout(1500); // potvrzení formuláře; Esc je dnes Storno i v číselném poli (změna by se zahodila)
     await p.keyboard.press('Control+Shift+K');
     await input.waitFor({ timeout: 20000 });
     log = await run('stav');

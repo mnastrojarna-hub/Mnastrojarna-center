@@ -5,8 +5,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { ReviewModel } from "@/lib/jobs/capture-review";
 
 /**
- * Majitel 30. 10. (Z-2026-022): objednávka zákazníka bez čísel výkresů („Unašeč upravený 142/026",
- * 4 ks á 18 630) nahraná k zakázce, která položky už má (F0N603W88, EM7223CL0000) → položky se
+ * Majitel 30. 10. (Z-2026-022): objednávka zákazníka bez čísel výkresů („Unašeč upravený 842/026",
+ * 4 ks á 18 510) nahraná k zakázce, která položky už má (X0N900W88, XM9000CL0000) → položky se
  * PŘIDALY podruhé (součet 2×). Teď: řádky se spárují (2 položky, součet = objednávka), nejistý řádek
  * je otázka a bez odpovědi se neuloží, staré duplicity jdou jedním ťuknutím sloučit (odkazy se přesunou).
  *   LOCAL_SUPABASE=1 npx vitest run src/lib/jobs/order-pairing.integration.test.ts
@@ -15,7 +15,7 @@ import type { ReviewModel } from "@/lib/jobs/capture-review";
 
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
 const FIXTURES = path.resolve(process.cwd(), "src/lib/jobs/__fixtures__/capture");
-const STROJMETAL = "d2000000-0000-0000-0000-000000000001";
+const FIKTOMETAL = "d2000000-0000-0000-0000-000000000001";
 
 function loadEnv(): Record<string, string> {
   const file = path.resolve(process.cwd(), ".local-supabase/env");
@@ -104,17 +104,17 @@ describe.skipIf(!ENABLED)("Objednávka ↔ položky zakázky: párování místo
     return { path: prep.path!, filename, mimeType: "image/jpeg", size: FAKE_JPEG.length };
   }
 
-  /** Zakázka jako ve screenshotu: položky z poptávky / výkresů s čísly výkresů a cenami, hodnota 151 480. */
+  /** Zakázka jako ve screenshotu: položky z poptávky / výkresů s čísly výkresů a cenami, hodnota 150 120. */
   async function seedJob(title: string, extra: Partial<Item>[] = []): Promise<string> {
     const { data, error } = await db.from("orders").insert({
-      title: `${tag} ${title}`, customer_id: STROJMETAL, status: "nabidka", value: 151480, currency: "CZK",
+      title: `${tag} ${title}`, customer_id: FIKTOMETAL, status: "nabidka", value: 150120, currency: "CZK",
     }).select("id").single();
     expect(error).toBeNull();
     const id = (data as { id: string }).id;
     jobIds.push(id);
     const rows = [
-      { position: 0, drawing_number: "F0N603W88", revision: "02", name: "Unašeč upravený", material: "14220", quantity: 4, unit_price: 18630 },
-      { position: 1, drawing_number: "EM7223CL0000", revision: "02", name: "Matice upravená", material: "14220", quantity: 8, unit_price: 9620 },
+      { position: 0, drawing_number: "X0N900W88", revision: "02", name: "Unašeč upravený", material: "14220", quantity: 4, unit_price: 18510 },
+      { position: 1, drawing_number: "XM9000CL0000", revision: "02", name: "Matice upravená", material: "14220", quantity: 8, unit_price: 9510 },
       ...extra.map((e, i) => ({ position: 2 + i, ...e })),
     ].map((x) => ({ ...x, order_id: id, unit: "ks" }));
     const { error: iErr } = await db.from("order_items").insert(rows);
@@ -167,17 +167,17 @@ describe.skipIf(!ENABLED)("Objednávka ↔ položky zakázky: párování místo
     h.user = admin;
     const jobId = await seedJob("párování");
     process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-bez-vykresu.json");
-    const res = await s.analyzeCapture({ files: [await upload("objednavka-142-026.jpg")], jobId });
+    const res = await s.analyzeCapture({ files: [await upload("objednavka-842-026.jpg")], jobId });
     expect(res.ok, res.ok ? "" : res.error).toBe(true);
     if (!res.ok || !("model" in res)) return;
     const m: ReviewModel = res.model;
     const t = m.targets.find((x) => x.key === jobId)!;
     // žádný nový řádek, obě položky jen doplněné
     expect(m.initial.items).toEqual([]);
-    expect(m.initial.merges.map((x) => x.drawingNumber).sort()).toEqual(["EM7223CL0000", "F0N603W88"]);
-    // text řádku zákazníka („… 142/026") do prázdného popisu položky
-    expect(m.initial.merges.map((x) => x.patch.description).sort()).toEqual(["Matice upravená 142/026", "Unašeč upravený 142/026"]);
-    expect(t.totals).toMatchObject({ order: 151480, ifPaired: 151480, pairedMatches: true });
+    expect(m.initial.merges.map((x) => x.drawingNumber).sort()).toEqual(["XM9000CL0000", "X0N900W88"]);
+    // text řádku zákazníka („… 842/026") do prázdného popisu položky
+    expect(m.initial.merges.map((x) => x.patch.description).sort()).toEqual(["Matice upravená 842/026", "Unašeč upravený 842/026"]);
+    expect(t.totals).toMatchObject({ order: 150120, ifPaired: 150120, pairedMatches: true });
 
     const saved = await s.applyCapture({ captureId: m.captureId, state: m.initial });
     expect(saved.ok, saved.error).toBe(true);
@@ -185,13 +185,13 @@ describe.skipIf(!ENABLED)("Objednávka ↔ položky zakázky: párování místo
     const list = await items(jobId);
     expect(list).toHaveLength(2);
     expect(list.map((i) => [i.drawing_number, i.revision, i.material, i.quantity, i.unit_price])).toEqual([
-      ["F0N603W88", "02", "14220", 4, 18630], ["EM7223CL0000", "02", "14220", 8, 9620],
+      ["X0N900W88", "02", "14220", 4, 18510], ["XM9000CL0000", "02", "14220", 8, 9510],
     ]);
-    expect(list[0].description).toBe("Unašeč upravený 142/026");
-    expect(list.reduce((a, i) => a + i.quantity * i.unit_price, 0)).toBe(151480);
+    expect(list[0].description).toBe("Unašeč upravený 842/026");
+    expect(list.reduce((a, i) => a + i.quantity * i.unit_price, 0)).toBe(150120);
     const { data: job } = await db.from("orders").select("customer_order_number, value").eq("id", jobId).single();
-    expect(job).toMatchObject({ customer_order_number: "142/026" });
-    expect(Number((job as { value: number }).value)).toBe(151480);
+    expect(job).toMatchObject({ customer_order_number: "842/026" });
+    expect(Number((job as { value: number }).value)).toBe(150120);
   }, 90_000);
 
   it("pojistka na serveru: zastaralý formulář s řádky navíc položky nezdvojí", async () => {
@@ -205,8 +205,8 @@ describe.skipIf(!ENABLED)("Objednávka ↔ položky zakázky: párování místo
     const state = {
       ...m.initial, merges: [],
       items: [
-        { ...r.emptyReviewItem("ai-0"), name: "Unašeč upravený", description: "Unašeč upravený 142/026", quantity: "4", unitPrice: "18630", aiFilled: true },
-        { ...r.emptyReviewItem("ai-1"), name: "Matice upravená", description: "Matice upravená 142/026", quantity: "8", unitPrice: "9620", aiFilled: true },
+        { ...r.emptyReviewItem("ai-0"), name: "Unašeč upravený", description: "Unašeč upravený 842/026", quantity: "4", unitPrice: "18510", aiFilled: true },
+        { ...r.emptyReviewItem("ai-1"), name: "Matice upravená", description: "Matice upravená 842/026", quantity: "8", unitPrice: "9510", aiFilled: true },
       ],
     };
     const saved = await s.applyCapture({ captureId: m.captureId, state });
@@ -220,7 +220,7 @@ describe.skipIf(!ENABLED)("Objednávka ↔ položky zakázky: párování místo
     // jiný název řádku → jen podle počtu, ceny a součtu = otázka (≈ 2 %)
     const fx = JSON.parse(readFileSync(path.join(FIXTURES, "objednavka-bez-vykresu.json"), "utf8"));
     fx.items[0].name = "Díl A";
-    fx.items[0].description = "Díl A 142/026";
+    fx.items[0].description = "Díl A 842/026";
     const tmp = path.join(process.cwd(), "node_modules/.cache", `pair-${tag}.json`);
     const fs = await import("node:fs");
     fs.mkdirSync(path.dirname(tmp), { recursive: true });
@@ -232,7 +232,7 @@ describe.skipIf(!ENABLED)("Objednávka ↔ položky zakázky: párování místo
       const m = res.model;
       const asks = r.openPairQuestions(m.initial.items);
       expect(asks).toHaveLength(1);
-      expect(asks[0].pair!.itemLabel).toContain("F0N603W88");
+      expect(asks[0].pair!.itemLabel).toContain("X0N900W88");
       expect(r.canAutoApply({ ...m, mode: "full" })).toBe(false);
       const t = m.targets.find((x) => x.key === jobId)!;
       expect(r.totalsCheckText(t.totals)).toMatch(/Součet položek 226\s?000,00\s?Kč ≠ objednávka 151\s?480,00\s?Kč/);
@@ -248,7 +248,7 @@ describe.skipIf(!ENABLED)("Objednávka ↔ položky zakázky: párování místo
       expect(saved.ok, saved.error).toBe(true);
       const list = await items(jobId);
       expect(list).toHaveLength(2);
-      expect(list[0].description).toBe("Díl A 142/026");
+      expect(list[0].description).toBe("Díl A 842/026");
       expect(list.map((i) => i.name)).toEqual(["Unašeč upravený", "Matice upravená"]);
     } finally {
       fs.rmSync(tmp, { force: true });
@@ -258,8 +258,8 @@ describe.skipIf(!ENABLED)("Objednávka ↔ položky zakázky: párování místo
   it("staré duplicity: Sloučit ponechá položky s výkresem, přesune odkazy, smaže duplicity, historie", async () => {
     h.user = admin;
     const jobId = await seedJob("duplicity", [
-      { name: "Unašeč upravený", description: "Unašeč upravený 142/026", quantity: 4, unit_price: 18630 },
-      { name: "Matice upravená", description: "Matice upravená 142/026", quantity: 8, unit_price: 9620 },
+      { name: "Unašeč upravený", description: "Unašeč upravený 842/026", quantity: 4, unit_price: 18510 },
+      { name: "Matice upravená", description: "Matice upravená 842/026", quantity: 8, unit_price: 9510 },
     ]);
     const before = await items(jobId);
     expect(before).toHaveLength(4);
@@ -280,14 +280,14 @@ describe.skipIf(!ENABLED)("Objednávka ↔ položky zakázky: párování místo
     expect(res.ok, res.ok ? "" : res.error).toBe(true);
     const after = await items(jobId);
     expect(after.map((i) => i.id)).toEqual([keep1.id, keep2.id]);
-    expect(after[0].description).toBe("Unašeč upravený 142/026");
-    expect(after.map((i) => [i.drawing_number, i.revision, i.material])).toEqual([["F0N603W88", "02", "14220"], ["EM7223CL0000", "02", "14220"]]);
+    expect(after[0].description).toBe("Unašeč upravený 842/026");
+    expect(after.map((i) => [i.drawing_number, i.revision, i.material])).toEqual([["X0N900W88", "02", "14220"], ["XM9000CL0000", "02", "14220"]]);
     const { data: poi } = await db.from("purchase_order_items").select("order_item_id").eq("purchase_order_id", poId);
     expect(poi).toEqual([{ order_item_id: keep1.id }]);
     const { data: opRow } = await db.from("job_operations").select("order_item_ids").eq("id", (op as { id: string }).id).single();
     expect((opRow as { order_item_ids: string[] }).order_item_ids.sort()).toEqual([keep1.id, keep2.id].sort());
     const { data: job } = await db.from("orders").select("value").eq("id", jobId).single();
-    expect(Number((job as { value: number }).value)).toBe(151480);
+    expect(Number((job as { value: number }).value)).toBe(150120);
     const { data: ev } = await db.from("job_events").select("message, actor_id").eq("job_id", jobId).like("message", "Sloučeny duplicitní položky%");
     expect(ev).toHaveLength(1);
     expect((ev![0] as { actor_id: string }).actor_id).toBe(admin.id);

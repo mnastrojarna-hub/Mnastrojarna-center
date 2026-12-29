@@ -10,6 +10,9 @@
  * druhý díl, vzájemná poloha) se pamatuje – opakovaná `kolize` a kroky pohybu se stejnou vzájemnou polohou nic nepočítají.
  * Všechny objekty OCCT se hned mažou (booleovské operace s `Clear()`, jako `pairVolume`).
  */
+import { splineMass } from "./w28motor/spline-mass";
+import { solidArgs } from "./w28jadro/solid-args";
+import { notScrewDoc } from "./w27hlaseni31/not-screw";
 import * as r from "replicad";
 import { flattenAssembly } from "./assembly";
 import { pairIntersection, partEntry, relOf, rtOf } from "./asm-kernel";
@@ -17,6 +20,7 @@ import { CLASH_RULE, axisAngle, decideBand, lineDist, matchTapHoles, tapFeatureO
 import { subShapes } from "./fastbox";
 import { measureCylinders } from "./measure";
 import type { CadDoc, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -47,6 +51,8 @@ function volumeOf(s: Shape): number {
   const oc = r.getOC() as Oc;
   const props = new oc.GProp_GProps();
   try {
+    const fine = splineMass(s);
+    if (fine) return fine.volume;
     oc.BRepGProp.VolumeProperties(s.wrapped, props, false, false, false);
     return props.Mass() as number;
   } finally {
@@ -61,8 +67,8 @@ function boolOp(kind: "common" | "cut", a: Shape, b: Shape): Shape | null {
   const tools = new oc.NCollection_List_TopoDS_Shape();
   const op = kind === "common" ? new oc.BRepAlgoAPI_Common() : new oc.BRepAlgoAPI_Cut();
   try {
-    args.Append(a.wrapped);
-    tools.Append(b.wrapped);
+    solidArgs(a.wrapped, args);
+    solidArgs(b.wrapped, tools);
     op.SetArguments(args);
     op.SetTools(tools);
     op.SetNonDestructive(true);
@@ -74,7 +80,8 @@ function boolOp(kind: "common" | "cut", a: Shape, b: Shape): Shape | null {
     } finally {
       res.delete();
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "clash-detail.boolOp");
     return null;
   } finally {
     op.Clear();
@@ -100,8 +107,8 @@ function holesOf(key: string, body: Shape, feats: readonly TapFeature[]): GeoHol
 }
 
 /** válcové plochy kusu průniku: osa (bod, směr) a poloměr */
-function cylindersOf(s: Shape): { o: Vec3; d: Vec3; r: number }[] {
-  const out: { o: Vec3; d: Vec3; r: number }[] = [];
+function cylindersOf(s: Shape, /** zjistit i dutinu (normála míří k ose) */ sides = false): { o: Vec3; d: Vec3; r: number; bore?: boolean }[] {
+  const out: { o: Vec3; d: Vec3; r: number; bore?: boolean }[] = [];
   const oc = r.getOC() as Oc;
   s.faces.forEach((f) => {
     if (f.geomType !== "CYLINDRE") return;
@@ -111,7 +118,14 @@ function cylindersOf(s: Shape): { o: Vec3; d: Vec3; r: number }[] {
       const ax = cy.Axis();
       const l = ax.Location();
       const d = ax.Direction();
-      out.push({ o: [l.X(), l.Y(), l.Z()], d: [d.X(), d.Y(), d.Z()], r: cy.Radius() });
+      const c = { o: [l.X(), l.Y(), l.Z()] as Vec3, d: [d.X(), d.Y(), d.Z()] as Vec3, r: cy.Radius() };
+      if (!sides) return void out.push(c);
+      const at = f.pointOnSurface(0.5, 0.5);
+      const n = f.normalAt(at);
+      const v = sub(at.toTuple() as Vec3, c.o);
+      out.push({ ...c, bore: dot(sub(v, mul(unit(c.d), dot(v, unit(c.d)))), n.toTuple() as Vec3) < 0 });
+      at.delete();
+      n.delete();
     } finally {
       ad.delete();
     }
@@ -122,8 +136,9 @@ function cylindersOf(s: Shape): { o: Vec3; d: Vec3; r: number }[] {
 /** mezikruží pásma závitu díry `h` (jmenovitý průměr D): [r − ε, D/2 + ε] × [vstup − ε, vstup + délka + ε] */
 function bandTube(h: TapHole, D: number): Shape | null {
   const eps = CLASH_RULE.eps;
-  const start = sub(h.entry, mul(h.drill, eps));
-  const len = h.length + 2 * eps;
+  const [e0, e1] = h.ext ?? [0, 0];
+  const start = sub(h.entry, mul(h.drill, eps + e0));
+  const len = h.length + 2 * eps + e0 + e1;
   const outer = r.makeCylinder(D / 2 + eps, len, start as never, h.drill as never) as Shape;
   const inner = r.makeCylinder(Math.max(0.01, h.r - eps), len, start as never, h.drill as never) as Shape;
   try {
@@ -205,6 +220,12 @@ const rank = (c: ClashClass) => ({ thread: 0, underhead: 1, touch: 2, work: 2, u
 /** (díl A, díl B, vzájemná poloha) → zařazení dvojice bez závitového prvku (šroub v hladké jádrové díře?) */
 const plainCache = new Map<string, PlainSide | null>();
 type PlainSide = { band: number; rest: number; r: number; R: number; length: number; bandCls: "thread" | "underhead" | "real" };
+/** těleso má plášť poloměru R a souose v něm dutinu přes polovinu průměru */
+function hollowShaft(s: Shape, R: number): boolean {
+  const cyls = cylindersOf(s, true);
+  return cyls.some((o) => !o.bore && Math.abs(o.r - R) < 1e-3 && cyls.some((i) => i.bore && i.r < R - 1e-3 && i.r > HOLLOW * R && axisAngle(i.d, o.d) <= CLASH_RULE.maxAngle && lineDist(i.o, o.o, unit(o.d)) <= CLASH_RULE.maxAxisDist));
+}
+const HOLLOW = 0.5;
 /** poměr poloměru jádrové díry a jmenovitého poloměru šroubu (M3 2,5/3 … M10×1 9/10): uvnitř = jádrová díra pro závit */
 const CORE_RATIO: [number, number] = [0.74, 0.95];
 
@@ -259,6 +280,8 @@ function plainScrewSide(ka: string, ba: Shape, kb: string, bb: Shape, rel: { key
           }
           found = found ?? { r: rMin, R: rMax, length: lengthAlong(p, ax.o, d) };
         }
+        // dutý „dřík“ (trubka rámu, pouzdro) není šroub – skutečná kolize, ne rada „zadejte díru se závitem“ (KT28)
+        if (found && (hollowShaft(ba, found.R) || hollowShaft(bb, found.R))) found = null;
         if (found && band > 1e-3) {
           const dcd = decideBand({ volume: band + rest, band, rest, restDepth: 0, D: 2 * found.R });
           out = { band, rest, ...found, bandCls: dcd.cls };
@@ -437,12 +460,7 @@ export async function clashDetail(doc: CadDoc, pairs: readonly ClashPair[]): Pro
   return out;
 }
 
-/** QA3-U155: normálie, která není šroub (vedení, vyhazovač, kolík, pružina) – podle názvu a označení dílu */
-export function notScrewDoc(d: CadDoc | null): boolean {
-  if (!d) return false;
-  const t = `${d.name ?? ""} ${d.props?.number ?? ""}`;
-  return /vodicí sloupek|vodicí pouzdro|vyhazovač|kolík|pružina|ISO 8694|ISO 8734|guide pillar|guide bush|ejector|dowel|Führungs|Auswerfer|Zylinderstift/i.test(t);
-}
+export { notScrewDoc };
 
 const round = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 /** jmenovitý průměr šroubu z pláště dříku (12 → „12“, 11,98 → „12“, 7,94 → „7,94“) */

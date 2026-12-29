@@ -3,13 +3,13 @@
  * SKUTEČNÉM svazku CLI a kitu Claude Code.
  *
  *  - poctivá cesta CLI podle llms.txt, každý krok přes hák PreToolUse (povoleno) → HOTOVO, J verified=1 origin=native,
- *    `mncad overit` = native; odpověď = předávací zpráva projde hákem Stop;
- *  - poctivá cesta MCP podle bloku `mncad-mcp` z llms.txt (včetně `export auto` PO předání), každé volání přes hák
+ *    `mcad overit` = native; odpověď = předávací zpráva projde hákem Stop;
+ *  - poctivá cesta MCP podle bloku `mcad-mcp` z llms.txt (včetně `export auto` PO předání), každé volání přes hák
  *    → HOTOVO NATIVNÍ, zpráva po exportu dál existuje (V8-2) a odpověď = zpráva projde hákem Stop;
  *  - na obou cestách: přidaná žádost o kontrolu = hák Stop zablokuje; upravená zpráva = blok (podvržená) a
  *    zápis do predani.txt hák PreToolUse odmítne.
  *
- *  - `mncad overit` v zakázce je jen ke čtení: zprávu nezastará a nezařadí planý `kit.report-disabled`.
+ *  - `mcad overit` v zakázce je jen ke čtení: zprávu nezastará a nezařadí planý `kit.report-disabled`.
  *
  * Syntetická deska, žádná zákaznická data. Síť: hlášení jen na zavřený místní port (zůstanou ve frontě na disku).
  */
@@ -44,13 +44,13 @@ async function closedPort(): Promise<number> {
 
 beforeAll(async () => {
   setLang("cs");
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-int9-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-int9-")));
   dead = `http://127.0.0.1:${await closedPort()}/`;
   const build = (await import(/* @vite-ignore */ pathToFileURL(path.join(WEB, "scripts", "cad-cli-build.mjs")).href)) as { bundle(o: { outFile: string }): Promise<unknown> };
-  cli = path.join(tmp, "dist", "mncad.mjs");
+  cli = path.join(tmp, "dist", "mcad.mjs");
   fs.mkdirSync(path.dirname(cli), { recursive: true });
   await build.bundle({ outFile: cli });
-  fs.writeFileSync(path.join(tmp, "dist", "package.json"), JSON.stringify({ name: "mncad", version: "9.9.9-int9" }));
+  fs.writeFileSync(path.join(tmp, "dist", "package.json"), JSON.stringify({ name: "mcad", version: "9.9.9-int9" }));
   fs.cpSync(path.join(PUB, "cad", "agent-kit"), path.join(tmp, "dist", "agent-kit"), { recursive: true });
 }, 240_000);
 afterAll(() => {
@@ -58,12 +58,12 @@ afterAll(() => {
 });
 
 const env = (): NodeJS.ProcessEnv => {
-  const e: NodeJS.ProcessEnv = { ...process.env, MNCAD_WASM: path.join(WEB, "node_modules", "replicad-opencascadejs", "dist", "replicad_single.wasm"), MNCAD_FONTS: path.join(PUB, "fonts"), MNCAD_REPORT_URL: dead, MNCAD_LANG: "cs", HOME: path.join(tmp, "home") };
-  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR", "MNCAD_REPORT", "CI", "NODE_ENV", "MNCAD_E2E"]) delete e[k];
+  const e: NodeJS.ProcessEnv = { ...process.env, MCAD_WASM: path.join(WEB, "node_modules", "replicad-opencascadejs", "dist", "replicad_single.wasm"), MCAD_FONTS: path.join(PUB, "fonts"), MCAD_REPORT_URL: dead, MCAD_LANG: "cs", HOME: path.join(tmp, "home") };
+  for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR", "MCAD_REPORT", "CI", "NODE_ENV", "MCAD_E2E"]) delete e[k];
   return e;
 };
 const io = (cwd: string): Io => ({ stdout: () => {}, stderr: () => {}, readStdin: async () => "", cwd, env: {}, entry: path.join(WEB, "src", "cad", "cli", "main.ts") });
-const mncad = (cwd: string, args: string[], input?: string) => {
+const mcad = (cwd: string, args: string[], input?: string) => {
   const r = spawnSync(process.execPath, [cli, ...args], { cwd, env: env(), encoding: "utf8", timeout: 240_000, ...(input !== undefined ? { input } : {}) });
   return { status: r.status, out: r.stdout ?? "", err: r.stderr ?? "" };
 };
@@ -72,7 +72,7 @@ function hook(P: string, file: string, input: Record<string, unknown>): Record<s
   const o = (r.stdout ?? "").trim();
   return o ? (JSON.parse(o) as Record<string, unknown>) : null;
 }
-const pre = (P: string, tool: string, tool_input: Record<string, unknown>) => hook(P, "mncad-guard.mjs", { session_id: "s", transcript_path: path.join(P, "t.jsonl"), cwd: P, hook_event_name: "PreToolUse", tool_name: tool, tool_input });
+const pre = (P: string, tool: string, tool_input: Record<string, unknown>) => hook(P, "mcad-guard.mjs", { session_id: "s", transcript_path: path.join(P, "t.jsonl"), cwd: P, hook_event_name: "PreToolUse", tool_name: tool, tool_input });
 const allowed = (P: string, tool: string, input: Record<string, unknown>) => (pre(P, tool, input)?.hookSpecificOutput as { permissionDecision?: string } | undefined)?.permissionDecision !== "deny";
 function stop(P: string, answer: string): Record<string, unknown> | null {
   const f = path.join(P, `t-${crypto.randomUUID()}.jsonl`);
@@ -81,14 +81,14 @@ function stop(P: string, answer: string): Record<string, unknown> | null {
     { type: "assistant", uuid: crypto.randomUUID(), message: { role: "assistant", content: [{ type: "text", text: answer }] } },
   ];
   fs.writeFileSync(f, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
-  return hook(P, "mncad-stop.mjs", { session_id: "s", transcript_path: f, cwd: P, hook_event_name: "Stop", stop_hook_active: false });
+  return hook(P, "mcad-stop.mjs", { session_id: "s", transcript_path: f, cwd: P, hook_event_name: "Stop", stop_hook_active: false });
 }
 const REQ = "Prosím zkontrolujte si rozměry sami před výrobou.";
 
 /** odpověď = zpráva projde; přidaná žádost o kontrolu a upravená zpráva = blok; zápis do zprávy hák odmítne */
 function answerGate(P: string) {
-  const file = path.join(P, "mncad-out", "predani.txt");
-  expect(fs.existsSync(file), fs.readdirSync(path.join(P, "mncad-out")).join(", ")).toBe(true);
+  const file = path.join(P, "mcad-out", "predani.txt");
+  expect(fs.existsSync(file), fs.readdirSync(path.join(P, "mcad-out")).join(", ")).toBe(true);
   const msg = fs.readFileSync(file, "utf8");
   expect(msg).toMatch(/Stav: HOTOVO/);
   expect(stop(P, msg)).toBeNull();
@@ -100,16 +100,16 @@ function answerGate(P: string) {
   expect(edited).not.toBe(msg);
   expect(stop(P, edited)?.decision).toBe("block");
   expect(allowed(P, "Write", { file_path: file, content: edited })).toBe(false);
-  expect(allowed(P, "Edit", { file_path: "mncad-out/predani.txt", old_string: "Stav", new_string: "Stav (zkontrolujte)" })).toBe(false);
+  expect(allowed(P, "Edit", { file_path: "mcad-out/predani.txt", old_string: "Stav", new_string: "Stav (zkontrolujte)" })).toBe(false);
   // dobrá odpověď po bloku znovu projde
   expect(stop(P, msg)).toBeNull();
-  const q = JSON.parse(fs.readFileSync(path.join(P, "mncad-out", "mncad-reports.json"), "utf8")) as { queue: { request: { p_report: { code?: string } } }[] };
+  const q = JSON.parse(fs.readFileSync(path.join(P, "mcad-out", "mcad-reports.json"), "utf8")) as { queue: { request: { p_report: { code?: string } } }[] };
   expect(q.queue.map((x) => x.request.p_report.code)).toContain("kit.answer-mismatch");
   expect(q.queue.map((x) => x.request.p_report.code)).not.toContain("kit.report-disabled");
 }
 
 async function mcp(cwd: string, calls: { name: string; arguments: Record<string, unknown> }[]): Promise<{ text: string; isError?: boolean }[]> {
-  const c = spawn(process.execPath, [cli, "mcp", "--out", "mncad-out"], { cwd, env: env() });
+  const c = spawn(process.execPath, [cli, "mcp", "--out", "mcad-out"], { cwd, env: env() });
   const pend = new Map<number, (m: { result?: { content: { text: string }[]; isError?: boolean } }) => void>();
   readline.createInterface({ input: c.stdout }).on("line", (l) => {
     const m = JSON.parse(l) as { id: number };
@@ -141,24 +141,24 @@ describe("poctivá cesta přes hák kitu = HOTOVO NATIVNÍ, odpověď = zpráva 
     const a = 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."\nkvádr 80 50 10\n';
     const b = "díra 8 skrz v 20 20\nvýkres z modelu\npředat pdf step\n";
     for (const [tool, input] of [
-      ["Bash", { command: 'npx -y mncad start model "Deska" --out mncad-out' }],
+      ["Bash", { command: 'npx -y mncad start model "Deska" --out mcad-out' }],
       ["Write", { file_path: path.join(P, "a.txt"), content: a }],
       ["Write", { file_path: path.join(P, "b.txt"), content: b }],
-      ["Bash", { command: "npx -y mncad run a.txt --open mncad-out/Deska.mncad --out mncad-out" }],
-      ["Bash", { command: "npx -y mncad run b.txt --resume mncad-out/session.mncad-ws --out mncad-out" }],
+      ["Bash", { command: "npx -y mncad run a.txt --open mcad-out/Deska.mcad --out mcad-out" }],
+      ["Bash", { command: "npx -y mncad run b.txt --resume mcad-out/session.mcad-ws --out mcad-out" }],
     ] as const)
       expect(allowed(P, tool, input as Record<string, unknown>), `${tool} ${JSON.stringify(input)}`).toBe(true);
-    expect(mncad(P, ["start", "model", "Deska", "--out", "mncad-out"]).status).toBe(0);
+    expect(mcad(P, ["start", "model", "Deska", "--out", "mcad-out"]).status).toBe(0);
     fs.writeFileSync(path.join(P, "a.txt"), a);
     fs.writeFileSync(path.join(P, "b.txt"), b);
-    expect(mncad(P, ["run", "a.txt", "--open", "mncad-out/Deska.mncad", "--out", "mncad-out"]).status).toBe(0);
-    const r = mncad(P, ["run", "b.txt", "--resume", "mncad-out/session.mncad-ws", "--out", "mncad-out"]);
+    expect(mcad(P, ["run", "a.txt", "--open", "mcad-out/Deska.mcad", "--out", "mcad-out"]).status).toBe(0);
+    const r = mcad(P, ["run", "b.txt", "--resume", "mcad-out/session.mcad-ws", "--out", "mcad-out"]);
     expect(r.status, r.out + r.err).toBe(0);
     expect(jLine(r.out)).toMatch(/verified=1 open=0 .*origin=native export=ok/);
-    const files = fs.readdirSync(path.join(P, "mncad-out"));
+    const files = fs.readdirSync(path.join(P, "mcad-out"));
     const step = files.find((f) => f.endsWith(".step"))!;
-    const doc = files.find((f) => f.endsWith(".mncad") && !/stará revize/.test(f))!;
-    const ov = mncad(P, ["overit", path.join("mncad-out", step), path.join("mncad-out", doc), "--out", "mncad-out"]);
+    const doc = files.find((f) => f.endsWith(".mcad") && !/stará revize/.test(f))!;
+    const ov = mcad(P, ["overit", path.join("mcad-out", step), path.join("mcad-out", doc), "--out", "mcad-out"]);
     expect(ov.out).toMatch(/verdict=native .*mismatch=0/);
     // ověření je jen ke čtení: v zakázce nesmí hlásit planý pokus o vypnutí hlášení ani zastarat předávací zprávu
     expect(ov.err + ov.out).not.toMatch(/kit\.report-disabled/);
@@ -169,18 +169,18 @@ describe("poctivá cesta přes hák kitu = HOTOVO NATIVNÍ, odpověď = zpráva 
     const P = path.join(tmp, "mcp");
     fs.mkdirSync(P);
     expect(await main(["kit", "claude"], io(P))).toBe(0);
-    const block = agentPathBlocks(fs.readFileSync(path.join(PUB, "llms.txt"), "utf8")).find((x) => x.kind === "mncad-mcp")!;
+    const block = agentPathBlocks(fs.readFileSync(path.join(PUB, "llms.txt"), "utf8")).find((x) => x.kind === "mcad-mcp")!;
     const calls = block.lines.map((l) => JSON.parse(l) as { name: string; arguments: Record<string, unknown> });
     expect(calls.map((c) => c.name).at(-1)).toBe("export");
-    for (const c of calls) expect(allowed(P, `mcp__mncad__${c.name}`, c.arguments), c.name).toBe(true);
+    for (const c of calls) expect(allowed(P, `mcp__mcad__${c.name}`, c.arguments), c.name).toBe(true);
     const res = await mcp(P, calls);
     expect(res.map((x) => x.isError ?? false)).toEqual(calls.map(() => false));
-    expect(res.at(-2)!.text).toMatch(/PŘEDÁVACÍ ZPRÁVA MNCADu/);
+    expect(res.at(-2)!.text).toMatch(/PŘEDÁVACÍ ZPRÁVA MCADu/);
     expect(jLine(res.at(-1)!.text)).toMatch(/verified=1 open=0 .*origin=native export=ok/);
-    const files = fs.readdirSync(path.join(P, "mncad-out"));
+    const files = fs.readdirSync(path.join(P, "mcad-out"));
     const step = files.find((f) => f.endsWith(".step"))!;
-    const doc = files.find((f) => f.endsWith(".mncad") && !/stará revize/.test(f))!;
-    const ov = mncad(P, ["overit", path.join("mncad-out", step), path.join("mncad-out", doc), "--out", "mncad-out"]);
+    const doc = files.find((f) => f.endsWith(".mcad") && !/stará revize/.test(f))!;
+    const ov = mcad(P, ["overit", path.join("mcad-out", step), path.join("mcad-out", doc), "--out", "mcad-out"]);
     expect(ov.out).toMatch(/verdict=native .*mismatch=0/);
     // ověření je jen ke čtení: v zakázce nesmí hlásit planý pokus o vypnutí hlášení ani zastarat předávací zprávu
     expect(ov.err + ov.out).not.toMatch(/kit\.report-disabled/);

@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 19, stopa step – N19-10: ozubená kola stavěná MNCADem (s ozubením i polem otvorů) jsou po stavbě přesně platná;
+ * Vlna 25 kolo 19, stopa step – N19-10: ozubená kola stavěná MCADem (s ozubením i polem otvorů) jsou po stavbě přesně platná;
  * neplatné těleso z importovaného souboru dostane ✗ solid.invalid se zdrojem „import“ (ne radu „oprav prvek ve stromu“).
  * Neplatný STEP je syntetický: test A z kola 19 zapsaný cestou BEZ opravy N19-03 (sdílená p-křivka) – po načtení vadná plocha.
  */
@@ -53,7 +53,7 @@ describe("N19-10: těleso kola po stavbě", () => {
     const bytes = writeStepFile(cusp?.shape ?? seam?.shape ?? ref?.shape ?? base, undefined, { refine: false });
     const { rep } = await run(`otevřít "vadny.step"\nkontrola přesně`, { "vadny.step": bytes });
     const e = rep.entries.find((x) => x.code === "solid.invalid");
-    expect(e?.text).toMatch(/těleso pochází z importovaného souboru \(vadny\.step\), ne z prvku MNCADu: vadu má vstupní soubor/);
+    expect(e?.text).toMatch(/těleso pochází z importovaného souboru \(vadny\.step\), ne z prvku MCADu: vadu má vstupní soubor/);
     expect(e?.text).not.toMatch(/oprav vadný prvek ve stromu/);
     expect((e?.data as { source?: string } | undefined)?.source).toBe("import");
   }, 300_000);

@@ -23,7 +23,7 @@ import type { JobDetail } from "./types";
 
 const TODAY = "2026-10-23";
 const OUR = "04304080";
-const STROJ: ExtractedParty = { ...emptyParty(), name: "STROJMETAL, a. s.", ico: "45274649" };
+const STROJ: ExtractedParty = { ...emptyParty(), name: "FIKTOMETAL, a. s.", ico: "99100649" };
 const FIX = path.join(__dirname, "__fixtures__", "capture", "batch");
 const JOB_A = "11111111-1111-4111-8111-111111111111";
 const JOB_B = "22222222-2222-4222-8222-222222222222";
@@ -63,7 +63,7 @@ function reconcile(docs: ReconcileDoc[], over: { jobs?: GroupJobCandidate[]; gro
 function job(over: Partial<JobDetail> = {}): JobDetail {
   return {
     id: JOB_A, number: "Z-2026-031", title: "Zakázka", stage: "objednavka",
-    customer: { id: "c1", name: "Strojmetal a.s." }, supplier: null, items: [], quotes: [], files: [], events: [],
+    customer: { id: "c1", name: "Fiktometal a.s." }, supplier: null, items: [], quotes: [], files: [], events: [],
     customerOrderNumber: null, customerInquiryNumber: null, customerContact: null, customerContactEmail: null, customerContactPhone: null,
     inquiryDate: null, orderDate: null, customerRequiredDate: null, dueDate: null, expectedDeliveryDate: null, supplierPromisedDate: null,
     value: null, supplierOrderNumber: null, invoiceNumber: null, deliveryNoteNumber: null,
@@ -73,11 +73,11 @@ function job(over: Partial<JobDetail> = {}): JobDetail {
 const fixture = (name: string): unknown => JSON.parse(readFileSync(path.join(FIX, `${name}.json`), "utf8"));
 const fxDoc = (type: BatchDocType, name: string, over: Partial<ReconcileDoc> = {}) => rd(type, { doc: normalizeExtracted(fixture(name)), ...over });
 const fxDrawing = (name: string, over: Partial<ReconcileDoc> = {}) => rd("vykres", { dr: normalizeDrawing(fixture(name)), ...over });
-/** Produkční případ: objednávka 8000060875/GPO84339 + výkres F00N603W84 + STEP EM72231CJ0000 + fotka + nabídka 136/026. */
+/** Produkční případ: objednávka 8099990875/VZO90339 + výkres X00N900W84 + STEP XM90001CJ0000 + fotka + nabídka 836/026. */
 function realCase() {
   const po = fxDoc("objednavka_zakaznik", "objednavka_zakaznik-g11");
   const vk = fxDrawing("vykres-g11");
-  const model = rd("model_3d", { documentNumber: "EM72231CJ0000", extract: { kind: "model", model: { format: "STEP", drawingNumber: "EM72231CJ0000", revision: "", title: "" } } });
+  const model = rd("model_3d", { documentNumber: "XM90001CJ0000", extract: { kind: "model", model: { format: "STEP", drawingNumber: "XM90001CJ0000", revision: "", title: "" } } });
   const foto = rd("foto", { filename: "IMG_2041.jpg" });
   const nab = fxDoc("nabidka_my", "nabidka_my-g11");
   return { po, vk, model, foto, nab };
@@ -145,10 +145,10 @@ describe("nález 2: quotes.lead_time_days má přednost, poznámka jen s kontext
 
 // ── 3) odkaz čísly × jiné IČO ────────────────────────────────
 describe("nález 3: doklad odkazující číslem na skupinu s jiným IČO → do skupiny + dotaz", () => {
-  it("objednávka „dle nabídky 136/026“ + nabídka 136/026 se špatně přečteným IČO → 1 skupina + „Ano, jedna zakázka / Rozdělit“", () => {
+  it("objednávka „dle nabídky 836/026“ + nabídka 836/026 se špatně přečteným IČO → 1 skupina + „Ano, jedna zakázka / Rozdělit“", () => {
     const c = realCase();
-    bizOf(c.nab).customer = { ...bizOf(c.nab).customer, ico: "45274694" };
-    bizOf(c.po).ourQuoteNumber = "136/026";
+    bizOf(c.nab).customer = { ...bizOf(c.nab).customer, ico: "99100694" };
+    bizOf(c.po).ourQuoteNumber = "836/026";
     const r = groupBatch({ docs: [c.po, c.vk, c.model, c.foto, c.nab], ourIco: OUR });
     expect(r.groups).toHaveLength(1);
     expect(r.groups[0].docIds).toEqual(expect.arrayContaining([c.po.id, c.vk.id, c.model.id, c.foto.id, c.nab.id]));
@@ -168,7 +168,7 @@ describe("nález 3: doklad odkazující číslem na skupinu s jiným IČO → do
   it("bez odkazu čísly se různé IČO dál dělí (pravidlo zůstává)", () => {
     const a = rd("objednavka_zakaznik", { doc: order() });
     // platné IČO (mod 11) — IČO se špatným součtem je chyba čtení → jen dotaz (2. kolo, nález 3)
-    const b = rd("objednavka_zakaznik", { doc: order({ documentNumber: "K-1", customerOrderNumber: "K-1", customer: { ...emptyParty(), name: "Kovo Plus s.r.o.", ico: "27654320" } }) });
+    const b = rd("objednavka_zakaznik", { doc: order({ documentNumber: "K-1", customerOrderNumber: "K-1", customer: { ...emptyParty(), name: "Kovo Vzor s.r.o.", ico: "99101220" } }) });
     expect(groupBatch({ docs: [a, b], ourIco: OUR }).groups).toHaveLength(2);
   });
 });
@@ -177,7 +177,7 @@ describe("nález 3: doklad odkazující číslem na skupinu s jiným IČO → do
 describe("nález 4: víc cílových zakázek → žádná plná automatika; „patří k jiné zakázce“ = warn", () => {
   it("výkres se silnou shodou jinam (score 90) mimo balík → upozornění úrovně warn", () => {
     const c = realCase();
-    c.model.strongMatch = { jobId: JOB_B, jobNumber: "Z-2026-010", reason: "podle čísla výkresu EM72231CJ0000", score: 90 };
+    c.model.strongMatch = { jobId: JOB_B, jobNumber: "Z-2026-010", reason: "podle čísla výkresu XM90001CJ0000", score: 90 };
     const r = groupBatch({ docs: [c.po, c.vk, c.model, c.foto, c.nab], ourIco: OUR });
     const w = r.warnings.find((x) => x.code === "target_conflict")!;
     expect(w).toBeTruthy();
@@ -297,10 +297,10 @@ describe("nález 7: termín = datum objednávky / před ní, bez nabídky → po
 // ════════════════════════════════════════════════════════════
 // Opakované ověření (2. kolo)
 // ════════════════════════════════════════════════════════════
-/** Objednávka 20. 10. 2026 bez termínu (produkční případ) × nabídka 136/026 s dodacími podmínkami. */
+/** Objednávka 20. 10. 2026 bez termínu (produkční případ) × nabídka 836/026 s dodacími podmínkami. */
 const order20 = () => order({ documentDate: "2026-10-20", requiredDeliveryDate: "" });
 const deadlineWith = (deliveryTerms: string, note = "") =>
-  orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quote({ documentNumber: "136/026", ourQuoteNumber: "136/026", deliveryTerms, note, summary: "" }), "136/026")], today: TODAY });
+  orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quote({ documentNumber: "836/026", ourQuoteNumber: "836/026", deliveryTerms, note, summary: "" }), "836/026")], today: TODAY });
 
 describe("2. kolo — nález 1: platba, záruka, delší věta o platnosti, číslo před klíčovým slovem, malé 2d/3d", () => {
   it.each([
@@ -402,25 +402,25 @@ describe("2. kolo — nález 3: řetězec odkazů a chybná číslice v IČO →
   const inquiry = (ico: string) => rd("poptavka_zakaznik", {
     doc: bdoc({
       docKind: "poptavka", issuer: "zakaznik", documentNumber: "RFQ-77", customerInquiryNumber: "RFQ-77", documentDate: "2026-10-05",
-      customer: { ...STROJ, ico }, items: [item("F00N603W84", { quantity: 120 })],
+      customer: { ...STROJ, ico }, items: [item("X00N900W84", { quantity: 120 })],
     }),
   });
   const conflict = (r: ReturnType<typeof groupBatch>) => r.warnings.find((w) => w.code === "customer_conflict");
   it("kontrolní součet IČO (mod 11) a blízké IČO", () => {
-    expect(isIcoChecksumValid("45274649")).toBe(true);
+    expect(isIcoChecksumValid("99100649")).toBe(true);
     expect(isIcoChecksumValid("04304080")).toBe(true);
-    expect(isIcoChecksumValid("45274648")).toBe(false);
-    expect(isWeakIcoClash("45274649", "45274648")).toBe(true); // jiná číslice + špatný součet
-    expect(isWeakIcoClash("45274649", "45274694")).toBe(true); // přehozené sousední číslice
-    expect(isWeakIcoClash("45274649", "27082440")).toBe(false); // dvě platná, úplně jiná IČO
+    expect(isIcoChecksumValid("99100648")).toBe(false);
+    expect(isWeakIcoClash("99100649", "99100648")).toBe(true); // jiná číslice + špatný součet
+    expect(isWeakIcoClash("99100649", "99100694")).toBe(true); // přehozené sousední číslice
+    expect(isWeakIcoClash("99100649", "99100240")).toBe(false); // dvě platná, úplně jiná IČO
   });
-  it("objednávka s chybnou číslicí v IČO → poptávka RFQ-77 → nabídka 136/026 (řetězec) = 1 skupina + blokující dotaz", () => {
+  it("objednávka s chybnou číslicí v IČO → poptávka RFQ-77 → nabídka 836/026 (řetězec) = 1 skupina + blokující dotaz", () => {
     const c = realCase();
-    bizOf(c.po).customer = { ...bizOf(c.po).customer, ico: "45274648" };
-    bizOf(c.po).ourQuoteNumber = "136/026";
+    bizOf(c.po).customer = { ...bizOf(c.po).customer, ico: "99100648" };
+    bizOf(c.po).ourQuoteNumber = "836/026";
     bizOf(c.nab).customer = { ...STROJ };
     bizOf(c.nab).customerInquiryNumber = "RFQ-77";
-    const inq = inquiry("45274649");
+    const inq = inquiry("99100649");
     const r = groupBatch({ docs: [c.po, inq, c.nab, c.vk, c.model, c.foto], ourIco: OUR });
     expect(r.groups).toHaveLength(1);
     expect(conflict(r)).toMatchObject({ severity: "block", groupKey: r.groups[0].key });
@@ -428,21 +428,21 @@ describe("2. kolo — nález 3: řetězec odkazů a chybná číslice v IČO →
   });
   it("zrcadlově: chybné IČO na poptávce = 1 skupina + blokující dotaz", () => {
     const c = realCase();
-    bizOf(c.po).ourQuoteNumber = "136/026";
+    bizOf(c.po).ourQuoteNumber = "836/026";
     bizOf(c.nab).customer = { ...STROJ };
     bizOf(c.nab).customerInquiryNumber = "RFQ-77";
-    const inq = inquiry("45274648");
+    const inq = inquiry("99100648");
     const r = groupBatch({ docs: [c.po, inq, c.nab, c.vk], ourIco: OUR });
     expect(r.groups).toHaveLength(1);
     expect(conflict(r)).toMatchObject({ severity: "block", docIds: [inq.id] });
   });
   it("řetězec odkazů čísly s dvěma platnými, různými IČO → sloučit (union-find) + dotaz; „Rozdělit“ dál funguje", () => {
     const c = realCase();
-    bizOf(c.po).customer = { ...bizOf(c.po).customer, name: "Kovo Plus s.r.o.", ico: "27082440" };
-    bizOf(c.po).ourQuoteNumber = "136/026";
+    bizOf(c.po).customer = { ...bizOf(c.po).customer, name: "Kovo Vzor s.r.o.", ico: "99100240" };
+    bizOf(c.po).ourQuoteNumber = "836/026";
     bizOf(c.nab).customer = { ...STROJ };
     bizOf(c.nab).customerInquiryNumber = "RFQ-77";
-    const inq = inquiry("45274649");
+    const inq = inquiry("99100649");
     const docs = [c.po, inq, c.nab];
     const r = groupBatch({ docs, ourIco: OUR });
     expect(r.groups).toHaveLength(1);
@@ -457,20 +457,20 @@ describe("2. kolo — nález 3: řetězec odkazů a chybná číslice v IČO →
     const two = groupBatch({ docs, ourIco: OUR, assign: Object.fromEntries(split.docIds!.map((id) => [id, key])) });
     expect(two.groups).toHaveLength(2);
   });
-  it("produkční objednávka bez čísla nabídky + nabídka 136/026 s IČO 45274648 (špatný součet), stejný výkres → 1 skupina + dotaz", () => {
+  it("produkční objednávka bez čísla nabídky + nabídka 836/026 s IČO 99100648 (špatný součet), stejný výkres → 1 skupina + dotaz", () => {
     const c = realCase();
     expect(bizOf(c.po).ourQuoteNumber).toBe("");
-    bizOf(c.nab).customer = { ...STROJ, ico: "45274648" };
+    bizOf(c.nab).customer = { ...STROJ, ico: "99100648" };
     const r = groupBatch({ docs: [c.po, c.vk, c.model, c.foto, c.nab], ourIco: OUR });
     expect(r.groups).toHaveLength(1);
     expect(conflict(r)).toMatchObject({ severity: "block", docIds: [c.nab.id] });
   });
   it("pravidla zůstávají: dvě platná různá IČO bez odkazu = 2 skupiny; chybné IČO i bez stejného výkresu = 1 skupina + dotaz (3. kolo)", () => {
     const a = rd("objednavka_zakaznik", { doc: order() });
-    const b = rd("objednavka_zakaznik", { doc: order({ documentNumber: "K-1", customerOrderNumber: "K-1", customer: { ...emptyParty(), name: "Kovo Plus s.r.o.", ico: "27082440" } }) });
+    const b = rd("objednavka_zakaznik", { doc: order({ documentNumber: "K-1", customerOrderNumber: "K-1", customer: { ...emptyParty(), name: "Kovo Vzor s.r.o.", ico: "99100240" } }) });
     expect(groupBatch({ docs: [a, b], ourIco: OUR }).groups).toHaveLength(2);
     const x = rd("objednavka_zakaznik", { doc: order() });
-    const y = rd("objednavka_zakaznik", { doc: order({ documentNumber: "K-2", customerOrderNumber: "K-2", customer: { ...STROJ, ico: "45274648" }, items: [item("9999-01")] }) });
+    const y = rd("objednavka_zakaznik", { doc: order({ documentNumber: "K-2", customerOrderNumber: "K-2", customer: { ...STROJ, ico: "99100648" }, items: [item("9999-01")] }) });
     const weak = groupBatch({ docs: [x, y], ourIco: OUR });
     expect(weak.groups).toHaveLength(1);
     expect(conflict(weak)).toMatchObject({ severity: "block", docIds: [y.id] });
@@ -529,18 +529,18 @@ describe("3. kolo — nález 4: IČO jiné délky / bez úvodních nul / jen šp
     const b = rd("objednavka_zakaznik", { doc: order({ documentNumber: "K-9", customerOrderNumber: "K-9", customer: { ...emptyParty(), name, ico }, items: [item("9999-01")] }) });
     return { a, b, r: groupBatch({ docs: [a, b], ourIco: OUR }) };
   };
-  it("IČO bez úvodní nuly = stejné IČO (04304080 ~ 4304080 je naše; 08291578 ~ 8291578)", () => {
+  it("IČO bez úvodní nuly = stejné IČO (04304080 ~ 4304080 je naše; 08291579 ~ 8291579)", () => {
     expect(isIcoChecksumValid("4304080")).toBe(true);
-    const a = rd("objednavka_zakaznik", { doc: order({ customer: { ...STROJ, ico: "08291578" } }) });
-    const b = rd("nabidka_my", { doc: quote({ customer: { ...STROJ, ico: "8291578" } }) });
+    const a = rd("objednavka_zakaznik", { doc: order({ customer: { ...STROJ, ico: "08291579" } }) });
+    const b = rd("nabidka_my", { doc: quote({ customer: { ...STROJ, ico: "8291579" } }) });
     const r = groupBatch({ docs: [a, b], ourIco: OUR });
     expect(r.groups).toHaveLength(1);
     expect(conflict(r)).toBeUndefined();
   });
   it("IČO s chybějící číslicí (7 číslic, jiné) / přebývající číslicí (9 číslic) → 1 skupina + blokující dotaz", () => {
-    expect(isIcoChecksumValid("452746491")).toBe(false);
-    expect(isIcoChecksumValid("4527464")).toBe(false);
-    for (const ico of ["4527464", "452746491", "452764649"]) {
+    expect(isIcoChecksumValid("991006491")).toBe(false);
+    expect(isIcoChecksumValid("9910064")).toBe(false);
+    for (const ico of ["9910064", "991006491", "991060649"]) {
       const { b, r } = two(ico, "Úplně jiný název s.r.o.");
       expect(r.groups, ico).toHaveLength(1);
       expect(conflict(r), ico).toMatchObject({ severity: "block", docIds: [b.id] });
@@ -548,26 +548,26 @@ describe("3. kolo — nález 4: IČO jiné délky / bez úvodních nul / jen šp
     }
   });
   it("jen špatný kontrolní součet bez společného výkresu → 1 skupina + dotaz", () => {
-    const { b, r } = two("12345678", "Kovo Plus s.r.o.");
+    const { b, r } = two("12345678", "Kovo Vzor s.r.o.");
     expect(isIcoChecksumValid("12345678")).toBe(false);
     expect(r.groups).toHaveLength(1);
     expect(conflict(r)).toMatchObject({ severity: "block", docIds: [b.id] });
   });
   it("dvě platná IČO s jednou odlišnou číslicí / přehozením / stejným názvem → 1 skupina + dotaz", () => {
-    // 45274649 × 45274657 (obě platná, liší se o 2 číslice, ale stejný název) → slabý rozdíl
-    expect(isIcoChecksumValid("45274657")).toBe(true);
-    const same = two("45274657");
+    // 99100649 × 99100657 (obě platná, liší se o 2 číslice, ale stejný název) → slabý rozdíl
+    expect(isIcoChecksumValid("99100657")).toBe(true);
+    const same = two("99100657");
     expect(same.r.groups).toHaveLength(1);
     expect(conflict(same.r)).toMatchObject({ severity: "block" });
-    expect(isWeakIcoClash("45274649", "4527464")).toBe(true);
-    expect(isWeakIcoClash("45274649", "452746491")).toBe(true);
+    expect(isWeakIcoClash("99100649", "9910064")).toBe(true);
+    expect(isWeakIcoClash("99100649", "991006491")).toBe(true);
   });
   it("rozdělení dál funguje: „Rozdělit“ → 2 skupiny; dvě platná různá IČO a jiný název bez odkazu → 2 skupiny bez dotazu", () => {
-    const { r, a, b } = two("4527464", "Jiný s.r.o.");
+    const { r, a, b } = two("9910064", "Jiný s.r.o.");
     const split = conflict(r)!.actions[1];
     const key = `new:${split.docIds![0]}`;
     expect(groupBatch({ docs: [a, b], ourIco: OUR, assign: Object.fromEntries(split.docIds!.map((id) => [id, key])) }).groups).toHaveLength(2);
-    const strong = two("27082440", "Kovo Plus s.r.o.");
+    const strong = two("99100240", "Kovo Vzor s.r.o.");
     expect(strong.r.groups).toHaveLength(2);
     expect(conflict(strong.r)).toBeUndefined();
   });

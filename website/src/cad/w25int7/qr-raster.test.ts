@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 7, N1 – QR kód v PDF musí jít NASKENOVAT, ne jen „dekódovat z obálek výplní“.
- * PDF listu se vykreslí na rastr (poppler pdftoppm, nezávislé na kódu MNCADu) a každý modul QR se zkontroluje
+ * PDF listu se vykreslí na rastr (poppler pdftoppm, nezávislé na kódu MCADu) a každý modul QR se zkontroluje
  * ve čtyřech čtvrtinových bodech: tmavý modul musí být tmavý celý, světlý celý světlý. Dřív PDF kreslilo moduly
  * jako trojúhelníky (pdf.ts bralo jen první tři body polygonu) – polovina každého modulu byla bílá a skener kód nepřečetl.
  * Bez pdftoppm se rastrová část přeskočí; kontrola tvaru modulů (matrixFromFills) běží vždy. Neutrální díl.
@@ -91,7 +91,7 @@ describe("QR v PDF – vykreslený rastr = matice kódu", async () => {
     const y0 = Math.min(...rects.map((q) => q.y0));
 
     if (!hasPdftoppm()) return; // rastr jen tam, kde je poppler
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-qr-raster-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-qr-raster-"));
     try {
       fs.writeFileSync(path.join(dir, "l.pdf"), pdf.data);
       execFileSync("pdftoppm", ["-r", String(DPI), "-gray", "-f", "1", "-l", "1", path.join(dir, "l.pdf"), path.join(dir, "p")]);

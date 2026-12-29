@@ -23,7 +23,7 @@ function listItem(over: Partial<JobListItem> = {}): JobListItem {
     title: "Hřídel",
     stage: "poptavka",
     priority: "stredni",
-    customer: { id: UUID2, name: "Strojmetal s.r.o.", customerNumber: "ZK0001", ico: "12345678" },
+    customer: { id: UUID2, name: "Fiktometal s.r.o.", customerNumber: "ZK0001", ico: "12345678" },
     customerOrderNumber: null,
     customerInquiryNumber: null,
     drawingNumbers: [],
@@ -490,12 +490,12 @@ describe("výroba a platba v knize", () => {
     expect(JOB_LIST_SELECT).toContain("paid_at");
     const item = rowToJobListItem({
       id: UUID, number: "Z-1", title: "x", status: "ve_vyrobe", created_at: "2026-10-01T10:00:00Z",
-      production_step: "tepelne_zpracovani", production_location: " TepKal s.r.o. ", production_done: "2",
+      production_step: "tepelne_zpracovani", production_location: " TepVzor s.r.o. ", production_done: "2",
       production_total: 5, production_problem: true, customer_note: "  balit po 10 ks ", delivery_note_confirmed_at: "2026-10-20",
       invoice_number: "FV-7", invoice_due_date: "2026-11-05", paid_at: null,
     }, { margins: false });
     expect(item.productionStep).toBe("tepelne_zpracovani");
-    expect(item.productionLocation).toBe("TepKal s.r.o.");
+    expect(item.productionLocation).toBe("TepVzor s.r.o.");
     expect(item.productionDone).toBe(2);
     expect(item.productionTotal).toBe(5);
     expect(item.productionProblem).toBe(true);
@@ -548,16 +548,16 @@ describe("výroba a platba v knize", () => {
   });
 
   it("filtry: operace, místo a platba", () => {
-    const heat = listItem({ id: "h", stage: "ve_vyrobe", productionStep: "tepelne_zpracovani", productionLocation: "TepKal s.r.o." });
+    const heat = listItem({ id: "h", stage: "ve_vyrobe", productionStep: "tepelne_zpracovani", productionLocation: "TepVzor s.r.o." });
     const turn = listItem({ id: "t", stage: "ve_vyrobe", productionStep: "soustruzeni", productionLocation: "U nás" });
     const late = listItem({ id: "l", stage: "fakturovano", invoiceDueDate: "2026-10-01" });
     const open = listItem({ id: "o", stage: "fakturovano", invoiceDueDate: "2026-11-30" });
     const paid = listItem({ id: "p", stage: "dokonceno", paidAt: "2026-10-02" });
     const all = [heat, turn, late, open, paid];
     expect(filterJobs(all, { step: "tepelne_zpracovani" }, today).map((j) => j.id)).toEqual(["h"]);
-    expect(filterJobs(all, { location: "tepkal S.R.O." }, today).map((j) => j.id)).toEqual(["h"]);
+    expect(filterJobs(all, { location: "tepvzor S.R.O." }, today).map((j) => j.id)).toEqual(["h"]);
     expect(filterJobs(all, { location: "U nas" }, today).map((j) => j.id)).toEqual(["t"]);
-    expect(filterJobs(all, { step: "soustruzeni", location: "TepKal s.r.o." }, today)).toHaveLength(0);
+    expect(filterJobs(all, { step: "soustruzeni", location: "TepVzor s.r.o." }, today)).toHaveLength(0);
     expect(filterJobs(all, { payment: "po_splatnosti" }, today).map((j) => j.id)).toEqual(["l"]);
     expect(filterJobs(all, { payment: "nezaplaceno" }, today).map((j) => j.id)).toEqual(["l", "o"]);
     expect(filterJobs(all, { payment: "zaplaceno" }, today).map((j) => j.id)).toEqual(["p"]);

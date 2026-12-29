@@ -78,6 +78,7 @@ export function dynamicLines(res: DynResult, doc: CadDoc): string[] {
   const out: string[] = [];
   const g = d.gravity ? `${d.gravity.map((v, k) => (Math.abs(v) > 0.999 ? `${v < 0 ? "−" : "+"}${AXES[k]}` : "")).join("") || `[${d.gravity.map((v) => txt(v)).join("; ")}]`}` : tr("vyp");
   out.push(tr("Dynamika: {0} s · krok {1} ms · {2} kroků · gravitace {3} · tlumení {4} N·s/mm · odraz {5} · výpočet {6} s", txt(steps[steps.length - 1]?.t ?? 0, 4), txt(d.dt * 1000, 4), d.n, g, txt(d.damping, 4), txt(d.restitution, 2), txt(d.ms / 1000, 2)));
+  if (d.sub) out.push(tr(" krok se u rychlého pohybu sám dělil: až na {0} dílů, v {1} krocích", d.sub.max, d.sub.steps));
   if (!d.bodies.length) out.push(tr(" ⚠ žádná pohyblivá komponenta – dynamika potřebuje díly vedené vazbami (Souosost, Drážka, Závěs, Mez vzdálenosti…)"));
   // neplatné kroky (motor „na mezi chyba“ za mezí): stav integrátoru v nich je nefyzikální – statistiky jen z platných (kolo 7)
   const bad = invalidSpans(steps);
@@ -134,7 +135,7 @@ export function studySummary(res: MotionResult, doc: CadDoc, o: Parameters<typeo
 /**
  * CSV studie: u dynamiky navíc poloha těžiště, rychlost a zrychlení každého tělesa v hlavní ose. Poslední sloupec „Revize
  * modelu“ = revize sestavy, ze které výsledek vznikl (vlna 22 kolo 7, bod 12 – cad/motion-export-rev.ts). Jedna funkce pro
- * všechny cesty: soubor z panelu Pohyb, ZIP snímků, `pohyb export csv` (soubor i výpis v konzoli) a `mncad.motion().csv`.
+ * všechny cesty: soubor z panelu Pohyb, ZIP snímků, `pohyb export csv` (soubor i výpis v konzoli) a `mcad.motion().csv`.
  */
 export function studyCsv(res: MotionResult, doc: CadDoc): string {
   return csvWithRev(studyCsvCols(res, doc), modelRev(doc));
@@ -183,7 +184,7 @@ export function dynCharts(res: DynResult, doc: CadDoc): DynChart[] {
   return out;
 }
 
-/** Výsledek dynamiky pro `window.mncad.motion` (názvy místo id); u kinematiky prázdný objekt. */
+/** Výsledek dynamiky pro `window.mcad.motion` (názvy místo id); u kinematiky prázdný objekt. */
 export function dynApi(res: MotionResult, doc: CadDoc): { dynamic?: { bodies: { name: string; mass: number; source: string }[]; springMax: { name: string; force: number; t: number } | null; contacts: { label: string; bound: string; limit: number; intervals: [number, number][]; impacts: { t: number; v: number }[] }[]; energy: { e0: number; end: number; endT?: number; drift: number | null; damping: number; contacts: number } } } {
   if (!isDyn(res)) return {};
   const d = res.dynamic;

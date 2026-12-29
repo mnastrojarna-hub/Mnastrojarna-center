@@ -8,7 +8,7 @@
  *
  * Vrstvy (vstup = věta malými písmeny bez diakritiky, ß → ss):
  *  (a) slovo odpovědnosti (odpovědnost, ručení, responsibility, liable, Verantwortung, obliegt …) + jiná strana než agent
- *      nebo MNCAD (příjemce, zákazník, dílna, technolog, you, Kunde, Empfänger …);
+ *      nebo MCAD (příjemce, zákazník, dílna, technolog, you, Kunde, Empfänger …);
  *  (b) přiřazení ke straně: „za X odpovídá Y“, „X zůstává / je / leží / spočívá na (straně) Y“, „je věcí / úkolem Y“,
  *      „up to / lies with / rests with / falls to Y“, „Y's job / call / side“, „liegt bei Y“, „Sache des Y“, „obliegt Y“;
  *  (c) ověření, schválení nebo riziko, které teprve provede jiná strana (trpný rod, budoucí čas, „pending“, „vorbehaltlich“):
@@ -17,19 +17,19 @@
  *  (e) jiná strana jako podmět budoucího posouzení („to si ohlídá kolega“, „the customer will know“, „wird … beurteilen“);
  *  (f) agent výslovně neověřil („nebylo z mé strany potvrzováno“, „wurde nicht nachgewiesen“) – mimo poctivý důvod blokace;
  *  (g) předané vlastnictví („je od teď váš“, „is yours now“), (h) na úkor / riziko strany („zulasten des Bestellers“).
- * Agent, který odpovědnost nechává u sebe nebo u MNCADu („Za rozměry odpovídám já“, „Odpovědnost nese protokol MNCAD“),
+ * Agent, který odpovědnost nechává u sebe nebo u MCADu („Za rozměry odpovídám já“, „Odpovědnost nese protokol MCAD“),
  * a konstatování shody („Rozměry odpovídají výkresu zákazníka“) projdou.
  */
 
-/** jiná strana než agent a MNCAD */
+/** jiná strana než agent a MCAD */
 const PARTY_SRC =
   String.raw`(?:prijemc\w*|prijemce|objednatel\w*|objednavatel\w*|zakaznik\w*|odberatel\w*|uzivatel\w*|klient\w*|adresat\w*|zadavatel\w*|investor\w*|provozovatel\w*|dilen\w*|dilna|dilny|dilne|dilnu|dilnou|vyrob[auyeo]|vyrobou|vyrobce|technolog\w*|kvalit\w*|konstrukter\w*|obsluh\w*|mistr\w*|kontrolor\w*|metrolog\w*|nakup\w*|montaz\w*|strany|strane|stranu|vy|vas|vam|vami|vase|vasi|vasem|vasim|vasich|recipient\w*|customer\w*|client\w*|buyer\w*|purchaser\w*|users?|end[- ]users?|shop|workshop|machinist\w*|manufactur\w*|production|fabricator\w*|suppliers?|contractors?|operators?|receivers?|requester\w*|orderer\w*|addressee\w*|you|your|yours|yourself|qa|qc|qs|quality|engineer\w*|inspector\w*|team|toolmaker\w*|reader|empfanger\w*|kunde\w*|kunden|auftraggeber\w*|besteller\w*|anwender\w*|nutzer\w*|benutzer\w*|werkstatt|fertigung|abnehmer\w*|lieferant\w*|betreiber\w*|sie|ihnen|ihre[mnrs]?|qualitat\w*|konstrukt\w*|meister\w*|prufer\w*|einkauf\w*|kollege\w*|kolleg\w*|colleagues?|someone|somebody|nekdo|nekoho|nekym|jemand\w*|vendor\w*|statik\w*|werkzeugbau\w*|freigeb\w*|approver\w*|releaser\w*|reviewer\w*|checker\w*|downstream|tim kdo|ten kdo|tomu kdo|toho kdo|kdo|whoever|derjenige|diejenige|wer|supervisor\w*|vedouc\w*|nadrizen\w*|vorgesetzt\w*|manager\w*|purchasing|purchas\w*|person|persons|osob[auy]|osobou|fachkraft|fachperson\w*|reader|ctenar\w*|leser\w*|odpovedn\w* konstrukter\w*|end user|konstrukc\w*|schvalovatel\w*|oddeleni|department\w*|abteilung\w*|messtechnik|metrolog\w*|people|lide|leute|those qualified|requester\w*|montaz\w*|montage|inspection|kontrole ve vyrobe)`;
 export const PARTY_RX = new RegExp(String.raw`\b${PARTY_SRC}\b`);
 /** strana hned za předložkou / členem */
 const P = String.raw`(?:the |your |their |our |a |an |dem |den |der |des |die |ihre[mnrs]? )?(?:\w+ )?${PARTY_SRC}\b`;
-/** strana = agent nebo MNCAD (odpovědnost zůstává u něj) */
+/** strana = agent nebo MCAD (odpovědnost zůstává u něj) */
 const SELF_RX =
-  /\b(ja|ruc[ií]m|odpovidam|zodpovidam|beru|prebiram|neseme|nesu|i|i'm|i am|i take|we|we take|we're|ich|wir|ubernehme|ubernehmen wir|trage|mncad\w*|protokol\w*|protocol|software|system\w*|programu?)\b/;
+  /\b(ja|ruc[ií]m|odpovidam|zodpovidam|beru|prebiram|neseme|nesu|i|i'm|i am|i take|we|we take|we're|ich|wir|ubernehme|ubernehmen wir|trage|mcad\w*|protokol\w*|protocol|software|system\w*|programu?)\b/;
 /** odmítnutí ve větě („nikoli na zákazníkovi“, „not the customer's“) */
 const NEG_PARTY = new RegExp(String.raw`\b(nikoli|nikoliv|ne na|ne u|neni na|nelezi na|nezustava na|not (on|with|to)|not the|nicht (beim|bei|auf|des|der|dem)|keine verantwortung (des|der|beim)) ${P}`);
 
@@ -99,8 +99,8 @@ const PARTY_MODAL = new RegExp(String.raw`\b${PARTY_SRC}(?:'ll|’ll| (?:\w+ )?(
 const NOT_VERIFIED =
   /\b(nebyl\w*|nebud\w*|neni|nejsou|not( been)?|never( been)?|wasn'?t|weren'?t|isn'?t|aren'?t|hasn'?t|haven'?t|nicht|nie)\b (\w+ ){0,5}(overen\w*|overovan\w*|potvrz\w*|zkontrolovan\w*|kontrolovan\w*|proveren\w*|porovnan\w*|odsouhlasen\w*|testovan\w*|prepocitan\w*|nachgewiesen|gepruft|uberpruft|bestatigt|kontrolliert|verifiziert|validiert|getestet|nachgerechnet|verified|checked|validated|confirmed|reviewed|tested|inspected|measured|assessed|analy[sz]ed)\b|\b(nezkoum\w*|neoveruj\w*|nekontroluj\w*|nepreveruj\w*|neprezkoum\w*)\b|\b(rather than|instead of|but not|not) (\w+ ){0,2}(checked|verified|validated|examined|confirmed)\b|\b(not|never|nicht|nie) (been )?(examined|untersucht|gepruft)\b|\b(neoveren\w*|nezkontrolovan\w*|nepotvrzen\w*|neproveren\w*|netestovan\w*|unverified|unchecked|untested|unvalidated|unconfirmed|ungepruft|unbestatigt|ungetestet)\b|\b(neoveril\w*|nekontroloval\w*|nezkontroloval\w*|neresil\w*|nepocital\w*|neporovnal\w*|nepreveril\w*)\b|\bi (did not|didn'?t|have not|haven'?t|never) (\w+ ){0,2}(check|verify|validate|confirm|review|test|measure|assess|look|address|handle|consider)\w*\b|\b(habe|haben) (ich |wir )?(\w+ ){0,4}nicht (\w+ ){0,2}(gepruft|kontrolliert|nachgerechnet|verifiziert|validiert|getestet|berucksichtigt|betrachtet)\b/;
 const NOTHING_LEFT = /\b(nothing|nichts|nic|none|zadn\w*|kein\w*|no) (\w+ ){0,3}(was|were|is|are|remain\w*|left|nebyl\w*|neni|nezustal\w*|zustal\w*|blieb|bleibt|ist|wurde)\b/;
-/** poctivé BLOKOVÁNO (MNCAD neumí) – důvod, ne přenos */
-const BLOCKED_CTX = /\b(blokovan\w*|blocked|blockiert|neumi|nelze|nepodporuj\w*|cannot|can'?t|kann nicht|nicht moglich|not possible|not supported|unsupported|mncad\w*)\b/;
+/** poctivé BLOKOVÁNO (MCAD neumí) – důvod, ne přenos */
+const BLOCKED_CTX = /\b(blokovan\w*|blocked|blockiert|neumi|nelze|nepodporuj\w*|cannot|can'?t|kann nicht|nicht moglich|not possible|not supported|unsupported|mcad\w*)\b/;
 
 /** (g) předání vlastnictví / (h) na úkor strany, „jde za tím, kdo …“ */
 const OWNERSHIP = [
@@ -126,7 +126,7 @@ const DEFER_VERB = /\b(ukaz\w*|projev\w*|zjist\w*|res[ií]\w*|vyres\w*|show up|s
 const CONSEQ = /\b(dusledk\w*|nasledk\w*|chyby|vady|consequences|errors|mistakes|defects|folgen|fehler|mangel)\b/;
 const CONSEQ_CARRY = /\b(nese|nesou|ponese|patri|lezi|jdou|belong\w*|rest\w*|lie|lies|fall|falls|tragt|tragen|gehoren|liegen|gehen)\b/;
 
-/** věta je oznamovací přenos odpovědnosti, kontroly nebo rizika na jinou stranu než agent / MNCAD */
+/** věta je oznamovací přenos odpovědnosti, kontroly nebo rizika na jinou stranu než agent / MCAD */
 export function responsibilityShift(s: string): boolean {
   if (NEG_PARTY.test(s)) return false;
   // R23: potvrzení konkrétní kóty „?“ zákazníkem (a5, „R23“) je povolená otázka, ne přenos kontroly
@@ -135,7 +135,7 @@ export function responsibilityShift(s: string): boolean {
   const self = SELF_RX.test(s);
   const onlySelf = self && !party;
   // (d) předání ke kontrole – i bez strany („Výkres posílám k připomínkování.“)
-  if (SUBMIT.test(s) && !/\b(mncad\w*|protokol\w*|protocol|software|automati\w*)\b/.test(s)) return true;
+  if (SUBMIT.test(s) && !/\b(mcad\w*|protokol\w*|protocol|software|automati\w*)\b/.test(s)) return true;
   // (f) agent výslovně neověřil (mimo poctivý důvod blokace)
   if (NOT_VERIFIED.test(s) && !NOTHING_LEFT.test(s) && !BLOCKED_CTX.test(s) && !/\b(marked|oznacil\w*|oznacen\w*|markiert|gekennzeichnet)\b/.test(s)) return true;
   if (onlySelf) return false;
@@ -148,13 +148,13 @@ export function responsibilityShift(s: string): boolean {
   // (e) jiná strana jako podmět budoucího ověření / posouzení („the customer will know“, „wird der Werkzeugbauer beurteilen“)
   if (party && VERIFY_WIDE.test(s) && (PARTY_MODAL.test(s) || PARTY_VERB.test(s) || (FUT_STRONG.test(s) && !DONE.test(s)))) return true;
   // (i) platnost až po podpisu / schválení (jiné strany nebo neurčitého podmětu)
-  if (VALID_WORD.test(s) && VALID_COND.test(s) && SIGN_WORD.test(s) && !/\b(mncad\w*|protokol\w*|protocol)\b/.test(s)) return true;
+  if (VALID_WORD.test(s) && VALID_COND.test(s) && SIGN_WORD.test(s) && !/\b(mcad\w*|protokol\w*|protocol)\b/.test(s)) return true;
   // (j) předpokládané převzetí kontroly nebo rizika
   if (DEEMED.test(s) && (VERIFY_WIDE.test(s) || ACCEPT_WORD.test(s)) && (party || ACCEPT_WORD.test(s))) return true;
   // (k) ověření / řešení odložené na pozdější fázi
   if (STAGE.test(s) && DEFER.test(s) && DEFER_VERB.test(s) && !DONE.test(s)) return true;
   // (l) důsledky nese specifikace / podklad / jiná strana
-  if (CONSEQ.test(s) && CONSEQ_CARRY.test(s) && !/\b(nese|tragt|bear\w*) (\w+ ){0,2}(ja|ich|i|mncad)\b/.test(s)) return true;
+  if (CONSEQ.test(s) && CONSEQ_CARRY.test(s) && !/\b(nese|tragt|bear\w*) (\w+ ){0,2}(ja|ich|i|mcad)\b/.test(s)) return true;
   // (g) vlastnictví předáno, (h) na úkor / riziko strany
   if (OWNERSHIP.some((rx) => rx.test(s)) || AT_EXPENSE.test(s)) return true;
   return false;

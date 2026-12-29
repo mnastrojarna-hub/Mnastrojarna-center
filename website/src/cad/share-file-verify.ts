@@ -1,6 +1,6 @@
 /**
  * Přímý odkaz na PDF a nativní QR (vlna 25, kolo 2 – A09). Agent nesmí odkaz ani QR obcházet (externí generátor QR, ruční
- * zápis souboru – AGENTS.md / agent-strict-policy.ts), proto MNCAD dává obojí sám a umí to ověřit jako příjemce:
+ * zápis souboru – AGENTS.md / agent-strict-policy.ts), proto MCAD dává obojí sám a umí to ověřit jako příjemce:
  *
  *  - `výkres export pdf … odkaz` nahraje zašifrované PDF do úložiště (share-file.ts) a vypíše vedle `URL:` i řádek `PDF:` –
  *    PŘÍMÝ odkaz `…/cad/soubor/index.html#f=<id>.<klíč>&open`: stránka PDF stáhne, dešifruje, ověří otisk a rovnou ho otevře

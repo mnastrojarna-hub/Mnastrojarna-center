@@ -17,5 +17,5 @@ Sestava nemá žádný viditelný díl.	The assembly has no visible part.
 Stavy (konfigurace) má díl, sestava ne – otevřete díl (jeho záložku nebo Upravit díl v kontextu).	Configurations belong to a part, not to an assembly – open the part (its tab or Edit part in context).
 Těleso je skryté	Body is hidden
 Těžiště X ; Y ; Z	Centre of gravity X ; Y ; Z
-v nové záložce – STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad	in a new tab – STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad
+v nové záložce – STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad	in a new tab – STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mcad
 Vlastnosti: klikněte na plochu, hranu, bod, těleso nebo komponentu – údaje se ukážou vpravo dole.	Properties: click a face, edge, point, body or component – the data appear at the bottom right.

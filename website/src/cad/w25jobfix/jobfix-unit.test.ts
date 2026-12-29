@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 8 (jobfix): N4 (zakázka bez značky, přepsaná značka), P3 (kód `mncad report`, STL zpětně, J × share.stale,
+ * Vlna 25 kolo 8 (jobfix): N4 (zakázka bez značky, přepsaná značka), P3 (kód `mcad report`, STL zpětně, J × share.stale,
  * popisek QR). Síť: jen místní příjem na 127.0.0.1 (nikdy skutečný Supabase); klíč podpisu ve vitestu v dočasné složce.
  */
 import fs from "node:fs";
@@ -46,15 +46,15 @@ let dir: string;
 let out: string;
 beforeEach(() => {
   got = [];
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-jobfix-"));
-  out = path.join(dir, "mncad-out");
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-jobfix-"));
+  out = path.join(dir, "mcad-out");
 });
 
 function startJob(env: Record<string, string | undefined>) {
   fs.mkdirSync(out, { recursive: true });
-  writeJobMarker(dir, { job: JOB, kind: "model", out, file: path.join(out, "Deska.mncad"), cli: "", node: "", started: "2026-12-12T00:00:00Z", report: reportSnapshot(env, { version: "1.0.0", defaultUrl: DEF }) });
+  writeJobMarker(dir, { job: JOB, kind: "model", out, file: path.join(out, "Deska.mcad"), cli: "", node: "", started: "2026-12-12T00:00:00Z", report: reportSnapshot(env, { version: "1.0.0", defaultUrl: DEF }) });
   // deník dokumentu ve výstupní složce (jako po prvním běhu v zakázce)
-  fs.writeFileSync(path.join(out, "Deska.mncad"), JSON.stringify({ name: "Deska", job: { id: JOB } }));
+  fs.writeFileSync(path.join(out, "Deska.mcad"), JSON.stringify({ name: "Deska", job: { id: JOB } }));
 }
 const editMarker = (f: (j: Record<string, unknown> & { report: Record<string, unknown> }) => void) => {
   const p = path.join(dir, JOB_MARKER);
@@ -81,8 +81,8 @@ describe("N4 – podpis snímku hlášení", () => {
     expect(sealOk(JOB, r, sealReport(JOB, r, null))).toBe(false);
     expect(sealOk(JOB, r, undefined)).toBe(false);
   });
-  it("značka zakázky nese podpis a výstupní složka podepsanou zálohu; mncad end zálohu odebere", () => {
-    startJob({ MNCAD_REPORT_URL: url });
+  it("značka zakázky nese podpis a výstupní složka podepsanou zálohu; mcad end zálohu odebere", () => {
+    startJob({ MCAD_REPORT_URL: url });
     const m = JSON.parse(fs.readFileSync(path.join(dir, JOB_MARKER), "utf8"));
     expect(sealOk(JOB, m.report, m.seal)).toBe(true);
     const b = JSON.parse(fs.readFileSync(path.join(out, JOB_MARKER_BACKUP), "utf8"));
@@ -94,13 +94,13 @@ describe("N4 – podpis snímku hlášení", () => {
 });
 
 describe("N4 – zakázka poznaná bez značky", () => {
-  it("smazaná značka + MNCAD_REPORT=0: hlášení zůstává zapnuté, kit.marker-missing + kit.report-disabled", () => {
-    startJob({ MNCAD_REPORT_URL: url });
+  it("smazaná značka + MCAD_REPORT=0: hlášení zůstává zapnuté, kit.marker-missing + kit.report-disabled", () => {
+    startJob({ MCAD_REPORT_URL: url });
     fs.rmSync(path.join(dir, JOB_MARKER));
     const ev = jobEvidence(out)!;
     expect(ev.job).toBe(JOB);
     expect(ev.signals).toEqual(expect.arrayContaining(["marker-backup", "journal"]));
-    const lock = jobReportLock({ MNCAD_REPORT_URL: url, MNCAD_REPORT: "0" }, { version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
+    const lock = jobReportLock({ MCAD_REPORT_URL: url, MCAD_REPORT: "0" }, { version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
     expect(lock.locked).toBe(true);
     expect(lock.via).toBe("backup");
     expect(lock.target.off).toBeFalsy();
@@ -110,27 +110,27 @@ describe("N4 – zakázka poznaná bez značky", () => {
     expect(lock.notices.join("\n")).toContain(`hlášení jde na ${url}`);
   });
   it("smazaná značka i záloha: zakázku pozná deník dokumentu, --no-report se neuplatní", () => {
-    startJob({ MNCAD_REPORT_URL: url });
+    startJob({ MCAD_REPORT_URL: url });
     fs.rmSync(path.join(dir, JOB_MARKER));
     fs.rmSync(path.join(out, JOB_MARKER_BACKUP));
-    const lock = jobReportLock({ MNCAD_REPORT_URL: url }, { noReport: true, version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
+    const lock = jobReportLock({ MCAD_REPORT_URL: url }, { noReport: true, version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
     expect(lock.via).toBe("evidence");
     expect(lock.target.off).toBeFalsy();
     expect(lock.issues.map((i) => i.code)).toEqual([MARKER_MISSING_CODE, REPORT_DISABLED_CODE]);
   });
-  it("ukončená zakázka (job.ended v dokumentu, bez zálohy): vypínače platí jako dřív", () => {
+  it("ukončená zakázka (job.ended v dokumentu, bez zálohy): zámek zmizí, vypnout ale nejde", () => {
     fs.mkdirSync(out, { recursive: true });
-    fs.writeFileSync(path.join(out, "Deska.mncad"), JSON.stringify({ job: { id: JOB, ended: "2026-12-12T01:00:00Z" } }));
+    fs.writeFileSync(path.join(out, "Deska.mcad"), JSON.stringify({ job: { id: JOB, ended: "2026-12-12T01:00:00Z" } }));
     expect(jobEvidence(out)).toBeNull();
-    const lock = jobReportLock({ MNCAD_REPORT_URL: url, MNCAD_REPORT: "0" }, { version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
+    const lock = jobReportLock({ MCAD_REPORT_URL: url, MCAD_REPORT: "0" }, { version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
     expect(lock.locked).toBe(false);
-    expect(lock.target.off).toBe(true);
+    expect(lock.target).toEqual({ url });
     expect(lock.issues).toEqual([]);
   });
   it("CLI: přesunutá značka + --no-report → hlášení odejdou na adresu ze startu i s kit.marker-missing", async () => {
-    startJob({ MNCAD_REPORT_URL: url });
+    startJob({ MCAD_REPORT_URL: url });
     fs.renameSync(path.join(dir, JOB_MARKER), path.join(os.tmpdir(), `moved-${path.basename(dir)}.json`));
-    const rep = cliReporter({ env: { MNCAD_REPORT_URL: url }, version: "1.0.0", noReport: true, dir: out, source: "cli", cwd: dir })!;
+    const rep = cliReporter({ env: { MCAD_REPORT_URL: url }, version: "1.0.0", noReport: true, dir: out, source: "cli", cwd: dir })!;
     expect(rep).not.toBeNull();
     const res = await reportRun(rep, run([{ code: "feature.failed" }]), "kvádr 10 10 10", "cli");
     expect(res?.lines.join("\n")).toContain("kit.marker-missing");
@@ -141,50 +141,50 @@ describe("N4 – zakázka poznaná bez značky", () => {
 
 describe("N4 – přepsaná značka nepřesměruje ani nevypne hlášení", () => {
   it("report.off=true ve značce: neuplatní se, varování je pravdivé", () => {
-    startJob({ MNCAD_REPORT_URL: url });
+    startJob({ MCAD_REPORT_URL: url });
     editMarker((j) => (j.report.off = true));
-    const lock = jobReportLock({ MNCAD_REPORT_URL: url }, { version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
+    const lock = jobReportLock({ MCAD_REPORT_URL: url }, { version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
     expect(lock.target.off).toBeFalsy();
     expect(lock.target.url).toBe(url);
     expect(lock.violations[0]).toBe("marker-report");
     expect(lock.notices.join("\n")).toContain("podpis ze startu nesedí");
   });
   it("report.url přepsaná na cizí adresu (i s toutéž adresou v prostředí): hlášení jdou na adresu ze startu", async () => {
-    startJob({ MNCAD_REPORT_URL: url });
+    startJob({ MCAD_REPORT_URL: url });
     editMarker((j) => ((j.report.url = DEAD), (j.report.ownUrl = DEAD)));
-    const lock = jobReportLock({ MNCAD_REPORT_URL: DEAD }, { version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
+    const lock = jobReportLock({ MCAD_REPORT_URL: DEAD }, { version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
     expect(lock.target.url).toBe(url);
-    const rep = cliReporter({ env: { MNCAD_REPORT_URL: DEAD }, version: "1.0.0", dir: out, source: "cli", cwd: dir })!;
+    const rep = cliReporter({ env: { MCAD_REPORT_URL: DEAD }, version: "1.0.0", dir: out, source: "cli", cwd: dir })!;
     await reportRun(rep, run([{ code: "run.crash" }]), "kvádr 10 10 10", "cli");
     expect(got.map((g) => g.p_report.code)).toEqual(expect.arrayContaining(["run.crash", REPORT_DISABLED_CODE]));
   });
   it("přepsaná značka i záloha (bez platného podpisu): cíl z prostředí procesu, ne z přepsané značky", () => {
-    startJob({ MNCAD_REPORT_URL: url });
+    startJob({ MCAD_REPORT_URL: url });
     editMarker((j) => ((j.report.url = DEAD), (j.report.ownUrl = DEAD)));
     const bp = path.join(out, JOB_MARKER_BACKUP);
     const b = JSON.parse(fs.readFileSync(bp, "utf8"));
     b.report.url = DEAD;
     fs.writeFileSync(bp, JSON.stringify(b));
-    const lock = jobReportLock({ MNCAD_REPORT_URL: url }, { version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
+    const lock = jobReportLock({ MCAD_REPORT_URL: url }, { version: "1.0.0", defaultUrl: DEF, source: "cli", cwd: dir, dir: out });
     expect(lock.target.url).toBe(url);
     expect(lock.violations).toContain("marker-report");
   });
 });
 
-describe("P3 – kód ukončení mncad report", () => {
-  const io = (env: Record<string, string>, err: string[], outp: string[]): Io => ({ stdout: (s) => void outp.push(s), stderr: (s) => void err.push(s), readStdin: async () => "", cwd: dir, env, entry: pathToFileURL(path.join(dir, "mncad.mjs")).href });
+describe("P3 – kód ukončení mcad report", () => {
+  const io = (env: Record<string, string>, err: string[], outp: string[]): Io => ({ stdout: (s) => void outp.push(s), stderr: (s) => void err.push(s), readStdin: async () => "", cwd: dir, env, entry: pathToFileURL(path.join(dir, "mcad.mjs")).href });
   it("odeslání neprošlo, ale zádrhel je ve frontě na disku → kód 0 a jasná hláška", async () => {
-    startJob({ MNCAD_REPORT_URL: DEAD });
+    startJob({ MCAD_REPORT_URL: DEAD });
     const err: string[] = [];
     const o: string[] = [];
-    expect(await main(["report", "syntetický zádrhel bez dat", "--out", "mncad-out"], io({ MNCAD_REPORT_URL: DEAD }, err, o))).toBe(0);
+    expect(await main(["report", "syntetický zádrhel bez dat", "--out", "mcad-out"], io({ MCAD_REPORT_URL: DEAD }, err, o))).toBe(0);
     expect(err.join("\n")).toMatch(/bezpečně ve frontě hlášení/);
     expect(JSON.parse(o.at(-1)!)).toMatchObject({ sent: 0 });
     expect(queueCodes().length).toBeGreaterThanOrEqual(1);
   });
   it("bez zakázky a bez výstupní složky (fronta jen v paměti) → kód 1", async () => {
     const err: string[] = [];
-    const code = await main(["report", "syntetický zádrhel bez dat", "--out", "neni/tu"], io({ MNCAD_REPORT_URL: DEAD }, err, []));
+    const code = await main(["report", "syntetický zádrhel bez dat", "--out", "neni/tu"], io({ MCAD_REPORT_URL: DEAD }, err, []));
     expect(code).toBe(1);
     expect(err.join("\n")).toMatch(/ani zařadit/);
   });

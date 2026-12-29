@@ -1,6 +1,6 @@
 /**
  * Vlna 24, kolo 6, stopa vk1 – obejití textem kóty a tolerancí (engine se skutečným jádrem in-process – stejná cesta jako
- * CLI / `mncad serve` / konzole; JSON dokument jako druhá vstupní cesta):
+ * CLI / `mcad serve` / konzole; JSON dokument jako druhá vstupní cesta):
  *  * R4O1-1 (R8 / R18a): pomocná kóta v závorce velikost, úhel ani celkový rozměr neurčuje;
  *  * R4O1-2 / R4O1-3 (R9b / R13): doplněk kóty se čte „jako dílna“ – horní / dolní indexy, číslice jiných písem a písmena
  *    zaměnitelná s číslicí;

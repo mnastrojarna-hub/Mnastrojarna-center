@@ -66,20 +66,20 @@ describe("int5 souhra xa × xb × xc: celý řetěz zápisu STEP", () => {
   });
 
   it("kvádr + pružina tlačná v jednom dílu – STEP ✓, po znovuotevření platný, výchozí materiál bez ⚠", { timeout: 300_000 }, async () => {
-    const fa = await roundTrip('nový díl "Kvádr s pružinou"\nkvádr 10 10 10\npružina tlačná d 2 De 20 L0 50 n 8', 2601);
+    const fa = await roundTrip('nový díl "Kvádr s pružinou"\nkvádr 10 10 10\npružina tlačná d 2 De 20 L0 50 n 8', 2586); // přesný objem (jemná síť 1689, dřív jádro o 1 % víc – MO28-15)
     expect(fa).not.toMatch(/spring\.material-mismatch/);
-    expect(fa).toMatch(/^MNCAD\/1 OK [^\n]* warn=0 /m);
+    expect(fa).toMatch(/^MCAD\/1 OK [^\n]* warn=0 /m);
   });
 
   it("kvádr + pružina z nerezu v ocelovém dílu – pravdivé ⚠ spring.material-mismatch, STEP dál ✓", { timeout: 300_000 }, async () => {
-    const fa = await roundTrip('nový díl "Kvádr s nerez pružinou"\nkvádr 10 10 10\npružina tlačná d 2 De 20 L0 50 n 8 materiál 1.4310', 2601);
+    const fa = await roundTrip('nový díl "Kvádr s nerez pružinou"\nkvádr 10 10 10\npružina tlačná d 2 De 20 L0 50 n 8 materiál 1.4310', 2586); // přesný objem (jemná síť 1689, dřív jádro o 1 % víc – MO28-15)
     expect(fa).toMatch(/⚠ L3 spring\.material-mismatch/);
   });
 
   it("tažná pružina (bez L0, F0) v prázdném dílu převezme materiál – bez ⚠", { timeout: 300_000 }, async () => {
     const r = await run('nový díl "Tažná nerez"\npružina tažná d 1,5 De 15 n 10 F0 5 materiál 1.4310\nstav');
     const f = r.r.full ?? "";
-    expect(f, f).toMatch(/^MNCAD\/1 OK [^\n]* err=0 warn=0 /m);
+    expect(f, f).toMatch(/^MCAD\/1 OK [^\n]* err=0 warn=0 /m);
   });
 });
 
@@ -105,7 +105,8 @@ describe("int5 souhra s10 × výpis vazeb: vazba v konfliktu jednou za běh", ()
   it("po výpisu `sestava vazby` konec běhu ⚠ nezopakuje", { timeout: 300_000 }, async () => {
     const r = await run(RIG.join("\n"));
     expect(conflictWarns(r), r.r.full).toHaveLength(1);
-    expect(r.r.entries.some((e) => e.code === "mate.in-conflict")).toBe(false);
+    // Q26-11: ⚠ výpisu teď nese kód mate.in-conflict (dřív msg.warn) – jediný záznam je ten z řádku výpisu, konec běhu ho nezopakuje
+    expect(r.r.entries.filter((e) => e.code === "mate.in-conflict").map((e) => e.line)).toEqual([RIG.length]);
   });
   it("`stav` za výpisem: týž konflikt jednou, řádek „Vazby:“ stavu důvod uvede", { timeout: 300_000 }, async () => {
     const r = await run([...RIG, "stav"].join("\n"));

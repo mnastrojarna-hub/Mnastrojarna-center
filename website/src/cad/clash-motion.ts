@@ -1,7 +1,7 @@
 /**
  * Kolize pohybové studie podle tříd (vlna 22, bod 5): zařazení dvojic už PŘI výpočtu kroku (geometricky v jádře – `clashDetail`,
  * clash-class.ts) a souhrny pro protokol z čistého modulu clash-report.ts. Výsledek studie v mezipaměti (cad/motion-cache.ts)
- * tak nese třídy dvojic a panel pohybu, `window.mncad.motion()`, CSV i textový protokol čtou totéž – dřív panel a API četly
+ * tak nese třídy dvojic a panel pohybu, `window.mcad.motion()`, CSV i textový protokol čtou totéž – dřív panel a API četly
  * surové průniky (šroub v závitu = „první kolize v kroku 0“) a pohyb uvnitř podsestavy ztrácel cesty listů (→ falešný
  * ⚠ nevyhodnotitelné „Horní skupina × Horní skupina“).
  */
@@ -69,7 +69,7 @@ export async function motionClashLines(res: MotionResult, d: CadDoc, env?: Pick<
   const every = (res as { dynamic?: { clashEvery?: number } }).dynamic?.clashEvery;
   // spojitost kontroly a kontakty nalezené mezi kroky (vlna 22, bod 6 – motion-clearance.ts)
   const { sweep, between, clearance } = clearanceOf(res);
-  return motionClashSummary({ steps, collisionsChecked: res.collisionsChecked, ...(sweep ? { sweep } : {}), ...(between ? { between } : {}), ...(clearance ? { clearance } : {}) }, d, every !== undefined ? { every } : {});
+  return motionClashSummary({ steps, collisionsChecked: res.collisionsChecked, ...(res.group ? { group: res.group } : {}), ...(sweep ? { sweep } : {}), ...(between ? { between } : {}), ...(clearance ? { clearance } : {}) }, d, every !== undefined ? { every } : {});
 }
 
 /** kolize kroku pro `pohyb krok N`: řádky (šroub v závitu, pracovní kontakt, dotyk) a ⚠ závady s instancí a místem */

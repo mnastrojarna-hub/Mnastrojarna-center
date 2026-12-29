@@ -13,6 +13,7 @@
  */
 import { CAD_ISSUE_LIMITS, parseCadIssue, type CadIssueReport, type CadIssueRequest } from "../issue-report";
 import { cutCodePoints, scrubSensitive, wellFormed } from "./redact";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /** jedno hlášení ve frontě (shodný tvar jako auto-report.ts `QueuedReport`) */
 export type QItem = { fp: string; request: CadIssueRequest; tries: number; /** souhrn přetečení: zahozené počty podle kódu */ dropped?: Record<string, number> };
@@ -60,7 +61,8 @@ export function safeIssue(r: CadIssueReport): CadIssueReport {
 export function safeRequest(id: string, r: CadIssueReport): CadIssueRequest | null {
   try {
     return parseCadIssue({ p_request_id: id, p_report: safeIssue(r) });
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "queue-state.safeRequest");
     return null;
   }
 }
@@ -100,7 +102,7 @@ export function rejectedIssue(dead: DeadItem, version: string, source: CadIssueR
     source,
     version,
     operation: `report delivery · intake rejected · code=${(p.code ?? "-").replace(/[^a-z0-9._-]/gi, "-")}`,
-    expected: "the intake accepts every queued MNCAD report",
+    expected: "the intake accepts every queued MCAD report",
     actual: `${REJECTED_CODE} · ${dead.why.replace(/[^\w .:-]/g, "-").slice(0, 120)} · ${lens}`,
     code: REJECTED_CODE,
   };
@@ -236,12 +238,11 @@ export function mergeState<T extends QState>(base: T | null, mine: T, cur: T | n
   if (Object.keys(dropped).length) out.dropped = dropped;
   else delete out.dropped;
   // přepínače: moje změna vyhrává, jinak disk
-  if (mine.disabled !== b.disabled) out.disabled = mine.disabled;
   if (mine.noticeShown !== b.noticeShown) out.noticeShown = mine.noticeShown;
   out.runs = numDelta(cur.runs, mine.runs, b.runs);
   // ostatní klíče (budoucí rozšíření): moje změna vyhrává
   for (const k of Object.keys(mine) as (keyof T)[]) {
-    if (["v", "seen", "queue", "failures", "bypassed", "dead", "dropped", "disabled", "noticeShown", "runs"].includes(k as string)) continue;
+    if (["v", "seen", "queue", "failures", "bypassed", "dead", "dropped", "noticeShown", "runs"].includes(k as string)) continue;
     if (JSON.stringify(mine[k]) !== JSON.stringify(b[k])) out[k] = clone(mine[k]);
   }
   return out;

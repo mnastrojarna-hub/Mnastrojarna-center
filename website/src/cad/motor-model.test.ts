@@ -180,6 +180,8 @@ describe("upozornění k motorům", () => {
     const neg = mo({ from: 57.5, to: -5 });
     expect(motorNotes({ motors: [neg], duration: 2 }, [dist], label).map((x) => x.code)).toEqual(["motion.gap-negative"]);
     expect(motorNotes({ motors: [neg], duration: 2, collisions: true }, [dist], label)).toEqual([]);
+    // vlna 27: plochy s opačnou normálou = celý zdvih v záporných hodnotách, žádný prostup
+    expect(motorNotes({ motors: [mo({ from: -259.5, to: -199.5 })], duration: 2 }, [dist], label, [{ abs: true, current: -259.5 }])).toEqual([]);
     expect(motorNotes({ motors: [neg], duration: 2 }, [{ ...dist, flip: true }], label)).toEqual([]);
     expect(motorNotes({ motors: [mo({ from: 0, to: -5 })], duration: 2 }, [conc], label)).toEqual([]); // posuv od výchozí polohy smí být záporný
   });

@@ -182,7 +182,7 @@ function sourceOf(text: string): string {
 
 /**
  * Text přeložený voláním `tr()` při načtení modulu (popisy AGENT_COMMANDS) v jazyce `lang` – nezávisle na tom, v jakém
- * jazyce se modul načetl (prohlížeč /en/cad, vlákno `mncad run`, hlavní vlákno `mncad help` se liší pořadím načtení a
+ * jazyce se modul načetl (prohlížeč /en/cad, vlákno `mcad run`, hlavní vlákno `mcad help` se liší pořadím načtení a
  * nastavení jazyka; rejstřík i výsledky pak musí být všude stejné).
  */
 export function textIn(text: string, lang: CadLang): string {

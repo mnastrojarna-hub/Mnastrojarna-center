@@ -1,5 +1,5 @@
 /**
- * Vlna 25, A10: čisté části dokladu původu bez jádra – rozbor `zakázka ověřit / deník` (cs/en/de), CLI `mncad overit`,
+ * Vlna 25, A10: čisté části dokladu původu bez jádra – rozbor `zakázka ověřit / deník` (cs/en/de), CLI `mcad overit`,
  * deník jako skript (běhy, přeskočené řádky, importy, otisk s počtem řádků), štítky STEP / DXF / listu a jejich rozbor,
  * štítek dokumentu (import → S IMPORTEM, bez přehrání → NEOVĚŘENO, nikdy NATIVNÍ bez dokladu relace).
  */
@@ -16,16 +16,16 @@ describe("rozbor příkazů a CLI", () => {
   it("zakázka ověřit / deník v cs, en, de; jen argumenty v uvozovkách", () => {
     expect(parseJobLine("zakázka ověřit")).toEqual({ op: "verify" });
     expect(parseJobLine('zakázka ověřit "Deska.step" "denik.txt"')).toEqual({ op: "verify", output: "Deska.step", journal: "denik.txt" });
-    expect(parseJobLine('job verify "a.pdf" "j.mncad"')).toEqual({ op: "verify", output: "a.pdf", journal: "j.mncad" });
+    expect(parseJobLine('job verify "a.pdf" "j.mcad"')).toEqual({ op: "verify", output: "a.pdf", journal: "j.mcad" });
     expect(parseJobLine('auftrag prüfen "a.dxf" "p.txt"')).toEqual({ op: "verify", output: "a.dxf", journal: "p.txt" });
     expect(parseJobLine("zakázka deník")).toEqual({ op: "journal" });
     expect(parseJobLine('job journal "j.txt"')).toEqual({ op: "journal", name: "j.txt" });
     expect(parseJobLine("auftrag protokoll")).toEqual({ op: "journal" });
   });
-  it("mncad overit <výstup> <deník> [--json] (aliasy verify / prüfen); chybějící deník = chyba použití", () => {
+  it("mcad overit <výstup> <deník> [--json] (aliasy verify / prüfen); chybějící deník = chyba použití", () => {
     expect(parseArgs(["overit", "a.step", "d.txt"])).toMatchObject({ cmd: "overit", output: "a.step", journal: "d.txt", json: false });
     expect(parseArgs(["verify", "a.step", "d.txt", "--json", "--out", "x"])).toMatchObject({ cmd: "overit", json: true, out: "x" });
-    expect(parseArgs(["prüfen", "a.pdf", "d.mncad"])).toMatchObject({ cmd: "overit" });
+    expect(parseArgs(["prüfen", "a.pdf", "d.mcad"])).toMatchObject({ cmd: "overit" });
     expect(() => parseArgs(["overit", "a.step"])).toThrow(/chybí výstup nebo deník/);
   });
 });
@@ -86,16 +86,16 @@ describe("štítek dokumentu a výstupů", () => {
     const step = new TextEncoder().encode("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('Open CASCADE Model'),'2;1');\nENDSEC;\n");
     const s1 = stampStepOrigin(step, o);
     const t = new TextDecoder().decode(s1);
-    expect(t).toContain("FILE_DESCRIPTION(('Open CASCADE Model','MNCAD origin: NATIVNI - overeno prehranim; origin=native job=Z20260101-ab12 journal=0a1b2c3d n=5 geo=11223344 dims=- rev=r.abcdef imports=-'),'2;1');");
+    expect(t).toContain("FILE_DESCRIPTION(('Open CASCADE Model','MCAD origin: NATIVNI - overeno prehranim; origin=native job=Z20260101-ab12 journal=0a1b2c3d n=5 geo=11223344 dims=- rev=r.abcdef imports=-'),'2;1');");
     expect(stampStepOrigin(s1, o)).toBe(s1);
     expect(stepOriginOf(s1)).toMatchObject({ kind: "native", job: "Z20260101-ab12", journal: "0a1b2c3d", lines: 5, rev: "r·abcdef" });
   });
   it("DXF komentář 999, razítko listu se strojovou značkou, rozbor strojové části", () => {
     const dxf = stampDxfOrigin("999\nhlavička\n0\nSECTION\n", { ...o, kind: "imported", imports: ["tvar 1.step"] });
-    expect(dxf.startsWith("999\nMNCAD origin: S IMPORTEM; origin=imported")).toBe(true);
+    expect(dxf.startsWith("999\nMCAD origin: S IMPORTEM; origin=imported")).toBe(true);
     expect(dxfOriginOf(dxf)).toMatchObject({ kind: "imported", imports: ["tvar_1.step"] });
     expect(parseSheetStamp(originStampText(o))).toMatchObject({ kind: "native", job: o.job, journal: o.journal, lines: 5, geo: o.geo });
-    expect(parseSheetStamp("Původ MNCAD: NATIVNÍ")).toBeNull();
+    expect(parseSheetStamp("Původ MCAD: NATIVNÍ")).toBeNull();
     expect(parseOriginMachine(originMachine(o))).toMatchObject({ kind: "native", lines: 5 });
   });
 });

@@ -1,6 +1,6 @@
 /**
  * Export výkresu do souborů – sdílí ho výkresové prostředí (tlačítka PDF / DWG / DXF / SVG / Kusovník CSV) a API pro agenty
- * `window.mncad.exportDrawing(format, { sheet, dwgVersion, width })` (bez dialogu uložení). Stejný výpočet jako výkresové
+ * `window.mcad.exportDrawing(format, { sheet, dwgVersion, width })` (bez dialogu uložení). Stejný výpočet jako výkresové
  * prostředí: výkres listu z jádra → vložení Chytrých kót, které ještě nejsou na listu → kóty a značky (withAnnotations) →
  * SVG / DXF R12 / PDF (jsPDF) / DWG (acad-ts) / PNG (rastr SVG v prohlížeči).
  */
@@ -13,7 +13,7 @@ import { DWG_VERSIONS } from "./formats/dwg-versions";
 import { writeZip } from "./formats/zip";
 import { tr } from "./i18n";
 import { generalTolOf } from "./title-block";
-import type { CadDoc } from "./types";
+import type { DrawingAnnotation, CadDoc } from "./types";
 import { agentSheet, dimAuxGuard, dimExportWarnings, dimsGate, sheetDimCheck, skipCovered } from "./drawing-dimcheck";
 import { tolExportWarnings, tolGate, tolRuleIssues } from "./drawing-tolrules";
 import { refGate, refSource, refStateDeep } from "./reference/gate";
@@ -21,6 +21,8 @@ import { isControlSheet } from "./reference/print";
 import { docOpenPoints, smartSkippedText } from "./drawing-openpoints";
 import { dimRuleIssues, dimRulesGate } from "./drawing-dimrules";
 import type { OutGate } from "./drawing-outgate";
+import { offSheetIssues } from "./drawing-outcheck";
+import { annRef } from "./w25e/ann-ids";
 import { centerCheck, centerGate, centerLine } from "./drawing-centers";
 import { concentricIssues, detailIssues, sheetTablesGate } from "./drawing-sheetcheck";
 import { outdatedText, pendingOf, recomputeGate, sheetOutdated } from "./drawing-recompute";
@@ -147,7 +149,7 @@ export function toBase64(u8: Uint8Array): string {
 export const controlSheetPoint = (name: string) => tr("list „{0}“ je kontrolní výkres – příloha protokolu 1 : 1 (R12), ne výrobní výkres; výrobní list: výkres výkresy 1", name);
 
 /** Hotový list výkresu (výpočet jako výkresové prostředí včetně Chytrých kót, které ještě nejsou na listu). */
-export type SheetOut = { out: DrawingResult; meta: DrawingMeta; name: string; lost: number; warnings: string[] };
+export type SheetOut = { out: DrawingResult; meta: DrawingMeta; name: string; lost: number; warnings: string[]; /** poznámky listu po doplnění Chytrých kót */ anns: DrawingAnnotation[] };
 
 /** list `idx` dokumentu (index v doc.drawings) – výpočet jako výkresové prostředí; engine/files.ts z něj skládá listy celého dokumentu */
 export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingCompute, extras?: DrawingExtras, opts: { agent?: boolean; /** kusovník CSV: obsah listu (tabulky R22) se nekontroluje */ csv?: boolean } = {}): Promise<SheetOut> {
@@ -164,7 +166,10 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
     userLost = m?.userLost ?? 0;
   }
   const st = annotationStatus(res, anns);
-  const out = withAnnotations(res, anns);
+  // krátká id poznámek (a4) k listu: kontrola výstupu jimi jmenuje kótu tak, jak ji přijme `výkres upravit` (Q26-08)
+  const out: DrawingResult = { ...withAnnotations(res, anns), annRefs: Object.fromEntries(anns.map((a, i) => [a.id, annRef(anns, i)])) };
+  // poznámka za hranou listu (Q26-08): otevřený bod už před zápisem souboru, ne až ✗ zpětného čtení bez příčiny
+  const offSheet = has ? offSheetIssues(out) : [];
   // kontrolní výkres (R12): příloha protokolu 1 : 1 s kótami předlohy – R8 a brány výrobního výkresu se na něj nevztahují
   // (kolo 4, OPP2-18); jeho výstup není „hotovo pro výrobu“ (otevřený bod níže)
   const ctl = has && isControlSheet(doc, s);
@@ -174,7 +179,7 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   if (opts.agent && has && agentSheet(s)) recomputeGate(doc, s, s.name || tr("list {0}", idx + 1), res.views, anns, o);
   // R8 (vlna 24): export textovou cestou (agent) – list agenta s neúplnými kótami se nezapíše (✗ drawing.dims-incomplete)
   // R12 (vlna 24, K2-7): dokument s předlohou – list agenta bez platného úplného protokolu 1 : 1 se nezapíše (✗ drawing.ref-unverified);
-  // uložený protokol se přepočítá z dokumentu (kolo 4, OPP2-8 – podvržené počty v .mncad / JSON neprojdou)
+  // uložený protokol se přepočítá z dokumentu (kolo 4, OPP2-8 – podvržené počty v .mcad / JSON neprojdou)
   const refAgent = !!opts.agent && agentSheet(has ? s : undefined) && !ctl;
   refGate(doc, has ? s : undefined, s.name || tr("list {0}", idx + 1), refAgent, refAgent && refSource(doc) ? await refStateDeep(doc, compute as never, extras) : undefined);
   if (opts.agent) dimsGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), dc);
@@ -207,7 +212,7 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   // (šikmá díra / kužel, které list sám kryje – pomocný pohled podél osy, M1-18 – nejsou vynechané)
   const skipped = has ? smartSkippedText(s.annotations, res, o, skipCovered(res.smart?.report, res.views, anns, dc)) : null;
   // ruční úpravy kót, které se při přegenerování ztratily, nikdy tiše (zkouška 959, nález 8)
-  return { out, meta, name: s.name, lost: Object.values(st).filter((x) => x !== "ok").length, warnings: [...res.warnings, ...(skipped ? [skipped] : []), ...(userLost ? [lostEditsText(userLost)] : []), ...dims, ...(det ? [det] : []), ...(od && moved.length ? [outdatedText(s.name || tr("list {0}", idx + 1), od, moved)] : []), ...(ctl ? [controlSheetPoint(s.name)] : [])] };
+  return { anns, out, meta, name: s.name, lost: Object.values(st).filter((x) => x !== "ok").length, warnings: [...res.warnings, ...offSheet, ...(skipped ? [skipped] : []), ...(userLost ? [lostEditsText(userLost)] : []), ...dims, ...(det ? [det] : []), ...(od && moved.length ? [outdatedText(s.name || tr("list {0}", idx + 1), od, moved)] : []), ...(ctl ? [controlSheetPoint(s.name)] : [])] };
 }
 
 /**
@@ -285,7 +290,7 @@ export function generalTolWarnings(doc: CadDoc, sheets: Pick<SheetOut, "meta" | 
 export async function exportDrawing(doc: CadDoc, format: DrawingExportFormat, opts: DrawingExportOptions, compute: DrawingCompute, extras?: DrawingExtras): Promise<DrawingExportResult> {
   if (!DRAWING_FORMATS.includes(format)) throw new Error(tr("Neznámý formát výkresu „{0}“ – pdf, dxf, dwg, svg, csv, png.", String(format)));
   if (!doc.features.length && !doc.components?.length) throw new Error(tr("Výkres: model je prázdný – nejdřív vymodelujte díl"));
-  // textová cesta (výkres export, window.mncad.exportDrawing, CLI --formats): list s porušením pravidel textu agenta se
+  // textová cesta (výkres export, window.mcad.exportDrawing, CLI --formats): list s porušením pravidel textu agenta se
   // neexportuje (vlna 23, R4/R5/R7 – soubor s 10 větami nad razítkem ani „list poznámek“ nevznikne); export z GUI jde jinudy
   // i výchozí list dokumentu bez výkresu (D5: název dílu a materiál v razítku)
   (await import("./drawing-agent")).exportGuard(doc, doc.drawings?.length ? exportSheets(doc, opts.sheet) : []);

@@ -80,7 +80,7 @@ describe("A21: rozměr bez zadání / předlohy → K POTVRZENÍ, nikdy HOTOVO (
   it("negativní: zakázka bez zadání a bez předlohy → K POTVRZENÍ „zadání nezapsáno“; zadání bez zakázky se s ničím neporovná", async () => {
     const { r, t } = await run(['zakázka začít model "Priruba"', ...MODEL, "předat"]);
     expect(t, t).toMatch(/– stav K POTVRZENÍ/);
-    expect(t).toMatch(/zadání nezapsáno – MNCAD nemá s čím porovnat rozměry/);
+    expect(t).toMatch(/zadání nezapsáno – MCAD nemá s čím porovnat rozměry/);
     expect(t).toMatch(/Zadání: nezapsáno – rozměry nelze porovnat \(A21\)/);
     expect(codes(r, "handover.ready")).toHaveLength(0);
     const { t: t2 } = await run(['nový díl "X"', `zadání "${T01}"`]);

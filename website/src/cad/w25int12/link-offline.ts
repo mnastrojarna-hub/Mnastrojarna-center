@@ -1,11 +1,12 @@
 /**
- * Integrace kola 12 (síťová pojistka brány, nález e2e `cad-cli`): `mncad selftest` přehrává ukázky návodu bez úložiště
+ * Integrace kola 12 (síťová pojistka brány, nález e2e `cad-cli`): `mcad selftest` přehrává ukázky návodu bez úložiště
  * (`share.store = null`) a mezi nimi je `odkaz ověřit https://mnastrojarna.cz/s#…`. Ověření si úložiště bralo z adresy
  * odkazu (`storeForLink`), takže zkouška sahala na produkční web. Pravidlo: běh s VYPNUTÝM úložištěm odkazů (ukázky
  * selftestu, `--share-store off`, pojistka testů `guardedShareStore`) neověřuje přes síť odkaz mimo tento počítač –
  * odkaz na 127.0.0.1 / localhost (místní `php -S`) a dlouhý odkaz s daty v adrese se ověří dál beze změny.
  */
 import { hostAssets } from "../host-assets";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const LOOPBACK = /^(127(?:\.\d{1,3}){3}|localhost|\[::1\])$/i;
 
@@ -22,7 +23,8 @@ export function remoteLink(url: string): boolean {
   if (!m) return !/#s=|[?&#]s=/.test(url); // samotný kód odkazu se otevírá z výchozího (produkčního) úložiště
   try {
     return !LOOPBACK.test(new URL(m[0]).hostname);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "link-offline.remoteLink");
     return true;
   }
 }

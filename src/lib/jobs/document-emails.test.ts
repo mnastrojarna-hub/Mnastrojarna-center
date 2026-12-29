@@ -8,7 +8,7 @@ import {
 const base: Omit<DocumentEmailInput, "kind"> = {
   jobNumber: "Z-2026-104",
   jobTitle: "Hřídel VK-2291",
-  sender: { name: "Jan Novák", position: "obchodník", phone: "+420 777 111 222", email: "jan@mnastrojarna.cz" },
+  sender: { name: "Jan Novák", position: "obchodník", phone: "+420 677 111 222", email: "jan@mnastrojarna.cz" },
   company: { name: "MNástrojárna s.r.o.", web: "www.mnastrojarna.cz", email: "obchod@mnastrojarna.cz" },
 };
 
@@ -56,7 +56,7 @@ describe("documentEmailBody", () => {
     expect(body).toContain("• Platnost nabídky: do 21. 11. 2026");
     expect(body).toContain("• Dodací lhůta: 3 týdny od potvrzení objednávky");
     expect(body).toContain("• Naše číslo zakázky: Z-2026-104");
-    expect(body).toContain("S pozdravem\n\nJan Novák\nobchodník\nMNástrojárna s.r.o.\ntel.: +420 777 111 222\ne-mail: jan@mnastrojarna.cz\nwww.mnastrojarna.cz");
+    expect(body).toContain("S pozdravem\n\nJan Novák\nobchodník\nMNástrojárna s.r.o.\ntel.: +420 677 111 222\ne-mail: jan@mnastrojarna.cz\nwww.mnastrojarna.cz");
   });
 
   it("potvrzení: objednávka zákazníka s datem, termín a nabídka", () => {
@@ -124,18 +124,18 @@ describe("tykání / vykání (oslovení odesílatele k adresátovi)", () => {
 });
 
 describe("nabídka technologa s kontaktem pro obchod a ceny (3. 11.)", () => {
-  const sponer = { name: "Dominik Šponer", position: "Technolog", phone: "+420 607 688 841", email: "dominik.sponer@mnastrojarna.cz" };
-  const volny = { name: "Vít Volný", phone: "+420 734 846 246", email: "vit.volny@mnastrojarna.cz" };
+  const spejbl = { name: "Daniel Špejbl", position: "Technolog", phone: "+420 617 555 841", email: "daniel.spejbl@mnastrojarna.cz" };
+  const vzorny = { name: "Vít Vzorný", phone: "+420 634 555 246", email: "vit.vzorny@mnastrojarna.cz" };
   const signatureText = [
-    "Dominik Šponer", "Technolog | Mnástrojárna s.r.o.", "", "tel.: +420 607 688 841", "e-mail: dominik.sponer@mnastrojarna.cz",
+    "Daniel Špejbl", "Technolog | Mnástrojárna s.r.o.", "", "tel.: +420 617 555 841", "e-mail: daniel.spejbl@mnastrojarna.cz",
     "web: www.mnastrojarna.cz",
   ].join("\n");
   const quote: DocumentEmailInput = {
     ...base, kind: "nabidka", number: "NAB-2026-006", jobNumber: "Z-2026-057", jobTitle: "Poptávka", validUntil: "2026-12-02",
-    sender: sponer, signatureText, salesContact: volny,
+    sender: spejbl, signatureText, salesContact: vzorny,
   };
 
-  it("vykání: text majitele (výroba na mě, obchod a ceny na kolegu pana Volného)", () => {
+  it("vykání: text majitele (výroba na mě, obchod a ceny na kolegu pana Vzorného)", () => {
     const body = documentEmailBody({ ...quote, salutation: "Dobrý den, pane Nováku,", address: "vy" });
     expect(body).toBe([
       "Dobrý den, pane Nováku,",
@@ -145,9 +145,9 @@ describe("nabídka technologa s kontaktem pro obchod a ceny (3. 11.)", () => {
       "",
       "V případě jakýchkoli výrobních, technologických dotazů nebo úprav mě neváhejte kontaktovat.",
       "",
-      "Ohledně obchodních záležitostí a cen se s Vámi rád spojí kolega pan Vít Volný.",
-      "tel. +420 734 846 246.",
-      "e-mail: vit.volny@mnastrojarna.cz",
+      "Ohledně obchodních záležitostí a cen se s Vámi rád spojí kolega pan Vít Vzorný.",
+      "tel. +420 634 555 246.",
+      "e-mail: vit.vzorny@mnastrojarna.cz",
       "",
       "• Platnost nabídky: do 2. 12. 2026",
       "• Naše číslo zakázky: Z-2026-057 (prosíme, uveďte ho ve Vaší objednávce)",
@@ -174,9 +174,9 @@ describe("nabídka technologa s kontaktem pro obchod a ceny (3. 11.)", () => {
       "",
       "V případě jakýchkoli výrobních, technologických dotazů nebo úprav se na mě klidně obrať.",
       "",
-      "Ohledně obchodních záležitostí a cen se s tebou rád spojí kolega Vít Volný.",
-      "tel. +420 734 846 246.",
-      "e-mail: vit.volny@mnastrojarna.cz",
+      "Ohledně obchodních záležitostí a cen se s tebou rád spojí kolega Vít Vzorný.",
+      "tel. +420 634 555 246.",
+      "e-mail: vit.vzorny@mnastrojarna.cz",
       "",
       "• Platnost nabídky: do 2. 12. 2026",
       "• Naše číslo zakázky: Z-2026-057 (prosím, uveď ho v objednávce)",
@@ -189,13 +189,13 @@ describe("nabídka technologa s kontaktem pro obchod a ceny (3. 11.)", () => {
   });
 
   it("kolegyně: ráda … paní (odhad podle příjmení i výslovně)", () => {
-    const vy = documentEmailBody({ ...quote, salesContact: { name: "Jana Volná", phone: null, email: "jana@mnastrojarna.cz" } });
-    expect(vy).toContain("Ohledně obchodních záležitostí a cen se s Vámi ráda spojí kolegyně paní Jana Volná.\ne-mail: jana@mnastrojarna.cz\n\n");
+    const vy = documentEmailBody({ ...quote, salesContact: { name: "Jana Vzorná", phone: null, email: "jana@mnastrojarna.cz" } });
+    expect(vy).toContain("Ohledně obchodních záležitostí a cen se s Vámi ráda spojí kolegyně paní Jana Vzorná.\ne-mail: jana@mnastrojarna.cz\n\n");
     expect(vy).not.toContain("tel. ");
     const ty = documentEmailBody({ ...quote, address: "ty", salesContact: { name: "Eva Nováková" } });
     expect(ty).toContain("Ohledně obchodních záležitostí a cen se s tebou ráda spojí kolegyně Eva Nováková.\n\n•");
-    const explicit = documentEmailBody({ ...quote, salesContact: { name: "Nikola Král", female: true } });
-    expect(explicit).toContain("ráda spojí kolegyně paní Nikola Král.");
+    const explicit = documentEmailBody({ ...quote, salesContact: { name: "Nikola Vzor", female: true } });
+    expect(explicit).toContain("ráda spojí kolegyně paní Nikola Vzor.");
   });
 
   it("bez kontaktu pro obchod = dosavadní text", () => {
@@ -210,10 +210,10 @@ describe("nabídka technologa s kontaktem pro obchod a ceny (3. 11.)", () => {
 
   it("kontakt pro obchod = sám odesílatel (e-mail nebo jméno) → dosavadní text", () => {
     const old = documentEmailBody({ ...quote, salesContact: null });
-    expect(documentEmailBody({ ...quote, salesContact: { name: "Dominik Šponer", email: "x@y.cz" } })).toBe(old);
-    expect(documentEmailBody({ ...quote, salesContact: { name: "D. Šponer", email: "Dominik.Sponer@mnastrojarna.cz" } })).toBe(old);
-    expect(effectiveSalesContact({ sender: sponer, salesContact: volny })).toEqual(volny);
-    expect(effectiveSalesContact({ sender: sponer, salesContact: { ...sponer } })).toBeNull();
+    expect(documentEmailBody({ ...quote, salesContact: { name: "Daniel Špejbl", email: "x@y.cz" } })).toBe(old);
+    expect(documentEmailBody({ ...quote, salesContact: { name: "D. Špejbl", email: "Daniel.Spejbl@mnastrojarna.cz" } })).toBe(old);
+    expect(effectiveSalesContact({ sender: spejbl, salesContact: vzorny })).toEqual(vzorny);
+    expect(effectiveSalesContact({ sender: spejbl, salesContact: { ...spejbl } })).toBeNull();
   });
 
   it("jen nabídka — ostatní doklady kontakt pro obchod ignorují", () => {

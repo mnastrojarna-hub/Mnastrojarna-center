@@ -3,13 +3,13 @@
 //                             žádná délková 52 přes obrys), list bez překryvů (osy přes texty kót se počítají).
 //  REG4-2-3                   čep Ø60 + ruční 60 napříč kruhovým obrysem → blok „Řetězce a závorky kót“ ukáže ⚠ duplicitu
 //                             (drawing.dim-duplicate) s tlačítkem „Udělat pomocnou“ → po klepnutí nález zmizí.
-//  VER4-v-TXT-11              popis díry „Ø16 skrz“ + ruční R8 téže kružnice (window.mncad) → ⚠ duplicita, výstup PRACOVNÍ.
+//  VER4-v-TXT-11              popis díry „Ø16 skrz“ + ruční R8 téže kružnice (window.mcad) → ⚠ duplicita, výstup PRACOVNÍ.
 //  REG4-2-5                   deska + dokótovat při automatickém měřítku → žádný text přes rám.
 //  REG4-2-9                   tabulka děr → písmena děr mimo kružnice.
 //  RPL-QA-FULL-14-TAB-RAM     pastorek soukolí na A4 → tabulka ozubení bez centrovací značky přes text.
 //  REG4-3-5                   svařenec deska + žebro → značka svaru na výkresu sestavy bez překryvů.
 // Spuštění: E2E_BASE=http://localhost:3783 node e2e/cad-w24r6-vd1.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -25,11 +25,11 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3783').replace(/\/$/, ''
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e && e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
   const closeDrawing = async () => {
     await p.locator('[data-drawing-workspace] header button', { hasText: /^Zavřít$/ }).first().click().catch(() => {});
@@ -107,7 +107,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3783').replace(/\/$/, ''
     await closeDrawing();
   });
 
-  // ═════════════ VER4-v-TXT-11: popis díry + ruční R téže kružnice (window.mncad) ═════════════
+  // ═════════════ VER4-v-TXT-11: popis díry + ruční R téže kružnice (window.mcad) ═════════════
   await step('popis-r', async () => {
     const log = String(await run('nový díl "Deska G3"\nkvádr 60 40 10\ndíra 16 skrz v 20 20\nvýkres A3 na šířku pohledy horní,přední\nvýkres dokótovat\nvýkres kóta poloměr pohled horní střed 20 20 r 8\nvýkres stav'));
     ok(/Duplicity \(1\)/.test(log) || /duplicitní kóta \(ISO 129-1/.test(log), 'TXT-11: popis „Ø16 skrz“ a ruční R8 = duplicita');

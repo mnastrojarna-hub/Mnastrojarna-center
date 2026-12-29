@@ -68,7 +68,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta E — nastavení schránky v Poště + P
   let boxId = "";
   const jobIds: string[] = [];
   const TAG = `mailE${Date.now()}`;
-  const asVit = () => { session.current = { id: users.vit!.id, email: users.vit!.email, fullName: "Vít Volný", role: "obchodnik" }; };
+  const asVit = () => { session.current = { id: users.vit!.id, email: users.vit!.email, fullName: "Vít Vzorný", role: "obchodnik" }; };
   const asOther = () => { session.current = { id: users.other!.id, email: users.other!.email, fullName: "Olga Jiná", role: "obchodnik" }; };
 
   beforeAll(async () => {
@@ -93,7 +93,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta E — nastavení schránky v Poště + P
     svc = localAdmin();
     for (const key of ["vit", "other"] as const) {
       const email = `${TAG}-${key}@local.test`;
-      const name = key === "vit" ? "Vít Volný" : "Olga Jiná";
+      const name = key === "vit" ? "Vít Vzorný" : "Olga Jiná";
       const { data, error } = await svc.auth.admin.createUser({ email, password: `Heslo-${TAG}-1!`, email_confirm: true, user_metadata: { full_name: name } });
       if (error) throw new Error(error.message);
       users[key] = { id: data.user!.id, email };
@@ -220,10 +220,10 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta E — nastavení schránky v Poště + P
     expect(srv.sent.length).toBe(before + 1);
   }, 60_000);
 
-  it("vlákna: dvě „Poptávka Brisk“ od stejného zákazníka o týden později → dvě vlákna a dvě poptávky; odpověď s hlavičkami do vlákna; „Re:“ bez hlaviček a citace zvlášť", async () => {
+  it("vlákna: dvě „Poptávka Mustr“ od stejného zákazníka o týden později → dvě vlákna a dvě poptávky; odpověď s hlavičkami do vlákna; „Re:“ bez hlaviček a citace zvlášť", async () => {
     asVit();
-    const S = `Poptávka Brisk ${TAG}`;
-    const from = "Nákup Brisk <nakup@brisk.test>";
+    const S = `Poptávka Mustr ${TAG}`;
+    const from = "Nákup Mustr <nakup@mustr.test>";
     const day = 24 * 3600_000;
     const t0 = Date.now() - 14 * day;
     const body1 = "Dobrý den, poptáváme 50 ks pouzder dle výkresu BR-100, termín do konce měsíce. Děkujeme.";
@@ -236,7 +236,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta E — nastavení schránky v Poště + P
     const ingest = await import("./ingest");
     const r = await ingest.syncMailbox({ mailboxIds: [boxId], manual: true });
     expect(r.boxes?.[0].ok).toBe(true);
-    const rows = JSON.parse(localSql(`select coalesce(json_agg(json_build_object('s', subject, 'b', left(body_text, 30), 't', thread_id) order by received_at), '[]') from emails where mailbox_id = '${boxId}' and subject like '%Brisk ${TAG}%'`)) as { s: string; b: string; t: string }[];
+    const rows = JSON.parse(localSql(`select coalesce(json_agg(json_build_object('s', subject, 'b', left(body_text, 30), 't', thread_id) order by received_at), '[]') from emails where mailbox_id = '${boxId}' and subject like '%Mustr ${TAG}%'`)) as { s: string; b: string; t: string }[];
     expect(rows).toHaveLength(5);
     const [first, reply, second, bare, quoted] = rows;
     expect(reply.t).toBe(first.t); // In-Reply-To
@@ -245,7 +245,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta E — nastavení schránky v Poště + P
     expect(bare.t).not.toBe(first.t); // „Re:“ bez hlaviček a bez citace
     expect(bare.t).not.toBe(second.t);
     // z první poptávky zakázka → druhá poptávka (stejný předmět) zůstává bez zakázky
-    const ids = JSON.parse(localSql(`select json_agg(id order by received_at) from emails where mailbox_id = '${boxId}' and subject like '%Brisk ${TAG}%'`)) as string[];
+    const ids = JSON.parse(localSql(`select json_agg(id order by received_at) from emails where mailbox_id = '${boxId}' and subject like '%Mustr ${TAG}%'`)) as string[];
     const mail = await import("@/app/actions/mail");
     const job = await mail.createJobFromEmail(ids[0]);
     expect(job.ok).toBe(true);
@@ -258,7 +258,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta E — nastavení schránky v Poště + P
   }, 120_000);
 
   it("oprava starých dat (mail_rethread_split): špatně spojené vlákno se rozdělí, automatické přiřazení zděděné z vlákna se zruší, ruční zůstane; opakování nic nezmění", async () => {
-    const ids = JSON.parse(localSql(`select json_agg(id order by received_at) from emails where mailbox_id = '${boxId}' and subject like '%Brisk ${TAG}%'`)) as string[];
+    const ids = JSON.parse(localSql(`select json_agg(id order by received_at) from emails where mailbox_id = '${boxId}' and subject like '%Mustr ${TAG}%'`)) as string[];
     const [first, reply, second, bare] = ids;
     const tid = localSql(`select thread_id from emails where id = '${first}'`);
     const jobId = localSql(`select order_id from emails where id = '${first}'`);
@@ -280,7 +280,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta E — nastavení schránky v Poště + P
 
   it("Oddělit z vlákna (ručně): zpráva dostane vlastní vlákno; cizí zprávu neoddělím", async () => {
     asVit();
-    const ids = JSON.parse(localSql(`select json_agg(id order by received_at) from emails where mailbox_id = '${boxId}' and subject like '%Brisk ${TAG}%'`)) as string[];
+    const ids = JSON.parse(localSql(`select json_agg(id order by received_at) from emails where mailbox_id = '${boxId}' and subject like '%Mustr ${TAG}%'`)) as string[];
     const actions = await import("@/app/actions/mail-actions");
     const tid = localSql(`select thread_id from emails where id = '${ids[4]}'`);
     const r = await actions.splitFromThreadAction(ids[4]);
@@ -373,7 +373,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta E — nastavení schránky v Poště + P
     expect(u.blocked?.[0].message).toMatch(/ulož výkres jako PDF/);
     expect((await send(`kalirna@dodavatel-${TAG.toLowerCase()}.test`, { original: true })).blocked?.[0]).toMatchObject({ reason: "forbidden" });
     // super admin výslovně „Poslat originál“ → odejde originál + audit
-    session.current = { id: users.vit!.id, email: users.vit!.email, fullName: "Vít Volný", role: "super_admin" };
+    session.current = { id: users.vit!.id, email: users.vit!.email, fullName: "Vít Vzorný", role: "super_admin" };
     const s = await send(`kalirna@dodavatel-${TAG.toLowerCase()}.test`, { original: true });
     expect(s).toMatchObject({ ok: true });
     expect(srv.sent.at(-1)!.raw).toContain(`vykres-zak-${TAG}.pdf`);
@@ -469,7 +469,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta E — nastavení schránky v Poště + P
     expect((await fwd(supplier, [{ ref: pdfId }])).blocked?.[0].message).toMatch(/Moje anonymizace/);
     // obchodník originál poslat nesmí; super admin ano (audit s id přílohy)
     expect((await fwd(supplier, [{ ref: pdfId, original: true }])).blocked?.[0]).toMatchObject({ reason: "forbidden" });
-    session.current = { id: users.vit!.id, email: users.vit!.email, fullName: "Vít Volný", role: "super_admin" };
+    session.current = { id: users.vit!.id, email: users.vit!.email, fullName: "Vít Vzorný", role: "super_admin" };
     const s = await fwd(supplier, [{ ref: pdfId, original: true }]);
     expect(s).toMatchObject({ ok: true });
     expect(srv.sent.at(-1)!.raw).toContain(`vykres-FW-${TAG}.pdf`);

@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 12 (mcpx, ver11 bod 5): `mncad mcp` sdílí přes stejnou pojistku úložiště odkazů jako `mncad run` / `serve`.
+ * Vlna 25 kolo 12 (mcpx, ver11 bod 5): `mcad mcp` sdílí přes stejnou pojistku úložiště odkazů jako `mcad run` / `serve`.
  * Dřív `NodeMcpEngine` volal `jobInit` bez `guardedShareStore` → `sdílet výkres` přes MCP mířil i v testech na
  * produkční www.mnastrojarna.cz. Pojistka sítě (netguard) v tomto testu: každé spojení mimo 127.0.0.1 = pád testu.
  *
@@ -102,7 +102,7 @@ afterEach(async () => {
 });
 
 const mcpArgs = (extra: string[] = []) => parseArgs(["mcp", "--out", "o", ...extra]) as McpArgs;
-const ioFor = (env: Record<string, string | undefined>, entry = "/x/mncad.mjs"): Io => ({ stdout: () => undefined, stderr: () => undefined, readStdin: async () => "", cwd: dir, env, entry });
+const ioFor = (env: Record<string, string | undefined>, entry = "/x/mcad.mjs"): Io => ({ stdout: () => undefined, stderr: () => undefined, readStdin: async () => "", cwd: dir, env, entry });
 
 /** inicializace vlákna, kterou skutečný `NodeMcpEngine` předá vláknu běhu (zachycená falešným vláknem) */
 async function engineInit(env: Record<string, string | undefined>, extra: string[] = []): Promise<Record<string, unknown>> {
@@ -130,23 +130,23 @@ async function shareWith(init: { origin?: string; shareStore?: string }): Promis
   return `${r.mode} ${r.url.slice(0, 40)}`;
 }
 
-describe("mncad mcp --share-store (shodně s run)", () => {
-  it("volba projde parserem, neplatná hodnota = chyba použití; MNCAD_SHARE_STORE = táž volba z prostředí", () => {
+describe("mcad mcp --share-store (shodně s run)", () => {
+  it("volba projde parserem, neplatná hodnota = chyba použití; MCAD_SHARE_STORE = táž volba z prostředí", () => {
     expect(mcpArgs(["--share-store", "http://127.0.0.1:9/cad/share/"]).shareStore).toBe("http://127.0.0.1:9/cad/share/");
     expect(mcpArgs(["--share-store", "off"]).shareStore).toBe("off");
     expect(mcpArgs().shareStore).toBeUndefined();
     expect(() => mcpArgs(["--share-store", "ftp://x"])).toThrow(UsageError);
-    expect(guardedShareStore({ MNCAD_SHARE_STORE: "http://127.0.0.1:9/cad/share/" }, undefined)).toBe("http://127.0.0.1:9/cad/share/");
-    expect(guardedShareStore({ MNCAD_SHARE_STORE: " " }, undefined)).toBeUndefined();
-    expect(guardedShareStore({ VITEST: "1", MNCAD_SHARE_STORE: "off" }, undefined)).toBe("off");
-    expect(guardedShareStore({ MNCAD_SHARE_STORE: "http://127.0.0.1:9/" }, "off")).toBe("off"); // volba má přednost
-    expect(() => guardedShareStore({ MNCAD_SHARE_STORE: "produkce" }, undefined)).toThrow(UsageError);
+    expect(guardedShareStore({ MCAD_SHARE_STORE: "http://127.0.0.1:9/cad/share/" }, undefined)).toBe("http://127.0.0.1:9/cad/share/");
+    expect(guardedShareStore({ MCAD_SHARE_STORE: " " }, undefined)).toBeUndefined();
+    expect(guardedShareStore({ VITEST: "1", MCAD_SHARE_STORE: "off" }, undefined)).toBe("off");
+    expect(guardedShareStore({ MCAD_SHARE_STORE: "http://127.0.0.1:9/" }, "off")).toBe("off"); // volba má přednost
+    expect(() => guardedShareStore({ MCAD_SHARE_STORE: "produkce" }, undefined)).toThrow(UsageError);
   });
 
   it("inicializace MCP = pojistka CLI: v testu / z checkoutu / v e2e úložiště off, výslovná volba vyhrává", () => {
-    for (const env of [{ VITEST: "true" }, { NODE_ENV: "test" }, { MNCAD_E2E: "1" }, { MNCAD_REPORT_CHECKOUT: "1" }]) expect(mcpJobInit(ioFor(env), mcpArgs()).shareStore, JSON.stringify(env)).toBe("off");
+    for (const env of [{ VITEST: "true" }, { NODE_ENV: "test" }, { MCAD_E2E: "1" }, { MCAD_REPORT_CHECKOUT: "1" }]) expect(mcpJobInit(ioFor(env), mcpArgs()).shareStore, JSON.stringify(env)).toBe("off");
     expect(mcpJobInit(ioFor({ VITEST: "true" }), mcpArgs(["--share-store", "http://127.0.0.1:9/cad/share/"])).shareStore).toBe("http://127.0.0.1:9/cad/share/");
-    expect(mcpJobInit(ioFor({ VITEST: "true", MNCAD_SHARE_STORE: "http://127.0.0.1:9/cad/share/" }), mcpArgs()).shareStore).toBe("http://127.0.0.1:9/cad/share/");
+    expect(mcpJobInit(ioFor({ VITEST: "true", MCAD_SHARE_STORE: "http://127.0.0.1:9/cad/share/" }), mcpArgs()).shareStore).toBe("http://127.0.0.1:9/cad/share/");
     expect(mcpJobInit(ioFor({}), mcpArgs()).shareStore).toBeUndefined(); // vydaný balík u uživatele: výchozí úložiště webu
   });
 });

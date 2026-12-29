@@ -19,7 +19,7 @@ function inv(p: Partial<IssuedInvoice> & { number: string }): IssuedInvoice {
     currency: "CZK",
     vat: Math.round((gross - net) * 100) / 100,
     vatRate: 21,
-    customer: { id: "c1", name: "Strojmetal a.s.", ico: "12345678", dic: "CZ12345678" },
+    customer: { id: "c1", name: "Fiktometal a.s.", ico: "12345678", dic: "CZ12345678" },
     job: { id: "j1", number: "Z-2026-001", title: "Hřídel" },
     file: { id: "f1", filename: `Faktura_${p.number}.pdf`, mimeType: "application/pdf", generated: true },
     payment: paymentOf({ net, gross, dueDate: p.dueDate ?? "2026-11-19" }, [], TODAY),
@@ -125,14 +125,14 @@ describe("součty", () => {
 
 describe("hledání a řazení", () => {
   const list = [
-    inv({ number: "FV-2026-010", issueDate: "2026-11-03", net: 1_000, customer: { id: "c2", name: "Škoda Auto a.s.", ico: "00177041", dic: null } }),
+    inv({ number: "FV-2026-010", issueDate: "2026-11-03", net: 1_000, customer: { id: "c2", name: "Šmoda Auto a.s.", ico: "99100941", dic: null } }),
     inv({ number: "FV-2026-9", issueDate: "2026-11-01", net: 50_000 }),
     inv({ number: "FV-2026-011", issueDate: "2026-11-03", net: 7_000, job: { id: "j9", number: "Z-2026-077", title: "Příruba DN50" } }),
   ];
 
   it("hledá bez diakritiky v čísle, odběrateli, IČ a zakázce", () => {
-    expect(filterInvoices(list, "skoda").map((x) => x.number)).toEqual(["FV-2026-010"]);
-    expect(filterInvoices(list, "00177041").map((x) => x.number)).toEqual(["FV-2026-010"]);
+    expect(filterInvoices(list, "smoda").map((x) => x.number)).toEqual(["FV-2026-010"]);
+    expect(filterInvoices(list, "99100941").map((x) => x.number)).toEqual(["FV-2026-010"]);
     expect(filterInvoices(list, "priruba z-2026-077").map((x) => x.number)).toEqual(["FV-2026-011"]);
     expect(filterInvoices(list, "fv-2026-9").map((x) => x.number)).toEqual(["FV-2026-9"]);
     expect(filterInvoices(list, "  ")).toHaveLength(3);
@@ -143,13 +143,13 @@ describe("hledání a řazení", () => {
     expect(sortInvoices(list, "cislo", "asc").map((x) => x.number)).toEqual(["FV-2026-9", "FV-2026-010", "FV-2026-011"]);
     expect(sortInvoices(list, "castka", "desc").map((x) => x.number)).toEqual(["FV-2026-9", "FV-2026-011", "FV-2026-010"]);
     // česká abeceda: Š až za S
-    expect(sortInvoices(list, "odberatel", "asc").map((x) => x.customer?.name)).toEqual(["Strojmetal a.s.", "Strojmetal a.s.", "Škoda Auto a.s."]);
+    expect(sortInvoices(list, "odberatel", "asc").map((x) => x.customer?.name)).toEqual(["Fiktometal a.s.", "Fiktometal a.s.", "Šmoda Auto a.s."]);
   });
 });
 
 describe("názvy souborů v ZIPu", () => {
   it("číslo + odběratel bez diakritiky, přípona souboru", () => {
-    expect(invoiceEntryName({ number: "FV-2026-012", customer: { id: "c", name: "Strojírny Třinec, a.s.", ico: null, dic: null } })).toBe("FV-2026-012_Strojirny_Trinec_a.s.pdf");
+    expect(invoiceEntryName({ number: "FV-2026-012", customer: { id: "c", name: "Strojírny Vzořinec, a.s.", ico: null, dic: null } })).toBe("FV-2026-012_Strojirny_Vzorinec_a.s.pdf");
     expect(invoiceEntryName({ number: "FV/2026/1", customer: null }, "JPG")).toBe("FV_2026_1.jpg");
     expect(invoiceEntryName({ number: "", customer: null })).toBe("faktura.pdf");
     expect(asciiPart("Žluťoučký kůň: \"test\" / 1")).toBe("Zlutoucky_kun_test_1");
@@ -198,7 +198,7 @@ describe("CSV pro účetní", () => {
     const lines = invoicesCsv([a, d]).slice(1).split("\r\n");
     expect(lines[2]).toMatch(/^D-FV-2026-001;.*;2000,00;21;420,00;2420,00;CZK;0,00;0,00;Dobropis;;Dobropis;FV-2026-001$/);
     expect(lines.some((l) => /^Dobropisy CZK;.*;2000,00;;420,00;2420,00;CZK/.test(l))).toBe(true);
-    expect(invoiceEntryName(d)).toBe("D-FV-2026-001_Strojmetal_a.s.pdf");
+    expect(invoiceEntryName(d)).toBe("D-FV-2026-001_Fiktometal_a.s.pdf");
   });
 
   it("prázdný seznam = jen hlavička; formáty", () => {

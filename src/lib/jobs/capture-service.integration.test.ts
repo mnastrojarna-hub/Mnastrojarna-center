@@ -181,8 +181,8 @@ describe.skipIf(!ENABLED)("Vyfotit doklad ↔ lokální Supabase (E2E)", () => {
 
   it("objednávka zákazníka: AI přečte, spáruje zákazníka, nabídne zakázky → nová zakázka", async () => {
     h.user = admin;
-    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-strojmetal.json");
-    const page = await upload("objednavka-4795.jpg", "image/jpeg", FAKE_JPEG, { master: Buffer.concat([FAKE_JPEG, Buffer.alloc(64)]) });
+    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-fiktometal.json");
+    const page = await upload("objednavka-4321.jpg", "image/jpeg", FAKE_JPEG, { master: Buffer.concat([FAKE_JPEG, Buffer.alloc(64)]) });
     const { masterPath: _m, ...pageRef } = page;
 
     const res = await s.analyzeCapture({ files: [pageRef] });
@@ -192,7 +192,7 @@ describe.skipIf(!ENABLED)("Vyfotit doklad ↔ lokální Supabase (E2E)", () => {
     expect(single(res).applied).toBeUndefined(); // výchozí režim = kontrola člověkem
     expect(m.aiUsed).toBe(true);
     expect(m.mode).toBe("approval");
-    expect(m.customerMatch).toMatchObject({ name: "Strojmetal a.s.", score: 100 });
+    expect(m.customerMatch).toMatchObject({ name: "Fiktometal a.s.", score: 100 });
     expect(m.previews[0].url).toMatch(/^http/);
     expect(m.options.customers.length).toBeGreaterThan(0);
     // Z-2026-101: stejný zákazník + výkres VK-2291; Z-2026-103 má naši nabídku, ale jiného zákazníka
@@ -213,7 +213,7 @@ describe.skipIf(!ENABLED)("Vyfotit doklad ↔ lokální Supabase (E2E)", () => {
     const newT = m.targets.find((t) => t.key === "new")!;
     const fallback = r.defaultCustomerChoice(newT, m.customerMatch, m.docCustomer);
     const state: ReviewState = r.switchTarget(m.initial, best, newT, fallback, { mode: "none" });
-    expect(state.customer).toMatchObject({ mode: "existing", name: "Strojmetal a.s." });
+    expect(state.customer).toMatchObject({ mode: "existing", name: "Fiktometal a.s." });
 
     const saved = await s.applyCapture({ captureId: m.captureId, state });
     expect(saved.ok, saved.error).toBe(true);
@@ -225,7 +225,7 @@ describe.skipIf(!ENABLED)("Vyfotit doklad ↔ lokální Supabase (E2E)", () => {
 
     const { data: job } = await db.from("orders").select("*").eq("id", jobId).single();
     expect(job).toMatchObject({
-      status: "objednavka", source: "foto", ai_filled: true, customer_order_number: "4795-2026",
+      status: "objednavka", source: "foto", ai_filled: true, customer_order_number: "4321-2026",
       order_date: "2026-10-21", customer_required_date: "2026-11-27", customer_id: m.customerMatch!.id,
       owner_id: sales.id, created_by: admin.id, // zakázka patří obchodníkovi zákazníka
     });
@@ -235,7 +235,7 @@ describe.skipIf(!ENABLED)("Vyfotit doklad ↔ lokální Supabase (E2E)", () => {
 
     const { data: files } = await db.from("job_files").select("kind, storage_path, ai_extracted, note, title, anon_source_path").eq("job_id", jobId);
     expect(files).toHaveLength(1);
-    expect(files![0]).toMatchObject({ kind: "objednavka", title: "Objednávka zákazníka 4795-2026" });
+    expect(files![0]).toMatchObject({ kind: "objednavka", title: "Objednávka zákazníka 4321-2026" });
     expect(files![0].storage_path).toMatch(new RegExp(`^zakazky/${jobId}/`));
     // master fotky přesunutý k dokumentu → zdroj anonymizace v plném rozlišení
     expect(files![0].anon_source_path).toBe(`zakazky/${jobId}/master/${String(files![0].storage_path).split("/").pop()!.slice(0, 36)}`);
@@ -248,7 +248,7 @@ describe.skipIf(!ENABLED)("Vyfotit doklad ↔ lokální Supabase (E2E)", () => {
 
     const { data: events } = await db.from("job_events").select("type, message, data").eq("job_id", jobId);
     const ai = (events ?? []).find((e) => e.type === "ai");
-    expect(ai?.message).toMatch(/^AI přečetla objednávku zákazníka 4795-2026 a doplnila: /);
+    expect(ai?.message).toMatch(/^AI přečetla objednávku zákazníka 4321-2026 a doplnila: /);
     expect((ai?.data as { filledColumns: string[] }).filledColumns).toContain("customer_order_number");
     const { data: train } = await db.from("ai_training_examples").select("source, doc_kind").eq("job_id", jobId);
     expect(train).toEqual([{ source: "ai", doc_kind: "objednavka" }]);
@@ -271,7 +271,7 @@ describe.skipIf(!ENABLED)("Vyfotit doklad ↔ lokální Supabase (E2E)", () => {
     expect(m.fixedJobId).toBe(jobId);
     expect(m.targets).toHaveLength(1);
     expect(m.initial).toMatchObject({ chip: "dodaci_list_dodavatel", stage: "dodano_k_nam", fileKind: "dodaci_list", targetKey: jobId });
-    expect(m.supplierMatch?.name).toBe("Kovoobrábění Hrubý s.r.o.");
+    expect(m.supplierMatch?.name).toBe("Kovoobrábění Cvičný s.r.o.");
     expect(m.initial.customer).toMatchObject({ mode: "existing", reason: "zákazník zakázky" });
     expect(m.targets[0].proposed.supplierOrderNumber).toBe("OBJ-2026-045");
     expect(m.initial.items).toHaveLength(0); // díly jiných zakázek se nepřidávají
@@ -368,7 +368,7 @@ describe.skipIf(!ENABLED)("Vyfotit doklad ↔ lokální Supabase (E2E)", () => {
   it("potvrzení dodavatele s naším číslem objednávky → předání do výroby (krok té objednávky, termín z potvrzení, žádná nová objednávka)", async () => {
     h.user = admin;
     process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "potvrzeni-dodavatel.json");
-    const { data: sup } = await db.from("suppliers").select("id").eq("name", "Kovoobrábění Hrubý s.r.o.").limit(1).maybeSingle();
+    const { data: sup } = await db.from("suppliers").select("id").eq("name", "Kovoobrábění Cvičný s.r.o.").limit(1).maybeSingle();
     expect(sup).toBeTruthy();
     const supplierId = (sup as { id: string }).id;
     await db.from("purchase_orders").delete().eq("number", "OV-2026-E2E-POT");

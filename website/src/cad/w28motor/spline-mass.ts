@@ -1,0 +1,440 @@
+/**
+ * Vlna 28 (MO28-15): přesný objem, plocha, těžiště a setrvačnost těles s plochami z hladkých křivek.
+ *
+ * `BRepGProp` integruje podél celé hrany najednou několika body bez ohledu na uzly B-spline: u profilu lopatky vyšel objem
+ * o 0,01–16 % vedle a s ním hmotnost (i u dílů načtených ze STEP). Varianta s odchylkou konverguje špatně a Gauss–Kronrod
+ * má nepředvídatelný čas. Tady se každá plocha integruje po hladkých úsecích: Greenova věta v rovině parametrů (u, v),
+ * obrys po úsecích mezi uzly křivky i plochy, Gauss 4–8 bodů. Tělesa bez takových ploch se dál měří jádrem beze změny.
+ */
+import * as r from "replicad";
+import type { UnitInertia, Vec3 } from "../types";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type OC = any;
+
+export type MassProps = { volume: number; area: number; com: Vec3; inertia: UnitInertia };
+
+/** Gaussovy body a váhy na [−1, 1] (kladná polovina) */
+const gauss = (x: number[], w: number[]) => ({ x: [...x.map((v) => -v).reverse(), ...x], w: [...[...w].reverse(), ...w] });
+const G8 = gauss([0.1834346424956498, 0.525532409916329, 0.7966664774136267, 0.9602898564975363], [0.362683783378362, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763]);
+const G6 = gauss([0.2386191860831969, 0.6612093864662645, 0.9324695142031521], [0.467913934572691, 0.3607615730481386, 0.1713244923791704]);
+const G4 = gauss([0.3399810435848563, 0.8611363115940526], [0.6521451548625461, 0.3478548451374538]);
+const N = 11; // objem, plocha, x, y, z, xx, yy, zz, xy, xz, yz
+
+/** hranice hladkých úseků (uzly) s nejdelším krokem `step` u goniometrických parametrů */
+function cuts(knots: number[], step: number): number[] {
+  const out = [knots[0]];
+  for (let i = 1; i < knots.length; i++) {
+    const n = Math.max(1, Math.ceil((knots[i] - knots[i - 1]) / step - 1e-9));
+    for (let k = 1; k <= n; k++) out.push(knots[i - 1] + ((knots[i] - knots[i - 1]) * k) / n);
+  }
+  return out;
+}
+
+/** každý úsek na `n` stejných dílů */
+const parts = (t: number[], n: number): number[] => [t[0], ...t.slice(1).flatMap((b, i) => Array.from({ length: n }, (_, k) => t[i] + ((b - t[i]) * (k + 1)) / n))];
+/** na kolik dílů dělit úsek křivky stupně `deg`, aby Gaussovy body stačily (kubika 1, racionální o jeden víc) */
+const split = (deg: number, rational: boolean) => Math.max(1, Math.ceil(deg / 3)) + (rational ? 1 : 0);
+
+/** základní křivka vysunuté / rotační plochy: goniometrická, nebo dělení podle stupně */
+function basisOf(oc: OC, ad: OC): { trig: boolean; sub: number } {
+  const c = ad.BasisCurve();
+  try {
+    const K = oc.GeomAbs_CurveType;
+    const t = c.GetType();
+    if (t === K.GeomAbs_BSplineCurve || t === K.GeomAbs_BezierCurve) return { trig: false, sub: split(c.Degree(), c.IsRational()) };
+    return { trig: t === K.GeomAbs_Circle || t === K.GeomAbs_Ellipse, sub: t === K.GeomAbs_Line ? 1 : 4 };
+  } finally {
+    c.delete();
+  }
+}
+
+/** hranice úseků z jádra (`read` naplní pole o n + 1 hodnotách) */
+function intervals(oc: OC, n: number, read: (a: unknown) => void): number[] {
+  const a = new oc.NCollection_Array1_double(1, n + 1);
+  try {
+    read(a);
+    return Array.from({ length: n + 1 }, (_, i) => a.Value(i + 1) as number);
+  } finally {
+    a.delete();
+  }
+}
+
+type Side = { ad: OC; t: number[]; sign: number; /** dělení úseku podle stupně křivky */ sub: number; /** přímka v (u, v): počátek a směr na jednotku parametru */ line?: [number, number, number, number] };
+
+/** obrysové křivky plochy v (u, v) s orientací plochy FORWARD */
+function sides(oc: OC, face: OC): Side[] {
+  const out: Side[] = [];
+  const T = oc.TopAbs_ShapeEnum;
+  const O = oc.TopAbs_Orientation;
+  // u obrácené plochy by jádro vrátilo druhou křivku švu – obrys se čte z plochy v kladné orientaci
+  const fwd = oc.TopoDS.Face(face.Oriented(O.TopAbs_FORWARD));
+  const ex = new oc.TopExp_Explorer(fwd, T.TopAbs_EDGE, T.TopAbs_SHAPE);
+  try {
+    for (; ex.More(); ex.Next()) {
+      const e = oc.TopoDS.Edge(ex.Current());
+      const o = e.Orientation();
+      if (o !== O.TopAbs_FORWARD && o !== O.TopAbs_REVERSED) continue; // vnitřní a vnější hrany obrys netvoří
+      const ad = new oc.BRepAdaptor_Curve2d(e, fwd);
+      const line = ad.GetType() === oc.GeomAbs_CurveType.GeomAbs_Line;
+      const n = line ? 1 : ad.NbIntervals(oc.GeomAbs_Shape.GeomAbs_CN);
+      const t = n > 1 ? intervals(oc, n, (a) => ad.Intervals(a, oc.GeomAbs_Shape.GeomAbs_CN)) : [ad.FirstParameter(), ad.LastParameter()];
+      const ends = line ? t.map((x) => ad.Value(x)) : [];
+      const [p, q] = ends.map((g) => [g.X(), g.Y()] as const);
+      ends.forEach((g) => g.delete());
+      const k = 1 / (t[t.length - 1] - t[0]);
+      const free = ad.GetType() === oc.GeomAbs_CurveType.GeomAbs_BSplineCurve || ad.GetType() === oc.GeomAbs_CurveType.GeomAbs_BezierCurve;
+      out.push({ ad, sub: free ? split(ad.Degree(), ad.IsRational()) : 1, ...(line ? { line: [p[0] - (q[0] - p[0]) * k * t[0], p[1] - (q[1] - p[1]) * k * t[0], (q[0] - p[0]) * k, (q[1] - p[1]) * k] } : {}), t: line || free ? t : cuts(t, Math.PI / 4), sign: o === O.TopAbs_FORWARD ? 1 : -1 });
+    }
+  } finally {
+    ex.delete();
+  }
+  return out;
+}
+
+type Eval = { /** bod a derivace podle u, v → d[0..8] */ at(u: number, v: number, d: Float64Array): void; delete(): void };
+
+/**
+ * Vyhodnocení plochy v JS: volání jádra po jednom bodu trvalo u kola s 200 zuby 11 s. Rovina, válec, kužel a vysunutá křivka
+ * jsou v parametru v přímkové (S = A(u) + v·B(u)), B-spline se počítá z řídicích bodů; ostatní plochy vyhodnotí jádro.
+ */
+function evaluator(oc: OC, ad: OC, type: unknown): Eval {
+  const S = oc.GeomAbs_SurfaceType;
+  const P = new oc.gp_Pnt(0, 0, 0);
+  const A = new oc.gp_Vec(0, 0, 0);
+  const B = new oc.gp_Vec(0, 0, 0);
+  const free = () => [P, A, B].forEach((x) => x.delete());
+  const kernel = (u: number, v: number, w: Float64Array) => {
+    ad.D1(u, v, P, A, B);
+    w[0] = P.X(); w[1] = P.Y(); w[2] = P.Z();
+    w[3] = A.X(); w[4] = A.Y(); w[5] = A.Z();
+    w[6] = B.X(); w[7] = B.Y(); w[8] = B.Z();
+  };
+  /** A(u), A'(u), B(u), B'(u) */
+  let line: ((u: number) => Float64Array) | null = null;
+  const read = (u: number, v: number) => {
+    const w = new Float64Array(9);
+    kernel(u, v, w);
+    return w;
+  };
+  if (type === S.GeomAbs_Plane) {
+    const w = read(0, 0);
+    const q = new Float64Array(12);
+    line = (u) => {
+      for (let k = 0; k < 3; k++) {
+        q[k] = w[k] + u * w[3 + k];
+        q[3 + k] = w[3 + k];
+        q[6 + k] = w[6 + k];
+      }
+      return q;
+    };
+  } else if (type === S.GeomAbs_Cylinder || type === S.GeomAbs_Cone) {
+    // A(u) = střed + cos u · a + sin u · b, B(u) stejně; ze tří úhlů
+    const [w0, w1, w2] = [0, Math.PI / 2, Math.PI].map((u) => read(u, 0));
+    const h = [0, 1, 2, 6, 7, 8].map((k) => {
+      const c = (w0[k] + w2[k]) / 2;
+      return [c, w0[k] - c, w1[k] - c];
+    });
+    const q = new Float64Array(12);
+    line = (u) => {
+      const [c, s] = [Math.cos(u), Math.sin(u)];
+      for (let k = 0; k < 3; k++) {
+        q[k] = h[k][0] + c * h[k][1] + s * h[k][2];
+        q[3 + k] = c * h[k][2] - s * h[k][1];
+        q[6 + k] = h[3 + k][0] + c * h[3 + k][1] + s * h[3 + k][2];
+        q[9 + k] = c * h[3 + k][2] - s * h[3 + k][1];
+      }
+      return q;
+    };
+  } else if (type === S.GeomAbs_SurfaceOfExtrusion) {
+    // týž bod křivky se u čtyřstranné plochy čte pro každé v znovu
+    const cache = new Map<number, Float64Array>();
+    line = (u) => {
+      let q = cache.get(u);
+      if (!q) {
+        const w = read(u, 0);
+        q = new Float64Array(12);
+        q.set(w);
+        cache.set(u, q);
+      }
+      return q;
+    };
+  } else if (type === S.GeomAbs_BSplineSurface) {
+    const own = ad.BSpline();
+    const b = new oc.Geom_BSplineSurface(own); // kopie – uzavřená plocha se rozevře, plocha tělesa se nesmí změnit
+    if (b.IsUPeriodic()) b.SetUNotPeriodic();
+    if (b.IsVPeriodic()) b.SetVNotPeriodic();
+    const net = bsplineNet(b);
+    b.delete();
+    own.delete();
+    return { at: net, delete: free };
+  }
+  if (!line) return { at: kernel, delete: free };
+  const l = line;
+  return {
+    delete: free,
+    at(u, v, w) {
+      const q = l(u);
+      for (let k = 0; k < 3; k++) {
+        w[k] = q[k] + v * q[6 + k];
+        w[3 + k] = q[3 + k] + v * q[9 + k];
+        w[6 + k] = q[6 + k];
+      }
+    },
+  };
+}
+
+type Basis = { /** první řídicí bod */ i: number; n: number[]; d: number[] };
+
+/** nenulové bázové funkce B-spline stupně `p` a jejich derivace v `t` (uzlová posloupnost `U`, `c` řídicích bodů) */
+function basisAt(U: number[], p: number, c: number, t: number): Basis {
+  let s = p;
+  while (s < c - 1 && t >= U[s + 1]) s++;
+  const N = [1];
+  let low = [1];
+  for (let j = 1; j <= p; j++) {
+    if (j === p) low = [...N];
+    let saved = 0;
+    for (let k = 0; k < j; k++) {
+      const [r1, l1] = [U[s + k + 1] - t, t - U[s + 1 - j + k]];
+      const q = N[k] / (r1 + l1);
+      N[k] = saved + r1 * q;
+      saved = l1 * q;
+    }
+    N[j] = saved;
+  }
+  const d = N.map((_, k) => p * ((k > 0 ? low[k - 1] / (U[s + k] - U[s + k - p]) : 0) - (k < p ? low[k] / (U[s + k + 1] - U[s + k + 1 - p]) : 0)));
+  return { i: s - p, n: N, d };
+}
+
+/** B-spline plocha (i racionální, rozevřená) z řídicích bodů */
+function bsplineNet(b: OC): Eval["at"] {
+  const [nu, nv, p, q] = [b.NbUPoles(), b.NbVPoles(), b.UDegree(), b.VDegree()] as number[];
+  const rational = b.IsURational() || b.IsVRational();
+  const poles = new Float64Array(nu * nv * 4); // body × váha, váha
+  for (let i = 0; i < nu; i++)
+    for (let j = 0; j < nv; j++) {
+      const g = b.Pole(i + 1, j + 1);
+      const h = rational ? (b.Weight(i + 1, j + 1) as number) : 1;
+      poles.set([g.X() * h, g.Y() * h, g.Z() * h, h], (i * nv + j) * 4);
+      g.delete();
+    }
+  const seq = (n: number, knot: (i: number) => number, mult: (i: number) => number) => Array.from({ length: n }, (_, i) => new Array<number>(mult(i + 1)).fill(knot(i + 1))).flat();
+  const U = seq(b.NbUKnots(), (i) => b.UKnot(i), (i) => b.UMultiplicity(i));
+  const V = seq(b.NbVKnots(), (i) => b.VKnot(i), (i) => b.VMultiplicity(i));
+  const memo = (K: number[], deg: number, n: number) => {
+    const m = new Map<number, Basis>();
+    return (t: number) => {
+      let x = m.get(t);
+      if (!x) m.set(t, (x = basisAt(K, deg, n, t)));
+      return x;
+    };
+  };
+  const [bu, bv] = [memo(U, p, nu), memo(V, q, nv)];
+  return (u, v, w) => {
+    const [x, y] = [bu(u), bv(v)];
+    w.fill(0);
+    let [h, hu, hv] = [0, 0, 0];
+    for (let i = 0; i <= p; i++)
+      for (let j = 0; j <= q; j++) {
+        const o = ((x.i + i) * nv + y.i + j) * 4;
+        const [a, c, e] = [x.n[i] * y.n[j], x.d[i] * y.n[j], x.n[i] * y.d[j]];
+        for (let k = 0; k < 3; k++) {
+          const z = poles[o + k];
+          w[k] += a * z;
+          w[3 + k] += c * z;
+          w[6 + k] += e * z;
+        }
+        if (!rational) continue;
+        h += a * poles[o + 3];
+        hu += c * poles[o + 3];
+        hv += e * poles[o + 3];
+      }
+    if (rational)
+      for (let k = 0; k < 3; k++) {
+        w[k] /= h;
+        w[3 + k] = (w[3 + k] - hu * w[k]) / h;
+        w[6 + k] = (w[6 + k] - hv * w[k]) / h;
+      }
+  };
+}
+
+/** integrály přes plochu přičtené do `sum` */
+function addFace(oc: OC, face: OC, sum: Float64Array): void {
+  const S = oc.GeomAbs_SurfaceType;
+  const ad = new oc.BRepAdaptor_Surface(face, false);
+  const type = ad.GetType();
+  const plane = type === S.GeomAbs_Plane;
+  // jemnější dělení úseků podle druhu a stupně základní křivky (vysunutí, rotace) nebo B-spline plochy
+  const swept = type === S.GeomAbs_SurfaceOfExtrusion || type === S.GeomAbs_SurfaceOfRevolution;
+  const basis = swept ? basisOf(oc, ad) : { trig: false, sub: 1 };
+  const [subU, subV] = type === S.GeomAbs_BSplineSurface || type === S.GeomAbs_BezierSurface ? [split(ad.UDegree(), ad.IsURational()), split(ad.VDegree(), ad.IsVRational())] : type === S.GeomAbs_SurfaceOfRevolution ? [1, basis.sub] : [basis.sub, 1];
+  const trigU = (type === S.GeomAbs_SurfaceOfExtrusion && basis.trig) || [S.GeomAbs_Cylinder, S.GeomAbs_Cone, S.GeomAbs_Sphere, S.GeomAbs_Torus, S.GeomAbs_SurfaceOfRevolution].includes(type);
+  const trigV = (type === S.GeomAbs_SurfaceOfRevolution && basis.trig) || [S.GeomAbs_Sphere, S.GeomAbs_Torus].includes(type);
+  const CN = oc.GeomAbs_Shape.GeomAbs_CN;
+  const ks = (nb: () => number, read: (a: unknown) => void) => {
+    const n = plane ? 1 : nb();
+    return n > 1 ? intervals(oc, n, read) : [];
+  };
+  const uk = ks(() => ad.NbUIntervals(CN), (a) => ad.UIntervals(a, CN));
+  const vk = ks(() => ad.NbVIntervals(CN), (a) => ad.VIntervals(a, CN));
+  const list = sides(oc, face);
+  const P2 = new oc.gp_Pnt2d(0, 0);
+  const V2 = new oc.gp_Vec2d(0, 0);
+  const flip = face.Orientation() === oc.TopAbs_Orientation.TopAbs_REVERSED ? -1 : 1;
+  const d = new Float64Array(9);
+  const ev = evaluator(oc, ad, type);
+  const uv = (s: Side, t: number): [number, number] => {
+    if (s.line) return [s.line[0] + t * s.line[2], s.line[1] + t * s.line[3]];
+    s.ad.D0(t, P2);
+    return [P2.X(), P2.Y()];
+  };
+  const inG = plane ? G4 : type === S.GeomAbs_BSplineSurface || type === S.GeomAbs_SurfaceOfExtrusion ? G6 : G8;
+  try {
+    // začátek vnitřního integrálu: libovolné pevné u (uprostřed obrysu – kratší cesta)
+    let [lo, hi] = [Infinity, -Infinity];
+    for (const s of list) for (const t of s.t) {
+      const u = uv(s, t)[0];
+      lo = Math.min(lo, u);
+      hi = Math.max(hi, u);
+    }
+    const u0 = lo;
+    const inner = (u: number, v: number, w: number) => {
+      if (u === u0) return;
+      const [a, b] = u > u0 ? [u0, u] : [u, u0];
+      const sg = u > u0 ? 1 : -1;
+      const raw = [a, ...uk.filter((x) => x > a + 1e-12 && x < b - 1e-12), b];
+      const c = trigU ? cuts(raw, Math.PI / 3) : subU > 1 ? parts(raw, subU) : raw;
+      for (let i = 1; i < c.length; i++) {
+        const [m, h] = [(c[i] + c[i - 1]) / 2, (c[i] - c[i - 1]) / 2];
+        for (let g = 0; g < inG.x.length; g++) {
+          ev.at(m + h * inG.x[g], v, d);
+          const nx = d[4] * d[8] - d[5] * d[7];
+          const ny = d[5] * d[6] - d[3] * d[8];
+          const nz = d[3] * d[7] - d[4] * d[6];
+          const q = w * sg * h * inG.w[g];
+          const [x, y, z] = d;
+          const f = q * flip * (x * nx + y * ny + z * nz);
+          sum[0] += f / 3;
+          sum[1] += q * Math.sqrt(nx * nx + ny * ny + nz * nz);
+          sum[2] += (f * x) / 4; sum[3] += (f * y) / 4; sum[4] += (f * z) / 4;
+          sum[5] += (f * x * x) / 5; sum[6] += (f * y * y) / 5; sum[7] += (f * z * z) / 5;
+          sum[8] += (f * x * y) / 5; sum[9] += (f * x * z) / 5; sum[10] += (f * y * z) / 5;
+        }
+      }
+    };
+    for (const s of list) {
+      if (s.line && Math.abs(s.line[3]) < 1e-14) continue; // dv = 0
+      const outG = s.line && inG !== G8 ? G6 : G8;
+      // úseky obrysu navíc dělené tam, kde přejde uzel plochy
+      const t = [s.t[0]];
+      for (let i = 1; i < s.t.length; i++) {
+        const [a, b] = [s.t[i - 1], s.t[i]];
+        const pa = uv(s, a);
+        const pb = uv(s, b);
+        const x: number[] = [];
+        for (const [q, k] of [...uk.map((q) => [q, 0]), ...vk.map((q) => [q, 1])]) {
+          if ((pa[k] - q) * (pb[k] - q) >= 0) continue;
+          let [l, h] = [a, b];
+          for (let n = 0; n < 40; n++) {
+            const m = (l + h) / 2;
+            if ((uv(s, m)[k] - q) * (pa[k] - q) > 0) l = m;
+            else h = m;
+          }
+          x.push((l + h) / 2);
+        }
+        const seg = [a, ...x.sort((p, q) => p - q), b];
+        const step = Math.max(...(trigU ? [Math.abs(pb[0] - pa[0]) / (Math.PI / 3)] : []), ...(trigV ? [Math.abs(pb[1] - pa[1]) / (Math.PI / 3)] : []), subU, subV, s.sub);
+        t.push(...cuts(seg, (b - a) / Math.min(64, Math.ceil(step))).slice(1));
+      }
+      for (let i = 1; i < t.length; i++) {
+        const [m, h] = [(t[i] + t[i - 1]) / 2, (t[i] - t[i - 1]) / 2];
+        for (let g = 0; g < outG.x.length; g++) {
+          const x = m + h * outG.x[g];
+          const w = s.sign * h * outG.w[g];
+          if (s.line) {
+            const [u, v] = uv(s, x);
+            inner(u, v, w * s.line[3]);
+            continue;
+          }
+          s.ad.D1(x, P2, V2);
+          const dv = V2.Y();
+          if (Math.abs(w * dv) > 1e-15) inner(P2.X(), P2.Y(), w * dv);
+        }
+      }
+    }
+  } finally {
+    for (const x of [ev, ad, P2, V2, ...list.map((s) => s.ad)]) x.delete();
+  }
+}
+
+/** plochy tělesa a jestli některá stojí na B-spline o více úsecích (tam jádro integruje nepřesně) */
+function splineFaces(oc: OC, faces: OC[]): boolean {
+  const S = oc.GeomAbs_SurfaceType;
+  const basic = new Set([S.GeomAbs_Plane, S.GeomAbs_Cylinder, S.GeomAbs_Cone, S.GeomAbs_Sphere, S.GeomAbs_Torus]);
+  const T = oc.TopAbs_ShapeEnum;
+  const CN = oc.GeomAbs_Shape.GeomAbs_CN;
+  for (const f of faces) {
+    const ad = new oc.BRepAdaptor_Surface(f, false);
+    try {
+      const type = ad.GetType();
+      if (!basic.has(type) && (ad.NbUIntervals(CN) > 1 || ad.NbVIntervals(CN) > 1)) return true;
+      if (type !== S.GeomAbs_Plane) continue;
+    } finally {
+      ad.delete();
+    }
+    // rovinné čelo ohraničené hladkou křivkou
+    const ex = new oc.TopExp_Explorer(f, T.TopAbs_EDGE, T.TopAbs_SHAPE);
+    try {
+      for (; ex.More(); ex.Next()) {
+        const c = new oc.BRepAdaptor_Curve(oc.TopoDS.Edge(ex.Current()));
+        try {
+          if (c.GetType() === oc.GeomAbs_CurveType.GeomAbs_BSplineCurve && c.NbIntervals(CN) > 1) return true;
+        } finally {
+          c.delete();
+        }
+      }
+    } finally {
+      ex.delete();
+    }
+  }
+  return false;
+}
+
+type Wrapped = { wrapped: unknown };
+const known = new WeakMap<object, MassProps | null>();
+
+/** Přesné vlastnosti tělesa s plochami z hladkých křivek; null = takové plochy nemá (měří jádro). `force` = i jiná tělesa (testy) */
+export function splineMass(shape: Wrapped, force = false): MassProps | null {
+  const key = shape.wrapped as object;
+  const old = force ? undefined : known.get(key);
+  if (old !== undefined) return old;
+  const oc = r.getOC() as OC;
+  const T = oc.TopAbs_ShapeEnum;
+  const faces: OC[] = [];
+  const ex = new oc.TopExp_Explorer(shape.wrapped, T.TopAbs_FACE, T.TopAbs_SHAPE);
+  for (; ex.More(); ex.Next()) faces.push(oc.TopoDS.Face(ex.Current()));
+  ex.delete();
+  const out = force || splineFaces(oc, faces) ? integrate(oc, faces) : null;
+  if (!force) known.set(key, out);
+  return out;
+}
+
+function integrate(oc: OC, faces: OC[]): MassProps {
+  const s = new Float64Array(N);
+  for (const f of faces) addFace(oc, f, s);
+  if (!s.every(Number.isFinite)) throw new Error("spline-mass");
+  const V = s[0];
+  const k = Math.abs(V) > 1e-12 ? 1 / V : 0;
+  const com: Vec3 = [s[2] * k, s[3] * k, s[4] * k];
+  const m = (i: number, a: number, b: number) => s[i] * k - com[a] * com[b]; // na jednotku objemu
+  const [xx, yy, zz, xy, xz, yz] = [m(5, 0, 0), m(6, 1, 1), m(7, 2, 2), m(8, 0, 1), m(9, 0, 2), m(10, 1, 2)];
+  return { volume: V, area: s[1], com, inertia: { com, I: [yy + zz, -xy, -xz, -xy, xx + zz, -yz, -xz, -yz, xx + yy] } };
+}
+
+/** objem tvaru (mm³, se znaménkem orientace) */
+export const volumeOf = (s: r.AnyShape): number => splineMass(s)?.volume ?? r.measureVolume(s as r.Shape3D);
+/** plocha povrchu (mm²) */
+export const areaOf = (s: r.AnyShape): number => splineMass(s)?.area ?? r.measureArea(s as r.Shape3D);
+/** těžiště */
+export const centreOf = (s: r.AnyShape): Vec3 => splineMass(s)?.com ?? (r.measureShapeVolumeProperties(s as r.Shape3D).centerOfMass as Vec3);

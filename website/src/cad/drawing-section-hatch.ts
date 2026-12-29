@@ -64,7 +64,7 @@ export function sectionHatchPlan(loops: readonly Vec2[][][], loopSolid: readonly
       order.push(k);
     }
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const q of face[0] ?? []) {
+    for (const q of face.flat()) { // vlna 26: všechny hrany plochy (první hrana sama sousedství nepoznala)
       x0 = Math.min(x0, q[0]);
       y0 = Math.min(y0, q[1]);
       x1 = Math.max(x1, q[0]);

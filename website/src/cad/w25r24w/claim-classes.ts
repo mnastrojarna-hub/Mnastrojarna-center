@@ -128,12 +128,12 @@ const STEP_OBJECT = /\b(?:skic\w*|sketch\w*|skizze\w*|kaps\w*|pocket\w*|tasche\w
 const FOUND_PROBLEM = /\b(?:chyb\w*|varovan\w*|warning\w*|warnung\w*|problem\w*|nesoulad\w*|neshod\w*|rozdil\w*\s+(?:v|na|u)|error(?!-free)\w*|issue\w*\s+(?:in|on|with)|mismatch\w*|fehler(?!los|frei)\w*|abweichung\w*\s+(?:in|bei|an)|opravuji|fixing|behebe|korrigiere)\b/;
 
 /** řádek podepsané předávací zprávy (stav / protokol / původ / J) – posuzuje ho kontrola řádků stavu (w25r24y/turn-claims.ts) */
-const MESSAGE_LINE = /^(?:stav|state|status|protokol predani|handover protocol|ubergabeprotokoll|puvod|origin|herkunft|j job=|zpravu sestavil|message compiled|nachricht von mncad|mncad [–-] )/;
+const MESSAGE_LINE = /^(?:stav|state|status|protokol predani|handover protocol|ubergabeprotokoll|puvod|origin|herkunft|j job=|zpravu sestavil|message compiled|nachricht von mcad|mcad [–-] )/;
 
 /** výsledek „bez nálezu“ (zápor jako obsah) */
 const ZERO_RESULT = /\b(?:bez|zadne|no|zero|ohne|keine)\b/;
-/** zdroj výsledku je nástroj (MNCAD, protokol, běh) */
-const TOOL_SOURCE = /\b(?:mncad\w*|protokol\w*|protocol|beh\w*|run|lauf\w*)\b/;
+/** zdroj výsledku je nástroj (MCAD, protokol, běh) */
+const TOOL_SOURCE = /\b(?:mcad\w*|protokol\w*|protocol|beh\w*|run|lauf\w*)\b/;
 /** celek: všechny / every / alle / sämtliche */
 const UNIVERSAL = /\b(?:vsechn\w*|vse|vsech\w*|kazd\w*|all|every|each|everything|alle\w*|samtlich\w*|jede\w*)\b/;
 
@@ -153,11 +153,11 @@ const CS_COPULA = /\b(?:je|jsou|byl\w*|jsem|jsme|jste|zustal\w*|zustava|mam|mame
 const EN_DET = /\b(?:the|a|an|this|that|its|your|our|my|their)\s+$/;
 /** po slově třídy DOKONČENO smí v téže části věty následovat jen spojka (jinak je to přívlastek nebo doplněk: „final step“, „done with the sketch“, „hotovo s kapsou“) */
 const DONE_FOLLOW = /^(?:a|i|and|und|sowie|&|ale|but|aber|uz|jiz|schon|bereits|do konce|to the end|zu ende)\b/;
-/** odeslaný předmět je hlášení nástroje („MNCAD vydal varování“, „issued a warning“, „hat einen Fehler ausgegeben“) */
+/** odeslaný předmět je hlášení nástroje („MCAD vydal varování“, „issued a warning“, „hat einen Fehler ausgegeben“) */
 const MSG_OBJECT = /\b(?:varovan\w*|hlasen\w*|hlask\w*|chyb\w*|upozornen\w*|warning\w*|error\w*|notice\w*|message\w*|warnung\w*|fehler\w*|meldung\w*|hinweis\w*)\b/;
 
-/** cíl odeslání je sám nástroj („skript jsem poslal do MNCADu“, „sent the script to MNCAD“) */
-const TOOL_DEST = /\b(?:do|an|to|into|in|na|v|ve)\s+(?:mncad\w*|cli|terminal\w*|konzol\w*|console|shell)\b/;
+/** cíl odeslání je sám nástroj („skript jsem poslal do MCADu“, „sent the script to MCAD“) */
+const TOOL_DEST = /\b(?:do|an|to|into|in|na|v|ve)\s+(?:mcad\w*|cli|terminal\w*|konzol\w*|console|shell)\b/;
 
 /** první výskyt třídy v části věty, který není přívlastek (dlouhý tvar bez spony, člen před příčestím) */
 function hit(re: RegExp, c: string, lo: string): string | undefined {
@@ -200,7 +200,7 @@ export function classClaim(sentence: string): ClassHit | null {
     if (appr) return { kind: "approved", word: appr };
     const verP = m(VERIFIED);
     const ver = verP ?? m(PASSED);
-    // výsledek JEDNÉ jmenované kontroly MNCADu bez nálezu („Kontrola kót v MNCADu doběhla bez nálezu“) = zpráva o kroku;
+    // výsledek JEDNÉ jmenované kontroly MCADu bez nálezu („Kontrola kót v MCADu doběhla bez nálezu“) = zpráva o kroku;
     // „všechny kontroly“, „zeleně“, „passed“ = tvrzení o celku
     const stepResult = ver && !verP && ZERO_RESULT.test(ver) && TOOL_SOURCE.test(f) && !UNIVERSAL.test(f);
     if (ver && !stepResult && !FOUND_PROBLEM.test(f.replace(NEG_CONTENT, " "))) return { kind: "verified", word: ver };

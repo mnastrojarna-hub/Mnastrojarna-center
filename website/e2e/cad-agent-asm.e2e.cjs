@@ -1,4 +1,4 @@
-// E2E: sestava čistě textem přes window.mncad (jako AI agent) – díly Deska + Čep, nová sestava, vložit, plochy komponenty,
+// E2E: sestava čistě textem přes window.mcad (jako AI agent) – díly Deska + Čep, nová sestava, vložit, plochy komponenty,
 // vazby Souosost a Kontakt podle F-čísel / pravidel, poloha čepu ve výpisu „sestava“ i ve stavu, kolize = 0, výpis a úprava
 // vazeb, komponenta (posun, barva, číslo), pole, šroub do díry, podsestava, kusovník + bom() CSV, úprava dílu v kontextu
 // (sestava upravit … sestava hotovo změní hmotnost v kusovníku), záložky (záložka, tabs(), activateTab, closeTab), rám formy,
@@ -22,10 +22,10 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
   const bad = (l) => l.split('\n').filter((x) => x.startsWith('✗'));
   const show = (l, re) => (l.match(re) || [''])[0];
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
 
   // ── díly a sestava ──
   let log = await run(`nový díl Deska
@@ -86,10 +86,10 @@ vložit "Čep" v 100 0 0`);
   // ── kusovník ──
   log = await run('kusovník');
   ok(/Kusovník „Čep v desce“ \(plochý\): položek \d+, kusů 8, hmotnost Σ [\d,]+ kg/.test(log) && /\| Šroub M8×\d+ \| ISO 4762/.test(log) && /\| Podložka M8 \|/.test(log) && /\| Matice M8 \|/.test(log), 'kusovník: 8 ks (deska, 3 čepy, šroub, 2 podložky, matice) – ' + show(log, /Kusovník[^\n]*/));
-  let bom = await p.evaluate(() => window.mncad.bom());
+  let bom = await p.evaluate(() => window.mcad.bom());
   const deska0 = bom.rows.find((r) => r.name === 'Deska');
-  ok(bom.csv.startsWith('﻿Pozice;Název;') && bom.rows.reduce((s, r) => s + r.qty, 0) === 8 && deska0 && deska0.massKg > 0.3, 'window.mncad.bom(): řádky, CSV, hmotnost desky ' + (deska0 && deska0.massKg));
-  const st = await p.evaluate(() => window.mncad.bom({ structured: true }));
+  ok(bom.csv.startsWith('﻿Pozice;Název;') && bom.rows.reduce((s, r) => s + r.qty, 0) === 8 && deska0 && deska0.massKg > 0.3, 'window.mcad.bom(): řádky, CSV, hmotnost desky ' + (deska0 && deska0.massKg));
+  const st = await p.evaluate(() => window.mcad.bom({ structured: true }));
   ok(st.rows.length > 0 && /strukturovaný/.test(st.text), 'bom({ structured: true })');
 
   // ── úprava dílu v kontextu ──
@@ -97,7 +97,7 @@ vložit "Čep" v 100 0 0`);
 kvádr 20 20 10 v 50 30 0 odebrat
 sestava hotovo`);
   ok(/✓ úprava dílu „Deska“ v kontextu sestavy/.test(log) && /✓ „Deska“ vrácen do sestavy „Čep v desce“/.test(log) && !bad(log).length, 'sestava upravit "Deska" + kvádr odebrat + sestava hotovo' + (bad(log).length ? '\n' + bad(log).join('\n') : ''));
-  bom = await p.evaluate(() => window.mncad.bom());
+  bom = await p.evaluate(() => window.mcad.bom());
   const deska1 = bom.rows.find((r) => r.name === 'Deska');
   ok(deska1 && Math.abs(deska0.massKg - deska1.massKg - (4000 / 1000) * 7.85 / 1000) < 0.002, `kusovník po úpravě v kontextu: hmotnost desky ${deska0.massKg.toFixed(4)} → ${deska1 && deska1.massKg.toFixed(4)} kg (−20×20×10 mm)`);
   ok((await doc()).kind === 'assembly', 'po „sestava hotovo“ je otevřená zase sestava');
@@ -111,32 +111,32 @@ sestava hotovo`);
   const cep0 = bom.rows.find((r) => r.name === 'Čep');
   log = await run('sestava hotovo');
   ok(/✓ „Čep“ vrácen do sestavy „Čep v desce“ \(změnu převzalo komponent: 3\)/.test(log), 'sestava hotovo (samostatné volání): změnu převzaly 3 čepy (originál + 2 kopie z pole)');
-  bom = await p.evaluate(() => window.mncad.bom());
+  bom = await p.evaluate(() => window.mcad.bom());
   const cep1 = bom.rows.find((r) => r.name === 'Čep');
   ok(cep0 && cep1 && cep1.massKg > cep0.massKg, `kusovník: hmotnost čepu ${cep0 && cep0.massKg.toFixed(4)} → ${cep1 && cep1.massKg.toFixed(4)} kg`);
 
   // ── záložky ──
-  let tabs = await p.evaluate(() => window.mncad.tabs());
+  let tabs = await p.evaluate(() => window.mcad.tabs());
   ok(['Deska', 'Čep', 'Čep v desce'].every((t) => tabs.some((x) => x.title === t)) && tabs.find((x) => x.active).title === 'Čep v desce', 'tabs(): ' + tabs.map((t) => `${t.title}${t.active ? '*' : ''} (${t.kind})`).join(', '));
   log = await run('záložky');
   ok(/Záložky \(\d+\):/.test(log) && /Čep v desce · sestava · aktivní/.test(log), 'záložky: výpis');
   log = await run('záložka "Čep"\nstav');
   ok(/✓ záložka „Čep“ \(díl\) je aktivní/.test(log) && /Dokument: „Čep“ · díl/.test(log), 'záložka "Čep": další příkazy pracují s dílem Čep');
-  tabs = await p.evaluate(() => window.mncad.tabs());
+  tabs = await p.evaluate(() => window.mcad.tabs());
   ok(tabs.find((x) => x.active).title === 'Čep', 'tabs(): aktivní Čep');
-  ok(await p.evaluate(() => window.mncad.activateTab('Čep v desce')), 'activateTab("Čep v desce") = true');
-  await p.waitForFunction(() => window.mncad.getDocument().kind === 'assembly', null, { timeout: 20000 });
-  ok(!(await p.evaluate(() => window.mncad.activateTab('Neexistuje'))), 'activateTab("Neexistuje") = false');
+  ok(await p.evaluate(() => window.mcad.activateTab('Čep v desce')), 'activateTab("Čep v desce") = true');
+  await p.waitForFunction(() => window.mcad.getDocument().kind === 'assembly', null, { timeout: 20000 });
+  ok(!(await p.evaluate(() => window.mcad.activateTab('Neexistuje'))), 'activateTab("Neexistuje") = false');
 
   // ── rám formy ──
   log = await run('rám formy 246 296 dutina 100 120 20');
   ok(/✓ rám formy „Rám formy 246×296“ – nová záložka: komponent \d+, 246×296 mm/.test(log) && /Dokument: „Rám formy 246×296“ · sestava/.test(log) && /Komponenty: Upínací deska pohyblivá \[0; 0; 0\] ⚓/.test(log), 'rám formy → nová záložka se sestavou (' + show(log, /^✓ rám formy[^\n]*/m) + ')');
-  const nTabs = (await p.evaluate(() => window.mncad.tabs())).length;
+  const nTabs = (await p.evaluate(() => window.mcad.tabs())).length;
   log = await run('zavřít záložku');
-  ok(/✓ záložka „Rám formy 246×296“ zavřena/.test(log) && (await p.evaluate(() => window.mncad.tabs())).length === nTabs - 1, 'zavřít záložku (rám formy)');
+  ok(/✓ záložka „Rám formy 246×296“ zavřena/.test(log) && (await p.evaluate(() => window.mcad.tabs())).length === nTabs - 1, 'zavřít záložku (rám formy)');
   log = await run('moldbase 296 346 no cavity');
   ok(/✓ rám formy „Rám formy 296×346“/.test(log), 'anglicky: moldbase 296 346 no cavity');
-  ok(await p.evaluate(() => window.mncad.closeTab()), 'closeTab() = true');
+  ok(await p.evaluate(() => window.mcad.closeTab()), 'closeTab() = true');
 
   // ── vše v jednom vstupu: nová sestava + úprava v kontextu + návrat ──
   log = await run(`nová sestava Jeden vstup
@@ -147,9 +147,9 @@ díra 3 skrz v 0 0
 sestava hotovo
 sestava`);
   ok(!bad(log).length && /✓ „Čep“ vrácen do sestavy „Jeden vstup“/.test(log) && /#2 Čep · díl · poloha \[0; 0; 50\]/.test(log) && /Dokument: „Jeden vstup“ · sestava/.test(log), 'jeden vstup: nová sestava, vložit, sestava upravit, díra, sestava hotovo' + (bad(log).length ? '\n' + bad(log).join('\n') : ''));
-  tabs = await p.evaluate(() => window.mncad.tabs());
+  tabs = await p.evaluate(() => window.mcad.tabs());
   ok(tabs.filter((t) => t.title === 'Jeden vstup').length === 1 && tabs.find((t) => t.active).title === 'Jeden vstup', 'jeden vstup: sestava má jednu záložku a je aktivní (' + tabs.map((t) => t.title).join(', ') + ')');
-  await p.evaluate(() => window.mncad.closeTab());
+  await p.evaluate(() => window.mcad.closeTab());
   await p.waitForTimeout(500);
 
   // ── chyby ──

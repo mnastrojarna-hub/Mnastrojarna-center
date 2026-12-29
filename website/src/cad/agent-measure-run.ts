@@ -11,14 +11,13 @@ import type { ShapeSrc } from "./inspect";
 import type { MeasureItem, MeasureQuery, MeasureReport } from "./measure";
 import type { CadDoc, ComponentSource } from "./types";
 import type { KernelClient } from "./kernel-client";
-import { MATERIALS } from "@/lib/mesh-metrics";
 import { flattenLeaves } from "./asm-flatten";
+import { densityInfo, effectiveDensity, massSource, pieceMass, type MassSource } from "./mass-model";
 import { leafByRef, leafRef } from "./leaf-ref";
 
 /** operace jádra, které měření potřebuje */
 export type MeasureKernel = Pick<KernelClient, "topology" | "measure">;
 
-const densityOf = (mat?: string) => MATERIALS.find((x) => x.id === mat)?.density ?? 7.85;
 /** nejvýš tolik entit vypíše měření pravidlem */
 const MAX_LIST = 200;
 
@@ -27,19 +26,26 @@ export async function runMeasure(kernel: MeasureKernel, d: CadDoc, cmd: MeasureC
   if (cmd.kind === "datums") throw new Error(tr("měřit pomocné vypisuje engine (osy, body, souřadné systémy)"));
   const asm = d.kind === "assembly";
   const leaves = asm ? flattenLeaves(d) : [];
-  const names = () => leaves.map((l) => l.comp.name).join(", ") || "—";
+  const names = () => leaves.map((l) => leafRef(d, leaves, l)).join(", ") || "—";
   const sources = new Map<string, ComponentSource>();
-  let density = densityOf(d.material);
-  const srcOf = (comp?: string): { src: ShapeSrc; prefix: string } => {
+  let mass: MassSource = d;
+  // fronta 24. 12. (`měřit těleso` v sestavě): rada jmenuje přesný platný příkaz pro to, co se měřilo (těleso / díry / válce), se
+  // skutečným názvem komponenty – dřív jen příklad pro plochy „měřit Hřídel:F3 Deska:F1“
+  const what = cmd.kind === "body" ? tr("těleso") : cmd.kind === "holes" ? tr("díry") : cmd.kind === "cylinders" ? tr("válce") : null;
+  const quoted = (n: string) => (/[\s:]/.test(n) ? `"${n}"` : n);
+  const srcOf = (comp0?: string): { src: ShapeSrc; prefix: string } => {
+    // sestava s jedinou komponentou (vlna 27): není z čeho vybírat – měří se ta, popisek ji jmenuje
+    const comp = comp0 ?? (leaves.length === 1 ? "#1" : undefined);
     if (!asm) {
       if (comp) throw new Error(tr("„{0}:“ – komponentu lze uvést jen v sestavě; v dílu stačí F3, E5, V2", comp));
       return { src: { kind: "part" }, prefix: "" };
     }
+    if (!comp && what && leaves.length) throw new Error(tr("v sestavě uveďte komponentu: měřit {0}:{1} – komponenty: {2}; hmotnost a obálku celé sestavy ukáže: stav", quoted(leafRef(d, leaves, leaves[0])), what, names()));
     if (!comp) throw new Error(tr("v sestavě uveďte komponentu: měřit Hřídel:F3 Deska:F1 – komponenty: {0}", names()));
     // název, cesta nebo pořadí #2 (stejně pojmenované komponenty) – shodně s výběrem (leaf-ref.ts)
     const leaf = leafByRef(d, leaves, comp);
     sources.set(leaf.key, leaf.comp.source);
-    density = densityOf(leaf.comp.source.kind === "part" ? leaf.comp.source.doc.material : (leaf.comp.material ?? "ocel"));
+    mass = massSource(leaf.comp);
     return { src: { kind: "comp", key: leaf.key, matrix: leaf.matrix }, prefix: `${leafRef(d, leaves, leaf)}:` };
   };
   let q: MeasureQuery;
@@ -48,7 +54,7 @@ export async function runMeasure(kernel: MeasureKernel, d: CadDoc, cmd: MeasureC
     const items: MeasureItem[] = cmd.items.map((it) => {
       if (it.ref.kind === "point") return { src: { kind: "part" }, ref: it.ref, label: it.label };
       const { src, prefix } = srcOf(it.comp);
-      return { src, ref: it.ref, label: it.comp ? prefix + it.label.slice(it.label.lastIndexOf(":") + 1) : it.label };
+      return { src, ref: it.ref, label: prefix ? prefix + it.label.slice(it.label.lastIndexOf(":") + 1) : it.label };
     });
     // bod v sestavě: měří se proti tělesu komponenty druhé entity
     const real = items.find((x) => x.ref.kind !== "point");
@@ -67,7 +73,9 @@ export async function runMeasure(kernel: MeasureKernel, d: CadDoc, cmd: MeasureC
     const { src, prefix } = srcOf(cmd.comp);
     q = { kind: cmd.kind, src, label: cmd.kind === "body" ? (prefix ? prefix.slice(0, -1) : tr("Těleso")) : prefix.slice(0, -1) };
   }
-  const rep = await kernel.measure(q, { doc: asm ? undefined : d, density, sources: [...sources].map(([key, source]) => ({ key, source })) });
+  const rep = await kernel.measure(q, { doc: asm ? undefined : d, density: densityInfo(mass).value, sources: [...sources].map(([key, source]) => ({ key, source })) });
+  // ruční hmotnost kusu (nakupovaný díl) má přednost před objemem × hustotou
+  if (rep.kind === "body" && mass.massEach) Object.assign(rep.body, { mass: pieceMass(mass, rep.body.volume), density: effectiveDensity(mass, rep.body.volume) ?? undefined });
   // měření pravidlem vypíše nejvýš MAX_LIST entit – nikdy tiše (ℹ measure.truncated, 5.2 č. 31)
   if (q.kind === "list" && listTotal > MAX_LIST) return Object.assign(rep, { truncated: { shown: MAX_LIST, total: listTotal } });
   return rep;

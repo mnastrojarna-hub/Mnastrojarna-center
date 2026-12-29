@@ -14,13 +14,13 @@ import type { PurchaseSupplierRef, SupplierQuoteView } from "./purchasing-types"
 
 const SUPPLIER: PurchaseSupplierRef = {
   id: "d4000000-0000-0000-0000-000000000001",
-  name: "Kovoobrábění Hrubý s.r.o.",
-  email: "objednavky@hruby-cnc.cz",
+  name: "Kovoobrábění Cvičný s.r.o.",
+  email: "objednavky@cvicny-cnc.test",
   phone: null,
-  ico: "25874411",
+  ico: "99100711",
   dic: null,
-  address: "Průmyslová 1458, 538 21 Slatiňany",
-  contactPerson: "Tomáš Hrubý",
+  address: "Smyšlená 9458, 538 21 Slatiňany",
+  contactPerson: "Tomáš Cvičný",
   country: "CZ",
 };
 
@@ -227,7 +227,7 @@ describe("výchozí texty", () => {
     expect(ourDeliveryAddressOf(company, "MNástrojárna s.r.o., Dílna 2, 393 01 Mezná")).toBe("MNástrojárna s.r.o.\nDílna 2\n393 01 Mezná");
     expect(ourDeliveryAddressOf({ name: "X", address: { street: "A 1", zip: "100 00", city: "Praha" } })).toBe("X\nA 1\n100 00 Praha");
     expect(deliveryTermsFor("MNástrojárna s.r.o.\nMezná 9\n393 01 Mezná")).toBe("DAP Mezná");
-    expect(deliveryTermsFor("TepKal s.r.o.\nKalicí 5, 602 00 Brno")).toBe("DAP Brno");
+    expect(deliveryTermsFor("TepVzor s.r.o.\nKalicí 5, 602 00 Brno")).toBe("DAP Brno");
     expect(deliveryTermsFor("")).toBe(DEFAULT_DELIVERY_TERMS);
   });
 
@@ -338,10 +338,10 @@ describe("návrh objednávky", () => {
   });
 
   it("upozornění: dodavatel mimo adresář / bez e-mailu, termín v minulosti, prošlá nabídka", () => {
-    const freeName = quote({ supplier: null, supplierName: "Brusírna Novák", validUntil: "2026-10-01", deliveryDate: "2026-10-10" });
+    const freeName = quote({ supplier: null, supplierName: "Brusírna Fikták", validUntil: "2026-10-01", deliveryDate: "2026-10-10" });
     const d = buildPurchaseOrderDraft({ job: job(), quote: freeName, deliveryAddress: ADDR, today: "2026-10-22" });
     expect(d.supplierId).toBeNull();
-    expect(d.supplierName).toBe("Brusírna Novák");
+    expect(d.supplierName).toBe("Brusírna Fikták");
     expect(d.warnings.join(" | ")).toMatch(/není v adresáři/);
     expect(d.warnings.join(" | ")).toMatch(/10\. 10\. 2026 je v minulosti/);
     expect(d.warnings.join(" | ")).toMatch(/platila jen do 1\. 10\. 2026/);
@@ -396,10 +396,10 @@ describe("validace objednávky k vystavení", () => {
   });
 
   it("dodavatel mimo adresář jen jménem", () => {
-    const r = validatePurchaseOrderDraft({ supplierName: " Brusírna Novák ", items: base.items }, "2026-10-22");
+    const r = validatePurchaseOrderDraft({ supplierName: " Brusírna Fikták ", items: base.items }, "2026-10-22");
     if ("error" in r) throw new Error(r.error);
     expect(r.value.supplierId).toBeNull();
-    expect(r.value.supplierName).toBe("Brusírna Novák");
+    expect(r.value.supplierName).toBe("Brusírna Fikták");
   });
 
   it("náhled návrhu jako objednávka", () => {
@@ -416,12 +416,12 @@ describe("nabídka dodavatele → řádek DB", () => {
   it("nová nabídka: dodavatel povinný, termín z lhůty, zdroj", () => {
     expect(supplierQuoteInputToRow({ items: [] })).toEqual({ error: "Vyber dodavatele nebo vyplň jeho název." });
     const r = supplierQuoteInputToRow(
-      { supplierName: "Brusírna Novák", number: " NB-1 ", quoteDate: "2026-10-19", leadTimeDays: 21, items: [] },
+      { supplierName: "Brusírna Fikták", number: " NB-1 ", quoteDate: "2026-10-19", leadTimeDays: 21, items: [] },
       { today: "2026-10-22" },
     );
     if ("error" in r) throw new Error(r.error);
     expect(r.row).toMatchObject({
-      supplier_id: null, supplier_name: "Brusírna Novák", number: "NB-1", quote_date: "2026-10-19",
+      supplier_id: null, supplier_name: "Brusírna Fikták", number: "NB-1", quote_date: "2026-10-19",
       lead_time_days: 21, delivery_date: "2026-11-09", currency: "CZK", source: "manual", file_id: null,
     });
     expect("total" in r.row).toBe(false);
@@ -513,7 +513,7 @@ describe("e-mail dodavateli", () => {
       requiredDate: "2026-11-09",
       senderName: "Petr Obchodník",
       senderEmail: "petr@mnastrojarna.cz",
-      senderPhone: "777 123 456",
+      senderPhone: "677 123 456",
       companyWeb: "www.mnastrojarna.cz",
     });
     expect(m.subject).toBe("Objednávka OV-2026-004 — Mnástrojárna s.r.o.");
@@ -521,7 +521,7 @@ describe("e-mail dodavateli", () => {
     expect(m.body).toContain("objednávku č. OV-2026-004 na základě Vaší nabídky č. NAB-26-0412.");
     expect(m.body).toContain("Požadovaný termín dodání: 9. 11. 2026 (pondělí).");
     expect(m.body).toContain("potvrzení objednávky a termínu dodání do 2 pracovních dnů");
-    expect(m.body).toMatch(/S pozdravem\n\nPetr Obchodník\nMnástrojárna s\.r\.o\.\ntel\. 777 123 456 · petr@mnastrojarna\.cz\nwww\.mnastrojarna\.cz$/);
+    expect(m.body).toMatch(/S pozdravem\n\nPetr Obchodník\nMnástrojárna s\.r\.o\.\ntel\. 677 123 456 · petr@mnastrojarna\.cz\nwww\.mnastrojarna\.cz$/);
     expect(m.body).not.toMatch(/Kč|CZK/);
   });
 
@@ -536,7 +536,7 @@ describe("e-mail dodavateli", () => {
 
 describe("adresa dodavatele", () => {
   it("rozdělí jedno pole na ulici, PSČ a město", () => {
-    expect(splitAddress("Průmyslová 1458, 538 21 Slatiňany")).toEqual({ street: "Průmyslová 1458", zip: "538 21", city: "Slatiňany", extra: [] });
+    expect(splitAddress("Smyšlená 9458, 538 21 Slatiňany")).toEqual({ street: "Smyšlená 9458", zip: "538 21", city: "Slatiňany", extra: [] });
     expect(splitAddress("Hlavní 5\n53821 Slatiňany\nCZ")).toEqual({ street: "Hlavní 5", zip: "538 21", city: "Slatiňany", extra: ["CZ"] });
     expect(splitAddress("Hlavní 5, Brno")).toEqual({ street: "Hlavní 5", zip: undefined, city: "Brno", extra: [] });
     expect(splitAddress(null)).toEqual({ extra: [] });
@@ -545,7 +545,7 @@ describe("adresa dodavatele", () => {
 
 describe("řádky DB → view", () => {
   const quoteRow: SupplierQuoteDbRow = {
-    id: QUOTE_ID, job_id: JOB_ID, supplier_id: null, supplier_name: "Brusírna Novák", number: "NB-1",
+    id: QUOTE_ID, job_id: JOB_ID, supplier_id: null, supplier_name: "Brusírna Fikták", number: "NB-1",
     quote_date: "2026-10-19", valid_until: null, lead_time_days: 10, delivery_date: "2026-10-29", currency: "CZK",
     total: "12000.50", selected: true, note: null, file_id: null, source: "neznamy", created_by: null,
     created_at: "2026-10-19T08:00:00Z", updated_at: null, supplier: null,
@@ -559,7 +559,7 @@ describe("řádky DB → view", () => {
   it("nabídka dodavatele", () => {
     const v = rowToSupplierQuoteView(quoteRow);
     expect(v).toMatchObject({
-      supplier: null, supplierName: "Brusírna Novák", total: 12000.5, selected: true, source: "manual",
+      supplier: null, supplierName: "Brusírna Fikták", total: 12000.5, selected: true, source: "manual",
       createdBy: { id: "u1", name: "Petr Obchodník" }, updatedAt: "2026-10-19T08:00:00Z",
     });
     expect(v.items.map((i) => i.drawingNumber)).toEqual(["A", "B"]);
@@ -573,31 +573,31 @@ describe("řádky DB → view", () => {
     total: "51080.00", delivery_terms: "DAP", payment_terms: null, delivery_address: null, note: null,
     supplier_reference: null, file_id: "f1", created_by: "u1", sent_at: "2026-10-22T10:00:00Z",
     created_at: "2026-10-22T09:00:00Z", updated_at: "2026-10-22T10:00:00Z",
-    supplier: { id: SUPPLIER.id, name: SUPPLIER.name, email: SUPPLIER.email, contact_person: "Tomáš Hrubý" },
+    supplier: { id: SUPPLIER.id, name: SUPPLIER.name, email: SUPPLIER.email, contact_person: "Tomáš Cvičný" },
     quote: { id: QUOTE_ID, number: "NAB-26-0412", quote_date: "2026-10-19" },
     items: [{ id: "x", position: 0, drawing_number: "VK-2291", quantity: 50, unit: "ks", unit_price: 760 }],
-    job: { id: JOB_ID, number: "Z-2026-105", title: "Upínací desky", status: "potvrzeno", customer: [{ id: "c1", name: "Strojmetal" }] },
+    job: { id: JOB_ID, number: "Z-2026-105", title: "Upínací desky", status: "potvrzeno", customer: [{ id: "c1", name: "Fiktometal" }] },
   };
 
   it("objednávka vydaná + řádek přehledu", () => {
     const v = rowToPurchaseOrderView(poRow);
     expect(v).toMatchObject({
       number: "OV-2026-004", status: "odeslana", total: 51080, fileId: "f1",
-      supplier: { id: SUPPLIER.id, contactPerson: "Tomáš Hrubý", phone: null },
+      supplier: { id: SUPPLIER.id, contactPerson: "Tomáš Cvičný", phone: null },
       supplierQuote: { id: QUOTE_ID, number: "NAB-26-0412", quoteDate: "2026-10-19" },
     });
     expect(rowToPurchaseOrderView({ ...poRow, status: "nesmysl", number: null }).status).toBe("navrh");
 
     const li = rowToPurchaseOrderListItem(poRow);
     expect(li).toMatchObject({
-      job: { id: JOB_ID, number: "Z-2026-105", stage: "potvrzeno" }, customer: { id: "c1", name: "Strojmetal" },
+      job: { id: JOB_ID, number: "Z-2026-105", stage: "potvrzeno" }, customer: { id: "c1", name: "Fiktometal" },
       itemCount: 1, drawingNumbers: ["VK-2291"],
     });
     expect(li.items).toHaveLength(1);
     expect(li.receipt).toEqual({ done: 0, total: 1, partial: false });
-    expect(filterPurchaseOrders([li], "hruby vk-2291")).toHaveLength(1);
-    expect(filterPurchaseOrders([li], "strojmetal ov-2026-004")).toHaveLength(1);
-    expect(filterPurchaseOrders([li], "tepkal")).toHaveLength(0);
+    expect(filterPurchaseOrders([li], "cvicny vk-2291")).toHaveLength(1);
+    expect(filterPurchaseOrders([li], "fiktometal ov-2026-004")).toHaveLength(1);
+    expect(filterPurchaseOrders([li], "tepvzor")).toHaveLength(0);
     expect(filterPurchaseOrders([li], "")).toHaveLength(1);
   });
 
@@ -630,12 +630,12 @@ describe("předání do výroby: vazba položek na díly a e-maily změny / stor
   });
 
   it("změna, storno a pozastavení objednávky — předmět, termín, podpis odesílatele", () => {
-    const sender = { number: "OV-2026-012", companyName: "Mnástrojárna s.r.o.", senderName: "Petr Obchodník", senderEmail: "obchod@mnastrojarna.cz", senderPhone: "777 123 456" };
+    const sender = { number: "OV-2026-012", companyName: "Mnástrojárna s.r.o.", senderName: "Petr Obchodník", senderEmail: "obchod@mnastrojarna.cz", senderPhone: "677 123 456" };
     const ch = purchaseOrderChangeEmail({ ...sender, revision: 2, requiredDate: "2026-11-16", previousRequiredDate: "2026-11-13", reason: "posun konečného termínu" });
     expect(ch.subject).toBe("Změna objednávky OV-2026-012 (změna 2) — Mnástrojárna s.r.o.");
     expect(ch.body).toContain("Požadovaný termín dodání se mění z 13. 11. 2026 na 16. 11. 2026 (pondělí).");
     expect(ch.body).toContain("Důvod: posun konečného termínu");
-    expect(ch.body.endsWith("Petr Obchodník\nMnástrojárna s.r.o.\ntel. 777 123 456 · obchod@mnastrojarna.cz")).toBe(true);
+    expect(ch.body.endsWith("Petr Obchodník\nMnástrojárna s.r.o.\ntel. 677 123 456 · obchod@mnastrojarna.cz")).toBe(true);
     const cancel = purchaseOrderCancelEmail({ ...sender, reason: "Zákazník zakázku zrušil" });
     expect(cancel.subject).toBe("Storno objednávky OV-2026-012 — Mnástrojárna s.r.o.");
     expect(cancel.body).toContain("rušíme naši objednávku č. OV-2026-012 — Zákazník zakázku zrušil.");

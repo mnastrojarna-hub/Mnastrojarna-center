@@ -11,7 +11,7 @@
 //  B08 / K1-7         panel na listu sestavy: „Kontrola listu sestavy“ a co chybí (výkresy dílů).
 //  Q-U11              Kusovník › Výrobní dokumentace: nejdřív plán (nic se nezaloží), „Založit výkresy“ založí i díl mimo záložku.
 // Spuštění: E2E_BASE=http://localhost:3743 node e2e/cad-w24r3-d.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -27,11 +27,11 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const body = () => p.locator('body').innerText();
   const hoverText = () => p.evaluate(() => document.querySelector('[data-dim-hover]')?.textContent || '');
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e && e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
@@ -163,8 +163,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
     const n1 = ((await getDoc()).drawings?.[0]?.annotations || []).filter((a) => a.type === 'roughness').length;
     ok(n1 === n0, `C11: značek drsnosti beze změny (${n0} → ${n1})`);
     const [ex, ey] = T(60, 60.3); await p.mouse.move(ex, ey); await p.mouse.click(ex, ey); await p.waitForTimeout(600);
-    const formUp = await p.evaluate(() => document.activeElement && document.activeElement.tagName === 'INPUT');
-    ok(formUp, 'C11: klik u obrysu otevře formulář drsnosti');
+    ok(await p.locator('[data-dw-win="roughness"]').isVisible(), 'C11: klik u obrysu vloží značku a otevře její nastavení');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     await closeDrawing();

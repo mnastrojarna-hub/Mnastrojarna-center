@@ -676,7 +676,7 @@ export function countProductionFilters(
 }
 
 // ── Texty do historie zakázky ───────────────────────────────
-/** „Tepelné zpracování (TepKal s.r.o.)", bez místa jen název. */
+/** „Tepelné zpracování (TepVzor s.r.o.)", bez místa jen název. */
 export function operationDisplayName(op: { label: string; location: string }): string {
   return op.location && op.location !== "—" ? `${op.label} (${op.location})` : op.label;
 }
@@ -686,7 +686,7 @@ export function statusEventMessage(name: string, status: OperationStatus, note?:
   return `Výroba: ${name} → ${OPERATION_STATUSES[status].label}${n ? ` — ${n}` : ""}`;
 }
 
-/** „Přidány operace: Soustružení, Frézování (TepKal s.r.o.)…" */
+/** „Přidány operace: Soustružení, Frézování (TepVzor s.r.o.)…" */
 export function addedEventMessage(names: string[], prefix?: string): string {
   const shown = names.slice(0, 8).join(", ");
   const more = names.length > 8 ? ` a další (${names.length - 8})` : "";

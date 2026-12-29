@@ -116,7 +116,7 @@ export function moveAnnotation(views: PlacedView[], a: DrawingAnnotation, d: Vec
   if (!d[0] && !d[1]) return a;
   const m = moveAnnotation0(views, a, d);
   // vygenerovaná kóta / popis posunutý ručně: poloha přežije přegenerování po změně modelu (vlna 22, bod 17)
-  return m !== a && a.auto ? ({ ...m, placed: "user" } as DrawingAnnotation) : m;
+  return m !== a && (a.auto || a.filled || (a.type !== "dim" && a.type !== "centerline")) ? ({ ...m, placed: "user" } as DrawingAnnotation) : m;
 }
 function moveAnnotation0(views: PlacedView[], a: DrawingAnnotation, d: Vec2): DrawingAnnotation {
   switch (a.type) {
@@ -130,6 +130,14 @@ function moveAnnotation0(views: PlacedView[], a: DrawingAnnotation, d: Vec2): Dr
     case "centerline":
       // značka středu je svázaná se středem oblouku (R16) – posunem se nemění
       return a.mark ? a : { ...a, a: shiftPt(views, a.view, a.a, d), b: shiftPt(views, a.view, a.b, d) };
+    case "arclen": {
+      const v = views.find((x) => x.key === a.view);
+      if (!v) return a;
+      const mid = a.a0 + a.da / 2;
+      return { ...a, offset: r2(a.offset + d[0] * Math.cos(mid) + d[1] * Math.sin(mid)) };
+    }
+    case "cloud":
+      return { ...a, a: shiftPt(views, a.view, a.a, d), b: shiftPt(views, a.view, a.b, d) };
     case "dim": {
       if (isRadialDim(a)) {
         const v = views.find((x) => x.key === a.view);
@@ -182,9 +190,10 @@ export function moveAnnotations(views: PlacedView[], anns: readonly DrawingAnnot
  * Smazání vybraných poznámek. `smartOff` = klíče smazaných vygenerovaných kót (Chytré kóty je při přegenerování
  * nevrátí – stejně jako smazání jedné kóty křížkem v seznamu).
  */
-export function deleteAnnotations(anns: readonly DrawingAnnotation[], ids: readonly string[]): { anns: DrawingAnnotation[]; smartOff: string[]; removed: number } {
+export function deleteAnnotations(anns: readonly DrawingAnnotation[], ids: readonly string[]): { anns: DrawingAnnotation[]; smartOff: string[]; /** vygenerované kóty, které smazaná vlastní kóta nahrazovala – zase se generují */ back?: string[]; removed: number } {
   const set = new Set(ids);
   const keep = anns.filter((a) => !set.has(a.id));
   const smartOff = anns.filter((a) => set.has(a.id) && a.auto).map((a) => a.auto!);
-  return { anns: keep, smartOff, removed: anns.length - keep.length };
+  const back = anns.flatMap((a) => (set.has(a.id) ? (a.covers ?? []) : []));
+  return { anns: keep, smartOff, ...(back.length ? { back } : {}), removed: anns.length - keep.length };
 }

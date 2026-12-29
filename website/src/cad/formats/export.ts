@@ -1,4 +1,5 @@
 /** Export tělesa do 3D formátů (běží ve workeru nebo v Node; předpokládá setOC). */
+import { stepString } from "../w26vykon/step-string";
 import { tr } from "../i18n";
 import * as r from "replicad";
 import type { ExportFormat } from "../types";
@@ -9,6 +10,7 @@ import { reseamSpheres } from "./step-seams";
 import { conditionCusps } from "./step-cusps";
 import { exactFilletTori } from "./step-tori";
 import { trimEdgePcurves } from "../w25step19/step-pcurve-trim";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export const EXPORT_FORMATS: { id: ExportFormat; ext: string; mime: string; label: string; hint: string }[] = [
   { id: "step", ext: "step", mime: "application/step", label: tr("STEP AP214 (.step)"), hint: tr("CAD/CAM – SolidWorks, Inventor, ZW3D, CATIA, Fusion") },
@@ -75,6 +77,9 @@ function subShapes(oc: StepOC, wrapped: unknown, kind: "SOLID" | "SHELL" | "FACE
   return out;
 }
 
+/** počet ploch tvaru v pořadí zápisu do STEP */
+export const faceCount = (shape: r.AnyShape): number => subShapes(r.getOC() as unknown as StepOC, shape.wrapped, "FACE").length;
+
 /** Chyba zapisovače STEP s příčinou: krok (přenos / zápis / čtení), stav jádra a složení tvaru (vlna 22 kolo 7, bod 22h). */
 export class StepWriteError extends Error {
   constructor(
@@ -102,7 +107,7 @@ const STEP_SCHEMA_AP214IS = 4;
  * `refine` (výchozí ano, vlna 24 kolo 4 x2): p-křivky hran, které čtečka STEP po načtení přesnou kontrolou nepřijme
  * (závit šroubovicí, šnekové kolo, průnik kopule…), se před zápisem zpřesní průmětem 3D křivky na plochu, hrany průsečnic
  * s geometrickou mezerou dostanou novou 3D křivku z přesných bodů průsečnice (formats/step-pcurves.ts) a hlavička souboru to uvede (FILE_DESCRIPTION, kontrola exportu to vypíše). Jedno místo pro
- * všechny cesty exportu STEP (text, CLI, HTTP, JSON, window.mncad, menu). Díly bez té vady se nemění.
+ * všechny cesty exportu STEP (text, CLI, HTTP, JSON, window.mcad, menu). Díly bez té vady se nemění.
  * Vlna 24 kolo 8 (xa): před zpřesněním se vřetenový anuloid (zaoblení u špičky kužele) předá zapisovači jako rotační
  * plocha s přesnou tvořicí kružnicí – jinak ji zapisovač aproximuje B-splajnem a soubor po načtení přesnou kontrolou
  * neprojde (formats/step-surfaces.ts); geometrie ani topologie se nemění.
@@ -117,6 +122,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
   let ref: ReturnType<typeof refinePcurves> = null;
   let surf: ReturnType<typeof exactStepSurfaces> = null;
   let seam: ReturnType<typeof reseamSpheres> = null;
+  let again: ReturnType<typeof refinePcurves> = null;
   let cusp: ReturnType<typeof conditionCusps> = null;
   let tori: ReturnType<typeof exactFilletTori> = null;
   let trim: ReturnType<typeof trimEdgePcurves> = null;
@@ -143,23 +149,30 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
       seam = null;
     }
     try {
-      cusp = conditionCusps(seam?.shape ?? ref?.shape ?? base);
+      // W27: průsečnice, která vedla pólem koule, jde zpřesnit až s natočenou osou
+      if (seam?.turned) again = refinePcurves(seam.shape);
+    } catch {
+      again = null;
+    }
+    try {
+      cusp = conditionCusps(again?.shape ?? seam?.shape ?? ref?.shape ?? base);
     } catch {
       cusp = null;
     }
     try {
       // N19-03 (vlna 25 kolo 19): sdílená p-křivka delší než hrana → oříznout, jinak ji čtečka nahradí hrubým průmětem
-      trim = trimEdgePcurves(cusp?.shape ?? seam?.shape ?? ref?.shape ?? base);
+      trim = trimEdgePcurves(cusp?.shape ?? again?.shape ?? seam?.shape ?? ref?.shape ?? base);
     } catch {
       trim = null;
     }
   }
   try {
-    const bytes = writeStepRaw(oc, shape, trim?.shape ?? cusp?.shape ?? seam?.shape ?? ref?.shape ?? tori?.shape ?? surf?.shape ?? shape, onStage);
-    return ref ? markStepRefine(bytes, ref) : bytes;
+    const bytes = writeStepRaw(oc, shape, trim?.shape ?? cusp?.shape ?? again?.shape ?? seam?.shape ?? ref?.shape ?? tori?.shape ?? surf?.shape ?? shape, onStage);
+    return (again ?? ref) ? markStepRefine(bytes, (again ?? ref)!) : bytes;
   } finally {
     (trim?.shape as { delete?: () => void } | undefined)?.delete?.();
     (cusp?.shape as { delete?: () => void } | undefined)?.delete?.();
+    (again?.shape as { delete?: () => void } | undefined)?.delete?.();
     (seam?.shape as { delete?: () => void } | undefined)?.delete?.();
     (ref?.shape as { delete?: () => void } | undefined)?.delete?.();
     (tori?.shape as { delete?: () => void } | undefined)?.delete?.();
@@ -182,7 +195,8 @@ function writeStepRaw(oc: StepOC, shape: r.AnyShape, src: r.AnyShape, onStage?: 
       } finally {
         chk.delete();
       }
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "export.fail");
       /* nulový tvar – analyzátor ho nepřijme */
     }
     const parts = [
@@ -228,7 +242,8 @@ function writeStepRaw(oc: StepOC, shape: r.AnyShape, src: r.AnyShape, onStage?: 
     } finally {
       try {
         oc.FS.unlink(`/${file}`);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "export.writeStepRaw");
         /* soubor nevznikl */
       }
     }
@@ -238,24 +253,7 @@ function writeStepRaw(oc: StepOC, shape: r.AnyShape, src: r.AnyShape, onStage?: 
   }
 }
 
-/** Řetězec STEP (ISO 10303-21): apostrof zdvojit, znaky mimo ASCII jako \X2\HHHH…\X0\ (UTF-16), zpětné lomítko jako \\. */
-export function stepString(t: string): string {
-  let out = "";
-  let wide = "";
-  const flush = () => {
-    if (wide) out += `\\X2\\${wide}\\X0\\`;
-    wide = "";
-  };
-  for (let i = 0; i < t.length; i++) {
-    const c = t.charCodeAt(i);
-    if (c >= 0x20 && c <= 0x7e) {
-      flush();
-      out += c === 0x27 ? "''" : c === 0x5c ? "\\\\" : t[i];
-    } else wide += c.toString(16).toUpperCase().padStart(4, "0");
-  }
-  flush();
-  return out;
-}
+export { stepString };
 
 /**
  * Q-B07 (vlna 24): názvy výrobků ve STEP sestavy. Zapisovač OCCT pojmenuje každý výrobek stromu „Open CASCADE STEP translator

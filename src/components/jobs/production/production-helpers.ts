@@ -490,7 +490,7 @@ export function stampTime(at: string, today: string): string {
   return !day || day === today ? time : `${shortDate(day, today)} ${time}`;
 }
 
-/** „Hotovo · 14:05 · Dominik Šponer" */
+/** „Hotovo · 14:05 · Daniel Špejbl" */
 export function stampLabel(prefix: string, s: ActorStamp, today: string): string {
   const t = stampTime(s.at, today);
   return [prefix, t, s.name].filter(Boolean).join(" · ");

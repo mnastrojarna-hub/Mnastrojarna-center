@@ -1,6 +1,6 @@
 // E2E: výběr kliknutím v náhledu bez WebGL (softwarový náhled) – AI agent v prohlížeči bez WebGL musí umět vybírat
 // plochy, hrany a vrcholy myší stejně jako ve 3D okně.
-//  – klik na plochu → window.mncad.selection() ji obsahuje, plocha je v náhledu zvýrazněná, objeví se rychlá lišta,
+//  – klik na plochu → window.mcad.selection() ji obsahuje, plocha je v náhledu zvýrazněná, objeví se rychlá lišta,
 //  – Ctrl + klik na hranu ji přidá (a znovu odebere), najetí zvýrazní hranu v překryvné vrstvě,
 //  – Zaoblit převezme vybranou hranu → OK → objem klesne; ve formuláři klik na hranu přidá další;
 //    „+ aktuální výběr“ ve formuláři převezme hranu vybranou kliknutím,
@@ -12,7 +12,7 @@
 //    velká síť: index se při přibližování nestaví na každý pohyb myši, popisky bez dlouhých úloh,
 //  – žádné systémové dialogy, žádné chyby stránky.
 // Spuštění: E2E_BASE=http://localhost:3363 node e2e/cad-soft-pick.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -29,18 +29,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 180000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 });
   await p.waitForTimeout(1000);
   // úvodní obrazovka se může objevit až po načtení jádra (pomalý první překlad) – zavřít
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 }).catch(() => {});
-  const sel = () => p.evaluate(() => window.mncad.selection());
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const vol = async () => { const m = (await p.evaluate(() => window.mncad.status())).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) * 1000 : NaN; };
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 }).catch(() => {});
+  const sel = () => p.evaluate(() => window.mcad.selection());
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const vol = async () => { const m = (await p.evaluate(() => window.mcad.status())).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) * 1000 : NaN; };
   const canvasBox = () => p.locator('[data-soft-canvas]').boundingBox();
-  const hints = async () => { await p.evaluate(() => window.mncad.hints(true)); await p.waitForTimeout(500); return p.evaluate(() => window.mncad.hints()); };
-  const hintsOff = () => p.evaluate(() => window.mncad.hints(false));
+  const hints = async () => { await p.evaluate(() => window.mcad.hints(true)); await p.waitForTimeout(500); return p.evaluate(() => window.mcad.hints()); };
+  const hintsOff = () => p.evaluate(() => window.mcad.hints(false));
   /** skutečný klik myší na bod náhledu (souřadnice vůči plátnu) */
   const clickAt = async (x, y, mods = []) => {
     const bb = await canvasBox();
@@ -80,7 +80,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(await p.evaluate(() => !document.createElement('canvas').getContext('webgl') && !document.createElement('canvas').getContext('webgl2')), 'prostředí: WebGL je v prohlížeči vypnuté');
   ok((await p.locator('[data-viewport-fallback]').getAttribute('data-viewport-fallback')) === 'soft', 'v 3D okně je softwarový náhled');
   const note = await p.locator('[data-soft-note]').innerText();
-  ok(/Klik vybere plochu, hranu nebo vrchol/.test(note) && /vyber F3 E2/.test(note) && /window\.mncad\.select/.test(note) && /--enable-unsafe-swiftshader/.test(note) && !/nefunguje/.test(note), 'upozornění: klik vybírá, text „vyber“ a window.mncad.select, přepínače Chromu pro WebGL');
+  ok(/Klik vybere plochu, hranu nebo vrchol/.test(note) && /vyber F3 E2/.test(note) && /window\.mcad\.select/.test(note) && /--enable-unsafe-swiftshader/.test(note) && !/nefunguje/.test(note), 'upozornění: klik vybírá, text „vyber“ a window.mcad.select, přepínače Chromu pro WebGL');
   const why = await (async () => { await p.locator('[data-soft-why]').click(); await p.waitForTimeout(300); const t = await p.locator('[data-viewport-help]').innerText(); await p.locator('[data-viewport-help]').getByRole('button', { name: 'Zpět k náhledu' }).click(); await p.waitForTimeout(200); return t; })();
   ok(/výběr ploch, hran a vrcholů kliknutím fungují/.test(why) && /--disable-software-rasterizer/.test(why) && /SwiftShader/.test(why), 'Proč nevidím 3D? – co v náhledu funguje a jak zapnout WebGL v automatizaci');
 
@@ -106,7 +106,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const withNote = (await hints()).length;
   await p.locator('[data-soft-note] button').click();
   await p.waitForTimeout(300);
-  const noNote = await p.evaluate(() => window.mncad.hints());
+  const noNote = await p.evaluate(() => window.mcad.hints());
   await hintsOff();
   ok(noNote.length === 19 && noNote.length > withNote, `zavřené upozornění: popisky všech 19 viditelných entit (s upozorněním ${withNote})`);
 
@@ -275,7 +275,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await view('iso');
   hs = await hints();
   const fh = hs.find((h) => h.kind === 'face');
-  ok(await p.evaluate((id) => window.mncad.clickHint(id), fh.id), 'clickHint vrací true');
+  ok(await p.evaluate((id) => window.mcad.clickHint(id), fh.id), 'clickHint vrací true');
   await p.waitForTimeout(400);
   s = await sel();
   ok(s.length === 1 && s[0].id === fh.id, `clickHint(${fh.id}) vybere plochu v náhledu (${s.map((x) => x.id)})`);
@@ -395,7 +395,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // vazba Kontakt kliknutím: plocha pohyblivé komponenty, pak plocha cílové
   ({ rx, lx, ry } = await boxes());
   await clickAt(rx, ry);
-  const panel = p.locator('aside').filter({ hasText: 'Komponenta ·' });
+  const panel = p.locator('[data-command-window]').filter({ hasText: 'Komponenta' });
   await panel.locator('[data-mate-mode="mate"]').click();
   await p.waitForTimeout(400);
   ok((await p.locator('[data-soft-viewport]').getAttribute('data-soft-pick')) === 'asmFace', 'vazba: náhled čeká na klik na plochu komponenty');
@@ -404,7 +404,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await p.waitForTimeout(800);
   ok(await panel.locator('[data-face-chosen="a"]').isVisible().catch(() => false), 'vazba krok 1: klik na plochu pohyblivé komponenty ji zvolí');
   await clickAt(lx, ry);
-  const md = await p.waitForFunction(() => (window.mncad.getDocument().mates || []).length === 1, null, { timeout: 15000 }).then(() => doc()).catch(() => doc());
+  const md = await p.waitForFunction(() => (window.mcad.getDocument().mates || []).length === 1, null, { timeout: 15000 }).then(() => doc()).catch(() => doc());
   const mt = (md.mates || [])[0];
   ok(!!mt && mt.a.compId === right && mt.b.compId !== right, `vazba vytvořená dvěma kliky v náhledu bez WebGL (${JSON.stringify(mt)})`);
   await p.screenshot({ path: S + 'soft-pick-asm.png' });
@@ -468,7 +468,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       for (let i = 0; i < 4; i++) { wheel(-40); await new Promise((r) => setTimeout(r, 30)); moves.push(move(2 + i)); }
       await new Promise((r) => setTimeout(r, 1500));
       // popisky zapnuté: jeden krok kolečka → dlouhé úlohy hlavního vlákna
-      window.mncad.hints(true);
+      window.mcad.hints(true);
       await new Promise((r) => setTimeout(r, 6000));
       const tasks = []; const po = new PerformanceObserver((l) => { for (const e of l.getEntries()) tasks.push(Math.round(e.duration)); }); po.observe({ type: 'longtask' });
       wheel(-60);
@@ -477,13 +477,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const arrive = performance.now() - t0;
       po.disconnect();
       wheel(-30); await raf2();
-      const h0 = performance.now(); const hl = window.mncad.hints(); const hintsMs = performance.now() - h0;
-      window.mncad.hints(false);
+      const h0 = performance.now(); const hl = window.mcad.hints(); const hintsMs = performance.now() - h0;
+      window.mcad.hints(false);
       return { tris: Number(c.dataset.tris), firstIx, moves: moves.map((x) => Math.round(x * 10) / 10), tasks, n, arrive: Math.round(arrive), hintsMs: Math.round(hintsMs), hl: hl.length };
     });
     ok(big.tris > 300000 && Math.max(...big.moves) < 25, `velká síť ${big.tris} trojúhelníků: při přibližování se index nestaví na každý pohyb myši (pohyby ${big.moves.join(', ')} ms; první stavba ${big.firstIx} ms)`);
     ok(big.n > 50 && big.tasks.every((t) => t < 800), `popisky zapnuté, krok kolečka: dlouhé úlohy ${JSON.stringify(big.tasks)} ms (dřív až 2601 ms), ${big.n} popisků za ${big.arrive} ms`);
-    ok(big.hl > 50 && big.hintsMs < 2000, `window.mncad.hints() po přiblížení: ${big.hl} popisků za ${big.hintsMs} ms (dřív 2376 ms)`);
+    ok(big.hl > 50 && big.hintsMs < 2000, `window.mcad.hints() po přiblížení: ${big.hl} popisků za ${big.hintsMs} ms (dřív 2376 ms)`);
   }
 
   ok(dialogs === 0, `žádné systémové dialogy (${dialogs})`);

@@ -3,7 +3,7 @@
  * blokováno "…"` v CLI s výchozím `--formats auto` přesto zapsal na konci běhu STEP a PDF (`F … run=fail`) – vedle
  * protokolu BLOKOVÁNO ležel výkres a model, který vypadal jako předaný. Rozhodnutí (jednotně pro CLI, MCP i `předat`):
  * předání, které v běhu skončilo BLOKOVÁNO, nebo zakázka trvale blokovaná (`předat blokováno`), zapíše ze závěru běhu
- * (`--formats …`) jen `.mncad` a relaci (poslední platná revize se neztratí); STEP / PDF / DXF / … ne, ani výslovné
+ * (`--formats …`) jen `.mcad` a relaci (poslední platná revize se neztratí); STEP / PDF / DXF / … ne, ani výslovné
  * `--formats step,pdf`, a řekne to ℹ `out.handover-blocked`. Výstupy z `předat … pdf step` v blokovaném stavu nevznikají
  * vůbec (handover-outputs.ts).
  */
@@ -24,12 +24,12 @@ export function lastHandoverBlocked(entries: readonly Entry[]): boolean | null {
   return null;
 }
 
-/** formáty závěru běhu při BLOKOVÁNO: jen .mncad (`blocked: true`), jinak beze změny */
+/** formáty závěru běhu při BLOKOVÁNO: jen .mcad (`blocked: true`), jinak beze změny */
 export function blockedFormats(main: CadDoc | null | undefined, formats: Formats, entries: readonly Entry[]): { formats: Formats; blocked: boolean } {
   if (formats === "none" || !main || main.kind === "draft" || !activeJob(main)) return { formats, blocked: false };
   const last = lastHandoverBlocked(entries);
   const blocked = last === true || (last === null && !!blockedOf(main));
   if (!blocked) return { formats, blocked: false };
-  if (Array.isArray(formats) && formats.every((f) => f === "mncad")) return { formats, blocked: false };
-  return { formats: ["mncad"], blocked: true };
+  if (Array.isArray(formats) && formats.every((f) => f === "mcad")) return { formats, blocked: false };
+  return { formats: ["mcad"], blocked: true };
 }

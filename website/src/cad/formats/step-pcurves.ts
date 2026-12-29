@@ -21,6 +21,7 @@
  * původní tvar. Díly bez této vady (kvádr, díry, zaoblení, plech…) mají tolerance hran 1e-7 → nic se nedělá.
  */
 import * as r from "replicad";
+import { noteBug } from "../w28hlaseni/quiet";
 
 /**
  * hrany s tolerancí do této meze se nezkoumají – jen výchozí tolerance 1e-7 (čtečka dá nejméně 1e-7, p-křivka v ní projde
@@ -32,6 +33,13 @@ import * as r from "replicad";
 const TOL_SKIP = 1.0001e-7;
 /** p-křivka s odchylkou do této meze se nemění (čtečka dá nejméně 1e-7 – projde i mezi vzorky; díly už ✓ zůstanou beze změny) */
 const DEV_MIN = 7e-8;
+/**
+ * KT28-10: průsečnice s výchozí tolerancí se zkoumá taky – uzel tří trubek má odchylku 9,6e-8 mm ve vzorcích a přes 1e-7 mezi
+ * nimi, takže přesná kontrola příjemce plochu odmítla. Mění se až nad touto mezí, díly dosud ✓ tak zůstanou beze změny.
+ */
+const DEV_SOFT = 8.5e-8;
+/** nejvíc průsečnic s výchozí tolerancí na díl (doba exportu obřích dílů) */
+const MAX_SOFT = 4000;
 /** cílová chyba aproximace průmětu (mm, ve 3D) */
 const TARGET = 5e-9;
 /** nová p-křivka se přijme jen s odchylkou pod touto mezí (čtečka ji pak ověří s tolerancí 1e-7; hustá kontrola 6 bodů na úsek) */
@@ -172,24 +180,24 @@ function solve4(A: number[][], y: number[]): number[] | null {
 }
 
 /** Bézierovy póly kvintického Hermitova úseku libovolné dimenze (hodnota, 1. a 2. derivace na koncích, délka h) */
-function hermPoles(p0: number[], d0: number[], a0: number[], p1: number[], d1: number[], a1: number[], h: number): number[][] {
+export function hermPoles(p0: number[], d0: number[], a0: number[], p1: number[], d1: number[], a1: number[], h: number): number[][] {
   const q = (p: number[], d: number[], dd: number[], c1: number, c2: number) => p.map((x, i) => x + c1 * d[i] + c2 * dd[i]);
   return [p0, q(p0, d0, a0, h / 5, 0), q(p0, d0, a0, (2 * h) / 5, (h * h) / 20), q(p1, d1, a1, (-2 * h) / 5, (h * h) / 20), q(p1, d1, a1, -h / 5, 0), p1];
 }
-function bezAt(B: number[][], s: number): number[] {
+export function bezAt(B: number[][], s: number): number[] {
   const z = 1 - s;
   const w = [z ** 5, 5 * s * z ** 4, 10 * s * s * z ** 3, 10 * s ** 3 * z * z, 5 * s ** 4 * z, s ** 5];
   return B[0].map((_, i) => w.reduce((x, wi, j) => x + wi * B[j][i], 0));
 }
 /** text záznamu B-splajnu stupně 5 (formát GeomTools: 3D křivka v sekci Curves, 2D v Curve2ds) z Bézierových úseků */
-function bsplineText(segs: number[][][], knots: number[]): string {
+export function bsplineText(segs: number[][][], knots: number[]): string {
   const poles: number[][] = [];
   segs.forEach((B, i) => poles.push(...B.slice(i === 0 ? 0 : 1)));
   const mults = knots.map((_, i) => (i === 0 || i === knots.length - 1 ? 6 : 5));
   return [`7 0 0 5 ${poles.length} ${knots.length}`, ...poles.map((p) => p.map(String).join(" ")), ...knots.map((k, i) => `${k} ${mults[i]}`)].join(" ");
 }
 
-type XFit = { edge: number; c3: string; dev0: number; dev1: number; pcs: { text: string; at: number[]; uv: UV[] }[] };
+type XFit = { edge: number; c3: string; dev0: number; dev1: number; pcs: { text: string; at: number[]; uv: UV[]; /** rovina: hrana v ní p-křivku zapsanou mít nemusí (jádro si ji promítne) */ plane: boolean }[] };
 
 /**
  * Průsečnice: hrany (z `retry`) se dvěma plochami, jejichž 3D křivka leží od ploch dál, než p-křivka spraví. Bod průsečnice
@@ -202,7 +210,8 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
   const isId = (x: any): boolean => {
     try {
       return x.Location().IsIdentity() as boolean;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "step-pcurves.isId");
       return false;
     }
   };
@@ -237,6 +246,7 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
     /** bod průsečnice + derivace; kanály: 0 = 3D bod, 1 a 2 = (u, v) na plochách */
     const ptX = (t: number, gA: UV, gB: UV, side = 0): PT | null => {
       c3.D2(side ? t + side * 1e-11 * (b - a) : t, P, V, W);
+      if (side) c3.D0(t, P); // derivace z jedné strany zlomu, bod přesně v něm (u |C'| 540 mm byl posun 5e-9 a půlení neskončilo, MO28-27)
       const c = xyz(P);
       const c1 = xyz(V);
       const c2 = xyz(W);
@@ -353,6 +363,7 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
     let base = -1;
     const ptT = (t: number, gA: UV, gB: UV, side = 0): PT | null => {
       c3.D2(side ? t + side * 1e-11 * (b - a) : t, P, V, W);
+      if (side) c3.D0(t, P); // derivace z jedné strany zlomu, bod přesně v něm (u |C'| 540 mm byl posun 5e-9 a půlení neskončilo, MO28-27)
       const c = xyz(P);
       const gs = [gA, gB];
       const f1 = foot(base, c, xyz(V), xyz(W), gs[base]);
@@ -497,7 +508,7 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
       c3: bsplineText(segs[0], knots),
       dev0,
       dev1,
-      pcs: [0, 1].map((j) => ({ text: bsplineText(segs[j + 1], knots), at: probe, uv: probe.map((t) => old(j, t)) })),
+      pcs: [0, 1].map((j) => ({ text: bsplineText(segs[j + 1], knots), at: probe, uv: probe.map((t) => old(j, t)), plane: sf[j].GetType() === o.GeomAbs_SurfaceType.GeomAbs_Plane })),
     });
   }
   return out;
@@ -542,6 +553,15 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
     tols.forEach((t, k) => {
       if (t > tolSkip && !o.BRep_Tool.Degenerated(edges[k])) cand.add(k);
     });
+    const soft = new Set<number>();
+    if (tolSkip === TOL_SKIP)
+      for (let k = 0; k < edges.length && soft.size < MAX_SOFT; k++) {
+        if (cand.has(k) || o.BRep_Tool.Degenerated(edges[k])) continue;
+        const c = new o.BRepAdaptor_Curve(edges[k]);
+        if (c.GetType() === o.GeomAbs_CurveType.GeomAbs_BSplineCurve) soft.add(k);
+        c.delete();
+      }
+    for (const k of soft) cand.add(k);
     if (!cand.size) return null;
     // výskyty kandidátů v plochách (hrana tak, jak leží v ploše – orientace určuje p-křivku švu)
     const uses = new Map<number, { face: any; edge: any }[]>();
@@ -584,6 +604,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
     const fits: Fit[] = [];
     let devBefore = 0;
     const edgeFail = new Set<number>();
+    const failed = { add: (k: number) => void (soft.has(k) || edgeFail.add(k)) }; // výchozí tolerance: co nejde zlepšit, zůstává
     for (const k of cand) {
       for (const use of uses.get(k) ?? []) {
         const c3 = keep(new o.BRepAdaptor_Curve(edges[k]));
@@ -593,19 +614,21 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
         const b = c3.LastParameter() as number;
         if (!(b > a) || Math.abs(c2.FirstParameter() - a) > 1e-9 * (1 + Math.abs(a)) || Math.abs(c2.LastParameter() - b) > 1e-9 * (1 + Math.abs(b))) {
           dbg?.(`e${k}: rozsah 3D ${a}..${b} ≠ p-křivka ${c2.FirstParameter()}..${c2.LastParameter()}`);
-          edgeFail.add(k);
+          failed.add(k);
           continue;
         }
         const C = (t: number): V3 => (c3.D0(t, P), xyz(P));
         const SF = (u: number, v: number): V3 => (sa.D0(u, v, S), xyz(S));
         const old = (t: number): UV => (c2.D0(t, P2), [P2.X(), P2.Y()]);
         let dev0 = 0;
-        for (let i = 0, n = 96; i <= n; i++) {
+        // špička odchylky bývá úzká (1 % délky hrany u konce) – průsečnice se vzorkuje podle počtu uzlů, ne jen 96 body
+        const spline = c3.GetType() === o.GeomAbs_CurveType.GeomAbs_BSplineCurve;
+        for (let i = 0, n = spline ? Math.min(2000, Math.max(96, 24 * (c3.NbKnots() as number))) : 96; i <= n; i++) {
           const t = a + ((b - a) * i) / n;
           const [u, v] = old(t);
           dev0 = Math.max(dev0, dist(C(t), SF(u, v)));
         }
-        if (dev0 <= DEV_MIN) continue;
+        if (dev0 <= (soft.has(k) ? DEV_SOFT : DEV_MIN)) continue;
         devBefore = Math.max(devBefore, dev0);
         /**
          * průmět C(t) na plochu (Gauss–Newton od odhadu) + 1. a 2. derivace (u,v) podle t z C'(t), C''(t)
@@ -748,7 +771,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
         }
         if (why) {
           dbg?.(`e${k}: ${why} (odchylka ${dev0.toExponential(2)} mm)`);
-          edgeFail.add(k);
+          failed.add(k);
           continue;
         }
         // B-splajn stupně 5 z Bézierových úseků: vnitřní uzly násobnosti 5 (úseky navazují v hodnotě; derivace 1. a 2. řádu
@@ -775,7 +798,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
         dev1 = Math.max(dev1, at(b));
         if (!(dev1 < ACCEPT) || !(dev1 < dev0)) {
           dbg?.(`e${k}: po zpřesnění ${dev1.toExponential(2)} mm (před ${dev0.toExponential(2)})`);
-          edgeFail.add(k);
+          failed.add(k);
           continue;
         }
         dbg?.(`e${k}: úseků ${nodes.length - 1}, zlomů ${breaks.length - 2}; odchylka ${dev0.toExponential(2)} → ${dev1.toExponential(2)} mm`);
@@ -841,7 +864,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
         }
         return hits;
       });
-      if (hitsAll.some((h) => !h.length) || new Set(hitsAll.flat().map((h) => h.line)).size !== hitsAll.flat().length) {
+      if (hitsAll.some((h, j) => !h.length && !x.pcs[j].plane) || new Set(hitsAll.flat().map((h) => h.line)).size !== hitsAll.flat().length) {
         dbg?.(`e${x.edge}: p-křivky průsečnice v záznamu nenalezeny`);
         continue;
       }
@@ -850,6 +873,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
       lines[r3[0]] = `${tk3[0]}  ${tk3.slice(1).join(" ")}`;
       added3.push(x.c3);
       x.pcs.forEach((pc, j) => {
+        if (!hitsAll[j].length) return; // rovina bez zápisu – promítne se nová 3D křivka
         const idx = n2 + added.length + 1;
         added.push(pc.text.trimEnd());
         for (const h of hitsAll[j]) {
@@ -921,7 +945,8 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
     for (const x of trash) {
       try {
         x.delete();
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "step-pcurves.refinePcurves");
         /* už uvolněno */
       }
     }
@@ -929,7 +954,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
 }
 
 /** Značka zpřesnění v hlavičce STEP (FILE_DESCRIPTION) – strojově čitelná, kontrola exportu ji přečte zpět. */
-const TAG = "MN CAD pcurve-refine";
+const TAG = "MCAD pcurve-refine";
 
 /** Přidá do FILE_DESCRIPTION záznam o zpřesnění p-křivek (hrany, p-křivky, odchylka před/po v mm). */
 export function markStepRefine(bytes: Uint8Array, ref: Pick<PcurveRefine, "edges" | "pcurves" | "devBefore" | "devAfter"> & { curves3d?: number }): Uint8Array {
@@ -953,7 +978,7 @@ export type StepRefineNote = { edges: number; pcurves: number; devBefore: number
 /** Záznam o zpřesnění p-křivek z hlavičky STEP (markStepRefine), nebo null. */
 export function readStepRefine(bytes: Uint8Array): StepRefineNote | null {
   const head = new TextDecoder().decode(bytes.subarray(0, Math.min(bytes.length, 4096)));
-  const m = /MN CAD pcurve-refine edges=(\d+) pcurves=(\d+) dev-before=([0-9.eE+-]+) dev-after=([0-9.eE+-]+) mm(?: curves3d=(\d+))?/.exec(head);
+  const m = /MCAD pcurve-refine edges=(\d+) pcurves=(\d+) dev-before=([0-9.eE+-]+) dev-after=([0-9.eE+-]+) mm(?: curves3d=(\d+))?/.exec(head);
   return m ? { edges: Number(m[1]), pcurves: Number(m[2]), devBefore: Number(m[3]), devAfter: Number(m[4]), curves3d: Number(m[5] ?? 0) } : null;
 }
 

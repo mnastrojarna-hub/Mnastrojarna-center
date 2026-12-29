@@ -6,7 +6,7 @@
  * Teď:
  *  1. Každé interní id kóty v nálezu se přepíše na id listu `aN` – totéž, které přijme `výkres upravit` (id z poznámek listu,
  *     jak je ukládá dokument; Chytrá kóta bez uložené poznámky zůstane popsaná, ale bez příkazu).
- *  2. U překryvu „text kóty × čára / šipka jiné kóty“ MNCAD sám zkusí odsazení obou kót (nejdřív kóty, jejíž čára text
+ *  2. U překryvu „text kóty × čára / šipka jiné kóty“ MCAD sám zkusí odsazení obou kót (nejdřív kóty, jejíž čára text
  *     přetíná, pak kóty s přeťatým textem) a nabídne KONKRÉTNÍ příkaz `výkres upravit aN odsazení=X`, se kterým překryvů
  *     na listu ubude a tento zmizí – zkouší se stejnou úpravou (`patchAnn`) a stejnou kontrolou (`sheetOverlaps`) jako
  *     příkaz a závěr bloku, takže provedená rada překryv opravdu odstraní. Když žádné odsazení nepomůže, rada to řekne.
@@ -15,6 +15,7 @@ import { tr } from "../i18n";
 import type { DrawingAnnotation } from "../types";
 import type { DrawingResult } from "../drawing";
 import type { SheetOverlaps } from "../drawing-overlaps";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Ann = DrawingAnnotation;
 
@@ -31,8 +32,9 @@ export async function withSheetIds(ov: SheetOverlaps, stored: readonly Ann[]): P
   if (!ids.size) return ov;
   let changed = false;
   const hits = ov.hits.map((h) => {
-    if (h.kind !== "text-dim") return h;
-    const what = h.what.replace(/(\S+)$/, (m) => {
+    if (!["text-dim", "text-ext", "mark-dim", "dim-view"].includes(h.kind)) return h;
+    // číslo kóty stojí na konci nálezu, u „kóta <id> × pohled“ (vlna 27) před křížkem
+    const what = h.what.replace(/(\S+)(?=$| × )/g, (m) => {
       const r = ids.get(m);
       if (!r) return m;
       changed = true;
@@ -76,7 +78,8 @@ export async function overlapFixCommand(res: DrawingResult, anns: readonly Ann[]
         let next: Ann;
         try {
           next = patchAnn(a, { offset: off });
-        } catch {
+        } catch (bug0) {
+          noteBug(bug0, "overlap-fix.overlapFixCommand");
           break;
         }
         const trial = list.map((x, k) => (k === i ? next : x));
@@ -92,7 +95,7 @@ export async function overlapFixCommand(res: DrawingResult, anns: readonly Ann[]
 
 /** doplněk hlášení: konkrétní oprava, nebo poctivě „odsazení nepomůže“ (jen když překryv text × kóta je) */
 export function fixNote(fix: Awaited<ReturnType<typeof overlapFixCommand>>, hasTextDim: boolean): string {
-  if (fix) return tr("oprava ověřená MNCADem: {0} (překryvů na listu {1} → {2})", fix.cmd, fix.before, fix.after);
+  if (fix) return tr("oprava ověřená MCADem: {0} (překryvů na listu {1} → {2})", fix.cmd, fix.before, fix.after);
   return hasTextDim ? tr("odsazení kót tento překryv neodstraní") : ""; // kolo 17a: formát / měřítko jen ověřené (w25k17z/overlap-layout-fix.ts)
 }
 
@@ -101,7 +104,13 @@ export async function overlapIssueWithFix(ov: SheetOverlaps, res: DrawingResult,
   const { overlapIssueText } = await import("../drawing-overlaps");
   const named = await withSheetIds(ov, stored);
   const text = overlapIssueText(named);
-  if (!text || !named.byKind["text-dim"]) return text;
+  if (!text) return text;
+  if (!named.byKind["text-dim"]) {
+    // vlna 26 (N19-16): ostatní kolize s id obou objektů a ověřeným přesunem
+    const m = await import("../w26vykres/collisions");
+    const list = m.collisionNote(m.collisions(res, anns, stored));
+    return list ? `${text}; ${list}` : text;
+  }
   const note = fixNote(await overlapFixCommand(res, anns, stored), true);
   return note ? `${text}; ${note}` : text;
 }

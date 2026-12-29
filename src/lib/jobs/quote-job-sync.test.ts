@@ -52,12 +52,12 @@ describe("položky nabídky → zakázka", () => {
   it("zakázka bez položek: všechny položky nabídky (pozice od 0, ceny i nákup)", () => {
     const plan = planOfferItems([], [
       qi(2, { drawingNumber: "C", unitPrice: 30 }),
-      qi(0, { drawingNumber: "A", name: "Příruba", unitPrice: 16830, purchaseUnitPrice: 9000, quantity: 1 }),
-      qi(1, { drawingNumber: "B", unitPrice: 8540 }),
+      qi(0, { drawingNumber: "A", name: "Příruba", unitPrice: 16770, purchaseUnitPrice: 9000, quantity: 1 }),
+      qi(1, { drawingNumber: "B", unitPrice: 8600 }),
     ]);
     expect(plan.fromScratch).toBe(true);
     expect(plan.create.map((c) => [c.drawingNumber, c.position])).toEqual([["A", 0], ["B", 1], ["C", 2]]);
-    expect(plan.create[0]).toMatchObject({ unitPrice: 16830, purchaseUnitPrice: 9000, name: "Příruba" });
+    expect(plan.create[0]).toMatchObject({ unitPrice: 16770, purchaseUnitPrice: 9000, name: "Příruba" });
     expect(plan.update).toEqual([]);
   });
 

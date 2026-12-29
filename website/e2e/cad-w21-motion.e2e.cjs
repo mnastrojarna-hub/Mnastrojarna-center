@@ -3,13 +3,13 @@
 //    předvyplněná podle díry (De, d, L0, n, tuhost, Ln, síla), „do všech děr vzoru“ → 4 pružiny se zámkem k horní desce;
 //  - dynamická studie střižníku: horní deska motorem dolů 30 mm a zpět (tam a zpět), stírací deska na 4 pružinách dosedne na matrici,
 //    stlačí pružiny a vrátí se na doraz – protokol (největší síla pružiny, návrat na doraz), graf v panelu, CSV s rychlostí a zrychlením;
-//  - text CS/EN: pohyb dynamika / hmotnost / síla vazba / kinematika, window.mncad.motion({ mode: "dynamic" }), pérový kolík zaskočí;
+//  - text CS/EN: pohyb dynamika / hmotnost / síla vazba / kinematika, window.mcad.motion({ mode: "dynamic" }), pérový kolík zaskočí;
 //  - kinematická studie zůstává výchozí (bez „pohyb dynamika“ beze změny);
 //  - recenze: desetinná čárka / tečka psaná z klávesnice v tabulce pružiny a v hodnotě zatížení, kontrola EN 13906-1 v tabulce
 //    (napětí, Ln + Sa, ✗ L0 ≤ Ln) i v souhrnu pohybu (⚠ dotyk závitů), a max bez rázu, `sestava pružina nápověda`, fyzicky
 //    správný pérový kolík (bez ⚠).
 // Spuštění: E2E_BASE=http://localhost:3502 node e2e/cad-w21-motion.e2e.cjs
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
@@ -28,11 +28,11 @@ const num = (s) => Number(String(s).replace(',', '.'));
   const c0 = p.getByText('Pokračovat v práci');
   if (await c0.isVisible({ timeout: 6000 }).catch(() => false)) await c0.click();
   await p.waitForFunction(() => !document.body.innerText.includes('Načítám jádro') && !document.body.innerText.includes('Načítám CAD jádro'), null, { timeout: 240000 });
-  await p.waitForFunction(() => !!(window.mncad && window.mncad.run), null, { timeout: 120000 });
+  await p.waitForFunction(() => !!(window.mcad && window.mcad.run), null, { timeout: 120000 });
   const t00 = Date.now();
   const run = async (text) => {
     process.stderr.write(`[${((Date.now() - t00) / 1000).toFixed(0)} s] ${text.split('\n')[0]}\n`);
-    return String(await p.evaluate((t) => window.mncad.run(t), text));
+    return String(await p.evaluate((t) => window.mcad.run(t), text));
   };
 
   // ── díly a sestava střižníku (text) ──
@@ -125,10 +125,10 @@ const num = (s) => Number(String(s).replace(',', '.'));
   ok(/✗ volná délka L0 17 mm není větší než délka na doraz Ln 18 mm/.test(issues) && (await dlg.locator('[data-spring-create]').isDisabled()), 'tabulka: L0 17 < Ln 18 → ✗ a Vytvořit zakázáno – ' + issues.slice(0, 160));
   for (const [k, t] of [['d', '2'], ['De', '19,5'], ['L0', '41'], ['n', '7,5']]) await typeIn(k, t);
   ok((await val('d')) === 2 && (await val('L0')) === 41 && (await val('n')) === 7.5 && !(await dlg.locator('[data-spring-create]').isDisabled()), 'tabulka zpět na 2 × 19,5 × 41, n 7,5');
-  const before = (await p.evaluate(() => window.mncad.getDocument())).components.length;
+  const before = (await p.evaluate(() => window.mcad.getDocument())).components.length;
   await dlg.locator('[data-spring-create]').click();
   await dlg.waitFor({ state: 'detached', timeout: 180000 });
-  let d = await p.evaluate(() => window.mncad.getDocument());
+  let d = await p.evaluate(() => window.mcad.getDocument());
   const springs = d.components.filter((c) => c.spring);
   ok(d.components.length === before + 4 && springs.length === 4, `Vytvořit: 4 pružiny vloženy (${d.components.length - before})`);
   const up = d.components.find((c) => c.name === 'Horní deska');
@@ -171,7 +171,7 @@ const num = (s) => Number(String(s).replace(',', '.'));
   ok(/font-semibold/.test(await panel.locator('[data-motion-mode-btn="dyn"]').getAttribute('class')), 'panel: přepínač na Dynamika');
   ok(await panel.locator('[data-motion-dyn]').isVisible(), 'panel: nastavení dynamiky (krok, gravitace, tlumení, hmotnosti, síly)');
   const massIn = panel.locator('[data-motion-mass="Stírací deska"]');
-  ok((await massIn.inputValue()) === '2.4', 'panel: ruční hmotnost stírací desky 2,4 kg');
+  ok((await massIn.inputValue()).replace(',', '.') === '2.4', 'panel: ruční hmotnost stírací desky 2,4 kg');
   if (!(await panel.locator('[data-motion-chart]').isVisible().catch(() => false))) await panel.locator('[data-motion-run]').click();
   await panel.locator('[data-motion-chart]').waitFor({ timeout: 180000 });
   const series = await panel.locator('[data-motion-chart] polyline[data-series]').count();
@@ -193,9 +193,9 @@ const num = (s) => Number(String(s).replace(',', '.'));
   const t166 = await tris();
   ok(/Krok 166 \(t = 0,2/.test(log) && t166 > 10000, `pohyb krok 166: pružiny v okně jako síť drátu v délce kroku – ${t166} trojúhelníků (${line(log, /^Krok 166/)})`);
   if (process.env.E2E_SHOTS) await p.screenshot({ path: process.env.E2E_SHOTS + '/w21-motion-step166.png' });
-  // ── window.mncad.motion({ mode: "dynamic" }) a EN text ──
-  const api = await p.evaluate(() => window.mncad.motion({ mode: 'dynamic', duration: 0.5, dt: 0.0005, restitution: 0.2 }));
-  ok(api.dynamic && api.dynamic.springMax && Math.abs(api.dynamic.springMax.force - Rr * 21) / (Rr * 21) < 0.03 && api.steps.length > 300 && api.steps[10].dyn, 'mncad.motion({mode:"dynamic"}): springMax ' + (api.dynamic && api.dynamic.springMax && api.dynamic.springMax.force.toFixed(1)) + ' N, kroky ' + api.steps.length);
+  // ── window.mcad.motion({ mode: "dynamic" }) a EN text ──
+  const api = await p.evaluate(() => window.mcad.motion({ mode: 'dynamic', duration: 0.5, dt: 0.0005, restitution: 0.2 }));
+  ok(api.dynamic && api.dynamic.springMax && Math.abs(api.dynamic.springMax.force - Rr * 21) / (Rr * 21) < 0.03 && api.steps.length > 300 && api.steps[10].dyn, 'mcad.motion({mode:"dynamic"}): springMax ' + (api.dynamic && api.dynamic.springMax && api.dynamic.springMax.force.toFixed(1)) + ' N, kroky ' + api.steps.length);
   log = await run('motion kinematics');
   ok(/kinematika/.test(log) && !/^Dynamika:/m.test(log), 'motion kinematics → zpět na kinematiku: ' + line(log, /kinematika/));
   log = await run('pohyb stav');
@@ -214,7 +214,7 @@ const num = (s) => Number(String(s).replace(',', '.'));
   ok(/✓ nová pružina „Pružina 2×19,5×41“ 1× .* – zámek ke komponentě „Deska 6 kapes“/.test(log) && /✓ pružina „Pružina 2×19,5×41“: délka 35 mm/.test(log), 'text: nová pružina do kapsy Ø21: ' + line(log, /✓ nová pružina/));
   log = await run('sestava pružina "Pružina 2×19,5×41" mezi "Deska 6 kapes" "Stírací deska" do děr vzoru');
   ok(/do děr vzoru F\d+(\/F\d+){5} Ø21 komponenty „Deska 6 kapes“: \+5 kopií \(zámek k „Deska 6 kapes“\)/.test(log) && /✓ pružina „Pružina 2×19,5×41“: délka 35 mm · L0 41 · Ln 19 · stlačení 6 mm · síla 24,3 N \(c 4,055 N\/mm\) · vedená \(6×\)/.test(log), 'do děr vzoru: 6 pružin jedním příkazem, všechny vedené dírou – ' + line(log, /do děr vzoru/) + ' · ' + line(log, /síla 24,3 N .*\(6×\)/));
-  d = await p.evaluate(() => window.mncad.getDocument());
+  d = await p.evaluate(() => window.mcad.getDocument());
   ok(d.components.filter((c) => c.spring).length === 6 && d.mates.filter((m) => m.type === 'lock').length === 6, 'sestava Stírač 6: 6 pružin, 6 zámků');
 
   // ── pérový kolík zaskočí do díry (2. příklad, fyzicky možná pružina – recenze: dřív 0,8×7×20 n 6 v montáži 4 mm < Ln 6,4):
@@ -255,7 +255,7 @@ const num = (s) => Number(String(s).replace(',', '.'));
   ok((await loadIn.inputValue()) === '12,5', 'hodnota zatížení „12,5“ z klávesnice zůstane v poli: ' + (await loadIn.inputValue()));
   await p.locator('[data-motion-panel] button').filter({ hasText: /^Přidat$/ }).first().click();
   await p.waitForTimeout(500);
-  const loads = (await p.evaluate(() => window.mncad.getDocument())).motion?.dyn?.loads ?? [];
+  const loads = (await p.evaluate(() => window.mcad.getDocument())).motion?.dyn?.loads ?? [];
   ok(loads.length === 1 && loads[0].value === 12.5, 'Přidat: síla 12,5 N na vazbě – ' + JSON.stringify(loads));
   ok(errs.length === 0, 'bez chyb stránky: ' + errs.slice(0, 3).join(' | '));
   await b.close();

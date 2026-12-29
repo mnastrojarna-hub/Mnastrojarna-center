@@ -7,9 +7,9 @@ import type { Box } from "./geom";
 import type { DraftModel, DraftSpace, Vec2 } from "./model";
 import { entityById, spaceEntities } from "./model";
 
-export type ZoomRequest = { kind: "extents" } | { kind: "window"; box: Box } | { kind: "center"; c: Vec2; h: number } | { kind: "scale"; k: number };
+export type ZoomRequest = { kind: "extents" } | { kind: "window"; box: Box; /** přesně, bez okraje (uložený pohled) */ exact?: boolean } | { kind: "center"; c: Vec2; h: number } | { kind: "scale"; k: number } | { kind: "previous" };
 
-/** výsledek jednoho příkazu (protokol pro agenty, window.mncad.draft) */
+/** výsledek jednoho příkazu (protokol pro agenty, window.mcad.draft) */
 export type DraftCmdResult = {
   /** kanonický název příkazu (LINE, CIRCLE, LAYER…) */
   cmd: string;
@@ -33,7 +33,7 @@ export type DraftSession = {
   last: Vec2 | null;
   space: DraftSpace;
   zoom: ZoomRequest | null;
-  /** výsledky příkazů od posledního vyzvednutí (window.mncad.draft) */
+  /** výsledky příkazů od posledního vyzvednutí (window.mcad.draft) */
   results: DraftCmdResult[];
   /** naposledy spuštěný příkaz (Enter na prázdném řádku ho zopakuje) */
   lastCmd: string | null;

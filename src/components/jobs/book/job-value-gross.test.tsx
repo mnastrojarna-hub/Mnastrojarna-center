@@ -13,8 +13,8 @@ import type { JobListItem } from "@/lib/jobs/types";
 function job(over: Partial<JobListItem> = {}): JobListItem {
   return {
     id: "j1", number: "Z-2026-017", title: "Sestava dopravníku", stage: "dodano_zakaznikovi", priority: "stredni",
-    customer: { id: "c1", name: "Kimberly-Clark, s.r.o.", customerNumber: "ZK0002", ico: null },
-    customerOrderNumber: "E000454733", customerInquiryNumber: null, drawingNumbers: [], itemCount: 1, totalQuantity: 1,
+    customer: { id: "c1", name: "Vymysly-Clark, s.r.o.", customerNumber: "ZK0002", ico: null },
+    customerOrderNumber: "E000999733", customerInquiryNumber: null, drawingNumbers: [], itemCount: 1, totalQuantity: 1,
     value: 95251, valueGross: 115253.71, valueGrossFromInvoice: true, purchaseCost: null, currency: "CZK",
     inquiryDate: null, orderDate: null, customerRequiredDate: null, dueDate: null, expectedDeliveryDate: null,
     supplierPromisedDate: null, maxToleratedDate: null, receivedAt: null, deliveredAt: null,

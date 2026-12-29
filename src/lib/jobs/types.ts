@@ -82,7 +82,7 @@ export interface JobListItem {
   // ── Výroba a konec toku (orders.production_*, udržuje DB trigger) ──
   /** Druh aktuální výrobní operace, „hotovo" = vše hotové, null = bez postupu. */
   productionStep?: string | null;
-  /** Kde se zakázka právě nachází („TepKal s.r.o.", „U nás"). */
+  /** Kde se zakázka právě nachází („TepVzor s.r.o.", „U nás"). */
   productionLocation?: string | null;
   productionDone?: number;
   /** Počet operací bez přeskočených. */

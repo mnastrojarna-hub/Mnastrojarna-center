@@ -111,22 +111,22 @@ describe("kroky: název, číslování, připravenost, role", () => {
 
 describe("texty termínu (mezitermín / konečný termín, s kým a jak jistý)", () => {
   const ctx = { today: TODAY, finalDate: { date: "2026-11-20", source: "due_date" as const } };
-  const op = (over: Partial<DeadlineOp>): DeadlineOp => ({ plannedEnd: "2026-11-13", inHouse: false, location: "Hrubý", ...over });
+  const op = (over: Partial<DeadlineOp>): DeadlineOp => ({ plannedEnd: "2026-11-13", inHouse: false, location: "Cvičný", ...over });
   it("každý stav termínu", () => {
     expect(deadlineText(op({ inHouse: true, location: "U nás", deadlineState: "plan" }), ctx)).toBe("Mezitermín 13. 11. — plán dílny (u nás)");
     expect(deadlineText(op({ deadlineState: "odhad", deadlineSource: "nabidka_dodavatele", leadTimeDays: 21 }), ctx))
-      .toBe("Mezitermín 13. 11. — odhad z nabídky Hrubý (3 týdny), zatím nedohodnuto");
+      .toBe("Mezitermín 13. 11. — odhad z nabídky Cvičný (3 týdny), zatím nedohodnuto");
     expect(deadlineText(op({ deadlineState: "odhad", deadlineSource: "lhuta_dodavatele", leadTimeDays: 5 }), ctx))
-      .toBe("Mezitermín 13. 11. — odhad (obvyklá lhůta Hrubý 5 dní), zatím nedohodnuto");
+      .toBe("Mezitermín 13. 11. — odhad (obvyklá lhůta Cvičný 5 dní), zatím nedohodnuto");
     expect(deadlineText(op({ location: "—", deadlineState: "odhad" }), ctx)).toBe("Termín 13. 11. — odhad, firma zatím nevybrána");
     expect(deadlineText(op({ deadlineState: "dohodnuto", deadlineChangedBy: { name: "Petr Obchodník" }, deadlineChangedAt: "2026-10-14T10:00:00Z" }), ctx))
-      .toBe("Mezitermín 13. 11. — dohodnuto s Hrubý (P. Obchodník, 14. 10.)");
+      .toBe("Mezitermín 13. 11. — dohodnuto s Cvičný (P. Obchodník, 14. 10.)");
     expect(deadlineText(op({ deadlineState: "pozadovano", purchaseOrder: { number: "OV-2026-012", status: "odeslana" } }), ctx))
-      .toBe("Mezitermín 13. 11. — požadováno v objednávce OV-2026-012, čeká na potvrzení Hrubý");
+      .toBe("Mezitermín 13. 11. — požadováno v objednávce OV-2026-012, čeká na potvrzení Cvičný");
     expect(deadlineText(op({ plannedEnd: "2026-11-14", deadlineState: "potvrzeno", deadlineChangedAt: "2026-10-15T09:00:00Z", purchaseOrder: { number: "OV-2026-012", status: "potvrzena" } }), ctx))
-      .toBe("Mezitermín 14. 11. — potvrdil Hrubý (OV-2026-012, 15. 10.)");
-    expect(deadlineText(op({ plannedEnd: "2026-11-14", deadlineState: "zmena_ceka" }), ctx)).toBe("Mezitermín 14. 11. — změna čeká na odeslání Hrubý");
-    expect(deadlineText(op({ plannedEnd: "2026-11-14", deadlineState: "zmena_ceka", changeSent: true }), ctx)).toBe("Mezitermín 14. 11. — změna poslána Hrubý, čeká na potvrzení");
+      .toBe("Mezitermín 14. 11. — potvrdil Cvičný (OV-2026-012, 15. 10.)");
+    expect(deadlineText(op({ plannedEnd: "2026-11-14", deadlineState: "zmena_ceka" }), ctx)).toBe("Mezitermín 14. 11. — změna čeká na odeslání Cvičný");
+    expect(deadlineText(op({ plannedEnd: "2026-11-14", deadlineState: "zmena_ceka", changeSent: true }), ctx)).toBe("Mezitermín 14. 11. — změna poslána Cvičný, čeká na potvrzení");
     expect(deadlineText(op({ deadlineState: "odhad", purchaseOrder: { number: "OV-2026-012", status: "vystavena" } }), ctx))
       .toBe("Mezitermín 13. 11. — odhad, zatím nedohodnuto · objednávka OV-2026-012 čeká na odeslání");
     expect(deadlineText(op({ plannedEnd: null }), ctx)).toBeNull();
@@ -135,29 +135,29 @@ describe("texty termínu (mezitermín / konečný termín, s kým a jak jistý)"
   it("konečný termín (zákazník) se závazkem dodavatele; nepotvrzený požadavek zákazníka", () => {
     const fin = (over: Partial<DeadlineOp>) => op({ plannedEnd: "2026-11-20", endsAtCustomerDate: true, ...over });
     expect(deadlineText(fin({ deadlineState: "potvrzeno", purchaseOrder: { number: "OV-1", status: "potvrzena", confirmedDate: "2026-11-20" } }), ctx))
-      .toBe("Konečný termín (zákazník) 20. 11. — dohodnuto se zákazníkem · Hrubý: potvrzeno 20. 11.");
+      .toBe("Konečný termín (zákazník) 20. 11. — dohodnuto se zákazníkem · Cvičný: potvrzeno 20. 11.");
     expect(deadlineText(fin({ deadlineState: "pozadovano", purchaseOrder: { number: "OV-1", status: "odeslana" } }), ctx))
-      .toBe("Konečný termín (zákazník) 20. 11. — dohodnuto se zákazníkem · Hrubý: požadováno, čeká na potvrzení");
+      .toBe("Konečný termín (zákazník) 20. 11. — dohodnuto se zákazníkem · Cvičný: požadováno, čeká na potvrzení");
     expect(deadlineText(fin({ deadlineState: "pozadovano", purchaseOrder: { number: "OV-1", status: "potvrzena", confirmedDate: "2026-11-22" } }), ctx))
-      .toBe("Konečný termín (zákazník) 20. 11. — dohodnuto se zákazníkem · Hrubý: potvrdil až 22. 11. (o 2 dny později)");
+      .toBe("Konečný termín (zákazník) 20. 11. — dohodnuto se zákazníkem · Cvičný: potvrdil až 22. 11. (o 2 dny později)");
     expect(deadlineText(fin({ deadlineState: "odhad" }), ctx)).toBe("Konečný termín (zákazník) 20. 11. — dohodnuto se zákazníkem · odhad");
     expect(deadlineText(fin({ deadlineState: "odhad" }), { today: TODAY, finalDate: { date: "2026-11-20", source: "customer_required_date" } }))
       .toBe("Konečný termín (zákazník) 20. 11. — požadavek zákazníka, zatím nepotvrzený · odhad");
   });
 
   it("štítky: odhad šedě, potvrzeno zeleně, čeká žlutě, po termínu červeně", () => {
-    expect(deadlinePill(op({ deadlineState: "odhad" }), ctx)).toEqual({ text: "mezitermín 13. 11. · Hrubý · odhad", tone: "grey" });
-    expect(deadlinePill(op({ deadlineState: "potvrzeno" }), ctx)).toEqual({ text: "mezitermín 13. 11. · Hrubý · potvrzeno", tone: "green" });
-    expect(deadlinePill(op({ deadlineState: "pozadovano" }), ctx)).toEqual({ text: "mezitermín 13. 11. · Hrubý · čeká na potvrzení", tone: "amber" });
+    expect(deadlinePill(op({ deadlineState: "odhad" }), ctx)).toEqual({ text: "mezitermín 13. 11. · Cvičný · odhad", tone: "grey" });
+    expect(deadlinePill(op({ deadlineState: "potvrzeno" }), ctx)).toEqual({ text: "mezitermín 13. 11. · Cvičný · potvrzeno", tone: "green" });
+    expect(deadlinePill(op({ deadlineState: "pozadovano" }), ctx)).toEqual({ text: "mezitermín 13. 11. · Cvičný · čeká na potvrzení", tone: "amber" });
     expect(deadlinePill(op({ plannedEnd: "2026-11-20", endsAtCustomerDate: true }), ctx)).toEqual({ text: "konečný 20. 11. · zákazník", tone: "green" });
     expect(deadlinePill(op({ plannedEnd: "2026-10-21", status: "probiha" }), ctx)).toEqual({ text: "2 dny po termínu (21. 10.)", tone: "red" });
     expect(deadlinePill(op({ plannedEnd: "2026-10-21", status: "hotovo", deadlineState: "potvrzeno" }), ctx)?.tone).toBe("green");
   });
 
   it("souhrn kroku do historie", () => {
-    expect(stepSummaryText({ label: "Tepelné zpracování", who: { type: "supplier", id: "s", name: "TepKal s.r.o." }, role: "částečný dodavatel",
+    expect(stepSummaryText({ label: "Tepelné zpracování", who: { type: "supplier", id: "s", name: "TepVzor s.r.o." }, role: "částečný dodavatel",
       plannedEnd: "2026-11-19", endsAtCustomerDate: false, deadlineState: "odhad" }))
-      .toBe("Tepelné zpracování · TepKal s.r.o. (částečný dodavatel) · mezitermín 19. 11. (odhad)");
+      .toBe("Tepelné zpracování · TepVzor s.r.o. (částečný dodavatel) · mezitermín 19. 11. (odhad)");
     expect(stepSummaryText({ label: "Výroba 2", who: { type: "u_nas" }, plannedEnd: "2026-11-20", endsAtCustomerDate: true }))
       .toBe("Výroba 2 · U nás · konečný termín (zákazník) 20. 11.");
   });
@@ -165,21 +165,21 @@ describe("texty termínu (mezitermín / konečný termín, s kým a jak jistý)"
 
 describe("řádek knihy", () => {
   const job = {
-    stage: "ve_vyrobe" as const, productionStep: "tepelne_zpracovani", productionLocation: "TepKal", productionTotal: 3,
+    stage: "ve_vyrobe" as const, productionStep: "tepelne_zpracovani", productionLocation: "TepVzor", productionTotal: 3,
     productionStepNo: 2, productionStepKindNo: 1, productionDue: "2026-11-12", productionDueState: "odhad" as const,
   };
-  it("„Krok 2/3 · Tepelné zpracování · TepKal · do 12. 11.“ + štítek + tečka neodeslané objednávky", () => {
+  it("„Krok 2/3 · Tepelné zpracování · TepVzor · do 12. 11.“ + štítek + tečka neodeslané objednávky", () => {
     expect(productionRowText(job, TODAY)).toEqual({
-      kind: "krok", text: "Krok 2/3 · Tepelné zpracování · TepKal · do 12. 11.", overdue: false,
+      kind: "krok", text: "Krok 2/3 · Tepelné zpracování · TepVzor · do 12. 11.", overdue: false,
       pill: { label: "odhad", tone: "grey" }, dot: null,
     });
     expect(productionRowText({ ...job, productionPoStatus: "vystavena" }, TODAY).dot).toEqual({ title: "Objednávka neodeslána" });
   });
   it("Výroba N jen při víc krocích, konečný, po termínu, plán, chybí kdo, hotovo", () => {
-    expect(productionRowText({ ...job, productionStep: "vyroba", productionStepKindNo: 2, productionStepNo: 3, productionDue: "2026-11-20", productionDueFinal: true, productionLocation: "Hrubý" }, TODAY).text)
-      .toBe("Krok 3/3 · Výroba 2 · Hrubý · do 20. 11. (konečný)");
-    expect(productionRowText({ ...job, productionStep: "vyroba", productionTotal: 1, productionStepNo: 1 }, TODAY).text).toBe("Krok 1/1 · Výroba · TepKal · do 12. 11.");
-    expect(productionRowText({ ...job, productionDue: "2026-10-21" }, TODAY)).toMatchObject({ overdue: true, text: "Krok 2/3 · Tepelné zpracování · TepKal · 2 dny po termínu" });
+    expect(productionRowText({ ...job, productionStep: "vyroba", productionStepKindNo: 2, productionStepNo: 3, productionDue: "2026-11-20", productionDueFinal: true, productionLocation: "Cvičný" }, TODAY).text)
+      .toBe("Krok 3/3 · Výroba 2 · Cvičný · do 20. 11. (konečný)");
+    expect(productionRowText({ ...job, productionStep: "vyroba", productionTotal: 1, productionStepNo: 1 }, TODAY).text).toBe("Krok 1/1 · Výroba · TepVzor · do 12. 11.");
+    expect(productionRowText({ ...job, productionDue: "2026-10-21" }, TODAY)).toMatchObject({ overdue: true, text: "Krok 2/3 · Tepelné zpracování · TepVzor · 2 dny po termínu" });
     expect(productionRowText({ ...job, stage: "potvrzeno", productionStep: "vyroba", productionStepNo: 1, productionTotal: 2, productionLocation: "Novák" }, TODAY).text)
       .toBe("Plán: Krok 1/2 · Výroba 1 · Novák");
     expect(productionRowText({ ...job, productionDue: null }, TODAY)).toMatchObject({ kind: "legacy", text: "Krok 2/3 · Tepelné zpracování · Chybí kdo a termín" });
@@ -192,7 +192,7 @@ describe("řádek knihy", () => {
 describe("validace předání (validateHandoff)", () => {
   const ctx: HandoffValidationContext = { today: TODAY, stage: "potvrzeno", dueDate: "2026-11-20", customerRequiredDate: null, maxToleratedDate: "2026-11-25" };
   const step = (over: Partial<HandoffValidationStep> = {}): HandoffValidationStep => ({
-    kind: "vyroba", who: { type: "supplier", id: "s-novak", name: "Frézy Novák" }, plannedEnd: "2026-11-13", endsAtCustomerDate: false,
+    kind: "vyroba", who: { type: "supplier", id: "s-novak", name: "Frézy Fikták" }, plannedEnd: "2026-11-13", endsAtCustomerDate: false,
     deadlineAgreed: false, start: false, po: { mode: "vystavit" }, ...over,
   });
   const codes = (steps: HandoffValidationStep[], extra: Partial<Parameters<typeof validateHandoff>[0]> = {}, c: Partial<HandoffValidationContext> = {}) =>
@@ -201,7 +201,7 @@ describe("validace předání (validateHandoff)", () => {
   it("platné předání dvou kroků (výroba → kalení s konečným termínem) projde", () => {
     const issues = validateHandoff({ kind: "predani", steps: [
       step({ start: true }),
-      step({ kind: "tepelne_zpracovani", who: { type: "supplier", id: "s-tk", name: "TepKal" }, plannedEnd: "2026-11-20", endsAtCustomerDate: true, po: { mode: "pri_predani" } }),
+      step({ kind: "tepelne_zpracovani", who: { type: "supplier", id: "s-tk", name: "TepVzor" }, plannedEnd: "2026-11-20", endsAtCustomerDate: true, po: { mode: "pri_predani" } }),
     ] }, ctx);
     expect(issues).toEqual([]);
     expect(canSubmitHandoff(issues, false)).toBe(true);
@@ -263,19 +263,19 @@ describe("validace předání (validateHandoff)", () => {
   it("objednávka: důvod u „objednáno jinak“, duplicitní objednávka u stejného dodavatele", () => {
     expect(codes([step({ po: { mode: "neobjednavat", noneReason: " " } })])).toContain("error:po_reason_missing@1");
     const dup = validateHandoff({ kind: "predani", steps: [step({ start: true })] }, {
-      ...ctx, openPurchaseOrders: [{ id: "po", number: "OV-2026-012", supplierId: "s-novak", supplierName: "Frézy Novák", linked: false }],
+      ...ctx, openPurchaseOrders: [{ id: "po", number: "OV-2026-012", supplierId: "s-novak", supplierName: "Frézy Fikták", linked: false }],
     });
-    expect(dup.find((i) => i.code === "po_duplicate")?.message).toBe("Frézy Novák už má k zakázce objednávku OV-2026-012 — použij ji, nebo ji nejdřív zruš.");
+    expect(dup.find((i) => i.code === "po_duplicate")?.message).toBe("Frézy Fikták už má k zakázce objednávku OV-2026-012 — použij ji, nebo ji nejdřív zruš.");
     const reuse = validateHandoff({ kind: "predani", steps: [step({ start: true, po: { mode: "existujici", existingId: "po" } })] }, {
-      ...ctx, openPurchaseOrders: [{ id: "po", number: "OV-2026-012", supplierId: "s-novak", supplierName: "Frézy Novák", linked: false }],
+      ...ctx, openPurchaseOrders: [{ id: "po", number: "OV-2026-012", supplierId: "s-novak", supplierName: "Frézy Fikták", linked: false }],
     });
     expect(reuse.some((i) => i.code === "po_duplicate")).toBe(false);
     // A (existující OV) → B → A (nová): existující objednávka je tímto předáním použitá, nová u A smí vzniknout
     const aba = validateHandoff({ kind: "predani", steps: [
       step({ start: true, po: { mode: "existujici", existingId: "po" } }),
-      step({ kind: "tepelne_zpracovani", who: { type: "supplier", id: "s-tk", name: "TepKal" }, plannedEnd: "2026-11-16", po: { mode: "pri_predani" } }),
+      step({ kind: "tepelne_zpracovani", who: { type: "supplier", id: "s-tk", name: "TepVzor" }, plannedEnd: "2026-11-16", po: { mode: "pri_predani" } }),
       step({ kind: "brouseni", plannedEnd: "2026-11-18", po: { mode: "vystavit" } }),
-    ] }, { ...ctx, openPurchaseOrders: [{ id: "po", number: "OV-2026-012", supplierId: "s-novak", supplierName: "Frézy Novák", linked: false }] });
+    ] }, { ...ctx, openPurchaseOrders: [{ id: "po", number: "OV-2026-012", supplierId: "s-novak", supplierName: "Frézy Fikták", linked: false }] });
     expect(aba.some((i) => i.code === "po_duplicate")).toBe(false);
   });
 
@@ -402,7 +402,7 @@ describe("objednávky kroků a automatické odeslání", () => {
   });
   it("další krok nesmí skončit dřív než běžící krok před ním (review: dodavatel potvrdil později)", () => {
     const step: HandoffValidationStep = {
-      kind: "tepelne_zpracovani", who: { type: "supplier", id: "s1", name: "TepKal" }, plannedEnd: "2026-11-20", endsAtCustomerDate: false,
+      kind: "tepelne_zpracovani", who: { type: "supplier", id: "s1", name: "TepVzor" }, plannedEnd: "2026-11-20", endsAtCustomerDate: false,
       deadlineAgreed: false, po: { mode: "vystavit" }, start: true,
     };
     const ctx: HandoffValidationContext = { today: TODAY, stage: "ve_vyrobe", dueDate: "2026-12-18", customerRequiredDate: null, previousEnd: { date: "2026-11-25", label: "Výroba 1" } };

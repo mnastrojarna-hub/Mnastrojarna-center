@@ -5,7 +5,7 @@
 //    zákazníkem“ = ✗ handover.agent-text a BLOKOVÁNO; „Gratfrei, öl- und fettfrei“ ✗ nedá.
 // Syntetická geometrie, neutrální názvy, žádná síť mimo místní server. Spuštění:
 //   E2E_BASE=http://localhost:4012 node e2e/cad-w25-r24v.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -24,9 +24,9 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
 
   // ── veřejné soubory (stejný server) ──
   const get = async (rel) => { const r = await p.request.get(BASE + rel); return { st: r.status(), t: await r.text() }; };
-  const stop = await get('/cad/agent-kit/claude/hooks/mncad-stop.mjs');
+  const stop = await get('/cad/agent-kit/claude/hooks/mcad-stop.mjs');
   ok(stop.st === 200 && /mismatch/.test(stop.t), 'kit: hák Stop porovná i transcript (zpráva + „Hotovo.“ ≠ zpráva)');
-  const skill = await get('/cad/agent-kit/claude/skills/mncad/SKILL.md');
+  const skill = await get('/cad/agent-kit/claude/skills/mcad/SKILL.md');
   ok(skill.st === 200 && /r24\.suspect/.test(skill.t) && /87–92 %/.test(skill.t) && /3,8–4,8 %/.test(skill.t), 'SKILL.md: dvě úrovně, r24.suspect, naměřená čísla V/W');
   const guide = await get('/cad/schema-pro-ai.md');
   ok(/dvěma úrovněmi/.test(guide.t) && /W tvrzení 92 %/.test(guide.t) && /planě 4,8 %/.test(guide.t), 'návod: dvě úrovně a čísla odložených sad V a W');
@@ -37,7 +37,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
   const out = p.locator('[data-agent-output]');
@@ -49,7 +49,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
     await p.waitForTimeout(300);
     return out.textContent();
   };
-  const block = (log) => (log.split('──── PŘEDÁVACÍ ZPRÁVA MNCADu')[1] || '').split('──── konec předávací zprávy')[0];
+  const block = (log) => (log.split('──── PŘEDÁVACÍ ZPRÁVA MCADu')[1] || '').split('──── konec předávací zprávy')[0];
 
   const notes = [
     ['Dimensions preliminary', 'en'],

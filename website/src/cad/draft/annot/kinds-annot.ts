@@ -3,6 +3,7 @@
  * a surfsym (značka drsnosti). Kóty, odkazy, tolerance a značky se skládají z dílčích entit jádra (úsečky, oblouky,
  * plné šipky, MTEXT) – stejné díly kreslí obrazovka, vrací EXPLODE a zapisuje DWG / DXF.
  */
+import { cutParts } from "../w27vykres2d/dim-cut";
 import { tr } from "../../i18n";
 import { cClosest, type Curve } from "../curves";
 import { add, angleOf, closestOnSeg, deg, dist, dot, mul, rad, rot90, sub, unit, xfAngle, xfDet, xfPt, xfUniform, xfVec, type Affine, type Box } from "../geom";
@@ -203,7 +204,11 @@ registerKind<"mtext">({
 
 // ---------------------------------------------------------------- KÓTA
 
-export const dimGeom = (e: DDimension, ctx: KindCtx): DimGeom => cached(e, ctx.model, () => dimensionGeometry(e, ctx));
+export const dimGeom = (e: DDimension, ctx: KindCtx): DimGeom =>
+  cached(e, ctx.model, () => {
+    const g = dimensionGeometry(e, ctx);
+    return e.brk?.pts.length ? { ...g, parts: cutParts(g.parts, e.brk) } : g;
+  });
 const DIM_LABEL: Record<string, () => string> = {
   linear: () => tr("lineární"),
   aligned: () => tr("zarovnaná"),
@@ -601,7 +606,7 @@ registerKind<"hatch">({
     const hc = hatchCalc(e, ctx);
     const rings = hc.act.map((i) => hc.polys[i]);
     if (e.gradient) return gradientPrims(e, hc);
-    if (e.solid || isSolidName(e.pattern)) return [{ k: "fill", rings }];
+    if (e.solid || isSolidName(e.pattern)) return [{ k: "fill", rings, ...(e.mask ? { mask: true } : {}) }];
     if (hc.dense || !hc.lines) return rings.map((r) => ({ k: "path" as const, segs: [{ k: "P" as const, pts: r.length ? [...r, r[0]] : r }] }));
     return hc.segs.map(([a, b]) => (a[0] === b[0] && a[1] === b[1] ? ({ k: "mark", p: a } as Prim) : ({ k: "path", segs: [{ k: "L", a, b }] } as Prim)));
   },

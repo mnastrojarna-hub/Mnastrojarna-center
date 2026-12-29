@@ -1,6 +1,6 @@
 /**
- * Vlna 22, bod 12 – identita a fronta běhů (engine/run-queue.ts): jeden model pro textové běhy, úlohy exportu a `mncad serve`.
- * Repro bodu: dva běhy najednou (druhý `window.mncad.run` dřív, než doběhl první) se dřív spustily souběžně a druhý vynuloval
+ * Vlna 22, bod 12 – identita a fronta běhů (engine/run-queue.ts): jeden model pro textové běhy, úlohy exportu a `mcad serve`.
+ * Repro bodu: dva běhy najednou (druhý `window.mcad.run` dřív, než doběhl první) se dřív spustily souběžně a druhý vynuloval
  * stav prvního; zrušit šlo jen výpočet v jádře; pozdní odpověď staršího výpočtu přepsala novější.
  */
 import { describe, expect, it, vi } from "vitest";
@@ -138,7 +138,7 @@ describe("RunTracker – fronta, stavy, identita", () => {
     expect(idle).toBe(true);
   });
 
-  it("begin/start/end bez fronty (mncad serve): vlastní id, obsazené id běžícího běhu se nepoužije", () => {
+  it("begin/start/end bez fronty (mcad serve): vlastní id, obsazené id běžícího běhu se nepoužije", () => {
     const t = new RunTracker({ prefix: "j" });
     const a = t.begin({ kind: "script", source: "http", label: "x", id: "moje" });
     expect(a.id).toBe("moje");

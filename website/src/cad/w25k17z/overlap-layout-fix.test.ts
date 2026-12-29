@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 17a (stopa zbytky, bod 2): rada k ⚠ drawing.overlap jmenuje formát / měřítko listu jen jako příkaz, který
- * MNCAD zkusmo spočítal a který překryvy sníží (w25k17z/overlap-layout-fix.ts). Neutrální syntetická lišta s řadami děr na
+ * MCAD zkusmo spočítal a který překryvy sníží (w25k17z/overlap-layout-fix.ts). Neutrální syntetická lišta s řadami děr na
  * A4 v měřítku 5:1 (razítko přes pohled) – obecná rada „(výkres měřítko 1:2)“ ji provedená doslova zhorší.
  */
 import { describe, expect, it } from "vitest";
@@ -11,7 +11,7 @@ import { layoutCandidates, layoutFixNote } from "./overlap-layout-fix";
 type Lang = "cs" | "en" | "de";
 const S = ['nový díl "Lišta"', "kvádr 36 24 4", "díra 2 skrz v 3 3 v 7 3 v 11 3 v 15 3 v 19 3 v 23 3 v 27 3 v 31 3", "díra 2 skrz v 3 21 v 7 21 v 11 21 v 15 21 v 19 21 v 23 21 v 27 21 v 31 21", "výkres A4 měřítko 5:1 pohledy přední,horní", "výkres dokótovat"];
 const STAV = "výkres stav vše";
-const VERIFIED = /(?:oprava ověřená MNCADem|fix verified by MNCAD|von MNCAD geprüfte Korrektur): (.+?) \((?:překryvů na listu|overlaps on the sheet|Überdeckungen auf dem Blatt) (\d+) → (\d+)\)/g;
+const VERIFIED = /(?:oprava ověřená MCADem|fix verified by MCAD|von MCAD geprüfte Korrektur): (.+?) \((?:překryvů na listu|overlaps on the sheet|Überdeckungen auf dem Blatt) (\d+) → (\d+)\)/g;
 
 async function run(lines: readonly string[], lang: Lang): Promise<{ out: string; overlaps: number; warn: string[] }> {
   const E = await engine(true);
@@ -46,11 +46,14 @@ describe("drawing.overlap: formát / měřítko jen ověřené zkouškou", () =>
       }
     }, 300_000);
 
-  it("odstraněný obecný příklad `výkres měřítko 1:2` by list zhoršil (důvod opravy)", async () => {
+  // vlna 26 (V26-07, záměrná změna očekávání): řada děr má jednu kótu „7× 4 (=28)“ místo řetězu osmi kót, takže menší měřítko
+  // tento list už nezhorší (dřív 1 → 9 překryvů). Pravidlo zůstává: rada nejmenuje formát ani měřítko, které neověřila.
+  it("řada děr s jednou kótou: ani výkres měřítko 1:2 list nezhorší a rady zůstávají jen ověřené", async () => {
     const a = await run([...S, STAV], "cs");
     const b = await run([...S, "výkres měřítko 1:2", STAV], "cs");
-    expect(b.overlaps).toBeGreaterThan(a.overlaps);
-    for (const l of b.warn) expect(unverifiedLayout(l), l).toEqual([]);
+    expect(b.out).toMatch(/7× 4 \(=28\)/);
+    expect(b.overlaps).toBeLessThanOrEqual(a.overlaps);
+    for (const l of [...a.warn, ...b.warn]) expect(unverifiedLayout(l), l).toEqual([]);
   }, 300_000);
 
   it("statické rady (CODE_ADVICE, tipy podle druhu) neobsahují neověřený formát / měřítko", async () => {

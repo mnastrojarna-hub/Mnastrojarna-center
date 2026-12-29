@@ -1,25 +1,23 @@
-"use client";
-/**
- * Ukazatel běžícího výpočtu jádra: který prvek se právě počítá (k z n), uplynulý čas a tlačítko Zrušit.
- * Krátké výpočty (pod 0,8 s) se neukazují. Zrušení ukončí jádro – dokument se vrací do stavu před výpočtem (řeší aplikace).
- */
-import { useEffect, useState } from "react";
-import { cad, type CadProgress } from "@/cad/client";
-import { cadLocale, tr } from "@/cad/i18n";
-import { buildWatchNow } from "./build-watch";
-
-const SHOW_AFTER_MS = 800;
-/** krok jednoho prvku delší než toto = ukazatel ukáže „bez průběhu N s“ */
-const STALL_MS = 5_000;
+/** Popis běžícího výpočtu jádra pro řádek zásobníku (w27oznameni/stack.tsx) i automatizaci. */
+import type { CadProgress } from "@/cad/client";
+import { tr } from "@/cad/i18n";
+import { drawStepText } from "@/cad/w27velky/progress";
 
 /** popis běžící operace pro ukazatel i automatizaci */
 export function progressLabel(p: CadProgress): string {
   if (p.op === "compare" && p.phase === "feature" && p.type === undefined && p.id === undefined) return tr("Porovnání {0}/{1}: {2}", p.index + 1, p.total, p.name ?? "");
   if (p.op === "compare" && p.phase === "start") return tr("Porovnávám s referenčním modelem…");
+  if (p.op === "stepSplit" && p.type === "index") return tr("Čtu soubor STEP – {0} z {1} MB", Math.max(0, p.index + 1), p.total);
+  if (p.op === "example") return tr("Stahuji ukázku – {0} z {1} MB", ((p.index + 1) / 1048576).toFixed(1).replace(".", ","), (p.total / 1048576).toFixed(1).replace(".", ","));
   if (p.op === "stepSplit") return p.phase === "feature" ? tr("Čtu strukturu sestavy STEP – díl {0}/{1}", p.index + 1, p.total) : tr("Čtu strukturu sestavy STEP…");
   if (p.op === "asmParts" && p.phase === "feature") return tr("Načítám díl {0}/{1}: {2}", p.index + 1, p.total, p.name ?? "");
+  // vlna 26 (A8): velká sestava po dílech ve více jádrech
+  if (p.type === "asm" && p.op === "export") return tr("Exportuji díl {0}/{1}: {2}", p.index + 1, p.total, p.name ?? "");
+  if (p.type === "asm") return tr("Přesně kontroluji díl {0}/{1}: {2}", p.index + 1, p.total, p.name ?? "");
   // kroky uvnitř převodu STEP (bod 22h kolo 7, formats/export.ts writeStepFile): přenos tvaru / zápis textu / čtení souboru
   if (p.op === "export" && p.phase === "feature") return tr("Export – krok {0}/{1} převodu{2}", p.index + 1, p.total, p.name ? ` (${p.name})` : "");
+  if ((p.op === "validity" || p.op === "exportStats") && p.phase === "feature") return tr("Přesná kontrola: plocha {0}/{1}", p.index + 1, p.total);
+  if (p.op === "drawing" && p.phase === "feature" && p.type) return drawStepText(p.type, p.index, p.total);
   if (p.phase === "feature") return tr("Počítám prvek {0}/{1}: {2}", p.index + 1, p.total, p.name ?? "");
   if (p.phase === "mesh") return tr("Počítám síť modelu…");
   if (p.op === "drawing") return tr("Počítám pohledy výkresu…");
@@ -29,50 +27,4 @@ export function progressLabel(p: CadProgress): string {
   if (p.op === "clashDetail") return tr("Třídím kolize (šroub v závitu / skutečné)…");
   if (p.op === "asmParts") return tr("Počítám díly sestavy…");
   return tr("Počítám model…");
-}
-
-const secs = (ms: number) => (ms / 1000).toLocaleString(cadLocale(), { minimumFractionDigits: ms < 10_000 ? 1 : 0, maximumFractionDigits: ms < 10_000 ? 1 : 0 });
-
-export function ComputeChip({ onCancel }: { onCancel: () => void }) {
-  const [p, setP] = useState<CadProgress | null>(() => cad.progress());
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => cad.onProgress(setP), []);
-  useEffect(() => {
-    if (!p) return;
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 200);
-    return () => clearInterval(t);
-  }, [p]);
-  if (!p) return null;
-  const total = now - p.startedAt;
-  if (total < SHOW_AFTER_MS) return null;
-  const feat = Math.max(0, now - p.featureAt);
-  const bw = buildWatchNow()?.state(now);
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      data-compute={p.phase}
-      className="pointer-events-auto fixed bottom-12 left-1/2 z-[70] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-md border border-[#cdd5de] bg-white px-3 py-2 text-[12.5px] text-[#1f2933] shadow-lg"
-    >
-      <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber-500" />
-      <span className="min-w-0 truncate" data-compute-label>
-        {progressLabel(p)}
-      </span>
-      <span className="shrink-0 font-mono tabular-nums text-[#6b7785]" title={tr("čas tohoto kroku · celkový čas výpočtu")}>
-        {p.phase === "feature" && total - feat > 500 ? `${secs(feat)} s · ` : ""}
-        {tr("celkem {0} s", secs(total))}
-      </span>
-      {/* vlna 25 A06: revize, nad kterou stavba počítá, a čas od posledního průběhu (dlouhý krok jednoho prvku) */}
-      {p.op === "build" && bw?.rev ? (
-        <span className="shrink-0 font-mono text-[11px] text-[#6b7785]" data-compute-rev={bw.rev} data-compute-stall={feat > STALL_MS ? Math.round(feat / 1000) : undefined} title={tr("revize modelu, nad kterou výpočet běží · čas od posledního hlášení průběhu")}>
-          {bw.rev}
-          {feat > STALL_MS ? ` · ${tr("bez průběhu {0} s", secs(feat))}` : ""}
-        </span>
-      ) : null}
-      <button type="button" data-compute-cancel onClick={onCancel} className="shrink-0 rounded border border-[#cdd5de] px-2 py-0.5 font-medium hover:border-brand hover:text-brand" title={tr("Ukončí výpočet a vrátí dokument do stavu před ním")}>
-        {tr("Zrušit")}
-      </button>
-    </div>
-  );
 }

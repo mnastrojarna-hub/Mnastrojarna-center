@@ -17,6 +17,7 @@ import { SYMBOL_TYPES, type SymbolKind } from "./ext/weld-symbol";
 import { tr } from "./i18n";
 import type { ClrReq, ClrRes } from "./clearance-types";
 import type { AsmWeld, CadDoc } from "./types";
+import { quiet } from "./w28hlaseni/quiet";
 
 /** největší mezera mezi komponentami spoje [mm] (tupý svar s mezerou b; větší vzdálenost = díly se nedotýkají) */
 export const WELD_GAP_MAX = 3;
@@ -120,7 +121,7 @@ export async function asmWeldTouchIssues(doc: CadDoc, clearance: WeldClearance |
   const comps = new Map((doc.components ?? []).map((c) => [c.id, c.name]));
   const welds = doc.asmWelds.map((w, i) => ({ w, i })).filter(({ w }) => comps.has(w.a) && comps.has(w.b) && w.a !== w.b);
   if (!welds.length) return [];
-  const res = await clearance({ doc, dist: welds.map(({ w }) => ({ a: w.a, b: w.b, pose: 0, cutoff: WELD_GAP_MAX * 4 })) }).catch(() => null);
+  const res = await clearance({ doc, dist: welds.map(({ w }) => ({ a: w.a, b: w.b, pose: 0, cutoff: WELD_GAP_MAX * 4 })) }).catch((bug0) => quiet(bug0, "asm-weld-check.res", null));
   const out: AsmWeldIssue[] = [];
   welds.forEach(({ w, i }, k) => {
     const r = res?.dist?.[k];

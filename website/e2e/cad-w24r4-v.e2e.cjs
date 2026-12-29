@@ -1,14 +1,14 @@
 // Vlna 24, kolo 4, stopa v (výkres z protokolů TEXT/GUI 4. 12.) – GUI regrese:
-//  TG2-VYK-48 / VYK-ROZ-07/08  Soubor › Příruba DN50, list bez kót, panel „Co chybí“: „Doplnit“ u Ø88 kótu přidá a kontrola ji
+//  TG2-VYK-48 / VYK-ROZ-07/08  příruba DN50, list bez kót, panel „Co chybí“: „Doplnit“ u Ø88 kótu přidá a kontrola ji
 //                              započte; „Doplnit vše“ → výška 48 (ne 46,5) na listu; opakované dokótování nepřidá duplicitu.
 //  TXT-08                      tlačítko DXF: bublina „Kóty jsou objekty DIMENSION – v jiném CADu je jde upravit“.
-//  VY-010                      `výkres zavřít` (window.mncad.run) zavře výkresové prostředí jako tlačítko Zavřít, list zůstane.
+//  VY-010                      `výkres zavřít` (window.mcad.run) zavře výkresové prostředí jako tlačítko Zavřít, list zůstane.
 //  B07c / Q-U12c               nástroj Kóta: čelo + skrytá stěna slepé díry → nabídka variant (úhel, hloubka, délky hran),
 //                              výchozí hloubka 12; volba „úhel“ vloží úhlovou kótu.
 //  B07b                        kóta naklikaná v kruhu detailu má vazbu na detail (det); po změně měřítka detailu hodnota 4.
 //  GUI-B08 / K1-7              panel listu sestavy: „připojovací rozměry 0/3“ (volné díry ukotvené základny) a co chybí.
 // Spuštění: E2E_BASE=http://localhost:3802 node e2e/cad-w24r4-v.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -24,11 +24,11 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3802').replace(/\/$/, ''
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const anns = async () => ((await getDoc()).drawings?.[0]?.annotations || []);
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e && e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
   const ws = () => p.locator('[data-drawing-workspace]');
@@ -54,12 +54,11 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3802').replace(/\/$/, ''
   const smap = async () => { const g = await geo(); return (x, y) => [g.l + x * g.k, g.t + y * g.k]; };
   const focusWs = async () => { await p.locator('[data-drawing-workspace] header p').first().click().catch(() => {}); };
 
-  // ═════════════ TG2-VYK-48 / VYK-ROZ-07/08: příruba z nabídky Soubor, „Doplnit“ Ø88, „Doplnit vše“ ═════════════
+  // ═════════════ TG2-VYK-48 / VYK-ROZ-07/08: příruba, „Doplnit“ Ø88, „Doplnit vše“ ═════════════
   await step('priruba', async () => {
-    await p.getByRole('button', { name: 'Soubor', exact: true }).click();
-    await p.getByRole('button', { name: /Příruba DN50/ }).first().click(); await p.waitForTimeout(3000);
+    await p.waitForFunction(() => !!window.mcad); await p.evaluate(() => window.mcad.run('ukázka příruba')); await p.waitForTimeout(3000);
     const log = await openDrawing('výkres A4 na výšku pohledy horní,pravý\nkótovat nic\nvýkres');
-    ok(!/^✗ (?!.*kót)/m.test(log), 'příruba z nabídky Soubor, list A4 horní + pravý bez kót');
+    ok(!/^✗ (?!.*kót)/m.test(log), 'příruba, list A4 horní + pravý bez kót');
     await openCheck();
     const dc = p.locator('[data-dim-check]').first();
     const size0 = await dc.getAttribute('data-dim-size');

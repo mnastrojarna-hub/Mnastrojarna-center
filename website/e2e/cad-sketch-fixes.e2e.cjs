@@ -2,7 +2,7 @@
 // přesun / otočení entit zadaných souřadnicemi (vazba „Pevně“ jde s nimi), „@“ psané přes AltGr, textová vazba jde do
 // skici otevřené ve skicáři, podklad smazané skici se neuloží, pole šířky podkladu v němčině bez oddělovače tisíců.
 // Spuštění: E2E_BASE=http://localhost:3302 node e2e/cad-sketch-fixes.e2e.cjs <složka>   (výchozí server :3100)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -25,7 +25,7 @@ async function open(b, path) {
 }
 
 function helpers(p) {
-  const docOf = () => p.evaluate(() => window.mncad.getDocument());
+  const docOf = () => p.evaluate(() => window.mcad.getDocument());
   const sketch = async () => (await docOf()).features.filter((f) => f.type === 'sketch').pop();
   const flash = async () => (await p.locator('div.pointer-events-none.absolute.left-1\\/2.top-14').first().textContent({ timeout: 1500 }).catch(() => '')) || '';
   const typeEnter = async (t) => { await p.keyboard.type(t); await p.keyboard.press('Enter'); await p.waitForTimeout(160); };
@@ -47,7 +47,7 @@ function helpers(p) {
     await p.waitForTimeout(300);
   };
   const canvas = () => p.locator('[data-sketch-canvas]').boundingBox();
-  const hints = () => p.evaluate(() => window.mncad.hints());
+  const hints = () => p.evaluate(() => window.mcad.hints());
   const hintMm = (h) => { const m = /\[(-?[\d,.]+); (-?[\d,.]+)\]$/.exec(h.title); return m ? [parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))] : null; };
   const viewOf = async () => {
     const bx = await canvas();
@@ -72,7 +72,7 @@ const pdfBytes = () => {
 
 /** začne načítat podklad PDF (čtečka PDF je zpožděná o `delay` ms) a vrátí se, když skicář ukazuje „Načítám…“ */
 async function startSlowUnderlay(p, delay) {
-  await p.route('**/vendor/pdfjs-*/pdf.min.mjs', async (r) => { await new Promise((res) => setTimeout(res, delay)); await r.continue(); });
+  await p.route('**/vendor/pdfjs-*/pdf.min.mjs*', async (r) => { await new Promise((res) => setTimeout(res, delay)); await r.continue(); });
   const chooser = p.waitForEvent('filechooser', { timeout: 8000 }).catch(() => null);
   await p.locator('[data-ribbon] button[aria-label^="Podklad…"]').first().click();
   const fc = await chooser;
@@ -89,13 +89,13 @@ async function startSlowUnderlay(p, delay) {
   {
     const { ctx, p, errs } = await open(b, '/cad');
     const h = helpers(p);
-    await p.evaluate(() => window.mncad.run('nový díl Race\nkvádr 100 50 20'));
+    await p.evaluate(() => window.mcad.run('nový díl Race\nkvádr 100 50 20'));
     await p.waitForTimeout(600);
     ok(await h.openSketch(), 'A: skica otevřená');
     ok(await startSlowUnderlay(p, 6000), 'A: podklad se načítá (čtečka PDF zpožděná)');
     await h.finish();
     ok((await p.locator('[data-sketch-canvas]').count()) === 0, 'A: skicář zavřený během načítání');
-    await p.evaluate(() => window.mncad.run('válec 10 30 v 20 20 20'));
+    await p.evaluate(() => window.mcad.run('válec 10 30 v 20 20 20'));
     const before = (await h.docOf()).features.map((f) => f.type).join(',');
     ok(before === 'box,sketch,cylinder', `A: před dokončením načítání ${before}`);
     await p.waitForTimeout(9000);
@@ -111,11 +111,11 @@ async function startSlowUnderlay(p, delay) {
   {
     const { ctx, p, errs } = await open(b, '/cad');
     const h = helpers(p);
-    await p.evaluate(() => window.mncad.run('nový díl Race\nkvádr 100 50 20'));
+    await p.evaluate(() => window.mcad.run('nový díl Race\nkvádr 100 50 20'));
     await p.waitForTimeout(600);
     ok(await h.openSketch(), 'B: skica otevřená');
     ok(await startSlowUnderlay(p, 6000), 'B: podklad se načítá');
-    await p.evaluate(() => window.mncad.run('nový díl Druhy\nválec 10 30'));
+    await p.evaluate(() => window.mcad.run('nový díl Druhy\nválec 10 30'));
     await p.waitForTimeout(500);
     let d = await h.docOf();
     ok(d.name === 'Druhy' && d.features.map((f) => f.type).join(',') === 'cylinder', `B: aktivní je nový díl (${d.name}: ${d.features.map((f) => f.type)})`);
@@ -131,7 +131,7 @@ async function startSlowUnderlay(p, delay) {
     const { ctx, p, errs } = await open(b, '/cad');
     const h = helpers(p);
     // C. přesun: úsečka myší i úsečka zadaná souřadnicemi (ukotvená „Pevně“) se posunou o stejný vektor
-    await p.evaluate(() => window.mncad.run('nový díl Presun'));
+    await p.evaluate(() => window.mcad.run('nový díl Presun'));
     await p.waitForTimeout(500);
     ok(await h.openSketch(), 'C: skica otevřená');
     const bx = await h.canvas();
@@ -195,22 +195,22 @@ async function startSlowUnderlay(p, delay) {
     await h.finish();
 
     // E. textová vazba jde do skici otevřené ve skicáři, ne do poslední
-    await p.evaluate(() => window.mncad.run('nový díl Dve\nskica XY: úsečka 0 0 50 5\nskica XZ: úsečka 0 0 40 7'));
+    await p.evaluate(() => window.mcad.run('nový díl Dve\nskica XY: úsečka 0 0 50 5\nskica XZ: úsečka 0 0 40 7'));
     await p.waitForTimeout(600);
     await p.getByText('Skica 1', { exact: true }).first().dblclick().catch(() => {});
     const opened = await p.waitForSelector('[data-sketch-canvas]', { timeout: 6000 }).then(() => true, () => false);
     ok(opened, 'E: Skica 1 otevřená ve skicáři');
-    const log = await p.evaluate(() => window.mncad.run('vazba vodorovně e1'));
+    const log = await p.evaluate(() => window.mcad.run('vazba vodorovně e1'));
     ok(/vazby ve skice „Skica 1“: vodorovně e1/.test(log), `E: protokol: ${log.split('\n')[0]}`);
     const sk = (await h.docOf()).features.filter((f) => f.type === 'sketch');
     ok((sk[0].constraints || []).map((q) => q.type).join() === 'horizontal' && !(sk[1].constraints || []).length, `E: vazba ve Skica 1, Skica 2 beze změny`);
     ok(near(sk[1].entities[0].b[1], 7), `E: úsečka Skica 2 nezměněna ${JSON.stringify(sk[1].entities[0].b)}`);
-    const over = await p.evaluate(() => window.mncad.run('vazba vodorovně e1'));
+    const over = await p.evaluate(() => window.mcad.run('vazba vodorovně e1'));
     ok(/✗ vazba vodorovně e1 ve skice „Skica 1“ nepřidána – nadbytečná/.test(over), `E: nadbytečná vazba odmítnuta: ${over.split('\n')[0]}`);
     await h.finish();
 
-    // F. podklad smazané skici se do .mncad neuloží
-    await p.evaluate(() => window.mncad.run('nový díl Podklad'));
+    // F. podklad smazané skici se do .mcad neuloží
+    await p.evaluate(() => window.mcad.run('nový díl Podklad'));
     await p.waitForTimeout(500);
     ok(await h.openSketch(), 'F: skica otevřená');
     const chooser = p.waitForEvent('filechooser', { timeout: 8000 }).catch(() => null);
@@ -220,11 +220,11 @@ async function startSlowUnderlay(p, delay) {
     await p.waitForSelector('[data-sketch-underlay-img]', { timeout: 30000 }).catch(() => {});
     ok(Object.keys((await h.docOf()).underlays || {}).length === 1, 'F: podklad vložen');
     await h.finish();
-    const del = await p.evaluate(() => window.mncad.run('smazat poslední'));
+    const del = await p.evaluate(() => window.mcad.run('smazat poslední'));
     ok(/odstraněn prvek/.test(del), `F: ${del.split('\n')[0]}`);
-    const file = await p.evaluate(() => window.mncad.exportFile('mncad'));
+    const file = await p.evaluate(() => window.mcad.exportFile('mcad'));
     const saved = JSON.parse(Buffer.from(file.base64, 'base64').toString('utf8'));
-    ok(!saved.underlays && file.bytes < 5000, `F: .mncad bez podkladu smazané skice (${file.bytes} B)`);
+    ok(!saved.underlays && file.bytes < 5000, `F: .mcad bez podkladu smazané skice (${file.bytes} B)`);
     ok(errs.length === 0, `C–F: bez chyb stránky ${JSON.stringify(errs).slice(0, 200)}`);
     await p.screenshot({ path: S + 'sketch-fixes.png' });
     await ctx.close();
@@ -234,7 +234,7 @@ async function startSlowUnderlay(p, delay) {
   {
     const { ctx, p, errs } = await open(b, '/de/cad');
     const h = helpers(p);
-    await p.evaluate(() => window.mncad.run('nový díl Breite'));
+    await p.evaluate(() => window.mcad.run('nový díl Breite'));
     await p.waitForTimeout(500);
     ok(await h.openSketch(), 'G: Skizze geöffnet');
     const png = Buffer.from((await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 200; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 400, 200); g.fillStyle = '#000'; g.fillRect(50, 99, 300, 2); return c.toDataURL('image/png'); })).split(',')[1], 'base64');

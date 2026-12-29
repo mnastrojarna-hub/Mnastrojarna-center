@@ -1,9 +1,10 @@
 "use client";
 
+import { guiAdvice } from "@/cad/gui-advice"; // vlna 26 (AU26-07)
 import { evalNumText } from "@/cad/w25gui18/num-expr"; // kolo 18 gui: vzorce v číselných polích
 import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { tr } from "@/cad/i18n";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
 import { defaultMoldBase, MOLD_SIZES, moldBaseIssues, moldBaseNotes, patternIssue, type BomRow, type CompPattern, type MirrorMode, type MoldBaseParams } from "@/cad/assembly";
 import { cad } from "@/cad/client";
@@ -30,9 +31,12 @@ import {
   type PendingMate,
 } from "@/cad/mates";
 import { uid, type AsmComponent, type CadDoc, type ComponentSource, type Mate, type MateRef, type PlaneName, type Vec3 } from "@/cad/types";
+import { recolor } from "@/cad/asm-color";
+import { bomMass } from "@/cad/w26vykres/asm-mass";
+import { MassFields } from "./mass-fields";
 import { MATERIALS, fmtNum } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
-import { flattenLeaves, matrixToPlacement } from "./asm-flatten";
+import { flattenLeaves, matrixToPlacement, moreRowsThan } from "./asm-flatten";
 import { KinMateButtons, KinMatePicker, kinPrompt } from "./asm-mates-kin";
 import { AsmInstanceProps } from "./asm-spring-props";
 import { lostSpringComps, springLostSides, springLostSideTexts, springRemoveCmd, withoutSpringOf } from "@/cad/spring-lost";
@@ -42,11 +46,16 @@ import { kindsIn, supplySection, supplyWord } from "@/cad/bom-model";
 import { renameProblem } from "@/cad/agent-asm";
 import { KIN_SPEC, isKinMode, kinHasLimits, kinHasValue, kinLimitsIssue, kinRefIssue, kinValueIssue, mateHasFlip } from "@/cad/mate-spec";
 import { CadIcon } from "./cad-icons";
+import { NearRows } from "./w28velke/near-rows";
+import { AsmFreedom } from "./w26m1-freedom";
+import type { Freedom } from "@/cad/w26m1/volnosti";
+import { LightChip, LightProp } from "./w26vykon-light";
 import { DirVecField } from "./dir-vec-field";
 import { ExactVec, Num, Vec } from "./props";
 import type { RMenuEntry } from "./ribbon";
 import type { SelItem } from "./selection";
-import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { reportGuiError } from "./gui-error-report";
+import { quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 export type { MateMode, PendingMate } from "@/cad/mates";
 
@@ -66,6 +75,7 @@ export function AsmTree({
   onRepickSpring,
   repickMate,
   onRun,
+  onFreedom,
 }: {
   doc: CadDoc;
   selected: string | null;
@@ -85,6 +95,8 @@ export function AsmTree({
   mateState?: "ok" | "stale" | "unchecked";
   /** přepočítat vazby */
   onResolve?: () => void;
+  /** rozbor stupňů volnosti (vlna 26, M26-06 bod 2) */
+  onFreedom?: () => Promise<{ freedom: Freedom; lines: string[] }>;
   /** ztracená reference vazby (vlna 22, bod 20): začít nový výběr plochy strany `side` (klik do modelu nebo seznam ploch) */
   onRepick?: (mateId: string, side: "a" | "b" | "c" | "d") => void;
   /** ztracená dosedací plocha pružiny: nový výběr klikem do modelu / ze seznamu ploch (kolo 7, bod 20 – mate-repick.tsx) */
@@ -96,6 +108,7 @@ export function AsmTree({
 }) {
   const comps = doc.components ?? [];
   const groups = groupComponents(comps); // „Normálie“ i „Standard parts“ = jedna skupina (asm-groups.ts)
+  const smallTree = useMemo(() => !moreRowsThan(doc.components ?? [], 200), [doc.components]);
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const setComp = (id: string, patch: Partial<AsmComponent>) => onCommit({ ...doc, components: comps.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
   return (
@@ -114,8 +127,10 @@ export function AsmTree({
             <span className="ml-auto pr-2 font-mono text-[10px] font-normal text-[#8a95a3]">{list.length}</span>
           </button>
           {!closed[g] &&
-            list.map((c) => (
-              <div key={c.id}>
+            blocksOf(list).map((part) => (
+              <NearRows key={part[0].id} rows={rowsIn(part)} all={smallTree}>
+              {() => part.map((c) => (
+              <div key={c.id} style={ROW_CV}>
               <div
                 onClick={(e) => {
                   const add = e.ctrlKey || e.metaKey || e.shiftKey;
@@ -143,6 +158,7 @@ export function AsmTree({
                 ) : null}
                 {c.source.kind === "asm" ? <CadIcon name="layers" tone="create" className="h-3.5 w-3.5 shrink-0" /> : <span className="h-3 w-3 shrink-0 rounded-sm border border-black/20" style={{ background: c.color ?? "#b9c2cc" }} />}
                 <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                <LightChip c={c} />
                 {c.alias && <span className="shrink-0 rounded bg-[#eef2f6] px-1 font-mono text-[10px] text-[#4a5563]" data-tree-alias title={tr("Přezdívka instance (vazby místo #k)")}>{c.alias}</span>}
                 {c.spring && <span className="shrink-0 font-mono text-[10px] text-[#8a95a3]" title={tr("Pružina mezi komponentami")}>⌇</span>}
                 {c.source.kind === "asm" && <span className="font-mono text-[10px] text-[#8a95a3]">{c.source.doc.components?.length ?? 0}</span>}
@@ -159,12 +175,15 @@ export function AsmTree({
                   <CadIcon name="eye" className="h-3.5 w-3.5" />
                 </button>
               </div>
-              {c.source.kind === "asm" && !closed[c.id] && <SubTree comps={c.source.doc.components ?? []} depth={1} />}
+              {c.source.kind === "asm" && !closed[c.id] && <SubTree comps={c.source.doc.components ?? []} depth={1} all={smallTree} />}
               </div>
+              ))}
+              </NearRows>
             ))}
         </div>
       ))}
       <MatesList doc={doc} status={mateStatus} state={mateState} onCommit={onCommit} onResolve={onResolve} onSelect={onSelect} onRepick={onRepick} onRepickSpring={onRepickSpring} repickMate={repickMate} onRun={onRun} />
+      {onFreedom && (doc.components?.length ?? 0) > 1 && <AsmFreedom doc={doc} run={onFreedom} onSelect={onSelect} />}
     </div>
   );
 }
@@ -199,13 +218,13 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
       {!closed && lostN > 0 && (
         // ztracené reference (vlna 22, bod 20): plocha vazby po úpravě dílu neexistuje / není jednoznačná – vazba je mimo řešení,
         // komponenty se kvůli ní nehýbou; nic se tiše nepřipojilo jinam. Oprava: vybrat plochu znovu, nebo vazbu smazat.
-        <p data-mates-lost-note className="ml-3 mr-2 rounded border border-[#f3c4c0] bg-[#fef3f2] px-2 py-1 text-[11px] leading-snug text-[#912018]">
+        <p data-mates-lost-note data-vystraha="chyba" className="ml-3 mr-2 rounded border border-[#f3c4c0] bg-[#fef3f2] px-2 py-1 text-[11px] leading-snug text-[#912018]">
           {tr("Ztracené reference vazeb: {0}. Plocha, na kterou vazba ukazovala, po úpravě dílu neexistuje nebo není jednoznačná – vazba je mimo řešení a komponenty se kvůli ní nehýbou. Vyberte plochu znovu, nebo vazbu smažte.", lostN)}
           {lostSprings.length > 0 && ` ${tr("Pružiny se ztracenou dosedací plochou: {0} – jejich délka a síla se nekontrolují.", lostSprings.length)}`}
         </p>
       )}
       {!closed && state === "stale" && (
-        <p data-mates-stale className="ml-3 mr-2 rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1 text-[11px] leading-snug text-[#7a5600]">
+        <p data-mates-stale data-vystraha="pozor" className="ml-3 mr-2 rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1 text-[11px] leading-snug text-[#7a5600]">
           {tr("Stav vazeb neplatí pro tento stav sestavy – polohy komponent vazbám neodpovídají. Přepočítejte vazby.")}
         </p>
       )}
@@ -353,21 +372,35 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
 }
 
 /** Vnořené komponenty podsestavy (jen pro čtení – úpravy přes „Otevřít podsestavu“). */
-function SubTree({ comps, depth }: { comps: AsmComponent[]; depth: number }) {
+/**
+ * Podsestava ve stromu (jen pro čtení). Kolo 17f: `memo` – výběr komponenty nepřekresluje tisíce řádků podsestav velké
+ * sestavy STEP. VE28-01/02: u velké sestavy jsou v okně jen řádky poblíž viditelné části (near-rows.tsx); malá (`all`) je v něm celá.
+ */
+const SubTree = memo(function SubTree({ comps, depth, all }: { comps: AsmComponent[]; depth: number; all?: boolean }) {
   return (
     <div className="ml-4 border-l border-dotted border-[#cdd5de]">
-      {comps.map((c) => (
-        <div key={c.id}>
-          <div className={cn("flex items-center gap-2 px-2 py-[2px] text-[12px] text-[#4a5664]", c.hidden && "opacity-45")} style={{ paddingLeft: 8 + depth * 2 }}>
-            {c.source.kind === "asm" ? <CadIcon name="layers" tone="create" className="h-3.5 w-3.5 shrink-0" /> : <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-black/20" style={{ background: c.color ?? "#b9c2cc" }} />}
-            <span className="min-w-0 flex-1 truncate">{c.name}</span>
-          </div>
-          {c.source.kind === "asm" && <SubTree comps={c.source.doc.components ?? []} depth={depth + 1} />}
-        </div>
+      {blocksOf(comps).map((part) => (
+        <NearRows key={part[0].id} rows={rowsIn(part)} all={all}>
+          {() => part.map((c) => (
+            <div key={c.id} data-sub-row="">
+              <div className={cn("flex items-center gap-2 px-2 py-[2px] text-[12px] text-[#4a5664]", c.hidden && "opacity-45")} style={{ paddingLeft: 8 + depth * 2 }}>
+                {c.source.kind === "asm" ? <CadIcon name="layers" tone="create" className="h-3.5 w-3.5 shrink-0" /> : <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-black/20" style={{ background: c.color ?? "#b9c2cc" }} />}
+                <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                <LightChip c={c} />
+              </div>
+              {c.source.kind === "asm" && <SubTree comps={c.source.doc.components ?? []} depth={depth + 1} all={all} />}
+            </div>
+          ))}
+        </NearRows>
       ))}
     </div>
   );
-}
+});
+/** řádků i s vnořenými */
+const rowsIn = (comps: readonly AsmComponent[]): number => comps.reduce((n, c) => n + 1 + (c.source.kind === "asm" ? rowsIn(c.source.doc.components ?? []) : 0), 0);
+const blocksOf = (comps: readonly AsmComponent[]): AsmComponent[][] => Array.from({ length: Math.ceil(comps.length / 24) }, (_, i) => comps.slice(i * 24, (i + 1) * 24));
+/** řádek stromu mimo viditelnou část se nevykresluje (velké sestavy – tisíce řádků) */
+const ROW_CV: CSSProperties = { contentVisibility: "auto", containIntrinsicSize: "auto 22px" };
 
 // ---------------- zadávání vazby: výzva, zvýraznění, seznamy ploch ----------------
 
@@ -412,13 +445,13 @@ function loadPartFaces(key: string, source: ComponentSource): Promise<PartFaces>
     const faces: PartFaces["faces"] = [];
     for (let start = 0; start < n; start += 25) {
       const idx = Array.from({ length: Math.min(25, n - start) }, (_, k) => start + k);
-      const infos = await Promise.all(idx.map((i) => cad.mateFace(key, i).catch(() => null)));
+      const infos = await Promise.all(idx.map((i) => cad.mateFace(key, i).catch((bug0) => quiet(bug0, "asm-panel.infos", null))));
       const cones = await Promise.all(
         infos.map((f, k) =>
           f?.kind === "cylinder"
             ? cad.inspect({ kind: "comp", key, matrix: IDENT }, { kind: "face", index: idx[k] }).then(
                 (e) => e.surface === "CONE",
-                () => false,
+                (bug0) => quiet(bug0, "asm-panel.cones", false),
               )
             : false,
         ),
@@ -520,7 +553,7 @@ function FaceList({ faces, kind, step, onPick, onHover }: { faces: CompFaces; ki
             <li key={`${r.leafId}:${r.face}`}>
               <button
                 type="button"
-                data-face-row={`${r.leafId}:${r.face}`}
+                title={tr("Vybrat tuto plochu pro vazbu")} data-face-row={`${r.leafId}:${r.face}`}
                 onClick={() => onPick(r.leafId, r.face)}
                 onMouseEnter={() => onHover?.(it)}
                 onMouseLeave={() => onHover?.(null)}
@@ -742,6 +775,7 @@ export function AsmProps({
   bolting,
   onRun,
   partOf,
+  asmOf,
 }: {
   c: AsmComponent;
   /** sestava (komponenty a vazby) – seznamy ploch pro vazby, vazba Ukotvit */
@@ -773,6 +807,8 @@ export function AsmProps({
   onRun?: (text: string) => void;
   /** díl otevřený v záložce podle názvu – stav kopie dílu a Obnovit z dílu (asm-supply.tsx, bod 22g) */
   partOf?: PartLookup;
+  /** otevřená sestava podle názvu – stav kopie podsestavy (MG27-05) */
+  asmOf?: import("@/cad/asm-refresh").AsmLookup;
 }) {
   const [pat, setPat] = useState<CompPattern>({ kind: "linear", count: 3, spacing: 50, direction: [1, 0, 0] });
   const [mirrorPlane, setMirrorPlane] = useState<PlaneName>("YZ");
@@ -810,8 +846,9 @@ export function AsmProps({
         <TextProp key={`${c.id}:number:${c.number ?? ""}`} label={tr("Číslo / norma")} value={c.number ?? ""} onCommit={(v) => onChange({ number: v || undefined })} />
         <TextProp key={`${c.id}:group:${c.group ?? ""}`} label={tr("Skupina")} value={c.group ? groupLabel(c.group) : ""} onCommit={(v) => onChange({ group: v.trim() ? groupKey(v) : undefined })} />
       </div>
+      <LightProp c={c} />
       {/* druh v kusovníku (vyráběný / normálie / nakupovaný) a stav kopie dílu – bod 19 a 22g */}
-      <AsmSupplyFields c={c} doc={doc} onChange={onChange} onRun={onRun} partOf={partOf} />
+      <AsmSupplyFields c={c} doc={doc} onChange={onChange} onRun={onRun} partOf={partOf} asmOf={asmOf} />
       {/* ukotvená komponenta (příznak nebo vazba Ukotvit) se nepřesouvá – jako gizmo a klávesa G; poloha jde změnit po uvolnění */}
       <fieldset disabled={!!c.fixed || fixedByMate} data-placement-locked={!!c.fixed || fixedByMate || undefined} className="space-y-4 disabled:opacity-55">
       {(!!c.fixed || fixedByMate) && <p className="rounded bg-[#eef2f6] px-2 py-1 text-[11px] text-[#5b6776]">{tr("Komponenta je ukotvená – polohu a natočení změníte po uvolnění (Ukotvená dole).")}</p>}
@@ -921,7 +958,7 @@ export function AsmProps({
             </div>
           )}
           {patIssue && (
-            <p data-pattern-issue role="alert" className="mt-1.5 text-[11px] leading-snug text-brand-600">
+            <p data-pattern-issue data-vystraha="chyba" role="alert" className="mt-1.5 text-[11px] leading-snug text-brand-600">
               {patIssue}
             </p>
           )}
@@ -974,7 +1011,7 @@ export function AsmProps({
                 setMirrorShow(false);
                 onMirror(mirrorPlane, mirrorOffset, mirrorMode);
               }}
-              className="rounded bg-[#2563eb] py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#1d4ed8]"
+              className="cad-okno-storno disabled:opacity-40"
             >
               {tr("Zrcadlit komponentu")}
             </button>
@@ -1005,24 +1042,34 @@ export function AsmProps({
       )}
       <label className="block">
         <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Barva")}</span>
-        <input type="color" value={c.color ?? "#b9c2cc"} onChange={(e) => onChange({ color: e.target.value })} className="h-8 w-full cursor-pointer rounded border border-[#cfd6de]" />
+        <input type="color" value={c.color ?? "#b9c2cc"} onChange={(e) => onChange(recolor(c, e.target.value))} className="h-8 w-full cursor-pointer rounded border border-[#cfd6de]" />
       </label>
       {c.source.kind === "file" && (
         <label className="block">
           <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Materiál (kusovník)")}</span>
-          <select value={c.material ?? "ocel"} onChange={(e) => onChange({ material: e.target.value })} className="w-full rounded-lg border border-ink-700/12 bg-white px-2 py-1.5 text-[13px]">
+          <select value={c.material ?? "ocel"} onChange={(e) => onChange({ material: e.target.value, density: undefined })} className="w-full rounded-lg border border-ink-700/12 bg-white px-2 py-1.5 text-[13px]">
             {MATERIALS.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label}
               </option>
             ))}
           </select>
+          <MassFields doc={c} onChange={(n) => onChange({ density: n.density, massEach: n.massEach })} />
         </label>
       )}
+      {c.source.kind === "part" && <MassFields doc={c.source.doc} onChange={(n) => onChange({ source: { kind: "part", doc: n } })} />}
       <label className="flex items-center gap-2 text-[12.5px]">
         {/* uvolnění zruší i vazbu Ukotvit (jinak by komponentu dál držel řešič vazeb) */}
         <input type="checkbox" checked={!!c.fixed || fixedByMate} onChange={(e) => (e.target.checked || !fixedByMate ? onChange({ fixed: e.target.checked }) : onDoc(releaseComponent(doc, c.id)))} className="accent-[#E03930]" />
         {tr("Ukotvená (nepohyblivá)")}
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Řez výkresu podél osy")}</span>
+        <select data-comp-section value={c.section ?? "auto"} onChange={(e) => onChange({ section: e.target.value === "auto" ? undefined : (e.target.value as "cut" | "whole") })} className="w-full rounded-lg border border-ink-700/12 bg-white px-2 py-1.5 text-[13px]" title={tr("Plné hřídele, čepy, kolíky, šrouby, matice, podložky, klíny a kuličky se v podélném řezu neřežou a nešrafují (ISO 128-50)")}>
+          <option value="auto">{tr("Podle druhu součásti (ISO 128)")}</option>
+          <option value="whole">{tr("Neřezat – kreslit celou")}</option>
+          <option value="cut">{tr("Řezat a šrafovat")}</option>
+        </select>
       </label>
     </div>
   );
@@ -1032,18 +1079,18 @@ export function AsmProps({
  * Kusovník – tabulka + CSV. Při více druzích položek oddíly Vyráběné díly / Normálie / Nakupované díly (bom-model.ts);
  * upozornění (`notes`): kopie dílu starší než díl v záložce (s tlačítkem Obnovit z dílu) a co chybí vyráběným dílům.
  */
-export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPartDrawings, onPartDrawingsPlan }: { rows: BomRow[]; onCsv: () => void; onDrawing?: () => void; notes?: { text: string; stale?: boolean }[]; onRefresh?: () => void; /** `výkresy dílů` (bod 19, kolo 7) */ onPartDrawings?: () => void; /** Q-U11 (vlna 24): `výkresy dílů plán` – seznam zpracovaných a vynechaných PŘED založením */ onPartDrawingsPlan?: () => Promise<string> }) {
+export function BomTable({ rows, onCsv, onDrawing, notes = [], assumed = [], onRefresh, onPartDrawings, onPartDrawingsPlan }: { rows: BomRow[]; onCsv: () => void; onDrawing?: () => void; notes?: { text: string; stale?: boolean }[]; /** MG27-16: díly s předpokládanou hustotou */ assumed?: string[]; onRefresh?: () => void; /** `výkresy dílů` (bod 19, kolo 7) */ onPartDrawings?: () => void; /** Q-U11 (vlna 24): `výkresy dílů plán` – seznam zpracovaných a vynechaných PŘED založením */ onPartDrawingsPlan?: () => Promise<string> }) {
   const [plan, setPlan] = useState<string | null>(null);
-  const total = rows.reduce((s, r) => s + (r.massKg ?? 0) * r.qty, 0);
+  const sum = bomMass(rows);
   const sections = kindsIn(rows).length > 1 && !rows.some((r) => (r.level ?? 0) > 0);
   let cur: string | undefined;
   return (
     <div>
       {notes.length > 0 && (
-        <div data-bom-notes={notes.length} className="mb-2 space-y-1 rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">
+        <div data-bom-notes={notes.length} data-vystraha="pozor" className="mb-2 space-y-1 rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">
           {notes.map((n, i) => (
             <p key={i} data-bom-note={n.stale ? "stale" : "missing"}>
-              ⚠ {n.text}
+              ⚠ {guiAdvice(n.text)}
             </p>
           ))}
           {onRefresh && notes.some((n) => n.stale) && (
@@ -1104,7 +1151,9 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="text-[12px] text-[#5b6776]">
-          {tr("Celkem")}{" "}{rows.reduce((s, r) => s + r.qty, 0)} {tr("ks ·")}{" "}{fmtNum(total, 2)} kg
+          {tr("Celkem")}{" "}{rows.reduce((s, r) => s + r.qty, 0)} {tr("ks ·")}{" "}{sum.unknown ? "≥ " : ""}{fmtNum(sum.kg, 2)} kg
+          {sum.unknown > 0 && <span data-bom-mass-unknown={sum.unknown} className="ml-1 text-[#9a5b00]">{tr("– neúplná: {0} ks bez známé hmotnosti", sum.unknown)}</span>}
+          {assumed.length > 0 && <span data-bom-mass-assumed={assumed.length} className="ml-1 text-[#9a5b00]" title={assumed.join(", ")}>{tr("– z předpokladů: hustota {0} dílů je jen předpokládaná", assumed.length)}</span>}
         </span>
         <span className="flex-1" />
         <button type="button" onClick={onCsv} className="rounded border border-[#cfd6de] px-3 py-1.5 text-[12px] hover:bg-[#f3f6f9]">

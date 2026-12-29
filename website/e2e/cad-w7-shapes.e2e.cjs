@@ -1,7 +1,7 @@
 // E2E 7. vlna – tvary: zaoblení se setbackem, eliptické / kuželosečkové zaoblení, úkos s dělicí křivkou a stupňovitý úkos.
-// Ručně (pás karet → formulář → OK) i textem (window.mncad.run: CS / EN / DE, obecný příkaz „prvek“, stav).
+// Ručně (pás karet → formulář → OK) i textem (window.mcad.run: CS / EN / DE, obecný příkaz „prvek“, stav).
 // Spuštění (server na E2E_BASE, výchozí :3333): node e2e/cad-w7-shapes.e2e.cjs <složka pro snímky>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w7-shapes').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -25,10 +25,10 @@ const CONIC_VOL = 48 - (4 * 2 * (1 - Math.PI / 4) * 60) / 1000; // jedna horní 
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const status = () => p.evaluate(() => window.mncad.status());
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 });
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const status = () => p.evaluate(() => window.mcad.status());
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 });
   const vol = async () => { const m = (await status()).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
   const last = async () => (await doc()).features.slice(-1)[0];
   const okBtn = () => p.getByRole('button', { name: 'OK', exact: true }).click();
@@ -140,9 +140,9 @@ const CONIC_VOL = 48 - (4 * 2 * (1 - Math.PI / 4) * 60) / 1000; // jedna horní 
   ok(/kolmá na směr tahu/.test(await featLine('Úkos 1')), 'šikmá rovina skici dělicí křivky → ✗ s vysvětlením');
 
   // nápověda příkazů
-  const cmds = await p.evaluate(() => JSON.stringify(window.mncad.commands()));
-  ok(/setback S/.test(cmds) && /eliptické D1 D2/.test(cmds) && /dělicí/.test(cmds), 'window.mncad.commands() obsahuje nové příkazy');
-  const guide = await p.evaluate(() => window.mncad.guide());
+  const cmds = await p.evaluate(() => JSON.stringify(window.mcad.commands()));
+  ok(/setback S/.test(cmds) && /eliptické D1 D2/.test(cmds) && /dělicí/.test(cmds), 'window.mcad.commands() obsahuje nové příkazy');
+  const guide = await p.evaluate(() => window.mcad.guide());
   ok(/Zaoblení se setbackem, eliptické zaoblení a úkos s dělicí křivkou/.test(guide), 'návod pro AI obsahuje sekci tvarů');
 
   ok(errs.length === 0, 'žádné chyby stránky' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

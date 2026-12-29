@@ -4,7 +4,7 @@
  * dokumentu). Čísla jsou s tečkou a bez seskupení (`toFixed`, nezávislé na `Intl` a jazyku), data ISO, názvy v uvozovkách.
  *
  * ```
- * MNCAD/1 <OK|FAIL|STOP> lines=<n> ops=<n> err=<n> warn=<n> note=<n> t=<s>
+ * MCAD/1 <OK|FAIL|STOP> lines=<n> ops=<n> err=<n> warn=<n> note=<n> t=<s>
  * ✗ <loc>[ ×<k>] <kód>[ <text>]                         (bez dokumentu; ⚠, ℹ stejně; ℹ jen s volbou notes)
  * ✗ <loc>[ ×<k>] <kód> "<dokument>"[: <text>]           (s dokumentem – přesný název je i v JSON `doc`)
  * = <loc> <druh> ["<dokument>" ]<klíč=hodnota …>          (víceřádkový výpis: další řádky odsazené 2 mezerami)
@@ -21,7 +21,7 @@
  * a řídicí znaky jsou v textech a názvech nahrazené mezerou – každý řádek projde právě jedním regexem `GRAMMAR`.
  *
  * Priorita zařazení do rozpočtu: hlavička + Σ + řádek O (odkaz; delší než 200 znaků zkrácený na začátek adresy a délku)
- * vždy > ✗ > ⚠ > F a celý dlouhý řádek O > D hlavního dokumentu > jednořádkové `=` > D dokumentů s ✗/⚠ > víceřádkové
+ * vždy > ✗ > ⚠ > F a celý dlouhý řádek O > D hlavního dokumentu > souhrn pohybové studie > jednořádkové `=` > D dokumentů s ✗/⚠ > víceřádkové
  * výpisy > ℹ převzetí záložky (`doc.reused`, `doc.name-taken` – i bez `notes`, víc dokumentů jedním řádkem `×N` –
  * `mergeTakeovers`) > ostatní ℹ (jen `notes`). Pořadí tisku:
  * hlavička, ✗, ⚠, ℹ, =, D, F, O, značka přebytku,
@@ -35,6 +35,7 @@
  * Slučují se jen opravdu stejné hlášky (úroveň, kód, dokument, text a data; s řádkem / bez řádku zvlášť), takže se nic
  * neztratí: dvě různé kolize, dva různé neznámé příkazy nebo `L-` a `L5` zůstanou samostatnými řádky.
  */
+import { kernelFailMark, kernelFailsSince, swallowed } from "../w28hlaseni/kernel-fails";
 import type { StrictState } from "./strict";
 import type { CadLang } from "../i18n";
 import { CODE_RE, codeArgs, codeDef, codeEntry, fallbackCode, type Code, type CodeEntryInit } from "./codes";
@@ -44,8 +45,9 @@ import type { RunStamp } from "./run-queue";
 import { withEntryIds } from "./entry-ids";
 import { groupAssumed } from "../w25hlaseni19/group-assumed";
 import { shortWithHeader } from "../w25cli16/header-budget";
+import { noteBug } from "../w28hlaseni/quiet";
 
-export const PROTOCOL_HEAD = "MNCAD/1";
+export const PROTOCOL_HEAD = "MCAD/1";
 export const OVERFLOW_FILE = "protocol-full.txt";
 /** výchozí tvrdý rozpočet stručného protokolu (bajty UTF-8 včetně konců řádků) */
 export const DEFAULT_BUDGET = 2048;
@@ -56,7 +58,7 @@ export const LOC_LIST_MAX = 6;
 
 /** Regulární výrazy gramatiky (kap. 4.2) – každý řádek stručného protokolu projde právě jedním z nich. */
 export const GRAMMAR = {
-  header: /^MNCAD\/1 (OK|FAIL|STOP) lines=\d+ ops=\d+ err=\d+ warn=\d+ note=\d+ t=\d+(\.\d+)?$/,
+  header: /^MCAD\/1 (OK|FAIL|STOP) lines=\d+ ops=\d+ err=\d+ warn=\d+ note=\d+ t=\d+(\.\d+)?$/,
   msg: /^(✗|⚠|ℹ) (L-|L\d+-L\d+|L\d+(?:,L\d+)*)(?: ×(\d+))? ([a-z0-9]+(?:[.-][a-z0-9]+)*)(?: (.*))?$/,
   measure: /^= (L-|L\d+) ([a-z0-9]+(?:[.-][a-z0-9]+)*) (.*)$/,
   cont: /^ {2}\S/,
@@ -182,7 +184,8 @@ function dataKey(d: unknown): string | null {
   try {
     const s = JSON.stringify(d);
     return s === undefined ? null : `j${s}`;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "protocol.dataKey");
     return null;
   }
 }
@@ -245,6 +248,7 @@ const SIMILAR: Readonly<Record<string, { label: string; numbers: boolean }>> = {
   "thread.tip-tangent": { label: "{0} prvků: {1} – „{2}“", numbers: false },
   "thread.no-reach": { label: "{0} prvků: {1} – „{2}“", numbers: false },
   "thread.wrong-side": { label: "{0} prvků: {1} – „{2}“", numbers: false },
+  "hole.start-inside": { label: "{0} prvků: {1} – „{2}“", numbers: false },
   "thread.pitch-nonstandard": { label: "{0} prvků: {1} – „{2}“", numbers: false },
   "feature.failed": { label: "{0} prvků: {1} – „{2}“", numbers: false },
   "drawing.warning": { label: "{0} listů: {1} – „{2}“", numbers: true },
@@ -401,11 +405,15 @@ export function docKv(d: DocSummary): string {
   const kv: string[] = [];
   if (d.kind === "assembly") {
     if (d.components !== undefined) kv.push(`comp=${d.components}`);
+    if (d.subs) kv.push(`subs=${d.subs}`);
     if (d.parts !== undefined) kv.push(`parts=${d.parts}`);
+    if (d.occurrences !== undefined) kv.push(`occ=${d.occurrences}`);
     if (d.mates) kv.push(`mates=${matesStr(d.mates)}`);
     kv.push(`V.sum=${volCm3(d.volume_mm3)}`);
     if (d.volume_union_mm3 !== undefined) kv.push(`V.union=${volCm3(d.volume_union_mm3)}`);
     if (d.mass_kg !== undefined) kv.push(`m=${fmtNum(d.mass_kg, 2)}kg`);
+    if (d.mass_unknown) kv.push(`m.unknown=${d.mass_unknown}`);
+    if (d.mass_assumed) kv.push(`m.assumed=${d.mass_assumed}`);
     if (d.bbox) kv.push(`bbox=${bboxSize(d.bbox)}`);
     // pružina se ztracenou dosedací plochou (vlna 22, bod 20): délka a síla nezkontrolovány – jen nenulové; PŘED `clash=`, ať je pořadí
     // polí stejné v řádku D i ve výpisu `= … status` (ten připojuje `clash=-` za souhrn dokumentu – kolo 6)
@@ -415,6 +423,7 @@ export function docKv(d: DocSummary): string {
     if (d.features) kv.push(`feat=${d.features.ok}/${d.features.warn}/${d.features.error}`);
     kv.push(`V=${volCm3(d.volume_mm3)}`);
     if (d.mass_kg !== undefined) kv.push(`m=${fmtNum(d.mass_kg, 3)}kg`);
+    else if (d.mass_unknown) kv.push("m=?");
     else if (d.solids === 0) kv.push("m=-"); // bez tělesa hmotnost není (22c)
     kv.push(`bbox=${bboxSize(d.bbox)}`);
   } else if (d.features) kv.push(`feat=${d.features.ok}/${d.features.warn}/${d.features.error}`);
@@ -489,7 +498,7 @@ const nat = (v: number) => (Number.isFinite(v) && v > 0 ? Math.trunc(v) : 0);
 /** sekundy pro `t=` (NaN / nekonečno / záporné → 0, aby hlavička vždy prošla gramatikou) */
 const secs = (ms: number) => fmtNum(Number.isFinite(ms) && ms > 0 ? ms / 1000 : 0, 1);
 
-/** hlavička `MNCAD/1 …` */
+/** hlavička `MCAD/1 …` */
 export function headerLine(r: RunReport): string {
   const c = r.counts;
   return `${PROTOCOL_HEAD} ${runStatus(r)} lines=${nat(c.lines)} ops=${nat(c.ops)} err=${nat(c.errors)} warn=${nat(c.warnings)} note=${nat(c.notes)} t=${secs(r.ms)}`;
@@ -541,7 +550,7 @@ export type ShortOptions = { budget?: number; notes?: boolean };
 export type ShortProtocol = { text: string; bytes: number; budget: number; overflow?: Overflow };
 
 /** priorita zařazení (menší = dřív); `shownNote` = ℹ s `short` v registru kódů (převzetí záložky) – i bez volby `notes` */
-const PRIO = { error: 0, warn: 1, out: 2, mainDoc: 3, req: 4, doc: 5, listing: 6, shownNote: 7, note: 8 } as const;
+const PRIO = { error: 0, warn: 1, out: 2, mainDoc: 3, motion: 3.5, req: 4, doc: 5, listing: 6, shownNote: 7, note: 8 } as const;
 /** skupina tisku (pořadí řádků) */
 const GROUP = { error: 0, warn: 1, note: 2, measure: 3, doc: 4, file: 5, link: 6 } as const;
 /**
@@ -586,6 +595,7 @@ function candidates(r: RunReport, notes: boolean): Item[] {
   const entries = notes ? merged : mergeTakeovers(merged); // převzetí záložek jedním řádkem (s `notes` každá hláška zvlášť)
   const seq = new Map(entries.map((e, i) => [e, i]));
   const sorted = [...entries].sort((a, b) => lineKey(a) - lineKey(b) || seq.get(a)! - seq.get(b)!);
+  const motionLast = new Set([...new Map(sorted.filter((e) => e.level === "measure" && / motion steps=/.test(measureText(e))).map((e) => [e.doc ?? "", e])).values()]);
   sorted.forEach((e, i) => {
     if (e.level === "error") add(PRIO.error, GROUP.error, i, msgLine(e, false));
     else if (e.level === "warn") add(PRIO.warn, GROUP.warn, i, msgLine(e, false));
@@ -599,7 +609,8 @@ function candidates(r: RunReport, notes: boolean): Item[] {
       const nl = t.indexOf("\n");
       // nápověda: strojový řádek `= L<n> help hits=… q="…"` vždy, řádky výsledků jen když se vejdou (víc hledání v běhu)
       if (nl > 0 && e.code === "help") add(PRIO.listing, GROUP.measure, i + 0.5, t.slice(nl + 1)).after = add(PRIO.req, GROUP.measure, i, t.slice(0, nl));
-      else add(nl > 0 ? PRIO.listing : PRIO.req, GROUP.measure, i, t);
+      // AU26-05: souhrn pohybové studie (poslední studie dokumentu) přednost před ostatními výpisy – výsledek vyžádaného výpočtu
+      else add(nl > 0 ? PRIO.listing : motionLast.has(e) ? PRIO.motion : PRIO.req, GROUP.measure, i, t);
     }
   });
   // D: hlavní dokument vždy, ostatní jen s ✗/⚠ (z výsledků stavby nebo ze záznamů s tímto dokumentem)
@@ -733,7 +744,7 @@ export function formatFull(r: RunReport): string {
 
 /**
  * Protokol konzole prohlížeče (kap. 4.1 „v konzoli prohlížeče plný – dnešní text“): text, který vrací `runAgentText` /
- * `window.mncad.run` – řádky operací podle řádků skriptu, výsledky prvků po stavbě a stav dokumentu (`report.console`
+ * `window.mcad.run` – řádky operací podle řádků skriptu, výsledky prvků po stavbě a stav dokumentu (`report.console`
  * z `runScript`). Report bez textu konzole (CLI, HTTP) → plný protokol `formatFull`.
  */
 export const formatConsole = (r: RunReport): string => r.console ?? formatFull(r);
@@ -742,11 +753,12 @@ export type FinalizeOptions = ShortOptions & { full?: boolean };
 
 /** Report s vyplněným stručným protokolem (`protocol`, `overflow`), sloučenými záznamy a na vyžádání plným protokolem. */
 export function finalizeReport(r: RunReport, o: FinalizeOptions = {}): RunReport {
-  const { console: _console, ...rest } = r; // text konzole prohlížeče se do JSON / HTTP nepřenáší
+  const { console: _console, kernelFails: _fails, ...rest } = r; // text konzole prohlížeče a podklad hlášení se do JSON / HTTP nepřenáší
   void _console;
+  void _fails;
   const merged: RunReport = { ...rest, entries: withEntryIds(mergeEntries(r.entries)) }; // stabilní id záznamů (vlna 22, bod 15)
   // hlavička stavu J / P / ? (vlna 25) se počítá do téhož tvrdého rozpočtu: stručný protokol dostane rozpočet bez ní
-  // (nejméně 512 B), takže stručný protokol i s hlavičkou zůstane ≤ budget (CLI, serve, window.mncad, konzole – jedno místo)
+  // (nejméně 512 B), takže stručný protokol i s hlavičkou zůstane ≤ budget (CLI, serve, window.mcad, konzole – jedno místo)
   // kolo 16 (CLI16-07): řádků rady jen tolik, aby stručný protokol nesl všechna ✗ (a ⚠) – w25cli16/header-budget.ts
   const hs = r.agent ? shortWithHeader(merged, r.agent, askedBudget(o.budget), (b) => shortProtocol(merged, { ...o, budget: b })) : null;
   const s = hs ? (hs.s as ShortProtocol) : shortProtocol(merged, o);
@@ -768,6 +780,7 @@ export const toJson = (r: RunReport, o: FinalizeOptions = {}): string => JSON.st
  * se sloučenými záznamy a počty (počty počítají výskyty před sloučením).
  */
 export class ReportBuilder {
+  private readonly failMark = kernelFailMark();
   private readonly list: Entry[] = [];
   private readonly times: OpTiming[] = [];
   private ops = 0;
@@ -858,6 +871,8 @@ export class ReportBuilder {
       protocol: "",
     };
     if (this.stoppedAt) r.stopped = this.stoppedAt;
+    const lost = swallowed(kernelFailsSince(this.failMark), this.list.filter((e) => e.level === "error" || e.level === "warn").map((e) => e.text));
+    if (lost.length) r.kernelFails = lost;
     if (this.run) r.run = { ...this.run };
     const share = o.share ?? this.sharedLink;
     if (share) r.share = share;

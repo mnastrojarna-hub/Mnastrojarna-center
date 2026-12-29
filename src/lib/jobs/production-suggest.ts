@@ -887,7 +887,7 @@ export function familyScopeOf(kind: OperationKind, items: SuggestItem[]): string
 }
 
 function shortName(name: string): string {
-  // „E2E-14 Frézy Novák s.r.o." → „Frézy Novák" (bez právní formy) — jen do souhrnu postupu
+  // „E2E-14 Frézy Fikták s.r.o." → „Frézy Fikták" (bez právní formy) — jen do souhrnu postupu
   return name.replace(/,?\s*(s\.\s?r\.\s?o\.|a\.\s?s\.|spol\.\s?s\s?r\.\s?o\.|k\.\s?s\.|v\.\s?o\.\s?s\.|gmbh|sp\.\s?z\s?o\.\s?o\.)\s*$/i, "").trim() || name;
 }
 

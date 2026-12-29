@@ -14,7 +14,8 @@ import type { FileSource } from "../host";
 import { flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
 import { drawExtras } from "../asm-status";
-import { asmHooks, coded, say, type OpHandler } from "./util";
+import { asmHooks, coded, say, sayCoded, type OpHandler } from "./util";
+import { noteBug } from "../../w28hlaseni/quiet";
 
 
 /** soubor vstupů hostitele podle názvu (přesně, bez přípony, začátkem názvu – jako logo razítka), jen jednoznačná shoda */
@@ -24,7 +25,8 @@ export async function inputFile(inputs: FileSource, name: string): Promise<{ nam
   try {
     const f = await inputs.read(hit[0]);
     return { name: f.name, bytes: f.data };
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "reference.inputFile");
     return null;
   }
 }
@@ -42,7 +44,7 @@ export const referenceOp: OpHandler<"reference"> = async (op, ctx) => {
   if (cmd.kind === "load" && !cmd.data) {
     const { refInputIssue, pdfAppOnlyArg, unsupportedArgs } = await import("../../w25vstup19/reference-input");
     const issue = refInputIssue(cmd.name, files.get(cmd.name) ?? null, host.inputs.list(), !!host.pdfjs);
-    if (issue?.kind === "missing") return void coded(ctx, "file.missing", { args: [issue.name, issue.available] });
+    if (issue?.kind === "missing") return void coded(ctx, "file.missing", { args: [issue.name, issue.available + (host.inputs.missingAdvice?.() ?? "")] });
     if (issue?.kind === "unsupported") return void coded(ctx, "reference.unsupported", { args: unsupportedArgs(issue) });
     if (issue?.kind === "app-only") return void coded(ctx, "host.app-only", { args: [pdfAppOnlyArg(issue.name)] });
   }
@@ -75,7 +77,10 @@ export const referenceOp: OpHandler<"reference"> = async (op, ctx) => {
     r.doc = res.doc;
     r.changed = true;
   }
-  say(ctx, ...res.log);
+  // rozpor uvnitř předlohy (text kóty ≠ geometrie …) je vlastnost výkresu zákazníka: ⚠ reference.source-conflict, ne ✗ msg.error
+  const src = cmd.kind === "load" || cmd.kind === "status" || cmd.kind === "extract" ? (await import("../../reference/text")).refSourceLineCodes(cmd.kind, res.log) : {};
+  if (Object.keys(src).length) sayCoded(ctx, undefined, res.log, src);
+  else say(ctx, ...res.log);
   // protokol s NESHODA / CHYBÍ: ⚠ v protokolu běhu (výstup je „pracovní – neověřeno“; export listu agenta odmítne brána)
   if (res.warn) coded(ctx, "reference.unverified", { args: [res.warn] });
   st?.report();

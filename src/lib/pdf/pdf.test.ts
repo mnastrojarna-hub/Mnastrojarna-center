@@ -225,7 +225,7 @@ function fixtureJob(): JobDetail {
     title: "Upínací desky VK-2291",
     stage: "ve_vyrobe" as JobDetail["stage"],
     priority: "normal" as JobDetail["priority"],
-    customer: { id: "c1", name: "Strojmetal Čelákovice a.s.", customerNumber: "ZAK-0042", ico: "45274649" },
+    customer: { id: "c1", name: "Fiktometal Čelákovice a.s.", customerNumber: "ZAK-0042", ico: "99100649" },
     customerOrderNumber: "PO-4471/26",
     customerInquiryNumber: "RFQ-2026-0912",
     drawingNumbers: ["VK-2291"],
@@ -264,7 +264,7 @@ function fixtureJob(): JobDetail {
     invoiceNumber: null,
     deliveryNoteNumber: "DL-2026-0211",
     customerContact: "Ing. Petra Svobodová",
-    customerContactEmail: "svobodova@strojmetal.cz",
+    customerContactEmail: "svobodova@fiktometal.test",
     customerContactPhone: null,
     customerContactId: null,
     pricedBy: person("u2", "Jan Dvořák"),
@@ -280,16 +280,16 @@ function fixtureJob(): JobDetail {
     margin: null,
     customerDetail: {
       id: "c1",
-      name: "Strojmetal Čelákovice a.s.",
+      name: "Fiktometal Čelákovice a.s.",
       customerNumber: "ZAK-0042",
       supplierNumberAtCustomer: "D-10577",
-      ico: "45274649",
-      dic: "CZ45274649",
+      ico: "99100649",
+      dic: "CZ99100649",
       street: "Průmyslová 124",
       city: "Čelákovice",
       zip: "250 88",
       country: "CZ",
-      email: "nakup@strojmetal.cz",
+      email: "nakup@fiktometal.test",
       phone: null,
       contactPerson: "Ing. Petra Svobodová",
       deliveryAddress: null,
@@ -445,10 +445,10 @@ describe("neschválená nabídka (#25)", () => {
     save("zakazka-nabidka-neschvalena.pdf", buf);
 
     // schválená nabídka ne-admina: bez vodoznaku, „Schválil“ s datem
-    const approvedQ = pendingQuote({ state: "schvalena", approvedBy: person("u1", "Jan Semorád"), approvedAt: "2026-10-23T07:30:00Z" });
+    const approvedQ = pendingQuote({ state: "schvalena", approvedBy: person("u1", "Jan Příkladný"), approvedAt: "2026-10-23T07:30:00Z" });
     const approved = await buildQuoteDoc({ ...job, quotes: [approvedQ] }, approvedQ);
     expect(approved.watermark).toBeUndefined();
-    expect(approved.approvedBy).toBe("Jan Semorád");
+    expect(approved.approvedBy).toBe("Jan Příkladný");
     expect(approved.approvedAt).toBe("2026-10-23");
     const at = treeText(QuoteDocument({ data: approved }));
     expect(at).not.toContain("NESCHVÁLENO — NEODESÍLAT");
@@ -478,7 +478,7 @@ describe("neschválená nabídka (#25)", () => {
     const items = pickPricedItems(job);
     expect(items.some((i) => i.unitPrice === 1180)).toBe(false);
     // schválená ano
-    const ok = { ...job, quotes: [pendingQuote({ state: "schvalena", approvedBy: person("u1", "Jan Semorád") })] };
+    const ok = { ...job, quotes: [pendingQuote({ state: "schvalena", approvedBy: person("u1", "Jan Příkladný") })] };
     expect(pickPricedItems(ok)[0]).toMatchObject({ unitPrice: 1180 });
   });
 });

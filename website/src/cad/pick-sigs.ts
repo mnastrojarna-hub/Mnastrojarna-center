@@ -17,6 +17,7 @@ import { edgeSig, faceSig, findSig, sigMatch, tolOf } from "./ref-resolve";
 import { pickFieldsOf, pickIndices, pickSigs, rekey, getPath, withPath, type PickField, type PickKind, type SigMap } from "./pick-fields";
 import type { Sig } from "./refs";
 import type { Feature } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type OcBox = { IsVoid(): boolean; CornerMin(): OcPnt; CornerMax(): OcPnt; delete(): void };
@@ -77,7 +78,8 @@ export class SigTable {
     if (this.kind === "edge") {
       try {
         return ((this.list![i] as r.Edge).geomType as string) === sig.t;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "pick-sigs.maybe");
         return true;
       }
     }
@@ -97,7 +99,8 @@ export class SigTable {
       b.delete();
       const d = Math.hypot(...[0, 1, 2].map((k) => Math.max(lo[k] - sig.c[k], 0, sig.c[k] - hi[k])));
       return d <= far;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "pick-sigs.maybe.2");
       return true; // nelze rozhodnout levně – změřit
     } finally {
       box?.delete();

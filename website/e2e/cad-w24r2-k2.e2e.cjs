@@ -10,7 +10,7 @@
 //  QA3-B10/B19 odkaz vybraný v živém náhledu: plocha horního čela s kapsou dostane otisk původního čela (plocha 4000 mm²),
 //           dno kapsy (vzniká až prvkem) se odmítne s vysvětlením.
 // Spuštění: E2E_BASE=http://localhost:3713 node e2e/cad-w24r2-k2.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -29,12 +29,12 @@ const docOf = (features) => ({ app: 'mnastrojarna-cad', version: 2, name: 'K2 te
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   const cont = p.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 6000 }).catch(() => false)) await cont.click();
-  await p.waitForFunction(() => !!window.mncad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+  await p.waitForFunction(() => !!window.mcad && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   await p.waitForTimeout(1000);
   if (await cont.isVisible().catch(() => false)) await cont.click();
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 }).catch(() => {});
-  const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 }).catch(() => {});
+  const getDoc = () => p.evaluate(() => window.mcad.getDocument());
   const load = async (features) => { await p.keyboard.press('Escape').catch(() => {}); const log = await run(JSON.stringify(docOf(features))); await p.waitForTimeout(1500); await idle(); const n = (await getDoc()).features.length; if (n !== features.length) console.log('load?', n, String(log).slice(0, 200)); };
   const body = () => p.locator('body').innerText();
   const tree = (name) => p.locator('aside').first().getByText(name, { exact: true }).first();
@@ -127,21 +127,21 @@ const docOf = (features) => ({ app: 'mnastrojarna-cad', version: 2, name: 'K2 te
     { id: 'k', name: 'Kapsa', type: 'cylinder', radius: 8, height: 5, position: [40, 25, 5], axis: 'Z', mode: 'cut' },
   ]);
   await tree('Kapsa').click(); await p.waitForTimeout(1500); await idle();
-  await p.evaluate(() => window.mncad.hints(true)); await p.waitForTimeout(600);
-  const hs = (await p.evaluate(() => window.mncad.hints())).filter((h) => h.kind === 'face');
+  await p.evaluate(() => window.mcad.hints(true)); await p.waitForTimeout(600);
+  const hs = (await p.evaluate(() => window.mcad.hints())).filter((h) => h.kind === 'face');
   let topSig = null; let rejected = false;
   for (const h of hs) {
     const before = JSON.stringify((await getDoc()).features.find((f) => f.id === 'k').positionRef ?? null);
     await p.getByRole('button', { name: /^Vyberte (bod|vrchol)|^Plocha|^Vrchol|^Hrana|^F\d/ }).first().click().catch(() => {});
     await p.waitForTimeout(250);
-    await p.evaluate((id) => window.mncad.clickHint(id), h.id); await p.waitForTimeout(900);
+    await p.evaluate((id) => window.mcad.clickHint(id), h.id); await p.waitForTimeout(900);
     const ref = (await getDoc()).features.find((f) => f.id === 'k').positionRef;
     if (/vznikla až upravovaným prvkem/.test(await body())) rejected = rejected || JSON.stringify(ref ?? null) === before;
     if (ref && ref.kind === 'face' && ref.sig && Math.abs(ref.sig.c[2] - 10) < 1e-6) topSig = ref.sig;
     await p.keyboard.press('Escape').catch(() => {}); await p.waitForTimeout(150);
     if (!(await formOpen())) { await tree('Kapsa').click(); await p.waitForTimeout(1200); await idle(); }
   }
-  await p.evaluate(() => window.mncad.hints(false));
+  await p.evaluate(() => window.mcad.hints(false));
   ok(!!topSig && Math.abs(topSig.s - 4000) < 0.5, `B19: horní čelo vybrané v náhledu s kapsou nese otisk původního čela (plocha ${topSig && topSig.s.toFixed(2)} mm², čekáno 4000)`);
   ok(rejected, 'B10/B19: plocha, která vzniká až upravovaným prvkem (kapsa), se odmítne s vysvětlením a odkaz se nezmění');
 

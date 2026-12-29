@@ -8,6 +8,7 @@
  * Zdrojem je nástrojové těleso dřívějšího prvku (`ctx.tools`), lze jich opakovat více naráz (`featureIds`).
  * Referenční bod zdroje (po křivce / podle skici / výplň) = střed obalového kvádru nástroje.
  */
+import { overlapShare, patternOverlapNote } from "../w26m1/pole-prekryv";
 import { cutAll, fuseAll } from "../fastbool";
 import { tr } from "../i18n";
 import * as r from "replicad";
@@ -20,7 +21,10 @@ import type { BoolMode, Feature, SketchPlane, Vec2, Vec3 } from "../types";
 import { registerFeatureBuilder, type FeatCtx } from "./registry";
 import { joinCopies, JOIN_VERIFY_FACES } from "./loft-join";
 import { countSub } from "../check";
+import { noteFeatureInfo, noteFeatureWarning } from "../feature-notes";
 import { registerPatternTool } from "./pattern-tool";
+import { WHOLE_BODY } from "../pattern-sources";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type PatternF = Extract<Feature, { type: "pattern" }>;
@@ -54,6 +58,7 @@ export function sourceTools(f: PatternF, ctx: FeatCtx): Tool[] {
   const ids = [...new Set((f.featureIds?.length ? f.featureIds : [f.featureId]).filter(Boolean))];
   if (!ids.length) throw new Error(tr(ERR_SOURCE));
   return ids.map((id) => {
+    if (id === WHOLE_BODY) return { tool: ctx.body!.clone() as Shape, mode: "add" as BoolMode }; // celé těleso (TV27-05)
     const t = ctx.tools.get(id);
     if (t) return t;
     const src = ctx.doc.features.find((x) => x.id === id);
@@ -393,12 +398,33 @@ export function patternInstances(f: PatternF, ctx: FeatCtx, tools: Tool[]): Inst
   }
 }
 
+const SPOTS_MAX = 60;
+/** středy všech kusů i s vynechanými (TV27-05): značky v modelu – klik kus vynechá nebo vrátí (components/cad/w27tvary) */
+function noteSpots(f: PatternF, ctx: FeatCtx, tools: Tool[], inst: Inst[]) {
+  try {
+    const all = f.skip?.length ? patternInstances({ ...f, skip: [] }, ctx, tools) : inst;
+    if (!all.length || all.length > SPOTS_MAX) return;
+    const c = bboxCenter(tools.map((t) => t.tool));
+    const spots = [{ i: 0, p: c }, ...all.map(({ i, xf }) => ({ i, p: (xf(r.makeVertex(c) as unknown as Shape) as unknown as r.Vertex).asTuple() as Vec3 }))];
+    noteFeatureInfo("", { spots });
+  } catch (bug0) {
+    noteBug(bug0, "pattern.noteSpots");
+    /* značky jsou jen pomůcka – pole se postaví i bez nich */
+  }
+}
+
 registerFeatureBuilder("pattern", (f, ctx) => {
   if (!ctx.body) throw new Error(tr("Není těleso."));
   const tools = sourceTools(f, ctx);
   const inst = patternInstances(f, ctx, tools);
+  noteSpots(f, ctx, tools, inst);
   if (!inst.length) return null;
   const out = applyInstances(ctx.body, tools, inst, !!f.geometryOnly);
+  if (f.kind === "circular" && !f.geometryOnly && tools.length) {
+    // vlna 26 (A15): 16 děr Ø10 na Ø30 se překrývá – dřív ✓ bez slova (w26m1/pole-prekryv.ts)
+    const note = patternOverlapNote(overlapShare(tools[0].tool, inst[0].xf), inst.length + 1, tools[0].mode === "cut" ? countSub(out, "SOLID") - countSub(ctx.body, "SOLID") : 0, countSub(out, "SOLID"));
+    if (note) noteFeatureWarning(note);
+  }
   registerPatternTool(f.id, ctx, tools, inst.map((x) => x.xf)); // MAT-O1: pole z pole (feat/pattern-tool.ts)
   return out;
 });

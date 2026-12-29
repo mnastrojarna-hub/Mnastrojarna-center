@@ -12,7 +12,7 @@ const gradeParam = (opts: string[], def: string): ParamSchema => ({ key: "grade"
 
 const materialOf = (grade: string) => (/A2|A4|nerez/i.test(grade) ? "nerez" : "ocel");
 const socket = (s: number, t: number, zTop: number): Feature[] => hexPrism(tr("Vnitřní šestihran"), s, t, zTop - t, "cut");
-const cosmeticThread = (size: string, from: number, len: number): Feature => ({ id: uid(), name: `Závit ${size}`, type: "thread", designation: size, position: [0, 0, from], axis: "Z", length: len, modeled: false });
+const cosmeticThread = (size: string, from: number, len: number, internal = false): Feature => ({ id: uid(), name: `Závit ${size}`, type: "thread", designation: size, position: [0, 0, from], axis: "Z", length: len, modeled: false, ...(internal ? { internal } : {}) });
 
 /**
  * Dřík šroubu se sraženým koncem, přidaný až PO sražení hlavy (rozhodnutí 15.9): sražení „všech hran“ by jinak srazilo
@@ -216,7 +216,7 @@ const nut = (id: string, std: string, thin: boolean): Family => ({
       ...hexPrism("Matice", m.s, h, 0, "new"),
       cyl(tr("Závitová díra"), m.d - 1.0825 * m.p, h + 2, -1, "cut"),
       chamferAll(Math.min(0.5, m.p * 0.4)),
-      cosmeticThread(size, 0, h),
+      cosmeticThread(size, 0, h, true), // závit v díře: šroub v matici = závitový záběr, na výkresu závit v díře
     ], `${std} – ${size} – ${v.grade}`, "#3a3f45");
   },
 });

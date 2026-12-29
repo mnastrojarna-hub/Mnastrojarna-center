@@ -30,9 +30,9 @@ describe("sloučení zakázek — pomůcky", () => {
   it("dotaz hledání bez znaků, které rozbijí filtr PostgRESTu; klíč výkresu = drawing_norm", () => {
     expect(cleanMergeQuery("Z-2026-014, (x)*%")).toBe("Z-2026-014 x");
     expect(cleanMergeQuery(42)).toBe("");
-    expect(drawingKey("F00N 603.W84")).toBe("F00N603W84");
+    expect(drawingKey("X00N 900.W84")).toBe("X00N900W84");
     // vzor ILIKE najde i jinak zapsaný výkres; jen písmena a číslice (bezpečné do .or())
-    expect(drawingLikePattern("F00N 603 W84")).toBe("%F%0%0%N%6%0%3%W%8%4%");
+    expect(drawingLikePattern("X00N 900 W84")).toBe("%X%0%0%N%9%0%0%W%8%4%");
     expect(drawingLikePattern("ab,c)")).toBeNull();
     expect(drawingLikePattern("A-1")).toBeNull();
   });
@@ -56,7 +56,7 @@ describe("sloučení zakázek — pomůcky", () => {
     const p = mapMergePreview({
       ok: true, needsForce: false, canForce: true,
       target: { id: "t", number: "Z-1", stage: "objednavka" }, source: { id: "s", number: "Z-2", stage: "nabidka" },
-      stage: { from: "objednavka", to: "objednavka", source: "nabidka" }, acceptQuote: { id: "q", number: "136/026" },
+      stage: { from: "objednavka", to: "objednavka", source: "nabidka" }, acceptQuote: { id: "q", number: "836/026" },
       counts: { quotes: "1", files: 2 }, fields: [{ field: "note", label: "Poznámka", rule: "append", result: "a\n\nb" }],
       conflicts: [{ code: "PRODUCTION_BOTH", level: "warn", message: "x" }, { code: "X", level: "nonsense", message: "y" }],
     });

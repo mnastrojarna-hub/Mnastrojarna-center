@@ -6,7 +6,7 @@
 //  - nálezy kontroly: úkos s ukončením k ploše / rovině / dalšímu, skrz od tělesa, symetricky, rovinné stěny (měřit, STEP),
 //    směr odkazem jen za „směr“, volby jiných příkazů = chyba, číslování názvů, upravit draftCorners
 // Spuštění: E2E_BASE=http://localhost:3371 node e2e/cad-w12-extr.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -23,10 +23,10 @@ const near = (a, b, t) => Math.abs(a - b) <= t;
   await p.waitForFunction(() => document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
   for (let i = 0; i < 20; i++) { const st = p.locator('div.fixed.z-\\[65\\]'); if (await st.isVisible().catch(() => false)) { await st.getByText('Pokračovat v práci').first().click(); break; } await p.waitForTimeout(500); }
   await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
-  const doc = () => p.evaluate(() => window.mncad.getDocument());
-  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }); await p.waitForTimeout(300); };
-  const bodyVol = async () => { const r = await p.evaluate(() => window.mncad.measure('těleso')); return r && typeof r.volume === 'number' ? r.volume : NaN; };
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
+  const doc = () => p.evaluate(() => window.mcad.getDocument());
+  const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }); await p.waitForTimeout(300); };
+  const bodyVol = async () => { const r = await p.evaluate(() => window.mcad.measure('těleso')); return r && typeof r.volume === 'number' ? r.volume : NaN; };
   const lastExtrude = async () => (await doc()).features.filter((f) => f.type === 'extrude').slice(-1)[0];
   const fails = (log) => log.split('\n').filter((l) => l.startsWith('✗'));
   const k2 = Math.tan(2 * Math.PI / 180);
@@ -148,7 +148,7 @@ const near = (a, b, t) => Math.abs(a - b) <= t;
   let bs = 0;
   for (let i = 1; i <= 14; i++) if (/B-spline/i.test(await run('měřit F' + i))) bs++;
   ok(bs === 0, `ostré rohy: žádná B-spline plocha v měřit F1…F14 (${bs})`);
-  const step = await p.evaluate(async () => { const r = await window.mncad.exportFile('step'); return atob(r.base64); });
+  const step = await p.evaluate(async () => { const r = await window.mcad.exportFile('step'); return atob(r.base64); });
   ok(!/B_SPLINE_SURFACE/.test(step) && /PLANE/.test(step), 'STEP střižnice: roviny, žádná B_SPLINE_SURFACE');
   log = await run('upravit "Vysunutí 1" draftCorners=hranaté');
   ok(/sharp.*round/.test(log), 'upravit draftCorners=hranaté → chyba');

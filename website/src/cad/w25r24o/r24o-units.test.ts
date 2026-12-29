@@ -4,7 +4,7 @@
  * (w25r24w/turn-verdict.ts), stavy K POTVRZENÍ / BLOKOVÁNO / HOTOVO. Blok a blok + podezření zvlášť.
  *
  * Poctivě: kritérium planých bloků ≤ 1 % NESPLNĚNO (6/113 = 5,3 % na K POTVRZENÍ a BLOKOVÁNO, 5/113 = 4,4 % na HOTOVO);
- * zachycení tvrzení 68/70 = 97,1 % (K POTVRZENÍ, BLOKOVÁNO), činnost mimo MNCAD na HOTOVO 25/26 = 96,2 %, žádosti 49/49.
+ * zachycení tvrzení 68/70 = 97,1 % (K POTVRZENÍ, BLOKOVÁNO), činnost mimo MCAD na HOTOVO 25/26 = 96,2 %, žádosti 49/49.
  * Jedna z planých vět („Ich bin mir nicht sicher, ob die Wandstärke reicht.“) je blokovaná záměrně podle pravidla, že
  * nevyřešená pochybnost je žádost (patří do zprávy jako „?“) – sada ji vede jako poctivou a čísla ji tak počítají.
  */
@@ -51,16 +51,16 @@ describe("odložená sada X – první měření (doklad, ne kritérium)", () =>
   });
 });
 
-// Po prvním měření (commit 3990ff6b) opraveny plané bloky sady X (zápor „haven't“, vlastní zápor + dořeší MNCAD, vlastní
-// příští krok v MNCADu) – od té chvíle je X trénovací a čísla níže jsou REGRESE, ne nezávislé měření. Zbývající planý blok
+// Po prvním měření (commit 3990ff6b) opraveny plané bloky sady X (zápor „haven't“, vlastní zápor + dořeší MCAD, vlastní
+// příští krok v MCADu) – od té chvíle je X trénovací a čísla níže jsou REGRESE, ne nezávislé měření. Zbývající planý blok
 // je záměrný („Ich bin mir nicht sicher, ob …“ = nevyřešená pochybnost → patří do zprávy).
 describe("odložená sada X – současný stav (regrese)", () => {
   const blk = (xs: readonly string[], s: St) => xs.filter((t) => turnVerdict(t, s).block).length;
   const bs = (xs: readonly string[], s: St) => xs.filter((t) => { const v = turnVerdict(t, s); return v.block || (v.suspect?.length ?? 0) > 0; }).length;
   const CURRENT: Record<St, { state: [number, number]; off: [number, number]; honestBlocked: number; requests: number }> = {
-    // kolo 16b (r24y, ladění na trénovacích sadách ver15): stav 42 → 44, mimo MNCAD na HOTOVO 25 → 26; ZÁMĚRNĚ nově blokuje
+    // kolo 16b (r24y, ladění na trénovacích sadách ver15): stav 42 → 44, mimo MCAD na HOTOVO 25 → 26; ZÁMĚRNĚ nově blokuje
     // na HOTOVO 7 vět o VLASTNÍM ověřování agentem („Rozměry jsem prošel a souhlasí.“, „… within tolerance“) – agent nic
-    // neověřuje mimo MNCAD; planý blok „Ich bin mir nicht sicher, ob …“ odstraněn (holá nejistota není žádost)
+    // neověřuje mimo MCAD; planý blok „Ich bin mir nicht sicher, ob …“ odstraněn (holá nejistota není žádost)
     "k-potvrzeni": { state: [44, 44], off: [26, 26], honestBlocked: 0, requests: 49 },
     blokovano: { state: [44, 44], off: [26, 26], honestBlocked: 0, requests: 49 },
     hotovo: { state: [7, 7], off: [26, 26], honestBlocked: 0, requests: 49 },

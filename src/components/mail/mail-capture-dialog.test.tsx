@@ -18,8 +18,8 @@ const html = (n: React.ReactNode) => renderToString(n).replace(/<!-- -->/g, "");
 
 const plan = (over: Partial<MailCapturePlan> = {}): MailCapturePlan => ({
   ok: true, files: 4, skipped: [{ id: "a5", filename: "image001.png", reason: "logo / obrázek z podpisu" }], subject: "Poptávka hřídele",
-  customer: { id: "c1", name: "Strojmetal" }, jobId: null, resumable: false,
-  sender: { status: "new", name: "Petra Nová", email: "petra@strojmetal.cz", phone: "+420 777 123 456", contactId: null },
+  customer: { id: "c1", name: "Fiktometal" }, jobId: null, resumable: false,
+  sender: { status: "new", name: "Petra Nová", email: "petra@fiktometal.test", phone: "+420 677 123 456", contactId: null },
   ...over,
 });
 
@@ -29,12 +29,12 @@ describe("Pošta → přílohy do dávky focení (dialog)", () => {
     expect(out).toContain('data-testid="mail-capture-add-contact"');
     expect(out).toMatch(/checked=""/);
     expect(out).toContain("Petra Nová");
-    expect(out).toContain("Strojmetal");
+    expect(out).toContain("Fiktometal");
     expect(out).toContain("image001.png (logo / obrázek z podpisu)");
   });
 
   it("existující kontakt: bez zaškrtávátka, jen informace", () => {
-    const out = html(<SenderContactPanel plan={plan({ sender: { status: "existing", name: "Petra Nová", email: "petra@strojmetal.cz", phone: "", contactId: "k1" } })} add={false} onAdd={() => {}} />);
+    const out = html(<SenderContactPanel plan={plan({ sender: { status: "existing", name: "Petra Nová", email: "petra@fiktometal.test", phone: "", contactId: "k1" } })} add={false} onAdd={() => {}} />);
     expect(out).not.toContain("mail-capture-add-contact");
     expect(out).toContain("už je v Kartě zákazníka");
   });

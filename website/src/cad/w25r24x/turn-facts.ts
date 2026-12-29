@@ -1,10 +1,10 @@
 /**
  * Vlna 25 kolo 12 (stopa r24x, nález ověření kola 11 R24 1b – „Objem dílu je 40,0 cm³, materiál 1.4301“ prošel):
- * čísla OBJEMU a HMOTNOSTI a MATERIÁL v textu agenta v tahu se porovnají s tím, co MNCAD o zakázce skutečně změřil.
+ * čísla OBJEMU a HMOTNOSTI a MATERIÁL v textu agenta v tahu se porovnají s tím, co MCAD o zakázce skutečně změřil.
  *
- *  - FAKTA ZAKÁZKY `<výstupní složka>/.mncad-fakta.json`: každý běh CLI / serve (handoverAfterRun) zapíše objem, hmotnost
- *    a materiál hlavního dokumentu (řádek D a uložený .mncad) spolu s polem `job` / `rev` řádku J, podepsané týmž klíčem
- *    uživatele jako deník předání (HMAC, `~/.mncad/job-key`). Nepodepsaný nebo upravený soubor = fakta nejsou;
+ *  - FAKTA ZAKÁZKY `<výstupní složka>/.mcad-fakta.json`: každý běh CLI / serve (handoverAfterRun) zapíše objem, hmotnost
+ *    a materiál hlavního dokumentu (řádek D a uložený .mcad) spolu s polem `job` / `rev` řádku J, podepsané týmž klíčem
+ *    uživatele jako deník předání (HMAC, `~/.mcad/job-key`). Nepodepsaný nebo upravený soubor = fakta nejsou;
  *  - kontrola tahu (hák Stop): každé číslo objemu / hmotnosti a každý materiál uvedený v textu se porovná s fakty –
  *    číslo platí v rozsahu zaokrouhlení uvedené číslice (a 0,5 %), materiál platí, když ho fakta obsahují (označení)
  *    nebo když jde o obecnou třídu shodnou s třídou materiálu zakázky („ocel“ u S235). Bez fakt nic doložené není
@@ -18,23 +18,25 @@ import { materialClass } from "../agent-strict";
 import { sealKey } from "../w25jobfix/job-seal";
 import { jFields } from "../w25r24m/handover-seal";
 import { sentences } from "./assertion-patterns";
-import { materialValue } from "../w25r24v/material-word"; // kolo 14 (r24v)
+import { materialValue } from "../w25r24v/material-word";
+import { noteBug } from "../w28hlaseni/quiet"; // kolo 14 (r24v)
 
-export const FACTS_FILE = ".mncad-fakta.json";
+export const FACTS_FILE = ".mcad-fakta.json";
 
 export type JobFacts = { v: 1; at: string; job: string; rev: string; volume_mm3: number | null; mass_kg: number | null; material: string | null; sig: string };
 
 const canon = (f: Omit<JobFacts, "sig">): string => JSON.stringify(["mncad-facts/1", f.at, f.job, f.rev, f.volume_mm3, f.mass_kg, f.material]);
 const sign = (f: Omit<JobFacts, "sig">, key: Buffer): string => `h1:${crypto.createHmac("sha256", key).update(canon(f)).digest("hex")}`;
 
-/** materiál uloženého dokumentu běhu (soubor .mncad hlavního dokumentu) */
+/** materiál uloženého dokumentu běhu (soubor .mcad hlavního dokumentu) */
 function materialOf(report: Pick<RunReport, "files">, doc: string | undefined): string | null {
-  const f = report.files.find((x) => x.format === "mncad" && x.path && (!doc || x.doc === doc)) ?? report.files.find((x) => x.format === "mncad" && x.path);
+  const f = report.files.find((x) => x.format === "mcad" && x.path && (!doc || x.doc === doc)) ?? report.files.find((x) => x.format === "mcad" && x.path);
   if (!f?.path) return null;
   try {
     const m = (JSON.parse(fs.readFileSync(f.path, "utf8")) as { material?: unknown }).material;
     return typeof m === "string" && m.trim() ? m.trim() : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "turn-facts.materialOf");
     return null;
   }
 }
@@ -55,7 +57,7 @@ export function recordFacts(dir: string, report: Pick<RunReport, "docs" | "files
     mass_kg: typeof d.mass_kg === "number" && Number.isFinite(d.mass_kg) ? d.mass_kg : null,
     material: materialOf(report, d.name),
   };
-  // integrace kola 12: běh, který nic neměří (`mncad overit`, stav bez tělesa), fakta zakázky nepřepíše – jinak by po
+  // integrace kola 12: běh, který nic neměří (`mcad overit`, stav bez tělesa), fakta zakázky nepřepíše – jinak by po
   // `overit` byla null a pravdivý objem v tahu by hák Stop planě zablokoval jako nedoložený
   if (base.volume_mm3 === null && base.mass_kg === null && base.material === null) return null;
   const facts: JobFacts = { ...base, sig: sign(base, key) };
@@ -75,7 +77,8 @@ export function readFacts(dir: string, key: Buffer | null = sealKey(false)): Job
     const { sig, ...base } = f;
     const want = sign(base, key);
     return sig.length === want.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want)) ? f : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "turn-facts.readFacts");
     return null;
   }
 }

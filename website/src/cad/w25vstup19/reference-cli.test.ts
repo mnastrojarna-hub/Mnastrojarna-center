@@ -48,7 +48,7 @@ describe("N19-18 vymodelovat podle PDF bez pdf.js hostitele", () => {
     expect(l.filter((x) => x.startsWith("op.failed")), l.join("\n")).toHaveLength(0);
     const all = r.entries.map((e) => e.text ?? "").join("\n");
     expect(all).toMatch(/v prohlížeči/);
-    expect(all).toMatch(/\.mncad/);
+    expect(all).toMatch(/\.mcad/);
   });
   it("chybějící soubor: jen file.missing s dostupnými vstupy, ne app-only", async () => {
     const r = await run('vymodelovat podle "chybi.pdf"', { "jiny.dxf": new Uint8Array([48]) });

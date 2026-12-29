@@ -1,11 +1,11 @@
-// E2E: data importů (STEP…) v šifrovaném úložišti prohlížeče a v souborech .mncad této verze (data v mapě `blobs`).
+// E2E: data importů (STEP…) v šifrovaném úložišti prohlížeče a v souborech .mcad této verze (data v mapě `blobs`).
 //  1. šifrované úložiště zapnuté → import STEP → automatické uložení → obnovení stránky: dokument i záložky se postaví (✓, ne
 //     „Data souboru … nejsou v paměti“); dokument zavřený do Nedávných souborů se z úvodní obrazovky otevře i s daty;
-//  2. window.mncad.setDocument(.mncad s mapou blobs) v nové kartě: ✓ hned i po 6 s (selhaný import se nezapamatuje);
-//  3. výkres → Další modely na listu → Vložit model ze souboru (.mncad této verze): pohled modelu na listu bez varování;
+//  2. window.mcad.setDocument(.mcad s mapou blobs) v nové kartě: ✓ hned i po 6 s (selhaný import se nezapamatuje);
+//  3. výkres → Další modely na listu → Vložit model ze souboru (.mcad této verze): pohled modelu na listu bez varování;
 //  4. (je-li E2E_BIG_DIR/mn-big-10.step) import ~10 MB: data se uloží jednou, další automatická uložení jen odkazy (měří čas).
 // Spuštění: E2E_BASE=http://localhost:3303 [E2E_BIG_DIR=…] node e2e/cad-import-persist.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
@@ -17,15 +17,15 @@ const BIG = process.env.E2E_BIG_DIR ? path.join(process.env.E2E_BIG_DIR, 'mn-big
 
 const coreReady = (p) => p.waitForFunction(() => document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel/.test(document.body.innerText), null, { timeout: 240000 });
 const ready = async (p) => {
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 240000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 5000 }).catch(() => false)) await c.click();
   await coreReady(p);
   await p.waitForTimeout(800);
 };
-const idle = (p) => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 240000 }).catch(() => {});
-const status = (p) => p.evaluate(() => window.mncad.status());
-const autosaves = (p) => p.evaluate(() => window.mncad.perf().filter((e) => e.stage === 'ui.autosave'));
+const idle = (p) => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 240000 }).catch(() => {});
+const status = (p) => p.evaluate(() => window.mcad.status());
+const autosaves = (p) => p.evaluate(() => window.mcad.perf().filter((e) => e.stage === 'ui.autosave'));
 /** čeká na automatické uložení po čase `from` (ladění 600 ms + šifrování) */
 const waitAutosave = async (p, from, pred = () => true, limit = 60000) => {
   const t0 = Date.now();
@@ -62,7 +62,7 @@ const NOT_IN_MEMORY = /nejsou v paměti/;
     await ready(p);
     let t = Date.now();
     await p.locator('input[type=file]').first().setInputFiles(FIX);
-    await p.waitForFunction(() => window.mncad.getDocument().features.length > 0, null, { timeout: 120000 });
+    await p.waitForFunction(() => window.mcad.getDocument().features.length > 0, null, { timeout: 120000 });
     await idle(p);
     let st = await status(p);
     ok(/prvků 1 \(1 ✓, 0 ✗\)/.test(st), 'import rounded-cube.step: ✓');
@@ -72,7 +72,7 @@ const NOT_IN_MEMORY = /nejsou v paměti/;
     ok(stored.length >= 1 && Math.max(...stored) < 4000, `dokument v localStorage drží jen odkaz (${stored.join(', ')} znaků)`);
     // druhá záložka – dokument s importem zůstane v nedávných souborech, obnoví se jako záložka
     t = Date.now();
-    await p.evaluate(() => window.mncad.run('nový díl Druhý\nkvádr 20 20 20'));
+    await p.evaluate(() => window.mcad.run('nový díl Druhý\nkvádr 20 20 20'));
     await idle(p);
     await waitAutosave(p, t);
     await p.reload({ waitUntil: 'networkidle' });
@@ -87,12 +87,12 @@ const NOT_IN_MEMORY = /nejsou v paměti/;
     // nedávné soubory: záložku zavřít, obnovit stránku (data už nejsou v paměti), otevřít z úvodní obrazovky
     await p.getByRole('button', { name: 'Zavřít rounded-cube' }).click();
     t = Date.now();
-    await p.evaluate(() => window.mncad.run('název Druhý díl'));
+    await p.evaluate(() => window.mcad.run('název Druhý díl'));
     await waitAutosave(p, t);
     await p.reload({ waitUntil: 'networkidle' });
     await ready(p);
-    ok(!(await p.evaluate(() => window.mncad.getDocument().name)).includes('rounded'), 'po obnovení je otevřený jen druhý díl');
-    await p.evaluate(() => window.mncad.run('nová sestava Prázdná')); // aktivní dokument nezaplněný importem
+    ok(!(await p.evaluate(() => window.mcad.getDocument().name)).includes('rounded'), 'po obnovení je otevřený jen druhý díl');
+    await p.evaluate(() => window.mcad.run('nová sestava Prázdná')); // aktivní dokument nezaplněný importem
     await idle(p);
     await p.keyboard.press('Escape');
     await p.keyboard.press('Control+K'); // paleta příkazů → Úvodní obrazovka (nedávné soubory)
@@ -110,46 +110,46 @@ const NOT_IN_MEMORY = /nejsou v paměti/;
       st = await status(p);
       ok(/„rounded-cube“/.test(st) && /prvků 1 \(1 ✓, 0 ✗\)/.test(st), `otevřeno z nedávných souborů i s daty importu: ${st.split('\n')[0]}`);
     }
-    // uložený .mncad (data v mapě blobs) pro další kroky
-    const ex = await p.evaluate(() => window.mncad.exportFile('mncad'));
+    // uložený .mcad (data v mapě blobs) pro další kroky
+    const ex = await p.evaluate(() => window.mcad.exportFile('mcad'));
     const saved = Buffer.from(ex.base64, 'base64').toString('utf8');
     const sj = JSON.parse(saved);
-    ok(!ex.warning && Object.keys(sj.blobs || {}).length === 1 && /^mnblob:/.test(sj.features[0].data), '.mncad této verze: odkaz v prvku + data v mapě blobs, bez varování');
-    fs.writeFileSync(S + 'import-persist.mncad', saved);
+    ok(!ex.warning && Object.keys(sj.blobs || {}).length === 1 && /^mnblob:/.test(sj.features[0].data), '.mcad této verze: odkaz v prvku + data v mapě blobs, bez varování');
+    fs.writeFileSync(S + 'import-persist.mcad', saved);
     ok(!errs.length, `bez chyb stránky (${errs.slice(0, 2).join(' | ')})`);
 
-    // ── 2. setDocument (.mncad s mapou blobs) v nové kartě bez dat v paměti ──
+    // ── 2. setDocument (.mcad s mapou blobs) v nové kartě bez dat v paměti ──
     const ctx2 = await b.newContext({ viewport: { width: 1400, height: 900 } });
     const p2 = await ctx2.newPage();
     await p2.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
     await ready(p2);
-    const log = await p2.evaluate((j) => window.mncad.setDocument(j), saved);
+    const log = await p2.evaluate((j) => window.mcad.setDocument(j), saved);
     ok(!log.split('\n').some((l) => l.startsWith('✗')) && /prvků 1 \(1 ✓, 0 ✗\)/.test(log), `setDocument: protokol bez ✗ (${log.split('\n').filter(Boolean).slice(-4)[0]})`);
     await p2.waitForTimeout(6000);
     await idle(p2);
     st = await status(p2);
     ok(/prvků 1 \(1 ✓, 0 ✗\)/.test(st) && !NOT_IN_MEMORY.test(st), 'setDocument: stav po 6 s ✓ (selhání se nezapamatovalo)');
 
-    // ── 3. výkres: vložit model ze souboru .mncad této verze ──
-    await p2.evaluate(() => window.mncad.run('nový díl Deska\nkvádr 80 40 10'));
+    // ── 3. výkres: vložit model ze souboru .mcad této verze ──
+    await p2.evaluate(() => window.mcad.run('nový díl Deska\nkvádr 80 40 10'));
     await idle(p2);
-    await p2.evaluate(() => window.mncad.run('výkres'));
+    await p2.evaluate(() => window.mcad.run('výkres'));
     await p2.waitForTimeout(4000);
     await idle(p2);
     const inp = p2.locator('input[data-model-file]');
-    ok((await inp.count()) > 0, 'výkres: pole „Vložit model ze souboru (.mncad)“');
-    await inp.first().setInputFiles(S + 'import-persist.mncad');
+    ok((await inp.count()) > 0, 'výkres: pole „Vložit model ze souboru (.mcad)“');
+    await inp.first().setInputFiles(S + 'import-persist.mcad');
     await p2.waitForTimeout(3000);
     await idle(p2);
     await p2.waitForTimeout(2000);
-    const ds = await p2.evaluate(() => window.mncad.drawingStatus());
+    const ds = await p2.evaluate(() => window.mcad.drawingStatus());
     // stav výkresu uvádí vložený model jménem (dřív interním klíčem m:…)
     ok(/pohledy:[^\n]*(m:|rounded-cube)/.test(ds) && !/se nepodařilo načíst/.test(ds), `výkres: pohled vloženého modelu na listu bez varování (${(ds.match(/pohledy:[^\n]*/) || [''])[0]})`);
     await p2.screenshot({ path: S + 'import-persist-drawing.png' });
-    const d2 = await p2.evaluate(() => window.mncad.getDocument());
+    const d2 = await p2.evaluate(() => window.mcad.getDocument());
     const m = (d2.drawings || []).flatMap((x) => (x.options && x.options.models) || [])[0];
     ok(m && !m.source.doc.blobs && /^mnblob:/.test(m.source.doc.features[0].data), 'vložený model drží odkaz (data v úložišti), ne mapu blobs');
-    const ex2 = await p2.evaluate(() => window.mncad.exportFile('mncad'));
+    const ex2 = await p2.evaluate(() => window.mcad.exportFile('mcad'));
     const sj2 = JSON.parse(Buffer.from(ex2.base64, 'base64').toString('utf8'));
     ok(Object.keys(sj2.blobs || {}).length === 1, 'uložení dokumentu s výkresem: data vloženého modelu jsou v souboru (mapa blobs)');
     await ctx2.close();
@@ -170,7 +170,7 @@ const NOT_IN_MEMORY = /nejsou v paměti/;
       await idle(p3);
       const t2 = Date.now();
       for (let i = 1; i <= 4; i++) {
-        await p3.evaluate((n) => window.mncad.run(`název Stroj ${n}`), i);
+        await p3.evaluate((n) => window.mcad.run(`název Stroj ${n}`), i);
         await p3.waitForTimeout(1200);
       }
       await p3.waitForTimeout(1500);

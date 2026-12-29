@@ -1,7 +1,7 @@
 -- ============================================================
 -- 20261030200000 — Schvalování nabídek PER UŽIVATEL (31. 10.)
--- Majitel: „Schvalovat nabídky bude nutné jen u Šponera — ten je vystaví, ale nemůže je bez schválení
--- odeslat. Volný a superadmin je budou moci posílat a vystavovat bez schvalování."
+-- Majitel: „Schvalovat nabídky bude nutné jen u technologa — ten je vystaví, ale nemůže je bez schválení
+-- odeslat. Obchodník a superadmin je budou moci posílat a vystavovat bez schvalování."
 --
 --  1) profiles.quote_needs_approval (výchozí true) — nabídky uživatele musí před odesláním schválit
 --     super admin. Super admin schválení nepotřebuje nikdy (příznak se u něj ignoruje). Kdo a kdy ho
@@ -16,16 +16,16 @@
 --     bez schválení): bez schvalování → admin_approval_required false (kromě nabídek, které naposledy
 --     upravil někdo se schvalováním); se schvalováním → true (jen zakázky v obchodní fázi, jako backfill #25).
 --     Odeslané, přijaté, zamítnuté a už schválené nabídky se nemění. approval_required dopočte trigger (R2).
---  4) Jednorázově (značka quote_approval_per_user_v1): Vít Volný (obchodník) = bez schvalování,
---     Šponer = se schvalováním. Hledá se podle jména / e-mailu; když není právě jeden, nic se nenastaví
+--  4) Jednorázově (značka quote_approval_per_user_v1): obchodník = bez schvalování,
+--     technolog = se schvalováním. Hledá se podle jména / e-mailu; když není právě jeden, nic se nenastaví
 --     (RAISE NOTICE) — super admin to nastaví ve Správě uživatelů.
---  5) SCHVALOVATEL (31. 10., majitel: „Volný může schvalovat nabídky Šponera … vždycky jenom Šponera musí
---     někdo schválit — buď Volný, nebo superadmin"): profiles.can_approve_quotes (výchozí false; super admin
+--  5) SCHVALOVATEL (31. 10., majitel: „obchodník může schvalovat nabídky technologa … vždycky jenom technologa musí
+--     někdo schválit — buď obchodník, nebo superadmin"): profiles.can_approve_quotes (výchozí false; super admin
 --     smí vždy; kdo a kdy: quote_approver_changed_by / _at; mění jen super admin). Schvalovatel (ne super
 --     admin) schválí / vrátí k přepracování jen CIZÍ nabídku, kterou musí schválit kvůli autorovi / editorovi
 --     (admin_approval_required) — nikdy vlastní (quote_user_may_approve). AI nabídky (režim se schválením)
 --     a fronta AI dál jen super admin. „Schválil" u zakázky (orders.approved_by) zapíše schvalovatel sám
---     sebe jen ke zakázce, jejíž nabídku schválil. Jednorázově (značka quote_approvers_v1): Vít Volný
+--     sebe jen ke zakázce, jejíž nabídku schválil. Jednorázově (značka quote_approvers_v1): obchodník
 --     (obchodník) = smí schvalovat (stejná shoda jako v bodě 4).
 --
 -- POZOR — PŘEDEFINOVANÉ FUNKCE (zrcadlo poslední definice + změny označené „30. 10." / „31. 10."):
@@ -512,7 +512,7 @@ begin
   if not coalesce(v_new, false) then
     raise notice 'Schvalování nabídek per uživatel: výchozí nastavení už proběhlo dřív — beze změny.';
   else
-    -- Vít Volný (obchodník) → bez schvalování
+    -- obchodník → bez schvalování
     select array_agg(p.id order by p.created_at), string_agg(coalesce(p.full_name, '') || ' <' || coalesce(p.email, '') || '>', ', ')
       into v_ids, v_rows
       from profiles p
@@ -529,11 +529,11 @@ begin
       raise notice 'Schvalování nabídek: % — bez schvalování (odesílá sám); % čekajících nabídek už schválení nepotřebuje.',
         v_rows, v_before - v_after;
     else
-      raise notice 'Schvalování nabídek: Volného nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, nastav ve Správě uživatelů.',
+      raise notice 'Schvalování nabídek: obchodníka nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, nastav ve Správě uživatelů.',
         coalesce(array_length(v_ids, 1), 0), coalesce(v_rows, '—');
     end if;
 
-    -- Šponer → se schvalováním (výchozí hodnota; tady jen výslovně a do logu)
+    -- technolog → se schvalováním (výchozí hodnota; tady jen výslovně a do logu)
     select array_agg(p.id order by p.created_at), string_agg(coalesce(p.full_name, '') || ' <' || coalesce(p.email, '') || '>', ', ')
       into v_ids, v_rows
       from profiles p
@@ -542,14 +542,14 @@ begin
       update profiles set quote_needs_approval = true where id = v_ids[1] and not quote_needs_approval;
       raise notice 'Schvalování nabídek: % — se schvalováním (super admin nebo schvalovatel).', v_rows;
     else
-      raise notice 'Schvalování nabídek: Šponera nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, nastav ve Správě uživatelů.',
+      raise notice 'Schvalování nabídek: technologa nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, nastav ve Správě uživatelů.',
         coalesce(array_length(v_ids, 1), 0), coalesce(v_rows, '—');
     end if;
   end if;
 end $$;
 
 -- ── 6b) Schvalovatel podle majitele (jednorázově, 31. 10.) ──
--- „Volný může schvalovat nabídky Šponera" → Vít Volný (obchodník) smí schvalovat nabídky ostatních.
+-- „obchodník může schvalovat nabídky technologa" → obchodník smí schvalovat nabídky ostatních.
 -- Stejná shoda jako v bodě 6; když není právě jeden, nic se nenastaví (NOTICE) — super admin to zapne ve Správě uživatelů.
 do $$
 declare
@@ -573,7 +573,7 @@ begin
     update profiles set can_approve_quotes = true where id = v_ids[1] and not can_approve_quotes;
     raise notice 'Schvalovatelé nabídek: % — smí schvalovat nabídky ostatních (kromě vlastních).', v_rows;
   else
-    raise notice 'Schvalovatelé nabídek: Volného nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, zapni ve Správě uživatelů.',
+    raise notice 'Schvalovatelé nabídek: obchodníka nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, zapni ve Správě uživatelů.',
       coalesce(array_length(v_ids, 1), 0), coalesce(v_rows, '—');
   end if;
 end $$;

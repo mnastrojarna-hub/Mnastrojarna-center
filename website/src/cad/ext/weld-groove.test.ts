@@ -253,6 +253,44 @@ describe("koutový svar – a / z, oboustranný, kolem, mezi dvěma tělesy", ()
   }, 240_000);
 });
 
+describe("svar kolem jde jen po obvodu styku (W27-P2-6)", () => {
+  const z = filletSize(4, "a").z;
+  const bead = z * z / 2;
+  const cornerV = (n: number) => n * bead * (Math.PI / 2) * (z / 3);
+  const around = async (features: Feature[], a: Vec3, b: Vec3) => {
+    const base = docOf(features);
+    const edge = edgeIndex(await buildDoc(base), a, b);
+    const f = ext(base, "weld.bead", { edges: [edge], a: 4, measure: "a", allAround: true });
+    const res = await buildDoc({ ...base, features: [...base.features, f] });
+    ok(res);
+    return { w: infoOf(res, f.id)!, warning: res.status.find((s) => s.id === f.id)?.warning };
+  };
+  const plate = () => box([200, 200, 10], [-100, -100, 0]);
+
+  it("sloupek na desce, vedle něj 2 mm další díl: svar jen u paty, ne po svislých hranách ke druhému dílu", async () => {
+    const { w, warning } = await around([plate(), box([40, 40, 60], [-20, -20, 10], { body: "Sloupek" }), box([12, 80, 60], [22, -40, 10], { body: "Soused" })], [20, -20, 10], [20, 20, 10]);
+    expect(w.count).toBe(4);
+    expect(w.length).toBeCloseTo(160, 6);
+    expect(w.volume).toBeCloseTo(bead * 160 + cornerV(4), 0);
+    expect(warning).toBeUndefined();
+  }, 120_000);
+
+  it("totéž se sloupkem sjednoceným s deskou", async () => {
+    const { w } = await around([plate(), box([40, 40, 60], [-20, -20, 10], { mode: "add" }), box([12, 80, 60], [22, -40, 10], { body: "Soused" })], [20, -20, 10], [20, 20, 10]);
+    expect(w.count).toBe(4);
+    expect(w.length).toBeCloseTo(160, 6);
+    expect(w.volume).toBeCloseTo(bead * 160 + cornerV(4), 0);
+  }, 120_000);
+
+  it("žebro opřené o stěnu: hrana schovaná u stěny se vynechá a hlásí se, že obvod není celý volný", async () => {
+    const { w, warning } = await around([plate(), box([12, 200, 100], [-100, -100, 10], { body: "Stěna" }), box([60, 12, 60], [-88, -6, 10], { body: "Žebro" })], [-88, 6, 10], [-28, 6, 10]);
+    expect(w.count).toBe(3);
+    expect(w.length).toBeCloseTo(132, 6);
+    expect(w.volume).toBeCloseTo(bead * 132 + cornerV(2), 0);
+    expect(warning).toMatch(/svar kolem vynechán na 1 z 4 hran/);
+  }, 120_000);
+});
+
 describe("děrový, žlábkový a bodový svar", () => {
   it("přeplátování: 2 díry Ø12 v horním plechu 8 mm, vyplněné svarem; žlábek 30×10; body Ø6", async () => {
     const base = docOf([box([200, 100, 10], [0, 0, 0]), box([200, 100, 8], [50, 0, 10], { body: "Těleso 2" })]);

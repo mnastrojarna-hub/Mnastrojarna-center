@@ -1,6 +1,6 @@
 /**
  * BALÍK 3 (layout) – příkazy bloků: BLOK, VLOŽIT, UPRAVIT-BLOK, ZAVŘÍT-BLOK, DEFINICE-ATRIBUTU, UPRAVIT-ATRIBUTY,
- * EXTRAHOVAT-ATRIBUTY (CSV), ULOŽIT-BLOK (WBLOCK – DXF / DWG / .mncad / nová záložka), VYČISTIT (PURGE).
+ * EXTRAHOVAT-ATRIBUTY (CSV), ULOŽIT-BLOK (WBLOCK – DXF / DWG / .mcad / nová záložka), VYČISTIT (PURGE).
  * Každý příkaz = jeden krok historie; GUI (výzvy, myš) i text (`2d …`).
  */
 import { tr } from "../../i18n";
@@ -11,6 +11,7 @@ import { findLayer } from "../layers";
 import { allEntityLists, mapAllEntities, spaceEntities, type DraftBlock, type DraftEntity, type DraftModel, type NewEntity, type Vec2 } from "../model";
 import { setSelection } from "../session";
 import { attributeRows, attribsFor, blockAttDefs, blockUseCount, findBlock, insertedBlocks, purge, refreshInserts, rowsToCsv, validBlockName, wouldRecurse, type PurgeWhat } from "./blocks";
+import { refreshInspection } from "../w27vykres2d/title-link";
 import { titleMismatches } from "./sheets";
 import { layoutState, setSpace } from "./state";
 import type { DAttDef, DAttrib, DInsert } from "./types";
@@ -445,7 +446,10 @@ registerCommand({
       attribs = attribs.map((a, k) => (k === i ? { ...a, value: val } : a));
       n++;
     }
-    if (n) c.tx.put({ ...ins, attribs } as DraftEntity);
+    if (n) {
+      c.tx.put({ ...ins, attribs } as DraftEntity);
+      c.tx.setModel(refreshInspection); // vlna 27: nadpis kontrolní tabulky nese číslo výkresu a revizi razítka
+    }
     for (const a of attribs) c.log(`  ${a.tag} = ${a.value}`);
     // U100: ruční hodnota razítka, která neodpovídá papíru / měřítku výřezu – upozornit (hodnota se nemění)
     if (n && c.session.space.startsWith("layout:"))
@@ -548,8 +552,8 @@ registerCommand({
   alias: ["W"],
   group: "block",
   readonly: true,
-  desc: () => tr("uloží blok (nebo výběr, nebo celý výkres „*“) jako samostatný výkres: DXF (výchozí), DWG, .mncad, nebo nová záložka; bod vložení bloku = počátek 0,0"),
-  usage: () => tr("uložit-blok ŠROUB | uložit-blok ŠROUB dwg verze R2013 | uložit-blok výběr dxf název detail | uložit-blok * mncad | uložit-blok ŠROUB záložka"),
+  desc: () => tr("uloží blok (nebo výběr, nebo celý výkres „*“) jako samostatný výkres: DXF (výchozí), DWG, .mcad, nebo nová záložka; bod vložení bloku = počátek 0,0"),
+  usage: () => tr("uložit-blok ŠROUB | uložit-blok ŠROUB dwg verze R2013 | uložit-blok výběr dxf název detail | uložit-blok * mcad | uložit-blok ŠROUB záložka"),
   async: async (c, a) => {
     const m = c.tx.model;
     const src = a[0];
@@ -577,7 +581,7 @@ registerCommand({
     let name: string | undefined;
     for (let i = 1; i < a.length; i++) {
       const t = fold(a[i]);
-      if (["dxf", "dwg", "mncad", "json"].includes(t)) fmt = t === "json" ? "mncad" : t;
+      if (["dxf", "dwg", "mcad", "mncad", "json"].includes(t)) fmt = t === "json" || t === "mncad" ? "mcad" : t;
       else if (["zalozka", "tab", "neu", "registerkarte", "novy", "new"].includes(t)) fmt = "tab";
       else if (["verze", "version"].includes(t)) {
         const v = (a[++i] ?? "").toUpperCase().replace(/^(?=\d)/, "R");
@@ -585,7 +589,7 @@ registerCommand({
         version = v;
       }
       else if (["nazev", "name", "soubor", "file", "datei"].includes(t)) name = a[++i];
-      else throw new Error(tr("neznámé zadání „{0}“ – dxf, dwg, mncad, záložka, verze R2018, název X", a[i]));
+      else throw new Error(tr("neznámé zadání „{0}“ – dxf, dwg, mcad, záložka, verze R2018, název X", a[i]));
     }
     const nm = wblockModel(m, ents, base);
     const fname = name ?? label;
@@ -594,9 +598,9 @@ registerCommand({
       c.out("name", fname);
       return c.log(tr("✓ „{0}“ ({1} entit) – nová záložka", fname, nm.entities.length));
     }
-    if (fmt === "mncad") {
+    if (fmt === "mcad") {
       const text = JSON.stringify({ app: "mnastrojarna-cad", version: 2, name: fname, material: "ocel", features: [], kind: "draft", draft: nm });
-      const f = `${fname.replace(/[^\w.\-áčďéěíňóřšťúůýž ]+/gi, "_")}.mncad`;
+      const f = `${fname.replace(/[^\w.\-áčďéěíňóřšťúůýž ]+/gi, "_")}.mcad`;
       c.out("file", { name: f, mime: "application/json", bytes: text.length, text });
       c.ui?.download?.(f, text, "application/json");
       return c.log(tr("✓ {0} ({1} entit)", f, nm.entities.length));
@@ -614,7 +618,7 @@ registerCommand({
         else dropped[e.type] = (dropped[e.type] ?? 0) + 1;
       }
       for (const b of nm.blocks ?? []) for (const e of b.entities) if (!CORE_IO_KINDS.has(e.type)) dropped[e.type] = (dropped[e.type] ?? 0) + 1;
-      if (!written) throw new Error(tr("{0}: formát {1} zatím neumí zapsat {2} – použijte .mncad (uložit-blok {3} mncad) nebo záložku", label, fmt.toUpperCase(), Object.keys(dropped).join(", "), src));
+      if (!written) throw new Error(tr("{0}: formát {1} zatím neumí zapsat {2} – použijte .mcad (uložit-blok {3} mcad) nebo záložku", label, fmt.toUpperCase(), Object.keys(dropped).join(", "), src));
     }
     c.out("file", { name: f.name, mime: f.mime, bytes: f.bytes, ...(f.text !== undefined ? { text: f.text } : { base64: f.base64 ?? toB64(f.data) }) });
     c.out("written", written);

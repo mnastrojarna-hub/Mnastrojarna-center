@@ -4,7 +4,7 @@
  * Závěrečná odpověď musí být podepsaná zpráva beze změny (w25r24z), ale dřívější text tahu (např. před voláním nástroje)
  * mohl uživateli ukázat nepravdivý stav – „Stav: HOTOVO · SHODA 12 · NATIVNÍ“ u zakázky BLOKOVÁNO prošel. Nově každé tvrzení
  * stavu (HOTOVO / K POTVRZENÍ / BLOKOVÁNO), shody protokolu (SHODA n) a původu (NATIVNÍ / S IMPORTEM / NEOVĚŘENO) v kterémkoli
- * textu tahu (cs / en / de) se porovná se stavem zakázky z PODEPSANÉHO deníku předání (`.mncad-predani.json`):
+ * textu tahu (cs / en / de) se porovná se stavem zakázky z PODEPSANÉHO deníku předání (`.mcad-predani.json`):
  *  - bez předání v zakázce žádný stav, shoda ani původ neexistuje → každé takové tvrzení je nepravdivé;
  *  - s předáním platí jen hodnoty, které některá podepsaná zpráva zakázky skutečně uvádí.
  * Nepravdivé tvrzení = hlášení `kit.answer-claim` a blok háku Stop (uživatel text už viděl).

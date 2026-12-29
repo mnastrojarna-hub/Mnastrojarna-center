@@ -94,7 +94,7 @@ komponenta {0} v sestavě není – komponenty: {1}	Komponente {0} ist nicht in 
 konflikt	Konflikt
 kruhové, úhel {0}°, osa {1}, střed {2}	kreisförmig, Winkel {0}°, Achse {1}, Mitte {2}
 Kusovník „{0}“ ({1}): položek {2}, kusů {3}, hmotnost Σ {4} kg{5}	Stückliste „{0}“ ({1}): Positionen {2}, Stück {3}, Masse Σ {4} kg{5}
-kusovník otevřené sestavy jako tabulka do protokolu (poz., název, číslo / norma, ks, materiál, hmotnost); strukturovaně = podsestavy s díly; také window.mncad.bom()	Stückliste der offenen Baugruppe als Tabelle im Protokoll (Pos., Name, Nummer / Norm, Stk., Werkstoff, Masse); strukturiert = Unterbaugruppen mit Teilen; auch window.mncad.bom()
+kusovník otevřené sestavy jako tabulka do protokolu (poz., název, číslo / norma, ks, materiál, hmotnost); strukturovaně = podsestavy s díly; také window.mcad.bom()	Stückliste der offenen Baugruppe als Tabelle im Protokoll (Pos., Name, Nummer / Norm, Stk., Werkstoff, Masse); strukturiert = Unterbaugruppen mit Teilen; auch window.mcad.bom()
 kusovník: neznámá volba „{0}“ – kusovník [strukturovaně] [csv]	stückliste: unbekannte Option „{0}“ – stückliste [strukturiert] [csv]
 kusovník: otevřený dokument „{0}“ není sestava	stückliste: das offene Dokument „{0}“ ist keine Baugruppe
 lineární, rozteč {0} mm, směr {1}	linear, Abstand {0} mm, Richtung {1}
@@ -112,7 +112,7 @@ nepřepočteno	nicht neu berechnet
 neznámý podpříkaz sestavy „{0}“ – podpříkazy: {1} (bez podpříkazu vypíše komponenty)	unbekannter Baugruppen-Unterbefehl „{0}“ – Unterbefehle: {1} (ohne Unterbefehl werden die Komponenten aufgeführt)
 obráceně	umgekehrt
 odsazení	Versatz
-otevřené dokumenty: výpis, přepnutí (další příkazy pracují s vybranou záložkou), zavření; také window.mncad.tabs(), activateTab(), closeTab()	offene Dokumente: Liste, Wechsel (weitere Befehle arbeiten mit der gewählten Registerkarte), Schließen; auch window.mncad.tabs(), activateTab(), closeTab()
+otevřené dokumenty: výpis, přepnutí (další příkazy pracují s vybranou záložkou), zavření; také window.mcad.tabs(), activateTab(), closeTab()	offene Dokumente: Liste, Wechsel (weitere Befehle arbeiten mit der gewählten Registerkarte), Schließen; auch window.mcad.tabs(), activateTab(), closeTab()
 otevřený dokument „{0}“ není sestava – nejdřív „nová sestava“, „záložka "…"“ nebo „sestava hotovo“ (při úpravě dílu v kontextu)	das offene Dokument „{0}“ ist keine Baugruppe – zuerst „neu baugruppe“, „registerkarte "…"“ oder „baugruppe fertig“ (beim Bearbeiten eines Teils im Kontext)
 otočení	Drehung
 plocha {0} není válcová plocha díry	Fläche {0} ist keine zylindrische Bohrungsfläche
@@ -165,7 +165,7 @@ smazána	gelöscht
 strukturovaný	strukturiert
 střed osy	Achsmitte
 šroubový spoj do válcové plochy díry (F12 nebo Ø9): šroub ISO 4762 podle průměru díry, délka podle sevřené tloušťky, podložka (výchozí) a matice, vazba Souosost; hlava nahoře, „obráceně“ = na druhém konci díry	Schraubverbindung in die zylindrische Bohrungsfläche (F12 oder Ø9): Schraube ISO 4762 nach Bohrungsdurchmesser, Länge nach Klemmdicke, Scheibe (Standard) und Mutter, Verknüpfung Konzentrisch; Kopf oben, „umkehren“ = am anderen Bohrungsende
-trvalá vazba jako v panelu sestavy: plocha = F12 (sestava plochy) nebo pravidlo +Z|-X|horní|spodní|největší|nejmenší|válcová|rovinná|Ø8|R4; bez hodnoty se u Vzdálenosti / Úhlu vezme naměřená; po vazbě se sestava přepočítá a protokol napíše stav vazby a novou polohu komponenty	dauerhafte Verknüpfung wie im Baugruppen-Panel: Fläche = F12 (baugruppe flächen) oder Regel +Z|-X|oben|unten|größte|kleinste|zylindrisch|eben|Ø8|R4; ohne Wert nehmen Abstand / Winkel den gemessenen; danach wird die Baugruppe neu berechnet und das Protokoll zeigt Status und neue Lage der Komponente
+trvalá vazba jako v panelu sestavy: plocha = F12 (sestava plochy) nebo pravidlo +Z|-X|horní|dolní|přední|zadní|levá|pravá|největší|nejmenší|válcová|rovinná|Ø8|R4; bez hodnoty se u Vzdálenosti / Úhlu vezme naměřená; po vazbě se sestava přepočítá a protokol napíše stav vazby a novou polohu komponenty	dauerhafte Verknüpfung wie im Baugruppen-Panel: Fläche = F12 (baugruppe flächen) oder Regel +Z|-X|oben|unten|vorne|hinten|links|rechts|größte|kleinste|zylindrisch|eben|Ø8|R4; ohne Wert nehmen Abstand / Winkel den gemessenen; danach wird die Baugruppe neu berechnet und das Protokoll zeigt Status und neue Lage der Komponente
 ukotvená	fixiert
 ukotvená ⚓	fixiert ⚓
 úprava v kontextu je dostupná jen v aplikaci	Bearbeiten im Kontext ist nur in der Anwendung verfügbar
@@ -180,7 +180,7 @@ vazba {0}: chybí komponenta A – {1}	Verknüpfung {0}: Komponente A fehlt – 
 vazba potřebuje dvě různé komponenty – „{0}“ je A i B	eine Verknüpfung braucht zwei verschiedene Komponenten – „{0}“ ist A und B
 vazba Ukotvit má jen jednu komponentu: sestava vazba ukotvit "A"	die Verknüpfung Fixiert hat nur eine Komponente: baugruppe verknüpfung fixiert "A"
 vazba: {0}	Verknüpfung: {0}
-vazba: neznámá volba „{0}“ (plochu zadejte hned za názvem komponenty: F12, +Z, horní, největší, válcová Ø8) – {1}	Verknüpfung: unbekannte Option „{0}“ (Fläche direkt nach dem Komponentennamen angeben: F12, +Z, oben, größte, zylindrisch Ø8) – {1}
+vazba: neznámá volba „{0}“ (plochu zadejte hned za názvem komponenty: F12, +Z, horní, přední, levá, největší, válcová Ø8) – {1}	Verknüpfung: unbekannte Option „{0}“ (Fläche direkt nach dem Komponentennamen angeben: F12, +Z, oben, vorne, links, größte, zylindrisch Ø8) – {1}
 vazbu Ukotvit nelze otočit	die Verknüpfung Fixiert kann nicht umgekehrt werden
 Vazby sestavy „{0}“: {1}	Verknüpfungen der Baugruppe „{0}“: {1}
 Vazby: {0}	Verknüpfungen: {0}

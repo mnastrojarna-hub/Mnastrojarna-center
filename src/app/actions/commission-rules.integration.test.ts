@@ -14,7 +14,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  */
 
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
-const VIT = "4b27a72c-e981-4023-bab7-1e40adf303bd"; // Vít Volný — pásmová smlouva z inkasa
+const VIT = "4b27a72c-e981-4023-bab7-1e40adf303bd"; // Vít Vzorný — pásmová smlouva z inkasa
 const PETR = "156c7996-b488-4c53-a3f5-e51dd004f4ad"; // Petr Obchodník — 10 % ze zisku (profil)
 
 function loadEnv(): Record<string, string> {

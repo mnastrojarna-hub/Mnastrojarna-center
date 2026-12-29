@@ -3,17 +3,21 @@
  * model (okno / rozsah v měřítku); výstup PDF (vektorově), PNG (rastr v DPI), SVG. V GUI bez zadání otevře panel Tisk
  * s náhledem; textem vrací soubor v `results[].data.file` (base64 / text) a údaje tisku v `data.plot`.
  */
+import { SMALL_TEXT_CODE, smallTextLine } from "../../w28stavba/notes-scale";
+import { purposeOnPage } from "../../w27rucne/manual-draft";
 import { tr } from "../../i18n";
 import { registerCommand, type CmdCtx } from "../commands";
 import type { DraftModel, Vec2 } from "../model";
 import { currentLayout } from "./cmd-layout";
 import { loadPdfFont, pagesToPdf } from "./pdf";
 import { fallbackFontWarning } from "../../w25vykres19/plot-font";
+import { checkDraftPdf, lastPrint, rememberImage, rememberPrint, verifyDraftPrint } from "../../w26pohyb/draft-outcheck";
 import { plotSpaceLines } from "../../w25vykres19/plot-check";
 import { plotLayoutObj, plotModel, type PlotOpts, type PlotPage, type PlotStyle } from "./plot";
 import { pageToPng, pageToSvg } from "./raster";
 import { findLayout, layoutsOf, parseSheet } from "./sheets";
 import { activeViewport } from "./state";
+import { isCtb } from "../w27vykres2d/pen";
 import { fold, isW, parseRatio } from "./util";
 
 const toB64 = (u8: Uint8Array) => {
@@ -58,7 +62,10 @@ export function parsePlotArgs(c: CmdCtx, a: string[], defAll = false): PlotReque
     else if (isW(t, "mono", "černobíle", "monochrome", "schwarzweiß", "sw")) req.style = "mono";
     else if (isW(t, "barevně", "barva", "color", "farbe")) req.style = "color";
     else if (isW(t, "šedě", "šedá", "gray", "grayscale", "grau")) req.style = "gray";
-    else if (isW(t, "tloušťky", "lineweights", "linienstärken")) req.lineweights = !isW(a[++i], "ne", "no", "nein", "0", "vyp", "off");
+    else if (isW(t, "ctb", "tabulka", "table", "tabelle")) {
+      if (!m.ctb) throw new Error(tr("výkres nemá načtenou tabulku tisku – tabulka-tisku \"soubor.ctb\""));
+      req.style = "ctb";
+    } else if (isW(t, "tloušťky", "lineweights", "linienstärken")) req.lineweights = !isW(a[++i], "ne", "no", "nein", "0", "vyp", "off");
     else if (isW(t, "okno", "window", "fenster")) {
       const p = c.parsePoint(a[i + 1] ?? "");
       const q = c.parsePoint(a[i + 2] ?? "");
@@ -77,16 +84,20 @@ export function parsePlotArgs(c: CmdCtx, a: string[], defAll = false): PlotReque
       req.dpi = v;
     } else if (isW(t, "název", "nazev", "name", "soubor", "file", "datei")) req.name = a[++i];
     else if (isW(t, "odkaz", "link", "odkazem")) req.link = true;
-    else throw new Error(tr("neznámé zadání tisku „{0}“ – rozvržení X, model, vše, pdf/png/svg, A4–A0, na-šířku, měřítko 1:1|vejít, mono|barevně|šedě, tloušťky ano|ne, okno x,y x,y, dpi N, název X, odkaz", t));
+    else throw new Error(tr("neznámé zadání tisku „{0}“ – rozvržení X, model, vše, pdf/png/svg, A4–A0, na-šířku, měřítko 1:1|vejít, mono|barevně|šedě|ctb, tloušťky ano|ne, okno x,y x,y, dpi N, název X, odkaz", t));
   }
   return req;
 }
 
 /** stránky tisku podle požadavku (rozvržení s výchozím stylem z vzhledu stránky) */
 export function plotPages(m: DraftModel, req: PlotRequest): PlotPage[] {
+  return pagesOf(m, req).map((p) => purposeOnPage(m, p)); // MG27-13: účel ručně kresleného listu na okraji
+}
+function pagesOf(m: DraftModel, req: PlotRequest): PlotPage[] {
   const one = (id: string): PlotPage => {
-    const l = findLayout(m, id)!;
-    const o: PlotOpts = { ...req, style: req.style ?? styleFromTable(l.plot?.styleTable), lineweights: req.lineweights ?? l.plot?.lineweights !== false };
+    const l = findLayout(m, id);
+    if (!l) throw new Error(tr("vytištěné rozvržení už v dokumentu není"));
+    const o: PlotOpts = { ...req, style: req.style ?? (isCtb(m, l.plot?.styleTable) ? "ctb" : styleFromTable(l.plot?.styleTable)), lineweights: req.lineweights ?? l.plot?.lineweights !== false };
     if (o.ratio === undefined && typeof l.plot?.scale === "number" && l.plot.scale !== 1) o.ratio = l.plot.scale;
     return plotLayoutObj(m, l, o);
   };
@@ -111,12 +122,22 @@ export async function runPlot(c: CmdCtx, req: PlotRequest): Promise<void> {
   const bytes = typeof file.data === "string" ? new TextEncoder().encode(file.data).length : file.data.length;
   const space = req.target.kind === "model" ? "model" : "layout"; // kolo 19 (N19-20)
   c.out("plot", pages.map((p) => ({ name: p.name, w: p.w, h: p.h, scale: p.scale, ratio: p.ratio, items: p.items.length, space })));
-  for (const l of plotSpaceLines(m, { target: req.target, explicitModel: !!req.explicitModel }, pages)) c.log(l);
+  for (const l of plotSpaceLines(m, { target: req.target, explicitModel: !!req.explicitModel }, pages)) {
+    c.log(l);
+    if (l.startsWith("⚠")) c.out("plotSpaceWarn", l); // vlna 26 (Q26-05): řádek ⚠ dostane v protokolu vlastní kód (draft/agent.ts logCode)
+  }
   c.out("file", { name: file.name, mime: file.mime, bytes, ...(typeof file.data === "string" ? { text: file.data } : { base64: toB64(file.data) }), ...(req.link ? { link: true } : {}) });
+  if (req.format === "pdf" && typeof file.data !== "string") rememberPrint({ name: file.name, data: file.data, req }); // N20-03: `ověřit-pdf`
+  if (req.format !== "pdf") rememberImage({ name: file.name, req });
   c.ui?.download?.(file.name, file.data, file.mime);
   // N19-19c: náhradní písmo bez diakritiky nikdy potichu (w25vykres19/plot-font.ts)
   const fw = req.format === "pdf" && !pdfFont ? fallbackFontWarning(pages.flatMap((pg) => pg.items.flatMap((it) => (it.k === "text" ? [it.s] : [])))) : null;
   if (fw) c.log(fw);
+  const small = smallTextLine(pages); // ST28-06
+  if (small) {
+    c.log(small);
+    c.out("logCodes", { [small]: SMALL_TEXT_CODE });
+  }
   const p0 = pages[0];
   for (const pg of pages) if (pg.outside) c.log(tr("⚠ {0}: {1} objektů přesahuje papír při měřítku {2} – v souboru jsou oříznuté nebo chybí; celé: měřítko Vejít na papír", pg.name, pg.outside, pg.ratio));
   c.log(tr("✓ {0}: {1} stran, {2}×{3} mm, měřítko {4} ({5} kB)", file.name, pages.length, Math.round(p0.w * 10) / 10, Math.round(p0.h * 10) / 10, p0.ratio, Math.max(1, Math.round(bytes / 1024))));
@@ -135,6 +156,33 @@ registerCommand({
       return c.log(tr("panel Tisk – nastavte a stiskněte Tisk PDF"));
     }
     await runPlot(c, parsePlotArgs(c, a));
+  },
+});
+
+/** N20-03: vytištěné PDF se přečte zpět a porovná s dokumentem; bez předchozího tisku se zkontroluje tisk do paměti */
+registerCommand({
+  id: "VERIFYPDF",
+  names: { cs: ["ověřit-pdf"], en: ["verifypdf"], de: ["pdfprüfen"] },
+  group: "output",
+  readonly: true,
+  desc: () => tr("vytištěné PDF přečte zpět a porovná s dokumentem: počet stran, rozměr papíru, měřítko, texty s diakritikou; bez zadání poslední tisk, s volbami tisku nový tisk do paměti"),
+  usage: () => tr("ověřit-pdf | ověřit-pdf vše | ověřit-pdf rozvržení Výroba | ověřit-pdf soubor vykres.pdf"),
+  async: async (c, a) => {
+    const file = a.length === 2 && isW(a[0], "soubor", "file", "datei") ? a[1] : undefined;
+    const kept = !a.length || file ? lastPrint(file) : null;
+    if (file && !kept) throw new Error(tr("soubor „{0}“ se v této relaci netiskl – z příloh: výkres ověřit výstup pdf \"{0}\"", file));
+    let r;
+    if (kept) r = await verifyDraftPrint(c.tx.model, kept);
+    else {
+      const req = parsePlotArgs(c, a, !a.length);
+      const pages = plotPages(c.tx.model, req);
+      r = await checkDraftPdf("PDF", await pagesToPdf(pages, { font: (await loadPdfFont()) ?? null }), pages);
+    }
+    c.out("verify", r);
+    if (!r.ok) throw new Error(r.line);
+    const line = `✓ ${r.line}`;
+    c.out("logCodes", { [line]: "drawing.output-verified" });
+    c.log(line);
   },
 });
 

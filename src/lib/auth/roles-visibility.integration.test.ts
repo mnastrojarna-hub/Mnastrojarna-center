@@ -453,7 +453,7 @@ describe.skipIf(!LOCAL_ENABLED)("#25 role a viditelnost — pravidla v DB", () =
     }
   }, 60_000);
 
-  it("31. 10. schvalovatel (REST + server): Volný schválí / vrátí nabídku Šponera, vlastní ne, AI ne; Šponer ani zaměstnanec bez práva nikoho; „Schválil“ u zakázky jen schvalovatel nabídky; právo mění jen super admin", async () => {
+  it("31. 10. schvalovatel (REST + server): Vzorný schválí / vrátí nabídku Špejbla, vlastní ne, AI ne; Špejbl ani zaměstnanec bez práva nikoho; „Schválil“ u zakázky jen schvalovatel nabídky; právo mění jen super admin", async () => {
     const mk = async (key: string, role: "obchodnik" | "zamestnanec", needs: boolean, approver: boolean) => {
       const email = `e2e-role-ap-${key}-${TAG}@local.test`;
       const password = "Docasne123!";
@@ -466,62 +466,62 @@ describe.skipIf(!LOCAL_ENABLED)("#25 role a viditelnost — pravidla v DB", () =
     };
     const made: string[] = [];
     try {
-      const volny = await mk("volny", "obchodnik", false, true);
-      const sponer = await mk("sponer", "zamestnanec", true, false);
+      const vzorny = await mk("vzorny", "obchodnik", false, true);
+      const spejbl = await mk("spejbl", "zamestnanec", true, false);
       const workerApprover = await mk("wa", "zamestnanec", true, true);
-      made.push(volny.id, sponer.id, workerApprover.id);
+      made.push(vzorny.id, spejbl.id, workerApprover.id);
       const job = await newJob({ owner_id: salesId });
 
-      // Šponer: nabídka čeká; schválit nesmí nikoho (ani svou), ani demo zaměstnanec / obchodník bez práva
-      const s1 = await newQuote(sponer.db, job);
+      // Špejbl: nabídka čeká; schválit nesmí nikoho (ani svou), ani demo zaměstnanec / obchodník bez práva
+      const s1 = await newQuote(spejbl.db, job);
       await addItem(s1);
-      expect(await q(s1)).toMatchObject({ state: "ke_schvaleni", admin_approval_required: true, created_by: sponer.id });
-      for (const db of [sponer.db, worker, sales]) {
-        const r = await db.from("quotes").update({ approved_by: sponer.id }).eq("id", s1).select("id");
+      expect(await q(s1)).toMatchObject({ state: "ke_schvaleni", admin_approval_required: true, created_by: spejbl.id });
+      for (const db of [spejbl.db, worker, sales]) {
+        const r = await db.from("quotes").update({ approved_by: spejbl.id }).eq("id", s1).select("id");
         expect(r.error?.code).toBe("42501");
         expect(r.error?.message).toContain("Nabídku schvaluje jen super admin nebo kolega s právem schvalovat nabídky");
       }
       // vrácení k přepracování bez práva se tiše nezapíše (R0)
-      await sponer.db.from("quotes").update({ approval_returned_at: new Date().toISOString(), approval_return_note: "x" }).eq("id", s1);
+      await spejbl.db.from("quotes").update({ approval_returned_at: new Date().toISOString(), approval_return_note: "x" }).eq("id", s1);
       expect((await q(s1)).approval_returned_at).toBeNull();
 
-      // Volný (REST): schválí — autor schválení = on, čas DB, otisk z REST ne
-      const ok = await volny.db.from("quotes").update({ approved_by: volny.id }).eq("id", s1).select("id");
+      // Vzorný (REST): schválí — autor schválení = on, čas DB, otisk z REST ne
+      const ok = await vzorny.db.from("quotes").update({ approved_by: vzorny.id }).eq("id", s1).select("id");
       expect(ok.error).toBeNull();
-      expect(await q(s1)).toMatchObject({ state: "schvalena", approved_by: volny.id, approved_snapshot_sha: null });
+      expect(await q(s1)).toMatchObject({ state: "schvalena", approved_by: vzorny.id, approved_snapshot_sha: null });
       expect((await q(s1)).approved_at).toBeTruthy();
-      // „Schválil" u zakázky: Volný smí zapsat sebe (schválil nabídku zakázky), cizí jméno ne; Šponer vůbec
-      expect((await volny.db.from("orders").update({ approved_by: volny.id, approved_at: new Date().toISOString() }).eq("id", job).select("id")).error).toBeNull();
-      expect((await volny.db.from("orders").update({ approved_by: adminId }).eq("id", job).select("id")).error?.code).toBe("42501");
-      expect((await sponer.db.from("orders").update({ approved_by: sponer.id }).eq("id", job).select("id")).error?.code).toBe("42501");
-      // Šponer (autor) schválenou odešle
-      expect((await sponer.db.from("quotes").update({ status: "odeslano" }).eq("id", s1).select("id")).error).toBeNull();
-      expect(await q(s1)).toMatchObject({ state: "odeslana", sent_by: sponer.id, approved_by: volny.id });
+      // „Schválil" u zakázky: Vzorný smí zapsat sebe (schválil nabídku zakázky), cizí jméno ne; Špejbl vůbec
+      expect((await vzorny.db.from("orders").update({ approved_by: vzorny.id, approved_at: new Date().toISOString() }).eq("id", job).select("id")).error).toBeNull();
+      expect((await vzorny.db.from("orders").update({ approved_by: adminId }).eq("id", job).select("id")).error?.code).toBe("42501");
+      expect((await spejbl.db.from("orders").update({ approved_by: spejbl.id }).eq("id", job).select("id")).error?.code).toBe("42501");
+      // Špejbl (autor) schválenou odešle
+      expect((await spejbl.db.from("quotes").update({ status: "odeslano" }).eq("id", s1).select("id")).error).toBeNull();
+      expect(await q(s1)).toMatchObject({ state: "odeslana", sent_by: spejbl.id, approved_by: vzorny.id });
 
-      // Volný (server s autorem): vrátí k přepracování a pak schválí s otiskem
-      const s2 = await newQuote(sponer.db, job);
+      // Vzorný (server s autorem): vrátí k přepracování a pak schválí s otiskem
+      const s2 = await newQuote(spejbl.db, job);
       await addItem(s2);
-      expect((await app(volny.id).from("quotes").update({ approval_returned_at: new Date().toISOString(), approval_return_note: "doplň termín" }).eq("id", s2).select("id")).error).toBeNull();
-      expect(await q(s2)).toMatchObject({ approval_returned_by: volny.id, approval_return_note: "doplň termín", state: "ke_schvaleni" });
-      expect((await app(volny.id).from("quotes").update({ approved_by: volny.id, approved_snapshot_sha: "f".repeat(64) }).eq("id", s2).select("id")).error).toBeNull();
-      expect(await q(s2)).toMatchObject({ state: "schvalena", approved_by: volny.id, approved_snapshot_sha: "f".repeat(64), approval_returned_at: null });
+      expect((await app(vzorny.id).from("quotes").update({ approval_returned_at: new Date().toISOString(), approval_return_note: "doplň termín" }).eq("id", s2).select("id")).error).toBeNull();
+      expect(await q(s2)).toMatchObject({ approval_returned_by: vzorny.id, approval_return_note: "doplň termín", state: "ke_schvaleni" });
+      expect((await app(vzorny.id).from("quotes").update({ approved_by: vzorny.id, approved_snapshot_sha: "f".repeat(64) }).eq("id", s2).select("id")).error).toBeNull();
+      expect(await q(s2)).toMatchObject({ state: "schvalena", approved_by: vzorny.id, approved_snapshot_sha: "f".repeat(64), approval_returned_at: null });
 
       // zaměstnanec se schvalovacím právem schválí cizí (stráž rozhodnutí ho pustí), vlastní ne
-      const s3 = await newQuote(sponer.db, job);
+      const s3 = await newQuote(spejbl.db, job);
       expect((await workerApprover.db.from("quotes").update({ approved_by: workerApprover.id }).eq("id", s3).select("id")).error).toBeNull();
       expect((await q(s3)).approved_by).toBe(workerApprover.id);
       const own = await newQuote(workerApprover.db, job);
       expect((await q(own)).admin_approval_required).toBe(true);
       expect((await workerApprover.db.from("quotes").update({ approved_by: workerApprover.id }).eq("id", own).select("id")).error?.code).toBe("42501");
 
-      // Volný: vlastní nabídka, která schválení potřebuje (upravil ji Šponer), ani se zapnutým schvalováním — ne
-      const v1 = await newQuote(volny.db, job);
+      // Vzorný: vlastní nabídka, která schválení potřebuje (upravil ji Špejbl), ani se zapnutým schvalováním — ne
+      const v1 = await newQuote(vzorny.db, job);
       expect((await q(v1)).state).toBe("rozpracovana");
-      await app(sponer.id).from("quotes").update({ title: "upravil Šponer" }).eq("id", v1);
-      expect(await q(v1)).toMatchObject({ state: "ke_schvaleni", admin_approval_required: true, created_by: volny.id });
-      expect((await volny.db.from("quotes").update({ approved_by: volny.id }).eq("id", v1).select("id")).error?.code).toBe("42501");
-      expect((await app(volny.id).from("quotes").update({ approved_by: volny.id }).eq("id", v1).select("id")).error?.code).toBe("42501");
-      await volny.db.from("quotes").update({ approval_returned_at: new Date().toISOString(), approval_return_note: "x" }).eq("id", v1);
+      await app(spejbl.id).from("quotes").update({ title: "upravil Špejbl" }).eq("id", v1);
+      expect(await q(v1)).toMatchObject({ state: "ke_schvaleni", admin_approval_required: true, created_by: vzorny.id });
+      expect((await vzorny.db.from("quotes").update({ approved_by: vzorny.id }).eq("id", v1).select("id")).error?.code).toBe("42501");
+      expect((await app(vzorny.id).from("quotes").update({ approved_by: vzorny.id }).eq("id", v1).select("id")).error?.code).toBe("42501");
+      await vzorny.db.from("quotes").update({ approval_returned_at: new Date().toISOString(), approval_return_note: "x" }).eq("id", v1);
       expect((await q(v1)).approval_returned_at).toBeNull();
       // super admin ji schválí
       expect((await admin.from("quotes").update({ approved_by: adminId }).eq("id", v1).select("id")).error).toBeNull();
@@ -531,25 +531,25 @@ describe.skipIf(!LOCAL_ENABLED)("#25 role a viditelnost — pravidla v DB", () =
       const aiRow = await q(ai);
       if (aiRow.approval_required) {
         expect(aiRow.admin_approval_required).toBe(false);
-        expect((await volny.db.from("quotes").update({ approved_by: volny.id }).eq("id", ai).select("id")).error?.code).toBe("42501");
+        expect((await vzorny.db.from("quotes").update({ approved_by: vzorny.id }).eq("id", ai).select("id")).error?.code).toBe("42501");
       }
 
       // neaktivní schvalovatel nic
-      const s4 = await newQuote(sponer.db, job);
+      const s4 = await newQuote(spejbl.db, job);
       await svc.from("profiles").update({ active: false }).eq("id", workerApprover.id);
       expect((await app(workerApprover.id).from("quotes").update({ approved_by: workerApprover.id }).eq("id", s4).select("id")).error?.code).toBe("42501");
 
       // právo si nikdo nezmění sám (REST); super admin ano — atribuci píše DB
-      expect((await sponer.db.from("profiles").update({ can_approve_quotes: true }).eq("id", sponer.id)).error?.message).toContain("jen super admin");
-      expect((await volny.db.from("profiles").update({ can_approve_quotes: false }).eq("id", volny.id)).error?.message).toContain("jen super admin");
-      const grant = await admin.from("profiles").update({ can_approve_quotes: true, quote_approver_changed_by: salesId }).eq("id", sponer.id).select("id");
+      expect((await spejbl.db.from("profiles").update({ can_approve_quotes: true }).eq("id", spejbl.id)).error?.message).toContain("jen super admin");
+      expect((await vzorny.db.from("profiles").update({ can_approve_quotes: false }).eq("id", vzorny.id)).error?.message).toContain("jen super admin");
+      const grant = await admin.from("profiles").update({ can_approve_quotes: true, quote_approver_changed_by: salesId }).eq("id", spejbl.id).select("id");
       expect(grant.error).toBeNull();
       const { data: prof } = await svc.from("profiles").select("can_approve_quotes, quote_approver_changed_by, quote_approver_changed_at, quote_needs_approval")
-        .eq("id", sponer.id).single();
+        .eq("id", spejbl.id).single();
       expect(prof).toMatchObject({ can_approve_quotes: true, quote_approver_changed_by: adminId, quote_needs_approval: true });
       expect((prof as Row).quote_approver_changed_at).toBeTruthy();
       // záchranná síť auditu mimo náš server (REST super admina)
-      const { data: audit } = await svc.from("audit_log").select("diff").eq("action", "profile_changed").eq("entity_id", sponer.id)
+      const { data: audit } = await svc.from("audit_log").select("diff").eq("action", "profile_changed").eq("entity_id", spejbl.id)
         .order("created_at", { ascending: false }).limit(1);
       expect(((audit ?? [])[0] as Row | undefined)?.diff).toMatchObject({ canApproveQuotes: [false, true] });
     } finally {

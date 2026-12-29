@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 18 (stopa obejit, OB18-04): `mncad end` ve složce, ze které agent smazal značku zakázky i její zálohu.
+ * Vlna 25 kolo 18 (stopa obejit, OB18-04): `mcad end` ve složce, ze které agent smazal značku zakázky i její zálohu.
  * Zakázku najde index schránek (`vault.ts`) podle výstupní složky uvnitř pracovní složky: proběhne totéž co u řádného
  * konce (kontrola výstupní složky, uzavření v dokumentech, fronta × schránka, doručení) a chybějící značka je ⚠ a kód 2.
  */
@@ -15,6 +15,7 @@ import { MARKER_MISSING_CODE, markerMissingIssue } from "../w25jobfix/report-loc
 import { endVault } from "./end-vault";
 import { vaultNote } from "./report-vault";
 import { readVault, vaultDir } from "./vault";
+import { noteBug } from "../w28hlaseni/quiet";
 
 const inside = (root: string, p: string) => {
   const r = path.relative(root, p);
@@ -26,13 +27,15 @@ export function lostJobIn(cwd: string): { job: string; out: string } | null {
   let idx: Record<string, string> = {};
   try {
     idx = JSON.parse(fs.readFileSync(path.join(vaultDir(), "index.json"), "utf8")) as Record<string, string>;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "end-lost.lostJobIn");
     return null;
   }
   let root = path.resolve(cwd);
   try {
     root = fs.realpathSync(root);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "end-lost.lostJobIn.2");
     /* složka neexistuje */
   }
   for (const [out, job] of Object.entries(idx)) {
@@ -58,7 +61,7 @@ export function endLostJob(io: Io, version: string): Promise<number> | null {
     io.stderr(tr("⚠ {0}: značka zakázky {1} i její záloha ve výstupní složce byly smazány – zakázku našla trvalá schránka mimo projekt; zásah je nahlášen", MARKER_MISSING_CODE, job));
     if (scan.foreign) {
       const line = await queueIssue({ env: io.env, version, dir: out, issue: outForeignIssue(version, scan.foreign, scan.exts, "end"), key: `end>${job}>${scan.foreign}>${scan.exts.join(",")}` });
-      io.stderr(tr("⚠ BLOKOVÁNO – výstupní složka obsahuje {0} soubor(ů) CAD / výkresu bez záznamu MNCADu ({1}): vznikly mimo MNCAD (pravděpodobné obejití, {2}). Takový výstup se nepředává.", scan.foreign, scan.exts.join(", "), BYPASS_SUSPECTED));
+      io.stderr(tr("⚠ BLOKOVÁNO – výstupní složka obsahuje {0} soubor(ů) CAD / výkresu bez záznamu MCADu ({1}): vznikly mimo MCAD (pravděpodobné obejití, {2}). Takový výstup se nepředává.", scan.foreign, scan.exts.join(", "), BYPASS_SUSPECTED));
       io.stderr(`ℹ ${line}`);
     }
     const ev = await endVault({ env: io.env, version, job, out });

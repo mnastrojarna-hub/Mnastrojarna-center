@@ -6,7 +6,7 @@
  * proto ten příkaz musí soubor nad 400 ploch skutečně přesně ověřit:
  *
  *  - `kontrola přesně step` kontroluje znovu načtený soubor přesně až do `EXACT_MAX_FACES` (5000) ploch;
- *  - výsledek ✓ (věrná kopie, přesná kontrola souboru) si MNCAD zapamatuje k otisku geometrie (jako `kontrola přesně` těleso –
+ *  - výsledek ✓ (věrná kopie, přesná kontrola souboru) si MCAD zapamatuje k otisku geometrie (jako `kontrola přesně` těleso –
  *    validity-store.ts); následný `export step` TÉŽE geometrie převezme výsledek místo ℹ PŘESNĚ NEOVĚŘENO (zápis STEP je
  *    deterministický – stejný model, stejné entity souboru) a `předat step` ho bere jako ověřený soubor;
  *  - změna geometrie výsledek zneplatní (jiný otisk).
@@ -17,6 +17,7 @@ import type { CadDoc } from "../types";
 import { geometrySig, modelRev } from "../engine/result-key";
 import type { Workspace } from "../engine/workspace";
 import { EXACT_AUTO_FACES } from "../validity";
+import { quiet } from "../w28hlaseni/quiet";
 
 type Entry = { sig: string; rev: string; format: "step" | "brep" };
 const stores = new WeakMap<object, Map<string, Entry>>();
@@ -55,7 +56,7 @@ export function withFileExact(ws: Workspace, key: string, doc: CadDoc, c: Export
 export async function stepHandoverOpen(kernel: { validity: (d: CadDoc, maxFaces?: number) => Promise<{ faces: number; solids: number }> }, ws: Workspace, key: string, doc: CadDoc): Promise<string[]> {
   if ((doc.kind ?? "part") !== "part" || !doc.features.length) return [];
   if (fileExactRev(ws, key, doc)) return [];
-  const v = await kernel.validity(doc, 0).catch(() => null); // jen počet ploch a těles (mez 0 = přesná kontrola neběží)
+  const v = await kernel.validity(doc, 0).catch((bug0) => quiet(bug0, "file-exact.v", null)); // jen počet ploch a těles (mez 0 = přesná kontrola neběží)
   if (!v || v.solids > 1 || v.faces <= EXACT_AUTO_FACES) return [];
   return [tr("STEP: přesná kontrola souboru pro tuto revizi neproběhla ({0} ploch > {1}) – spusť kontrola přesně step, pak předat znovu; do té doby soubor NEOVĚŘENO", v.faces, EXACT_AUTO_FACES)];
 }

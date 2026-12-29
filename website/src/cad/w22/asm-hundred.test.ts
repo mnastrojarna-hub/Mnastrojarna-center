@@ -61,7 +61,7 @@ describe("bod 23: sestava 100 komponent postavená textem (korpus 83)", () => {
     expect(r.overflow, JSON.stringify(r.overflow)).toBeUndefined();
     const lines = text.split("\n");
     for (const l of lines) expect(grammarKind(l), l).not.toBeNull();
-    expect(lines[0]).toMatch(/^MNCAD\/1 OK lines=\d+ ops=\d+ err=0 warn=1 /);
+    expect(lines[0]).toMatch(/^MCAD\/1 OK lines=\d+ ops=\d+ err=0 warn=1 /);
     // sestava: všech 100 komponent a vazeb (strojový řádek D)
     const d = lines.find((l) => l.startsWith('D "Sto dílů" asm '));
     expect(d, text).toBeDefined();

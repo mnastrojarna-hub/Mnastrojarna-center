@@ -4,22 +4,31 @@
  * in-process transport ve vlákně běhu CLI (`kernel-inprocess.ts`). Stav jádra (poslední postavené těleso, těleso výkresu,
  * pád WASM) je modulový: jedna instance jádra na vlákno, stejně jako jeden worker na instanci.
  */
+import { assemblyGLB } from "./w28motor/glb-asm";
+import { preciseVolume } from "./w28motor/volume";
 import { markFreeArcs } from "./drawing-free-arcs";
 import { markCurveArcs } from "./w25replay/curve-arcs";
 import { setLang, tr } from "./i18n";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
-import { buildDoc, buildShape, cachedSteps, clearBuildCache, faceInfo, type BuildProgress } from "./build";
+import { buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, faceInfo, type BuildProgress } from "./build";
 import { faceOwner } from "./face-owner";
 import { resolveDoc } from "./params";
 import { drawingDoc } from "./drawing-doc";
+import { drawingMeta } from "./drawing-meta";
+import { tapeBody, taped, tapeRecording } from "./w27ukazky/tape";
+import { curveFaces } from "./w27vykres/curve-faces";
+import { textFaces } from "./w28motor/text-faces";
+import { setCurve } from "./w27vykres/curve-seams";
 import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
 import { makeDrawing, type DrawingMeta } from "./drawing";
-import { makeSmartDrawing } from "./drawing-dims";
+import { makeSmartDrawing, type SmartDims } from "./drawing-dims";
+import { withSlantDims } from "./w27vykres/slant-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
-import { withoutFaces } from "./dim-brep";
-import { asmEnvelope, cachedBody, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
+import { featureNames, withoutFaces } from "./dim-brep";
+import { onDrawStep } from "./w27velky/progress";
+import { paintStepOf, dropPart, dropPartData, sourceDoc, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
 import { clashDetail, clearClashDetailCache } from "./clash-detail";
 import { clearance, clearClearanceCache } from "./clearance-kernel";
@@ -33,23 +42,33 @@ import { stampPicks } from "./pick-sigs";
 import { datumDisplay, type DatumDisplay } from "./feat/refs-more";
 import type { CadDoc, MeshData } from "./types";
 import { blobId, missingBlobs, putBlobAs } from "./blobs";
+import { fileSource, type ByteSource } from "./w26vykon/byte-source";
 import { perfMark } from "./perf-log";
-import { formNotesOfDoc, springMarksOf, springOnlyBodies } from "./drawing-doc";
+import { springOnlyBodies } from "./drawing-doc";
 import { hasWelds, weldBodyNames, weldMarksOf } from "./drawing-welds";
-import { asmWeldMarks } from "./asm-weld";
-import { pmiMarksOf } from "./pmi-marks";
-import { springDrawTables } from "./drawing-springtable";
-import { isSpringExt } from "./springs/registry";
-import { drawingGearTables } from "./gears/data";
+import { RIBLESS, ribThickness, withoutRibs } from "./w26vykres/ribs";
+import { simplifyMesh } from "./w26vykon/mesh-lod";
 import { splitStepAssembly } from "./formats/step-assembly";
 import { isFatalKernelError } from "./kernel-errors";
-import { memoryFailure } from "./w25step19/kernel-memory";
-import { exportStats } from "./export-verify";
+import { kernelHeapMB, memoryFailure } from "./w25step19/kernel-memory";
+import { gcFunction } from "./w25gui18/mem-relief";
+import { RENEW_OPS, renewal } from "./w27hlaseni31/kernel-renew";
+import { asmPartJob, exportStats, stepStats } from "./export-verify";
 import { validityOfDoc } from "./validity-kernel";
+import { dfmOfDoc } from "./w26vyroba/dfm-kernel";
+import { kernelLayout } from "./ext/sheetmetal-flat-kernel";
+import { unrollOfDoc } from "./w27rozvin/face-kernel";
+import { withExactProgress } from "./w26pohyb/exact-progress";
 import type { KernelEnvelope, KernelPost, KernelReqOp, KernelResults } from "./kernel-protocol";
+import { modelEdges } from "./w28nacrt/edge2d";
+import { noteBug, quiet } from "./w28hlaseni/quiet";
 
 /** Volby načtení jádra: `locateFile` = kde emscripten najde `replicad_single.wasm` (jinak vedle svého modulu / svazku). */
-export type KernelInit = { locateFile?: (file: string, prefix: string) => string };
+export type KernelInit = {
+  locateFile?: (file: string, prefix: string) => string;
+  /** vlna 26 (A5): čtení velkého souboru po blocích podle cesty (CLI); worker v prohlížeči čte přímo vybraný `Blob` */
+  openFile?: (path: string) => ByteSource;
+};
 
 let ready: Promise<void> | null = null;
 let initOpts: KernelInit = {};
@@ -70,6 +89,7 @@ function init() {
       printErr: () => undefined,
       ...(locateFile ? { locateFile } : {}),
     }).then((oc) => {
+      preciseVolume(oc);
       r.setOC(oc as never);
     });
     ready.catch(() => (ready = null));
@@ -83,21 +103,64 @@ function init() {
  * mohl znovu spadnout). Web Worker to nepotřebuje – nová instance je nový worker s novými moduly.
  */
 export function resetKernel(): void {
-  ready = null;
   body = null;
+  bodyDoc = null;
+  lostBody = false;
   fatal = null;
-  clearBuildCache();
-  clearPartCache();
   clearInterferenceCache();
   clearClashDetailCache();
   clearClearanceCache();
+  dropInstance();
+}
+
+/** zapomene instanci OCCT a všechno, co drží její tvary; spočtené výsledky (čísla) zůstávají */
+function dropInstance(keepKnown = false): void {
+  ready = null;
+  clearBuildCache();
+  clearPartCache(keepKnown);
   clearProcessCache();
   clearDrawingModels();
   freeGeoms.clear();
   try {
     clearCompareCache();
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kernel-ops.dropInstance");
     /* reference staré instance OCCT */
+  }
+}
+
+/** dokument posledního postaveného tělesa `body`; po výměně jádra se těleso postaví znovu, až ho něco bude potřebovat */
+let bodyDoc: CadDoc | null = null;
+let lostBody = false;
+/** právě obsluhované požadavky */
+let active = 0;
+/** operace, které těleso `body` nečtou */
+const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "asmBodies", "asmEnvelope", "process", "drawing", "check", "export", "exportStats", "validity", "asmPartJob", "stepStats"]);
+
+/** výměna jádra uprostřed dlouhé kontroly (w27hlaseni31/kernel-renew.ts) */
+async function renewKernel(): Promise<void> {
+  lostBody ||= !!body;
+  body = null;
+  // rozestavěná práce jde s sebou (MO28-17); nepovede-li se zápis, díl se jen postaví znovu
+  const carry = quiet0("kernel-ops.carry", carryBuildCache);
+  dropInstance(true);
+  r.setOC(null as never);
+  renewal.done();
+  // stará halda se uvolní až úklidem V8 – dřív, než poroste nová
+  await new Promise<void>((ok) => setTimeout(ok, 0));
+  gcFunction()?.();
+  await new Promise<void>((ok) => setTimeout(ok, 0));
+  if (!carry) return;
+  await init();
+  quiet0("kernel-ops.carry", carry);
+}
+
+function quiet0<T>(where: string, fn: () => T): T | null {
+  try {
+    return fn();
+  } catch (bug0) {
+    noteBug(bug0, where);
+    return null;
   }
 }
 
@@ -112,6 +175,9 @@ function reply<K extends KernelReqOp>(post: KernelPost, m: { id: number; op: K }
   post(at === undefined ? { id: m.id, ok: true, result } : { id: m.id, ok: true, result, at }, transfer);
 }
 
+/** do kolika bajtů dílů si jádro po rozdělení sestavy STEP nechá jejich data */
+export const KEEP_SPLIT = 64 * 1048576;
+
 /**
  * Obslouží jeden požadavek a odpověď (průběh, výsledek, chybu) pošle přes `post`. Data importů (`blobs`) se uloží před
  * výpočtem. Pád WASM se zapamatuje: další požadavky se odmítnou s `fatal`, dokud klient nespustí novou instanci.
@@ -119,11 +185,21 @@ function reply<K extends KernelReqOp>(post: KernelPost, m: { id: number; op: K }
 export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise<void> {
   /** průběh stavby: právě počítaný prvek (zpráva bez `ok` – odpověď na požadavek přijde až po dokončení) */
   const progressTo = (id: number) => (p: BuildProgress) => post({ id, progress: p });
+  let offStep: (() => void) | undefined;
   // data importovaných souborů posílá klient jen poprvé (odkazy mnblob: v dokumentu)
   if (m.blobs) for (const [k, v] of Object.entries(m.blobs)) putBlobAs(k, v);
   if (fatal) return post({ id: m.id, ok: false, error: fatal, fatal: true });
+  active++;
   try {
+    if (active === 1 && RENEW_OPS.has(m.op) && renewal.due(kernelHeapMB())) await renewKernel();
     await init();
+    const own = (m as { doc?: CadDoc }).doc;
+    if (["build", "topology", "faceOwner", "measure", "surfA"].includes(m.op) && own) [bodyDoc, lostBody] = [own, false];
+    else if (lostBody && bodyDoc && !NO_BODY.has(m.op)) {
+      lostBody = false;
+      body = (await buildDoc(bodyDoc)).body;
+    }
+    asmOpBegin(); // díly sestavy použité touto operací se do jejího konce z mezipaměti nevyřadí (GW-01)
     switch (m.op) {
       case "init":
         reply(post, m, undefined);
@@ -141,7 +217,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         if (!plain.vertices && body) {
           try {
             plain.vertices = vertexPositions(body);
-          } catch {
+          } catch (bug0) {
+            noteBug(bug0, "kernel-ops.handleKernel");
             /* bez vrcholů */
           }
         }
@@ -173,11 +250,17 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           try {
             const g = datumDisplay(rc, f);
             if (g) out.push({ id: f.id, gfx: g });
-          } catch {
+          } catch (bug0) {
+            noteBug(bug0, "kernel-ops.handleKernel.2");
             /* přeskočit */
           }
         }
         reply(post, m, out);
+        break;
+      }
+      case "sketchEdges": {
+        const { bodies } = await buildShape(m.doc, Infinity, { preferActive: true });
+        reply(post, m, modelEdges(bodies.map((b, i) => ({ shape: b.shape, ...(i ? { body: b.name } : {}) })), m.plane));
         break;
       }
       case "pickSigs": {
@@ -198,21 +281,41 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       case "stepSplit": {
         // sestava STEP → díly (každý svůj malý STEP); data dílů si jádro ponechá (klient je už nemusí posílat zpět)
         const t0 = Date.now();
-        const split = splitStepAssembly(m.bytes, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: m.fileName } }));
+        const src = m.file === undefined ? m.bytes : typeof m.file === "string" ? initOpts.openFile!(m.file) : fileSource(m.file);
+        const MB = 1048576;
+        const split = splitStepAssembly(
+          src,
+          (done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: m.fileName } }),
+          (done, total) => post({ id: m.id, progress: { phase: "feature", type: "index", index: Math.floor(done / MB) - 1, total: Math.ceil(total / MB), name: m.fileName } }),
+        );
         if (!split) {
           reply(post, m, null);
           break;
         }
         perfMark("kernel.step.split", Date.now() - t0, { index: split.ms.index, tree: split.ms.tree, extract: split.ms.extract, parts: split.parts.length, instances: split.leafInstances });
+        if (m.file !== undefined) {
+          reply(post, m, { ...split, parts: split.parts.map((p) => ({ ...p, id: p.id! })), kept: false }, split.parts.map((p) => p.slices!.ranges.buffer as ArrayBuffer));
+          break;
+        }
+        // kolo 17f: celý soubor už není potřeba (díly jsou samostatné kopie) – uvolnit ho dřív, než vzniknou kopie pro UI
+        // (u souborů o stovkách MB to snižuje špičku paměti workeru o velikost souboru)
+        (m as { bytes: Uint8Array | null }).bytes = null;
         const t: Transferable[] = [];
+        // vlna 26 (B2): data velké sestavy si jádro nenechává (byla by v paměti dvakrát) – klient je pošle zpět jen s díly, které
+        // hlavní jádro opravdu staví
+        const kept = split.parts.reduce((s, p) => s + p.bytes.length, 0) <= KEEP_SPLIT;
         const parts = split.parts.map((p) => {
           const id = blobId(p.bytes);
-          putBlobAs(id, p.bytes);
+          if (!kept && p.bytes.byteLength === p.bytes.buffer.byteLength) {
+            t.push(p.bytes.buffer as ArrayBuffer);
+            return { ...p, id };
+          }
+          if (kept) putBlobAs(id, p.bytes);
           const copy = p.bytes.slice();
           t.push(copy.buffer);
           return { ...p, id, bytes: copy };
         });
-        reply(post, m, { ...split, parts }, t);
+        reply(post, m, { ...split, parts, ...(kept ? {} : { kept }) }, t);
         break;
       }
       case "asmParts": {
@@ -226,18 +329,45 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           if (!e.result.vertices && e.body) {
             try {
               e.result.vertices = vertexPositions(e.body);
-            } catch {
+            } catch (bug0) {
+              noteBug(bug0, "kernel-ops.handleKernel.3");
               /* bez vrcholů */
             }
           }
           const res = { ...e.result, mesh: e.result.mesh ? copyMesh(e.result.mesh) : null, vertices: e.result.vertices?.slice() };
+          if (m.lod && res.mesh) {
+            const lod = simplifyMesh(res.mesh);
+            if (lod) {
+              res.mesh.lod = lod;
+              t.push(lod.vertices.buffer, lod.normals.buffer, lod.triangles.buffer);
+            }
+          }
           if (res.mesh) t.push(res.mesh.vertices.buffer, res.mesh.normals.buffer, res.mesh.triangles.buffer, res.mesh.faceGroups.buffer, res.mesh.lines.buffer, res.mesh.edgeGroups.buffer);
           out.push({ key: p.key, result: res });
+          if (m.drop) dropPart(p.key, p.source);
         }
         reply(post, m, out, t, Date.now());
         break;
       }
+      case "asmKnow":
+        for (const p of m.parts) knowSource(p.key, p.source);
+        reply(post, m, true);
+        break;
+      case "asmPartJob": {
+        const doc = m.source.kind === "asm" ? m.source.doc : sourceDoc(m.source);
+        const res = await asmPartJob(doc, m, m.source);
+        if (m.drop) dropPartData(m.source);
+        reply(post, m, res, res?.step ? [...new Set([res.step, ...(res.steps ?? [])].map((x) => x.buffer as ArrayBuffer))] : []);
+        break;
+      }
+      case "stepStats":
+        reply(post, m, await stepStats(m.bytes, m.full, m.exactMax));
+        break;
+      case "asmBodies":
+        reply(post, m, m.keys.filter((k) => !!cachedBody(k)));
+        break;
       case "asmFace": {
+        await ensureBody(m.key);
         const b = cachedBody(m.key);
         reply(post, m, b ? faceInfo(b, m.index) : null);
         break;
@@ -310,6 +440,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "inspect": {
+        if (m.src.kind === "comp") await ensureBody(m.src.key);
         const sh = shapeFor(m.src, body, cachedBody);
         if (!sh) throw new Error(tr("Těleso není k dispozici."));
         const info = entityInfo(sh, m.ref, m.density);
@@ -331,6 +462,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "measureEnt": {
+        if (m.a.src.kind === "comp") await ensureBody(m.a.src.key);
+        if (m.b?.src.kind === "comp") await ensureBody(m.b.src.key);
         const sa = shapeFor(m.a.src, body, cachedBody);
         const sb = m.b ? shapeFor(m.b.src, body, cachedBody) : null;
         if (!sa) throw new Error(tr("Těleso není k dispozici."));
@@ -341,7 +474,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "measure": {
-        // příkaz „měřit“ / window.mncad.measure: díl se postaví (z mezipaměti) a změří atomicky – čísla F/E/V jako popisky pro výběr
+        // příkaz „měřit“ / window.mcad.measure: díl se postaví (z mezipaměti) a změří atomicky – čísla F/E/V jako popisky pro výběr
         if (m.doc) {
           const res = await buildDoc(m.doc, { onProgress: progressTo(m.id) });
           body?.delete?.();
@@ -371,7 +504,12 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "interference":
-        reply(post, m, await interference(m.doc));
+        reply(
+          post,
+          m,
+          // vlna 26 (N22-03): průběh po dvojicích, částečný výsledek po `opts.ms`
+          await interference(m.doc, undefined, { ...m.opts, onProgress: (done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: "" } }) }),
+        );
         break;
       case "asmEnvelope":
         reply(post, m, await asmEnvelope(m.doc));
@@ -399,22 +537,35 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "mateFace":
+        await ensureBody(m.key);
         reply(post, m, mateFaceInfo(m.key, m.index));
         break;
       case "mateEnt":
         // hrana / vrchol / jemná síť plochy pro pokročilé vazby sestavy (Dráha, Shodně, Vačka)
+        await ensureBody(m.key);
         reply(post, m, m.ent === "edge" ? mateEdgeInfo(m.key, m.index) : m.ent === "vertex" ? mateVertexInfo(m.key, m.index) : mateFaceMesh(m.key, m.index));
         break;
       case "cylFace":
+        await ensureBody(m.key);
         reply(post, m, findCylFace(m.key, m.radius));
         break;
       case "export": {
+        if (m.format === "glb" && m.doc.kind === "assembly") {
+          const glb = (await assemblyGLB(m.doc)).buffer as ArrayBuffer;
+          reply(post, m, glb, [glb]);
+          break;
+        }
         const b = await shapeOfDoc(m.doc);
         if (!b) throw new Error(tr("Model je prázdný."));
         // průběh uvnitř převodu STEP (bod 22h kolo 7): kroky přenos / zápis / čtení jako průběh operace export
         let buf: ArrayBuffer;
         try {
           buf = await exportShape(b, m.format, m.doc.name, (st, index, total, detail) => post({ id: m.id, progress: { phase: "feature", index, total, name: detail ? `${stepStageText(st)} – ${detail}` : stepStageText(st) } }));
+          // MG27-10: barvy dílů, těles a ploch
+          if (m.format === "step") {
+            const painted = await paintStepOf(m.doc, new Uint8Array(buf), b);
+            buf = painted.buffer.slice(painted.byteOffset, painted.byteOffset + painted.byteLength) as ArrayBuffer;
+          }
         } finally {
           b.delete();
         }
@@ -427,12 +578,24 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "exportStats":
-        reply(post, m, await exportStats(m.doc, m.bytes, m.format, m.full === true, m.exactMax));
+        reply(post, m, await withExactProgress((done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: "" } }), () => exportStats(m.doc, m.bytes, m.format, m.full === true, m.exactMax)));
         break;
       case "validity":
-        reply(post, m, await validityOfDoc(m.doc, m.maxFaces !== undefined ? { maxFaces: m.maxFaces } : {}));
+        // vlna 26 N20-08: průběh po plochách (n z N) – dřív minuty beze změny
+        reply(post, m, await withExactProgress((done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: "" } }), () => validityOfDoc(m.doc, m.maxFaces !== undefined ? { maxFaces: m.maxFaces } : {})));
+        break;
+      case "sheetFlat":
+        reply(post, m, await kernelLayout(m.doc));
+        break;
+      case "unroll":
+        reply(post, m, await unrollOfDoc(m.doc, m.faces, m.opts));
+        break;
+      case "dfm":
+        reply(post, m, await dfmOfDoc(m.doc, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
         break;
       case "drawing": {
+        // průběh velké sestavy (vlna 27): díly → promítání → řez → pozice; `type` = krok, text skládá ukazatel (w27velky/progress.ts)
+        offStep = onDrawStep((type, index, total) => post({ id: m.id, progress: { phase: "feature", type, index, total } }));
         // těleso se přestaví jen při změně geometrie (razítko, název, materiál, poznámky těleso nemění – ty jsou rychlé)
         // závity se kreslí zjednodušeně (kružnice + označení) – modelované šroubovice se pro výkres potlačí (jejich přesná projekce trvá minuty);
         // pružiny zjednodušeně podle ISO 2162-1 (obal vinutí + osy drátu), volba listu „pružiny plně“ kreslí šroubovici
@@ -445,35 +608,38 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         if (!body) throw new Error(tr("Model je prázdný."));
         // Chytré kóty: list bez zapečených kót (s místem navíc) + plán kót podle prvků jako upravitelné poznámky (cad/drawing-dims.ts)
         const smart = m.opts?.dimensions === "smart" && dd.kind !== "assembly";
-        // poznámky k plechu (křížový zlom) do patičky – z dokumentu, pokud je volající nedodal
-        let meta: DrawingMeta = m.meta.formNotes ? m.meta : { ...m.meta, formNotes: formNotesOfDoc(m.doc) };
+        let meta: DrawingMeta = m.meta;
         // značky svarů ISO 2553 z 3D svarů (stav prvků po stavbě – mezipaměť stavby) – drawing-welds.ts
         if (!meta.welds && hasWelds(dd)) meta = { ...meta, welds: weldMarksOf(dd, (await buildShape(dd)).status) };
-        // značky svarů sestavy (U12, `sestava svar` – cad/asm-weld.ts): místo spoje v souřadnicích komponenty A → svět sestavy
-        if (!meta.welds && m.doc.kind === "assembly" && m.doc.asmWelds?.length) meta = { ...meta, welds: asmWeldMarks(m.doc) };
-        // popisy ploch a oblastní úpravy z modelu (vlna 23, R2 / R3) – výkres je bere z modelu, ne z poznámek listu
-        if (!meta.pmi && m.doc.functional?.some((x) => x.kind === "note" || x.kind === "treatment")) meta = { ...meta, pmi: pmiMarksOf(m.doc) };
-        // tabulka údajů pružin (EN ISO 2162-2) z prvků spring.* – drawing-springtable.ts; z dokumentu, ne z kopie pro výkres
-        // (tam je tlačná pružina z tabulky nahrazená obalem vinutí ISO 2162-1)
-        if (m.opts?.springTable && !meta.springData) meta = { ...meta, springData: springDrawTables(m.doc) };
-        // díl s pružinou (REG4-2-2): očka / háky určuje tabulka pružiny – R16 je nekontroluje (drawing-centers); z dokumentu, ne z meta
-        if (dd.kind !== "assembly" && m.doc.features.some((f) => !f.suppressed && f.type === "ext" && isSpringExt(f.ext))) meta = { ...meta, springPart: true };
-        // tabulka ozubení kol dílu (čistá data z tabulek kol, bez jádra) – drawing-geartable.ts; R22: výchozí zapnuto
-        if (!meta.gears && m.opts?.gearTable !== false && dd.kind !== "assembly") meta = { ...meta, gears: drawingGearTables(m.doc) }; // TG2-TABULKA-2X: polotovar + zuby = jedna tabulka
-        // osy drátu zjednodušených pružin (poloha odkazem je známá ze stavby výše)
-        if (!meta.springs && springs === "simple") {
-          const marks = springMarksOf(dd);
-          if (marks.length) meta = { ...meta, springs: marks };
+        // poznámky, svary sestavy, technické podmínky, tabulky a značky závitů z dokumentu (drawing-meta.ts)
+        meta = drawingMeta(m.doc, dd, meta, m.opts);
+        if (tapeRecording()) {
+          tapeBody(body);
+          for (const [id, s] of Object.entries(extra)) tapeBody(s, id);
+          taped(body, "meta.marks", () => ({ springs: meta.springs, threadMarks: meta.threadMarks }));
+        }
+        // žebra se v podélném řezu nešrafují (ISO 128-50, vlna 26): druhé těleso bez žeber jen pro list s řezem
+        const bare = m.opts?.section || m.opts?.cuts?.length || m.opts?.brokenOut?.length ? withoutRibs(dd) : null;
+        if (bare) {
+          const b = await shapeOfDoc(bare).catch((bug0) => quiet(bug0, "kernel-ops.b", null));
+          if (b) {
+            extra[RIBLESS] = b;
+            meta = { ...meta, ribT: ribThickness(dd) };
+          }
         }
         // Chytré kóty čtou skutečný tvar dílu – obal zjednodušené pružiny by kótovaly jako díru (drawing-models.ts)
-        const geom0 = smart ? await realPartGeom(m.doc, springs, shapeOfDoc) : undefined;
+        const geom0 = smart ? curveFaces(await realPartGeom(m.doc, springs, shapeOfDoc), m.doc) : undefined;
         // výtah výsledného tělesa pro kontrolu úplnosti kót (R8, cad/dim-brep.ts) – jen díl; mezipaměť podle tělesa (partGeom)
-        let brep = dd.kind !== "assembly" ? (geom0 ?? brepOf(body)) : undefined;
+        let brep = dd.kind !== "assembly" ? (geom0 ?? curveFaces(brepOf(body), m.doc)) : undefined;
+        setCurve(m.opts?.models?.length ? undefined : brep?.curve); // spoje oblouků křivky se nekreslí
         // RES-INT4-SEDLO (vlna 24, kolo 8): těleso pružiny vedle desky („pružina … nové těleso“) – R8 i Chytré kóty berou obálku
         // dílu bez něj (výška desky 60, ne 66 přes vinutí); rozměry pružiny nese pružina (tabulka pružiny)
         const free = brep ? await springFreeGeom(m.doc, geom0 ? drawingDoc(m.doc, "full") : dd, brep) : undefined;
         if (free) brep = free;
-        const geom = free && smart ? free : geom0;
+        // KT28-10: písmena nápisu se nekótují – určuje je popis (text, výška, hloubka)
+        const lettered = dd.kind !== "assembly" && m.doc.features.some((f) => f.type === "text" && !f.suppressed);
+        if (lettered) brep = textFaces(brep, m.doc);
+        const geom = smart && (free || lettered) ? brep : geom0;
         // svarový kov určuje značka ISO 2553, ne kóty: plochy jeho těles (převýšení R…, boky) kontrola kót vynechá (dim-brep)
         // a oblouky jeho válců (převýšení housenky) nedostanou značku středu ani nejsou položkou kontroly R16 (drawing-centers)
         if (hasWelds(dd)) {
@@ -485,10 +651,12 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           if (arcs.length && !meta.weldArcs) meta = { ...meta, weldArcs: arcs };
         }
         const out0 = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
+        extra[RIBLESS]?.delete?.();
         // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)
         // vlna 25 (A15-R16): proložené oblouky obrysu ploch volného tvaru (lopatka) nejsou oblouky dílu – R16 je nekontroluje
-        const out = { ...out0, views: markCurveArcs(markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep), brep) }; // vlna 25 kolo 6: i průsečnice ploch
-        reply(post, m, brep ? { ...out, brep } : out);
+        const out = { ...out0, views: markCurveArcs(markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep), brep, featureNames(m.doc).teeth.flatMap((t) => t.side ?? [])) }; // vlna 25 kolo 6: i průsečnice ploch
+        const full = smart ? withSlantDims(m.doc, out as typeof out & { smart?: SmartDims }, brep, m.opts ?? {}) : out;
+        reply(post, m, brep ? { ...full, brep } : full);
         break;
       }
       default: {
@@ -506,6 +674,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       return post({ id: m.id, ok: false, error: fatal, fatal: true });
     }
     post({ id: m.id, ok: false, error: err instanceof Error ? err.message : tr("Chyba CAD jádra.") });
+  } finally {
+    active--;
+    offStep?.();
   }
 }
 
@@ -549,7 +720,8 @@ async function springFreeGeom(doc: CadDoc, built: CadDoc, full: ReturnType<typeo
 function brepOf(body: Parameters<typeof partGeom>[0]): ReturnType<typeof partGeom> | undefined {
   try {
     return partGeom(body);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "kernel-ops.brepOf");
     return undefined;
   }
 }
@@ -563,5 +735,6 @@ function copyMesh(m: MeshData): MeshData {
     faceGroups: m.faceGroups.slice(),
     lines: m.lines.slice(),
     edgeGroups: m.edgeGroups.slice(),
+    ...(m.open ? { open: true } : {}),
   };
 }

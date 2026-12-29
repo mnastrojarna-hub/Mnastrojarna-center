@@ -6,7 +6,8 @@ import type { PlaneDef, Ref } from "@/cad/refs";
 import { basePlanePosition } from "@/cad/refs";
 import { rectRadiusError } from "@/cad/sketch";
 import { bodiesAt, isNewBodyMode, nextBodyName } from "@/cad/bodies";
-import { cadLocale, tr } from "@/cad/i18n";
+import { cadLocale, getLang, tr } from "@/cad/i18n";
+import { fmtNum } from "@/cad/w25gui18/num-expr";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ALL_THREADS, FEATURE_LABEL, METRIC_THREADS, planeLabel, threadByName } from "@/cad/defaults";
 import { getExt, hasExtTool, type ExtParam } from "@/cad/ext/registry";
@@ -15,11 +16,14 @@ import { ExtDirectionParam, ExtAxisParam, LegacyHint } from "./ext-params";
 import { getExtUi } from "./ext/registry";
 import { evalExpr, exprRefs, isExpression } from "@/cad/params";
 import type { Axis, BoolMode, CadDoc, Feature, HoleKind, PlaneName, SketchEntity, Vec2, Vec3 } from "@/cad/types";
+import { CadIcon } from "./cad-icons";
 import { cn } from "@/lib/cn";
 import type { Extent, HoleEnd } from "@/cad/types";
 import { AxisField, DirectionField, ExtentField, PlaneDefField, RefField, RefListField, RefPickContext, StartField, ThinField } from "./ref-field";
+import { Hint, Info, PickedChips } from "./w27okna/parts";
 import "./forms/index";
 import { getFeatureForm } from "./forms/registry";
+import { CombineForm } from "./w27tvary/body-forms";
 import { HoleBottomField, TapDrillField, TappedHeadField, threadPatch } from "./forms/hole-fields";
 import { CustomThreadField, ThreadClassField } from "./forms/thread-gui";
 import { ExtrudeDraftFields, ExtrudeHeightCheck } from "./extrude-fields";
@@ -39,9 +43,9 @@ const FIT_IDX = { fine: 0, medium: 1, coarse: 2 } as const;
 /** Sbalitelná sekce formuláře (pokročilé volby). */
 export function Details({ summary, children, open }: { summary: string; children: React.ReactNode; open?: boolean }) {
   return (
-    <details open={open} className="group rounded-lg border border-ink-700/10">
-      <summary className="cursor-pointer select-none px-3 py-2 text-[12px] font-medium text-ink-700/75 marker:text-ink-700/40 group-open:border-b group-open:border-ink-700/10">{summary}</summary>
-      <div className="space-y-3 p-3">{children}</div>
+    <details open={open} className="cad-oddil group">
+      <summary>{summary}</summary>
+      <div className="space-y-3 pb-3 pt-1">{children}</div>
     </details>
   );
 }
@@ -109,7 +113,7 @@ export function Num({
   const stored = bind && ctx ? ctx.bindings[bind] : undefined;
   const shownExpr = stored != null ? unwrapExpr(stored, bindFactor) : null;
   const k = shownExpr != null ? 1 : k0;
-  const shown = (mm: number) => String(round4(mm / k));
+  const shown = (mm: number) => fmtNum(round4(mm / k), getLang()); // desetinná čárka jako všude jinde (kromě angličtiny)
   const [text, setText] = useState(shownExpr ?? shown(value));
   const [err, setErr] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -142,7 +146,7 @@ export function Num({
     liveTimer.current = null;
   };
   // rozepsaná hodnota v bariéře (vlna 22, bod 22e – flush-barrier.ts): přepnutí záložky, uložení, export, sdílení i volání
-  // window.mncad ji nejdřív zapíše – do dokumentu, ve kterém se psala; odmontování pole (zavření panelu, OK) ji potvrdí
+  // window.mcad ji nejdřív zapíše – do dokumentu, ve kterém se psala; odmontování pole (zavření panelu, OK) ji potvrdí
   const typedText = useRef(text);
   const escaped = useRef(false);
   const pending = pendingRef;
@@ -245,9 +249,10 @@ export function Num({
     <label className="block">
       <span className="mb-1 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-ink-700/55">
         {label}
-        {hint && <span className="normal-case tracking-normal text-ink-700/40">{hint}</span>}
+        <Hint text={hint} />
       </span>
       <span
+        data-num-box
         className={cn(
           "flex items-center rounded-lg border bg-white focus-within:ring-2",
           err ? "border-brand ring-brand/15" : shownExpr != null ? "border-sky-500/60 bg-sky-50 focus-within:border-sky-600 focus-within:ring-sky-500/15" : "border-ink-700/12 focus-within:border-brand focus-within:ring-brand/15",
@@ -262,6 +267,7 @@ export function Num({
           ref={inputRef}
           className="w-full min-w-0 bg-transparent px-2.5 py-1.5 font-mono text-[13px] text-ink-700 outline-none"
           value={text}
+          data-num-formula
           inputMode={ctx ? "text" : "decimal"}
           spellCheck={false}
           aria-label={label}
@@ -346,20 +352,17 @@ export function ExactVec({ label, value, onChange, bind, length = true }: { labe
   );
 }
 
-export function Seg<T extends string>({ label, value, options, onChange }: { label?: string; value: T; options: { v: T; l: string }[]; onChange: (v: T) => void }) {
+export function Seg<T extends string>({ label, value, options, onChange }: { label?: string; value: T; options: { v: T; l: string; icon?: string }[]; onChange: (v: T) => void }) {
+  const icon = (o: { v: T; icon?: string }) => o.icon ?? (label === tr("Operace") ? OP_ICON[o.v] : undefined);
+  const tiles = options.every(icon);
   return (
     <div>
       {label && <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</p>}
       {/* QA3-U40: víc než 4 volby (15 typů svaru) se zalamují do mřížky – dlouhý řádek odsouval celý formulář do strany */}
-      <div data-seg-grid={options.length > 4 ? "" : undefined} className={cn("rounded-lg bg-steel-100 p-0.5", options.length > 4 ? "grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-0.5" : "flex")}>
+      <div data-seg-grid={options.length > 4 ? "" : undefined} className={tiles ? cn("cad-volby", options.length > 4 && "cad-volby-grid") : cn("cad-seg", options.length > 4 && "cad-seg-grid")}>
         {options.map((o) => (
-          <button
-            key={o.v}
-            type="button"
-            aria-pressed={value === o.v}
-            onClick={() => onChange(o.v)}
-            className={cn("flex-1 rounded-md px-2 py-1.5 text-[12px] font-medium transition", value === o.v ? "bg-white text-ink-700 shadow-sm" : "text-ink-700/55 hover:text-ink-700")}
-          >
+          <button key={o.v} type="button" aria-pressed={value === o.v} onClick={() => onChange(o.v)} className={tiles ? "cad-volba" : "cad-seg-btn"}>
+            {tiles && <CadIcon name={icon(o)!} className="h-10 w-10" />}
             {o.l}
           </button>
         ))}
@@ -377,6 +380,8 @@ export function Check({ label, value, onChange }: { label: string; value: boolea
   );
 }
 
+/** obrázky operace s tělesem (OK27-02) */
+const OP_ICON: Record<string, string> = { add: "op-add", cut: "op-cut", intersect: "op-intersect", newbody: "op-new", new: "op-new" };
 /** prvky bez geometrie – cílové těleso se u nich nevolí */
 const NO_GEOMETRY = new Set<string>(["sketch", "datum", "datumAxis", "datumPoint", "csys"]);
 const MODES: { v: BoolMode | "newbody"; l: string }[] = [
@@ -395,11 +400,11 @@ export const AXIS_PLANES: { v: PlaneName; l: string; axis: Axis }[] = [
   { v: "XZ", l: tr("XZ ⟂ Y"), axis: "Y" },
   { v: "YZ", l: tr("YZ ⟂ X"), axis: "X" },
 ];
-const HOLE_KINDS: { v: HoleKind; l: string }[] = [
-  { v: "simple", l: tr("Vrtaná") },
-  { v: "counterbore", l: tr("Válc. zahl.") },
-  { v: "countersink", l: tr("Kuž. zahl.") },
-  { v: "tapped", l: tr("Závit") },
+const HOLE_KINDS: { v: HoleKind; l: string; icon: string }[] = [
+  { v: "simple", icon: "hole-blind", l: tr("Vrtaná") },
+  { v: "counterbore", icon: "hole-cbore", l: tr("Válc. zahl.") },
+  { v: "countersink", icon: "hole-csk", l: tr("Kuž. zahl.") },
+  { v: "tapped", icon: "hole-tap", l: tr("Závit") },
 ];
 const TOOL_TYPES = ["extrude", "revolve", "box", "cylinder", "sphere", "cone", "tube", "hole", "sweep", "loft", "text"];
 
@@ -414,7 +419,7 @@ export function Field({ label, children }: { label: string; children: React.Reac
   );
 }
 export const selectCls = "w-full rounded-lg border border-ink-700/12 bg-white px-2 py-1.5 text-[13px] outline-none focus:border-brand";
-export const Info = ({ children }: { children: React.ReactNode }) => <p className="rounded-lg bg-steel-100 p-3 text-[12px] leading-relaxed text-ink-700/70">{children}</p>;
+export { Info };
 
 // ---------- prvky ----------
 
@@ -460,7 +465,7 @@ export function FeatureProps({
     ) : null;
   /** cílové těleso prvku – nabízí se, jakmile má díl víc těles (prvky pro práci s tělesy mají vlastní pole) */
   const bodyPick =
-    bs.names.length > 1 && !makesNewBody && !NO_GEOMETRY.has(f.type) && f.type !== "combine" && f.type !== "copyBody" ? (
+    bs.names.length > 1 && !makesNewBody && !NO_GEOMETRY.has(f.type) && f.type !== "combine" && f.type !== "copyBody" && !(f.type === "ext" && f.ext.startsWith("body.")) ? (
       <Field label={tr("Těleso")}>
         <select className={selectCls} aria-label={tr("Těleso, na kterém prvek pracuje")} value={f.body && bs.names.includes(f.body) ? f.body : ""} onChange={(e) => set({ body: e.target.value || undefined })}>
           <option value="">{tr("naposledy aktivní ({0})", bs.active)}</option>
@@ -476,9 +481,6 @@ export function FeatureProps({
 
   return (
     <div className="space-y-3.5">
-      <Field label={tr("Název")}>
-        <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 text-[13px] outline-none focus:border-brand" value={f.name} onChange={(e) => set({ name: e.target.value })} />
-      </Field>
       {bodyPick}
       {(() => {
         if (custom) return custom({ f, doc, set, b, sketches, toolFeatures, mode, pickHint });
@@ -521,39 +523,8 @@ export function FeatureProps({
                 <Info>{tr("Kopie je samostatné těleso dílu – dá se dál upravovat, nebo sloučit s jiným tělesem (Sloučit tělesa).")}</Info>
               </>
             );
-          case "combine": {
-            const target = f.target && bs.names.includes(f.target) ? f.target : "";
-            const targetName = target || bs.active;
-            const tools = bs.names.filter((n) => n !== targetName);
-            return (
-              <>
-                {bs.names.length < 2 && <Info>{tr("Díl má zatím jedno těleso. Druhé vznikne operací „Nové těleso“ u vysunutí či primitiva, rozdělením (Rozdělit na tělesa) nebo kopií (Kopie tělesa).")}</Info>}
-                <Field label={tr("Cílové těleso (výsledek)")}>
-                  <select className={selectCls} aria-label={tr("Cílové těleso")} value={target} onChange={(e) => set({ target: e.target.value })}>
-                    <option value="">{tr("aktivní ({0})", bs.active)}</option>
-                    {bs.names.map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label={tr("Nástrojové těleso")}>
-                  <select className={selectCls} aria-label={tr("Nástrojové těleso")} value={f.tool && tools.includes(f.tool) ? f.tool : ""} onChange={(e) => set({ tool: e.target.value })}>
-                    <option value="">{tr("— vyberte těleso —")}</option>
-                    {tools.map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Seg label={tr("Operace")} value={f.op} options={[{ v: "add", l: tr("Sjednotit") }, { v: "cut", l: tr("Odebrat") }, { v: "intersect", l: tr("Průnik") }]} onChange={(v) => set({ op: v })} />
-                <Check label={tr("Ponechat nástrojové těleso")} value={f.keepTool} onChange={(v) => set({ keepTool: v })} />
-                <Info>{tr("Výsledek zůstane v cílovém tělese; nástrojové těleso zanikne, pokud ho neponecháte.")}</Info>
-              </>
-            );
-          }
+          case "combine":
+            return <CombineForm f={f} doc={doc} set={set} />;
           case "ext":
             return <ExtForm f={f} doc={doc} set={set} sketches={sketches} toolFeatures={toolFeatures} />;
           case "sketch":
@@ -830,17 +801,7 @@ function HoleProps({ f, set, b }: { f: Extract<Feature, { type: "hole" }>; set: 
         </>
       ) : (
         <>
-          <Field label={tr("Pro šroub (průchozí díra ISO 273)")}>
-            <select className={selectCls} value={forScrewFit?.name ?? ""} onChange={(e) => pickScrew(e.target.value)}>
-              <option value="">{tr("— vlastní průměr —")}</option>
-              {METRIC_THREADS.map((t) => (
-                <option key={t.name} value={t.name}>
-                  {t.name} {tr("· Ø")}{fmtMm(clearOf(t))}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Seg label={tr("Řada ISO 273")} value={fit} options={[{ v: "fine", l: tr("Jemná") }, { v: "medium", l: tr("Střední") }, { v: "coarse", l: tr("Hrubá") }]} onChange={(v) => (forScrewFit ? pickScrew(forScrewFit.name, v) : set({ fit: v }))} />
+          {/* rozměry první – na telefonu musí být průměr vidět bez posouvání */}
           <Num label={tr("Průměr")} value={f.diameter} min={0.01} bind={b("diameter")} onChange={(v) => set({ diameter: v })} />
           {kind === "counterbore" && (
             <div className="grid grid-cols-2 gap-2">
@@ -854,6 +815,17 @@ function HoleProps({ f, set, b }: { f: Extract<Feature, { type: "hole" }>; set: 
               <Num label={tr("Úhel")} value={f.csAngle ?? 90} min={30} suffix="°" bind={b("csAngle")} onChange={(v) => set({ csAngle: Math.min(170, v) })} />
             </div>
           )}
+          <Field label={tr("Pro šroub (průchozí díra ISO 273)")}>
+            <select className={selectCls} value={forScrewFit?.name ?? ""} onChange={(e) => pickScrew(e.target.value)}>
+              <option value="">{tr("— vlastní průměr —")}</option>
+              {METRIC_THREADS.map((t) => (
+                <option key={t.name} value={t.name}>
+                  {t.name} {tr("· Ø")}{fmtMm(clearOf(t))}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Seg label={tr("Řada ISO 273")} value={fit} options={[{ v: "fine", l: tr("Jemná") }, { v: "medium", l: tr("Střední") }, { v: "coarse", l: tr("Hrubá") }]} onChange={(v) => (forScrewFit ? pickScrew(forScrewFit.name, v) : set({ fit: v }))} />
         </>
       )}
       <ExtentField label={tr("Ukončení")} value={endExt} kinds={["blind", "throughAll", "toNext", "toFace", "toVertex", "offsetFromFace", "toBody"]} defaultDistance={f.depth || 10} onChange={setEnd} />
@@ -932,12 +904,21 @@ export function PickInfo({
   const [details, setDetails] = useState(false);
   // aktuální výběr v modelu (vybraný před otevřením formuláře), který ve výběru prvku ještě není
   const fromSel = list ? [...new Set((ctx?.selectionRefs ?? []).filter((r) => r.kind === (list.kind === "faces" ? "face" : "edge")).map((r) => (r as { index: number }).index))].filter((i) => !list.value.includes(i)) : [];
+  // telefon: sbalený formulář ukazuje, kolik toho je vybráno (AU26-13)
+  const peekText = `${n} ${what} ${tr("vybráno.")}`;
+  const peeking = ctx?.peek != null;
+  const setPeek = ctx?.setPeek;
+  useEffect(() => {
+    if (peeking) setPeek?.(peekText);
+  }, [peeking, peekText, setPeek]);
   return (
-    <div className="rounded-lg border border-dashed border-brand/40 bg-brand/5 p-3 text-[12px] text-ink-700" data-pick-info={list?.kind}>
+    <div className="cad-vyber" data-pick-info={list?.kind} data-empty={n ? undefined : "1"}>
       <p>
-        <strong>{n}</strong> {what} {tr("vybráno.")}{" "}{hint ?? tr("Klikáním v modelu přidáváte / odebíráte.")}
+        <strong>{n}</strong> {what} {tr("vybráno.")}{" "}
+        <span className="cad-tise">{hint ?? tr("Klikáním v modelu přidáváte / odebíráte.")}</span>
       </p>
-      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+      {list && n > 0 && !details && <PickedChips kind={list.kind} value={list.value} onChange={list.onChange} onMore={() => setDetails(true)} />}
+      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
         {list && (
           <button type="button" data-pick-list onClick={() => setOpen(true)} className="text-brand underline">
             {tr("Ze seznamu / pravidlem…")}

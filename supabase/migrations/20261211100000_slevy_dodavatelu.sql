@@ -1,7 +1,7 @@
 -- Slevy dodavatelů (majitel 11. 12. 2026): čtvrtletní zpětná sleva v % z částky bez DPH u vybraných dodavatelů,
 -- počítaná z vyfakturovaných a zaplacených zakázek. Vidí jen skutečný super admin a uživatelé ze seznamu
 -- integration_settings.supplier_rebates_viewers (id profilů oddělená čárkou) — plný přístup sám nestačí
--- (Šponer nevidí, Volný ano).
+-- (technolog nevidí, obchodník ano).
 --  1) supplier_rebates — nastavení slevy dodavatele (procento, základ, od kdy)
 --  2) supplier_rebate_periods — uzavřený kvartál dodavatele (zmrazený výpočet + vyúčtování)
 --  3) supplier_rebates_readable() — druhá linie pro REST; aplikace čte a zapisuje servisním klíčem a hlídá sama
@@ -60,7 +60,7 @@ drop policy if exists "supplier_rebate_periods_select" on supplier_rebate_period
 create policy "supplier_rebate_periods_select" on supplier_rebate_periods for select using (supplier_rebates_readable());
 -- zápis jen servisní role (aplikace)
 
--- Výchozí: slevy vidí Vít Volný (majitel = super admin vidí vždy). Jen když nastavení ještě není.
+-- Výchozí: slevy vidí obchodník (majitel = super admin vidí vždy). Jen když nastavení ještě není.
 insert into integration_settings (key, value)
 select 'supplier_rebates_viewers', p.id::text from profiles p
  where lower(p.email) = 'vit.volny@mnastrojarna.cz'

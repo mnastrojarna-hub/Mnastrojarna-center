@@ -7,12 +7,14 @@ import { tr } from "../../i18n";
 import type { AsmEnv } from "../../asm-agent";
 import type { CadDoc } from "../../types";
 import { makeAsmEnv } from "../asm-env";
-import { isCode } from "../codes";
+import { isCode, type Code } from "../codes";
 import { docKeyOf, flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
-import { asmHooks, coded, say, sayKv, type OpHandler } from "./util";
+import { asmHooks, coded, say, sayCoded, sayKv, type OpHandler } from "./util";
 import { sha256Hex } from "../host";
 import { motionUiLabel } from "../../asm-agent-motion-ui";
+import { storedClearance } from "../../w27hlaseni31/clearance-store";
+import { resumeClashes } from "../../w27hlaseni31/motion-resume";
 
 export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
   const r = runOf(ctx);
@@ -26,9 +28,17 @@ export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
   }
   const stack = [...ctx.ws.asm.stack];
   const env = makeAsmEnv(ctx.ws, ctx.host.kernel, { stack, docKey: docKeyOf(ctx), ...asmHooks(ctx) });
+  // vlna 27: kolize pohybu po polohách z výstupní složky (přerušený běh pokračuje) a průběh výpočtu
+  const taken = { seeded: 0 };
+  if (ctx.host.pairs) Object.assign(env, resumeClashes(ctx.host.kernel, ctx.host.pairs, taken));
+  if (ctx.host.pairs?.clearance && env.clearance) env.clearance = storedClearance(env.clearance, ctx.host.pairs.clearance, taken);
+  if (ctx.host.motionRefine) env.onMotionRefine = ctx.host.motionRefine;
+  if (ctx.host.motionStep) env.onMotionStep = ctx.host.motionStep;
   const res = await applyAsmCmd(r.doc, op.cmd, env);
+  if (taken.seeded) coded(ctx, "clash.resumed", { args: [taken.seeded], text: tr("kolize: {0} výsledků převzato z dřívějšího běhu této výstupní složky – počítal se jen zbytek", taken.seeded) });
   let st: RunDocStart | null = null;
   if (res.newTab) {
+    if (res.linkedAsm) [r.doc, r.changed] = [res.linkedAsm, true];
     await flush(ctx);
     r.currentBody = null;
     st = await startRunDoc(ctx, res.doc, { origin: "new" }); // rám formy / komponenta jako kopie – opakovaný běh (engine/runs.ts)
@@ -50,6 +60,7 @@ export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
     // přehrání ℹ ui.no-view
     const ui = ctx.host.ui?.motion;
     if (ui) ui(res.motion);
+    else if (res.motion.diagram) (await ctx.host.files.write({ name: `${r.doc.name || tr("sestava")}-diagram.svg`, mime: "image/svg+xml", data: new TextEncoder().encode(res.motion.diagram), doc: r.doc.name, format: "svg" })).modelRev = modelRev(r.doc);
     else if (res.motion.export === "csv") await writeMotionCsv(ctx, r.doc, env);
     else if (res.motion.export === "png" || res.motion.export === "webm") await writeMotionVideo(ctx, r.doc, env, res.motion.export, res.motion.video ?? {});
     else if (res.motion.play) coded(ctx, "ui.no-view", { args: [tr("přehrání pohybu")] });
@@ -63,7 +74,9 @@ export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
     ctx.host.ui?.asmStack?.(stack, r.doc);
   }
   // souhrn pohybové studie: jeden strojový řádek `= … motion …` ve stručném protokolu, výpis v plném (zkouška 959)
-  if (res.kv) sayKv(ctx, res.kv, ...res.log);
+  const lineCodes = Object.fromEntries(Object.entries(res.lineCodes ?? {}).filter((e): e is [string, Code] => isCode(e[1])));
+  if (Object.keys(lineCodes).length) sayCoded(ctx, res.kv, res.log, lineCodes); // Q26-11: ⚠ řádky příkazu s vlastním kódem
+  else if (res.kv) sayKv(ctx, res.kv, ...res.log);
   else say(ctx, ...res.log);
   st?.report();
   // selhané prvky dílu z `sestava hotovo`: rozhodne smyčka po ověření dílu (jeden ✗ feature.failed, ne dva)
@@ -84,6 +97,8 @@ async function writeMotionCsv(ctx: Parameters<OpHandler<"asm">>[1], d: CadDoc, e
   // soubor nese revizi sestavy, ze které výsledek vznikl (sloupec „Revize modelu“ ze studyCsv – kolo 7, bod 12)
   const data = new TextEncoder().encode(studyCsv(res, d));
   const f = await ctx.host.files.write({ name: `${d.name || tr("sestava")}-pohyb.csv`, mime: "text/csv;charset=utf-8", data, doc: d.name, format: "csv" });
+  f.check = (await import("../../w27hlaseni/table-readback")).checkTableCsv(data, res.steps.map((x) => String(x.i)));
+  if (!f.check.ok) coded(ctx, "out.check-failed", { text: f.check.text });
   f.modelRev = modelRev(d); // řádek F nese revizi (`rev=r·…`) jako STEP a výkresy
 }
 

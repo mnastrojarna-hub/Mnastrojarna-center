@@ -1,9 +1,13 @@
 import { EXTRA_ICONS } from "./ext/icons";
+import { registerIconsB } from "./icons-b";
+import { drawIcon, registerIconSet, type IconRequest } from "./icon-set";
 /** Ikony nástrojů CAD (vlastní, technický styl). */
 const P: Record<string, React.ReactNode> = {
   sketch: (<><rect x="3" y="3" width="18" height="18" rx="2" strokeDasharray="2 2" /><path d="M7 16l4-8 3 5 2-3 2 6" /></>),
   extrude: (<><path d="M4 17l8 4 8-4M4 17V9l8-4 8 4v8" /><path d="M12 13v8M4 9l8 4 8-4" /><path d="M12 2v3" strokeDasharray="1.5 1.5" /></>),
   revolve: (<><path d="M12 3v18" strokeDasharray="2 2" /><path d="M8 6h3v12H8M16 6h-3" /><path d="M18.5 9a7 3 0 0 1 0 6M5.5 15a7 3 0 0 1 0-6" /></>),
+  extrudeCut: (<><path d="M3 9l9-4 9 4v8l-9 4-9-4z" /><path d="M8 9.200l4-1.800 4 1.800-4 1.800zM8 9.200v5M16 9.200v5" /><path d="M12 1.500v6M10 5.500l2 2 2-2" /></>),
+  revolveCut: (<><path d="M12 2v20" strokeDasharray="2 2" /><path d="M5 5h14v14H5z" /><path d="M9 5v5h6V5M9 19v-4h6v4" /></>),
   box: (<><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></>),
   cylinder: (<><ellipse cx="12" cy="6" rx="7" ry="2.6" /><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6" /></>),
   tube: (<><ellipse cx="12" cy="6" rx="7" ry="2.6" /><ellipse cx="12" cy="6" rx="3.5" ry="1.2" /><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6" /></>),
@@ -154,6 +158,11 @@ export type Tone = keyof typeof TONE;
  * Ikona nástroje. S `tone` se kreslí dvoubarevně: obrys v barvě kategorie + jemná výplň.
  */
 export function CadIcon({ name, className = "h-5 w-5", tone }: { name: CadIconName; className?: string; tone?: Tone }) {
+  return drawIcon({ name, className, tone });
+}
+
+/** Dosavadní čárová sada (záloha pro ikony, které jiná sada nemá). */
+function lineIcon({ name, className, tone }: IconRequest) {
   const body = (P as Record<string, React.ReactNode>)[name] ?? EXTRA_ICONS[name] ?? P.cube;
   if (!tone) {
     return (
@@ -174,3 +183,5 @@ export function CadIcon({ name, className = "h-5 w-5", tone }: { name: CadIconNa
     </svg>
   );
 }
+registerIconSet({ id: "line", draw: lineIcon });
+registerIconsB((name) => name in P || name in EXTRA_ICONS);

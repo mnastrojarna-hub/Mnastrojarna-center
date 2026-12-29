@@ -1,6 +1,6 @@
 // E2E nových modulů CADu: svařence (rám z profilů), plech (základní plech → rozvin DXF), plochy (plošné vysunutí),
 // pokročilé (zkrut), knihovna 2 (kuželíkové ložisko). Spuštění: node e2e/cad-modules.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = process.argv[2] || '/tmp/e2e';
 fs.mkdirSync(S, { recursive: true });

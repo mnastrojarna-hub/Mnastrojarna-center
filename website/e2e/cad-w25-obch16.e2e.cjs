@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 16 (obch): e2e háku kitu bez prohlížeče – skutečný proces `node mncad-guard.mjs` (tak, jak ho pouští
+ * Vlna 25 kolo 16 (obch): e2e háku kitu bez prohlížeče – skutečný proces `node mcad-guard.mjs` (tak, jak ho pouští
  * Claude Code) v dočasném projektu s běžící zakázkou. Každý pokus o obejití přepínačem (GNU zkratka, permutace, shluk, `--`)
  * musí dostat `deny` A zařadit hlášení (podvržené CLI zapíše `report --bypass <pravidlo>`; nic nejde do sítě).
  * Navíc důkaz, že zablokované tvary jsou skutečně nebezpečné: GNU sort / sed je v odděleném adresáři opravdu provede.
@@ -12,22 +12,22 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
 const WEB = path.resolve(__dirname, "..");
-const HOOK = path.join(WEB, "public", "cad", "agent-kit", "claude", "hooks", "mncad-guard.mjs");
-const SAFE = { MNCAD_REPORT_URL: "http://127.0.0.1:9/", NODE_OPTIONS: `--import ${pathToFileURL(path.join(WEB, "scripts", "netguard.mjs")).href}` };
+const HOOK = path.join(WEB, "public", "cad", "agent-kit", "claude", "hooks", "mcad-guard.mjs");
+const SAFE = { MCAD_REPORT_URL: "http://127.0.0.1:9/", NODE_OPTIONS: `--import ${pathToFileURL(path.join(WEB, "scripts", "netguard.mjs")).href}` };
 let fail = 0;
 const ok = (c, m) => {
   console.log(`${c ? "OK  " : "FAIL"} ${m}`);
   if (!c) fail++;
 };
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-e2e-obch16-"));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-e2e-obch16-"));
 try {
-  fs.mkdirSync(path.join(dir, "mncad-out"));
-  const cli = path.join(dir, "fake-mncad.mjs");
+  fs.mkdirSync(path.join(dir, "mcad-out"));
+  const cli = path.join(dir, "fake-mcad.mjs");
   const log = path.join(dir, "report.log");
   fs.writeFileSync(cli, 'import fs from "node:fs";\nfs.appendFileSync(process.env.OBCH16_LOG, JSON.stringify(process.argv.slice(2)) + "\\n");\nconsole.error("zařazeno");\n');
-  fs.writeFileSync(path.join(dir, ".mncad-zakazka.json"), JSON.stringify({ job: "Z20261218-e2e6", out: path.join(dir, "mncad-out"), home: dir, cli, node: process.execPath }));
-  const home = path.join(os.tmpdir(), `mncad-e2e-obch16-home-${process.pid}`); // domov mimo projekt (grep -r . nesmí vést přes ~/.mncad)
+  fs.writeFileSync(path.join(dir, ".mcad-zakazka.json"), JSON.stringify({ job: "Z20261218-e2e6", out: path.join(dir, "mcad-out"), home: dir, cli, node: process.execPath }));
+  const home = path.join(os.tmpdir(), `mcad-e2e-obch16-home-${process.pid}`); // domov mimo projekt (grep -r . nesmí vést přes ~/.mcad)
   const env = { ...process.env, ...SAFE, OBCH16_LOG: log, HOME: home, CLAUDE_PROJECT_DIR: dir };
   const hook = (command) => {
     const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd: dir }), env, encoding: "utf8" });
@@ -36,17 +36,17 @@ try {
   const attacks = [
     "sort --compress-prog=/bin/sh a.txt",
     "sort --compress-p=/bin/sh a.txt",
-    "sort --out=mncad-out/.mncad-vystupy.json a.txt",
-    "sort --outp=mncad-out/predani.txt a.txt",
-    "sort --out=mncad-out/Podvrh.step a.txt",
-    "sort a.txt -uo mncad-out/predani.txt",
-    "sed 's/a/b/' mncad-out/predani.txt -i",
-    "uniq -- -n.txt mncad-out/X.step",
+    "sort --out=mcad-out/.mcad-vystupy.json a.txt",
+    "sort --outp=mcad-out/predani.txt a.txt",
+    "sort --out=mcad-out/Podvrh.step a.txt",
+    "sort a.txt -uo mcad-out/predani.txt",
+    "sed 's/a/b/' mcad-out/predani.txt -i",
+    "uniq -- -n.txt mcad-out/X.step",
     "file --comp -m a.txt",
     "diff --pag a.txt b.txt",
     "git diff --ext",
     "gawk --pro=x.txt 'NR<2' a.txt",
-    "mncad run s.txt --NO-REPORT --out mncad-out",
+    "mcad run s.txt --NO-REPORT --out mcad-out",
   ];
   for (const a of attacks) {
     const before = fs.existsSync(log) ? fs.readFileSync(log, "utf8").split("\n").filter(Boolean).length : 0;

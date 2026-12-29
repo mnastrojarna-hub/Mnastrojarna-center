@@ -338,10 +338,10 @@ export interface ReviewItem {
   pair?: ReviewPairQuestion;
 }
 
-/** Otázka „Řádek objednávky ‚…' = položka 1 F0N603W88?" u nejistého řádku. */
+/** Otázka „Řádek objednávky ‚…' = položka 1 X0N900W88?" u nejistého řádku. */
 export interface ReviewPairQuestion {
   itemId: string;
-  /** Popisek položky zakázky („1 F0N603W88 rev. 02 Unašeč upravený"). */
+  /** Popisek položky zakázky („1 X0N900W88 rev. 02 Unašeč upravený"). */
   itemLabel: string;
   drawingNumber: string;
   reason: string;
@@ -763,7 +763,7 @@ export function answerPairQuestion(state: ReviewState, key: string, same: boolea
   };
 }
 
-/** Text kontroly součtu („Součet položek 303 040 Kč ≠ objednávka 151 480 Kč"), null = není co ukázat. */
+/** Text kontroly součtu („Součet položek 300 240 Kč ≠ objednávka 150 120 Kč"), null = není co ukázat. */
 export function totalsCheckText(totals: ReviewTotals | null | undefined, currency = "CZK", noun = "objednávka"): string | null {
   if (!totals || !(totals.order > 0)) return null;
   const fmt = (n: number) => new Intl.NumberFormat("cs-CZ", { style: "currency", currency: /^[A-Z]{3}$/.test(currency) ? currency : "CZK", maximumFractionDigits: 2 }).format(n);
@@ -1326,7 +1326,7 @@ function lowerFirst(s: string): string {
   return s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 }
 
-/** Text jedné události v historii („AI přečetla objednávku zákazníka 4795-2026 a doplnila: …"). */
+/** Text jedné události v historii („AI přečetla objednávku zákazníka 4321-2026 a doplnila: …"). */
 export function captureEventMessage(args: {
   chip: CaptureChipKey;
   aiUsed: boolean;

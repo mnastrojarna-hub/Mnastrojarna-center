@@ -12,10 +12,10 @@
  *  - test hlídá i opačný směr: naměřený čas pod `STALE_REF` × reference = reference zastaralá (rozpočet > 3× skutečnosti),
  *    test padne; mezi `STALE_REF` a 1/2 rozpočtu jen varuje (pod zátěží všech jader poměr kolísá 0,73–1,35 reference –
  *    tvrdá mez 1/2 rozpočtu dávala falešné pády, S/w25/out14/gp-burn1.log);
- *  - `MNCAD_PERF_SLOWDOWN=2` = simulované zpomalení: každá měřená práce se provede 2× (mezipaměť kol se mezi opakováními
+ *  - `MCAD_PERF_SLOWDOWN=2` = simulované zpomalení: každá měřená práce se provede 2× (mezipaměť kol se mezi opakováními
  *    vyprázdní) a test pak očekává, že KAŽDÝ případ rozpočet překročí – doklad, že rozpočty 2× zpomalení chytí.
  * Reference platí pro tento stroj (4 jádra) – na jiném procesoru se poměr OCCT : kalibrace může lišit; pak je přeměř
- * (`MNCAD_PERF_OUT=<soubor.json>` zapíše naměřené hodnoty).
+ * (`MCAD_PERF_OUT=<soubor.json>` zapíše naměřené hodnoty).
  */
 import fs from "node:fs";
 
@@ -57,8 +57,8 @@ export function perfBudget(key: string, specMs: number): number {
   return Math.min(specMs, PERF_FACTOR * ref);
 }
 
-/** simulované zpomalení (MNCAD_PERF_SLOWDOWN, výchozí 1 = běžný běh) */
-export const PERF_SLOWDOWN = Math.max(1, Math.round(Number(process.env.MNCAD_PERF_SLOWDOWN ?? 1)) || 1);
+/** simulované zpomalení (MCAD_PERF_SLOWDOWN, výchozí 1 = běžný běh) */
+export const PERF_SLOWDOWN = Math.max(1, Math.round(Number(process.env.MCAD_PERF_SLOWDOWN ?? 1)) || 1);
 
 /** práce opakovaná `k`× (simulované zpomalení k×) – synchronní */
 export const repeatSync =
@@ -89,14 +89,14 @@ export function judgePerf(key: string, norm: number, budget: number, slowdown = 
   const base = { key, norm, budget, ref, slowdown };
   if (slowdown > 1) return { ...base, ok: norm >= budget, reason: norm >= budget ? `zpomalení ${slowdown}× zachyceno` : `zpomalení ${slowdown}× NEZACHYCENO: ${norm.toFixed(1)} < ${budget.toFixed(1)} ms` };
   if (!(norm < budget)) return { ...base, ok: false, reason: `pomalé: normovaný ${norm.toFixed(1)} ms ≥ rozpočet ${budget.toFixed(1)} ms (reference ${ref} ms)` };
-  if (!(norm >= STALE_REF * ref)) return { ...base, ok: false, reason: `reference zastaralá: ${norm.toFixed(1)} ms < ${STALE_REF} × ${ref} ms – rozpočet by nechal projít i >2× zpomalení; přeměř „${key}“ (MNCAD_PERF_OUT)` };
+  if (!(norm >= STALE_REF * ref)) return { ...base, ok: false, reason: `reference zastaralá: ${norm.toFixed(1)} ms < ${STALE_REF} × ${ref} ms – rozpočet by nechal projít i >2× zpomalení; přeměř „${key}“ (MCAD_PERF_OUT)` };
   if (!(2 * norm > budget)) return { ...base, ok: true, loose: true, reason: `ok (varování: 2 × ${norm.toFixed(1)} ms ≤ ${budget.toFixed(1)} ms – v tomto běhu rychlejší než obvykle)` };
   return { ...base, ok: true, reason: "ok" };
 }
 
-/** záznam výsledků (MNCAD_PERF_OUT=<soubor.json>) – podklad pro přeměření referencí a doklad zkoušky zpomalení */
+/** záznam výsledků (MCAD_PERF_OUT=<soubor.json>) – podklad pro přeměření referencí a doklad zkoušky zpomalení */
 export function recordPerf(v: PerfVerdict & { samples?: number[] }): void {
-  const out = process.env.MNCAD_PERF_OUT;
+  const out = process.env.MCAD_PERF_OUT;
   if (!out) return;
   let all: unknown[] = [];
   try {

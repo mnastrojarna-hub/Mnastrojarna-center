@@ -4,7 +4,7 @@ import { LOCAL_ENABLED, loadLocalEnv, localAdmin, localSession, localSql } from 
 
 /**
  * Kontakty (30. 10.) proti lokálnímu Supabase:
- *  - tykání / vykání je za uživatele — RLS: každý čte a mění jen své řádky; Volný tyká, Šponer vyká
+ *  - tykání / vykání je za uživatele — RLS: každý čte a mění jen své řádky; Vzorný tyká, Špejbl vyká
  *    stejnému kontaktu → AI / doklady „Ahoj Pavle," vs. „Dobrý den, pane Nováku,";
  *  - e-maily podle účelu: kontakt jiného zákazníka odmítne DB, jedna výchozí; odeslání je opravdu použije
  *    (faktura → Fakturace + kontakt zakázky v kopii, nabídka → Nabídky); AI je doplní, ruční nepřepíše;
@@ -45,19 +45,19 @@ vi.mock("@/lib/auth/session", () => {
 
 describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našeptávač", () => {
   const TAG = `kt${Date.now()}`;
-  const DOM = `bosch-${TAG}.test`;
+  const DOM = `vorsch-${TAG}.test`;
   const PAVEL = `pavel.novak@${DOM}`;
   const FAKT = `faktury@${DOM}`;
   const RFQ = `rfq@${DOM}`;
   let svc: SupabaseClient;
-  const users: Record<"vit" | "sponer", { id: string; email: string; password: string }> = {} as never;
+  const users: Record<"vit" | "spejbl", { id: string; email: string; password: string }> = {} as never;
   let customerId = "";
   let otherCustomerId = "";
   let pavelId = "";
   let otherContactId = "";
   const jobIds: string[] = [];
-  const asVit = () => { session.current = { id: users.vit.id, email: users.vit.email, fullName: "Vít Volný", role: "obchodnik" }; };
-  const asSponer = () => { session.current = { id: users.sponer.id, email: users.sponer.email, fullName: "Tomáš Šponer", role: "obchodnik" }; };
+  const asVit = () => { session.current = { id: users.vit.id, email: users.vit.email, fullName: "Vít Vzorný", role: "obchodnik" }; };
+  const asSpejbl = () => { session.current = { id: users.spejbl.id, email: users.spejbl.email, fullName: "Tomáš Špejbl", role: "obchodnik" }; };
 
   beforeAll(async () => {
     const env = loadLocalEnv();
@@ -66,7 +66,7 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
     process.env.SUPABASE_SECRET_KEY = env.SUPABASE_SECRET_KEY;
     delete process.env.ANTHROPIC_API_KEY;
     svc = localAdmin();
-    for (const [key, name] of [["vit", "Vít Volný"], ["sponer", "Tomáš Šponer"]] as const) {
+    for (const [key, name] of [["vit", "Vít Vzorný"], ["spejbl", "Tomáš Špejbl"]] as const) {
       const email = `${TAG}-${key}@local.test`;
       const password = `Heslo-${TAG}-1!`;
       const { data, error } = await svc.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: name } });
@@ -74,19 +74,19 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
       users[key] = { id: data.user!.id, email, password };
       await svc.from("profiles").update({ role: "obchodnik", full_name: name, active: true }).eq("id", data.user!.id);
     }
-    const { data: c1 } = await svc.from("customers").insert({ name: `Bosch ${TAG}`, email: `info@${DOM}` }).select("id").single();
+    const { data: c1 } = await svc.from("customers").insert({ name: `Vorsch ${TAG}`, email: `info@${DOM}` }).select("id").single();
     customerId = (c1 as { id: string }).id;
-    const { data: c2 } = await svc.from("customers").insert({ name: `Cizí ${TAG}`, email: `info@cizi-${TAG}.test`, owner_id: users.sponer.id }).select("id").single();
+    const { data: c2 } = await svc.from("customers").insert({ name: `Cizí ${TAG}`, email: `info@cizi-${TAG}.test`, owner_id: users.spejbl.id }).select("id").single();
     otherCustomerId = (c2 as { id: string }).id;
-    const { data: p } = await svc.from("customer_contacts").insert({ customer_id: customerId, name: "Ing. Pavel Novák", position: "nákupčí", email: PAVEL, phone: "+420 777 000 111", is_primary: true }).select("id").single();
+    const { data: p } = await svc.from("customer_contacts").insert({ customer_id: customerId, name: "Ing. Pavel Novák", position: "nákupčí", email: PAVEL, phone: "+420 677 000 111", is_primary: true }).select("id").single();
     pavelId = (p as { id: string }).id;
     const { data: o } = await svc.from("customer_contacts").insert({ customer_id: otherCustomerId, name: "Skrytý Kontakt", position: "ředitel", email: `skryty@cizi-${TAG}.test` }).select("id").single();
     otherContactId = (o as { id: string }).id;
-    // pošta: Vít dostal zprávu od Pavla a jinou od neznámého; Šponerova pošta je pro Víta neviditelná
+    // pošta: Vít dostal zprávu od Pavla a jinou od neznámého; Špejblova pošta je pro Víta neviditelná
     await svc.from("emails").insert([
       { owner_id: users.vit.id, direction: "in", from_name: "Pavel Novák", from_email: PAVEL, to_email: users.vit.email, cc_email: `Jana Kolegyně <jana@${DOM}>`, subject: `Poptávka ${TAG}`, body_text: "Dobrý den", message_id: `<${TAG}-1@x>`, received_at: new Date().toISOString() },
       { owner_id: users.vit.id, direction: "out", from_email: users.vit.email, to_email: `Pavel Novák <${PAVEL}>`, subject: `Re: Poptávka ${TAG}`, body_text: "Ahoj Pavle,\nposílám ti nabídku, dej vědět.\n\n> Dobrý den", message_id: `<${TAG}-2@x>`, received_at: new Date().toISOString() },
-      { owner_id: users.sponer.id, direction: "in", from_name: "Tajný", from_email: `tajny@hidden-${TAG}.test`, to_email: users.sponer.email, subject: `Tajné ${TAG}`, body_text: "x", message_id: `<${TAG}-3@x>`, received_at: new Date().toISOString() },
+      { owner_id: users.spejbl.id, direction: "in", from_name: "Tajný", from_email: `tajny@hidden-${TAG}.test`, to_email: users.spejbl.email, subject: `Tajné ${TAG}`, body_text: "x", message_id: `<${TAG}-3@x>`, received_at: new Date().toISOString() },
     ]);
   }, 60_000);
 
@@ -110,17 +110,17 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
 
   it("tykání: RLS — každý jen své řádky", async () => {
     const vit = await localSession(users.vit.email, users.vit.password);
-    const sponer = await localSession(users.sponer.email, users.sponer.password);
+    const spejbl = await localSession(users.spejbl.email, users.spejbl.password);
     const ins = await vit.from("contact_tone").insert({ email: ` ${PAVEL.toUpperCase()} `, address: "ty", tone: "pratelsky" }).select("user_id, email").single();
     expect(ins.error).toBeNull();
     expect(ins.data).toEqual({ user_id: users.vit.id, email: PAVEL });
     // za někoho jiného nejde
-    const forged = await vit.from("contact_tone").insert({ user_id: users.sponer.id, email: PAVEL, address: "ty" });
+    const forged = await vit.from("contact_tone").insert({ user_id: users.spejbl.id, email: PAVEL, address: "ty" });
     expect(forged.error).not.toBeNull();
-    // Šponer Vítův řádek nevidí ani nezmění
-    const seen = await sponer.from("contact_tone").select("id").eq("email", PAVEL);
+    // Špejbl Vítův řádek nevidí ani nezmění
+    const seen = await spejbl.from("contact_tone").select("id").eq("email", PAVEL);
     expect(seen.data ?? []).toEqual([]);
-    const upd = await sponer.from("contact_tone").update({ address: "vy" }).eq("user_id", users.vit.id).select("id");
+    const upd = await spejbl.from("contact_tone").update({ address: "vy" }).eq("user_id", users.vit.id).select("id");
     expect(upd.data ?? []).toEqual([]);
     expect(localSql(`select address from contact_tone where user_id = '${users.vit.id}' and email = '${PAVEL}'`)).toBe("ty");
     await vit.from("contact_tone").delete().eq("email", PAVEL);
@@ -171,8 +171,8 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
 
   it("potvrzení objednávky: „Objednávky / potvrzení“ (Natálie) v Komu, kontakt zakázky (Pavel) do Kopie ne (3. 12.)", async () => {
     const { recipientsFor } = await import("./server");
-    const NATALIE = `vojcikova@${DOM}`;
-    const { data: c, error } = await svc.from("customer_contacts").insert({ customer_id: customerId, name: "Natálie Vojčíková", email: NATALIE, position: "nákup" }).select("id").single();
+    const NATALIE = `zkouskova@${DOM}`;
+    const { data: c, error } = await svc.from("customer_contacts").insert({ customer_id: customerId, name: "Natálie Zkoušková", email: NATALIE, position: "nákup" }).select("id").single();
     expect(error).toBeNull();
     const contactId = (c as { id: string }).id;
     try {
@@ -182,7 +182,7 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
       const pick = await recipientsFor(svc, "potvrzeni", { customerId }, job);
       // kontakt zakázky do kopie automaticky ne (majitel 3. 12.)
       expect(pick).toMatchObject({ to: [NATALIE], cc: [], source: "role", role: "nakup" });
-      expect(pick.reason).toBe("Nákupní e-mail zákazníka (objednávky): Natálie Vojčíková");
+      expect(pick.reason).toBe("Nákupní e-mail zákazníka (objednávky): Natálie Zkoušková");
       // nabídka dál na kontakt zakázky (kdo poptával)
       expect((await recipientsFor(svc, "nabidka", { customerId }, job)).to).toEqual([PAVEL]);
     } finally {
@@ -191,7 +191,7 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
     }
   });
 
-  it("tykání za uživatele: Volný tyká → „Ahoj Pavle,“, Šponer vyká → „Dobrý den, pane Nováku,“; návrh z odeslané pošty", async () => {
+  it("tykání za uživatele: Vzorný tyká → „Ahoj Pavle,“, Špejbl vyká → „Dobrý den, pane Nováku,“; návrh z odeslané pošty", async () => {
     const a = await import("@/app/actions/contacts");
     const { toneFor } = await import("./server");
     asVit();
@@ -201,11 +201,11 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
     expect(before.tone?.suggestion).toMatchObject({ address: "ty", salutation: "Ahoj Pavle" });
     const saved = await a.saveToneAction(PAVEL, { address: "ty", fromSuggestion: true });
     expect(saved).toMatchObject({ ok: true, salutation: "Ahoj Pavle," });
-    asSponer();
+    asSpejbl();
     const sp = await a.getToneAction(PAVEL);
     expect(sp.tone).toMatchObject({ saved: false, salutation: "Dobrý den, pane Nováku,", suggestion: null });
     const tv = await toneFor(svc, users.vit.id, [PAVEL]);
-    const ts = await toneFor(svc, users.sponer.id, [PAVEL]);
+    const ts = await toneFor(svc, users.spejbl.id, [PAVEL]);
     expect(tv.salutation).toBe("Ahoj Pavle,");
     expect(tv.instruction).toContain("TYKÁŠ");
     expect(ts.salutation).toBe("Dobrý den, pane Nováku,");
@@ -235,7 +235,7 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
     expect(vit.ok, vit.error).toBe(true);
     expect(vit).toMatchObject({ to: PAVEL, recipientReason: "E-mail zákazníka pro nabídky (Ing. Pavel Novák)" });
     expect(vit.body?.startsWith("Ahoj Pavle,\n\ndíky za tvou poptávku")).toBe(true);
-    asSponer();
+    asSpejbl();
     const sp = await d.draftQuoteEmail(created.id!, q.id!);
     expect(sp.body?.startsWith("Dobrý den, pane Nováku,\n\nděkujeme za Vaši poptávku")).toBe(true);
   }, 60_000);
@@ -262,7 +262,7 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
     const vitView = { userId: users.vit.id, all: false, mail: true };
     const r = await searchRecipients(svc, vitView, "novak");
     const pavel = r.find((s) => s.email === PAVEL);
-    expect(pavel).toMatchObject({ kind: "kontakt", name: "Ing. Pavel Novák", company: `Bosch ${TAG}`, position: "nákupčí" });
+    expect(pavel).toMatchObject({ kind: "kontakt", name: "Ing. Pavel Novák", company: `Vorsch ${TAG}`, position: "nákupčí" });
     expect(pavel?.roles).toContain("Nabídky");
     expect(pavel?.hits).toBeGreaterThanOrEqual(2);
     // adresa jen z konverzace (kopie)
@@ -270,7 +270,7 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
     // cizí pošta ani cizí zákazník
     expect((await searchRecipients(svc, vitView, `hidden-${TAG}`)).length).toBe(0);
     expect((await searchRecipients(svc, vitView, "Skrytý")).length).toBe(0);
-    expect((await searchRecipients(svc, { userId: users.sponer.id, all: false, mail: true }, "Skrytý")).map((s) => s.email)).toEqual([`skryty@cizi-${TAG}.test`]);
+    expect((await searchRecipients(svc, { userId: users.spejbl.id, all: false, mail: true }, "Skrytý")).map((s) => s.email)).toEqual([`skryty@cizi-${TAG}.test`]);
     // kontext zákazníka: jeho adresy nahoře i bez psaní (fakturační s účelem)
     const ctx = await searchRecipients(svc, vitView, "", { customerId });
     expect(ctx.slice(0, 4).map((s) => s.email)).toEqual(expect.arrayContaining([PAVEL, FAKT]));
@@ -421,7 +421,7 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
     const mine = await svc.rpc("mail_address_suggest", { p_q: "", p_user: users.vit.id, p_all: false, p_limit: 10 });
     expect(((mine.data ?? []) as { email: string }[]).map((r) => r.email)).not.toContain(users.vit.email);
     const vit = await localSession(users.vit.email, users.vit.password);
-    const rest = await vit.rpc("mail_address_suggest", { p_q: "", p_user: users.sponer.id, p_all: true, p_limit: 5 });
+    const rest = await vit.rpc("mail_address_suggest", { p_q: "", p_user: users.spejbl.id, p_all: true, p_limit: 5 });
     expect(rest.error).not.toBeNull();
   });
 });

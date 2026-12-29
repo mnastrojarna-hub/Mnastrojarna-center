@@ -9,6 +9,7 @@
  * http(s). V prohlížeči se stránka cizího webu nekontroluje (CORS by dal falešné ✗) – jen stránka téhož webu.
  */
 import { tr } from "../i18n";
+import { noteBug } from "../w28hlaseni/quiet";
 
 export type PageCheck = { ok: true } | { ok: false; status: number | null; text: string };
 
@@ -18,7 +19,8 @@ export async function checkLinkPage(url: string, o: { fetchFn?: typeof fetch } =
   let page: URL;
   try {
     page = new URL(m[1]);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "link-page.checkLinkPage");
     return null;
   }
   const loc = (globalThis as { location?: { origin?: string } }).location;

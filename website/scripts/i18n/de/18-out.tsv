@@ -15,9 +15,9 @@
 export {0}	Export {0}
 export {0}: výkres se exportuje příkazem „výkres export {0}“ (nejdřív „výkres A3 …“)	export {0}: eine Zeichnung wird mit „zeichnung export {0}“ exportiert (zuerst „zeichnung A3 …“)
 export dxf: výkres → „výkres export dxf“, skica → „skica export dxf“	export dxf: Zeichnung → „zeichnung export dxf“, Skizze → „skizze export dxf“
-export MNCAD	Export MNCAD
+export MCAD	Export MCAD
 export potřebuje formát: {0}	export braucht ein Format: {0}
-export step|stl|brep|obj|glb|3mf|wrl|mncad [název] [bez kontroly]	exportieren step|stl|brep|obj|glb|3mf|wrl|mncad [Name] [ohne prüfung]
+export step|stl|brep|obj|glb|3mf|wrl|mcad [název] [bez kontroly]	exportieren step|stl|brep|obj|glb|3mf|wrl|mcad [Name] [ohne prüfung]
 export: model je prázdný – nejdřív vymodelujte díl	export: das Modell ist leer – zuerst ein Teil modellieren
 export: neznámý formát „{0}“ – {1}	export: unbekanntes Format „{0}“ – {1}
 glTF binární (síť)	glTF binär (Netz)
@@ -28,11 +28,10 @@ model	Modell
 náhled listu PNG	Blattvorschau PNG
 obálka {0} mm (model {1} mm, odchylka {2} mm)	Hüllquader {0} mm (Modell {1} mm, Abweichung {2} mm)
 objem {0} (model {1}, rozdíl {2} %)	Volumen {0} (Modell {1}, Differenz {2} %)
-projekt .mncad se stáhne rovnou (bez dialogu „Uložit jako“); protokol napíše název souboru, velikost a počet prvků; také window.mncad.save(název)	das .mncad-Projekt wird direkt heruntergeladen (ohne Dialog „Speichern unter“); das Protokoll nennt Dateiname, Größe und Anzahl der Elemente; auch window.mncad.save(Name)
-projekt Mnástrojárna CAD (.mncad)	Mnástrojárna-CAD-Projekt (.mncad)
+projekt .mcad se stáhne rovnou (bez dialogu „Uložit jako“); protokol napíše název souboru, velikost a počet prvků; také window.mcad.save(název)	das .mcad-Projekt wird direkt heruntergeladen (ohne Dialog „Speichern unter“); das Protokoll nennt Dateiname, Größe und Anzahl der Elemente; auch window.mcad.save(Name)
+projekt Mnástrojárna CAD (.mcad)	Mnástrojárna-CAD-Projekt (.mcad)
 s heslem	mit Passwort
 sdílený odkaz (jako tlačítko Sdílet odkazem): ADRESA SE VYPÍŠE DO PROTOKOLU (a zkopíruje do schránky, když to prohlížeč dovolí); výchozí platnost 10 dní; „odkaz“ vypíše poslední odkaz znovu	Freigabelink (wie die Schaltfläche Per Link teilen): DIE ADRESSE WIRD INS PROTOKOLL GESCHRIEBEN (und in die Zwischenablage kopiert, wenn der Browser es erlaubt); Standardgültigkeit 10 Tage; „link“ gibt den letzten Link erneut aus
-sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od "Jméno"]	freigeben [modell|zeichnung] [tage N|unbegrenzt] [passwort X] [von "Name"]
 sdílet výkres: dokument zatím nemá výkres – nejdřív „výkres A3 …“, nebo sdílejte model	freigeben zeichnung: das Dokument hat noch keine Zeichnung – zuerst „zeichnung A3 …“, oder das Modell freigeben
 sdílet: neznámé slovo „{0}“ – {1}	freigeben: unbekanntes Wort „{0}“ – {1}
 sdílet: platnost je 1 až 3650 dní, nebo „bez omezení“ – {0}	freigeben: Gültigkeit 1 bis 3650 Tage, oder „unbegrenzt“ – {0}
@@ -48,7 +47,7 @@ STL (síť)	STL (Netz)
 těles {0} (model {1})	Körper {0} (Modell {1})
 těles: {0}, 	Körper: {0}, 
 uloženo	gespeichert
-uložit [název] – projekt .mncad se stáhne bez dialogu	speichern [Name] – das .mncad-Projekt wird ohne Dialog heruntergeladen
+uložit [název] – projekt .mcad se stáhne bez dialogu	speichern [Name] – das .mcad-Projekt wird ohne Dialog heruntergeladen
 Uložit jako – název souboru:	Speichern unter – Dateiname:
 v odkazu	im Link
 v úložišti	im Speicher

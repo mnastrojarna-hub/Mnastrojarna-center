@@ -3,6 +3,7 @@
  * dodá geometrii pro výpočty (`curves`), kreslicí primitiva (`prims`), obálku, body uchopení, úchopy, transformaci,
  * řádky výpisu (LIST) a pole panelu vlastností. Jádro (vykreslování, výběr, uchopení, dotazy, DXF) pracuje jen přes registr.
  */
+import { isRoboto, robotoWidth } from "../w28stavba/text-width";
 import { tr } from "../i18n";
 import type { Curve } from "./curves";
 import { cBox, cClosest } from "./curves";
@@ -24,9 +25,11 @@ export type Prim =
   /** dráha (typ čáry se uplatní po celé dráze); `width` = šířka křivky ve světových jednotkách (široká křivka) */
   | { k: "path"; segs: Seg[]; closed?: boolean; width?: number }
   /** plná výplň (sudo-liché pravidlo) – šrafa SOLID, široké úseky křivky, šipky kót */
-  | { k: "fill"; rings: Vec2[][] }
+  | { k: "fill"; rings: Vec2[][]; /** barva papíru místo barvy prvku (zakrytí) */ mask?: boolean }
   /** text: `p` = bod účaří vlevo (po zarovnání), výška, natočení [rad], šířkový faktor, sklon [rad] */
   | { k: "text"; p: Vec2; h: number; rot: number; s: string; font: string; wf: number; oblique: number; bold?: boolean }
+  /** obrázek: levý dolní roh, vektory celé šířky a výšky, data: adresa, zesvětlení v % */
+  | { k: "img"; p: Vec2; u: Vec2; v: Vec2; src: string; fade: number }
   /** bod (vzhled dle PDMODE / PDSIZE) */
   | { k: "mark"; p: Vec2 }
   /** nekonečná přímka / polopřímka – vykreslí se oříznutá na okno */
@@ -158,11 +161,11 @@ export function alignText(width: number, h: number, ha: TextHAlign | undefined, 
   return [dx, dy];
 }
 
-/** odhad šířky textu (bez písma): průměrná šířka znaku 0,62 × výška × šířkový faktor (písmo vykreslení je proporcionální) */
+/** měření jiných písem než Roboto na plátně prohlížeče; Roboto má tabulku šířek (w28stavba/text-width.ts) – stejnou v prohlížeči i bez něj */
 let measure: ((s: string, font: string) => number) | null = null;
 /** renderer nastaví přesné měření šířky textu (canvas) – v testech a bez prohlížeče platí odhad */
 export const setTextMeasure = (fn: ((s: string, font: string) => number) | null) => void (measure = fn);
 /** šířka textu výšky 1 */
-export const textWidth1 = (s: string, font: string) => (measure ? measure(s, font) : s.length * 0.62);
+export const textWidth1 = (s: string, font: string) => (isRoboto(font) ? robotoWidth(s, /\bbold\b|\b[6-9]00\b/i.test(font)) : measure ? measure(s, font) : s.length * 0.62);
 
 export const noTransform = () => tr("entitu nelze takto transformovat");

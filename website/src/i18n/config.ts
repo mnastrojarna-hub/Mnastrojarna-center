@@ -15,7 +15,7 @@ export const LOCALE_META: Record<Locale, { label: string; short: string; hreflan
   de: { label: "Deutsch", short: "DE", hreflang: "de", og: "de_DE" },
 };
 
-export type PageKey = "home" | "services" | "service" | "cases" | "case" | "machinery" | "quality" | "references" | "about" | "contact" | "careers" | "privacy" | "maintenance" | "cadOverview";
+export type PageKey = "home" | "services" | "service" | "cases" | "case" | "machinery" | "quality" | "references" | "about" | "contact" | "careers" | "privacy" | "maintenance" | "cadOverview" | "cadAssistants" | "cadAssistantsTerms";
 type StaticKey = Exclude<PageKey, "service" | "case">;
 
 const PATHS: Record<Locale, Record<StaticKey, string>> = {
@@ -32,6 +32,8 @@ const PATHS: Record<Locale, Record<StaticKey, string>> = {
     privacy: "/ochrana-osobnich-udaju",
     maintenance: "/pro-udrzbu",
     cadOverview: "/online-cad",
+    cadAssistants: "/cad/asistenti",
+    cadAssistantsTerms: "/cad/asistenti/podminky",
   },
   en: {
     home: "/en",
@@ -46,6 +48,8 @@ const PATHS: Record<Locale, Record<StaticKey, string>> = {
     privacy: "/en/privacy-policy",
     maintenance: "/en/for-maintenance",
     cadOverview: "/en/online-cad",
+    cadAssistants: "/en/cad/assistants",
+    cadAssistantsTerms: "/en/cad/assistants/terms",
   },
   de: {
     home: "/de",
@@ -60,6 +64,8 @@ const PATHS: Record<Locale, Record<StaticKey, string>> = {
     privacy: "/de/datenschutz",
     maintenance: "/de/fuer-instandhaltung",
     cadOverview: "/de/online-cad",
+    cadAssistants: "/de/cad/assistenten",
+    cadAssistantsTerms: "/de/cad/assistenten/bedingungen",
   },
 };
 

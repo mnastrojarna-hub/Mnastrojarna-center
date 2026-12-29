@@ -1,8 +1,8 @@
-// E2E vlna 25 (stopa r23): přesnost a předání v aplikaci – konzole Textové příkazy a window.mncad.run:
+// E2E vlna 25 (stopa r23): přesnost a předání v aplikaci – konzole Textové příkazy a window.mcad.run:
 // výkres z modelu (A11), změna Ø a počtu děr → předat BLOKOVÁNO (vazba odpojena) → výkres přepočítat → Ø140, 8×;
 // R23 odhad bez souhlasu ✗, se souhlasem „?“ na listu a tabulka kót k potvrzení; R24 zakázaná fráze ✗, stav K POTVRZENÍ.
 // Syntetická geometrie, neutrální názvy. Spuštění (server na :3913): E2E_BASE=http://localhost:3913 node e2e/cad-w25-r23.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -19,7 +19,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  await p.waitForFunction(() => !!window.mncad, null, { timeout: 60000 });
+  await p.waitForFunction(() => !!window.mcad, null, { timeout: 60000 });
 
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
   const input = p.locator('#agent-input');
@@ -60,7 +60,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
 
   // ── R24: zakázaná fráze, stav K POTVRZENÍ ──
   log = await run('předat "Hotovo, zkontrolujte si to"');
-  // vlna 25 kolo 8 (r24s, pevná struktura): volný text předání je jen poznámka – do zprávy MNCADu se nedostane, ✗ nevzniká
+  // vlna 25 kolo 8 (r24s, pevná struktura): volný text předání je jen poznámka – do zprávy MCADu se nedostane, ✗ nevzniká
   // vlna 25 kolo 10 (r24z, V9-3): poznámka se žádostí o kontrolu = ✗ handover.agent-text (nahlášeno), do zprávy se nedostane,
   // otevřený bod → předání BLOKOVÁNO; bez poznámky (níže) zase K POTVRZENÍ z protokolu
   ok(!/handover\.forbidden-phrase/.test(log) && /handover\.agent-text/.test(log) && /PROTOKOL PŘEDÁNÍ \(R24\) · Z\S+ – stav BLOKOVÁNO/.test(log), 'předat se žádostí o kontrolu: ✗ handover.agent-text, stav BLOKOVÁNO');
@@ -70,9 +70,9 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   ok(/ODHAD 1/.test(log) && /CHYBÍ 1/.test(log), 'souhrn: ODHAD 1, CHYBÍ 1');
   ok(!/stav HOTOVO/.test(log), 'nikdy HOTOVO');
   ok(/Původ: NATIVNÍ – ověřeno přehráním \(native\)/.test(log), 'předat: štítek původu NATIVNÍ v protokolu (deník zakázky přehrán)');
-  const short = await p.evaluate(() => window.mncad.run('kóty zdroje', { protocol: 'short' }));
+  const short = await p.evaluate(() => window.mcad.run('kóty zdroje', { protocol: 'short' }));
   fs.writeFileSync(S + 'w25-r23-short.txt', short);
-  ok(/estimate=1 customer=1/.test(short), 'window.mncad.run (short): = value … estimate=1 customer=1');
+  ok(/estimate=1 customer=1/.test(short), 'window.mcad.run (short): = value … estimate=1 customer=1');
   ok(/(^|\n)J job=\S+ verified=0 .*missing=2/.test(short), 'hlavička J: verified=0, missing=2 ' + (short.match(/J job=.*/) || [''])[0]);
 
   await p.screenshot({ path: S + 'w25-r23-console.png' });

@@ -14,7 +14,7 @@ export function DeliveryAfterFinish({
 }: {
   jobId: string;
   items: React.ComponentProps<typeof DeliveryDialog>["items"];
-  /** Aktuální krok výroby („Výroba · Frézy Novák") do upozornění. */
+  /** Aktuální krok výroby („Výroba · Frézy Fikták") do upozornění. */
   stepLabel?: string | null;
   onClose: (open: boolean) => void;
   onDone: (message: string) => void;

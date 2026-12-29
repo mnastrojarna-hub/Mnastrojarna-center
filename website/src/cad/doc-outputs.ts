@@ -3,7 +3,7 @@
  * výsledky“. Revize modelu je JEDNA – `modelRev` / `geometrySig` z engine/result-key.ts (A1): krátké `r·a1b2c3` k zobrazení,
  * shodu určuje 64bitový otisk téhož řetězce (`hashPair`, stejné FNV jako `resultKey` – žádné druhé hashování).
  *
- * Trvalé záznamy v dokumentu (uloží se se souborem .mncad i se sdílením):
+ * Trvalé záznamy v dokumentu (uloží se se souborem .mcad i se sdílením):
  *  * **vydání listu** `DrawingDoc.issued` – zapíše jen `výkres vydat [B]` / tlačítko „Vydat list“ (písmeno revize + revize
  *    modelu + datum). Export list NEvydává (kritik 2c.11 – vydání je rozhodnutí člověka). Po změně modelu je vydaný list
  *    „zastaralý“: ⚠ `drawing.stale` ve `výkres stav`, `stav`, na konci běhu, při exportu se stejným písmenem revize
@@ -18,8 +18,11 @@
  */
 import { shapeMemo } from "./doc-shape";
 import { hashPair } from "./assembly";
-import { geometrySig, modelRev } from "./engine/result-key";
+import { flattenLeaves } from "./asm-flatten";
+import { geometrySig, leavesSig, modelRev } from "./engine/result-key";
 import { cadLocale, tr } from "./i18n";
+import { massSig, type MassSource } from "./mass-model";
+import { sheetsSig } from "./w26rodina/sheet-sig";
 import type { RevisionItem } from "./drawing";
 import type { CadDoc, DrawingDoc, ExportRecord, IssuedSheet, SupplyInfo } from "./types";
 
@@ -33,11 +36,13 @@ import type { CadDoc, DrawingDoc, ExportRecord, IssuedSheet, SupplyInfo } from "
 export type ModelId = { rev: string; sig: string; data: string };
 
 type DataTree = (string | null | DataTree | SupplyInfo)[];
+/** vlastní hustota / hmotnost kusu – jen když je zadaná (otisk starších dokumentů se nemění) */
+const massData = (d: MassSource): string[] => (massSig(d) ? [massSig(d)] : []);
 /** údaje dokumentu, které ukazuje razítko / kusovník (bez geometrie, bez náhodných id) */
 function docData(d: CadDoc, depth = 0): DataTree {
-  const out: DataTree = [d.name ?? "", d.material ?? "", d.materialName ?? "", d.props?.number ?? "", d.supply ?? null];
+  const out: DataTree = [d.name ?? "", d.material ?? "", d.materialName ?? "", d.props?.number ?? "", d.supply ?? null, ...massData(d)];
   if (d.kind === "assembly" && depth < 12)
-    out.push((d.components ?? []).map((c): DataTree => [c.name, c.number ?? "", c.material ?? "", c.group ?? "", c.supply ?? null, c.source.kind === "file" ? c.source.fileName : docData(c.source.doc, depth + 1)]));
+    out.push((d.components ?? []).map((c): DataTree => [c.name, c.number ?? "", c.material ?? "", c.group ?? "", c.supply ?? null, ...(c.source.kind === "file" ? massData(c) : []), c.source.kind === "file" ? c.source.fileName : docData(c.source.doc, depth + 1)]));
   return out;
 }
 /** otisk údajů razítka / kusovníku (`ModelId.data`) */
@@ -62,10 +67,11 @@ const idMemo = shapeMemo<ModelId>();
 export function modelId(doc: CadDoc): ModelId {
   let id = idMemo.get(doc);
   if (!id) {
-    const g = geometrySig(doc);
+    const leaves = doc.kind === "assembly" ? flattenLeaves(doc) : undefined; // jeden rozklad pro otisk i revizi (VE28-02)
+    const g = leaves ? leavesSig(leaves) : geometrySig(doc);
     const [a, b] = hashPair(g);
     // rev = A1 modelRev (bez náhodných id – stejný model = stejná revize v prohlížeči i v CLI), sig = otisk s id (shoda záznamu)
-    idMemo.set(doc, (id = { rev: modelRev(doc), sig: a.toString(36) + b.toString(36), data: docDataSig(doc) }));
+    idMemo.set(doc, (id = { rev: modelRev(doc, leaves), sig: a.toString(36) + b.toString(36), data: docDataSig(doc) }));
   }
   return id;
 }
@@ -232,8 +238,11 @@ export function staleSheets(doc: CadDoc, id: ModelId = modelId(doc)): { idx: num
 /** nejvýš tolik záznamů exportů v dokumentu (nejstarší odpadnou) */
 export const OUTPUTS_MAX = 40;
 
+/** list se od exportu změnil (záznam bez otisku = neví se → false; stav „neověřeno“ ukáže rodina souborů) */
+export const sheetsChanged = (doc: CadDoc, rec: Pick<ExportRecord, "sheets" | "sheetSig">): boolean => !!rec.sheetSig && rec.sheetSig !== sheetsSig(doc, rec.sheets);
+
 export type ExportInput = Pick<ExportRecord, "what" | "format" | "file"> &
-  Partial<Pick<ExportRecord, "sheets" | "rev" | "revStale" | "job" | "at">> & {
+  Partial<Pick<ExportRecord, "sheets" | "sheetSig" | "rev" | "revStale" | "job" | "at">> & {
     /**
      * dokument, ZE KTERÉHO soubor vznikl (vlna 22, body 12 a 22h): export z menu běží jako úloha a záznam se zapisuje až po
      * jejím konci do dokumentu, který mezitím mohl uživatel změnit – revize a otisk záznamu musí patřit exportovanému modelu,
@@ -260,6 +269,7 @@ export function recordExport(doc: CadDoc, e: ExportInput): { doc: CadDoc; rec: E
     ...(carriesData(e) ? { data: src.data } : {}),
     at,
     ...(e.sheets?.length ? { sheets: e.sheets } : {}),
+    ...(e.what === "drawing" && e.sheets?.length ? { sheetSig: e.sheetSig ?? sheetsSig(e.from ?? doc, e.sheets) } : {}),
     ...(e.rev ? { rev: e.rev } : {}),
     ...(e.revStale ? { revStale: true } : {}),
     ...(e.job ? { job: e.job } : {}),
@@ -275,14 +285,16 @@ export function recordExport(doc: CadDoc, e: ExportInput): { doc: CadDoc; rec: E
  * stav záznamu exportu: z nynější revize modelu / ze starší revize; soubor, který nese písmeno revize vydané z jiného modelu
  * (export zastaralého vydaného listu – `revStale`), je zastaralý i při shodě modelu (papír rev. A ≠ soubor rev. A)
  */
-export const exportState = (doc: CadDoc, rec: ExportRecord, id: ModelId = modelId(doc)): "current" | "stale" => (sameModel(rec, id) && !rec.revStale ? "current" : "stale");
+export const exportState = (doc: CadDoc, rec: ExportRecord, id: ModelId = modelId(doc)): "current" | "stale" => (sameModel(rec, id) && !rec.revStale && !sheetsChanged(doc, rec) ? "current" : "stale");
 
 /** zastaralé záznamy exportů */
 export const staleExports = (doc: CadDoc, id: ModelId = modelId(doc)): ExportRecord[] => (doc.outputs ?? []).filter((r) => exportState(doc, r, id) === "stale");
 
+/** soubor výkresu je starší než jeho listy (model je týž) */
+const oldSheetText = () => tr("výkres se od exportu změnil");
 /** důvod zastaralého záznamu exportu (text seznamu zastaralých výstupů) */
 const exportWhy = (r: ExportRecord, id: ModelId): string =>
-  !sameModel(r, id) ? tr("exportováno z modelu {0} ({1}), model je teď {2}", r.modelRev, fmtDate(r.at), nowRev(r, id)) : tr("soubor nese rev. {0}, která byla vydána z jiné revize modelu – vydejte novou revizi a exportujte znovu", r.rev ?? "?");
+  sameModel(r, id) && !r.revStale ? oldSheetText() : !sameModel(r, id) ? tr("exportováno z modelu {0} ({1}), model je teď {2}", r.modelRev, fmtDate(r.at), nowRev(r, id)) : tr("soubor nese rev. {0}, která byla vydána z jiné revize modelu – vydejte novou revizi a exportujte znovu", r.rev ?? "?");
 
 const FMT_LABEL: Record<string, string> = { step: "STEP", stl: "STL", brep: "BREP", obj: "OBJ", glb: "GLB", "3mf": "3MF", wrl: "VRML", pdf: "PDF", dxf: "DXF", dwg: "DWG", svg: "SVG", csv: "CSV", png: "PNG" };
 export const formatName = (f: string): string => FMT_LABEL[f.toLowerCase()] ?? f.toUpperCase();
@@ -323,6 +335,7 @@ export function exportLine(doc: CadDoc, rec: ExportRecord, id: ModelId = modelId
   const when = tr("z modelu {0} ({1})", rec.modelRev, fmtDate(rec.at));
   const job = jobText(rec);
   if (exportState(doc, rec, id) === "current") return `${head} · ${when}${job} – ${tr("odpovídá modelu")}`;
+  if (sameModel(rec, id) && !rec.revStale) return `⚠ ${head} · ${when}${job} – ${tr("ZASTARALÝ: {0}, exportujte znovu: {1}", oldSheetText(), reexportCmd(doc, rec))}`;
   return sameModel(rec, id) ? `⚠ ${head} · ${when}${job} – ${tr("NESE ZASTARALÉ PÍSMENO REVIZE: rev. {0} byla vydána z jiné revize modelu – vydejte novou revizi a exportujte znovu: {1}", rec.rev ?? "?", reexportCmd(doc, rec))}` : `⚠ ${head} · ${when}${job} – ${tr("ZASTARALÝ: model je teď {0}, exportujte znovu: {1}", nowRev(rec, id), reexportCmd(doc, rec))}`;
 }
 
@@ -406,7 +419,11 @@ export function outputsStatusLines(doc: CadDoc): string[] {
   }
   if (exps.length) {
     const stale = staleExports(doc, id);
-    L.push(stale.length ? `⚠ ${tr("Exporty: {0} z {1} ze starší revize modelu – {2} (výpis: exporty)", stale.length, exps.length, stale.map((r) => `${formatName(r.format)} „${r.file}“ ${r.modelRev}`).join(", "))}` : tr("Exporty: {0} – všechny z nynější revize modelu (výpis: exporty)", exps.length));
+    const list = stale.map((r) => `${formatName(r.format)} „${r.file}“ ${r.modelRev}`).join(", ");
+    // jen změněný list (model týž) není „starší revize modelu“ (R26-03)
+    const byModel = stale.every((r) => !sameModel(r, id) || r.revStale);
+    if (!stale.length) L.push(tr("Exporty: {0} – všechny z nynější revize modelu (výpis: exporty)", exps.length));
+    else L.push(`⚠ ${byModel ? tr("Exporty: {0} z {1} ze starší revize modelu – {2} (výpis: exporty)", stale.length, exps.length, list) : tr("Exporty: {0} z {1} zastaralých (model nebo výkres se od exportu změnil) – {2} (výpis: exporty)", stale.length, exps.length, list)}`);
   }
   return L;
 }

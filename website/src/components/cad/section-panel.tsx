@@ -7,10 +7,13 @@
  */
 import { tr } from "@/cad/i18n";
 import { useEffect, useMemo, useState } from "react";
-import { axisSection, facePlane, faceSection, formatPos, formatVector, isGeneralSection, parseFaceNo, parseVector, projectionRange, sectionNormal, sectionOrigin, sectionPlane, toVectorSection, unitVec, vectorSection, type PlaneMesh, type SectionAxis, type SectionState } from "@/cad/section-plane";
+import { axisSection, facePlane, faceSection, formatPos, formatVector, isGeneralSection, parseVector, projectionRange, sectionNormal, sectionOrigin, sectionPlane, toVectorSection, unitVec, vectorSection, type PlaneMesh, type SectionAxis, type SectionState } from "@/cad/section-plane";
 import type { MeshData, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { Num } from "./props";
+import { getNumScope } from "@/cad/w25gui18/num-scope";
+import { faceNoOf } from "@/cad/w26gui/num-lists"; // M26-04: číslo plochy i vzorcem
+import { formulaCommitProps } from "./w25gui18/num-field";
 import type { SelItem } from "./selection";
 import { useSoftViewActive } from "./soft-bridge";
 import { Row } from "./ui";
@@ -95,8 +98,11 @@ export function SectionControls({
     onChange(axisSection(m, items, general ? false : section.flip));
   };
   const applyFaceNumber = () => {
-    const n = parseFaceNo(faceNo);
-    if (!mesh || !Number.isFinite(n) || n < 1 || n > faceCount) return setFaceErr(tr("Zadejte číslo plochy 1–{0}.", faceCount));
+    // M26-04: číslo plochy i vzorcem („2+1“, „F(2+1)“); chyba = hláška pod polem, zadání zůstane
+    const r = faceNoOf(faceNo, faceCount, getNumScope());
+    if (!mesh || !r.ok) return setFaceErr(r.ok ? tr("Zadejte číslo plochy 1–{0}.", faceCount) : r.error);
+    const n = r.value;
+    setFaceNo(String(n));
     const plane = facePlane(mesh, n - 1);
     if (!plane) return setFaceErr(tr("Plocha {0} není rovinná – řez lze vést jen rovinnou plochou.", n));
     applyFace(plane, n - 1);
@@ -133,7 +139,7 @@ export function SectionControls({
   const range = useMemo(() => projectionRange(items, sectionNormal(section), sectionOrigin(section)), [items, section.axis, section.normal?.join(), section.origin?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const pl = sectionPlane(section);
   const tabBtn = (m: Mode, label: string, title: string, wide = false) => (
-    <button key={m} type="button" role="tab" aria-selected={tab === m} data-section-tab={m} title={title} onClick={() => pickTab(m)} className={cn("rounded py-1 text-[12px] font-semibold", wide ? "px-2" : "flex-1", tab === m ? "bg-[#1f2933] text-white" : "bg-[#eef2f6] hover:bg-[#e3e9f0]")}>
+    <button key={m} type="button" role="tab" aria-selected={tab === m} data-section-tab={m} title={title} onClick={() => pickTab(m)} className={cn("cad-seg-btn", wide && "flex-[1.6]")}>
       {label}
     </button>
   );
@@ -142,7 +148,7 @@ export function SectionControls({
 
   return (
     <div data-section-controls data-section-mode={tab} data-section-plane={[...pl.normal, pl.constant].map((v) => Math.round(v * 1e4) / 1e4).join(" ")}>
-      <div className="mb-2 flex gap-1" role="tablist" aria-label={tr("Rovina řezu")}>
+      <div className="cad-seg mb-2" role="tablist" aria-label={tr("Rovina řezu")}>
         {(["X", "Y", "Z"] as const).map((a) => tabBtn(a, a, tr("Rovina kolmá na osu {0}", a)))}
         {tabBtn("face", tr("Plocha"), tr("Rovina vybrané rovinné plochy tělesa"), true)}
         {tabBtn("vector", tr("Vektor"), tr("Obecná rovina zadaná normálou nx; ny; nz"), true)}
@@ -175,9 +181,14 @@ export function SectionControls({
                 {tr("nebo č.")}
                 <input
                   value={faceNo}
-                  onChange={(e) => setFaceNo(e.target.value)}
+                  onChange={(e) => {
+                    setFaceNo(e.target.value);
+                    setFaceErr(null);
+                  }}
+                  onBlur={formulaCommitProps(faceNo, setFaceNo).onBlur}
                   onKeyDown={(e) => e.key === "Enter" && applyFaceNumber()}
-                  inputMode="numeric"
+                  data-section-face-input
+                  aria-invalid={faceErr ? true : undefined}
                   aria-label={tr("Číslo plochy")}
                   placeholder={`1–${faceCount}`}
                   className="w-14 rounded border border-[#cfd6de] bg-white px-1.5 py-1 font-mono text-[12px] outline-none focus:border-brand"

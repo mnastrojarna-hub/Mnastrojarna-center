@@ -296,7 +296,7 @@ export const SECRET_CASES: SecretCase[] = [
   { lang: "de", text: "Link https://files.example.test/d/x.step?sig=Zx81QwErTy&exp=99 geht nicht", secret: ["Zx81QwErTy", "sig="], placeholder: "https://files.example.test/d/x.step?<secret>" },
   { lang: "en", text: "repo at https://deploy:Hunter2pass@git.example.test/cad.git", secret: ["Hunter2pass", "deploy:"], placeholder: "https://<secret>@git.example.test/cad.git" },
   { lang: "cs", text: "soubor leží v /home/novak/zakazky/plech.step", secret: ["novak"], placeholder: "/home/<user>/zakazky/plech.step" },
-  { lang: "en", text: "crash in /Users/jsmith/Projects/mncad/out", secret: ["jsmith"], placeholder: "/Users/<user>/Projects/mncad/out" },
+  { lang: "en", text: "crash in /Users/jsmith/Projects/mcad/out", secret: ["jsmith"], placeholder: "/Users/<user>/Projects/mcad/out" },
   { lang: "de", text: "Datei C:\\Users\\HMueller\\Desktop\\teil.dxf fehlt", secret: ["HMueller"], placeholder: "C:\\Users\\<user>\\Desktop\\teil.dxf" },
   { lang: "cs", text: "výstup do C:/Users/pdvorakova/Documents/vykres.pdf", secret: ["pdvorakova"], placeholder: "C:/Users/<user>/Documents/vykres.pdf" },
   { lang: "en", text: "AWS key AKIAABCDEFGHIJKLMNOP in log", secret: ["AKIAABCDEFGHIJKLMNOP"], placeholder: "<token>" },

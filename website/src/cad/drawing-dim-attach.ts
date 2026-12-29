@@ -47,18 +47,18 @@ const TOL = 0.01;
 const near = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= TOL;
 
 /** bod kóty dvou bodů leží na vrcholu pohledu (konec hrany, střed kružnice) */
-function onVertex(v: PlacedView, p: Vec2): boolean {
+export function onVertex(v: PlacedView, p: Vec2): boolean {
   const pk = pickViewEnt(v.ents ?? [], p, TOL, "point");
   return !!pk && pk.kind === "point" && near(pk.p, p);
 }
 
 /**
- * vazba ramen úhlové kóty (R4O1-19, kolo 6): "e" = hrana pohledu, "x" = osa díry / válce, "" = rameno neleží na hraně ani
+ * vazba ramen úhlové kóty (R4O1-19, kolo 6): "e" = hrana pohledu, "x" = osa díry / válce, "h" = vodorovně / svisle z rohu druhého ramene, "" = rameno neleží na hraně ani
  * ose (zapíše vložení kóty – cad/drawing-marks.ts); null = starší kóta bez záznamu
  */
-export const armsOf = (a: DimAnn): ("e" | "x" | "")[] | null => {
+export const armsOf = (a: DimAnn): ("e" | "x" | "h" | "")[] | null => {
   const r = (a as DimAnn & { arms?: unknown }).arms;
-  return a.kind === "angle" && Array.isArray(r) && r.length === 2 ? (r as ("e" | "x" | "")[]) : null;
+  return a.kind === "angle" && Array.isArray(r) && r.length === 2 ? (r as ("e" | "x" | "h" | "")[]) : null;
 };
 
 /** vazba bodů kóty dvou bodů: uložená (`snap`), u starší kóty `geo` = oba vrcholy; null = bez vazby (starší kóta) */
@@ -134,6 +134,8 @@ export function rebindDim(old: DimAnn, fresh: DimAnn): DimAnn {
     ...(keepPrefix ? { prefix: old.prefix } : {}),
     ...(old.rev ? { rev: old.rev } : {}),
     ...(old.tolShow ? { tolShow: old.tolShow } : {}),
+    ...(old.role ? { role: old.role } : {}),
+    ...(old.places !== undefined ? { places: old.places } : {}),
   } as DimAnn;
 }
 

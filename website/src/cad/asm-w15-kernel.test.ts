@@ -149,7 +149,7 @@ describe("pružina mezi deskami nad jádrem", () => {
     expect(mr.steps[11].place.B.position[2]).toBeCloseTo(38, 4);
     const sum = motionSummary(mr, d).join("\n");
     expect(sum).toContain("✓ pružina „Pružina R20“: délka 38 → 18 mm (min 18 · L0 44 · Ln 18) · síla 150 → 650 N (max 650 N)");
-    expect(sum).toMatch(/⚠ motion\.motor-limit motor 1 stojí na mezi v krocích 11 \(t = 1 s\): žádáno 16 mm, dosaženo 18 mm – brání: pružina „Pružina R20“ 18 mm/);
+    expect(sum).toMatch(/⚠ motion\.motor-limit motor 1 stojí na mezi v kroku 11 \(t = 1 s\): žádáno 16 mm, dosaženo 18 mm – brání: pružina „Pružina R20“ 18 mm/);
     expect(sum).toContain(" „Kotevní deska“: ΔZ −20 mm");
     // dosednutí bez průniku do desek ve všech krocích (motor stojí na dorazu, pružina pod Ln nejde)
     for (const s of mr.steps) expect(s.clashes, `krok ${s.i}`).toEqual([]);

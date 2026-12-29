@@ -68,7 +68,7 @@ describe("texty", () => {
     expect(cleanText("x".repeat(5), "Funkce", 4).error).toContain("Funkce");
   });
   it("cleanPhone", () => {
-    expect(cleanPhone("+420 777 123 456")).toEqual({ value: "+420 777 123 456" });
+    expect(cleanPhone("+420 677 123 456")).toEqual({ value: "+420 677 123 456" });
     expect(cleanPhone("777-abc").error).toBeTruthy();
   });
   it("isUserRole", () => {

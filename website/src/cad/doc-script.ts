@@ -29,6 +29,10 @@
  *
  * Čistý modul bez prohlížeče a bez jádra; stejný dokument a volby dají vždy stejný text.
  */
+import { facesOf } from "./w26vyroba/tech-faces";
+import { isPrimExt } from "./w27tvary/solids";
+import { isBodyPattern, WHOLE_BODY } from "./pattern-sources";
+import { primAsNative, primScriptHead } from "./w27tvary/script";
 import { rollIndex } from "./rollback";
 import { denoise, denoiseDeep } from "./w25cli16/num-noise";
 import { FEATURE_LABEL, parseAgentText, type AgentOp } from "./agent";
@@ -59,6 +63,7 @@ import { exprRefs, resolveVariables, VAR_NAME } from "./params";
 import { pickFieldsOf } from "./pick-fields";
 import type { Direction, Ref } from "./refs";
 import type { CadDoc, DrawingDoc, Feature, Mate, MateRef, SketchConstraint, SketchDim, SketchEntity, SketchRef, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 export type ScriptLang = "cs" | "en" | "de";
 export type DocScriptOptions = {
@@ -119,6 +124,8 @@ const WORDS = {
   newPart: ["nový díl", "new part", "neu teil"],
   newAsm: ["nová sestava", "new assembly", "neu baugruppe"],
   material: ["materiál", "material", "werkstoff"],
+  density: ["hustota", "density", "dichte"],
+  pieceMass: ["hmotnost", "weight", "gewicht"],
   color: ["barva", "color", "farbe"],
   name: ["název", "name", "name"],
   sketch: ["skica", "sketch", "skizze"],
@@ -144,6 +151,7 @@ const WORDS = {
   angle: ["úhel", "angle", "winkel"],
   rectR: ["zaoblení-rohů", "rr", "eckenradius"],
   close: ["uzavřít", "close", "schließen"],
+  arcs: ["oblouky", "arcs", "bögen"],
   open: ["otevřená", "open", "offen"],
   constraint: ["vazba", "constraint", "bedingung"],
   dim: ["kóta", "dim", "maß"],
@@ -204,6 +212,9 @@ const WORDS = {
   shift: ["posun", "offset", "versatz"],
   combine: ["sloučit", "combine", "kombinieren"],
   keep: ["ponechat", "keep", "behalten"],
+  clearance: ["vůle", "clearance", "spiel"],
+  whole: ["celé", "whole", "ganz"],
+  skip: ["vynechat", "skip", "auslassen"],
   feature: ["prvek", "feature", "element"],
   yes: ["ano", "yes", "ja"],
   no: ["ne", "no", "nein"],
@@ -242,11 +253,16 @@ const WORDS = {
   sStandard: ["normálie", "standard", "norm"],
   sBuy: ["nakupovaný", "buy", "kauf"],
   sAuto: ["auto", "auto", "auto"],
+  supplyRev: ["revize", "revision", "revision"],
+  supplyLink: ["odkaz", "link", "link"],
   catalog: ["katalog", "catalog", "katalog"],
   vendor: ["výrobce", "vendor", "hersteller"],
   size: ["rozměr", "size", "größe"],
   grade: ["třída", "class", "klasse"],
   hide: ["skrýt", "hide", "ausblenden"],
+  compCut: ["řez", "section", "schnitt"],
+  cutYes: ["ano", "yes", "ja"],
+  cutNo: ["ne", "no", "nein"],
   mate: ["vazba", "mate", "verknüpfung"],
   value: ["hodnota", "value", "wert"],
   flip: ["obráceně", "flip", "umkehren"],
@@ -261,6 +277,7 @@ const WORDS = {
   rpm: ["ot/min", "rpm", "u/min"],
   speed: ["rychlost", "speed", "geschwindigkeit"],
   motorFrom: ["od", "from", "von"],
+  motionGroup: ["skupina", "group", "gruppe"],
   // dynamika pohybové studie (vlna 21, cad/agent-motion-dyn.ts)
   back: ["tam a zpět", "there and back", "hin und zurück"],
   dynamics: ["dynamika", "dynamics", "dynamik"],
@@ -290,6 +307,9 @@ const WORDS = {
   bomAbove: ["nad", "above", "oben"],
   bomColumns: ["sloupce", "columns", "spalten"],
   bomAuto: ["auto", "auto", "auto"],
+  bomSubs: ["podsestavy", "subassemblies", "baugruppen"],
+  bomParts: ["díly", "parts", "teile"],
+  overview: ["přehled", "overview", "übersicht"],
   balloons: ["balónky", "balloons", "positionsnummern"],
   projection: ["promítání", "projection", "projektion"],
   dimension: ["kótovat", "dimension", "bemaßen"],
@@ -347,7 +367,7 @@ const WORDS = {
   cMates: ["vazeb", "mates", "Verknüpfungen"],
   cUsed: ["použit", "used", "verwendet"],
   cScript: ["textový skript dokumentu", "text script of document", "Textskript des Dokuments"],
-  cRun: ["spuštění: vložte do konzole Textové příkazy nebo window.mncad.run(text) – vznikne nový dokument", "run: paste into the Text commands console or window.mncad.run(text) – a new document is created", "Ausführen: in die Konsole Textbefehle einfügen oder window.mncad.run(text) – ein neues Dokument entsteht"],
+  cRun: ["spuštění: vložte do konzole Textové příkazy nebo window.mcad.run(text) – vznikne nový dokument", "run: paste into the Text commands console or window.mcad.run(text) – a new document is created", "Ausführen: in die Konsole Textbefehle einfügen oder window.mcad.run(text) – ein neues Dokument entsteht"],
   cDrawing: ["výkres", "drawing", "Zeichnung"],
   cMotion: ["pohybová studie", "motion study", "Bewegungsstudie"],
   cPlacement: ["komponenty a polohy", "components and placement", "Komponenten und Lage"],
@@ -688,6 +708,7 @@ function planRefs(doc: CadDoc): { keepId: Set<string>; byName: Set<string> } {
 /* ───────────────────────── zrcadlo doplnění prvku v aplikaci (prepare) ───────────────────────── */
 /** odkaz na skicu / prvek tak, jak ho čte aplikace (`refId` v cad-app.tsx): id, `$last`, název (poslední shoda bez ohledu na velikost písmen) */
 function resolveRef(v: unknown, what: "sketch" | "feature", feats: Feature[]): unknown {
+  if (v === WHOLE_BODY) return v;
   if (typeof v !== "string" || feats.some((x) => x.id === v)) return v;
   if (v === "$last") {
     const hit = what === "sketch" ? lastSketch(feats) : feats[feats.length - 1];
@@ -764,7 +785,8 @@ function parseFeatureLine(line: string): Feature | null {
   let prog;
   try {
     prog = parseAgentText(line);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script.parseFeatureLine");
     return null;
   }
   if (prog.errors.length || prog.ops.length !== 1) return null;
@@ -974,6 +996,14 @@ function dedicated(p: PartCtx, f: Feature): string[] {
         if (f.body && !(isNewBodyMode(f) && hasSolid(p.feats) && f.body === nextBodyName(bodiesAt({ features: p.feats }).names))) return [];
         return gearScriptLines(f, c.lang, n);
       }
+      // TV27-01: hranol / jehlan / klín / prstenec vlastním příkazem (w27tvary/text.ts)
+      if (isPrimExt(f.ext)) {
+        const head = primScriptHead(f.ext, f.data ?? {}, c.lang, n);
+        const g = primAsNative(f);
+        const ax = axisPart(p, g);
+        const at = placePart(p, g as unknown as Feature & { position: Vec3 });
+        return one(head === null || ax === null || at === null ? null : `${head}${at}${ax}${f.data?.axisFlip === true ? ` ${c.w("reverse")}` : ""}${primMode(p, g)}${bodyPart(p, g as unknown as Feature)}`);
+      }
       // pružiny z tabulky: `pružina tlačná d 2 De 20 L0 50 n 8 …` (agent-springs.ts); ostatní rozšíření obecným `prvek`
       return one(springScriptLine(f, c.lang));
     case "thread": {
@@ -1109,18 +1139,21 @@ function dedicated(p: PartCtx, f: Feature): string[] {
     }
     case "pattern": {
       const prev = p.feats[p.feats.length - 1];
-      if (!prev || f.featureId !== prev.id) return [];
+      const whole = isBodyPattern(f); // celé těleso a vynechané kusy (TV27-05)
+      const head = `${c.w("pattern")}${whole ? ` ${c.w("whole")}` : ""}`;
+      const skip = f.skip?.length ? ` ${c.w("skip")} ${f.skip.join(" ")}` : "";
+      if (!whole && (!prev || f.featureId !== prev.id)) return [];
       if (f.kind === "linear") {
         const dir = (def: Direction | undefined, v: readonly number[]) => (def ? dirText(p, def, false) : dirWord(v));
         const d1 = dir(f.dirDef, f.direction);
         if (!d1) return [];
-        let s = `${c.w("pattern")} ${n(f.count)} ${c.w("spacing")} ${n(f.spacing)} ${c.w("direction")} ${d1}`;
+        let s = `${head} ${n(f.count)} ${c.w("spacing")} ${n(f.spacing)} ${c.w("direction")} ${d1}`;
         if (f.count2 !== undefined && f.spacing2 !== undefined) {
           const d2 = dir(f.dirDef2, f.direction2 ?? [0, 1, 0]);
           if (!d2) return [];
           s += ` ${n(f.count2)} ${c.w("spacing")} ${n(f.spacing2)} ${c.w("direction")} ${d2}`;
         }
-        return [s + bodyPart(p, f)];
+        return [s + skip + bodyPart(p, f)];
       }
       if (f.kind === "circular") {
         let ax = f.axis !== "Z" ? ` ${c.w("axis")} ${f.axis}` : "";
@@ -1129,7 +1162,7 @@ function dedicated(p: PartCtx, f: Feature): string[] {
           if (!t) return [];
           ax = ` ${c.w("axis")} ${t}`;
         }
-        return [`${c.w("pattern")} ${c.w("circular")} ${n(f.count)}${f.angle !== 360 ? ` ${c.w("angle")} ${n(f.angle)}` : ""}${ax}${atPart(c, f.center)}${bodyPart(p, f)}`];
+        return [`${head} ${c.w("circular")} ${n(f.count)}${f.angle !== 360 ? ` ${c.w("angle")} ${n(f.angle)}` : ""}${ax}${atPart(c, f.center)}${skip}${bodyPart(p, f)}`];
       }
       return [];
     }
@@ -1164,7 +1197,7 @@ function dedicated(p: PartCtx, f: Feature): string[] {
     case "combine": {
       const a = scriptQuote(f.target, true);
       const b = scriptQuote(f.tool, true);
-      return one(!a || !b || !f.target || !f.tool ? null : `${c.w("combine")} ${a} ${b}${f.op === "cut" ? ` ${c.w("cut")}` : f.op === "intersect" ? ` ${c.w("intersect")}` : ""}${f.keepTool ? ` ${c.w("keep")}` : ""}`);
+      return one(!a || !b || !f.target || !f.tool ? null : `${c.w("combine")} ${a} ${b}${f.op === "cut" ? ` ${c.w("cut")}` : f.op === "intersect" ? ` ${c.w("intersect")}` : ""}${f.keepTool ? ` ${c.w("keep")}` : ""}${f.clearance ? ` ${c.w("clearance")} ${n(f.clearance)}` : ""}`);
     }
     default:
       return [];
@@ -1241,7 +1274,8 @@ function verify(p: PartCtx, f: Feature, line: string, explicitName: boolean, dro
   let m: Feature;
   try {
     m = mirrorPrepare(g, p.replay);
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script.verify");
     return false;
   }
   if (canonFeature(m, p.feats, dropSigs) !== canonFeature(toReplayIds(f, p.ids), p.feats, dropSigs)) return false;
@@ -1254,7 +1288,8 @@ function editCmd(line: string): Rec | null {
     const pr = parseAgentText(line);
     const op = pr.ops[0] as { k: string; cmd?: Rec } | undefined;
     return !pr.errors.length && pr.ops.length === 1 && op?.k === "edit" && op.cmd ? op.cmd : null;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script.editCmd");
     return null;
   }
 }
@@ -1384,7 +1419,7 @@ function entityLine(c: Ctx, e: SketchEntity): string | null {
     case "ellipse":
       return `${pre}${c.w("ellipse")} ${n(e.rx)} ${n(e.ry)}${at(e.cx, e.cy)}${ang(e.angle)}`;
     case "spline":
-      return e.tangents || e.weights ? null : `${pre}${c.w("spline")} ${e.points.map((q) => vec(q)).join(" ")}${e.closed ? ` ${c.w("close")}` : ""}`;
+      return e.tangents || e.weights ? null : `${pre}${c.w("spline")} ${e.points.map((q) => vec(q)).join(" ")}${e.closed ? ` ${c.w("close")}` : ""}${e.smooth ? "" : ` ${c.w("arcs")}`}`;
   }
 }
 const refTok = (r: SketchRef, ids: Map<string, string>, ents: Map<string, SketchEntity>): string | null => {
@@ -1439,7 +1474,8 @@ function verifySketch(p: PartCtx, f: SketchF, lines: string[], explicitName: boo
   let prog;
   try {
     prog = parseAgentText(lines.join("\n"));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script.verifySketch");
     return false;
   }
   if (prog.errors.length || !prog.ops.length) return false;
@@ -1469,7 +1505,8 @@ function verifySketch(p: PartCtx, f: SketchF, lines: string[], explicitName: boo
     let log: string[];
     try {
       log = applySketchOp(scratch, op as SketchOp, null);
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "doc-script.verifySketch.2");
       return false;
     }
     if (log.some((l) => l.startsWith("✗"))) return false;
@@ -1600,8 +1637,9 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
   if (diff("section") && o.section && typeof o.section === "object") {
     // text píše odsazení jako u skici (podél normály roviny, vlna 15); starší uložený řez má v `offset` souřadnici na ose
     const s = sectionToSketchConvention(o.section as SectionOpt) as { plane: string; offset: number; kind?: string };
-    parts.push(`${c.w("section")} ${s.plane} ${c.w("offset")} ${n(s.offset ?? 0)}${s.kind === "half" ? ` ${c.w("half")}` : s.kind === "full" ? ` ${c.w("full")}` : ""}`);
+    parts.push(`${c.w("section")} ${s.plane} ${c.w("offset")} ${n(s.offset ?? 0)}${s.kind === "half" ? ` ${c.w("half")}` : s.kind === "full" ? ` ${c.w("full")}` : ""}${typeof o.sectionIn === "string" && VIEW_WORDS[o.sectionIn] ? ` ${["místo", "instead", "statt"][c.li]} ${VIEW_WORDS[o.sectionIn][c.li]}` : ""}`);
     keys.push("section");
+    if (o.sectionIn) keys.push("sectionIn");
   }
   const flag = (k: string, word: WordKey) => {
     if (!diff(k) || typeof o[k] !== "boolean") return;
@@ -1620,9 +1658,31 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
     parts.push(`${c.w("gearTable")} ${c.yn(o.gearTable)}`);
     keys.push("gearTable");
   }
+  if (typeof o.techTable === "boolean" && o.techPlace !== "sheet") {
+    parts.push(`${["podmínky", "conditions", "vorschriften"][c.li]} ${c.yn(o.techTable)}`);
+    keys.push("techTable");
+  }
   if (diff("rotation") && typeof o.rotation === "number") {
-    parts.push(`${c.w("rotation")} ${n(o.rotation)}`);
+    parts.push(`${c.w("rotation")} ${o.rotation === 1000 ? ["bokem", "sideways", "seitlich"][c.li] : n(o.rotation)}`);
     keys.push("rotation");
+  }
+  // vlna 27: nový list pohledy vyváží sám – starší list bez volby zůstane, jak je
+  if (o.balance !== true) {
+    parts.push(["rozmístění nahoře", "placement top", "anordnung oben"][c.li]);
+    if (o.balance === false) keys.push("balance"); // bez volby (starší list) je totéž jako nahoře
+  }
+  if (o.isoNote === true) {
+    // vlna 26: 3D náhled v menším měřítku s popisem
+    const ia = o.isoAt as { x: number; y: number; scale: number } | undefined;
+    const pw = [["náhled", "v"], ["preview", "at"], ["vorschau", "bei"]][c.li];
+    parts.push(ia ? `${pw[0]} ${scaleText(ia.scale)} ${pw[1]} ${n(ia.x)} ${n(ia.y)}` : `${pw[0]} auto`);
+    keys.push("isoNote", ...(ia ? ["isoAt"] : []));
+  }
+  if (Array.isArray(o.viewShift)) {
+    // vlna 26: posun celé skupiny pohledů (mm listu)
+    const [sx, sy] = o.viewShift as [number, number];
+    parts.push(`${["skupina", "group", "gruppe"][c.li]} ${n(sx)} ${n(sy)}`);
+    keys.push("viewShift");
   }
   if (o.bomTable !== false && (o.bomPlace === "above" || o.bomPlace === "columns" || o.bomPlace === "auto")) {
     // umístění kusovníku (vlna 22, bod 17) – volba zapne i kusovník
@@ -1631,6 +1691,15 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
   } else if (typeof o.bomTable === "boolean") {
     parts.push(`${c.w("bom")} ${c.yn(o.bomTable)}`);
     keys.push("bomTable");
+  }
+  if (o.bomLevel === "subs" || o.bomLevel === "parts") {
+    // V26-11: úroveň kusovníku a pozic
+    parts.push(`${c.w("bom")} ${c.w(o.bomLevel === "subs" ? "bomSubs" : "bomParts")}`);
+    keys.push("bomLevel");
+  }
+  if (typeof o.overview === "boolean") {
+    parts.push(`${c.w("overview")} ${c.yn(o.overview)}`);
+    keys.push("overview");
   }
   flag("balloons", "balloons");
   // promítání se zapíše vždy: nový list při čtení dostane promítání z Nastavení čtenáře (sheetPrefs) – bez řádku by přehrání
@@ -1645,7 +1714,7 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
   return { line: `${c.w("drawing")} ${parts.join(" ")}`, keys };
 }
 /** řez v konvenci skici (starší uložený řez má v `offset` souřadnici na ose) – k porovnání uloženého řezu s přečteným řádkem */
-const secNorm = (v: unknown): unknown => (v && typeof v === "object" ? sectionToSketchConvention(v as SectionOpt) : v);
+const secNorm = (v: unknown): unknown => (v && typeof v === "object" ? sectionToSketchConvention({ ...(v as SectionOpt), flip: undefined }) : v); // `flip` píše vlastní řádek (vlna 27)
 /** volby listu bez textového příkazu (jen JSON dokumentu) – ostatní zapisuje doc-script-sheet.ts */
 export const SHEET_UNSUPPORTED = SHEET_JSON_ONLY;
 /** nastavené volby listu, které skript nepřenese (jen JSON, neznámé) – list pak po přečtení vypadá jinak */
@@ -1670,7 +1739,8 @@ function emitDrawings(c: Ctx, doc: CadDoc, name = doc.name) {
         const pr = parseAgentText(line);
         const op = pr.ops[0] as { k: string; cmd?: Rec } | undefined;
         return !pr.errors.length && pr.ops.length === 1 && op?.k === "drawingCmd" && !!op.cmd && ok(op.cmd);
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "doc-script.check");
         return false;
       }
     };
@@ -1685,6 +1755,16 @@ function emitDrawings(c: Ctx, doc: CadDoc, name = doc.name) {
         else {
           how = "same";
           c.note(tr("další výkres „{0}“ se nepodařilo zapsat – list přibude k prvnímu výkresu", String(s.drawing)));
+        }
+      } else if (o.techOnly && list.slice(0, i).some((p) => p.drawing === s.drawing && (p.options as Rec | undefined)?.techPlace === "sheet")) {
+        // list technických podmínek vznikl příkazem `výkres podmínky list` (vlna 26, N19-19a): vybrat ho a přejmenovat
+        how = "sheet";
+        const auto = trIn(c.lang, "Technické podmínky");
+        const sel = `${c.w("drawing")} ${c.w("sheetSel")} ${scriptQuote(auto, true) ?? ""}`;
+        if (check(sel, (cmd) => cmd.k === "sheet" && cmd.op === "select")) c.line(sel);
+        if (s.name !== auto && q) {
+          const l = `${c.w("drawing")} ${c.w("sheetRename")} ${q}`;
+          if (check(l, (cmd) => cmd.k === "sheet" && cmd.op === "rename")) c.line(l);
         }
       } else if (o.bomOnly && list.slice(0, i).some((p) => p.drawing === s.drawing && (p.options as Rec | undefined)?.bomPlace === "sheet")) {
         // list jen s kusovníkem vznikl příkazem `výkres kusovník list` u listu sestavy (vlna 22, bod 17): vybrat ho a přejmenovat
@@ -1799,12 +1879,15 @@ function emitDocMeta(c: Ctx, doc: CadDoc) {
     else c.note(tr("označení materiálu „{0}“ nejde zapsat příkazem materiál (čte se jako třída materiálu)", doc.materialName));
   }
   if (classAfter) c.line(`${c.w("material")} ${doc.material || "ocel"}`);
+  // vlastní hustota a hmotnost kusu (MG27-04) až za materiálem – zadání třídy vlastní hustotu ruší
+  if (doc.kind !== "assembly" && doc.density) c.line(`${c.w("density")} ${doc.density}`);
+  if (doc.kind !== "assembly" && doc.massEach) c.line(`${c.w("pieceMass")} ${doc.massEach}`);
   if (doc.color && /^#[0-9a-f]{6}$/i.test(doc.color)) c.line(`${c.w("color")} ${doc.color}`);
   // druh položky kusovníku dílu (vlna 22, bod 19): `druh nakupovaný katalog "…" výrobce "…"`
   if (doc.supply && doc.kind !== "assembly") {
     const sp = doc.supply;
     const parts = [`${c.w("supplyPart")} ${c.w(sp.kind === "make" ? "sMake" : sp.kind === "standard" ? "sStandard" : sp.kind === "buy" ? "sBuy" : "sAuto")}`];
-    for (const [k, v] of [["catalog", sp.catalog], ["vendor", sp.vendor], ["size", sp.size], ["grade", sp.grade]] as const) {
+    for (const [k, v] of [["catalog", sp.catalog], ["vendor", sp.vendor], ["size", sp.size], ["grade", sp.grade], ["supplyRev", sp.rev], ["supplyLink", sp.link]] as const) {
       if (!v) continue;
       const q = scriptQuote(v, true);
       if (q) parts.push(`${c.w(k)} ${q}`);
@@ -1904,6 +1987,15 @@ function emitPart(c: Ctx, doc: CadDoc, name: string) {
 function emitFunctional(c: Ctx, doc: CadDoc) {
   for (const m of doc.functional ?? []) {
     const tol = m.tol ? ` ${m.tol}` : "";
+    if (m.kind === "condition") {
+      // technická podmínka (vlna 26, N19-19a): `podmínka F3 "…" operace "…" místo "…" kontrola "…"`
+      const q = (s: string | undefined) => (s ? scriptQuote(s, true) : null);
+      const of = m.feature ? (doc.features.find((x) => x.id === m.feature)?.name ?? doc.components?.find((x) => x.id === m.feature)?.name) : undefined;
+      const word = (i: number) => [["podmínka", "condition", "vorschrift"], ["operace", "operation", "arbeitsgang"], ["místo", "place", "ort"], ["kontrola", "check", "prüfung"]][i][c.li];
+      const more = [m.operation, m.place, m.check].map((x, i) => (x ? ` ${word(i + 1)} ${q(x)}` : "")).join("");
+      if (q(m.text)) c.line(`${word(0)} ${m.face ? `${facesOf(m).map((x) => `F${x.face!.index + 1}`).join(", ")} ` : of ? `${q(of)} ` : ""}${q(m.text)}${more}`);
+      continue;
+    }
     if (m.kind === "datum") {
       if (m.face && m.label && /^[A-Za-z]$/.test(m.label)) c.line(`${c.w("functionalMark")} ${c.w("datumMark")} ${m.label} F${m.face.index + 1}`);
       else c.note(tr("základnu {0} dílu „{1}“ nejde zapsat na řádek skriptu", m.label ?? m.id, doc.name));
@@ -2040,7 +2132,8 @@ function mateLineOk(line: string, ex: MateExpect): boolean {
     const op = pr.ops[0] as { k: string; cmd?: Rec } | undefined;
     if (pr.errors.length || pr.ops.length !== 1 || op?.k !== "asm" || op.cmd?.k !== "mate") return false;
     cmd = op.cmd;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "doc-script.mateLineOk");
     return false;
   }
   const same = (spec: unknown, r: MateRef | undefined): boolean => {
@@ -2152,9 +2245,14 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
       qv("vendor", sp.vendor);
       qv("size", sp.size);
       qv("grade", sp.grade);
+      qv("supplyRev", sp.rev);
+      qv("supplyLink", sp.link);
     }
     if (cp.color && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(cp.color)) patch.push(`${c.w("color")} ${cp.color.toLowerCase()}`);
     if (cp.hidden) patch.push(c.w("hide"));
+    if (cp.source.kind === "file" && cp.density) patch.push(`${c.w("density")} ${cp.density}`);
+    if (cp.source.kind === "file" && cp.massEach) patch.push(`${c.w("pieceMass")} ${cp.massEach}`);
+    if (cp.section) patch.push(`${c.w("compCut")} ${c.w(cp.section === "cut" ? "cutYes" : "cutNo")}`);
     if (al.patch) patch.push(al.patch);
     if (patch.length) c.line(`${c.w("asm")} ${c.w("comp")} #${k} ${patch.join(" ")}`);
   }
@@ -2225,6 +2323,10 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
     });
     if (ranged) c.line(`${c.w("motion")} ${c.w("time")} ${n(mo.duration)}`);
     for (const l of phaseLater) c.line(l);
+    if (mo.group?.length) {
+      const nos = mo.group.map((id) => idx.get(id)).filter((k): k is number => k !== undefined);
+      if (nos.length) c.line(`${c.w("motion")} ${c.w("motionGroup")} ${nos.map((k) => `#${k}`).join(" ")}`);
+    }
     if (mo.loop) c.note(tr("přehrávání pohybové studie ve smyčce se do skriptu nepřenáší"));
   }
   // vlna 22, bod 2: preferované strany mezí a režim studie (kinematika / kvazistatika) bez nastavení dynamiky
@@ -2338,7 +2440,7 @@ export function docToScript(doc: CadDoc, opts: DocScriptOptions = {}): DocScript
     fin = finalCheck(text, c);
   }
   const S = c.sums;
-  if (S.sigsKept) c.note(tr("prvky s otisky výběru hran / ploch ({0}) jsou zapsané obecným příkazem i s otisky – uložená čísla mohou být po úpravě historie zastaralá a bez jádra je nejde ověřit (v aplikaci je ověřuje export skript a window.mncad.script())", S.sigsKept));
+  if (S.sigsKept) c.note(tr("prvky s otisky výběru hran / ploch ({0}) jsou zapsané obecným příkazem i s otisky – uložená čísla mohou být po úpravě historie zastaralá a bez jádra je nejde ověřit (v aplikaci je ověřuje export skript a window.mcad.script())", S.sigsKept));
   if (S.sigsDropped) c.note(tr("otisky výběru hran / ploch ({0} prvků) jsou vynechané (sigs: \"drop\") – skript nese čísla hran a ploch tak, jak jsou uložená; po úpravě historie dílu mohou být zastaralá", S.sigsDropped));
   if (S.autoDims) c.note(tr("vygenerované kóty výkresů (Chytré kóty, {0}) se nezapisují jednotlivě – „kótovat chytře“ je při přečtení vygeneruje znovu (nová id, poloha podle generátoru)", S.autoDims));
   if (S.smartOff) c.note(tr("smazané vygenerované kóty výkresů ({0} na {1} listech) se po „kótovat chytře“ vrátí – jejich id umí určit jen jádro (export v aplikaci je smaže příkazem výkres smazat a…)", S.smartOff, S.smartOffSheets));

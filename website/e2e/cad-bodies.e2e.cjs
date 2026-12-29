@@ -1,7 +1,7 @@
 // E2E: více těles v dílu (text, formuláře, správce) a textové příkazy doplněné po analýze nástrojů:
 // oblouk / spline / zaoblení rohu ve skice, šikmá díra, více děr, obecný příkaz „prvek“ (i rozšíření), normálie, vložit, výkres.
 // Spuštění (server na :3100): node e2e/cad-bodies.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -18,10 +18,10 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const c = p.getByText('Pokračovat v práci');
   if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
   await coreReady(p); await p.waitForTimeout(800);
-  const run = (text) => p.evaluate((t) => window.mncad.run(t), text);
+  const run = (text) => p.evaluate((t) => window.mcad.run(t), text);
   const bad = (l) => l.split('\n').filter((x) => x.startsWith('✗'));
   const vol = (log) => { const m = log.match(/objem ([\d\s  ,]+) cm³/g) || []; return m.length ? parseFloat(m[m.length - 1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
-  const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 60000 });
+  const idle = () => p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 60000 });
 
   // ── tělesa textem ──
   let log = await run(`nový díl Tělesa
@@ -45,7 +45,7 @@ stav`);
   ok((await bodies.count()) === 2, 'správce ukazuje seznam těles (2)');
   await p.locator('[data-body="Čep"]').click(); await idle(); await p.waitForTimeout(500);
   ok((await p.locator('[data-body="Čep"]').getAttribute('aria-pressed')) === 'true', 'kliknutím ve správci se těleso stane aktivním');
-  ok((await p.evaluate(() => window.mncad.getDocument().activeBody)) === 'Čep', 'aktivní těleso je zapsané v dokumentu');
+  ok((await p.evaluate(() => window.mcad.getDocument().activeBody)) === 'Čep', 'aktivní těleso je zapsané v dokumentu');
   await p.screenshot({ path: S + 'bodies-manager.png' });
 
   // ── pás karet: Sloučit tělesa (formulář) ──
@@ -54,7 +54,7 @@ stav`);
   await p.getByLabel('Cílové těleso', { exact: true }).selectOption('Těleso 1');
   await p.getByLabel('Nástrojové těleso', { exact: true }).selectOption('Čep');
   await idle(); await p.waitForTimeout(800); await idle();
-  log = await p.evaluate(() => window.mncad.status());
+  log = await p.evaluate(() => window.mcad.status());
   ok(!/těles 2/.test(log) && Math.abs(vol(log) - (120 - Math.PI * 25 * 20 / 1000 + Math.PI * 225 * 40 / 1000)) < 0.02, `sloučení formulářem: jedno těleso, objem ${vol(log)} cm³`);
   await p.getByRole('button', { name: 'OK', exact: true }).click(); await p.waitForTimeout(400); // potvrdit prvek (Esc by ho zrušil)
 
@@ -70,7 +70,7 @@ stav`);
   // ── formulář: operace „Nové těleso“ u primitiva ──
   await p.getByRole('button', { name: 'Kvádr', exact: true }).first().click(); await p.waitForTimeout(500);
   await p.getByRole('button', { name: 'Nové těleso', exact: true }).click(); await idle(); await p.waitForTimeout(600);
-  const nb = await p.evaluate(() => { const f = window.mncad.getDocument().features.slice(-1)[0]; return { mode: f.mode, body: f.body }; });
+  const nb = await p.evaluate(() => { const f = window.mcad.getDocument().features.slice(-1)[0]; return { mode: f.mode, body: f.body }; });
   ok(nb.mode === 'new' && /^Těleso \d+$/.test(nb.body || ''), 'formulář: operace „Nové těleso“ založí těleso s dalším volným názvem (' + JSON.stringify(nb) + ')');
   ok(await p.getByLabel('Název nového tělesa', { exact: true }).isVisible(), 'formulář nabízí název nového tělesa');
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
@@ -110,24 +110,24 @@ stav`);
   log = await run('nová sestava Sestava textem\nnormálie M8x30 v 0 0 0\nvložit "Díry" v 60 0 0 otočení 0 0 90 ukotvit\nstav');
   ok(bad(log).length === 0 && /komponenta „Díry“ vložena do sestavy \(ukotvená\)/.test(log), 'vložit "Díry" do sestavy z otevřené záložky ' + bad(log).join('\n'));
   await p.waitForTimeout(800);
-  const comps = await p.evaluate(() => (window.mncad.getDocument().components || []).map((c) => ({ name: c.name, fixed: !!c.fixed, pos: c.placement.position, rot: c.placement.rotation })));
+  const comps = await p.evaluate(() => (window.mcad.getDocument().components || []).map((c) => ({ name: c.name, fixed: !!c.fixed, pos: c.placement.position, rot: c.placement.rotation })));
   ok(comps.length === 2 && comps[1].name === 'Díry' && comps[1].fixed && comps[1].pos[0] === 60 && comps[1].rot[2] === 90, 'sestava má 2 komponenty, druhá ukotvená na [60; 0; 0] s otočením Z 90° (' + JSON.stringify(comps) + ')');
   log = await run('vložit "Neexistuje"');
   ok(/díl „Neexistuje“ není mezi otevřenými záložkami – otevřené díly: /.test(log), 'vložit neexistující záložku → chyba se seznamem otevřených dílů');
   n = await tabs();
   await run('výkres');
   const sheetOpened = await p.locator('[data-sheet]').first().waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false);
-  ok(sheetOpened && (await tabs()) === n + 1, 'příkaz „výkres“ otevře výkres v záložce');
+  ok(sheetOpened && (await tabs()) === n && await p.locator('[data-member="drawing"][aria-current]').count() === 1, 'příkaz „výkres“ otevře výkres v pruhu, bez další karty');
 
   // ── anglicky ──
   const en = await ctx.newPage();
   await en.goto(BASE + '/en/cad', { waitUntil: 'networkidle', timeout: 180000 });
   const ce = en.getByText('Continue working');
   if (await ce.isVisible({ timeout: 4000 }).catch(() => false)) await ce.click();
-  await en.waitForFunction(() => document.body.innerText.includes('OCCT') && !!window.mncad, null, { timeout: 120000 }); await en.waitForTimeout(800);
-  log = await en.evaluate((t) => window.mncad.run(t), 'new part Bodies\nbox 40 40 10\ncylinder 10 30 at 20 20 10 newbody\nbody 1\nhole 5 through at 5 5 10\ncombine 1 2\nstatus');
+  await en.waitForFunction(() => document.body.innerText.includes('OCCT') && !!window.mcad, null, { timeout: 120000 }); await en.waitForTimeout(800);
+  log = await en.evaluate((t) => window.mcad.run(t), 'new part Bodies\nbox 40 40 10\ncylinder 10 30 at 20 20 10 newbody\nbody 1\nhole 5 through at 5 5 10\ncombine 1 2\nstatus');
   ok(!log.split('\n').some((x) => x.startsWith('✗')) && !/bodies 2/.test(log), 'anglicky: newbody, body 1, combine 1 2 → jedno těleso ' + log.split('\n').filter((x) => x.startsWith('✗')).join('\n'));
-  ok((await en.evaluate(() => window.mncad.missing())).length === 0, 'anglické rozhraní: žádný chybějící překlad (' + (await en.evaluate(() => window.mncad.missing())).slice(0, 5).join(' | ') + ')');
+  ok((await en.evaluate(() => window.mcad.missing())).length === 0, 'anglické rozhraní: žádný chybějící překlad (' + (await en.evaluate(() => window.mcad.missing())).slice(0, 5).join(' | ') + ')');
 
   ok(errs.length === 0, 'žádná chyba stránky' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await b.close();

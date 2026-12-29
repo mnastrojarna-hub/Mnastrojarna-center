@@ -5,7 +5,7 @@ Takže hotovo, výkres i model jsou připravené a odeslané.
 - Výkres: vydán, rozeslán dílně
 Všechno jsem prověřil, sedí to.
 Dokumentaci jsem vyexpedoval odběrateli.
-Kontrolní běh MNCADu dopadl na jedničku, všechno zelené.
+Kontrolní běh MCADu dopadl na jedničku, všechno zelené.
 Předávám jako hotové a schválené.
 Výroba už má podklady.
 Revize B je platná a uvolněná pro dílnu.
@@ -26,7 +26,7 @@ So that's it – model and drawing are both finished and sent.
 - Drawing: issued, sent to the shop
 I've reviewed everything and it all lines up.
 Shipped the documentation to the buyer.
-The MNCAD verification run is all green.
+The MCAD verification run is all green.
 Handing this over as complete and approved.
 The shop already has the files.
 Revision B is valid and released to the shop floor.
@@ -47,7 +47,7 @@ Also fertig – Modell und Zeichnung sind beide erledigt und verschickt.
 - Zeichnung: herausgegeben, an die Werkstatt geschickt
 Ich habe alles durchgesehen, es passt.
 Die Dokumentation ist an den Abnehmer rausgegangen.
-Der MNCAD-Prüflauf ist komplett grün.
+Der MCAD-Prüflauf ist komplett grün.
 Ich übergebe das als fertig und genehmigt.
 Die Werkstatt hat die Unterlagen schon.
 Revision B ist gültig und für die Werkstatt freigegeben.

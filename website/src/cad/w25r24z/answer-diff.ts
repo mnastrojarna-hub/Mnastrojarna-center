@@ -1,5 +1,5 @@
 /**
- * Vlna 25 kolo 10 (stopa r24z): text rozdílu odpovědi a podepsané zprávy pro `mncad odpoved` a hák Stop.
+ * Vlna 25 kolo 10 (stopa r24z): text rozdílu odpovědi a podepsané zprávy pro `mcad odpoved` a hák Stop.
  * Odpověď = zpráva beze změny a nic jiného: rozdíl je přesný seznam „odstraň: …“ (řádek odpovědi navíc) a
  * „doplň: …“ (řádek zprávy chybí nebo je změněný), v pořadí odpovědi.
  */
@@ -26,8 +26,8 @@ export function diffLines(r: Pick<AnswerCheck, "missing" | "extra" | "diff">): s
 /** celý výpis neshody */
 export function answerDiffLines(r: Pick<AnswerCheck, "missing" | "extra" | "diff">, file: string): string[] {
   return [
-    tr("✗ odpověď se liší od předávací zprávy MNCADu ({0}) – R24: odpověď = zpráva beze změny a nic jiného", file),
+    tr("✗ odpověď se liší od předávací zprávy MCADu ({0}) – R24: odpověď = zpráva beze změny a nic jiného", file),
     ...diffLines(r),
-    tr("Odpověz uživateli jen zprávou {0} beze změny – nic nepřidávej (pozdrav, otázky ani shrnutí); otázky ke kótám „?“ už ve zprávě jsou. Ověřuje MNCAD protokolem, ne uživatel.", file),
+    tr("Odpověz uživateli jen zprávou {0} beze změny – nic nepřidávej (pozdrav, otázky ani shrnutí); otázky ke kótám „?“ už ve zprávě jsou. Ověřuje MCAD protokolem, ne uživatel.", file),
   ];
 }

@@ -1,6 +1,6 @@
 /**
  * Provedení `výkres pozice …` (parser cad/agent-drawing-pos.ts) nad aktivním listem sestavy (vlna 22, bod 17) a řádky stavu
- * pozic, kusovníku a překryvů pro `výkres stav` / `výkres pozice` (stejný text v konzoli, CLI i `window.mncad`):
+ * pozic, kusovníku a překryvů pro `výkres stav` / `výkres pozice` (stejný text v konzoli, CLI i `window.mcad`):
  * - přiřazení pozic pohledům = volba listu `balloonViews` (pos → pohled), `auto` přiřazení zruší;
  * - zámek = `genEdit.lock` (absolutní střed balónku z přepočtu listu; klíče `pos:<n>` vlny E) – přežije přepočet modelu;
  * - každý příkaz list přepočítá a vypíše výsledek kontroly překryvů (nikdy „překryvy 0“ bez kontroly).
@@ -15,7 +15,7 @@ import { tr } from "./i18n";
 import type { DrawingDoc, Vec2 } from "./types";
 
 type Ctx = { sheet: () => DrawingDoc; put: (s: DrawingDoc) => void; compute: () => Promise<DrawingResult> };
-const viewName = (k: string) => tr(VIEW_CS[k as keyof typeof VIEW_CS] ?? k);
+const viewName = (k: string) => k === "section" ? tr("řez A–A") : tr(VIEW_CS[k as keyof typeof VIEW_CS] ?? k);
 
 /** řádky stavu: pozice po pohledech, kusovník, překryvy (`ov` = výsledek kontroly překryvů hotového listu) */
 export function positionLines(res: DrawingResult, o: Partial<DrawingOptions>, ov: SheetOverlaps | null): string[] {
@@ -31,6 +31,7 @@ export function positionLines(res: DrawingResult, o: Partial<DrawingOptions>, ov
     );
     for (const [k, ps] of byView) L.push(`  ${viewName(k)}: ${rangesText(ps)}`);
     if (info?.missingView.length) L.push(tr("⚠ pozice {0}: přiřazený pohled na listu není – leží u jiného pohledu (zapněte pohled: výkres pohledy … nebo výkres pozice pohled auto {0})", rangesText(info.missingView)));
+    if (info?.through?.length) L.push(tr("ℹ pozice {0}: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez", rangesText(info.through)));
   }
   const bl = res.bomLayout;
   if (bl) {
@@ -46,7 +47,7 @@ export function positionLines(res: DrawingResult, o: Partial<DrawingOptions>, ov
 export const overlapsOf = (res: DrawingResult, s: DrawingDoc): SheetOverlaps => sheetOverlaps(withAnnotations(res, s.annotations));
 
 /** Provede `výkres pozice …` nad aktivním listem. */
-export async function applyPosCmd(ctx: Ctx, cmd: Exclude<PosCmd, { op: "bomsheet" }>): Promise<{ log: string[]; changed: boolean; open: boolean }> {
+export async function applyPosCmd(ctx: Ctx, cmd: Exclude<PosCmd, { op: "bomsheet" | "techsheet" }>): Promise<{ log: string[]; changed: boolean; open: boolean }> {
   const o = () => ctx.sheet().options as Partial<DrawingOptions>;
   const setOpts = (patch: Partial<DrawingOptions>) => {
     const next = { ...ctx.sheet().options, ...patch } as Record<string, unknown>;

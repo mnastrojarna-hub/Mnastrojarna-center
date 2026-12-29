@@ -9,12 +9,13 @@
  * * **úložiště podle pracovního prostoru a dokumentu** (`motionStoreOf(ws.asm)` → klíč dokumentu `Workspace.docKey`): výsledek
  *   jedné sestavy se nikdy neukáže u jiné (ani u sestavy téhož názvu nebo se stejnými id komponent);
  * * **jeden výpočet na dokument**: výpočet JINÉHO vstupu předchozí ruší (`MotionSuperseded`); druhé volání se STEJNÝM vstupem
- *   (panel + textový příkaz, dvakrát `window.mncad.motion()`) se k běžícímu výpočtu připojí a dostane tentýž výsledek. Výsledek se
+ *   (panel + textový příkaz, dvakrát `window.mcad.motion()`) se k běžícímu výpočtu připojí a dostane tentýž výsledek. Výsledek se
  *   uloží jen pod otiskem SVÉHO vstupu a nikdy přes novější záznam – opožděná odpověď staršího výpočtu nic nepřepíše.
  *
- * Panel studie, příkazy `pohyb …`, `stav` i `window.mncad.motion()` čtou stav odtud (`motionState`). Otisk je místní funkce –
+ * Panel studie, příkazy `pohyb …`, `stav` i `window.mcad.motion()` čtou stav odtud (`motionState`). Otisk je místní funkce –
  * společná identita výsledků (engine/result-key.ts, balík A) ji může nahradit beze změny volajících.
  */
+import { dynCoarse } from "./w28motor/dyn-quality";
 import { flattenAssembly, MAX_DEPTH } from "./assembly";
 import { stepHasFault } from "./clash-report";
 import { betweenFaultCount, clearanceBelowCount, clearanceStatusText, invalidMotionSteps, motionCoverageWarning } from "./clearance-report";
@@ -214,7 +215,7 @@ export function dropMotion(store: MotionStore, key: string): void {
  */
 /**
  * Záznam skutečného výpočtu studie ve sdíleném modelu výpočtů aplikace (vlna 22, bod 12 – kolo 6): aplikace sem zaregistruje
- * `RunTracker` (components/cad/motion-runs.ts) – každý NOVÝ výpočet (panel, `window.mncad.motion()`, textový příkaz) dostane id
+ * `RunTracker` (components/cad/motion-runs.ts) – každý NOVÝ výpočet (panel, `window.mcad.motion()`, textový příkaz) dostane id
  * a revizi vstupu, připojení k běžícímu výpočtu téhož vstupu ani výsledek z mezipaměti nový záznam nezaloží. CLI hook nemá.
  */
 export type MotionRunHook = (d: CadDoc, key: string) => { end: (state: "done" | "superseded" | "cancelled" | "error", error?: string) => void };
@@ -297,8 +298,8 @@ export function motionVerdict(res: MotionResult, d: CadDoc): { state: MotionVerd
   const notes = motionMotorNotes(res, d).length + processWarnCount(res, d);
   const mid = betweenFaultCount(res, d); // průnik nalezený zjemněním mezi kroky (vlna 22, bod 6) = také kolize
   // sledovaná vůle pod limitem (⚠ clash.clearance) = upozornění – dřív `motion=ok`, i když text stavu ⚠ vůle měl (vlna 22, bod 6)
-  const below = clearanceBelowCount(res);
-  const state: MotionVerdict = res.conflictSteps || invalidMotionSteps(res).length ? "conflict" : hit || mid ? "clash" : notes || below ? "warn" : !res.collisionsChecked ? "mates-ok" : "ok";
+  const below = clearanceBelowCount(res, d);
+  const state: MotionVerdict = res.conflictSteps || dynCoarse(res) || invalidMotionSteps(res).length ? "conflict" : hit || mid ? "clash" : notes || below ? "warn" : !res.collisionsChecked ? "mates-ok" : "ok";
   return { state, hit, notes };
 }
 

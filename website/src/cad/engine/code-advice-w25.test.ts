@@ -1,6 +1,6 @@
 /**
  * Vlna 25 (VS-5): chyba vede k opravě. Každý kód registru (engine/codes.ts) má v CODE_ADVICE neprázdnou radu (proč a
- * oprava uvnitř MNCADu) a kapitolu návodu, která v AGENT_GUIDE existuje; rada se překládá do en / de. Řádek `?` hlavičky
+ * oprava uvnitř MCADu) a kapitolu návodu, která v AGENT_GUIDE existuje; rada se překládá do en / de. Řádek `?` hlavičky
  * stavu nese kód, radu a kapitolu (engine/agent-header.ts).
  */
 import { afterEach, describe, expect, it } from "vitest";

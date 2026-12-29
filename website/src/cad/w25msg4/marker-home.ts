@@ -1,14 +1,14 @@
 /**
- * Vlna 25 kolo 13 (stopa msg4, cizí agent kola 12 nález 8): `mncad end` v KOPII projektu zavřel dokumenty v PŮVODNÍ
- * složce – značka zakázky `.mncad-zakazka.json` nese absolutní cesty výstupní složky a dokumentu, takže kopie značky
+ * Vlna 25 kolo 13 (stopa msg4, cizí agent kola 12 nález 8): `mcad end` v KOPII projektu zavřel dokumenty v PŮVODNÍ
+ * složce – značka zakázky `.mcad-zakazka.json` nese absolutní cesty výstupní složky a dokumentu, takže kopie značky
  * ukazovala do originálu (uzavřela tam zakázku v dokumentech a smazala zálohu značky).
  *
  * Pravidlo: **zakázka a relace se váže na složku se značkou, ne na id ani na zapsanou absolutní cestu.**
  *  - Nová značka nese `home` = složka, do které byla zapsána. Leží-li značka jinde (kopie, přesun), cesty `out` a `file`
- *    se přepočítají relativně k nové složce (`<home>/mncad-out` → `<cwd>/mncad-out`).
+ *    se přepočítají relativně k nové složce (`<home>/mcad-out` → `<cwd>/mcad-out`).
  *  - Starší značka bez `home`: leží-li `out` mimo složku značky, hledá se tatáž relativní cesta (nejkratší konec cesty,
  *    který ve složce značky existuje). Nenajde-li se, značka je `foreign` – nic mimo složku se nemění.
- * Napojení: cli/job-marker.ts `readJobMarker` / `writeJobMarker` (jeden řádek) – platí pro `mncad end`, zálohu značky,
+ * Napojení: cli/job-marker.ts `readJobMarker` / `writeJobMarker` (jeden řádek) – platí pro `mcad end`, zálohu značky,
  * navázání MCP i kontrolu hlášení.
  */
 import fs from "node:fs";

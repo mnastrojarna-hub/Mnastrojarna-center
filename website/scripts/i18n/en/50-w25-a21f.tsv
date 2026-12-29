@@ -14,4 +14,4 @@ tolerance Ø{0} {1} ze zadání – výkres není, tolerance se nedá ověřit	t
 tolerance Ø{0} {1} ze zadání na výkrese chybí – výkres tolerance aN {1}	tolerance Ø{0} {1} from the brief is missing on the drawing – drawing tolerance aN {1}
 tolerance Ø{0}: zadání {1}, výkres {2}	tolerance Ø{0}: brief {1}, drawing {2}
 zahloubení díry {0}: model Ø{1}, zadání Ø{2}	counterbore of hole {0}: model Ø{1}, brief Ø{2}
-změna „{0}“ ({1} {2}) – MNCAD nepozná, kterého rozměru zadání se týká; potvrď ho u uživatele (R23)	change “{0}” ({1} {2}) – MNCAD cannot tell which dimension of the brief it refers to; confirm it with the user (R23)
+změna „{0}“ ({1} {2}) – MCAD nepozná, kterého rozměru zadání se týká; potvrď ho u uživatele (R23)	change “{0}” ({1} {2}) – MCAD cannot tell which dimension of the brief it refers to; confirm it with the user (R23)

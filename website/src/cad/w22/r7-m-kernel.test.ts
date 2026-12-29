@@ -66,7 +66,8 @@ describe("kolo 7 – body 3 a 8 se skutečným jádrem", async () => {
     expect(dk).toMatch(/ conflicts=5 /);
     expect(kk).toMatch(/ conflicts=5 /);
     for (const x of [d, k]) {
-      expect(x.r.entries.some((e) => /motion\.conflict pohyb porušuje vazbu „ZDVIH Deska A → Rám“ v kroku 8–12/.test(e.text))).toBe(true);
+      // Q26-11: řádek výpisu nese kód motion.conflict (dřív msg.warn s kódem jen v textu)
+      expect(x.r.entries.some((e) => e.code === "motion.conflict" && /^pohyb porušuje vazbu „ZDVIH Deska A → Rám“ v kroku 8–12/.test(e.text))).toBe(true);
       expect(x.r.entries.some((e) => /nesplněné vazby v 5 krocích/.test(e.text))).toBe(true);
     }
     // souhrn motoru v dynamice (řádky za ✓ motor 1) bez zelené věty

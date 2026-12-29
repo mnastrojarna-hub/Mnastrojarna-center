@@ -13,6 +13,7 @@
  * Provedení (jádro, řešič vazeb, záložky): cad/asm-agent.ts.
  */
 import { knownMaterialId } from "./material-designation";
+import { massValue } from "./agent-mass";
 import { getLang, tr } from "./i18n";
 import { supplyKindOf, supplyWord, supplyWordsHelp, supplyOf, supplySection, kindsIn, bomNotes } from "./bom-model";
 import { MATERIALS } from "@/lib/mesh-metrics";
@@ -39,15 +40,20 @@ export type CompPatch = {
   turn?: { axis: 0 | 1 | 2; deg: number };
   fixed?: boolean;
   hidden?: boolean;
+  /** podélný řez výkresu: řezat / neřezat / poznat samo (w26vykres/uncut.ts) */
+  section?: "cut" | "whole" | "auto";
   color?: string;
   name?: string;
   number?: string;
   group?: string;
   material?: string;
+  /** vlastní hustota [g/cm³] / hmotnost kusu [kg]; null = zrušit (MG27-04) */
+  density?: number | null;
+  massEach?: number | null;
   /** přezdívka instance („“ = zrušit) */
   alias?: string;
   /** druh položky kusovníku a údaje normálie / nákupu (bom-model.ts); `kind: null` = zpět na výchozí druh */
-  supply?: { kind?: SupplyKind | null; catalog?: string; vendor?: string; size?: string; grade?: string };
+  supply?: { kind?: SupplyKind | null; catalog?: string; vendor?: string; size?: string; grade?: string; rev?: string; link?: string };
 };
 export type AsmCmd =
   | { k: "list" }
@@ -72,6 +78,7 @@ export type AsmCmd =
       max?: number;
     }
   | { k: "mates"; resolve?: true }
+  | { k: "freedom" }
   | { k: "mateEdit"; ref: string; value?: number; flip?: boolean; suppress?: boolean; del?: boolean; name?: string; min?: number; max?: number; /** nový výběr plochy strany (ztracená reference – vlna 22, bod 20) */ face?: { side?: "a" | "b" | "c" | "d"; spec: FaceSpec }; /** preferovaná strana meze (vlna 22, bod 2): min | max | null = žádná */ prefer?: "min" | "max" | null }
   | { k: "comp"; comp: string; patch: CompPatch }
   | { k: "remove"; comps: string[] }
@@ -88,7 +95,9 @@ export type AsmCmd =
   | { k: "open"; comp: string }
   | { k: "bom"; structured: boolean; csv: boolean }
   /** obnova komponent z dílů záložek (asm-refresh.ts, bod 22g): `metaOnly` = jen číslo, materiál a druh */
-  | { k: "refresh"; comps: string[] | "all"; metaOnly: boolean }
+  | { k: "refresh"; comps: string[] | "all"; metaOnly: boolean; /** volba „převzít změny samo“ této sestavy (CadDoc.autoRefresh) */ auto?: boolean }
+  /** N22-09: stejný díl ve více polohách – najít, `unify` = převést na jeden díl (w26vykres/same-parts.ts) */
+  | { k: "sameParts"; unify: boolean }
   /** GUI-B09: svařenec / odvozený díl ze sestavy (cad/derived-part.ts) – nový díl v záložce; `refresh` = v odvozeném dílu převzít stav sestavy */
   | { k: "derive"; name?: string; join: "fuse" | "keep"; refresh?: boolean }
   | { k: "moldbase"; params: MoldBaseParams; name?: string }
@@ -111,6 +120,8 @@ type Tok = { t: string; q: boolean };
 /** tokeny řádku; text v uvozovkách = jeden token (`q`); `klíč=hodnota` se rozdělí na dva tokeny */
 export function asmTokens(s: string): Tok[] {
   const out: Tok[] = [];
+  // vlna 27 (UK27): `+Z@"Základová deska"` = plocha dílu v podsestavě, jehož název má mezery
+  s = s.replace(/([^\s="„']@)(?:"([^"]*)"|„([^“]*)“)/g, (_, a: string, b?: string, d?: string) => a + (b ?? d ?? "").replace(/\s/g, "\u0001"));
   const re = /([^\s="„']+)=(?:"([^"]*)"|„([^“]*)“|(\S*))|"([^"]*)"|„([^“]*)“|'([^']*)'|(\S+)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(s))) {
@@ -120,7 +131,7 @@ export function asmTokens(s: string): Tok[] {
       if (v !== undefined) out.push({ t: v, q: true });
       else if (m[4]) out.push({ t: m[4], q: false });
     } else if (m[5] !== undefined || m[6] !== undefined || m[7] !== undefined) out.push({ t: m[5] ?? m[6] ?? m[7], q: true });
-    else out.push({ t: m[8], q: false });
+    else out.push({ t: m[8].replace(/\u0001/g, " "), q: false });
   }
   return out;
 }
@@ -131,11 +142,15 @@ const num = (t: string): number => {
   return m ? (m[1] === "-" ? -1 : 1) * parseFloat(m[2].replace(",", ".")) : NaN;
 };
 
+const DEGREES = W("stupně", "stupeň", "degrees", "degree");
+const OF = W("of");
+const FREEDOM = W("volnosti", "volnost", "freedom", "dof", "freiheitsgrade", "freiheitsgrad");
 /** podpříkazy `sestava …` (pořadí = pořadí v hlášce o neznámém podpříkazu) */
 const SUB: [AsmSub, Set<string>][] = [
   ["faces", W("plochy", "plocha", "faces", "face", "flächen", "fläche", "flaechen", "flaeche")],
   ["mate", W("vazba", "mate", "constraint", "verknüpfung", "verknuepfung", "bedingung")],
   ["mates", W("vazby", "mates", "constraints", "verknüpfungen", "verknuepfungen", "bedingungen")],
+  ["freedom", new Set([...DEGREES, ...FREEDOM])],
   ["comp", W("komponenta", "component", "komponente", "comp")],
   ["list", W("komponenty", "components", "komponenten", "seznam", "list", "liste")],
   ["remove", W("odebrat", "odstranit", "smazat", "remove", "delete", "entfernen", "löschen", "loeschen")],
@@ -156,11 +171,12 @@ const SUB: [AsmSub, Set<string>][] = [
   ["spring", W("pružina", "pružinu", "spring", "feder")],
   ["springs", W("pružiny", "springs", "federn")],
   ["refresh", W("obnovit", "aktualizovat", "refresh", "update", "aktualisieren")],
+  ["same", W("stejné", "stejny", "stejný", "shodné", "same", "identical", "gleiche", "identische")],
   ["derive", W("odvozený", "odvozeny", "odvodit", "svařenec", "svarenec", "derived", "derive", "weldment", "abgeleitet", "ableiten", "schweißgruppe", "schweissgruppe")],
   ["weld", W("svar", "weld", "naht", "schweißnaht", "schweissnaht")],
   ["welds", W("svary", "welds", "nähte", "naehte", "schweißnähte", "schweissnaehte")],
 ];
-type AsmSub = "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh" | "derive" | "weld" | "welds";
+type AsmSub = "freedom" | "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh" | "derive" | "same" | "weld" | "welds";
 /** sestava odvozený díl [jako "Název"] [oddělené] | sestava odvozený obnovit (GUI-B09) */
 const DERIVE = {
   part: W("díl", "dil", "part", "teil"),
@@ -168,6 +184,9 @@ const DERIVE = {
   fuse: W("sloučit", "sloučené", "jedno", "fuse", "merged", "single", "vereinigen", "verschmelzen"),
   refresh: W("obnovit", "aktualizovat", "refresh", "update", "aktualisieren"),
 };
+/** sestava stejné díly [sjednotit] (N22-09) */
+const SAME = { parts: W("díly", "díl", "parts", "part", "teile", "teil"), unify: W("sjednotit", "spojit", "unify", "link", "vereinheitlichen", "verknüpfen") };
+const AUTO = W("samo", "sama", "automaticky", "auto", "automatisch");
 const ALL = W("vše", "všechny", "všechno", "all", "everything", "alle", "alles");
 /** sestava vazby přepočítat (resolve / neu berechnen) */
 const RESOLVE = W("přepočítat", "přepočti", "vyřešit", "resolve", "solve", "recompute", "neuberechnen", "berechnen", "aktualisieren");
@@ -220,10 +239,15 @@ const O = {
   alias: W("přezdívka", "alias", "spitzname"),
   /** druh položky kusovníku a údaje normálie / nákupu (vlna 22, bod 19) */
   supply: W("druh", "kind", "supply", "art", "beschaffung"),
+  density: W("hustota", "density", "rho", "dichte"),
+  mass: W("hmotnost", "váha", "mass", "weight", "masse", "gewicht"),
   catalog: W("katalog", "katalogové", "catalog", "catalogue", "katalognummer", "bestellnummer"),
   vendor: W("výrobce", "dodavatel", "vendor", "manufacturer", "supplier", "hersteller", "lieferant"),
   size: W("rozměr", "size", "größe", "groesse", "abmessung"),
   grade: W("třída", "class", "grade", "klasse", "festigkeitsklasse"),
+  // vlna 26 N22-12: revize modelu dodavatele a odkaz na něj
+  supplyRev: W("revize", "revision"),
+  supplyLink: W("odkaz", "link", "url", "verweis"),
   /** `sestava obnovit … údaje` – jen vlastnosti do kusovníku */
   metaOnly: W("údaje", "vlastnosti", "props", "properties", "meta", "daten", "eigenschaften"),
   spacing: W("rozteč", "krok", "spacing", "pitch", "step", "abstand", "teilung"),
@@ -250,7 +274,14 @@ const O = {
 };
 
 /** pravidlo plochy: slova (bez diakritiky) a jejich význam */
-const SIDE: Record<string, Vec3> = { "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0], "+z": [0, 0, 1], "-z": [0, 0, -1], horni: [0, 0, 1], nahore: [0, 0, 1], top: [0, 0, 1], upper: [0, 0, 1], oben: [0, 0, 1], spodni: [0, 0, -1], dole: [0, 0, -1], bottom: [0, 0, -1], lower: [0, 0, -1], unten: [0, 0, -1] };
+const SIDE: Record<string, Vec3> = { "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0], "+z": [0, 0, 1], "-z": [0, 0, -1], horni: [0, 0, 1], nahore: [0, 0, 1], top: [0, 0, 1], upper: [0, 0, 1], oben: [0, 0, 1], spodni: [0, 0, -1], dole: [0, 0, -1], bottom: [0, 0, -1], lower: [0, 0, -1], unten: [0, 0, -1], dolni: [0, 0, -1], vrchni: [0, 0, 1],
+  // vlna 27: strany jako u pohledů výkresu a kamery (přední = −Y, levá = −X)
+  predni: [0, -1, 0], celni: [0, -1, 0], vpredu: [0, -1, 0], zepredu: [0, -1, 0], front: [0, -1, 0], vorne: [0, -1, 0], vordere: [0, -1, 0],
+  zadni: [0, 1, 0], vzadu: [0, 1, 0], zezadu: [0, 1, 0], back: [0, 1, 0], rear: [0, 1, 0], hinten: [0, 1, 0], hintere: [0, 1, 0],
+  leva: [-1, 0, 0], levou: [-1, 0, 0], vlevo: [-1, 0, 0], zleva: [-1, 0, 0], left: [-1, 0, 0], links: [-1, 0, 0], linke: [-1, 0, 0],
+  prava: [1, 0, 0], pravou: [1, 0, 0], vpravo: [1, 0, 0], zprava: [1, 0, 0], right: [1, 0, 0], rechts: [1, 0, 0], rechte: [1, 0, 0] };
+/** slova, která u mechanických vazeb znamenají smysl závitu / ozubení (`šroub "A" links`), ne levou plochu */
+const HAND = W("left", "links");
 const F_PLANE = W("rovinná", "rovinné", "rovinnou", "planar", "plane", "plan", "eben", "ebene", "flach");
 const F_CYL = W("válcová", "válcové", "válcovou", "kuželová", "kuželové", "cylindrical", "cylinder", "cyl", "cone", "conical", "zylindrisch", "zylinder", "kegel", "konisch");
 const F_LARGEST = W("největší", "largest", "biggest", "max", "größte", "grösste", "groesste", "grosste");
@@ -264,8 +295,9 @@ export const F_POINT = W("vrchol", "vertex", "ecke");
 const KIND_WORDS = [F_PLANE, F_CYL, F_SPHERE, F_CIRCLE, F_LINE, F_POINT];
 const isFaceWord = (tk: Tok | undefined): boolean => {
   if (!tk || tk.q) return false;
-  const w = fold(tk.t);
-  return /^[fev]\d+(@.+)?$/.test(w) || w in SIDE || KIND_WORDS.some((k) => k.has(w)) || F_LARGEST.has(w) || F_SMALLEST.has(w) || F_DIAM.has(w) || /^[øØ⌀]\d/.test(tk.t) || /^r\d+([.,]\d+)?$/.test(w);
+  const bare = tk.t.replace(/@.+$/, "");
+  const w = fold(bare);
+  return /^[fev]\d+$/.test(w) || w in SIDE || KIND_WORDS.some((k) => k.has(w)) || F_LARGEST.has(w) || F_SMALLEST.has(w) || F_DIAM.has(w) || /^[øØ⌀]\d/.test(bare) || /^r\d+([.,]\d+)?$/.test(w);
 };
 
 /* ───────────────────────── čtení ───────────────────────── */
@@ -317,11 +349,12 @@ function compArg(c: Cur, usage: string): string {
  * `koule`, `kružnice Ø40`, `úsečka +X`). `split` = další plocha začíná dalším číslem plochy, druhým směrem nebo druhým druhem
  * (dvě plochy jedné komponenty za sebou: `F3 F5`, `+X -X`). „min N“ / „max N“ jsou meze vazby, ne pravidlo plochy.
  */
-function faceArg(c: Cur, split = false): FaceSpec | undefined {
+function faceArg(c: Cur, split = false, hand = false): FaceSpec | undefined {
   const raw: string[] = [];
   const spec: FaceSpec = { rule: [], raw: "" };
   while (isFaceWord(c.peek()) || (raw.length && isNum(c.peek()?.t ?? "") && !c.peek()!.q && (F_CYL.has(fold(raw[raw.length - 1])) || F_CIRCLE.has(fold(raw[raw.length - 1])) || F_DIAM.has(fold(raw[raw.length - 1]))))) {
     const w0 = c.word();
+    if (hand && HAND.has(w0)) break;
     if ((w0 === "min" || w0 === "max") && isNum(c.peek(1)?.t ?? "")) break;
     if (split && raw.length) {
       const isIdx = /^[fev]\d/.test(w0);
@@ -332,15 +365,17 @@ function faceArg(c: Cur, split = false): FaceSpec | undefined {
       // „Ø10 -Z“ = válec Ø10 a rovina −Z (Závěs: osa + dosedací rovina)
       if ((spec.diameter !== undefined || spec.radius !== undefined) && (w0 in SIDE || KIND_WORDS.some((k) => k.has(w0)))) break;
     }
-    const t = c.next()!.t;
-    raw.push(t);
+    const full = c.next()!.t;
+    raw.push(full);
+    const at = full.indexOf("@");
+    const t = at > 0 ? full.slice(0, at) : full;
+    if (at > 0) spec.leaf = full.slice(at + 1);
     const w = fold(t);
-    const f = /^([fev])(\d+)(?:@(.+))?$/.exec(w);
+    const f = /^([fev])(\d+)$/.exec(w);
     if (f) {
       if (Number(f[2]) < 1) throw new Error(f[1] === "e" ? tr("číslo hrany začíná E1") : f[1] === "v" ? tr("číslo vrcholu začíná V1") : tr("číslo plochy začíná F1"));
       spec.index = Number(f[2]) - 1;
       if (f[1] !== "f") spec.ent = f[1] === "e" ? "edge" : "vertex";
-      if (f[3]) spec.leaf = t.slice(t.indexOf("@") + 1);
     } else if (/^[øØ⌀]\d/.test(t) || (isNum(t) && raw.length > 1)) spec.diameter = num(t);
     else if (/^r\d/.test(w)) spec.radius = num(t.slice(1));
     else if (!F_DIAM.has(w)) spec.rule.push(w);
@@ -359,7 +394,7 @@ export { Cur as AsmCursor, W as asmWords, isNum as asmIsNum, num as asmNum };
 /** číslo nebo název (záložka, vazba) */
 const target = (t: Tok): string | number => (!t.q && /^#?\d+$/.test(t.t) ? Number(t.t.replace("#", "")) : t.t.trim());
 
-const SUB_HELP = () => tr("plochy, vazba, vazby, komponenta, odebrat, duplikovat, izolovat, skrýt, zobrazit, ukotvit, uvolnit, pole, zrcadlit, šroub, podsestava, rozpustit, upravit, hotovo, otevřít, pružina, pružiny, obnovit, svar, svary");
+const SUB_HELP = () => tr("plochy, vazba, vazby, volnosti, komponenta, odebrat, duplikovat, izolovat, skrýt, zobrazit, ukotvit, uvolnit, pole, zrcadlit, šroub, podsestava, rozpustit, upravit, hotovo, otevřít, pružina, pružiny, obnovit, svar, svary");
 
 /**
  * Rozbor příkazu sestavy. `cmd` = kanonický název příkazu z agent.ts (assembly, bom, moldbase, tabs, tab, closetab, closed),
@@ -477,7 +512,7 @@ const MOLD_LABEL = (): Record<MoldKey, string> => ({ aPlate: tr("Deska A (pevná
 
 /* ───────────────────────── sestava … ───────────────────────── */
 
-const COMP_HELP = () => tr("v x y z, otočení rx ry rz, posun dx dy dz, pootočit X 90, ukotvit, uvolnit, skrýt, zobrazit, barva #hex, název \"…\", číslo \"…\", skupina \"…\", materiál …, přezdívka \"…\", druh vyráběný|normálie|nakupovaný|auto, katalog \"…\", výrobce \"…\", rozměr \"…\", třída \"…\"");
+const COMP_HELP = () => tr("v x y z, otočení rx ry rz, posun dx dy dz, pootočit X 90, ukotvit, uvolnit, skrýt, zobrazit, barva #hex, název \"…\", číslo \"…\", skupina \"…\", materiál …, přezdívka \"…\", druh vyráběný|normálie|nakupovaný|auto, katalog \"…\", výrobce \"…\", rozměr \"…\", třída \"…\"") + tr(", řez ano|ne|auto");
 
 function parseAssembly(c: Cur): AsmCmd {
   if (c.done) return { k: "list" };
@@ -505,6 +540,14 @@ function parseAssembly(c: Cur): AsmCmd {
       }
       return { k: "faces", comp, ...(kind ? { kind } : {}) };
     }
+    case "freedom":
+      // „sestava stupně volnosti“ / „degrees of freedom“ – první slovo samo nic neznamená
+      if (DEGREES.has(w)) {
+        if (c.is(OF)) c.i++;
+        if (!c.is(FREEDOM)) throw new Error(tr("sestava stupně: čekám „volnosti“ – sestava volnosti"));
+        c.i++;
+      }
+      return { k: "freedom" };
     case "mates":
       // „sestava vazby přepočítat“ = tlačítko Přepočítat vazby v panelu sestavy (vlna 24, kolo 3b – VAZ-limitAngle/limitDistance)
       if (!c.done && c.is(RESOLVE)) {
@@ -618,6 +661,14 @@ function parseAssembly(c: Cur): AsmCmd {
       const comps: string[] = [];
       let all = false;
       let metaOnly = false;
+      // sestava obnovit samo ano|ne (vlna 27, MG27-05)
+      if (!c.peek()?.q && !c.done && AUTO.has(c.word())) {
+        c.i++;
+        const v = c.done ? "ano" : c.str(tr("ano nebo ne")).toLowerCase();
+        const on = /^(ano|zap|zapnout|yes|on|ja|ein|an)$/.test(v);
+        if (!on && !/^(ne|vyp|vypnout|no|off|nein|aus)$/.test(v)) throw new Error(tr("sestava obnovit samo: čekám ano nebo ne, ne „{0}“", v));
+        return { k: "refresh", comps: [], metaOnly: false, auto: on };
+      }
       while (!c.done) {
         if (!c.peek()!.q && ALL.has(c.word())) {
           c.i++;
@@ -629,6 +680,13 @@ function parseAssembly(c: Cur): AsmCmd {
       }
       if (!all && !comps.length) throw new Error(tr("chybí název komponenty: sestava obnovit \"Deska A\" | vše [údaje]"));
       return { k: "refresh", comps: all ? "all" : comps, metaOnly };
+    }
+    case "same": {
+      const take = (w: Set<string>) => !c.done && w.has(c.word()) && !!++c.i;
+      take(SAME.parts);
+      const unify = take(SAME.unify);
+      if (!c.done) throw new Error(tr("sestava stejné díly: neznámé slovo „{0}“ – platí: sestava stejné díly [sjednotit]", c.word()));
+      return { k: "sameParts", unify };
     }
     case "derive": {
       // sestava odvozený díl [jako "Svařenec"] [oddělené] · sestava odvozený obnovit (v odvozeném dílu)
@@ -749,6 +807,9 @@ function parseSpring(c: Cur): AsmCmd {
   return out;
 }
 
+/** `sestava komponenta "Čep" řez ano|ne|auto` – podélný řez součásti ve výkresu (ISO 128-50, vlna 26) */
+const CUT = { word: W("řez", "section", "schnitt"), yes: W("ano", "řezat", "yes", "cut", "ja"), no: W("ne", "neřezat", "no", "whole", "nein"), auto: W("auto", "automaticky", "automatic", "automatisch") };
+
 function parseComp(c: Cur): AsmCmd {
   const comp = compArg(c, tr("chybí název komponenty: sestava komponenta \"Čep\" [v x y z] [otočení rx ry rz] [ukotvit|uvolnit] …"));
   const p: CompPatch = {};
@@ -805,6 +866,13 @@ function parseComp(c: Cur): AsmCmd {
     } else if (c.is(O.material)) {
       c.i++;
       p.material = c.str(tr("materiál"));
+    } else if (c.is(O.density) || c.is(O.mass)) {
+      const f = c.is(O.density) ? "density" : "massEach";
+      c.i++;
+      let t = c.str(f === "density" ? tr("hustota") : tr("hmotnost"));
+      const u = c.peek();
+      if (u && !u.q && /^(k?g|kg\/(m3|m³|dm3)|g\/(cm3|cm³)|t\/(m3|m³))$/i.test(u.t)) t += c.next()!.t;
+      p[f] = massValue(f, t);
     } else if (c.is(O.supply)) {
       c.i++;
       const t = c.next();
@@ -818,6 +886,17 @@ function parseComp(c: Cur): AsmCmd {
       const t = c.peek();
       const v = t && t.q && !t.t.trim() ? (c.i++, "") : c.str(key === "catalog" ? tr("katalog") : key === "vendor" ? tr("výrobce") : key === "size" ? tr("rozměr") : tr("třída"));
       p.supply = { ...(p.supply ?? {}), [key]: v };
+    } else if (p.supply && (c.is(O.supplyRev) || c.is(O.supplyLink))) {
+      const key = c.is(O.supplyRev) ? "rev" : "link";
+      c.i++;
+      const t = c.peek();
+      p.supply = { ...p.supply, [key]: t && t.q && !t.t.trim() ? (c.i++, "") : c.str(key === "rev" ? tr("revize") : tr("odkaz")) };
+    } else if (c.is(CUT.word)) {
+      c.i++;
+      const t = c.next()?.t ?? "";
+      const v = CUT.yes.has(fold(t)) ? "cut" : CUT.no.has(fold(t)) ? "whole" : CUT.auto.has(fold(t)) ? "auto" : null;
+      if (!v) throw new Error(tr("řez komponenty: čekám ano (řezat), ne (podélně neřezat – hřídel, čep, šroub) nebo auto, ne „{0}“", t));
+      p.section = v;
     } else if (c.is(O.alias) || c.is(O.as)) {
       c.i++;
       // `přezdívka ""` nebo `přezdívka` na konci řádku = zrušit
@@ -914,6 +993,9 @@ function parseMate(c: Cur): AsmCmd {
       return { k: "mate", kind, a, flip: false, center: false };
     }
     const faceA = faceArg(c);
+    // slovo mezi názvy, které není plocha: říct to o něm, ne až o názvu druhé komponenty (vlna 27)
+    const odd = c.peek();
+    if (!faceA && odd && !odd.q && c.peek(1)?.q) throw new Error(tr("vazba: „{0}“ za komponentou „{1}“ není plocha – zadejte F12, +Z, horní, dolní, přední, zadní, levá, pravá, největší nebo válcová Ø8 (výpis: sestava plochy \"{1}\") – {2}", odd.t, a, MATE_USE));
     const b = compArg(c, tr("vazba {0}: chybí cílová komponenta B – {1}", tr(kindLabel(kind)), MATE_USE));
     const faceB = faceArg(c);
     const out: Extract<AsmCmd, { k: "mate" }> = { k: "mate", kind, a, b, flip: false, center: kind === "center", ...(faceA ? { faceA } : {}), ...(faceB ? { faceB } : {}) };
@@ -931,7 +1013,7 @@ function parseMate(c: Cur): AsmCmd {
         c.i++;
         out.name = c.str(tr("název"));
       } else if (isNum(c.peek()!.t) && out.value === undefined && (kind === "distance" || kind === "angle")) out.value = c.num(tr("hodnota"));
-      else throw new Error(tr("vazba: neznámá volba „{0}“ (plochu zadejte hned za názvem komponenty: F12, +Z, horní, největší, válcová Ø8) – {1}", c.peek()!.t, MATE_USE));
+      else throw new Error(tr("vazba: neznámá volba „{0}“ (plochu zadejte hned za názvem komponenty: F12, +Z, horní, přední, levá, největší, válcová Ø8) – {1}", c.peek()!.t, MATE_USE));
     }
     if (out.value !== undefined && kind !== "distance" && kind !== "angle") throw new Error(tr("hodnotu má jen vazba Vzdálenost a Úhel"));
     if (out.center && kind !== "mate" && kind !== "center") throw new Error(tr("„střed“ (ztotožnit středy ploch) jde jen u vazby Kontakt"));
@@ -1032,19 +1114,19 @@ function parseKinMate(c: Cur, kind: KinMateType): AsmCmd {
   const a = compArg(c, tr("vazba {0}: chybí komponenta A – {1}", label, KIN_USE()));
   const out: Extract<AsmCmd, { k: "mate" }> = { k: "mate", kind, a, flip: false, center: false };
   if (kind !== "lock") {
-    const fa = faceArg(c, TWO_A.has(kind));
+    const fa = faceArg(c, TWO_A.has(kind), true);
     if (fa) out.faceA = fa;
     if (TWO_A.has(kind)) {
-      const fa2 = faceArg(c);
+      const fa2 = faceArg(c, false, true);
       if (fa2) out.faceA2 = fa2;
     }
   }
   out.b = compArg(c, tr("vazba {0}: chybí cílová komponenta B – {1}", label, KIN_USE()));
   if (kind !== "lock") {
-    const fb = faceArg(c, TWO_B.has(kind));
+    const fb = faceArg(c, TWO_B.has(kind), true);
     if (fb) out.faceB = fb;
     if (TWO_B.has(kind)) {
-      const fb2 = faceArg(c);
+      const fb2 = faceArg(c, false, true);
       if (fb2) out.faceB2 = fb2;
     }
   }
@@ -1062,7 +1144,7 @@ function parseKinMate(c: Cur, kind: KinMateType): AsmCmd {
     } else if (c.is(KO.about)) {
       c.i++;
       if (c.peek()?.q || (c.peek() && !isFaceWord(c.peek()))) out.c = compArg(c, tr("rovina souměrnosti: chybí komponenta"));
-      const fc = faceArg(c);
+      const fc = faceArg(c, false, true);
       if (!fc) throw new Error(tr("rovina souměrnosti: zadejte rovinnou plochu (F12, +X…) – rovina \"Rám\" F3, nebo rovina F3 (plocha komponenty B)"));
       out.faceC = fc;
     } else if (c.is(O.value) || c.is(KO.ratio) || c.is(KO.pitch) || c.is(KO.travel)) val(tr("hodnota"));
@@ -1196,6 +1278,9 @@ const unitOf = (a: Vec3): Vec3 => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 
+/** `@Díl` za plochou: název dílu v podsestavě, nebo celá cesta „Podsestava › Díl“ */
+export const leafMatch = (part: string | undefined, leaf: string): boolean => fold(part?.split(" › ").pop() ?? "") === fold(leaf) || fold(part ?? "") === fold(leaf);
+
 /**
  * Výběr plochy podle čísla nebo pravidla. `need` = druh, který vazba potřebuje (Souosost / šroub válcovou, ostatní rovinnou).
  * Pravidlo: `+Z|-X…|horní|spodní` = rovinná plocha s touto normálou (válcová s osou v tomto směru), `válcová|rovinná` = druh,
@@ -1215,13 +1300,14 @@ export function pickFace(spec: FaceSpec | undefined, rows: CompFaceRow[], need: 
     throw new Error(tr("{0}chybí plocha komponenty „{1}“ – zadejte F-číslo (sestava plochy \"{1}\") nebo pravidlo (+Z, horní, největší, válcová Ø8); {2}", what, compName, offer(rows)));
   }
   if (spec.index !== undefined) {
-    const hit = rows.filter((r) => r.face === spec.index && (!spec.leaf || fold(r.part?.split(" › ").pop() ?? "") === fold(spec.leaf) || fold(r.part ?? "") === fold(spec.leaf)));
+    const hit = rows.filter((r) => r.face === spec.index && (!spec.leaf || leafMatch(r.part, spec.leaf)));
     if (!hit.length) throw new Error(tr("{0}komponenta „{1}“ nemá plochu {2}, kterou by vazba uměla použít – {3}", what, compName, spec.raw, offer(rows)));
     if (hit.length > 1) throw new Error(tr("{0}plocha {1} je ve více dílech podsestavy „{2}“ – upřesněte díl: {3}", what, spec.raw, compName, hit.map(faceRefText).join(", ")));
     if (need && hit[0].kind !== need) throw new Error(tr("{0}plocha {1} komponenty „{2}“ je {3} – vazba potřebuje {4} plochu; {5}", what, spec.raw, compName, kindText(hit[0]), need === "cylinder" ? tr("válcovou") : tr("rovinnou"), offer(rows)));
     return { row: hit[0] };
   }
-  let list = rows;
+  let list = spec.leaf ? rows.filter((r) => leafMatch(r.part, spec.leaf!)) : rows;
+  if (spec.leaf && !list.length) throw new Error(tr("{0}komponenta „{1}“ nemá díl „{2}“ – plocha dílu v podsestavě: +Z@\"Název dílu\"", what, compName, spec.leaf));
   let order: "largest" | "smallest" | null = null;
   let side: Vec3 | null = null;
   for (const w of spec.rule) {
@@ -1458,8 +1544,9 @@ export function bomText(rows: BomRow[], docName: string, structured: boolean): s
   const qty = rows.filter((r) => !structured || (r.level ?? 0) === 0).reduce((s, r) => s + r.qty, 0);
   const leafRows = structured ? rows.filter((r) => !r.assembly) : rows;
   const total = structured ? rows.filter((r) => (r.level ?? 0) === 0).reduce((s, r) => s + (r.massKg ?? 0) * r.qty, 0) : leafRows.reduce((s, r) => s + (r.massKg ?? 0) * r.qty, 0);
-  const unknown = rows.some((r) => r.massKg == null);
-  const head = tr("Kusovník „{0}“ ({1}): položek {2}, kusů {3}, hmotnost Σ {4} kg{5}", docName, structured ? tr("strukturovaný") : tr("plochý"), rows.length, qty, fmt(total, 3), unknown ? tr(" (bez dílů, které se nepostavily)") : "");
+  // řádky bez hmotnosti (nepostavený díl, materiál s neznámou hustotou): součet je NEÚPLNÝ, ne „celkem“ (MG27-04)
+  const none = (structured ? rows.filter((r) => (r.level ?? 0) === 0) : leafRows).filter((r) => r.massKg == null);
+  const head = tr("Kusovník „{0}“ ({1}): položek {2}, kusů {3}, hmotnost Σ {4} kg{5}", docName, structured ? tr("strukturovaný") : tr("plochý"), rows.length, qty, fmt(total, 3), none.length ? tr(" – NEÚPLNÁ, bez známé hmotnosti: {0}", `${none.slice(0, 5).map((r) => `„${r.name}“`).join(", ")}${none.length > 5 ? ` + ${none.length - 5}` : ""}`) : "");
   const lines = [head, tr("Poz. | Název | Číslo / norma | Ks | Materiál | kg/ks")];
   // RPL-N-BOM-STRUKT: díly podsestavy „└ “ pod jejím řádkem – kusy na 1 ks podsestavy, hmotnost už v řádku podsestavy
   const tree = structured && rows.some((r) => (r.level ?? 0) > 0);
@@ -1510,7 +1597,7 @@ export function bomWarnings(rows: BomRow[], hints?: ReadonlyMap<string, StaleHin
   return out;
 }
 
-/** Otevřená záložka dokumentu (výpis `záložky`, `window.mncad.tabs()`). */
+/** Otevřená záložka dokumentu (výpis `záložky`, `window.mcad.tabs()`). */
 export type TabInfo = { id: string; title: string; kind: "part" | "assembly" | "drawing" | "draft"; active: boolean };
 
 /** Záložka podle pořadí (1 = první), id nebo názvu (bez ohledu na velikost písmen a diakritiku); chyba vyjmenuje záložky. */

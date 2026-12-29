@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 7 (stopa qr, ver6 P3 „export skript nechá J verified=0, zatímco předat řekne HOTOVO“): textový skript
- * (`export skript`, soubor .mncad.txt) se po zápisu PŘEČTE ZPĚT stejným rozborem, jakým ho přečte `mncad run` – bez chyb
+ * (`export skript`, soubor .mcad.txt) se po zápisu PŘEČTE ZPĚT stejným rozborem, jakým ho přečte `mcad run` – bez chyb
  * rozboru a se stejným počtem příkazů = ✓ kontrola souboru (řádek F `check=ok`, hlavička J `export=ok`); chyba rozboru =
  * ✗ out.check-failed (soubor by nešel spustit). Dřív soubor kontrolu neměl vůbec, J ukázala export=unchecked a verified=0.
  */

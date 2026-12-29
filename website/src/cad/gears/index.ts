@@ -4,7 +4,7 @@
  *
  * PRVKY ROZŠÍŘENÍ (`{ type: "ext", ext, data }`, registrované v `cad/ext/gears.ts`, všechny skryté na pásu karet – `hidden`):
  *   gear.spur · gear.helical · gear.herringbone · gear.internal · gear.rack · gear.bevel · gear.hypoid · gear.worm ·
- *   gear.wormwheel · gear.cycloid · gear.cyclodisc · gear.sprocket · gear.pulley · gear.ratchet     + akce `gear.table` (skrytá)
+ *   gear.wormwheel · gear.cycloid · gear.cyclodisc · gear.sprocket · gear.pulley · gear.ratchet · gear.spline     + akce `gear.table` (skrytá)
  *   Data = plochá tabulka klíč → hodnota; KAŽDÝ klíč je v `KINDS[druh].defaults()` (kromě odkazu polohy `positionRef`).
  *
  * JEDEN POPIS = JEDNA TABULKA: `KINDS[druh].rows` (`GearRow[]`) řídí tabulku průvodce, formulář úprav, automatický

@@ -1,16 +1,14 @@
 -- ============================================================
 -- 0021 — Inkaso zakázek, pásmová měsíční provize ze zisku,
 --        měsíční vyúčtování provizí, vynucená změna hesla,
---        účty Vít Volný (obchodní zástupce) a Dominik Šponer (technolog)
+--        účty obchodního zástupce a technologa
 --
--- Dodatek ke smlouvě o obchodním zastoupení (Vít Volný):
+-- Pásmová měsíční provize obchodního zástupce:
 --   * sleduje se INKASOVANÝ obrat v kalendářním měsíci (jen jeho zakázky),
 --   * zisk = prodejní cena − nákupní cena,
---   * provize ze zisku pásmově podle měsíčního inkasa:
---       do 500 000 Kč 0 %, 500 001–1 000 000 Kč 10 %,
---       1 000 001–2 000 000 Kč 15 %, nad 2 000 000 Kč 20 %
+--   * provize ze zisku pásmově podle měsíčního inkasa (pásma v oddílu 6)
 --     (každé pásmo obratu nese svůj podíl zisku — viz modelové příklady),
---   * splatnost do 20 dnů po skončení kalendářního měsíce.
+--   * splatnost v počtu dnů po skončení kalendářního měsíce (payout_days).
 -- Obrat i zisk se počítají bez DPH (hodnoty zakázek jsou bez DPH).
 -- ============================================================
 
@@ -372,7 +370,7 @@ begin
   end loop;
 end $$;
 
--- Smlouva Víta Volného: pásmová měsíční provize ze zisku podle inkasa
+-- Smlouva obchodníka: pásmová měsíční provize ze zisku podle inkasa
 insert into commission_rules (owner_id, rate, base, basis, valid_from, name, tiers, payout_days, note)
 select p.id, 0, 'margin_tiered', 'collected', date '2000-01-01',
   'Dodatek — pásmová měsíční provize ze zisku',

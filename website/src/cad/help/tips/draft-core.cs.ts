@@ -220,14 +220,20 @@ export default {
   },
   // ── Výstup ──
   "draft/save": {
-    what: "Uloží výkres jako .mncad se všemi hladinami, bloky a rozvrženími (Ctrl+S).",
+    what: "Uloží výkres jako .mcad se všemi hladinami, bloky a rozvrženími (Ctrl+S).",
     when: "Průběžné ukládání vlastní práce.",
-    steps: ["Klikněte Uložit .mncad nebo stiskněte Ctrl+S."],
+    steps: ["Klikněte Uložit .mcad nebo stiskněte Ctrl+S."],
     note: "Pro AutoCAD použijte skupinu DWG / DXF ▸ Uložit jako….",
   },
   "draft/share": {
     what: "Vytvoří sdílený odkaz na výkres – otevře se v prohlížeči bez instalace.",
     when: "Rychlé předání výkresu kolegovi, zákazníkovi nebo dodavateli k nahlédnutí.",
     steps: ["Klikněte Sdílet odkazem.", "Zkopírujte odkaz a pošlete ho."],
+  },
+  "draft/src-model": {
+    what: "Zapíše, podle které revize dílu nebo sestavy je 2D list nakreslený, a porovná ji s nynějším modelem.",
+    when: "Samostatný 2D list kreslený podle modelu; po změně modelu se sám nepřekreslí.",
+    steps: ["Klikněte Zdrojový model.", "Vyberte díl nebo sestavu a klikněte Nastavit.", "Když se objeví List je starší než model, list upravte a potvrďte List odpovídá modelu."],
+    note: "Textem: 2d zdroj \"Příruba\", potvrzení 2d zdroj potvrdit.",
   },
 } satisfies Record<string, MicroTip>;

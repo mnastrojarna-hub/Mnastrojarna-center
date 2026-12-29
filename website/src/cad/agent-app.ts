@@ -1,17 +1,18 @@
 /**
  * Vlna 24, kolo 4 (stopa b – mapa rozhraní DA-020 až DA-031): tlačítka karty Data › Soubor / Program bez textové cesty.
  *
- *   ukázka [příruba | hřídel | úhelník | madlo | čep | přechod | 1–6]   ukázkový díl jako nový dokument v nové záložce
+ *   ukázka [nástroj | převodovka | svařenec | kryt | drážkovaná | přechod | čep | 1–7]   ukázka jako nový dokument v nové záložce
+ *                                                                        (dřívější příruba, hřídel, úhelník, madlo dál fungují)
  *                                                                        (Data › Ukázky › Ukázkové díly); bez názvu = výpis
- *   program dokumentace | příručka | paleta [hledat …] | úvodní obrazovka   Data › Program / Nápověda (bez slova = výpis)
+ *   program dokumentace | příručka | asistenti | paleta [hledat …] | úvodní obrazovka   Data › Program / Nápověda (bez slova = výpis)
  *
  * Rozbor je čistý (Node); provedení je v engine/ops/app.ts (ukázka a adresy i v CLI), okno aplikace otevře
  * agent-api-host.ts (paleta, úvodní obrazovka, nová záložka prohlížeče). Bez aplikace ℹ ui.no-view – nikdy tiché ✓.
  */
-import { EXAMPLES } from "./defaults";
+import { EXAMPLES, OLD_EXAMPLES, type Example } from "./defaults";
 import { getLang, tr } from "./i18n";
 
-export type AppWhat = "docs" | "manual" | "palette" | "start";
+export type AppWhat = "docs" | "manual" | "assistants" | "palette" | "start";
 export type AppCmd =
   | { kind: "example"; id: string | null }
   | { kind: "app"; what: AppWhat | null; query?: string }
@@ -23,6 +24,11 @@ const set = (...w: string[]) => new Set(w.map(fold));
 
 /** slova ukázek (cs / en / de); první slovo jazyka je název ve výpisu */
 export const EXAMPLE_WORDS: Record<string, { cs: string[]; en: string[]; de: string[] }> = {
+  tool: { cs: ["nástroj", "postupový", "postupový nástroj", "střižný nástroj"], en: ["tool", "die", "progressive die"], de: ["werkzeug", "folgeverbundwerkzeug"] },
+  gearbox: { cs: ["převodovka", "převodovku"], en: ["gearbox", "reducer"], de: ["getriebe"] },
+  weldment: { cs: ["svařenec", "stojan"], en: ["weldment"], de: ["schweißteil", "schweissbaugruppe"] },
+  cover: { cs: ["kryt", "plech", "plechový kryt"], en: ["cover", "sheet"], de: ["haube", "blech", "abdeckung"] },
+  gearshaft: { cs: ["drážkovaná", "drážkovaná hřídel", "hřídel převodovky"], en: ["gearshaft", "splined shaft"], de: ["keilwelle", "getriebewelle"] },
   flange: { cs: ["příruba", "přírubu", "dn50"], en: ["flange"], de: ["flansch"] },
   shaft: { cs: ["hřídel", "hřídelka"], en: ["shaft"], de: ["welle"] },
   bracket: { cs: ["úhelník", "konzola", "konzolu"], en: ["bracket", "angle"], de: ["winkel", "konsole"] },
@@ -35,6 +41,7 @@ const PROGRAM_HEADS = set("program", "programm", "app");
 const WHAT: [Set<string>, AppWhat][] = [
   [set("dokumentace", "dokumentaci", "návod", "docs", "documentation", "help-web", "dokumentation", "doku", "anleitung"), "docs"],
   [set("příručka", "příručku", "pdf", "manual", "handbook", "handbuch"), "manual"],
+  [set("asistenti", "asistent", "asistenty", "ai", "assistants", "assistant", "assistenten", "assistent", "ki"), "assistants"],
   [set("paleta", "paletu", "palette", "příkazy", "commands", "befehle", "befehlspalette"), "palette"],
   [set("úvodní", "úvod", "start", "home", "welcome", "startbildschirm", "startseite", "willkommen"), "start"],
 ];
@@ -57,14 +64,14 @@ export const exampleWord = (id: string) => {
 };
 
 /** ukázka podle čísla, id nebo slova (všechny jazyky); null = neznámá */
-export function findExample(arg: string): (typeof EXAMPLES)[number] | null {
+export function findExample(arg: string): Example | null {
   const a = fold(arg.trim());
   if (/^\d+$/.test(a)) return EXAMPLES[Number(a) - 1] ?? null;
-  return EXAMPLES.find((e) => e.id === a || fold(e.label) === a || [...EXAMPLE_WORDS[e.id].cs, ...EXAMPLE_WORDS[e.id].en, ...EXAMPLE_WORDS[e.id].de].some((w) => fold(w) === a)) ?? null;
+  return [...EXAMPLES, ...OLD_EXAMPLES].find((e) => e.id === a || fold(e.label) === a || [...EXAMPLE_WORDS[e.id].cs, ...EXAMPLE_WORDS[e.id].en, ...EXAMPLE_WORDS[e.id].de].some((w) => fold(w) === a)) ?? null;
 }
 
 export const exampleUsage = () => tr("ukázka {0} (nebo číslo 1–{1}) – bez názvu výpis ukázek", EXAMPLES.map((e) => exampleWord(e.id)).join(" | "), EXAMPLES.length);
-export const programUsage = () => tr("program dokumentace | příručka | paleta [hledat …] | úvodní obrazovka");
+export const programUsage = () => tr("program dokumentace | příručka | asistenti | paleta [hledat …] | úvodní obrazovka");
 
 /**
  * Rozbor řádku (všechna slova); null = jiný příkaz. Chybný zápis známého příkazu vyhodí chybu se zápisem (nikdy tichá oprava).

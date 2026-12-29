@@ -4,7 +4,7 @@
  * model = stejná revize v prohlížeči i v CLI), výkresy a celý obsah dokumentu (bez evidence exportů a vložených dat importů,
  * která odkaz nese jinak). Rozdíl = „odkaz ukazuje starší stav – vytvořte nový“.
  *
- * Používají ho: `sdílet` / `odkaz` / `odkaz ověřit` (engine/ops/out.ts), konec běhu (engine/run.ts), window.mncad.share
+ * Používají ho: `sdílet` / `odkaz` / `odkaz ověřit` (engine/ops/out.ts), konec běhu (engine/run.ts), window.mcad.share
  * (agent-api-host.ts) a dialog Sdílet v GUI (components/cad/share-dialog.tsx – dřív odeslaný odkaz téhož dokumentu).
  */
 import { docSig } from "./engine/doc-sig";
@@ -12,6 +12,7 @@ import { modelRev } from "./engine/result-key";
 import { pruneUnderlays } from "./sketch-underlay";
 import { tr } from "./i18n";
 import type { CadDoc } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 /**
  * snímek dokumentu v odkazu: revize modelu, otisk výkresů, otisk celého obsahu a otisk údajů dokumentu mimo geometrii
@@ -32,7 +33,7 @@ function metaOf(doc: CadDoc): unknown {
     }
     return o;
   };
-  return clean({ name: doc.name, material: doc.material, materialName: doc.materialName, props: doc.props, supply: doc.supply, color: doc.color, faceColors: doc.faceColors, functional: doc.functional });
+  return clean({ name: doc.name, material: doc.material, materialName: doc.materialName, density: doc.density, massEach: doc.massEach, props: doc.props, supply: doc.supply, color: doc.color, faceColors: doc.faceColors, functional: doc.functional });
 }
 
 /** obsah dokumentu, který odkaz nese (bez evidence exportů / chyb exportu a bez vložených dat importů) */
@@ -110,7 +111,8 @@ function readAll(): Record<string, Saved> {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, Saved>;
     return v && typeof v === "object" ? v : {};
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share-stale.readAll");
     return {};
   }
 }
@@ -124,7 +126,8 @@ export function rememberSentLink(doc: CadDoc, url: string): void {
     const keys = Object.keys(all);
     for (const k of keys.slice(0, Math.max(0, keys.length - 30))) delete all[k];
     localStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "share-stale.rememberSentLink");
     /* bez úložiště prohlížeče se nic nepamatuje */
   }
 }

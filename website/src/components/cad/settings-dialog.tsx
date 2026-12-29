@@ -1,8 +1,14 @@
 "use client";
 
+import { dimLookText } from "@/cad/w27vykres/dim-look";
 import { NumField, formulaCommitProps, numText } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { templateText } from "@/cad/title-templates";
 import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
+import { LiteCacheSetting } from "./w26vykon-light";
+import { CloudSetting } from "./w26-cloud";
+import { wipeCloud } from "@/cad/w26cloud/browser";
+import { PerfSampleSetting } from "./w26vykon-sample";
+import { wipeLite } from "@/cad/w26vykon/lite-idb";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
 import { useEffect, useState as useLocalState } from "react";
 import { useRef, useState } from "react";
@@ -14,9 +20,15 @@ import { CadIcon, type CadIconName } from "./cad-icons";
 import type { DisplayMode, MouseScheme } from "./viewport";
 import { Btn, Field, Kbd, Modal, Segmented, Toggle, inputCls, selectCls } from "./ui";
 import { askConfirm, askNotice } from "./ask-dialog";
-import { AutoReportToggle } from "./auto-report-toggle";
+import { AutoReportInfo } from "./auto-report-info";
+import dynamic from "next/dynamic";
+import { loadMe } from "@/cad/w28tarify/api";
+import { useBilling } from "./w28tarify/parts";
+import { noteBug } from "@/cad/w28hlaseni/quiet";
 
-type Tab = "general" | "display" | "mouse" | "sketch" | "drawing" | "files" | "keys";
+const BillingTab = dynamic(() => import("./w28tarify/billing-tab").then((m) => m.BillingTab), { ssr: false });
+
+type Tab = "general" | "billing" | "display" | "mouse" | "sketch" | "drawing" | "files" | "keys";
 
 // popisky příkazů zkratek jsou v @/cad/settings (čte je i textový příkaz `nastavení zkratka …`)
 export { SHORTCUT_LABELS };
@@ -27,8 +39,12 @@ const shortcutGroupText = (id: (typeof SHORTCUT_GROUPS)[number]["id"]): { title:
     ? { title: tr("Skica"), hint: tr("Platí při otevřené skice – stejnou klávesu lze použít zároveň ve 3D.") }
     : { title: tr("3D model"), hint: tr("Platí v prostoru dílu a sestavy.") };
 
-export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLangHandoff }: { settings: Settings; onChange: (s: Settings) => void; onClose: () => void; backgrounds: Record<string, { label: string }>; /** QA3-B117: předá otevřené záložky nové stránce; false = nevešly se */ onLangHandoff?: () => boolean }) {
-  const [tab, setTab] = useState<Tab>("general");
+export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLangHandoff, start = "general" }: { settings: Settings; onChange: (s: Settings) => void; onClose: () => void; backgrounds: Record<string, { label: string }>; /** QA3-B117: předá otevřené záložky nové stránce; false = nevešly se */ onLangHandoff?: () => boolean; start?: Tab }) {
+  const [picked, setTab] = useState<Tab>(start);
+  const billing = useBilling();
+  const tab = picked === "billing" && !billing.on ? "general" : picked; // účty mohl majitel vypnout při otevřeném okně
+  const signedIn = billing.on && !!billing.email;
+  useEffect(() => void (signedIn && loadMe()), [signedIn]); // čerstvý stav licence
   // QA3-U55: šablony hlavičky ukládá panel Razítko rovnou do úložiště Nastavení – stav aplikace o nich neví; bez
   // načtení by je panel neukazoval a OK by je přepsal starším stavem
   const [draft, setDraft] = useState<Settings>(() => withStoredTemplates(settings));
@@ -55,6 +71,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
   };
   const tabs: [Tab, string, CadIconName][] = [
     ["general", tr("Obecné"), "settings"],
+    ...(billing.on ? [["billing", tr("Můj účet"), "account"] as [Tab, string, CadIconName]] : []),
     ["display", tr("Zobrazení"), "shaded"],
     ["mouse", tr("Myš a ovládání"), "mouse"],
     ["sketch", tr("Skica"), "sketch"],
@@ -94,7 +111,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
               e.target.value = "";
             }}
           />
-          <span className="flex-1" />
+          <span className="flex-1 max-sm:h-0 max-sm:basis-full" />
           <Btn onClick={onClose}>{tr("Storno")}</Btn>
           <Btn primary onClick={apply}>
             OK
@@ -102,11 +119,11 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
         </>
       }
     >
-      <div className="-m-4 flex min-h-[460px]">
-        <nav className="w-52 shrink-0 border-r border-[#e3e8ee] bg-[#f7f9fb] py-2">
+      <div className="-m-4 flex min-h-[460px] max-sm:-m-3 max-sm:min-h-0 max-sm:flex-col">
+        <nav className="w-52 shrink-0 border-r border-[#e3e8ee] bg-[#f7f9fb] py-2 max-sm:flex max-sm:w-auto max-sm:overflow-x-auto max-sm:border-b max-sm:border-r-0 max-sm:py-0">
           {tabs.map(([t, l, i]) => (
-            <button key={t} type="button" onClick={() => setTab(t)} className={cn("flex w-full items-center gap-2.5 px-4 py-2 text-left text-[12.5px]", tab === t ? "bg-white font-semibold text-brand shadow-[inset_3px_0_0_#E03930]" : "text-[#3c4856] hover:bg-white/70")}>
-              <CadIcon name={i} className="h-4 w-4" />
+            <button key={t} type="button" onClick={() => setTab(t)} className={cn("flex w-full items-center gap-2.5 px-4 py-2 text-left text-[13px] max-sm:w-auto max-sm:shrink-0 max-sm:flex-col max-sm:gap-0.5 max-sm:whitespace-nowrap max-sm:px-3 max-sm:text-[12px]", tab === t ? "bg-white font-semibold text-brand shadow-[inset_3px_0_0_#E03930] max-sm:shadow-[inset_0_-3px_0_#E03930]" : "text-[#3c4856] hover:bg-white/70")}>
+              <CadIcon name={i} className="h-7 w-7 shrink-0" />
               {l}
             </button>
           ))}
@@ -126,7 +143,8 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                     if (persistMode() === "none" && !onLangHandoff?.() && !(await askConfirm(tr("Přepnout jazyk a znovu načíst aplikaci?"), { body: tr("Otevřené dokumenty se nepodařilo předat nové stránce (jsou příliš velké pro dočasné úložiště karty). V režimu Neukládat se po přepnutí jazyka neobnoví – neuložené změny nejdřív uložte do souboru (Ctrl+S)."), ok: tr("Přepnout a zahodit"), danger: true }))) return;
                     try {
                       localStorage.setItem("mn-cad-lang", v);
-                    } catch {
+                    } catch (bug0) {
+                      noteBug(bug0, "settings-dialog.SettingsDialog");
                       /* bez úložiště */
                     }
                     if (v !== getLang()) window.location.assign(langMeta(v).path + window.location.search); // ?agent=1 zůstane
@@ -147,10 +165,12 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
               </div>
               <h3 className="mb-1 mt-5 text-[13px] font-semibold">{tr("Chování")}</h3>
               <Toggle label={tr("Potvrzovat mazání prvků a komponent")} checked={draft.confirmDelete} onChange={(v) => set("confirmDelete", v)} />
+              <Toggle label={tr("Přepisovat zastaralé soubory (STEP, PDF, DXF) samo")} hint={tr("Po uložení nebo po chvíli klidu, když to prohlížeč dovolí. Vydaný výkres se nepřepíše nikdy.")} checked={draft.familyAuto !== false} onChange={(v) => set("familyAuto", v)} />
+              <Toggle label={tr("Převzít změny dílů do sestavy samo")} hint={tr("Při přechodu na sestavu; vypnuto = program to jen nabídne")} checked={draft.familyParts === true} onChange={(v) => set("familyParts", v)} />
               <Toggle label={tr("Mikronávody u ikon")} hint={tr("Po najetí myší (na dotyku dlouhým stiskem) ukáže u ikony pásu karet krátký návod: co dělá, kdy ji použít, co vybrat a jak postupovat")} checked={draft.microTips} onChange={(v) => set("microTips", v)} />
               <Toggle label={tr("Po dokončení skici rovnou nabídnout vysunutí")} hint={tr("Styl Inventor/ZW3D – zrychluje tvorbu prvních těles")} checked={draft.autoExtrude} onChange={(v) => set("autoExtrude", v)} />
               <Toggle label={tr("Úvodní obrazovka při spuštění")} hint={tr("Nedávné soubory, šablony a ukázky")} checked={draft.startScreen} onChange={(v) => set("startScreen", v)} />
-              <AutoReportToggle />
+              <AutoReportInfo />
               <Field label={tr("Výchozí materiál nového dílu")}>
                 <select value={draft.defaultMaterial} onChange={(e) => set("defaultMaterial", e.target.value)} className={selectCls}>
                   {MATERIALS.map((m) => (
@@ -163,11 +183,16 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
             </>
           )}
 
+          {tab === "billing" && <BillingTab />}
+
           {tab === "display" && (
             <>
               {/* kolo 16 GUI16-05: tmavý / světlý motiv panelů, pásu karet a dialogů (výkres zůstává na bílém papíře) */}
               <Field label={tr("Motiv aplikace")} hint={tr("tmavý motiv: panely, pás karet a dialogy; výkres zůstává na bílém papíře")}>
                 <Segmented value={draft.theme ?? "system"} options={[{ v: "system", l: tr("Podle systému") }, { v: "light", l: tr("Světlý") }, { v: "dark", l: tr("Tmavý") }]} onChange={(v) => set("theme", v)} />
+              </Field>
+              <Field label={tr("Velikost ikon")} hint={tr("pás karet a nabídky; co se do šířky nevejde, posune se kolečkem, tažením nebo šipkami na krajích")}>
+                <Segmented value={draft.iconSize ?? "normal"} options={[{ v: "normal", l: tr("Velké") }, { v: "large", l: tr("Větší") }, { v: "huge", l: tr("Největší") }]} onChange={(v) => set("iconSize", v)} />
               </Field>
               <Field label={tr("Výchozí styl zobrazení")}>
                 <select value={draft.display} onChange={(e) => set("display", e.target.value as DisplayMode)} className={selectCls}>
@@ -198,6 +223,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
               <Toggle label={tr("Navigační krychle (ViewCube)")} checked={draft.showViewCube} onChange={(v) => set("showViewCube", v)} />
               <Toggle label={tr("Osový kříž vlevo dole")} checked={draft.showTriad} onChange={(v) => set("showTriad", v)} />
               <Toggle label={tr("Informační štítky (rozměry, hmotnost)")} checked={draft.showChips} onChange={(v) => set("showChips", v)} />
+              <PerfSampleSetting />
             </>
           )}
 
@@ -317,6 +343,27 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                   ))}
                 </div>
               </Field>
+              {/* uložené styly kót (vlna 27): výchozí pro nové listy, smazat */}
+              <Field label={tr("Styl kót (písmo, šipky, desetinná místa)")} hint={tr("ukládá se z okna Vzhled kót ve výkresu nebo příkazem výkres styl kót uložit")}>
+                <div className="space-y-1" data-settings-dim-looks>
+                  <select value={draft.dimLookDefault ?? ""} onChange={(e) => set("dimLookDefault", e.target.value || undefined)} className={selectCls} aria-label={tr("Výchozí styl kót nových listů")} data-settings-dim-look-default>
+                    <option value="">{tr("podle norem")}</option>
+                    {(draft.dimLooks ?? []).map((t) => (
+                      <option key={t.name} value={t.name}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                  {(draft.dimLooks ?? []).map((t) => (
+                    <div key={t.name} className="flex items-center justify-between gap-2 text-[12px]" data-settings-dim-look={t.name}>
+                      <span className="truncate" title={dimLookText(t.look)}>{t.name}</span>
+                      <button type="button" className="rounded border border-ink-700/15 px-1.5 text-[11px] hover:bg-steel-100" onClick={() => setDraft((d) => ({ ...d, dimLooks: (d.dimLooks ?? []).filter((x) => x.name !== t.name), ...(d.dimLookDefault === t.name ? { dimLookDefault: undefined } : {}) }))}>
+                        {tr("Smazat")}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </Field>
             </>
           )}
 
@@ -334,7 +381,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                 {recentLimitOf(draft.recentLimit) !== draft.recentLimit && <p data-settings-recent-invalid className="mt-1 text-[11.5px] text-brand">{tr("Zadejte celé číslo 1–30 – jinak platí výchozích 12.")}</p>}
               </Field>
               <p className="mt-4 rounded bg-[#eef2f6] p-3 text-[12px] leading-relaxed text-[#4a5664]">
-                {tr("Modely se ukládají jako soubory")}{" "}<code>.mncad</code> {tr("(otevřený JSON) do vašeho počítače. Pro výměnu s jinými CAD použijte STEP AP214 – otevře ho ZW3D, SolidWorks, Inventor, CATIA, NX, Creo i SolidEdge.")}
+                {tr("Modely se ukládají jako soubory")}{" "}<code>.mcad</code> {tr("(otevřený JSON) do vašeho počítače. Pro výměnu s jinými CAD použijte STEP AP214 – otevře ho ZW3D, SolidWorks, Inventor, CATIA, NX, Creo i SolidEdge.")}
               </p>
             </>
           )}
@@ -453,6 +500,8 @@ function StorageSettings() {
   const wipe = async () => {
     if (!(await askConfirm(tr("Smazat všechny dokumenty uložené v tomto prohlížeči? Nastavení zůstane."), { danger: true }))) return;
     wipeStoredDocuments();
+    void wipeCloud(); // i sestavy uložené v cloudu (vlna 26, C1)
+    void wipeLite(); // i mezipaměť zobrazovacích sítí (vlna 26, A1)
     setMsg(tr("Uložené dokumenty byly smazány."));
     notifyVault();
   };
@@ -504,6 +553,8 @@ function StorageSettings() {
         </div>
       )}
       {msg && <p className="text-[12px] text-[#1f2933]">{msg}</p>}
+      <LiteCacheSetting />
+      <CloudSetting />
     </div>
   );
 }

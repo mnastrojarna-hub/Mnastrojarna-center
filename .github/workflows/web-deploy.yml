@@ -1,0 +1,169 @@
+# Nasazení webu www.mnastrojarna.cz bez hesel a tokenů.
+# Po každém pushi do výchozí větve, který mění web: typy, lint, překlady a celý vitest → statické sestavení → GitHub release (manifest +
+# balíky s otisky) → web si vydání sám stáhne a ověří (website/public/nasazeni/index.php) → kontrola, že na webu
+# opravdu běží nová verze. Popis: website/docs/nasazeni-webu.md
+name: Nasazení webu
+
+on:
+  push:
+    branches: [claude/cnc-sales-os-ai-cbR2f]
+    paths:
+      - website/src/**
+      - website/public/**
+      - website/scripts/**
+      - website/package.json
+      - website/package-lock.json
+      - website/next.config.mjs
+      - website/tailwind.config.ts
+      - .github/workflows/web-deploy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-deploy
+  cancel-in-progress: false
+
+env:
+  WEB: https://www.mnastrojarna.cz
+  MCAD_REPORT_URL: http://127.0.0.1:9/
+
+jobs:
+  # Brána: bez zelených testů se nic nevydá ani nenasadí (audit 25. 12. 2026).
+  kontrola:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: node scripts/cad-i18n-build.mjs --check
+
+  testy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        dil: [1, 2, 3, 4, 5, 6, 7, 8]
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: CLI pro testy, které ho spouštějí
+        run: node scripts/cad-cli-build.mjs
+      - name: Testy, díl ${{ matrix.dil }}/8
+        run: bash scripts/zkouska.sh npx vitest run --shard=${{ matrix.dil }}/8
+
+  deploy:
+    needs: [kontrola, testy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      verze: ${{ steps.vydani.outputs.verze }}
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Závislosti
+        run: npm ci --no-audit --no-fund
+      - name: Sestavit web
+        run: npm run build:ftp
+      - name: Vydání
+        id: vydani
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: web-${{ github.run_number }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          node scripts/web-release.mjs out "$RUNNER_TEMP/rel" "$TAG" "$GITHUB_SHA"
+          (cd out && zip -qr "$RUNNER_TEMP/rel/mnastrojarna-web.zip" .)
+          V=$(node -p "require('./out/cad/cli/latest.json').version")
+          gh release create "$TAG" "$RUNNER_TEMP"/rel/* --target "$GITHUB_SHA" --latest \
+            --title "Web $TAG (MCAD $V)" --notes "Automatické sestavení webu. Ruční nahrání: mnastrojarna-web.zip."
+          echo "verze=$V" >> "$GITHUB_OUTPUT"
+          # nech posledních 5 vydání webu, starší smaž (jen značky web-*)
+          gh release list --limit 100 --json tagName --jq '.[].tagName | select(startswith("web-"))' | tail -n +6 | while read -r t; do gh release delete "$t" --yes --cleanup-tag || true; done
+
+  # Hosting některé adresy strojů GitHubu nepouští (vypršení času). Každý pokus proto běží na jiném stroji; další se spustí,
+  # jen když se předchozí na web nedovolal. Neúspěch se nikdy nehlásí jako úspěch: poslední pokus skončí chybou.
+  nasadit1:
+    needs: [deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      stav: ${{ steps.web.outputs.stav }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nasadit na web a ověřit (stroj 1/3)
+        id: web
+        env:
+          SHA: ${{ github.sha }}
+          VERZE: ${{ needs.deploy.outputs.verze }}
+        run: |
+          K=0; bash website/scripts/web-nasadit.sh || K=$?
+          if [ "$K" = 75 ]; then echo "stav=nedostupny" >> "$GITHUB_OUTPUT"; exit 0; fi
+          exit "$K"
+
+  nasadit2:
+    needs: [deploy, nasadit1]
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && needs.nasadit1.outputs.stav == 'nedostupny' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      stav: ${{ steps.web.outputs.stav }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nasadit na web a ověřit (stroj 2/3)
+        id: web
+        env:
+          SHA: ${{ github.sha }}
+          VERZE: ${{ needs.deploy.outputs.verze }}
+        run: |
+          K=0; bash website/scripts/web-nasadit.sh || K=$?
+          if [ "$K" = 75 ]; then echo "stav=nedostupny" >> "$GITHUB_OUTPUT"; exit 0; fi
+          exit "$K"
+
+  nasadit3:
+    needs: [deploy, nasadit1, nasadit2]
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && needs.nasadit2.outputs.stav == 'nedostupny' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      stav: ${{ steps.web.outputs.stav }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nasadit na web a ověřit (stroj 3/3)
+        id: web
+        env:
+          SHA: ${{ github.sha }}
+          VERZE: ${{ needs.deploy.outputs.verze }}
+        run: |
+          K=0; bash website/scripts/web-nasadit.sh || K=$?
+          if [ "$K" = 75 ]; then
+            echo "::error::Vydání je hotové, ale ani třetí stroj GitHubu se na $WEB nedovolal. Web si ho stáhne sám při další návštěvě, nebo otevřete $WEB/nasazeni/?krok."
+          fi
+          exit "$K"

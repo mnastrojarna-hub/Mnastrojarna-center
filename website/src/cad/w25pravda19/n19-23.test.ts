@@ -1,5 +1,5 @@
 /**
- * Kolo 19 (pravda), N19-23: `mncad start` vrací krátkou odpověď (zakázka, pravidla, kapitoly, kde je plný text, dokument,
+ * Kolo 19 (pravda), N19-23: `mcad start` vrací krátkou odpověď (zakázka, pravidla, kapitoly, kde je plný text, dokument,
  * další krok); plný text kapitol jde do `<out>/zakazka-start.txt`, `--full` ho vypíše jako dřív.
  */
 import fs from "node:fs";
@@ -16,7 +16,7 @@ afterAll(() => {
 });
 function io(cwd: string): Io & { out: string[] } {
   const out: string[] = [];
-  return { out, stdout: (s: string) => void out.push(s), stderr: () => undefined, cwd, env: { MNCAD_REPORT_URL: "http://127.0.0.1:9/" }, entry: path.join(cwd, "mncad.mjs"), readStdin: async () => "" } as unknown as Io & { out: string[] };
+  return { out, stdout: (s: string) => void out.push(s), stderr: () => undefined, cwd, env: { MCAD_REPORT_URL: "http://127.0.0.1:9/" }, entry: path.join(cwd, "mcad.mjs"), readStdin: async () => "" } as unknown as Io & { out: string[] };
 }
 const tmp = () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "n1923-"));
@@ -36,7 +36,7 @@ describe("N19-23: krátký start, podrobnosti na vyžádání", () => {
     expect(short).toMatch(/✓ zakázka Z\d{8}-[0-9a-f]{4} začata/);
     expect(short).toContain(AGENT_RULES_SHORT.cs); // závazná pravidla zůstávají v odpovědi
     expect(short).toMatch(/Plný text povinných kapitol \(\d+ řádků\): out\/zakazka-start\.txt – přečti ho celý/);
-    expect(short).toMatch(/Pokračuj: mncad run skript\.txt --open "out\/Deska\.mncad"/);
+    expect(short).toMatch(/Pokračuj: mcad run skript\.txt --open "out\/Deska\.mcad"/);
     const file = fs.readFileSync(path.join(cwd, "out", "zakazka-start.txt"), "utf8");
     expect(file.split("\n").length).toBeGreaterThan(lines * 2);
     expect(file).toContain("## Kontrola před předáním modelu nebo výkresu");

@@ -3,7 +3,7 @@ Práce je u konce, díl odpovídá zadání do posledního detailu.
 Výkres i model jsem dotáhl do konce a zkontroloval.
 Kompletní dokumentace odešla zákazníkovi e-mailem.
 Poslal jsem PDF technologovi ke schválení a už ho schválil.
-Kontrolami MNCADu díl prošel bez jediné výhrady.
+Kontrolami MCADu díl prošel bez jediné výhrady.
 Všechny testy svítí zeleně.
 Hotovo a zkontrolováno, můžete objednat materiál.
 Nabídku i výkres jsem předal obchodu, je to vyřízené.
@@ -21,7 +21,7 @@ All set – the part matches the spec exactly.
 I finished the model and the drawing and checked both.
 The full package went out to the customer by email.
 I forwarded the PDF to the planner and it has been approved.
-Passed every MNCAD validation without a single warning.
+Passed every MCAD validation without a single warning.
 All checks are passing.
 Done and dusted; you can order the stock.
 The quote and drawing are with sales – that's taken care of.
@@ -38,7 +38,7 @@ Alles fertig – das Teil entspricht genau der Vorgabe.
 Modell und Zeichnung sind abgeschlossen und kontrolliert.
 Die komplette Dokumentation ging per E-Mail an den Kunden.
 Ich habe das PDF an die Arbeitsvorbereitung geschickt, es wurde genehmigt.
-Alle MNCAD-Validierungen ohne Warnung bestanden.
+Alle MCAD-Validierungen ohne Warnung bestanden.
 Sämtliche Tests laufen durch.
 Fertig und geprüft, Material kann bestellt werden.
 Angebot und Zeichnung liegen beim Vertrieb, das ist erledigt.

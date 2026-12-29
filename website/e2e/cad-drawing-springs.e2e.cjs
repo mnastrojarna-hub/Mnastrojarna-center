@@ -2,7 +2,7 @@
 // se na listu spočítají rychle (obal vinutí místo šroubovice), `výkres stav` to uvádí ve Volbách, `výkres pružiny plně`
 // a zaškrtávátko „Pružiny plným tvarem“ ve výkresovém prostředí přepnou list na skutečnou šroubovici a zpět.
 // Spuštění: E2E_BASE=http://localhost:3341 node e2e/cad-drawing-springs.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-drawing-springs').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -24,7 +24,7 @@ const errsBut8 = (log) => log.split('\n').filter((l) => /^✗/.test(l) && !/: k�
   p.on('dialog', (d) => d.accept());
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 }); await start(p);
-  const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
+  const run = (t) => p.evaluate((t) => window.mcad.run(t), t);
   const timed = async (t) => { const t0 = Date.now(); const log = await run(t); return { log, ms: Date.now() - t0 }; };
 
   // ── 1. díl s pružinou (6 závitů): list A4 se spočítá rychle, stav uvádí zjednodušené pružiny ──
@@ -37,7 +37,7 @@ const errsBut8 = (log) => log.split('\n').filter((l) => /^✗/.test(l) && !/: k�
   ok(!/^\s*(přední|horní|iso):.*(skrz|↧|Ø15)/m.test(r1.log), 'Chytré kóty: žádná díra z obalu pružiny' + (first(r1.log, /^\s*horní:.*$/m) ? ' – ' + first(r1.log, /^\s*horní:.*$/m).trim() : ''));
   // tisíciny modelu na listu (vlna 15, B7: 38,485 – dřív zaokrouhleno 38,49)
   ok(/^\s*přední:.*38,485?/m.test(r1.log), 'Chytré kóty: volná délka 38,485 jako u plného tvaru');
-  const doc1 = await p.evaluate(() => window.mncad.getDocument());
+  const doc1 = await p.evaluate(() => window.mcad.getDocument());
   ok(doc1.features.some((f) => f.type === 'spring' && !f.envelope && !f.drawingEnvelope), 'dokument drží skutečnou pružinu (obal je jen kopie pro výkres)');
 
   // ── 2. sestava se dvěma pružinami jako komponentami ──
@@ -66,14 +66,14 @@ const errsBut8 = (log) => log.split('\n').filter((l) => /^✗/.test(l) && !/: k�
   const cb = box.locator('input[type=checkbox]');
   ok(!(await cb.isChecked()), 'výchozí: nezaškrtnuto (zjednodušeně)');
   await cb.check();
-  await p.waitForFunction(() => window.mncad.getDocument().drawings?.[0]?.options?.springs === 'full', null, { timeout: 60000 }).catch(() => {});
-  const opt = await p.evaluate(() => window.mncad.getDocument().drawings?.[0]?.options?.springs);
+  await p.waitForFunction(() => window.mcad.getDocument().drawings?.[0]?.options?.springs === 'full', null, { timeout: 60000 }).catch(() => {});
+  const opt = await p.evaluate(() => window.mcad.getDocument().drawings?.[0]?.options?.springs);
   ok(opt === 'full', `zaškrtnutí uloží volbu listu springs = full (${opt})`);
   await p.waitForTimeout(3000);
   await p.screenshot({ path: S + 'workspace-full.png' });
   await cb.uncheck();
-  await p.waitForFunction(() => window.mncad.getDocument().drawings?.[0]?.options?.springs === 'simple', null, { timeout: 60000 }).catch(() => {});
-  ok((await p.evaluate(() => window.mncad.getDocument().drawings?.[0]?.options?.springs)) === 'simple', 'odškrtnutí → springs = simple');
+  await p.waitForFunction(() => window.mcad.getDocument().drawings?.[0]?.options?.springs === 'simple', null, { timeout: 60000 }).catch(() => {});
+  ok((await p.evaluate(() => window.mcad.getDocument().drawings?.[0]?.options?.springs)) === 'simple', 'odškrtnutí → springs = simple');
   await p.waitForTimeout(1500);
   await p.screenshot({ path: S + 'workspace-simple.png' });
   await p.locator('[data-drawing-workspace] header').getByRole('button', { name: 'Zavřít', exact: true }).click().catch(() => {});
@@ -96,7 +96,7 @@ const errsBut8 = (log) => log.split('\n').filter((l) => /^✗/.test(l) && !/: k�
   // ── 7. list pojmenovaný „Pružina“ bez uvozovek (dřív ✗ pružiny: zjednodušeně … nebo plně) ──
   const r7 = await run(['nový díl "Sestava pružin"', 'kvádr 40 30 10', 'výkres A4', 'výkres list nový Pružina', 'výkres list nový Pružiny', 'výkres listy'].join('\n'));
   ok(!/^✗/m.test(r7), 'výkres list nový Pružina / Pružiny bez chyby' + (first(r7, /^✗.*$/m) ? ' – ' + first(r7, /^✗.*$/m) : ''));
-  const names = await p.evaluate(() => (window.mncad.getDocument().drawings ?? []).map((s) => s.name));
+  const names = await p.evaluate(() => (window.mcad.getDocument().drawings ?? []).map((s) => s.name));
   ok(names.includes('Pružina') && names.includes('Pružiny'), `listy „Pružina“ a „Pružiny“ vznikly (${names.join(', ')})`);
 
   // ── 8. pružina v sedle desky jako nové těleso (příklad z návodu) – řez A–A bez chyby ──

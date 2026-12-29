@@ -10,7 +10,7 @@
  *
  * Spuštění (složka webu = kořen, ve kterém je cad/share/index.php a store.php):
  *   php -S 127.0.0.1:8099 -t <web> <web>/cad/share/router.php
- *   mncad run skript.txt --share-store http://127.0.0.1:8099/cad/share/ --out výstup
+ *   mcad run skript.txt --share-store http://127.0.0.1:8099/cad/share/ --out výstup
  */
 if (PHP_SAPI !== 'cli-server') {
     http_response_code(404);
@@ -38,9 +38,9 @@ if (!$page) {
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store');
 echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-    '<title>MNCAD – sdílený odkaz (místní úložiště)</title></head><body style="font-family:sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem">',
-    '<h1>MNCAD – sdílený odkaz</h1>',
-    '<p>Místní zkušební úložiště (php -S). Obsah odkazu ověří <code>mncad run</code> příkazem <code>odkaz ověřit</code> – stažení a dešifrování z úložiště <code>/cad/share/</code>.</p>',
+    '<title>MCAD – sdílený odkaz (místní úložiště)</title></head><body style="font-family:sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem">',
+    '<h1>MCAD – sdílený odkaz</h1>',
+    '<p>Místní zkušební úložiště (php -S). Obsah odkazu ověří <code>mcad run</code> příkazem <code>odkaz ověřit</code> – stažení a dešifrování z úložiště <code>/cad/share/</code>.</p>',
     '<p>Kód odkazu: <code id="k">—</code></p>',
     '<script>document.getElementById("k").textContent=location.hash.slice(1)||"—"</script>',
     '</body></html>';

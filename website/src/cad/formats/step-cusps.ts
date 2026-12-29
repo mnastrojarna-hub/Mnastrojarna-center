@@ -17,6 +17,7 @@
 import * as r from "replicad";
 import { exactCheck, solidsVolume } from "../check";
 import { edRecords, splitCurve2ds } from "./step-pcurves";
+import { noteBug } from "../w28hlaseni/quiet";
 
 type V3 = [number, number, number];
 type UV = [number, number];
@@ -79,7 +80,8 @@ export function conditionCusps(shape: r.AnyShape, dbg?: (m: string) => void): Cu
     const isId = (x: any): boolean => {
       try {
         return x.Location().IsIdentity() as boolean;
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "step-cusps.isId");
         return false;
       }
     };
@@ -376,7 +378,8 @@ export function conditionCusps(shape: r.AnyShape, dbg?: (m: string) => void): Cu
     for (const x of trash) {
       try {
         x.delete();
-      } catch {
+      } catch (bug0) {
+        noteBug(bug0, "step-cusps.conditionCusps");
         /* už uvolněno */
       }
     }

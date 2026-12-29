@@ -2,54 +2,196 @@
  * Sestavy v jádře (worker): stavba komponent s mezipamětí podle obsahu (stejné díly se staví jen jednou),
  * složení sestavy do jednoho tělesa (compound) pro export/výkres a kontrola kolizí.
  */
+import { drawStep } from "./w27velky/progress";
+import { stablePartKey } from "./w26pohyb/part-key";
+import { notScrewDoc } from "./w27hlaseni31/not-screw";
+import { OPEN_MAX, type ClashOpts, type OpenPair, type PairRecord } from "./w26pohyb/clash-opts";
 import { tr } from "./i18n";
 import * as r from "replicad";
-import { flattenAssembly, MAX_DEPTH, rotMatrix, sourceKey, sourceName } from "./assembly";
+import { splineMass } from "./w28motor/spline-mass";
+import { flattenAssembly, hashPair, MAX_DEPTH, rotMatrix, sourceKey, sourceName } from "./assembly";
+import { componentPaint, needsBodies, partPaint } from "./asm-color";
+import { faceCount } from "./formats/export";
+import { paintStep, type PaintRun } from "./w27barvy/step-paint";
 import { springEffective } from "./asm-spring-geom";
 import { buildDoc, buildShape, shapeResult } from "./build";
 import { BIG_FACES } from "./mesh-budget";
-import { missingBlobs } from "./blobs";
+import { blobRefsIn, forgetBlob, missingBlobs } from "./blobs";
 import { subShapes } from "./fastbox";
 import { setAsmShapeBuilder } from "./asm-shape-hook";
 import { pairGap } from "./pair-gap";
 import { missedOverlap } from "./pair-overlap";
+import { solidArgs } from "./w28jadro/solid-args";
+import { breatheAt } from "./kernel-breathe";
 import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./types";
+import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
-type Entry = { body: Shape | null; result: BuildResult; used: number };
+type Entry = { body: Shape | null; result: BuildResult; used: number; bytes: number };
 
 const cache = new Map<string, Entry>();
+/**
+ * Zdroje dílů, které jádro zná (dostalo je v `asmParts` nebo v `asmKnow`): díl postavený v pomocném jádře při paralelním
+ * načítání sestavy (import-watch.ts) nebo vypadlý z mezipaměti se tak dá postavit znovu, když ho chce vazba, měření nebo
+ * Vlastnosti (`ensureBody`).
+ */
+const known = new Map<string, ComponentSource>();
+export const knowSource = (key: string, s: ComponentSource) => void known.set(key, s);
+/** zajistí těleso dílu v mezipaměti (postaví ho ze známého zdroje, když chybí) */
+export async function ensureBody(key: string | undefined): Promise<void> {
+  if (!key || cache.has(key)) return;
+  const s = known.get(key);
+  if (s) await partEntry(key, s);
+}
 let tick = 0;
-const MAX = 400;
+/**
+ * Mezipaměť těles dílů – rozpočet podle paměti, ne podle počtu (audit GW-01, P0). Dřív to byla LRU na 400 položek: sestava
+ * s víc než 400 různými díly (R10: 421) při každém průchodu (přestavba, krok pohybu s kolizemi, obálka) vyřadila právě díly,
+ * které za chvíli potřebovala → každý krok stavěl celou sestavu znovu, halda WASM rostla až ke stropu 4 GB a jádro spadlo
+ * („TopAbs_SHAPE“, „table index is out of bounds“); vyřazený díl navíc ztratil geometrii vazby.
+ * Teď: (1) odhad velikosti každého tělesa (plochy, hrany, síť) a rozpočet v bajtech; (2) díly použité v právě běžící operaci
+ * jádra (`asmOpBegin`) se nevyřazují; (3) vyřazuje se dávkově na 80 % rozpočtu; (4) hlídání haldy WASM – blízko stropu se
+ * nejdřív uvolní vše nepoužívané, a když to nestačí, operace skončí srozumitelnou chybou o paměti (jádro se spustí znovu)
+ * místo pádu s poškozenou haldou. Stejné díly (stejný obsah = stejný klíč) sdílejí jedno těleso.
+ */
+export const PART_BUDGET = 1536 * 1048576;
+let budget = PART_BUDGET;
+let cacheBytes = 0;
+/** tick, od kterého jsou díly „používané běžící operací“ (Infinity = žádná operace, nic není chráněno) */
+let opStart = Infinity;
+/** začátek operace jádra: díly, které operace použije, se do jejího konce nevyřadí */
+export function asmOpBegin(): void {
+  opStart = tick + 1;
+  trim(); // díly minulé operace už nejsou chráněné – mezipaměť zpět do rozpočtu
+}
+/** testy: jiný rozpočet (bajty); bez argumentu výchozí */
+export function setPartBudget(bytes = PART_BUDGET): void {
+  budget = bytes;
+  trim();
+}
+export const partCacheStats = () => ({ entries: cache.size, bytes: cacheBytes, budget, builds, evicted });
+let builds = 0;
+let evicted = 0;
 
-function trim() {
-  if (cache.size <= MAX) return;
-  const old = [...cache.entries()].sort((a, b) => a[1].used - b[1].used).slice(0, cache.size - MAX);
+/** odhad paměti tělesa v jádře + jeho sítě (B-rep: plochy, hrany, triangulace v OCCT; síť ve workeru) */
+function entryBytes(res: BuildResult): number {
+  const m = res.mesh;
+  const mesh = m ? m.vertices.byteLength + m.normals.byteLength + m.triangles.byteLength + m.faceGroups.byteLength + m.lines.byteLength + m.edgeGroups.byteLength : 0;
+  return 65536 + (res.metrics?.faces ?? 0) * 8192 + (res.metrics?.edges ?? 0) * 2048 + mesh * 2;
+}
+
+function evict(k: string, e: Entry) {
+  e.body?.delete?.();
+  cache.delete(k);
+  cacheBytes -= e.bytes;
+  evicted++;
+}
+
+/** vyřadí nejdéle nepoužité díly mimo běžící operaci, až je obsazeno nejvýš `target` bajtů */
+function evictTo(target: number) {
+  if (cacheBytes <= target) return;
+  const old = [...cache.entries()].filter(([, e]) => e.used < opStart).sort((a, b) => a[1].used - b[1].used);
   for (const [k, e] of old) {
-    e.body?.delete?.();
-    cache.delete(k);
+    if (cacheBytes <= target) break;
+    evict(k, e);
   }
 }
 
-function sourceDoc(s: Exclude<ComponentSource, { kind: "asm" }>): CadDoc {
+function trim() {
+  if (cacheBytes > budget) evictTo(budget * 0.8);
+}
+
+/** halda WASM (bajty) – roste, nikdy se nezmenšuje; strop wasm32 = 4 GB */
+function wasmHeap(): number {
+  try {
+    const oc = r.getOC() as unknown as { HEAPU8?: Uint8Array; wasmMemory?: { buffer: ArrayBuffer } } | undefined;
+    return oc?.HEAPU8?.length ?? oc?.wasmMemory?.buffer.byteLength ?? 0;
+  } catch (bug0) {
+    noteBug(bug0, "asm-kernel.wasmHeap");
+    return 0;
+  }
+}
+const HEAP_SOFT = 3.2 * 1073741824;
+const HEAP_HARD = 3.9 * 1073741824;
+let heapAtFlush = 0;
+let heapProbe: (() => number) | null = null;
+/** testy: náhrada měření haldy */
+export const setHeapProbe = (f: (() => number) | null) => void (heapProbe = f);
+
+/**
+ * Před stavbou dalšího dílu: halda blízko stropu → uvolnit všechny díly mimo běžící operaci (a mezipaměti dvojic kolizí);
+ * roste-li i potom dál a není co uvolnit, skončit chybou „out of memory“ (jádro se spustí znovu se srozumitelnou hláškou)
+ * dřív, než OCCT dostane z `malloc` nulu a poškodí haldu.
+ */
+function heapGuard() {
+  const h = heapProbe ? heapProbe() : wasmHeap();
+  if (h < HEAP_SOFT) return;
+  if (h <= heapAtFlush + 64 * 1048576 && h < HEAP_HARD) return; // od posledního uvolnění halda nevyrostla – uvolněné místo se znovu používá
+  const before = cache.size;
+  evictTo(0);
+  pairCache.clear();
+  boxCache.clear();
+  heapAtFlush = h;
+  if (h >= HEAP_HARD && cache.size === before)
+    throw new Error(`out of memory: CAD kernel heap ${Math.round(h / 1048576)} MB of 4096 MB (${cache.size} parts in use by this operation)`);
+  // rozpočet se zmenší, aby se halda dál nezvětšovala (hrubší režim: díly se častěji staví znovu, ale jádro nespadne)
+  budget = Math.max(64 * 1048576, Math.min(budget, cacheBytes || budget) * 0.5);
+}
+
+/** oddech uvnitř dlouhého požadavku (kernel-breathe.ts) */
+const breathe = () => breatheAt(heapProbe ? heapProbe() : wasmHeap());
+
+export function sourceDoc(s: Exclude<ComponentSource, { kind: "asm" }>): CadDoc {
   if (s.kind === "part") return s.doc;
   return { app: "mnastrojarna-cad", version: 2, name: s.fileName, material: "ocel", features: [{ id: "imp", name: s.fileName, type: "import", fileName: s.fileName, format: s.format, data: s.data }] };
 }
 
+/** zahodí díl: těleso, výsledek i data importu (pomocné jádro A8 – paměť pak neroste s počtem dílů) */
+export function dropPart(key: string, s: ComponentSource) {
+  const e = cache.get(key);
+  if (e) evict(key, e);
+  known.delete(key);
+  dropPartData(s);
+}
+/** zahodí data importů dílu (klient je při dalším požadavku pošle znovu) */
+export function dropPartData(s: ComponentSource) {
+  for (const ref of blobRefsIn(s)) forgetBlob(ref);
+}
+
+/** rozestavěné díly: souběžné požadavky na stejný díl čekají na jednu stavbu */
+const building = new Map<string, Promise<Entry>>();
+
 export async function partEntry(key: string, s: ComponentSource, depth = 0): Promise<Entry> {
+  known.set(key, s);
   const hit = cache.get(key);
   if (hit) {
     hit.used = ++tick;
     return hit;
   }
+  // vlna 27: 25 stejných šroubů v podsestavě = 25 souběžných požadavků; dřív se díl na zatíženém počítači stavěl 25× a halda
+  // jádra došla ke stropu 4 GB
+  const now = building.get(key);
+  if (now) return now;
+  const p = buildEntry(key, s, depth).finally(() => building.delete(key));
+  building.set(key, p);
+  return p;
+}
+
+async function buildEntry(key: string, s: ComponentSource, depth: number): Promise<Entry> {
   // podsestava = složené těleso z jejích komponent (jedna tuhá síť)
   // importované soubory = lehké komponenty (hrubší síť, objem ze sítě) – díly velkých sestav STEP se tak zobrazí rychle
+  await breathe();
+  heapGuard();
   const res = s.kind === "asm" ? shapeResult(await assemblyShape(s.doc, depth + 1)) : await buildDoc(sourceDoc(s), { light: s.kind === "file" });
+  builds++;
   const { body, ...result } = res;
-  const e: Entry = { body, result, used: ++tick };
+  const e: Entry = { body, result, used: ++tick, bytes: entryBytes(result) };
   // bez dat importu (dorazí s dalším požadavkem) se selhaný díl nezapamatuje
   if (missingBlobs(s.kind === "asm" ? s.doc : sourceDoc(s)).length) return e;
+  const prev = cache.get(key); // souběžná stavba stejného dílu – starší kopii může ještě používat volající, jen se zapomene
+  if (prev) cacheBytes -= prev.bytes;
   cache.set(key, e);
+  cacheBytes += e.bytes;
   trim();
   return e;
 }
@@ -139,7 +281,9 @@ function compoundOf(shapes: Shape[]): Shape {
 export async function assemblyShape(doc: CadDoc, depth = 0): Promise<Shape | null> {
   if (depth > MAX_DEPTH) throw new Error(tr("Sestava je zanořená příliš hluboko (nebo obsahuje sama sebe)."));
   const shapes: Shape[] = [];
+  let i = 0;
   for (const c0 of doc.components ?? []) {
+    if (!depth) drawStep("parts", i++, doc.components!.length);
     if (c0.hidden) continue;
     const c = springEffective(c0); // pružina v aktuální délce – přesný díl pro STEP, výkres, objem
     const e = await partEntry(sourceKey(c.source), c.source, depth);
@@ -171,6 +315,26 @@ export async function assemblyStepNames(doc: CadDoc, prefix = "1", depth = 0, ou
     if (c.source.kind === "asm") await assemblyStepNames(c.source.doc, path, depth + 1, out);
   }
   return out;
+}
+
+/** barvy listových dílů sestavy v pořadí tvarů v compoundu (MG27-10) – stejné vynechání jako `assemblyShape` */
+export async function assemblyPaint(doc: CadDoc, depth = 0, out: PaintRun[] = []): Promise<PaintRun[]> {
+  if (depth > MAX_DEPTH) return out;
+  for (const c0 of doc.components ?? []) {
+    if (c0.hidden) continue;
+    const c = springEffective(c0);
+    const e = await partEntry(sourceKey(c.source), c.source, depth);
+    if (!e.body) continue;
+    if (c.source.kind === "asm") await assemblyPaint(c.source.doc, depth + 1, out);
+    else out.push({ ...componentPaint(c, e.result.bodies), n: faceCount(e.body) });
+  }
+  return out;
+}
+
+/** STEP s barvami dokumentu (díl i sestava v jednom jádře); barvy se nezapíšou, jen když pořadí ploch v souboru nesedí */
+export async function paintStepOf(doc: CadDoc, bytes: Uint8Array, body: Shape): Promise<Uint8Array> {
+  const runs = doc.kind === "assembly" ? await assemblyPaint(doc) : [{ ...partPaint(doc, needsBodies(doc) ? (await buildDoc(doc)).bodies : undefined), n: faceCount(body) }];
+  return paintStep(bytes, runs).bytes;
 }
 
 /** Díl nebo sestava → výsledné těleso (pro export a výkresy). */
@@ -212,6 +376,15 @@ export type InterferenceStats = {
   meshed?: number;
   /** vlna 25 (A12): dvojice, kde přesný průnik jádra vyšel prázdný a průnik prokázaly sítě (pair-overlap.ts) */
   missed?: number;
+  /** vlna 26 (N22-03): dvojice bez výsledku (nestihly se v čase, jádro selhalo) – nejvýš OPEN_MAX; `openCount` = nestihnuté celkem */
+  open?: OpenPair[];
+  openCount?: number;
+  /** z `reused`: převzaté z dřívějšího běhu (`ClashOpts.seed`) */
+  seeded?: number;
+  /** nově spočtené dvojice k uložení mezi běhy (`ClashOpts.fresh`) */
+  fresh?: Record<string, PairRecord>;
+  /** klíče nalezených dvojic (pořadí výsledku), pod kterými si volající uloží jejich zařazení (vlna 27) */
+  keys?: string[];
 };
 
 /* ───── přírůstková kontrola kolizí: mezipaměť dvojic (stav modulu ve vlákně jádra) ───── */
@@ -257,8 +430,14 @@ const boxCache = new Map<string, [Vec3, Vec3]>();
 type PairHit = { v: number; c?: Vec3; b?: [Vec3, Vec3]; d?: number; mesh?: true };
 /** (díl A, díl B, vzájemná poloha) → průnik */
 const pairCache = new Map<string, PairHit>();
-const PAIR_MAX = 20000;
+/** vlna 26 (N22-03): sestava se 422 díly má přes 88 tisíc dvojic – paměť drží i neprotínající se, jinak „pokračovat“ počítá znovu */
+const PAIR_MAX = 200_000;
+/** od kolika nerozhodnutých dvojic se hrubá fáze použije i na díly jen z rovin a válců (sítě se zaplatí mnoha dvojicemi) */
+const WIDE_FROM = 40;
 const BOX_MAX = 4000;
+/** uložené dvojice dřívějších běhů a klíče obsahu dílů, které běh přežijí – jádro si je drží, kroky pohybu je neposílají znovu */
+const seeds = new Map<string, PairRecord>();
+const longKeys = new Map<string, string>();
 let lastStats: InterferenceStats = { pairs: 0, culled: 0, exact: 0, reused: 0, undetermined: 0 };
 
 function localBox(key: string, body: Shape): [Vec3, Vec3] {
@@ -287,9 +466,11 @@ function pairVolume(a: Shape, b: Shape, m: number[], tolerance = 1e-3): PairHit 
       let v: number;
       let c: Vec3 | undefined;
       try {
-        oc.BRepGProp.VolumeProperties(res, props, false, false, false);
-        v = props.Mass() as number;
-        if (v > tolerance) {
+        const fine = splineMass({ wrapped: res }); // plochy z hladkých křivek (MO28-15)
+        if (!fine) oc.BRepGProp.VolumeProperties(res, props, false, false, false);
+        v = fine ? fine.volume : (props.Mass() as number);
+        if (fine) c = v > tolerance ? fine.com : undefined;
+        else if (v > tolerance) {
           const g = props.CentreOfMass();
           c = [g.X(), g.Y(), g.Z()];
           g.delete();
@@ -329,7 +510,8 @@ function pieceGeometry(res: unknown): { b?: [Vec3, Vec3]; d?: number } {
     } finally {
       box.delete();
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "asm-kernel.pieceGeometry");
     /* obálka je jen údaj o místě */
   }
   try {
@@ -342,10 +524,13 @@ function pieceGeometry(res: unknown): { b?: [Vec3, Vec3]; d?: number } {
         const vp = new oc.GProp_GProps();
         const sp = new oc.GProp_GProps();
         try {
-          oc.BRepGProp.VolumeProperties(s, vp, false, false, false);
-          oc.BRepGProp.SurfaceProperties(s, sp, false, false);
-          const v = vp.Mass() as number;
-          const a = sp.Mass() as number;
+          const fine = splineMass({ wrapped: s });
+          if (!fine) {
+            oc.BRepGProp.VolumeProperties(s, vp, false, false, false);
+            oc.BRepGProp.SurfaceProperties(s, sp, false, false);
+          }
+          const v = fine ? fine.volume : (vp.Mass() as number);
+          const a = fine ? fine.area : (sp.Mass() as number);
           if (v > 1e-9 && a > 1e-9) {
             d = Math.max(d, (2 * v) / a);
             n++;
@@ -359,7 +544,8 @@ function pieceGeometry(res: unknown): { b?: [Vec3, Vec3]; d?: number } {
       exp.delete();
     }
     if (n) out.d = d;
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "asm-kernel.pieceGeometry.2");
     /* bez tloušťky = nikdy dotyk */
   }
   return out;
@@ -392,8 +578,8 @@ function pairCommon<T>(a: Shape, b: Shape, m: number[], take: (res: unknown) => 
   const tools = new oc.NCollection_List_TopoDS_Shape();
   const op = new oc.BRepAlgoAPI_Common();
   try {
-    args.Append(a.wrapped);
-    tools.Append(moved);
+    solidArgs(a.wrapped, args);
+    solidArgs(moved, tools);
     op.SetArguments(args);
     op.SetTools(tools);
     op.SetNonDestructive(true);
@@ -405,7 +591,8 @@ function pairCommon<T>(a: Shape, b: Shape, m: number[], take: (res: unknown) => 
     } finally {
       res.delete();
     }
-  } catch {
+  } catch (bug0) {
+    noteBug(bug0, "asm-kernel.pairCommon");
     return null;
   } finally {
     // Clear() uvolní data průniku (PaveFiller, DS, historie): samotné delete() z vazby WASM je neuvolní – bez Clear() roste halda
@@ -427,75 +614,188 @@ function pairCommon<T>(a: Shape, b: Shape, m: number[], take: (res: unknown) => 
  * nerozhodne, spočítá jádro přesně jako dřív. `full` = bez mezipaměti a bez hrubé fáze (kontrolní plný výpočet – samé přesné
  * průniky). Výsledek nese `stats` (počty dvojic).
  */
-export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?: boolean } = {}): Promise<Interference[] & { stats: InterferenceStats }> {
+export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?: boolean; onProgress?: (done: number, total: number) => void } & ClashOpts = {}): Promise<Interference[] & { stats: InterferenceStats }> {
+  const t0 = Date.now();
   const st: InterferenceStats = { pairs: 0, culled: 0, exact: 0, reused: 0, undetermined: 0 };
-  const items: { key: string; path: string[]; body: Shape; m: Rt; box: [Vec3, Vec3] }[] = [];
-  // vlastní odkaz na tělesa dílů po dobu kontroly: LRU mezipaměti dílů (400) by je jinak mohla smazat uprostřed
+  type Item = { key: string; source: ComponentSource; path: string[]; body: Shape | null; m: Rt; box: [Vec3, Vec3] };
+  const items: Item[] = [];
+  // vlastní odkaz na tělesa dílů po dobu kontroly (mezipaměť dílů by je jinak mohla uvolnit uprostřed)
   const held = new Map<string, Shape>();
   const out = [] as unknown as Interference[] & { stats: InterferenceStats };
+  /** těleso dílu – jen pro dvojice s překrytými obálkami (kolo 17f: obří sestava nedrží B-rep všech dílů) */
+  const bodyOf = async (it: Item): Promise<Shape | null> => {
+    if (it.body) return it.body;
+    let b = held.get(it.key);
+    if (!b) {
+      const e = await partEntry(it.key, it.source);
+      if (!e.body) return null;
+      b = e.body.clone() as Shape;
+      held.set(it.key, b);
+    }
+    it.body = b;
+    return b;
+  };
   try {
     for (const f of flattenAssembly(doc)) {
       if (f.hidden) continue;
-      let body = held.get(f.key);
-      if (!body) {
+      let lb = boxCache.get(f.key);
+      if (!lb) {
         const e = await partEntry(f.key, f.comp.source);
         if (!e.body) continue;
-        body = e.body.clone() as Shape;
-        held.set(f.key, body);
+        lb = localBox(f.key, e.body);
       }
       const m = rtOf(f.placement);
-      items.push({ key: f.key, path: f.path, body, m, box: worldBox(localBox(f.key, body), m) });
+      items.push({ key: f.key, source: f.comp.source, path: f.path, body: null, m, box: worldBox(lb, m) });
     }
     const EPS = 1e-6;
-    for (let i = 0; i < items.length; i++)
-      for (let j = i + 1; j < items.length; j++) {
-        st.pairs++;
-        const [a0, a1] = items[i].box;
-        const [b0, b1] = items[j].box;
-        if (a1[0] + EPS < b0[0] || b1[0] + EPS < a0[0] || a1[1] + EPS < b0[1] || b1[1] + EPS < a0[1] || a1[2] + EPS < b0[2] || b1[2] + EPS < a0[2]) {
-          st.culled++;
-          continue;
-        }
-        const rel = relOf(items[i].m, items[j].m);
-        const key = `${items[i].key}|${items[j].key}|${rel.key}`;
-        let hit = opts.full ? undefined : pairCache.get(key);
-        if (hit === undefined && !opts.full && pairGap(items[i].key, items[i].body, items[j].key, items[j].body, rel.m)?.separated) {
-          // hrubá fáze (RES8-XB-VYKON): sítě s mezí odchylky prokázaly prázdný průnik – přesný průnik se nepočítá
-          hit = { v: 0 };
-          st.meshed = (st.meshed ?? 0) + 1;
-          if (pairCache.size >= PAIR_MAX) pairCache.delete(pairCache.keys().next().value!);
-          pairCache.set(key, hit);
-        } else if (hit === undefined) {
-          hit = pairVolume(items[i].body, items[j].body, rel.m, tolerance);
-          if (pairVolumeHook) hit = pairVolumeHook(hit);
-          st.exact++;
-          // vlna 25 (A12): prázdný přesný průnik u překrytých obálek ověřit sítěmi (jádro průnik ploch volného tvaru někdy mine)
-          if (!(hit.v > tolerance) && !Number.isNaN(hit.v)) {
-            const x = missedOverlap(items[i].key, items[i].body, items[j].key, items[j].body, rel.m, tolerance);
-            if (x) {
-              hit = x;
-              st.missed = (st.missed ?? 0) + 1;
-            }
-          }
-          if (pairCache.size >= PAIR_MAX) pairCache.delete(pairCache.keys().next().value!);
-          pairCache.set(key, hit);
-        } else st.reused++;
-        const v = hit.v;
-        if (Number.isNaN(v)) st.undetermined++;
-        else if (v > tolerance)
-          out.push({
-            a: items[i].path[0],
-            b: items[j].path[0],
-            volume: v,
-            aPath: items[i].path,
-            bPath: items[j].path,
-            // místo průniku ve světě (průnik je v souřadnicích listu A): těžiště, obálka, tloušťka
-            ...(hit.c ? { at: toWorldPt(items[i].m, hit.c) } : {}),
-            ...(hit.b ? { box: worldBox(hit.b, items[i].m) } : {}),
-            ...(hit.d !== undefined ? { depth: hit.d } : {}),
-            ...(hit.mesh ? { mesh: true as const } : {}),
-          });
+    // hrubá fáze řazením a průchodem po ose X (sweep and prune): u 20 000 listů 2·10⁸ dvojic → jen dvojice s překrytím v X;
+    // dvojice se pak zpracují ve stejném pořadí (i < j) jako dřív – výsledky i počty `pairs` / `culled` beze změny
+    const n = items.length;
+    st.pairs = (n * (n - 1)) / 2;
+    const order = items.map((_, k) => k).sort((a, b) => items[a].box[0][0] - items[b].box[0][0]);
+    const cand: number[] = [];
+    for (let x = 0; x < n; x++) {
+      const ia = order[x];
+      const [a0, a1] = items[ia].box;
+      for (let y = x + 1; y < n; y++) {
+        const ib = order[y];
+        const [b0, b1] = items[ib].box;
+        if (b0[0] > a1[0] + EPS) break;
+        if (a1[1] + EPS < b0[1] || b1[1] + EPS < a0[1] || a1[2] + EPS < b0[2] || b1[2] + EPS < a0[2] || b1[0] + EPS < a0[0]) continue;
+        cand.push(Math.min(ia, ib) * n + Math.max(ia, ib));
       }
+    }
+    cand.sort((a, b) => a - b);
+    st.culled = st.pairs - cand.length;
+    type Cand = { i: number; j: number; key: string; m: number[]; hit?: PairHit };
+    const cands: Cand[] = [];
+    const queue: Cand[] = [];
+    const remember = (key: string, hit: PairHit) => {
+      if (pairCache.size >= PAIR_MAX) pairCache.delete(pairCache.keys().next().value!);
+      pairCache.set(key, hit);
+    };
+    // trvalý klíč: soubor (STEP…) má v klíči dílu jen délku a kraje dat – mezi běhy rozhoduje otisk celého obsahu
+    if (opts.seed) for (const k in opts.seed) seeds.set(k, opts.seed[k]);
+    const long = longKeys;
+    if (long.size > PAIR_MAX) long.clear();
+    const persist = !!(opts.seed || opts.fresh);
+    const longKey = (c: Cand) => `${long.get(items[c.i].key)}|${long.get(items[c.j].key)}|${c.key.slice(c.key.lastIndexOf("|") + 1)}`;
+    if (persist)
+      for (const f of flattenAssembly(doc))
+        if (!long.has(f.key)) long.set(f.key, f.comp.source.kind === "file" ? `${f.key}.${hashPair(f.comp.source.data).map((v) => v.toString(36)).join("")}` : f.comp.source.kind === "part" ? stablePartKey(f.comp.source.doc) : f.key);
+    for (const c0 of cand) {
+      const i = Math.floor(c0 / n);
+      const j = c0 - i * n;
+      const rel = relOf(items[i].m, items[j].m);
+      const c: Cand = { i, j, key: `${items[i].key}|${items[j].key}|${rel.key}`, m: rel.m };
+      cands.push(c);
+      if (!opts.full) {
+        c.hit = pairCache.get(c.key);
+        if (!c.hit && persist && seeds.size) {
+          const s = seeds.get(longKey(c));
+          if (s) {
+            remember(c.key, (c.hit = { ...s, v: s.v ?? NaN } as PairHit));
+            st.seeded = (st.seeded ?? 0) + 1;
+          }
+        }
+      }
+      if (c.hit) st.reused++;
+      else queue.push(c);
+    }
+    const spent = () => opts.ms !== undefined && Date.now() - t0 >= opts.ms;
+    const wide = !opts.full && queue.length >= WIDE_FROM;
+    let done = 0;
+    let told = Date.now();
+    const settle = (c: Cand, hit: PairHit) => {
+      c.hit = hit;
+      remember(c.key, hit);
+      if (opts.fresh) (st.fresh ??= {})[longKey(c)] = { ...hit, v: Number.isNaN(hit.v) ? null : hit.v };
+      done++;
+      if (opts.onProgress && Date.now() - told >= 1000) {
+        told = Date.now();
+        opts.onProgress(done, queue.length);
+      }
+    };
+    // stejná dvojice (díl, díl, vzájemná poloha) se v jednom běhu počítá jednou
+    const settled = (c: Cand) => {
+      const h = opts.full ? undefined : pairCache.get(c.key);
+      if (!h) return false;
+      c.hit = h;
+      st.reused++;
+      done++;
+      return true;
+    };
+    /** tělesa dvojice – jen když je ji opravdu třeba počítat; bez tělesa je dvojice nerozhodnutá (přiznaná, ne tiše vynechaná) */
+    const bodies = async (c: Cand): Promise<[Shape, Shape] | null> => {
+      await breathe();
+      const A = await bodyOf(items[c.i]);
+      const B = await bodyOf(items[c.j]);
+      if (A && B) return [A, B];
+      c.hit = { v: NaN };
+      done++;
+      return null;
+    };
+    // 1. hrubá fáze všech dvojic (sítě s mezí odchylky prokázaly prázdný průnik – RES8-XB-VYKON), 2. přesný průnik zbytku
+    for (const c of queue) {
+      if (opts.full || spent()) break;
+      if (settled(c)) continue;
+      const ab = await bodies(c);
+      if (ab && pairGap(items[c.i].key, ab[0], items[c.j].key, ab[1], c.m, wide)?.separated) {
+        st.meshed = (st.meshed ?? 0) + 1;
+        settle(c, { v: 0 });
+      }
+    }
+    for (const c of queue) {
+      if (c.hit) continue;
+      if (spent() && done > 0) break; // aspoň jedna dvojice na volání – „pokračovat“ se vždy posune
+      if (settled(c)) continue;
+      const ab = await bodies(c);
+      if (!ab) continue;
+      let hit = pairVolume(ab[0], ab[1], c.m, tolerance);
+      if (pairVolumeHook) hit = pairVolumeHook(hit);
+      st.exact++;
+      // vlna 25 (A12): prázdný přesný průnik u překrytých obálek ověřit sítěmi (jádro průnik ploch volného tvaru někdy mine)
+      if (!(hit.v > tolerance) && !Number.isNaN(hit.v)) {
+        const x = missedOverlap(items[c.i].key, ab[0], items[c.j].key, ab[1], c.m, tolerance);
+        if (x) {
+          hit = x;
+          st.missed = (st.missed ?? 0) + 1;
+        }
+      }
+      settle(c, hit);
+    }
+    const open = (c: Cand, why: OpenPair["why"]) => {
+      const l = (st.open ??= []);
+      if (l.length < OPEN_MAX) l.push({ aPath: items[c.i].path, bPath: items[c.j].path, why });
+    };
+    for (const c of cands) {
+      if (!c.hit) {
+        st.openCount = (st.openCount ?? 0) + 1;
+        open(c, "time");
+        continue;
+      }
+      const hit = c.hit;
+      const v = hit.v;
+      if (Number.isNaN(v)) {
+        st.undetermined++;
+        open(c, "kernel");
+      } else if (v > tolerance) {
+        // zařazení dvojice závisí i na názvu (vodicí sloupek, kolík… není šroub)
+        if (persist) (st.keys ??= []).push(longKey(c) + ([c.i, c.j].some((k) => items[k].source.kind === "part" && notScrewDoc((items[k].source as { doc: CadDoc }).doc)) ? "n" : ""));
+        out.push({
+          a: items[c.i].path[0],
+          b: items[c.j].path[0],
+          volume: v,
+          aPath: items[c.i].path,
+          bPath: items[c.j].path,
+          // místo průniku ve světě (průnik je v souřadnicích listu A): těžiště, obálka, tloušťka
+          ...(hit.c ? { at: toWorldPt(items[c.i].m, hit.c) } : {}),
+          ...(hit.b ? { box: worldBox(hit.b, items[c.i].m) } : {}),
+          ...(hit.d !== undefined ? { depth: hit.d } : {}),
+          ...(hit.mesh ? { mesh: true as const } : {}),
+        });
+      }
+    }
   } finally {
     for (const b of held.values()) b.delete();
   }
@@ -591,6 +891,7 @@ export const interferenceStats = (): InterferenceStats => ({ ...lastStats });
 export function clearInterferenceCache(): void {
   pairCache.clear();
   boxCache.clear();
+  seeds.clear();
 }
 
 export function cachedBody(key: string): Shape | null {
@@ -601,8 +902,16 @@ export function cachedBody(key: string): Shape | null {
  * Zapomene díly v mezipaměti (nová instance jádra ve stejném vlákně – `kernel-ops.ts` `resetKernel`). Tělesa se nemažou:
  * patří staré, možná spadlé instanci OCCT.
  */
-export function clearPartCache(): void {
+export function clearPartCache(keepKnown = false): void {
   cache.clear();
+  building.clear();
+  if (!keepKnown) known.clear();
+  cacheBytes = 0;
+  budget = PART_BUDGET;
+  heapAtFlush = 0;
+  opStart = Infinity;
+  builds = 0;
+  evicted = 0;
 }
 
 // ---------------- geometrie ploch pro vazby ----------------
@@ -708,7 +1017,8 @@ export function mateEdgeInfoOf(body: Shape, index: number): MateFaceInfo | null 
       const out: MateFaceInfo = { kind: "circle", origin: P3(ax.Location()), normal: P3(ax.Direction()), radius: c.Radius(), pts, length };
       (ad as unknown as { delete(): void }).delete();
       return out;
-    } catch {
+    } catch (bug0) {
+      noteBug(bug0, "asm-kernel.mateEdgeInfoOf");
       /* jako obecná křivka */
     }
   }

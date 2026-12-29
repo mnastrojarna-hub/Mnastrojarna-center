@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 // E2E zadávacích polí (vysunutí: ukončení / 2 směry / tenká stěna; díra: více poloh, k ploše, k tělesu, výběr odkazu klikem)
 // a otisků výběru hran (zaoblení hrany vybrané ze seznamu přežije přečíslování hran po vložení díry před zaoblení).
 // Spuštění: E2E_BASE=http://localhost:3100 node e2e/cad-refs.e2e.cjs <složka>
@@ -15,10 +15,10 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   await page.waitForFunction(() => document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
   for (let i = 0; i < 20; i++) { const st = page.locator('div.fixed.z-\\[65\\]'); if (await st.isVisible().catch(() => false)) { await st.getByText('Pokračovat v práci').first().click(); break; } await page.waitForTimeout(500); }
   await page.waitForTimeout(800);
-  const run = (text) => page.evaluate((t) => window.mncad.run(t), text);
-  const getDoc = () => page.evaluate(() => window.mncad.getDocument());
-  const idle = async () => { await page.waitForTimeout(300); await page.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }); await page.waitForTimeout(300); };
-  const vol = async () => { const m = (await page.evaluate(() => window.mncad.status())).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
+  const run = (text) => page.evaluate((t) => window.mcad.run(t), text);
+  const getDoc = () => page.evaluate(() => window.mcad.getDocument());
+  const idle = async () => { await page.waitForTimeout(300); await page.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }); await page.waitForTimeout(300); };
+  const vol = async () => { const m = (await page.evaluate(() => window.mcad.status())).match(/objem ([\d\s  ,]+) cm³/); return m ? parseFloat(m[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN; };
   const okBtn = async () => { await page.locator('button[title="OK (Enter)"]').first().click(); await idle(); };
 
   // ── nový díl, skica obdélník na XY, dokončit → automatické vysunutí (formulář) ──
@@ -104,7 +104,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   await list.locator('[data-entity-row="4"] input[type="checkbox"]').check(); await page.waitForTimeout(300);
   await page.getByRole('button', { name: 'Hotovo', exact: true }).click(); await page.waitForTimeout(400);
   // otisk se doplní sám (jádro ve workeru) – hrana 4 = svislá hrana x 80, y 0, délka 30
-  const sigOk = await page.waitForFunction(() => { const f = window.mncad.getDocument().features.find((x) => x.type === 'fillet'); return !!(f && f.edgeSigs && f.edgeSigs['4']); }, null, { timeout: 30000 }).then(() => true, () => false);
+  const sigOk = await page.waitForFunction(() => { const f = window.mcad.getDocument().features.find((x) => x.type === 'fillet'); return !!(f && f.edgeSigs && f.edgeSigs['4']); }, null, { timeout: 30000 }).then(() => true, () => false);
   let fl = (await getDoc()).features.find((x) => x.type === 'fillet');
   const s4 = fl && fl.edgeSigs && fl.edgeSigs['4'];
   ok(sigOk && s4 && Math.abs(s4.s - 30) < 1e-6 && Math.abs(s4.c[0] - 80) < 1e-6 && Math.abs(s4.c[1]) < 1e-6, 'výběr ze seznamu dostal otisk hrany (' + JSON.stringify(s4) + ')');
@@ -124,30 +124,30 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   const wrong = (80 * 50 * 30 - Math.PI * 25 * 30 - vFil(5, 80)) / 1000;
   v = await vol();
   ok(Math.abs(v - expected) < 0.006, `zaoblení zůstalo na stejné hraně (otisk): ${v} cm³, čeká se ${expected.toFixed(2)} (jiná hrana by dala ${wrong.toFixed(2)})`);
-  const st = await page.evaluate(() => window.mncad.status());
+  const st = await page.evaluate(() => window.mcad.status());
   ok(!/⚠|✗/.test(st.split('\n').filter((l) => /Zaoblení/.test(l)).join(' ')), 'zaoblení bez varování a chyby ve stavu');
   await page.screenshot({ path: O + '/ui-otisk-zaobleni.png' });
   // úprava zaoblení: indexy se přepíšou na znovunalezenou hranu (zvýraznění v modelu sedí) – hrana 4 → 5
   const fname = d.features[2].name;
   await page.locator('aside').first().getByText(fname, { exact: true }).click(); await page.waitForTimeout(600);
-  const healed = await page.waitForFunction(() => { const f = window.mncad.getDocument().features.find((x) => x.type === 'fillet'); return f && JSON.stringify(f.edges) === '[5]' && f.edgeSigs && f.edgeSigs['5'] && !f.edgeSigs['4']; }, null, { timeout: 30000 }).then(() => true, () => false);
+  const healed = await page.waitForFunction(() => { const f = window.mcad.getDocument().features.find((x) => x.type === 'fillet'); return f && JSON.stringify(f.edges) === '[5]' && f.edgeSigs && f.edgeSigs['5'] && !f.edgeSigs['4']; }, null, { timeout: 30000 }).then(() => true, () => false);
   fl = (await getDoc()).features.find((x) => x.type === 'fillet');
   ok(healed, 'otevřené zaoblení: index hrany přepsán na znovunalezenou hranu (' + JSON.stringify(fl.edges) + ', ' + Object.keys(fl.edgeSigs || {}).join(',') + ')');
   // klik v modelu (popisek hrany) přidá hranu a dostane otisk
-  await page.evaluate(() => window.mncad.hints(true)); await page.waitForTimeout(800);
-  const eh = await page.evaluate(() => window.mncad.hints().find((h) => h.kind === 'edge' && h.index !== 5));
+  await page.evaluate(() => window.mcad.hints(true)); await page.waitForTimeout(800);
+  const eh = await page.evaluate(() => window.mcad.hints().find((h) => h.kind === 'edge' && h.index !== 5));
   if (eh) {
-    await page.evaluate((id) => window.mncad.clickHint(id), eh.id); await page.waitForTimeout(400);
+    await page.evaluate((id) => window.mcad.clickHint(id), eh.id); await page.waitForTimeout(400);
     // nově přidaná hrana (klik trefí hranu pod popiskem) musí dostat otisk
-    const added = await page.waitForFunction(() => { const f = window.mncad.getDocument().features.find((x) => x.type === 'fillet'); const n = f && f.edges.find((i) => i !== 5); return n !== undefined && f.edgeSigs && f.edgeSigs[String(n)] ? { n } : false; }, null, { timeout: 30000 }).then(async (h) => (await h.jsonValue()).n, () => false);
+    const added = await page.waitForFunction(() => { const f = window.mcad.getDocument().features.find((x) => x.type === 'fillet'); const n = f && f.edges.find((i) => i !== 5); return n !== undefined && f.edgeSigs && f.edgeSigs[String(n)] ? { n } : false; }, null, { timeout: 30000 }).then(async (h) => (await h.jsonValue()).n, () => false);
     ok(added !== false, `klik v modelu na hranu (popisek ${eh.id}): přidána hrana ${added === false ? '?' : added + 1} s otiskem`);
     if (added !== false) {
-      await page.evaluate((id) => window.mncad.clickHint(id), eh.id); await page.waitForTimeout(400); // znovu = odebrat
-      const removed = await page.waitForFunction((i) => { const f = window.mncad.getDocument().features.find((x) => x.type === 'fillet'); return f && JSON.stringify(f.edges) === '[5]' && !(f.edgeSigs && f.edgeSigs[String(i)]); }, added, { timeout: 30000 }).then(() => true, () => false);
+      await page.evaluate((id) => window.mcad.clickHint(id), eh.id); await page.waitForTimeout(400); // znovu = odebrat
+      const removed = await page.waitForFunction((i) => { const f = window.mcad.getDocument().features.find((x) => x.type === 'fillet'); return f && JSON.stringify(f.edges) === '[5]' && !(f.edgeSigs && f.edgeSigs[String(i)]); }, added, { timeout: 30000 }).then(() => true, () => false);
       ok(removed, 'druhý klik hranu odebere a otisk odebrané hrany zmizí');
     }
   } else ok(false, 'popisky hran v režimu výběru hran nejsou k dispozici');
-  await page.evaluate(() => window.mncad.hints(false));
+  await page.evaluate(() => window.mcad.hints(false));
   await okBtn();
   v = await vol();
   ok(Math.abs(v - expected) < 0.006, `po úpravě zaoblení stále stejný objem: ${v} cm³`);
@@ -156,7 +156,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   const legacy = JSON.parse(JSON.stringify(d));
   legacy.name = 'Bez otisků';
   for (const f of legacy.features) if (f.type === 'fillet') { delete f.edgeSigs; f.edges = [4]; }
-  await page.evaluate((x) => window.mncad.setDocument(x), legacy); await idle();
+  await page.evaluate((x) => window.mcad.setDocument(x), legacy); await idle();
   v = await vol();
   ok(Math.abs(v - wrong) < 0.006, `bez otisku (starý dokument) zasáhne index 4 jinou hranu: ${v} cm³ (≠ ${expected.toFixed(2)})`);
 

@@ -237,9 +237,9 @@ describe("bookParamsToFilters", () => {
 
 describe("výroba a platba", () => {
   it("čte operaci, místo a platbu z URL, neplatné zahodí", () => {
-    const p = parseBookParams({ step: "tepelne_zpracovani", location: "  TepKal s.r.o. ", payment: "po_splatnosti" });
+    const p = parseBookParams({ step: "tepelne_zpracovani", location: "  TepVzor s.r.o. ", payment: "po_splatnosti" });
     expect(p.step).toBe("tepelne_zpracovani");
-    expect(p.location).toBe("TepKal s.r.o.");
+    expect(p.location).toBe("TepVzor s.r.o.");
     expect(p.payment).toBe("po_splatnosti");
     expect(parseBookParams({ step: "hotovo" }).step).toBe("hotovo");
     const bad = parseBookParams({ step: "drop", payment: "zitra", location: "x".repeat(400) });

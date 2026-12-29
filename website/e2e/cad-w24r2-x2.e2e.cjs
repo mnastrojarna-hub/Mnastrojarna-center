@@ -25,12 +25,12 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
   await start(p);
   await p.keyboard.press('Escape');
-  await p.evaluate(() => window.mncad.run('2d nový W24R2'));
+  await p.evaluate(() => window.mcad.run('2d nový W24R2'));
   await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
   await p.waitForTimeout(800);
 
-  const draft = (s) => p.evaluate((s) => window.mncad.draft(s), s);
-  const ents = () => p.evaluate(() => window.mncad.getDocument().draft.entities);
+  const draft = (s) => p.evaluate((s) => window.mcad.draft(s), s);
+  const ents = () => p.evaluate(() => window.mcad.getDocument().draft.entities);
   const prompt = async () => (await p.textContent('[data-draft-prompt]').catch(() => '')) || '';
   const logText = async () => (await p.textContent('[data-draft-log]').catch(() => '')) || '';
   const cmd = async (t) => { await p.fill('[data-draft-input]', t); await p.press('[data-draft-input]', 'Enter'); await p.waitForTimeout(250); };
@@ -73,6 +73,8 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await reset();
 
   // ─── U78: Esc zavře kontextovou nabídku, výběr zůstane ───
+  // panel vlastností se od vlny 27 otevírá tlačítkem v rohu výkresu
+  if (!(await p.locator('[data-props-panel]').count())) { await p.click('[data-draft-props]'); await p.waitForTimeout(300); }
   await draft('kružnice 0,0 10; zoom okno -30,-30 30,30');
   await p.waitForTimeout(300);
   await clickW(10, 0);
@@ -167,7 +169,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await p.waitForTimeout(300);
   await p.locator('[data-draft-panel-tabs]').getByText('Styly poznámek').click().catch(async () => { await cmd('kótovací-styl'); });
   await p.waitForSelector('[data-annot-styles]', { timeout: 5000 });
-  const cur = (await p.evaluate(() => window.mncad.getDocument().draft.vars.dimstyle)) || '';
+  const cur = (await p.evaluate(() => window.mcad.getDocument().draft.vars.dimstyle)) || '';
   const used = (await ents()).find((e) => e.type === 'dimension')?.style || 'ISO-25';
   ok(cur === 'QA_NOVY', `U65: aktuální styl QA_NOVY (${cur}), kóta používá ${used}`);
   await p.click(`[data-dimstyle="${used}"]`); await p.waitForTimeout(150);

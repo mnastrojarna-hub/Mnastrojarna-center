@@ -1,18 +1,18 @@
 {
   "docKind": "objednavka",
   "issuer": "zakaznik",
-  "documentNumber": "8000060999/GPO84999",
+  "documentNumber": "8099990999/VZO90999",
   "documentDate": "2026-10-20",
   "customer": {
-    "name": "STROJMETAL, a. s.",
-    "ico": "45274649",
-    "dic": "CZ45274649",
+    "name": "FIKTOMETAL, a. s.",
+    "ico": "99100649",
+    "dic": "CZ99100649",
     "street": "Průmyslová 124",
     "city": "Kladno",
     "zip": "272 01",
     "country": "CZ",
-    "email": "dvorak@strojmetal.cz",
-    "phone": "+420 603 111 222",
+    "email": "dvorak@fiktometal.test",
+    "phone": "+420 609 111 222",
     "contactPerson": "Ing. Jan Dvořák"
   },
   "supplier": {
@@ -27,7 +27,7 @@
     "phone": "",
     "contactPerson": ""
   },
-  "customerOrderNumber": "8000060999/GPO84999",
+  "customerOrderNumber": "8099990999/VZO90999",
   "customerInquiryNumber": "",
   "ourQuoteNumber": "",
   "ourJobNumber": "",
@@ -37,7 +37,7 @@
   "promisedDeliveryDate": "",
   "items": [
     {
-      "drawingNumber": "F00N603W99",
+      "drawingNumber": "X00N900W99",
       "revision": "-",
       "name": "Těleso ventilu",
       "description": "",
@@ -53,7 +53,7 @@
   "paymentTerms": "",
   "deliveryTerms": "",
   "note": "",
-  "summary": "Objednávka 8000060999/GPO84999 na těleso ventilu F00N603W99, 120 ks (termín = datum objednávky).",
+  "summary": "Objednávka 8099990999/VZO90999 na těleso ventilu X00N900W99, 120 ks (termín = datum objednávky).",
   "confidence": 0.93,
   "needsClarification": []
 }
