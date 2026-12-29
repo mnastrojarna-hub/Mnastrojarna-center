@@ -7,6 +7,7 @@ import * as r from "replicad";
 import { fastBounds } from "../fastbox";
 import type { Cam } from "../drawing";
 import type { Vec2, Vec3 } from "../types";
+import { edgeSteps } from "./edge-points";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type OC = any;
@@ -158,14 +159,15 @@ export function outlineMissing(shape: r.Shape3D, cam: Cam, kernel: () => r.Edge[
   const cells = new Set<string>();
   const mark = (e: r.Edge) => {
     const n = Math.max(2, Math.min(4000, Math.ceil(e.length / (0.8 * S))));
-    for (let i = 0; i <= n; i++) {
-      const q = e.pointAt(i / n);
-      const p = flat([q.x, q.y, q.z]);
+    for (const q of edgeSteps(e, n)) {
+      const p = flat(q);
       cells.add(`${Math.round(p[0] / S)},${Math.round(p[1] / S)}`);
     }
   };
-  kernel().forEach(mark);
-  shape.edges.forEach(mark);
+  for (const e of [...kernel(), ...shape.edges]) {
+    mark(e);
+    e.delete();
+  }
   let gone = 0;
   for (const l of own)
     for (let i = 1; i < l.length; i++) {

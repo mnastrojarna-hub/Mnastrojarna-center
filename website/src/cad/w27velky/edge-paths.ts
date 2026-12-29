@@ -3,6 +3,7 @@
  * seznamu hran skončí chybou „Unexpected numItems value: 0“ – viditelné hrany se proto převedou na cesty SVG přímo.
  */
 import * as r from "replicad";
+import { edgeSteps } from "../w28motor/edge-points";
 
 type P = [number, number];
 const f = (q: P) => `${q[0].toFixed(6)} ${q[1].toFixed(6)}`;
@@ -20,7 +21,7 @@ function pathsOf(edges: r.Edge[]): string[] {
     const kind = String(e.geomType);
     const n = kind === "LINE" ? 1 : kind === "CIRCLE" ? 4 : 48;
     // y listu míří dolů
-    const p = Array.from({ length: n + 1 }, (_, i) => ((q): P => [q.x, -q.y])(e.pointAt(i / n)));
+    const p = edgeSteps(e, n).map((q): P => [q[0], -q[1]]);
     const [a, b, c] = p;
     const k = kind === "CIRCLE" ? (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) : 0;
     if (Math.abs(k) < 1e-12) {

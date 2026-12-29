@@ -50,6 +50,7 @@ import { explodeShape, type ExplodedShape } from "./w27vykres/explode-shape";
 import { uniqueLines } from "./w27vykres/explode";
 import { balancedShift } from "./w27vykres/balance";
 import { shapeBox, occsOf, perTurn, type Occ } from "./w27velky/parts";
+import { edgePoints, edgeSteps } from "./w28motor/edge-points";
 import { drawStep } from "./w27velky/progress";
 import { short, taped, tapeReplay } from "./w27ukazky/tape";
 import { bigView, type Geo, type PartView } from "./w27velky/view";
@@ -1588,9 +1589,7 @@ const k3 = (v: number, d: number) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFi
 
 function circleOf(e: r.Edge): Omit<Circle, "cyl"> | null {
   if (e.geomType !== "CIRCLE" || !e.isClosed) return null;
-  const p0 = V(e.pointAt(0));
-  const p1 = V(e.pointAt(1 / 3));
-  const p2 = V(e.pointAt(2 / 3));
+  const [p0, p1, p2] = edgePoints(e, [0, 1 / 3, 2 / 3]);
   const c = circumcenter(p0, p1, p2);
   if (!c) return null;
   const a = unit(cross(sub(p1, p0), sub(p2, p0)));
@@ -2039,9 +2038,7 @@ function makeSectionRaw(shape: r.Shape3D, plane: PlaneName, offset: number, cam:
       const face: Vec3[][] = [];
       for (const e of f.edges) {
         const nseg = e.geomType === "LINE" ? 1 : 40;
-        const pts: Vec3[] = [];
-        for (let i = 0; i <= nseg; i++) pts.push(V(e.pointAt(i / nseg)));
-        face.push(pts);
+        face.push(edgeSteps(e, nseg));
       }
       if (springs.length && inSpringEnvelope(face.flat(), springs, tol * 10)) continue; // řez obalem pružiny: bez šraf
       if (face.length) {

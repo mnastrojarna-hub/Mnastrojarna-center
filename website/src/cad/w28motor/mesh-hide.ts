@@ -9,6 +9,7 @@ import { fastBounds } from "../fastbox";
 import type { Cam } from "../drawing";
 import type { Vec2, Vec3 } from "../types";
 import { arcsToPaths, polyPath } from "../w27velky/edge-paths";
+import { edgePoints, edgeReader } from "./edge-points";
 import { freeFaces, freeOutlines, isFree, outlineMissing, surfaceNormal, type FreeFace } from "./free-outline";
 
 const QUADRIC = /^(?:CYLINDRE|CYLINDER|CONE|SPHERE|TORUS)$/;
@@ -139,6 +140,15 @@ function fineMesh(shape: r.Shape3D): Fine {
 
 /** průmět tělesa: přesné hrany a obrysy, zakrytí podle sítě; cesty SVG jako u `splitPaths` */
 export function meshHide(shape: r.Shape3D, cam: Cam): HidePaths {
+  /** objekty jádra, které drží jen tento výpočet (MO28-55) */
+  const held: (() => void)[] = [];
+  try {
+    return hidePaths(shape, cam, (free) => held.push(free));
+  } finally {
+    held.forEach((free) => free());
+  }
+}
+function hidePaths(shape: r.Shape3D, cam: Cam, hold: (free: () => void) => unknown): HidePaths {
   const up: Vec3 = [cam.d[1] * cam.x[2] - cam.d[2] * cam.x[1], cam.d[2] * cam.x[0] - cam.d[0] * cam.x[2], cam.d[0] * cam.x[1] - cam.d[1] * cam.x[0]];
   const view = (x: number, y: number, z: number): P3 => [cam.x[0] * x + cam.x[1] * y + cam.x[2] * z, -(up[0] * x + up[1] * y + up[2] * z), cam.d[0] * x + cam.d[1] * y + cam.d[2] * z];
   const { size, tol, m, free } = fineMesh(shape);
@@ -157,7 +167,9 @@ export function meshHide(shape: r.Shape3D, cam: Cam): HidePaths {
   };
   const add = (e: r.Edge, smooth: boolean, faces: r.Face[] = []) => {
     const kind = String(e.geomType);
-    const at = (t: number) => ((q) => view(q.x, q.y, q.z))(e.pointAt(t));
+    const c = edgeReader(e);
+    hold(c.free);
+    const at = (t: number) => view(...c.at(t));
     if (kind === "LINE") {
       const [a, b] = [at(0), at(1)];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -169,7 +181,7 @@ export function meshHide(shape: r.Shape3D, cam: Cam): HidePaths {
   edges.forEach((e, i) => {
     if (of[i].faces.length === 1) {
       // šev plochy se nekreslí – leda když je zároveň jejím obrysem (jádro ho pak mezi obrysy nevrátí)
-      const edge = [0.13, 0.5, 0.87].every((t) => ((q) => ((n) => Math.abs(n.x * cam.d[0] + n.y * cam.d[1] + n.z * cam.d[2]) < 1e-5)(of[i].faces[0].normalAt([q.x, q.y, q.z])))(e.pointAt(t)));
+      const edge = edgePoints(e, [0.13, 0.5, 0.87]).every((q) => ((n) => Math.abs(n.x * cam.d[0] + n.y * cam.d[1] + n.z * cam.d[2]) < 1e-5)(of[i].faces[0].normalAt(q)));
       if (edge) add(e, false);
       return;
     }
@@ -182,7 +194,10 @@ export function meshHide(shape: r.Shape3D, cam: Cam): HidePaths {
   });
   // obrys volných ploch vlastním výpočtem, ostatních z jádra (MO28-49)
   const rest = free.length ? shape.faces.filter((f) => !isFree(f)) : [];
-  if (!free.length || rest.length) for (const e of outlines(free.length ? (r.makeCompound(rest as never) as unknown as r.Shape3D) : shape, cam)) add(e, false);
+  if (!free.length || rest.length) for (const e of outlines(free.length ? (r.makeCompound(rest as never) as unknown as r.Shape3D) : shape, cam)) {
+    add(e, false);
+    hold(() => e.delete());
+  }
   for (const l of freeOutlines(free, cam.d)) {
     const along = (p: P3[]) => (t: number) => ((k, x) => [0, 1, 2].map((j) => p[k][j] + (p[k + 1][j] - p[k][j]) * (x - k)) as P3)(Math.min(p.length - 2, Math.floor(t * (p.length - 1))), t * (p.length - 1));
     curves.push({ pt: along(l.map((q) => view(...q.p))), side: along(l.map((q) => view(...q.n))), n: l.length - 1, smooth: false, circle: false });
@@ -311,8 +326,12 @@ function outlines(shape: r.Shape3D, cam: Cam): r.Edge[] {
     algo.Add(shape.wrapped, 0);
     algo.Projector(proj);
     algo.Update();
-    const c = (new oc.HLRBRep_HLRToShape(algo) as { OutLineVCompound3d(): { IsNull(): boolean } }).OutLineVCompound3d();
-    const l = c.IsNull() ? [] : ((r.cast(c as never) as unknown as { edges: r.Edge[] }).edges ?? []);
+    const to = new oc.HLRBRep_HLRToShape(algo) as { OutLineVCompound3d(): { IsNull(): boolean; delete(): void }; delete(): void };
+    const c = to.OutLineVCompound3d();
+    to.delete();
+    const whole = c.IsNull() ? null : (r.cast(c as never) as unknown as { edges: r.Edge[]; delete(): void });
+    const l = whole?.edges ?? [];
+    whole?.delete();
     for (const e of l) oc.BRepLib.BuildCurves3d(e.wrapped);
     return l;
   } finally {
