@@ -18599,6 +18599,7 @@ export const EN: Record<string, string> = {
  "výkres nemá žádné bloky": "the drawing has no blocks",
  "Výkres nemá žádné bloky – vyberte objekty a stiskněte Nový (BLOK).": "The drawing has no blocks – select objects and press New (BLOCK).",
  "Výkres nemá žádný list.": "The drawing has no sheet.",
+ "výkres nese starší tolerance než model: výkres aktualizovat tolerance (list se sám nepřepíše)": "the drawing carries older tolerances than the model: drawing update tolerances (the sheet is never rewritten on its own)",
  "Výkres nese starší tolerance než model.": "The drawing carries older tolerances than the model.",
  "výkres nevydán: {0}": "drawing not released: {0}",
  "výkres obláček pohled přední x1 y1 x2 y2 [revize B] · výkres obláček x1 y1 x2 y2 (mm listu) · výkres obláček na a3": "drawing cloud view front x1 y1 x2 y2 [revision B] · drawing cloud x1 y1 x2 y2 (sheet mm) · drawing cloud on a3",

@@ -172,3 +172,5 @@ Výkres nese starší tolerance než model.	Die Zeichnung trägt ältere Toleran
 Zatím neplatí. Platit začnou, až je potvrdíte.	Noch nicht gültig. Sie gelten, sobald Sie sie bestätigen.
 žádná plocha nemá údaj – tolerance plocha F7 H7 · barvy navrhnout	keine Fläche hat eine Angabe – toleranz fläche F7 H7 · farben vorschlagen
 žádný návrh k potvrzení – barvy navrhnout	kein Vorschlag zum Bestätigen – farben vorschlagen
+#!dynamic
+výkres nese starší tolerance než model: výkres aktualizovat tolerance (list se sám nepřepíše)	die Zeichnung trägt ältere Toleranzen als das Modell: zeichnung aktualisieren toleranzen (das Blatt wird nie von selbst überschrieben)

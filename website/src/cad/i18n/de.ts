@@ -18599,6 +18599,7 @@ export const DE: Record<string, string> = {
  "výkres nemá žádné bloky": "die Zeichnung hat keine Blöcke",
  "Výkres nemá žádné bloky – vyberte objekty a stiskněte Nový (BLOK).": "Die Zeichnung hat keine Blöcke – Objekte wählen und Neu drücken (BLOCK).",
  "Výkres nemá žádný list.": "Die Zeichnung hat kein Blatt.",
+ "výkres nese starší tolerance než model: výkres aktualizovat tolerance (list se sám nepřepíše)": "die Zeichnung trägt ältere Toleranzen als das Modell: zeichnung aktualisieren toleranzen (das Blatt wird nie von selbst überschrieben)",
  "Výkres nese starší tolerance než model.": "Die Zeichnung trägt ältere Toleranzen als das Modell.",
  "výkres nevydán: {0}": "Zeichnung nicht freigegeben: {0}",
  "výkres obláček pohled přední x1 y1 x2 y2 [revize B] · výkres obláček x1 y1 x2 y2 (mm listu) · výkres obláček na a3": "zeichnung revisionswolke ansicht vorne x1 y1 x2 y2 [revision B] · zeichnung revisionswolke x1 y1 x2 y2 (Blatt-mm) · zeichnung revisionswolke auf a3",

@@ -180,6 +180,7 @@ export function parseMbdLine(line: string): MbdCmd | null {
   const [h, h2] = [fold(m[1]), fold(m[2] ?? "")];
   if (h === "farbtabelle") return parseTable(toks(line).slice(1));
   if ((h === "barevna" && h2 === "tabulka") || (/^colou?r$/.test(h) && h2 === "table")) return parseTable(toks(line).slice(2));
+  if (h === "barevna" && !h2) throw new Error(tableUsage());
   if (COLORS_H.has(h)) {
     const l = toks(line).slice(1);
     if (!l.length || (l.length === 1 && LIST.has(h2))) return { kind: "mbd", op: "legend" };
@@ -193,6 +194,7 @@ export function parseMbdLine(line: string): MbdCmd | null {
     }
     throw new Error(tr("barvy: „{0}“ neznám – {1}", l.map((t) => t.s).join(" "), colorsUsage()));
   }
+  if (TOL_H.has(h) && !h2) throw new Error(tr("tolerance plocha: nejdřív plocha (F7), prvek (\"Díra 1\") nebo strana (horní) – {0}", mbdUsage()));
   if (!TOL_H.has(h) || !FACE_H.has(h2)) return null;
   const l = toks(line.replace(/(\bF\d+|["“”])\s*,\s*(?=F\d|["„])/gi, "$1 ")).slice(2);
   if (!l.length || (l.length === 1 && !l[0].q && LIST.has(fold(l[0].s)))) return { kind: "mbd", op: "list" };
@@ -212,7 +214,7 @@ export function parseMbdLine(line: string): MbdCmd | null {
 /** řádky AGENT_COMMANDS (agent.ts) */
 export const MBD_COMMANDS = [
   {
-    cmd: "tolerance plocha F7, F9|\"Díra 1\"|horní H7 | ±0,02 | Ra 0,8 | rovinnost 0,02 A | M8-6H | dosedací · tolerance plocha [seznam] · tolerance plocha zrušit F7|vše",
+    cmd: "tolerance plocha F7 F9|\"Díra 1\"|horní H7 | ±0,02 | Ra 0,8 | rovinnost 0,02 A | M8-6H | dosedací · tolerance plocha [seznam] · tolerance plocha zrušit F7|vše",
     en: "tolerance face F7 H7 / tolerance face F2 Ra 0.8 flatness 0.02 A / tolerance face \"Hole 1\" M8-6H / tolerance face F1 seat / tolerance face list / tolerance face clear F7",
     de: "toleranz fläche F7 H7 / toleranz fläche F2 Ra 0,8 ebenheit 0,02 A / toleranz fläche \"Bohrung 1\" M8-6H / toleranz fläche F1 auflage / toleranz fläche liste / toleranz fläche entfernen F7",
   },

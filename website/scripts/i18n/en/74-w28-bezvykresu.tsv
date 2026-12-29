@@ -172,3 +172,5 @@ Výkres nese starší tolerance než model.	The drawing carries older tolerances
 Zatím neplatí. Platit začnou, až je potvrdíte.	Not valid yet. They apply once you confirm them.
 žádná plocha nemá údaj – tolerance plocha F7 H7 · barvy navrhnout	no face has data – tolerance face F7 H7 · colors propose
 žádný návrh k potvrzení – barvy navrhnout	no suggestion to confirm – colors propose
+#!dynamic
+výkres nese starší tolerance než model: výkres aktualizovat tolerance (list se sám nepřepíše)	the drawing carries older tolerances than the model: drawing update tolerances (the sheet is never rewritten on its own)
