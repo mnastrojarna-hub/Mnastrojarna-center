@@ -71,15 +71,19 @@ describe.skipIf(!hasPhp)("aktualizace webu z vydání", () => {
     // web nahraný ručně: stará verze, data sdílených odkazů a cizí soubor
     put(web, { "index.html": "stará", "cad/share/data/x.bin": "sdíleno", "rucne.pdf": "cizí", "nasazeni/index.php": "" });
     copyFileSync(join(SITE, "public/nasazeni/index.php"), join(web, "nasazeni/index.php"));
-    const port = 20000 + Math.floor(Math.random() * 30000);
-    url = `http://127.0.0.1:${port}`;
-    php = spawn("php", ["-S", `127.0.0.1:${port}`, "-t", web], { stdio: "ignore", env: { ...process.env, MN_DEPLOY_SOURCE: `http://127.0.0.1:${(src.address() as AddressInfo).port}` } });
-    for (let i = 0; i < 100; i++) {
-      if (await fetch(`${url}/nasazeni/?stav`).then(() => true, () => false)) return;
-      await new Promise((r) => setTimeout(r, 50));
+    // náhodný port může být obsazený – PHP se pak hned ukončí a zkusí se jiný
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const port = 20000 + Math.floor(Math.random() * 12000);
+      url = `http://127.0.0.1:${port}`;
+      const p = (php = spawn("php", ["-S", `127.0.0.1:${port}`, "-t", web], { stdio: "ignore", env: { ...process.env, MN_DEPLOY_SOURCE: `http://127.0.0.1:${(src.address() as AddressInfo).port}` } }));
+      for (let i = 0; i < 100 && p.exitCode === null; i++) {
+        await new Promise((r) => setTimeout(r, 50));
+        if (await fetch(`${url}/nasazeni/?stav`).then(() => p.exitCode === null, () => false)) return;
+      }
+      p.kill();
     }
     throw new Error("PHP nenaběhlo");
-  });
+  }, 60_000);
   afterAll(() => {
     php?.kill();
     src?.close();
