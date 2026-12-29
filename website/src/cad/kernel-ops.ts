@@ -8,7 +8,7 @@ import { assemblyGLB } from "./w28motor/glb-asm";
 import { preciseVolume } from "./w28motor/volume";
 import { markFreeArcs } from "./drawing-free-arcs";
 import { markCurveArcs } from "./w25replay/curve-arcs";
-import { setLang, tr } from "./i18n";
+import { loadLang, setLang, tr } from "./i18n";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, faceInfo, type BuildProgress } from "./build";
@@ -56,6 +56,7 @@ import { RENEW_OPS, renewal } from "./w27hlaseni31/kernel-renew";
 import { asmPartJob, exportStats, stepStats } from "./export-verify";
 import { validityOfDoc } from "./validity-kernel";
 import { dfmOfDoc } from "./w26vyroba/dfm-kernel";
+import { strengthOfDoc } from "./w28pevnost/job";
 import { kernelLayout } from "./ext/sheetmetal-flat-kernel";
 import { unrollOfDoc } from "./w27rozvin/face-kernel";
 import { withExactProgress } from "./w26pohyb/exact-progress";
@@ -81,14 +82,31 @@ export function configureKernel(o: KernelInit): void {
   initOpts = { ...o };
 }
 
+/**
+ * Web posílá jádro zabalené (VE28-11, scripts/zabal-wasm.mjs). Kdyby ho cestou něco poškodilo (proxy, změna hostingu), druhý pokus
+ * si vyžádá celý originál (`?cele`, pravidlo v gen-htaccess.mjs). Jen worker v prohlížeči, CLI čte jádro z disku.
+ */
+function wholeWasm(): (() => void) | null {
+  const g = globalThis as { importScripts?: unknown; fetch: typeof fetch };
+  if (typeof g.importScripts !== "function") return null;
+  return () => {
+    const plain = g.fetch.bind(globalThis);
+    g.fetch = (u, i) => plain(typeof u === "string" && /\.wasm$/.test(u) ? `${u}?cele` : u, i);
+  };
+}
+
 function init() {
   if (!ready) {
     const { locateFile } = initOpts;
-    ready = (opencascade as unknown as (o: object) => Promise<unknown>)({
-      print: () => undefined,
-      printErr: () => undefined,
-      ...(locateFile ? { locateFile } : {}),
-    }).then((oc) => {
+    const load = () =>
+      (opencascade as unknown as (o: object) => Promise<unknown>)({
+        print: () => undefined,
+        printErr: () => undefined,
+        ...(locateFile ? { locateFile } : {}),
+      });
+    const askWhole = wholeWasm();
+    const loaded = askWhole ? load().catch(() => (askWhole(), load())) : load();
+    ready = loaded.then((oc) => {
       preciseVolume(oc);
       r.setOC(oc as never);
     });
@@ -205,6 +223,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, undefined);
         break;
       case "lang":
+        await loadLang(m.lang); // hlášky jádra: slovník stáhne worker jen pro svůj jazyk (VE28-11)
         setLang(m.lang);
         reply(post, m, undefined);
         break;
@@ -592,6 +611,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       case "dfm":
         reply(post, m, await dfmOfDoc(m.doc, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
+        break;
+      case "strength":
+        reply(post, m, await strengthOfDoc(m.doc, m.req, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
         break;
       case "drawing": {
         // průběh velké sestavy (vlna 27): díly → promítání → řez → pozice; `type` = krok, text skládá ukazatel (w27velky/progress.ts)

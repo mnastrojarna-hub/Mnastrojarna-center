@@ -118,19 +118,30 @@ export function alignFaces(placement: Placement, local: { origin: Vec3; normal: 
 
 // ---------------- identita zdroje (cache, kusovník) ----------------
 
-/** Rychlý hash obsahu zdroje – stejné díly sdílí síť (instancování) a sčítají se v kusovníku. */
-export function sourceKey(s: ComponentSource, depth = 0): string {
+/**
+ * Rychlý hash obsahu zdroje – stejné díly sdílí síť (instancování) a sčítají se v kusovníku.
+ * `seen` = otisky dílů z TÉHOŽ průchodu sestavou (VE28-13): 1 400 lopatek z jednoho dokumentu se otiskne jednou. Mapa nesmí
+ * průchod přežít – engine mění dokumenty na místě.
+ */
+export type KeyMemo = Map<CadDoc, string>;
+export function sourceKey(s: ComponentSource, depth = 0, seen?: KeyMemo): string {
+  if (seen && s.kind === "part") {
+    let k = seen.get(s.doc);
+    if (k === undefined) seen.set(s.doc, (k = sourceKey(s, depth)));
+    return k;
+  }
   // vlna 26 (A3): opakovaný díl ze souboru (30 000 výskytů šroubu) má stejný odkaz na data – otisk se počítá jen jednou
   const memo = s.kind === "file" && s.data.startsWith("mnblob:") ? `${s.format}|${s.data}` : null;
   const known = memo ? fileKeys.get(memo) : undefined;
   if (known) return known;
+  const own: KeyMemo = seen ?? new Map();
   const str =
     s.kind === "part"
       ? JSON.stringify({ f: s.doc.features, v: s.doc.variables, b: s.doc.bindings, c: s.doc.activeConfig, cf: s.doc.configs })
       : s.kind === "asm"
         ? depth > MAX_DEPTH
           ? "asm:cycle"
-          : "asm:" + JSON.stringify((s.doc.components ?? []).map((c) => [sourceKey(c.source, depth + 1), c.placement, c.hidden ? 1 : 0, ...(c.spring?.length != null ? [c.spring.length, c.spring.offset ?? 0] : [])]))
+          : "asm:" + JSON.stringify((s.doc.components ?? []).map((c) => [sourceKey(c.source, depth + 1, own), c.placement, c.hidden ? 1 : 0, ...(c.spring?.length != null ? [c.spring.length, c.spring.offset ?? 0] : [])]))
         : `${s.format}:${s.data.length}:${s.data.slice(0, 2048)}:${s.data.slice(-2048)}`;
   const [h1, h2] = hashPair(str);
   const key = h1.toString(36) + h2.toString(36) + str.length.toString(36);
@@ -244,6 +255,7 @@ export function sourceName(s: ComponentSource): string {
  */
 function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level: number): BomRow[] {
   const rows = new Map<string, BomRow>();
+  const seen: KeyMemo = new Map();
   for (const { c, n } of comps) {
     // číslo výkresu: z komponenty, jinak z vlastností vloženého dílu (props.number) – ať se do kusovníku dostane
     const number = c.number?.trim() || (c.source.kind === "part" ? c.source.doc.props?.number?.trim() : undefined) || undefined;
@@ -252,7 +264,7 @@ function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level
     // druh položky a údaje normálie / nákupu (bom-model.ts) – jiný druh nebo katalog = jiná položka
     const s = supplyOf(c);
     // kolo 18 (NS18-04): normálie s označením = jedna položka (každé `normálie M8x30` je nový dokument s jinými id prvků)
-    const key = `${s.kind === "standard" && number && c.source.kind === "part" ? `std:${number}` : sourceKey(c.source)}|${sourceName(c.source)}|${mat}|${number ?? ""}|${s.kind}|${s.catalog ?? ""}|${s.vendor ?? ""}`;
+    const key = `${s.kind === "standard" && number && c.source.kind === "part" ? `std:${number}` : sourceKey(c.source, 0, seen)}|${sourceName(c.source)}|${mat}|${number ?? ""}|${s.kind}|${s.catalog ?? ""}|${s.vendor ?? ""}`;
     const r = rows.get(key);
     if (r) {
       r.qty += n;
@@ -346,6 +358,7 @@ export type FlatComponent = {
 /** Rozloží sestavu na listové komponenty se světovým umístěním (rekurzivně přes podsestavy, max. 16 úrovní). */
 export function flattenAssembly(doc: CadDoc): FlatComponent[] {
   const out: FlatComponent[] = [];
+  const seen: KeyMemo = new Map();
   const walk = (d: CadDoc, parent: Placement | null, path: string[], hidden: boolean, depth: number) => {
     if (depth > MAX_DEPTH) return;
     for (const c0 of d.components ?? []) {
@@ -353,7 +366,7 @@ export function flattenAssembly(doc: CadDoc): FlatComponent[] {
       const pl = parent ? composePlacement(parent, c.placement) : c.placement;
       const h = hidden || !!c.hidden;
       if (c.source.kind === "asm") walk(c.source.doc, pl, [...path, c.id], h, depth + 1);
-      else out.push({ comp: c, path: [...path, c.id], placement: pl, matrix: placementMatrix(pl), key: sourceKey(c.source), hidden: h });
+      else out.push({ comp: c, path: [...path, c.id], placement: pl, matrix: placementMatrix(pl), key: sourceKey(c.source, 0, seen), hidden: h });
     }
   };
   walk(doc, null, [], false, 0);

@@ -1,7 +1,7 @@
 "use client";
 
 import "@/components/cad/w28jmeno/old-keys";
-import { getLang, setLang } from "@/cad/i18n";
+import { getLang, loadLang, setLang } from "@/cad/i18n";
 import { MCAD_VERSION } from "@/cad/w25gui18/app-version";
 import { issueNumber } from "@/cad/w26gui/num-lists"; // M26-04: číselná pole i vzorcem
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -185,6 +185,8 @@ export function CadIssueForm() {
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, []);
+
+  useEffect(() => void loadLang(locale), [locale]); // hlášky číselných polí v jazyce formuláře
 
   function chooseLanguage(lang: Locale) {
     const address = new URL(location.href);

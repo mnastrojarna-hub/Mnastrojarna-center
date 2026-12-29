@@ -27,7 +27,7 @@
  */
 import { modelId, type ModelId } from "./doc-outputs";
 import { dimLabel, type DimAnn, type PlacedView } from "./drawing";
-import { attachRef, settleDim, userDimAttach, type DimAttach } from "./drawing-dim-attach";
+import { attachRef, settleDim, userDimAttach, type DimAttach, staleAutoAttach } from "./drawing-dim-attach";
 import type { DrawingIssue } from "./drawing-issues";
 import { annViewName, dimValue } from "./drawing-marks";
 import { CodedError } from "./engine/codes";
@@ -171,7 +171,8 @@ export function recomputeGate(doc: CadDoc, s: DrawingDoc, sheetName: string, vie
   // kóta, jejíž rameno jen dosedlo na geometrii (tatáž hodnota), není zastaralá – na listu je pravda (úhel z `dokótovat`)
   p.moved = p.moved.filter((x) => dimLabel(x.ann, dimValue(views, settleDim(views, x.ann))) !== dimLabel(x.ann, x.was));
   if (p.moved.length) throw new CodedError("drawing.outdated", [sheetName, tr("export odmítnut – {0}", outdatedText(sheetName, sheetOutdated(doc, s), p.moved))], undefined, "error");
-  const orph = orphanText(p.orphans, o);
+  // vlna 28: zastaralý popis smazané díry s tolerancí je na listu stejně nepravdivý jako osiřelá kóta
+  const orph = [orphanText(p.orphans, o), staleAutoAttach(views, anns, o as Parameters<typeof staleAutoAttach>[2]).text].filter(Boolean).join("; ");
   if (orph) throw new CodedError("drawing.dim-detached", [sheetName, tr("export odmítnut – {0}", orph)], undefined, "error");
 }
 

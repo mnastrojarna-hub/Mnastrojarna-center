@@ -1,0 +1,44 @@
+/**
+ * Hotové tvary v souboru sestavy (vlna 28, VE28-08/12): uložená sestava se znovu otevře bez výpočtu, soubor nese opakovaný díl jednou,
+ * se sestavou jde hned pracovat, tvar z jiné verze programu se přepočítá a poškozený tvar otevření nezastaví. PC i mobil.
+ */
+const fs = require('fs'), path = require('path');
+const K = require('./lib/klik.cjs');
+const { S, ok } = K.suite('cad-w28-rychle-otevreni', process.argv[2]);
+const holes = Array.from({ length: 24 }, (_, i) => `díra 6 skrz v ${20 + (i % 8) * 25} ${20 + Math.floor(i / 8) * 30}`);
+const SCRIPT = ['nový díl Deska', 'kvádr 220 100 12', ...holes, 'nový díl Čep', 'válec 6 40', 'nová sestava Stojan', 'vložit "Deska" v 0 0 0', ...Array.from({ length: 40 }, (_, i) => `vložit "Čep" v ${(i % 10) * 25} ${200 + Math.floor(i / 10) * 25} 0`)].join('\n');
+const FILE = 'input[type="file"][accept*=".mcad"]';
+
+(async () => {
+  const b = await K.chromium.launch({ args: K.GL });
+  for (const kind of ['pc', 'tel']) {
+    const p = await K.openCad(b, kind);
+    await K.run(p, SCRIPT);
+    const n0 = (await K.doc(p)).components.length;
+    const s0 = (await K.status(p)).match(/hmotnost[^;|·\n]*/i)?.[0];
+    const r = await p.evaluate(() => window.mcad.exportFile('mcad'));
+    const raw = JSON.parse(Buffer.from(r.base64, 'base64').toString('utf8'));
+    await p.context().close();
+    ok(n0 === 41 && Object.keys(raw.sources ?? {}).length === 1, `${kind}: 40 stejných čepů je v souboru jednou`);
+    ok(Object.keys(raw.shapes?.parts ?? {}).length === 2, `${kind}: soubor nese hotový tvar obou dílů`);
+    const cases = { stejny: raw, 'jina-verze': { ...raw, shapes: { ...raw.shapes, app: 'stará' } }, poskozeny: { ...raw, shapes: { ...raw.shapes, parts: Object.fromEntries(Object.keys(raw.shapes.parts).map((k) => [k, 'AAAA'])) } } };
+    for (const [name, d] of Object.entries(cases)) {
+      const f = path.join(S, `${kind}-${name}.mcad`);
+      fs.writeFileSync(f, JSON.stringify(d));
+      const q = await K.openCad(b, kind);
+      const t0 = Date.now();
+      await q.locator(FILE).first().setInputFiles(f);
+      await q.waitForFunction(() => window.mcad.getDocument().components?.length === 41, null, { timeout: 60000 }).catch(async () => { await q.screenshot({ path: path.join(S, 'neotevreno.png') }); });
+      await K.idle(q);
+      const ms = Date.now() - t0;
+      ok(ms < (name === 'stejny' ? 4000 : 30000) * (Number(process.env.E2E_SLOW) || 1), `${kind} ${name}: otevřeno za ${ms} ms`);
+      ok((await K.status(q)).match(/hmotnost[^;|·\n]*/i)?.[0] === s0, `${kind} ${name}: stejná hmotnost (${s0})`);
+      const col = await K.run(q, 'kolize');
+      ok(/žádný průnik/.test(col) && /41 komponent/.test(col), `${kind} ${name}: přesný výpočet jde hned (${col.split('\n').find((l) => /koliz/i.test(l))?.slice(0, 90)})`);
+      await q.screenshot({ path: path.join(S, `${kind}-${name}.png`) });
+      ok(!q.errs.length, `${kind} ${name}: bez chyb stránky ${q.errs.join(' | ')}`);
+      await q.context().close();
+    }
+  }
+  await b.close();
+})();

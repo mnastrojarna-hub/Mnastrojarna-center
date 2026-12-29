@@ -90,6 +90,30 @@ export function splitFreeform(g: Pick<PartGeom, "others" | "cyls" | "tori">, doc
   return { setback, general, table };
 }
 
+/**
+ * MO28-49: osy, na kterých oba kraje dílu tvoří jen plochy volného tvaru (list lopatky přesahuje patu na obou stranách).
+ * Kraj takové plochy určuje 3D model a měřit se od něj nedá, proto je základnou nejširší dvojice rovin dílu na té ose
+ * (boky plošiny) a její střed. Bez dvou rovin osa ve výsledku není.
+ */
+export function freeAxes(g: Pick<PartGeom, "others" | "cyls" | "cones" | "tori" | "planes" | "bbox">, general?: readonly GOther[]): { k: 0 | 1 | 2; lo: number; hi: number }[] {
+  const free = general ?? (g.others ?? []).filter(isFreeform);
+  if (!free.length) return [];
+  const out: { k: 0 | 1 | 2; lo: number; hi: number }[] = [];
+  for (const k of [0, 1, 2] as const) {
+    const t = 1e-3 * Math.max(1, g.bbox[1][k] - g.bbox[0][k]);
+    const at = (b: GBox | undefined, e: 0 | 1) => !!b && (e ? b[1][k] >= g.bbox[1][k] - t : b[0][k] <= g.bbox[0][k] + t);
+    // rovinný bok kolmý na osu (i přímá hrana čela lopatky má obálku až ke kraji – ta základnou není)
+    const pl = g.planes.filter((p) => Math.abs(p.n[k]) > 1 - 1e-6).map((p) => p.c[k]);
+    const solid = (e: 0 | 1) => pl.some((c) => Math.abs(c - g.bbox[e][k]) <= t) || [...g.cyls, ...g.cones, ...g.tori, ...(g.others ?? []).filter((o) => !isFreeform(o))].some((x) => at(x.box, e));
+    // obálka volné plochy je jen z hran (vypouklina uprostřed přes ně přesahuje) → kraj je volný, když ho netvoří jiná plocha
+    if (solid(0) || solid(1)) continue;
+    const lo = Math.min(...pl);
+    const hi = Math.max(...pl);
+    if (pl.length >= 2 && hi - lo > t) out.push({ k, lo, hi });
+  }
+  return out;
+}
+
 /* ───────────────────────── texty listu ───────────────────────── */
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");

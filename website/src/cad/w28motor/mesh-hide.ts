@@ -9,6 +9,8 @@ import { fastBounds } from "../fastbox";
 import type { Cam } from "../drawing";
 import type { Vec2, Vec3 } from "../types";
 import { arcsToPaths, polyPath } from "../w27velky/edge-paths";
+import { edgePoints, edgeReader } from "./edge-points";
+import { freeFaces, freeOutlines, isFree, outlineMissing, surfaceNormal, type FreeFace } from "./free-outline";
 
 const QUADRIC = /^(?:CYLINDRE|CYLINDER|CONE|SPHERE|TORUS)$/;
 /** tvarovaná plocha (stěna profilového žebra); s kuželem nebo válcem dělá stejně drahé průniky */
@@ -32,6 +34,9 @@ function neighbours(shape: r.Shape3D): { edges: r.Edge[]; of: Side[] } {
 }
 
 const memo = new WeakMap<object, boolean>();
+/** pohled, ve kterém by jádro vynechalo kus obrysu volné plochy (MO28-49) */
+export const kernelMissesOutline = (shape: r.Shape3D, cam: Cam): boolean => outlineMissing(shape, cam, () => outlines(shape, cam));
+
 /** díl, u kterého by přesný výpočet zakrytí trval neúměrně dlouho */
 export function wantsMeshHide(shape: r.Shape3D): boolean {
   const hit = memo.get(shape);
@@ -110,10 +115,11 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number):
   };
 }
 
-type Curve = { pt: (t: number) => P3; n: number; smooth: boolean; /** v prostoru kružnice – oblouk i z krátkého úseku */ circle: boolean };
+type Curve = { pt: (t: number) => P3; n: number; smooth: boolean; /** hrana na válci viděném v jeho ose: střed a poloměr v pohledu */ rim?: Rim; /** v prostoru kružnice – oblouk i z krátkého úseku */ circle: boolean; /** obrys volné plochy (lomená čára po síti): normála plochy v pohledu */ side?: (t: number) => P3 };
+type Rim = { c: Vec2; r: number };
 export type HidePaths = { visible: string[]; hidden: string[]; tangent: string[] };
 
-type Fine = { size: number; tol: number; m: { vertices: number[]; triangles: number[] } };
+type Fine = { size: number; tol: number; m: { vertices: number[]; triangles: number[] }; free: FreeFace[] };
 const meshes = new WeakMap<object, Fine>();
 /** jemná síť pro zakrytí – jedna pro všechny pohledy tělesa */
 function fineMesh(shape: r.Shape3D): Fine {
@@ -125,76 +131,190 @@ function fineMesh(shape: r.Shape3D): Fine {
   // síť na kopii: jemná síť by jinak zůstala na tělese a změnila by STL i náhled
   const copy = r.deserializeShape(shape.serialize()) as r.Shape3D;
   const { vertices, triangles } = copy.mesh({ tolerance: tol, angularTolerance: 0.2 });
+  const free = freeFaces(copy);
   copy.delete();
-  const out = { size, tol, m: { vertices, triangles } };
+  const out = { size, tol, m: { vertices, triangles }, free };
   meshes.set(shape, out);
   return out;
 }
 
 /** průmět tělesa: přesné hrany a obrysy, zakrytí podle sítě; cesty SVG jako u `splitPaths` */
 export function meshHide(shape: r.Shape3D, cam: Cam): HidePaths {
+  /** objekty jádra, které drží jen tento výpočet (MO28-55) */
+  const held: (() => void)[] = [];
+  try {
+    return hidePaths(shape, cam, (free) => held.push(free));
+  } finally {
+    held.forEach((free) => free());
+  }
+}
+function hidePaths(shape: r.Shape3D, cam: Cam, hold: (free: () => void) => unknown): HidePaths {
   const up: Vec3 = [cam.d[1] * cam.x[2] - cam.d[2] * cam.x[1], cam.d[2] * cam.x[0] - cam.d[0] * cam.x[2], cam.d[0] * cam.x[1] - cam.d[1] * cam.x[0]];
   const view = (x: number, y: number, z: number): P3 => [cam.x[0] * x + cam.x[1] * y + cam.x[2] * z, -(up[0] * x + up[1] * y + up[2] * z), cam.d[0] * x + cam.d[1] * y + cam.d[2] * z];
-  const { size, tol, m } = fineMesh(shape);
+  const { size, tol, m, free } = fineMesh(shape);
   const v = new Float64Array(m.vertices.length);
   for (let i = 0; i < v.length; i += 3) v.set(view(m.vertices[i], m.vertices[i + 1], m.vertices[i + 2]), i);
   const masked = maskOf(v, m.triangles, tol);
 
   const curves: Curve[] = [];
-  const add = (e: r.Edge, smooth: boolean) => {
+  const rims = new Map<r.Face, Rim | null>();
+  const rimOf = (faces: r.Face[]): Rim | undefined => {
+    for (const f of faces) {
+      if (!rims.has(f)) rims.set(f, endOnCylinder(f, cam.d, view));
+      const hit = rims.get(f);
+      if (hit) return hit;
+    }
+  };
+  const add = (e: r.Edge, smooth: boolean, faces: r.Face[] = []) => {
     const kind = String(e.geomType);
-    const at = (t: number) => ((q) => view(q.x, q.y, q.z))(e.pointAt(t));
+    const c = edgeReader(e);
+    hold(c.free);
+    const at = (t: number) => view(...c.at(t));
     if (kind === "LINE") {
       const [a, b] = [at(0), at(1)];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (len < 1e-6) return;
       curves.push({ pt: (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], n: Math.max(16, Math.min(400, Math.ceil((len / size) * 400))), smooth, circle: false });
-    } else curves.push({ pt: at, n: samples(at, size), smooth, circle: kind === "CIRCLE" });
+    } else curves.push({ pt: at, n: samples(at, size), smooth, circle: kind === "CIRCLE", rim: kind === "CIRCLE" ? undefined : rimOf(faces) });
   };
   const { edges, of } = neighbours(shape);
   edges.forEach((e, i) => {
     if (of[i].faces.length === 1) {
       // šev plochy se nekreslí – leda když je zároveň jejím obrysem (jádro ho pak mezi obrysy nevrátí)
-      const edge = [0.13, 0.5, 0.87].every((t) => ((q) => ((n) => Math.abs(n.x * cam.d[0] + n.y * cam.d[1] + n.z * cam.d[2]) < 1e-5)(of[i].faces[0].normalAt([q.x, q.y, q.z])))(e.pointAt(t)));
+      const edge = edgePoints(e, [0.13, 0.5, 0.87]).every((q) => ((n) => Math.abs(n.x * cam.d[0] + n.y * cam.d[1] + n.z * cam.d[2]) < 1e-5)(of[i].faces[0].normalAt(q)));
       if (edge) add(e, false);
       return;
     }
     let smooth = false;
     if (of[i].faces.length === 2) {
-      const q = e.pointAt(0.37);
-      const [a, b] = of[i].faces.map((f) => f.normalAt([q.x, q.y, q.z]));
-      smooth = Math.abs(a.dot(b)) > 1 - 1e-7;
+      const [a, b] = of[i].faces.map((f) => edgeNormal(e, f, 0.37));
+      smooth = Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) > 1 - 1e-7;
     }
-    add(e, smooth);
+    add(e, smooth, of[i].faces);
   });
-  for (const e of outlines(shape, cam)) add(e, false);
+  // obrys volných ploch vlastním výpočtem, ostatních z jádra (MO28-49)
+  const rest = free.length ? shape.faces.filter((f) => !isFree(f)) : [];
+  if (!free.length || rest.length) for (const e of outlines(free.length ? (r.makeCompound(rest as never) as unknown as r.Shape3D) : shape, cam)) {
+    add(e, false);
+    hold(() => e.delete());
+  }
+  for (const l of freeOutlines(free, cam.d)) {
+    const along = (p: P3[]) => (t: number) => ((k, x) => [0, 1, 2].map((j) => p[k][j] + (p[k + 1][j] - p[k][j]) * (x - k)) as P3)(Math.min(p.length - 2, Math.floor(t * (p.length - 1))), t * (p.length - 1));
+    curves.push({ pt: along(l.map((q) => view(...q.p))), side: along(l.map((q) => view(...q.n))), n: l.length - 1, smooth: false, circle: false });
+  }
 
   const out: Record<keyof HidePaths, { poly: Vec2[][]; arcs: { p: Vec2[]; rad: number }[] }> = { visible: { poly: [], arcs: [] }, hidden: { poly: [], arcs: [] }, tangent: { poly: [], arcs: [] } };
   for (const c of curves) {
+    // obrys volné plochy leží přesně na obzoru vlastní sítě – rozhoduje bod těsně vedle něj, na té straně, kde plocha není
+    const dim = (t: number): boolean => {
+      const p = c.pt(t);
+      if (!c.side) return masked(p);
+      const n = c.side(t);
+      return [5 * tol, -5 * tol].every((k) => masked([p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k]));
+    };
     const pts = Array.from({ length: c.n + 1 }, (_, i) => c.pt(i / c.n));
     // nakloněná kružnice je v pohledu elipsa – její krátký úsek oblouk není
     const round = c.circle && Math.max(...pts.map((q) => q[2])) - Math.min(...pts.map((q) => q[2])) < 1e-4;
     // uzly přesně na hraně zakrývající plochy nerozhodují – viditelnost se měří uprostřed dílků
-    const dark = Array.from({ length: c.n }, (_, i) => masked(c.pt((i + 0.5) / c.n)));
+    const dark = Array.from({ length: c.n }, (_, i) => dim((i + 0.5) / c.n));
     const cuts: { t: number; dark: boolean }[] = [{ t: 0, dark: dark[0] }];
     for (let i = 1; i < c.n; i++) {
       if (dark[i] === dark[i - 1]) continue;
       let [a, b] = [(i - 0.5) / c.n, (i + 0.5) / c.n];
       for (let k = 0; k < 30; k++) {
         const t = (a + b) / 2;
-        if (masked(c.pt(t)) === dark[i]) b = t;
+        if (dim(t) === dark[i]) b = t;
         else a = t;
       }
       cuts.push({ t: (a + b) / 2, dark: dark[i] });
     }
+    mend(cuts, (t0, t1) => ((p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]))(c.pt(t0), c.pt(t1)), (c.side ? 20 : 4) * tol);
     cuts.forEach((s, k) => {
       const end = cuts[k + 1]?.t ?? 1;
       const sub = [c.pt(s.t), ...pts.filter((_, i) => i / c.n > s.t + 1e-9 && i / c.n < end - 1e-9), c.pt(end)].map((q): Vec2 => [q[0], q[1]]);
-      put(out[s.dark ? "hidden" : c.smooth ? "tangent" : "visible"], sub, round);
+      const to = out[s.dark ? "hidden" : c.smooth ? "tangent" : "visible"];
+      if (c.rim && putRim(to, sub, c.rim)) return;
+      put(to, c.side ? thin(sub, tol / 4) : sub, round, (u) => c.pt(s.t + (end - s.t) * u));
     });
   }
   const paths = (o: (typeof out)["visible"]) => [...o.poly.map(polyPath), ...arcsToPaths(o.arcs)];
   return { visible: paths(out.visible), hidden: paths(out.hidden), tangent: paths(out.tangent) };
+}
+
+/** válec viděný přesně v ose: každá jeho hrana leží v pohledu na kružnici (špička lopatky zabroušená na Ø) */
+function endOnCylinder(f: r.Face, d: Vec3, view: (x: number, y: number, z: number) => P3): Rim | null {
+  if (!/^CYLIND/.test(String(f.geomType))) return null;
+  type Dir = { X(): number; Y(): number; Z(): number };
+  const oc = r.getOC() as unknown as { BRepAdaptor_Surface: new (f: unknown, restr: boolean) => { Cylinder(): { Radius(): number; Axis(): { Location(): Dir; Direction(): Dir } }; delete(): void } };
+  const ad = new oc.BRepAdaptor_Surface(f.wrapped, false);
+  try {
+    const cyl = ad.Cylinder();
+    const [p, a] = [cyl.Axis().Location(), cyl.Axis().Direction()];
+    if (Math.abs(a.X() * d[0] + a.Y() * d[1] + a.Z() * d[2]) < 1 - 1e-10) return null;
+    const c = view(p.X(), p.Y(), p.Z());
+    return { c: [c[0], c[1]], r: cyl.Radius() };
+  } finally {
+    ad.delete();
+  }
+}
+
+/** úsek hrany na kružnici: jeden oblouk od kraje ke kraji, i když hrana běží tam a zpět (obvod špičky); false = nesedí */
+function putRim(o: { arcs: { p: Vec2[]; rad: number }[] }, pts: Vec2[], { c, r: rad }: Rim): boolean {
+  if (pts.some((q) => Math.abs(Math.hypot(q[0] - c[0], q[1] - c[1]) - rad) > Math.max(2e-3, 2e-6 * rad))) return false;
+  const base = Math.atan2(pts[0][1] - c[1], pts[0][0] - c[0]);
+  let [lo, hi, at] = [0, 0, 0];
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay, bx, by] = [pts[i - 1][0] - c[0], pts[i - 1][1] - c[1], pts[i][0] - c[0], pts[i][1] - c[1]];
+    at += Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
+    [lo, hi] = [Math.min(lo, at), Math.max(hi, at)];
+  }
+  if (hi - lo > 2 * Math.PI - 1e-6 || (hi - lo) * rad < 1e-3) return false;
+  const p = [0, 1, 2, 3, 4].map((k): Vec2 => ((a) => [c[0] + rad * Math.cos(a), c[1] + rad * Math.sin(a)])(base + lo + ((hi - lo) * k) / 4));
+  // protější hrana téhož válce kreslí tutéž čáru
+  if (!o.arcs.some((x) => Math.abs(x.rad - rad) < 1e-6 * rad && [0, 4].every((k) => Math.hypot(x.p[k][0] - p[k][0], x.p[k][1] - p[k][1]) < 1e-3))) o.arcs.push({ p, rad });
+  return true;
+}
+
+/** normála plochy v bodě hrany přes její křivku v parametrech plochy – promítnutí bodu na volnou plochu se umí splést */
+function edgeNormal(e: r.Edge, f: r.Face, s: number): P3 {
+  const oc = r.getOC() as unknown as { BRepAdaptor_Curve2d: new (e: unknown, f: unknown) => { FirstParameter(): number; LastParameter(): number; Value(t: number): { X(): number; Y(): number; delete(): void }; delete(): void }; BRepAdaptor_Surface: new (f: unknown, restr: boolean) => { delete(): void }; gp_Pnt: new () => { delete(): void }; gp_Vec: new () => { delete(): void } };
+  const c = new oc.BRepAdaptor_Curve2d(e.wrapped, f.wrapped);
+  const ad = new oc.BRepAdaptor_Surface(f.wrapped, false);
+  const h = [new oc.gp_Pnt(), new oc.gp_Vec(), new oc.gp_Vec()];
+  const q = c.Value(c.FirstParameter() + (c.LastParameter() - c.FirstParameter()) * s);
+  try {
+    return surfaceNormal(ad, h, q.X(), q.Y());
+  } finally {
+    for (const x of [q, c, ad, ...h]) x.delete();
+  }
+}
+
+/** kratičké zakryté mezery v obrysu volné plochy dělá jen odchylka sítě */
+function mend(cuts: { t: number; dark: boolean }[], len: (a: number, b: number) => number, min: number): void {
+  if (cuts.every((c) => c.dark)) return; // celá zakrytá hrana zůstane zakrytá, i když je kratší než mez (hrana paty uvnitř plošiny)
+  for (let k = cuts.length - 1; k >= 0; k--) if (cuts[k].dark && len(cuts[k].t, cuts[k + 1]?.t ?? 1) < min) cuts[k].dark = false;
+  for (let k = cuts.length - 1; k > 0; k--) if (cuts[k].dark === cuts[k - 1].dark) cuts.splice(k, 1);
+}
+
+/** lomená čára bez zbytečných bodů (odchylka nejvýš `tol`) */
+function thin(p: Vec2[], tol: number): Vec2[] {
+  const keep = new Uint8Array(p.length);
+  keep[0] = keep[p.length - 1] = 1;
+  const todo: [number, number][] = [[0, p.length - 1]];
+  while (todo.length) {
+    const [a, b] = todo.pop()!;
+    const [dx, dy] = [p[b][0] - p[a][0], p[b][1] - p[a][1]];
+    const l = Math.hypot(dx, dy);
+    let [far, at] = [tol, -1];
+    for (let i = a + 1; i < b; i++) {
+      const d = l > 1e-9 ? Math.abs((p[i][0] - p[a][0]) * dy - (p[i][1] - p[a][1]) * dx) / l : Math.hypot(p[i][0] - p[a][0], p[i][1] - p[a][1]);
+      if (d > far) [far, at] = [d, i];
+    }
+    if (at < 0) continue;
+    keep[at] = 1;
+    todo.push([a, at], [at, b]);
+  }
+  return p.filter((_, i) => keep[i]);
 }
 
 /** obrysy oblých ploch (kde se plocha odklání od pozorovatele) z jádra, v prostoru – bez výpočtu zakrytí */
@@ -206,8 +326,12 @@ function outlines(shape: r.Shape3D, cam: Cam): r.Edge[] {
     algo.Add(shape.wrapped, 0);
     algo.Projector(proj);
     algo.Update();
-    const c = (new oc.HLRBRep_HLRToShape(algo) as { OutLineVCompound3d(): { IsNull(): boolean } }).OutLineVCompound3d();
-    const l = c.IsNull() ? [] : ((r.cast(c as never) as unknown as { edges: r.Edge[] }).edges ?? []);
+    const to = new oc.HLRBRep_HLRToShape(algo) as { OutLineVCompound3d(): { IsNull(): boolean; delete(): void }; delete(): void };
+    const c = to.OutLineVCompound3d();
+    to.delete();
+    const whole = c.IsNull() ? null : (r.cast(c as never) as unknown as { edges: r.Edge[]; delete(): void });
+    const l = whole?.edges ?? [];
+    whole?.delete();
     for (const e of l) oc.BRepLib.BuildCurves3d(e.wrapped);
     return l;
   } finally {
@@ -229,7 +353,7 @@ function samples(at: (t: number) => P3, size: number): number {
 }
 
 /** úsek křivky v pohledu: úsečka, oblouk, nebo lomená čára */
-function put(o: { poly: Vec2[][]; arcs: { p: Vec2[]; rad: number }[] }, pts: Vec2[], circle: boolean): void {
+function put(o: { poly: Vec2[][]; arcs: { p: Vec2[]; rad: number }[] }, pts: Vec2[], circle: boolean, at: (u: number) => P3): void {
   const box = [0, 1].map((k) => Math.max(...pts.map((q) => q[k])) - Math.min(...pts.map((q) => q[k])));
   if (Math.hypot(box[0], box[1]) < 1e-4) return;
   // přímka (i kružnice viděná z hrany – kreslí se jednou od kraje ke kraji)
@@ -238,8 +362,25 @@ function put(o: { poly: Vec2[][]; arcs: { p: Vec2[]; rad: number }[] }, pts: Vec
   const len = Math.hypot(far[0] - a[0], far[1] - a[1]);
   const [ux, uy] = [(far[0] - a[0]) / len, (far[1] - a[1]) / len];
   if (pts.every((q) => Math.abs((q[0] - a[0]) * uy - (q[1] - a[1]) * ux) < 1e-4)) {
-    const s = pts.map((q) => (q[0] - a[0]) * ux + (q[1] - a[1]) * uy);
-    const [p, q] = [Math.min(...s), Math.max(...s)];
+    const along = (q: readonly number[]) => (q[0] - a[0]) * ux + (q[1] - a[1]) * uy;
+    const s = pts.map(along);
+    const n = pts.length - 1;
+    // vrchol oblouku viděného z hrany leží mezi vzorky – dohledá se zlatým řezem
+    const end = (sign: number): number => {
+      const best = sign * Math.max(...s.map((x) => x * sign));
+      const k = s.indexOf(best);
+      if (k <= 0 || k >= n) return best;
+      let [l, h] = [(k - 1) / n, (k + 1) / n];
+      for (let i = 0; i < 40; i++) {
+        const [x, y] = [l + (h - l) * 0.382, l + (h - l) * 0.618];
+        if (along(at(x)) * sign > along(at(y)) * sign) h = y;
+        else l = x;
+      }
+      return sign * Math.max(best * sign, along(at((l + h) / 2)) * sign);
+    };
+    const [p, q] = [end(-1), end(1)];
+    const same = (l: Vec2[]) => l.length === 2 && [0, 1].some((f) => [p, q].every((t, i) => ((e) => Math.hypot(e[0] - a[0] - ux * t, e[1] - a[1] - uy * t) < 1e-3)(l[f ? 1 - i : i])));
+    if (o.poly.some(same)) return; // táž čára z hrany za ní (hrany přesně za sebou)
     return void o.poly.push([[a[0] + ux * p, a[1] + uy * p], [a[0] + ux * q, a[1] + uy * q]]);
   }
   // krátký úsek průnikové křivky se kružnici podobá vždy – smyšlený střed by se pak musel kótovat

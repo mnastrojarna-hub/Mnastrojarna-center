@@ -34,6 +34,26 @@ export function perTurn<T>(o: Occ, name: string, f: (solid: Shape) => T): [T, Ve
   return [m.v as T, [o.t[0] - m.t[0], o.t[1] - m.t[1], o.t[2] - m.t[2]]];
 }
 
+/** od kolika ploch volného tvaru (lopatky, výlisky) se i menší sestava kreslí po dílech */
+const FREE_FACES = 60;
+/**
+ * MO28-49: sestava s mnoha plochami volného tvaru. Společný výpočet skrytých hran přes jádro u ní ztrácel obrysy (kolo ventilátoru
+ * bez náběžných hran lopatek) a potřeboval přes 6 GB paměti; po dílech se spočítá jednou a obrys má úplný.
+ */
+function freeform(solids: Shape[]): boolean {
+  if (solids.length < 4) return false;
+  const seen: { w: Topo; n: number }[] = [];
+  let sum = 0;
+  for (const s of solids) {
+    const w = wrap(s);
+    let hit = seen.find((x) => x.w.IsPartner(w));
+    if (!hit) seen.unshift((hit = { w, n: s.faces.filter((f) => /BSPLINE|BEZIER|OFFSET|OTHER/.test(String(f.geomType))).length }));
+    sum += hit.n;
+    if (sum >= FREE_FACES) return true;
+  }
+  return false;
+}
+
 /** výskyty těles velké sestavy (pořadí = `shape.solids`); null = malý tvar. `kin` = výskyty tvaru, ze kterého vznikl řezem. */
 export function occsOf(shape: Shape, kin?: readonly Occ[]): Occ[] | null {
   const hit = memo.get(shape);
@@ -45,7 +65,7 @@ export function occsOf(shape: Shape, kin?: readonly Occ[]): Occ[] | null {
     noteBug(bug0, "parts.occsOf");
     /* tvar bez těles */
   }
-  if (!kin && solids.length < limit) {
+  if (!kin && solids.length < limit && !(limit === BIG_SOLIDS && freeform(solids))) {
     memo.set(shape, null);
     return null;
   }

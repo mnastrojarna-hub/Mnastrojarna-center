@@ -34,6 +34,16 @@ describe("hlášení výsledku otevření souboru", () => {
     const big = chunkParts([src(4_000_000), src(4_000_001), src(10)], 4);
     expect(big.map((c) => c.length)).toEqual([1, 1, 1]); // každý velký díl ve vlastní dávce (nad 3 MB dat)
   });
+  it("dávky vlastních dílů: těžký díl sám a napřed, první dávka z nejlehčích", () => {
+    const part = (name: string, features: { type: string }[]) => ({ source: { kind: "doc", doc: { name, kind: "part", features } } as unknown as ComponentSource });
+    const heavy = (name: string, n: number) => part(name, [...Array(6).fill({ type: "revolve" }), ...Array(n).fill({ type: "pattern" })]);
+    const pins = [...Array(9)].map((_, i) => part(`čep ${i}`, [{ type: "cylinder" }]));
+    const ch = chunkParts([heavy("skříň", 3), heavy("disk", 4), ...pins]);
+    const names = ch.map((c) => c.map((p) => (p.source as { doc: { name: string } }).doc.name));
+    expect(names[0]).toEqual(["čep 0", "čep 1", "čep 2", "čep 3"]);
+    expect(names.slice(1, 3)).toEqual([["disk"], ["skříň"]]);
+    expect(names[3]).toHaveLength(5);
+  });
   it("komponenta ze souboru → díl s prvkem Import se stejnými daty (přesné těleso)", () => {
     const d = fileComponentAsPart({ id: "c", name: "Hřídel", source: { kind: "file", fileName: "h.step", format: "step", data: "mnblob:x" }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] } })!;
     expect(d.kind).toBe("part");

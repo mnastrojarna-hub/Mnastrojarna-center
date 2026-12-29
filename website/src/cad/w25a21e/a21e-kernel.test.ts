@@ -60,7 +60,7 @@ const VER7: [string, string[]][] = [
   ["k08-zmena-en-ok", ["zadání \"Plate 80 x 50 x 10, hole dia 8 through at 20,20\"", "zadání \"Change: enlarge hole from dia 8 to dia 10.\"", "kvádr 80 50 10", "díra 10 skrz v 20 20", "výkres z modelu", "předat"]],
 ];
 const T04A = ["zadání \"Kolo: náboj rotací profilu XZ (20,0) (120,0) (120,12) (40,50) (40,70) (20,70) kolem osy Z; 16 lopatek šablonováním 4 řezů R 45/70/95/117, tloušťka 4, tvar řezu lopatky nezadán; 16× Ø8 skrz na Ø216 (první 105,926; 21,070); Hirth 36 drážek trojúhelník šířka 6 hloubka 3 na čele náboje; 2× Ø6 H7 hloubka 10 na Ø60, tolerance polohy nezadána; výkres A0, sdílený odkaz, QR\"", "skica XZ: čára 20 0 120 0 120 12 40 50 40 70 20 70 uzavřít", "rotovat 360 osa Z", "díra 8 skrz polárně Ø216 11,25", "pole kruhové 16 osa Z v 0 0 0", "skica YZ odsazení 20: čára -3 70 3 70 0 67 uzavřít", "vysunout 20 odebrat", "pole kruhové 36 osa Z v 0 0 0", "díra 6 hloubka 10 polárně Ø60 0", "pole kruhové 2 osa Z v 0 0 0", "výkres A0 měřítko 1:1 pohledy přední,horní,iso", "výkres řez XZ odsazení 0", "výkres nepředepsané ISO 2768-mK", "výkres dokótovat", "výkres stav vše", "předat"];
-const T04C = ["zadání \"Kolo: náboj rotací profilu XZ (20,0) (120,0) (120,12) (40,50) (40,70) (20,70) kolem osy Z; 16 lopatek šablonováním 4 řezů R 45/70/95/117, tloušťka 4, tvar řezu lopatky nezadán; 16× Ø8 skrz na Ø216 (první 105,926; 21,070); Hirth 36 drážek trojúhelník šířka 6 hloubka 3 na čele náboje; 2× Ø6 H7 hloubka 10 na Ø60, tolerance polohy nezadána; výkres A0, sdílený odkaz, QR\"", "skica XZ: čára 20 0 120 0 120 12 40 50 40 70 20 70 uzavřít", "rotovat 360 osa Z", "díra 8 skrz polárně Ø216 11,25", "pole kruhové 16 osa Z v 0 0 0", "skica YZ odsazení 20: čára -3 70 3 70 0 67 uzavřít", "vysunout 20 odebrat", "pole kruhové 36 osa Z v 0 0 0", "díra 6 hloubka 10 polárně Ø60 0", "pole kruhové 2 osa Z v 0 0 0", "výkres A0 měřítko 1:1 pohledy přední,horní,iso", "výkres řez XZ odsazení 0", "výkres nepředepsané ISO 2768-mK", "výkres dokótovat", "výkres stav vše", "výkres tolerance a12 H7", "kóta a12 doplní zákazník", "smazat \"Pole 3\"", "smazat \"Díra 2\"", "díra 6 hloubka 10 v 30 0 70", "pole kruhové 2 osa Z v 0 0 0", "výkres přepočítat", "výkres dokótovat", "výkres stav vše", "předat"];
+const T04C = ["zadání \"Kolo: náboj rotací profilu XZ (20,0) (120,0) (120,12) (40,50) (40,70) (20,70) kolem osy Z; 16 lopatek šablonováním 4 řezů R 45/70/95/117, tloušťka 4, tvar řezu lopatky nezadán; 16× Ø8 skrz na Ø216 (první 105,926; 21,070); Hirth 36 drážek trojúhelník šířka 6 hloubka 3 na čele náboje; 2× Ø6 H7 hloubka 10 na Ø60, tolerance polohy nezadána; výkres A0, sdílený odkaz, QR\"", "skica XZ: čára 20 0 120 0 120 12 40 50 40 70 20 70 uzavřít", "rotovat 360 osa Z", "díra 8 skrz polárně Ø216 11,25", "pole kruhové 16 osa Z v 0 0 0", "skica YZ odsazení 20: čára -3 70 3 70 0 67 uzavřít", "vysunout 20 odebrat", "pole kruhové 36 osa Z v 0 0 0", "díra 6 hloubka 10 polárně Ø60 0", "pole kruhové 2 osa Z v 0 0 0", "výkres A0 měřítko 1:1 pohledy přední,horní,iso", "výkres řez XZ odsazení 0", "výkres nepředepsané ISO 2768-mK", "výkres dokótovat", "výkres stav vše", "výkres tolerance a8 H7", "kóta a8 doplní zákazník", "smazat \"Pole 3\"", "smazat \"Díra 2\"", "díra 6 hloubka 10 v 30 0 70", "pole kruhové 2 osa Z v 0 0 0", "výkres přepočítat", "výkres dokótovat", "výkres stav vše", "předat"];
 
 describe("A21 kolo 8 (a21e): jednotky, EN tvary, čelo se zubením, „?“ části kóty", async () => {
   const lang0 = getLang();
@@ -139,24 +139,24 @@ describe("A21 kolo 8 (a21e): jednotky, EN tvary, čelo se zubením, „?“ čá
     const x = await run(T04C);
     expect(x.state, x.p).toBe("BLOKOVÁNO");
     expect(x.t).not.toMatch(/převázána/);
-    expect(x.t).toMatch(/a12 2× Ø6\? H7 \(horní\) – prvek modelu, ke kterému se kóta váže, byl smazán; kóta se na jiný prvek nepřepojuje/);
-    // kolo 15 (drw6 bod 6 – záměrná změna): poloha díry pole 2× je Ø60 roztečné kružnice (dřív délková „a9 70“ od hrany
-    // díry) – kružnice pole smazáním a novým vytvořením díry nezaniká, osiřelá zůstává jen kóta díry a12
-    expect(x.t).toMatch(/⚠ řádek \d+: list List 1: ruční kóty po změně modelu neodpovídají geometrii \(1\): a12 2× Ø6\? H7/);
-    expect(x.t).toMatch(/export odmítnut – osiřelé kóty \(1\): a12 2× Ø6\? H7/);
-    expect(x.t).toMatch(/a9 Ø60 \(horní\)/);
+    // vlna 28: popis 2× Ø6 i rozteč 60 dá už automatický list (dřív je doplnilo až dokótování jako a12 a a9)
+    expect(x.t).toMatch(/zastaralé popisy smazaných prvků \(1\): a8 2× Ø6\s?H7\? ↧10 \(horní\) – prvek zmizel/);
+    expect(x.t).toMatch(/smažte ho \(výkres smazat a8\)/);
+    // rady si neodporují: nový popis se ke smazání nenabízí
+    expect(x.t).not.toMatch(/nadbytečný popis smažte/);
+    expect(x.t).toMatch(/a5 60 \(horní\)/);
     expect(x.t).not.toMatch(/ze spodní strany|bez otazníku/);
   }, 600_000);
 
   /** správná cesta po smazání: zastaralé kóty smazat a úpravu zadat u nového prvku (rada ⚠ drawing.dim-detached) */
   const T04D = (mark: string) => {
-    const c = T04C.map((l) => (l === "kóta a12 doplní zákazník" ? "kóta a12 doplní zákazník poloha" : l));
+    const c = T04C.map((l) => (l === "kóta a8 doplní zákazník" ? "kóta a8 doplní zákazník poloha" : l));
     const i = c.lastIndexOf("výkres dokótovat");
-    return [...c.slice(0, i + 1), "výkres smazat a9", "výkres smazat a12", "výkres tolerance a14 H7", mark, ...c.slice(i + 1)];
+    return [...c.slice(0, i + 1), "výkres smazat a8", "výkres tolerance a12 H7", mark, ...c.slice(i + 1)];
   };
 
   it("T04: `kóta aN doplní zákazník poloha` – „?“ jen u polohy, výstup PDF projde, K POTVRZENÍ", async () => {
-    const x = await run(T04D("kóta a14 doplní zákazník poloha"));
+    const x = await run(T04D("kóta a12 doplní zákazník poloha"));
     expect(x.t).toMatch(/tolerance polohy dodá zákazník \(rozměr zůstává bez „\?“\)/);
     expect(x.state, x.p).toBe("K POTVRZENÍ");
     expect(x.t).toMatch(/poloha\?/);

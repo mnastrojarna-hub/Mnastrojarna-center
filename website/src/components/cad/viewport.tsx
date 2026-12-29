@@ -2229,6 +2229,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
 
   // ---------- model dílu ----------
   const firstFit = useRef(true);
+  /** velikost a střed modelu při posledním zaostření – sestava se při otevírání zvětšuje po malých krocích (VE28-13) */
+  const fitted = useRef({ r: 0, c: new THREE.Vector3() });
   /** obálka zobrazeného modelu (w28mobil/whole-view.ts) */
   const seenBox = useRef(new THREE.Box3());
   const fcKey = JSON.stringify(props.faceColors ?? {});
@@ -2688,7 +2690,9 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       }
       const sp = box.getBoundingSphere(new THREE.Sphere());
       seenBox.current.copy(box);
-      const changed = Math.abs(sp.radius - s.radius) / s.radius > 0.6 || movedAway(sp.center, sp.radius * 0.8, s.center, s.radius);
+      const differs = (r: number, c: THREE.Vector3) => Math.abs(sp.radius - r) / r > 0.6 || movedAway(sp.center, sp.radius * 0.8, c, r);
+      // proti minulému kroku i proti poslednímu zaostření: jinak pohled zůstal na prvních dílech a velká sestava byla mimo obraz
+      const changed = differs(s.radius, s.center) || (fitted.current.r > 0 && differs(fitted.current.r, fitted.current.c));
       s.radius = sp.radius * 0.8 || 100;
       s.center.copy(sp.center);
       if (firstFit.current || changed) {
@@ -2732,7 +2736,12 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     if (!s) return;
     const dir = s.camera.position.clone().sub(s.controls.target).normalize();
     const dist = fitDistance(s.radius, s.persp.fov, s.persp.aspect); // na výšku rozhoduje vodorovný úhel (w26gui/fit-distance.ts)
+    fitted.current = { r: s.radius, c: s.center.clone() };
     s.persp.position.copy(s.center).addScaledVector(dir, dist);
+    // dohled kamery patří k velikosti modelu: po prvních malých dílech ležela velká sestava celá za ním a okno zůstalo prázdné
+    s.persp.near = dist / 500;
+    s.persp.far = dist * 50;
+    s.persp.updateProjectionMatrix();
     s.orthoCam.position.copy(s.persp.position);
     s.orthoCam.zoom = 1;
     s.orthoCam.updateProjectionMatrix();
@@ -2759,6 +2768,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     setCamUp(s); // pojmenovaný pohled ruší pootočení obrazu
     const d = new THREE.Vector3(...dirs[v]).normalize();
     const dist = fitDistance(s.radius, s.persp.fov, s.persp.aspect); // na výšku rozhoduje vodorovný úhel (w26gui/fit-distance.ts)
+    fitted.current = { r: s.radius, c: s.center.clone() };
     s.persp.position.copy(s.center).addScaledVector(d, dist);
     s.persp.near = dist / 500;
     s.persp.far = dist * 50;

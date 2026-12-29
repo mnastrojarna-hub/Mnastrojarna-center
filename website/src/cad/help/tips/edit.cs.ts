@@ -103,6 +103,13 @@ export default {
     cmd: "podmínka F3 \"Bez rysek\" kontrola \"vizuálně\"",
     note: "Kontrolní tabulka na samostatný list: ve Výkresu tlačítko Na samostatný list.",
   },
+  strength: {
+    what: "Spočítá napětí, průhyb a bezpečnost dílu, únavu při opakovaném zatížení a vlastní kmity. Model obarví podle napětí.",
+    when: "Když potřebujete vědět, jestli díl zatížení vydrží a kde ho zesílit nebo naopak odlehčit.",
+    steps: ["Vyberte plochu, kterou je díl držený, a klikněte na Vetknutí.", "Vyberte plochu, na kterou tlačí síla, klikněte na Síla a zadejte ji v N.", "Klikněte na Spočítat pevnost – červená místa jsou nejvíc namáhaná."],
+    cmd: "pevnost podpora F1 síla horní 0 0 -1000",
+    note: "Jen v dílu. Počítá pružné chování při 20 °C; nenahrazuje posudek podle normy ani zkoušku.",
+  },
   dfm: {
     what: "Najde místa, která půjdou těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, díry u ohybu, tolerance.",
     when: "Před nabídkou nebo předáním do výroby – obrábění, drát, laser, ohýbaný plech i 3D tisk.",

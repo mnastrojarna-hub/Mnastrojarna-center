@@ -1,3 +1,5 @@
+import { RetryPartsPlugin } from "./scripts/opakuj-casti.mjs";
+import { shapeStamp } from "./scripts/otisk-tvaru.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -78,11 +80,14 @@ const nextConfig = {
   ...(process.env.MCAD_MAPY === "1" ? { productionBrowserSourceMaps: true } : {}),
   // verze sestavení pro živý sdílený odkaz (vlna 24 kolo 5, K13): různá u účastníků → výzva k obnovení stránky
   // kolo 18 gui: verze MCADu v GUI = verze CLI (0.1.0-<hash> z public/cad/cli/latest.json, vzniká v prebuild před next build)
-  env: { NEXT_PUBLIC_CAD_BUILD: process.env.NEXT_PUBLIC_CAD_BUILD || Date.now().toString(36), NEXT_PUBLIC_MCAD_VERSION: process.env.NEXT_PUBLIC_MCAD_VERSION || mcadCliVersion() },
+  env: { NEXT_PUBLIC_CAD_BUILD: process.env.NEXT_PUBLIC_CAD_BUILD || Date.now().toString(36), NEXT_PUBLIC_MCAD_VERSION: process.env.NEXT_PUBLIC_MCAD_VERSION || mcadCliVersion(), NEXT_PUBLIC_MCAD_SHAPES: shapeStamp() },
   images: staticExport ? { unoptimized: true } : { formats: ["image/avif", "image/webp"] },
   webpack(config, { isServer, webpack }) {
     if (!isServer) {
+      config.plugins.push(new RetryPartsPlugin(webpack)); // výpadek sítě při stahování části programu (VE28-11)
       config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^node:/, (r) => { r.request = r.request.replace(/^node:/, ""); }));
+      // slovníky EN / DE se v prohlížeči stahují, až když jsou potřeba (cad/i18n/dicts.ts, VE28-11)
+      config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^\.\/dicts$/, (r) => { if (/[\\/]cad[\\/]i18n$/.test(r.context)) r.request = "./dicts.web"; }));
       // Emscripten glue OpenCascade obsahuje větve pro Node — v prohlížeči je nepotřebujeme
       config.resolve.fallback = { ...config.resolve.fallback, fs: false, path: false, crypto: false, module: false, url: false, worker_threads: false, perf_hooks: false };
     }

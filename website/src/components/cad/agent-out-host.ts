@@ -4,6 +4,7 @@
  * (cad/engine/ops/out.ts – stejně v prohlížeči i v CLI, soubory jdou hostiteli `host.files`, v aplikaci stažení bez dialogu
  * přes `writeSaved`); zde zůstává jen to, co volá API aplikace mimo textové příkazy.
  */
+import type { FileShapes } from "@/cad/w28rychlost/file-shapes";
 import { tr } from "@/cad/i18n";
 import { fileLogLine, formatLabel, type OutFileInfo } from "@/cad/agent-out";
 import { codeText } from "@/cad/engine/codes";
@@ -18,12 +19,14 @@ export { lastShareLink, rememberLink, type LastLink } from "@/cad/engine/share-o
 export type OutHost = {
   /** dokument byl uložen (neuložené změny = žádné) */
   markSaved?: (d: CadDoc) => void;
+  /** hotové tvary dílů sestavy do souboru (VE28-08) */
+  shapes?: (d: CadDoc) => Promise<FileShapes | undefined>;
 };
 
 /** projekt .mcad do Stažených bez dialogu (`window.mcad.save`); kontrola: soubor jde zpět přečíst jako projekt */
 export async function saveProjectFile(d: CadDoc, name: string | undefined, host?: OutHost, what = tr("uloženo")): Promise<OutFileInfo> {
   await (await import("@/cad/blobs")).ensureDocBlobs(d); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
-  const p = projectFile(d, projectFileName(name, d.name));
+  const p = projectFile(d, projectFileName(name, d.name), [], await host?.shapes?.(d));
   await writeSaved({ name: p.name, handle: null }, p.data as BlobPart, p.mime);
   host?.markSaved?.(d);
   const log = [fileLogLine(what, p.name, p.data.length, formatLabel("mcad")), tr("  ✓ kontrola: projekt jde znovu otevřít – „{0}“, {1} {2}", p.docName, p.count, p.asm ? tr("komponent") : tr("prvků"))];

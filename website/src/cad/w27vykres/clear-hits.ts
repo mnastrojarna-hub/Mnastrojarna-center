@@ -47,6 +47,14 @@ function moves(a: DrawingAnnotation, v: { s: number; x0: number; y0: number; w: 
       }
     return out;
   }
+  // úhel (MO28-54): hodnota podél oblouku, pak oblouk s menším nebo větším poloměrem
+  if (a.type === "dim" && a.kind === "angle") {
+    const { jog: _j, ...bare } = a;
+    void _j;
+    const r = [0.85, 1.15, 0.7, 1.35, 0.55, 1.6, 0.4, 0.3, 0.2].map((q) => q * a.offset).filter((q) => q >= 8);
+    const j = [4, 7, 10, 14, 19, 25, 32].flatMap((q) => [q, -q]);
+    return [...j.map((jog) => ({ ...a, jog }) as DrawingAnnotation), ...r.flatMap((o) => [0, 7, -7, 14, -14].map((jog) => ({ ...bare, offset: r3(o), ...(jog ? { jog } : {}) }) as DrawingAnnotation))];
+  }
   if (a.type !== "dim" || (a.kind !== "horizontal" && a.kind !== "vertical") || (a as { ord?: unknown }).ord) return [];
   const k = a.kind === "horizontal" ? 0 : 1;
   const span = Math.abs(a.b[k] - a.a[k]) * s;
@@ -104,6 +112,7 @@ export function clearHits(res: DrawingResult, anns0: readonly DrawingAnnotation[
           if (m >= n || tightAtFrame(r).length > tight || rowHits(res, next).length > rows0) continue;
           [anns, now, n] = [next, r, m];
           done = true;
+          seen.clear(); // po posunu se zbylá místa zkusí znovu – jiný poloměr nebo řada je teď může uvolnit (počet zkoušek drží limit)
           break;
         }
         if (done) break;

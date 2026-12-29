@@ -20,6 +20,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { flushSync } from "react-dom";
 import { cad } from "@/cad/client";
 import { internBlobs } from "@/cad/blobs";
+import { stripModelRev } from "@/cad/engine/project-json";
 import { freeTextLines, linesOf, NOTE_MAX_LINES, stampOrigin } from "@/cad/drawing-notes-rules";
 import { portableOptions } from "@/cad/w26vykres/remember";
 import { angleGeom, annotationGeometry, annotationStatus, annToSheet, defaultDrawingOptions, nextDetailLabel, dimFromPicks, dimLabel, GDT_LABEL, isRadialDim, LAYER_STYLE, pickViewEnt, scaleLabel, sheetToAnn, STANDARD_SCALES, VIEW_LABEL, viewAt, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DimPick, type DimSel, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type NewDim, type PlacedView, type RevisionItem, type SheetName, type ViewKey, type ViewRotation } from "@/cad/drawing";
@@ -3012,7 +3013,7 @@ function ModelsSection({ doc, models, onChange, flash }: { doc: CadDoc; models: 
     if (!f) return;
     try {
       // .mcad této verze má data importů v mapě `blobs` – do úložiště (odkazy mnblob:), jinak by model nešel postavit
-      const d = internBlobs(JSON.parse(await f.text()) as CadDoc);
+      const d = internBlobs(stripModelRev(JSON.parse(await f.text()) as CadDoc));
       if (d.app !== "mnastrojarna-cad" || !Array.isArray(d.features)) throw new Error();
       // do výkresu se ukládá jen geometrie dokumentu (jeho vlastní výkresy ne)
       const { drawings: _d, ...rest } = d;

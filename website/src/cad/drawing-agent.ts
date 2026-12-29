@@ -35,6 +35,7 @@ import { applyExtra } from "./w27vykres/extra-cmd";
 import { freeMark, dimsOverIso, shapeClashes, tidyMarks } from "./w27vykres/spread";
 import { angleRoom } from "./w28motor/angle-room";
 import { clearHits, revealCallouts } from "./w27vykres/clear-hits";
+import { clearAfterNote } from "./w28motor/after-note";
 import { overlapsAll } from "./w26vykres/frame-gap";
 import { crowdDetails } from "./w27vykres/detail-crowd";
 import { shaftCut } from "./w27vykres/shaft-cut";
@@ -1599,6 +1600,16 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         if (room.after < room.before) {
           put({ ...sheet(), annotations: room.anns });
           f.anns = sheet().annotations;
+          res = await computeSheet();
+        }
+      }
+      if (cmd.full && (added.length || tidied || shapeNoted)) {
+        const c = await clearAfterNote(res, sheetOptions(sheet()), sheet().annotations, (x) => compute(doc, sheetMeta(doc, sheet(), idx, extras), sheetOptions({ ...sheet(), options: x as Record<string, unknown> })));
+        if (c) {
+          put({ ...sheet(), annotations: c.anns, ...(c.shift ? { options: { ...sheet().options, viewShift: c.shift } as Record<string, unknown> } : {}) });
+          f.anns = sheet().annotations;
+          for (const x of f.added) x.ann = f.anns.find((q) => q.id === x.ann.id) ?? x.ann;
+          tidied = true;
           res = await computeSheet();
         }
       }

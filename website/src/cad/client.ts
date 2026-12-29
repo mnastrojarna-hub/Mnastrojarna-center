@@ -5,6 +5,7 @@
  * (jen `import type`, CAD-HEADLESS-NAVRH.md kap. 2.2); ve vlákně běhu CLI je jádro in-process (kernel-inprocess.ts).
  */
 import { watched } from "@/cad/w28hlaseni/quiet";
+import { startWithRetry } from "@/cad/w28rychlost/worker-start";
 import { makeKernelClient, type KernelTransport } from "./kernel-client";
 
 export { CadCancelled, isCancelled, type CadProgress, type TopologyResult } from "./kernel-client";
@@ -13,10 +14,12 @@ export { CadCancelled, isCancelled, type CadProgress, type TopologyResult } from
 const webWorker: KernelTransport = {
   cancellable: true,
   spawn(on) {
-    const worker = watched(new Worker(new URL("./cad.worker.ts", import.meta.url), { type: "module" }), "kernel");
-    worker.onmessage = (e) => on.message(e.data);
-    worker.onerror = (e) => on.error(e.message);
-    return { post: (m) => worker.postMessage(m), terminate: () => worker.terminate() };
+    return startWithRetry((o) => {
+      const worker = watched(new Worker(new URL("./cad.worker.ts", import.meta.url), { type: "module" }), "kernel");
+      worker.onmessage = (e) => o.message(e.data);
+      worker.onerror = (e) => o.error(e.message);
+      return { post: (m) => worker.postMessage(m), terminate: () => worker.terminate() };
+    }, on);
   },
 };
 

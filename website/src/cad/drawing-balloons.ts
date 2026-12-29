@@ -55,6 +55,8 @@ export type BalloonInput = {
   R?: number;
   /** čáry kót listu (kótovací a pomocné čáry) – odkaz je nemá křížit (kolo 6) */
   lines?: [Vec2, Vec2][];
+  /** osy souměrnosti: odkaz vedený po ose s ní splyne (MO28-47) */
+  axes?: [Vec2, Vec2][];
   /** krok 3b (přesun na volný slot) – false jen pro testy: poloha pozice před přesunem */
   relocate?: boolean;
   /**
@@ -78,15 +80,17 @@ function segDist(a: Vec2, b: Vec2, c: Vec2): number {
   const t = L2 > 1e-12 ? Math.max(0, Math.min(1, ((c[0] - a[0]) * x + (c[1] - a[1]) * y) / L2)) : 0;
   return Math.hypot(a[0] + x * t - c[0], a[1] + y * t - c[1]);
 }
+/** klíč buňky mřížky (číslo – text by se skládal u každého dotazu) */
+const cellOf = (gx: number, gy: number) => gx * 65536 + gy;
 /** mřížka úseček (čáry kót) pro dotaz „kříží odkaz nějakou čáru“ (buňka 10 mm) */
 class LineIndex {
-  private cells = new Map<string, number[]>();
+  private cells = new Map<number, number[]>();
   private readonly C = 10;
   constructor(private readonly segs: [Vec2, Vec2][]) {
     segs.forEach(([a, b], i) => {
       for (let gx = Math.floor(Math.min(a[0], b[0]) / this.C); gx <= Math.floor(Math.max(a[0], b[0]) / this.C); gx++)
         for (let gy = Math.floor(Math.min(a[1], b[1]) / this.C); gy <= Math.floor(Math.max(a[1], b[1]) / this.C); gy++) {
-          const k = `${gx},${gy}`;
+          const k = cellOf(gx, gy);
           const l = this.cells.get(k);
           if (l) l.push(i);
           else this.cells.set(k, [i]);
@@ -94,12 +98,9 @@ class LineIndex {
     });
   }
   crosses(p: Vec2, q: Vec2): boolean {
-    const seen = new Set<number>();
     for (let gx = Math.floor(Math.min(p[0], q[0]) / this.C); gx <= Math.floor(Math.max(p[0], q[0]) / this.C); gx++)
       for (let gy = Math.floor(Math.min(p[1], q[1]) / this.C); gy <= Math.floor(Math.max(p[1], q[1]) / this.C); gy++)
-        for (const i of this.cells.get(`${gx},${gy}`) ?? []) {
-          if (seen.has(i)) continue;
-          seen.add(i);
+        for (const i of this.cells.get(cellOf(gx, gy)) ?? []) {
           if (segmentsCross(p, q, this.segs[i][0], this.segs[i][1])) return true;
         }
     return false;
@@ -127,14 +128,14 @@ const inRect = (a: BRect, b: BRect) => a.x >= b.x - 1e-6 && a.y >= b.y - 1e-6 &&
 
 /** mřížka obdélníků pro rychlý dotaz na překryv (buňka 20 mm) */
 class RectIndex {
-  private cells = new Map<string, number[]>();
+  private cells = new Map<number, number[]>();
   private rects: BRect[] = [];
   private readonly C = 20;
   add(r: BRect) {
     const i = this.rects.push(r) - 1;
     for (let gx = Math.floor(r.x / this.C); gx <= Math.floor((r.x + r.w) / this.C); gx++)
       for (let gy = Math.floor(r.y / this.C); gy <= Math.floor((r.y + r.h) / this.C); gy++) {
-        const k = `${gx},${gy}`;
+        const k = cellOf(gx, gy);
         const l = this.cells.get(k);
         if (l) l.push(i);
         else this.cells.set(k, [i]);
@@ -143,7 +144,7 @@ class RectIndex {
   hit(r: BRect): boolean {
     for (let gx = Math.floor(r.x / this.C); gx <= Math.floor((r.x + r.w) / this.C); gx++)
       for (let gy = Math.floor(r.y / this.C); gy <= Math.floor((r.y + r.h) / this.C); gy++) {
-        for (const i of this.cells.get(`${gx},${gy}`) ?? []) if (rectHit(this.rects[i], r)) return true;
+        for (const i of this.cells.get(cellOf(gx, gy)) ?? []) if (rectHit(this.rects[i], r)) return true;
       }
     return false;
   }
@@ -277,13 +278,35 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
   const box = (p: Vec2): BRect => ({ x: p[0] - R - 0.6, y: p[1] - R - 0.6, w: 2 * R + 1.2, h: 2 * R + 1.2 });
   const free = (p: Vec2) => inRect(box(p), inp.bounds) && !occ.hit(box(p)) && placed.every((b) => Math.hypot(b.x - p[0], b.y - p[1]) >= 2 * R + 1);
   const lines = new LineIndex(inp.lines ?? []);
+  /** odkaz leží na ose nebo těsně vedle ní (do 1 mm na obou koncích překrytí, aspoň 3 mm dlouho) */
+  const axes = (inp.axes ?? []).flatMap(([s, e]) => {
+    const L = dist(s, e);
+    return L < 10 ? [] : [{ x: s[0], y: s[1], L, ux: (e[0] - s[0]) / L, uy: (e[1] - s[1]) / L }];
+  });
+  // ptá se na to každý zkoušený odkaz (statisíce dotazů na list sestavy) – bez polí a s rychlým vyřazením (VE28)
+  const alongAxis = (p: Vec2, a: Vec2): boolean => {
+    for (const o of axes) {
+      const [px, py, ax, ay] = [p[0] - o.x, p[1] - o.y, a[0] - o.x, a[1] - o.y];
+      const d0 = px * o.uy - py * o.ux;
+      const d1 = ax * o.uy - ay * o.ux;
+      if ((d0 > 1.001 && d1 > 1.001) || (d0 < -1.001 && d1 < -1.001)) continue; // celý odkaz na jedné straně osy
+      const t0 = px * o.ux + py * o.uy;
+      const t1 = ax * o.ux + ay * o.uy;
+      const lo = Math.max(0, Math.min(t0, t1));
+      const hi = Math.min(o.L, Math.max(t0, t1));
+      if (hi - lo < 3) continue;
+      const k = (d1 - d0) / (t1 - t0);
+      if (Math.abs(d0 + k * (lo - t0)) < 1 && Math.abs(d0 + k * (hi - t0)) < 1) return true;
+    }
+    return false;
+  };
   /**
    * odkaz z `p` ke kotvě `a` nevede přes jiný balónek, balónek v `p` neleží na cizím odkazu; odkaz nevede přes kotvu jiné
    * pozice ani cizí odkaz přes kotvu `a` (nešlo by poznat, kam vede – kolo 6), nekříží čáry kót ani odkaz zamčené pozice
    * (ten výměny proti křížení nepřesunou)
    */
   const leaderClear = (p: Vec2, a: Vec2, self?: { x: number; y: number }, anchors = true) =>
-    placed.every((b) => b === self || (!segmentHitsCircle(p, a, [b.x, b.y], R + 0.3) && !segmentHitsCircle([b.x, b.y], b.a, p, R + 0.3) && (!anchors || (segDist(p, a, b.a) >= ANCHOR_GAP && segDist([b.x, b.y], b.a, a) >= ANCHOR_GAP)) && (b.mode !== "locked" || !segmentsCross(p, a, [b.x, b.y], b.a)))) && !lines.crosses(p, a);
+    !alongAxis(p, a) && placed.every((b) => b === self || (!segmentHitsCircle(p, a, [b.x, b.y], R + 0.3) && !segmentHitsCircle([b.x, b.y], b.a, p, R + 0.3) && (!anchors || (segDist(p, a, b.a) >= ANCHOR_GAP && segDist([b.x, b.y], b.a, a) >= ANCHOR_GAP)) && (b.mode !== "locked" || !segmentsCross(p, a, [b.x, b.y], b.a)))) && !lines.crosses(p, a);
   /** nejdelší rozumný odkaz pohledu: dál od kotvy je pozice nečitelná (kolo 6 – na A3 byl odkaz 243 mm) */
   const maxLead = (v: BView) => Math.max(40, 0.3 * (v.rect.w + v.rect.h));
   /** odkaz, který se tím vyhne cizímu dílu, smí být o něco delší – u velkých pohledů ne, tam je mez dlouhá už sama (N22-08) */
@@ -719,7 +742,7 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
           spots, gap, anchors: its.map((it) => anchorsIn(it, v).slice(0, v.seen ? 14 : 9)),
           cost: (p, a, i) => {
             const L = dist(p, a);
-            if (L > clearLead(v) || lines.crosses(p, a) || rest0.some((o) => segmentsCross(p, a, [o.x, o.y], o.a) || segmentHitsCircle(p, a, [o.x, o.y], R + 0.3))) return null;
+            if (L > clearLead(v) || lines.crosses(p, a) || alongAxis(p, a) || rest0.some((o) => segmentsCross(p, a, [o.x, o.y], o.a) || segmentHitsCircle(p, a, [o.x, o.y], R + 0.3))) return null;
             return L + FOREIGN * foreign(p, a, its[i], v);
           },
           clash: (x, y) => !apart(x, y) && (segmentsCross(x.p, x.a, y.p, y.a) || segmentHitsCircle(x.p, x.a, y.p, R + 0.3) || segmentHitsCircle(y.p, y.a, x.p, R + 0.3) || segDist(x.p, x.a, y.a) < ANCHOR_GAP || segDist(y.p, y.a, x.a) < ANCHOR_GAP),
@@ -731,7 +754,7 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     const line = (v: BView, own: PlacedBalloon[], turned: boolean) => {
       const its = own.map((b) => itemOf.get(b.id)!);
       const rest0 = placed.filter((b) => !own.includes(b));
-      const hits = (p: Vec2, a: Vec2) => lines.crosses(p, a) || rest0.some((o) => segmentsCross(p, a, [o.x, o.y], o.a) || segmentHitsCircle(p, a, [o.x, o.y], R + 0.3) || segmentHitsCircle([o.x, o.y], o.a, p, R + 0.3));
+      const hits = (p: Vec2, a: Vec2) => lines.crosses(p, a) || alongAxis(p, a) || rest0.some((o) => segmentsCross(p, a, [o.x, o.y], o.a) || segmentHitsCircle(p, a, [o.x, o.y], R + 0.3) || segmentHitsCircle([o.x, o.y], o.a, p, R + 0.3));
       const r = orderedRow(v, its.map((it) => ({ it, a: anchorsIn(it, v) })), R, (p) => freeBut(p, own), hits, (p, a, i) => FOREIGN * foreign(p, a, its[i], v), turned);
       return r && better(r.row, own, v) ? r : null;
     };

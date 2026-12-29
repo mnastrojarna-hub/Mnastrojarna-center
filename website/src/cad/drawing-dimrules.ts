@@ -23,6 +23,7 @@ import { tr } from "./i18n";
 import { CodedError } from "./engine/codes";
 import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DUP_KEY, type DrawingIssue } from "./drawing-issues";
 import { dimDupRank, dimDuplicates } from "./drawing-dimdup";
+import { deadFeatureDim, isStaleAuto } from "./w25drw5/stale-feature";
 import { dupTolerated, dupVictim } from "./w25mcpd17/smart-dup";
 import type { DrawingAnnotation, DrawingDoc } from "./types";
 
@@ -236,7 +237,8 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
   // není duplicita. ⚠ (list agenta i člověka) = otevřený bod výstupu (R21 – stav pracovní); oprava: nadbytečnou kótu smazat
   // nebo dát do závorky (navržena délková kóta bez tolerance a funkce – Ø / R / popis díry na kulatém prvku zůstává).
   for (const g of dimDuplicates(views, anns)) {
-    const real = g.filter((a) => !isAuxDim(a));
+    // zastaralá kóta smazaného prvku se hlásí sama (dim-detached „smažte ji“) – rada smazat místo ní novou by si odporovala
+    const real = g.filter((a) => !isAuxDim(a) && !isStaleAuto(a) && !(a.type === "dim" && deadFeatureDim(views.find((v) => v.key === a.view), a)));
     if (real.length < 2) continue;
     const show = (a: DrawingAnnotation) => (a.type === "dim" ? label(views, a, id) : a.type === "callout" ? `${id(a)} ${a.lines.join(" ")}` : id(a));
     const rank = (a: DrawingAnnotation) => dimDupRank(a, (x) => x.type === "dim" && (!!dimTolOf(x) || (x.kind !== "diameter" && x.kind !== "radius" && x.kind !== "angle" && isFunctional(value(views, x), o.functional ?? []))));

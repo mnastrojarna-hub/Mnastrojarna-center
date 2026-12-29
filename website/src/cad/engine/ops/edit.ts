@@ -2,6 +2,7 @@
  * Úpravy existujícího modelu a skici, proměnné, konfigurace (agent-edit.ts); `zpět` / `znovu` = skutečná historie
  * dokumentu aktivní záložky (`ws.undo` / `ws.redo`, jeden běh příkazů = jeden krok).
  */
+import { cloneDoc } from "../../w28rychlost/clone-doc";
 import { selectEdges, selectFaces } from "../../agent";
 import { applyEdit, historyText } from "../../agent-edit";
 import type { CadDoc } from "../../types";
@@ -20,7 +21,7 @@ export const editOp: OpHandler<"edit"> = async (op, ctx) => {
     r.tabbed = false;
     const { moved } = dir === "undo" ? ctx.ws.undo(n) : ctx.ws.redo(n);
     const was = r.doc;
-    r.doc = JSON.parse(JSON.stringify(ctx.ws.present())) as CadDoc;
+    r.doc = cloneDoc(ctx.ws.present());
     r.added.length = 0;
     const h = ctx.ws.history();
     // zpět / znovu, po kterém se některý prvek přepočítá: přijetí = ℹ, výsledek po stavbě na tomto řádku (22i);

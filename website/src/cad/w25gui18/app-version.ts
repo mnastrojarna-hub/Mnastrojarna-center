@@ -9,6 +9,8 @@
 import { tr } from "@/cad/i18n";
 
 export const MCAD_VERSION: string = process.env.NEXT_PUBLIC_MCAD_VERSION || "0.1.0-dev";
+/** otisk části programu, která počítá tvary (scripts/otisk-tvaru.mjs): uložený tvar platí i v nové verzi webu, dokud se nezmění */
+export const SHAPE_STAMP: string = process.env.NEXT_PUBLIC_MCAD_SHAPES || MCAD_VERSION;
 
 const VERSION_RE = /^\d+\.\d+\.\d+-(?:[0-9a-f]{8}|dev)$/;
 

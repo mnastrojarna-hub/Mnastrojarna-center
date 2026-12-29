@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { AsmBatcher, PROXY_LAYER, type BatchItem } from "./asm-batch";
 import { REST } from "@/cad/w26vykon/draw-levels";
-import { helperCount } from "./import-watch";
+import { helperCount, lateHelpers } from "./import-watch";
 
 function box(): { geo: THREE.BufferGeometry; edges: THREE.BufferGeometry } {
   const geo = new THREE.BoxGeometry(10, 10, 10);
@@ -202,6 +202,12 @@ describe("asm-batch", () => {
     expect(helperCount(300, 1, 8)).toBe(0);
     expect(helperCount(300, 8, 2)).toBe(0);
     expect(helperCount(30, 8, 8)).toBe(2);
+    // pár těžkých dílů: jádra se přidají, až když fronta čeká; slabé zařízení zůstává u jednoho
+    expect(lateHelpers(0, 8, 8)).toBe(0);
+    expect(lateHelpers(2, 8, 8)).toBe(2);
+    expect(lateHelpers(9, 8, 8)).toBe(3);
+    expect(lateHelpers(9, 2, 8)).toBe(1);
+    expect(lateHelpers(9, 8, 2)).toBe(0);
   });
 });
 

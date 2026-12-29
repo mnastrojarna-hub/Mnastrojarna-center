@@ -10,7 +10,7 @@ import { sharedHandover, type SharedHandover } from "@/cad/share-handover";
 import { MaterialNoteLine } from "./material-note";
 import { softLimitsText, softStatusText, viewStatusLine, type ViewEnv } from "@/cad/soft-view";
 import { SOFT_WHY_EVENT } from "./viewport-fallback";
-import { cadLocale, getLang, langMeta, missingKeys, tr } from "@/cad/i18n";
+import { cadLocale, getLang, langMeta, loadAllLangs, missingKeys, tr } from "@/cad/i18n";
 import { guiAdvice } from "@/cad/gui-advice"; // B10d (w24r4): stav prvku v GUI radí formulář / tlačítko místo textového příkazu
 import { geometryText, treeStatus } from "@/cad/feature-levels";
 import { ValidityChip } from "./validity-chip";
@@ -122,6 +122,7 @@ import { gearWizardBusy } from "./gears/gear-wizard";
 import { MoldPanel, type EjectorOpts, type DraftSetup, type SurfaceSetup } from "./mold-panel";
 import { TechPanel } from "./tech-panel"; // vlna 26 (N19-19a): technické podmínky
 import { DfmPanel } from "./dfm-panel"; // vlna 26 (AU26-11): kontrola vyrobitelnosti
+import { StrengthPanel } from "./strength-panel"; // vlna 28 (MO28-08): výpočet pevnosti
 import { CompareDialog, type CompareView } from "./compare-dialog";
 import { curvatureColors, wallThickness } from "@/cad/analysis";
 import { curvatureReport } from "@/cad/agent-api";
@@ -221,6 +222,7 @@ import { exportModelRev } from "@/cad/engine/export-job";
 import type { ExportFormat3d } from "@/cad/engine/export-job";
 import { ExportHistory } from "./run-chip";
 import { projectJson, stripModelRev } from "@/cad/engine/project-json";
+import { noteShapes, packShapes } from "@/cad/w28rychlost/file-shapes";
 import { isRunCancelled, SeqGuard, type RunStamp, type SeqTicket } from "@/cad/engine/run-queue";
 import { modelRev } from "@/cad/engine/result-key";
 import { makeFp } from "@/cad/live/fingerprint";
@@ -399,6 +401,8 @@ export function CadApp() {
   const [massOpen, setMassOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [cmpView, setCmpView] = useState<CompareView | null>(null);
+  /** MO28-08: model obarvený podle napětí – platí jen pro geometrii, pro kterou se počítal */
+  const [strengthView, setStrengthView] = useState<CompareView | null>(null);
   const [drawingOpen, setDrawingOpen] = useState(false);
   /** úvodní obrazovka „Nový výkres“: po načtení souboru rovnou otevřít výkres */
   const drawAfterImport = useRef(false);
@@ -486,6 +490,7 @@ export function CadApp() {
   const [startOpen, setStartOpen] = useState(false);
   const [moldTools, setMoldTools] = useState(false);
   const [dfmOpen, setDfmOpen] = useState(false);
+  const [strengthOpen, setStrengthOpen] = useState(false);
   const [unrollOpen, setUnrollOpen] = useState(false);
   const [techOpen, setTechOpen] = useState(false);
   const [draftSetup, setDraftSetup] = useState<DraftSetup>({ on: false, pull: [0, 0, 1], minDeg: 1 });
@@ -1233,6 +1238,7 @@ export function CadApp() {
           // protokol jako CLI (`protocol: "short" | "full" | "json"`, engine/run-protocol.ts); výchozí = text konzole beze změny;
           // konzole vždy s reportem jako CLI (souhrn, historie, filtr, JSON – vlna 22, bod 15)
           // vlna 25 kolo 4 (A13 bod 5): i `window.mcad.run(text)` bez voleb – plný report (souhrny dílů, soubory), jinak J bez solid= / export=
+          await loadAllLangs(); // text příkazu smí nést cizí názvy (materiál „Steel“)
           const points = browserPoints(text, resumed?.point);
           r = await runReport(ws, resumed?.text ?? text, host, { inPlace: opts.inPlace, signal, hooks: { opEnd: (line, _op, _ms, cur) => points.opEnd(line, cur) }, ...(resumed ? { resumeAt: resumed.point.state } : {}) });
           const errorLine = firstErrorLine(r.entries, r.stopped);
@@ -1351,6 +1357,7 @@ export function CadApp() {
     status: agentStatus,
     exportModel: (f) => exportModel(f as ExportFormat),
     drawEnv: () => drawEnvRef.current,
+    shapes: (d) => shapesFor(d),
     markSaved: (d) => {
       savedJson.current = JSON.stringify(d);
       if (d === histRef.current.present) dirty.current = false;
@@ -1428,6 +1435,8 @@ export function CadApp() {
     };
     window.addEventListener("online", retry);
     startCore();
+    // cizí jazyky až v klidu po startu – poznají se podle nich cizí popisky (VE28-11)
+    setTimeout(() => void loadAllLangs(), 8000);
     const restore = async () => {
       // ochrana dokumentace (NDA): v režimu „neukládat“ se nic neobnovuje a dřívější uložené dokumenty se smažou
       if (persistMode() === "none") {
@@ -1626,7 +1635,7 @@ export function CadApp() {
         if (format === "mcad") {
           await ensureDocBlobs(d);
           const lost = missingBlobFiles(d);
-          const p = projectJson(d); // revize modelu v souboru (vlna 22, bod 12)
+          const p = projectJson(d, 1, [], await shapesFor(d)); // revize modelu v souboru (vlna 22, bod 12)
           const u8 = new TextEncoder().encode(p.json);
           return { name: `${safeName(d.name)}.mcad`, mime: "application/json", bytes: u8.length, base64: toB64(u8), modelRev: p.modelRev, ...(lost.length ? { warning: lostImportsText(lost) } : {}) };
         }
@@ -1978,6 +1987,8 @@ export function CadApp() {
     setPerfHost({ view: () => vp.current, run: (t) => runAgentRef.current(t), asm: () => (isAsm && leaves.length ? { parts: new Set(leaves.map((l) => l.key)).size, instances: leaves.length } : null) });
     return () => setPerfHost(null);
   }, [isAsm, leaves]);
+  /** hotové tvary dílů sestavy do ukládaného souboru (VE28-08) – jen co už je postavené */
+  const shapesFor = useCallback(async (d: CadDoc) => (d.kind === "assembly" ? packShapes(flattenLeaves(d).map((l) => l.key), (k) => asmCache.current.get(k)) : undefined), []);
   const compKeys = useMemo(() => new Map(leaves.map((l) => [l.id, l.key])), [leaves]);
   useEffect(() => {
     if (core !== "ready" || !isAsm) return;
@@ -2093,7 +2104,7 @@ export function CadApp() {
   const mateState: ResultState = mateRec ? resultState(mateRec, { doc: docKeyNow, sig: mateSigNow }) : "unchecked";
   const mateStatus = mateState === "ok" && mateRec ? mateRec : NO_MATES;
   /** otisk toho, co je teď v 3D okně k měření / mapě / dělicí rovině: díl = naposledy postavená geometrie, sestava = listy a polohy */
-  const anyViewResult = !!measureRes || !!cmpView || !!partingZ || !!inspect || !!surfSt.overlay;
+  const anyViewResult = !!measureRes || !!cmpView || !!strengthView || !!partingZ || !!inspect || !!surfSt.overlay;
   const viewSigNow = useMemo(() => (anyViewResult ? (isAsm ? docAsmSig : geoKey(buildDocView)) : ""), [anyViewResult, isAsm, docAsmSig, buildDocView]);
   const viewNow = { doc: docKeyNow, sig: viewSigNow };
   const buildDocViewRef = useRef(buildDocView);
@@ -2106,7 +2117,7 @@ export function CadApp() {
   const measureOk = !!measureRes && resultState(measureRes, viewNow) === "ok";
   const inspectOk = !!inspect && resultState(inspect, viewNow) === "ok";
   /** mapa porovnání s referencí / průhledná tělesa: jen pro dokument a geometrii, pro které vznikly (kritik M3) */
-  const cmpShown = cmpView && resultState(cmpView, viewNow) === "ok" ? cmpView : null;
+  const cmpShown = [cmpView, strengthView].find((v) => v && resultState(v, viewNow) === "ok") ?? null;
   const partingShown = partingZ && resultState(partingZ, viewNow) === "ok" ? partingZ : null;
   /** klíč dokumentu, jehož porovnání je právě v 3D okně (poznámka pro textový stav) – zahozené porovnání ruší poznámku TOHOTO dokumentu */
   const cmpNoteKey = useRef<string | null>(null);
@@ -3847,7 +3858,7 @@ export function CadApp() {
       return flash(tr("Uložení zrušeno – soubor nebyl zapsán."));
     }
     const d = histRef.current.present;
-    const p = projectJson(d);
+    const p = projectJson(d, 1, [], await shapesFor(d));
     await writeSaved(t, p.json, "application/json");
     projectTarget.current = t.handle ? t : null;
     projectTargets.current.set(docId.current, projectTarget.current);
@@ -3863,7 +3874,7 @@ export function CadApp() {
       if (!(await waitOutputs(tr("uložení"), true))) return flash(tr("Uložení zrušeno."));
       try {
         const d = histRef.current.present;
-        const p = projectJson(d);
+        const p = projectJson(d, 1, [], await shapesFor(d));
         await writeSaved(t, p.json, "application/json");
         if (d === histRef.current.present) dirty.current = false;
         savedJson.current = JSON.stringify(d);
@@ -4013,6 +4024,7 @@ export function CadApp() {
         const raw = JSON.parse(await file.text()) as CadDoc;
         const d = internBlobs(stripModelRev(raw)); // data importů → úložiště (odkazy mnblob:); revize modelu patří souboru
         if (d.app !== "mnastrojarna-cad") throw new Error();
+        noteShapes(raw); // hotové tvary dílů ze souboru – sestava se ukáže hned (VE28-08)
         offerUnsent(raw); // vlna 28: hlášení, která agent neodeslal
         if (toAsm && d.kind !== "assembly" && d.kind !== "draft") {
           insertPart(d, tr("Díly"));
@@ -4759,6 +4771,7 @@ export function CadApp() {
           { id: "compare", label: tr("Porovnat s referencí"), icon: "compare", tone: "tool", active: compareOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setCompareOpen((v) => !v), hint: tr("odchylky od modelu zákazníka (STEP): objemy, chybějící prvky, barevná mapa") },
           { id: "techCond", label: tr("Technické podmínky"), icon: "techCond", tone: "tool", active: techOpen, onClick: () => setTechOpen((v) => !v), hint: tr("povrch ploch, vyvážení, zkoušky, měření, protokoly – s tabulkou na výkresu") },
           { id: "dfm", label: tr("Vyrobitelnost"), icon: "dfm", tone: "tool", active: dfmOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setDfmOpen((v) => !v), hint: tr("co na dílu půjde těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, ohyby, tolerance") },
+          { id: "strength", label: tr("Pevnost"), icon: "strength", tone: "tool", active: strengthOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setStrengthOpen((v) => !v), hint: tr("napětí, průhyb, bezpečnost, únava a vlastní kmity dílu; model se obarví podle napětí") },
         ],
       },
       {
@@ -5479,7 +5492,7 @@ export function CadApp() {
                 hidden={!!sketch}
                 failure={glError}
                 core={core}
-                scene={{ mesh: result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, doc.faceColors), vertexColors: isAsm ? null : (cmpShown?.colors ?? vertexColors), overlay: isAsm ? motionOverlay(motionShow.trace, motorHl) : null, display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
+                scene={{ mesh: cmpShown?.mesh ?? result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, doc.faceColors), vertexColors: isAsm ? null : (cmpShown?.colors ?? vertexColors), overlay: isAsm ? motionOverlay(motionShow.trace, motorHl) : null, display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
                 onRetry={() => {
                   setGlError(null);
                   setGlKey((k) => k + 1);
@@ -5669,6 +5682,16 @@ export function CadApp() {
                   if (at) vp.current?.focus(at, m ? Math.max(4, 0.25 * Math.hypot(...[0, 1, 2].map((k) => m.bbox[1][k] - m.bbox[0][k]))) : 10);
                 }}
                 onClose={() => setDfmOpen(false)}
+              />
+            )}
+            {strengthOpen && !isAsm && (
+              <StrengthPanel
+                key={`strength:${docKeyNow}`}
+                doc={buildDocView}
+                faces={selFaces}
+                onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))}
+                onView={(v) => setStrengthView(v && stampResult(v, resultId("compare", docKeyNow, buildDocView, { sig: geoKey(buildDocView) })))}
+                onClose={() => setStrengthOpen(false)}
               />
             )}
             {compareOpen && !isAsm && <CompareDialog doc={buildDocView} vp={vp} onView={showCmpView} onClose={() => setCompareOpen(false)} />}

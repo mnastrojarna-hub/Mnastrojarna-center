@@ -1,12 +1,13 @@
 "use client";
 
 import "./w28jmeno/old-keys"; // první: ostatní moduly už čtou nové klíče
-import { setLang, tr, type CadLang } from "@/cad/i18n";
+import { getLang, loadLang, setLang, type CadLang } from "@/cad/i18n";
 import dynamic from "next/dynamic";
 import { NumKeysBar } from "./w26pohyb/num-keys";
 import { PageBoundary, PageWatch } from "./w28hlaseni/page-watch";
 
-const CadApp = dynamic(() => import("./cad-app").then((m) => m.CadApp), {
+// slovník dřív než aplikace: část textů se překládá už při načtení modulů
+const CadApp = dynamic(() => loadLang(getLang()).then(() => import("./cad-app")).then((m) => m.CadApp), {
   ssr: false,
   loading: () => (
     <div className="fixed inset-0 grid place-items-center bg-white">
@@ -14,6 +15,9 @@ const CadApp = dynamic(() => import("./cad-app").then((m) => m.CadApp), {
     </div>
   ),
 });
+
+/** v HTML je dřív než slovník – natvrdo, ať se stránka po načtení neliší */
+const NO_SCRIPT: Record<CadLang, string> = { cs: "Mnástrojárna CAD vyžaduje JavaScript.", en: "Mnástrojárna CAD requires JavaScript.", de: "Mnástrojárna CAD benötigt JavaScript." };
 
 /** Jazyk se nastaví před načtením aplikace (modulová proměnná), takže se všechny texty vykreslí rovnou správně. */
 export function CadLoader({ lang = "cs" }: { lang?: CadLang }) {
@@ -25,7 +29,7 @@ export function CadLoader({ lang = "cs" }: { lang?: CadLang }) {
         <CadApp />
       </PageBoundary>
       <NumKeysBar />
-      <noscript>{tr("Mnástrojárna CAD vyžaduje JavaScript.")}</noscript>
+      <noscript>{NO_SCRIPT[lang]}</noscript>
     </>
   );
 }

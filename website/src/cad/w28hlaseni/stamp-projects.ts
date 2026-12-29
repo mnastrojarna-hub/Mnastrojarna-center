@@ -8,6 +8,7 @@ import path from "node:path";
 import { OUT_MANIFEST, readManifest } from "../cli/out-revisions";
 import type { OutFile } from "../engine/host";
 import { recordOutput, sha256 } from "../w25hook2/out-ledger";
+import { projectText } from "../w28rychlost/shared-sources";
 import { noteBug } from "./quiet";
 import { sealedIn } from "./sealed";
 import { stampZip } from "./stamp-zip";
@@ -30,7 +31,7 @@ export function stampProjects(dir: string, files: readonly OutFile[] = [], unsen
   const edit = (text: string): string | null => {
     const { unsentReports: old, ...doc } = JSON.parse(text) as Record<string, unknown>;
     const has = [...sealedIn({ unsentReports: old }), ...unsentIn({ unsentReports: old })];
-    return has.map(idOf).sort().join() === want ? null : JSON.stringify({ ...doc, unsentReports: unsent }, null, 1);
+    return has.map(idOf).sort().join() === want ? null : projectText({ ...doc, unsentReports: unsent });
   };
   let carried = 0;
   let changed = false;

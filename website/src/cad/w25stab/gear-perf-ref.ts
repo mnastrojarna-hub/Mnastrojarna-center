@@ -28,7 +28,7 @@ export const STALE_REF = 0.5;
 export const GEAR_PERF_REF: Record<string, number> = {
   'doc gear.spur {"z":200}': 1658,
   'doc gear.spur {"z":24}': 484,
-  'doc gear.helical {"z":60,"beta":20}': 3533,
+  'doc gear.helical {"z":60,"beta":20}': 2260,
   'doc gear.helical {"z":200,"beta":20}': 3744,
   'doc gear.sprocket {"chain":"08B","z":60,"rows":3}': 2637,
   'doc gear.cyclodisc {"N":40,"pinCircle":120,"pinD":6,"e":1}': 340,

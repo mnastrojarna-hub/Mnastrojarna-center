@@ -6,8 +6,7 @@
  * `tr("Export {0} hotov", label)`. Jazyk se bere z adresy (/cad = cs, /en/cad = en, /de/cad = de) a nastavuje se
  * i ve web workeru, aby chybové hlášky jádra a texty výkresu byly ve stejném jazyce.
  */
-import { DE } from "./de";
-import { EN } from "./en";
+import { DE, EN, fetchDict, ready } from "./dicts";
 
 export type CadLang = "cs" | "en" | "de";
 
@@ -27,6 +26,20 @@ const missing = new Set<string>();
 export function setLang(l: CadLang) {
   current = CAD_LANGS.some((x) => x.id === l) ? l : "cs";
 }
+/**
+ * Slovník jazyka je v paměti, až doběhne (prohlížeč ho stahuje, jinde je hned). Výpadek sítě nevadí – texty zůstanou česky
+ * a příště se to zkusí znovu.
+ */
+export async function loadLang(...langs: CadLang[]): Promise<void> {
+  const want = langs.filter((l): l is "en" | "de" => l !== "cs" && !ready.has(l));
+  if (!want.length) return;
+  await Promise.allSettled(want.map(fetchDict));
+  for (const l of want) delete VALUES[l];
+}
+/** všechny jazyky – texty v cizím jazyce se poznávají i v českém rozhraní (materiál „Steel“, popisky razítka) */
+export const loadAllLangs = (): Promise<void> => loadLang("en", "de");
+/** kolik slovníků je v paměti – odvozené mapy postavené dřív se podle toho postaví znovu */
+export const dictCount = (): number => ready.size;
 export const getLang = (): CadLang => current;
 export const langMeta = (l: CadLang = current) => CAD_LANGS.find((x) => x.id === l) ?? CAD_LANGS[0];
 /** BCP-47 locale pro čísla a data (cs-CZ, en-GB, de-DE). */

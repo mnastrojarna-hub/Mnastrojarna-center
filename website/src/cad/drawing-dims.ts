@@ -34,7 +34,7 @@ import { primHoles } from "./drawing-prim";
 import { placementOf } from "./placements";
 import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
 import { cadLocale, tr } from "./i18n";
-import { setbackFaces, setbackFeatures, setbackPatches, setbackText } from "./dim-freeform";
+import { freeAxes, setbackFaces, setbackFeatures, setbackPatches, setbackText, splitFreeform } from "./dim-freeform";
 import { startAngleDeg } from "./w25a21/pcd-angle";
 import { uid, type CadDoc, type DrawingAnnotation, type Feature, type SketchEntity, type SketchPlane, type Vec2, type Vec3 } from "./types";
 import { smartLangTag } from "./w25drwm16/sheet-locale";
@@ -423,6 +423,19 @@ function flushLin(c: Ctx) {
 function callQ(c: Ctx, req: CallReq, what: string) {
   c.calls.push({ req, what });
 }
+/** střed úseku na ose; v přerušeném pohledu střed jeho delší nakreslené části (odkaz nesmí mířit do vynechaného místa, MO28-14) */
+function seenMid(v: PV, at: (t: number) => Vec2, t0: number, t1: number): number {
+  let parts: [number, number][] = [[Math.min(t0, t1), Math.max(t0, t1)]];
+  for (const b of v.brk ?? []) {
+    const [u0, u1] = [at(t0)[b.axis], at(t1)[b.axis]];
+    if (Math.abs(u1 - u0) < 1e-9) continue;
+    const back = (u: number) => t0 + ((u - u0) / (u1 - u0)) * (t1 - t0);
+    const [p, q] = [back(b.a), back(b.b)].sort((x, y) => x - y);
+    parts = parts.flatMap(([a, z]) => [[a, Math.min(z, p)], [Math.max(a, q), z]] as [number, number][]).filter(([a, z]) => z - a > 1e-6);
+  }
+  const [a, z] = parts.sort((x, y) => y[1] - y[0] - (x[1] - x[0]) || x[0] - y[0])[0] ?? [t0, t1];
+  return (a + z) / 2;
+}
 function flushCalls(c: Ctx) {
   for (const q of c.calls.splice(0)) call(c, q.req, q.what);
 }
@@ -780,6 +793,15 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
         twins.delete(s);
         list.splice(i, 1);
       }
+  // MO28-14: stejný průměr i mezi většími osazeními (na druhé straně příruby) patří ke kótě „2× Ø“ – odkaz by šel přes šrafy
+  if (c.faces)
+    for (let i = interior.length - 1; i >= 0; i--) {
+      const s = interior[i].s;
+      const first = [...stacks.lo, ...stacks.hi].find((o) => Math.abs(o.s.r - s.r) < 1e-3)?.s;
+      if (!first || diaLabel(first).thread || diaLabel(s).thread || s.t1 - s.t0 <= Math.min(8, 0.5 * s.r)) continue;
+      twins.set(first, (twins.get(first) ?? 1) + 1);
+      interior.splice(i, 1);
+    }
   const overflow: { s: Seg1; what: string; thread: boolean; req: Omit<LinReq, "view"> }[] = [];
   for (const key of ["lo", "hi"] as const) {
     const list = stacks[key].sort((a, b) => a.s.r - b.s.r);
@@ -815,7 +837,7 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
   for (const { s } of interior) {
     const lab = diaLabel(s);
     if (grooves.includes(s)) continue;
-    const tm = (s.t0 + s.t1) / 2;
+    const tm = seenMid(sv, (t) => Q(t, -s.r), s.t0, s.t1);
     // V26-07: zápich podle DIN 509 / DIN 76 poznaný z geometrie nese v popisu označení normy; rádius a výběh určuje norma
     const norm = c.undercuts?.find((u) => u.cyl === s.cyl?.face)?.name ?? null;
     call(c, { key: diaKey.get(s)!, view: sv.key, tip: Q(tm, -s.r), lines: [lab.what, ...(norm ? [norm] : [])], prefer: horiz ? [0, -1] : [1, 0] }, lab.what);
@@ -1400,12 +1422,19 @@ function choosePositionMode(c: Ctx, groups: HoleGroup[]) {
  * (celkový rozměr – samostatná kóta celkové délky se pak nekreslí). Nevejdou-li se, automatika přejde na tabulku děr.
  */
 function flushOrd(c: Ctx) {
+  const freeAx = freeAxes(c.g, splitFreeform(c.g, c.doc)?.general ?? []);
   for (const [key, { v, pts }] of c.ord) {
     const { x0, x1, y0, y1 } = partExt(c, v);
     let ok = true;
     for (const axis of [0, 1] as const) {
       const dir: "h" | "v" = axis === 0 ? "h" : "v";
       const origin: Vec2 = [x0, y1]; // levý dolní roh (y pohledu dolů)
+      // MO28-49: kraj je oblá plocha (list lopatky) → počátek ve středu rovinných boků paty, celkový rozměr samostatnou kótou
+      const mid = freeAx.map((x) => ({ p: P(v, [0, 1, 2].map((k) => (k === x.k ? (x.lo + x.hi) / 2 : 0)) as Vec3)[axis], on: Math.abs(P(v, [0, 1, 2].map((k) => (k === x.k ? 1 : 0)) as Vec3)[axis]) > 0.999 })).find((x) => x.on);
+      if (mid) {
+        const o: Vec2 = axis === 0 ? [mid.p, y1] : [x0, mid.p];
+        if (c.lay.placeOrdinates({ key: `ord:${key}:${axis}`, view: key, dir, origin: o, pts, sides: axis === 0 ? ["bottom", "top"] : ["left", "right"] })) continue;
+      }
       const far: Vec2 = axis === 0 ? [x1, y1] : [x0, y0];
       // rohy obrysu: počátek a vzdálená hrana z té strany, kde bude řada
       const corners: Vec2[] = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]];

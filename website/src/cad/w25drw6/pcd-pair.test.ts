@@ -24,7 +24,8 @@ describe("drw6 bod 6: dokótovat – poloha děr kruhového pole roztečnou kru�
     const w = E.newWorkspace();
     const a = E.formatRun(await E.runReport(w, [...HUB, "výkres A0 pohledy přední,horní,iso", "výkres řez XZ", "výkres dokótovat", "výkres stav vše"].join("\n"), E.host()), { protocol: "full" });
     const fill = /doplněno kót: .*$/m.exec(a)?.[0] ?? "";
-    expect(fill, a.slice(-4000)).toMatch(/a\d+ Ø60 \(poloha Díra 2 – X 30\)/);
+    // rozteč 60 přes osu dílu (vejde-li se už na automatický list), jinak roztečná kružnice Ø60 doplněná dokótováním
+    expect(/a\d+ Ø60 \(poloha Díra 2 – X 30\)/.test(fill) || /^ *horní: .*(^|· )60 ·/m.test(a), a.slice(-4000)).toBe(true);
     expect(fill).not.toMatch(/a\d+ 70 \(poloha Díra 2/);
     expect(a).toMatch(/Úplnost kót po dokótování: velikosti (\d+)\/\1 · polohy (\d+)\/\2/);
     expect(a).not.toMatch(/^✗ .*drawing\.dims-incomplete/m);

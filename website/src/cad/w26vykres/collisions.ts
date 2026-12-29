@@ -12,7 +12,7 @@ import type { DrawingAnnotation, Vec2 } from "../types";
 import { annRef } from "../w25e/ann-ids";
 import { noteBug } from "../w28hlaseni/quiet";
 
-export type Collision = { /** id kót / popisů na místě kolize (a1…), nejvýš dva */ ids: string[]; what: string; /** ověřený příkaz a počet překryvů po něm */ fix?: { cmd: string; after: number } };
+export type Collision = { /** id kót / popisů na místě kolize (a1…), nejvýš dva */ ids: string[]; what: string; /** ověřený příkaz a počet překryvů po něm */ fix?: { /** posunutá poznámka */ ann: DrawingAnnotation; cmd: string; after: number } };
 
 const SHIFTS: Vec2[] = [];
 for (let r = 4; r <= 32; r += 4) for (let k = 0; k < 8; k++) SHIFTS.push([Math.round(r * Math.cos((k * Math.PI) / 4)), Math.round(r * Math.sin((k * Math.PI) / 4))]);
@@ -66,7 +66,7 @@ export function collisions(res: DrawingResult, anns: readonly DrawingAnnotation[
           break;
         }
         const after = sheetOverlaps(withAnnotations(res, anns.map((x) => (x === a ? next : x)))).total;
-        if (after < ov.total && (!fix || after < fix.after)) fix = { cmd: t.say, after };
+        if (after < ov.total && (!fix || after < fix.after)) fix = { ann: next, cmd: t.say, after };
         if (fix && fix.after <= ov.total - 1 && fix.after === 0) break;
       }
       if (fix) break;

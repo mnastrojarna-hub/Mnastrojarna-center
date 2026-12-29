@@ -103,6 +103,13 @@ export default {
     cmd: "condition F3 \"No scratches\" check \"visual\"",
     note: "Inspection table on its own sheet: button On its own sheet in the drawing.",
   },
+  strength: {
+    what: "Calculates stress, deflection and safety of the part, fatigue under repeated load and natural frequencies. Colours the model by stress.",
+    when: "When you need to know whether the part holds the load and where to strengthen or lighten it.",
+    steps: ["Select the face that holds the part and click Fixed support.", "Select the face the force acts on, click Force and enter it in N.", "Click Calculate strength – red areas carry the highest stress."],
+    cmd: "strength support F1 force top 0 0 -1000",
+    note: "Parts only. Elastic behaviour at 20 °C; it does not replace an assessment to a standard or a test.",
+  },
   dfm: {
     what: "Finds places on the part that will be hard to make: deep holes, sharp inside corners, thin walls, holes near bends, tight tolerances.",
     when: "Before quoting or releasing to production – machining, wire EDM, laser, bent sheet and 3D printing.",

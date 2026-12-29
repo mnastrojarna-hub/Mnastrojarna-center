@@ -169,7 +169,7 @@ function sourceOf(text: string): string {
   for (const l of ["en", "de"] as const) if (dictOf(l)[text] !== undefined) return text; // už je to český zdroj
   for (const l of ["en", "de"] as const) {
     let m = reverse.get(l);
-    if (!m) {
+    if (!m?.size) {
       m = new Map();
       for (const [k, v] of Object.entries(dictOf(l))) if (!m.has(v)) m.set(v, k);
       reverse.set(l, m);

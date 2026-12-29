@@ -6,10 +6,15 @@
  * v angličtině / němčině („Standard parts“, „Normteile“ – starší dokumenty, ruční zápis) se přiřadí ke své české skupině,
  * takže se ve stromu neobjeví dvakrát.
  */
-import { dictOf, tr } from "./i18n";
+import { tr } from "./i18n";
 
 /** známé skupiny (české klíče překladu) */
 export const ASM_GROUPS = ["Podsestavy", "Desky", "Tvarové díly", "Vedení", "Vyhazování", "Normálie", "Chlazení", "Díly"] as const;
+/** anglické a německé názvy ve stejném pořadí – natvrdo, ať kvůli osmi slovům nemusí být v paměti celé slovníky (shodu hlídá asm-groups.test.ts) */
+export const GROUP_NAMES = {
+  en: ["Sub-assemblies", "Plates", "Cavity parts", "Guides", "Ejection", "Standard parts", "Cooling", "Parts"],
+  de: ["Unterbaugruppen", "Platten", "Formteile", "Führungen", "Auswerfen", "Normteile", "Kühlung", "Teile"],
+} as const;
 /** skupina komponenty bez zadané skupiny */
 export const DEFAULT_GROUP = "Díly";
 
@@ -18,13 +23,10 @@ let rev: Map<string, string> | null = null;
 const reverse = () => {
   if (rev) return rev;
   rev = new Map();
-  for (const g of ASM_GROUPS) {
-    rev.set(g.toLocaleLowerCase(), g);
-    for (const l of ["en", "de"] as const) {
-      const t = dictOf(l)[g];
-      if (t) rev.set(t.toLocaleLowerCase(), g);
-    }
-  }
+  ASM_GROUPS.forEach((g, i) => {
+    rev!.set(g.toLocaleLowerCase(), g);
+    for (const l of ["en", "de"] as const) rev!.set(GROUP_NAMES[l][i].toLocaleLowerCase(), g);
+  });
   return rev;
 };
 

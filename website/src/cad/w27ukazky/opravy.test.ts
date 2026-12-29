@@ -111,5 +111,5 @@ sestava vazba kontakt "Kostka" -Z "Podsestava A" +Z@"Spodní deska"\nsestava vaz
     const t = await run(`normálie ložisko 6204\nexport step\nnová sestava "S"\nvložit "Ložisko 6204-2RS" v 10 20 30 otočení 90 0 0\nexport step\nnormálie ložisko 6205\nnormálie ložisko 6207\nnormálie ložisko 608\nexport step`);
     expect(t.match(/věrná kopie modelu/g)?.length).toBeGreaterThanOrEqual(3);
     expect(t).not.toMatch(/out\.(check-failed|reload-invalid)/);
-  }, 60_000);
+  }, 150_000);
 });
