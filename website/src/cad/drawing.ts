@@ -2969,7 +2969,10 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     }
   } else {
     // vlna 27: A3 v 1:1 má přednost před A4 v 1:2 (jako `výkres auto`) – malý díl uprostřed prázdného listu se špatně čte
-    const pick = (["A4", "A3"] as SheetName[]).find((n) => (bestScale(n) ?? 0) >= 1) ?? SHEET_ORDER.find((n) => (bestScale(n) ?? 0) >= 0.5);
+    // TR28-11: velký díl se zmenší až na 1:5 dřív, než list naroste nad A2 – zábradlí 1,2 × 0,9 m patří na A2, ne na A0
+    const tiers: [number, SheetName[]][] = [[1, ["A4", "A3"]], [0.5, ["A4", "A3", "A2"]], [0.2, ["A3", "A2", "A1", "A0"]]];
+    let pick: SheetName | undefined;
+    for (const [min, on] of tiers) if ((pick = on.find((n) => (bestScale(n) ?? 0) >= min))) break;
     sheet = pick ?? "A0";
     scale = bestScale(sheet) ?? STANDARD_SCALES[STANDARD_SCALES.length - 1];
   }

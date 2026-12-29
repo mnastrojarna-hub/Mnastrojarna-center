@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { runReal, texts } from "../w26drobnosti/real-run";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { drawTubeTables, tubeDrawTables, tubeTableHeight } from "./table";
-import type { DText, Poly } from "../drawing";
+import * as r from "replicad";
+import { makeDrawing, type DText, type Poly } from "../drawing";
 import type { CadDoc } from "../types";
 
 const TUBE = "trubka ohýbaná 30 26 r 90 body 0 0 0; 0 0 300; 300 0 300; 300 250 300";
@@ -29,6 +30,12 @@ describe("TR28-08 výkres", () => {
     expect(t).not.toMatch(/dims-incomplete|error/);
     const doc = { kind: "part", features: [{ id: "t", type: "ext", ext: "tube.bent", name: "T", data: { outer: 33, inner: 27, radius: 110, path: "0 0 0; 0 0 300; 300 0 300" } }, { id: "z", type: "thread", name: "Závit 1", designation: "M33×2", length: 25, position: [0, 0, 0], axis: "Z", internal: false }] } as unknown as CadDoc;
     expect(tubeDrawTables(doc)[0].wide[0][1]).toBe("rovný řez; závit M33×2-6g, délka 25");
+  }, 120000);
+  it("TR28-11: zábradlí 1,2 × 0,9 m se zmenší na 1:5, list nenaroste na A0", async () => {
+    await runReal('nový díl "K"\nkvádr 1 1 1', {}, new MemoryWorkspace()); // nastartuje jádro
+    // tvar zábradlí v hrubé podobě – o listu rozhoduje jen obrys
+    const d = makeDrawing(r.makeBaseBox(1233.7, 33.7, 933.7), { name: "Zábradlí", material: "" }, { dimensions: "none",  sheet: "auto", scale: "auto" });
+    expect(`${d.sheet.name} ${d.scale}`).toBe("A2 1:5");
   }, 120000);
   it("bez tabulky se trubka kótovat musí", async () => {
     const r = await runReal(`nový díl "T"\n${TUBE}\nmateriál S235JR\nvýkres nový\nvýkres tabulka trubky ne\nvýkres kontrola kót`, {}, new MemoryWorkspace());

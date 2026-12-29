@@ -174,6 +174,7 @@ příruby PN16 a hadicové nátrubky v normáliích, stáčené tvary z plechu.
 | TR28-08 | Výkres trubky: rozvinutá délka, tabulka ohybů, poloměry, úhly, osa, konce; izometrie potrubí | úplně okótováno podle automatické kontroly | hotovo |
 | TR28-09 | Načtení cizí trubky ze STEP: rozpoznat osu, průřez, ohyby a vypsat LRA | vlastní i cizí STEP; neurčitý tvar se přizná | |
 | TR28-10 | Příkazy cs/en/de, návod pro AI, MCP, průvodce s obrázky, ikony, ukázkový model | nezaujatý agent zvládne tři zadání napoprvé; klikací zkouška PC + telefon | část: příkazy, návod, tipy, ikona a ukázka hotové; zbývá průvodce s obrázky, zkouška přes MCP a nezaujatý agent |
+| TR28-11 | Výkres dlouhé trubky nesmí skončit na zbytečně velkém listu (zábradlí 1,2 × 0,9 m vyšlo na A0 v měřítku 1:2); na mobilu nesmí lišta klikání zakrývat model | zábradlí na A2 čitelně a bez překryvů; na mobilu je při klikání vidět celá trubka | list hotovo (A2 1:5, test), lišta na mobilu v plánu |
 
 Pořadí: 01, 02, 03, 05, 08, 10, potom 04, 09, 06, 07. Ztenčení a odpružení jsou odhady: v protokolu tak označené, rozhoduje zkušební kus.
 
@@ -361,6 +362,7 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-56 | Dlouhý název dílu se v kusovníku na výkrese uřízl („…NTK 3. stup…“) | písmo se zmenší až na 2,2 mm, krátí se teprve potom; test v `drawing.test.ts` | hotovo |
 | MO28-57 | V řezu sestavy mířil odkaz pozice do dutiny skříně, ne do její stěny | odkaz míří do přeříznuté (šrafované) plochy, u tenké stěny na viditelnou plochu; test `w26vykres/asm-sheet` | hotovo |
 | MO28-58 | V čelním pohledu velké sestavy je hrana lopatky rozpadlá na čárky a tečky (zakrytí podle sítě u plochy skoro rovnoběžné se směrem pohledu) | hrana je celá, nebo žádná; test na zkroucené lopatce | v plánu, po větvi paměti |
+| MO28-59 | Rotační díl s desítkami průměrů (buben rotoru: asi 45 průměrů a 90 délek na jednom řezu) se nečte: opakované drážky do detailu s popisem „9×“, zbytek obrysu do tabulky bodů (číslo bodu, Ø, délka od základny), v řezu jen hlavní rozměry a uložení | buben okótovaný úplně, bez překryvů a na A1 nebo menším listu; čtení nejvýš 25 kót v jednom řezu | v plánu |
 | MO28-30 | Kóty mezi pohledy zasahovaly do sousedního pohledu, i když bylo na listu volno | automatický výkres pohledy rozestoupí (formát i měřítko zůstanou) | **hotovo na větvi** |
 | MO28-31 | Věnec děr zakrytý druhou přírubou (72× Ø13) dostal desítky souřadnic jednotlivých děr | roztečná kružnice a jeden popis s počtem a stranou i v pohledu z druhé strany | **hotovo na větvi** |
 | MO28-32 | Text rozšířený závorkou a úhel u velkého dílu zůstaly přes čáru | posouvají se i tyto kóty, úhel zkouší i větší oblouky | **hotovo na větvi** |
