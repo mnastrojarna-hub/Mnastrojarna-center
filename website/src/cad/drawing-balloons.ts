@@ -55,6 +55,8 @@ export type BalloonInput = {
   R?: number;
   /** čáry kót listu (kótovací a pomocné čáry) – odkaz je nemá křížit (kolo 6) */
   lines?: [Vec2, Vec2][];
+  /** osy souměrnosti: odkaz vedený po ose s ní splyne (MO28-47) */
+  axes?: [Vec2, Vec2][];
   /** krok 3b (přesun na volný slot) – false jen pro testy: poloha pozice před přesunem */
   relocate?: boolean;
   /**
@@ -277,13 +279,26 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
   const box = (p: Vec2): BRect => ({ x: p[0] - R - 0.6, y: p[1] - R - 0.6, w: 2 * R + 1.2, h: 2 * R + 1.2 });
   const free = (p: Vec2) => inRect(box(p), inp.bounds) && !occ.hit(box(p)) && placed.every((b) => Math.hypot(b.x - p[0], b.y - p[1]) >= 2 * R + 1);
   const lines = new LineIndex(inp.lines ?? []);
+  /** odkaz leží na ose nebo těsně vedle ní (do 1 mm na obou koncích překrytí, aspoň 3 mm dlouho) */
+  const alongAxis = (p: Vec2, a: Vec2) =>
+    (inp.axes ?? []).some(([s, e]) => {
+      const L = dist(s, e);
+      if (L < 10) return false;
+      const u: Vec2 = [(e[0] - s[0]) / L, (e[1] - s[1]) / L];
+      const [t0, t1] = [p, a].map((q) => (q[0] - s[0]) * u[0] + (q[1] - s[1]) * u[1]);
+      const [d0, d1] = [p, a].map((q) => (q[0] - s[0]) * u[1] - (q[1] - s[1]) * u[0]);
+      const [lo, hi] = [Math.max(0, Math.min(t0, t1)), Math.min(L, Math.max(t0, t1))];
+      if (hi - lo < 3) return false;
+      const at = (t: number) => Math.abs(d0 + ((d1 - d0) * (t - t0)) / (t1 - t0));
+      return at(lo) < 1 && at(hi) < 1;
+    });
   /**
    * odkaz z `p` ke kotvě `a` nevede přes jiný balónek, balónek v `p` neleží na cizím odkazu; odkaz nevede přes kotvu jiné
    * pozice ani cizí odkaz přes kotvu `a` (nešlo by poznat, kam vede – kolo 6), nekříží čáry kót ani odkaz zamčené pozice
    * (ten výměny proti křížení nepřesunou)
    */
   const leaderClear = (p: Vec2, a: Vec2, self?: { x: number; y: number }, anchors = true) =>
-    placed.every((b) => b === self || (!segmentHitsCircle(p, a, [b.x, b.y], R + 0.3) && !segmentHitsCircle([b.x, b.y], b.a, p, R + 0.3) && (!anchors || (segDist(p, a, b.a) >= ANCHOR_GAP && segDist([b.x, b.y], b.a, a) >= ANCHOR_GAP)) && (b.mode !== "locked" || !segmentsCross(p, a, [b.x, b.y], b.a)))) && !lines.crosses(p, a);
+    !alongAxis(p, a) && placed.every((b) => b === self || (!segmentHitsCircle(p, a, [b.x, b.y], R + 0.3) && !segmentHitsCircle([b.x, b.y], b.a, p, R + 0.3) && (!anchors || (segDist(p, a, b.a) >= ANCHOR_GAP && segDist([b.x, b.y], b.a, a) >= ANCHOR_GAP)) && (b.mode !== "locked" || !segmentsCross(p, a, [b.x, b.y], b.a)))) && !lines.crosses(p, a);
   /** nejdelší rozumný odkaz pohledu: dál od kotvy je pozice nečitelná (kolo 6 – na A3 byl odkaz 243 mm) */
   const maxLead = (v: BView) => Math.max(40, 0.3 * (v.rect.w + v.rect.h));
   /** odkaz, který se tím vyhne cizímu dílu, smí být o něco delší – u velkých pohledů ne, tam je mez dlouhá už sama (N22-08) */
@@ -719,7 +734,7 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
           spots, gap, anchors: its.map((it) => anchorsIn(it, v).slice(0, v.seen ? 14 : 9)),
           cost: (p, a, i) => {
             const L = dist(p, a);
-            if (L > clearLead(v) || lines.crosses(p, a) || rest0.some((o) => segmentsCross(p, a, [o.x, o.y], o.a) || segmentHitsCircle(p, a, [o.x, o.y], R + 0.3))) return null;
+            if (L > clearLead(v) || lines.crosses(p, a) || alongAxis(p, a) || rest0.some((o) => segmentsCross(p, a, [o.x, o.y], o.a) || segmentHitsCircle(p, a, [o.x, o.y], R + 0.3))) return null;
             return L + FOREIGN * foreign(p, a, its[i], v);
           },
           clash: (x, y) => !apart(x, y) && (segmentsCross(x.p, x.a, y.p, y.a) || segmentHitsCircle(x.p, x.a, y.p, R + 0.3) || segmentHitsCircle(y.p, y.a, x.p, R + 0.3) || segDist(x.p, x.a, y.a) < ANCHOR_GAP || segDist(y.p, y.a, x.a) < ANCHOR_GAP),
@@ -731,7 +746,7 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     const line = (v: BView, own: PlacedBalloon[], turned: boolean) => {
       const its = own.map((b) => itemOf.get(b.id)!);
       const rest0 = placed.filter((b) => !own.includes(b));
-      const hits = (p: Vec2, a: Vec2) => lines.crosses(p, a) || rest0.some((o) => segmentsCross(p, a, [o.x, o.y], o.a) || segmentHitsCircle(p, a, [o.x, o.y], R + 0.3) || segmentHitsCircle([o.x, o.y], o.a, p, R + 0.3));
+      const hits = (p: Vec2, a: Vec2) => lines.crosses(p, a) || alongAxis(p, a) || rest0.some((o) => segmentsCross(p, a, [o.x, o.y], o.a) || segmentHitsCircle(p, a, [o.x, o.y], R + 0.3) || segmentHitsCircle([o.x, o.y], o.a, p, R + 0.3));
       const r = orderedRow(v, its.map((it) => ({ it, a: anchorsIn(it, v) })), R, (p) => freeBut(p, own), hits, (p, a, i) => FOREIGN * foreign(p, a, its[i], v), turned);
       return r && better(r.row, own, v) ? r : null;
     };

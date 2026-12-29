@@ -2272,6 +2272,25 @@ function largestFree(bounds: Rect, occupied: Rect[], iw: number, ih: number, max
 type Extra = { v: View; pad: Pad; /** "auto" = měřítko listu nebo nejbližší menší, při kterém se pohled vejde */ scale: "auto" | number; name?: string; alignMain?: boolean; /** pomocný pohled / řez lomenou čarou – zarovnání s rodičovským pohledem */ xv?: ExtraViewData };
 type Item = { v: View; pad: Pad; s: number; rect: Rect; grid: boolean; name?: string; lost?: boolean };
 
+/**
+ * Osa souřadnic (0–2), kolem které je obálka sestavy kruhová, měří-li kóta ve směru `w` její průměr; jinak −1. Kruhová je, jen
+ * když ji tvoří skutečná kružnice modelu na středu obálky a oba rozměry kolmo na osu jsou stejné (ne zaoblený konec táhla).
+ */
+function roundEnvelope(circles: readonly Circle[], boxes: readonly [Vec3, Vec3][], w: Vec3): number {
+  const i = w.findIndex((x) => Math.abs(x) > 1 - 1e-6);
+  if (i < 0 || !boxes.length) return -1;
+  const lo = [0, 1, 2].map((k) => Math.min(...boxes.map((b) => b[0][k])));
+  const hi = [0, 1, 2].map((k) => Math.max(...boxes.map((b) => b[1][k])));
+  const R = (hi[i] - lo[i]) / 2;
+  const tol = 1e-4 * R + 1e-3;
+  for (const k of [0, 1, 2]) {
+    const j = 3 - i - k;
+    if (k === i || Math.abs((hi[j] - lo[j]) / 2 - R) > tol) continue;
+    if (circles.some((c) => Math.abs(c.r - R) <= tol && Math.abs(c.a[k]) > 1 - 1e-6 && [i, j].every((n) => Math.abs(c.c[n] - (hi[n] + lo[n]) / 2) <= tol))) return k;
+  }
+  return -1;
+}
+
 /** kóta celkového rozměru: pohled, strana (nahoře = šířka, vlevo = výška) */
 type OverallDim = { key: string; side: "t" | "l" };
 function overallPlan(has: (k: string) => boolean, modelKeys: string[]): OverallDim[] {
@@ -3108,6 +3127,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   }
   const generated: GenItem[] = [];
   const gen = opts.genEdit;
+  const rings = new Set<number>(); // osy, kolem kterých už Ø obálky na listu je
   for (const o of overall) {
     const p = placed.get(o.key);
     if (!p || !(p.w > 0) || full.has(o.key)) continue; // výřez celkový rozměr neukazuje
@@ -3121,8 +3141,13 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     // přerušený pohled: kóta přes přerušení nese skutečný rozměr
     const tw = p.brk ? decompress1(p.x0 + p.w, p.brk, 0) - decompress1(p.x0, p.brk, 0) : p.w;
     const th = p.brk ? decompress1(p.y0 + p.h, p.brk, 1) - decompress1(p.y0, p.brk, 1) : p.h;
-    if (o.side === "t") linearDim(polys, texts, [b.x, b.y], [b.x + b.w, b.y], [0, -1], off, tw);
-    else linearDim(polys, texts, [b.x, b.y + b.h], [b.x, b.y], [-1, 0], off, th);
+    // MO28-46: sestava s kruhovou obálkou – oba rozměry kolmo na osu udá jeden Ø
+    const ring = meta.components?.length && !o.key.startsWith("m:") ? roundEnvelope(circles, meta.components.map((x) => x.bbox), o.side === "t" ? p.cam.x : cross(p.cam.d, p.cam.x)) : -1;
+    if (ring >= 0 && rings.has(ring)) continue;
+    if (ring >= 0) rings.add(ring);
+    const pre = ring >= 0 ? "Ø" : "";
+    if (o.side === "t") linearDim(polys, texts, [b.x, b.y], [b.x + b.w, b.y], [0, -1], off, tw, pre);
+    else linearDim(polys, texts, [b.x, b.y + b.h], [b.x, b.y], [-1, 0], off, th, pre);
     // text kóty u rámu nesmí ležet na centrovací značce (ISO 5457) – posune se podél kótovací čáry (vlna 22, bod 19, kolo 6)
     for (const t of texts.slice(nt)) clearCentringMarks(t, SW, SH, o.side === "t" ? [b.x, b.x + b.w] : [b.y, b.y + b.h]);
     // vlna 26: ani na čáře řezu A–A (vede středem sestavy přesně tam, kde má kóta text) – posune se podél kótovací čáry
@@ -5223,7 +5248,7 @@ function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null
     }
   for (const p of ortho) if (!byKey.has(p.key) || byKey.get(p.key) !== p) obstacles.push({ x: p.px - 1, y: p.py - 1, w: p.w * p.s + 2, h: p.h * p.s + 2 });
   if (items.length > 60) drawStep("balloons", 0, items.length);
-  const lay = layoutBalloons({ items: items.map((it) => ({ pos: it.pos, name: it.name, boxes: it.boxes?.length ? it.boxes : [it.bbox], ...(it.group ? { group: it.group } : {}) })), views, ...(opts.sectionIn ? { nested: true } : {}), assign: opts.balloonViews, edit: gen.edit, obstacles, bounds, R, lines: dimLines });
+  const lay = layoutBalloons({ items: items.map((it) => ({ pos: it.pos, name: it.name, boxes: it.boxes?.length ? it.boxes : [it.bbox], ...(it.group ? { group: it.group } : {}) })), views, ...(opts.sectionIn ? { nested: true } : {}), assign: opts.balloonViews, edit: gen.edit, obstacles, bounds, R, lines: dimLines, axes: polys.filter((q) => q.layer === "center" && q.pts.length === 2).map((q): [Vec2, Vec2] => [q.pts[0], q.pts[1]]) });
   for (const b of lay.placed) {
     const [np, nt] = [polys.length, texts.length];
     polys.push({ layer: "dim", pts: circlePts([b.x, b.y], R, 32) });
