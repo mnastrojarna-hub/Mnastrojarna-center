@@ -104,8 +104,10 @@ async function main() {
     await openLoft();
     await require('./lib/klik.cjs').pickSketches(page);
     await name.fill('Dvouprofilové žebro');
-    await page.keyboard.press('Tab');
-    assert.equal(await profileRows.getByRole('combobox').first().evaluate((field) => field === document.activeElement), true);
+    // Tab dojde přes výběr skic k prvnímu profilu
+    const onFirst = () => profileRows.getByRole('combobox').first().evaluate((field) => field === document.activeElement);
+    for (let i = 0; i < 12 && !(await onFirst()); i++) await page.keyboard.press('Tab');
+    assert.equal(await onFirst(), true);
     await confirm.press('Enter');
     await cancel.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Pole', exact: true }).click();
