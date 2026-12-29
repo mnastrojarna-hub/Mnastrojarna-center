@@ -99,5 +99,5 @@ největší napětí ještě není ustálené (rozdíl {0} %) – ostrý vnitřn
 zesil průřez v místě největšího napětí, zvětši rádius nebo zvol pevnější materiál a výpočet zopakuj	thicken the section at the highest stress, enlarge the radius or choose a stronger material and calculate again
 sniž napětí v místě špičky (větší rádius, tlustší stěna), zlepši povrch nebo zvol pevnější materiál	reduce the peak stress (larger radius, thicker wall), improve the surface or choose a stronger material
 zadej přesné označení materiálu (materiál S355), nebo meze přímo v příkazu: Re=355 Rm=510	enter the exact material grade (material S355), or the limits directly in the command: Re=355 Rm=510
-zaobli ostrý vnitřní roh podle skutečného dílu, nebo zjemni síť (síť h) a sleduj, jestli se číslo ustálí	round the sharp inner corner as on the real part, or refine the mesh (mesh h) and watch whether the value settles
+ostrý vnitřní roh udělej se zaoblením podle skutečného dílu, nebo zjemni síť (síť h) a sleduj, jestli se číslo ustálí	round the sharp inner corner as on the real part, or refine the mesh (mesh h) and watch whether the value settles
 Pevnost dílu (pevnost …)	Part strength (strength …)
