@@ -73,7 +73,8 @@ import { histStep } from "@/cad/agent-edit";
 import { carryOutputs, recordOutsideHistory, undoKeepOutputs } from "@/cad/history-outputs";
 import { resolveTab, type TabInfo } from "@/cad/agent-asm";
 import type { AsmEnv, PartFaces } from "@/cad/asm-agent";
-import { AGENT_GUIDE } from "@/cad/agent-guide";
+import { guideNow, loadGuide } from "@/cad/w28rychlost/guide-lazy";
+import { loadTextEngine } from "@/cad/w28rychlost/text-engine";
 import type { DrawingExtras } from "@/cad/drawing-agent";
 import { drawingSets, sheetCount } from "@/cad/drawing-sets";
 import { collectDiagnostics, probeWebGL, type RenderFailure } from "@/cad/diagnostics";
@@ -115,7 +116,6 @@ import { refMeasure } from "@/cad/ref-mesh";
 import { asmDocOf } from "@/cad/derived-part";
 import { weldFaceColors } from "@/cad/ext/weld-colors";
 import { extendMcad, runApiCmd, textSelectionNote, type ApiHost } from "./agent-api-host";
-import { LibraryDialog } from "./library-dialog";
 import { libraryToSpring, springFromTable } from "./springs/create";
 import { openGears } from "./gears/register";
 import { gearWizardBusy } from "./gears/gear-wizard";
@@ -123,7 +123,7 @@ import { MoldPanel, type EjectorOpts, type DraftSetup, type SurfaceSetup } from 
 import { TechPanel } from "./tech-panel"; // vlna 26 (N19-19a): technické podmínky
 import { DfmPanel } from "./dfm-panel"; // vlna 26 (AU26-11): kontrola vyrobitelnosti
 import { StrengthPanel } from "./strength-panel"; // vlna 28 (MO28-08): výpočet pevnosti
-import { CompareDialog, type CompareView } from "./compare-dialog";
+import type { CompareView } from "./compare-dialog";
 import { curvatureColors, wallThickness } from "@/cad/analysis";
 import { curvatureReport } from "@/cad/agent-api";
 import { cvGizmoProps, setSurfOverlay, useSurfState, type SurfOverlay } from "./surf-overlay";
@@ -131,15 +131,13 @@ import { ClashPanel } from "./clash-panel";
 import { showSurfResult } from "./surf-a-host";
 import { SurfAnalysisPanel } from "./ext/surface-a-ui";
 import { setPerfHost } from "./w26vykon-sample";
-import { SettingsDialog, SHORTCUT_LABELS } from "./settings-dialog";
+import { SHORTCUT_LABELS } from "@/cad/settings";
 import { accountAsked } from "@/cad/w28tarify/config";
 import { BillingBar, BillingChip, billingMenuLabel } from "./w28tarify/notice"; // vlna 28: tarify firem
 import { useBillingStart } from "./w28tarify/parts";
-import { AgentConsole } from "./agent-console";
 import { BodyRow, StaleInserts, TvaryHost, bodyGizmo, moveGhost, useBodies, useBodyBefore, useBodyView, useTvaryGhosts } from "./w27tvary"; // vlna 27 (TV27): tvary s N hranami, práce s tělesy, táhla v modelu
 import { JobMenuHost, jobFileMenu, setProjectOpen, useJobPanel, withJobMenus } from "./w26menu"; // vlna 26 (AU26-06): zakázka, předání, kontroly, předloha, díry na kružnici
 import { ShareCodeDialog } from "./share-code-dialog";
-import { ShareDialog } from "./share-dialog";
 import { Btn, FloatPanel, Modal, Row } from "./ui";
 import { StartScreen } from "./start-screen";
 import { usePickSigs } from "./use-pick-sigs";
@@ -165,7 +163,8 @@ import { bomPartInfo } from "@/cad/bom-model";
 import { kinFilter, kinPickFromModel } from "./asm-mates-kin";
 import { AsmPickContext, asmPickPrompt, useAsmPickEscape, type AsmPickTarget } from "./asm-pick";
 import { pickFilter, pickGeo, pickProblem } from "@/cad/geo-pick";
-import { MotionPanel, pushMotionSignal, useMotionView, useMotorHighlight } from "./motion-panel";
+import { pushMotionSignal, useMotionView, useMotorHighlight } from "./motion-signals";
+import { lazyPanel, preloadPanels } from "./lazy-panel";
 import { MotionDockSlot, useMotionDock } from "./motion-dock";
 import { MotionLiveViews } from "./motion-live-views"; // živé pohledy studie (kolo 7b, bod 14)
 import { findView as findStudyView } from "@/cad/motion-views";
@@ -189,11 +188,11 @@ import { useCadTheme } from "@/cad/w25gui216/use-cad-theme"; // kolo 16 GUI16-05
 import { reportGuiAction } from "./gui-action-report-browser"; // vlna 25 kolo 3 (hook): chyby exportu a importu z GUI → hlášení path=gui
 import { buildWatch } from "./build-watch";
 import { makeAppHost, makeAppWorkspace, type AppHostDeps, type AppPortDeps } from "./engine-port";
-import { runScript } from "@/cad/engine/run";
 import { solidsOfLeaves } from "@/cad/solid-export";
 import { guiExportCheck, type GuiExportCheck } from "./export-solid-check";
 import { formatConsole } from "@/cad/engine/protocol";
-import { checkProtocol, checkRunOptions, formatRun, runReport, type RunApiOptions } from "@/cad/engine/run-protocol";
+import { checkProtocol, checkRunOptions, type RunApiOptions } from "@/cad/engine/run-options";
+import type { RunReport } from "@/cad/engine/protocol-types";
 import { makeAsmEnv } from "@/cad/engine/asm-env";
 import { bomItemOf, presentStatusText } from "@/cad/engine/asm-status";
 import type { EngineHost } from "@/cad/engine/host";
@@ -268,6 +267,13 @@ import { ownExt } from "@/cad/w28jmeno/old-name";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
+// okna a panely až s prvním otevřením (VE28-11), v klidu po startu se stáhnou předem
+const LibraryDialog = lazyPanel("library-dialog", () => import("./library-dialog").then((m) => m.LibraryDialog));
+const CompareDialog = lazyPanel("compare-dialog", () => import("./compare-dialog").then((m) => m.CompareDialog));
+const SettingsDialog = lazyPanel("settings-dialog", () => import("./settings-dialog").then((m) => m.SettingsDialog));
+const AgentConsole = lazyPanel("agent-console", () => import("./agent-console").then((m) => m.AgentConsole));
+const ShareDialog = lazyPanel("share-dialog", () => import("./share-dialog").then((m) => m.ShareDialog));
+const MotionPanel = lazyPanel("motion-panel", () => import("./motion-panel").then((m) => m.MotionPanel));
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
 
 const STORE = "mn-cad-doc-v1";
@@ -1228,12 +1234,13 @@ export function CadApp() {
       present: () => ws.present(),
       cancelKernel: () => cancelRef.current(),
       exec: async (signal, stamp: RunStamp) => {
+        const { formatRun, runReport } = await loadTextEngine(); // stroj příkazů až s prvním během (VE28-11)
         engineBusy.current++;
         engineSeq.current++;
         motionSignalHold.begin();
         let cancelled = true; // výjimka / zrušení: pokyny běhu se zahodí (dokument běhu se nezapsal)
         let media = 0; // POH-media (vlna 24, kolo 4): kolik exportů snímků PNG / videa WebM běh vyžádal
-        let r: Awaited<ReturnType<typeof runScript>>;
+        let r: RunReport;
         try {
           // protokol jako CLI (`protocol: "short" | "full" | "json"`, engine/run-protocol.ts); výchozí = text konzole beze změny;
           // konzole vždy s reportem jako CLI (souhrn, historie, filtr, JSON – vlna 22, bod 15)
@@ -1436,7 +1443,11 @@ export function CadApp() {
     window.addEventListener("online", retry);
     startCore();
     // cizí jazyky až v klidu po startu – poznají se podle nich cizí popisky (VE28-11)
-    setTimeout(() => void loadAllLangs(), 8000);
+    setTimeout(() => {
+      void loadAllLangs();
+      // stroj textových příkazů a návod pro AI taky až v klidu – první příkaz pak nečeká na stažení; výpadek = stáhnou se s příkazem
+      void preloadPanels().then(loadTextEngine).then(() => loadGuide()).catch((bug0) => quiet(bug0, "cad-app.idle-engine", null));
+    }, 8000);
     const restore = async () => {
       // ochrana dokumentace (NDA): v režimu „neukládat“ se nic neobnovuje a dřívější uložené dokumenty se smažou
       if (persistMode() === "none") {
@@ -1520,7 +1531,7 @@ export function CadApp() {
       version: AGENT_API_VERSION,
       lang: getLang(),
       missing: () => missingKeys(),
-      guide: () => AGENT_GUIDE,
+      guide: () => guideNow(),
       policy: agentPolicyInfo(getLang()),
       start: (kind, title, o) => runAgentRef.current(jobStartLine(getLang(), kind, title), checkRunOptions(o)),
       commands: () => AGENT_COMMANDS.map((c) => c.cmd),

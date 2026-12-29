@@ -5,7 +5,7 @@ import { askedValue, defaultsLines, extraOpenItems, linkLine, linkVerifiedIn, pr
 import { quoteGuideText, startsWithMarker } from "./guide-quote";
 import { handoverOpenCount } from "./open-sync";
 import { jobLinkOf, persistedLinkUrl, sheetQrUrls, withJobLink } from "./job-link";
-import { jobStartText, newJob } from "../job";
+import { jobStartText, newJob } from "../job-start";
 import { agentState } from "../engine/agent-state";
 
 const U = "http://127.0.0.1:9/s#sABC";

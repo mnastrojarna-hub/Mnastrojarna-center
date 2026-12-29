@@ -8,7 +8,8 @@ import { engine } from "../w25replay/fresh-session";
 import { handoverDataOf, handoverMessage } from "../w25h/handover-message";
 import { carryBlocker, sameStore } from "./link-last";
 import { withVerifiedLink } from "../w25mcpx/link-verified-mark";
-import { jobOf, newJob } from "../job";
+import { jobOf } from "../job";
+import { newJob } from "../job-start";
 import { shareSnap } from "../share-stale";
 import type { CadDoc } from "../types";
 

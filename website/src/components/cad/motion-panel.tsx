@@ -12,6 +12,7 @@
  * (`pohyb přehrát / krok / export`) se zpracují až po doběhnutí běhu, tedy nad dokumentem, který běh zapsal.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { motionView, motorHighlight, queue, setExportCanceller, sigSubs } from "./motion-signals";
 import { fmt } from "@/cad/agent-asm";
 import { motionCached, motionRun, motorCheck, type MotionSignal } from "@/cad/asm-agent-kin";
 import { reachHighlight, reachText, type MotorConflict, type MotorReach } from "@/cad/motion-reach";
@@ -60,63 +61,6 @@ import { motionRunOf, trackedMotion } from "./motion-runs";
 import { modelRev } from "@/cad/engine/result-key";
 import { reportGuiError } from "./gui-error-report";
 import { noteBug } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
-
-/* ───────────────────────── sdílený stav zobrazení (poloha kroku, stopa) a pokyny z textových příkazů ───────────────────────── */
-
-/** `springs` = délky pružin v kroku (cad/asm-spring.ts) – zobrazení protáhne síť volné pružiny */
-type View = { pose: Record<string, Placement> | null; trace: Vec3[] | null; springs?: Record<string, SpringStep> | null; /** neplatný krok (bod 8): zobrazená poloha je poslední platného kroku `shows` – 3D okno ho výrazně označí */ invalid?: { step: number; shows: number } | null; /** procesní vrstva (vlna 22, bod 4): výsledek a krok (index do `res.steps`), jehož stav obrobku a odpad 3D okno ukáže */ proc?: { res: MotionResult; k: number } | null };
-let view: View = { pose: null, trace: null };
-const subs = new Set<() => void>();
-const EMPTY: View = { pose: null, trace: null };
-export const motionView = {
-  get: () => view,
-  set(v: View) {
-    view = v;
-    subs.forEach((f) => f());
-  },
-  subscribe(f: () => void) {
-    subs.add(f);
-    return () => void subs.delete(f);
-  },
-};
-/** poloha komponent a stopa aktuálního kroku studie (null = studie se nezobrazuje) */
-export function useMotionView(): View {
-  return useSyncExternalStore(motionView.subscribe, motionView.get, () => EMPTY);
-}
-/**
- * Zvýraznění motoru ve 3D okně (vlna 22, bod 10): komponenty, které motor skutečně pohání (zkušební posun – cad/motion-reach.ts),
- * řízená vazba a osa se šipkou směru (čáry + popisek; WebGL i softwarový náhled je kreslí jako překryv měření).
- */
-export type MotorHighlight = { motor: number | "draft"; mate: string; comps: string[]; lines: [Vec3, Vec3][]; label: { pos: Vec3; text: string } | null };
-let hl: MotorHighlight | null = null;
-const hlSubs = new Set<() => void>();
-export const motorHighlight = {
-  get: () => hl,
-  set(v: MotorHighlight | null) {
-    hl = v;
-    hlSubs.forEach((f) => f());
-  },
-  subscribe(f: () => void) {
-    hlSubs.add(f);
-    return () => void hlSubs.delete(f);
-  },
-};
-export function useMotorHighlight(): MotorHighlight | null {
-  return useSyncExternalStore(motorHighlight.subscribe, motorHighlight.get, () => null);
-}
-const queue: MotionSignal[] = [];
-const sigSubs = new Set<() => void>();
-/** zrušení běžícího exportu snímků (`pohyb export zrušit` – vlna 24, kolo 4, AS-498): mimo frontu, fronta na export čeká */
-let exportCanceller: (() => void) | null = null;
-/** pokyn z textového příkazu „pohyb …“ (přehrát, krok, export) – panel si ho vyzvedne */
-export function pushMotionSignal(s: MotionSignal) {
-  if (s.cancelExport) {
-    exportCanceller?.();
-    return;
-  }
-  queue.push(s);
-  sigSubs.forEach((f) => f());
-}
 
 /* ───────────────────────── panel ───────────────────────── */
 
@@ -488,14 +432,14 @@ export function MotionPanel({
   recRef.current = rec;
   // `pohyb export zrušit` = tlačítko Zrušit lišty; bez běžícího exportu jen hláška (nic se tiše „nezruší“)
   useEffect(() => {
-    exportCanceller = () => {
+    setExportCanceller(() => {
       if (recRef.current) {
         exportCancel.current = true;
         flash(tr("Export snímků se ruší (pohyb export zrušit)…"));
       } else flash(tr("Žádný export snímků neběží – pohyb export zrušit nemá co zrušit."));
-    };
+    });
     return () => {
-      exportCanceller = null;
+      setExportCanceller(null);
     };
   }, [flash]);
   const draining = useRef(false);

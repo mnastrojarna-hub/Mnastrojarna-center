@@ -6,7 +6,8 @@
  */
 import { rulesStamp, type PolicyLang } from "../../agent-strict-policy";
 import { getLang, tr } from "../../i18n";
-import { activeJob, jobChapters, jobKindLabel, jobOf, jobStartText, newJob } from "../../job";
+import { activeJob, jobKindLabel, jobOf } from "../../job";
+import { jobChapters, jobStartText, newJob } from "../../job-start";
 import { withGenesis } from "../../job-genesis";
 import { CodedError } from "../codes";
 import { kv } from "../kv";

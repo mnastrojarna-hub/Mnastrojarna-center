@@ -14,7 +14,6 @@ import { shareSnap } from "@/cad/share-stale";
 import type { Dispatch, SetStateAction } from "react";
 import { cad } from "@/cad/client";
 import { cadLocale, tr } from "@/cad/i18n";
-import { scriptOfDoc } from "./doc-script-host";
 import { selectFaces, type McadApi } from "@/cad/agent";
 import { pendingSelection } from "@/cad/agent-select";
 import type { AppWhat } from "@/cad/agent-app";
@@ -942,7 +941,7 @@ export function extendMcad(core: Omit<McadApi, keyof McadApiExt | keyof McadOutA
       const h = host();
       return saveProjectFile(h.doc(), name, h);
     },
-    script: async (opts) => (await scriptOfDoc(host().doc(), opts, host().drawEnv?.())).text,
+    script: async (opts) => (await (await import("./doc-script-host")).scriptOfDoc(host().doc(), opts, host().drawEnv?.())).text,
     reference: async (cmd) => {
       const c = (cmd ?? "").trim();
       // celý příkaz předlohy (i „kontrola kót“, „porovnat s předlohou …“, „Maßprüfung“) beze změny, jinak za slovo předloha

@@ -30,8 +30,6 @@ const BillingTab = dynamic(() => import("./w28tarify/billing-tab").then((m) => m
 
 type Tab = "general" | "billing" | "display" | "mouse" | "sketch" | "drawing" | "files" | "keys";
 
-// popisky příkazů zkratek jsou v @/cad/settings (čte je i textový příkaz `nastavení zkratka …`)
-export { SHORTCUT_LABELS };
 
 /** Nadpis a vysvětlení skupiny zkratek (kontextu kláves) v Nastavení → Klávesové zkratky. */
 const shortcutGroupText = (id: (typeof SHORTCUT_GROUPS)[number]["id"]): { title: string; hint: string } =>

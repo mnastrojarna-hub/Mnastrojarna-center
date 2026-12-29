@@ -10,7 +10,7 @@ import { parseAgentText } from "@/cad/agent";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "@/cad/engine/host";
 import type { KernelApi } from "@/cad/engine/kernel";
 import { MemoryWorkspace } from "@/cad/engine/memory-workspace";
-import { formatRun, runReport } from "@/cad/engine/run-protocol";
+import { loadTextEngine } from "@/cad/w28rychlost/text-engine";
 import type { RunReport } from "@/cad/engine/protocol-types";
 import { getLang, tr } from "@/cad/i18n";
 import { CAD_VERSION } from "@/cad/diagnostics";
@@ -49,6 +49,7 @@ export async function runLinkedScript(job: ScriptJob, o: { kernel: KernelApi; ca
     present: () => ws.present(),
     cancelKernel: o.cancelKernel,
     exec: async (signal) => {
+      const { formatRun, runReport } = await loadTextEngine();
       const r = await runReport(ws, job.script, host, { signal, strict: true });
       report = r;
       cancelled = r.entries.some((e) => e.code === "run.cancelled" || e.code === "run.cancelled-partial");

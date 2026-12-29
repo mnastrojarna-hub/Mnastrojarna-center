@@ -5,7 +5,7 @@ import { MemoryWorkspace } from "../engine/memory-workspace";
 import { memoryFileSink } from "../engine/host";
 import type { KernelApi } from "../engine/kernel";
 import { runScript } from "../engine/run";
-import { newJob } from "../job";
+import { newJob } from "../job-start";
 import { hostOf, realKernel, texts } from "../w26drobnosti/real-run";
 import { checkJournalText } from "./journal-readback";
 

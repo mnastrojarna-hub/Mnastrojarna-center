@@ -8,7 +8,7 @@ import { parseJobLine, type JobLogEntry } from "../job";
 import { parseArgs } from "../cli/args";
 import { clearProofs, journalFingerprint, journalText, originMachine, originOf, originStampText, parseJournalText, parseOriginMachine, parseSheetStamp, rememberProof, replayScript, runsFingerprint, stampDxfOrigin, dxfOriginOf, stampStepOrigin, stepOriginOf, truncateRuns, type Origin } from "../provenance";
 import { emptyDoc, type CadDoc } from "../types";
-import { newJob } from "../job";
+import { newJob } from "../job-start";
 
 const row = (line: number, cmd: string, at = "2026-01-01T10:00:00.000Z", result: JobLogEntry["result"] = "ok"): JobLogEntry => ({ line, at, cmd, result });
 

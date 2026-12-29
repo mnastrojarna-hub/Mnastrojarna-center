@@ -13,7 +13,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { tr } from "../i18n";
-import { jobStartText, jobKindLabel, type CadJob } from "../job";
+import { jobKindLabel, type CadJob } from "../job";
+import { jobStartText } from "../job-start";
 import type { PolicyLang } from "../agent-strict-policy";
 import { mcpBoundJob } from "../w25jobfix/mcp-job";
 import { findJobMarker } from "../w25hook/kit-hook-check";

@@ -10,7 +10,8 @@ import { entryRef } from "@/cad/engine/entry-ids";
 import { writeSaved } from "@/lib/save-file";
 import { useRuns } from "./run-chip";
 import { AGENT_COMMANDS } from "@/cad/agent";
-import { AGENT_GUIDE } from "@/cad/agent-guide";
+import { loadGuide } from "@/cad/w28rychlost/guide-lazy";
+import { loadTextEngine } from "@/cad/w28rychlost/text-engine";
 import { attachedFiles } from "@/cad/attached-files";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
@@ -18,7 +19,7 @@ import { CadIcon } from "./cad-icons";
 import { Btn, Modal } from "./ui";
 import { ContinueRunButton } from "./w26pohyb/continue-run";
 import { reportGuiError } from "./gui-error-report";
-import { noteBug } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** poslední text a protokol přežijí zavření konzole (v rámci karty) */
 let lastText = "";
@@ -113,6 +114,8 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
   const [note, setNote] = useState<string | null>(null);
   const ta = useRef<HTMLTextAreaElement>(null);
   useEffect(() => ta.current?.focus(), []);
+  // kdo otevřel konzoli, bude psát příkazy: stroj a návod se stáhnou hned, ne až s prvním během (VE28-11)
+  useEffect(() => void loadTextEngine().then(() => loadGuide()).catch((bug0) => quiet(bug0, "agent-console.engine", null)), []);
   useEffect(() => {
     lastText = text;
   }, [text]);
@@ -227,7 +230,7 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
             <Btn onClick={() => void copyText(getDocJson()).then((ok) => flash(ok ? tr("Dokument (JSON) zkopírován.") : tr("Kopírování se nezdařilo.")))} title={tr("Zkopíruje otevřený dokument jako JSON (.mcad)")}>
               {tr("Kopírovat dokument (JSON)")}
             </Btn>
-            <Btn onClick={() => void copyText(AGENT_GUIDE).then((ok) => flash(ok ? tr("Návod pro AI zkopírován – vložte ho agentovi do zadání.") : tr("Kopírování se nezdařilo.")))} title={tr("Návod s příkazy, formátem JSON a API pro AI agenty")}>
+            <Btn onClick={() => void loadGuide().then(copyText, (bug0) => quiet(bug0, "agent-console.guide", false)).then((ok) => flash(ok ? tr("Návod pro AI zkopírován – vložte ho agentovi do zadání.") : tr("Kopírování se nezdařilo.")))} title={tr("Návod s příkazy, formátem JSON a API pro AI agenty")}>
               {tr("Kopírovat návod pro AI")}
             </Btn>
           </div>

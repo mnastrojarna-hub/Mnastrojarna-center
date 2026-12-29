@@ -91,6 +91,7 @@ Vlastní tíha	Own weight
 Vyberte v modelu plochu a zvolte, co na ni působí.	Select a face in the model and choose what acts on it.
 výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené	strength calculation of a part (finite elements): highest stress and displacement, safety against yield, support reactions, fatigue for the given number of cycles; force in N, pressure in MPa, moment in N·m; faces by rule or number (measure face all); two meshes are calculated to show whether the stress has settled
 Výpočet se nepovedl. Zkuste ho spustit znovu.	The calculation failed. Try running it again.
+Okno se nepodařilo načíst – zkontrolujte připojení k internetu.	The window could not be loaded – check your internet connection.
 #!dynamic
 díl zatížení nevydrží: bezpečnost {0} je pod 1	the part does not hold the load: safety factor {0} is below 1
 díl praskne únavou asi po {0} cyklech, požadováno {1}	the part fails by fatigue after about {0} cycles, {1} required
