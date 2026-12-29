@@ -219,7 +219,7 @@ export function sketchShortcutAction(shortcuts: Record<string, string> | null | 
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  rev: 6,
+  rev: 7,
   display: "shadedEdges",
   bg: "auto",
   ortho: false,
@@ -243,7 +243,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gridStep: 0,
   autoConstraints: true,
   showConstraints: true,
-  autoExtrude: true,
+  autoExtrude: false,
   autosave: true,
   startScreen: true,
   defaultMaterial: "ocel",
@@ -300,6 +300,11 @@ function readStored(): Settings | null {
       if (s.rev < 6) {
         if (s.bg === "blue") s.bg = "auto";
         s.rev = 6;
+      }
+      // rev 7 (OP28): náčrt se sám nevysouvá – dřív zapnuté bez volby uživatele
+      if (s.rev < 7) {
+        s.autoExtrude = false;
+        s.rev = 7;
       }
       return { ...DEFAULT_SETTINGS, ...s, gridStep: cleanGridStep(s.gridStep), shortcuts: withDefaultShortcuts(s.shortcuts) };
     }

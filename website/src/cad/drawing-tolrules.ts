@@ -17,6 +17,7 @@
  *    s nejbližším přednostním uložením ISO 286.
  *  - **R11** označení závitu na listu bez toleranční třídy ISO 965 → `drawing.thread-class-missing` (agent ✗, člověk ⚠).
  */
+import { usedSketch } from "./w28profil/chosen";
 import { whyText } from "./w26vykres/tol-why";
 import { dimAffixes, dimTolDeviations, dimTolImplausible, dimTolOf, parseDimTol, type DimTol } from "./dim-tol";
 import { fitDeviations, itValue, parseFit, FIT_MAX_SIZE } from "./drawing-fits";
@@ -508,7 +509,7 @@ export function keywayFunctional(doc: Pick<CadDoc, "features">, res: { brep?: Dr
       add({ label: tr("šířka drážky pro pero {0} ({1})", fmt(keyForShaft(bore).b), f.name), value: keyForShaft(bore).b, dia: false });
     }
     if (f.type !== "extrude" || (f.mode !== "cut" && !(f as { cutTool?: boolean }).cutTool)) continue;
-    const sk = doc.features.find((x): x is Extract<CadDoc["features"][number], { type: "sketch" }> => x.type === "sketch" && x.id === f.sketchId);
+    const sk = usedSketch(doc.features, f);
     if (!sk || sk.plane.kind !== "base") continue;
     const n: [number, number, number] = sk.plane.name === "XY" ? [0, 0, 1] : sk.plane.name === "XZ" ? [0, 1, 0] : [1, 0, 0];
     const off = sk.plane.offset ?? 0;

@@ -83,6 +83,8 @@ import { adoptModel, fixedWhole, isLinked, isModelId, modelEntity, modelId, type
 import { ModelMark, ModelUnder } from "./w28nacrt/model-under";
 import { uid, type Feature, type MeshData, type SketchConstraint, type SketchDim, type SketchEntity, type SketchRef, type SketchUnderlay, type Vec2 } from "@/cad/types";
 import { cn } from "@/lib/cn";
+import type { ProfileSpot } from "@/cad/w28profil/profile-spots";
+import { SpotBox, SpotMarks, useSpots } from "./w28profil/sketch-spots";
 import { CadIcon, type CadIconName } from "./cad-icons";
 import { ContextMenu, type RGroup, type RItem, type RMenuEntry } from "./ribbon";
 import { UNDERLAY_ACCEPT, UnderlayImage, UnderlayPanel, imageUnderlay, isImageFile, isPdfFile, pdfEntitiesSummary, pdfOf, pdfPageEntities, pdfUnderlay, rememberPdf, type UnderlayMode } from "./sketch-underlay";
@@ -2840,6 +2842,11 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
 
   // ======================= vykreslení =======================
   const { loops, openCount } = useMemo(() => findLoops(entities), [entities]);
+  const { spots, loops: closedLoops } = useSpots(entities, tool !== "select");
+  const zoomToSpot = (s: ProfileSpot) => {
+    const gap = s.to ? Math.hypot(s.to[0] - s.at[0], s.to[1] - s.at[1]) : 0;
+    setView({ cx: s.at[0], cy: s.at[1], scale: Math.min(size.w, size.h) / Math.max(2, Math.min(gap, 5) * 8) });
+  };
   const fillPath = useMemo(() => loops.map((l) => "M" + loopPolygon(l).map((p) => `${p[0].toFixed(4)},${p[1].toFixed(4)}`).join("L") + "Z").join(" "), [loops]);
   const conflictSet = useMemo(() => new Set([...status.conflicts, ...status.redundant]), [status.conflicts, status.redundant]);
   // promítnutí hran modelu (náhled i vložení)
@@ -3259,6 +3266,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
           const pp = paths.get(id);
           return pp ? <polyline key={"ch" + id} points={pp.pts.map(P).join(" ")} fill="none" stroke="#9333ea" strokeWidth={3} opacity={0.35} /> : null;
         })}
+        <SpotMarks spots={spots} toPx={toPx} />
         {/* koncové body úseček a oblouků */}
         {entities.flatMap((e) =>
           e.type === "line" || e.type === "arc" || e.type === "polyline" || e.type === "spline"
@@ -3497,6 +3505,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       {/* zadání hodnoty */}
       {ask && <AskBox key={ask.key ?? `${ask.label}-${ask.at.join(",")}`} ask={ask} pos={toPx(ask.at)} close={() => setAsk(null)} />}
 
+      {tool === "select" && !(measureRes || selSpline || ulOpen) && <SpotBox spots={spots} loops={closedLoops} geo={{ entities, constraints, dims }} onZoom={zoomToSpot} onChange={(g) => onChange(g, true)} onNote={note} />}
       {flash && <div className="pointer-events-none absolute left-1/2 top-14 -translate-x-1/2 rounded-md bg-[#1f2933] px-3 py-1.5 text-[12px] text-white shadow-lg">{flash}</div>}
 
       {/* štítky bodů skici (pointer-events: none – klik na štítek dopadne na plátno a uchopí bod) */}

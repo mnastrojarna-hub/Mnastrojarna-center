@@ -103,11 +103,12 @@ export type Feature = { id: string; name: string; suppressed?: boolean; rolled?:
    * Úkos `draftAngle`: + = dovnitř (vnější obrys se od roviny skici zužuje, otvory profilu rozšiřují), − = ven; `draftLand` = rovná část
    * (břit, mm kolmo od roviny skici) před začátkem úkosu; `draftCorners: "sharp"` = ostré rohy (jinak se vzdalující rohy zaoblí);
    * s `draftCorners` (nový úkos) se `symmetric` úkos odsazuje od roviny skici na obě strany, bez něj jako ve starších dokumentech.
+   * `curves` = jen tyto křivky náčrtu (id entit; chybí = celý náčrt) – stejně u rotace a u profilu tažení (OP28).
    * `normalHeight` = vzdálenost se měří kolmo na rovinu skici (výška), ne podél šikmého směru `dir` (extrude-draft.ts).
    */
-  | { type: "extrude"; sketchId: string; distance: number; symmetric: boolean; reverse: boolean; mode: BoolMode; draftAngle?: number; extent?: Extent; extent2?: Extent; from?: StartFrom; dir?: Direction; thin?: Thin; twist?: number; endScale?: number; outerOnly?: boolean; draftLand?: number; draftCorners?: "sharp" | "round"; normalHeight?: boolean }
+  | { type: "extrude"; sketchId: string; curves?: string[]; distance: number; symmetric: boolean; reverse: boolean; mode: BoolMode; draftAngle?: number; extent?: Extent; extent2?: Extent; from?: StartFrom; dir?: Direction; thin?: Thin; twist?: number; endScale?: number; outerOnly?: boolean; draftLand?: number; draftCorners?: "sharp" | "round"; normalHeight?: boolean }
   /** Rotace. Osa `axisDef` (8 způsobů; starší `axis` = osa skici), druhý směr `angle2`, `symmetric` (střední rovina), tenká stěna. */
-  | { type: "revolve"; sketchId: string; angle: number; axis: "x" | "y"; mode: BoolMode; axisDef?: AxisDef; angle2?: number; symmetric?: boolean; thin?: Thin }
+  | { type: "revolve"; sketchId: string; curves?: string[]; angle: number; axis: "x" | "y"; mode: BoolMode; axisDef?: AxisDef; angle2?: number; symmetric?: boolean; thin?: Thin }
   /** Primitiva: `positionRef` = poloha odkazem (má přednost před `position`), `dirDef` = osa libovolným směrem (má přednost před `axis`). */
   | { type: "box"; size: Vec3; position: Vec3; centered: boolean; mode: BoolMode; positionRef?: Ref; dirDef?: Direction }
   | { type: "cylinder"; radius: number; height: number; position: Vec3; axis: Axis; mode: BoolMode; positionRef?: Ref; dirDef?: Direction }
@@ -193,7 +194,7 @@ export type Feature = { id: string; name: string; suppressed?: boolean; rolled?:
   | { type: "mirror"; plane: PlaneName; offset: number; keepOriginal: boolean; planeDef?: PlaneDef; featureIds?: string[] }
   | { type: "import"; fileName: string; format: KernelImportFormat | "iges"; data: string /* base64 */; /** A5 (w24r4): referenční síť – síťový model se nepřevádí na těleso, zobrazí a měří se nad trojúhelníky (cad/ref-mesh.ts) */ ref?: boolean }
   /** Tažení profilu po křivce (profil = uzavřená skica, dráha = skica s otevřenou/uzavřenou křivkou). */
-  | { type: "sweep"; profileId: string; pathId: string; mode: BoolMode; frenet: boolean; guideId?: string; twist?: number; twistTurns?: number; thin?: Thin; circleRadius?: number; keepNormal?: boolean; transition?: "right" | "round" | "transformed"; scaleEnd?: number }
+  | { type: "sweep"; profileId: string; pathId: string; curves?: string[]; mode: BoolMode; frenet: boolean; guideId?: string; twist?: number; twistTurns?: number; thin?: Thin; circleRadius?: number; keepNormal?: boolean; transition?: "right" | "round" | "transformed"; scaleEnd?: number }
   /** Šablonování mezi 2+ skicami (profily v různých rovinách). */
   /** `closed` + `smooth` = uzavřené hladce: periodická plocha přes všechny profily (C2 i ve švu) – feat/loft-smooth.ts */
   | { type: "loft"; sketchIds: string[]; ruled: boolean; mode: BoolMode; guideIds?: string[]; centerlineId?: string; closed?: boolean; smooth?: boolean; startCond?: "none" | "normal" | "direction"; endCond?: "none" | "normal" | "direction"; startDir?: Direction; endDir?: Direction; startLen?: number; endLen?: number; thin?: Thin; startPoint?: Ref; endPoint?: Ref }

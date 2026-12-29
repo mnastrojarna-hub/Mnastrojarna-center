@@ -105,6 +105,8 @@ export type ViewportHandle = {
    * vrchol komponenty (ověřeno týmž výběrem jako klik); null = entita není vidět. Výběr sám nemění.
    */
   screenOf?: (q: ProbeQuery) => ProbeHit | null;
+  /** bod modelu v okně prohlížeče i mimo viditelnou část (čáry náčrtu přes okraj); null = za kamerou */
+  project?: (p: Vec3) => { x: number; y: number } | null;
   hintList: () => Omit<Hint, "p">[];
   clickHint: (id: string, additive?: boolean) => boolean;
   setView: (v: ViewName) => void;
@@ -2880,6 +2882,13 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const cv = host.current?.querySelector("canvas");
       const p = probeWebGL();
       return { mode: S.current?.cpuOn() ? "threads" : "webgl", renderer: p.renderer ?? "?", w: cv?.width ?? 0, h: cv?.height ?? 0 };
+    },
+    project: (p: Vec3) => {
+      const s = S.current;
+      if (softView.current || !s) return null;
+      const rect = s.renderer.domElement.getBoundingClientRect();
+      const v = new THREE.Vector3(p[0], p[1], p[2]).project(s.camera);
+      return Math.abs(v.z) > 1 ? null : { x: ((v.x + 1) / 2) * rect.width + rect.left, y: ((1 - v.y) / 2) * rect.height + rect.top };
     },
     screenOfPoint: (p: Vec3) => {
       const s = S.current;

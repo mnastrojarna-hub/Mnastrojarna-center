@@ -18,6 +18,7 @@
  * - **výsledek nikdy neříká „kompletní“ ani „všech N“** – říká, co se zkontrolovalo (velikosti a/b, polohy c/d), co chybí
  *   a co se nekontroluje.
  */
+import { usedSketch } from "./w28profil/chosen";
 import { undercuts, withoutUndercuts } from "./w26vykres/undercut";
 import { dimTextHidesValue } from "./drawing-notes-rules";
 import { tr } from "./i18n";
@@ -590,7 +591,7 @@ function floorLabels(doc: CadDoc, reqs: DimReq[], bbox: [Vec3, Vec3] | null): vo
     const ek = f.extent?.kind ?? "blind";
     if (ek !== "blind" && ek !== "midPlane") continue;
     const d = f.extent && "d" in f.extent ? f.extent.d : f.distance;
-    const sk = doc.features.find((x): x is SketchF => x.type === "sketch" && x.id === f.sketchId);
+    const sk = usedSketch(doc.features, f);
     if (!sk || !(d > 0) || !planeAxes(sk.plane)) continue;
     const pl = sk.plane;
     const n0: Vec3 = pl.kind === "custom" ? pl.normal : pl.name === "XY" ? [0, 0, 1] : pl.name === "XZ" ? [0, -1, 0] : [1, 0, 0];
@@ -835,7 +836,7 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
         break;
       }
       case "extrude": {
-        const sk = doc.features.find((x): x is Extract<Feature, { type: "sketch" }> => x.type === "sketch" && x.id === f.sketchId);
+        const sk = usedSketch(doc.features, f);
         if (!sk) break;
         const axes = planeAxes(sk.plane);
         if (!axes) {
@@ -909,7 +910,7 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
       }
       case "rib": {
         // vlna 26 (A1): žebro – tloušťka jako velikost (dřív ji dávaly jen polohy obou stěn) a u šikmé hrany výška konce na stěně
-        const sk = doc.features.find((x): x is Extract<Feature, { type: "sketch" }> => x.type === "sketch" && x.id === f.sketchId);
+        const sk = usedSketch(doc.features, f);
         const axes = sk ? planeAxes(sk.plane) : null;
         // čára žebra: úsečka nebo otevřená lomená čára (`skica …: čára x y x y`)
         const lines = (sk?.entities ?? []).flatMap((e): [Vec2, Vec2][] => (e.construction ? [] : e.type === "line" ? [[e.a, e.b]] : e.type === "polyline" ? e.points.slice(1).map((p, i): [Vec2, Vec2] => [e.points[i], p]) : []));

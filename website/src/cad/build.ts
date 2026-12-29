@@ -44,6 +44,7 @@ import { hiddenGrooveText, threadHelixTool } from "./feat/thread-helix";
 import { pitchNote, threadClassError } from "./thread-spec";
 import { draftedExtrusion, planeReach, throughLength, tiltCos, wireBounds } from "./extrude-draft";
 import { profileNote } from "./profile-check";
+import { chosenSketch } from "./w28profil/chosen";
 import { pathEntities } from "./poly-close";
 import type { Axis, BodyInfo, BoolMode, BuildResult, CadDoc, FaceInfo, Feature, FeatureStatus, MeshData, PlaneName, SketchPlane, Vec2, Vec3 } from "./types";
 import { flagBodyOverlaps } from "./w28motor/body-overlap";
@@ -665,7 +666,7 @@ type ExtrudeF = Extract<Feature, { type: "extrude" }>;
  * k ploše / odsazeně od plochy / k tělesu / střední rovina), nezávislý druhý směr, tenká stěna, úkos, kroucení, měřítko konce.
  */
 function extrudeTool(f: ExtrudeF, ctx: Ctx): Shape {
-  const sk = needSketch(ctx, f.sketchId);
+  const sk = chosenSketch(needSketch(ctx, f.sketchId), f.curves);
   const rc = rctx(ctx);
   let plane = planeOf(sk.plane);
   const n0 = V.norm(vec(plane.zDir));
@@ -781,7 +782,7 @@ type RevolveF = Extract<Feature, { type: "revolve" }>;
 
 /** Rotace: osa 8 způsoby, úhel v jednom / obou směrech / symetricky, tenká stěna. */
 function revolveTool(f: RevolveF, ctx: Ctx): Shape {
-  const sk = needSketch(ctx, f.sketchId);
+  const sk = chosenSketch(needSketch(ctx, f.sketchId), f.curves);
   const rc = rctx(ctx);
   const plane = planeOf(sk.plane);
   const ax = resolveAxis(rc, f.axisDef, sk, f.axis);
@@ -809,7 +810,7 @@ async function toolOf(f: Feature, ctx: Ctx): Promise<Shape | null> {
     case "revolve":
       return revolveTool(f, ctx);
     case "sweep": {
-      const prof = needSketch(ctx, f.profileId, tr("skica profilu"));
+      const prof = chosenSketch(needSketch(ctx, f.profileId, tr("skica profilu")), f.curves);
       const path = needSketch(ctx, f.pathId, tr("skica dráhy"));
       if (prof.id === path.id) throw new Error(tr("Profil a dráha musí být dvě různé skici."));
       const spine = sketchPathWire(path);

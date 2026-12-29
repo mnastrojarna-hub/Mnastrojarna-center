@@ -13,6 +13,7 @@
  *    hloubky je pak poctivě K POTVRZENÍ s důvodem, nikdy tiché HOTOVO.
  * Čisté funkce bez jádra; napojení jedním řádkem v w25a21/brief-facts.ts, w25a21/brief-geom.ts a w25gui/brief-op.ts.
  */
+import { usedSketch } from "../w28profil/chosen";
 import { tr } from "../i18n";
 import { briefPockets, type BriefPocket } from "../w25a21f/brief-part";
 import type { Feature, Vec3 } from "../types";
@@ -66,7 +67,7 @@ function rectCuts(fs: readonly Feature[], bbox: [Vec3, Vec3]): { a: number; b: n
   const out: { a: number; b: number; depth: number | null }[] = [];
   for (const f of fs) {
     if (f.suppressed || f.type !== "extrude" || f.mode !== "cut") continue;
-    const sk = fs.find((x): x is Extract<Feature, { type: "sketch" }> => x.id === f.sketchId && x.type === "sketch");
+    const sk = usedSketch(fs, f);
     const ents = sk?.entities.filter((e) => !e.construction) ?? [];
     if (!sk || ents.length !== 1 || ents[0].type !== "rect") continue;
     const r = ents[0];
