@@ -83,6 +83,8 @@ const nextConfig = {
   webpack(config, { isServer, webpack }) {
     if (!isServer) {
       config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^node:/, (r) => { r.request = r.request.replace(/^node:/, ""); }));
+      // slovníky EN / DE se v prohlížeči stahují, až když jsou potřeba (cad/i18n/dicts.ts, VE28-11)
+      config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^\.\/dicts$/, (r) => { if (/[\\/]cad[\\/]i18n$/.test(r.context)) r.request = "./dicts.web"; }));
       // Emscripten glue OpenCascade obsahuje větve pro Node — v prohlížeči je nepotřebujeme
       config.resolve.fallback = { ...config.resolve.fallback, fs: false, path: false, crypto: false, module: false, url: false, worker_threads: false, perf_hooks: false };
     }

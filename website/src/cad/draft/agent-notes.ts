@@ -17,7 +17,7 @@
  * = místní popis (nejvýš 8, krátce, bez údajů celého dílu); atributy razítka (technický pás TEPELNE / TVRDOST / POVRCH /
  * HRANY / TOLERANCE / DRSNOST a MATERIAL heslovitě, NAZEV / CISLO_VYKRESU / KRESLIL bez údajů razítka a pokynů).
  */
-import { dictOf, tr } from "../i18n";
+import { dictCount, dictOf, tr } from "../i18n";
 import { cellValueProblem, classifyNote, DIM_TEXT_MAX, DRAFT_TEXT_TYPES, LEADER_MAX_CHARS, lineCount, NOTE_MAX_CHARS, NOTE_MAX_LEADERS, NOTE_MAX_LINES, noteStyle, processWords, TITLE_FREE_MAX, TITLE_VALUE_MAX, titleDataIn, titleDataLabel, type Origin, type TitleDataKey } from "../drawing-notes-rules";
 import { TITLE_BLOCK_LABEL_KEYS, TITLE_BLOCK_LITERALS } from "./layout/sheets";
 import type { DraftEntity, DraftModel } from "./model";
@@ -65,8 +65,10 @@ export const isLabel = (t: string): boolean => /^[A-Z](?:\s*[-–]\s*[A-Z])?$/.t
 const TITLE_BLOCK_NAME = "ISO7200_TITLE";
 /** pevné texty skutečného razítka rozvržení ve všech jazycích (popisky buněk, firma, promítání) */
 let labelSet: Set<string> | null = null;
+let labelsOf = -1;
 const titleLabels = (): Set<string> => {
-  if (labelSet) return labelSet;
+  if (labelSet && labelsOf === dictCount()) return labelSet;
+  labelsOf = dictCount();
   const en = dictOf("en") as Record<string, string>;
   const de = dictOf("de") as Record<string, string>;
   labelSet = new Set([...TITLE_BLOCK_LITERALS, ...TITLE_BLOCK_LABEL_KEYS.flatMap((k) => [k, en[k], de[k]].filter((x): x is string => !!x))]);

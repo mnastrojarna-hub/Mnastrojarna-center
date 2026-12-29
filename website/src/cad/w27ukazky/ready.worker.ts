@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 /* Vlna 27 (UK27-08): list výkresu ukázky z hotových pohledů – vlastní vlákno, aby nečekal na jádro, které mezitím staví tělesa. */
-import { setLang, type CadLang } from "../i18n";
+import { loadLang, setLang, type CadLang } from "../i18n";
 import type { DrawingMeta, DrawingOptions } from "../drawing";
 import type { CadDoc } from "../types";
 import { openSheets, replaySheet, type SheetFile } from "./sheets";
@@ -19,6 +19,7 @@ ctx.onmessage = async (e: MessageEvent<ReadyAsk>) => {
   }
   const m = e.data.ask;
   try {
+    await loadLang(m.lang);
     setLang(m.lang);
     ctx.postMessage({ id: m.id, res: file ? replaySheet(await file, m.doc, m.meta, m.opts) : null });
   } catch {

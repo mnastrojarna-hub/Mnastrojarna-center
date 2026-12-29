@@ -8,7 +8,7 @@ import { assemblyGLB } from "./w28motor/glb-asm";
 import { preciseVolume } from "./w28motor/volume";
 import { markFreeArcs } from "./drawing-free-arcs";
 import { markCurveArcs } from "./w25replay/curve-arcs";
-import { setLang, tr } from "./i18n";
+import { loadLang, setLang, tr } from "./i18n";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, faceInfo, type BuildProgress } from "./build";
@@ -223,6 +223,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, undefined);
         break;
       case "lang":
+        await loadLang(m.lang); // hlášky jádra: slovník stáhne worker jen pro svůj jazyk (VE28-11)
         setLang(m.lang);
         reply(post, m, undefined);
         break;

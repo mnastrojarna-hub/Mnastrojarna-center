@@ -10,7 +10,7 @@ import { sharedHandover, type SharedHandover } from "@/cad/share-handover";
 import { MaterialNoteLine } from "./material-note";
 import { softLimitsText, softStatusText, viewStatusLine, type ViewEnv } from "@/cad/soft-view";
 import { SOFT_WHY_EVENT } from "./viewport-fallback";
-import { cadLocale, getLang, langMeta, missingKeys, tr } from "@/cad/i18n";
+import { cadLocale, getLang, langMeta, loadAllLangs, missingKeys, tr } from "@/cad/i18n";
 import { guiAdvice } from "@/cad/gui-advice"; // B10d (w24r4): stav prvku v GUI radí formulář / tlačítko místo textového příkazu
 import { geometryText, treeStatus } from "@/cad/feature-levels";
 import { ValidityChip } from "./validity-chip";
@@ -1238,6 +1238,7 @@ export function CadApp() {
           // protokol jako CLI (`protocol: "short" | "full" | "json"`, engine/run-protocol.ts); výchozí = text konzole beze změny;
           // konzole vždy s reportem jako CLI (souhrn, historie, filtr, JSON – vlna 22, bod 15)
           // vlna 25 kolo 4 (A13 bod 5): i `window.mcad.run(text)` bez voleb – plný report (souhrny dílů, soubory), jinak J bez solid= / export=
+          await loadAllLangs(); // text příkazu smí nést cizí názvy (materiál „Steel“)
           const points = browserPoints(text, resumed?.point);
           r = await runReport(ws, resumed?.text ?? text, host, { inPlace: opts.inPlace, signal, hooks: { opEnd: (line, _op, _ms, cur) => points.opEnd(line, cur) }, ...(resumed ? { resumeAt: resumed.point.state } : {}) });
           const errorLine = firstErrorLine(r.entries, r.stopped);
@@ -1434,6 +1435,8 @@ export function CadApp() {
     };
     window.addEventListener("online", retry);
     startCore();
+    // cizí jazyky až v klidu po startu – poznají se podle nich cizí popisky (VE28-11)
+    setTimeout(() => void loadAllLangs(), 8000);
     const restore = async () => {
       // ochrana dokumentace (NDA): v režimu „neukládat“ se nic neobnovuje a dřívější uložené dokumenty se smažou
       if (persistMode() === "none") {

@@ -4,17 +4,19 @@
  * předloha s „Rozměry v mm“ proti anglickému „Dimensions in mm“ dala CHYBÍ jen v en/de. Pevný text rámu se proto
  * porovná podle KLÍČE (cs zdroje překladu) – stejný text v kterémkoli jazyce je týž text.
  */
-import { dictOf } from "../i18n";
+import { dictCount, dictOf } from "../i18n";
 import { TITLE_BLOCK_LABEL_KEYS } from "../draft/layout/sheets";
 
 /** pevné texty rámu / razítka, které výkres píše přes tr() (cs klíče) */
 const FRAME_KEYS = [...TITLE_BLOCK_LABEL_KEYS, "Rozměry v mm", "Poznámka nad razítkem"];
 
 let canon: Map<string, string> | null = null;
+let canonOf = -1;
 
 /** normalizovaný text (v kterémkoli jazyce) → normalizovaný cs klíč */
 function canonMap(norm: (s: string) => string): Map<string, string> {
-  if (canon) return canon;
+  if (canon && canonOf === dictCount()) return canon;
+  canonOf = dictCount();
   const en = dictOf("en") as Record<string, string>;
   const de = dictOf("de") as Record<string, string>;
   canon = new Map();
