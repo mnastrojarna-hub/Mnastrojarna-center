@@ -3,6 +3,7 @@
 //  02 návrh se potvrdí a jiný odmítne; legenda s počty ploch, klepnutí na řádek vybere plochy v modelu
 //  03 tabulka: nový význam, firemní tabulka; 04 změna modelu: barvy zůstanou na správných plochách
 //  05 výkres: po změně tolerance pruh, list se sám nezmění, tlačítko ho aktualizuje; 06 STEP s barvami a legendou
+//  07 kontrola bez výkresu: co chybí, klepnutí označí plochy, obecná tolerance jedním klepnutím, soubor pro dílnu
 // Spuštění: E2E_BASE=http://127.0.0.1:3261 website/scripts/zkouska.sh node e2e/cad-w28-bezvykresu.e2e.cjs <složka>
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -122,6 +123,23 @@ const openSheet = async (p, tap) => {
       await hit(p, '[data-mbd-own-add]', tap);
       await p.waitForSelector('[data-mbd-msg="error"]');
       ok(/je díra/.test(await p.locator('[data-mbd-msg]').innerText()), `${name} 02: uložení čepu na díru okno odmítne a vysvětlí`);
+      // 07 kontrola bez výkresu (BD28-08)
+      const open = async () => Number(await p.locator('[data-mbd-check]').getAttribute('data-mbd-check'));
+      ok((await open()) === 1 && (await p.locator('[data-mbd-finding="undecided:general"][data-mbd-stop="1"]').count()) === 1 && (await p.locator('[data-mbd-step]').isDisabled()), `${name} 07: kontrola zná jedinou chybějící věc – obecnou toleranci (${await open()}), soubor pro dílnu čeká`);
+      await hit(p, '[data-mbd-finding="undecided:general"] button', tap);
+      ok((await p.evaluate(() => window.mcad.selection?.().length ?? 0)) > 3, `${name} 07: klepnutí na nález označilo plochy bez údaje`);
+      await p.locator('[data-mbd-check]').scrollIntoViewIfNeeded();
+      await p.screenshot({ path: S + name + '-07-kontrola.png' });
+      if (tap) ok(await fits(p, '[data-mbd-panel]'), 'telefon 07: okno se vejde na šířku');
+      await hit(p, '[data-mbd-general-default]', tap); await idle(p);
+      ok((await open()) === 0 && (await doc(p)).mbd.general?.tol === 'ISO 2768-mK', `${name} 07: po zadání obecné tolerance nic nechybí`);
+      const dl7 = p.waitForEvent('download', { timeout: 60000 });
+      await hit(p, '[data-mbd-step]', tap);
+      const f7 = S + name + '-dilna.step';
+      await (await dl7).saveAs(f7); await idle(p);
+      ok(/COLOUR_RGB/.test(fs.readFileSync(f7, 'utf8')) && (await p.locator('[data-mbd-msg="ok"]').count()) === 1, `${name} 07: soubor pro dílnu se stáhl z okna`);
+      await p.locator('[data-mbd-check]').scrollIntoViewIfNeeded();
+      await p.screenshot({ path: S + name + '-08-hotovo.png' });
       // 03
       await hit(p, '[data-mbd-table] summary', tap);
       await p.locator('[data-mbd-row-when]').fill('Ra 1,6');

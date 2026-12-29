@@ -1,8 +1,8 @@
 /** Provedení příkazů bezvýkresové dokumentace (rozbor parse.ts): údaje u ploch, barvy podle tolerancí, barevná tabulka. */
-import { selectFaces, type FaceLite } from "../agent";
+import { parseAgentText, selectFaces, type FaceLite } from "../agent";
 import { threadByName } from "../defaults";
 import { parseTolArg } from "../drawing-tolrules";
-import { say, type OpCtx } from "../engine/ops/util";
+import { coded, say, type OpCtx } from "../engine/ops/util";
 import { modelRev } from "../engine/result-key";
 import { runOf } from "../engine/run-doc";
 import { tr } from "../i18n";
@@ -11,6 +11,7 @@ import { threadClassError } from "../thread-spec";
 import type { CadDoc, FunctionalMark } from "../types";
 import { quiet } from "../w28hlaseni/quiet";
 import { ownOf } from "./follow";
+import { findings, stops, type Finding } from "./check";
 import { factsLine, inputLine, nFaces, tableTitle } from "./legend";
 import { legendOf, paintStale } from "./paint";
 import { fold, type FactInput, type MbdCmd, type MbdTarget } from "./parse";
@@ -37,6 +38,9 @@ export async function topoOf(ctx: OpCtx, d: CadDoc): Promise<Topo> {
   return { faces: t.faces, bbox: t.bbox };
 }
 
+/** strany dílu tak, jak jsou v pohledech (přední = −Y); horní a spodní zná selectFaces samo */
+const SIDE_AXIS: Record<string, string> = Object.fromEntries((["+X pravá right rechts", "-X levá left links", "-Y přední front vorne", "+Y zadní back hinten"] as const).flatMap((l) => { const [a, ...w] = l.split(" "); return w.map((x) => [fold(x), a]); }));
+
 /** plochy cíle; `hole` = údaj patří prvku Díra (platí pro všechny jeho díry a přežije každou změnu modelu) */
 function resolve(d: CadDoc, t: MbdTarget, topo: Topo): { hole?: string; name: string; faces: number[] } {
   const holes = holeFaces(d, topo.faces);
@@ -47,7 +51,7 @@ function resolve(d: CadDoc, t: MbdTarget, topo: Topo): { hole?: string; name: st
     return h ? ofHole(h.id) : { name: `F${t.face + 1}`, faces: sameCylinder(topo.faces, t.face) };
   }
   if ("side" in t) {
-    const l = selectFaces([t.side], topo.faces, topo.bbox);
+    const l = selectFaces([SIDE_AXIS[fold(t.side)] ?? t.side], topo.faces, topo.bbox);
     if (l.length !== 1) throw new Error(l.length ? tr("strana „{0}“ má víc ploch ({1}) – zadejte číslo plochy", t.side, listF(l)) : tr("strana „{0}“ nemá rovinnou plochu – zadejte číslo plochy", t.side));
     return { name: `F${l[0] + 1}`, faces: l };
   }
@@ -168,6 +172,13 @@ const shape = (f: FaceLite | undefined): string => (!f ? "" : f.cyl ? `${f.cyl.i
 
 const proposalLines = (l: Proposal[], faces: readonly Proposal[]): string[] => l.map((p) => `  ${faces.indexOf(p) + 1}. ${tr("NÁVRH")} ${p.label} – ${p.why}`);
 
+/** výpis kontroly bez výkresu – konzole i předání */
+export const findingLines = (l: readonly Finding[]): string[] => l.map((x) => `  ${x.stop ? "✗" : "ℹ"} ${x.text}${x.fix ? ` → ${x.fix}` : ""}`);
+export const checkHead = (l: readonly Finding[]): string => {
+  const n = stops(l).length;
+  return n ? tr("Bez výkresu: zbývá vyřešit {0}", n) : tr("✓ bez výkresu: údaje jsou úplné – dílna dostane vše v modelu");
+};
+
 export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
   const r = runOf(ctx);
   if (r.doc.kind === "assembly" || r.doc.kind === "draft") throw new Error(tr("údaje ploch a barvy podle tolerancí patří do dílu – otevřete díl (záložka dílu)"));
@@ -242,6 +253,31 @@ export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
         return [`  ${listF(same)}${h ? ` ${h.name}` : ""}: ${factsLine(f)}`];
       });
       say(ctx, ...(lines.length ? [tr("Údaje u ploch ({0}):", lines.length), ...lines] : [tr("žádná plocha nemá údaj – tolerance plocha F7 H7 · barvy navrhnout")]), ...(lost.length ? [tr("  nedohledáno po změně modelu: {0}", lost.map((m) => `${m.face ? `F${m.face.index + 1}` : m.id} ${m.tol ?? m.ra ?? m.label ?? ""}`.trim()).join(", "))] : []));
+      return;
+    }
+    case "general": {
+      const before = r.doc;
+      const { general: g0, ...rest } = r.doc.mbd ?? {};
+      if (cmd.clear && !g0) throw new Error(tr("obecná tolerance: díl žádnou nemá"));
+      const g = cmd.clear ? undefined : { ...g0, ...(cmd.tol ? { tol: cmd.tol } : {}), ...(cmd.ra ? { ra: cmd.ra } : {}) };
+      const mbd = { ...rest, ...(g ? { general: g } : {}) };
+      const next: CadDoc = { ...r.doc, mbd };
+      if (!Object.keys(mbd).length) delete next.mbd;
+      commit(next);
+      say(ctx, g ? tr("✓ obecná tolerance dílu: {0} – platí pro plochy bez vlastního údaje", [g.tol, g.ra].filter(Boolean).join(", ")) : tr("✓ obecná tolerance dílu zrušena"));
+      return settle(before);
+    }
+    case "check": {
+      const l = findings(r.doc, topo.faces);
+      const bad = stops(l);
+      say(ctx, checkHead(l), ...findingLines(l));
+      if (bad.length) {
+        if (cmd.step) throw new Error(tr("soubor pro dílnu nevznikl – napřed vyřešte: {0}", bad.slice(0, 3).map((x) => x.text).join("; ")));
+        return coded(ctx, "mbd.incomplete", { args: [bad.length, bad.slice(0, 3).map((x) => x.text).join("; ")] });
+      }
+      if (!cmd.step) return;
+      const { runEngineOp } = await import("../engine/ops/registry");
+      for (const op of parseAgentText("export step").ops) await runEngineOp({ ...op, line: ctx.line ?? op.line } as typeof op, ctx);
       return;
     }
     case "legend":

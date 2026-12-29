@@ -269,6 +269,8 @@ export const CODES = [
   /** označená plocha / základna ze starší revize modelu znovu nalezena podle geometrie (`funkční dohledat`, výkres – kolo 7b) */
   { code: "functional.refound", level: "note", key: "{0}: plocha po změně modelu dohledána podle geometrie – {1} → {2} ({3})" },
   /** označenou plochu po změně modelu nejde jednoznačně dohledat – kontrola ji vynechá (nezkontrolováno) */
+  /** BD28-08: kontrola úplnosti dílu bez výkresu našla, co dílna z modelu nepozná */
+  { code: "mbd.incomplete", level: "warn", key: "bez výkresu: na modelu chybí {0} údajů – {1}" },
   { code: "functional.lost", level: "warn", key: "{0}: plochu {1} po změně modelu nejde jednoznačně dohledat ({2}) – nekontroluje se; označte ji znovu" },
   /** BD28-15: model má jiné tolerance, než list nese – list se sám nemění (`výkres aktualizovat tolerance`) */
   { code: "drawing.tolerances-older", level: "note", key: "list {0}: tolerance v modelu se od výkresu liší – výkres aktualizovat tolerance" },

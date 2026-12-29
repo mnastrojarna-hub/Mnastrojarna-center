@@ -9,17 +9,24 @@
  */
 import { tr } from "./i18n";
 
-export type DeliverOut = { pdf?: true; step?: true; link?: true };
+export type DeliverOut = { pdf?: true; step?: true; link?: true; /** BD28-08: předává se jen model, bez výkresu */ bare?: true };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const PDF_W = new Set(["pdf"]);
 const STEP_W = new Set(["step", "stp"]);
 const LINK_W = new Set(["odkaz", "link", "sdilet", "share", "teilen"]);
+const BARE_W = new Set(["bez", "without", "ohne"]);
+const DRAWING_W = new Set(["vykresu", "drawing", "zeichnung"]);
 const FILLER_W = new Set(["export", "s", "a", "and", "und", "mit", "with"]);
 
 /** slova za `předat` (bez zprávy v uvozovkách) → výstupy; neznámé slovo = null */
 export function parseDeliverOut(words: readonly string[]): DeliverOut | null {
   const o: DeliverOut = {};
+  const k = words.findIndex((w, i) => BARE_W.has(fold(w)) && DRAWING_W.has(fold(words[i + 1] ?? "")));
+  if (k >= 0) {
+    o.bare = true;
+    words = [...words.slice(0, k), ...words.slice(k + 2)];
+  }
   for (const w0 of words) {
     for (const w of fold(w0).split(/[,+]/).filter(Boolean)) {
       if (PDF_W.has(w)) o.pdf = true;

@@ -20,5 +20,6 @@ export const tableOf = (doc: Pick<CadDoc, "mbd">): ColorTable => doc.mbd?.table 
 export function specSig(doc: CadDoc): string {
   const t = tolSig(doc);
   const on = doc.mbd?.on ? tableOf(doc).rows.map((r) => [r.when, r.color, r.text ?? ""]) : null;
-  return t || on ? hash([t, on]) : "";
+  const g = doc.mbd?.general;
+  return t || on || g ? hash(g ? [t, on, g.tol ?? "", g.ra ?? ""] : [t, on]) : "";
 }

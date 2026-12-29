@@ -47,6 +47,7 @@ const REQUIRED: Record<string, "error" | "warn" | "note"> = {
   "material.class-conflict": "warn", // 37 (vlna 22 kolo 7: označení jiné třídy, než podle které se počítá hustota)
   "material.class": "note", // 37
   "functional.refound": "note", // bod 18 (kolo 7b: označená plocha dohledána podle geometrie)
+  "mbd.incomplete": "warn", // BD28-08
   "functional.lost": "warn", // bod 18 (kolo 7b: plochu nejde dohledat – nezkontrolováno)
   "drawing.tolerances-older": "note", // BD28-15
   "material.class-family": "note", // 37 (kolo 7b: označení oceli u podtřídy oceli – stejná skupina, žádný rozpor)
