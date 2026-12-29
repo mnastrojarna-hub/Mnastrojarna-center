@@ -31,6 +31,16 @@ describe("mapa viditelnosti (owner.ts)", () => {
     expect(s.at(q)).toBe(1);
     expect(s.area(1)).toBeGreaterThan(170);
   });
+  it("dutá skříň: v řezu míří pozice do přeříznuté stěny, ne do dutiny za ní", () => {
+    const outer = box(0, [0, 0, 0], [100, 60, 20]);
+    const hole = box(0, [-1, 5, 4], [101, 55, 16]); // průchozí dutina = stěny otočené dovnitř
+    const t = Uint32Array.from([...outer.t, ...Array.from({ length: 12 }, (_, i) => [hole.t[3 * i] + 8, hole.t[3 * i + 2] + 8, hole.t[3 * i + 1] + 8]).flat()]);
+    const shell = { item: 0, v: Float32Array.from([...outer.v, ...hole.v]), t };
+    const m = rasterize([shell], FRONT, view, { depth: -30, keep: () => false, sig: "" });
+    expect(m.at([50, -10])).toBe(0); // zadní stěna dutiny je vidět
+    expect(m.spots(0).length).toBeGreaterThan(1);
+    for (const q of m.spots(0)) expect(q.p[1] > -4 || q.p[1] < -16).toBe(true);
+  });
   it("neřezaná součást celá před rovinou řezu není vidět, protnutá ano", () => {
     const front = box(1, [40, 5, 5], [60, 25, 15]); // celá před rovinou y = 30
     const cut = { depth: -30, keep: (i: number) => i === 1, sig: "" };

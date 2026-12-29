@@ -116,7 +116,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "op.superseded": A(INFO, "feat"),
   "build.failed": A("model se nepostavil: najdi první ✗ prvku (stav), oprav jeho parametr (upravit prvek …) nebo ho potlač; jinak nahlas", "feat"),
   "feature.failed": A("prvek se nepostavil: uprav jeho parametr (upravit prvek <id> …) nebo pořadí ve stromu; když to MCAD neumí, " + REPORT, "feat"),
-  "feature.warning": A("prvek vznikl s výhradou: oprav parametr podle hlášky (upravit prvek …); ⚠ je otevřený bod, ne hotovo", "feat"),
+  "feature.warning": A("prvek vznikl s výhradou: oprav parametr podle hlášky (upravit prvek …), neuzavřený profil skici spraví „dopojit“ hned za skicou; ⚠ je otevřený bod, ne hotovo", "feat"),
   "weld.unsupported": A("pod ramenem koutového svaru není na části hran plocha druhého dílu (lícující čelo) – tyto hrany se vynechaly; oprava: jiné hrany (stěna stojí na druhém dílu) nebo upravený svar; dokud bod trvá, stav výstupu je PRACOVNÍ", "feat"),
   "weld.overhang": A("rameno koutového svaru přesahuje plochu druhého dílu: kratší úsek nebo jiná hrana; dokud bod trvá, stav výstupu je PRACOVNÍ", "feat"),
   "thread.tip-tangent": A("konec závitu se dotýká hrany: zkrať závit nebo přidej zápich / sražení", "thread"),

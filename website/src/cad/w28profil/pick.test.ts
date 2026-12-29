@@ -5,7 +5,7 @@ import { emptyDoc, type CadDoc, type Feature, type SketchEntity } from "../types
 import { featureMissingInput } from "../w25gui216/missing-input";
 import type { SketchF } from "./chosen";
 import { openProfiles, surfaceOf } from "./open-profiles";
-import { asSurface, chainOf, clickPick, patchPicks, picksOf, sketchRoles, withPick } from "./pick";
+import { asSurface, chainOf, clickPick, patchPicks, picksOf, sketchChoices, sketchRoles, withPick } from "./pick";
 import { repairProfile } from "./profile-spots";
 
 const L = (id: string, a: [number, number], b: [number, number]): SketchEntity => ({ id, type: "line", a, b });
@@ -47,6 +47,14 @@ describe("OP28: co prvek bere z náčrtu", () => {
     // zpět na celá skica: staré křivky z prvku zmizí
     const g = { ...f, ...patchPicks(f, "profile", one) } as Feature;
     expect({ ...g, ...patchPicks(g, "profile", [{ sketchId: "s1" }]) }).toMatchObject({ sketchId: "s1", curves: undefined });
+  });
+  it("seznam skic: jen před prvkem a nepoužité, vybraná v něm zůstane; „všechny“ ukáže i použité", () => {
+    const e1 = { ...newFeature(base, "extrude"), id: "x1", sketchId: "s1" } as Feature;
+    const e2 = withPick({ ...newFeature(base, "extrude"), id: "x2" } as Feature, null);
+    const fs = [...base.features, e1, e2, sk("s3", rect)];
+    expect(sketchChoices(fs, e2, false).map((x) => x.id)).toEqual(["s2"]);
+    expect(sketchChoices(fs, e1, false).map((x) => x.id)).toEqual(["s1", "s2"]);
+    expect(sketchChoices(fs, e2, true).map((x) => x.id)).toEqual(["s1", "s2"]);
   });
   it("neuzavřené místo se hlásí jen z vybraných křivek a jen tam, kde má vzniknout těleso", () => {
     const f = withPick(newFeature(base, "extrude"), { sketchId: "s1", curves: ["e1", "e2", "e3", "e4"] });

@@ -50,6 +50,7 @@ import { applySplineTangents, parseSurfaceLine, splitSplineTangents, type SurfCm
 import { draftDocStatusText, draftLine, draftUndoLine } from "./draft/prefix";
 import type { DraftApiResult } from "./draft/agent";
 import type { DraftStatus } from "./draft/status";
+import { isJoinLine, takeCurves } from "./w28profil/text";
 import { extrudeFromText, extrudeOptTokens, extrudeSummary } from "./agent-extr";
 import { parsePrimLine, primSummary } from "./agent-prim";
 import { parseSolidLine } from "./w27tvary/text";
@@ -413,7 +414,7 @@ syn("drawing", "výkres", "vykres", "zeichnung");
 syn("dimension", "kótovat", "kotovat", "okótovat", "okotovat", "bemaßen", "bemassen", "dimensionieren");
 syn("threaddepth", "hloubka-závitu", "hloubka-zavitu", "thread-depth", "gewindetiefe");
 // ── skica: vazby, kóty, rovina na ploše / pomocné rovině (agent-sketch.ts) ──
-syn("constraint", "vazba", "vazby", "constraints", "bedingung", "bedingungen");
+syn("constraint", "vazba", "vazby", "constraints", "bedingung", "bedingungen", "dopojit", "joinprofile", "profilschliessen", "profilschließen"); // dopojit = w28profil/text.ts
 syn("dim", "kóta", "kota", "kóty", "koty", "dims", "bemaßung", "bemassung", "maß", "mass");
 syn("face", "plocha", "fläche", "flaeche");
 syn("plane", "rovina", "ebene", "datum", "bezugsebene", "hilfsebene");
@@ -1006,7 +1007,8 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         const blk = (block ??= {});
         const rest = line.replace(/^\s*\S+/, "");
         const target = blk.sketch ? { sketch: blk.sketch } : {};
-        ops.push(cmd === "constraint" ? { k: "constraints", items: parseConstraints(rest), line: no, ...target } : { k: "dims", items: parseDims(rest), line: no, ...target });
+        if (isJoinLine(line)) ops.push({ k: "constraints", items: [], join: true, line: no, ...target });
+        else ops.push(cmd === "constraint" ? { k: "constraints", items: parseConstraints(rest), line: no, ...target } : { k: "dims", items: parseDims(rest), line: no, ...target });
         blk.last = undefined;
         return;
       }
@@ -1036,7 +1038,8 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       // označení závitu s mezerami („m18 x 1,5“, „M18 ×1.5“) = jedno slovo u závitu a díry (vlna 22, bod 22d – thread-spec.ts)
       // lidské zápisy (kolem osy Z, 90°, 1,5 rad, 4x, R2, 1x45° – vlna 25, agent-human.ts)
       const px = patternExtras(cmd, humanTokens(cmd, cmd === "thread" || cmd === "hole" ? mergeThreadTokens(tokenize(line).slice(1)) : tokenize(line).slice(1), canon)); // pole: „celé“, „vynechat 2 3“ (w27tvary)
-      const tokens = px.tokens;
+      const picked = cmd === "extrude" || cmd === "revolve" ? takeCurves(px.tokens) : { rest: px.tokens }; // křivky e1 e2 (w28profil/text.ts)
+      const tokens = picked.rest;
       // díra: dno ploché, hrot N, jádro / vrták [N], M8 (agent-hole.ts); hodnota názvu / materiálu… zůstane obecnému parseru
       // díra polárně Ø216 11,25 = poloha na roztečné kružnici ze zadaného průměru (vlna 25 kolo 4, agent-hole-polar.ts)
       const hx = cmd === "hole" ? holeTextExtras(polarHoleTokens(tokens) ?? tokens, (t) => (WORD_OPTS.has(canon(t)) && !["axis", "direction", "thread"].includes(canon(t)) ? "words" : FLAGS.has(canon(t)) || NUM_OPTS.has(canon(t)) || WORD_OPTS.has(canon(t)) ? "key" : null)) : null;
@@ -1100,7 +1103,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         }
         case "extrude": {
           // šikmý směr / sklon, výška kolmo, úkos dovnitř / ven s břitem, ukončení k tělesu / ploše… (agent-extr.ts)
-          ops.push({ k: "feature", feature: extrudeFromText(tokens, parseOpts, () => ({ id: uid(), name: named("extrude", nm) })), line: no });
+          ops.push({ k: "feature", feature: { ...extrudeFromText(tokens, parseOpts, () => ({ id: uid(), name: named("extrude", nm) })), ...(picked.curves ? { curves: picked.curves } : {}) }, line: no });
           return;
         }
         case "revolve": {
@@ -1109,7 +1112,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
           const UNIT: Record<string, string> = { "1 0 0": "x", "0 1 0": "y", "0 0 1": "z" };
           const ax = UNIT[(o.words.axis ?? []).map((w) => (isNum(w) ? String(num(w)) : w)).join(" ")] ?? fold(o.words.axis?.join(" ") ?? "");
           if (ax && !["x", "y", "z", "sketchx", "sketchy"].includes(ax)) throw new CodedParseError("parse.axis", tr("neznámá osa rotace „{0}“ – osa X | Y | Z (osa skici Y je výchozí; odkazem: osa body V1 V5, osa hrana E3)", o.words.axis!.join(" ")));
-          const f: Feature = { id: uid(), name: named("revolve", nm), type: "revolve", sketchId: "$last", angle: ang, axis: ax === "x" || ax === "sketchx" ? "x" : "y", mode: o.flags.has("cut") || o.flags.has("intersect") || o.flags.has("newbody") || o.flags.has("add") ? modeOf(o) : "$auto" as unknown as "add" };
+          const f: Feature = { id: uid(), name: named("revolve", nm), type: "revolve", sketchId: "$last", angle: ang, axis: ax === "x" || ax === "sketchx" ? "x" : "y", mode: o.flags.has("cut") || o.flags.has("intersect") || o.flags.has("newbody") || o.flags.has("add") ? modeOf(o) : "$auto" as unknown as "add", ...(picked.curves ? { curves: picked.curves } : {}) };
           if (ax === "x" || ax === "y" || ax === "z") f.axisDef = { kind: "global", axis: AXES[ax] };
           // záporný úhel = opačný smysl (vlna 25, A18): u globální osy = osa opačně (dvěma body), jinak ✗ s radou (jádro bere 0–360°)
           if (ang < 0) {
@@ -1988,12 +1991,13 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "vazba <druh> <odkaz> [<odkaz> …]; <druh> …", en: "constraint", de: "bedingung", desc: tr("vazba ve skice: vodorovně, svisle, shodně, rovnoběžně, kolmo, tečně, stejně, pevně, soustředně, středem, na křivce, symetricky, kolineárně; odkaz = e3 (celá entita; id entit ukazuje stav), e3.a / e3.b / e3.c / e3.střed / e3.p0 (bod), e3.s0 (strana obdélníku) nebo počátek; po řádku se skica vyřeší a protokol napíše Plně určeno / Nedourčeno (N st. volnosti) / Přeurčeno") },
   { cmd: "kóta <druh> <odkaz> [<odkaz>] <hodnota> [referenční]; <druh> …", en: "dim", de: "bemaßung, maß", desc: tr("kóta ve skice: délka, vzdálenost, vodorovně, svisle, poloměr, průměr, úhel, délka oblouku; hodnota i s desetinnou čárkou, Ø20 / R10; řídicí kóta změní geometrii, „referenční“ jen měří") },
   {
-    cmd: "vysunout H|výška H [směr x y z|směr +X|směr hrana E3|směr osa \"Osa 1\"|směr plocha F2|směr body V1 V2] [sklon a [k +X|k x y z]] [symetricky] [skrz|k tělesu|k dalšímu|k ploše F3 [odsazení N]|k rovině \"Rovina 1\"|k vrcholu V3] [odebrat|přidat|průnik|nové] [obráceně] [úkos a [dovnitř|ven] [břit N] [ostré rohy|zaoblené rohy]]",
-    en: "extrude H|height H [direction x y z|direction +X|direction edge E3|direction axis \"Axis 1\"|direction face F2|direction points V1 V2] [tilt a [toward +X]] [symmetric] [through|to body|to next|to face F3 [offset N]|to plane \"Plane 1\"|to vertex V3] [cut|add|intersect|newbody] [reverse] [draft a [in|out] [land N] [sharp corners|round corners]]",
-    de: "extrudieren H|höhe H [richtung x y z|richtung +X|richtung kante E3|richtung achse \"Achse 1\"|richtung fläche F2|richtung punkte V1 V2] [neigung a [nach +X]] [symmetrisch] [durch|bis körper|bis nächste|bis fläche F3 [versatz N]|bis ebene \"Ebene 1\"|bis punkt V3] [abziehen|hinzufügen|schnittmenge|neukörper] [umkehren] [schräge a [innen|außen] [steg N] [scharfe ecken|runde ecken]]",
+    cmd: "vysunout H|výška H [směr x y z|směr +X|směr hrana E3|směr osa \"Osa 1\"|směr plocha F2|směr body V1 V2] [sklon a [k +X|k x y z]] [symetricky] [skrz|k tělesu|k dalšímu|k ploše F3 [odsazení N]|k rovině \"Rovina 1\"|k vrcholu V3] [odebrat|přidat|průnik|nové] [obráceně] [úkos a [dovnitř|ven] [břit N] [ostré rohy|zaoblené rohy]] [křivky e1 e2]",
+    en: "extrude H|height H [direction x y z|direction +X|direction edge E3|direction axis \"Axis 1\"|direction face F2|direction points V1 V2] [tilt a [toward +X]] [symmetric] [through|to body|to next|to face F3 [offset N]|to plane \"Plane 1\"|to vertex V3] [cut|add|intersect|newbody] [reverse] [draft a [in|out] [land N] [sharp corners|round corners]] [curves e1 e2]",
+    de: "extrudieren H|höhe H [richtung x y z|richtung +X|richtung kante E3|richtung achse \"Achse 1\"|richtung fläche F2|richtung punkte V1 V2] [neigung a [nach +X]] [symmetrisch] [durch|bis körper|bis nächste|bis fläche F3 [versatz N]|bis ebene \"Ebene 1\"|bis punkt V3] [abziehen|hinzufügen|schnittmenge|neukörper] [umkehren] [schräge a [innen|außen] [steg N] [scharfe ecken|runde ecken]] [kurven e1 e2]",
     desc: tr("vysune poslední skicu; H = délka podél směru, „výška H“ = kolmo na skicu; „sklon 25 k +X“ = šikmý hranol (propad); úkos + / dovnitř = obrys se od skici zužuje, − / ven = rozšiřuje (u odebrání otvor do hloubky – odlehčení střižnice), břit N = rovná část před úkosem"),
   },
-  { cmd: "rotovat [úhel] [osa X|Y|Z] [odebrat|přidat|průnik|nové]", en: "revolve", de: "rotieren", desc: tr("orotuje poslední skicu (výchozí osa Y skici, 360°); „odebrat“ = vysoustružit z tělesa") },
+  { cmd: "dopojit", en: "joinprofile", de: "profilschließen", desc: tr("dopojí neuzavřená místa poslední skici (mezery, přesahy čar), aby z ní šlo udělat těleso; vypíše, co se kde spojilo") },
+  { cmd: "rotovat [úhel] [osa X|Y|Z] [odebrat|přidat|průnik|nové] [křivky e1 e2]", en: "revolve", de: "rotieren", desc: tr("orotuje poslední skicu (výchozí osa Y skici, 360°); „odebrat“ = vysoustružit z tělesa") },
   { cmd: "díra D [hloubka H [dno ploché | hrot 118]|skrz [obousměrně]|k tělesu] v x y [z] [v x2 y2 [z2] …] [osa Z] [směr vx vy vz | sklon úhel] [zahloubení D2 H2 | kuželové D2] [závit M8 [hloubka-závitu T] [jádro | vrták [N]]]", en: "hole … at x y [z] at x2 y2 [z2]", de: "bohrung … bei x y [z] bei x2 y2 [z2]", desc: tr("bez z = začíná na povrchu tělesa v daném místě (podle sítě) a vrtá dolů; „skrz“ vrtá od bodu jen ve směru vrtání, „obousměrně“ na obě strany; šikmá díra: „směr“ = směr vrtání, „sklon“ = odklon od osy; více poloh = více děr – každé „v“ je jedna poloha: 2 čísla = na povrchu tělesa (u osy X jsou to y z, u osy Y x z), 3 čísla = x y z, jiný počet = chyba řádku; závit i s jemným stoupáním (M18×1,5) – jako u příkazu závit") },
   { cmd: "díra 8 skrz polárně Ø216 11,25 · díra 8 skrz polárně R108 úhel 11,25", en: "hole 8 through polar Ø216 11.25", de: "bohrung 8 durch polar Ø216 11,25", desc: tr("poloha díry na roztečné kružnici: průměr (Ø216) nebo poloměr (R108) a úhel od osy X ve stupních; střed kružnice je počátek; s kruhovým polem pak výkres kótuje roztečnou kružnici přesně zadanou hodnotou (Ø216, ne Ø216,002 ze zaokrouhlených souřadnic)") },
   { cmd: "díra 6,8 skrz v x y zahloubení 20 7 závit M8 · díra závit M8 hloubka 20 kuželové 10 v x y", en: "hole … counterbore 20 7 thread M8", de: "bohrung … senkung 20 7 gewinde M8", desc: tr("závitová díra se zahloubením = zahloubení + vrták + závit (JSON kind tapped + head counterbore | countersink); výkres „M8 skrz“ + „Ø6,8 skrz“ + „⌴ Ø20 ↧7“, stav „M8 skrz (vrták Ø6,8) zahl. Ø20×7“; zahloubení menší než závit = ⚠ ve výsledku stavby; zahloubení i kuželové najednou = chyba; upravit kind=tapped thread=M8 u zahloubené díry zahloubení ponechá (bez něj head=none); starší díra bez head s uloženým zahloubením = ⚠ a poznámka ve stavu") },

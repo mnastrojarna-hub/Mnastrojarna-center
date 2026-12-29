@@ -222,7 +222,8 @@ function extrudedSpline(ad: OC, read: (u: number, v: number) => Float64Array): (
   try {
     if (c.GetType() !== (r.getOC() as OC).GeomAbs_CurveType.GeomAbs_BSplineCurve) return null;
     const own = c.BSpline();
-    g = new (r.getOC() as OC).Geom_BSplineCurve(own); // kopie – uzavřený profil se rozevře, křivka tělesa se nesmí změnit
+    const oc = r.getOC() as OC;
+    g = new oc.Geom_BSplineCurve(own); // kopie – uzavřený profil se rozevře, křivka tělesa se nesmí změnit
     own.delete();
     const turn = g.IsPeriodic() ? ((g.SetNotPeriodic(), g.LastParameter() - g.FirstParameter()) as number) : 0;
     const [n, deg, rational] = [g.NbPoles() as number, g.Degree() as number, g.IsRational() as boolean];

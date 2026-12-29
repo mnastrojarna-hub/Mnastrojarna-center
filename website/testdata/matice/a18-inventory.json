@@ -201,6 +201,11 @@
    ],
    "rows": 1
   },
+  "dopojit": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
   "rotovat": {
    "cat": "model",
    "scenarios": [

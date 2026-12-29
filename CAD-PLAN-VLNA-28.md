@@ -358,6 +358,9 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-53 | Zabroušená špička lopatky (hrana hladké plochy na válci) byla v pohledu lomená čára, poloměr R1619,5 nešel okótovat | hrana na válci viděném v ose je jeden přesný oblouk; test `w28motor/rim-note` | hotovo |
 | MO28-54 | Úhlová kóta se při překryvu nikdy neodsunula, výkres střední skříně zůstal pracovní | hodnota se posune podél oblouku nebo na jiný poloměr; test `w28motor/angle-move`; střední skříň 0 překryvů | hotovo |
 | MO28-55 | Popis děr zůstal přes čáru jiné kóty po `výkres kótovat` a `výkres doplnit kóty`, uklidil ho jen `výkres dokótovat` | úklid běží po každém kótování; test `w28motor/kotovat-uklid` | hotovo |
+| MO28-56 | Dlouhý název dílu se v kusovníku na výkrese uřízl („…NTK 3. stup…“) | písmo se zmenší až na 2,2 mm, krátí se teprve potom; test v `drawing.test.ts` | hotovo |
+| MO28-57 | V řezu sestavy mířil odkaz pozice do dutiny skříně, ne do její stěny | odkaz míří do přeříznuté (šrafované) plochy, u tenké stěny na viditelnou plochu; test `w26vykres/asm-sheet` | hotovo |
+| MO28-58 | V čelním pohledu velké sestavy je hrana lopatky rozpadlá na čárky a tečky (zakrytí podle sítě u plochy skoro rovnoběžné se směrem pohledu) | hrana je celá, nebo žádná; test na zkroucené lopatce | v plánu, po větvi paměti |
 | MO28-30 | Kóty mezi pohledy zasahovaly do sousedního pohledu, i když bylo na listu volno | automatický výkres pohledy rozestoupí (formát i měřítko zůstanou) | **hotovo na větvi** |
 | MO28-31 | Věnec děr zakrytý druhou přírubou (72× Ø13) dostal desítky souřadnic jednotlivých děr | roztečná kružnice a jeden popis s počtem a stranou i v pohledu z druhé strany | **hotovo na větvi** |
 | MO28-32 | Text rozšířený závorkou a úhel u velkého dílu zůstaly přes čáru | posouvají se i tyto kóty, úhel zkouší i větší oblouky | **hotovo na větvi** |
@@ -482,7 +485,7 @@ Hlavně pro ruční modelování myší: skica se nikdy nevysouvá sama, člově
 | OP28-02 | Výběr celé skici nebo jen křivek předem i uvnitř operace (vysunutí, rotace, tažení, šablonování, žebro, plošné operace); dvojí klepnutí vezme navazující křivky | operace vezme jen označené křivky | hotovo |
 | OP28-03 | Místo, kde profil není uzavřený, je červeně zakroužkované ve skice i v modelu před vysunutím; Přiblížit, Dopojit, Dopojit vše automaticky, Opravit ručně | mezera 0,004 mm je vidět a dopojí se jedním klepnutím | hotovo |
 | OP28-04 | Neopravovat a udělat jen plochy | z otevřených křivek vznikne plocha bez chyby | hotovo |
-| OP28-05 | Totéž textem pro GPT: `vysunout 20 křivky e1 e2`, `dopojit skicu`, `curves` u plošných operací | příkazy v návodu, test převodu tam a zpět | zbývá; dnes jde zápis `prvek extrude … curves=["e1"]` |
+| OP28-05 | Totéž textem pro GPT: `vysunout 20 křivky e1 e2`, `rotovat osa X křivky e3`, `dopojit` hned za skicou; chybějící křivka = jasná chyba | převod na text zapíše křivky s id, která skica po přečtení dostane | hotovo |
 
 ## Bezvýkresová dokumentace (BD28, zadání majitele 29. 12. 2026)
 

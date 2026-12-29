@@ -37,3 +37,10 @@ Vyberte skicu.	Wählen Sie eine Skizze.
 Vybrané křivky	Ausgewählte Kurven
 vybrané křivky: {0}	ausgewählte Kurven: {0}
 Zkrátit přesah	Überstand kürzen
+„{0}“ potřebuje id křivek skici: vysunout 20 křivky e1 e2	„{0}“ braucht Kurven-IDs der Skizze: extrudieren 20 kurven e1 e2
+k ruční opravě zbývá: {0}	verbleibt zur manuellen Reparatur: {0}
+není co dopojit	nichts zu schließen
+dopojí neuzavřená místa poslední skici (mezery, přesahy čar), aby z ní šlo udělat těleso; vypíše, co se kde spojilo	schließt offene Stellen der letzten Skizze (Lücken, überstehende Linien), damit daraus ein Körper entsteht; listet auf, was wo verbunden wurde
+Vybrané křivky {0} ve skici „{1}“ nejsou (má {2}) – vyberte je v prvku znovu.	Die gewählten Kurven {0} sind nicht in der Skizze „{1}“ (sie hat {2}) – im Element neu auswählen.
+křivky e1 e2	kurven e1 e2
+Skici k výběru	Skizzen zur Auswahl

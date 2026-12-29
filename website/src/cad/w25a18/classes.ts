@@ -61,7 +61,7 @@ export const CAT_TESTS: Record<Cat, string[]> = {
 export const FIRST_WORD: Record<string, Cat> = {
   // modelování (hlavy musí mít scénář nebo MODEL_GAPS)
   kvádr: "model", válec: "model", koule: "model", kužel: "model", trubka: "model", nhranol: "model", jehlan: "model", klín: "model", prstenec: "model", závit: "model",
-  vysunout: "model", vysuň: "model", rotovat: "model", rotuj: "model", díra: "model", prvek: "model",
+  vysunout: "model", vysuň: "model", rotovat: "model", dopojit: "skica", rotuj: "model", díra: "model", prvek: "model",
   zaoblit: "model", zaobli: "model", úkos: "model", srazit: "model", sraz: "model", skořepina: "model",
   pole: "model", zrcadlit: "model", zrcadli: "model", otočit: "model", posunout: "model", šablonovat: "model",
   tažení: "model", text: "model", těleso: "model", umístit: "model", odečíst: "model", rozdělit: "model", kopie: "model", sloučit: "model", rozříznout: "model",

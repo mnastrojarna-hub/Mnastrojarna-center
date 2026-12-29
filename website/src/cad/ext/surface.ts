@@ -9,7 +9,7 @@
  * nejsou součástí žádného solidu). Běží ve workeru i v Node (testy) – žádné DOM API.
  */
 import { findLoops } from "../sketch";
-import { chosenSketch } from "../w28profil/chosen";
+import { buildSketch } from "../w28profil/chosen";
 import { chainOf } from "../w28profil/pick";
 import { extAxis, extDirection, extPlane, extPoint, hasPlaneDef, toAxisDef } from "./place";
 import { subShapes } from "../fastbox";
@@ -91,8 +91,9 @@ function openParts(sk: SketchF): r.Wire[] | null {
   const inLoop = new Set(loops.flatMap((l) => l.sourceIds));
   if (curves.every((e) => inLoop.has(e.id))) return null;
   try {
-    return groups.map((g) => sketchPathWire(chosenSketch(sk, g), false));
-  } catch {
+    return groups.map((g) => sketchPathWire(buildSketch(sk, g), false));
+  } catch (e) {
+    noteBug(e, "surface.openParts");
     return null;
   }
 }
@@ -334,7 +335,7 @@ registerExt({
     { key: "reverse", label: tr("Opačný směr"), kind: "bool" },
   ],
   build: (d, ctx) => {
-    const sk = chosenSketch(needSketch(ctx, d.sketchId, tr("skicu s křivkou")), sids(d.curves));
+    const sk = buildSketch(needSketch(ctx, d.sketchId, tr("skicu s křivkou")), sids(d.curves));
     const dist = num(d.distance);
     if (!(dist > 0)) throw new Error(tr("Vzdálenost musí být kladná."));
     const pl = planeOf(sk.plane);
@@ -370,7 +371,7 @@ registerExt({
     { key: "axis", label: tr("Osa rotace"), kind: "axis", sketchKey: "sketchId" },
   ],
   build: (d, ctx) => {
-    const sk = chosenSketch(needSketch(ctx, d.sketchId, tr("skicu s profilem")), sids(d.curves));
+    const sk = buildSketch(needSketch(ctx, d.sketchId, tr("skicu s profilem")), sids(d.curves));
     const pl = planeOf(sk.plane);
     // osa: osy skici (dřívější „x“ / „y“) beze změny výpočtu, jinak čára skici / hrana / válcová plocha / dva body / globální osa…
     const ad = toAxisDef(d.axis) ?? { kind: "sketchY" };
@@ -414,7 +415,7 @@ registerExt({
     { key: "frenet", label: tr("Frenet (profil se natáčí s dráhou)"), kind: "bool" },
   ],
   build: (d, ctx) => {
-    const prof = chosenSketch(needSketch(ctx, d.profileId, tr("skicu profilu")), sids(d.curves));
+    const prof = buildSketch(needSketch(ctx, d.profileId, tr("skicu profilu")), sids(d.curves));
     const path = needSketch(ctx, d.pathId, tr("skicu dráhy"));
     if (prof.id === path.id) throw new Error(tr("Profil a dráha musí být dvě různé skici."));
     const spine = sketchPathWire(path);

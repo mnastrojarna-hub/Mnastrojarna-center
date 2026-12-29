@@ -153,7 +153,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3904').replace(/\/$/, ''
   await step('rotovat', async () => {
     await run('nový díl "Rotovat GUI"\nskica XZ: obdélník 10 30 roh 5 0');
     await idle();
-    await ribbon('revolve');
+    await ribbon('revolve'); await require('./lib/klik.cjs').pickSketches(p);
     await typeNum('Úhel', '270,0', 'Tab');
     await p.locator('label:has(> span:text-is("Osa rotace")) select').first().selectOption('global');
     await p.waitForTimeout(400);

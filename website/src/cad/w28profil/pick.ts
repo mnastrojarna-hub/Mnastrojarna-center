@@ -141,3 +141,13 @@ export function asSurface(f: Feature): { ext: string; data: Record<string, unkno
       return null;
   }
 }
+
+/** Skici k výběru ze seznamu: před prvkem, nepotlačené; bez `all` jen ty, které ještě žádný jiný prvek nepoužil (a ty vybrané). */
+export function sketchChoices(features: readonly Feature[], f: Feature, all: boolean): SketchF[] {
+  const at = features.findIndex((x) => x.id === f.id);
+  const before = at < 0 ? features : features.slice(0, at);
+  const idsOf = (x: Feature) => sketchRoles(x).flatMap((r) => picksOf(x, r.id).map((p) => p.sketchId));
+  const mine = new Set(idsOf(f));
+  const used = new Set(all ? [] : features.filter((x) => x.id !== f.id).flatMap(idsOf));
+  return before.filter((x): x is SketchF => x.type === "sketch" && !x.suppressed && (mine.has(x.id) || !used.has(x.id)));
+}

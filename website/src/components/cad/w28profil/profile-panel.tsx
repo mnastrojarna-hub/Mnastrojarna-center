@@ -4,7 +4,7 @@ import { useContext, useEffect, useMemo } from "react";
 import { tr } from "@/cad/i18n";
 import type { CadDoc, Feature } from "@/cad/types";
 import { openProfiles, type OpenProfile } from "@/cad/w28profil/open-profiles";
-import { asSurface, patchPicks, picksOf, sketchRoles } from "@/cad/w28profil/pick";
+import { asSurface, clickPick, patchPicks, picksOf, sketchChoices, sketchRoles } from "@/cad/w28profil/pick";
 import type { ProfileSpot } from "@/cad/w28profil/profile-spots";
 import { cn } from "@/lib/cn";
 import { RefPickContext } from "../ref-field";
@@ -50,6 +50,9 @@ export function ProfilePanel({ f, doc, onChange, onZoom, onFix, onSurface, onSke
     return `${name(p[0].sketchId)} · ${p[0].curves ? tr("vybrané křivky: {0}", p[0].curves.length) : tr("celá skica")}`;
   };
   const surface = asSurface(f);
+  // výběr podle jména: skici leží přes sebe, křivka je malá, nebo prohlížeč nemá 3D zobrazení
+  const choices = sketchChoices(doc.features, f, ui.all);
+  const chosen = picksOf(f, role.id);
   const fixable = open.some((o) => o.spots.some((s) => s.fix));
   return (
     <div className="mb-3 space-y-2" data-profile-panel>
@@ -72,6 +75,25 @@ export function ProfilePanel({ f, doc, onChange, onZoom, onFix, onSurface, onSke
       <p className="text-[12px] leading-snug text-[#52606d]">
         {role.id === "sections" ? tr("Klepejte v modelu na skici v pořadí, jak jdou za sebou. Druhé klepnutí skicu odebere.") : ui.mode === "curves" && role.partial ? tr("Klepnutí na křivku ji přidá nebo odebere, dvojité klepnutí vezme všechny navazující.") : tr("Klepněte v modelu na skicu.")}
       </p>
+      {choices.length > 0 && (
+        <div className="flex max-h-[132px] flex-wrap gap-1 overflow-y-auto" role="group" aria-label={tr("Skici k výběru")} data-profile-list>
+          {choices.map((sk) => {
+            const n = chosen.findIndex((p) => p.sketchId === sk.id);
+            return (
+              <button
+                key={sk.id}
+                type="button"
+                data-profile-item={sk.id}
+                aria-pressed={n >= 0}
+                onClick={() => onChange(patchPicks(f, role.id, n >= 0 && role.id !== "sections" && !chosen[n].curves ? [] : clickPick(role, chosen, { sketch: sk, entity: "" }, "whole")))}
+                className={cn("min-h-[40px] max-w-full truncate rounded border px-2.5 text-[12.5px] sm:min-h-[28px]", n >= 0 ? "border-[#2563eb] bg-[#eff6ff] font-semibold text-[#1d4ed8]" : "border-[#cfd6de] bg-white text-[#26303b] hover:bg-[#f4f6f8]")}
+              >
+                {role.id === "sections" && n >= 0 ? `${n + 1}. ${sk.name}` : sk.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="flex flex-wrap gap-1.5">
         <button type="button" className={cn(btnPlain, "sm:hidden")} data-profile-peek onClick={() => setPeek?.("")}>
           {tr("Vybrat v modelu")}

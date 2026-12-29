@@ -16,7 +16,7 @@ import { exactCheck } from "../check";
 import { quiet } from "../w28hlaseni/quiet";
 import { tr } from "../i18n";
 import * as r from "replicad";
-import { chosenSketch } from "../w28profil/chosen";
+import { buildSketch } from "../w28profil/chosen";
 import { applyMode, combine, needSketch, planeOf, profileSketch, sketchPathWire, sketchWires } from "../build";
 import { pointOf, resolveDirection, resolveRef, V, type ResolveCtx } from "../ref-resolve";
 import type { Thin } from "../refs";
@@ -274,7 +274,7 @@ export function sweepTool(f: SweepF, ctx: FeatCtx): Shape {
   const useCircle = f.circleRadius != null;
   if (useCircle && !(f.circleRadius! > 0)) throw new Error(tr("Poloměr kruhového profilu musí být kladný."));
   if (!useCircle && !f.profileId) throw new Error(tr("Chybí skica profilu – vyberte ji v parametrech (nebo zvolte kruhový profil bez skici)."));
-  const prof = useCircle ? null : chosenSketch(needSketch(ctx, f.profileId, tr("skica profilu")), f.curves);
+  const prof = useCircle ? null : buildSketch(needSketch(ctx, f.profileId, tr("skica profilu")), f.curves);
   if (prof && prof.id === path.id) throw new Error(tr("Profil a dráha musí být dvě různé skici."));
   const guideSk = f.guideId ? needSketch(ctx, f.guideId, tr("skica vodicí křivky")) : null;
   if (guideSk && guideSk.id === path.id) throw new Error(tr("Vodicí křivka musí být jiná skica než dráha."));

@@ -37,3 +37,10 @@ Vyberte skicu.	Select a sketch.
 Vybrané křivky	Selected curves
 vybrané křivky: {0}	selected curves: {0}
 Zkrátit přesah	Trim overhang
+„{0}“ potřebuje id křivek skici: vysunout 20 křivky e1 e2	“{0}” needs sketch curve ids: extrude 20 curves e1 e2
+k ruční opravě zbývá: {0}	left for manual repair: {0}
+není co dopojit	nothing to join
+dopojí neuzavřená místa poslední skici (mezery, přesahy čar), aby z ní šlo udělat těleso; vypíše, co se kde spojilo	closes the open spots of the last sketch (gaps, overlapping lines) so it can become a solid; lists what was joined where
+Vybrané křivky {0} ve skici „{1}“ nejsou (má {2}) – vyberte je v prvku znovu.	Selected curves {0} are not in sketch “{1}” (it has {2}) – select them in the feature again.
+křivky e1 e2	curves e1 e2
+Skici k výběru	Sketches to choose from

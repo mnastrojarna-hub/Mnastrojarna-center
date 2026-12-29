@@ -135,6 +135,7 @@ async function flow(b, k) {
         const n0 = (await L.feats(p)).length;
         await L.tab(p, tabName);
         await L.ribbon(p, id);
+        await L.pickSketches(p);
         for (const a of acts) {
           if (Array.isArray(a)) await L.pick(p, a[0], Array.isArray(a[1]) ? await (a[0] === 'edge' ? edgeAt : faceAt)(p, a[1]) : a[1]);
           else if (a.button) { await L.peek(p, false); await L.button(p, a.button); }
@@ -232,7 +233,7 @@ async function flow(b, k) {
       const v0 = await L.volume(p);
       await L.run(p, 'nový díl "Klik"\nválec 35 60 v 0 0 -20\nkolo čelní m 2 z 20 b 20 přidat\nskica XZ: obdélník 3 120 v 17 10');
       const v1 = await L.volume(p);
-      await L.tab(p, 'Tvorba'); await L.ribbon(p, 'extrude'); await L.peek(p, false);
+      await L.tab(p, 'Tvorba'); await L.ribbon(p, 'extrude'); await L.pickSketches(p);
       await L.field(p, 'Vzdálenost', 3); await L.button(p, 'Odebrat'); await L.okBtn(p);
       const v2 = await L.volume(p); const st = await L.status(p);
       ok((await L.noErrors(p)) && /Geometrie: platná/.test(st) && Math.abs(v1 - v0 - (PI * 17.5 ** 2 * 40) / 1000) < 0.01 && v2 < v1 - 0.2, `${k}: kolo na hřídeli Ø patní + drážka klikáním: ${v1} → ${v2} cm³, geometrie platná`);

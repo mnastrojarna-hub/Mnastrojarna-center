@@ -819,6 +819,8 @@ function parseFeatureLine(line: string): Feature | null {
 
 /* ───────────────────────── zápis prvků ───────────────────────── */
 type PartCtx = {
+  /** id entit po přečtení skriptu, podle id skici */
+  entIds: Map<string, Map<string, string>>;
   c: Ctx;
   doc: CadDoc;
   /** původní prvky zapsané dosud (stav PŘED aktuálním prvkem) */
@@ -1053,7 +1055,7 @@ function dedicated(p: PartCtx, f: Feature): string[] {
         if (f.draftLand) tail += ` ${c.w("land")} ${n(f.draftLand)}`;
         if (f.draftCorners === "round") tail += ` ${c.w("round")}`;
       }
-      return heads.map((h) => `${c.w("extrude")} ${h}${tail}${bodyPart(p, f)}`);
+      return heads.map((h) => `${c.w("extrude")} ${h}${tail}${curvesPart(p, f)}${bodyPart(p, f)}`);
     }
     case "revolve": {
       if (!last || f.sketchId !== last.id) return [];
@@ -1066,7 +1068,7 @@ function dedicated(p: PartCtx, f: Feature): string[] {
         s += ` ${c.w("axis")} ${t}`;
       } else if (f.axis === "x") s += ` ${c.w("axis")} sketchx`;
       if (f.symmetric) s += ` ${c.w("symmetric")}`;
-      return [s + primMode(p, f) + bodyPart(p, f)];
+      return [s + primMode(p, f) + curvesPart(p, f) + bodyPart(p, f)];
     }
     case "hole": {
       let s = `${c.w("hole")} ${n(f.diameter)}`;
@@ -1429,6 +1431,13 @@ const refTok = (r: SketchRef, ids: Map<string, string>, ents: Map<string, Sketch
   if (r.k === "self" || (e.type === "point" && r.k === "p")) return id;
   return `${id}.${r.k}`;
 };
+/** křivky vybrané v operaci (OP28) s id, která skica po přečtení skriptu opravdu dostane */
+function withCurveIds(p: PartCtx, f: Feature): Feature {
+  const g = f as Feature & { curves?: string[]; sketchId?: string; profileId?: string };
+  const ids = g.curves?.length ? p.entIds.get(g.sketchId ?? g.profileId ?? "") : undefined;
+  return ids ? ({ ...f, curves: g.curves!.map((x) => ids.get(x) ?? x) } as Feature) : f;
+}
+const curvesPart = (p: PartCtx, f: { curves?: string[] }) => (f.curves?.length ? ` ${["křivky", "curves", "kurven"][p.c.li]} ${f.curves.join(" ")}` : "");
 /** řádky bloku skici (hlavička, entity, vazby, kóty) vlastními příkazy; null = skicu takto zapsat nejde */
 function sketchLines(p: PartCtx, f: SketchF, name: string): string[] | null {
   const c = p.c;
@@ -1565,6 +1574,8 @@ function emitSketch(p: PartCtx, f: SketchF, laterText: string) {
   }
   let keptId = false;
   if (ok) {
+    // skica zapsaná řádky dostane id e1, e2…; křivky vybrané v operacích se přečíslují stejně
+    p.entIds.set(f.id, new Map(f.entities.map((e, i) => [e.id, `e${i + 1}`])));
     c.count("sketch", "dedicated");
     if (f.planeDef) c.note(tr("skica na ploše / pomocné rovině: rovinu při přečtení znovu spočítá jádro z plochy F (číslo plochy tělesa před skicou)"));
     if ((f.dims ?? []).some((d) => d.offset)) c.note(tr("poloha popisků kót ve skice se nepřenáší (jen hodnoty a odkazy)"));
@@ -1952,11 +1963,11 @@ function emitPart(c: Ctx, doc: CadDoc, name: string) {
   // posuvník stromu (kolo 18): prvky se zapíší bez příznaku `rolled`, poloha posuvníku jedním řádkem za konfiguracemi
   const roll = rollIndex(doc.features);
   if (roll < doc.features.length) doc = { ...doc, features: doc.features.map((f) => (f.rolled ? (({ rolled: _r, ...rest }) => rest as Feature)(f) : f)) };
-  const p: PartCtx = { c, feats: [], replay: [], ids: new Map(), doc, ...planRefs(doc) };
+  const p: PartCtx = { c, feats: [], replay: [], ids: new Map(), entIds: new Map(), doc, ...planRefs(doc) };
   const texts = doc.features.map((f) => JSON.stringify(f));
   doc.features.forEach((f, i) => {
     if (f.type === "sketch") emitSketch(p, f, texts.slice(i + 1).join("\n"));
-    else emitFeature(p, f);
+    else emitFeature(p, withCurveIds(p, f));
   });
   for (const cf of doc.configs ?? []) {
     const cq = scriptQuote(cf.name, true);

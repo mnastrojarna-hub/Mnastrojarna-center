@@ -142,7 +142,7 @@ const forward = async (route) => {
   // ═══ 2) Hirth myší: Vysunout odebrat 35 + Pole 36 ═══
   await step('hirth', async () => {
     await run(HIRTH_SK); await idle();
-    await ribbon('extrude');
+    await ribbon('extrude'); await require('./lib/klik.cjs').pickSketches(p);
     const dist = p.locator('label:has(> span:text-is("Vzdálenost")) input').first();
     await dist.click(); await p.keyboard.press('Control+A'); await p.keyboard.type('35', { delay: 30 }); await p.keyboard.press('Tab'); await p.waitForTimeout(700);
     const cut = p.locator('div:has(> p:text-is("Operace")) button', { hasText: /^Odebrat$/ }).first();

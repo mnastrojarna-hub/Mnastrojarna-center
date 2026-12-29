@@ -10,7 +10,7 @@ import { markBodies, type MarkBody } from "./w27vykres/spread";
 import { cadLocale, tr } from "./i18n";
 import { bomCsvText, isStrengthClass, kindsIn, supplySection, type BomLine } from "./bom-model";
 import * as r from "replicad";
-import { drawTitleBlock, fmtMass, imageRects, nearestAci, titleBlockSize, type SheetImage, type TitleBlockInfo, type TitleLogo, type TitleTemplate } from "./title-block";
+import { drawTitleBlock, fmtMass, imageRects, nearestAci, titleBlockSize, textWidth as blockTextWidth, type SheetImage, type TitleBlockInfo, type TitleLogo, type TitleTemplate } from "./title-block";
 import type { CadDoc, PlaneName, Vec2, Vec3 } from "./types";
 import { auxView, booleanEach, brkInView, breakDir, breakLines, brokenOut, clipBreaks, compress1, compressQ, cutSection, decompress1, decompressQ, normBrks, pickParent, type AuxViewOpt, type Brk, type BrokenOutOpt, type CutSectionOpt, type ExtraViewData, type FaceLoops, type ProjectFn, type ViewBreakOpt } from "./drawing-views";
 import { fitOfSuffix, fitRows, fitSuffix, type FitShow } from "./drawing-fits";
@@ -4688,9 +4688,14 @@ function partsList(x: number, yBottom: number, rows: BomRow[], polys: Poly[], te
   const cellText = (col: number, rowBottom: number, str0: string, bold = false, size = 2.8) => {
     const [, w] = cols[col];
     const center = col === 0 || col === 4;
-    const max = Math.floor((w - 2) / (size * 0.52));
-    const str = str0.length > max ? str0.slice(0, Math.max(1, max - 1)) + "…" : str0;
-    texts.push({ x: center ? colX[col] + w / 2 : colX[col] + 1.5, y: rowBottom - 2.2, s: str, size, bold, anchor: center ? "middle" : "start", layer: "text" });
+    // delší text se nejdřív zmenší (až na 2,2 mm), krátí se teprve potom – název dílu má zůstat celý
+    const room = w - 2.2;
+    const need = blockTextWidth(str0, size, bold);
+    const sz = need <= room ? size : Math.max(2.2, Math.floor((size * room * 20) / need) / 20);
+    let str = str0;
+    if (blockTextWidth(str, sz, bold) > room + 0.05) while (str.length > 1 && blockTextWidth(str + "…", sz, bold) > room) str = str.slice(0, -1);
+    if (str !== str0) str += "…";
+    texts.push({ x: center ? colX[col] + w / 2 : colX[col] + 1.5, y: rowBottom - 2.2, s: str, size: sz, bold, anchor: center ? "middle" : "start", layer: "text" });
   };
   cols.forEach(([label], i) => cellText(i, yBottom, label, true, 2.5));
   rows.forEach((r, i) => {
