@@ -464,3 +464,40 @@ Zkoušeno ve verzi 0.1.0-0fb574c5 (starší balík z npm, web je novější): 24
 | NA28-03 | Ikony pásu ve skice a ve 2D DXF/DWG byly velké → menší a blíž u sebe, na počítači i na mobilu; mimo skicu beze změny | **hotovo** |
 | NA28-04 | 3D DXF a DWG: sítě (3DFACE, polyface) převést na těleso; tělesa ACIS (3DSOLID) nejdou číst přímo – říct to a poradit STEP | v plánu |
 | NA28-05 | Příkazy v horní liště byly ve smíšeném pořadí → na všech kartách (modelář, sestava, skica, výkres, 2D DXF/DWG) i v nabídkách stojí vlevo a nahoře nejpoužívanější; jediné místo pořadí je `website/src/cad/w28nacrt/usage-order.ts`, hlídá test a e2e `cad-w28-poradi` | **hotovo** |
+
+## Bezvýkresová dokumentace (BD28, zadání majitele 29. 12. 2026)
+
+Zadání: posílá se jen model. Plochy mají barvy a barva znamená toleranci, drsnost nebo druh díry. Musí to jít zanést do modelu,
+uložit do STEP a má to být lepší než u ostatních programů.
+
+**Jak je to dnes jinde (rešerše 29. 12. 2026).** Barevná tabulka nemá jednu normu, každá firma ji má jinou, a proto má být
+přiložená u modelu ([MoldMaking Technology](https://moldmakingtechnology.com/articles/the-role-of-model-based-definition-in-precise-mold-design)).
+Barvy se přenášejí ve STEP AP203/AP214. STEP AP242 umí navíc připojit toleranci přímo k ploše tak, že ji přečte stroj; platné
+doporučení pro zápis je CAx-IF PMI 4.1 z 20. 6. 2024
+([dokument](https://www.mbx-if.org/home/wp-content/uploads/2024/06/rec_pracs_pmi_v41.pdf)).
+
+**Co už MCAD má:** barva jednotlivé plochy a její zápis do STEP (`w27barvy/step-paint.ts`), popisy a úpravy ploch v modelu
+(`pmi-marks.ts`, `doc.functional`), tolerance, lícování, drsnost a geometrické tolerance na výkrese, kontrolu úplnosti kót.
+
+**Zásada:** hlavní je údaj u plochy (H7, Ra 0,8, rovinnost 0,02, M8). Barva z něj vyplývá podle tabulky, nikdy naopak bez potvrzení.
+Obě cesty vedou do STEP: barva pro člověka a starší programy, údaj AP242 pro stroj.
+
+| Číslo | Co | Jak | Stav |
+|---|---|---|---|
+| BD28-01 | Údaje výroby přímo na ploše modelu | jeden zápis u plochy: lícování, úchylka, geometrická tolerance se základnami, drsnost, závit, úprava, poznámka; přežije změnu modelu; výkres i STEP berou totéž | |
+| BD28-02 | Barevná tabulka firmy | šablony (nástrojárna, obecné obrábění, prázdná), vlastní řádky „barva = význam“, uložení k firmě a k dokumentu, nahrání a uložení do souboru; výchozí šablona se označí jako naše, ne jako norma | |
+| BD28-03 | Obarvit jedním klikem | program obarví plochy podle údajů; díra H7, závit, lícovaný čep a dosedací plocha se navrhnou samy; neurčené plochy = obecná tolerance | |
+| BD28-04 | Klikání i text | okno „Bez výkresu“: klepnu na plochu, vyberu význam, vedle legenda s počtem ploch; na mobilu totéž; příkazy `tolerance plocha …`, `barvy podle tolerancí`, `barevná tabulka …` | |
+| BD28-05 | Popisky ve 3D | kóty, tolerance a základny stojí v prostoru u plochy, dají se zapnout po skupinách a po pohledech (celek, díry, dosedací plochy) | |
+| BD28-06 | STEP AP242 s tolerancemi | rozměry, tolerance, základny a drsnost navázané na plochy tak, aby je četl stroj, i jejich nakreslená podoba a uložené pohledy; barvy zůstanou; kontrola zpětným načtením, že nic nechybí | |
+| BD28-07 | Čtení cizích modelů | STEP s barvami: „jaká tabulka platí?“, přiřazení barva → význam si program zapamatuje pro zákazníka; STEP AP242 načte tolerance rovnou | |
+| BD28-08 | Kontrola úplnosti bez výkresu | co na modelu nemá určeno, co si odporuje (barva × údaj), chybějící základna, barva mimo tabulku; předání zastaví, dokud není hotovo | |
+| BD28-09 | Balíček pro dílnu | STEP + legenda (PDF jeden list) + tabulka děr a závitů + stránka k otevření odkazem v mobilu, kde klepnutím na plochu vyskočí tolerance | |
+| BD28-10 | Měření | seznam znaků s čísly pro měřicí protokol, zápis naměřených hodnot, plocha zezelená nebo zčervená; výstup QIF až po ověření zájmu | |
+| BD28-11 | Technologie a cena | z údajů vyplyne postup (vrtat, vystružit, brousit) a dražší tolerance jsou vidět na modelu | |
+| BD28-12 | Změny mezi revizemi | která plocha změnila toleranci, vidět přímo na modelu | |
+| BD28-13 | Sestavy | barvy dílů a barvy tolerancí jsou dvě přepínatelná zobrazení, nepletou se | |
+| BD28-14 | GPT a jiní agenti | text „nakresli bez výkresu“ dá model s tolerancemi, barvami a legendou na první pokus; návod, nápověda, překlady | |
+
+Pořadí: 01 → 02 → 03 → 04 → 06 → 08 → 05 → 09 → 07 → 14, potom 10–13. První použitelné vydání = 01–04 + zápis barev a legendy.
+Zařazení: hned po dokončení motoru textem; motor pak dostane i bezvýkresovou podobu jako ukázku.
