@@ -114,7 +114,8 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number):
   };
 }
 
-type Curve = { pt: (t: number) => P3; n: number; smooth: boolean; /** v prostoru kružnice – oblouk i z krátkého úseku */ circle: boolean; /** obrys volné plochy (lomená čára po síti): normála plochy v pohledu */ side?: (t: number) => P3 };
+type Curve = { pt: (t: number) => P3; n: number; smooth: boolean; /** hrana na válci viděném v jeho ose: střed a poloměr v pohledu */ rim?: Rim; /** v prostoru kružnice – oblouk i z krátkého úseku */ circle: boolean; /** obrys volné plochy (lomená čára po síti): normála plochy v pohledu */ side?: (t: number) => P3 };
+type Rim = { c: Vec2; r: number };
 export type HidePaths = { visible: string[]; hidden: string[]; tangent: string[] };
 
 type Fine = { size: number; tol: number; m: { vertices: number[]; triangles: number[] }; free: FreeFace[] };
@@ -146,7 +147,15 @@ export function meshHide(shape: r.Shape3D, cam: Cam): HidePaths {
   const masked = maskOf(v, m.triangles, tol);
 
   const curves: Curve[] = [];
-  const add = (e: r.Edge, smooth: boolean) => {
+  const rims = new Map<r.Face, Rim | null>();
+  const rimOf = (faces: r.Face[]): Rim | undefined => {
+    for (const f of faces) {
+      if (!rims.has(f)) rims.set(f, endOnCylinder(f, cam.d, view));
+      const hit = rims.get(f);
+      if (hit) return hit;
+    }
+  };
+  const add = (e: r.Edge, smooth: boolean, faces: r.Face[] = []) => {
     const kind = String(e.geomType);
     const at = (t: number) => ((q) => view(q.x, q.y, q.z))(e.pointAt(t));
     if (kind === "LINE") {
@@ -154,7 +163,7 @@ export function meshHide(shape: r.Shape3D, cam: Cam): HidePaths {
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (len < 1e-6) return;
       curves.push({ pt: (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], n: Math.max(16, Math.min(400, Math.ceil((len / size) * 400))), smooth, circle: false });
-    } else curves.push({ pt: at, n: samples(at, size), smooth, circle: kind === "CIRCLE" });
+    } else curves.push({ pt: at, n: samples(at, size), smooth, circle: kind === "CIRCLE", rim: kind === "CIRCLE" ? undefined : rimOf(faces) });
   };
   const { edges, of } = neighbours(shape);
   edges.forEach((e, i) => {
@@ -169,7 +178,7 @@ export function meshHide(shape: r.Shape3D, cam: Cam): HidePaths {
       const [a, b] = of[i].faces.map((f) => edgeNormal(e, f, 0.37));
       smooth = Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) > 1 - 1e-7;
     }
-    add(e, smooth);
+    add(e, smooth, of[i].faces);
   });
   // obrys volných ploch vlastním výpočtem, ostatních z jádra (MO28-49)
   const rest = free.length ? shape.faces.filter((f) => !isFree(f)) : [];
@@ -208,11 +217,47 @@ export function meshHide(shape: r.Shape3D, cam: Cam): HidePaths {
     cuts.forEach((s, k) => {
       const end = cuts[k + 1]?.t ?? 1;
       const sub = [c.pt(s.t), ...pts.filter((_, i) => i / c.n > s.t + 1e-9 && i / c.n < end - 1e-9), c.pt(end)].map((q): Vec2 => [q[0], q[1]]);
-      put(out[s.dark ? "hidden" : c.smooth ? "tangent" : "visible"], c.side ? thin(sub, tol / 4) : sub, round, (u) => c.pt(s.t + (end - s.t) * u));
+      const to = out[s.dark ? "hidden" : c.smooth ? "tangent" : "visible"];
+      if (c.rim && putRim(to, sub, c.rim)) return;
+      put(to, c.side ? thin(sub, tol / 4) : sub, round, (u) => c.pt(s.t + (end - s.t) * u));
     });
   }
   const paths = (o: (typeof out)["visible"]) => [...o.poly.map(polyPath), ...arcsToPaths(o.arcs)];
   return { visible: paths(out.visible), hidden: paths(out.hidden), tangent: paths(out.tangent) };
+}
+
+/** válec viděný přesně v ose: každá jeho hrana leží v pohledu na kružnici (špička lopatky zabroušená na Ø) */
+function endOnCylinder(f: r.Face, d: Vec3, view: (x: number, y: number, z: number) => P3): Rim | null {
+  if (!/^CYLIND/.test(String(f.geomType))) return null;
+  type Dir = { X(): number; Y(): number; Z(): number };
+  const oc = r.getOC() as unknown as { BRepAdaptor_Surface: new (f: unknown, restr: boolean) => { Cylinder(): { Radius(): number; Axis(): { Location(): Dir; Direction(): Dir } }; delete(): void } };
+  const ad = new oc.BRepAdaptor_Surface(f.wrapped, false);
+  try {
+    const cyl = ad.Cylinder();
+    const [p, a] = [cyl.Axis().Location(), cyl.Axis().Direction()];
+    if (Math.abs(a.X() * d[0] + a.Y() * d[1] + a.Z() * d[2]) < 1 - 1e-10) return null;
+    const c = view(p.X(), p.Y(), p.Z());
+    return { c: [c[0], c[1]], r: cyl.Radius() };
+  } finally {
+    ad.delete();
+  }
+}
+
+/** úsek hrany na kružnici: jeden oblouk od kraje ke kraji, i když hrana běží tam a zpět (obvod špičky); false = nesedí */
+function putRim(o: { arcs: { p: Vec2[]; rad: number }[] }, pts: Vec2[], { c, r: rad }: Rim): boolean {
+  if (pts.some((q) => Math.abs(Math.hypot(q[0] - c[0], q[1] - c[1]) - rad) > Math.max(2e-3, 2e-6 * rad))) return false;
+  const base = Math.atan2(pts[0][1] - c[1], pts[0][0] - c[0]);
+  let [lo, hi, at] = [0, 0, 0];
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay, bx, by] = [pts[i - 1][0] - c[0], pts[i - 1][1] - c[1], pts[i][0] - c[0], pts[i][1] - c[1]];
+    at += Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
+    [lo, hi] = [Math.min(lo, at), Math.max(hi, at)];
+  }
+  if (hi - lo > 2 * Math.PI - 1e-6 || (hi - lo) * rad < 1e-3) return false;
+  const p = [0, 1, 2, 3, 4].map((k): Vec2 => ((a) => [c[0] + rad * Math.cos(a), c[1] + rad * Math.sin(a)])(base + lo + ((hi - lo) * k) / 4));
+  // protější hrana téhož válce kreslí tutéž čáru
+  if (!o.arcs.some((x) => Math.abs(x.rad - rad) < 1e-6 * rad && [0, 4].every((k) => Math.hypot(x.p[k][0] - p[k][0], x.p[k][1] - p[k][1]) < 1e-3))) o.arcs.push({ p, rad });
+  return true;
 }
 
 /** normála plochy v bodě hrany přes její křivku v parametrech plochy – promítnutí bodu na volnou plochu se umí splést */
