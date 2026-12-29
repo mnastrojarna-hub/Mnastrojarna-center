@@ -204,9 +204,11 @@ function candidates(base: Pick<DrawingResult, "views" | "scaleValue">, a: Movabl
     return out;
   }
   if (a.kind === "angle") {
-    for (const o of [8, 12, 16, 22, 28, 35]) push({ ...a, offset: o });
+    // MO28-32: u velkého dílu leží vrchol úhlu daleko od ramen – i větší oblouky a drobný posun kolem dnešního
+    const arcs = [8, 12, 16, 22, 28, 35, ...[-14, -9, -5, 5, 9, 14].map((d) => Math.round((a.offset + d) * 10) / 10).filter((o) => o > 35), ...(Math.max(R[2] - R[0], R[3] - R[1]) > 150 ? [46, 60, 78, 100] : [])];
+    for (const o of arcs) push({ ...a, offset: o });
     // Q26-02: tentýž úhel ve vrcholovém (protilehlém) sektoru – hodnota se nemění, oblouk a text jsou na druhé straně vrcholu
-    for (const o of [8, 12, 16, 22, 28, 35]) push({ ...a, ang: a.ang + 180 > 180 ? a.ang - 180 : a.ang + 180, offset: o });
+    for (const o of arcs) push({ ...a, ang: a.ang + 180 > 180 ? a.ang - 180 : a.ang + 180, offset: o });
     return out;
   }
   // šikmá kóta: odsazení po normále na obě strany

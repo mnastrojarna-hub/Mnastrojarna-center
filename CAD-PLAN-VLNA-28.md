@@ -329,6 +329,9 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-27 | STEP lopatky s válcovou plošinou se nezapsal (hrana průniku 0,003 mm vedle, půlení úseků se zaseklo) | bod na zlomu křivky přesně, zpřesnění všech hran a třikrát rychleji | **hotovo na větvi** |
 | MO28-28 | Kóta z řady Ø skončila mimo list, když bylo na listu plno | kóta mimo list je vždy horší než poloha na listu | **hotovo na větvi** |
 | MO28-29 | Dlouhý rotační díl s desítkami drážek (buben, hřídel): 180 kót na jednom listu = desítky překryvů | Ø u svého osazení, skupiny stejných drážek jedním detailem s počtem, tabulka souřadnic místo řad; list bez překryvů | v plánu |
+| MO28-30 | Kóty mezi pohledy zasahovaly do sousedního pohledu, i když bylo na listu volno | automatický výkres pohledy rozestoupí (formát i měřítko zůstanou) | **hotovo na větvi** |
+| MO28-31 | Věnec děr zakrytý druhou přírubou (72× Ø13) dostal desítky souřadnic jednotlivých děr | roztečná kružnice a jeden popis s počtem a stranou i v pohledu z druhé strany | **hotovo na větvi** |
+| MO28-32 | Text rozšířený závorkou a úhel u velkého dílu zůstaly přes čáru | posouvají se i tyto kóty, úhel zkouší i větší oblouky | **hotovo na větvi** |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 

@@ -9,6 +9,7 @@
  * Každý kandidát se skutečně spočítá (jádro promítnuté pohledy drží v mezipaměti) a rozhoduje výsledek: chybějící kóty,
  * překryvy, vynechané pohledy. Vlastní kóty a značky uživatele na listu zůstávají.
  */
+import { roomForRows } from "../w27vykres/neat";
 import { featureNames } from "../dim-brep";
 import { isMissing, type DimCompleteResult } from "../dim-complete";
 import { mergeSmart, sheetMeta, sheetOptions, userEdited, type DrawingCompute, type DrawingExtras } from "../drawing-agent";
@@ -196,7 +197,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   c = { ...c, own, memo: c.memo ?? new Map() };
   const base: Partial<DrawingOptions> = {
     ...o0, sheet: "A3", orientation: "landscape", scale: "auto", hidden: false, centerLines: true, dimensions: "smart", section: null, details: [], projection: o0.projection,
-    aux: o0.aux?.filter((x) => !x.id.startsWith(AUX_ID)), isoNote: true, dimPads: undefined, viewShift: undefined, smartGen: undefined, sectionIn: undefined, smartOff: o0.smartOff?.length ? o0.smartOff : undefined,
+    aux: o0.aux?.filter((x) => !x.id.startsWith(AUX_ID)), isoNote: true, dimPads: undefined, rowPads: undefined, viewShift: undefined, smartGen: undefined, sectionIn: undefined, smartOff: o0.smartOff?.length ? o0.smartOff : undefined,
   };
   const optsOf = (p: ViewPlan, x: Partial<DrawingOptions>): Partial<DrawingOptions> => ({
     ...base, views: viewsOf(p.views, false), rotation: p.rotation, section: p.section, sectionIn: p.sectionIn, ...x,
@@ -373,6 +374,20 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     const e2 = await evalSheet(c, s0, { ...e.o, scale: e.res.scaleValue, viewShift: d, smartGen: undefined } as Partial<DrawingOptions>, own);
     return !e2.lost && bad(e2) <= bad(e) && tightAtFrame(withAnnotations(e2.res, e2.anns)).length < n ? e2 : e;
   };
+  /** MO28-30: řada kót přes sousední pohled, i když je na listu volno – pohledy se rozestoupí (formát i měřítko zůstanou) */
+  const spreadRows = async (e: Eval): Promise<Eval> => {
+    if (!e.overlaps || e.overlaps > SHIFT_MAX || !sheetOverlaps(withAnnotations(e.res, e.anns)).hits.some((h) => h.kind === "dim-view")) return e;
+    const o = { ...e.o, scale: e.res.scaleValue, smartGen: undefined } as Partial<DrawingOptions>;
+    const calc = async (x: Partial<DrawingOptions>) => {
+      const sheet: DrawingDoc = { ...e.sheet, options: x as Record<string, unknown> };
+      const doc: CadDoc = { ...c.doc, drawings: c.doc.drawings!.map((d, i) => (i === c.idx ? sheet : d)) };
+      return c.compute(doc, sheetMeta(doc, sheet, c.idx, c.extras), sheetOptions(sheet));
+    };
+    const r = await roomForRows(calc, e.res, o, e.anns, e.anns.map((a) => a.id));
+    if (!r.next) return e;
+    const e2 = await evalSheet(c, s0, r.next.opts, e.anns, false);
+    return !e2.lost && bad(e2) < bad(e) ? e2 : e;
+  };
   /** popis díry s dlouhým odkazem přes pohled, i když je vedle pohledů volno: skupina se posune a popis se vejde k díře */
   const longest = (e: Eval) => Math.max(0, ...e.anns.flatMap((a) => {
     const v = a.type === "callout" ? e.res.views.find((x) => x.key === a.view) : null;
@@ -439,7 +454,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     // překryv, který dělá jen kóta u rámu (delší popis s úchylkami, N22-10), odstraní posun pohledů – ne menší měřítko
     for (const [i, e] of cands.entries()) {
       if (e.lost || !e.overlaps) continue;
-      cands[i] = await shifted(e);
+      cands[i] = await spreadRows(await shifted(e));
       if (best === e || !best || bad(cands[i]) < bad(best)) best = cands[i];
     }
     const ok = cands.filter((e) => !e.lost).filter((e) => e.missing <= top!.missing && !e.overlaps && !e.skipped).sort((a, b) => b.res.scaleValue - a.res.scaleValue || nearFrame(a) - nearFrame(b));

@@ -1198,12 +1198,16 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       if (!hiddenView && grp.inst.some((h) => hiddenArc(v, P(v, h.line.p), grp.head) || hiddenArc(v, P(v, h.line.p), holeR(grp.f)))) hiddenView = v;
     }
     let side = "";
+    // MO28-31: věnec děr na odvráceném čele, který zakrývá jiná příruba (skrytá kružnice se nekreslí) – pohled ve směru osy na
+    // listu je a středy děr v něm mají osové kříže: roztečná kružnice a jeden popis místo desítek souřadnic jednotlivých děr
+    const covered = !fv && !hiddenView && mainAx && n >= 3 ? fvs.find((v) => ringOf(grp, v).equal) : undefined;
+    hiddenView ??= covered ?? null;
     if (!fv && hiddenView) {
       // díra z protější strany (zespodu) a pohled z té strany na listu není: popis a polohy na skrytých kružnicích
       // s poznámkou strany („ze spodní strany“) – místo vynechání (závity zespodu desky bez pohledu spodní)
       fv = hiddenView;
       // vlna 25 kolo 8 (a21e): díra vrtaná od pozorovatele (čelo se zubením – vstup bez celé kružnice) není „ze spodní strany“
-      if (!drilledFromViewer(grp.f, hiddenView.cam.d)) side = sideNote(missingViewsAlong(c, grp.dir, true)[0]);
+      if (covered || !drilledFromViewer(grp.f, hiddenView.cam.d)) side = sideNote(missingViewsAlong(c, grp.dir, true)[0]);
     }
     // vlna 26: díra v ose dílu (závit, zahloubení) bez čelního pohledu – popis na stěnu díry v řezu
     const sv = !fv && mainAx && n === 1 ? c.views.find((v) => v.sec && Math.abs(dot(v.cam.d, grp.dir)) < 1e-3) : undefined;
