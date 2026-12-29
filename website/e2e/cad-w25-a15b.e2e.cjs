@@ -117,7 +117,8 @@ const forward = async (route) => {
     await ribbon('hole');
     await p.screenshot({ path: S + 'a15b-dira-dialog.png' }).catch(() => {});
     await typeNum('Průměr', '8', 'Tab');
-    await p.locator('label:has(> span:text-is("Ukončení")) select').first().selectOption('throughAll'); await p.waitForTimeout(500);
+    // Ukončení jsou tlačítka s obrázkem; u díry je „Skrz vše“ předvolené, klik ho jen potvrdí
+    await p.getByRole('button', { name: 'Skrz vše', exact: true }).first().click(); await p.waitForTimeout(500);
     const ex = p.locator('details[data-exact-xyz]').last();
     if (!(await ex.evaluate((d) => d.open).catch(() => false))) await ex.locator('summary').click();
     await p.waitForTimeout(300);
