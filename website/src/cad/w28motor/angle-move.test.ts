@@ -1,4 +1,4 @@
-/** MO28-54: hodnota úhlové kóty, která padla na cizí kótu, se odsune podél oblouku nebo na jiný poloměr (dřív zůstala ležet a list byl PRACOVNÍ). */
+/** MO28-54: hodnota úhlové kóty, která padla na cizí kótu, i její oblouk se odsune podél oblouku nebo na jiný poloměr (dřív zůstala ležet a list byl PRACOVNÍ). */
 import { beforeAll, describe, expect, it } from "vitest";
 import { withAnnotations, type DrawingResult } from "../drawing";
 import { sheetMeta, sheetOptions } from "../drawing-agent";
@@ -17,13 +17,13 @@ describe("odsouvání úhlových kót", () => {
     const s = doc.drawings![0];
     const res = (await run.kernel.drawing(doc, sheetMeta(doc, s, 0), sheetOptions(s))) as DrawingResult;
     const anns = [
-      { id: "v", type: "dim", kind: "vertical", view: "top", a: [0, -100], b: [0, 30], offset: 38, placed: "user" },
-      { id: "u", type: "dim", kind: "angle", view: "top", a: [0, 0], b: [90, 0], a2: [0, 0], b2: [90 * Math.cos(Math.PI / 6), 45], ang: 30, offset: 40 },
+      { id: "v", type: "dim", kind: "vertical", view: "top", a: [0, -20], b: [0, 60], offset: 37, placed: "user" },
+      { id: "u", type: "dim", kind: "angle", view: "top", a: [0, 0], b: [90, 0], a2: [0, 0], b2: [45, 90 * Math.sin(Math.PI / 3)], ang: 60, offset: 40 },
     ] as unknown as DrawingAnnotation[];
     expect(overlapsAll(withAnnotations(res, anns))).toBeGreaterThan(0);
     const out = clearHits(res, anns);
     expect(overlapsAll(withAnnotations(res, out))).toBe(0);
     expect(out[0]).toEqual(anns[0]);
-    expect(out[1]).toMatchObject({ kind: "angle", ang: 30, a: [0, 0], b: [90, 0] });
+    expect(out[1]).toMatchObject({ kind: "angle", ang: 60, a: [0, 0], b: [90, 0] });
   }, 120_000);
 });

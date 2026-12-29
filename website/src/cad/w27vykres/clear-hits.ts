@@ -112,6 +112,7 @@ export function clearHits(res: DrawingResult, anns0: readonly DrawingAnnotation[
           if (m >= n || tightAtFrame(r).length > tight || rowHits(res, next).length > rows0) continue;
           [anns, now, n] = [next, r, m];
           done = true;
+          seen.clear(); // po posunu se zbylá místa zkusí znovu – jiný poloměr nebo řada je teď může uvolnit (počet zkoušek drží limit)
           break;
         }
         if (done) break;
