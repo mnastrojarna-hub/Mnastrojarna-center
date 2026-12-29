@@ -52,7 +52,7 @@ import { screwDriveEdit } from "@/cad/asm-screw-drive";
 import { setDisplayUnits, lenScale as duScale, lenUnit as duUnit } from "@/cad/display-units";
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, recentLimitOf, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { uniqueTabTitle } from "@/cad/engine/runs";
-import { EXAMPLES, type Example, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
+import { EXAMPLES, type Example, extNeedsSketch, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { followMode, startShape, type ShapeStart } from "@/cad/w27tvary/start";
 import { ShapeHint } from "./w27tvary/shape-hint";
@@ -3400,6 +3400,7 @@ export function CadApp() {
       return;
     }
     if (isAsm && def.scope !== "assembly" && def.scope !== "both") return flash(tr("V sestavě se prvky nepřidávají – otevřete díl (pravé tlačítko → Upravit díl)."));
+    if (extNeedsSketch(doc, def.ext)) return flash(tr("{0}: nejdřív nakreslete skicu (záložka Skica), pak nástroj spusťte znovu.", tr(def.label)));
     const extra: Record<string, unknown> = {};
     if (def.pick?.kind === "faces" && selFaces.length) extra[def.pick.key] = selFaces;
     if (def.pick?.kind === "edges" && selEdges.length) extra[def.pick.key] = selEdges;

@@ -997,7 +997,7 @@ registerExt({
     { key: "depth", label: tr("Hloubka závitu"), kind: "number", min: 0.01, hint: tr("pro profil Závit 60°") },
     { key: "side", label: tr("Závit"), kind: "enum", options: [{ v: "external", l: tr("Vnější (na válci)") }, { v: "internal", l: tr("Vnitřní (v díře)") }], hint: tr("poloměr = povrch, kde závit začíná: válec, nebo díra (jádro); hloubka jde do materiálu") },
     { key: "leadIn", label: tr("Náběh (otáček)"), kind: "number", min: 0, step: 0.25, unit: "", hint: tr("jen Závit 60°: jako u závitového kalibru – hřbet prvního závitu je od začátku vybroušený a během zadaných otáček se zvedá do plného profilu (0 = bez náběhu)") },
-    { key: "sketchId", label: tr("Skica profilu"), kind: "sketch", hint: tr("uzavřený profil u začátku šroubovice (např. osa Z → rovina XZ), celý na jedné straně osy; tažení začne tam, kde profil leží – jeho vzdálenost od osy určuje průměr") },
+    { key: "sketchId", label: tr("Skica profilu"), kind: "sketch", optional: true, hint: tr("uzavřený profil u začátku šroubovice (např. osa Z → rovina XZ), celý na jedné straně osy; tažení začne tam, kde profil leží – jeho vzdálenost od osy určuje průměr") },
     { key: "helixId", label: tr("Převzít šroubovici"), kind: "feature", ext: "surf.helix", hint: tr("existující prvek Šroubovice – poloměr, stoupání, závity, střed, osa a smysl se převezmou z něj (čísla níže se nepoužijí); prázdné = vlastní šroubovice") },
     { key: "radius", label: tr("Poloměr šroubovice"), kind: "number", min: 0.01, hint: tr("poloměr válce / díry; u profilu Skica se nepoužije – polohu průřezu určuje skica") },
     { key: "pitch", label: tr("Stoupání"), kind: "number", min: 0.01 },

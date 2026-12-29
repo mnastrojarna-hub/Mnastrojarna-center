@@ -1472,6 +1472,7 @@ export const EN: Record<string, string> = {
  "{0}: natočený kvádr kótujte ručně": "{0}: dimension the rotated box manually",
  "{0}: natočený obrys kótujte ručně": "{0}: dimension the rotated outline manually",
  "{0}: nečitelné slovo „{1}“ – {2}": "{0}: unreadable word “{1}” – {2}",
+ "{0}: nejdřív nakreslete skicu (záložka Skica), pak nástroj spusťte znovu.": "{0}: draw a sketch first (Sketch tab), then start the tool again.",
  "{0}: nejmenší hodnota je {1}.": "{0}: the smallest value is {1}.",
  "{0}: největší hodnota je {1}.": "{0}: the largest value is {1}.",
  "{0}: není vybrána hrana.": "{0}: no edge is selected.",

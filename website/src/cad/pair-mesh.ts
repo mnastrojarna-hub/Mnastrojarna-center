@@ -548,12 +548,14 @@ export type DistHint = { ta: number; tb: number };
  * Nejmenší vzdálenost sítí A a B (B v poloze `m` vůči A), větvení a ořezávání po dvojicích uzlů stromů. `stopBelow`: jakmile je
  * nalezená vzdálenost ≤ `stopBelow`, výpočet skončí (stačí vědět, že je menší) – vrácená hodnota je pak jen horní mez.
  * `hint`: dvojice trojúhelníků minima z předchozího dotazu (čte se a přepíše).
+ * `cap`: větší vzdálenost volajícího nezajímá – vrátí se `cap` (VE28-09: kulička uprostřed velké skříně je ode všech míst stejně
+ * daleko, přesné minimum se hledalo přes celou síť 0,8 s; „dál než mez“ rozhodnou obálky hned).
  *
  * Ořezávání (každý test je dolní mez vzdálenosti, výsledek je tedy přesně týž jako při úplném průchodu): obálka uzlu B
  * v souřadnicích A i obálka uzlu A v souřadnicích B (platí větší z obou mezer), obálka trojúhelníku B proti obálce listu A
  * a proti obálce trojúhelníku A, a rovina jednoho trojúhelníku, když druhý leží celý na jedné její straně.
  */
-export function meshDistance(A: PairMesh, B: PairMesh, m: RelM, stopBelow = -1, hint?: DistHint): number {
+export function meshDistance(A: PairMesh, B: PairMesh, m: RelM, stopBelow = -1, hint?: DistHint, cap = Infinity): number {
   if (!A.triangles || !B.triangles) return Infinity;
   const R0 = m[0];
   const R1 = m[1];
@@ -679,7 +681,7 @@ export function meshDistance(A: PairMesh, B: PairMesh, m: RelM, stopBelow = -1, 
     return o;
   };
   const stop2 = stopBelow >= 0 ? stopBelow * stopBelow : -1;
-  let best2 = Infinity;
+  let best2 = cap * cap;
   let sa = new Int32Array(256);
   let sb = new Int32Array(256);
   let sd = new Float64Array(256);
@@ -726,9 +728,12 @@ export function meshDistance(A: PairMesh, B: PairMesh, m: RelM, stopBelow = -1, 
   // počáteční horní mez z dvojice trojúhelníků minima minulého dotazu (platná pro libovolnou dvojici)
   if (hint && hint.ta >= 0 && hint.ta < A.triangles && hint.tb >= 0 && hint.tb < B.triangles) {
     load(hint.ta, triB(hint.tb));
-    best2 = triTri2(P);
-    hitA = hint.ta;
-    hitB = hint.tb;
+    const h2 = triTri2(P);
+    if (h2 < best2) {
+      best2 = h2;
+      hitA = hint.ta;
+      hitB = hint.tb;
+    }
     if (best2 <= stop2) return done(best2);
   }
   push(0, 0, box2(0, 0, Infinity));
@@ -926,11 +931,11 @@ export type MeshGap = { separated: boolean; d: number; lb: number };
 /**
  * Rozhodnutí hrubé fáze pro tělesa A a B (B v poloze `m` vůči A): sítě dál než součet mezí odchylek a žádná souvislá část
  * jednoho tělesa uvnitř druhého → `separated` (průnik prázdný, vzdálenost ≥ `lb`). Jinak `separated: false` – rozhodne přesný
- * výpočet.
+ * výpočet. `cap`: vzdálenost nad touto mezí se nezjišťuje (`d` = `cap`).
  */
-export function meshGap(A: PairMesh, B: PairMesh, m: RelM, hint?: DistHint): MeshGap {
+export function meshGap(A: PairMesh, B: PairMesh, m: RelM, hint?: DistHint, cap = Infinity): MeshGap {
   const margin = A.err + B.err;
-  const d = meshDistance(A, B, m, margin, hint);
+  const d = meshDistance(A, B, m, margin, hint, Math.max(cap, 2 * margin));
   if (!(d > margin)) return { separated: false, d, lb: 0 };
   // celé uvnitř: bod každé souvislé části B v A, bod každé části A v B
   const R = [m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]];

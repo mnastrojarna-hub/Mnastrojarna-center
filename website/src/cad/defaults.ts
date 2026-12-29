@@ -175,6 +175,11 @@ export function featureTone(f: Pick<Feature, "type"> & { ext?: string }): string
   return undefined;
 }
 /** Nový prvek rozšíření s výchozími daty (extra = např. vybrané plochy). */
+/** prvek potřebuje skicu a díl žádnou nemá – založil by se jen s chybou „vyberte skicu“ */
+export function extNeedsSketch(doc: CadDoc, ext: string): boolean {
+  return !!getExt(ext)?.params?.some((p) => p.kind === "sketch" && !p.optional) && !doc.features.some((f) => f.type === "sketch");
+}
+
 export function newExtFeature(doc: CadDoc, ext: string, extra: Record<string, unknown> = {}): Feature {
   const def = getExt(ext);
   if (!def) throw new Error(tr("Neznámý prvek rozšíření „{0}“.", ext));

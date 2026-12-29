@@ -13,6 +13,8 @@ import { paintStep, type PaintRun } from "./w27barvy/step-paint";
 import { springEffective } from "./asm-spring-geom";
 import { buildDoc, buildShape, shapeResult } from "./build";
 import { BIG_FACES } from "./mesh-budget";
+import { countFaces } from "./formats/kernel-import";
+import { compositionOf, isValidShape } from "./check";
 import { blobRefsIn, forgetBlob, missingBlobs } from "./blobs";
 import { subShapes } from "./fastbox";
 import { setAsmShapeBuilder } from "./asm-shape-hook";
@@ -34,6 +36,8 @@ const cache = new Map<string, Entry>();
  * Vlastnosti (`ensureBody`).
  */
 const known = new Map<string, ComponentSource>();
+/** díl s více plochami se po načtení ze souboru znovu nekontroluje (do souboru se dostalo jen platné těleso) */
+const READY_CHECK_FACES = 2000;
 /** hotová přesná tělesa ze souboru (VE28-09) – načtou se místo stavby, až je některá operace potřebuje */
 const readyBodies = new Map<string, ReadyBody>();
 /** `box` = přesná vlastní obálka dílu (hotový tvar ze souboru, VE28-08): obálka sestavy a hrubá fáze kolizí pak díl nestaví */
@@ -185,14 +189,35 @@ export async function partEntry(key: string, s: ComponentSource, depth = 0): Pro
   return p;
 }
 
-/** díl z hotového tělesa v souboru; null = není, nebo nesouhlasí (díl se postaví z postupu) */
-async function readyEntry(key: string): Promise<(BuildResult & { body: Shape | null }) | null> {
+/**
+ * Díl z hotového tělesa v souboru; null = není, nebo nesouhlasí (díl se postaví z postupu). Síť a míry (u velké skříně sekundy) se
+ * počítají, až když si o výsledek někdo řekne – kolize, měření a export potřebují jen těleso.
+ */
+async function readyEntry(key: string): Promise<Entry | null> {
   const x = readyBodies.get(key);
   if (!x) return null;
   try {
     const body = await unpackBody(x);
-    const res = shapeResult(body, { exactBox: true });
-    if (res.metrics?.valid !== false && res.metrics?.solids) return { ...res, status: x.status, exact: x.exact, ...(x.bodies ? { bodies: x.bodies } : {}), ...(x.resolved ? { resolved: x.resolved } : {}) };
+    if (compositionOf(body).solids && (x.faces > READY_CHECK_FACES || isValidShape(body))) {
+      let res: BuildResult | null = null;
+      const e: Entry = {
+        body,
+        used: ++tick,
+        bytes: 65536 + x.faces * 6000 + x.exact.length * 20,
+        get result() {
+          if (!res) {
+            const { body: _b, ...r0 } = shapeResult(body, { exactBox: true });
+            void _b;
+            res = { ...r0, status: x.status, exact: x.exact, ...(x.bodies ? { bodies: x.bodies } : {}), ...(x.resolved ? { resolved: x.resolved } : {}) };
+            const now = entryBytes(res);
+            if (cache.get(key) === e) cacheBytes += now - e.bytes;
+            e.bytes = now;
+          }
+          return res;
+        },
+      };
+      return e;
+    }
     body.delete();
   } catch (bug0) {
     noteBug(bug0, "asm-kernel.readyEntry");
@@ -213,16 +238,21 @@ async function addExact(res: BuildResult & { body: Shape | null }): Promise<void
   }
 }
 
+async function builtEntry(key: string, s: ComponentSource, depth: number): Promise<Entry> {
+  const res = s.kind === "asm" ? shapeResult(await assemblyShape(s.doc, depth + 1)) : await buildDoc(sourceDoc(s), { light: s.kind === "file" });
+  if (s.kind === "part" && !res.exact) await addExact(res);
+  const { body, ...result } = res;
+  return { body, result, used: ++tick, bytes: entryBytes(result) };
+}
+
 async function buildEntry(key: string, s: ComponentSource, depth: number): Promise<Entry> {
   // podsestava = složené těleso z jejích komponent (jedna tuhá síť)
   // importované soubory = lehké komponenty (hrubší síť, objem ze sítě) – díly velkých sestav STEP se tak zobrazí rychle
   await breathe();
   heapGuard();
-  const res = (s.kind === "part" && (await readyEntry(key))) || (s.kind === "asm" ? shapeResult(await assemblyShape(s.doc, depth + 1)) : await buildDoc(sourceDoc(s), { light: s.kind === "file" }));
-  if (s.kind === "part" && !res.exact) await addExact(res);
+  const ready = s.kind === "part" ? await readyEntry(key) : null;
   builds++;
-  const { body, ...result } = res;
-  const e: Entry = { body, result, used: ++tick, bytes: entryBytes(result) };
+  const e: Entry = ready ?? (await builtEntry(key, s, depth));
   // bez dat importu (dorazí s dalším požadavkem) se selhaný díl nezapamatuje
   if (missingBlobs(s.kind === "asm" ? s.doc : sourceDoc(s)).length) return e;
   const prev = cache.get(key); // souběžná stavba stejného dílu – starší kopii může ještě používat volající, jen se zapomene
@@ -486,9 +516,9 @@ export async function asmEnvelope(doc: CadDoc): Promise<{ bbox: [Vec3, Vec3] | n
     leaves++;
     // velké importy (soubor s > BIG_FACES ploch, jinak > 20 × BIG_FACES): přesný kvádr by trval desítky sekund (46 MB STEP: 104 s)
     // – obálka ze sítě dílu (vrcholy leží na tělese, odchylka ≤ tolerance sítě); počet takových listů vrací `approx`
-    const mesh = e.result.mesh;
-    const nf = e.result.metrics?.faces ?? 0;
-    if ((f.comp.source.kind === "file" ? nf > BIG_FACES : nf > 20 * BIG_FACES) && mesh?.vertices.length) {
+    const most = f.comp.source.kind === "file" ? BIG_FACES : 20 * BIG_FACES;
+    const mesh = countFaces(e.body.wrapped, most + 1) > most ? e.result.mesh : null; // síť se počítá, jen když je potřeba
+    if (mesh?.vertices.length) {
       approx++;
       const v = mesh.vertices;
       const b: [Vec3, Vec3] = [

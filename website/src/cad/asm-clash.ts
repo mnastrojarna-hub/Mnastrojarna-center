@@ -253,7 +253,7 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
   const st: InterferenceStats = { pairs: 0, culled: 0, exact: 0, reused: 0, undetermined: 0 };
   type Item = { key: string; source: ComponentSource; path: string[]; body: Shape | null; m: Rt; box: [Vec3, Vec3] };
   type Cand = { i: number; j: number; key: string; m: number[]; hit?: PairHit };
-  type Plan = { job: string; items: Item[]; pairs: number; cands: Cand[]; shares: Map<number, Map<string, number>>; units: Map<Cand, string> };
+  type Plan = { job: string; items: Item[]; pairs: number; cands: Cand[]; shares: Map<number, Map<string, number>>; units: Map<Cand, string>; /** dvojice, které hrubá fáze nerozhodla – další dávka je znovu nezkouší */ tried: Set<string> };
   const kept = opts.job !== undefined && clashPlan && (clashPlan as Plan).job === opts.job ? (clashPlan as Plan) : null;
   const items: Item[] = kept?.items ?? [];
   // vlastní odkaz na tělesa dílů po dobu kontroly (mezipaměť dílů by je jinak mohla uvolnit uprostřed)
@@ -303,7 +303,7 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
       }
     }
     cand.sort((a, b) => a - b);
-    const plan: Plan = kept ?? { job: opts.job ?? "", items, pairs: st.pairs, cands: [], shares: new Map(), units: new Map() };
+    const plan: Plan = kept ?? { job: opts.job ?? "", items, pairs: st.pairs, cands: [], shares: new Map(), units: new Map(), tried: new Set() };
     if (!kept) for (const c0 of cand) {
       const i = Math.floor(c0 / n);
       const j = c0 - i * n;
@@ -413,12 +413,12 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
     // 1. hrubá fáze všech dvojic (sítě s mezí odchylky prokázaly prázdný průnik – RES8-XB-VYKON), 2. přesný průnik zbytku
     for (const c of queue) {
       if (opts.full || spent()) break;
-      if (settled(c)) continue;
+      if (plan.tried.has(c.key) || settled(c)) continue;
       const ab = await bodies(c);
-      if (ab && pairGap(items[c.i].key, ab[0], items[c.j].key, ab[1], c.m, wide)?.separated) {
+      if (ab && pairGap(items[c.i].key, ab[0], items[c.j].key, ab[1], c.m, wide, true)?.separated) {
         st.meshed = (st.meshed ?? 0) + 1;
         settle(c, { v: 0 });
-      }
+      } else plan.tried.add(c.key);
     }
     for (const c of queue) {
       if (c.hit) continue;

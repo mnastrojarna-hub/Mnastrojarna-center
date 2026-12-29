@@ -1472,6 +1472,7 @@ export const DE: Record<string, string> = {
  "{0}: natočený kvádr kótujte ručně": "{0}: gedrehten Quader manuell bemaßen",
  "{0}: natočený obrys kótujte ručně": "{0}: gedrehte Kontur manuell bemaßen",
  "{0}: nečitelné slovo „{1}“ – {2}": "{0}: unlesbares Wort „{1}“ – {2}",
+ "{0}: nejdřív nakreslete skicu (záložka Skica), pak nástroj spusťte znovu.": "{0}: zeichnen Sie zuerst eine Skizze (Register Skizze), dann starten Sie das Werkzeug erneut.",
  "{0}: nejmenší hodnota je {1}.": "{0}: kleinster Wert ist {1}.",
  "{0}: největší hodnota je {1}.": "{0}: größter Wert ist {1}.",
  "{0}: není vybrána hrana.": "{0}: keine Kante gewählt.",
