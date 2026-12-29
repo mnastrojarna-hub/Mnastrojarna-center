@@ -263,6 +263,7 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
   let anns = [...anns0];
   const moved: ClearMove[] = [];
   const want = new Set(ids);
+  const F = base.frameRect;
   for (const id of anns0.map((a) => a.id).filter((x) => want.has(x))) {
     const i = anns.findIndex((a) => a.id === id);
     const a = anns[i];
@@ -305,7 +306,9 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
       for (let p = 0; p < tb.length; p++) for (let q = p + 1; q < tb.length; q++) if (tb[p][0] + 0.25 < tb[q][2] - 0.25 && tb[q][0] + 0.25 < tb[p][2] - 0.25 && tb[p][1] + 0.25 < tb[q][3] - 0.25 && tb[q][1] + 0.25 < tb[p][3] - 0.25) self++;
       const row = rowOf(base, c);
       const tight = row ? rows.filter((o) => o.k === row.k && Math.abs(o.at - row.at) > 0.8 && Math.abs(o.at - row.at) < TIGHT && Math.min(o.hi, row.hi) - Math.max(o.lo, row.lo) > 1).length : 0;
-      return [probe.textHits(t) + over + own + self + tight, cross, spread(base, c)];
+      // MO28-28: kóta mimo list je horší než překryv na něm – papír ani soubor ji nenese (plný list ji dřív nechal 20 cm za rámem)
+      const off = F && [...g.polys.flatMap((p) => p.pts), ...t.filter((x) => x.s.trim()).flatMap((x) => { const b = textBox(x); return [[b[0], b[1]], [b[2], b[3]]] as Vec2[]; })].some(([x, y]) => x < F.x || y < F.y || x > F.x + F.w || y > F.y + F.h) ? 3 : 0;
+      return [probe.textHits(t) + over + own + self + tight + off, cross, spread(base, c)];
     };
     const better = (x: [number, number, number], y: [number, number, number]) => x[0] !== y[0] ? x[0] < y[0] : x[1] !== y[1] ? x[1] < y[1] : x[2] < y[2] - 1e-6;
     const now = score(a);
