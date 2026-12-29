@@ -262,7 +262,8 @@ describe("PAIR-08 – výkres kola (skrývání hran)", () => {
     const body = await build("gear.wormwheel", {});
     const t0 = Date.now();
     const v = Object.fromEntries((["front", "top", "left"] as const).map((k) => [k, projectView(body, k, camOf(k, 0), true)]));
-    expect(Date.now() - t0).toBeLessThan(30_000);
+    // běžně 15 s; stroj na GitHubu bývá i dvakrát pomalejší (dřívější výpočet by na něm trval přes 130 s)
+    expect(Date.now() - t0).toBeLessThan(60_000);
     expect(v.front.w).toBeCloseTo(66, 2);
     expect(v.front.h).toBeCloseTo(15.3, 2);
     expect(v.left.w).toBeCloseTo(65.957, 2);
