@@ -1286,7 +1286,8 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           }
         } else overNote = tr("! pomocná kóta {0} nese toleranci – řetěz je přeurčený (všechny jeho rozměry jsou funkční a tolerované); zrušte funkčnost jednoho rozměru (kótovat … funkční …)", annLabel(res.views, tolRef));
       }
-      put({ ...sheet(), options: { ...o, smartGen: m.gen, smartOff: [] } as unknown as Record<string, unknown>, annotations: m.annotations });
+      // popis přes čáru jiné kóty se odsune hned, ne až po `výkres dokótovat`
+      put({ ...sheet(), options: { ...o, smartGen: m.gen, smartOff: [] } as unknown as Record<string, unknown>, annotations: clearHits(res, m.annotations) });
       const rep = res.smart!.report;
       const per = Object.entries(rep.perView).map(([k, n]) => `${VIEW_NAME(k, o)} ${n}`).join(", ");
       log.push(tr("✓ Chytré kóty ({0}): {1} kót a popisů – {2} · očekávaných rozměrů {3}", o.dimStyle === "baseline" ? tr("od základny") : tr("řetězově"), res.smart!.annotations.filter((a) => a.type !== "centerline").length, per || "—", rep.expected) + smartExtras(o, rep) + tableNote);
@@ -1526,7 +1527,9 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
             if (f.moved) f.moved = f.moved.filter((x) => !twice.has(x.id));
           }
         }
-        // poslední překryvy: hodnota podél čáry, řada o rozestup, popis na volné místo
+      }
+      // poslední překryvy: hodnota podél čáry, řada o rozestup, popis na volné místo (i po `výkres doplnit kóty`)
+      if (cmd.full || added.length) {
         const clear = clearHits(res, sheet().annotations);
         if (clear.some((a, i) => a !== sheet().annotations[i])) {
           put({ ...sheet(), annotations: clear });

@@ -1,5 +1,11 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **29. 12. 2026 – rychlost a zmenšení (větev `claude/w28-dalsi`, `website/src/cad/w28rychlost/`):** co se nemá stahovat při startu, hlídá
+> `lazy-start.test.ts` (okna přes `lazyPanel`, příručka přes `loadGuide()`, textový stroj přes `loadTextEngine()`; staticky je neimportovat).
+> `cad.prepare()` pouští výpočetní vlákno už ze zavaděče. Díl uvnitř součásti sestavy se nikdy neupravuje na místě (kopie dokumentu sdílí
+> nezměněné části). Hotový tvar v `.mcad` platí jen se svým otiskem postupu a verze jádra. Nový `Worker` jen přes `watched(...)`.
+> Zkoušky v prohlížeči s umělým výpadkem nesmí čekat na „klid sítě“ – požadavek ukončeného vlákna nikdy neskončí.
+>
 > **29. 12. 2026 – motor (větev `claude/w28-dalsi`):** hotové MO28-36 až 47, 49, 51. Nejdůležitější nové části v `website/src/cad/w28motor/`:
 > `mesh-hide.ts` + `free-outline.ts` (zakrytí čar podle sítě a vlastní obrysy volných ploch – jádro u lopatek obrys vynechávalo),
 > `freeAxes` v `dim-freeform.ts` (díl s oblým krajem se kótuje od rovinných ploch a jejich osy), `asm-round` (Ø celé sestavy).
