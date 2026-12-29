@@ -8,6 +8,8 @@
  */
 import * as r from "replicad";
 import type { UnitInertia, Vec3 } from "../types";
+import { noteBug } from "../w28hlaseni/quiet";
+import { xyzReader } from "./fast-xyz";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type OC = any;
@@ -92,7 +94,7 @@ function sides(oc: OC, face: OC): Side[] {
   return out;
 }
 
-type Eval = { /** bod a derivace podle u, v → d[0..8] */ at(u: number, v: number, d: Float64Array): void; delete(): void };
+type Eval = { /** bod a derivace podle u, v → d[0..8] */ at(u: number, v: number, d: Float64Array): void; /** S = A(u) + v·B(u): A, A', B, B' */ line?: (u: number) => Float64Array; delete(): void };
 
 /**
  * Vyhodnocení plochy v JS: volání jádra po jednom bodu trvalo u kola s 200 zuby 11 s. Rovina, válec, kužel a vysunutá křivka
@@ -104,11 +106,12 @@ function evaluator(oc: OC, ad: OC, type: unknown): Eval {
   const A = new oc.gp_Vec(0, 0, 0);
   const B = new oc.gp_Vec(0, 0, 0);
   const free = () => [P, A, B].forEach((x) => x.delete());
+  const xyz = xyzReader();
   const kernel = (u: number, v: number, w: Float64Array) => {
     ad.D1(u, v, P, A, B);
-    w[0] = P.X(); w[1] = P.Y(); w[2] = P.Z();
-    w[3] = A.X(); w[4] = A.Y(); w[5] = A.Z();
-    w[6] = B.X(); w[7] = B.Y(); w[8] = B.Z();
+    [w[0], w[1], w[2]] = xyz(P);
+    [w[3], w[4], w[5]] = xyz(A);
+    [w[6], w[7], w[8]] = xyz(B);
   };
   /** A(u), A'(u), B(u), B'(u) */
   let line: ((u: number) => Float64Array) | null = null;
@@ -149,12 +152,13 @@ function evaluator(oc: OC, ad: OC, type: unknown): Eval {
   } else if (type === S.GeomAbs_SurfaceOfExtrusion) {
     // týž bod křivky se u čtyřstranné plochy čte pro každé v znovu
     const cache = new Map<number, Float64Array>();
+    const curve = extrudedSpline(ad, read);
     line = (u) => {
       let q = cache.get(u);
       if (!q) {
-        const w = read(u, 0);
         q = new Float64Array(12);
-        q.set(w);
+        if (curve) curve(u, q);
+        else q.set(read(u, 0));
         cache.set(u, q);
       }
       return q;
@@ -172,6 +176,7 @@ function evaluator(oc: OC, ad: OC, type: unknown): Eval {
   if (!line) return { at: kernel, delete: free };
   const l = line;
   return {
+    line: l,
     delete: free,
     at(u, v, w) {
       const q = l(u);
@@ -205,6 +210,61 @@ function basisAt(U: number[], p: number, c: number, t: number): Basis {
   }
   const d = N.map((_, k) => p * ((k > 0 ? low[k - 1] / (U[s + k] - U[s + k - p]) : 0) - (k < p ? low[k] / (U[s + k + 1] - U[s + k + 1 - p]) : 0)));
   return { i: s - p, n: N, d };
+}
+
+/**
+ * Vysunutý B-spline: bod a tečna křivky z řídicích bodů (VE28-13 – skříň s tvarovými žebry se jinak ptala jádra na statisíce
+ * bodů). Výsledek se porovná s jádrem ve třech místech; když nesedí, počítá dál jádro.
+ */
+function extrudedSpline(ad: OC, read: (u: number, v: number) => Float64Array): ((u: number, q: Float64Array) => void) | null {
+  const c = ad.BasisCurve();
+  let g: OC = null;
+  try {
+    if (c.GetType() !== (r.getOC() as OC).GeomAbs_CurveType.GeomAbs_BSplineCurve) return null;
+    g = c.BSpline();
+    if (g.IsPeriodic()) return null;
+    const [n, deg, rational] = [g.NbPoles() as number, g.Degree() as number, g.IsRational() as boolean];
+    const pole = Array.from({ length: n }, (_, i) => {
+      const p = g.Pole(i + 1);
+      const h = rational ? (g.Weight(i + 1) as number) : 1;
+      const o = [p.X() * h, p.Y() * h, p.Z() * h, h];
+      p.delete();
+      return o;
+    });
+    const K = Array.from({ length: g.NbKnots() as number }, (_, i) => new Array<number>(g.Multiplicity(i + 1)).fill(g.Knot(i + 1))).flat();
+    const [a, b] = [ad.FirstUParameter() as number, ad.LastUParameter() as number];
+    const dir = read(a, 0).slice(6, 9);
+    const at = (u: number, q: Float64Array) => {
+      const x = basisAt(K, deg, n, u);
+      const [s, d] = [[0, 0, 0, 0], [0, 0, 0, 0]];
+      for (let i = 0; i <= deg; i++)
+        for (let k = 0; k < 4; k++) {
+          s[k] += x.n[i] * pole[x.i + i][k];
+          d[k] += x.d[i] * pole[x.i + i][k];
+        }
+      for (let k = 0; k < 3; k++) {
+        q[k] = s[k] / s[3];
+        q[3 + k] = (d[k] - d[3] * q[k]) / s[3];
+        q[6 + k] = dir[k];
+      }
+    };
+    const q = new Float64Array(12);
+    for (const f of [0.07, 0.43, 0.88]) {
+      const u = a + (b - a) * f;
+      at(u, q);
+      const w = read(u, 0);
+      const size = 1 + Math.hypot(w[0], w[1], w[2]);
+      const slope = 1 + Math.hypot(w[3], w[4], w[5]);
+      if (![0, 1, 2].every((k) => Math.abs(w[k] - q[k]) < 1e-11 * size && Math.abs(w[3 + k] - q[3 + k]) < 1e-9 * slope)) return null;
+    }
+    return at;
+  } catch (bug0) {
+    noteBug(bug0, "spline-mass.extrudedSpline");
+    return null;
+  } finally {
+    g?.delete();
+    c.delete();
+  }
 }
 
 /** B-spline plocha (i racionální, rozevřená) z řídicích bodů */
@@ -259,6 +319,57 @@ function bsplineNet(b: OC): Eval["at"] {
   };
 }
 
+/**
+ * VE28-13: vnitřní integrál od `cells[0]` do `u` u ploch S = A(u) + v·B se stálým B. Normála na v nezávisí a S·n také ne, takže
+ * stačí součty f, |n|, f·A a f·A·A podél u; závislost na v se dopočítá. Skříň s řadou otvorů procházela pro každý bod obrysu
+ * celý obvod znovu (těžiště a objem střední skříně 34 s).
+ */
+function runningSums(line: (u: number) => Float64Array, cells: number[], g: { x: number[]; w: number[] }, flip: number): (u: number, v: number, w: number, sum: Float64Array) => void {
+  const [bx, by, bz] = line(cells[0]).slice(6, 9);
+  /** f, |n|, f·Ax, f·Ay, f·Az, f·Axx, f·Ayy, f·Azz, f·Axy, f·Axz, f·Ayz přes [a, b] přičtené do `o` */
+  const add = (a: number, b: number, o: Float64Array) => {
+    const [m, h] = [(a + b) / 2, (b - a) / 2];
+    for (let i = 0; i < g.x.length; i++) {
+      const q = line(m + h * g.x[i]);
+      const [x, y, z] = q;
+      const nx = q[4] * bz - q[5] * by;
+      const ny = q[5] * bx - q[3] * bz;
+      const nz = q[3] * by - q[4] * bx;
+      const w = h * g.w[i];
+      const f = w * flip * (x * nx + y * ny + z * nz);
+      o[0] += f;
+      o[1] += w * Math.sqrt(nx * nx + ny * ny + nz * nz);
+      o[2] += f * x; o[3] += f * y; o[4] += f * z;
+      o[5] += f * x * x; o[6] += f * y * y; o[7] += f * z * z;
+      o[8] += f * x * y; o[9] += f * x * z; o[10] += f * y * z;
+    }
+  };
+  const table = [new Float64Array(N)];
+  for (let i = 1; i < cells.length; i++) {
+    const t = Float64Array.from(table[i - 1]);
+    add(cells[i - 1], cells[i], t);
+    table.push(t);
+  }
+  const t = new Float64Array(N);
+  return (u, v, w, sum) => {
+    let [lo, hi] = [0, cells.length - 1];
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      if (cells[m] <= u) lo = m;
+      else hi = m;
+    }
+    t.set(table[lo]);
+    if (u !== cells[lo]) add(cells[lo], u, t);
+    const [f, area, x, y, z] = t;
+    const [X, Y, Z] = [v * bx, v * by, v * bz];
+    sum[0] += (w * f) / 3;
+    sum[1] += w * area;
+    sum[2] += (w * (x + f * X)) / 4; sum[3] += (w * (y + f * Y)) / 4; sum[4] += (w * (z + f * Z)) / 4;
+    sum[5] += (w * (t[5] + 2 * x * X + f * X * X)) / 5; sum[6] += (w * (t[6] + 2 * y * Y + f * Y * Y)) / 5; sum[7] += (w * (t[7] + 2 * z * Z + f * Z * Z)) / 5;
+    sum[8] += (w * (t[8] + x * Y + y * X + f * X * Y)) / 5; sum[9] += (w * (t[9] + x * Z + z * X + f * X * Z)) / 5; sum[10] += (w * (t[10] + y * Z + z * Y + f * Y * Z)) / 5;
+  };
+}
+
 /** integrály přes plochu přičtené do `sum` */
 function addFace(oc: OC, face: OC, sum: Float64Array): void {
   const S = oc.GeomAbs_SurfaceType;
@@ -299,12 +410,16 @@ function addFace(oc: OC, face: OC, sum: Float64Array): void {
       hi = Math.max(hi, u);
     }
     const u0 = lo;
+    const refine = (raw: number[]) => (trigU ? cuts(raw, Math.PI / 3) : subU > 1 ? parts(raw, subU) : raw);
+    // rovina, válec a vysunutá křivka: přímka plochy má všude stejný směr – vnitřní integrál se sečte jen jednou
+    const straight = ev.line && type !== S.GeomAbs_Cone ? runningSums(ev.line, refine([u0, ...uk.filter((x) => x > u0 + 1e-12 && x < hi - 1e-12), Math.max(hi, u0 + 1e-12)]), inG, flip) : null;
     const inner = (u: number, v: number, w: number) => {
+      if (straight) return straight(u, v, w, sum);
       if (u === u0) return;
       const [a, b] = u > u0 ? [u0, u] : [u, u0];
       const sg = u > u0 ? 1 : -1;
       const raw = [a, ...uk.filter((x) => x > a + 1e-12 && x < b - 1e-12), b];
-      const c = trigU ? cuts(raw, Math.PI / 3) : subU > 1 ? parts(raw, subU) : raw;
+      const c = refine(raw);
       for (let i = 1; i < c.length; i++) {
         const [m, h] = [(c[i] + c[i - 1]) / 2, (c[i] - c[i - 1]) / 2];
         for (let g = 0; g < inG.x.length; g++) {
@@ -437,6 +552,13 @@ function drilledMix(oc: OC, faces: OC[]): boolean {
 
 type Wrapped = { wrapped: unknown };
 const known = new WeakMap<object, MassProps | null>();
+/**
+ * VE28-13: totéž těleso přichází pokaždé v novém obalu (průchod těles tvaru), takže se velký díl integroval při stavbě, kontrole
+ * i zápisu znovu. Posledních pár velkých těles se pozná podle jádra (`IsSame`: totéž těleso ve stejné poloze).
+ */
+const RECENT = 3;
+const RECENT_FACES = 200;
+let recent: { oc: OC; body: OC; props: MassProps }[] = [];
 
 /** Přesné vlastnosti tělesa s plochami z hladkých křivek; null = takové plochy nemá (měří jádro). `force` = i jiná tělesa (testy) */
 export function splineMass(shape: Wrapped, force = false): MassProps | null {
@@ -449,8 +571,22 @@ export function splineMass(shape: Wrapped, force = false): MassProps | null {
   const ex = new oc.TopExp_Explorer(shape.wrapped, T.TopAbs_FACE, T.TopAbs_SHAPE);
   for (; ex.More(); ex.Next()) faces.push(oc.TopoDS.Face(ex.Current()));
   ex.delete();
+  if (!force && faces.length >= RECENT_FACES) {
+    if (recent.length && recent[0].oc !== oc) recent = []; // nové jádro (po uvolnění paměti) – staré obaly neplatí
+    const hit = recent.find((x) => x.body.IsSame(key));
+    if (hit) {
+      faces.forEach((f) => f.delete());
+      known.set(key, hit.props);
+      return hit.props;
+    }
+  }
   const out = force || splineFaces(oc, faces) || drilledMix(oc, faces) ? integrate(oc, faces) : null;
+  faces.forEach((f) => f.delete());
   if (!force) known.set(key, out);
+  if (!force && out && faces.length >= RECENT_FACES) {
+    recent.push({ oc, body: (key as OC).Located((key as OC).Location(), false), props: out });
+    while (recent.length > RECENT) recent.shift()?.body.delete();
+  }
   return out;
 }
 

@@ -15,6 +15,7 @@
  * přesnou kontrolou a objemem; při čemkoli nečekaném se vrátí null a zapíše se původní tvar.
  */
 import * as r from "replicad";
+import { xyzReader } from "../w28motor/fast-xyz";
 import { exactCheck, solidsVolume } from "../check";
 import { edRecords, splitCurve2ds } from "./step-pcurves";
 import { noteBug } from "../w28hlaseni/quiet";
@@ -118,7 +119,7 @@ export function conditionCusps(shape: r.AnyShape, dbg?: (m: string) => void): Cu
     const S = keep(new o.gp_Pnt(0, 0, 0));
     const Su = keep(new o.gp_Vec(0, 0, 0));
     const Sv = keep(new o.gp_Vec(0, 0, 0));
-    const xyz = (p: any): V3 => [p.X(), p.Y(), p.Z()];
+    const xyz = xyzReader() as (p: any) => V3;
 
     type End = { k: number; e: any; c2: any; sa: any; atStart: boolean; t: number; uv: UV; d: UV; v: number };
     type Fix = { k: number; at: number[]; uv: UV[]; text: string };
@@ -361,8 +362,8 @@ export function conditionCusps(shape: r.AnyShape, dbg?: (m: string) => void): Cu
     if (!raw || raw.IsNull()) return null;
     const out = r.cast(raw) as r.AnyShape;
     // pojistka: přesná kontrola nesmí zhoršit, objem beze změny
-    const before = exactCheck(shape);
     const after = exactCheck(out);
+    const before = after.valid ? after : exactCheck(shape); // vstup se kontroluje, jen když výsledek neprošel
     const v0 = solidsVolume(shape);
     const v1 = solidsVolume(out);
     if ((before.valid && !after.valid) || after.badFaces > before.badFaces || !(Math.abs(v1 - v0) <= 1e-9 * Math.max(1, Math.abs(v0)))) {

@@ -112,7 +112,8 @@ export function shapeStats(s: r.AnyShape, exact = false, full = false, exactMax 
   const big = exact && c.faces > exactMax && (c.faces <= EXACT_MAX_FACES || exactMax >= EXACT_MAX_FACES) && c.solids > 1 ? (c.faces > EXACT_MAX_FACES ? exactCheckBySolid(s, exactMax) : cachedExact(s, c.faces, `solid:${exactMax}`, () => exactCheckBySolid(s, exactMax))) : null;
   const x: (Omit<ExactCheck, "valid"> & { valid: boolean | null }) | null = big ?? (exact && c.faces <= exactMax ? cachedExact(s, c.faces, "exact", () => exactCheck(s)) : null);
   // přesně platná jsou všechna tělesa a nic mimo ně není: rychlá kontrola celku by jen znovu zabrala paměť (velká sestava, MG27-02)
-  const all = big?.valid === true && !big.skipped && !c.freeShells && !c.freeFaces;
+  // totéž jedno těleso: přesná kontrola v sobě rychlou už má (VE28-13)
+  const all = x?.valid === true && !big?.skipped && !c.freeShells && !c.freeFaces;
   const valid = all ? true : full || c.faces <= EXPORT_VALID_FACES ? isValidShape(s) : null;
   const part = big ? { exactChecked: big.checked, exactSkipped: big.skipped } : {};
   const ids = x && x.valid === false ? { ...(x.badFaceIds?.length ? { badFaceIds: x.badFaceIds } : {}), ...(x.badEdgeIds?.length ? { badEdgeIds: x.badEdgeIds } : {}) } : {};

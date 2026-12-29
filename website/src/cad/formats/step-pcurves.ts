@@ -22,6 +22,7 @@
  */
 import * as r from "replicad";
 import { noteBug } from "../w28hlaseni/quiet";
+import { xyzReader } from "../w28motor/fast-xyz";
 
 /**
  * hrany s tolerancí do této meze se nezkoumají – jen výchozí tolerance 1e-7 (čtečka dá nejméně 1e-7, p-křivka v ní projde
@@ -155,6 +156,8 @@ export function edRecords(lines: string[], from: number): EdRec[] | null {
 }
 
 const dist = (p: V3, q: V3) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+/** krok iterace je pod přesností bodu a už neklesá – zbývá jen zaokrouhlení */
+const stuck = (last: number, was: number) => last < 1e-11 && last > 0.25 * was;
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** soustava 4 × 4 (Gaussova eliminace s výběrem hlavního prvku); null = singulární */
@@ -240,7 +243,7 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
   const Svv = keep(new o.gp_Vec(0, 0, 0));
   const Suv = keep(new o.gp_Vec(0, 0, 0));
   const P2 = keep(new o.gp_Pnt2d(0, 0));
-  const xyz = (p: any): V3 => [p.X(), p.Y(), p.Z()];
+  const xyz = xyzReader() as (p: any) => V3;
   const C2 = o.GeomAbs_Shape.GeomAbs_C2;
   for (const k of retry) {
     const loc = local(k);
@@ -277,7 +280,10 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
         sf[j].D1(u, v, S, Su, Sv);
         return { s: xyz(S), su: xyz(Su), sv: xyz(Sv) };
       };
-      for (let it = 0; it < 40 && !(last < 1e-13); it++) {
+      // u velkých souřadnic (skříň Ø1300) se krok pod 1e-13 mm nikdy nedostane a běželo všech 40 kroků: jakmile je bod přesný
+      // a krok už neklesá, dál se nic nezlepší (VE28-13)
+      for (let it = 0, was = Infinity; it < 40 && !(last < 1e-13) && !stuck(last, was); it++) {
+        was = last;
         const A = ev(0, x[0], x[1]);
         const B = ev(1, x[2], x[3]);
         const J = [0, 1, 2].map((i) => [A.su[i], A.sv[i], -B.su[i], -B.sv[i]]);
@@ -326,7 +332,8 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
     const foot = (j: number, p: V3, d1: V3, d2: V3, guess: UV) => {
       let [u, v] = guess;
       let last = Infinity;
-      for (let it = 0; it < 40 && !(last < 1e-12); it++) {
+      for (let it = 0, was = Infinity; it < 40 && !(last < 1e-12) && !stuck(last, was); it++) {
+        was = last;
         sf[j].D1(u, v, S, Su, Sv);
         const s = xyz(S);
         const su = xyz(Su);
@@ -447,12 +454,18 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
         if (n) nodes.push(n);
         else why ||= "průsečík nenalezen";
       }
+      /** úseky, které už vyhověly (koncový uzel → počáteční) – v dalším kole se znovu neměří */
+      const good = new Map<XN, XN>();
       for (let round = 0; !why; round++) {
         const next: XN[] = [nodes[0]];
         let split = 0;
         for (let i = 1; i < nodes.length && !why; i++) {
           const n0 = nodes[i - 1];
           const n1 = nodes[i];
+          if (good.get(n1) === n0) {
+            next.push(n1);
+            continue;
+          }
           const B = [0, 1, 2].map((c) => seg(n0, n1, c));
           let err = 0;
           for (const sx of [0.25, 0.5, 0.75]) {
@@ -477,7 +490,7 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
               next.push(nm);
               split++;
             } else why = "průsečík nenalezen";
-          }
+          } else good.set(n1, n0);
           next.push(n1);
         }
         if (why) break;
@@ -613,7 +626,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
     const Svv = keep(new o.gp_Vec(0, 0, 0));
     const Suv = keep(new o.gp_Vec(0, 0, 0));
     const P2 = keep(new o.gp_Pnt2d(0, 0));
-    const xyz = (p: any): V3 => [p.X(), p.Y(), p.Z()];
+    const xyz = xyzReader() as (p: any) => V3;
     const C2 = o.GeomAbs_Shape.GeomAbs_C2;
 
     type Fit = { text: string; dev1: number; edge: number; at: number[]; uv: UV[] };
@@ -654,7 +667,8 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
           const pt = C(t);
           let [u, v] = guess;
           let last = Infinity;
-          for (let it = 0; it < 40 && !(last < 1e-12); it++) {
+          for (let it = 0, was = Infinity; it < 40 && !(last < 1e-12) && !stuck(last, was); it++) {
+            was = last;
             sa.D1(u, v, S, Su, Sv);
             const s = xyz(S);
             const su = xyz(Su);
@@ -753,12 +767,17 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
         const gap = Math.max(0, ...nodes.map((n) => n.gap));
         if (!why && gap > ACCEPT) why = `mezera 3D křivka–plocha ${gap.toExponential(2)} mm`;
         // adaptivní půlení úseků, dokud se Hermite od průmětu neliší o víc než TARGET
+        const good = new Map<Node, Node>(); // úseky, které už vyhověly – znovu se neměří
         for (let round = 0; !why; round++) {
           const next: Node[] = [nodes[0]];
           let split = 0;
           for (let i = 1; i < nodes.length && !why; i++) {
             const n0 = nodes[i - 1];
             const n1 = nodes[i];
+            if (good.get(n1) === n0) {
+              next.push(n1);
+              continue;
+            }
             let err = 0;
             for (const s of [0.25, 0.5, 0.75]) {
               const [hu, hv] = herm(n0, n1, s);
@@ -777,7 +796,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
                 next.push(nm);
                 split++;
               } else why = "průmět";
-            }
+            } else good.set(n1, n0);
             next.push(n1);
           }
           if (why) break;

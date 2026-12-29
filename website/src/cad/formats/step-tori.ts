@@ -17,6 +17,7 @@
  * původní tvar. Sousední kužel / anuloid zatím neumí (jádro nezpřístupní jejich parametry) – plocha se nechá.
  */
 import * as r from "replicad";
+import { xyzReader } from "../w28motor/fast-xyz";
 import { exactCheck, solidsVolume } from "../check";
 import { edRecords, refinePcurves, splitCurve2ds } from "./step-pcurves";
 import { noteBug } from "../w28hlaseni/quiet";
@@ -144,7 +145,7 @@ export function exactFilletTori(shape: r.AnyShape, dbg?: (m: string) => void): T
         return false;
       }
     };
-    const xyz = (p: any): V3 => [p.X(), p.Y(), p.Z()];
+    const xyz = xyzReader() as (p: any) => V3;
     // unikátní hrany v pořadí průzkumníka = pořadí záznamů Ed (jako refinePcurves)
     const edges: any[] = [];
     const edgeIdx = new Map<number, number[]>();
