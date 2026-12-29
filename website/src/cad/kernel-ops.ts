@@ -368,7 +368,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "asmKnow":
-        for (const p of m.parts) knowSource(p.key, p.source, p.box);
+        for (const p of m.parts) knowSource(p.key, p.source, p.box, p.ready);
         reply(post, m, true);
         break;
       case "asmPartJob": {

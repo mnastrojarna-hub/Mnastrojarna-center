@@ -7,6 +7,7 @@ import { cadLocale, tr } from "@/cad/i18n";
 import { embedded } from "@/cad/assembly";
 import { cad, CadCancelled, makeMeshHelper } from "@/cad/client";
 import { shapeOf } from "@/cad/w28rychlost/file-shapes";
+import { readyOf, type KnownPart, type ReadyBody } from "@/cad/w28rychlost/ready-body";
 import { beginOpen } from "@/cad/w26vykon/open-progress";
 import { blobSize, ensureBlobs, isBlobRef } from "@/cad/blobs";
 import { runSliced } from "@/cad/w26vykon/slices";
@@ -132,7 +133,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
   let done = 0;
   /** díly postavené mimo hlavní jádro (mezipaměť, pomocné jádro) – hlavní jádro dostane jejich zdroje a postaví je, až budou potřeba */
   const own: { key: string; source: ComponentSource }[] = [];
-  const elsewhere: { key: string; source: ComponentSource }[] = [];
+  const elsewhere: KnownPart[] = [];
   // vlna 26 (A1): nejdřív díly, jejichž síť už je v mezipaměti teselací (bez OCCT)
   const lite = liteCache();
   const built = new Map<string, BuildResult>();
@@ -208,6 +209,8 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
   // vlna 28 (VE28-08): hotové tvary ze souboru `.mcad` – obraz hned; tvar z jiné verze programu se na pozadí postaví znovu
   if (rest.length > 0 && !cancelled) {
     const ready = new Set<string>();
+    /** přesná tělesa ze souboru – kolize a export pak díl nestaví znovu (VE28-09) */
+    const bodies = new Map<string, ReadyBody | undefined>();
     let shown = 0;
     for (const p of rest) {
       if (cancelled || room <= 0) break;
@@ -217,6 +220,8 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
       onChunk([{ key: p.key, result: s.result }]);
       if (!s.current) continue;
       ready.add(p.key);
+      const b = readyOf(s.result);
+      if (b) bodies.set(p.key, b);
       inflight.delete(p.key);
       room -= meshBytes(s.result);
       run.step(++done);
@@ -224,7 +229,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     }
     if (shown) perfMark("ui.file.shapes", Date.now() - t0, { shown, parts: parts.length });
     if (ready.size) {
-      elsewhere.push(...rest.filter((p) => ready.has(p.key)));
+      elsewhere.push(...rest.filter((p) => ready.has(p.key)).map((p) => (bodies.has(p.key) ? { ...p, ready: bodies.get(p.key) } : p)));
       rest = rest.filter((p) => !ready.has(p.key));
     }
   }

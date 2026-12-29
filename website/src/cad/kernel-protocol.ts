@@ -23,6 +23,7 @@ import type { SurfQuery, SurfQueryResult } from "./surf-query";
 import type { DatumDisplay } from "./feat/refs-more";
 import type { Geo, PlaneDef, Ref, ResolvedPlane, Sig } from "./refs";
 import type { BodyInfo, BuildResult, CadDoc, ComponentSource, ExportFormat, FaceInfo, Feature, FeatureStatus, SketchPlane, Vec3 } from "./types";
+import type { KnownPart } from "./w28rychlost/ready-body";
 import type { ModelEdge } from "./w28nacrt/model-refs";
 import type { SplitPart, StepSplit } from "./formats/step-assembly";
 import type { KernelShapeStats } from "./export-verify";
@@ -57,7 +58,7 @@ export type KernelReq =
   | { id: number; op: "asmParts"; parts: { key: string; source: ComponentSource }[]; offset?: number; total?: number; /** přidat hrubší síť pro kreslení (A4) */ lod?: boolean; /** pomocné jádro (A8): těleso i data dílu hned po odeslání sítě zahodit */ drop?: boolean }
   | { id: number; op: "asmFace"; key: string; index: number }
   /** zdroje dílů postavených jinde (pomocná jádra paralelního načítání) – jádro je postaví samo, až je bude potřebovat */
-  | { id: number; op: "asmKnow"; parts: { key: string; source: ComponentSource; box?: [Vec3, Vec3] }[] }
+  | { id: number; op: "asmKnow"; parts: KnownPart[] }
   | { id: number; op: "lang"; lang: CadLang }
   /** vlna 26 (A2): které z dílů mají v jádře přesné těleso (ostatní jsou v odlehčeném režimu – jen síť) */
   | { id: number; op: "asmBodies"; keys: string[] }

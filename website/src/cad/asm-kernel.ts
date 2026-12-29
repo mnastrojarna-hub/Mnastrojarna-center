@@ -26,6 +26,8 @@ import { solidArgs } from "./w28jadro/solid-args";
 import { breatheAt } from "./kernel-breathe";
 import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
+import { EXACT_MS, packBody, unpackBody } from "./w28rychlost/exact-body";
+import type { ReadyBody } from "./w28rychlost/ready-body";
 
 type Shape = r.Shape3D;
 type Entry = { body: Shape | null; result: BuildResult; used: number; bytes: number };
@@ -37,9 +39,12 @@ const cache = new Map<string, Entry>();
  * Vlastnosti (`ensureBody`).
  */
 const known = new Map<string, ComponentSource>();
+/** hotová přesná tělesa ze souboru (VE28-09) – načtou se místo stavby, až je některá operace potřebuje */
+const readyBodies = new Map<string, ReadyBody>();
 /** `box` = přesná vlastní obálka dílu (hotový tvar ze souboru, VE28-08): obálka sestavy a hrubá fáze kolizí pak díl nestaví */
-export function knowSource(key: string, s: ComponentSource, box?: [Vec3, Vec3]): void {
+export function knowSource(key: string, s: ComponentSource, box?: [Vec3, Vec3], ready?: ReadyBody): void {
   known.set(key, s);
+  if (ready) readyBodies.set(key, ready);
   if (box && !boxCache.has(key)) keepBox(key, box);
 }
 /** zajistí těleso dílu v mezipaměti (postaví ho ze známého zdroje, když chybí) */
@@ -156,6 +161,7 @@ export function dropPart(key: string, s: ComponentSource) {
   const e = cache.get(key);
   if (e) evict(key, e);
   known.delete(key);
+  readyBodies.delete(key);
   dropPartData(s);
 }
 /** zahodí data importů dílu (klient je při dalším požadavku pošle znovu) */
@@ -182,12 +188,41 @@ export async function partEntry(key: string, s: ComponentSource, depth = 0): Pro
   return p;
 }
 
+/** díl z hotového tělesa v souboru; null = není, nebo nesouhlasí (díl se postaví z postupu) */
+async function readyEntry(key: string): Promise<(BuildResult & { body: Shape | null }) | null> {
+  const x = readyBodies.get(key);
+  if (!x) return null;
+  try {
+    const body = await unpackBody(x);
+    const res = shapeResult(body, { exactBox: true });
+    if (res.metrics?.valid !== false && res.metrics?.solids) return { ...res, status: x.status, exact: x.exact, ...(x.bodies ? { bodies: x.bodies } : {}), ...(x.resolved ? { resolved: x.resolved } : {}) };
+    body.delete();
+  } catch (bug0) {
+    noteBug(bug0, "asm-kernel.readyEntry");
+  }
+  readyBodies.delete(key);
+  return null;
+}
+
+/** ke stavbě, která trvala dlouho a skončila bez výhrad, přidá sbalené přesné těleso pro soubor */
+async function addExact(res: BuildResult & { body: Shape | null }): Promise<void> {
+  if (!res.body || res.paramErrors?.length || res.metrics?.refMesh || res.metrics?.valid === false || res.status.some((x) => !x.ok || x.warning)) return;
+  if (Math.max(res.ms, res.status.reduce((ms, x) => ms + (x.ms ?? 0), 0)) < EXACT_MS) return;
+  try {
+    const b = await packBody(res.body);
+    if (b) res.exact = b;
+  } catch (bug0) {
+    noteBug(bug0, "asm-kernel.addExact"); // bez uloženého tělesa se díl příště postaví z postupu
+  }
+}
+
 async function buildEntry(key: string, s: ComponentSource, depth: number): Promise<Entry> {
   // podsestava = složené těleso z jejích komponent (jedna tuhá síť)
   // importované soubory = lehké komponenty (hrubší síť, objem ze sítě) – díly velkých sestav STEP se tak zobrazí rychle
   await breathe();
   heapGuard();
-  const res = s.kind === "asm" ? shapeResult(await assemblyShape(s.doc, depth + 1)) : await buildDoc(sourceDoc(s), { light: s.kind === "file" });
+  const res = (s.kind === "part" && (await readyEntry(key))) || (s.kind === "asm" ? shapeResult(await assemblyShape(s.doc, depth + 1)) : await buildDoc(sourceDoc(s), { light: s.kind === "file" }));
+  if (s.kind === "part" && !res.exact) await addExact(res);
   builds++;
   const { body, ...result } = res;
   const e: Entry = { body, result, used: ++tick, bytes: entryBytes(result) };
@@ -966,7 +1001,10 @@ export function cachedBody(key: string): Shape | null {
 export function clearPartCache(keepKnown = false): void {
   cache.clear();
   building.clear();
-  if (!keepKnown) known.clear();
+  if (!keepKnown) {
+    known.clear();
+    readyBodies.clear();
+  }
   cacheBytes = 0;
   budget = PART_BUDGET;
   heapAtFlush = 0;

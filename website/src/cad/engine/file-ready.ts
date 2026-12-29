@@ -4,6 +4,7 @@
  */
 import type { KernelApi } from "./kernel";
 import type { BuildResult, ComponentSource, Vec3 } from "../types";
+import { readyOf, type ReadyBody } from "../w28rychlost/ready-body";
 import { BIG_FACES } from "../mesh-budget";
 
 type Part = { key: string; source: ComponentSource };
@@ -21,13 +22,14 @@ export async function fileShapes(need: readonly Part[], kernel: Partial<Pick<Ker
   if (need.length < 2 || !kernel.asmKnow) return got; // jediný díl = stavba kvůli přesné operaci
   const { shapeOf, hasShapes } = await import("../w28rychlost/file-shapes");
   if (!hasShapes()) return got;
-  const know: (Part & { box: [Vec3, Vec3] })[] = [];
+  const know: (Part & { box: [Vec3, Vec3]; ready?: ReadyBody })[] = [];
   for (const p of need) {
     if (p.source.kind !== "part") continue;
     const s = await shapeOf(p.key);
     const box = s?.current ? exactBox(s.result) : undefined;
     if (!box) continue;
-    know.push({ key: p.key, source: p.source, box });
+    const ready = readyOf(s!.result);
+    know.push({ key: p.key, source: p.source, box, ...(ready ? { ready } : {}) });
     cache.set(p.key, s!.result);
     got.add(p.key);
   }
