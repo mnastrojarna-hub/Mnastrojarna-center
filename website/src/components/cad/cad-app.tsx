@@ -122,6 +122,7 @@ import { libraryToSpring, springFromTable } from "./springs/create";
 import { openGears } from "./gears/register";
 import { gearWizardBusy } from "./gears/gear-wizard";
 import { MoldPanel, type EjectorOpts, type DraftSetup, type SurfaceSetup } from "./mold-panel";
+import { viewColors } from "@/cad/w28bezvykresu/paint";
 import { TechPanel } from "./tech-panel"; // vlna 26 (N19-19a): technické podmínky
 import { DfmPanel } from "./dfm-panel"; // vlna 26 (AU26-11): kontrola vyrobitelnosti
 import { StrengthPanel } from "./strength-panel"; // vlna 28 (MO28-08): výpočet pevnosti
@@ -277,6 +278,7 @@ const SettingsDialog = lazyPanel("settings-dialog", () => import("./settings-dia
 const AgentConsole = lazyPanel("agent-console", () => import("./agent-console").then((m) => m.AgentConsole));
 const ShareDialog = lazyPanel("share-dialog", () => import("./share-dialog").then((m) => m.ShareDialog));
 const MotionPanel = lazyPanel("motion-panel", () => import("./motion-panel").then((m) => m.MotionPanel));
+const MbdPanel = dynamic(() => import("./w28bezvykresu/mbd-panel").then((m) => m.MbdPanel), { ssr: false }); // BD28-04: okno Bez výkresu
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
 
 const STORE = "mn-cad-doc-v1";
@@ -502,6 +504,7 @@ export function CadApp() {
   const [strengthOpen, setStrengthOpen] = useState(false);
   const [unrollOpen, setUnrollOpen] = useState(false);
   const [techOpen, setTechOpen] = useState(false);
+  const [mbdOpen, setMbdOpen] = useState(false);
   const [draftSetup, setDraftSetup] = useState<DraftSetup>({ on: false, pull: [0, 0, 1], minDeg: 1 });
   const [surface, setSurface] = useState<SurfaceSetup>({ mode: "none", limit: 1 });
   // plochy třídy A: panel analýzy, překryv v 3D okně a gizmo řídicího bodu (surf-overlay.ts)
@@ -3093,6 +3096,7 @@ export function CadApp() {
       else delete fc[i];
     }
     commit({ ...doc, faceColors: fc });
+    if (doc.mbd?.on) flash(tr("Barvy podle tolerancí jsou zapnuté – ruční barva se ukáže až po jejich vypnutí (okno Bez výkresu)."));
   };
 
   // ---------- gizmo (přesun / otočení) ----------
@@ -3249,6 +3253,7 @@ export function CadApp() {
         { id: "fn", label: tr("Označit jako funkční"), icon: "functional", tone: "tool", onClick: () => void runAgentRef.current(`funkční F${it.index + 1}`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) },
         { id: "dt", label: tr("Označit jako základnu"), icon: "datumMark", tone: "tool", onClick: () => { const used = new Set((doc.functional ?? []).filter((m) => m.kind === "datum").map((m) => m.label)); const L = "ABCDEFGHJKLMNPRSTUVWXYZ".split("").find((x) => !used.has(x)) ?? "Z"; void runAgentRef.current(`funkční základna ${L} F${it.index + 1}`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])); } },
         { id: "techCond", label: tr("Technická podmínka plochy"), icon: "techCond", tone: "tool", onClick: () => { setSelection([it]); setTechOpen(true); } },
+        { id: "mbd", label: tr("Tolerance a barva plochy"), icon: "mbd", tone: "tool", onClick: () => { setSelection(faces.map((index) => ({ kind: "face", index }))); setMbdOpen(true); } },
         ...bodyEntry(it),
         meas,
         props,
@@ -4794,6 +4799,7 @@ export function CadApp() {
           { id: "section", label: tr("Řez"), icon: "section", tone: "tool", kbd: "X", active: !!section, disabled: !hasBody, why: WHY_BODY, onClick: toggleSection },
           { id: "compare", label: tr("Porovnat s referencí"), icon: "compare", tone: "tool", active: compareOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setCompareOpen((v) => !v), hint: tr("odchylky od modelu zákazníka (STEP): objemy, chybějící prvky, barevná mapa") },
           { id: "techCond", label: tr("Technické podmínky"), icon: "techCond", tone: "tool", active: techOpen, onClick: () => setTechOpen((v) => !v), hint: tr("povrch ploch, vyvážení, zkoušky, měření, protokoly – s tabulkou na výkresu") },
+          { id: "mbd", label: tr("Bez výkresu"), icon: "mbd", tone: "tool", active: mbdOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setMbdOpen((v) => !v), hint: tr("tolerance, drsnost a závity přímo na plochách modelu; barvy podle významu, legenda, STEP") },
           { id: "dfm", label: tr("Vyrobitelnost"), icon: "dfm", tone: "tool", active: dfmOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setDfmOpen((v) => !v), hint: tr("co na dílu půjde těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, ohyby, tolerance") },
           { id: "strength", label: tr("Pevnost"), icon: "strength", tone: "tool", active: strengthOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setStrengthOpen((v) => !v), hint: tr("napětí, průhyb, bezpečnost, únava a vlastní kmity dílu; model se obarví podle napětí") },
         ],
@@ -4970,7 +4976,7 @@ export function CadApp() {
     };
   };
 
-  const bodyView = useBodyView(doc, active, result, weldFaceColors(doc, result?.bodies, doc.faceColors));
+  const bodyView = useBodyView(doc, active, result, weldFaceColors(doc, result?.bodies, viewColors(doc)));
   const curTab: Tab = isAsm ? (tab === "create" || tab === "body" || tab === "sketch" || tab === "surface" || tab === "sheet" || tab === "weld" ? "asm" : tab) : sketch ? (tab === "create" || tab === "body" || tab === "asm" ? "sketch" : tab) : tab === "sketch" || tab === "asm" ? "create" : tab;
 
   // ---------- výzva v řádku příkazů ----------
@@ -5516,7 +5522,7 @@ export function CadApp() {
                 hidden={!!sketch}
                 failure={glError}
                 core={core}
-                scene={{ mesh: cmpShown?.mesh ?? result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, doc.faceColors), vertexColors: isAsm ? null : (cmpShown?.colors ?? vertexColors), overlay: isAsm ? motionOverlay(motionShow.trace, motorHl) : null, display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
+                scene={{ mesh: cmpShown?.mesh ?? result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, viewColors(doc)), vertexColors: isAsm ? null : (cmpShown?.colors ?? vertexColors), overlay: isAsm ? motionOverlay(motionShow.trace, motorHl) : null, display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
                 onRetry={() => {
                   setGlError(null);
                   setGlKey((k) => k + 1);
@@ -5685,6 +5691,7 @@ export function CadApp() {
               />
             )}
             {surfSt.panel && !isAsm && <SurfAnalysisPanel doc={doc} selEdges={selEdges} surfaceMode={surface.mode} onSurface={(mode) => setSurface((x) => ({ ...x, mode }))} curv={{ info: analysis.info, range: analysis.range, soft: !!glError }} />}
+            {mbdOpen && !isAsm && <MbdPanel key={`mbd-${docKeyNow}`} doc={doc} sel={selFaces} run={(t) => runAgentRef.current(t)} onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))} onClose={() => setMbdOpen(false)} />}
             {techOpen && (
               <FloatPanel winId="techCond" title={tr("Technické podmínky")} icon="techCond" onClose={() => setTechOpen(false)} width={typeof window === "undefined" ? 320 : Math.min(320, window.innerWidth - 16)}>
                 <div className="max-h-[46vh] overflow-y-auto sm:max-h-[70vh]">
@@ -5964,7 +5971,7 @@ export function CadApp() {
         </footer>
 
         {ctx && <ContextMenu x={ctx.x} y={ctx.y} entries={ctx.entries} close={() => setCtx(null)} />}
-        {hud && !active && !sketch && !ctx && !measure && !refPick && !unrollOpen && (
+        {hud && !active && !sketch && !ctx && !measure && !refPick && !unrollOpen && !mbdOpen && (
           <HudBar
             x={hud.x}
             y={hud.y}

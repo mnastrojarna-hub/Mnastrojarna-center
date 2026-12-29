@@ -24,6 +24,7 @@ import { partFaces } from "../../asm-agent";
 import { sourceKey } from "../../assembly";
 import { facePrint, matchFace, type FaceCand, type RefPrint } from "../../mate-remap";
 import { quiet } from "../../w28hlaseni/quiet";
+import type { MbdCmd } from "../../w28bezvykresu/parse";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const fmt = (n: number) => (Math.round(n * 100) / 100).toString().replace(".", ",");
@@ -42,7 +43,7 @@ function geomText(m: FunctionalMark): string {
 
 /** výpis funkčních prvků a základen dokumentu */
 export function functionalListText(d: CadDoc): string {
-  const ms = (d.functional ?? []).filter((m) => m.kind !== "condition");
+  const ms = (d.functional ?? []).filter((m) => m.kind !== "condition" && m.kind !== "spec"); // údaje bez rozměru vypíše `tolerance plocha`
   if (!ms.length) return tr("funkční prvky ani základny nejsou vyznačené – funkční F7 [H7] · funkční \"Díra 1\" · základna A F3 (kontrola kót pak ověří velikost, polohu a toleranci)");
   return [
     tr("Funkční prvky a základny ({0}):", ms.length),
@@ -152,17 +153,28 @@ export async function refindMarks(ctx: OpCtx, d: CadDoc): Promise<{ doc: CadDoc;
   }
   let refound = 0;
   let lost = 0;
+  let follow: ((m: FunctionalMark) => Promise<number | null>) | null = null;
   const next: FunctionalMark[] = [];
   for (const m of ms) {
     if (!stale.includes(m)) {
       next.push(m);
       continue;
     }
-    const what = m.kind === "condition" ? tr("podmínka „{0}“", m.text ?? "") : m.kind === "datum" ? tr("základna {0}", m.label ?? "?") : tr("funkční F{0}", m.face!.index + 1);
+    const what = m.kind === "condition" ? tr("podmínka „{0}“", m.text ?? "") : m.kind === "datum" ? tr("základna {0}", m.label ?? "?") : m.kind === "spec" ? tr("údaj plochy F{0}", m.face!.index + 1) : tr("funkční F{0}", m.face!.index + 1);
     // otisk z doby označení; starší značka bez otisku: jen nosná plocha ze snímku geometrie (bez velikosti a obálky – překryv
     // pak nejde ověřit a jediný kandidát na téže rovině se NEbere; přesná shoda středu ano)
     const print: RefPrint | null = m.print ?? (m.geom?.t === "plane" ? { kind: "plane", origin: m.geom.c, normal: m.geom.n } : m.geom?.t === "cyl" ? { kind: "cylinder", origin: m.geom.c, normal: m.geom.axis, radius: m.geom.r } : null);
-    const hit = print && faces ? matchFace(print, faces, m.face!.index) : null;
+    let hit = print && faces ? matchFace(print, faces, m.face!.index) : null;
+    let moved = false;
+    if (m.own && faces && (!hit || hit.state === "lost")) {
+      // BD28-01: plocha se posunula – najde ji prvek, který ji vytvořil (w28bezvykresu/follow.ts), nebo zůstane nedohledaná
+      follow ??= await (await import("../../w28bezvykresu/geo")).follower(ctx, d);
+      const i = await follow(m).catch((bug0) => quiet(bug0, "functional.follow", null));
+      if (i !== null) {
+        hit = { state: "renumbered", face: i, how: "surface" };
+        moved = true;
+      }
+    }
     if (!hit || hit.state === "lost") {
       lost++;
       next.push(m);
@@ -183,7 +195,7 @@ export async function refindMarks(ctx: OpCtx, d: CadDoc): Promise<{ doc: CadDoc;
     const row = faces!.find((f) => f.face === hit.face);
     next.push({ ...m, face: { index: hit.face }, geom, rev, ...(row ? { print: facePrint(row.info, row.area, row.box) } : {}) });
     refound++;
-    coded(ctx, "functional.refound", { args: [what, `F${m.face!.index + 1}`, `F${hit.face + 1}`, hit.how === "exact" ? tr("táž plocha") : tr("táž rovina / osa, jiná velikost")] });
+    coded(ctx, "functional.refound", { args: [what, `F${m.face!.index + 1}`, `F${hit.face + 1}`, moved ? tr("táž plocha prvku {0}, posunutá změnou modelu", d.features.find((f) => f.id === m.own!.feature)?.name ?? "") : hit.how === "exact" ? tr("táž plocha") : tr("táž rovina / osa, jiná velikost")] });
   }
   return refound ? { doc: { ...d, functional: collapseAlso(next) }, refound, lost } : { doc: d, refound, lost };
 }
@@ -207,6 +219,9 @@ function holeOfCylinder(d: CadDoc, g: Extract<NonNullable<FunctionalMark["geom"]
   });
 }
 
+/** měření ploch pro příkazy údajů u ploch (w28bezvykresu/op.ts) */
+export const mbdGeo = (ctx: OpCtx) => ({ faceGeom: (d: CadDoc, i: number) => faceGeom(ctx, d, i), printOf: (d: CadDoc, i: number) => printOf(ctx, d, i), refind: (d: CadDoc) => refindMarks(ctx, d) });
+
 export const functionalOp: OpHandler<"functional"> = async (op, ctx) => {
   const r = runOf(ctx);
   if (op.cmd.kind === "refind") {
@@ -219,10 +234,11 @@ export const functionalOp: OpHandler<"functional"> = async (op, ctx) => {
     say(ctx, res.refound || res.lost ? tr("→ dohledáno {0}, nedohledáno {1} (nedohledané se nekontrolují – označte je znovu)", res.refound, res.lost) : tr("→ nic k dohledání – žádná označená plocha není ze starší revize modelu"));
     return;
   }
+  if (op.cmd.kind === "mbd") return (await import("../../w28bezvykresu/op")).mbdOp(op.cmd, ctx, mbdGeo(ctx));
   const d = r.doc;
   if (op.cmd.kind === "cond" || op.cmd.kind === "condClear" || op.cmd.kind === "condList") return techOp(op.cmd, ctx, { faceGeom: (i) => faceGeom(ctx, d, i), printOf: (i) => printOf(ctx, d, i) });
   if (d.kind === "assembly" || d.kind === "draft") throw new Error(tr("funkční prvky a základny se značí v dílu – otevřete díl (záložka dílu)"));
-  const cmd: FunctionalCmd = op.cmd;
+  const cmd: Exclude<FunctionalCmd, MbdCmd> = op.cmd;
   const ms = [...(d.functional ?? [])];
   const commit = (next: FunctionalMark[], text: string) => {
     r.doc = { ...d, ...(next.length ? { functional: next } : { functional: undefined }) };

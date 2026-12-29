@@ -82,6 +82,8 @@ export type DrawingCmd =
   /** údaje u razítka: poznámka, nepředepsané tolerance, hrany, drsnost */
   /** `výkres drsnost potvrdit` – navržené značky drsnosti (V26-05) platí, otazník zmizí */
   | { k: "confirm" }
+  /** BD28-15: tolerance a značky z modelu na list (nové, změněné, zrušené) */
+  | { k: "mbd"; all?: true }
   /** `výkres hodnocení` – strojařskost listu 0–100 změřená ze zpětně čteného PDF (V26-09) */
   | { k: "score" }
   | { k: "meta"; field: "note" | "tolerance" | "edges" | "roughness"; value: string }
@@ -526,6 +528,7 @@ export function parseDrawing(tokens: string[], raw?: string): DrawingCmd | null 
   if (auto) return auto;
   if (tokens.length === 2 && ATTACH_W.includes(fold(tokens[0])) && ["dily", "vykresy", "parts", "teile"].includes(fold(tokens[1]))) return { k: "attach" };
   if (tokens.length === 1 && SCORE_W.includes(fold(tokens[0]))) return { k: "score" };
+  if ((tokens.length === 2 || tokens.length === 3) && MBD_UPD.has(fold(tokens[0])) && MBD_TOL.has(fold(tokens[1])) && (tokens.length === 2 || ALL_W.has(fold(tokens[2])))) return { k: "mbd", ...(tokens.length === 3 ? { all: true as const } : {}) };
   const dck = parseDimCheck(tokens);
   if (dck) return dck;
   const rt = rawTokens(raw ?? tokens.map((t) => (/\s/.test(t) ? `"${t}"` : t)).join(" "));
@@ -693,6 +696,9 @@ const CHECK_W = W("kontrola", "kontrolovat", "zkontrolovat", "check", "pruefen",
 const DIMS_W = W("kot", "koty", "kotu", "dims", "dimensions", "masse", "mase", "bemassung", "bemassungen");
 const FILL_W = W("doplnit", "dopln", "doplnte", "complete", "fill", "erganzen", "ergaenzen", "vervollstandigen");
 const MISSING_W = W("chybejici", "missing", "fehlende");
+/** `výkres aktualizovat tolerance [vše]` · EN drawing update tolerances · DE zeichnung aktualisieren toleranzen */
+const MBD_UPD = W("aktualizovat", "aktualizuj", "update", "aktualisieren");
+const MBD_TOL = W("tolerance", "tolerances", "toleranzen");
 const COMPL_W = W("uplnosti", "uplnost", "completeness", "vollstandigkeit", "vollstaendigkeit");
 const DOKOT_W = W("dokotovat", "dokotuj", "dokotovani", "autodimension", "autodim", "vollbemassen", "vollbemasen");
 const FULLY_W = W("fully", "completely", "vollstandig", "vollstaendig", "uplne", "zcela");

@@ -153,6 +153,10 @@ async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: 
 
 async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "export" }>): Promise<void> {
   if (cmd.format === "mcad") return saveProject(ctx, e, cmd, tr("export MCAD"));
+  if (cmd.format === "step" && runOf(ctx).doc.mbd?.on) {
+    const { settleColors } = await import("../../w28bezvykresu/op");
+    await settleColors(ctx, (await import("./functional")).mbdGeo(ctx));
+  }
   const d = runOf(ctx).doc;
   const fmt = cmd.format;
   const FMT = fmt.toUpperCase();

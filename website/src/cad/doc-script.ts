@@ -62,6 +62,7 @@ import { unusedEnd } from "./motor-model";
 import { exprRefs, resolveVariables, VAR_NAME } from "./params";
 import { pickFieldsOf } from "./pick-fields";
 import type { Direction, Ref } from "./refs";
+import { colorScript, mbdScript } from "./w28bezvykresu/script";
 import type { CadDoc, DrawingDoc, Feature, Mate, MateRef, SketchConstraint, SketchDim, SketchEntity, SketchRef, Vec3 } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
 
@@ -1985,7 +1986,9 @@ function emitPart(c: Ctx, doc: CadDoc, name: string) {
 
 /** funkční prvky a základny (vlna 22, bod 18): `funkční F7 H7` · `funkční "Díra 1" H7` · `funkční základna A F3` – plocha se při čtení změří znovu */
 function emitFunctional(c: Ctx, doc: CadDoc) {
+  for (const l of mbdScript(doc, ["cs", "en", "de"][c.li] as "cs" | "en" | "de")) c.line(l); // BD28: drsnost, geometrické tolerance
   for (const m of doc.functional ?? []) {
+    if (m.kind === "spec") continue;
     const tol = m.tol ? ` ${m.tol}` : "";
     if (m.kind === "condition") {
       // technická podmínka (vlna 26, N19-19a): `podmínka F3 "…" operace "…" místo "…" kontrola "…"`
@@ -2026,6 +2029,7 @@ function emitFunctional(c: Ctx, doc: CadDoc) {
     else if (q && !/[\r\n]/.test(tol)) c.line(`${c.w("functionalMark")} ${q}${tol}`);
     else c.note(tr("funkční prvek {0} dílu „{1}“ nejde zapsat na řádek skriptu", m.id, doc.name));
   }
+  for (const l of colorScript(doc, ["cs", "en", "de"][c.li] as "cs" | "en" | "de")) c.line(l);
 }
 
 /* ───────────────────────── sestava ───────────────────────── */

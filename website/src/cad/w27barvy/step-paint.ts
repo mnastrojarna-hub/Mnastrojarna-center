@@ -34,17 +34,17 @@ const bytesOf = (s: string): Uint8Array => {
 /** přečísluje odkazy mimo řetězce */
 const remap = (text: string, map: ReadonlyMap<number, number>): string => text.replace(/'(?:[^']|'')*'|#(\d+)/g, (m, id?: string) => (id === undefined ? m : `#${map.get(+id) ?? id}`));
 
-export function paintStep(bytes: Uint8Array, runs: readonly PaintRun[]): Painted {
+export function paintStep(bytes: Uint8Array, runs: readonly PaintRun[], names?: ReadonlyMap<string, string>): Painted {
   if (!runs.some(hasPaint)) return { bytes, styled: 0 };
   const ix = indexStep(bytes);
   try {
-    return paint(ix, bytes, runs);
+    return paint(ix, bytes, runs, names);
   } finally {
     closeIndex(ix);
   }
 }
 
-function paint(ix: StepIndex, bytes: Uint8Array, runs: readonly PaintRun[]): Painted {
+function paint(ix: StepIndex, bytes: Uint8Array, runs: readonly PaintRun[], /** význam barvy do názvu COLOUR_RGB (už zapsaný podle ISO 10303-21) */ names?: ReadonlyMap<string, string>): Painted {
   const tree = stepTree(ix);
   const itemsOf = new Map<number, StepItem[]>();
   const refOf = (v: unknown) => (isRef(v as never) ? (v as { ref: number }).ref : -1);
@@ -95,7 +95,7 @@ function paint(ix: StepIndex, bytes: Uint8Array, runs: readonly PaintRun[]): Pai
       const v = String(+(parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(9));
       return v.includes(".") ? v : `${v}.`;
     });
-    const col = add(`COLOUR_RGB('',${rgb.join(",")})`);
+    const col = add(`COLOUR_RGB('${names?.get(hex) ?? ""}',${rgb.join(",")})`);
     const area = add(`FILL_AREA_STYLE('',(#${add(`FILL_AREA_STYLE_COLOUR('',#${col})`)}))`);
     const side = add(`SURFACE_SIDE_STYLE('',(#${add(`SURFACE_STYLE_FILL_AREA(#${area})`)}))`);
     const s = add(`PRESENTATION_STYLE_ASSIGNMENT((#${add(`SURFACE_STYLE_USAGE(.BOTH.,#${side})`)}))`);

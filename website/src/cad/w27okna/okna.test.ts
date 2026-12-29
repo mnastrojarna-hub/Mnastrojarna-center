@@ -181,7 +181,7 @@ describe("označení oken", () => {
 describe("výstrahy ve sbaleném okně", () => {
   it("hlášení chyby a varování v oknech nesou značku, podle které zůstanou vidět", () => {
     const root = join(process.cwd(), "src/components/cad");
-    const files = ["asm-panel", "asm-supply", "asm-spring-props", "clash-panel", "motion-panel", "compare-dialog", "dfm-panel", "mold-panel", "tech-panel", "asm-weld-dialog", "mass-fields", "springs/spring-between", "ext/surface-a-ui", "w27rozvin/face-panel"];
+    const files = ["asm-panel", "asm-supply", "asm-spring-props", "clash-panel", "motion-panel", "compare-dialog", "dfm-panel", "mold-panel", "tech-panel", "w28bezvykresu/mbd-panel", "asm-weld-dialog", "mass-fields", "springs/spring-between", "ext/surface-a-ui", "w27rozvin/face-panel"];
     const bad: string[] = [];
     for (const f of files) {
       const src = readFileSync(join(root, `${f}.tsx`), "utf8");

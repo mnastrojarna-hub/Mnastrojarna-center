@@ -20,6 +20,7 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0
 function reason(m: FunctionalMark): string | null {
   if (m.kind === "datum") return tr("základna {0}", m.label ?? "?");
   if (m.kind === "functional") return tr("funkční plocha");
+  if (m.kind === "spec") return m.seat && !m.ra ? tr("dosedací plocha") : null;
   if (m.kind !== "note" && m.kind !== "condition") return null;
   const t = `${m.text ?? ""} ${m.place ?? ""}`;
   return HAS_RA.test(t) ? null : SEAL.test(t) ? tr("těsnicí plocha") : SEAT.test(t) ? tr("dosedací plocha") : null;
@@ -31,7 +32,7 @@ export function planeNeeds(doc: Pick<CadDoc, "functional" | "kind">, general?: s
   const all = Number(/R[az]?\s*(\d+(?:[.,]\d+)?)/i.exec(general ?? "")?.[1]?.replace(",", ".") ?? Infinity);
   const list = doc.functional ?? [];
   // plocha, u které drsnost už někdo předepsal slovy, návrh nedostane
-  const given = new Set(list.filter((m) => HAS_RA.test(m.text ?? "")).flatMap((m) => facesOf(m).map((f) => f.face!.index)));
+  const given = new Set(list.filter((m) => m.ra || HAS_RA.test(m.text ?? "")).flatMap((m) => facesOf(m).map((f) => f.face!.index)));
   const out = new Map<number, PlaneNeed>();
   for (const m of list) {
     const why = reason(m);

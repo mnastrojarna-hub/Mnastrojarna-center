@@ -102,3 +102,4 @@ cad-w28-projekt
 cad-w28-sdilet
 cad-w28-tarify ONLY=pc
 cad-w28-tarify ONLY=tel
+cad-w28-bezvykresu
