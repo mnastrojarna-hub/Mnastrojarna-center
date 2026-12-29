@@ -8,6 +8,7 @@ import { tr } from "../i18n";
 import { uid, type Feature } from "../types";
 import { allChoices, allParams, clean, defaults, shapeLabel, SHAPES, type ShapeId } from "./spec";
 import { SHAPE_EXT } from "./source";
+import { parseTubeCmd } from "../w28trubky/text";
 import type { PatternFormat } from "./draft";
 
 export type DevelopCmd =
@@ -15,6 +16,7 @@ export type DevelopCmd =
   | { op: "shapes"; shape?: ShapeId }
   | { op: "export"; format: PatternFormat; paper: string; name?: string }
   | { op: "drawing"; name?: string }
+  | { op: "tube"; what: "status" | "check" | "csv" | "pattern"; name?: string; format?: PatternFormat; which?: "all" | "a" | "b" | "ends"; drawing?: boolean; paper: string }
   | { op: "face"; faces: number[]; t?: number; k?: number; format?: PatternFormat; paper: string; drawing?: boolean };
 export type DevelopOp = { k: "feature"; feature: Feature; line: number } | { k: "develop"; cmd: DevelopCmd; line: number };
 
@@ -90,6 +92,9 @@ const tokens = (line: string): Tok[] => [...line.trim().matchAll(/([^\s="„]+)=
 
 /** null = jiný příkaz; chyba zápisu = výjimka s nápovědou */
 export function parseDevelopLine(line: string, no: number, name: (label: string) => string): DevelopOp | null {
+  // TR28: trubka stav / kontrola / csv / rozvin (w28trubky)
+  const tube = parseTubeCmd(line);
+  if (tube) return { k: "develop", cmd: tube, line: no };
   const tk = tokens(line);
   if (!tk.length || tk[0].q || !HEAD.has(fold(tk[0].t).replace(/:$/, ""))) return null;
   const w = (i: number) => (tk[i] && !tk[i].q ? fold(tk[i].t) : "");
@@ -228,5 +233,11 @@ export const DEVELOP_COMMANDS: { cmd: string; en: string; de: string; desc: stri
     en: "develop face F3 [F5 …] [export dxf|svg|pdf] [drawing]",
     de: "abwickeln fläche F3 [F5 …] [export dxf|svg|pdf] [zeichnung]",
     desc: tr("rozvin plochy hotového modelu (i načteného STEP) včetně otvorů: rovina, válec a kužel přesně, ostatní plochy přibližně s vypsaným natažením a stlačením v %; t a k posunou rozvin z plochy na neutrální osu plechu"),
+  },
+  {
+    cmd: 'trubka stav ["Trubka 1"] · trubka kontrola · trubka csv · trubka rozvin dxf|svg|pdf|výkres [začátek|konec|celá] [A3]',
+    en: 'tube status ["Tube 1"] · tube check · tube csv · tube develop dxf|svg|pdf|drawing [start|end|whole]',
+    de: 'rohr status ["Rohr 1"] · rohr prüfen · rohr csv · rohr abwicklung dxf|svg|pdf|zeichnung [anfang|ende|ganz]',
+    desc: tr("ohýbaná trubka pro dílnu: tabulka ohybů (posuv, natočení, úhel, nastavit), body, délka polotovaru, polohy děr po ohnutí; kontrola = jde to ohnout, s radou a zdrojem; csv pro ohýbačku; rozvin = šablona sedlového nebo šikmého konce na papír 1:1 (pdf) a celý plášť pro laser (dxf)"),
   },
 ];

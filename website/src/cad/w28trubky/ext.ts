@@ -1,29 +1,26 @@
-/** TR28-01: prvek Ohýbaná trubka – rovné kusy jsou přesné válce, ohyby přesné anuloidy (žádná aproximace křivkami). */
-import * as r from "replicad";
+/** TR28 – prvek Ohýbaná trubka: zadání čte spec.ts, těleso staví solid.ts (přesné válce, hranoly a prstence, žádná aproximace). */
 import { fmt } from "../agent-asm";
 import { applyMode } from "../build";
-import { registerExt, setExtTool, type Shape } from "../ext/registry";
+import { registerExt, setExtTool } from "../ext/registry";
 import { noteFeatureInfo } from "../feature-notes";
 import { tr } from "../i18n";
-import type { BoolMode, Vec3 } from "../types";
-import { parsePath, pathHint, tubePath, type TubePath } from "./path";
+import type { BoolMode } from "../types";
+import { benderOf } from "./bender";
+import { pathHint } from "./path";
+import { BENT, END_NUMS, ENDS, endKey, endLabel, holesHint, SECTIONS, sectionLabel, tubeSpec } from "./spec";
+import type { ExtParam } from "../ext/registry";
 
-export const BENT = "tube.bent";
-const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-
-/** plné těleso podél dráhy (kruh o poloměru `rad`) */
-function rod(path: TubePath, rad: number): Shape {
-  let out: Shape | null = null;
-  for (const s of path.segs) {
-    const start = s.kind === "line" ? s.from : s.at;
-    const face = r.makeFace(r.assembleWire([r.makeCircle(rad, start, s.dir)]));
-    const part = (s.kind === "line"
-      ? r.basicFaceExtrusion(face, new r.Vector([s.dir[0] * s.len, s.dir[1] * s.len, s.dir[2] * s.len] as Vec3))
-      : r.revolution(face, s.center, s.axis, (s.angle * 180) / Math.PI)) as unknown as Shape;
-    out = out ? ((out as r.Solid).fuse(part as r.Solid) as Shape) : part;
-  }
-  return out!;
-}
+export { BENT };
+const NUM = {
+  Ang: () => tr("úhel řezu od kolmice"), Rot: () => tr("natočení kolem osy"), D: () => tr("průměr (hlavní trubka, rozšíření, lem)"), Ax: () => tr("úhel mezi osami"), Off: () => tr("posun mimo osu"), Gap: () => tr("mezera pro svar"), Len: () => tr("délka tvarování"), Tr: () => tr("délka náběhu"), T: () => tr("tloušťka / výška"),
+};
+const end = (s: "a" | "b"): ExtParam[] => {
+  const side = s === "a" ? tr("Začátek") : tr("Konec");
+  return [
+    { key: `${s}End`, label: side, kind: "enum", options: ENDS.map((e) => ({ v: e, l: endLabel(e) })) },
+    ...END_NUMS.map((k): ExtParam => ({ key: endKey(s, k), label: `${side} – ${NUM[k]()}`, kind: "number" })),
+  ];
+};
 
 registerExt({
   ext: BENT,
@@ -34,23 +31,43 @@ registerExt({
   group: "Primitiva",
   toolBody: true,
   hint: tr("trubka nebo plná tyč s ohyby podle bodů ve 3D a poloměru ohybu – výfuk, potrubí, zábradlí, rám"),
-  make: (doc) => ({ outer: 30, inner: 26, radius: 60, path: "0 0 0; 0 0 200; 200 0 200", mode: doc.features.some((f) => f.type !== "sketch") ? "add" : "new" }),
+  make: (doc) => ({ shape: "round", outer: 30, inner: 26, radius: 90, path: "0 0 0; 0 0 200; 200 0 200", mode: doc.features.some((f) => f.type !== "sketch") ? "add" : "new" }),
   params: [
+    { key: "shape", label: tr("Průřez"), kind: "enum", options: SECTIONS.map((s) => ({ v: s, l: sectionLabel(s) })) },
     { key: "outer", label: tr("Vnější průměr"), kind: "number", min: 0.01 },
     { key: "inner", label: tr("Vnitřní průměr"), kind: "number", min: 0, hint: tr("0 = plná tyč") },
+    { key: "w", label: tr("Šířka průřezu"), kind: "number", min: 0.01, hint: tr("podél osy prvního ohybu") },
+    { key: "h", label: tr("Výška průřezu"), kind: "number", min: 0.01, hint: tr("v rovině prvního ohybu") },
+    { key: "t", label: tr("Stěna"), kind: "number", min: 0, hint: tr("0 = plná tyč") },
+    { key: "rc", label: tr("Poloměr rohu"), kind: "number", min: 0 },
+    { key: "sectionId", label: tr("Průřez ze skici"), kind: "sketch", optional: true },
+    { key: "roll", label: tr("Natočení průřezu"), kind: "number", unit: "°" },
     { key: "radius", label: tr("Poloměr ohybu"), kind: "number", min: 0.01, hint: tr("na ose trubky; platí pro ohyby bez vlastního poloměru") },
     { key: "path", label: tr("Body dráhy"), kind: "text", hint: pathHint() },
+    { key: "pathId", label: tr("Dráha ze skici"), kind: "sketch", optional: true },
+    ...end("a"),
+    ...end("b"),
+    { key: "holes", label: tr("Díry"), kind: "text", hint: holesHint() },
+    { key: "clamp", label: tr("Délka čelisti"), kind: "number", min: 0, hint: tr("0 = počítá se se dvěma průměry") },
+    { key: "allowA", label: tr("Přídavek na začátku"), kind: "number", min: 0, hint: tr("na upnutí, po ohnutí se odřízne") },
+    { key: "allowB", label: tr("Přídavek na konci"), kind: "number", min: 0, hint: tr("na upnutí, po ohnutí se odřízne") },
+    { key: "stretch", label: tr("Prodloužení oblouků"), kind: "number", unit: "%", min: 0, max: 20, hint: tr("ze zkoušky; 0 = délka osy se nemění") },
+    { key: "sbTest", label: tr("Zkouška odpružení"), kind: "text", hint: tr("nastavený a naměřený úhel: 90 87; 45 43") },
+    { key: "minRD", label: tr("Nejmenší poloměr / průměr"), kind: "number", min: 0.5 },
+    { key: "tMin", label: tr("Nejmenší stěna po ohnutí"), kind: "number", min: 0, hint: tr("0 = nehlídat") },
+    { key: "ovMax", label: tr("Dovolená ovalita"), kind: "number", unit: "%", min: 0 },
+    { key: "ovTest", label: tr("Naměřená ovalita"), kind: "number", unit: "%", min: 0, hint: tr("(největší − nejmenší průměr) / průměr") },
+    { key: "stock", label: tr("Délka tyče"), kind: "number", min: 0, hint: tr("0 = nehlídat") },
+    { key: "floor", label: tr("Osa ohýbačky nad podlahou"), kind: "number", min: 0, hint: tr("0 = nehlídat") },
+    { key: "bed", label: tr("Poloviční šířka stroje za hlavou"), kind: "number", min: 0, hint: tr("0 = nehlídat") },
     { key: "mode", label: tr("Operace"), kind: "mode" },
   ],
-  build: (d, ctx) => {
-    const outer = num(d.outer);
-    const inner = num(d.inner);
-    if (!(outer > 0)) throw new Error(tr("Vnější průměr trubky musí být větší než 0."));
-    if (inner < 0 || inner >= outer) throw new Error(tr("Vnitřní průměr {0} musí být menší než vnější {1} (0 = plná tyč).", fmt(inner), fmt(outer)));
-    const path = tubePath(parsePath(String(d.path ?? "")), num(d.radius), outer);
-    const full = rod(path, outer / 2);
-    const tool = inner > 0 ? ((full as r.Solid).cut(rod(path, inner / 2) as r.Solid) as Shape) : full;
-    noteFeatureInfo(tr("rozvinutá délka {0} mm, ohybů {1}", fmt(path.length), path.bends), { length: path.length, bends: path.bends });
+  build: async (d, ctx) => {
+    const spec = tubeSpec(d, (id) => ctx.sketches.get(id) ?? [...ctx.sketches.values()].find((s) => s.name === id));
+    const { tubeSolid } = await import("./solid");
+    const tool = tubeSolid(spec);
+    const b = benderOf(spec, ctx.doc);
+    noteFeatureInfo(tr("rozvinutá délka {0} mm, ohybů {1}", fmt(b.part - b.grow), b.lra.rows.length), { length: b.part - b.grow, blank: b.blank, bends: b.lra.rows.length });
     const mode = (["new", "add", "cut", "intersect"].includes(String(d.mode)) ? d.mode : "add") as BoolMode;
     setExtTool(ctx, tool, mode === "new" ? "add" : mode);
     return applyMode(ctx.body, tool, mode);
