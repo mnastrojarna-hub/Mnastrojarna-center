@@ -22,7 +22,7 @@ import { curveFaces } from "./w27vykres/curve-faces";
 import { textFaces } from "./w28motor/text-faces";
 import { setCurve } from "./w27vykres/curve-seams";
 import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
-import { makeDrawing, type DrawingMeta } from "./drawing";
+import { makeDrawing, warmViews, type DrawingMeta } from "./drawing";
 import { makeSmartDrawing, type SmartDims } from "./drawing-dims";
 import { withSlantDims } from "./w27vykres/slant-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
@@ -674,6 +674,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           const arcs = sub.flatMap((g) => g.cyls.map((c) => ({ p: c.p, dir: c.dir, r: c.r })));
           if (arcs.length && !meta.weldArcs) meta = { ...meta, weldArcs: arcs };
         }
+        await warmViews(body, m.opts);
         const out0 = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
         extra[RIBLESS]?.delete?.();
         // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)

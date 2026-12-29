@@ -13,7 +13,12 @@ let base = 0;
 export async function breatheAt(heap: number): Promise<void> {
   if (heap < base) base = heap; // nová instance jádra
   if (heap - base < BREATHE_STEP) return;
+  await breatheNow();
+  base = heap;
+}
+
+/** Oddech hned (průměty dílů: haldu jádra skoro nezvětší, ale nechají desetitisíce drobných objektů). */
+export async function breatheNow(): Promise<void> {
   gcFunction()?.();
   for (let i = 0; i < 2; i++) await new Promise<void>((ok) => setTimeout(ok, 0));
-  base = heap;
 }

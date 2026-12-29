@@ -8,7 +8,7 @@
 import type { Vec2 } from "../types";
 
 /** trojúhelníky jednoho výskytu v souřadnicích pohledu (u, v, z po vrcholech); `tol` = odchylka sítě od plochy */
-export type Occluder = { p: Float64Array; t: Uint32Array; tol: number; lo: [number, number, number]; hi: [number, number, number] };
+export type Occluder = { /** body, nebo výpočet do pole platného do dalšího volání */ p: Float64Array | (() => Float64Array); t: Uint32Array; tol: number; lo: [number, number, number]; hi: [number, number, number] };
 
 export type Scene = { /** viditelné úseky lomené čáry výskytu `own` jako dvojice parametrů (pořadí úsečky + poměr); null = celá */ visible: (own: number, pts: readonly Vec2[]) => [number, number][] | null };
 
@@ -37,17 +37,18 @@ export function makeScene(list: readonly Occluder[]): Scene {
   const first = new Int32Array(list.length + 1);
   list.forEach((o, i) => {
     first[i] = m;
+    const P = typeof o.p === "function" ? o.p() : o.p;
     for (let k = 0; k < o.t.length; k += 3) {
       const [a, b, c] = [3 * o.t[k], 3 * o.t[k + 1], 3 * o.t[k + 2]];
-      const area = (o.p[b] - o.p[a]) * (o.p[c + 1] - o.p[a + 1]) - (o.p[b + 1] - o.p[a + 1]) * (o.p[c] - o.p[a]);
+      const area = (P[b] - P[a]) * (P[c + 1] - P[a + 1]) - (P[b + 1] - P[a + 1]) * (P[c] - P[a]);
       if (Math.abs(area) < 1e-9) continue;
       const q = 9 * m;
       // jednotná orientace – vnitřek je vždy na téže straně hran
       const [s, e] = area > 0 ? [b, c] : [c, b];
       for (let j = 0; j < 3; j++) {
-        T[q + j] = o.p[a + j];
-        T[q + 3 + j] = o.p[s + j];
-        T[q + 6 + j] = o.p[e + j];
+        T[q + j] = P[a + j];
+        T[q + 3 + j] = P[s + j];
+        T[q + 6 + j] = P[e + j];
       }
       own[m++] = i;
     }

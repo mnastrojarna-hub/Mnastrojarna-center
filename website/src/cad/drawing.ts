@@ -49,11 +49,12 @@ import { kernelMissesOutline, meshHide, wantsMeshHide } from "./w28motor/mesh-hi
 import { explodeShape, type ExplodedShape } from "./w27vykres/explode-shape";
 import { uniqueLines } from "./w27vykres/explode";
 import { balancedShift } from "./w27vykres/balance";
-import { shapeBox, occsOf, perTurn, type Occ } from "./w27velky/parts";
+import { shapeBox, occsOf, perTurn, toLocal, type Occ } from "./w27velky/parts";
 import { edgePoints, edgeSteps } from "./w28motor/edge-points";
 import { drawStep } from "./w27velky/progress";
 import { short, taped, tapeReplay } from "./w27ukazky/tape";
 import { bigView, type Geo, type PartView } from "./w27velky/view";
+import { breatheNow } from "./kernel-breathe";
 import { uncutOf, type Uncut } from "./w26vykres/uncut";
 import { axisSeen, threadGeos, withThreads, faceMarks, type ThreadMark } from "./w26vykres/threads";
 import type { SheetThread } from "./w26vykres/norm";
@@ -1256,7 +1257,7 @@ export const camOf = (key: ViewKey | "iso", rot: ViewRotation): Cam => (rot ? { 
  */
 type ViewGeom = { vis: Vec2[][]; visEnts: ViewEnt[]; hid: Vec2[][] | null; hidEnts: ViewEnt[]; box: { x0: number; y0: number; w: number; h: number }; /** přesné oblouky čar `vis` / `hid` (stejné indexy; K5) */ visArcs?: (PolyArc | undefined)[]; hidArcs?: (PolyArc | undefined)[]; /** tečné hrany zvlášť (jen průmět rozdělený po druzích hran) */ tan?: Geo };
 /** výsledek HLR jednoho směru: obraz pro první použitou vodorovnou osu `x` (+ jeho otočené kopie podle osy obrazu) */
-type RawView = ViewGeom & { split?: true;  x: Vec3; up: Vec3; hiddenSrc: Projected | null; /** složený pohled velké sestavy – skryté hrany se dopočítají až na vyžádání */ big?: true; turned: Map<string, ViewGeom>; clip?: ClipBox | null };
+type RawView = ViewGeom & { split?: true;  x: Vec3; up: Vec3; hiddenSrc: Projected | null; /** skryté hrany byly zahozeny neupravené (nikdo je nechtěl) – při vyžádání se promítnou znovu */ dropped?: true; /** složený pohled velké sestavy – skryté hrany se dopočítají až na vyžádání */ big?: true; turned: Map<string, ViewGeom>; clip?: ClipBox | null };
 const viewCache = new WeakMap<object, Map<string, RawView>>();
 /** počet skutečně spuštěných projekcí (HLR) a řezů – pro testy mezipaměti a měření */
 export const projectionStats = { hlr: 0, section: 0, /** velká sestava: díly, které poslední řez skutečně řezal */ sectionParts: 0 };
@@ -1396,15 +1397,16 @@ export function clipGeometry(g: { lines: Vec2[][]; arcs: (PolyArc | undefined)[]
 }
 /** klíč směru (bez „-0“, zaokrouhlený – kamery otočených pohledů se počítají s přesností double) */
 const dirKey = (v: Vec3) => v.map((x) => k3(x, 9)).join(",");
-function rawView(shape: r.Shape3D, cam: Cam, split = false): RawView {
+/** `hidden` = velká sestava: skryté hrany dílů budou potřeba – převedou se hned, jádro si je nedrží (VE28-10) */
+function rawView(shape: r.Shape3D, cam: Cam, split = false, hidden = false): RawView {
   let m = viewCache.get(shape);
   if (!m) viewCache.set(shape, (m = new Map()));
   const ck = split ? `${dirKey(cam.d)}|t` : dirKey(cam.d);
   let v = m.get(ck);
   // velká sestava: průměty dílů složené podle viditelnosti (vlna 27 – w27velky/view.ts), ne jeden výpočet přes všechna tělesa
-  const big = v ? null : bigView(shape, cam, split ? partSharp : partView, false);
+  const big = v ? null : bigView(shape, cam, split ? partSharp : partView, false, hidden);
   if (big) {
-    const tan = split ? bigView(shape, cam, partTangent, false)?.vis : undefined;
+    const tan = split ? bigView(shape, cam, partTangent, false, hidden)?.vis : undefined;
     v = { vis: big.vis.lines, visArcs: big.vis.arcs, visEnts: big.vis.ents, hiddenSrc: null, big: true, hid: null, hidEnts: [], box: boxWith(big.vis, tan), x: cam.x, up: upOf(cam), turned: new Map(), ...(split ? { split, tan } : {}) };
     m.set(ck, v);
   }
@@ -1489,6 +1491,11 @@ function hiddenGeom(raw: RawView, shape: r.Shape3D): void {
   if (raw.hid) return;
   const cam: Cam = { d: cross(raw.up, raw.x).map((q) => -q || 0) as Vec3, x: raw.x };
   const big = raw.big ? bigView(shape, cam, raw.split ? partSharp : partView, true)?.hid : null;
+  if (raw.dropped) {
+    projectionStats.hlr++;
+    raw.hiddenSrc = raw.split ? (quickHide(shape, cam) ?? splitPaths(shape, new r.ProjectionCamera([0, 0, 0], cam.d, cam.x))).hidden : projected(shape, cam).hidden;
+    raw.dropped = undefined;
+  }
   const g = big ?? (raw.hiddenSrc ? dropSeams(clipGeometry(pathsToGeometry(drawingPaths(raw.hiddenSrc), true, cornersIn(shape, cam)), raw.clip), cam) : { lines: [], arcs: [], ents: [] });
   raw.hid = g.lines;
   raw.hidArcs = g.arcs;
@@ -1499,9 +1506,14 @@ function hiddenGeom(raw: RawView, shape: r.Shape3D): void {
 /** průmět jednoho dílu velké sestavy (mezipaměť projekcí podle dílu a směru) */
 const partOf =
   (what: "all" | "sharp" | "tan"): PartView =>
-  (shape, cam, hidden) => {
+  (shape, cam, hidden, soon) => {
     const raw = rawView(shape, cam, what !== "all");
-    if (hidden) hiddenGeom(raw, shape);
+    if (hidden || soon) hiddenGeom(raw, shape);
+    else if (raw.hiddenSrc) {
+      // stovky natočených dílů: neupravené hrany v jádře by držely stovky MB jen pro případ, že je někdo bude chtít
+      raw.hiddenSrc = null;
+      raw.dropped = true;
+    }
     const g = viewGeom(raw, cam);
     if (what === "tan") return { vis: g.tan ?? { lines: [], arcs: [], ents: [] }, hid: null };
     const arcs = (a: ViewGeom["visArcs"], n: number) => a ?? new Array<undefined>(n).fill(undefined);
@@ -1510,13 +1522,54 @@ const partOf =
 const partView = partOf("all");
 const partSharp = partOf("sharp");
 const partTangent = partOf("tan");
+/** po kolika nových průmětech dílů dostane jádro prostor uklidit */
+const WARM_BREATH = 12;
+/**
+ * VE28-10: průměty dílů velké sestavy předem, s oddechy. List se počítá v jednom kuse a tisíce drobných objektů jádra i obalu JS
+ * z promítání se uvolní, až když výpočet pustí ke slovu úklid – rotor s 550 natočenými lopatkami tak držel přes 4 GB. Průměty
+ * zůstanou v mezipaměti a `makeDrawing` je jen složí; výsledek je týž, jako kdyby se předem nic nepočítalo.
+ */
+export async function warmViews(shape: r.Shape3D, options: Partial<DrawingOptions> = {}): Promise<void> {
+  if (tapeReplay(shape) || options.techOnly || options.bomOnly) return;
+  const occ = occsOf(shape);
+  if (!occ) return;
+  const opts: DrawingOptions = { ...defaultDrawingOptions, ...options, views: { ...defaultDrawingOptions.views, ...(options.views ?? {}) } };
+  const rot = asRotation(opts.rotation);
+  type Job = { cam: Cam; hidden: boolean; split: boolean; only?: (o: Occ) => boolean };
+  const jobs: Job[] = ISO_KEYS.filter((k) => opts.views[k]).map((k) => ({ cam: camOf(k, rot), hidden: opts.viewOpts?.[k]?.hidden ?? (opts.hidden && (opts.hiddenInSections === true || !opts.brokenOut?.some((b) => b.view === k))), split: !!opts.viewOpts?.[k]?.tangent }));
+  if (opts.section) {
+    // řez: díly celé za rovinou řezu (rozříznuté jsou nová tělesa, díly před rovinou se nekreslí)
+    const sec = absoluteSection(opts.section);
+    const cam = sectionCam(sec.plane, rot, sec.flip);
+    const k = PLANE_N[sec.plane].indexOf(1);
+    const near = dot(cam.d, PLANE_N[sec.plane]) > 0;
+    const show = opts.viewOpts?.section ?? (opts.sectionIn ? opts.viewOpts?.[opts.sectionIn] : undefined);
+    jobs.push({ cam, hidden: !!show?.hidden, split: !!show?.tangent, only: (o) => (near ? o.box[1][k] <= sec.offset : o.box[0][k] >= sec.offset) });
+  }
+  if (opts.views.iso && !opts.isoView?.explode) jobs.push({ cam: isoCam(opts.isoView), hidden: opts.isoView?.style === "hidden", split: !!opts.viewOpts?.iso?.tangent });
+  let done = projectionStats.hlr;
+  for (const j of jobs) {
+    for (const [i, o] of occ.entries()) {
+      if (j.only && !j.only(o)) continue;
+      drawStep("view", i, occ.length);
+      try {
+        (j.split ? partSharp : partView)(o.part.local, { d: toLocal(o, j.cam.d), x: toLocal(o, j.cam.x) }, false, j.hidden);
+      } catch (bug0) {
+        noteBug(bug0, "drawing.warmViews"); // totéž potká list a ohlásí to s pohledem
+      }
+      if (projectionStats.hlr - done < WARM_BREATH) continue;
+      done = projectionStats.hlr;
+      await breatheNow();
+    }
+  }
+}
 /** `tangent`: tečné hrany tenkou čarou / nekreslit (skryté tečné hrany se pak nekreslí); bez hodnoty jako obrys */
 export function projectView(shape: r.Shape3D, key: string, cam: Cam, withHidden: boolean, layer: Layer = "visible", tangent?: TangentMode): View {
   // hrany jen tohoto pohledu mají v záznamu vlastní klíč; bez nich zůstává stejný (soubory pohledů ukázek)
   return taped(shape, `view|${key}|${dirKey(cam.d)}|${dirKey(cam.x)}|${withHidden ? "h" : ""}|${layer}${tangent ? `|${tangent}` : ""}`, () => viewOf(shape, key, cam, withHidden, layer, tangent));
 }
 function viewOf(shape: r.Shape3D, key: string, cam: Cam, withHidden: boolean, layer: Layer, tangent?: TangentMode): View {
-  const raw = rawView(shape, cam, !!tangent);
+  const raw = rawView(shape, cam, !!tangent, withHidden);
   if (withHidden) hiddenGeom(raw, shape);
   const geo = viewGeom(raw, cam);
   const arcOf = (a: PolyArc | undefined) => (a ? { arc: a } : {});

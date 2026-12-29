@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { placed } from "../asm-kernel";
-import { projectionStats, projectView, type Cam } from "../drawing";
+import { makeDrawing, projectionStats, projectView, warmViews, type Cam, type DrawingMeta } from "../drawing";
 import type { Placement, Vec2, Vec3 } from "../types";
 import { setBigSolids } from "./parts";
 import { makeScene, sliceLine, type Occluder } from "./visible";
@@ -87,6 +87,26 @@ describe("složený pohled = pohled jádra", () => {
       // hrany pro kótování: stejné kružnice a oblouky jako v celku
       const arcs = (v: typeof whole) => v.ents.filter((e) => e.t === "arc" && !e.hidden && Math.abs(e.da) > 6).length;
       expect(arcs(big)).toBe(arcs(whole));
+    }, 120_000);
+});
+
+describe("průměty předem (VE28-10)", () => {
+  const meta = { name: "S", partNumber: "", material: "", date: "" } as unknown as DrawingMeta;
+  for (const [name, opts] of Object.entries({
+    "tři pohledy a izometrie": { views: { front: true, top: true, right: true, iso: true } },
+    "skryté hrany a řez": { hidden: true, hiddenInSections: true, views: { front: true, top: true, iso: false }, section: { plane: "XZ", offset: 40 } },
+  } as unknown as Record<string, Parameters<typeof makeDrawing>[2]>))
+    it(name, async () => {
+      setBigSolids(3);
+      const plain = makeDrawing(model(), meta, opts);
+      const body = model();
+      await warmViews(body, opts);
+      const n0 = projectionStats.hlr;
+      const warm = makeDrawing(body, meta, opts);
+      setBigSolids(null);
+      expect(warm.svg).toBe(plain.svg);
+      // znovu se promítají jen tělesa rozříznutá rovinou řezu
+      expect(projectionStats.hlr - n0).toBeLessThanOrEqual(opts?.section ? 8 : 0);
     }, 120_000);
 });
 
