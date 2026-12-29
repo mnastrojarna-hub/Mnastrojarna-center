@@ -11,7 +11,7 @@ import { noteBug } from "../w28hlaseni/quiet";
 export type Family = {
   id: string;
   label: () => string;
-  /** členové v pořadí nabídky; první existující určuje místo na liště a je výchozí */
+  /** členové v pořadí nabídky, od nejpoužívanějšího; první existující je výchozí (místo na liště určuje w28nacrt/usage-order.ts) */
   ids: string[];
   /** velké tlačítko (jinak podle prvního člena) */
   big?: boolean;
@@ -63,17 +63,17 @@ export const FAMILIES: Record<string, Family[]> = {
   asm: [
     F("norm", () => tr("Normálie do sestavy"), ["screw", "pillar", "bush", "pin", "ring"], { big: true }),
     F("derived", () => tr("Díly ze sestavy, svary, forma"), ["derive", "sameParts", "asmWeld", "mold"], { big: true }),
-    F("mates", () => tr("Vazby sestavy"), ["m1", "m2", "m3", "mAdv", "mMech"], { big: true }),
+    F("mates", () => tr("Vazby sestavy"), ["m1", "m3", "m2", "mAdv", "mMech"], { big: true }),
     F("motion", () => tr("Pohyb a pružiny"), ["motion", "springBetween"]),
     F("out", () => tr("Kusovník a rozložení"), ["bom", "exp"], { big: true }),
   ],
   tools: [
     F("measure", () => tr("Měření"), ["measure", "inspect", "mass"]),
-    F("check", () => tr("Kontroly modelu"), ["compare", "dfm", "techCond", "adv.check", "adv.wallThickness", "adv.simplify"], { big: true }),
+    F("check", () => tr("Kontroly modelu"), ["adv.check", "adv.wallThickness", "dfm", "compare", "techCond", "adv.simplify"], { big: true }),
     F("params", () => tr("Proměnné a stavy dílu"), ["vars", "cfg"], { big: true }),
   ],
   view: [
-    F("std", () => tr("Základní pohledy"), ["iso", "front", "top", "right", "back", "bottom", "left"]),
+    F("std", () => tr("Základní pohledy"), ["iso", "front", "top", "right", "left", "back", "bottom"]),
     F("style", () => tr("Styl zobrazení"), ["shadedEdges", "shaded", "wireframe", "hiddenLine", "xray"], { big: true }),
     F("proj", () => tr("Promítání"), ["ortho", "persp"], { big: true }),
   ],
@@ -82,14 +82,14 @@ export const FAMILIES: Record<string, Family[]> = {
     F("program", () => tr("Program"), ["settings", "palette", "start"], { big: true }),
   ],
   sketch: [
-    F("line", () => tr("Úsečka, lomená čára, osa"), ["line", "polyline", "centerline"]),
+    F("line", () => tr("Úsečka, lomená čára, osa"), ["line", "centerline", "polyline"]),
     F("rect", () => tr("Obdélník a mnohoúhelník"), ["rect", "rectCenter", "rect3", "polygon"]),
     F("circle", () => tr("Kružnice a elipsa"), ["circle", "circle2", "circle3", "ellipse"]),
     F("arc", () => tr("Oblouk"), ["arc", "arcCenter", "arcTangent"]),
     F("slot", () => tr("Drážka"), ["slot", "slotArc"], { big: true }),
     F("curve", () => tr("Spline a bod"), ["spline", "point"], { big: true }),
-    F("conDir", () => tr("Vazby směru"), ["con-horizontal", "con-vertical", "con-parallel", "con-perpendicular", "con-collinear"]),
-    F("conTouch", () => tr("Vazby dotyku"), ["con-coincident", "con-pointOnCurve", "con-midpoint", "con-tangent", "con-concentric"]),
+    F("conDir", () => tr("Vazby směru"), ["con-horizontal", "con-vertical", "con-perpendicular", "con-parallel", "con-collinear"]),
+    F("conTouch", () => tr("Vazby dotyku"), ["con-coincident", "con-tangent", "con-concentric", "con-midpoint", "con-pointOnCurve"]),
     F("conSize", () => tr("Vazby velikosti a polohy"), ["con-equal", "con-symmetric", "con-fixed"]),
     F("trim", () => tr("Oříznout, prodloužit, rozdělit"), ["trim", "extend", "split"]),
     F("offset", () => tr("Odsadit a promítnout"), ["offset", "project"]),
@@ -97,7 +97,7 @@ export const FAMILIES: Record<string, Family[]> = {
     F("move", () => tr("Přesunout, kopírovat, otočit, měřítko"), ["move", "copy", "rotate", "scale"]),
     F("pattern", () => tr("Zrcadlit a pole"), ["mirror", "patternLinear", "patternCircular"]),
     F("change", () => tr("Změna druhu čar"), ["construction", "explode"]),
-    F("io", () => tr("Import, export a podklad"), ["imp", "dxf", "coords", "underlay"]),
+    F("io", () => tr("Import, export a podklad"), ["imp", "dxf", "underlay", "coords"]),
     F("snaps", () => tr("Uchopení"), ["snap-end", "snap-mid", "snap-center", "snap-quad", "snap-int", "snap-near", "snap-perp", "snap-tan", "snap-origin", "snap-infer", "snap-auto"], { big: true, toggles: { icon: "magnet", hint: () => tr("Zapne nebo vypne jednotlivá uchopení kurzoru, vodítka a automatické vazby.") } }),
   ],
   "draft:draw": [
@@ -111,7 +111,7 @@ export const FAMILIES: Record<string, Family[]> = {
   "draft:modify": [
     F("sel", () => tr("Výběr"), ["all", "none"]),
     F("move", () => tr("Posun, kopie, otočení, měřítko"), ["move", "copy", "rotate", "scale", "stretch", "align"]),
-    F("trim", () => tr("Oříznout, prodloužit, přerušit, spojit"), ["trim", "extend", "lengthen", "break", "join"], { big: true }),
+    F("trim", () => tr("Oříznout, prodloužit, přerušit, spojit"), ["trim", "extend", "break", "join", "lengthen"], { big: true }),
     F("corner", () => tr("Zaoblit a zkosit"), ["fillet", "chamfer"], { big: true }),
     F("curve", () => tr("Úprava křivek"), ["explode", "pedit", "splinedit", "reverse"]),
     F("divide", () => tr("Rozdělit a rozměřit"), ["divide", "measure"]),
@@ -124,7 +124,7 @@ export const FAMILIES: Record<string, Family[]> = {
   ],
   "draft:annotate": [
     F("text", () => tr("Text"), ["an-mtext", "text2", "an-textedit"], { big: true }),
-    F("dim", () => tr("Kóty"), ["an-dim", "an-dimlinear", "an-dimaligned", "an-dimangular", "an-dimradius", "an-dimdiameter", "an-dimarc", "an-dimordinate", "an-dimbaseline", "an-dimcontinue", "an-centermark"]),
+    F("dim", () => tr("Kóty"), ["an-dim", "an-dimlinear", "an-dimdiameter", "an-dimradius", "an-dimangular", "an-dimaligned", "an-dimcontinue", "an-dimbaseline", "an-centermark", "an-dimordinate", "an-dimarc"]),
     F("leader", () => tr("Odkaz a obláček"), ["an-mleader", "an-revcloud"]),
     F("hatch", () => tr("Šrafy"), ["an-hatch", "an-hatchedit"]),
   ],

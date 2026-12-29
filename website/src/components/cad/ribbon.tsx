@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
 import { BottomSheet, SheetCloseButton } from "./bottom-sheet";
 import { collapseGroups, lastVariants, onVariants, rememberVariant, type Split } from "@/cad/w26gui/variants";
+import { orderByUsage } from "@/cad/w28nacrt/usage-order";
 import { lookupTip } from "@/cad/help/tips";
 import { MicroTipLayer, hideTip, nativeTitle, useMicroTip, type TipSpec } from "./micro-tip";
 
@@ -56,7 +57,7 @@ const tipSpec = (it: RItem, ctx?: string, place?: TipSpec["place"]): TipSpec => 
  */
 export function Ribbon({ groups: source, right, ctx, families, tight }: { /** skica a 2D: menší ikony blíž k sobě (přání majitele 28. 12.) – NA28-03 */ tight?: boolean | "keep"; groups: RGroup[]; right?: React.ReactNode; ctx?: string; /** tabulka skupin (variants.ts), jinak podle `ctx` */ families?: string }) {
   const last = useSyncExternalStore(onVariants, lastVariants, lastVariants);
-  const groups = useMemo(() => collapseGroups(source, families ?? ctx, last), [source, families, ctx, last]);
+  const groups = useMemo(() => orderByUsage(collapseGroups(source, families ?? ctx, last), families ?? ctx), [source, families, ctx, last]);
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ left: false, right: false });
   const key = groups.map((g) => `${g.label}:${g.items.length}`).join("|");

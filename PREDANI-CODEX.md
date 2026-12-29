@@ -8,6 +8,8 @@ každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Pra
 
 > **27. 12. 2026 – tarify, platby a výpočetní server (vlna 28) jsou v [CAD-PLAN-VLNA-28.md](CAD-PLAN-VLNA-28.md)**, větev `claude/w27-tarify`. Hotové jsou účty, firemní klíč, správa a hlavní vypínač v CRM (TA28-01 až 05, AD28), nic není nasazené ani zapnuté. Server se neobjednává.
 >
+> **29. 12. 2026:** náčrt na ploše modelu ukazuje model a váže se na jeho hrany (NA28-01 až 03, `website/src/cad/w28nacrt/`); příkazy v lištách jsou řazené podle používání (NA28-05). Jádro pro motor je na větvi `claude/w28-dalsi`.
+>
 > **28. 12. 2026 večer – kde navázat:** program se jmenuje **MCAD** (dřív MNCAD), soubory `.mcad` a `.mcad-ws`, příkaz `mcad`.
 > Staré soubory, odkazy, uložená nastavení i proměnné `MNCAD_…` dál fungují (`website/src/cad/w28jmeno/`). Balík na npm se zatím
 > jmenuje `mncad`. Schválně zůstaly staré vnitřní značky podpisů, šifrování a databáze – neměnit.

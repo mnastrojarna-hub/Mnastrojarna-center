@@ -441,3 +441,4 @@ Zkoušeno ve verzi 0.1.0-0fb574c5 (starší balík z npm, web je novější): 24
 | NA28-02 | Na kouli (a válci, kuželu) byla vidět čára švu → čára švu se nekreslí; výběr ostatních hran beze změny | **hotovo** |
 | NA28-03 | Ikony pásu ve skice a ve 2D DXF/DWG byly velké → menší a blíž u sebe, na počítači i na mobilu; mimo skicu beze změny | **hotovo** |
 | NA28-04 | 3D DXF a DWG: sítě (3DFACE, polyface) převést na těleso; tělesa ACIS (3DSOLID) nejdou číst přímo – říct to a poradit STEP | v plánu |
+| NA28-05 | Příkazy v horní liště byly ve smíšeném pořadí → na všech kartách (modelář, sestava, skica, výkres, 2D DXF/DWG) i v nabídkách stojí vlevo a nahoře nejpoužívanější; jediné místo pořadí je `website/src/cad/w28nacrt/usage-order.ts`, hlídá test a e2e `cad-w28-poradi` | **hotovo** |
