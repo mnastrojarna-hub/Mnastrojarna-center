@@ -1,0 +1,38 @@
+otevřít "Rozváděcí lopatka VTK 1. stupně.mcad"
+otevřít "Rozváděcí lopatka VTK 2. stupně.mcad"
+otevřít "Rozváděcí lopatka VTK 3. stupně.mcad"
+otevřít "Rozváděcí lopatka VTK 4. stupně.mcad"
+otevřít "Rozváděcí lopatka VTK 5. stupně.mcad"
+otevřít "Rozváděcí lopatka VTK 6. stupně.mcad"
+otevřít "Rozváděcí lopatka VTK 7. stupně.mcad"
+otevřít "Rozváděcí lopatka VTK 8. stupně.mcad"
+otevřít "Rozváděcí lopatka VTK 9. stupně.mcad"
+otevřít "Skříň VTK.mcad"
+nová sestava "Stator VTK"
+vložit "Rozváděcí lopatka VTK 1. stupně" v 2612.5 0 0
+sestava pole "Rozváděcí lopatka VTK 1. stupně" kruhové 44 osa X
+vložit "Rozváděcí lopatka VTK 2. stupně" v 2723 0 0
+sestava pole "Rozváděcí lopatka VTK 2. stupně" kruhové 52 osa X
+vložit "Rozváděcí lopatka VTK 3. stupně" v 2825 0 0
+sestava pole "Rozváděcí lopatka VTK 3. stupně" kruhové 60 osa X
+vložit "Rozváděcí lopatka VTK 4. stupně" v 2919 0 0
+sestava pole "Rozváděcí lopatka VTK 4. stupně" kruhové 70 osa X
+vložit "Rozváděcí lopatka VTK 5. stupně" v 3006.5 0 0
+sestava pole "Rozváděcí lopatka VTK 5. stupně" kruhové 78 osa X
+vložit "Rozváděcí lopatka VTK 6. stupně" v 3088 0 0
+sestava pole "Rozváděcí lopatka VTK 6. stupně" kruhové 86 osa X
+vložit "Rozváděcí lopatka VTK 7. stupně" v 3165 0 0
+sestava pole "Rozváděcí lopatka VTK 7. stupně" kruhové 92 osa X
+vložit "Rozváděcí lopatka VTK 8. stupně" v 3238 0 0
+sestava pole "Rozváděcí lopatka VTK 8. stupně" kruhové 96 osa X
+vložit "Rozváděcí lopatka VTK 9. stupně" v 3308.5 0 0
+sestava pole "Rozváděcí lopatka VTK 9. stupně" kruhové 100 osa X
+vložit "Skříň VTK" v 0 0 0
+kolize
+kusovník
+stav
+výkres auto
+výkres razítko číslo="MS-08" revize="A" kreslil="MCAD"
+výkres stav
+výkres export pdf
+export mcad

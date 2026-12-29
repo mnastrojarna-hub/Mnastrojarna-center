@@ -1,0 +1,13 @@
+otevřít "Lopatka ventilátoru.mcad"
+otevřít "Disk ventilátoru.mcad"
+otevřít "Kužel náboje.mcad"
+otevřít "Hřídel nízkotlaká.mcad"
+nová sestava "Ventilátor"
+vložit "Lopatka ventilátoru" v 1115 0 0
+sestava pole "Lopatka ventilátoru" kruhové 22 osa X
+vložit "Disk ventilátoru" v 1115 0 0
+vložit "Kužel náboje" v 0 0 0
+vložit "Hřídel nízkotlaká" v 0 0 0
+kolize
+kusovník
+stav

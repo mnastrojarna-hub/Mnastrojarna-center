@@ -1,0 +1,7 @@
+nový díl "Přední čep VTK"
+materiál Inconel 718
+skica XZ: čára 2300 80 2300 99.98 2460 99.98 2466 108 2500 116 2531 151 2531 170.1 2546.3 170.1 2546.3 150.5 2538 150.5 2506 108 2470 90 2470 80 uzavřít
+rotovat osa X
+válec 9 30 v 2525 0 161 osa X odebrat
+pole kruhové 24 osa X
+stav

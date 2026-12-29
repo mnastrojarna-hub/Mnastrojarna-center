@@ -1,0 +1,7 @@
+nový díl "Výstupní tryska"
+materiál Inconel 625
+skica XZ: čára 4909.8 737 4909.8 800 4923.8 800 4923.8 744 5145.6 650 5265.6 612 5263.6 608 5145.6 645 4923.6 737 uzavřít
+rotovat osa X
+válec 11 40 v 4900.6 0 775 osa X odebrat
+pole kruhové 60 osa X
+stav

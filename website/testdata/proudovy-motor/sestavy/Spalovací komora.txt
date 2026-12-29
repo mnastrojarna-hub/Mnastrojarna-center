@@ -1,0 +1,13 @@
+otevřít "Skříň spalovací komory.mcad"
+otevřít "Plamenec vnější.mcad"
+otevřít "Plamenec vnitřní.mcad"
+otevřít "Palivová tryska.mcad"
+nová sestava "Spalovací komora"
+vložit "Skříň spalovací komory" v 0 0 0 ukotvit
+vložit "Plamenec vnější" v 0 0 0
+vložit "Plamenec vnitřní" v 0 0 0
+vložit "Palivová tryska" v 0 0 0
+sestava pole "Palivová tryska" kruhové 22 osa X
+kolize
+kusovník
+stav

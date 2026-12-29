@@ -1,0 +1,5 @@
+nový díl "Kužel náboje"
+materiál EN AW-6082
+skica XZ: čára 610 0 640 60 700 150 780 245 860 330 954 424 954 412 860 316 780 230 700 133 645 40 630 0 uzavřít
+rotovat osa X
+stav

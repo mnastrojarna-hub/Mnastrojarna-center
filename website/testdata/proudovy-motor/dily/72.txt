@@ -1,0 +1,7 @@
+nový díl "Obtoková tryska"
+materiál EN AW-2024
+skica XZ: čára 2500.2 1616 2500.2 1720 2514.2 1720 2514.2 1626 3200 1590 4000 1450 4020 1452 3300 1790 2520.2 1930 2520.2 1942 3300 1802 4060 1452 4000 1438 3200 1578 uzavřít
+rotovat osa X
+válec 13 40 v 2490 0 1700 osa X odebrat
+pole kruhové 72 osa X
+stav

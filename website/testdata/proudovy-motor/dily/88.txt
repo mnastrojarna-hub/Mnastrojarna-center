@@ -1,0 +1,4 @@
+nový díl "Ložisko 4 – váleček"
+materiál 100Cr6
+válec 15 24 v 3713 0 80 osa X
+stav

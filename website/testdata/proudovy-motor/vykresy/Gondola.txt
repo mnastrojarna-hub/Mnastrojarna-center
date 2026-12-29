@@ -1,0 +1,17 @@
+otevřít "Kryt jádra.mcad"
+otevřít "Vstupní ústrojí gondoly.mcad"
+otevřít "Kryt ventilátoru.mcad"
+otevřít "Obtoková tryska.mcad"
+nová sestava "Gondola"
+vložit "Kryt jádra" v 0 0 0 ukotvit
+vložit "Vstupní ústrojí gondoly" v 0 0 0
+vložit "Kryt ventilátoru" v 0 0 0
+vložit "Obtoková tryska" v 0 0 0
+kolize
+kusovník
+stav
+výkres auto
+výkres razítko číslo="MS-01" revize="A" kreslil="MCAD"
+výkres stav
+výkres export pdf
+export mcad

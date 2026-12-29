@@ -1,0 +1,48 @@
+otevřít "Generátor.mcad"
+otevřít "Čelní kolo m4 z28.mcad"
+otevřít "Hřídel kola příslušenství.mcad"
+otevřít "Palivové čerpadlo.mcad"
+otevřít "Spouštěč.mcad"
+otevřít "Olejové čerpadlo.mcad"
+otevřít "Hydraulické čerpadlo.mcad"
+otevřít "Skříň převodovky příslušenství.mcad"
+otevřít "Závěs převodovky.mcad"
+otevřít "Kuželový pastorek m6 z24.mcad"
+otevřít "Kuželové kolo m6 z48.mcad"
+otevřít "Kuželové kolo m4 z24.mcad"
+otevřít "Radiální hřídel.mcad"
+otevřít "Kryt radiální hřídele.mcad"
+otevřít "Hřídel vstupního kola.mcad"
+nová sestava "Pohon příslušenství"
+vložit "Generátor" v 2480 -224 -1795 otočení 0 0 0 ukotvit
+vložit "Čelní kolo m4 z28" v 2380 -224 -1795 otočení 0 0 0
+vložit "Hřídel kola příslušenství" v 2365 -224 -1795 otočení 0 0 0
+vložit "Palivové čerpadlo" v 2480 -112 -1795 otočení 0 0 0
+vložit "Čelní kolo m4 z28" v 2380 -112 -1795 otočení 6.42857 0 0
+vložit "Hřídel kola příslušenství" v 2365 -112 -1795 otočení 0 0 0
+vložit "Spouštěč" v 2480 0 -1795 otočení 0 0 0
+vložit "Čelní kolo m4 z28" v 2380 0 -1795 otočení 0 0 0
+vložit "Olejové čerpadlo" v 2480 112 -1795 otočení 0 0 0
+vložit "Čelní kolo m4 z28" v 2380 112 -1795 otočení 6.42857 0 0
+vložit "Hřídel kola příslušenství" v 2365 112 -1795 otočení 0 0 0
+vložit "Hydraulické čerpadlo" v 2480 224 -1795 otočení 0 0 0
+vložit "Čelní kolo m4 z28" v 2380 224 -1795 otočení 0 0 0
+vložit "Hřídel kola příslušenství" v 2365 224 -1795 otočení 0 0 0
+vložit "Skříň převodovky příslušenství" v 0 0 0 otočení 0 0 0
+vložit "Závěs převodovky" v 0 0 0 otočení 0 0 0
+vložit "Závěs převodovky" v 0 -400 0 otočení 0 0 0
+vložit "Kuželový pastorek m6 z24" v 2270 0 0 otočení 0 0 0
+vložit "Kuželové kolo m6 z48" v 2270 0 0 otočení 0 -90 176.25
+vložit "Kuželové kolo m4 z24" v 2270 0 -1795 otočení 180 0 0
+vložit "Kuželové kolo m4 z24" v 2270 0 -1795 otočení 180 -90 172.5
+vložit "Radiální hřídel" v 2270 0 0 otočení 180 0 0
+vložit "Kryt radiální hřídele" v 2270 0 0 otočení 180 0 0
+vložit "Hřídel vstupního kola" v 2302 0 -1795 otočení 0 0 0
+kolize
+kusovník
+stav
+výkres auto
+výkres razítko číslo="MS-05" revize="A" kreslil="MCAD"
+výkres stav
+výkres export pdf
+export mcad

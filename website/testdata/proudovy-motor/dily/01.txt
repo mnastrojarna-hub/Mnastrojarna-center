@@ -1,0 +1,10 @@
+nový díl "Disk ventilátoru"
+materiál Ti-6Al-4V
+skica XZ: čára -150 300 -150 417.6 150 417.6 150 300 60 260 45 200 110 150 110 100 -110 100 -110 150 -45 200 -60 260 uzavřít
+rotovat osa X
+skica YZ odsazení -200: čára -26.1 430 -26.1 418 -26.1 400 -46.1 372 -46.1 359.7 46.1 359.7 46.1 372 26.1 400 26.1 418 26.1 430 uzavřít
+vysunout 400 odebrat
+pole kruhové 22 osa X
+válec 17 60 v 60 0 125 osa X odebrat
+pole kruhové 24 osa X
+stav

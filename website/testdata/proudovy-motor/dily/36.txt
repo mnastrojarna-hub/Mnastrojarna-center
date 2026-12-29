@@ -1,0 +1,9 @@
+nový díl "Plamenec vnější"
+materiál Inconel 625
+skica XZ: čára 3441.4 395 3631.4 400 3727.4 398 3727.4 395 3631.4 396 3444.4 391 3444.4 360 3441.4 360 uzavřít
+rotovat osa X
+válec 14 40 v 3531.4 0 380 osa Z odebrat
+pole kruhové 44 osa X
+válec 9 40 v 3591.4 0 380 osa Z odebrat
+pole kruhové 88 osa X
+stav
