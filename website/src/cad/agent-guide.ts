@@ -3088,6 +3088,9 @@ pixely v 3D okně:
   jiná plocha se po změně dohledá, jinak ⚠ \`functional.lost\`. Závit nese prvek díry – \`M8-6G\` mu změní třídu, jiný závit je ✗.
   Zapnutí: \`barvy podle tolerancí\`; vlastní barva významu: \`barevná tabulka řádek H8 #f08a24 "pouzdra"\`.
   Jde-li díl ven jen jako model, zadej obecnou toleranci a spusť \`bez výkresu kontrola\`; nálezy ✗ vyřeš, pak \`předat bez výkresu step\`.
+  STEP dílu s údaji je AP242: uložení, úchylky, geometrické tolerance, základny a drsnost jsou navázané na plochy a čte je stroj
+  (CMM, CAM). Závit, dosedací plocha, poznámky, obecná tolerance a údaje bez jasné základny jdou jako text na ploše; řádek kontroly
+  exportu říká, kolik je čeho, a chybí-li v souboru údaj, je to ⚠ \`out.pmi-missing\`. Díl bez údajů zůstává AP214. Sestava údaje nenese.
   Návrhy (\`barvy navrhnout\`) nikdy nepotvrzuj za uživatele: vypiš je a nech ho rozhodnout. Šablona tabulky není norma.
   Po změně tolerance starší výkres zůstane (ℹ \`drawing.tolerances-older\`), přepíše ho jen \`výkres aktualizovat tolerance\`; dřívější
   STEP je zastaralý. V sestavě se barvy podle tolerancí nekreslí.
@@ -3911,6 +3914,7 @@ třídí. Nejčastější:
 | \`drawing.gear-table-missing\` ✗ agent / ⚠ člověk | list dílu s ozubeným kolem / řetězkou bez tabulky ozubení (\`výkres tabulka ozubení ne\` smí jen člověk – R22a); u agenta export odmítnut | \`výkres tabulka ozubení ano\` |
 | \`drawing.fit-nonstandard\` ⚠ | číselná ± / úchylky na lícovaném průměru (pásmo ≤ IT9) místo přednostního uložení ISO 286 (R10) – řádek jmenuje nejbližší (díra / hřídel); hrubá tolerance (pásmo nad IT9) na Ø lícovaném z geometrie (čep / díra s drážkou pro pero) | \`výkres tolerance aN H7\` |
 | \`drawing.thread-class-missing\` ✗ agent / ⚠ člověk | označení závitu na listu bez toleranční třídy ISO 965 (R11) | \`výkres tolerance aN 6H\` (vnější 6g), \`závit M20×1,5-6g …\` |
+| \`out.pmi-missing\` | zpětné čtení STEP nenašlo tolerance, které model má (plocha po změně zmizela, tvar nešel navázat) | údaj zadej znovu (\`tolerance plocha …\`) a \`export step\`; chybí-li dál, předej i výkres |
 | \`mbd.incomplete\` | dílu bez výkresu chybí údaje, které by dílna jinak četla z listu | doplň vypsané (\`tolerance plocha …\`, \`tolerance obecná …\`) a znovu \`bez výkresu kontrola\` |
 | \`drawing.tolerances-older\` ℹ | tolerance v modelu se od listu liší (list se sám nepřepíše) | \`výkres aktualizovat tolerance\` |
 | \`drawing.tolerance-missing\` ⚠ | \`výkres kontrola tolerancí\`: funkční rozměr / tolerovaná kóta předlohy bez tolerance (jeden řádek za rozměr) | \`výkres tolerance aN …\` |

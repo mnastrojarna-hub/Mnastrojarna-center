@@ -363,7 +363,7 @@ export default {
     what: "Uloží přesnou geometrii jako STEP AP214 – standard pro výměnu mezi CAD.",
     when: "Předání do ZW3D, SolidWorks, Inventor, CATIA, Creo nebo CAM pro obrábění.",
     steps: ["Klikněte na STEP AP214, zvolte místo a název; počkejte na hlášení Export hotov."],
-    note: "Neplatná geometrie (prvek s výstrahou v historii) může export STEP zpomalit nebo zkazit.",
+    note: "Neplatná geometrie (prvek s výstrahou v historii) může export STEP zpomalit nebo zkazit. Díl s údaji z okna Bez výkresu se uloží jako AP242 – uložení, tolerance, základny a drsnost pak přečte i stroj.",
   },
   "menu:export/brep": {
     what: "Uloží přesnou geometrii v nativním formátu jádra OpenCascade (.brep).",

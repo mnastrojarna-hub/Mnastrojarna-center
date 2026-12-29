@@ -363,7 +363,7 @@ export default {
     what: "Speichert die exakte Geometrie als STEP AP214 – Standard für den Austausch zwischen CAD-Systemen.",
     when: "Weitergabe an ZW3D, SolidWorks, Inventor, CATIA, Creo oder CAM zur Bearbeitung.",
     steps: ["Auf STEP AP214 klicken, Ort und Namen wählen; auf die Meldung Export fertig warten."],
-    note: "Ungültige Geometrie (Feature mit Warnung in der Historie) kann den STEP-Export verlangsamen oder verderben.",
+    note: "Ungültige Geometrie (Feature mit Warnung in der Historie) kann den STEP-Export verlangsamen oder verderben. Ein Teil mit Angaben aus dem Fenster Ohne Zeichnung wird als AP242 gespeichert – Passungen, Toleranzen, Bezüge und Rauheit liest dann auch die Maschine.",
   },
   "menu:export/brep": {
     what: "Speichert die exakte Geometrie im nativen Format des OpenCascade-Kerns (.brep).",

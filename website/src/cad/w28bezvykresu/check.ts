@@ -27,6 +27,8 @@ export type Finding = {
 
 /** charakteristiky, které bez základny nedávají smysl (ISO 1101) */
 const NEEDS_DATUM = new Set<GdtSymbol>(["par", "perp", "angle", "conc", "sym", "runout", "truns"]);
+/** tolerance tvaru: podle ISO 1101 základnu nemají */
+const FORM = new Set<GdtSymbol>(["straight", "flat", "circ", "cyl"]);
 const letters = (d: string | undefined): string[] => [...new Set((d ?? "").match(/[A-Z]/g) ?? [])];
 const fs = (l: readonly number[]) => l.slice(0, 6).map((i) => `F${i + 1}`).join(", ") + (l.length > 6 ? " …" : "");
 const dot = (a: readonly number[], b: readonly number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -83,6 +85,7 @@ export function findings(doc: CadDoc, faces: readonly FaceLite[]): Finding[] {
       const self = letters(g.datum).filter((d) => f.datum.includes(d));
       if (missing.length && once(`miss:${g.symbol}`)) add("datum", true, `miss:${i}:${g.symbol}`, same, tr("{0}: {1} odkazuje na základnu {2}, která na modelu není", fs(same), name, missing.join(", ")));
       if (self.length && once(`self:${g.symbol}`)) add("datum", true, `self:${i}:${g.symbol}`, same, tr("{0}: {1} odkazuje na základnu {2}, která je na téže ploše", fs(same), name, self.join(", ")));
+      if (g.datum && FORM.has(g.symbol) && once(`form:${g.symbol}`)) add("datum", false, `form:${i}:${g.symbol}`, same, tr("{0}: {1} je tolerance tvaru a k základně se nevztahuje – základna {2} půjde do STEP jen jako text", fs(same), name, g.datum.replace(/\|/g, " ")));
       if (!g.datum && NEEDS_DATUM.has(g.symbol) && once(`none:${g.symbol}`)) add("datum", true, `none:${i}:${g.symbol}`, same, tr("{0}: {1} nemá základnu", fs(same), name));
     }
     // co si odporuje

@@ -522,7 +522,7 @@ export type ExportCheck = {
   solidsOk: boolean;
   /** "note" = soubor odpovídá modelu, ale jeho platnost se nekontrolovala vůbec (ploch nad mez) – ℹ, ne ✓ (22c kolo 7) */
   level?: "ok" | "note" | "warn" | "error";
-  code?: "out.no-solid" | "out.free-surfaces" | "out.check-failed" | "out.reload-invalid" | "geom.exact-invalid";
+  code?: "out.no-solid" | "out.free-surfaces" | "out.check-failed" | "out.reload-invalid" | "geom.exact-invalid" | "out.pmi-missing";
   /** která kontrola platnosti souboru proběhla (22a): přesná / jen rychlá / žádná */
   validCheck?: "exact" | "fast" | "none";
   /** Soubor je neplatný nebo ho kontrola nedokázala znovu načíst. */

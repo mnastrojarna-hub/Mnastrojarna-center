@@ -10,6 +10,7 @@
  * Konzole prohlížeče dostane tytéž řádky jako dřív (w11, e2e cad-agent-out); stručný protokol záznamy s kódem.
  */
 import { fileLogLine, fmtBytes, formatLabel, FORMAT_EXT, outFileName, type OutCmd, type OutDelivery, type OutDrawingFormat } from "../../agent-out";
+import { stepLabel } from "../../w28bezvykresu/pmi-check";
 import { cadLocale, tr } from "../../i18n";
 import { materialConflictLines } from "../../material-designation";
 import { groupShareCode, SHARE_DEFAULT_DAYS } from "../../share";
@@ -153,9 +154,9 @@ async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: 
 
 async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "export" }>): Promise<void> {
   if (cmd.format === "mcad") return saveProject(ctx, e, cmd, tr("export MCAD"));
-  if (cmd.format === "step" && runOf(ctx).doc.mbd?.on) {
-    const { settleColors } = await import("../../w28bezvykresu/op");
-    await settleColors(ctx, (await import("./functional")).mbdGeo(ctx));
+  if (cmd.format === "step" && (runOf(ctx).doc.mbd?.on || runOf(ctx).doc.functional?.length)) {
+    const { settleMarks } = await import("../../w28bezvykresu/op");
+    await settleMarks(ctx, (await import("./functional")).mbdGeo(ctx));
   }
   const d = runOf(ctx).doc;
   const fmt = cmd.format;
@@ -205,7 +206,7 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
       phase,
       // nález kontroly zpětným načtením, který zastaví přísný běh: soubor se nezapíše a fáze „zápis“ se neohlásí
       hold: (check) => !check.ok && stops(check.code ?? "out.check-failed"),
-      write: (data) => deliver(ctx, e, { name, mime: OUT_MIME[fmt], data, format: fmt }, tr("export {0}", fmt.toUpperCase()), formatLabel(fmt), cmd.deliver ?? "file", weak),
+      write: (data) => deliver(ctx, e, { name, mime: OUT_MIME[fmt], data, format: fmt }, tr("export {0}", fmt.toUpperCase()), fmt === "step" ? stepLabel(data) : formatLabel(fmt), cmd.deliver ?? "file", weak),
     },
     // přísný režim: platnost souboru i nad mezí ploch (22c kolo 7 – dřív nad 3000 ploch nezkontrolována ani v přísném běhu)
     { check: cmd.check !== false, fullCheck: strictCheck, ...(ms?.parts ? { parts: ms.parts } : {}) },

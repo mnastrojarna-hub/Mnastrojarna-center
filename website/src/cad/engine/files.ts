@@ -11,6 +11,7 @@
 import { handDrawn, handText, MANUAL_CODE, PURPOSE_CODE, purposeText, purposeWarns } from "../w27rucne/manual-draft";
 import { nearModel } from "../w27rucne/near-model";
 import { docHasPaint } from "../asm-color";
+import { asmPmiNote, withPmi } from "../w28bezvykresu/pmi-check";
 import { stepColorCount } from "../w27barvy/step-paint";
 import { checkFailed, exportCheck, FORMAT_EXT, outFileName, type ExportCheck, type Export3dFormat, type OutDrawingFormat } from "../agent-out";
 import { solidVerdict, type SolidParts } from "../solid-export";
@@ -162,10 +163,10 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
   try {
     // `full` (přísný režim, 22c kolo 7): rychlá kontrola platnosti souboru i nad mezí ploch
     // kolo 19 (pravda, N19-14): `kontrola přesně step` – přesná kontrola souboru do EXACT_MAX_FACES ploch (w25pravda19/file-exact.ts)
-    const { model, file } = await (exactMax ? kernel.exportStats(d, bytes, format, full, exactMax) : full ? kernel.exportStats(d, bytes, format, true) : kernel.exportStats(d, bytes, format));
+    const { model, file, pmi } = await (exactMax ? kernel.exportStats(d, bytes, format, full, exactMax) : full ? kernel.exportStats(d, bytes, format, true) : kernel.exportStats(d, bytes, format));
     // soubor bez jediné plochy = nic se nenačetlo; soubor jen s plochami / skořepinami posoudí exportCheck (✗ out.no-solid, 22c)
     if (!file.solids && !(file.freeShells > 0) && !(file.freeFaces > 0) && !(file.volume > 0)) return checkFailed(label, tr("jádro v souboru nenašlo těleso ani plochy"));
-    const c = exportCheck(model, file, label, parts);
+    const c = withPmi(exportCheck(model, file, label, parts), pmi);
     // vlna 26 (A8): velká sestava – kontrola nad hotovým souborem po dílech, každý v čerstvém jádře
     if (file.byParts) c.line += ` · ${tr("kontrolováno po dílech ({0} různých), umístění odpovídají", file.byParts)}${file.where ? ` · ${tr("neodpovídá: {0}", file.where)}` : ""}`;
     // MG27-10: barvy dílů a ploch – ať je vidět, že je soubor nese
@@ -173,6 +174,7 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
       const n = stepColorCount(bytes);
       c.line += ` · ${n ? tr("barvy v souboru: {0}", n) : tr("POZOR: barvy modelu soubor nenese")}`;
     }
+    if (format === "step") c.line += asmPmiNote(d);
     if (key && c.ok && !c.unusable) {
       checks.delete(key);
       checks.set(key, c);
@@ -597,7 +599,7 @@ export type DocFormat = "step" | "stl" | "mcad" | "pdf" | "dxf" | "dwg" | "svg" 
 export const hasDrawings = (d: CadDoc): boolean => documentSheetJobs(d).length > 0;
 
 /** hláška pro protokol: kód, argumenty / text, dokument */
-export type OutNote = { code: "draft.manual-drawing" | "draft.manual-purpose" | "drawing.title-defaults" | "drawing.output-mismatch" | "drawing.output-verified" | "drawing.output-working" | "drawing.output-confirm" | "drawing.output-ready" | "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached" | "material.class-conflict"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note"; /** strojová data záznamu (Q26-07: formát ověřeného výstupu) */ data?: unknown };
+export type OutNote = { code: "draft.manual-drawing" | "draft.manual-purpose" | "drawing.title-defaults" | "drawing.output-mismatch" | "drawing.output-verified" | "drawing.output-working" | "drawing.output-confirm" | "drawing.output-ready" | "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.pmi-missing" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached" | "material.class-conflict"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note"; /** strojová data záznamu (Q26-07: formát ověřeného výstupu) */ data?: unknown };
 
 /**
  * Úplnost výrobní dokumentace sestavy pro výstupy (vlna 22, bod 19): ℹ souhrn „vyráběné 2 (bez výkresu 1), normálie 2,

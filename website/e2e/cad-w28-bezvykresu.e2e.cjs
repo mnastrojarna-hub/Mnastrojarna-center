@@ -140,6 +140,7 @@ const openSheet = async (p, tap) => {
       ok(/COLOUR_RGB/.test(fs.readFileSync(f7, 'utf8')) && (await p.locator('[data-mbd-msg="ok"]').count()) === 1, `${name} 07: soubor pro dílnu se stáhl z okna`);
       await p.locator('[data-mbd-check]').scrollIntoViewIfNeeded();
       await p.screenshot({ path: S + name + '-08-hotovo.png' });
+      await hit(p, '[data-mbd-legend-row="fit:H7"]', tap); // výběr jinam, ať další krok čte barvy ploch, ne zvýraznění
       // 03
       await hit(p, '[data-mbd-table] summary', tap);
       await p.locator('[data-mbd-row-when]').fill('Ra 1,6');

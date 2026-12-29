@@ -145,6 +145,17 @@ export async function settleColors(ctx: OpCtx, geo: Geo): Promise<void> {
   say(ctx, tr("→ barvy podle tolerancí přepočítány na nynější model"));
 }
 
+/** před zápisem STEP: plochy s údaji označené na starší revizi se dohledají (i bez zapnutých barev), pak barvy */
+export async function settleMarks(ctx: OpCtx, geo: Geo): Promise<void> {
+  const r = runOf(ctx);
+  if (r.doc.kind === "assembly" || r.doc.kind === "draft") return;
+  if (r.doc.functional?.some((m) => m.face && m.rev && m.rev !== modelRev(r.doc))) {
+    r.doc = (await geo.refind(r.doc)).doc;
+    r.changed = true;
+  }
+  return settleColors(ctx, geo);
+}
+
 function legendLines(d: CadDoc, topo?: Topo): string[] {
   const t = tableOf(d);
   const l = legendOf(d);

@@ -268,6 +268,8 @@ export const CODES = [
   { code: "drawing.tolerance-missing", level: "warn", key: "kóta {0} nemá toleranci" },
   /** označená plocha / základna ze starší revize modelu znovu nalezena podle geometrie (`funkční dohledat`, výkres – kolo 7b) */
   { code: "functional.refound", level: "note", key: "{0}: plocha po změně modelu dohledána podle geometrie – {1} → {2} ({3})" },
+  /** BD28-06: zpětné čtení STEP nenašlo tolerance, které model má */
+  { code: "out.pmi-missing", level: "warn", key: "STEP: tolerance se do souboru nedostaly všechny – {0}" },
   /** označenou plochu po změně modelu nejde jednoznačně dohledat – kontrola ji vynechá (nezkontrolováno) */
   /** BD28-08: kontrola úplnosti dílu bez výkresu našla, co dílna z modelu nepozná */
   { code: "mbd.incomplete", level: "warn", key: "bez výkresu: na modelu chybí {0} údajů – {1}" },

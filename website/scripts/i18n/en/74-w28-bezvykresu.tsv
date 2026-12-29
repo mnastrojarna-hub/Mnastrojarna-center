@@ -218,5 +218,11 @@ Zbývá vyřešit: {0}. Klepnutím ukážete plochu v modelu.	Left to resolve: {
 Zkontrolováno, nic nechybí.	Checked, nothing is missing.
 Zkontrolováno, zbývá vyřešit {0}.	Checked, {0} left to resolve.
 Zkontrolovat bez výkresu	Check without drawing
+{0}: {1} je tolerance tvaru a k základně se nevztahuje – základna {2} půjde do STEP jen jako text	{0}: {1} is a form tolerance and does not refer to a datum – datum {2} goes to STEP as text only
+tolerance čitelné strojem: {0}, jako text: {1}	machine-readable tolerances: {0}, as text: {1}
+v souboru chybí údaje ({0}): {1}	data missing in the file ({0}): {1}
+v souboru STEP chybí některé tolerance: údaje bez plochy zadej znovu (tolerance plocha …) a export zopakuj; chybí-li dál, předej i výkres	some tolerances are missing in the STEP file: enter data without a face again (tolerance face …) and repeat the export; if still missing, hand over the drawing too
+tolerance dílů soubor sestavy nenese – pro ně exportujte STEP dílu	the assembly file does not carry the tolerances of the parts – export the part STEP for them
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data missing on the model – {1}
+STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}
