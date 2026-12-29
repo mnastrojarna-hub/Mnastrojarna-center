@@ -498,6 +498,10 @@ Obě cesty vedou do STEP: barva pro člověka a starší programy, údaj AP242 p
 | BD28-12 | Změny mezi revizemi | která plocha změnila toleranci, vidět přímo na modelu | |
 | BD28-13 | Sestavy | barvy dílů a barvy tolerancí jsou dvě přepínatelná zobrazení, nepletou se | |
 | BD28-14 | GPT a jiní agenti | text „nakresli bez výkresu“ dá model s tolerancemi, barvami a legendou na první pokus; návod, nápověda, překlady | |
+| BD28-15 | Provázání model ↔ bezvýkresovka ↔ výkres ↔ DXF/DWG (zadání majitele 29. 12. 2026) | jeden zdroj pravdy je údaj v modelu; každý výstup si pamatuje, z jaké revize modelu a tolerancí vznikl. **Změna tolerance v bezvýkresovce** → nabídka „Aktualizovat výkres“. **Změna tolerance na výkrese** → nabídka „Aktualizovat bezvýkresovku“. **Změna modelu** → nabídka aktualizovat bezvýkresovku, výkres i navázané DXF/DWG, zaškrtnutím co. Před potvrzením je vidět, co se změní (stará → nová hodnota, plocha, list). Ruční úpravy zůstanou; rozpor se ukáže a rozhodne člověk | |
+| BD28-16 | Zastaralý výstup je vidět | u kroku Model → STEP → Výkres → PDF → DXF svítí „neaktuální“, předání a sdílení na to upozorní; vydaná revize se nepřepisuje, vznikne nová | |
+| BD28-17 | Navázané DXF/DWG | soubor vytvořený z modelu nebo výkresu zná svůj zdroj a znovu se vygeneruje jedním klikem; cizí DXF/DWG navázané na díl jen ukáže rozdíl, nikdy se samo nepřepíše | |
+| BD28-18 | Totéž textem | hlášení agentovi po změně („výkres List 1 je starší než model“) a příkaz `aktualizovat výstupy [vše]` | |
 
-Pořadí: 01 → 02 → 03 → 04 → 06 → 08 → 05 → 09 → 07 → 14, potom 10–13. První použitelné vydání = 01–04 + zápis barev a legendy.
+Pořadí: 01 → 15 → 02 → 03 → 04 → 06 → 08 → 05 → 09 → 07 → 14, potom 10–13. První použitelné vydání = 01–04, 15, 16 + zápis barev a legendy. Navázat na dnešní razítko přepočtu listu (`drawing-recompute.ts`), které zastaralý výkres už pozná.
 Zařazení: hned po dokončení motoru textem; motor pak dostane i bezvýkresovou podobu jako ukázku.
