@@ -337,6 +337,8 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-38 | Kulička měla dvě kóty „34“ a třetí směr chyběl; klec ložiska dostala zbytečné R vedle Ø a chyběla poloha oken | Koule jednou kótou SØ v jednom pohledu; válec s okny je pořád celý válec | hotovo |
 | MO28-39 | Disky 45 a 64: chybějící úhel a zbytečný třetí pohled | Boky různých drážek ležící náhodou skoro v jedné rovině se nespojují; osou disku je i vývrt; hodnota úhlu přes hranu si najde jiné místo | hotovo |
 | MO28-40 | Zámek lopatky (stromeček) měl na 20 mm žebřík 27 souřadnic | Drobný souměrný profil dostane detail se šířkami přes osu souměrnosti a úhly boků | hotovo |
+| MO28-41 | Plášť z pěti kuželů s malými zlomy: horní obrys se bral jako náhrada křivky, čtyři vnější Ø nešly okótovat; R u výřezu přes čáru | Řetěz úseků, jehož všechny zlomy jsou rohy tělesa, jsou skutečné hrany; poslední překryvy si `výkres auto` odsune samo místo rady | hotovo |
+| MO28-42 | Tenký plášť s mnoha kužely: 14 svislých Ø vedle sebe je úplné, ale špatně čitelné | profil v tabulce (poloha X, Ø vně, Ø uvnitř) nebo vnější Ø + tloušťka stěny | v plánu |
 | MO28-30 | Kóty mezi pohledy zasahovaly do sousedního pohledu, i když bylo na listu volno | automatický výkres pohledy rozestoupí (formát i měřítko zůstanou) | **hotovo na větvi** |
 | MO28-31 | Věnec děr zakrytý druhou přírubou (72× Ø13) dostal desítky souřadnic jednotlivých děr | roztečná kružnice a jeden popis s počtem a stranou i v pohledu z druhé strany | **hotovo na větvi** |
 | MO28-32 | Text rozšířený závorkou a úhel u velkého dílu zůstaly přes čáru | posouvají se i tyto kóty, úhel zkouší i větší oblouky | **hotovo na větvi** |

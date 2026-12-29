@@ -12,6 +12,7 @@
 import { freeAngles, patternCrowd, patternDims, patternPlaces } from "../w28motor/pattern-detail";
 import { AUTO_BREAK, longBreaks } from "../w28motor/long-break";
 import type { ViewBreakOpt } from "../drawing-views";
+import { collisions } from "./collisions";
 import { profileCrowd } from "../w28motor/profile-detail";
 import { yieldDims } from "../w28motor/yield-dims";
 import { ordinateRows, type OrdinateRows } from "../w28motor/ordinate-rows";
@@ -453,6 +454,20 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     const e2 = await evalSheet(c, s0, { ...e.sheet.options, scale: e.res.scaleValue } as Partial<DrawingOptions>, anns, false);
     return !e2.lost && bad(e2) < bad(e) ? e2 : e;
   };
+  /** poslední překryvy: posun, který by MCAD jinak jen radil (`výkres upravit … posun=`), se provede rovnou (MO28-41) */
+  const slid = async (e: Eval): Promise<Eval> => {
+    if (e.lost || !e.overlaps || e.overlaps > 3) return e;
+    let anns = e.anns;
+    for (let i = 0; i < 3; i++) {
+      const fix = collisions(e.res, anns).find((x) => x.fix && !own.some((o) => o.id === x.fix!.ann.id))?.fix;
+      if (!fix) break;
+      anns = anns.map((x) => (x.id === fix.ann.id ? fix.ann : x));
+      if (!fix.after) break;
+    }
+    if (anns === e.anns) return e;
+    const e2 = await evalSheet(c, s0, { ...e.sheet.options, scale: e.res.scaleValue } as Partial<DrawingOptions>, anns, false);
+    return !e2.lost && bad(e2) < bad(e) ? e2 : e;
+  };
   /** popis díry s dlouhým odkazem přes pohled, i když je vedle pohledů volno: skupina se posune a popis se vejde k díře */
   const longest = (e: Eval) => Math.max(0, ...e.anns.flatMap((a) => {
     const v = a.type === "callout" ? e.res.views.find((x) => x.key === a.view) : null;
@@ -523,7 +538,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
       if (cands[i] === e) {
         if (!e.overlaps) continue;
         cands[i] = await spreadRows(await shifted(e));
-        cands[i] = await turnedAngles(cands[i]);
+        cands[i] = await slid(await turnedAngles(cands[i]));
       }
       if (best === e || !best || bad(cands[i]) < bad(best)) best = cands[i];
     }

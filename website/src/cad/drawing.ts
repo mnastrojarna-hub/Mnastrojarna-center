@@ -913,13 +913,15 @@ const angDiff = (a: number, b: number) => {
   return d;
 };
 
+/** je bod obrazu skutečný roh tělesa? (jen při pochybnosti – řetěz úseků s malými zlomy) */
+type CornerAt = (p: Vec2) => boolean;
 /**
  * Rozloží cestu SVG pohledu na entity pro výběr: přímé úseky (sousední kolineární kroky se spojí – i kružnice viděná
  * z boku, kterou projekce vrací jako řadu krátkých kroků tam a zpět), přesné kruhové oblouky (příkaz A se stejnými
  * poloosami; navazující oblouky téže kružnice se spojí) a oblouky proložené Bézierovými křivkami (obrysy zaoblení).
  * Obecné křivky (elipsy, spline, lomené náhrady křivek) se vynechají – nejde o hranu ani kružnici.
  */
-export function pathToEntities(d: string, hidden = false): ViewEnt[] {
+export function pathToEntities(d: string, hidden = false, corner?: CornerAt): ViewEnt[] {
   const tokens = d.match(/[MLHVACQZmlhvacqz]|-?\d*\.?\d+(?:e[-+]?\d+)?/g) ?? [];
   const out: ViewEnt[] = [];
   const h = hidden ? { hidden: true } : {};
@@ -966,7 +968,8 @@ export function pathToEntities(d: string, hidden = false): ViewEnt[] {
     for (let a = 0; a < runs.length; ) {
       let b = a;
       while (b + 1 < runs.length && smooth(b)) b++;
-      if (b - a + 1 >= 4)
+      // MO28-41: osazení z několika kuželů s malými zlomy (kryt, gondola) není náhrada křivky – všechny zlomy jsou rohy tělesa
+      if (b - a + 1 >= 4 && !(corner && runs.slice(a, b).every((q) => corner(q.p1))))
         for (let k = a; k <= b; k++) {
           const near = Math.max(k > a ? len(runs[k - 1]) : 0, k < b ? len(runs[k + 1]) : 0);
           if (len(runs[k]) <= 3 * near) keep[k] = false;
@@ -1286,7 +1289,7 @@ function drawingPaths(d: Projected): string[] {
     return [];
   }
 }
-function pathsToGeometry(paths: string[], hidden: boolean): { lines: Vec2[][]; arcs: (PolyArc | undefined)[]; ents: ViewEnt[] } {
+function pathsToGeometry(paths: string[], hidden: boolean, corner?: CornerAt): { lines: Vec2[][]; arcs: (PolyArc | undefined)[]; ents: ViewEnt[] } {
   const lines: Vec2[][] = [];
   const arcs: (PolyArc | undefined)[] = [];
   const ents: ViewEnt[] = [];
@@ -1297,7 +1300,7 @@ function pathsToGeometry(paths: string[], hidden: boolean): { lines: Vec2[][]; a
       arcs.push(pl.arc);
     }
     try {
-      ents.push(...pathToEntities(path, hidden));
+      ents.push(...pathToEntities(path, hidden, corner));
     } catch (bug0) {
       noteBug(bug0, "drawing.pathsToGeometry");
       /* rozpoznání hran nesmí výkres shodit – v pohledu jen nepůjde vybrat hranu / kružnici */
@@ -1408,8 +1411,8 @@ function rawView(shape: r.Shape3D, cam: Cam, split = false): RawView {
     projectionStats.hlr++;
     const p = quickHide(shape, cam) ?? splitPaths(shape, new r.ProjectionCamera([0, 0, 0], cam.d, cam.x));
     const clip = viewClip(shape, cam);
-    const g = dropSeams(clipGeometry(pathsToGeometry(p.visible, false), clip), cam);
-    const tan = offOutline(dropSeams(clipGeometry(pathsToGeometry(p.tangent, false), clip), cam), g.lines);
+    const g = dropSeams(clipGeometry(pathsToGeometry(p.visible, false, cornersIn(shape, cam)), clip), cam);
+    const tan = offOutline(dropSeams(clipGeometry(pathsToGeometry(p.tangent, false, cornersIn(shape, cam)), clip), cam), g.lines);
     v = { vis: g.lines, visArcs: g.arcs, visEnts: g.ents, hiddenSrc: p.hidden, hid: null, hidEnts: [], box: boxWith(g, tan), x: cam.x, up: upOf(cam), turned: new Map(), clip, split, tan };
     m.set(ck, v);
   }
@@ -1417,7 +1420,7 @@ function rawView(shape: r.Shape3D, cam: Cam, split = false): RawView {
     projectionStats.hlr++;
     const p = projected(shape, cam);
     const clip = viewClip(shape, cam);
-    const g = dropSeams(clipGeometry(pathsToGeometry(drawingPaths(p.visible), false), clip), cam);
+    const g = dropSeams(clipGeometry(pathsToGeometry(drawingPaths(p.visible), false, cornersIn(shape, cam)), clip), cam);
     v = { vis: g.lines, visArcs: g.arcs, visEnts: g.ents, hiddenSrc: p.hidden, hid: null, hidEnts: [], box: extentExact(g.lines, g.ents), x: cam.x, up: upOf(cam), turned: new Map(), clip };
     m.set(ck, v);
   }
@@ -1485,7 +1488,7 @@ function hiddenGeom(raw: RawView, shape: r.Shape3D): void {
   if (raw.hid) return;
   const cam: Cam = { d: cross(raw.up, raw.x).map((q) => -q || 0) as Vec3, x: raw.x };
   const big = raw.big ? bigView(shape, cam, raw.split ? partSharp : partView, true)?.hid : null;
-  const g = big ?? (raw.hiddenSrc ? dropSeams(clipGeometry(pathsToGeometry(drawingPaths(raw.hiddenSrc), true), raw.clip), cam) : { lines: [], arcs: [], ents: [] });
+  const g = big ?? (raw.hiddenSrc ? dropSeams(clipGeometry(pathsToGeometry(drawingPaths(raw.hiddenSrc), true, cornersIn(shape, cam)), raw.clip), cam) : { lines: [], arcs: [], ents: [] });
   raw.hid = g.lines;
   raw.hidArcs = g.arcs;
   raw.hidEnts = g.ents;
@@ -1612,6 +1615,25 @@ function circlesNow(shape: r.Shape3D): Circle[] {
   }) ?? circlesOfRaw(shape);
   circleCache.set(shape, out);
   return out;
+}
+/** rohy tělesa v pohledu: konce hran a krajní body kružnic viděných z boku; počítá se, až když se na ně kreslení zeptá */
+function cornersIn(shape: r.Shape3D, cam: Cam): CornerAt {
+  let pts: Vec2[] | null = null;
+  return (p) => {
+    if (!pts) {
+      pts = [];
+      for (const q of circlesOf(shape)) {
+        const side = cross(q.a, cam.d);
+        if (Math.hypot(...side) > 1 - 1e-6) pts.push(proj(cam, add(q.c, mul(side, q.r))), proj(cam, add(q.c, mul(side, -q.r))));
+      }
+      try {
+        for (const e of shape.edges) pts.push(proj(cam, V(e.startPoint)), proj(cam, V(e.endPoint)));
+      } catch (bug0) {
+        noteBug(bug0, "drawing.cornersIn");
+      }
+    }
+    return pts.some((q) => dist2(q, p) < 2e-3);
+  };
 }
 /**
  * Je válcová plocha díra (konkávní – materiál vně, normála ven z materiálu míří k ose)? `c` / `a` = bod a směr osy.

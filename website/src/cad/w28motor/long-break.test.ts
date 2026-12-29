@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { realKernel, runReal } from "@/cad/w26drobnosti/real-run";
 import { MemoryWorkspace } from "@/cad/engine/memory-workspace";
 import { constantSpan } from "./long-break";
+import { pathToEntities } from "../drawing";
 import type { PartGeom } from "../drawing-dims-geom";
 
 type Opts = { sheet?: string; scale?: number; breaks?: { id: string; from: number; to: number }[] };
@@ -46,4 +47,20 @@ describe("MO28-14: dlouhý díl se stejným průřezem", () => {
     expect(constantSpan(g({ cones: [{ dir: [1, 0, 0], box: box(0, 60) }], cyls: [{ dir: [1, 0, 0], box: box(60, 100) }] }), 0)).toEqual([60, 100]);
     expect(constantSpan(g({ planes: [{ n: [0, 0, 1] }] }), 0)).toBeNull();
   });
+});
+
+describe("MO28-41: plášť z několika kuželů s malými zlomy", () => {
+  it("řetěz úseků je hrana, když jsou všechny zlomy rohy tělesa; jinak zůstává náhradou křivky", () => {
+    const pts: [number, number][] = [[0, -762], [436, -850], [1036, -890], [1836, -880], [2501.6, -830], [2671.6, -812]];
+    const path = `M ${pts.map((p) => p.join(" ")).join(" L ")}`;
+    const at = (n: number) => (p: [number, number]) => pts.slice(0, n).some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-3);
+    expect(pathToEntities(path, false, at(6))).toHaveLength(5);
+    expect(pathToEntities(path, false, at(2)).length).toBeLessThan(5);
+    expect(pathToEntities(path).length).toBeLessThan(5);
+  });
+  it("tenký kryt s vybráním má všechny průměry a žádný překryv", async () => {
+    const { log } = await run(`nový díl "Kryt"\nmateriál S235\nskica XZ: čára 0 762 436 850 1036 890 1836 880 2501.6 830 2671.6 812 2671.6 808 2501.6 826 1836 876 1036 886 436 846 0 758 uzavřít\nrotovat osa X\nválec 50 100 v 6 -222.492 -684.761 osa 0 -0.309016994 -0.951056516 odebrat\nvýkres auto\nvýkres stav\n`);
+    expect(log).not.toContain("dims-incomplete");
+    expect(log).not.toContain("drawing.overlap");
+  }, 240_000);
 });
