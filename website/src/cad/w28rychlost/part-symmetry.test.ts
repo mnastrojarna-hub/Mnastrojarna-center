@@ -49,7 +49,7 @@ const asm = (blade: string[], disc: string[]) => [...blade, 'nový díl "Disk"',
 const SLOTS = [...DISC, "kvádr 40 6 20 v -20 -3 50 odebrat", "pole kruhové 12 osa X"];
 describe("kolize souměrného dílu", () => {
   const both = async (lines: string[]) => {
-    const { interference, clearInterferenceCache } = await import("../asm-kernel");
+    const { interference, clearInterferenceCache } = await import("../asm-clash");
     const d = (await run(lines)).ws.present();
     const slow = await interference(d, 1e-3, { full: true });
     clearInterferenceCache();

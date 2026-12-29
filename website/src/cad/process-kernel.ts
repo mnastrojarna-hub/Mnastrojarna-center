@@ -20,7 +20,8 @@
  */
 import * as r from "replicad";
 import { splineMass, volumeOf as exactVolume } from "./w28motor/spline-mass";
-import { pairIntersection, partEntry } from "./asm-kernel";
+import { pairIntersection } from "./asm-clash";
+import { partEntry } from "./asm-kernel";
 import { meshArrays } from "./build";
 import { PROC_MAX_OPS, PROC_MAX_SUB, procKey, type ProcReq, type ProcRes, type ProcState, type ProcStep } from "./process-types";
 import type { MeshData, Vec3 } from "./types";

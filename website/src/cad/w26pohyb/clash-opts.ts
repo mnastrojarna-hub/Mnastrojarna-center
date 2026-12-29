@@ -11,6 +11,8 @@ export type ClashOpts = {
   fresh?: boolean;
   /** VE28-09: spočítat jen `i`-tý díl práce z `of` (w28rychlost/clash-pool.ts); dvojice ostatních podílů výsledek neuvádí */
   share?: { i: number; of: number };
+  /** kontrola po částech: stejné `job` = tatáž sestava, příprava dvojic (0,8 s u 3 558 dílů) se udělá jen poprvé */
+  job?: string;
 };
 export type StatsLike = { pairs: number; undetermined: number; open?: OpenPair[]; openCount?: number };
 

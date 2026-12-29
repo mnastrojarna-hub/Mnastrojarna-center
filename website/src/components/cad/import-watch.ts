@@ -6,6 +6,7 @@
 import { cadLocale, tr } from "@/cad/i18n";
 import { embedded } from "@/cad/assembly";
 import { flattenLeaves } from "@/cad/asm-flatten";
+import { exactBox } from "@/cad/engine/file-ready";
 import { cad, CadCancelled, makeMeshHelper } from "@/cad/client";
 import { shapeOf } from "@/cad/w28rychlost/file-shapes";
 import { readyOf, type KnownPart, type ReadyBody } from "@/cad/w28rychlost/ready-body";
@@ -124,7 +125,10 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
   const t0 = Date.now();
   // vlna 26 (A6): geometrie dílů pro 3D okno se chystá po krátkých kouscích (≤ 12 ms) mezi snímky, díl se předá až hotový
   let tail = Promise.resolve();
+  /** přesné obálky dílů pro hlavní jádro – bez nich kolize a vzdálenosti napřed připravily všechny díly sestavy (celý motor: 4 minuty) */
+  const boxes = new Map<string, KnownPart["box"]>();
   const onChunk = (res: { key: string; result: BuildResult }[]) => {
+    for (const r of res) boxes.set(r.key, exactBox(r.result));
     if (!warm) return onReady(res);
     tail = tail.then(async () => {
       await runSliced(res, (r) => r.result.mesh && warm(r.result.mesh));
@@ -219,7 +223,10 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
       if (!s) continue;
       shown++;
       onChunk([{ key: p.key, result: s.result }]);
-      if (!s.current) continue;
+      if (!s.current) {
+        boxes.delete(p.key); // tvar z jiné verze programu: jen na obraz
+        continue;
+      }
       ready.add(p.key);
       const b = readyOf(s.result);
       if (b) bodies.set(p.key, b);
@@ -328,7 +335,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     for (const p of parts) inflight.delete(p.key);
     // hlavní jádro dostane zdroje dílů postavených jinde; po zrušení i svých (skončilo i s jejich tělesy)
     const know = cancelled ? [...elsewhere, ...own] : elsewhere;
-    if (know.length) void cad.asmKnow(know).catch((bug0) => quiet(bug0, "import-watch.loadAsmParts.3", undefined));
+    if (know.length) void cad.asmKnow(know.map((p) => (boxes.get(p.key) ? { ...p, box: boxes.get(p.key) } : p))).catch((bug0) => quiet(bug0, "import-watch.loadAsmParts.3", undefined));
     offName();
     run.end();
   }

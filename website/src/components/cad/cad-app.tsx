@@ -42,7 +42,7 @@ import { springRunNote } from "./asm-spring-props";
 import { poseDoc } from "@/cad/motion";
 import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled, makeMeshHelper } from "@/cad/client";
-import { clashTogether, HELP_FROM, helperParts } from "@/cad/w28rychlost/clash-pool";
+import { clashHelped, clashJob, setClashPool } from "@/cad/w28rychlost/clash-pool";
 import { CadKernelOffline } from "@/cad/kernel-client";
 import { isLoaded, loadPlan, meshBytes, releaseHidden, viewBudget } from "@/cad/w26vykon/view-budget";
 import "@/cad/w26vykon/asm-web"; // vlna 26 (A8): velké sestavy ve více jádrech
@@ -3298,6 +3298,7 @@ export function CadApp() {
   };
 
   const clashStop = useRef(false);
+  useEffect(() => setClashPool({ helpers: clashHelpers, make: makeMeshHelper }), []);
   const [clashProgress, setClashProgress] = useState("");
   const runInterference = async () => {
     const target = shownAsmRef.current; // zobrazený stav: dokument, při zobrazeném kroku pohybové studie dokument v poloze kroku
@@ -3317,17 +3318,13 @@ export function CadApp() {
       // vlna 26 (N22-03): po úsecích – panel ukazuje průběh a „Přerušit“ nechá částečný výsledek s pokrytím; hotové dvojice drží
       // jádro v paměti, takže „Pokračovat“ počítá jen zbytek
       clashStop.current = false;
-      let res = await cad.interference(target, { ms: 1500 });
-      const stopped = () => clashStop.current || !ticket.current();
-      const helpers = (res.stats?.openCount ?? 0) >= HELP_FROM && !stopped() ? clashHelpers(target) : 0;
-      if (helpers) {
-        const left0 = res.stats!.openCount!;
-        setClashProgress(tr("Zbývá dvojic {0} · počítá víc jader procesoru", left0));
-        res = await clashTogether({ main: { interference: (d, o) => cad.interference(d, o) }, doc: target, parts: helperParts(target, (k) => asmCache.current.get(k)), helpers, make: makeMeshHelper, stopped, onLeft: (n) => setClashProgress(tr("Zbývá dvojic {0} · počítá víc jader procesoru", Math.min(n, left0))) });
-      }
+      const job = clashJob();
+      let res =
+        (await clashHelped({ main: cad, doc: target, resultOf: (k) => asmCache.current.get(k), stopped: () => clashStop.current || !ticket.current(), onLeft: (n) => setClashProgress(tr("Zbývá dvojic {0} · počítá víc jader procesoru", n)) })) ??
+        (await cad.interference(target, { ms: 1500, job }));
       while (res.stats?.openCount && !clashStop.current && ticket.current()) {
         setClashProgress(tr("Zkontrolováno {0} – zbývá dvojic {1}", coverageText(res.stats), res.stats.openCount));
-        res = await cad.interference(target, { ms: 1500 });
+        res = await cad.interference(target, { ms: 1500, job });
       }
       setClashProgress("");
       if (!ticket.current()) return run.end("superseded"); // mezitím spuštěna novější kontrola – tento výsledek je nahrazen
