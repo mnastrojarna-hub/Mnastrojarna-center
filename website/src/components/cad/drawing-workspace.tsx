@@ -55,6 +55,7 @@ import type { SmartDims } from "@/cad/drawing-dims";
 import { DWG_VERSIONS, type DwgVersion } from "@/cad/formats/dwg-versions";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type MeshData, type PlaneName, type Vec2, type Vec3 } from "@/cad/types";
 import { TechPanel } from "./tech-panel";
+import { TolStrip } from "./w28bezvykresu/tol-strip";
 import { techMarks } from "@/cad/w26vyroba/tech-table";
 import { CadIcon, type CadIconName } from "./cad-icons";
 import { cn } from "@/lib/cn";
@@ -2023,6 +2024,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       {/* vydaný list ze starší revize modelu (vlna 22, bod 20) */}
       <StaleSheetBanner doc={doc} sheet={saved} mid={mid} onIssue={onDrawingsChange ? issueNow : undefined} onRecompute={onRecomputeAll} />
       {/* R15a na telefonu: plocha listu je úzká – pruh „Model se změnil“ přes celou šířku okna (na větší obrazovce je přes list) */}
+      <TolStrip doc={doc} sheet={saved} run={onRunText} />
       {!autoRc && <OutdatedBanner strip od={od} busy={busy} onRecompute={onDrawingsChange ? () => recomputeNow("user") : undefined} />}
       {/* R15b: osiřelé kóty (geometrie po změně modelu zanikla) – červeně, „Připojit jinam“ / „Smazat“ */}
       <OrphanStrip

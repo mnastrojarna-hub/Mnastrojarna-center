@@ -806,6 +806,46 @@
    "scenarios": [],
    "rows": 3
   },
+  "tolerance plocha": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "barvy podle": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "barvy": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "barvy navrhnout": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "barvy potvrdit": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "barvy odmítnout": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres aktualizovat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "barevná tabulka": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
   "výkres doplnit": {
    "cat": "výkres",
    "scenarios": [],
@@ -2768,6 +2808,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "pevnost podpora F1 síla horní 0 0 -1000"
+  },
+  "mbd": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "tolerance plocha F7 H7 Ra 0,8"
   },
   "techCond": {
    "cat": "kontrola",

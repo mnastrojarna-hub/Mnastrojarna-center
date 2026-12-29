@@ -322,6 +322,8 @@ export type CadDoc = {
   exportFailures?: ExportFailRecord[];
   /** funkční prvky a základny vyznačené v modelu (`funkční F7 H7`, `základna A F3`) – kontrola kót je ověří (cad/dim-complete.ts, bod 18) */
   functional?: FunctionalMark[];
+  /** BD28: barevná tabulka, zapnuté barvy podle tolerancí a z čeho vznikly (w28bezvykresu/spec.ts) */
+  mbd?: import("./w28bezvykresu/table").MbdDoc;
   /**
    * pojmenované šablony hlavičky (razítka) s logem použité v dokumentu (vlna 22, bod 22j – cad/title-templates.ts): jdou
    * s dokumentem do .mcad, sdíleného odkazu i skriptu (`výkres hlavička uložit …`)
@@ -553,7 +555,7 @@ export const uid = () => Math.random().toString(36).slice(2, 9);
  * na geometrii detailu a hodnota je skutečný rozměr modelu.
  */
 export type DetailDimRef = { label: string; view: string; p1: Vec2; p2: Vec2; /** úhel: konce druhého ramene (MO28-36) */ q1?: Vec2; q2?: Vec2; /** průměr, jehož druhá površka v detailu není: kótovací čára jen od `p1` k ose (ISO 129-1) */ half?: true };
-export type DrawingAnnotation = { id: string; view: string; /** vlastní kóta: klíče vygenerovaných kót téhož rozměru, které nahradila (po jejím smazání se vrátí) */ covers?: string[]; /** kóta (vlna 27, VM27-06): basic = teoretický rozměr v rámečku, check = kontrolní rozměr v oválu */ role?: "basic" | "check"; /** kóta: pevný počet desetinných míst hodnoty (bez = nejvýš tři, bez koncových nul) */ places?: number; /** vygenerovala „Chytré kóty“ (klíč významu kóty) – přegenerování nahradí jen tyto */ auto?: string; /** ručně umístěná vygenerovaná kóta / popis (odsazení, posun) – přegenerování po změně modelu polohu zachová (vlna 22, bod 17) */ placed?: "user" | /** řadu určil program při dokótování (w27vykres/rows-pack.ts) */ "pack"; /** měřítko pohledu, pro které řada platí */ pack?: number; /** revize, ve které se údaj změnil (trojúhelník s písmenem) */ rev?: string; /** kóta s polem tolerance ISO 286: jen značka / + úchylky / + mezní rozměry (jinak podle listu) */ tolShow?: "code" | "dev" | "limits"; /** doložená výjimka z R10 – proč číselná / nepřednostní tolerance platí (vlna 26, N22-06) */ tolWhy?: string; /** kdo značku zapsal (vlna 23, R6): "agent" = textová cesta (engine – jazyk mcad, CLI, HTTP, window.mcad.run, JSON / otevřít v běhu – přerazítkuje se vždy), "user" = GUI výkresu; chybí = starší dokument (počítá se jako ruční) */ by?: "agent" | "user" | "loaded"; /** poznámka s odkazem bez cíle v geometrii (volný bod / místo na listu) – počítá se do volného textu nad razítkem (R4) */ free?: boolean; /** trvalé číslo id „a<no>“ (vlna 25 kolo 5 – po smazání poznámky se id ostatních nemění; cad/w25e/ann-ids.ts) */ no?: number; /** kótu doplnil `výkres dokótovat` (vlna 25 kolo 7 – ve `výkres stav` značka +, ne * vlastní kóty; cad/w25g/fill-mark.ts) */ filled?: true } & (
+export type DrawingAnnotation = { id: string; view: string; /** vlastní kóta: klíče vygenerovaných kót téhož rozměru, které nahradila (po jejím smazání se vrátí) */ covers?: string[]; /** BD28: údaj modelu, ze kterého značka vznikla („f3:ra“) */ src?: string; /** kóta (vlna 27, VM27-06): basic = teoretický rozměr v rámečku, check = kontrolní rozměr v oválu */ role?: "basic" | "check"; /** kóta: pevný počet desetinných míst hodnoty (bez = nejvýš tři, bez koncových nul) */ places?: number; /** vygenerovala „Chytré kóty“ (klíč významu kóty) – přegenerování nahradí jen tyto */ auto?: string; /** ručně umístěná vygenerovaná kóta / popis (odsazení, posun) – přegenerování po změně modelu polohu zachová (vlna 22, bod 17) */ placed?: "user" | /** řadu určil program při dokótování (w27vykres/rows-pack.ts) */ "pack"; /** měřítko pohledu, pro které řada platí */ pack?: number; /** revize, ve které se údaj změnil (trojúhelník s písmenem) */ rev?: string; /** kóta s polem tolerance ISO 286: jen značka / + úchylky / + mezní rozměry (jinak podle listu) */ tolShow?: "code" | "dev" | "limits"; /** doložená výjimka z R10 – proč číselná / nepřednostní tolerance platí (vlna 26, N22-06) */ tolWhy?: string; /** kdo značku zapsal (vlna 23, R6): "agent" = textová cesta (engine – jazyk mcad, CLI, HTTP, window.mcad.run, JSON / otevřít v běhu – přerazítkuje se vždy), "user" = GUI výkresu; chybí = starší dokument (počítá se jako ruční) */ by?: "agent" | "user" | "loaded"; /** poznámka s odkazem bez cíle v geometrii (volný bod / místo na listu) – počítá se do volného textu nad razítkem (R4) */ free?: boolean; /** trvalé číslo id „a<no>“ (vlna 25 kolo 5 – po smazání poznámky se id ostatních nemění; cad/w25e/ann-ids.ts) */ no?: number; /** kótu doplnil `výkres dokótovat` (vlna 25 kolo 7 – ve `výkres stav` značka +, ne * vlastní kóty; cad/w25g/fill-mark.ts) */ filled?: true } & (
   | { type: "dim"; a: Vec2; b: Vec2; kind: "aligned" | "horizontal" | "vertical"; offset: number; prefix?: string; suffix?: string; text?: string; /** R13 (vlna 24): strukturovaná tolerance kóty (uložení / úchylky / ± / mezní rozměry) – cad/dim-tol.ts */ tolerance?: DimTol; /** kóta délky hrany – koncové body jsou konce hrany pohledu (dohledávají se v geometrii pohledu) */ edge?: boolean; /** kóta dvou bodů přichycených k vrcholům pohledu – po změně modelu se ověří, že tam vrcholy pořád jsou (cad/drawing-dim-attach.ts) */ geo?: boolean; /** vazba bodů a, b (vlna 24 kolo 4, R15b): "v" = vrchol / střed kružnice, "e" = na hraně / kružnici, "" = volný bod; po změně modelu bod bez své geometrie = osiřelá kóta (cad/drawing-dim-attach.ts) */ snap?: ("v" | "e" | "")[]; /** souřadnicová kóta (ISO 129-1): `a` = počátek (základna), `b` = bod; kreslí se jen vynášecí čára z `b` a hodnota na jejím konci, `jog` = posun textu podél řady [mm listu] (cad/drawing-ordinate.ts); u ostatních délkových kót `jog` = hodnota posunutá podél kótovací čáry za šipku (krátká kóta, ISO 129-1 – VER6-PROLIS-TEXT) */ ord?: boolean; jog?: number }
   /** průměr / poloměr kružnice nebo oblouku pohledu: střed `c` a poloměr `r` v souřadnicích pohledu, odkaz ve směru `ang` [°] o délce `offset` [mm listu] od kružnice */
   | { type: "dim"; kind: "diameter" | "radius"; c: Vec2; r: number; ang: number; offset: number; /** poloměr se zalomenou kótovací čárou – střed leží daleko mimo list (ISO 129-1) */ bend?: true; prefix?: string; suffix?: string; text?: string; tolerance?: DimTol }
@@ -605,7 +607,7 @@ export type DrawingDoc = {
    * otisk geometrie (`modelId`). Jiný otisk než nynější model = list je zastaralý – pruh „Přepočítat výkres“, ⚠ drawing.outdated;
    * zapíše ho založení listu a `výkres přepočítat` / tlačítko Přepočítat (ne úprava listu). Chybí = starší dokument (nezastaralý).
    */
-  basis?: { rev: string; sig: string; /** MG27-17: pohledy listu při přepočtu (šířka, výška, délka hran) – po změně modelu se pozná, které se změnily */ views?: Record<string, [number, number, number]> };
+  basis?: { rev: string; sig: string; /** BD28-15: otisk tolerancí modelu, které list nese */ spec?: string; /** MG27-17: pohledy listu při přepočtu (šířka, výška, délka hran) – po změně modelu se pozná, které se změnily */ views?: Record<string, [number, number, number]> };
   /** vlna 27 (VM27-08): co na listu změnila změna modelu a člověk to ještě nevzal na vědomí (cad/w27vykres/changes.ts) */
   changes?: SheetChange[];
 };
@@ -622,8 +624,15 @@ export type FunctionalMark = {
    * `note` = popis plochy v modelu (PMI, vlna 23 R2) – výkres ho kreslí odkazovou čarou se šipkou / tečkou na ploše;
    * `treatment` = oblastní tepelná / povrchová úprava plochy (R3) – výkres ji kreslí tlustou čerchovanou čarou 04.2
    */
-  kind: "functional" | "datum" | "note" | "treatment" | "condition";
+  kind: "functional" | "datum" | "note" | "treatment" | "condition" | "spec";
   label?: string;
+  /** BD28-01 (`spec` = údaje výroby plochy bez rozměru, w28bezvykresu/spec.ts): drsnost, geometrické tolerance, závit, dosedací plocha */
+  ra?: string;
+  gtol?: { symbol: GdtSymbol; value: string; datum?: string }[];
+  thread?: string;
+  seat?: boolean;
+  /** BD28-01: prvek, který plochu vytvořil, a její sousedé téhož směru – plocha se najde i po posunutí (w28bezvykresu/follow.ts) */
+  own?: { feature: string; sib: number[] };
   feature?: string;
   /** profil jako celek (vlna 22, bod 18 – kolo 7b): id skici – všechny rozměry a polohy jejích obrysů jsou funkční */
   profile?: string;
@@ -672,6 +681,8 @@ export type ExportRecord = {
   modelRev: string;
   sig: string;
   at: string;
+  /** BD28-15: otisk tolerancí a barevné tabulky, ze kterých soubor vznikl */
+  spec?: string;
   /** otisk údajů dílu / kusovníku (název, číslo, materiál, druh položky) – jen výkres a CSV kusovníku, které je nesou */
   data?: string;
   sheets?: string[];

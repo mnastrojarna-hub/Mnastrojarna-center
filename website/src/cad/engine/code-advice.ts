@@ -245,6 +245,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "drawing.tolerance-missing": A("kóta nemá toleranci: zapiš ji (výkres tolerance aN ±0,1) nebo obecnou toleranci v razítku (výkres nepředepsané ISO 2768-mK)", "draw"),
   "functional.refound": A(INFO, "check"),
   "functional.lost": A("označenou plochu nejde po změně dohledat: označ ji znovu (funkční F… …)", "check"),
+  "drawing.tolerances-older": A("výkres nese starší tolerance než model: výkres aktualizovat tolerance (list se sám nepřepíše)", "drawCmd"),
   "drawing.dims-incomplete": A("prvku chybí kóta velikosti nebo polohy: výkres dokótovat, nebo kóta ručně; R23: chybí-li v předloze, zeptej se nebo označ „?“", "draw"),
   "drawing.detail-without-dims": A("detail bez kót nemá smysl: dokótuj detail nebo ho odstraň", "draw"),
   "drawing.dia-concentric": A("soustředné kružnice: kótuj průměry v řezu nebo bokorysu, ne v kruhovém pohledu", "draw"),

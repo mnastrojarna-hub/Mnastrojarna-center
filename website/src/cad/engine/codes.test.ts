@@ -48,6 +48,7 @@ const REQUIRED: Record<string, "error" | "warn" | "note"> = {
   "material.class": "note", // 37
   "functional.refound": "note", // bod 18 (kolo 7b: označená plocha dohledána podle geometrie)
   "functional.lost": "warn", // bod 18 (kolo 7b: plochu nejde dohledat – nezkontrolováno)
+  "drawing.tolerances-older": "note", // BD28-15
   "material.class-family": "note", // 37 (kolo 7b: označení oceli u podtřídy oceli – stejná skupina, žádný rozpor)
   "hole.tap-diameter": "warn", // 38
   "host.app-only": "error", // 39

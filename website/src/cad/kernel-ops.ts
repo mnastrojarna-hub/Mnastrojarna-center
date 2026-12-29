@@ -14,6 +14,7 @@ import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, faceInfo, type BuildProgress } from "./build";
 import { faceOwner } from "./face-owner";
+import { faceShape } from "./w28bezvykresu/face-shape";
 import { resolveDoc } from "./params";
 import { drawingDoc } from "./drawing-doc";
 import { drawingMeta } from "./drawing-meta";
@@ -416,7 +417,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         for (let i = 0; i < res.metrics.faces; i++) {
           try {
             const info = entityInfo(sh, { kind: "face", index: i }, undefined, lists);
-            faces.push({ index: i, planar: info.surface === "PLANE", normal: info.normal, center: info.center, area: info.area, surface: info.surface });
+            faces.push({ index: i, planar: info.surface === "PLANE", normal: info.normal, center: info.center, area: info.area, surface: info.surface, ...faceShape(lists.faces[i], info) });
           } catch {
             faces.push({ index: i, planar: false });
           }

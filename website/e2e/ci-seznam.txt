@@ -104,3 +104,4 @@ cad-w28-tarify ONLY=pc
 cad-w28-tarify ONLY=tel
 cad-w28-krivky ONLY=pc-
 cad-w28-krivky ONLY=tel-
+cad-w28-bezvykresu

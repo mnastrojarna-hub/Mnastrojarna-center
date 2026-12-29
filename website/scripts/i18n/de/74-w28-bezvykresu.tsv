@@ -1,0 +1,174 @@
+  barvy a legenda přepočítány	  Farben und Legende neu berechnet
+  mimo tabulku – {0}: {1}	  nicht in der Tabelle – {0}: {1}
+  návrhy k potvrzení: {0} – barvy navrhnout (samy se nepoužijí)	  Vorschläge zum Bestätigen: {0} – farben vorschlagen (gelten nie von selbst)
+  nedohledané plochy ({0}) mají obecnou barvu – označte je znovu	  nicht wiedergefundene Flächen ({0}) haben die allgemeine Farbe – bitte neu markieren
+  nedohledáno po změně modelu: {0}	  nach der Modelländerung nicht gefunden: {0}
+  odebrané značky zrušených údajů: {0}	  entfernte Symbole gelöschter Angaben: {0}
+  tolerance z modelu: {0} {1} → {2}	  Toleranz aus dem Modell: {0} {1} → {2}
+  výkres zatím nese starší tolerance – výkres aktualizovat tolerance	  die Zeichnung trägt noch ältere Toleranzen – zeichnung aktualisieren toleranzen
+  z modelu: {0}	  aus dem Modell: {0}
+  značky s novou hodnotou: {0}	  Symbole mit neuem Wert: {0}
+ (dříve {0})	 (vorher {0})
+, platí zase ruční barvy	, es gelten wieder die manuellen Farben
+! kóta „{0}“ popisuje díry s různou tolerancí v modelu ({1}) – sjednoťte údaj, nebo díry okótujte zvlášť	! Maß „{0}“ beschreibt Bohrungen mit unterschiedlicher Toleranz im Modell ({1}) – Angabe vereinheitlichen oder Bohrungen einzeln bemaßen
+! z modelu se na list nevešlo nebo plochu žádný pohled neukazuje: {0} – doplňte značku ručně	! aus dem Modell, kein Platz auf dem Blatt oder keine Ansicht zeigt die Fläche: {0} – Symbol von Hand ergänzen
+„{0}“ není barevná tabulka MCAD	„{0}“ ist keine MCAD-Farbtabelle
+{0} – šablona MCAD, není to norma	{0} – MCAD-Vorlage, keine Norm
+{0} je čep – uložení čepu má malé písmeno (h6), ne {1}	{0} ist ein Zapfen – die Passung hat einen Kleinbuchstaben (h6), nicht {1}
+{0} je díra – uložení díry má velké písmeno (H7), ne {1}	{0} ist eine Bohrung – die Passung hat einen Großbuchstaben (H7), nicht {1}
+{0} je závitová díra – toleranci závitu zapište třídou, např. {1}	{0} ist eine Gewindebohrung – die Gewindetoleranz als Klasse angeben, z. B. {1}
+{0} má údaj, pro který v tabulce není barva: {1}. Přidejte řádek do tabulky.	{0} mit Angabe ohne Farbe in der Tabelle: {1}. Fügen Sie der Tabelle eine Zeile hinzu.
+{0} má v modelu závit {1}, ne {2} – změňte prvek díry (upravit "{0}" thread={2})	{0} hat im Modell das Gewinde {1}, nicht {2} – Bohrung ändern (ändern "{0}" thread={2})
+{0} není rovinná plocha – dosedací plocha musí být rovina	{0} ist keine ebene Fläche – eine Auflagefläche muss eben sein
+{0} není válcová plocha – uložení {1} patří k díře nebo čepu; vzdálenost roviny zapište úchylkou (±0,02)	{0} ist keine Zylinderfläche – die Passung {1} gehört zu Bohrung oder Zapfen; den Abstand einer Ebene als Abmaß angeben (±0,02)
+{0} není závitová díra – závit se zadává prvkem díry (díra {1} …), aby ho nesl model, výkres i STEP	{0} ist keine Gewindebohrung – das Gewinde wird mit der Bohrung angegeben (bohrung {1} …), damit Modell, Zeichnung und STEP es tragen
+→ barvy podle tolerancí přepočítány na nynější model	→ Farben nach Toleranzen für das aktuelle Modell neu berechnet
+→ barvy podle tolerancí už jsou vypnuté	→ Farben nach Toleranzen sind bereits aus
+→ žádný návrh – co není určeno, má obecnou toleranci	→ kein Vorschlag – was nicht angegeben ist, hat die Allgemeintoleranz
+✓ barevná tabulka uložena do souboru {0}	✓ Farbtabelle in Datei {0} gespeichert
+✓ barevná tabulka v dokumentu:	✓ Farbtabelle im Dokument:
+✓ barvy podle tolerancí vypnuty – údaje u ploch zůstávají{0}	✓ Farben nach Toleranzen aus – die Angaben an den Flächen bleiben{0}
+✓ barvy podle tolerancí zapnuty – barva plyne z údaje plochy, legenda jde i do STEP	✓ Farben nach Toleranzen an – die Farbe folgt aus der Flächenangabe, die Legende geht auch in STEP
+✓ firemní tabulka „{0}“ v dokumentu:	✓ Firmentabelle „{0}“ im Dokument:
+✓ list {0} nese nynější tolerance modelu – změn {1}	✓ Blatt {0} trägt die aktuellen Modelltoleranzen – Änderungen: {1}
+✓ list {0} už nese nynější tolerance modelu	✓ Blatt {0} trägt bereits die aktuellen Modelltoleranzen
+✓ odmítnuto: {0}	✓ abgelehnt: {0}
+✓ řádek „{0}“ = {1}	✓ Zeile „{0}“ = {1}
+✓ řádek „{0}“ smazán	✓ Zeile „{0}“ gelöscht
+✓ tabulka „{0}“ uložena jako firemní – použije ji každý další díl bez vlastní tabulky	✓ Tabelle „{0}“ als Firmentabelle gespeichert – jedes weitere Teil ohne eigene Tabelle verwendet sie
+✓ tabulka „{0}“ ze souboru {1} v dokumentu:	✓ Tabelle „{0}“ aus Datei {1} im Dokument:
+a další: {0}	und weitere: {0}
+Aktualizace se nepovedla. Zkuste to znovu.	Die Aktualisierung ist fehlgeschlagen. Versuchen Sie es erneut.
+Aktualizovat tolerance na výkresu	Toleranzen auf der Zeichnung aktualisieren
+Aktualizovat výkres	Zeichnung aktualisieren
+barevná tabulka „{0}“: soubor není platný JSON	Farbtabelle „{0}“: die Datei ist kein gültiges JSON
+Barevná tabulka (dokument ani firma vlastní nemá):	Farbtabelle (weder Dokument noch Firma hat eine eigene):
+barevná tabulka [nástrojárna|obrábění|prázdná] · řádek H7 #d92b2b "popis" · smazat H7 · uložit|načíst firma · uložit|načíst "tabulka.json"	farbtabelle [werkzeugbau|zerspanung|leer] · zeile H7 #d92b2b "Text" · löschen H7 · speichern|laden firma · speichern|laden "tabelle.json"
+Barevná tabulka dokumentu:	Farbtabelle des Dokuments:
+Barevná tabulka firmy (dokument vlastní nemá):	Farbtabelle der Firma (das Dokument hat keine eigene):
+barevná tabulka: „{0}“ neznám – {1}	Farbtabelle: „{0}“ unbekannt – {1}
+Barevná tabulka: {0}	Farbtabelle: {0}
+barevná tabulka: barvu {0} už má „{1}“ – dva významy jednou barvou by se nedaly rozeznat	Farbtabelle: Farbe {0} hat schon „{1}“ – zwei Bedeutungen in einer Farbe wären nicht zu unterscheiden
+barevná tabulka: řádek „{0}“ v tabulce není – {1}	Farbtabelle: Zeile „{0}“ ist nicht in der Tabelle – {1}
+barevná tabulka: řádek {0} – barva „{1}“ není ve tvaru #d92b2b	Farbtabelle: Zeile {0} – Farbe „{1}“ hat nicht die Form #d92b2b
+barevná tabulka: řádek {0} – neznámý význam „{1}“	Farbtabelle: Zeile {0} – unbekannte Bedeutung „{1}“
+barevná tabulka: řádek = význam a barva, např. barevná tabulka řádek H7 #d92b2b "kolíky"	Farbtabelle: eine Zeile ist Bedeutung und Farbe, z. B. farbtabelle zeile H7 #d92b2b "Stifte"
+barevná tabulka: soubor „{0}“ není přiložený ({1})	Farbtabelle: Datei „{0}“ ist nicht beigefügt ({1})
+barevná tabulka: soubor nemá řádky „význam – barva“	Farbtabelle: die Datei hat keine Zeilen „Bedeutung – Farbe“
+barevná tabulka: význam „{0}“ je v tabulce dvakrát	Farbtabelle: Bedeutung „{0}“ steht zweimal in der Tabelle
+barevná tabulka: význam „{0}“ neznám – H7, díra, čep, tolerance, závit, M8, Ra 0,8, rovinnost, základna, dosedací, úprava, obecná	Farbtabelle: Bedeutung „{0}“ unbekannt – H7, bohrung, zapfen, toleranz, gewinde, M8, Ra 0,8, ebenheit, bezug, auflage, behandlung, allgemein
+barva každé plochy podle jejího údaje a barevné tabulky, legenda s počtem ploch; barvy i legenda jdou do STEP. barvy navrhnout vypíše návrhy (H7, čep, dosedací plocha) – platí až po barvy potvrdit. Po změně tolerance v modelu se starší výkres jen označí (drawing.tolerances-older), přepíše ho až výkres aktualizovat tolerance [vše]	die Farbe jeder Fläche nach ihrer Angabe und der Farbtabelle, Legende mit Flächenzahl; Farben und Legende gehen in STEP. farben vorschlagen listet Vorschläge (H7, Zapfen, Auflagefläche) – sie gelten erst nach farben bestätigen. Ändert sich eine Toleranz im Modell, wird eine ältere Zeichnung nur markiert (drawing.tolerances-older); erst zeichnung aktualisieren toleranzen [alle] überschreibt sie
+Barva nového řádku	Farbe der neuen Zeile
+barvy {0}: číslo návrhu nebo vše – výpis návrhů: barvy navrhnout	farben {0}: Nummer des Vorschlags oder alle – Liste der Vorschläge: farben vorschlagen
+Barvy podle tolerancí – tabulka: {0}	Farben nach Toleranzen – Tabelle: {0}
+barvy podle tolerancí [vyp] · barvy (legenda) · barvy navrhnout · barvy potvrdit 1 3|vše · barvy odmítnout 2|vše	farben nach toleranzen [aus] · farben (Legende) · farben vorschlagen · farben bestätigen 1 3|alle · farben ablehnen 2|alle
+Barvy podle tolerancí jsou vypnuté – zapnout: barvy podle tolerancí	Farben nach Toleranzen sind aus – einschalten: farben nach toleranzen
+Barvy podle tolerancí jsou zapnuté – ruční barva se ukáže až po jejich vypnutí (okno Bez výkresu).	Farben nach Toleranzen sind an – die manuelle Farbe erscheint erst, wenn sie ausgeschaltet sind (Fenster Ohne Zeichnung).
+Barvy podle tolerancí patří ke starší revizi modelu – znovu: barvy podle tolerancí	Farben nach Toleranzen gehören zu einer älteren Modellrevision – erneut: farben nach toleranzen
+barvy: „{0}“ neznám – {1}	farben: „{0}“ unbekannt – {1}
+Bez výkresu	Ohne Zeichnung
+celkové házení	Gesamtlauf
+čep	Zapfen
+čep s uložením	Zapfen mit Passung
+Čtu plochy dílu…	Flächen des Teils werden gelesen…
+díra s uložením	Bohrung mit Passung
+dosedací	Auflage
+Dosedací plocha	Auflagefläche
+F{0} – dosedací plocha, Ra 1,6	F{0} – Auflagefläche, Ra 1,6
+firemní barevná tabulka zatím není – uložte ji: barevná tabulka uložit firma	es gibt noch keine Firmen-Farbtabelle – speichern: farbtabelle speichern firma
+firemní tabulka „význam = barva“: šablona (není to norma), vlastní řádky, uložení do firmy, do dokumentu a do souboru JSON	Firmentabelle „Bedeutung = Farbe“: Vorlage (keine Norm), eigene Zeilen, Speichern für die Firma, im Dokument und in eine JSON-Datei
+házení	Lauf
+Jiný údaj slovy	Andere Angabe in Worten
+k zákl.	Bezug
+Klepněte na plochu v modelu a vyberte, co pro ni platí.	Tippen Sie auf eine Fläche im Modell und wählen Sie, was für sie gilt.
+kolmost	Rechtwinkligkeit
+kruhovitost	Rundheit
+Legenda	Legende
+list {0}: tolerance v modelu se od výkresu liší – výkres aktualizovat tolerance	Blatt {0}: Toleranzen im Modell weichen von der Zeichnung ab – zeichnung aktualisieren toleranzen
+Model nebo údaje se změnily, barvy proto nejsou vidět.	Modell oder Angaben haben sich geändert, daher werden die Farben nicht angezeigt.
+na výkrese má Ø{0} uložení {1}	auf der Zeichnung hat Ø{0} die Passung {1}
+Načíst firemní	Firmentabelle laden
+Načíst ze souboru	Aus Datei laden
+např. ±0,02 nebo H7 Ra 0,8	z. B. ±0,02 oder H7 Ra 0,8
+např. H8, M8, Ra 0,8, rovinnost	z. B. H8, M8, Ra 0,8, ebenheit
+nástrojárna	Werkzeugbau
+NÁVRH	VORSCHLAG
+návrh „{0}“ není – barvy navrhnout vypíše 1 až {1}	Vorschlag „{0}“ gibt es nicht – farben vorschlagen listet 1 bis {1}
+Návrhy jsou potvrzené.	Die Vorschläge sind bestätigt.
+Návrhy k potvrzení ({0})	Vorschläge zum Bestätigen ({0})
+Návrhy údajů ({0}) – platí až po potvrzení: barvy potvrdit 1 2 | vše	Vorgeschlagene Angaben ({0}) – gelten erst nach Bestätigung: farben bestätigen 1 2 | alle
+název prvku ukazuje na lícování	der Name des Elements deutet auf eine Passung hin
+největší spodní rovina dílu	die größte untere Ebene des Teils
+Nepodařilo se to uložit. Zkuste to znovu.	Das Speichern ist fehlgeschlagen. Versuchen Sie es erneut.
+Nový význam	Neue Bedeutung
+Ø{0} je rozměr kolíku a díra nemá vůli pro šroub	Ø{0} ist ein Stiftmaß und die Bohrung hat kein Spiel für eine Schraube
+Obarvit plochy podle tolerancí	Flächen nach Toleranzen färben
+Obarvit znovu	Neu färben
+obecná tolerance	Allgemeintoleranz
+obecné obrábění	allgemeine Zerspanung
+Odmítnout	Ablehnen
+Odmítnout návrh {0}	Vorschlag {0} ablehnen
+plocha F{0} v dílu není – díl má F1 až F{1}	Fläche F{0} gibt es im Teil nicht – das Teil hat F1 bis F{1}
+Plochy dílu se nepodařilo načíst. Zavřete okno a otevřete ho znovu.	Die Flächen des Teils konnten nicht gelesen werden. Schließen Sie das Fenster und öffnen Sie es erneut.
+Po změně modelu se nenašla plocha pro: {0}. Zadejte údaj znovu.	Nach der Modelländerung wurde keine Fläche gefunden für: {0}. Geben Sie die Angabe erneut ein.
+Potvrdit	Bestätigen
+Potvrdit návrh {0}	Vorschlag {0} bestätigen
+Potvrdit vše	Alle bestätigen
+prázdná	leer
+profil čáry	Linienprofil
+profil plochy	Flächenprofil
+prvek „{0}“ má víc ploch – klepněte na plochu nebo zadejte její číslo (F7)	Element „{0}“ hat mehrere Flächen – tippen Sie auf die Fläche oder geben Sie ihre Nummer an (F7)
+prvek „{0}“ nemá v nynějším modelu žádnou stěnu díry – je potlačený, nebo ho překryl jiný prvek	Element „{0}“ hat im aktuellen Modell keine Bohrungswand – es ist unterdrückt oder von einem anderen Element überdeckt
+prvek „{0}“ v dílu není – prvky: {1}	Element „{0}“ gibt es im Teil nicht – Elemente: {1}
+předepsaná drsnost	vorgeschriebene Rauheit
+přímost	Geradheit
+Ra {0} a jemnější	Ra {0} und feiner
+rovina {0}	Ebene {0}
+rovinnost	Ebenheit
+rovnoběžnost	Parallelität
+rozměr s tolerancí	toleriertes Maß
+Ručně nebo ze souboru obarvené plochy (teď překryté):	Von Hand oder aus einer Datei gefärbte Flächen (jetzt verdeckt):
+Ručně nebo ze souboru obarvené plochy:	Von Hand oder aus einer Datei gefärbte Flächen:
+Smazat řádek {0}	Zeile {0} löschen
+Smazat údaje vybrané plochy	Angaben der gewählten Fläche löschen
+souměrnost	Symmetrie
+souosost	Koaxialität
+strana „{0}“ má víc ploch ({1}) – zadejte číslo plochy	Seite „{0}“ hat mehrere Flächen ({1}) – Flächennummer angeben
+strana „{0}“ nemá rovinnou plochu – zadejte číslo plochy	Seite „{0}“ hat keine ebene Fläche – Flächennummer angeben
+Tabulka „{0}“ je v dokumentu.	Tabelle „{0}“ ist im Dokument.
+táž plocha prvku {0}, posunutá změnou modelu	dieselbe Fläche des Elements {0}, durch die Modelländerung verschoben
+tepelná úprava	Wärmebehandlung
+Tolerance a barva plochy	Toleranz und Farbe der Fläche
+tolerance nebo barvy se od exportu změnily	Toleranzen oder Farben haben sich seit dem Export geändert
+tolerance plocha F7 H7 · F2 Ra 0,8 · F3 rovinnost 0,02 A · "Díra 1" M8-6H · F1 dosedací · tolerance plocha [seznam] · tolerance plocha zrušit F7|vše	toleranz fläche F7 H7 · F2 Ra 0,8 · F3 ebenheit 0,02 A · "Bohrung 1" M8-6H · F1 auflage · toleranz fläche [liste] · toleranz fläche entfernen F7|alle
+tolerance plocha zrušit: plocha (F7), prvek ("Díra 1") nebo vše – {0}	toleranz fläche entfernen: Fläche (F7), Element ("Bohrung 1") oder alle – {0}
+tolerance plocha zrušit: plocha žádný údaj nemá – výpis: tolerance plocha	toleranz fläche entfernen: die Fläche hat keine Angabe – Liste: toleranz fläche
+tolerance plocha: „{0}“ není údaj plochy – {1}	toleranz fläche: „{0}“ ist keine Flächenangabe – {1}
+tolerance plocha: „{0}“ není uložení ISO 286 – např. H7, g6	toleranz fläche: „{0}“ ist keine Passung nach ISO 286 – z. B. H7, g6
+tolerance plocha: chybí údaj – {0}	toleranz fläche: Angabe fehlt – {0}
+tolerance plocha: nejdřív plocha (F7), prvek ("Díra 1") nebo strana (horní) – {0}	toleranz fläche: zuerst Fläche (F7), Element ("Bohrung 1") oder Seite (oben) – {0}
+tolerance plocha: údaj je zadaný dvakrát – „{0}“ a „{1}“	toleranz fläche: Angabe steht doppelt – „{0}“ und „{1}“
+tolerance plocha: za {0} patří hodnota, např. Ra 0,8	toleranz fläche: nach {0} gehört ein Wert, z. B. Ra 0,8
+tolerance plocha: základna je písmeno, např. základna A	toleranz fläche: ein Bezug ist ein Buchstabe, z. B. bezug A
+Tolerance v modelu se od tohoto výkresu liší. Výkres zůstává, jak je.	Die Toleranzen im Modell weichen von dieser Zeichnung ab. Die Zeichnung bleibt, wie sie ist.
+tolerance, drsnost a závity přímo na plochách modelu; barvy podle významu, legenda, STEP	Toleranzen, Rauheit und Gewinde direkt an den Modellflächen; Farben nach Bedeutung, Legende, STEP
+údaj plochy {0}	Flächenangabe {0}
+údaj plochy F{0}	Flächenangabe F{0}
+údaj výroby přímo u plochy modelu (bezvýkresová dokumentace): uložení, úchylka, drsnost, geometrická tolerance se základnami, závit (nese ho prvek díry, příkaz mu mění jen třídu), dosedací plocha a základna; víc údajů i ploch najednou. Údaj na díře platí pro celý prvek. Přežije změnu modelu – posunutá plocha se dohledá podle prvku, jinak ⚠ functional.lost. Stejný údaj bere výkres i STEP	Fertigungsangabe direkt an der Modellfläche (zeichnungslose Dokumentation): Passung, Abmaß, Rauheit, Form- und Lagetoleranz mit Bezügen, Gewinde (trägt die Bohrung, der Befehl ändert nur die Klasse), Auflagefläche und Bezug; mehrere Angaben und Flächen auf einmal. Eine Angabe an der Bohrung gilt für das ganze Element. Sie übersteht Modelländerungen – eine verschobene Fläche wird über ihr Element wiedergefunden, sonst ⚠ functional.lost. Zeichnung und STEP nehmen dieselbe Angabe
+údaje ploch a barvy podle tolerancí patří do dílu – otevřete díl (záložka dílu)	Flächenangaben und Farben nach Toleranzen gehören zum Teil – öffnen Sie das Teil (Reiter des Teils)
+Údaje u ploch ({0}):	Angaben an Flächen ({0}):
+Ukázat plochu v modelu	Fläche im Modell zeigen
+Ukázat plochy v modelu	Flächen im Modell zeigen
+uložení je v názvu prvku	die Passung steht im Namen des Elements
+Uložit do souboru	In Datei speichern
+Uložit jako firemní	Als Firmentabelle speichern
+úprava plochy	Flächenbehandlung
+válcovitost	Zylinderform
+válcový čep Ø{0} – bývá lícovaný, uložení ověřte	zylindrischer Zapfen Ø{0} – meist gepasst, Passung prüfen
+Vybraná plocha	Gewählte Fläche
+výkres aktualizovat tolerance: jen u výkresu dílu	zeichnung aktualisieren toleranzen: nur bei einer Teilezeichnung
+Výkres je aktualizovaný.	Die Zeichnung ist aktualisiert.
+Výkres nese starší tolerance než model.	Die Zeichnung trägt ältere Toleranzen als das Modell.
+Zatím neplatí. Platit začnou, až je potvrdíte.	Noch nicht gültig. Sie gelten, sobald Sie sie bestätigen.
+žádná plocha nemá údaj – tolerance plocha F7 H7 · barvy navrhnout	keine Fläche hat eine Angabe – toleranz fläche F7 H7 · farben vorschlagen
+žádný návrh k potvrzení – barvy navrhnout	kein Vorschlag zum Bestätigen – farben vorschlagen

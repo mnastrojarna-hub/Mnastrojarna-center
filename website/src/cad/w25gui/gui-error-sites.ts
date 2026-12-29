@@ -68,6 +68,7 @@ export const GUI_ERROR_SITES = {
   "model.unroll": { area: "model", file: "w27rozvin/face-panel.tsx", line: "rozvin plocha" },
   "model.strength": { area: "model", file: "strength-panel.tsx", line: "pevnost" },
   "model.dfm": { area: "model", file: "dfm-panel.tsx", line: "vyrobitelnost" },
+  "model.mbd": { area: "model", file: "w28bezvykresu/mbd-panel.tsx", line: "tolerance plocha" },
   "model.tech": { area: "model", file: "tech-panel.tsx", line: "podmínky" },
   "model.wall": { area: "model", file: "ext/advanced-ui.tsx", line: "analýza tloušťky" },
   // skica a 2D kreslení
@@ -128,6 +129,7 @@ export const GUI_ERROR_EXEMPT: readonly { file: string; snippet: string; reason:
   { file: "*", snippet: "runAgentRef.current(", reason: "textový běh – hlásí běh sám" },
   { file: "*", snippet: "onRunText(", reason: "textový běh – hlásí běh sám" },
   { file: "agent-console.tsx", snippet: "setOut(`✗ ${(e as Error).message}`, id)", reason: "pád běhu konzole hlásí runAgentText (browserCrashReport)" },
+  { file: "w28bezvykresu/mbd-panel.tsx", snippet: "setMsg({ ok: false, t: e instanceof Error ? e.message : String(e) })", reason: "vybraný soubor není barevná tabulka – důvod vstupu, ne chyba programu" },
   { file: "asm-weld-dialog.tsx", snippet: "setMsg({ ok: false, text: (e as Error).message })", reason: "příkaz `sestava svar` je textový běh – hlásí běh sám" },
   { file: "outputs-panel.tsx", snippet: "setLast((e as Error).message)", reason: "`přepočítat vše` je textový běh – hlásí běh sám" },
   { file: "reference-panel.tsx", snippet: "setOut([`✗ ${e instanceof Error ? e.message : String(e)}`])", reason: "příkazy předlohy jsou textový běh – hlásí běh sám" },

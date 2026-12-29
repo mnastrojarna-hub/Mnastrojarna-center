@@ -388,6 +388,14 @@ const stopEndLine = (e: Entry) => tr("■ přísný režim: STOP – {0} na řá
 type StopOn = (fresh: readonly Entry[], line: number | null) => boolean;
 
 /** ověřovací stavba, zápis dokumentu, výsledky přidaných prvků a stav dokumentu (konec smyčky) */
+async function colorsToModel(ctx: OpCtx): Promise<void> {
+  const [{ settleColors }, { mbdGeo }] = await Promise.all([import("../w28bezvykresu/op"), import("./ops/functional")]);
+  await settleColors(ctx, mbdGeo(ctx)).catch((e) => {
+    if (isCancelled(e)) throw e;
+    noteBug(e, "engine.colorsToModel");
+  });
+}
+
 async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () => number, verify: RunVerifier, stopOn: StopOn): Promise<string> {
   const { ws, host, report: rb } = ctx;
   const log = ctx.log!;
@@ -405,6 +413,7 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
   const tFinal = now();
   hooks.opStart?.(null, "build");
   for (const k of verify.pendingKeys()) if (k !== curKey) await verify.verifyDoc(k);
+  if (ranAll && r.doc.mbd?.on) await colorsToModel(ctx); // BD28: zapnuté barvy podle tolerancí po změně tvaru
   // Ověřovací stavba PŘED zápisem do dokumentu: zrušený výpočet tak dokument vůbec nezmění. Aplikace pak tentýž dokument
   // staví znovu už z mezipaměti jádra (bez výpočtu).
   const tBuild = now();

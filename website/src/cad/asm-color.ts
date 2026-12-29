@@ -4,14 +4,15 @@
  */
 import { weldFaceColors } from "./ext/weld-colors";
 import type { AsmComponent, BodyInfo, CadDoc } from "./types";
+import { viewColors } from "./w28bezvykresu/paint";
 import { hasPaint, type Paint } from "./w27barvy/step-paint";
 
 /** barva dílu, kterému nikdo barvu nezvolil (jen zobrazení – do STEP se nezapisuje) */
 export const DEFAULT_COLOR = "#b9c2cc";
 
 /** barvy ploch dílu: vlastní barvy ploch, svarový kov a barvy těles */
-function faceColorsOf(doc: CadDoc, bodies?: BodyInfo[]): Record<number, string> | undefined {
-  const own = weldFaceColors(doc, bodies, doc.faceColors);
+function faceColorsOf(doc: CadDoc, bodies?: BodyInfo[], colors = doc.faceColors): Record<number, string> | undefined {
+  const own = weldFaceColors(doc, bodies, colors);
   const body = new Map((doc.bodies ?? []).flatMap((b) => (b.color ? [[b.name, b.color] as const] : [])));
   if (!body.size || !bodies) return own;
   const out: Record<number, string> = {};
@@ -26,7 +27,8 @@ function faceColorsOf(doc: CadDoc, bodies?: BodyInfo[]): Record<number, string> 
 export function partPaint(doc: CadDoc, bodies?: BodyInfo[], comp?: Pick<AsmComponent, "color">): Paint {
   const own = comp?.color?.toLowerCase();
   if (own && own !== (doc.color ?? DEFAULT_COLOR).toLowerCase()) return { color: own };
-  const faces = faceColorsOf(doc, bodies);
+  // barvy podle tolerancí má jen samotný díl, v sestavě zůstává jeho vlastní barva
+  const faces = faceColorsOf(doc, bodies, comp ? doc.faceColors : viewColors(doc));
   return { ...(doc.color ? { color: doc.color.toLowerCase() } : {}), ...(faces && Object.keys(faces).length ? { faces } : {}) };
 }
 export function componentPaint(c: AsmComponent, bodies?: BodyInfo[]): Paint {
@@ -36,7 +38,7 @@ export function componentPaint(c: AsmComponent, bodies?: BodyInfo[]): Paint {
 
 /** nese dokument (nebo některý jeho díl) zvolenou barvu? */
 export function docHasPaint(doc: CadDoc): boolean {
-  if (doc.kind !== "assembly") return hasPaint(partPaint(doc));
+  if (doc.kind !== "assembly") return !!doc.mbd?.on || hasPaint(partPaint(doc));
   return (doc.components ?? []).some((c) => !c.hidden && (c.source.kind === "asm" ? docHasPaint({ ...c.source.doc, kind: "assembly" }) : hasPaint(componentPaint(c))));
 }
 
