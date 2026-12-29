@@ -20,6 +20,12 @@ export type GPlane = { n: Vec3; c: Vec3; area: number; face: number; /** polomě
  * se setbackem a obecnou plochu volného tvaru (vlna 24, kolo 12 – INT3-SETBACK-LIST).
  */
 export type GOther = { face: number; area: number; type: string; box?: GBox; /** poloměry kruhových hran plochy */ arcs: number[]; /** koule: střed a poloměr */ ball?: { c: Vec3; r: number }; /** plocha zapsaná jako spline je ve skutečnosti rovina (bok šablonovaného zubu): normála a bod */ flat?: { n: Vec3; c: Vec3 } };
+/** celý díl je koule (kulička ložiska) – kótuje se jednou „SØ“ (ISO 129-1) */
+export function wholeBall(g: Pick<PartGeom, "bbox" | "others" | "cyls" | "cones" | "tori" | "planes">): { c: Vec3; r: number } | null {
+  if (g.cyls.length || g.cones.length || g.tori.length || g.planes.length || !g.others?.length) return null;
+  const b = g.others[0].ball;
+  return b && g.others.every((x) => x.ball && Math.abs(x.ball.r - b.r) < 1e-6) && [0, 1, 2].every((k) => Math.abs(g.bbox[1][k] - g.bbox[0][k] - 2 * b.r) < 1e-3) ? b : null;
+}
 /** nápis na dílu: střed, normála roviny, směr řádku, poloviny šířky a výšky */
 export type GText = { id: string; name: string; text: string; height: number; depth: number; cut: boolean; c: Vec3; n: Vec3; u: Vec3; half: [number, number] };
 export type PartGeom = {
@@ -238,7 +244,8 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
           let box = boxOf(pts);
           // KT28-10: krátká díra ve stěně trubky má oba konce zakřivené – z plochy vyjde 227° místo celého obvodu a její hrany jsou
           // proložené křivky bez kružnic. Rozhodne rozsah parametru plochy: celý obvod = díra (Ø), obálka z osy a poloměru
-          if (!ext && sweep < 2 * Math.PI - 0.05 && aroundU(f)) {
+          // MO28-38: totéž vnější válec s okny (klec ložiska) – „R99,1“ vedle Ø198,2 nemá smysl
+          if (sweep < 2 * Math.PI - 0.05 && aroundU(f)) {
             sweep = 2 * Math.PI;
             const h = [0, 1, 2].map((k) => cyl.Radius() * Math.sqrt(Math.max(0, 1 - ax.dir[k] ** 2)));
             const e = [t0, t1].map((t) => [0, 1, 2].map((k) => ax.p[k] + ax.dir[k] * t));

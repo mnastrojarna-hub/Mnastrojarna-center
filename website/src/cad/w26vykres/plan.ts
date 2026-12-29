@@ -9,7 +9,7 @@
 import { sectionAt } from "../drawing-section";
 import { camOf, type DrawingOptions, type ViewKey, type ViewRotation } from "../drawing";
 import { gearAxis, turnedAxis } from "../drawing-dims";
-import type { GCyl, PartGeom } from "../drawing-dims-geom";
+import { wholeBall, type GCyl, type PartGeom } from "../drawing-dims-geom";
 import type { PlaneName, Vec3 } from "../types";
 
 export type ViewPlan = { views: ViewKey[]; rotation: ViewRotation; section: DrawingOptions["section"]; sectionIn?: ViewKey };
@@ -59,6 +59,7 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
   const tol = 1e-4 * size + 1e-3;
   /** osa modelu ve směru pohledu `key` */
   const look = (key: ViewKey, rot: ViewRotation) => axisOf(camOf(key, rot).d) ?? 1;
+  if (wholeBall(g)) return { kind: "turned", size, list: [{ views: ["front"], rotation: 0, section: null }] };
   const t = turnedAxis(g) ?? gearAxis(g, tips);
   if (t) {
     const k = axisOf(t.ax.dir)!;

@@ -9,6 +9,8 @@
  * Každý kandidát se skutečně spočítá (jádro promítnuté pohledy drží v mezipaměti) a rozhoduje výsledek: chybějící kóty,
  * překryvy, vynechané pohledy. Vlastní kóty a značky uživatele na listu zůstávají.
  */
+import { freeAngles, patternCrowd, patternDims, patternPlaces } from "../w28motor/pattern-detail";
+import { profileCrowd } from "../w28motor/profile-detail";
 import { yieldDims } from "../w28motor/yield-dims";
 import { ordinateRows, type OrdinateRows } from "../w28motor/ordinate-rows";
 import { roomForRows } from "../w27vykres/neat";
@@ -414,6 +416,40 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     const e2 = await evalSheet(c, s0, r.next.opts, e.anns, false);
     return !e2.lost && bad(e2) < bad(e) ? e2 : e;
   };
+  /** MO28-36: profil opakovaného prvku (drážky disku) do zvětšeného detailu na jednom výskytu; pohledy se pak už neposouvají */
+  const profiled = new WeakSet<Eval>();
+  const withPattern = async (e: Eval): Promise<Eval> => {
+    if (asm || e.lost) return e;
+    for (const ends of [false, true]) {
+      const p = patternCrowd(e.res, e.anns, c.doc, ends) ?? (ends ? null : profileCrowd(e.res, e.anns));
+      if (!p) return e;
+      const gone = new Set(p.drop.map((a) => a.id));
+      const rest = e.anns.filter((a) => !gone.has(a.id));
+      const off = p.drop.flatMap((a) => (a.auto ? [a.auto] : []));
+      let lack = false;
+      for (const det of patternPlaces(e.res, e.o, e.anns, p)) {
+        const opts = { ...e.sheet.options, scale: e.res.scaleValue, details: [...(e.o.details ?? []), det], smartOff: [...new Set([...(e.o.smartOff ?? []), ...off])] } as Partial<DrawingOptions>;
+        const e1 = await evalSheet(c, s0, opts, rest, false);
+        const e2 = await evalSheet(c, s0, e1.sheet.options as Partial<DrawingOptions>, patternDims(e1.res, p, det, e1.anns), false);
+        if (e2.lost || bad(e2) > bad(e)) {
+          lack ||= e2.missing > e.missing;
+          continue;
+        }
+        profiled.add(e2);
+        return e2;
+      }
+      if (!lack) return e;
+    }
+    return e;
+  };
+  /** MO28-39: hodnota úhlu přes hranu, i když je vedle místo – jiný poloměr oblouku nebo protější sektor */
+  const turnedAngles = async (e: Eval): Promise<Eval> => {
+    if (e.lost || !e.overlaps || e.overlaps > 8) return e;
+    const anns = freeAngles(e.res, e.anns);
+    if (anns.every((a, i) => a === e.anns[i])) return e;
+    const e2 = await evalSheet(c, s0, { ...e.sheet.options, scale: e.res.scaleValue } as Partial<DrawingOptions>, anns, false);
+    return !e2.lost && bad(e2) < bad(e) ? e2 : e;
+  };
   /** popis díry s dlouhým odkazem přes pohled, i když je vedle pohledů volno: skupina se posune a popis se vejde k díře */
   const longest = (e: Eval) => Math.max(0, ...e.anns.flatMap((a) => {
     const v = a.type === "callout" ? e.res.views.find((x) => x.key === a.view) : null;
@@ -479,13 +515,18 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     }
     // překryv, který dělá jen kóta u rámu (delší popis s úchylkami, N22-10), odstraní posun pohledů – ne menší měřítko
     for (const [i, e] of cands.entries()) {
-      if (e.lost || !e.overlaps) continue;
-      cands[i] = await spreadRows(await shifted(e));
+      if (e.lost) continue;
+      cands[i] = await withPattern(e);
+      if (cands[i] === e) {
+        if (!e.overlaps) continue;
+        cands[i] = await spreadRows(await shifted(e));
+        cands[i] = await turnedAngles(cands[i]);
+      }
       if (best === e || !best || bad(cands[i]) < bad(best)) best = cands[i];
     }
     const ok = cands.filter((e) => !e.lost).filter((e) => e.missing <= top!.missing && !e.overlaps && !e.skipped).sort((a, b) => b.res.scaleValue - a.res.scaleValue || nearFrame(a) - nearFrame(b));
     if (ok.length) {
-      const d = await withDetails(await nearCallouts(await shifted(ok[0])));
+      const d = await withDetails(profiled.has(ok[0]) ? ok[0] : await nearCallouts(await shifted(ok[0])));
       detailed = d;
       if (d.left && t.n === "A4" && !want.sheet) {
         why.push(tr("{0}: detaily drobných prvků se nevejdou ({1})", t.n, d.left));

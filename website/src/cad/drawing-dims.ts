@@ -22,7 +22,7 @@ import { camOf, defaultDrawingOptions, holeTableViewOf, makeDrawing, proj, viewE
 import { DimLayout, type CallReq, type LinReq, type Side } from "./drawing-dims-layout";
 import { sheetOverlaps } from "./drawing-overlaps";
 import { chooseReference, sameSize } from "./drawing-functional";
-import { partGeom, type GAxis, type GCone, type GCyl, type PartGeom } from "./drawing-dims-geom";
+import { partGeom, wholeBall, type GAxis, type GCone, type GCyl, type PartGeom } from "./drawing-dims-geom";
 import { threadByName } from "./defaults";
 import { holeDrillD, holeHeadOf, holeKindOf, holeTip } from "./hole-spec";
 import { countOf, expectedDims } from "./dim-check";
@@ -447,7 +447,8 @@ export function turnedAxis(g: PartGeom): { ax: GAxis; R: number } | null {
   const tol = 1e-4 * size + 1e-4;
   const total = g.cyls.reduce((a, x) => a + x.area, 0) + g.cones.reduce((a, x) => a + x.area, 0) + g.tori.reduce((a, x) => a + x.area, 0) + g.planes.reduce((a, x) => a + x.area, 0) + g.otherArea;
   let best: { ax: GAxis; R: number; area: number } | null = null;
-  for (const cy of g.cyls) {
+  // MO28-37: vnější plocha smí být i jen z kuželů (gondola, tryska) – dřív se takový díl bral jako hranatý a řez vedl mimo osu
+  for (const cy of [...g.cyls, ...g.cones] as (GAxis & { ext: boolean })[]) {
     if (!cy.ext) continue;
     if (best && sameAxis(best.ax, cy, tol)) continue;
     const ax: GAxis = { dir: cy.dir, p: cy.p };
@@ -460,7 +461,10 @@ export function turnedAxis(g: PartGeom): { ax: GAxis; R: number } | null {
       area += x.area;
       if (x.ext) R = Math.max(R, x.r);
     }
-    for (const x of g.cones) if (co(x)) area += x.area;
+    for (const x of g.cones) if (co(x)) {
+      area += x.area;
+      if (x.ext) R = Math.max(R, x.r0, x.r1);
+    }
     for (const x of g.tori) if (co(x)) area += x.area;
     for (const p of g.planes) if (Math.abs(Math.abs(dot(p.n, ax.dir)) - 1) < 1e-4 && onAxis(ax, p.c).rad < Math.max(tol, 1e-3 * size)) area += p.area;
     // obálka kolmo na osu = kružnice o největším poloměru
@@ -1570,7 +1574,9 @@ function prismaticDims(c: Ctx) {
   // celkové rozměry – každá osa jednou; nejdřív v hlavním pohledu (vnější řada), zbylá osa jinde
   const axes: Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   const order = [main, ...views.filter((v) => v !== main)];
-  for (let k = 0; k < 3; k++) {
+  const ball = wholeBall(g);
+  let round = false; // průměr koule už na listu je
+  for (let k = 0; k < 3 && !round; k++) {
     const A = axes[k];
     const L = hi[k] - lo[k];
     if (!(L > 1e-6)) continue;
@@ -1595,9 +1601,10 @@ function prismaticDims(c: Ctx) {
         shownDir = dir;
       }
       // tiše: nevejde-li se v tomto pohledu, zkusí se další; hlásí se jen, když se nevešel nikde
-      const res = lin(c, v, { key: `ov:${"xyz"[k]}`, dir, ...alt[sides[0]]!, sides, minRow }, fmtDim(L), alt, true);
+      const res = lin(c, v, { key: `ov:${"xyz"[k]}`, dir, ...alt[sides[0]]!, sides, minRow, ...(ball ? { prefix: "SØ" } : {}) }, `${ball ? "SØ" : ""}${fmtDim(L)}`, alt, true);
       if (res) {
         ok = true;
+        round = !!ball;
         break;
       }
     }

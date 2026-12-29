@@ -332,7 +332,11 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-33 | Skříň s děrami v zadní stěně: automatický výkres nepřidal pohled zezadu, export odmítnut | Poslední možnost výběru pohledů je pohled zezadu | hotovo |
 | MO28-34 | Kóta bez volného místa (úzký úhel v patce lopatky), dokud neuhne sousední | Kóta a soused se přesunou spolu, oblouk úhlu po 2 mm | hotovo (`src/cad/w28motor/yield-dims.ts`) |
 | MO28-35 | Výkres disku se 72 drážkami trval 6–19 minut | Natočené výskyty pole a oblouky pohledu se počítají jednou | hotovo (373 → 92 s bez zrychlení oblouků) |
-| MO28-36 | Profil opakované drážky (stromečková patka) se kótuje v obrysu disku přes sebe | Jeden výskyt pole v detailu ve větším měřítku, kóty od osy drážky, list bez překryvů | v plánu |
+| MO28-36 | Profil opakované drážky (stromečková patka) se kótuje v obrysu disku přes sebe | Jeden výskyt pole v detailu ve větším měřítku, kóty od osy drážky, list bez překryvů | hotovo (detail 2:1 až 5:1, šířky přes osu, úhly jen na jedné straně; zkontrolováno na obrázku) |
+| MO28-37 | Díl, který má venku jen kužely (gondola, tryska), se bral jako hranatý a řez vedl mimo osu | Vnější kužel je rotační plocha jako válec | hotovo |
+| MO28-38 | Kulička měla dvě kóty „34“ a třetí směr chyběl; klec ložiska dostala zbytečné R vedle Ø a chyběla poloha oken | Koule jednou kótou SØ v jednom pohledu; válec s okny je pořád celý válec | hotovo |
+| MO28-39 | Disky 45 a 64: chybějící úhel a zbytečný třetí pohled | Boky různých drážek ležící náhodou skoro v jedné rovině se nespojují; osou disku je i vývrt; hodnota úhlu přes hranu si najde jiné místo | hotovo |
+| MO28-40 | Zámek lopatky (stromeček) měl na 20 mm žebřík 27 souřadnic | Drobný souměrný profil dostane detail se šířkami přes osu souměrnosti a úhly boků | hotovo |
 | MO28-30 | Kóty mezi pohledy zasahovaly do sousedního pohledu, i když bylo na listu volno | automatický výkres pohledy rozestoupí (formát i měřítko zůstanou) | **hotovo na větvi** |
 | MO28-31 | Věnec děr zakrytý druhou přírubou (72× Ø13) dostal desítky souřadnic jednotlivých děr | roztečná kružnice a jeden popis s počtem a stranou i v pohledu z druhé strany | **hotovo na větvi** |
 | MO28-32 | Text rozšířený závorkou a úhel u velkého dílu zůstaly přes čáru | posouvají se i tyto kóty, úhel zkouší i větší oblouky | **hotovo na větvi** |

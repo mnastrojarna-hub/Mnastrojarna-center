@@ -38,7 +38,7 @@ import { circularRings, ringMatch, ringSuggest, type RingProfile } from "./dim-p
 import { visibleBoxSpan } from "./dim-visible";
 import { labelHasAngle, pcdAngled } from "./w25a21/pcd-angle";
 import { reliefPositions } from "./w25pravda18/open-relief";
-import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, SketchEntity, Vec2, Vec3 } from "./types";
+import type { CadDoc, DetailDimRef, DrawingAnnotation, Feature, FunctionalMark, SketchEntity, Vec2, Vec3 } from "./types";
 import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 
 /* ───────────────────────── typy ───────────────────────── */
@@ -151,6 +151,8 @@ export type DimReq = {
    * poloha šikmé roviny (M1-18): souřadnice `c` na ose `k` rohu stopy roviny (uvnitř dílu; `o` = druhá souřadnice rohu) – určená,
    * když ji kóty spojí se základnou (jako poloha roviny z tělesa); stačí jeden roh
    */
+  /** rovina šikmé plochy položky polohy (souměrnost úhlů, MO28-36) */
+  obl?: { p: Vec3; n: Vec3 };
   oblPos?: { k: 0 | 1 | 2; c: number; o: { k: 0 | 1 | 2; c: number } }[];
   /** průměr konce kužele (M1-18): střed konce na ose, osa, poloměr – návrh kóty „Ø“ přes površky v pohledu kolmém na osu */
   coneEnd?: { c: Vec3; dir: Vec3; r: number };
@@ -340,8 +342,8 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
   anns.forEach((a0, i) => {
     // kóta v detailu je kóta dílu: měří se body v pohledu, ze kterého je detail (vlna 26, V26-02) – jinak by se rozměr
     // přesunutý do detailu hlásil jako chybějící a „dokótovat“ by ho přidalo do nahuštěného pohledu znovu
-    const det = a0.type === "dim" && "a" in a0 && (a0.kind === "horizontal" || a0.kind === "vertical") ? (a0 as { det?: { view: string; p1: Vec2; p2: Vec2 } }).det : undefined;
-    const a = det ? ({ ...a0, view: det.view, a: det.p1, b: det.p2 } as DrawingAnnotation) : a0;
+    const det = a0.type === "dim" && "a" in a0 && (a0.kind === "horizontal" || a0.kind === "vertical" || a0.kind === "angle") ? (a0 as { det?: DetailDimRef }).det : undefined;
+    const a = det ? ({ ...a0, view: det.view, a: det.p1, b: det.p2, ...(det.q1 && det.q2 ? { a2: det.q1, b2: det.q2 } : {}) } as DrawingAnnotation) : a0;
     const v = views.find((x) => x.key === a.view);
     const cam = v?.cam;
     if (!cam) return;
@@ -383,7 +385,7 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
       // kótovací čára: odsazení [mm listu] od prvního bodu (jako drawing.ts – vodorovná y = a.y + odsazení, svislá x = a.x + …)
       const sc = v?.s;
       const line = sc && a.kind !== "aligned" ? wo(dir === "h" ? [a.a[0], a.a[1] + a.offset / sc] : [a.a[0] + a.offset / sc, a.a[1]]) : NaN;
-      const lin: LinFact = { i, k: A.k, c1, c2, ko: O?.k ?? null, o1: wo(a.a), o2: wo(a.b), line, tol: annTolerance(a), label: factLabel(a, value), value, dia: /^(?:\d+\s*×\s*)?[ØM⌀]/.test(a.prefix ?? "") || /^[ØM⌀]/.test(a.text ?? ""), ord: !!a.ord, ...(isAuxDim(a) ? { aux: true } : {}) };
+      const lin: LinFact = { i, k: A.k, c1, c2, ko: O?.k ?? null, o1: wo(a.a), o2: wo(a.b), line, tol: annTolerance(a), label: factLabel(a, value), value, dia: /^(?:\d+\s*×\s*)?S?[ØM⌀]/.test(a.prefix ?? "") || /^[ØM⌀]/.test(a.text ?? ""), ord: !!a.ord, ...(isAuxDim(a) ? { aux: true } : {}) };
       f.lin.push(lin);
       // vlna 26 (B8): zápich „1,3 × Ø23,8“ – Ø dna v příponě délkové kóty
       const gd = new RegExp(`^\\s*×\\s*Ø\\s*${NUM}`).exec(a.suffix ?? "");

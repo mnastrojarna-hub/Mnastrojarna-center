@@ -21,9 +21,9 @@ import { rowHits } from "./neat";
 import { rowScale } from "./rows-outside";
 import { packRows } from "./rows-pack";
 
-type Lin = Extract<DrawingAnnotation, { type: "dim" }> & { kind: "horizontal" | "vertical"; a: Vec2; b: Vec2; offset: number };
+export type Lin = Extract<DrawingAnnotation, { type: "dim" }> & { kind: "horizontal" | "vertical"; a: Vec2; b: Vec2; offset: number };
 /** kóta v detailu: konce v souřadnicích pohledu; u průměru jen jeden konec leží v detailu */
-type Moved = { a: Lin; k: 0 | 1; c: number[]; half?: number };
+export type Moved = { a: Lin; k: 0 | 1; c: number[]; half?: number };
 export type Crowd = { view: string; items: Moved[]; c: Vec2; r: number; pts: Vec2[]; /** nejkratší délka a nejmenší rozestup poloměrů [mm] */ min: number; gap: number };
 
 /** kóta kratší než tohle nemá mezi šipkami místo ani pro ně [mm listu] */
@@ -42,7 +42,7 @@ const mine = (a: DrawingAnnotation): a is Lin => isLin(a) && a.view !== "sheet" 
 const same = (a: number, b: number) => Math.abs(a - b) < 0.01;
 
 /** viditelné vrcholy pohledu */
-function corners(v: PlacedView): Vec2[] {
+export function corners(v: PlacedView): Vec2[] {
   const out: Vec2[] = [];
   const put = (p: Vec2) => {
     if (!out.some((q) => same(q[0], p[0]) && same(q[1], p[1]))) out.push(p);
@@ -184,7 +184,7 @@ export function detailScales(res: Pick<DrawingResult, "sheet">, view: Pick<Place
   const i = all.findIndex((k) => x.min * k >= TIGHT && x.gap * k >= NEAR);
   return all.slice(0, i < 0 ? undefined : i + 1).reverse();
 }
-const radius = (r: number, k: number) => Math.ceil((r + Math.max(0.06 * r, 2 / k)) * 100) / 100;
+export const radius = (r: number, k: number) => Math.ceil((r + Math.max(0.06 * r, 2 / k)) * 100) / 100;
 
 /** kóty v detailu: řady vedle kruhu (svislé) a pod ním (vodorovné), kratší blíž; `room` = místo kolem kruhu [mm listu] */
 export function layoutDetail(x: Crowd, k: number, r: number): { dims: { m: Moved; p1: Vec2; p2: Vec2; line: number; jog?: number }[]; room: { l: number; r: number; b: number } } {
@@ -248,7 +248,7 @@ export function layoutDetail(x: Crowd, k: number, r: number): { dims: { m: Moved
 }
 
 /** kóty přesunuté do detailu `label` (u průměru jen jeden konec v kruhu) */
-function moved(x: Crowd, k: number, r: number, label: string): { anns: Map<string, DrawingAnnotation>; off: string[] } {
+export function moved(x: Crowd, k: number, r: number, label: string): { anns: Map<string, DrawingAnnotation>; off: string[] } {
   const anns = new Map<string, DrawingAnnotation>();
   const off: string[] = [];
   for (const { m, p1, p2, line, jog } of layoutDetail(x, k, r).dims) {
@@ -287,7 +287,7 @@ export async function crowdDetails(res0: DrawingResult, opts0: Partial<DrawingOp
 }
 
 /** plocha detailu s kótami jako čáry pro mřížku obsazených míst */
-const frameOf = (p: Vec2, w: number, h: number): DrawingResult["polys"] => Array.from({ length: Math.ceil(h / 3) + 1 }, (_, i) => ({ layer: "thin" as const, pts: [[p[0], Math.min(p[1] + h, p[1] + 3 * i)], [p[0] + w, Math.min(p[1] + h, p[1] + 3 * i)]] as Vec2[] }));
+export const frameOf = (p: Vec2, w: number, h: number): DrawingResult["polys"] => Array.from({ length: Math.ceil(h / 3) + 1 }, (_, i) => ({ layer: "thin" as const, pts: [[p[0], Math.min(p[1] + h, p[1] + 3 * i)], [p[0] + w, Math.min(p[1] + h, p[1] + 3 * i)]] as Vec2[] }));
 
 async function oneDetail(cur: Detailed, x: Crowd, env: Env): Promise<Detailed | null> {
   const v = cur.res.views.find((w) => w.key === x.view)!;

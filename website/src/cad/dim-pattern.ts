@@ -127,7 +127,9 @@ function orbitsOf(g: PartGeom, rings: readonly Ring[]): Orbits {
   for (const p of g.planes) {
     if (p.area < 1e-4) continue;
     const d = dot(p.n, p.c);
-    const e = planes.find((x) => dot(x.n, p.n) > 1 - 1e-7 && Math.abs(x.d - d) < 5e-3);
+    // MO28-39: boky dvou různých drážek mohou být skoro rovnoběžné a stejně daleko (0,02°) – táž rovina je to, až když v ní leží i
+    // střed druhé plochy
+    const e = planes.find((x) => dot(x.n, p.n) > 1 - 1e-7 && Math.abs(x.d - d) < 5e-3 && Math.abs(dot(x.n, p.c) - x.d) < 5e-3 && Math.abs(dot(p.n, x.faces[0].c) - d) < 5e-3);
     if (e) e.faces.push(p);
     else planes.push({ n: p.n, d, faces: [p] });
   }
@@ -155,7 +157,8 @@ function orbitsOf(g: PartGeom, rings: readonly Ring[]): Orbits {
         const n2 = rot(P.n, ring.dir, k * step);
         const q2 = add(ring.c, rot(sub(p0, ring.c), ring.dir, k * step));
         const d2 = dot(n2, q2);
-        const j = pool.find((q) => dot(cand[q].n, n2) > 1 - 1e-6 && Math.abs(cand[q].d - d2) < 0.01) ?? -1;
+        let j = -1;
+        for (const q of pool) if (dot(cand[q].n, n2) > 1 - 1e-6 && Math.abs(cand[q].d - d2) < 0.01 && Math.abs(dot(cand[q].n, q2) - cand[q].d) < 0.01 && (j < 0 || dot(cand[q].n, n2) > dot(cand[j].n, n2))) j = q;
         if (j >= 0 && j !== i) parent[find(j)] = find(i);
       }
     }
@@ -166,7 +169,8 @@ function orbitsOf(g: PartGeom, rings: readonly Ring[]): Orbits {
     let profile: RingProfile | undefined;
     for (const orb of groups.values()) {
       if (orb.length < Math.max(2, Math.ceil(ring.n / 2))) continue;
-      let aligned = orb.filter((P) => axisAligned(P.n));
+      // MO28-39: přesně rovnoběžná s osou modelu; bok, který po pootočení vyšel o setiny stupně vedle, je pořád šikmá plocha drážky
+      let aligned = orb.filter((P) => P.n.some((x) => Math.abs(x) > 1 - 1e-10));
       orb.forEach((P) => faces.push(...P.faces));
       if (ring.n > 4 && aligned.length > 1) {
         const k = [0, 1, 2].find((i) => aligned.some((P) => Math.abs(P.n[i]) > 1 - 1e-6))!;

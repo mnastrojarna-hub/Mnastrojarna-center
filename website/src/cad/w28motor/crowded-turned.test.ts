@@ -39,3 +39,26 @@ describe("MO28-33: skříň s děrami v zadní stěně", () => {
     expect(r).not.toContain("dims-incomplete");
   }, 180_000);
 });
+
+describe("MO28-37/38: díly ložisek a gondoly", () => {
+  it("kulička má jednu kótu SØ v jednom pohledu", async () => {
+    await realKernel();
+    const r = JSON.stringify(await runReal(`nový díl "Kulička"\nmateriál C45\nkoule 34 v 100 0 50\nvýkres auto\nvýkres stav\n`));
+    expect(r).toContain("přední: SØ34");
+    expect(r).not.toContain("dims-incomplete");
+    expect(r).not.toContain("levý:");
+  }, 120_000);
+  it("válec s okny je pořád celý válec – Ø bez zbytečného R a šířka okna souměrně k ose", async () => {
+    await realKernel();
+    const r = JSON.stringify(await runReal(`nový díl "Klec"\nmateriál CuZn39Pb3\nskica XZ: čára 0 40 0 43 30 43 30 40 uzavřít\nrotovat osa X\nkvádr 20 12 10 v 5 -6 36 odebrat\npole kruhové 10 osa X\nvýkres auto\nvýkres stav\n`));
+    expect(r).not.toContain("dims-incomplete");
+    expect(r).toContain("Ø86");
+    expect(r).not.toMatch(/R43/);
+  }, 120_000);
+  it("díl s vnějškem jen z kuželů se řeže rovinou osy", async () => {
+    await realKernel();
+    const r = JSON.stringify(await runReal(`nový díl "Tryska"\nmateriál C45\nskica XZ: čára 0 80 60 100 120 70 120 65 60 95 0 75 uzavřít\nrotovat osa X\nválec 5 20 v -5 0 77.5 osa X odebrat\npole kruhové 12 osa X\nvýkres auto\nvýkres stav\n`));
+    expect(r).not.toContain("dims-incomplete");
+    expect(r).toContain("řez XZ odsazení 0 ");
+  }, 120_000);
+});

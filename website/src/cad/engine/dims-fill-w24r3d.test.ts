@@ -170,7 +170,7 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
     expect(codes(k, "drawing.detail-without-dims")).toEqual([]);
     // průměr v detailu příkazem nejde – chyba s radou (kótovat v pohledu, ze kterého je detail)
     const bad = await runScript(new MemoryWorkspace(), [...PIN, "výkres detail přední v 32 18 poloměr 6", "výkres kóta průměr pohled detail A střed 32 0"].join("\n"), hostOf());
-    expect(formatConsole(bad)).toMatch(/v detailu jde jen délková kóta/);
+    expect(formatConsole(bad)).toMatch(/v detailu jde délková kóta .* a úhel/);
   }, 240_000);
 
   it("B08 / K1-7: list sestavy agenta bez výkresů dílů = ✗ drawing.asm-incomplete; Q-U11: výkresy dílů i pro díl mimo záložku, s plánem předem", async () => {

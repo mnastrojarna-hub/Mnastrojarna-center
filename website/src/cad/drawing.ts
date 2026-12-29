@@ -6150,7 +6150,9 @@ export function bindDetailDims<T extends DrawingAnnotation>(d: Partial<Pick<Draw
     if (!r) return a;
     const A = detailToSheet(d, r.label, r.p1);
     const B = detailToSheet(d, r.label, r.p2);
-    return A && B ? ({ ...a, a: A, b: B } as T) : a;
+    if (!A || !B) return a;
+    const [A2, B2] = r.q1 && r.q2 ? [detailToSheet(d, r.label, r.q1), detailToSheet(d, r.label, r.q2)] : [null, null];
+    return { ...a, a: A, b: B, ...(A2 && B2 ? { a2: A2, b2: B2 } : {}) } as T;
   });
 }
 

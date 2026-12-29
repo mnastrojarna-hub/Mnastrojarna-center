@@ -627,7 +627,7 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     const alts = ends.flatMap((V) => [k1, k2].filter((k) => !isBound(k, V[k])).map((k) => ({ k, c: V[k], o: { k: k === k1 ? k2 : k1, c: V[k === k1 ? k2 : k1] }, point: V })));
     if (!alts.length) continue;
     const a0 = alts[0];
-    reqs.push({ id: `brep:oblpos:${p.face}`, kind: "pos", label: tr("poloha šikmé plochy {0} – {1} {2}", facesText([p.face]), AXN[a0.k], fmt(a0.c)), source: SRC(), dim: "lin", value: a0.c, axis: a0.k, at: [a0.c], point: a0.point, oblPos: alts.map(({ k, c, o }) => ({ k, c, o })), entity: { t: "plane", faces: [p.face] }, status: "missing" });
+    reqs.push({ id: `brep:oblpos:${p.face}`, kind: "pos", label: tr("poloha šikmé plochy {0} – {1} {2}", facesText([p.face]), AXN[a0.k], fmt(a0.c)), source: SRC(), dim: "lin", value: a0.c, axis: a0.k, at: [a0.c], point: a0.point, obl: { p: p.c, n: p.n }, oblPos: alts.map(({ k, c, o }) => ({ k, c, o })), entity: { t: "plane", faces: [p.face] }, status: "missing" });
   }
   if (wireEnds.length) unchecked.push(springWire ? tr("konce drátu pružiny {0} (určuje pružina – tabulka pružiny)", facesText(wireEnds)) : tr("konce šroubovice {0} (určuje prvek šroubovice na tělese)", facesText(wireEnds)));
   if (coneOblique.length) unchecked.push(tr("kuželové plochy {0} (průměry a délka kužele)", facesText(coneOblique)));
@@ -823,7 +823,11 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
   // osa hřídele okótované Ø z boku: šířka drážky / plošek souměrná k ní určuje oba boky stejně jako u díry výš
   for (const q of sizes)
     if (q.status === "ok" && q.dim === "dia")
-      for (const c of q.brepGeom?.cyls ?? []) if (c.ext && isFull(c)) for (const k of [0, 1, 2] as const) if (Math.abs(c.dir[k]) < 1e-6 && !axes.some((x) => x.k === k && eq(x.c, c.p[k]))) axes.push({ k, c: c.p[k] });
+      // MO28-39: i vývrt, který je osou celého dílu (disk s obvodem proříznutým drážkami nemá venku celý válec)
+      for (const c of q.brepGeom?.cyls ?? [])
+        if (isFull(c))
+          for (const k of [0, 1, 2] as const)
+            if (Math.abs(c.dir[k]) < 1e-6 && (c.ext || (!!bbox && Math.abs((bbox[0][k] + bbox[1][k]) / 2 - c.p[k]) < 1e-3)) && !axes.some((x) => x.k === k && eq(x.c, c.p[k]))) axes.push({ k, c: c.p[k] });
   for (let it = 0; it < 4; it++)
     for (const cl of axes) {
       const cs = [...(coords.get(cl.k) ?? [])];
@@ -871,6 +875,25 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
     }
     // chybí = souřadnice roviny není řetězem kót spojena se základnou ani s krajem dílu (vysvětlení v detailu kontroly)
     q.status = base(q.axis, q.value) ? "ok" : "missing";
+  }
+  // MO28-36: šikmá plocha zrcadlová k okótované šikmé ploše podle osy souměrnosti (druhý bok drážky) – úhel se podle ISO 129-1
+  // kótuje jen na jedné straně; obě plochy musí být na téže ose souměrně i okótované polohou
+  const placed = (n: V3, p: V3) => reqs.some((r) => r.oblPos && r.status === "ok" && r.obl && Math.abs(dot(r.obl.n, n)) > 1 - 1e-6 && Math.abs(dot(sub(r.obl.p, p), n)) < 1e-3);
+  for (const q of reqs) {
+    if (q.ang?.kind !== "plane" || q.status === "ok") continue;
+    const mirror = (a: { p: V3; n: V3 }, b: { p: V3; n: V3 }) =>
+      axes.some((x) => {
+        const n: V3 = [...a.n];
+        const p: V3 = [...a.p];
+        n[x.k] = -n[x.k];
+        p[x.k] = 2 * x.c - p[x.k];
+        return Math.abs(dot(n, b.n)) > 1 - 1e-6 && Math.abs(dot(sub(p, b.p), b.n)) < 1e-3;
+      });
+    const own = [q.ang, ...(q.ang.alts ?? [])];
+    const twin = reqs.find((r) => r !== q && r.status === "ok" && r.ang?.kind === "plane" && [r.ang, ...(r.ang.alts ?? [])].some((b) => own.some((a) => mirror(a, b) && placed(a.n, a.p) && placed(b.n, b.p))));
+    if (!twin) continue;
+    q.status = "ok";
+    q.why = tr("souměrně s okótovanou plochou");
   }
   // R4O1-11: úhel šikmé plochy / kužele určený délkami (rohy stopy, konce kužele spojené se základnou; průměry konců na listu) –
   // alternativní úplné okótování (ISO 129-1); dřív ✗ „chybí úhel“, i když list tvar určoval
