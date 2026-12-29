@@ -341,6 +341,10 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-42 | Tenký plášť s mnoha kužely: 14 svislých Ø vedle sebe je úplné, ale špatně čitelné | profil v tabulce (poloha X, Ø vně, Ø uvnitř) nebo vnější Ø + tloušťka stěny | v plánu |
 | MO28-43 | STEP podsestavy s natočenými lopatkami po načtení neprošel přesnou kontrolou, i když STEP samotné lopatky byl v pořádku | Zpřesnění průsečnic se počítá v souřadnicích dílu, platí tedy i pro díl vložený a opakovaný v sestavě; test `w28motor/step-placed` | hotovo |
 | MO28-44 | `řez XZ místo předního` (běžná čeština, 2. pád) program odmítl | pohledy se čtou i ve 2. pádě (předního, horního, levého…) | hotovo |
+| MO28-45 | Skříň s kuželem a řadou otvorů: objem modelu a uloženého STEP se lišil o 0,025 % (jádro integruje podle polohy švu) | válec nebo kužel s otvory se v takovém tělese měří po hladkých úsecích; test `w28motor/objem` | hotovo |
+| MO28-46 | Výkres sestavy z rotačních dílů: celkový rozměr 1600 bez Ø | celkový rozměr kolmo k ose nese Ø | v plánu |
+| MO28-47 | Odkaz pozice vedený přesně po ose souměrnosti splývá s osou | odkaz se vede šikmo nebo mimo osu | v plánu |
+| MO28-48 | Podélně říznutá žebra a ramena jsou v řezu šrafovaná | ISO 128-3: žebro říznuté podél se nešrafuje | v plánu |
 | MO28-30 | Kóty mezi pohledy zasahovaly do sousedního pohledu, i když bylo na listu volno | automatický výkres pohledy rozestoupí (formát i měřítko zůstanou) | **hotovo na větvi** |
 | MO28-31 | Věnec děr zakrytý druhou přírubou (72× Ø13) dostal desítky souřadnic jednotlivých děr | roztečná kružnice a jeden popis s počtem a stranou i v pohledu z druhé strany | **hotovo na větvi** |
 | MO28-32 | Text rozšířený závorkou a úhel u velkého dílu zůstaly přes čáru | posouvají se i tyto kóty, úhel zkouší i větší oblouky | **hotovo na větvi** |

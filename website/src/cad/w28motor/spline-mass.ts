@@ -401,6 +401,40 @@ function splineFaces(oc: OC, faces: OC[]): boolean {
   return false;
 }
 
+/** hladký válec nebo kužel má jeden obrys a nejvýš 4 hrany; víc = otvory nebo výřezy (jako `volume.ts`) */
+const PLAIN_EDGES = 6;
+
+/**
+ * MO28-45: válec nebo kužel s otvory v tělese, které má i jiné plochy než roviny a válce (skříň s kuželem a řadou otvorů).
+ * Výchozí integrace jádra dá podle polohy švu o 0,03 % jiný objem modelu a téhož souboru STEP, varianta se zadanou přesností
+ * (`volume.ts`) zase selhává na kuželech – měří se tedy po hladkých úsecích. Tělesa jen z rovin a válců zůstávají jádru.
+ */
+function drilledMix(oc: OC, faces: OC[]): boolean {
+  const S = oc.GeomAbs_SurfaceType;
+  const T = oc.TopAbs_ShapeEnum;
+  const over = (f: OC, kind: unknown, max: number): boolean => {
+    const ex = new oc.TopExp_Explorer(f, kind, T.TopAbs_SHAPE);
+    let n = 0;
+    try {
+      for (; ex.More() && n <= max; ex.Next()) n++;
+    } finally {
+      ex.delete();
+    }
+    return n > max;
+  };
+  let hit = false;
+  let mixed = false;
+  for (const f of faces) {
+    const ad = new oc.BRepAdaptor_Surface(f, false);
+    const type = ad.GetType();
+    ad.delete();
+    if (type !== S.GeomAbs_Plane && type !== S.GeomAbs_Cylinder) mixed = true;
+    if (!hit && (type === S.GeomAbs_Cylinder || type === S.GeomAbs_Cone)) hit = over(f, T.TopAbs_WIRE, 1) || over(f, T.TopAbs_EDGE, PLAIN_EDGES);
+    if (hit && mixed) return true;
+  }
+  return false;
+}
+
 type Wrapped = { wrapped: unknown };
 const known = new WeakMap<object, MassProps | null>();
 
@@ -415,7 +449,7 @@ export function splineMass(shape: Wrapped, force = false): MassProps | null {
   const ex = new oc.TopExp_Explorer(shape.wrapped, T.TopAbs_FACE, T.TopAbs_SHAPE);
   for (; ex.More(); ex.Next()) faces.push(oc.TopoDS.Face(ex.Current()));
   ex.delete();
-  const out = force || splineFaces(oc, faces) ? integrate(oc, faces) : null;
+  const out = force || splineFaces(oc, faces) || drilledMix(oc, faces) ? integrate(oc, faces) : null;
   if (!force) known.set(key, out);
   return out;
 }
