@@ -34,7 +34,7 @@ describe("OP28: co prvek bere z náčrtu", () => {
     expect(withPick(newExtFeature(base, "surf.sweep"), pick)).toMatchObject({ data: { profileId: "s1", pathId: "", curves: ["e1", "e2"] } });
     expect(withPick(newFeature(base, "rib"), pick)).not.toHaveProperty("curves");
   });
-  it("klepnutí: celý náčrt, přidat, odebrat, navazující; poslední odebraná křivka = nic nevybráno", () => {
+  it("klepnutí: celá skica, přidat, odebrat, navazující; poslední odebraná křivka = nic nevybráno", () => {
     const f = withPick(newFeature(base, "extrude"), null);
     const role = sketchRoles(f)[0];
     const hit = (entity: string) => ({ sketch: base.features[0] as SketchF, entity });
@@ -44,7 +44,7 @@ describe("OP28: co prvek bere z náčrtu", () => {
     expect(clickPick(role, one, hit("e1"), "curves")).toEqual([]);
     expect(clickPick(role, one, hit("e2"), "curves", true)[0].curves!.sort()).toEqual(["e1", "e2", "e3", "e4"]);
     expect(chainOf((base.features[0] as SketchF).entities, "e5")).toEqual(["e5"]);
-    // zpět na celý náčrt: staré křivky z prvku zmizí
+    // zpět na celá skica: staré křivky z prvku zmizí
     const g = { ...f, ...patchPicks(f, "profile", one) } as Feature;
     expect({ ...g, ...patchPicks(g, "profile", [{ sketchId: "s1" }]) }).toMatchObject({ sketchId: "s1", curves: undefined });
   });

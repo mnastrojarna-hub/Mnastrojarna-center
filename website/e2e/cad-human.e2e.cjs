@@ -45,8 +45,10 @@ const hintCenter = async (p, pred) => {
   ok(pts >= 3, `skica: obdélník má štítky bodů (${pts} viditelných – střed, rohy, počátek)`);
   await p.screenshot({ path: S + 'human-sketch.png' });
   await p.getByRole('button', { name: /Dokončit skicu/ }).click();
+  await p.waitForTimeout(800);
+  await p.getByRole('button', { name: /^Vysunout/ }).first().click(); // skica se nevysouvá sama (OP28), jen zůstane vybraná
   await p.waitForTimeout(1500);
-  ok((await p.locator('text=/Vysunutí \\d/').count()) > 0, 'po skice se nabídlo vysunutí');
+  ok((await p.locator('text=/Vysunutí \\d/').count()) > 0, 'vysunutí dokončené skici');
   // výška vysunutí: první číselné pole formuláře
   const dist = p.getByLabel(/^(Výška|Vzdálenost|Hloubka)/).first();
   // Enter v poli zapíše hodnotu; formulář potvrdí OK – vlna 24 (A7 / QA2-09, pending-edit.ts): nově přidaný prvek s otevřeným

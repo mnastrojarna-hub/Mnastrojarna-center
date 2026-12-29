@@ -718,7 +718,8 @@ export function CadApp() {
     return s.f;
   };
   // OP28: náčrt / křivky vybrané v modelu před operací; klepnutí na křivku nemá zároveň vybrat plochu pod ní
-  const [skPick, setSkPick] = useState<SketchPick | null>(null);
+  const [skPick0, setSkPick] = useState<SketchPick | null>(null);
+  const skPick = skPick0 && doc.features.some((f) => f.id === skPick0.sketchId) ? skPick0 : null;
   const skTaken = useRef(0);
   const skHit = () => performance.now() - skTaken.current < 350;
   const updateFeature = (id: string, patch: FeaturePatch, record = true) => {
@@ -3502,7 +3503,7 @@ export function CadApp() {
   /** OP28: dopojení obrysu – změní náčrt i základ úpravy, aby Storno operace opravu nevrátilo */
   const fixProfile = (f: Feature, o: OpenProfile, s?: ProfileSpot) => {
     const r = repairProfile({ entities: o.sketch.entities, constraints: o.sketch.constraints, dims: o.sketch.dims }, { curves: o.chosen, key: s?.key });
-    if (!r.done.length) return flash(tr("Tohle místo je potřeba opravit ručně v náčrtu."));
+    if (!r.done.length) return flash(tr("Tohle místo je potřeba opravit ručně ve skice."));
     const patch = { entities: r.entities, constraints: r.constraints, dims: r.dims };
     const put = (d: CadDoc): CadDoc => ({ ...d, features: d.features.map((x) => (x.id === o.sketch.id ? ({ ...x, ...patch } as Feature) : x)) });
     commitWith((d) => {

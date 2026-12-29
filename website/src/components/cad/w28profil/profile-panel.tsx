@@ -1,5 +1,5 @@
 "use client";
-/** OP28: horní část formuláře prvku z náčrtu – co se bere (celý náčrt / vybrané křivky) a co s neuzavřeným obrysem. */
+/** OP28: horní část formuláře prvku z náčrtu – co se bere (celá skica / vybrané křivky) a co s neuzavřeným obrysem. */
 import { useContext, useEffect, useMemo } from "react";
 import { tr } from "@/cad/i18n";
 import type { CadDoc, Feature } from "@/cad/types";
@@ -47,7 +47,7 @@ export function ProfilePanel({ f, doc, onChange, onZoom, onFix, onSurface, onSke
     const p = picksOf(f, id);
     if (!p.length) return tr("nevybráno");
     if (id === "sections") return p.map((x) => name(x.sketchId)).join(" → ");
-    return `${name(p[0].sketchId)} · ${p[0].curves ? tr("vybrané křivky: {0}", p[0].curves.length) : tr("celý náčrt")}`;
+    return `${name(p[0].sketchId)} · ${p[0].curves ? tr("vybrané křivky: {0}", p[0].curves.length) : tr("celá skica")}`;
   };
   const surface = asSurface(f);
   const fixable = open.some((o) => o.spots.some((s) => s.fix));
@@ -70,7 +70,7 @@ export function ProfilePanel({ f, doc, onChange, onZoom, onFix, onSurface, onSke
       </div>
       {role.partial && <ModeSwitch />}
       <p className="text-[12px] leading-snug text-[#52606d]">
-        {role.id === "sections" ? tr("Klepejte v modelu na náčrty v pořadí, jak jdou za sebou. Druhé klepnutí náčrt odebere.") : ui.mode === "curves" && role.partial ? tr("Klepnutí na křivku ji přidá nebo odebere, dvojité klepnutí vezme všechny navazující.") : tr("Klepněte v modelu na náčrt.")}
+        {role.id === "sections" ? tr("Klepejte v modelu na skici v pořadí, jak jdou za sebou. Druhé klepnutí skicu odebere.") : ui.mode === "curves" && role.partial ? tr("Klepnutí na křivku ji přidá nebo odebere, dvojité klepnutí vezme všechny navazující.") : tr("Klepněte v modelu na skicu.")}
       </p>
       <div className="flex flex-wrap gap-1.5">
         <button type="button" className={cn(btnPlain, "sm:hidden")} data-profile-peek onClick={() => setPeek?.("")}>
@@ -82,17 +82,17 @@ export function ProfilePanel({ f, doc, onChange, onZoom, onFix, onSurface, onSke
           </button>
         )}
         <button type="button" className={btnPlain} aria-pressed={ui.all} onClick={() => setPickUi({ all: !ui.all })}>
-          {ui.all ? tr("Jen nepoužité náčrty") : tr("Ukázat všechny náčrty")}
+          {ui.all ? tr("Jen nepoužité skici") : tr("Ukázat všechny skici")}
         </button>
       </div>
       {open.map((o) => (
         <section key={o.sketch.id} data-profile-open={o.sketch.id} className="space-y-2 rounded border border-red-300 bg-red-50 p-2">
           <p className="text-[12.5px] font-semibold text-red-800">
-            {o.loops ? tr("Náčrt „{0}“ má místa, která nejsou v pořádku ({1}).", o.sketch.name, o.spots.length) : tr("Obrys v náčrtu „{0}“ není uzavřený – těleso z něj nejde udělat.", o.sketch.name)}
+            {o.loops ? tr("Skica „{0}“ má místa, která nejsou v pořádku ({1}).", o.sketch.name, o.spots.length) : tr("Obrys ve skice „{0}“ není uzavřený – těleso z něj nejde udělat.", o.sketch.name)}
           </p>
           <SpotList spots={o.spots} onZoom={(s) => (onZoom(o, s), window.innerWidth < 640 && setPeek?.(""))} onFix={(s) => onFix(o, s)} />
           <button type="button" className={btnPlain} onClick={() => onSketch(o.sketch.id)} data-profile-sketch>
-            {tr("Opravit ručně v náčrtu")}
+            {tr("Opravit ručně ve skice")}
           </button>
         </section>
       ))}
@@ -117,10 +117,10 @@ export function ProfilePanel({ f, doc, onChange, onZoom, onFix, onSurface, onSke
 export function ModeSwitch() {
   const { mode } = usePickUi();
   return (
-    <div className="flex rounded border border-[#cfd6de] bg-white p-0.5 text-[12.5px]" role="group" aria-label={tr("Co se vybírá")}>
+    <div className="flex shrink-0 rounded border border-[#cfd6de] bg-white p-0.5 text-[12.5px]" role="group" aria-label={tr("Co se vybírá")}>
       {(["whole", "curves"] as const).map((m) => (
-        <button key={m} type="button" data-profile-mode={m} aria-pressed={mode === m} onClick={() => setPickUi({ mode: m })} className={cn("min-h-[36px] flex-1 whitespace-nowrap rounded px-2 sm:min-h-[26px]", mode === m ? "bg-[#26303b] font-semibold text-white" : "text-[#26303b] hover:bg-[#f3f6f9]")}>
-          {m === "whole" ? tr("Celý náčrt") : tr("Vybrané křivky")}
+        <button key={m} type="button" data-profile-mode={m} aria-pressed={mode === m} onClick={() => setPickUi({ mode: m })} className={cn("min-h-[36px] flex-auto whitespace-nowrap rounded px-2 sm:min-h-[26px]", mode === m ? "bg-[#26303b] font-semibold text-white" : "text-[#26303b] hover:bg-[#f3f6f9]")}>
+          {m === "whole" ? tr("Celá skica") : tr("Vybrané křivky")}
         </button>
       ))}
     </div>

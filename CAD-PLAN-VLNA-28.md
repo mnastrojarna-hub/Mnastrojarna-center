@@ -472,6 +472,18 @@ Zkoušeno ve verzi 0.1.0-0fb574c5 (starší balík z npm, web je novější): 24
 | NA28-04 | 3D DXF a DWG: sítě (3DFACE, polyface) převést na těleso; tělesa ACIS (3DSOLID) nejdou číst přímo – říct to a poradit STEP | v plánu |
 | NA28-05 | Příkazy v horní liště byly ve smíšeném pořadí → na všech kartách (modelář, sestava, skica, výkres, 2D DXF/DWG) i v nabídkách stojí vlevo a nahoře nejpoužívanější; jediné místo pořadí je `website/src/cad/w28nacrt/usage-order.ts`, hlídá test a e2e `cad-w28-poradi` | **hotovo** |
 
+## Skica do operace a neuzavřený profil (OP28, zadání majitele 29. 12. 2026)
+
+Hlavně pro ruční modelování myší: skica se nikdy nevysouvá sama, člověk ji nebo její křivky vybere a teprve pak spustí operaci.
+
+| Bod | Co | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| OP28-01 | Skica se po dokončení nevysune sama; zůstane vybraná a nabídne operace (volba v Nastavení, výchozí vypnuto) | klikací zkouška PC i mobil | hotovo |
+| OP28-02 | Výběr celé skici nebo jen křivek předem i uvnitř operace (vysunutí, rotace, tažení, šablonování, žebro, plošné operace); dvojí klepnutí vezme navazující křivky | operace vezme jen označené křivky | hotovo |
+| OP28-03 | Místo, kde profil není uzavřený, je červeně zakroužkované ve skice i v modelu před vysunutím; Přiblížit, Dopojit, Dopojit vše automaticky, Opravit ručně | mezera 0,004 mm je vidět a dopojí se jedním klepnutím | hotovo |
+| OP28-04 | Neopravovat a udělat jen plochy | z otevřených křivek vznikne plocha bez chyby | hotovo |
+| OP28-05 | Totéž textem pro GPT: `vysunout 20 křivky e1 e2`, `dopojit skicu`, `curves` u plošných operací | příkazy v návodu, test převodu tam a zpět | zbývá; dnes jde zápis `prvek extrude … curves=["e1"]` |
+
 ## Bezvýkresová dokumentace (BD28, zadání majitele 29. 12. 2026)
 
 Zadání: posílá se jen model. Plochy mají barvy a barva znamená toleranci, drsnost nebo druh díry. Musí to jít zanést do modelu,

@@ -1,6 +1,6 @@
 "use client";
 /**
- * OP28: výběr náčrtu a jeho křivek v 3D okně. Náčrt se nikdy nevysune sám – klepnutím se vybere celý náčrt nebo jednotlivé
+ * OP28: výběr náčrtu a jeho křivek v 3D okně. Náčrt se nikdy nevysune sám – klepnutím se vybere celá skica nebo jednotlivé
  * křivky, teprve potom se zvolí operace (nebo se křivky vyberou uvnitř operace). Místa, kde obrys není uzavřený, mají červené
  * kolečko; klepnutí na kolečko místo přiblíží.
  */
@@ -76,10 +76,13 @@ export function SketchPicks(p: SketchPicksProps) {
     const st = profileSpots(sk.entities, pick.curves);
     return st.spots.length ? [{ sketch: sk, spots: st.spots }] : [];
   }, [on, active, doc, pick, sketches]);
-  const [view, setView] = useState(0);
+  /** průmět počátku a os po 100 mm – mění se s kamerou a slouží i klikacím zkouškám */
+  const [view, setView] = useState("");
   const [hover, setHover] = useState<Curve | null>(null);
   const live = useRef({ p, ui, role, curves, picks });
   live.current = { p, ui, role, curves, picks };
+  // přežije i přepočet modelu mezi dvěma klepnutími
+  const lastHit = useRef({ key: "", at: 0 });
   const { vp, box } = p;
 
   const project = (q: Vec3): Xy | null => {
@@ -92,13 +95,13 @@ export function SketchPicks(p: SketchPicksProps) {
     if (!curves.length) return;
     let raf = 0;
     let last = "";
-    const probe: Vec3[] = [curves[0].pts[0], [100, 0, 0], [0, 100, 0], [0, 0, 100]];
+    const probe: Vec3[] = [[0, 0, 0], [100, 0, 0], [0, 100, 0], [0, 0, 100]];
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const key = probe.map((q) => project(q)).map((s) => (s ? `${s.x.toFixed(1)},${s.y.toFixed(1)}` : "-")).join(" ");
       if (key === last) return;
       last = key;
-      setView((v) => v + 1);
+      setView(key);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -127,7 +130,6 @@ export function SketchPicks(p: SketchPicksProps) {
     const el = box();
     if (!el || !curves.length) return;
     let from: (Xy & { id: number }) | null = null;
-    let lastHit = { key: "", at: 0 };
     let raf = 0;
     const local = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
@@ -149,8 +151,8 @@ export function SketchPicks(p: SketchPicksProps) {
       }
       q.taken.current = performance.now();
       const key = `${hit.sketch.id}:${hit.entity}`;
-      const twice = lastHit.key === key && performance.now() - lastHit.at < 400;
-      lastHit = { key, at: performance.now() };
+      const twice = lastHit.current.key === key && performance.now() - lastHit.current.at < 400;
+      lastHit.current = { key, at: performance.now() };
       if (q.active && r) {
         const next = clickPick(r, picksOf(q.active, r.id), hit, u.mode, twice);
         q.update(q.active.id, patchPicks(q.active, r.id, next));
@@ -180,7 +182,6 @@ export function SketchPicks(p: SketchPicksProps) {
   }, [curves, box]);
 
   if (!on || (!curves.length && !open.length)) return null;
-  void view;
   const d = (list: Curve[]) => list.map((c) => {
     let pen = false;
     return c.pts.map((q) => {
@@ -195,7 +196,7 @@ export function SketchPicks(p: SketchPicksProps) {
   const over = hover ? curves.filter((c) => c.sketch.id === hover.sketch.id && (whole || c.entity === hover.entity)) : NONE;
   const idle = !active && pick ? doc.features.find((x) => x.id === pick.sketchId) : null;
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" data-sketch-picks={curves.length} data-sketch-picked={chosen.reduce((n, c) => n + c.list.length, 0)}>
+    <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" data-sketch-picks={curves.length} data-view={view} data-sketch-picked={chosen.reduce((n, c) => n + c.list.length, 0)}>
       <svg className="absolute inset-0 h-full w-full" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         {over.length > 0 && <path d={d(over)} stroke="#60a5fa" strokeWidth={7} opacity={0.55} />}
         {chosen.map((c, i) => <path key={i} d={d(c.list)} stroke={c.path ? "#7c3aed" : "#f59e0b"} strokeWidth={4} />)}
@@ -211,7 +212,7 @@ export function SketchPicks(p: SketchPicksProps) {
         ) : null;
       }))}
       {idle && pick && (
-        <div data-sketch-chip className="pointer-events-auto absolute left-1/2 top-3 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-1.5 rounded-lg border border-[#c9d1da] bg-white/95 p-1.5 shadow-lg max-sm:top-14">
+        <div data-sketch-chip className="pointer-events-auto absolute left-1/2 top-14 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-1.5 rounded-lg border border-[#c9d1da] bg-white/95 p-1.5 shadow-lg">
           <span className="px-1 text-[12.5px] font-semibold text-[#26303b]">
             {idle.name}
             {pick.curves ? ` · ${tr("vybrané křivky: {0}", pick.curves.length)}` : ""}
@@ -220,7 +221,7 @@ export function SketchPicks(p: SketchPicksProps) {
           <button type="button" className={btnPlain} data-chip-op="extrude" onClick={() => p.run("extrude")}>{tr("Vysunout")}</button>
           <button type="button" className={btnPlain} data-chip-op="revolve" onClick={() => p.run("revolve")}>{tr("Rotovat")}</button>
           <button type="button" className={btnPlain} data-chip-op="sweep" onClick={() => p.run("sweep")}>{tr("Tažení")}</button>
-          <button type="button" className={btnPlain} onClick={() => p.onSketch(pick.sketchId)}>{tr("Upravit náčrt")}</button>
+          <button type="button" className={btnPlain} onClick={() => p.onSketch(pick.sketchId)}>{tr("Upravit skicu")}</button>
           <button type="button" className={cn(btnPlain, "px-2")} aria-label={tr("Zrušit výběr")} onClick={() => p.setPick(null)}>×</button>
         </div>
       )}

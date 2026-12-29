@@ -74,7 +74,7 @@ export function withPick(f: Feature, pick: SketchPick | null): Feature {
   return out;
 }
 
-/** Klepnutí na křivku: celý náčrt, nebo přidat / odebrat jednu křivku. */
+/** Klepnutí na křivku: celá skica, nebo přidat / odebrat jednu křivku. */
 export function clickPick(role: SketchRole, picks: SketchPick[], hit: { sketch: SketchF; entity: string }, mode: "whole" | "curves", chain = false): SketchPick[] {
   const id = hit.sketch.id;
   if (role.id === "sections") return picks.some((p) => p.sketchId === id) ? picks.filter((p) => p.sketchId !== id) : [...picks, { sketchId: id }];
@@ -117,10 +117,10 @@ export function chainOf(entities: SketchEntity[], id: string, tol = JOIN): strin
 export function sketchMissing(f: Feature): string | null {
   for (const r of sketchRoles(f)) {
     const n = picksOf(f, r.id).length;
-    if (r.id === "sections" && n < 2) return f.type === "loft" && (f.startPoint || f.endPoint) && n === 1 ? null : tr("Vyberte alespoň dva náčrty, které se mají spojit.");
+    if (r.id === "sections" && n < 2) return f.type === "loft" && (f.startPoint || f.endPoint) && n === 1 ? null : tr("Vyberte alespoň dvě skici, které se mají spojit.");
     if (n) continue;
-    if (r.id === "path") return tr("Vyberte náčrt s dráhou.");
-    if (r.id === "profile") return r.partial ? tr("Vyberte náčrt nebo jeho křivky.") : tr("Vyberte náčrt.");
+    if (r.id === "path") return tr("Vyberte skicu s dráhou.");
+    if (r.id === "profile") return r.partial ? tr("Vyberte skicu nebo její křivky.") : tr("Vyberte skicu.");
   }
   return null;
 }

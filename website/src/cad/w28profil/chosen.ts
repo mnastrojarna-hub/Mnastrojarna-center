@@ -1,4 +1,4 @@
-/** OP28: prvek smí použít jen vybrané křivky náčrtu (`curves`); prázdný nebo chybějící výběr = celý náčrt. */
+/** OP28: prvek smí použít jen vybrané křivky skici (`curves`); prázdný nebo chybějící výběr = celá skica. */
 import type { Feature, SketchEntity } from "../types";
 
 export type SketchF = Extract<Feature, { type: "sketch" }>;

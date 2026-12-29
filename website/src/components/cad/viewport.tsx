@@ -15,6 +15,7 @@ import { toWorld } from "@/cad/defaults";
 import { sectionKey, sectionPlane, type SectionState } from "@/cad/section-plane";
 import { entityPath } from "@/cad/sketch";
 import type { Feature, MeshData, Vec3 } from "@/cad/types";
+import { withSketches } from "./w28profil/in-view";
 import { fitDistance } from "@/cad/w26gui/fit-distance"; // přizpůsobení i na displeji na výšku
 import { entityCandidates, findOnScreen, type ProbeHit, type ProbeQuery } from "@/cad/screen-probe"; // testovací háček screenOf (bod 20, kolo 7)
 import { SNAP_LABEL, sameSel, selKey, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
@@ -2314,6 +2315,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (firstFit.current || changed) {
         // QA2-10: jen první zobrazení nastaví izometrii; pozdější výrazná změna modelu (Zpět / Znovu, strana ořezu) přizpůsobí
         // velikost, ale směr pohledu (Horní, Přední…) zachová
+        withSketches(s, propsRef.current.sketches); // vybraná skica zůstane v záběru i vedle prvního tělesa
         const first = firstFit.current;
         firstFit.current = false;
         buildGrid(s.radius);
