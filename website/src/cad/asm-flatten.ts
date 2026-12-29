@@ -1,6 +1,6 @@
 /** Podsestavy v UI: zploštění stromu komponent na listové díly se světovými maticemi, vytváření a rozpouštění podsestav. */
 import { tr } from "@/cad/i18n";
-import { computeBom, emptyAssembly, eulerXYZ, matesFromSub, matesIntoSub, placementMatrix, sourceKey, type BomRow, type Mat3 } from "@/cad/assembly";
+import { computeBom, emptyAssembly, eulerXYZ, matesFromSub, matesIntoSub, placementMatrix, sourceKey, type BomRow, type KeyMemo, type Mat3 } from "@/cad/assembly";
 import { springEffective, springMeshMatrix } from "@/cad/asm-spring-geom";
 import { compNumber } from "@/cad/bom-model";
 import { springCoilView } from "@/cad/spring-coil-mesh";
@@ -42,10 +42,11 @@ const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
  */
 export function flattenLeaves(doc: CadDoc, o: { springMesh?: boolean } = {}): Leaf[] {
   const out: Leaf[] = [];
+  const seen: KeyMemo = new Map();
   const walk = (comps: AsmComponent[], parent: number[], prefix: string, top: string | null, names: string[], hidden: boolean) => {
     for (const c0 of comps) {
       // přehrávání studie: síť drátu v aktuální délce (stoupání se mění, drát zůstává kulatý); jen trubka / válec se protáhne po ose
-      const coil = o.springMesh && c0.source.kind === "part" && c0.spring ? springCoilView(c0, sourceKey(c0.source)) : null;
+      const coil = o.springMesh && c0.source.kind === "part" && c0.spring ? springCoilView(c0, sourceKey(c0.source, 0, seen)) : null;
       const sm = o.springMesh ? (coil?.matrix ?? springMeshMatrix(c0)) : null;
       const c = o.springMesh ? c0 : springEffective(c0);
       const m = mul4(parent, sm ? mul4(placementMatrix(c.placement), sm) : placementMatrix(c.placement));
@@ -53,7 +54,7 @@ export function flattenLeaves(doc: CadDoc, o: { springMesh?: boolean } = {}): Le
       const topId = top ?? c.id;
       const h = hidden || !!c.hidden;
       if (c.source.kind === "asm") walk(c.source.doc.components ?? [], m, id, topId, [...names, c.name], h);
-      else out.push({ id, topId, comp: c, key: sourceKey(c.source), matrix: m, path: [...names, c.name], hidden: h, ...(coil ? { coil: { key: coil.key, mesh: coil.mesh } } : {}) });
+      else out.push({ id, topId, comp: c, key: sourceKey(c.source, 0, seen), matrix: m, path: [...names, c.name], hidden: h, ...(coil ? { coil: { key: coil.key, mesh: coil.mesh } } : {}) });
     }
   };
   walk(doc.components ?? [], IDENT, "", null, [], false);

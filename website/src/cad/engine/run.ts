@@ -7,6 +7,7 @@
  * (zrušený výpočet dokument nezmění), zápis do záložky, výsledky přidaných prvků po stavbě, stav dokumentu.
  * Výsledek: `RunReport` se záznamy s kódem (stručný protokol CLI/HTTP) a `console` = dnešní text konzole prohlížeče.
  */
+import { cloneDoc } from "../w28rychlost/clone-doc";
 import { docSig } from "./doc-sig";
 import { carryOutputs } from "../history-outputs";
 import { docStatusText, parseAgentText, type AgentOp } from "../agent";
@@ -139,7 +140,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
     else log.coded(w.line, code, { args: w.args ?? [] });
   }
   for (const op of prog.ops) for (const d of lintOp(op, stripLineComment(srcLines[op.line - 1] ?? ""))) log.coded(op.line, d.code, { args: d.args });
-  const run: EngineRun = { doc: JSON.parse(JSON.stringify(ws.present())) as CadDoc, changed: false, openNew: false, tabbed: false, added: [], currentBody: null, openDrawingAfter: false, lastOp: prog.ops[prog.ops.length - 1], srcLines, startTab: ws.tabs().find((t) => t.active)?.id };
+  const run: EngineRun = { doc: cloneDoc(ws.present()), changed: false, openNew: false, tabbed: false, added: [], currentBody: null, openDrawingAfter: false, lastOp: prog.ops[prog.ops.length - 1], srcLines, startTab: ws.tabs().find((t) => t.active)?.id };
   const ctx: OpCtx = { ws, host, opts: o, report: rb, run, line: 0, log, strict };
   // kolo 19 (pravda, N19-17): `uložit` v běhu zapíše deník až po svůj řádek – model, deník a export téže revize
   (await import("../w25pravda19/save-journal")).registerRunJournal(rb, { ops: prog.ops, entries: () => rb.entries, srcLines, startedAt: runStartIso, startLine: jobStartLine(prog.ops), now, ws });

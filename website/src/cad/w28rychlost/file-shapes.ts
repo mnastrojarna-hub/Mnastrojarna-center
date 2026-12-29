@@ -2,13 +2,13 @@
  * Vlna 28 (VE28-08): soubor `.mcad` nese vedle postupu i hotový tvar dílů sestavy k zobrazení. Skříň, která se staví minutu, se po
  * otevření ukáže hned; dřív se při každém otevření stavěla znovu.
  *
- * Kdy tvar platí: klíč = otisk postupu dílu (`sourceKey`), takže změněný díl svůj starý tvar nenajde. Tvar z jiné verze programu
- * se ukáže taky hned, ale díl se na pozadí postaví znovu a výsledek ho nahradí (`current: false`). Přesné operace (měření, export,
+ * Kdy tvar platí: klíč = otisk postupu dílu (`sourceKey`), takže změněný díl svůj starý tvar nenajde. Tvar z verze programu, která
+ * tvary počítala jinak (`SHAPE_STAMP`), se ukáže taky hned, ale díl se na pozadí postaví znovu a výsledek ho nahradí (`current: false`). Přesné operace (měření, export,
  * kolize) staví vždy z postupu.
  */
 import { bytesToB64, b64ToBytes } from "../blobs";
 import type { BuildResult } from "../types";
-import { MCAD_VERSION } from "../w25gui18/app-version";
+import { SHAPE_STAMP } from "../w25gui18/app-version";
 import { noteBug } from "../w28hlaseni/quiet";
 import { packPart, unpackPart } from "../w26vykon/lite";
 import { canDeflate } from "../w26vykon/lite-codec";
@@ -26,7 +26,7 @@ const known = new Map<string, { app: string; data: string }>();
 let bytes = 0;
 
 /** Sbalí tvary dílů, které jsou postavené a bez chyby; `undefined` = není co uložit. */
-export async function packShapes(keys: Iterable<string>, resultOf: (key: string) => BuildResult | null | undefined, version = MCAD_VERSION): Promise<FileShapes | undefined> {
+export async function packShapes(keys: Iterable<string>, resultOf: (key: string) => BuildResult | null | undefined, version = SHAPE_STAMP): Promise<FileShapes | undefined> {
   if (!canDeflate) return undefined;
   const parts: Record<string, string> = {};
   let sum = 0;
@@ -67,8 +67,8 @@ export function noteShapes(raw: unknown): void {
   }
 }
 
-/** Uložený tvar dílu; `current` = vyrobila ho tahle verze programu (jinak se díl na pozadí postaví znovu). */
-export async function shapeOf(key: string, version = MCAD_VERSION): Promise<{ result: BuildResult; current: boolean } | null> {
+/** Uložený tvar dílu; `current` = tahle verze programu by ho spočítala stejně (jinak se díl na pozadí postaví znovu). */
+export async function shapeOf(key: string, version = SHAPE_STAMP): Promise<{ result: BuildResult; current: boolean } | null> {
   const x = known.get(key);
   if (!x || !canDeflate) return null;
   try {

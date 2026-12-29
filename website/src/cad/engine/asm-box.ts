@@ -31,6 +31,35 @@ export async function asmWorldBox(k: Partial<Pick<KernelApi, "asmEnvelope" | "li
   return env?.bbox && env.bbox.every((v) => v.every(Number.isFinite)) ? { bbox: env.bbox, approx: env.approx } : null;
 }
 
+const own = new WeakMap<object, [Vec3, Vec3]>();
+/** hrubý obrys listu: rohy vlastní obálky dílu (síť i přesná obálka) v umístění listu */
+function roughBox(v: ArrayLike<number> & object, exact: [Vec3, Vec3] | undefined, m: number[]): { a: Vec3; b: Vec3 } {
+  let o = own.get(v);
+  if (!o) {
+    o = [
+      [Infinity, Infinity, Infinity],
+      [-Infinity, -Infinity, -Infinity],
+    ];
+    for (let i = 0; i + 2 < v.length; i += 3)
+      for (let k = 0; k < 3; k++) {
+        if (v[i + k] < o[0][k]) o[0][k] = v[i + k];
+        if (v[i + k] > o[1][k]) o[1][k] = v[i + k];
+      }
+    own.set(v, o);
+  }
+  const a: Vec3 = [m[12], m[13], m[14]];
+  const b: Vec3 = [m[12], m[13], m[14]];
+  for (let k = 0; k < 3; k++)
+    for (let j = 0; j < 3; j++) {
+      const p = m[j * 4 + k] * Math.min(o[0][j], exact?.[0][j] ?? Infinity);
+      const q = m[j * 4 + k] * Math.max(o[1][j], exact?.[1][j] ?? -Infinity);
+      a[k] += Math.min(p, q);
+      b[k] += Math.max(p, q);
+    }
+  const e = 1e-9 * (1 + Math.max(...a.map(Math.abs), ...b.map(Math.abs))); // zaokrouhlení nesmí nic vynechat
+  return { a: a.map((x) => x - e) as Vec3, b: b.map((x) => x + e) as Vec3 };
+}
+
 /**
  * Obálka sestavy ze sítí dílů (vrcholy sítě leží na tělese – odchylka nejvýš tolerance sítě). `approx` = počet listů měřených
  * ze sítě. null = v sestavě žádný odlehčený díl není (nebo některý díl ještě nemá síť) – obálku spočítá jádro z těles.
@@ -40,14 +69,24 @@ export function meshWorldBox(doc: CadDoc, cache: Map<string, BuildResult>, light
   if (!leaves.some((l) => light.has(l.key))) return null;
   const lo: Vec3 = [Infinity, Infinity, Infinity];
   const hi: Vec3 = [-Infinity, -Infinity, -Infinity];
-  let approx = 0;
+  // VE28-13: hrubý obrys listu (natočená vlastní obálka sítě) vždy obsahuje přesný. List, jehož hrubý obrys leží v tom, co už je
+  // změřené, výsledek změnit nemůže a jeho body se neprocházejí; začíná se nejkrajnějšími listy.
+  const todo: { r: BuildResult; v: ArrayLike<number>; m: number[]; a: Vec3; b: Vec3 }[] = [];
   for (const l of leaves) {
     const r = cache.get(l.key);
     if (!r) return null;
     const v = r.mesh?.vertices;
-    if (!v?.length) continue;
-    approx++;
-    const m = l.matrix;
+    if (v?.length) todo.push({ r, v, m: l.matrix, ...roughBox(v, r.metrics?.bbox, l.matrix) });
+  }
+  const approx = todo.length;
+  const first = new Set<(typeof todo)[number]>();
+  if (todo.length > 6)
+    for (let k = 0; k < 3; k++) {
+      first.add(todo.reduce((p, q) => (q.a[k] < p.a[k] ? q : p)));
+      first.add(todo.reduce((p, q) => (q.b[k] > p.b[k] ? q : p)));
+    }
+  for (const { r, v, m, a, b: z } of [...first, ...todo.filter((x) => !first.has(x))]) {
+    if (a.every((x, k) => x >= lo[k] && z[k] <= hi[k])) continue;
     // díl natočený jen po 90°: stačí rohy jeho obálky, jinak všechny vrcholy sítě
     const straight = [0, 1, 2, 4, 5, 6, 8, 9, 10].every((i) => Math.abs(m[i]) < 1e-9 || Math.abs(Math.abs(m[i]) - 1) < 1e-9);
     const b = straight ? r.metrics?.bbox : undefined;

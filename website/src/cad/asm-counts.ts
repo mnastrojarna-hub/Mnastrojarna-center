@@ -4,7 +4,7 @@
  *  - `parts` = různé díly v celém stromu (do libovolné hloubky), `occ` = výskyty dílů v celém stromu (= počet kusů).
  * Dřív `parts=` v řádku D počítalo podsestavu jako jeden díl a v `kontrola` díly uvnitř, bez vysvětlení.
  */
-import { sourceKey } from "./assembly";
+import { sourceKey, type KeyMemo } from "./assembly";
 import { tr } from "./i18n";
 import type { AsmComponent, CadDoc } from "./types";
 
@@ -34,7 +34,8 @@ export function asmOccurrences(doc: CadDoc, leaf?: (s: AsmComponent["source"]) =
 
 export function asmCounts(doc: CadDoc): AsmCounts {
   const keys = new Set<string>();
-  const n = asmOccurrences(doc, (s) => void keys.add(sourceKey(s)));
+  const seen: KeyMemo = new Map();
+  const n = asmOccurrences(doc, (s) => void keys.add(sourceKey(s, 0, seen)));
   return { ...n, parts: keys.size };
 }
 

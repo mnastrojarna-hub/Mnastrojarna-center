@@ -10,5 +10,5 @@ export default defineConfig({
   // vlna 25 kolo 12 (mcpx): časový limit testu je hlídač ZASEKNUTÍ, ne výkonová mez (výkon měří vlastní testy mediánem
   // strojového času proti kalibraci – src/cad/w25mcpx/perf-budget.ts). Výchozích 5 s nestačí stavbám OCCT pod zátěží celé
   // sady (samostatně 2,7–3,9 s: fillet-shapes „dva rohy“, springs-place, replay-class → pod zátěží 2× přes 5 s).
-  test: { include: ["src/**/*.test.ts"], testTimeout: 60_000 },
+  test: { include: ["src/**/*.test.ts"], testTimeout: 60_000, setupFiles: ["./vitest.setup.ts"] },
 });

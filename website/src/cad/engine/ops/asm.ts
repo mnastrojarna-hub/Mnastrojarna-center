@@ -2,6 +2,7 @@
  * Sestava textem (cad/agent-asm.ts, provedení cad/asm-agent.ts): vazby, komponenty, pole, šroub, podsestavy, úprava
  * v kontextu, kusovník, rám formy, záložky, pohybová studie. Prostředí sestavy nad `ws` a jádrem (`engine/asm-env.ts`).
  */
+import { cloneDoc } from "../../w28rychlost/clone-doc";
 import { modelRev, setMateStatus } from "../result-key";
 import { tr } from "../../i18n";
 import type { AsmEnv } from "../../asm-agent";
@@ -43,7 +44,7 @@ export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
     r.currentBody = null;
     st = await startRunDoc(ctx, res.doc, { origin: "new" }); // rám formy / komponenta jako kopie – opakovaný běh (engine/runs.ts)
   } else if (res.switched) {
-    r.doc = JSON.parse(JSON.stringify(res.doc)) as CadDoc;
+    r.doc = cloneDoc(res.doc);
     r.openNew = false;
     r.tabbed = false;
     r.changed = false;

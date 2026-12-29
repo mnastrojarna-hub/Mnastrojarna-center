@@ -273,7 +273,8 @@ export function blobRefsIn(v: unknown, out = new Set<string>(), depth = 0): Set<
   return out;
 }
 
-const mapDoc = (doc: CadDoc, fn: (data: string) => string, depth = 0): CadDoc => {
+/** `seen` = už převedené díly téhož průchodu: opakovaný díl sestavy se převede jednou a zůstane jedním objektem (VE28-13) */
+const mapDoc = (doc: CadDoc, fn: (data: string) => string, depth = 0, seen: Map<CadDoc, CadDoc> = new Map()): CadDoc => {
   if (depth > 20) return doc;
   let changed = false;
   const features = (doc.features ?? []).map((f) => {
@@ -298,7 +299,8 @@ const mapDoc = (doc: CadDoc, fn: (data: string) => string, depth = 0): CadDoc =>
       changed = true;
       return { ...c, source: { ...s, data: d } };
     }
-    const sub = mapDoc(s.doc, fn, depth + 1);
+    let sub = seen.get(s.doc);
+    if (!sub) seen.set(s.doc, (sub = mapDoc(s.doc, fn, depth + 1, seen)));
     if (sub === s.doc) return c;
     changed = true;
     return { ...c, source: { ...s, doc: sub } };
