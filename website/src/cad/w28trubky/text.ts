@@ -42,7 +42,7 @@ const END: [Set<string>, EndKind, (typeof END_NUMS)[number][]][] = [
   [set("víčko cap deckel"), "cap", ["T"]],
 ];
 const EXTRA: [Set<string>, (typeof END_NUMS)[number]][] = [
-  [set("pod angle under unter winkel"), "Ax"],
+  [set("pod at angle under unter winkel"), "Ax"],
   [set("natočení otočit rotate rotation drehung"), "Rot"],
   [set("posun mimo offset versatz"), "Off"],
   [set("mezera gap spalt"), "Gap"],
@@ -131,7 +131,7 @@ export function bentTubeLine(line: string): string | null {
   const R = num(tr("poloměr ohybu r"));
   kv.push(["radius", R]);
   if (PATH.body.has(w())) i++, kv.push(["path", table()]);
-  else if (PATH.lra.has(w())) i++, kv.push(["path", pathText(toXyz(parseLra(table(), Number(R))), 6)]);
+  else if (PATH.lra.has(w())) i++, kv.push(["path", pathText(toXyz(parseLra(table(), Number(R)), undefined, Number(R)), 6)]);
   else if (PATH.sketch.has(w())) i++, kv.push(["pathId", quoted(tr("název skici dráhy"))]);
   else fail(tr("chybí {0}", size));
   while (i < t.length) {

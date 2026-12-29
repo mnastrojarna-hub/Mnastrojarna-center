@@ -50,7 +50,8 @@ const unit = (v: Vec3): Vec3 => v.map((k) => k / (Math.hypot(...v) || 1)) as Vec
 /** bez zadaného začátku: počátek, první kus podél X, první ohyb v rovině XY k ose Y */
 export const HOME: Start = { p: [0, 0, 0], d: [1, 0, 0], axis: [0, 0, 1] };
 
-export function toXyz(lra: Lra, start: Start = HOME): PathPoint[] {
+/** `common` = společný poloměr trubky: ohyb s ním nedostane vlastní, takže se pozdější změna společného projeví */
+export function toXyz(lra: Lra, start: Start = HOME, common = 0): PathPoint[] {
   const rows = lra.rows.flatMap((w, i): LraRow[] => {
     if (!(w.a > 0) || w.a > 340) throw new Error(tr("Ohyb {0}: úhel {1}° musí být větší než 0 a nejvýš 340.", i + 1, fmt(w.a)));
     if (!(w.R > 0)) throw new Error(tr("Ohyb {0}: chybí poloměr ohybu.", i + 1));
@@ -67,7 +68,7 @@ export function toXyz(lra: Lra, start: Start = HOME): PathPoint[] {
     axis = spin(axis, d, w.r / DEG);
     const t = w.R * Math.tan(w.a / DEG / 2);
     go(t0 + w.l + t);
-    pts.push({ p, r: w.R });
+    pts.push(Math.abs(w.R - common) < 1e-9 ? { p } : { p, r: w.R });
     d = unit(spin(d, axis, w.a / DEG));
     t0 = t;
   }

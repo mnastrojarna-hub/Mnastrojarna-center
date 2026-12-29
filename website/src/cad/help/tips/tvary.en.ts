@@ -33,7 +33,7 @@ export default {
   "tube.bent": {
     what: "Inserts a tube or solid bar with bends along points in 3D.",
     when: "Exhaust, piping, handrail, handle or tubular frame.",
-    steps: ["Choose the section and enter its size and the Bend radius.", "Click the points in the model (Click points in 3D) or type them into the rows.", "Set the ends and holes; For the workshop shows whether the tube can be bent.", "Confirm with OK."],
+    steps: ["Choose the section and enter its size and the Bend radius.", "Click the points in the model (Click points in 3D) or type them into the rows.", "Set the ends and holes; For the workshop shows whether it can be bent. Confirm with OK."],
     cmd: "bent-tube 30 26 r 60 points 0 0 0; 0 0 200; 200 0 200",
     note: "The points are intersections of the straight axes; each bend can have its own radius.",
   },

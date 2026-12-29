@@ -63,8 +63,9 @@ export function tubeDrawTables(doc: CadDoc): TubeDrawTable[] {
 /** závity (prvek Závit) v ose na konci trubky – patří do tabulky ke svému konci */
 function endThreads(doc: CadDoc, spec: TubeSpec): { id: string; side: "a" | "b"; text: string }[] {
   return doc.features.flatMap((f) => {
-    const th = f.suppressed || f.type !== "thread" ? null : threadOfFeature(f);
-    const pl = th && placementOf(f);
+    if (f.suppressed || f.type !== "thread") return [];
+    const th = threadOfFeature(f);
+    const pl = placementOf(f);
     if (!th || !pl) return [];
     const side = (["a", "b"] as const).find((e) => {
       const { p, d } = endFrame(spec.path, spec.roll, e);

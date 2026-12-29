@@ -9,8 +9,8 @@ import { tr } from "@/cad/i18n";
 import type { BuildResult, CadDoc, Vec3 } from "@/cad/types";
 import { dragStep } from "@/cad/w27tvary/handles";
 import { bestPlane, planeMap, snapIn, tubeMesh, type PlaneName } from "@/cad/w28trubky/click";
-import { pathText, tubePath, type PathPoint } from "@/cad/w28trubky/path";
-import { sketchIn, tubeSpec, type TubeF, type TubeSpec } from "@/cad/w28trubky/spec";
+import { parsePath, pathText, tubePath, type PathPoint } from "@/cad/w28trubky/path";
+import { sketchIn, textOf, tubeSpec, type TubeF, type TubeSpec } from "@/cad/w28trubky/spec";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
 import { cn } from "@/lib/cn";
 import type { ViewportHandle } from "../viewport";
@@ -34,9 +34,16 @@ export function TubePoints({ f, doc, result, vp, box, update }: { f: TubeF; doc:
   const ui = useTubeUi(f.id);
   const got = useMemo(() => specOf(f, doc), [f, doc]);
   const fromSketch = !!f.data?.pathId;
-  const base = useRef<PathPoint[]>([]);
-  if (got.spec) base.current = got.spec.pts;
-  const pts = ui.draft ?? got.spec?.pts ?? base.current;
+  // dráha, která zatím nejde ohnout, má body taky – jinak by posun jednoho bodu ostatní zahodil
+  const typed = useMemo((): PathPoint[] => {
+    try {
+      return got.spec || fromSketch ? [] : parsePath(textOf(f.data?.path));
+    } catch (e) {
+      noteBug(e, "tube.typed");
+      return [];
+    }
+  }, [got.spec, fromSketch, f.data?.path]);
+  const pts = ui.draft ?? got.spec?.pts ?? typed;
   const size = got.spec ? Math.max(got.spec.sec.w, got.spec.sec.h) : 30;
   const [spots, setSpots] = useState<(P2 | null)[]>([]);
   const [hover, setHover] = useState<{ p: Vec3; at: P2; from: P2 | null; snap: boolean } | null>(null);
@@ -201,7 +208,11 @@ export function TubePoints({ f, doc, result, vp, box, update }: { f: TubeF; doc:
             <span className={cn("grid h-5 w-5 place-items-center rounded-full border-2 text-[11px] font-bold shadow", ui.sel === i ? "border-white bg-brand text-white" : "border-brand bg-white text-[#26303b]")}>{i + 1}</span>
           </button>
         ))}
-        {ui.draw && <DrawBar id={f.id} n={pts.length} plane={plane} err={ui.err} onUndo={() => (pts.length ? put(pts.slice(0, -1), null) : undefined)} onClear={() => setTubeUi(f.id, { draft: [], err: "" })} onEnd={() => setTubeUi(f.id, { draw: false, draft: null, err: "" })} />}
+        {ui.draw && <DrawBar id={f.id} n={pts.length} plane={plane} err={ui.err} onUndo={() => (pts.length ? put(pts.slice(0, -1), null) : undefined)} onClear={() => setTubeUi(f.id, { draft: [], err: "" })} onEnd={() => {
+          // rozdělaná dráha, která nejde ohnout, zůstane: okno ukáže proč a body jdou opravit
+          if (ui.draft && ui.draft.length > 1) update({ ...f.data, path: pathText(ui.draft), pathId: undefined });
+          setTubeUi(f.id, { draw: false, draft: null, err: "" });
+        }} />}
       </div>
       {handles.length > 0 && (
         <DragHandles
@@ -217,18 +228,19 @@ export function TubePoints({ f, doc, result, vp, box, update }: { f: TubeF; doc:
   );
 }
 
+const PLAIN = "border-[#cfd6de] bg-white text-[#26303b]";
 function DrawBar({ id, n, plane, err, onUndo, onClear, onEnd }: { id: string; n: number; plane: PlaneName; err: string; onUndo: () => void; onClear: () => void; onEnd: () => void }) {
-  const b = "min-h-10 rounded border border-[#cfd6de] bg-white px-2.5 text-[12.5px] font-medium text-[#26303b] disabled:opacity-40 sm:min-h-8";
+  const b = "min-h-10 rounded border px-2.5 text-[12.5px] font-medium disabled:opacity-40 sm:min-h-8";
   return (
-    <div data-tube-bar className="pointer-events-auto absolute left-1/2 top-2 w-max max-w-[calc(100%-12px)] -translate-x-1/2 rounded-lg border border-[#cfd6de] bg-white/95 p-2 shadow-lg max-sm:top-12">
-      <p className="text-[12.5px] text-[#26303b]">{n ? tr("Klikněte, kudy trubka povede dál. Tažením se model otáčí.") : tr("Klikněte, kde trubka začíná.")}</p>
+    <div data-tube-bar className="pointer-events-auto absolute left-1/2 top-14 w-max max-sm:top-[86px] max-w-[calc(100%-12px)] -translate-x-1/2 rounded-lg border border-[#cfd6de] bg-white/95 p-2 shadow-lg">
+      <p className={cn("text-[12.5px] text-[#26303b]", n > 0 && "max-sm:hidden")}>{n ? tr("Klikněte, kudy trubka povede dál. Tažením se model otáčí.") : tr("Klikněte, kde trubka začíná.")}</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
         <span className="text-[12px] text-[#5b6776]">{tr("Rovina")}</span>
         {(["XY", "XZ", "YZ"] as PlaneName[]).map((p) => (
-          <button key={p} type="button" data-tube-plane={p} aria-pressed={p === plane} onClick={() => setTubeUi(id, { plane: p, err: "" })} className={cn(b, p === plane && "border-brand bg-brand/10 text-brand-600")}>{p}</button>
+          <button key={p} type="button" data-tube-plane={p} aria-pressed={p === plane} onClick={() => setTubeUi(id, { plane: p, err: "" })} className={cn(b, p === plane ? "border-brand bg-brand/10 text-brand-600"  : PLAIN)}>{p}</button>
         ))}
-        <button type="button" data-tube-undo disabled={!n} onClick={onUndo} className={b}>{tr("Smazat poslední")}</button>
-        <button type="button" data-tube-clear disabled={!n} onClick={onClear} className={b}>{tr("Od začátku")}</button>
+        <button type="button" data-tube-undo disabled={!n} onClick={onUndo} className={cn(b, PLAIN)}>{tr("Smazat poslední")}</button>
+        <button type="button" data-tube-clear disabled={!n} onClick={onClear} className={cn(b, PLAIN)}>{tr("Od začátku")}</button>
         <button type="button" data-tube-end onClick={onEnd} className={cn(b, "border-brand bg-brand text-white")}>{tr("Hotovo")}</button>
       </div>
       {err && <p role="alert" data-tube-err className="mt-1.5 max-w-[420px] rounded bg-brand/10 px-2 py-1 text-[12px] text-brand-600">{err}</p>}

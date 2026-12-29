@@ -9,7 +9,7 @@ import { benderOf, setAngle, wallAt } from "./bender";
 import { checkTube, wallFactor } from "./check";
 import { cutHeight } from "./ends";
 import { parseLra, roundTrip, toLra, toXyz } from "./lra";
-import { parsePath, tubePath } from "./path";
+import { parsePath, pathText, tubePath } from "./path";
 import { tubePattern } from "./pattern";
 import { holeRows } from "./report";
 import { tubeSpec } from "./spec";
@@ -212,4 +212,13 @@ stav`);
     expect(all).toMatch(/R40 je jen 1,33× rozměr trubky/);
     expect(r.entries.filter((e) => e.level === "error"), all).toEqual([]);
   }, 120000);
+  it("ohyb se společným poloměrem si z tabulky vlastní nebere", () => {
+    expect(pathText(toXyz(parseLra("210 0 90; 100 90 90 r40; 60", 90), undefined, 90))).toMatch(/^[^r]*; [^r;]*; [^;]* r40; [^r]*$/);
+  });
+  it("vzory z nápovědy cs / en / de jsou totéž zadání", () => {
+    const cs = bentTubeLine("trubka ohýbaná 30 26 r 90 body 0 0 0; 0 0 300; 300 0 300 konec sedlo 60 pod 80 díry 8 100 90 skrz");
+    expect(cs).toMatch(/bEnd=cope/);
+    expect(bentTubeLine("bent tube 30 26 r 90 points 0 0 0; 0 0 300; 300 0 300 end cope 60 at 80 holes 8 100 90 through")).toBe(cs);
+    expect(bentTubeLine("gebogenes rohr 30 26 r 90 punkte 0 0 0; 0 0 300; 300 0 300 ende sattel 60 unter 80 bohrungen 8 100 90 durch")).toBe(cs);
+  });
 });

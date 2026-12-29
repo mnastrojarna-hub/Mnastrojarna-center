@@ -490,6 +490,30 @@
    "scenarios": [],
    "rows": 1
   },
+  "trubka stav": {
+   "cat": "model",
+   "scenarios": [],
+   "gap": "výpis tabulky ohybů, tvar nemění – ověřuje w28trubky a e2e cad-w28-trubky",
+   "rows": 1
+  },
+  "trubka kontrola": {
+   "cat": "model",
+   "scenarios": [],
+   "gap": "kontrola výroby, tvar nemění – ověřuje w28trubky/vypocty.test.ts a e2e cad-w28-trubky",
+   "rows": 1
+  },
+  "trubka csv": {
+   "cat": "model",
+   "scenarios": [],
+   "gap": "soubor pro ohýbačku, tvar nemění – ověřuje w28trubky a e2e cad-w28-trubky",
+   "rows": 1
+  },
+  "trubka rozvin": {
+   "cat": "model",
+   "scenarios": [],
+   "gap": "rozvin a šablony do souboru, tvar nemění – ověřuje w28trubky/jadro.test.ts a e2e cad-w28-trubky",
+   "rows": 1
+  },
   "svar koutový": {
    "cat": "model-speciální",
    "scenarios": [],

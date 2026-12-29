@@ -25,7 +25,7 @@ const end = (s: "a" | "b"): ExtParam[] => {
 registerExt({
   ext: BENT,
   label: tr("Ohýbaná trubka"),
-  icon: "tube",
+  icon: "tube-bent",
   tone: "create",
   tab: "create",
   group: "Primitiva",

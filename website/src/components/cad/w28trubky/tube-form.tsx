@@ -138,7 +138,7 @@ function Path({ f, d, spec, sketches, onChange }: { f: ExtFormProps["f"]; d: D; 
                     <button type="button" data-tube-own-r={i} onClick={() => put(pts.map((o, j) => (j === i ? { ...o, r: R } : o)))} className="min-h-10 min-w-0 flex-1 truncate rounded border border-dashed border-[#cfd6de] px-2 text-left text-[12px] text-[#5b6776] sm:min-h-8">{tr("R{0} – změnit jen tady", fmt(R))}</button>
                   ) : (
                     <div className="flex min-w-0 flex-1 items-end gap-1">
-                      <div className="min-w-0 flex-1"><Num label={tr("Poloměr ohybu {0}", i + 1)} value={q.r} min={0.01} onChange={(v) => put(pts.map((o, j) => (j === i ? { ...o, r: v } : o)))} /></div>
+                      <div className="min-w-0 flex-1"><Num label={tr("Poloměr ohybu {0}", i)} value={q.r} min={0.01} onChange={(v) => put(pts.map((o, j) => (j === i ? { ...o, r: v } : o)))} /></div>
                       <button type="button" className={small} title={tr("Vrátit společný poloměr")} aria-label={tr("Vrátit společný poloměr")} onClick={() => put(pts.map((o, j) => (j === i ? { p: o.p } : o)))}>↺</button>
                     </div>
                   )
@@ -173,7 +173,7 @@ function LraTable({ spec, put }: { spec: TubeSpec; put: (p: PathPoint[]) => void
   const r2 = (v: number) => Math.round(v * 1e4) / 1e4;
   const save = (x: Lra) => {
     try {
-      put(toXyz(x, startOf(spec.path)));
+      put(toXyz(x, startOf(spec.path), spec.radius));
       setErr("");
     } catch (e) {
       noteBug(e, "tube.lra");
@@ -348,7 +348,7 @@ function TubeWindow({ name, doc, spec, onClose }: { name: string; doc: ExtFormPr
     }
   }, [spec, name, which]);
   const q = name.replace(/"/g, "");
-  const th = "px-2 py-1.5 text-right font-medium";
+  const th = "px-1 py-1.5 sm:px-2 text-right font-medium";
   return (
     <BigWindow
       title={tr("Trubka: {0}", name)}
@@ -369,8 +369,8 @@ function TubeWindow({ name, doc, spec, onClose }: { name: string; doc: ExtFormPr
             <table className="w-full whitespace-nowrap text-[12.5px] tabular-nums text-[#26303b]" data-tube-table>
               <thead className="bg-[#f3f6f9]"><tr>{["č.", tr("posuv"), tr("natočení"), tr("úhel"), tr("nastavit"), tr("poloměr"), tr("oblouk")].map((x) => <th key={x} className={th}>{x}</th>)}</tr></thead>
               <tbody>
-                {bendRows(b).map((r) => <tr key={r.n} className="border-t border-[#e3e8ee]">{[r.n, r.l, `${r.r}°`, `${r.a}°`, `${r.set}°`, r.R, r.arc].map((x, i) => <td key={i} className="px-2 py-1.5 text-right">{x}</td>)}</tr>)}
-                <tr className="border-t border-[#e3e8ee]"><td className="px-2 py-1.5 text-right">{tr("konec")}</td><td className="px-2 py-1.5 text-right">{fmt(b.feed.last)}</td><td colSpan={5} /></tr>
+                {bendRows(b).map((r) => <tr key={r.n} className="border-t border-[#e3e8ee]">{[r.n, r.l, `${r.r}°`, `${r.a}°`, `${r.set}°`, r.R, r.arc].map((x, i) => <td key={i} className="px-1 py-1.5 sm:px-2 text-right">{x}</td>)}</tr>)}
+                <tr className="border-t border-[#e3e8ee]"><td className="px-1 py-1.5 sm:px-2 text-right">{tr("konec")}</td><td className="px-1 py-1.5 sm:px-2 text-right">{fmt(b.feed.last)}</td><td colSpan={5} /></tr>
               </tbody>
             </table>
           </div>

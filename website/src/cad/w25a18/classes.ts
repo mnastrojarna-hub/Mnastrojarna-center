@@ -99,6 +99,10 @@ export const FIRST_WORD: Record<string, Cat> = {
 
 /** modelovací hlavy bez scénáře matice – vedené mezery (důvod / kde jinde testováno) */
 export const MODEL_GAPS: Record<string, string> = {
+  "trubka stav": "výpis tabulky ohybů, tvar nemění – ověřuje w28trubky a e2e cad-w28-trubky",
+  "trubka kontrola": "kontrola výroby, tvar nemění – ověřuje w28trubky/vypocty.test.ts a e2e cad-w28-trubky",
+  "trubka csv": "soubor pro ohýbačku, tvar nemění – ověřuje w28trubky a e2e cad-w28-trubky",
+  "trubka rozvin": "rozvin a šablony do souboru, tvar nemění – ověřuje w28trubky/jadro.test.ts a e2e cad-w28-trubky",
   "těleso aktualizovat": "potřebuje druhý otevřený díl, který se mezitím změnil – ověřuje w27tvary/bodies-text.test.ts a e2e cad-w27-telesa",
   // kolo 9 (a18b): všech 12 dřívějších mezer (závit, díra závit, prvek, prvek nápověda, zaoblit eliptické, zaoblit roh,
   // úkos, srazit roh, zrcadlit plocha, text, těleso, sloučit) má scénář v scripts/cad-a18-lib-b.mjs
