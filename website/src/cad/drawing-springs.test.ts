@@ -307,6 +307,16 @@ describe("obal vinutí v jádře a výkres", () => {
     expect(builds).toBe(6);
     clearDrawingModels();
   });
+  it("listy dílů nevyřadí těleso sestavy, ke které patří (VE28-13)", async () => {
+    clearDrawingModels();
+    const docs = [10, 20, 30, 40, 50, 60].map((h) => part(`E${h}`, [box([h, 10, 10], [0, 0, 0])]));
+    const build = async () => r.makeBox([0, 0, 0], [1, 1, 1]) as r.Shape3D;
+    const asm = { ...docs[0], name: "S", kind: "assembly", features: [], components: [] } as unknown as CadDoc;
+    const a = await drawingBody(asm, build);
+    for (const d of docs) await drawingBody(d, build);
+    expect(await drawingBody(asm, build)).toBe(a);
+    clearDrawingModels();
+  });
 });
 
 /** šrafy listu a jejich středy v obraze pohledu (mm modelu v rovině pohledu) */

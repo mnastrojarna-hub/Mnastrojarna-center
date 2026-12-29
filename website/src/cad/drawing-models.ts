@@ -78,6 +78,8 @@ export async function realPartGeom(doc: CadDoc, springs: SpringDraw, build: (d: 
  */
 const bodies = new Map<string, r.Shape3D>();
 const MAX_BODIES = 4;
+/** naposledy kreslená sestava zůstává: listy jejích dvaceti dílů by ji vyřadily a celá by se promítala znovu (minuty) */
+let lastAsm: string | null = null;
 /** těleso bez dat importu (dorazí s dalším požadavkem) – nepamatuje se, smaže se při dalším požadavku */
 let transient: r.Shape3D | null = null;
 
@@ -90,15 +92,17 @@ export async function drawingBody(dd: CadDoc, build: (d: CadDoc) => Promise<r.Sh
   if (hit) {
     bodies.delete(key); // naposledy použité na konec
     bodies.set(key, hit);
+    if (dd.kind === "assembly") lastAsm = key;
     return hit;
   }
   const b = await build(dd);
   if (!b) return null;
   if (missingBlobs(dd).length) return (transient = b);
   bodies.set(key, b);
+  if (dd.kind === "assembly") lastAsm = key;
   for (const k of [...bodies.keys()]) {
     if (bodies.size <= MAX_BODIES) break;
-    if (k === key) continue;
+    if (k === key || k === lastAsm) continue;
     bodies.get(k)?.delete?.();
     bodies.delete(k);
   }

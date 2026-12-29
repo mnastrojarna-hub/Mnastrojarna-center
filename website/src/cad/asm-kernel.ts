@@ -6,7 +6,7 @@ import { drawStep } from "./w27velky/progress";
 import { tr } from "./i18n";
 import * as r from "replicad";
 import { splineMass } from "./w28motor/spline-mass";
-import { flattenAssembly, hashPair, MAX_DEPTH, rotMatrix, sourceKey, sourceName } from "./assembly";
+import { flattenAssembly, hashPair, MAX_DEPTH, rotMatrix, sourceKey, type KeyMemo, sourceName } from "./assembly";
 import { componentPaint, needsBodies, partPaint } from "./asm-color";
 import { faceCount } from "./formats/export";
 import { paintStep, type PaintRun } from "./w27barvy/step-paint";
@@ -348,12 +348,13 @@ function compoundOf(shapes: Shape[]): Shape {
 export async function assemblyShape(doc: CadDoc, depth = 0): Promise<Shape | null> {
   if (depth > MAX_DEPTH) throw new Error(tr("Sestava je zanořená příliš hluboko (nebo obsahuje sama sebe)."));
   const shapes: Shape[] = [];
+  const keys: KeyMemo = new Map(); // tisíc výskytů téhož dílu: otisk jeho postupu stačí jednou
   let i = 0;
   for (const c0 of doc.components ?? []) {
     if (!depth) drawStep("parts", i++, doc.components!.length);
     if (c0.hidden) continue;
     const c = springEffective(c0); // pružina v aktuální délce – přesný díl pro STEP, výkres, objem
-    const e = await partEntry(sourceKey(c.source), c.source, depth);
+    const e = await partEntry(sourceKey(c.source, 0, keys), c.source, depth);
     if (e.body) shapes.push(placed(e.body, c.placement));
   }
   if (!shapes.length) return null;
