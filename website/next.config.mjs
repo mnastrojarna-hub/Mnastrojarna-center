@@ -80,7 +80,7 @@ const nextConfig = {
   ...(process.env.MCAD_MAPY === "1" ? { productionBrowserSourceMaps: true } : {}),
   // verze sestavení pro živý sdílený odkaz (vlna 24 kolo 5, K13): různá u účastníků → výzva k obnovení stránky
   // kolo 18 gui: verze MCADu v GUI = verze CLI (0.1.0-<hash> z public/cad/cli/latest.json, vzniká v prebuild před next build)
-  env: { NEXT_PUBLIC_CAD_BUILD: process.env.NEXT_PUBLIC_CAD_BUILD || Date.now().toString(36), NEXT_PUBLIC_MCAD_VERSION: process.env.NEXT_PUBLIC_MCAD_VERSION || mcadCliVersion(), NEXT_PUBLIC_MCAD_SHAPES: shapeStamp() },
+  env: { NEXT_PUBLIC_CAD_BUILD: process.env.NEXT_PUBLIC_CAD_BUILD || Date.now().toString(36), NEXT_PUBLIC_MCAD_VERSION: process.env.NEXT_PUBLIC_MCAD_VERSION || mcadCliVersion(), NEXT_PUBLIC_MCAD_SHAPES: shapeStamp(), NEXT_PUBLIC_WASM_BR: process.env.STATIC_EXPORT ? "1" : "" },
   images: staticExport ? { unoptimized: true } : { formats: ["image/avif", "image/webp"] },
   webpack(config, { isServer, webpack }) {
     if (!isServer) {

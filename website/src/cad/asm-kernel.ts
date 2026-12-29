@@ -864,6 +864,10 @@ export async function asmEnvelope(doc: CadDoc): Promise<{ bbox: [Vec3, Vec3] | n
         bbox[1][i] = Math.max(bbox[1][i], b[1][i]);
       }
   };
+  // VE28-13: natočené listy až nakonec, od největších – list, jehož volnější obálka z rohů už leží uvnitř, se neměří
+  type Turned = { f: ReturnType<typeof flattenAssembly>[number]; out: [Vec3, Vec3] };
+  const later: Turned[] = [];
+  const inside = (b: [Vec3, Vec3]) => !!bbox && [0, 1, 2].every((i) => b[0][i] >= bbox![0][i] && b[1][i] <= bbox![1][i]);
   for (const f of flattenAssembly(doc)) {
     if (f.hidden) continue;
     const e = await partEntry(f.key, f.comp.source);
@@ -895,10 +899,19 @@ export async function asmEnvelope(doc: CadDoc): Promise<{ bbox: [Vec3, Vec3] | n
       continue;
     }
     turned++;
+    later.push({ f, out: worldBox(localBox(f.key, e.body), m) });
+  }
+  const reach = (b: [Vec3, Vec3]) => Math.max(...b[0].map((v) => -v), ...b[1]);
+  later.sort((a, b) => reach(b.out) - reach(a.out));
+  for (const { f, out } of later) {
+    if (inside(out)) continue;
+    const m = rtOf(f.placement);
     const ck = `${f.key}|${m.R.map((v) => v.toFixed(12)).join(",")}|${m.t.map((v) => v.toFixed(9)).join(",")}`;
     let b = turnedBoxCache.get(ck);
     if (!b) {
-      const s = placed(e.body, f.placement);
+      const { body } = await partEntry(f.key, f.comp.source); // znovu z mezipaměti – mezitím mohla těleso uvolnit
+      if (!body) continue;
+      const s = placed(body, f.placement);
       try {
         const bb = s.boundingBox;
         b = bb.bounds as [Vec3, Vec3];
