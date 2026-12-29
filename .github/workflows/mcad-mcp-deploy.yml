@@ -61,7 +61,8 @@ jobs:
       - name: Nasadit funkci mcad-mcp
         if: steps.klic.outputs.ano
         working-directory: ${{ runner.temp }}/mcp
-        run: supabase functions deploy mcad-mcp --project-ref "$CAD_PROJECT" --no-verify-jwt --use-api
+        # --yes: nová verze CLI chce potvrzení a v automatu se nemá koho zeptat; cíl je pevně daný (CAD_PROJECT)
+        run: supabase functions deploy mcad-mcp --project-ref "$CAD_PROJECT" --no-verify-jwt --use-api --yes
       - name: Ověřit, že odpovídá nová verze
         if: steps.klic.outputs.ano
         run: |
