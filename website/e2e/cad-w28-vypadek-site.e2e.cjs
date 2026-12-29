@@ -20,7 +20,7 @@ const ok = (v, name, more = '') => { console.log(`${v ? 'ok' : 'FAIL'}: ${name}$
     return r.continue();
   });
   armed = 1;
-  await startCad(p, BASE);
+  await startCad(p, BASE, 'load'); // ne „klid sítě“: požadavek vlákna ukončeného při výpadku podle Playwrightu nikdy neskončí
   ok(cut > 0, 'start: odložené části napoprvé spadly a CAD se přesto spustil', `${cut} výpadků`);
   const before = cut;
   armed = 2;
@@ -38,7 +38,7 @@ const ok = (v, name, more = '') => { console.log(`${v ? 'ok' : 'FAIL'}: ${name}$
     seen.add(u);
     return x.abort('internetdisconnected');
   });
-  await startCad(q, BASE);
+  await startCad(q, BASE, 'load');
   ok(seen.size > 3, 'výpadek uvnitř výpočetního vlákna: jádro se přesto spustilo', `${seen.size} výpadků`);
   ok((await q.locator('[data-modal-backdrop]').count()) === 0, 'žádná falešná hláška o pádu jádra');
   await b.close();
