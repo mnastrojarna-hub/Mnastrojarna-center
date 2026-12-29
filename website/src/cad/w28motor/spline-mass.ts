@@ -370,8 +370,8 @@ function runningSums(line: (u: number) => Float64Array, cells: number[], g: { x:
   };
 }
 
-/** integrály přes plochu přičtené do `sum` */
-function addFace(oc: OC, face: OC, sum: Float64Array): void {
+/** integrály přes plochu přičtené do `sum` (11 čísel, první je příspěvek k objemu) */
+export function addFace(oc: OC, face: OC, sum: Float64Array): void {
   const S = oc.GeomAbs_SurfaceType;
   const ad = new oc.BRepAdaptor_Surface(face, false);
   const type = ad.GetType();

@@ -16,7 +16,7 @@ import { stablePartKey } from "./w26pohyb/part-key";
 import { OPEN_MAX, type ClashOpts, type OpenPair, type PairRecord } from "./w26pohyb/clash-opts";
 import { notScrewDoc } from "./w27hlaseni31/not-screw";
 import { shareOf } from "./w28rychlost/clash-pool";
-import { partSymmetry, symmetricKey, type PartSymmetry } from "./w28rychlost/part-symmetry";
+import { partSymmetry, symmetricKey, symmetryNear, type PartSymmetry } from "./w28rychlost/part-symmetry";
 
 type Shape = r.Shape3D;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- vazby OCCT bez typů
@@ -251,9 +251,9 @@ let clashPlan: { job: string } | null = null;
 export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?: boolean; onProgress?: (done: number, total: number) => void } & ClashOpts = {}): Promise<Interference[] & { stats: InterferenceStats }> {
   const t0 = Date.now();
   const st: InterferenceStats = { pairs: 0, culled: 0, exact: 0, reused: 0, undetermined: 0 };
-  type Item = { key: string; source: ComponentSource; path: string[]; body: Shape | null; m: Rt; box: [Vec3, Vec3] };
+  type Item = { key: string; source: ComponentSource; path: string[]; body: Shape | null; m: Rt; box: [Vec3, Vec3]; /** obálka ve vlastních osách */ own: [Vec3, Vec3] };
   type Cand = { i: number; j: number; key: string; m: number[]; hit?: PairHit };
-  type Plan = { job: string; items: Item[]; pairs: number; cands: Cand[]; shares: Map<number, Map<string, number>>; units: Map<Cand, string>; /** dvojice, které hrubá fáze nerozhodla – další dávka je znovu nezkouší */ tried: Set<string> };
+  type Plan = { job: string; items: Item[]; pairs: number; cands: Cand[]; shares: Map<number, Map<string, number>>; units: Map<Cand, string>; /** výsledky podle výseče souměrného dílu – platí i pro další dávky */ twins: Map<string, PairHit>; /** dvojice, které hrubá fáze nerozhodla – další dávka je znovu nezkouší */ tried: Set<string> };
   const kept = opts.job !== undefined && clashPlan && (clashPlan as Plan).job === opts.job ? (clashPlan as Plan) : null;
   const items: Item[] = kept?.items ?? [];
   // vlastní odkaz na tělesa dílů po dobu kontroly (mezipaměť dílů by je jinak mohla uvolnit uprostřed)
@@ -282,7 +282,7 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
         lb = localBox(f.key, e.body);
       }
       const m = rtOf(f.placement);
-      items.push({ key: f.key, source: f.comp.source, path: f.path, body: null, m, box: worldBox(lb, m) });
+      items.push({ key: f.key, source: f.comp.source, path: f.path, body: null, m, box: worldBox(lb, m), own: lb });
     }
     const EPS = 1e-6;
     // hrubá fáze řazením a průchodem po ose X (sweep and prune): u 20 000 listů 2·10⁸ dvojic → jen dvojice s překrytím v X;
@@ -303,7 +303,7 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
       }
     }
     cand.sort((a, b) => a - b);
-    const plan: Plan = kept ?? { job: opts.job ?? "", items, pairs: st.pairs, cands: [], shares: new Map(), units: new Map(), tried: new Set() };
+    const plan: Plan = kept ?? { job: opts.job ?? "", items, pairs: st.pairs, cands: [], shares: new Map(), units: new Map(), twins: new Map(), tried: new Set() };
     if (!kept) for (const c0 of cand) {
       const i = Math.floor(c0 / n);
       const j = c0 - i * n;
@@ -352,21 +352,28 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
       if (s === undefined) symmetries.set(it.key, (s = it.source.kind === "part" ? partSymmetry(it.source.doc) : null));
       return s;
     };
-    const twins = new Map<string, PairHit>();
+    const twins = plan.twins;
     /** klíč výseče; `all` = platí i místo kolize (v souřadnicích A se otočením B o výseč nic nemění), jinak jen „bez kolize“ */
     const twinOf = (c: Cand): { key: string; all: boolean } | null => {
       const [a, b] = [items[c.i], items[c.j]];
-      const sb = symmetryOf(b);
-      const s = sb ?? symmetryOf(a);
-      const k = s && symmetricKey(relExact(a.m, b.m), s, !!sb);
-      return k ? { key: `${a.key}|${b.key}|${k}`, all: !!sb } : null;
+      // vybere se díl, který je pro druhý v dosahu plně rotační; jinak kterýkoli se známou výsečí
+      let best: { key: string; all: boolean } | null = null;
+      const m = relExact(a.m, b.m);
+      for (const side of [true, false]) {
+        const s0 = symmetryOf(side ? b : a);
+        const s = s0 && symmetryNear(m, s0, side ? a.own : b.own, side);
+        const k: string | null = s && (!best || !s.n) ? symmetricKey(m, s, side) : null;
+        if (k) best = { key: `${a.key}|${b.key}|${side ? "B" : "A"}${k}`, all: side };
+        if (k && !s!.n) break;
+      }
+      return best;
     };
     if (opts.share && opts.share.of > 1) {
       // dělí se VŠECHNY dvojice, ne jen zbývající: rozdělení je pak stejné v každém jádře i v každé další dávce
       const { i, of } = opts.share;
       if (!plan.units.size) for (const c of plan.cands) plan.units.set(c, twinOf(c)?.key ?? c.key);
       let share = plan.shares.get(of);
-      if (!share) plan.shares.set(of, (share = shareOf(plan.cands.map((c) => ({ pair: `${items[c.i].key}|${items[c.j].key}`, unit: plan.units.get(c)! })), of)));
+      if (!share) plan.shares.set(of, (share = shareOf(plan.cands.map((c) => ({ a: items[c.i].key, b: items[c.j].key, unit: plan.units.get(c)! })), of)));
       cands = cands.filter((_, k) => share.get(plan.units.get(plan.cands[k])!) === i);
       queue = cands.filter((c) => !c.hit);
     }

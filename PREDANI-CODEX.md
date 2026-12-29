@@ -15,6 +15,9 @@ každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Pra
 > `cad.prepare()` pouští výpočetní vlákno už ze zavaděče. Díl uvnitř součásti sestavy se nikdy neupravuje na místě (kopie dokumentu sdílí
 > nezměněné části). Hotový tvar v `.mcad` platí jen se svým otiskem postupu a verze jádra. Nový `Worker` jen přes `watched(...)`.
 > Zkoušky v prohlížeči s umělým výpadkem nesmí čekat na „klid sítě“ – požadavek ukončeného vlákna nikdy neskončí.
+> Kolize jsou v `asm-clash.ts` (ne v `asm-kernel.ts`): změna jejich kódu nesmí zneplatnit uložené tvary zákazníků – výpočet tvarů proto
+> `asm-clash`, `pair-*`, `clash-pool` ani `volume-change` neimportuje. Změna v `build.ts` a v tom, co importuje, uložené tvary zneplatní.
+> Nástroj, který potřebuje skicu, má v parametrech `kind: "sketch"`; jde-li postavit i bez ní, označ ho `optional: true`.
 >
 > **29. 12. 2026 – motor (větev `claude/w28-dalsi`):** hotové MO28-36 až 47, 49, 51. Nejdůležitější nové části v `website/src/cad/w28motor/`:
 > `mesh-hide.ts` + `free-outline.ts` (zakrytí čar podle sítě a vlastní obrysy volných ploch – jádro u lopatek obrys vynechávalo),

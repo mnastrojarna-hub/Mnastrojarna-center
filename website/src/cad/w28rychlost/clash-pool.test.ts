@@ -3,7 +3,7 @@ import { clearInterferenceCache } from "../asm-clash";
 import type { AsmComponent, BuildResult, CadDoc } from "../types";
 import { testKit } from "../w26vykres/testkit";
 import type { ClashOpts } from "../w26pohyb/clash-opts";
-import { clashTogether, helperParts, shareOf, type ClashHelper } from "./clash-pool";
+import { clashTogether, helperParts, nextLot, shareOf, type ClashHelper } from "./clash-pool";
 
 const base = { app: "mnastrojarna-cad", version: 2, material: "ocel" } as const;
 const box = (name: string, size: number[]): CadDoc => ({ ...base, name, kind: "part", features: [{ id: "p", type: "box", name: "Kvádr 1", size, position: [0, 0, 0], centered: false, mode: "new" }] }) as unknown as CadDoc;
@@ -25,12 +25,24 @@ const list = (r: { aPath?: string[]; bPath?: string[]; volume: number }[]) => r.
 /** VE28-09: kolize velké sestavy na víc jádrech – stejný výsledek jako na jednom */
 describe("kolize na víc výpočetních jádrech", () => {
   it("podíly pokryjí každou jednotku právě jednou, bez ohledu na pořadí, a žádná není přetížená", () => {
-    const units = Array.from({ length: 200 }, (_, i) => ({ pair: `p${i % 7}`, unit: `u${i % 150}-${i % 7}` }));
+    const units = Array.from({ length: 200 }, (_, i) => ({ a: "skříň", b: `p${i % 7}`, unit: `u${i % 150}-${i % 7}` }));
     const s = shareOf(units, 3);
     expect(s.size).toBe(new Set(units.map((u) => u.unit)).size);
     const load = [0, 1, 2].map((k) => [...s.values()].filter((v) => v === k).length);
-    expect(Math.max(...load)).toBeLessThan((s.size / 3) * 1.6);
+    expect(Math.max(...load)).toBeLessThan((s.size / 3) * 1.1);
+    // lopatky jedné skříně zůstanou v sousedních dávkách
+    const two = shareOf(Array.from({ length: 60 }, (_, i) => ({ a: i % 2 ? "A" : "B", b: `p${i % 2}${i % 6}`, unit: `u${i}` })), 4);
+    const lotsOf = (k: number) => new Set([...two].filter(([u]) => +u.slice(1) % 2 === k).map(([, l]) => l));
+    expect([lotsOf(0).size, lotsOf(1).size]).toEqual([2, 2]);
     expect([...shareOf([...units].reverse(), 3)].sort().map(([u]) => u)).toEqual([...s].sort().map(([u]) => u));
+  });
+
+  it("další dávka: sousední, jinak prostředek největšího volného úseku", () => {
+    expect(nextLot([true, true, true, true], -1)).toBe(0);
+    expect(nextLot([false, true, true, true], -1)).toBe(2);
+    expect(nextLot([false, true, false, true], 0)).toBe(1);
+    expect(nextLot([true, false, false, true, true, true], 2)).toBe(3);
+    expect(nextLot([false, false], 0)).toBe(-1);
   });
 
   it("sestavu rozdělí a složí stejný seznam; spadlé pomocné jádro nic neztratí", async () => {
@@ -64,7 +76,7 @@ describe("kolize na víc výpočetních jádrech", () => {
       let all = res;
       while (all.stats?.openCount) all = await kernel.interference(doc, { ms: 1500 });
       expect(list(all)).toEqual(one);
-      expect(shares.length).toBe(24);
+      expect(shares.length).toBeGreaterThanOrEqual(36);
       expect(shares.reduce((a, x) => a + x, 0)).toBe(24);
       if (!broken) {
         expect(res.stats?.seeded ?? 0).toBeGreaterThan(8);

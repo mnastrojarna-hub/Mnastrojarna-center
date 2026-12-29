@@ -17,6 +17,7 @@
  * Výsledek je ODHAD (součet potvrzených úseků × plocha buňky) – dvojice se hlásí jako nevyhodnotitelná s tímto objemem, ne jako
  * přesně změřená kolize. Bez potvrzeného úseku null (průnik jádra 0 platí).
  */
+import { volumeChange } from "./w28rychlost/volume-change";
 import { splineMass } from "./w28motor/spline-mass";
 import * as r from "replicad";
 import { pairHasFree, pairMeshes } from "./pair-gap";
@@ -329,7 +330,7 @@ export function missedOverlap(ka: string, a: r.Shape3D, kb: string, b: r.Shape3D
   if (!pairHasFree(ka, a, kb, b)) return null;
   let ms = pairMeshes(ka, a, kb, b, false);
   if (!ms) {
-    if (!cutSuspect(a, b, m, tolerance)) return null;
+    if (!cutSuspect(a, b, m, tolerance, [ka, kb])) return null;
     overlapStats.suspect++;
     ms = pairMeshes(ka, a, kb, b);
   }
@@ -357,11 +358,14 @@ function volumeOf(oc: any, s: any): number {
   }
 }
 
+/** objemy dílů podle klíče (mez podezření) */
+const sizes = new Map<string, number>();
+
 /**
  * Podezření na průnik, který Common minul: objem A minus objem (A − B), B s polohou `m` (jako `pairCommon` – jen TopLoc, bez
  * kopie geometrie). Selhání rozdílu = podezření (rozhodnou sítě).
  */
-export function cutSuspect(a: r.Shape3D, b: r.Shape3D, m: RelM, tolerance: number): boolean {
+export function cutSuspect(a: r.Shape3D, b: r.Shape3D, m: RelM, tolerance: number, keys?: [string, string]): boolean {
   const oc = r.getOC() as any;
   const rel = new oc.gp_Trsf();
   rel.SetValues(m[0], m[1], m[2], m[9], m[3], m[4], m[5], m[10], m[6], m[7], m[8], m[11]);
@@ -383,11 +387,23 @@ export function cutSuspect(a: r.Shape3D, b: r.Shape3D, m: RelM, tolerance: numbe
     if (op.HasErrors() || !op.IsDone()) return true;
     const res = op.Shape();
     try {
-      const va = volumeOf(oc, a.wrapped);
-      const d = va - volumeOf(oc, res);
+      const d = volumeChange(a.wrapped, res);
+      if (d === 0) return false;
+      const size = (s: r.Shape3D, key?: string) => {
+        let v = key ? sizes.get(key) : undefined;
+        if (v === undefined) {
+          v = volumeOf(oc, s.wrapped);
+          if (key) {
+            if (sizes.size > 5000) sizes.clear();
+            sizes.set(key, v);
+          }
+        }
+        return v;
+      };
+      const va = size(a, keys?.[0]);
       // mez: 0,1 % menšího dílu – rozdíl a průnik se u dotyku liší o šum operací (pružina broušeným koncem na desce: 0,96 mm³
       // rozdílu při prázdném Common); minutý průnik lopatky s nábojem je tisíce mm³
-      const vb = volumeOf(oc, b.wrapped);
+      const vb = size(b, keys?.[1]);
       return !Number.isFinite(d) || Math.abs(d) > Math.max(tolerance, 1e-6 * Math.abs(va), 1e-3 * Math.min(Math.abs(va), Math.abs(vb)));
     } finally {
       res.delete();

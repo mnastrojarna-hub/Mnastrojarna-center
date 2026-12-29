@@ -21,34 +21,57 @@ export type ClashHelper = ClashKernel & { asmKnow(parts: KnownPart[]): Promise<u
 export const HELP_FROM = 60;
 const SLICE = 1500;
 /** dávek na jedno jádro: kdo je hotový, vezme další (dvojice jsou různě těžké, pevné půlky by nechaly jádra čekat) */
-const LOTS = 8;
+const LOTS = 12;
+/** pomocné jádro se po této době ohlásí, ať ukazatel práce nestojí (ms) */
+const HELPER_SLICE = 4000;
 let jobs0 = 0;
 /** jméno jedné kontroly pro `ClashOpts.job` */
 export const clashJob = (): string => `k${++jobs0}`;
 
 /**
- * Rozdělí jednotky práce na `of` dávek. Jednotky stejné dvojice dílů zůstávají pohromadě (tělesa a sítě se pak načtou jen
- * jednou); skupina větší než dávka se rozdělí. Každé jádro dojde ke stejnému rozdělení samo.
+ * Rozdělí jednotky práce na `of` dávek po sobě: nejdřív všechno kolem jednoho velkého dílu (skříň a její lopatky), pak kolem
+ * dalšího. Sousední dávky tak potřebují stejná tělesa – načíst a zasíťovat velkou skříň stojí sekundy a každé jádro to dělá samo.
+ * Každé jádro dojde ke stejnému rozdělení nezávisle na ostatních.
  */
-export function shareOf(units: readonly { pair: string; unit: string }[], of: number): Map<string, number> {
-  const groups = new Map<string, Set<string>>();
-  for (const u of units) (groups.get(u.pair) ?? groups.set(u.pair, new Set()).get(u.pair)!).add(u.unit);
-  const total = [...groups.values()].reduce((s, g) => s + g.size, 0);
-  const max = Math.max(4, Math.ceil(total / of));
-  const lots: string[][] = [];
-  for (const g of groups.values()) {
-    const l = [...g];
-    for (let i = 0; i < l.length; i += max) lots.push(l.slice(i, i + max));
+export function shareOf(units: readonly { a: string; b: string; unit: string }[], of: number): Map<string, number> {
+  const groups = new Map<string, { a: string; b: string; units: Set<string> }>();
+  const near = new Map<string, Set<string>>();
+  const meet = (x: string, y: string) => void (near.get(x) ?? near.set(x, new Set()).get(x)!).add(y);
+  for (const u of units) {
+    const k = `${u.a}|${u.b}`;
+    (groups.get(k) ?? groups.set(k, { a: u.a, b: u.b, units: new Set() }).get(k)!).units.add(u.unit);
+    meet(u.a, u.b);
+    meet(u.b, u.a);
   }
-  lots.sort((a, b) => b.length - a.length || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-  const load = new Array<number>(of).fill(0);
+  // hlavní díl dvojice = ten, který se potkává s víc jinými díly
+  const order = [...groups.values()].map((g) => {
+    const [na, nb] = [near.get(g.a)!.size, near.get(g.b)!.size];
+    const first = na > nb || (na === nb && g.a < g.b);
+    return { hub: first ? g.a : g.b, other: first ? g.b : g.a, units: g.units };
+  });
+  order.sort((x, y) => near.get(y.hub)!.size - near.get(x.hub)!.size || (x.hub < y.hub ? -1 : x.hub > y.hub ? 1 : x.other < y.other ? -1 : 1));
+  const total = order.reduce((n, g) => n + g.units.size, 0);
   const out = new Map<string, number>();
-  for (const l of lots) {
-    const k = load.indexOf(Math.min(...load));
-    load[k] += l.length;
-    for (const u of l) out.set(u, k);
-  }
+  let at = 0;
+  for (const g of order) for (const u of g.units) out.set(u, Math.floor((at++ * of) / total));
   return out;
+}
+
+/** další volná dávka: hned vedle poslední (stejná tělesa), jinak prostředek největšího volného úseku; −1 = nic nezbývá */
+export function nextLot(free: readonly boolean[], last: number): number {
+  if (free[last + 1]) return last + 1;
+  let best = -1;
+  let size = 0;
+  for (let i = 0; i < free.length; ) {
+    let j = i;
+    while (free[j]) j++;
+    if (j - i > size) {
+      size = j - i;
+      best = last < 0 && i === 0 ? 0 : i + Math.floor((j - i) / 2);
+    }
+    i = j + 1;
+  }
+  return best;
 }
 
 /** díly sestavy pro pomocné jádro: přesná obálka a hotové těleso, když jsou známé – jinak je postaví z postupu */
@@ -81,7 +104,7 @@ export async function clashHelped(o: { main: ClashKernel; doc: CadDoc; resultOf:
   const left = (await o.main.interference(o.doc, { ms: SLICE, job })).stats?.openCount ?? 0;
   if (left < HELP_FROM || stopped()) return null;
   o.onLeft?.(left);
-  return clashTogether({ main: o.main, doc: o.doc, parts: helperParts(o.doc, o.resultOf), helpers, make: pool0.make, stopped, job, onLeft: (r) => o.onLeft?.(Math.round(left * r)) });
+  return clashTogether({ main: o.main, doc: o.doc, parts: helperParts(o.doc, o.resultOf), helpers, make: pool0.make, stopped, job, left, onLeft: (r) => o.onLeft?.(Math.round(left * r)) });
 }
 
 /** Spočítá otevřené dvojice na hlavním jádře a `helpers` pomocných; vrátí úplný výsledek hlavního jádra (při `stopped` částečný). */
@@ -92,6 +115,8 @@ export async function clashTogether(o: {
   helpers: number;
   make: () => ClashHelper;
   stopped: () => boolean;
+  /** kolik dvojic na začátku zbývá (jen pro ukazatel) */
+  left?: number;
   /** jaká část práce zbývá (1 … 0) */
   onLeft?: (rest: number) => void;
   job?: string;
@@ -100,23 +125,32 @@ export async function clashTogether(o: {
   const job = o.job ?? clashJob();
   const pool: ClashHelper[] = [];
   const seed: Record<string, PairRecord> = {};
-  const lots = Array.from({ length: of }, (_, i) => i);
-  let done = 0;
+  const free = new Array<boolean>(of).fill(true);
+  /** jaká část dávky zbývá */
+  const rest = new Array<number>(of).fill(1);
+  const size = (o.left ?? 0) / of;
+  const tell = (i: number, x: number) => {
+    if (!(x < rest[i])) return;
+    rest[i] = x;
+    o.onLeft?.(rest.reduce((a, v) => a + v, 0) / of);
+  };
   const work = async (k: ClashKernel, helper: boolean) => {
-    for (let i = lots.shift(); i !== undefined && !o.stopped(); i = lots.shift()) {
+    for (let i = nextLot(free, -1); i >= 0 && !o.stopped(); i = nextLot(free, i)) {
+      free[i] = false;
       try {
         for (;;) {
           // hlavní jádro po krátkých úsecích, ať „Přerušit“ odpoví hned; pomocné se při přerušení prostě ukončí
-          const st = (await k.interference(o.doc, { share: { i, of }, job, ...(helper ? { fresh: true } : { ms: SLICE }) })).stats;
+          const st = (await k.interference(o.doc, { share: { i, of }, job, ms: helper ? HELPER_SLICE : SLICE, ...(helper ? { fresh: true } : {}) })).stats;
           if (st?.fresh) Object.assign(seed, st.fresh);
-          if (!st?.openCount || helper) break;
+          if (!st?.openCount) break;
+          if (size) tell(i, st.openCount / size);
           if (o.stopped()) return;
         }
       } catch (e) {
-        lots.push(i); // rozdělanou dávku spadlého jádra vezme jiné
+        free[i] = true; // rozdělanou dávku spadlého jádra vezme jiné
         throw e;
       }
-      o.onLeft?.(1 - ++done / of);
+      tell(i, 0);
     }
   };
   try {
