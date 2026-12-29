@@ -202,17 +202,32 @@ type XFit = { edge: number; c3: string; dev0: number; dev1: number; pcs: { text:
 /**
  * Průsečnice: hrany (z `retry`) se dvěma plochami, jejichž 3D křivka leží od ploch dál, než p-křivka spraví. Bod průsečnice
  * pro parametr t = Newton v (u1, v1, u2, v2): S1 = S2 a (S1 − C(t))·T(t) = 0 (normálová rovina staré křivky – parametrizace
- * i koncové body zůstanou). Derivace podle t z derivací ploch (1. a 2. řád). Jen tvary bez umístění (díl z jádra).
+ * i koncové body zůstanou). Derivace podle t z derivací ploch (1. a 2. řád).
  */
 function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any }[]>, edges: any[], keep: <T>(x: T) => T, dbg?: (m: string) => void): XFit[] {
   const o = r.getOC() as any;
   const out: XFit[] = [];
-  const isId = (x: any): boolean => {
+  // MO28-43: díl vložený v sestavě – hrana i obě plochy se stejným umístěním se počítají v souřadnicích dílu (tam patří záznam
+  // křivky); různé umístění uvnitř dílu = přeskočit
+  const home = keep(new o.TopLoc_Location());
+  const local = (k: number): { edge: any; us: { face: any; edge: any }[] } | null => {
     try {
-      return x.Location().IsIdentity() as boolean;
+      const at = keep(edges[k].Location());
+      const same = (x: any): boolean => {
+        const l = x.Location();
+        try {
+          return l.IsEqual(at) as boolean;
+        } finally {
+          l.delete();
+        }
+      };
+      const us = uses.get(k) ?? [];
+      if (us.some((x) => !same(x.face) || !same(x.edge))) return null;
+      const off = (x: any): any => keep(x.Located(home, false));
+      return at.IsIdentity() ? { edge: edges[k], us } : { edge: keep(o.TopoDS.Edge(off(edges[k]))), us: us.map((x) => ({ face: keep(o.TopoDS.Face(off(x.face))), edge: keep(o.TopoDS.Edge(off(x.edge))) })) };
     } catch (bug0) {
-      noteBug(bug0, "step-pcurves.isId");
-      return false;
+      noteBug(bug0, "step-pcurves.local");
+      return null;
     }
   };
   const P = keep(new o.gp_Pnt(0, 0, 0));
@@ -228,12 +243,13 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
   const xyz = (p: any): V3 => [p.X(), p.Y(), p.Z()];
   const C2 = o.GeomAbs_Shape.GeomAbs_C2;
   for (const k of retry) {
-    const us = uses.get(k) ?? [];
-    if (us.length !== 2 || us[0].face.IsSame(us[1].face) || !isId(edges[k]) || us.some((x) => !isId(x.face) || !isId(x.edge))) {
-      dbg?.(`e${k}: průsečnice – přeskočeno (výskytů ${us.length}, umístění)`);
+    const loc = local(k);
+    const us = loc?.us ?? [];
+    if (!loc || us.length !== 2 || us[0].face.IsSame(us[1].face)) {
+      dbg?.(`e${k}: průsečnice – přeskočeno (výskytů ${uses.get(k)?.length ?? 0}, umístění)`);
       continue;
     }
-    const c3 = keep(new o.BRepAdaptor_Curve(edges[k]));
+    const c3 = keep(new o.BRepAdaptor_Curve(loc.edge));
     const sf = us.map((x) => keep(new o.BRepAdaptor_Surface(x.face, false)));
     const pc = us.map((x) => keep(new o.BRepAdaptor_Curve2d(x.edge, x.face)));
     const a = c3.FirstParameter() as number;
