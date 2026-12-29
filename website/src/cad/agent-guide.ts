@@ -3084,6 +3084,7 @@ pixely v 3D okně:
   tabulky (první vyhovující řádek; bez údaje „obecná tolerance“, údaj bez řádku = vypsaný „mimo tabulku“). Týž údaj bere výkres
   (nový / dokótovaný list), STEP i kontrola kót. Údaj na stěně díry patří prvku Díra (všem jejím dírám) a přežije každou změnu;
   jiná plocha se po změně dohledá, jinak ⚠ \`functional.lost\`. Závit nese prvek díry – \`M8-6G\` mu změní třídu, jiný závit je ✗.
+  Zapnutí: \`barvy podle tolerancí\`; vlastní barva významu: \`barevná tabulka řádek H8 #f08a24 "pouzdra"\`.
   Návrhy (\`barvy navrhnout\`) nikdy nepotvrzuj za uživatele: vypiš je a nech ho rozhodnout. Šablona tabulky není norma.
   Po změně tolerance starší výkres zůstane (ℹ \`drawing.tolerances-older\`), přepíše ho jen \`výkres aktualizovat tolerance\`; dřívější
   STEP je zastaralý. V sestavě se barvy podle tolerancí nekreslí.

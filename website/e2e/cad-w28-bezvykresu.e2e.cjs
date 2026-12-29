@@ -64,6 +64,12 @@ const settle = async (p) => {
   await p.waitForFunction(() => !!document.querySelector('[data-sheet] svg text') && !/Promítám pohledy/.test(document.querySelector('[data-drawing-workspace]').innerText), null, { timeout: 120000 });
   await p.waitForTimeout(1500);
 };
+/** výkres otevře běh sám (se zpožděním), jinak tlačítko pásu */
+const openSheet = async (p, tap) => {
+  if (await p.waitForSelector('[data-drawing-workspace]', { timeout: 10000 }).catch(() => null)) return;
+  await tab(p, 'Výkres');
+  await hit(p, '[data-ribbon] [data-tip-id="drw"] button', tap);
+};
 
 (async () => {
   const b = await chromium.launch({ args: GL, env: { ...process.env, LC_ALL: 'C.UTF-8' } });
@@ -87,6 +93,8 @@ const settle = async (p) => {
       await p.waitForSelector('[data-mbd-quick="dosedací"]');
       const face = await p.locator('[data-mbd-face]').getAttribute('data-mbd-face');
       await p.screenshot({ path: S + name + '-02-plocha.png' });
+      await p.waitForTimeout(800);
+      ok(!(await p.getByText('Celé těleso', { exact: false }).filter({ visible: true }).count()), `${name} 01: rychlá nabídka plochy okno nezakrývá`);
       const h = await p.locator('[data-mbd-quick="dosedací"]').boundingBox();
       if (tap) ok(h.height >= 40, `telefon 01: tlačítko významu je vysoké ${Math.round(h.height)} px`);
       await hit(p, '[data-mbd-quick="dosedací"]', tap);
@@ -95,7 +103,6 @@ const settle = async (p) => {
       const d1 = await doc(p);
       ok(d1.functional.length === 1 && d1.functional[0].seat && `F${d1.functional[0].face.index + 1}` === face, `${name} 01: ${face} je dosedací plocha a barvy se zapnuly`);
       ok(!(await p.locator('[data-mbd-face] span[aria-hidden]').first().evaluate((x) => x.style.background)).includes('repeating'), `${name} 01: u plochy je vidět její barva`);
-      ok(!(await p.getByText('Vytáhnout / Zatlačit').isVisible().catch(() => false)), `${name} 01: rychlá nabídka plochy okno nezakrývá`);
       // 02
       const nav = await p.locator('[data-mbd-proposal]').count();
       ok(nav === 3, `${name} 02: návrh jiné dosedací plochy zmizel, zbývá ${nav}`);
@@ -141,12 +148,12 @@ const settle = async (p) => {
       ok(/COLOUR_RGB\('H7'/.test(step) && /MCAD colour legend/.test(step) && !/^✗/m.test(out), `${name} 06: STEP nese pojmenované barvy a legendu`);
       // 05
       await run(p, 'výkres auto');
-      if (!(await p.locator('[data-drawing-workspace]').count())) { await tab(p, 'Výkres'); await hit(p, '[data-ribbon] [data-tip-id="drw"] button', tap); }
+      await openSheet(p, tap);
       await settle(p);
       ok(!(await p.locator('[data-tol-strip]').count()), `${name} 05: nový list je bez upozornění`);
       const before = await p.evaluate(() => JSON.stringify(window.mcad.getDocument().drawings[0].annotations));
       await run(p, 'tolerance plocha "Díra 1" H8\ntolerance plocha "Díra 2" H8');
-      if (!(await p.locator('[data-drawing-workspace]').count())) { await tab(p, 'Výkres'); await hit(p, '[data-ribbon] [data-tip-id="drw"] button', tap); }
+      await openSheet(p, tap);
       await settle(p);
       await p.waitForSelector('[data-tol-strip]');
       ok((await p.evaluate(() => JSON.stringify(window.mcad.getDocument().drawings[0].annotations))) === before, `${name} 05: list se po změně tolerance sám nezměnil, jen upozorní`);

@@ -39,7 +39,7 @@ export function MbdPanel({ doc, sel, run, onSelect, onClose }: { doc: CadDoc; se
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [own, setOwn] = useState("");
   const [g, setG] = useState<{ s: GdtSymbol; v: string; d: string }>({ s: "flat", v: "", d: "" });
-  const [row, setRowIn] = useState<{ when: string; color: string }>({ when: "", color: "#7a3fb0" });
+  const [row, setRowIn] = useState<{ when: string; /** null = navržená nepoužitá barva */ color: string | null }>({ when: "", color: null });
   const file = useRef<HTMLInputElement>(null);
   const [size] = useState(() => (typeof window === "undefined" ? { w: 340, phone: false } : { w: Math.min(350, window.innerWidth - 16), phone: window.innerWidth < 640 }));
   const sig = geometrySig(doc);
@@ -65,6 +65,7 @@ export function MbdPanel({ doc, sel, run, onSelect, onClose }: { doc: CadDoc; se
   const props = useMemo(() => (faces ? proposals(doc, faces, facts) : []), [doc, faces, facts]);
   const holes = useMemo(() => (faces ? holeFaces(doc, faces) : new Map()), [doc, faces]);
   const table = tableOf(doc);
+  const newColor = row.color ?? freeColor(table.rows.map((r) => r.color));
   const on = !!doc.mbd?.on;
   const stale = paintStale(doc);
   const legend = useMemo(() => legendOf(doc), [doc]);
@@ -246,8 +247,8 @@ export function MbdPanel({ doc, sel, run, onSelect, onClose }: { doc: CadDoc; se
                 </li>
               ))}
             </ul>
-            <form className="flex items-end gap-1.5" onSubmit={(e) => { e.preventDefault(); void exec(`barevná tabulka řádek "${row.when.replace(/"/g, "")}" ${row.color}`).then((ok) => ok && setRowIn({ ...row, when: "" })); }}>
-              <ColorInput value={row.color} label={tr("Barva nového řádku")} onPick={(color) => setRowIn({ ...row, color })} />
+            <form className="flex items-end gap-1.5" onSubmit={(e) => { e.preventDefault(); void exec(`barevná tabulka řádek "${row.when.replace(/"/g, "")}" ${newColor}`).then((ok) => ok && setRowIn({ when: "", color: null })); }}>
+              <ColorInput value={newColor} label={tr("Barva nového řádku")} onPick={(color) => setRowIn({ ...row, color })} />
               <label className="min-w-0 flex-1"><span className="text-[11px] text-[#5b6776]">{tr("Nový význam")}</span>
                 <input data-mbd-row-when value={row.when} placeholder={tr("např. H8, M8, Ra 0,8, rovinnost")} onChange={(e) => setRowIn({ ...row, when: e.target.value })} className={INPUT} /></label>
               <button type="submit" data-mbd-row-add disabled={busy || !row.when.trim()} className={CHIP}>{tr("Přidat")}</button>
@@ -264,6 +265,14 @@ export function MbdPanel({ doc, sel, run, onSelect, onClose }: { doc: CadDoc; se
       </div>
     </FloatPanel>
   );
+}
+
+/** barva nejvzdálenější od barev v tabulce, aby šel nový význam rozeznat na pohled */
+const FREE = ["#00a3e0", "#7ac943", "#ff4fd8", "#5b2a86", "#ff6f3c", "#004d61", "#b0e000", "#7f1d1d", "#5c6bc0", "#f7b2ad", "#00c9a7", "#3d3d3d", "#a0522d", "#c5a3ff"];
+function freeColor(used: readonly string[]): string {
+  const rgb = (c: string) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
+  const gap = (c: string) => Math.min(...used.map((u) => Math.hypot(...rgb(u).map((v, k) => v - rgb(c)[k]))), 999);
+  return FREE.reduce((a, b) => (gap(b) > gap(a) ? b : a));
 }
 
 /** výběr barvy zapíše až hotovou volbu (zavření výběru), ne každý pohyb v paletě */
