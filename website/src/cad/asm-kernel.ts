@@ -5,6 +5,7 @@
 import { drawStep } from "./w27velky/progress";
 import { stablePartKey } from "./w26pohyb/part-key";
 import { notScrewDoc } from "./w27hlaseni31/not-screw";
+import { partSymmetry, symmetricKey, type PartSymmetry } from "./w28rychlost/part-symmetry";
 import { OPEN_MAX, type ClashOpts, type OpenPair, type PairRecord } from "./w26pohyb/clash-opts";
 import { tr } from "./i18n";
 import * as r from "replicad";
@@ -36,7 +37,11 @@ const cache = new Map<string, Entry>();
  * Vlastnosti (`ensureBody`).
  */
 const known = new Map<string, ComponentSource>();
-export const knowSource = (key: string, s: ComponentSource) => void known.set(key, s);
+/** `box` = přesná vlastní obálka dílu (hotový tvar ze souboru, VE28-08): obálka sestavy a hrubá fáze kolizí pak díl nestaví */
+export function knowSource(key: string, s: ComponentSource, box?: [Vec3, Vec3]): void {
+  known.set(key, s);
+  if (box && !boxCache.has(key)) keepBox(key, box);
+}
 /** zajistí těleso dílu v mezipaměti (postaví ho ze známého zdroje, když chybí) */
 export async function ensureBody(key: string | undefined): Promise<void> {
   if (!key || cache.has(key)) return;
@@ -407,6 +412,13 @@ export function relOf(A: Rt, B: Rt): { key: string; m: number[] } {
   const q = [...R, ...t].map((v) => Math.round(v * 1e7) || 0);
   return { key: q.join(","), m: q.map((v) => v / 1e7) };
 }
+/** poloha B vůči A bez zaokrouhlení (klíč souměrného dílu ji ještě otáčí) */
+function relExact(A: Rt, B: Rt): number[] {
+  const a = A.R;
+  const d = [B.t[0] - A.t[0], B.t[1] - A.t[1], B.t[2] - A.t[2]];
+  const R = [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => a[i] * B.R[j] + a[3 + i] * B.R[3 + j] + a[6 + i] * B.R[6 + j]));
+  return [...R, ...[0, 1, 2].map((i) => a[i] * d[0] + a[3 + i] * d[1] + a[6 + i] * d[2])];
+}
 /** Světová obálka z lokální obálky dílu a umístění (8 rohů, bez OCCT); vždy obsahuje skutečnou obálku. */
 function worldBox([lo, hi]: [Vec3, Vec3], m: Rt): [Vec3, Vec3] {
   const out: [Vec3, Vec3] = [
@@ -446,10 +458,13 @@ function localBox(key: string, body: Shape): [Vec3, Vec3] {
     const bb = body.boundingBox;
     b = bb.bounds as [Vec3, Vec3];
     bb.delete();
-    if (boxCache.size >= BOX_MAX) boxCache.delete(boxCache.keys().next().value!);
-    boxCache.set(key, b);
+    keepBox(key, b);
   }
   return b;
+}
+function keepBox(key: string, b: [Vec3, Vec3]): void {
+  if (boxCache.size >= BOX_MAX) boxCache.delete(boxCache.keys().next().value!);
+  boxCache.set(key, b);
 }
 
 /**
@@ -706,9 +721,29 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
     const wide = !opts.full && queue.length >= WIDE_FROM;
     let done = 0;
     let told = Date.now();
+    // VE28-09: lopatka v kterékoli drážce souměrného disku = tatáž dvojice, jen pootočená
+    const symmetries = new Map<string, PartSymmetry | null>();
+    const symmetryOf = (it: Item) => {
+      let s = symmetries.get(it.key);
+      if (s === undefined) symmetries.set(it.key, (s = it.source.kind === "part" ? partSymmetry(it.source.doc) : null));
+      return s;
+    };
+    const twins = new Map<string, PairHit>();
+    /** klíč výseče; `all` = platí i místo kolize (v souřadnicích A se otočením B o výseč nic nemění), jinak jen „bez kolize“ */
+    const twinOf = (c: Cand): { key: string; all: boolean } | null => {
+      const [a, b] = [items[c.i], items[c.j]];
+      const sb = symmetryOf(b);
+      const s = sb ?? symmetryOf(a);
+      const k = s && symmetricKey(relExact(a.m, b.m), s, !!sb);
+      return k ? { key: `${a.key}|${b.key}|${k}`, all: !!sb } : null;
+    };
     const settle = (c: Cand, hit: PairHit) => {
       c.hit = hit;
       remember(c.key, hit);
+      if (!opts.full && !Number.isNaN(hit.v)) {
+        const t = twinOf(c);
+        if (t && (t.all || hit.v <= tolerance)) twins.set(t.key, hit);
+      }
       if (opts.fresh) (st.fresh ??= {})[longKey(c)] = { ...hit, v: Number.isNaN(hit.v) ? null : hit.v };
       done++;
       if (opts.onProgress && Date.now() - told >= 1000) {
@@ -718,11 +753,18 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
     };
     // stejná dvojice (díl, díl, vzájemná poloha) se v jednom běhu počítá jednou
     const settled = (c: Cand) => {
-      const h = opts.full ? undefined : pairCache.get(c.key);
-      if (!h) return false;
-      c.hit = h;
+      if (opts.full) return false;
+      const h = pairCache.get(c.key);
+      if (h) {
+        c.hit = h;
+        done++;
+      } else {
+        const t = twinOf(c);
+        const w = t && twins.get(t.key);
+        if (!w) return false;
+        settle(c, w);
+      }
       st.reused++;
-      done++;
       return true;
     };
     /** tělesa dvojice – jen když je ji opravdu třeba počítat; bez tělesa je dvojice nerozhodnutá (přiznaná, ne tiše vynechaná) */
@@ -829,12 +871,27 @@ export async function asmEnvelope(doc: CadDoc): Promise<{ bbox: [Vec3, Vec3] | n
         bbox[1][i] = Math.max(bbox[1][i], b[1][i]);
       }
   };
+  // VE28-13: natočené listy až nakonec, od největších – list, jehož volnější obálka z rohů už leží uvnitř, se neměří
+  type Turned = { f: ReturnType<typeof flattenAssembly>[number]; out: [Vec3, Vec3] };
+  const place = (f: Turned["f"], m: Rt, box: [Vec3, Vec3]) => {
+    if (axisAligned(m.R)) return grow(worldBox(box, m));
+    turned++;
+    later.push({ f, out: worldBox(box, m) });
+  };
+  const later: Turned[] = [];
+  const inside = (b: [Vec3, Vec3]) => !!bbox && [0, 1, 2].every((i) => b[0][i] >= bbox![0][i] && b[1][i] <= bbox![1][i]);
   for (const f of flattenAssembly(doc)) {
     if (f.hidden) continue;
+    const m = rtOf(f.placement);
+    const ready = !cache.has(f.key) && known.has(f.key) && boxCache.get(f.key);
+    if (ready) {
+      leaves++;
+      place(f, m, ready);
+      continue;
+    }
     const e = await partEntry(f.key, f.comp.source);
     if (!e.body) continue;
     leaves++;
-    const m = rtOf(f.placement);
     // velké importy (soubor s > BIG_FACES ploch, jinak > 20 × BIG_FACES): přesný kvádr by trval desítky sekund (46 MB STEP: 104 s)
     // – obálka ze sítě dílu (vrcholy leží na tělese, odchylka ≤ tolerance sítě); počet takových listů vrací `approx`
     const mesh = e.result.mesh;
@@ -855,15 +912,19 @@ export async function asmEnvelope(doc: CadDoc): Promise<{ bbox: [Vec3, Vec3] | n
       grow(b);
       continue;
     }
-    if (axisAligned(m.R)) {
-      grow(worldBox(localBox(f.key, e.body), m));
-      continue;
-    }
-    turned++;
+    place(f, m, localBox(f.key, e.body));
+  }
+  const reach = (b: [Vec3, Vec3]) => Math.max(...b[0].map((v) => -v), ...b[1]);
+  later.sort((a, b) => reach(b.out) - reach(a.out));
+  for (const { f, out } of later) {
+    if (inside(out)) continue;
+    const m = rtOf(f.placement);
     const ck = `${f.key}|${m.R.map((v) => v.toFixed(12)).join(",")}|${m.t.map((v) => v.toFixed(9)).join(",")}`;
     let b = turnedBoxCache.get(ck);
     if (!b) {
-      const s = placed(e.body, f.placement);
+      const { body } = await partEntry(f.key, f.comp.source); // znovu z mezipaměti – mezitím mohla těleso uvolnit
+      if (!body) continue;
+      const s = placed(body, f.placement);
       try {
         const bb = s.boundingBox;
         b = bb.bounds as [Vec3, Vec3];

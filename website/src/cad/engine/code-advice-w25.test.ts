@@ -4,7 +4,7 @@
  * stavu nese kód, radu a kapitolu (engine/agent-header.ts).
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { guideChapter } from "../job";
+import { guideChapter } from "../job-start";
 import { setLang, tr } from "../i18n";
 import { CODES } from "./codes";
 import { adviceFor, CH, CODE_ADVICE } from "./code-advice";

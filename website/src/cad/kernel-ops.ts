@@ -63,6 +63,7 @@ import { withExactProgress } from "./w26pohyb/exact-progress";
 import type { KernelEnvelope, KernelPost, KernelReqOp, KernelResults } from "./kernel-protocol";
 import { modelEdges } from "./w28nacrt/edge2d";
 import { noteBug, quiet } from "./w28hlaseni/quiet";
+import { wasmFetch } from "./w28rychlost/packed-wasm";
 
 /** Volby načtení jádra: `locateFile` = kde emscripten najde `replicad_single.wasm` (jinak vedle svého modulu / svazku). */
 export type KernelInit = {
@@ -82,17 +83,15 @@ export function configureKernel(o: KernelInit): void {
   initOpts = { ...o };
 }
 
-/**
- * Web posílá jádro zabalené (VE28-11, scripts/zabal-wasm.mjs). Kdyby ho cestou něco poškodilo (proxy, změna hostingu), druhý pokus
- * si vyžádá celý originál (`?cele`, pravidlo v gen-htaccess.mjs). Jen worker v prohlížeči, CLI čte jádro z disku.
- */
-function wholeWasm(): (() => void) | null {
+/** Stahování jádra ve workeru prohlížeče (zabalená kopie, originál jako záloha); vrací přepnutí na celý originál. CLI čte z disku. */
+let askWhole: (() => void) | null | undefined;
+function webWasm(): (() => void) | null {
+  if (askWhole !== undefined) return askWhole;
   const g = globalThis as { importScripts?: unknown; fetch: typeof fetch };
-  if (typeof g.importScripts !== "function") return null;
-  return () => {
-    const plain = g.fetch.bind(globalThis);
-    g.fetch = (u, i) => plain(typeof u === "string" && /\.wasm$/.test(u) ? `${u}?cele` : u, i);
-  };
+  if (typeof g.importScripts !== "function") return (askWhole = null);
+  const f = wasmFetch(g.fetch.bind(globalThis), !!process.env.NEXT_PUBLIC_WASM_BR);
+  g.fetch = f.fetch;
+  return (askWhole = f.whole);
 }
 
 function init() {
@@ -104,8 +103,8 @@ function init() {
         printErr: () => undefined,
         ...(locateFile ? { locateFile } : {}),
       });
-    const askWhole = wholeWasm();
-    const loaded = askWhole ? load().catch(() => (askWhole(), load())) : load();
+    const whole = webWasm();
+    const loaded = whole ? load().catch(() => (whole(), load())) : load();
     ready = loaded.then((oc) => {
       preciseVolume(oc);
       r.setOC(oc as never);
@@ -369,7 +368,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "asmKnow":
-        for (const p of m.parts) knowSource(p.key, p.source);
+        for (const p of m.parts) knowSource(p.key, p.source, p.box);
         reply(post, m, true);
         break;
       case "asmPartJob": {

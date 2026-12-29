@@ -1669,7 +1669,7 @@ export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgre
   if (lastDocResult?.key === key) return { ...copyDocResult(lastDocResult.res), ms: Date.now() - t0 };
   const { body, status, paramErrors, resolved, bodies } = await buildShape(doc, Infinity, { preferActive: true, onProgress: opts.onProgress });
   opts.onProgress?.({ index: doc.features.length, total: doc.features.length, phase: "mesh" });
-  let sr = shapeResult(body, { status, paramErrors, t0, tolerance: opts.tolerance, light: opts.light, quality: opts.quality });
+  let sr = shapeResult(body, { status, paramErrors, t0, tolerance: opts.tolerance, light: opts.light, quality: opts.quality, exactBox: !opts.light && !doc.features.some((f) => f.type === "import") });
   // A5 (w24r4): referenční sítě (prvek Import s `ref`) – trojúhelníky do sítě výsledku; bez tělesa metriky ze sítě (přibližné)
   const refs = refImports(doc.features, status).map((f) => refMeshOf(f));
   if (refs.length) {
@@ -1755,7 +1755,7 @@ export function meshArrays(body: Shape, tolerance: number, angular: number) {
 }
 
 /** Síť, hrany, vrcholy a metriky libovolného tělesa (i složeného – např. podsestavy). */
-export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; paramErrors?: string[]; t0?: number; tolerance?: number; light?: boolean; quality?: MeshQuality } = {}): BuildResult & { body: Shape | null } {
+export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; paramErrors?: string[]; t0?: number; tolerance?: number; light?: boolean; quality?: MeshQuality; /** díl z postupu: přesná obálka i u složitého tvaru (import ji má ze sítě) */ exactBox?: boolean } = {}): BuildResult & { body: Shape | null } {
   const t0 = o.t0 ?? Date.now();
   const status = o.status ?? [];
   const paramErrors = o.paramErrors ?? [];
@@ -1785,11 +1785,13 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   let volumeFailed = false;
   let inertia: UnitInertia | undefined;
   let bb: [Vec3, Vec3];
+  let exact = !big;
   if (big) {
     const mm = meshMetrics(m.vertices, m.triangles);
     volume = mm.volume;
     area = mm.area;
-    bb = mm.bbox;
+    exact = !!o.exactBox && faces.length <= 20 * BIG_FACES;
+    bb = exact ? (body.boundingBox.bounds as [Vec3, Vec3]) : mm.bbox;
   } else {
     try {
       const fine = splineMass(body); // plochy z hladkých křivek jádro integruje nepřesně (MO28-15)
@@ -1836,7 +1838,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
     body,
     ms: Date.now() - t0,
     mesh: { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups, ...withoutSeams(body, m.lines, edgeGroups), ...(solids === 0 || free ? { open: true } : {}) },
-    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(big ? { approx: true } : {}), ...(volumeFailed ? { volumeFailed: true } : {}), ...(inertia ? { inertia } : {}) },
+    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(big ? { approx: true } : {}), ...(big && exact ? { exactBox: true } : {}), ...(volumeFailed ? { volumeFailed: true } : {}), ...(inertia ? { inertia } : {}) },
     vertices: safeVertices(body),
   };
 }

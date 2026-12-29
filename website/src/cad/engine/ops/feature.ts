@@ -13,6 +13,7 @@ import { buildDoc, prepare, runOf, topology } from "../run-doc";
 import { kv, vec } from "../kv";
 import { fmtNum } from "../protocol";
 import { coded, say, sayKv, type OpHandler, type OpCtx } from "./util";
+import { docBeforeHoles, onSurface } from "../../w28rychlost/hole-base";
 import { quiet } from "../../w28hlaseni/quiet";
 
 const vt = (v: readonly number[]) => `[${v.map((x) => fmtNum(x, 3)).join("; ")}]`;
@@ -42,7 +43,10 @@ export const featureOp: OpHandler<"feature"> = async (op, ctx) => {
   const r = runOf(ctx);
   const f = prepare(ctx, op.feature);
   if (op.fillTop) {
-    const res = await buildDoc(ctx);
+    // řada děr: povrch z tělesa před nimi, když se okraje nedotknou; místo mimo těleso rozhodne až celý díl (w28rychlost/hole-base.ts)
+    const before = f.type === "hole" ? docBeforeHoles(r.doc, f) : r.doc;
+    let res = before === r.doc ? await buildDoc(ctx) : await ctx.host.kernel.build(before);
+    if (before !== r.doc && f.type === "hole" && !onSurface(res.mesh, f)) res = await buildDoc(ctx);
     if (!res.metrics) throw new Error(tr("není těleso, na jehož povrch by se prvek umístil – zadejte i souřadnici z"));
     if (f.type === "hole") {
       // povrch tělesa přímo v místě díry (podle sítě) – deska i vedle vyššího náboje; mimo těleso = obálka + upozornění;

@@ -8,7 +8,7 @@ import { localStore, PHP_OK, type LocalStore } from "../w25state/local-store";
 import { engine } from "../w25replay/fresh-session";
 import { handoverDataOf, handoverMessage } from "../w25h/handover-message";
 import { verifiedEarlier, withVerifiedLink } from "./link-verified-mark";
-import { newJob } from "../job";
+import { newJob } from "../job-start";
 import { shareSnap } from "../share-stale";
 import type { CadDoc } from "../types";
 

@@ -3,8 +3,8 @@
 // přeskočila, úvodní obrazovka zůstala přes 3D okno a otáčení 300 dílů nenakreslilo ani jeden snímek → exit 1.
 
 /** zavře úvodní obrazovku (počká na ni) a počká na jádro OCCT */
-async function startCad(p, base) {
-  await p.goto(base + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
+async function startCad(p, base, until = 'networkidle') {
+  await p.goto(base + '/cad', { waitUntil: until, timeout: 300000 });
   const c = p.getByText('Pokračovat v práci');
   if (await c.waitFor({ state: 'visible', timeout: 20000 }).then(() => true, () => false)) {
     await c.click();

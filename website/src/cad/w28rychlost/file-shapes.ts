@@ -7,7 +7,8 @@
  * kolize) staví vždy z postupu.
  */
 import { bytesToB64, b64ToBytes } from "../blobs";
-import type { BuildResult } from "../types";
+import { sourceKey } from "../assembly";
+import type { BuildResult, CadDoc } from "../types";
 import { SHAPE_STAMP } from "../w25gui18/app-version";
 import { noteBug } from "../w28hlaseni/quiet";
 import { packPart, unpackPart } from "../w26vykon/lite";
@@ -50,6 +51,20 @@ export async function packShapes(keys: Iterable<string>, resultOf: (key: string)
   return sum ? { app: version, parts } : undefined;
 }
 
+/** samostatný díl nese hotový tvar, až když jeho stavba trvá aspoň tolik (ms) – u běžného dílu by soubor jen zvětšil */
+const HEAVY_MS = 1500;
+const partKey = (doc: CadDoc) => sourceKey({ kind: "part", doc });
+
+/** Tvar těžkého dílu do jeho vlastního souboru; `r` = výsledek stavby právě tohoto postupu. */
+export async function packOnePart(doc: CadDoc, r: BuildResult | null | undefined, minMs = HEAVY_MS): Promise<FileShapes | undefined> {
+  if (!r || Math.max(r.ms, r.status.reduce((ms, s) => ms + (s.ms ?? 0), 0)) < minMs) return undefined;
+  return packShapes([partKey(doc)], () => r);
+}
+/** Hotový obraz samostatně otevřeného dílu ze souboru – ukáže se hned, přesné těleso mezitím počítá jádro. */
+export async function partShape(doc: CadDoc): Promise<BuildResult | null> {
+  return known.size && doc.kind !== "assembly" && doc.kind !== "draft" ? ((await shapeOf(partKey(doc)))?.result ?? null) : null;
+}
+
 /** Zapamatuje si tvary z otevřeného souboru (`raw` = celý JSON projektu). */
 export function noteShapes(raw: unknown): void {
   const s = (raw as { shapes?: FileShapes } | null)?.shapes;
@@ -66,6 +81,9 @@ export function noteShapes(raw: unknown): void {
     bytes -= x.data.length;
   }
 }
+
+/** drží se tu nějaké tvary z otevřených souborů? */
+export const hasShapes = (): boolean => known.size > 0;
 
 /** Uložený tvar dílu; `current` = tahle verze programu by ho spočítala stejně (jinak se díl na pozadí postaví znovu). */
 export async function shapeOf(key: string, version = SHAPE_STAMP): Promise<{ result: BuildResult; current: boolean } | null> {

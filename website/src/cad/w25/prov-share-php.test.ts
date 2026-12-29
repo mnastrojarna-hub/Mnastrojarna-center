@@ -12,7 +12,7 @@ import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createShareLink, openShareLink, parseShareHash, resetShareProbe } from "../share";
 import { payloadOrigin, shareSignature } from "../share-origin";
-import { newJob } from "../job";
+import { newJob } from "../job-start";
 import { emptyDoc, type CadDoc } from "../types";
 
 const PHP = process.env.MN_SHARE_PHP || "php";

@@ -91,6 +91,7 @@ Vlastní tíha	Eigengewicht
 Vyberte v modelu plochu a zvolte, co na ni působí.	Fläche im Modell wählen und angeben, was darauf wirkt.
 výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené	Festigkeitsberechnung eines Teils (finite Elemente): größte Spannung und Verschiebung, Sicherheit gegen Streckgrenze, Lagerkräfte, Ermüdung für die angegebenen Lastwechsel; Kraft in N, Druck in MPa, Moment in N·m; Flächen per Regel oder Nummer (messen fläche alle); gerechnet wird mit zwei Netzen, damit sichtbar ist, ob die Spannung konvergiert
 Výpočet se nepovedl. Zkuste ho spustit znovu.	Die Berechnung ist fehlgeschlagen. Bitte erneut starten.
+Okno se nepodařilo načíst – zkontrolujte připojení k internetu.	Das Fenster konnte nicht geladen werden – prüfen Sie die Internetverbindung.
 #!dynamic
 díl zatížení nevydrží: bezpečnost {0} je pod 1	das Teil hält der Last nicht stand: Sicherheit {0} liegt unter 1
 díl praskne únavou asi po {0} cyklech, požadováno {1}	das Teil bricht durch Ermüdung nach etwa {0} Lastwechseln, gefordert {1}

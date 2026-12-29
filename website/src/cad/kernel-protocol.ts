@@ -57,7 +57,7 @@ export type KernelReq =
   | { id: number; op: "asmParts"; parts: { key: string; source: ComponentSource }[]; offset?: number; total?: number; /** přidat hrubší síť pro kreslení (A4) */ lod?: boolean; /** pomocné jádro (A8): těleso i data dílu hned po odeslání sítě zahodit */ drop?: boolean }
   | { id: number; op: "asmFace"; key: string; index: number }
   /** zdroje dílů postavených jinde (pomocná jádra paralelního načítání) – jádro je postaví samo, až je bude potřebovat */
-  | { id: number; op: "asmKnow"; parts: { key: string; source: ComponentSource }[] }
+  | { id: number; op: "asmKnow"; parts: { key: string; source: ComponentSource; box?: [Vec3, Vec3] }[] }
   | { id: number; op: "lang"; lang: CadLang }
   /** vlna 26 (A2): které z dílů mají v jádře přesné těleso (ostatní jsou v odlehčeném režimu – jen síť) */
   | { id: number; op: "asmBodies"; keys: string[] }

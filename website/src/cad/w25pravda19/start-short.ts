@@ -9,7 +9,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { tr } from "../i18n";
-import { jobChapters, type JobKind } from "../job";
+import type { JobKind } from "../job";
+import { jobChapters } from "../job-start";
 import { quoteGuideText } from "../w25msg/guide-quote";
 
 /** soubor s plnou odpovědí `mcad start` ve výstupní složce */

@@ -513,6 +513,8 @@ export type BuildResult = {
     free?: number;
     /** objem a plocha ze sítě (velké těleso, lehká komponenta) – ℹ geom.approx (5.2 č. 27) */
     approx?: boolean;
+    /** VE28-08: metriky ze sítě, ale obálka přesná (složitý díl z postupu) */
+    exactBox?: boolean;
     /** měření objemu selhalo – objem je 0 (⚠ geom.volume-failed, 5.2 č. 28) */
     volumeFailed?: boolean;
     /** A5 (w24r4): trojúhelníky referenčních sítí v dílu (zobrazené a měřené bez převodu na těleso) */

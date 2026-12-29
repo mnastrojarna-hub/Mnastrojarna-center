@@ -10,6 +10,12 @@ každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Pra
 >
 > **29. 12. 2026:** náčrt na ploše modelu ukazuje model a váže se na jeho hrany (NA28-01 až 03, `website/src/cad/w28nacrt/`); příkazy v lištách jsou řazené podle používání (NA28-05). Jádro pro motor je na větvi `claude/w28-dalsi`.
 >
+> **29. 12. 2026 – rychlost a zmenšení (větev `claude/w28-dalsi`, `website/src/cad/w28rychlost/`):** co se nemá stahovat při startu, hlídá
+> `lazy-start.test.ts` (okna přes `lazyPanel`, příručka přes `loadGuide()`, textový stroj přes `loadTextEngine()`; staticky je neimportovat).
+> `cad.prepare()` pouští výpočetní vlákno už ze zavaděče. Díl uvnitř součásti sestavy se nikdy neupravuje na místě (kopie dokumentu sdílí
+> nezměněné části). Hotový tvar v `.mcad` platí jen se svým otiskem postupu a verze jádra. Nový `Worker` jen přes `watched(...)`.
+> Zkoušky v prohlížeči s umělým výpadkem nesmí čekat na „klid sítě“ – požadavek ukončeného vlákna nikdy neskončí.
+>
 > **29. 12. 2026 – motor (větev `claude/w28-dalsi`):** hotové MO28-36 až 47, 49, 51. Nejdůležitější nové části v `website/src/cad/w28motor/`:
 > `mesh-hide.ts` + `free-outline.ts` (zakrytí čar podle sítě a vlastní obrysy volných ploch – jádro u lopatek obrys vynechávalo),
 > `freeAxes` v `dim-freeform.ts` (díl s oblým krajem se kótuje od rovinných ploch a jejich osy), `asm-round` (Ø celé sestavy).

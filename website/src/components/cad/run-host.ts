@@ -12,8 +12,8 @@
  *  * `consoleRuns` – výsledek běhu konzole podle id (přežije zavření konzole; znovu otevřená konzole ho ukáže).
  */
 import { tr } from "@/cad/i18n";
-import { ReportBuilder } from "@/cad/engine/protocol";
-import { formatRun, scriptLineCount, type RunApiOptions } from "@/cad/engine/run-protocol";
+import { scriptLineCount, type RunApiOptions } from "@/cad/engine/run-options";
+import { loadTextEngine } from "@/cad/w28rychlost/text-engine";
 import { inputRevOf, isRunCancelled, RunTracker, type RunEntry, type RunHandle, type RunSource, type RunStamp } from "@/cad/engine/run-queue";
 import { modelRev } from "@/cad/engine/result-key";
 import type { CadDoc } from "@/cad/types";
@@ -31,7 +31,8 @@ export function runLabel(text: string): string {
 }
 
 /** protokol běhu zrušeného dřív, než začal (✗ run.cancelled; dokument beze změny) v požadovaném formátu */
-export function cancelledText(id: string, text: string, o: RunApiOptions = {}, lang?: Parameters<typeof formatRun>[0]["lang"]): string {
+export async function cancelledText(id: string, text: string, o: RunApiOptions = {}, lang?: RunReport["lang"]): Promise<string> {
+  const [{ formatRun }, { ReportBuilder }] = await Promise.all([loadTextEngine(), import("@/cad/engine/protocol")]);
   const rb = new ReportBuilder({ lang: lang ?? "cs", lines: scriptLineCount(text) });
   rb.code("run.cancelled", { line: null });
   rb.run = { id, inputRev: "-", state: "cancelled" };
@@ -53,7 +54,7 @@ export type TextRunDeps = {
  * Běh skriptu ve frontě `tracker`. `signal` = zrušení zvenku (`window.mcad.run(text, { signal })`), `onQueued` = id běhu
  * hned po zařazení (konzole si ho pamatuje). Vrací text protokolu (zrušený čekající běh = protokol ✗ run.cancelled).
  */
-export async function textRun(tracker: RunTracker, text: string, o: { source: RunSource; signal?: AbortSignal; onQueued?: (id: string) => void; format?: RunApiOptions; lang?: Parameters<typeof cancelledText>[3] }, deps: TextRunDeps): Promise<string> {
+export async function textRun(tracker: RunTracker, text: string, o: { source: RunSource; signal?: AbortSignal; onQueued?: (id: string) => void; format?: RunApiOptions; lang?: RunReport["lang"] }, deps: TextRunDeps): Promise<string> {
   let report: RunReport | undefined;
   const at = Date.now();
   const h: RunHandle<string> = tracker.enqueue({ kind: "script", source: o.source, label: runLabel(text), onCancel: () => deps.cancelKernel() }, async (ctl) => {
@@ -79,7 +80,7 @@ export async function textRun(tracker: RunTracker, text: string, o: { source: Ru
     return out;
   } catch (e) {
     if (!isRunCancelled(e)) throw e;
-    const out = cancelledText(h.id, text, o.format, o.lang);
+    const out = await cancelledText(h.id, text, o.format, o.lang);
     consoleRuns.set(h.id, out, meta);
     return out;
   }

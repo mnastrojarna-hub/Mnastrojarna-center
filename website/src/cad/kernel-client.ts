@@ -191,19 +191,28 @@ export function makeKernelClient(t: KernelTransport) {
     inst = null;
   }
 
+  /** instance běží, ale ještě nic nedostala (`prepare`) – pozdrav se pošle až s prvním požadavkem */
+  let greeted = true;
+  function spawn(): KernelInstance {
+    inst = t.spawn({ message: onMessage, error: onError });
+    sent = new Set();
+    generation++;
+    greeted = false;
+    return inst;
+  }
+
   function w(): KernelInstance {
-    if (!inst) {
-      inst = t.spawn({ message: onMessage, error: onError });
-      sent = new Set();
-      generation++;
+    const inst0 = inst ?? spawn();
+    if (!greeted) {
+      greeted = true;
       // nové jádro (první start nebo po zrušení výpočtu) dostane jazyk rozhraní dřív než první požadavek
-      if (getLang() !== "cs") inst.post({ id: ++seq, op: "lang", lang: getLang() });
+      if (getLang() !== "cs") inst0.post({ id: ++seq, op: "lang", lang: getLang() });
       if (knownSrc.size) {
-        inst.post({ id: ++seq, op: "asmKnow", parts: [...knownSrc].map(([key, source]) => ({ key, source })) });
+        inst0.post({ id: ++seq, op: "asmKnow", parts: [...knownSrc].map(([key, source]) => ({ key, source })) });
         setLight(new Set(knownSrc.keys())); // tělesa staré instance zanikla
       }
     }
-    return inst;
+    return inst0;
   }
 
   /** začátek načítání dílů sestavy po dávkách – průběh ukazuje celkový čas, ne čas dávky */
@@ -290,6 +299,8 @@ export function makeKernelClient(t: KernelTransport) {
 
   return {
     init: () => call({ op: "init" }),
+    /** jen spustí vlákno jádra (stáhne si svůj program), OpenCascade až s prvním požadavkem (VE28-11) */
+    prepare: (): void => void (inst ?? spawn()),
     /** zruší běžící výpočet (viz `cancel`); vrací false, když nic neběží */
     cancel,
     /** běží v jádře právě nějaký požadavek? */
@@ -384,8 +395,9 @@ export function makeKernelClient(t: KernelTransport) {
     },
     asmFace: (key: string, index: number) => call({ op: "asmFace", key, index }),
     /** zdroje dílů postavených v pomocném jádře (paralelní načítání sestavy) – jádro je postaví až při potřebě */
-    asmKnow: (parts: { key: string; source: ComponentSource }[]) => {
-      setLight(new Set([...light, ...parts.map((p) => p.key)]));
+    asmKnow: (parts: { key: string; source: ComponentSource; box?: [Vec3, Vec3] }[]) => {
+      const rough = parts.filter((p) => !p.box); // s přesnou obálkou díl není odlehčený – sestava se měří přesně
+      if (rough.length) setLight(new Set([...light, ...rough.map((p) => p.key)]));
       return call({ op: "asmKnow", parts });
     },
     /** díly v odlehčeném režimu (klíče obsahu) – jen síť, bez přesného tělesa v jádře */

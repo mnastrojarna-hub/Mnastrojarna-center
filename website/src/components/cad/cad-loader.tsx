@@ -5,9 +5,16 @@ import { getLang, loadLang, setLang, type CadLang } from "@/cad/i18n";
 import dynamic from "next/dynamic";
 import { NumKeysBar } from "./w26pohyb/num-keys";
 import { PageBoundary, PageWatch } from "./w28hlaseni/page-watch";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 
 // slovník dřív než aplikace: část textů se překládá už při načtení modulů
-const CadApp = dynamic(() => loadLang(getLang()).then(() => import("./cad-app")).then((m) => m.CadApp), {
+const loadApp = () => {
+  // vlákno jádra si svůj malý program stáhne souběžně se stránkou: jeho start jinak čeká, až se stránka celá spustí a vykreslí
+  // (přes vteřinu s volnou linkou). OpenCascade (5 MB) začne stahovat hned po programu stránky – w28rychlost/warm-start.ts
+  void import("@/cad/client").then((m) => m.cad.prepare()).catch((bug0) => quiet(bug0, "cad-loader.prepare", undefined));
+  return loadLang(getLang()).then(() => import("./cad-app")).then((m) => m.CadApp);
+};
+const CadApp = dynamic(loadApp, {
   ssr: false,
   loading: () => (
     <div className="fixed inset-0 grid place-items-center bg-white">
