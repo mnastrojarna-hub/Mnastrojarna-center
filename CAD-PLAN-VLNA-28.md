@@ -328,7 +328,11 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-26 | Výkres složitého dílu trvá minuty až půl hodiny (kótuje se každý formát, i když se díl nevejde; přeplněný list se zkouší posouvat) | kótuje se jen vhodný formát, stejný list jednou, rychlejší kontrola překryvů: buben kompresoru z více než 30 min na 1,5 min | **hotovo na větvi** |
 | MO28-27 | STEP lopatky s válcovou plošinou se nezapsal (hrana průniku 0,003 mm vedle, půlení úseků se zaseklo) | bod na zlomu křivky přesně, zpřesnění všech hran a třikrát rychleji | **hotovo na větvi** |
 | MO28-28 | Kóta z řady Ø skončila mimo list, když bylo na listu plno | kóta mimo list je vždy horší než poloha na listu | **hotovo na větvi** |
-| MO28-29 | Dlouhý rotační díl s desítkami drážek (buben, hřídel): 180 kót na jednom listu = desítky překryvů | Ø u svého osazení, skupiny stejných drážek jedním detailem s počtem, tabulka souřadnic místo řad; list bez překryvů | v plánu |
+| MO28-29 | Dlouhý rotační díl s desítkami drážek (buben, hřídel): 180 kót na jednom listu = desítky překryvů | Délky od čela souřadnicově v jedné řadě, průměry nad pohledem a ve vnořených řadách, žádný rozměr nezmizí | hotovo (`src/cad/w28motor/ordinate-rows.ts`) |
+| MO28-33 | Skříň s děrami v zadní stěně: automatický výkres nepřidal pohled zezadu, export odmítnut | Poslední možnost výběru pohledů je pohled zezadu | hotovo |
+| MO28-34 | Kóta bez volného místa (úzký úhel v patce lopatky), dokud neuhne sousední | Kóta a soused se přesunou spolu, oblouk úhlu po 2 mm | hotovo (`src/cad/w28motor/yield-dims.ts`) |
+| MO28-35 | Výkres disku se 72 drážkami trval 6–19 minut | Natočené výskyty pole a oblouky pohledu se počítají jednou | hotovo (373 → 92 s bez zrychlení oblouků) |
+| MO28-36 | Profil opakované drážky (stromečková patka) se kótuje v obrysu disku přes sebe | Jeden výskyt pole v detailu ve větším měřítku, kóty od osy drážky, list bez překryvů | v plánu |
 | MO28-30 | Kóty mezi pohledy zasahovaly do sousedního pohledu, i když bylo na listu volno | automatický výkres pohledy rozestoupí (formát i měřítko zůstanou) | **hotovo na větvi** |
 | MO28-31 | Věnec děr zakrytý druhou přírubou (72× Ø13) dostal desítky souřadnic jednotlivých děr | roztečná kružnice a jeden popis s počtem a stranou i v pohledu z druhé strany | **hotovo na větvi** |
 | MO28-32 | Text rozšířený závorkou a úhel u velkého dílu zůstaly přes čáru | posouvají se i tyto kóty, úhel zkouší i větší oblouky | **hotovo na větvi** |

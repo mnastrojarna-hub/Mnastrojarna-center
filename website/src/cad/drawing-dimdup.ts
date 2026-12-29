@@ -208,6 +208,8 @@ export function dimMeaningKeys(views: readonly PlacedView[], a: DrawingAnnotatio
   const v = views.find((x) => x.key === a.view);
   const keys: string[] = [];
   if (a.type === "dim") {
+    // počátek „0“ každé řady souřadnic není opakovaný rozměr (MO28-29)
+    if ((a as { ord?: boolean }).ord && (a.kind === "horizontal" ? a.a[0] === a.b[0] : a.kind === "vertical" && a.a[1] === a.b[1])) return keys;
     if ((a.kind === "horizontal" || a.kind === "vertical") && v?.cam) keys.push(linMeaning(v.cam, a.kind === "horizontal" ? "h" : "v", (a as unknown as { a: Vec2 }).a, (a as unknown as { b: Vec2 }).b, a.prefix ?? a.text ?? ""));
     else if (a.kind === "aligned") keys.push(`A:${a.view}:${[a.a, a.b].map((p) => p.map((x) => x.toFixed(3)).join()).sort().join("|")}`);
     // pomocná kóta v závorce (výslovně informativní), souřadnicová kóta a kóta mimo pohled se do nových klíčů nepočítají

@@ -205,7 +205,8 @@ function candidates(base: Pick<DrawingResult, "views" | "scaleValue">, a: Movabl
   }
   if (a.kind === "angle") {
     // MO28-32: u velkého dílu leží vrchol úhlu daleko od ramen – i větší oblouky a drobný posun kolem dnešního
-    const arcs = [8, 12, 16, 22, 28, 35, ...[-14, -9, -5, 5, 9, 14].map((d) => Math.round((a.offset + d) * 10) / 10).filter((o) => o > 35), ...(Math.max(R[2] - R[0], R[3] - R[1]) > 150 ? [46, 60, 78, 100] : [])];
+    // MO28-33: oblouk po 2 mm – úzký úhel (7°) má mezi hranou a cizí kótou volné místo jen pár milimetrů
+    const arcs = [8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 31, 35, 40, ...[-14, -9, -5, 5, 9, 14].map((d) => Math.round((a.offset + d) * 10) / 10).filter((o) => o > 40), ...(Math.max(R[2] - R[0], R[3] - R[1]) > 150 ? [46, 60, 78, 100] : [])];
     for (const o of arcs) push({ ...a, offset: o });
     // Q26-02: tentýž úhel ve vrcholovém (protilehlém) sektoru – hodnota se nemění, oblouk a text jsou na druhé straně vrcholu
     for (const o of arcs) push({ ...a, ang: a.ang + 180 > 180 ? a.ang - 180 : a.ang + 180, offset: o });
@@ -241,6 +242,12 @@ function spread(base: Pick<DrawingResult, "views">, a: Movable): number {
     return leaderLen(base, a) + d45 / 30;
   }
   return Math.abs(a.offset);
+}
+
+/** nejvýš `n` různých poloh kóty od nejbližší k prvku (bez ohledu na překryvy – MO28-34, w28motor/yield-dims.ts) */
+export function dimPositions(base: Pick<DrawingResult, "views" | "scaleValue">, a: DrawingAnnotation, n: number): DrawingAnnotation[] {
+  if (a.type !== "dim") return [];
+  return candidates(base, a).map((c) => ({ c, s: spread(base, c) })).sort((x, y) => x.s - y.s).slice(0, n).map((x) => x.c);
 }
 
 /** poloha pro hlášení: odsazení řady, u Ø / R / popisu směr [° listu, nahoru kladně] a délka odkazu [mm listu] */

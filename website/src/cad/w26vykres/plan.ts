@@ -143,7 +143,9 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
   }
   const plan = (views: ViewKey[]): ViewPlan => ({ views, rotation, section: section && views.includes(secIn) ? section : null, ...(section && views.includes(secIn) ? { sectionIn: secIn } : {}) });
   const third = keys.find((q) => q !== along && q !== second)!;
-  return { kind: "prismatic", size, list: [plan([second, along]), plan([second, third]), plan([second, along, third])] };
+  return { kind: "prismatic", size, list: [plan([second, along]), plan([second, third]), plan([second, along, third]),
+    // MO28-33: díry ve stěně na zadní straně (skříň) přední pohled neukáže – poslední možnost je pohled zezadu
+    ...(near === "front" && holes.some((c) => axisOf(c.dir) === main && (eye > 0 ? Math.max(c.t0, c.t1) < g.bbox[1][main] - tol : Math.min(c.t0, c.t1) > g.bbox[0][main] + tol)) ? [plan([second, third, "back"]), plan([second, along, third, "back"])] : [])] };
 }
 
 /**

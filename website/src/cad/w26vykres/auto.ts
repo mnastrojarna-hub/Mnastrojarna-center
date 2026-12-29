@@ -9,6 +9,8 @@
  * Každý kandidát se skutečně spočítá (jádro promítnuté pohledy drží v mezipaměti) a rozhoduje výsledek: chybějící kóty,
  * překryvy, vynechané pohledy. Vlastní kóty a značky uživatele na listu zůstávají.
  */
+import { yieldDims } from "../w28motor/yield-dims";
+import { ordinateRows, type OrdinateRows } from "../w28motor/ordinate-rows";
 import { roomForRows } from "../w27vykres/neat";
 import { featureNames } from "../dim-brep";
 import { isMissing, type DimCompleteResult } from "../dim-complete";
@@ -99,6 +101,22 @@ async function evalNow(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>
       const off = f.off ?? [];
       const so = sheet.options as { smartOff?: string[] };
       sheet = { ...sheet, annotations: anns, options: { ...sheet.options, ...(off.length ? { smartOff: [...new Set([...(so.smartOff ?? []), ...off])] } : {}) } };
+      // MO28-29: desítky délkových kót od čela → souřadnicové kóty v jedné řadě; jen když tím žádný rozměr nezmizí
+      const lack = (x: DimCompleteResult | null) => x?.items.filter(isMissing).length ?? 0;
+      let row: { x: OrdinateRows; dc: DimCompleteResult; n: number } | null = null;
+      for (const dia of ["top", "side", "keep"] as const) {
+        const x = ordinateRows(res, anns, dia);
+        if (!x) break;
+        const dc2 = sheetDimCheck(doc, withAnnotations(res, x.anns), x.anns, sheetOptions(sheet));
+        const n = overlapsAll(withAnnotations(res, x.anns));
+        if (dc2 && lack(dc2) <= lack(dc) && (!row || n < row.n)) row = { x, dc: dc2, n };
+      }
+      if (row) {
+        anns = row.x.anns;
+        dc = row.dc;
+        const was = (sheet.options as { smartOff?: string[] }).smartOff ?? [];
+        sheet = { ...sheet, annotations: anns, options: { ...sheet.options, smartOff: [...new Set([...was, ...row.x.off])] } };
+      }
     } else dc = sheetDimCheck(doc, withAnnotations(res, anns), anns, sheetOptions(sheet));
   } else if (fill) {
     anns = connectionDims(doc, res, sheetOptions(sheet), anns).anns;
@@ -118,6 +136,14 @@ async function evalNow(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>
     const f = awayFromFrame(res, clearCutLetters(res, moveCallouts(res, anns)));
     if (f !== anns) {
       anns = f;
+      sheet = { ...sheet, annotations: anns };
+    }
+  }
+  // MO28-34: kóta bez volného místa a její soused se přesunou spolu
+  if (fill) {
+    const y = yieldDims(res, anns);
+    if (y !== anns) {
+      anns = y;
       sheet = { ...sheet, annotations: anns };
     }
   }

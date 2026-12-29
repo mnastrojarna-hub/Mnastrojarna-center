@@ -91,6 +91,7 @@ import { relayout } from "./w26vykres/relayout";
 import { hasSubs, levelExtras, switchSheets } from "./w26podsestavy/bom-level";
 import { dimMark, markFilled, marksLegend } from "./w25g/fill-mark";
 import { dropSmartDupes } from "./w25mcpd17/smart-dup"; // kolo 17 (mcpd, AG17-04)
+import { dropOrdinateDupes } from "./w28motor/ordinate-rows";
 
 export { annLabel, dimValue, findDims } from "./drawing-marks";
 
@@ -409,6 +410,7 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
     });
   // táž poloha vygenerovaná dvakrát v jednom pohledu (řada od osy i od kraje): na list jen jednou, přednost má kóta bez závorky
   gen = gen.filter((a, i) => a.type !== "dim" || !a.auto || !gen.some((b, j) => j !== i && b.type === "dim" && b.auto === a.auto && b.view === a.view && b.kind === a.kind && (Number(isAuxDim(b)) - Number(isAuxDim(a)) || j - i) < 0));
+  gen = dropOrdinateDupes(gen, user); // MO28-29: rozměr už nese souřadnicová řada
   gen = dropSmartDupes(gen, user.filter((a) => !loose.has(a.id) || !(a as { covers?: string[] }).covers?.length), new Set(old.keys()), views); // kolo 17 (mcpd, AG17-04): w25mcpd17/smart-dup.ts
   // vygenerovaná kóta s úpravou uživatele (tolerance, revize), která se tentokrát nevešla, zůstane (souřadnice pohledu jdou s ním)
   const dropped = new Set(smart.report.dropped ?? []);

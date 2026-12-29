@@ -70,7 +70,21 @@ function coverDeg(arcs: readonly { a0: number; da: number }[]): number {
   for (let i = 0; i < 360; i++) if (arcs.some((x) => arcSpans(x, ((i + 0.5) * Math.PI) / 180, 1e-3))) n++;
   return n;
 }
+/** MO28-35: rozmisťování kót se ptá na tytéž oblouky stokrát (disk se 72 drážkami má tisíce hran) – počítají se jednou */
+const arcsSeen = new WeakMap<readonly ViewEnt[], Map<string, CenterArc[]>>();
 export function viewArcs(ents: readonly ViewEnt[], minR = 0, noFit = false): CenterArc[] {
+  if (ents.length < 200) return arcsOf(ents, minR, noFit);
+  // příznaky hran (skrytá, proložená, volný tvar) se doplňují do téhož seznamu dodatečně
+  let marks = 0;
+  for (const e of ents) marks += (e.hidden ? 1 : 0) + (e.t === "arc" ? (e.fit ? 1e4 : 0) + (e.free ? 1e8 : 0) : 0);
+  const by = arcsSeen.get(ents) ?? new Map<string, CenterArc[]>();
+  arcsSeen.set(ents, by);
+  const k = `${ents.length}|${marks}|${minR}|${noFit}`;
+  let r = by.get(k);
+  if (!r) by.set(k, (r = arcsOf(ents, minR, noFit)));
+  return [...r];
+}
+function arcsOf(ents: readonly ViewEnt[], minR: number, noFit: boolean): CenterArc[] {
   const vis = ents.filter((e) => !e.hidden && !(noFit && e.t === "arc" && e.fit));
   // vlna 25 (A15-R16): proložený oblouk obrysu plochy volného tvaru (`free`) není oblouk dílu – tvar určuje 3D model (R21)
   const arcs = vis.filter((e): e is ArcEnt => e.t === "arc" && Math.abs(e.da) < TWO_PI - 1e-6 && e.r >= minR && !e.free);
