@@ -191,19 +191,28 @@ export function makeKernelClient(t: KernelTransport) {
     inst = null;
   }
 
+  /** instance běží, ale ještě nic nedostala (`prepare`) – pozdrav se pošle až s prvním požadavkem */
+  let greeted = true;
+  function spawn(): KernelInstance {
+    inst = t.spawn({ message: onMessage, error: onError });
+    sent = new Set();
+    generation++;
+    greeted = false;
+    return inst;
+  }
+
   function w(): KernelInstance {
-    if (!inst) {
-      inst = t.spawn({ message: onMessage, error: onError });
-      sent = new Set();
-      generation++;
+    const inst0 = inst ?? spawn();
+    if (!greeted) {
+      greeted = true;
       // nové jádro (první start nebo po zrušení výpočtu) dostane jazyk rozhraní dřív než první požadavek
-      if (getLang() !== "cs") inst.post({ id: ++seq, op: "lang", lang: getLang() });
+      if (getLang() !== "cs") inst0.post({ id: ++seq, op: "lang", lang: getLang() });
       if (knownSrc.size) {
-        inst.post({ id: ++seq, op: "asmKnow", parts: [...knownSrc].map(([key, source]) => ({ key, source })) });
+        inst0.post({ id: ++seq, op: "asmKnow", parts: [...knownSrc].map(([key, source]) => ({ key, source })) });
         setLight(new Set(knownSrc.keys())); // tělesa staré instance zanikla
       }
     }
-    return inst;
+    return inst0;
   }
 
   /** začátek načítání dílů sestavy po dávkách – průběh ukazuje celkový čas, ne čas dávky */
@@ -290,6 +299,8 @@ export function makeKernelClient(t: KernelTransport) {
 
   return {
     init: () => call({ op: "init" }),
+    /** jen spustí vlákno jádra (stáhne si svůj program), OpenCascade až s prvním požadavkem (VE28-11) */
+    prepare: (): void => void (inst ?? spawn()),
     /** zruší běžící výpočet (viz `cancel`); vrací false, když nic neběží */
     cancel,
     /** běží v jádře právě nějaký požadavek? */

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/cad/w28rychlost/warm-start"; // první: jádro se stahuje, zatímco se spouští a kreslí zbytek stránky (VE28-11)
 import type { BalloonItem } from "@/cad/drawing";
 import { balloonItemsOf } from "@/cad/w26vykres/asm-items";
 import { densityConfirmed, withClass, withDesignation } from "@/cad/material-designation";
@@ -1423,10 +1424,21 @@ export function CadApp() {
     // vlna 26 (A9): Zrušit u souboru otevřeného dřív, než jádro naběhlo, ukončí i start jádra – spustí se znovu, není to chyba
     // načtení (dřív aplikace zůstala na „CAD jádro se nepodařilo načíst“ až do obnovení stránky)
     let offline = false;
+    // V klidu po startu (jádro už běží, linka je volná): cizí jazyky (poznají se podle nich cizí popisky), okna, stroj textových
+    // příkazů a návod pro AI – otevření okna ani první příkaz pak na stažení nečekají; výpadek = stáhnou se s použitím (VE28-11)
+    let rested = false;
+    const rest = () => {
+      if (rested) return;
+      rested = true;
+      setTimeout(() => {
+        const step = (p: Promise<unknown>) => p.catch((bug0) => quiet(bug0, "cad-app.rest", undefined));
+        void step(loadAllLangs()).then(preloadPanels).then(() => step(loadTextEngine())).then(() => step(loadGuide()));
+      }, 2000);
+    };
     const startCore = (): void => {
       offline = false;
       void cad.init().then(
-        () => (setCore("ready"), setCoreRetry(null)),
+        () => (setCore("ready"), setCoreRetry(null), rest()),
         (e) => {
           if (isCancelled(e)) return startCore();
           offline = e instanceof CadKernelOffline;
@@ -1442,12 +1454,6 @@ export function CadApp() {
     };
     window.addEventListener("online", retry);
     startCore();
-    // cizí jazyky až v klidu po startu – poznají se podle nich cizí popisky (VE28-11)
-    setTimeout(() => {
-      void loadAllLangs();
-      // stroj textových příkazů a návod pro AI taky až v klidu – první příkaz pak nečeká na stažení; výpadek = stáhnou se s příkazem
-      void preloadPanels().then(loadTextEngine).then(() => loadGuide()).catch((bug0) => quiet(bug0, "cad-app.idle-engine", null));
-    }, 8000);
     const restore = async () => {
       // ochrana dokumentace (NDA): v režimu „neukládat“ se nic neobnovuje a dřívější uložené dokumenty se smažou
       if (persistMode() === "none") {
