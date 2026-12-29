@@ -24,6 +24,7 @@ import { registerFeatureBuilder, type FeatCtx } from "./registry";
 import { smoothClosedLoft } from "./loft-smooth";
 import { noteFeatureWarning } from "../feature-notes";
 import { joinLoftAdd } from "./loft-join";
+import { matchedCurves } from "../w28motor/loft-match";
 
 type Shape = r.Shape3D;
 type SketchF = Extract<Feature, { type: "sketch" }>;
@@ -182,7 +183,8 @@ export function wireToFrame(w: r.Wire, from: Frame, to: Frame, twistDeg = 0, sca
 export function thruSections(wires: r.Wire[], o: { ruled: boolean; solid?: boolean; compat?: boolean; start?: Vec3; end?: Vec3; maxDegree?: number }): Shape {
   const oc = r.getOC();
   const b = new oc.BRepOffsetAPI_ThruSections(o.solid ?? true, o.ruled, 1e-6);
-  b.CheckCompatibility(o.compat ?? true);
+  const compat = o.compat ?? !matchedCurves(wires); // hladké křivky od téhož místa jádro páruje špatně (MO28-21)
+  b.CheckCompatibility(compat);
   // vlna 25 (A02): nižší nejvyšší stupeň plochy = plocha prochází všemi profily přesně (interpolace) – loft-join.ts
   if (o.maxDegree) b.SetMaxDegree(o.maxDegree);
   if (o.start) b.AddVertex(r.makeVertex(o.start).wrapped);
@@ -194,7 +196,7 @@ export function thruSections(wires: r.Wire[], o: { ruled: boolean; solid?: boole
     s = r.cast(b.Shape());
   } catch {
     // srovnání začátků profilů v jádře občas spadne i na bezvadných profilech (MO28-19: profil zmenšený o 0,15 %)
-    const direct = (o.compat ?? true) && aligned(wires) ? attempt(() => thruSections(wires, { ...o, compat: false })) : null;
+    const direct = compat && aligned(wires) ? attempt(() => thruSections(wires, { ...o, compat: false })) : null;
     if (direct && (o.solid === false || isExactlyValid(direct))) return direct;
     throw new Error(tr("Šablonování se nepodařilo – profily se nejspíš kříží nebo mají neslučitelný tvar."));
   } finally {

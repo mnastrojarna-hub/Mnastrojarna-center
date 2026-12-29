@@ -109,11 +109,13 @@ function calloutCircle(v: PlacedView, a: Extract<DrawingAnnotation, { type: "cal
   const tol = Math.max(0.01, 2e-3 * r);
   // popis díry nese svou kružnici (Chytré kóty / dokótovat) – jen když má hodnotu popisu (zahloubení: první řádek = díra)
   if (a.circle && Math.abs(a.circle.r - r) <= tol) return { c: a.circle.c, r: a.circle.r, rad };
+  // nejbližší poloměr: u velkých průměrů (Ø726 a Ø726,8) vyhoví toleranci i sousední kružnice (MO28-22)
+  let best: Circ | null = null;
   for (const k of circlesOf(v)) {
-    if (Math.abs(k.r - r) > tol) continue;
-    if (Math.abs(Math.hypot(a.tip[0] - k.c[0], a.tip[1] - k.c[1]) - k.r) <= Math.max(0.05, 0.02 * k.r)) return { c: k.c, r: k.r, rad };
+    if (Math.abs(k.r - r) > tol || (best && Math.abs(best.r - r) <= Math.abs(k.r - r))) continue;
+    if (Math.abs(Math.hypot(a.tip[0] - k.c[0], a.tip[1] - k.c[1]) - k.r) <= Math.max(0.05, 0.02 * k.r)) best = { c: k.c, r: k.r };
   }
-  return null;
+  return best && { ...best, rad };
 }
 
 /**

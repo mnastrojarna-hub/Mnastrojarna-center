@@ -104,6 +104,34 @@ function calloutCandidates(base: Pick<DrawingResult, "views">, a: CallA, v: Plac
   return out;
 }
 
+const dirOf = (ang: number): Vec2 => [Math.cos((ang * Math.PI) / 180), Math.sin((ang * Math.PI) / 180)];
+/** směry [° listu] od středu k bodům neúplného oblouku, který kóta Ø / R kótuje; null = celá kružnice, nebo oblouk nenalezen */
+function arcAngles(base: Pick<DrawingResult, "views">, v: PlacedView, a: Extract<DimA, { kind: "diameter" | "radius" }>): number[] | null {
+  type Arc = Extract<NonNullable<PlacedView["ents"]>[number], { t: "arc" }>;
+  const arcs = (v.ents ?? []).filter((e): e is Arc => e.t === "arc" && Math.abs(e.r - a.r) < 1e-3 && Math.hypot(e.c[0] - a.c[0], e.c[1] - a.c[1]) < 1e-3);
+  if (!arcs.length || arcs.reduce((n, e) => n + Math.abs(e.da), 0) > Math.PI / 2) return null;
+  const C = annToSheet(base.views, a.view, a.c);
+  return arcs.flatMap((e) =>
+    [0.5, 0.3, 0.7, 0.15, 0.85].map((k) => {
+      const t = e.a0 + e.da * k;
+      const P = annToSheet(base.views, a.view, [e.c[0] + e.r * Math.cos(t), e.c[1] + e.r * Math.sin(t)]);
+      return Math.round((Math.atan2(P[1] - C[1], P[0] - C[0]) * 180e4) / Math.PI) / 1e4;
+    }),
+  );
+}
+/** délka odkazové čáry kóty Ø / R na listu – od oblouku, ne od pomyslného pokračování kružnice */
+function leaderLen(base: Pick<DrawingResult, "views">, a: Extract<DimA, { kind: "diameter" | "radius" }>): number {
+  const v = base.views.find((x) => x.key === a.view);
+  const on = v && arcAngles(base, v, a);
+  if (!v || !on) return Math.abs(a.offset);
+  const r = a.r * v.s;
+  const u = dirOf(a.ang);
+  const K = [u[0] * (r + a.offset), u[1] * (r + a.offset)];
+  return Math.min(...on.map((x) => Math.hypot(K[0] - dirOf(x)[0] * r, K[1] - dirOf(x)[1] * r)));
+}
+/** odkaz kóty Ø / R delší než tolik mm se zkusí zkrátit, i když nic nepřekrývá */
+const LONG_LEADER = 45;
+
 /** kandidáti polohy kóty (týž rozměr, jiné odsazení / směr odkazu); první = dnešní poloha */
 function candidates(base: Pick<DrawingResult, "views" | "scaleValue">, a: Movable): Movable[] {
   const v = base.views.find((x) => x.key === a.view);
@@ -157,6 +185,13 @@ function candidates(base: Pick<DrawingResult, "views" | "scaleValue">, a: Movabl
   if (a.kind === "diameter" || a.kind === "radius") {
     const C = annToSheet(base.views, a.view, a.c);
     const r = a.r * v.s;
+    const onArc = arcAngles(base, v, a);
+    if (onArc) {
+      // krátký oblouk velkého poloměru (MO28-23): odkaz jen z oblouku – směr mimo něj vede čáru desítky centimetrů daleko
+      const far = Math.max(...onArc.map((ang) => exitDist(R, C, dirOf(ang))).filter((x) => Number.isFinite(x)), r) - r;
+      for (const ang of onArc) for (const o of [4, 8, 14, 22, 32, ...(far > 0 && far < 60 ? [far + 4, far + 9, far + 15] : [])]) push({ ...a, ang, offset: Math.round(o * 10) / 10 });
+      return out;
+    }
     for (const ang of ANGS) {
       const t = (ang * Math.PI) / 180;
       const u: Vec2 = [Math.cos(t), Math.sin(t)];
@@ -201,7 +236,7 @@ function spread(base: Pick<DrawingResult, "views">, a: Movable): number {
   if (a.kind === "diameter" || a.kind === "radius") {
     // šikmý odkaz pod 45° je zvyk (ISO 129-1) – mírná přednost
     const d45 = Math.abs(((((Math.abs(a.ang) % 90) + 90) % 90) - 45));
-    return Math.abs(a.offset) + d45 / 30;
+    return leaderLen(base, a) + d45 / 30;
   }
   return Math.abs(a.offset);
 }
@@ -274,10 +309,11 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
     };
     const better = (x: [number, number, number], y: [number, number, number]) => x[0] !== y[0] ? x[0] < y[0] : x[1] !== y[1] ? x[1] < y[1] : x[2] < y[2] - 1e-6;
     const now = score(a);
-    if (!now[0]) continue; // text kóty se nepřekrývá – kóta zůstane, kde ji dal návrh / uživatel
+    const long = a.type === "dim" && (a.kind === "diameter" || a.kind === "radius") && leaderLen(base, a) > LONG_LEADER;
+    if (!now[0] && !long) continue; // text kóty se nepřekrývá – kóta zůstane, kde ji dal návrh / uživatel
     const ranked = candidates(base, a)
       .map((c) => ({ c, s: score(c) }))
-      .filter((x) => x.s[0] < now[0])
+      .filter((x) => x.s[0] < now[0] || (long && x.s[0] === now[0] && x.s[2] < now[2] - 10))
       .sort((x, y) => (better(x.s, y.s) ? -1 : better(y.s, x.s) ? 1 : 0));
     // vlna 26 (B6): odkaz popisu přes jinou díru jen tehdy, když bez něj překryv odstranit nejde
     const view = a.type === "callout" ? base.views.find((x) => x.key === a.view) : undefined;

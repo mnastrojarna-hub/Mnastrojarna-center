@@ -320,6 +320,12 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-18 | STEP: hrana hladké plochy s rovinou měla mezeru (rovina bez vlastního zápisu křivky) | průsečnice se zpřesní i proti rovině | **hotovo na větvi** |
 | MO28-19 | Šablonování občas spadlo na bezvadných profilech (srovnání začátků v jádře) | profily se stejným dělením se spojí přímo, výsledek musí projít přesnou kontrolou | **hotovo na větvi** |
 | MO28-20 | Sjednocení ploch mohlo vrátit neplatný tvar (drážka rotací kružnice v kotouči) | když rychlé měření nesouhlasí, rozhodne přesný objem i přesná kontrola platnosti | **hotovo na větvi** |
+| MO28-21 | Šablonování zkroucené lopatky dalo „platné“ těleso se zlomkem objemu; křivka křížící sama sebe se nehlásila | začátky a směr profilů srovná program, u smyčky varování s místem X, Y | **hotovo na větvi** |
+| MO28-22 | Výkres: Ø726,8 odmítnut jako duplicita Ø726 | popis patří nejbližšímu průměru | **hotovo na větvi** |
+| MO28-23 | Výkres: kóta R velkého poloměru na krátkém oblouku vedla mimo list (přesah až 782 mm) | krátký odkaz přímo z oblouku | **hotovo na větvi** |
+| MO28-24 | Falešné „Výsledek operace neodpovídá nástroji“ u hladkých těles (dvě různá měření objemu) | obě strany přesným výpočtem | **hotovo na větvi** |
+| MO28-25 | Návrh kóty polohy vedl k bodu mimo díl (výseč velkého válce) | opora jen uvnitř obrysu dílu | **hotovo na větvi** |
+| MO28-26 | Výkres složitého dílu trvá minuty (sestavení listu se počítá opakovaně, zpřesnění STEP přes minutu) | opakovat jen změněnou část; měřeno před a po | v plánu |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 

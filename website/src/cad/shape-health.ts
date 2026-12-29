@@ -870,8 +870,10 @@ function verifyEffect(op: BoolOp | null, shape: Shape, check: ShapeCheck, volume
   if (!(vt > 0) || (d0 >= 0 && d0 <= vt && d0 > NO_EFFECT * vt)) return kept;
   // podezřelá změna objemu za celý prvek; prvek z více operací se posoudí podle tělesa, do kterého šla poslední z nich
   const va = volumeOf(op.a);
-  if (!Number.isFinite(va)) return kept;
-  const found = checkEffect(op, shape, (volumes[1] - va) * sign, vt, va);
+  // `volumes` jsou z rychlého měření jádra, `va` z přesného – u hladkých ploch se liší i o desítky %; obě strany stejně (MO28-24)
+  const v1 = volumeOf(shape);
+  if (!Number.isFinite(va) || !Number.isFinite(v1)) return kept;
+  const found = checkEffect(op, shape, (v1 - va) * sign, vt, va);
   const expected = expectedOf(op);
   if (!found) return expected === undefined ? kept : { ...kept, expected };
   if ("shape" in found) {

@@ -6720,6 +6720,7 @@ export const DE: Record<string, string> = {
  "Křivka pole je prázdná.": "Die Musterkurve ist leer.",
  "Křivka pole musí být jedna souvislá čára (bez větvení a mezer).": "Die Musterkurve muss eine zusammenhängende Linie sein (ohne Verzweigungen und Lücken).",
  "křivka potřebuje alespoň dva body": "eine Polylinie braucht mindestens zwei Punkte",
+ "Křivka profilu kříží sama sebe u X {0}, Y {1} (souřadnice skici) – přidejte tam body, nebo profil v tom místě rozšiřte.": "Die Profilkurve schneidet sich selbst bei X {0}, Y {1} (Skizzenkoordinaten) – dort Punkte ergänzen oder das Profil verbreitern.",
  "Křivka průniku": "Schnittkurve",
  "křivka převedena na spline": "Polylinie in Spline umgewandelt",
  "křivka skici (i otevřená) vysunutá do plochy": "Skizzenkurve (auch offen) zu einer Fläche extrudiert",

@@ -47,6 +47,7 @@ import { profileNote } from "./profile-check";
 import { pathEntities } from "./poly-close";
 import type { Axis, BodyInfo, BoolMode, BuildResult, CadDoc, FaceInfo, Feature, FeatureStatus, MeshData, PlaneName, SketchPlane, Vec2, Vec3 } from "./types";
 import { flagBodyOverlaps } from "./w28motor/body-overlap";
+import { curveCrossing } from "./w28motor/curve-cross";
 import { loopParts } from "./w28motor/smooth-curve";
 import { curveTo } from "./w28motor/smooth-edge";
 import { flagSplinters } from "./w28motor/splinter";
@@ -78,10 +79,14 @@ export function sketchDrawing(f: Extract<Feature, { type: "sketch" }>, outerOnly
   return result;
 }
 
+const fmtXY = (v: number) => (Math.round(v * 100) / 100).toString().replace(".", ",");
+
 function loopDrawing(l: Loop): r.Drawing | null {
   if (l.kind === "circle") return r.drawCircle(l.r).translate(l.cx, l.cy);
   if (!l.segs.length) return null;
   const parts = loopParts(l.segs);
+  const only = parts.length === 1 && "curve" in parts[0] ? curveCrossing(parts[0].curve) : null;
+  if (only) noteFeatureWarning(tr("Křivka profilu kříží sama sebe u X {0}, Y {1} (souřadnice skici) – přidejte tam body, nebo profil v tom místě rozšiřte.", fmtXY(only[0]), fmtXY(only[1])));
   let pen = r.draw("seg" in parts[0] ? parts[0].seg.a : parts[0].a);
   for (const p of parts) {
     if ("curve" in p) {

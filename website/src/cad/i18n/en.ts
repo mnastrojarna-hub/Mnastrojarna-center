@@ -6720,6 +6720,7 @@ export const EN: Record<string, string> = {
  "Křivka pole je prázdná.": "The pattern curve is empty.",
  "Křivka pole musí být jedna souvislá čára (bez větvení a mezer).": "The pattern curve must be one continuous line (no branches or gaps).",
  "křivka potřebuje alespoň dva body": "a polyline needs at least two points",
+ "Křivka profilu kříží sama sebe u X {0}, Y {1} (souřadnice skici) – přidejte tam body, nebo profil v tom místě rozšiřte.": "The profile curve crosses itself at X {0}, Y {1} (sketch coordinates) – add points there or widen the profile at that place.",
  "Křivka průniku": "Intersection curve",
  "křivka převedena na spline": "polyline converted to spline",
  "křivka skici (i otevřená) vysunutá do plochy": "a sketch curve (even open) extruded into a surface",

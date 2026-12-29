@@ -505,6 +505,8 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     }
     // čep (vnější válec) – až když rovina nepatří k drážce v díře (náboj s drážkou leží uvnitř vnějšího válce náboje)
     if (from === undefined && host) from = host.p[e.k] + (e.c > host.p[e.k] ? -host.r : host.r);
+    // výseč velkého válce (plošina lopatky R418): protilehlá povrchová přímka leží mimo díl – kóta tam nemá kam vést (MO28-25)
+    if (from !== undefined && box && (from < box[0][e.k] - 0.01 || from > box[1][e.k] + 0.01)) from = undefined;
     reqs.push({ id: `brep:plane:${e.k}:${fmt(e.c)}`, kind: "pos", label: tr("poloha plochy {0} – {1} {2}", facesText(e.faces), AXN[e.k], fmt(e.c)), source: SRC(), dim: "lin", value: e.c, axis: e.k, at: [e.c], point: e.p, entity: { t: "plane", faces: e.faces }, ...(from !== undefined ? { from } : {}), status: "missing" });
   }
   // M1-18: vrcholový úhel kužele a úhel šikmé roviny (normála ve dvou osách) jsou položky – kóta úhlu s ramenem na površce /
