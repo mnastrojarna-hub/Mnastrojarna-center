@@ -67,6 +67,9 @@ export function noteShapes(raw: unknown): void {
   }
 }
 
+/** drží se tu nějaké tvary z otevřených souborů? */
+export const hasShapes = (): boolean => known.size > 0;
+
 /** Uložený tvar dílu; `current` = tahle verze programu by ho spočítala stejně (jinak se díl na pozadí postaví znovu). */
 export async function shapeOf(key: string, version = SHAPE_STAMP): Promise<{ result: BuildResult; current: boolean } | null> {
   const x = known.get(key);

@@ -395,8 +395,9 @@ export function makeKernelClient(t: KernelTransport) {
     },
     asmFace: (key: string, index: number) => call({ op: "asmFace", key, index }),
     /** zdroje dílů postavených v pomocném jádře (paralelní načítání sestavy) – jádro je postaví až při potřebě */
-    asmKnow: (parts: { key: string; source: ComponentSource }[]) => {
-      setLight(new Set([...light, ...parts.map((p) => p.key)]));
+    asmKnow: (parts: { key: string; source: ComponentSource; box?: [Vec3, Vec3] }[]) => {
+      const rough = parts.filter((p) => !p.box); // s přesnou obálkou díl není odlehčený – sestava se měří přesně
+      if (rough.length) setLight(new Set([...light, ...rough.map((p) => p.key)]));
       return call({ op: "asmKnow", parts });
     },
     /** díly v odlehčeném režimu (klíče obsahu) – jen síť, bez přesného tělesa v jádře */

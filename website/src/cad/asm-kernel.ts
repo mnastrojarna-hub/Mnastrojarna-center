@@ -37,7 +37,11 @@ const cache = new Map<string, Entry>();
  * Vlastnosti (`ensureBody`).
  */
 const known = new Map<string, ComponentSource>();
-export const knowSource = (key: string, s: ComponentSource) => void known.set(key, s);
+/** `box` = přesná vlastní obálka dílu (hotový tvar ze souboru, VE28-08): obálka sestavy a hrubá fáze kolizí pak díl nestaví */
+export function knowSource(key: string, s: ComponentSource, box?: [Vec3, Vec3]): void {
+  known.set(key, s);
+  if (box && !boxCache.has(key)) keepBox(key, box);
+}
 /** zajistí těleso dílu v mezipaměti (postaví ho ze známého zdroje, když chybí) */
 export async function ensureBody(key: string | undefined): Promise<void> {
   if (!key || cache.has(key)) return;
@@ -454,10 +458,13 @@ function localBox(key: string, body: Shape): [Vec3, Vec3] {
     const bb = body.boundingBox;
     b = bb.bounds as [Vec3, Vec3];
     bb.delete();
-    if (boxCache.size >= BOX_MAX) boxCache.delete(boxCache.keys().next().value!);
-    boxCache.set(key, b);
+    keepBox(key, b);
   }
   return b;
+}
+function keepBox(key: string, b: [Vec3, Vec3]): void {
+  if (boxCache.size >= BOX_MAX) boxCache.delete(boxCache.keys().next().value!);
+  boxCache.set(key, b);
 }
 
 /**
@@ -866,14 +873,25 @@ export async function asmEnvelope(doc: CadDoc): Promise<{ bbox: [Vec3, Vec3] | n
   };
   // VE28-13: natočené listy až nakonec, od největších – list, jehož volnější obálka z rohů už leží uvnitř, se neměří
   type Turned = { f: ReturnType<typeof flattenAssembly>[number]; out: [Vec3, Vec3] };
+  const place = (f: Turned["f"], m: Rt, box: [Vec3, Vec3]) => {
+    if (axisAligned(m.R)) return grow(worldBox(box, m));
+    turned++;
+    later.push({ f, out: worldBox(box, m) });
+  };
   const later: Turned[] = [];
   const inside = (b: [Vec3, Vec3]) => !!bbox && [0, 1, 2].every((i) => b[0][i] >= bbox![0][i] && b[1][i] <= bbox![1][i]);
   for (const f of flattenAssembly(doc)) {
     if (f.hidden) continue;
+    const m = rtOf(f.placement);
+    const ready = !cache.has(f.key) && known.has(f.key) && boxCache.get(f.key);
+    if (ready) {
+      leaves++;
+      place(f, m, ready);
+      continue;
+    }
     const e = await partEntry(f.key, f.comp.source);
     if (!e.body) continue;
     leaves++;
-    const m = rtOf(f.placement);
     // velké importy (soubor s > BIG_FACES ploch, jinak > 20 × BIG_FACES): přesný kvádr by trval desítky sekund (46 MB STEP: 104 s)
     // – obálka ze sítě dílu (vrcholy leží na tělese, odchylka ≤ tolerance sítě); počet takových listů vrací `approx`
     const mesh = e.result.mesh;
@@ -894,12 +912,7 @@ export async function asmEnvelope(doc: CadDoc): Promise<{ bbox: [Vec3, Vec3] | n
       grow(b);
       continue;
     }
-    if (axisAligned(m.R)) {
-      grow(worldBox(localBox(f.key, e.body), m));
-      continue;
-    }
-    turned++;
-    later.push({ f, out: worldBox(localBox(f.key, e.body), m) });
+    place(f, m, localBox(f.key, e.body));
   }
   const reach = (b: [Vec3, Vec3]) => Math.max(...b[0].map((v) => -v), ...b[1]);
   later.sort((a, b) => reach(b.out) - reach(a.out));
