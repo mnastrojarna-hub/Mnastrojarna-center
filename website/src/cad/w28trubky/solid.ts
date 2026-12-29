@@ -6,6 +6,7 @@ import type { Shape } from "../ext/registry";
 import type { Seg } from "../sketch";
 import type { Vec3 } from "../types";
 import { cutRange, dirAt, endUse, formedWall, type Wall } from "./ends";
+import { endFrame } from "./end-frame";
 import { at3, frameAt, segFrames, type Frame, type TubePath } from "./path";
 import type { TubeSpec } from "./spec";
 
@@ -32,12 +33,6 @@ function stretch(path: TubePath, a: number, b: number): TubePath {
   const last = segs[segs.length - 1];
   if (b && last.kind === "line") segs[segs.length - 1] = { ...last, len: last.len + b };
   return { ...path, segs };
-}
-/** rám konce: d = VEN z trubky, x a y průřezu beze změny (u začátku tedy levotočivý – jen pro body) */
-export function endFrame(path: TubePath, roll: number, side: "a" | "b"): Frame {
-  const fr = segFrames(path, roll);
-  const f = side === "a" ? fr[0] : fr[fr.length - 1];
-  return side === "a" ? { ...f, d: f.d.map((x) => -x) as Vec3 } : f;
 }
 /** nástroj řezu: vše za řeznou plochou (rovina, nebo válec hlavní trubky a za ním poloprostor) */
 function cutter(spec: TubeSpec, side: "a" | "b", f: Frame): S {

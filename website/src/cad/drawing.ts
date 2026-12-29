@@ -33,6 +33,7 @@ import { cutLetterAt } from "./w25drw/cut-letter"; // vlna 25 kolo 11 (drw): pí
 import { placeSheetQr } from "./drawing-qr";
 import { holeTableColumns, holeTableCounts, holeTableKey, holeTableRows } from "./drawing-holetable";
 import { drawTechTable, techTableHeight, type TechRow } from "./w26vyroba/tech-table";
+import { drawTubeTables, tubeTableHeight, type TubeDrawTable } from "./w28trubky/table";
 import { drawGearTables, gearTableHeight, gearTableWidth } from "./drawing-geartable";
 import type { GearTable } from "./gears/data";
 import type { SpringMark } from "./drawing-doc";
@@ -156,6 +157,8 @@ export type DrawingMeta = {
   /** údaje pružin z tabulky (drawing-springtable.ts – `springDrawTables`), kreslí se při volbě springTable
    *  (pole `springs` níže jsou osy drátu zjednodušených pružin ISO 2162-1 – jiná věc) */
   springData?: SpringDrawTable[];
+  /** údaje ohýbaných trubek dílu (w28trubky/table.ts), kreslí se, dokud je nevypne volba tubeTable */
+  tubes?: TubeDrawTable[];
   /** technické podmínky dílu / sestavy (vlna 26, N19-19a) – řádky tabulky doplní jádro z modelu (w26vyroba/tech-table.ts) */
   tech?: TechRow[];
   /** tabulky ozubení kol dílu (`gearTablesOf`, worker je doplní při volbě `gearTable`) – drawing-geartable.ts */
@@ -353,6 +356,8 @@ export type DrawingOptions = {
   holeTableView?: ViewKey;
   /** tabulka údajů pružiny EN ISO 2162-2 nad razítkem (meta.springData – prvky spring.* dílu, cad/drawing-springtable.ts) */
   springTable?: boolean;
+  /** tabulka ohýbané trubky nad razítkem (výchozí ano) */
+  tubeTable?: boolean;
   /** Chytré kóty: funkční rozměry (hodnoty v mm modelu) – nikdy pomocná kóta „(…)“ (kótovat … funkční 26,5 74,175) */
   dimFunctional?: number[];
   /** Chytré kóty: polohy děr – auto (souřadnicově od 12 poloh / když se nevejdou, pak tabulka), souřadnicově, tabulkou, od hran */
@@ -450,7 +455,7 @@ export type DrawingResult = {
   /** souhrn pozic: nevešlé, křížení odkazových čar, pozice přiřazené pohledu, který na listu není */
   balloonInfo?: { lost: number; crossings: number; missingView: number[]; /** odkaz vede přes jiný díl (N22-08) */ through?: number[] };
   /** tabulky listu (razítko, kusovník – i jeho další sloupce, tabulka děr, pružin, revizí) – obdélníky pro kontrolu překryvů */
-  tables?: { kind: "title" | "bom" | "holes" | "springs" | "tech" | "revisions" | "r23"; x: number; y: number; w: number; h: number }[];
+  tables?: { kind: "title" | "bom" | "holes" | "springs" | "tubes" | "tech" | "revisions" | "r23"; x: number; y: number; w: number; h: number }[];
   /** vnitřní obdélník rámu listu */
   frameRect?: { x: number; y: number; w: number; h: number };
   /** obdélník izometrie na listu (odkazové čáry poznámek ji nesmí křížit – C2) */
@@ -2449,7 +2454,9 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   const holeRows = holePick ? holeTableRows(holePick.rows, meta.threads ?? []) : [];
   // výška pásu nad spodním okrajem: razítko + kusovník + tabulka děr (dlouhá ve dvou sloupcích – výšku dá první)
   // tabulka údajů pružin leží nad tabulkou děr – její výška patří do pásu i do odsazení patičky razítka („Rozměry v mm“, List)
-  const springH = opts.springTable ? springTableHeight(meta.springData) : 0;
+  const tubeTabs = opts.tubeTable === false ? [] : (meta.tubes ?? []);
+  const tubeH = tubeTableHeight(tubeTabs);
+  const springH = (opts.springTable ? springTableHeight(meta.springData) : 0) + tubeH;
   // technické podmínky (vlna 26, N19-19a) nad tabulkou pružin; na samostatném listu = jen řádek s odkazem
   const techRows = meta.tech ?? [];
   const techH = !techRows.length ? 0 : opts.techPlace === "sheet" ? 5 : techTableHeight(techRows, TB.w);
@@ -3189,6 +3196,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     // zjednodušené pružiny: čerchované osy drátu podél viditelného obrysu vinutí (drawing-springs.ts) – v pohledech i v řezu
     // A–A (obal pružiny se v řezu nešrafuje, osy drátu ho odliší od pouzdra)
     if (meta.springs?.length) for (const p of ortho) for (const pts of springWireLines(p.cam, p.polys, meta.springs, (q) => toSheet(p, q))) polys.push({ layer: "center", pts });
+    // osa trubky v ohybech (rovné kusy mají osu válce)
+    for (const t of tubeTabs) for (const p of ortho) if (!p.key.startsWith("cut:") && !p.brk) for (const l of t.axes) polys.push({ layer: "center", pts: l.map((q) => at(p, q)) });
     for (const x of models) {
       const p = placed.get(x.v.key);
       if (p && x.m.view !== "iso") centerLines(p, circlesOf(x.shape), polys, frame);
@@ -3408,7 +3417,19 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   // tabulka údajů pružiny (EN ISO 2162-2) nad tabulkou děr / kusovníkem – místo je v TBH
   if (opts.springTable && meta.springData?.length) {
     drawSpringTables(SW - M - TB.w, yTop - holeTableHeight(holeTableColumns(holeRows)[0]), TB.w, meta.springData, polys, texts);
-    tables.push({ kind: "springs", x: SW - M - TB.w, y: yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH, w: TB.w, h: springH });
+    tables.push({ kind: "springs", x: SW - M - TB.w, y: yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH + tubeH, w: TB.w, h: springH - tubeH });
+  }
+  if (tubeTabs.length) {
+    const top = yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH;
+    drawTubeTables(SW - M - TB.w, top + tubeH, TB.w, tubeTabs, polys, texts);
+    const band: Rect = { x: SW - M - TB.w, y: top, w: TB.w, h: tubeH - 3 };
+    tables.push({ kind: "tubes", ...band });
+    const hit = ownViews().filter((p) => overlaps({ x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s }, band));
+    if (hit.length || top < M + 2) {
+      const t = tr("Tabulka trubky se na list nevejde vedle pohledů – zvolte větší list nebo menší měřítko.");
+      warnings.push(t);
+      issues.push({ level: "warn", code: "drawing.warning", kind: "tube-table-overlap", text: t, data: { views: hit.map((p) => p.key) } });
+    }
   }
   if (techH) {
     const y0 = yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH - techH;

@@ -33,9 +33,9 @@ export default {
   "tube.bent": {
     what: "Vloží trubku nebo plnou tyč s ohyby podle bodů ve 3D.",
     when: "Výfuk, potrubí, zábradlí, madlo nebo trubkový rám.",
-    steps: ["Zadejte vnější a vnitřní průměr (0 = plná tyč) a Poloměr ohybu.", "Do Body dráhy napište body x y z oddělené středníkem.", "Zvolte Operace a potvrďte OK."],
+    steps: ["Vyberte průřez a zadejte rozměry a Poloměr ohybu.", "Body klikejte v modelu (Klikat body ve 3D), nebo je napište do řádků.", "Upravte konce a díry, část Pro dílnu ukáže, zda jde trubka ohnout.", "Potvrďte OK."],
     cmd: "trubka ohýbaná 30 26 r 60 body 0 0 0; 0 0 200; 200 0 200",
-    note: "Body jsou průsečíky os rovných kusů; vlastní poloměr za bodem: r 40.",
+    note: "Body jsou průsečíky os rovných kusů; každý ohyb může mít vlastní poloměr.",
   },
   "body.insert": {
     what: "Vloží jiný díl do otevřeného dílu jako další samostatné těleso.",

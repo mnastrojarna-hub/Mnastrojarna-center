@@ -197,6 +197,13 @@ function gearTableOpt(t: string[], i: number, o: Partial<DrawingOptions>, sum: s
   return 2 + table;
 }
 
+/** `tabulka trubky ano|ne` (TR28-08) */
+function tubeTableOpt(t: string[], i: number, o: Partial<DrawingOptions>, sum: string[]): number {
+  o.tubeTable = bool(t[i + 1], tr("tabulka trubky"));
+  sum.push(o.tubeTable ? tr("tabulka trubky") : tr("bez tabulky trubky"));
+  return 2;
+}
+
 /** Volby příkazu „výkres“ – nová volba (např. natočení pohledu, poloviční řez) = nový řádek. */
 export const VOLBY: OptRow[] = [
   {
@@ -336,6 +343,8 @@ export const VOLBY: OptRow[] = [
         sum.push(o.springTable ? tr("tabulka pružiny") : tr("bez tabulky pružiny"));
         return 3;
       }
+      // tabulka ohýbané trubky (w28trubky/table.ts): „tabulka trubky ne“
+      if (["trubky", "trubka", "trubek", "tube", "tubes", "rohr", "rohre"].includes(fold(t[i + 1] ?? ""))) return tubeTableOpt(t, i + 1, o, sum) + 1;
       // tabulka ozubení (kola a ozubení, drawing-geartable.ts): „tabulka ozubení ano“
       if (GEAR_WORDS.includes(fold(t[i + 1] ?? ""))) return gearTableOpt(t, i + 1, o, sum) + 1;
       const two = ["der", "holes"].includes(fold(t[i + 1] ?? ""));
@@ -354,6 +363,11 @@ export const VOLBY: OptRow[] = [
       sum.push(o.techTable ? tr("tabulka technických podmínek") : tr("bez tabulky technických podmínek"));
       return 2;
     },
+  },
+  {
+    words: ["tubetable", "rohrtabelle"],
+    help: () => tr("tabulka trubky ano|ne"),
+    read: (t, i, o, sum) => tubeTableOpt(t, i, o, sum),
   },
   {
     words: ["springtable", "federtabelle"],

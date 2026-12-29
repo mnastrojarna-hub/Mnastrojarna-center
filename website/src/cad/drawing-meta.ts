@@ -6,6 +6,7 @@ import { asmWeldMarks } from "./asm-weld";
 import type { DrawingMeta, DrawingOptions } from "./drawing";
 import { formNotesOfDoc, springMarksOf } from "./drawing-doc";
 import { springDrawTables } from "./drawing-springtable";
+import { tubeArcs, tubeDrawTables } from "./w28trubky/table";
 import { drawingGearTables } from "./gears/data";
 import { pmiMarksOf } from "./pmi-marks";
 import { isSpringExt } from "./springs/registry";
@@ -29,6 +30,11 @@ export function drawingMeta(doc: CadDoc, dd: CadDoc, meta0: DrawingMeta, opts?: 
   // tabulka údajů pružin (EN ISO 2162-2) z prvků spring.* – drawing-springtable.ts; z dokumentu, ne z kopie pro výkres
   // (tam je tlačná pružina z tabulky nahrazená obalem vinutí ISO 2162-1)
   if (opts?.springTable && !meta.springData) meta = { ...meta, springData: springDrawTables(doc) };
+  // tabulka ohýbané trubky (TR28-08) – výchozí zapnuto, určuje celý tvar trubky
+  if (!meta.tubes && opts?.tubeTable !== false && dd.kind !== "assembly") {
+    const tubes = tubeDrawTables(doc);
+    if (tubes.length) meta = { ...meta, tubes, weldArcs: meta.weldArcs ?? tubeArcs(doc) }; // oblouky trubky určuje tabulka, ne značky středů
+  }
   // díl s pružinou (REG4-2-2): očka / háky určuje tabulka pružiny – R16 je nekontroluje (drawing-centers); z dokumentu, ne z meta
   if (dd.kind !== "assembly" && doc.features.some((f) => !f.suppressed && f.type === "ext" && isSpringExt(f.ext))) meta = { ...meta, springPart: true };
   // tabulka ozubení kol dílu (čistá data z tabulek kol, bez jádra) – drawing-geartable.ts; R22: výchozí zapnuto

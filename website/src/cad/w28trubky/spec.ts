@@ -23,6 +23,8 @@ export const END_NUMS = ["Ang", "Rot", "D", "Ax", "Off", "Gap", "Len", "Tr", "T"
 export type EndSpec = { kind: EndKind; ang: number; rot: number; d: number; ax: number; off: number; gap: number; len: number; tr: number; t: number };
 export type Hole = { d: number; at: number; phi: number; through: boolean };
 /** údaje pro ohýbačku; 0 = nezadáno (platí odhad nebo se nehlídá) */
+/** text tabulky; příkaz „upravit“ ukládá text se středníky jako seznam řádků */
+export const textOf = (v: unknown): string => (Array.isArray(v) ? v.join("; ") : String(v ?? ""));
 export type Machine = { clamp: number; minRD: number; tMin: number; stock: number; allowA: number; allowB: number; stretch: number; sbTest: [number, number][]; ovTest: number; ovMax: number; floor: number; bed: number };
 export type TubeSpec = { sec: Section; pts: PathPoint[]; path: TubePath; radius: number; ends: { a: EndSpec; b: EndSpec }; holes: Hole[]; mach: Machine; roll: number };
 
@@ -117,12 +119,12 @@ export function tubeSpec(d: Record<string, unknown>, sketch?: (id: string) => Sk
     sec = roundedOutline(kind, w, h, rc, t);
   }
   const radius = num(d.radius);
-  const pts = d.pathId ? pathOfSketch(take(d.pathId, tr("Dráha ze skici"))) : parsePath(String(d.path ?? ""));
+  const pts = d.pathId ? pathOfSketch(take(d.pathId, tr("Dráha ze skici"))) : parsePath(textOf(d.path));
   const roll = num(d.roll);
   // nejmenší poloměr hlídá dráha podle rozměru průřezu v rovině ohybu – nejmenší z obou rozměrů, zbytek posoudí kontrola
   const path = tubePath(pts, radius, Math.min(sec.w, sec.h));
   const size = sec.kind === "round" ? sec.w : Math.max(sec.w, sec.h);
-  const holes = parseHoles(d.holes);
+  const holes = parseHoles(textOf(d.holes));
   if (holes.length && sec.kind !== "round") bad(tr("Díry v zadání trubky umí jen kulatá trubka – do jiného průřezu je udělejte prvkem Díra."));
   for (const h of holes) {
     if (h.d >= sec.w) bad(tr("Díra Ø{0} je větší než trubka Ø{1}.", fmt(h.d), fmt(sec.w)));
@@ -131,14 +133,14 @@ export function tubeSpec(d: Record<string, unknown>, sketch?: (id: string) => Sk
   return {
     sec, pts, path, radius, roll, holes,
     ends: { a: endOf(d, "a", size, sec.kind === "round", sec.t), b: endOf(d, "b", size, sec.kind === "round", sec.t) },
-    mach: { clamp: num(d.clamp), minRD: num(d.minRD, 3) || 3, tMin: num(d.tMin), stock: num(d.stock, 6000), allowA: num(d.allowA), allowB: num(d.allowB), stretch: num(d.stretch), sbTest: parseTests(d.sbTest), ovTest: num(d.ovTest), ovMax: num(d.ovMax, 8) || 8, floor: num(d.floor), bed: num(d.bed) },
+    mach: { clamp: num(d.clamp), minRD: num(d.minRD, 3) || 3, tMin: num(d.tMin), stock: num(d.stock, 6000), allowA: num(d.allowA), allowB: num(d.allowB), stretch: num(d.stretch), sbTest: parseTests(textOf(d.sbTest)), ovTest: num(d.ovTest), ovMax: num(d.ovMax, 8) || 8, floor: num(d.floor), bed: num(d.bed) },
   };
 }
 export const sketchIn = (doc: CadDoc) => (id: string) => doc.features.find((f): f is SketchF => f.type === "sketch" && (f.id === id || f.name === id));
 /** průřez slovy: „Ø30 × 2“, „40 × 20 × 2“, „tyč Ø20“ */
 export function sectionText(s: Section): string {
   const wall = s.t > 0 ? ` × ${fmt(s.t)}` : "";
-  const size = s.kind === "round" ? `Ø${fmt(s.w)}${wall}` : `${fmt(s.w)} × ${fmt(s.h)}${wall}`;
+  const size = s.kind === "round" ? `Ø${fmt(s.w)}${wall}` : `${fmt(s.w)} × ${fmt(s.h)}${wall}${s.kind !== "oval" && s.rc > 1e-9 ? ` R${fmt(s.rc)}` : ""}`;
   if (s.kind === "sketch") return tr("vlastní průřez {0}", size);
   return s.kind === "oval" ? tr("ovál {0}", size) : s.t > 0 ? size : tr("tyč {0}", size);
 }

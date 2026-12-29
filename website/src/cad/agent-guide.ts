@@ -226,7 +226,7 @@ předat pdf step
 | \`válec D H [v x y z] [osa X|Y|Z|-Z|x y z|hrana E3|plocha F2|"Osa 1"] [odebrat|průnik|nové]\` | válec průměr × výška; poloha = střed podstavy, roste ve směru osy |
 | \`koule D [v x y z]\` · \`kužel D1 D2 H [v …] [osa …]\` · \`trubka D d H [v …] [osa …]\` – vše i \`[odebrat|průnik|nové]\` | další primitiva (průměry; u kužele D2 = 0 → špička) |
 | \`nhranol N S H [klíč|rohy|strana] [natočení A]\` · \`hranol 6 hran 18 7,5\` · \`jehlan N S H [nahoře T]\` · \`klín X Y Z [nahoře T]\` · \`prstenec D d\` – i \`[v …] [osa …] [odebrat|průnik|nové]\` | tvary s N hranami (3–100; S = přes plochy, \`rohy\` = přes rohy, \`strana\` = délka strany), klín se šikmou plochou k +X, prstenec (vnější Ø, Ø průřezu). \`hranol X Y Z\` bez slova \`hran\` je kvádr |
-| \`trubka ohýbaná D d r R body x y z; x y z; x y z [r vlastní] [odebrat|průnik|nové]\` | ohýbaná trubka nebo tyč (d 0) podle bodů ve 3D – výfuk, potrubí, zábradlí, rám; body = průsečíky os rovných kusů, R = poloměr ohybu na ose; vypíše rozvinutou délku (EN \`bent-tube … points\`, DE \`biegerohr … punkte\`) |
+| \`trubka ohýbaná D d r R body x y z; x y z; x y z [r vlastní] [konec sedlo 60 pod 90] [odebrat|průnik|nové]\` | ohýbaná trubka nebo tyč (d 0) podle bodů ve 3D, z tabulky ohybů nebo ze skici – výfuk, potrubí, zábradlí, rám; body = průsečíky os rovných kusů, R = poloměr ohybu na ose; průřezy, konce, kontrola a rozvin: kapitola Ohýbaná trubka (EN \`bent-tube … points\`, DE \`biegerohr … punkte\`) |
 | \`pružina D stoupání P závity N|délka L drát d [v …] [osa …]\` | šroubovitá pružina (D = střední průměr) |
 | \`… na V3 | na střed hrany E2 | na střed kružnice E5 | na střed plochy F3 | na bod "Bod 1" | na mezi V1 V5\` · \`… osa hrana E3 | osa plocha F2 | osa body V1 V5 [obráceně]\` | poloha a osa **odkazem** u všech primitiv i u \`závit\` – viz „Primitiva – poloha a osa odkazem“ |
 | \`skica XY|XZ|YZ [odsazení N]: entita; entita…\` | skica na základní rovině; entity i na dalších řádcích |
@@ -309,7 +309,7 @@ předat pdf step
 | \`upravit\` · \`potlačit\` / \`zapnout\` · \`smazat <prvek>\` · \`přejmenovat\` · \`přesunout\` · \`duplikovat\` · \`zpět\` / \`znovu\` · \`proměnná\` · \`konfigurace\` · \`skica "Skica 1"\` · \`entita\` · \`kóta k1\` · \`odsadit\` · \`promítnout hrany\` | úpravy hotového modelu a skici na místě – viz „Úpravy existujícího modelu“ |
 | \`zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit\` · \`řez X|Y|Z [poloha] [obráceně]\` · \`řez vyp\` | styl 3D okna a řez modelem (viz „Soubory, obraz, výstupy a analýzy“) |
 | \`barva plochy F3 [F5 …]|<pravidlo> #rrggbb|výchozí\` · \`akce <id|popisek>\` | barva ploch; akce rozšíření bez prvku (rozvin DXF / SVG, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica DXF) |
-| \`ukázka [nástroj|převodovka|svařenec|kryt|drážkovaná|přechod|čep|1–7]\` · \`program dokumentace|příručka|asistenti|paleta [hledat …]|úvodní obrazovka\` (EN \`example …\`, \`program docs|manual|assistants|palette|start\`; DE \`beispiel …\`, \`programm dokumentation|handbuch|palette|start\`) | karta Data textem (vlna 24, kolo 4): ukázkový model = nová záložka se stejným obsahem jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ \`doc.reused\`). \`nástroj\` = postupový nástroj se 16 kroky, vazbami a pohybem zdvihu, \`převodovka\` = dvoustupňová se skříní, \`svařenec\`, \`kryt\` (plech s rozvinem) a \`drážkovaná\` (hřídel s výkresem) se stáhnou až při otevření (CLI: soubor z webu); jednoduché starší díly \`příruba | hřídel | úhelník | madlo\` fungují dál, jen nejsou v nabídce; \`program dokumentace\` / \`příručka\` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; \`paleta\` otevře paletu příkazů (Ctrl+K) s hledaným textem, \`úvodní obrazovka\` úvodní obrazovku. V CLI adresy ano, okna ℹ \`ui.no-view\` |
+| \`ukázka [nástroj|převodovka|svařenec|kryt|drážkovaná|přechod|čep|trubka|1–8]\` · \`program dokumentace|příručka|asistenti|paleta [hledat …]|úvodní obrazovka\` (EN \`example …\`, \`program docs|manual|assistants|palette|start\`; DE \`beispiel …\`, \`programm dokumentation|handbuch|palette|start\`) | karta Data textem (vlna 24, kolo 4): ukázkový model = nová záložka se stejným obsahem jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ \`doc.reused\`). \`nástroj\` = postupový nástroj se 16 kroky, vazbami a pohybem zdvihu, \`převodovka\` = dvoustupňová se skříní, \`svařenec\`, \`kryt\` (plech s rozvinem) a \`drážkovaná\` (hřídel s výkresem) se stáhnou až při otevření (CLI: soubor z webu); jednoduché starší díly \`příruba | hřídel | úhelník | madlo\` fungují dál, jen nejsou v nabídce; \`program dokumentace\` / \`příručka\` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; \`paleta\` otevře paletu příkazů (Ctrl+K) s hledaným textem, \`úvodní obrazovka\` úvodní obrazovku. V CLI adresy ano, okna ℹ \`ui.no-view\` |
 | \`analýza úkosů|tloušťky|křivosti|zebra|vyp\` · \`dělicí rovina\` · \`vyhazovače …\` · \`chlazení …\` · \`smrštění 0,5\` | formařské nástroje a analýzy jako text |
 
 Booleovský režim: první tvarový prvek vytvoří těleso, další se **přidávají**; \`odebrat\` odečte, \`průnik\` ponechá
@@ -655,8 +655,33 @@ trubka ohýbaná 55 47 r 80 body 0 0 0; 0 0 300; 200 0 300; 200 250 400 r 60
 - Body jsou **průsečíky os** rovných kusů, ne začátky oblouků; první a poslední bod je konec trubky. Mezi body středník.
 - \`r 80\` = poloměr ohybu na ose pro celou trubku, \`r 60\` za bodem jen pro tento ohyb. Rovné kusy jsou přesné válce, ohyby přesné
   části prstence, objem = průřez × rozvinutá délka. Rozvinutou délku a počet ohybů vypíše protokol i formulář.
-- Ohyb, který se mezi body nevejde, je chyba s čísly bodů a potřebnou délkou. Poloměr musí být větší než polovina Ø; jestli ho ohýbačka
-  zvládne, program zatím nehlídá.
+- Ohyb, který se mezi body nevejde, je chyba s čísly bodů a potřebnou délkou. Poloměr musí být větší než polovina Ø.
+- Průřez místo \`D d\`: \`čtverec 30 2\` · \`obdélník 40 20 2 [roh 3]\` · \`ovál 40 20 2\` · \`profil "Skica 1"\` (obrys kolem počátku skici).
+- Dráha místo \`body …\`: tabulka ohybů \`lra 140 0 90; 80 90 45 r40; 120\` (posuv, natočení, úhel, [vlastní poloměr]; na konci rovný kus)
+  nebo \`dráha "Skica 2"\` (úsečky, mezi nimi tečné oblouky). Tabulka se převede na body, uloží se jen body.
+- Konce: \`začátek …\` / \`konec …\` + \`šikmo 45\` · \`sedlo 60 pod 90 [posun 5] [mezera 1]\` (Ø hlavní trubky, úhel os) · \`rozšířit 36 25 15\`
+  (nový Ø, délka, náběh; menší Ø = zúžení) · \`lem 50\` · \`drážka 10 2\` (od konce, výška) · \`zploštit 30 30 4\` (délka, náběh, tloušťka) ·
+  \`víčko 3\`; ke každému \`natočení 90\` (0 = vnější strana prvního ohybu). Díry: \`díry 10 120 90 skrz; 8 300 0\` (Ø, po ose, úhel).
+- Závit na konci: samostatný příkaz \`závit\` na kružnici konce.
+
+Pro dílnu (poslední trubka, nebo název v uvozovkách na konci):
+
+\`\`\`
+trubka stav                      # tabulka ohybů, body, rozvinutá délka, polotovar, polohy děr po ohnutí
+trubka kontrola                  # jde to ohnout? ke každému ✗ / ⚠ rada a zdroj hodnoty
+trubka csv                       # tabulka ohybů pro ohýbačku
+trubka rozvin pdf                # papírová šablona konců 1:1 (sedlo, šikmý řez)
+trubka rozvin dxf celá           # celý plášť pro laser
+upravit "Ohýbaná trubka" allowA=60 clamp=50 stock=6000 sbTest="90 87; 45 43"
+\`\`\`
+
+- \`allowA\`/\`allowB\` = přídavky na upnutí, \`clamp\` = délka čelisti, \`stock\` = délka tyče, \`floor\`/\`bed\` = výška osy ohýbačky nad podlahou a poloviční
+  šířka stroje za hlavou (bez nich se kolize se strojem nehlídá), \`sbTest\` = zkouška odpružení (nastavený a naměřený
+  úhel), \`minRD\` = nejmenší poloměr ku průměru podle ohýbárny.
+- **Ztenčení stěny a odpružení jsou odhady** a výpis je tak označuje; rozhoduje zkušební kus. Bez zkoušky a bez meze kluzu program
+  úhel k nastavení nevymýšlí. Nehlášená chyba neznamená záruku ohýbárny: poloměr a trn potvrďte s ní.
+- \`výkres nový\` nakreslí tabulku trubky (průřez, délka, konce, díry, ohyby, body osy). Trubku celou určuje tabulka, kóty mají ostatní
+  prvky dílu; bez tabulky \`výkres tabulka trubky ne\` se trubka kótuje jako jiné těleso.
 
 ### Primitiva – poloha a osa odkazem, pružina
 
