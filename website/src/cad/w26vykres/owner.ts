@@ -128,12 +128,16 @@ function gridOf(meshes: readonly Mesh[], cam: Cam, box: { x0: number; y0: number
     const lim = cut && !cut.keep(si) ? cut.depth + eps * 0.01 : Infinity;
     const n = m.v.length / 3;
     const P = new Float64Array(n * 3);
+    let far = Infinity;
     for (let i = 0; i < n; i++) {
       const [x, y, z] = [m.v[3 * i], m.v[3 * i + 1], m.v[3 * i + 2]];
       P[3 * i] = (dot(cam.x, x, y, z) - box.x0) / step;
       P[3 * i + 1] = (-dot(up, x, y, z) - box.y0) / step;
       P[3 * i + 2] = dot(cam.d, x, y, z);
+      far = Math.min(far, P[3 * i + 2]);
     }
+    // součást, která se neřeže, ale celá leží před rovinou řezu, se nekreslí – nesmí ani dostat pozici (kulička ložiska)
+    if (cut && far >= cut.depth) return;
     for (let k = 0; k < m.t.length; k += 3) {
       const [a, b, c] = [3 * m.t[k], 3 * m.t[k + 1], 3 * m.t[k + 2]];
       const [ax, ay, bx, by, cx, cy] = [P[a], P[a + 1], P[b], P[b + 1], P[c], P[c + 1]];

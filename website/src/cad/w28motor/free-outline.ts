@@ -26,36 +26,43 @@ export const surfaceNormal = (ad: OC, h: OC[], u: number, v: number): Vec3 => {
 };
 const tools = (oc: OC): OC[] => [new oc.gp_Pnt(), new oc.gp_Vec(), new oc.gp_Vec()];
 
+/** síť plochy v jejích parametrech; null = plocha síť nemá */
+function faceNet(f: r.Face): { uv: Float64Array; t: Uint32Array } | null {
+  const oc = r.getOC() as OC;
+  const loc = new oc.TopLoc_Location();
+  const m = oc.BRep_Tool.Triangulation(f.wrapped, loc, 0);
+  loc.delete();
+  if (!m || m.IsNull?.() || !m.HasUVNodes()) return null;
+  const uv = new Float64Array(2 * (m.NbNodes() as number));
+  for (let i = 0; i < uv.length / 2; i++) {
+    const q = m.UVNode(i + 1);
+    uv.set([q.X(), q.Y()], 2 * i);
+    q.delete();
+  }
+  const t = new Uint32Array(3 * (m.NbTriangles() as number));
+  for (let i = 0; i < t.length / 3; i++) {
+    const q = m.Triangle(i + 1);
+    for (let k = 0; k < 3; k++) t[3 * i + k] = q.Value(k + 1) - 1;
+    q.delete();
+  }
+  return { uv, t };
+}
+
+/** normály plochy (v její poloze) v uzlech sítě */
+function onFace(f: r.Face, { uv, t }: { uv: Float64Array; t: Uint32Array }, h: OC[]): FreeFace {
+  const ad = new (r.getOC() as OC).BRepAdaptor_Surface(f.wrapped, false);
+  const n = new Float64Array((3 * uv.length) / 2);
+  for (let i = 0; i < uv.length / 2; i++) n.set(surfaceNormal(ad, h, uv[2 * i], uv[2 * i + 1]), 3 * i);
+  return { ad, uv, n, t };
+}
+
 /** volné plochy z tělesa, které už má síť */
 export function freeFaces(meshed: r.Shape3D): FreeFace[] {
-  const oc = r.getOC() as OC;
-  const h = tools(oc);
-  const out: FreeFace[] = [];
-  for (const f of meshed.faces) {
-    if (!isFree(f)) continue;
-    const loc = new oc.TopLoc_Location();
-    const m = oc.BRep_Tool.Triangulation(f.wrapped, loc, 0);
-    loc.delete();
-    if (!m || m.IsNull?.() || !m.HasUVNodes()) continue;
-    const ad = new oc.BRepAdaptor_Surface(f.wrapped, false);
-    const N = m.NbNodes() as number;
-    const uv = new Float64Array(2 * N);
-    const n = new Float64Array(3 * N);
-    for (let i = 0; i < N; i++) {
-      const q = m.UVNode(i + 1);
-      uv.set([q.X(), q.Y()], 2 * i);
-      q.delete();
-      n.set(surfaceNormal(ad, h, uv[2 * i], uv[2 * i + 1]), 3 * i);
-    }
-    const M = m.NbTriangles() as number;
-    const t = new Uint32Array(3 * M);
-    for (let i = 0; i < M; i++) {
-      const q = m.Triangle(i + 1);
-      for (let k = 0; k < 3; k++) t[3 * i + k] = q.Value(k + 1) - 1;
-      q.delete();
-    }
-    out.push({ ad, uv, n, t });
-  }
+  const h = tools(r.getOC() as OC);
+  const out = meshed.faces.filter(isFree).flatMap((f) => {
+    const net = faceNet(f);
+    return net ? [onFace(f, net, h)] : [];
+  });
   h.forEach((x) => x.delete());
   return out;
 }
@@ -130,17 +137,46 @@ export function freeOutlines(faces: readonly FreeFace[], d: Vec3): OutlinePt[][]
   return out;
 }
 
+type Topo = OC;
 const coarse = new WeakMap<object, FreeFace[]>();
-/** hrubší síť jen pro otázku „chybí jádru kus obrysu?“ */
+/**
+ * Hrubší síť jen pro otázku „chybí jádru kus obrysu?“. Kopírují se jen volné plochy a plocha opakovaného dílu jednou – kopie celé
+ * sestavy (uložit a znovu načíst) kvůli několika pružinám stála přes 500 MB paměti jádra.
+ */
 function coarseFaces(shape: r.Shape3D, size: number): FreeFace[] {
   const old = coarse.get(shape);
   if (old) return old;
-  let out: FreeFace[] = [];
-  if (shape.faces.some(isFree)) {
-    const copy = r.deserializeShape(shape.serialize()) as r.Shape3D;
+  const free = shape.faces.filter(isFree);
+  const out: FreeFace[] = [];
+  if (free.length) {
+    const oc = r.getOC() as OC;
+    const id = new oc.TopLoc_Location();
+    const kinds = new Map<number, number[]>();
+    const local: r.Face[] = [];
+    const kindOf = free.map((f) => {
+      const own = r.cast((f.wrapped as Topo).Located(id, false)) as unknown as r.Face; // plocha dílu bez polohy výskytu
+      const same = kinds.get(own.hashCode) ?? kinds.set(own.hashCode, []).get(own.hashCode)!;
+      const hit = same.find((k) => (local[k].wrapped as Topo).IsPartner(own.wrapped));
+      if (hit !== undefined) {
+        own.delete();
+        return hit;
+      }
+      same.push(local.length);
+      return local.push(own) - 1;
+    });
+    id.delete();
+    const set = r.makeCompound(local as never) as unknown as r.Shape3D;
+    const copy = r.deserializeShape(set.serialize()) as r.Shape3D;
     copy.mesh({ tolerance: Math.max(0.02, size / 4000), angularTolerance: 0.25 });
-    out = freeFaces(copy);
-    copy.delete();
+    const nets = copy.faces.map(faceNet);
+    if (nets.length !== local.length) throw new Error(`free faces: ${nets.length} ≠ ${local.length}`);
+    const h = tools(oc);
+    free.forEach((f, i) => {
+      const net = nets[kindOf[i]];
+      if (net) out.push(onFace(f, net, h));
+    });
+    h.forEach((x) => x.delete());
+    for (const x of [copy, set, ...local]) x.delete();
   }
   coarse.set(shape, out);
   return out;

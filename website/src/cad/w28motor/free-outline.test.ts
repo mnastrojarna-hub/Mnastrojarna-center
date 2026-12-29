@@ -45,6 +45,13 @@ describe("obrys volných ploch", () => {
       }
     }
     expect(missed).toBe(true); // jádro samo by kus obrysu vynechalo
+    // opakovaný díl v sestavě: plocha se kopíruje jednou, celá sestava vůbec ne
+    const cam = Object.values(CAMS).find((c) => kernelMissesOutline(body, c))!;
+    const three = r.makeCompound([0, 1, 2].map((k) => body.clone().translate([600 * k, 0, 0])) as never) as unknown as r.Shape3D;
+    let whole = 0;
+    three.serialize = () => (whole++, "");
+    expect(kernelMissesOutline(three, cam)).toBe(true);
+    expect(whole).toBe(0);
   });
 
   it("díl bez volných ploch a vytažený hladký profil jdou dál přes jádro", { timeout: 60_000 }, async () => {

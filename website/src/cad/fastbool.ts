@@ -92,17 +92,23 @@ export function premesh(shape: Shape) {
     try {
       builder.MakeCompound(comp);
       for (; ex.More(); ex.Next()) {
-        const face = oc.TopoDS.Face(ex.Current());
-        const ad = new oc.BRepAdaptor_Surface(face, false);
-        const type = ad.GetType();
-        ad.delete();
-        if (plain.includes(type)) continue;
-        if (type !== T.GeomAbs_Torus && type !== T.GeomAbs_Sphere) {
-          free = true;
-          break;
+        const cur = ex.Current();
+        const face = oc.TopoDS.Face(cur);
+        cur.delete();
+        try {
+          const ad = new oc.BRepAdaptor_Surface(face, false);
+          const type = ad.GetType();
+          ad.delete();
+          if (plain.includes(type)) continue;
+          if (type !== T.GeomAbs_Torus && type !== T.GeomAbs_Sphere) {
+            free = true;
+            break;
+          }
+          builder.Add(comp, face);
+          n++;
+        } finally {
+          face.delete();
         }
-        builder.Add(comp, face);
-        n++;
       }
       if (free) meshShape(shape);
       else if (n) new oc.BRepMesh_IncrementalMesh(comp, meshTolerance(sizeOf(shape)), false, MESH_ANGULAR, false).delete();
@@ -220,10 +226,17 @@ function wirelessFaces(s: Shape): number {
  * 16 body)? Takovou hranu dělá spojování hran do jedné B-spline v sjednocení ploch – přesná kontrola pak plochy odmítne.
  */
 function bsplineEdgesOff(s: Shape): boolean {
+  type Handle = { delete(): void };
+  /** převedený odkaz; ten původní z průchodu se hned uvolní (držel by v jádře celý tvar) */
+  const as = (h: Handle, to: (s: unknown) => Handle) => {
+    const out = to(h);
+    h.delete();
+    return out;
+  };
   const oc = r.getOC() as unknown as {
-    TopExp_Explorer: new (s: unknown, a: unknown, b: unknown) => { More(): boolean; Current(): unknown; Next(): void; delete(): void };
+    TopExp_Explorer: new (s: unknown, a: unknown, b: unknown) => { More(): boolean; Current(): Handle; Next(): void; delete(): void };
     TopAbs_ShapeEnum: Record<"TopAbs_FACE" | "TopAbs_EDGE" | "TopAbs_SHAPE", unknown>;
-    TopoDS: { Edge(s: unknown): unknown; Face(s: unknown): unknown };
+    TopoDS: { Edge(s: unknown): Handle; Face(s: unknown): Handle };
     BRep_Tool: { Tolerance(e: unknown): number; Degenerated(e: unknown): boolean };
     GeomAbs_CurveType: { GeomAbs_BSplineCurve: unknown };
     BRepAdaptor_Curve: new (e: unknown, f?: unknown) => { GetType(): unknown; FirstParameter(): number; LastParameter(): number; Value(t: number): { Distance(p: unknown): number; delete(): void }; delete(): void };
@@ -231,12 +244,15 @@ function bsplineEdgesOff(s: Shape): boolean {
   const fx = new oc.TopExp_Explorer(s.wrapped, oc.TopAbs_ShapeEnum.TopAbs_FACE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
   try {
     for (; fx.More(); fx.Next()) {
-      const face = oc.TopoDS.Face(fx.Current());
+      const face = as(fx.Current(), oc.TopoDS.Face);
       const ex = new oc.TopExp_Explorer(face, oc.TopAbs_ShapeEnum.TopAbs_EDGE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
       try {
         for (; ex.More(); ex.Next()) {
-          const e = oc.TopoDS.Edge(ex.Current());
-          if (oc.BRep_Tool.Degenerated(e)) continue;
+          const e = as(ex.Current(), oc.TopoDS.Edge);
+          if (oc.BRep_Tool.Degenerated(e)) {
+            e.delete();
+            continue;
+          }
           const c3 = new oc.BRepAdaptor_Curve(e);
           let cs: InstanceType<typeof oc.BRepAdaptor_Curve> | null = null;
           try {
@@ -261,10 +277,12 @@ function bsplineEdgesOff(s: Shape): boolean {
           } finally {
             c3.delete();
             cs?.delete();
+            e.delete();
           }
         }
       } finally {
         ex.delete();
+        face.delete();
       }
     }
   } finally {

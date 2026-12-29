@@ -6,6 +6,7 @@
  */
 import { assemblyGLB } from "./w28motor/glb-asm";
 import { preciseVolume } from "./w28motor/volume";
+import { ownHandles } from "./w28rychlost/owned-handles";
 import { markFreeArcs } from "./drawing-free-arcs";
 import { markCurveArcs } from "./w25replay/curve-arcs";
 import { loadLang, setLang, tr } from "./i18n";
@@ -108,6 +109,7 @@ function init() {
     const loaded = whole ? load().catch(() => (whole(), load())) : load();
     ready = loaded.then((oc) => {
       preciseVolume(oc);
+      ownHandles(oc);
       r.setOC(oc as never);
     });
     ready.catch(() => (ready = null));

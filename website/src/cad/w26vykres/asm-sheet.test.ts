@@ -31,6 +31,12 @@ describe("mapa viditelnosti (owner.ts)", () => {
     expect(s.at(q)).toBe(1);
     expect(s.area(1)).toBeGreaterThan(170);
   });
+  it("neřezaná součást celá před rovinou řezu není vidět, protnutá ano", () => {
+    const front = box(1, [40, 5, 5], [60, 25, 15]); // celá před rovinou y = 30
+    const cut = { depth: -30, keep: (i: number) => i === 1, sig: "" };
+    expect(rasterize([plate, front], FRONT, view, cut).spots(1)).toEqual([]);
+    expect(rasterize([plate, inner], FRONT, view, cut).spots(1).length).toBeGreaterThan(0);
+  });
 });
 
 describe("odkazy pozic mimo cizí díly (layoutBalloons)", () => {
