@@ -34,7 +34,7 @@ import { primHoles } from "./drawing-prim";
 import { placementOf } from "./placements";
 import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
 import { cadLocale, tr } from "./i18n";
-import { setbackFaces, setbackFeatures, setbackPatches, setbackText } from "./dim-freeform";
+import { freeAxes, setbackFaces, setbackFeatures, setbackPatches, setbackText, splitFreeform } from "./dim-freeform";
 import { startAngleDeg } from "./w25a21/pcd-angle";
 import { uid, type CadDoc, type DrawingAnnotation, type Feature, type SketchEntity, type SketchPlane, type Vec2, type Vec3 } from "./types";
 import { smartLangTag } from "./w25drwm16/sheet-locale";
@@ -1422,12 +1422,19 @@ function choosePositionMode(c: Ctx, groups: HoleGroup[]) {
  * (celkový rozměr – samostatná kóta celkové délky se pak nekreslí). Nevejdou-li se, automatika přejde na tabulku děr.
  */
 function flushOrd(c: Ctx) {
+  const freeAx = freeAxes(c.g, splitFreeform(c.g, c.doc)?.general ?? []);
   for (const [key, { v, pts }] of c.ord) {
     const { x0, x1, y0, y1 } = partExt(c, v);
     let ok = true;
     for (const axis of [0, 1] as const) {
       const dir: "h" | "v" = axis === 0 ? "h" : "v";
       const origin: Vec2 = [x0, y1]; // levý dolní roh (y pohledu dolů)
+      // MO28-49: kraj je oblá plocha (list lopatky) → počátek ve středu rovinných boků paty, celkový rozměr samostatnou kótou
+      const mid = freeAx.map((x) => ({ p: P(v, [0, 1, 2].map((k) => (k === x.k ? (x.lo + x.hi) / 2 : 0)) as Vec3)[axis], on: Math.abs(P(v, [0, 1, 2].map((k) => (k === x.k ? 1 : 0)) as Vec3)[axis]) > 0.999 })).find((x) => x.on);
+      if (mid) {
+        const o: Vec2 = axis === 0 ? [mid.p, y1] : [x0, mid.p];
+        if (c.lay.placeOrdinates({ key: `ord:${key}:${axis}`, view: key, dir, origin: o, pts, sides: axis === 0 ? ["bottom", "top"] : ["left", "right"] })) continue;
+      }
       const far: Vec2 = axis === 0 ? [x1, y1] : [x0, y0];
       // rohy obrysu: počátek a vzdálená hrana z té strany, kde bude řada
       const corners: Vec2[] = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]];

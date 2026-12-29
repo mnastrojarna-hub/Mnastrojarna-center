@@ -45,7 +45,7 @@ import { centerMarkLines, markedArcs, symmetricAbout } from "./drawing-centers";
 import { fastBounds } from "./fastbox";
 import { curveArcs2d, dropSeams } from "./w27vykres/curve-seams";
 import { edgePaths, splitPaths } from "./w27velky/edge-paths";
-import { meshHide, wantsMeshHide } from "./w28motor/mesh-hide";
+import { kernelMissesOutline, meshHide, wantsMeshHide } from "./w28motor/mesh-hide";
 import { explodeShape, type ExplodedShape } from "./w27vykres/explode-shape";
 import { uniqueLines } from "./w27vykres/explode";
 import { balancedShift } from "./w27vykres/balance";
@@ -1261,10 +1261,10 @@ const viewCache = new WeakMap<object, Map<string, RawView>>();
 export const projectionStats = { hlr: 0, section: 0, /** velká sestava: díly, které poslední řez skutečně řezal */ sectionParts: 0 };
 
 type Projected = r.Drawing | string[];
-/** díl s mnoha průniky oblých ploch: zakrytí podle sítě místo minutového výpočtu jádra (w28motor/mesh-hide.ts) */
+/** díl s mnoha průniky oblých ploch nebo s obrysem, který jádro nenajde: zakrytí podle sítě (w28motor/mesh-hide.ts) */
 function quickHide(shape: r.Shape3D, cam: Cam): ReturnType<typeof meshHide> | null {
   try {
-    return wantsMeshHide(shape) ? meshHide(shape, cam) : null;
+    return wantsMeshHide(shape) || kernelMissesOutline(shape, cam) ? meshHide(shape, cam) : null;
   } catch (bug0) {
     noteBug(bug0, "drawing.quickHide");
     return null; // přesný výpočet jádra je pomalejší, ale výsledek dá

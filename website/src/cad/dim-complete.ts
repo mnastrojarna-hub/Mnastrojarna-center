@@ -28,7 +28,7 @@ import { planeBasis, threadByName, threadLabel, toWorld } from "./defaults";
 import { modelRev } from "./engine/result-key";
 import { BAKED_POS, brepMatch, brepRequirements, coaxPcdMatch, facesText, featureNames, holeInBody, hostFrom, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
 import { hexagons } from "./w27vykres/hexagon";
-import { docNoteTexts, setbackFeatures, setbackLabel, setbackPatches, setbackText, shapeByModelNoted, sheetSetbackValues, sheetTextsOf, splitFreeform } from "./dim-freeform";
+import { freeAxes, docNoteTexts, setbackFeatures, setbackLabel, setbackPatches, setbackText, shapeByModelNoted, sheetSetbackValues, sheetTextsOf, splitFreeform } from "./dim-freeform";
 import { dimAffixes, dimShownText, fmtDimTol, isAuxDim, shopReading } from "./dim-tol";
 import { angFactOf, angLabel, angMatch, angNoViewWhy, angNominal, angSuggest, angViews, type AngFact, type AngReq } from "./dim-angles";
 import { groupAngles, groupFacesText, type LeftFace } from "./w26pohyb/hole-groups";
@@ -1591,6 +1591,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
   let reqs = hist.reqs;
   // plochy volného tvaru (vlna 24, kolo 12): rohové přechody setbacku, obecné bez určení (dim-freeform.ts)
   const split = inp.brep ? splitFreeform(inp.brep, doc) : null;
+  let freeAx: ReturnType<typeof freeAxes> = [];
   if (inp.brep) {
     // E2: odebraný osový kvádr (drážka, kapsa, výřez) – rozměr nástroje oříznutý jen obálkou může být zaniklý úsek
     // (drážka pera na hřídeli: hloubka nad válcem); plochy výsledku určí roviny tělesa (brepRequirements)
@@ -1618,6 +1619,14 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     const b = brepRequirements(inp.brep, reqs, bbox, { ...featureNames(doc), rings: circularRings(doc), ...(split ? { setbackFaces: [...split.setback.values()] } : {}) });
     // R4O1-12: poloha prvku z historie na rotačním dílu s osazeními – návrh kóty od povrchové přímky válce prvku, ne od kraje dílu
     hostFrom(reqs, inp.brep, bbox);
+    // MO28-49: návrh kóty od protějšího rovinného boku (šířka plošiny 320), ne od oblého kraje listu lopatky
+    freeAx = split?.general.length ? freeAxes(inp.brep, split.general) : [];
+    for (const q of b.reqs) {
+      const x = q.kind === "pos" && q.from === undefined ? freeAx.find((y) => y.k === q.axis) : undefined;
+      if (!x) continue;
+      const m = x.lo + x.hi - q.value;
+      q.from = b.reqs.some((r) => r.axis === q.axis && r.kind === "pos" && Math.abs(r.value - m) < 1e-3) && Math.abs(m - q.value) > 1e-3 ? m : Math.abs(q.value - x.lo) > 1e-3 ? x.lo : x.hi;
+    }
     hostFrom(b.reqs, inp.brep, bbox); // i dno drážky pera, které historie nepojmenuje (rozměr od protější površky: 44,5 na Ø50)
     reqs = [...reqs, ...b.reqs];
     reqs = reliefPositions(reqs, inp.brep); // kolo 18 (AG1-03): otevřené odlehčení – poloha od osy dílu
@@ -1645,6 +1654,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     const tolsOf = new Map<DimReq, string[]>();
     brepMatch(reqs, facts, inp.views, bbox, {
       baked,
+      free: freeAx,
       datums: datumsOf(doc.functional, rev),
       take: (q, i, tol) => {
         used.set(i, [...(used.get(i) ?? []), q.id]);
@@ -1891,7 +1901,7 @@ export function dimCheckDetail(r: DimCompleteResult): string[] {
 
 /** Kóta v souřadnicích agenta (pohled, y nahoru) jako `výkres kóta …` – drawing-marks `makeManualDim` z ní udělá poznámku listu. */
 export type DimSuggestion =
-  | { kind: "horizontal" | "vertical"; view: string; p1: Vec2; p2: Vec2; /** C4: průměr válce z boku („Ø“ přes obě površky) */ prefix?: string }
+  | { kind: "horizontal" | "vertical"; view: string; p1: Vec2; p2: Vec2; /** C4: průměr válce z boku („Ø“ přes obě površky) */ prefix?: string; /** MO28-49: body se k hranám nepřichytí */ raw?: true }
   /** úhel (M1-18): ramena v souřadnicích agenta (y nahoru), `r` = poloměr oblouku kóty [mm modelu] (kužel – vrchol mimo díl) */
   | { kind: "angle"; view: string; l1: [Vec2, Vec2]; l2: [Vec2, Vec2]; r?: number }
   | { kind: "diameter" | "radius"; view: string; c: Vec2; r: number }

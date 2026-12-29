@@ -755,7 +755,7 @@ export function viewForAxis(views: readonly CheckView[], k: number, along?: V3):
  * Spáruje položky z tělesa s kótami listu. `take(i, tol)` zapíše kótu, která položku splnila (tolerance funkčních prvků);
  * `datums` = vyznačené základny (souřadnice na ose); `baked` = kóty zapečené v pohledu (polohy nejdou ověřit).
  */
-export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[], bbox: [Vec3, Vec3] | null, o: { baked: boolean; datums: readonly { k: number; c: number }[]; take: (q: DimReq, i: number, tol: string) => void }): void {
+export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[], bbox: [Vec3, Vec3] | null, o: { /** MO28-49: osy s volným krajem (freeAxes) */ free?: readonly { k: number; lo: number; hi: number }[]; baked: boolean; datums: readonly { k: number; c: number }[]; take: (q: DimReq, i: number, tol: string) => void }): void {
   const L = new Links();
   // délkové a souřadnicové kóty: konce na ose; kóta Ø z boku určuje i osu mezi površkami
   // pomocná kóta v závorce (ISO 129-1) je informativní – polohu plochy neurčuje (OPP1-13, vlna 24 kolo 4); řetězec, který bez
@@ -799,7 +799,7 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
   if (bbox) for (const k of [0, 1, 2]) [bbox[0][k], bbox[1][k]].forEach((c) => addC(k, c));
   // osa souměrnosti = i střed kružnice kótované Ø v pohledu podél osy (značka středu díry): šířka drážky pro pero souměrná
   // k ose díry (ISO 129-1 – souměrnost k ose) určuje polohu obou boků
-  const axes = [...f.centers];
+  const axes = [...f.centers, ...(o.free ?? []).map((x) => ({ k: x.k, c: (x.lo + x.hi) / 2 }))];
   for (const x of f.circ) {
     if (x.kind === "rad") continue;
     let c: Vec2 | null = x.r === undefined ? null : x.c;
@@ -843,7 +843,7 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
   const envAx: { k: number; c: number }[] = [];
   for (const id of new Set(reqs.map((q) => q.coax).filter((x): x is string => !!x)))
     for (const c of reqs.find((x) => x.id === id && x.status === "ok")?.brepGeom?.cyls ?? []) for (const k of [0, 1, 2]) if (Math.abs(c.dir[k]) < 1e-3) envAx.push({ k, c: c.p[k] });
-  const base = (k: number, c: number) => (bbox ? L.same(k, c, bbox[0][k]) || L.same(k, c, bbox[1][k]) : false) || o.datums.some((d) => d.k === k && L.same(k, c, d.c)) || envAx.some((d) => d.k === k && L.same(k, c, d.c));
+  const base = (k: number, c: number) => (bbox ? L.same(k, c, bbox[0][k]) || L.same(k, c, bbox[1][k]) : false) || o.datums.some((d) => d.k === k && L.same(k, c, d.c)) || !!o.free?.some((d) => d.k === k && (L.same(k, c, d.lo) && L.same(k, c, d.hi))) || envAx.some((d) => d.k === k && L.same(k, c, d.c));
   // šířka / délka kapsy, výřezu, obrysu skici (položka z historie s `chain`, RES6-VD2-KAPSA): bez kóty přes obě hrany ji určí
   // i řetěz kót, který obě hrany spojí – navzájem, nebo každou se základnou / krajem dílu (souřadnicové kótování, ISO 129-1)
   if (!o.baked)

@@ -345,7 +345,8 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-46 | Výkres sestavy z rotačních dílů: celkový rozměr 1600 bez Ø | kruhová obálka sestavy se kótuje jednou jako Ø; test `w28motor/asm-round` | hotovo |
 | MO28-47 | Odkaz pozice vedený přesně po ose souměrnosti splývá s osou | odkaz ležící na ose se nepoužije, vybere se místo vedle | hotovo |
 | MO28-48 | Podélně říznutá žebra a ramena jsou v řezu šrafovaná | ISO 128-3: žebro říznuté podél se nešrafuje | v plánu |
-| MO28-49 | Výkres podsestavy se 46 šablonovanými lopatkami spotřeboval přes 6 GB paměti | najít, co paměť drží, a kreslit opakovaný díl jednou | rozpracováno |
+| MO28-49 | Výkres sestavy se 46 šablonovanými lopatkami spotřeboval přes 6 GB paměti a jádro v pohledech lopatek vynechávalo kus obrysu (i na výkresu samotné lopatky) | obrys volných ploch počítá MCAD sám, sestava s volnými plochami se kreslí po dílech, kóty paty vedou od rovinných ploch a osy místo od oblého kraje | hotovo (w28motor/free-outline, mesh-hide, dim-freeform freeAxes) |
+| MO28-50 | Vnější průměr kruhového pole, jehož konce nejsou kruhové (špičky lopatek), se kótuje jako dvě délky 3240,42 / 3273,58 | jedna kóta Ø podle největšího poloměru | v plánu |
 | MO28-30 | Kóty mezi pohledy zasahovaly do sousedního pohledu, i když bylo na listu volno | automatický výkres pohledy rozestoupí (formát i měřítko zůstanou) | **hotovo na větvi** |
 | MO28-31 | Věnec děr zakrytý druhou přírubou (72× Ø13) dostal desítky souřadnic jednotlivých děr | roztečná kružnice a jeden popis s počtem a stranou i v pohledu z druhé strany | **hotovo na větvi** |
 | MO28-32 | Text rozšířený závorkou a úhel u velkého dílu zůstaly přes čáru | posouvají se i tyto kóty, úhel zkouší i větší oblouky | **hotovo na větvi** |
