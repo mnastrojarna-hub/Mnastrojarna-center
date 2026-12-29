@@ -26,6 +26,7 @@ import { solidArgs } from "./w28jadro/solid-args";
 import { breatheAt } from "./kernel-breathe";
 import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
+import { shareOf } from "./w28rychlost/clash-pool";
 import { EXACT_MS, packBody, unpackBody } from "./w28rychlost/exact-body";
 import type { ReadyBody } from "./w28rychlost/ready-body";
 
@@ -772,6 +773,15 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
       const k = s && symmetricKey(relExact(a.m, b.m), s, !!sb);
       return k ? { key: `${a.key}|${b.key}|${k}`, all: !!sb } : null;
     };
+    if (opts.share && opts.share.of > 1) {
+      // dělí se VŠECHNY dvojice, ne jen zbývající: rozdělení je pak stejné v každém jádře i v každé další dávce
+      const { i, of } = opts.share;
+      const unit = cands.map((c) => ({ pair: `${items[c.i].key}|${items[c.j].key}`, unit: twinOf(c)?.key ?? c.key }));
+      const share = shareOf(unit, of);
+      const mine = cands.filter((_, k) => share.get(unit[k].unit) === i);
+      cands.splice(0, cands.length, ...mine);
+      queue.splice(0, queue.length, ...mine.filter((c) => !c.hit));
+    }
     const settle = (c: Cand, hit: PairHit) => {
       c.hit = hit;
       remember(c.key, hit);

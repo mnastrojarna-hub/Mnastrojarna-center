@@ -19585,6 +19585,7 @@ export const DE: Record<string, string> = {
  "zbylé úseky {0}": "verbleibende Abschnitte {0}",
  "Zbylých {0} čeká: paměť na zobrazení je plná, postup je nad stromem.": "Die übrigen {0} warten: Der Anzeigespeicher ist voll, Hinweise stehen über dem Baum.",
  "zbývá ~{0} s": "noch ~{0} s",
+ "Zbývá dvojic {0} · počítá víc jader procesoru": "{0} Paare übrig · mehrere Prozessorkerne rechnen",
  "Zbývá překryvů: {0}. Zvolte větší formát nebo menší měřítko.": "Verbleibende Überlappungen: {0}. Größeres Format oder kleineren Maßstab wählen.",
  "Zbývá udělat ručně ({0}) – program to sám neudělá:": "Bleibt manuell zu tun ({0}) – das Programm macht es nicht selbst:",
  "Zbývá: nic – vydané listy, exporty a uložené analýzy odpovídají modelu {0}": "Bleibt: nichts – freigegebene Blätter, Exporte und gespeicherte Analysen entsprechen Modell {0}",

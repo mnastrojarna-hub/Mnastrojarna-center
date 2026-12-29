@@ -5,6 +5,7 @@
  */
 import { cadLocale, tr } from "@/cad/i18n";
 import { embedded } from "@/cad/assembly";
+import { flattenLeaves } from "@/cad/asm-flatten";
 import { cad, CadCancelled, makeMeshHelper } from "@/cad/client";
 import { shapeOf } from "@/cad/w28rychlost/file-shapes";
 import { readyOf, type KnownPart, type ReadyBody } from "@/cad/w28rychlost/ready-body";
@@ -346,4 +347,14 @@ export const lateHelpers = (waiting: number, cores?: number, memGB?: number): nu
 export function helperCount(parts: number, cores = typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 2 : 2, memGB = typeof navigator !== "undefined" ? ((navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 8) : 8): number {
   if (parts < 24 || memGB < 4) return 0;
   return Math.max(0, Math.min(3, cores - 1, Math.floor(parts / 12)));
+}
+
+/** VE28-09: kolik pomocných jader přidat ke kolizím sestavy (0 = počítá jen hlavní; každé drží vlastní kopii potřebných těles) */
+export function clashHelpers(doc: CadDoc): number {
+  if (typeof Worker === "undefined") return 0;
+  const leaves = flattenLeaves(doc);
+  const sources = new Map(leaves.map((l) => [l.key, l.comp.source]));
+  const bytes = [...sources.values()].reduce((s, x) => s + sizeOf(x), 0);
+  if (bytes > HEAVY_BYTES) return 0;
+  return Math.min(helperCount(leaves.length), cpuDrawing() ? 1 : 3);
 }
