@@ -12,6 +12,8 @@ export type Loads = {
   force?: { faces: number[]; f: V3 }[];
   /** tlak [MPa] kolmo na plochu; kladný tlačí do materiálu */
   pressure?: { faces: number[]; p: number }[];
+  /** krouticí / ohybový moment (N·mm) rozložený po plochách tečným tlakem úměrným vzdálenosti od těžiště ploch */
+  moment?: { faces: number[]; m: V3 }[];
   /** tíhové nebo jiné zrychlení [m/s²] */
   accel?: V3;
   /** otáčení kolem osy [rad/s] – odstředivé síly */
@@ -46,7 +48,7 @@ export class SolveError extends Error {}
 /** Gaussovy body čtyřstěnu (4 body, přesné pro kvadratický průběh posunutí a rovné hrany) */
 const [ga, gb] = [0.5854101966249685, 0.1381966011250105];
 const GAUSS = [[ga, gb, gb, gb], [gb, ga, gb, gb], [gb, gb, ga, gb], [gb, gb, gb, ga]];
-const EDGE = [[0, 1], [1, 2], [0, 2], [0, 3], [1, 3], [2, 3]] as const;
+export const EDGE = [[0, 1], [1, 2], [0, 2], [0, 3], [1, 3], [2, 3]] as const;
 /** tvarové funkce a jejich derivace podle L0…L3 */
 const shape = (L: number[]): { n: number[]; d: number[][] } => ({
   n: [...L.map((l) => l * (2 * l - 1)), ...EDGE.map(([a, b]) => 4 * L[a] * L[b])],
@@ -232,6 +234,12 @@ const TRI: [number, number, number][] = (() => {
   return [[a, a, wa], [1 - 2 * a, a, wa], [a, 1 - 2 * a, wa], [b, b, wb], [1 - 2 * b, b, wb], [b, 1 - 2 * b, wb]];
 })();
 
+const solve3 = (A: number[][], b: ArrayLike<number>): number[] => {
+  const det = (m: number[][]) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const D = det(A);
+  return [0, 1, 2].map((k) => det(A.map((r, i) => r.map((v, j) => (j === k ? b[i] : v)))) / D);
+};
+
 /** síly v uzlech od zatížení */
 export function loadVector(m: TetMesh, mat: Mat, l: Loads): Float64Array {
   const f = new Float64Array(m.x.length);
@@ -265,6 +273,31 @@ export function loadVector(m: TetMesh, mat: Mat, l: Loads): Float64Array {
     let area = 0;
     surf(p.faces, (_n, N, w) => (area += Math.hypot(...N) * w));
     surf(p.faces, (n, N, w, ids) => ids.forEach((q, k) => [0, 1, 2].forEach((i) => (f[3 * q + i] += (p.f[i] / area) * Math.hypot(...N) * n[k] * w))));
+  }
+  for (const p of l.moment ?? []) {
+    // napětí t = a × (x − c); a z momentu setrvačnosti ploch, aby ∫ (x − c) × t dA = M a výsledná síla byla nulová
+    const c = [0, 0, 0];
+    let area = 0;
+    const at = (n: number[], ids: number[]) => [0, 1, 2].map((i) => ids.reduce((a, q, k) => a + n[k] * x[3 * q + i], 0));
+    surf(p.faces, (n, N, w, ids) => {
+      const dA = Math.hypot(...N) * w;
+      area += dA;
+      at(n, ids).forEach((v, i) => (c[i] += v * dA));
+    });
+    const I = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    surf(p.faces, (n, N, w, ids) => {
+      const dA = Math.hypot(...N) * w;
+      const r = at(n, ids).map((v, i) => v - c[i] / area);
+      const q = r[0] ** 2 + r[1] ** 2 + r[2] ** 2;
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) I[i][j] += ((i === j ? q : 0) - r[i] * r[j]) * dA;
+    });
+    const a = solve3(I, p.m);
+    surf(p.faces, (n, N, w, ids) => {
+      const dA = Math.hypot(...N) * w;
+      const r = at(n, ids).map((v, i) => v - c[i] / area);
+      const t = [a[1] * r[2] - a[2] * r[1], a[2] * r[0] - a[0] * r[2], a[0] * r[1] - a[1] * r[0]];
+      ids.forEach((q, k) => [0, 1, 2].forEach((i) => (f[3 * q + i] += t[i] * n[k] * dA)));
+    });
   }
   // hustota v t/mm³, zrychlení v mm/s² → síla v N
   const rho = mat.rho * 1e-12;
@@ -500,7 +533,7 @@ export const project = (h: Hold, v: Float64Array): void => {
     for (let k = 0; k < 3; k++) v[3 * i + k] = P[3 * k] * a + P[3 * k + 1] * b + P[3 * k + 2] * c;
   }
 };
-const dot = (a: Float64Array, b: Float64Array) => {
+export const dot = (a: Float64Array, b: Float64Array) => {
   let s = 0;
   for (let i = 0; i < a.length; i++) s += a[i] * b[i];
   return s;

@@ -56,6 +56,7 @@ import { RENEW_OPS, renewal } from "./w27hlaseni31/kernel-renew";
 import { asmPartJob, exportStats, stepStats } from "./export-verify";
 import { validityOfDoc } from "./validity-kernel";
 import { dfmOfDoc } from "./w26vyroba/dfm-kernel";
+import { strengthOfDoc } from "./w28pevnost/job";
 import { kernelLayout } from "./ext/sheetmetal-flat-kernel";
 import { unrollOfDoc } from "./w27rozvin/face-kernel";
 import { withExactProgress } from "./w26pohyb/exact-progress";
@@ -592,6 +593,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       case "dfm":
         reply(post, m, await dfmOfDoc(m.doc, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
+        break;
+      case "strength":
+        reply(post, m, await strengthOfDoc(m.doc, m.req, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
         break;
       case "drawing": {
         // průběh velké sestavy (vlna 27): díly → promítání → řez → pozice; `type` = krok, text skládá ukazatel (w27velky/progress.ts)

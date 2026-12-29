@@ -66,6 +66,7 @@ const KIND: { [K in AgentOp["k"]]: ReplayClass | ((op: Op<K>) => ReplayClass) } 
   // předání je výstup (vlna 25 kolo 5); zadání a zdroj kóty jsou text uživatele / agenta – přehrají se, nikdy nejsou import
   /** kontrola vyrobitelnosti jen čte (vlna 26, AU26-11) */
   dfm: "output",
+  strength: "output",
   develop: "output",
   // vlna 27: překreslit / vymodelovat podle jen skládá příkazy předlohy (připojení, soupis, kontrolní list, protokol) – do
   // modelu nic nevnáší. Dřív se název předlohy bral jako import, a každé překreslení tak bylo S IMPORTEM = BLOKOVÁNO.

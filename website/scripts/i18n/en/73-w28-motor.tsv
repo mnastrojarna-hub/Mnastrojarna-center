@@ -3,3 +3,101 @@ Křivka profilu kříží sama sebe u X {0}, Y {1} (souřadnice skici) – přid
 těles {0} × {1}	solids {0} × {1}
 těleso v souboru je neplatné	the solid in the file is invalid
 objem {0} × {1} mm³	volume {0} × {1} mm³
+  je u vetknuté plochy, kde výpočet špičku přehání; dál od ní {0} MPa – {1}	  is at the fixed face, where the calculation overstates the peak; away from it {0} MPa – {1}
+; po zjemnění se napětí změnilo o {0} %	; after refining the mesh the stress changed by {0} %
+(počet cyklů)	(number of cycles)
+asi {0} cyklů	about {0} cycles
+Barevná mapa v modelu	Colour map on the model
+Bezpečnost {0}	Safety factor {0}
+Bezpečnost k mezi kluzu: {0}	Safety against yield: {0}
+Bezpečnost k mezi pevnosti: {0}	Safety against tensile strength: {0}
+Díl se od výpočtu změnil – spočítejte znovu.	The part has changed since the calculation – calculate again.
+E {0} GPa	E {0} GPa
+Lineární výpočet při 20 °C: malé deformace, stejnorodý materiál, bez vůlí a předpětí. Pro návrh; nenahrazuje posudek podle normy ani zkoušku.	Linear calculation at 20 °C: small deformations, homogeneous material, no clearances or preload. For design; it does not replace an assessment to a standard or a test.
+Materiál: {0}	Material: {0}
+mez kluzu {0} MPa	yield strength {0} MPa
+Mez kluzu Re	Yield strength Re
+míjivé napětí 0 → největší	pulsating stress 0 → maximum
+Modul pružnosti E	Elastic modulus E
+Moment	Moment
+nad {0} cyklů	over {0} cycles
+napětí, průhyb, bezpečnost, únava a vlastní kmity dílu; model se obarví podle napětí	stress, deflection, safety, fatigue and natural frequencies of the part; the model is coloured by stress
+nejdřív vyberte plochu	select a face first
+Největší posunutí: {0} mm – {1}	Largest displacement: {0} mm – {1}
+Největší redukované napětí (Mises): {0} MPa – {1}	Highest equivalent stress (von Mises): {0} MPa – {1}
+Největší tahové napětí (rozhoduje u křehkého materiálu): {0} MPa – {1}	Highest tensile stress (decisive for brittle material): {0} MPa – {1}
+Nevydrží: bezpečnost {0}	Fails: safety factor {0}
+O kolik se ohřeje	Temperature rise
+Obrázek napětí	Stress picture
+Ohřátí	Heating
+Otáčky (osa prochází počátkem)	Speed (axis passes through the origin)
+pevnost	strength
+Pevnost	Strength
+pevnost {0} MPa	tensile strength {0} MPa
+Pevnost dílu „{0}“ – {1}: {2}; hmotnost {3} kg	Strength of part “{0}” – {1}: {2}; mass {3} kg
+pevnost podpora <plochy> [posuvná <plochy>] síla <plochy> X Y Z [N] | tlak <plochy> p [MPa] | moment <plochy> X Y Z [N·m] | otáčky n osa X | tíha -Z | ohřátí dT [cykly N] [kmity N] [síť h]	strength support <faces> [sliding <faces>] force <faces> X Y Z [N] | pressure <faces> p [MPa] | torque <faces> X Y Z [N·m] | rpm n axis X | gravity -Z | heating dT [cycles N] [modes N] [mesh h]
+Pevnost Rm	Tensile strength Rm
+pevnost: „{0}“ je nulová	strength: “{0}” is zero
+pevnost: „{0}“ musí být číslo {1}	strength: “{0}” must be a number {1}
+pevnost: „{0}“ potřebuje tři složky X Y Z ({1})	strength: “{0}” needs three components X Y Z ({1})
+pevnost: bod osy potřebuje X Y Z	strength: the axis point needs X Y Z
+pevnost: díl je na výpočet příliš velký a tenký zároveň – počítejte výsek se souměrností (posuvná podpora na řezech) nebo zadejte větší prvky (síť h)	strength: the part is too large and too thin at the same time – calculate a symmetric section (sliding support on the cuts) or enter larger elements (mesh h)
+pevnost: díl nemá žádné těleso	strength: the part has no body
+pevnost: díl se může volně posunout nebo otočit – přidejte podporu (např. podpora F1), nebo další posuvnou podporu	strength: the part can move or rotate freely – add a support (e.g. support F1) or another sliding support
+pevnost: chybí podpora – čím je díl držený	strength: support missing – what holds the part
+pevnost: chybí zatížení	strength: load missing
+pevnost: neplatná hodnota „{0}“	strength: invalid value “{0}”
+pevnost: nerozumím „{0}“	strength: cannot read “{0}”
+pevnost: nerozumím „{0}“ – materiál se zadává E=, nu=, Re=, Rm=	strength: cannot read “{0}” – enter the material as E=, nu=, Re=, Rm=
+pevnost: otáčky potřebují osu X, Y nebo Z (např. otáčky 3000 osa X)	strength: rpm needs axis X, Y or Z (e.g. rpm 3000 axis X)
+pevnost: otevřený dokument je 2D výkres, počítá se model dílu	strength: the open document is a 2D drawing; the calculation needs a part model
+pevnost: počítá se jeden díl – otevřete ho (otevřít "{0}")	strength: one part is calculated – open it (open "{0}")
+pevnost: povrch je leštěný, broušený, obráběný, válcovaný nebo kovaný	strength: surface is polished, ground, machined, rolled or forged
+pevnost: pro materiál „{0}“ program nemá modul pružnosti – zadejte E= (GPa), nu=, Re=, Rm= a hustotu dílu (výpočet neplatí pro dřevo, vlákna a pryž)	strength: no elastic modulus known for material “{0}” – enter E= (GPa), nu=, Re=, Rm= and the part density (the calculation does not apply to wood, fibres and rubber)
+pevnost: síť je na tvar dílu příliš hrubá – zmenšete prvky (síť h)	strength: the mesh is too coarse for the part shape – use smaller elements (mesh h)
+pevnost: síť nevystihla tvar dílu (chybí tenké stěny nebo díry) – zmenšete prvky (síť h)	strength: the mesh did not capture the part shape (thin walls or holes are missing) – use smaller elements (mesh h)
+pevnost: vlastní kmity se nepodařilo spočítat – zjednodušte díl nebo změňte síť (síť h)	strength: natural frequencies could not be calculated – simplify the part or change the mesh (mesh h)
+pevnost: vybraná plocha je na zvolenou síť příliš malá – zmenšete prvky (síť h)	strength: the selected face is too small for the chosen mesh – use smaller elements (mesh h)
+pevnost: výpočet nevyšel ({0})	strength: the calculation failed ({0})
+pevnost: za „{0}“ chybí plochy (např. horní, -X, F3;F5, válcové)	strength: faces missing after “{0}” (e.g. top, -X, F3;F5, cylindrical)
+pevnost: žádná plocha neodpovídá „{0}“ (ploch celkem {1}) – čísla ploch ukáže: měřit plocha vše	strength: no face matches “{0}” ({1} faces in total) – to list face numbers: measure face all
+plocha F{0}, bod {1}	face F{0}, point {1}
+Počet cyklů (0 = nepočítat)	Number of cycles (0 = skip)
+Posuvná podpora	Sliding support
+Přidejte podporu – čím je díl držený.	Add a support – what holds the part.
+Přidejte zatížení.	Add a load.
+Síla v podporách: {0} N	Support reaction: {0} N
+Síť: {0} uzlů, prvky {1} mm, odhad chyby {2} %	Mesh: {0} nodes, elements {1} mm, estimated error {2} %
+směr −{0}	direction −{0}
+Spočítat pevnost	Calculate strength
+Spočítat vlastní kmity	Calculate natural frequencies
+střídavé napětí	fully reversed stress
+Střídavé zatížení (tah a tlak)	Reversed load (tension and compression)
+Špička napětí není ustálená: ostrý vnitřní roh zaoblete podle skutečného dílu.	The stress peak has not settled: round the sharp inner corner as on the real part.
+Tlak	Pressure
+Tlak na plochu	Pressure on face
+trvalá únosnost (nad {0} cyklů)	infinite life (over {0} cycles)
+Únava ({0}, odhad se spolehlivostí 99 %): {1}; mez únavy dílu {2} MPa, bezpečnost {3}	Fatigue ({0}, estimate at 99 % reliability): {1}; part fatigue limit {2} MPa, safety {3}
+Únava a kmity	Fatigue and vibration
+Únava: neznámá pevnost materiálu – doplňte Rm=	Fatigue: material strength unknown – add Rm=
+uvnitř, bod {0}	inside, point {0}
+v MPa (kladný tlačí na plochu)	in MPa (positive pushes on the face)
+v ot/min	in rpm
+Vetknutí	Fixed support
+Vlastní kmity	Natural frequencies
+vlastní kmity dílu v Hz (bez podpory volný díl); bez vlivu otáček na tuhost	natural frequencies of the part in Hz (free part without a support); without the effect of rotation on stiffness
+Vlastní kmity volného dílu	Natural frequencies of the free part
+Vlastní tíha	Own weight
+Vyberte v modelu plochu a zvolte, co na ni působí.	Select a face in the model and choose what acts on it.
+výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené	strength calculation of a part (finite elements): highest stress and displacement, safety against yield, support reactions, fatigue for the given number of cycles; force in N, pressure in MPa, moment in N·m; faces by rule or number (measure face all); two meshes are calculated to show whether the stress has settled
+Výpočet se nepovedl. Zkuste ho spustit znovu.	The calculation failed. Try running it again.
+#!dynamic
+díl zatížení nevydrží: bezpečnost {0} je pod 1	the part does not hold the load: safety factor {0} is below 1
+díl praskne únavou asi po {0} cyklech, požadováno {1}	the part fails by fatigue after about {0} cycles, {1} required
+pro materiál „{0}“ není známá mez kluzu – bezpečnost se neposoudila	no yield strength known for material “{0}” – safety was not assessed
+největší napětí ještě není ustálené (rozdíl {0} %) – ostrý vnitřní roh nebo hrubá síť	the highest stress has not settled yet (difference {0} %) – sharp inner corner or coarse mesh
+zesil průřez v místě největšího napětí, zvětši rádius nebo zvol pevnější materiál a výpočet zopakuj	thicken the section at the highest stress, enlarge the radius or choose a stronger material and calculate again
+sniž napětí v místě špičky (větší rádius, tlustší stěna), zlepši povrch nebo zvol pevnější materiál	reduce the peak stress (larger radius, thicker wall), improve the surface or choose a stronger material
+zadej přesné označení materiálu (materiál S355), nebo meze přímo v příkazu: Re=355 Rm=510	enter the exact material grade (material S355), or the limits directly in the command: Re=355 Rm=510
+zaobli ostrý vnitřní roh podle skutečného dílu, nebo zjemni síť (síť h) a sleduj, jestli se číslo ustálí	round the sharp inner corner as on the real part, or refine the mesh (mesh h) and watch whether the value settles
+Pevnost dílu (pevnost …)	Part strength (strength …)

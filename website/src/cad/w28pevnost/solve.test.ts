@@ -3,6 +3,7 @@ import * as r from "replicad";
 import { beforeAll, describe, expect, it } from "vitest";
 import { realKernel } from "../w26drobnosti/real-run";
 import { tetMesh, vol6, type Surface, type TetMesh, type V3 } from "./mesh";
+import { solveModes } from "./modes";
 import { solveStatic, type Mat } from "./solve";
 
 const STEEL: Mat = { E: 210_000, nu: 0.3, rho: 7850, alpha: 12e-6 };
@@ -102,5 +103,36 @@ describe("pevnost", { timeout: 120_000 }, () => {
     expect(res.vmMax.v).toBeLessThan(1e-3);
     expect(Math.max(...res.u)).toBeCloseTo(12e-6 * 100 * 100, 6);
     expect(() => solveStatic(m, STEEL, [sup[0]], { force: [{ faces: sup[1].faces, f: [0, 10, 0] }] })).toThrow();
+  });
+
+  it("krut hřídele: napětí 16M/πd³ a zkroucení ML/GJ", () => {
+    const s = r.makeCylinder(10, 80, [0, 0, 0], [1, 0, 0]) as unknown as r.Shape3D;
+    const m = tetMesh(surface(s, 0.02), 4);
+    const M = 200_000;
+    const res = solveStatic(m, STEEL, [{ faces: faces(s, (c) => c[0] < 1e-6) }], { moment: [{ faces: faces(s, (c) => c[0] > 79.999), m: [M, 0, 0] }] });
+    const tau = (16 * M) / (Math.PI * 20 ** 3);
+    expect(res.vmMax.v / (tau * Math.sqrt(3))).toBeGreaterThan(0.97);
+    expect(res.vmMax.v / (tau * Math.sqrt(3))).toBeLessThan(1.04);
+    const twist = (M * 80) / ((210_000 / 2.6) * ((Math.PI * 20 ** 4) / 32));
+    expect(res.uMax.v / (twist * 10)).toBeCloseTo(1, 1);
+    expect(Math.hypot(...res.reaction)).toBeLessThan(1);
+  });
+
+  it("vlastní kmity: vetknutý nosník a volná tyč (Euler–Bernoulli, podélná vlna)", () => {
+    const s = r.makeBox([0, 0, 0], [200, 10, 6]) as unknown as r.Shape3D;
+    const m = tetMesh(surface(s, 0.05), 5);
+    const c = Math.sqrt(210_000 / 7850e-12);
+    const beam = (k: number, h: number) => ((k / 200) ** 2 * c * h) / Math.sqrt(12) / (2 * Math.PI);
+    const held = solveModes(m, STEEL, [{ faces: faces(s, (q) => q[0] < 1e-6) }], 4);
+    expect(held.free).toBe(false);
+    const want = [beam(1.8751, 6), beam(1.8751, 10), beam(4.6941, 6), beam(4.6941, 10)];
+    held.modes.forEach((q, i) => {
+      expect(q.f / want[i]).toBeGreaterThan(0.975);
+      expect(q.f / want[i]).toBeLessThan(1.015);
+    });
+    const free = solveModes(m, STEEL, [], 3);
+    expect(free.free).toBe(true);
+    expect(free.modes[0].f / beam(4.73, 6)).toBeGreaterThan(0.975);
+    expect(free.modes[0].f / beam(4.73, 6)).toBeLessThan(1.01);
   });
 });

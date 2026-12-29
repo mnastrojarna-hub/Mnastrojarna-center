@@ -69,7 +69,7 @@ export const FAMILIES: Record<string, Family[]> = {
   ],
   tools: [
     F("measure", () => tr("Měření"), ["measure", "inspect", "mass"]),
-    F("check", () => tr("Kontroly modelu"), ["adv.check", "adv.wallThickness", "dfm", "compare", "techCond", "adv.simplify"], { big: true }),
+    F("check", () => tr("Kontroly modelu"), ["adv.check", "adv.wallThickness", "dfm", "strength", "compare", "techCond", "adv.simplify"], { big: true }),
     F("params", () => tr("Proměnné a stavy dílu"), ["vars", "cfg"], { big: true }),
   ],
   view: [
