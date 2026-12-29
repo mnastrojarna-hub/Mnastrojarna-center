@@ -1,3 +1,4 @@
+import { RetryPartsPlugin } from "./scripts/opakuj-casti.mjs";
 import { shapeStamp } from "./scripts/otisk-tvaru.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -83,6 +84,7 @@ const nextConfig = {
   images: staticExport ? { unoptimized: true } : { formats: ["image/avif", "image/webp"] },
   webpack(config, { isServer, webpack }) {
     if (!isServer) {
+      config.plugins.push(new RetryPartsPlugin(webpack)); // výpadek sítě při stahování části programu (VE28-11)
       config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^node:/, (r) => { r.request = r.request.replace(/^node:/, ""); }));
       // slovníky EN / DE se v prohlížeči stahují, až když jsou potřeba (cad/i18n/dicts.ts, VE28-11)
       config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^\.\/dicts$/, (r) => { if (/[\\/]cad[\\/]i18n$/.test(r.context)) r.request = "./dicts.web"; }));

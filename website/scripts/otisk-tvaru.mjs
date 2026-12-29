@@ -32,8 +32,10 @@ export function shapeSources(web = WEB) {
 }
 
 export function shapeStamp(web = WEB) {
+  const files = shapeSources(web);
+  if (!files.length) return ""; // kopie jen s nastavením webu (zkoušky .htaccess) – platí verze programu
   const h = crypto.createHash("sha256");
-  for (const f of shapeSources(web)) h.update(f).update("\0").update(fs.readFileSync(path.join(web, f), "utf8").replace(/\r\n/g, "\n")).update("\0");
+  for (const f of files) h.update(f).update("\0").update(fs.readFileSync(path.join(web, f), "utf8").replace(/\r\n/g, "\n")).update("\0");
   for (const p of PACKAGES) h.update(p).update(JSON.parse(fs.readFileSync(path.join(web, "node_modules", p, "package.json"), "utf8")).version);
   return `t-${h.digest("hex").slice(0, 12)}`;
 }
