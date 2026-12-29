@@ -326,6 +326,7 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-24 | Falešné „Výsledek operace neodpovídá nástroji“ u hladkých těles (dvě různá měření objemu) | obě strany přesným výpočtem | **hotovo na větvi** |
 | MO28-25 | Návrh kóty polohy vedl k bodu mimo díl (výseč velkého válce) | opora jen uvnitř obrysu dílu | **hotovo na větvi** |
 | MO28-26 | Výkres složitého dílu trvá minuty (sestavení listu se počítá opakovaně, zpřesnění STEP přes minutu) | opakovat jen změněnou část; měřeno před a po | v plánu |
+| MO28-27 | STEP lopatky s válcovou plošinou se nezapsal (hrana průniku 0,003 mm vedle, půlení úseků se zaseklo) | bod na zlomu křivky přesně, zpřesnění všech hran a třikrát rychleji | **hotovo na větvi** |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 

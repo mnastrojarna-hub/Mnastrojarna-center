@@ -246,6 +246,7 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
     /** bod průsečnice + derivace; kanály: 0 = 3D bod, 1 a 2 = (u, v) na plochách */
     const ptX = (t: number, gA: UV, gB: UV, side = 0): PT | null => {
       c3.D2(side ? t + side * 1e-11 * (b - a) : t, P, V, W);
+      if (side) c3.D0(t, P); // derivace z jedné strany zlomu, bod přesně v něm (u |C'| 540 mm byl posun 5e-9 a půlení neskončilo, MO28-27)
       const c = xyz(P);
       const c1 = xyz(V);
       const c2 = xyz(W);
@@ -362,6 +363,7 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
     let base = -1;
     const ptT = (t: number, gA: UV, gB: UV, side = 0): PT | null => {
       c3.D2(side ? t + side * 1e-11 * (b - a) : t, P, V, W);
+      if (side) c3.D0(t, P); // derivace z jedné strany zlomu, bod přesně v něm (u |C'| 540 mm byl posun 5e-9 a půlení neskončilo, MO28-27)
       const c = xyz(P);
       const gs = [gA, gB];
       const f1 = foot(base, c, xyz(V), xyz(W), gs[base]);
