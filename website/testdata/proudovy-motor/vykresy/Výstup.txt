@@ -1,0 +1,15 @@
+otevřít "Výstupní skříň turbíny.mcad"
+otevřít "Výstupní kužel.mcad"
+otevřít "Výstupní tryska.mcad"
+nová sestava "Výstup"
+vložit "Výstupní skříň turbíny" v 0 0 0 ukotvit
+vložit "Výstupní kužel" v 0 0 0
+vložit "Výstupní tryska" v 0 0 0
+kolize
+kusovník
+stav
+výkres auto
+výkres razítko číslo="MS-12" revize="A" kreslil="MCAD"
+výkres stav
+výkres export pdf
+export mcad

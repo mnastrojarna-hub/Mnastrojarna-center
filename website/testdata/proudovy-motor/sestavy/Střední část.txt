@@ -1,0 +1,11 @@
+otevřít "Výstupní lopatka obtoku.mcad"
+otevřít "Skříň ventilátoru.mcad"
+otevřít "Střední skříň.mcad"
+nová sestava "Střední část"
+vložit "Výstupní lopatka obtoku" v 2100 0 0
+sestava pole "Výstupní lopatka obtoku" kruhové 46 osa X
+vložit "Skříň ventilátoru" v 0 0 0
+vložit "Střední skříň" v 0 0 0
+kolize
+kusovník
+stav

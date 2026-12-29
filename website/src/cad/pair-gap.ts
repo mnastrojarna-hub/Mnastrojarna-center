@@ -215,9 +215,10 @@ function meshCopy(body: Shape, defl: number, info: Info): PairMesh | null {
 /**
  * Hrubá fáze dvojice listových dílů: A (klíč `ka`, těleso `a`) a B v poloze `m` vůči A (zaokrouhlená A⁻¹·B z `relOf`).
  * Vrací `MeshGap` s `separated: true`, když se tělesa prokazatelně neprotínají (vzdálenost ploch ≥ `lb`); null = hrubá fáze
- * nerozhodla (dotyk, průnik, díl bez sítě) – rozhodne přesný výpočet.
+ * nerozhodla (dotyk, průnik, díl bez sítě) – rozhodne přesný výpočet. `near`: stačí vědět, že se neprotínají (kolize), skutečná
+ * vzdálenost vzdálených dílů se nehledá.
  */
-export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM, wide = false): MeshGap | null {
+export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM, wide = false, near = false): MeshGap | null {
   // cena: síť dílu volného tvaru stojí sekundy (pružina 1 s, jemná 10 s), přesný výpočet s analytickým tělesem zlomek sekundy.
   // Dvojice dvou analytických těles → přesně; síť dílu volného tvaru se počítá jen pro dvojici se dvěma takovými díly (tam je
   // přesný výpočet drahý), s analytickým dílem se jen použije, už-li je v mezipaměti (např. kolo × čep v pohybu soukolí).
@@ -231,7 +232,7 @@ export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM, wid
     const b0 = a0 ? meshOf(kb, b, 0) : null;
     if (!a0 || !b0) return null;
     const t = Date.now();
-    const g = meshGap(a0, b0, m, hintOf(ka, kb, 0));
+    const g = meshGap(a0, b0, m, hintOf(ka, kb, 0), near ? 0 : undefined);
     pairGapStats.gapMs0 += Date.now() - t;
     if (g.separated) pairGapStats.separated0++;
     else pairGapStats.undecided++;
@@ -247,9 +248,10 @@ export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM, wid
   // dokud mezera nevzroste nad několikanásobek odchylky L0 (jen pořadí testů – rozhoduje vždy síť s mezí odchylky)
   const pk = `${ka}|${kb}`;
   const skip0 = (fineFirst.get(pk) ?? 0) >= 2 && !!meshCache.get(`${ka}|1`) && !!meshCache.get(`${kb}|1`);
+  const cap = near ? 5 * (a0.err + b0.err) : undefined; // nad 4násobek se ptá `fineFirst` níž
   let tq = Date.now();
   if (!skip0) {
-    const g0 = meshGap(a0, b0, m, hintOf(ka, kb, 0));
+    const g0 = meshGap(a0, b0, m, hintOf(ka, kb, 0), cap);
     pairGapStats.gapMs0 += Date.now() - tq;
     if (g0.separated) {
       pairGapStats.separated0++;
@@ -267,7 +269,7 @@ export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM, wid
     return null;
   }
   tq = Date.now();
-  const g1 = meshGap(a1, b1, m, hintOf(ka, kb, 1));
+  const g1 = meshGap(a1, b1, m, hintOf(ka, kb, 1), cap);
   pairGapStats.gapMs1 += Date.now() - tq;
   if (g1.separated) {
     pairGapStats.separated1++;

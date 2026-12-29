@@ -153,7 +153,10 @@ async function openAndWait(p, file, label, { expectAsm = true, limit = 300000, i
     }),
   ]);
   await dl.saveAs(mcadFile);
-  ok(savedBytes > 40 * 1048576 && fs.statSync(mcadFile).size === savedBytes, `.mcad uložen jako samostatný soubor se vloženými daty (${(savedBytes / 1048576).toFixed(1)} MB, každý díl jednou)`);
+  // VE28-12: velký soubor se ukládá sbalený (gzip) – rozbalený musí nést data všech dílů, na disku má být aspoň o třetinu menší
+  const saved = fs.readFileSync(mcadFile);
+  const plainBytes = saved[0] === 0x1f && saved[1] === 0x8b ? require('node:zlib').gunzipSync(saved).length : saved.length;
+  ok(plainBytes > 40 * 1048576 && saved.length === savedBytes && savedBytes < plainBytes * 0.67, `.mcad uložen jako samostatný soubor se vloženými daty (${(plainBytes / 1048576).toFixed(1)} MB, sbaleně ${(savedBytes / 1048576).toFixed(1)} MB, každý díl jednou)`);
   await p.close();
   p = await ctx.newPage();
   p.on('pageerror', (e) => errs.push(e.message));

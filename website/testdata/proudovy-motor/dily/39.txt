@@ -1,0 +1,9 @@
+nový díl "Hřídel vysokotlaká"
+materiál Inconel 718
+skica XZ: čára 3345.2 95 3345.2 240 3360 240 3360 125 3380 110 3730 110 3750 125 3750 240 3765 240 3765 95 uzavřít
+rotovat osa X
+válec 11 40 v 3335 0 220 osa X odebrat
+pole kruhové 36 osa X
+válec 11 40 v 3745 0 220 osa X odebrat
+pole kruhové 36 osa X
+stav

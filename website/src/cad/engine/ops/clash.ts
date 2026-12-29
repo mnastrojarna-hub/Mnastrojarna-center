@@ -23,6 +23,7 @@ import type { Interference, InterferenceStats } from "../../asm-kernel";
 import type { CadDoc } from "../../types";
 import { motionStateOf, motionStoreOf } from "../../motion-cache";
 import { windowOf, windowSteps, windowStroke } from "../../w27hlaseni31/rule-window";
+import { clashHelped, clashJob, type ClashKernel } from "../../w28rychlost/clash-pool";
 import { asmHooks, coded, say, sayKv, type OpCtx, type OpHandler } from "./util";
 
 /**
@@ -88,10 +89,13 @@ export async function checkClashes(ws: Workspace, kernel: KernelApi, d: CadDoc, 
   const t0 = Date.now();
   const left = () => (o.limit === undefined ? Infinity : o.limit - (Date.now() - t0));
   const plain = !o.pairs && o.limit === undefined;
-  let res: Interference[] & { stats?: InterferenceStats } = await kernel.interference(d, ...(plain ? [] : [{ ms: Math.max(1, Math.min(SLICE_MS, left())), fresh: !!o.pairs, ...(o.pairs ? { seed: o.pairs.load() } : {}) }]));
+  // VE28-09: velká sestava v prohlížeči – počítá víc jader procesoru
+  const job = clashJob();
+  const helped = plain ? await clashHelped({ main: kernel as ClashKernel, doc: d, resultOf: (k) => ws.asm.cache.get(k) }) : null;
+  let res: Interference[] & { stats?: InterferenceStats } = helped ?? await kernel.interference(d, ...(plain ? [] : [{ ms: Math.max(1, Math.min(SLICE_MS, left())), fresh: !!o.pairs, job, ...(o.pairs ? { seed: o.pairs.load() } : {}) }]));
   if (res.stats?.fresh) o.pairs?.save(res.stats.fresh);
   while ((res.stats?.openCount ?? 0) > 0 && left() > 0) {
-    res = await kernel.interference(d, { ms: Math.max(1, Math.min(SLICE_MS, left())), fresh: !!o.pairs });
+    res = await kernel.interference(d, { ms: Math.max(1, Math.min(SLICE_MS, left())), fresh: !!o.pairs, job });
     if (res.stats?.fresh) o.pairs?.save(res.stats.fresh);
   }
   if (res.stats) delete res.stats.fresh;

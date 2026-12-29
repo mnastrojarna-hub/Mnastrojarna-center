@@ -57,7 +57,7 @@ export type ExtParam =
   | { key: string; label: string; kind: "text"; hint?: string }
   | { key: string; label: string; kind: "vec3"; hint?: string }
   /** výběr skici z historie (uloží id) */
-  | { key: string; label: string; kind: "sketch"; hint?: string }
+  | { key: string; label: string; kind: "sketch"; hint?: string; /** prvek jde postavit i bez skici */ optional?: true }
   /** výběr více skic (uloží id[]) */
   | { key: string; label: string; kind: "sketches"; hint?: string }
   /** výběr dřívějšího prvku (uloží id) – např. pro pole */

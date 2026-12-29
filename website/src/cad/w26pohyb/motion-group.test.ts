@@ -3,7 +3,7 @@
  * sestava (dráhy shodné) a výsledek řekne, co se nekontrolovalo.
  */
 import { describe, expect, it } from "vitest";
-import { clearInterferenceCache } from "../asm-kernel";
+import { clearInterferenceCache } from "../asm-clash";
 import { parseMotionText } from "../agent-motion";
 import { motionStoreOf } from "../motion-cache";
 import type { MotionResult } from "../motion";

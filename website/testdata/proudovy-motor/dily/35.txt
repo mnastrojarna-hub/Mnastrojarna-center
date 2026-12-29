@@ -1,0 +1,11 @@
+nový díl "Skříň spalovací komory"
+materiál Inconel 718
+skica XZ: čára 3331.4 362 3331.4 420 3345.4 420 3345.4 380 3360 380 3391.4 440 3681.4 440 3727.4 424 3727.4 470 3741.4 470 3741.4 414 3681.4 430 3395.4 430 3362 366 uzavřít
+rotovat osa X
+válec 11 30 v 3321.4 0 400 osa X odebrat
+pole kruhové 40 osa X
+válec 11 60 v 3711.4 0 450 osa X odebrat
+pole kruhové 40 osa X
+válec 34 40 v 3426.4 0 410 osa Z odebrat
+pole kruhové 22 osa X
+stav

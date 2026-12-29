@@ -1,0 +1,27 @@
+otevřít "Gondola.mcad"
+otevřít "Ventilátor.mcad"
+otevřít "Nízkotlaký kompresor.mcad"
+otevřít "Střední část.mcad"
+otevřít "Rotor VTK.mcad"
+otevřít "Stator VTK.mcad"
+otevřít "Spalovací komora.mcad"
+otevřít "Vysokotlaká turbína.mcad"
+otevřít "Nízkotlaká turbína.mcad"
+otevřít "Výstup.mcad"
+otevřít "Ložiska.mcad"
+otevřít "Pohon příslušenství.mcad"
+nová sestava "Proudový motor"
+vložit "Střední část" v 0 0 0 ukotvit
+vložit "Ventilátor" v 0 0 0
+vložit "Nízkotlaký kompresor" v 0 0 0
+vložit "Rotor VTK" v 0 0 0
+vložit "Stator VTK" v 0 0 0
+vložit "Spalovací komora" v 0 0 0
+vložit "Vysokotlaká turbína" v 0 0 0
+vložit "Nízkotlaká turbína" v 0 0 0
+vložit "Výstup" v 0 0 0
+vložit "Ložiska" v 0 0 0
+vložit "Gondola" v 0 0 0
+vložit "Pohon příslušenství" v 0 0 0 otočení -18 0 0
+kusovník
+stav

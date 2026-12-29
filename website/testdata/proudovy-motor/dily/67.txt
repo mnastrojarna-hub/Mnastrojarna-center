@@ -1,0 +1,7 @@
+nový díl "Výstupní kužel"
+materiál Inconel 625
+skica XZ: čára 4909.8 429 5045.6 390 5225.6 250 5365.6 90 5395.6 0 5391.6 0 5361.6 90 5222.6 247 5043.6 386 4921.8 420 4921.8 360 4909.8 360 uzavřít
+rotovat osa X
+válec 9 40 v 4900.6 0 390 osa X odebrat
+pole kruhové 24 osa X
+stav

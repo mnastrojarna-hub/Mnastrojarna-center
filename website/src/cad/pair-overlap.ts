@@ -17,11 +17,11 @@
  * Výsledek je ODHAD (součet potvrzených úseků × plocha buňky) – dvojice se hlásí jako nevyhodnotitelná s tímto objemem, ne jako
  * přesně změřená kolize. Bez potvrzeného úseku null (průnik jádra 0 platí).
  */
+import { volumeChange } from "./w28rychlost/volume-change";
 import { splineMass } from "./w28motor/spline-mass";
 import * as r from "replicad";
 import { pairHasFree, pairMeshes } from "./pair-gap";
 import type { PairMesh, RelM, Vec3 } from "./pair-mesh";
-import { buildPairMesh } from "./pair-mesh";
 import { noteBug } from "./w28hlaseni/quiet";
 
 /** nejvýš tolik paprsků mřížky v ose Z */
@@ -45,29 +45,74 @@ export type MeshOverlap = {
   thr: number;
 };
 
-/** vrcholy sítě B přenesené do souřadnic A (`m`: R po řádcích m[0..8], posun m[9..11] – jako `pairCommon`) */
-function movedPos(B: PairMesh, m: RelM): Float64Array {
-  const n = B.pos.length / 3;
-  const p = new Float64Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    const x = B.pos[i * 3];
-    const y = B.pos[i * 3 + 1];
-    const z = B.pos[i * 3 + 2];
-    for (let k = 0; k < 3; k++) p[i * 3 + k] = m[k * 3] * x + m[k * 3 + 1] * y + m[k * 3 + 2] * z + m[9 + k];
-  }
-  return p;
-}
-/** obálka vrcholů, které síť opravdu používá */
-function usedBox(pos: ArrayLike<number>, tri: ArrayLike<number>): [Vec3, Vec3] {
-  const a: Vec3 = [Infinity, Infinity, Infinity];
-  const b: Vec3 = [-Infinity, -Infinity, -Infinity];
-  for (let t = 0; t < tri.length; t++)
-    for (let k = 0; k < 3; k++) {
-      const v = pos[tri[t] * 3 + k];
-      if (v < a[k]) a[k] = v;
-      if (v > b[k]) b[k] = v;
+/** krajní souřadnice sítě B v osách A (`m`: R po řádcích m[0..8], posun m[9..11]) – přesně, prochází se jen slibné větve stromu */
+export function movedBox(B: PairMesh, m: RelM): [Vec3, Vec3] {
+  const lo: Vec3 = [Infinity, Infinity, Infinity];
+  const hi: Vec3 = [-Infinity, -Infinity, -Infinity];
+  if (!B.nodes) return [lo, hi];
+  for (let k = 0; k < 3; k++) {
+    const r = [m[k * 3], m[k * 3 + 1], m[k * 3 + 2]];
+    for (const sign of [1, -1]) {
+      let best = -Infinity;
+      const bound = (n: number) => r.reduce((s, v, i) => s + (sign * v > 0 ? sign * v * B.hi[n * 3 + i] : sign * v * B.lo[n * 3 + i]), 0);
+      const stack = [0];
+      while (stack.length) {
+        const n = stack.pop()!;
+        if (bound(n) <= best) continue;
+        if (B.left[n] >= 0) {
+          const [p, q] = [B.left[n], B.right[n]];
+          if (bound(p) > bound(q)) stack.push(q, p);
+          else stack.push(p, q);
+          continue;
+        }
+        for (let t = B.start[n] * 3; t < (B.start[n] + B.count[n]) * 3; t++) {
+          const v = B.tri[t] * 3;
+          best = Math.max(best, sign * (r[0] * B.pos[v] + r[1] * B.pos[v + 1] + r[2] * B.pos[v + 2]));
+        }
+      }
+      if (sign > 0) hi[k] = best + m[9 + k];
+      else lo[k] = -best + m[9 + k];
     }
-  return [a, b];
+  }
+  return [lo, hi];
+}
+
+const SAME: RelM = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+
+/**
+ * Trojúhelníky sítě (v poloze `m`), jejichž obálka v X a Y zasahuje do okna – jen ty protnou paprsky mřížky. U lopatky ve velké
+ * skříni zbude ze stovek tisíc trojúhelníků pár set (VE28-09); dřív se kvůli každé lopatce přepočítala celá skříň.
+ */
+function windowed(M: PairMesh, m: RelM, x0: number, x1: number, y0: number, y1: number): { pos: Float64Array; tri: Uint32Array } {
+  const pos: number[] = [];
+  const stack = M.nodes ? [0] : [];
+  while (stack.length) {
+    const n = stack.pop()!;
+    let out = false;
+    for (let k = 0; k < 2 && !out; k++) {
+      let c = m[9 + k];
+      let h = 0;
+      for (let i = 0; i < 3; i++) {
+        c += (m[k * 3 + i] * (M.lo[n * 3 + i] + M.hi[n * 3 + i])) / 2;
+        h += (Math.abs(m[k * 3 + i]) * (M.hi[n * 3 + i] - M.lo[n * 3 + i])) / 2;
+      }
+      h += 1e-9 * (1 + Math.abs(c) + h);
+      out = k ? c - h > y1 || c + h < y0 : c - h > x1 || c + h < x0;
+    }
+    if (out) continue;
+    if (M.left[n] >= 0) {
+      stack.push(M.left[n], M.right[n]);
+      continue;
+    }
+    for (let t = M.start[n] * 3; t < (M.start[n] + M.count[n]) * 3; t++) {
+      const v = M.tri[t] * 3;
+      const x = M.pos[v];
+      const y = M.pos[v + 1];
+      const z = M.pos[v + 2];
+      for (let k = 0; k < 3; k++) pos.push(m[k * 3] * x + m[k * 3 + 1] * y + m[k * 3 + 2] * z + m[9 + k]);
+    }
+  }
+  return { pos: Float64Array.from(pos), tri: Uint32Array.from({ length: pos.length / 3 }, (_, i) => i) };
 }
 
 /** mřížka paprsků v ose Z: paprsek (i, j) je posunutý uvnitř buňky o iracionální zlomky (netrefuje hrany pravidelných sítí) */
@@ -131,18 +176,29 @@ function gridCrossings(pos: ArrayLike<number>, tri: ArrayLike<number>, g: Rays, 
 }
 
 /**
- * Průsečíky přímky rovnoběžné s osou `ax` (0 = X, 1 = Y) procházející bodem (u, v) v ostatních dvou osách (v pořadí
- * os) se sítí – seřazené souřadnice v ose `ax`. null = lichý počet (paprsek trefil hranu / síť není uzavřená).
+ * Průsečíky přímky p + s·d (d jednotkový) se sítí – seřazené hodnoty s. null = lichý počet (paprsek trefil hranu / síť není uzavřená).
  */
-function crossings(M: PairMesh, ax: 0 | 1, u: number, v: number): number[] | null {
-  const i1 = ax === 0 ? 1 : 0;
-  const i2 = 2;
+function crossings(M: PairMesh, p: Vec3, d: Vec3): number[] | null {
   const out: number[] = [];
-  if (!M.nodes) return out;
-  const stack = [0];
+  const stack = M.nodes ? [0] : [];
   while (stack.length) {
     const n = stack.pop()!;
-    if (u < M.lo[n * 3 + i1] || u > M.hi[n * 3 + i1] || v < M.lo[n * 3 + i2] || v > M.hi[n * 3 + i2]) continue;
+    let s0 = -Infinity;
+    let s1 = Infinity;
+    for (let k = 0; k < 3 && s0 <= s1; k++) {
+      const lo = M.lo[n * 3 + k] - p[k];
+      const hi = M.hi[n * 3 + k] - p[k];
+      const pad = 1e-9 * (1 + Math.abs(lo) + Math.abs(hi));
+      if (Math.abs(d[k]) < 1e-15) {
+        if (lo > pad || hi < -pad) s1 = -Infinity;
+        continue;
+      }
+      const u = (lo - pad) / d[k];
+      const w = (hi + pad) / d[k];
+      s0 = Math.max(s0, Math.min(u, w));
+      s1 = Math.min(s1, Math.max(u, w));
+    }
+    if (s0 > s1) continue;
     if (M.left[n] >= 0) {
       stack.push(M.left[n], M.right[n]);
       continue;
@@ -152,24 +208,30 @@ function crossings(M: PairMesh, ax: 0 | 1, u: number, v: number): number[] | nul
       const a = M.tri[t * 3] * 3;
       const b = M.tri[t * 3 + 1] * 3;
       const c = M.tri[t * 3 + 2] * 3;
-      const ax1 = M.pos[a + i1];
-      const ay1 = M.pos[a + i2];
-      const bx = M.pos[b + i1] - ax1;
-      const by = M.pos[b + i2] - ay1;
-      const cx = M.pos[c + i1] - ax1;
-      const cy = M.pos[c + i2] - ay1;
-      const det = bx * cy - by * cx;
+      const bx = M.pos[b] - M.pos[a];
+      const by = M.pos[b + 1] - M.pos[a + 1];
+      const bz = M.pos[b + 2] - M.pos[a + 2];
+      const cx = M.pos[c] - M.pos[a];
+      const cy = M.pos[c + 1] - M.pos[a + 1];
+      const cz = M.pos[c + 2] - M.pos[a + 2];
+      const hx = d[1] * cz - d[2] * cy;
+      const hy = d[2] * cx - d[0] * cz;
+      const hz = d[0] * cy - d[1] * cx;
+      const det = bx * hx + by * hy + bz * hz;
       if (det === 0) continue; // trojúhelník rovnoběžný s paprskem
-      const px = u - ax1;
-      const py = v - ay1;
-      const s = (px * cy - py * cx) / det;
-      const w = (bx * py - by * px) / det;
+      const px = p[0] - M.pos[a];
+      const py = p[1] - M.pos[a + 1];
+      const pz = p[2] - M.pos[a + 2];
+      const s = (px * hx + py * hy + pz * hz) / det;
+      const qx = py * bz - pz * by;
+      const qy = pz * bx - px * bz;
+      const qz = px * by - py * bx;
+      const w = (d[0] * qx + d[1] * qy + d[2] * qz) / det;
       if (s < 0 || w < 0 || s + w > 1) continue;
-      out.push(M.pos[a + ax] + s * (M.pos[b + ax] - M.pos[a + ax]) + w * (M.pos[c + ax] - M.pos[a + ax]));
+      out.push((cx * qx + cy * qy + cz * qz) / det);
     }
   }
-  if (out.length % 2) return null;
-  return out.sort((p, q) => p - q);
+  return out.length % 2 ? null : out.sort((u, w) => u - w);
 }
 
 /** úsek uvnitř sítě (z dvojic průsečíků), který obsahuje `x`; null = bod venku */
@@ -178,15 +240,16 @@ function spanAt(cr: number[], x: number): [number, number] | null {
   return null;
 }
 
-/** délka úseku uvnitř obou sítí v ose `ax` přes bod p (0 = bod není uvnitř obou) */
-function confirmLen(A: PairMesh, B: PairMesh, ax: 0 | 1, p: Vec3): number {
-  const o = [0, 1, 2].filter((k) => k !== ax);
-  const ca = crossings(A, ax, p[o[0]], p[o[1]]);
-  const cb = ca ? crossings(B, ax, p[o[0]], p[o[1]]) : null;
-  if (!ca || !cb) return 0;
-  const sa = spanAt(ca, p[ax]);
-  const sb = sa ? spanAt(cb, p[ax]) : null;
-  if (!sa || !sb) return 0;
+/** délka úseku uvnitř obou sítí v ose `ax` souřadnic A přes bod p (0 = bod není uvnitř obou); B se hledá ve svých souřadnicích */
+function confirmLen(A: PairMesh, B: PairMesh, m: RelM, ax: 0 | 1, p: Vec3): number {
+  const ca = crossings(A, p, ax === 0 ? [1, 0, 0] : [0, 1, 0]);
+  const sa = ca && spanAt(ca, 0);
+  if (!sa) return 0;
+  const q = [p[0] - m[9], p[1] - m[10], p[2] - m[11]];
+  const back = (v: ArrayLike<number>): Vec3 => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
+  const cb = crossings(B, back(q), [m[ax * 3], m[ax * 3 + 1], m[ax * 3 + 2]]);
+  const sb = cb && spanAt(cb, 0);
+  if (!sb) return 0;
   return Math.max(0, Math.min(sa[1], sb[1]) - Math.max(sa[0], sb[0]));
 }
 
@@ -195,8 +258,7 @@ function confirmLen(A: PairMesh, B: PairMesh, ax: 0 | 1, p: Vec3): number {
  * potvrzených úseků delších než mez odchylky sítí).
  */
 export function meshOverlap(A: PairMesh, B0: PairMesh, m: RelM): MeshOverlap | null {
-  const posB = movedPos(B0, m);
-  const boxB = usedBox(posB, B0.tri);
+  const boxB = movedBox(B0, m);
   const lo = [0, 1, 2].map((k) => Math.max(A.box[0][k], boxB[0][k]));
   const hi = [0, 1, 2].map((k) => Math.min(A.box[1][k], boxB[1][k]));
   if (lo.some((v, k) => !(v < hi[k]))) return null;
@@ -209,10 +271,10 @@ export function meshOverlap(A: PairMesh, B0: PairMesh, m: RelM): MeshOverlap | n
   const dx = w / nx;
   const dy = h / ny;
   const g: Rays = { x0: lo[0], y0: lo[1], dx, dy, nx, ny };
-  const inA = gridCrossings(A.pos, A.tri, g);
-  const inB = gridCrossings(posB, B0.tri, g, inA.head);
-  /** strom přenesené sítě B – jen pro potvrzení podezřelých úseků, u dotyku se vůbec nestaví */
-  let treeB: PairMesh | null = null;
+  const wa = windowed(A, SAME, lo[0], hi[0], lo[1], hi[1]);
+  const inA = gridCrossings(wa.pos, wa.tri, g);
+  const wb = windowed(B0, m, lo[0], hi[0], lo[1], hi[1]);
+  const inB = gridCrossings(wb.pos, wb.tri, g, inA.head);
   let vol = 0;
   let hits = 0;
   let depth = 0;
@@ -235,8 +297,7 @@ export function meshOverlap(A: PairMesh, B0: PairMesh, m: RelM): MeshOverlap | n
           if (!(z1 - z0 > thr)) continue;
           const mid: Vec3 = [x, y, (z0 + z1) / 2];
           // potvrzení v ose X a Y: dotyk svislých stěn dá dlouhý úsek v Z, napříč jen pásmo odchylky
-          const B = (treeB ??= buildPairMesh(posB, B0.tri, B0.err));
-          if (!(confirmLen(A, B, 0, mid) > thr) || !(confirmLen(A, B, 1, mid) > thr)) continue;
+          if (!(confirmLen(A, B0, m, 0, mid) > thr) || !(confirmLen(A, B0, m, 1, mid) > thr)) continue;
           const dv = (z1 - z0) * dx * dy;
           vol += dv;
           hits++;
@@ -269,7 +330,7 @@ export function missedOverlap(ka: string, a: r.Shape3D, kb: string, b: r.Shape3D
   if (!pairHasFree(ka, a, kb, b)) return null;
   let ms = pairMeshes(ka, a, kb, b, false);
   if (!ms) {
-    if (!cutSuspect(a, b, m, tolerance)) return null;
+    if (!cutSuspect(a, b, m, tolerance, [ka, kb])) return null;
     overlapStats.suspect++;
     ms = pairMeshes(ka, a, kb, b);
   }
@@ -297,11 +358,14 @@ function volumeOf(oc: any, s: any): number {
   }
 }
 
+/** objemy dílů podle klíče (mez podezření) */
+const sizes = new Map<string, number>();
+
 /**
  * Podezření na průnik, který Common minul: objem A minus objem (A − B), B s polohou `m` (jako `pairCommon` – jen TopLoc, bez
  * kopie geometrie). Selhání rozdílu = podezření (rozhodnou sítě).
  */
-export function cutSuspect(a: r.Shape3D, b: r.Shape3D, m: RelM, tolerance: number): boolean {
+export function cutSuspect(a: r.Shape3D, b: r.Shape3D, m: RelM, tolerance: number, keys?: [string, string]): boolean {
   const oc = r.getOC() as any;
   const rel = new oc.gp_Trsf();
   rel.SetValues(m[0], m[1], m[2], m[9], m[3], m[4], m[5], m[10], m[6], m[7], m[8], m[11]);
@@ -323,11 +387,23 @@ export function cutSuspect(a: r.Shape3D, b: r.Shape3D, m: RelM, tolerance: numbe
     if (op.HasErrors() || !op.IsDone()) return true;
     const res = op.Shape();
     try {
-      const va = volumeOf(oc, a.wrapped);
-      const d = va - volumeOf(oc, res);
+      const d = volumeChange(a.wrapped, res);
+      if (d === 0) return false;
+      const size = (s: r.Shape3D, key?: string) => {
+        let v = key ? sizes.get(key) : undefined;
+        if (v === undefined) {
+          v = volumeOf(oc, s.wrapped);
+          if (key) {
+            if (sizes.size > 5000) sizes.clear();
+            sizes.set(key, v);
+          }
+        }
+        return v;
+      };
+      const va = size(a, keys?.[0]);
       // mez: 0,1 % menšího dílu – rozdíl a průnik se u dotyku liší o šum operací (pružina broušeným koncem na desce: 0,96 mm³
       // rozdílu při prázdném Common); minutý průnik lopatky s nábojem je tisíce mm³
-      const vb = volumeOf(oc, b.wrapped);
+      const vb = size(b, keys?.[1]);
       return !Number.isFinite(d) || Math.abs(d) > Math.max(tolerance, 1e-6 * Math.abs(va), 1e-3 * Math.min(Math.abs(va), Math.abs(vb)));
     } finally {
       res.delete();

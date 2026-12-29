@@ -4,7 +4,7 @@
  * `MCAD_BIG=1` navíc změří sestavu 422 těles (cíl ≤ 300 s; výsledek vypíše).
  */
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { clearInterferenceCache, interference } from "../asm-kernel";
+import { clearInterferenceCache, interference } from "../asm-clash";
 import { clearPairGapCache, pairGapStats } from "../pair-gap";
 import type { CadDoc, Feature } from "../types";
 import { realKernel } from "../w26drobnosti/real-run";

@@ -28,7 +28,8 @@ import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
 import { featureNames, withoutFaces } from "./dim-brep";
 import { onDrawStep } from "./w27velky/progress";
-import { paintStepOf, dropPart, dropPartData, sourceDoc, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
+import { clearInterferenceCache, interference } from "./asm-clash";
+import { paintStepOf, dropPart, dropPartData, sourceDoc, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearPartCache, findCylFace, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
 import { clashDetail, clearClashDetailCache } from "./clash-detail";
 import { clearance, clearClearanceCache } from "./clearance-kernel";
@@ -368,7 +369,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "asmKnow":
-        for (const p of m.parts) knowSource(p.key, p.source, p.box);
+        for (const p of m.parts) knowSource(p.key, p.source, p.box, p.ready);
         reply(post, m, true);
         break;
       case "asmPartJob": {

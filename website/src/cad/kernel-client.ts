@@ -25,6 +25,7 @@ import { blobIdOf, blobOf, blobSize, hasBackedBlobs, blobRefsIn, blobsPending, e
 import { perfMark, perfPush } from "./perf-log";
 import { fatalKernelText, isKernelLoadError } from "./kernel-errors";
 import { noteKernelFail } from "./w28hlaseni/kernel-fails";
+import type { KnownPart } from "./w28rychlost/ready-body";
 import type { KernelArgs, KernelEnvelope, KernelMsg, KernelReqOp, KernelResults, StepSplitResult } from "./kernel-protocol";
 import { quiet } from "./w28hlaseni/quiet";
 
@@ -97,6 +98,8 @@ export function makeKernelClient(t: KernelTransport) {
   const knownRefs = new Map<string, string[]>();
   /** zdroje oznámených dílů – nová instance jádra (po pádu / zrušení) je dostane znovu, jinak by je nepostavila */
   const knownSrc = new Map<string, ComponentSource>();
+  /** přesná tělesa ze souboru (VE28-09) – nové jádro je dostane znovu */
+  const knownReady = new Map<string, KnownPart["ready"]>();
   /** klíče dílů, na které se požadavek ptá (vazba, měření, vlastnosti komponenty) */
   const keyRefs = (v: unknown, out: Set<string>, depth = 0): Set<string> => {
     if (!knownRefs.size || depth > 4 || !v || typeof v !== "object" || ArrayBuffer.isView(v)) return out;
@@ -208,7 +211,7 @@ export function makeKernelClient(t: KernelTransport) {
       // nové jádro (první start nebo po zrušení výpočtu) dostane jazyk rozhraní dřív než první požadavek
       if (getLang() !== "cs") inst0.post({ id: ++seq, op: "lang", lang: getLang() });
       if (knownSrc.size) {
-        inst0.post({ id: ++seq, op: "asmKnow", parts: [...knownSrc].map(([key, source]) => ({ key, source })) });
+        inst0.post({ id: ++seq, op: "asmKnow", parts: [...knownSrc].map(([key, source]) => ({ key, source, ...(knownReady.has(key) ? { ready: knownReady.get(key) } : {}) })) });
         setLight(new Set(knownSrc.keys())); // tělesa staré instance zanikla
       }
     }
@@ -232,9 +235,10 @@ export function makeKernelClient(t: KernelTransport) {
       if (op === "asmParts" && !offset) seriesAt = Date.now();
       const at = op === "asmParts" && offset ? seriesAt || Date.now() : Date.now();
       pending.set(id, { resolve: resolve as (v: unknown) => void, reject, op, at });
-      if (op === "asmKnow") for (const p of (msg as unknown as { parts: { key: string; source: ComponentSource }[] }).parts) {
+      if (op === "asmKnow") for (const p of (msg as unknown as { parts: KnownPart[] }).parts) {
         knownRefs.set(p.key, [...blobRefsIn(p.source)]);
         knownSrc.set(p.key, p.source);
+        if (p.ready) knownReady.set(p.key, p.ready);
       }
       const refs = t.sharedBlobs && !knownRefs.size && !hasBackedBlobs() ? new Set<string>() : op === "asmKnow" ? new Set<string>() : keyRefs(msg, blobRefsIn(msg));
       // velká sestava: data, která by jádro muselo dostat najednou, se nevejdou – pravdivá hláška dřív, než dojde paměť
@@ -395,7 +399,7 @@ export function makeKernelClient(t: KernelTransport) {
     },
     asmFace: (key: string, index: number) => call({ op: "asmFace", key, index }),
     /** zdroje dílů postavených v pomocném jádře (paralelní načítání sestavy) – jádro je postaví až při potřebě */
-    asmKnow: (parts: { key: string; source: ComponentSource; box?: [Vec3, Vec3] }[]) => {
+    asmKnow: (parts: KnownPart[]) => {
       const rough = parts.filter((p) => !p.box); // s přesnou obálkou díl není odlehčený – sestava se měří přesně
       if (rough.length) setLight(new Set([...light, ...rough.map((p) => p.key)]));
       return call({ op: "asmKnow", parts });

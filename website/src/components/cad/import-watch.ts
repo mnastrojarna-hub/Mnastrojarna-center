@@ -5,8 +5,11 @@
  */
 import { cadLocale, tr } from "@/cad/i18n";
 import { embedded } from "@/cad/assembly";
+import { flattenLeaves } from "@/cad/asm-flatten";
+import { exactBox } from "@/cad/engine/file-ready";
 import { cad, CadCancelled, makeMeshHelper } from "@/cad/client";
 import { shapeOf } from "@/cad/w28rychlost/file-shapes";
+import { readyOf, type KnownPart, type ReadyBody } from "@/cad/w28rychlost/ready-body";
 import { beginOpen } from "@/cad/w26vykon/open-progress";
 import { blobSize, ensureBlobs, isBlobRef } from "@/cad/blobs";
 import { runSliced } from "@/cad/w26vykon/slices";
@@ -122,7 +125,10 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
   const t0 = Date.now();
   // vlna 26 (A6): geometrie dílů pro 3D okno se chystá po krátkých kouscích (≤ 12 ms) mezi snímky, díl se předá až hotový
   let tail = Promise.resolve();
+  /** přesné obálky dílů pro hlavní jádro – bez nich kolize a vzdálenosti napřed připravily všechny díly sestavy (celý motor: 4 minuty) */
+  const boxes = new Map<string, KnownPart["box"]>();
   const onChunk = (res: { key: string; result: BuildResult }[]) => {
+    for (const r of res) boxes.set(r.key, exactBox(r.result));
     if (!warm) return onReady(res);
     tail = tail.then(async () => {
       await runSliced(res, (r) => r.result.mesh && warm(r.result.mesh));
@@ -132,7 +138,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
   let done = 0;
   /** díly postavené mimo hlavní jádro (mezipaměť, pomocné jádro) – hlavní jádro dostane jejich zdroje a postaví je, až budou potřeba */
   const own: { key: string; source: ComponentSource }[] = [];
-  const elsewhere: { key: string; source: ComponentSource }[] = [];
+  const elsewhere: KnownPart[] = [];
   // vlna 26 (A1): nejdřív díly, jejichž síť už je v mezipaměti teselací (bez OCCT)
   const lite = liteCache();
   const built = new Map<string, BuildResult>();
@@ -208,6 +214,8 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
   // vlna 28 (VE28-08): hotové tvary ze souboru `.mcad` – obraz hned; tvar z jiné verze programu se na pozadí postaví znovu
   if (rest.length > 0 && !cancelled) {
     const ready = new Set<string>();
+    /** přesná tělesa ze souboru – kolize a export pak díl nestaví znovu (VE28-09) */
+    const bodies = new Map<string, ReadyBody | undefined>();
     let shown = 0;
     for (const p of rest) {
       if (cancelled || room <= 0) break;
@@ -215,8 +223,13 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
       if (!s) continue;
       shown++;
       onChunk([{ key: p.key, result: s.result }]);
-      if (!s.current) continue;
+      if (!s.current) {
+        boxes.delete(p.key); // tvar z jiné verze programu: jen na obraz
+        continue;
+      }
       ready.add(p.key);
+      const b = readyOf(s.result);
+      if (b) bodies.set(p.key, b);
       inflight.delete(p.key);
       room -= meshBytes(s.result);
       run.step(++done);
@@ -224,7 +237,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     }
     if (shown) perfMark("ui.file.shapes", Date.now() - t0, { shown, parts: parts.length });
     if (ready.size) {
-      elsewhere.push(...rest.filter((p) => ready.has(p.key)));
+      elsewhere.push(...rest.filter((p) => ready.has(p.key)).map((p) => (bodies.has(p.key) ? { ...p, ready: bodies.get(p.key) } : p)));
       rest = rest.filter((p) => !ready.has(p.key));
     }
   }
@@ -322,7 +335,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     for (const p of parts) inflight.delete(p.key);
     // hlavní jádro dostane zdroje dílů postavených jinde; po zrušení i svých (skončilo i s jejich tělesy)
     const know = cancelled ? [...elsewhere, ...own] : elsewhere;
-    if (know.length) void cad.asmKnow(know).catch((bug0) => quiet(bug0, "import-watch.loadAsmParts.3", undefined));
+    if (know.length) void cad.asmKnow(know.map((p) => (boxes.get(p.key) ? { ...p, box: boxes.get(p.key) } : p))).catch((bug0) => quiet(bug0, "import-watch.loadAsmParts.3", undefined));
     offName();
     run.end();
   }
@@ -341,4 +354,14 @@ export const lateHelpers = (waiting: number, cores?: number, memGB?: number): nu
 export function helperCount(parts: number, cores = typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 2 : 2, memGB = typeof navigator !== "undefined" ? ((navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 8) : 8): number {
   if (parts < 24 || memGB < 4) return 0;
   return Math.max(0, Math.min(3, cores - 1, Math.floor(parts / 12)));
+}
+
+/** VE28-09: kolik pomocných jader přidat ke kolizím sestavy (0 = počítá jen hlavní; každé drží vlastní kopii potřebných těles) */
+export function clashHelpers(doc: CadDoc): number {
+  if (typeof Worker === "undefined") return 0;
+  const leaves = flattenLeaves(doc);
+  const sources = new Map(leaves.map((l) => [l.key, l.comp.source]));
+  const bytes = [...sources.values()].reduce((s, x) => s + sizeOf(x), 0);
+  if (bytes > HEAVY_BYTES) return 0;
+  return Math.min(helperCount(leaves.length), cpuDrawing() ? 1 : 3);
 }

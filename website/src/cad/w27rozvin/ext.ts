@@ -21,7 +21,7 @@ function params(): ExtParam[] {
     ...[...num.values()].map((p): ExtParam => ({ key: p.key, label: p.label, kind: "number", unit: p.unit, min: p.min, max: p.max, ...(p.int ? { step: 1 } : {}), ...(p.hint ? { hint: p.hint } : {}) })),
     ...[...en.values()].map(opt),
     { key: "points", label: tr("Tabulka výška a průměr"), kind: "text", hint: tr("řádky „výška průměr“ oddělené středníkem: 0 120; 80 200; 180 140") },
-    { key: "sketchId", label: tr("Profil ze skici"), kind: "sketch", hint: tr("místo tabulky: otevřená čára zdola nahoru, svislá osa skici = osa tvaru") },
+    { key: "sketchId", label: tr("Profil ze skici"), kind: "sketch", optional: true, hint: tr("místo tabulky: otevřená čára zdola nahoru, svislá osa skici = osa tvaru") },
     { key: "mode", label: tr("Operace"), kind: "mode", newLabel: tr("Nové těleso / přidat") },
   ];
 }

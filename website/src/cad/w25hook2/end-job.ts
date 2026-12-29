@@ -17,6 +17,7 @@ import { recordOutput, scanForeign, sha256 } from "./out-ledger";
 import { BYPASS_SUSPECTED, outForeignIssue, queueIssue } from "./report-queue";
 import { noteBug } from "../w28hlaseni/quiet";
 import { projectText } from "../w28rychlost/shared-sources";
+import { projectFileBytes, projectFileText } from "../w28rychlost/pack-file-node";
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
@@ -32,9 +33,10 @@ function endIn(doc: unknown, jobId: string, at: string): boolean {
 
 function rewrite(file: string, text: string, ledgerDir: string | null): void {
   const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.end.tmp`);
-  fs.writeFileSync(tmp, text);
+  const data = projectFileBytes(text);
+  fs.writeFileSync(tmp, data);
   fs.renameSync(tmp, file);
-  if (ledgerDir) recordOutput(ledgerDir, file, sha256(text));
+  if (ledgerDir) recordOutput(ledgerDir, file, sha256(data));
 }
 
 /** uzavře zakázku ve všech dokumentech výstupní složky, v dokumentu ze značky a v relaci; vrací počet souborů */
@@ -51,7 +53,7 @@ export function endJobInDocs(o: { out: string; file?: string; job: string; at: s
   for (const f of files) {
     let raw: unknown;
     try {
-      raw = JSON.parse(fs.readFileSync(f, "utf8"));
+      raw = JSON.parse(projectFileText(fs.readFileSync(f)));
     } catch (bug0) {
       noteBug(bug0, "end-job.endJobInDocs.2");
       continue;

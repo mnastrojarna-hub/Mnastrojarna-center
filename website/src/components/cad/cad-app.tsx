@@ -41,7 +41,8 @@ import { conflictText, solveStatic } from "@/cad/mates-static";
 import { springRunNote } from "./asm-spring-props";
 import { poseDoc } from "@/cad/motion";
 import { bodiesAt } from "@/cad/bodies";
-import { cad, isCancelled } from "@/cad/client";
+import { cad, isCancelled, makeMeshHelper } from "@/cad/client";
+import { clashHelped, clashJob, setClashPool } from "@/cad/w28rychlost/clash-pool";
 import { CadKernelOffline } from "@/cad/kernel-client";
 import { isLoaded, loadPlan, meshBytes, releaseHidden, viewBudget } from "@/cad/w26vykon/view-budget";
 import "@/cad/w26vykon/asm-web"; // vlna 26 (A8): velké sestavy ve více jádrech
@@ -51,7 +52,7 @@ import { screwDriveEdit } from "@/cad/asm-screw-drive";
 import { setDisplayUnits, lenScale as duScale, lenUnit as duUnit } from "@/cad/display-units";
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, recentLimitOf, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { uniqueTabTitle } from "@/cad/engine/runs";
-import { EXAMPLES, type Example, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
+import { EXAMPLES, type Example, extNeedsSketch, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { followMode, startShape, type ShapeStart } from "@/cad/w27tvary/start";
 import { ShapeHint } from "./w27tvary/shape-hint";
@@ -62,7 +63,7 @@ import { blobsPending, docBlobRefs, embedBlobs, ensureDocBlobs, internBlobs, mis
 import { takeHandoff, writeHandoff, type HandoffTab } from "@/cad/lang-handoff";
 import { gcVaultBlobs, loadDocBlobs, lostImportsText, persistDocBlobs } from "@/cad/vault-blobs";
 import { perfEntries, perfMark } from "@/cad/perf-log";
-import { asmImportOutcome, fileComponentAsPart, importStartText, loadAsmParts, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
+import { asmImportOutcome, clashHelpers, fileComponentAsPart, importStartText, loadAsmParts, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
 import { resolveDoc, unbindParam } from "@/cad/params";
 import { sketchToDxf } from "@/cad/sketch";
 import { edgesOfFaces, edgesOfPlace, type Place } from "@/cad/w27vykres/in-model";
@@ -265,6 +266,7 @@ import { useSketchEdges } from "./w28nacrt/model-under"; // NA28-01
 import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kolo 18: posuvník stromu prvků
 import { featureOpenPoints } from "@/cad/w25shdx17/feature-open";
 import { ownExt } from "@/cad/w28jmeno/old-name";
+import { packProject, readProjectText } from "@/cad/w28rychlost/pack-file";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
@@ -1653,7 +1655,7 @@ export function CadApp() {
           await ensureDocBlobs(d);
           const lost = missingBlobFiles(d);
           const p = projectJson(d, 1, [], await shapesFor(d)); // revize modelu v souboru (vlna 22, bod 12)
-          const u8 = new TextEncoder().encode(p.json);
+          const u8 = await packProject(new TextEncoder().encode(p.json));
           return { name: `${safeName(d.name)}.mcad`, mime: "application/json", bytes: u8.length, base64: toB64(u8), modelRev: p.modelRev, ...(lost.length ? { warning: lostImportsText(lost) } : {}) };
         }
         const meta = EXPORTS.find((e) => e.f === format);
@@ -3296,6 +3298,7 @@ export function CadApp() {
   };
 
   const clashStop = useRef(false);
+  useEffect(() => setClashPool({ helpers: clashHelpers, make: makeMeshHelper }), []);
   const [clashProgress, setClashProgress] = useState("");
   const runInterference = async () => {
     const target = shownAsmRef.current; // zobrazený stav: dokument, při zobrazeném kroku pohybové studie dokument v poloze kroku
@@ -3315,10 +3318,13 @@ export function CadApp() {
       // vlna 26 (N22-03): po úsecích – panel ukazuje průběh a „Přerušit“ nechá částečný výsledek s pokrytím; hotové dvojice drží
       // jádro v paměti, takže „Pokračovat“ počítá jen zbytek
       clashStop.current = false;
-      let res = await cad.interference(target, { ms: 1500 });
+      const job = clashJob();
+      let res =
+        (await clashHelped({ main: cad, doc: target, resultOf: (k) => asmCache.current.get(k), stopped: () => clashStop.current || !ticket.current(), onLeft: (n) => setClashProgress(tr("Zbývá dvojic {0} · počítá víc jader procesoru", n)) })) ??
+        (await cad.interference(target, { ms: 1500, job }));
       while (res.stats?.openCount && !clashStop.current && ticket.current()) {
         setClashProgress(tr("Zkontrolováno {0} – zbývá dvojic {1}", coverageText(res.stats), res.stats.openCount));
-        res = await cad.interference(target, { ms: 1500 });
+        res = await cad.interference(target, { ms: 1500, job });
       }
       setClashProgress("");
       if (!ticket.current()) return run.end("superseded"); // mezitím spuštěna novější kontrola – tento výsledek je nahrazen
@@ -3394,6 +3400,7 @@ export function CadApp() {
       return;
     }
     if (isAsm && def.scope !== "assembly" && def.scope !== "both") return flash(tr("V sestavě se prvky nepřidávají – otevřete díl (pravé tlačítko → Upravit díl)."));
+    if (extNeedsSketch(doc, def.ext)) return flash(tr("{0}: nejdřív nakreslete skicu (záložka Skica), pak nástroj spusťte znovu.", tr(def.label)));
     const extra: Record<string, unknown> = {};
     if (def.pick?.kind === "faces" && selFaces.length) extra[def.pick.key] = selFaces;
     if (def.pick?.kind === "edges" && selEdges.length) extra[def.pick.key] = selEdges;
@@ -3876,7 +3883,7 @@ export function CadApp() {
     }
     const d = histRef.current.present;
     const p = projectJson(d, 1, [], await shapesFor(d));
-    await writeSaved(t, p.json, "application/json");
+    await writeSaved(t, (await packProject(new TextEncoder().encode(p.json))) as BlobPart, "application/json");
     projectTarget.current = t.handle ? t : null;
     projectTargets.current.set(docId.current, projectTarget.current);
     if (d === histRef.current.present) dirty.current = false;
@@ -3892,7 +3899,7 @@ export function CadApp() {
       try {
         const d = histRef.current.present;
         const p = projectJson(d, 1, [], await shapesFor(d));
-        await writeSaved(t, p.json, "application/json");
+        await writeSaved(t, (await packProject(new TextEncoder().encode(p.json))) as BlobPart, "application/json");
         if (d === histRef.current.present) dirty.current = false;
         savedJson.current = JSON.stringify(d);
         familySaved.current(docId.current, d);
@@ -4038,7 +4045,7 @@ export function CadApp() {
     }
     if (ext === "mcad" || ext === "json") {
       try {
-        const raw = JSON.parse(await file.text()) as CadDoc;
+        const raw = JSON.parse(await readProjectText(file)) as CadDoc;
         const d = internBlobs(stripModelRev(raw)); // data importů → úložiště (odkazy mnblob:); revize modelu patří souboru
         if (d.app !== "mnastrojarna-cad") throw new Error();
         noteShapes(raw); // hotové tvary dílů ze souboru – sestava se ukáže hned (VE28-08)

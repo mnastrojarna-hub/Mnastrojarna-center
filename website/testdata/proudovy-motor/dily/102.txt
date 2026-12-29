@@ -1,0 +1,4 @@
+nový díl "Hřídel kola příslušenství"
+materiál 42CrMo4
+válec 29.98 130 osa X
+stav

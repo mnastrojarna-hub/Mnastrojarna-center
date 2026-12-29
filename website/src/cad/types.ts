@@ -524,6 +524,8 @@ export type BuildResult = {
   } | null;
   /** polohy topologických vrcholů tělesa (x,y,z po trojicích) – pro výběr bodů */
   vertices?: Float32Array;
+  /** VE28-09: přesné těleso dílu, který se staví dlouho (sbalené, bez sítě) – uloží se do souboru (w28rychlost/exact-body.ts) */
+  exact?: Uint8Array;
   /** tělesa dílu (více těles) s globálními indexy ploch a hran */
   bodies?: BodyInfo[];
   /** asociativně vyřešené roviny skic (`planeDef`) a pomocných rovin – UI je promítne do dokumentu */

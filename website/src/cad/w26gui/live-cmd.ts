@@ -18,6 +18,7 @@ import { cliStore, cliTransport, originOf, proxyEnv } from "./live-net";
 import { decodeQrImage } from "./qr-image";
 import { imagePixels } from "./image-file";
 import { qrText, writeQr, type QrOut } from "./share-qr-out";
+import { packProject } from "../w28rychlost/pack-file";
 
 export type LiveIo = { cwd: string; env: Record<string, string | undefined>; entry: string };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -205,7 +206,7 @@ export async function liveGet(io: LiveIo, out: string): Promise<LiveOut> {
   for (const t of readWorkspace(a.dir)?.tabs ?? []) {
     if (!t.doc) continue;
     const name = `${plainName(t.title)}-zive.mcad`;
-    const data = projectFile(internBlobs(t.doc) as CadDoc, name).data;
+    const data = await packProject(projectFile(internBlobs(t.doc) as CadDoc, name).data);
     fs.writeFileSync(path.join(dir, name), data);
     recordOutput(dir, path.join(dir, name), sha256(data));
     files.push(path.relative(io.cwd, path.join(dir, name)));

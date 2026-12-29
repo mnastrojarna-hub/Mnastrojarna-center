@@ -13,6 +13,7 @@ import { jobForReport } from "../w25jobfix/report-lock";
 import { JOB_MARKER, cliPath, writeJobMarker } from "../cli/job-marker";
 import { reportSnapshot } from "../w25f/job-report-lock";
 import { noteBug } from "../w28hlaseni/quiet";
+import { projectFileText } from "../w28rychlost/pack-file-node";
 
 /** zakázka složky před během (id nebo null) */
 export const jobBeforeRun = (cwd: string, outDir: string): string | null => {
@@ -35,7 +36,7 @@ function docWithJob(dir: string, job: string): string | null {
   }
   for (const n of names.slice(0, 40)) {
     try {
-      const raw = JSON.parse(fs.readFileSync(path.join(dir, n), "utf8")) as { tabs?: { job?: { id?: string; ended?: string } }[]; job?: { id?: string; ended?: string } };
+      const raw = JSON.parse(projectFileText(fs.readFileSync(path.join(dir, n)))) as { tabs?: { job?: { id?: string; ended?: string } }[]; job?: { id?: string; ended?: string } };
       const tabs = Array.isArray(raw.tabs) ? raw.tabs : [raw];
       if (tabs.some((t) => t?.job?.id === job && !t.job.ended)) return path.join(dir, n);
     } catch (bug0) {
@@ -62,7 +63,7 @@ export function markRunStartedJob(io: RunJobMarkerIo, outDir: string, pre: strin
     const report = reportSnapshot(io.env, { version: o.version, defaultUrl: o.defaultUrl });
     const kind = (() => {
       try {
-        const raw = JSON.parse(fs.readFileSync(file, "utf8")) as { tabs?: { job?: { id?: string; kind?: string } }[]; job?: { id?: string; kind?: string } };
+        const raw = JSON.parse(projectFileText(fs.readFileSync(file))) as { tabs?: { job?: { id?: string; kind?: string } }[]; job?: { id?: string; kind?: string } };
         const tabs = Array.isArray(raw.tabs) ? raw.tabs : [raw];
         return tabs.find((t) => t?.job?.id === now.job!.job)?.job?.kind ?? o.kind ?? "model";
       } catch {

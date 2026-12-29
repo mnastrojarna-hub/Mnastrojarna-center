@@ -1,0 +1,31 @@
+otevřít "Lopatka NTK 1. stupně.mcad"
+otevřít "Lopatka NTK 2. stupně.mcad"
+otevřít "Lopatka NTK 3. stupně.mcad"
+otevřít "Rozváděcí lopatka NTK 1. stupně.mcad"
+otevřít "Rozváděcí lopatka NTK 2. stupně.mcad"
+otevřít "Rozváděcí lopatka NTK 3. stupně.mcad"
+otevřít "Buben NTK.mcad"
+otevřít "Skříň NTK.mcad"
+nová sestava "Nízkotlaký kompresor"
+vložit "Lopatka NTK 1. stupně" v 1480 0 0
+sestava pole "Lopatka NTK 1. stupně" kruhové 58 osa X
+vložit "Lopatka NTK 2. stupně" v 1640 0 0
+sestava pole "Lopatka NTK 2. stupně" kruhové 62 osa X
+vložit "Lopatka NTK 3. stupně" v 1800 0 0
+sestava pole "Lopatka NTK 3. stupně" kruhové 66 osa X
+vložit "Rozváděcí lopatka NTK 1. stupně" v 1560 0 0
+sestava pole "Rozváděcí lopatka NTK 1. stupně" kruhové 72 osa X
+vložit "Rozváděcí lopatka NTK 2. stupně" v 1720 0 0
+sestava pole "Rozváděcí lopatka NTK 2. stupně" kruhové 78 osa X
+vložit "Rozváděcí lopatka NTK 3. stupně" v 1880 0 0
+sestava pole "Rozváděcí lopatka NTK 3. stupně" kruhové 84 osa X
+vložit "Buben NTK" v 0 0 0
+vložit "Skříň NTK" v 0 0 0
+kolize
+kusovník
+stav
+výkres auto
+výkres razítko číslo="MS-04" revize="A" kreslil="MCAD"
+výkres stav
+výkres export pdf
+export mcad

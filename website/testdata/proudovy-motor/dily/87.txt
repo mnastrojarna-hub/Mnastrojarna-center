@@ -1,0 +1,7 @@
+nový díl "Ložisko 4 – klec"
+materiál CuZn39Pb3
+skica XZ: čára 3707.5 78.4 3707.5 81.6 3742.5 81.6 3742.5 78.4 uzavřít
+rotovat osa X
+kvádr 24.4 15.4 20 v 3712.8 -7.7 70 odebrat
+pole kruhové 26 osa X
+stav

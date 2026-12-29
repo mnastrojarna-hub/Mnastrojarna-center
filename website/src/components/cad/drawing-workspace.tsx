@@ -105,6 +105,7 @@ import { loadSettings } from "@/cad/settings";
 import { reportDrawingMessage, reportGuiAction } from "./gui-action-report-browser"; // vlna 25 kolo 3 (hook): ✗ výkresu a chyby exportu → hlášení path=gui
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 import { FieldSession, isTextField } from "@/cad/w25gui216/field-session";
+import { readProjectText } from "@/cad/w28rychlost/pack-file";
 import { noteBug } from "@/cad/w28hlaseni/quiet"; // kolo 16 GUI16-07: úprava pole razítka = jeden krok Zpět
 
 type Props = {
@@ -3013,7 +3014,7 @@ function ModelsSection({ doc, models, onChange, flash }: { doc: CadDoc; models: 
     if (!f) return;
     try {
       // .mcad této verze má data importů v mapě `blobs` – do úložiště (odkazy mnblob:), jinak by model nešel postavit
-      const d = internBlobs(stripModelRev(JSON.parse(await f.text()) as CadDoc));
+      const d = internBlobs(stripModelRev(JSON.parse(await readProjectText(f)) as CadDoc));
       if (d.app !== "mnastrojarna-cad" || !Array.isArray(d.features)) throw new Error();
       // do výkresu se ukládá jen geometrie dokumentu (jeho vlastní výkresy ne)
       const { drawings: _d, ...rest } = d;

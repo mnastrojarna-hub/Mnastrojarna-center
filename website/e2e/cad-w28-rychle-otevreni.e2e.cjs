@@ -40,6 +40,32 @@ const FILE = 'input[type="file"][accept*=".mcad"]';
       await q.context().close();
     }
   }
+  // těžký díl v sestavě nese i přesné těleso (VE28-09): kolize po otevření ho nestaví a vyjdou stejně
+  {
+    const plate = ['nový díl Rošt', 'kvádr 400 300 40', ...Array.from({ length: 90 }, (_, i) => `díra ${5 + (i % 4)} skrz v ${15 + (i % 18) * 21.5} ${15 + Math.floor(i / 18) * 60}`)];
+    const p = await K.openCad(b, 'pc');
+    await K.run(p, [...plate, 'nový díl Kolík', 'válec 12 80', 'nová sestava Blok', 'vložit "Rošt" v 0 0 0', 'vložit "Kolík" v 200 45 -20'].join('\n'));
+    const clash = (s) => s.match(/Kolize:[^\n]*/)?.[0].replace(/ \(zkontrolováno.*/, '');
+    const want = clash(await K.run(p, 'kolize'));
+    const r = await p.evaluate(() => window.mcad.exportFile('mcad'));
+    const raw = JSON.parse(Buffer.from(r.base64, 'base64').toString('utf8'));
+    await p.context().close();
+    const n = Object.keys(raw.shapes?.bodies ?? {}).length;
+    ok(n === 1, `soubor sestavy nese přesné těleso jen u těžkého dílu (${n})`);
+    for (const [name, d] of Object.entries({ telesa: raw, 'telesa-poskozena': { ...raw, shapes: { ...raw.shapes, bodies: Object.fromEntries(Object.entries(raw.shapes?.bodies ?? {}).map(([k, v]) => [k, v.slice(0, 400)])) } } })) {
+      const f = path.join(S, `${name}.mcad`);
+      fs.writeFileSync(f, JSON.stringify(d));
+      const q = await K.openCad(b, 'pc');
+      await q.locator(FILE).first().setInputFiles(f);
+      await q.waitForFunction(() => window.mcad.getDocument().components?.length === 2, null, { timeout: 60000 });
+      await K.idle(q);
+      const t0 = Date.now();
+      const got = clash(await K.run(q, 'kolize'));
+      ok(!!want && got === want, `${name}: kolize stejné jako před uložením za ${Date.now() - t0} ms (${got})`);
+      ok(!q.errs.length, `${name}: bez chyb stránky ${q.errs.join(' | ')}`);
+      await q.context().close();
+    }
+  }
   // samostatný těžký díl: obraz ze souboru dřív, než ho jádro dopočítá
   const p = await K.openCad(b, 'pc');
   await K.run(p, ['nový díl Skříň', 'kvádr 400 300 40', 'zaoblit 4 hrany svislé', ...Array.from({ length: 180 }, (_, i) => `díra ${5 + (i % 4)} skrz v ${15 + (i % 18) * 21.5} ${15 + Math.floor(i / 18) * 30}`)].join('\n'));

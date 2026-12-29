@@ -1,0 +1,58 @@
+otevřít "Ložisko 1 – vnitřní kroužek.mcad"
+otevřít "Ložisko 1 – vnější kroužek.mcad"
+otevřít "Ložisko 1 – klec.mcad"
+otevřít "Ložisko 1 – váleček.mcad"
+otevřít "Ložisko 2 – vnitřní kroužek.mcad"
+otevřít "Ložisko 2 – vnější kroužek.mcad"
+otevřít "Ložisko 2 – klec.mcad"
+otevřít "Ložisko 2 – kulička.mcad"
+otevřít "Ložisko 3 – vnitřní kroužek.mcad"
+otevřít "Ložisko 3 – vnější kroužek.mcad"
+otevřít "Ložisko 3 – klec.mcad"
+otevřít "Ložisko 3 – kulička.mcad"
+otevřít "Ložisko 4 – vnitřní kroužek.mcad"
+otevřít "Ložisko 4 – vnější kroužek.mcad"
+otevřít "Ložisko 4 – klec.mcad"
+otevřít "Ložisko 4 – váleček.mcad"
+otevřít "Ložisko 5 – vnitřní kroužek.mcad"
+otevřít "Ložisko 5 – vnější kroužek.mcad"
+otevřít "Ložisko 5 – klec.mcad"
+otevřít "Ložisko 5 – váleček.mcad"
+otevřít "Přední nosič ložiska.mcad"
+otevřít "Nosič ložiska VTK.mcad"
+nová sestava "Ložiska"
+vložit "Ložisko 1 – vnitřní kroužek" v 0 0 0 ukotvit
+vložit "Ložisko 1 – vnější kroužek" v 0 0 0
+vložit "Ložisko 1 – klec" v 0 0 0
+vložit "Ložisko 1 – váleček" v 0 0 0
+sestava pole "Ložisko 1 – váleček" kruhové 20 osa X
+vložit "Ložisko 2 – vnitřní kroužek" v 0 0 0
+vložit "Ložisko 2 – vnější kroužek" v 0 0 0
+vložit "Ložisko 2 – klec" v 0 0 0
+vložit "Ložisko 2 – kulička" v 0 0 0
+sestava pole "Ložisko 2 – kulička" kruhové 14 osa X
+vložit "Ložisko 3 – vnitřní kroužek" v 0 0 0
+vložit "Ložisko 3 – vnější kroužek" v 0 0 0
+vložit "Ložisko 3 – klec" v 0 0 0
+vložit "Ložisko 3 – kulička" v 0 0 0
+sestava pole "Ložisko 3 – kulička" kruhové 18 osa X
+vložit "Ložisko 4 – vnitřní kroužek" v 0 0 0
+vložit "Ložisko 4 – vnější kroužek" v 0 0 0
+vložit "Ložisko 4 – klec" v 0 0 0
+vložit "Ložisko 4 – váleček" v 0 0 0
+sestava pole "Ložisko 4 – váleček" kruhové 26 osa X
+vložit "Ložisko 5 – vnitřní kroužek" v 0 0 0
+vložit "Ložisko 5 – vnější kroužek" v 0 0 0
+vložit "Ložisko 5 – klec" v 0 0 0
+vložit "Ložisko 5 – váleček" v 0 0 0
+sestava pole "Ložisko 5 – váleček" kruhové 22 osa X
+vložit "Přední nosič ložiska" v 0 0 0
+vložit "Nosič ložiska VTK" v 0 0 0
+kolize
+kusovník
+stav
+výkres auto
+výkres razítko číslo="MS-02" revize="A" kreslil="MCAD"
+výkres stav
+výkres export pdf
+export mcad

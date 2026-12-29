@@ -54,7 +54,8 @@ function join(list: Uint8Array[]): Uint8Array {
 
 /** Zabalí výsledek stavby dílu do bloku MNL2. */
 export async function packPart(r: BuildResult, id: LiteId): Promise<Uint8Array> {
-  const { mesh, vertices, ...rest } = r;
+  const { mesh, vertices, exact: _e, ...rest } = r; // přesné těleso jde do souboru zvlášť (w28rychlost/file-shapes.ts)
+  void _e;
   const groups: { id: "lod" | "full"; triangles: number; list: { n: string; a: NumArray }[] }[] = [];
   if (mesh?.lod) groups.push({ id: "lod", triangles: mesh.lod.triangles.length / 3, list: LOD.map((k) => ({ n: `lod.${k}`, a: mesh.lod![k] })) });
   const full: { n: string; a: NumArray }[] = mesh ? MESH.map((k) => ({ n: `mesh.${k}`, a: mesh[k] })) : [];

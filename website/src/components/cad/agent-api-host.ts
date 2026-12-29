@@ -80,6 +80,7 @@ import type { CompareView } from "./compare-dialog";
 import { FILTER_LABEL, type SelFilter, type SelItem } from "./selection";
 import type { DisplayMode, Section, ViewName, ViewportHandle } from "./viewport";
 import { quiet } from "@/cad/w28hlaseni/quiet";
+import { readProjectText } from "@/cad/w28rychlost/pack-file";
 
 type SketchFeature = Extract<Feature, { type: "sketch" }>;
 
@@ -616,7 +617,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
   if (ext === "mcad" || ext === "json") {
     let d: CadDoc;
     try {
-      d = internBlobs(stripModelRev(JSON.parse(await file.text()) as CadDoc));
+      d = internBlobs(stripModelRev(JSON.parse(await readProjectText(file)) as CadDoc));
     } catch {
       throw new Error(tr("{0}: soubor není platný projekt Mnástrojárna CAD (JSON).", file.name));
     }

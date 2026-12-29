@@ -15,6 +15,9 @@ každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Pra
 > `cad.prepare()` pouští výpočetní vlákno už ze zavaděče. Díl uvnitř součásti sestavy se nikdy neupravuje na místě (kopie dokumentu sdílí
 > nezměněné části). Hotový tvar v `.mcad` platí jen se svým otiskem postupu a verze jádra. Nový `Worker` jen přes `watched(...)`.
 > Zkoušky v prohlížeči s umělým výpadkem nesmí čekat na „klid sítě“ – požadavek ukončeného vlákna nikdy neskončí.
+> Kolize jsou v `asm-clash.ts` (ne v `asm-kernel.ts`): změna jejich kódu nesmí zneplatnit uložené tvary zákazníků – výpočet tvarů proto
+> `asm-clash`, `pair-*`, `clash-pool` ani `volume-change` neimportuje. Změna v `build.ts` a v tom, co importuje, uložené tvary zneplatní.
+> Nástroj, který potřebuje skicu, má v parametrech `kind: "sketch"`; jde-li postavit i bez ní, označ ho `optional: true`.
 >
 > **29. 12. 2026 – motor (větev `claude/w28-dalsi`):** hotové MO28-36 až 47, 49, 51. Nejdůležitější nové části v `website/src/cad/w28motor/`:
 > `mesh-hide.ts` + `free-outline.ts` (zakrytí čar podle sítě a vlastní obrysy volných ploch – jádro u lopatek obrys vynechávalo),
@@ -79,6 +82,7 @@ ti dochází limit, řádek doplň na „předáno“ a pushni. Nikdy nepřepisu
 | 2026-12-27 15:00 | Claude Code | hotovo ve větvi `claude/w27-mcp`, nesloučeno | 6812c7dd | viz větev | Vzdálený MCP server MNCADu (PL26-06, PL26-09), plugin `mncad-online`, stránka a podmínky použití, zkouška instalace pluginů. Další krok: sloučit, nasadit web, majitel zapne server podle `supabase-cad/MCP-NASAZENI.md`, potom zkontrolovat `/mcp?stav` a projet `e2e/cad-w27-mcp` živě. |
 | 2026-12-27 (MG27-10 až 17) | Claude Code (stopa `claude/w27-motogo2`) | předáno koordinátorovi, nepushnuto | claude/w27-vykresy | – | Nálezy z druhé velké sestavy: barvy ve STEP, text v uvozovkách, přehledový list, zákaz ručního kreslení výkresu modelu, popisky 2D listu, zakázka z jiné složky, hmotnost z předpokladů, jedna obnova podsestav i výkresů. Přehled v `CAD-PLAN-VLNA-26.md` 6.12i, klikací zkouška `e2e/cad-w27-motogo2.e2e.cjs`. Další krok: sloučit po bráně. |
 | 2026-12-28 22:30 | Claude Code | pracuje | 025da47d (na webu od 28. 12. 19:20) | (tento commit) | Větev `claude/w28-dalsi`: velký proudový motor textem, opravy MO28-11 až 16. Další krok: výkresy dílů motoru, celková sestava, zkoušky, pak totéž klikáním. |
+| 2026-12-29 16:45 | Claude Code | pracuje | c8af4562 (na webu) | (tento commit) | Větev `claude/w28-dalsi`: rychlost a velikost (VE28-08 až 13). Další krok: nasadit po zelené velké kontrole, pak zbytek rychlosti, motor textem, bezvýkresová dokumentace (BD28). Podrobnosti v `PREDANI-CAD.md`. |
 
 ---
 

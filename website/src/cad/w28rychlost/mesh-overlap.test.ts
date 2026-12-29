@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPairMesh, type PairMesh, type RelM } from "../pair-mesh";
-import { meshOverlap } from "../pair-overlap";
+import { meshOverlap, movedBox } from "../pair-overlap";
 
 /** uzavřený prstenec (torus) se šroubovitě zvlněným průřezem – plocha volného tvaru */
 function ring(R: number, r: number, nu: number, nv: number, wave: number): PairMesh {
@@ -35,5 +35,21 @@ describe("odhad průniku ze sítí", () => {
   it("dotyk a oddělené díly průnik nedají", () => {
     expect(meshOverlap(A, A, at(0, 0, 0, 16))).toBeNull();
     expect(meshOverlap(A, A, at(0, 200, 0, 0))).toBeNull();
+  });
+  it("poloha kterékoli z obou sítí a prohození dílů dávají stejný objem (výřez sítě a potvrzení v souřadnicích druhého dílu)", () => {
+    const small = ring(9, 3, 60, 24, 0.1);
+    const m = [0.36, 0.48, -0.8, -0.8, 0.6, 0, 0.48, 0.64, 0.6, 46, 6, 3] as unknown as RelM;
+    const back = [0.36, -0.8, 0.48, 0.48, 0.6, 0.64, -0.8, 0, 0.6, -(0.36 * 46 - 0.8 * 6 + 0.48 * 3), -(0.48 * 46 + 0.6 * 6 + 0.64 * 3), -(-0.8 * 46 + 0.6 * 3)] as unknown as RelM;
+    const p = meshOverlap(A, small, m)!;
+    const q = meshOverlap(small, A, back)!;
+    expect(p.volume).toBeGreaterThan(300);
+    expect(q.volume / p.volume).toBeCloseTo(1, 1);
+    // krajní souřadnice přesně jako přímým výpočtem ze všech vrcholů
+    const box = movedBox(small, m);
+    for (let k = 0; k < 3; k++) {
+      const c = Array.from({ length: small.pos.length / 3 }, (_, i) => m[k * 3] * small.pos[i * 3] + m[k * 3 + 1] * small.pos[i * 3 + 1] + m[k * 3 + 2] * small.pos[i * 3 + 2] + m[9 + k]);
+      expect(box[0][k]).toBeCloseTo(Math.min(...c), 9);
+      expect(box[1][k]).toBeCloseTo(Math.max(...c), 9);
+    }
   });
 });
