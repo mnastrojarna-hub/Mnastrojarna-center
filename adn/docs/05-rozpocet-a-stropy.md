@@ -93,11 +93,75 @@ Model se nepřepisuje sám. Zlepšuje ho opakovaný cyklus: nová data (literatu
 pokusů) → dotrénování → zkouška na pevné sadě z minulosti → nasazení jen tehdy, když nová verze
 porazí starou. Při těchto velikostech se jeden cyklus vejde do měsíčního rozpočtu.
 
+## 8. Výhled na pět let [P]
+
+- 100–200 tisíc Kč měsíčně po dobu pěti let je 6–12 mil. Kč, tedy 260–520 tisíc USD.
+- V dnešních cenách je to 60 000–240 000 hodin karty H100. Výkon za stejné peníze časem roste,
+  takže skutečně to bude víc.
+- Trénink úrovně Ouro (1,4 mld. parametrů na 7,7 bil. tokenů) vychází asi na 43 000 hodin. Za pět
+  let se jich vejde jeden až pět; první je dosažitelný během prvních dvou až tří let.
+- Poslední trénink jednoho špičkového modelu z roku 2025 stál podle odhadu Epoch AI asi 490 mil.
+  USD a náklady rostou 2–3× ročně [Z]. Celý pětiletý rozpočet je zhruba tisíckrát až dvoutisíckrát
+  menší.
+
+## 9. Velký model: parametry a cena provozu
+
+- Firmy se špičkovými uzavřenými modely počty parametrů ani náklady na provoz nezveřejňují.
+- Největší modely s volně dostupnými vahami mají podle druhotných zdrojů [Z, neověřeno proti
+  kartám modelů] stovky miliard až jednotky bilionů parametrů: zhruba 400 mld., 1 bil., 1,6 bil.
+  a nejvýše uváděných 2,4 bil. Při jednom kroku je z toho aktivních jen 13–95 mld.
+- Cena jedné běžící kopie [P]: váhy zaberou 2 bajty na parametr, karta B200 má 180 GB a stojí
+  6,11–8,99 USD za hodinu.
+
+| Velikost modelu | Paměť | Karet B200 | Měsíčně za jednu kopii |
+| --- | --- | --- | --- |
+| 400 mld. | 0,8 TB | 5 | 0,5–0,75 mil. Kč |
+| 1 bil. | 2 TB | 12 | 1,2–1,8 mil. Kč |
+| 2,4 bil. | 4,8 TB | 27 | 2,8–4,1 mil. Kč |
+
+  Úspornější uložení vah (4–8 bitů) cenu sníží na polovinu až čtvrtinu. Jedna kopie obslouží
+  desítky souběžných dotazů; velcí provozovatelé jich mají tisíce.
+- Natrénovat takový model stojí stovky milionů USD za poslední trénink a celý vývoj několikrát
+  víc [Z, Epoch AI].
+
+## 10. Napojení na placené rozhraní velkého modelu
+
+Ceny rozhraní Gemini k prosinci 2026 [Z, srovnávací weby, navzájem si odporují]: levná řada asi
+0,25–0,75 USD za milion vstupních a 1,50–3,75 USD za milion výstupních tokenů; vlajková řada
+2–4 USD a 10–20 USD; dávkové zpracování za polovinu.
+
+| Co | Objem | Cena [P] |
+| --- | --- | --- |
+| Jednorázově zpracovat milion článků (10 tisíc tokenů dovnitř, tisíc ven) | 10 mld. + 1 mld. tokenů | levná řada dávkově 2–6 tisíc USD; vlajková 20–60 tisíc USD |
+| Provoz: 1 000 hypotéz denně přes vlajkovou řadu | 5 mil. + 1 mil. tokenů denně | asi 1 200 USD měsíčně |
+| Provoz: 100 000 hypotéz denně přes vlajkovou řadu | 500 mil. + 100 mil. tokenů denně | asi 120 000 USD měsíčně |
+| Volat rozhraní při každém kroku tréninku (300 mld. tokenů) | — | stovky tisíc USD; nepoužitelné |
+
+Co z toho plyne pro návrh:
+
+1. **Přes rozhraní nejde trénovat.** Učení skrz cizí model neprojde a cizí model neumí číst
+   vektory našeho modelu. Na hranici proto musí být text nebo strukturovaný záznam. Vlastní řeč
+   vektorů může žít jen uvnitř našeho modelu — nebo mezi ním a otevřeným modelem, který si
+   provozujeme sami a můžeme ho na ni doladit.
+2. **Zpracovat jednou a uložit.** Velký model připraví podklady předem; trénink běží nad uloženými
+   daty.
+3. **Verze se mění.** Placené modely se nahrazují. Uchovávat původní zdroje a textové rozhraní,
+   ne jen vektory jedné verze.
+4. **Zkouška na minulosti.** Velký model zná budoucnost vůči dělicímu roku. Poctivá zkouška musí
+   stát na výsledcích výpočtů, vlastních pokusů, nebo na datech mladších než jeho znalosti.
+5. **Objem patří na levnou řadu nebo na vlastní či otevřený model.** Vlajková řada se hodí na
+   malé počty.
+
 ## Zdroje
 
 - Kurz: ČNB, kurzovní lístek 30. 12. 2026.
 - Ceny karet: srovnávací přehledy z roku 2026 (computingforgeeks.com, aliteq.com, shattered.io,
   runpod.io). Přehledy si navzájem odporují až o desítky procent.
 - nanochat: github.com/karpathy/nanochat a odvozené kopie; počty tokenů jsou z druhotných zdrojů.
+- Náklady na trénink špičkových modelů: Epoch AI (epoch.ai), *The rising costs of training frontier
+  AI models* (arXiv:2405.21015).
+- Velikosti otevřených modelů: přehledy z roku 2026 (sebastianraschka.com, rits.shanghai.nyu.edu),
+  Arcee Trinity Large Technical Report (arXiv:2602.17004).
+- Ceny rozhraní Gemini: ai.google.dev/gemini-api/docs/pricing a srovnávací weby.
 - Huginn (arXiv:2610.23036), Ouro (arXiv:2510.25741), LMLM (arXiv:2505.15962), RETRO
   (arXiv:2112.04426), kapacita vah: Allen-Zhu a Li (arXiv:2404.05405).
