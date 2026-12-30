@@ -181,3 +181,36 @@ for komprese in (2, 4, 10, 16, 100, 400):
                else "strop osmibitových parametrů" if potreba == 8
                else "principiálně možné (dvojnásobek naměřeného)")
     print(f"  komprese {komprese:4d}×  ->  {potreba:6.0f} bitů/parametr   {verdikt}")
+
+# --- 7) Původní myšlenka: stejné neurony, jiný směr ---------------------------
+nadpis("7) Původní myšlenka (docs/03): stejné neurony použité ve více směrech")
+
+N, SMERU = 256, 32
+
+# (a) Nezávislé váhy pro každý směr: počítání
+print("  (a) každý směr má vlastní váhy")
+print(f"      {N} neuronů × {N} vstupů × {SMERU} směrů = {N * N * SMERU:,d} vah")
+print(f"      {N * SMERU} neuronů × {N} vstupů × 1 směr   = {N * SMERU * N:,d} vah   -> totéž; neurony nic nestojí")
+
+# (b) Stejné váhy, směr je jen pootočení: W_s = P_sᵀ · W · P_s  (P_s pevné, bez parametrů)
+W = rng.normal(size=(N, N)) / np.sqrt(N)
+sv0 = np.linalg.svd(W, compute_uv=False)
+nejvetsi = 0.0
+for _ in range(SMERU):
+    P, _ = np.linalg.qr(rng.normal(size=(N, N)))                 # náhodné pootočení
+    nejvetsi = max(nejvetsi, np.abs(np.linalg.svd(P.T @ W @ P, compute_uv=False) - sv0).max())
+print("\n  (b) stejné váhy, směr = pootočení téže sítě")
+print(f"      singulární čísla {SMERU} pootočených matic se od původní liší nejvýš o {nejvetsi:.1e}")
+print("      -> je to pokaždé totéž zobrazení viděné z jiného úhlu; nová informace žádná")
+
+# (c) Jedna sada čísel má nést několik nezávislých sad vah najednou (superpozice s klíči ±1)
+print("\n  (c) jedna sada čísel nese několik nezávislých sad vah najednou")
+print(f"      {'počet sad':>10s}{'chyba při vybrání jedné sady':>32s}{'teorie √(sad − 1)':>22s}")
+for sad in (1, 2, 4, 8, 32):
+    vahy = rng.normal(size=(sad, N, N))
+    klice = rng.choice([-1.0, 1.0], size=(sad, N, N))
+    ulozeno = (vahy * klice).sum(axis=0)                         # N×N čísel drží `sad` sad
+    vybrano = ulozeno * klice[0]
+    chyba = np.linalg.norm(vybrano - vahy[0]) / np.linalg.norm(vahy[0])
+    print(f"      {sad:10d}{chyba:32.2f}{np.sqrt(sad - 1):22.2f}")
+print("      -> už u dvou sad je šum stejně velký jako signál: N čísel neunese 2N nezávislých čísel")

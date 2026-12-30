@@ -202,6 +202,11 @@ Nic z toho nezahazuji. Jen to nemá smysl stavět, dokud neprojde etapa B.
 
 ## 11. Co potřebuji rozhodnout
 
+> **Stav 30. 12. 2026:** otázky 1 a 2 autor zodpověděl. Původní představa a její rozbor jsou
+> v [03-puvodni-myslenka.md](03-puvodni-myslenka.md); cíl je „něco nového s dramatickým úspěchem,
+> jinak nic“. Z rozboru plyne doporučení do ADN neinvestovat, takže etapy A–E níže platí jen pro
+> případ, že se přesto bude testovat. Zbylé otázky tím ztrácejí naléhavost.
+
 1. **Co sis pod „směrem“ představoval původně** — než to GPT přeložilo do vzorce? Věta „směry
    nejsou pevně definované geometrickým útvarem“ naznačuje prostorovou představu. Oponentura
    kritizuje ten překlad; jestli byla původní myšlenka jiná, popiš ji vlastními slovy a rozbor

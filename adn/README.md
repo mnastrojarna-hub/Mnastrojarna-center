@@ -11,6 +11,10 @@ do vlastního repozitáře i s historií: `git subtree split --prefix=adn`.
 
 **Fáze 0 — oponentura a plán. Žádný experiment zatím neproběhl a žádný model není naprogramovaný.**
 
+Po oponentuře autor popsal původní představu (koule se stěnami) a cíl: něco nového s dramatickým
+úspěchem, jinak nic. Rozbor původní představy je v `docs/03`; doporučení zní do ADN neinvestovat.
+O dalším postupu není rozhodnuto.
+
 ## Co tu je
 
 | Soubor | Obsah |
@@ -18,6 +22,7 @@ do vlastního repozitáře i s historií: `git subtree split --prefix=adn`.
 | [docs/00-puvodni-zadani.md](docs/00-puvodni-zadani.md) | původní texty z brainstormingu s GPT, beze změny znění |
 | [docs/01-oponentura.md](docs/01-oponentura.md) | kritický rozbor návrhu: matematika, literatura, slabiny zadání, odpovědi na deset otázek pro oponenta |
 | [docs/02-plan.md](docs/02-plan.md) | návrh experimentu k probrání: definice, varianty, úlohy, kritéria předem, etapy, otevřené otázky |
+| [docs/03-puvodni-myslenka.md](docs/03-puvodni-myslenka.md) | rozbor původní představy autora (koule se stěnami), verdikt vzhledem k cíli, co by šlo levně ověřit |
 | [tools/overeni_identit.py](tools/overeni_identit.py) | numerické ověření matematických tvrzení z oponentury a tabulky parametrů |
 
 ## Závěr oponentury v pěti větách
@@ -43,5 +48,5 @@ parametrů a výpočetní ceny z kap. 3 oponentury.
 
 ## Další krok
 
-Probrat [plán](docs/02-plan.md), hlavně kap. 11 (otevřené otázky). Potom etapa A: kontrolní model,
-úlohy a měření.
+Rozhodnutí autora: projekt ukončit, nebo pustit malý uzavírací test (`docs/03`, kap. 5), nebo
+ambici přesměrovat (`docs/03`, kap. 6). Plán v `docs/02` platí jen pro případ, že se bude testovat.

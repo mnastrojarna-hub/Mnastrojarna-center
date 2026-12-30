@@ -95,8 +95,8 @@ doplní (router dostane i informaci, který směr vybrala předchozí vrstva) a 
 
 Poznámka k původu: věta „směry nejsou pevně definované geometrickým útvarem“ naznačuje, že původní
 představa byla prostorová a GPT ji přeložilo do „naučených vektorů“ a vzorce. Všechno níže je
-kritika **toho překladu**. Pokud byla původní myšlenka jiná, je potřeba ji nejdřív znovu popsat
-vlastními slovy (plán, kap. 11, otázka 1).
+kritika **toho překladu**. Původní představu autor následně popsal; její rozbor je
+v [03-puvodni-myslenka.md](03-puvodni-myslenka.md).
 
 ---
 
