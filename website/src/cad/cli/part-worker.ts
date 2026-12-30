@@ -62,11 +62,15 @@ export function cliWorkers(entry: string, init: PartInit, maxMemMB: number, stat
   };
   // malá úloha vedle plného hlavního jádra (výkresy velké sestavy): jedno pomocné jádro místo tří – špička paměti běhu
   const busy = () => process.memoryUsage().rss > BUSY_MB * 1048576;
+  // texty dílů z exportu (stovky MB) jsou hotové – uvolnit dřív, než naroste pomocné jádro nebo kontrola
+  const tidy = () => {
+    if (busy()) gcFunction()?.();
+  };
   const make = (): KernelClient => {
-    if (busy()) gcFunction()?.(); // texty dílů z exportu (stovky MB) jsou hotové – uvolnit dřív, než naroste pomocné jádro
+    tidy();
     return makeKernelClient(transport);
   };
-  return { own: OWN_PARTS, count: (parts) => (parts <= OWN_PARTS && busy() ? 1 : b.count), get recycle() { return busy() ? Math.min(b.recycle, BUSY_RECYCLE) : b.recycle; }, make, split: async (d) => splitStepAssembly(d), open: true, ...(stats ? { stats } : {}) };
+  return { own: OWN_PARTS, count: (parts) => (parts <= OWN_PARTS && busy() ? 1 : b.count), get recycle() { return busy() ? Math.min(b.recycle, BUSY_RECYCLE) : b.recycle; }, make, tidy, split: async (d) => splitStepAssembly(d), open: true, ...(stats ? { stats } : {}) };
 }
 
 /** vstup pomocného vlákna (main.ts) */

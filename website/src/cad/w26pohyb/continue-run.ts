@@ -58,7 +58,7 @@ const FREE_MS = 500;
 const SHARE = 0.1;
 const MAX_POINTS = 60;
 /** kolik paměti smí body držet: snímek turbíny s 1 411 kusy má 17 MB a padesát jich drželo 283 MB po celý běh (VE28-13) */
-const MAX_BYTES = 64 * 1048576;
+const MAX_BYTES = 32 * 1048576;
 const bytesOf = (s: unknown): number => (s instanceof Uint8Array ? s.byteLength : 0);
 
 export class RunPoints<S> {

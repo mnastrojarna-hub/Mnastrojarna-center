@@ -37,6 +37,8 @@ export type AsmWorkers = {
    * 2,5 minuty a 1,2 GB navíc) – zápis, míry modelu i zpětné čtení souboru pak počítá ono. Prohlížeč ne: hlavní jádro kreslí a odpovídá na myš.
    */
   own?: number;
+  /** uklidí hotové soubory dílů – soubor sestavy je v tu chvíli v paměti několikrát (díly, celek, kopie s revizí) */
+  tidy?(): void;
   /** po kolika bajtech dat dílů jádro vyměnit (výchozí 120 MB) */
   recycle?: number;
   /** i otevření velké sestavy ve více jádrech a v odlehčeném režimu (CLI; prohlížeč to dělá v import-watch.ts) */
@@ -274,6 +276,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     header = header.replace(/(FILE_NAME\s*\(\s*'(?:[^']|'')*'\s*,\s*')\d{4}-[^']*'/, "$12000-01-01T00:00:00'").replace(/,'MCAD pcurve-refine[^']*'/, "");
     // tentýž zápis jako markStepRefine (formats/step-pcurves.ts) – největší odchylka a součet hran přes díly
     if (refine.edges) header = header.replace(/FILE_DESCRIPTION\(\('(?:[^']|'')*'/, (s) => `${s},'MCAD pcurve-refine edges=${refine.edges} pcurves=${refine.pcurves} dev-before=${refine.before.toExponential(2)} dev-after=${refine.after.toExponential(2)} mm${refine.c3 ? ` curves3d=${refine.c3}` : ""}'`);
+    h.tidy?.();
     const m = await mergeStep(treeOf(doc, (_k, vk) => parts.has(vk)), parts, {
       header: new TextEncoder().encode(`${header}DATA;\n`),
       tooBig: (mb) => new Error(tr("Paměť: soubor STEP celé sestavy by měl {0} MB, do paměti se vejde nejvýš {1} MB. Exportujte sestavu po podsestavách.", mb, 1900)),
@@ -287,6 +290,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     const leaves = leavesOf(doc);
     // model: míry z exportu; chybí-li (jiná mez, jiná relace), dopočítají se
     await modelStats([...leaves.values()], exactMax, full, "exportStats");
+    h.tidy?.();
     let helper: KernelClient | null = null;
     let split: StepSplit | null;
     try {
