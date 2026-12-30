@@ -32,8 +32,8 @@ const RULES: [RegExp, string][] = [
   [new RegExp(String.raw`(?:Ø|(?<!\p{L})(?:diameter|průměr|durchmesser))\s*(${N})(?:\s*mm)?\s+(?:délk[ay]|dl\.|length|länge)\s+(?=${N})`, "giu"), "Ø$1 × "],
   // „x=40 y=50“ → „(40; 50)“
   [new RegExp(String.raw`(?<![\p{L}\d])x\s*=\s*(${N})\s*[,;]?\s*y\s*=\s*(${N})(?![\d.,]*\d)`, "giu"), "($1; $2)"],
-  // „středová díra 70 H7“, „6x díra 14 na roztečné kružnici“
-  [new RegExp(String.raw`(?<!\p{L})(dír[ayu]|děr|otvor[yu]?)\s+(${N})(?=\s*(?:mm\s*)?(?:[A-HJS]{1,2}\d{1,2}(?!\d)|(?:na|v|ve|skrz)\s))`, "gu"), "$1 Ø$2"],
+  // „středová díra 70 H7“, „6x díra 14 na roztečné kružnici“; „hloubka díry 14 v 20; 25“ průměr není
+  [new RegExp(String.raw`(?<!\p{L})(?<!(?:hloub\p{L}*|poloměr\p{L}*|počet|rozteč\p{L}*|os[aoy]|střed[yuů]?)\s+)(dír[ayu]|děr|otvor[yu]?)\s+(${N})(?=\s*(?:mm\s*)?(?:[A-HJS]{1,2}\d{1,2}(?!\d)|(?:na|v|ve|skrz)\s))`, "gu"), "$1 Ø$2"],
   [new RegExp(String.raw`(?<![\d.,])(${N})\s*mm\s+(cent(?:ral|re|er))\s+(hole|bore)\b`, "giu"), "$2 $3 Ø$1"],
   [new RegExp(String.raw`(?<!\p{L})kanten\s+(${N}\s*[x×]\s*45\s*°)\s+gefast`, "giu"), "Fase $1"],
   [/(\d+)\s*[x×]\s*(?:holes?|dír[ayu]|děr|otvor[yu]?)\s+(?=Ø)/giu, "$1× "],

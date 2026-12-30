@@ -1,3 +1,4 @@
+import { briefPhrases } from "./phrases";
 import { briefFilletRadii } from "../w25a21g/brief-feat";
 import { describe, expect, it } from "vitest";
 import { briefFacts } from "../w25a21/brief-facts";
@@ -58,6 +59,10 @@ describe("vlna 28: hloubka kapsy a poloměr ohybu patří svému prvku", () => {
     expect(h).toMatchObject({ d: 11, through: true });
     expect(h.depth).toBeUndefined();
     expect(briefFacts(["Deska 60 × 40 × 20, díra Ø11 hloubka 8 v 10; 10."]).holes[0].depth).toBe(8);
+  });
+  it("„hloubka díry 14 v …“ není průměr", () => {
+    expect(briefPhrases("závit M8 hloubka 10, hloubka díry 14 v 40; 25")).toContain("hloubka díry 14 v");
+    expect(briefPhrases("středová díra 70 H7")).toBe("středová díra Ø70 H7");
   });
   it("bend radius není zaoblení hrany, corner radius ano", () => {
     expect(briefFilletRadii(["Bracket from 3 mm sheet, legs 60 x 40, bend radius 3."])).toEqual([]);
