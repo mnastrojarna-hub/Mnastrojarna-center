@@ -1,7 +1,10 @@
 # Plán experimentu ADN — návrh k probrání
 
-> **Nic z tohoto ještě neběželo.** Je to návrh, který je potřeba probrat dřív, než vznikne první
-> řádek modelu. Vychází z [oponentury](01-oponentura.md); odkazy „kap.“ bez dalšího míří tam.
+> **Stav: UZAVŘENÁ VĚTEV — plán se neprovádí.** Žádná etapa neproběhla a žádná se nechystá.
+> Platný směr: [08-zrcadlo-virtualni-laborator.md](08-zrcadlo-virtualni-laborator.md).
+
+> **Nic z tohoto neběželo.** Byl to návrh k probrání před prvním řádkem modelu. Vychází
+> z [oponentury](01-oponentura.md); odkazy „kap.“ bez dalšího míří tam.
 
 ## 1. Co chceme zjistit
 
@@ -200,12 +203,12 @@ vyčlenit do vlastního repozitáře i s historií (`git subtree split --prefix=
 
 Nic z toho nezahazuji. Jen to nemá smysl stavět, dokud neprojde etapa B.
 
-## 11. Co potřebuji rozhodnout
+## 11. Co bylo potřeba rozhodnout
 
 > **Stav 30. 12. 2026:** otázky 1 a 2 autor zodpověděl. Původní představa a její rozbor jsou
 > v [03-puvodni-myslenka.md](03-puvodni-myslenka.md); cíl je „něco nového s dramatickým úspěchem,
-> jinak nic“. Z rozboru plyne doporučení do ADN neinvestovat, takže etapy A–E níže platí jen pro
-> případ, že se přesto bude testovat. Zbylé otázky tím ztrácejí naléhavost.
+> jinak nic“. Z rozboru plyne doporučení do ADN neinvestovat a autor poté rozhodl jinak postavit
+> celý projekt (dokument 08). Etapy A–E se neprovádějí; zbylé otázky jsou bezpředmětné.
 
 1. **Co sis pod „směrem“ představoval původně** — než to GPT přeložilo do vzorce? Věta „směry
    nejsou pevně definované geometrickým útvarem“ naznačuje prostorovou představu. Oponentura

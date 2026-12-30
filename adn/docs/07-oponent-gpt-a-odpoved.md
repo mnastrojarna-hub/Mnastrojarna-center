@@ -1,5 +1,9 @@
 # Druhý oponent (GPT) a odpověď na něj
 
+> **Stav: ZÁZNAM.** Co se od posudku rozhodlo: vlastní hodnoticí model a verze 0 jsou odložené,
+> oponentovo rozdělení rozpočtu a jeho první zkouška nejsou platný plán. Prvním krokem je
+> dokončení MCADu a nad ním MLab ([08-zrcadlo-virtualni-laborator.md](08-zrcadlo-virtualni-laborator.md)).
+
 > Autor dal celý projekt (dokumenty 00–06 a skripty) k posouzení GPT a 30. 12. 2026 vložil jeho
 > posudek. Část A je posudek doslova, upravené je jen formátování. Část B je moje odpověď.
 > **Žádný experiment v tomto projektu neproběhl**; oponent uvádí vlastní kontrolní výpočet.
@@ -231,8 +235,8 @@ upřesnil.
 | Výhled na pět let | souhlasím | shoduje se s mými odhady |
 
 **Důsledek pro V0.** V této podobě ji nemá smysl spouštět: úlohu vyřeší několik řádků pravidel.
-Buď se úloha ztíží tak, aby pravidla selhala, nebo se první zkouška udělá rovnou na skutečné
-úloze, kterou navrhuje oponent.
+Autor poté rozhodl, že vlastní model je odložen, dokud není zrcadlo; verze 0 se proto nespouští
+ani neupravuje.
 
 **Upřesnění k relativitě.** [z hlavy] Speciální relativita v roce 1905 nebyla hypotéza proti
 důkazům. Seděla na existující měření a rovnice lépe než tehdejší převládající výklad. Poučení

@@ -1,6 +1,11 @@
 # Hodnotitel hypotéz: co je změřeno a na čem ho trénovat
 
-> Podklad pro rozhodnutí o verzi 1. Hodnotitel je model, který z mnoha navržených hypotéz vybere
+> **Stav: ODLOŽENO.** Vlastní hodnotitel se neřeší, dokud není zrcadlo. Prvním sítem je program,
+> ne model ([08-zrcadlo-virtualni-laborator.md](08-zrcadlo-virtualni-laborator.md)).
+> Dál platí kap. 4 a 6: štítky z vlastních výpočtů a pokusů jsou hlavní náskok. Archiv MLabu je
+> sbírá od prvního dne.
+
+> Podklad k vlastnímu hodnotiteli. Hodnotitel je model, který z mnoha navržených hypotéz vybere
 > ty, které má smysl ověřit pokusem. **Žádný experiment neproběhl.**
 > Značky: [L] doloženo abstraktem práce, kterou jsem otevřel; [R] tvrdí rešerše pomocného agenta,
 > sám jsem neověřoval; [O] můj odhad.

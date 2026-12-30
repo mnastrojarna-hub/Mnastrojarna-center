@@ -1,5 +1,10 @@
 # Smyčka, databáze, nástěnka — a výzkumný ústav
 
+> **Stav: ZÁZNAM ÚVAH.** Kap. 5 a 6 platí (nové vzniká ve smyčce návrh → zkouška → výběr; kde
+> ověřovat jde a kde ne) a navazuje na ně [08-zrcadlo-virtualni-laborator.md](08-zrcadlo-virtualni-laborator.md).
+> Kap. 2–4 (malá síť) jsou odložené spolu s vlastním modelem. Kap. 7 a 8 nahradilo rozhodnutí
+> v dokumentu 08.
+
 > Pokračování [rozboru původní myšlenky](03-puvodni-myslenka.md). Zaznamenává, kam autor myšlenku
 > 30. 12. 2026 posunul, co k tomu říká literatura a jaký je můj závěr.
 > **Žádný experiment neproběhl.** Značky: [L] doloženo prací, kterou jsem otevřel; [O] můj odhad.
@@ -111,6 +116,8 @@ výběr**. O tom, jestli je výsledek nový a pravdivý, rozhoduje zkouška, kte
 
 ## 7. Co by byla první fáze [O]
 
+> Nahrazeno dokumentem 08: první fází je dokončení MCADu a nad ním MLab.
+
 - Jedna smyčka: navrhovatel → kritici → výpočet → nástěnka.
 - Jedna úzká oblast, kde je ověřovač hotový — autorův CAD.
 - Měřítko úspěchu: systém najde návrh, který projde výpočtem a odborník potvrdí, že je nový
@@ -122,11 +129,13 @@ výběr**. O tom, jestli je výsledek nový a pravdivý, rozhoduje zkouška, kte
 - Trvání po autorově smrti je otázka právní formy, peněz a lidí, ne techniky. Tento dokument ji
   neřeší.
 
-## 8. Co je potřeba rozhodnout
+## 8. Jak autor rozhodl (30. 12. 2026)
 
-1. Uzavřít ADN jako projekt nové sítě? (Doporučuji ano.)
-2. Navrhnout první fázi ústavu jako samostatný projekt v repozitáři?
-3. Pokud ano: v jaké oblasti začít. Doporučuji tu, kde už ověřovač je.
+1. ADN jako nová síť se nestaví; vlastní model je odložen, dokud není zrcadlo.
+2. Ústav začíná zrcadlem: dokončit MCAD a nad ním postavit MLab jako jeho nástavbu.
+3. První oblast je ta, kde ověřovač už je — MCAD. Další obory přibývají v MLabu.
+
+Podrobnosti: [08-zrcadlo-virtualni-laborator.md](08-zrcadlo-virtualni-laborator.md).
 
 ## Literatura
 

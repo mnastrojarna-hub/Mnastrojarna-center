@@ -1,5 +1,9 @@
 # Co se dá pořídit za 100 000 Kč měsíčně
 
+> **Stav: ODLOŽENO.** Podklad pro dobu, kdy přijde na řadu vlastní model. Ten se neřeší, dokud
+> není zrcadlo ([08-zrcadlo-virtualni-laborator.md](08-zrcadlo-virtualni-laborator.md)).
+> Kap. 6 a 7 (rozdělení rozpočtu, cyklus zdokonalování) nejsou platný plán.
+
 > Orientační přepočet rozpočtu na výkon, velikost modelu, paměť a kvalitu. Stav k 30. 12. 2026.
 > Ceny a rychlosti se mění; před jakoukoli platbou je potřeba je ověřit u poskytovatele.
 > Značky: [Z] ze zdroje, [P] můj přepočet, [O] můj odhad.
@@ -83,6 +87,8 @@ To je autorův argument v číslech: znalosti patří do databáze, ne do vah.
 
 ## 6. Rozumné rozdělení rozpočtu [O]
 
+> Neplatí jako plán. Rozdělení počítalo s tréninkem vlastního modelu, který je odložen.
+
 - **Vlastní jádro, 0,3–1 mld. parametrů:** smyčka, databáze, nástěnka, práce ve vlastní řeči
   vektorů. Jeden plný trénink zabere 2–4 týdny rozpočtu; zkoušky na 100 mil. parametrů den.
 - **Překladatel a navrhovatel:** hotový otevřený jazykový model, pronajatý na hodiny podle
@@ -91,6 +97,8 @@ To je autorův argument v číslech: znalosti patří do databáze, ne do vah.
 - Orientačně 70 % trénink, 20 % provoz jazykového modelu, 10 % úložiště a rezerva.
 
 ## 7. Zdokonalování
+
+> Neplatí jako plán. Týká se vlastního modelu, který je odložen.
 
 Model se nepřepisuje sám. Zlepšuje ho opakovaný cyklus: nová data (literatura, výsledky vlastních
 pokusů) → dotrénování → zkouška na pevné sadě z minulosti → nasazení jen tehdy, když nová verze

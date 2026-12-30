@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """V0 — všech pět dílů pohromadě na umělém světě.
 
+STAV: ARCHIV — NESPOUŠTĚT. Nikdy netrénováno, žádný výsledek. Úlohu vyřeší jednoduchá pravidla
+bez sítě (docs/07). Vlastní model je odložen, dokud není zrcadlo (docs/08).
+
 Úloha: ohodnotit hypotézu "když z entity e0 půjdu vztahy r1..rk, skončím v t" (k = 1..3).
 Fakta nejsou ve vahách: každý příklad má vlastní náhodný svět a model ho vidí jen přes
 vyhledávání v databázi. Databázi plní pět zdrojů s různou chybovostí; jeden z nich opisuje.

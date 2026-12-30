@@ -1,5 +1,9 @@
 # Původní myšlenka: koule se stěnami
 
+> **Stav: UZAVŘENÁ VĚTEV.** Verdikt z kap. 4 platí. Levná zkouška z kap. 5 se neprovádí. Z kap. 6
+> se bod 1 (smyčka) rozvinul v dokumentu 04; bod 2 (model nad vlastními zakázkami) není součástí
+> platného směru. Platný směr: [08-zrcadlo-virtualni-laborator.md](08-zrcadlo-virtualni-laborator.md).
+
 > Doplněk k [oponentuře](01-oponentura.md). Ta rozebírá, co z myšlenky udělalo GPT; tady je rozbor
 > původní představy, jak ji autor popsal 30. 12. 2026. **Žádný experiment neproběhl.**
 > Značky [M], [L], [O] mají stejný význam jako v oponentuře; tvrzení [M] ověřuje poslední část

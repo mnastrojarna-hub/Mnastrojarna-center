@@ -1,8 +1,11 @@
 # Původní zadání ADN (archiv)
 
+> **Stav: UZAVŘENÁ VĚTEV — archiv.** ADN jako nová neuronová síť se nestaví. Text je tu jen jako
+> záznam, z čeho projekt vyšel. Platný směr: [08-zrcadlo-virtualni-laborator.md](08-zrcadlo-virtualni-laborator.md).
+
 Text vznikl brainstormingem s GPT a byl do projektu vložen 30. 12. 2026. Je tu uložen
 **beze změny znění** — doplněno je jen formátování (nadpisy, odrážky, tabulky), aby se dal číst.
-Slouží jako výchozí bod; rozbor je v [01-oponentura.md](01-oponentura.md), návrh dalšího postupu
+Rozbor je v [01-oponentura.md](01-oponentura.md); tehdejší plán experimentu, který se neprovádí,
 v [02-plan.md](02-plan.md).
 
 Text má tři části, které si v několika číslech protiřečí (počet směrů, počet vedlejších větví) —

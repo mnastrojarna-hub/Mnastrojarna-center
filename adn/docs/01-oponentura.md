@@ -1,7 +1,10 @@
 # Oponentura návrhu ADN
 
-> **Stav k 30. 12. 2026: žádný experiment zatím neproběhl.** Tento dokument je rozbor návrhu
-> „na papíře“ — tedy textů v [00-puvodni-zadani.md](00-puvodni-zadani.md). Návrh dalšího postupu je
+> **Stav: UZAVŘENÁ VĚTEV.** Závěr oponentury platí: do ADN neinvestovat. Pokusy navržené
+> v kap. 7 a 9 se neprovádějí. Platný směr: [08-zrcadlo-virtualni-laborator.md](08-zrcadlo-virtualni-laborator.md).
+
+> **Žádný experiment neproběhl.** Tento dokument je rozbor návrhu
+> „na papíře“ — tedy textů v [00-puvodni-zadani.md](00-puvodni-zadani.md). Tehdejší plán experimentu je
 > v [02-plan.md](02-plan.md).
 
 Každé podstatné tvrzení má značku, aby bylo jasné, o co se opírá:
