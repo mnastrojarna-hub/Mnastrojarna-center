@@ -9,13 +9,14 @@ do vlastního repozitáře i s historií: `git subtree split --prefix=adn`.
 
 ## Stav
 
-**Fáze 0 — oponentura a plán. Žádný experiment zatím neproběhl a žádný model není naprogramovaný.**
+**Fáze 0 — oponentura a plán. Žádný experiment zatím neproběhl; verze 0 je jen nespuštěný návrh.**
 
 Po oponentuře autor popsal původní představu (koule se stěnami) a cíl: něco nového s dramatickým
 úspěchem, jinak nic. Rozbor původní představy je v `docs/03`; doporučení zní do ADN neinvestovat.
 
 Autor pak myšlenku posunul ke smyčce, znalostem mimo síť a nástěnce a pojmenoval skutečný cíl:
-automatizovaný výzkumný ústav. Rešerše a závěr jsou v `docs/04`. O dalším postupu není rozhodnuto.
+automatizovaný výzkumný ústav. Rešerše a závěr jsou v `docs/04`. Autor rozhodl: nejdřív zrcadlo
+(virtuální laboratoř), model až potom — viz „Další krok“.
 
 ## Co tu je
 
@@ -56,6 +57,9 @@ parametrů a výpočetní ceny z kap. 3 oponentury.
 
 ## Další krok
 
-Rozhodnutí autora podle `docs/04`, kap. 8: uzavřít ADN jako projekt nové sítě a případně navrhnout
-první fázi ústavu jako samostatný projekt. Plán v `docs/02` platí jen pro případ, že se ADN přesto
-bude testovat.
+Rozhodnutí autora z 30. 12. 2026 (`docs/08`, kap. 6): vlastní model se neřeší, dokud není zrcadlo.
+Nejdřív se dokončí CAD (`website/`, postup v `PREDANI-CAD.md`). Potom se přidávají další moduly
+laboratoře (pracovní název MLab): materiály, kompozity, kvantové jevy a částice, fyzika.
+
+Práce na vlastním modelu (ADN, verze 0) je odložená, dokud zrcadlo není. Plán v `docs/02`
+a verze 0 zůstávají jako záznam.

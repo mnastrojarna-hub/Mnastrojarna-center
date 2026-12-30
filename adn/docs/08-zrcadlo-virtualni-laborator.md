@@ -99,6 +99,51 @@ tam, kde je zrcadlo nejostřejší a kde má autor vlastní zázemí:
 | Materiály | kvantově-mechanický výpočet + naučené potenciály | tvrdý štítek, otevřená data, obor autorova zájmu |
 | Kvantové jevy a částice | QuTiP, generátory srážek | ověří jen známou teorii; hodí se na vyvracení a návrh pokusů |
 
+## 6. Rozhodnutí autora a pořadí prací (30. 12. 2026)
+
+**Rozhodnutí.** Nejdřív dokončit CAD. Potom přidávat další moduly laboratoře (pracovní název
+MLab): materiály, kompozity, kvantové jevy a částice, fyzika. Růst postupně; nad hotovými
+přesnými programy pak nechat AI spekulovat. Vlastní model se neřeší, dokud zrcadlo není.
+
+**Co má zrcadlo dělat.** Vyvracet balast a dávat okamžitou zpětnou vazbu. Novou fyziku potvrzovat
+nemusí. U každé hypotézy vrátí jeden ze čtyř výsledků:
+
+| Výsledek | Význam |
+| --- | --- |
+| odporuje | je v rozporu se známou fyzikou nebo sama se sebou — vyřadit |
+| neodporuje | s ničím známým není v rozporu — může dál |
+| smíšené | něco ji podporuje, něco jí odporuje — hodno dalšího zkoumání |
+| nelze posoudit | laboratoř na to zatím nemá program nebo data |
+
+Čtvrtý řádek je můj doplněk [O]: bez něj by zrcadlo muselo hádat tam, kde nic neumí.
+
+**Co už má CAD.** Podle `PREDANI-CAD.md`, `AGENTS.md` a hlaviček kódu ve `website/src/cad/`;
+nic z toho jsem nespouštěl ani neověřoval.
+
+| Co laboratoř potřebuje (kap. 4) | Co už CAD má |
+| --- | --- |
+| přístup pro agenty | textové příkazy bez prohlížeče (CLI), MCP server, sada pro agenty |
+| AI nesmí zrcadlo obejít | pravidlo „co začneš v MCADu, dokončíš v MCADu“, hák odmítá cizí nástroje, podezření na obejití se hlásí |
+| žádný skrytý odhad | chybějící kóta: zeptat se, nebo označit „?“ (R23) |
+| ověřuje program, ne AI | odpověď agenta = podepsaná předávací zpráva CADu beze změny (R24) |
+| původ výsledku | štítky NATIVNÍ / S IMPORTEM / NEOVĚŘENO |
+| archiv chyb | každá chyba a zádrhel jde do fronty hlášení, týdenní oprava |
+| kontrola výpočtu | výpočet pevnosti počítá na dvou sítích po sobě, aby bylo vidět, jestli se výsledek ještě mění |
+| výpočetní moduly | pevnost, vlastní kmity, únava (`w28pevnost`), teplo (`w28teplo`), proudění v potrubí, dynamika pohybu; aerodynamický tunel rozpracovaný |
+
+CAD se tedy už staví jako zrcadlo. Další moduly nemusí vymýšlet rámec znovu; převezmou ho.
+
+**Na co myslet už při dokončování CADu** [O], aby šly další moduly připojit bez přestavby:
+
+1. Každý výpočet vrací výsledek, odhad chyby a rozsah, ve kterém platí.
+2. Každý výpočetní modul má sadu úloh se známým výsledkem a ta se spouští při každé změně.
+3. Každý běh se ukládá v jednom společném tvaru, včetně neúspěšných.
+4. Zápis hypotézy („co tvrdím, za jakých podmínek, jaké číslo má vyjít“) je společný pro všechny
+   moduly.
+5. Před převzetím cizího programu ověřit licenci. [H] Část otevřených vědeckých programů má
+   licenci, která vyžaduje, aby odvozený kód zůstal otevřený; volat cizí program jako samostatný
+   nástroj je něco jiného než kopírovat jeho kód do vlastního produktu.
+
 ## Literatura
 
 Existence, názvy a autoři ověřeny 30. 12. 2026 proti arXivu.
