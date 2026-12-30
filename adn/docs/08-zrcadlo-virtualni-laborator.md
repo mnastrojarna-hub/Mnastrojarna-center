@@ -144,6 +144,53 @@ CAD se tedy už staví jako zrcadlo. Další moduly nemusí vymýšlet rámec zn
    licenci, která vyžaduje, aby odvozený kód zůstal otevřený; volat cizí program jako samostatný
    nástroj je něco jiného než kopírovat jeho kód do vlastního produktu.
 
+## 7. Smyčka mezi zrcadly („laser“)
+
+Autorova představa (30. 12. 2026): model je dioda, nástroje jsou zrcadla. Nápad se mezi nimi
+odráží a při každém odrazu se přepracuje. Ven projde jen to, co obstojí ze všech směrů.
+
+**Postup.**
+
+1. Model navrhne hypotézu a pošle ji do zrcadel, kterých se týká (CAD, laboratoř, tunel a další).
+2. Každé zrcadlo vrátí jeden ze čtyř výsledků z kap. 6 a důvod.
+3. Model hypotézu přepracuje a pošle ji znovu.
+4. Ven projde, až když jí žádné příslušné zrcadlo neodporuje.
+5. Potom oponentura velkým jazykovým modelem.
+6. Potom člověk.
+
+Pořadí jde od nejlevnějšího a nejpřesnějšího posuzovatele k nejdražšímu.
+
+**„Nelze posoudit“ je zakázka pro laboratoř.** Zrcadlo pošle zprávu do fronty i s hypotézou.
+Agenti chybějící nástroj doprogramují podle zavedené fyziky. Hypotéza čeká a po doplnění nástroje
+se pustí znovu sama. Stejný mechanismus už CAD má pro chyby (fronta hlášení, týdenní oprava).
+
+**AI nesmí nástroj obejít.** Platí beze změny pravidlo z CADu: co nástroji chybí, to se nahlásí
+a doplní; nikdy se to nespočítá bokem.
+
+**Tři pojistky** [O]:
+
+1. **Zrcadlo nestaví ten, kdo chce, aby hypotéza prošla.** Jinak se obejití jen přesune: AI si
+   zrcadlo ohne. Nový nástroj se přijme až poté, co reprodukuje úlohy se známým výsledkem, vybrané
+   nezávisle na hypotéze, která ho vyvolala. Navrhovatel hypotézy nástroj nestaví ani neschvaluje.
+   Do zrcadla patří jen zavedená fyzika; nová a nezopakovaná práce se označí a dá nejvýš výsledek
+   „smíšené“. Důvod: simulační kód psaný AI bez kontroly tiše selhává ve 42 % případů (kap. 3).
+2. **„100 %“ neexistuje.** Každý výpočet má chybu a rozsah platnosti. Pravidlo průchodu proto zní:
+   žádné příslušné zrcadlo neodporuje, každé v mezích své chyby, a zeptali jsme se všech
+   příslušných. „Nelze posoudit“ od příslušného zrcadla průchod blokuje.
+3. **Přepracovávání má strop a poslední zkouška je mimo smyčku.** [H] Nápad, který se mnohokrát
+   upravuje proti stále stejným zkouškám, časem najde díru ve zkouškách, ne pravdu. Počet pokusů
+   se proto zaznamenává a jedna kontrola se drží stranou a použije se jen jednou, na konci.
+
+**Co je paprsek.** Není to dokázaná pravda. Je to hypotéza, kterou nevyvrátilo nic známého,
+a k ní návrh pokusu, který rozhodne. Pravdu dodá až pokus.
+
+**Kde analogie sedí a kde ne** [H].
+
+- Sedí: v laseru se světlo mezi zrcadly při každém průchodu zesiluje a přežije jen to, co je
+  se zrcadly v souladu; ven jde úzký a silný paprsek.
+- Nesedí: v laseru se zrcadla nemění. Tady se průběžně dostavují — a to je místo, které hlídá
+  pojistka 1.
+
 ## Literatura
 
 Existence, názvy a autoři ověřeny 30. 12. 2026 proti arXivu.
