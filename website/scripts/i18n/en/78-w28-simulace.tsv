@@ -1,0 +1,319 @@
+„{0} 45“: napište koleno45 (úhel 45°), nebo jiný počet kusů	"{0} 45": write elbow45 (45° angle) or another number of pieces
+„{0}“ má neplatnou hodnotu {1}	"{0}" has an invalid value {1}
+„{0}“: jednotku „{1}“ neznám	"{0}": unknown unit "{1}"
+{0} Nl/min	{0} Nl/min
+{0}: absolutní tlak na konci klesne na {1} bar, kapalina se začne odpařovat a tok se přeruší	{0}: the absolute pressure at the end drops to {1} bar, the liquid starts to boil and the flow breaks off
+{0}: protitlak je silnější než tlak, válec se nepohne	{0}: the back pressure is stronger than the pressure, the cylinder will not move
+{0}: proudění je laminární (Re {1}), součinitele místních ztrát platí pro turbulentní – skutečná místní ztráta bude větší	{0}: the flow is laminar (Re {1}); the coefficients of local losses hold for turbulent flow – the real local loss will be higher
+{0}: Re {1} je v přechodové oblasti 2300–4000, ztráta může být až o polovinu menší	{0}: Re {1} is in the transition range 2300–4000, the loss may be up to half lower
+{0}: rychlost {1} m/s je do dovolené {2} m/s	{0}: velocity {1} m/s is within the allowed {2} m/s
+{0}: rychlost {1} m/s je nad dovolenou {2} m/s	{0}: velocity {1} m/s exceeds the allowed {2} m/s
+{0}: rychlost {1} m/s je nad obvyklou {2} m/s – hluk, opotřebení a rázy; zvětšete průměr	{0}: velocity {1} m/s exceeds the usual {2} m/s – noise, wear and pressure surges; increase the diameter
+{0}: rychlost {1} m/s je přes 0,3 rychlosti zvuku, tam výpočet neplatí – zvětšete průměr nebo tlak	{0}: velocity {1} m/s exceeds 0.3 of the speed of sound, where the calculation does not hold – increase the diameter or the pressure
+{0}: síla {1} kN nestačí na {2} kN; je potřeba tlak {3} bar nebo větší píst	{0}: force {1} kN is not enough for {2} kN; a pressure of {3} bar or a larger piston is needed
+{0}: síla {1} kN stačí na {2} kN	{0}: force {1} kN is enough for {2} kN
++ další úsek (jiný průměr)	+ another section (different diameter)
++ koleno, ventil, jiný odpor…	+ elbow, valve, other fitting…
+Čas zdvihu	Stroke time
+čerpadlo potřebuje {0} m	the pump needs {0} m
+Čerpadlo: tlak {0} (výška {1} m), hydraulický výkon {2}	Pump: pressure {0} (head {1} m), hydraulic power {2}
+Činná plocha	Effective area
+dopočítán z rozdílu tlaku {0}	derived from the pressure difference {0}
+Dovolená rychlost	Allowed velocity
+Dovolená ztráta	Allowed loss
+dovoleno {0}	allowed {0}
+drsnost nezadána, počítá se nová ocelová trubka {0} mm	roughness not given, a new steel pipe of {0} mm is assumed
+Graf ztráty	Loss chart
+hadice	hose
+Hydraulický olej	Hydraulic oil
+Hydraulický příkon {0}	Hydraulic input power {0}
+Hydraulický válec	Hydraulic cylinder
+Hydraulický válec {0}/{1} mm, tlak {2}	Hydraulic cylinder {0}/{1} mm, pressure {2}
+hydraulický válec píst/pístnice v mm: síla, rychlost, čas zdvihu, průtok z druhé strany a výkon při vysouvání i zasouvání; se zadanou silou řekne, jestli tlak stačí	hydraulic cylinder piston/rod in mm: force, velocity, stroke time, flow from the other side and power when extending and retracting; with a given force it says whether the pressure is enough
+hydraulika	hydraulics
+hydraulika válec 63/36 tlak 160 bar [průtok 40 l/min | rychlost 0,1 m/s] [zdvih 400] [síla 40 kN [tahem]] [protitlak 5 bar] [účinnost 95]	hydraulics cylinder 63/36 pressure 160 bar [flow 40 l/min | velocity 0.1 m/s] [stroke 400] [force 40 kN [pull]] [back-pressure 5 bar] [efficiency 95]
+hydraulika: pístnice musí být tenčí než píst	hydraulics: the rod must be thinner than the piston
+chybí délka potrubí (délka 12 v metrech)	the pipe length is missing (length 12 in metres)
+chybí kapalina nebo plyn (voda, olej 46, vzduch)	the liquid or gas is missing (water, oil 46, air)
+chybí průměr a délka potrubí	the diameter and length of the pipe are missing
+chybí průměr pístnice (63/36)	the rod diameter is missing (63/36)
+chybí průměr pístu a pístnice (63/36)	the piston and rod diameters are missing (63/36)
+chybí průtok (průtok 50 l/min), rychlost, nebo rozdíl tlaku	the flow (flow 50 l/min), velocity or pressure difference is missing
+chybí tlak (tlak 160 bar)	the pressure is missing (pressure 160 bar)
+chybí vnitřní průměr potrubí (průměr 25)	the inner pipe diameter is missing (diameter 25)
+kapalina je zadaná dvakrát	the fluid is given twice
+Kapalina nebo plyn	Liquid or gas
+Kapalinu žene čerpadlo	The liquid is driven by a pump
+Koleno 45°	Elbow 45°
+Koleno 90°	Elbow 90°
+Koleno 90° závitové	Threaded elbow 90°
+Kulový ventil	Ball valve
+Kv z katalogu (m³/h)	Kv from the catalogue (m³/h)
+laminární	laminar
+litina	cast iron
+Meze výpočtu: ustálený pohyb stálou rychlostí. Vzpěr pístnice, tloušťka stěny, rozjezd, brzdění a stlačitelnost oleje se nepočítají – ověřte je v katalogu válce.	Limits of the calculation: steady motion at constant velocity. Rod buckling, wall thickness, start-up, braking and oil compressibility are not calculated – check them in the cylinder catalogue.
+Meze výpočtu: ustálený průtok plným kruhovým průřezem. Tření podle Colebrooka má nejistotu asi ±10 %, tabulkové místní ztráty i ±25 %. Tlakové rázy, dvoufázový tok a pevnost trubky se nepočítají.	Limits of the calculation: steady flow in a full circular cross-section. Friction by Colebrook has an uncertainty of about ±10 %, tabulated local losses up to ±25 %. Pressure surges, two-phase flow and the strength of the pipe are not calculated.
+Místní ztráty	Local losses
+Molární hmotnost	Molar mass
+na konci {0}	at the end {0}
+na konci zbývá {0} bar, stačí {1} bar	{0} bar remain at the end, {1} bar are enough
+na konci zbývá jen {0} bar, potřeba je {1} bar	only {0} bar remain at the end, {1} bar are needed
+NEPOSOUZENO: není zadaná mez, proti které výsledek porovnat	NOT ASSESSED: no limit is given to compare the result with
+nerez	stainless steel
+nerozumím „{0}“	"{0}" is not understood
+NEVYHOVUJE: {0}	FAILS: {0}
+NPSH čerpadla	Pump NPSH
+NPSH čerpadla nezadáno – kavitace se neposoudila (hodnota je v listu čerpadla)	the NPSH of the pump is not given – cavitation was not assessed (the value is in the pump data sheet)
+ocel nová	new steel
+Odebrat odpor	Remove fitting
+Odebrat úsek {0}	Remove section {0}
+olej ISO VG {0}	oil ISO VG {0}
+olej: běžný hydraulický olej s viskozitním indexem 100 a hustotou 870 kg/m³ při 15 °C; přesné hodnoty jsou v listu výrobce	oil: common hydraulic oil with viscosity index 100 and density 870 kg/m³ at 15 °C; exact values are in the manufacturer's data sheet
+plast	plastic
+potrubi	pipe
+potrubí	pipe
+Potrubí	Pipe
+Potrubí – {0}{1}: hustota {2} kg/m³, viskozita {3} mPa·s	Pipe – {0}{1}: density {2} kg/m³, viscosity {3} mPa·s
+Potrubí a hydraulika	Pipes and hydraulics
+potrubí voda|olej 46|vzduch [20 °C] průtok 50 l/min [tlak 6 bar] průměr 25 délka 12 [koleno 3] [ventil kulový 2] [převýšení 4] [úsek průměr … délka …] [čerpadlo] [dovoleno 0,5 bar] [graf]	pipe water|oil 46|air [20 °C] flow 50 l/min [pressure 6 bar] diameter 25 length 12 [elbow 3] [ball valve 2] [rise 4] [section diameter … length …] [pump] [allowed 0.5 bar] [chart]
+potrubí: „{0}“ není kruhová trubka s dutinou – výpočet umí jen kruhový průřez	pipe: "{0}" is not a round hollow tube – only a circular cross-section can be calculated
+potrubí: čerpadlo není potřeba – kapalina poteče sama	pipe: no pump is needed – the liquid flows by itself
+potrubí: čerpadlo platí jen pro kapaliny; kompresor program neumí	pipe: the pump holds for liquids only; the program cannot calculate a compressor
+potrubí: drsnost {0} mm je na průměr {1} mm příliš velká – vzorec platí do 5 % průměru	pipe: roughness {0} mm is too large for diameter {1} mm – the formula holds up to 5 % of the diameter
+potrubí: chybí průtok (průtok 50 l/min), rychlost, nebo rozdíl tlaku k dispozici	pipe: the flow (flow 50 l/min), velocity or available pressure difference is missing
+potrubí: chybí úsek – průměr a délka	pipe: a section is missing – diameter and length
+potrubí: normální litry (Nl/min) platí jen pro plyn	pipe: normal litres (Nl/min) hold for gas only
+potrubí: olej ISO VG {0} program nezná – má {1}	pipe: oil ISO VG {0} is unknown to the program – it has {1}
+potrubí: rozdíl tlaku {0} bar nestačí ani na převýšení – nic nepoteče	pipe: a pressure difference of {0} bar is not enough even for the rise – nothing will flow
+potrubí: sání se počítá jen u čerpadla kapaliny	pipe: suction is calculated only for a liquid pump
+potrubí: tlak na konci jde posoudit jen se zadaným tlakem na vstupu (tlak 6 bar)	pipe: the end pressure can be assessed only with a given inlet pressure (pressure 6 bar)
+potrubí: tlak na vstupu je pod úplným vakuem	pipe: the inlet pressure is below full vacuum
+potrubí: tolik plynu potrubím při zadaném tlaku neprojde – zvětšete průměr nebo tlak	pipe: this much gas cannot pass the pipe at the given pressure – increase the diameter or the pressure
+potrubí: u oleje chybí třída viskozity – např. olej 46 (ISO VG {0})	pipe: the viscosity grade of the oil is missing – e.g. oil 46 (ISO VG {0})
+potrubí: u plynu závisí hustota na tlaku – zadejte přetlak na vstupu (tlak 6 bar)	pipe: the density of gas depends on pressure – enter the gauge pressure at the inlet (pressure 6 bar)
+potrubí: úsek sání potřebuje čerpadlo – přidejte slovo čerpadlo	pipe: a suction section needs a pump – add the word pump
+potrubí: úseky sání patří před výtlak	pipe: suction sections belong before the discharge
+potrubí: v otevřeném dílu není ohýbaná trubka – zadejte průměr a délku	pipe: the open part has no bent tube – enter the diameter and length
+potrubí: vlastní kapalina potřebuje hustotu (hustota 1100)	pipe: a custom liquid needs a density (density 1100)
+potrubí: vlastní kapalina potřebuje viskozitu (viskozita 5 cP nebo 5 mm2/s)	pipe: a custom liquid needs a viscosity (viscosity 5 cP or 5 mm2/s)
+potrubí: vlastní plyn potřebuje molární hmotnost (molární 28 v g/mol)	pipe: a custom gas needs a molar mass (molar 28 in g/mol)
+potrubí: vlastní plyn potřebuje viskozitu (viskozita 0.0176 cP)	pipe: a custom gas needs a viscosity (viscosity 0.0176 cP)
+potrubí: vlastnosti „{0}“ program zná od {1} do {2} °C	pipe: the program knows the properties of "{0}" from {1} to {2} °C
+potrubí: zadejte buď rozdíl tlaku, nebo čerpadlo s průtokem	pipe: enter either the pressure difference, or a pump with a flow
+Potřebná síla (0 = nezadáno)	Required force (0 = not given)
+Potřebný přetlak na konci	Required gauge pressure at the end
+pozinkovaná	galvanized
+POZOR: {0}	CAUTION: {0}
+Protitlak	Back pressure
+protitlak nezadán, počítá se 0 bar	back pressure not given, 0 bar is assumed
+Průměr × délka	Diameter × length
+Průměr pístnice	Rod diameter
+průtok	flow
+Průtok	Flow
+průtok [l/min]	flow [l/min]
+průtok {0}	flow {0}
+Průtok {0}	Flow {0}
+průtok {0}, hydraulický příkon {1}	flow {0}, hydraulic input power {1}
+průtok ani rychlost nezadány – rychlost, čas a výkon se nepočítají	neither flow nor velocity given – velocity, time and power are not calculated
+průtok plynu se bere při tlaku a teplotě na vstupu; normální litry se píší Nl/min	the gas flow is taken at inlet pressure and temperature; normal litres are written Nl/min
+průtok při stavu na vstupu [l/min]	flow at inlet conditions [l/min]
+Průtok v normálních litrech (0 °C, 1,013 bar)	Flow in normal litres (0 °C, 1.013 bar)
+Průtok z druhé strany	Flow from the other side
+Před čerpadlem (sání)	Before the pump (suction)
+přechodové	transitional
+Přetlak na konci	Gauge pressure at the end
+Přetlak na vstupu	Gauge pressure at the inlet
+Převýšení	Rise
+převýšení {0}	rise {0}
+Přidat koleno, ventil nebo jiný odpor	Add an elbow, valve or other fitting
+příkon na hřídeli {0}	shaft power {0}
+Reynolds	Reynolds
+Rohový ventil	Angle valve
+Rozdíl tlaku	Pressure difference
+rozdíl tlaku k dispozici	available pressure difference
+rozměry z trubky „{0}“: vnitřní průměr {1} mm, délka {2} mm, ohybů {3}	dimensions from tube "{0}": inner diameter {1} mm, length {2} mm, {3} bends
+Rozměry z trubky v dílu	Dimensions from the tube in the part
+rychlost pístu {0} m/s je nad 0,5 m/s, kterou snesou běžná těsnění – ověřte v katalogu válce a počítejte s tlumením v koncích	the piston velocity {0} m/s exceeds the 0.5 m/s that common seals withstand – check the cylinder catalogue and plan end cushioning
+sání	suction
+sání: k dispozici NPSH {0} m, čerpadlo potřebuje {1} m a 0,5 m rezervy	suction: available NPSH {0} m, the pump needs {1} m plus a 0.5 m margin
+Sání: NPSH k dispozici {0} m	Suction: available NPSH {0} m
+sání: NPSH k dispozici je jen {0} m, čerpadlo potřebuje {1} m a 0,5 m rezervy – hrozí kavitace; zkraťte nebo rozšiřte sání, čerpadlo dejte níž	suction: the available NPSH is only {0} m, the pump needs {1} m plus a 0.5 m margin – risk of cavitation; shorten or widen the suction pipe, place the pump lower
+Sedlový ventil	Globe valve
+Sílu potřebuji při zasouvání	I need the force when retracting
+Stěna trubky	Pipe wall
+Šoupátko	Gate valve
+T-kus do odbočky	Tee, branch flow
+T-kus přímo	Tee, straight flow
+tažená trubka, měď	drawn tube, copper
+Teplota	Temperature
+teplota nezadána, počítá se s {0} °C	temperature not given, {0} °C is assumed
+tlak na konci nezadán, počítá se volný výtok (0 bar)	end pressure not given, free discharge (0 bar) is assumed
+tlak na vstupu nezadán – odpařování kapaliny se neposoudilo	inlet pressure not given – boiling of the liquid was not assessed
+tlak nad hladinou nezadán, počítá se otevřená nádrž	pressure above the liquid level not given, an open tank is assumed
+tlak par kapaliny není známý – odpařování se neposuzuje	the vapour pressure of the liquid is not known – boiling is not assessed
+tlak par kapaliny není známý – sací výška (NPSH) se neposuzuje	the vapour pressure of the liquid is not known – the suction head (NPSH) is not assessed
+tlaková ztráta potrubí s vodou, hydraulickým olejem (olej 46 = ISO VG 46), vzduchem nebo vlastní kapalinou: rychlost, Reynolds, tření, místní ztráty, zúžení mezi úseky, čerpadlo a sání (NPSH); místo průtoku jde zadat rozdíl tlaku (rozdíl 2 bar) a průtok se dopočítá. Průměr je vnitřní v mm, délka a převýšení v m, tlaky jsou přetlaky; slovo trubka vezme průměr, délku a ohyby z ohýbané trubky v otevřeném dílu; závěr řekne, co nevyhovuje a kde	pressure loss of a pipe with water, hydraulic oil (oil 46 = ISO VG 46), air or a custom fluid: velocity, Reynolds, friction, local losses, reductions between sections, pump and suction (NPSH); instead of the flow you can give a pressure difference (difference 2 bar) and the flow is derived. The diameter is the inner one in mm, length and rise in m, pressures are gauge pressures; the word tube takes the diameter, length and bends from the bent tube in the open part; the conclusion says what fails and where
+tlaková ztráta potrubí s vodou, olejem nebo vzduchem, čerpadlo, hydraulický válec	pressure loss of a pipe with water, oil or air, pump, hydraulic cylinder
+Tlaky a meze (0 = nezadáno)	Pressures and limits (0 = not given)
+tření {0}, místní {1}	friction {0}, local {1}
+Tření λ	Friction λ
+Třída ISO VG	ISO VG grade
+turbulentní	turbulent
+u ventilu napište druh: kulový, sedlový, rohový, zpětný – nebo Kv z katalogu	give the type of the valve: ball, globe, angle, check – or Kv from the catalogue
+u viskozity napište jednotku: 5 cP (dynamická) nebo 5 mm2/s (kinematická)	give the unit of the viscosity: 5 cP (dynamic) or 5 mm2/s (kinematic)
+Účinnost (0 = bez tření)	Efficiency (0 = no friction)
+Účinnost čerpadla	Pump efficiency
+účinnost čerpadla nezadána – příkon na hřídeli se nepočítá	pump efficiency not given – the shaft power is not calculated
+účinnost nezadána – síla je bez tření těsnění, skutečná bývá o 5–10 % menší	efficiency not given – the force is without seal friction, the real one is usually 5–10 % lower
+Úsek	Section
+úsek {0}	section {0}
+Úsek {0}	Section {0}
+Úsek {0} – sání	Section {0} – suction
+Úsek {0} – výtlak	Section {0} – discharge
+úsek {0} nemá délku	section {0} has no length
+úsek {0} nemá průměr	section {0} has no diameter
+úsek sání nezadán – kavitace čerpadla se neposuzuje	no suction section given – pump cavitation is not assessed
+Viskozita	Viscosity
+vlastní drsnost	own roughness
+vlastní kapalina	custom liquid
+Vlastní kapalina	Custom liquid
+vlastní plyn	custom gas
+Vlastní plyn	Custom gas
+Vlastní součinitel K	Own coefficient K
+voda	water
+Voda	Water
+Vtok z nádrže, ostrý	Tank inlet, sharp
+Vtok z nádrže, zaoblený	Tank inlet, rounded
+VYHOVUJE S VÝHRADOU: {0}	PASSES WITH RESERVATIONS: {0}
+VYHOVUJE: {0}	PASSES: {0}
+Výkon na pístnici	Power at the rod
+vysouvání	extending
+Vysouvání	Extending
+vysouvání {0}, zasouvání {1}	extending {0}, retracting {1}
+Výtok do nádrže	Outlet into a tank
+vzduch	air
+Vzduch	Air
+za „{0}“ chybí číslo	the number after "{0}" is missing
+za „{0}“ chybí třída viskozity (olej 46)	the viscosity grade after "{0}" is missing (oil 46)
+za slovem „{0}“ čekám válec nebo kapalinu	after the word "{0}" a cylinder or a fluid is expected
+Zadáno	Given
+zadejte jen jedno: průtok, rychlost, nebo rozdíl tlaku	enter only one: flow, velocity or pressure difference
+zadejte jen průtok, nebo jen rychlost	enter only the flow, or only the velocity
+Zapsáno do protokolu	Written to the log
+Zapsat do protokolu	Write to the log
+zasouvání	retracting
+Zasouvání	Retracting
+Zpětná klapka	Swing check valve
+zrezivělá ocel	rusty steel
+ztráta [bar]	loss [bar]
+ztráta {0} bar je do dovolených {1} bar	the loss {0} bar is within the allowed {1} bar
+ztráta {0} bar je nad dovolenými {1} bar; nejvíc ubírá {2} ({3} bar)	the loss {0} bar exceeds the allowed {1} bar; the largest part is lost in {2} ({3} bar)
+Ztráta celkem {0}	Total loss {0}
+Ztráta celkem {0} (tření {1}, místní {2})	Total loss {0} (friction {1}, local {2})
+Ztráta třením	Friction loss
+; po zjemnění se nejvyšší teplota změnila o {0} °C	; after refining the mesh the highest temperature changed by {0} °C
+; překročí se po {0}	; exceeded after {0}
+Čas	Time
+Daná teplota	Given temperature
+daná teplota {0}	given temperature {0}
+Díl od začátku odevzdal {0} kJ tepla	Since the start the part has given off {0} kJ of heat
+Díl od začátku přijal {0} kJ tepla	Since the start the part has absorbed {0} kJ of heat
+díl vychladne pod dovolených {0} za {1}	the part cools below the allowed {0} in {1}
+Dovolená teplota (0 = nezadáno)	Allowed temperature (0 = not given)
+Graf teploty v čase	Temperature over time chart
+graf ukazuje průběh v čase – doplňte čas (čas 10 min)	the chart shows the course over time – add a time (time 10 min)
+hodiny	hours
+chybí, co díl ohřívá nebo chladí	what heats or cools the part is missing
+Jednotka času	Time unit
+Klepněte na díl – ukáže se hodnota v místě.	Tap the part – the value at that point is shown.
+Klidný vzduch 5–10, ventilátor 20–100, proudící voda 500–5000 W/m²K.	Still air 5–10, fan 20–100, flowing water 500–5000 W/m²K.
+Měrné teplo c	Specific heat c
+Meze výpočtu: stálé vlastnosti materiálu pro 20 °C, proudění zadaným součinitelem, bez sálání, tání a dotykových odporů mezi díly. Pro návrh; nenahrazuje měření.	Limits of the calculation: constant material properties for 20 °C, convection by the given coefficient, without radiation, melting and contact resistance between parts. For design; does not replace a measurement.
+minuty	minutes
+Najeďte myší na díl – ukáže se hodnota v místě.	Move the mouse over the part – the value at that point is shown.
+Napětí	Stress
+napětí {0} MPa díl nevydrží, bezpečnost je {1} – {2}	the part will not withstand the stress {0} MPa, the safety is {1} – {2}
+napětí {0} MPa díl vydrží, bezpečnost je {1}	the part withstands the stress {0} MPa, the safety is {1}
+napětí {0} MPa nejde posoudit – pro {1} není známá mez kluzu ani pevnost	the stress {0} MPa cannot be assessed – neither the yield nor the tensile strength of {1} is known
+napětí platí pro čas {0}, kdy jsou v dílu největší rozdíly teplot; na konci je menší	the stress applies to the time {0}, when the temperature differences in the part are the largest; at the end it is lower
+napětí platí pro konec zadaného času	the stress applies to the end of the given time
+nejnižší	lowest
+Nejnižší teplota: {0} – {1}; průměr {2}	Lowest temperature: {0} – {1}; mean {2}
+nejvyšší	highest
+nejvyšší teplota {0} je do dovolených {1}	the highest temperature {0} is within the allowed {1}
+nejvyšší teplota {0} je nad dovolenými {1} – {2}	the highest temperature {0} exceeds the allowed {1} – {2}
+nejvyšší teplota se se zjemněním sítě ještě mění o {0} °C	the highest temperature still changes by {0} °C when the mesh is refined
+Nejvyšší teplota: {0} – {1}	Highest temperature: {0} – {1}
+Nepočítat	Do not calculate
+Obrázek teploty	Temperature picture
+odvádí {0}	removes {0}
+ohřátí se bere z výpočtu tepla, za slovem pevnost se nezadává	the temperature rise is taken from the heat calculation, do not enter it after the word strength
+plochy bez podmínky ({0}) se berou jako dokonale izolované	faces without a condition ({0}) are taken as perfectly insulated
+po delší době by se teplota ustálila na {0}, to už je nad dovolenými {1}	after a longer time the temperature would settle at {0}, which exceeds the allowed {1}
+Po ustálení by nejvyšší teplota byla {0}, nejnižší {1}	In the steady state the highest temperature would be {0}, the lowest {1}
+Podepřený	Supported
+Proudění	Convection
+proudění {0} W/(m²·K), okolí {1}	convection {0} W/(m²·K), surroundings {1}
+Proudění na ostatní plochy	Convection on remaining faces
+proudění potřebuje součinitel přestupu i teplotu okolí (proudění +X 10 20 = 10 W/m2K, 20 °C)	convection needs both the heat transfer coefficient and the ambient temperature (convection +X 10 20 = 10 W/m2K, 20 °C)
+Průběh v čase	Course over time
+při {0} plast měkne a teče – hodnoty pro 20 °C neplatí, ověřte nejvyšší teplotu použití v listu materiálu	at {0} the plastic softens and creeps – the values for 20 °C do not hold, check the highest service temperature in the material data sheet
+při {0} už se vodivost a pevnost materiálu liší od hodnot pro 20 °C, se kterými se počítá	at {0} the conductivity and strength of the material already differ from the 20 °C values used in the calculation
+Přidejte, co díl ohřívá nebo chladí.	Add what heats or cools the part.
+přivádí {0}	supplies {0}
+Roztažení a tepelné napětí	Expansion and thermal stress
+sálání se nepočítá: matný nebo natřený povrch by odevzdával navíc asi {0} W/(m²·K), lesklý kov skoro nic	radiation is not calculated: a matt or painted surface would give off about {0} W/(m²·K) more, bright metal almost nothing
+sekundy	seconds
+Síť: {0} uzlů, prvky {1} mm	Mesh: {0} nodes, elements {1} mm
+Součinitel přestupu	Heat transfer coefficient
+Spočítat teplo	Calculate heat
+špička napětí není ustálená (ostrý roh nebo hrubá síť), číslo je jen orientační	the stress peak has not settled (sharp corner or coarse mesh), the number is only indicative
+tepelné napětí nevzniká, díl se volně roztáhne	no thermal stress arises, the part expands freely
+Tepelný tok	Heat flux
+tepelný tok {0} W/m²	heat flux {0} W/m²
+teplo	heat
+Teplo	Heat
+Teplo nemá kudy odejít – přidejte proudění nebo danou teplotu, nebo počítejte v čase.	The heat has nowhere to go – add convection or a given temperature, or calculate over time.
+teplo teplota <plochy> 100 | tok <plochy> 5000 [W/m2] | výkon <plochy> 200 [W] | proudění <plochy|ostatní> součinitel teplota_okolí | zdroj 50 [W] [čas 600 [s|min|h]] [výchozí 20] [dovoleno 120] [pevnost volný|podpora …]	heat temperature <faces> 100 | flux <faces> 5000 [W/m2] | power <faces> 200 [W] | convection <faces|rest> coefficient ambient_temperature | source 50 [W] [time 600 [s|min|h]] [initial 20] [allowed 120] [strength free|support …]
+Teplo v dílu	Heat in the part
+Teplo v dílu „{0}“ po {1}, {2}	Heat in part "{0}" after {1}, {2}
+Teplo v dílu „{0}“, ustálený stav, {1}	Heat in part "{0}", steady state, {1}
+teplo v dílu (metoda konečných prvků): ustálená teplota, nebo ohřev a chladnutí v čase; daná teplota ve °C, tok ve W/m2, výkon ve W, proudění = součinitel přestupu ve W/m2K a teplota okolí (klidný vzduch 5–10, ventilátor 20–100); ostatní = plochy bez jiné podmínky; pevnost volný dá roztažení, pevnost podpora … i tepelné napětí a bezpečnost	heat in the part (finite element method): steady temperature, or heating and cooling over time; given temperature in °C, flux in W/m2, power in W, convection = heat transfer coefficient in W/m2K and ambient temperature (still air 5–10, fan 20–100); rest = faces without another condition; strength free gives the expansion, strength support … also the thermal stress and safety
+teplo: díl je na výpočet příliš velký a tenký zároveň – zadejte větší prvky (síť h) nebo počítejte výsek dílu	heat: the part is too large and thin at the same time for the calculation – enter larger elements (mesh h) or calculate a cut-out of the part
+teplo: díl nemá žádné těleso	heat: the part has no body
+teplo: díl se může volně posunout nebo otočit – přidejte podporu, nebo napište pevnost volný	heat: the part can move or rotate freely – add a support, or write strength free
+teplo: otevřený dokument je 2D výkres, počítá se model dílu	heat: the open document is a 2D drawing; the calculation needs a part model
+teplo: plocha F{0} je v zadání dvakrát	heat: face F{0} is given twice
+teplo: počítá se jeden díl – otevřete ho (otevřít "{0}")	heat: one part is calculated – open it (open "{0}")
+teplo: pro materiál „{0}“ program nemá modul pružnosti – roztažení a napětí nejde spočítat	heat: the program has no elastic modulus for material "{0}" – expansion and stress cannot be calculated
+teplo: pro materiál „{0}“ program nezná vodivost nebo měrné teplo – zadejte lambda= (W/mK) a c= (J/kgK), u neznámého materiálu i hustotu dílu	heat: the program does not know the conductivity or specific heat of material "{0}" – enter lambda= (W/mK) and c= (J/kgK), for an unknown material also the density of the part
+teplo: síť je na tvar dílu příliš hrubá – zmenšete prvky (síť h)	heat: the mesh is too coarse for the part shape – use smaller elements (mesh h)
+teplo: síť nevystihla tvar dílu (chybí tenké stěny nebo díry) – zmenšete prvky (síť h)	heat: the mesh did not capture the part shape (thin walls or holes are missing) – use smaller elements (mesh h)
+teplo: slovo ostatní smí být v zadání jen jednou	heat: the word rest may be used only once
+teplo: teplo nemá kudy odejít, teplota by rostla bez konce – přidejte proudění nebo danou teplotu, nebo zadejte čas	heat: the heat has nowhere to go, the temperature would rise without end – add convection or a given temperature, or enter a time
+teplo: vybraná plocha je na zvolenou síť příliš malá – zmenšete prvky (síť h)	heat: the selected face is too small for the chosen mesh – use smaller elements (mesh h)
+teplo: výpočet nevyšel ({0})	heat: the calculation failed ({0})
+teplo: výpočet se neustálil – změňte síť (síť h) nebo zkraťte čas	heat: the calculation did not settle – change the mesh (mesh h) or shorten the time
+teplo: žádná plocha na „ostatní“ nezbyla – všechny už podmínku mají	heat: no face is left for "rest" – all of them already have a condition
+teplo: žádná plocha neodpovídá „{0}“ (ploch celkem {1}) – čísla ploch ukáže: měřit plocha vše	heat: no face matches "{0}" ({1} faces in total) – face numbers are shown by: measure face all
+teplota	temperature
+Teplota okolí	Ambient temperature
+Tok do dílu (záporný odvádí)	Flux into the part (negative removes)
+ustálená teplota, ohřev a chladnutí v čase, roztažení a tepelné napětí; model se obarví podle teploty	steady temperature, heating and cooling over time, expansion and thermal stress; the model is coloured by temperature
+Ustálený stav	Steady state
+vlastní kmity se s teplem nepočítají – zadejte je samostatně (pevnost kmity)	natural frequencies are not calculated together with heat – enter them separately (strength modes)
+vodivost {0} W/(m·K) a měrné teplo {1} J/(kg·K) jsou typické hodnoty pro {2}; přesné zadejte lambda= a c=	the conductivity {0} W/(m·K) and specific heat {1} J/(kg·K) are typical values for {2}; enter exact ones with lambda= and c=
+Vodivost λ	Conductivity λ
+Volný díl	Free part
+Výchozí teplota dílu	Initial part temperature
+výchozí teplota nezadána, počítá se {0} °C	initial temperature not given, {0} °C is assumed
+Výkon	Power
+výkon {0}	power {0}
+Výkon do dílu (záporný odvádí)	Power into the part (negative removes)
+Výkon vznikající v dílu	Power generated in the part
+za „{0}“ chybí plochy (např. horní, -X, F3;F5, válcové, ostatní)	faces missing after "{0}" (e.g. top, -X, F3;F5, cylindrical, rest)
+za {0} má díl ještě {1}, dovoleno je {2} – {3}	after {0} the part still has {1}, allowed is {2} – {3}
+Zadejte čas.	Enter the time.
+zdroj v celém dílu	source in the whole part
+Zdroj v celém dílu	Source in the whole part
+Změna rozměrů: X {0} mm, Y {1} mm, Z {2} mm	Change of dimensions: X {0} mm, Y {1} mm, Z {2} mm

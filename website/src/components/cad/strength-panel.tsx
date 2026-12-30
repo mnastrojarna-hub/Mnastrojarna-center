@@ -12,7 +12,7 @@ import type { StrengthOut } from "@/cad/w28pevnost/job";
 import { mechOf, type MechGiven } from "@/cad/w28pevnost/material";
 import type { V3 } from "@/cad/w28pevnost/mesh";
 import { hasLoads, type StrengthCmd } from "@/cad/w28pevnost/parse";
-import { BANDS, showScale, strengthMesh } from "@/cad/w28pevnost/picture";
+import { BANDS, linearColors, probeOf, showScale, strengthMesh } from "@/cad/w28pevnost/picture";
 import { strengthReq } from "@/cad/w28pevnost/request";
 import { noMechText, strengthLines, unsettled, verdictOf, whyText } from "@/cad/w28pevnost/text";
 import type { CompareView } from "./compare-dialog";
@@ -68,8 +68,13 @@ export function StrengthPanel({ doc, faces, onSelect, onView, onClose }: { doc: 
     const m = res && !stale && show ? res.r.map : undefined;
     if (!m) return view.current(null);
     const { mesh, colors } = strengthMesh(m, showScale(m));
-    // stupnice je v sRGB jako legenda, barvy vrcholů bere three.js lineárně – bez převodu by mapa vybledla
-    view.current({ mesh, colors: colors.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)), ghosts: [] });
+    const at = res?.r.stat ? probeOf(m, mesh) : null;
+    view.current({
+      mesh,
+      colors: linearColors(colors),
+      ghosts: [],
+      ...(at ? { probe: (p: readonly number[]) => { const v = at(p); return v === null ? null : `${v.toLocaleString(cadLocale(), { maximumSignificantDigits: 3 })} MPa`; } } : {}),
+    });
   }, [res, stale, show]);
   useEffect(() => () => view.current(null), []);
   // výsledek je pod zadáním – po výpočtu se k němu okno posune (na mobilu by zůstal schovaný)

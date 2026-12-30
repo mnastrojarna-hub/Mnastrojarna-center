@@ -117,6 +117,20 @@ export default {
     cmd: "pevnost podpora F1 síla horní 0 0 -1000",
     note: "Jen v dílu. Počítá pružné chování při 20 °C; nenahrazuje posudek podle normy ani zkoušku.",
   },
+  heat: {
+    what: "Spočítá teplotu v dílu, ohřev nebo chladnutí v čase a na přání i roztažení a tepelné napětí. Díl obarví podle teploty.",
+    when: "Při návrhu chlazení, ohřevu formy nebo dílu u horkého místa: vydrží, jak se roztáhne a za jak dlouho se prohřeje?",
+    steps: ["Vyberte plochu a zvolte, co na ni působí: daná teplota, výkon, tepelný tok nebo proudění vzduchu.", "Pro ohřev v čase zadejte čas, jinak se počítá ustálený stav.", "Dejte Spočítat teplo a přejeďte myší po dílu – ukáže se teplota v místě."],
+    cmd: "teplo teplota F1 100 proudění ostatní 10 20",
+    note: "Plochy bez podmínky se berou jako izolované. Sálání se nepočítá.",
+  },
+  flow: {
+    what: "Spočítá tlakovou ztrátu potrubí s vodou, olejem nebo vzduchem, čerpadlo a sílu i rychlost hydraulického válce.",
+    when: "Při návrhu chlazení, rozvodu oleje či vzduchu a hydrauliky formy nebo přípravku.",
+    steps: ["Zvolte kapalinu a zadejte průtok.", "U každého úseku zadejte vnitřní průměr, délku a přidejte kolena, ventily a další odpory.", "Zadejte dovolenou ztrátu – závěr řekne, co nevyhovuje a kde."],
+    cmd: "potrubí voda průtok 50 průměr 25 délka 12 koleno 3 dovoleno 0.5 bar",
+    note: "Díl k výpočtu není potřeba. Rozměry umí převzít z ohýbané trubky v dílu.",
+  },
   dfm: {
     what: "Najde místa, která půjdou těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, díry u ohybu, tolerance.",
     when: "Před nabídkou nebo předáním do výroby – obrábění, drát, laser, ohýbaný plech i 3D tisk.",

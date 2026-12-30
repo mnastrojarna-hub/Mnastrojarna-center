@@ -244,6 +244,12 @@ export const CODES = [
   { code: "strength.fatigue", level: "warn", key: "díl praskne únavou asi po {0} cyklech, požadováno {1}" },
   { code: "strength.no-limit", level: "warn", key: "pro materiál „{0}“ není známá mez kluzu – bezpečnost se neposoudila" },
   { code: "strength.mesh", level: "warn", key: "největší napětí ještě není ustálené (rozdíl {0} %) – ostrý vnitřní roh nebo hrubá síť" },
+  // vlna 28 (SI28-02): potrubí a hydraulika (engine/ops/flow.ts)
+  { code: "flow.fail", level: "warn", key: "potrubí nebo válec nevyhovuje: {0}" },
+  { code: "flow.warn", level: "note", key: "potrubí nebo válec – pozor: {0}" },
+  // vlna 28 (SI28-03): teplo v dílu (engine/ops/heat.ts)
+  { code: "heat.fail", level: "warn", key: "díl teplem nevyhovuje: {0}" },
+  { code: "heat.warn", level: "note", key: "teplo v dílu – pozor: {0}" },
   { code: "check.hole-missing", level: "warn", key: "prvek díry „{0}“ nemá v geometrii díru" },
   /** A03 (vlna 25): neplatné konečné těleso dílu = ✗ (engine/solid-verdict.ts), hlavička FAIL i mimo přísný režim */
   { code: "solid.invalid", level: "error", key: "konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi" },

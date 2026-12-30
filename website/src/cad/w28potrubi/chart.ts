@@ -1,0 +1,48 @@
+/** Vlna 28, SI28 – jednoduchý graf (SVG) pro výpočty: ztráta podle průtoku, průběh teploty v čase. Bez prohlížeče, písmo z motivu. */
+import { cadLocale } from "../i18n";
+
+export type Series = { name?: string; color: string; pts: [number, number][] };
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** kulaté dílky osy */
+export function ticks(lo: number, hi: number, n = 5): number[] {
+  const span = hi - lo || 1;
+  const raw = span / n;
+  const e = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((k) => k * e).find((s) => s >= raw * 0.999)!;
+  const out: number[] = [];
+  for (let k = Math.ceil(lo / step - 1e-9); k * step <= hi + 1e-9 * span; k++) out.push(Number((k * step).toPrecision(12)));
+  return out;
+}
+export function chartSvg(o: { x: string; y: string; series: Series[]; mark?: { x: number; y: number; text: string }; line?: { y: number; text: string }; zero?: boolean; title?: string; width?: number; height?: number }): string {
+  const [W, H] = [o.width ?? 560, o.height ?? 320];
+  const [l, r, t, b] = [58, 16, o.series.some((s) => s.name) || o.title ? 40 : 16, 46];
+  const all = o.series.flatMap((s) => s.pts);
+  const ys = [...all.map((p) => p[1]), ...(o.line ? [o.line.y] : []), ...(o.zero ? [0] : [])];
+  const [x0, x1] = [Math.min(...all.map((p) => p[0])), Math.max(...all.map((p) => p[0]))];
+  let [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+  if (!(y1 > y0)) [y0, y1] = [y0 - 1, y1 + 1];
+  const yt = ticks(y0, y1);
+  y1 = Math.max(y1, yt[yt.length - 1]) + (y1 - y0) * 0.04;
+  const X = (v: number) => l + ((v - x0) / (x1 - x0 || 1)) * (W - l - r);
+  const Y = (v: number) => H - b - ((v - y0) / (y1 - y0)) * (H - t - b);
+  const f = (v: number) => v.toLocaleString(cadLocale(), { maximumSignificantDigits: 5 });
+  const p = (v: number) => Number(v.toFixed(1));
+  const txt = (x: number, y: number, s: string, a = "middle", e = "") => `<text x="${p(x)}" y="${p(y)}" text-anchor="${a}" ${e}>${esc(s)}</text>`;
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Roboto, Arial, sans-serif" font-size="12" fill="#26303b">`, `<rect width="${W}" height="${H}" fill="#ffffff"/>`];
+  for (const v of ticks(x0, x1)) out.push(`<path d="M${p(X(v))} ${t}V${H - b}" stroke="#e8edf2"/>`, txt(X(v), H - b + 16, f(v)));
+  for (const v of yt) out.push(`<path d="M${l} ${p(Y(v))}H${W - r}" stroke="#e8edf2"/>`, txt(l - 6, Y(v) + 4, f(v), "end"));
+  out.push(`<path d="M${l} ${t}V${H - b}H${W - r}" fill="none" stroke="#8795a5"/>`, txt((l + W - r) / 2, H - 10, o.x), txt(0, 0, o.y, "middle", `transform="translate(14 ${p((t + H - b) / 2)}) rotate(-90)"`));
+  if (o.line) out.push(`<path d="M${l} ${p(Y(o.line.y))}H${W - r}" stroke="#E03930" stroke-dasharray="6 4"/>`, txt(l + 6, Y(o.line.y) - 5, o.line.text, "start", 'fill="#B3261E"'));
+  for (const s of o.series) if (s.pts.length) out.push(`<polyline points="${s.pts.map((q) => `${p(X(q[0]))},${p(Y(q[1]))}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round"/>`);
+  if (o.mark) {
+    const right = X(o.mark.x) > (l + W - r) / 2;
+    out.push(`<circle cx="${p(X(o.mark.x))}" cy="${p(Y(o.mark.y))}" r="5" fill="#272425" stroke="#ffffff" stroke-width="1.5"/>`, txt(X(o.mark.x) + (right ? -10 : 10), Y(o.mark.y) - 9, o.mark.text, right ? "end" : "start", 'font-weight="bold"'));
+  }
+  let x = l;
+  if (o.title) out.push(txt(l, 18, o.title, "start", 'font-weight="bold"'));
+  else for (const s of o.series.filter((q) => q.name)) {
+    out.push(`<path d="M${x} 20H${x + 18}" stroke="${s.color}" stroke-width="3"/>`, txt(x + 24, 24, s.name!, "start"));
+    x += 40 + 7 * s.name!.length;
+  }
+  return [...out, "</svg>"].join("");
+}

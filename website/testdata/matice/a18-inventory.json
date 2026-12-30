@@ -2236,6 +2236,16 @@
    "scenarios": [],
    "rows": 1
   },
+  "potrubí voda": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "hydraulika válec": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -2897,6 +2907,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "pevnost podpora F1 síla horní 0 0 -1000"
+  },
+  "flow": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "potrubí voda průtok 50 průměr 25 délka 12 koleno 3 dovoleno 0.5 bar"
   },
   "mbd": {
    "cat": "kontrola",

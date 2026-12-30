@@ -66,6 +66,7 @@ export const GUI_ERROR_SITES = {
   "model.surface": { area: "model", file: "ext/surface-a-ui.tsx", line: "plocha kontrola" },
   "model.shape-preview": { area: "model", file: "w27rozvin/shape-form.tsx", line: "rozvin stav" },
   "model.unroll": { area: "model", file: "w27rozvin/face-panel.tsx", line: "rozvin plocha" },
+  "model.heat": { area: "model", file: "heat-panel.tsx", line: "teplo" },
   "model.strength": { area: "model", file: "strength-panel.tsx", line: "pevnost" },
   "model.dfm": { area: "model", file: "dfm-panel.tsx", line: "vyrobitelnost" },
   "model.motion-check": { area: "model", file: "w28pohyb/motion-check-row.tsx", line: "pohyb ověřit" },

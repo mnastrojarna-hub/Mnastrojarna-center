@@ -5137,6 +5137,84 @@ pevnost kmity 3 podpora -X
 - Výpočet je pružný, při 20 °C, pro jeden stejnorodý díl bez vůlí a předpětí. Kmity nepočítají ztužení otáčkami. **Neříkejte z něj
   „díl vydrží“ bez výhrady** – je to podklad pro návrh, nenahrazuje posudek podle normy ani zkoušku.
 
+## Teplo v dílu (`teplo …`)
+
+**`teplo <podmínky> [čas …] [dovoleno …] [pevnost …]`** (EN `heat`, DE `wärme`; v aplikaci Nástroje › Analýza › Teplo v dílu)
+spočítá teplotu otevřeného dílu na síti z pevnostního výpočtu: ustálený stav, nebo ohřev a chladnutí v čase, na přání i roztažení
+a tepelné napětí. Model nemění. Plochy se píší pravidlem nebo číslem (`F1`, `-X`, `horní`, `F3;F5`), stejně jako u `pevnost`.
+
+| zápis | význam |
+|---|---|
+| `teplota F1 100` | plocha má danou teplotu (°C) |
+| `výkon F2 200` | výkon do plochy ve W (záporný odvádí) |
+| `tok F3 5000` | tepelný tok do plochy ve W/m² (i `5 kW/m2`) |
+| `proudění F4 10 20` | proudění: součinitel přestupu 10 W/m²K a teplota okolí 20 °C – obojí je povinné |
+| `proudění ostatní 10 20` | totéž na všech plochách bez jiné podmínky |
+| `zdroj 50` | 50 W vzniká rovnoměrně v celém dílu |
+| `čas 600`, `čas 10 min`, `čas 2 h` | průběh v čase; bez něj ustálený stav |
+| `výchozí 20` | teplota dílu na začátku; k ní se počítá i roztažení |
+| `dovoleno 120` | nejvyšší dovolená teplota – proti ní je závěr |
+| `lambda=45 c=470` | vlastní vodivost (W/mK) a měrné teplo (J/kgK) |
+| `pevnost volný` | roztažení volného dílu a napětí z nerovnoměrné teploty |
+| `pevnost podpora F1 [posuvná F3] [síla …]` | napětí s podporami a zatížením jako u příkazu `pevnost`; píše se na konec řádku |
+| `síť 5`, `obrázek`, `graf` | velikost prvku v mm, barevný obrázek teploty (PNG), graf teploty v čase (SVG) |
+
+```
+teplo teplota F1 100 proudění ostatní 10 20 dovoleno 80
+teplo výkon spodní 150 proudění ostatní 25 20 čas 30 min dovoleno 90 graf
+teplo proudění ostatní 15 20 výchozí 400 čas 2 h dovoleno 50
+teplo teplota -X 200 teplota +X 20 pevnost podpora -X
+```
+
+- Obvyklý součinitel přestupu: klidný vzduch 5–10, ventilátor 20–100, proudící voda 500–5000 W/m²K. Hodnotu program sám nedoplní.
+- První řádek výsledku je závěr: `VYHOVUJE`, `NEVYHOVUJE` (co, kde, u ohřevu i po jaké době), nebo `NEPOSOUZENO`. **Předejte ho beze
+  změny.** Nevyhovující hlásí `heat.fail`, výhrada `heat.warn`; strojově `verdict=ok|warn|bad|open`, `T.max`, `T.min`, `heat.in`.
+- Plochy bez podmínky jsou dokonale izolované a program vypíše jejich počet. Ustálený stav bez proudění i bez dané teploty neexistuje:
+  program to ohlásí a chce čas.
+- Vodivost a měrné teplo bere program z tabulky podle materiálu dílu a přizná, že jsou typické. U značek, kde se vodivost liší
+  násobně (nástrojové oceli mimo tabulku, titan bez značky), chce `lambda=`.
+- Vlastnosti platí pro 20 °C, sálání, tání a dotyk mezi díly se nepočítají; o kolik by sálání chlazení zvýšilo, program napíše.
+- U ohřevu v čase se napětí počítá pro konec času i pro okamžik s největším rozdílem teplot a hlásí se větší z nich.
+
+## Potrubí a hydraulika (`potrubí …`, `hydraulika válec …`)
+
+**`potrubí <kapalina> <průtok> <úseky> [volby]`** (EN `pipe`, DE `rohrleitung`; v aplikaci Nástroje › Analýza › Potrubí a hydraulika)
+spočítá rychlost, Reynoldsovo číslo, tlakovou ztrátu třením i místními odpory, čerpadlo a sání. Díl k tomu být nemusí. Vše je na
+jednom řádku, za číslem smí být jednotka. **Průměr je vnitřní v mm, délka a převýšení v m, tlaky jsou přetlaky v bar.**
+
+| zápis | význam |
+|---|---|
+| `voda 20`, `olej 46 50 °C`, `vzduch 20` | látka a teplota; olej = třída ISO VG 10 až 460 |
+| `kapalina hustota 1100 viskozita 5 cP` | vlastní kapalina (`cP` dynamická, `mm2/s` kinematická viskozita) |
+| `plyn molární 28 viskozita 0.0176 cP` | vlastní plyn |
+| `průtok 50 l/min`, `3 m3/h`, `500 Nl/min` | průtok; `Nl/min` = normální litry plynu (0 °C, 1,013 bar) |
+| `rychlost 2`, `rozdíl 0.5 bar` | místo průtoku: rychlost v prvním úseku, nebo rozdíl tlaku, ze kterého se průtok dopočítá |
+| `průměr 25 délka 12 [převýšení 4]` | rovné potrubí |
+| `drsnost nerez` nebo `drsnost 0.1` | ocel, nerez, tažená, plast, hadice, pozink, litina, zrezivělá, nebo mm |
+| `koleno 3`, `koleno závit`, `koleno45 2`, `t-přímo`, `t-odbočka` | tvarovky s počtem |
+| `ventil kulový`, `ventil sedlový`, `ventil rohový`, `šoupátko`, `zpětný ventil` | plně otevřené armatury |
+| `vtok [zaoblený]`, `výtok`, `K 2.5 [počet]`, `Kv 12 [počet]` | vtok z nádrže, výtok do nádrže, vlastní součinitel, Kv z katalogu |
+| `úsek průměr 40 délka 5` | další úsek; ztráta zúžením nebo rozšířením se přidá sama |
+| `trubka` | průměr, délka a ohyby z ohýbané trubky v otevřeném dílu |
+| `sání … výtlak … čerpadlo [účinnost 70] [NPSH 3]` | čerpadlo mezi sáním a výtlakem: tlak, výkon, kavitace |
+| `tlak 6`, `konec 2`, `dovoleno 0.5`, `rychlost max 2` | tlak na vstupu, potřebný na konci, dovolená ztráta a rychlost |
+| `graf` | graf ztráty podle průtoku (SVG) k výstupům |
+
+```
+potrubí voda 20 průtok 50 l/min průměr 25 délka 12 koleno 3 ventil kulový převýšení 4 dovoleno 0.5 bar
+potrubí olej 46 průtok 40 l/min sání průměr 40 délka 1.5 vtok výtlak průměr 20 délka 8 koleno 4 čerpadlo účinnost 85
+potrubí vzduch průtok 500 Nl/min tlak 6 bar průměr 12 délka 20 drsnost plast dovoleno 0.1 bar
+hydraulika válec 63/36 tlak 160 bar průtok 40 l/min zdvih 400 síla 40 kN
+```
+
+- První řádek výsledku je závěr: `VYHOVUJE`, `NEVYHOVUJE` (co, kde a proč), nebo `NEPOSOUZENO`, když není zadaná mez. **Závěr
+  předejte beze změny.** Nevyhovující výsledek hlásí `flow.fail`, výhrada `flow.warn`; strojově `verdict=ok|warn|bad|open`.
+- Co program doplnil sám (teplota, drsnost, otevřená nádrž), vypíše řádkem `ℹ`. Bez tlaku na vstupu neposoudí odpařování, bez NPSH
+  čerpadla neposoudí kavitaci a řekne to.
+- Laminární tok počítá 64/Re, turbulentní Colebrook–White; mezi Re 2300 a 4000 bere vyšší ztrátu a upozorní. Plyn se počítá se
+  změnou hustoty při stálé teplotě a jen do 0,3 rychlosti zvuku. Tlakové rázy, var a pevnost trubky nepočítá.
+- `hydraulika válec píst/pístnice` dá sílu, rychlost, čas zdvihu, průtok z druhé strany a výkon oběma směry. Vzpěr pístnice nepočítá.
+
 ## Kontrola modelu, porovnání s referencí a třídy kolizí (`kontrola`, `porovnat`, `kolize`)
 
 **`kontrola [díl "A" | sestava | vše] [díry] [polohy] [přesně] [step]`** (EN `check`, DE `prüfen`) vypíše kontrolní tabulku – vždy

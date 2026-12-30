@@ -117,6 +117,20 @@ export default {
     cmd: "festigkeit lager F1 kraft oben 0 0 -1000",
     note: "Nur für Teile. Elastisches Verhalten bei 20 °C; ersetzt keinen Nachweis nach Norm und keine Prüfung.",
   },
+  heat: {
+    what: "Berechnet die Temperatur im Teil, Erwärmen oder Abkühlen über die Zeit und auf Wunsch Wärmedehnung und Wärmespannung. Das Teil wird nach Temperatur eingefärbt.",
+    when: "Beim Auslegen von Kühlung, Formheizung oder eines Teils neben einer heißen Stelle: hält es, wie weit dehnt es sich und wie lange braucht es zum Durchwärmen?",
+    steps: ["Fläche wählen und angeben, was auf sie wirkt: feste Temperatur, Leistung, Wärmestrom oder Luftkonvektion.", "Für das Erwärmen über die Zeit die Zeit eingeben, sonst wird der stationäre Zustand berechnet.", "Wärme berechnen drücken und mit der Maus über das Teil fahren – die Temperatur an der Stelle wird angezeigt."],
+    cmd: "wärme temperatur F1 100 konvektion rest 10 20",
+    note: "Flächen ohne Bedingung gelten als isoliert. Strahlung wird nicht berechnet.",
+  },
+  flow: {
+    what: "Berechnet den Druckverlust einer Rohrleitung mit Wasser, Öl oder Luft, die Pumpe sowie Kraft und Geschwindigkeit eines Hydraulikzylinders.",
+    when: "Beim Auslegen von Kühlung, Öl- oder Luftleitungen und der Hydraulik einer Form oder Vorrichtung.",
+    steps: ["Medium wählen und Durchfluss eingeben.", "Für jeden Abschnitt Innendurchmesser und Länge eingeben und Bögen, Ventile und weitere Widerstände hinzufügen.", "Zulässigen Verlust eingeben – das Ergebnis sagt, was nicht passt und wo."],
+    cmd: "rohrleitung wasser durchfluss 50 durchmesser 25 länge 12 bogen 3 zulässig 0.5 bar",
+    note: "Ein Teil ist nicht nötig. Die Maße lassen sich aus einem gebogenen Rohr im Teil übernehmen.",
+  },
   dfm: {
     what: "Findet Stellen am Teil, die schwer herzustellen sind: tiefe Bohrungen, scharfe Innenecken, dünne Wände, Bohrungen an Biegungen, enge Toleranzen.",
     when: "Vor Angebot oder Freigabe – Zerspanung, Drahterodieren, Laser, Biegeteile und 3D-Druck.",

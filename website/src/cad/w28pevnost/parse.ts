@@ -84,8 +84,8 @@ const bad = (t: string): never => {
   throw new Error(`${t} – ${strengthUsage()}`);
 };
 
-/** null = jiný příkaz; chyba zápisu = výjimka */
-export function parseStrengthLine(line: string): StrengthCmd | null {
+/** null = jiný příkaz; chyba zápisu = výjimka; `heat` = zadání pro tepelné napětí (`teplo … pevnost …`), zatížením je teplo */
+export function parseStrengthLine(line: string, heat = false): StrengthCmd | null {
   const w = line.trim().split(/\s+/);
   if (!HEAD.has(fold(w[0]).replace(/:$/, ""))) return null;
   const c: StrengthCmd = { fixed: [], slide: [], force: [], pressure: [], moment: [], load: "pulsating", surface: "machined", given: {}, picture: false };
@@ -194,8 +194,8 @@ export function parseStrengthLine(line: string): StrengthCmd | null {
     }
   }
   const loads = c.force.length + c.pressure.length + c.moment.length + (c.spin ? 1 : 0) + (c.accel ? 1 : 0) + (c.dT ? 1 : 0);
-  if (!loads && !c.modes) bad(tr("pevnost: chybí zatížení"));
-  if (loads && !c.fixed.length && !c.slide.length) bad(tr("pevnost: chybí podpora – čím je díl držený"));
+  if (!loads && !c.modes && !heat) bad(tr("pevnost: chybí zatížení"));
+  if ((loads || heat) && !c.fixed.length && !c.slide.length) bad(tr("pevnost: chybí podpora – čím je díl držený"));
   return c;
 }
 /** je zadané zatížení (jinak se počítají jen kmity) */
