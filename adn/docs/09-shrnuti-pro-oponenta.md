@@ -3,6 +3,8 @@
 > **Stav: SNÍMEK k 30. 12. 2026.** Navazuje na posudek oponenta
 > ([07-oponent-gpt-a-odpoved.md](07-oponent-gpt-a-odpoved.md)). Průběžně udržovaný popis směru je
 > [08-zrcadlo-virtualni-laborator.md](08-zrcadlo-virtualni-laborator.md).
+> Po posudku ([10-oponent-gpt-k-mlabu.md](10-oponent-gpt-k-mlabu.md)) se změnily pojistky, výsledky
+> zrcadla a pořadí oborů; tento snímek je už nezachycuje.
 
 ## Výsledná myšlenka
 
