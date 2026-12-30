@@ -379,9 +379,9 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-64 | Hodnocení po `výkres auto` radí znovu `výkres auto` | rada vede ke změně: co přesně zvětšit nebo přesunout; stejný příkaz se neopakuje | hotovo na větvi 30. 12. 2026 |
 | MO28-65 | Jediný detail se jmenuje C, písmeno B chybí | po vyřazení detailu se písmena přečíslují, řezy a detaily jdou po sobě | hotovo na větvi 30. 12. 2026 |
 | MO28-66 | Kóty Ø1514,638 a 316,079 a šrafovaná žebra v podélném řezu | kóty z kuželů nejvýš na setinu nebo přes úhel; žebra a vzpěry podélně nešrafovat | hotovo na větvi 30. 12. 2026 |
-| MO28-67 | Skříň ventilátoru: A0, 86/100, odkaz „72× Ø13“ vede přes celý pohled | odkaz krátký, list ≥ 95/100 | v plánu |
-| MO28-68 | Výstupní skříň turbíny: 11 svislých Ø, pět kót se nevešlo, list je pracovní | tabulka bodů i tady, list hotový | v plánu |
-| MO28-69 | Střední skříň: jedna svislá kóta 500 bez Ø; čísla pozic turbíny a kompresoru nejdou po sobě | Ø u všech průměrů, pozice popořadě | v plánu |
+| MO28-67 | Skříň ventilátoru: A0, 86/100, odkaz „72× Ø13“ vede přes celý pohled | odkaz krátký, list ≥ 95/100 | odkaz krátký, hotovo na větvi (vydání 8), list 90/100; zbývá detail drobných kót 20 mm, 3D náhled a rozlišení přední / zadní příruby u dvou skupin 72× Ø13 |
+| MO28-68 | Výstupní skříň turbíny: 11 svislých Ø, pět kót se nevešlo, list je pracovní | tabulka bodů i tady, list hotový | **hotovo** na větvi: A1, 96/100, HOTOVO pro výrobu |
+| MO28-69 | Střední skříň: jedna svislá kóta 500 bez Ø; čísla pozic turbíny a kompresoru nejdou po sobě | Ø u všech průměrů, pozice popořadě | list 100/100; kóta 500 je vzdálenost rovných konců žeber, ne průměr – bez Ø je správně. Zbývá pořadí pozic na listech sestav |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | rozpracováno: MCP server běží na Supabase projektu CADu a celá cesta (návrh, potvrzení, otevření v prohlížeči) je vyzkoušená; zbývá zkouška přímo v ChatGPT a Claude z účtů majitele. |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 
