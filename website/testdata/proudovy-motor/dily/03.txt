@@ -1,0 +1,9 @@
+nový díl "Hřídel nízkotlaká"
+materiál 36NiCrMo16
+skica XZ: čára 1225 95 1225 150 1250 150 1250 75 1500 75 1500 65 4300 65 4300 72 4480 72 4480 190 4505 190 4505 72 4905 72 4905 45 1300 45 1225 45 uzavřít
+rotovat osa X
+válec 17 80 v 1200 0 125 osa X odebrat
+pole kruhové 24 osa X
+válec 17 50 v 4470 0 170 osa X odebrat
+pole kruhové 24 osa X
+stav

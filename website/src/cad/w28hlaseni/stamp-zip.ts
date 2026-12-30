@@ -4,6 +4,7 @@
  */
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { crc32 } from "../formats/zip";
+import { projectFileBytes, projectFileText } from "../w28rychlost/pack-file-node";
 
 type Row = { head: Buffer; name: string; at: number; end: number };
 
@@ -29,9 +30,9 @@ export function stampZip(z: Buffer, edit: (text: string) => string | null): Buff
   const hit = r?.list.filter((x) => /\.mn?cad$/i.test(x.name)).sort((a, b) => depth(a) - depth(b))[0];
   if (!r || !hit) return undefined;
   const raw = z.subarray(hit.end - hit.head.readUInt32LE(20), hit.end);
-  const next = edit((hit.head.readUInt16LE(10) === 8 ? inflateRawSync(raw) : raw).toString("utf8"));
+  const next = edit(projectFileText(hit.head.readUInt16LE(10) === 8 ? inflateRawSync(raw) : raw));
   if (next === null) return null;
-  const data = Buffer.from(next, "utf8");
+  const data = projectFileBytes(next);
   const body = deflateRawSync(data);
   const parts: Buffer[] = [];
   let offset = 0;

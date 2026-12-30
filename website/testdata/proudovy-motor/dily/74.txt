@@ -1,0 +1,5 @@
+nový díl "Ložisko 1 – vnější kroužek"
+materiál 100Cr6
+skica XZ: čára 1410 108.51 1410 120 1450 120 1450 108.51 uzavřít
+rotovat osa X
+stav

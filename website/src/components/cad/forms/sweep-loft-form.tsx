@@ -43,7 +43,7 @@ function SweepForm({ f, set, b, sketches, mode }: FeatureFormProps<SweepF>) {
       {circle ? (
         <Num label={tr("Průměr kruhového profilu")} value={(f.circleRadius ?? 5) * 2} min={0.001} bind={b("circleRadius")} bindFactor={2} onChange={(v) => set({ circleRadius: v / 2 })} />
       ) : (
-        <SketchPick label={tr("Profil (uzavřená skica)")} value={f.profileId} sketches={sketches} onChange={(v) => set({ profileId: v })} />
+        <SketchPick label={tr("Profil (uzavřená skica)")} value={f.profileId} sketches={sketches} onChange={(v) => set({ profileId: v, curves: undefined })} />
       )}
       <SketchPick label={tr("Dráha (křivka)")} value={f.pathId} sketches={sketches} onChange={(v) => set({ pathId: v })} />
       <Seg label={tr("Orientace profilu podél dráhy")} value={orient} options={ORIENT} onChange={(v) => set({ keepNormal: v === "fixed" ? true : undefined, frenet: v === "frenet" })} />

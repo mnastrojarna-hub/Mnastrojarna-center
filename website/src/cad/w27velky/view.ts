@@ -12,7 +12,7 @@ import { makeScene, sliceLine, type Occluder } from "./visible";
 
 export type Geo = { lines: Vec2[][]; arcs: (PolyArc | undefined)[]; ents: ViewEnt[] };
 /** průmět jednoho dílu v jeho souřadnicích (mezipaměť podle dílu a směru je u volajícího) */
-export type PartView = (shape: r.Shape3D, cam: Cam, hidden: boolean) => { vis: Geo; hid: Geo | null };
+export type PartView = (shape: r.Shape3D, cam: Cam, hidden: boolean, /** dovolená odchylka čar (mm) */ tol: number, /** skryté hrany bude chtít další volání */ soon?: boolean) => { vis: Geo; hid: Geo | null };
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const TAU = 2 * Math.PI;
@@ -21,36 +21,44 @@ const ARC_N = 48;
 
 const move = (l: Vec2[], d: Vec2): Vec2[] => l.map((q) => [q[0] + d[0], q[1] + d[1]]);
 
-export function bigView(shape: r.Shape3D, cam: Cam, part: PartView, withHidden: boolean): { vis: Geo; hid: Geo | null } | null {
+export function bigView(shape: r.Shape3D, cam: Cam, part: PartView, withHidden: boolean, soon = false): { vis: Geo; hid: Geo | null } | null {
   const occ = occsOf(shape);
   if (!occ) return null;
   const up: Vec3 = [cam.d[1] * cam.x[2] - cam.d[2] * cam.x[1], cam.d[2] * cam.x[0] - cam.d[0] * cam.x[2], cam.d[0] * cam.x[1] - cam.d[1] * cam.x[0]];
   const vis: Geo = { lines: [], arcs: [], ents: [] };
   const hid: Geo | null = withHidden ? { lines: [], arcs: [], ents: [] } : null;
+  let buf = new Float64Array(0);
   const scene = makeScene(
     occ.map((o): Occluder => {
       const m = meshOf(o.part);
       const [lx, lu, ld] = [toLocal(o, cam.x), toLocal(o, up), toLocal(o, cam.d)];
       const [tx, tu, td] = [dot(cam.x, o.t), dot(up, o.t), dot(cam.d, o.t)];
-      const p = new Float64Array(m.v.length);
       const lo: Vec3 = [Infinity, Infinity, Infinity];
       const hi: Vec3 = [-Infinity, -Infinity, -Infinity];
-      for (let i = 0; i < p.length; i += 3) {
-        const [x, y, z] = [m.v[i], m.v[i + 1], m.v[i + 2]];
-        p[i] = lx[0] * x + lx[1] * y + lx[2] * z + tx;
-        p[i + 1] = -(lu[0] * x + lu[1] * y + lu[2] * z + tu);
-        p[i + 2] = ld[0] * x + ld[1] * y + ld[2] * z + td;
-        for (let k = 0; k < 3; k++) {
-          if (p[i + k] < lo[k]) lo[k] = p[i + k];
-          if (p[i + k] > hi[k]) hi[k] = p[i + k];
+      /** body dílu v pohledu – do společného pole, scéna si vezme jen trojúhelníky (stovky výskytů by držely stovky MB) */
+      const points = () => {
+        if (buf.length < m.v.length) buf = new Float64Array(m.v.length);
+        const p = buf;
+        for (let i = 0; i < m.v.length; i += 3) {
+          const [x, y, z] = [m.v[i], m.v[i + 1], m.v[i + 2]];
+          p[i] = lx[0] * x + lx[1] * y + lx[2] * z + tx;
+          p[i + 1] = -(lu[0] * x + lu[1] * y + lu[2] * z + tu);
+          p[i + 2] = ld[0] * x + ld[1] * y + ld[2] * z + td;
         }
+        return p;
+      };
+      const p = points();
+      for (let i = 0; i < m.v.length; i++) {
+        const k = i % 3;
+        if (p[i] < lo[k]) lo[k] = p[i];
+        if (p[i] > hi[k]) hi[k] = p[i];
       }
-      return { p, t: m.t, tol: m.tol, lo, hi };
+      return { p: points, t: m.t, tol: m.tol, lo, hi };
     }),
   );
   occ.forEach((o, i) => {
     if (i % 20 === 0) drawStep("view", i, occ.length);
-    const pv = part(o.part.local, { d: toLocal(o, cam.d), x: toLocal(o, cam.x) }, withHidden);
+    const pv = part(o.part.local, { d: toLocal(o, cam.d), x: toLocal(o, cam.x) }, withHidden, o.part.line ?? 0, soon);
     const d: Vec2 = [dot(cam.x, o.t), -dot(up, o.t)];
     const add = (g: Geo, pts: Vec2[], arc: PolyArc | undefined) => {
       g.lines.push(pts);

@@ -1,0 +1,6 @@
+nový díl "Spouštěč"
+materiál EN AC-42100
+válec 100 12 osa X
+válec 90 188 v 12 0 0 osa X
+válec 34 20 osa X odebrat
+stav

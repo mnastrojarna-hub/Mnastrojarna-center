@@ -108,7 +108,7 @@ const waitFor = async (pred, ms) => { const t0 = Date.now(); while (!pred() && D
   await step('kolo-mys', async () => {
     ok(!!HUB && BLADES.length === 4, `A: z textového skriptu převzat profil náboje a 4 řezy lopatky (${BLADES.length})`);
     await run(`nový díl "Kolo GUI"\n${HUB}`); await idle();
-    await ribbon('revolve');
+    await ribbon('revolve'); await require('./lib/klik.cjs').pickSketches(p);
     await typeNum('Úhel', '360', 'Tab');
     await p.locator('label:has(> span:text-is("Osa rotace")) select').first().selectOption('global'); await p.waitForTimeout(400);
     await p.locator('div.flex.gap-1').getByRole('button', { name: 'Z', exact: true }).first().click(); await p.waitForTimeout(500);
@@ -119,8 +119,7 @@ const waitFor = async (pred, ms) => { const t0 = Date.now(); while (!pred() && D
     await run('záložka "Kolo GUI"'); await idle();
     await run(BLADES.join('\n')); await idle();
     await ribbon('loft');
-    for (const [k, nm] of [[1, 'Skica 2'], [2, 'Skica 3']]) await p.getByRole('combobox', { name: `Profil ${k}`, exact: true }).first().selectOption({ label: nm });
-    for (const nm of ['Skica 4', 'Skica 5']) { await p.getByRole('combobox', { name: '+ Přidat profil', exact: true }).first().selectOption({ label: nm }); await p.waitForTimeout(300); }
+    await require('./lib/klik.cjs').pickSketches(p);
     await p.screenshot({ path: S + 'a15-loft.png' }).catch(() => {});
     await confirm();
     const lf = (await getDoc()).features.find((f) => f.type === 'loft');

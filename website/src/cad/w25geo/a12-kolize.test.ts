@@ -13,7 +13,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import { setLang } from "../i18n";
 import { emptyAssembly, partComponent } from "../assembly";
-import { clearInterferenceCache, setPairVolumeHook } from "../asm-kernel";
+import { clearInterferenceCache, setPairVolumeHook } from "../asm-clash";
 import { buildShape } from "../build";
 import { classifyClashes } from "../clash-class";
 import { groupClashes, groupText } from "../clash-report";

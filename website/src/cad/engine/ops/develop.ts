@@ -47,6 +47,10 @@ export const developOp: OpHandler<"develop"> = async (op, ctx) => {
   if (cmd.op === "shapes") return say(ctx, tr("Stáčené tvary (rozvin <tvar> klíč=hodnota …; společné: t, k, ref, seam, seamW, parts, lines, sheetW, sheetH):"), ...(cmd.shape ? [cmd.shape] : SHAPES).map((s) => `  ${shapeHelp(s)}`));
   const doc = runOf(ctx).doc;
   if (doc.kind === "assembly" || doc.kind === "draft") throw new Error(tr("rozvin: otevřený dokument není díl – otevřete díl se stáčeným tvarem nebo plochou"));
+  if (cmd.op === "tube") {
+    const { tubeOp } = await import("../../w28trubky/op");
+    return tubeOp(cmd, ctx, doc, { write: (pt, format, paper, base) => writePattern(ctx, doc, pt, format, paper, base), open: (pt) => openDrawing(ctx, pt) });
+  }
   if (cmd.op === "face") {
     const u = await ctx.host.kernel.unroll(doc, cmd.faces, { t: cmd.t ?? 0, ...(cmd.k !== undefined ? { k: cmd.k } : {}) });
     const [st, cm] = [Math.max(...u.parts.map((p) => p.stretch)), Math.max(...u.parts.map((p) => p.compress))];

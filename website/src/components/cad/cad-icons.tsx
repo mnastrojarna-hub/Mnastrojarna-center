@@ -46,6 +46,7 @@ const P: Record<string, React.ReactNode> = {
   eye: (<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>),
   trash: (<><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3" /></>),
   tree: (<><path d="M4 5h6M8 12h8M8 19h8M6 5v14M6 12h2M6 19h2" /></>),
+  "tube-bent": (<><path d="M3 21v-9a9 9 0 0 1 9-9h7v6h-7a3 3 0 0 0-3 3v9z" /><ellipse cx="19" cy="6" rx="1.8" ry="3" /></>),
   sweep: (<><path d="M4 19c3-9 9-3 12-12" strokeDasharray="2 1.6" /><circle cx="17" cy="6" r="3.5" /><circle cx="4.5" cy="18.5" r="2" /></>),
   loft: (<><rect x="3" y="15" width="9" height="5" rx="1" /><circle cx="16" cy="6.5" r="3.5" /><path d="M3 15l9.5-8M12 15l7.5-8" /></>),
   draft: (<><path d="M5 20l3-16h8l3 16z" /><path d="M12 4v16" strokeDasharray="1.5 1.5" /></>),

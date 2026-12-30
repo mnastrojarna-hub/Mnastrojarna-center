@@ -102,3 +102,5 @@ sniž napětí v místě špičky (větší rádius, tlustší stěna), zlepši 
 zadej přesné označení materiálu (materiál S355), nebo meze přímo v příkazu: Re=355 Rm=510	genaue Werkstoffbezeichnung angeben (material S355) oder die Grenzen direkt im Befehl: Re=355 Rm=510
 ostrý vnitřní roh udělej se zaoblením podle skutečného dílu, nebo zjemni síť (síť h) a sleduj, jestli se číslo ustálí	scharfe Innenecke wie am realen Teil verrunden oder Netz verfeinern (netz h) und prüfen, ob der Wert konvergiert
 Pevnost dílu (pevnost …)	Festigkeit des Teils (festigkeit …)
+Zbývá dvojic {0} · počítá víc jader procesoru	{0} Paare übrig · mehrere Prozessorkerne rechnen
+{0}: nejdřív nakreslete skicu (záložka Skica), pak nástroj spusťte znovu.	{0}: zeichnen Sie zuerst eine Skizze (Register Skizze), dann starten Sie das Werkzeug erneut.

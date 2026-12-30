@@ -1,0 +1,37 @@
+otevřít "Lopatka VTK 1. stupně.mcad"
+otevřít "Lopatka VTK 2. stupně.mcad"
+otevřít "Lopatka VTK 3. stupně.mcad"
+otevřít "Lopatka VTK 4. stupně.mcad"
+otevřít "Lopatka VTK 5. stupně.mcad"
+otevřít "Lopatka VTK 6. stupně.mcad"
+otevřít "Lopatka VTK 7. stupně.mcad"
+otevřít "Lopatka VTK 8. stupně.mcad"
+otevřít "Lopatka VTK 9. stupně.mcad"
+otevřít "Buben VTK.mcad"
+otevřít "Hřídel vysokotlaká.mcad"
+otevřít "Přední čep VTK.mcad"
+nová sestava "Rotor VTK"
+vložit "Lopatka VTK 1. stupně" v 2553.5 0 0
+sestava pole "Lopatka VTK 1. stupně" kruhové 34 osa X
+vložit "Lopatka VTK 2. stupně" v 2669 0 0
+sestava pole "Lopatka VTK 2. stupně" kruhové 42 osa X
+vložit "Lopatka VTK 3. stupně" v 2775 0 0
+sestava pole "Lopatka VTK 3. stupně" kruhové 50 osa X
+vložit "Lopatka VTK 4. stupně" v 2873 0 0
+sestava pole "Lopatka VTK 4. stupně" kruhové 58 osa X
+vložit "Lopatka VTK 5. stupně" v 2963.5 0 0
+sestava pole "Lopatka VTK 5. stupně" kruhové 64 osa X
+vložit "Lopatka VTK 6. stupně" v 3048 0 0
+sestava pole "Lopatka VTK 6. stupně" kruhové 70 osa X
+vložit "Lopatka VTK 7. stupně" v 3127 0 0
+sestava pole "Lopatka VTK 7. stupně" kruhové 74 osa X
+vložit "Lopatka VTK 8. stupně" v 3202 0 0
+sestava pole "Lopatka VTK 8. stupně" kruhové 78 osa X
+vložit "Lopatka VTK 9. stupně" v 3273.5 0 0
+sestava pole "Lopatka VTK 9. stupně" kruhové 80 osa X
+vložit "Buben VTK" v 0 0 0
+vložit "Hřídel vysokotlaká" v 0 0 0
+vložit "Přední čep VTK" v 0 0 0
+kolize
+kusovník
+stav

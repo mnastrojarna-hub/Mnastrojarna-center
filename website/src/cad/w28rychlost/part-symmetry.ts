@@ -8,7 +8,8 @@
 import type { CadDoc, Feature, Vec3 } from "../types";
 
 /** osa rovnoběžná s X / Y / Z (0–2) procházející počátkem dílu; `n` = počet stejných výsečí, 0 = plně rotační */
-export type PartSymmetry = { axis: 0 | 1 | 2; n: number };
+export type PartSymmetry = { axis: 0 | 1 | 2; n: number; /** kam sahají rozkopírované prvky; mimo ně je díl plně rotační */ zones?: Zone[] };
+type Zone = { count: number; /** rozsah podél osy a od osy */ along: [number, number]; out: [number, number] };
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 const AXES = ["X", "Y", "Z"];
@@ -29,11 +30,66 @@ function turned(f: Feature): number | null {
   return null;
 }
 
+/** obálka prvku před rozkopírováním; null = neznámá (sahá kamkoli) */
+function reachOf(f: Feature): [Vec3, Vec3] | null {
+  if (!("position" in f) || ("dirDef" in f && f.dirDef) || ("positionRef" in f && f.positionRef)) return null;
+  const p = f.position as Vec3;
+  const box = (d: (i: number) => [number, number]): [Vec3, Vec3] => [[0, 1, 2].map((i) => p[i] + Math.min(...d(i)) - 0.01) as Vec3, [0, 1, 2].map((i) => p[i] + Math.max(...d(i)) + 0.01) as Vec3];
+  if (f.type === "box") return box((i) => [-Math.abs(f.size[i]), Math.abs(f.size[i])]); // rohem i středem
+  if (f.type === "sphere") return box(() => [-f.radius, f.radius]);
+  if (f.type === "cylinder" || f.type === "cone" || f.type === "tube") {
+    const R = f.type === "cylinder" ? f.radius : f.type === "tube" ? Math.max(f.outer, f.inner) : Math.max(f.radius1, f.radius2);
+    return box((i) => (AXES[i] === f.axis ? [0, f.height] : [-R, R]));
+  }
+  if (f.type === "hole" && !f.thread && !f.points?.length) {
+    const R = Math.max(f.diameter, f.cbDiameter || 0, f.csDiameter ?? 0) / 2;
+    return box((i) => (AXES[i] === f.axis ? [-Infinity, Infinity] : [-R, R])); // hloubka a konec díry se neřeší
+  }
+  return null;
+}
+
+/** nejmenší a největší vzdálenost obdélníku [a0, a1] × [b0, b1] od počátku */
+const ringOf = (a0: number, a1: number, b0: number, b1: number): [number, number] => [
+  Math.hypot(Math.max(0, a0, -a1), Math.max(0, b0, -b1)),
+  Math.hypot(Math.max(Math.abs(a0), Math.abs(a1)), Math.max(Math.abs(b0), Math.abs(b1))),
+];
+
+function zoneOf(f: Feature, axis: number, count: number): Zone {
+  const b = reachOf(f);
+  const [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
+  return b ? { count, along: [b[0][axis], b[1][axis]], out: ringOf(b[0][u], b[1][u], b[0][v], b[1][v]) } : { count, along: [-Infinity, Infinity], out: [0, Infinity] };
+}
+
+/**
+ * Souměrnost, jak ji vidí druhý díl s obálkou `box` (ve svých osách): prvky, na které nedosáhne, pro něj neexistují. Skříň
+ * s 40 otvory v přírubě je pro 78 lopatek uprostřed hladký prstenec – spočítá se jedna lopatka místo 78.
+ */
+export function symmetryNear(m: readonly number[], s: PartSymmetry, box: readonly [Vec3, Vec3], turnedSide = false): PartSymmetry {
+  if (!s.n || !s.zones?.length) return s;
+  const q = turnedSide ? inverse(m) : m;
+  const [u, v] = [(s.axis + 1) % 3, (s.axis + 2) % 3];
+  const at = (k: number, p: Vec3) => q[k * 3] * p[0] + q[k * 3 + 1] * p[1] + q[k * 3 + 2] * p[2] + q[9 + k];
+  const c = box[0].map((x, i) => (x + box[1][i]) / 2) as Vec3;
+  const along: [number, number] = [Infinity, -Infinity];
+  let far = 0;
+  for (let i = 0; i < 8; i++) {
+    const p = [box[i & 1][0], box[(i >> 1) & 1][1], box[(i >> 2) & 1][2]] as Vec3;
+    const a = at(s.axis, p);
+    along[0] = Math.min(along[0], a);
+    along[1] = Math.max(along[1], a);
+    far = Math.max(far, Math.hypot(at(u, p) - at(u, c), at(v, p) - at(v, c)));
+  }
+  const mid = Math.hypot(at(u, c), at(v, c));
+  const hit = s.zones.filter((z) => z.along[0] <= along[1] + 0.01 && z.along[1] >= along[0] - 0.01 && z.out[0] <= mid + far + 0.01 && z.out[1] >= mid - far - 0.01);
+  return hit.length === s.zones.length ? s : { axis: s.axis, n: hit.reduce((n, z) => (n ? gcd(n, z.count) : z.count), 0) };
+}
+
 export function partSymmetry(doc: CadDoc): PartSymmetry | null {
   if (Object.keys(doc.bindings ?? {}).length || doc.activeConfig) return null;
   const list = doc.features.filter((f) => !f.suppressed && !f.rolled && f.type !== "sketch");
   let axis = -1;
   let n = 0;
+  const zones: Zone[] = [];
   for (let i = 0; i < list.length; i++) {
     const f = list[i];
     if (f.body) return null;
@@ -50,9 +106,9 @@ export function partSymmetry(doc: CadDoc): PartSymmetry | null {
     if (!only(p, [...BASE, "featureId", "kind", "count", "angle", "axis", "center"])) return null;
     if (p.angle !== 360 || AXES.indexOf(p.axis) !== axis || !onAxis(p.center, axis) || !Number.isInteger(p.count) || p.count < 2) return null;
     n = n ? gcd(n, p.count) : p.count;
-    if (n === 1) return null;
+    zones.push(zoneOf(f, axis, p.count));
   }
-  return axis < 0 ? null : { axis: axis as 0 | 1 | 2, n };
+  return axis < 0 ? null : { axis: axis as 0 | 1 | 2, n, ...(zones.length ? { zones } : {}) };
 }
 
 const inverse = (m: readonly number[]): number[] => {
@@ -65,6 +121,7 @@ const inverse = (m: readonly number[]): number[] => {
  * výseč mají klíč stejný. `turnedSide` = souměrné je umístěné těleso (B), ne to, v jehož souřadnicích poloha je (A).
  */
 export function symmetricKey(m: readonly number[], s: PartSymmetry, turnedSide = false): string | null {
+  if (s.n === 1) return null;
   const q = turnedSide ? inverse(m) : [...m];
   const [u, v] = [(s.axis + 1) % 3, (s.axis + 2) % 3];
   // sloupce matice: posun a směry os umístěného tělesa; natočení se čte z prvního, který neleží v ose
@@ -80,5 +137,5 @@ export function symmetricKey(m: readonly number[], s: PartSymmetry, turnedSide =
   const out = [...q];
   for (let j = 0; j < 3; j++) [out[u * 3 + j], out[v * 3 + j]] = spin(q[u * 3 + j], q[v * 3 + j]);
   [out[9 + u], out[9 + v]] = spin(q[9 + u], q[9 + v]);
-  return out.map((x) => Math.round(x * 1e7) || 0).join(",");
+  return `${s.n}:${out.map((x) => Math.round(x * 1e7) || 0).join(",")}`;
 }

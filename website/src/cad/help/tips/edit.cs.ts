@@ -96,6 +96,13 @@ export default {
   },
 
   // ── Nástroje › Parametrizace, Formy ──
+  mbd: {
+    what: "Zapíše tolerance, drsnost a závity přímo na plochy modelu a obarví je podle významu – místo výkresu, nebo k němu.",
+    when: "Když dílna dostane jen model: barva a legenda řeknou, která díra je H7 a která plocha dosedá.",
+    steps: ["Klikněte na Bez výkresu a vyberte plochu v modelu.", "Zvolte význam, např. H7, Dosedací plocha nebo Ra 0,8.", "Projděte návrhy, zapněte barvy a vyexportujte STEP – barvy i legenda jdou s ním."],
+    cmd: "tolerance plocha F7 H7 Ra 0,8",
+    note: "Jen v dílu. Barevná tabulka je šablona programu, ne norma; upravte si ji a uložte jako firemní.",
+  },
   techCond: {
     what: "Očísluje požadavky na díl nebo sestavu: povrch ploch, vyvážení, zkoušky, měření, protokoly, výkres sestavy.",
     when: "Když se požadavky nevejdou do poznámek nad razítkem nebo platí jen pro jednu plochu či operaci.",

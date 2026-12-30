@@ -22,6 +22,7 @@ import { ownExt } from "@/cad/w28jmeno/old-name";
 import { bodyBox, bodyOfPick } from "./body-mesh";
 import { setBodyActs } from "./store";
 import { toggleBody, useHiddenBodies } from "./view";
+import { readProjectText } from "@/cad/w28rychlost/pack-file";
 
 type Host = {
   doc: CadDoc;
@@ -89,7 +90,7 @@ export function useBodies(h: Host) {
       if (ext === "mcad" || ext === "json") {
         let d: CadDoc;
         try {
-          const raw = JSON.parse(await file.text()) as CadDoc;
+          const raw = JSON.parse(await readProjectText(file)) as CadDoc;
           offerUnsent(raw);
           noteShapes(raw);
           d = internBlobs(stripModelRev(raw));

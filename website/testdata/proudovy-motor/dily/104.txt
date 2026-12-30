@@ -1,0 +1,11 @@
+nový díl "Skříň převodovky příslušenství"
+materiál EN AC-42100
+kvádr 275 640 142 v 2205 -320 -1866
+kvádr 259 624 126 v 2213 -312 -1858 odebrat
+válec 50 40 v 2270 0 -1740 osa Z odebrat
+válec 32 40 v 2450 -224 -1795 osa X odebrat
+válec 32 40 v 2450 -112 -1795 osa X odebrat
+válec 32 40 v 2450 0 -1795 osa X odebrat
+válec 32 40 v 2450 112 -1795 osa X odebrat
+válec 32 40 v 2450 224 -1795 osa X odebrat
+stav

@@ -18,6 +18,7 @@ export type OpenedDoc = { doc: CadDoc; file: string; note?: string };
 import { parseCloudLink } from "../w26cloud/cloud";
 import { ownExt } from "../w28jmeno/old-name";
 import { stripModelRev } from "./project-json";
+import { readProjectText } from "../w28rychlost/pack-file";
 
 const isDocJson = (v: unknown): v is CadDoc => !!v && typeof v === "object" && typeof (v as CadDoc).name === "string" && Array.isArray((v as CadDoc).features);
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -66,7 +67,7 @@ export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel" | 
   if (ext === "mcad" || ext === "json") {
     let raw: unknown;
     try {
-      raw = JSON.parse(new TextDecoder().decode(f.data));
+      raw = JSON.parse(await readProjectText(f.data));
     } catch (e) {
       throw new Error(tr("„{0}“ není platný JSON dokumentu: {1}", name, errText(e)));
     }

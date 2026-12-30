@@ -14,6 +14,7 @@ import { sealedIn } from "./sealed";
 import { stampZip } from "./stamp-zip";
 import { unsentFrom } from "./unsent-dir";
 import { unsentIn } from "./unsent";
+import { projectFileBytes, projectFileText } from "../w28rychlost/pack-file-node";
 
 function replace(p: string, text: string | Buffer): void {
   const tmp = path.join(path.dirname(p), `.${path.basename(p)}.${process.pid}.${Date.now().toString(36)}.tmp`);
@@ -42,16 +43,17 @@ export function stampProjects(dir: string, files: readonly OutFile[] = [], unsen
       if (!fs.existsSync(p) || !fs.lstatSync(p).isFile()) continue;
       const was = fs.readFileSync(p);
       if (sha256(was) !== row.sha256) continue; // změnil ho někdo jiný
-      const next = row.format === "zip" ? stampZip(was, edit) : edit(was.toString("utf8"));
+      const next = row.format === "zip" ? stampZip(was, edit) : edit(projectFileText(was));
       if (next === undefined) continue; // balík bez projektu
       carried = list.length;
       if (next === null) continue;
-      const sha = sha256(next);
-      replace(p, next);
+      const data = typeof next === "string" ? projectFileBytes(next) : next;
+      const sha = sha256(data);
+      replace(p, data);
       recordOutput(dir, name, sha);
       row.sha256 = sha;
       changed = true;
-      for (const f of files) if (f.name === name && f.format === row.format) Object.assign(f, { bytes: Buffer.byteLength(next), sha256: sha });
+      for (const f of files) if (f.name === name && f.format === row.format) Object.assign(f, { bytes: data.length, sha256: sha });
     } catch (e) {
       noteBug(e, "stamp-projects"); // projekt zůstane, jak byl; hlášení dál čekají ve frontě
     }

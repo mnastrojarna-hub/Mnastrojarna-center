@@ -5,6 +5,7 @@
  * ℹ `drawing.tol-nonfunctional` (přesná tolerance na rozměru, který není funkční). Stejné pro `výkres stav`, vyhodnocení
  * listu na konci bloku / běhu, export a okno výkresu.
  */
+import { withoutEndThreads } from "./w28trubky/table";
 import { angSuggest } from "./dim-angles";
 import { axSkipCovered, type AxSkip } from "./w25e/ax-skip";
 import type { DrawingOptions, DrawingResult, PlacedView } from "./drawing";
@@ -48,7 +49,7 @@ export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "t
     if (other) return { items: [], size: { ok: 0, total: 0 }, pos: { ok: 0, total: 0 }, aux: [], unchecked: [tr("list bez kót – rozměry dílu nese list „{0}“", other.name || tr("list {0}", (doc.drawings ?? []).indexOf(other) + 1))], baked: false, brep: false, overridden: [], tol: { marked: 0, ok: 0, missing: [], over: [] } };
   }
   const r = checkSheet({
-    doc,
+    doc: withoutEndThreads(doc, o.tubeTable !== false),
     views: res.views,
     annotations: anns,
     dimensions: o.dimensions,

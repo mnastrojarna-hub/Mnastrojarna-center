@@ -1,0 +1,46 @@
+celá skica	whole sketch
+Celá skica	Whole sketch
+Co se vybírá	What is being selected
+čáry dotaženy do rohu (mezera {0} mm)	lines extended to the corner (gap {0} mm)
+Dopojeno, zbývá míst: {0}.	Joined, spots remaining: {0}.
+Dopojit	Join
+Dopojit vše automaticky	Join everything automatically
+dvojí čára smazána	duplicate line deleted
+Jen nepoužité skici	Unused sketches only
+jen vybrané křivky skici – seznam id entit, např. ["e1","e2"]; bez zadání celá skica	selected sketch curves only – list of entity ids, e.g. ["e1","e2"]; whole sketch if omitted
+Klepejte v modelu na skici v pořadí, jak jdou za sebou. Druhé klepnutí skicu odebere.	Click the sketches in the model in the order they follow each other. A second click removes a sketch.
+Klepněte v modelu na skicu.	Click a sketch in the model.
+Klepnutí na křivku ji přidá nebo odebere, dvojité klepnutí vezme všechny navazující.	Clicking a curve adds or removes it, double-clicking takes all connected curves.
+klepnutím přiblížíte	click to zoom in
+konce spojeny	ends joined
+konce spojeny (mezera {0} mm)	ends joined (gap {0} mm)
+mezera {0} mm uzavřena úsečkou	gap of {0} mm closed with a line
+Místa k opravě: {0}	Spots to fix: {0}
+Skica „{0}“ má místa, která nejsou v pořádku ({1}).	Sketch "{0}" has spots that are not right ({1}).
+Neopravovat, udělat jen plochy	Do not fix, create surfaces only
+Obrys je uzavřený.	The outline is closed.
+Obrys není uzavřený · míst: {0}	Outline is not closed · spots: {0}
+Obrys se nechá, jak je, a místo tělesa vzniknou jen plochy.	The outline stays as it is and only surfaces are created instead of a solid.
+Obrys ve skice „{0}“ není uzavřený – těleso z něj nejde udělat.	The outline in sketch "{0}" is not closed – a solid cannot be made from it.
+Opravit ručně ve skice	Fix manually in the sketch
+přesah zkrácen do rohu	overhang trimmed to the corner
+Smazat dvojí čáru	Delete duplicate line
+Tohle místo je potřeba opravit ručně ve skice.	This spot has to be fixed manually in the sketch.
+Tohle místo je potřeba opravit ručně.	This spot has to be fixed manually.
+Ukázat všech {0} míst	Show all {0} spots
+Ukázat všechny skici	Show all sketches
+Upravit skicu	Edit sketch
+Vyberte alespoň dvě skici, které se mají spojit.	Select at least two sketches to connect.
+Vyberte skicu nebo její křivky.	Select a sketch or its curves.
+Vyberte skicu s dráhou.	Select the path sketch.
+Vyberte skicu.	Select a sketch.
+Vybrané křivky	Selected curves
+vybrané křivky: {0}	selected curves: {0}
+Zkrátit přesah	Trim overhang
+„{0}“ potřebuje id křivek skici: vysunout 20 křivky e1 e2	“{0}” needs sketch curve ids: extrude 20 curves e1 e2
+k ruční opravě zbývá: {0}	left for manual repair: {0}
+není co dopojit	nothing to join
+dopojí neuzavřená místa poslední skici (mezery, přesahy čar), aby z ní šlo udělat těleso; vypíše, co se kde spojilo	closes the open spots of the last sketch (gaps, overlapping lines) so it can become a solid; lists what was joined where
+Vybrané křivky {0} ve skici „{1}“ nejsou (má {2}) – vyberte je v prvku znovu.	Selected curves {0} are not in sketch “{1}” (it has {2}) – select them in the feature again.
+křivky e1 e2	curves e1 e2
+Skici k výběru	Sketches to choose from

@@ -8,6 +8,9 @@
  * `makeCompound([těleso, plocha…])`. Operace „Sešít / Uzavřít / Zesílit“ pracují s volnými plochami (ty, které
  * nejsou součástí žádného solidu). Běží ve workeru i v Node (testy) – žádné DOM API.
  */
+import { findLoops } from "../sketch";
+import { buildSketch } from "../w28profil/chosen";
+import { chainOf } from "../w28profil/pick";
 import { extAxis, extDirection, extPlane, extPoint, hasPlaneDef, toAxisDef } from "./place";
 import { subShapes } from "../fastbox";
 import { tr } from "../i18n";
@@ -61,6 +64,8 @@ function sketchWires(sk: SketchF): r.Wire[] {
   try {
     return [sketchPathWire(sk, false)]; // profil plochy – automaticky uzavřená čára zůstane uzavřená
   } catch {
+    const parts = openParts(sk);
+    if (parts) return parts;
     const d = sketchDrawing(sk);
     if (!d) throw new Error(tr("Skica „{0}“ neobsahuje souvislou křivku ani uzavřený profil.", sk.name));
     const shape = closedFaces(sk);
@@ -68,6 +73,28 @@ function sketchWires(sk: SketchF): r.Wire[] {
     const list = faces.flatMap((f) => [f.outerWire(), ...f.innerWires()]);
     if (!list.length) throw new Error(tr("Skica „{0}“ neobsahuje křivku.", sk.name));
     return list;
+  }
+}
+
+/** OP28: neuzavřený obrys nebo víc samostatných čar – každý souvislý kus je vlastní drát; null = všechno je uzavřené, nebo to nejde. */
+function openParts(sk: SketchF): r.Wire[] | null {
+  const curves = sk.entities.filter((e) => !e.construction && e.type !== "point");
+  const left = new Set(curves.map((e) => e.id));
+  const groups: string[][] = [];
+  for (const e of curves) {
+    if (!left.has(e.id)) continue;
+    const g = chainOf(curves, e.id, 1e-3);
+    g.forEach((id) => left.delete(id));
+    groups.push(g);
+  }
+  const { loops } = findLoops(curves);
+  const inLoop = new Set(loops.flatMap((l) => l.sourceIds));
+  if (curves.every((e) => inLoop.has(e.id))) return null;
+  try {
+    return groups.map((g) => sketchPathWire(buildSketch(sk, g), false));
+  } catch (e) {
+    noteBug(e, "surface.openParts");
+    return null;
   }
 }
 
@@ -308,7 +335,7 @@ registerExt({
     { key: "reverse", label: tr("Opačný směr"), kind: "bool" },
   ],
   build: (d, ctx) => {
-    const sk = needSketch(ctx, d.sketchId, tr("skicu s křivkou"));
+    const sk = buildSketch(needSketch(ctx, d.sketchId, tr("skicu s křivkou")), sids(d.curves));
     const dist = num(d.distance);
     if (!(dist > 0)) throw new Error(tr("Vzdálenost musí být kladná."));
     const pl = planeOf(sk.plane);
@@ -344,7 +371,7 @@ registerExt({
     { key: "axis", label: tr("Osa rotace"), kind: "axis", sketchKey: "sketchId" },
   ],
   build: (d, ctx) => {
-    const sk = needSketch(ctx, d.sketchId, tr("skicu s profilem"));
+    const sk = buildSketch(needSketch(ctx, d.sketchId, tr("skicu s profilem")), sids(d.curves));
     const pl = planeOf(sk.plane);
     // osa: osy skici (dřívější „x“ / „y“) beze změny výpočtu, jinak čára skici / hrana / válcová plocha / dva body / globální osa…
     const ad = toAxisDef(d.axis) ?? { kind: "sketchY" };
@@ -388,7 +415,7 @@ registerExt({
     { key: "frenet", label: tr("Frenet (profil se natáčí s dráhou)"), kind: "bool" },
   ],
   build: (d, ctx) => {
-    const prof = needSketch(ctx, d.profileId, tr("skicu profilu"));
+    const prof = buildSketch(needSketch(ctx, d.profileId, tr("skicu profilu")), sids(d.curves));
     const path = needSketch(ctx, d.pathId, tr("skicu dráhy"));
     if (prof.id === path.id) throw new Error(tr("Profil a dráha musí být dvě různé skici."));
     const spine = sketchPathWire(path);
@@ -997,7 +1024,7 @@ registerExt({
     { key: "depth", label: tr("Hloubka závitu"), kind: "number", min: 0.01, hint: tr("pro profil Závit 60°") },
     { key: "side", label: tr("Závit"), kind: "enum", options: [{ v: "external", l: tr("Vnější (na válci)") }, { v: "internal", l: tr("Vnitřní (v díře)") }], hint: tr("poloměr = povrch, kde závit začíná: válec, nebo díra (jádro); hloubka jde do materiálu") },
     { key: "leadIn", label: tr("Náběh (otáček)"), kind: "number", min: 0, step: 0.25, unit: "", hint: tr("jen Závit 60°: jako u závitového kalibru – hřbet prvního závitu je od začátku vybroušený a během zadaných otáček se zvedá do plného profilu (0 = bez náběhu)") },
-    { key: "sketchId", label: tr("Skica profilu"), kind: "sketch", hint: tr("uzavřený profil u začátku šroubovice (např. osa Z → rovina XZ), celý na jedné straně osy; tažení začne tam, kde profil leží – jeho vzdálenost od osy určuje průměr") },
+    { key: "sketchId", label: tr("Skica profilu"), kind: "sketch", optional: true, hint: tr("uzavřený profil u začátku šroubovice (např. osa Z → rovina XZ), celý na jedné straně osy; tažení začne tam, kde profil leží – jeho vzdálenost od osy určuje průměr") },
     { key: "helixId", label: tr("Převzít šroubovici"), kind: "feature", ext: "surf.helix", hint: tr("existující prvek Šroubovice – poloměr, stoupání, závity, střed, osa a smysl se převezmou z něj (čísla níže se nepoužijí); prázdné = vlastní šroubovice") },
     { key: "radius", label: tr("Poloměr šroubovice"), kind: "number", min: 0.01, hint: tr("poloměr válce / díry; u profilu Skica se nepoužije – polohu průřezu určuje skica") },
     { key: "pitch", label: tr("Stoupání"), kind: "number", min: 0.01 },

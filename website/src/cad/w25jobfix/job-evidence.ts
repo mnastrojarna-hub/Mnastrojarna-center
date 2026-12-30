@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { JobMarker } from "../cli/job-marker";
 import { noteBug } from "../w28hlaseni/quiet";
+import { projectFileText } from "../w28rychlost/pack-file-node";
 
 export const JOB_MARKER_BACKUP = ".mcad-zakazka.zaloha.json";
 const LEDGER = ".mcad-vystupy.json";
@@ -110,7 +111,7 @@ export function jobEvidence(dir: string | null | undefined): JobEvidence | null 
       bytes += st.size;
       docs++;
       const before = active.size;
-      jobsInDoc(JSON.parse(fs.readFileSync(f, "utf8")), active, ended);
+      jobsInDoc(JSON.parse(projectFileText(fs.readFileSync(f))), active, ended);
       if (active.size > before) docSignals.push(n === SESSION ? "session" : "journal");
     } catch (bug0) {
       noteBug(bug0, "job-evidence.jobEvidence.2");

@@ -2,7 +2,8 @@ import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
-import { assemblyShape, interference, partEntry } from "./asm-kernel";
+import { interference } from "./asm-clash";
+import { assemblyShape, partEntry } from "./asm-kernel";
 import { alignFaces, apply3, asmComponent, bomCsv, composePlacement, compressionSpring, computeBom, dissolveSubassembly, dowelISO8734, emptyAssembly, eulerXYZ, flattenAssembly, makeSubassembly, moldBase, nutISO4032, partComponent, rotMatrix, screwDIN912, screwISO4762, sourceKey, transformPoint, washerISO7089 } from "./assembly";
 import { emptyDoc, type CadDoc } from "./types";
 

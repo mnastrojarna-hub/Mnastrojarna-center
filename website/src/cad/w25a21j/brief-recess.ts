@@ -12,6 +12,7 @@
  * Kapsa s rozměry („kapsa 30 × 20“) se kontroluje dál v w25a21f/brief-part.ts (pocketFindings); tady jen kapsa bez rozměrů.
  * Čisté funkce bez jádra (strom prvků modelu); napojení jedním řádkem v w25a21f/brief-extra.ts.
  */
+import { usedSketch } from "../w28profil/chosen";
 import { tr } from "../i18n";
 import type { CadDoc, Feature } from "../types";
 import type { GeomFinding } from "../w25a21/brief-geom";
@@ -69,7 +70,7 @@ function cutFeatures(fs: readonly Feature[]): Feature[] {
     if (f.suppressed || (f as { mode?: string }).mode !== "cut") return false;
     if (f.type === "box" || f.type === "revolve" || f.type === "sweep" || f.type === "loft") return true;
     if (f.type === "extrude") {
-      const sk = fs.find((x): x is Extract<Feature, { type: "sketch" }> => x.id === f.sketchId && x.type === "sketch");
+      const sk = usedSketch(fs, f);
       return !(sk && sk.entities.filter((e) => !e.construction).every((e) => e.type === "circle"));
     }
     return false;

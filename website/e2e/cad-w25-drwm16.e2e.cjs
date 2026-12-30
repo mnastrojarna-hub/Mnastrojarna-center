@@ -244,6 +244,8 @@ const step = async (name, p, fn) => {
       await p.waitForTimeout(400);
       await p.touchscreen.tap(130, 610); await p.waitForTimeout(500); await p.touchscreen.tap(280, 470); await p.waitForTimeout(800);
       await p.locator('[data-sketch-finish-narrow]').tap();
+      await p.waitForTimeout(800);
+      await p.getByRole('button', { name: /^Vysunout/ }).locator('visible=true').first().tap(); // skica se nevysouvá sama (OP28)
       await p.waitForTimeout(2000);
       const okBtn = p.getByRole('button', { name: 'OK', exact: true }).last();
       if (await okBtn.isVisible().catch(() => false)) { await okBtn.tap(); await p.waitForTimeout(2500); }

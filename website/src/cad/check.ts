@@ -113,29 +113,46 @@ export function solidComposition(shape: r.AnyShape): SolidComposition {
   };
 }
 
+/** změřené tvary (`solidsVolume`) */
+const volumes = new WeakMap<object, number>();
 /**
  * Objem jen objemových těles tvaru (součet přes solidy) – skořepiny a plochy objem nemají (22c: „pseudoobjem“ otevřené
  * plochy nebo uzavřené skořepiny bez tělesa se do objemu a hmotnosti nepočítá). 0 solidů → 0.
+ * Stejné těleso na více místech sestavy se měří jednou a tvar se po vzniku nemění, takže opakovaný dotaz výsledek jen vrátí
+ * (kroky zápisu STEP měřily tutéž podsestavu s 46 lopatkami až osmkrát – VE28-13).
  */
 export function solidsVolume(shape: r.AnyShape): number {
+  const known = volumes.get(shape);
+  if (known !== undefined) return known;
   const o = r.getOC() as unknown as OC & { GProp_GProps: new () => { Mass(): number; delete(): void }; BRepGProp: { VolumeProperties(s: unknown, p: unknown, onlyClosed: boolean, skipShared: boolean, useTriangulation: boolean): void } };
   const ex = new o.TopExp_Explorer();
+  const seen: { solid: { IsPartner(s: unknown): boolean; delete(): void }; v: number }[] = [];
   let v = 0;
   try {
     ex.Init(shape.wrapped, o.TopAbs_ShapeEnum.TopAbs_SOLID, o.TopAbs_ShapeEnum.TopAbs_SHAPE);
     for (; ex.More(); ex.Next()) {
+      const solid = ex.Current() as (typeof seen)[number]["solid"];
+      const same = seen.find((s) => s.solid.IsPartner(solid));
+      if (same) {
+        solid.delete();
+        v += same.v;
+        continue;
+      }
       const gp = new o.GProp_GProps();
       try {
-        const fine = splineMass({ wrapped: ex.Current() });
-        if (!fine) o.BRepGProp.VolumeProperties(ex.Current(), gp, false, false, false);
-        v += Math.abs(fine ? fine.volume : gp.Mass());
+        const fine = splineMass({ wrapped: solid });
+        if (!fine) o.BRepGProp.VolumeProperties(solid, gp, false, false, false);
+        seen.push({ solid, v: Math.abs(fine ? fine.volume : gp.Mass()) });
+        v += seen[seen.length - 1].v;
       } finally {
         gp.delete();
       }
     }
   } finally {
     ex.delete();
+    seen.forEach((s) => s.solid.delete());
   }
+  volumes.set(shape, v);
   return v;
 }
 

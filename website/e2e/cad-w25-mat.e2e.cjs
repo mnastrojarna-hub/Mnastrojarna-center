@@ -153,7 +153,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3904').replace(/\/$/, ''
   await step('rotovat', async () => {
     await run('nový díl "Rotovat GUI"\nskica XZ: obdélník 10 30 roh 5 0');
     await idle();
-    await ribbon('revolve');
+    await ribbon('revolve'); await require('./lib/klik.cjs').pickSketches(p);
     await typeNum('Úhel', '270,0', 'Tab');
     await p.locator('label:has(> span:text-is("Osa rotace")) select').first().selectOption('global');
     await p.waitForTimeout(400);
@@ -175,7 +175,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3904').replace(/\/$/, ''
     const pre = 'kvádr 60 60 20 v -30 -30 0\nskica XZ: obdélník 10 8 roh 5 6';
     await run(`nový díl "Vyříznout GUI"\n${pre}`);
     await idle();
-    await ribbon('revolveCut');
+    await ribbon('revolveCut'); await require('./lib/klik.cjs').pickSketches(p);
     await typeNum('Úhel', '360', 'Tab');
     await p.getByRole('combobox', { name: 'Osa rotace' }).first().selectOption('global').catch(async () => p.locator('select').filter({ has: p.locator('option[value="global"]') }).first().selectOption('global'));
     await p.waitForTimeout(400);

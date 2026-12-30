@@ -20,7 +20,7 @@ import { freeName } from "./agent-edit";
 import { applyAsmCmd, compFaces, type AsmEnv, type PartFaces } from "./asm-agent";
 import { motionCached } from "./asm-agent-kin";
 import { emptyAssembly, partComponent } from "./assembly";
-import { clearInterferenceCache, interference } from "./asm-kernel";
+import { clearInterferenceCache, interference } from "./asm-clash";
 import { makeFromText } from "./library";
 import type { PartFace } from "./mates";
 import { motionFindings, motionIssues, motionSummary, poseDoc, type MotionResult } from "./motion";

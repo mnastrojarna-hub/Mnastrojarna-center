@@ -1,0 +1,176 @@
+  barvy a legenda přepočítány	  colours and legend recalculated
+  mimo tabulku – {0}: {1}	  not in the table – {0}: {1}
+  návrhy k potvrzení: {0} – barvy navrhnout (samy se nepoužijí)	  suggestions to confirm: {0} – colors propose (never applied on their own)
+  nedohledané plochy ({0}) mají obecnou barvu – označte je znovu	  faces not found again ({0}) have the general colour – mark them again
+  nedohledáno po změně modelu: {0}	  not found after the model changed: {0}
+  odebrané značky zrušených údajů: {0}	  symbols of removed data taken off: {0}
+  tolerance z modelu: {0} {1} → {2}	  tolerance from the model: {0} {1} → {2}
+  výkres zatím nese starší tolerance – výkres aktualizovat tolerance	  the drawing still carries older tolerances – drawing update tolerances
+  z modelu: {0}	  from the model: {0}
+  značky s novou hodnotou: {0}	  symbols with a new value: {0}
+ (dříve {0})	 (previously {0})
+, platí zase ruční barvy	, manual colours apply again
+! kóta „{0}“ popisuje díry s různou tolerancí v modelu ({1}) – sjednoťte údaj, nebo díry okótujte zvlášť	! dimension “{0}” describes holes with different tolerances in the model ({1}) – unify them, or dimension the holes separately
+! z modelu se na list nevešlo nebo plochu žádný pohled neukazuje: {0} – doplňte značku ručně	! from the model, no room on the sheet or no view shows the face: {0} – add the symbol by hand
+„{0}“ není barevná tabulka MCAD	“{0}” is not an MCAD colour table
+{0} – šablona MCAD, není to norma	{0} – MCAD template, not a standard
+{0} je čep – uložení čepu má malé písmeno (h6), ne {1}	{0} is a shaft – a shaft fit has a lower-case letter (h6), not {1}
+{0} je díra – uložení díry má velké písmeno (H7), ne {1}	{0} is a hole – a hole fit has a capital letter (H7), not {1}
+{0} je závitová díra – toleranci závitu zapište třídou, např. {1}	{0} is a threaded hole – give the thread tolerance as a class, e.g. {1}
+{0} má údaj, pro který v tabulce není barva: {1}. Přidejte řádek do tabulky.	{0} carry data with no colour in the table: {1}. Add a row to the table.
+{0} má v modelu závit {1}, ne {2} – změňte prvek díry (upravit "{0}" thread={2})	{0} has thread {1} in the model, not {2} – change the hole feature (edit "{0}" thread={2})
+{0} není rovinná plocha – dosedací plocha musí být rovina	{0} is not a planar face – a seat face must be a plane
+{0} není válcová plocha – uložení {1} patří k díře nebo čepu; vzdálenost roviny zapište úchylkou (±0,02)	{0} is not a cylindrical face – the fit {1} belongs to a hole or a shaft; give the distance of a plane as a deviation (±0.02)
+{0} není závitová díra – závit se zadává prvkem díry (díra {1} …), aby ho nesl model, výkres i STEP	{0} is not a threaded hole – a thread is entered with the hole feature (hole {1} …), so that the model, drawing and STEP all carry it
+→ barvy podle tolerancí přepočítány na nynější model	→ colours by tolerance recalculated for the current model
+→ barvy podle tolerancí už jsou vypnuté	→ colours by tolerance are already off
+→ žádný návrh – co není určeno, má obecnou toleranci	→ no suggestion – whatever is not specified has the general tolerance
+✓ barevná tabulka uložena do souboru {0}	✓ colour table saved to file {0}
+✓ barevná tabulka v dokumentu:	✓ colour table in the document:
+✓ barvy podle tolerancí vypnuty – údaje u ploch zůstávají{0}	✓ colours by tolerance off – the data on the faces remain{0}
+✓ barvy podle tolerancí zapnuty – barva plyne z údaje plochy, legenda jde i do STEP	✓ colours by tolerance on – the colour follows from the face data, the legend also goes to STEP
+✓ firemní tabulka „{0}“ v dokumentu:	✓ company table “{0}” in the document:
+✓ list {0} nese nynější tolerance modelu – změn {1}	✓ sheet {0} carries the current model tolerances – changes: {1}
+✓ list {0} už nese nynější tolerance modelu	✓ sheet {0} already carries the current model tolerances
+✓ odmítnuto: {0}	✓ rejected: {0}
+✓ řádek „{0}“ = {1}	✓ row “{0}” = {1}
+✓ řádek „{0}“ smazán	✓ row “{0}” deleted
+✓ tabulka „{0}“ uložena jako firemní – použije ji každý další díl bez vlastní tabulky	✓ table “{0}” saved as the company table – every further part without its own table will use it
+✓ tabulka „{0}“ ze souboru {1} v dokumentu:	✓ table “{0}” from file {1} in the document:
+a další: {0}	and more: {0}
+Aktualizace se nepovedla. Zkuste to znovu.	The update failed. Try again.
+Aktualizovat tolerance na výkresu	Update tolerances on the drawing
+Aktualizovat výkres	Update drawing
+barevná tabulka „{0}“: soubor není platný JSON	colour table “{0}”: the file is not valid JSON
+Barevná tabulka (dokument ani firma vlastní nemá):	Colour table (neither the document nor the company has its own):
+barevná tabulka [nástrojárna|obrábění|prázdná] · řádek H7 #d92b2b "popis" · smazat H7 · uložit|načíst firma · uložit|načíst "tabulka.json"	color table [toolshop|machining|empty] · row H7 #d92b2b "text" · delete H7 · save|load company · save|load "table.json"
+Barevná tabulka dokumentu:	Colour table of the document:
+Barevná tabulka firmy (dokument vlastní nemá):	Company colour table (the document has none of its own):
+barevná tabulka: „{0}“ neznám – {1}	colour table: unknown “{0}” – {1}
+Barevná tabulka: {0}	Colour table: {0}
+barevná tabulka: barvu {0} už má „{1}“ – dva významy jednou barvou by se nedaly rozeznat	colour table: “{1}” already has colour {0} – two meanings in one colour could not be told apart
+barevná tabulka: řádek „{0}“ v tabulce není – {1}	colour table: row “{0}” is not in the table – {1}
+barevná tabulka: řádek {0} – barva „{1}“ není ve tvaru #d92b2b	colour table: row {0} – colour “{1}” is not in the form #d92b2b
+barevná tabulka: řádek {0} – neznámý význam „{1}“	colour table: row {0} – unknown meaning “{1}”
+barevná tabulka: řádek = význam a barva, např. barevná tabulka řádek H7 #d92b2b "kolíky"	colour table: a row is a meaning and a colour, e.g. color table row H7 #d92b2b "dowels"
+barevná tabulka: soubor „{0}“ není přiložený ({1})	colour table: file “{0}” is not attached ({1})
+barevná tabulka: soubor nemá řádky „význam – barva“	colour table: the file has no “meaning – colour” rows
+barevná tabulka: význam „{0}“ je v tabulce dvakrát	colour table: meaning “{0}” is in the table twice
+barevná tabulka: význam „{0}“ neznám – H7, díra, čep, tolerance, závit, M8, Ra 0,8, rovinnost, základna, dosedací, úprava, obecná	colour table: unknown meaning “{0}” – H7, hole, shaft, tolerance, thread, M8, Ra 0.8, flatness, datum, seat, treatment, general
+barva každé plochy podle jejího údaje a barevné tabulky, legenda s počtem ploch; barvy i legenda jdou do STEP. barvy navrhnout vypíše návrhy (H7, čep, dosedací plocha) – platí až po barvy potvrdit. Po změně tolerance v modelu se starší výkres jen označí (drawing.tolerances-older), přepíše ho až výkres aktualizovat tolerance [vše]	the colour of every face by its data and the colour table, legend with face counts; colours and legend go to STEP. colors propose lists suggestions (H7, shaft, seat face) – they apply only after colors confirm. When a tolerance changes in the model, an older drawing is only marked (drawing.tolerances-older); only drawing update tolerances [all] rewrites it
+Barva nového řádku	Colour of the new row
+barvy {0}: číslo návrhu nebo vše – výpis návrhů: barvy navrhnout	colors {0}: suggestion number or all – list of suggestions: colors propose
+Barvy podle tolerancí – tabulka: {0}	Colours by tolerance – table: {0}
+barvy podle tolerancí [vyp] · barvy (legenda) · barvy navrhnout · barvy potvrdit 1 3|vše · barvy odmítnout 2|vše	colors by tolerance [off] · colors (legend) · colors propose · colors confirm 1 3|all · colors dismiss 2|all
+Barvy podle tolerancí jsou vypnuté – zapnout: barvy podle tolerancí	Colours by tolerance are off – turn on: colors by tolerance
+Barvy podle tolerancí jsou zapnuté – ruční barva se ukáže až po jejich vypnutí (okno Bez výkresu).	Colours by tolerance are on – the manual colour will show once they are turned off (Without drawing window).
+Barvy podle tolerancí patří ke starší revizi modelu – znovu: barvy podle tolerancí	Colours by tolerance belong to an older model revision – again: colors by tolerance
+barvy: „{0}“ neznám – {1}	colors: unknown “{0}” – {1}
+Bez výkresu	Without drawing
+celkové házení	total run-out
+čep	shaft
+čep s uložením	shaft with a fit
+Čtu plochy dílu…	Reading the faces of the part…
+díra s uložením	hole with a fit
+dosedací	seat
+Dosedací plocha	Seat face
+F{0} – dosedací plocha, Ra 1,6	F{0} – seat face, Ra 1.6
+firemní barevná tabulka zatím není – uložte ji: barevná tabulka uložit firma	there is no company colour table yet – save one: color table save company
+firemní tabulka „význam = barva“: šablona (není to norma), vlastní řádky, uložení do firmy, do dokumentu a do souboru JSON	company table “meaning = colour”: template (not a standard), own rows, saved for the company, in the document and to a JSON file
+házení	run-out
+Jiný údaj slovy	Other data in words
+k zákl.	datum
+Klepněte na plochu v modelu a vyberte, co pro ni platí.	Tap a face in the model and choose what applies to it.
+kolmost	perpendicularity
+kruhovitost	circularity
+Legenda	Legend
+list {0}: tolerance v modelu se od výkresu liší – výkres aktualizovat tolerance	sheet {0}: tolerances in the model differ from the drawing – drawing update tolerances
+Model nebo údaje se změnily, barvy proto nejsou vidět.	The model or the data changed, so the colours are not shown.
+na výkrese má Ø{0} uložení {1}	on the drawing, Ø{0} has the fit {1}
+Načíst firemní	Load company table
+Načíst ze souboru	Load from file
+např. ±0,02 nebo H7 Ra 0,8	e.g. ±0.02 or H7 Ra 0.8
+např. H8, M8, Ra 0,8, rovinnost	e.g. H8, M8, Ra 0.8, flatness
+nástrojárna	toolshop
+NÁVRH	SUGGESTION
+návrh „{0}“ není – barvy navrhnout vypíše 1 až {1}	there is no suggestion “{0}” – colors propose lists 1 to {1}
+Návrhy jsou potvrzené.	The suggestions are confirmed.
+Návrhy k potvrzení ({0})	Suggestions to confirm ({0})
+Návrhy údajů ({0}) – platí až po potvrzení: barvy potvrdit 1 2 | vše	Suggested data ({0}) – valid only once confirmed: colors confirm 1 2 | all
+název prvku ukazuje na lícování	the feature name points to a fit
+největší spodní rovina dílu	the largest bottom plane of the part
+Nepodařilo se to uložit. Zkuste to znovu.	It could not be saved. Try again.
+Nový význam	New meaning
+Ø{0} je rozměr kolíku a díra nemá vůli pro šroub	Ø{0} is a dowel size and the hole has no screw clearance
+Obarvit plochy podle tolerancí	Colour faces by tolerance
+Obarvit znovu	Colour again
+obecná tolerance	general tolerance
+obecné obrábění	general machining
+Odmítnout	Reject
+Odmítnout návrh {0}	Reject suggestion {0}
+plocha F{0} v dílu není – díl má F1 až F{1}	face F{0} is not in the part – the part has F1 to F{1}
+Plochy dílu se nepodařilo načíst. Zavřete okno a otevřete ho znovu.	The faces of the part could not be read. Close the window and open it again.
+Po změně modelu se nenašla plocha pro: {0}. Zadejte údaj znovu.	After the model changed, no face was found for: {0}. Enter the data again.
+Potvrdit	Confirm
+Potvrdit návrh {0}	Confirm suggestion {0}
+Potvrdit vše	Confirm all
+prázdná	empty
+profil čáry	profile of a line
+profil plochy	profile of a surface
+prvek „{0}“ má víc ploch – klepněte na plochu nebo zadejte její číslo (F7)	feature “{0}” has several faces – tap the face or give its number (F7)
+prvek „{0}“ nemá v nynějším modelu žádnou stěnu díry – je potlačený, nebo ho překryl jiný prvek	feature “{0}” has no hole wall in the current model – it is suppressed, or another feature covers it
+prvek „{0}“ v dílu není – prvky: {1}	feature “{0}” is not in the part – features: {1}
+předepsaná drsnost	specified roughness
+přímost	straightness
+Ra {0} a jemnější	Ra {0} and finer
+rovina {0}	plane {0}
+rovinnost	flatness
+rovnoběžnost	parallelism
+rozměr s tolerancí	toleranced dimension
+Ručně nebo ze souboru obarvené plochy (teď překryté):	Faces coloured by hand or from a file (now covered):
+Ručně nebo ze souboru obarvené plochy:	Faces coloured by hand or from a file:
+Smazat řádek {0}	Delete row {0}
+Smazat údaje vybrané plochy	Delete the data of the selected face
+souměrnost	symmetry
+souosost	concentricity
+strana „{0}“ má víc ploch ({1}) – zadejte číslo plochy	side “{0}” has several faces ({1}) – give the face number
+strana „{0}“ nemá rovinnou plochu – zadejte číslo plochy	side “{0}” has no planar face – give the face number
+Tabulka „{0}“ je v dokumentu.	Table “{0}” is in the document.
+táž plocha prvku {0}, posunutá změnou modelu	the same face of feature {0}, moved by the model change
+tepelná úprava	heat treatment
+Tolerance a barva plochy	Tolerance and colour of the face
+tolerance nebo barvy se od exportu změnily	tolerances or colours changed since the export
+tolerance plocha F7 H7 · F2 Ra 0,8 · F3 rovinnost 0,02 A · "Díra 1" M8-6H · F1 dosedací · tolerance plocha [seznam] · tolerance plocha zrušit F7|vše	tolerance face F7 H7 · F2 Ra 0.8 · F3 flatness 0.02 A · "Hole 1" M8-6H · F1 seat · tolerance face [list] · tolerance face clear F7|all
+tolerance plocha zrušit: plocha (F7), prvek ("Díra 1") nebo vše – {0}	tolerance face clear: face (F7), feature ("Hole 1") or all – {0}
+tolerance plocha zrušit: plocha žádný údaj nemá – výpis: tolerance plocha	tolerance face clear: the face has no data – list: tolerance face
+tolerance plocha: „{0}“ není údaj plochy – {1}	tolerance face: “{0}” is not face data – {1}
+tolerance plocha: „{0}“ není uložení ISO 286 – např. H7, g6	tolerance face: “{0}” is not an ISO 286 fit – e.g. H7, g6
+tolerance plocha: chybí údaj – {0}	tolerance face: data missing – {0}
+tolerance plocha: nejdřív plocha (F7), prvek ("Díra 1") nebo strana (horní) – {0}	tolerance face: first the face (F7), feature ("Hole 1") or side (top) – {0}
+tolerance plocha: údaj je zadaný dvakrát – „{0}“ a „{1}“	tolerance face: the data is given twice – “{0}” and “{1}”
+tolerance plocha: za {0} patří hodnota, např. Ra 0,8	tolerance face: {0} needs a value, e.g. Ra 0.8
+tolerance plocha: základna je písmeno, např. základna A	tolerance face: a datum is a letter, e.g. datum A
+Tolerance v modelu se od tohoto výkresu liší. Výkres zůstává, jak je.	The tolerances in the model differ from this drawing. The drawing stays as it is.
+tolerance, drsnost a závity přímo na plochách modelu; barvy podle významu, legenda, STEP	tolerances, roughness and threads directly on model faces; colours by meaning, legend, STEP
+údaj plochy {0}	face data {0}
+údaj plochy F{0}	face data F{0}
+údaj výroby přímo u plochy modelu (bezvýkresová dokumentace): uložení, úchylka, drsnost, geometrická tolerance se základnami, závit (nese ho prvek díry, příkaz mu mění jen třídu), dosedací plocha a základna; víc údajů i ploch najednou. Údaj na díře platí pro celý prvek. Přežije změnu modelu – posunutá plocha se dohledá podle prvku, jinak ⚠ functional.lost. Stejný údaj bere výkres i STEP	manufacturing data directly on a model face (drawingless documentation): fit, deviation, roughness, geometric tolerance with datums, thread (carried by the hole feature, the command changes only its class), seat face and datum; several data and faces at once. Data on a hole apply to the whole feature. They survive model changes – a moved face is found again by its feature, otherwise ⚠ functional.lost. The drawing and STEP take the same data
+údaje ploch a barvy podle tolerancí patří do dílu – otevřete díl (záložka dílu)	face data and colours by tolerance belong to a part – open the part (part tab)
+Údaje u ploch ({0}):	Face data ({0}):
+Ukázat plochu v modelu	Show the face in the model
+Ukázat plochy v modelu	Show the faces in the model
+uložení je v názvu prvku	the fit is in the feature name
+Uložit do souboru	Save to file
+Uložit jako firemní	Save as company table
+úprava plochy	face treatment
+válcovitost	cylindricity
+válcový čep Ø{0} – bývá lícovaný, uložení ověřte	cylindrical spigot Ø{0} – usually fitted, check the fit
+Vybraná plocha	Selected face
+výkres aktualizovat tolerance: jen u výkresu dílu	drawing update tolerances: only for a part drawing
+Výkres je aktualizovaný.	The drawing is up to date.
+Výkres nese starší tolerance než model.	The drawing carries older tolerances than the model.
+Zatím neplatí. Platit začnou, až je potvrdíte.	Not valid yet. They apply once you confirm them.
+žádná plocha nemá údaj – tolerance plocha F7 H7 · barvy navrhnout	no face has data – tolerance face F7 H7 · colors propose
+žádný návrh k potvrzení – barvy navrhnout	no suggestion to confirm – colors propose
+#!dynamic
+výkres nese starší tolerance než model: výkres aktualizovat tolerance (list se sám nepřepíše)	the drawing carries older tolerances than the model: drawing update tolerances (the sheet is never rewritten on its own)

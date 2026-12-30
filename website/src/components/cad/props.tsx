@@ -539,7 +539,7 @@ export function FeatureProps({
             const ext1: Extent = f.extent ?? (f.symmetric ? { kind: "midPlane", d: f.distance } : { kind: "blind", d: f.distance });
             return (
               <>
-                <SketchPick value={f.sketchId} sketches={sketches} onChange={(v) => set({ sketchId: v })} />
+                <SketchPick value={f.sketchId} sketches={sketches} onChange={(v) => set({ sketchId: v, curves: undefined })} />
                 <ExtentField label={tr("Ukončení (směr 1)")} value={ext1} defaultDistance={f.distance} onChange={(extent) => set({ extent, distance: "d" in extent ? extent.d : f.distance, symmetric: extent.kind === "midPlane" })} />
                 <div className="flex flex-wrap gap-4">
                   <Check label={tr("Opačný směr")} value={f.reverse} onChange={(v) => set({ reverse: v })} />
@@ -565,7 +565,7 @@ export function FeatureProps({
           case "revolve":
             return (
               <>
-                <SketchPick value={f.sketchId} sketches={sketches} onChange={(v) => set({ sketchId: v })} />
+                <SketchPick value={f.sketchId} sketches={sketches} onChange={(v) => set({ sketchId: v, curves: undefined })} />
                 <AxisField value={f.axisDef} sketch={sketches.find((x) => x.id === f.sketchId)} onChange={(axisDef) => set({ axisDef, axis: axisDef?.kind === "sketchX" ? "x" : "y" })} />
                 <Num label={tr("Úhel")} value={f.angle} min={0.01} suffix="°" bind={b("angle")} max={360} onChange={(v) => set({ angle: v })} />
                 <Seg

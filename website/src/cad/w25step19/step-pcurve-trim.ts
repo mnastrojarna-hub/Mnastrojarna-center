@@ -159,9 +159,11 @@ export function trimEdgePcurves(shape: r.AnyShape, dbg?: (m: string) => void): P
   // vstup se kontroluje, jen když výsledek neprošel (u velké skříně jedna kontrola 7 s navíc)
   const after = exactCheck(out).valid;
   const before = after || exactCheck(shape).valid;
-  const v0 = solidsVolume(shape);
-  const v1 = solidsVolume(out);
-  if ((before && !after) || !(Math.abs(v1 - v0) <= 1e-9 * Math.max(1, Math.abs(v0)))) {
+  // plochy ani obrysy se oříznutím nemění: stačí rychlé měření jádrem stejně před i po, přesný objem jen při neshodě (VE28-13)
+  const same = (a: number, b: number) => Math.abs(b - a) <= 1e-9 * Math.max(1, Math.abs(a));
+  let [v0, v1] = [shape, out].map((s) => r.measureVolume(s as r.Shape3D));
+  if (!same(v0, v1)) [v0, v1] = [solidsVolume(shape), solidsVolume(out)];
+  if ((before && !after) || !same(v0, v1)) {
     dbg?.(`oříznutí zamítnuto: platné ${before}→${after}, objem ${v0}→${v1}`);
     (out as { delete?: () => void }).delete?.();
     return null;

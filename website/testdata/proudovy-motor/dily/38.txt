@@ -1,0 +1,9 @@
+nový díl "Palivová tryska"
+materiál Inconel 625
+válec 33.6 14 v 3441.4 0 441 osa Z
+válec 18 118 v 3426.4 0 345 osa Z
+válec 26 34 v 3415.4 0 345 osa X
+válec 12 40 v 3415.4 0 345 osa X odebrat
+válec 12 30 v 3426.4 0 463 osa Z
+válec 46 8 v 3426.4 0 440 osa Z
+stav

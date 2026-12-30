@@ -1,0 +1,59 @@
+otevřít "Rozváděcí lopatka NTT 1. stupně.mcad"
+otevřít "Lopatka NTT 1. stupně.mcad"
+otevřít "Disk NTT 1. stupně.mcad"
+otevřít "Rozváděcí lopatka NTT 2. stupně.mcad"
+otevřít "Lopatka NTT 2. stupně.mcad"
+otevřít "Disk NTT 2. stupně.mcad"
+otevřít "Rozváděcí lopatka NTT 3. stupně.mcad"
+otevřít "Lopatka NTT 3. stupně.mcad"
+otevřít "Disk NTT 3. stupně.mcad"
+otevřít "Rozváděcí lopatka NTT 4. stupně.mcad"
+otevřít "Lopatka NTT 4. stupně.mcad"
+otevřít "Disk NTT 4. stupně.mcad"
+otevřít "Rozváděcí lopatka NTT 5. stupně.mcad"
+otevřít "Lopatka NTT 5. stupně.mcad"
+otevřít "Disk NTT 5. stupně.mcad"
+otevřít "Rozváděcí lopatka NTT 6. stupně.mcad"
+otevřít "Lopatka NTT 6. stupně.mcad"
+otevřít "Disk NTT 6. stupně.mcad"
+otevřít "Skříň NTT.mcad"
+nová sestava "Nízkotlaká turbína"
+vložit "Rozváděcí lopatka NTT 1. stupně" v 4023.4 0 0
+sestava pole "Rozváděcí lopatka NTT 1. stupně" kruhové 96 osa X
+vložit "Lopatka NTT 1. stupně" v 4085.4 0 0
+sestava pole "Lopatka NTT 1. stupně" kruhové 118 osa X
+vložit "Disk NTT 1. stupně" v 4085.4 0 0
+vložit "Rozváděcí lopatka NTT 2. stupně" v 4147.4 0 0
+sestava pole "Rozváděcí lopatka NTT 2. stupně" kruhové 100 osa X
+vložit "Lopatka NTT 2. stupně" v 4209.4 0 0
+sestava pole "Lopatka NTT 2. stupně" kruhové 122 osa X
+vložit "Disk NTT 2. stupně" v 4209.4 0 0
+vložit "Rozváděcí lopatka NTT 3. stupně" v 4271.4 0 0
+sestava pole "Rozváděcí lopatka NTT 3. stupně" kruhové 104 osa X
+vložit "Lopatka NTT 3. stupně" v 4333.4 0 0
+sestava pole "Lopatka NTT 3. stupně" kruhové 126 osa X
+vložit "Disk NTT 3. stupně" v 4333.4 0 0
+vložit "Rozváděcí lopatka NTT 4. stupně" v 4395.4 0 0
+sestava pole "Rozváděcí lopatka NTT 4. stupně" kruhové 108 osa X
+vložit "Lopatka NTT 4. stupně" v 4457.4 0 0
+sestava pole "Lopatka NTT 4. stupně" kruhové 130 osa X
+vložit "Disk NTT 4. stupně" v 4457.4 0 0
+vložit "Rozváděcí lopatka NTT 5. stupně" v 4519.4 0 0
+sestava pole "Rozváděcí lopatka NTT 5. stupně" kruhové 112 osa X
+vložit "Lopatka NTT 5. stupně" v 4581.4 0 0
+sestava pole "Lopatka NTT 5. stupně" kruhové 134 osa X
+vložit "Disk NTT 5. stupně" v 4581.4 0 0
+vložit "Rozváděcí lopatka NTT 6. stupně" v 4643.4 0 0
+sestava pole "Rozváděcí lopatka NTT 6. stupně" kruhové 116 osa X
+vložit "Lopatka NTT 6. stupně" v 4705.4 0 0
+sestava pole "Lopatka NTT 6. stupně" kruhové 138 osa X
+vložit "Disk NTT 6. stupně" v 4705.4 0 0
+vložit "Skříň NTT" v 0 0 0
+kolize
+kusovník
+stav
+výkres auto
+výkres razítko číslo="MS-03" revize="A" kreslil="MCAD"
+výkres stav
+výkres export pdf
+export mcad

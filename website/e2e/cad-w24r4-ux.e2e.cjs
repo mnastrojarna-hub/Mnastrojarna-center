@@ -270,10 +270,12 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       await p.keyboard.press('r'); await p.waitForTimeout(150);
       await p.mouse.click(cx - 120, cy - 60); await p.waitForTimeout(150); await p.mouse.click(cx + 120, cy + 60); await p.waitForTimeout(300);
       await p.keyboard.press('Escape'); await p.waitForTimeout(200);
-      await p.getByRole('button', { name: /Dokončit skicu a vysunout/ }).first().click();
+      await p.getByRole('button', { name: /Dokončit skicu/ }).first().click();
+      await p.waitForTimeout(800);
+      await p.getByRole('button', { name: /^Vysunout/ }).first().click(); // skica se nevysouvá sama (OP28), jen zůstane vybraná
       await p.waitForTimeout(1500); await idle();
       const d1 = await getDoc();
-      ok(d1.features.some((f) => f.type === 'extrude'), `U5: nabídnuté vysunutí je rozpracované (${d1.features.map((f) => f.type).join(',')})`);
+      ok(d1.features.some((f) => f.type === 'extrude'), `U5: vysunutí je rozpracované (${d1.features.map((f) => f.type).join(',')})`);
       await p.getByRole('button', { name: /^Rotovat/ }).first().click();
       await p.waitForTimeout(1500); await idle();
       const d2 = await getDoc();

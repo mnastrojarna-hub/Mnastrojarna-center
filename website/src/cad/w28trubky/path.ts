@@ -72,3 +72,56 @@ export function tubePath(pts: PathPoint[], R: number, outer: number): TubePath {
   }
   return { segs, length: segs.reduce((a, s) => a + s.len, 0), bends: bends.size };
 }
+
+export type Frame = { p: Vec3; /** směr osy */ d: Vec3; /** podél osy prvního ohybu */ u: Vec3; /** ven z prvního ohybu; u × v = d */ v: Vec3 };
+export const at3 = (f: Frame, x: number, y: number, s = 0): Vec3 => [0, 1, 2].map((k) => f.p[k] + f.u[k] * x + f.v[k] * y + f.d[k] * s) as Vec3;
+/** otočení vektoru kolem jednotkové osy (Rodrigues) */
+export function spin(v: Vec3, k: Vec3, a: number): Vec3 {
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const x = cross(k, v);
+  const m = dot(k, v) * (1 - c);
+  return [0, 1, 2].map((i) => v[i] * c + x[i] * s + k[i] * m) as Vec3;
+}
+const unit = (v: Vec3): Vec3 => {
+  const l = Math.hypot(...v) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+/** natočení průřezu na začátku: šířka leží v ose prvního ohybu, u rovné trubky vodorovně; `roll` = natočení navíc [°] */
+export function startFrame(path: TubePath, roll = 0): Frame {
+  const s = path.segs[0];
+  const d = s.dir;
+  const b = path.segs.find((x): x is Bend => x.kind === "bend");
+  const u0: Vec3 = b ? b.axis : Math.abs(d[2]) < 0.999 ? unit(cross([0, 0, 1], d)) : [1, 0, 0];
+  const u = spin(u0, d, (roll * Math.PI) / 180);
+  return { p: s.kind === "line" ? s.from : s.at, d, u, v: cross(d, u) };
+}
+/** rám průřezu na začátku každého úseku (průřez se v ohybu otáčí s ním) a na konci trubky */
+export function segFrames(path: TubePath, roll = 0): Frame[] {
+  let f = startFrame(path, roll);
+  const out = [f];
+  for (const s of path.segs) out.push((f = advance(s, f, s.len)));
+  return out;
+}
+function advance(s: TubePath["segs"][number], f: Frame, l: number): Frame {
+  if (s.kind === "line") return { ...f, p: along(f.p, f.d, l) };
+  const a = l / s.r;
+  return { p: ((q) => [s.center[0] + q[0], s.center[1] + q[1], s.center[2] + q[2]] as Vec3)(spin(sub(f.p, s.center), s.axis, a)), d: spin(f.d, s.axis, a), u: spin(f.u, s.axis, a), v: spin(f.v, s.axis, a) };
+}
+/** rám v dané vzdálenosti po ose; `bend` = leží v ohybu (číslo od 1) */
+export function frameAt(path: TubePath, at: number, roll = 0): Frame & { bend: number } {
+  const fr = segFrames(path, roll);
+  let l = 0;
+  let n = 0;
+  for (let i = 0; i < path.segs.length; i++) {
+    const s = path.segs[i];
+    if (s.kind === "bend") n++;
+    if (at <= l + s.len + 1e-9 || i === path.segs.length - 1) return { ...advance(s, fr[i], at - l), bend: s.kind === "bend" && at > l + 1e-9 && at < l + s.len - 1e-9 ? n : 0 };
+    l += s.len;
+  }
+  throw new Error("path");
+}
+export const pathText = (pts: PathPoint[], d = 4): string => {
+  const n = (x: number) => String(Math.round(x * 10 ** d) / 10 ** d + 0);
+  return pts.map((q) => `${q.p.map(n).join(" ")}${q.r !== undefined ? ` r${n(q.r)}` : ""}`).join("; ");
+};

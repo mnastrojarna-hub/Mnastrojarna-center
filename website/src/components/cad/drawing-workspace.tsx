@@ -32,6 +32,7 @@ import { sheetsSig } from "@/cad/w26rodina/sheet-sig";
 import { attachRef, rebindDim, settleDim, userDimAttach } from "@/cad/drawing-dim-attach";
 import { hasDrawnSprings, threadsOfDoc } from "@/cad/drawing-doc";
 import { gearTablesOf } from "@/cad/gears/data";
+import { isTubeF } from "@/cad/w28trubky/spec";
 import { GEAR_TABLES_MAX } from "@/cad/drawing-geartable";
 import { GearTablesAll } from "./gear-tables-all";
 import { sectionAt, sectionText } from "@/cad/drawing-section";
@@ -55,6 +56,7 @@ import type { SmartDims } from "@/cad/drawing-dims";
 import { DWG_VERSIONS, type DwgVersion } from "@/cad/formats/dwg-versions";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type MeshData, type PlaneName, type Vec2, type Vec3 } from "@/cad/types";
 import { TechPanel } from "./tech-panel";
+import { TolStrip } from "./w28bezvykresu/tol-strip";
 import { techMarks } from "@/cad/w26vyroba/tech-table";
 import { CadIcon, type CadIconName } from "./cad-icons";
 import { cn } from "@/lib/cn";
@@ -105,6 +107,7 @@ import { loadSettings } from "@/cad/settings";
 import { reportDrawingMessage, reportGuiAction } from "./gui-action-report-browser"; // vlna 25 kolo 3 (hook): ✗ výkresu a chyby exportu → hlášení path=gui
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 import { FieldSession, isTextField } from "@/cad/w25gui216/field-session";
+import { readProjectText } from "@/cad/w28rychlost/pack-file";
 import { noteBug } from "@/cad/w28hlaseni/quiet"; // kolo 16 GUI16-07: úprava pole razítka = jeden krok Zpět
 
 type Props = {
@@ -2022,6 +2025,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       {/* vydaný list ze starší revize modelu (vlna 22, bod 20) */}
       <StaleSheetBanner doc={doc} sheet={saved} mid={mid} onIssue={onDrawingsChange ? issueNow : undefined} onRecompute={onRecomputeAll} />
       {/* R15a na telefonu: plocha listu je úzká – pruh „Model se změnil“ přes celou šířku okna (na větší obrazovce je přes list) */}
+      <TolStrip doc={doc} sheet={saved} run={onRunText} />
       {!autoRc && <OutdatedBanner strip od={od} busy={busy} onRecompute={onDrawingsChange ? () => recomputeNow("user") : undefined} />}
       {/* R15b: osiřelé kóty (geometrie po změně modelu zanikla) – červeně, „Připojit jinam“ / „Smazat“ */}
       <OrphanStrip
@@ -2482,6 +2486,11 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
             <Check checked={!!opts.springTable} onChange={(v) => set("springTable", v)}>
               {tr("Tabulka údajů pružiny (EN ISO 2162-2)")}
             </Check>
+            {doc.features.some(isTubeF) && (
+              <Check checked={opts.tubeTable !== false} onChange={(v) => set("tubeTable", v)}>
+                {tr("Tabulka trubky (ohyby, délka, konce)")}
+              </Check>
+            )}
             {hasGears && (
               <Check checked={opts.gearTable !== false} onChange={(v) => set("gearTable", v)}>
                 {tr("Tabulka ozubení (modul, z, průměry, W, M)")}
@@ -3013,7 +3022,7 @@ function ModelsSection({ doc, models, onChange, flash }: { doc: CadDoc; models: 
     if (!f) return;
     try {
       // .mcad této verze má data importů v mapě `blobs` – do úložiště (odkazy mnblob:), jinak by model nešel postavit
-      const d = internBlobs(stripModelRev(JSON.parse(await f.text()) as CadDoc));
+      const d = internBlobs(stripModelRev(JSON.parse(await readProjectText(f)) as CadDoc));
       if (d.app !== "mnastrojarna-cad" || !Array.isArray(d.features)) throw new Error();
       // do výkresu se ukládá jen geometrie dokumentu (jeho vlastní výkresy ne)
       const { drawings: _d, ...rest } = d;

@@ -10,6 +10,7 @@ import { stripModelRev } from "../engine/project-json";
 import type { CadDoc } from "../types";
 import { LiveHolder } from "./live-holder";
 import { ensureLiveDir, holderAlive, readState, readWorkspace, nextBox, writeJson, writeState, type LiveCmdFile } from "./live-dir";
+import { projectFileText } from "../w28rychlost/pack-file-node";
 
 export type HoldOpts = { dir: string; transport: () => LiveTransport; store?: LiveStore; /** konec po tolika hodinách bez práce i sledujících */ idleHours: number; stop?: () => boolean; pollMs?: number; /** rozestup kroků pro sledující */ stepMs?: number; log?(m: string): void; flushMs?: number };
 
@@ -42,7 +43,7 @@ export async function holdLoop(o: HoldOpts): Promise<number> {
     const last = readWorkspace(dir);
     let initial: LiveWorkspace | null = last && state.mode === "own" ? { tabs: last.tabs.map((t) => (t.doc ? { ...t, doc: internBlobs(t.doc) } : t)) } : null;
     if (!initial && state.open) {
-      const doc = internBlobs(stripModelRev(JSON.parse(fs.readFileSync(state.open, "utf8")) as CadDoc));
+      const doc = internBlobs(stripModelRev(JSON.parse(projectFileText(fs.readFileSync(state.open))) as CadDoc));
       initial = { tabs: [{ id: "agent-1", kind: doc.kind === "assembly" ? "assembly" : doc.kind === "draft" ? "draft" : "part", title: doc.name, doc }] };
     }
     const connect = async (): Promise<boolean> => {

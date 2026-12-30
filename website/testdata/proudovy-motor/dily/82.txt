@@ -1,0 +1,7 @@
+nový díl "Ložisko 3 – vnější kroužek"
+materiál 100Cr6
+skica XZ: čára 2402 132.04 2402 150 2458 150 2458 132.04 uzavřít
+rotovat osa X
+skica XZ: kružnice 33.28 v 2430 124.37
+rotovat osa X odebrat
+stav

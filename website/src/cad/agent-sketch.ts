@@ -17,6 +17,7 @@ import type { Ref, Sig } from "./refs";
 import { keyPoints } from "./sketch";
 import { addWithAutoClose } from "./poly-close";
 import { profileStatusLines } from "./profile-check";
+import { repairProfile } from "./w28profil/profile-spots";
 import { analyzeSketch, measureDim, paramsOf, refCircle, refLine, refPoint, solveSketch, type SketchAnalysis } from "./sketch-solver";
 import { uid, type BuildResult, type CadDoc, type Feature, type SketchConstraint, type SketchDim, type SketchEntity, type SketchPlane, type SketchRef, type Vec2, type Vec3 } from "./types";
 import { quiet } from "./w28hlaseni/quiet";
@@ -35,7 +36,8 @@ export type DimSpec = { type: DimType; refs: TextRef[]; value?: number; driving:
 export type SketchOp =
   /** `end` = poslední řádek bloku skici – má-li skica vazby nebo kóty, vyřeší se a ohlásí určenost */
   | { k: "entities"; entities: SketchEntity[]; line: number; sketch?: SketchTarget; end?: boolean }
-  | { k: "constraints"; items: ConstraintSpec[]; line: number; sketch?: SketchTarget }
+  /** `join` = `dopojit`: automatické dopojení neuzavřených míst (w28profil/profile-spots.ts) */
+  | { k: "constraints"; items: ConstraintSpec[]; join?: boolean; line: number; sketch?: SketchTarget }
   | { k: "dims"; items: DimSpec[]; line: number; sketch?: SketchTarget };
 /**
  * skica na rovinné ploše modelu – číslem F jako popisky pro výběr (F1 = první plocha) nebo pravidlem jako u skořepiny
@@ -557,6 +559,12 @@ export function applySketchOp(features: Feature[], op: SketchOp, openSketchId?: 
     }
     features[i] = next;
     return out;
+  }
+  if (op.k === "constraints" && op.join) {
+    const { done, left, ...geo } = repairProfile(sk);
+    features[i] = { ...sk, ...geo };
+    const rest = left ? ` · ${tr("k ruční opravě zbývá: {0}", left)}` : "";
+    return [`${left ? "⚠" : "✓"} ${tr("skica „{0}“: {1}", sk.name, done.length ? done.join(", ") : tr("není co dopojit"))}${rest}`];
   }
   const w = new Work(sk);
   // celý řádek se nejdřív přečte (chybný odkaz = chyba řádku, nic se nepřidá); položky se pak přidávají po jedné

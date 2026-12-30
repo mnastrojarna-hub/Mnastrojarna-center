@@ -4246,7 +4246,7 @@
      215
     ],
     "faces": 12,
-    "edges": 24,
+    "edges": 26,
     "solids": 1,
     "tree": [
      "ext"
@@ -4259,7 +4259,7 @@
      "kind": "kanonický",
      "line": "trubka ohýbaná 30 26 r 50 body 0 0 0; 0 0 200; 150 0 200; 150 120 200",
      "status": "prošlo",
-     "detail": "V=75135.773 F=12 E=24 S=1 [ext]"
+     "detail": "V=75135.773 F=12 E=26 S=1 [ext]"
     },
     {
      "path": "text-en",
@@ -4284,7 +4284,7 @@
      "kind": "chybí poloměr",
      "line": "trubka ohýbaná 30 26 body 0 0 0",
      "status": "prošlo",
-     "detail": "✗ parse.error chyba zápisu: trubka ohýbaná: chybí rozměry nebo body – trubka ohýbaná D d r R body x y z; x y z; x y z [r vlastní] [odebrat|průnik|nové] [název \"…\"] ← „trubka ohýbaná 30 26 body 0 0 0“"
+     "detail": "✗ parse.error chyba zápisu: trubka ohýbaná: chybí poloměr ohybu r – trubka ohýbaná [čtverec|obdélník|ovál] D d r R body x y z; x y z; x y z [r vlastní] [konec šikmo 45|sedlo 60 pod 90|…] [odebrat|průn"
     }
    ]
   },

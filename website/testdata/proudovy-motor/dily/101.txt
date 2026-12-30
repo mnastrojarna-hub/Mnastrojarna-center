@@ -1,0 +1,4 @@
+nový díl "Čelní kolo m4 z28"
+materiál 18CrNiMo7-6
+kolo čelní m 4 z 28 b 30 díra 30 osa X
+stav

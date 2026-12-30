@@ -1213,7 +1213,7 @@ export const CAD_DOCS: DocSection[] = [
       { t: "p", text: "`nový díl Příruba DN50` · `skica XY: kružnice 165` · `vysunout 18` · `trubka 88 61 30 v 0 0 18` · `díra 18 skrz v 62,5 0` · `pole kruhové 4` · `srazit 1,5`. Protokol pak vrátí rozměry 165 × 165 × 48 mm a objem – agent si ověří shodu s výkresem bez obrázku." },
       { t: "h3", text: "JSON a JavaScript API" },
       { t: "ul", items: [
-        "JSON dokumentu (formát .mcad) dává přístup ke **všem** typům prvků a sestavám; `id` a `name` lze vynechat, `sketchId: \"$last\"` odkazuje na poslední skicu. Vložit ho lze do konzole, přes Soubor → Otevřít nebo přetažením.",
+        "JSON dokumentu (formát .mcad) dává přístup ke **všem** typům prvků a sestavám; `id` a `name` lze vynechat, `sketchId: \"$last\"` odkazuje na poslední skicu. Vložit ho lze do konzole, přes Soubor → Otevřít nebo přetažením. Projekt nad 4 MB se ukládá zabalený (gzip); MCAD ho otevře sám, skript ho nejdřív rozbalí.",
         "Vstup se zpracuje po řádcích: řádek s JSON prvku může stát kdekoli, i jako první. Protokol je v pořadí řádků vstupu a stav dokumentu se vypíše jednou na konci.",
         "Během výpočtu vrací `window.mcad.progress()` počítaný prvek a čas, `window.mcad.cancel()` výpočet zruší (dokument zůstane beze změny).",
         "`window.mcad` pro skripty a rozšíření: `run(text)`, `getDocument()`, `setDocument(json)`, `status()`, `drawingStatus()`, `perf()` (časy kroků načítání), `guide()`, `commands()`, `openConsole()`, `exportFile(\"step\")` (soubor jako base64 bez dialogu) – pro Playwright, Selenium nebo Claude in Chrome. Kdo chce i z nabídek ukládat bez dialogu, zapne v Nastavení → Soubory přímé stažení pod výchozím názvem.",

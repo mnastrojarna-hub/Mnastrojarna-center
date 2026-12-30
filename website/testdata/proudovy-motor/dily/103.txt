@@ -1,0 +1,5 @@
+nový díl "Hřídel vstupního kola"
+materiál 42CrMo4
+válec 29.98 162 osa X
+válec 39.98 32 osa X
+stav

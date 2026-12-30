@@ -10,7 +10,7 @@ import { markBodies, type MarkBody } from "./w27vykres/spread";
 import { cadLocale, tr } from "./i18n";
 import { bomCsvText, isStrengthClass, kindsIn, supplySection, type BomLine } from "./bom-model";
 import * as r from "replicad";
-import { drawTitleBlock, fmtMass, imageRects, nearestAci, titleBlockSize, type SheetImage, type TitleBlockInfo, type TitleLogo, type TitleTemplate } from "./title-block";
+import { drawTitleBlock, fmtMass, imageRects, nearestAci, titleBlockSize, textWidth as blockTextWidth, type SheetImage, type TitleBlockInfo, type TitleLogo, type TitleTemplate } from "./title-block";
 import type { CadDoc, PlaneName, Vec2, Vec3 } from "./types";
 import { auxView, booleanEach, brkInView, breakDir, breakLines, brokenOut, clipBreaks, compress1, compressQ, cutSection, decompress1, decompressQ, normBrks, pickParent, type AuxViewOpt, type Brk, type BrokenOutOpt, type CutSectionOpt, type ExtraViewData, type FaceLoops, type ProjectFn, type ViewBreakOpt } from "./drawing-views";
 import { fitOfSuffix, fitRows, fitSuffix, type FitShow } from "./drawing-fits";
@@ -33,6 +33,7 @@ import { cutLetterAt } from "./w25drw/cut-letter"; // vlna 25 kolo 11 (drw): pí
 import { placeSheetQr } from "./drawing-qr";
 import { holeTableColumns, holeTableCounts, holeTableKey, holeTableRows } from "./drawing-holetable";
 import { drawTechTable, techTableHeight, type TechRow } from "./w26vyroba/tech-table";
+import { drawTubeTables, tubeTableHeight, type TubeDrawTable } from "./w28trubky/table";
 import { drawGearTables, gearTableHeight, gearTableWidth } from "./drawing-geartable";
 import type { GearTable } from "./gears/data";
 import type { SpringMark } from "./drawing-doc";
@@ -49,11 +50,13 @@ import { kernelMissesOutline, meshHide, wantsMeshHide } from "./w28motor/mesh-hi
 import { explodeShape, type ExplodedShape } from "./w27vykres/explode-shape";
 import { uniqueLines } from "./w27vykres/explode";
 import { balancedShift } from "./w27vykres/balance";
-import { shapeBox, occsOf, perTurn, type Occ } from "./w27velky/parts";
+import { shapeBox, occsOf, perTurn, toLocal, type Occ } from "./w27velky/parts";
 import { edgePoints, edgeSteps } from "./w28motor/edge-points";
 import { drawStep } from "./w27velky/progress";
 import { short, taped, tapeReplay } from "./w27ukazky/tape";
 import { bigView, type Geo, type PartView } from "./w27velky/view";
+import { breatheNow } from "./kernel-breathe";
+import { simplifyRun } from "./pdf-vector";
 import { uncutOf, type Uncut } from "./w26vykres/uncut";
 import { axisSeen, threadGeos, withThreads, faceMarks, type ThreadMark } from "./w26vykres/threads";
 import type { SheetThread } from "./w26vykres/norm";
@@ -154,6 +157,8 @@ export type DrawingMeta = {
   /** údaje pružin z tabulky (drawing-springtable.ts – `springDrawTables`), kreslí se při volbě springTable
    *  (pole `springs` níže jsou osy drátu zjednodušených pružin ISO 2162-1 – jiná věc) */
   springData?: SpringDrawTable[];
+  /** údaje ohýbaných trubek dílu (w28trubky/table.ts), kreslí se, dokud je nevypne volba tubeTable */
+  tubes?: TubeDrawTable[];
   /** technické podmínky dílu / sestavy (vlna 26, N19-19a) – řádky tabulky doplní jádro z modelu (w26vyroba/tech-table.ts) */
   tech?: TechRow[];
   /** tabulky ozubení kol dílu (`gearTablesOf`, worker je doplní při volbě `gearTable`) – drawing-geartable.ts */
@@ -351,6 +356,8 @@ export type DrawingOptions = {
   holeTableView?: ViewKey;
   /** tabulka údajů pružiny EN ISO 2162-2 nad razítkem (meta.springData – prvky spring.* dílu, cad/drawing-springtable.ts) */
   springTable?: boolean;
+  /** tabulka ohýbané trubky nad razítkem (výchozí ano) */
+  tubeTable?: boolean;
   /** Chytré kóty: funkční rozměry (hodnoty v mm modelu) – nikdy pomocná kóta „(…)“ (kótovat … funkční 26,5 74,175) */
   dimFunctional?: number[];
   /** Chytré kóty: polohy děr – auto (souřadnicově od 12 poloh / když se nevejdou, pak tabulka), souřadnicově, tabulkou, od hran */
@@ -448,7 +455,7 @@ export type DrawingResult = {
   /** souhrn pozic: nevešlé, křížení odkazových čar, pozice přiřazené pohledu, který na listu není */
   balloonInfo?: { lost: number; crossings: number; missingView: number[]; /** odkaz vede přes jiný díl (N22-08) */ through?: number[] };
   /** tabulky listu (razítko, kusovník – i jeho další sloupce, tabulka děr, pružin, revizí) – obdélníky pro kontrolu překryvů */
-  tables?: { kind: "title" | "bom" | "holes" | "springs" | "tech" | "revisions" | "r23"; x: number; y: number; w: number; h: number }[];
+  tables?: { kind: "title" | "bom" | "holes" | "springs" | "tubes" | "tech" | "revisions" | "r23"; x: number; y: number; w: number; h: number }[];
   /** vnitřní obdélník rámu listu */
   frameRect?: { x: number; y: number; w: number; h: number };
   /** obdélník izometrie na listu (odkazové čáry poznámek ji nesmí křížit – C2) */
@@ -1256,7 +1263,7 @@ export const camOf = (key: ViewKey | "iso", rot: ViewRotation): Cam => (rot ? { 
  */
 type ViewGeom = { vis: Vec2[][]; visEnts: ViewEnt[]; hid: Vec2[][] | null; hidEnts: ViewEnt[]; box: { x0: number; y0: number; w: number; h: number }; /** přesné oblouky čar `vis` / `hid` (stejné indexy; K5) */ visArcs?: (PolyArc | undefined)[]; hidArcs?: (PolyArc | undefined)[]; /** tečné hrany zvlášť (jen průmět rozdělený po druzích hran) */ tan?: Geo };
 /** výsledek HLR jednoho směru: obraz pro první použitou vodorovnou osu `x` (+ jeho otočené kopie podle osy obrazu) */
-type RawView = ViewGeom & { split?: true;  x: Vec3; up: Vec3; hiddenSrc: Projected | null; /** složený pohled velké sestavy – skryté hrany se dopočítají až na vyžádání */ big?: true; turned: Map<string, ViewGeom>; clip?: ClipBox | null };
+type RawView = ViewGeom & { split?: true;  x: Vec3; up: Vec3; hiddenSrc: Projected | null; /** čáry už jsou bez zbytečných bodů */ thin?: { hid?: true }; /** skryté hrany byly zahozeny neupravené (nikdo je nechtěl) – při vyžádání se promítnou znovu */ dropped?: true; /** složený pohled velké sestavy – skryté hrany se dopočítají až na vyžádání */ big?: true; turned: Map<string, ViewGeom>; clip?: ClipBox | null };
 const viewCache = new WeakMap<object, Map<string, RawView>>();
 /** počet skutečně spuštěných projekcí (HLR) a řezů – pro testy mezipaměti a měření */
 export const projectionStats = { hlr: 0, section: 0, /** velká sestava: díly, které poslední řez skutečně řezal */ sectionParts: 0 };
@@ -1396,15 +1403,16 @@ export function clipGeometry(g: { lines: Vec2[][]; arcs: (PolyArc | undefined)[]
 }
 /** klíč směru (bez „-0“, zaokrouhlený – kamery otočených pohledů se počítají s přesností double) */
 const dirKey = (v: Vec3) => v.map((x) => k3(x, 9)).join(",");
-function rawView(shape: r.Shape3D, cam: Cam, split = false): RawView {
+/** `hidden` = velká sestava: skryté hrany dílů budou potřeba – převedou se hned, jádro si je nedrží (VE28-10) */
+function rawView(shape: r.Shape3D, cam: Cam, split = false, hidden = false): RawView {
   let m = viewCache.get(shape);
   if (!m) viewCache.set(shape, (m = new Map()));
   const ck = split ? `${dirKey(cam.d)}|t` : dirKey(cam.d);
   let v = m.get(ck);
   // velká sestava: průměty dílů složené podle viditelnosti (vlna 27 – w27velky/view.ts), ne jeden výpočet přes všechna tělesa
-  const big = v ? null : bigView(shape, cam, split ? partSharp : partView, false);
+  const big = v ? null : bigView(shape, cam, split ? partSharp : partView, false, hidden);
   if (big) {
-    const tan = split ? bigView(shape, cam, partTangent, false)?.vis : undefined;
+    const tan = split ? bigView(shape, cam, partTangent, false, hidden)?.vis : undefined;
     v = { vis: big.vis.lines, visArcs: big.vis.arcs, visEnts: big.vis.ents, hiddenSrc: null, big: true, hid: null, hidEnts: [], box: boxWith(big.vis, tan), x: cam.x, up: upOf(cam), turned: new Map(), ...(split ? { split, tan } : {}) };
     m.set(ck, v);
   }
@@ -1489,6 +1497,11 @@ function hiddenGeom(raw: RawView, shape: r.Shape3D): void {
   if (raw.hid) return;
   const cam: Cam = { d: cross(raw.up, raw.x).map((q) => -q || 0) as Vec3, x: raw.x };
   const big = raw.big ? bigView(shape, cam, raw.split ? partSharp : partView, true)?.hid : null;
+  if (raw.dropped) {
+    projectionStats.hlr++;
+    raw.hiddenSrc = raw.split ? (quickHide(shape, cam) ?? splitPaths(shape, new r.ProjectionCamera([0, 0, 0], cam.d, cam.x))).hidden : projected(shape, cam).hidden;
+    raw.dropped = undefined;
+  }
   const g = big ?? (raw.hiddenSrc ? dropSeams(clipGeometry(pathsToGeometry(drawingPaths(raw.hiddenSrc), true, cornersIn(shape, cam)), raw.clip), cam) : { lines: [], arcs: [], ents: [] });
   raw.hid = g.lines;
   raw.hidArcs = g.arcs;
@@ -1496,12 +1509,35 @@ function hiddenGeom(raw: RawView, shape: r.Shape3D): void {
   raw.hiddenSrc = null;
   if (!raw.vis.length) raw.box = extentOf(raw.hid);
 }
+/**
+ * VE28-10: průmět dílu velké sestavy bez zbytečných bodů. Hrana lopatky má v průmětu stovky bodů (12 na každý úsek křivky) a na
+ * tvar jich stačí patnáct; list rotoru s 550 lopatkami tak držel 700 MB čar a každá kontrola listu je procházela znovu.
+ * Odchylka nejvýš 1/20 000 velikosti sestavy a nejvýš 0,05 mm (parts.ts); oblouky a hrany pro kóty zůstávají přesné.
+ */
+function thinView(raw: RawView, tol: number): void {
+  if (raw.thin && (raw.thin.hid || !raw.hid)) return;
+  const lines = (l: Vec2[][], arcs?: (PolyArc | undefined)[]) => l.map((p, i) => (arcs?.[i] || p.length < 4 ? p : simplifyRun(p, tol, dist2(p[0], p[p.length - 1]) < 1e-9)));
+  if (!raw.thin) {
+    raw.thin = {};
+    raw.vis = lines(raw.vis, raw.visArcs);
+    if (raw.tan) raw.tan = { ...raw.tan, lines: lines(raw.tan.lines, raw.tan.arcs) };
+  }
+  if (!raw.hid) return;
+  raw.hid = lines(raw.hid, raw.hidArcs);
+  raw.thin.hid = true;
+}
 /** průmět jednoho dílu velké sestavy (mezipaměť projekcí podle dílu a směru) */
 const partOf =
   (what: "all" | "sharp" | "tan"): PartView =>
-  (shape, cam, hidden) => {
+  (shape, cam, hidden, tol, soon) => {
     const raw = rawView(shape, cam, what !== "all");
-    if (hidden) hiddenGeom(raw, shape);
+    if (hidden || soon) hiddenGeom(raw, shape);
+    else if (raw.hiddenSrc) {
+      // stovky natočených dílů: neupravené hrany v jádře by držely stovky MB jen pro případ, že je někdo bude chtít
+      raw.hiddenSrc = null;
+      raw.dropped = true;
+    }
+    thinView(raw, tol);
     const g = viewGeom(raw, cam);
     if (what === "tan") return { vis: g.tan ?? { lines: [], arcs: [], ents: [] }, hid: null };
     const arcs = (a: ViewGeom["visArcs"], n: number) => a ?? new Array<undefined>(n).fill(undefined);
@@ -1510,13 +1546,54 @@ const partOf =
 const partView = partOf("all");
 const partSharp = partOf("sharp");
 const partTangent = partOf("tan");
+/** po kolika nových průmětech dílů dostane jádro prostor uklidit */
+const WARM_BREATH = 12;
+/**
+ * VE28-10: průměty dílů velké sestavy předem, s oddechy. List se počítá v jednom kuse a tisíce drobných objektů jádra i obalu JS
+ * z promítání se uvolní, až když výpočet pustí ke slovu úklid – rotor s 550 natočenými lopatkami tak držel přes 4 GB. Průměty
+ * zůstanou v mezipaměti a `makeDrawing` je jen složí; výsledek je týž, jako kdyby se předem nic nepočítalo.
+ */
+export async function warmViews(shape: r.Shape3D, options: Partial<DrawingOptions> = {}): Promise<void> {
+  if (tapeReplay(shape) || options.techOnly || options.bomOnly) return;
+  const occ = occsOf(shape);
+  if (!occ) return;
+  const opts: DrawingOptions = { ...defaultDrawingOptions, ...options, views: { ...defaultDrawingOptions.views, ...(options.views ?? {}) } };
+  const rot = asRotation(opts.rotation);
+  type Job = { cam: Cam; hidden: boolean; split: boolean; only?: (o: Occ) => boolean };
+  const jobs: Job[] = ISO_KEYS.filter((k) => opts.views[k]).map((k) => ({ cam: camOf(k, rot), hidden: opts.viewOpts?.[k]?.hidden ?? (opts.hidden && (opts.hiddenInSections === true || !opts.brokenOut?.some((b) => b.view === k))), split: !!opts.viewOpts?.[k]?.tangent }));
+  if (opts.section) {
+    // řez: díly celé za rovinou řezu (rozříznuté jsou nová tělesa, díly před rovinou se nekreslí)
+    const sec = absoluteSection(opts.section);
+    const cam = sectionCam(sec.plane, rot, sec.flip);
+    const k = PLANE_N[sec.plane].indexOf(1);
+    const near = dot(cam.d, PLANE_N[sec.plane]) > 0;
+    const show = opts.viewOpts?.section ?? (opts.sectionIn ? opts.viewOpts?.[opts.sectionIn] : undefined);
+    jobs.push({ cam, hidden: !!show?.hidden, split: !!show?.tangent, only: (o) => (near ? o.box[1][k] <= sec.offset : o.box[0][k] >= sec.offset) });
+  }
+  if (opts.views.iso && !opts.isoView?.explode) jobs.push({ cam: isoCam(opts.isoView), hidden: opts.isoView?.style === "hidden", split: !!opts.viewOpts?.iso?.tangent });
+  let done = projectionStats.hlr;
+  for (const j of jobs) {
+    for (const [i, o] of occ.entries()) {
+      if (j.only && !j.only(o)) continue;
+      drawStep("view", i, occ.length);
+      try {
+        (j.split ? partSharp : partView)(o.part.local, { d: toLocal(o, j.cam.d), x: toLocal(o, j.cam.x) }, false, o.part.line ?? 0, j.hidden);
+      } catch (bug0) {
+        noteBug(bug0, "drawing.warmViews"); // totéž potká list a ohlásí to s pohledem
+      }
+      if (projectionStats.hlr - done < WARM_BREATH) continue;
+      done = projectionStats.hlr;
+      await breatheNow();
+    }
+  }
+}
 /** `tangent`: tečné hrany tenkou čarou / nekreslit (skryté tečné hrany se pak nekreslí); bez hodnoty jako obrys */
 export function projectView(shape: r.Shape3D, key: string, cam: Cam, withHidden: boolean, layer: Layer = "visible", tangent?: TangentMode): View {
   // hrany jen tohoto pohledu mají v záznamu vlastní klíč; bez nich zůstává stejný (soubory pohledů ukázek)
   return taped(shape, `view|${key}|${dirKey(cam.d)}|${dirKey(cam.x)}|${withHidden ? "h" : ""}|${layer}${tangent ? `|${tangent}` : ""}`, () => viewOf(shape, key, cam, withHidden, layer, tangent));
 }
 function viewOf(shape: r.Shape3D, key: string, cam: Cam, withHidden: boolean, layer: Layer, tangent?: TangentMode): View {
-  const raw = rawView(shape, cam, !!tangent);
+  const raw = rawView(shape, cam, !!tangent, withHidden);
   if (withHidden) hiddenGeom(raw, shape);
   const geo = viewGeom(raw, cam);
   const arcOf = (a: PolyArc | undefined) => (a ? { arc: a } : {});
@@ -2377,7 +2454,9 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   const holeRows = holePick ? holeTableRows(holePick.rows, meta.threads ?? []) : [];
   // výška pásu nad spodním okrajem: razítko + kusovník + tabulka děr (dlouhá ve dvou sloupcích – výšku dá první)
   // tabulka údajů pružin leží nad tabulkou děr – její výška patří do pásu i do odsazení patičky razítka („Rozměry v mm“, List)
-  const springH = opts.springTable ? springTableHeight(meta.springData) : 0;
+  const tubeTabs = opts.tubeTable === false ? [] : (meta.tubes ?? []);
+  const tubeH = tubeTableHeight(tubeTabs);
+  const springH = (opts.springTable ? springTableHeight(meta.springData) : 0) + tubeH;
   // technické podmínky (vlna 26, N19-19a) nad tabulkou pružin; na samostatném listu = jen řádek s odkazem
   const techRows = meta.tech ?? [];
   const techH = !techRows.length ? 0 : opts.techPlace === "sheet" ? 5 : techTableHeight(techRows, TB.w);
@@ -2890,7 +2969,10 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     }
   } else {
     // vlna 27: A3 v 1:1 má přednost před A4 v 1:2 (jako `výkres auto`) – malý díl uprostřed prázdného listu se špatně čte
-    const pick = (["A4", "A3"] as SheetName[]).find((n) => (bestScale(n) ?? 0) >= 1) ?? SHEET_ORDER.find((n) => (bestScale(n) ?? 0) >= 0.5);
+    // TR28-11: velký díl se zmenší až na 1:5 dřív, než list naroste nad A2 – zábradlí 1,2 × 0,9 m patří na A2, ne na A0
+    const tiers: [number, SheetName[]][] = [[1, ["A4", "A3"]], [0.5, ["A4", "A3", "A2"]], [0.2, ["A3", "A2", "A1", "A0"]]];
+    let pick: SheetName | undefined;
+    for (const [min, on] of tiers) if ((pick = on.find((n) => (bestScale(n) ?? 0) >= min))) break;
     sheet = pick ?? "A0";
     scale = bestScale(sheet) ?? STANDARD_SCALES[STANDARD_SCALES.length - 1];
   }
@@ -3117,6 +3199,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     // zjednodušené pružiny: čerchované osy drátu podél viditelného obrysu vinutí (drawing-springs.ts) – v pohledech i v řezu
     // A–A (obal pružiny se v řezu nešrafuje, osy drátu ho odliší od pouzdra)
     if (meta.springs?.length) for (const p of ortho) for (const pts of springWireLines(p.cam, p.polys, meta.springs, (q) => toSheet(p, q))) polys.push({ layer: "center", pts });
+    // osa trubky v ohybech (rovné kusy mají osu válce)
+    for (const t of tubeTabs) for (const p of ortho) if (!p.key.startsWith("cut:") && !p.brk) for (const l of t.axes) polys.push({ layer: "center", pts: l.map((q) => at(p, q)) });
     for (const x of models) {
       const p = placed.get(x.v.key);
       if (p && x.m.view !== "iso") centerLines(p, circlesOf(x.shape), polys, frame);
@@ -3336,7 +3420,19 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   // tabulka údajů pružiny (EN ISO 2162-2) nad tabulkou děr / kusovníkem – místo je v TBH
   if (opts.springTable && meta.springData?.length) {
     drawSpringTables(SW - M - TB.w, yTop - holeTableHeight(holeTableColumns(holeRows)[0]), TB.w, meta.springData, polys, texts);
-    tables.push({ kind: "springs", x: SW - M - TB.w, y: yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH, w: TB.w, h: springH });
+    tables.push({ kind: "springs", x: SW - M - TB.w, y: yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH + tubeH, w: TB.w, h: springH - tubeH });
+  }
+  if (tubeTabs.length) {
+    const top = yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH;
+    drawTubeTables(SW - M - TB.w, top + tubeH, TB.w, tubeTabs, polys, texts);
+    const band: Rect = { x: SW - M - TB.w, y: top, w: TB.w, h: tubeH - 3 };
+    tables.push({ kind: "tubes", ...band });
+    const hit = ownViews().filter((p) => overlaps({ x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s }, band));
+    if (hit.length || top < M + 2) {
+      const t = tr("Tabulka trubky se na list nevejde vedle pohledů – zvolte větší list nebo menší měřítko.");
+      warnings.push(t);
+      issues.push({ level: "warn", code: "drawing.warning", kind: "tube-table-overlap", text: t, data: { views: hit.map((p) => p.key) } });
+    }
   }
   if (techH) {
     const y0 = yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH - techH;
@@ -4616,9 +4712,14 @@ function partsList(x: number, yBottom: number, rows: BomRow[], polys: Poly[], te
   const cellText = (col: number, rowBottom: number, str0: string, bold = false, size = 2.8) => {
     const [, w] = cols[col];
     const center = col === 0 || col === 4;
-    const max = Math.floor((w - 2) / (size * 0.52));
-    const str = str0.length > max ? str0.slice(0, Math.max(1, max - 1)) + "…" : str0;
-    texts.push({ x: center ? colX[col] + w / 2 : colX[col] + 1.5, y: rowBottom - 2.2, s: str, size, bold, anchor: center ? "middle" : "start", layer: "text" });
+    // delší text se nejdřív zmenší (až na 2,2 mm), krátí se teprve potom – název dílu má zůstat celý
+    const room = w - 2.2;
+    const need = blockTextWidth(str0, size, bold);
+    const sz = need <= room ? size : Math.max(2.2, Math.floor((size * room * 20) / need) / 20);
+    let str = str0;
+    if (blockTextWidth(str, sz, bold) > room + 0.05) while (str.length > 1 && blockTextWidth(str + "…", sz, bold) > room) str = str.slice(0, -1);
+    if (str !== str0) str += "…";
+    texts.push({ x: center ? colX[col] + w / 2 : colX[col] + 1.5, y: rowBottom - 2.2, s: str, size: sz, bold, anchor: center ? "middle" : "start", layer: "text" });
   };
   cols.forEach(([label], i) => cellText(i, yBottom, label, true, 2.5));
   rows.forEach((r, i) => {

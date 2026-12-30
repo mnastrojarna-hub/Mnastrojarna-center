@@ -2,6 +2,10 @@
 
 import "@/cad/w28rychlost/warm-start"; // první: jádro se stahuje, zatímco se spouští a kreslí zbytek stránky (VE28-11)
 import type { BalloonItem } from "@/cad/drawing";
+import { repairProfile, type ProfileSpot } from "@/cad/w28profil/profile-spots";
+import { surfaceOf, type OpenProfile } from "@/cad/w28profil/open-profiles";
+import { picksOf, sketchRoles, withPick, type SketchPick } from "@/cad/w28profil/pick";
+import { ProfilePanel, SketchPicks, resetPickUi, usePickUi, zoomSpot } from "./w28profil";
 import { balloonItemsOf } from "@/cad/w26vykres/asm-items";
 import { densityConfirmed, withClass, withDesignation } from "@/cad/material-designation";
 import { densityInfo, effectiveDensity, massSource, pieceMass } from "@/cad/mass-model";
@@ -41,7 +45,8 @@ import { conflictText, solveStatic } from "@/cad/mates-static";
 import { springRunNote } from "./asm-spring-props";
 import { poseDoc } from "@/cad/motion";
 import { bodiesAt } from "@/cad/bodies";
-import { cad, isCancelled } from "@/cad/client";
+import { cad, isCancelled, makeMeshHelper } from "@/cad/client";
+import { clashHelped, clashJob, setClashPool } from "@/cad/w28rychlost/clash-pool";
 import { CadKernelOffline } from "@/cad/kernel-client";
 import { isLoaded, loadPlan, meshBytes, releaseHidden, viewBudget } from "@/cad/w26vykon/view-budget";
 import "@/cad/w26vykon/asm-web"; // vlna 26 (A8): velké sestavy ve více jádrech
@@ -51,7 +56,7 @@ import { screwDriveEdit } from "@/cad/asm-screw-drive";
 import { setDisplayUnits, lenScale as duScale, lenUnit as duUnit } from "@/cad/display-units";
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, recentLimitOf, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { uniqueTabTitle } from "@/cad/engine/runs";
-import { EXAMPLES, type Example, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
+import { EXAMPLES, type Example, extNeedsSketch, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { followMode, startShape, type ShapeStart } from "@/cad/w27tvary/start";
 import { ShapeHint } from "./w27tvary/shape-hint";
@@ -62,7 +67,7 @@ import { blobsPending, docBlobRefs, embedBlobs, ensureDocBlobs, internBlobs, mis
 import { takeHandoff, writeHandoff, type HandoffTab } from "@/cad/lang-handoff";
 import { gcVaultBlobs, loadDocBlobs, lostImportsText, persistDocBlobs } from "@/cad/vault-blobs";
 import { perfEntries, perfMark } from "@/cad/perf-log";
-import { asmImportOutcome, fileComponentAsPart, importStartText, loadAsmParts, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
+import { asmImportOutcome, clashHelpers, fileComponentAsPart, importStartText, loadAsmParts, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
 import { resolveDoc, unbindParam } from "@/cad/params";
 import { sketchToDxf } from "@/cad/sketch";
 import { edgesOfFaces, edgesOfPlace, type Place } from "@/cad/w27vykres/in-model";
@@ -121,6 +126,7 @@ import { libraryToSpring, springFromTable } from "./springs/create";
 import { openGears } from "./gears/register";
 import { gearWizardBusy } from "./gears/gear-wizard";
 import { MoldPanel, type EjectorOpts, type DraftSetup, type SurfaceSetup } from "./mold-panel";
+import { viewColors } from "@/cad/w28bezvykresu/paint";
 import { TechPanel } from "./tech-panel"; // vlna 26 (N19-19a): technické podmínky
 import { DfmPanel } from "./dfm-panel"; // vlna 26 (AU26-11): kontrola vyrobitelnosti
 import { StrengthPanel } from "./strength-panel"; // vlna 28 (MO28-08): výpočet pevnosti
@@ -265,6 +271,7 @@ import { useSketchEdges } from "./w28nacrt/model-under"; // NA28-01
 import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kolo 18: posuvník stromu prvků
 import { featureOpenPoints } from "@/cad/w25shdx17/feature-open";
 import { ownExt } from "@/cad/w28jmeno/old-name";
+import { packProject, readProjectText } from "@/cad/w28rychlost/pack-file";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
@@ -275,6 +282,7 @@ const SettingsDialog = lazyPanel("settings-dialog", () => import("./settings-dia
 const AgentConsole = lazyPanel("agent-console", () => import("./agent-console").then((m) => m.AgentConsole));
 const ShareDialog = lazyPanel("share-dialog", () => import("./share-dialog").then((m) => m.ShareDialog));
 const MotionPanel = lazyPanel("motion-panel", () => import("./motion-panel").then((m) => m.MotionPanel));
+const MbdPanel = dynamic(() => import("./w28bezvykresu/mbd-panel").then((m) => m.MbdPanel), { ssr: false }); // BD28-04: okno Bez výkresu
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
 
 const STORE = "mn-cad-doc-v1";
@@ -500,6 +508,7 @@ export function CadApp() {
   const [strengthOpen, setStrengthOpen] = useState(false);
   const [unrollOpen, setUnrollOpen] = useState(false);
   const [techOpen, setTechOpen] = useState(false);
+  const [mbdOpen, setMbdOpen] = useState(false);
   const [draftSetup, setDraftSetup] = useState<DraftSetup>({ on: false, pull: [0, 0, 1], minDeg: 1 });
   const [surface, setSurface] = useState<SurfaceSetup>({ mode: "none", limit: 1 });
   // plochy třídy A: panel analýzy, překryv v 3D okně a gizmo řídicího bodu (surf-overlay.ts)
@@ -711,6 +720,11 @@ export function CadApp() {
     if (s.start) shapeStart.current = s.start;
     return s.f;
   };
+  // OP28: náčrt / křivky vybrané v modelu před operací; klepnutí na křivku nemá zároveň vybrat plochu pod ní
+  const [skPick0, setSkPick] = useState<SketchPick | null>(null);
+  const skPick = skPick0 && doc.features.some((f) => f.id === skPick0.sketchId) ? skPick0 : null;
+  const skTaken = useRef(0);
+  const skHit = () => performance.now() - skTaken.current < 350;
   const updateFeature = (id: string, patch: FeaturePatch, record = true) => {
     // funkčně nad aktuálním dokumentem: změna hloubky těsně následovaná změnou názvu se nepřepíše zastaralou kopií dokumentu;
     // psaní názvu prvku po znacích = jeden krok Zpět (klíč slučování)
@@ -1653,7 +1667,7 @@ export function CadApp() {
           await ensureDocBlobs(d);
           const lost = missingBlobFiles(d);
           const p = projectJson(d, 1, [], await shapesFor(d)); // revize modelu v souboru (vlna 22, bod 12)
-          const u8 = new TextEncoder().encode(p.json);
+          const u8 = await packProject(new TextEncoder().encode(p.json));
           return { name: `${safeName(d.name)}.mcad`, mime: "application/json", bytes: u8.length, base64: toB64(u8), modelRev: p.modelRev, ...(lost.length ? { warning: lostImportsText(lost) } : {}) };
         }
         const meta = EXPORTS.find((e) => e.f === format);
@@ -2857,6 +2871,7 @@ export function CadApp() {
     runMeasure([it]);
   };
   const onPick = (it: SelItem | null, additive: boolean) => {
+    if (skHit()) return;
     if (asmPick) {
       if (it) void deliverAsmPick(it, asmPick);
       return;
@@ -3091,6 +3106,7 @@ export function CadApp() {
       else delete fc[i];
     }
     commit({ ...doc, faceColors: fc });
+    if (doc.mbd?.on) flash(tr("Barvy podle tolerancí jsou zapnuté – ruční barva se ukáže až po jejich vypnutí (okno Bez výkresu)."));
   };
 
   // ---------- gizmo (přesun / otočení) ----------
@@ -3247,6 +3263,7 @@ export function CadApp() {
         { id: "fn", label: tr("Označit jako funkční"), icon: "functional", tone: "tool", onClick: () => void runAgentRef.current(`funkční F${it.index + 1}`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) },
         { id: "dt", label: tr("Označit jako základnu"), icon: "datumMark", tone: "tool", onClick: () => { const used = new Set((doc.functional ?? []).filter((m) => m.kind === "datum").map((m) => m.label)); const L = "ABCDEFGHJKLMNPRSTUVWXYZ".split("").find((x) => !used.has(x)) ?? "Z"; void runAgentRef.current(`funkční základna ${L} F${it.index + 1}`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])); } },
         { id: "techCond", label: tr("Technická podmínka plochy"), icon: "techCond", tone: "tool", onClick: () => { setSelection([it]); setTechOpen(true); } },
+        { id: "mbd", label: tr("Tolerance a barva plochy"), icon: "mbd", tone: "tool", onClick: () => { setSelection(faces.map((index) => ({ kind: "face", index }))); setMbdOpen(true); } },
         ...bodyEntry(it),
         meas,
         props,
@@ -3296,6 +3313,7 @@ export function CadApp() {
   };
 
   const clashStop = useRef(false);
+  useEffect(() => setClashPool({ helpers: clashHelpers, make: makeMeshHelper }), []);
   const [clashProgress, setClashProgress] = useState("");
   const runInterference = async () => {
     const target = shownAsmRef.current; // zobrazený stav: dokument, při zobrazeném kroku pohybové studie dokument v poloze kroku
@@ -3315,10 +3333,13 @@ export function CadApp() {
       // vlna 26 (N22-03): po úsecích – panel ukazuje průběh a „Přerušit“ nechá částečný výsledek s pokrytím; hotové dvojice drží
       // jádro v paměti, takže „Pokračovat“ počítá jen zbytek
       clashStop.current = false;
-      let res = await cad.interference(target, { ms: 1500 });
+      const job = clashJob();
+      let res =
+        (await clashHelped({ main: cad, doc: target, resultOf: (k) => asmCache.current.get(k), stopped: () => clashStop.current || !ticket.current(), onLeft: (n) => setClashProgress(tr("Zbývá dvojic {0} · počítá víc jader procesoru", n)) })) ??
+        (await cad.interference(target, { ms: 1500, job }));
       while (res.stats?.openCount && !clashStop.current && ticket.current()) {
         setClashProgress(tr("Zkontrolováno {0} – zbývá dvojic {1}", coverageText(res.stats), res.stats.openCount));
-        res = await cad.interference(target, { ms: 1500 });
+        res = await cad.interference(target, { ms: 1500, job });
       }
       setClashProgress("");
       if (!ticket.current()) return run.end("superseded"); // mezitím spuštěna novější kontrola – tento výsledek je nahrazen
@@ -3356,6 +3377,8 @@ export function CadApp() {
     return withoutPending(base, drop);
   };
   const beginEdit = (id: string, base0: CadDoc) => {
+    setSkPick(null);
+    resetPickUi();
     const base = dropNewPending(base0, id);
     setSketchId(null);
     setSketchSel(null);
@@ -3394,11 +3417,12 @@ export function CadApp() {
       return;
     }
     if (isAsm && def.scope !== "assembly" && def.scope !== "both") return flash(tr("V sestavě se prvky nepřidávají – otevřete díl (pravé tlačítko → Upravit díl)."));
+    if (extNeedsSketch(doc, def.ext)) return flash(tr("{0}: nejdřív nakreslete skicu (záložka Skica), pak nástroj spusťte znovu.", tr(def.label)));
     const extra: Record<string, unknown> = {};
     if (def.pick?.kind === "faces" && selFaces.length) extra[def.pick.key] = selFaces;
     if (def.pick?.kind === "edges" && selEdges.length) extra[def.pick.key] = selEdges;
     try {
-      const f = seated(newExtFeature(doc, def.ext, extra));
+      const f = withPick(seated(newExtFeature(doc, def.ext, extra)), skPick);
       commit({ ...doc, features: [...doc.features, f] });
       beginEdit(f.id, doc);
       track("cad_feature", { type: def.ext });
@@ -3437,7 +3461,7 @@ export function CadApp() {
       return;
     }
     // F6 (vlna 25 kolo 9, a18b): Rozdělit / Rozříznout – výchozí rovina středem obálky dílu, ne v 0 (w25a18/split-default.ts)
-    const f = seated(withCenteredSplit(newFeature(doc, type, extra), result?.metrics?.bbox));
+    const f = withPick(seated(withCenteredSplit(newFeature(doc, type, extra), result?.metrics?.bbox)), skPick);
     // těleso zvolené ve správci jako aktivní: nový prvek pracuje s ním (jinak s naposledy upraveným tělesem)
     if (doc.activeBody && !NO_BODY_TYPES.has(type) && type !== "combine" && type !== "copyBody") {
       const bs = bodiesAt(doc);
@@ -3481,6 +3505,27 @@ export function CadApp() {
     commit({ ...doc, features: [...doc.features, f] });
     beginEdit(f.id, doc);
   };
+  /** OP28: dopojení obrysu – změní náčrt i základ úpravy, aby Storno operace opravu nevrátilo */
+  const fixProfile = (f: Feature, o: OpenProfile, s?: ProfileSpot) => {
+    const r = repairProfile({ entities: o.sketch.entities, constraints: o.sketch.constraints, dims: o.sketch.dims }, { curves: o.chosen, key: s?.key });
+    if (!r.done.length) return flash(tr("Tohle místo je potřeba opravit ručně ve skice."));
+    const patch = { entities: r.entities, constraints: r.constraints, dims: r.dims };
+    const put = (d: CadDoc): CadDoc => ({ ...d, features: d.features.map((x) => (x.id === o.sketch.id ? ({ ...x, ...patch } as Feature) : x)) });
+    commitWith((d) => {
+      const n = put(d);
+      return r.curves ? { ...n, features: n.features.map((x) => (x.id === f.id ? ({ ...x, curves: r.curves } as Feature) : x)) } : n;
+    });
+    setEditBase((b) => b && put(b));
+    flash(r.left ? tr("Dopojeno, zbývá míst: {0}.", r.left) : tr("Obrys je uzavřený."));
+  };
+  /** OP28: neuzavřený obrys se nechá a místo tělesa vzniknou jen plochy */
+  const toSurface = (f: Feature) => {
+    commitWith((d) => ({ ...d, features: d.features.map((x) => (x.id === f.id ? (surfaceOf(d, x) ?? x) : x)) }));
+  };
+  const openSketch = (id: string) => {
+    const f = doc.features.find((x) => x.id === id);
+    if (f) selectFeature(f);
+  };
   const createSketch = (plane: SketchPlane, planeDef?: PlaneDef) => {
     // QA2-01: skica na pomocné rovině drží asociativní vazbu (planeDef) – po změně rodiče se posune s rovinou
     const d0 = dropNewPending(doc);
@@ -3504,7 +3549,7 @@ export function CadApp() {
     if (ex) {
       commit({ ...doc, features: [...doc.features, ex] });
       beginEdit(ex.id, doc);
-    }
+    } else if (sk.entities.some((e) => !e.construction && e.type !== "point")) setSkPick({ sketchId: sk.id }); // zůstane označený, operaci volí uživatel
   };
   const cancelSketch = () => {
     const sk = doc.features.find((f) => f.id === sketchId);
@@ -3725,6 +3770,7 @@ export function CadApp() {
     return pk && pk.kind === kind ? ((active.data[pk.key] as number[] | undefined) ?? []) : [];
   };
   const onPickEdge = (i: number) => {
+    if (skHit()) return;
     if (refPick) return void deliverRef({ kind: "edge", index: i }, refPick);
     if (toggleExtPick(i, "edges")) return;
     if (!active || (active.type !== "fillet" && active.type !== "chamfer") || active.edges === "all") return;
@@ -3737,6 +3783,7 @@ export function CadApp() {
     createSketch({ kind: "custom", origin: info.origin, normal: info.normal, xDir: info.xDir, label: tr("Plocha {0}", i + 1) });
   };
   const onPickFace = async (i: number, point?: [number, number, number]) => {
+    if (skHit()) return;
     if (refPick) return void deliverRef({ kind: "face", index: i, point }, refPick);
     if (planePick) return sketchOnFace(i);
     // prvek rozšíření s vlastním klikem na plochu (tvářecí nástroje plechu: plocha + bod umístění)
@@ -3876,7 +3923,7 @@ export function CadApp() {
     }
     const d = histRef.current.present;
     const p = projectJson(d, 1, [], await shapesFor(d));
-    await writeSaved(t, p.json, "application/json");
+    await writeSaved(t, (await packProject(new TextEncoder().encode(p.json))) as BlobPart, "application/json");
     projectTarget.current = t.handle ? t : null;
     projectTargets.current.set(docId.current, projectTarget.current);
     if (d === histRef.current.present) dirty.current = false;
@@ -3892,7 +3939,7 @@ export function CadApp() {
       try {
         const d = histRef.current.present;
         const p = projectJson(d, 1, [], await shapesFor(d));
-        await writeSaved(t, p.json, "application/json");
+        await writeSaved(t, (await packProject(new TextEncoder().encode(p.json))) as BlobPart, "application/json");
         if (d === histRef.current.present) dirty.current = false;
         savedJson.current = JSON.stringify(d);
         familySaved.current(docId.current, d);
@@ -4038,7 +4085,7 @@ export function CadApp() {
     }
     if (ext === "mcad" || ext === "json") {
       try {
-        const raw = JSON.parse(await file.text()) as CadDoc;
+        const raw = JSON.parse(await readProjectText(file)) as CadDoc;
         const d = internBlobs(stripModelRev(raw)); // data importů → úložiště (odkazy mnblob:); revize modelu patří souboru
         if (d.app !== "mnastrojarna-cad") throw new Error();
         noteShapes(raw); // hotové tvary dílů ze souboru – sestava se ukáže hned (VE28-08)
@@ -4351,6 +4398,12 @@ export function CadApp() {
   const beforeKey = useMemo(() => (sketchId ? geoKey(buildDocView) : null), [sketchId, buildDocView]);
   const underKey = sketch && !isAsm && result?.mesh && builtKey.current === beforeKey ? beforeKey : null;
   const sketchEdges = useSketchEdges(cad.sketchEdges, buildDocView, sketch?.plane, underKey);
+  const pickUi = usePickUi();
+  const pickedSketches = useMemo(() => {
+    const roles = active ? sketchRoles(active) : [];
+    if (active && roles.length && pickUi.all) return new Set(doc.features.slice(0, doc.features.indexOf(active)).map((f) => f.id));
+    return new Set(active ? roles.flatMap((r) => picksOf(active, r.id).map((p) => p.sketchId)) : skPick ? [skPick.sketchId] : []);
+  }, [active, doc.features, pickUi.all, skPick]);
   const sketchesForView = useMemo(
     () =>
       doc.features.filter(
@@ -4358,9 +4411,10 @@ export function CadApp() {
           f.type === "sketch" &&
           !f.suppressed &&
           (f.id === activeId ||
+            pickedSketches.has(f.id) ||
             !doc.features.some((x) => ((x.type === "extrude" || x.type === "revolve") && x.sketchId === f.id) || (x.type === "sweep" && x.profileId === f.id) || (x.type === "loft" && x.sketchIds.includes(f.id)))),
       ),
-    [doc.features, activeId],
+    [doc.features, activeId, pickedSketches],
   );
   const sketchSnaps = useSketchSnaps();
   useEffect(() => hydrateSnaps(), []);
@@ -4787,6 +4841,7 @@ export function CadApp() {
           { id: "section", label: tr("Řez"), icon: "section", tone: "tool", kbd: "X", active: !!section, disabled: !hasBody, why: WHY_BODY, onClick: toggleSection },
           { id: "compare", label: tr("Porovnat s referencí"), icon: "compare", tone: "tool", active: compareOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setCompareOpen((v) => !v), hint: tr("odchylky od modelu zákazníka (STEP): objemy, chybějící prvky, barevná mapa") },
           { id: "techCond", label: tr("Technické podmínky"), icon: "techCond", tone: "tool", active: techOpen, onClick: () => setTechOpen((v) => !v), hint: tr("povrch ploch, vyvážení, zkoušky, měření, protokoly – s tabulkou na výkresu") },
+          { id: "mbd", label: tr("Bez výkresu"), icon: "mbd", tone: "tool", active: mbdOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setMbdOpen((v) => !v), hint: tr("tolerance, drsnost a závity přímo na plochách modelu; barvy podle významu, legenda, STEP") },
           { id: "dfm", label: tr("Vyrobitelnost"), icon: "dfm", tone: "tool", active: dfmOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setDfmOpen((v) => !v), hint: tr("co na dílu půjde těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, ohyby, tolerance") },
           { id: "strength", label: tr("Pevnost"), icon: "strength", tone: "tool", active: strengthOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setStrengthOpen((v) => !v), hint: tr("napětí, průhyb, bezpečnost, únava a vlastní kmity dílu; model se obarví podle napětí") },
         ],
@@ -4963,7 +5018,7 @@ export function CadApp() {
     };
   };
 
-  const bodyView = useBodyView(doc, active, result, weldFaceColors(doc, result?.bodies, doc.faceColors));
+  const bodyView = useBodyView(doc, active, result, weldFaceColors(doc, result?.bodies, viewColors(doc)));
   const curTab: Tab = isAsm ? (tab === "create" || tab === "body" || tab === "sketch" || tab === "surface" || tab === "sheet" || tab === "weld" ? "asm" : tab) : sketch ? (tab === "create" || tab === "body" || tab === "asm" ? "sketch" : tab) : tab === "sketch" || tab === "asm" ? "create" : tab;
 
   // ---------- výzva v řádku příkazů ----------
@@ -5509,7 +5564,7 @@ export function CadApp() {
                 hidden={!!sketch}
                 failure={glError}
                 core={core}
-                scene={{ mesh: cmpShown?.mesh ?? result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, doc.faceColors), vertexColors: isAsm ? null : (cmpShown?.colors ?? vertexColors), overlay: isAsm ? motionOverlay(motionShow.trace, motorHl) : null, display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
+                scene={{ mesh: cmpShown?.mesh ?? result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, viewColors(doc)), vertexColors: isAsm ? null : (cmpShown?.colors ?? vertexColors), overlay: isAsm ? motionOverlay(motionShow.trace, motorHl) : null, display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
                 onRetry={() => {
                   setGlError(null);
                   setGlKey((k) => k + 1);
@@ -5525,6 +5580,9 @@ export function CadApp() {
             )}
 
             {!sketch && <VisBar {...visBar()} />}
+            {!isAsm && !glError && (
+              <SketchPicks doc={doc} active={active} sketches={sketchesForView} busy={!!sketch || !!refPick || !!measure || !!planePick || !!gizmoOn} vp={getVp} box={getPane} pick={skPick} setPick={setSkPick} update={(id, p) => updateFeature(id, p)} taken={skTaken} run={(op) => addFeature(op)} onSketch={openSketch} />
+            )}
             {!isAsm && !glError && <TvaryHost doc={doc} active={active} result={result} busy={!!sketch || !!refPick || !!measure || !!planePick || !!gizmoOn} vp={getVp} box={getPane} update={(id, p) => updateFeature(id, p)} />}
             {!isAsm && !sketch && !active && <StaleInserts names={bodyTools.stale} onRefresh={bodyTools.refresh} />}
             {/* Měření */}
@@ -5678,6 +5736,7 @@ export function CadApp() {
               />
             )}
             {surfSt.panel && !isAsm && <SurfAnalysisPanel doc={doc} selEdges={selEdges} surfaceMode={surface.mode} onSurface={(mode) => setSurface((x) => ({ ...x, mode }))} curv={{ info: analysis.info, range: analysis.range, soft: !!glError }} />}
+            {mbdOpen && !isAsm && <MbdPanel key={`mbd-${docKeyNow}`} doc={doc} sel={selFaces} run={(t) => runAgentRef.current(t)} onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))} onClose={() => setMbdOpen(false)} />}
             {techOpen && (
               <FloatPanel winId="techCond" title={tr("Technické podmínky")} icon="techCond" onClose={() => setTechOpen(false)} width={typeof window === "undefined" ? 320 : Math.min(320, window.innerWidth - 16)}>
                 <div className="max-h-[46vh] overflow-y-auto sm:max-h-[70vh]">
@@ -5904,6 +5963,7 @@ export function CadApp() {
                 </div>
               )}
               <div className={cn("min-h-0 flex-1 overflow-y-auto p-4", (refPick || (active && formPeek !== null)) && "max-sm:hidden")}>
+                {active && <ProfilePanel f={active} doc={doc} onChange={(p) => updateFeature(active.id, p)} onZoom={(o, s) => zoomSpot(vp.current, o.sketch, s)} onFix={(o, s) => fixProfile(active, o, s)} onSurface={() => toSurface(active)} onSketch={openSketch} />}
                 {active && <FeatureProps f={active} doc={doc} onChange={(p) => updateFeature(active.id, p)} />}
                 {sketch &&
                   sketchSel &&
@@ -5957,7 +6017,7 @@ export function CadApp() {
         </footer>
 
         {ctx && <ContextMenu x={ctx.x} y={ctx.y} entries={ctx.entries} close={() => setCtx(null)} />}
-        {hud && !active && !sketch && !ctx && !measure && !refPick && !unrollOpen && (
+        {hud && !active && !sketch && !ctx && !measure && !refPick && !unrollOpen && !mbdOpen && (
           <HudBar
             x={hud.x}
             y={hud.y}

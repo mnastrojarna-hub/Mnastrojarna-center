@@ -13,6 +13,7 @@ import { findLoops, prims, type Prim } from "./sketch";
 import { intersect, nearestOnPrim, primPoint } from "./sketch-ops";
 import type { Feature, SketchEntity, Vec2 } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
+import { chosenSketch } from "./w28profil/chosen";
 
 type SketchF = Extract<Feature, { type: "sketch" }>;
 
@@ -448,8 +449,9 @@ export function profileNote(f: Feature, sketches: Map<string, SketchF>, failed: 
 }
 function note(f: Feature, sketches: Map<string, SketchF>, failed: boolean): string {
   const id = f.type === "extrude" || f.type === "revolve" ? f.sketchId : f.type === "sweep" ? f.profileId : "";
-  const sk = id ? sketches.get(id) : undefined;
-  if (!sk) return "";
+  const whole = id ? sketches.get(id) : undefined;
+  if (!whole) return "";
+  const sk = chosenSketch(whole, (f as { curves?: string[] }).curves);
   const r = checkProfile(sk.entities);
   const thin = (f.type === "extrude" || f.type === "revolve" || f.type === "sweep") && !!(f as { thin?: unknown }).thin;
   // při úspěchu jen vady, které mění výsledek: křížení / dotyk / překryv / duplicita mezi entitami obrysů (pomocná čára přes

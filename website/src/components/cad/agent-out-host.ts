@@ -12,6 +12,7 @@ import { projectFile } from "@/cad/engine/files";
 import { projectFileName } from "@/cad/w25g/project-name";
 import type { CadDoc } from "@/cad/types";
 import { writeSaved } from "@/lib/save-file";
+import { packProject } from "@/cad/w28rychlost/pack-file";
 
 export { lastShareLink, rememberLink, type LastLink } from "@/cad/engine/share-out";
 
@@ -27,6 +28,7 @@ export type OutHost = {
 export async function saveProjectFile(d: CadDoc, name: string | undefined, host?: OutHost, what = tr("uloženo")): Promise<OutFileInfo> {
   await (await import("@/cad/blobs")).ensureDocBlobs(d); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
   const p = projectFile(d, projectFileName(name, d.name), [], await host?.shapes?.(d));
+  p.data = await packProject(p.data);
   await writeSaved({ name: p.name, handle: null }, p.data as BlobPart, p.mime);
   host?.markSaved?.(d);
   const log = [fileLogLine(what, p.name, p.data.length, formatLabel("mcad")), tr("  ✓ kontrola: projekt jde znovu otevřít – „{0}“, {1} {2}", p.docName, p.count, p.asm ? tr("komponent") : tr("prvků"))];

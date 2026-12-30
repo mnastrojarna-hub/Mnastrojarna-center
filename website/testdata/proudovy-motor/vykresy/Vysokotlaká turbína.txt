@@ -1,0 +1,27 @@
+otevřít "Rozváděcí lopatka VTT 1. stupně.mcad"
+otevřít "Lopatka VTT 1. stupně.mcad"
+otevřít "Disk VTT 1. stupně.mcad"
+otevřít "Rozváděcí lopatka VTT 2. stupně.mcad"
+otevřít "Lopatka VTT 2. stupně.mcad"
+otevřít "Disk VTT 2. stupně.mcad"
+otevřít "Skříň VTT.mcad"
+nová sestava "Vysokotlaká turbína"
+vložit "Rozváděcí lopatka VTT 1. stupně" v 3779.4 0 0
+sestava pole "Rozváděcí lopatka VTT 1. stupně" kruhové 46 osa X
+vložit "Lopatka VTT 1. stupně" v 3831.4 0 0
+sestava pole "Lopatka VTT 1. stupně" kruhové 72 osa X
+vložit "Disk VTT 1. stupně" v 3831.4 0 0
+vložit "Rozváděcí lopatka VTT 2. stupně" v 3883.4 0 0
+sestava pole "Rozváděcí lopatka VTT 2. stupně" kruhové 50 osa X
+vložit "Lopatka VTT 2. stupně" v 3935.4 0 0
+sestava pole "Lopatka VTT 2. stupně" kruhové 76 osa X
+vložit "Disk VTT 2. stupně" v 3935.4 0 0
+vložit "Skříň VTT" v 0 0 0
+kolize
+kusovník
+stav
+výkres auto
+výkres razítko číslo="MS-11" revize="A" kreslil="MCAD"
+výkres stav
+výkres export pdf
+export mcad

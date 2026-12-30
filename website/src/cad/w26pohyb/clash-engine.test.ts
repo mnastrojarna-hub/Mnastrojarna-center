@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { clearInterferenceCache } from "../asm-kernel";
+import { clearInterferenceCache } from "../asm-clash";
 import { motionStoreOf } from "../motion-cache";
 import { clearanceOf } from "../motion-clearance";
 import type { MotionResult } from "../motion";

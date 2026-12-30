@@ -50,6 +50,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(120);
     await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
     await p.waitForTimeout(900); await idle();
+    if (/^(extrude|extrudeCut|revolve|sweep|loft|rib)$/.test(id)) await require('./lib/klik.cjs').pickSketches(p); // skicu vybírá uživatel (OP28)
   };
   /** pole Num (aria-label = popisek) v kořeni `root`: klik, vybrat vše, psát, klávesa */
   const typeIn = async (root, label, text, key) => {
@@ -159,7 +160,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     'jehlan': async () => { await ribbon('prim.pyramid'); await typeNum('Počet hran', '4'); await typeNum('Rozměr dole', '30'); await typeNum('Rozměr nahoře (0 = špička)', '10'); await typeNum('Výška', '20'); await confirm(); },
     'klin': async () => { await ribbon('prim.wedge'); await typeNum('Délka dole', '40'); await typeNum('Délka nahoře (0 = ostrá hrana)', '10'); await typeNum('Šířka', '20'); await typeNum('Výška', '15'); await confirm(); },
     'prstenec': async () => { await ribbon('prim.torus'); await typeNum('Vnější průměr', '40'); await typeNum('Průměr průřezu', '5'); await confirm(); },
-    'trubka-ohybana': async () => { await ribbon('tube.bent'); await typeNum('Vnější průměr', '30'); await typeNum('Vnitřní průměr', '26'); await typeNum('Poloměr ohybu', '50'); await typeNum('Body dráhy', '0 0 0; 0 0 200; 150 0 200; 150 120 200'); await confirm(); },
+    'trubka-ohybana': async () => { await ribbon('tube.bent'); await typeNum('Vnější průměr', '30'); await typeNum('Vnitřní průměr', '26'); await typeNum('Poloměr ohybu', '50'); await p.locator('[data-tube-form] summary').filter({ hasText: 'Vložit body jako text' }).click(); await typeNum('Body dráhy', '0 0 0; 0 0 200; 150 0 200; 150 120 200'); await confirm(); },
     'skica-vysunout': async () => {
       await ribbon('sketch');
       await p.getByRole('button', { name: /Rovina XY/ }).first().click({ timeout: 4000 }).catch(() => {});
@@ -227,7 +228,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     'pole-celeho': async () => { await ribbon('body.pattern'); await typeNum('Počet kusů', '3'); await typeNum('Rozteč', '20'); await confirm(); },
     'smazat-teleso': async () => { await ribbon('body.delete'); await selectIn('Které těleso smazat', 'Těleso 1'); await confirm(); },
     'rozriznout': async () => { await ribbon('split'); await click(p.getByRole('button', { name: /^YZ/ }).filter({ visible: true }).first()); await typeNum('Poloha roviny (X)', '15'); await btn('Stranu −X'); await confirm(); },
-    'zebro': async () => { await ribbon('rib'); await selectHaving('Skica 1', true); await typeNum('Tloušťka', '4'); await btn('V rovině skici'); await confirm(); },
+    'zebro': async () => { await ribbon('rib'); await typeNum('Tloušťka', '4'); await btn('V rovině skici'); await confirm(); },
     'pruzina': async () => { await ribbon('spring'); await tableRow(/^průměr drátu d/, '2'); await tableRow(/^vnější průměr De/, '20'); await tableRow(/^volná délka L0/, '50'); await tableRow(/^činné závity n/, '8'); await btn('Vytvořit'); await idle(); },
     'zaoblit-setback': async () => { await ribbon('filletSetback'); await typeNum('Poloměr', '3'); await typeNum('Setback (od vrcholu podél hran)', '5'); await seg('Hrany', 'Všechny').catch(() => btn('Všechny')); await confirm(); },
     'ukos-delici': async () => { await ribbon('draftParting'); await typeNum('Úhel úkosu', '3'); await selectHaving('Skica 1', true); await pickRule('boční'); await confirm(); },

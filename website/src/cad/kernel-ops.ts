@@ -6,6 +6,7 @@
  */
 import { assemblyGLB } from "./w28motor/glb-asm";
 import { preciseVolume } from "./w28motor/volume";
+import { ownHandles } from "./w28rychlost/owned-handles";
 import { markFreeArcs } from "./drawing-free-arcs";
 import { markCurveArcs } from "./w25replay/curve-arcs";
 import { loadLang, setLang, tr } from "./i18n";
@@ -13,22 +14,25 @@ import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, faceInfo, type BuildProgress } from "./build";
 import { faceOwner } from "./face-owner";
+import { faceShape } from "./w28bezvykresu/face-shape";
 import { resolveDoc } from "./params";
 import { drawingDoc } from "./drawing-doc";
 import { drawingMeta } from "./drawing-meta";
 import { tapeBody, taped, tapeRecording } from "./w27ukazky/tape";
 import { curveFaces } from "./w27vykres/curve-faces";
 import { textFaces } from "./w28motor/text-faces";
+import { hasTubes, tubeFaces } from "./w28trubky/tube-faces";
 import { setCurve } from "./w27vykres/curve-seams";
 import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
-import { makeDrawing, type DrawingMeta } from "./drawing";
+import { makeDrawing, warmViews, type DrawingMeta } from "./drawing";
 import { makeSmartDrawing, type SmartDims } from "./drawing-dims";
 import { withSlantDims } from "./w27vykres/slant-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
 import { featureNames, withoutFaces } from "./dim-brep";
 import { onDrawStep } from "./w27velky/progress";
-import { paintStepOf, dropPart, dropPartData, sourceDoc, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
+import { clearInterferenceCache, interference } from "./asm-clash";
+import { paintStepOf, dropPart, dropPartData, sourceDoc, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearPartCache, findCylFace, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
 import { clashDetail, clearClashDetailCache } from "./clash-detail";
 import { clearance, clearClearanceCache } from "./clearance-kernel";
@@ -107,6 +111,7 @@ function init() {
     const loaded = whole ? load().catch(() => (whole(), load())) : load();
     ready = loaded.then((oc) => {
       preciseVolume(oc);
+      ownHandles(oc);
       r.setOC(oc as never);
     });
     ready.catch(() => (ready = null));
@@ -368,7 +373,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "asmKnow":
-        for (const p of m.parts) knowSource(p.key, p.source, p.box);
+        for (const p of m.parts) knowSource(p.key, p.source, p.box, p.ready);
         reply(post, m, true);
         break;
       case "asmPartJob": {
@@ -413,7 +418,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         for (let i = 0; i < res.metrics.faces; i++) {
           try {
             const info = entityInfo(sh, { kind: "face", index: i }, undefined, lists);
-            faces.push({ index: i, planar: info.surface === "PLANE", normal: info.normal, center: info.center, area: info.area, surface: info.surface });
+            faces.push({ index: i, planar: info.surface === "PLANE", normal: info.normal, center: info.center, area: info.area, surface: info.surface, ...faceShape(lists.faces[i], info) });
           } catch {
             faces.push({ index: i, planar: false });
           }
@@ -660,7 +665,10 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // KT28-10: písmena nápisu se nekótují – určuje je popis (text, výška, hloubka)
         const lettered = dd.kind !== "assembly" && m.doc.features.some((f) => f.type === "text" && !f.suppressed);
         if (lettered) brep = textFaces(brep, m.doc);
-        const geom = smart && (free || lettered) ? brep : geom0;
+        // TR28-08: trubku celou určuje tabulka trubky na listu
+        const tubes = dd.kind !== "assembly" && m.opts?.tubeTable !== false && hasTubes(m.doc);
+        if (tubes) brep = tubeFaces(brep, m.doc);
+        const geom = smart && (free || lettered || tubes) ? brep : geom0;
         // svarový kov určuje značka ISO 2553, ne kóty: plochy jeho těles (převýšení R…, boky) kontrola kót vynechá (dim-brep)
         // a oblouky jeho válců (převýšení housenky) nedostanou značku středu ani nejsou položkou kontroly R16 (drawing-centers)
         if (hasWelds(dd)) {
@@ -669,8 +677,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           const sub = b.bodies.filter((x) => names.has(x.name)).flatMap((x) => brepOf(x.shape as Parameters<typeof partGeom>[0]) ?? []);
           if (sub.length && brep) brep = withoutFaces(brep, sub);
           const arcs = sub.flatMap((g) => g.cyls.map((c) => ({ p: c.p, dir: c.dir, r: c.r })));
-          if (arcs.length && !meta.weldArcs) meta = { ...meta, weldArcs: arcs };
+          if (arcs.length && (!meta.weldArcs || meta.tubes)) meta = { ...meta, weldArcs: [...(meta.weldArcs ?? []), ...arcs] };
         }
+        await warmViews(body, m.opts);
         const out0 = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
         extra[RIBLESS]?.delete?.();
         // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)

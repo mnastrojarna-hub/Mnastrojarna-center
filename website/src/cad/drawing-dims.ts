@@ -15,6 +15,7 @@
  *   „⌴ Ø14 ↧8,5“, „⌵ Ø16,5 × 90°“);
  * - rozmístění: cad/drawing-dims-layout.ts (řady mimo obrys, texty bez překryvů; co se nevejde, se vynechá a nahlásí).
  */
+import { usedSketch } from "./w28profil/chosen";
 import { lookLayoutTag } from "./w27vykres/dim-look";
 import { undercuts, withoutUndercuts, type Undercut } from "./w26vykres/undercut";
 import type * as r from "replicad";
@@ -1662,7 +1663,7 @@ function extrudeDims(c: Ctx) {
   for (const f of feats) if (!f.suppressed && f.type === "revolve" && f !== firstSolid) skipFeat(c, tr("{0}: rotační prvek hranolového dílu kótujte ručně (průměry a délky – nejlépe v řezu osou prvku)", f.name));
   for (const f of feats) {
     if (f.suppressed || f.type !== "extrude" || f === firstSolid) continue;
-    const sk = feats.find((x): x is Extract<Feature, { type: "sketch" }> => x.type === "sketch" && x.id === f.sketchId);
+    const sk = usedSketch(feats, f);
     if (!sk) continue;
     const n = planeNormal(sk.plane);
     const solid = sk.entities.filter((e) => !e.construction);

@@ -164,6 +164,7 @@ describe("RES8-XB-VYKON – hrubá fáze kolizí (sítě s mezí odchylky)", () 
       const d = meshDistance(A, B, m);
       const b = bruteDistance(A, B, m);
       expect(Math.abs(d - b), `poloha ${it}`).toBeLessThan(1e-9);
+      for (const cap of [0.5, 3, 40]) expect(Math.abs(meshDistance(A, B, m, -1, undefined, cap) - Math.min(b, cap)), `mez ${cap}, poloha ${it}`).toBeLessThan(1e-9);
       if (b > 0.5) expect(meshDistance(A, B, m, 0.25)).toBeGreaterThan(0.25);
       else expect(meshDistance(A, B, m, 0.5)).toBeLessThanOrEqual(0.5);
     }

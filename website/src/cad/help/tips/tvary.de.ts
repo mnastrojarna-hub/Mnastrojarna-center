@@ -33,9 +33,9 @@ export default {
   "tube.bent": {
     what: "Fügt ein Rohr oder einen Vollstab mit Biegungen entlang von 3D-Punkten ein.",
     when: "Auspuff, Rohrleitung, Geländer, Griff oder Rohrrahmen.",
-    steps: ["Außen- und Innendurchmesser (0 = Vollstab) und Biegeradius eingeben.", "In Bahnpunkte die Punkte x y z durch Semikolon getrennt eingeben.", "Operation wählen und mit OK bestätigen."],
+    steps: ["Querschnitt wählen, Maße und Biegeradius eingeben.", "Punkte im Modell anklicken (Punkte in 3D anklicken) oder in die Zeilen schreiben.", "Enden und Bohrungen einstellen; Für die Werkstatt zeigt, ob es sich biegen lässt. Mit OK bestätigen."],
     cmd: "biegerohr 30 26 r 60 punkte 0 0 0; 0 0 200; 200 0 200",
-    note: "Die Punkte sind Schnittpunkte der geraden Achsen; eigener Radius nach dem Punkt: r 40.",
+    note: "Die Punkte sind Schnittpunkte der geraden Achsen; jeder Bogen kann einen eigenen Radius haben.",
   },
   "body.insert": {
     what: "Fügt ein anderes Teil als weiteren eigenen Körper in das geöffnete Teil ein.",

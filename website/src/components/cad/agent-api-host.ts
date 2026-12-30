@@ -80,6 +80,7 @@ import type { CompareView } from "./compare-dialog";
 import { FILTER_LABEL, type SelFilter, type SelItem } from "./selection";
 import type { DisplayMode, Section, ViewName, ViewportHandle } from "./viewport";
 import { quiet } from "@/cad/w28hlaseni/quiet";
+import { readProjectText } from "@/cad/w28rychlost/pack-file";
 
 type SketchFeature = Extract<Feature, { type: "sketch" }>;
 
@@ -354,7 +355,7 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
         else delete fc[i];
       }
       const ids = faces.map((i) => `F${i + 1}`).join(", ");
-      return { doc: { ...d, faceColors: fc }, log: [cmd.color ? tr("✓ barva ploch {0} = {1} ({2} ploch)", ids, cmd.color, faces.length) : tr("✓ barva ploch {0} – výchozí (barva tělesa)", ids)] };
+      return { doc: { ...d, faceColors: fc }, log: [cmd.color ? tr("✓ barva ploch {0} = {1} ({2} ploch)", ids, cmd.color, faces.length) : tr("✓ barva ploch {0} – výchozí (barva tělesa)", ids), ...(d.mbd?.on ? [tr("Barvy podle tolerancí jsou zapnuté – ruční barva se ukáže až po jejich vypnutí (okno Bez výkresu).")] : [])] };
     }
     case "action": {
       if (!cmd.id) return { log: [tr("Akce: {0}", apiActions().map((a) => `${a.id} (${a.label})`).join(", "))] };
@@ -616,7 +617,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
   if (ext === "mcad" || ext === "json") {
     let d: CadDoc;
     try {
-      d = internBlobs(stripModelRev(JSON.parse(await file.text()) as CadDoc));
+      d = internBlobs(stripModelRev(JSON.parse(await readProjectText(file)) as CadDoc));
     } catch {
       throw new Error(tr("{0}: soubor není platný projekt Mnástrojárna CAD (JSON).", file.name));
     }

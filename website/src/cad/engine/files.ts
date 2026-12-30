@@ -628,7 +628,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   if (fmt === "mcad") {
     await ensureDocBlobs(d); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
     const p = projectFile(d, "", [], await docShapes(d, ws));
-    const f = await write(`${base}.mcad`, OUT_MIME.mcad, p.data, "mcad");
+    const f = await write(`${base}.mcad`, OUT_MIME.mcad, await (await import("../w28rychlost/pack-file")).packProject(p.data), "mcad");
     f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)
     return [f];
   }
