@@ -284,7 +284,7 @@ zatížení, aby šlo výkon včas přidat. Proto první spuštění = VE28-01, 
 | VE28-12 | Menší soubory: projekt `.mcad`, sítě a sdílené odkazy (stejný díl jen jednou, sbalené sítě) | celý motor pod 30 MB a otevře se bez zaseknutí | rozpracováno: opakovaný díl je v souboru jednou, podsestava s 1 411 kusy 11,7 → 6,7 MB i s hotovými tvary. Projekt nad 4 MB se ukládá zabalený (`w28rychlost/pack-file.ts`), otevře se starý i nový zápis. Celý motor (111 různých dílů, 3 558 kusů, s tvary i přesnými tělesy) 37 → 28 MB; složí se za 56 s, kolize všech dílů 5,5 min při 3,1 GB. Zbývají sdílené odkazy. Celý motor se v prohlížeči podruhé otevře za 3 s při 0,94 GB, uložení trvá 6–7 s (27,6 MB). |
 | VE28-13 | Rychlost modelování: změna kóty nebo prvku přepočítá jen to, co na ní závisí; okno mezitím reaguje | běžný díl (30 prvků) do 1 s, v sestavě 1 000 dílů do 3 s, okno nikdy nestojí déle než 0,2 s | rozpracováno: těžký díl motoru 90 → 30 s, největší skříň nedoběhla → 2 min, pozice na výkresu velké sestavy 5,4 → 2,1 s. Práce v sestavě s 1 411 součástmi: skrytí dílu 1,6 → 0,24 s, posun 1,5 → 0,45 s, vložení dílu 2,8 → 0,76 s, nejdelší zaseknutí okna 1,6 → 0,17 s (opakovaný díl je v paměti jednou – `w28rychlost/clone-doc.ts`, obrys sestavy bez zbytečného procházení bodů); trvalá zkouška `cad-w28-odezva`. Uložené tvary platí i po nasazení nové verze, když se výpočet tvarů nezměnil (`scripts/otisk-tvaru.mjs`). Deska s 90 různými dírami textem 44 → 11,5 s (dřív rostla s druhou mocninou): síť před řezem jen u zakřivených ploch (`fastbool.ts`), výška povrchu pro řadu děr z tělesa před nimi (`w28rychlost/hole-base.ts`); rozpracováno: opakovaná stavba dílů v sestavě odpadla; časy „do 1 s / 3 s“ nezměřené; 30. 12.: deska s 26 prvky se celá přepočítá za 1,25 s na vytíženém stroji (dřív 1,45 s), změna posledního prvku za 0,2 s – objem tělesa se měří jednou místo čtyřikrát (`w28rychlost/quick-volume.ts`) |
 | VE28-14 | Příkaz `stav` a přepočet vazeb hned po otevření sestavy díly znovu nestaví | `stav` po otevření ukázky do 10 s | hotovo na větvi: hotový díl (ukázka i `.mcad`) nese geometrii ploch vazeb, vazby postupového nástroje 92 → 0,06 s, převzetí 102 dílů 0,5 s (`w28rychlost/mate-faces.ts`); v prohlížeči `stav` hned po otevření 130 → 1,3 s |
-| VE28-06 | Stálé měření těchto cílů před každým nasazením, zhoršení nasazení zastaví | měřítka běží v kontrole a mají uloženou historii | |
+| VE28-06 | Stálé měření těchto cílů před každým nasazením, zhoršení nasazení zastaví | měřítka běží v kontrole a mají uloženou historii | hotovo na větvi vydání 8: velikost startu, paměť a čas velké sestavy v kontrole větve i před nasazením |
 
 **Od 29. 12. 2026 má VE28-10, 08, 13, 02, 11, 12, 09 přednost před bezvýkresovou dokumentací** (majitel: zaseknutá velká sestava zákazníka naštve).
 
@@ -436,10 +436,10 @@ Zkoušeno ve verzi 0.1.0-0fb574c5: 654 součástí, 211 dokumentů. „Opraveno�
 | KT28-16 | Dotyk s objemem 0,03 mm³ při hloubce 0; překryv těles uvnitř jednoho dílu se nekontroluje | mez podle hloubky; kontrola uvnitř dílu | **opraveno** (mez podle hloubky, překryv těles uvnitř dílu) |
 | KT28-17 | Souběžné velké exporty končí „Killed“ | hlídat paměť celého počítače, čekat ve frontě, pokračovat | **opraveno** (hlídání paměti a obnova jádra) |
 | KT28-18 | Polohy článků řetězu počítané mimo MNCAD | řetěz a řemen po dráze i v pohybu | hotovo pro řetěz a ozubený řemen s koly z tabulky (čeká na nasazení); zbývá klínový a plochý řemen, vlastní kola a kolize článků v pohybu |
-| KT28-19 | Sdílení celé hierarchie: soubory se upravovaly v Pythonu | všechny výkresy i z podúrovní nativně, na odkazu ověřené počty (navazuje na PR28) | |
-| KT28-20 | 1 053 z 1 058 běhů bez zakázky a původu | CLI založí deník zakázky samo | |
+| KT28-19 | Sdílení celé hierarchie: soubory se upravovaly v Pythonu | všechny výkresy i z podúrovní nativně, na odkazu ověřené počty (navazuje na PR28) | hotovo na větvi vydání 8: „sdílet celý projekt“ vezme i výkresy podúrovní a vypíše ověřené počty |
+| KT28-20 | 1 053 z 1 058 běhů bez zakázky a původu | CLI založí deník zakázky samo | hotovo na větvi vydání 8: CLI vede deník samo, nezadané zůstává k potvrzení |
 | KT28-21 | Po změně jednoho dílu se počítá vše | přepočítat jen změněné (VE28-08) | |
-| KT28-22 | Kolize mezi polohami, proudění, teplo, pevnost | spojité kolize sestavy; pevnost MO28-08; proudění a teplo později | |
+| KT28-22 | Kolize mezi polohami, proudění, teplo, pevnost | spojité kolize sestavy; pevnost MO28-08; proudění a teplo později | rozpracováno: pevnost hotová; potrubí a teplo se dělají (SI28-02, 03) |
 | KT28-23 | Ukázkový model na web | bez cizích značek a log, opravený řetěz a dotyky brzd, bez kolizí | **hotovo** (motorka 191 dílů, 656 kusů, 0 kolizí) |
 | KT28-24 | STEP uzlu, kde se potkají tři trubky, byl po znovunačtení neplatný | křivky průniku se přepočítají i s výchozí tolerancí, hustší kontrola | **opraveno** |
 
@@ -464,7 +464,7 @@ Zkoušeno ve verzi 0.1.0-0fb574c5 (starší balík z npm, web je novější): 24
 | ST28-13 | Po načtení DXF chybí na okraji poznámka o chybějící vazbě na model | poznámka jen u strojního výkresu, u stavby se netiskne vůbec | **hotovo** |
 | ST28-14 | GPT bere starší verzi z npm a vypnul si hlášení (`--no-report`) | nová verze hlášení vypnout neumožní; vydání na npm čeká na majitele | **hotovo** |
 | ST28-15 | Kontrola kolizí u dílu z více těles hlásila průnik, který neexistuje | všechna tělesa dílu jdou do výpočtu jednotlivě | **hotovo** |
-| ST28-16 | Totéž riziko u řezu na výkrese a u svaru přes více těles | ověřit na dílu z více těles, případně opravit stejně | v plánu |
+| ST28-16 | Totéž riziko u řezu na výkrese a u svaru přes více těles | ověřit na dílu z více těles, případně opravit stejně | hotovo na větvi vydání 8: řez z více těles i koutový svar přes žebro doložené zkouškou |
 | ST28-17 | Úhlová kóta mohla skončit mimo list | mimo list se počítá jako překryv, kóta se posune blíž | **hotovo** |
 | ST28-18 | Poloha šikmé trubky nešla okótovat, funkční rozměr na souřadnicové kótě se nepočítal | zkouší se i další rohy v pohledu kolmém na plochu; souřadnicová kóta platí | **hotovo** |
 | ST28-19 | Svarový kov u T spoje zasahoval do plechu (objem dvakrát) | kov svaru se ořízne o spojované díly | **hotovo** |
@@ -561,7 +561,7 @@ Omezení verze zdarma platí až po zapnutí placené verze v CRM (AD28-07); do 
 | RZ28-05 | Zdarma vždy razítko „MCAD software“, vlastní razítko podle tarifu firmy (vázáno na AD28-07) | hotovo |
 | RZ28-06 | Velká deska s mnoha dírami: označení A1, A2, B1… u díry, tabulka název – X – Y, počátek 0 v označeném rohu; pravidelné rastry dál souřadnicově | hotovo na větvi: písmeno a číslo u díry, tabulka X / Y od 0 v rohu; pravidelné rastry dál souřadnicově |
 | RZ28-07 | Tabulka druhů děr: písmeno = popis jednou (A = M6 skrz; B = Ø3,2 skrz, zahloubení ⌴Ø6 ↧4), značky podle normy | hotovo na větvi: popis druhu jednou v záhlaví tabulky, značky ⌴ ↧, uložení H7; zahloubení se z tabulky počítá jako okótované |
-| RZ28-08 | Stovky děr: tabulka se dělí do sloupců a na další list, značky se nepřekrývají, zkouška na 100, 300 a 1 000 dírách | rozpracováno: 72, 100 a 300 děr na jednom listu bez překryvů; 1 000 děr čeká na rychlejší stavbu dílu |
+| RZ28-08 | Stovky děr: tabulka se dělí do sloupců a na další list, značky se nepřekrývají, zkouška na 100, 300 a 1 000 dírách | rozpracováno: 72, 100 a 300 děr na jednom listu bez překryvů (300 děr 150 → 72 s); 1 000 děr zatím narazí na limit 300 s, zrychluje se výkres (větev claude/w28-vykres-1000) |
 
 ## Počítadlo skutečného používání (PO28, zadání majitele 30. 12. 2026)
 
@@ -583,8 +583,8 @@ Velké výpočty nepůjdou v prohlížeči – potřebují výpočetní server (
 | Bod | Co | Stav |
 |---|---|---|
 | SI28-01 | Rozhodnutí o výpočetním jádru: co v prohlížeči, co na serveru, hotové řešiče a jejich licence, vlastní části | otevřeno |
-| SI28-02 | Potrubí a hydraulika: průtok, tlaková ztráta, kolena, ventily, čerpadlo, hydraulický válec (rychlý výpočet v prohlížeči) | otevřeno |
-| SI28-03 | Vedení tepla a ohřev dílu na síti, kterou už má pevnost; teplotní napětí a roztažení | otevřeno |
+| SI28-02 | Potrubí a hydraulika: průtok, tlaková ztráta, kolena, ventily, čerpadlo, hydraulický válec (rychlý výpočet v prohlížeči) | rozpracováno (větev claude/w28-simulace) |
+| SI28-03 | Vedení tepla a ohřev dílu na síti, kterou už má pevnost; teplotní napětí a roztažení | rozpracováno (větev claude/w28-simulace) |
 | SI28-04 | Aerodynamický tunel: obtékání dílu a sestavy, vztlak, odpor, tlak na povrchu (podzvukově) | otevřeno |
 | SI28-05 | Proudění uvnitř dílů: kanály, ventily, chlazení, míchání | otevřeno |
 | SI28-06 | Stlačitelné a nadzvukové proudění: rázové vlny, trysky, vstupy, náporové motory | otevřeno |
