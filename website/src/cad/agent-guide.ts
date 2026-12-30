@@ -5,9 +5,9 @@
  */
 export const AGENT_GUIDE = `# Mnástrojárna CAD – rozhraní pro AI agenty a automatizaci
 
-> **První cesta: \`npx -y mncad\`** – balík npm https://www.npmjs.com/package/mncad, bez instalace:
-> \`npx -y mncad start model "Deska" --out mcad-out\` → \`npx -y mncad run skript.txt --open mcad-out/Deska.mcad --out mcad-out\`;
-> MCP server \`npx -y mncad mcp\`; nápověda \`npx -y mncad help\`, \`help guide\`, \`help commands\`, \`help cheat\`, \`help search <slova>\`.
+> **První cesta: \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad\`** – balík z webu MCADu, bez instalace (na npm je jen starší verze):
+> \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad start model "Deska" --out mcad-out\` → \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad run skript.txt --open mcad-out/Deska.mcad --out mcad-out\`;
+> MCP server \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp\`; nápověda \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad help\`, \`help guide\`, \`help commands\`, \`help cheat\`, \`help search <slova>\`.
 >
 > **Začněte tahákem (≤ 5 kB):** https://www.mnastrojarna.cz/cad/tahak.md (EN tahak.en.md, DE tahak.de.md), v konzoli
 > \`nápověda tahák\` (EN \`help cheatsheet\`, DE \`hilfe spickzettel\`), v CLI \`mcad help cheat\`. **Hledání v tomto návodu,
@@ -24,22 +24,22 @@ export const AGENT_GUIDE = `# Mnástrojárna CAD – rozhraní pro AI agenty a a
 > \`export_manufacturing_package\` a další podle výsledku (níže), \`start\`, \`hledat\`, \`navod\`, \`kontrola_zapisu\`, \`otevrit\`, \`stav\`, \`odkaz\`, \`nahlasit\`. Model nepočítá: skript zkontroluje
 > a vydá odkaz, přepočet udělá MCAD v prohlížeči člověka a výsledek vrátí \`stav\`. Bez něj model není hotový ani ověřený.
 >
-> **Celý úkol jedním voláním:** \`npx -y mncad balik "zadání uživatele doslova"\` (EN \`package\`, DE \`paket\`), v MCP
+> **Celý úkol jedním voláním:** \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad balik "zadání uživatele doslova"\` (EN \`package\`, DE \`paket\`), v MCP
 > \`export_manufacturing_package\` – zadání → model → výkres → kontrola → oprava listu → STEP, PDF, DXF, .mcad a protokol.
 > Stejně pojmenované nástroje v MCP, pluginu i CLI: \`create_3d_cad_model\`, \`create_manufacturing_drawing\`, \`create_assembly\`,
 > \`inspect_step_file\`, \`check_interferences\`, \`simulate_mechanism\`, \`repair_drawing\`. Stav \`done\` jen po HOTOVO z \`předat\`;
 > jinak místo a příkaz k opravě. Stránka: https://www.mnastrojarna.cz/cad/agent.md
 >
 > **První volba pro agenty: MCP server a MCAD agent kit.** Agent s podporou MCP (Claude Code, Claude Desktop, Codex,
-> Cursor…) připojí server \`npx -y mncad mcp\` – nástroje \`start\` (zakázka začít), \`run\` (textové příkazy), \`stav\`,
+> Cursor…) připojí server \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp\` – nástroje \`start\` (zakázka začít), \`run\` (textové příkazy), \`stav\`,
 > \`export\` a \`nahlasit\`; pravidla přijdou jako instrukce serveru a každá odpověď nástroje končí hlavičkou J / P
-> a otiskem MCAD-RULES. Claude Code: \`npx -y mncad kit claude\` nainstaluje do projektu server, dovednost \`mcad\`
+> a otiskem MCAD-RULES. Claude Code: \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad kit claude\` nainstaluje do projektu server, dovednost \`mcad\`
 > a hák PreToolUse, který během zakázky odmítne Python, pip, FreeCAD, CadQuery, OpenSCAD, trimesh a zápis
 > \`.mcad/.step/.stl/.dxf\` mimo výstupní složku a každé odmítnutí zařadí jako hlášení (\`mcad report --bypass\`);
 > ostatní nástroje a MCP servery během zakázky odmítá (ověřený je jen server \`mcad\`) a \`npx mncad\` pustí jen skutečný
 > balík \`mncad\`; bez háku (Codex, ChatGPT) dá \`předat\` BLOKOVÁNO (\`bypass.suspected\`), když výstupní složka obsahuje
 > soubor CADu / výkresu, který nezapsal MCAD; úprava existujícího dokumentu: \`mcad start --open mcad-out/Deska.mcad --out mcad-out\`;
-> Codex: \`npx -y mncad kit codex\` (blok AGENTS.md a profil bez sítě). Zakázku ukončí člověk: \`mcad end\`.
+> Codex: \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad kit codex\` (blok AGENTS.md a profil bez sítě). Zakázku ukončí člověk: \`mcad end\`.
 > Návod na jednu stránku: https://www.mnastrojarna.cz/cad/agent-kit/README.md · ChatGPT a jiní hostitelé:
 > https://www.mnastrojarna.cz/cad/agent-kit/chatgpt/instrukce.md
 
@@ -4222,7 +4222,7 @@ mcad run a.txt --open mcad-out/Deska.mcad --out mcad-out
 mcad run b.txt --resume mcad-out/session.mcad-ws --out mcad-out
 \`\`\`
 
-MCP (\`npx -y mncad mcp\`) – parametry \`tools/call\` po řadě:
+MCP (\`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp\`) – parametry \`tools/call\` po řadě:
 
 \`\`\`mcad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Deska"}}

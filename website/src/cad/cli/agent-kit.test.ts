@@ -233,7 +233,7 @@ describe("mcad report --bypass, mcad kit", () => {
     const s = JSON.parse(fs.readFileSync(path.join(dir, ".claude", "settings.json"), "utf8")) as { permissions: unknown; hooks: { PreToolUse: { hooks: { command: string }[] }[] } };
     expect(s.permissions).toEqual({ allow: ["Bash(ls:*)"] });
     expect(s.hooks.PreToolUse.map((h) => h.hooks[0].command)).toEqual(["echo vlastni", 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/mcad-guard.mjs"']);
-    expect(JSON.parse(fs.readFileSync(path.join(dir, ".mcp.json"), "utf8"))).toEqual({ mcpServers: { mcad: { command: "npx", args: ["-y", "mncad", "mcp", "--out", "mcad-out"] } } });
+    expect(JSON.parse(fs.readFileSync(path.join(dir, ".mcp.json"), "utf8"))).toEqual({ mcpServers: { mcad: { command: "npx", args: ["-y", "--registry=https://www.mnastrojarna.cz/cad/cli/", "mncad", "mcp", "--out", "mcad-out"] } } });
     const agents = fs.readFileSync(path.join(dir, "AGENTS.md"), "utf8");
     expect(agents.startsWith("# Projekt\n\nVlastní pravidla.\n\n<!-- MCAD-KIT:BEGIN")).toBe(true);
     expect(fs.existsSync(path.join(dir, "mcad-codex.toml"))).toBe(true);

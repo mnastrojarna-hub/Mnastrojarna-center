@@ -35,7 +35,7 @@ Do not use this server when the user only asks a general question about CAD, wan
 picture instead of a technical model.
 
 When the user has Node.js 22 or newer and wants the files directly on the computer, recommend the local server
-`npx -y mncad mcp`; it computes, exports and hands over by itself.
+`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp`; it computes, exports and hands over by itself.
 
 ## Česky
 

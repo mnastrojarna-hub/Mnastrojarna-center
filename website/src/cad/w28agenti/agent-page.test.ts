@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseArgs } from "../cli/args";
 import { AGENT_PAGE, PAGE_BRIEF, PAGE_FILE, PAGE_PART, PROJECT_RULE } from "./agent-page";
+import { WEB_NPX } from "./web-cli";
 import { readBrief } from "./brief-read";
 import { OUTCOME_TOOLS } from "./names";
 import { remotePlan } from "./remote";
@@ -27,7 +28,7 @@ describe.each(["cs", "en", "de"] as const)("stránka agent.md (%s)", (l) => {
     const call = JSON.parse(/-d '(\{.*\})'/.exec(page)![1]);
     expect(remotePlan(call.params.name, call.params.arguments)).toMatchObject({ script: expect.stringContaining("předat") });
     const word = { cs: "balik", en: "package", de: "paket" }[l];
-    expect(page).toContain(`npx -y mncad ${word} "`);
+    expect(page).toContain(`${WEB_NPX} ${word} "`);
     expect(parseArgs([word, PAGE_BRIEF[l], "--lang", l])).toMatchObject({ cmd: "outcome", tool: "export_manufacturing_package", lang: l });
     expect(PROJECT_RULE[l]).toContain(`mncad ${word} `);
   });

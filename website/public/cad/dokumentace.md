@@ -1310,7 +1310,7 @@ Tlačítko Sdílet je v horní liště vedle Nápovědy, v nabídce Soubor → S
 - Ke krátkému odkazu ukáže dialog i QR kód: naskenujte ho telefonem, nebo ho zkopírujte či stáhněte jako obrázek PNG.
 - Dostali jste obrázek nebo fotku QR kódu? Soubor → Otevřít sdílený dokument… → Obrázek QR kódu…; jde i vložení Ctrl+V.
 - Živá relace ukazuje práci hned, ne jako snímek: Soubor → Živá relace – založit dá odkaz a QR k nahlížení nebo k úpravám. Druhý se připojí odkazem, nebo přes Soubor → Připojit se k živé relaci…
-- AI agenta připojíte tlačítkem Pokyn pro agenta: zkopíruje zprávu s odkazem a příkazem. Agent může relaci založit i sám (npx -y mncad live start) a poslat vám odkaz s QR.
+- AI agenta připojíte tlačítkem Pokyn pro agenta: zkopíruje zprávu s odkazem a příkazem. Agent může relaci založit i sám (npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad live start) a poslat vám odkaz s QR.
 
 ### Platnost, heslo, odesílatel, zneplatnění
 
@@ -1563,7 +1563,7 @@ Prohlížeč bez grafické akcelerace (například headless Chrome bez grafické
 
 ### Běh bez prohlížeče: příkazová řádka mcad
 
-Nejrychlejší cesta: npx -y mncad – balík mncad na npm (https://www.npmjs.com/package/mncad) se stáhne a spustí jedním příkazem, bez instalace: npx -y mncad start model "Deska" --out mcad-out → npx -y mncad run skript.txt --open mcad-out/Deska.mcad --out mcad-out. AI agent s podporou MCP připojí server npx -y mncad mcp (minimální nastavení { "mcpServers": { "mcad": { "command": "npx", "args": ["-y", "mcad", "mcp"] } } }). Licence programu je v souboru LICENSE.txt balíku (zdarma pro osobní i komerční použití), licence knihoven třetích stran zvlášť v THIRD_PARTY_LICENSES.txt.
+Nejrychlejší cesta: npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad – balík z tohoto webu se stáhne a spustí jedním příkazem, bez instalace: npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad start model "Deska" --out mcad-out → npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad run skript.txt --open mcad-out/Deska.mcad --out mcad-out. AI agent s podporou MCP připojí server npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp (minimální nastavení { "mcpServers": { "mcad": { "command": "npx", "args": ["-y", "mcad", "mcp"] } } }). Licence programu je v souboru LICENSE.txt balíku (zdarma pro osobní i komerční použití), licence knihoven třetích stran zvlášť v THIRD_PARTY_LICENSES.txt.
 
 Bez instalace: vzdálený server https://www.mnastrojarna.cz/mcp – adresu vložíte do nastavení asistenta (Claude, ChatGPT, Codex, Gemini CLI; postup na https://www.mnastrojarna.cz/cad/asistenti). Asistent skript zkontroluje a pošle odkaz s QR kódem. Po otevření ho MCAD hned přepočítá, ukáže výsledek a protokol a vrátí ho asistentovi. Skript z odkazu se počítá stranou: vaše otevřené dokumenty, soubory ani nastavení nevidí a nemění.
 

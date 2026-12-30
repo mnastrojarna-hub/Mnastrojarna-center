@@ -163,11 +163,15 @@ if (existsSync("out/cad/cli")) {
 <Files "SHA256SUMS">
   ForceType text/plain
 </Files>
+# popis balíku pro npx (cad/cli/mncad, soubor bez přípony)
+<Files "mncad">
+  ForceType application/json
+</Files>
 <IfModule mod_headers.c>
   <FilesMatch "\\.(mjs|tgz|wasm|ttf)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
-  <FilesMatch "^(latest\\.json|README\\.txt)$">
+  <FilesMatch "^(latest\\.json|README\\.txt|mncad)$">
     Header set Cache-Control "no-cache, max-age=0, must-revalidate"
   </FilesMatch>
 </IfModule>

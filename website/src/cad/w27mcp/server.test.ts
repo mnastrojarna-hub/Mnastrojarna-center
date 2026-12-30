@@ -199,7 +199,7 @@ describe("protokol", () => {
     expect((await legacy("ping")).body.result).toEqual({});
     expect((await legacy("tools/list")).body.result.resultType).toBeUndefined();
     const r = await legacy("tools/call", { name: "run", arguments: {} });
-    expect(r.body.error.message).toContain("npx -y mncad mcp");
+    expect(r.body.error.message).toContain("npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp");
     expect((await legacy("tools/call", { name: "__proto__" })).body.error.code).toBe(-32602);
     expect((await legacy("resources/list")).body.error.code).toBe(-32601);
   });

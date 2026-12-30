@@ -1,7 +1,7 @@
 /**
  * `mcad mcp` – MCP server přes stdio (vlna 25, kit – plán kap. 4c.1 a 4c.2, nález A20). Bez závislostí: JSON-RPC 2.0,
  * jedna zpráva na řádek (transport „stdio“ specifikace MCP). Klient (Claude Code, Claude Desktop, Codex, Cursor…) ho
- * spustí příkazem `npx -y mncad mcp` a dostane:
+ * spustí příkazem `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp` a dostane:
  *
  * * `instructions` při `initialize` = závazná pravidla pro agenty (agent-strict-policy.ts, úplné znění v jazyce
  *   `--lang`) + pořadí práce; hostitel je vloží agentovi do kontextu na celou relaci;
