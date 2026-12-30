@@ -14,11 +14,15 @@ import { modelTolerances } from "../w26vykres/surface";
 import { planeEdges } from "../w26vykres/plane-surface";
 import { groupTols, mixedGroup } from "./dias";
 import { GDT_NAME } from "./table";
+import { sheetTols, type SheetTake, type TolDiff } from "../w28provazani/sheet-tols";
 
 export type SheetHost = {
   doc: CadDoc;
   /** `fill` = nový / dokótovaný list (jen chybějící), `update` = i změněné a zrušené údaje */
   mode: "fill" | "update";
+  /** společný základ hodnot (BD28-15) a údaje, které má list převzít, i když je na něm vlastní hodnota */
+  base?: Record<string, string>;
+  take?: SheetTake;
   anns: () => DrawingAnnotation[];
   setAnns: (a: DrawingAnnotation[]) => void;
   compute: () => Promise<DrawingResult>;
@@ -87,10 +91,25 @@ export async function modelToSheet(h: SheetHost): Promise<{ log: string[]; chang
     open++;
     log.push(tr("! kóta „{0}“ popisuje díry s různou tolerancí v modelu ({1}) – sjednoťte údaj, nebo díry okótujte zvlášť", q.label, groupTols(h.doc, q.source)));
   }
+  // hodnotu, kterou na listu změnil nebo odebral člověk, model sám nepřepíše: rozhodne se příkazem `aktualizovat výstupy`
+  const cmp = sheetTols(h.doc, { annotations: h.anns(), basis: { rev: "", sig: "", ...(h.base ? { tols: h.base } : {}) } }, res, dc);
+  const mayPut = (d: TolDiff | undefined) => !d || (h.take ? h.take.includes(d.key) : d.dir === "sheet");
+  const held = h.mode === "update" && !h.take ? cmp.diffs.filter((d) => !mayPut(d)) : [];
+  if (held.length) log.push(tr("! na výkresu je jiná hodnota než v modelu a list ji ponechal: {0} – rozhodněte příkazem aktualizovat výstupy", held.map((d) => tr("{0}: výkres {1}, model {2}", d.label, d.sheet || "–", d.model || "–")).join("; ")));
+  const byKey = (key: string) => cmp.diffs.find((d) => d.key === key);
+  // tolerance zrušená v modelu zmizí i z kóty, kterou z něj měla
+  if (h.mode === "update")
+    for (const d of cmp.diffs) {
+      if (d.what !== "tol" || d.model || !d.ann || !mayPut(d)) continue;
+      await h.apply({ k: "tol", target: shortId(h.anns().findIndex((a) => a.id === d.ann), h.anns()), tol: "ne" });
+      changed++;
+      log.push(tr("  tolerance zrušená v modelu odebrána z kóty: {0} {1}", d.label, d.sheet));
+    }
   for (const t of modelTolerances(dc, res, h.anns(), h.mode === "update")) {
     const i = h.anns().findIndex((a) => a.id === t.ann);
     if (i < 0) continue;
     if (mixedGroup(h.doc, t).length) continue;
+    if (!mayPut(cmp.diffs.find((d) => d.what === "tol" && d.ann === t.ann))) continue;
     try {
       await h.apply({ k: "tol", target: shortId(i, h.anns()), tol: t.tol });
       changed++;
@@ -103,8 +122,8 @@ export async function modelToSheet(h: SheetHost): Promise<{ log: string[]; chang
   if (h.mode === "update") {
     // údaj v modelu zrušený nebo změněný: značka, kterou založil model, jde s ním; ruční značky zůstávají
     const by = new Map(list.map((w) => [w.key, w]));
-    const gone = h.anns().filter((a) => a.src && !by.has(a.src));
-    const moved = h.anns().filter((a) => a.src && by.has(a.src) && !same(a, by.get(a.src)!.mark));
+    const gone = h.anns().filter((a) => a.src && !by.has(a.src) && mayPut(byKey(a.src)));
+    const moved = h.anns().filter((a) => a.src && by.has(a.src) && !same(a, by.get(a.src)!.mark) && mayPut(byKey(a.src)));
     if (gone.length || moved.length) {
       h.setAnns(h.anns().filter((a) => !gone.includes(a)).map((a) => (moved.includes(a) ? patched(a, by.get(a.src!)!.mark) : a)));
       changed += gone.length + moved.length;
@@ -114,7 +133,7 @@ export async function modelToSheet(h: SheetHost): Promise<{ log: string[]; chang
   }
   const missing: string[] = [];
   for (const w of list) {
-    if (h.anns().some((a) => a.src === w.key || (!a.src && same(a, w.mark)))) continue;
+    if (h.anns().some((a) => a.src === w.key || (!a.src && same(a, w.mark))) || !mayPut(byKey(w.key))) continue;
     res = await h.compute();
     const before = new Set(h.anns().map((a) => a.id));
     let ok = false;

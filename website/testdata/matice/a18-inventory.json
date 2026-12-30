@@ -2046,6 +2046,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "aktualizovat výstupy": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
   "exporty": {
    "cat": "soubor",
    "scenarios": [],

@@ -256,6 +256,7 @@
 "výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] [\"soubor\"]",
 "výkres export pdf dokument · export step base64 · export step odkaz · sdílet úložiště nebo odkaz",
 "rodina · rodina přejít model|step|výkres|pdf|dxf|nahoru|\"Díl\" · rodina aktualizovat · rodina automatika zapnout|vypnout",
+"aktualizovat výstupy [vše | 1 3 | 4=model | 4=výkres]",
 "exporty [vymazat] · výstupy [zastaralé] · přepočítat vše · výkresy dílů [A4|A3|A2|A1|A0|plán]",
 "předloha \"výkres.dwg\" [data:…;base64,…] · předloha stav · předloha výtah [kóty|díry|kusovník|razítko|poznámky|značky|pozice|pohledy|listy|rozpory] [list N] [pohled N.M] [vše] · předloha otevřít|odebrat",
 "porovnat předloha pohled přední|horní|levý|pravý|zadní|spodní [N.M] [list N] [tolerance 0,06] [měřítko 1:2] [se skrytými|bez skrytých] [otočení 90] [zrcadlit] [posun dx dy]",

@@ -784,6 +784,12 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     desc: tr("soubory jednoho dílu nebo sestavy pohromadě (jako pruh pod kartami): model → STEP → výkres → PDF → DXF a u každého stav (aktuální, zastaralé, není, nová revize); přejít = otevře, a co není, založí; aktualizovat = přepíše zastaralé soubory pod stejným názvem (CLI ve výstupní složce), vydaný výkres nikdy; automatika = přepisovat samo po uložení"),
   },
   {
+    cmd: "aktualizovat výstupy [vše | 1 3 | 4=model | 4=výkres]",
+    en: "update outputs [all | 1 3 | 4=model | 4=drawing]",
+    de: "ausgaben aktualisieren [alle | 1 3 | 4=modell | 4=zeichnung]",
+    desc: tr("po změně modelu, tolerance nebo výkresu: bez parametru jen očíslovaný výpis, co neodpovídá (údaje u ploch, výkres, tolerance, STEP, PDF, DXF), se starou a novou hodnotou; vše = provede všechno kromě rozporů a vydaných výkresů; čísla = jen vybrané; rozpor (jiná hodnota v modelu i na výkresu) rozhodne 4=model nebo 4=výkres; vydaný výkres dostane novou revizi, cizí DXF a DWG se jen porovná"),
+  },
+  {
     cmd: "exporty [vymazat] · výstupy [zastaralé] · přepočítat vše · výkresy dílů [A4|A3|A2|A1|A0|plán]",
     en: "exports [clear] · outputs [stale] · recompute all · part drawings [A4|A3|A2|A1|A0|plan]",
     de: "exporte [löschen] · ausgaben [veraltet] · alles neu berechnen · teilezeichnungen [A4|A3|A2|A1|A0|plan]",

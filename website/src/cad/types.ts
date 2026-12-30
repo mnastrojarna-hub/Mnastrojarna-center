@@ -607,7 +607,7 @@ export type DrawingDoc = {
    * otisk geometrie (`modelId`). Jiný otisk než nynější model = list je zastaralý – pruh „Přepočítat výkres“, ⚠ drawing.outdated;
    * zapíše ho založení listu a `výkres přepočítat` / tlačítko Přepočítat (ne úprava listu). Chybí = starší dokument (nezastaralý).
    */
-  basis?: { rev: string; sig: string; /** BD28-15: otisk tolerancí modelu, které list nese */ spec?: string; /** MG27-17: pohledy listu při přepočtu (šířka, výška, délka hran) – po změně modelu se pozná, které se změnily */ views?: Record<string, [number, number, number]> };
+  basis?: { rev: string; sig: string; /** BD28-15: otisk tolerancí modelu, které list nese */ spec?: string; /** BD28-15: hodnoty údajů shodné v modelu i na listu (klíč w28provazani/sheet-tols.ts) – pozná se podle nich, kdo hodnotu změnil */ tols?: Record<string, string>; /** MG27-17: pohledy listu při přepočtu (šířka, výška, délka hran) – po změně modelu se pozná, které se změnily */ views?: Record<string, [number, number, number]> };
   /** vlna 27 (VM27-08): co na listu změnila změna modelu a člověk to ještě nevzal na vědomí (cad/w27vykres/changes.ts) */
   changes?: SheetChange[];
 };
@@ -686,6 +686,8 @@ export type ExportRecord = {
   /** otisk údajů dílu / kusovníku (název, číslo, materiál, druh položky) – jen výkres a CSV kusovníku, které je nesou */
   data?: string;
   sheets?: string[];
+  /** BD28-17: z čeho soubor vznikl (skica, rozvin) a příkaz, který ho vytvoří znovu; bez příkazu ho musí zadat člověk */
+  src?: { name: string; cmd?: string };
   /** otisk obsahu listů v souboru (R26-03): list upravený po exportu = soubor je starší než výkres; starší záznamy ho nemají */
   sheetSig?: string;
   rev?: string;

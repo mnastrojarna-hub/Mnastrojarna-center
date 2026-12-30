@@ -560,7 +560,7 @@ async function exportSketch(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "s
   const { sketch, data } = sketchDxf(d, cmd.sketch, ctx.host.ui?.openSketchId?.());
   const name = outFileName(cmd.name, plainName(sketch.name), ["dxf"]);
   const f = await deliver(ctx, e, { name, mime: OUT_MIME.dxf, data, format: "dxf" }, tr("skica „{0}“", sketch.name), tr("{0}, {1} entit", formatLabel("sketch-dxf"), sketch.entities.length), cmd.deliver ?? "file");
-  if (f) recordOutput(ctx, { what: "sketch", format: "dxf", file: f.name });
+  if (f) recordOutput(ctx, { what: "sketch", format: "dxf", file: f.name, src: { name: sketch.name, cmd: `skica export dxf "${sketch.name}"${cmd.name ? ` jako "${cmd.name}"` : ""}` } });
 }
 
 /* ───────────────────────── textový skript ───────────────────────── */
@@ -648,6 +648,7 @@ async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share
   const lines = await linkLines(ctx, l, tr("✓ sdílený odkaz vytvořen"), content);
   e.console(...lines);
   e.ok(lines[0].replace(/^✓\s*/, ""));
+  (await import("../../w28provazani/report")).tellOutdated(ctx, d); // BD28-16: odkaz odchází s neaktuálním výkresem nebo soubory
 }
 
 /**
@@ -815,6 +816,7 @@ export const outOp: OpHandler<"out"> = async (op, ctx) => {
     case "exports":
     case "outputs":
     case "recompute":
+    case "links": // aktualizovat výstupy (BD28-18)
     case "family": // rodina souborů (R26-07)
     case "partDrawings": // výkresy dílů (bod 19, kolo 7)
       return outputsCmd(ctx, cmd);

@@ -12,7 +12,7 @@ import { benderCsv, checkText, findingText, pointsText, tubeKv, tubeText } from 
 import { sketchIn, tubesOf, tubeSpec } from "./spec";
 import type { TubeCmd } from "./text";
 
-export type PatternOut = { write: (pt: Pattern, format: PatternFormat, paper: string, base: string) => Promise<void>; open: (pt: Pattern) => Promise<void> };
+export type PatternOut = { write: (pt: Pattern, format: PatternFormat, paper: string, base: string, src?: { name: string; cmd?: string }) => Promise<void>; open: (pt: Pattern) => Promise<void> };
 export async function tubeOp(cmd: TubeCmd, ctx: OpCtx, doc: CadDoc, out: PatternOut) {
   const all = tubesOf(doc);
   if (!all.length) throw new Error(tr("trubka: v dílu není žádná ohýbaná trubka – vytvořte ji třeba příkazem trubka ohýbaná 30 26 r 90 body 0 0 0; 0 0 300; 200 0 300"));
@@ -36,6 +36,6 @@ export async function tubeOp(cmd: TubeCmd, ctx: OpCtx, doc: CadDoc, out: Pattern
   const which = cmd.which ?? (cmd.format === "pdf" && cutEnds(spec).length ? "ends" : "all");
   const pt = tubePattern(spec, f.name, which);
   if (!cmd.format && !cmd.drawing) return say(ctx, pt.title, ...pt.sub, ...pt.parts.flatMap((p) => [p.name, ...p.info.map((x) => `  ${x}`)]));
-  if (cmd.format) await out.write(pt, cmd.format, cmd.paper, `${f.name}${which === "all" ? "" : `_${{ a: tr("zacatek"), b: tr("konec"), ends: tr("konce") }[which]}`}`);
+  if (cmd.format) await out.write(pt, cmd.format, cmd.paper, `${f.name}${which === "all" ? "" : `_${{ a: tr("zacatek"), b: tr("konec"), ends: tr("konce") }[which]}`}`, { name: f.name, cmd: `trubka rozvin ${cmd.format}${cmd.which && cmd.which !== "ends" ? ` ${{ a: "začátek", b: "konec", all: "celá" }[cmd.which]}` : ""}${cmd.format === "pdf" && cmd.paper ? ` ${cmd.paper}` : ""} "${f.name}"` });
   if (cmd.drawing) await out.open(pt);
 }

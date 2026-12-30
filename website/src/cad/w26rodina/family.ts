@@ -11,6 +11,7 @@
 import { originName } from "../asm-refresh";
 import { exportState, fmtDate, fmtTime, formatName, modelId, nextRev, sameModel, sheetsChanged, type ModelId } from "../doc-outputs";
 import { outdatedSheets } from "../w28start/sheet-outdated";
+import { sheetBehind } from "../w28bezvykresu/sheet-state";
 import { tr } from "../i18n";
 import type { CadDoc, ExportFailRecord, ExportRecord } from "../types";
 
@@ -42,10 +43,10 @@ const ICON: Record<string, string> = { step: "compStep", drawing: "drawing", pdf
 export const memberIcon = (f: string): string => ICON[f] ?? "export";
 
 export const stateText = (s: MemberState): string =>
-  s === "current" ? tr("aktuální") : s === "stale" ? tr("zastaralé") : s === "none" ? tr("není") : s === "unknown" ? tr("neověřeno") : s === "revision" ? tr("nová revize?") : s === "error" ? tr("chyba") : tr("změněno jinde");
+  s === "current" ? tr("aktuální") : s === "stale" ? tr("neaktuální") : s === "none" ? tr("není") : s === "unknown" ? tr("neověřeno") : s === "revision" ? tr("nová revize?") : s === "error" ? tr("chyba") : tr("změněno jinde");
 
 /** klíč souboru rodiny: tentýž druh výstupu (formát a listy) = jeden člen, novější záznam nahrazuje starší */
-const slotOf = (r: Pick<ExportRecord, "what" | "format" | "sheets">) => `${r.what}|${r.format}|${(r.sheets ?? []).join(",")}`;
+const slotOf = (r: Pick<ExportRecord, "what" | "format" | "sheets" | "src">) => `${r.what}|${r.format}|${(r.sheets ?? []).join(",")}${r.src ? `|${r.src.name}|${r.src.cmd ?? ""}` : ""}`;
 /** nejnovější záznam každého výstupu (starší soubory pod jiným názvem už rodina nehlídá – jsou v seznamu Exporty) */
 export function latestRecords(doc: CadDoc): ExportRecord[] {
   const m = new Map<string, ExportRecord>();
@@ -74,22 +75,28 @@ export function releaseOf(doc: CadDoc, r: ExportRecord, id: ModelId = modelId(do
   return sheetsChanged(doc, r) || r.revStale ? "revision" : "none";
 }
 
+/** listy souboru výkresu, které nesou jiné tolerance než model – stejně starý je i soubor z nich (BD28-16) */
+export const behindIn = (doc: CadDoc, r: Pick<ExportRecord, "what" | "sheets">) => (r.what === "drawing" ? (doc.drawings ?? []).filter((s) => (!r.sheets?.length || r.sheets.includes(s.id)) && sheetBehind(doc, s)) : []);
+
 /** stav jednoho souboru: záznam proti nynějšímu modelu a výkresu */
 export function recordState(doc: CadDoc, r: ExportRecord, id: ModelId = modelId(doc)): MemberState {
   if (exportState(doc, r, id) === "stale") return releaseOf(doc, r, id) === "revision" ? "revision" : "stale";
+  const old = behindIn(doc, r);
+  if (old.length) return r.rev && old.some((s) => s.issued) ? "revision" : "stale";
   return r.what === "drawing" && r.sheets?.length && !r.sheetSig ? "unknown" : "current";
 }
 
 const when = (iso: string) => `${fmtDate(iso)} ${fmtTime(iso)}`.trim();
 function recordDetail(doc: CadDoc, r: ExportRecord, st: MemberState): string {
-  const head = tr("{0} „{1}“ z {2}", formatName(r.format), r.file, when(r.at)) + (r.rev ? ` · ${tr("rev. {0}", r.rev)}` : "");
-  if (st === "current") return `${head} – ${r.what === "model" ? tr("odpovídá modelu") : tr("odpovídá modelu i výkresu")}`;
+  const head = tr("{0} „{1}“ z {2}", formatName(r.format), r.file, when(r.at)) + (r.src ? ` · ${r.src.name}` : "") + (r.rev ? ` · ${tr("rev. {0}", r.rev)}` : "");
+  if (st === "current") return `${head} – ${r.what !== "drawing" ? tr("odpovídá modelu") : tr("odpovídá modelu i výkresu")}`;
   if (st === "unknown") return `${head} – ${tr("starší záznam, program neví, jestli se výkres od exportu nezměnil")}`;
   if (st === "revision") {
     const s = sheetsOf(doc, r).find((x) => x.issued);
     return `${head} – ${tr("výkres je vydaný jako rev. {0} a od té doby se změnil. Vydaný soubor program nepřepíše, vydejte rev. {1}", s?.issued?.rev ?? r.rev ?? "?", nextRev(s?.issued?.rev ?? r.rev))}`;
   }
-  return `${head} – ${sameModel(r, modelId(doc)) ? tr("výkres se od exportu změnil") : tr("model se od exportu změnil")}`;
+  if (exportState(doc, r) === "current") return `${head} – ${tr("výkres má jiné tolerance než model")}`;
+  return `${head} – ${r.what === "model" && sameModel(r, modelId(doc)) ? tr("tolerance nebo barvy se od exportu změnily") : sameModel(r, modelId(doc)) ? tr("výkres se od exportu změnil") : tr("model se od exportu změnil")}`;
 }
 
 /** horší stav vyhrává (více souborů téhož formátu) */
@@ -128,22 +135,23 @@ export function familyMembers(doc: CadDoc, extra: FamilyExtra = {}): Member[] {
   if (!sheets.length) out.push({ id: "drawing", label: tr("Výkres"), icon: "drawing", state: "none", note: stateText("none"), detail: tr("Výkres zatím není – klepnutím založit"), sheets: { total: 0, issued: 0 } });
   else {
     const issued = sheets.filter((s) => s.issued);
-    const old = issued.filter((s) => !sameModel(s.issued!, id));
     const od = outdatedSheets(doc, id);
-    // nevydaný výkres se z modelu přepočítá sám, takže zastaralý není; čeká jen vydaný list, nebo kóty, kterým zmizela geometrie
+    const behind = sheets.filter((s) => sheetBehind(doc, s));
+    const old = issued.filter((s) => !sameModel(s.issued!, id) || behind.includes(s));
+    // BD28-16: list počítaný ze starší revize nebo se staršími tolerancemi je neaktuální, dokud ho člověk neaktualizuje
     const lost = extra.lost ?? [];
-    const state: MemberState = old.length ? "revision" : lost.length ? "stale" : "current";
+    const state: MemberState = old.length ? "revision" : lost.length || od.length || behind.length ? "stale" : "current";
     const lists = listsText(sheets.length);
     out.push({
       id: "drawing",
       label: tr("Výkres"),
       icon: "drawing",
       state,
-      note: state === "current" && issued.length ? `${lists} · ${tr("rev. {0}", issued[issued.length - 1].issued!.rev)}` : state === "current" ? lists : old.length ? `${lists} · ${stateText(state)}` : tr("kóty bez opory ({0})", lost.length),
+      note: state === "current" && issued.length ? `${lists} · ${tr("rev. {0}", issued[issued.length - 1].issued!.rev)}` : state === "current" ? lists : old.length || !lost.length ? `${lists} · ${stateText(state)}` : tr("kóty bez opory ({0})", lost.length),
       detail:
         `${tr("Výkres")}: ${lists}` +
         (issued.length ? ` · ${tr("vydáno {0}", issued.map((s) => `„${s.name}“ ${tr("rev. {0}", s.issued!.rev)}`).join(", "))}` : "") +
-        (old.length ? ` – ${tr("model se od vydání změnil, vydejte novou revizi")}` : lost.length ? ` – ${tr("kótám zmizela geometrie: {0}. Otevřete výkres a přichyťte je znovu, nebo je smažte.", lost.slice(0, 5).join(", "))}` : od.length ? ` – ${tr("model se změnil, výkres se podle něj přepočítá sám")}` : ""),
+        (old.length ? ` – ${tr("model nebo jeho tolerance se od vydání změnily, vydejte novou revizi")}` : lost.length ? ` – ${tr("kótám zmizela geometrie: {0}. Otevřete výkres a přichyťte je znovu, nebo je smažte.", lost.slice(0, 5).join(", "))}` : od.length ? ` – ${tr("model se změnil, výkres je z jeho starší revize ({0})", od.map((x) => x.sheet.name).join(", "))}` : behind.length ? ` – ${tr("tolerance v modelu a na výkresu se liší ({0})", behind.map((s) => s.name).join(", "))}` : ""),
       sheets: { total: sheets.length, issued: issued.length },
     });
   }

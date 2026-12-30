@@ -459,6 +459,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     ...detached.map((x) => `  ${x}`),
     ...(listed.length ? [tr("Otevřené body ({0}):", listed.length), ...listed.slice(0, 12).map((x, i) => `  ${i + 1}) ${x}`)] : []),
     ...(outs?.lines ?? []),
+    ...(await import("../../w28provazani/links")).outdatedLines(doc),
     ...qr.lines(),
     // vlna 25 kolo 7 (qr): výchozí údaje razítka z Nastavení firmy, které nikdo nepotvrdil (w25g/title-defaults.ts)
     ...(await import("../../w25g/title-defaults")).sheetDefaultsLines(doc),

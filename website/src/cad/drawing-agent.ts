@@ -42,6 +42,7 @@ import { shaftCut } from "./w27vykres/shaft-cut";
 import { laidText, layoutRows, repackScaled } from "./w27vykres/rows-pack";
 import { blockedText, coveredBy, roomForRows, roomText, slideTexts, smartKeys, takeOver } from "./w27vykres/neat";
 import { mixedGroup, modelRaDias } from "./w28bezvykresu/dias";
+import type { SheetTake } from "./w28provazani/sheet-tols";
 import { sheetBehind } from "./w28bezvykresu/sheet-state";
 import { tolSig } from "./w28bezvykresu/sig";
 import { basisOf, orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
@@ -1074,7 +1075,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     issues.push({ level: "note", code: "drawing.score", kind: "other", text: l.map((x) => x.trim()).join(" · "), sheetId: sheet().id });
   };
   /** BD28: tolerance, drsnost, geometrické tolerance a základny z modelu na list; list pak nese otisk nynějších tolerancí */
-  const fromModel = async (mode: "fill" | "update"): Promise<{ n: number; open: number }> => {
+  const fromModel = async (mode: "fill" | "update", take?: SheetTake): Promise<{ n: number; open: number }> => {
     if (doc.kind === "assembly" || doc.kind === "draft") return { n: 0, open: 0 };
     const spec = tolSig(doc);
     let [n, open] = [0, 0];
@@ -1083,6 +1084,8 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const r = await modelToSheet({
         doc,
         mode,
+        base: sheet().basis?.tols,
+        take,
         anns: () => sheet().annotations,
         setAnns: (annotations) => void put({ ...sheet(), annotations }),
         compute: computeSheet,
@@ -1092,11 +1095,13 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       for (const l of r.log) if (l.startsWith("! ")) issue("other", l); else log.push(l);
       [n, open] = [r.changed, r.open];
     }
-    // co se na list nedostalo, nesmí list vydávat za nynější tolerance
-    if (open) return { n, open };
-    const { spec: _old, ...b } = sheet().basis ?? basisOf(modelId(doc));
-    void _old;
-    put({ ...sheet(), basis: { ...b, ...(spec ? { spec } : {}) } });
+    // co se na list nedostalo nebo o čem má rozhodnout člověk, nesmí list vydávat za nynější tolerance
+    if (spec || sheet().basis?.spec) {
+      const { sheetTols, stampTols } = await import("./w28provazani/sheet-tols");
+      const res = await computeSheet();
+      const st = sheetTols(doc, sheet(), res, sheetDimCheck(doc, withAnnotations(res, sheet().annotations), sheet().annotations, sheetOptions(sheet())));
+      put(stampTols(doc, sheet(), st, { open: open > 0, take, basis: () => basisOf(modelId(doc)) }));
+    }
     return { n, open };
   };
   const done = (r: Omit<DrawingCmdResult, "doc" | "log">): DrawingCmdResult => {
@@ -1246,10 +1251,10 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       if (doc.kind === "assembly" || doc.kind === "draft") throw new Error(tr("výkres aktualizovat tolerance: jen u výkresu dílu"));
       const cur = idx;
       const curId = activeId;
-      for (const j of cmd.all ? doc.drawings!.map((_, k) => k) : [idx]) {
+      for (const j of cmd.all ? doc.drawings!.map((_, k) => k) : [cmd.at ? Math.max(0, doc.drawings!.findIndex((s) => s.id === cmd.at)) : idx]) {
         idx = j;
         activeId = sheet().id;
-        const { n, open } = await fromModel("update");
+        const { n, open } = await fromModel("update", cmd.take);
         if (!open) log.push(n ? tr("✓ list {0} nese nynější tolerance modelu – změn {1}", sheetName(doc, idx), n) : tr("✓ list {0} už nese nynější tolerance modelu", sheetName(doc, idx)));
       }
       idx = cur;

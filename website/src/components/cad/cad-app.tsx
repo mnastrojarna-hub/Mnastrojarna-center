@@ -267,11 +267,13 @@ import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kol
 import { featureOpenPoints } from "@/cad/w25shdx17/feature-open";
 import { ownExt } from "@/cad/w28jmeno/old-name";
 import { packProject, readProjectText } from "@/cad/w28rychlost/pack-file";
+import { closeUpdate, useUpdateOpen } from "./w28provazani/open";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 // okna a panely až s prvním otevřením (VE28-11), v klidu po startu se stáhnou předem
 const ScriptLinkDialog = lazyPanel("script-link", () => import("./w27mcp/script-link").then((m) => m.ScriptLinkDialog)); // vlna 27: odkaz AI asistenta „otevřít a přepočítat“
+const UpdateDialog = lazyPanel("update-dialog", () => import("./w28provazani/update-dialog").then((m) => m.UpdateDialog)); // BD28-15: co po změně neodpovídá
 const FacePatternPanel = lazyPanel("face-panel", () => import("./w27rozvin/face-panel").then((m) => m.FacePatternPanel)); // vlna 27 (RZ27-04): rozvin plochy modelu
 const TechPanel = lazyPanel("tech-panel", () => import("./tech-panel").then((m) => m.TechPanel)); // vlna 26 (N19-19a): technické podmínky
 const DfmPanel = lazyPanel("dfm-panel", () => import("./dfm-panel").then((m) => m.DfmPanel)); // vlna 26 (AU26-11): kontrola vyrobitelnosti
@@ -1216,7 +1218,7 @@ export function CadApp() {
       track("cad_agent_run");
     },
     download: (name, data, mime) => writeSaved({ name, handle: null }, data as BlobPart, mime), // výstupy textových příkazů: vždy bez dialogu (w11)
-    family: () => void setTimeout(() => void familyRef.current?.update("click"), 300), // `rodina aktualizovat`: až je výsledek běhu v dokumentu
+    family: (_op, ids) => void setTimeout(() => void familyRef.current?.update("click", ids), 300), // `rodina aktualizovat`: až je výsledek běhu v dokumentu
     settings: (n) => applySettings(n), // `nastavení …` (vlna 24 r4, SET*): jako OK v okně Nastavení
   });
   const hostDepsRef = useRef(hostDeps);
@@ -1225,6 +1227,7 @@ export function CadApp() {
   /** R26: dokument uložen – zastaralé soubory rodiny se mohou přepsat */
   const familySaved = useRef<(key: string, d: CadDoc) => void>(() => undefined);
   const familyRef = useRef<Family | null>(null);
+  const updateOpen = useUpdateOpen(); // BD28-15
   /** běží textové příkazy (engine) – přepočet vazeb aplikace pak stav vazeb enginu nepřepíše (dokument běhu je novější) */
   const engineBusy = useRef(0);
   const engineSeq = useRef(0); // pořadí běhů: odložené otevření výkresu nesmí zasáhnout do dalšího běhu
@@ -6169,6 +6172,7 @@ export function CadApp() {
         <TaskStack onCancel={cancelCompute} />
         <AskHost />
         {settingsOpen && <SettingsDialog start={settingsOpen === "billing" ? "billing" : undefined} settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
+        {updateOpen && <UpdateDialog run={(t) => runAgentRef.current(t).then(String)} onClose={closeUpdate} />}
         {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
         <JobMenuHost doc={doc} run={(t, signal) => runAgentRef.current(t, { protocol: "json", ...(signal ? { signal } : {}) })} />
         <LivePanel ctl={liveCtl} onFlash={flash} />
