@@ -42,11 +42,14 @@ Kolik tokenů model potřebuje, se liší podle ambice [Z pro kotvy, P pro přep
 | Úroveň tréninku | Tokenů na parametr | Největší model za měsíc |
 | --- | --- | --- |
 | minimum (nanochat) | 20 | 3,5–5 mld. parametrů |
-| poctivě vytrénovaný (Huginn: 730 mil. na 336 mld. tokenů) | asi 460 | 0,7–1 mld. parametrů |
-| špička mezi malými (Ouro: 1,4 mld. na 7,7 bil. tokenů) | asi 5 500 | 1,4 mld. by trvalo 22–43 měsíců rozpočtu |
+| poctivě vytrénovaný (jako Huginn: 730 mil. na 336 mld. tokenů), bez smyčky | asi 460 | 0,7–1 mld. parametrů |
+| špička mezi malými (Ouro: 1,4 mld. na 7,7 bil. tokenů, 4 průchody smyčkou) | asi 5 500 | 1,4 mld. by trvalo 7–20 let rozpočtu |
 
-**Shrnutí: měsíční rozpočet = jeden poctivě vytrénovaný model o 0,7–1 mld. parametrů.** Model se
-100 mil. parametrů se vytrénuje za den až dva a zbude na desítky pokusů.
+**Shrnutí: měsíční rozpočet = jeden poctivě vytrénovaný model o 0,7–1 mld. parametrů bez smyčky.**
+Model se 100 mil. parametrů se vytrénuje za den až dva a zbude na desítky pokusů.
+
+**Smyčka výpočet násobí.** Model, který každý token pošle blokem k-krát, stojí při tréninku k-krát
+víc. Při čtyřech průchodech vychází měsíční rozpočet na 0,35–0,5 mld. parametrů. [P]
 
 ## 3. Paměť
 
@@ -98,8 +101,10 @@ porazí starou. Při těchto velikostech se jeden cyklus vejde do měsíčního 
 - 100–200 tisíc Kč měsíčně po dobu pěti let je 6–12 mil. Kč, tedy 260–520 tisíc USD.
 - V dnešních cenách je to 60 000–240 000 hodin karty H100. Výkon za stejné peníze časem roste,
   takže skutečně to bude víc.
-- Trénink úrovně Ouro (1,4 mld. parametrů na 7,7 bil. tokenů) vychází asi na 43 000 hodin. Za pět
-  let se jich vejde jeden až pět; první je dosažitelný během prvních dvou až tří let.
+- Trénink úrovně Ouro (1,4 mld. parametrů, 7,7 bil. tokenů, 4 průchody smyčkou) vychází zhruba
+  na 170–240 tisíc hodin. To je celý pětiletý rozpočet nebo víc. *(Oprava: původní odhad 43 000
+  hodin nezapočítal opakované průchody. Na chybu upozornil druhý oponent,
+  [dokument 07](07-oponent-gpt-a-odpoved.md).)*
 - Poslední trénink jednoho špičkového modelu z roku 2025 stál podle odhadu Epoch AI asi 490 mil.
   USD a náklady rostou 2–3× ročně [Z]. Celý pětiletý rozpočet je zhruba tisíckrát až dvoutisíckrát
   menší.
@@ -197,6 +202,58 @@ vytrénovaný model o 0,5–1 mld. parametrů za měsíc, asi 2 mld. za rok. [P]
 - Kupovat hardware má smysl, až bude jisté, že poběží nepřetržitě déle než rok. Do té doby je
   výhodnější pronájem.
 
+## 12. Hotový otevřený model jako základ
+
+Autorova úvaha (30. 12. 2026): netrénovat od nuly, ale stáhnout největší otevřený model, pronajmout
+si výkon na víkend, model doladit a pak ho zkopírovat na vlastní železo. Druhý velký model jako
+kritik. Odpověď klidně za čtyři hodiny. Na špičky si krátce pronajmout hodně karet.
+
+**Největší otevřený DeepSeek** [Z, druhotné zdroje]: V4-Pro, asi 1,6 bil. parametrů, z toho asi
+49 mld. aktivních na jeden token, licence MIT, váhy volně ke stažení. Velikost vah: 2,98 TB
+(16 bitů), 1,49 TB (8 bitů), 745 GB (4 bity). Novější a menší je V4.1-Flash: 552 mld. parametrů,
+8 mld. aktivních.
+
+**Provoz V4-Pro** [P z cen v kap. 1 a 9]:
+
+| Jak | Co je potřeba | Cena a rychlost |
+| --- | --- | --- |
+| pronajaté karty, úsporné uložení (4 bity) | 5–6 karet B200 | 31–54 USD za hodinu; víkend (48 h) 34–60 tisíc Kč |
+| pronajaté karty, plná přesnost | 17–18 karet B200 | 104–162 USD za hodinu; víkend 115–180 tisíc Kč |
+| doma z operační paměti, bez karet | server s asi 1 TB paměti | jednotky tokenů za sekundu [O]; čtyři hodiny = řádově 40 000 tokenů přemýšlení |
+
+Podklad k poslednímu řádku [Z, zpráva z komunity]: starší model se 671 mld. parametrů (37 mld.
+aktivních) běžel na serveru s 512 GB paměti rychlostí 4,2 tokenu za sekundu. Rychlost určuje počet
+aktivních parametrů a propustnost paměti, ne počet jader.
+
+**Doladění V4-Pro** [P]:
+
+- Výpočet se řídí aktivními parametry: asi 5 mil. tokenů za hodinu na výkon jedné H100.
+- Uzel s osmi kartami B200 (odhadem výkon 16 karet H100 [O]): miliarda tokenů asi za 12 hodin,
+  víkend asi 4 mld. tokenů, cena 54–80 tisíc Kč.
+- V praxi počítat s 2–5× nižší rychlostí. Doladění na desítkách tisíc označených příkladů je
+  otázka hodin.
+- Neověřeno: jestli běžné nástroje doladění takto velkého modelu na osmi kartách zvládnou bez
+  vlastních úprav. S menším modelem je to výrazně jednodušší.
+
+**Špičky výkonu.** Pronájem se účtuje po vteřinách, takže krátké nasazení deseti a více karet jde.
+Váhy je potřeba držet na cloudovém disku, jinak se pokaždé přenášejí stovky gigabajtů. Velké
+sestavy nebývají vždy hned volné. [O]
+
+**Co otevřený model umožní navíc** [O]:
+
+- Vlastní řeč vektorů může přejít hranici: otevřený model jde doladit, aby četl vektory malého
+  modelu. Přes placené rozhraní to nejde.
+- Žádná platba za dotaz a žádná závislost na cizí službě.
+- Dva různé velké modely jako kritici dávají částečně nezávislé názory.
+
+**Meze** [L, dokument 06]:
+
+- Velké modely jako hodnotitelé odfiltrují nesmysly, ale výsledky pokusů v přírodních vědách
+  předpovídají slabě (14–26 %) a nepoznají, kdy se mýlí. Pravdu dodá výpočet nebo pokus.
+- Hodnotitel, který se učí jen z názoru jiných modelů, se nezlepšuje; jen se s nimi shoduje.
+  Zdokonalování potřebuje výsledky z reality.
+- Doladěný otevřený model může v úzké úloze porazit obecné špičkové modely. Obecně za nimi zůstává.
+
 ## Zdroje
 
 - Kurz: ČNB, kurzovní lístek 30. 12. 2026.
@@ -211,5 +268,7 @@ vytrénovaný model o 0,5–1 mld. parametrů za měsíc, asi 2 mld. za rok. [P]
 - Ceny RTX 5090: přehledy z prosince 2026 (thundercompute.com, freakyjolly.com, shattered.io).
 - Spouštění velkých modelů po vrstvách z disku: popis projektu AirLLM (dev.to), *Layer-wise CPU-GPU
   Scheduling for LLM Inference on Memory-Limited Consumer GPUs* (arXiv:2611.01393).
+- DeepSeek V4-Pro: přehledy z roku 2026 (ai-tldr.dev, inferbase.ai, cryptobriefing.com).
+- Provoz velkých modelů z operační paměti: openclawdc.com; návod k llama.cpp na huggingface.co.
 - Huginn (arXiv:2610.23036), Ouro (arXiv:2510.25741), LMLM (arXiv:2505.15962), RETRO
   (arXiv:2112.04426), kapacita vah: Allen-Zhu a Li (arXiv:2404.05405).
