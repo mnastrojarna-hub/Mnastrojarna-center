@@ -69,6 +69,13 @@ describe("odložené části startu (VE28-11)", () => {
     }
     expect([...new Set(missing)], "doplnit jméno do w28start/late-*.ts").toEqual([]);
   });
+  it("soubor s náhradou nemá týž modul i přes import() – webpack by nahradil oba", () => {
+    const both = sources.flatMap((f) => {
+      const text = fs.readFileSync(f, "utf8");
+      return importsOf(f).filter((i) => i.to?.includes("w28start/")).flatMap((i) => [...text.matchAll(/import\("([^"]+)"\)/g)].filter((m) => (m[1] === i.from || path.relative(SRC, path.resolve(path.dirname(f), m[1])) === i.from) && !/\/fill-/.test(i.to ?? "") && !/w28start/.test(i.from)).map((m) => `${path.relative(SRC, f)}: ${m[1]}`));
+    });
+    expect(both).toEqual([]);
+  });
   it("naplnění předá skutečné funkce", () => {
     for (const [real, late] of [[replicad, lateReplicad], [build, lateBuild], [agent, lateAgent], [library, lateLibrary]] as [Record<string, unknown>, Record<string, unknown> & { fill(m: unknown): void }][]) {
       late.fill(real);

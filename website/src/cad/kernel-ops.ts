@@ -109,8 +109,10 @@ export function init() {
       preciseVolume(oc);
       ownHandles(oc);
       r.setOC(oc as never);
+      // mimo prohlížeč (CLI, testy) je program na disku – celý hned jako dřív
+      if (!whole) return loadLate();
       // zbytek programu vlákna stránka stáhne sama hned po druhé části jádra – první výkres ani výpadek sítě na něj pak nečeká
-      if (whole) void (parts?.rest() ?? Promise.resolve()).then(loadLate).catch((bug0) => quiet(bug0, "kernel-ops.late", null));
+      void (parts?.rest() ?? Promise.resolve()).then(loadLate).catch((bug0) => quiet(bug0, "kernel-ops.late", null));
     });
     ready.catch(() => (ready = null));
   }

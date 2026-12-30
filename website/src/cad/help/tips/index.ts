@@ -10,6 +10,7 @@
  * Které klíče musí každý balík obsahovat, říká `../tips-manifest.ts`.
  */
 import type { MicroTip } from "../tips";
+import { CS_LOADERS } from "../../w28start/tips-cs";
 import create from "./create.cs";
 import edit from "./edit.cs";
 import ext from "./ext.cs";
@@ -23,15 +24,6 @@ export type TipPackage = (typeof TIP_PACKAGES)[number];
 export const CS_TIPS: Record<TipPackage, Record<string, MicroTip>> = { create, edit, sketchdraw, ext, job, tvary };
 
 type Mod = Promise<{ default: Record<string, MicroTip> }>;
-/** web: české balíky nejsou v úvodním stažení (VE28-11, scripts/rezy-startu.mjs – `CS_TIPS` je tam prázdné) */
-const CS_LOADERS: Record<TipPackage, () => Mod> = {
-  create: () => import("./create.cs"),
-  edit: () => import("./edit.cs"),
-  sketchdraw: () => import("./sketchdraw.cs"),
-  ext: () => import("./ext.cs"),
-  job: () => import("./job.cs"),
-  tvary: () => import("./tvary.cs"),
-};
 const LOADERS: Record<"en" | "de", Record<TipPackage, () => Mod>> = {
   en: {
     create: () => import("./create.en"),

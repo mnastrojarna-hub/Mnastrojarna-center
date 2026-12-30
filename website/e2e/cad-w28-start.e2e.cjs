@@ -88,6 +88,10 @@ const box = async (p) => {
     const p = await open(b, 'pc');
     await p.start();
     await p.locator('[data-start-action="part"]').first().click();
+    await p.locator('[data-ribbon] [data-tip-id="extrude"] button').first().hover();
+    const tip = await p.locator('#cad-microtip [data-tip-what]').first().innerText({ timeout: 20000 }).catch(() => '');
+    ok(tip.length > 20, 'český mikronávod se stáhne s prvním najetím', tip.slice(0, 60));
+    await p.mouse.move(640, 600);
     await p.keyboard.press('Control+k');
     await p.keyboard.type('kvádr 10 20 30');
     const go = p.getByText('Provést příkaz: kvádr 10 20 30').first();
