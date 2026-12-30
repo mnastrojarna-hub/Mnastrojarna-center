@@ -26,6 +26,7 @@ import { weldSymbolsOnSheet, type WeldMark } from "./drawing-welds";
 import { zoneLegendOf } from "./pmi-marks";
 import { ownerMap, type OwnerMap } from "./w26vykres/owner";
 import { ribSection, type Ribs } from "./w26vykres/ribs";
+import { fitColumns } from "./w28vykresy2/bom-widths";
 import { dimDigits } from "./w28vykresy2/computed-size";
 import { axisRuns, radialCentre } from "./w28vykresy2/radial-axes";
 import { ringOutline } from "./w28vykresy2/round-outline";
@@ -39,7 +40,7 @@ import { placeSheetQr } from "./drawing-qr";
 import { partGeom } from "./drawing-dims-geom";
 import { outline } from "./w28vykresy2/profile-points";
 import { drawProfileTable, onSheet, type ProfileOnSheet, type ProfileTable } from "./w28vykresy2/profile-table";
-import { HOLE_SPLIT, holeKinds, holeTableColumns, holeTableCounts, holeTableKey, holeTableLines, holeTableRows, kindLetter, type HoleText } from "./drawing-holetable";
+import { HOLE_SPLIT, holeKinds, holeTableColumns, holeTableCounts, holeTableKey, holeTableLines, holeTablePlan, holeTableRows, kindLetter, type HoleTablePlan, type HoleText } from "./drawing-holetable";
 import { drawTechTable, techTableHeight, type TechRow } from "./w26vyroba/tech-table";
 import { drawTubeTables, tubeTableHeight, type TubeDrawTable } from "./w28trubky/table";
 import { drawGearTables, gearTableHeight, gearTableWidth } from "./drawing-geartable";
@@ -2586,7 +2587,25 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   /** horní hrana pásu tabulek ozubení: pod tabulkou revizí (ta je na M + 6, řádek 6 mm), jinak u horního rámu */
   const gearTop = M + (meta.revisions?.length ? 6 + (meta.revisions.length + 1) * 6 + 3 : 3);
   // tabulky nad razítkem kromě kusovníku (tabulka děr, údaje pružin)
-  const tablesH = holeTableHeight(holeRows) + springH + techH;
+  /** tabulka děr podle formátu listu: velká deska pokračuje v blocích vlevo od razítka (RZ28-08) */
+  const holeMemo = new Map<SheetName, HoleTablePlan>();
+  const holePlanFor = (n: SheetName): HoleTablePlan => {
+    const hit = holeMemo.get(n);
+    if (hit) return hit;
+    const [a, b] = SHEETS[n];
+    const [W, H] = opts.orientation === "portrait" ? [b, a] : [a, b];
+    const top = (l: number) => TB.h + 4 + l * HOLE_ROW;
+    const max = meta.bom?.length ? Infinity : Math.floor((H - 2 * M - HOLE_NOTE - TB.h - 4 - springH - techH) / HOLE_ROW);
+    // pohledům zůstane aspoň třetina šířky rámu
+    const p = holeTablePlan(holeRows, max, (l) => Math.floor((top(l) - HOLE_FOOT) / HOLE_ROW), Math.floor(((W - M_LEFT - M) * 0.67) / TB.w) - 1);
+    holeMemo.set(n, p);
+    return p;
+  };
+  const holeH = (n: SheetName) => (holeRows.length ? holePlanFor(n).lines * HOLE_ROW + 4 : 0);
+  /** bloky tabulky vlevo od razítka: horní hrana jako blok nad razítkem, dole volno pro středicí značku rámu */
+  const holeSide = (n: SheetName, W: number, H: number): Rect[] =>
+    holePlanFor(n).blocks.slice(1).map((_, i) => ({ x: W - M - TB.w * (i + 2), y: H - M - TB.h - holeH(n), w: TB.w, h: TB.h + holeH(n) }));
+  const tablesHOf = (n: SheetName) => holeH(n) + springH + techH;
   // kusovník (vlna 22, bod 17): nad razítkem, dlouhý ve sloupcích vlevo od razítka, nebo na samostatném listu – nikdy tiché
   // zmenšení pohledů na 1:200 ani přetečení přes horní rám (plán podle formátu listu: `bomPlanFor`)
   const bomRows = meta.bom?.length ? bomRowsOf(meta.bom) : [];
@@ -2595,7 +2614,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   const planAbove: BomPlan = !bomRows.length ? { mode: "none", cols: [], h0: 0, hidden: 0 } : bomPlace === "sheet" ? { mode: "sheet", cols: [], h0: BOM_ROW, hidden: 0 } : { mode: "above", cols: [bomRows], h0: bomBlockH(bomRows.length), hidden: 0 };
   let bomPlan: BomPlan = planAbove;
   const NO_BOM: BomPlan = { mode: "none", cols: [], h0: 0, hidden: 0 };
-  let TBH = TB.h + bomPlan.h0 + tablesH;
+  let TBH = 0;
 
   // --- projekce
   const keys = ISO_KEYS.filter((k) => opts.views[k]);
@@ -2790,7 +2809,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   for (const x of xt.list) if (x.form !== "revolved") extras.push({ v: x.view, pad: { l: 6, t: 14, r: 6, b: 6 }, scale: ownScale(x.key) ?? "auto", name: x.label, xv: x });
   type Arrangement = { ok: boolean; items: Item[]; W: number; H: number; area: Rect; bounds: Rect; fixed: Rect[]; room: number; /** mřížka leží mimo pás nad razítkem (vedle razítka) */ beside: boolean };
   const arrange = (n: SheetName, s: number, force = false, bp: BomPlan = bomPlanFor(n), tbhOverride?: number): Arrangement | null => {
-    const tbh = tbhOverride ?? TB.h + bp.h0 + tablesH;
+    const tbh = tbhOverride ?? TB.h + bp.h0 + tablesHOf(n);
     const [W, H] = sheetDims(n);
     // plocha pro pohledy: rám bez pásu razítka (kóty kolem pohledů do ní patří)
     const area: Rect = { x: M_LEFT, y: M, w: W - M_LEFT - M, h: H - 2 * M - tbh - 4 };
@@ -2802,6 +2821,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     if (revRect) fixed.push(revRect);
     // další sloupce kusovníku vlevo od razítka (dosedají na spodní rám, výška celého pásu)
     if (bp.mode === "columns" && bp.cols.length > 1) fixed.push({ x: W - M - TB.w - (bp.cols.length - 1) * BOM_W - 3, y: H - M - tbh - 3, w: (bp.cols.length - 1) * BOM_W + 3, h: tbh + 3 });
+    if (opts.holeTable) for (const q of holeSide(n, W, H)) fixed.push({ x: q.x - 3, y: q.y - 3, w: q.w + 3, h: q.h + 3 });
     const frame: Rect = { x: M_LEFT, y: M, w: W - M_LEFT - M, h: H - 2 * M };
     /** mřížka s mezerou 24 + room a okrajem DIM_ROOM + room; `loose` = pohledy smí i vedle razítka (jen ne do něj) */
     const tryGrid = (list: Cell[], room: number) => {
@@ -3018,7 +3038,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const maxBand = H - 2 * M - 40;
     let last: BomPlan | null = null;
     for (let r = 1; r <= bomRows.length; r++) {
-      const band = TB.h + tablesH + bomBlockH(r);
+      const band = TB.h + tablesHOf(n) + bomBlockH(r);
       if (band > maxBand) break;
       const leftRows = Math.floor(band / BOM_ROW) - 1;
       const c = bomColumns(bomRows, r, leftRows, maxLeft);
@@ -3039,7 +3059,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     if (bomPlace === "columns") p = col;
     else {
       const [, H] = sheetDims(n);
-      const bandA = TB.h + tablesH + planAbove.h0;
+      const bandA = TB.h + tablesHOf(n) + planAbove.h0;
       if (bandA > H - 2 * M - 40 || (bandA > 0.4 * (H - 2 * M) && !col.hidden)) p = col;
       else {
         const sc = (q: BomPlan) => STANDARD_SCALES.find((x) => !!arrange(n, x, false, q)) ?? 0;
@@ -3050,7 +3070,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     return p;
   }
   function tbhFor(n: SheetName): number {
-    return TB.h + bomPlanFor(n).h0 + tablesH;
+    return TB.h + bomPlanFor(n).h0 + tablesHOf(n);
   }
 
   let sheet: SheetName;
@@ -3096,6 +3116,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   }
   bomPlan = bomPlanFor(sheet);
   TBH = tbhFor(sheet);
+  const tablesH = tablesHOf(sheet);
+  const holePlan = holePlanFor(sheet);
   // měřítko zmenšené VYŠŠÍM razítkem, než je ISO 7200 (nástrojářská šablona 180×64): s razítkem výšky ISO 7200 by se vešlo
   // větší – Chytré kóty zkusí těsnější místo pro kóty (bod 19, kolo 6). U ISO 7200 / kompaktní se nic nemění.
   const TB_ISO = 38;
@@ -3109,6 +3131,11 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       issues.push({ level: "warn", code: "drawing.warning", kind: "sheet-fit", text: t, data: { scale: scaleLabel(scale), sheet, cause: "tables", free: scaleLabel(free) } });
     }
   }
+  if (holePlan.hidden) {
+    const t = tr("Tabulka děr ({0} řádků) se na list {1} nevejde – {2} řádků chybí; zvolte větší formát.", holeRows.length, sheet, holePlan.hidden);
+    warnings.push(t);
+    issues.push({ level: "warn", code: "drawing.warning", kind: "hole-table-rows", text: t, data: { rows: holeRows.length, hidden: holePlan.hidden, sheet } });
+  }
   if (bomPlan.hidden) {
     const t = tr("Kusovník ({0} řádků) se na list {1} nevejde ani ve sloupcích – {2} řádků chybí; zvolte větší formát nebo kusovník na samostatném listu (výkres kusovník list)", bomRows.length, sheet, bomPlan.hidden);
     warnings.push(t);
@@ -3116,6 +3143,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   }
   const arr = arrange(sheet, scale, true)!;
   const [SW, SH] = [arr.W, arr.H];
+  const sideTables = holeRows.length ? holeSide(sheet, SW, SH) : [];
 
   // bez izometrie se celé rozvržení vystředí do volné plochy listu (s izometrií zůstává vlevo nahoře a izometrie dostane zbytek; s náhledem na zadaném místě se střed nemění)
   let centered = false;
@@ -3441,7 +3469,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   // vlna 24, kolo 6 (vd1): detail se nepokládá přes jiný pohled, izometrii, razítko ani dřívější detail (dřív 20 mm vpravo od
   // zdrojového pohledu bez ohledu na boční pohled – osa díry bočního pohledu pak vedla přes popis „A (2:1)“)
   // pohledy s okrajem 3 mm – osové čáry přesahují obrys o 2–3 mm
-  const dBusy: Rect[] = [...placed.values()].map((q) => ({ x: q.px - 3, y: q.py - 3, w: q.w * q.s + 6, h: q.h * q.s + 6 })).concat(isoRect ? [isoRect] : [], [{ x: SW - M - TB.w, y: SH - M - TBH, w: TB.w, h: TBH }]);
+  const dBusy: Rect[] = [...placed.values()].map((q) => ({ x: q.px - 3, y: q.py - 3, w: q.w * q.s + 6, h: q.h * q.s + 6 })).concat(isoRect ? [isoRect] : [], [{ x: SW - M - TB.w, y: SH - M - TBH, w: TB.w, h: TBH }, ...sideTables]);
   for (const d of opts.details ?? []) {
     const p = placed.get(d.view);
     if (!p) {
@@ -3486,7 +3514,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   // značky svarů ISO 2553 z 3D svarů (drawing-welds.ts)
   if (meta.welds?.length && opts.weldSymbols !== false) {
     const wv = ortho.filter((p) => p.key in VIEW_LABEL && p.key !== "iso").map((p) => ({ key: p.key, d: p.cam.d, rect: [p.px, p.py, p.w * p.s, p.h * p.s] as [number, number, number, number], at: (q: Vec3) => at(p, q) }));
-    const busy = [...placed.values()].map((p) => ({ x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s })).concat(isoRect ? [isoRect] : [], [{ x: SW - M - TB.w, y: SH - M - TBH, w: TB.w, h: TBH }]);
+    const busy = [...placed.values()].map((p) => ({ x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s })).concat(isoRect ? [isoRect] : [], [{ x: SW - M - TB.w, y: SH - M - TBH, w: TB.w, h: TBH }, ...sideTables]);
     for (const t of texts) {
       const [x0, y0, x1, y1] = textBox(t);
       busy.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
@@ -3508,6 +3536,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     for (const pl of polys) if (!pl.fill) occ.addPoly(pl.pts);
     for (const t of texts) occ.addText(t);
     occ.addRect({ x: SW - M - TB.w - 2, y: SH - M - TBH - 14, w: TB.w + 2, h: TBH + 14 });
+    for (const q of sideTables) occ.addRect(q);
     pmiOut = pmiOnSheet(shape, meta.pmi, ortho.filter((p) => p.key in VIEW_LABEL && p.key !== "iso"), polys, texts, { x: M_LEFT + 2, y: M + 2, w: SW - M_LEFT - M - 4, h: SH - 2 * M - 4 }, occ);
     for (const o of pmiOut) {
       if (o.range) {
@@ -3539,7 +3568,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       if (!rows.length) return;
       const x = SW - M - TB.w - i * BOM_W;
       const yb = i === 0 ? yTop : SH - M;
-      partsList(x, yb, rows, polys, texts);
+      partsList(x, yb, rows, polys, texts, bomPlan.cols.flat());
       tables.push({ kind: "bom", x, y: yb - bomBlockH(rows.length), w: BOM_W, h: bomBlockH(rows.length) });
     });
     yTop -= bomPlan.h0;
@@ -3549,28 +3578,35 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     yTop -= bomPlan.h0;
   }
   if (holeRows.length) {
-    holeTable(SW - M - TB.w, yTop, holeRows, polys, texts);
-    // tabulka nad razítkem nesmí ležet přes pohledy (plný list v pevném měřítku) – jinak varování s pohledy
-    const th = holeTableHeight(holeRows);
-    const band: Rect = { x: SW - M - TB.w, y: yTop - th, w: TB.w, h: th };
-    const hit = ownViews().filter((p) => overlaps({ x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s }, band));
+    const parts = holePlan.blocks;
+    const th = holeH(sheet);
+    const bands: Rect[] = [{ x: SW - M - TB.w, y: yTop - th, w: TB.w, h: th }];
+    if (parts.length === 1) holeTable(SW - M - TB.w, yTop, holeRows, polys, texts);
+    else {
+      const kinds = holeKinds(holeRows);
+      parts.forEach((rows, i) => {
+        const x = SW - M - TB.w * (i + 1);
+        const h = (i ? Math.ceil(rows.length / 5) + 1 : holePlan.lines) * HOLE_ROW;
+        if (rows.length || !i) longHoleTable(x, yTop - th, h, rows, polys, texts, i ? [] : kinds);
+        if (i && rows.length) bands.push({ x, y: yTop - th, w: TB.w, h });
+      });
+    }
+    // tabulka nesmí ležet přes pohledy (plný list v pevném měřítku) – jinak varování s pohledy
+    const hit = ownViews().filter((p) => bands.some((band) => overlaps({ x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s }, band)));
     if (hit.length) {
       const t = tr("Tabulka děr ({0} řádků) překrývá pohled {1} – zvolte větší list nebo menší měřítko.", holeRows.length, hit.map((p) => viewName(p.key)).join(", "));
       warnings.push(t);
       issues.push({ level: "warn", code: "drawing.warning", kind: "hole-table-overlap", text: t, data: { rows: holeRows.length, views: hit.map((p) => p.key) } });
     }
-  }
-  if (holeRows.length) {
-    const th = holeTableHeight(holeRows);
-    tables.push({ kind: "holes", x: SW - M - TB.w, y: yTop - th, w: TB.w, h: th });
+    tables.push(...bands.map((b) => ({ kind: "holes" as const, ...b })));
   }
   // tabulka údajů pružiny (EN ISO 2162-2) nad tabulkou děr / kusovníkem – místo je v TBH
   if (opts.springTable && meta.springData?.length) {
-    drawSpringTables(SW - M - TB.w, yTop - holeTableHeight(holeRows), TB.w, meta.springData, polys, texts);
-    tables.push({ kind: "springs", x: SW - M - TB.w, y: yTop - holeTableHeight(holeRows) - springH + tubeH, w: TB.w, h: springH - tubeH });
+    drawSpringTables(SW - M - TB.w, yTop - holeH(sheet), TB.w, meta.springData, polys, texts);
+    tables.push({ kind: "springs", x: SW - M - TB.w, y: yTop - holeH(sheet) - springH + tubeH, w: TB.w, h: springH - tubeH });
   }
   if (tubeTabs.length) {
-    const top = yTop - holeTableHeight(holeRows) - springH;
+    const top = yTop - holeH(sheet) - springH;
     drawTubeTables(SW - M - TB.w, top + tubeH, TB.w, tubeTabs, polys, texts);
     const band: Rect = { x: SW - M - TB.w, y: top, w: TB.w, h: tubeH - 3 };
     tables.push({ kind: "tubes", ...band });
@@ -3582,7 +3618,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     }
   }
   if (techH) {
-    const y0 = yTop - holeTableHeight(holeRows) - springH - techH;
+    const y0 = yTop - holeH(sheet) - springH - techH;
     if (opts.techPlace === "sheet") texts.push({ x: SW - M - TB.w + 1.5, y: y0 + 3.4, s: tr("Technické podmínky ({0}): samostatný list", techRows.length), size: 2.8, anchor: "start", layer: "text" });
     else {
       drawTechTable(SW - M - TB.w, y0, TB.w, techRows, polys, texts);
@@ -4850,9 +4886,27 @@ function bomColumns(rows: BomRow[], r: number, leftRows: number, maxLeft: number
   return { cols, hidden: rows.length - i };
 }
 
-/** Blok kusovníku: hlavička dole, řádky rostou nahoru (první řádek bloku nejníže); záhlaví oddílu přes celou šířku. */
-function partsList(x: number, yBottom: number, rows: BomRow[], polys: Poly[], texts: DText[]) {
+/** texty řádku kusovníku v pořadí sloupců */
+function bomTexts(it: BomItem): string[] {
+  const c = bomCells(it);
+  const extra = [it.vendor, it.note].filter(Boolean).join(", ");
+  return [String(it.pos), it.name + (extra ? ` (${extra})` : ""), c.number, c.size, fmt(it.qty), it.material ?? "", it.massKg != null ? fmtMass(it.massKg) : ""];
+}
+
+/** sloupce kusovníku se šířkou podle obsahu celého seznamu – všechny bloky na listu mají sloupce stejné */
+function bomColsFor(all: BomRow[]): [string, number][] {
   const cols = bomCols();
+  const need = cols.map(() => 0);
+  for (const r of all) if ("item" in r) bomTexts(r.item).forEach((s, i) => (need[i] = Math.max(need[i], blockTextWidth(s, 2.8, false) + 2.3)));
+  // popisek hlavičky smí klesnout na 2,2 mm jako každý jiný text buňky
+  const min = cols.map(([label]) => blockTextWidth(label, 2.2, true) + 2.3);
+  const w = fitColumns(cols.map((c) => c[1]), need, min);
+  return cols.map(([label], i) => [label, w[i]]);
+}
+
+/** Blok kusovníku: hlavička dole, řádky rostou nahoru (první řádek bloku nejníže); záhlaví oddílu přes celou šířku. */
+function partsList(x: number, yBottom: number, rows: BomRow[], polys: Poly[], texts: DText[], all: BomRow[]) {
+  const cols = bomColsFor(all);
   const h = (rows.length + 1) * BOM_ROW;
   const y0 = yBottom - h;
   rect(polys, x, y0, TB.w, h, "frame", 0.7);
@@ -4894,22 +4948,16 @@ function partsList(x: number, yBottom: number, rows: BomRow[], polys: Poly[], te
       texts.push({ x: x + 1.5, y: rb - 2.2, s: r.section, size: 2.8, bold: true, anchor: "start", layer: "text" });
       return;
     }
-    const it = r.item;
-    const c = bomCells(it);
-    const extra = [it.vendor, it.note].filter(Boolean).join(", ");
-    cellText(0, rb, String(it.pos));
-    cellText(1, rb, it.name + (extra ? ` (${extra})` : ""));
-    cellText(2, rb, c.number);
-    cellText(3, rb, c.size);
-    cellText(4, rb, fmt(it.qty));
-    cellText(5, rb, it.material ?? "");
-    cellText(6, rb, it.massKg != null ? fmtMass(it.massKg) : "");
+    bomTexts(r.item).forEach((s, c) => cellText(c, rb, s));
   });
 }
 
 // ---------------------------------------------------------------- tabulka děr
 
 const HOLE_ROW = 5.5;
+/** volno nad tabulkou velké desky (poznámka „Rozměry v mm“, číslo listu) a pod bloky vlevo od razítka (středicí značka rámu) */
+const HOLE_NOTE = 14;
+const HOLE_FOOT = 8;
 /** záhlaví tabulky děr v jazyce v okamžiku kreslení (kolo 17 S17-12: dřív konstanta modulu → v CLI česky „Ks“) */
 const holeCols = (): [string, number][] => [
   [tr("Značka"), 24],
@@ -5048,25 +5096,26 @@ function holeTable(x: number, yBottom: number, rows: HoleRow[], polys: Poly[], t
  * Velká deska (RZ28-06, 07): nahoře druhy děr – písmeno, celý popis jednou a počet; pod tím jen značka, X a Y ve skupinách
  * sloupců vedle sebe.
  */
-function longHoleTable(x: number, y0: number, h: number, rows: HoleRow[], polys: Poly[], texts: DText[]) {
+function longHoleTable(x: number, y0: number, h: number, rows: HoleRow[], polys: Poly[], texts: DText[], kinds = holeKinds(rows)) {
   const line = (a: Vec2, b: Vec2, width?: number) => polys.push({ layer: "title", ...(width ? { width } : {}), pts: [a, b] });
   const put = (tx: number, row: number, s: string, anchor: "start" | "middle", bold = false) => texts.push({ x: tx, y: y0 + row * HOLE_ROW - 1.6, s, size: 2.6, bold, anchor, layer: "text" });
   rect(polys, x, y0, TB.w, h, "frame", 0.7);
-  const kinds = holeKinds(rows);
-  const [a, b] = [x + 24, x + TB.w - 20];
-  put(x + 12, 1, tr("Tabulka děr"), "middle", true);
-  put(a + 2, 1, tr("Popis"), "start", true);
-  put((b + x + TB.w) / 2, 1, tr("Ks"), "middle", true);
-  kinds.forEach((k, i) => {
-    put(x + 12, i + 2, k.letter, "middle", true);
-    put(a + 2, i + 2, k.text, "start");
-    put((b + x + TB.w) / 2, i + 2, `${k.n}×`, "middle");
-  });
-  const top = kinds.length + 1;
+  const top = kinds.length ? kinds.length + 1 : 0;
   const yt = y0 + top * HOLE_ROW;
-  for (let i = 1; i <= top; i++) line([x, y0 + i * HOLE_ROW], [x + TB.w, y0 + i * HOLE_ROW], i === 1 ? 0.5 : i === top ? 0.7 : undefined);
-  for (const v of [a, b]) line([v, y0], [v, yt]);
-  const cols = holeTableColumns(rows);
+  if (top) {
+    const [a, b] = [x + 24, x + TB.w - 20];
+    put(x + 12, 1, tr("Tabulka děr"), "middle", true);
+    put(a + 2, 1, tr("Popis"), "start", true);
+    put((b + x + TB.w) / 2, 1, tr("Ks"), "middle", true);
+    kinds.forEach((k, i) => {
+      put(x + 12, i + 2, k.letter, "middle", true);
+      put(a + 2, i + 2, k.text, "start");
+      put((b + x + TB.w) / 2, i + 2, `${k.n}×`, "middle");
+    });
+    for (let i = 1; i <= top; i++) line([x, y0 + i * HOLE_ROW], [x + TB.w, y0 + i * HOLE_ROW], i === 1 ? 0.5 : i === top ? 0.7 : undefined);
+    for (const v of [a, b]) line([v, y0], [v, yt]);
+  }
+  const cols = holeTableColumns(rows, 0);
   const gw = TB.w / cols.length;
   const w = [0.28, 0.36, 0.36].map((f) => f * gw);
   for (let i = 1; i <= cols[0].length; i++) line([x, yt + i * HOLE_ROW], [x + TB.w, yt + i * HOLE_ROW], i === 1 ? 0.5 : undefined);
@@ -5264,7 +5313,9 @@ function freeTitles(d: DrawingResult, ag: { polys: Poly[]; texts: DText[] }): DT
   if (!d.texts.some((t) => isTitle(t) || isMark(t))) return d.texts;
   const segsOf = (l: readonly Poly[]) => l.filter((p) => !p.img).flatMap((p) => p.pts.slice(1).map((q, i): [Vec2, Vec2] => [p.pts[i], q]));
   const segs = segsOf(ag.polys);
-  const all = [...segs, ...segsOf(d.polys)];
+  // čáry celého listu jen, když se nadpis opravdu stěhuje (deska s 1000 dírami jich má desítky tisíc)
+  let whole: [Vec2, Vec2][] | null = null;
+  const all = () => (whole ??= [...segs, ...segsOf(d.polys)]);
   const boxes = ag.texts.map((t) => textBox(t));
   type Box = [number, number, number, number];
   const hits = (b: Box, o: readonly (readonly number[])[]) => o.some((q) => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3]);
@@ -5280,7 +5331,7 @@ function freeTitles(d: DrawingResult, ag: { polys: Poly[]; texts: DText[] }): DT
         for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) {
           const b = at(dx * r, dy * r);
           if (d.frameRect && (b[0] < d.frameRect.x || b[1] < d.frameRect.y || b[2] > d.frameRect.x + d.frameRect.w || b[3] > d.frameRect.y + d.frameRect.h)) continue;
-          if (!boxHitsSegs(b, all) && !hits(b, others)) return { ...t, x: t.x + dx * r, y: t.y + dy * r };
+          if (!boxHitsSegs(b, all()) && !hits(b, others)) return { ...t, x: t.x + dx * r, y: t.y + dy * r };
         }
       return t;
     }
@@ -5296,12 +5347,12 @@ function freeTitles(d: DrawingResult, ag: { polys: Poly[]; texts: DText[] }): DT
     const others = [...boxes, ...d.texts.filter((q) => q !== t).map((q) => textBox(q))];
     if (onAxis) {
       const w = at(0)[2] - at(0)[0];
-      for (const dy of [0, 4, 8, 12, 16]) for (const dx of [w / 2 + 1, -w / 2 - 1, w / 2 + 6, -w / 2 - 6]) if (!boxHitsSegs(at(dy, dx), all) && !hits(at(dy, dx), others)) return { ...t, x: t.x + dx, y: t.y - dy };
+      for (const dy of [0, 4, 8, 12, 16]) for (const dx of [w / 2 + 1, -w / 2 - 1, w / 2 + 6, -w / 2 - 6]) if (!boxHitsSegs(at(dy, dx), all()) && !hits(at(dy, dx), others)) return { ...t, x: t.x + dx, y: t.y - dy };
     }
     for (let dy = 2; dy <= 36; dy += 2) {
       const b = at(dy);
       if (d.frameRect && b[1] < d.frameRect.y + 2) break;
-      if (!boxHitsSegs(b, all) && !hits(b, others)) return { ...t, y: t.y - dy };
+      if (!boxHitsSegs(b, all()) && !hits(b, others)) return { ...t, y: t.y - dy };
     }
     return t;
   });
@@ -5438,7 +5489,7 @@ function bomOnlySheet(meta: DrawingMeta, opts: DrawingOptions): DrawingResult {
     if (!col.length) return;
     const x = p.W - M - TBS.w - i * BOM_W;
     const yb = i === 0 ? p.H - M - TBS.h : p.H - M;
-    partsList(x, yb, col, polys, texts);
+    partsList(x, yb, col, polys, texts, p.cols.flat());
     tables.push({ kind: "bom", x, y: yb - bomBlockH(col.length), w: BOM_W, h: bomBlockH(col.length) });
   });
   const tbInfo = drawTitleBlock({ W: p.W, H: p.H, margin: M, ctx: { sheet, scaleLabel: "—", projection: opts.projection }, meta, polys, texts, above: bomBlockH(p.cols[0]?.length ?? 0) });

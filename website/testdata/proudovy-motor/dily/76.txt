@@ -1,4 +1,5 @@
 nový díl "Ložisko 1 – váleček"
+číslo "MD-077"
 materiál 100Cr6
 válec 22 26 v 1417 0 97.5 osa X
 stav

@@ -1,4 +1,5 @@
 nový díl "Ložisko 4 – vnitřní kroužek"
+číslo "MD-086"
 materiál 100Cr6
 skica XZ: čára 3707 65 3707 76.24 3712.9 76.24 3712.9 72.49 3737.1 72.49 3737.1 76.24 3743 76.24 3743 65 uzavřít
 rotovat osa X

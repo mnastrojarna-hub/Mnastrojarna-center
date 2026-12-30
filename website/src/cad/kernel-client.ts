@@ -17,6 +17,7 @@ import type { ClrReq } from "./clearance-types";
 import type { ProcReq } from "./process-types";
 import type { EntRef, ShapeSrc } from "./inspect";
 import type { MeasureQuery } from "./measure";
+import type { HeatReq } from "./w28teplo/job";
 import type { StrengthReq } from "./w28pevnost/job";
 import type { SurfQuery } from "./surf-query";
 import type { PlaneDef, Ref } from "./refs";
@@ -69,7 +70,7 @@ export type KernelTransport = {
  */
 export type CadProgress = Omit<BuildProgress, "phase"> & { phase: BuildProgress["phase"] | "start"; op: string; startedAt: number; featureAt: number };
 /** operace, které mohou trvat dlouho – ukazuje se u nich průběh a jdou zrušit */
-export const LONG_OPS: ReadonlySet<string> = new Set(["build", "check", "topology", "measure", "export", "exportStats", "validity", "dfm", "strength", "unroll", "sheetFlat", "drawing", "interference", "clashDetail", "clearance", "process", "asmParts", "compare", "stepSplit"]);
+export const LONG_OPS: ReadonlySet<string> = new Set(["build", "check", "topology", "measure", "export", "exportStats", "validity", "dfm", "strength", "heat", "unroll", "sheetFlat", "drawing", "interference", "clashDetail", "clearance", "process", "asmParts", "compare", "stepSplit"]);
 
 /** Výpočet zrušený uživatelem (tlačítko Zrušit) – volající ho nemá hlásit jako chybu jádra. */
 export class CadCancelled extends Error {
@@ -351,6 +352,7 @@ export function makeKernelClient(t: KernelTransport) {
     /** vlna 26 (AU26-11): fakta o tělese dílu pro kontrolu vyrobitelnosti (w26vyroba) */
     dfm: (doc: CadDoc) => call({ op: "dfm", doc }),
     strength: (doc: CadDoc, req: StrengthReq) => call({ op: "strength", doc, req }),
+    heat: (doc: CadDoc, req: HeatReq) => call({ op: "heat", doc, req }),
     /** rozvin plechu z ohybů i s otvory zadanými mimo kartu Plech (ext/sheetmetal-flat-kernel.ts) */
     sheetFlat: (doc: CadDoc) => call({ op: "sheetFlat", doc }),
     unroll: (doc: CadDoc, faces: number[], opts?: { t?: number; k?: number; sheet?: [number, number] }) => call({ op: "unroll", doc, faces, ...(opts ? { opts } : {}) }),

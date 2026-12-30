@@ -1,4 +1,5 @@
 nový díl "Skříň převodovky příslušenství"
+číslo "MD-105"
 materiál EN AC-42100
 kvádr 275 640 142 v 2205 -320 -1866
 kvádr 259 624 126 v 2213 -312 -1858 odebrat

@@ -332,15 +332,17 @@ async function recomputeAll(ctx: OpCtx): Promise<void> {
 /**
  * `výkresy dílů [A4|A3|A2|A1|A0]` v sestavě (vlna 22, bod 19 – kolo 7; GUI Kusovník → „Výrobní dokumentace“): každému
  * vyráběnému dílu (druh z kusovníku – normálie a nakupované díly výkres nedostanou), který je otevřený v záložce a výkres
- * nemá, se založí list výkresu (Chytré kóty) stejnými příkazy jako ručně: `záložka "díl"` + `výkres <formát>`; pak se vrátí
+ * nemá, se založí strojařský list stejnými příkazy jako ručně: `záložka "díl"` + `výkres auto [formát]`; pak se vrátí
  * do sestavy. Díl, který výkres už má, se nemění; díl, který v záložce není (jen kopie v sestavě, import), se jen vypíše
  * – výkres mu založit nejde (✓ by lhalo). Založený list se vyhodnotí jako každý jiný list (⚠ / ✗ listu na řádku příkazu).
  * Kopie dílů v sestavě se sama NEobnoví – výkres do výstupů sestavy přibude po `sestava obnovit vše` (rada ve výpisu).
  */
-async function partDrawings(ctx: OpCtx, format: string, planOnly = false): Promise<void> {
+async function partDrawings(ctx: OpCtx, format: string | undefined, planOnly = false): Promise<void> {
   const r = runOf(ctx);
   const asm = r.doc;
-  if (asm.kind !== "assembly") throw new Error(tr("výkresy dílů: jen v sestavě – výkres dílu: výkres {0} v jeho záložce", format));
+  // MO28-71: díly kreslí týž strojařský list jako `výkres auto` (dřív `výkres A4` bez řezů, detailů a dokótování)
+  const auto = `výkres auto${format ? ` ${format}` : ""}`;
+  if (asm.kind !== "assembly") throw new Error(tr("výkresy dílů: jen v sestavě – výkres dílu: výkres {0} v jeho záložce", format ?? "auto"));
   const asmName = asm.name;
   // podpříkazy `výkres A4` by na konci běhu otevřely výkresové prostředí (v prohlížeči i přepnutím záložky) – příkaz zakládá
   // listy jiných dokumentů, sestava zůstává aktivní a výkres se neotevírá
@@ -427,7 +429,7 @@ async function partDrawings(ctx: OpCtx, format: string, planOnly = false): Promi
       had.push(tr("{0} ({1} listů)", m.name, part.drawings.length));
       continue;
     }
-    const f = await runFix(ctx, `záložka "${m.name}"\nvýkres ${format}`);
+    const f = await runFix(ctx, `záložka "${m.name}"\n${auto}`);
     const warns = f.ran && runOf(ctx).doc.name === m.name ? await evalNew(tr("dílu „{0}“", m.name)) : [];
     // zpět do sestavy i po chybě (další příkazy skriptu pracují se sestavou jako před příkazem)
     await runFix(ctx, `záložka "${asmName}"`);
@@ -465,9 +467,9 @@ async function partDrawings(ctx: OpCtx, format: string, planOnly = false): Promi
   runOf(ctx).openDrawingAfter = openBefore;
   const L: string[] = [tr("Výkresy dílů sestavy „{0}“ – vyráběných dílů {1} (normálie {2} a nakupované {3} výkres nedostanou):", asmName, s.make.length, s.standard, s.buy), ...pre];
   if (opened.length) L.push(tr("Otevřeno z kopie v sestavě ({0}) – díl nebyl v záložce: {1}", opened.length, opened.join(", ")));
-  if (created.length) L.push(tr("Založeno ({0}, {1}, Chytré kóty):", created.length, format), ...created.map((x) => `  → ${x}`));
+  if (created.length) L.push(tr("Založeno ({0}, {1}):", created.length, auto), ...created.map((x) => `  → ${x}`));
   if (had.length) L.push(tr("Výkres už mají ({0}) – beze změny:", had.length), ...had.map((x) => `  · ${x}`));
-  if (missing.length) L.push(tr("Nezaloženo – díl nemá model v záložce ani v sestavě ({0}); otevřete díl a zadejte výkres {1}:", missing.length, format), ...missing.map((x) => `  ⚠ ${x}`));
+  if (missing.length) L.push(tr("Nezaloženo – díl nemá model v záložce ani v sestavě ({0}); otevřete díl a zadejte výkres {1}:", missing.length, format ?? "auto"), ...missing.map((x) => `  ⚠ ${x}`));
   if (failed.length) L.push(tr("Nezaloženo – list se nevytvořil ({0}):", failed.length), ...failed.map((x) => `  ⚠ ${x}`));
   if (!s.make.length) L.push(tr("Sestava nemá vyráběné díly – není co založit"));
   if (subMade.length) L.push(tr("Podsestavy – založeno ({0}, výkres auto):", subMade.length), ...subMade.map((x) => `  → ${x}`));
@@ -506,7 +508,7 @@ export async function outputsCmd(ctx: OpCtx, cmd: OutputsCmd): Promise<void> {
     return;
   }
   if (cmd.kind === "recompute") return recomputeAll(ctx);
-  if (cmd.kind === "partDrawings") return partDrawings(ctx, cmd.format ?? "A4", !!cmd.plan);
+  if (cmd.kind === "partDrawings") return partDrawings(ctx, cmd.format, !!cmd.plan);
   const items = staleItems(ctx, d);
   sayKv(ctx, kvOf(d, items), cmd.stale ? staleOutputsText(d, items) : overviewText(d, items));
 }

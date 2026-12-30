@@ -1,4 +1,5 @@
 nový díl "Ložisko 2 – kulička"
+číslo "MD-081"
 materiál 100Cr6
 koule 34 v 2105 0 92.5
 stav

@@ -227,7 +227,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       await turn;
     }
     // prvním požadavkům (init, jednoduchý díl) může chybět – ty nic z toho nevolají (firstProgramOnly)
-    const { asmEnvelope, asmOpBegin, asmPartJob, assemblyGLB, assemblyStepNames, cachedBody, clashDetail, clearance, compareTransferables, compareWithReference, curveFaces, dfmOfDoc, drawingBody, drawingDoc, drawingMeta, drawingModelShapes, dropPart, dropPartData, ensureBody, exportShape, exportStats, featureAnchors, featureNames, findCylFace, hasTubes, hasWelds, interference, kernelLayout, knowSource, makeDrawing, makeSmartDrawing, markCurveArcs, markFreeArcs, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, measureQuery, modelEdges, nameStepProducts, onDrawStep, paintStepOf, partEntry, partExact, partGeom, prepareStruts, processOp, realPartGeom, setCurve, shapeOfDoc, sourceDoc, splitStepAssembly, springOnlyBodies, stepStageText, stepStats, strengthOfDoc, surfQuery, tapeBody, taped, tapeRecording, textFaces, tubeFaces, unrollOfDoc, validityOfDoc, warmViews, weldBodyNames, weldMarksOf, withAnchors, withExactProgress, withoutFaces, withSlantDims } = (late ?? {}) as Late;
+    const { asmEnvelope, asmOpBegin, asmPartJob, assemblyGLB, assemblyStepNames, cachedBody, clashDetail, clearance, compareTransferables, compareWithReference, curveFaces, dfmOfDoc, drawingBody, drawingDoc, drawingMeta, drawingModelShapes, dropPart, dropPartData, ensureBody, exportShape, exportStats, featureAnchors, featureNames, findCylFace, hasTubes, hasWelds, heatOfDoc, interference, kernelLayout, knowSource, makeDrawing, makeSmartDrawing, markCurveArcs, markFreeArcs, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, measureQuery, modelEdges, nameStepProducts, onDrawStep, paintStepOf, partEntry, partExact, partGeom, prepareStruts, processOp, realPartGeom, setCurve, shapeOfDoc, sourceDoc, splitStepAssembly, springOnlyBodies, stepStageText, stepStats, strengthOfDoc, surfQuery, tapeBody, taped, tapeRecording, textFaces, tubeFaces, unrollOfDoc, validityOfDoc, warmViews, weldBodyNames, weldMarksOf, withAnchors, withExactProgress, withoutFaces, withSlantDims } = (late ?? {}) as Late;
     const own = (m as { doc?: CadDoc }).doc;
     if (["build", "topology", "faceOwner", "measure", "surfA"].includes(m.op) && own) [bodyDoc, lostBody] = [own, false];
     else if (lostBody && bodyDoc && !NO_BODY.has(m.op)) {
@@ -634,6 +634,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       case "strength":
         reply(post, m, await strengthOfDoc(m.doc, m.req, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
+        break;
+      case "heat":
+        reply(post, m, await heatOfDoc(m.doc, m.req, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
         break;
       case "drawing": {
         // průběh velké sestavy (vlna 27): díly → promítání → řez → pozice; `type` = krok, text skládá ukazatel (w27velky/progress.ts)

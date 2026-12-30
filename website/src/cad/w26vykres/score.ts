@@ -52,6 +52,8 @@ export function measuredDims(p: RbPage): MeasuredDim[] {
   // hroty šipek (vyplněné trojúhelníky)
   const tips = p.fills.filter((f) => f.length >= 3 && f.length <= 6).map((f): Vec2[] => f);
   const nearTip = (q: Vec2) => tips.some((t) => t.some((x) => Math.hypot(x[0] - q[0], x[1] - q[1]) < 0.3));
+  // kótovací čáry: vodorovné a svislé úsečky se šipkami na obou koncích – jednou, ne u každého textu tabulky děr (RZ28-08)
+  const lines = [0, 1].map((k) => segs.filter(([a, b]) => Math.abs(a[1 - k] - b[1 - k]) <= 0.05 && Math.abs(a[k] - b[k]) >= 0.5 && nearTip(a) && nearTip(b)));
   const out: MeasuredDim[] = [];
   for (const t of p.texts) {
     const m = /^\(?(?:\d+×\s*)?(Ø)?\s*(\d+(?:[.,]\d+)?)\s*([A-Za-z]{1,2}\d{1,2}|±\s*[\d.,]+)?\??\s*\)?(?:\s*\(=[\d.,]+\))?$/.exec(t.s.trim());
@@ -60,15 +62,12 @@ export function measuredDims(p: RbPage): MeasuredDim[] {
     if (!vert && Math.abs(t.rot) > 1) continue;
     const c = midOf(t);
     let best: { len: number; d: number } | null = null;
-    for (const [a, b] of segs) {
-      const k = vert ? 1 : 0;
-      if (Math.abs(a[1 - k] - b[1 - k]) > 0.05) continue;
+    const k = vert ? 1 : 0;
+    for (const [a, b] of lines[k]) {
       const len = Math.abs(a[k] - b[k]);
-      if (len < 0.5) continue;
       const d = a[1 - k] - c[1 - k];
       // čára kóty pod textem (vodorovná) / vpravo od textu (svislá), 1–4 mm; text uprostřed čáry
       if (d < 0.8 || d > 4.2 || Math.abs((a[k] + b[k]) / 2 - c[k]) > Math.max(1, len * 0.02)) continue;
-      if (!nearTip(a) || !nearTip(b)) continue;
       if (!best || d < best.d) best = { len, d };
     }
     if (best) out.push({ value: num(m[2]), dir: vert ? "v" : "h", len: best.len, text: t.s.trim(), tolerated: m[3] && parseFit(m[3]) ? m[3] : (m[3] ?? null), dia: !!m[1], at: c });

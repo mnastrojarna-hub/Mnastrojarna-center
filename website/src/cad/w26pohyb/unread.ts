@@ -41,6 +41,20 @@ export function unreadTokens(line: string, parse: (line: string) => Parsed): str
   return toks.slice(-60).map(ignored).filter((x): x is string => x !== null);
 }
 
+const known = new Map<string, string[]>();
+const KNOWN_MAX = 5000;
+/** `unreadTokens` s pamětí: skript se za běhu čte víckrát celý (kontrola, běh, body pokračování) a u 1000 řádků trvala 10 s (RZ28-08) */
+export function unreadOnce(line: string, inBlock: boolean, parse: (line: string) => Parsed): string[] {
+  const key = `${inBlock ? 1 : 0}${line}`;
+  let x = known.get(key);
+  if (!x) {
+    x = unreadTokens(line, parse);
+    if (known.size >= KNOWN_MAX) known.clear();
+    known.set(key, x);
+  }
+  return x;
+}
+
 /**
  * Entity skici na řádku: odděluje je středník; čárka, za kterou začíná další entita (`obdélník 40 20, kružnice 8 v 5 5`), se čte
  * stejně – jiný význam mít nemůže. Čárka mezi čísly (desetinná, souřadnice) řádek nedělí.

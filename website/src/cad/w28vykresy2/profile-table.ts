@@ -72,8 +72,28 @@ type Sheet = {
   num: (v: number, digits: number) => string;
 };
 
-/** číslo nebo písmeno bodu: krátký odkaz a text na nejbližším volném místě kolem bodu */
-function tag(s: Sheet, q: Vec2, text: string, size: number, far: number): void {
+/** prochází úsečka obdélníkem? (ořez podle Lianga a Barskyho) */
+function crosses(a: Vec2, b: Vec2, r: Rect): boolean {
+  let [lo, hi] = [0, 1];
+  for (const k of [0, 1] as const) {
+    const [min, max] = k ? [r.y, r.y + r.h] : [r.x, r.x + r.w];
+    const d = b[k] - a[k];
+    if (Math.abs(d) < 1e-9) {
+      if (a[k] <= min || a[k] >= max) return false;
+      continue;
+    }
+    const [t0, t1] = [(min - a[k]) / d, (max - a[k]) / d];
+    lo = Math.max(lo, Math.min(t0, t1));
+    hi = Math.min(hi, Math.max(t0, t1));
+  }
+  return lo < hi - 1e-9;
+}
+
+/**
+ * Číslo nebo písmeno bodu: krátký odkaz a text na nejbližším volném místě kolem bodu. `placed` = značky, které už na listu
+ * jsou – odkaz další značky přes ně nesmí vést (v těsném detailu by se písmeno přeškrtlo).
+ */
+function tag(s: Sheet, q: Vec2, text: string, size: number, far: number, placed: Rect[]): void {
   const w = text.length * size * 0.6;
   let best: { x: number; y: number; r: number } | null = null;
   search: for (let r = 1; r <= far; r += 1)
@@ -82,12 +102,16 @@ function tag(s: Sheet, q: Vec2, text: string, size: number, far: number): void {
       const c: Vec2 = [q[0] + Math.cos(a) * (r + w / 2), q[1] + Math.sin(a) * (r + size / 2)];
       const box = { x: c[0] - w / 2 - 0.4, y: c[1] - size / 2 - 0.5, w: w + 0.8, h: size + 1 };
       if (box.x < s.frame.x || box.y < s.frame.y || box.x + box.w > s.frame.x + s.frame.w || box.y + box.h > s.frame.y + s.frame.h || !s.busy.free(box)) continue;
+      // vodorovný a svislý odkaz splyne s hranou obrysu
+      if (r >= 2 && (k === 0 || k === 7 || k === 8 || k === 15 || placed.some((t) => crosses(q, c, t)))) continue;
       best = { x: c[0], y: c[1], r };
       break search;
     }
   if (!best) best = { x: q[0], y: q[1] - 1 - size / 2, r: 0 };
   s.texts.push({ x: best.x, y: best.y + size * 0.36, s: text, size, anchor: "middle", layer: "text" });
-  s.busy.addRect({ x: best.x - w / 2 - 0.4, y: best.y - size / 2 - 0.5, w: w + 0.8, h: size + 1 });
+  const box = { x: best.x - w / 2 - 0.4, y: best.y - size / 2 - 0.5, w: w + 0.8, h: size + 1 };
+  s.busy.addRect(box);
+  placed.push(box);
   if (best.r < 2) return;
   // odkaz končí u rámečku textu
   const d: Vec2 = [best.x - q[0], best.y - q[1]];
@@ -105,19 +129,20 @@ export function drawProfileTable(t: ProfileOnSheet, o: ProfileTable, s: Sheet): 
     const m = /^([A-Z]+\d+)[a-z]$/.exec(r.n);
     if (m) (runs.get(m[1]) ?? runs.set(m[1], []).get(m[1])!).push(r.p);
   }
+  const placed: Rect[] = [];
   // písmena bodů v detailu; druhý detail je na druhém výskytu, aby se kroužky v řezu nepřekrývaly
   for (const d of s.details) {
     const i = o.letters.indexOf(d.label);
     if (i < 0 || !d.src || !d.scale) continue;
     const [src, k] = [d.src, d.scale];
     const map = (q: Vec2): Vec2 => [d.x + (q[0] - src.cx + src.r) * k, d.y + (q[1] - src.cy + src.r) * k];
-    for (const r of t.rows) if (r.n.slice(0, -1) === `${d.label}${i + 1}`) tag(s, map(r.p), r.n.slice(-1), 3.5, 8);
+    for (const r of t.rows) if (r.n.slice(0, -1) === `${d.label}${i + 1}`) tag(s, map(r.p), r.n.slice(-1), 3.5, 14, placed);
   }
-  for (const r of own) tag(s, s.to(r.p), r.n, SIZE, 16);
+  for (const r of own) tag(s, s.to(r.p), r.n, SIZE, 16, placed);
   for (const [n, pts] of runs) {
     const q = pts.map(s.to);
     const k = q.reduce((a, b) => (b[1] < a[1] ? b : a));
-    tag(s, [(Math.min(...q.map((p) => p[0])) + Math.max(...q.map((p) => p[0]))) / 2, k[1]], n, 3.5, 24);
+    tag(s, [(Math.min(...q.map((p) => p[0])) + Math.max(...q.map((p) => p[0]))) / 2, k[1]], n, 3.5, 24, placed);
   }
   const [w, h] = tableSize(t.rows.length, o.per);
   const [x, y] = o.at;
@@ -149,7 +174,7 @@ export function patternDetails(t: ProfileOnSheet, letters: readonly string[], ti
     const [x0, x1] = [Math.min(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[0]))];
     const [y0, y1] = [Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[1]))];
     const r = Math.round(((Math.hypot(x1 - x0, y1 - y0) / 2) * 1.25) * 100) / 100;
-    const scale = [...scales].sort((a, b) => b - a).find((k) => 2 * r * k <= 90 && k >= 2 * s - 1e-9);
+    const scale = [...scales].sort((a, b) => b - a).find((k) => 2 * r * k <= 100 && k >= 2 * s - 1e-9);
     return scale ? [{ label, view: t.view, cx: Math.round(((x0 + x1) / 2) * 100) / 100, cy: Math.round(((y0 + y1) / 2) * 100) / 100, r, scale, auto: true as const, times: times[i] }] : [];
   });
 }

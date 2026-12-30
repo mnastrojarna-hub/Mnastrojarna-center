@@ -1,4 +1,5 @@
 nový díl "Přední nosič ložiska"
+číslo "MD-094"
 materiál Ti-6Al-4V
 skica XZ: čára 1409 120.02 1409 131 1990 131 2040 139 2059.8 139 2059.8 121 2040 121 1452 121 1452 120.02 uzavřít
 rotovat osa X

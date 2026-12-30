@@ -1,4 +1,5 @@
 nový díl "Nosič ložiska VTK"
+číslo "MD-096"
 materiál Ti-6Al-4V
 skica XZ: čára 2400 150.02 2400 160 2468 160 2480.2 168 2480.2 196 2490 196 2490 150.6 2466 150.6 2466 150.02 uzavřít
 rotovat osa X

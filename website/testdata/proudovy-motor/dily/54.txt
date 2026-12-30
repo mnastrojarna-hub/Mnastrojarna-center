@@ -1,4 +1,5 @@
 nový díl "Lopatka NTT 3. stupně"
+číslo "MD-055"
 materiál Inconel 718
 skica počátek 0 0 0 normála 0 -0.999698064 0.024571950 osax 1 0 0: čára -28 413.7 28 413.7 28 418 -28 418 uzavřít
 rotovat 2.816021484 osa X

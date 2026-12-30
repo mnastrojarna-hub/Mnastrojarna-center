@@ -114,3 +114,5 @@ cad-w28-vyroba
 cad-w28-pocitadlo
 web-menu
 cad-w28-razitko
+cad-w28-potrubi
+cad-w28-teplo

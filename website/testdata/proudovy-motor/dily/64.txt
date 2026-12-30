@@ -1,4 +1,5 @@
 nový díl "Disk NTT 6. stupně"
+číslo "MD-065"
 materiál Inconel 718
 skica XZ: čára -24 404.008 -24 431.5 24 431.5 24 404.008 6 394.083 6 185 18 165 18 90 -18 90 -18 165 -6 185 -6 394.083 uzavřít
 rotovat osa X

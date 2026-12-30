@@ -1,4 +1,5 @@
 nový díl "Lopatka VTT 1. stupně"
+číslo "MD-042"
 materiál Inconel 718
 skica počátek 0 0 0 normála 0 -0.999067710 0.043170709 osax 1 0 0: čára -24 328.3 24 328.3 24 334 -24 334 uzavřít
 rotovat 4.948536725 osa X

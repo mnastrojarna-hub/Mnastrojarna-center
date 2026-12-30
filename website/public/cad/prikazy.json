@@ -1,6 +1,6 @@
 [
 "nový díl [název] [znovu|nový] / nová sestava [název] [znovu|nový]",
-"název …, materiál …, barva #hex",
+"název …, číslo \"…\", materiál …, barva #hex",
 "kvádr X Y Z [střed] [v x y z | na …] [osa …] [přidat|odebrat|průnik|nové] [těleso \"Název\"]",
 "válec D H [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]",
 "koule D [v x y z | na …] [přidat|odebrat|průnik|nové]",
@@ -287,6 +287,9 @@
 "vyrobitelnost [díl \"A\"] [obrábění | drát | laser | plech | tisk | auto] [mez=hodnota …] · vyrobitelnost meze",
 "pevnost podpora F1 [posuvná F3;F5] síla horní 0 0 -1000 | tlak válcové 5 | moment F2 0 0 20 | otáčky 3000 osa X [bod x y z] | tíha -Z | zrychlení x y z | ohřátí 80 [cykly 1e6 [střídavě] [povrch broušený]] [Re=355 Rm=510 E=210] [síť 5] [obrázek]",
 "pevnost kmity 6 [podpora F1]",
+"potrubí voda 20 °C průtok 50 l/min průměr 25 délka 12 [drsnost nerez] [koleno 3 | koleno45 2 | ventil kulový 1 | šoupátko | vtok | výtok | Kv 12 | K 2.5] [převýšení 4] [úsek průměr 40 délka 5] [trubka] [sání průměr 50 délka 2 výtlak …] [čerpadlo účinnost 70 NPSH 3] [tlak 6 bar] [konec 2 bar] [dovoleno 0.5 bar] [rychlost max 2] [graf]",
+"hydraulika válec 63/36 tlak 160 bar průtok 40 l/min [rychlost 0.1 m/s] [zdvih 400] [síla 40 kN [tahem]] [protitlak 5 bar] [účinnost 95]",
+"teplo teplota F1 100 | tok F3 5000 | výkon F2 200 | proudění ostatní 10 20 | zdroj 50 [čas 10 min] [výchozí 20] [dovoleno 120] [lambda=50 c=470] [síť 5] [obrázek] [graf] [pevnost volný | pevnost podpora F1 …]",
 "{ … } nebo [ … ] (JSON)",
 "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše|počítač]",
 "nahlásit \"popis\" · nahlásit stav"

@@ -7,6 +7,7 @@
  * (zrušený výpočet dokument nezmění), zápis do záložky, výsledky přidaných prvků po stavbě, stav dokumentu.
  * Výsledek: `RunReport` se záznamy s kódem (stručný protokol CLI/HTTP) a `console` = dnešní text konzole prohlížeče.
  */
+import { withUserNames } from "../w28hlaseni/user-names";
 import { reportOutdated } from "../w28provazani/report";
 import { cloneDoc } from "../w28rychlost/clone-doc";
 import { docSig } from "./doc-sig";
@@ -103,7 +104,7 @@ function errorCode(e: unknown): Code {
 export async function runScript(ws: Workspace, text: string, host: EngineHost, o: EngineRunOptions = {}): Promise<RunReport> {
   const rb = new ReportBuilder({ lang: o.lang ?? getLang(), lines: text.split(/\r?\n/).length, strict: !!o.strict, ...(host.now ? { now: host.now } : {}) });
   const console = await runInto(ws, text, host, rb, o);
-  return { ...rb.finish(), console };
+  return withUserNames({ ...rb.finish(), console }, ws);
 }
 
 /**

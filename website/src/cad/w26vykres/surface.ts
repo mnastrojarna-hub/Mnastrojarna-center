@@ -192,8 +192,9 @@ function onCallout(res: DrawingResult, anns: readonly DrawingAnnotation[], i: nu
   const lines = allElementOverlaps(now, true).length;
   const tight = tightAtFrame(now).length;
   const ok = (q: DrawingAnnotation, cross = false) => {
+    if (leaderCrosses(res, q) || leaderOnText(res, now, q)) return false;
     const r = withAnnotations(res, [...anns, q]);
-    return !leaderCrosses(res, q) && !leaderOnText(res, now, q) && sheetOverlaps(r).total <= base && (cross || allElementOverlaps(r, true).length <= lines) && tightAtFrame(r).length <= tight;
+    return sheetOverlaps(r).total <= base && (cross || allElementOverlaps(r, true).length <= lines) && tightAtFrame(r).length <= tight;
   };
   if (s[0] > shelf[1][0]) {
     // police vpravo: hrot na jejím konci, značka stojí za textem
@@ -202,8 +203,10 @@ function onCallout(res: DrawingResult, anns: readonly DrawingAnnotation[], i: nu
     if (!boxHitsSegs([s[0] - 3.4, s[1] - 10.6, s[0] + 18.4, s[1] - 0.4], segs) && ok(q)) return q;
   }
   // vedle police s odkazem: nejbližší místo bez čar a textů, i uvnitř obrysu dílu (popis díry tam stojí taky)
-  const all = now.polys.filter((p) => p.layer !== "hatch" && !p.img).flatMap((p) => p.pts.slice(1).map((e, j): [Vec2, Vec2] => [p.pts[j], e]));
-  const texts = now.texts.map((x) => textBox(x));
+  // jen čáry a texty v dosahu hledání (−44 … +32 a rámeček značky)
+  const reach = ([p, q]: [Vec2, Vec2]) => Math.max(p[0], q[0]) > s[0] - 60 && Math.min(p[0], q[0]) < s[0] + 60 && Math.max(p[1], q[1]) > s[1] - 60 && Math.min(p[1], q[1]) < s[1] + 60;
+  const all = now.polys.filter((p) => p.layer !== "hatch" && !p.img).flatMap((p) => p.pts.slice(1).map((e, j): [Vec2, Vec2] => [p.pts[j], e])).filter(reach);
+  const texts = now.texts.map((x) => textBox(x)).filter((q) => reach([[q[0], q[1]], [q[2], q[3]]]));
   const free = (b: [number, number, number, number]) => !boxHitsSegs(b, all) && !texts.some((q) => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3]);
   const cands: { ann: DrawingAnnotation; L: number }[] = [];
   for (let dx = -44; dx <= 32; dx += 2)
@@ -213,7 +216,13 @@ function onCallout(res: DrawingResult, anns: readonly DrawingAnnotation[], i: nu
       if (L < 5 || L > 34 || Math.abs(dy) < 2 || !free([at[0] - 5, at[1] - 11, at[0] + 20, at[1] + 1.5])) continue;
       cands.push({ ann: { id: `${a.id}-ra`, view: a.view, type: "roughness", at: sheetToAnn(v, at), leader: sheetToAnn(v, s), ra } as DrawingAnnotation, L });
     }
-  const near = cands.sort((x, y) => x.L - y.L).slice(0, 60);
+  // odkaz těsně podél police (zpátky pod vlastním popisem) až když jiné místo není
+  const along = (q: { at: DrawingAnnotation }) => {
+    const [x, y] = [annToSheet([v], a.view, (q.at as { at: Vec2 }).at)[0] - s[0], annToSheet([v], a.view, (q.at as { at: Vec2 }).at)[1] - s[1]];
+    return x * (shelf[1][0] - s[0]) > 0 && Math.abs(y) < 0.35 * Math.abs(x);
+  };
+  const sorted = cands.sort((x, y) => x.L - y.L);
+  const near = [...sorted.filter((q) => !along({ at: q.ann })).slice(0, 60), ...sorted.filter((q) => along({ at: q.ann })).slice(0, 60)];
   // odkaz smí napříč přejít tenkou vynášecí čáru, jen když jiné místo není
   return (near.find((q) => ok(q.ann)) ?? near.find((q) => ok(q.ann, true)))?.ann ?? null;
 }

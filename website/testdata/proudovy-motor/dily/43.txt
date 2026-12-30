@@ -1,4 +1,5 @@
 nový díl "Rozváděcí lopatka VTT 2. stupně"
+číslo "MD-044"
 materiál Inconel 718
 skica počátek 0 0 0 normála 0 -0.998049746 0.062423594 osax 1 0 0: čára -24 408 24 408 24 412.9 10.1 412.9 10.1 419.7 15.85 419.7 15.85 428.5 -15.85 428.5 -15.85 419.7 -10.1 419.7 -10.1 412.9 -24 412.9 uzavřít
 rotovat 7.157870750 osa X

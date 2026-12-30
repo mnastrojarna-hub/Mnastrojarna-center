@@ -275,7 +275,7 @@ předat pdf step
 | Příkaz | Význam |
 | --- | --- |
 | `nový díl [název] [znovu|nový]` / `nová sestava [název] [znovu|nový]` | nový dokument v nové záložce; opakovaný běh použije záložku stejného názvu, kterou založil dřívější běh (ℹ `doc.reused`; otevřený soubor / JSON téhož názvu ne – ℹ `doc.name-taken`), `nový` = vždy nová záložka, `znovu` = převzít i otevřenou |
-| `název …`, `materiál …`, `barva #hex` | popis dokumentu |
+| `název …`, `číslo "MD-001"`, `materiál …`, `barva #hex` | popis dokumentu; číslo výkresu platí hned pro kusovník, list se kvůli němu nezakládá (zrušit: `číslo auto`) |
 | `kvádr X Y Z [střed] [v x y z] [osa …] [odebrat|průnik|nové]` | kvádr; roh v poloze, „střed“ = poloha je střed kvádru; `osa` natočí osu Z kvádru |
 | `válec D H [v x y z] [osa X|Y|Z|-Z|x y z|hrana E3|plocha F2|"Osa 1"] [odebrat|průnik|nové]` | válec průměr × výška; poloha = střed podstavy, roste ve směru osy |
 | `koule D [v x y z]` · `kužel D1 D2 H [v …] [osa …]` · `trubka D d H [v …] [osa …]` – vše i `[odebrat|průnik|nové]` | další primitiva (průměry; u kužele D2 = 0 → špička) |
@@ -2518,7 +2518,7 @@ je na jejich řádku.
 | `exporty [vymazat]` (`exports [clear]` · `exporte [löschen]`) | **záznamy exportů v dokumentu** (vlna 22, bod 20): každý `export …`, `výkres export …`, `skica export dxf` i export tlačítkem zapíše formát, soubor, revizi modelu `r·a1b2c3` a čas; po změně modelu je záznam „⚠ ZASTARALÝ“ s příkazem, který export zopakuje (soubor na disku se sám nepřepisuje); záznamy se ukládají s dokumentem (.mcad, sdílení); `zpět` / Ctrl+Z záznam nesmaže (soubor existuje) – k vrácenému modelu je ZASTARALÝ, `exporty vymazat` Zpět vrátí |
 | `výstupy [zastaralé]` (`outputs [stale]` · `ausgaben [veraltet]`) · `zastaralé` | přehled výstupů dokumentu: vydání každého listu, exporty a **seznam zastaralých výstupů** – vydané listy ze starší revize modelu, exporty ze starší revize, uložené analýzy, které pro nynější stav neplatí (kolize, stav vazeb, pohyb, měření, porovnání), kopie dílů v sestavě starší než díl; u každé položky příkaz, který ji opraví |
 | `přepočítat vše` (`recompute all` · `alles neu berechnen`) | přepočítá, co jde bez člověka: **v sestavě nejdřív otevřené podsestavy a výkresy dílů v jejich záložkách, od nejhlubších** (MG27-17), pak kopie dílů v sestavě (`sestava obnovit vše` – list sestavy s kusovníkem pak ukáže obnovené údaje), stav vazeb, `kolize`, `pohyb spustit`, všechny listy; vypíše, co **musí udělat člověk**: vydaný list ze starší revize (`výkres vydat B`), nový export, zopakovat měření / porovnání. Nikdy sám nevydává revizi ani nepřepisuje soubory. GUI: panel „Zastaralé výstupy“ v rohu 3D okna s tlačítkem „Přepočítat vše“ (týž příkaz). **✓ jen s platným výsledkem bez nálezu**: nalezená kolize (`⚠ kontrola kolizí znovu (kolize) – nalezeno kolizí: N`), nesplněné vazby, studie, která nedoběhla, a podpříkaz s ⚠/✗ jsou ⚠ s důvodem; vazby se ztracenou referencí jsou v „Zbývá udělat ručně“; strojová část končí `warned=N` |
-| `výkresy dílů [A4|A3|A2|A1|A0]` · `výkresy dílů plán` (`part drawings [plan]` · `teilezeichnungen [plan]`) | **výrobní dokumentace sestavy** (vlna 22, bod 19; vlna 24 Q-U11): každému vyráběnému dílu (druh z kusovníku), který výkres nemá, založí list (`záložka "díl"` + `výkres A4`, Chytré kóty) a hned ho vyhodnotí (⚠ `drawing.warning` listu); díl, který není v záložce, se otevře z kopie v sestavě („Otevřeno z kopie v sestavě“); předem vypíše „Plán: založit výkres N dílům …“ a „Vynechá se: …“ (`plán` = jen tento seznam, nic nezaloží); díly s výkresem nemění, normálie a nakupované vynechá; díl bez modelu (import souboru) = ⚠ `bom.make-incomplete` – výkres mu založit nejde. Podsestavy (i zanořené) bez výkresu dostanou list příkazem `výkres auto` ve své záložce, nebo z kopie v sestavě (V26-11). Kopie v sestavě se sama neobnoví (`sestava obnovit vše`, listy podsestav `výkres připojit díly`). `= L<n> out make=N created=N existing=N missing=N`, u sestavy s podsestavami navíc `subs=N subs-created=N subs-missing=N`. GUI: okno Kusovník → „Výrobní dokumentace“ |
+| `výkresy dílů [A4|A3|A2|A1|A0]` · `výkresy dílů plán` (`part drawings [plan]` · `teilezeichnungen [plan]`) | **výrobní dokumentace sestavy** (vlna 22, bod 19; vlna 24 Q-U11): každému vyráběnému dílu (druh z kusovníku), který výkres nemá, založí strojařský list (`záložka "díl"` + `výkres auto`, tedy pohledy, řez, formát, měřítko i všechny kóty; zadaný formát se dodrží) a hned ho vyhodnotí (⚠ `drawing.warning` listu); díl, který není v záložce, se otevře z kopie v sestavě („Otevřeno z kopie v sestavě“); předem vypíše „Plán: založit výkres N dílům …“ a „Vynechá se: …“ (`plán` = jen tento seznam, nic nezaloží); díly s výkresem nemění, normálie a nakupované vynechá; díl bez modelu (import souboru) = ⚠ `bom.make-incomplete` – výkres mu založit nejde. Podsestavy (i zanořené) bez výkresu dostanou list příkazem `výkres auto` ve své záložce, nebo z kopie v sestavě (V26-11). Kopie v sestavě se sama neobnoví (`sestava obnovit vše`, listy podsestav `výkres připojit díly`). `= L<n> out make=N created=N existing=N missing=N`, u sestavy s podsestavami navíc `subs=N subs-created=N subs-missing=N`. GUI: okno Kusovník → „Výrobní dokumentace“ |
 
 ```
 uložit
@@ -5136,6 +5136,84 @@ pevnost kmity 3 podpora -X
   EN AW-6082…) má mez kluzu a pevnost sama; u neznámé se mez **nevymýšlí** (`strength.no-limit`) – doplňte `Re=` a `Rm=`.
 - Výpočet je pružný, při 20 °C, pro jeden stejnorodý díl bez vůlí a předpětí. Kmity nepočítají ztužení otáčkami. **Neříkejte z něj
   „díl vydrží“ bez výhrady** – je to podklad pro návrh, nenahrazuje posudek podle normy ani zkoušku.
+
+## Teplo v dílu (`teplo …`)
+
+**`teplo <podmínky> [čas …] [dovoleno …] [pevnost …]`** (EN `heat`, DE `wärme`; v aplikaci Nástroje › Analýza › Teplo v dílu)
+spočítá teplotu otevřeného dílu na síti z pevnostního výpočtu: ustálený stav, nebo ohřev a chladnutí v čase, na přání i roztažení
+a tepelné napětí. Model nemění. Plochy se píší pravidlem nebo číslem (`F1`, `-X`, `horní`, `F3;F5`), stejně jako u `pevnost`.
+
+| zápis | význam |
+|---|---|
+| `teplota F1 100` | plocha má danou teplotu (°C) |
+| `výkon F2 200` | výkon do plochy ve W (záporný odvádí) |
+| `tok F3 5000` | tepelný tok do plochy ve W/m² (i `5 kW/m2`) |
+| `proudění F4 10 20` | proudění: součinitel přestupu 10 W/m²K a teplota okolí 20 °C – obojí je povinné |
+| `proudění ostatní 10 20` | totéž na všech plochách bez jiné podmínky |
+| `zdroj 50` | 50 W vzniká rovnoměrně v celém dílu |
+| `čas 600`, `čas 10 min`, `čas 2 h` | průběh v čase; bez něj ustálený stav |
+| `výchozí 20` | teplota dílu na začátku; k ní se počítá i roztažení |
+| `dovoleno 120` | nejvyšší dovolená teplota – proti ní je závěr |
+| `lambda=45 c=470` | vlastní vodivost (W/mK) a měrné teplo (J/kgK) |
+| `pevnost volný` | roztažení volného dílu a napětí z nerovnoměrné teploty |
+| `pevnost podpora F1 [posuvná F3] [síla …]` | napětí s podporami a zatížením jako u příkazu `pevnost`; píše se na konec řádku |
+| `síť 5`, `obrázek`, `graf` | velikost prvku v mm, barevný obrázek teploty (PNG), graf teploty v čase (SVG) |
+
+```
+teplo teplota F1 100 proudění ostatní 10 20 dovoleno 80
+teplo výkon spodní 150 proudění ostatní 25 20 čas 30 min dovoleno 90 graf
+teplo proudění ostatní 15 20 výchozí 400 čas 2 h dovoleno 50
+teplo teplota -X 200 teplota +X 20 pevnost podpora -X
+```
+
+- Obvyklý součinitel přestupu: klidný vzduch 5–10, ventilátor 20–100, proudící voda 500–5000 W/m²K. Hodnotu program sám nedoplní.
+- První řádek výsledku je závěr: `VYHOVUJE`, `NEVYHOVUJE` (co, kde, u ohřevu i po jaké době), nebo `NEPOSOUZENO`. **Předejte ho beze
+  změny.** Nevyhovující hlásí `heat.fail`, výhrada `heat.warn`; strojově `verdict=ok|warn|bad|open`, `T.max`, `T.min`, `heat.in`.
+- Plochy bez podmínky jsou dokonale izolované a program vypíše jejich počet. Ustálený stav bez proudění i bez dané teploty neexistuje:
+  program to ohlásí a chce čas.
+- Vodivost a měrné teplo bere program z tabulky podle materiálu dílu a přizná, že jsou typické. U značek, kde se vodivost liší
+  násobně (nástrojové oceli mimo tabulku, titan bez značky), chce `lambda=`.
+- Vlastnosti platí pro 20 °C, sálání, tání a dotyk mezi díly se nepočítají; o kolik by sálání chlazení zvýšilo, program napíše.
+- U ohřevu v čase se napětí počítá pro konec času i pro okamžik s největším rozdílem teplot a hlásí se větší z nich.
+
+## Potrubí a hydraulika (`potrubí …`, `hydraulika válec …`)
+
+**`potrubí <kapalina> <průtok> <úseky> [volby]`** (EN `pipe`, DE `rohrleitung`; v aplikaci Nástroje › Analýza › Potrubí a hydraulika)
+spočítá rychlost, Reynoldsovo číslo, tlakovou ztrátu třením i místními odpory, čerpadlo a sání. Díl k tomu být nemusí. Vše je na
+jednom řádku, za číslem smí být jednotka. **Průměr je vnitřní v mm, délka a převýšení v m, tlaky jsou přetlaky v bar.**
+
+| zápis | význam |
+|---|---|
+| `voda 20`, `olej 46 50 °C`, `vzduch 20` | látka a teplota; olej = třída ISO VG 10 až 460 |
+| `kapalina hustota 1100 viskozita 5 cP` | vlastní kapalina (`cP` dynamická, `mm2/s` kinematická viskozita) |
+| `plyn molární 28 viskozita 0.0176 cP` | vlastní plyn |
+| `průtok 50 l/min`, `3 m3/h`, `500 Nl/min` | průtok; `Nl/min` = normální litry plynu (0 °C, 1,013 bar) |
+| `rychlost 2`, `rozdíl 0.5 bar` | místo průtoku: rychlost v prvním úseku, nebo rozdíl tlaku, ze kterého se průtok dopočítá |
+| `průměr 25 délka 12 [převýšení 4]` | rovné potrubí |
+| `drsnost nerez` nebo `drsnost 0.1` | ocel, nerez, tažená, plast, hadice, pozink, litina, zrezivělá, nebo mm |
+| `koleno 3`, `koleno závit`, `koleno45 2`, `t-přímo`, `t-odbočka` | tvarovky s počtem |
+| `ventil kulový`, `ventil sedlový`, `ventil rohový`, `šoupátko`, `zpětný ventil` | plně otevřené armatury |
+| `vtok [zaoblený]`, `výtok`, `K 2.5 [počet]`, `Kv 12 [počet]` | vtok z nádrže, výtok do nádrže, vlastní součinitel, Kv z katalogu |
+| `úsek průměr 40 délka 5` | další úsek; ztráta zúžením nebo rozšířením se přidá sama |
+| `trubka` | průměr, délka a ohyby z ohýbané trubky v otevřeném dílu |
+| `sání … výtlak … čerpadlo [účinnost 70] [NPSH 3]` | čerpadlo mezi sáním a výtlakem: tlak, výkon, kavitace |
+| `tlak 6`, `konec 2`, `dovoleno 0.5`, `rychlost max 2` | tlak na vstupu, potřebný na konci, dovolená ztráta a rychlost |
+| `graf` | graf ztráty podle průtoku (SVG) k výstupům |
+
+```
+potrubí voda 20 průtok 50 l/min průměr 25 délka 12 koleno 3 ventil kulový převýšení 4 dovoleno 0.5 bar
+potrubí olej 46 průtok 40 l/min sání průměr 40 délka 1.5 vtok výtlak průměr 20 délka 8 koleno 4 čerpadlo účinnost 85
+potrubí vzduch průtok 500 Nl/min tlak 6 bar průměr 12 délka 20 drsnost plast dovoleno 0.1 bar
+hydraulika válec 63/36 tlak 160 bar průtok 40 l/min zdvih 400 síla 40 kN
+```
+
+- První řádek výsledku je závěr: `VYHOVUJE`, `NEVYHOVUJE` (co, kde a proč), nebo `NEPOSOUZENO`, když není zadaná mez. **Závěr
+  předejte beze změny.** Nevyhovující výsledek hlásí `flow.fail`, výhrada `flow.warn`; strojově `verdict=ok|warn|bad|open`.
+- Co program doplnil sám (teplota, drsnost, otevřená nádrž), vypíše řádkem `ℹ`. Bez tlaku na vstupu neposoudí odpařování, bez NPSH
+  čerpadla neposoudí kavitaci a řekne to.
+- Laminární tok počítá 64/Re, turbulentní Colebrook–White; mezi Re 2300 a 4000 bere vyšší ztrátu a upozorní. Plyn se počítá se
+  změnou hustoty při stálé teplotě a jen do 0,3 rychlosti zvuku. Tlakové rázy, var a pevnost trubky nepočítá.
+- `hydraulika válec píst/pístnice` dá sílu, rychlost, čas zdvihu, průtok z druhé strany a výkon oběma směry. Vzpěr pístnice nepočítá.
 
 ## Kontrola modelu, porovnání s referencí a třídy kolizí (`kontrola`, `porovnat`, `kolize`)
 

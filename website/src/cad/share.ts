@@ -44,6 +44,7 @@
  *                              "MNQ" 0x01 | příznaky | [sůl 16 B] | iv 12 B | AES-GCM                              (#q=)
  * (hlavička je ověřená jako AAD). Kontejner = délka JSON (uint32 LE) | JSON {v, exp, from, view, doc (odkazy mnblob), bin: [[otisk, délka]…]} | data importů.
  */
+import { restoreSources, shareSources } from "./w28rychlost/shared-sources";
 import { blobId, blobOf, docBlobRefs, embedBlobs, ensureDocBlobs, blobIdOf, putBlobAs } from "./blobs";
 import { hostAssets } from "./host-assets";
 import { cadLocale, tr } from "./i18n";
@@ -533,7 +534,7 @@ function packContainer(payload: SharePayload): Uint8Array {
     bin.push([blobIdOf(ref), b.length]);
     parts.push(b);
   }
-  const json = enc.encode(JSON.stringify({ ...payload, doc, bin }));
+  const json = enc.encode(JSON.stringify({ ...payload, doc: shareSources(doc), bin }));
   const head = new Uint8Array(4);
   new DataView(head.buffer).setUint32(0, json.length, true);
   return concat(head, json, ...parts);
@@ -552,8 +553,10 @@ function unpackContainer(bytes: Uint8Array): SharePayload | null {
     if (blobId(data) === id) putBlobAs(id, data); // jen data odpovídající otisku (jinak by mohla přepsat cizí import)
   }
   delete p.bin;
-  return validPayload(p) ? p : null;
+  return validPayload(p) ? fullPayload(p) : null;
 }
+/** opakovaný díl sestavy je v obsahu jen jednou (VE28-12); tady se vrátí na místo. Starší obsah odkazy nemá a projde beze změny. */
+const fullPayload = (p: SharePayload): SharePayload => ({ ...p, doc: restoreSources(p.doc) });
 const validPayload = (p: SharePayload | null | undefined): p is SharePayload => p?.v === 1 && p.doc?.app === "mnastrojarna-cad" && Array.isArray(p.doc.features);
 
 /** Nahraje šifrovaný obsah do vlastního úložiště (po částech podle limitu serveru). */
@@ -623,7 +626,7 @@ export async function createShareLink(doc0: CadDoc, o: ShareOptions): Promise<Sh
   // celý dokument v odkazu (data importů jako base64 – embedBlobs)
   const asLink = async (note?: string): Promise<ShareResult> => {
     const exp = expOf(o.days);
-    const payload: SharePayload = { v: 1, exp, from, view: o.view, doc: embedBlobs(doc), ...(origin ? { origin } : {}) };
+    const payload: SharePayload = { v: 1, exp, from, view: o.view, doc: shareSources(embedBlobs(doc)), ...(origin ? { origin } : {}) };
     const json = enc.encode(JSON.stringify(payload));
     const packed = (await deflate(json)) ?? json;
     const compressed = packed !== json;
@@ -655,7 +658,7 @@ export async function createShareLink(doc0: CadDoc, o: ShareOptions): Promise<Sh
     const days = storeDays(90) ?? 90;
     const permNote = o.days ? undefined : permFallbackText(days, false);
     const exp = expOf(days);
-    const json = enc.encode(JSON.stringify({ v: 1, exp, from, view: o.view, doc: embedBlobs(doc), ...(origin ? { origin } : {}) } satisfies SharePayload));
+    const json = enc.encode(JSON.stringify({ v: 1, exp, from, view: o.view, doc: shareSources(embedBlobs(doc)), ...(origin ? { origin } : {}) } satisfies SharePayload));
     const packed = (await deflate(json)) ?? json;
     const raw = crypto.getRandomValues(new Uint8Array(32));
     let salt: Uint8Array | null = null;
@@ -903,7 +906,7 @@ async function unpack(bytes: Uint8Array, compressed: boolean): Promise<SharePayl
   try {
     const plain = compressed ? await inflate(bytes) : bytes;
     const p = JSON.parse(dec.decode(plain)) as SharePayload;
-    return validPayload(p) ? p : null;
+    return validPayload(p) ? fullPayload(p) : null;
   } catch (bug0) {
     noteBug(bug0, "share.unpack");
     return null;
@@ -929,7 +932,7 @@ async function unpackDiag(bytes: Uint8Array, compressed: boolean): Promise<{ pay
   }
   try {
     const p = JSON.parse(text) as SharePayload;
-    return validPayload(p) ? { payload: p } : { damage: "corrupt" };
+    return validPayload(p) ? { payload: fullPayload(p) } : { damage: "corrupt" };
   } catch {
     return { damage: !compressed && isJsonPrefix(text) ? "truncated" : "corrupt" };
   }
@@ -1133,6 +1136,7 @@ async function finishSelf(id: string, flags: number, plain: Uint8Array): Promise
   try {
     const data = flags & F_DEFLATE ? await inflate(plain) : plain;
     p = flags & F_CONTAINER ? unpackContainer(data) : JSON.parse(dec.decode(data));
+    if (validPayload(p)) p = fullPayload(p);
   } catch {
     p = null;
   }

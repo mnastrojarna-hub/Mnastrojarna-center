@@ -62,7 +62,7 @@ výchozí	default
 výchozí – {0} ({1})	default – {0} ({1})
 vyráběné {0}{1}, normálie {2}, nakupované {3}	manufactured {0}{1}, standard parts {2}, purchased {3}
 Vyráběné díly	Manufactured parts
-vyráběné díly bez čísla výkresu: {0} – číslo: výkres razítko číslo="…" v dílu, nebo sestava komponenta "…" číslo "…"	manufactured parts without a drawing number: {0} – number: drawing titleblock number="…" in the part, or assembly component "…" number "…"
+vyráběné díly bez čísla výkresu: {0} – číslo: číslo "…" v dílu, nebo sestava komponenta "…" číslo "…"	manufactured parts without a drawing number: {0} – number: number "…" in the part, or assembly component "…" number "…"
 vyráběné díly bez označení materiálu (jen třída): {0} – materiál 1.2379 v dílu	manufactured parts without a material designation (class only): {0} – material 1.2379 in the part
 vyráběnému dílu chybí výkres, číslo nebo označení materiálu: {0}	a manufactured part lacks a drawing, number or material designation: {0}
 vyráběný	manufactured

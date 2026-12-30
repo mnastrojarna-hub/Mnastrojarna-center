@@ -117,6 +117,20 @@ export default {
     cmd: "strength support F1 force top 0 0 -1000",
     note: "Parts only. Elastic behaviour at 20 °C; it does not replace an assessment to a standard or a test.",
   },
+  heat: {
+    what: "Calculates the temperature in the part, heating or cooling in time and, if wanted, thermal expansion and stress. The part is coloured by temperature.",
+    when: "When you design cooling, mould heating or a part next to a hot spot: will it hold, how much does it expand and how long does it take to warm up?",
+    steps: ["Select a face and choose what acts on it: given temperature, power, heat flux or air convection.", "For heating in time enter the time, otherwise the steady state is calculated.", "Press Calculate heat and move the mouse over the part – it shows the temperature at that point."],
+    cmd: "heat temperature F1 100 convection rest 10 20",
+    note: "Faces without a condition are taken as insulated. Radiation is not calculated.",
+  },
+  flow: {
+    what: "Calculates the pressure loss of a pipe with water, oil or air, the pump, and the force and speed of a hydraulic cylinder.",
+    when: "When you design cooling, oil or air lines and the hydraulics of a mould or fixture.",
+    steps: ["Choose the fluid and enter the flow.", "For each section enter the inner diameter and length and add elbows, valves and other fittings.", "Enter the allowed loss – the conclusion says what fails and where."],
+    cmd: "pipe water flow 50 diameter 25 length 12 elbow 3",
+    note: "No part is needed. Dimensions can be taken from a bent tube in the part.",
+  },
   dfm: {
     what: "Finds places on the part that will be hard to make: deep holes, sharp inside corners, thin walls, holes near bends, tight tolerances.",
     when: "Before quoting or releasing to production – machining, wire EDM, laser, bent sheet and 3D printing.",

@@ -52,6 +52,7 @@ Vstup je příkaz z bodu 1. Vznikne složka `mcad-out/deska`:
 | `needs_confirmation` | 2 | soubory jsou, ale vypsané body musí potvrdit člověk |
 | `blocked` | 1 | nepředávej; u bodu je místo a příkaz: `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad repair_drawing "<příkaz>" --dir <složka>` |
 | `needs_input` | 1 | nic se nestavělo; zeptej se na chybějící údaj a zavolej znovu |
+| `running` | 7 | ještě se počítá, není hotovo; zeptej se nástrojem `stav` s číslem úlohy (CLI `mcad stav U-…`), zadání neposílej znovu |
 
 MCAD sám opraví překlep příkazu, chybějící kóty a uspořádání listu. Rozměr, tvar, materiál ani toleranci sám nemění. Předpoklady vypíše v `assumed`, řekni je uživateli. U cizího STEPu tolerance a materiál nezná, proto stav nikdy není `done`. Před výrobou výkres zkontroluje člověk.
 
