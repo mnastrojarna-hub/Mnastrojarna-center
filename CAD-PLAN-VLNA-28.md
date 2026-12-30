@@ -204,6 +204,10 @@ Repozitář zůstává veřejný. Web se má umět nasadit i potom, bez hesla a 
   před přepnutím.
 - **NS28-03:** zkoušky útoků: cizí repozitář, jiná větev, prošlý doklad, změněný podpis, `alg: none`, změněný balík, opakované odeslání.
 - **NS28-04:** instalace modulu pro Claude Code z malého veřejného repozitáře nebo z webu a menší brána kvůli minutám.
+- **NS28-05** (30. 12. 2026, nezačato): ochrana hostingu odmítla sdílenou adresu stroje GitHubu („Your IP address may be blocked“, odpověď 200),
+  nahrání skončilo chybou, ačkoli vydání bylo hotové. Web si ho vyzvedne s prvním návštěvníkem nebo otevřením `/nasazeni/?krok` (tak bylo vydání
+  9633b952 dokončeno). Hotovo, když hlášení řekne přesně tohle a po vyzvednutí se nahrání samo ověří; trvalé řešení je výjimka u hostingu pro
+  `/nasazeni/` (rozhodne majitel).
 
 ## Pneumatika (PN28, zadání majitele 27. 12. 2026)
 **Dnes je:** válce ISO 15552 a ISO 6432, nástrčná šroubení. První dodavatel pro označení a odkazy: **Festo**, další SMC a Camozzi.

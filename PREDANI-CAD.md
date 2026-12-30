@@ -1,5 +1,10 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **30. 12. 2026 (větev `claude/w28-dalsi`):** na webu je vydání `9633b952` (OP28, okno „Bez výkresu“ BD28-01 až 04, ohýbané trubky TR28).
+> Na větvi navíc: lišta trubky na mobilu a BD28-05/06/08 (`w28bezvykresu/`: `check*.ts` úplnost, `pmi-*.ts` STEP AP242, `tags.ts` popisky).
+> Když nahrání skončí „Your IP address may be blocked“, je vydání hotové: otevřít `/nasazeni/?krok` a ověřit `?stav` (NS28-05).
+> Souběžné větve: `claude/w28-pamet` (výkresy velkých sestav), `claude/w28-start` (start stránky), `claude/w28-pohyb` (KT28-07, 13, 15, 18).
+
 > **29. 12. 2026, pozdě večer (větev `claude/w28-dalsi`):** OP28-01 až 05 hotové – skica se nevysouvá sama, skici i křivky se vybírají v operaci, otevřené místo má červené kolečko a nabídku dopojení (`website/src/cad/w28profil/`, příkaz `dopojit`). E2e zkoušky, které spoléhaly na předvybranou skicu, volají `pickSketches` z `website/e2e/lib/klik.cjs`. Sloučené BD28-01 až 04 a základ 15 (`website/src/cad/w28bezvykresu/`); barvy pro zobrazení a STEP se čtou přes `viewColors(doc)`, ne přímo z `doc.faceColors`. Souběžně běží `claude/w28-trubky` a `claude/w28-pamet`. Noční fronta hlášení je prázdná.
 
 > **29. 12. 2026 – rychlost a zmenšení (větev `claude/w28-dalsi`, `website/src/cad/w28rychlost/`):** co se nemá stahovat při startu, hlídá
