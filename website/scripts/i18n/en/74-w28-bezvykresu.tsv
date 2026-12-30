@@ -186,7 +186,6 @@ barvy podle tolerancí	colors by tolerance
 barvy podle tolerancí jsou vypnuté – v souboru budou jen údaje, ne barvy	colours by tolerance are off – the file will carry the data only, no colours
 barvy potvrdit "{0}"	colors confirm "{0}"
 bez údaje	no data
-bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu)	without drawing check · without drawing step (check and file for the workshop)
 bez výkresu: „{0}“ neznám – {1}	without drawing: “{0}” is unknown – {1}
 bez výkresu: {0}	without drawing: {0}
 Bez výkresu: zbývá vyřešit {0}	Without drawing: {0} left to resolve
@@ -275,6 +274,39 @@ Zapamatováno. Příště program zákazníka pozná podle barev.	Remembered. Ne
 Význam barvy {0}	Meaning of colour {0}
 význam neznám	meaning unknown
 Zapamatovat pro zákazníka	Remember for customer
+  na obrázcích nejsou vidět pozice: {0} – jsou jen v seznamu	  items not visible in the pictures: {0} – they are only in the list
+  odkaz k otevření v mobilu: bez výkresu balíček odkaz (nahraje zašifrovaný model do úložiště odkazů)	  link to open on a mobile: without drawing package link (uploads the encrypted model to the link store)
+, zahloubení Ø{0} × {1}	, counterbore Ø{0} × {1}
+✓ Legenda PDF: {0} · listů {1} · údajů u ploch {2} · děr {3}	✓ PDF legend: {0} · sheets {1} · face data {2} · holes {3}
+Balíček je hotový: STEP a legenda v PDF.	The package is ready: STEP and a PDF legend.
+Balíček je hotový. Kód QR na legendě otevře model v mobilu.	The package is ready. The QR code on the legend opens the model on a mobile.
+Balíček pro dílnu	Workshop package
+Balíček s odkazem do mobilu	Package with mobile link
+bez předepsané tolerance	no tolerance specified
+bez výkresu balíček: díl nemá těleso – nejdřív vytvořte tvar	without drawing package: the part has no body – create the shape first
+bez výkresu balíček: odkaz nevznikl – legenda s QR kódem se nevytvořila; zkuste bez výkresu balíček (bez odkazu)	without drawing package: the link was not created – the legend with the QR code was not made; try without drawing package (no link)
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu)	without drawing check · without drawing step (check and file for the workshop) · without drawing package [link] (STEP, PDF legend and mobile link)
+Co znamenají barvy	What the colours mean
+Číslo dílu	Part number
+Díry a závity	Holes and threads
+Klepněte na plochu a uvidíte její toleranci.	Tap a face to see its tolerance.
+klepnutím na plochu uvidíte toleranci	tap a face to see its tolerance
+Legenda modelu bez výkresu	Legend of a model without drawing
+Legenda modelu bez výkresu – {0}	Legend of a model without drawing – {0}
+legenda PDF: v hotovém souboru chybí „{0}“ – soubor se nezapsal	PDF legend: “{0}” is missing in the finished file – the file was not written
+model do mobilu	model on your mobile
+Model se zašifruje a nahraje do úložiště odkazů; na legendě bude QR kód	The model is encrypted and uploaded to the link store; the legend gets a QR code
+Ostatní plochy: {0}	Other faces: {0}
+Plochy bez údaje	Faces without data
+poloha X; Y; Z	position X; Y; Z
+revize modelu {0}	model revision {0}
+Rozměry platí z modelu {0}. Tento list je přehled tolerancí, ne výrobní výkres.	Dimensions are taken from the model {0}. This sheet is a tolerance overview, not a production drawing.
+STEP s barvami a PDF s obrázkem, legendou a tabulkou děr	Coloured STEP and a PDF with pictures, legend and hole table
+strana {0}	page {0}
+texty legendy přečteny zpět z PDF: {0}	legend texts read back from the PDF: {0}
+zespodu (díl otočený)	from below (part turned over)
+Odkaz se nepodařilo zkopírovat – označte ho a zkopírujte ručně.	The link could not be copied – select it and copy it by hand.
+Odkaz zkopírován.	Link copied.
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data missing on the model – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}

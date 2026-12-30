@@ -25,7 +25,8 @@ export type MbdCmd = { kind: "mbd" } & (
   /** BD28-08: obecná tolerance a drsnost dílu; null = zrušit */
   | { op: "general"; tol?: string; ra?: string; clear?: true }
   /** BD28-08: kontrola úplnosti; `step` = po ní i soubor pro dílnu */
-  | { op: "check"; step?: true }
+  /** BD28-09: `pack` = STEP, legenda PDF a s `link` i odkaz k otevření v mobilu (QR na legendě) */
+  | { op: "check"; step?: true; pack?: true; link?: true }
   /** BD28-07: barvy ze souboru zákazníka – výpis, význam barvy (číslo z výpisu nebo #rrggbb), tabulka zákazníka, převzetí do údajů */
   | { op: "file"; act: "show" | "take" }
   | { op: "file"; act: "mean"; color: string; when: string }
@@ -51,6 +52,8 @@ const ALL = W("vše", "všechny", "všechno", "all", "alle", "alles");
 const GENERAL = W("obecná", "obecná:", "general", "allgemein", "allgemeine");
 const WITHOUT = W("bez", "without", "ohne");
 const DRAWING = W("výkresu", "drawing", "zeichnung");
+const PACK = W("balíček", "balicek", "package", "paket");
+const LINK = W("odkaz", "link");
 const CHECK = W("kontrola", "check", "prüfen", "pruefen", "prüfung");
 const COLORS_H = W("barvy", "colors", "colours", "farben");
 const BY = W("podle", "by", "nach");
@@ -77,7 +80,7 @@ export const colorsUsage = (): string => tr("barvy podle tolerancí [vyp] · bar
 export const tableUsage = (): string => tr("barevná tabulka [nástrojárna|obrábění|prázdná] · řádek H7 #d92b2b \"popis\" · smazat H7 · uložit|načíst firma · uložit|načíst \"tabulka.json\"");
 
 export const fileUsage = (): string => tr("barvy soubor · barvy soubor 1 H7 (význam barvy) · barvy soubor zákazník \"Firma\" · barvy soubor uložit \"Firma\" · barvy soubor převzít · tolerance soubor [převzít]");
-export const withoutUsage = (): string => tr("bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu)");
+export const withoutUsage = (): string => tr("bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu)");
 
 type Tok = { s: string; q: boolean };
 function toks(line: string): Tok[] {
@@ -238,6 +241,7 @@ export function parseMbdLine(line: string): MbdCmd | null {
     const l = toks(line).slice(2).map((t) => fold(t.s));
     if (!l.length || (l.length === 1 && (CHECK.has(l[0]) || LIST.has(l[0])))) return { kind: "mbd", op: "check" };
     if (l.length === 1 && /^ste?p$/.test(l[0])) return { kind: "mbd", op: "check", step: true };
+    if (PACK.has(l[0]) && (l.length === 1 || (l.length === 2 && LINK.has(l[1])))) return { kind: "mbd", op: "check", step: true, pack: true, ...(l[1] ? { link: true as const } : {}) };
     throw new Error(tr("bez výkresu: „{0}“ neznám – {1}", l.join(" "), withoutUsage()));
   }
   if (TOL_H.has(h) && FILE.has(h2)) {
@@ -294,8 +298,8 @@ export const MBD_COMMANDS = [
     de: "farben nach toleranzen [aus] / farben / farben vorschlagen / farben bestätigen 1 3 / farben ablehnen 2 / zeichnung aktualisieren toleranzen",
   },
   {
-    cmd: "bez výkresu kontrola · bez výkresu step · tolerance obecná ISO 2768-mK [Ra 3,2] · tolerance obecná zrušit",
-    en: "without drawing check / without drawing step / tolerance general ISO 2768-mK Ra 3.2 / tolerance general clear",
+    cmd: "bez výkresu kontrola · bez výkresu step · bez výkresu balíček [odkaz] · tolerance obecná ISO 2768-mK [Ra 3,2] · tolerance obecná zrušit",
+    en: "without drawing check / without drawing step / without drawing package link / tolerance general ISO 2768-mK Ra 3.2 / tolerance general clear",
     de: "ohne zeichnung prüfen / ohne zeichnung step / toleranz allgemein ISO 2768-mK Ra 3,2 / toleranz allgemein entfernen",
   },
   {

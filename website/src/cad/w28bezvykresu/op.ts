@@ -295,8 +295,11 @@ export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
       }
       if (!cmd.step) return;
       const { runEngineOp } = await import("../engine/ops/registry");
-      for (const op of parseAgentText("export step").ops) await runEngineOp({ ...op, line: ctx.line ?? op.line } as typeof op, ctx);
-      return;
+      const go = async (text: string) => {
+        for (const op of parseAgentText(text).ops) await runEngineOp({ ...op, line: ctx.line ?? op.line } as typeof op, ctx);
+      };
+      if (cmd.pack) return (await import("./package")).packageOp(ctx, topo.faces, !!cmd.link, go);
+      return go("export step");
     }
     case "legend":
       return say(ctx, ...legendLines(r.doc, topo));

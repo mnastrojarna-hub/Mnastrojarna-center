@@ -42,6 +42,8 @@ export function MbdPanel({ doc, sel, run, tags, onTags, onSelect, onClose }: { d
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   /** rozepsaná obecná tolerance; null = ukazuje se platná */
   const [gen, setGen] = useState<string | null>(null);
+  /** odkaz z posledního balíčku – dá se zkopírovat i bez otevření legendy */
+  const [link, setLink] = useState("");
   const [own, setOwn] = useState("");
   const [g, setG] = useState<{ s: GdtSymbol; v: string; d: string }>({ s: "flat", v: "", d: "" });
   const [row, setRowIn] = useState<{ when: string; /** null = navržená nepoužitá barva */ color: string | null }>({ when: "", color: null });
@@ -82,7 +84,9 @@ export function MbdPanel({ doc, sel, run, tags, onTags, onSelect, onClose }: { d
   const exec = async (cmd: string, good?: string): Promise<boolean> => {
     setBusy(true);
     try {
-      const lines = (await run(cmd)).split("\n").map((l) => l.trim());
+      const out = await run(cmd);
+      const lines = out.split("\n").map((l) => l.trim());
+      if (/ odkaz$/.test(cmd)) setLink(/https?:\/\/\S+#\S+/.exec(out)?.[0] ?? "");
       const bad = lines.find((l) => l.startsWith("✗"));
       setMsg(bad ? { ok: false, t: bad.replace(/^✗\s*(?:[^\s:]+ \d+:\s*)?/, "") } : { ok: true, t: good ?? (lines.find((l) => l.startsWith("✓")) ?? "").replace(/^✓\s*/, "") });
       return !bad;
@@ -274,7 +278,15 @@ export function MbdPanel({ doc, sel, run, tags, onTags, onSelect, onClose }: { d
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <button type="button" data-mbd-check-run disabled={busy || !faces} onClick={() => void exec("bez výkresu kontrola", open ? tr("Zkontrolováno, zbývá vyřešit {0}.", open) : tr("Zkontrolováno, nic nechybí."))} className={CHIP}>{tr("Zkontrolovat bez výkresu")}</button>
             <button type="button" data-mbd-step disabled={busy || !faces || open > 0} title={open ? tr("Napřed vyřešte, co zbývá") : undefined} onClick={() => void exec("bez výkresu step", tr("Soubor STEP pro dílnu je hotový."))} className={CHIP}>{tr("Soubor pro dílnu (STEP)")}</button>
+            <button type="button" data-mbd-pack disabled={busy || !faces || open > 0} title={open ? tr("Napřed vyřešte, co zbývá") : tr("STEP s barvami a PDF s obrázkem, legendou a tabulkou děr")} onClick={() => void exec("bez výkresu balíček", tr("Balíček je hotový: STEP a legenda v PDF."))} className={CHIP}>{tr("Balíček pro dílnu")}</button>
+            <button type="button" data-mbd-pack-link disabled={busy || !faces || open > 0} title={open ? tr("Napřed vyřešte, co zbývá") : tr("Model se zašifruje a nahraje do úložiště odkazů; na legendě bude QR kód")} onClick={() => void exec("bez výkresu balíček odkaz", tr("Balíček je hotový. Kód QR na legendě otevře model v mobilu."))} className={CHIP}>{tr("Balíček s odkazem do mobilu")}</button>
           </div>
+          {link && (
+            <div className="mt-1.5 flex items-center gap-1.5">
+              <input readOnly data-mbd-link value={link} aria-label={tr("Sdílený odkaz")} onFocus={(e) => e.target.select()} className={INPUT} />
+              <button type="button" className={`${CHIP} shrink-0`} onClick={() => void navigator.clipboard.writeText(link).then(() => setMsg({ ok: true, t: tr("Odkaz zkopírován.") }), (e) => { reportGuiError("model.mbd", e); setMsg({ ok: false, t: tr("Odkaz se nepodařilo zkopírovat – označte ho a zkopírujte ručně.") }); })}>{tr("Kopírovat")}</button>
+            </div>
+          )}
         </section>
 
         <details data-mbd-table className="rounded border border-[#e3e8ee]">

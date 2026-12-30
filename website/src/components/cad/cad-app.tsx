@@ -288,6 +288,7 @@ const AgentConsole = lazyPanel("agent-console", () => import("./agent-console").
 const ShareDialog = lazyPanel("share-dialog", () => import("./share-dialog").then((m) => m.ShareDialog));
 const MotionPanel = lazyPanel("motion-panel", () => import("./motion-panel").then((m) => m.MotionPanel));
 const MbdTags = dynamic(() => import("./w28bezvykresu/mbd-tags").then((m) => m.MbdTags), { ssr: false }); // BD28-05: popisky ve 3D
+const MbdReader = dynamic(() => import("./w28bezvykresu/mbd-reader").then((m) => m.MbdReader), { ssr: false }); // BD28-09: sdílený model – klepnutí na plochu ukáže toleranci
 const MbdPanel = dynamic(() => import("./w28bezvykresu/mbd-panel").then((m) => m.MbdPanel), { ssr: false }); // BD28-04: okno Bez výkresu
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
 
@@ -5604,6 +5605,7 @@ export function CadApp() {
             )}
 
             {!isAsm && !sketch && !active && !glError && mbdTags.length > 0 && !!doc.functional?.length && <MbdTags key={`tags-${docKeyNow}`} doc={doc} groups={mbdTags} vp={getVp} onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))} />}
+            {!isAsm && !sketch && !active && !glError && sharedHere && !mbdOpen && (!!doc.functional?.length || !!doc.mbd?.general) && <MbdReader key={`read-${docKeyNow}`} doc={doc} sel={selFaces} onOpen={() => setMbdOpen(true)} />}
             {!sketch && <VisBar {...visBar()} />}
             {!isAsm && !glError && (
               <SketchPicks doc={doc} active={active} sketches={sketchesForView} busy={!!sketch || !!refPick || !!measure || !!planePick || !!gizmoOn} vp={getVp} box={getPane} pick={skPick} setPick={setSkPick} update={(id, p) => updateFeature(id, p)} taken={skTaken} run={(op) => addFeature(op)} onSketch={openSketch} />

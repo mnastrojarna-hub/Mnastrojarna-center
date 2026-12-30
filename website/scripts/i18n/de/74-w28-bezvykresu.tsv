@@ -186,7 +186,6 @@ barvy podle tolerancí	farben nach toleranzen
 barvy podle tolerancí jsou vypnuté – v souboru budou jen údaje, ne barvy	Farben nach Toleranzen sind aus – die Datei enthält nur die Angaben, keine Farben
 barvy potvrdit "{0}"	farben bestätigen "{0}"
 bez údaje	ohne Angabe
-bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu)	ohne zeichnung prüfen · ohne zeichnung step (Prüfung und Datei für die Werkstatt)
 bez výkresu: „{0}“ neznám – {1}	ohne Zeichnung: „{0}“ unbekannt – {1}
 bez výkresu: {0}	ohne Zeichnung: {0}
 Bez výkresu: zbývá vyřešit {0}	Ohne Zeichnung: noch {0} zu klären
@@ -275,6 +274,39 @@ Zapamatováno. Příště program zákazníka pozná podle barev.	Gemerkt. Näch
 Význam barvy {0}	Bedeutung der Farbe {0}
 význam neznám	Bedeutung unbekannt
 Zapamatovat pro zákazníka	Für den Kunden merken
+  na obrázcích nejsou vidět pozice: {0} – jsou jen v seznamu	  auf den Bildern nicht sichtbare Positionen: {0} – sie stehen nur in der Liste
+  odkaz k otevření v mobilu: bez výkresu balíček odkaz (nahraje zašifrovaný model do úložiště odkazů)	  Link zum Öffnen am Handy: ohne zeichnung paket link (lädt das verschlüsselte Modell in den Link-Speicher)
+, zahloubení Ø{0} × {1}	, Senkung Ø{0} × {1}
+✓ Legenda PDF: {0} · listů {1} · údajů u ploch {2} · děr {3}	✓ PDF-Legende: {0} · Blätter {1} · Flächenangaben {2} · Bohrungen {3}
+Balíček je hotový: STEP a legenda v PDF.	Das Paket ist fertig: STEP und PDF-Legende.
+Balíček je hotový. Kód QR na legendě otevře model v mobilu.	Das Paket ist fertig. Der QR-Code auf der Legende öffnet das Modell am Handy.
+Balíček pro dílnu	Paket für die Werkstatt
+Balíček s odkazem do mobilu	Paket mit Handy-Link
+bez předepsané tolerance	keine Toleranz vorgegeben
+bez výkresu balíček: díl nemá těleso – nejdřív vytvořte tvar	ohne zeichnung paket: das Teil hat keinen Körper – zuerst die Form erstellen
+bez výkresu balíček: odkaz nevznikl – legenda s QR kódem se nevytvořila; zkuste bez výkresu balíček (bez odkazu)	ohne zeichnung paket: der Link ist nicht entstanden – die Legende mit QR-Code wurde nicht erstellt; versuchen Sie ohne zeichnung paket (ohne Link)
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu)	ohne zeichnung prüfen · ohne zeichnung step (Prüfung und Datei für die Werkstatt) · ohne zeichnung paket [link] (STEP, PDF-Legende und Handy-Link)
+Co znamenají barvy	Bedeutung der Farben
+Číslo dílu	Teilenummer
+Díry a závity	Bohrungen und Gewinde
+Klepněte na plochu a uvidíte její toleranci.	Tippen Sie auf eine Fläche, um ihre Toleranz zu sehen.
+klepnutím na plochu uvidíte toleranci	Fläche antippen zeigt die Toleranz
+Legenda modelu bez výkresu	Legende zum Modell ohne Zeichnung
+Legenda modelu bez výkresu – {0}	Legende zum Modell ohne Zeichnung – {0}
+legenda PDF: v hotovém souboru chybí „{0}“ – soubor se nezapsal	PDF-Legende: in der fertigen Datei fehlt „{0}“ – die Datei wurde nicht geschrieben
+model do mobilu	Modell am Handy
+Model se zašifruje a nahraje do úložiště odkazů; na legendě bude QR kód	Das Modell wird verschlüsselt in den Link-Speicher geladen; die Legende erhält einen QR-Code
+Ostatní plochy: {0}	Übrige Flächen: {0}
+Plochy bez údaje	Flächen ohne Angabe
+poloha X; Y; Z	Lage X; Y; Z
+revize modelu {0}	Modellrevision {0}
+Rozměry platí z modelu {0}. Tento list je přehled tolerancí, ne výrobní výkres.	Maße gelten aus dem Modell {0}. Dieses Blatt ist eine Toleranzübersicht, keine Fertigungszeichnung.
+STEP s barvami a PDF s obrázkem, legendou a tabulkou děr	Farbiges STEP und PDF mit Bildern, Legende und Bohrungstabelle
+strana {0}	Seite {0}
+texty legendy přečteny zpět z PDF: {0}	Legendentexte aus dem PDF zurückgelesen: {0}
+zespodu (díl otočený)	von unten (Teil gedreht)
+Odkaz se nepodařilo zkopírovat – označte ho a zkopírujte ručně.	Der Link konnte nicht kopiert werden – markieren und von Hand kopieren.
+Odkaz zkopírován.	Link kopiert.
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	ohne Zeichnung: am Modell fehlen {0} Angaben – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Toleranzen sind in der Datei – {0}

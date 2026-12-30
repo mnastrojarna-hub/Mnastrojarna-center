@@ -459,7 +459,7 @@ async function menuExport(b, tag) {
     return { rec, bar: !!document.querySelector('div[data-export-check][data-export-format]'), text: document.body.innerText };
   });
   const list = await p.evaluate(() => window.mcad.run('exporty'));
-  const recLine = (list.split('\n').find((l) => l.includes(chg.rec && chg.rec.file)) || '').trim();
+  const recLine = (list.split('\n').find((l) => !/^\s*ℹ/.test(l) && l.includes(chg.rec && chg.rec.file)) || '').trim();
   ok(!!chg.rec && chg.rec.job && chg.rec.job.state === 'done' && typeof chg.rec.job.ms === 'number' && /ZASTARALÝ/.test(recLine) && !/odpovídá modelu/.test(recLine), `${tag}22h: model změněn během exportu → záznam zastaralý, ne „odpovídá modelu“ (${recLine}; undo ${JSON.stringify(undone)})`);
   ok(!chg.bar && /model se během exportu změnil/.test(chg.text), `${tag}22h: bez lišty ✓ kontroly nad změněným modelem, hláška o změně během exportu`);
   await p.screenshot({ path: S + 'a3-exports.png' });
@@ -489,14 +489,14 @@ async function undoAfterExport(p, tag) {
   await p.waitForTimeout(600);
   const u = await p.evaluate((id) => ({ size: JSON.stringify(window.mcad.getDocument().features[0]?.size), has: (window.mcad.getDocument().outputs || []).some((r) => r.id === id), chip: document.querySelector('[data-outputs-chip]')?.getAttribute('data-outputs-chip') ?? null }), rec.id);
   const list = await p.evaluate(() => window.mcad.run('exporty'));
-  const line = (list.split('\n').find((l) => l.includes(rec.file)) || '').trim();
+  const line = (list.split('\n').find((l) => !/^\s*ℹ/.test(l) && l.includes(rec.file)) || '').trim();
   ok(u.size !== size0 && u.has && /ZASTARALÝ/.test(line) && !/odpovídá modelu/.test(line), `${tag}kolo 4: Ctrl+Z hned po exportu – model vrácen (${size0} → ${u.size}), záznam „${rec.file}“ zůstal a je ZASTARALÝ (${line})`);
   ok(u.chip !== null && Number(u.chip) >= 1, `${tag}kolo 4: čip Zastaralé výstupy po Ctrl+Z ukazuje soubor (data-outputs-chip=${u.chip}), ne „čisto“`);
   await p.keyboard.press('Control+y');
   await p.waitForFunction((s) => JSON.stringify(window.mcad.getDocument().features[0]?.size) === s, size0, { timeout: 30000 }).catch(() => {});
   await p.waitForTimeout(600);
   const list2 = await p.evaluate(() => window.mcad.run('exporty'));
-  const line2 = (list2.split('\n').find((l) => l.includes(rec.file)) || '').trim();
+  const line2 = (list2.split('\n').find((l) => !/^\s*ℹ/.test(l) && l.includes(rec.file)) || '').trim();
   ok(/odpovídá modelu/.test(line2), `${tag}kolo 4: Ctrl+Y vrátí model exportu – záznam zase „odpovídá modelu“ (${line2})`);
 }
 

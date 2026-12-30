@@ -66,6 +66,7 @@ export function parseOutputsLine(t: readonly string[], q: readonly boolean[] = [
   }
   // aktualizovat výstupy [vše | 1 3 4=model 5=výkres] · update outputs · ausgaben aktualisieren (BD28-18)
   if ((UPDATE.has(w[0]) && OUTPUTS.has(w[1] ?? "")) || (OUTPUTS.has(w[0]) && UPDATE.has(w[1] ?? ""))) return { kind: "links", ...parsePicks(t.slice(2)) };
+  if (UPDATE.has(w[0]) && !rest.length) throw new Error(linksUsage());
   if (OUTPUTS.has(w[0])) {
     if (!rest.length) return { kind: "outputs" };
     if (rest.length === 1 && STALE.has(rest[0])) return { kind: "outputs", stale: true };
