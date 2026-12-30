@@ -5,7 +5,7 @@
 import "../ext/index";
 import "../feat/index";
 export { clearInterferenceCache, interference } from "../asm-clash";
-export { asmEnvelope, asmOpBegin, assemblyStepNames, cachedBody, clearPartCache, dropPart, dropPartData, ensureBody, findCylFace, knowSource, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, paintStepOf, partEntry, shapeOfDoc, sourceDoc } from "../asm-kernel";
+export { asmEnvelope, asmOpBegin, assemblyStepNames, cachedBody, clearPartCache, dropPart, dropPartData, ensureBody, findCylFace, knowSource, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, paintStepOf, partEntry, partExact, shapeOfDoc, sourceDoc } from "../asm-kernel";
 export { clashDetail, clearClashDetailCache } from "../clash-detail";
 export { clearance, clearClearanceCache } from "../clearance-kernel";
 export { clearCompareCache, compareTransferables, compareWithReference } from "../compare";
@@ -39,6 +39,7 @@ export { assemblyGLB } from "../w28motor/glb-asm";
 export { textFaces } from "../w28motor/text-faces";
 export { modelEdges } from "../w28nacrt/edge2d";
 export { strengthOfDoc } from "../w28pevnost/job";
+export { letGo } from "../w28pamet/let-go";
 export { hasTubes, tubeFaces } from "../w28trubky/tube-faces";
 export { prepareStruts } from "../w28vykresy2/strut-bodies";
 export { validityOfDoc } from "../validity-kernel";

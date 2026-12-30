@@ -5,7 +5,7 @@ import { pathToPolys } from "../drawing";
 import type { Vec2 } from "../types";
 import { splitPaths } from "../w27velky/edge-paths";
 import { realKernel } from "../w26drobnosti/real-run";
-import { maskOf, meshHide, wantsMeshHide } from "./mesh-hide";
+import { dropMeshHide, maskOf, meshHide, wantsMeshHide } from "./mesh-hide";
 
 /** skříň: kuželový a válcový plášť, příruby, `n` příčných otvorů po obvodu (z 22) a řada děr v přírubě */
 function casing(n: number, bolts: number): r.Shape3D {
@@ -56,6 +56,36 @@ describe("MO28: rychlý průmět skříně s příčnými otvory", () => {
       expect(missing(f, e), `${name}: navíc`).toBeLessThan(LIM);
     }
   }, 120_000);
+  it("úsporné pole a mřížka rozhodnou jako průchod všemi trojúhelníky; opakovaná pracovní pole nic nezmění (VE28-10)", () => {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const v = Array.from({ length: 900 }, (_, i) => rnd() * (i % 3 === 2 ? 20 : 60));
+    const t = Array.from({ length: 1500 }, () => Math.floor(rnd() * 300));
+    const tol = 1e-4; // malá odchylka: ostrý roh úzkého trojúhelníku jinak sahá i mimo své políčko
+    const hid = maskOf(v, t, tol);
+    const all = ([x, y, z]: number[]) => {
+      for (let k = 0; k < t.length; k += 3) {
+        const [a, b, c] = [t[k], t[k + 2], t[k + 1]].map((i) => [v[3 * i], v[3 * i + 1], v[3 * i + 2]]);
+        const n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
+        const len = Math.hypot(...n);
+        if (!(len > 1e-12) || n[2] < 1e-6 * len) continue;
+        const inside = [[a, b], [b, c], [c, a]].every(([p, q]) => (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) >= -1.5 * tol * Math.hypot(q[0] - p[0], q[1] - p[1]));
+        if (inside && (n[0] * (a[0] - x) + n[1] * (a[1] - y) + n[2] * (a[2] - z)) / len > 4.5 * tol + 1e-4) return true;
+      }
+      return false;
+    };
+    const pts = Array.from({ length: 3000 }, () => [rnd() * 64 - 2, rnd() * 64 - 2, rnd() * 22 - 1] as [number, number, number]);
+    const got = pts.map(hid);
+    expect(new Set(got).size).toBe(2);
+    expect(got).toEqual(pts.map(all));
+
+    const [big, small] = [casing(6, 6), casing(2, 0)];
+    const one = () => [meshHide(big, CAMS.iso), meshHide(small, CAMS.iso), meshHide(big, CAMS.left)];
+    const first = one();
+    expect(one()).toEqual(first);
+    dropMeshHide();
+    expect([meshHide(small, CAMS.iso), meshHide(big, CAMS.iso)]).toEqual([first[1], first[0]]);
+  }, 60_000);
   it("celá skříň (22 otvorů, 40 děr) je hotová za vteřiny a díry zůstanou kružnice", () => {
     const s = casing(22, 40);
     const t = performance.now();

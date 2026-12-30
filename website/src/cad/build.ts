@@ -2,6 +2,7 @@
  * Stavba modelu z historie prvků nad jádrem OpenCascade (replicad).
  * Běží ve web workeru (prohlížeč) i v Node (testy). Předpokládá zavolané setOC().
  */
+import { canFollow, readyStep } from "./w28rychlost/ready-step";
 import { kernelInertia, meshInertia } from "./w28motor/inertia";
 import type { UnitInertia } from "./types";
 import { grownTool, missText } from "./w27tvary/combine-tool";
@@ -928,7 +929,7 @@ export type NamedBody = { name: string; shape: Shape };
 // úprava posledního prvku, návrat v historii, opakovaná stavba téhož dokumentu) začne od posledního shodného stavu místo od
 // nuly. Tvary se po vzniku nemění, proto stačí držet jejich kopie (kopie = další odkaz na tutéž geometrii, levné).
 type ToolEntry = { tool: Shape; mode: BoolMode };
-type Checkpoint = {
+export type Checkpoint = {
   /** počet prvků, po kterých stav platí */
   n: number;
   ms: number;
@@ -941,6 +942,8 @@ type Checkpoint = {
   status: FeatureStatus[];
   features: Feature[];
   resolved: Resolved;
+  /** VE28-08: stav ze souboru – bez nástrojových těles prvků (w28rychlost/ready-step.ts) */
+  ready?: true;
 };
 type Chain = { docKey: string; keys: string[]; points: Checkpoint[]; used: number };
 const CHAIN_MAX = 3; // model, výkres (závity zjednodušeně) a jeden další dokument vedle sebe
@@ -948,6 +951,13 @@ const CHECKPOINT_MIN_MS = 0; // stav se ukládá po každém prvku (kopie tvaru 
 const CHECKPOINT_MAX = 24;
 let chains: Chain[] = [];
 let chainClock = 0;
+/** celý postup dílu tak, jak ho rozlišuje mezipaměť stavby, a jeho poslední stav (když ho drží) */
+export function lastStep(input: CadDoc): { docKey: string; keys: string[]; point?: Checkpoint } {
+  const { doc } = resolveDoc(input);
+  const [docKey, keys] = [docKeyOf(doc), doc.features.slice(0, rollIndex(doc.features)).map((f) => JSON.stringify(f))];
+  const c = chains.find((x) => x.docKey === docKey && x.keys.length >= keys.length && keys.every((k, i) => k === x.keys[i]));
+  return { docKey, keys, point: c?.points.find((p) => p.n === keys.length) };
+}
 
 /** Stavy v mezipaměti mají vlastní obaly OCCT pro tělesa i nástroje. */
 function disposeCheckpoint(p: Checkpoint): void {
@@ -994,6 +1004,7 @@ export function cachedSteps(input: CadDoc): { n: number; shapes: Shape[]; status
   const docKey = docKeyOf(doc);
   const keys = doc.features.slice(0, rollIndex(doc.features)).map((f) => JSON.stringify(f)); // posuvník stromu: jen prvky nad ním (rollback.ts)
   const c = chains.find((x) => x.docKey === docKey && x.keys.length === keys.length && x.keys.every((k, i) => k === keys[i]));
+  if (c?.points.some((p) => p.ready)) return []; // stav ze souboru nezná předchozí kroky – volající si je postaví (`steps`)
   return (c?.points ?? []).map((p) => ({ n: p.n, shapes: [p.body, ...p.others.map(([, s]) => s)].filter((s): s is Shape => !!s), status: p.status }));
 }
 
@@ -1014,7 +1025,7 @@ function legacyDatumDef(f: SketchF, features: Feature[], i: number): PlaneDef | 
   return { kind: "datum", featureId: d.id };
 }
 
-export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { preferActive?: boolean; onProgress?: BuildProgressFn; noCache?: boolean } = {}): Promise<{ body: Shape | null; status: FeatureStatus[]; paramErrors: string[]; resolved: Resolved; bodies: NamedBody[] }> {
+export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { preferActive?: boolean; onProgress?: BuildProgressFn; noCache?: boolean; /** potřebuje i mezistavy – hotový stav ze souboru nestačí */ steps?: boolean } = {}): Promise<{ body: Shape | null; status: FeatureStatus[]; paramErrors: string[]; resolved: Resolved; bodies: NamedBody[] }> {
   const { doc, errors: paramErrors } = resolveDoc(input);
   // posuvník stromu (kolo 18, rollback.ts): prvky pod ním se nestaví – stavba končí před prvním vráceným prvkem
   const roll = rollIndex(doc.features);
@@ -1155,9 +1166,14 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
   const count = Math.min(doc.features.length, untilIndex === Infinity ? doc.features.length : untilIndex + 1);
   let start = 0;
   let mine: Chain | null = null;
+  /** navazuje se na stav ze souboru – nástroje předchozích prvků chybí */
+  let part = false;
   if (!opts.noCache) {
     const docKey = docKeyOf(doc);
     const keys = doc.features.slice(0, count).map((f) => JSON.stringify(f));
+    const usable = (p: Checkpoint) => !p.ready || (!opts.steps && canFollow(doc.features.slice(p.n, count)));
+    const whole = (c: Chain) => c.docKey === docKey && c.points.some((p) => p.n === count && usable(p)) && keys.every((k, i) => k === c.keys[i]);
+    const saved = readyStep.of && !opts.steps && wantAll && count && !chains.some(whole) ? await readyStep.of(input, docKey, keys, doc.features) : null;
     let best: Chain | null = null;
     let bestLen = 0;
     for (const c of chains) {
@@ -1169,8 +1185,10 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
         bestLen = m;
       }
     }
-    const cp = best ? best.points.filter((p) => p.n <= bestLen).sort((a, b) => b.n - a.n)[0] : undefined;
-    mine = { docKey, keys, points: best ? best.points.filter((p) => p.n <= bestLen) : [], used: ++chainClock };
+    const keep = best ? best.points.filter((p) => p.n <= bestLen && usable(p)) : [];
+    const cp = saved ?? [...keep].sort((a, b) => b.n - a.n)[0];
+    mine = { docKey, keys, points: saved ? [...keep.filter((p) => p.n !== saved.n), saved] : keep, used: ++chainClock };
+    part = !!cp?.ready;
     if (cp) {
       start = cp.n;
       body = cp.body ? carryHealth(cp.body, cp.body.clone() as Shape) : null;
@@ -1187,7 +1205,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
     }
     // řetěz, na který se navázalo, se nahradí; jinak se uvolní nejdéle nepoužitý
     if (best) {
-      for (const p of best.points) if (p.n > bestLen) disposeCheckpoint(p);
+      for (const p of best.points) if (!mine.points.includes(p)) disposeCheckpoint(p);
       best.points = []; // vlastnictví zachovaných stavů přechází do nového řetězu
     }
     chains = chains.filter((c) => c !== best);
@@ -1218,6 +1236,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       status: status.map((x) => ({ ...x })),
       features: features.slice(0, n),
       resolved: { planes: { ...resolved.planes }, datums: { ...resolved.datums }, ...(resolved.sketches ? { sketches: { ...resolved.sketches } } : {}) },
+      ...(part ? { ready: true as const } : {}),
     });
     if (mine.points.length > CHECKPOINT_MAX) {
       // vyřadit nejlevnější stav (jeho prvek se příště přepočítá nejrychleji); poslední stav zůstává

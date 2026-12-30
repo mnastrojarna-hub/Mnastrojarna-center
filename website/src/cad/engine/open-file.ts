@@ -73,11 +73,14 @@ export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel" | 
     }
     if (!isDocJson(raw)) throw new Error(tr("„{0}“ není dokument MCAD (chybí název nebo prvky)", name));
     host.projectReports?.(raw);
-    (await import("../w28rychlost/file-shapes")).noteShapes(raw);
+    const shapes = await import("../w28rychlost/file-shapes");
+    shapes.noteShapes(raw);
     // revize modelu patří souboru (engine/project-json.ts); dokument otevřený ze souboru z disku (otevřít, CLI --open, HTTP
     // open) nese text, který agent v tomto běhu nevytvořil – původ „loaded“ (vlna 23, D1: ⚠, ne ✗; co agent změní, je jeho),
     // ať JSON tvrdí cokoli („by":"user" v souboru nekoupí víc než ⚠)
-    return { doc: stampAgentNotes(internBlobs(stripModelRev(raw)), "loaded"), file: f.name };
+    const doc = stampAgentNotes(internBlobs(stripModelRev(raw)), "loaded");
+    if (host.kernel.asmKnow) await shapes.partShape(doc, host.kernel.asmKnow); // těžký díl: jádro začne hotovým tělesem
+    return { doc, file: f.name };
   }
   if (as === "sketch" && ext !== "dxf" && ext !== "dwg") throw new Error(tr("„{0}“: jako skicu jde otevřít jen DXF nebo DWG", f.name));
   if (ext === "dxf" || ext === "dwg") {

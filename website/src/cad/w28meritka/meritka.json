@@ -1,0 +1,10 @@
+{
+ "meze": { "start_kB": 4300, "sestava_MB": 1150, "otevreni_MB": 800, "sestava_s": 90, "otevreni_s": 45 },
+ "historie": [
+  {
+   "den": "2026-12-30",
+   "co": "výchozí hodnoty po VE28-10 a VE28-08 (vytížený stroj, druhý běh 860 a 557 MB, 40,6 a 20 s)",
+   "hodnoty": { "start_kB": 3724, "sestava_MB": 843, "otevreni_MB": 538, "sestava_s": 22.7, "otevreni_s": 10.9 }
+  }
+ ]
+}

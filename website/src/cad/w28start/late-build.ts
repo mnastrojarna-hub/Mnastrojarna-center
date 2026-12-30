@@ -18,6 +18,7 @@ export let combine: typeof M.combine;
 export let compoundOf: typeof M.compoundOf;
 export let deepCopy: typeof M.deepCopy;
 export let faceInfo: typeof M.faceInfo;
+export let lastStep: typeof M.lastStep;
 export let meshArrays: typeof M.meshArrays;
 export let needSketch: typeof M.needSketch;
 export let planeOf: typeof M.planeOf;
@@ -29,5 +30,5 @@ export let sketchWires: typeof M.sketchWires;
 export let threadProfile: typeof M.threadProfile;
 
 export function fill(m: typeof M): void {
-  ({ FONT_FAMILY, THREAD_HINT, applyMode, axisPlane, buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, combine, compoundOf, deepCopy, faceInfo, meshArrays, needSketch, planeOf, profileSketch, shapeResult, sketchDrawing, sketchPathWire, sketchWires, threadProfile } = m);
+  ({ FONT_FAMILY, THREAD_HINT, applyMode, axisPlane, buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, combine, compoundOf, deepCopy, faceInfo, lastStep, meshArrays, needSketch, planeOf, profileSketch, shapeResult, sketchDrawing, sketchPathWire, sketchWires, threadProfile } = m);
 }

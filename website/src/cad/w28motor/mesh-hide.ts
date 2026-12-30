@@ -9,6 +9,7 @@ import { fastBounds } from "../fastbox";
 import type { Cam } from "../drawing";
 import type { Vec2, Vec3 } from "../types";
 import { arcsToPaths, polyPath } from "../w27velky/edge-paths";
+import { plainMesh, type PlainMesh } from "../w28rychlost/plain-mesh";
 import { visibilityNodes } from "../w28vykresy2/crossings";
 import { edgePoints, edgeReader } from "./edge-points";
 import { freeFaces, freeOutlines, isFree, outlineMissing, surfaceNormal, type FreeFace } from "./free-outline";
@@ -58,24 +59,46 @@ export function wantsMeshHide(shape: r.Shape3D): boolean {
 }
 
 type P3 = [number, number, number];
+/** pracovní pole pohledu: jedno pro všechny pohledy po sobě – nová by do nejbližšího úklidu držela každý pohled zvlášť (stovky MB) */
+type Pool = { u32(slot: 0 | 1, n: number): Uint32Array };
+const fresh: Pool = { u32: (_, n) => new Uint32Array(n) };
+let points = new Float64Array(0);
+let ints = [new Uint32Array(0), new Uint32Array(0)];
+const reused: Pool = {
+  u32: (slot, n) => {
+    if (ints[slot].length < n) ints[slot] = new Uint32Array(n);
+    return ints[slot];
+  },
+};
+/** na konci výkresu a před exportem: sítě a pracovní pole se při dalším výkresu spočítají znovu */
+export function dropMeshHide(): void {
+  points = new Float64Array(0);
+  ints = [new Uint32Array(0), new Uint32Array(0)];
+  meshes = new WeakMap();
+}
 /** trojúhelníky sítě v souřadnicích pohledu (u vpravo, v dolů, z k pozorovateli) a dotaz, zda bod leží za plochou */
-export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number): (p: P3) => boolean {
-  const T: number[] = [];
+export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number, pool: Pool = fresh): (p: P3) => boolean {
+  // jen pořadí přivrácených trojúhelníků a mřížka: čtyři miliony trojúhelníků v obyčejných polích držely přes 1 GB (VE28-10).
+  // Rovina se počítá až pro trojúhelník, do kterého bod v pohledu padne.
+  const at = pool.u32(0, Math.floor(t.length / 3));
+  let m = 0;
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (let k = 0; k < t.length; k += 3) {
+  /** normála trojúhelníku a, b, c krát dvojnásobek plochy */
+  const n: P3 = [0, 0, 0];
+  const normal = (a: number, b: number, c: number) => {
+    n[0] = (v[b + 1] - v[a + 1]) * (v[c + 2] - v[a + 2]) - (v[b + 2] - v[a + 2]) * (v[c + 1] - v[a + 1]);
+    n[1] = (v[b + 2] - v[a + 2]) * (v[c] - v[a]) - (v[b] - v[a]) * (v[c + 2] - v[a + 2]);
+    n[2] = (v[b] - v[a]) * (v[c + 1] - v[a + 1]) - (v[b + 1] - v[a + 1]) * (v[c] - v[a]);
+    return Math.hypot(n[0], n[1], n[2]);
+  };
+  for (let k = 0; k + 2 < t.length; k += 3) {
     const [a, b, c] = [3 * t[k], 3 * t[k + 1], 3 * t[k + 2]];
-    const n: P3 = [
-      (v[b + 1] - v[a + 1]) * (v[c + 2] - v[a + 2]) - (v[b + 2] - v[a + 2]) * (v[c + 1] - v[a + 1]),
-      (v[b + 2] - v[a + 2]) * (v[c] - v[a]) - (v[b] - v[a]) * (v[c + 2] - v[a + 2]),
-      (v[b] - v[a]) * (v[c + 1] - v[a + 1]) - (v[b + 1] - v[a + 1]) * (v[c] - v[a]),
-    ];
-    const len = Math.hypot(...n);
+    const len = normal(a, b, c);
     // zakrývají jen plochy přivrácené k pozorovateli: plocha viděná z hrany ne, a odvrácená (rub tělesa) by těsně u obrysu
     // zakryla obrys sám; co je za rubem, je vždy i za některou přivrácenou plochou
     // (v míří dolů, proto má přivrácený trojúhelník v pohledu opačný smysl)
     if (!(len > 1e-12) || n[2] > -1e-6 * len) continue;
-    const s = -1 / len;
-    T.push(v[a], v[a + 1], v[c], v[c + 1], v[b], v[b + 1], n[0] * s, n[1] * s, n[2] * s, (n[0] * v[a] + n[1] * v[a + 1] + n[2] * v[a + 2]) * s);
+    at[m++] = k;
     for (const i of [a, b, c]) {
       x0 = Math.min(x0, v[i]);
       x1 = Math.max(x1, v[i]);
@@ -83,34 +106,47 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number):
       y1 = Math.max(y1, v[i + 1]);
     }
   }
-  const m = T.length / 10;
   const side = Math.max(x1 - x0, y1 - y0, 1e-9);
   const N = Math.max(8, Math.min(400, Math.ceil(Math.sqrt(m))));
   const step = (side * 1.0001 + 4 * tol) / N;
   const [ox, oy] = [x0 - 2 * tol, y0 - 2 * tol];
   const cell = (q: number, o: number) => Math.max(0, Math.min(N - 1, Math.floor((q - o) / step)));
-  const bins: number[][] = Array.from({ length: N * N }, () => []);
   const lat = 1.5 * tol;
-  for (let k = 0; k < m; k++) {
-    const q = 10 * k;
-    const [ax, ay, bx, by, cx, cy] = [T[q], T[q + 1], T[q + 2], T[q + 3], T[q + 4], T[q + 5]];
-    const [i0, i1] = [cell(Math.min(ax, bx, cx) - lat, ox), cell(Math.max(ax, bx, cx) + lat, ox)];
-    const [j0, j1] = [cell(Math.min(ay, by, cy) - lat, oy), cell(Math.max(ay, by, cy) + lat, oy)];
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) bins[j * N + i].push(q);
-  }
+  /** políčka trojúhelníku k: sloupce i0…i1, řádky j0…j1 */
+  const each = (f: (c: number, k: number) => void) => {
+    for (let k = 0; k < m; k++) {
+      const [a, b, c] = [3 * t[at[k]], 3 * t[at[k] + 1], 3 * t[at[k] + 2]];
+      const [i0, i1] = [cell(Math.min(v[a], v[b], v[c]) - lat, ox), cell(Math.max(v[a], v[b], v[c]) + lat, ox)];
+      const [j0, j1] = [cell(Math.min(v[a + 1], v[b + 1], v[c + 1]) - lat, oy), cell(Math.max(v[a + 1], v[b + 1], v[c + 1]) + lat, oy)];
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(j * N + i, k);
+    }
+  };
+  const from = new Uint32Array(N * N + 1);
+  each((c) => from[c + 1]++);
+  for (let c = 0; c < N * N; c++) from[c + 1] += from[c];
+  const bins = pool.u32(1, from[N * N]);
+  const next = from.slice();
+  each((c, k) => void (bins[next[c]++] = k));
   // rovina trojúhelníku protažená přes sousední dílek oblé plochy je od ní až 3× dál než odchylka sítě
   const back = 4.5 * tol + 1e-4;
   return ([x, y, z]) => {
-    for (const q of bins[cell(y, oy) * N + cell(x, ox)]) {
-      // bod musí být za rovinou trojúhelníku dál, než je odchylka sítě – hrana na své vlastní ploše se nezakryje
-      if (T[q + 9] - (T[q + 6] * x + T[q + 7] * y + T[q + 8] * z) <= back) continue;
+    const here = cell(y, oy) * N + cell(x, ox);
+    for (let i = from[here]; i < from[here + 1]; i++) {
+      const k = at[bins[i]];
+      // vrcholy v pořadí a, c, b – v pohledu pak má přivrácený trojúhelník kladný smysl
+      const tri = [3 * t[k], 3 * t[k + 2], 3 * t[k + 1]];
       let inside = true;
       for (let e = 0; e < 3 && inside; e++) {
-        const [a, b] = [q + 2 * e, q + 2 * ((e + 1) % 3)];
-        const [dx, dy] = [T[b] - T[a], T[b + 1] - T[a + 1]];
-        inside = dx * (y - T[a + 1]) - dy * (x - T[a]) >= -lat * Math.hypot(dx, dy);
+        const [a, b] = [tri[e], tri[(e + 1) % 3]];
+        const [dx, dy] = [v[b] - v[a], v[b + 1] - v[a + 1]];
+        inside = dx * (y - v[a + 1]) - dy * (x - v[a]) >= -lat * Math.hypot(dx, dy);
       }
-      if (inside) return true;
+      if (!inside) continue;
+      const a = tri[0];
+      const s = -1 / normal(a, tri[2], tri[1]);
+      const d = (n[0] * v[a] + n[1] * v[a + 1] + n[2] * v[a + 2]) * s;
+      // bod musí být za rovinou trojúhelníku dál, než je odchylka sítě – hrana na své vlastní ploše se nezakryje
+      if (d - (n[0] * s * x + n[1] * s * y + n[2] * s * z) > back) return true;
     }
     return false;
   };
@@ -120,8 +156,8 @@ type Curve = { pt: (t: number) => P3; n: number; smooth: boolean; /** hrana na v
 type Rim = { c: Vec2; r: number };
 export type HidePaths = { visible: string[]; hidden: string[]; tangent: string[] };
 
-type Fine = { size: number; tol: number; m: { vertices: number[]; triangles: number[] }; free: FreeFace[] };
-const meshes = new WeakMap<object, Fine>();
+type Fine = { size: number; tol: number; m: PlainMesh; free: FreeFace[] };
+let meshes = new WeakMap<object, Fine>();
 /** jemná síť pro zakrytí – jedna pro všechny pohledy tělesa */
 function fineMesh(shape: r.Shape3D): Fine {
   const old = meshes.get(shape);
@@ -131,10 +167,10 @@ function fineMesh(shape: r.Shape3D): Fine {
   const tol = Math.max(0.004, Math.min(0.06, size / 40_000));
   // síť na kopii: jemná síť by jinak zůstala na tělese a změnila by STL i náhled
   const copy = r.deserializeShape(shape.serialize()) as r.Shape3D;
-  const { vertices, triangles } = copy.mesh({ tolerance: tol, angularTolerance: 0.2 });
+  const m = plainMesh(copy, tol, 0.2);
   const free = freeFaces(copy);
   copy.delete();
-  const out = { size, tol, m: { vertices, triangles }, free };
+  const out = { size, tol, m, free };
   meshes.set(shape, out);
   return out;
 }
@@ -153,9 +189,11 @@ function hidePaths(shape: r.Shape3D, cam: Cam, hold: (free: () => void) => unkno
   const up: Vec3 = [cam.d[1] * cam.x[2] - cam.d[2] * cam.x[1], cam.d[2] * cam.x[0] - cam.d[0] * cam.x[2], cam.d[0] * cam.x[1] - cam.d[1] * cam.x[0]];
   const view = (x: number, y: number, z: number): P3 => [cam.x[0] * x + cam.x[1] * y + cam.x[2] * z, -(up[0] * x + up[1] * y + up[2] * z), cam.d[0] * x + cam.d[1] * y + cam.d[2] * z];
   const { size, tol, m, free } = fineMesh(shape);
-  const v = new Float64Array(m.vertices.length);
-  for (let i = 0; i < v.length; i += 3) v.set(view(m.vertices[i], m.vertices[i + 1], m.vertices[i + 2]), i);
-  const masked = maskOf(v, m.triangles, tol);
+  const size3 = m.vertices.length;
+  if (points.length < size3) points = new Float64Array(size3);
+  const v = points;
+  for (let i = 0; i < size3; i += 3) v.set(view(m.vertices[i], m.vertices[i + 1], m.vertices[i + 2]), i);
+  const masked = maskOf(v, m.triangles, tol, reused);
 
   const curves: Curve[] = [];
   const rims = new Map<r.Face, Rim | null>();
