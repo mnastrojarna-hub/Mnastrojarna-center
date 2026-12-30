@@ -498,6 +498,7 @@ Zeptej se znovu: mcad stav {0} – vrátí průběh, nebo hotový výsledek. Zad
 ✓ číslo výkresu „{0}“: {1}	✓ Zeichnungsnummer von „{0}“: {1}
 číslo: zadejte číslo výkresu dílu, např. číslo "MD-001" (zrušit: číslo auto)	nummer: Zeichnungsnummer des Teils eingeben, z. B. nummer "MD-001" (entfernen: nummer auto)
 popisové údaje (autor, revize, poznámka) se nastavují razítkem výkresu – {0} dokumentů bez výkresu je do skriptu nepřenese	beschreibende Angaben (Autor, Revision, Bemerkung) werden im Schriftfeld gesetzt – {0} Dokumente ohne Zeichnung übertragen sie nicht ins Skript
+Tabulka děr ({0} řádků) se na list {1} nevejde – {2} řádků chybí; zvolte větší formát.	Die Bohrungstabelle ({0} Zeilen) passt nicht auf Blatt {1} – {2} Zeilen fehlen; größeres Format wählen.
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	ohne Zeichnung: am Modell fehlen {0} Angaben – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Toleranzen sind in der Datei – {0}
