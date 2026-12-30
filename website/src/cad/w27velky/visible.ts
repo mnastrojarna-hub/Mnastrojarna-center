@@ -265,4 +265,5 @@ export function sliceLine(pts: readonly Vec2[], a: number, b: number): Vec2[] {
   out.push(at(pts, b));
   return out;
 }
-const lengthOf = (pts: readonly Vec2[], a: number, b: number) => sliceLine(pts, a, b).reduce((s, q, i, l) => (i ? s + Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]) : 0), 0);
+/** délka lomené čáry mezi parametry */
+export const lengthOf = (pts: readonly Vec2[], a: number, b: number) => sliceLine(pts, a, b).reduce((s, q, i, l) => (i ? s + Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]) : 0), 0);

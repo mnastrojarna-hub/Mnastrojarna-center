@@ -5,6 +5,7 @@
  * ℹ `drawing.tol-nonfunctional` (přesná tolerance na rozměru, který není funkční). Stejné pro `výkres stav`, vyhodnocení
  * listu na konci bloku / běhu, export a okno výkresu.
  */
+import { tableDims } from "./w28vykresy2/profile-table";
 import { withoutEndThreads } from "./w28trubky/table";
 import { angSuggest } from "./dim-angles";
 import { axSkipCovered, type AxSkip } from "./w25e/ax-skip";
@@ -34,7 +35,7 @@ import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec2, t
 import { noteBug } from "./w28hlaseni/quiet";
 
 /** kontrola listu; sestava, 2D výkres a prázdný díl → null (kontrola zná jen díly z historie prvků) */
-export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "texts" | "holes" | "brep">, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>): DimCompleteResult | null {
+export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "texts" | "holes" | "brep" | "profile">, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>): DimCompleteResult | null {
   if (doc.kind === "assembly" || doc.kind === "draft" || !doc.features.length) return null;
   // list záměrně bez kót (`kótovat nic`, žádná kóta ani popis díry) u dílu, jehož kóty nese jiný list (detaily, řezy na 2. listu):
   // tady se úplnost nekontroluje – řekne to „nezkontrolováno“ s listem, který kóty nese; úplnost hlásí ten list. Jediný list
@@ -51,7 +52,8 @@ export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "t
   const r = checkSheet({
     doc: withoutEndThreads(doc, o.tubeTable !== false),
     views: res.views,
-    annotations: anns,
+    // MO28-59: řádky tabulky bodů obrysu jsou kóty jako každé jiné
+    annotations: res.profile ? [...anns, ...tableDims(res.profile)] : anns,
     dimensions: o.dimensions,
     texts: res.texts,
     holeRows: res.holes ?? [],

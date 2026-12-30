@@ -1,0 +1,8 @@
+hrany kóty {0} leží daleko od sebe, detail je najednou neukáže – vnější šipky jsou podle ISO 129-1 v pořádku, nic neměňte	the edges of dimension {0} lie far apart, a detail cannot show both – arrows outside are fine by ISO 129-1, change nothing
+přesuňte {0} (výkres upravit {1} odsazení=…), nebo jednu z nich dejte do jiného pohledu	move {0} (výkres upravit {1} odsazení=…), or put one of them in another view
+texty přes sebe v souboru: {0}	texts overlapping in the file: {0}
+výkres auto už to líp neumí – upravte ručně, nebo nahlaste: nahlásit "{0}"	výkres auto cannot do better – edit by hand, or report it: nahlásit "{0}"
+  detail {0} ({1}): převody a drobné díly, které se v měřítku celku slévají	  detail {0} ({1}): gears and small parts that merge at the scale of the main views
+  obrys v tabulce bodů ({0}): číslo bodu, Ø a délka od levého čela; v řezu jen hlavní rozměry	  outline in the point table ({0}): point number, Ø and length from the left face; only the main dimensions in the section
+Body obrysu – délka L od levého čela řezu	Outline points – length L from the left face of the section
+Bod	Point

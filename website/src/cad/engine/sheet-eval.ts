@@ -204,10 +204,10 @@ export const clearOverlapMemo = (): void => overlapMemo.clear();
 
 /** kontrola překryvů hotového listu (poznámky listu se sloučenými Chytrými kótami jako ve `výkres stav`) → hlášení nebo null */
 export async function sheetOverlapIssue(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[number], res: Awaited<ReturnType<DrawingCompute>>, o: ReturnType<typeof import("../drawing-agent").sheetOptions>, knownTexts: Iterable<string> = [], fix?: { idx: number; compute: DrawingCompute; extras: DrawingExtras }): Promise<DrawingIssue | null> {
-  const [{ mergeSmart }, { sheetOverlaps, overlapIssueText, withoutKnownTexts }, { withAnnotations }] = await Promise.all([import("../drawing-agent"), import("../drawing-overlaps"), import("../drawing")]);
+  const [{ mergeSmart }, { fullOverlaps }, { withoutKnownTexts }, { withAnnotations }] = await Promise.all([import("../drawing-agent"), import("../w26vykres/frame-gap"), import("../drawing-overlaps"), import("../drawing")]);
   let anns = s.annotations;
   if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart, false, res.views)?.annotations ?? anns;
-  const all = sheetOverlaps(withAnnotations(res, anns));
+  const all = fullOverlaps(withAnnotations(res, anns)); // MO28-63: stejný počet jako hodnocení listu
   overlapMemo.set(s.id, { key: sheetKey(doc, s), total: all.total }); // řádek D `overlaps=` = všechny překryvy listu
   // poznámky, jejichž překryv / přesah už ohlásil příkaz výkresu (s id poznámky), se v hlášení listu neopakují
   const ov = withoutKnownTexts(all, knownTexts);

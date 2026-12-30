@@ -226,7 +226,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       await turn;
     }
     // prvním požadavkům (init, jednoduchý díl) může chybět – ty nic z toho nevolají (firstProgramOnly)
-    const { asmEnvelope, asmOpBegin, asmPartJob, assemblyGLB, assemblyStepNames, cachedBody, clashDetail, clearance, compareTransferables, compareWithReference, curveFaces, dfmOfDoc, drawingBody, drawingDoc, drawingMeta, drawingModelShapes, dropPart, dropPartData, ensureBody, exportShape, exportStats, featureAnchors, featureNames, findCylFace, hasTubes, hasWelds, interference, kernelLayout, knowSource, makeDrawing, makeSmartDrawing, markCurveArcs, markFreeArcs, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, measureQuery, modelEdges, nameStepProducts, onDrawStep, paintStepOf, partEntry, partGeom, processOp, realPartGeom, RIBLESS, ribThickness, setCurve, shapeOfDoc, sourceDoc, splitStepAssembly, springOnlyBodies, stepStageText, stepStats, strengthOfDoc, surfQuery, tapeBody, taped, tapeRecording, textFaces, tubeFaces, unrollOfDoc, validityOfDoc, warmViews, weldBodyNames, weldMarksOf, withAnchors, withExactProgress, withoutFaces, withoutRibs, withSlantDims } = (late ?? {}) as Late;
+    const { asmEnvelope, asmOpBegin, asmPartJob, assemblyGLB, assemblyStepNames, cachedBody, clashDetail, clearance, compareTransferables, compareWithReference, curveFaces, dfmOfDoc, drawingBody, drawingDoc, drawingMeta, drawingModelShapes, dropPart, dropPartData, ensureBody, exportShape, exportStats, featureAnchors, featureNames, findCylFace, hasTubes, hasWelds, interference, kernelLayout, knowSource, makeDrawing, makeSmartDrawing, markCurveArcs, markFreeArcs, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, measureQuery, modelEdges, nameStepProducts, onDrawStep, paintStepOf, partEntry, partGeom, prepareStruts, processOp, realPartGeom, setCurve, shapeOfDoc, sourceDoc, splitStepAssembly, springOnlyBodies, stepStageText, stepStats, strengthOfDoc, surfQuery, tapeBody, taped, tapeRecording, textFaces, tubeFaces, unrollOfDoc, validityOfDoc, warmViews, weldBodyNames, weldMarksOf, withAnchors, withExactProgress, withoutFaces, withSlantDims } = (late ?? {}) as Late;
     const own = (m as { doc?: CadDoc }).doc;
     if (["build", "topology", "faceOwner", "measure", "surfA"].includes(m.op) && own) [bodyDoc, lostBody] = [own, false];
     else if (lostBody && bodyDoc && !NO_BODY.has(m.op)) {
@@ -656,15 +656,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           for (const [id, s] of Object.entries(extra)) tapeBody(s, id);
           taped(body, "meta.marks", () => ({ springs: meta.springs, threadMarks: meta.threadMarks }));
         }
-        // žebra se v podélném řezu nešrafují (ISO 128-50, vlna 26): druhé těleso bez žeber jen pro list s řezem
-        const bare = m.opts?.section || m.opts?.cuts?.length || m.opts?.brokenOut?.length ? withoutRibs(dd) : null;
-        if (bare) {
-          const b = await shapeOfDoc(bare).catch((bug0) => quiet(bug0, "kernel-ops.b", null));
-          if (b) {
-            extra[RIBLESS] = b;
-            meta = { ...meta, ribT: ribThickness(dd) };
-          }
-        }
+        // žebra a ramena se v podélném řezu nešrafují (ISO 128-3, vlny 26 a 28): druhé těleso bez nich jen pro list s řezem
+        await prepareStruts(body, dd, m.opts, shapeOfDoc);
         // Chytré kóty čtou skutečný tvar dílu – obal zjednodušené pružiny by kótovaly jako díru (drawing-models.ts)
         const geom0 = smart ? curveFaces(await realPartGeom(m.doc, springs, shapeOfDoc), m.doc) : undefined;
         // výtah výsledného tělesa pro kontrolu úplnosti kót (R8, cad/dim-brep.ts) – jen díl; mezipaměť podle tělesa (partGeom)
@@ -693,7 +686,6 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         }
         await warmViews(body, m.opts, meta.components);
         const out0 = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
-        extra[RIBLESS]?.delete?.();
         // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)
         // vlna 25 (A15-R16): proložené oblouky obrysu ploch volného tvaru (lopatka) nejsou oblouky dílu – R16 je nekontroluje
         const out = { ...out0, views: markCurveArcs(markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep), brep, featureNames(m.doc).teeth.flatMap((t) => t.side ?? [])) }; // vlna 25 kolo 6: i průsečnice ploch

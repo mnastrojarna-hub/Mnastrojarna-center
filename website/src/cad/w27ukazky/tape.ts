@@ -31,6 +31,8 @@ export function tapeShape<T extends object>(data: TapeData): T {
 }
 /** přehrává se list ze záznamu (těleso není)? */
 export const tapeReplay = (shape: object): boolean => tapes.get(shape)?.rec === false;
+/** starší záznam výtah `key` nemá – list se dá nakreslit i bez něj (záznam kvůli němu nezahazovat) */
+export const tapeLacks = (shape: object, key: string): boolean => ((t) => !!t && !t.rec && !(key in t.data))(tapes.get(shape));
 export const tapeMissed = (shape: object): string[] => tapes.get(shape)?.missed ?? [];
 
 /** otisk dlouhého klíče (FNV-1a, 2 × 32 bitů) */
