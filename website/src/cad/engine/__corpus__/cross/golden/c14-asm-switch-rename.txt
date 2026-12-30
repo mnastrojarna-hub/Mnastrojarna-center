@@ -8,6 +8,7 @@
 ✓ komponenta „Deska“ vložena do sestavy (ukotvená)
 ✓ komponenta „Čep“ vložena do sestavy
 ✓ vazba Souosost „Čep“ F1 → „Deska“ F7: ok · „Čep“ poloha [40; 30; 0]
+  změna polohy: „Čep“ posun 67,082 mm (X −60, Y +30)
 kolize: žádný průnik (objem nad 0,001 mm³) – 2 komponent · vůle nekontrolována (pohyb vůle "A" "B" min 0,05)
 ✓ nová sestava „B“ – nová záložka
 ✓ komponenta „Deska“ vložena do sestavy (ukotvená)

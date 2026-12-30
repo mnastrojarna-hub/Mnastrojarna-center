@@ -123,6 +123,10 @@ import type { ClrReq, ClrRes } from "./clearance-types";
 import type { ProcReq, ProcRes } from "./process-types";
 import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT } from "./w25vstup19/face-scan";
 import { quiet } from "./w28hlaseni/quiet";
+import { applyChain, chainLines } from "./w28pohyb/chain-cmd";
+import { chainLinks } from "./w28pohyb/chain-follow";
+import { gearSenses, senseCodes, senseKv, senseLine, senseLines, sensesOf, WHEELS_LABEL, wheelsOf } from "./w28pohyb/gear-sense";
+import { moveNotes } from "./w28pohyb/move-report"; // KT28-07
 
 /** Seznam ploch jednoho dílu (souřadnice dílu) – jako seznam ploch v panelu vazby. */
 export type PartFaces = { faces: { face: number; info: PartFace; area?: number; box?: [Vec3, Vec3] }[]; truncated: boolean };
@@ -191,7 +195,7 @@ export type AsmResult = {
   /** pohybová studie: pokyn pro panel v aplikaci (přehrát, zastavit, krok, export snímků) */
   motion?: MotionSignal;
   /** záznamy protokolu s kódem (engine/codes.ts) – kolize v pohybu podle tříd (ℹ clash.thread, ⚠ clash.real) */
-  codes?: { code: string; args?: unknown[]; text?: string }[];
+  codes?: { code: string; args?: unknown[]; text?: string; data?: unknown }[];
   /**
    * Q26-11: kódy řádků ⚠ v `log` (přesný text řádku → kód z engine/codes.ts) – výpis vazeb nad nepřepočtenou sestavou
    * (`asm.unsolved`), vazba v konfliktu (`mate.in-conflict`), souhrn nesplněných vazeb studie (`motion.conflict-steps` …)
@@ -587,6 +591,12 @@ export function solveNotes(doc: CadDoc, s: { conflict?: StaticConflict; eqMoved?
 /** záznam s kódem ⚠ mate.conflict (polohy beze změny) – AsmResult.codes */
 export const conflictCode = (c: StaticConflict) => ({ code: "mate.conflict", args: [conflictText(c)], text: tr("vazby nelze splnit spolu – polohy komponent zůstaly beze změny (žádný kompromis); {0}", conflictText(c)) });
 
+/** záznamy po změně vazby: konflikt a změna délky pružin (KT28-07) */
+export const codesOf = (s: { conflict?: StaticConflict }, more: NonNullable<AsmResult["codes"]>): Pick<AsmResult, "codes"> => {
+  const codes = [...(s.conflict ? [conflictCode(s.conflict)] : []), ...more];
+  return codes.length ? { codes } : {};
+};
+
 /* ───────────────────────── provedení ───────────────────────── */
 
 export const STATUS_WORD = (s?: MateStatus) => (s === "ok" ? "ok" : s === "conflict" ? tr("konflikt") : s === "missing" ? tr("chybí plocha") : s === "suppressed" ? tr("potlačeno") : s === "lost" ? tr("ztracená reference") : "?");
@@ -740,7 +750,10 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
     case "list": {
       asmOnly();
       const s = d.mates?.length ? await resolve(d) : null;
-      log.push(...componentLines(d, s?.status));
+      // KT28-18: články řetězu a řemenu jedním řádkem (sestava řetěz), ne po stovkách
+      const links = chainLinks(d);
+      log.push(...componentLines(d, s?.status).filter((_, i) => !i || !links.has(d.components?.[i - 1]?.id ?? "")));
+      if (links.size) log.push(...chainLines(d).map((l) => ` ${l}`));
       const mv = s ? reallyMoved(d, s.doc, s.moved) : [];
       const un = s && mv.length ? unsolvedNote(d, s.doc, mv, env) : null;
       const cn = s ? conflictNotes(d, s.doc, s.status, env) : [];
@@ -773,8 +786,9 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         }
         const s = await resolveEdit(toggleFixedMate(d, A.id, uid()));
         log.push(tr("✓ vazba Ukotvit „{0}“ – komponenta je ukotvená, ostatní vazby hýbou druhou komponentou", A.name));
-        log.push(...solveNotes(s.doc, s));
-        return done(s.doc, true, { mateStatus: s.status, ...(s.conflict ? { codes: [conflictCode(s.conflict)] } : {}) });
+        const mv = moveNotes(d, s.doc, env, s.eqMoved);
+        log.push(...mv.lines, ...solveNotes(s.doc, s));
+        return done(s.doc, true, { mateStatus: s.status, ...codesOf(s, mv.codes) });
       }
       const B = findComp(d, cmd.b!);
       if (A.id === B.id) throw new Error(tr("vazba potřebuje dvě různé komponenty – „{0}“ je A i B", A.name));
@@ -803,8 +817,19 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       );
       if (st === "conflict") log.push(tr("⚠ vazbu nelze splnit spolu s ostatními – sestava vazby (výpis), sestava vazba {0} potlačit|smazat|obráceně", s.doc.mates!.length));
       if (st === "missing") log.push(tr("⚠ plochu vazby se nepodařilo načíst z jádra – sestava vazby po dostavění dílů vazbu přepočítá"));
-      log.push(...solveNotes(s.doc, s));
-      return done(s.doc, true, { mateStatus: s.status, ...(s.conflict ? { codes: [conflictCode(s.conflict)] } : {}) });
+      const mv = moveNotes(d, s.doc, env, s.eqMoved);
+      log.push(...mv.lines, ...solveNotes(s.doc, s));
+      return done(s.doc, true, { mateStatus: s.status, ...codesOf(s, mv.codes) });
+    }
+    case "chain":
+      asmOnly();
+      // KT28-18: řetěz / řemen po dráze (w28pohyb/chain-cmd.ts); po založení se vyřeší vazby (zachytí se nový převod kol)
+      return applyChain(d, cmd, { findComp, findMate, solve: async (x) => (x.mates?.length ? (await resolve(x)).doc : x) });
+    case "gearSense": {
+      asmOnly();
+      const list = await gearSenses(d, env);
+      log.push(...senseLines(list));
+      return done(d, false, { kv: senseKv(list), ...codesOf({}, senseCodes(list)) });
     }
     case "freedom": {
       asmOnly();
@@ -821,9 +846,10 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         if (!d.mates?.length) throw new Error(tr("sestava nemá žádné vazby – není co přepočítat (sestava vazba …)"));
         const s = await resolveEdit(d);
         log.push(s.conflict ? tr("⚠ vazby přepočítány: nelze je splnit spolu – polohy komponent beze změny") : tr("✓ vazby přepočítány: {0}", s.moved.length ? movedText(s.doc, s.moved) : tr("polohy už vazbám odpovídaly – beze změny")));
-        log.push(...solveNotes(s.doc, s));
+        const mv = moveNotes(d, s.doc, env, s.eqMoved);
+        log.push(...mv.lines, ...solveNotes(s.doc, s));
         log.push(...mateLines(s.doc, s.status));
-        return done(s.doc, s.moved.length > 0, { mateStatus: s.status, ...(s.conflict ? { codes: [conflictCode(s.conflict)] } : {}) });
+        return done(s.doc, s.moved.length > 0, { mateStatus: s.status, ...codesOf(s, mv.codes) });
       }
       const s = d.mates?.length ? await resolve(d) : null;
       log.push(...mateLines(d, s?.status));
@@ -874,6 +900,12 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         const badL = kinLimitsIssue(m.type, patch.min ?? m.min, patch.max ?? m.max); // U118 / U119
         if ((patch.min !== undefined || patch.max !== undefined) && badL) throw new Error(badL);
         next = patchMate(d, m.id, patch);
+        if (cmd.wheels) {
+          if (m.type !== "gear") throw new Error(tr("druh soukolí má jen vazba Ozubení – vazba {0} je {1}", no, tr(MATE_LABEL[m.type])));
+          const now = await wheelsOf(next, m.id, cmd.wheels, env);
+          next = patchMate(next, m.id, now);
+          what.push(tr("druh soukolí: {0}", tr(WHEELS_LABEL[cmd.wheels])), ...(!!now.flip !== !!m.flip ? [tr("smysl otáčení obrácen podle skutečného směru os")] : []));
+        }
         if (cmd.face) next = await repickMateRef(next, m, no, cmd.face, env, what);
         if (cmd.prefer !== undefined) {
           // preferovaná strana meze (vlna 22, bod 2): drží díl u meze, když ho vazby neurčují – nikdy proti pevné vazbě či motoru
@@ -907,9 +939,12 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       log.push(tr("{0} vazba {1} ({2}): {3}{4}", okNow && !(po && !po.met) ? "✓" : "⚠", no, after ? mateText(s.doc, after) : tr(MATE_LABEL[m.type]), what.join(", "), after ? ` · ${STATUS_WORD(s.status[m.id])}` : ""));
       if (s.moved.length) log.push(tr("  pohnuto: {0}", movedText(s.doc, s.moved)));
       else if (s.conflict) log.push(tr("  polohy komponent beze změny – vazby nelze splnit spolu (kompromis se nezapisuje)"));
-      log.push(...solveNotes(s.doc, s));
+      const mv = moveNotes(d, s.doc, env, s.eqMoved);
+      log.push(...mv.lines, ...solveNotes(s.doc, s));
+      const turns = after?.type === "gear" ? sensesOf(s.doc, geoProvider(s.doc, env), new Set([m.id])) : [];
+      log.push(...turns.map(senseLine));
       if (Object.values(s.status).some((x) => x === "conflict")) log.push(tr("⚠ v sestavě je konflikt vazeb – sestava vazby"));
-      return done(s.doc, true, { mateStatus: s.status, ...(s.conflict ? { codes: [conflictCode(s.conflict)] } : {}) });
+      return done(s.doc, true, { mateStatus: s.status, ...codesOf(s, [...mv.codes, ...senseCodes(turns)]) });
     }
     case "weld":
     case "welds":

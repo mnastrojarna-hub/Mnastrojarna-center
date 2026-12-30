@@ -9,9 +9,9 @@
 → tolerance ±0,02 → 60 ±0,02 (přední) – výsledek po vyhodnocení listu níže
 → list „List 1“ vydán jako rev. A z modelu r·? (?.?.????) · do tabulky revizí přidána revize A „první vydání“ – výsledek po vyhodnocení listu níže
 ✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
-ℹ export STEP: Deska_A.step · 15 kB · STEP AP214 – staženo (bez dialogu) · kontrola níže
+ℹ export STEP: Deska_A.step · 16 kB · STEP AP242 – staženo (bez dialogu) · kontrola níže
   ✓ těleso: přesná kontrola platnosti (BRepCheck přesnou metodou) – platné, ploch 6
-  ✓ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 24 000 mm³ (rozdíl 0,0000 %), obálka 60,00 × 40,00 × 10,00 mm (odchylka 0,0000 mm) → věrná kopie modelu
+  ✓ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 24 000 mm³ (rozdíl 0,0000 %), obálka 60,00 × 40,00 × 10,00 mm (odchylka 0,0000 mm) → věrná kopie modelu · tolerance čitelné strojem: 2, jako text: 0
 ✓ výkres PDF: Deska_A_vykres.pdf · 78 kB · výkres PDF – staženo (bez dialogu)
   ℹ kontrola výstupu: PDF ověřeno zpětným čtením: kóty 3/3 · šipky 6/6 · texty 41/41 · tabulky 2/2 · čáry 69/69
   ℹ stav výstupu HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů

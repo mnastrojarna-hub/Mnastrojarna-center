@@ -119,7 +119,7 @@ export interface KernelResults {
   topology: TopologyResult | null;
   face: FaceInfo | null;
   export: ArrayBuffer;
-  exportStats: { model: KernelShapeStats; file: KernelShapeStats };
+  exportStats: { model: KernelShapeStats; file: KernelShapeStats; pmi?: import("./w28bezvykresu/pmi-check").PmiStats };
   validity: ValidityResult;
   dfm: DfmFacts;
   strength: StrengthOut;

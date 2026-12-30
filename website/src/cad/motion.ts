@@ -15,6 +15,7 @@ import { instanceKey, rotMatrix } from "./assembly";
 import { springComps, springMotionLines, springSteps, type SpringStep } from "./asm-spring";
 import { getLang, tr } from "./i18n";
 import { kinCluster, kinCtx, mateLost, memoGeo, MATE_LABEL, solveMates, type GeoProvider } from "./mates";
+import { chainFollower } from "./w28pohyb/chain-follow";
 import { DEG, LINEAR_MOTOR_TYPES, ROTARY_MOTOR_TYPES, dofValue, initMate, kinResidual, L, pivotOf, placementOf, poseOf, rigidGroups, syncGroups, toWorld, worldOf, wrap, type Pose } from "./mates-kin";
 import { DEFAULT_STUDY_DURATION, JUMP_EPS, motorIsAbsolute, motorKeys, motorMeaningText, motorNotes, motorNum, motorStartTime, profileAt, type MotorInfo, type MotorNote } from "./motor-model";
 import { findTurns, mayTurnBetween, motionTimes } from "./w26pohyb/motion-extremes"; // vlna 26 N22-02
@@ -460,6 +461,7 @@ export async function runMotion(
   };
   /** polohy mezikroků od posledního zapsaného kroku studie (čas → polohy) – skutečná dráha natočení (MotionStep.turned) */
   const legs = new Map<number, Record<string, Placement>>();
+  const follow = chainFollower(doc); // KT28-18: články řetězu a řemenu po dráze
   let keepLegs = true;
   /** dopočítá polohy mezikroků před časem `t`, když se za krok něco otočí o víc než 90° (jinak nic nedělá) */
   const advanceTo = (t: number, solve: (t: number) => string) => {
@@ -681,6 +683,7 @@ export async function runMotion(
         const P = poses.get(c.id);
         if (P) place[c.id] = placementOf(P);
       }
+      follow(place, true);
       return { place, motors: vals, t: tm };
     } finally {
       M = nowM;
@@ -826,6 +829,8 @@ export async function runMotion(
       const P = poses.get(c.id);
       if (P) place[c.id] = placementOf(P);
     }
+    for (const x of [...legs].sort((p, q) => p[0] - q[0])) if (x[0] < t) follow(x[1]);
+    follow(place);
     const row: MotionStep = { i: k, t, motors: vals, place, conflicts, ...(times[k].k === null ? { extra: true } : {}) };
     const last = steps[steps.length - 1];
     if (last && legs.size && out.status !== "invalid") {

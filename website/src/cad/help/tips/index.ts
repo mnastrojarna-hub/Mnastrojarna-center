@@ -10,6 +10,7 @@
  * Které klíče musí každý balík obsahovat, říká `../tips-manifest.ts`.
  */
 import type { MicroTip } from "../tips";
+import { CS_LOADERS } from "../../w28start/tips-cs";
 import create from "./create.cs";
 import edit from "./edit.cs";
 import ext from "./ext.cs";
@@ -44,7 +45,7 @@ const LOADERS: Record<"en" | "de", Record<TipPackage, () => Mod>> = {
 
 /** Balík návodů v jazyce (čeština hned, ostatní dynamickým importem). */
 export async function loadTipPackage(lang: "cs" | "en" | "de", p: TipPackage): Promise<Record<string, MicroTip>> {
-  if (lang === "cs") return CS_TIPS[p];
+  if (lang === "cs") return CS_TIPS[p] ?? (await CS_LOADERS[p]()).default;
   return (await LOADERS[lang][p]()).default;
 }
 

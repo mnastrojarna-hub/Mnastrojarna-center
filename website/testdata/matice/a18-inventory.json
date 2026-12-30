@@ -865,6 +865,16 @@
    "scenarios": [],
    "rows": 1
   },
+  "bez výkresu": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "tolerance obecná": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
   "barevná tabulka": {
    "cat": "výkres",
    "scenarios": [],
@@ -1694,12 +1704,22 @@
   "sestava vazba": {
    "cat": "sestava",
    "scenarios": [],
-   "rows": 6
+   "rows": 7
   },
   "sestava vazby": {
    "cat": "sestava",
    "scenarios": [],
    "rows": 2
+  },
+  "sestava řetěz": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava smysl": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
   },
   "sestava volnosti": {
    "cat": "sestava",
@@ -1725,6 +1745,16 @@
    "cat": "pohyb",
    "scenarios": [],
    "rows": 2
+  },
+  "pohyb kritérium": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb ověřit": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
   },
   "pohyb kinematika": {
    "cat": "pohyb",
@@ -2122,6 +2152,11 @@
    "rows": 1
   },
   "zadání doplnit": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  },
+  "předat bez": {
    "cat": "zakázka",
    "scenarios": [],
    "rows": 1

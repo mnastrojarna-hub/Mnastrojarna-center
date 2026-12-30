@@ -72,6 +72,7 @@ Prvky:
 ✓ nová pružina „Pružina 2×19,5×41“ 4× · d 2 · De 19,5 · L0 41 · n 6 · R 5,069 N/mm · Ln 16 mm · do děr F7/F9/F8/F10 Ø21 – zámek ke komponentě „Horní deska“
   dosedací plochy pružiny „Pružina 2×19,5×41“ (4×): „Horní deska“ F11/F13/F12/F14 rovinná −Z → „Stírací deska“ F6 rovinná +Z
 ✓ pružina „Pružina 2×19,5×41“: délka 35 mm · L0 41 · Ln 16 · stlačení 6 mm · síla 30,4 N (c 5,069 N/mm) (4×)
+  „Pružina 2×19,5×41“ · rovnováha – pružina tlačí díl na doraz „Doraz stírače“ (4×)
 
 Dokument: „Střižník“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
 Komponenty: Spodní deska [0; 0; 0] ⚓ · Stírací deska [0; 0; 45] · Horní deska [0; 0; 85] · Pružina 2×19,5×41 [40; 30; 95] ∠[-180; 0; -180] · Pružina 2×19,5×41 [40; 90; 95] ∠[-180; 0; -180] · Pružina 2×19,5×41 [160; 30; 95] ∠[-180; 0; -180] · Pružina 2×19,5×41 [160; 90; 95] ∠[-180; 0; -180]
@@ -93,6 +94,7 @@ Dynamika: 0,5 s · krok 0,5 ms · 1000 kroků · gravitace −Z · tlumení 0,05
  Největší síla pružiny: „Pružina 2×19,5×41“ 30,4 N v t = 0 s
  doraz „Doraz stírače Stírací deska → Horní deska“ (max 25 mm): dotyk 0–0,5 s
  Kontrola energie: odchylka 0 % z 0,02288 J (největší pohybová energie nebo práce sil; mimo kroky s dotykem; tlumení 0,0229 J, dotyky -0,0229 J, zadané síly 0 J)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ✓ motor 1: lineární motor · LIS „Horní deska“ → „Spodní deska“ · hodnota vazby 55 → 25 → 55 mm ↓↑ zdvih 30 mm tam a zpět
  pohání: „Horní deska“ + 4 díly – spolu s ním kvůli pevné vazbě (zámku): „Pružina 2×19,5×41 #4“, „Pružina 2×19,5×41 #5“, „Pružina 2×19,5×41 #6“ a další · směr −Z
 Pohybová studie: 334 kroků · 0,5 s · motory: lineární motor · LIS „Horní deska“ → „Spodní deska“ · hodnota vazby 55 → 25 → 55 mm ↓↑ zdvih 30 mm tam a zpět
@@ -110,6 +112,7 @@ Dynamika: 0,5 s · krok 0,5 ms · 1000 kroků · gravitace −Z · tlumení 0,05
  doraz „Matrice Stírací deska → Spodní deska“ (min 0 mm): dotyk 0,125–0,375 s · nárazy 0,188 m/s (t = 0,125 s)
   první dotyk v t = 0,125 s
  Energie: na začátku 0,365 J, na konci 0,365 J (motor koná práci – bilance se nekontroluje)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Pohybová studie: motorů 1 · kroků 36 · 0,5 s · r·?
  1. lineární motor · LIS „Horní deska“ → „Spodní deska“ · hodnota vazby 55 → 25 → 55 mm ↓↑ zdvih 30 mm tam a zpět
 Dynamika: krok 0,0005 s · gravitace −Z · tlumení 0,05 N·s/mm · odraz 0,2 · hmotnost „Stírací deska“ 2,4 kg
@@ -127,6 +130,7 @@ Dynamika: 0,5 s · krok 0,5 ms · 1000 kroků · gravitace −Z · tlumení 0,05
  doraz „Matrice Stírací deska → Spodní deska“ (min 0 mm): dotyk 0,125–0,375 s · nárazy 0,188 m/s (t = 0,125 s)
   první dotyk v t = 0,125 s
  Energie: na začátku 0,365 J, na konci 0,365 J (motor koná práci – bilance se nekontroluje)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 
 Dokument: „Střižník“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
 Komponenty: Spodní deska [0; 0; 0] ⚓ · Stírací deska [0; 0; 45] · Horní deska [0; 0; 85] · Pružina 2×19,5×41 [40; 30; 95] ∠[-180; 0; -180] · Pružina 2×19,5×41 [40; 90; 95] ∠[-180; 0; -180] · Pružina 2×19,5×41 [160; 30; 95] ∠[-180; 0; -180] · Pružina 2×19,5×41 [160; 90; 95] ∠[-180; 0; -180]

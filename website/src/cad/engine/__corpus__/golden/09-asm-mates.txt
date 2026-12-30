@@ -25,7 +25,9 @@ Sestava: tělesa komponent se stavějí zvlášť (objem a hmotnost viz kusovní
 Plochy komponenty „Čep“ (souřadnice sestavy, poloha [100; 0; 0]) – rovinné: 2, válcové/kuželové: 1 – vypsány válcové
  F1 · válcová Ø10 · osa Z · střed osy [100; 0; 15] · délka 30 mm
 ✓ vazba Souosost „Čep“ F1 → „Deska“ F7: ok · „Čep“ poloha [40; 30; 0]
+  změna polohy: „Čep“ posun 67,082 mm (X −60, Y +30)
 ✓ vazba Kontakt „Čep“ F3 → „Deska“ F3: ok · „Čep“ poloha [40; 30; 10]
+  změna polohy: „Čep“ posun Z +10 mm
 Vazby sestavy „Uložení“: 2 (2 ok)
  1. Souosost „Čep“ F1 → „Deska“ F7 – ok
  2. Kontakt „Čep“ F3 → „Deska“ F3 – ok

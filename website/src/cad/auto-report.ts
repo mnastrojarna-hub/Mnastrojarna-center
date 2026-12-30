@@ -126,8 +126,8 @@ const EXTRA_WORDS = ["nahlasit", "issue", "melden", "report", "vyp", "zap", "sta
 export function commandVocabulary(): Set<string> {
   if (VOCAB) return VOCAB;
   const v = new Set<string>([...EXTRA_WORDS, ...PROTOCOL_WORDS].map(fold)); // kolo 13 (msg4): slova stavů protokolu (w25msg4/report-words.ts)
-  for (const c of AGENT_COMMANDS) for (const s of [c.cmd, c.en, c.de]) for (const w of s.match(/\p{L}{2,}/gu) ?? []) v.add(fold(w));
-  VOCAB = v;
+  for (const c of AGENT_COMMANDS ?? []) for (const s of [c.cmd, c.en, c.de]) for (const w of s.match(/\p{L}{2,}/gu) ?? []) v.add(fold(w));
+  if (AGENT_COMMANDS) VOCAB = v; // na webu před stažením příkazů (VE28-11) maskuje přísněji – cizí je každé slovo
   return v;
 }
 

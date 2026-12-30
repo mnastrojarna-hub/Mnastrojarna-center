@@ -3,7 +3,8 @@
 // Přesměrování a bezpečnostní hlavičky bere z next.config.mjs, aby byly na Vercelu i na FTP stejné.
 import { rootCertificates } from "node:tls";
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { packWasm } from "./zabal-wasm.mjs";
+import { packParts, packWasm } from "./zabal-wasm.mjs";
+import { preloadStart } from "./prednacteni.mjs";
 import { legacy, legacyDirs, securityHeaders } from "../next.config.mjs";
 
 if (!existsSync("out")) {
@@ -130,7 +131,7 @@ ${headers}
 `;
 
 writeFileSync("out/.htaccess", htaccess);
-for (const l of await packWasm()) console.log(`[htaccess] zabaleno: ${l}`);
+for (const l of [...(await packWasm()), ...(await packParts())]) console.log(`[htaccess] zabaleno: ${l}`);
 console.log(`[htaccess] out/.htaccess zapsán (${legacy.length + legacyDirs.length} přesměrování)`);
 
 // Úložiště krátkých sdílených odkazů CADu: PHP skript + jeho .htaccess / .user.ini (statický export kopíruje public/,
@@ -200,3 +201,4 @@ if (existsSync("out/nasazeni/index.php")) {
   if (!existsSync("out/nasazeni/.htaccess")) copyFileSync("public/nasazeni/.htaccess", "out/nasazeni/.htaccess");
   console.log("[htaccess] out/nasazeni/ – automatická aktualizace webu; stav: https://www.mnastrojarna.cz/nasazeni/?stav");
 } else console.warn("[htaccess] POZOR: out/nasazeni chybí – web se nebude aktualizovat sám");
+for (const l of preloadStart()) console.log(`[htaccess] předstažení startu CADu ${l}`);

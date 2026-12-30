@@ -11,6 +11,7 @@
 import { handDrawn, handText, MANUAL_CODE, PURPOSE_CODE, purposeText, purposeWarns } from "../w27rucne/manual-draft";
 import { nearModel } from "../w27rucne/near-model";
 import { docHasPaint } from "../asm-color";
+import { asmPmiNote, withPmi } from "../w28bezvykresu/pmi-check";
 import { stepColorCount } from "../w27barvy/step-paint";
 import { checkFailed, exportCheck, FORMAT_EXT, outFileName, type ExportCheck, type Export3dFormat, type OutDrawingFormat } from "../agent-out";
 import { solidVerdict, type SolidParts } from "../solid-export";
@@ -18,7 +19,6 @@ import { modelSolids } from "./solid-check";
 import type { DrawingResult } from "../drawing";
 import { sourceKey } from "../assembly";
 import { docSupply, docSupplyLine, makeIncomplete, supplyOf } from "../bom-model";
-import { makeIncompleteText } from "../drawing-openpoints";
 import { modelId } from "../doc-outputs";
 import { embedBlobs, ensureDocBlobs, missingBlobFiles } from "../blobs";
 import { docHasContent } from "../draft/doc";
@@ -162,10 +162,10 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
   try {
     // `full` (přísný režim, 22c kolo 7): rychlá kontrola platnosti souboru i nad mezí ploch
     // kolo 19 (pravda, N19-14): `kontrola přesně step` – přesná kontrola souboru do EXACT_MAX_FACES ploch (w25pravda19/file-exact.ts)
-    const { model, file } = await (exactMax ? kernel.exportStats(d, bytes, format, full, exactMax) : full ? kernel.exportStats(d, bytes, format, true) : kernel.exportStats(d, bytes, format));
+    const { model, file, pmi } = await (exactMax ? kernel.exportStats(d, bytes, format, full, exactMax) : full ? kernel.exportStats(d, bytes, format, true) : kernel.exportStats(d, bytes, format));
     // soubor bez jediné plochy = nic se nenačetlo; soubor jen s plochami / skořepinami posoudí exportCheck (✗ out.no-solid, 22c)
     if (!file.solids && !(file.freeShells > 0) && !(file.freeFaces > 0) && !(file.volume > 0)) return checkFailed(label, tr("jádro v souboru nenašlo těleso ani plochy"));
-    const c = exportCheck(model, file, label, parts);
+    const c = withPmi(exportCheck(model, file, label, parts), pmi);
     // vlna 26 (A8): velká sestava – kontrola nad hotovým souborem po dílech, každý v čerstvém jádře
     if (file.byParts) c.line += ` · ${tr("kontrolováno po dílech ({0} různých), umístění odpovídají", file.byParts)}${file.where ? ` · ${tr("neodpovídá: {0}", file.where)}` : ""}`;
     // MG27-10: barvy dílů a ploch – ať je vidět, že je soubor nese
@@ -173,6 +173,7 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
       const n = stepColorCount(bytes);
       c.line += ` · ${n ? tr("barvy v souboru: {0}", n) : tr("POZOR: barvy modelu soubor nenese")}`;
     }
+    if (format === "step") c.line += asmPmiNote(d);
     if (key && c.ok && !c.unusable) {
       checks.delete(key);
       checks.set(key, c);
@@ -444,10 +445,10 @@ async function hostPdfFonts(fonts?: EngineHost["fonts"]): Promise<PdfFonts | und
  * zastaralá kopie, jejíž díl výkres / číslo má, dostane radu `sestava obnovit #N` jako v `kusovník` a `--formats`
  * (bod 22g, kolo 6 – i `výkres export pdf vše`). Null = nic nechybí.
  */
-function missText(env: DrawEnv, d: CadDoc): string | null {
+async function missText(env: DrawEnv, d: CadDoc): Promise<string | null> {
   // tentýž text jako otevřený bod listu sestavy (drawing-openpoints.ts – R4O1-18), aby se v bráně nezdvojil; díl v záložce
   // podle otisku kopie (sa – stejnojmenné díly)
-  return makeIncompleteText(d, (x, w) => env.ws.findPart(x, w));
+  return (await import("../drawing-openpoints")).makeIncompleteText(d, (x, w) => env.ws.findPart(x, w));
 }
 
 /** dotyk komponent spoje u značek svarů sestavy (vlna 24, kolo 6 – R4O2-6): vzdálenost těles v jádře, má-li ji jádro */
@@ -470,7 +471,7 @@ export async function drawingGateSheets(env: DrawEnv, d: CadDoc, sheet0: number 
   const sheet = sheetScope(d, sheet0);
   if (sheet === "doc") {
     const sheets = await documentSheets(env, d);
-    const miss = missText(env, d);
+    const miss = await missText(env, d);
     return { sheets: sheets.map((s) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost })), extra: [...(miss ? [miss] : []), ...(await docExtraOpen(env, d))] };
   }
   const { drawingSheetsOut, generalTolWarnings, exportSheets } = await import("../drawing-export");
@@ -496,7 +497,7 @@ export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDr
     // Q26-07: i kusovník celého dokumentu projde výstupní branou (zpětné čtení řádků, otevřené body dokumentu) – dřív
     // se zapsal bez ověření a J hlásilo export=unchecked
     const { gateOutput } = await import("../drawing-outgate");
-    const miss = missText(env, d);
+    const miss = await missText(env, d);
     const { file, gate } = await gateOutput([], format, async () => ({ data: b.csv }), { agent: true, extra: [...new Set([...(miss ? [miss] : []), ...(await docExtraOpen(env, d)), ...open])], bomRows: b.rows });
     return { name: `${base}_kusovnik.csv`, mime: OUT_MIME.csv, data: file.data, format, warnings: [], gate };
   }
@@ -504,7 +505,7 @@ export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDr
   // i výchozí list dokumentu bez výkresu (D5: název dílu a materiál se tisknou v razítku)
   (await import("../drawing-agent")).exportGuard(d, (d.drawings ?? []).map((_, i) => i));
   const sheets = await documentSheets(env, d);
-  const miss = missText(env, d);
+  const miss = await missText(env, d);
   const warnings = [...sheetWarnings(sheets), ...(miss ? [{ sheet: "", text: miss }] : [])];
   // výstupní brána (R19–R21 – cad/drawing-outgate.ts): razítko „PRACOVNÍ“ při otevřených bodech, zpětné čtení souboru
   const { gateOutput } = await import("../drawing-outgate");
@@ -597,7 +598,7 @@ export type DocFormat = "step" | "stl" | "mcad" | "pdf" | "dxf" | "dwg" | "svg" 
 export const hasDrawings = (d: CadDoc): boolean => documentSheetJobs(d).length > 0;
 
 /** hláška pro protokol: kód, argumenty / text, dokument */
-export type OutNote = { code: "draft.manual-drawing" | "draft.manual-purpose" | "drawing.title-defaults" | "drawing.output-mismatch" | "drawing.output-verified" | "drawing.output-working" | "drawing.output-confirm" | "drawing.output-ready" | "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached" | "material.class-conflict"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note"; /** strojová data záznamu (Q26-07: formát ověřeného výstupu) */ data?: unknown };
+export type OutNote = { code: "draft.manual-drawing" | "draft.manual-purpose" | "drawing.title-defaults" | "drawing.output-mismatch" | "drawing.output-verified" | "drawing.output-working" | "drawing.output-confirm" | "drawing.output-ready" | "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.pmi-missing" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached" | "material.class-conflict"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note"; /** strojová data záznamu (Q26-07: formát ověřeného výstupu) */ data?: unknown };
 
 /**
  * Úplnost výrobní dokumentace sestavy pro výstupy (vlna 22, bod 19): ℹ souhrn „vyráběné 2 (bez výkresu 1), normálie 2,

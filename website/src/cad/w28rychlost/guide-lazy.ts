@@ -20,15 +20,15 @@ export function loadGuide(): Promise<string> {
 }
 
 /** synchronní čtení veřejné verze (skript bez `await` dostane text hned, ne slib) */
-function fetchSync(url: string): string {
+export function fetchSync(url: string, start = "#"): string {
   const x = new XMLHttpRequest();
   x.open("GET", url, false);
   x.send();
-  if (x.status !== 200 || !x.responseText.startsWith("#")) throw new Error(`${url}: HTTP ${x.status}`);
+  if (x.status !== 200 || !x.responseText.startsWith(start)) throw new Error(`${url}: HTTP ${x.status}`);
   return x.responseText;
 }
 
-export function guideNow(read: (url: string) => string = fetchSync): string {
+export function guideNow(read: (url: string) => string = (u) => fetchSync(u)): string {
   if (text !== null) return text;
   void loadGuide().catch((bug0) => quiet(bug0, "guide-lazy.load", null));
   return read("/cad/schema-pro-ai.md");

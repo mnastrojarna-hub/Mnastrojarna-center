@@ -480,7 +480,7 @@ export function cachedBounds(shape: object): [V3, V3] | null {
 let installed = false;
 /** Nahradí pomalý `Shape.boundingBox` replicadu rychlou variantou (jednou pro celé jádro – platí i pro volání uvnitř replicadu). */
 export function installFastBounds() {
-  if (installed) return;
+  if (installed || !r.getOC) return; // stránka replicad nemá (VE28-11, w28start/late-replicad.ts)
   installed = true;
   const proto = (r as unknown as { Shape: { prototype: object } }).Shape.prototype;
   const BB = (r as unknown as { BoundingBox: { fromBounds(min: V3, max: V3): unknown } }).BoundingBox;

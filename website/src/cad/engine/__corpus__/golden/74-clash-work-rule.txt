@@ -39,6 +39,7 @@ Pohybová studie: 4 kroky · 2 s · motory: lineární motor · ZDVIH „Razník
 Kolize v pohybu: kroků s kolizí 2 z 5 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů v 2 krocích, první v kroku 3 · pracovní kontakt 1 dvojic
  kontrolováno spojitě i mezi polohami (5 poloh + 4 mezipoloh ze zjemnění; úseky: mez posunu 4, průnik už v poloze 4)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 9: v pohybu „Plech“ × „Razník“ od kroku 3 (t = 1,5 s): kroků 2, dvojic komponent 1, největší průnik 157,08 mm³ – místo [30; 30; 11] v kroku 3
 ℹ řádek 9: pracovní kontakt „Plech“ × „Razník“ v krocích 0–2 (pravidlo r1), největší průnik 157,08 mm³
 ✓ odebráno pravidel kolizí: 1
@@ -55,6 +56,7 @@ Pohybová studie: motorů 1 · kroků 4 · 2 s · kolize · r·?
 Kolize v pohybu: kroků s kolizí 2 z 5 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů v 2 krocích, první v kroku 3 · pracovní kontakt 1 dvojic
  kontrolováno spojitě i mezi polohami (5 poloh + 4 mezipoloh ze zjemnění; úseky: mez posunu 4, průnik už v poloze 4)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 13: v pohybu „Plech“ × „Razník“ od kroku 3 (t = 1,5 s): kroků 2, dvojic komponent 1, největší průnik 157,08 mm³ – místo [30; 30; 11] v kroku 3
 ℹ řádek 13: pracovní kontakt „Plech“ × „Razník“ v krocích 0–2 (pravidlo r1), největší průnik 157,08 mm³
 Pravidla kolizí (1) · tolerance dotyku 0,01 mm:

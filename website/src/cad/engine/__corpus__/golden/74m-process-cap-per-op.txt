@@ -38,6 +38,7 @@ Pohybová studie: 1 krok · 2 s · motory: lineární motor · ZDVIH „Razník�
  „Razník“: ΔZ −61 mm
  stojí: 3 („Deska A“, „Plech“, „Střižník“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 10: motor 1: hodnota vazby „ZDVIH“ klesne pod nulu (-51 mm) – plochy vazby se prostoupí a díly do sebe mohou vnikat; kolize se v této studii nekontrolují (pohyb kolize)
 ✓ motor 2: lineární motor · ZDVIH B „Střižník“ → „Deska A“ · hodnota vazby 10 → -51 mm ↓ zdvih 61 mm
  pohání: „Střižník“ · směr −Z
@@ -46,6 +47,7 @@ Pohybová studie: 1 krok · 2 s · motory: lineární motor · ZDVIH „Razník�
  „Razník“ + 1 díl (tuhá skupina – stejný pohyb): ΔZ −61 mm
  stojí: 2 („Deska A“, „Plech“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 11: motor 1: hodnota vazby „ZDVIH“ klesne pod nulu (-51 mm) – plochy vazby se prostoupí a díly do sebe mohou vnikat; kolize se v této studii nekontrolují (pohyb kolize)
 ⚠ řádek 11: motor 2: hodnota vazby „ZDVIH B“ klesne pod nulu (-51 mm) – plochy vazby se prostoupí a díly do sebe mohou vnikat; kolize se v této studii nekontrolují (pohyb kolize)
 ℹ procesní operace 1. střih „Razník“ → „Plech“ · do prostřižení · od dotyku nástroje · odpad: s nástrojem, pak padá
@@ -57,6 +59,7 @@ Vazby splněny ve všech krocích
 Procesní vrstva: geometrická aproximace – booleovské odebrání objemu nástroje z obrobku; není to simulace materiálu (žádné síly, otřep, odpružení ani tok materiálu)
  střih 1 „Razník“ → „Plech“: záběr od mezipolohy mezi kroky 0 a 1 (t = 0,5 s) · prostřiženo v mezipoloze mezi kroky 0 a 1 (t = 0,5 s) · odebráno 157,08 mm³ · hloubka 0,5 mm · odpad 1 ks, 157,08 mm³ (s nástrojem, pak padá)
 Stav výrobku „Plech“: plný (krok 0) → děrovaný (krok 1)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 12: motor 1: hodnota vazby „ZDVIH“ klesne pod nulu (-51 mm) – plochy vazby se prostoupí a díly do sebe mohou vnikat; kolize se v této studii nekontrolují (pohyb kolize)
 ⚠ řádek 12: motor 2: hodnota vazby „ZDVIH B“ klesne pod nulu (-51 mm) – plochy vazby se prostoupí a díly do sebe mohou vnikat; kolize se v této studii nekontrolují (pohyb kolize)
 ℹ procesní operace 2. střih „Střižník“ → „Plech“ · do prostřižení · od dotyku nástroje · odpad: s nástrojem, pak padá
@@ -70,6 +73,7 @@ Procesní vrstva: geometrická aproximace – booleovské odebrání objemu nás
  střih 2 „Střižník“ → „Plech“: záběr jen mezi kroky – výsledek procesu nezjištěn (úsek před krokem 1 by potřeboval víc než 64 mezipoloh)
  „Plech“: 2 operací, odebráno nejméně 157,08 mm³ – výsledek některé operace nezjištěn (sjednocení spočítaných operací; jejich součet 157,08 mm³)
 Stav výrobku „Plech“: plný (krok 0) → děrovaný (krok 1)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 13: procesní operace střih 2: nástroj „Střižník“ mohl obrobek „Plech“ zasáhnout jen mezi kroky – úsek by potřeboval víc než 64 mezipoloh, výsledek procesu nezjištěn (jemnější kroky: pohyb kroky N)
 ⚠ řádek 13: motor 1: hodnota vazby „ZDVIH“ klesne pod nulu (-51 mm) – plochy vazby se prostoupí a díly do sebe mohou vnikat; kolize se v této studii nekontrolují (pohyb kolize)
 ⚠ řádek 13: motor 2: hodnota vazby „ZDVIH B“ klesne pod nulu (-51 mm) – plochy vazby se prostoupí a díly do sebe mohou vnikat; kolize se v této studii nekontrolují (pohyb kolize)

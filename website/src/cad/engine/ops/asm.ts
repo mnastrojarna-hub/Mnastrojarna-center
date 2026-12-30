@@ -83,7 +83,7 @@ export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
   // selhané prvky dílu z `sestava hotovo`: rozhodne smyčka po ověření dílu (jeden ✗ feature.failed, ne dva)
   if (res.failures?.length) (r.partFailures ??= []).push(...res.failures);
   // záznamy s kódem z příkazu sestavy (kolize pohybu podle tříd – asm-agent-kin.ts motionClashLines)
-  for (const c of res.codes ?? []) if (isCode(c.code)) coded(ctx, c.code, { ...(c.args ? { args: c.args } : {}), ...(c.text !== undefined ? { text: c.text } : {}) });
+  for (const c of res.codes ?? []) if (isCode(c.code)) coded(ctx, c.code, { ...(c.args ? { args: c.args } : {}), ...(c.text !== undefined ? { text: c.text } : {}), ...(c.data !== undefined ? { data: c.data } : {}) });
 };
 
 /**

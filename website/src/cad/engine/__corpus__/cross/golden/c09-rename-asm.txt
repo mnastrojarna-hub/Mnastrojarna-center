@@ -8,7 +8,9 @@
 ✓ komponenta „Deska“ vložena do sestavy (ukotvená)
 ✓ komponenta „Čep“ vložena do sestavy
 ✓ vazba Souosost „Čep“ F1 → „Deska“ F7: ok · „Čep“ poloha [40; 30; 0]
+  změna polohy: „Čep“ posun 67,082 mm (X −60, Y +30)
 ✓ vazba Kontakt „Čep“ F3 → „Deska“ F3: ok · „Čep“ poloha [40; 30; 10]
+  změna polohy: „Čep“ posun Z +10 mm
 ✓ Kvádr 1 (box) · přidáno 48000 mm³ · těleso platné
 ✓ Díra 1 (hole) · úběr 865,9 mm³ (4 % nástroje) · těleso platné
 ✓ Válec 1 (cylinder) · přidáno 2356,2 mm³ · těleso platné

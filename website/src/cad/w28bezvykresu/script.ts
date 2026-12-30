@@ -31,6 +31,8 @@ export function mbdScript(doc: CadDoc, l: Lang): string[] {
 /** barevná tabulka dokumentu a zapnuté obarvení – až za všemi údaji ploch */
 export function colorScript(doc: CadDoc, l: Lang): string[] {
   const out: string[] = [];
+  const g = doc.mbd?.general;
+  if (g) out.push(`${L(l, "tolerance obecná", "tolerance general", "toleranz allgemein")} ${[g.tol && !/^ISO (?:2768-\w+|22081)$/.test(g.tol) ? quoted(g.tol) : g.tol, g.ra].filter(Boolean).join(" ")}`);
   if (doc.mbd?.table) out.push(...tableScript(doc.mbd.table, l));
   if (doc.mbd?.on) out.push(L(l, "barvy podle tolerancí", "colors by tolerance", "farben nach toleranzen"));
   return out;

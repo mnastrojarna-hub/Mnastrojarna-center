@@ -4,11 +4,8 @@
  * in-process transport ve vlákně běhu CLI (`kernel-inprocess.ts`). Stav jádra (poslední postavené těleso, těleso výkresu,
  * pád WASM) je modulový: jedna instance jádra na vlákno, stejně jako jeden worker na instanci.
  */
-import { assemblyGLB } from "./w28motor/glb-asm";
 import { preciseVolume } from "./w28motor/volume";
 import { ownHandles } from "./w28rychlost/owned-handles";
-import { markFreeArcs } from "./drawing-free-arcs";
-import { markCurveArcs } from "./w25replay/curve-arcs";
 import { loadLang, setLang, tr } from "./i18n";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
@@ -16,31 +13,9 @@ import { buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, fa
 import { faceOwner } from "./face-owner";
 import { faceShape } from "./w28bezvykresu/face-shape";
 import { resolveDoc } from "./params";
-import { drawingDoc } from "./drawing-doc";
-import { drawingMeta } from "./drawing-meta";
-import { tapeBody, taped, tapeRecording } from "./w27ukazky/tape";
-import { curveFaces } from "./w27vykres/curve-faces";
-import { textFaces } from "./w28motor/text-faces";
-import { hasTubes, tubeFaces } from "./w28trubky/tube-faces";
-import { setCurve } from "./w27vykres/curve-seams";
-import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
-import { makeDrawing, warmViews, type DrawingMeta } from "./drawing";
-import { makeSmartDrawing, type SmartDims } from "./drawing-dims";
-import { withSlantDims } from "./w27vykres/slant-dims";
-import { featureAnchors, withAnchors } from "./drawing-anchors";
-import { partGeom } from "./drawing-dims-geom";
-import { featureNames, withoutFaces } from "./dim-brep";
-import { onDrawStep } from "./w27velky/progress";
-import { clearInterferenceCache, interference } from "./asm-clash";
-import { paintStepOf, dropPart, dropPartData, sourceDoc, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearPartCache, findCylFace, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
-import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
-import { clashDetail, clearClashDetailCache } from "./clash-detail";
-import { clearance, clearClearanceCache } from "./clearance-kernel";
-import { clearProcessCache, processOp } from "./process-kernel";
-import { exportShape, nameStepProducts, stepStageText } from "./formats/export";
+import type { DrawingMeta } from "./drawing";
+import type { SmartDims } from "./drawing-dims";
 import { entityInfo, measureEntities, shapeFor, vertexPositions, type ShapeSrc } from "./inspect";
-import { measureQuery } from "./measure";
-import { surfQuery } from "./surf-query";
 import { rebaseRef, refInfo, resolvePlaneDef } from "./ref-resolve";
 import { stampPicks } from "./pick-sigs";
 import { datumDisplay, type DatumDisplay } from "./feat/refs-more";
@@ -48,33 +23,40 @@ import type { CadDoc, MeshData } from "./types";
 import { blobId, missingBlobs, putBlobAs } from "./blobs";
 import { fileSource, type ByteSource } from "./w26vykon/byte-source";
 import { perfMark } from "./perf-log";
-import { springOnlyBodies } from "./drawing-doc";
-import { hasWelds, weldBodyNames, weldMarksOf } from "./drawing-welds";
-import { RIBLESS, ribThickness, withoutRibs } from "./w26vykres/ribs";
 import { simplifyMesh } from "./w26vykon/mesh-lod";
-import { splitStepAssembly } from "./formats/step-assembly";
-import { isFatalKernelError } from "./kernel-errors";
+import { isFatalKernelError, kernelLoadText } from "./kernel-errors";
 import { kernelHeapMB, memoryFailure } from "./w25step19/kernel-memory";
 import { gcFunction } from "./w25gui18/mem-relief";
 import { RENEW_OPS, renewal } from "./w27hlaseni31/kernel-renew";
-import { asmPartJob, exportStats, stepStats } from "./export-verify";
-import { validityOfDoc } from "./validity-kernel";
-import { dfmOfDoc } from "./w26vyroba/dfm-kernel";
-import { strengthOfDoc } from "./w28pevnost/job";
-import { kernelLayout } from "./ext/sheetmetal-flat-kernel";
-import { unrollOfDoc } from "./w27rozvin/face-kernel";
-import { withExactProgress } from "./w26pohyb/exact-progress";
 import type { KernelEnvelope, KernelPost, KernelReqOp, KernelResults } from "./kernel-protocol";
-import { modelEdges } from "./w28nacrt/edge2d";
 import { noteBug, quiet } from "./w28hlaseni/quiet";
 import { wasmFetch } from "./w28rychlost/packed-wasm";
+import { splitCore, type SplitCore } from "./w28start/core-parts";
+import { partUrls } from "./w28start/part-urls";
+import { firstPartOnly, firstProgramOnly } from "./w28start/first-ops";
+import type { partGeom } from "./drawing-dims-geom";
 
 /** Volby načtení jádra: `locateFile` = kde emscripten najde `replicad_single.wasm` (jinak vedle svého modulu / svazku). */
 export type KernelInit = {
   locateFile?: (file: string, prefix: string) => string;
   /** vlna 26 (A5): čtení velkého souboru po blocích podle cesty (CLI); worker v prohlížeči čte přímo vybraný `Blob` */
   openFile?: (path: string) => ByteSource;
+  /** VE28-11: jádro po dvou částech (zkouška) */
+  split?: () => SplitCore;
 };
+
+/** výkresy, sestavy, kontroly, prvky rozšíření…: stáhnou se, až je chce první požadavek (VE28-11, w28start/kernel-late.ts) */
+type Late = typeof import("./w28start/kernel-late");
+let late: Late | null = null;
+let lateRunning: Promise<void> | null = null;
+const loadLate = (): Promise<void> =>
+  (lateRunning ??= import("./w28start/kernel-late").then(
+    (m) => void (late = m),
+    (e) => {
+      lateRunning = null; // výpadek sítě: příště znovu
+      throw new Error(kernelLoadText(), { cause: e });
+    },
+  ));
 
 let ready: Promise<void> | null = null;
 let initOpts: KernelInit = {};
@@ -98,21 +80,39 @@ function webWasm(): (() => void) | null {
   return (askWhole = f.whole);
 }
 
-function init() {
+/** druhá část rozděleného jádra (VE28-11); null = jádro je celé */
+let parts: SplitCore | null = null;
+
+export function init() {
   if (!ready) {
     const { locateFile } = initOpts;
-    const load = () =>
+    const load = (more: object = {}) =>
       (opencascade as unknown as (o: object) => Promise<unknown>)({
         print: () => undefined,
         printErr: () => undefined,
         ...(locateFile ? { locateFile } : {}),
+        ...more,
       });
     const whole = webWasm();
-    const loaded = whole ? load().catch(() => (whole(), load())) : load();
+    const loadWhole = () => (whole ? load().catch(() => (whole(), load())) : load());
+    const urls = whole && partUrls(process.env.NEXT_PUBLIC_WASM_DILY);
+    const split = initOpts.split?.() ?? (urls ? splitCore(urls) : null);
+    parts = split;
+    const loaded = split
+      ? new Promise<unknown>((ok, no) => void load({ instantiateWasm: (i: WebAssembly.Imports, done: (x: WebAssembly.Instance) => void) => (split.start(i, done, no), {}) }).then(ok, no)).catch((e) => {
+          noteBug(e, "kernel-ops.part1");
+          parts = null;
+          return loadWhole();
+        })
+      : loadWhole();
     ready = loaded.then((oc) => {
       preciseVolume(oc);
       ownHandles(oc);
       r.setOC(oc as never);
+      // mimo prohlížeč (CLI, testy) je program na disku – celý hned jako dřív
+      if (!whole) return loadLate();
+      // zbytek programu vlákna stránka stáhne sama hned po druhé části jádra – první výkres ani výpadek sítě na něj pak nečeká
+      void (parts?.rest() ?? Promise.resolve()).then(loadLate).catch((bug0) => quiet(bug0, "kernel-ops.late", null));
     });
     ready.catch(() => (ready = null));
   }
@@ -129,9 +129,9 @@ export function resetKernel(): void {
   bodyDoc = null;
   lostBody = false;
   fatal = null;
-  clearInterferenceCache();
-  clearClashDetailCache();
-  clearClearanceCache();
+  late?.clearInterferenceCache();
+  late?.clearClashDetailCache();
+  late?.clearClearanceCache();
   dropInstance();
 }
 
@@ -139,12 +139,12 @@ export function resetKernel(): void {
 function dropInstance(keepKnown = false): void {
   ready = null;
   clearBuildCache();
-  clearPartCache(keepKnown);
-  clearProcessCache();
-  clearDrawingModels();
+  late?.clearPartCache(keepKnown);
+  late?.clearProcessCache();
+  late?.clearDrawingModels();
   freeGeoms.clear();
   try {
-    clearCompareCache();
+    late?.clearCompareCache();
   } catch (bug0) {
     noteBug(bug0, "kernel-ops.dropInstance");
     /* reference staré instance OCCT */
@@ -156,6 +156,8 @@ let bodyDoc: CadDoc | null = null;
 let lostBody = false;
 /** právě obsluhované požadavky */
 let active = 0;
+/** požadavky čekající na druhou část jádra nebo programu vlákna */
+let queue: Promise<void> | null = null;
 /** operace, které těleso `body` nečtou */
 const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "asmBodies", "asmEnvelope", "process", "drawing", "check", "export", "exportStats", "validity", "asmPartJob", "stepStats"]);
 
@@ -215,13 +217,23 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
   try {
     if (active === 1 && RENEW_OPS.has(m.op) && renewal.due(kernelHeapMB())) await renewKernel();
     await init();
+    const more = !late && !firstProgramOnly(m);
+    const rest = parts && !firstPartOnly(m) ? parts.rest() : null;
+    if (more || rest || queue) {
+      // co se vejde do první části jádra, na druhou nečeká; po prvním čekajícím čekají i další – pořadí požadavků se nemění
+      const turn = Promise.all([queue, more && loadLate(), rest]);
+      const mine = (queue = Promise.allSettled([turn]).then(() => void (queue === mine && (queue = null)))); // chyba patří jen tomuto požadavku
+      await turn;
+    }
+    // prvním požadavkům (init, jednoduchý díl) může chybět – ty nic z toho nevolají (firstProgramOnly)
+    const { asmEnvelope, asmOpBegin, asmPartJob, assemblyGLB, assemblyStepNames, cachedBody, clashDetail, clearance, compareTransferables, compareWithReference, curveFaces, dfmOfDoc, drawingBody, drawingDoc, drawingMeta, drawingModelShapes, dropPart, dropPartData, ensureBody, exportShape, exportStats, featureAnchors, featureNames, findCylFace, hasTubes, hasWelds, interference, kernelLayout, knowSource, makeDrawing, makeSmartDrawing, markCurveArcs, markFreeArcs, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, measureQuery, modelEdges, nameStepProducts, onDrawStep, paintStepOf, partEntry, partGeom, processOp, realPartGeom, RIBLESS, ribThickness, setCurve, shapeOfDoc, sourceDoc, splitStepAssembly, springOnlyBodies, stepStageText, stepStats, strengthOfDoc, surfQuery, tapeBody, taped, tapeRecording, textFaces, tubeFaces, unrollOfDoc, validityOfDoc, warmViews, weldBodyNames, weldMarksOf, withAnchors, withExactProgress, withoutFaces, withoutRibs, withSlantDims } = (late ?? {}) as Late;
     const own = (m as { doc?: CadDoc }).doc;
     if (["build", "topology", "faceOwner", "measure", "surfA"].includes(m.op) && own) [bodyDoc, lostBody] = [own, false];
     else if (lostBody && bodyDoc && !NO_BODY.has(m.op)) {
       lostBody = false;
       body = (await buildDoc(bodyDoc)).body;
     }
-    asmOpBegin(); // díly sestavy použité touto operací se do jejího konce z mezipaměti nevyřadí (GW-01)
+    asmOpBegin?.(); // díly sestavy použité touto operací se do jejího konce z mezipaměti nevyřadí (GW-01)
     switch (m.op) {
       case "init":
         reply(post, m, undefined);
@@ -719,6 +731,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
 const freeGeoms = new Map<string, ReturnType<typeof partGeom> | null>();
 async function springFreeGeom(doc: CadDoc, built: CadDoc, full: ReturnType<typeof partGeom>): Promise<ReturnType<typeof partGeom> | undefined> {
   if (doc.kind === "assembly") return undefined;
+  const { partGeom, springOnlyBodies, withoutFaces } = late!;
   const sb = springOnlyBodies(doc);
   if (!sb.bodies.length || !sb.other) return undefined;
   const key = JSON.stringify({ f: built.features, v: built.variables, c: built.configs, a: built.activeConfig, b: built.bodies, faces: full.faces });
@@ -749,7 +762,7 @@ async function springFreeGeom(doc: CadDoc, built: CadDoc, full: ReturnType<typeo
 /** výtah tělesa pro kontrolu kót; selhání výtahu výkres neshodí (kontrola pak jede z historie prvků) */
 function brepOf(body: Parameters<typeof partGeom>[0]): ReturnType<typeof partGeom> | undefined {
   try {
-    return partGeom(body);
+    return late!.partGeom(body);
   } catch (bug0) {
     noteBug(bug0, "kernel-ops.brepOf");
     return undefined;

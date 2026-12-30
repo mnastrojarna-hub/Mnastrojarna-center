@@ -1151,6 +1151,12 @@ html[data-cad-vis] [data-soft-toolbar] {
   html[data-cad-prehravac] .cad-panel {
     max-height: min(calc(100% - var(--win-y) - var(--cad-prehravac, 78px) - 20px), var(--win-h, 100%));
   }
+  /* popisek polohy: vpravo nad lištou – vlevo stojí panel studie a osový kříž */
+  html[data-cad-prehravac] [data-motion-hud] {
+    left: auto;
+    right: 12px;
+    bottom: calc(var(--cad-prehravac, 78px) + 20px);
+  }
 }
 @media (min-width: 1024px) {
   html[data-cad-okno-nad] [data-motion-player] {
@@ -1161,6 +1167,10 @@ html[data-cad-vis] [data-soft-toolbar] {
 @media (max-width: 639px) {
   html[data-cad-list] [data-motion-player] {
     bottom: calc(var(--cad-list) + 8px);
+  }
+  /* popisek polohy stojí nad lištou, ne přes panel studie (zakrýval „Přidat kritérium“) */
+  html[data-cad-list] [data-motion-hud] {
+    bottom: calc(var(--cad-list) + 74px);
   }
 }
 /* telefon: pruh s ovládáním (přesun tělesa, počet kusů) stojí nad spodním listem, ne přes kostku a model */

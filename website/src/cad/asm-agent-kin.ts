@@ -10,7 +10,9 @@ import { flattenAssembly, instanceKey, transformPoint } from "./assembly";
 import { F_CIRCLE, F_LINE, F_POINT, F_SPHERE, faceArgWords, findComp, findMate, fmt, leafMatch, mateText, pt, type AsmCmd, type FaceSpec } from "./agent-asm";
 import type { MotionCmd } from "./agent-motion";
 import type { MotorLeg } from "./motor-model";
-import { conflictCode, ensureBuilt, faceInfo, geoProvider, leafId, movedText, partFaces, pathNames, solveAsm, solveNotes, STATUS_WORD, type AsmEnv, type AsmResult } from "./asm-agent";
+import { moveNotes } from "./w28pohyb/move-report";
+import { gearSenses, senseCodes, senseLine, sensesOf, wheelsOf } from "./w28pohyb/gear-sense";
+import { codesOf, ensureBuilt, faceInfo, geoProvider, leafId, movedText, partFaces, pathNames, solveAsm, solveNotes, STATUS_WORD, type AsmEnv, type AsmResult } from "./asm-agent";
 import { modelRev } from "./engine/result-key";
 import { tr } from "./i18n";
 // kolize pohybu podle tříd (vlna 22, bod 5): zařazení při výpočtu kroku, souhrny a `pohyb krok` – cad/clash-motion.ts, clash-report.ts
@@ -49,6 +51,9 @@ import type { DynMotionStep } from "./motion-dynamic";
 import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT, isPartial, markPartial, scanNote } from "./w25vstup19/face-scan";
 import { uid, type AsmComponent, type CadDoc, type Mate, type MateRef, type MotionMotor, type MotionPhase, type MotionStudy, type Vec3 } from "./types";
 import { quiet } from "./w28hlaseni/quiet";
+import { physicsLine } from "./w28pohyb/verdict-parts";
+import { chainMotionLines } from "./w28pohyb/chain-drive";
+import { chainLinks } from "./w28pohyb/chain-follow";
 
 /** Pokyn pro panel pohybové studie v aplikaci. */
 export type MotionSignal = { play?: boolean; loop?: boolean; stop?: boolean; step?: number; export?: "csv" | "png" | "webm"; open?: boolean; /** volby exportu (časování, pohledy, anotace) a aktivní pohled ("" = okno) – vlna 22, cad/agent-motion-view.ts */ video?: MotionVideoSignal; view?: string } & /** panel, graf, zrušení exportu, mezipoloha – vlna 24, kolo 4 (asm-agent-motion-ui.ts) */ MotionUiSignal;
@@ -249,6 +254,8 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
   if (badVal) throw new Error(badVal);
   if (cmd.flip) m.flip = true;
   if (cmd.name) m.name = cmd.name;
+  // KT28-15: zadaný druh soukolí určí orientaci vazby podle skutečného směru os
+  if (cmd.wheels) Object.assign(m, await wheelsOf({ ...d, mates: [...(d.mates ?? []), m] }, m.id, cmd.wheels, env));
   const s = await solveAsm({ ...d, mates: [...(d.mates ?? []), m] }, env, null, { equilibrium: true, focus: m.id });
   const st = s.status[m.id];
   const made = s.doc.mates!.find((x) => x.id === m.id)!;
@@ -257,8 +264,11 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
   if (cmd.value === undefined && kinHasValue(kind)) log.push(tr("  hodnota z geometrie: {0} – změna: sestava vazba {1} hodnota=N", fmt(m.value ?? 0, 4), s.doc.mates!.length));
   if (st === "conflict") log.push(tr("⚠ vazbu {0} nelze splnit spolu s ostatními – sestava vazby, sestava vazba {1} potlačit|smazat|obráceně", label, s.doc.mates!.length));
   if (st === "missing") log.push(tr("⚠ geometrii vazby se nepodařilo načíst z jádra – sestava vazby po dostavění dílů vazbu přepočítá"));
-  log.push(...solveNotes(s.doc, s));
-  return { doc: s.doc, log, changed: true, mateStatus: s.status, ...(s.conflict ? { codes: [conflictCode(s.conflict)] } : {}) };
+  const mv = moveNotes(d, s.doc, env, s.eqMoved);
+  log.push(...mv.lines, ...solveNotes(s.doc, s));
+  const turns = kind === "gear" ? sensesOf(s.doc, geoProvider(s.doc, env), new Set([m.id])) : [];
+  log.push(...turns.map(senseLine));
+  return { doc: s.doc, log, changed: true, mateStatus: s.status, ...codesOf(s, [...mv.codes, ...senseCodes(turns)]) };
 }
 
 /* ───────────────────────── pohybová studie ───────────────────────── */
@@ -286,7 +296,9 @@ export async function motionRun(d: CadDoc, env: AsmEnv, opts: { onStep?: (k: num
       const onStep: typeof step0 = env.onMotionStep ? (k, n) => (step0?.(k, n), env.onMotionStep!(k, n, !!study!.collisions)) : step0;
       // kolize v kroku: jádro kontroluje přírůstkově (dvojice se stejnou vzájemnou polohou se nepočítají znovu); počty jdou do časů studie;
       // dvojice se hned zařadí (šroub v závitu / skutečná… – clash-motion.ts), s cestami listů a místem průniku
-      const collide0 = collideClassified(env);
+      const collideAll = collideClassified(env);
+      const links = chainLinks(doc); // KT28-18: články řetězu se v pohybu na kolize nekontrolují (leží v zubech kol)
+      const collide0: typeof collideAll = collideAll && links.size ? (x) => collideAll({ ...x, components: x.components!.filter((c) => !links.has(c.id)) }) : collideAll;
       // N22-04: skupina omezuje jen kontrolu kolizí – polohy řeší celá sestava, takže dráhy jsou shodné s celou studií
       const group = groupOf(doc, study);
       const collide = collide0 && group ? (x: CadDoc) => collide0(onlyGroup(x, group)) : collide0;
@@ -511,6 +523,7 @@ function appendInput(prev: MotionMotor, inp: MotorInput, cmd: Extract<MotionCmd,
 
 /** Provede příkaz „pohyb …“. */
 export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Promise<AsmResult> {
+  if (cmd.op === "check") return (await import("./w28pohyb/motion-proof")).applyMotionCheck(d, cmd.cmd, env); // KT28-13
   const log: string[] = [];
   const study: MotionStudy = d.motion ? { ...d.motion, motors: [...d.motion.motors] } : defaultStudy();
   const codes: NonNullable<AsmResult["codes"]> = [];
@@ -524,6 +537,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
     // upozornění k motorům jdou do protokolu jako záznamy s kódem (stručný protokol nemá výpis) – ve výpisu by byla podruhé;
     // pohyb dílů po tuhých skupinách, po dílech jen `pohyb detail` (vlna 22, bod 15)
     log.push(...motionSummary(res, doc, { ...(cl ? { collisionLines: cl.lines } : {}), notes: false, detail, head: !listed }));
+    log.push(...chainMotionLines(res, doc)); // KT28-18: posuv řetězu a řemenu po dráze
     log.push(...processLines(res, doc)); // procesní vrstva: úroveň, operace, stav výrobku (vlna 22, bod 4)
     Object.assign(lineCodes, motionSummaryLineCodes(res, doc)); // Q26-11: ⚠ řádky souhrnu s kódem, ne msg.warn
     if (cl) codes.push(...cl.codes);
@@ -532,6 +546,8 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
     for (const x of motionMotorNotes(res, doc)) codes.push({ code: x.code, args: x.args, text: x.text });
     // motor na mezi, neplatné kroky, vazbami neurčená poloha (body 2 a 8) – záznamy s kódem a celou větou
     for (const x of motionFindings(res, doc)) codes.push({ code: x.code, args: x.args, text: x.text });
+    // KT28-15: smysl soukolí proti druhu – studie se spočítá, ale kola by se točila špatně
+    codes.push(...senseCodes(await gearSenses(doc, env)));
     // KT28-14: volný posuv, který neřídí motor ani neomezuje mez – výpočet díl drží na místě, ve skutečnosti ujede
     if (!isDyn(res) && doc.motion && studyMode(doc, doc.motion).mode === "kinematic") {
       const { looseComps, looseText } = await import("./w26m1/volnosti");
@@ -539,6 +555,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
       const loose = looseComps(ready, geoProvider(ready, env));
       if (loose.length) codes.push({ code: "motion.loose", args: [looseText(loose)] });
     }
+    log.push(physicsLine(doc)); // KT28-13: spočítaný pohyb bez kritéria není ověřený
     kv = motionKv(res, cl?.stats ?? null, doc.motion?.duration, doc);
     return res;
   };

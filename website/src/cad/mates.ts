@@ -7,6 +7,7 @@
 import { apply3, eulerXYZ, mul3, rotMatrix, rotationBetween, transformPoint, type Mat3 } from "./assembly";
 import { tr } from "./i18n";
 import { kinHasValue } from "./mate-spec";
+import { followChains } from "./w28pohyb/chain-follow";
 import { initMate, isKinMate, kinResidual, placementOf, pivotOf, poseOf, resNorm, solvePoses, worldOf, wrap, type KinCtx, type Pose } from "./mates-kin";
 import type { AsmComponent, CadDoc, Mate, MateRef, MateType, MeshData, Placement, Vec3 } from "./types";
 
@@ -373,6 +374,7 @@ export function solveMates(doc: CadDoc, geo: GeoProvider, anchorId?: string | nu
     if (!gA || !gB || !cA || !cB) continue;
     if (residual(m, worldGeo(cA.placement, gA), worldGeo(cB.placement, gB)) > 1e-3) status[m.id] = "conflict";
   }
+  for (const id of followChains(doc, comps)) moved.add(id); // KT28-18: články řetězu a řemenu jdou s koly
   return { components: comps, status, moved: [...moved], ...(initMates ? { mates: initMates } : {}) };
 }
 
@@ -498,7 +500,7 @@ export function removeMate(doc: CadDoc, mateId: string): CadDoc {
 }
 
 /** Úprava existující vazby (hodnota, otočení, potlačení, název); potlačení / zapnutí vazby Ukotvit komponentu uvolní / ukotví. */
-export function patchMate(doc: CadDoc, mateId: string, patch: Partial<Pick<Mate, "value" | "flip" | "suppressed" | "name" | "min" | "max" | "prefer">>): CadDoc {
+export function patchMate(doc: CadDoc, mateId: string, patch: Partial<Pick<Mate, "value" | "flip" | "suppressed" | "name" | "min" | "max" | "prefer" | "wheels">>): CadDoc {
   const m = (doc.mates ?? []).find((x) => x.id === mateId);
   if (!m) return doc;
   // `prefer: undefined` = bez preferované strany (klíč se odebere, ne uloží jako undefined)

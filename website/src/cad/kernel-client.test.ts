@@ -364,12 +364,12 @@ describe("hranice klienta jádra", () => {
   });
   it("client.ts = transport Web Worker nad kernel-client; cad.worker.ts = obal handleKernel", () => {
     // pád pracovníka se hlásí (HL28-03); hlášení samo je lehké – nesmí přitáhnout jádro ani rozhraní
-    expect(valueImports("client.ts").sort()).toEqual(["./kernel-client", "./kernel-client", "@/cad/w28hlaseni/quiet", "@/cad/w28rychlost/worker-start"]);
+    expect(valueImports("client.ts").sort()).toEqual(["./kernel-client", "./kernel-client", "@/cad/w28hlaseni/quiet", "@/cad/w28rychlost/worker-start", "@/cad/w28start/page-core"]);
     expect(new Set(valueImports("w28hlaseni/quiet.ts"))).toEqual(new Set(["./kernel-fails"]));
     const cw = fs.readFileSync(path.resolve(__dirname, "cad.worker.ts"), "utf8");
     expect(cw).toMatch(/new Worker|handleKernel/);
-    expect(valueImports("cad.worker.ts").sort()).toEqual(["./kernel-ops", "./perf-log", "./w28hlaseni/kernel-fails"]);
-    expect(cw.split("\n").length).toBeLessThanOrEqual(15);
+    expect(valueImports("cad.worker.ts").sort()).toEqual(["./kernel-ops", "./perf-log", "./w28hlaseni/kernel-fails", "./w28hlaseni/quiet", "./w28start/core-parts", "./w28start/fill-build"]);
+    expect(cw.split("\n").length).toBeLessThanOrEqual(22);
     expect(fs.readFileSync(path.resolve(__dirname, "client.ts"), "utf8")).toContain('new Worker(new URL("./cad.worker.ts", import.meta.url), { type: "module" })');
   });
 });

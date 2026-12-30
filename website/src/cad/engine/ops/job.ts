@@ -57,6 +57,7 @@ export const jobOp: OpHandler<"job"> = async (op, ctx) => {
     kv([["job", any.id], ["kind", any.kind], ["ended", any.ended ? 1 : 0], ["entries", any.journal.length + (any.dropped ?? 0)], ["cmd", v.command], ["solid", v.solid], ["origin", v.origin], ["export", v.export], ["link", v.link], ["rev", v.lastValidRev ?? "-"]]),
     tr("zakázka {0} ({1}{2}) – začata {3}{4}", any.id, jobKindLabel(any.kind), any.title ? `, „${any.title}“` : "", any.started.slice(0, 16).replace("T", " "), any.ended ? tr(", ukončena {0}", any.ended.slice(0, 16).replace("T", " ")) : ""),
     tr("verdikty: příkaz {0} · těleso {1} · původ {2} · export {3} · odkaz {4} · poslední platná revize {5}", v.command, v.solid, v.origin, v.export, v.link, v.lastValidRev ?? "-"),
+    ...((v.physics ?? "none") !== "none" || (v.dims ?? "none") !== "none" ? [tr("verdikty: fyzika pohybu {0} · kóty {1}", v.physics ?? "none", v.dims ?? "none")] : []), // KT28-13
     tr("deník: {0} příkazů (posledních 10):", any.journal.length + (any.dropped ?? 0)),
     ...last,
   );

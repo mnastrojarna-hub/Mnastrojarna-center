@@ -36,6 +36,7 @@ export function blockedLines(script: string): string[] {
 
 export async function runLinkedScript(job: ScriptJob, o: { kernel: KernelApi; cancelKernel(): void; signal?: AbortSignal; phase?(name: string): void }): Promise<ScriptOutcome> {
   const none = { report: null, docs: [], active: 0, files: [] };
+  await loadTextEngine();
   const bad = blockedLines(job.script);
   if (bad.length) return { ok: false, cancelled: false, text: bad.join("\n"), ...none };
   const ws = new MemoryWorkspace();

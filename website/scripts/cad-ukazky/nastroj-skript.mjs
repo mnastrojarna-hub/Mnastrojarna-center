@@ -116,7 +116,13 @@ export function pohyb(krok = 72) {
     klice(`lineární vazba "KLÍN"`, SOUP, [[0, 0], [15.588, 9], [60, 9]]),
     klice(`rotační vazba "Uložení matky"`, 0, [[0, 396], [22, 0], [60, 0]]),
     `pohyb kroky ${krok} čas 2`,
+    ...kriteria(),
   ];
+}
+/** co má vyjít: vrch 60, stírací část 38, pás 10 a boční střih 9 mm – bez kritéria je pohyb „neověřený“ (KT28-13) */
+export function kriteria() {
+  const o = [["vrch", 60], ["vodici", 38], ["pas", 10], ["soupatko", 9]];
+  return [...o.map(([k, v]) => `pohyb kritérium "${PODSESTAVY[k]}" zdvih ${v} ±0,1`), "pohyb ověřit"];
 }
 const pruziny = () => {
   const c = (d, D, n) => R((81500 * d ** 4) / (8 * D ** 3 * n), 2);

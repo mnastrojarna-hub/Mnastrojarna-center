@@ -9,6 +9,7 @@
  *   `pohyb krok N`, `pohyb export csv|png|webm`, `pohyb motor smazat N`, `pohyb smazat`.
  * Česky, anglicky (motion, motor, rotary, linear, play, export) i německy (bewegung, antrieb, dreh, linear, abspielen).
  */
+import { parseMotionCheck, type MotionCheckCmd } from "./w28pohyb/motion-check-cmd";
 import { tr } from "./i18n";
 import { AsmCursor, asmIsNum, asmNum, asmTokens, asmWords as W } from "./agent-asm";
 import { backArg, parseDynText, type DynCmd } from "./agent-motion-dyn";
@@ -87,7 +88,9 @@ export type MotionCmd =
   | { op: "removeMotor"; n: number }
   | { op: "clear" }
   /** vlna 24, kolo 4 (AS-458, AS-470 až AS-472, AS-498, AS-526): panel, graf, zrušení exportu, mezipoloha (agent-motion-ui.ts) */
-  | { op: "ui"; cmd: MotionUiCmd };
+  | { op: "ui"; cmd: MotionUiCmd }
+  /** KT28-13: kritérium a ověření pohybu (w28pohyb/motion-check-cmd.ts) */
+  | { op: "check"; cmd: MotionCheckCmd };
 
 const K = {
   resume: W("pokračovat", "pokracovat", "continue", "resume", "fortsetzen"),
@@ -239,6 +242,8 @@ function studyOpt(c: AsmCursor, o: { steps?: number; step?: number; duration?: n
 /** Rozbor řádku „pohyb …“ (včetně prvního slova). */
 export function parseMotionText(line: string): MotionCmd {
   const c = new AsmCursor(asmTokens(line).slice(1));
+  const chk = parseMotionCheck(c);
+  if (chk) return { op: "check", cmd: chk };
   if (c.is(K.detail) || (c.is(K.status) && c.is(K.detail, 1))) return { op: "detail" };
   if (c.done || c.is(K.status)) return { op: "status" };
   // režim: kvazistatika / automaticky (kinematika a dynamika – cad/agent-motion-dyn.ts)

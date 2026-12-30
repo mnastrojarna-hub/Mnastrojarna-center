@@ -16,6 +16,7 @@ Pohybová studie: 5 kroků · 2 s · motory: lineární motor · Vzdálenost „
 Kolize v pohybu: kroků s kolizí 1 z 6 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů v kroku 5
  kontrolováno spojitě i mezi polohami (6 poloh + 4 mezipoloh ze zjemnění; úseky: dráha posuvu 1, průnik už v poloze 1)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 11: v pohybu „Deska A“ × „Přidržovač“ od kroku 5 (t = 2 s): kroků 1, dvojic komponent 1, největší průnik 500 mm³ – místo [45; 15; 7,5] v kroku 5
 Pohybová studie: motorů 1 · kroků 5 · 2 s · kolize
  1. lineární motor · Vzdálenost „Přidržovač“ → „Deska A“ · hodnota vazby 20 → -5 mm ↓ zdvih 25 mm
@@ -25,6 +26,7 @@ Pohybová studie: motorů 1 · kroků 5 · 2 s · kolize
 Kolize v pohybu: kroků s kolizí 1 z 6 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů v kroku 5
  kontrolováno spojitě i mezi polohami (6 poloh + 4 mezipoloh ze zjemnění; úseky: dráha posuvu 1, průnik už v poloze 1)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 12: v pohybu „Deska A“ × „Přidržovač“ od kroku 5 (t = 2 s): kroků 1, dvojic komponent 1, největší průnik 500 mm³ – místo [45; 15; 7,5] v kroku 5
 ✓ Kvádr 1 (box) · přidáno 24000 mm³ · těleso platné
 ✓ Kvádr 2 (box) · přidáno 1000 mm³ · těleso platné
@@ -56,6 +58,7 @@ Pohybová studie: motorů 1 · kroků 5 · 2 s · kolize
 Kolize v pohybu: kroků s kolizí 1 z 6 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů v kroku 5
  kontrolováno spojitě i mezi polohami (6 poloh + 4 mezipoloh ze zjemnění; úseky: dráha posuvu 1, průnik už v poloze 1)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 6: pohybová studie přepočítána – uložený výsledek neplatil, od výpočtu se změnilo: geometrie dílu „Deska A“
 ⚠ řádek 6: v pohybu „Deska A“ × „Přidržovač“ od kroku 5 (t = 2 s): kroků 1, dvojic komponent 1, největší průnik 500 mm³ – místo [45; 15; 7,5] v kroku 5
 Přepočítat vše – dokument „Sestava A“, revize modelu r·?:
@@ -70,6 +73,7 @@ Pohybová studie: motorů 1 · kroků 5 · 2 s · kolize · r·?
 Kolize v pohybu: kroků s kolizí 1 z 6 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů v kroku 5
  kontrolováno spojitě i mezi polohami (6 poloh + 4 mezipoloh ze zjemnění; úseky: dráha posuvu 1, průnik už v poloze 1)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 7: v pohybu „Deska A“ × „Přidržovač“ od kroku 5 (t = 2 s): kroků 1, dvojic komponent 1, největší průnik 500 mm³ – místo [45; 15; 7,5] v kroku 5
 Výstupy dokumentu „Sestava A“ · revize modelu r·?
 Listy: žádné

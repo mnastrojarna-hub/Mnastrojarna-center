@@ -1,7 +1,7 @@
 /** TV27-04: Sloučit / Odečíst / Průnik dvou těles – vůle nástroje a srozumitelná odpověď, když se tělesa nepotkají. */
 import * as r from "replicad";
 import { tr } from "../i18n";
-import { fmt } from "../agent-asm";
+import { fmt } from "../w28start/num-text";
 
 type Shape = r.Shape3D;
 

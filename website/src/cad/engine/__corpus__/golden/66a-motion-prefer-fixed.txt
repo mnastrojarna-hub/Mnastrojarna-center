@@ -31,6 +31,7 @@ Pohybová studie: 12 kroků · 2 s · motory: lineární motor · ZDVIH „Deska
  „Deska A“: ΔZ −17,5 mm
  stojí: 2 („Rám“, „Přidržovač“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ✓ pohybová studie: kinematika (nastavení dynamiky zůstává pro „pohyb dynamika“)
 Pohybová studie: motorů 1 · kroků 12
  1. lineární motor · ZDVIH „Deska A“ → „Rám“ · hodnota vazby 57,5 → 40 mm ↓ zdvih 17,5 mm
@@ -38,6 +39,7 @@ Pohybová studie: motorů 1 · kroků 12
  „Deska A“: ΔZ −17,5 mm
  stojí: 2 („Rám“, „Přidržovač“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Krok 6 (t = 1 s, motory 48,75):
  Rám [0; 0; 0]
  Deska A [0; 0; 58,75]
@@ -62,6 +64,7 @@ Pohybová studie: motorů 1 · kroků 12
  „Deska A“: ΔZ −17,5 mm
  stojí: 2 („Rám“, „Přidržovač“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 2: pohybová studie přepočítána – uložený výsledek neplatil, od výpočtu se změnilo: vazby
 Krok 12 (t = 2 s, motory 40):
  Rám [0; 0; 0]
@@ -78,6 +81,7 @@ Pohyb: výsledek platí pro tento stav sestavy – 12 kroků, vazby splněny, ko
 === run 4 ===
 ✓ vazba 1 (ZDVIH „Deska A“ F5 → „Rám“ F6 · 45 mm): hodnota 45 mm · ok
   pohnuto: „Deska A“ poloha [0; 0; 55]
+  změna polohy: „Deska A“ posun Z −12,5 mm
 Sestava „Mechanika“: komponent 3 · vazby 3 (3 ok)
  #1 Rám · díl · poloha [0; 0; 0] · ukotvená ⚓
  #2 Deska A · díl · poloha [0; 0; 55]

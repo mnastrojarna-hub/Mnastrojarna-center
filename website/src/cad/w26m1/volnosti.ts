@@ -4,6 +4,7 @@
  * volnosti = nulový prostor matice. Meze (Mez vzdálenosti / úhlu, konce drážky) volnost jen omezují, neberou ji.
  * Výpočet platí pro nynější polohu a hýbe jen kopií poloh.
  */
+import { chainLinks } from "../w28pohyb/chain-follow";
 import { geoProvider, type AsmEnv } from "../asm-agent";
 import { studyDoc } from "../asm-agent-kin";
 import { tr } from "../i18n";
@@ -28,11 +29,21 @@ export type Freedom = {
 const TOL = 1e-5;
 
 /** rovnice vazby (meze nejsou rovnosti – jako v dynamice) */
-function rows(m: Mate, ctx: ReturnType<typeof kinCtx>): number[] | null {
+export function rows(m: Mate, ctx: ReturnType<typeof kinCtx>): number[] | null {
   const r = kinResidual(m, ctx);
   if (!r) return null;
   if (m.type === "limitDistance" || (m.type === "slot" && m.value === undefined)) return r.slice(0, -1);
   return m.type === "limitAngle" ? [] : r;
+}
+
+/** poloha `P0` posunutá o `s` v k-té volnosti: 0–2 natočení kolem X, Y, Z přes `pivot` (s / L rad), 3–5 posuv [mm] */
+export function nudge(P0: Pose, pivot: Vec3, k: number, s: number): Pose {
+  if (k > 2) return { R: P0.R, p: P0.p.map((x, i) => x + (i === k - 3 ? s : 0)) as Vec3 };
+  const w: Vec3 = [0, 0, 0];
+  w[k] = s / L;
+  const R = expRot(w);
+  const d: Vec3 = [P0.p[0] - pivot[0], P0.p[1] - pivot[1], P0.p[2] - pivot[2]];
+  return { R: mul3(R, P0.R), p: [0, 1, 2].map((i) => pivot[i] + R[i * 3] * d[0] + R[i * 3 + 1] * d[1] + R[i * 3 + 2] * d[2]) as Vec3 };
 }
 
 /** nulový prostor matice (řádky `A`, `n` sloupců) – Gaussova–Jordanova eliminace s výběrem hlavního prvku */
@@ -168,14 +179,7 @@ export function freedomOf(doc: CadDoc, geo0: GeoProvider, driven = false): Freed
       const P0 = poses.get(id)!;
       const pivot = pivotOf(id, mates, base);
       for (let k = 0; k < 6; k++) {
-        const at = (s: number): Pose => {
-          if (k > 2) return { R: P0.R, p: P0.p.map((x, i) => x + (i === k - 3 ? s : 0)) as Vec3 };
-          const w: Vec3 = [0, 0, 0];
-          w[k] = s / L;
-          const R = expRot(w);
-          const d: Vec3 = [P0.p[0] - pivot[0], P0.p[1] - pivot[1], P0.p[2] - pivot[2]];
-          return { R: mul3(R, P0.R), p: [0, 1, 2].map((i) => pivot[i] + R[i * 3] * d[0] + R[i * 3 + 1] * d[1] + R[i * 3 + 2] * d[2]) as Vec3 };
-        };
+        const at = (s: number): Pose => nudge(P0, pivot, k, s);
         poses.set(id, at(h));
         const p = evalAll();
         poses.set(id, at(-h));
@@ -240,6 +244,8 @@ export const freedomKv = (f: Freedom): string => `dof=${f.dof} free=${f.comps.fi
 
 /** rozbor pro CLI i panel: postaví díly, doplní geometrii vazeb; dokument se nemění */
 export async function assemblyFreedom(d: CadDoc, env: AsmEnv): Promise<Freedom> {
-  const doc = await studyDoc(d, env);
+  // články řetězu a řemenu drží dráha, ne vazby (w28pohyb/chain-follow.ts)
+  const links = chainLinks(d);
+  const doc = await studyDoc(links.size ? { ...d, components: d.components!.filter((c) => !links.has(c.id)) } : d, env);
   return freedomOf(doc, geoProvider(doc, env));
 }
