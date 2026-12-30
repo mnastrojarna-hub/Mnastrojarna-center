@@ -1027,6 +1027,15 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     }
     return res;
   };
+  // KT28-10: plochy volného tvaru délkovou kótou určit nejde – určuje je 3D model, který jde s výkresem (ISO 16792)
+  const noteShape = (res: Awaited<ReturnType<typeof computeSheet>>): boolean => {
+    const fr = sheetDimCheck(doc, withAnnotations(res, sheet().annotations), sheet().annotations, sheetOptions(sheet()));
+    if (!fr || !freeformTexts(fr).length) return false;
+    const m = (sheet().meta ?? {}) as { note?: string };
+    put({ ...sheet(), meta: { ...m, note: [m.note?.trim(), tr("Tvar dle 3D modelu")].filter(Boolean).join(" · ") } } as DrawingDoc);
+    log.push(tr("✓ poznámka „Tvar dle 3D modelu“ – plochy volného tvaru určuje 3D model předaný s výkresem"));
+    return true;
+  };
   /** vlna 27 (VM27-11): řady kót mezi pohledy (pohledy uhnou, nebo program řekne proč) a hodnoty mimo osu a obrys */
   const tidyDims = async (res0: DrawingResult, ids: readonly string[], keepText = false): Promise<DrawingResult> => {
     let res = res0;
@@ -1227,6 +1236,8 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           if ((await lack()) < n0) log.push(...f.log.map((l) => l.replace(/^✓/, " ")));
           else put(was);
         }
+        // MO28-74: list bez doplněných kót (lopatka) by jinak zůstal s otevřeným bodem, který umí vyřešit sám
+        if (idx === 0) noteShape(await computeSheet());
       }
       // tepelné zpracování, tvrdost a povrchová úprava doslova ze zadání do prázdných buněk razítka
       const brief = doc.kind === "assembly" ? undefined : await env.brief?.();
@@ -1657,14 +1668,9 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           res = await computeSheet();
         }
       }
-      // KT28-10: plochy volného tvaru délkovou kótou určit nejde – určuje je 3D model, který jde s výkresem (ISO 16792)
       let shapeNoted = false;
       if (cmd.full && doc.kind !== "assembly" && idx === 0) {
-        const fr = sheetDimCheck(doc, withAnnotations(res, sheet().annotations), sheet().annotations, sheetOptions(sheet()));
-        if (fr && freeformTexts(fr).length) {
-          const m = (sheet().meta ?? {}) as { note?: string };
-          put({ ...sheet(), meta: { ...m, note: [m.note?.trim(), tr("Tvar dle 3D modelu")].filter(Boolean).join(" · ") } } as DrawingDoc);
-          log.push(tr("✓ poznámka „Tvar dle 3D modelu“ – plochy volného tvaru určuje 3D model předaný s výkresem"));
+        if (noteShape(res)) {
           shapeNoted = true;
           res = await computeSheet();
           if (f.after) f.after = sheetDimCheck(doc, withAnnotations(res, sheet().annotations), sheet().annotations, sheetOptions(sheet())) ?? f.after;

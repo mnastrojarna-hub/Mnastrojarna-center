@@ -116,6 +116,13 @@ describe("INT3-SETBACK-LIST – plocha volného tvaru bez určení je otevřený
     expect(r.txt).toMatch(HOTOVO);
   }, T);
 
+  it("výkres auto (MO28-74) poznámku doplní sám, bez výkres dokótovat, a jen jednou", async () => {
+    const { r, s } = await full([...LOFT.slice(0, 4), "výkres auto", "výkres auto", "výkres stav"]);
+    expect(s.dc.freeform?.noted).toBe(true);
+    expect(r.txt).not.toMatch(/nic neurčuje/);
+    expect(r.txt).not.toMatch(/Tvar dle 3D modelu · Tvar dle 3D modelu/);
+  }, T);
+
   it("poznámka smazaná → ⚠ plochy volného tvaru nic neurčuje → PRACOVNÍ", async () => {
     const { r, s } = await full([...LOFT, 'výkres poznámka ""', "výkres stav", ...OUT]);
     expect(s.dc.freeform?.noted).toBe(false);

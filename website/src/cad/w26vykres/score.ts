@@ -94,7 +94,7 @@ function cellText(p: RbPage, key: string): string | null {
 
 const WORD: Record<string, string> = { name: "název", number: "číslo", material: "materiál", date: "datum", revision: "revize", author: "kreslil" };
 
-export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** vlastní razítko firmy (vlna 28): políčka se hledají podle údajů listu, ne podle popisků */ title?: TitleBlockInfo; /** co z papíru poznat nejde pro kontrolu norem (norm.ts) */ norm?: NormInfo; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[]; /** úpravy ze zadání, které výkres neuvádí (V26-05) */ treat?: TreatGap[] } = {}): Score {
+export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** délka dílu vodorovně v hlavním pohledu [mm] – délka zapsaná souřadnicovými kótami jako kóta z papíru poznat nejde (MO28-74) */ wide?: number; /** vlastní razítko firmy (vlna 28): políčka se hledají podle údajů listu, ne podle popisků */ title?: TitleBlockInfo; /** co z papíru poznat nejde pro kontrolu norem (norm.ts) */ norm?: NormInfo; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[]; /** úpravy ze zadání, které výkres neuvádí (V26-05) */ treat?: TreatGap[] } = {}): Score {
   const own = x.title?.keys ? x.title : null;
   const at = (key: string): string | null => {
     if (!own?.keys!.includes(key)) return cellText(p, key);
@@ -203,7 +203,7 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
 
   // --- dlouhý díl podélně (AU26-12); sestava se neotáčí, kreslí se v pracovní poloze (plan.ts planAssembly, MO28-62)
   const hv = (d: "h" | "v") => Math.max(0, ...dims.filter((q) => q.dir === d && !q.dia && Math.abs(q.len / q.value - main) < 0.05 * main).map((q) => q.value));
-  if (hv("v") >= 1.4 * Math.max(hv("h"), 1e-6) && hv("h") > 0 && !x.assembly) lose("lying", 4, tr("dlouhý díl stojí – délka {0} je svisle", hv("v")), "výkres auto");
+  if (hv("v") >= 1.4 * Math.max(hv("h"), x.wide ?? 0, 1e-6) && hv("h") > 0 && !x.assembly) lose("lying", 4, tr("dlouhý díl stojí – délka {0} je svisle", hv("v")), "výkres auto");
 
   // --- 3D náhled v menším měřítku s popisem (V26-03, AU26-12)
   const cap = T.filter((q) => /^\d+:\d+$/.test(q.s) && !(said ?? "").startsWith(q.s + " ") && q.t.size >= 2.8 && !(pl && q.t.y > pl.y - 25 && q.t.x > pl.x));

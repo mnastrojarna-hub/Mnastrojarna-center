@@ -60,10 +60,10 @@ export function wantsMeshHide(shape: r.Shape3D): boolean {
 
 type P3 = [number, number, number];
 /** pracovní pole pohledu: jedno pro všechny pohledy po sobě – nová by do nejbližšího úklidu držela každý pohled zvlášť (stovky MB) */
-type Pool = { u32(slot: 0 | 1, n: number): Uint32Array };
+type Pool = { u32(slot: 0 | 1 | 2, n: number): Uint32Array };
 const fresh: Pool = { u32: (_, n) => new Uint32Array(n) };
 let points = new Float64Array(0);
-let ints = [new Uint32Array(0), new Uint32Array(0)];
+let ints = [new Uint32Array(0), new Uint32Array(0), new Uint32Array(0)];
 const reused: Pool = {
   u32: (slot, n) => {
     if (ints[slot].length < n) ints[slot] = new Uint32Array(n);
@@ -73,7 +73,7 @@ const reused: Pool = {
 /** na konci výkresu a před exportem: sítě a pracovní pole se při dalším výkresu spočítají znovu */
 export function dropMeshHide(): void {
   points = new Float64Array(0);
-  ints = [new Uint32Array(0), new Uint32Array(0)];
+  ints = [new Uint32Array(0), new Uint32Array(0), new Uint32Array(0)];
   meshes = new WeakMap();
 }
 /** trojúhelníky sítě v souřadnicích pohledu (u vpravo, v dolů, z k pozorovateli) a dotaz, zda bod leží za plochou */
@@ -81,6 +81,9 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number, 
   // jen pořadí přivrácených trojúhelníků a mřížka: čtyři miliony trojúhelníků v obyčejných polích držely přes 1 GB (VE28-10).
   // Rovina se počítá až pro trojúhelník, do kterého bod v pohledu padne.
   const at = pool.u32(0, Math.floor(t.length / 3));
+  /** nejbližší výška trojúhelníku k pozorovateli */
+  const tops = pool.u32(2, Math.floor(t.length / 3));
+  const top = new Float32Array(tops.buffer, tops.byteOffset, tops.length);
   let m = 0;
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   /** normála trojúhelníku a, b, c krát dvojnásobek plochy */
@@ -98,6 +101,7 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number, 
     // zakryla obrys sám; co je za rubem, je vždy i za některou přivrácenou plochou
     // (v míří dolů, proto má přivrácený trojúhelník v pohledu opačný smysl)
     if (!(len > 1e-12) || n[2] > -1e-6 * len) continue;
+    top[m] = Math.max(v[a + 2], v[b + 2], v[c + 2]);
     at[m++] = k;
     for (const i of [a, b, c]) {
       x0 = Math.min(x0, v[i]);
@@ -107,7 +111,7 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number, 
     }
   }
   const side = Math.max(x1 - x0, y1 - y0, 1e-9);
-  const N = Math.max(8, Math.min(400, Math.ceil(Math.sqrt(m))));
+  const N = Math.max(8, Math.min(800, Math.ceil(Math.sqrt(m))));
   const step = (side * 1.0001 + 4 * tol) / N;
   const [ox, oy] = [x0 - 2 * tol, y0 - 2 * tol];
   const cell = (q: number, o: number) => Math.max(0, Math.min(N - 1, Math.floor((q - o) / step)));
@@ -129,9 +133,19 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number, 
   each((c, k) => void (bins[next[c]++] = k));
   // rovina trojúhelníku protažená přes sousední dílek oblé plochy je od ní až 3× dál než odchylka sítě
   const back = 4.5 * tol + 1e-4;
+  // VE28-16: políčko se při prvním dotazu seřadí od nejbližšího trojúhelníku. Trojúhelník, který celý leží za bodem, ho nezakryje:
+  // rovina ho i s přesahem `lat` převýší nejvýš o 1,5 odchylky, a zakrytí chce 4,5. Viditelný bod tak neprochází celé políčko
+  // (sestava se 45 lopatkami: desítky tisíc trojúhelníků na políčko, list 10 minut).
+  const sorted = new Uint8Array(N * N);
+  const slack = 1e-3 + 1e-6 * side;
   return ([x, y, z]) => {
     const here = cell(y, oy) * N + cell(x, ox);
+    if (!sorted[here]) {
+      sorted[here] = 1;
+      bins.subarray(from[here], from[here + 1]).sort((p, q) => top[q] - top[p]);
+    }
     for (let i = from[here]; i < from[here + 1]; i++) {
+      if (top[bins[i]] < z - slack) return false;
       const k = at[bins[i]];
       // vrcholy v pořadí a, c, b – v pohledu pak má přivrácený trojúhelník kladný smysl
       const tri = [3 * t[k], 3 * t[k + 2], 3 * t[k + 1]];
