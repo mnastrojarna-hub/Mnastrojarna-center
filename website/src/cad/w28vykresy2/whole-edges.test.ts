@@ -6,7 +6,7 @@ import { projectView } from "../drawing";
 import type { Placement, Vec2 } from "../types";
 import { testKit } from "../w26vykres/testkit";
 import { setBigSolids } from "../w27velky/parts";
-import { mendRuns, specks } from "./whole-edges";
+import { mendRuns, specks, thinLine } from "./whole-edges";
 
 const size = (a: number, b: number) => (b - a) * 100;
 describe("MO28-58 celé hrany", () => {
@@ -14,11 +14,27 @@ describe("MO28-58 celé hrany", () => {
     const l: Vec2[][] = [[[0, 0], [100, 0]], [[50, 20], [50, 20]], [[30, 30], [30.05, 30]], [[100, 0], [100, 0.05]], [[100, 0.05], [0, 0.05]]];
     expect([...specks(l, 0.1)]).toEqual([1, 2]);
   });
+  it("krátký zbytek obrysu, který končí volně v ploše, zmizí; hranka mezi dvěma čarami a díra zůstanou", () => {
+    const edge: Vec2[] = [[0, 0], [100, 0]];
+    const l: Vec2[][] = [edge, [[50, 0], [50, 1.2]], [[60, 0], [60, 1.2]], [[55, 1.2], [70, 1.2]], [[20, 5], [21, 5], [20.5, 6], [20, 5]], [[80, 0], [80, 30]]];
+    expect([...specks(l, 0.1, [])]).toEqual([1]);
+    expect([...specks(l, 0.1, [[[50, 0.6], [50, 1.2]]])]).toEqual([1]); // úsek téže čáry
+    // zbytek končící na oblouku z ostatních čar průmětu volný není; bez nich se nerozhoduje
+    expect([...specks(l, 0.1, [[[45, 1.2], [52, 1.2]]])]).toEqual([]);
+    expect([...specks(l, 0.1)]).toEqual([]);
+  });
   it("mihotání se srovná, skutečná mezera i samostatný úsek zůstanou", () => {
     expect(mendRuns([[0, 0.3], [0.301, 0.5], [0.502, 1]], 1, size, 0.5)).toEqual([[0, 1]]);
     expect(mendRuns([[0, 0.3], [0.4, 0.401], [0.6, 1]], 1, size, 0.5)).toEqual([[0, 0.3], [0.6, 1]]);
     expect(mendRuns([[0.2, 0.202]], 1, size, 0.5)).toEqual([]);
     expect(mendRuns([[0, 1]], 1, () => 0.1, 0.5)).toEqual([[0, 1]]);
+  });
+
+  it("uzavřený obrys zůstane po zjednodušení uzavřený", () => {
+    // čelo příruby v řezu: poslední hrana (vnější Ø) na listu sestavy chyběla
+    const l: Vec2[] = [[0, 520], [0, 512], [0, 505.5], [14, 505.5], [14, 520], [0, 520]];
+    expect(thinLine(l, 0.05)).toEqual([[0, 520], [0, 505.5], [14, 505.5], [14, 520], [0, 520]]);
+    expect(thinLine([[0, 0], [5, 0.01], [10, 0], [10, 9]], 0.05)).toEqual([[0, 0], [10, 0], [10, 9]]);
   });
 
   it("zkroucené lopatky kola: v čelním pohledu není tečka ani osamocená čárka", async () => {

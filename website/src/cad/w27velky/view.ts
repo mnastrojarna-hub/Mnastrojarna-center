@@ -14,7 +14,7 @@ import { lengthOf, makeScene, sliceLine, type Occluder, type Scene } from "./vis
 
 export type Geo = { lines: Vec2[][]; arcs: (PolyArc | undefined)[]; ents: ViewEnt[] };
 /** průmět jednoho dílu v jeho souřadnicích (mezipaměť podle dílu a směru je u volajícího) */
-export type PartView = (shape: r.Shape3D, cam: Cam, hidden: boolean, /** dovolená odchylka čar (mm) */ tol: number, /** skryté hrany bude chtít další volání */ soon?: boolean) => { vis: Geo; hid: Geo | null };
+export type PartView = (shape: r.Shape3D, cam: Cam, hidden: boolean, /** dovolená odchylka čar (mm) */ tol: number, /** skryté hrany bude chtít další volání */ soon?: boolean) => { vis: Geo; hid: Geo | null; /** hrany téhož průmětu, které volání nevrací (tečné) – konec čáry může ležet na nich; null nebo bez údaje = nejsou známé */ rest?: Pick<Geo, "lines" | "ents"> | null };
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const TAU = 2 * Math.PI;
@@ -102,6 +102,9 @@ const turns = new WeakMap<object, number>();
 type Mesh = ReturnType<typeof meshOf>;
 const netFor = (m: Mesh): Net => nets.get(m) ?? (nets.set(m, netOf(m.v, m.t)), nets.get(m)!);
 
+/** úsečka nebo oblouk pohledu jako lomená čára */
+const entLine = (e: ViewEnt): Vec2[] => (e.t === "line" ? [e.a, e.b] : Array.from({ length: 25 }, (_, k) => ((t): Vec2 => [e.c[0] + e.r * Math.cos(t), e.c[1] + e.r * Math.sin(t)])(e.a0 + (e.da * k) / 24)));
+
 export function bigView(shape: r.Shape3D, cam: Cam, part: PartView, withHidden: boolean, soon = false): { vis: Geo; hid: Geo | null } | null {
   const occ = occsOf(shape);
   if (!occ) return null;
@@ -122,7 +125,7 @@ export function bigView(shape: r.Shape3D, cam: Cam, part: PartView, withHidden: 
     };
     const pen = o.part.dot ?? 0.01;
     let none = skip.get(pv.vis);
-    if (!none) skip.set(pv.vis, (none = specks(pv.vis.lines, pen)));
+    if (!none) skip.set(pv.vis, (none = specks(pv.vis.lines, pen, pv.rest ? [...pv.rest.lines, ...[...pv.rest.ents, ...pv.vis.ents].map(entLine)] : undefined)));
     const mend = (seen: [number, number][], pts: Vec2[]) => mendRuns(seen, pts.length - 1, (a, b) => lengthOf(pts, a, b), 3 * pen);
     pv.vis.lines.forEach((l, k) => {
       if (none.has(k)) return;

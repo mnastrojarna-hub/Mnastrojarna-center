@@ -64,7 +64,7 @@ import { drawStep } from "./w27velky/progress";
 import { short, taped, tapeLacks, tapeReplay } from "./w27ukazky/tape";
 import { bigView, dropScene, sceneOf, type Geo, type PartView } from "./w27velky/view";
 import { breatheNow } from "./kernel-breathe";
-import { simplifyRun } from "./pdf-vector";
+import { thinLine } from "./w28vykresy2/whole-edges";
 import { uncutOf, type Uncut } from "./w26vykres/uncut";
 import { axisSeen, threadGeos, withThreads, faceMarks, type ThreadMark } from "./w26vykres/threads";
 import type { SheetThread } from "./w26vykres/norm";
@@ -1538,7 +1538,7 @@ function hiddenGeom(raw: RawView, shape: r.Shape3D): void {
  */
 function thinView(raw: RawView, tol: number): void {
   if (raw.thin && (raw.thin.hid || !raw.hid)) return;
-  const lines = (l: Vec2[][], arcs?: (PolyArc | undefined)[]) => l.map((p, i) => (arcs?.[i] || p.length < 4 ? p : simplifyRun(p, tol, dist2(p[0], p[p.length - 1]) < 1e-9)));
+  const lines = (l: Vec2[][], arcs?: (PolyArc | undefined)[]) => l.map((p, i) => (arcs?.[i] || p.length < 4 ? p : thinLine(p, tol)));
   if (!raw.thin) {
     raw.thin = {};
     raw.vis = lines(raw.vis, raw.visArcs);
@@ -1548,6 +1548,7 @@ function thinView(raw: RawView, tol: number): void {
   raw.hid = lines(raw.hid, raw.hidArcs);
   raw.thin.hid = true;
 }
+const NO_GEO: Geo = { lines: [], arcs: [], ents: [] };
 /** průmět jednoho dílu velké sestavy (mezipaměť projekcí podle dílu a směru) */
 const partOf =
   (what: "all" | "sharp" | "tan"): PartView =>
@@ -1561,9 +1562,9 @@ const partOf =
     }
     thinView(raw, tol);
     const g = viewGeom(raw, cam);
-    if (what === "tan") return { vis: g.tan ?? { lines: [], arcs: [], ents: [] }, hid: null };
+    if (what === "tan") return { vis: g.tan ?? NO_GEO, hid: null, rest: null };
     const arcs = (a: ViewGeom["visArcs"], n: number) => a ?? new Array<undefined>(n).fill(undefined);
-    return { vis: { lines: g.vis, arcs: arcs(g.visArcs, g.vis.length), ents: g.visEnts }, hid: hidden ? { lines: g.hid ?? [], arcs: arcs(g.hidArcs, g.hid?.length ?? 0), ents: g.hidEnts } : null };
+    return { vis: { lines: g.vis, arcs: arcs(g.visArcs, g.vis.length), ents: g.visEnts }, hid: hidden ? { lines: g.hid ?? [], arcs: arcs(g.hidArcs, g.hid?.length ?? 0), ents: g.hidEnts } : null, rest: g.tan ?? NO_GEO };
   };
 const partView = partOf("all");
 const partSharp = partOf("sharp");

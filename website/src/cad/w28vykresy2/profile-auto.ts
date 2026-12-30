@@ -130,5 +130,11 @@ async function sheetAt(x: In, opts: Partial<DrawingOptions>, times: number[]): P
     if (cost(next) > cost(e)) break;
     e = next;
   }
+  // Chytré kóty přitom mohly vzít celkovou délku s sebou
+  const whole = overall(e, v, e.anns);
+  if (whole.length > e.anns.length) {
+    const next = await x.calc(e.o, whole, false);
+    if (cost(next) <= cost(e)) e = next;
+  }
   return e;
 }
