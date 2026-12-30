@@ -65,21 +65,21 @@ export function Header({ locale, t, note, mailHref, phone, phoneHref }: { locale
       <div className="container">
         <div
           className={cn(
-            "flex items-center justify-between gap-4 rounded-full px-3 transition-all duration-500 md:px-4",
+            "flex items-center justify-between gap-1.5 rounded-full px-1 transition-all duration-500 sm:gap-4 sm:px-3 md:px-4",
             scrolled || open ? "border border-ink-700/10 bg-white/85 py-2 shadow-[0_12px_40px_-20px_rgba(39,36,37,.35)] backdrop-blur-xl" : "border border-transparent py-1",
           )}
         >
           <Link href={href(locale, "home")} aria-label={t.homeAria} className="shrink-0 pl-1">
-            <Logo tone="dark" animate className="h-7 w-auto md:h-8" />
+            <Logo tone="dark" animate className="h-[5.5vw] w-auto sm:h-7 md:h-8" />
           </Link>
 
           {/* Online CAD je hlavní produkt: hned za logem, vidět i na mobilu bez otevření menu */}
           <div className="mr-auto flex shrink-0 items-center whitespace-nowrap rounded-full bg-ink-700 text-[13px] font-semibold text-white shadow-[0_10px_24px_-14px_rgba(39,36,37,.8)] sm:text-[14px] xl:mr-0" role="group" aria-label={t.cadGroup}>
             <Link href={cadAppHref(locale)} aria-current={cadActive ? "page" : undefined} className="inline-flex min-h-[40px] items-center gap-2 rounded-full pl-3 pr-3.5 transition hover:bg-brand sm:pl-3.5">
-              <Icon name="cube" className="h-[18px] w-[18px]" />
+              <Icon name="cube" className="h-[18px] w-[18px] max-[350px]:hidden" />
               {t.cad}
             </Link>
-            <Link href={cadDocsHref(locale)} title={t.cadDocsLong} aria-label={t.cadDocsLong} aria-current={docsActive ? "page" : undefined} className="hidden min-h-[40px] items-center gap-1.5 rounded-full px-3 text-white/75 transition hover:bg-white/15 hover:text-white md:inline-flex">
+            <Link href={cadDocsHref(locale)} title={t.cadDocsLong} aria-label={t.cadDocsLong} aria-current={docsActive ? "page" : undefined} className="hidden min-h-[40px] items-center gap-1.5 rounded-full px-3 text-white/75 transition hover:bg-white/15 hover:text-white lg:inline-flex xl:hidden min-[1360px]:inline-flex">
               <Icon name="book" className="h-4 w-4" />
               <span className="xl:hidden 2xl:inline">{t.cadDocs}</span>
             </Link>
@@ -106,7 +106,7 @@ export function Header({ locale, t, note, mailHref, phone, phoneHref }: { locale
             <a href={mailHref} className="btn-primary hidden whitespace-nowrap !px-5 !py-2.5 !text-[14px] md:inline-flex">
               {t.rfq} <Icon name="arrow" className="h-4 w-4" />
             </a>
-            <button type="button" className="grid h-11 w-11 place-items-center rounded-full text-ink-700 xl:hidden" aria-label={open ? t.closeMenu : t.openMenu} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+            <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-700 xl:hidden" aria-label={open ? t.closeMenu : t.openMenu} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
               <Icon name={open ? "x" : "menu"} />
             </button>
           </div>
