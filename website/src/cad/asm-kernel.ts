@@ -398,14 +398,18 @@ export async function assemblyPaint(doc: CadDoc, depth = 0, out: PaintRun[] = []
   return out;
 }
 
+/** BD28-06: tolerance, základny a drsnost ploch; díl bez údajů zůstane beze změny */
+const withPmiOf = async (doc: CadDoc, bytes: Uint8Array, body: Shape): Promise<Uint8Array> =>
+  doc.functional?.length || doc.mbd ? (await import("./w28bezvykresu/pmi-kernel")).stepWithPmi(doc, bytes, body) : bytes;
+
 /** STEP s barvami dokumentu (díl i sestava v jednom jádře); barvy se nezapíšou, jen když pořadí ploch v souboru nesedí */
 export async function paintStepOf(doc: CadDoc, bytes: Uint8Array, body: Shape): Promise<Uint8Array> {
   const runs = doc.kind === "assembly" ? await assemblyPaint(doc) : [{ ...partPaint(doc, needsBodies(doc) ? (await buildDoc(doc)).bodies : undefined), n: faceCount(body) }];
   if (doc.kind !== "assembly" && doc.mbd?.on) {
     const { stepWithLegend } = await import("./w28bezvykresu/legend-out");
-    return stepWithLegend(doc, bytes, runs);
+    return withPmiOf(doc, stepWithLegend(doc, bytes, runs), body);
   }
-  return paintStep(bytes, runs).bytes;
+  return withPmiOf(doc, paintStep(bytes, runs).bytes, body);
 }
 
 /** Díl nebo sestava → výsledné těleso (pro export a výkresy). */

@@ -865,6 +865,16 @@
    "scenarios": [],
    "rows": 1
   },
+  "bez výkresu": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "tolerance obecná": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
   "barevná tabulka": {
    "cat": "výkres",
    "scenarios": [],
@@ -2122,6 +2132,11 @@
    "rows": 1
   },
   "zadání doplnit": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  },
+  "předat bez": {
    "cat": "zakázka",
    "scenarios": [],
    "rows": 1

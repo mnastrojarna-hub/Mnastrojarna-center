@@ -72,7 +72,7 @@ export function modelId(doc: CadDoc): ModelId {
     const g = leaves ? leavesSig(leaves) : geometrySig(doc);
     const [a, b] = hashPair(g);
     // rev = A1 modelRev (bez náhodných id – stejný model = stejná revize v prohlížeči i v CLI), sig = otisk s id (shoda záznamu)
-    idMemo.set(doc, (id = { rev: modelRev(doc, leaves), sig: a.toString(36) + b.toString(36), data: docDataSig(doc), ...(doc.functional?.length || doc.mbd?.on ? { spec: specSig(doc), tol: tolSig(doc) } : {}) }));
+    idMemo.set(doc, (id = { rev: modelRev(doc, leaves), sig: a.toString(36) + b.toString(36), data: docDataSig(doc), ...(doc.functional?.length || doc.mbd?.on || doc.mbd?.general ? { spec: specSig(doc), tol: tolSig(doc) } : {}) }));
   }
   return id;
 }
@@ -292,7 +292,7 @@ export const exportState = (doc: CadDoc, rec: ExportRecord, id: ModelId = modelI
 /** formát nese barvy a údaje ploch */
 const carriesSpec = (format: string): boolean => /^(?:step|stp)$/i.test(format);
 /** BD28-15: soubor STEP vznikl z jiných tolerancí nebo jiné barevné tabulky, než má díl teď (starší záznam bez otisku: jen když tolerance přibyly s obarvením) */
-export const specStale = (doc: CadDoc, rec: Pick<ExportRecord, "what" | "format" | "spec">, id: ModelId = modelId(doc)): boolean => rec.what === "model" && carriesSpec(rec.format) && (rec.spec !== undefined ? rec.spec !== (id.spec ?? "") : !!doc.mbd?.on);
+export const specStale = (doc: CadDoc, rec: Pick<ExportRecord, "what" | "format" | "spec">, id: ModelId = modelId(doc)): boolean => rec.what === "model" && carriesSpec(rec.format) && (rec.spec !== undefined ? rec.spec !== (id.spec ?? "") : !!(doc.mbd?.on || doc.mbd?.general));
 
 /** zastaralé záznamy exportů */
 export const staleExports = (doc: CadDoc, id: ModelId = modelId(doc)): ExportRecord[] => (doc.outputs ?? []).filter((r) => exportState(doc, r, id) === "stale");

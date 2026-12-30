@@ -363,7 +363,7 @@ export default {
     what: "Saves the exact geometry as STEP AP214 – the standard for exchange between CAD systems.",
     when: "Passing to ZW3D, SolidWorks, Inventor, CATIA, Creo or CAM for machining.",
     steps: ["Click STEP AP214, choose location and name; wait for the Export finished message."],
-    note: "Invalid geometry (a feature with a warning in the history) can slow down or spoil the STEP export.",
+    note: "A feature with a warning can slow down or spoil the export. A part with data from the Without drawing window is saved as AP242 with tolerances.",
   },
   "menu:export/brep": {
     what: "Saves the exact geometry in the native format of the OpenCascade kernel (.brep).",

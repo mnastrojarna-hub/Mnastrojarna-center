@@ -282,6 +282,7 @@ const SettingsDialog = lazyPanel("settings-dialog", () => import("./settings-dia
 const AgentConsole = lazyPanel("agent-console", () => import("./agent-console").then((m) => m.AgentConsole));
 const ShareDialog = lazyPanel("share-dialog", () => import("./share-dialog").then((m) => m.ShareDialog));
 const MotionPanel = lazyPanel("motion-panel", () => import("./motion-panel").then((m) => m.MotionPanel));
+const MbdTags = dynamic(() => import("./w28bezvykresu/mbd-tags").then((m) => m.MbdTags), { ssr: false }); // BD28-05: popisky ve 3D
 const MbdPanel = dynamic(() => import("./w28bezvykresu/mbd-panel").then((m) => m.MbdPanel), { ssr: false }); // BD28-04: okno Bez výkresu
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
 
@@ -509,6 +510,7 @@ export function CadApp() {
   const [unrollOpen, setUnrollOpen] = useState(false);
   const [techOpen, setTechOpen] = useState(false);
   const [mbdOpen, setMbdOpen] = useState(false);
+  const [mbdTags, setMbdTags] = useState<import("@/cad/w28bezvykresu/tags").TagGroup[]>([]);
   const [draftSetup, setDraftSetup] = useState<DraftSetup>({ on: false, pull: [0, 0, 1], minDeg: 1 });
   const [surface, setSurface] = useState<SurfaceSetup>({ mode: "none", limit: 1 });
   // plochy třídy A: panel analýzy, překryv v 3D okně a gizmo řídicího bodu (surf-overlay.ts)
@@ -5579,6 +5581,7 @@ export function CadApp() {
               </>
             )}
 
+            {!isAsm && !sketch && !active && !glError && mbdTags.length > 0 && !!doc.functional?.length && <MbdTags key={`tags-${docKeyNow}`} doc={doc} groups={mbdTags} vp={getVp} onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))} />}
             {!sketch && <VisBar {...visBar()} />}
             {!isAsm && !glError && (
               <SketchPicks doc={doc} active={active} sketches={sketchesForView} busy={!!sketch || !!refPick || !!measure || !!planePick || !!gizmoOn} vp={getVp} box={getPane} pick={skPick} setPick={setSkPick} update={(id, p) => updateFeature(id, p)} taken={skTaken} run={(op) => addFeature(op)} onSketch={openSketch} />
@@ -5736,7 +5739,7 @@ export function CadApp() {
               />
             )}
             {surfSt.panel && !isAsm && <SurfAnalysisPanel doc={doc} selEdges={selEdges} surfaceMode={surface.mode} onSurface={(mode) => setSurface((x) => ({ ...x, mode }))} curv={{ info: analysis.info, range: analysis.range, soft: !!glError }} />}
-            {mbdOpen && !isAsm && <MbdPanel key={`mbd-${docKeyNow}`} doc={doc} sel={selFaces} run={(t) => runAgentRef.current(t)} onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))} onClose={() => setMbdOpen(false)} />}
+            {mbdOpen && !isAsm && <MbdPanel key={`mbd-${docKeyNow}`} doc={doc} sel={selFaces} run={(t) => runAgentRef.current(t)} tags={mbdTags} onTags={setMbdTags} onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))} onClose={() => setMbdOpen(false)} />}
             {techOpen && (
               <FloatPanel winId="techCond" title={tr("Technické podmínky")} icon="techCond" onClose={() => setTechOpen(false)} width={typeof window === "undefined" ? 320 : Math.min(320, window.innerWidth - 16)}>
                 <div className="max-h-[46vh] overflow-y-auto sm:max-h-[70vh]">

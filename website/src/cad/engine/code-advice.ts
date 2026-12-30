@@ -244,6 +244,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "drawing.bom-overflow": A("kusovník se na list nevejde: větší formát (výkres A2) nebo kusovník na samostatném listu (výkres kusovník list)", "drawCmd"),
   "drawing.tolerance-missing": A("kóta nemá toleranci: zapiš ji (výkres tolerance aN ±0,1) nebo obecnou toleranci v razítku (výkres nepředepsané ISO 2768-mK)", "draw"),
   "functional.refound": A(INFO, "check"),
+  "out.pmi-missing": A("v souboru STEP chybí některé tolerance: údaje bez plochy zadej znovu (tolerance plocha …) a export zopakuj; chybí-li dál, předej i výkres", "outText"),
+  "mbd.incomplete": A("model bez výkresu není úplný: doplň údaje u vypsaných ploch (tolerance plocha …, tolerance obecná …), pak bez výkresu kontrola", "check"),
   "functional.lost": A("označenou plochu nejde po změně dohledat: označ ji znovu (funkční F… …)", "check"),
   "drawing.tolerances-older": A("výkres nese starší tolerance než model: výkres aktualizovat tolerance (list se sám nepřepíše)", "drawCmd"),
   "drawing.dims-incomplete": A("prvku chybí kóta velikosti nebo polohy: výkres dokótovat, nebo kóta ručně; R23: chybí-li v předloze, zeptej se nebo označ „?“", "draw"),

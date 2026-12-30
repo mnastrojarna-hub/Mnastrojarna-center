@@ -23,6 +23,8 @@ export type MbdDoc = {
   on?: boolean;
   /** obarvení: číslo plochy → řádek; platí jen pro model s otiskem `sig` a údaje `spec` */
   paint?: { sig: string; rev: string; spec: string; faces: Record<number, string>; n: number };
+  /** BD28-08: obecná tolerance a drsnost ploch bez údaje („ISO 2768-mK“, „Ra 3,2“) – jde i do STEP */
+  general?: { tol?: string; ra?: string };
   /** odmítnuté návrhy (w28bezvykresu/propose.ts) */
   dismissed?: string[];
 };

@@ -17,7 +17,6 @@
 {0} je čep – uložení čepu má malé písmeno (h6), ne {1}	{0} is a shaft – a shaft fit has a lower-case letter (h6), not {1}
 {0} je díra – uložení díry má velké písmeno (H7), ne {1}	{0} is a hole – a hole fit has a capital letter (H7), not {1}
 {0} je závitová díra – toleranci závitu zapište třídou, např. {1}	{0} is a threaded hole – give the thread tolerance as a class, e.g. {1}
-{0} má údaj, pro který v tabulce není barva: {1}. Přidejte řádek do tabulky.	{0} carry data with no colour in the table: {1}. Add a row to the table.
 {0} má v modelu závit {1}, ne {2} – změňte prvek díry (upravit "{0}" thread={2})	{0} has thread {1} in the model, not {2} – change the hole feature (edit "{0}" thread={2})
 {0} není rovinná plocha – dosedací plocha musí být rovina	{0} is not a planar face – a seat face must be a plane
 {0} není válcová plocha – uložení {1} patří k díře nebo čepu; vzdálenost roviny zapište úchylkou (±0,02)	{0} is not a cylindrical face – the fit {1} belongs to a hole or a shaft; give the distance of a plane as a deviation (±0.02)
@@ -110,7 +109,6 @@ Odmítnout	Reject
 Odmítnout návrh {0}	Reject suggestion {0}
 plocha F{0} v dílu není – díl má F1 až F{1}	face F{0} is not in the part – the part has F1 to F{1}
 Plochy dílu se nepodařilo načíst. Zavřete okno a otevřete ho znovu.	The faces of the part could not be read. Close the window and open it again.
-Po změně modelu se nenašla plocha pro: {0}. Zadejte údaj znovu.	After the model changed, no face was found for: {0}. Enter the data again.
 Potvrdit	Confirm
 Potvrdit návrh {0}	Confirm suggestion {0}
 Potvrdit vše	Confirm all
@@ -172,5 +170,67 @@ Výkres nese starší tolerance než model.	The drawing carries older tolerances
 Zatím neplatí. Platit začnou, až je potvrdíte.	Not valid yet. They apply once you confirm them.
 žádná plocha nemá údaj – tolerance plocha F7 H7 · barvy navrhnout	no face has data – tolerance face F7 H7 · colors propose
 žádný návrh k potvrzení – barvy navrhnout	no suggestion to confirm – colors propose
+{0} má dvě různé tolerance: {1}	{0} has two different tolerances: {1}
+{0} nemá drsnost a obecná drsnost není zadaná, např. tolerance obecná Ra 3,2	{0} without roughness and no general roughness is set, e.g. tolerance general Ra 3.2
+{0}: {1} nemá základnu	{0}: {1} has no datum
+{0}: {1} odkazuje na základnu {2}, která je na téže ploše	{0}: {1} refers to datum {2}, which is on the same face
+{0}: {1} odkazuje na základnu {2}, která na modelu není	{0}: {1} refers to datum {2}, which is not on the model
+{0}: u roviny s tolerancí {1} není jasné, odkud se měří – označte právě jednu rovnoběžnou základnu	{0}: for the plane with tolerance {1} it is not clear where it is measured from – mark exactly one parallel datum
+{0}: uložení {1} k ploše nepatří ({2})	{0}: fit {1} does not belong to this face ({2})
+✓ bez výkresu: údaje jsou úplné – dílna dostane vše v modelu	✓ without drawing: the data is complete – the workshop gets everything in the model
+✓ obecná tolerance dílu zrušena	✓ general tolerance of the part removed
+✓ obecná tolerance dílu: {0} – platí pro plochy bez vlastního údaje	✓ general tolerance of the part: {0} – applies to faces without their own data
+barva {0} není v barevné tabulce ({1}) – dílna nepozná, co znamená	colour {0} is not in the colour table ({1}) – the workshop cannot tell what it means
+barvy patří ke starší podobě modelu nebo údajů – obarvěte znovu	the colours belong to an older state of the model or data – colour again
+barvy podle tolerancí	colors by tolerance
+barvy podle tolerancí jsou vypnuté – v souboru budou jen údaje, ne barvy	colours by tolerance are off – the file will carry the data only, no colours
+barvy potvrdit "{0}"	colors confirm "{0}"
+bez údaje	no data
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu)	without drawing check · without drawing step (check and file for the workshop)
+bez výkresu: „{0}“ neznám – {1}	without drawing: “{0}” is unknown – {1}
+bez výkresu: {0}	without drawing: {0}
+Bez výkresu: zbývá vyřešit {0}	Without drawing: {0} left to resolve
+model bez výkresu není úplný: doplň údaje u vypsaných ploch (tolerance plocha …, tolerance obecná …), pak bez výkresu kontrola	the model without a drawing is incomplete: add the data on the listed faces (tolerance face …, tolerance general …), then without drawing check
+Dílna dostane v modelu všechno, co potřebuje.	The workshop gets everything it needs in the model.
+je to čep	it is a shaft
+je to díra	it is a hole
+Kontrola bez výkresu	Check without drawing
+kontrola dílu, který jde do výroby bez výkresu: co není určeno, rozpor barvy a údaje, chybějící základna, barva mimo tabulku; ✗ = bez opravy se předat nedá (⚠ mbd.incomplete). S „step“ po ní rovnou vznikne soubor pro dílnu. Obecná tolerance platí pro plochy bez vlastního údaje a jde i do STEP	checks a part that goes to the workshop without a drawing: what is not specified, colour contradicting the data, missing datum, colour outside the table; ✗ = cannot be handed over until fixed (⚠ mbd.incomplete). With “step” the file for the workshop follows right away. The general tolerance applies to faces without their own data and goes to STEP too
+Napřed vyřešte, co zbývá	Resolve what is left first
+není rozhodnuto: {0} ({1})	not decided: {0} ({1})
+není to válec	it is not a cylinder
+není určena obecná tolerance – platí pro polohy děr a pro {0} bez údaje, např. tolerance obecná ISO 2768-mK	no general tolerance is set – it applies to hole positions and to {0} without data, e.g. tolerance general ISO 2768-mK
+Obecná tolerance dílu	General tolerance of the part
+obecná tolerance: „{0}“ neznám – {1}	general tolerance: “{0}” is unknown – {1}
+obecná tolerance: díl žádnou nemá	general tolerance: the part has none
+předá jen model: napřed proběhne kontrola úplnosti (bez výkresu kontrola) a každá věc, která na modelu chybí, předání zastaví; předání s výkresem se tím nemění	hands over the model only: the completeness check (without drawing check) runs first and anything missing on the model stops the handover; handover with a drawing is unchanged
+předat bez výkresu: pdf je výkres – buď předat bez výkresu step, nebo předat pdf step	deliver without drawing: the pdf is a drawing – use either deliver without drawing step or deliver pdf step
+ručně zadaná barva {0} není v tabulce ({1}) – teď je překrytá barvami podle tolerancí	manual colour {0} is not in the table ({1}) – it is now covered by the colours by tolerance
+ručně zadaná barva {0} znamená „{1}“, ale údaj plochy je jiný: {2}	manual colour {0} means “{1}”, but the face data differs: {2}
+Soubor pro dílnu (STEP)	File for the workshop (STEP)
+soubor pro dílnu nevznikl – napřed vyřešte: {0}	the file for the workshop was not created – resolve first: {0}
+Soubor STEP pro dílnu je hotový.	The STEP file for the workshop is ready.
+tolerance obecná ISO 2768-mK [Ra 3,2] · tolerance obecná "ISO 22081" · tolerance obecná zrušit	tolerance general ISO 2768-mK [Ra 3.2] · tolerance general "ISO 22081" · tolerance general clear
+údaj {0} nemá v nynějším modelu plochu – zadejte ho znovu	{0} has no face in the current model – enter it again
+údaj bez barvy v tabulce: {0} – přidejte řádek do barevné tabulky	data without a colour in the table: {0} – add a row to the colour table
+základna {0} je na víc plochách ({1}) – nechte ji jen na jedné	datum {0} is on several faces ({1}) – keep it on one only
+Zbývá vyřešit: {0}. Klepnutím ukážete plochu v modelu.	Left to resolve: {0}. Tap to show the face in the model.
+Zkontrolováno, nic nechybí.	Checked, nothing is missing.
+Zkontrolováno, zbývá vyřešit {0}.	Checked, {0} left to resolve.
+Zkontrolovat bez výkresu	Check without drawing
+{0}: {1} je tolerance tvaru a k základně se nevztahuje – základna {2} půjde do STEP jen jako text	{0}: {1} is a form tolerance and does not refer to a datum – datum {2} goes to STEP as text only
+tolerance čitelné strojem: {0}, jako text: {1}	machine-readable tolerances: {0}, as text: {1}
+v souboru chybí údaje ({0}): {1}	data missing in the file ({0}): {1}
+v souboru STEP chybí některé tolerance: údaje bez plochy zadej znovu (tolerance plocha …) a export zopakuj; chybí-li dál, předej i výkres	some tolerances are missing in the STEP file: enter data without a face again (tolerance face …) and repeat the export; if still missing, hand over the drawing too
+tolerance dílů soubor sestavy nenese – pro ně exportujte STEP dílu	the assembly file does not carry the tolerances of the parts – export the part STEP for them
+Celek	Whole part
+Dosedací plochy	Seating faces
+Popisky ve 3D	Labels in 3D
+Plocha je na odvrácené straně	The face is on the far side
+Vybrat plochu	Select face
+Dalších popisků mimo pohled: {0}	More labels out of view: {0}
+#!dynamic
+bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data missing on the model – {1}
+STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}
 #!dynamic
 výkres nese starší tolerance než model: výkres aktualizovat tolerance (list se sám nepřepíše)	the drawing carries older tolerances than the model: drawing update tolerances (the sheet is never rewritten on its own)
