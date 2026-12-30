@@ -316,8 +316,8 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
 | MO28-01 | Motor textem (CLI z webu, jako cizí agent): podsestavy ventilátor, nízkotlaký a vysokotlaký kompresor, spalovací komora, turbíny, hřídele, skříně, výstupní tryska | celá sestava bez nechtěných kolizí, STEP dílů i sestavy po znovunačtení platný | rozpracováno: 111 dílů a celá sestava textem postavené; zbývá nízkotlaká turbína, výkresy sestav a závěrečný běh s vydanou verzí |
-| MO28-02 | Tentýž motor jen v prohlížeči myší a klávesnicí, bez konzole a skriptů | stejný rozsah jako MO28-01 a seznam všeho, co bylo při klikání nepříjemné | |
-| MO28-03 | Porovnání STEP z obou cest: objem, těžiště, rozměry, počet dílů, poloha | shoda v mezích přesnosti jádra, rozdíly vysvětlené | |
+| MO28-02 | Tentýž motor jen v prohlížeči myší a klávesnicí, bez konzole a skriptů | stejný rozsah jako MO28-01 a seznam všeho, co bylo při klikání nepříjemné | rozpracováno: vyklikaná lopatka, disk, kužel a nízkotlaká hřídel ventilátoru (`website/testdata/proudovy-motor/klikane/`); zbývá nosič ložiska, redukční pouzdro, ložisko 6030, šroub M16×60, sestava s vazbami, kolize, výkresy, exporty a `e2e/cad-w28-klikani.e2e.cjs` |
+| MO28-03 | Porovnání STEP z obou cest: objem, těžiště, rozměry, počet dílů, poloha | shoda v mezích přesnosti jádra, rozdíly vysvětlené | rozpracováno: 4 díly (lopatka 51,703 kg, disk 414,411 kg, kužel 19,619 kg, hřídel 250,790 kg) mají objem, hmotnost, těžiště i obálku shodné s textovou verzí; měřeno jádrem MCADu z modelu, porovnání souborů STEP zbývá |
 | MO28-04 | Výkresy dílů, podsestav a sestavy: PDF, DXF, DWG, kusovník, pozice | prohlédnuté obrazem, bez překryvů a chybějících kót | |
 | MO28-05 | Tolerance všech druhů: ISO uložení, úchylky, meze, obecné, všech 14 geometrických s modifikátory a základnami, drsnosti, hrany, svary, závity, ozubení, tepelné zpracování | každý druh na výkrese zobrazený správně, textem i klikáním | |
 | MO28-06 | Namáhání: statické, odstředivé, vlastní frekvence, opakované (únava), teplota; pohyb a kolize rotoru | co MNCAD umí, sedí s ručním výpočtem; co neumí, je zapsané jako mezera | |
@@ -389,6 +389,13 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-74 | Díl s volnými plochami: list si sám napíše „Tvar dle 3D modelu“; díl kótovaný souřadnicemi nedostane falešnou výtku „dlouhý díl stojí“ | poznámka po `dokótovat` i `výkres auto`, výtka jen podle skutečné šířky pohledu | hotovo |
 | MO28-71 | `výkresy dílů` kreslí stejný strojařský list jako `výkres auto` (dřív prostý pohled bez řezů a dokótování → výkres sestavy se odmítl vydat) | sada výkresů podsestavy jedním během bez ručního zásahu | hotovo: gondola 5 listů za 40 s, díly 100/100 |
 | MO28-72 | List sestavy volí nejmenší formát, na který se v daném měřítku vejde (gondola 1:50 stačí A3, volí A2); pozice v řadě podle čísel | A3 a 100/100 | |
+| MO28-75 | Opravy z klikání (větev `claude/w28-klikani`) ověřit v novém sestavení webu: Dokončit skicu mimo posuvný pás, pohled po skice a prvním tělese, pohled na hřídel od konce, osa rotace a pole, díry z opačného konce, neznámé ložisko, klik na rovinu ve stromu, přejmenování | každá oprava vyzkoušená kliknutím a snímkem, na PC i telefonu | kód a testy výpočtů hotové; sestavení webu 30. 12. spadlo na nedostatek paměti, v prohlížeči nezkoušeno |
+| MO28-76 | Šablonování: jedním klikem všechny skici v pořadí podle polohy; předvybraná poslední skica nesmí být profil 1 | lopatka ze 6 řezů bez ručního řazení | |
+| MO28-77 | Vysvětlivka „i“ u pole říká jen „klepnutím se příkaz provede“; vedlejší tlačítka („Zadat osu odkazem“, „+ Přidat body klikem“) vypadají jako hlavní | vysvětlivka popíše funkci, hlavní tlačítko je ve formuláři jen jedno | |
+| MO28-78 | Formulář díry ukazuje model před prvkem a nikde není vidět, kde díra bude | značka polohy a směru díry v modelu před potvrzením | |
+| MO28-79 | Dvojklik a pravé tlačítko na název dílu ve stromu nic nedělá | přejmenování a nabídka dílu | |
+| MO28-80 | Slepá díra má předvolený kuželový hrot, u disku to dalo +9,3 cm³ proti zadání s plochým dnem | dno díry je ve formuláři vidět bez rozbalování | |
+| MO28-81 | Ložiska 6032–6040 (nově v tabulce) ověřit proti normě; ostatní nové velikosti souhlasí s tabulkou dodavatele | rozměry potvrzené zdrojem | |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | rozpracováno: MCP server běží na Supabase projektu CADu a celá cesta (návrh, potvrzení, otevření v prohlížeči) je vyzkoušená; zbývá zkouška přímo v ChatGPT a Claude z účtů majitele. |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 
