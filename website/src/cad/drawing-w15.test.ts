@@ -288,7 +288,9 @@ describe("B12 – deska s mnoha dírami: souřadnicové kóty / tabulka děr mí
     expect(res.holes!.find((h) => Math.abs(h.x - 57.4) < 1e-6 && Math.abs(h.y - 15.1) < 1e-6)).toBeDefined();
     expect(res.svg).toContain("Tabulka děr");
     expect(s.annotations.filter((a) => a.auto?.startsWith("pos:") || a.auto?.startsWith("ord:"))).toEqual([]);
-    expect(labelsOf(res, s.annotations)).toContain("11× Ø8 skrz");
+    // RZ28-06: popis druhu je jednou v tabulce, u děr jen značka
+    expect(labelsOf(res, s.annotations).filter((x) => /Ø8/.test(x))).toEqual([]);
+    expect(res.svg).toContain("Ø8 skrz");
     const ch = await runText(`${PLATE22}kótovat díry řetězově`);
     expect(ch.log.at(-1)).not.toMatch(/polohy děr/);
     expect(cmdOf("dimension holes ordinate")).toEqual({ k: "dim", mode: "smart", holes: "ordinate" });

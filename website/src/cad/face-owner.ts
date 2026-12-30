@@ -13,8 +13,8 @@ import type { Feature, Vec3 } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
-/** Stav po `n` prvcích historie: tělesa dílu (aktivní a ostatní). */
-export type Step = { n: number; shapes: Shape[] };
+/** Stav po `n` prvcích historie: tělesa dílu (aktivní a ostatní) a nástroje prvků podle id. */
+export type Step = { n: number; shapes: Shape[]; tools?: [string, { tool: Shape }][] };
 export type FaceOwner = { featureId: string; index: number; faces: number[]; exact: boolean };
 
 type OC = {
@@ -139,7 +139,25 @@ export function faceOwner(final: Shape, faceIndex: number, point: Vec3 | undefin
     break;
   }
   if (idx < 0) return null;
-  const exact = hi - lo === 1 || features.slice(lo, hi).filter(canCreate).length === 1;
+  // řada děr mezi dvěma stavy (společný řez – w28rychlost/hole-batch.ts): plochu udělala díra, na jejímž nástroji leží
+  const between = features.slice(lo, hi).filter(canCreate);
+  if (between.length > 1 && between.every((f) => f.type === "hole")) {
+    const tools = new Map(sorted.find((s) => s.n >= hi)?.tools ?? []);
+    const at = (f: Feature) => tools.get(f.id)?.tool;
+    const mine = between.filter((f) => at(f) && present([at(f)!], pr, tol, cache));
+    if (mine.length === 1) {
+      const tool = at(mine[0])!;
+      const own = faces.length > MAX_FACES ? [faceIndex] : faces.flatMap((f, i) => {
+        if (i === faceIndex) return [i];
+        const [a, b] = [recordsOf(final, cache)[i].box, tool.boundingBox.bounds as [Vec3, Vec3]];
+        if (a && [0, 1, 2].some((k) => a[0][k] < b[0][k] - tol || a[1][k] > b[1][k] + tol)) return []; // plocha díry leží celá v obalu nástroje
+        const q = probeOf(f);
+        return q && present([tool], q, tol, cache) ? [i] : [];
+      });
+      return { featureId: mine[0].id, index: features.indexOf(mine[0]), faces: own, exact: true };
+    }
+  }
+  const exact = hi - lo === 1 || between.length === 1;
   // ostatní plochy téhož prvku: chybí ve stavu před ním (lo) a jsou ve stavu po něm (hi) – stačí dva stavy, žádná stavba.
   // Stav po posledním prvku = výsledné těleso (plocha v něm je), před prvním prvkem není nic; velmi velká tělesa (import) jen klik.
   const before = lo > 0 ? (sorted.find((s) => s.n === lo)?.shapes ?? []) : [];

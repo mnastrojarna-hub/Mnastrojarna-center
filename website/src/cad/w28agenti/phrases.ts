@@ -78,8 +78,9 @@ const INNER_R = /(?:vnitřní\s+(?:rádius|radius|poloměr|R(?=\s*\d))|(?:inside
 const plain = (t: string): string => RULES.reduce((s, [re, to]) => s.replace(re, to), SHEET.test(t) && ANGLE.test(t) ? t.replace(INNER_R, "vnitřní poloměr ohybu") : t);
 /** i polohy a délky řečené slovem (geom-phrases.ts); `notes` = výklady pro protokol */
 export function briefPhrasesNoted(t: string): GeomText {
-  // věta, které MCAD rozumí celé, se přepíše jednotně (w28vety); ostatní čtou obraty níže
+  // věta, které MCAD rozumí celé, se přepíše jednotně (w28vety); ostatní čtou obraty níže;
+  // tečka hned za desetinným číslem by se četla jako část čísla (rozměr „12,7.“ by se do kontroly vůbec nedostal)
   const s = readSentence(t);
-  return s && !s.missing.length ? { text: s.canon, notes: s.assumed } : geomPhrases(plain(t));
+  return s && !s.missing.length ? { text: s.canon.replace(/(\d,\d+)\.(?=\s|$)/g, "$1 ."), notes: s.assumed } : geomPhrases(plain(t));
 }
 export const briefPhrases = (t: string): string => briefPhrasesNoted(t).text;

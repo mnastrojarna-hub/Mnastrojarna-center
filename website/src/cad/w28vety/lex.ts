@@ -265,8 +265,8 @@ export function lex(text: string): Tok[] {
     R.num.lastIndex = i;
     const n = R.num.exec(text);
     if (n) {
-      // „12 mm in S235“ – za jednotkou nebo před označením materiálu není „in“ palec
-      if (n[2] !== "mm" && !/^\s*in\s+(?:[A-Z]|\d\.\d{4})/.test(text.slice(i + n[0].length)) && /^\s*(?:cm|dm|m|in|inch(?:es)?|palc\w*|zoll|["″]|%|kg|ks|pcs|stk|x\s*=|hod)(?![\p{L}\d])/u.test(ft.slice(i + n[0].length)) && !/^\s*in\s+(?:the|an?|der|dem|den|each|en|eine\w*|jede\w*|one|row|all)\b/.test(ft.slice(i + n[0].length))) return [{ c: "?", at: i, end: i + n[0].length, s: n[0] }];
+      // „12 mm in S235“ – za jednotkou nebo před označením materiálu na témže řádku není „in“ palec
+      if (n[2] !== "mm" && !/^[ \t]*in[ \t]+(?:[A-Z]{2,}|[A-Z]\d|\d\.\d{4})/.test(text.slice(i + n[0].length)) && /^\s*(?:cm|dm|m|in|inch(?:es)?|palc\w*|zoll|["″]|%|kg|ks|pcs|stk|x\s*=|hod)(?![\p{L}\d])/u.test(ft.slice(i + n[0].length)) && !/^\s*in\s+(?:the|an?|der|dem|den|each|en|eine\w*|jede\w*|one|row|all)\b/.test(ft.slice(i + n[0].length))) return [{ c: "?", at: i, end: i + n[0].length, s: n[0] }];
       push(n[2] && n[2] !== "mm" ? "°" : "n", n[0].trimEnd().length, { v: num(n[1]), ...(n[2] === "mm" ? { mm: true } : {}) });
       if (/^er(?![a-z])/.test(ft.slice(i))) i += 2; // „eine 12er Bohrung“
       continue;
