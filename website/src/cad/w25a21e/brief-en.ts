@@ -5,7 +5,7 @@
  *    85; 15“ – tvar, který brief-facts.ts čte jako polohy,
  *  - průměr za číslem „6.6 dia“ → „Ø6.6“,
  *  - počet slovem před Ø / slovem díry: „two Ø6.6 through holes“ → „2× Ø6.6 …“, „zwei Bohrungen“ → „2 Bohrungen“,
- *    „dvě díry“ → „2 díry“.
+ *    „dvě díry“ → „2 díry“; vlna 28: i před závitem „four M8 holes“ → „4× M8 holes“ (dřív se 8 z M8 četlo jako počet).
  * Čistá funkce, zachová vše ostatní (volá brief-normalize.ts před převodem jednotek).
  */
 
@@ -16,7 +16,7 @@ const WORDS: Record<string, number> = {
   jedna: 1, jeden: 1, dva: 2, dve: 2, dvě: 2, tri: 3, tři: 3, ctyri: 4, čtyři: 4, pet: 5, pět: 5, sest: 6, šest: 6, osm: 8, deset: 10,
 };
 const HOLE_N = String.raw`(?:holes?|bores?|bohrung\w*|l[oö]cher|d[ií]r[ya]|otvor\w*|děr|der)`;
-const WORD_RE = new RegExp(String.raw`(?<![\p{L}\d])(${Object.keys(WORDS).join("|")})\s+(?=([Ø⌀]\s*\d)|${HOLE_N}(?![\p{L}]))`, "giu");
+const WORD_RE = new RegExp(String.raw`(?<![\p{L}\d])(${Object.keys(WORDS).join("|")})\s+(?=([Ø⌀]\s*\d|M\d)|${HOLE_N}(?![\p{L}]))`, "giu");
 const N = String.raw`-?\d+(?:\.\d+)?`;
 /** „at A,B (and C,D)…“ – jen čísla s desetinnou tečkou (anglický zápis) */
 const AT_RE = new RegExp(String.raw`\bat\s+(${N}\s*,\s*${N}(?:\s*(?:,|;|&|and)\s*${N}\s*,\s*${N})*)(?![\d.,]*\d)`, "giu");

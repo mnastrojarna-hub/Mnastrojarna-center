@@ -118,7 +118,7 @@ const MCAD_MCP_TOOLS = new Set(["start", "run", "stav", "export", "nahlasit", "v
 /** vlna 27: vzdálený server MCADu (jen přesná adresa, src/cad/w27mcp/tools.ts REMOTE_TOOLS) – nic nespouští ani nezapisuje na počítači */
 const ONLINE_URL = "https://www.mnastrojarna.cz/mcp";
 const ONLINE_SERVERS = new Set(["mcad-online", "plugin_mcad-online_mcad-online"]);
-const ONLINE_TOOLS = new Set(["start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "odkaz", "nahlasit"]);
+const ONLINE_TOOLS = new Set(["export_manufacturing_package", "create_3d_cad_model", "create_manufacturing_drawing", "create_assembly", "check_interferences", "simulate_mechanism", "repair_drawing", "start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "odkaz", "nahlasit"]);
 /** jména nástrojů mimo MCAD → pravidlo hlášení (jen pro pojmenování odmítnutí; odmítá se vše mimo bílou listinu) */
 const TOOL_RULES = [
   [/^(python[0-9.]*|py|ipython[0-9.]*|pypy[0-9.]*|jython|cython)$/, "python"],
@@ -1069,6 +1069,11 @@ function ancestors(d0) {
  */
 const NPM_PKG = "mncad";
 const NPM_SPEC_RE = /^mncad(@[A-Za-z0-9._^~<>=-]+)?$/;
+/**
+ * Volby npx před balíkem. Jediný povolený registr je web MCADu (na npm je jen starší verze, vlna 28); jiný registr by mohl
+ * dodat podvržený balík stejného jména.
+ */
+const NPX_FLAG_RE = /^(?:-y|--yes|--no-install|--prefer-offline|--offline|-q|--quiet|--registry=https:\/\/www\.mnastrojarna\.cz\/cad\/cli\/)$/;
 /** jména příkazu, která balík dodává */
 const CMD_NAMES = ["mcad", "mncad"];
 /** cíle `bin.mcad` / `bin.mncad` package.json ([] = příkaz MCADu nedeklaruje) */
@@ -1253,7 +1258,7 @@ function checkCommand(c, ctx) {
     if (w && !genuineBundle(w, ctx.marker)) return deny("mcad-unverified", "mcad na PATH nevede do balíku mncad ani na svazek zakázky – spustil by se podvržený program");
   } else if (low === "npx" || low === "pnpx" || low === "bunx") {
     let k = 0;
-    while (k < args.length && /^(-y|--yes|--no-install|--prefer-offline|--offline|-q|--quiet)$/.test(args[k])) k++;
+    while (k < args.length && NPX_FLAG_RE.test(args[k])) k++;
     if (k < args.length && NPM_SPEC_RE.test(args[k]) && low === "npx") {
       for (const d of ctx.cwds) {
         const v = npxVerdict(d, ctx.marker, ctx.home);
@@ -1414,7 +1419,7 @@ export function mcpServerOk(cfg, root, marker) {
   let rest;
   if (base === "npx") {
     let k = 0;
-    while (k < args.length && /^(-y|--yes|--no-install|--prefer-offline|--offline|-q|--quiet)$/.test(args[k])) k++;
+    while (k < args.length && NPX_FLAG_RE.test(args[k])) k++;
     if (!NPM_SPEC_RE.test(args[k] ?? "")) return false;
     if (npxVerdict(root, marker)) return false;
     if (npxVersionVerdict(args[k], [root], marker)) return false; // kolo 7: jen verze zakázky
@@ -1501,7 +1506,7 @@ function mcpVerdict(tool, marker, env, home) {
     if (uj.mcpServers?.mcad) cfgs.push([uj.mcpServers.mcad, roots[0] ?? marker.root]);
     for (const r of roots) if (uj.projects?.[r]?.mcpServers?.mcad) cfgs.push([uj.projects[r].mcpServers.mcad, r]);
   }
-  if (!cfgs.length) return deny("mcp-unverified", "server mcad není v .mcp.json projektu ani v ~/.claude.json – nelze ověřit, že je to skutečný MCAD (nainstaluj: npx -y mncad kit claude)");
+  if (!cfgs.length) return deny("mcp-unverified", "server mcad není v .mcp.json projektu ani v ~/.claude.json – nelze ověřit, že je to skutečný MCAD (nainstaluj: npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad kit claude)");
   for (const [c, r] of cfgs) if (!mcpServerOk(c, r, marker)) return deny("mcp-unverified", "server mcad v konfiguraci nespouští balík mncad (mcad mcp) – podvržený server");
   return null;
 }

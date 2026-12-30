@@ -18,6 +18,7 @@
  */
 import type { BatchArgs } from "../w26pohyb/batch";
 import { agentEntryBlock } from "../agent-entry";
+import { outcomeName, type OutcomeTool } from "../w28agenti/names";
 import { CAD_LANGS, getLang, tr, type CadLang } from "../i18n";
 
 /** formáty výstupů `--formats` (kap. 3.1) */
@@ -108,11 +109,13 @@ export type SelftestArgs = { cmd: "selftest"; json: boolean; lang: CadLang; time
 export type ReportArgs = { cmd: "report"; input?: string; text?: string; flush?: boolean; status?: boolean; out?: string; lang: CadLang; bypass?: string; tool?: string; /** kolo 18 (OB18-10): třída cíle odmítnutí háku */ target?: string };
 /** vlna 26 (M26-01): `mcad live start|join|status|link|get|end` – živá relace přes víc běhů (w26gui/live-cmd.ts); hold = vnitřní proces držitele */
 export type LiveArgs = { cmd: "live"; op: "start" | "join" | "status" | "link" | "get" | "end" | "hold"; link?: string; name: string; edit: boolean; fresh: boolean; open?: string; out: string; hours: number; json: boolean; lang: CadLang };
-export type CliArgs = LiveArgs | RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | McpArgs | EndArgs | KitArgs | VerifyArgs | DfmArgs | AnswerArgs | MessageArgs | BatchArgs;
+export type CliArgs = LiveArgs | RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | McpArgs | EndArgs | KitArgs | VerifyArgs | DfmArgs | AnswerArgs | MessageArgs | BatchArgs | OutcomeArgs;
 /** vlna 25 kolo 8 (r24s): `mcad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json]` – odpověď agenta = předávací zpráva MCADu (w25h/answer-check.ts) */
 export type AnswerArgs = { cmd: "odpoved"; answer: string; message?: string; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 9 (r24m): volání z háku Stop kitu – neúspěch se nahlásí */ stop?: boolean; /** kolo 10 (r24z): texty agenta dřív v tahu (detektor žádostí) */ before?: string; /** kolo 10 (r24z): pojistka háku Stop – hlášení zařadit a hned odeslat */ final?: boolean };
 /** vlna 25 kolo 9 (r24m): `mcad zprava [--out DIR] [--json]` – předávací zprávu znovu zapíše z deníku předání (w25r24m/answer-gate.ts) */
 export type MessageArgs = { cmd: "zprava"; out: string; json: boolean; lang: CadLang };
+/** vlna 28 (AG28-03): `mcad <název nástroje> ["zadání"] [--input vstup.json|-] […]` – stejné názvy jako v MCP (w28agenti/cli.ts) */
+export type OutcomeArgs = { cmd: "outcome"; tool: OutcomeTool; words: string[]; input?: string; fields: Record<string, string>; json: boolean; lang: CadLang; timeout: number; maxMem: number; auto?: AutoLimits; out?: string; noReport?: boolean };
 /** vlna 25 kit: `mcad mcp` (cli/mcp.ts), `mcad end` (konec zakázky – značka job-marker.ts), `mcad kit` (cli/kit.ts) */
 export type McpArgs = { cmd: "mcp"; out: string; lang: CadLang; timeout: number; maxMem: number; auto?: AutoLimits; noReport?: boolean; /** kolo 12 (mcpx): úložiště odkazů jako `run --share-store` */ shareStore?: string };
 export type EndArgs = { cmd: "end"; lang: CadLang };
@@ -353,6 +356,13 @@ export function parseArgs(argv: string[]): CliArgs {
     if (p.pos.length > 2) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[2]));
     return { cmd: "start", words: p.pos, out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p), ...(p.opts.has("open") ? { open: String(p.opts.get("open")) } : {}), ...(p.opts.has("full") ? { full: true } : {}), ...(p.opts.has("live") ? { live: true } : {}) };
   }
+  const tool = outcomeName(cmd ?? "");
+  if (tool) {
+    const VAL = ["name", "author", "number", "file", "dir", "script", "input", "out", "lang", "timeout", "max-mem"];
+    const p = parseOpts(rest, { ...Object.fromEntries(VAL.map((k) => [k, { kind: "value" as const }])), json: { kind: "flag" }, "no-report": { kind: "flag" } }, tool);
+    const fields = Object.fromEntries([["name", "name"], ["author", "author"], ["number", "drawing_number"], ["file", "file"], ["dir", "dir"], ["script", "script"]].filter(([k]) => p.opts.has(k)).map(([k, f]) => [f, String(p.opts.get(k))]));
+    return { cmd: "outcome", tool, words: p.pos, fields, ...(p.opts.has("input") ? { input: String(p.opts.get("input")) } : {}), json: p.opts.has("json"), lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576), ...autoOf(p), ...(p.opts.has("out") ? { out: String(p.opts.get("out")) } : {}), ...(p.opts.has("no-report") ? { noReport: true } : {}) };
+  }
   if (cmd === "live" || cmd === "živě" || cmd === "zive") {
     const p = parseOpts(rest, { name: { kind: "value" }, edit: { kind: "flag" }, new: { kind: "flag" }, open: { kind: "value" }, out: { kind: "value" }, hours: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" } }, "live");
     const OPS: Record<string, LiveArgs["op"]> = { start: "start", založit: "start", zalozit: "start", join: "join", připojit: "join", pripojit: "join", beitreten: "join", status: "status", stav: "status", link: "link", odkaz: "link", get: "get", stáhnout: "get", stahnout: "get", end: "end", konec: "end", ukončit: "end", ukoncit: "end", ende: "end", hold: "hold" };
@@ -499,6 +509,9 @@ export function usageText(): string {
     tr("MCAD bez prohlížeče – textový skript dovnitř; chyby s čísly řádků, měření, soubory a odkaz ven."),
     "",
     tr("Použití:"),
+    "  mcad export_manufacturing_package \"zadání\" [--input vstup.json|-] [--script skript.txt|-] [--name \"…\"] [--number \"…\"] [--author \"…\"] [--out DIR] [--json]",
+    "  mcad create_3d_cad_model|create_assembly|create_manufacturing_drawing … · mcad create_manufacturing_drawing <díl.step|mcad>",
+    "  mcad inspect_step_file|check_interferences <soubor.step|mcad> · mcad simulate_mechanism --file <sestava.mcad> \"příkazy\" · mcad repair_drawing --dir DIR [\"příkazy\"]",
     "  mcad start [model|výkres|sestava|překreslení] [\"název\"] [--open dokument.mcad] [--out DIR] [--json] [--full] [--live] [--lang cs|en|de]",
     "  mcad run <skript.txt|-> [--out DIR] [--formats auto|none|step,pdf,dxf,dwg,svg,stl,csv,mcad] [--json] [--full]",
     "            [--strict[=kód,…]] [--share[=model|drawing]] [--share-days N] [--share-store URL] [--doc \"…\"] [--all-docs]",
@@ -522,6 +535,7 @@ export function usageText(): string {
     '  mcad report --bypass <pravidlo> [--tool <nástroj>] [--target <třída>] [--out DIR]',
     "",
     tr("Kódy ukončení: 0 bez chyb · 1 chyby ✗ · 2 přísný režim zastaven · 3 chyba použití nebo souboru · 4 pád výpočtu · 5 časový limit · 6 limit paměti · 130 přerušeno"),
+    tr("Celý úkol jedním příkazem: export_manufacturing_package = zadání → model → výkres → kontrola → oprava → STEP, PDF, DXF, .mcad a protokol ve vlastní složce; stejné názvy a vstupy jako nástroje MCP. Kód 0 hotovo · 2 k potvrzení člověkem · 1 blokováno nebo chybí údaje · 3 chyba vstupu."),
     tr("Výstupy: --out (výchozí ./mcad-out); --formats auto = STEP + .mcad hlavního dokumentu a PDF listů výkresu."),
     tr("Protokol: stručný (≤ 2 048 B, přebytek v protocol-full.txt), --json = jeden JSON objekt, --full = celý protokol."),
     tr("mcad help guide = celý návod pro AI agenty · mcad help commands = seznam textových příkazů"),

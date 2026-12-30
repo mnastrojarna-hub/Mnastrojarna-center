@@ -10,6 +10,7 @@
  *                            replicad_single.<hash>.wasm, nebo cestu z MCAD_WASM, a předá ji jádru přes `locateFile`),
  *                            fonts/Roboto-{Regular,Bold}.ttf, package.json (bin mcad, engines node >=22),
  *                            THIRD_PARTY_LICENSES.txt, README.txt, mncad-<verze>.tgz (npx), SHA256SUMS
+ *   public/cad/cli/mncad = popis balíku pro npx, stálá adresa (cad-cli-registry.mjs)
  *   public/cad/cli/latest.json, public/cad/cli/README.txt  (bez mezipaměti – gen-htaccess.mjs)
  * Verze = <základ>-<prvních 8 znaků SHA-256 svazku a WASM>; ponechají se 2 nejnovější verze (statický hosting, 23 MB WASM).
  *
@@ -29,6 +30,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import zlib from "node:zlib";
 import * as NPM_DOCS from "./cad-npm/npm-docs.mjs"; // kolo 18 gui: README, LICENSE, CHANGELOG, metadata balíku
+import { writeRegistry } from "./cad-cli-registry.mjs"; // vlna 28: stálá adresa balíku pro npx
 import { CLI_BANNER } from "./cad-cli-banner.mjs"; // vlna 26 (AU26-05): arény malloc
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -301,6 +303,7 @@ export async function buildDist({ outRoot = path.join(ROOT, "public", "cad", "cl
       .filter((d) => VERSION_DIR.test(d) && fs.statSync(path.join(outRoot, d)).isDirectory())
       .sort((x, y) => (x === version ? -1 : y === version ? 1 : fs.statSync(path.join(outRoot, y)).mtimeMs - fs.statSync(path.join(outRoot, x)).mtimeMs));
     for (const old of versions.slice(Math.max(1, keep))) fs.rmSync(path.join(outRoot, old), { recursive: true, force: true });
+    writeRegistry(outRoot, version);
     log(`[cad-cli] ${path.relative(ROOT, dir)}: mcad.mjs ${js.length} B, WASM ${wasm.length} B, ${b.moduleIds.length} modulů, ${b.ms} ms${tgz ? `, ${tgzName} ${files.get(tgzName).data.length} B` : ""}`);
     for (const w of b.warnings.slice(0, 5)) log(`[cad-cli] varování: ${w.split("\n")[0]}`);
     return { version, dir, moduleIds: b.moduleIds, bytes: js.length, ms: b.ms };

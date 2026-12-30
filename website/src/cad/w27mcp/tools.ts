@@ -19,16 +19,17 @@ import { qrPng } from "../w26gui/image-file";
 import { checkScript, type CheckResult } from "./check";
 import { getResult, inlineLink, jobLink, newJobCode, parseScriptLink, putJob, isJobCode, type JobResult, type ScriptJob } from "./link";
 import { TX, RLANGS, type RLang } from "./texts";
+import { isRemoteOutcome, REMOTE_OUTCOME, remoteOutcomeSchema, remoteOutcomeText, remotePlan, type RemoteOutcome } from "../w28agenti/remote"; // vlna 28 (AG28-03): názvy podle výsledku
 import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 export type Json = Record<string, unknown>;
 export type ToolOut = { text: string; structured: Json; png?: Uint8Array; isError?: boolean; /** stav do hlavičky J */ head: Head; /** výsledek kontroly pro hlášení (podruhé se nepočítá) */ check?: CheckResult };
 type Head = { cmd: "ok" | "fail"; open: number; link?: boolean; next: string };
 
-export const REMOTE_TOOLS = ["start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "odkaz", "nahlasit"] as const;
+export const REMOTE_TOOLS = [...REMOTE_OUTCOME, "start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "odkaz", "nahlasit"] as const;
 export type RemoteTool = (typeof REMOTE_TOOLS)[number];
 /** nástroje místního serveru, které vzdálený nemá – volání dostane vysvětlení, ne holé „neznámý nástroj“ */
-export const LOCAL_ONLY = ["run", "export", "vykres", "kontrola", "vyrobitelnost", "predat", "sdilet", "odpoved", "live"] as const;
+export const LOCAL_ONLY = ["inspect_step_file", "run", "export", "vykres", "kontrola", "vyrobitelnost", "predat", "sdilet", "odpoved", "live"] as const;
 
 export type ToolDeps = {
   store: LiveStore;
@@ -56,6 +57,13 @@ const SCRIPT = str("textové příkazy MCADu, jeden na řádek / MCAD text comma
 /** pořadí je stálé (klienti seznam ukládají do mezipaměti) */
 export function remoteToolDefs(): Json[] {
   return [
+    ...REMOTE_OUTCOME.map((name) => ({
+      name,
+      ...remoteOutcomeText(name),
+      inputSchema: remoteOutcomeSchema(name, LANG),
+      outputSchema: out({ status: { type: "string", enum: ["link_ready", "needs_input"] }, url: { type: "string" }, code: { type: "string" }, expires: { type: "string" }, returns_result: { type: "boolean" }, script: { type: "string" }, assumed: { type: "array", items: { type: "string" } }, repaired: { type: "array", items: { type: "string" } }, missing: { type: "array", items: { type: "string" } }, part: { type: ["object", "null"] }, issues: ISSUES }, ["status"]),
+      annotations: { title: `MCAD: ${name.replace(/_/g, " ")}`, readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    })),
     {
       name: "start",
       title: "zakázka začít / job start",
@@ -217,6 +225,7 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
   const lang = langOf(args, fallback);
   const t = TX[lang];
   setLang(lang);
+  if (isRemoteOutcome(name)) return outcomeCall(name, args, lang, d);
   const def = remoteToolDefs().find((x) => x.name === name)!;
   const bad = badArg(def.inputSchema as Json, args);
   if (bad) return fail(t.param(bad[0], bad[1]), lang);
@@ -319,6 +328,19 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
       return { text: id ? `✓ ${t.reported} (${id})` : `⚠ ${t.reportQueued}`, structured: { ok: !!id, verified: false, next: t.next.reported, delivered: !!id, ...(id ? { id } : {}) }, head: { cmd: id ? "ok" : "fail", open: 0, next: t.next.reported } };
     }
   }
+}
+
+/** nástroj podle výsledku: skript → kontrola zápisu → odkaz; chybějící údaje se vrátí, nic se nedomýšlí */
+async function outcomeCall(name: RemoteOutcome, args: Json, lang: RLang, d: ToolDeps): Promise<ToolOut> {
+  const t = TX[lang];
+  const p = remotePlan(name, args);
+  if ("missing" in p) {
+    const part = p.part ? [`part: ${JSON.stringify(p.part)}`] : [];
+    return { text: [`✗ ${t.needsInput}`, ...p.missing.map((m) => `- ${m}`), ...part].join("\n"), structured: { ok: false, verified: false, next: t.next.needs, status: "needs_input", missing: p.missing, ...(p.part ? { part: p.part } : {}) }, isError: true, head: { cmd: "fail", open: p.missing.length, next: t.next.needs } };
+  }
+  const o = await callRemoteTool("otevrit", { script: p.script, title: p.title, lang }, lang, d);
+  const notes = [...(p.repairs.length ? [t.repaired, ...p.repairs.map((x) => `- ${x}`)] : []), ...(p.assumed.length ? [t.assumed, ...p.assumed.map((x) => `- ${x}`)] : [])];
+  return { ...o, text: [o.text, ...notes, "", "```mcad", p.script, "```"].join("\n"), structured: { ...o.structured, status: o.isError ? "needs_input" : "link_ready", script: p.script, assumed: p.assumed, repaired: p.repairs } };
 }
 
 function statusOut(r: JobResult, lang: RLang): ToolOut {

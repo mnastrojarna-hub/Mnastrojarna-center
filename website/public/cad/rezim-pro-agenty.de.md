@@ -84,7 +84,7 @@ mcad run a.txt --open mcad-out/Platte.mcad --out mcad-out
 mcad run b.txt --resume mcad-out/session.mcad-ws --out mcad-out
 ```
 
-MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:
+MCP (`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp`) – `tools/call`-Parameter der Reihe nach:
 
 ```mcad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Platte"}}

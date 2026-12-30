@@ -9,6 +9,7 @@
  * Prvek, který zadání chce a model nemá, i jiná hodnota = NESHODA (BLOKOVÁNO). Čisté funkce bez jádra.
  */
 import { tr } from "../i18n";
+import { briefPhrases } from "../w28agenti/phrases"; // vlna 28: vnitřní rádius plechu není zaoblení
 import { dimTolOf } from "../dim-tol";
 import type { DimRow } from "../dim-source";
 import type { CadDoc } from "../types";
@@ -42,11 +43,11 @@ const sentences = (t: string) => t.split(/(?<=[.;!?])\s+|\n+/);
 export function briefFilletRadii(texts: readonly string[]): number[] {
   const out: number[] = [];
   for (const t of texts)
-    for (const raw of sentences(t)) {
+    for (const raw of sentences(briefPhrases(t))) {
       const s = fold(raw);
       if (!FIL_W.test(s)) continue;
       // „R5“ / „r 5“ / „radius 5“ / „zaoblení 3“ (číslo za slovem zaoblení, ne díra / roztečná kružnice)
-      for (const m of s.matchAll(/(?:(?<![\p{L}])r\s*|(?:zaobl\w*|radius|radien|fillet\w*|rundung\w*|verrund\w*|polomer\w*)\s+(?:r\s*)?(?:o\s+|of\s+|von\s+|=\s*)?)(\d+(?:[.,]\d+)?)(?!\s*[×x*]|\d|[.,]\d|\s*°)/gu)) {
+      for (const m of s.matchAll(/(?:(?<![\p{L}])r\s*|(?<!\b(?:bend(?:ing)?|biege)[\s-]*)(?:zaobl\w*|radius|radien|fillet\w*|rundung\w*|verrund\w*|polomer\w*)\s+(?:r\s*)?(?:o\s+|of\s+|von\s+|=\s*)?)(\d+(?:[.,]\d+)?)(?!\s*[×x*]|\d|[.,]\d|\s*°)/gu)) {
         const v = num(m[1]);
         if (v > 0 && !out.some((x) => eq(x, v))) out.push(v);
       }

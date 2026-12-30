@@ -1072,7 +1072,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       switched = true;
       switch (cmd) {
         case "new": {
-          const what = canon(tokens[0] ?? "part");
+          const what = /^\s*\S+\s+["„']/.test(line) ? "part" : canon(tokens[0] ?? "part"); // `nový "Kostka"` = díl
           const { name, mode } = newDocTail(line); // opakovaný běh: `nový díl "A" znovu|nový` (agent-runs.ts)
           ops.push({ k: "new", name: name || (what === "assembly" ? tr("Nová sestava") : tr("Nový díl")), assembly: what === "assembly", line: no, ...(mode ? { reuse: mode } : {}) });
           return;
