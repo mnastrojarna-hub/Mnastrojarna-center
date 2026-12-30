@@ -29,7 +29,7 @@ import { countsText, entryClashes, entryCounts, faultLeafIds } from "@/cad/clash
 import { withRule, withoutRule } from "@/cad/clash-rules";
 import { clashStateOf, dropResults, leavesSig, mateSig, mateSigOf, noteResult, resultId, resultIdOf, resultState, setMateStatus as stampMateStatus, staleResults, stampResult, type ClashState, type ResultKind, type ResultState } from "@/cad/engine/result-key";
 import { modelId, recordExport } from "@/cad/doc-outputs";
-import { modelChanges } from "@/cad/drawing-recompute";
+import { modelChanges } from "@/cad/w28start/sheet-outdated";
 import { staleCopyText, staleHints, type PartLookup } from "@/cad/asm-refresh";
 import { asmOccurrences } from "@/cad/asm-counts";
 import { asmOfWs, staleIn } from "@/cad/w25asm17/stale-guard";
@@ -70,7 +70,7 @@ import { perfEntries, perfMark } from "@/cad/perf-log";
 import { asmImportOutcome, clashHelpers, fileComponentAsPart, importStartText, loadAsmParts, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
 import { resolveDoc, unbindParam } from "@/cad/params";
 import { sketchToDxf } from "@/cad/sketch";
-import { edgesOfFaces, edgesOfPlace, type Place } from "@/cad/w27vykres/in-model";
+import { edgesOfFaces, edgesOfPlace, type Place } from "@/cad/w28start/model-edges";
 import { emptyDoc, uid, type MeshData, type AsmComponent, type BuildResult, type CadDoc, type DrawingDoc, type ExportFormat, type Feature, type FeatureType, type Mate, type MateRef, type Placement, type SketchEntity, type SketchPlane, type Vec3 } from "@/cad/types";
 import { attachAgentState, withHeader } from "@/cad/engine/agent-state";
 import { agentPolicyInfo, jobStartLine } from "@/cad/agent-entry";
@@ -80,12 +80,13 @@ import { carryOutputs, recordOutsideHistory, undoKeepOutputs } from "@/cad/histo
 import { resolveTab, type TabInfo } from "@/cad/agent-asm";
 import type { AsmEnv, PartFaces } from "@/cad/asm-agent";
 import { guideNow, loadGuide } from "@/cad/w28rychlost/guide-lazy";
+import { loadTips } from "@/cad/help/tips";
 import { loadTextEngine } from "@/cad/w28rychlost/text-engine";
+import { commandsNow, useTextReady } from "./w28start/text-ready";
 import type { DrawingExtras } from "@/cad/drawing-agent";
 import { drawingSets, sheetCount } from "@/cad/drawing-sets";
 import { collectDiagnostics, probeWebGL, type RenderFailure } from "@/cad/diagnostics";
 import { openErrorText, openShareLink, parseShareInput, shareCodeProblem, shareHttpsUrl, shareInputHash, type OpenResult, type ParsedShare, type SharePayload } from "@/cad/share";
-import { ScriptLinkDialog } from "./w27mcp/script-link"; // vlna 27: odkaz AI asistenta „otevřít a přepočítat“
 import { parseScriptLink, type ScriptLink } from "@/cad/w27mcp/link";
 import { clearShareStash, readShareEntry, stashShare, type ShareEntry } from "@/cad/share-entry";
 import { docHasContent, docTabKind, emptyDraftDoc, isDraftDoc, normalizeDraftDoc } from "@/cad/draft/doc";
@@ -116,7 +117,6 @@ import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
 import { ShareCta } from "./share-cta";
 import { CommandPalette, type Command } from "./command-palette";
 import { extApiRef, extPickOf, getExtUi, type ExtActionApi } from "./ext";
-import { FacePatternPanel } from "./w27rozvin/face-panel"; // vlna 27 (RZ27-04): rozvin plochy modelu
 import { setDerivedAsmLookup } from "./ext/derived-ui";
 import { refMeasure } from "@/cad/ref-mesh";
 import { asmDocOf } from "@/cad/derived-part";
@@ -127,14 +127,10 @@ import { openGears } from "./gears/register";
 import { gearWizardBusy } from "./gears/gear-wizard";
 import { MoldPanel, type EjectorOpts, type DraftSetup, type SurfaceSetup } from "./mold-panel";
 import { viewColors } from "@/cad/w28bezvykresu/paint";
-import { TechPanel } from "./tech-panel"; // vlna 26 (N19-19a): technické podmínky
-import { DfmPanel } from "./dfm-panel"; // vlna 26 (AU26-11): kontrola vyrobitelnosti
-import { StrengthPanel } from "./strength-panel"; // vlna 28 (MO28-08): výpočet pevnosti
 import type { CompareView } from "./compare-dialog";
 import { curvatureColors, wallThickness } from "@/cad/analysis";
 import { curvatureReport } from "@/cad/agent-api";
 import { cvGizmoProps, setSurfOverlay, useSurfState, type SurfOverlay } from "./surf-overlay";
-import { ClashPanel } from "./clash-panel";
 import { showSurfResult } from "./surf-a-host";
 import { SurfAnalysisPanel } from "./ext/surface-a-ui";
 import { setPerfHost } from "./w26vykon-sample";
@@ -173,7 +169,6 @@ import { pickFilter, pickGeo, pickProblem } from "@/cad/geo-pick";
 import { pushMotionSignal, useMotionView, useMotorHighlight } from "./motion-signals";
 import { lazyPanel, preloadPanels } from "./lazy-panel";
 import { MotionDockSlot, useMotionDock } from "./motion-dock";
-import { MotionLiveViews } from "./motion-live-views"; // živé pohledy studie (kolo 7b, bod 14)
 import { findView as findStudyView } from "@/cad/motion-views";
 import { processView, useProcessMeshVer } from "./process-meshes"; // procesní vrstva: obrobek po střihu / otisku a odpad v kroku (vlna 22, bod 4)
 import { coverageText } from "@/cad/w26pohyb/clash-run";
@@ -276,6 +271,13 @@ import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 // okna a panely až s prvním otevřením (VE28-11), v klidu po startu se stáhnou předem
+const ScriptLinkDialog = lazyPanel("script-link", () => import("./w27mcp/script-link").then((m) => m.ScriptLinkDialog)); // vlna 27: odkaz AI asistenta „otevřít a přepočítat“
+const FacePatternPanel = lazyPanel("face-panel", () => import("./w27rozvin/face-panel").then((m) => m.FacePatternPanel)); // vlna 27 (RZ27-04): rozvin plochy modelu
+const TechPanel = lazyPanel("tech-panel", () => import("./tech-panel").then((m) => m.TechPanel)); // vlna 26 (N19-19a): technické podmínky
+const DfmPanel = lazyPanel("dfm-panel", () => import("./dfm-panel").then((m) => m.DfmPanel)); // vlna 26 (AU26-11): kontrola vyrobitelnosti
+const StrengthPanel = lazyPanel("strength-panel", () => import("./strength-panel").then((m) => m.StrengthPanel)); // vlna 28 (MO28-08): výpočet pevnosti
+const ClashPanel = lazyPanel("clash-panel", () => import("./clash-panel").then((m) => m.ClashPanel));
+const MotionLiveViews = lazyPanel("motion-live-views", () => import("./motion-live-views").then((m) => m.MotionLiveViews)); // živé pohledy studie (kolo 7b, bod 14)
 const LibraryDialog = lazyPanel("library-dialog", () => import("./library-dialog").then((m) => m.LibraryDialog));
 const CompareDialog = lazyPanel("compare-dialog", () => import("./compare-dialog").then((m) => m.CompareDialog));
 const SettingsDialog = lazyPanel("settings-dialog", () => import("./settings-dialog").then((m) => m.SettingsDialog));
@@ -629,9 +631,10 @@ export function CadApp() {
       });
     return next;
   };
+  // stáhne se s otevřenou zakázkou, jinak až v klidu po startu – nese stroj textových příkazů (VE28-11)
   useEffect(() => {
-    void import("@/cad/job-gui").then((m) => (jobGui.current = m));
-  }, []);
+    if (guiJobId) void import("@/cad/job-gui").then((m) => (jobGui.current = m)).catch((bug0) => quiet(bug0, "cad-app.jobGui", null));
+  }, [guiJobId]);
   // posuvník stromu (kolo 18, cad/rollback.ts): nový prvek přidaný kteroukoli cestou GUI (`[...features, f]`) se při vráceném
   // posuvníku srovná na místo posuvníku – jedno místo pro všechny dialogy a nástroje (settleRoll)
   const commitRaw = useCallback((next: CadDoc) => {
@@ -1334,7 +1337,8 @@ export function CadApp() {
     return () => setDerivedAsmLookup(() => null);
   }, []);
   /** textový stav aktivního dokumentu (konzole, window.mcad.status) – tentýž výpočet jako příkaz `stav` (engine/asm-status.ts) */
-  const agentStatus = () => presentStatusText(engineRef.current!.ws, cad, { onParts: () => setAsmVer((v) => v + 1) });
+  const textReady = useTextReady(paletteOpen);
+  const agentStatus = async () => (await loadTextEngine(), presentStatusText(engineRef.current!.ws, cad, { onParts: () => setAsmVer((v) => v + 1) }));
   // kolo 7 (bod 21): window.mcad.status() uvádí i zobrazení modelu (view=webgl|soft, projekce) – stav prostředí, ne modelu
   const viewEnvRef = useRef<{ env: ViewEnv; ortho: boolean }>({ env: "webgl", ortho: false });
   viewEnvRef.current = { env: glError ? "soft" : "webgl", ortho: !!prefs.ortho };
@@ -1448,7 +1452,7 @@ export function CadApp() {
       rested = true;
       setTimeout(() => {
         const step = (p: Promise<unknown>) => p.catch((bug0) => quiet(bug0, "cad-app.rest", undefined));
-        void step(loadAllLangs()).then(preloadPanels).then(() => step(loadTextEngine())).then(() => step(loadGuide()));
+        void step(loadAllLangs()).then(preloadPanels).then(() => step(loadTips())).then(() => step(loadTextEngine())).then(() => step(import("@/cad/job-gui").then((m) => (jobGui.current = m)))).then(() => step(loadGuide()));
       }, 2000);
     };
     const startCore = (): void => {
@@ -1556,7 +1560,7 @@ export function CadApp() {
       guide: () => guideNow(),
       policy: agentPolicyInfo(getLang()),
       start: (kind, title, o) => runAgentRef.current(jobStartLine(getLang(), kind, title), checkRunOptions(o)),
-      commands: () => AGENT_COMMANDS.map((c) => c.cmd),
+      commands: () => commandsNow(AGENT_COMMANDS),
       run: async (text, o) => runAgentRef.current(text, checkRunOptions(o)), // volby se kontrolují – překlep / budget mimo rozsah = chyba, ne tichý text konzole
       getDocument: () => JSON.parse(JSON.stringify(histRef.current.present)) as CadDoc,
       setDocument: (doc, o) => runAgentRef.current(typeof doc === "string" ? doc : JSON.stringify(doc), o?.inPlace ? { inPlace: true } : undefined),
@@ -5239,7 +5243,7 @@ export function CadApp() {
         <HelpLayer />
         {/* Titulní lišta */}
         <header className={cn("cad-icons-dark flex h-11 shrink-0 items-center gap-1 bg-[#272425] px-2 text-white/85 max-sm:gap-0 max-sm:px-1", !bar.files && "hidden")}>
-          <Link href="/" className="flex h-11 items-center gap-2 pr-2 max-sm:w-9 max-sm:justify-center max-sm:pr-0" title={tr("Zpět na web mnastrojarna.cz")}>
+          <Link href="/" prefetch={false} className="flex h-11 items-center gap-2 pr-2 max-sm:w-9 max-sm:justify-center max-sm:pr-0" title={tr("Zpět na web mnastrojarna.cz")}>
             <LogoMark className="h-6 w-6" />
             <span className="hidden font-display text-[14px] font-bold uppercase tracking-tight text-white sm:inline">
               {tr("Mnástrojárna")}{" "}<span data-logo className="text-brand">CAD</span>
@@ -6215,6 +6219,7 @@ export function CadApp() {
             }}
             extra={(q) => {
               if (!/^[a-zá-ž]+\s+\S/i.test(q) && !/^[[{]/.test(q)) return [];
+              if (!textReady) return []; // rozbor příkazů se s otevřením palety teprve stahuje (VE28-11)
               const p = parseAgentText(q);
               return p.ops.length && !p.errors.length ? [{ id: "agent-run", label: tr("Provést příkaz: {0}", q), group: "Textové příkazy", icon: "terminal" as CadIconName, hint: tr("textový příkaz (Nápověda → Textové příkazy)"), run: () => void runAgentRef.current(q).then((log) => flash(log.split("\n")[0] ?? tr("Hotovo"))) }] : [];
             }}

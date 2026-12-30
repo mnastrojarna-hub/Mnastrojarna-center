@@ -6,6 +6,7 @@
  */
 import { watched } from "@/cad/w28hlaseni/quiet";
 import { startWithRetry } from "@/cad/w28rychlost/worker-start";
+import { sendCore } from "@/cad/w28start/page-core";
 import { makeKernelClient, type KernelTransport } from "./kernel-client";
 
 export { CadCancelled, isCancelled, type CadProgress, type TopologyResult } from "./kernel-client";
@@ -18,6 +19,7 @@ const webWorker: KernelTransport = {
       const worker = watched(new Worker(new URL("./cad.worker.ts", import.meta.url), { type: "module" }), "kernel");
       worker.onmessage = (e) => o.message(e.data);
       worker.onerror = (e) => o.error(e.message);
+      sendCore(worker);
       return { post: (m) => worker.postMessage(m), terminate: () => worker.terminate() };
     }, on);
   },

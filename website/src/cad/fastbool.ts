@@ -488,7 +488,7 @@ export function fuseAll(body: Shape, tools: Shape[], opts?: BoolOpts): Shape {
 let installed = false;
 /** Nahradí booleovské metody těles replicadu (jednou pro celé jádro). */
 export function installFastBooleans() {
-  if (installed) return;
+  if (installed || !r.getOC) return; // stránka replicad nemá (VE28-11, w28start/late-replicad.ts)
   installed = true;
   const proto = (r as unknown as { _3DShape: { prototype: Record<string, unknown> } })._3DShape.prototype;
   proto.cut = function (this: Shape, tool: Shape, options?: BoolOpts) {

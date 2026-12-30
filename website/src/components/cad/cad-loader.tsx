@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { NumKeysBar } from "./w26pohyb/num-keys";
 import { PageBoundary, PageWatch } from "./w28hlaseni/page-watch";
 import { quiet } from "@/cad/w28hlaseni/quiet";
+import { partUrls } from "@/cad/w28start/part-urls";
 
 // slovník dřív než aplikace: část textů se překládá už při načtení modulů
 const loadApp = () => {
@@ -29,8 +30,11 @@ const NO_SCRIPT: Record<CadLang, string> = { cs: "Mnástrojárna CAD vyžaduje J
 /** Jazyk se nastaví před načtením aplikace (modulová proměnná), takže se všechny texty vykreslí rovnou správně. */
 export function CadLoader({ lang = "cs" }: { lang?: CadLang }) {
   setLang(lang);
+  const core = partUrls(process.env.NEXT_PUBLIC_WASM_DILY);
   return (
     <>
+      {/* první část jádra se stahuje už s HTML, ne až ji po dvou vteřinách požádá výpočetní vlákno (VE28-11) */}
+      {core && <link rel="preload" as="fetch" crossOrigin="anonymous" href={core.one} />}
       <PageWatch />
       <PageBoundary>
         <CadApp />

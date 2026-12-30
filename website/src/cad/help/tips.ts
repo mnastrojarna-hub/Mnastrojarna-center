@@ -9,6 +9,7 @@
  * normálií) a nakonec samotné `<id>`.
  */
 import { getLang, type CadLang } from "@/cad/i18n";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 import { CS_TIPS, TIP_PACKAGES, loadDraftTips, loadTipPackage, type TipPackage } from "./tips/index";
 
 export type MicroTip = {
@@ -53,20 +54,23 @@ const listeners = new Set<() => void>();
 function mergePackages(parts: TipMap[]): TipMap {
   return Object.assign({}, ...parts) as TipMap;
 }
-merged.cs = mergePackages(TIP_PACKAGES.map((p) => CS_TIPS[p]));
+if (CS_TIPS.create) merged.cs = mergePackages(TIP_PACKAGES.map((p) => CS_TIPS[p])); // na webu až `loadTips` (VE28-11)
 
-/** Je slovník jazyka načtený (čeština vždy)? */
+/** Je slovník jazyka načtený (čeština mimo web vždy)? */
 export const tipsReady = (lang: CadLang = getLang()) => !!merged[lang];
 
 /** Načte balíky návodů jazyka (angličtina, němčina líně); po načtení upozorní posluchače (bublina se překreslí). */
 export function loadTips(lang: CadLang = getLang()): Promise<TipMap> {
   const have = merged[lang];
   if (have) return Promise.resolve(have);
-  return (pending[lang] ??= Promise.all(TIP_PACKAGES.map((p: TipPackage) => loadTipPackage(lang as Exclude<CadLang, "cs">, p))).then((parts) => {
+  return (pending[lang] ??= Promise.all(TIP_PACKAGES.map((p: TipPackage) => loadTipPackage(lang, p))).then((parts) => {
     const m = mergePackages(parts);
     merged[lang] = m;
     for (const l of listeners) l();
     return m;
+  }, (e) => {
+    delete pending[lang]; // výpadek sítě: příště znovu
+    throw e;
   }));
 }
 
@@ -102,7 +106,7 @@ export function lookupTip(id: string, ctx?: string, lang: CadLang = getLang()): 
   }
   const map = merged[lang];
   if (!map) {
-    void loadTips(lang);
+    void loadTips(lang).catch((bug0) => quiet(bug0, "tips.load", null));
     return null;
   }
   return resolveTip(map, id, ctx)?.tip ?? null;

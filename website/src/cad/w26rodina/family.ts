@@ -10,7 +10,7 @@
  */
 import { originName } from "../asm-refresh";
 import { exportState, fmtDate, fmtTime, formatName, modelId, nextRev, sameModel, sheetsChanged, type ModelId } from "../doc-outputs";
-import { outdatedSheets } from "../drawing-recompute";
+import { outdatedSheets } from "../w28start/sheet-outdated";
 import { tr } from "../i18n";
 import type { CadDoc, ExportFailRecord, ExportRecord } from "../types";
 
