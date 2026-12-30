@@ -267,6 +267,12 @@ const WORDS = {
   mate: ["vazba", "mate", "verknüpfung"],
   value: ["hodnota", "value", "wert"],
   flip: ["obráceně", "flip", "umkehren"],
+  wheels: ["druh", "type", "art"],
+  meshExternal: ["vnější", "external", "aussen"],
+  meshInternal: ["vnitřní", "internal", "innen"],
+  meshChain: ["řetěz", "chain", "kette"],
+  meshBelt: ["řemen", "belt", "riemen"],
+  meshOther: ["jiný", "other", "andere"],
   motion: ["pohyb", "motion", "bewegung"],
   motor: ["motor", "motor", "antrieb"],
   rotary: ["rotační", "rotary", "dreh"],
@@ -2126,6 +2132,8 @@ function mateLine(c: Ctx, m: Mate, idx: Map<string, number>): { line: string; ex
     case "limitAngle":
       return out(`${head} ${word(m.type)} ${ab}${m.min !== undefined ? ` min ${n(m.min)}` : ""}${m.max !== undefined ? ` max ${n(m.max)}` : ""}${flip}${tail}`, { min: m.min, max: m.max });
     case "gear":
+      // KT28-15: druh soukolí – orientaci (obráceně) z něj aplikace dopočte podle skutečných os, zadaná zůstává stejná
+      return out(`${head} ${word(m.type)} ${ab}${m.value !== undefined ? ` ${c.w("value")} ${n(m.value)}` : ""}${flip}${m.wheels ? ` ${c.w("wheels")} ${c.w(({ external: "meshExternal", internal: "meshInternal", chain: "meshChain", belt: "meshBelt", other: "meshOther" } as const)[m.wheels])}` : ""}${tail}`, { value: m.value });
     case "rack":
     case "screw":
     case "slot":

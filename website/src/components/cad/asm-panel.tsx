@@ -57,6 +57,7 @@ import type { SelItem } from "./selection";
 import { reportGuiError } from "./gui-error-report";
 import { quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
+import { GearSenseRow, type LoadGears } from "./w28pohyb/gear-sense-row";
 export type { MateMode, PendingMate } from "@/cad/mates";
 
 /** Strom sestavy (levý panel) – komponenty seskupené podle skupin kusovníku. */
@@ -76,6 +77,7 @@ export function AsmTree({
   repickMate,
   onRun,
   onFreedom,
+  onGears,
 }: {
   doc: CadDoc;
   selected: string | null;
@@ -95,6 +97,8 @@ export function AsmTree({
   mateState?: "ok" | "stale" | "unchecked";
   /** přepočítat vazby */
   onResolve?: () => void;
+  /** smysl otáčení soukolí (KT28-15) */
+  onGears?: LoadGears;
   /** rozbor stupňů volnosti (vlna 26, M26-06 bod 2) */
   onFreedom?: () => Promise<{ freedom: Freedom; lines: string[] }>;
   /** ztracená reference vazby (vlna 22, bod 20): začít nový výběr plochy strany `side` (klik do modelu nebo seznam ploch) */
@@ -182,7 +186,7 @@ export function AsmTree({
             ))}
         </div>
       ))}
-      <MatesList doc={doc} status={mateStatus} state={mateState} onCommit={onCommit} onResolve={onResolve} onSelect={onSelect} onRepick={onRepick} onRepickSpring={onRepickSpring} repickMate={repickMate} onRun={onRun} />
+      <MatesList doc={doc} status={mateStatus} state={mateState} onCommit={onCommit} onResolve={onResolve} onSelect={onSelect} onRepick={onRepick} onRepickSpring={onRepickSpring} repickMate={repickMate} onRun={onRun} onGears={onGears} />
       {onFreedom && (doc.components?.length ?? 0) > 1 && <AsmFreedom doc={doc} run={onFreedom} onSelect={onSelect} />}
     </div>
   );
@@ -196,7 +200,7 @@ const STATUS_TITLE: Record<MateStatus, string> = { ok: "splněno", conflict: "ko
  * v poli (číslo i výraz), otočit, potlačit nebo smazat – každá změna jde přes `onCommit`, které sestavu znovu přepočítá.
  * Vazba Ukotvit se týká jedné komponenty; jejím smazáním / potlačením se komponenta uvolní.
  */
-function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick, onRepickSpring, repickMate, onRun }: { doc: CadDoc; status?: Record<string, MateStatus>; state?: "ok" | "stale" | "unchecked"; onCommit: (d: CadDoc) => void; onResolve?: () => void; onSelect: (id: string | null) => void; onRepick?: (mateId: string, side: "a" | "b" | "c" | "d") => void; onRepickSpring?: (springId: string, side: "a" | "b") => void; repickMate?: string | null; onRun?: (text: string) => void }) {
+function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick, onRepickSpring, repickMate, onRun, onGears }: { onGears?: LoadGears; doc: CadDoc; status?: Record<string, MateStatus>; state?: "ok" | "stale" | "unchecked"; onCommit: (d: CadDoc) => void; onResolve?: () => void; onSelect: (id: string | null) => void; onRepick?: (mateId: string, side: "a" | "b" | "c" | "d") => void; onRepickSpring?: (springId: string, side: "a" | "b") => void; repickMate?: string | null; onRun?: (text: string) => void }) {
   const mates = doc.mates ?? [];
   const [closed, setClosed] = useState(false);
   const name = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? "?";
@@ -307,6 +311,7 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
                   <Num label={tr(kinValue.label)} value={m.value ?? 0} step={kinValue.step} suffix={kinValue.suffix} check={(v) => kinValueIssue(m.type, v)} onChange={(v) => v !== (m.value ?? 0) && onCommit(patchMate(doc, m.id, { value: v }))} />
                 </div>
               )}
+              {m.type === "gear" && !m.suppressed && !isLost && onGears && <GearSenseRow m={m} doc={doc} load={onGears} onRun={onRun} />}
               {kinHasLimits(m.type) && (
                 <div className="ml-4 mt-0.5 grid w-[200px] grid-cols-2 gap-1.5" onClick={(e) => e.stopPropagation()} data-mate-limits={m.id}>
                   <Num label={tr("Min")} value={m.min ?? 0} suffix={m.type === "limitAngle" ? "°" : "mm"} check={(v) => kinLimitsIssue(m.type, v, m.max)} onChange={(v) => v !== m.min && onCommit(patchMate(doc, m.id, { min: v }))} />

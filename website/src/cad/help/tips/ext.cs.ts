@@ -746,7 +746,7 @@ export default {
     select: "Osu (válcovou plochu) tohoto kola a osu druhého kola.",
     steps: ["Vyberte kolo, Mechanické → Ozubená kola.", "Vyberte osu tohoto kola, pak osu druhého kola.", "Zkontrolujte Převodový poměr A : B, případně Stejný smysl otáčení; Vytvořit vazbu."],
     cmd: 'sestava vazba ozubení "Kolo 1" "Kolo 2" zuby 20 40',
-    note: "Poměr se předvyplní z poloměrů vybraných válců; kola nejdřív usaďte na osy.",
+    note: "Kola nejdřív usaďte na osy. U vazby pak zvolte Druh soukolí a zkontrolujte Šipky otáčení.",
   },
   "menu:mMech/rack": {
     what: "Otočení pastorku posune hřeben (posuv na otáčku = π × roztečný průměr).",

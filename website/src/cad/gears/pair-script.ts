@@ -62,7 +62,7 @@ export function pairScript(res: PairResult, lang: Lang = "cs", o: { fresh?: bool
   const usable = (f: string) => !!f && !/^Ø0(?:[.,]0*)?$/.test(f);
   if (usable(m.faceA) && usable(m.faceB)) {
     if (m.kind === "rack") lines.push(`sestava vazba hřeben ${q(a.name)} ${m.faceA} ${q(b.name)} ${m.faceB} modul ${fmt(m.module ?? 1, 9)} zuby ${m.teeth?.[0] ?? 1}`);
-    else lines.push(`sestava vazba ozubení ${q(a.name)} ${m.faceA} ${q(b.name)} ${m.faceB} ${m.teeth ? `zuby ${m.teeth[0]} ${m.teeth[1]}` : `poměr ${n6(m.ratio ?? 1)}`}${m.flip ? " vnitřní" : ""}`);
+    else lines.push(`sestava vazba ozubení ${q(a.name)} ${m.faceA} ${q(b.name)} ${m.faceB} ${m.teeth ? `zuby ${m.teeth[0]} ${m.teeth[1]}` : `poměr ${n6(m.ratio ?? 1)}`}${m.flip ? (a.ext === "gear.worm" ? " obráceně" : " vnitřní") : ""}`);
     if (frame) lines.push(...frame.asm);
   }
   return lines;
@@ -86,7 +86,7 @@ const CYL_EXTS = new Set(["gear.spur", "gear.helical", "gear.herringbone", "gear
 function frameLines(res: PairResult, nw: string): { parts: string[]; asm: string[] } {
   const parts: string[] = [];
   const asm: string[] = [];
-  const faces = [res.mate.faceA, res.mate.kind === "rack" || res.mate.flip ? "" : res.mate.faceB];
+  const faces = [res.mate.faceA, res.mate.kind === "rack" || (res.mate.flip && res.wheels[0].ext !== "gear.worm") ? "" : res.mate.faceB];
   res.wheels.forEach((w, i) => {
     // vlna 24 kolo 8 (xb, RES7-XV-PAIR08-POHYB): šnek – ložisko na čepu hřídele (viz wormBearing)
     if (w.ext === "gear.worm") {

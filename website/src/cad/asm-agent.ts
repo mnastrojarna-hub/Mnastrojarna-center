@@ -123,6 +123,7 @@ import type { ClrReq, ClrRes } from "./clearance-types";
 import type { ProcReq, ProcRes } from "./process-types";
 import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT } from "./w25vstup19/face-scan";
 import { quiet } from "./w28hlaseni/quiet";
+import { gearSenses, senseCodes, senseKv, senseLine, senseLines, sensesOf, WHEELS_LABEL, wheelsOf } from "./w28pohyb/gear-sense";
 import { moveNotes } from "./w28pohyb/move-report"; // KT28-07
 
 /** Seznam ploch jednoho dílu (souřadnice dílu) – jako seznam ploch v panelu vazby. */
@@ -815,6 +816,12 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       log.push(...mv.lines, ...solveNotes(s.doc, s));
       return done(s.doc, true, { mateStatus: s.status, ...codesOf(s, mv.codes) });
     }
+    case "gearSense": {
+      asmOnly();
+      const list = await gearSenses(d, env);
+      log.push(...senseLines(list));
+      return done(d, false, { kv: senseKv(list), ...codesOf({}, senseCodes(list)) });
+    }
     case "freedom": {
       asmOnly();
       if (!d.components?.length) throw new Error(tr("sestava nemá žádné komponenty – stupně volnosti není z čeho určit"));
@@ -884,6 +891,12 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         const badL = kinLimitsIssue(m.type, patch.min ?? m.min, patch.max ?? m.max); // U118 / U119
         if ((patch.min !== undefined || patch.max !== undefined) && badL) throw new Error(badL);
         next = patchMate(d, m.id, patch);
+        if (cmd.wheels) {
+          if (m.type !== "gear") throw new Error(tr("druh soukolí má jen vazba Ozubení – vazba {0} je {1}", no, tr(MATE_LABEL[m.type])));
+          const now = await wheelsOf(next, m.id, cmd.wheels, env);
+          next = patchMate(next, m.id, now);
+          what.push(tr("druh soukolí: {0}", tr(WHEELS_LABEL[cmd.wheels])), ...(!!now.flip !== !!m.flip ? [tr("smysl otáčení obrácen podle skutečného směru os")] : []));
+        }
         if (cmd.face) next = await repickMateRef(next, m, no, cmd.face, env, what);
         if (cmd.prefer !== undefined) {
           // preferovaná strana meze (vlna 22, bod 2): drží díl u meze, když ho vazby neurčují – nikdy proti pevné vazbě či motoru
@@ -919,8 +932,10 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       else if (s.conflict) log.push(tr("  polohy komponent beze změny – vazby nelze splnit spolu (kompromis se nezapisuje)"));
       const mv = moveNotes(d, s.doc, env, s.eqMoved);
       log.push(...mv.lines, ...solveNotes(s.doc, s));
+      const turns = after?.type === "gear" ? sensesOf(s.doc, geoProvider(s.doc, env), new Set([m.id])) : [];
+      log.push(...turns.map(senseLine));
       if (Object.values(s.status).some((x) => x === "conflict")) log.push(tr("⚠ v sestavě je konflikt vazeb – sestava vazby"));
-      return done(s.doc, true, { mateStatus: s.status, ...codesOf(s, mv.codes) });
+      return done(s.doc, true, { mateStatus: s.status, ...codesOf(s, [...mv.codes, ...senseCodes(turns)]) });
     }
     case "weld":
     case "welds":

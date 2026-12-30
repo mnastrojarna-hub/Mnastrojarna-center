@@ -1076,6 +1076,10 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
 4. `sestava vazby` – očíslovaný výpis (druh, komponenty a plochy, hodnota, stav); `sestava vazba 3 hodnota=8`,
    `… obráceně`, `… potlačit`, `… zapnout`, `… smazat` (číslo nebo název vazby). Po každé změně se vazby přepočítají.
    `sestava vazby přepočítat` (EN `assembly mates resolve`, DE `baugruppe verknüpfungen neuberechnen`) = tlačítko Přepočítat vazby.
+   KT28-15: **smysl soukolí** – vazba Ozubení váže natočení kolem os VYBRANÝCH ploch; míří-li osa jednoho kola opačně, točila by se
+   vnější kola souhlasně. Po vytvoření i úpravě vazby řádek „smysl otáčení: „A“ ↺ · „B“ ↻ …“, nesoulad = ⚠ `mate.gear-sense` s příkazem
+   opravy (i ve studii). `sestava smysl` (EN `assembly sense`, DE `baugruppe drehsinn`) vypíše všechna soukolí:
+   `gears=2 wrong=0 senses=1:external:opposite:ok,2:belt:same:ok`. `sestava vazba 1 druh vnější` zadá druh a obrátí vazbu, je-li to třeba.
    `sestava volnosti` (EN `assembly freedom`, DE `baugruppe freiheitsgrade`) = tlačítko Stupně volnosti u seznamu vazeb: kolik
    a jakých pohybů každé komponentě zbývá (posuv / natočení po osách), co jen omezuje mez a co pohání motor; dokument nemění.
    `sestava vazby přepočítat` zapíše polohy podle vazeb do dokumentu – po ⚠ „polohy v dokumentu vazbám neodpovídají“ (ručně psaný JSON, starší soubor).
@@ -1232,7 +1236,7 @@ Entita komponenty: `F12` = plocha, `E5` = hrana, `V3` = vrchol (čísla z `sesta
 | `zámek` / lock / sperren | jen komponenty `"A" "B"` | – |
 | `mez vzdálenosti` / limit distance / abstandsgrenze | rovina / bod → rovina | `min N max N`, `od N do M`, `N..M` |
 | `mez úhlu` / limit angle / winkelgrenze | rovina / osa → rovina / osa | `min N max N` [°] |
-| `ozubení` / gear / zahnrad | osa kola A → osa kola B | `poměr N` (otáčky A : B) nebo `zuby zA zB`; `vnitřní` = stejný smysl |
+| `ozubení` / gear / zahnrad | osa kola A → osa kola B | `poměr N` (otáčky A : B) nebo `zuby zA zB`; `vnitřní` = stejný smysl; `druh vnější|vnitřní|řetěz|řemen|jiný` nastaví smysl podle skutečných os |
 | `hřeben` / rack / zahnstange | osa pastorku → rovina zubů / hrana hřebenu | `dráha N` (mm na otáčku) nebo `modul m zuby z` (= π·m·z) |
 | `šroub` / screw / schraube | válec → válec (souosost + stoupání) | `stoupání P`; `levý` = levý závit |
 | `vačka` / cam / nocken | zdvihátko (rovina, váleček, koule, vrchol) → plocha vačky | síť plochy s odchylkou 0,002 mm |

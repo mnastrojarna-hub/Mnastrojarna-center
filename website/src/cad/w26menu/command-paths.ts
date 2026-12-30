@@ -275,6 +275,7 @@ sestava => g:asm
 sestava plochy => no: textový výpis čísel ploch pro agenta; v okně se plocha vybere kliknutím nebo v panelu komponenty
 sestava vazba => g:m1
 sestava volnosti => u:w26m1-freedom.tsx#Stupně volnosti
+sestava smysl => u:w28pohyb/gear-sense-row.tsx#Šipky otáčení
 sestava vazby => u:asm-panel.tsx#Přepočítat vazby
 sestava rozložit, sestava složit => g:exp
 sestava komponenta => u:asm-panel.tsx#Natočení X / Y / Z [°]

@@ -746,7 +746,7 @@ export default {
     select: "The axis (cylindrical face) of this gear and the axis of the other gear.",
     steps: ["Select the gear, Mechanical → Gears.", "Pick the axis of this gear, then the axis of the other gear.", "Check Gear ratio A : B, optionally Same direction of rotation; Create mate."],
     cmd: 'assembly mate gear "Gear 1" "Gear 2" teeth 20 40',
-    note: "The ratio is pre-filled from the radii of the selected cylinders; seat the gears on their axes first.",
+    note: "Seat the gears on their axes first. Then set Kind of gear pair at the mate and check Rotation arrows.",
   },
   "menu:mMech/rack": {
     what: "Turning the pinion moves the rack (travel per revolution = π × pitch diameter).",

@@ -11,6 +11,7 @@ import { F_CIRCLE, F_LINE, F_POINT, F_SPHERE, faceArgWords, findComp, findMate, 
 import type { MotionCmd } from "./agent-motion";
 import type { MotorLeg } from "./motor-model";
 import { moveNotes } from "./w28pohyb/move-report";
+import { gearSenses, senseCodes, senseLine, sensesOf, wheelsOf } from "./w28pohyb/gear-sense";
 import { codesOf, ensureBuilt, faceInfo, geoProvider, leafId, movedText, partFaces, pathNames, solveAsm, solveNotes, STATUS_WORD, type AsmEnv, type AsmResult } from "./asm-agent";
 import { modelRev } from "./engine/result-key";
 import { tr } from "./i18n";
@@ -250,6 +251,8 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
   if (badVal) throw new Error(badVal);
   if (cmd.flip) m.flip = true;
   if (cmd.name) m.name = cmd.name;
+  // KT28-15: zadaný druh soukolí určí orientaci vazby podle skutečného směru os
+  if (cmd.wheels) Object.assign(m, await wheelsOf({ ...d, mates: [...(d.mates ?? []), m] }, m.id, cmd.wheels, env));
   const s = await solveAsm({ ...d, mates: [...(d.mates ?? []), m] }, env, null, { equilibrium: true, focus: m.id });
   const st = s.status[m.id];
   const made = s.doc.mates!.find((x) => x.id === m.id)!;
@@ -260,7 +263,9 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
   if (st === "missing") log.push(tr("⚠ geometrii vazby se nepodařilo načíst z jádra – sestava vazby po dostavění dílů vazbu přepočítá"));
   const mv = moveNotes(d, s.doc, env, s.eqMoved);
   log.push(...mv.lines, ...solveNotes(s.doc, s));
-  return { doc: s.doc, log, changed: true, mateStatus: s.status, ...codesOf(s, mv.codes) };
+  const turns = kind === "gear" ? sensesOf(s.doc, geoProvider(s.doc, env), new Set([m.id])) : [];
+  log.push(...turns.map(senseLine));
+  return { doc: s.doc, log, changed: true, mateStatus: s.status, ...codesOf(s, [...mv.codes, ...senseCodes(turns)]) };
 }
 
 /* ───────────────────────── pohybová studie ───────────────────────── */
@@ -534,6 +539,8 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
     for (const x of motionMotorNotes(res, doc)) codes.push({ code: x.code, args: x.args, text: x.text });
     // motor na mezi, neplatné kroky, vazbami neurčená poloha (body 2 a 8) – záznamy s kódem a celou větou
     for (const x of motionFindings(res, doc)) codes.push({ code: x.code, args: x.args, text: x.text });
+    // KT28-15: smysl soukolí proti druhu – studie se spočítá, ale kola by se točila špatně
+    codes.push(...senseCodes(await gearSenses(doc, env)));
     // KT28-14: volný posuv, který neřídí motor ani neomezuje mez – výpočet díl drží na místě, ve skutečnosti ujede
     if (!isDyn(res) && doc.motion && studyMode(doc, doc.motion).mode === "kinematic") {
       const { looseComps, looseText } = await import("./w26m1/volnosti");

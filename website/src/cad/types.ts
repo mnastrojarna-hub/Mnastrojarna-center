@@ -735,6 +735,8 @@ export type Mate = {
    * u této meze, když ho vazby neurčují – nikdy proti pevné vazbě, ukotvení, kontaktu ani pohonu motoru (cad/motion-quasi.ts)
    */
   prefer?: "min" | "max";
+  /** druh soukolí vazby Ozubení (KT28-15): podle něj se hlídá smysl otáčení (cad/w28pohyb/gear-sense.ts); „other“ = nekontrolovat */
+  wheels?: "external" | "internal" | "chain" | "belt" | "other";
 };
 /**
  * Motor pohybové studie: rotační (° na vazbě Souosost / Závěs / Šroub) nebo lineární (mm na vazbě Vzdálenost / Drážka / Dráha / Souosost).

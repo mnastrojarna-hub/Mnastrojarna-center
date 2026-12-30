@@ -1,5 +1,6 @@
 // Vlna 28 (KT28) – pohyb a sestavy klikáním: PC i telefon, syntetická geometrie.
 //  pruzina  změna hodnoty vazby ve stromu posune předepjatou pružinu: hláška, zápis u pružiny a co ji drží (KT28-07)
+//  soukoli  obrácený smysl otáčení soukolí: varování ve stromu, oprava tlačítkem, druh soukolí a šipky ve 3D (KT28-15)
 // Spuštění: E2E_BASE=http://127.0.0.1:<port> node e2e/cad-w28-pohyb.e2e.cjs <složka> (ONLY=tel-pruzina jen část)
 const K = require('./lib/klik.cjs');
 const { S, ok, step } = K.suite('w28-pohyb', process.argv[2]);
@@ -44,8 +45,34 @@ async function pruzina(p, w) {
   await shot(p, `02-${w}-pruzina`);
 }
 
+async function soukoli(p, w) {
+  await K.run(p, `nová sestava "Soukolí ${w}"\nsoukolí čelní m 2 z1 18 z2 36`);
+  const row = p.locator('[data-gear-sense]').first();
+  await tree(p);
+  await p.locator('[data-gear-sense="ok"]').first().waitFor({ timeout: 60000 });
+  ok(/proti sobě/.test(await row.innerText()), `${w}: soukolí z průvodce se točí proti sobě`);
+  const o = await K.run(p, 'sestava vazba 1 obrátit');
+  ok(/smysl otáčení soukolí nesedí/.test(o), `${w}: obrácený smysl příkaz hlásí`);
+  await tree(p);
+  await p.locator('[data-gear-sense="wrong"]').first().waitFor({ timeout: 20000 });
+  ok(await fits(p, '[data-gear-sense]'), `${w}: řádek soukolí se vejde na šířku`);
+  await hit(p, '[data-gear-arrows]');
+  ok(await p.locator('[data-gear-arrows][aria-pressed="true"]').count() === 1, `${w}: šipky zapnuty`);
+  await shot(p, `03-${w}-soukoli-spatne`);
+  await hit(p, '[data-gear-fix]');
+  await p.locator('[data-gear-sense="ok"]').first().waitFor({ timeout: 20000 });
+  ok(true, `${w}: Opravit smysl → sedí`);
+  await p.locator('[data-gear-wheels]').first().selectOption('chain');
+  await p.locator('[data-gear-sense="ok"]').getByText(/souhlasně/).first().waitFor({ timeout: 20000 });
+  ok(true, `${w}: druh řetěz → obě kola souhlasně`);
+  await p.locator('[data-gear-wheels]').first().selectOption('external');
+  await p.locator('[data-gear-sense="ok"]').getByText(/proti sobě/).first().waitFor({ timeout: 20000 });
+  if (w === 'tel') { await p.keyboard.press('Escape'); await p.waitForTimeout(600); }
+  await shot(p, `04-${w}-soukoli-sipky`);
+}
+
 (async () => {
-  for (const w of ['pc', 'tel']) for (const [n, fn] of [['pruzina', pruzina]]) {
+  for (const w of ['pc', 'tel']) for (const [n, fn] of [['pruzina', pruzina], ['soukoli', soukoli]]) {
     if (process.env.ONLY && !new RegExp(process.env.ONLY).test(`${w}-${n}`)) continue;
     const b = await K.chromium.launch({ args: K.GL });
     const p = await K.openCad(b, w);

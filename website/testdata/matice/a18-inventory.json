@@ -1694,12 +1694,17 @@
   "sestava vazba": {
    "cat": "sestava",
    "scenarios": [],
-   "rows": 6
+   "rows": 7
   },
   "sestava vazby": {
    "cat": "sestava",
    "scenarios": [],
    "rows": 2
+  },
+  "sestava smysl": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
   },
   "sestava volnosti": {
    "cat": "sestava",

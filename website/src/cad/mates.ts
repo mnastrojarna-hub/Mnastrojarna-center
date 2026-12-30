@@ -498,7 +498,7 @@ export function removeMate(doc: CadDoc, mateId: string): CadDoc {
 }
 
 /** Úprava existující vazby (hodnota, otočení, potlačení, název); potlačení / zapnutí vazby Ukotvit komponentu uvolní / ukotví. */
-export function patchMate(doc: CadDoc, mateId: string, patch: Partial<Pick<Mate, "value" | "flip" | "suppressed" | "name" | "min" | "max" | "prefer">>): CadDoc {
+export function patchMate(doc: CadDoc, mateId: string, patch: Partial<Pick<Mate, "value" | "flip" | "suppressed" | "name" | "min" | "max" | "prefer" | "wheels">>): CadDoc {
   const m = (doc.mates ?? []).find((x) => x.id === mateId);
   if (!m) return doc;
   // `prefer: undefined` = bez preferované strany (klíč se odebere, ne uloží jako undefined)
