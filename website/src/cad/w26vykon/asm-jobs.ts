@@ -32,6 +32,11 @@ export type AsmWorkers = {
   make(): KernelClient;
   /** strom hotového souboru (prohlížeč ho čte v pomocném jádře, aby se rozhraní nezastavilo) */
   split(data: Uint8Array, k: () => KernelClient): Promise<StepSplit | null>;
+  /**
+   * málo různých dílů modelovaných v MCADu (VE28-13): hlavní jádro je má postavené, pomocná by je stavěla znovu (turbína s 19 díly
+   * 2,5 minuty a 1,2 GB navíc) – zápis a míry modelu pak počítá ono. Prohlížeč ne: hlavní jádro kreslí a odpovídá na myš.
+   */
+  own?: number;
   /** po kolika bajtech dat dílů jádro vyměnit (výchozí 120 MB) */
   recycle?: number;
   /** i otevření velké sestavy ve více jádrech a v odlehčeném režimu (CLI; prohlížeč to dělá v import-watch.ts) */
@@ -125,7 +130,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
   const enough = (p: Part | undefined, exactMax: number, full: boolean) => p !== undefined && (p === null || (p.exactMax >= exactMax && (p.full || !full)));
 
   /** pustí `one` nad položkami ve více jádrech; `kind` = popis dílu do hlášky */
-  async function run<T extends { name: string; bytes: number }>(op: string, items: T[], one: (k: KernelClient, x: T) => Promise<void>): Promise<void> {
+  async function run<T extends { name: string; bytes: number }>(op: string, items: T[], one: (k: KernelClient, x: T) => Promise<void>, own = false): Promise<void> {
     if (job) throw new Error(tr("Jiná úloha nad velkou sestavou ještě běží – počkejte na její konec, nebo ji zrušte."));
     const me = (job = { stop: false, pool: new Set<KernelClient>() });
     const t0 = Date.now();
@@ -139,6 +144,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       let used = 0;
       let raw = "";
       const fresh = () => {
+        if (own) return (k = kernel);
         if (k) {
           k.shutdown();
           me.pool.delete(k);
@@ -153,7 +159,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       try {
         for (let x = queue.shift(); x; x = queue.shift()) {
           if (me.stop) throw new CadCancelled();
-          if (!k || used + x.bytes > (h.recycle ?? RECYCLE_BYTES)) fresh();
+          if (!k || (!own && used + x.bytes > (h.recycle ?? RECYCLE_BYTES))) fresh();
           used += x.bytes;
           try {
             await one(k!, x);
@@ -179,14 +185,14 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
         queue.length = 0;
         throw e;
       } finally {
-        if (k) {
+        if (k && !own) {
           (k as KernelClient).shutdown();
           me.pool.delete(k);
         }
       }
     };
     try {
-      const n = Math.max(1, Math.min(items.length, h.count(items.length)));
+      const n = Math.max(1, Math.min(items.length, own ? 1 : h.count(items.length)));
       const res = await Promise.allSettled(Array.from({ length: n }, worker));
       if (me.stop) throw new CadCancelled();
       const bad = res.find((r): r is PromiseRejectedResult => r.status === "rejected");
@@ -197,6 +203,12 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       emit(null);
     }
   }
+
+  /** díly drží hlavní jádro (jen modelované, bez dat ze souborů) */
+  const isOwn = (l: Iterable<Leaf>): boolean => {
+    const all = [...l];
+    return all.length <= (h.own ?? 0) && all.every((x) => x.source.kind === "part" && !blobRefsIn(x.source).size);
+  };
 
   /** strom viditelných komponent; díly bez tělesa a prázdné podsestavy se vynechají (jako při složení v jednom jádře) */
   function treeOf(doc: CadDoc, has: (key: string, vkey: string) => boolean): MergeNode {
@@ -247,7 +259,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       }
       header ||= head.slice(0, head.indexOf("DATA;"));
       [...l.looks.keys()].forEach((look, i) => got.set(`${l.key}|${look}`, mergePart(r.steps?.[i] ?? r.step!, l.name)));
-    });
+    }, isOwn(leaves.values()));
     if (!got.size) throw new Error(tr("Model je prázdný."));
     // pořadí dílů podle sestavy, ne podle toho, které jádro skončilo dřív – stejný model = stejné bajty
     const parts = new Map([...leaves.values()].flatMap((l) => [...l.looks.keys()].map((look) => `${l.key}|${look}`)).filter((k) => got.has(k)).map((k) => [k, got.get(k)!] as const));
@@ -362,7 +374,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       known.set(l.key, r ? { stats: r.stats, exactMax, full } : null);
       const key = r && h.stats ? modelStatsKey(l.source, exactMax, full) : null;
       if (key) h.stats!.put(key, r!.stats);
-    });
+    }, isOwn(leaves));
   }
 
   async function validity(doc: CadDoc, maxFaces = EXACT_MAX_FACES): Promise<ValidityResult> {
@@ -403,6 +415,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       if (!job) return kernel.cancel();
       job.stop = true;
       for (const k of job.pool) k.shutdown();
+      if (!job.pool.size) kernel.cancel(); // díly počítá hlavní jádro
       return true;
     },
     busy: () => !!job || kernel.busy(),

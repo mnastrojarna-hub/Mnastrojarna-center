@@ -20,6 +20,7 @@ import { subShapes } from "./fastbox";
 import { setAsmShapeBuilder } from "./asm-shape-hook";
 import { breatheAt } from "./kernel-breathe";
 import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./types";
+import { carryHealth } from "./shape-health";
 import { noteBug } from "./w28hlaseni/quiet";
 import { EXACT_MS, packBody, unpackBody } from "./w28rychlost/exact-body";
 import type { ReadyBody } from "./w28rychlost/ready-body";
@@ -405,9 +406,24 @@ export async function paintStepOf(doc: CadDoc, bytes: Uint8Array, body: Shape): 
   return paintStep(bytes, runs).bytes;
 }
 
+/**
+ * Těleso dílu, které už drží sestava (VE28-13): výkresy a export dvaceti dílů turbíny je stavěly pokaždé znovu, protože mezipaměť
+ * stavby pamatuje jen tři dokumenty. Aktivní těleso mění pořadí ploch a materiál může měnit stavbu – takový díl se postaví.
+ */
+function placedPart(doc: CadDoc): Shape | null {
+  if (!cache.size || doc.activeBody) return null;
+  const key = sourceKey({ kind: "part", doc });
+  const [hit, of] = [cache.get(key), known.get(key)];
+  if (!hit?.body || of?.kind !== "part" || of.doc.activeBody || of.doc.material !== doc.material) return null;
+  hit.used = ++tick;
+  return carryHealth(hit.body, hit.body.clone() as Shape);
+}
+
 /** Díl nebo sestava → výsledné těleso (pro export a výkresy). */
 export async function shapeOfDoc(doc: CadDoc): Promise<Shape | null> {
   if (doc.kind === "assembly") return assemblyShape(doc);
+  const ready = placedPart(doc);
+  if (ready) return ready;
   const { body, bodies } = await buildShape(doc);
   for (const { shape } of bodies) if (shape !== body) shape.delete();
   return body;

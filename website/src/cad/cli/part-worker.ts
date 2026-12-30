@@ -21,6 +21,11 @@ const MAIN_MB = 700;
 const EMPTY_MB = 220;
 const PER_MB = 15;
 
+/** do kolika různých modelovaných dílů je počítá hlavní jádro, které je má postavené */
+const OWN_PARTS = 40;
+/** paměť běhu, od které malá úloha dostane jen jedno pomocné jádro [MB] */
+const BUSY_MB = 1200;
+
 /** kolik pomocných jader a po kolika MB dat je měnit, aby se úloha vešla do `--max-mem` (0 = bez limitu) */
 export function partBudget(maxMemMB: number, cores = availableParallelism()): { count: number; recycle: number } {
   const free = maxMemMB > 0 ? Math.max(0, maxMemMB - MAIN_MB) : Infinity;
@@ -49,7 +54,9 @@ export function cliWorkers(entry: string, init: PartInit, maxMemMB: number, stat
       };
     },
   };
-  return { count: () => b.count, recycle: b.recycle, make: (): KernelClient => makeKernelClient(transport), split: async (d) => splitStepAssembly(d), open: true, ...(stats ? { stats } : {}) };
+  // malá úloha vedle plného hlavního jádra (výkresy velké sestavy): jedno pomocné jádro místo tří – špička paměti běhu
+  const count = (parts: number) => (parts <= OWN_PARTS && process.memoryUsage().rss > BUSY_MB * 1048576 ? 1 : b.count);
+  return { own: OWN_PARTS, count, recycle: b.recycle, make: (): KernelClient => makeKernelClient(transport), split: async (d) => splitStepAssembly(d), open: true, ...(stats ? { stats } : {}) };
 }
 
 /** vstup pomocného vlákna (main.ts) */
