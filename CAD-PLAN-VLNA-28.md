@@ -569,10 +569,10 @@ Nepočítají se návštěvy, ale ti, kdo opravdu něco nakreslili. Zvlášť li
 
 | Bod | Co | Stav |
 |---|---|---|
-| PO28-01 | Příjem na webu: denní, týdenní a měsíční počet různých lidí a agentů; ukládá se jen otisk se solí, která po skončení období zmizí | otevřeno |
-| PO28-02 | Prohlížeč započte člověka po první vlastní změně modelu, skici nebo výkresu; pouhé otevření ne | otevřeno |
-| PO28-03 | Příkazová řádka a MCP započtou agenta po prvním zadání, které něco postavilo; zkoušky a vývoj se nepočítají | otevřeno |
-| PO28-04 | Přehled pro majitele: dnes, týden, měsíc, graf po dnech, lidé a agenti; přístup jen přes tajný odkaz | otevřeno |
+| PO28-01 | Příjem na webu: denní, týdenní a měsíční počet různých lidí a agentů; ukládá se jen otisk se solí, která po skončení období zmizí | hotovo na větvi (vydání 8) |
+| PO28-02 | Prohlížeč započte člověka po první vlastní změně modelu, skici nebo výkresu; pouhé otevření ne | hotovo na větvi (vydání 8) |
+| PO28-03 | Příkazová řádka a MCP započtou agenta po prvním zadání, které něco postavilo; zkoušky a vývoj se nepočítají | hotovo na větvi (vydání 8) |
+| PO28-04 | Přehled pro majitele: dnes, týden, měsíc, graf po dnech, lidé a agenti; přístup jen přes tajný odkaz | hotovo na větvi (vydání 8) |
 
 ## Simulace proudění, tepla a odrazu (SI28, zadání majitele 30. 12. 2026)
 

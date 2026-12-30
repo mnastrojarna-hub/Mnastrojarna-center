@@ -14,6 +14,8 @@ import { CAD_ISSUE_ENDPOINT, submitCadIssue } from "@/cad/issue-report";
 import { isCancelled } from "@/cad/kernel-client";
 import { getLang } from "@/cad/i18n";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet";
+import { drewSomething } from "@/cad/w28pocitadlo/usage";
+import { countUse } from "./w28pocitadlo";
 import { deliverSealed, type SealedReport } from "@/cad/w28hlaseni/sealed";
 
 const KEY = "mcad.auto-report.v1";
@@ -115,6 +117,7 @@ export function browserReporter(): AutoReporter {
  * řádky pro textový protokol. Čeká nejvýš `WAIT_MS`; odeslání pak doběhne na pozadí.
  */
 export async function browserAutoReport(report: RunReport, script: string, path: AutoPath): Promise<string[]> {
+  if (drewSomething(report)) countUse(path === "console" ? "clovek" : "agent", path === "mcp" ? "mcp" : "prohlizec");
   const hasIssue = report.entries.some((e) => e.level === "error" || e.level === "warn" || e.code?.startsWith("report.")) || !!report.stopped || !!report.kernelFails?.length;
   const rep = browserReporter();
   // kolo 7: zakázka z hlavičky stavu běhu (otevřená / začatá v tomto běhu) zamkne hlášení ještě před vyhodnocením řádků
