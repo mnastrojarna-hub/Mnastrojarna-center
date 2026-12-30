@@ -41,6 +41,7 @@ import { callExtra, MCP_EXTRA, mcpAnswer, mcpExtraDefs, mcpLive, runStructured, 
 import { isOutcomeTool, OUTCOME_TOOLS, outcomeToolDefs, type OutcomeTool } from "../w28agenti/names"; // vlna 28 (AG28-03)
 import { effectiveMaxMem } from "../w25vykres19/mem-budget";
 import { noteBug, quiet } from "../w28hlaseni/quiet"; // kolo 19 (N19-04)
+import { countAgentRun } from "../w28pocitadlo/usage-node";
 
 /** verze protokolu MCP, které server zná (nejnovější první); jinou od klienta odpoví nejnovější */
 export const MCP_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
@@ -424,6 +425,7 @@ export class NodeMcpEngine implements McpEngine {
   }
 
   private async autoReport(report: RunReport, script: string, open: string[]): Promise<string[]> {
+    void countAgentRun(report, "mcp", { env: this.io.env, version: this.version });
     try {
       const rep = await this.reporter();
       const { reportRun } = await import("./auto-report-cli");

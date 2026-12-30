@@ -86,6 +86,9 @@ ErrorDocument 404 /404/index.html
   # Příjem hlášení chyb CADu (PHP, out/cad/report/index.php → databáze CADu)
   RewriteRule ^cad/report/ - [L]
 
+  # Počítadlo používání CADu (PHP, out/cad/pocitadlo/index.php)
+  RewriteRule ^cad/pocitadlo/ - [L]
+
   # Úložiště sdílených odkazů CADu (PHP, out/cad/share/index.php) – nikdy nepřepisovat ani nepřesměrovávat
   RewriteRule ^cad/share/ - [L]
 

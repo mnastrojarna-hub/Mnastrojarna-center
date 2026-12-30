@@ -119,6 +119,14 @@ execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-
       await shot(p, '5-odkaz');
       await p.keyboard.press('Escape');
 
+      // ── nová verze programu: cloudový záznam neplatí, sestava je i v počítači → znovu se neptá ──
+      const mine = await p.evaluate(() => { const k = 'mn-cad-cloud-v1'; const v = localStorage.getItem(k); const j = JSON.parse(v); j.sets.forEach((x) => (x.app = '0.1.0-00000000')); localStorage.setItem(k, JSON.stringify(j)); return v; });
+      await startCad(p, BASE);
+      await open(p);
+      await p.waitForTimeout(7000);
+      ok((await p.locator('[data-cloud-card]').count()) === 0, `${who}: po nové verzi programu se na uloženou sestavu znovu neptá`);
+      await p.evaluate((v) => localStorage.setItem('mn-cad-cloud-v1', v), mine);
+
       // ── druhé otevření téhož souboru z cloudu (místní kopie vypnutá) ──
       await settings(p);
       ok((await p.locator('[data-cloud-sets]').getAttribute('data-cloud-sets')) === '1', `${who}: Nastavení ukazuje uloženou sestavu`);
