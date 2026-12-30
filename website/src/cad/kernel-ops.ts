@@ -159,7 +159,7 @@ let active = 0;
 /** požadavky čekající na druhou část jádra nebo programu vlákna */
 let queue: Promise<void> | null = null;
 /** operace, které těleso `body` nečtou */
-const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "asmBodies", "asmEnvelope", "process", "drawing", "check", "export", "exportStats", "validity", "asmPartJob", "stepStats"]);
+const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "partExact", "asmBodies", "asmEnvelope", "process", "drawing", "check", "export", "exportStats", "validity", "asmPartJob", "stepStats"]);
 
 /** výměna jádra uprostřed dlouhé kontroly (w27hlaseni31/kernel-renew.ts) */
 async function renewKernel(): Promise<void> {
@@ -226,7 +226,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       await turn;
     }
     // prvním požadavkům (init, jednoduchý díl) může chybět – ty nic z toho nevolají (firstProgramOnly)
-    const { asmEnvelope, asmOpBegin, asmPartJob, assemblyGLB, assemblyStepNames, cachedBody, clashDetail, clearance, compareTransferables, compareWithReference, curveFaces, dfmOfDoc, drawingBody, drawingDoc, drawingMeta, drawingModelShapes, dropPart, dropPartData, ensureBody, exportShape, exportStats, featureAnchors, featureNames, findCylFace, hasTubes, hasWelds, interference, kernelLayout, knowSource, makeDrawing, makeSmartDrawing, markCurveArcs, markFreeArcs, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, measureQuery, modelEdges, nameStepProducts, onDrawStep, paintStepOf, partEntry, partGeom, prepareStruts, processOp, realPartGeom, setCurve, shapeOfDoc, sourceDoc, splitStepAssembly, springOnlyBodies, stepStageText, stepStats, strengthOfDoc, surfQuery, tapeBody, taped, tapeRecording, textFaces, tubeFaces, unrollOfDoc, validityOfDoc, warmViews, weldBodyNames, weldMarksOf, withAnchors, withExactProgress, withoutFaces, withSlantDims } = (late ?? {}) as Late;
+    const { asmEnvelope, asmOpBegin, asmPartJob, assemblyGLB, assemblyStepNames, cachedBody, clashDetail, clearance, compareTransferables, compareWithReference, curveFaces, dfmOfDoc, drawingBody, drawingDoc, drawingMeta, drawingModelShapes, dropPart, dropPartData, ensureBody, exportShape, exportStats, featureAnchors, featureNames, findCylFace, hasTubes, hasWelds, interference, kernelLayout, knowSource, makeDrawing, makeSmartDrawing, markCurveArcs, markFreeArcs, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, measureQuery, modelEdges, nameStepProducts, onDrawStep, paintStepOf, partEntry, partExact, partGeom, prepareStruts, processOp, realPartGeom, setCurve, shapeOfDoc, sourceDoc, splitStepAssembly, springOnlyBodies, stepStageText, stepStats, strengthOfDoc, surfQuery, tapeBody, taped, tapeRecording, textFaces, tubeFaces, unrollOfDoc, validityOfDoc, warmViews, weldBodyNames, weldMarksOf, withAnchors, withExactProgress, withoutFaces, withSlantDims } = (late ?? {}) as Late;
     const own = (m as { doc?: CadDoc }).doc;
     if (["build", "topology", "faceOwner", "measure", "surfA"].includes(m.op) && own) [bodyDoc, lostBody] = [own, false];
     else if (lostBody && bodyDoc && !NO_BODY.has(m.op)) {
@@ -388,6 +388,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         for (const p of m.parts) knowSource(p.key, p.source, p.box, p.ready);
         reply(post, m, true);
         break;
+      case "partExact":
+        reply(post, m, await partExact(m.doc));
+        break;
       case "asmPartJob": {
         const doc = m.source.kind === "asm" ? m.source.doc : sourceDoc(m.source);
         const res = await asmPartJob(doc, m, m.source);
@@ -490,7 +493,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         let steps = cachedSteps(m.doc);
         if (!steps.length) {
           // řetěz mezipaměti dokumentu mezitím vypadl (jiný dokument, výkres) – obnovit ho stavbou (navazuje na uložené stavy)
-          (await buildShape(m.doc, Infinity, { preferActive: true })).body?.delete?.();
+          (await buildShape(m.doc, Infinity, { preferActive: true, steps: true })).body?.delete?.();
           steps = cachedSteps(m.doc);
         }
         reply(post, m, body ? faceOwner(body, m.index, m.point, steps, resolveDoc(m.doc).doc.features) : null);

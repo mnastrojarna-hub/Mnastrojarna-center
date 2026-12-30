@@ -59,6 +59,7 @@ export type KernelReq =
   | { id: number; op: "asmFace"; key: string; index: number }
   /** zdroje dílů postavených jinde (pomocná jádra paralelního načítání) – jádro je postaví samo, až je bude potřebovat */
   | { id: number; op: "asmKnow"; parts: KnownPart[] }
+  | { id: number; op: "partExact"; doc: CadDoc }
   | { id: number; op: "lang"; lang: CadLang }
   /** vlna 26 (A2): které z dílů mají v jádře přesné těleso (ostatní jsou v odlehčeném režimu – jen síť) */
   | { id: number; op: "asmBodies"; keys: string[] }
@@ -128,6 +129,7 @@ export interface KernelResults {
   asmParts: { key: string; result: BuildResult }[];
   asmFace: FaceInfo | null;
   asmKnow: boolean;
+  partExact: Uint8Array | null;
   asmBodies: string[];
   asmPartJob: { step: Uint8Array | null; steps?: Uint8Array[]; stats: KernelShapeStats } | null;
   stepStats: KernelShapeStats;

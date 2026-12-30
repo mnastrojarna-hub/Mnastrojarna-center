@@ -121,7 +121,7 @@ export function makeKernelClient(t: KernelTransport) {
     light = next;
     for (const l of lightListeners) l();
   };
-  const QUIET: ReadonlySet<string> = new Set(["asmKnow", "asmBodies", "lang", "init", "stepSplit"]);
+  const QUIET: ReadonlySet<string> = new Set(["asmKnow", "partExact", "asmBodies", "lang", "init", "stepSplit"]);
   let lightJob = false;
   /** zeptá se jádra, které z odlehčených dílů už mají těleso */
   function refreshLight() {
@@ -405,6 +405,8 @@ export function makeKernelClient(t: KernelTransport) {
       if (rough.length) setLight(new Set([...light, ...rough.map((p) => p.key)]));
       return call({ op: "asmKnow", parts });
     },
+    /** VE28-08: přesné těleso právě postaveného dílu pro soubor (null = není postavený) */
+    partExact: (doc: CadDoc) => call({ op: "partExact", doc }),
     /** díly v odlehčeném režimu (klíče obsahu) – jen síť, bez přesného tělesa v jádře */
     lightParts: (): ReadonlySet<string> => light,
     /** odběr změn odlehčeného režimu; vrací funkci pro odhlášení */

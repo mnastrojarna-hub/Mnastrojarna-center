@@ -5,7 +5,7 @@
 import "../ext/index";
 import "../feat/index";
 export { clearInterferenceCache, interference } from "../asm-clash";
-export { asmEnvelope, asmOpBegin, assemblyStepNames, cachedBody, clearPartCache, dropPart, dropPartData, ensureBody, findCylFace, knowSource, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, paintStepOf, partEntry, shapeOfDoc, sourceDoc } from "../asm-kernel";
+export { asmEnvelope, asmOpBegin, assemblyStepNames, cachedBody, clearPartCache, dropPart, dropPartData, ensureBody, findCylFace, knowSource, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, paintStepOf, partEntry, partExact, shapeOfDoc, sourceDoc } from "../asm-kernel";
 export { clashDetail, clearClashDetailCache } from "../clash-detail";
 export { clearance, clearClearanceCache } from "../clearance-kernel";
 export { clearCompareCache, compareTransferables, compareWithReference } from "../compare";
