@@ -45,6 +45,42 @@ function stringsOf(ast, out) {
   walk(ast);
 }
 
+/**
+ * Dlouhé texty (návod pro agenty, dokumentace) se ve svazku nahradí odkazem do seznamu, který se stlačí se slovníky.
+ * Šablona s `${…}` zůstane, vymění se jen její dlouhé textové úseky.
+ */
+function liftTexts(code, ast, min = 1200) {
+  const texts = [];
+  const cuts = [];
+  const lift = (n, value, wrap) => {
+    if (typeof value !== "string" || value.length < min) return;
+    cuts.push({ from: n.start, to: n.end, to_: wrap(`globalThis.__mcadText[${texts.length}]`) });
+    texts.push(value);
+  };
+  const walk = (n, key) => {
+    if (!n || typeof n !== "object") return;
+    if (Array.isArray(n)) return n.forEach((x) => walk(x, key));
+    if (n.type === "TaggedTemplateExpression" || n.type === "ExpressionStatement" && n.directive) return;
+    if (n.type === "Literal" && key !== "key" && key !== "source") lift(n, n.value, (x) => ` ${x}`);
+    else if (n.type === "TemplateLiteral" && !n.expressions.length) return lift(n, n.quasis[0].value.cooked, (x) => ` ${x}`);
+    else if (n.type === "TemplateLiteral")
+      for (const q of n.quasis) {
+        // meze úseku bez oddělovačů – ověří se shodou se zdrojovým textem
+        const at = [0, 1, 2].map((d) => q.start + d).find((a) => code.startsWith(q.value.raw, a));
+        if (at !== undefined) lift({ start: at, end: at + q.value.raw.length }, q.value.cooked, (x) => `\${${x}}`);
+      }
+    for (const k in n) if (k !== "type" && k !== "start" && k !== "end" && !(k === "quasis" || (k === "key" && !n.computed))) walk(n[k], k);
+  };
+  walk(ast, "");
+  let out = "";
+  let pos = 0;
+  for (const c of cuts.sort((a, b) => a.from - b.from)) {
+    out += code.slice(pos, c.from) + c.to_;
+    pos = c.to;
+  }
+  return { code: out + code.slice(pos), texts };
+}
+
 export async function bundleRemote(o = {}) {
   const require = createRequire(path.join(ROOT, "package.json"));
   const at = (m) => pathToFileURL(require.resolve(m)).href;
@@ -103,15 +139,16 @@ export async function bundleRemote(o = {}) {
     packed[lang] = keep;
   }
   const res = await run(pruned);
-  let code = res.code.replace(new RegExp(`import\\((["'\`])${DYN}\\1\\)`, "g"), 'Promise.reject(new Error("MCAD_NO_KERNEL"))');
+  const lifted = liftTexts(res.code, parseAst(res.code));
+  let code = lifted.code.replace(new RegExp(`import\\((["'\`])${DYN}\\1\\)`, "g"), 'Promise.reject(new Error("MCAD_NO_KERNEL"))');
   const bad = [...code.matchAll(/(?:^|[;}\s])import\s*(?:[\w{*][^;"']*from\s*)?["'`]([^"'`\n]+)["'`]/g)].map((m) => m[1]);
   if (res.imports.filter((x) => x !== DYN).length || code.includes(DYN)) throw new Error(`svazek nesmí nic importovat: ${[...res.imports, ...bad].slice(0, 5).join(", ")}`);
   // hostitel bez `process` (Edge runtime): kód čte jen nepovinné proměnné prostředí
-  // slovníky stlačené (z 1,5 MB na třetinu) – rozbalí se jednou při startu
-  const z = zlib.deflateRawSync(Buffer.from(JSON.stringify(packed)), { level: 9 }).toString("base64");
+  // slovníky a dlouhé texty stlačené (na třetinu) – rozbalí se jednou při startu
+  const z = zlib.deflateRawSync(Buffer.from(JSON.stringify({ d: packed, t: lifted.texts })), { level: 9 }).toString("base64");
   code = [
     "globalThis.process??={env:{}};globalThis.process.env??={};",
-    `globalThis.__mcadDict=JSON.parse(await new Response(new Blob([Uint8Array.from(atob("${z}"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());`,
+    `{const x=JSON.parse(await new Response(new Blob([Uint8Array.from(atob("${z}"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());globalThis.__mcadDict=x.d;globalThis.__mcadText=x.t}`,
     code,
   ].join("\n");
   const sha = crypto.createHash("sha256").update(code).digest("hex");
