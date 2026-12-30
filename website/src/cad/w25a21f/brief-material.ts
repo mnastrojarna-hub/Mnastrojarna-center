@@ -25,9 +25,12 @@ export const MATERIAL_RES: RegExp[] = [
   /\b(?:EN\s*)?AW[\s-]*\d{4}(?:[\s-]*T\d+)?\b/giu,
   /(?<![\p{L}\d])S\s?\d{3}(?:\s?(?:J[R0-2]|MC|NL|ML|N|M))?(?:\+[A-Z]{1,2})?(?![\p{L}\d])/gu,
   /(?<![\p{L}\d.,])[1-3]\.\d{4}(?![\d])/gu,
-  /(?<![\p{L}\d])(?:C\d{2}E?|\d{2}(?:CrMo|MnCr|CrNiMo|NiCrMo|SiCr|CrV|SMnPb|SMn)\d{1,2}|X\d{1,3}Cr\w*\d+(?:-\d+){0,3}|AlMgSi\d?|AlMg\d|AlSi\d\w*|CuZn\d+\w*|CuSn\d+\w*|E\d{3}|DC0\d|Hardox\s?\d{3})(?![\p{L}\d])/gu,
+  /(?<![\p{L}\d])(?:C\d{2}E?|\d{2,3}(?:CrMo|MnCrV|MnCrWV|MnCr|MnV|CrNiMo|NiCrMo|NiCr|SiCr|CrV|Cr|SMnPb|SMn)\d{1,2}|X\d{1,3}Cr\w*\d+(?:-\d+){0,3}|AlMgSi\d?|AlMg\d|AlSi\d\w*|CuZn\d+\w*|CuSn\d+\w*|E\d{3}|DC0\d|Hardox\s?\d{3})(?![\p{L}\d])/gu,
   // „hliník 6061“, „aluminium 7075-T6“ (vlna 28)
   /(?<=(?<!\p{L})(?:hliník\p{L}*|alumin(?:i)?um|alu)\s+)[1-8]\d{3}(?:-T\d+)?(?![\d.,]*\d|\s*(?:mm|[×x*]))/giu,
+  // litina a plasty (vlna 28)
+  /(?<![\p{L}\d])EN[\s-]?GJ[LSM][\s-]?\d{3}(?:-\d+)?(?![\p{L}\d])/gu,
+  /(?<![\p{L}\d-])(?:POM(?:-[CH])?|PTFE|PEEK|PA\s?6(?:[.,]?6)?)(?![\p{L}\d])/gu,
   /\bAISI\s?\d{3}L?\b/giu,
   /(?<![\p{L}])(?:ČSN|CSN)\s*\d{2}\s?\d{3}(?:\.\d{1,2})?/giu,
   /(?<![\p{L}])(?:ocel\w*|steel|stahl)\s+(?:ČSN\s*)?1\d\s?\d{3}(?:\.\d{1,2})?(?![\d])/giu,

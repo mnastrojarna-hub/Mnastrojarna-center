@@ -144,6 +144,8 @@ export type DimReq = {
   entity?: BrepRef;
   /** geometrie ploch položky z tělesa (párování kóty s plochou) */
   brepGeom?: BrepGeom;
+  /** úsek, jehož uložení se liší od stejného Ø jinde na dílu – kóta musí vést z něj (w28vety/fit-of-face.ts) */
+  alone?: true;
   /** pohled, kde položku kótovat (výpis „chybí …“, návrh kóty) */
   view?: string;
   /** úhlová položka (M1-18): osa šikmé díry, šikmá rovina, kužel – kóta úhlu s ramenem na prvku (cad/dim-angles.ts) */
@@ -1496,6 +1498,13 @@ function applyMarks(doc: CadDoc, reqs: DimReq[], unchecked: string[]): { n: numb
       const g = m.geom;
       const hit = reqs.find((q) => q.holes && Math.abs(q.holes.r - g.r) < 0.01 && Math.abs(Math.abs(dot(q.holes.dir, unit(g.axis))) - 1) < 1e-3 && q.holes.centers.some((p) => Math.hypot(...(cross(unit(g.axis), [p[0] - g.c[0], p[1] - g.c[1], p[2] - g.c[2]]) as [number, number, number])) < 0.05));
       fid = hit?.featureId;
+      const solo = fid ? undefined : reqs.find((q) => q.alone && q.brepGeom?.cyls?.some((c) => c.face === m.face?.index));
+      if (solo) {
+        solo.functional = true;
+        if (m.tol) solo.tol = m.tol;
+        n++;
+        continue;
+      }
       if (!fid) {
         const q: DimReq = { id: `mark:${m.id}`, kind: "size", label: tr("Ø{0} ({1})", fmt(2 * g.r), label), source: label, dim: "dia", value: 2 * g.r, byValue: true, functional: true, ...(m.tol ? { tol: m.tol } : {}), status: "missing" };
         reqs.push(q);
@@ -1618,7 +1627,8 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
       return !!dir && !!axisOf(dir) && !holeInBody(brep, q.point, dir, q.hole.r);
     };
     reqs = reqs.filter((q) => !(gone.has(/^hole(?:depth|x)?:(\d+)/.exec(q.id)?.[1] ?? "") || goneAt(q)));
-    const b = brepRequirements(inp.brep, reqs, bbox, { ...featureNames(doc), rings: circularRings(doc), ...(split ? { setbackFaces: [...split.setback.values()] } : {}) });
+    const markRev = doc.functional?.some((m) => m.rev) ? modelRev(doc) : undefined;
+    const b = brepRequirements(inp.brep, reqs, bbox, { ...featureNames(doc), fits: { functional: doc.functional?.filter((m) => !markStale(m, markRev)) }, rings: circularRings(doc), ...(split ? { setbackFaces: [...split.setback.values()] } : {}) });
     // R4O1-12: poloha prvku z historie na rotačním dílu s osazeními – návrh kóty od povrchové přímky válce prvku, ne od kraje dílu
     hostFrom(reqs, inp.brep, bbox);
     // MO28-49: návrh kóty od protějšího rovinného boku (šířka plošiny 320), ne od oblého kraje listu lopatky

@@ -75,13 +75,19 @@ export function verifiedCommands(text: string): string[] {
   return !p.errors.length && p.ops.length && p.ops.every((o) => o.k === "drawingCmd") ? [cmd] : [];
 }
 
+/** poloha děr s uložením bez tolerance (R9c): hodnotu zadání nedává – popis dostane „?“ a list je K POTVRZENÍ, nic se neodhaduje */
+function askCommands(e: Entry): string[] {
+  const ids = e.code === "drawing.dim-untoleranced-functional" ? (e.data as { ask?: unknown } | undefined)?.ask : undefined;
+  return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === "string" && /^a\d+$/.test(x)).map((x) => `kóta ${x} doplní zákazník poloha`) : [];
+}
+
 /** opravy podle záznamů běhu; `done` = už provedené příkazy (stejná oprava se neopakuje) */
 export function sheetRepairs(entries: readonly Entry[], done: ReadonlySet<string>): Repair[] {
   const out: Repair[] = [];
   for (const e of entries) {
     if (e.level !== "warn" && e.level !== "error" && e.code !== "drawing.tolerances-older") continue;
     const own = verifiedCommands(e.text);
-    for (const command of [...own, ...(own.length ? [] : (SHEET_FIX[e.code ?? ""] ?? []))]) if (!done.has(command) && !out.some((x) => x.command === command)) out.push({ command, why: e.text.slice(0, 200) });
+    for (const command of [...own, ...(own.length ? [] : (SHEET_FIX[e.code ?? ""] ?? askCommands(e)))]) if (!done.has(command) && !out.some((x) => x.command === command)) out.push({ command, why: e.text.slice(0, 200) });
   }
   return out;
 }
