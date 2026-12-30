@@ -642,6 +642,8 @@ export type FunctionalMark = {
   gtol?: { symbol: GdtSymbol; value: string; datum?: string }[];
   thread?: string;
   seat?: boolean;
+  /** tolerance patří jen průměru díry (`díra 10H7`, `tolerance plocha`): poloha smí mít obecnou toleranci */
+  sizeOnly?: true;
   /** BD28-01: prvek, který plochu vytvořil, a její sousedé téhož směru – plocha se najde i po posunutí (w28bezvykresu/follow.ts) */
   own?: { feature: string; sib: number[] };
   feature?: string;

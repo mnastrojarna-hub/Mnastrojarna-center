@@ -4,7 +4,7 @@
  *   „(50-0,1)“, pomocnou bude funkční rozměr bez tolerance; vše tolerované = ✗; `kótovat funkční …` totéž; ruční náhradní
  *   kóta starších dokumentů se při převodu odstraní; „50; 30“ jako v poli formuláře;
  * - B12: tabulka děr v levém / pravém / zadním pohledu (dřív jen horní / přední / spodní – polohy beze stopy chyběly), jedna
- *   tabulka na list, zahloubení ve stejném řádku a závit označením, průměr na tisíciny, dlouhá tabulka ve dvou sloupcích
+ *   tabulka na list, zahloubení ve stejném řádku a závit označením, průměr na tisíciny, dlouhá tabulka s popisem druhů jednou
  *   a varování, když překryje pohledy; `kótovat díry souřadnicově` tabulku vypne; značky skupin děr u souřadnicových kót;
  * - Kontrola kót na deskách (bez dat zákazníka – syntetické díly): díra zespodu bez spodního pohledu se okótuje na skrytých kružnicích („ze spodní strany“), šikmá
  *   díra a šikmá skica radí pomocný pohled se směrem, kvádry (osazení, okna) se kótují, průchozí / vyčnívající odebrání
@@ -27,7 +27,7 @@ import { threadsOfDoc } from "./drawing-doc";
 import { withAnnotations } from "./drawing";
 import { sectionMiss, sectionStatusText } from "./drawing-section";
 import { overdeterminedChain } from "./drawing-functional";
-import { HOLE_SPLIT, holeTableColumns, holeTableRows } from "./drawing-holetable";
+import { HOLE_SPLIT, holeTableColumns, holeTableRows, kindLetter } from "./drawing-holetable";
 import { expectedDims } from "./dim-check";
 import { setLang, tr } from "./i18n";
 import type { CadDoc, DrawingAnnotation, Vec3 } from "./types";
@@ -168,12 +168,13 @@ describe("B12 – tabulka děr v kterémkoli pohledu, jeden řádek na polohu, s
     expect(res.svg).toContain("M8");
     expect(res.svg).toContain("Ø8 ⌴Ø14");
   }, 240_000);
-  it("čisté funkce: holeTableRows slučuje souosé válce, závit podle vrtáku, Ks podle popisu; dva sloupce nad HOLE_SPLIT", () => {
+  it("čisté funkce: holeTableRows slučuje souosé válce, závit podle vrtáku, Ks podle popisu; pět skupin poloh nad HOLE_SPLIT", () => {
     const row = (x: number, y: number, d: number): HoleRow => ({ tag: "", x, y, d, c: [x, -y], view: "top" });
     const rows = holeTableRows([row(10, 10, 14), row(10, 10, 8), row(30, 10, 6.8), row(50, 10, 6.647), row(70, 10, 6.647)], [{ r: 3.4, label: "M8 hl. 12" }]);
     expect(rows.map((h) => [h.tag, h.label])).toEqual([["A1", "Ø6,647"], ["A2", "Ø6,647"], ["B1", "M8"], ["C1", "Ø8 ⌴Ø14"]]);
     expect(holeTableColumns(Array.from({ length: HOLE_SPLIT }, (_, i) => i)).length).toBe(1);
-    expect(holeTableColumns(Array.from({ length: 40 }, (_, i) => i)).map((c) => c.length)).toEqual([20, 20]);
+    expect(holeTableColumns(Array.from({ length: 40 }, (_, i) => i)).map((c) => c.length)).toEqual([8, 8, 8, 8, 8]);
+    expect([0, 25, 26, 51, 52].map(kindLetter)).toEqual(["A", "Z", "AA", "AZ", "BA"]);
   });
   it("souřadnicové kóty s více druhy děr: značka skupiny u každé díry i v popisu; „díry souřadnicově“ vypne tabulku listu", async () => {
     const pts = [[57.4, 15.1], [64.7, 64.2], [90.3, 67.9], [107.3, 51.3], [9.4, 42.2], [9.6, 19.9], [26.9, 46.4], [55.9, 51.6], [101.6, 19.8], [67.4, 48.5], [80.2, 34.3], [17, 11.6], [30.4, 25.2], [42, 61.6], [48.3, 32.6], [85.7, 13.7], [34.6, 70.9], [19, 33.9], [91.9, 45.4], [44.4, 21.7], [68.9, 19.9], [31.7, 35.5]];
@@ -194,16 +195,18 @@ describe("B12 – tabulka děr v kterémkoli pohledu, jeden řádek na polohu, s
     expect(back.doc.drawings![0].options.holeTable).toBe(true);
     expect((await sheetRes(back.doc)).holes?.length).toBe(22);
   }, 300_000);
-  it("dlouhá tabulka (40 děr) ve dvou sloupcích; překryje-li na plném listu pohled, protokol to řekne", async () => {
+  it("velká deska (40 děr): popis druhu jednou s hloubkami, polohy v pěti skupinách, počátek 0; překryje-li na plném listu pohled, protokol to řekne", async () => {
     // 8 × 5 poloh v nepravidelné mřížce (různé průměry), díry se nepřekrývají
     const holes = Array.from({ length: 40 }, (_, i) => `díra ${[6.6, 8.5, 11, 5.5][i % 4]} skrz v ${15 + (i % 8) * 24 + (Math.floor(i / 8) % 2) * 5} ${15 + Math.floor(i / 8) * 28 + (i % 3) * 3}`).join("\n");
     const { doc, log } = await runText(`nový díl Deska40\nkvádr 200 150 20\n${holes}\nvýkres A3 na šířku měřítko 1:1 pohledy přední,horní,pravý\nkótovat díry tabulka`);
     const res = await sheetRes(doc);
     expect(res.holes?.length).toBe(40);
     const overlap = (res.issues ?? []).filter((i) => i.kind === "hole-table-overlap");
-    // tabulka ve dvou sloupcích (21 řádků výšky místo 41) – a pokud i tak leží přes pohled, je to ve výsledku příkazu
+    // polohy v pěti skupinách (8 řádků místo 40) – a pokud i tak leží přes pohled, je to ve výsledku příkazu
     if (overlap.length) expect(log.some((l) => /^⚠ Tabulka děr \(40 řádků\) překrývá pohled/.test(l))).toBe(true);
-    expect(res.svg.match(/>Zn\.</g)?.length).toBe(2);
+    expect(res.svg.match(/>Zn\.</g)?.length).toBe(5);
+    expect(res.svg.match(/>Ø6,6 skrz</g)?.length).toBe(1); // popis druhu jen jednou, u díry na desce je jen značka
+    expect(res.svg).toMatch(/>0<\/text>/);
   }, 300_000);
 });
 

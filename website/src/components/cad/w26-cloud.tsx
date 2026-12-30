@@ -154,7 +154,9 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     if (!big || asked.current.has(docKey)) return;
     if (scriptOwnsBuild()) return void asked.current.add(docKey);
     const s = cloudState();
-    if (!s.ask || s.auto || (!cloudConfig() && liteEnabled()) || partsOf(doc).some((p) => isServed(p.key)) || !helps(doc)) return;
+    // ukládání do počítače je zapnuté = člověk už jednou odpověděl a sestavy se ukládají samy; záznam cloudu platí jen pro jednu verzi
+    // programu, takže by se po každém nasazení (a u volby „jen do počítače“ po každém obnovení stránky) ptal znovu na totéž
+    if (!s.ask || s.auto || liteEnabled() || partsOf(doc).some((p) => isServed(p.key)) || !helps(doc)) return;
     let live = true;
     const t = setTimeout(() => {
       void findSaved(partsOf(doc), MCAD_VERSION).catch((bug0) => quietly(bug0, "w26-cloud.t", null)).then((f) => {

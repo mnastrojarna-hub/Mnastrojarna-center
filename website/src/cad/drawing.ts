@@ -38,7 +38,7 @@ import { placeSheetQr } from "./drawing-qr";
 import { partGeom } from "./drawing-dims-geom";
 import { outline } from "./w28vykresy2/profile-points";
 import { drawProfileTable, onSheet, type ProfileOnSheet, type ProfileTable } from "./w28vykresy2/profile-table";
-import { holeTableColumns, holeTableCounts, holeTableKey, holeTableRows } from "./drawing-holetable";
+import { HOLE_SPLIT, holeKinds, holeTableColumns, holeTableCounts, holeTableKey, holeTableLines, holeTableRows, kindLetter, type HoleText } from "./drawing-holetable";
 import { drawTechTable, techTableHeight, type TechRow } from "./w26vyroba/tech-table";
 import { drawTubeTables, tubeTableHeight, type TubeDrawTable } from "./w28trubky/table";
 import { drawGearTables, gearTableHeight, gearTableWidth } from "./drawing-geartable";
@@ -135,6 +135,8 @@ export type DrawingMeta = {
   edges?: string;
   /** závitové díry: poloměr jádrového vrtání → popis (např. „M6 hl. 12“) – místo Ø jádra se kótuje označení závitu */
   threads?: { r: number; label: string }[];
+  /** úplný popis každé díry („Ø3,2 skrz ⌴ Ø6 ↧4“) pro tabulku děr velké desky – makeSmartDrawing */
+  holeTexts?: HoleText[];
   /** závity pro kreslení podle ISO 6410-1 – doplní jádro (w26vykres/thread-marks.ts) */
   threadMarks?: ThreadMark[];
   /** poznámky k plechu (křížový zlom) – v patičce nad razítkem */
@@ -237,6 +239,8 @@ export type HoleRow = {
   thread?: string;
   /** popis do tabulky („Ø8 ⌴Ø14“, „M8 ⌴Ø20“) – cad/drawing-holetable.ts */
   label?: string;
+  /** úplný popis díry i s hloubkami („Ø3,2 skrz ⌴ Ø6 ↧4“) */
+  text?: string;
 };
 
 /** položka kusovníku na listu; druh a údaje normálie / nákupu z cad/bom-model.ts (oddíly a sloupce – vlna 22, bod 19) */
@@ -2547,7 +2551,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   const holePick = opts.holeTable ? pickHoleView(circlesAll, opts.views, rot, meta.threads ?? [], opts.holeTableView) : null;
   const holeView: ViewKey = holePick?.view ?? (opts.views.top ? "top" : "front");
   // jeden řádek na polohu díry (zahloubení ve stejném řádku, závit označením) – cad/drawing-holetable.ts
-  const holeRows = holePick ? holeTableRows(holePick.rows, meta.threads ?? []) : [];
+  const holeRows = holePick ? holeTableRows(holePick.rows, meta.threads ?? [], holeTextAt(camOf(holePick.view, rot), meta.holeTexts)) : [];
   // výška pásu nad spodním okrajem: razítko + kusovník + tabulka děr (dlouhá ve dvou sloupcích – výšku dá první)
   // tabulka údajů pružin leží nad tabulkou děr – její výška patří do pásu i do odsazení patičky razítka („Rozměry v mm“, List)
   const tubeTabs = opts.tubeTable === false ? [] : (meta.tubes ?? []);
@@ -2563,7 +2567,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   /** horní hrana pásu tabulek ozubení: pod tabulkou revizí (ta je na M + 6, řádek 6 mm), jinak u horního rámu */
   const gearTop = M + (meta.revisions?.length ? 6 + (meta.revisions.length + 1) * 6 + 3 : 3);
   // tabulky nad razítkem kromě kusovníku (tabulka děr, údaje pružin)
-  const tablesH = holeTableHeight(holeTableColumns(holeRows)[0]) + springH + techH;
+  const tablesH = holeTableHeight(holeRows) + springH + techH;
   // kusovník (vlna 22, bod 17): nad razítkem, dlouhý ve sloupcích vlevo od razítka, nebo na samostatném listu – nikdy tiché
   // zmenšení pohledů na 1:200 ani přetečení přes horní rám (plán podle formátu listu: `bomPlanFor`)
   const bomRows = meta.bom?.length ? bomRowsOf(meta.bom) : [];
@@ -3405,6 +3409,13 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       texts.push(t);
       occT.addText(t);
     }
+    // počátek souřadnic tabulky: levý dolní roh obrysu pohledu (RZ28-06)
+    const p0 = holeRows.length > HOLE_SPLIT ? placed.get(holeView) : undefined;
+    if (p0 && hv0) {
+      const [x, y] = toSheet(p0, [hv0.x0, hv0.y0 + hv0.h]);
+      polys.push({ layer: "dim", pts: Array.from({ length: 25 }, (_, i): Vec2 => [x + 1.3 * Math.cos((i * Math.PI) / 12), y + 1.3 * Math.sin((i * Math.PI) / 12)]) });
+      texts.push({ x: x - 2.2, y: y + 4.6, s: "0", size: 3.5, bold: true, anchor: "end", layer: "dim" });
+    }
   }
   // detailní pohledy
   const details: NonNullable<DrawingResult["details"]> = [];
@@ -3521,7 +3532,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   if (holeRows.length) {
     holeTable(SW - M - TB.w, yTop, holeRows, polys, texts);
     // tabulka nad razítkem nesmí ležet přes pohledy (plný list v pevném měřítku) – jinak varování s pohledy
-    const th = holeTableHeight(holeTableColumns(holeRows)[0]);
+    const th = holeTableHeight(holeRows);
     const band: Rect = { x: SW - M - TB.w, y: yTop - th, w: TB.w, h: th };
     const hit = ownViews().filter((p) => overlaps({ x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s }, band));
     if (hit.length) {
@@ -3531,16 +3542,16 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     }
   }
   if (holeRows.length) {
-    const th = holeTableHeight(holeTableColumns(holeRows)[0]);
+    const th = holeTableHeight(holeRows);
     tables.push({ kind: "holes", x: SW - M - TB.w, y: yTop - th, w: TB.w, h: th });
   }
   // tabulka údajů pružiny (EN ISO 2162-2) nad tabulkou děr / kusovníkem – místo je v TBH
   if (opts.springTable && meta.springData?.length) {
-    drawSpringTables(SW - M - TB.w, yTop - holeTableHeight(holeTableColumns(holeRows)[0]), TB.w, meta.springData, polys, texts);
-    tables.push({ kind: "springs", x: SW - M - TB.w, y: yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH + tubeH, w: TB.w, h: springH - tubeH });
+    drawSpringTables(SW - M - TB.w, yTop - holeTableHeight(holeRows), TB.w, meta.springData, polys, texts);
+    tables.push({ kind: "springs", x: SW - M - TB.w, y: yTop - holeTableHeight(holeRows) - springH + tubeH, w: TB.w, h: springH - tubeH });
   }
   if (tubeTabs.length) {
-    const top = yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH;
+    const top = yTop - holeTableHeight(holeRows) - springH;
     drawTubeTables(SW - M - TB.w, top + tubeH, TB.w, tubeTabs, polys, texts);
     const band: Rect = { x: SW - M - TB.w, y: top, w: TB.w, h: tubeH - 3 };
     tables.push({ kind: "tubes", ...band });
@@ -3552,7 +3563,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     }
   }
   if (techH) {
-    const y0 = yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH - techH;
+    const y0 = yTop - holeTableHeight(holeRows) - springH - techH;
     if (opts.techPlace === "sheet") texts.push({ x: SW - M - TB.w + 1.5, y: y0 + 3.4, s: tr("Technické podmínky ({0}): samostatný list", techRows.length), size: 2.8, anchor: "start", layer: "text" });
     else {
       drawTechTable(SW - M - TB.w, y0, TB.w, techRows, polys, texts);
@@ -4888,7 +4899,7 @@ const holeCols = (): [string, number][] => [
   ["Ø", 40],
   [tr("Ks"), 36],
 ];
-const holeTableHeight = (rows: HoleRow[]) => (rows.length ? (rows.length + 1) * HOLE_ROW + 4 : 0);
+const holeTableHeight = (rows: HoleRow[]) => (rows.length ? holeTableLines(rows) * HOLE_ROW + 4 : 0);
 
 /**
  * Díry v daném pohledu: kružnice ohraničující vnitřní (konkávní) válcové plochy s osou ve směru pohledu – vnější válce
@@ -4924,7 +4935,7 @@ function holeRowsOf(circles: Circle[], viewKey: string, cam: Cam, threads: { r: 
   const kinds = [...new Set(list.map(kindKey))];
   const counters: Record<string, number> = {};
   return list.map((h) => {
-    const letter = String.fromCharCode(65 + Math.min(25, kinds.indexOf(kindKey(h))));
+    const letter = kindLetter(kinds.indexOf(kindKey(h)));
     counters[letter] = (counters[letter] ?? 0) + 1;
     return { tag: `${letter}${counters[letter]}`, x: Math.round((h.c[0] - x0) * 100) / 100, y: Math.round((yMax - h.c[1]) * 100) / 100, d: h.d, c: h.c, view: viewKey in CAMS ? viewKey : "top", ...(h.steps.length ? { steps: h.steps } : {}), ...(h.thread ? { thread: h.thread } : {}) };
   });
@@ -4982,18 +4993,18 @@ export function holeTableViewOf(shape: r.Shape3D, meta: DrawingMeta, opts: Parti
  * dva sloupce vedle sebe v šířce razítka (cad/drawing-holetable.ts).
  */
 function holeTable(x: number, yBottom: number, rows: HoleRow[], polys: Poly[], texts: DText[]) {
-  const cols = holeTableColumns(rows);
-  const h = holeTableHeight(cols[0]) - 4;
+  const h = holeTableHeight(rows) - 4;
   const y0 = yBottom - 4 - h;
-  const gw = TB.w / cols.length;
-  const k = gw / TB.w;
+  if (rows.length > HOLE_SPLIT) return longHoleTable(x, y0, h, rows, polys, texts);
+  const cols = [rows];
+  const gw = TB.w;
+  const k = 1;
   const count = holeTableCounts(rows);
   cols.forEach((part, g) => {
     const gx = x + g * gw;
     rect(polys, gx, y0, gw, h, "frame", 0.7);
     for (let i = 1; i <= part.length; i++) polys.push({ layer: "title", width: i === 1 ? 0.5 : undefined, pts: [[gx, y0 + i * HOLE_ROW], [gx + gw, y0 + i * HOLE_ROW]] });
-    // ve dvou sloupcích užší sloupec značky a počtu, širší popis
-    const widths = cols.length > 1 ? [12, 20, 20, 26, 12] : holeCols().map(([, w]) => w * k);
+    const widths = holeCols().map(([, w]) => w * k);
     let cx = gx;
     const colX: number[] = [];
     for (const w of widths) {
@@ -5002,9 +5013,7 @@ function holeTable(x: number, yBottom: number, rows: HoleRow[], polys: Poly[], t
       if (cx < gx + gw - 1e-6) polys.push({ layer: "title", pts: [[cx, y0], [cx, y0 + h]] });
     }
     const cell = (col: number, rowBottom: number, s: string, bold = false) => texts.push({ x: colX[col] + widths[col] / 2, y: rowBottom - 1.6, s, size: 2.6, bold, anchor: "middle", layer: "text" });
-    // ve dvou sloupcích je název tabulky nad ní (do úzkého sloupce značky se nevejde)
-    holeCols().forEach(([label], i) => cell(i, y0 + HOLE_ROW, i === 0 ? (cols.length > 1 ? tr("Zn.") : tr("Tabulka děr")) : label, true));
-    if (cols.length > 1 && g === 0) texts.push({ x: gx + 1, y: y0 - 1.2, s: tr("Tabulka děr"), size: 2.6, bold: true, anchor: "start", layer: "text" });
+    holeCols().forEach(([label], i) => cell(i, y0 + HOLE_ROW, i === 0 ? tr("Tabulka děr") : label, true));
     part.forEach((r, i) => {
       const rb = y0 + (i + 2) * HOLE_ROW;
       cell(0, rb, r.tag, true);
@@ -5014,6 +5023,53 @@ function holeTable(x: number, yBottom: number, rows: HoleRow[], polys: Poly[], t
       cell(4, rb, `${count.get(holeTableKey(r)) ?? 1}×`);
     });
   });
+}
+
+/**
+ * Velká deska (RZ28-06, 07): nahoře druhy děr – písmeno, celý popis jednou a počet; pod tím jen značka, X a Y ve skupinách
+ * sloupců vedle sebe.
+ */
+function longHoleTable(x: number, y0: number, h: number, rows: HoleRow[], polys: Poly[], texts: DText[]) {
+  const line = (a: Vec2, b: Vec2, width?: number) => polys.push({ layer: "title", ...(width ? { width } : {}), pts: [a, b] });
+  const put = (tx: number, row: number, s: string, anchor: "start" | "middle", bold = false) => texts.push({ x: tx, y: y0 + row * HOLE_ROW - 1.6, s, size: 2.6, bold, anchor, layer: "text" });
+  rect(polys, x, y0, TB.w, h, "frame", 0.7);
+  const kinds = holeKinds(rows);
+  const [a, b] = [x + 24, x + TB.w - 20];
+  put(x + 12, 1, tr("Tabulka děr"), "middle", true);
+  put(a + 2, 1, tr("Popis"), "start", true);
+  put((b + x + TB.w) / 2, 1, tr("Ks"), "middle", true);
+  kinds.forEach((k, i) => {
+    put(x + 12, i + 2, k.letter, "middle", true);
+    put(a + 2, i + 2, k.text, "start");
+    put((b + x + TB.w) / 2, i + 2, `${k.n}×`, "middle");
+  });
+  const top = kinds.length + 1;
+  const yt = y0 + top * HOLE_ROW;
+  for (let i = 1; i <= top; i++) line([x, y0 + i * HOLE_ROW], [x + TB.w, y0 + i * HOLE_ROW], i === 1 ? 0.5 : i === top ? 0.7 : undefined);
+  for (const v of [a, b]) line([v, y0], [v, yt]);
+  const cols = holeTableColumns(rows);
+  const gw = TB.w / cols.length;
+  const w = [0.28, 0.36, 0.36].map((f) => f * gw);
+  for (let i = 1; i <= cols[0].length; i++) line([x, yt + i * HOLE_ROW], [x + TB.w, yt + i * HOLE_ROW], i === 1 ? 0.5 : undefined);
+  cols.forEach((part, g) => {
+    const cx = [x + g * gw, x + g * gw + w[0], x + g * gw + w[0] + w[1]];
+    if (g) line([cx[0], yt], [cx[0], y0 + h], 0.5);
+    for (const v of cx.slice(1)) line([v, yt], [v, y0 + h]);
+    [tr("Zn."), "X", "Y"].forEach((s, i) => put(cx[i] + w[i] / 2, top + 1, s, "middle", true));
+    part.forEach((r, i) => [r.tag, fmtVal(r.x), fmtVal(r.y)].forEach((s, j) => put(cx[j] + w[j] / 2, top + 2 + i, s, "middle", j === 0)));
+  });
+}
+
+/** popis díry podle jejího středu v pohledu (`meta.holeTexts` – body a osy děr v modelu) */
+function holeTextAt(cam: Cam, list: HoleText[] | undefined): ((c: Vec2) => string | undefined) | undefined {
+  if (!list?.length) return undefined;
+  const key = (q: Vec2) => `${Math.round(q[0] * 50)},${Math.round(q[1] * 50)}`;
+  const at = new Map<string, string>();
+  for (const h of list) {
+    const along = dot(h.dir, cam.d);
+    if (Math.abs(Math.abs(along) - 1) < 1e-3) at.set(key(proj(cam, h.p)), along < 0 || !h.sided ? h.text : `${h.text} (${tr("z opačné strany")})`);
+  }
+  return (c) => at.get(key(c)) ?? [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => at.get(key([c[0] + i / 50, c[1] + j / 50])))).find(Boolean);
 }
 
 // ---------------------------------------------------------------- zóny listu (ISO 5457)

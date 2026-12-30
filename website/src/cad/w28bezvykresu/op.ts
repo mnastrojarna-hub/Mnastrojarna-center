@@ -140,7 +140,8 @@ export async function put(ctx: OpCtx, geo: Geo, d0: CadDoc, t: OneTarget, x0: Fa
   if (x.tol) {
     const old = ms.find((m) => m.kind === "functional" && mine(m));
     if (old?.tol && old.tol !== x.tol) was.push(`${old.tol} → ${x.tol}`);
-    add({ kind: "functional", tol: x.tol }, old);
+    // tolerance průměru díry; funkční prvek označený dřív příkazem `funkční` hlídá dál i polohu
+    add({ kind: "functional", tol: x.tol, ...(at.hole && (!old || old.sizeOnly) ? { sizeOnly: true as const } : {}) }, old);
   }
   if (x.ra || x.gtol || x.seat) {
     const old = ms.find((m) => m.kind === "spec" && mine(m));

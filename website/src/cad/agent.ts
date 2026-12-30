@@ -45,6 +45,7 @@ import { parseApiCommand, type ApiOp, type McadApiExt } from "./agent-api";
 import { parseSettingsCommand } from "./agent-settings";
 import { parseShapesLine, shapesSummary } from "./agent-shapes";
 import { polarHoleTokens } from "./agent-hole-polar";
+import { plainHole } from "./w28vety/hole-line";
 import { holeBottomText, holeDirText, holeDrillText, holeFieldRules, holeHeadText, holePointsText, holePositions, holeTextExtras, holeThreadDrill, holeThreadLenText } from "./agent-hole";
 import { applySplineTangents, parseSurfaceLine, splitSplineTangents, type SurfCmd } from "./agent-surfaces";
 import { draftDocStatusText, draftLine, draftUndoLine } from "./draft/prefix";
@@ -1040,7 +1041,9 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       // lidské zápisy (kolem osy Z, 90°, 1,5 rad, 4x, R2, 1x45° – vlna 25, agent-human.ts)
       const px = patternExtras(cmd, humanTokens(cmd, cmd === "thread" || cmd === "hole" ? mergeThreadTokens(tokenize(line).slice(1)) : tokenize(line).slice(1), canon)); // pole: „celé“, „vynechat 2 3“ (w27tvary)
       const picked = cmd === "extrude" || cmd === "revolve" ? takeCurves(px.tokens) : { rest: px.tokens }; // křivky e1 e2 (w28profil/text.ts)
-      const tokens = picked.rest;
+      // „díra 10H7 skrz“, „zahloubení 6 do hloubky 4“ (w28vety/hole-line.ts)
+      const plain = cmd === "hole" ? plainHole(picked.rest, canon) : null;
+      const tokens = plain?.tokens ?? picked.rest;
       // díra: dno ploché, hrot N, jádro / vrták [N], M8 (agent-hole.ts); hodnota názvu / materiálu… zůstane obecnému parseru
       // díra polárně Ø216 11,25 = poloha na roztečné kružnici ze zadaného průměru (vlna 25 kolo 4, agent-hole-polar.ts)
       const hx = cmd === "hole" ? holeTextExtras(polarHoleTokens(tokens) ?? tokens, (t) => (WORD_OPTS.has(canon(t)) && !["axis", "direction", "thread"].includes(canon(t)) ? "words" : FLAGS.has(canon(t)) || NUM_OPTS.has(canon(t)) || WORD_OPTS.has(canon(t)) ? "key" : null)) : null;
@@ -1184,6 +1187,11 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
           }
           const fillTop = pos.fill.some(Boolean);
           ops.push({ k: "feature", feature: f, line: no, fillTop, ...(fillTop && pos.points ? { fillPoints: pos.fill } : {}), ...(note ? { note } : {}) });
+          if (plain?.fit) {
+            if (thr) throw new Error(tr("díra: uložení {0} patří hladké díře – závit má toleranci u označení: díra závit M8-6H skrz v X Y", plain.fit));
+            endBlock();
+            ops.push({ k: "functional", cmd: { kind: "mark", target: [f.name, plain.fit], sizeOnly: true }, line: no });
+          }
           return;
         }
         case "fillet":

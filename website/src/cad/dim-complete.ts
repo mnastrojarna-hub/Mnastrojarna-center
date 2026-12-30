@@ -1519,6 +1519,7 @@ function applyMarks(doc: CadDoc, reqs: DimReq[], unchecked: string[]): { n: numb
         continue;
       }
       for (const q of own) {
+        if (m.sizeOnly && q.kind !== "size") continue;
         q.functional = true;
         if (m.tol && q.kind === "size") q.tol = m.tol;
         const d = q.kind === "pos" ? datums.find((x) => x.k === q.axis) : undefined;
