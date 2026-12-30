@@ -3,6 +3,8 @@
  * „OD 30, ID 20“, „bore 40 H7“, „4 holes 9 mm“. Mění jen zápis, nikdy hodnotu; používá ji čtení zadání i kontrola A21, aby
  * obě četly totéž.
  */
+import { geomPhrases, type GeomText } from "./geom-phrases";
+
 const N = String.raw`\d+(?:[.,]\d+)?`;
 const RULES: [RegExp, string][] = [
   // „se čtyřmi děrami“ → „s 4 díry“ (čtečka počítá číslem a prvním pádem)
@@ -20,6 +22,15 @@ const RULES: [RegExp, string][] = [
   [new RegExp(String.raw`(v\s+rozích[^.;]{0,30}?${N}\s*mm\s+od\s+)(?:okraje|kraje|krajů|hrany)(?!\p{L})`, "giu"), "$1okrajů"],
   [new RegExp(String.raw`(?:an?\s+)?(${N})\s*mm\s+(pitch|bolt)\s+circle`, "giu"), "$2 circle Ø$1"],
   [new RegExp(String.raw`\b((?:cent(?:ral|re|er)|through)\s+(?:hole|bore))\s+(?:of\s+)?(${N})\s*mm(?!\s*(?:deep|from))`, "giu"), "$1 Ø$2"],
+  // „shaft 40 mm diameter, 250 mm long“
+  [new RegExp(String.raw`(?<![\d.,])(${N})\s*mm\s+(?:in\s+)?dia(?:meter|\.)?(?!\p{L})\s*(?:,|and|by|x|×)?\s*(${N})\s*mm\s+(?:long|in\s+length)`, "giu"), "Ø$1 × $2 mm"],
+  // „materiál 11 600“ – třída oceli podle ČSN
+  [/(?<!\p{L})(materiál\p{L}*|mat\.)\s+(?=1[0-7]\s?\d{3}(?![\d.,]*\d))/giu, "$1 ocel "],
+  [new RegExp(String.raw`(?<!\p{L})Flachstahl\s+(?=${N}\s*(?:mm\s*)?[x×]\s*${N})`, "giu"), "Flachstab "],
+  // „a 30 mm diameter shoulder 50 mm long“
+  [new RegExp(String.raw`(?<![\d.,])(${N})\s*mm\s+dia(?:meter|\.)?\s+(shoulder|step)\s+(${N})\s*mm\s+long`, "giu"), "$2 Ø$1 × $3 mm"],
+  // „Steel bar 300 x 50 x 15“ – rozměr za slovem steel není označení oceli
+  [new RegExp(String.raw`(?<!\p{L})steel\s+(\p{L}+(?:\s+\p{L}+)?)\s+(?=${N}\s*(?:mm\s*)?[x×]\s*${N})`, "giu"), "$1, steel, "],
   // zkratky jen velkými písmeny – české „od 30“ je předložka
   [new RegExp(String.raw`\bO\.?D\.?\s*[:=]?\s*[Øø⌀]?\s*(?=${N})`, "gu"), "outer Ø"],
   [new RegExp(String.raw`\bI\.?D\.?\s*[:=]?\s*[Øø⌀]?\s*(?=${N})`, "gu"), "inner Ø"],
@@ -40,10 +51,14 @@ const RULES: [RegExp, string][] = [
   [/\s+(?:a|and|und)\s+(?=\d+\s*[x×]\s*Ø)/giu, ", "],
   // „z plechu 2 mm“, „2 mm sheet metal“, „3 mm Blech“ → tloušťka
   [new RegExp(String.raw`((?:z|ze)\s+plechu)\s+(?=${N}\s*mm)`, "giu"), "$1 tl. "],
+  [new RegExp(String.raw`((?:aus|from|of)\s+(?:blech|sheet(?:[\s-]*metal)?))\s+(?:t\s*=\s*)?(${N})\s*mm`, "giu"), "$1 t = $2 mm"],
   [new RegExp(String.raw`(?<![\d.,×x*]\s*)(${N})\s*mm\s+(sheet(?:[\s-]*metal)?|blech)(?!\p{L})`, "giu"), "$2 t = $1 mm"],
 ];
 /** plechový úhelník: „vnitřní rádius 3“ je poloměr ohybu, ne zaoblení hrany */
 const SHEET = /plech|sheet(?:[\s-]*metal)?\b|blech/iu;
 const ANGLE = /úhelník|ramen|\bangle\b|\blegs?\b|winkel|schenkel/iu;
-const INNER_R = /(?:vnitřní\s+(?:rádius|radius|poloměr)|(?:inside|inner|internal)\s+radius|innenradius)(?!\s+ohyb)/giu;
-export const briefPhrases = (t: string): string => RULES.reduce((s, [re, to]) => s.replace(re, to), SHEET.test(t) && ANGLE.test(t) ? t.replace(INNER_R, "vnitřní poloměr ohybu") : t);
+const INNER_R = /(?:vnitřní\s+(?:rádius|radius|poloměr|R(?=\s*\d))|(?:inside|inner|internal)\s+radius|innenradius)(?!\s+ohyb)/giu;
+const plain = (t: string): string => RULES.reduce((s, [re, to]) => s.replace(re, to), SHEET.test(t) && ANGLE.test(t) ? t.replace(INNER_R, "vnitřní poloměr ohybu") : t);
+/** i polohy a délky řečené slovem (geom-phrases.ts); `notes` = výklady pro protokol */
+export const briefPhrasesNoted = (t: string): GeomText => geomPhrases(plain(t));
+export const briefPhrases = (t: string): string => briefPhrasesNoted(t).text;

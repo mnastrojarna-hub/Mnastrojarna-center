@@ -14,6 +14,8 @@ export type HoleSpec = {
   positions?: Vec[];
   pitch_circle?: { diameter: number; count: number; start_angle?: number };
   counterbore?: { diameter: number; depth: number };
+  /** jen plechový úhelník: rameno, ve kterém díra je; polohy length = [x, y], height = [y, z] */
+  leg?: "length" | "height";
 };
 export type PocketSpec = { length: number; width: number; depth: number; center: Vec };
 export type PartSpec = {
@@ -87,6 +89,24 @@ function holeLines(h: HoleSpec, i: number): string[] {
   }
   if (!h.positions?.length) throw new SpecError(`${f}.positions`, tr("díra {0}: chybí polohy (positions) nebo roztečná kružnice (pitch_circle)", i + 1));
   return [`${head} ${h.positions.map((p, k) => { const [x, y] = xy(p, `${f}.positions[${k}]`); return `v ${n(x)} ${n(y)}`; }).join(" ")}`];
+}
+
+/** díra v rameni úhelníku: celá v rovné části, svislé rameno leží v rovině X = délka */
+function legLines(p: PartSpec, h: HoleSpec, i: number): string[] {
+  const f = `holes[${i}]`;
+  const leg = h.leg ?? "length";
+  if (leg !== "length" && leg !== "height") throw new SpecError(`${f}.leg`, tr("rameno díry je „length“ nebo „height“"));
+  const back = p.thickness! + p.bend_radius!;
+  const size = leg === "length" ? p.length! : p.height!;
+  const r = (h.thread ? Number(/\d+(?:[.,]\d+)?/.exec(thread(h.thread, `${f}.thread`))![0].replace(",", ".")) : (h.diameter ?? 0)) / 2;
+  (h.positions ?? []).forEach((v, k) => {
+    const [a, b] = xy(v, `${f}.positions[${k}]`);
+    const [along, across] = leg === "length" ? [size - a, b] : [b, a];
+    if (along - r < back || along + r > size || across - r < 0 || across + r > p.width!) throw new SpecError(`${f}.positions[${k}]`, tr("díra {0} zasahuje do ohybu nebo mimo rameno (rovná část začíná {1} od vnějšího rohu)", i + 1, n(back)));
+  });
+  if (leg === "length") return holeLines(h, i);
+  if (h.depth !== undefined || h.counterbore || h.pitch_circle) throw new SpecError(f, tr("díra {0} na svislém rameni: jen průchozí s polohami (positions) – ostatní pošli v poli script", i + 1));
+  return holeLines({ ...h, positions: h.positions }, i).map((l) => `${l.replace(/ v (\S+) (\S+)/gu, ` v ${n(p.length!)} $1 $2`)} osa X`);
 }
 
 /** příkazy modelu dílu (bez založení dokumentu a bez výkresu) */
@@ -167,14 +187,27 @@ export function partLines(p: PartSpec): string[] {
     if (d >= top) throw new SpecError(`pockets[${i}].depth`, tr("kapsa hloubky {0} je stejná nebo hlubší než deska {1}", n(d), n(top)));
     L.push(`kvádr ${n(a)} ${n(b)} ${n(d)} v ${n(cx - a / 2)} ${n(cy - b / 2)} ${n(top - d)} odebrat`);
   });
-  if (p.shape !== "shaft") (p.holes ?? []).forEach((h, i) => L.push(...holeLines(h, i)));
+  if (p.shape === "sheet_angle") (p.holes ?? []).forEach((h, i) => L.push(...legLines(p, h, i)));
+  else if (p.shape !== "shaft") (p.holes ?? []).forEach((h, i) => L.push(...holeLines(h, i)));
   return L;
+}
+
+/**
+ * Stejný Ø v obou ramenech úhelníku: list z modelu kótuje jen díry vidět shora a druhou kótu bere jako dvojí. Svislé rameno
+ * proto dostane pohled zprava s vlastní kótou průměru. Jen po jedné díře – u víc děr by list napsal společný počet („4× Ø9“)
+ * k dírám jednoho ramene, takový výkres se radši nevydá.
+ */
+function twoLegs(p: PartSpec): string[] | null {
+  const at = (leg: string) => (p.shape === "sheet_angle" ? (p.holes ?? []).filter((h) => h.diameter !== undefined && (h.leg ?? "length") === leg) : []);
+  const same = at("height").filter((h) => at("length").some((x) => x.diameter === h.diameter));
+  if (same.some((h) => [...at("height"), ...at("length")].filter((x) => x.diameter === h.diameter).reduce((k, x) => k + (x.positions?.length ?? 0), 0) !== 2)) return null;
+  return same.length ? ["výkres pohledy přední,horní,pravý,iso", ...same.map((h) => `výkres kóta průměr pohled pravý střed ${n(h.positions![0][0])} ${n(h.positions![0][1])} r ${n(h.diameter! / 2)}`), "výkres dokótovat"] : null;
 }
 
 /** příkazy výkresu dílu: list z modelu, tolerance ze zadání, číslo výkresu a kreslil */
 export function sheetLines(p: PartSpec, o: { number: string; author: string }): string[] {
   return [
-    "výkres z modelu",
+    ...(twoLegs(p) ?? ["výkres z modelu"]),
     ...(p.tolerances ?? []).map((t, i) => {
       if (typeof t.fit !== "string" || !/^(?:[A-Z]{1,2}|[a-z]{1,2})\d{1,2}$/.test(t.fit)) throw new SpecError(`tolerances[${i}].fit`, tr("„{0}“ není uložení ISO 286 (H7, g6)", String(t.fit)));
       return `výkres tolerance Ø${n(pos(t.diameter, `tolerances[${i}].diameter`))} ${t.fit}`;
@@ -198,7 +231,7 @@ export function partSchema(): Record<string, unknown> {
       segments: { type: "array", items: { type: "object", properties: { diameter: num("mm"), length: num("mm") }, required: ["diameter", "length"], additionalProperties: false } },
       threads: { type: "array", description: "external threads on shaft ends", items: { type: "object", properties: { designation: { type: "string", description: "M24 or M20x1.5" }, length: num("mm"), end: { type: "string", enum: ["left", "right"] } }, required: ["designation", "length", "end"], additionalProperties: false } },
       bend_radius: num("inside bend radius, mm"), corner_radius: num("plate corners, mm"), chamfer: num("outer edges × 45°, mm"),
-      holes: { type: "array", items: { type: "object", properties: { diameter: num("mm"), thread: { type: "string", description: "tapped hole: M8, M10x1" }, depth: num("mm; leave out for a through hole"), positions: { type: "array", items: point, description: "[x, y] from the origin" }, pitch_circle: { type: "object", properties: { diameter: num("mm"), count: { type: "integer", minimum: 2 }, start_angle: { type: "number", description: "degrees from X" } }, required: ["diameter", "count"], additionalProperties: false }, counterbore: { type: "object", properties: { diameter: num("mm"), depth: num("mm") }, required: ["diameter", "depth"], additionalProperties: false } }, additionalProperties: false } },
+      holes: { type: "array", items: { type: "object", properties: { diameter: num("mm"), thread: { type: "string", description: "tapped hole: M8, M10x1" }, depth: num("mm; leave out for a through hole"), positions: { type: "array", items: point, description: "[x, y] from the origin" }, pitch_circle: { type: "object", properties: { diameter: num("mm"), count: { type: "integer", minimum: 2 }, start_angle: { type: "number", description: "degrees from X" } }, required: ["diameter", "count"], additionalProperties: false }, counterbore: { type: "object", properties: { diameter: num("mm"), depth: num("mm") }, required: ["diameter", "depth"], additionalProperties: false }, leg: { type: "string", enum: ["length", "height"], description: "sheet_angle only. length (default): horizontal leg, positions [x, y], x = 0 at its free end. height: vertical leg, positions [y, z], z = 0 at the bottom face." } }, additionalProperties: false } },
       pockets: { type: "array", items: { type: "object", properties: { length: num("X, mm"), width: num("Y, mm"), depth: num("mm"), center: point }, required: ["length", "width", "depth", "center"], additionalProperties: false } },
       material: { type: "string", description: "S235JR, C45, 1.4301, EN AW-6082…" },
       tolerances: { type: "array", items: { type: "object", properties: { diameter: num("mm"), fit: { type: "string", description: "ISO 286: H7, g6…" } }, required: ["diameter", "fit"], additionalProperties: false } },

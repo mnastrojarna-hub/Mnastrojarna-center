@@ -10,7 +10,8 @@ import { briefNormalize } from "../w25a21d/brief-normalize";
 import { briefMaterialKind, briefMaterials } from "../w25a21f/brief-material";
 import { briefFits, type BriefFit } from "../w25a21f/brief-tol";
 import { bendOf, briefBores } from "./brief-derived";
-import { briefPhrases } from "./phrases";
+import { shaftEnds } from "./geom-phrases";
+import { briefPhrases, briefPhrasesNoted } from "./phrases";
 import { cleanText, type HoleSpec, type PartSpec, type Vec } from "./task-spec";
 
 export type BriefRead = { part: PartSpec | null; /** co se nepřečetlo (prázdné = díl je celý ze zadání) */ missing: string[]; /** obvyklé výklady, které zadání neříká výslovně */ assumed: string[] };
@@ -30,7 +31,7 @@ const SHAPES: [PartSpec["shape"], RegExp][] = [
   ["shaft", /\b(?:hridel\w*|shaft\w*|\w*welle\w*|cep\w*|pin|pins|bolzen|spindle|spindel)\b/u],
   ["tube", /\b(?:trubk\w*|pouzdr\w*|tube|sleeve|bush\w*|\w*rohr|\w*buchse|\w*hulse|krouz\w*|\w*ring|spacer\w*)\b/u],
   ["disc", /\b(?:circular\s+plate|round\s+plate|kruhova\s+deska|runde\s+platte|deckel|prirub\w*|kotouc\w*|podlozk\w*|vick\w*|vik[oa]|washers?|flange|\w*flansch|disc|disk|\w*scheibe|valec|cylinder|zylinder|rondel\w*)\b/u],
-  ["plate", /\b(?:desk\w*|\w*plate|\w*platte|kvadr\w*|hranol\w*|block|blok\w*|quader|lista|listy|leiste|kostk\w*|cube|wurfel)\b/u],
+  ["plate", /\b(?:flat\s+bar|flachst\w*|ploch\w+\s+tyc\w*|plochac\w*|desk\w*|\w*plate|\w*platte|kvadr\w*|hranol\w*|block|blok\w*|quader|lista|listy|leiste|kostk\w*|cube|wurfel)\b/u],
 ];
 const KIND_NAME: Record<string, string> = { hlinik: "hliník", nerez: "nerez", mosaz: "mosaz", med: "měď", titan: "titan" };
 /** prvky, které strukturovaný díl neumí – bez nich by výsledek nebyl podle zadání */
@@ -57,6 +58,8 @@ function holeOf(h: BriefHole, p: PartSpec, i: number, out: BriefRead): HoleSpec 
     return null;
   }
   const pitch = pairPitch(fold(h.text));
+  // plech: díra na svislém rameni má polohy (y; z)
+  if (p.shape === "sheet_angle" && h.pos.length) spec.leg = /\bsvisl\w*/u.test(fold(h.text)) ? "height" : "length";
   let at: Vec[] = h.pos;
   if (!at.length && (h.sym || pitch)) {
     if (!h.sym) out.assumed.push(tr("díry {0} s roztečí {1} × {2} leží souměrně ke středu desky (zadání polohu neuvádí)", name, fmt(pitch![0]), fmt(pitch![1])));
@@ -71,6 +74,15 @@ function holeOf(h: BriefHole, p: PartSpec, i: number, out: BriefRead): HoleSpec 
   else if (h.n !== null && h.n !== at.length) out.missing.push(tr("díra {0}: {1} poloh, ale {2} kusů", name, at.length, h.n));
   else return { ...spec, positions: at };
   return null;
+}
+
+/** stejné díry na obou ramenech čtečka slévá do jedné skupiny – úseky „na … rameni 2× díra …“ se zase rozdělí */
+function byLeg(h: BriefHole): BriefHole[] {
+  const parts = h.text.split(/;\s*(?=na\s+(?:svislém|vodorovném)\s+rameni\s)/u);
+  const counts = parts.map((t) => Number(/rameni (\d+)×/u.exec(t)?.[1]));
+  if (parts.length < 2 || counts.reduce((x, v) => x + v, 0) !== h.pos.length) return [h];
+  let k = 0;
+  return parts.map((text, i) => ({ ...h, text, n: counts[i], pos: h.pos.slice(k, (k += counts[i])) }));
 }
 
 /** čísla použitá v díle (i počty a polohy) – proti nim se kontroluje, že zadání nezůstalo nepřečtené */
@@ -91,13 +103,15 @@ export function readBrief(brief: string): BriefRead {
   for (const x of facts.ambiguous ?? []) out.missing.push(tr("nejednoznačné zadání: {0}", x.options.join(" / ")));
   for (const x of facts.unitQ ?? []) out.missing.push(tr("jednotka čísel {0} není jasná", x.nums.join(", ")));
 
+  out.assumed.push(...briefPhrasesNoted(brief).notes);
+
   const bend = bendOf([brief]);
   // ne facts.tuples: tam se stejné rozměry slévají a hřídel Ø30 × 50, Ø45 × 20, Ø30 × 50 by přišel o třetí úsek
   const tuples = briefTokens(norm).tuples;
   const triples = tuples.filter((t) => t.vals.length === 3 && t.vals.every((v) => !v.dia));
   const steps = tuples.filter((t) => t.vals.length === 2 && t.vals[0].dia && !t.vals[1].dia).map((t) => ({ diameter: t.vals[0].v, length: t.vals[1].v }));
   // „osazený hřídel“ s vypsanými úseky je obyčejný hřídel
-  const un = UNSUPPORTED.exec(steps.length > 1 ? ft.replace(/\bosazen\w*/gu, " ") : ft);
+  const un = UNSUPPORTED.exec(steps.length > 2 ? ft.replace(/\bosazen\w*/gu, " ") : steps.length > 1 ? ft.replace(/\bosazen(?:y|a|e|eho|ou)\s+(?=hrid|cep)|(?<=\b(?:hridel\w*|cep\w*)\s+)osazen(?:y|a|e)\b/gu, " ") : ft);
   if (un) out.missing.push(tr("„{0}“ – tento prvek ze zadání větou nepostavím", un[0]));
   const words = [...ft.matchAll(new RegExp(String.raw`Ø\s*${N}\s*(?:mm\s*)?(?:,?\s*)(?:delk\w*|dl\.?|length|long|lange|lang)${OF}${N}`, "gu"))].map((m) => ({ diameter: num(m[1]), length: num(m[2]) }));
   const first = SHAPES.map(([s, re]) => ({ s, at: re.exec(ft)?.index ?? Infinity })).sort((a, b) => a.at - b.at)[0];
@@ -112,8 +126,9 @@ export function readBrief(brief: string): BriefRead {
   const thickW = grab(ft, String.raw`\b(?:tloustk\w*|tl\.?|thick(?:ness)?|dicke|vysk\w*|height|hohe)${OF}${N}`) ?? grab(ft, String.raw`${N}\s*(?:mm\s+)?(?:thick|dick)\b`);
   const part: PartSpec = { shape };
   if (shape === "sheet_angle") {
-    const pair = tuples.find((t) => t.vals.length === 2 && t.vals.every((v) => !v.dia));
-    const w = grab(ft, String.raw`\b(?:sirk\w*|width|breite)${OF}${N}`) ?? grab(ft, String.raw`${N}\s*(?:mm\s+)?(?:wide|breit)\b`) ?? lenW;
+    // „úhelník 70 × 50 × 40“ = ramena a šířka
+    const pair = tuples.find((t) => t.vals.length === 2 && t.vals.every((v) => !v.dia)) ?? triples[0];
+    const w = pair?.vals[2]?.v ?? grab(ft, String.raw`\b(?:sirk\w*|width|breite)${OF}${N}`) ?? grab(ft, String.raw`${N}\s*(?:mm\s+)?(?:wide|breit)\b`) ?? lenW;
     Object.assign(part, { thickness: bend!.t, bend_radius: bend!.r, ...(pair ? { length: pair.vals[0].v, height: pair.vals[1].v } : {}), ...(w !== undefined ? { width: w } : {}) });
     if (!pair) out.missing.push(tr("úhelník: chybí délky ramen (60 × 40)"));
     if (w === undefined) out.missing.push(tr("úhelník: chybí šířka plechu"));
@@ -127,6 +142,7 @@ export function readBrief(brief: string): BriefRead {
     else if (cube !== undefined) Object.assign(part, { length: cube, width: cube, thickness: cube });
     else out.missing.push(tr("deska: chybí rozměry délka × šířka × tloušťka"));
   } else if (shape === "shaft") {
+    if (shaftEnds(briefPhrases(brief)).open) out.missing.push(tr("hřídel: u osazení na konci není jasné, zda je délka hřídele celková – napiš celkovou délku nebo všechny úseky (Ø × délka) zleva doprava"));
     const seg = steps.length ? steps : words;
     if (seg.length) part.segments = seg;
     else {
@@ -166,7 +182,7 @@ export function readBrief(brief: string): BriefRead {
   }
 
   // sražení a zaoblené rohy
-  const chamfer = grab(ft, String.raw`\b(?:sraz\w*|chamfer\w*|fasen?|break\s+(?:all\s+)?edges?|kanten\s+(?:gebrochen|brechen|fasen))(?:\s+(?:vsech\s+|vnejsich\s+|all\s+|outer\s+|edges?|hran\w*|cel\w*|koncu|alle\s+|kanten|on\s+both\s+ends|ends))*${OF}(?:by\s+|to\s+|o\s+|mit\s+)?${N}`) ?? grab(ft, String.raw`${N}\s*(?:mm\s*)?(?:[×x*]\s*45\s*°?\s*)?(?:chamfer|fase)`);
+  const chamfer = grab(ft, String.raw`\b(?:sraz\w*|hrany(?=\s+\d+(?:[.,]\d+)?\s*[×x*]\s*45)|chamfer\w*|fasen?|break\s+(?:all\s+)?edges?|kanten\s+(?:gebrochen|brechen|fasen))(?:\s+(?:vsech\s+|vnejsich\s+|all\s+|outer\s+|edges?|hran\w*|cel\w*|koncu|alle\s+|kanten|on\s+both\s+ends|ends))*${OF}(?:by\s+|to\s+|o\s+|mit\s+)?${N}`) ?? grab(ft, String.raw`${N}\s*(?:mm\s*)?(?:[×x*]\s*45\s*°?\s*)?(?:chamfer|fase)`);
   if (chamfer !== undefined && chamfer > 0) {
     part.chamfer = chamfer;
     used.push(45);
@@ -178,7 +194,7 @@ export function readBrief(brief: string): BriefRead {
   // díry; závit hřídele bez polohy je vnější
   // „čep Ø18 h6“ je průměr hřídele s uložením, ne díra
   const own = (h: BriefHole) => shape === "shaft" && !h.thread && !!part.segments?.some((x) => eq(x.diameter, h.d)) && !/\b(?:dir|otvor|vrt|hole|bore|bohrung)/u.test(fold(h.text));
-  const holes = facts.holes.filter((h) => !own(h) && !(shape === "tube" && !h.thread && !h.pos.length && h.pcr === undefined));
+  const holes = facts.holes.flatMap(shape === "sheet_angle" ? byLeg : (h) => [h]).filter((h) => !own(h) && !(shape === "tube" && !h.thread && !h.pos.length && h.pcr === undefined));
   holes.forEach((h, i) => {
     if (shape === "shaft") {
       const len = grab(fold(h.text), String.raw`(?:delk\w*|length|lange|long)${OF}${N}`) ?? grab(ft, String.raw`${fold(h.thread ?? "-")}\s*,?\s*(?:delk\w*|length|lange)${OF}${N}`) ?? h.tdepth ?? h.depth;
@@ -201,6 +217,7 @@ export function readBrief(brief: string): BriefRead {
     if (h.sym) used.push(...h.sym.pitch);
     used.push(...(pairPitch(fold(h.text)) ?? []), ...(h.n ? [h.n] : []));
   });
+  if (shape === "sheet_angle" && !part.holes && /\b(?:dir[ayu]?|der|otvor\w*|holes?|\w*bohrung\w*)\b/u.test(ft)) out.missing.push(tr("díry v úhelníku: napiš, ve kterém rameni jsou, jak daleko od jeho konce a jak daleko od bočních hran"));
   for (const k of facts.pockets ?? []) {
     if (shape !== "plate" || k.depth === undefined) out.missing.push(tr("kapsa {0} × {1}: chybí hloubka nebo deska", fmt(k.a), fmt(k.b)));
     else {
@@ -212,7 +229,7 @@ export function readBrief(brief: string): BriefRead {
   if (facts.kinds.has("pocket") && !facts.pockets?.length && !UNSUPPORTED.test(ft)) out.missing.push(tr("kapsa: chybí rozměry"));
   if (facts.kinds.has("shell")) out.missing.push(tr("„{0}“ – tento prvek ze zadání větou nepostavím", tr("skořepina")));
 
-  const mats = briefMaterials([brief]);
+  const mats = briefMaterials([briefPhrases(brief)]);
   const word = MAT_W.exec(ft)?.[0].trim();
   if (mats.length === 1) part.material = mats[0].replace(/^(?=[1-8]\d{3}(?:-T\d+)?$)/, "EN AW-");
   else if (mats.length > 1) out.missing.push(tr("zadání má víc materiálů: {0}", mats.join(", ")));

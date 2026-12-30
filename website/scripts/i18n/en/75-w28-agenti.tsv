@@ -91,3 +91,11 @@ závit délky {0} je delší než úsek hřídele {1}	a thread {0} long is longe
 závity {0}: model {1}×, zadání {2}×	threads {0}: model {1}×, brief {2}×
 model je z cizího souboru: tolerance, uložení a materiál v něm nejsou, obecná tolerance, drsnost a materiál v razítku jsou výchozí hodnoty – doplň je z podkladů a potvrď s člověkem; výkres nese původ S IMPORTEM	the model comes from an external file: it holds no tolerances, fits or material, and the general tolerance, roughness and material in the title block are default values – complete them from the documents and confirm them with a person; the drawing carries the origin WITH IMPORT
 MCAD cizí model se zadáním neporovnal – porovnej rozměry na výkrese	MCAD did not compare the external model with the brief – compare the dimensions on the drawing
+délka {0} je celková délka hřídele i s osazením	{0} is the overall shaft length including the steps
+osazení je na pravém konci (zadání konec neuvádí)	the step is on the right end (the brief does not say which end)
+díry s roztečí {0} leží souměrně ke středu šířky (zadání to neuvádí)	holes at pitch {0} are symmetric about the middle of the width (the brief does not say so)
+hřídel: u osazení na konci není jasné, zda je délka hřídele celková – napiš celkovou délku nebo všechny úseky (Ø × délka) zleva doprava	shaft: with a step on the end it is not clear whether the shaft length is the overall length – give the overall length or all sections (Ø × length) from left to right
+díry v úhelníku: napiš, ve kterém rameni jsou, jak daleko od jeho konce a jak daleko od bočních hran	holes in the angle: say which leg they are in, how far from its end and how far from the side edges
+rameno díry je „length“ nebo „height“	the hole leg is “length” or “height”
+díra {0} zasahuje do ohybu nebo mimo rameno (rovná část začíná {1} od vnějšího rohu)	hole {0} runs into the bend or off the leg (the flat part starts {1} from the outer corner)
+díra {0} na svislém rameni: jen průchozí s polohami (positions) – ostatní pošli v poli script	hole {0} in the vertical leg: only a through hole with positions – send anything else in the script field
