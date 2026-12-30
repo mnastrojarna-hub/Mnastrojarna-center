@@ -27,6 +27,7 @@ automatizovaný výzkumný ústav. Rešerše a závěr jsou v `docs/04`. O dalš
 | [docs/03-puvodni-myslenka.md](docs/03-puvodni-myslenka.md) | rozbor původní představy autora (koule se stěnami), verdikt vzhledem k cíli, co by šlo levně ověřit |
 | [docs/04-smycka-nastenka-ustav.md](docs/04-smycka-nastenka-ustav.md) | smyčka, databáze a nástěnka: co je hotové a co ne; totéž jako systém — výzkumný ústav; kde jde ověřovat a kde ne |
 | [docs/05-rozpocet-a-stropy.md](docs/05-rozpocet-a-stropy.md) | co se dá pořídit za 100 000 Kč měsíčně: hodiny výkonu, velikost modelu, paměť, výkon, stropy kvality |
+| [docs/06-hodnotitel-data.md](docs/06-hodnotitel-data.md) | hodnotitel hypotéz: co je změřeno, úskalí, data pro začátek, kde je náskok |
 | [v0/v0.py](v0/v0.py) | rozpracovaná verze 0: všech pět dílů na umělé úloze. **Zatím netrénováno, žádný výsledek.** |
 | [tools/overeni_identit.py](tools/overeni_identit.py) | numerické ověření matematických tvrzení z oponentury a tabulky parametrů |
 
