@@ -174,7 +174,7 @@ příruby PN16 a hadicové nátrubky v normáliích, stáčené tvary z plechu.
 | TR28-08 | Výkres trubky: rozvinutá délka, tabulka ohybů, poloměry, úhly, osa, konce; izometrie potrubí | úplně okótováno podle automatické kontroly | hotovo |
 | TR28-09 | Načtení cizí trubky ze STEP: rozpoznat osu, průřez, ohyby a vypsat LRA | vlastní i cizí STEP; neurčitý tvar se přizná | |
 | TR28-10 | Příkazy cs/en/de, návod pro AI, MCP, průvodce s obrázky, ikony, ukázkový model | nezaujatý agent zvládne tři zadání napoprvé; klikací zkouška PC + telefon | část: příkazy, návod, tipy, ikona a ukázka hotové; zbývá průvodce s obrázky, zkouška přes MCP a nezaujatý agent |
-| TR28-11 | Výkres dlouhé trubky nesmí skončit na zbytečně velkém listu (zábradlí 1,2 × 0,9 m vyšlo na A0 v měřítku 1:2); na mobilu nesmí lišta klikání zakrývat model | zábradlí na A2 čitelně a bez překryvů; na mobilu je při klikání vidět celá trubka | list hotovo (A2 1:5, test), lišta na mobilu v plánu |
+| TR28-11 | Výkres dlouhé trubky nesmí skončit na zbytečně velkém listu (zábradlí 1,2 × 0,9 m vyšlo na A0 v měřítku 1:2); na mobilu nesmí lišta klikání zakrývat model | zábradlí na A2 čitelně a bez překryvů; na mobilu je při klikání vidět celá trubka | hotovo (A2 1:5; lišta na mobilu jeden řádek) |
 | TR28-12 | Trubka s ohybem o jiném úhlu než 45°/90° se rozpadla na dvě tělesa a díra se obrátila naruby | každý kus dutý hned, kontrola jednoho tělesa, test 40 náhodných drah | hotovo |
 
 Pořadí: 01, 02, 03, 05, 08, 10, potom 04, 09, 06, 07. Ztenčení a odpružení jsou odhady: v protokolu tak označené, rozhoduje zkušební kus.
