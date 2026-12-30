@@ -26,6 +26,7 @@ import { weldSymbolsOnSheet, type WeldMark } from "./drawing-welds";
 import { zoneLegendOf } from "./pmi-marks";
 import { ownerMap, type OwnerMap } from "./w26vykres/owner";
 import { ribSection, type Ribs } from "./w26vykres/ribs";
+import { fitColumns } from "./w28vykresy2/bom-widths";
 import { dimDigits } from "./w28vykresy2/computed-size";
 import { axisRuns, radialCentre } from "./w28vykresy2/radial-axes";
 import { ringOutline } from "./w28vykresy2/round-outline";
@@ -3539,7 +3540,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       if (!rows.length) return;
       const x = SW - M - TB.w - i * BOM_W;
       const yb = i === 0 ? yTop : SH - M;
-      partsList(x, yb, rows, polys, texts);
+      partsList(x, yb, rows, polys, texts, bomPlan.cols.flat());
       tables.push({ kind: "bom", x, y: yb - bomBlockH(rows.length), w: BOM_W, h: bomBlockH(rows.length) });
     });
     yTop -= bomPlan.h0;
@@ -4850,9 +4851,27 @@ function bomColumns(rows: BomRow[], r: number, leftRows: number, maxLeft: number
   return { cols, hidden: rows.length - i };
 }
 
-/** Blok kusovníku: hlavička dole, řádky rostou nahoru (první řádek bloku nejníže); záhlaví oddílu přes celou šířku. */
-function partsList(x: number, yBottom: number, rows: BomRow[], polys: Poly[], texts: DText[]) {
+/** texty řádku kusovníku v pořadí sloupců */
+function bomTexts(it: BomItem): string[] {
+  const c = bomCells(it);
+  const extra = [it.vendor, it.note].filter(Boolean).join(", ");
+  return [String(it.pos), it.name + (extra ? ` (${extra})` : ""), c.number, c.size, fmt(it.qty), it.material ?? "", it.massKg != null ? fmtMass(it.massKg) : ""];
+}
+
+/** sloupce kusovníku se šířkou podle obsahu celého seznamu – všechny bloky na listu mají sloupce stejné */
+function bomColsFor(all: BomRow[]): [string, number][] {
   const cols = bomCols();
+  const need = cols.map(() => 0);
+  for (const r of all) if ("item" in r) bomTexts(r.item).forEach((s, i) => (need[i] = Math.max(need[i], blockTextWidth(s, 2.8, false) + 2.3)));
+  // popisek hlavičky smí klesnout na 2,2 mm jako každý jiný text buňky
+  const min = cols.map(([label]) => blockTextWidth(label, 2.2, true) + 2.3);
+  const w = fitColumns(cols.map((c) => c[1]), need, min);
+  return cols.map(([label], i) => [label, w[i]]);
+}
+
+/** Blok kusovníku: hlavička dole, řádky rostou nahoru (první řádek bloku nejníže); záhlaví oddílu přes celou šířku. */
+function partsList(x: number, yBottom: number, rows: BomRow[], polys: Poly[], texts: DText[], all: BomRow[]) {
+  const cols = bomColsFor(all);
   const h = (rows.length + 1) * BOM_ROW;
   const y0 = yBottom - h;
   rect(polys, x, y0, TB.w, h, "frame", 0.7);
@@ -4894,16 +4913,7 @@ function partsList(x: number, yBottom: number, rows: BomRow[], polys: Poly[], te
       texts.push({ x: x + 1.5, y: rb - 2.2, s: r.section, size: 2.8, bold: true, anchor: "start", layer: "text" });
       return;
     }
-    const it = r.item;
-    const c = bomCells(it);
-    const extra = [it.vendor, it.note].filter(Boolean).join(", ");
-    cellText(0, rb, String(it.pos));
-    cellText(1, rb, it.name + (extra ? ` (${extra})` : ""));
-    cellText(2, rb, c.number);
-    cellText(3, rb, c.size);
-    cellText(4, rb, fmt(it.qty));
-    cellText(5, rb, it.material ?? "");
-    cellText(6, rb, it.massKg != null ? fmtMass(it.massKg) : "");
+    bomTexts(r.item).forEach((s, c) => cellText(c, rb, s));
   });
 }
 
@@ -5438,7 +5448,7 @@ function bomOnlySheet(meta: DrawingMeta, opts: DrawingOptions): DrawingResult {
     if (!col.length) return;
     const x = p.W - M - TBS.w - i * BOM_W;
     const yb = i === 0 ? p.H - M - TBS.h : p.H - M;
-    partsList(x, yb, col, polys, texts);
+    partsList(x, yb, col, polys, texts, p.cols.flat());
     tables.push({ kind: "bom", x, y: yb - bomBlockH(col.length), w: BOM_W, h: bomBlockH(col.length) });
   });
   const tbInfo = drawTitleBlock({ W: p.W, H: p.H, margin: M, ctx: { sheet, scaleLabel: "—", projection: opts.projection }, meta, polys, texts, above: bomBlockH(p.cols[0]?.length ?? 0) });
