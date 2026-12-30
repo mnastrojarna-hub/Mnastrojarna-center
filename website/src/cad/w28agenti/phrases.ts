@@ -26,11 +26,18 @@ const RULES: [RegExp, string][] = [
   [new RegExp(String.raw`\b(bore|bohrung|mittelbohrung)\s+(?=${N}\s*(?:mm\s*)?[A-Z]{1,2}\d)`, "giu"), "$1 Ø"],
   [new RegExp(String.raw`(\d+\s*[x×]?\s*(?:through\s+)?holes?)\s+(?:of\s+)?(${N})\s*mm(?=\s+(?:on|at|in|dia)\b|,?\s+${N}\s*mm\s+from)`, "giu"), "$1 Ø$2"],
   [new RegExp(String.raw`(?<![\d.,])((?:\d+|one|two|three|four|five|six|eight|an?)\s+)?(${N})\s*mm\s+(through\s+)?holes?\b`, "giu"), "$1hole Ø$2 $3"],
-  [/(\d+)\s*[x×]\s*holes?\s+(?=Ø)/giu, "$1× "],
   [new RegExp(String.raw`(?:ve?\s+|im\s+|at\s+)?(?:vzdálenost\p{L}*\s+(?:středů?\s+)?od\s+(?:okraj|hran|kraj)\p{L}*|edge\s+distance|distance\s+from\s+(?:the\s+)?edges?|randabstand)(?:\s+(?:je|of|von)|\s*[:=])?\s+(${N})(?:\s*mm)?(?![\d,.]*\d)`, "giu"), "$1 mm od okrajů"],
   [new RegExp(String.raw`(?:mit\s+|with\s+(?:an?\s+)?)?(${N})\s*mm\s+(?:randabstand|edge\s+distance|vom\s+rand)`, "giu"), "$1 mm od okrajů"],
   [new RegExp(String.raw`\b(ramen\p{L}*|legs|schenkel)\s+(${N})\s*(?:mm\s*)?(?:a|and|und)\s+(${N})`, "giu"), "$1 $2 × $3"],
-  [new RegExp(String.raw`(Ø\s*${N}(?:\s*mm)?)\s+(?:délk[ay]|dl\.|length|länge)\s+(?=${N})`, "giu"), "$1 × "],
+  [new RegExp(String.raw`(?:Ø|(?<!\p{L})(?:diameter|průměr|durchmesser))\s*(${N})(?:\s*mm)?\s+(?:délk[ay]|dl\.|length|länge)\s+(?=${N})`, "giu"), "Ø$1 × "],
+  // „x=40 y=50“ → „(40; 50)“
+  [new RegExp(String.raw`(?<![\p{L}\d])x\s*=\s*(${N})\s*[,;]?\s*y\s*=\s*(${N})(?![\d.,]*\d)`, "giu"), "($1; $2)"],
+  // „středová díra 70 H7“, „6x díra 14 na roztečné kružnici“
+  [new RegExp(String.raw`(?<!\p{L})(dír[ayu]|děr|otvor[yu]?)\s+(${N})(?=\s*(?:mm\s*)?(?:[A-HJS]{1,2}\d{1,2}(?!\d)|(?:na|v|ve|skrz)\s))`, "gu"), "$1 Ø$2"],
+  [new RegExp(String.raw`(?<![\d.,])(${N})\s*mm\s+(cent(?:ral|re|er))\s+(hole|bore)\b`, "giu"), "$2 $3 Ø$1"],
+  [new RegExp(String.raw`(?<!\p{L})kanten\s+(${N}\s*[x×]\s*45\s*°)\s+gefast`, "giu"), "Fase $1"],
+  [/(\d+)\s*[x×]\s*(?:holes?|dír[ayu]|děr|otvor[yu]?)\s+(?=Ø)/giu, "$1× "],
+  [/\s+(?:a|and|und)\s+(?=\d+\s*[x×]\s*Ø)/giu, ", "],
   // „z plechu 2 mm“, „2 mm sheet metal“, „3 mm Blech“ → tloušťka
   [new RegExp(String.raw`((?:z|ze)\s+plechu)\s+(?=${N}\s*mm)`, "giu"), "$1 tl. "],
   [new RegExp(String.raw`(?<![\d.,×x*]\s*)(${N})\s*mm\s+(sheet(?:[\s-]*metal)?|blech)(?!\p{L})`, "giu"), "$2 t = $1 mm"],

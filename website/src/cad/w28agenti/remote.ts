@@ -104,7 +104,9 @@ export function remotePlan(n: RemoteOutcome, raw: Json): RemotePlan {
     if ("missing" in p) return { missing: p.missing, part: p.part };
     const start = /^\s*(?:zakázka|zakazka|job|auftrag)\s/imu.test(p.model) ? [] : [`zakázka začít ${p.kind} ${q(p.name)}`];
     const brief = i.brief && !/^\s*(?:zadání|zadani|brief|aufgabe)\s/imu.test(p.model) ? [`zadání ${q(i.brief)}`] : [];
-    return { script: [...start, ...brief, p.model, ...(goal === "model" ? [] : p.drawing), "předat"].join("\n"), title: p.name, assumed: p.assumed, repairs };
+    // bez názvu by díl v prohlížeči zůstal „Nový díl“ (sestava a skript s vlastním dokumentem název mají)
+    const named = start.length && !i.parts && !script && p.name ? [`název ${q(p.name)}`] : [];
+    return { script: [...start, ...named, ...brief, p.model, ...(goal === "model" ? [] : [...p.drawing, "výkres export pdf", "výkres export dxf"]), ...(goal === "drawing" ? [] : ["export step"]), "předat"].join("\n"), title: p.name, assumed: p.assumed, repairs };
   } catch (e) {
     if (!(e instanceof SpecError)) throw e;
     return { missing: [`${e.field}: ${e.message}`], part: i.part ?? null };

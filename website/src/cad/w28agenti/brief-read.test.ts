@@ -76,6 +76,12 @@ describe("zadání větou → díl (AG28-01)", () => {
   it("4 holes 9 mm 10 mm from edges", () => {
     expect(ok("Plate 100 x 60 x 10 mm, S235, 4 holes 9 mm 10 mm from edges.").holes).toMatchObject([{ diameter: 9, positions: [[10, 10], [90, 10], [10, 50], [90, 50]] }]);
   });
+  it("x= y=, průměr bez Ø u slova díra, úseky slovem diameter, Kanten gefast", () => {
+    expect(ok("Rectangular plate 200 x 100 x 10 mm, material S235, 2 holes dia 12 at x=40 y=50 and x=160 y=50.").holes).toMatchObject([{ diameter: 12, positions: [[40, 50], [160, 50]] }]);
+    expect(ok("Příruba: vnější průměr 180, tloušťka 18, středová díra 70 H7, 6x díra 14 na roztečné kružnici 140, S235.").holes).toMatchObject([{ diameter: 70 }, { diameter: 14, pitch_circle: { diameter: 140, count: 6 } }]);
+    expect(ok("Stepped shaft with three sections: diameter 30 length 40, diameter 45 length 70, diameter 30 length 40.").segments).toHaveLength(3);
+    expect(ok("Platte 180 x 120 x 15 mm aus S355, Kanten 1 x 45° gefast.")).toMatchObject({ chamfer: 1 });
+  });
   it("název z první věty", () => {
     expect(nameFromBrief("Příruba Ø160 × 20")).toBe("Příruba");
     expect(nameFromBrief("Plate 200 x 100 x 20 mm")).toBe("Plate");
