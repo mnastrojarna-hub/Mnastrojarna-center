@@ -46,6 +46,7 @@ Celé je to v [docs/08-zrcadlo-virtualni-laborator.md](docs/08-zrcadlo-virtualni
 | --- | --- |
 | [docs/04-smycka-nastenka-ustav.md](docs/04-smycka-nastenka-ustav.md) | smyčka, databáze, nástěnka a výzkumný ústav; kde jde ověřovat výpočtem a kde ne |
 | [docs/07-oponent-gpt-a-odpoved.md](docs/07-oponent-gpt-a-odpoved.md) | posudek druhého oponenta (GPT) doslova a odpověď na něj |
+| [docs/09-shrnuti-pro-oponenta.md](docs/09-shrnuti-pro-oponenta.md) | snímek k 30. 12. 2026: výsledná myšlenka, plán, pojistky, co se z posudku převzalo, stav autorových myšlenek, otázky pro oponenta |
 
 **Uzavřená větev — ADN jako nová neuronová síť**
 
