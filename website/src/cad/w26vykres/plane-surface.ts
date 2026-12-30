@@ -3,7 +3,7 @@
  * základna nebo funkční plocha, a plocha, u které popis nebo technická podmínka píše, že dosedá či těsní. Z tvaru samotného to
  * spolehlivě nejde (drážka O-kroužku vypadá jako zápich, dotyk dvou dílů v sestavě nemusí být dosedací plocha), proto se nehádá.
  */
-import type { DrawingResult } from "../drawing";
+import { annToSheet, type DrawingResult } from "../drawing";
 import type { CadDoc, DrawingAnnotation, FunctionalMark, Vec2, Vec3 } from "../types";
 import { facesOf } from "../w26vyroba/tech-faces";
 import { tr } from "../i18n";
@@ -52,6 +52,21 @@ export type PlaneEdge = { res: DrawingResult; ann: DrawingAnnotation; on: boolea
  * Hrana, kterou je rovina v pohledu vidět zboku, jako pomocná kóta pro umístění značky (na list se nekreslí), a výsledek jen
  * s touto hranou – jiná plocha ve stejné výšce tak značku nedostane.
  */
+/** končí na úsečce (uvnitř) aspoň jedna šrafovací čára listu? */
+function hatched(res: DrawingResult, view: string, e: { a: Vec2; b: Vec2 }): boolean {
+  const a = annToSheet(res.views, view, e.a);
+  const b = annToSheet(res.views, view, e.b);
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (L < 0.5) return false;
+  return res.polys.some(
+    (p) =>
+      p.layer === "hatch" &&
+      p.pts.some((q) => {
+        const t = ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / L;
+        return t > 0.1 && t < L - 0.1 && Math.abs((q[0] - a[0]) * (b[1] - a[1]) - (q[1] - a[1]) * (b[0] - a[0])) / L < 0.05;
+      }),
+  );
+}
 export function planeEdges(res: DrawingResult, need: PlaneNeed): PlaneEdge[] {
   const out: PlaneEdge[] = [];
   for (const v of res.views) {
@@ -74,7 +89,9 @@ export function planeEdges(res: DrawingResult, need: PlaneNeed): PlaneEdge[] {
       for (const e of on) if (!chain.has(e) && [...chain].some((q) => ends(q)[0] <= ends(e)[1] + 1e-3 && ends(e)[0] <= ends(q)[1] + 1e-3)) grew = !!chain.add(e);
     }
     const parts = [...chain].filter((e) => !span.includes(e));
-    const edge = v.sec && parts.length ? parts : [...chain];
+    // v řezu rozhodují šrafy: úsek, kterého se dotýkají, má pod sebou materiál, ústí díry ne
+    const solid = [...chain].filter((e) => hatched(res, v.key, e as { a: Vec2; b: Vec2 }));
+    const edge = solid.length ? solid : v.sec && parts.length ? parts : [...chain];
     const at: Vec2 = k === 0 ? [p[0], 0] : [0, p[1]];
     out.push({
       res: { ...res, views: res.views.map((x) => (x === v ? { ...x, ents: edge } : x)) },

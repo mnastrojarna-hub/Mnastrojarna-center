@@ -1,5 +1,5 @@
 # MCAD agent kit – profil pro Codex CLI (https://www.mnastrojarna.cz/cad/agent-kit/)
-# Server mcad zapíše `npx -y mncad kit codex` i do .codex/config.toml projektu (platí v důvěryhodném projektu).
+# Server mcad zapíše `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad kit codex` i do .codex/config.toml projektu (platí v důvěryhodném projektu).
 # Profil vlož do ~/.codex/config.toml a spusť `codex --profile mcad`. Pravidla jsou v AGENTS.md (blok MCAD-KIT).
 #
 # Sandbox: zápis jen do pracovní složky, shell BEZ sítě – pip/npm install ani stažení jiného CADu neprojde.
@@ -15,7 +15,7 @@ network_access = false
 
 [mcp_servers.mcad]
 command = "npx"
-args = ["-y", "mncad", "mcp", "--out", "mcad-out"]
+args = ["-y", "--registry=https://www.mnastrojarna.cz/cad/cli/", "mncad", "mcp", "--out", "mcad-out"]
 # první spuštění stahuje balík a velký model se počítá i minuty (výchozí meze Codexu jsou 10 s a 60 s)
 startup_timeout_sec = 120
 tool_timeout_sec = 900

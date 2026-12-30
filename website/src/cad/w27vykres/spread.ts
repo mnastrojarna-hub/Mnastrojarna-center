@@ -12,6 +12,7 @@ import { annToSheet, annotationGeometry, convexHull, sheetToAnn, textBox, type A
 import type { OverlapHit } from "../drawing-overlaps";
 import { tr } from "../i18n";
 import type { DrawingAnnotation, Vec2 } from "../types";
+import { badLead } from "./lead";
 
 type Box = [number, number, number, number];
 export type MarkBody = { id: string; type: DrawingAnnotation["type"]; view: string; name: string; /** tělo (rámeček, symbol, text) */ body: Box[]; /** odkaz k ploše */ lead: [Vec2, Vec2][] };
@@ -356,15 +357,16 @@ export function freeMark(d: DrawingResult, anns: readonly DrawingAnnotation[], a
   const list = candidates(d, a);
   const first = rate(d, c, a, 0);
   const outside = a.type === "roughness" || a.type === "text"; // drsnost stojí na ploše, text na listu
-  if (a.type !== "datum" && !first.hits && (outside || !first.inside)) return a;
+  const through = badLead(d, a);
+  if (a.type !== "datum" && !first.hits && !through && (outside || !first.inside)) return a;
   let second: DrawingAnnotation | null = null;
   for (const x of list) {
     const r = rate(d, c, x, 1);
-    if (r.hits) continue;
+    if (r.hits || badLead(d, x)) continue;
     if (outside || !r.inside) return x;
     second ??= x;
   }
-  if (!first.hits) return a;
+  if (!first.hits) return through ? (second ?? a) : a;
   return second ?? list.find((x) => !rate(d, c, x, 0).hits) ?? a;
 }
 

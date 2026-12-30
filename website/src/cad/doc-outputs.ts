@@ -243,7 +243,7 @@ export const OUTPUTS_MAX = 40;
 export const sheetsChanged = (doc: CadDoc, rec: Pick<ExportRecord, "sheets" | "sheetSig">): boolean => !!rec.sheetSig && rec.sheetSig !== sheetsSig(doc, rec.sheets);
 
 export type ExportInput = Pick<ExportRecord, "what" | "format" | "file"> &
-  Partial<Pick<ExportRecord, "sheets" | "sheetSig" | "rev" | "revStale" | "job" | "at">> & {
+  Partial<Pick<ExportRecord, "sheets" | "sheetSig" | "src" | "rev" | "revStale" | "job" | "at">> & {
     /**
      * dokument, ZE KTERÉHO soubor vznikl (vlna 22, body 12 a 22h): export z menu běží jako úloha a záznam se zapisuje až po
      * jejím konci do dokumentu, který mezitím mohl uživatel změnit – revize a otisk záznamu musí patřit exportovanému modelu,
@@ -272,6 +272,7 @@ export function recordExport(doc: CadDoc, e: ExportInput): { doc: CadDoc; rec: E
     ...(e.what === "model" && carriesSpec(e.format) && src.spec ? { spec: src.spec } : {}),
     ...(e.sheets?.length ? { sheets: e.sheets } : {}),
     ...(e.what === "drawing" && e.sheets?.length ? { sheetSig: e.sheetSig ?? sheetsSig(e.from ?? doc, e.sheets) } : {}),
+    ...(e.src ? { src: e.src } : {}),
     ...(e.rev ? { rev: e.rev } : {}),
     ...(e.revStale ? { revStale: true } : {}),
     ...(e.job ? { job: e.job } : {}),
@@ -312,7 +313,7 @@ const sheetNames = (doc: CadDoc, ids?: string[]) => (ids ?? []).map((sid) => doc
 /** příkaz, který export zopakuje (text) */
 export function reexportCmd(doc: CadDoc, rec: ExportRecord): string {
   if (rec.what === "model") return `export ${rec.format}`;
-  if (rec.what === "sketch") return "skica export dxf";
+  if (rec.what === "sketch") return rec.src ? (rec.src.cmd ?? "") : "skica export dxf";
   const idx = rec.sheets?.length === 1 ? (doc.drawings?.findIndex((s) => s.id === rec.sheets![0]) ?? -1) : -1;
   return `výkres export ${rec.format}${rec.sheets && rec.sheets.length > 1 ? " vše" : idx >= 0 && (doc.drawings?.length ?? 0) > 1 ? ` list ${idx + 1}` : ""}`;
 }

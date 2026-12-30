@@ -4,6 +4,7 @@
  * Výkresové prostředí (jako list výkresu v ZW3D / Inventoru): vlevo nastavení listu, pohledů, řezu,
  * kót a razítka; uprostřed živý náhled listu (kolečko = zoom, tažení = posun); nahoře export PDF / DWG / DXF / SVG / tisk.
  */
+import { withGeneral } from "@/cad/w25g/title-general";
 import { BarMore, BarTools, useBar } from "./w28mobil/phone-bar";
 import { dimLegendLines } from "@/cad/dim-source";
 import { asksTitle } from "@/cad/w26vykres/proposals";
@@ -291,7 +292,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     return level ? { ...o, bomLevel: level } : o;
   };
   /** `isNew` = nový list: autor a nepředepsané tolerance z Nastavení → Výkres (B55); uložený list má své */
-  const freshMeta = (isNew = false): DrawingMeta => ({
+  const freshMeta = (isNew = false): DrawingMeta => (isNew ? (x: DrawingMeta) => withGeneral(x as DrawingMeta & Record<string, unknown>, doc) : (x: DrawingMeta) => x)({
     name: doc.name,
     material: materialLabel,
     massKg,
@@ -2025,7 +2026,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       {/* vydaný list ze starší revize modelu (vlna 22, bod 20) */}
       <StaleSheetBanner doc={doc} sheet={saved} mid={mid} onIssue={onDrawingsChange ? issueNow : undefined} onRecompute={onRecomputeAll} />
       {/* R15a na telefonu: plocha listu je úzká – pruh „Model se změnil“ přes celou šířku okna (na větší obrazovce je přes list) */}
-      <TolStrip doc={doc} sheet={saved} run={onRunText} />
+      <TolStrip doc={doc} sheet={saved} out={out} anns={ann} run={onRunText} />
       {!autoRc && <OutdatedBanner strip od={od} busy={busy} onRecompute={onDrawingsChange ? () => recomputeNow("user") : undefined} />}
       {/* R15b: osiřelé kóty (geometrie po změně modelu zanikla) – červeně, „Připojit jinam“ / „Smazat“ */}
       <OrphanStrip

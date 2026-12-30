@@ -10,7 +10,7 @@ export type Occ = { w: number; h: number; sum: Int32Array };
 type R = { x: number; y: number; w: number; h: number };
 
 /** obsazenost listu; `skip` = obdélníky, které se nepočítají (dosavadní místo obrázku, který se přesouvá) */
-export function occupancy(d: Pick<DrawingResult, "polys" | "texts" | "tables" | "frameRect" | "sheet" | "views">, pad = 2, skip: readonly R[] = []): Occ {
+export function occupancy(d: Pick<DrawingResult, "polys" | "texts" | "tables" | "frameRect" | "sheet" | "views" | "details">, pad = 2, skip: readonly R[] = []): Occ {
   const w = Math.ceil(d.sheet.w / S);
   const h = Math.ceil(d.sheet.h / S);
   const g = new Uint8Array(w * h);
@@ -41,6 +41,8 @@ export function occupancy(d: Pick<DrawingResult, "polys" | "texts" | "tables" | 
     fill(Math.min(...q.map((p) => p[0])) - pad, Math.min(...q.map((p) => p[1])) - pad, Math.max(...q.map((p) => p[0])) + pad, Math.max(...q.map((p) => p[1])) + pad);
   }
   for (const v of d.views) fill(v.px - pad, v.py - pad, v.px + v.w * v.s + pad, v.py + v.h * v.s + pad);
+  // prázdný střed kruhu detailu není volné místo (MO28-62)
+  for (const t of d.details ?? []) fill(t.x - pad, t.y - pad, t.x + t.w + pad, t.y + t.h + pad);
   for (const t of d.tables ?? []) fill(t.x - 4, t.y - (t.kind === "title" ? 10 : 4), t.x + t.w + 4, t.y + t.h + 4);
   const f = d.frameRect ?? { x: 10, y: 10, w: d.sheet.w - 20, h: d.sheet.h - 20 };
   fill(0, 0, f.x + 3, d.sheet.h);

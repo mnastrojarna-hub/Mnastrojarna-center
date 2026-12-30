@@ -23,7 +23,7 @@ import { uid, type AsmComponent, type BuildResult, type CadDoc, type ComponentSo
 import { quiet } from "@/cad/w28hlaseni/quiet";
 
 /** čekající otevření souboru: `docId` záložky, do které se otevřel; u dílu id prvku Import */
-export type PendingImport = { docId: string; name: string; t0: number; kind: "part" | "asm"; featureId?: string; bytes: number };
+export type PendingImport = { docId: string; name: string; t0: number; kind: "part" | "asm"; featureId?: string; bytes: number; /** BD28-07: soubor nese tolerance – po zobrazení se převezmou na plochy */ pmi?: true };
 
 export type ImportOutcome = { ok: true; text: string } | { ok: false; title: string; body: string };
 

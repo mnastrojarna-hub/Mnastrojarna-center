@@ -12,7 +12,7 @@ O aplikaci – verze {0}	Über – Version {0}
 O aplikaci MCAD	Über MCAD
 platí dál {0}.	{0} gilt weiter.
 POZOR: web běží jinou verzí – nasazeno {0}, tato stránka {1}. Obnovte stránku (Ctrl+F5); hlášení se odešlou s verzí této stránky.	ACHTUNG: Das Web läuft in einer anderen Version – bereitgestellt {0}, diese Seite {1}. Laden Sie die Seite neu (Strg+F5); Meldungen werden mit der Version dieser Seite gesendet.
-Stránka běží nasazenou verzí – stejnou jako CLI (npx -y mncad version).	Diese Seite läuft in der bereitgestellten Version – derselben wie die CLI (npx -y mncad version).
+Stránka běží nasazenou verzí – stejnou jako CLI (npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad version).	Diese Seite läuft in der bereitgestellten Version – derselben wie die CLI (npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad version).
 verze MCADu (stejná jako CLI), nasazená verze webu	MCAD-Version (wie die CLI), bereitgestellte Web-Version
 Výška písma „{0}“ není kladné číslo ani platný vzorec – text nevložen.	Schrifthöhe „{0}“ ist keine positive Zahl und keine gültige Formel – Text nicht eingefügt.
 Vývojové sestavení – verze se doplní při sestavení webu (next build).	Entwicklungs-Build – die Version wird beim Bauen der Website eingesetzt (next build).

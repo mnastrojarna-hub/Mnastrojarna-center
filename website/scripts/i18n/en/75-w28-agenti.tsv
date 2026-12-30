@@ -1,0 +1,101 @@
+„{0}“ – tento prvek ze zadání větou nepostavím	“{0}” – this feature cannot be built from a sentence
+„{0}“ musí být dvojice čísel [x, y] v mm	“{0}” must be a pair of numbers [x, y] in mm
+„{0}“ musí být kladné číslo v mm	“{0}” must be a positive number in mm
+„{0}“ není označení metrického závitu (M8, M20×1,5)	“{0}” is not a metric thread designation (M8, M20×1.5)
+„{0}“ není platné označení	“{0}” is not a valid designation
+„{0}“ není uložení ISO 286 (H7, g6)	“{0}” is not an ISO 286 fit (H7, g6)
+Automaticky opraveno ({0}):	Repaired automatically ({0}):
+balík	package
+Balík „{0}“: {1}	Package “{0}”: {1}
+BLOKOVÁNO – nepředávej, vyřeš body níže	BLOCKED – do not hand over, resolve the points below
+celková délka {0} nesedí se součtem úseků {1}	the overall length {0} does not match the sum of the segments {1}
+celková výška {0} nesedí s tloušťkou a nábojem	the overall height {0} does not match the thickness and the hub
+celý běh	whole run
+Celý úkol jedním příkazem: export_manufacturing_package = zadání → model → výkres → kontrola → oprava → STEP, PDF, DXF, .mcad a protokol ve vlastní složce; stejné názvy a vstupy jako nástroje MCP. Kód 0 hotovo · 2 k potvrzení člověkem · 1 blokováno nebo chybí údaje · 3 chyba vstupu.	The whole job in one command: export_manufacturing_package = brief → model → drawing → check → repair → STEP, PDF, DXF, .mcad and a report in its own folder; same names and inputs as the MCP tools. Code 0 done · 2 to be confirmed by a person · 1 blocked or data missing · 3 input error.
+čísla výkresů přidělil MCAD ({0} …) – vlastní zadej v drawing_number	drawing numbers were assigned by MCAD ({0} …) – give your own in drawing_number
+číslo výkresu {0} přidělil MCAD – vlastní zadej v drawing_number	drawing number {0} was assigned by MCAD – give your own in drawing_number
+délka závitu {0}: model {1}, zadání {2}	thread length {0}: model {1}, brief {2}
+deska: chybí rozměry délka × šířka × tloušťka	plate: dimensions length × width × thickness are missing
+díl {0} potřebuje vlastní název (name)	part {0} needs its own name (name)
+díra {0} je skrz (zadání hloubku neuvádí)	hole {0} is through (the brief gives no depth)
+díra {0} v hřídeli: pošli ji v poli script	hole {0} in a shaft: send it in script
+díra {0}: {1} poloh, ale {2} kusů	hole {0}: {1} positions but {2} pieces
+díra {0}: hloubku vrtání zvlášť zadej příkazem MCADu (pole script)	hole {0}: give a separate drill depth as an MCAD command (script)
+díra {0}: chybí počet děr na roztečné kružnici	hole {0}: number of holes on the pitch circle is missing
+díra {0}: chybí polohy (positions) nebo roztečná kružnice (pitch_circle)	hole {0}: positions or pitch_circle missing
+díra {0}: chybí průměr (diameter) nebo závit (thread)	hole {0}: diameter or thread missing
+díra {0}: střed roztečné kružnice na desce zadání neuvádí – zadej positions	hole {0}: the brief gives no centre of the pitch circle on the plate – give positions
+díra {0}: zadání neurčuje polohu („{1}“)	hole {0}: the brief does not define the position (“{1}”)
+díra {0}: zahloubení potřebuje průměr i hloubku	hole {0}: a counterbore needs a diameter and a depth
+díry {0} s roztečí {1} × {2} leží souměrně ke středu desky (zadání polohu neuvádí)	holes {0} with pitch {1} × {2} are placed symmetrically about the plate centre (the brief gives no position)
+díry do hřídele zatím strukturovaně nejdou – pošli je v poli script	holes in a shaft are not supported in part yet – send them in script
+hřídel: chybí úseky (průměr × délka)	shaft: segments (diameter × length) are missing
+hřídel: chybí úseky (segments: průměr a délka)	shaft: segments are missing (diameter and length)
+chybí pole „{0}“	field “{0}” is missing
+CHYBÍ ÚDAJE – nic se nestavělo, doplň body níže a zavolej znovu	DATA MISSING – nothing was built, complete the points below and call again
+chybí zadání: vyplň brief (věta uživatele), nebo part / parts / script	no brief: fill in brief (the user's sentence), or part / parts / script
+jednotka čísel {0} není jasná	the unit of the numbers {0} is unclear
+K POTVRZENÍ – hotovo to není, dokud člověk nepotvrdí body níže	TO BE CONFIRMED – not done until a person confirms the points below
+kapsa {0} × {1}: chybí hloubka nebo deska	pocket {0} × {1}: depth or plate missing
+kapsa {0} × {1}: zadání neurčuje polohu	pocket {0} × {1}: the brief does not define the position
+kapsa hloubky {0} je stejná nebo hlubší než deska {1}	a pocket {0} deep is as deep as the plate {1} or deeper
+kapsa: chybí rozměry	pocket: dimensions missing
+kapsy jdou zadat jen u desky	pockets can only be given for a plate
+kotouč / příruba: chybí průměr nebo tloušťka	disc / flange: diameter or thickness missing
+materiál zadání neuvádí – razítko zůstane bez něj	the brief gives no material – the title block stays without it
+materiál „{0}“ je bez označení jakosti	the material "{0}" has no grade
+mcad: vstup nelze přečíst: {0}	mcad: the input cannot be read: {0}
+menší hodnotu MCAD vyzkoušel, ale sám nepoužil – je to změna zadání; rozhodni a pošli úkol s tímto řádkem znovu	MCAD tried a smaller value but did not use it – it changes the brief; decide and send the job again with this line
+náboj Ø{0} musí být menší než kotouč Ø{1}	the hub Ø{0} must be smaller than the disc Ø{1}
+náboj: chybí průměr nebo výška nad kotoučem	hub: diameter or height above the disc missing
+nejednoznačné zadání: {0}	ambiguous brief: {0}
+nepřečtená čísla zadání: {0}	numbers of the brief not understood: {0}
+neznámé pole „{0}“ – {1} zná: {2}	unknown field “{0}” – {1} accepts: {2}
+neznámý tvar „{0}“ – plate, disc, shaft, tube, sheet_angle	unknown shape “{0}” – plate, disc, shaft, tube, sheet_angle
+otázka pro člověka	question for a person
+počet děr na roztečné kružnici musí být celé číslo 2–360	the number of holes on the pitch circle must be an integer 2–360
+Pokračuj: oprav body příkazem repair_drawing (dir={0}, commands=…), stav zjistíš tamtéž.	Next: fix the points with repair_drawing (dir={0}, commands=…); it also returns the status.
+poloha dílu musí být [x, y, z] nebo [x, y, z, rx, ry, rz]	the placement of a part must be [x, y, z] or [x, y, z, rx, ry, rz]
+pošli jen jedno z polí part, parts, script	send only one of part, parts, script
+Přečteno ze zadání – doplň a pošli v poli part:	Read from the brief – complete it and send it in part:
+předání	hand-over
+Předpoklady MCADu (zadání je neříká):	Assumptions made by MCAD (not in the brief):
+rameno plechu je kratší než ohyb (tloušťka + poloměr = {0})	a sheet leg is shorter than the bend (thickness + radius = {0})
+rozměry zadání {0} se v žádném dílu sestavy neobjevily	the dimensions {0} from the brief appear in no part of the assembly
+řádek {0}: překlep „{1}“ → „{2}“	line {0}: typo “{1}” → “{2}”
+sestava potřebuje aspoň dva díly (parts)	an assembly needs at least two parts (parts)
+složka „{0}“ neexistuje	folder “{0}” does not exist
+soubor „{0}“ neexistuje	file “{0}” does not exist
+soubor {0} nevznikl	file {0} was not created
+Soubory:	Files:
+sražení: chybí velikost	chamfer: size missing
+trubka / pouzdro: potřebuji vnější Ø, vnitřní Ø a délku	tube / bushing: outer Ø, inner Ø and length are needed
+tvar dílu ze zadání nepoznám – pošli ho v poli part (shape) nebo script	the shape cannot be recognised from the brief – send it in part (shape) or script
+uložení {0}: ze zadání nejde určit průměr	fit {0}: the diameter cannot be determined from the brief
+úhelník: chybí délky ramen (60 × 40)	angle: leg lengths missing (60 × 40)
+úhelník: chybí šířka plechu	angle: sheet width missing
+v razítku je „kreslil: MCAD“ – jméno zadej v author	the title block says “drawn by: MCAD” – give the name in author
+ve složce „{0}“ není rozdělaná zakázka MCADu	there is no MCAD job in the folder “{0}”
+vnitřní průměr {0} musí být menší než vnější {1}	the inner diameter {0} must be smaller than the outer {1}
+zadání	brief
+zadání má víc materiálů: {0}	the brief names several materials: {0}
+zadání má víc těles ({0}) – pošli díly v poli parts	the brief describes several bodies ({0}) – send the parts in parts
+zadání má víc válců ({0}) – pošli je v poli part nebo script	the brief describes several cylinders ({0}) – send them in part or script
+zakázka	job
+zaoblení: ze zadání nejde určit hrana – zadej corner_radius nebo pole script	fillet: the brief does not say which edge – give corner_radius or script
+závit {0} je na pravém konci (zadání konec neuvádí)	thread {0} is on the right end (the brief does not say which end)
+závit {0}: chybí délka	thread {0}: length missing
+závit {0}: zadání neříká, na kterém konci	thread {0}: the brief does not say on which end
+závit {0}: žádný konec hřídele nemá Ø{1}	thread {0}: no shaft end has Ø{1}
+závit délky {0} je delší než úsek hřídele {1}	a thread {0} long is longer than the shaft segment {1}
+závity {0}: model {1}×, zadání {2}×	threads {0}: model {1}×, brief {2}×
+model je z cizího souboru: tolerance, uložení a materiál v něm nejsou, obecná tolerance, drsnost a materiál v razítku jsou výchozí hodnoty – doplň je z podkladů a potvrď s člověkem; výkres nese původ S IMPORTEM	the model comes from an external file: it holds no tolerances, fits or material, and the general tolerance, roughness and material in the title block are default values – complete them from the documents and confirm them with a person; the drawing carries the origin WITH IMPORT
+MCAD cizí model se zadáním neporovnal – porovnej rozměry na výkrese	MCAD did not compare the external model with the brief – compare the dimensions on the drawing
+délka {0} je celková délka hřídele i s osazením	{0} is the overall shaft length including the steps
+osazení je na pravém konci (zadání konec neuvádí)	the step is on the right end (the brief does not say which end)
+díry s roztečí {0} leží souměrně ke středu šířky (zadání to neuvádí)	holes at pitch {0} are symmetric about the middle of the width (the brief does not say so)
+hřídel: u osazení na konci není jasné, zda je délka hřídele celková – napiš celkovou délku nebo všechny úseky (Ø × délka) zleva doprava	shaft: with a step on the end it is not clear whether the shaft length is the overall length – give the overall length or all sections (Ø × length) from left to right
+díry v úhelníku: napiš, ve kterém rameni jsou, jak daleko od jeho konce a jak daleko od bočních hran	holes in the angle: say which leg they are in, how far from its end and how far from the side edges
+rameno díry je „length“ nebo „height“	the hole leg is “length” or “height”
+díra {0} zasahuje do ohybu nebo mimo rameno (rovná část začíná {1} od vnějšího rohu)	hole {0} runs into the bend or off the leg (the flat part starts {1} from the outer corner)
+díra {0} na svislém rameni: jen průchozí s polohami (positions) – ostatní pošli v poli script	hole {0} in the vertical leg: only a through hole with positions – send anything else in the script field

@@ -57,9 +57,12 @@ export const prefixOf = (text: string, next: number): string[] => linesOf(text).
 const FREE_MS = 500;
 const SHARE = 0.1;
 const MAX_POINTS = 60;
+/** kolik paměti smí body držet: snímek turbíny s 1 411 kusy má 17 MB a padesát jich drželo 283 MB po celý běh (VE28-13) */
+const MAX_BYTES = 32 * 1048576;
+const bytesOf = (s: unknown): number => (s instanceof Uint8Array ? s.byteLength : 0);
 
 export class RunPoints<S> {
-  private points: { line: number; next: number; state: S | Promise<S | null> }[] = [];
+  private points: { line: number; next: number; state: S | Promise<S | null>; bytes?: number }[] = [];
   private readonly starts: number[];
   private readonly done: number[] = [];
   private spent = 0;
@@ -70,6 +73,7 @@ export class RunPoints<S> {
     private readonly take: (cur: RunCursor, done: readonly number[]) => S | Promise<S | null>,
     start?: RunPoint<S>,
     private readonly now: () => number = () => performance.now(),
+    private readonly maxBytes = MAX_BYTES,
   ) {
     const p = parseAgentText(text);
     this.starts = [...new Set([...p.ops.map((o) => o.line), ...p.errors.map((e) => e.line)])].sort((a, b) => a - b);
@@ -88,9 +92,18 @@ export class RunPoints<S> {
     const t = this.now();
     if (this.spent > FREE_MS && this.spent > SHARE * (t - this.t0)) return;
     const state = this.take(cur, [...this.done]);
-    this.points.push({ line, next, state: state instanceof Promise ? state.catch((bug0) => quiet(bug0, "continue-run.state", null)) : state });
+    const p: (typeof this.points)[number] = { line, next, state: state instanceof Promise ? state.catch((bug0) => quiet(bug0, "continue-run.state", null)) : state };
+    this.points.push(p);
+    if (p.state instanceof Promise) void p.state.then((s) => this.measure(p, s));
+    else this.measure(p, p.state);
     if (this.points.length > MAX_POINTS) this.points = this.points.filter((_, i, a) => i % 2 === 0 || i > a.length - 10);
     this.spent += this.now() - t;
+  }
+  /** nad limit paměti prořídne starší body; poslední dva zůstanou – od nich se pokračuje nejčastěji */
+  private measure(p: (typeof this.points)[number], s: S | null): void {
+    p.bytes = bytesOf(s);
+    const total = () => this.points.reduce((n, x) => n + (x.bytes ?? 0), 0);
+    while (this.points.length > 2 && total() > this.maxBytes) this.points = this.points.filter((_, i, a) => (i % 2 === 0 && a.length > 3) || i > a.length - 3);
   }
   /** bod, od kterého jde po běhu pokračovat (null = běh prošel, nebo chyba na prvním řádku) */
   async finish(errorLine: number | null): Promise<RunPoint<S> | null> {

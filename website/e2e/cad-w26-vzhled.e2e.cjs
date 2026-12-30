@@ -214,9 +214,9 @@ const avg = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); return
       ok((await p.locator('h1').innerText()).toLowerCase().includes(head.toLowerCase()), `${n}: nadpis`);
       await p.waitForFunction((v) => document.querySelector('[data-latest-version]')?.getAttribute('data-latest-version') === v, V, { timeout: 20000 }).catch(() => {});
       ok((await p.locator('[data-latest-version]').innerText()).includes(V), `${n}: verze z latest.json (${await p.locator('[data-latest-version]').innerText()})`);
-      const cmd = `npx -y https://www.mnastrojarna.cz/cad/cli/${V}/mncad-${V}.tgz kit install codex`;
+      const cmd = 'npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad kit install codex'; // web je sám registr balíku, příkaz verzi nenese
       const box = p.locator('[data-assistant="codex"]');
-      ok((await box.locator('[data-command]').first().innerText()).trim() === cmd, `${n}: příkaz pro Codex má adresu nasazeného balíku`);
+      ok((await box.locator('[data-command]').first().innerText()).trim() === cmd, `${n}: příkaz pro Codex bere balík z webu MCADu`);
       await box.getByRole('button').filter({ hasText: tab }).first().click();
       await p.waitForTimeout(300);
       ok((await p.evaluate(() => navigator.clipboard.readText())) === cmd, `${n}: tlačítko „${tab}“ zkopíruje celý příkaz`);
@@ -235,12 +235,12 @@ const avg = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); return
       ok(!p.errs.length, `${n}: bez chyb stránky ${p.errs.slice(0, 3).join(' | ')}`);
       await ctx.close();
     }
-    // bez latest.json zůstane krátký příkaz a stránka to řekne
+    // bez latest.json zůstane týž příkaz a stránka to řekne
     const { ctx, p } = await open({}, '/kontakt');
     await ctx.route('**/cad/cli/latest.json', (r) => r.fulfill({ status: 404, body: '' }));
     await p.goto(BASE + '/cad/asistenti', { waitUntil: 'load', timeout: 300000 });
     await p.waitForFunction(() => document.querySelector('[data-latest-version]')?.getAttribute('data-latest-version') === 'failed', null, { timeout: 20000 }).catch(() => {});
-    ok((await p.locator('[data-latest-version]').innerText()) === 'verzi se nepodařilo zjistit' && (await p.locator('[data-assistant="codex"] [data-command]').first().innerText()).trim() === 'npx -y mncad kit install codex', 'D bez latest.json: přiznaná neznámá verze a krátký příkaz');
+    ok((await p.locator('[data-latest-version]').innerText()) === 'verzi se nepodařilo zjistit' && (await p.locator('[data-assistant="codex"] [data-command]').first().innerText()).trim() === 'npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad kit install codex', 'D bez latest.json: přiznaná neznámá verze a týž příkaz');
     await ctx.close();
     // návod má ikony z téže sady
     const g = await open({}, '/cad/dokumentace');

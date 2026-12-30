@@ -2,12 +2,10 @@
  * Stránka „MCAD pro AI asistenty“ (vlna 26, PL26-08, UI26-06): instalace do jednotlivých asistentů, příkazy, tahák s ikonami.
  * Stav ověření odpovídá CAD-W26-GUI.md a CAD-W26-VZHLED.md: co nikdo nezkusil v samotné aplikaci, má `tested: "files"` / `"package"`.
  *
- * `{mcad}` v příkazu doplní stránka podle /cad/cli/latest.json na `npx -y <adresa balíku nasazené verze>`; bez načteného souboru
- * zůstane krátký zápis `npx -y mncad` (balík na npm se vydává nejvýš jednou denně, může být o verzi pozadu).
+ * `{mcad}` v příkazu = balík z našeho webu přes npx (w28agenti/web-cli.ts); na npm je jen starší verze.
  */
 import type { Locale } from "@/i18n/config";
 
-export const NPX_FALLBACK = "npx -y mncad";
 export const MCPB_URL = "/cad/cli/mcad.mcpb";
 export const LATEST_URL = "/cad/cli/latest.json";
 export const KIT_README = "/cad/agent-kit/README.md";
@@ -114,8 +112,8 @@ export const CAD_ASSISTANTS: Record<Locale, Page> = {
     ],
     otherTitle: "Jiný asistent s podporou MCP",
     otherText: "Do nastavení serverů MCP vložte tento záznam.",
-    shortTitle: "Kratší zápis",
-    shortText: "Místo adresy balíku jde psát npx -y mncad. Verze na npm se ale vydává nejvýš jednou denně, takže může být pozadu za webem.",
+    shortTitle: "Odkud se MCAD stahuje",
+    shortText: "Volba --registry bere MCAD z tohoto webu, vždy v nasazené verzi. Bez ní (npx -y mncad) se stáhne balík z npm, který je starší a nové příkazy nemá.",
     firstTitle: "První zadání",
     firstText: "Tohle asistentovi pošlete na zkoušku:",
     prompt: "Použij MCAD. Vymodeluj desku 100 × 60 × 12 mm z oceli, uprostřed díru Ø20 skrz a čtyři díry M8 v rozích 10 mm od krajů. Udělej výkres a pošli mi odkaz.",
@@ -128,6 +126,7 @@ export const CAD_ASSISTANTS: Record<Locale, Page> = {
     ]),
     linksTitle: "Další podklady",
     links: [
+      { icon: "docs", label: "Krátce pro agenta bez pluginu", href: "/cad/agent.md" },
       { icon: "docs", label: "Úplný návod pro asistenty", href: KIT_README },
       { icon: "help", label: "Celý tahák", href: "/cad/tahak.md" },
       { icon: "info", label: "Pravidla práce v MCADu", href: "/cad/rezim-pro-agenty.md" },
@@ -195,8 +194,8 @@ export const CAD_ASSISTANTS: Record<Locale, Page> = {
     ],
     otherTitle: "Another assistant with MCP support",
     otherText: "Put this entry into its MCP server settings.",
-    shortTitle: "Shorter form",
-    shortText: "Instead of the package address you can write npx -y mncad. The npm version is released at most once a day, so it can be behind the web.",
+    shortTitle: "Where MCAD comes from",
+    shortText: "The --registry option takes MCAD from this website, always in the deployed version. Without it (npx -y mncad) you get the npm package, which is older and lacks the new commands.",
     firstTitle: "First task",
     firstText: "Send this to the assistant as a test:",
     prompt: "Use MCAD. Model a steel plate 100 × 60 × 12 mm with a Ø20 through hole in the centre and four M8 holes in the corners, 10 mm from the edges. Make a drawing and send me the link.",
@@ -209,6 +208,7 @@ export const CAD_ASSISTANTS: Record<Locale, Page> = {
     ]),
     linksTitle: "More documents",
     links: [
+      { icon: "docs", label: "Short page for an agent without a plugin", href: "/cad/agent.en.md" },
       { icon: "docs", label: "Full guide for assistants (Czech)", href: KIT_README },
       { icon: "help", label: "Whole cheat sheet", href: "/cad/tahak.en.md" },
       { icon: "info", label: "Rules for working in MCAD", href: "/cad/rezim-pro-agenty.en.md" },
@@ -276,8 +276,8 @@ export const CAD_ASSISTANTS: Record<Locale, Page> = {
     ],
     otherTitle: "Anderer Assistent mit MCP",
     otherText: "Diesen Eintrag in die MCP-Servereinstellungen einfügen.",
-    shortTitle: "Kürzere Schreibweise",
-    shortText: "Statt der Paketadresse geht auch npx -y mncad. Die npm-Version erscheint höchstens einmal am Tag und kann hinter dem Web liegen.",
+    shortTitle: "Woher MCAD kommt",
+    shortText: "Die Option --registry holt MCAD von dieser Website, immer in der veröffentlichten Version. Ohne sie (npx -y mncad) kommt das npm-Paket, das älter ist und die neuen Befehle nicht hat.",
     firstTitle: "Erste Aufgabe",
     firstText: "Zum Ausprobieren an den Assistenten schicken:",
     prompt: "Verwende MCAD. Modelliere eine Stahlplatte 100 × 60 × 12 mm mit einer Durchgangsbohrung Ø20 in der Mitte und vier M8-Bohrungen in den Ecken, 10 mm vom Rand. Erstelle eine Zeichnung und schick mir den Link.",
@@ -290,6 +290,7 @@ export const CAD_ASSISTANTS: Record<Locale, Page> = {
     ]),
     linksTitle: "Weitere Unterlagen",
     links: [
+      { icon: "docs", label: "Kurzseite für Agenten ohne Plugin", href: "/cad/agent.de.md" },
       { icon: "docs", label: "Vollständige Anleitung für Assistenten (Tschechisch)", href: KIT_README },
       { icon: "help", label: "Ganzer Spickzettel", href: "/cad/tahak.de.md" },
       { icon: "info", label: "Regeln für die Arbeit in MCAD", href: "/cad/rezim-pro-agenty.de.md" },

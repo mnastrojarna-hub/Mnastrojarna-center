@@ -25,6 +25,7 @@
  */
 import { tr } from "../i18n";
 import { briefFacts, briefNumbers } from "../w25a21/brief-facts";
+import { briefDerived } from "../w28agenti/brief-derived";
 import { inSet, roleSet } from "../w25a21/brief-derive";
 import { parseAmendLine } from "../w25a21j/brief-amend";
 import type { GeomFinding } from "../w25a21/brief-geom";
@@ -83,7 +84,7 @@ const DISCRETION = [/rozmery (dle|podle|na) (vlastniho )?uvazeni/, /rozmery voln
 export const briefAllowsDiscretion = (texts: readonly string[]): boolean => texts.some((t) => DISCRETION.some((re) => re.test(fold(t))));
 
 /** hodnoty odvoditelné ze zadání podle ROLÍ čísel (kolo 5, bod 2 – w25a21/brief-derive.ts) + čísla předlohy / zapsané zdroje */
-export const derivedFrom = (briefs: readonly string[], extra: readonly number[] = []): number[] => roleSet(briefFacts(briefs).toks, extra);
+export const derivedFrom = (briefs: readonly string[], extra: readonly number[] = []): number[] => [...roleSet(briefFacts(briefs).toks, extra), ...briefDerived(briefs)];
 export const inBase = inSet;
 
 /** hlavy řádků deníku, které nejsou geometrií (výkres, předání, materiál, zakázka…) – jejich čísla se nepočítají */

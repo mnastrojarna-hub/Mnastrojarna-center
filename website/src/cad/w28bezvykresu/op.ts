@@ -1,4 +1,5 @@
 /** Provedení příkazů bezvýkresové dokumentace (rozbor parse.ts): údaje u ploch, barvy podle tolerancí, barevná tabulka. */
+import { sheetsWithGeneral } from "../w25g/title-general";
 import { parseAgentText, selectFaces, type FaceLite } from "../agent";
 import { threadByName } from "../defaults";
 import { parseTolArg } from "../drawing-tolrules";
@@ -14,14 +15,14 @@ import { ownOf } from "./follow";
 import { findings, stops, type Finding } from "./check";
 import { factsLine, inputLine, nFaces, tableTitle } from "./legend";
 import { legendOf, paintStale } from "./paint";
-import { fold, type FactInput, type MbdCmd, type MbdTarget } from "./parse";
+import { fold, type FactInput, type MbdCmd, type MbdTarget, type OneTarget } from "./parse";
 import { proposals, type Proposal } from "./propose";
-import { factsOf, holeFaces, paintOf, sameCylinder, threadText } from "./spec";
+import { factsOf, holeFaces, onSegment, paintOf, sameCylinder, threadText } from "./spec";
 import { sheetsBehind } from "./sheet-state";
 import { tableOf } from "./sig";
 import { checkTable, dropRow, readTable, rowLabel, setRow, tableFile, template, type ColorTable } from "./table";
 
-type Geo = {
+export type Geo = {
   faceGeom: (d: CadDoc, i: number) => Promise<FunctionalMark["geom"]>;
   printOf: (d: CadDoc, i: number) => Promise<FunctionalMark["print"] | null>;
   refind: (d: CadDoc) => Promise<{ doc: CadDoc; refound: number }>;
@@ -41,8 +42,27 @@ export async function topoOf(ctx: OpCtx, d: CadDoc): Promise<Topo> {
 /** strany dílu tak, jak jsou v pohledech (přední = −Y); horní a spodní zná selectFaces samo */
 const SIDE_AXIS: Record<string, string> = Object.fromEntries((["+X pravá right rechts", "-X levá left links", "-Y přední front vorne", "+Y zadní back hinten"] as const).flatMap((l) => { const [a, ...w] = l.split(" "); return w.map((x) => [fold(x), a]); }));
 
+/** „Ø40“ = všechny díry a čepy toho průměru; písmeno uložení (H7 / h6) vybere jen díry, nebo jen čepy */
+function byDia(d: CadDoc, l: readonly MbdTarget[], topo: Topo, tol?: string): OneTarget[] {
+  return l.flatMap((t) => {
+    if (!("dia" in t)) return [t];
+    const fit = /^[A-Za-z]/.test(tol ?? "") && !/^M\d/.test(tol!) ? /^[A-Z]/.test(tol!) : null;
+    const cyl = topo.faces.filter((f) => f.cyl && !f.cyl.cone);
+    const hit = cyl.filter((f) => Math.abs(2 * f.cyl!.r - t.dia) < 0.01);
+    if (!hit.length) throw new Error(tr("průměr Ø{0} v dílu není – má Ø{1}", String(t.dia).replace(".", ","), [...new Set(cyl.map((f) => String(Math.round(2000 * f.cyl!.r) / 1000).replace(".", ",")))].join(", Ø") || "—"));
+    const pick = fit === null ? hit : hit.filter((f) => !!f.cyl!.inner === fit);
+    const seen = new Set<string | number>();
+    // bez správného druhu ať odmítne `put` s vysvětlením H7 × h6
+    return (pick.length ? pick : hit).flatMap((f) => {
+      const x = resolve(d, { face: f.index }, topo);
+      const key = x.hole ?? Math.min(...x.faces);
+      return seen.has(key) ? [] : (seen.add(key), [{ face: f.index }]);
+    });
+  });
+}
+
 /** plochy cíle; `hole` = údaj patří prvku Díra (platí pro všechny jeho díry a přežije každou změnu modelu) */
-function resolve(d: CadDoc, t: MbdTarget, topo: Topo): { hole?: string; name: string; faces: number[] } {
+function resolve(d: CadDoc, t: OneTarget, topo: Topo): { hole?: string; name: string; faces: number[] } {
   const holes = holeFaces(d, topo.faces);
   const ofHole = (id: string) => ({ hole: id, name: d.features.find((f) => f.id === id)!.name, faces: [...holes].filter(([, h]) => h.id === id).map(([i]) => i) });
   if ("face" in t) {
@@ -58,11 +78,19 @@ function resolve(d: CadDoc, t: MbdTarget, topo: Topo): { hole?: string; name: st
   const f = d.features.find((x) => fold(x.name) === fold(t.feature));
   if (!f) throw new Error(tr("prvek „{0}“ v dílu není – prvky: {1}", t.feature, d.features.filter((x) => x.type !== "sketch").map((x) => x.name).join(", ") || "—"));
   if (f.type === "hole") return ofHole(f.id);
+  // prvek Válec: jeho plášť, pokud je v dílu jediný takový (podstavy jsou roviny, ty se zadávají stranou)
+  if (f.type === "cylinder" && !f.suppressed) {
+    const same = topo.faces.filter((x) => x.cyl && !x.cyl.cone && Math.abs(x.cyl.r - f.radius) < 0.005);
+    // dva válce stejného průměru za sebou (osazený čep Ø20 k6 / Ø20 h6): plášť na úseku osy tohoto prvku
+    const own = f.dirDef || f.positionRef ? [] : same.filter((x) => onSegment(x.cyl!, f.position, f.axis === "X" ? [1, 0, 0] : f.axis === "Y" ? [0, 1, 0] : [0, 0, 1], f.height));
+    const l = own.length ? own : same;
+    if (l.length && l.every((x) => sameCylinder(topo.faces, l[0].index).includes(x.index))) return { name: `F${l[0].index + 1}`, faces: l.map((x) => x.index) };
+  }
   throw new Error(tr("prvek „{0}“ má víc ploch – klepněte na plochu nebo zadejte její číslo (F7)", f.name));
 }
 
 /** zapíše údaje na cíl; vrací nový dokument a hlášku */
-async function put(ctx: OpCtx, geo: Geo, d0: CadDoc, t: MbdTarget, x0: FactInput, topo: Topo, by: FunctionalMark["by"]): Promise<{ doc: CadDoc; text: string }> {
+export async function put(ctx: OpCtx, geo: Geo, d0: CadDoc, t: OneTarget, x0: FactInput, topo: Topo, by: FunctionalMark["by"]): Promise<{ doc: CadDoc; text: string }> {
   let d = d0;
   const at = resolve(d, t, topo);
   const face = topo.faces.find((f) => f.index === at.faces[0]);
@@ -136,6 +164,7 @@ function repaint(d: CadDoc, topo: Topo): CadDoc {
  */
 export async function settleColors(ctx: OpCtx, geo: Geo): Promise<void> {
   const r = runOf(ctx);
+  if (r.doc.kind === "assembly" && r.doc.mbd?.asm) return (await import("./asm-op")).settleAsmColors(ctx, geo);
   if (r.doc.kind === "assembly" || r.doc.kind === "draft" || !paintStale(r.doc)) return;
   const found = (await geo.refind(r.doc)).doc;
   const t = await ctx.host.kernel.topology({ ...found, activeBody: undefined });
@@ -192,6 +221,7 @@ export const checkHead = (l: readonly Finding[]): string => {
 
 export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
   const r = runOf(ctx);
+  if (r.doc.kind === "assembly" && cmd.op === "paint") return (await import("./asm-op")).asmColors(cmd.on, ctx, geo);
   if (r.doc.kind === "assembly" || r.doc.kind === "draft") throw new Error(tr("údaje ploch a barvy podle tolerancí patří do dílu – otevřete díl (záložka dílu)"));
   const commit = (d: CadDoc) => {
     if (d === r.doc) return;
@@ -220,14 +250,22 @@ export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
       commit(repaint(r.doc, topo));
       say(ctx, tr("  barvy a legenda přepočítány"));
     }
+    if (r.doc.mbd?.measured) commit((await import("./measure")).remeasure(r.doc, topo.faces));
     if (sheetsBehind(r.doc).length) say(ctx, tr("  výkres zatím nese starší tolerance – výkres aktualizovat tolerance"));
   };
   switch (cmd.op) {
+    case "file":
+    case "pmi": {
+      const before = r.doc;
+      const { foreignOp } = await import("./foreign-op");
+      commit(await foreignOp(cmd, ctx, geo, r.doc, topo));
+      return r.doc === before ? undefined : settle(before);
+    }
     case "set": {
       const before = r.doc;
       let d = r.doc;
       const texts: string[] = [];
-      for (const t of cmd.targets) {
+      for (const t of byDia(d, cmd.targets, topo, cmd.facts.tol)) {
         const p = await put(ctx, geo, d, t, cmd.facts, topo, "agent");
         d = p.doc;
         texts.push(p.text);
@@ -243,7 +281,7 @@ export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
       let keep: FunctionalMark[];
       if (cmd.targets === "all") keep = ms.filter((m) => !own(m));
       else {
-        const l = cmd.targets.map((t) => ("face" in t && !topo.faces.some((f) => f.index === t.face) ? { faces: [t.face], hole: undefined } : resolve(r.doc, t, topo)));
+        const l = byDia(r.doc, cmd.targets, topo).map((t) => ("face" in t && !topo.faces.some((f) => f.index === t.face) ? { faces: [t.face], hole: undefined } : resolve(r.doc, t, topo)));
         keep = ms.filter((m) => !own(m) || !l.some((x) => (x.hole ? m.feature === x.hole : !!m.face && x.faces.includes(m.face.index))));
       }
       if (keep.length === ms.length) throw new Error(tr("tolerance plocha zrušit: plocha žádný údaj nemá – výpis: tolerance plocha"));
@@ -274,7 +312,7 @@ export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
       const mbd = { ...rest, ...(g ? { general: g } : {}) };
       const next: CadDoc = { ...r.doc, mbd };
       if (!Object.keys(mbd).length) delete next.mbd;
-      commit(next);
+      commit(sheetsWithGeneral(next));
       say(ctx, g ? tr("✓ obecná tolerance dílu: {0} – platí pro plochy bez vlastního údaje", [g.tol, g.ra].filter(Boolean).join(", ")) : tr("✓ obecná tolerance dílu zrušena"));
       return settle(before);
     }
@@ -288,8 +326,50 @@ export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
       }
       if (!cmd.step) return;
       const { runEngineOp } = await import("../engine/ops/registry");
-      for (const op of parseAgentText("export step").ops) await runEngineOp({ ...op, line: ctx.line ?? op.line } as typeof op, ctx);
-      return;
+      const go = async (text: string) => {
+        for (const op of parseAgentText(text).ops) await runEngineOp({ ...op, line: ctx.line ?? op.line } as typeof op, ctx);
+      };
+      if (cmd.pack) await (await import("./package")).packageOp(ctx, topo.faces, { link: !!cmd.link, leaf: !!cmd.leaf }, go);
+      else await go("export step");
+      // příští změny se porovnají s tím, co dílna právě dostala
+      return commit((await import("./rev")).withSent(r.doc, topo.faces));
+    }
+    case "tech": {
+      const { levelName, techLine, techOf, withCostLook, withoutLook } = await import("./tech");
+      if (cmd.show === false) {
+        say(ctx, tr("✓ 3D ukazuje zase barvy dílu"));
+        return commit(withoutLook(r.doc));
+      }
+      const rows = techOf(r.doc, topo.faces);
+      if (!rows.length) throw new Error(tr("bez výkresu postup: díl nemá u ploch žádný údaj – nejdřív zadejte tolerance (tolerance plocha F7 H7)"));
+      say(ctx, tr("Postup výroby podle tolerancí (vodítko, ne postup dílny):"));
+      for (const x of rows) say(ctx, `  ${x.no}. ${x.what} (${listF(x.faces)}): ${techLine(x)} – ${levelName(x.level)}${x.easier ? tr(" · levnější by bylo {0}", x.easier) : ""}`);
+      if (!cmd.show) return;
+      say(ctx, tr("✓ 3D ukazuje náročnost výroby: zelená běžná, žlutá zvýšená, oranžová přesná, červená nejnáročnější"));
+      return commit(withCostLook(r.doc, rows));
+    }
+    case "changes": {
+      const { changeLine, changesOf, withRevLook, withSent } = await import("./rev");
+      if (cmd.save) {
+        const next = withSent(r.doc, topo.faces);
+        say(ctx, tr("✓ příští změny se porovnají s nynějšími údaji ({0})", next.mbd!.sent!.rev));
+        return commit(next);
+      }
+      if (cmd.show === false) {
+        say(ctx, tr("✓ 3D ukazuje zase barvy dílu"));
+        return commit((await import("./tech")).withoutLook(r.doc));
+      }
+      const c = changesOf(r.doc, topo.faces);
+      if (!c) throw new Error(tr("bez výkresu změny: díl zatím nikdo nedostal – porovnání začne po předání (bez výkresu balíček), nebo teď: bez výkresu změny uložit"));
+      say(ctx, c.list.length ? tr("Změny proti předané revizi {0}:", c.rev) : tr("✓ údaje ploch se od předané revize {0} nezměnily", c.rev), ...c.list.map((x) => `  ${changeLine(x)}`));
+      if (c.shape) say(ctx, tr("  od předání se změnil i tvar dílu"));
+      if (!cmd.show) return;
+      say(ctx, tr("✓ 3D ukazuje změny: modrá nová, oranžová změněná, fialová zrušená"));
+      return commit(withRevLook(r.doc, c.list));
+    }
+    case "measure": {
+      const { measureOp } = await import("./measure-op");
+      return commit(await measureOp(cmd, ctx, r.doc, topo.faces));
     }
     case "legend":
       return say(ctx, ...legendLines(r.doc, topo));
@@ -313,6 +393,7 @@ export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
     case "confirm":
     case "dismiss": {
       const l = list();
+      if (!l.length && cmd.op === "dismiss" && cmd.which === "all") return say(ctx, tr("→ žádný návrh k odmítnutí"));
       if (!l.length) throw new Error(tr("žádný návrh k potvrzení – barvy navrhnout"));
       const pick = cmd.which === "all" ? l : cmd.which.map((w) => {
         const p = l.find((x) => x.key === w) ?? l[Number(w) - 1];

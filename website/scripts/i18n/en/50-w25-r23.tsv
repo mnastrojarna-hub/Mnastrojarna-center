@@ -22,7 +22,7 @@
 ✓ {0} {1} – ZÁMĚRNÁ ZMĚNA {2} → {3} ({4})	✓ {0} {1} – INTENTIONAL CHANGE {2} → {3} ({4})
 ✓ {0} {1} – zdroj: {2} ({3})	✓ {0} {1} – source: {2} ({3})
 ✓ {0} {1}: zapsaný zdroj zrušen – zdroj se určí z předlohy / modelu (kóty zdroje)	✓ {0} {1}: recorded source cleared – the source is taken from the reference / model (dims sources)
-✓ výkres z modelu: list „{0}“ – pohledy, {1}osy, Chytré kóty z geometrie modelu, obecné tolerance ISO 2768-mK; vazba na model revize {2}	✓ drawing from model: sheet “{0}” – views, {1}axes, Smart dimensions from the model geometry, general tolerances ISO 2768-mK; linked to model revision {2}
+✓ výkres z modelu: list „{0}“ – pohledy, {1}osy, Chytré kóty z geometrie modelu, obecné tolerance {3}; vazba na model revize {2}	✓ drawing from model: sheet “{0}” – views, {1}axes, Smart dimensions from the model geometry, general tolerances {3}; linked to model revision {2}
 1) model = výkres: kót z modelu {0} z {1} (přepsaný text kóty = NEZDŮVODNĚNÁ, R13); platnost tělesa {2}	1) model = drawing: {0} of {1} dimensions from the model (overwritten dimension text = UNJUSTIFIED, R13); solid validity {2}
 2) výkres = originál (R12): SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3}{4}	2) drawing = original (R12): MATCH {0} · MISMATCH {1} · MISSING {2} · ILLEGIBLE {3}{4}
 2) výkres = originál: bez předlohy – originálem je model (kóty asociativní)	2) drawing = original: no reference – the model is the original (associative dimensions)

@@ -27,7 +27,7 @@ import { gearTablesOf } from "./gears/data";
 import { tr } from "./i18n";
 import type { AsmComponent, CadDoc, DrawingAnnotation, DrawingDoc, Vec2, Vec3 } from "./types";
 
-type Res = Pick<DrawingResult, "views" | "texts" | "details" | "balloons" | "tables" | "bomLayout">;
+type Res = Pick<DrawingResult, "views" | "texts" | "details" | "balloons" | "tables" | "bomLayout"> & Pick<Partial<DrawingResult>, "outerRing" | "profile">;
 
 /** body poznámky v mm listu (kóta / popis) – kde na listu leží */
 function annPoints(res: Res, a: DrawingAnnotation): Vec2[] {
@@ -51,7 +51,9 @@ export function detailIssues(res: Res, anns0: readonly DrawingAnnotation[], shee
   const empty: string[] = [];
   for (const d of res.details ?? []) {
     const inside = anns.some((a) => (a.type === "dim" || a.type === "callout") && annPoints(res, a).some((p) => p[0] >= d.x - 0.5 && p[0] <= d.x + d.w + 0.5 && p[1] >= d.y - 0.5 && p[1] <= d.y + d.h + 0.5));
-    if (!inside) empty.push(d.label);
+    // rozměry prvku v detailu nese tabulka bodů obrysu (MO28-59)
+    const listed = !!res.profile?.rows.some((r) => r.n.replace(/\d+[a-z]$/, "") === d.label);
+    if (!inside && !listed && !d.show) empty.push(d.label);
   }
   if (!empty.length) return [];
   return [{ level: "warn", code: "drawing.detail-without-dims", kind: "detail-without-dims", text: tr("detail {0} nemá jedinou kótu – detail kreslí místo, které se má kótovat (zápich, sražení, rádius); kótujte v něm, nebo detail odeberte", empty.join(", ")), data: { details: empty }, ...(sheetId ? { sheetId } : {}) }];
@@ -210,9 +212,9 @@ export type AsmOverallItem = { axis: 0 | 1 | 2; value: number | null; label: str
  * Celkové rozměry listu sestavy PO OSÁCH (vlna 24 kolo 6, R4O1-15): délka X, šířka Y a výška Z. Rozsah osy dá pravoúhlý
  * pohled, který ji ukazuje (pohled podél osy, ne izometrie ani pomocný pohled); osa bez takového pohledu = chybí (rozměr na
  * list nejde dát – „0/0“ ani „2/2“ bez hloubky není zelená). Shodné hodnoty dvou os chtějí dvě kóty (jedna „60“ nekryje
- * výšku i hloubku); kóta průměru kryje obě osy kolmé na osu rotace (rotační sestava). Přerušený pohled rozsah nedá.
+ * výšku i hloubku); Ø opsané kružnice věnce konců (`ring`, MO28-50) nahradí šířku i výšku obálky; kóta průměru kryje obě osy kolmé na osu rotace (rotační sestava). Přerušený pohled rozsah nedá.
  */
-export function asmOverallCheck(views: Res["views"], texts: Res["texts"]): AsmOverallItem[] {
+export function asmOverallCheck(views: Res["views"], texts: Res["texts"], ring?: Res["outerRing"]): AsmOverallItem[] {
   const lo: (number | null)[] = [null, null, null];
   const hi: (number | null)[] = [null, null, null];
   const seen = [false, false, false];
@@ -248,7 +250,7 @@ export function asmOverallCheck(views: Res["views"], texts: Res["texts"]): AsmOv
     }
     const value = (hi[k] as number) - (lo[k] as number);
     if (!(value > 0.01)) continue;
-    const i = have.findIndex((h, j) => Math.abs(h.value - value) <= tol(value) && (h.kind === "dia" || !used.has(j)));
+    const i = have.findIndex((h, j) => (Math.abs(h.value - value) <= tol(value) && (h.kind === "dia" || !used.has(j))) || (!!ring && ring.axis !== k && h.kind === "dia" && Math.abs(h.value - ring.d) <= tol(ring.d)));
     if (i >= 0 && have[i].kind === "lin") used.add(i);
     out.push({ axis: k, value, label: `${cfmt(value)} (${NAME[k]})`, present: i >= 0 });
   }
@@ -279,7 +281,7 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
   let connChecked = false;
   if (!o.bomOnly) {
     // celkové rozměry po osách X / Y / Z (R4O1-15): osa bez pravoúhlého pohledu chybí, shodné hodnoty dvou os = dvě kóty
-    const chk = asmOverallCheck(res.views, res.texts);
+    const chk = asmOverallCheck(res.views, res.texts, res.outerRing);
     const ok = chk.filter((x) => x.present).length;
     lines.push(tr("celkové rozměry {0}/{1}", ok, chk.length));
     if (ok < chk.length) missing.push(tr("celkové rozměry ({0}/{1}: {2})", ok, chk.length, chk.filter((x) => !x.present).map((x) => x.label).join(", ")));

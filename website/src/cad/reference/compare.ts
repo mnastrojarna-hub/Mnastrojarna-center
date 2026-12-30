@@ -465,6 +465,12 @@ export function checkDims(dims: readonly RefDim[], view: RefView, mod: Geo, al: 
     const t = L2 > 0 ? Math.max(0, Math.min(1, ((p[0] - sg.a[0]) * dx + (p[1] - sg.a[1]) * dy) / L2)) : 0;
     return Math.hypot(p[0] - sg.a[0] - t * dx, p[1] - sg.a[1] - t * dy);
   };
+  /** bod leží uvnitř úsečky rovnoběžné s `u`, dál než mez od obou konců */
+  const inside = (p: Vec2, u: Vec2) =>
+    mod.segs.some((sg) => {
+      const L = Math.hypot(sg.b[0] - sg.a[0], sg.b[1] - sg.a[1]);
+      return L > 2 * snapR && Math.abs((sg.b[0] - sg.a[0]) * u[0] + (sg.b[1] - sg.a[1]) * u[1]) / L > 0.9998 && segDist(p, sg) <= snapR && Math.min(Math.hypot(p[0] - sg.a[0], p[1] - sg.a[1]), Math.hypot(p[0] - sg.b[0], p[1] - sg.b[1])) > snapR;
+    });
   const out: RefDimCheck[] = [];
   for (const d of dims) {
     if (d.uncertain) {
@@ -501,9 +507,11 @@ export function checkDims(dims: readonly RefDim[], view: RefView, mod: Geo, al: 
           const dd = Math.hypot(c.c[0] - p[0], c.c[1] - p[1]);
           if (dd <= Math.max(2, snapR) && (!best || dd < best.d || (q && q.d > tol && dd < 2))) best = { d: dd, q: c.c };
         }
-        if (best) return best.q;
         pp ??= perp(u);
         const pu = p[0] * u[0] + p[1] * u[1];
+        // bod uprostřed hrany rovnoběžné s měřením: v modelu tu nic nekončí (delší díl by jinak prošel jako shoda, BD28-17)
+        if (best && q && best.q === q.q && !pp.some((x) => Math.abs(x.c - pu) <= snapR) && !mod.circles.some((c) => Math.min(...[0, c.r, -c.r].map((r) => Math.abs(c.c[0] * u[0] + c.c[1] * u[1] + r - pu))) <= snapR) && inside(p, u)) return null;
+        if (best) return best.q;
         let line: { off: number; dist: number; c: number } | null = null;
         for (const x of pp) {
           const off = Math.abs(x.c - pu);

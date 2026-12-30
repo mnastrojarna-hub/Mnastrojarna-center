@@ -9,6 +9,7 @@
 import { tr } from "./i18n";
 import * as r from "replicad";
 import { splineMass } from "./w28motor/spline-mass";
+import { quickVolume } from "./w28rychlost/quick-volume";
 import { exactSpan, validByFaces } from "./w26pohyb/exact-progress";
 import { noteBug } from "./w28hlaseni/quiet";
 
@@ -356,7 +357,7 @@ export function signatureOf(shape: Shape | null): ShapeSignature | null {
   if (!shape) return null;
   let volume = 0;
   try {
-    volume = r.measureVolume(shape); // jen srovnání před / po operaci – musí být rychlé
+    volume = quickVolume(shape); // jen srovnání před / po operaci – musí být rychlé
   } catch {
     volume = NaN;
   }

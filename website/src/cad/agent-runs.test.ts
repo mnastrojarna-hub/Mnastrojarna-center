@@ -37,6 +37,8 @@ describe("nový díl / nová sestava – volba opakovaného běhu za názvem", (
     expect(newDocTail('nový díl "A B" znovu')).toEqual({ name: "A B", mode: "reuse" });
     expect(newDocTail("nový díl A NOVÝ")).toEqual({ name: "A", mode: "new" });
     expect(newDocTail("nový díl")).toEqual({ name: "" });
+    // vlna 28: druh dokumentu lze před názvem v uvozovkách vynechat – název se neztratí
+    for (const [l, name] of [['nový "Kostka"', "Kostka"], ['new "Cube 1"', "Cube 1"], ['neu „Würfel“', "Würfel"]]) expect(newDocTail(l)).toEqual({ name });
     expect(newDocTail("nový díl 'Z' nove")).toEqual({ name: "Z", mode: "new" });
   });
 });

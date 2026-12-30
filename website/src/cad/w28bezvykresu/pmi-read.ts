@@ -13,7 +13,7 @@ const val = (v: StepVal | undefined): number => (typeof v === "number" ? v : v &
 const enums = (v: StepVal | undefined): string[] => (Array.isArray(v) ? v.flatMap(enums) : v && typeof v === "object" && "enum" in v ? [v.enum] : v && isTyped(v) ? v.args.flatMap(enums) : []);
 const mod = (l: string[]): "M" | "L" | "CZ" | undefined => (l.some((x) => /MAXIMUM_MATERIAL/.test(x)) ? "M" : l.some((x) => /LEAST_MATERIAL/.test(x)) ? "L" : l.some((x) => /COMMON_ZONE/.test(x)) ? "CZ" : undefined);
 
-export type PmiFile = { schema: string; keys: string[] };
+export type PmiFile = { schema: string; keys: string[]; /** tytéž údaje rozebrané (plochy od 0; prázdné = celý díl) */ items: { faces: number[]; item: PmiItem }[] };
 
 export function readPmi(bytes: Uint8Array): PmiFile {
   const ix = indexStep(bytes);
@@ -45,10 +45,10 @@ function read(ix: StepIndex): PmiFile {
     const l = ids.flatMap((x) => index.get(x) ?? []);
     if (l.length === ids.length) at.set(refOf(a[2]), l);
   }
-  const keys: string[] = [];
+  const items: PmiFile["items"] = [];
   const put = (sa: number, x: PmiItem | null) => {
     const l = at.get(sa);
-    if (l && x) keys.push(itemKey(l, x));
+    if (l && x) items.push({ faces: l, item: x });
   };
   const attr = (id: number, type: string): StepVal[] => partOf(ix, id, type) ?? parseBody(ix, id);
   /** hodnota s jednotkou v milimetrech (drsnost v µm se čte zvlášť) */
@@ -123,9 +123,9 @@ function read(ix: StepIndex): PmiFile {
     for (const i of refList(parseBody(ix, rep)[1])) {
       const b = parseBody(ix, i);
       const x: PmiItem | null = typeOf(ix, i) === "DESCRIPTIVE_REPRESENTATION_ITEM" ? { t: "text", name: str(b[0]), value: str(b[1]) } : typeOf(ix, i) === "MEASURE_REPRESENTATION_ITEM" && enums(partOf(ix, refOf(b[2]), "SI_UNIT") ?? []).includes("MICRO") ? { t: "ra", param: str(b[0]), value: val(b[1]) } : null;
-      if (x && pds.has(target)) keys.push(itemKey([], x));
+      if (x && pds.has(target)) items.push({ faces: [], item: x });
       else put(target, x);
     }
   }
-  return { schema: ix.schema, keys };
+  return { schema: ix.schema, keys: items.map((x) => itemKey(x.faces, x.item)), items };
 }

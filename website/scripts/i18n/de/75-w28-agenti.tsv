@@ -1,0 +1,101 @@
+„{0}“ – tento prvek ze zadání větou nepostavím	„{0}“ – dieses Merkmal lässt sich aus einem Satz nicht bauen
+„{0}“ musí být dvojice čísel [x, y] v mm	„{0}“ muss ein Zahlenpaar [x, y] in mm sein
+„{0}“ musí být kladné číslo v mm	„{0}“ muss eine positive Zahl in mm sein
+„{0}“ není označení metrického závitu (M8, M20×1,5)	„{0}“ ist keine Bezeichnung eines metrischen Gewindes (M8, M20×1,5)
+„{0}“ není platné označení	„{0}“ ist keine gültige Bezeichnung
+„{0}“ není uložení ISO 286 (H7, g6)	„{0}“ ist keine Passung nach ISO 286 (H7, g6)
+Automaticky opraveno ({0}):	Automatisch korrigiert ({0}):
+balík	Paket
+Balík „{0}“: {1}	Paket „{0}“: {1}
+BLOKOVÁNO – nepředávej, vyřeš body níže	BLOCKIERT – nicht übergeben, Punkte unten klären
+celková délka {0} nesedí se součtem úseků {1}	die Gesamtlänge {0} passt nicht zur Summe der Abschnitte {1}
+celková výška {0} nesedí s tloušťkou a nábojem	die Gesamthöhe {0} passt nicht zu Dicke und Nabe
+celý běh	gesamter Lauf
+Celý úkol jedním příkazem: export_manufacturing_package = zadání → model → výkres → kontrola → oprava → STEP, PDF, DXF, .mcad a protokol ve vlastní složce; stejné názvy a vstupy jako nástroje MCP. Kód 0 hotovo · 2 k potvrzení člověkem · 1 blokováno nebo chybí údaje · 3 chyba vstupu.	Die ganze Aufgabe mit einem Befehl: export_manufacturing_package = Aufgabe → Modell → Zeichnung → Prüfung → Korrektur → STEP, PDF, DXF, .mcad und Protokoll im eigenen Ordner; gleiche Namen und Eingaben wie die MCP-Werkzeuge. Code 0 fertig · 2 vom Menschen zu bestätigen · 1 blockiert oder Angaben fehlen · 3 Eingabefehler.
+čísla výkresů přidělil MCAD ({0} …) – vlastní zadej v drawing_number	Zeichnungsnummern hat MCAD vergeben ({0} …) – eigene in drawing_number angeben
+číslo výkresu {0} přidělil MCAD – vlastní zadej v drawing_number	Zeichnungsnummer {0} hat MCAD vergeben – eigene in drawing_number angeben
+délka závitu {0}: model {1}, zadání {2}	Gewindelänge {0}: Modell {1}, Aufgabe {2}
+deska: chybí rozměry délka × šířka × tloušťka	Platte: Maße Länge × Breite × Dicke fehlen
+díl {0} potřebuje vlastní název (name)	Teil {0} braucht einen eigenen Namen (name)
+díra {0} je skrz (zadání hloubku neuvádí)	Bohrung {0} ist durchgehend (die Aufgabe nennt keine Tiefe)
+díra {0} v hřídeli: pošli ji v poli script	Bohrung {0} in der Welle: in script senden
+díra {0}: {1} poloh, ale {2} kusů	Bohrung {0}: {1} Lagen, aber {2} Stück
+díra {0}: hloubku vrtání zvlášť zadej příkazem MCADu (pole script)	Bohrung {0}: eine eigene Bohrtiefe als MCAD-Befehl angeben (script)
+díra {0}: chybí počet děr na roztečné kružnici	Bohrung {0}: Anzahl auf dem Teilkreis fehlt
+díra {0}: chybí polohy (positions) nebo roztečná kružnice (pitch_circle)	Bohrung {0}: positions oder pitch_circle fehlt
+díra {0}: chybí průměr (diameter) nebo závit (thread)	Bohrung {0}: diameter oder thread fehlt
+díra {0}: střed roztečné kružnice na desce zadání neuvádí – zadej positions	Bohrung {0}: die Aufgabe nennt keine Mitte des Teilkreises auf der Platte – positions angeben
+díra {0}: zadání neurčuje polohu („{1}“)	Bohrung {0}: die Aufgabe legt die Lage nicht fest („{1}“)
+díra {0}: zahloubení potřebuje průměr i hloubku	Bohrung {0}: eine Senkung braucht Durchmesser und Tiefe
+díry {0} s roztečí {1} × {2} leží souměrně ke středu desky (zadání polohu neuvádí)	Bohrungen {0} mit Abstand {1} × {2} liegen symmetrisch zur Plattenmitte (die Aufgabe nennt keine Lage)
+díry do hřídele zatím strukturovaně nejdou – pošli je v poli script	Bohrungen in Wellen gehen in part noch nicht – in script senden
+hřídel: chybí úseky (průměr × délka)	Welle: Abschnitte (Durchmesser × Länge) fehlen
+hřídel: chybí úseky (segments: průměr a délka)	Welle: segments fehlen (Durchmesser und Länge)
+chybí pole „{0}“	Feld „{0}“ fehlt
+CHYBÍ ÚDAJE – nic se nestavělo, doplň body níže a zavolej znovu	ANGABEN FEHLEN – nichts wurde gebaut, Punkte unten ergänzen und erneut aufrufen
+chybí zadání: vyplň brief (věta uživatele), nebo part / parts / script	Aufgabe fehlt: brief (Satz des Nutzers) oder part / parts / script ausfüllen
+jednotka čísel {0} není jasná	die Einheit der Zahlen {0} ist unklar
+K POTVRZENÍ – hotovo to není, dokud člověk nepotvrdí body níže	ZU BESTÄTIGEN – nicht fertig, bis ein Mensch die Punkte unten bestätigt
+kapsa {0} × {1}: chybí hloubka nebo deska	Tasche {0} × {1}: Tiefe oder Platte fehlt
+kapsa {0} × {1}: zadání neurčuje polohu	Tasche {0} × {1}: die Aufgabe legt die Lage nicht fest
+kapsa hloubky {0} je stejná nebo hlubší než deska {1}	eine Tasche der Tiefe {0} ist so tief wie die Platte {1} oder tiefer
+kapsa: chybí rozměry	Tasche: Maße fehlen
+kapsy jdou zadat jen u desky	Taschen gehen nur bei einer Platte
+kotouč / příruba: chybí průměr nebo tloušťka	Scheibe / Flansch: Durchmesser oder Dicke fehlt
+materiál zadání neuvádí – razítko zůstane bez něj	die Aufgabe nennt keinen Werkstoff – das Schriftfeld bleibt ohne ihn
+materiál „{0}“ je bez označení jakosti	der Werkstoff „{0}“ hat keine Sortenbezeichnung
+mcad: vstup nelze přečíst: {0}	mcad: Eingabe nicht lesbar: {0}
+menší hodnotu MCAD vyzkoušel, ale sám nepoužil – je to změna zadání; rozhodni a pošli úkol s tímto řádkem znovu	MCAD hat einen kleineren Wert geprüft, aber nicht verwendet – er ändert die Aufgabe; entscheiden und die Aufgabe mit dieser Zeile erneut senden
+náboj Ø{0} musí být menší než kotouč Ø{1}	die Nabe Ø{0} muss kleiner als die Scheibe Ø{1} sein
+náboj: chybí průměr nebo výška nad kotoučem	Nabe: Durchmesser oder Höhe über der Scheibe fehlt
+nejednoznačné zadání: {0}	mehrdeutige Aufgabe: {0}
+nepřečtená čísla zadání: {0}	nicht gelesene Zahlen der Aufgabe: {0}
+neznámé pole „{0}“ – {1} zná: {2}	unbekanntes Feld „{0}“ – {1} kennt: {2}
+neznámý tvar „{0}“ – plate, disc, shaft, tube, sheet_angle	unbekannte Form „{0}“ – plate, disc, shaft, tube, sheet_angle
+otázka pro člověka	Frage an den Menschen
+počet děr na roztečné kružnici musí být celé číslo 2–360	die Anzahl auf dem Teilkreis muss eine ganze Zahl 2–360 sein
+Pokračuj: oprav body příkazem repair_drawing (dir={0}, commands=…), stav zjistíš tamtéž.	Weiter: Punkte mit repair_drawing (dir={0}, commands=…) beheben; dort steht auch der Status.
+poloha dílu musí být [x, y, z] nebo [x, y, z, rx, ry, rz]	die Lage eines Teils muss [x, y, z] oder [x, y, z, rx, ry, rz] sein
+pošli jen jedno z polí part, parts, script	nur eines der Felder part, parts, script senden
+Přečteno ze zadání – doplň a pošli v poli part:	Aus der Aufgabe gelesen – ergänzen und in part senden:
+předání	Übergabe
+Předpoklady MCADu (zadání je neříká):	Annahmen von MCAD (nicht in der Aufgabe):
+rameno plechu je kratší než ohyb (tloušťka + poloměr = {0})	ein Blechschenkel ist kürzer als die Biegung (Dicke + Radius = {0})
+rozměry zadání {0} se v žádném dílu sestavy neobjevily	die Maße {0} aus der Aufgabe kommen in keinem Teil der Baugruppe vor
+řádek {0}: překlep „{1}“ → „{2}“	Zeile {0}: Tippfehler „{1}“ → „{2}“
+sestava potřebuje aspoň dva díly (parts)	eine Baugruppe braucht mindestens zwei Teile (parts)
+složka „{0}“ neexistuje	Ordner „{0}“ existiert nicht
+soubor „{0}“ neexistuje	Datei „{0}“ existiert nicht
+soubor {0} nevznikl	Datei {0} ist nicht entstanden
+Soubory:	Dateien:
+sražení: chybí velikost	Fase: Größe fehlt
+trubka / pouzdro: potřebuji vnější Ø, vnitřní Ø a délku	Rohr / Buchse: Außen-Ø, Innen-Ø und Länge werden gebraucht
+tvar dílu ze zadání nepoznám – pošli ho v poli part (shape) nebo script	die Form ist aus der Aufgabe nicht erkennbar – in part (shape) oder script senden
+uložení {0}: ze zadání nejde určit průměr	Passung {0}: der Durchmesser ist aus der Aufgabe nicht bestimmbar
+úhelník: chybí délky ramen (60 × 40)	Winkel: Schenkellängen fehlen (60 × 40)
+úhelník: chybí šířka plechu	Winkel: Blechbreite fehlt
+v razítku je „kreslil: MCAD“ – jméno zadej v author	im Schriftfeld steht „gezeichnet: MCAD“ – Namen in author angeben
+ve složce „{0}“ není rozdělaná zakázka MCADu	im Ordner „{0}“ liegt kein MCAD-Auftrag
+vnitřní průměr {0} musí být menší než vnější {1}	der Innendurchmesser {0} muss kleiner als der äußere {1} sein
+zadání	Aufgabe
+zadání má víc materiálů: {0}	die Aufgabe nennt mehrere Werkstoffe: {0}
+zadání má víc těles ({0}) – pošli díly v poli parts	die Aufgabe beschreibt mehrere Körper ({0}) – Teile in parts senden
+zadání má víc válců ({0}) – pošli je v poli part nebo script	die Aufgabe beschreibt mehrere Zylinder ({0}) – in part oder script senden
+zakázka	Auftrag
+zaoblení: ze zadání nejde určit hrana – zadej corner_radius nebo pole script	Rundung: die Aufgabe nennt die Kante nicht – corner_radius oder script angeben
+závit {0} je na pravém konci (zadání konec neuvádí)	Gewinde {0} ist am rechten Ende (die Aufgabe nennt das Ende nicht)
+závit {0}: chybí délka	Gewinde {0}: Länge fehlt
+závit {0}: zadání neříká, na kterém konci	Gewinde {0}: die Aufgabe nennt das Ende nicht
+závit {0}: žádný konec hřídele nemá Ø{1}	Gewinde {0}: kein Wellenende hat Ø{1}
+závit délky {0} je delší než úsek hřídele {1}	ein Gewinde der Länge {0} ist länger als der Wellenabschnitt {1}
+závity {0}: model {1}×, zadání {2}×	Gewinde {0}: Modell {1}×, Aufgabe {2}×
+model je z cizího souboru: tolerance, uložení a materiál v něm nejsou, obecná tolerance, drsnost a materiál v razítku jsou výchozí hodnoty – doplň je z podkladů a potvrď s člověkem; výkres nese původ S IMPORTEM	das Modell stammt aus einer fremden Datei: Toleranzen, Passungen und Werkstoff fehlen darin, Allgemeintoleranz, Rauheit und Werkstoff im Schriftfeld sind Vorgabewerte – aus den Unterlagen ergänzen und vom Menschen bestätigen lassen; die Zeichnung trägt die Herkunft MIT IMPORT
+MCAD cizí model se zadáním neporovnal – porovnej rozměry na výkrese	MCAD hat das fremde Modell nicht mit der Aufgabe verglichen – Maße auf der Zeichnung vergleichen
+délka {0} je celková délka hřídele i s osazením	{0} ist die Gesamtlänge der Welle einschließlich der Absätze
+osazení je na pravém konci (zadání konec neuvádí)	der Absatz liegt am rechten Ende (die Vorgabe nennt das Ende nicht)
+díry s roztečí {0} leží souměrně ke středu šířky (zadání to neuvádí)	Bohrungen mit Abstand {0} liegen symmetrisch zur Mitte der Breite (die Vorgabe sagt das nicht)
+hřídel: u osazení na konci není jasné, zda je délka hřídele celková – napiš celkovou délku nebo všechny úseky (Ø × délka) zleva doprava	Welle: beim Absatz am Ende ist nicht klar, ob die Wellenlänge die Gesamtlänge ist – gib die Gesamtlänge oder alle Abschnitte (Ø × Länge) von links nach rechts an
+díry v úhelníku: napiš, ve kterém rameni jsou, jak daleko od jeho konce a jak daleko od bočních hran	Bohrungen im Winkel: gib an, in welchem Schenkel sie liegen, wie weit von dessen Ende und wie weit von den Seitenkanten
+rameno díry je „length“ nebo „height“	der Schenkel der Bohrung ist „length“ oder „height“
+díra {0} zasahuje do ohybu nebo mimo rameno (rovná část začíná {1} od vnějšího rohu)	Bohrung {0} reicht in die Biegung oder über den Schenkel hinaus (der ebene Teil beginnt {1} von der Außenecke)
+díra {0} na svislém rameni: jen průchozí s polohami (positions) – ostatní pošli v poli script	Bohrung {0} im senkrechten Schenkel: nur durchgehend mit Positionen (positions) – anderes im Feld script senden

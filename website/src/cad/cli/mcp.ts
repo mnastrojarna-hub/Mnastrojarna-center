@@ -1,7 +1,7 @@
 /**
  * `mcad mcp` – MCP server přes stdio (vlna 25, kit – plán kap. 4c.1 a 4c.2, nález A20). Bez závislostí: JSON-RPC 2.0,
  * jedna zpráva na řádek (transport „stdio“ specifikace MCP). Klient (Claude Code, Claude Desktop, Codex, Cursor…) ho
- * spustí příkazem `npx -y mncad mcp` a dostane:
+ * spustí příkazem `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp` a dostane:
  *
  * * `instructions` při `initialize` = závazná pravidla pro agenty (agent-strict-policy.ts, úplné znění v jazyce
  *   `--lang`) + pořadí práce; hostitel je vloží agentovi do kontextu na celou relaci;
@@ -38,12 +38,13 @@ import { mcpJobInit } from "../w25mcpx/mcp-init"; // kolo 12 (mcpx): pojistka ú
 import { JobThread } from "./watchdog";
 import { mcpBoundJob, mcpResume } from "../w25jobfix/mcp-job";
 import { callExtra, MCP_EXTRA, mcpAnswer, mcpExtraDefs, mcpLive, runStructured, type McpLiveArgs } from "../w26gui/mcp-extra"; // vlna 26 (PL26-05, M26-01)
+import { isOutcomeTool, OUTCOME_TOOLS, outcomeToolDefs, type OutcomeTool } from "../w28agenti/names"; // vlna 28 (AG28-03)
 import { effectiveMaxMem } from "../w25vykres19/mem-budget";
 import { noteBug, quiet } from "../w28hlaseni/quiet"; // kolo 19 (N19-04)
 
 /** verze protokolu MCP, které server zná (nejnovější první); jinou od klienta odpoví nejnovější */
 export const MCP_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
-export const MCP_TOOLS = ["start", "run", "stav", "export", "nahlasit", ...MCP_EXTRA] as const;
+export const MCP_TOOLS = [...OUTCOME_TOOLS, "start", "run", "stav", "export", "nahlasit", ...MCP_EXTRA] as const;
 export type McpToolName = (typeof MCP_TOOLS)[number];
 
 export type ToolResult = { text: string; isError?: boolean; agent?: AgentState | null; /** kolo 17 (mcpd, AG17-05): řádek P bez stavu zakázky */ pLine?: string; /** vlna 26: obrázky PNG (QR odkazů) a strojová část odpovědi */ images?: Uint8Array[]; structured?: Record<string, unknown> };
@@ -58,6 +59,8 @@ export interface McpEngine {
   exec(script: string, o: McpExecOpts): Promise<ToolResult>;
   report(text: string): Promise<ToolResult>;
   close(): Promise<void>;
+  /** vlna 28 (AG28-03): nástroje pojmenované podle výsledku (w28agenti/outcome.ts); `next` = engine nového balíku pro další nástroje */
+  outcome?(name: OutcomeTool, args: Record<string, unknown>, current: McpEngine): Promise<ToolResult & { next?: McpEngine }>;
   /** vlna 25 kolo 3 (hook): před každým nástrojem kromě start – změna nastavení / háku kitu během zakázky (řádky varování) */
   kitCheck?(): Promise<string[]>;
 }
@@ -66,7 +69,7 @@ type Json = Record<string, unknown>;
 /** vlna 26: `open` = .mcad / sdílený odkaz / kód / obrázek QR; `brief` = zadání doslova */
 export type McpStartExtra = { open?: string; brief?: string };
 /** volby běhu nástroje (vlna 25 kolo 8: `jobOutputs` = run v zakázce zapíše .mcad jako CLI, `aliasPrior` = export jedno jméno) */
-export type McpExecOpts = { strict: boolean; formats: Formats; share: false | ShareView; jobOutputs?: boolean; aliasPrior?: boolean; /** kolo 17 (mcpd, AG17-06): plný protokol = CLI --full */ full?: boolean };
+export type McpExecOpts = { strict: boolean; formats: Formats; share: false | ShareView; jobOutputs?: boolean; aliasPrior?: boolean; /** kolo 17 (mcpd, AG17-06): plný protokol = CLI --full */ full?: boolean; /** vlna 28 (AG28-01): výstupy všech dokumentů, záznamy běhu pro w28agenti/task-run.ts */ allDocs?: boolean; onReport?: (r: RunReport) => void };
 type RpcId = string | number | null;
 const isObj = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
 const policyLang = (l: CadLang): PolicyLang => (l === "en" || l === "de" ? l : "cs");
@@ -84,18 +87,19 @@ export const rulesLine = (lang: CadLang): string => `${rulesStamp()} · ${AGENT_
 export function mcpInstructions(lang: CadLang): string {
   const order =
     lang === "en"
-      ? "MCAD MCP server. Work order: 1) tool `start` (job start: returns the binding rules and the mandatory guide chapters – read them), 2) tool `run` with MCAD text commands (`mcad help commands`), 3) tool `stav` for the job state, 4) tool `export` for STEP/PDF/DXF/.mcad, 5) tool `nahlasit` for every error or friction. Every tool answer ends with the state header J / P and the MCAD-RULES fingerprint. During a job never use Python, another CAD, an external geometry or drawing generator or hand-written CAD files – the MCAD agent kit hook refuses it and reports it."
+      ? "MCAD MCP server. A whole part or assembly with its drawing: one call of `export_manufacturing_package` (user's wording in `brief`, shape in `part` or `parts`, mm); it returns the files or lists what is missing and where. Step by step for other shapes and changes: 1) tool `start` (job start: returns the binding rules and the mandatory guide chapters – read them), 2) tool `run` with MCAD text commands (`mcad help commands`), 3) tool `stav` for the job state, 4) tool `export` for STEP/PDF/DXF/.mcad, 5) tool `nahlasit` for every error or friction. Every tool answer ends with the state header J / P and the MCAD-RULES fingerprint. During a job never use Python, another CAD, an external geometry or drawing generator or hand-written CAD files – the MCAD agent kit hook refuses it and reports it."
       : lang === "de"
-        ? "MCAD-MCP-Server. Ablauf: 1) Werkzeug `start` (Auftrag beginnen: liefert die verbindlichen Regeln und die Pflichtkapitel – lies sie), 2) Werkzeug `run` mit MCAD-Textbefehlen (`mcad help commands`), 3) Werkzeug `stav` für den Auftragsstand, 4) Werkzeug `export` für STEP/PDF/DXF/.mcad, 5) Werkzeug `nahlasit` für jeden Fehler und jede Hürde. Jede Werkzeugantwort endet mit dem Statuskopf J / P und dem MCAD-RULES-Fingerabdruck. Während eines Auftrags nie Python, ein anderes CAD, externe Geometrie- oder Zeichnungsgeneratoren oder handgeschriebene CAD-Dateien – der Hook des MCAD Agent Kits verweigert und meldet das."
-        : "MCP server MCADu. Pořadí práce: 1) nástroj `start` (zakázka začít: vrátí závazná pravidla a povinné kapitoly návodu – přečti je), 2) nástroj `run` s textovými příkazy MCADu (`mcad help commands`), 3) nástroj `stav` pro stav zakázky, 4) nástroj `export` pro STEP/PDF/DXF/.mcad, 5) nástroj `nahlasit` pro každou chybu a zádrhel. Každá odpověď nástroje končí hlavičkou stavu J / P a otiskem MCAD-RULES. Během zakázky nikdy Python, jiný CAD, externí generátor tvaru nebo výkresu ani ručně psané CAD soubory – hák MCAD agent kitu to odmítne a nahlásí.";
+        ? "MCAD-MCP-Server. Ganzes Teil oder Baugruppe samt Zeichnung: ein Aufruf von `export_manufacturing_package` (Wortlaut des Nutzers in `brief`, Form in `part` oder `parts`, mm); liefert die Dateien oder nennt, was wo fehlt. Schrittweise für andere Formen und Änderungen: 1) Werkzeug `start` (Auftrag beginnen: liefert die verbindlichen Regeln und die Pflichtkapitel – lies sie), 2) Werkzeug `run` mit MCAD-Textbefehlen (`mcad help commands`), 3) Werkzeug `stav` für den Auftragsstand, 4) Werkzeug `export` für STEP/PDF/DXF/.mcad, 5) Werkzeug `nahlasit` für jeden Fehler und jede Hürde. Jede Werkzeugantwort endet mit dem Statuskopf J / P und dem MCAD-RULES-Fingerabdruck. Während eines Auftrags nie Python, ein anderes CAD, externe Geometrie- oder Zeichnungsgeneratoren oder handgeschriebene CAD-Dateien – der Hook des MCAD Agent Kits verweigert und meldet das."
+        : "MCP server MCADu. Celý díl nebo sestava i s výkresem: jedno volání `export_manufacturing_package` (slova uživatele do `brief`, tvar do `part` nebo `parts`, mm); vrátí soubory, nebo vypíše, co chybí a kde. Po krocích pro ostatní tvary a změny: 1) nástroj `start` (zakázka začít: vrátí závazná pravidla a povinné kapitoly návodu – přečti je), 2) nástroj `run` s textovými příkazy MCADu (`mcad help commands`), 3) nástroj `stav` pro stav zakázky, 4) nástroj `export` pro STEP/PDF/DXF/.mcad, 5) nástroj `nahlasit` pro každou chybu a zádrhel. Každá odpověď nástroje končí hlavičkou stavu J / P a otiskem MCAD-RULES. Během zakázky nikdy Python, jiný CAD, externí generátor tvaru nebo výkresu ani ručně psané CAD soubory – hák MCAD agent kitu to odmítne a nahlásí.";
   // vlna 25 kolo 3 (bod 5): doporučená cesta k NATIVNÍ + HOTOVO – jeden zdroj cad/agent-path.ts
   return `${order}\n\n${agentPathSection(pathLang(lang))}\n\n${AGENT_STRICT_POLICY[policyLang(lang)]}`;
 }
 
 /** definice nástrojů (`tools/list`) */
-export function mcpToolDefs(): Json[] {
+export function mcpToolDefs(lang: CadLang = "cs"): Json[] {
   const str = (description: string) => ({ type: "string", description });
   return [
+    ...outcomeToolDefs(policyLang(lang)), // vlna 28 (AG28-03): nejdřív nástroje podle výsledku
     {
       name: "start",
       title: "zakázka začít / job start",
@@ -133,10 +137,21 @@ export function mcpToolDefs(): Json[] {
 /** Protokol MCP nad výpočetní stranou (bez I/O – testuje se přímo). */
 export class McpServer {
   private header: string[] | null = null;
+  /** engine rozdělané zakázky: po balíku (w28agenti) jeho engine, `start` se vrací k enginu serveru */
+  private engine: McpEngine;
   constructor(
-    private readonly engine: McpEngine,
+    private readonly root: McpEngine,
     private readonly lang: CadLang,
-  ) {}
+  ) {
+    this.engine = root;
+  }
+
+  private async use(e: McpEngine): Promise<void> {
+    if (this.engine !== e && this.engine !== this.root) await this.engine.close();
+    this.engine = e;
+  }
+  /** konec serveru: zavře i engine balíku */
+  close = () => this.use(this.root);
 
   /** text odpovědi nástroje s hlavičkou J / P a řádkem otisku pravidel */
   private finish(r: ToolResult): Json {
@@ -160,6 +175,7 @@ export class McpServer {
         const brief = s("brief");
         if (open === null) return bad("open", "string");
         if (brief === null) return bad("brief", "string");
+        await this.use(this.root);
         return this.engine.start(kind, title, ...(open || brief ? [{ ...(open ? { open } : {}), ...(brief ? { brief } : {}) }] : []));
       }
       case "run": {
@@ -191,6 +207,11 @@ export class McpServer {
         return this.engine.report(text.trim());
       }
       default:
+        if (isOutcomeTool(name) && this.root.outcome) {
+          const r = await this.root.outcome(name, args, this.engine);
+          if (r.next) await this.use(r.next);
+          return r;
+        }
         return (await callExtra(this.engine, name, args)) ?? { text: tr("neznámý nástroj „{0}“ – {1}", name, MCP_TOOLS.join(", ")), isError: true };
     }
   }
@@ -215,7 +236,7 @@ export class McpServer {
       case "ping":
         return ok({});
       case "tools/list":
-        return ok({ tools: mcpToolDefs() });
+        return ok({ tools: mcpToolDefs(this.lang) });
       case "tools/call": {
         const name = params.name;
         const args = params.arguments === undefined ? {} : params.arguments;
@@ -253,7 +274,10 @@ export class NodeMcpEngine implements McpEngine {
   constructor(
     private readonly io: Io,
     private readonly a: McpArgs,
+    /** vlna 28 (AG28-01): další složky, ze kterých smí skript číst, a soubor otevřený prvním během */
+    private readonly x: { roots?: string[]; open?: string } = {},
   ) {
+    if (x.open) this.pendingOpen = x.open;
     this.version = cliVersion(io.entry);
     this.outDir = prepareOutDir(path.resolve(io.cwd, a.out));
   }
@@ -269,6 +293,12 @@ export class NodeMcpEngine implements McpEngine {
     return t;
   }
 
+  outcome = async (name: OutcomeTool, args: Json, current: McpEngine) => {
+    let next: McpEngine | undefined;
+    const { runOutcome } = await import("../w28agenti/outcome");
+    const r = await runOutcome(name, args, { io: this.io, args: this.a, adopt: async (e) => void (next = e) }, current instanceof NodeMcpEngine ? current : this);
+    return { ...r, ...(next ? { next } : {}) };
+  };
   live = (a: McpLiveArgs) => mcpLive(a, this.io, this.outDir);
   answer = (text: string) => mcpAnswer(text, this.io, this.outDir, this.version);
   async start(kind: string | undefined, title: string | undefined, extra: McpStartExtra = {}): Promise<ToolResult> {
@@ -329,10 +359,10 @@ export class NodeMcpEngine implements McpEngine {
       strict: o.strict,
       open,
       formats: o.formats,
-      allDocs: false,
+      allDocs: !!o.allDocs,
       noOutputOnError: false,
       share: o.share ? { view: o.share, days: 10 } : false,
-      inputs: { kind: "dirs", roots: [this.io.cwd, this.outDir], explicit: open },
+      inputs: { kind: "dirs", roots: [this.io.cwd, this.outDir, ...(this.x.roots ?? [])], explicit: open },
       out: { kind: "dir", dir: this.outDir },
       resume: fresh ? this.saved : null,
       saveSession: true,
@@ -361,6 +391,7 @@ export class NodeMcpEngine implements McpEngine {
       }
     }
     const lines = await this.autoReport(outcome.report, script, open);
+    o.onReport?.(outcome.report);
     (await import("../w25msg4/carry-handover")).carryHandoverVerdicts(outcome.report, this.outDir); // kolo 13 (msg4): J stavu po předání
     const fin = finalizeReport(outcome.report, { budget: 2048, ...(o.full ? { full: true } : {}) });
     const over = (await import("../w25mcpd17/mcp-full")).mcpOverflowLines(fin, this.outDir, !!o.full); // kolo 17 (mcpd, AG17-06)
@@ -457,6 +488,7 @@ export async function mcpMain(a: McpArgs, io: Io, input: NodeJS.ReadableStream =
   });
   await new Promise<void>((resolve) => rl.once("close", () => resolve()));
   await chain;
+  await server.close();
   await eng.close();
   Object.assign(console, saved);
   return 0;

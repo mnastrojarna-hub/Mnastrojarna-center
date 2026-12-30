@@ -186,7 +186,6 @@ barvy podle tolerancí	farben nach toleranzen
 barvy podle tolerancí jsou vypnuté – v souboru budou jen údaje, ne barvy	Farben nach Toleranzen sind aus – die Datei enthält nur die Angaben, keine Farben
 barvy potvrdit "{0}"	farben bestätigen "{0}"
 bez údaje	ohne Angabe
-bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu)	ohne zeichnung prüfen · ohne zeichnung step (Prüfung und Datei für die Werkstatt)
 bez výkresu: „{0}“ neznám – {1}	ohne Zeichnung: „{0}“ unbekannt – {1}
 bez výkresu: {0}	ohne Zeichnung: {0}
 Bez výkresu: zbývá vyřešit {0}	Ohne Zeichnung: noch {0} zu klären
@@ -227,6 +226,245 @@ Popisky ve 3D	Beschriftung in 3D
 Plocha je na odvrácené straně	Die Fläche liegt auf der abgewandten Seite
 Vybrat plochu	Fläche wählen
 Dalších popisků mimo pohled: {0}	Weitere Beschriftungen außerhalb der Ansicht: {0}
+  ⚠ „{0}“ neříká hodnotu, doplňte ji: {1} ({2})	  ⚠ „{0}“ nennt keinen Wert, bitte ergänzen: {1} ({2})
+  ⚠ „{0}“ se k ploše nehodí, údaj nezapsán: {1}	  ⚠ „{0}“ passt nicht zur Fläche, Angabe nicht eingetragen: {1}
+  ⚠ barva {0} nemá význam: {1}	  ⚠ Farbe {0} hat keine Bedeutung: {1}
+  ⚠ jen jako text v souboru: {0}	  ⚠ nur als Text in der Datei: {0}
+  bez významu zbývá barev: {0}	  Farben noch ohne Bedeutung: {0}
+  nejlépe sedí tabulka zákazníka „{0}“ ({1} z {2} barev) – barvy soubor zákazník "{0}"	  am besten passt die Tabelle des Kunden „{0}“ ({1} von {2} Farben) – farben datei kunde "{0}"
+  všechny barvy mají význam – barvy soubor převzít, zapamatovat: barvy soubor uložit "Firma"	  alle Farben haben eine Bedeutung – farben datei übernehmen, merken: farben datei speichern "Firma"
+  zeptejte se zákazníka, co barvy znamenají, a zapište to: barvy soubor 1 H7	  fragen Sie den Kunden, was die Farben bedeuten, und tragen Sie es ein: farben datei 1 H7
+→ soubor STEP nenese tolerance čitelné strojem ({0}) – může mít barvy: barvy soubor	→ die STEP-Datei enthält keine maschinenlesbaren Toleranzen ({0}) – sie kann Farben haben: farben datei
+✓ barvy se čtou podle tabulky zákazníka „{0}“	✓ Farben werden nach der Tabelle des Kunden „{0}“ gelesen
+✓ tabulka zákazníka „{0}“ zapamatována – příště: barvy soubor zákazník "{0}"	✓ Tabelle des Kunden „{0}“ gemerkt – nächstes Mal: farben datei kunde "{0}"
+✓ z barev převzato údajů: {0}	✓ aus Farben übernommene Angaben: {0}
+✓ ze souboru STEP převzato údajů: {0}	✓ aus der STEP-Datei übernommene Angaben: {0}
+Barvy odpovídají zákazníkovi „{0}“.	Die Farben passen zum Kunden „{0}“.
+Barvy ploch v dílu ({0}):	Flächenfarben im Teil ({0}):
+barvy soubor · barvy soubor 1 H7 (význam barvy) · barvy soubor zákazník "Firma" · barvy soubor uložit "Firma" · barvy soubor převzít · tolerance soubor [převzít]	farben datei · farben datei 1 H7 (Bedeutung der Farbe) · farben datei kunde "Firma" · farben datei speichern "Firma" · farben datei übernehmen · toleranz datei [übernehmen]
+barvy soubor: „{0}“ neznám – {1}	farben datei: „{0}“ ist unbekannt – {1}
+barvy soubor: barva „{0}“ na dílu není – výpis: barvy soubor	farben datei: Farbe „{0}“ ist nicht am Teil – Liste: farben datei
+barvy soubor: díl nemá žádnou obarvenou plochu – otevřete soubor STEP, který barvy ploch nese	farben datei: das Teil hat keine gefärbte Fläche – öffnen Sie eine STEP-Datei mit Flächenfarben
+barvy soubor: napřed určete význam barev – barvy soubor 1 H7	farben datei: legen Sie zuerst die Bedeutung der Farben fest – farben datei 1 H7
+barvy soubor: tabulku zákazníka „{0}“ nemám – uložené: {1}	farben datei: Tabelle des Kunden „{0}“ gibt es nicht – gespeichert: {1}
+barvy soubor: žádná barva nemá význam – určete ho: barvy soubor 1 H7	farben datei: keine Farbe hat eine Bedeutung – festlegen: farben datei 1 H7
+Co znamenají barvy v souboru	Was die Farben in der Datei bedeuten
+čepy {0}	Wellen {0}
+díry {0}	Bohrungen {0}
+jiné plochy: {0}	andere Flächen: {0}
+jiný…	andere…
+jméno zákazníka	Name des Kunden
+model od zákazníka bez výkresu: barvy soubor vypíše barvy ploch a co pokrývají, význam barvy určí zákazník (neodhaduj ho) a tabulka se zapamatuje pod jeho jménem; převzít zapíše údaje k plochám. tolerance soubor převzít načte tolerance uložené ve STEP AP242 – hned po otevření souboru, než přibudou další prvky	Kundenmodell ohne Zeichnung: farben datei listet die Flächenfarben und was sie abdecken, die Bedeutung einer Farbe bestimmt der Kunde (nicht raten) und die Tabelle wird unter seinem Namen gemerkt; übernehmen trägt die Angaben an den Flächen ein. toleranz datei übernehmen liest die in STEP AP242 gespeicherten Toleranzen – direkt nach dem Öffnen der Datei, bevor weitere Elemente dazukommen
+Načíst uloženého zákazníka…	Gespeicherten Kunden laden…
+Napřed vyberte význam barev	Wählen Sie zuerst die Bedeutung der Farben
+Nepřevzato: {0} – důvody jsou v konzoli agenta.	Nicht übernommen: {0} – die Gründe stehen in der Agentenkonsole.
+Plochy mají barvy – co znamenají, ukáže a zapamatuje si okno Bez výkresu (barvy soubor).	Die Flächen haben Farben – was sie bedeuten, zeigt und merkt sich das Fenster Ohne Zeichnung (farben datei).
+Převzít k plochám	Auf Flächen übernehmen
+roviny: {0}	Ebenen: {0}
+Soubor nese tolerance – převzít na plochy: tolerance soubor převzít.	Die Datei enthält Toleranzen – auf die Flächen übernehmen: toleranz datei übernehmen.
+Tabulka zákazníka	Kundentabelle
+tolerance soubor: „{0}“ neznám – {1}	toleranz datei: „{0}“ ist unbekannt – {1}
+tolerance soubor: díl má po načtení další prvky a plochy se přečíslovaly – otevřete soubor STEP znovu a tolerance převezměte hned	toleranz datei: das Teil hat seit dem Laden weitere Elemente und die Flächen wurden neu nummeriert – öffnen Sie die STEP-Datei erneut und übernehmen Sie die Toleranzen sofort
+tolerance soubor: díl není ze souboru STEP	toleranz datei: das Teil stammt nicht aus einer STEP-Datei
+tolerance soubor: plochy souboru neodpovídají modelu ({0}) – nic se nezapsalo	toleranz datei: die Flächen der Datei passen nicht zum Modell ({0}) – nichts wurde eingetragen
+Tolerance v souboru STEP ({0}) – převzít: tolerance soubor převzít	Toleranzen in der STEP-Datei ({0}) – übernehmen: toleranz datei übernehmen
+Údaje z barev jsou u ploch.	Die Angaben aus den Farben sind an den Flächen.
+význam…	Bedeutung…
+Zapamatováno. Příště program zákazníka pozná podle barev.	Gemerkt. Nächstes Mal erkennt das Programm den Kunden an den Farben.
+Význam barvy {0}	Bedeutung der Farbe {0}
+význam neznám	Bedeutung unbekannt
+Zapamatovat pro zákazníka	Für den Kunden merken
+  na obrázcích nejsou vidět pozice: {0} – jsou jen v seznamu	  auf den Bildern nicht sichtbare Positionen: {0} – sie stehen nur in der Liste
+  odkaz k otevření v mobilu: bez výkresu balíček odkaz (nahraje zašifrovaný model do úložiště odkazů)	  Link zum Öffnen am Handy: ohne zeichnung paket link (lädt das verschlüsselte Modell in den Link-Speicher)
+, zahloubení Ø{0} × {1}	, Senkung Ø{0} × {1}
+✓ Legenda PDF: {0} · listů {1} · údajů u ploch {2} · děr {3}	✓ PDF-Legende: {0} · Blätter {1} · Flächenangaben {2} · Bohrungen {3}
+Balíček je hotový: STEP a legenda v PDF.	Das Paket ist fertig: STEP und PDF-Legende.
+Balíček je hotový. Kód QR na legendě otevře model v mobilu.	Das Paket ist fertig. Der QR-Code auf der Legende öffnet das Modell am Handy.
+Balíček pro dílnu	Paket für die Werkstatt
+Balíček s odkazem do mobilu	Paket mit Handy-Link
+bez předepsané tolerance	keine Toleranz vorgegeben
+bez výkresu balíček: díl nemá těleso – nejdřív vytvořte tvar	ohne zeichnung paket: das Teil hat keinen Körper – zuerst die Form erstellen
+bez výkresu balíček: odkaz nevznikl – legenda s QR kódem se nevytvořila; zkuste bez výkresu balíček (bez odkazu)	ohne zeichnung paket: der Link ist nicht entstanden – die Legende mit QR-Code wurde nicht erstellt; versuchen Sie ohne zeichnung paket (ohne Link)
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu)	ohne zeichnung prüfen · ohne zeichnung step (Prüfung und Datei für die Werkstatt) · ohne zeichnung paket [link] (STEP, PDF-Legende und Handy-Link)
+Co znamenají barvy	Bedeutung der Farben
+Číslo dílu	Teilenummer
+Díry a závity	Bohrungen und Gewinde
+Klepněte na plochu a uvidíte její toleranci.	Tippen Sie auf eine Fläche, um ihre Toleranz zu sehen.
+klepnutím na plochu uvidíte toleranci	Fläche antippen zeigt die Toleranz
+Legenda modelu bez výkresu	Legende zum Modell ohne Zeichnung
+Legenda modelu bez výkresu – {0}	Legende zum Modell ohne Zeichnung – {0}
+legenda PDF: v hotovém souboru chybí „{0}“ – soubor se nezapsal	PDF-Legende: in der fertigen Datei fehlt „{0}“ – die Datei wurde nicht geschrieben
+model do mobilu	Modell am Handy
+Model se zašifruje a nahraje do úložiště odkazů; na legendě bude QR kód	Das Modell wird verschlüsselt in den Link-Speicher geladen; die Legende erhält einen QR-Code
+Ostatní plochy: {0}	Übrige Flächen: {0}
+Plochy bez údaje	Flächen ohne Angabe
+poloha X; Y; Z	Lage X; Y; Z
+revize modelu {0}	Modellrevision {0}
+Rozměry platí z modelu {0}. Tento list je přehled tolerancí, ne výrobní výkres.	Maße gelten aus dem Modell {0}. Dieses Blatt ist eine Toleranzübersicht, keine Fertigungszeichnung.
+STEP s barvami a PDF s obrázkem, legendou a tabulkou děr	Farbiges STEP und PDF mit Bildern, Legende und Bohrungstabelle
+strana {0}	Seite {0}
+texty legendy přečteny zpět z PDF: {0}	Legendentexte aus dem PDF zurückgelesen: {0}
+zespodu (díl otočený)	von unten (Teil gedreht)
+Odkaz se nepodařilo zkopírovat – označte ho a zkopírujte ručně.	Der Link konnte nicht kopiert werden – markieren und von Hand kopieren.
+Odkaz zkopírován.	Link kopiert.
+  naměřené hodnoty patří ke starší revizi {0} – díl změnil tvar, změřte ho znovu	  die Messwerte gehören zur älteren Revision {0} – das Teil hat seine Form geändert, bitte neu messen
+ (hodnota je daleko od rozměru, zkontrolujte zápis)	 (der Wert liegt weit vom Maß entfernt, bitte Eingabe prüfen)
+{0} (nový)	{0} (neu)
+{0} od základny {1}	{0} ab Bezug {1}
+{0}: v hotovém PDF chybí „{1}“ – soubor se nezapsal	{0}: im fertigen PDF fehlt „{1}“ – die Datei wurde nicht geschrieben
+→ měření staršího tvaru je smazané, začíná nové	→ die Messung der älteren Form wurde gelöscht, eine neue beginnt
+✓ {0}. {1}: hodnota smazána	✓ {0}. {1}: Wert gelöscht
+✓ 3D ukazuje výsledek měření: zelená vyhovuje, červená nevyhovuje	✓ 3D zeigt das Messergebnis: Grün ist gut, Rot ist Ausschuss
+✓ 3D ukazuje zase barvy dílu	✓ 3D zeigt wieder die Farben des Teils
+✓ Měřicí protokol CSV: {0} · znaků {1} · kusů {2}	✓ Messprotokoll CSV: {0} · Merkmale {1} · Teile {2}
+✓ Měřicí protokol PDF: {0} · znaků {1} · kusů {2}	✓ Messprotokoll PDF: {0} · Merkmale {1} · Teile {2}
+✓ naměřené hodnoty smazány	✓ Messwerte gelöscht
+✓ Prázdný měřicí protokol k vyplnění: {0} · znaků {1}	✓ Leeres Messprotokoll zum Ausfüllen: {0} · Merkmale {1}
+Čísla znaků odpovídají legendě modelu bez výkresu.	Die Merkmalnummern entsprechen der Legende des zeichnungsfreien Modells.
+Díl změnil tvar, naměřené hodnoty už k němu nepatří.	Das Teil hat seine Form geändert, die Messwerte gehören nicht mehr dazu.
+dolní mez	Untergrenze
+horní mez	Obergrenze
+jednotka	Einheit
+Kalibr {0}	Lehre {0}
+kus	Teil
+Kus	Teil
+kus {0}	Teil {0}
+kus {0}: {1}	Teil {0}: {1}
+max. {0}	max. {0}
+mereni	messung
+Měření ({0})	Messung ({0})
+měření hotového dílu: seznam znaků k měření z údajů u ploch, čísla sedí s legendou z „bez výkresu balíček“; naměřeno zapíše hodnotu a hned ji vyhodnotí podle mezí. Hodnoty dodá ten, kdo díl měřil – nikdy je nevymýšlej. Bez hodnot vznikne prázdný protokol k vyplnění	Messen des fertigen Teils: die Merkmalliste entsteht aus den Flächenangaben, die Nummern passen zur Legende aus „ohne zeichnung paket“; gemessen speichert einen Wert und prüft ihn sofort gegen die Grenzen. Die Werte liefert, wer das Teil gemessen hat – nie erfinden. Ohne Werte entsteht ein leeres Protokoll zum Ausfüllen
+Měřicí protokol	Messprotokoll
+Měřicí protokol – {0}	Messprotokoll – {0}
+měřicí protokol · měřicí protokol pdf|csv · měřicí protokol barvy [vyp] · měřicí protokol smazat vše · naměřeno 1 10,012 2 ok [kus 2] · naměřeno 1 smazat	messprotokoll · messprotokoll pdf|csv · messprotokoll farben [aus] · messprotokoll löschen alle · gemessen 1 10,012 2 ok [teil 2] · gemessen 1 löschen
+měřicí protokol barvy: zatím není nic naměřeno	messprotokoll farben: noch nichts gemessen
+Měřicí protokol je hotový.	Das Messprotokoll ist fertig.
+měřicí protokol: „{0}“ neznám – {1}	messprotokoll: „{0}“ ist unbekannt – {1}
+měřicí protokol: díl nemá žádný znak k měření – nejdřív zadejte tolerance (tolerance plocha F7 H7)	messprotokoll: das Teil hat kein Merkmal zum Messen – zuerst Toleranzen angeben (toleranz fläche F7 H7)
+měřicí protokol: není co mazat	messprotokoll: nichts zu löschen
+Měřil	Gemessen von
+meze	Grenzen
+naměřeno {0}: „{1}“ není hodnota – číslo (10,012), ok, nok nebo smazat	gemessen {0}: „{1}“ ist kein Wert – Zahl (10,012), ok, nok oder löschen
+Naměřeno {0}: {1}	Gemessen {0}: {1}
+naměřeno {0}: {1} nemůže být záporné	gemessen {0}: {1} kann nicht negativ sein
+naměřeno {0}: {1} potřebuje číslo, ne ok/nok	gemessen {0}: {1} braucht eine Zahl, nicht ok/nok
+naměřeno {0}: {1} se zapisuje jako ok nebo nok	gemessen {0}: {1} wird als ok oder nok eingegeben
+naměřeno: číslo znaku a hodnota, např. naměřeno 1 10,012 – {0}	gemessen: Merkmalnummer und Wert, z. B. gemessen 1 10,012 – {0}
+naměřeno: nejvíc {0} kusů v jednom dílu	gemessen: höchstens {0} Teile in einer Datei
+naměřeno: za „{0}“ patří pořadové číslo kusu – {1}	gemessen: nach „{0}“ folgt die laufende Nummer des Teils – {1}
+naměřeno: znak {0} je zadaný dvakrát	gemessen: Merkmal {0} ist doppelt angegeben
+naměřeno: znak {0} není – znaky: {1}	gemessen: Merkmal {0} gibt es nicht – Merkmale: {1}
+neprošel	schlecht
+NEVYHOVUJE – znaky {0}	NICHT IN ORDNUNG – Merkmale {0}
+Nevyhovuje nebo není doměřeno: {0} z {1} kusů	Nicht in Ordnung oder nicht fertig gemessen: {0} von {1} Teilen
+Nevyhovuje: {0}	Nicht in Ordnung: {0}
+nezměřeno {0} z {1}	nicht gemessen {0} von {1}
+odchylka od modelu {0}	Abweichung vom Modell {0}
+Odchylka od modelu: naměřená vzdálenost plochy minus vzdálenost v modelu.	Abweichung vom Modell: gemessener Flächenabstand minus Abstand im Modell.
+Prázdný protokol k vyplnění je hotový.	Das leere Protokoll zum Ausfüllen ist fertig.
+Prázdný protokol PDF	Leeres Protokoll PDF
+prošel	gut
+Smazat hodnoty	Werte löschen
+Tabulka (CSV)	Tabelle (CSV)
+Tabulka s měřením je hotová.	Die Messtabelle ist fertig.
+texty přečteny zpět z PDF: {0}	Texte aus dem PDF zurückgelesen: {0}
+Všechny kusy vyhovují ({0})	Alle Teile in Ordnung ({0})
+vyhovuje	in Ordnung
+VYHOVUJE	IN ORDNUNG
+Výsledek barvou ve 3D	Ergebnis als Farbe in 3D
+výsledek kusu	Ergebnis des Teils
+závit {0} – kalibr	Gewinde {0} – Lehre
+Zbývá změřit {0}	Noch {0} zu messen
+znak	Merkmal
+Znaky k měření ({0}):	Zu messende Merkmale ({0}):
+ · levnější by bylo {0}	 · günstiger wäre {0}
+ (rozhoduje {0})	 (maßgebend {0})
+✓ 3D ukazuje náročnost výroby: zelená běžná, žlutá zvýšená, oranžová přesná, červená nejnáročnější	✓ 3D zeigt den Fertigungsaufwand: Grün üblich, Gelb erhöht, Orange genau, Rot am aufwendigsten
+Barvy ve 3D ukazují náročnost výroby.	Die Farben in 3D zeigen den Fertigungsaufwand.
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu) · bez výkresu postup [barvy [vyp]] (čím plochy obrobit a co díl zdražuje)	ohne zeichnung prüfen · ohne zeichnung step (Prüfung und Datei für die Werkstatt) · ohne zeichnung paket [link] (STEP, PDF-Legende und Link fürs Handy) · ohne zeichnung ablauf [farben [aus]] (womit die Flächen bearbeitet werden und was das Teil verteuert)
+bez výkresu postup: díl nemá u ploch žádný údaj – nejdřív zadejte tolerance (tolerance plocha F7 H7)	ohne zeichnung ablauf: das Teil hat keine Flächenangaben – zuerst Toleranzen angeben (toleranz fläche F7 H7)
+běžné obrábění	übliche Bearbeitung
+brousit	schleifen
+brousit nebo jemně frézovat	schleifen oder feinfräsen
+Čím se plocha běžně obrobí. Je to vodítko, postup určí dílna.	Womit die Fläche üblicherweise bearbeitet wird. Das ist ein Anhaltspunkt, den Ablauf bestimmt die Werkstatt.
+frézovat	fräsen
+frézovat hrubě a načisto	schruppen und schlichten (Fräsen)
+honovat	honen
+lapovat	läppen
+lapovat nebo superfinišovat	läppen oder superfinishen
+Levnější by bylo {0}, pokud to funkce dovolí.	Günstiger wäre {0}, wenn die Funktion es zulässt.
+na jedno upnutí se základnou	in einer Aufspannung mit dem Bezug
+Náročnost barvou ve 3D	Aufwand als Farbe in 3D
+nejnáročnější	am aufwendigsten
+pásmo {0} mm	Toleranzfeld {0} mm
+po tepelném zpracování brousit	nach der Wärmebehandlung schleifen
+polohu udělat na souřadnicovém stroji, na jedno upnutí se základnou	Position auf der Koordinatenbohrmaschine, in einer Aufspannung mit dem Bezug
+Postup výroby podle tolerancí (vodítko, ne postup dílny):	Bearbeitung nach Toleranzen (Anhaltspunkt, kein Arbeitsplan):
+přesné obrábění	genaue Bearbeitung
+řezat závit {0}	Gewinde {0} schneiden
+soustružit	drehen
+soustružit hrubě a načisto	schruppen und schlichten (Drehen)
+soustružit Ø{0}	Ø{0} drehen
+třída 6	Klasse 6
+vrtat	bohren
+vrtat Ø{0}	Ø{0} bohren
+vrtat, vyvrtat na Ø{0}	bohren, auf Ø{0} ausdrehen
+vyhrubovat Ø{0}	auf Ø{0} aufbohren
+Výroba a náročnost ({0})	Fertigung und Aufwand ({0})
+vystružit	reiben
+vystružit jemně nebo honovat	feinreiben oder honen
+vyvrtat hrubě a načisto	vor- und fertigausdrehen
+vyvrtat na Ø{0}	auf Ø{0} ausdrehen
+závitovat {0}	Gewinde {0} bohren
+zvýšená přesnost	erhöhte Genauigkeit
+  od předání se změnil i tvar dílu	  seit der Übergabe hat sich auch die Form geändert
+{0}: nově {1}	{0}: neu {1}
+{0}: zrušeno {1}	{0}: entfallen {1}
+✓ 3D ukazuje změny: modrá nová, oranžová změněná, fialová zrušená	✓ 3D zeigt die Änderungen: Blau neu, Orange geändert, Violett entfallen
+✓ příští změny se porovnají s nynějšími údaji ({0})	✓ spätere Änderungen werden mit den jetzigen Angaben verglichen ({0})
+✓ údaje ploch se od předané revize {0} nezměnily	✓ Flächenangaben seit der übergebenen Revision {0} unverändert
+Barvy ve 3D ukazují změny od předání.	Die Farben in 3D zeigen die Änderungen seit der Übergabe.
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu) · bez výkresu postup [barvy [vyp]] (čím plochy obrobit a co díl zdražuje) · bez výkresu změny [barvy [vyp]|uložit] (co se změnilo od předání dílně)	ohne zeichnung prüfen · ohne zeichnung step (Prüfung und Datei für die Werkstatt) · ohne zeichnung paket [link] (STEP, PDF-Legende und Link fürs Handy) · ohne zeichnung ablauf [farben [aus]] (womit die Flächen bearbeitet werden und was das Teil verteuert) · ohne zeichnung änderungen [farben [aus]|speichern] (was sich seit der Übergabe an die Werkstatt geändert hat)
+bez výkresu změny: díl zatím nikdo nedostal – porovnání začne po předání (bez výkresu balíček), nebo teď: bez výkresu změny uložit	ohne zeichnung änderungen: das Teil hat noch niemand erhalten – der Vergleich beginnt nach der Übergabe (ohne zeichnung paket) oder jetzt: ohne zeichnung änderungen speichern
+Dílna má starší tvar i údaje. Pošlete jí nový balíček.	Die Werkstatt hat eine ältere Form und ältere Angaben. Bitte neues Paket senden.
+Dílna má starší údaje. Pošlete jí nový balíček.	Die Werkstatt hat ältere Angaben. Bitte neues Paket senden.
+Změnil se i tvar dílu, platí nový model.	Auch die Form des Teils hat sich geändert, es gilt das neue Modell.
+Změny barvou ve 3D	Änderungen als Farbe in 3D
+Změny od předání ({0})	Änderungen seit Übergabe ({0})
+Změny proti předané revizi {0}	Änderungen gegenüber der übergebenen Revision {0}
+Změny proti předané revizi {0}:	Änderungen gegenüber der übergebenen Revision {0}:
+✓ sestava ukazuje barvy tolerancí: dílů s údaji {0}, ostatní jsou šedé (zpět: barvy podle tolerancí vyp)	✓ die Baugruppe zeigt Toleranzfarben: Teile mit Angaben {0}, die übrigen sind grau (zurück: farben nach toleranzen aus)
+✓ sestava ukazuje zase barvy dílů	✓ die Baugruppe zeigt wieder die Teilefarben
+barvy podle tolerancí: žádný díl sestavy nemá u ploch údaj – tolerance se zadávají v dílu (tolerance plocha F7 H7)	farben nach toleranzen: kein Teil der Baugruppe hat Flächenangaben – Toleranzen werden im Teil angegeben (toleranz fläche F7 H7)
+Barvy tolerancí	Toleranzfarben
+Přepne barvy dílů na barvy tolerancí a zpět. Údaje se zadávají v dílu.	Schaltet Teilefarben auf Toleranzfarben um und zurück. Die Angaben macht man im Teil.
+Sestava nemá žádný díl.	Die Baugruppe hat kein Teil.
+  legenda i na papír: bez výkresu balíček legenda	  Legende auch auf Papier: ohne zeichnung paket legende
+„{0}“ není obecná tolerance (ISO 2768-mK)	„{0}“ ist keine Allgemeintoleranz (ISO 2768-mK)
+→ žádný návrh k odmítnutí	→ kein Vorschlag zum Ablehnen
+✓ Balíček bez papíru: legenda barev ({0}) je přímo ve STEPu i v souboru .mcad	✓ Papierloses Paket: Die Farblegende ({0}) steckt direkt in der STEP- und der .mcad-Datei
+Balíček a k němu jeden list s obrázkem, legendou a tabulkou děr	Das Paket und dazu ein Blatt mit Bild, Legende und Bohrungstabelle
+Balíček a legenda v PDF jsou hotové.	Das Paket und die PDF-Legende sind fertig.
+Balíček je hotový. Legenda je přímo v modelu.	Das Paket ist fertig. Die Legende steckt direkt im Modell.
+Balíček je hotový. Odkaz otevře model i s legendou v mobilu.	Das Paket ist fertig. Der Link öffnet das Modell samt Legende auf dem Handy.
+bez výkresu balíček: odkaz nevznikl; zkuste bez výkresu balíček (bez odkazu)	ohne zeichnung paket: Der Link ist nicht entstanden; versuchen Sie ohne zeichnung paket (ohne Link)
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] [legenda] (STEP s barvami a legendou uvnitř, odkaz do mobilu, legenda i v PDF) · bez výkresu postup [barvy [vyp]] (čím plochy obrobit a co díl zdražuje) · bez výkresu změny [barvy [vyp]|uložit] (co se změnilo od předání dílně)	ohne zeichnung prüfen · ohne zeichnung step (Prüfung und Datei für die Werkstatt) · ohne zeichnung paket [link] [legende] (STEP mit Farben und Legende darin, Link fürs Handy, Legende auch als PDF) · ohne zeichnung ablauf [farben [aus]] (womit die Flächen bearbeitet werden und was das Teil verteuert) · ohne zeichnung änderungen [farben [aus]|speichern] (was sich seit der Übergabe an die Werkstatt geändert hat)
+drsnost {0}: napiš stranu do pole faces (side, roughness), nebo pošli tolerance plocha ve script	Rauheit {0}: Seite ins Feld faces schreiben (side, roughness) oder toleranz fläche im script senden
+drsnost Ra {0} ze zadání na výkrese chybí – výkres drsnost Ra {0} (celý díl), nebo výkres značka drsnost Ra {0} na plochu	Rauheit Ra {0} aus der Vorgabe fehlt auf der Zeichnung – zeichnung rauheit Ra {0} (ganzes Teil) oder zeichnung symbol rauheit Ra {0} an der Fläche
+Legenda barev	Farblegende
+Model se zašifruje a nahraje do úložiště odkazů; dílna ho otevře v mobilu i s legendou	Das Modell wird verschlüsselt in den Linkspeicher geladen; die Werkstatt öffnet es auf dem Handy samt Legende
+návrhy MCADu, které zadání neuvádí, v modelu nejsou ({0})	MCAD-Vorschläge, die in der Vorgabe nicht stehen, sind nicht im Modell ({0})
+obecná tolerance {0} – zadání ji neuvádí	Allgemeintoleranz {0} – die Vorgabe nennt sie nicht
+obecná tolerance {0} ze zadání na výkrese chybí – výkres nepředepsané {0}	Allgemeintoleranz {0} aus der Vorgabe fehlt auf der Zeichnung – zeichnung allgemeintoleranz {0}
+obecná tolerance: zadání {0}, razítko {1} – výkres nepředepsané {0}	Allgemeintoleranz: Vorgabe {0}, Schriftfeld {1} – zeichnung allgemeintoleranz {0}
+průměr Ø{0} v dílu není – má Ø{1}	Durchmesser Ø{0} gibt es im Teil nicht – vorhanden: Ø{1}
+Přidat legendu v PDF	PDF-Legende hinzufügen
+rovinnost {0}: napiš stranu do pole faces (side, flatness), nebo pošli tolerance plocha ve script	Ebenheit {0}: Seite ins Feld faces schreiben (side, flatness) oder toleranz fläche im script senden
+STEP s barvami, tolerancemi a legendou uvnitř – žádný papír navíc	STEP mit Farben, Toleranzen und Legende darin – kein zusätzliches Papier
+strana {0}: chybí drsnost (roughness) nebo rovinnost (flatness)	Seite {0}: Rauheit (roughness) oder Ebenheit (flatness) fehlt
+strana je jedna z: {0}	side ist eines von: {0}
+tolerance Ø{0}: zadání {1}, model {2}	Toleranz Ø{0}: Vorgabe {1}, Modell {2}
+uložení {0}: ze zadání nejde určit úsek hřídele	Passung {0}: Der Wellenabschnitt geht aus der Vorgabe nicht hervor
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	ohne Zeichnung: am Modell fehlen {0} Angaben – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Toleranzen sind in der Datei – {0}

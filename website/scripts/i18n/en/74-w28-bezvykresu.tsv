@@ -186,7 +186,6 @@ barvy podle tolerancí	colors by tolerance
 barvy podle tolerancí jsou vypnuté – v souboru budou jen údaje, ne barvy	colours by tolerance are off – the file will carry the data only, no colours
 barvy potvrdit "{0}"	colors confirm "{0}"
 bez údaje	no data
-bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu)	without drawing check · without drawing step (check and file for the workshop)
 bez výkresu: „{0}“ neznám – {1}	without drawing: “{0}” is unknown – {1}
 bez výkresu: {0}	without drawing: {0}
 Bez výkresu: zbývá vyřešit {0}	Without drawing: {0} left to resolve
@@ -227,6 +226,245 @@ Popisky ve 3D	Labels in 3D
 Plocha je na odvrácené straně	The face is on the far side
 Vybrat plochu	Select face
 Dalších popisků mimo pohled: {0}	More labels out of view: {0}
+  ⚠ „{0}“ neříká hodnotu, doplňte ji: {1} ({2})	  ⚠ “{0}” gives no value, add it: {1} ({2})
+  ⚠ „{0}“ se k ploše nehodí, údaj nezapsán: {1}	  ⚠ “{0}” does not fit the face, data not written: {1}
+  ⚠ barva {0} nemá význam: {1}	  ⚠ colour {0} has no meaning: {1}
+  ⚠ jen jako text v souboru: {0}	  ⚠ only as text in the file: {0}
+  bez významu zbývá barev: {0}	  colours still without a meaning: {0}
+  nejlépe sedí tabulka zákazníka „{0}“ ({1} z {2} barev) – barvy soubor zákazník "{0}"	  best match is the table of customer “{0}” ({1} of {2} colours) – colors file customer "{0}"
+  všechny barvy mají význam – barvy soubor převzít, zapamatovat: barvy soubor uložit "Firma"	  every colour has a meaning – colors file take, to remember it: colors file save "Company"
+  zeptejte se zákazníka, co barvy znamenají, a zapište to: barvy soubor 1 H7	  ask the customer what the colours mean and enter it: colors file 1 H7
+→ soubor STEP nenese tolerance čitelné strojem ({0}) – může mít barvy: barvy soubor	→ the STEP file carries no machine-readable tolerances ({0}) – it may have colours: colors file
+✓ barvy se čtou podle tabulky zákazníka „{0}“	✓ colours are read using the table of customer “{0}”
+✓ tabulka zákazníka „{0}“ zapamatována – příště: barvy soubor zákazník "{0}"	✓ table of customer “{0}” remembered – next time: colors file customer "{0}"
+✓ z barev převzato údajů: {0}	✓ data taken from colours: {0}
+✓ ze souboru STEP převzato údajů: {0}	✓ data taken from the STEP file: {0}
+Barvy odpovídají zákazníkovi „{0}“.	The colours match customer “{0}”.
+Barvy ploch v dílu ({0}):	Face colours in the part ({0}):
+barvy soubor · barvy soubor 1 H7 (význam barvy) · barvy soubor zákazník "Firma" · barvy soubor uložit "Firma" · barvy soubor převzít · tolerance soubor [převzít]	colors file · colors file 1 H7 (meaning of a colour) · colors file customer "Company" · colors file save "Company" · colors file take · tolerance file [take]
+barvy soubor: „{0}“ neznám – {1}	colors file: “{0}” is unknown – {1}
+barvy soubor: barva „{0}“ na dílu není – výpis: barvy soubor	colors file: colour “{0}” is not on the part – list: colors file
+barvy soubor: díl nemá žádnou obarvenou plochu – otevřete soubor STEP, který barvy ploch nese	colors file: the part has no coloured face – open a STEP file that carries face colours
+barvy soubor: napřed určete význam barev – barvy soubor 1 H7	colors file: first set what the colours mean – colors file 1 H7
+barvy soubor: tabulku zákazníka „{0}“ nemám – uložené: {1}	colors file: there is no table for customer “{0}” – saved: {1}
+barvy soubor: žádná barva nemá význam – určete ho: barvy soubor 1 H7	colors file: no colour has a meaning – set it: colors file 1 H7
+Co znamenají barvy v souboru	What the colours in the file mean
+čepy {0}	shafts {0}
+díry {0}	holes {0}
+jiné plochy: {0}	other faces: {0}
+jiný…	other…
+jméno zákazníka	customer name
+model od zákazníka bez výkresu: barvy soubor vypíše barvy ploch a co pokrývají, význam barvy určí zákazník (neodhaduj ho) a tabulka se zapamatuje pod jeho jménem; převzít zapíše údaje k plochám. tolerance soubor převzít načte tolerance uložené ve STEP AP242 – hned po otevření souboru, než přibudou další prvky	a customer model without a drawing: colors file lists the face colours and what they cover, the customer decides what a colour means (do not guess) and the table is remembered under the customer's name; take writes the data to the faces. tolerance file take reads the tolerances stored in STEP AP242 – right after opening the file, before more features are added
+Načíst uloženého zákazníka…	Load a saved customer…
+Napřed vyberte význam barev	First choose what the colours mean
+Nepřevzato: {0} – důvody jsou v konzoli agenta.	Not taken: {0} – the reasons are in the agent console.
+Plochy mají barvy – co znamenají, ukáže a zapamatuje si okno Bez výkresu (barvy soubor).	The faces have colours – the Without drawing window shows and remembers what they mean (colors file).
+Převzít k plochám	Apply to faces
+roviny: {0}	planes: {0}
+Soubor nese tolerance – převzít na plochy: tolerance soubor převzít.	The file carries tolerances – apply them to the faces: tolerance file take.
+Tabulka zákazníka	Customer table
+tolerance soubor: „{0}“ neznám – {1}	tolerance file: “{0}” is unknown – {1}
+tolerance soubor: díl má po načtení další prvky a plochy se přečíslovaly – otevřete soubor STEP znovu a tolerance převezměte hned	tolerance file: the part has more features since it was loaded and the faces were renumbered – open the STEP file again and take the tolerances straight away
+tolerance soubor: díl není ze souboru STEP	tolerance file: the part does not come from a STEP file
+tolerance soubor: plochy souboru neodpovídají modelu ({0}) – nic se nezapsalo	tolerance file: the faces in the file do not match the model ({0}) – nothing was written
+Tolerance v souboru STEP ({0}) – převzít: tolerance soubor převzít	Tolerances in the STEP file ({0}) – apply: tolerance file take
+Údaje z barev jsou u ploch.	The data from the colours is on the faces.
+význam…	meaning…
+Zapamatováno. Příště program zákazníka pozná podle barev.	Remembered. Next time the program recognises the customer by the colours.
+Význam barvy {0}	Meaning of colour {0}
+význam neznám	meaning unknown
+Zapamatovat pro zákazníka	Remember for customer
+  na obrázcích nejsou vidět pozice: {0} – jsou jen v seznamu	  items not visible in the pictures: {0} – they are only in the list
+  odkaz k otevření v mobilu: bez výkresu balíček odkaz (nahraje zašifrovaný model do úložiště odkazů)	  link to open on a mobile: without drawing package link (uploads the encrypted model to the link store)
+, zahloubení Ø{0} × {1}	, counterbore Ø{0} × {1}
+✓ Legenda PDF: {0} · listů {1} · údajů u ploch {2} · děr {3}	✓ PDF legend: {0} · sheets {1} · face data {2} · holes {3}
+Balíček je hotový: STEP a legenda v PDF.	The package is ready: STEP and a PDF legend.
+Balíček je hotový. Kód QR na legendě otevře model v mobilu.	The package is ready. The QR code on the legend opens the model on a mobile.
+Balíček pro dílnu	Workshop package
+Balíček s odkazem do mobilu	Package with mobile link
+bez předepsané tolerance	no tolerance specified
+bez výkresu balíček: díl nemá těleso – nejdřív vytvořte tvar	without drawing package: the part has no body – create the shape first
+bez výkresu balíček: odkaz nevznikl – legenda s QR kódem se nevytvořila; zkuste bez výkresu balíček (bez odkazu)	without drawing package: the link was not created – the legend with the QR code was not made; try without drawing package (no link)
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu)	without drawing check · without drawing step (check and file for the workshop) · without drawing package [link] (STEP, PDF legend and mobile link)
+Co znamenají barvy	What the colours mean
+Číslo dílu	Part number
+Díry a závity	Holes and threads
+Klepněte na plochu a uvidíte její toleranci.	Tap a face to see its tolerance.
+klepnutím na plochu uvidíte toleranci	tap a face to see its tolerance
+Legenda modelu bez výkresu	Legend of a model without drawing
+Legenda modelu bez výkresu – {0}	Legend of a model without drawing – {0}
+legenda PDF: v hotovém souboru chybí „{0}“ – soubor se nezapsal	PDF legend: “{0}” is missing in the finished file – the file was not written
+model do mobilu	model on your mobile
+Model se zašifruje a nahraje do úložiště odkazů; na legendě bude QR kód	The model is encrypted and uploaded to the link store; the legend gets a QR code
+Ostatní plochy: {0}	Other faces: {0}
+Plochy bez údaje	Faces without data
+poloha X; Y; Z	position X; Y; Z
+revize modelu {0}	model revision {0}
+Rozměry platí z modelu {0}. Tento list je přehled tolerancí, ne výrobní výkres.	Dimensions are taken from the model {0}. This sheet is a tolerance overview, not a production drawing.
+STEP s barvami a PDF s obrázkem, legendou a tabulkou děr	Coloured STEP and a PDF with pictures, legend and hole table
+strana {0}	page {0}
+texty legendy přečteny zpět z PDF: {0}	legend texts read back from the PDF: {0}
+zespodu (díl otočený)	from below (part turned over)
+Odkaz se nepodařilo zkopírovat – označte ho a zkopírujte ručně.	The link could not be copied – select it and copy it by hand.
+Odkaz zkopírován.	Link copied.
+  naměřené hodnoty patří ke starší revizi {0} – díl změnil tvar, změřte ho znovu	  the measured values belong to older revision {0} – the part changed shape, measure it again
+ (hodnota je daleko od rozměru, zkontrolujte zápis)	 (the value is far from the dimension, check the entry)
+{0} (nový)	{0} (new)
+{0} od základny {1}	{0} from datum {1}
+{0}: v hotovém PDF chybí „{1}“ – soubor se nezapsal	{0}: “{1}” is missing in the finished PDF – the file was not written
+→ měření staršího tvaru je smazané, začíná nové	→ the measurement of the older shape was deleted, a new one starts
+✓ {0}. {1}: hodnota smazána	✓ {0}. {1}: value deleted
+✓ 3D ukazuje výsledek měření: zelená vyhovuje, červená nevyhovuje	✓ 3D shows the measurement result: green passes, red fails
+✓ 3D ukazuje zase barvy dílu	✓ 3D shows the part colours again
+✓ Měřicí protokol CSV: {0} · znaků {1} · kusů {2}	✓ Inspection report CSV: {0} · characteristics {1} · pieces {2}
+✓ Měřicí protokol PDF: {0} · znaků {1} · kusů {2}	✓ Inspection report PDF: {0} · characteristics {1} · pieces {2}
+✓ naměřené hodnoty smazány	✓ measured values deleted
+✓ Prázdný měřicí protokol k vyplnění: {0} · znaků {1}	✓ Blank inspection report to fill in: {0} · characteristics {1}
+Čísla znaků odpovídají legendě modelu bez výkresu.	Characteristic numbers match the legend of the drawing-free model.
+Díl změnil tvar, naměřené hodnoty už k němu nepatří.	The part changed shape, the measured values no longer belong to it.
+dolní mez	lower limit
+horní mez	upper limit
+jednotka	unit
+Kalibr {0}	Gauge {0}
+kus	piece
+Kus	Piece
+kus {0}	piece {0}
+kus {0}: {1}	piece {0}: {1}
+max. {0}	max. {0}
+mereni	inspection
+Měření ({0})	Measurement ({0})
+měření hotového dílu: seznam znaků k měření z údajů u ploch, čísla sedí s legendou z „bez výkresu balíček“; naměřeno zapíše hodnotu a hned ji vyhodnotí podle mezí. Hodnoty dodá ten, kdo díl měřil – nikdy je nevymýšlej. Bez hodnot vznikne prázdný protokol k vyplnění	measuring the finished part: the list of characteristics comes from the face data and its numbers match the legend from “drawing-free package”; measured stores a value and checks it against the limits at once. The values come from whoever measured the part – never invent them. Without values you get a blank report to fill in
+Měřicí protokol	Inspection report
+Měřicí protokol – {0}	Inspection report – {0}
+měřicí protokol · měřicí protokol pdf|csv · měřicí protokol barvy [vyp] · měřicí protokol smazat vše · naměřeno 1 10,012 2 ok [kus 2] · naměřeno 1 smazat	inspection report · inspection report pdf|csv · inspection report colors [off] · inspection report delete all · measured 1 10.012 2 ok [piece 2] · measured 1 delete
+měřicí protokol barvy: zatím není nic naměřeno	inspection report colors: nothing has been measured yet
+Měřicí protokol je hotový.	The inspection report is ready.
+měřicí protokol: „{0}“ neznám – {1}	inspection report: unknown “{0}” – {1}
+měřicí protokol: díl nemá žádný znak k měření – nejdřív zadejte tolerance (tolerance plocha F7 H7)	inspection report: the part has no characteristic to measure – set tolerances first (tolerance face F7 H7)
+měřicí protokol: není co mazat	inspection report: nothing to delete
+Měřil	Measured by
+meze	limits
+naměřeno {0}: „{1}“ není hodnota – číslo (10,012), ok, nok nebo smazat	measured {0}: “{1}” is not a value – a number (10.012), ok, nok or delete
+Naměřeno {0}: {1}	Measured {0}: {1}
+naměřeno {0}: {1} nemůže být záporné	measured {0}: {1} cannot be negative
+naměřeno {0}: {1} potřebuje číslo, ne ok/nok	measured {0}: {1} needs a number, not ok/nok
+naměřeno {0}: {1} se zapisuje jako ok nebo nok	measured {0}: {1} is entered as ok or nok
+naměřeno: číslo znaku a hodnota, např. naměřeno 1 10,012 – {0}	measured: characteristic number and value, e.g. measured 1 10.012 – {0}
+naměřeno: nejvíc {0} kusů v jednom dílu	measured: at most {0} pieces in one part
+naměřeno: za „{0}“ patří pořadové číslo kusu – {1}	measured: “{0}” must be followed by the piece number – {1}
+naměřeno: znak {0} je zadaný dvakrát	measured: characteristic {0} is given twice
+naměřeno: znak {0} není – znaky: {1}	measured: there is no characteristic {0} – characteristics: {1}
+neprošel	fail
+NEVYHOVUJE – znaky {0}	FAILS – characteristics {0}
+Nevyhovuje nebo není doměřeno: {0} z {1} kusů	Fails or not fully measured: {0} of {1} pieces
+Nevyhovuje: {0}	Fails: {0}
+nezměřeno {0} z {1}	not measured {0} of {1}
+odchylka od modelu {0}	deviation from model {0}
+Odchylka od modelu: naměřená vzdálenost plochy minus vzdálenost v modelu.	Deviation from model: measured face distance minus the distance in the model.
+Prázdný protokol k vyplnění je hotový.	The blank report to fill in is ready.
+Prázdný protokol PDF	Blank report PDF
+prošel	pass
+Smazat hodnoty	Delete values
+Tabulka (CSV)	Table (CSV)
+Tabulka s měřením je hotová.	The measurement table is ready.
+texty přečteny zpět z PDF: {0}	texts read back from the PDF: {0}
+Všechny kusy vyhovují ({0})	All pieces pass ({0})
+vyhovuje	passes
+VYHOVUJE	PASSES
+Výsledek barvou ve 3D	Result as colour in 3D
+výsledek kusu	piece result
+závit {0} – kalibr	thread {0} – gauge
+Zbývá změřit {0}	{0} left to measure
+znak	characteristic
+Znaky k měření ({0}):	Characteristics to measure ({0}):
+ · levnější by bylo {0}	 · {0} would be cheaper
+ (rozhoduje {0})	 (driven by {0})
+✓ 3D ukazuje náročnost výroby: zelená běžná, žlutá zvýšená, oranžová přesná, červená nejnáročnější	✓ 3D shows how demanding machining is: green standard, yellow finer, orange precise, red most demanding
+Barvy ve 3D ukazují náročnost výroby.	The colours in 3D show how demanding machining is.
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu) · bez výkresu postup [barvy [vyp]] (čím plochy obrobit a co díl zdražuje)	without drawing check · without drawing step (check and shop file) · without drawing package [link] (STEP, PDF legend and phone link) · without drawing process [colors [off]] (how to machine the faces and what makes the part expensive)
+bez výkresu postup: díl nemá u ploch žádný údaj – nejdřív zadejte tolerance (tolerance plocha F7 H7)	without drawing process: the part has no face data – set tolerances first (tolerance face F7 H7)
+běžné obrábění	standard machining
+brousit	grind
+brousit nebo jemně frézovat	grind or fine-mill
+Čím se plocha běžně obrobí. Je to vodítko, postup určí dílna.	How the face is usually machined. This is guidance, the shop decides the process.
+frézovat	mill
+frézovat hrubě a načisto	rough and finish mill
+honovat	hone
+lapovat	lap
+lapovat nebo superfinišovat	lap or superfinish
+Levnější by bylo {0}, pokud to funkce dovolí.	{0} would be cheaper if the function allows it.
+na jedno upnutí se základnou	in one setup with the datum
+Náročnost barvou ve 3D	Effort as colour in 3D
+nejnáročnější	most demanding
+pásmo {0} mm	a {0} mm band
+po tepelném zpracování brousit	grind after heat treatment
+polohu udělat na souřadnicovém stroji, na jedno upnutí se základnou	make the position on a jig borer, in one setup with the datum
+Postup výroby podle tolerancí (vodítko, ne postup dílny):	Machining by tolerances (guidance, not the shop routing):
+přesné obrábění	precise machining
+řezat závit {0}	cut thread {0}
+soustružit	turn
+soustružit hrubě a načisto	rough and finish turn
+soustružit Ø{0}	turn Ø{0}
+třída 6	class 6
+vrtat	drill
+vrtat Ø{0}	drill Ø{0}
+vrtat, vyvrtat na Ø{0}	drill, bore to Ø{0}
+vyhrubovat Ø{0}	core drill Ø{0}
+Výroba a náročnost ({0})	Machining and effort ({0})
+vystružit	ream
+vystružit jemně nebo honovat	fine-ream or hone
+vyvrtat hrubě a načisto	rough and finish bore
+vyvrtat na Ø{0}	bore to Ø{0}
+závitovat {0}	tap {0}
+zvýšená přesnost	finer accuracy
+  od předání se změnil i tvar dílu	  the shape has changed since the handover too
+{0}: nově {1}	{0}: new {1}
+{0}: zrušeno {1}	{0}: removed {1}
+✓ 3D ukazuje změny: modrá nová, oranžová změněná, fialová zrušená	✓ 3D shows the changes: blue new, orange changed, purple removed
+✓ příští změny se porovnají s nynějšími údaji ({0})	✓ later changes will be compared with the current data ({0})
+✓ údaje ploch se od předané revize {0} nezměnily	✓ face data unchanged since handed-over revision {0}
+Barvy ve 3D ukazují změny od předání.	The colours in 3D show the changes since the handover.
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu) · bez výkresu postup [barvy [vyp]] (čím plochy obrobit a co díl zdražuje) · bez výkresu změny [barvy [vyp]|uložit] (co se změnilo od předání dílně)	without drawing check · without drawing step (check and shop file) · without drawing package [link] (STEP, PDF legend and phone link) · without drawing process [colors [off]] (how to machine the faces and what makes the part expensive) · without drawing changes [colors [off]|save] (what changed since the shop got it)
+bez výkresu změny: díl zatím nikdo nedostal – porovnání začne po předání (bez výkresu balíček), nebo teď: bez výkresu změny uložit	without drawing changes: nobody has received the part yet – comparison starts after the handover (without drawing package), or now: without drawing changes save
+Dílna má starší tvar i údaje. Pošlete jí nový balíček.	The shop has an older shape and older data. Send a new package.
+Dílna má starší údaje. Pošlete jí nový balíček.	The shop has older data. Send a new package.
+Změnil se i tvar dílu, platí nový model.	The shape of the part changed too, the new model applies.
+Změny barvou ve 3D	Changes as colour in 3D
+Změny od předání ({0})	Changes since handover ({0})
+Změny proti předané revizi {0}	Changes against handed-over revision {0}
+Změny proti předané revizi {0}:	Changes against handed-over revision {0}:
+✓ sestava ukazuje barvy tolerancí: dílů s údaji {0}, ostatní jsou šedé (zpět: barvy podle tolerancí vyp)	✓ the assembly shows tolerance colours: parts with data {0}, the others are grey (back: colors by tolerance off)
+✓ sestava ukazuje zase barvy dílů	✓ the assembly shows part colours again
+barvy podle tolerancí: žádný díl sestavy nemá u ploch údaj – tolerance se zadávají v dílu (tolerance plocha F7 H7)	colors by tolerance: no part of the assembly has face data – tolerances are set in the part (tolerance face F7 H7)
+Barvy tolerancí	Tolerance colours
+Přepne barvy dílů na barvy tolerancí a zpět. Údaje se zadávají v dílu.	Switches part colours to tolerance colours and back. The data are set in the part.
+Sestava nemá žádný díl.	The assembly has no part.
+  legenda i na papír: bez výkresu balíček legenda	  legend on paper as well: without drawing package legend
+„{0}“ není obecná tolerance (ISO 2768-mK)	“{0}” is not a general tolerance (ISO 2768-mK)
+→ žádný návrh k odmítnutí	→ no proposal to reject
+✓ Balíček bez papíru: legenda barev ({0}) je přímo ve STEPu i v souboru .mcad	✓ Paperless package: the colour legend ({0}) is inside the STEP and the .mcad file
+Balíček a k němu jeden list s obrázkem, legendou a tabulkou děr	The package plus one sheet with a picture, legend and hole table
+Balíček a legenda v PDF jsou hotové.	The package and the PDF legend are ready.
+Balíček je hotový. Legenda je přímo v modelu.	The package is ready. The legend is inside the model.
+Balíček je hotový. Odkaz otevře model i s legendou v mobilu.	The package is ready. The link opens the model with its legend on a phone.
+bez výkresu balíček: odkaz nevznikl; zkuste bez výkresu balíček (bez odkazu)	without drawing package: the link was not created; try without drawing package (no link)
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] [legenda] (STEP s barvami a legendou uvnitř, odkaz do mobilu, legenda i v PDF) · bez výkresu postup [barvy [vyp]] (čím plochy obrobit a co díl zdražuje) · bez výkresu změny [barvy [vyp]|uložit] (co se změnilo od předání dílně)	without drawing check · without drawing step (check and file for the workshop) · without drawing package [link] [legend] (STEP with colours and the legend inside, link for a phone, legend also as PDF) · without drawing process [colours [off]] (how to machine the faces and what makes the part expensive) · without drawing changes [colours [off]|save] (what changed since the handover to the workshop)
+drsnost {0}: napiš stranu do pole faces (side, roughness), nebo pošli tolerance plocha ve script	roughness {0}: put the side into the faces field (side, roughness), or send tolerance face in script
+drsnost Ra {0} ze zadání na výkrese chybí – výkres drsnost Ra {0} (celý díl), nebo výkres značka drsnost Ra {0} na plochu	roughness Ra {0} from the brief is missing on the drawing – drawing roughness Ra {0} (whole part), or drawing symbol roughness Ra {0} on a face
+Legenda barev	Colour legend
+Model se zašifruje a nahraje do úložiště odkazů; dílna ho otevře v mobilu i s legendou	The model is encrypted and uploaded to the link storage; the workshop opens it on a phone with its legend
+návrhy MCADu, které zadání neuvádí, v modelu nejsou ({0})	MCAD proposals that the brief does not state are not in the model ({0})
+obecná tolerance {0} – zadání ji neuvádí	general tolerance {0} – the brief does not state it
+obecná tolerance {0} ze zadání na výkrese chybí – výkres nepředepsané {0}	general tolerance {0} from the brief is missing on the drawing – drawing general {0}
+obecná tolerance: zadání {0}, razítko {1} – výkres nepředepsané {0}	general tolerance: brief {0}, title block {1} – drawing general {0}
+průměr Ø{0} v dílu není – má Ø{1}	the part has no diameter Ø{0} – it has Ø{1}
+Přidat legendu v PDF	Add a PDF legend
+rovinnost {0}: napiš stranu do pole faces (side, flatness), nebo pošli tolerance plocha ve script	flatness {0}: put the side into the faces field (side, flatness), or send tolerance face in script
+STEP s barvami, tolerancemi a legendou uvnitř – žádný papír navíc	STEP with colours, tolerances and the legend inside – no extra paper
+strana {0}: chybí drsnost (roughness) nebo rovinnost (flatness)	side {0}: roughness or flatness is missing
+strana je jedna z: {0}	side is one of: {0}
+tolerance Ø{0}: zadání {1}, model {2}	tolerance Ø{0}: brief {1}, model {2}
+uložení {0}: ze zadání nejde určit úsek hřídele	fit {0}: the brief does not say which shaft section
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data missing on the model – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}

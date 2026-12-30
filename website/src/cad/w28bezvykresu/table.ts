@@ -25,6 +25,14 @@ export type MbdDoc = {
   paint?: { sig: string; rev: string; spec: string; faces: Record<number, string>; n: number };
   /** BD28-08: obecná tolerance a drsnost ploch bez údaje („ISO 2768-mK“, „Ra 3,2“) – jde i do STEP */
   general?: { tol?: string; ra?: string };
+  /** BD28-10: naměřené hodnoty (measured.ts) */
+  measured?: import("./measured").MeasDoc;
+  /** BD28-11/12: jiný pohled ve 3D okně – náročnost výroby nebo změny proti revizi (measured.ts); do souborů nejde */
+  look?: import("./measured").Look;
+  /** BD28-13: sestava ukazuje barvy tolerancí místo barev dílů – obarvení jednotlivých dílů podle `tolKey` */
+  asm?: Record<string, Record<number, string>>;
+  /** BD28-12: údaje, které má dílna z posledního předání */
+  sent?: import("./measured").Sent;
   /** odmítnuté návrhy (w28bezvykresu/propose.ts) */
   dismissed?: string[];
 };
@@ -51,9 +59,9 @@ export function template(t: TemplateId): ColorTable {
   const general: [string, string] = ["general", "#c3c9d0"];
   const l: [string, string][] =
     t === "toolshop"
-      ? [["thread", "#2e9e4f"], ["fit:H7", "#d92b2b"], ["fit:hole", "#f08a24"], ["fit:shaft", "#1f6fd1"], ["tol", "#8e44ad"], ["seat", "#f2c200"], ["datum", "#b58900"], ["ra:0.8", "#12a5a5"], ["gtol", "#e65aa5"], ["treat", "#8a5a2b"], general]
+      ? [["thread", "#2e9e4f"], ["fit:H7", "#d92b2b"], ["fit:hole", "#f08a24"], ["fit:shaft", "#1f6fd1"], ["tol", "#8e44ad"], ["seat", "#f2c200"], ["datum", "#b58900"], ["ra:0.8", "#12a5a5"], ["gtol", "#e65aa5"], ["treat", "#8a5a2b"], ["ra", "#7ad3d3"], general]
       : t === "machining"
-        ? [["thread", "#2e9e4f"], ["fit:hole", "#d92b2b"], ["fit:shaft", "#1f6fd1"], ["tol", "#f08a24"], ["seat", "#f2c200"], ["datum", "#b58900"], ["ra:1.6", "#12a5a5"], ["gtol", "#e65aa5"], general]
+        ? [["thread", "#2e9e4f"], ["fit:hole", "#d92b2b"], ["fit:shaft", "#1f6fd1"], ["tol", "#f08a24"], ["seat", "#f2c200"], ["datum", "#b58900"], ["ra:1.6", "#12a5a5"], ["gtol", "#e65aa5"], ["ra", "#7ad3d3"], general]
         : [general];
   return { name: templateName(t), base: t, rows: rows(l) };
 }

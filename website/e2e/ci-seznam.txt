@@ -106,3 +106,8 @@ cad-w28-krivky ONLY=pc-
 cad-w28-krivky ONLY=tel-
 cad-w28-bezvykresu
 cad-w28-start
+cad-w28-provazani
+cad-w28-cizi-model
+cad-w28-balicek
+cad-w28-mereni
+cad-w28-vyroba

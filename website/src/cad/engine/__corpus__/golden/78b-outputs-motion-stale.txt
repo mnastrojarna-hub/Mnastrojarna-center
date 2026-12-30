@@ -90,6 +90,7 @@ Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kar
 Pohyb: výsledek platí pro tento stav sestavy – 5 kroků, vazby splněny, průnik těles v 1 kroku (podrobně pohyb stav)
 === run 3 ===
 ⚠ vydaný výkres neodpovídá modelu: list „List 1“ vydán jako rev. A z modelu r·? (?.?.????), model je teď r·? – vydejte novou revizi: výkres vydat B
+ℹ po změně neodpovídá: výkres List 1 je starší než model – aktualizovat výstupy
 ✓ nový díl „Deska F“ – nová záložka
 → Kvádr 1 (box) přidán – výsledek po výpočtu níže
 → nový list výkresu „List 1“ (Chytré kóty) – výsledek po vyhodnocení listu níže

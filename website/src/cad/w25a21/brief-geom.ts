@@ -13,6 +13,7 @@
  *     mimo zadání, kapsa / drážka / výřez, zaoblení, sražení, skořepina, závit, o kterých zadání mlčí.
  * S předlohou (soupis kót) díry a prvky kontroluje protokol předlohy (R12) – zde jen díry, jejichž průměr předloha nemá.
  */
+import { outerThread } from "../w28agenti/outer-thread";
 import { usedSketch } from "../w28profil/chosen";
 import { turnDirection } from "../w26m1/smer-natoceni";
 import { pocketDepthFindings } from "../w25a21m/pocket-depth";
@@ -158,6 +159,12 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
   const center = g.bbox ? ([0, 1, 2] as const).map((k) => (g.bbox![0][k] + g.bbox![1][k]) / 2) : [0, 0, 0];
   const lo = g.bbox ? g.bbox[0] : ([0, 0, 0] as Vec3);
   for (const bh of brief) {
+    // vlna 28 (AG28-02): závit na hřídeli není díra – hledá se mezi vnějšími závity modelu
+    const outer = outerThread(bh, g.features);
+    if (outer) {
+      outer.forEach(mis);
+      continue;
+    }
     // kolo 6 (a21c): zapsaná záměrná změna kóty (`kóta aN změna "Ø40→Ø42"`) – platí nový průměr, starý není požadavek
     // (jen když model díry nového Ø má – změna jiné kóty se stejným číslem, např. tloušťka 10 → 12, díru Ø10 nemění)
     const chg0 = bh.thread ? [] : c.changes.filter((x) => eq(x.from, bh.d)).map((x) => x.to);
@@ -281,6 +288,8 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
       droppedSeen.add(dropped);
       continue;
     }
+    // vlna 28 (AG28-02): vnitřní průměr trubky / pouzdra v ose dílu
+    if (b.bores?.some((x) => eq(x, h.diameter)) && Math.hypot(at.u - center[plane(at.k)[0]], at.v - center[plane(at.k)[1]]) < 0.02) continue;
     const k = fmt(h.diameter);
     unknown.set(k, [...(unknown.get(k) ?? []), h]);
   }

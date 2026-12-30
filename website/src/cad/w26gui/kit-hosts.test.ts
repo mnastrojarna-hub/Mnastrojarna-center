@@ -16,6 +16,7 @@ import { mergeCodexToml } from "../cli/kit";
 import { main, type Io } from "../cli/main";
 import { kitHookState } from "../w25hook/kit-hook-check";
 import { MCP_EXTRA } from "./mcp-extra";
+import { OUTCOME_TOOLS } from "../w28agenti/names";
 
 const WEB = path.resolve(__dirname, "../../..");
 const KIT = path.join(WEB, "public", "cad", "agent-kit");
@@ -36,9 +37,9 @@ async function scenario(name: string, srv: Srv) {
   const cwd = path.join(tmp, `job-${name}`);
   fs.mkdirSync(cwd, { recursive: true });
   const npx = srv.command === "npx";
-  if (npx) expect(srv.args.slice(0, 2)).toEqual(["-y", "mncad"]);
+  if (npx) expect(srv.args.slice(0, 3)).toEqual(["-y", "--registry=https://www.mnastrojarna.cz/cad/cli/", "mncad"]);
   const env: NodeJS.ProcessEnv = { ...process.env, ...srv.env, MCAD_REPORT: "0", MCAD_LANG: "cs", HOME: path.join(tmp, "home") };
-  const p = spawn(process.execPath, npx ? [path.join(dist, "mcad.mjs"), ...srv.args.slice(2)] : srv.args, { cwd: srv.env?.MCAD_DESKTOP_DIR ? tmp : cwd, env, stdio: ["pipe", "pipe", "pipe"] });
+  const p = spawn(process.execPath, npx ? [path.join(dist, "mcad.mjs"), ...srv.args.slice(3)] : srv.args, { cwd: srv.env?.MCAD_DESKTOP_DIR ? tmp : cwd, env, stdio: ["pipe", "pipe", "pipe"] });
   let err = "";
   p.stderr.on("data", (d) => (err += d));
   let buf = "";
@@ -94,7 +95,7 @@ describe("tentýž scénář ve všech hostitelích (PL26-05)", () => {
     expect(fs.existsSync(path.join(ext, man.icon)) && fs.existsSync(path.join(ext, man.server.entry_point))).toBe(true);
     const desktop: Srv = { command: process.execPath, args: man.server.mcp_config.args.map((a: string) => a.replace("${__dirname}", ext)), env: { MCAD_DESKTOP_DIR: path.join(tmp, "Dokumenty", "MCAD") } };
     const ref = await scenario("claude", claude);
-    expect(ref.tools).toEqual(["start", "run", "stav", "export", "nahlasit", ...MCP_EXTRA]);
+    expect(ref.tools).toEqual([...OUTCOME_TOOLS, "start", "run", "stav", "export", "nahlasit", ...MCP_EXTRA]);
     expect(ref.msg).toMatch(/Deska/);
     expect(ref.files.some((f) => f.endsWith(".step")) && ref.files.some((f) => f.endsWith(".pdf"))).toBe(true);
     for (const [n, s] of [["codex", codex], ["gemini", gemini], ["desktop", desktop]] as const) expect(await scenario(n, s), n).toEqual(ref);
@@ -117,7 +118,7 @@ describe("mcad kit install (PL26-03, 04)", () => {
     expect(mergeCodexToml('model = "x"\n', fs.readFileSync(path.join(KIT, "codex/config.toml"), "utf8"))).toMatch(/^model = "x"\n\n\[mcp_servers\.mcad\]/);
     expect(await main(["kit", "install", "gemini"], io(dir))).toBe(0);
     expect(json(path.join(dir, ".gemini/settings.json"))).toMatchObject({ ui: { theme: "x" }, mcpServers: { mcad: { command: "npx" } } });
-    expect(json(path.join(dir, ".agents/mcp_config.json")).mcpServers.mcad.args).toEqual(["-y", "mncad", "mcp", "--out", "mcad-out"]);
+    expect(json(path.join(dir, ".agents/mcp_config.json")).mcpServers.mcad.args).toEqual(["-y", "--registry=https://www.mnastrojarna.cz/cad/cli/", "mncad", "mcp", "--out", "mcad-out"]);
     for (const f of ["GEMINI.md", "AGENTS.md", ".gemini/commands/mcad-start.toml", ".gemini/commands/mcad-predat.toml", ".agents/skills/mcad/SKILL.md"]) expect(fs.existsSync(path.join(dir, f)), f).toBe(true);
     const o2: string[] = [];
     expect(await main(["kit", "install", "all"], io(dir, o2))).toBe(0);

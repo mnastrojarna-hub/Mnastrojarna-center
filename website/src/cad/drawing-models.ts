@@ -14,6 +14,7 @@ import { drawingDoc, drawingSource, hasDrawnSprings, type SpringDraw } from "./d
 import { partGeom, type PartGeom } from "./drawing-dims-geom";
 import type { ModelView } from "./drawing";
 import type { CadDoc } from "./types";
+import { contentKey } from "./w28pamet/content-key";
 import { noteBug, quiet } from "./w28hlaseni/quiet";
 
 /** vložené dokumenty: obsah (bez názvu a výkresů) → těleso */
@@ -26,7 +27,7 @@ export { docGeometryKey };
 function docShape(doc: CadDoc, used: Set<string>, springs: SpringDraw): Promise<r.Shape3D | null> {
   const dd = drawingDoc(doc, springs);
   if (missingBlobs(dd).length) return shapeOfDoc(dd).catch((bug0) => quiet(bug0, "drawing-models.docShape", null)); // bez dat importu nic nezapamatovat
-  const key = docGeometryKey(dd);
+  const key = contentKey(docGeometryKey(dd));
   used.add(key);
   let p = docShapes.get(key);
   if (p) docShapes.delete(key); // naposledy použité na konec (vyřazuje se nejdéle nepoužité)
@@ -55,7 +56,7 @@ const MAX_GEOMS = 8;
 export async function realPartGeom(doc: CadDoc, springs: SpringDraw, build: (d: CadDoc) => Promise<r.Shape3D | null>): Promise<PartGeom | undefined> {
   if (springs === "full" || doc.kind === "assembly" || !hasDrawnSprings(doc)) return undefined;
   const real = drawingDoc(doc, "full");
-  const key = docGeometryKey(real);
+  const key = contentKey(docGeometryKey(real));
   const hit = realGeoms.get(key);
   if (hit) return hit;
   const b = await build(real);
@@ -76,8 +77,12 @@ export async function realPartGeom(doc: CadDoc, springs: SpringDraw, build: (d: 
  * jen poslední dokument: export všech listů sestavy a jejích dílů (nebo přepínání záložek) stavěl při každém přepnutí
  * těleso znovu – a s novým tělesem i celé skrytí hran (mezipaměť projekcí je podle tělesa, A1 sestavy = desítky sekund).
  */
-const bodies = new Map<string, r.Shape3D>();
-const MAX_BODIES = 4;
+const bodies = new Map<string, { body: r.Shape3D; asm: boolean }>();
+/**
+ * Kolik těles držet. Sestavy a díly zvlášť (VE28-13): listy dvaceti dílů by jinak vyřadily sestavu a celá by se promítala
+ * znovu (minuty), a protože se každý list kreslí dvakrát (návrh a PDF), počítaly se dvakrát i všechny díly.
+ */
+export const MAX_BODIES = { asm: 4, part: 24 };
 /** těleso bez dat importu (dorazí s dalším požadavkem) – nepamatuje se, smaže se při dalším požadavku */
 let transient: r.Shape3D | null = null;
 
@@ -85,21 +90,21 @@ let transient: r.Shape3D | null = null;
 export async function drawingBody(dd: CadDoc, build: (d: CadDoc) => Promise<r.Shape3D | null>): Promise<r.Shape3D | null> {
   transient?.delete?.();
   transient = null;
-  const key = docGeometryKey(dd);
+  const key = contentKey(docGeometryKey(dd));
   const hit = bodies.get(key);
   if (hit) {
     bodies.delete(key); // naposledy použité na konec
     bodies.set(key, hit);
-    return hit;
+    return hit.body;
   }
   const b = await build(dd);
   if (!b) return null;
   if (missingBlobs(dd).length) return (transient = b);
-  bodies.set(key, b);
-  for (const k of [...bodies.keys()]) {
-    if (bodies.size <= MAX_BODIES) break;
-    if (k === key) continue;
-    bodies.get(k)?.delete?.();
+  const asm = dd.kind === "assembly";
+  bodies.set(key, { body: b, asm });
+  const same = [...bodies].filter(([, x]) => x.asm === asm);
+  for (const [k, x] of same.slice(0, Math.max(0, same.length - (asm ? MAX_BODIES.asm : MAX_BODIES.part)))) {
+    x.body.delete?.();
     bodies.delete(k);
   }
   return b;

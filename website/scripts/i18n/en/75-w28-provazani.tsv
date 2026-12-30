@@ -1,0 +1,88 @@
+# vlna 28, provázání modelu, výkresu a souborů – co po změně neodpovídá a příkaz aktualizovat výstupy (BD28-15 až 18)
+  tolerance zrušená v modelu odebrána z kóty: {0} {1}	  tolerance removed in the model taken off the dimension: {0} {1}
+ a další ({0})	 and {0} more
+! na výkresu je jiná hodnota než v modelu a list ji ponechal: {0} – rozhodněte příkazem aktualizovat výstupy	! the drawing has a different value than the model and the sheet kept it: {0} – decide with the command update outputs
+{0} „{1}“ je starší než model	{0} “{1}” is older than the model
+{0} „{1}“ je starší než výkres	{0} “{1}” is older than the drawing
+{0} „{1}“ má jiné tolerance než model	{0} “{1}” has different tolerances than the model
+{0} „{1}“: rozvin vybraných ploch zadejte po změně modelu znovu (čísla ploch se mění)	{0} “{1}”: enter the flat pattern of the selected faces again after a model change (face numbers change)
+{0} (výkres {1})	{0} (drawing {1})
+{0}: výkres {1} má {2} a výkres {3} má {4} – vyberte jen jeden	{0}: drawing {1} has {2} and drawing {3} has {4} – select only one
+{0}: výkres {1} má {2}, model {3}	{0}: drawing {1} has {2}, the model {3}
+{0}: výkres {1}, model {2}	{0}: drawing {1}, model {2}
+⚠ Neaktuální: {0} – aktualizovat výstupy	⚠ Out of date: {0} – update outputs
+✓ Aktualizováno: {0}	✓ Updated: {0}
+✓ výkresy, údaje u ploch i soubory odpovídají modelu	✓ drawings, face data and files match the model
+Aktualizováno ({0}):	Updated ({0}):
+Aktualizovat vybrané ({0})	Update selected ({0})
+aktualizovat výstupy (nabídka) · aktualizovat výstupy vše · aktualizovat výstupy 1 3 · u rozporu 4=model nebo 4=výkres	update outputs (offer) · update outputs all · update outputs 1 3 · for a conflict 4=model or 4=drawing
+aktualizovat výstupy: 2D výkres nemá model, ze kterého by se aktualizoval	update outputs: a 2D drawing has no model to update from
+aktualizovat výstupy: neznámé „{0}“ – {1}	update outputs: unknown “{0}” – {1}
+aktualizovat výstupy: položka „{0}“ v nabídce není – vypište ji příkazem aktualizovat výstupy	update outputs: item “{0}” is not in the offer – list it with the command update outputs
+aktualizovat výstupy: položka {0} je rozpor – zvolte {0}=model ({1}) nebo {0}=výkres ({2})	update outputs: item {0} is a conflict – choose {0}=model ({1}) or {0}=drawing ({2})
+aktualizovat výstupy: volba model / výkres patří jen k toleranci, drsnosti a geometrické toleranci	update outputs: the choice model / drawing applies only to tolerance, roughness and geometric tolerance
+Aktualizuji…	Updating…
+cizí {0} „{1}“ s modelem sedí	the external {0} “{1}” matches the model
+cizí {0} „{1}“ zatím není s modelem porovnaný	the external {0} “{1}” has not been compared with the model yet
+cizí {0} „{1}“: {2} kót nesedí s modelem	external {0} “{1}”: {2} dimensions do not match the model
+cizí {0} „{1}“: model se od posledního porovnání změnil	external {0} “{1}”: the model has changed since the last comparison
+Cizí soubor (jen porovnat, nepřepíše se)	External file (compare only, never overwritten)
+Co po změně neodpovídá	What no longer matches after the change
+Další rozdíly: {0}.	Further differences: {0}.
+do modelu {0} → {1}	into the model {0} → {1}
+hodnoty kót se nemění	dimension values do not change
+hodnoty na výkresu s modelem sedí	the values on the drawing match the model
+model nebo jeho tolerance se od vydání změnily, vydejte novou revizi	the model or its tolerances have changed since the issue, issue a new revision
+model se změnil, výkres je z jeho starší revize ({0})	the model has changed, the drawing is from its older revision ({0})
+na výkres {0} → {1}	onto the drawing {0} → {1}
+Na výkresu je jiný údaj než v modelu: {0} – výkres {1}, model {2}.	The drawing has a different value than the model: {0} – drawing {1}, model {2}.
+Nabídku se nepodařilo sestavit.	The offer could not be prepared.
+neaktualizováno: {0}	not updated: {0}
+neaktuální	out of date
+Něco v projektu je starší než model	Something in the project is older than the model
+Neodpovídá nynějšímu modelu ({0}) – nic se zatím nezměnilo:	Does not match the current model ({0}) – nothing has changed yet:
+Platí model	Model applies
+Platí výkres	Drawing applies
+plochu v modelu nejde určit – údaj zadejte u plochy	the face in the model cannot be determined – enter the value at the face
+po změně modelu, tolerance nebo výkresu: bez parametru jen očíslovaný výpis, co neodpovídá (údaje u ploch, výkres, tolerance, STEP, PDF, DXF), se starou a novou hodnotou; vše = provede všechno kromě rozporů a vydaných výkresů; čísla = jen vybrané; rozpor (jiná hodnota v modelu i na výkresu) rozhodne 4=model nebo 4=výkres; vydaný výkres dostane novou revizi, cizí DXF a DWG se jen porovná	after a change of the model, a tolerance or the drawing: without a parameter only a numbered list of what does not match (face data, drawing, tolerances, STEP, PDF, DXF) with the old and new value; all = does everything except conflicts and issued drawings; numbers = only the selected ones; a conflict (different value in the model and on the drawing) is decided by 4=model or 4=drawing; an issued drawing gets a new revision, an external DXF or DWG is only compared
+porovnat a ukázat rozdíl, soubor se nemění	compare and show the difference, the file does not change
+Porovnávám model, výkresy a soubory…	Comparing the model, drawings and files…
+Provést: aktualizovat výstupy vše (bez rozporů a vydaných výkresů), nebo jen vybrané: aktualizovat výstupy 1 3	To run: update outputs all (without conflicts and issued drawings), or only selected ones: update outputs 1 3
+Převzít do modelu…	Take into the model…
+příkaz „{0}“ nedoběhl	the command “{0}” did not finish
+rozpor – model {0}, výkres {1}	conflict – model {0}, drawing {1}
+Rozpor rozhodne člověk: aktualizovat výstupy {0}=model, nebo {0}=výkres	A person decides a conflict: update outputs {0}=model, or {0}=drawing
+Rozpor: hodnotu změnil model i výkres. Vyberte, která platí	Conflict: both the model and the drawing changed the value. Choose which one applies
+soubor nevznikl ({0})	the file was not created ({0})
+soubor se vytvoří znovu	the file is created again
+Soubory ({0}) přepíše aplikace hned po tomto příkazu, průběh ukazuje pruh souborů.	The application rewrites the files ({0}) right after this command, the file bar shows the progress.
+starší revize	older revision
+tolerance v modelu a na výkresu se liší ({0})	the tolerances in the model and on the drawing differ ({0})
+Údaje u ploch	Face data
+údaje u ploch jsou ze starší revize modelu ({0})	the face data are from an older model revision ({0})
+údaje u ploch: dohledat na nynějším modelu ({0})	face data: find again on the current model ({0})
+údaje u ploch: dohledat na nynějším modelu {0}, nedohledatelných {1}	face data: find again on the current model {0}, cannot be found {1}
+vydá se nová revize {0}	new revision {0} will be issued
+Vydaný výkres se nepřepíše; výběrem řádku {0} vznikne nová revize a soubor vedle vydaného	An issued drawing is not overwritten; selecting row {0} creates a new revision and a file next to the issued one
+výkres {0} je starší než model	drawing {0} is older than the model
+výkres {0} má jiné tolerance než model	drawing {0} has different tolerances than the model
+výkres {0} vydán jako revize {1}	drawing {0} issued as revision {1}
+výkres {0}: {1}	drawing {0}: {1}
+výkres {0}: potvrdit nynější tolerance modelu	drawing {0}: confirm the current model tolerances
+výkres {0}: přepočítat z nynějšího modelu	drawing {0}: recalculate from the current model
+Výkres je vydaný. Vydaná revize zůstane, vznikne nová revize {0}.	The drawing is issued. The issued revision stays, a new revision {0} is created.
+výkres má jiné tolerance než model	the drawing has different tolerances than the model
+Výkresy, údaje u ploch i soubory odpovídají modelu.	Drawings, face data and files match the model.
+vznikne {0}, vydaný soubor zůstane	{0} is created, the issued file stays
+Z modelu na výkres	From the model to the drawing
+Z výkresu do modelu	From the drawing to the model
+základnu mění jen model	only the model changes a datum
+Zatím se nic nezměnilo. Provede se jen to, co necháte zaškrtnuté.	Nothing has changed yet. Only what you leave ticked is carried out.
+Zbývá ({0}):	Remaining ({0}):
+Zkontrolovat a aktualizovat	Check and update
+změna tolerancí	tolerance change
+Zobrazit a aktualizovat	Show and update
+#!dynamic klíče kódů (codes.ts)
+po změně neodpovídá: {0} – aktualizovat výstupy	no longer matches after the change: {0} – update outputs
+výkres nebo soubor neodpovídá modelu: vypiš, co se změní ze staré hodnoty na novou (aktualizovat výstupy), a proveď to bez rozporů a vydaných výkresů (aktualizovat výstupy vše); rozpor rozhodne uživatel	a drawing or a file does not match the model: list what changes from the old value to the new one (update outputs) and carry it out without conflicts and issued drawings (update outputs all); a conflict is decided by the user
+položku se nepodařilo aktualizovat: odstraň uvedenou příčinu a zopakuj příkaz (aktualizovat výstupy)	the item could not be updated: remove the stated cause and repeat the command (update outputs)

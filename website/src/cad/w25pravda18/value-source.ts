@@ -18,6 +18,7 @@
  *  - signál: úsek zadání, který hodnotu odkládá (defer.ts).
  * Čisté funkce; napojení jedním řádkem ve w25gui/brief-op.ts.
  */
+import { stackLengths } from "../w28agenti/brief-derived";
 import { tr } from "../i18n";
 import type { MeasureCyl } from "../measure";
 import type { CadDoc, Vec3 } from "../types";
@@ -61,6 +62,7 @@ export function bodySizes(briefs: readonly string[], sourced: readonly number[] 
   // Ø, který není průměrem díry ze zadání, je průměr tělesa (hřídel, kotouč, příruba)
   for (const t of f.toks) if (t.role === "dia" && t.v > 0 && !holeD.has(Math.round(t.v * 1000))) out.add(t.v);
   if (f.totalHeight) out.add(f.totalHeight);
+  for (const v of stackLengths(briefs)) out.add(v); // vlna 28: součet úseků hřídele
   const L = [...out];
   for (let i = 0; i < lens.length; i++) for (let j = i + 1; j < lens.length; j++) out.add(lens[i] + lens[j]);
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) out.add(L[i] + L[j]);

@@ -51,6 +51,8 @@ const REQUIRED: Record<string, "error" | "warn" | "note"> = {
   "mbd.incomplete": "warn", // BD28-08
   "functional.lost": "warn", // bod 18 (kolo 7b: plochu nejde dohledat – nezkontrolováno)
   "drawing.tolerances-older": "note", // BD28-15
+  "outputs.outdated": "note", // BD28-18
+  "outputs.update-failed": "warn", // BD28-18
   "material.class-family": "note", // 37 (kolo 7b: označení oceli u podtřídy oceli – stejná skupina, žádný rozpor)
   "hole.tap-diameter": "warn", // 38
   "host.app-only": "error", // 39

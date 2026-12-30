@@ -16,11 +16,11 @@ import type { CadDoc, DrawingDoc, ExportFormat, ExportRecord, Feature } from "@/
 import type { DrawingExportFormat } from "@/cad/drawing-export";
 import type { DrawingExtras } from "@/cad/drawing-agent";
 import type { Settings } from "@/cad/settings";
-import { defaultIssueRev, formatName, issueSheet, modelId, nextRev, recordExport } from "@/cad/doc-outputs";
+import { formatName, modelId, recordExport, reexportCmd } from "@/cad/doc-outputs";
 import { drawingKey, drawingLabel, drawingSets } from "@/cad/drawing-sets";
 import { failText, recordExportFailure } from "@/cad/export-failures";
 import { linkForTab, originName, staleCopies, type AsmLookup, type PartLookup } from "@/cad/asm-refresh";
-import { familyCards, familyMembers, latestRecords, recordState, revisionFileName, stepIn, updatePlan, type CardTab, type Member, type MemberId, type UpdateItem } from "@/cad/w26rodina/family";
+import { familyCards, familyMembers, latestRecords, recordState, releaseOf, revisionFileName, stepIn, updatePlan, type CardTab, type Member, type MemberId, type UpdateItem } from "@/cad/w26rodina/family";
 import { paintDoc } from "@/cad/asm-color";
 import { internBlobs } from "@/cad/blobs";
 import { isAutomation } from "@/lib/automation";
@@ -36,7 +36,9 @@ import { sheetMemory } from "./view-memory";
 import { OpCancelled, queueOp, type OpAction } from "@/cad/w27oznameni/ops";
 import { fileButtons } from "../w27oznameni/save-op";
 import { discardEmptyTarget } from "../export-discard";
+import { outdated } from "@/cad/w28provazani/links";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
+import { openUpdate } from "../w28provazani/open";
 
 type Tab = { id: string; kind: CardTab["kind"]; title: string; docId: string; hist: { present: CadDoc }; srcTabId?: string };
 type Stack = { asm: CadDoc; key: string }[];
@@ -114,7 +116,7 @@ export function useFamily(env: FamilyEnv) {
   const tried = useRef(new Map<string, string>());
   /** kde karta naposledy byla: model, nebo výkres */
   const place = useRef(new Map<string, "model" | "drawing">());
-  const auto = env.prefs.familyAuto !== false;
+  const auto = env.prefs.familyAuto === true;
   const autoParts = env.prefs.familyParts === true;
 
   /* ── karty ── */
@@ -283,8 +285,21 @@ export function useFamily(env: FamilyEnv) {
     }
   };
 
+  /** DXF skici nebo rozvinu: zopakuje se příkaz, který soubor vytvořil (BD28-17); vrací text chyby, nebo null */
+  const sketchAgain = async (r: ExportRecord, key: string): Promise<string | null> => {
+    const cmd = reexportCmd(E.current.present(), r);
+    if (!cmd) return tr("{0} „{1}“: rozvin vybraných ploch zadejte po změně modelu znovu (čísla ploch se mění)", formatName(r.format), r.file);
+    const had = new Set((E.current.present().outputs ?? []).map((x) => x.id));
+    const out = String(await E.current.run(cmd));
+    await new Promise((f) => setTimeout(f, 30));
+    if (E.current.key() !== key || E.current.present().outputs?.some((x) => !had.has(x.id))) return null;
+    return `${formatName(r.format)} „${r.file}“: ${out.split("\n").find((l) => /^\s*[✗⚠]/.test(l))?.trim() ?? tr("soubor nebyl zapsán")}`;
+  };
+
   /** přepíše zastaralé soubory; auto = jen to, co jde bez otázky */
-  const update = async (mode: "auto" | "click", only?: ExportRecord): Promise<void> => {
+  const update = async (mode: "auto" | "click", pick?: ExportRecord | readonly string[]): Promise<void> => {
+    const only = pick && "id" in pick ? pick : undefined;
+    const ids = pick && !("id" in pick) ? new Set(pick) : null;
     if (running.current) return;
     running.current = true;
     const msgs: string[] = [];
@@ -296,18 +311,19 @@ export function useFamily(env: FamilyEnv) {
       const key = env0.key();
       let items: UpdateItem[] = updatePlan(env0.present()).files;
       const blocked = updatePlan(env0.present()).blocked.filter((x) => !only || x.rec.id === only.id);
-      if (only) items = items.some((x) => x.rec.id === only.id) ? items.filter((x) => x.rec.id === only.id) : [{ rec: only, release: "none" }];
-      if (mode === "click" && blocked.length) {
-        const add = await issueNew(blocked);
-        if (add) items = [...items.filter((x) => !add.some((y) => y.rec.id === x.rec.id)), ...add];
-        else if (only) return;
+      // vydaný výkres: co se změní a novou revizi potvrdí člověk v okně (BD28-16)
+      if (mode === "click" && !ids && blocked.length) {
+        openUpdate();
+        if (only) return;
       }
+      if (ids) items = latestRecords(env0.present()).filter((x) => ids.has(x.id)).map((rec) => ({ rec, release: releaseOf(env0.present(), rec) }));
+      if (only) items = items.some((x) => x.rec.id === only.id) ? items.filter((x) => x.rec.id === only.id) : [{ rec: only, release: "none" }];
       if (mode === "auto") {
         const state = contentOf(env0.present());
         const ready: UpdateItem[] = [];
         for (const x of items) {
           const l = linkOf(x.rec);
-          if (!l || x.release !== "none" || tried.current.get(x.rec.id) === state) continue;
+          if (!l || x.rec.what === "sketch" || x.release !== "none" || tried.current.get(x.rec.id) === state) continue;
           if ((await mayWrite(l, false)) && (await diskState(l)) === "same") ready.push(x);
         }
         items = ready;
@@ -319,6 +335,12 @@ export function useFamily(env: FamilyEnv) {
         if (E.current.key() !== key) break; // na ploše je jiný dokument – zbytek zůstane označený jako zastaralý
         const d = E.current.present();
         setBusy(tr("Aktualizuji {0} ({1}/{2})", formatName(x.rec.format), i + 1, items.length));
+        if (x.rec.what === "sketch") {
+          const err = await sketchAgain(x.rec, key);
+          if (err) msgs.push(err);
+          else done++, down++;
+          continue;
+        }
         const l = linkOf(x.rec);
         let target: SavedFile = { name: x.rec.file, handle: null };
         if (x.release === "newFile") {
@@ -349,23 +371,6 @@ export function useFamily(env: FamilyEnv) {
       setBusy(null);
     }
   };
-  /** vydaný výkres: nová revize jen se souhlasem člověka; vrací soubory k vytvoření vedle vydaných, null = nesouhlasí */
-  const issueNew = async (blocked: UpdateItem[]): Promise<UpdateItem[] | null> => {
-    const d = E.current.present();
-    const ids = new Set(blocked.flatMap((x) => x.rec.sheets ?? []));
-    const sheets = (d.drawings ?? []).filter((s) => ids.has(s.id) && s.issued);
-    const s0 = sheets[0];
-    if (!s0) return null;
-    const revOf = (s: DrawingDoc) => {
-      const r = defaultIssueRev(d, s);
-      return r === s.issued!.rev ? nextRev(r) : r;
-    };
-    const rev = revOf(s0);
-    if (!(await askConfirm(tr("Vydat výkres jako revizi {0}?", rev), { body: tr("Výkres je vydaný jako rev. {0} a od té doby se změnil. Vydaný soubor zůstane beze změny, vedle něj vznikne soubor revize {1}.", s0.issued!.rev, rev), ok: tr("Vydat rev. {0}", rev) }))) return null;
-    E.current.commitWith((cur) => ({ ...cur, drawings: cur.drawings?.map((s) => (ids.has(s.id) && s.issued ? issueSheet(cur, { ...s, basis: { rev: modelId(cur).rev, sig: modelId(cur).sig } }, { rev: revOf(s) }).sheet : s)) }));
-    await new Promise((r) => setTimeout(r, 30));
-    return blocked.map((x) => ({ rec: x.rec, release: "newFile" as const }));
-  };
   const updateRef = useRef(update);
   updateRef.current = update;
 
@@ -375,12 +380,14 @@ export function useFamily(env: FamilyEnv) {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(function tick() {
       timer.current = null;
-      if (E.current.prefs.familyAuto === false) return;
+      if (E.current.prefs.familyAuto !== true) return;
       if (running.current || E.current.busy()) return void (timer.current = setTimeout(tick, 2000));
       void updateRef.current("auto");
     }, ms);
   }, []);
   const todo = plan.files.length;
+  /** všechno, co po změně neodpovídá (i výkres, údaje u ploch a cizí DXF) – tlačítko pruhu */
+  const old = useMemo(() => (doc.kind === "draft" ? [] : outdated(doc)), [doc]);
   useEffect(() => {
     if (auto && todo && !env.big) arm(QUIET_MS);
     return () => {
@@ -561,8 +568,7 @@ export function useFamily(env: FamilyEnv) {
     pending: (id) => {
       const t = cardTabs.find((x) => x.id === id);
       if (!t) return 0;
-      const p = id === activeCard ? plan : updatePlan(t.doc);
-      return p.files.length + p.blocked.length;
+      return id === activeCard ? old.length : t.doc.kind === "draft" ? 0 : outdated(t.doc).length;
     },
     dots: env.dots,
     onRename: env.rename,
@@ -587,9 +593,9 @@ export function useFamily(env: FamilyEnv) {
     onPart: openPart,
     changed: changed.length,
     onTake: () => void take(),
-    todo,
-    blocked: plan.blocked.length,
-    onUpdate: () => void update("click"),
+    todo: old.filter((x) => !x.issued).length,
+    blocked: old.filter((x) => x.issued).length,
+    onUpdate: openUpdate,
     busy,
     autoMenu: () => [
       { divider: true, label: tr("Dělat samo") },

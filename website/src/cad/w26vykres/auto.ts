@@ -10,6 +10,10 @@
  * překryvy, vynechané pohledy. Vlastní kóty a značky uživatele na listu zůstávají.
  */
 import { freeAngles, patternCrowd, patternDims, patternPlaces } from "../w28motor/pattern-detail";
+import { denseDetails, smallerSheets } from "../w28vykresy2/slim-asm";
+import { crowdedProfile } from "../w28vykresy2/profile-table";
+import { outline } from "../w28vykresy2/profile-points";
+import { profileSheet } from "../w28vykresy2/profile-auto";
 import { AUTO_BREAK, longBreaks } from "../w28motor/long-break";
 import type { ViewBreakOpt } from "../drawing-views";
 import { collisions } from "./collisions";
@@ -36,6 +40,7 @@ import { surfaceNeeds } from "./surface";
 import { connectionDims } from "./asm";
 import { missedHoles } from "./step-cut";
 import { turnOwn } from "../w28motor/turn-own";
+import { detailLetters } from "../w28vykresy2/letters";
 import { innerSection, planAssembly, planViews, type ViewPlan } from "./plan";
 
 export type AutoCtx = { doc: CadDoc; idx: number; compute: DrawingCompute; extras?: DrawingExtras; /** vlastní kóty uživatele v poloze starého listu – jen ty se otáčejí s hlavním pohledem */ own?: DrawingAnnotation[]; /** listy spočítané v tomto běhu (stejné volby se nepočítají znovu) */ memo?: Map<string, Promise<Eval>> };
@@ -153,7 +158,7 @@ async function evalNow(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>
     }
   }
   const lost = isLost(res);
-  return { sheet, o: sheetOptions(sheet), res, anns, dc, missing: dc ? dc.items.filter(isMissing).length : 0, overlaps: overlapsAll(withAnnotations(res, anns)), skipped: res.smart?.report.noRoom ?? 0, lost };
+  return { sheet, o: sheetOptions(sheet), res, anns, dc, missing: dc ? dc.items.filter(isMissing).length : 0, overlaps: overlapsAll(withAnnotations(res, anns)), /* co nese tabulka bodů obrysu, Chytré kóty vynechat smějí – úplnost hlídá kontrola kót */ skipped: res.profile ? 0 : (res.smart?.report.noRoom ?? 0), lost };
 }
 
 const toSheet2 = (v: { px: number; py: number; s: number; x0: number; y0: number }, q: Vec2): Vec2 => [v.px + (q[0] - v.x0) * v.s, v.py + (q[1] - v.y0) * v.s];
@@ -228,7 +233,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   c = { ...c, own, memo: c.memo ?? new Map() };
   const base: Partial<DrawingOptions> = {
     ...o0, sheet: "A3", orientation: "landscape", scale: "auto", hidden: false, centerLines: true, dimensions: "smart", section: null, details: [], projection: o0.projection,
-    breaks: [...(o0.breaks ?? []).filter((x) => x.id !== AUTO_BREAK), ...(want.breaks ?? [])], breakScale: undefined,
+    breaks: [...(o0.breaks ?? []).filter((x) => x.id !== AUTO_BREAK), ...(want.breaks ?? [])], breakScale: undefined, profileTable: undefined,
     aux: o0.aux?.filter((x) => !x.id.startsWith(AUX_ID)), isoNote: true, dimPads: undefined, rowPads: undefined, viewShift: undefined, smartGen: undefined, sectionIn: undefined, smartOff: o0.smartOff?.length ? o0.smartOff : undefined,
   };
   const optsOf = (p: ViewPlan, x: Partial<DrawingOptions>): Partial<DrawingOptions> => ({
@@ -352,21 +357,41 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
         const size = 2 * d.r * d.scale;
         // nadpis nad kruhem + řady kót pod ním
         const hh = size + 19 + 7 * (pd.moves.find((m) => m.label === d.label)?.anns.length ?? 1);
-        const occ = occupancy({ ...full, polys: [...full.polys, ...taken.map((r) => ({ layer: "thin" as const, pts: box(r) }))] }, 2);
-        const spot = freeSpot(occ, size + 20, hh, at);
+        const free = (wall: number) => freeSpot(occupancy({ ...full, polys: [...full.polys, ...[...taken, ...(wall > 0 ? [{ x: 0, y: 0, w: wall, h: full.sheet.h }] : [])].map((r) => ({ layer: "thin" as const, pts: box(r) }))] }, 2), size + 20, hh, at);
+        // MO28-65: pořadí písmen na listu jde zleva doprava – další detail vpravo od středu předchozího, když tam je místo
+        const last = taken[taken.length - 1];
+        const spot = (last ? free(last.x + last.w / 2) : null) ?? free(0);
         const p: Vec2 = spot ? [spot[0] + 10, spot[1] + 13] : [NaN, NaN];
         if (!spot) continue;
         taken.push({ x: spot[0], y: spot[1], w: size + 20, h: hh });
         placed.push({ ...d, at: p });
       }
-      const moves = pd.moves.filter((m) => placed.some((d) => d.label === m.label));
+      // MO28-65: detail bez místa na listu po sobě nenechá mezeru v písmenech
+      const named = (list: typeof placed, l: typeof pd.moves) => {
+        const re = detailLetters({ ...e0.o, details: list });
+        return {
+          list: list.map((d) => (d.auto && re.has(d.label) ? { ...d, label: re.get(d.label)! } : d)),
+          moves: l.filter((m) => list.some((d) => d.label === m.label)).map((m) => ({ ...m, label: re.get(m.label) ?? m.label })),
+        };
+      };
+      const first = named(placed, pd.moves);
+      let moves = first.moves;
+      placed.splice(0, placed.length, ...first.list);
       if (moves.length) {
-        const attempt = async (list: typeof placed) => {
+        const attempt = async (list: typeof placed): Promise<Eval> => {
           const e1 = await evalSheet(c, s0, { ...e0.sheet.options, scale: e0.res.scaleValue, details: list } as Partial<DrawingOptions>, e0.anns, false);
           const mv = moveDims(e1.res, e1.o, e1.anns, moves);
+          // MO28-65: detail, do kterého se žádná kóta nevešla (její body leží mimo kruh), se nekreslí
+          const full = list.filter((d) => !moves.some((m) => m.label === d.label) || mv.anns.some((a) => a.type === "dim" && (a as { det?: { label: string } }).det?.label === d.label));
+          if (full.length < list.length) {
+            const n = named(full, moves);
+            moves = n.moves;
+            placed.splice(0, placed.length, ...n.list);
+            return moves.length ? attempt([...placed]) : e0;
+          }
           return evalSheet(c, s0, { ...e1.sheet.options, smartOff: [...new Set([...(e1.o.smartOff ?? []), ...mv.off])] } as Partial<DrawingOptions>, mv.anns);
         };
-        let e2 = await attempt(placed);
+        let e2 = await attempt([...placed]);
         // písmeno detailu pod vynášecí čarou: u rotačního dílu se kružnice přesune na protější površku
         const hit = crossedLetters(withAnnotations(e2.res, e2.anns));
         if (hit.length && brep && placed.some((d) => hit.includes(d.label))) {
@@ -375,8 +400,13 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
             const q = v && brep.cyls.some((b) => b.ext && Math.abs(2 * b.r - v.h) < 1e-3);
             return v && q && hit.includes(d.label) ? { ...d, cy: Math.round((2 * v.y0 + v.h - d.cy) * 100) / 100 } : d;
           };
+          const was = { moves, list: [...placed] };
           const e3 = await attempt(placed.map(flip));
           if (bad(e3) < bad(e2)) e2 = e3;
+          else {
+            moves = was.moves;
+            placed.splice(0, placed.length, ...was.list);
+          }
         }
         if (bad(e2) <= bad(e0)) {
           e0 = e2;
@@ -564,6 +594,32 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   if (!detailed) detailed = await withDetails(best);
   best = detailed.e;
   log.push(...detailed.notes);
+  // MO28-59, MO28-42: obrys rotačního dílu, který se do řezu kótami nevejde → tabulka bodů, opakované prvky v detailu „9×“
+  if (brep && plans.kind === "turned" && (best.overlaps || best.missing || best.res.scaleValue < 1)) {
+    const key = plan.section ? (plan.sectionIn ?? "section") : "front";
+    const o = crowdedProfile(best.anns, key) ? outline(brep) : null;
+    const was = best;
+    const r = o && (await profileSheet({ o, key, was, letter: nextViewLetter({ ...base, section: plan.section } as DrawingOptions), sheets: want.sheet ? [want.sheet] : ["A3", "A2", "A1", "A0"], fit: async (n) => fitOf(n, "landscape"), calc: (x, anns, fill) => evalSheet(c, s0, x, anns, fill), own }));
+    if (r && r.missing <= was.missing && (bad(r) < bad(was) || (bad(r) === bad(was) && !r.overlaps))) {
+      best = r;
+      log.push(tr("  obrys v tabulce bodů ({0}): číslo bodu, Ø a délka od levého čela; v řezu jen hlavní rozměry", r.res.profile?.rows.length ?? 0));
+    }
+  }
+  // MO28-62: úzká sestava na skoro prázdném A1/A0 → menší list a měřítko, slité převody do detailů ve větším měřítku
+  if (asm && !want.sheet)
+    for (const x of smallerSheets(best.res)) {
+      const e0 = await evalSheet(c, s0, optsOf(plan, { sheet: x.n, scale: x.scale }), own);
+      const e = e0.overlaps ? await slid(await shifted(e0)) : e0;
+      if (e.lost || bad(e) > bad(best)) continue;
+      best = e;
+      const details = denseDetails(e.res, e.o, e.anns);
+      if (!details.length) break;
+      const e2 = await evalSheet(c, s0, { ...e.sheet.options, scale: e.res.scaleValue, details } as Partial<DrawingOptions>, e.anns, false);
+      if (bad(e2) > bad(e)) break;
+      best = e2;
+      for (const d of details) log.push(tr("  detail {0} ({1}): převody a drobné díly, které se v měřítku celku slévají", d.label, scaleLabel(d.scale)));
+      break;
+    }
   // 4. izometrie v rohu: nejvýš poloviční normalizované měřítko, jen na skutečně volné místo (kóty nesmí zakrýt)
   const probe = await evalSheet(c, s0, { ...best.sheet.options, scale: best.res.scaleValue, views: { ...best.o.views, iso: true }, isoAt: { x: 20, y: 20, scale: 0.01 } } as Partial<DrawingOptions>, best.anns, false);
   const ir = probe.res.isoRect;
