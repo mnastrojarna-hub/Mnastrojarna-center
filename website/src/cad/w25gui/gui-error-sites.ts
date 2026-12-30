@@ -84,6 +84,7 @@ export const GUI_ERROR_SITES = {
   // výkres
   "drawing.rows": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres kóty zarovnat" },
   "drawing.compute": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres list" },
+  "drawing.title-import": { area: "drawing", file: "w28razitko/title-designer.tsx", line: "výkres vzhled-razítka dovoz" },
   "drawing.logo": { area: "drawing", file: "drawing-title-panel.tsx", line: "výkres logo" },
   "drawing.auto": { area: "drawing", file: "w26-drawing-auto.tsx", line: "výkres auto" }, // vlna 26: panel Výkres auto / hodnocení
   "drawing.part-plan": { area: "drawing", file: "asm-panel.tsx", line: "výkresy dílů" },
@@ -137,6 +138,7 @@ export const GUI_ERROR_EXEMPT: readonly { file: string; snippet: string; reason:
   { file: "reference-panel.tsx", snippet: "setOut([`✗ ${e instanceof Error ? e.message : String(e)}`])", reason: "příkazy předlohy jsou textový běh – hlásí běh sám" },
   { file: "springs/spring-between.tsx", snippet: "o.flash((e as Error).message)", reason: "pružina mezi plochami je textový běh – hlásí běh sám" },
   { file: "drawing-workspace.tsx", snippet: "flash((e as Error).message); // zarovnání: jiný výběr", reason: "zarovnání vybraných kót: opačné strany, jiný směr nebo překryv – hláška vede k jinému výběru" },
+  { file: "w28razitko/title-designer.tsx", snippet: "setErr((e as Error).message);", reason: "políčko mimo meze razítka – špatný vstup uživatele, nic se nezmění" },
   { file: "w27vykres/dim-look-win.tsx", snippet: "setErr((e as Error).message)", reason: "hodnota mimo meze nebo cizí soubor stylu – špatný vstup uživatele, nic se nezmění" },
   // schránka: odmítnutí kopírování je oprávnění prohlížeče, ne chyba MCADu
   { file: "*", snippet: "Kopírování se nezdařilo", reason: "schránka – oprávnění prohlížeče" },

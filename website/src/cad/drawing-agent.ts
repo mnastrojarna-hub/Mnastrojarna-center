@@ -30,6 +30,7 @@ import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from
 import { noteViews } from "./w27vykres/view-changes";
 import { addChanges, changeText, diffAnns } from "./w27vykres/changes";
 import { applyLook, defaultDimLook } from "./w27vykres/dim-look-cmd";
+import { applyLay } from "./w28razitko/cmd";
 import { applyFeedback } from "./w27vykres/feedback-cmd";
 import { applyExtra } from "./w27vykres/extra-cmd";
 import { freeMark, dimsOverIso, shapeClashes, tidyMarks } from "./w27vykres/spread";
@@ -1914,6 +1915,12 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           return new TextDecoder().decode(f.bytes);
         };
         const r = await applyLook(cmd.cmd, { doc, sheet, put, readFile });
+        log.push(...r.log);
+        const res = await done({ changed: r.changed || created, open: r.open });
+        return r.file ? { ...res, files: [r.file] } : res;
+      }
+      if (cmd.cmd.op === "tlayout") {
+        const r = await applyLay(cmd.cmd, { doc, sheet, put, input: env.input });
         log.push(...r.log);
         const res = await done({ changed: r.changed || created, open: r.open });
         return r.file ? { ...res, files: [r.file] } : res;

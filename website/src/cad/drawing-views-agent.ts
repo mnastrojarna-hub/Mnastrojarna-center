@@ -93,6 +93,7 @@ export async function applyViewsCmd(ctx: ViewsCtx, cmd: ViewsCmd): Promise<{ log
     case "techsheet":
     case "tpl":
     case "look":
+    case "tlayout":
       throw new Error(cmd.op); // provede cad/drawing-agent.ts (přidává list / mění dokument a Nastavení)
     case "aux": {
       const res = await ctx.compute();

@@ -2,7 +2,8 @@
 
 import { dimLookText } from "@/cad/w27vykres/dim-look";
 import { NumField, formulaCommitProps, numText } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
-import { templateText } from "@/cad/title-templates";
+import { sameName, templateText, type TitleTemplateRec } from "@/cad/title-templates";
+import { OpenDesigner } from "./w28razitko/open-designer";
 import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
 import { LiteCacheSetting } from "./w26vykon-light";
 import { CloudSetting } from "./w26-cloud";
@@ -50,6 +51,9 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
   // pevně obsazená kombinace (Ctrl+Y = Znovu …) se nepřiřadí – hláška u zkratky místo tichého uložení nefunkční klávesy
   const [reserved, setReserved] = useState<{ id: string; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  /** šablona z okna Vzhled razítka (vlna 28): okno ji už uložilo, tady jen do rozepsaného Nastavení */
+  const keepTpl = (r: { rec: TitleTemplateRec; def: boolean }) =>
+    setDraft((d) => ({ ...d, titleTemplates: [...(d.titleTemplates ?? []).filter((t) => !sameName(t.name, r.rec.name)), r.rec], ...(r.def ? { titleTemplateDefault: r.rec.name } : d.titleTemplateDefault === r.rec.name ? { titleTemplateDefault: undefined } : {}) }));
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setDraft((d) => ({ ...d, [k]: v }));
   // B50 / SETS-002 (vlna 24 r4): krok mřížky se tiše neopravuje – neplatný zápis (−5, 2000, text) zůstane v poli s hláškou
   // a platí poslední platný krok; `base` = krok, ke kterému zápis patří (Obnovit výchozí / Import ho přepíšou)
@@ -333,12 +337,18 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                   </select>
                   {(draft.titleTemplates ?? []).map((t) => (
                     <div key={t.name} className="flex items-center justify-between gap-2 text-[12px]" data-settings-title-tpl={t.name}>
-                      <span className="truncate">{templateText(t)}</span>
+                      <span className="min-w-0 flex-1 truncate">{templateText(t)}</span>
+                      <OpenDesigner mark="edit" className="min-h-0 px-1.5 text-[11px]" only="template" meta={{ ...t.fields, template: t.template, layout: t.layout, logo: t.logo, tolTable: t.tolTable, titleTpl: t.name }} flash={() => {}} onApply={(_, r) => r && keepTpl(r)}>
+                        {tr("Vzhled…")}
+                      </OpenDesigner>
                       <button type="button" className="rounded border border-ink-700/15 px-1.5 text-[11px] hover:bg-steel-100" onClick={() => setDraft((d) => ({ ...d, titleTemplates: (d.titleTemplates ?? []).filter((x) => x.name !== t.name), ...(d.titleTemplateDefault === t.name ? { titleTemplateDefault: undefined } : {}) }))}>
                         {tr("Smazat")}
                       </button>
                     </div>
                   ))}
+                  <OpenDesigner mark="new" only="template" meta={{ template: draft.titleTemplate }} flash={() => {}} onApply={(_, r) => r && keepTpl(r)}>
+                    {tr("Nové vlastní razítko…")}
+                  </OpenDesigner>
                 </div>
               </Field>
               {/* uložené styly kót (vlna 27): výchozí pro nové listy, smazat */}

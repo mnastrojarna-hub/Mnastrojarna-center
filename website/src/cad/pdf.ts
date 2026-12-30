@@ -8,9 +8,11 @@ import { svgPdfPaths } from "./title-logo-svg";
 import { hostFont } from "./host-assets";
 import { LAYER_STYLE, polyArcOk, type DrawingResult, type PolyArc } from "./drawing";
 import { fontSafe } from "./drawing-symbols";
+import { TITLE_FONTS } from "./w28razitko/fonts";
 import { noteBug, quiet } from "./w28hlaseni/quiet";
 
-export type PdfFonts = { regular: ArrayBuffer; bold?: ArrayBuffer };
+/** `extra` = písma vlastního razítka podle názvu souboru (vlna 28), jen když je list používá */
+export type PdfFonts = { regular: ArrayBuffer; bold?: ArrayBuffer; extra?: Record<string, ArrayBuffer> };
 
 let fontCache: Promise<PdfFonts> | null = null;
 
@@ -22,6 +24,17 @@ function loadFonts(): Promise<PdfFonts> {
     fontCache.catch(() => (fontCache = null));
   }
   return fontCache;
+}
+
+/** písma vlastního razítka; nedostupné písmo nahradí Roboto */
+async function ownFonts(pages: PdfPage[]): Promise<Record<string, ArrayBuffer>> {
+  const need = new Set(pages.flatMap((p) => p.texts.flatMap((t) => (t.font ? [t.bold ? TITLE_FONTS[t.font].bold : TITLE_FONTS[t.font].regular] : []))));
+  const out: Record<string, ArrayBuffer> = {};
+  for (const n of need) {
+    const b = await (hostFont(n) ?? fetch(`/fonts/${n}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(tr("Písmo se nenačetlo.")))))).catch((e) => quiet(e, "pdf.ownFonts", undefined));
+    if (b) out[n] = b;
+  }
+  return out;
 }
 
 function toBase64(buf: ArrayBuffer): string {
@@ -86,12 +99,18 @@ export async function drawingsToPdf(pages: PdfPage[], title?: string, fonts?: Pd
     pdf.addFileToVFS("Roboto-Bold.ttf", toBase64(f.bold));
     pdf.addFont("Roboto-Bold.ttf", "Roboto", "bold");
   }
+  const own = new Set<string>();
+  for (const [n, b] of Object.entries(f.extra ?? (await ownFonts(pages)))) {
+    pdf.addFileToVFS(n, toBase64(b));
+    pdf.addFont(n, n.replace(/-.*/, ""), /-Bold/.test(n) ? "bold" : "normal");
+    own.add(n);
+  }
   pages.forEach((d, i) => {
     if (i) {
       const x = fmt(d);
       pdf.addPage(x.f, x.o);
     }
-    drawPage(pdf, d, f);
+    drawPage(pdf, d, f, own);
   });
   return new Blob([pdf.output("arraybuffer")], { type: "application/pdf" });
 }
@@ -112,7 +131,7 @@ export async function pdfCoverage(fonts?: PdfFonts): Promise<(ch: string) => boo
 }
 
 /** Jedna stránka: čáry a plošky po vrstvách (ISO 128), texty Roboto. */
-function drawPage(pdf: JsPdf, page: PdfPage, f: PdfFonts) {
+function drawPage(pdf: JsPdf, page: PdfPage, f: PdfFonts, own: ReadonlySet<string>) {
   pdf.setFont("Roboto", "normal");
   // znaky, které Roboto nemá (⌴ v tabulce děr, trojúhelník svaru v poznámce …), by jsPDF tiše vypustil → čáry / ⚠ (Q-B05, B04)
   const codeMap = (pdf.getFont() as unknown as { metadata?: { cmap?: { unicode?: { codeMap?: Record<number, number> } } } }).metadata?.cmap?.unicode?.codeMap;
@@ -161,7 +180,8 @@ function drawPage(pdf: JsPdf, page: PdfPage, f: PdfFonts) {
     const st = LAYER_STYLE[p.layer];
     const gray = st.color === "#111" ? 17 : st.color === "#222" ? 34 : 51;
     if (p.fill) {
-      pdf.setFillColor(gray, gray, gray);
+      if (p.color) pdf.setFillColor(p.color);
+      else pdf.setFillColor(gray, gray, gray);
       // celý polygon, ne jen první tři body: moduly QR (obdélníky, drawing-qr.ts) jinak vyjdou jako trojúhelníky
       // a telefon / tiskárna kód nepřečte (vlna 25 kolo 7, N1); šipky (3 body) se kreslí stejně jako dřív
       if (p.pts.length < 3) continue;
@@ -191,9 +211,12 @@ function drawPage(pdf: JsPdf, page: PdfPage, f: PdfFonts) {
   pdf.setLineDashPattern([], 0);
 
   for (const t of d.texts) {
-    pdf.setFont("Roboto", t.bold && f.bold ? "bold" : "normal");
+    const face = t.font ? TITLE_FONTS[t.font][t.bold ? "bold" : "regular"] : "";
+    if (own.has(face)) pdf.setFont(face.replace(/-.*/, ""), t.bold ? "bold" : "normal");
+    else pdf.setFont("Roboto", t.bold && f.bold ? "bold" : "normal");
     pdf.setFontSize(t.size * PT_PER_MM);
-    if (t.brand) pdf.setTextColor(224, 57, 48);
+    if (t.color) pdf.setTextColor(t.color);
+    else if (t.brand) pdf.setTextColor(224, 57, 48);
     else pdf.setTextColor(17, 17, 17);
     const rot = ((t.rotate ?? 0) * Math.PI) / 180;
     const tw = pdf.getTextWidth(t.s);

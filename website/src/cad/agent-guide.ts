@@ -2693,6 +2693,36 @@ nebo \`výkres razítko šablona="Firma"\` dá razítko listu podle šablony, no
 \`výkres hlavička žádná\` odebere šablonu z aktivního listu (pole, logo a druh razítka, které nastavila, jako u nového listu bez
 šablony). Export skriptu ho píše u prvního listu každého výkresu – přehraný list nezdědí výchozí šablonu z Nastavení čtenáře.
 
+### Vlastní razítko firmy (vlna 28)
+
+Celý pravý dolní roh výkresu jde rozvrhnout po svém: mřížka políček v mm (nejvýš 180 × 120 mm), políčka se adresují jako v tabulce
+(B3 = druhý sloupec, třetí řádek). Platí pro výkres z modelu, 2D výkres i legendu bezvýkresové dokumentace a pro PDF, SVG, DXF a DWG.
+
+\`\`\`
+výkres vzhled-razítka začít prázdné šířka=170 výška=52 sloupců=5 řádků=5
+výkres vzhled-razítka sloučit A1:B2
+výkres vzhled-razítka políčko A1 obrázek="logo.svg"
+výkres vzhled-razítka políčko C1 údaj=název písmo=5 tučně=ano druh=úzké
+výkres vzhled-razítka políčko C2 údaj=číslo barva=#e03930
+výkres vzhled-razítka políčko D4 vlastní="Číslo zakázky"
+výkres vzhled-razítka políčko A5 text="Kopírovat jen se souhlasem" zarovnání=střed výplň=#f2f2f2 písmo=2,8 rámeček=0 nahoře=1
+výkres vzhled-razítka údaj "Číslo zakázky" "Z-26-118"
+výkres hlavička uložit "Firma" výchozí
+\`\`\`
+
+| příkaz | co udělá |
+| --- | --- |
+| \`výkres vzhled-razítka\` | výpis políček a co podle ISO 7200 chybí (nic se nezakazuje) |
+| \`… začít iso7200\|kompaktní\|nástrojářská\|prázdné\` | začne vestavěnou šablonou nebo prázdnou mřížkou |
+| \`… sloupec B 25\` · \`… řádek 2 12\` · \`… sloupec přidat C 20\` · \`… řádek smazat 4\` | rozměr, přidat, odebrat |
+| \`… políčko B2 údaj=…\|text="…"\|vlastní="…"\|obrázek="…"\` | obsah; k tomu \`popisek= písmo= tučně= zarovnání=střed\|vpravo druh=úzké\|patkové\|strojové barva=#rrggbb výplň=#rrggbb\`; rámečky \`rámeček= vlevo= nahoře= vpravo= dole=\` v mm, 0 = bez čáry |
+| \`… sloučit A1:B2\` · \`… rozdělit A1\` | sloučí a rozdělí políčka |
+| \`… údaj "název" "hodnota"\` | hodnota vlastního údaje na tomto listu |
+| \`… všechny listy\` · \`… vývoz\` · \`… dovoz "firma.razitko.json"\` · \`… zrušit\` | totéž na všech listech, soubor pro kolegy, zpět vestavěné |
+| \`2d rozvržení razítko "Firma"\` · \`2d rozvržení razítko vestavěné\` | uložená šablona na 2D výkresu |
+
+en \`drawing title-layout start blank …\`, \`cell B2 data=number\`, \`merge A1:B2\`; de \`zeichnung schriftfeld-layout start leer …\`, \`feld B2 angabe=nummer\`, \`verbinden A1:B2\`.
+
 ## Soubory, obraz, výstupy a analýzy – API pro agenty
 
 Vše z tohoto oddílu funguje bez dialogů a bez klikání; textové příkazy píší do protokolu jeden řádek ✓ / ✗ s výsledkem.

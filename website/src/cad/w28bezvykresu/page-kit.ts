@@ -25,8 +25,8 @@ export function fit(s: string, size: number, w: number, bold = false): string {
   return `${s.slice(0, k)}…`;
 }
 
-/** nový list s hlavičkou; `y` = volné místo na poslední straně */
-export function pageKit(name: string, kind: string) {
+/** nový list s hlavičkou; `y` = volné místo na poslední straně, `foot` = místo pro razítko dole na první straně [mm] */
+export function pageKit(name: string, kind: string, foot = 0) {
   const pages: Page[] = [];
   const k = { y: 0 };
   const cur = () => pages[pages.length - 1];
@@ -43,7 +43,7 @@ export function pageKit(name: string, kind: string) {
     k.y = 28;
   };
   const need = (h: number) => {
-    if (k.y + h > H - 20) start();
+    if (k.y + h > H - 20 - (pages.length === 1 ? foot : 0)) start();
   };
   const swatches = new Map<string, string>();
   const swatch = async (c: string) => {
