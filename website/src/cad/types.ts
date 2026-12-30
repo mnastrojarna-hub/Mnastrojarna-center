@@ -331,6 +331,8 @@ export type CadDoc = {
   titleTemplates?: import("./title-templates").TitleTemplateRec[];
   /** trvalé vazby sestavy (řeší se při změně polohy komponent) */
   mates?: Mate[];
+  /** KT28-18: řetězy a řemeny po dráze (cad/w28pohyb/chain-drive.ts) */
+  chains?: ChainDrive[];
   /** U12 (vlna 24, kolo 4): značky svarů ISO 2553 mezi komponentami sestavy (cad/asm-weld.ts) – výkres sestavy je nakreslí */
   asmWelds?: AsmWeld[];
   /** pohybová studie sestavy (motory, kroky) – cad/motion.ts */
@@ -397,6 +399,13 @@ export type Placement = { position: Vec3; rotation: Vec3 };
 /** Zdroj komponenty: vložený parametrický díl, nebo importovaný soubor (STEP/BREP/STL). */
 /** Zdroj komponenty: díl, importovaný soubor, nebo podsestava (vnořená sestava). */
 export type ComponentSource = { kind: "part"; doc: CadDoc } | { kind: "file"; fileName: string; format: KernelImportFormat; data: string } | { kind: "asm"; doc: CadDoc };
+
+/**
+ * KT28-18: řetěz / ozubený řemen po dráze. Kola v pořadí oběhu (první určuje posuv), `c` střed ozubení a `x` směr do mezery zubů
+ * v souřadnicích komponenty; `out` = napínák tlačí zvenku. Články jsou komponenty `links`, polohu jim dává dráha, ne vazby.
+ */
+export type ChainWheel = { comp: string; c: Vec3; n: Vec3; x: Vec3; r: number; z: number; out?: true };
+export type ChainDrive = { id: string; kind: "chain" | "belt"; label: string; pitch: number; mate?: string; wheels: ChainWheel[]; /** napínáky (komponenty z `wheels`) */ idlers?: string[]; links: string[]; /** natočení prvního kola při vytvoření (rad) */ a0: number };
 
 export type AsmComponent = {
   id: string;
@@ -735,6 +744,8 @@ export type Mate = {
    * u této meze, když ho vazby neurčují – nikdy proti pevné vazbě, ukotvení, kontaktu ani pohonu motoru (cad/motion-quasi.ts)
    */
   prefer?: "min" | "max";
+  /** druh soukolí vazby Ozubení (KT28-15): podle něj se hlídá smysl otáčení (cad/w28pohyb/gear-sense.ts); „other“ = nekontrolovat */
+  wheels?: "external" | "internal" | "chain" | "belt" | "other";
 };
 /**
  * Motor pohybové studie: rotační (° na vazbě Souosost / Závěs / Šroub) nebo lineární (mm na vazbě Vzdálenost / Drážka / Dráha / Souosost).
@@ -772,7 +783,20 @@ export type MotionClearance = { pairs?: { a: string; b: string }[] | "moving"; l
  */
 export type ProcessOp = { id: string; kind: "cut" | "imprint"; tool: string; target: string; depth?: number; at?: MotionCond | { phase: string }; scrap?: "fall" | "tool" | "stay"; name?: string };
 /** Pohybová studie uložená v sestavě (cad/motion.ts): motory, délka [s], počet kroků, kontrola kolizí, stopa bodu komponenty. */
-export type MotionStudy = { motors: MotionMotor[]; duration: number; steps: number; collisions?: boolean; /** N22-04: kolize jen ve skupině – vybrané komponenty, vazbami spojené díly se doplní (cad/w26pohyb/motion-group.ts) */ group?: string[]; trace?: { compId: string; point: Vec3 }; loop?: boolean; /** režim studie (vlna 22, cad/motion-mode.ts): kinematika (polohy jen z vazeb), kvazistatika (rovnováha pružin a kontaktů v každém kroku), dynamika (cad/motion-dynamic.ts); nezadáno = automaticky (kvazistatika, když pružina dosedá na pohyblivou komponentu, jinak kinematika) */ mode?: "kinematic" | "quasistatic" | "dynamic"; dyn?: MotionDynamic; /** fáze studie v pořadí (vlna 22, bod 3): nájezd, sevření, zdvih, návrat … v jedné časové ose */ phases?: MotionPhase[]; /** vůle a spojitá kontrola (vlna 22, bod 6) */ clearance?: MotionClearance; /** procesní vrstva (vlna 22, bod 4 – cad/motion-process.ts): střih / otisk řízený pohybem, výsledek je odvozený (dokument se nemění) */ process?: ProcessOp[] } & MotionStudyViews;
+export type MotionStudy = { motors: MotionMotor[]; duration: number; steps: number; /** KT28-13: co má z pohybu vyjít */ check?: MotionCheck[]; /** doklad ověření (platí jen pro svůj otisk) */ proof?: MotionProof; collisions?: boolean; /** N22-04: kolize jen ve skupině – vybrané komponenty, vazbami spojené díly se doplní (cad/w26pohyb/motion-group.ts) */ group?: string[]; trace?: { compId: string; point: Vec3 }; loop?: boolean; /** režim studie (vlna 22, cad/motion-mode.ts): kinematika (polohy jen z vazeb), kvazistatika (rovnováha pružin a kontaktů v každém kroku), dynamika (cad/motion-dynamic.ts); nezadáno = automaticky (kvazistatika, když pružina dosedá na pohyblivou komponentu, jinak kinematika) */ mode?: "kinematic" | "quasistatic" | "dynamic"; dyn?: MotionDynamic; /** fáze studie v pořadí (vlna 22, bod 3): nájezd, sevření, zdvih, návrat … v jedné časové ose */ phases?: MotionPhase[]; /** vůle a spojitá kontrola (vlna 22, bod 6) */ clearance?: MotionClearance; /** procesní vrstva (vlna 22, bod 4 – cad/motion-process.ts): střih / otisk řízený pohybem, výsledek je odvozený (dokument se nemění) */ process?: ProcessOp[] } & MotionStudyViews;
+/** kritérium pohybu: zdvih [mm] (vzdálenost krajních poloh) nebo celkové natočení [°] dílu */
+export type MotionCheck = { comp: string; kind: "stroke" | "turn"; value: number; tol: number };
+/** doklad ověření studie (cad/w28pohyb/motion-proof.ts) */
+export type MotionProof = {
+  sig: string;
+  state: "ok" | "fail" | "unchecked";
+  verdict: "ok" | "mates-ok" | "warn" | "conflict" | "clash";
+  checks: (MotionCheck & { name: string; got: number; ok: boolean })[];
+  mate: { dev: number; unit: "mm" | "°"; name: string };
+  step: { diff: number; tol: number; comp: string; same: number };
+  /** relativní změna energie dynamiky bez motorů */
+  energy?: number;
+};
 /**
  * Pracovní prostředí přehrávání (vlna 22, bod 14 – cad/motion-views.ts): uložené pohledy studie (kamera + rovina řezu), aktivní
  * pohled, nastavení posledního exportu videa (bod 13 – cad/motion-video.ts) a anotací. Jen zobrazení – výsledek studie neovlivní.

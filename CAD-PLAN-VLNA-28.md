@@ -416,18 +416,18 @@ Zkoušeno ve verzi 0.1.0-0fb574c5: 654 součástí, 211 dokumentů. „Opraveno�
 | KT28-04 | „Snímač ABS“ hlášen jako plast; název „C12“, „C16“ jako ocel | ABS u brzd není materiál; celý název tvaru písmeno + číslo je číslo dílu | **opraveno** |
 | KT28-05 | Trubka v těsné díře hodnocená jako šroub | dutý hřídel = skutečná kolize | **opraveno** |
 | KT28-06 | Příčná díra pro čep: chybějící kóta polohy, přestože leží na ose | kóta X = 0 se nevyžaduje | **opraveno** |
-| KT28-07 | Přidání vazby posune předepjatou pružinu | hlásit změnu polohy a síly, rozlišit nastavenou polohu a rovnováhu | |
+| KT28-07 | Přidání vazby posune předepjatou pružinu | hlásit změnu polohy a síly, rozlišit nastavenou polohu a rovnováhu | hotovo (posun dílů, délka a síla pružiny se hlásí; čeká na nasazení) |
 | KT28-08 | Výslovná přesná kontrola projde, další export ji nezná (nad 400 ploch) | výsledek držet podle revize | **opraveno** (v rámci jednoho běhu programu) |
 | KT28-09 | GLB: celá sestava jedna šedá síť | díly, názvy, barvy a strom; potom i pohyb z časových průběhů | **opraveno** (strom, názvy, barvy; pohyb v GLB zůstává) |
 | KT28-10 | Výkresy: jen 116 z 211 bez varování, 40 blokovaných, kóta 1 007 mm mimo A3 | zkoušet pohledy, měřítka, formáty, řezy a polohy kót, vybrat nejčitelnější; ručně zamčené kóty zachovat; zpětně přečíst PDF i DXF | **opraveno, všech 191 výkresů bez jediného varování**: řez dutinou i příčným vrtáním, úhly u hrany, prázdné detaily, písmena děr a nadpisy na volném místě, kulové rohy, věnec kuliček, boky zubů řetězky, ráfek souosý podle hrany kužele, poznámka „Tvar dle 3D modelu“, ruční kóty se otočí s dílem. Zbývá: ruční kóta na skrytou hranu se po `výkres auto` odpojí (skryté hrany se vypnou) |
 | KT28-11 | Soubor zapsaný i u výkresu, který kontrolou neprošel | jednotné pravidlo pro všechny cesty | **ověřeno**: dokument se založil správně, vada byla v názvu; soubor nese `run=fail`, přísný běh ho nezapíše |
 | KT28-12 | Šířka sestavy ve stavu 1 140, ve STEP 1 144,93 mm | přesná obálka, nebo zřetelně „přibližně“ | **ověřeno**: přesná obálka z těles je 1 140 mm; 1 144,93 je volnější kvádr z měření mimo MNCAD |
-| KT28-13 | `verified=1` u nesmyslného pohybu | zvlášť stav geometrie, exportu, původu, fyziky a kót; bez kritéria „neověřeno“; u pohybu zdvih, chyba vazeb a shoda s jemnějším krokem | částečně (skok a energie) |
+| KT28-13 | `verified=1` u nesmyslného pohybu | zvlášť stav geometrie, exportu, původu, fyziky a kót; bez kritéria „neověřeno“; u pohybu zdvih, chyba vazeb a shoda s jemnějším krokem | hotovo (kritéria zdvihu, chyba vazeb, jemnější krok; bez kritéria „neověřeno“; čeká na nasazení) |
 | KT28-14 | Vedení opustí vidlici, nikdo neupozorní na zbylou volnost | hlásit zbylé stupně volnosti | **opraveno**: studie sama hlásí volný posuv vedeného dílu (`motion.loose`) |
-| KT28-15 | Smysl ozubení závisí na natočení ploch | ukázat šipky otáčení a varovat | |
+| KT28-15 | Smysl ozubení závisí na natočení ploch | ukázat šipky otáčení a varovat | hotovo (šipky, varování, oprava jedním klikem; čeká na nasazení) |
 | KT28-16 | Dotyk s objemem 0,03 mm³ při hloubce 0; překryv těles uvnitř jednoho dílu se nekontroluje | mez podle hloubky; kontrola uvnitř dílu | **opraveno** (mez podle hloubky, překryv těles uvnitř dílu) |
 | KT28-17 | Souběžné velké exporty končí „Killed“ | hlídat paměť celého počítače, čekat ve frontě, pokračovat | **opraveno** (hlídání paměti a obnova jádra) |
-| KT28-18 | Polohy článků řetězu počítané mimo MNCAD | řetěz a řemen po dráze i v pohybu | |
+| KT28-18 | Polohy článků řetězu počítané mimo MNCAD | řetěz a řemen po dráze i v pohybu | hotovo pro řetěz a ozubený řemen s koly z tabulky (čeká na nasazení); zbývá klínový a plochý řemen, vlastní kola a kolize článků v pohybu |
 | KT28-19 | Sdílení celé hierarchie: soubory se upravovaly v Pythonu | všechny výkresy i z podúrovní nativně, na odkazu ověřené počty (navazuje na PR28) | |
 | KT28-20 | 1 053 z 1 058 běhů bez zakázky a původu | CLI založí deník zakázky samo | |
 | KT28-21 | Po změně jednoho dílu se počítá vše | přepočítat jen změněné (VE28-08) | |

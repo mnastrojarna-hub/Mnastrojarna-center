@@ -55,6 +55,7 @@
 :where(html[data-mcad-theme="light"]) .border-\[\#e1e6ec\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mcad-dark],[data-mcad-dark] *)){border-color:#e7e4e5}
 :where(html[data-mcad-theme="light"]) .border-\[\#e3e8ee\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mcad-dark],[data-mcad-dark] *)){border-color:#e7e4e5}
 :where(html[data-mcad-theme="light"]) .border-\[\#e3e9f0\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mcad-dark],[data-mcad-dark] *)){border-color:#e7e4e5}
+:where(html[data-mcad-theme="light"]) .border-\[\#e5e9ee\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mcad-dark],[data-mcad-dark] *)){border-color:#e7e4e5}
 :where(html[data-mcad-theme="light"]) .border-\[\#e6eaef\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mcad-dark],[data-mcad-dark] *)){border-color:#e7e4e5}
 :where(html[data-mcad-theme="light"]) .border-\[\#edf1f5\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mcad-dark],[data-mcad-dark] *)){border-color:#e7e4e5}
 :where(html[data-mcad-theme="light"]) .border-\[\#eef2f6\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mcad-dark],[data-mcad-dark] *)){border-color:#e7e4e5}

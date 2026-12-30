@@ -47,6 +47,7 @@ Pohybová studie: 60 kroků · 2 s · motory: lineární motor · ZDVIH „Horn�
 Kolize v pohybu: kroků s kolizí 5 z 61 · šroub v závitu 0 dvojic · skutečné: 2 dvojic dílů v 5 krocích, první v kroku 28
  kontrolováno spojitě i mezi polohami (61 poloh + 56 mezipoloh ze zjemnění; úseky: dráha posuvu 6, průnik už v poloze 10)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 37: v pohybu „Plech“ × „Razník“ od kroku 28 (t = 0,933 s): kroků 5, dvojic komponent 1, největší průnik 314,159 mm³ – místo [50; 50; 10,97] v kroku 28
 ⚠ řádek 37: v pohybu „Plech“ × „Značka“ od kroku 29 (t = 0,967 s): kroků 3, dvojic komponent 1, největší průnik 28,274 mm³ – místo [25; 75; 10,86] v kroku 29
 ℹ procesní operace 1. střih „Razník“ → „Plech“ · do prostřižení · od dotyku nástroje · odpad: s nástrojem, pak padá
@@ -66,6 +67,7 @@ Vazby splněny ve všech krocích
 Procesní vrstva: geometrická aproximace – booleovské odebrání objemu nástroje z obrobku; není to simulace materiálu (žádné síly, otřep, odpružení ani tok materiálu)
  střih 1 „Razník“ → „Plech“: záběr od kroku 28 (t = 0,933 s) · prostřiženo v kroku 30 (t = 1 s) · odebráno 314,159 mm³ · hloubka 1 mm · odpad 1 ks, 314,159 mm³ (s nástrojem, pak padá)
 Stav výrobku „Plech“: plný (kroky 0–27) → v záběru (kroky 28–29) → děrovaný (kroky 30–60)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 38: v pohybu „Plech“ × „Značka“ od kroku 29 (t = 0,967 s): kroků 3, dvojic komponent 1, největší průnik 28,274 mm³ – místo [25; 75; 10,86] v kroku 29
 ℹ řádek 38: pracovní kontakt „Plech“ × „Razník“ v krocích 28–32 (pravidlo proces střih 1), největší průnik 314,159 mm³
 ℹ procesní operace 2. otisk „Značka“ → „Plech“ · hloubka 0,3 mm · se začátkem fáze „Značení“
@@ -87,6 +89,7 @@ Procesní vrstva: geometrická aproximace – booleovské odebrání objemu nás
  otisk 2 „Značka“ → „Plech“: záběr od mezipolohy mezi kroky 29 a 30 (t = 0,986 s) · odebráno 8,482 mm³ · hloubka 0,3 mm
  „Plech“: 2 operací, celkem odebráno 322,642 mm³ (sjednocení – společný objem operací jen jednou; součet operací 322,642 mm³)
 Stav výrobku „Plech“: plný (kroky 0–27) → v záběru (kroky 28–29) → děrovaný + v záběru (kroky 30–31) → děrovaný + označený (kroky 32–60)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 39: v pohybu „Plech“ × „Značka“ od kroku 29 (t = 0,967 s): kroků 1, dvojic komponent 1, největší průnik 8,011 mm³ – místo [25; 75; 10,86] v kroku 29
 ℹ řádek 39: pracovní kontakt „Plech“ × „Razník“ v krocích 28–32 (pravidlo proces střih 1), největší průnik 314,159 mm³
 ℹ řádek 39: pracovní kontakt „Plech“ × „Značka“ v krocích 30–31 (pravidlo proces otisk 2), největší průnik 28,274 mm³
@@ -160,6 +163,7 @@ Procesní vrstva: geometrická aproximace – booleovské odebrání objemu nás
  otisk 2 „Značka“ → „Plech“: záběr od mezipolohy mezi kroky 29 a 30 (t = 0,986 s) · odebráno 8,482 mm³ · hloubka 0,3 mm
  „Plech“: 2 operací, celkem odebráno 322,642 mm³ (sjednocení – společný objem operací jen jednou; součet operací 322,642 mm³)
 Stav výrobku „Plech“: plný (kroky 0–27) → v záběru (kroky 28–29) → děrovaný + v záběru (kroky 30–31) → děrovaný + označený (kroky 32–60)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 2: v pohybu „Plech“ × „Značka“ od kroku 29 (t = 0,967 s): kroků 1, dvojic komponent 1, největší průnik 8,011 mm³ – místo [25; 75; 10,86] v kroku 29
 ℹ řádek 2: pracovní kontakt „Plech“ × „Razník“ v krocích 28–32 (pravidlo proces střih 1), největší průnik 314,159 mm³
 ℹ řádek 2: pracovní kontakt „Plech“ × „Značka“ v krocích 30–31 (pravidlo proces otisk 2), největší průnik 28,274 mm³

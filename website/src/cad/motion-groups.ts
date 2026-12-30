@@ -9,6 +9,7 @@
  * Natáčející se skupina se pozná stejně (relativní poloha je neměnná i při otáčení celku); natočení se měří úhlem mezi maticemi
  * vůči kroku 0 (`rotationAngleDeg`, B11 – žádné falešné „natáčí se“ u čistého posuvu dílu otočeného o 180°).
  */
+import { chainLinks } from "./w28pohyb/chain-follow";
 import { rotMatrix } from "./assembly";
 import { tr } from "./i18n";
 import { rigidGroups } from "./mates-kin";
@@ -66,9 +67,10 @@ function angleDeg(A: number[], B: number[]): number {
  * Tuhé skupiny výsledku studie. `doc` (volitelně) dodá zámky a poháněné vazby pro název a vysvětlení skupiny. Pořadí: počet
  * komponent sestupně, pak zdvih. Komponenty bez polohy v krocích se vynechají.
  */
-export function rigidMotionGroups(res: StepsLike, doc?: Pick<CadDoc, "components" | "mates">): RigidGroups {
+export function rigidMotionGroups(res: StepsLike, doc?: Pick<CadDoc, "components" | "mates" | "chains">): RigidGroups {
   const steps = res.steps;
-  const ids = res.comps.map((c) => c.id).filter((id) => steps.length && steps.every((s) => s.place[id]));
+  const links = chainLinks(doc ?? {}); // KT28-18: články řetězu jdou po dráze, tuhou skupinu netvoří
+  const ids = res.comps.map((c) => c.id).filter((id) => !links.has(id)).filter((id) => steps.length && steps.every((s) => s.place[id]));
   const first = steps[0];
   if (!first) return { moving: [], still: res.comps.map((c) => c.id) };
   const series = new Map(ids.map((id) => [id, steps.map((s) => m4(s.place[id]))] as const));

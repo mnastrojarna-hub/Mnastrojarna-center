@@ -190,7 +190,6 @@ bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu)	withou
 bez výkresu: „{0}“ neznám – {1}	without drawing: “{0}” is unknown – {1}
 bez výkresu: {0}	without drawing: {0}
 Bez výkresu: zbývá vyřešit {0}	Without drawing: {0} left to resolve
-model bez výkresu není úplný: doplň údaje u vypsaných ploch (tolerance plocha …, tolerance obecná …), pak bez výkresu kontrola	the model without a drawing is incomplete: add the data on the listed faces (tolerance face …, tolerance general …), then without drawing check
 Dílna dostane v modelu všechno, co potřebuje.	The workshop gets everything it needs in the model.
 je to čep	it is a shaft
 je to díra	it is a hole
@@ -221,7 +220,6 @@ Zkontrolovat bez výkresu	Check without drawing
 {0}: {1} je tolerance tvaru a k základně se nevztahuje – základna {2} půjde do STEP jen jako text	{0}: {1} is a form tolerance and does not refer to a datum – datum {2} goes to STEP as text only
 tolerance čitelné strojem: {0}, jako text: {1}	machine-readable tolerances: {0}, as text: {1}
 v souboru chybí údaje ({0}): {1}	data missing in the file ({0}): {1}
-v souboru STEP chybí některé tolerance: údaje bez plochy zadej znovu (tolerance plocha …) a export zopakuj; chybí-li dál, předej i výkres	some tolerances are missing in the STEP file: enter data without a face again (tolerance face …) and repeat the export; if still missing, hand over the drawing too
 tolerance dílů soubor sestavy nenese – pro ně exportujte STEP dílu	the assembly file does not carry the tolerances of the parts – export the part STEP for them
 Celek	Whole part
 Dosedací plochy	Seating faces
@@ -234,3 +232,5 @@ bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data mis
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}
 #!dynamic
 výkres nese starší tolerance než model: výkres aktualizovat tolerance (list se sám nepřepíše)	the drawing carries older tolerances than the model: drawing update tolerances (the sheet is never rewritten on its own)
+model bez výkresu není úplný: doplň údaje u vypsaných ploch (tolerance plocha …, tolerance obecná …), pak bez výkresu kontrola	the model without a drawing is incomplete: add the data on the listed faces (tolerance face …, tolerance general …), then without drawing check
+v souboru STEP chybí některé tolerance: údaje bez plochy zadej znovu (tolerance plocha …) a export zopakuj; chybí-li dál, předej i výkres	some tolerances are missing in the STEP file: enter data without a face again (tolerance face …) and repeat the export; if still missing, hand over the drawing too

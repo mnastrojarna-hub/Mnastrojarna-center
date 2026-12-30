@@ -78,6 +78,7 @@ Pohybová studie: 112 kroků · 0,65 s · motory: lineární motor · Vzdálenos
  „Horní deska“ + 58 dílů (tuhá skupina – zámek / pevné vazby): ΔZ −30,35 mm
  stojí: 1 („Deska A“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ✓ Kvádr 1 (box) · přidáno 600000 mm³ · těleso platné
 ✓ Kvádr 2 (box) · přidáno 600000 mm³ · těleso platné
 ✓ Válec 1 (cylinder) · přidáno 1005,3 mm³ · těleso platné

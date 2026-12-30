@@ -41,6 +41,7 @@ Pohybová studie: 5 kroků · 2 s · motory: lineární motor · ZDVIH „Horní
 Kolize v pohybu: kroků s kolizí 0 z 6 · šroub v závitu 2 dvojic (kroky 0–5) · skutečné: žádné
  kontrolováno spojitě i mezi polohami (6 poloh + 5 mezipoloh ze zjemnění)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 9: šroub v závitu: 2 dvojic v krocích 0–5
 Krok 2 (t = 0,8 s, motory 42):
  Základ [0; 0; 0]
@@ -73,6 +74,7 @@ Pohybová studie: 15 kroků · 2 s · motory: lineární motor · ZDVIH „Deska
 Kolize v pohybu: kroků s kolizí 7 z 16 · šroub v závitu 2 dvojic (kroky 0–15) · skutečné: 1 dvojic dílů v 7 krocích, první v kroku 9
  kontrolováno spojitě i mezi polohami (16 poloh + 8 mezipoloh ze zjemnění; úseky: dráha posuvu 1, průnik už v poloze 7)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 10: šroub v závitu: 2 dvojic v krocích 0–15
 ⚠ řádek 10: v pohybu „Doraz“ × „Šroub M12 [S2]“ od kroku 9 (t = 1,2 s): kroků 7, dvojic komponent 1, největší průnik 1191,793 mm³ – místo [80; 30; 100,5] v kroku 9
 Krok 12 (t = 1,6 s, motory 52):

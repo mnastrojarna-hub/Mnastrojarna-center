@@ -33,6 +33,7 @@ Pohybová studie: 36 kroků · 2 s · motory: lineární motor · POSUV „Nůž
 Kolize: žádný průnik v 37 polohách · vůle nekontrolována (pohyb vůle "A" "B" min 0,05 | pohyb vůle pohyblivé min 0,05)
  kontrolováno spojitě i mezi polohami (37 poloh + 36 mezipoloh ze zjemnění; úseky: dráha posuvu 36)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Pohybová studie: motorů 1 · kroků 36 · 2 s · kolize
  1. lineární motor · POSUV „Nůž“ → „Doraz“ · hodnota vazby 12 → 192 mm ↑ zdvih 180 mm
 Dynamika: krok 0,01 s · gravitace vyp · tlumení 0 N·s/mm · odraz 0
@@ -45,6 +46,7 @@ Vazby splněny ve všech krocích
 Dynamika: 2 s · krok 10 ms · 200 kroků · gravitace vyp · tlumení 0 N·s/mm · odraz 0
  „Nůž“ 0,0031 kg (z objemu × hustoty): zdvih X 180 mm · v max 0,09 m/s · a max 9 m/s²
  Energie: na začátku 0 J, na konci 0 J (motor koná práci – bilance se nekontroluje)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Vůle: „Nůž“ × „Kolík“ · limit 0,05 mm · kontrola spojitě – zjemnění u kontaktu a kontrola mezi polohami
 Pohybová studie: 200 kroků · 2 s · motory: lineární motor · POSUV „Nůž“ → „Doraz“ · hodnota vazby 12 → 192 mm ↑ zdvih 180 mm
  „Nůž“: ΔX +180 mm
@@ -57,6 +59,7 @@ Vazby splněny ve všech krocích
 Dynamika: 2 s · krok 10 ms · 200 kroků · gravitace vyp · tlumení 0 N·s/mm · odraz 0
  „Nůž“ 0,0031 kg (z objemu × hustoty): zdvih X 180 mm · v max 0,09 m/s · a max 9 m/s²
  Energie: na začátku 0 J, na konci 0 J (motor koná práci – bilance se nekontroluje)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 9: vůle „Nůž“ × „Kolík“ 0,03 mm < 0,05 mm mezi kroky 96 a 102 (nejmenší mezi kroky 96 a 102 (po přímé dráze: přibližně poloha 96,75, t = 0,968 s, motory 99,075 – interpolováno podílem dráhy)) – místo [100; 40; 10] ↔ [100; 40,03; 10]
 
 Dokument: „Sestava 6V“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)

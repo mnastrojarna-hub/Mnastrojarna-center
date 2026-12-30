@@ -624,7 +624,7 @@ export default {
     select: "Sestavu s vazbou Závěs / Souosost / Šroub (rotační motor) nebo Vzdálenost / Drážka / Dráha.",
     steps: ["Zvolte Rotační / Lineární, Vazba motoru, Začátek a Konec, klikněte Přidat motor.", "Nastavte Délka studie a Počet kroků, případně kontrolu kolizí a Stopu bodu.", "Klikněte Vypočítat pohyb, pak Přehrát, nebo uložte CSV / PNG / WebM."],
     cmd: 'pohyb motor rotační "Klika" 0..360 krok 5',
-    note: "Bez vhodné vazby motor nepřidáte – nejdřív vytvořte např. Závěs nebo Souosost.",
+    note: "Motor potřebuje vazbu (třeba Závěs). Zadejte i očekávaný zdvih a klikněte Ověřit pohyb – jinak je výsledek neověřený.",
   },
   springBetween: {
     what: "Vloží pružinu mezi dva díly: klik na díru nebo plochu A a protější plochu B, tabulka pružiny se předvyplní.",
@@ -746,7 +746,7 @@ export default {
     select: "Osu (válcovou plochu) tohoto kola a osu druhého kola.",
     steps: ["Vyberte kolo, Mechanické → Ozubená kola.", "Vyberte osu tohoto kola, pak osu druhého kola.", "Zkontrolujte Převodový poměr A : B, případně Stejný smysl otáčení; Vytvořit vazbu."],
     cmd: 'sestava vazba ozubení "Kolo 1" "Kolo 2" zuby 20 40',
-    note: "Poměr se předvyplní z poloměrů vybraných válců; kola nejdřív usaďte na osy.",
+    note: "Kola nejdřív usaďte na osy. U vazby pak zkontrolujte Šipky otáčení; články řetězu a řemene rozmístí Řetěz po dráze.",
   },
   "menu:mMech/rack": {
     what: "Otočení pastorku posune hřeben (posuv na otáčku = π × roztečný průměr).",

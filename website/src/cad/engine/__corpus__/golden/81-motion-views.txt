@@ -23,6 +23,7 @@ Pohybová studie: 4 kroky · 2 s · motory: lineární motor · ZDVIH „Přidr�
  „Přidržovač“: ΔZ −30,35 mm
  stojí: 1 („Deska A“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Pohledy studie: žádné – pohyb pohled uložit "<název>" [řez Y 50] [kamera přední]
 ✓ pohled studie „Řez pružinami“ uložen: kamera přední · řez Y 50 mm
 ✓ pohled studie „Shora“ uložen: kamera horní · bez řezu
@@ -46,6 +47,7 @@ Pohybová studie: motorů 1 · kroků 4 · 2 s · r·?
  „Přidržovač“: ΔZ −30,35 mm
  stojí: 1 („Deska A“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ✗ řádek 17: řez: X | Y | Z <poloha> nebo řez normála nx ny nz ← „pohyb pohled uložit "X" řez W 5“
 
 Dokument: „Studie P“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)

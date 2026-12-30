@@ -1029,6 +1029,16 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
 4. \`sestava vazby\` – očíslovaný výpis (druh, komponenty a plochy, hodnota, stav); \`sestava vazba 3 hodnota=8\`,
    \`… obráceně\`, \`… potlačit\`, \`… zapnout\`, \`… smazat\` (číslo nebo název vazby). Po každé změně se vazby přepočítají.
    \`sestava vazby přepočítat\` (EN \`assembly mates resolve\`, DE \`baugruppe verknüpfungen neuberechnen\`) = tlačítko Přepočítat vazby.
+   KT28-15: **smysl soukolí** – vazba Ozubení váže natočení kolem os VYBRANÝCH ploch; míří-li osa jednoho kola opačně, točila by se
+   vnější kola souhlasně. Po vytvoření i úpravě vazby řádek „smysl otáčení: „A“ ↺ · „B“ ↻ …“, nesoulad = ⚠ \`mate.gear-sense\` s příkazem
+   opravy (i ve studii). \`sestava smysl\` (EN \`assembly sense\`, DE \`baugruppe drehsinn\`) vypíše všechna soukolí:
+   \`gears=2 wrong=0 senses=1:external:opposite:ok,2:belt:same:ok\`. \`sestava vazba 1 druh vnější\` zadá druh a obrátí vazbu, je-li to třeba.
+   KT28-18: **řetěz a řemen po dráze** – \`soukolí řetězové 08B z1 17 z2 34 a 400 uložení\` a pak \`sestava řetěz vazba 1\` (EN \`assembly chain
+   mate 1\`, DE \`baugruppe kette verknüpfung 1\`) rozmístí skutečné články kolem kol, druhé kolo pootočí zuby do článků a články jdou
+   s koly i v pohybové studii. Volby \`článků 84\` (řetěz sudý počet), \`napínák "Kladka" zvenku\` (kolo z téže tabulky, 3 a více kol).
+   Výpis \`sestava řetěz\`: \`chain no=1 kind=chain type=08B p=12.7 links=84 path=…mm slack=…mm pitch.err=…mm wrap=…,… phase=…,…
+   plane=…mm tension=…mm\`; \`slack\` = přebytek délky, \`tension\` = o kolik posunout napínané kolo. Nesoulad = ⚠ \`chain.check\`. Články jsou
+   zjednodušené (destičky, válečky, čepy podle ISO 606), kolize článků se kontrolují příkazem \`kolize\`, v pohybu ne.
    \`sestava volnosti\` (EN \`assembly freedom\`, DE \`baugruppe freiheitsgrade\`) = tlačítko Stupně volnosti u seznamu vazeb: kolik
    a jakých pohybů každé komponentě zbývá (posuv / natočení po osách), co jen omezuje mez a co pohání motor; dokument nemění.
    \`sestava vazby přepočítat\` zapíše polohy podle vazeb do dokumentu – po ⚠ „polohy v dokumentu vazbám neodpovídají“ (ručně psaný JSON, starší soubor).
@@ -1185,7 +1195,7 @@ Entita komponenty: \`F12\` = plocha, \`E5\` = hrana, \`V3\` = vrchol (čísla z 
 | \`zámek\` / lock / sperren | jen komponenty \`"A" "B"\` | – |
 | \`mez vzdálenosti\` / limit distance / abstandsgrenze | rovina / bod → rovina | \`min N max N\`, \`od N do M\`, \`N..M\` |
 | \`mez úhlu\` / limit angle / winkelgrenze | rovina / osa → rovina / osa | \`min N max N\` [°] |
-| \`ozubení\` / gear / zahnrad | osa kola A → osa kola B | \`poměr N\` (otáčky A : B) nebo \`zuby zA zB\`; \`vnitřní\` = stejný smysl |
+| \`ozubení\` / gear / zahnrad | osa kola A → osa kola B | \`poměr N\` (otáčky A : B) nebo \`zuby zA zB\`; \`vnitřní\` = stejný smysl; \`druh vnější|vnitřní|řetěz|řemen|jiný\` nastaví smysl podle skutečných os |
 | \`hřeben\` / rack / zahnstange | osa pastorku → rovina zubů / hrana hřebenu | \`dráha N\` (mm na otáčku) nebo \`modul m zuby z\` (= π·m·z) |
 | \`šroub\` / screw / schraube | válec → válec (souosost + stoupání) | \`stoupání P\`; \`levý\` = levý závit |
 | \`vačka\` / cam / nocken | zdvihátko (rovina, váleček, koule, vrchol) → plocha vačky | síť plochy s odchylkou 0,002 mm |
@@ -1369,6 +1379,12 @@ polohy komponent (uzavřené smyčky klika–ojnice–píst, převody).
   (skok začátku, motor nedojede, mezera pod nulou, nepoužitý konec), ⚠ procesní vrstvy nebo sledovaná vůle pod limitem; \`conflict\` / \`clash\` = nesplněné vazby / průnik. Dva výpočty
   téhož stavu (panel + text, dvakrát API) se spojí v jeden. Panel studie má stav \`data-motion-state="ok|stale|unchecked|running"\` a
   verdikt \`data-motion-verdict\`.
+- KT28-13: **spočítaný pohyb není ověřený pohyb.** Řekni, co má vyjít: \`pohyb kritérium "Beran" zdvih 30 ±0,1\` nebo \`natočení 360\`
+  (EN \`motion criterion "Ram" stroke 30 tol 0.1\`, DE \`bewegung kriterium "Stößel" hub 30\`), pak \`pohyb ověřit\` (\`motion verify\`,
+  \`bewegung prüfen\`). Program studii přepočítá i s polovičním krokem a vypíše \`= … motion.proof physics=ok criteria=1 met=1 got=30mm
+  mate.err=0mm step.diff=0mm step.tol=0.3mm [energy=…] state=…\`. Zdvih = vzdálenost krajních poloh počátku dílu. Meze: chyba vazeb
+  0,01 mm / °, rozdíl kroků 1 % největšího zdvihu (nejméně 0,02 mm), energie 5 %. Nesplněno = ⚠ \`motion.proof-fail\`. Bez kritéria,
+  bez ověření nebo po změně sestavy je \`physics=unchecked\` a \`verified=0\`. Kritérium vezmi ze zadání, ne z výsledku.
 - Natočení v souhrnu (\` · natáčí se 30°\`) = největší úhel mezi natočením v kroku a výchozím natočením (krok 0) – porovnávají se
   matice, ne Eulerovy úhly: komponenta vložená s \`otočení 180 0 0\`, která se jen posouvá, „natáčí se“ nehlásí.
 
@@ -1408,6 +1424,11 @@ pravidlem jako u vazeb. Polohu napříč (osu) určuje umístění pružiny (\`v
   \`stav\` ověří délku proti plochám: \`Pružiny: „P“ 15 mm (L0 32 · Ln 14) · F 340 N ✓ – délka odvozená z dosedacích ploch (řídí
   polohy komponent)\`, rozpor ⚠ s oběma délkami, bez geometrie „uložená délka, s dosedacími plochami nezkontrolováno“ (bez ✓).
   Kolize, STEP, výkres i 3D pracují s délkou z ploch.
+- KT28-07: přidaná nebo změněná vazba, která pohne pružinou, to řekne číslem: řádek „změna polohy: „Deska“ posun Z −5 mm“ a ℹ
+  \`spring.moved\` „pružina „P“: délka 29,5 → 34,5 mm (+5 mm), síla 210 → 110 N (−100 N) · rovnováha – …“ (v JSON \`data.moved[]\`,
+  \`data.springs[]\` s \`length: [před, po]\`, \`force\`, \`hold.kind\`). \`set\` = nastavená poloha (délku drží vazby), \`stop\` = rovnováha na
+  dorazu, \`balance\` = volný díl v rovnováze, \`off\` = volný díl stojí mimo rovnováhu a příští přepočet ho posune, \`loose\` = netlačí.
+  Totéž pro nynější stav: \`sestava pružiny\` nebo jen jedna \`sestava pružiny "P"\`. Předepjatou polohu udrží Vzdálenost nebo Zámek.
 - \`sestava pružiny\` – stav všech pružin; \`stav\` má řádek \`Pružiny: „P“ 38 mm (L0 44 · Ln 20) · F 150 N ✓ (6×)\`;
   \`sestava pružina "P" odebrat\` – definice pryč, tvar ve volné délce. \`sestava odebrat "A"\` (dosedací komponenta) odebere i
   definice pružin, které na ní dosedaly (\`pružiny bez dosedací komponenty …\`).
@@ -4214,7 +4235,7 @@ Anglicky \`job start drawing "Plate"\`, \`job status\`, \`job end\`; německy \`
 **Hlavička stavu.** Každá odpověď nástroje (konzole, stručný i plný protokol, CLI, HTTP, \`window.mcad.run\`) končí za
 řádkem \`Σ\` dvěma řádky:
 
-- \`J job=<ID|none> verified=0|1 open=<n> missing=<n> cmd=ok|fail|stop solid=valid|invalid|unchecked|none origin=native|imported|undetermined export=ok|fail|unchecked|none link=verified|broken|unverified|none rev=<revize|->\`
+- \`J job=<ID|none> verified=0|1 open=<n> missing=<n> cmd=ok|fail|stop solid=valid|invalid|unchecked|none origin=native|imported|undetermined export=ok|fail|unchecked|none link=verified|broken|unverified|none rev=<revize|->\` a za ním jen u sestavy s pohybovou studií \`physics=ok|fail|unchecked\` a při nesouhlasu kót s předlohou \`dims=mismatch\` (plný stav kót \`verdicts.dims\` a \`zakázka stav\`)
   – zakázka, ověřeno, otevřené body (✗ a ⚠ běhu), chybějící kóty předlohy (R23) a **pět verdiktů zvlášť** (výsledek
   příkazu, platnost tělesa, původ, výsledek exportu, ověření odkazu) a poslední platná revize modelu. Původ je \`native\`
   jen po přehrání deníku zakázky (\`zakázka ověřit\`, před exportem samo) – viz „Doklad původu – štítek NATIVNÍ“.

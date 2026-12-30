@@ -65,6 +65,8 @@ import type { Direction, Ref } from "./refs";
 import { colorScript, mbdScript } from "./w28bezvykresu/script";
 import type { CadDoc, DrawingDoc, Feature, Mate, MateRef, SketchConstraint, SketchDim, SketchEntity, SketchRef, Vec3 } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
+import { chainScript } from "./w28pohyb/chain-drive";
+import { chainLinks } from "./w28pohyb/chain-follow";
 
 export type ScriptLang = "cs" | "en" | "de";
 export type DocScriptOptions = {
@@ -267,6 +269,12 @@ const WORDS = {
   mate: ["vazba", "mate", "verknüpfung"],
   value: ["hodnota", "value", "wert"],
   flip: ["obráceně", "flip", "umkehren"],
+  wheels: ["druh", "type", "art"],
+  meshExternal: ["vnější", "external", "aussen"],
+  meshInternal: ["vnitřní", "internal", "innen"],
+  meshChain: ["řetěz", "chain", "kette"],
+  meshBelt: ["řemen", "belt", "riemen"],
+  meshOther: ["jiný", "other", "andere"],
   motion: ["pohyb", "motion", "bewegung"],
   motor: ["motor", "motor", "antrieb"],
   rotary: ["rotační", "rotary", "dreh"],
@@ -279,6 +287,11 @@ const WORDS = {
   speed: ["rychlost", "speed", "geschwindigkeit"],
   motorFrom: ["od", "from", "von"],
   motionGroup: ["skupina", "group", "gruppe"],
+  // KT28-13: kritérium pohybu (cad/w28pohyb/motion-check-cmd.ts)
+  motionCheck: ["kritérium", "criterion", "kriterium"],
+  checkStroke: ["zdvih", "stroke", "hub"],
+  checkTurn: ["natočení", "rotation", "drehung"],
+  checkTol: ["tolerance", "tolerance", "toleranz"],
   // dynamika pohybové studie (vlna 21, cad/agent-motion-dyn.ts)
   back: ["tam a zpět", "there and back", "hin und zurück"],
   dynamics: ["dynamika", "dynamics", "dynamik"],
@@ -2126,6 +2139,8 @@ function mateLine(c: Ctx, m: Mate, idx: Map<string, number>): { line: string; ex
     case "limitAngle":
       return out(`${head} ${word(m.type)} ${ab}${m.min !== undefined ? ` min ${n(m.min)}` : ""}${m.max !== undefined ? ` max ${n(m.max)}` : ""}${flip}${tail}`, { min: m.min, max: m.max });
     case "gear":
+      // KT28-15: druh soukolí – orientaci (obráceně) z něj aplikace dopočte podle skutečných os, zadaná zůstává stejná
+      return out(`${head} ${word(m.type)} ${ab}${m.value !== undefined ? ` ${c.w("value")} ${n(m.value)}` : ""}${flip}${m.wheels ? ` ${c.w("wheels")} ${c.w(({ external: "meshExternal", internal: "meshInternal", chain: "meshChain", belt: "meshBelt", other: "meshOther" } as const)[m.wheels])}` : ""}${tail}`, { value: m.value });
     case "rack":
     case "screw":
     case "slot":
@@ -2183,7 +2198,9 @@ function mateLineOk(line: string, ex: MateExpect): boolean {
   );
 }
 function emitAssembly(c: Ctx, doc: CadDoc) {
-  const comps = doc.components ?? [];
+  // KT28-18: články řetězu založí řádek `sestava řetěz …` za vazbami, ne vkládání po jednom
+  const links = chainLinks(doc);
+  const comps = (doc.components ?? []).filter((x) => !links.has(x.id));
   // jedinečné díly (stejný díl ve více komponentách jen jednou), název záložky jednoznačný bez ohledu na velikost písmen
   const parts: { doc: CadDoc; tab: string; uses: number }[] = [];
   const byKey = new Map<string, number>();
@@ -2300,6 +2317,7 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
     if ((m.type === "distance" || m.type === "angle") && m.flip) c.note(tr("orientaci vazeb Vzdálenost / Úhel („obráceně“) určuje aplikace měřením při vložení vazby – skript ji nezapisuje (komponenty stojí ve splněné poloze)"));
   }
   for (const s of suppressed) c.line(`${c.w("asm")} ${c.w("mate")} ${s} ${c.w("suppress")}`);
+  for (const ch of doc.chains ?? []) c.line(chainScript(ch, ch.mate ? mateNo.get(ch.mate) : undefined, (id) => `#${idx.get(id) ?? 0}`));
   // pružiny mezi díly (dosedací plochy, L0, Ln, tuhost, vedení) – po vazbách, komponenty už stojí (doc-script-asm.ts)
   emitAsmSprings(c.sheetOut, comps, idx);
   const mo = doc.motion;
@@ -2370,6 +2388,12 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
   // pohledy studie (kamera, řez), aktivní pohled, volby videa, anotace – vlna 22 (doc-script-motion-view.ts)
   if (mo?.motors.length || mo?.dyn) emitMotionViews(c.sheetOut, mo);
   else if (mo?.views?.length) c.note(tr("pohledy pohybové studie bez motoru se do skriptu nepřenáší"));
+  // KT28-13: kritéria pohybu (doklad se nepřenáší – po otevření skriptu se pohyb ověří znovu)
+  if (mo?.motors.length || mo?.dyn) for (const k of mo.check ?? []) {
+    const no = idx.get(k.comp);
+    if (no !== undefined) c.line(`${c.w("motion")} ${c.w("motionCheck")} #${no} ${c.w(k.kind === "stroke" ? "checkStroke" : "checkTurn")} ${n(k.value)} ${c.w("checkTol")} ${n(k.tol)}`);
+    else c.note(tr("kritérium pohybu komponenty mimo skript se do skriptu nepřenáší"));
+  }
   // sledovaná vůle a spojitost kontroly kolizí pohybové studie – vlna 22, bod 6 (cad/agent-clearance.ts)
   const clr = clearanceScript(doc, c.li, (id) => (idx.has(id) ? `#${idx.get(id)}` : null));
   for (const l of clr.lines) c.line(l);

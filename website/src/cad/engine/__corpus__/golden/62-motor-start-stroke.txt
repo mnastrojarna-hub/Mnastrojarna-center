@@ -41,6 +41,7 @@ Pohybová studie: 2 kroky · 2 s · motory: lineární motor · ZDVIH „Přidr�
  „Přidržovač“: ΔZ −30,35 mm
  stojí: 2 („Deska A“, „Vodítko“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ✓ motor 1: lineární motor · ZDVIH „Přidržovač“ → „Deska A“ · hodnota vazby 57,5 → 27,15 mm ↓ zdvih 30,35 mm
  pohání: „Přidržovač“ · směr −Z
 Pohybová studie: 2 kroky · 2 s · motory: lineární motor · ZDVIH „Přidržovač“ → „Deska A“ · hodnota vazby 57,5 → 27,15 mm ↓ zdvih 30,35 mm
@@ -48,6 +49,7 @@ Pohybová studie: 2 kroky · 2 s · motory: lineární motor · ZDVIH „Přidr�
  „Přidržovač“: ΔZ −30,35 mm
  stojí: 2 („Deska A“, „Vodítko“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 4: motor 1 na vazbě „ZDVIH“ nahrazen novým zadáním – další úsek za ním: pohyb motor … navázat (nebo … pak …); motor s jiným začátkem: okno T0..T1 / fáze N
 ✓ motor 1: lineární motor · ZDVIH „Přidržovač“ → „Deska A“ · hodnota vazby 57,5 → 27,15 mm ↓ zdvih 30,35 mm
  pohání: „Přidržovač“ · směr −Z
@@ -56,6 +58,7 @@ Pohybová studie: 2 kroky · 2 s · motory: lineární motor · ZDVIH „Přidr�
  „Přidržovač“: ΔZ −30,35 mm
  stojí: 2 („Deska A“, „Vodítko“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 5: motor 1 na vazbě „ZDVIH“ nahrazen novým zadáním – další úsek za ním: pohyb motor … navázat (nebo … pak …); motor s jiným začátkem: okno T0..T1 / fáze N
 ✓ motor 1: lineární motor · ZDVIH „Přidržovač“ → „Deska A“ · hodnota vazby 57,5 → 27,15 mm ↓ zdvih 30,35 mm
  pohání: „Přidržovač“ · směr −Z
@@ -64,6 +67,7 @@ Pohybová studie: 2 kroky · 2 s · motory: lineární motor · ZDVIH „Přidr�
  „Přidržovač“: ΔZ −30,35 mm
  stojí: 2 („Deska A“, „Vodítko“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 6: motor 1 na vazbě „ZDVIH“ nahrazen novým zadáním – další úsek za ním: pohyb motor … navázat (nebo … pak …); motor s jiným začátkem: okno T0..T1 / fáze N
 Krok 2 (t = 2 s, motory 27,15):
  Deska A [0; 0; 0]
@@ -85,6 +89,7 @@ Pohybová studie: 2 kroky · 2 s · motory: lineární motor · ZDVIH „Přidr�
  „Přidržovač“: ΔZ +30,35 mm
  stojí: 2 („Deska A“, „Vodítko“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 2: motor 1 na vazbě „ZDVIH“ nahrazen novým zadáním – další úsek za ním: pohyb motor … navázat (nebo … pak …); motor s jiným začátkem: okno T0..T1 / fáze N
 ⚠ řádek 2: motor 1: začátek 0 mm se liší od aktuální hodnoty vazby „ZDVIH“ 57,5 mm – v kroku 0 díl přeskočí o 57,5 mm; zdvih od aktuální hodnoty: pohyb motor … zdvih Δ
 Krok 0 (t = 0 s, motory 0):
@@ -109,6 +114,7 @@ Pohybová studie: 2 kroky · 2 s · motory: lineární motor · VEDENÍ „Přid
  „Přidržovač“: ΔZ −30,35 mm
  stojí: 2 („Deska A“, „Vodítko“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 4: motor 1: začátek 57,5 mm není 0 – u vazby „VEDENÍ“ je hodnota motoru posuv / natočení od výchozí polohy, v kroku 0 díl přeskočí o 57,5 mm; bez skoku: 0..Δ nebo zdvih Δ
 ✓ motor 1: lineární motor · VEDENÍ „Přidržovač“ → „Vodítko“ · posuv od výchozí polohy 0 → -30,35 mm ↓ zdvih 30,35 mm
  pohání: „Přidržovač“ · směr −Z
@@ -117,6 +123,7 @@ Pohybová studie: 2 kroky · 2 s · motory: lineární motor · VEDENÍ „Přid
  „Přidržovač“: ΔZ −30,35 mm
  stojí: 2 („Deska A“, „Vodítko“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 5: motor 1 na vazbě „VEDENÍ“ nahrazen novým zadáním – další úsek za ním: pohyb motor … navázat (nebo … pak …); motor s jiným začátkem: okno T0..T1 / fáze N
 Krok 2 (t = 2 s, motory -30,35):
  Deska A [0; 0; 0]
@@ -136,7 +143,9 @@ Pohyb: výsledek platí pro tento stav sestavy – 2 kroky, vazby splněny, koli
 ✓ komponenta „Přidržovač“ vložena do sestavy
 ✓ vazba ZDVIH „Deska A“ F3 → „Přidržovač“ F5 · 57,5 mm: ok · poloha beze změny
 ✓ vazba Zarovnat „Přidržovač“ F6 → „Deska A“ F6: ok · „Přidržovač“ poloha [40; 20; 67,5]
+  změna polohy: „Přidržovač“ posun X +20 mm
 ✓ vazba Zarovnat „Přidržovač“ F4 → „Deska A“ F4: ok · „Přidržovač“ poloha [40; 40; 67,5]
+  změna polohy: „Přidržovač“ posun Y +20 mm
 ✓ motor 1: lineární motor · ZDVIH „Deska A“ → „Přidržovač“ · hodnota vazby 57,5 → 27,15 mm ↓ zdvih 30,35 mm (hodnota vazby je absolutní – nezáleží na tom, že komponenta je B vazby)
  pohání: „Přidržovač“ · směr −Z
 Pohybová studie: 2 kroky · 2 s · motory: lineární motor · ZDVIH „Deska A“ → „Přidržovač“ · hodnota vazby 57,5 → 27,15 mm ↓ zdvih 30,35 mm
@@ -144,6 +153,7 @@ Pohybová studie: 2 kroky · 2 s · motory: lineární motor · ZDVIH „Deska A
  „Přidržovač“: ΔZ −30,35 mm
  stojí: 1 („Deska A“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Krok 0 (t = 0 s, motory 57,5):
  Deska A [0; 0; 0]
  Přidržovač [40; 40; 67,5]

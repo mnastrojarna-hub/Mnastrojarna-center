@@ -14,6 +14,7 @@ import { tr } from "./i18n";
 import { ensureMateRefs } from "./mate-geo";
 import type { AsmComponent, CadDoc, MateRef, SpringDef, Vec3 } from "./types";
 import { quiet } from "./w28hlaseni/quiet";
+import { holdLine, springHoldsOf, type SpringHold } from "./w28pohyb/spring-hold"; // KT28-07
 
 const withoutSpring = (c: AsmComponent): AsmComponent => {
   const out = { ...c };
@@ -212,6 +213,10 @@ function seatSide(list: SeatPick[]): string {
   return `„${list[0].name}“ ${faces}${holed.length ? tr(" (přeskočena {0} – pružina jí prochází otvorem)", holed.join(" / ")) : ""}`;
 }
 
+/** KT28-07: co drží pružiny – nastavená poloha, nebo rovnováha */
+const holdLines = (doc: CadDoc, list: AsmComponent[], holds: Map<string, SpringHold>): string[] =>
+  instanceLines(doc, list.flatMap((c) => (holdLine(holds.get(c.id)) ? [{ c, text: (r: string) => `  „${c.name}“${r}${holdLine(holds.get(c.id))}` }] : [])));
+
 /** Provede `sestava pružina …` / `sestava pružiny`. */
 export async function applySpringCmd(d: CadDoc, cmd: Extract<AsmCmd, { k: "spring" | "springs" }>, env: AsmEnv): Promise<AsmResult> {
   const log: string[] = [];
@@ -219,17 +224,21 @@ export async function applySpringCmd(d: CadDoc, cmd: Extract<AsmCmd, { k: "sprin
   if (cmd.k === "springs") {
     const doc = await refreshSprings(d, env);
     const st = springStates(doc, geoProvider(doc, env));
+    const holds = await springHoldsOf(doc, env);
     if (!springComps(doc).length) log.push(tr("Pružiny: žádné – {0}", SPRING_USE()));
     else {
       log.push(tr("Pružiny ({0}):", springComps(doc).length));
       // stejné pružiny ve stejném stavu jednou „(6×)“, stejný název v různém stavu s #k / přezdívkou
-      const items = springComps(doc).map((c) => {
+      const only = cmd.comp !== undefined ? new Set(targets(doc, cmd.comp).map((c) => c.id)) : null;
+      if (only && !springComps(doc).some((c) => only.has(c.id))) throw new Error(tr("komponenta „{0}“ není pružina mezi dosedacími plochami – {1}", cmd.comp!, SPRING_USE()));
+      const items = springComps(doc).filter((c) => !only || only.has(c.id)).map((c) => {
         const s = st.find((x) => x.id === c.id);
         // ztracená dosedací plocha (po změně dílu): která, a příkaz opravy – ne obecné „chybí geometrie“ (spring-lost.ts)
         const lost = springLostSides(c.spring).length > 0;
-        return { c, text: (ref: string) => (s ? ` ${springLine(s, ref, c.spring?.guided)}` : lost ? ` ${tr("⚠ pružina {0}", springLostNote(doc, c, ref))}` : ` ${tr("⚠ pružina „{0}“{1}: délku nešlo určit (chybí geometrie dosedací plochy)", c.name, ref)}`) };
+        return { c, text: (ref: string) => (s ? ` ${springLine(s, ref, c.spring?.guided)}${only ? holdLine(holds.get(c.id)) : ""}` : lost ? ` ${tr("⚠ pružina {0}", springLostNote(doc, c, ref))}` : ` ${tr("⚠ pružina „{0}“{1}: délku nešlo určit (chybí geometrie dosedací plochy)", c.name, ref)}`) };
       });
       log.push(...instanceLines(doc, items));
+      if (!only) log.push(...holdLines(doc, springComps(doc), holds)); // KT28-07: řádky stavu zůstávají beze změny
     }
     return { doc, log, changed: doc !== d };
   }
@@ -312,5 +321,8 @@ export async function applySpringCmd(d: CadDoc, cmd: Extract<AsmCmd, { k: "sprin
   const what = (list: typeof picks) => [list.every((x) => x.a) ? seatSide(list.map((x) => x.a!)) : "", list.every((x) => x.b) ? seatSide(list.map((x) => x.b!)) : ""].filter(Boolean).join(" → ");
   const seatLog = picks.length > 1 ? [tr("  dosedací plochy pružiny „{0}“{1}: {2}", picks[0].c.name, ` (${picks.length}×)`, what(picks))] : instanceLines(doc, picks.map((x) => ({ c: x.c, text: (r: string) => tr("  dosedací plochy pružiny „{0}“{1}: {2}", x.c.name, r, what([x])) })));
   log.push(...seatLog, ...springLines(doc, states));
+  // KT28-07: nová pružina nic neposune – řekne se, jestli díl stojí v nastavené poloze, nebo by ho pružina posunula
+  const holds = await springHoldsOf(doc, env, new Set(list.map((c) => c.id)));
+  log.push(...holdLines(doc, list, holds));
   return { doc, log, changed: true };
 }

@@ -624,7 +624,7 @@ export default {
     select: "An assembly with a Hinge / Concentric / Screw mate (rotary motor) or Distance / Slot / Path.",
     steps: ["Choose Rotary / Linear, Motor mate, Start and End, click Add motor.", "Set Study length and Number of steps, optionally interference check and point trace.", "Click Compute motion, then Play, or save CSV / PNG / WebM."],
     cmd: 'motion motor rotary "Crank" 0..360 step 5',
-    note: "Without a suitable mate you cannot add a motor – first create e.g. a Hinge or Concentric mate.",
+    note: "A motor needs a mate (e.g. a Hinge). Also enter the expected stroke and click Verify motion – otherwise the result is unverified.",
   },
   springBetween: {
     what: "Inserts a spring between two parts: click a hole or face A and the opposite face B, the spring table is prefilled.",
@@ -746,7 +746,7 @@ export default {
     select: "The axis (cylindrical face) of this gear and the axis of the other gear.",
     steps: ["Select the gear, Mechanical → Gears.", "Pick the axis of this gear, then the axis of the other gear.", "Check Gear ratio A : B, optionally Same direction of rotation; Create mate."],
     cmd: 'assembly mate gear "Gear 1" "Gear 2" teeth 20 40',
-    note: "The ratio is pre-filled from the radii of the selected cylinders; seat the gears on their axes first.",
+    note: "Seat the gears on their axes first. Then set Kind of gear pair at the mate and check Rotation arrows; for chains and belts Chain along path places the links.",
   },
   "menu:mMech/rack": {
     what: "Turning the pinion moves the rack (travel per revolution = π × pitch diameter).",

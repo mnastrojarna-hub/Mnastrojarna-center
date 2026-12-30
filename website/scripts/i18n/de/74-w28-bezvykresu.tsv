@@ -190,7 +190,6 @@ bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu)	ohne z
 bez výkresu: „{0}“ neznám – {1}	ohne Zeichnung: „{0}“ unbekannt – {1}
 bez výkresu: {0}	ohne Zeichnung: {0}
 Bez výkresu: zbývá vyřešit {0}	Ohne Zeichnung: noch {0} zu klären
-model bez výkresu není úplný: doplň údaje u vypsaných ploch (tolerance plocha …, tolerance obecná …), pak bez výkresu kontrola	das Modell ohne Zeichnung ist unvollständig: Angaben an den genannten Flächen ergänzen (toleranz fläche …, toleranz allgemein …), dann ohne zeichnung prüfen
 Dílna dostane v modelu všechno, co potřebuje.	Die Werkstatt bekommt im Modell alles, was sie braucht.
 je to čep	es ist ein Zapfen
 je to díra	es ist eine Bohrung
@@ -221,7 +220,6 @@ Zkontrolovat bez výkresu	Ohne Zeichnung prüfen
 {0}: {1} je tolerance tvaru a k základně se nevztahuje – základna {2} půjde do STEP jen jako text	{0}: {1} ist eine Formtoleranz und bezieht sich auf keinen Bezug – Bezug {2} geht nur als Text in STEP
 tolerance čitelné strojem: {0}, jako text: {1}	maschinenlesbare Toleranzen: {0}, als Text: {1}
 v souboru chybí údaje ({0}): {1}	in der Datei fehlen Angaben ({0}): {1}
-v souboru STEP chybí některé tolerance: údaje bez plochy zadej znovu (tolerance plocha …) a export zopakuj; chybí-li dál, předej i výkres	in der STEP-Datei fehlen Toleranzen: Angaben ohne Fläche neu angeben (toleranz fläche …) und Export wiederholen; fehlen sie weiter, auch die Zeichnung übergeben
 tolerance dílů soubor sestavy nenese – pro ně exportujte STEP dílu	die Baugruppendatei enthält die Toleranzen der Teile nicht – dafür STEP des Teils exportieren
 Celek	Ganzes Teil
 Dosedací plochy	Auflageflächen
@@ -234,3 +232,5 @@ bez výkresu: na modelu chybí {0} údajů – {1}	ohne Zeichnung: am Modell feh
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Toleranzen sind in der Datei – {0}
 #!dynamic
 výkres nese starší tolerance než model: výkres aktualizovat tolerance (list se sám nepřepíše)	die Zeichnung trägt ältere Toleranzen als das Modell: zeichnung aktualisieren toleranzen (das Blatt wird nie von selbst überschrieben)
+model bez výkresu není úplný: doplň údaje u vypsaných ploch (tolerance plocha …, tolerance obecná …), pak bez výkresu kontrola	das Modell ohne Zeichnung ist unvollständig: Angaben an den genannten Flächen ergänzen (toleranz fläche …, toleranz allgemein …), dann ohne zeichnung prüfen
+v souboru STEP chybí některé tolerance: údaje bez plochy zadej znovu (tolerance plocha …) a export zopakuj; chybí-li dál, předej i výkres	in der STEP-Datei fehlen Toleranzen: Angaben ohne Fläche neu angeben (toleranz fläche …) und Export wiederholen; fehlen sie weiter, auch die Zeichnung übergeben

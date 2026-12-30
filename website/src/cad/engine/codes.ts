@@ -206,6 +206,8 @@ export const CODES = [
   // pružina po načtení dokumentu (vlna 22, bod 7): délka se odvozuje z dosedacích ploch – cad/asm-spring.ts springDrift
   // VER6-PRUZINA-MATERIAL (vlna 24, kolo 10): pružina v dílu s prvky si materiál nepřevezme – nesoulad tříd s návrhem (springs/material-check.ts)
   { code: "spring.material-mismatch", level: "warn", key: "pružina „{0}“ je z materiálu {1}, díl má materiál {2} – hmotnost i razítko dílu počítají s materiálem {2}; návrh: pružinu jako samostatný díl (nový díl + pružina …, materiál převezme), nebo celý díl: materiál {3}" },
+  // KT28-07: změna vazby posunula předepjatou pružinu – délka a síla před → po a co ji drží (w28pohyb/move-report.ts)
+  { code: "spring.moved", level: "note", short: true, key: "změna vazby změnila délku pružiny – {0}" },
   // vlna 27: délku určují plochy a program ji srovná sám → jeden ℹ za celé načtení (dřív ⚠ za každou pružinu při každém běhu)
   { code: "spring.stale", level: "note", short: true, key: "délka pružin srovnána podle dosedacích ploch: {0}" },
   // dosedací plocha pružiny, kterou díl nemá (po načtení dokumentu, `stav`): délka a síla nezkontrolovány – kolo 6 (cad/spring-lost.ts)
@@ -221,6 +223,12 @@ export const CODES = [
   // KT28: dynamika – krok výpočtu nestačí rychlosti mechanismu / energie nesedí (w28motor/dyn-quality.ts)
   { code: "motion.step-coarse", level: "warn", key: "výpočet dynamiky je od t = {1} s nespolehlivý (kroků {0}) – výsledek nepoužívejte; zmenšete krok na {2} s" },
   { code: "motion.energy-drift", level: "warn", key: "energie dynamiky nesedí o {0} % – rychlosti a síly nejsou spolehlivé; zmenšete krok na {1} s" },
+  // KT28-15: kola by se točila jinak, než odpovídá druhu soukolí (w28pohyb/gear-sense.ts)
+  { code: "mate.gear-sense", level: "warn", key: "vazba {0}, smysl otáčení soukolí nesedí: {1} – oprava: {2}" },
+  // KT28-18: řetěz / řemen po dráze – délka, zuby nebo rovina kol nesedí (w28pohyb/chain-drive.ts)
+  { code: "chain.check", level: "warn", key: "řetěz č. {0} ({1}): {2}" },
+  // KT28-13: ověření pohybu proti zadanému kritériu (w28pohyb/motion-proof.ts)
+  { code: "motion.proof-fail", level: "warn", key: "pohyb nevyhovuje: {0}" },
   { code: "motion.loose", level: "note", key: "volný posuv, který neřídí motor ani neomezuje mez: {0} – výpočet díl nechá na místě, ve skutečnosti ujede" },
   { code: "motion.recomputed", level: "note", key: "pohybová studie přepočítána – uložený výsledek neplatil, od výpočtu se změnilo: {0}" },
   { code: "motion.start-jump", level: "warn", key: "motor {0}: začátek {1} neodpovídá aktuální hodnotě vazby {2} – v kroku 0 díl přeskočí" },

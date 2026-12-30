@@ -1162,6 +1162,10 @@ html[data-cad-vis] [data-soft-toolbar] {
   html[data-cad-list] [data-motion-player] {
     bottom: calc(var(--cad-list) + 8px);
   }
+  /* popisek polohy stojí nad lištou, ne přes panel studie (zakrýval „Přidat kritérium“) */
+  html[data-cad-list] [data-motion-hud] {
+    bottom: calc(var(--cad-list) + 74px);
+  }
 }
 /* telefon: pruh s ovládáním (přesun tělesa, počet kusů) stojí nad spodním listem, ne přes kostku a model */
 @media (max-width: 639px) {

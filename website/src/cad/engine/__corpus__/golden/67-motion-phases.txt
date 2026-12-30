@@ -41,6 +41,7 @@ Pohybová studie: 74 kroků · 1,39 s · motory: lineární motor · ZDVIH „Ho
  „Přidržovač“: ΔZ −30 mm · na konci zpět ve výchozí poloze
  stojí: 2 („Deska A“, „Plech“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Krok 40 (t = 0,7744 s, motory 41,279):
  Deska A [0; 0; 0]
  Plech [40; 40; 20]
@@ -91,6 +92,7 @@ Fáze studie: 5
  Razník: rozsah pohybu X 0 · Y 0 · Z 43 mm · konec [100; 100; 62]
  Přidržovač: rozsah pohybu X 0 · Y 0 · Z 30 mm · konec [140; 140; 52]
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Pohybová studie: motorů 1 · kroků 70
  1. lineární motor · ZDVIH „Horní deska“ → „Deska A“ · hodnota vazby 80 → 50 (0,6 s) → 40 (0,8 s) → 37 (0,86 s) → 80 (1,39 s) mm ↓↓↓↑ zdvih 43 mm · úseků 4
 Fáze studie: 5
@@ -109,6 +111,7 @@ Fáze studie: 5
  „Přidržovač“: ΔZ −30 mm · na konci zpět ve výchozí poloze
  stojí: 2 („Deska A“, „Plech“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Krok 70 (t = 1,3106 s, motory 72,057):
  Deska A [0; 0; 0]
  Plech [40; 40; 20]
