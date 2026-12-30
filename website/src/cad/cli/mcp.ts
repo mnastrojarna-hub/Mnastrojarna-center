@@ -42,6 +42,9 @@ import { isOutcomeTool, OUTCOME_TOOLS, outcomeToolDefs, type OutcomeTool } from 
 import { effectiveMaxMem } from "../w25vykres19/mem-budget";
 import { noteBug, quiet } from "../w28hlaseni/quiet"; // kolo 19 (N19-04)
 import { countAgentRun } from "../w28pocitadlo/usage-node";
+import { taskHolding } from "../w28uloha/store"; // vlna 28 (AG28-06): dlouhé úlohy
+import { AUTO_CAP_SEC } from "../w27limity/auto-limits";
+import type { ThreadEvent } from "./watchdog";
 
 /** verze protokolu MCP, které server zná (nejnovější první); jinou od klienta odpoví nejnovější */
 export const MCP_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
@@ -62,6 +65,8 @@ export interface McpEngine {
   close(): Promise<void>;
   /** vlna 28 (AG28-03): nástroje pojmenované podle výsledku (w28agenti/outcome.ts); `next` = engine nového balíku pro další nástroje */
   outcome?(name: OutcomeTool, args: Record<string, unknown>, current: McpEngine): Promise<ToolResult & { next?: McpEngine }>;
+  /** vlna 28 (AG28-06): průběh a výsledek dlouhé úlohy; bez čísla ta poslední, null = žádná neběží */
+  task?(a: { task?: string; wait?: number; stop?: boolean }, current: McpEngine): Promise<(ToolResult & { next?: McpEngine }) | null>;
   /** vlna 25 kolo 3 (hook): před každým nástrojem kromě start – změna nastavení / háku kitu během zakázky (řádky varování) */
   kitCheck?(): Promise<string[]>;
 }
@@ -70,7 +75,7 @@ type Json = Record<string, unknown>;
 /** vlna 26: `open` = .mcad / sdílený odkaz / kód / obrázek QR; `brief` = zadání doslova */
 export type McpStartExtra = { open?: string; brief?: string };
 /** volby běhu nástroje (vlna 25 kolo 8: `jobOutputs` = run v zakázce zapíše .mcad jako CLI, `aliasPrior` = export jedno jméno) */
-export type McpExecOpts = { strict: boolean; formats: Formats; share: false | ShareView; jobOutputs?: boolean; aliasPrior?: boolean; /** kolo 17 (mcpd, AG17-06): plný protokol = CLI --full */ full?: boolean; /** vlna 28 (AG28-01): výstupy všech dokumentů, záznamy běhu pro w28agenti/task-run.ts */ allDocs?: boolean; onReport?: (r: RunReport) => void };
+export type McpExecOpts = { strict: boolean; formats: Formats; share: false | ShareView; jobOutputs?: boolean; aliasPrior?: boolean; /** kolo 17 (mcpd, AG17-06): plný protokol = CLI --full */ full?: boolean; /** vlna 28 (AG28-01): výstupy všech dokumentů, záznamy běhu pro w28agenti/task-run.ts */ allDocs?: boolean; onReport?: (r: RunReport) => void; /** vlna 28 (AG28-06): navázat na kontrolní bod téhož skriptu ve výstupní složce */ fromPoint?: boolean };
 type RpcId = string | number | null;
 const isObj = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
 const policyLang = (l: CadLang): PolicyLang => (l === "en" || l === "de" ? l : "cs");
@@ -116,8 +121,8 @@ export function mcpToolDefs(lang: CadLang = "cs"): Json[] {
     {
       name: "stav",
       title: "zakázka stav / job status",
-      description: "Stav zakázky (EN job status): deník, pět verdiktů (příkaz, těleso, původ, export, odkaz), otevřené body a chybějící kóty.",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      description: "Stav zakázky (EN job status): deník, pět verdiktů (příkaz, těleso, původ, export, odkaz), otevřené body a chybějící kóty. Když nástroj vrátil status running (EN still computing), dej číslo úlohy do task: vrátí průběh, nebo hotový výsledek. Po výpadku úloha sama pokračuje.",
+      inputSchema: { type: "object", properties: { task: str("číslo úlohy U-… z odpovědi se status running; bez něj běžící úloha, jinak stav zakázky"), wait: { type: "number", minimum: 0, maximum: 600, description: "kolik sekund na výsledek počkat (výchozí 45)" }, stop: { type: "boolean", description: "true = úlohu zrušit" } }, additionalProperties: false },
     },
     {
       name: "export",
@@ -186,8 +191,15 @@ export class McpServer {
         if (args.full !== undefined && typeof args.full !== "boolean") return bad("full", "boolean");
         return this.engine.exec(script, { strict: args.strict !== false, formats: "none", share: false, jobOutputs: true, ...(args.full === true ? { full: true } : {}) });
       }
-      case "stav":
+      case "stav": {
+        const task = s("task");
+        if (task === null) return bad("task", "string");
+        if (args.wait !== undefined && args.wait !== null && !(typeof args.wait === "number" && args.wait >= 0)) return bad("wait", "number ≥ 0");
+        const t = await this.root.task?.({ task, ...(typeof args.wait === "number" ? { wait: args.wait } : {}), stop: args.stop === true }, this.engine);
+        if (t?.next) await this.use(t.next);
+        if (t) return t;
         return this.engine.exec("zakázka stav", { strict: false, formats: "none", share: false });
+      }
       case "export": {
         const f = s("formats");
         const share = s("share");
@@ -263,21 +275,27 @@ export class McpServer {
 
 /* ───────────────────────── skutečná výpočetní strana ───────────────────────── */
 
+/** `roots`, `open` = AG28-01; ostatní AG28-06: `reload` = začít z relace ve složce, `task` = běží v procesu úlohy, `store` = složka se záznamy úloh, `on…` = průběh */
+export type EngineOpts = { roots?: string[]; open?: string; reload?: boolean; task?: boolean; store?: string; onEvent?: (e: ThreadEvent) => void; onScript?: (script: string) => void };
+
 /** výpočetní strana nad vláknem jádra (týž `JobThread` jako `mcad run`) */
 export class NodeMcpEngine implements McpEngine {
   readonly version: string;
   private thread: JobThread | null = null;
-  private saved: Uint8Array | null = null;
+  protected saved: Uint8Array | null = null;
   private pendingOpen: string | null = null;
+  /** vlna 28 (AG28-06): relaci mezitím změnila úloha ve vlastním procesu – příští běh ji vezme ze složky */
+  private reload = false;
   private runs = 0;
   readonly outDir: string;
 
   constructor(
-    private readonly io: Io,
+    readonly io: Io,
     private readonly a: McpArgs,
     /** vlna 28 (AG28-01): další složky, ze kterých smí skript číst, a soubor otevřený prvním během */
-    private readonly x: { roots?: string[]; open?: string } = {},
+    private readonly x: EngineOpts = {},
   ) {
+    this.reload = !!x.reload;
     if (x.open) this.pendingOpen = x.open;
     this.version = cliVersion(io.entry);
     this.outDir = prepareOutDir(path.resolve(io.cwd, a.out));
@@ -289,12 +307,30 @@ export class NodeMcpEngine implements McpEngine {
   }
 
   private spawn(): JobThread {
-    const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: effectiveMaxMem(this.a.auto?.mem ? autoMaxMem() : this.a.maxMem).mb, rssGuard: true }); // kolo 19 (N19-04)
+    const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: effectiveMaxMem(this.a.auto?.mem ? autoMaxMem() : this.a.maxMem).mb, rssGuard: true, ...(this.x.onEvent ? { onEvent: this.x.onEvent } : {}) }); // kolo 19 (N19-04)
     void t.ready.catch((bug0) => quiet(bug0, "mcp.spawn", undefined));
     return t;
   }
 
+  /** počet běhů: podle něj pozná hotová úloha, jestli se mezitím nezačalo pracovat na něčem jiném */
+  get used(): number {
+    return this.runs;
+  }
+  /** uvolní zakázku pro úlohu ve vlastním procesu */
+  async release(): Promise<void> {
+    await this.close();
+    this.reload = true;
+  }
+  /** úloha, která právě píše do složky této zakázky */
+  private held(): ToolResult | null {
+    if (this.x.task) return null;
+    const t = taskHolding(this.x.store ?? this.outDir, this.outDir);
+    return t && { text: tr("Na této zakázce právě pracuje úloha {0} – nejdřív počkej na její výsledek: nástroj stav, task=\"{0}\" (zrušit: stop=true).", t.id), isError: true };
+  }
+  task = async (a: { task?: string; wait?: number; stop?: boolean }, current: McpEngine) => (await import("../w28uloha/mcp-task")).askTask(this, this.a, a, current);
   outcome = async (name: OutcomeTool, args: Json, current: McpEngine) => {
+    const long = await (await import("../w28uloha/mcp-task")).startTask(this, this.a, name, args, current); // vlna 28 (AG28-06): vlastní proces
+    if (long) return long;
     let next: McpEngine | undefined;
     const { runOutcome } = await import("../w28agenti/outcome");
     const r = await runOutcome(name, args, { io: this.io, args: this.a, adopt: async (e) => void (next = e) }, current instanceof NodeMcpEngine ? current : this);
@@ -303,6 +339,8 @@ export class NodeMcpEngine implements McpEngine {
   live = (a: McpLiveArgs) => mcpLive(a, this.io, this.outDir);
   answer = (text: string) => mcpAnswer(text, this.io, this.outDir, this.version);
   async start(kind: string | undefined, title: string | undefined, extra: McpStartExtra = {}): Promise<ToolResult> {
+    const held = this.held();
+    if (held) return held;
     const { startJobFile } = await import("./start");
     const words = [...(kind ? [kind] : []), ...(title ? [title] : [])];
     let s: ReturnType<typeof startJobFile>;
@@ -344,6 +382,13 @@ export class NodeMcpEngine implements McpEngine {
   }
 
   async exec(script: string, o: McpExecOpts): Promise<ToolResult> {
+    const held = this.held();
+    if (held) return held;
+    if (this.reload) {
+      const f = path.join(this.outDir, SESSION_FILE);
+      if (fs.existsSync(f)) this.saved = new Uint8Array(fs.readFileSync(f));
+      this.reload = false;
+    }
     // vlna 25 kolo 8 (jobfix, ver7 N5): nový proces serveru naváže zakázku z výstupní složky (relace / dokument zakázky)
     const bound = this.bindJob();
     let fresh = false;
@@ -353,8 +398,12 @@ export class NodeMcpEngine implements McpEngine {
     }
     const open = this.pendingOpen ? [this.pendingOpen] : [];
     const liveBox = await (await import("../w26gui/live-cmd")).liveForRun(this.io, true).catch((bug0) => quiet(bug0, "mcp.liveBox", null)); // vlna 26 (M26-01)
+    this.x.onScript?.(script);
+    const cp = o.fromPoint ? (await import("../w26pohyb/continue-store")).loadPoint(this.outDir, script) : null;
+    const from = cp && !("error" in cp) ? cp : null;
     const req: JobRequest = {
-      script,
+      script: from?.script ?? script,
+      ...(from ? { cont: { text: script, line: from.point.line, next: from.point.next } } : {}),
       ...(liveBox ? { liveBox } : {}),
       lang: this.a.lang,
       strict: o.strict,
@@ -365,7 +414,7 @@ export class NodeMcpEngine implements McpEngine {
       share: o.share ? { view: o.share, days: 10 } : false,
       inputs: { kind: "dirs", roots: [this.io.cwd, this.outDir, ...(this.x.roots ?? [])], explicit: open },
       out: { kind: "dir", dir: this.outDir },
-      resume: fresh ? this.saved : null,
+      resume: from?.point.state ?? (fresh ? this.saved : null),
       saveSession: true,
       allowEmpty: true,
       runId: `m${++this.runs}`,
@@ -374,7 +423,7 @@ export class NodeMcpEngine implements McpEngine {
       ...(o.aliasPrior ? { aliasPrior: true } : {}),
     };
     const timeout = this.a.timeout;
-    const outcome = await this.thread.run(req, { deadline: timeout > 0 ? Date.now() + timeout * 1000 : null, timeoutSec: timeout, lang: this.a.lang });
+    const outcome = await this.thread.run(req, { deadline: timeout > 0 ? Date.now() + timeout * 1000 : null, timeoutSec: timeout, ...(this.x.task && this.a.auto?.time && timeout > 0 ? { extendTo: Date.now() + AUTO_CAP_SEC * 1000 } : {}), lang: this.a.lang });
     setLang(this.a.lang);
     if (this.thread.dead) this.thread = null;
     if (outcome.kind === "failed") return { text: `mcad: ${outcome.error}`, isError: true };

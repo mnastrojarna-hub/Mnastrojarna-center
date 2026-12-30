@@ -10,7 +10,8 @@ import fs from "node:fs";
 import path from "node:path";
 import type { McpArgs } from "../cli/args";
 import type { Io } from "../cli/main";
-import type { NodeMcpEngine, ToolResult } from "../cli/mcp";
+import type { EngineOpts, NodeMcpEngine, ToolResult } from "../cli/mcp";
+import type { TaskJournal } from "../w28uloha/journal";
 import type { Entry, OutFile, RunReport } from "../engine/protocol-types";
 import { tr } from "../i18n";
 import { handoverDataOf, type HandoverMsgData } from "../w25h/handover-message";
@@ -39,7 +40,12 @@ export type TaskResult = {
   log?: string;
   agent?: ToolResult["agent"];
 };
-export type TaskHost = { io: Io; args: McpArgs; /** `mcad mcp`: hotový balík se stane aktuální zakázkou serveru */ adopt?: (e: NodeMcpEngine) => Promise<void> };
+export type TaskHost = { io: Io; args: McpArgs; /** `mcad mcp`: hotový balík se stane aktuální zakázkou serveru */ adopt?: (e: NodeMcpEngine) => Promise<void>;
+  /** AG28-06 (jen v procesu dlouhé úlohy): volby enginů, deník kroků, složky jiných úloh */
+  x?: EngineOpts;
+  journal?: TaskJournal;
+  taken?: (dir: string) => boolean;
+};
 
 const FORMATS = { nodrawing: ["step", "mcad"], package: ["step", "pdf", "dxf", "mcad"], assembly: ["step", "pdf", "dxf", "mcad"], drawing: ["pdf", "dxf", "mcad"], model: ["step", "mcad"] } as const;
 const ROUNDS = 3;
@@ -47,16 +53,20 @@ export const PACKAGE_FILE = "balik.json";
 
 
 /** nová složka balíku: `<out>/<název>`, obsazená dostane číslo – cizí výsledek se nepřepíše */
-function newDir(cwd: string, out: string, slug: string): string {
-  const base = path.resolve(cwd, out);
+function newDir(h: TaskHost, out: string, slug: string): string {
+  const base = path.resolve(h.io.cwd, out);
+  const make = () => freeDir(base, slug, h.taken);
+  return h.journal ? h.journal.folder(make) : make();
+}
+function freeDir(base: string, slug: string, taken?: (dir: string) => boolean): string {
   for (let i = 1; ; i++) {
     const d = path.join(base, i === 1 ? slug : `${slug}-${i}`);
-    if (!fs.existsSync(d) || !fs.readdirSync(d).length) return d;
+    if ((!fs.existsSync(d) || !fs.readdirSync(d).length) && !taken?.(d)) return d;
   }
 }
 
 /** I/O enginu balíku: vlastní složka; háky kitu se dál hledají v projektu agenta */
-function packIo(io: Io, dir: string): Io {
+export function packIo(io: Io, dir: string): Io {
   const proj = io.env.CLAUDE_PROJECT_DIR ?? (fs.existsSync(path.join(io.cwd, ".claude")) || fs.existsSync(path.join(io.cwd, ".mcp.json")) ? io.cwd : undefined);
   return { ...io, cwd: dir, env: { ...io.env, ...(proj ? { CLAUDE_PROJECT_DIR: proj } : {}) } };
 }
@@ -64,7 +74,8 @@ function packIo(io: Io, dir: string): Io {
 async function engineFor(h: TaskHost, dir: string, x: { roots?: string[]; open?: string } = {}): Promise<NodeMcpEngine> {
   const { NodeMcpEngine } = await import("../cli/mcp");
   fs.mkdirSync(dir, { recursive: true });
-  return new NodeMcpEngine(packIo(h.io, dir), { ...h.args, out: "." }, x);
+  const a = [packIo(h.io, dir), { ...h.args, out: "." }, { ...h.x, ...x }] as const;
+  return h.journal ? new (await import("../w28uloha/journal")).JournalEngine(...a, h.journal) : new NodeMcpEngine(...a);
 }
 
 /** zkusí menší hodnoty selhaného zaoblení / sražení stranou od zakázky; vrátí první příkaz, který projde */
@@ -72,7 +83,7 @@ async function proposeSmaller(h: TaskHost, before: readonly string[], line: stri
   const cands = smallerCandidates(line);
   if (!cands.length) return null;
   const dir = fs.mkdtempSync(path.join(await import("node:os").then((o) => o.tmpdir()), "mcad-navrh-"));
-  const eng = await engineFor({ ...h, args: { ...h.args, noReport: true } }, dir);
+  const eng = await engineFor({ ...h, args: { ...h.args, noReport: true }, journal: undefined }, dir);
   try {
     for (const c of cands) {
       const r = await eng.exec(["nový díl nový", ...before.filter((l) => !/^\s*(?:zakázka|zadání|název|nový|nová)\b/iu.test(l)), c].join("\n"), { strict: true, formats: "none", share: false });
@@ -192,7 +203,7 @@ export async function runTask(i: TaskInput, h: TaskHost): Promise<TaskResult> {
     return { ...empty, status: "needs_input", open: [{ where: e.field, what: e.message }], ...(i.part ? { part: i.part } : {}) };
   }
   if ("missing" in p) return { ...empty, status: "needs_input", open: p.missing.map((what) => ({ where: tr("zadání"), what })), assumed: p.assumed, part: p.part };
-  const dir = newDir(h.io.cwd, i.out ?? h.args.out, slug);
+  const dir = newDir(h, i.out ?? h.args.out, slug);
   const e = await engineFor(h, dir, { roots: [h.io.cwd] });
   let keep = false;
   try {
@@ -229,7 +240,7 @@ export async function runFileDrawing(i: TaskInput & { file: string }, h: TaskHos
   const slug = slugOf(name);
   const empty = { dir: null, name, files: [], repairs: [], open: [], assumed: [] };
   if (!fs.existsSync(src) || !fs.statSync(src).isFile()) return { ...empty, status: "needs_input", open: [{ where: "file", what: tr("soubor „{0}“ neexistuje", i.file) }] };
-  const dir = newDir(h.io.cwd, i.out ?? h.args.out, slug);
+  const dir = newDir(h, i.out ?? h.args.out, slug);
   const e = await engineFor(h, dir, { roots: [path.dirname(src)] });
   if (!/\.m(?:n)?cad$/i.test(src)) return importedDrawing(i, src, e, dir, { name, slug });
   let keep = false;

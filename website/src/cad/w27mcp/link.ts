@@ -15,6 +15,7 @@ import { aesKey, b64u, concatBytes, fromUtf8, pack, randomB58, seal, unb64u, uns
 import type { LiveStore } from "../live/php";
 import { SHARE_CODE_CLASS } from "../share-code";
 import { noteBug, quiet } from "../w28hlaseni/quiet";
+import { checkLimit, type PlanLimit } from "../w28tarify/limit-check";
 
 export const JOB_CODE_LEN = 22;
 /** nejdelší skript, který server i prohlížeč přijmou [znaky / řádky] */
@@ -41,6 +42,8 @@ export type JobResult = {
   documents?: { name: string; kind: string }[];
   files?: { name: string; bytes: number }[];
   version?: string;
+  /** hranice tarifu, na které běh narazil (AG28-07) */
+  limits?: PlanLimit[];
 };
 
 const LABEL = "mncad-mcp-v1";
@@ -104,6 +107,7 @@ export function checkResult(v: unknown): JobResult | null {
   const o = v as Partial<JobResult> | null;
   if (!o || typeof o !== "object" || o.v !== 1 || !["waiting", "running", "done", "failed"].includes(String(o.state))) return null;
   const list = <T,>(x: unknown, f: (y: Record<string, unknown>) => T): T[] => (Array.isArray(x) ? x.slice(0, 50).filter((y) => y && typeof y === "object").map((y) => f(y as Record<string, unknown>)) : []);
+  const limits = list(o.limits, checkLimit).filter((x): x is PlanLimit => !!x);
   return {
     v: 1,
     state: o.state!,
@@ -115,6 +119,7 @@ export function checkResult(v: unknown): JobResult | null {
     documents: list(o.documents, (d) => ({ name: str(d.name, 120), kind: str(d.kind, 20) })),
     files: list(o.files, (f) => ({ name: str(f.name, 160), bytes: n(f.bytes) })),
     ...(o.version ? { version: str(o.version, 60) } : {}),
+    ...(limits.length ? { limits } : {}),
   };
 }
 

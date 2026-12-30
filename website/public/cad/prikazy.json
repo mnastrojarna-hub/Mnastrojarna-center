@@ -1,6 +1,6 @@
 [
 "nový díl [název] [znovu|nový] / nová sestava [název] [znovu|nový]",
-"název …, materiál …, barva #hex",
+"název …, číslo \"…\", materiál …, barva #hex",
 "kvádr X Y Z [střed] [v x y z | na …] [osa …] [přidat|odebrat|průnik|nové] [těleso \"Název\"]",
 "válec D H [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]",
 "koule D [v x y z | na …] [přidat|odebrat|průnik|nové]",

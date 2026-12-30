@@ -275,7 +275,7 @@ předat pdf step
 | Příkaz | Význam |
 | --- | --- |
 | `nový díl [název] [znovu|nový]` / `nová sestava [název] [znovu|nový]` | nový dokument v nové záložce; opakovaný běh použije záložku stejného názvu, kterou založil dřívější běh (ℹ `doc.reused`; otevřený soubor / JSON téhož názvu ne – ℹ `doc.name-taken`), `nový` = vždy nová záložka, `znovu` = převzít i otevřenou |
-| `název …`, `materiál …`, `barva #hex` | popis dokumentu |
+| `název …`, `číslo "MD-001"`, `materiál …`, `barva #hex` | popis dokumentu; číslo výkresu platí hned pro kusovník, list se kvůli němu nezakládá (zrušit: `číslo auto`) |
 | `kvádr X Y Z [střed] [v x y z] [osa …] [odebrat|průnik|nové]` | kvádr; roh v poloze, „střed“ = poloha je střed kvádru; `osa` natočí osu Z kvádru |
 | `válec D H [v x y z] [osa X|Y|Z|-Z|x y z|hrana E3|plocha F2|"Osa 1"] [odebrat|průnik|nové]` | válec průměr × výška; poloha = střed podstavy, roste ve směru osy |
 | `koule D [v x y z]` · `kužel D1 D2 H [v …] [osa …]` · `trubka D d H [v …] [osa …]` – vše i `[odebrat|průnik|nové]` | další primitiva (průměry; u kužele D2 = 0 → špička) |
