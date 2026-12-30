@@ -554,11 +554,11 @@ Omezení verze zdarma platí až po zapnutí placené verze v CRM (AD28-07); do 
 
 | Bod | Co | Stav |
 |---|---|---|
-| RZ28-01 | Editor razítka: tabulka políček (velikost, sloučení, rámečky a jejich tloušťka, vlastní texty, automatické údaje, písmo, zarovnání, barva), loga a obrázky | otevřeno |
-| RZ28-02 | Stejná úprava textem pro agenty a uložení jako firemní šablona, přenos mezi počítači a kolegy | otevřeno |
-| RZ28-03 | Šablona platí v PDF, DXF, DWG, ve 2D výkresech, na listech sestav a v legendě bezvýkresové dokumentace | otevřeno |
-| RZ28-04 | Kontroly výkresu a zpětné čtení umějí vlastní razítko: povinné údaje, překryvy, šablona na malých i velkých formátech | otevřeno |
-| RZ28-05 | Zdarma vždy razítko „MCAD software“, vlastní razítko podle tarifu firmy (vázáno na AD28-07) | otevřeno |
+| RZ28-01 | Editor razítka: tabulka políček (velikost, sloučení, rámečky a jejich tloušťka, vlastní texty, automatické údaje, písmo, zarovnání, barva), loga a obrázky | hotovo |
+| RZ28-02 | Stejná úprava textem pro agenty a uložení jako firemní šablona, přenos mezi počítači a kolegy | hotovo |
+| RZ28-03 | Šablona platí v PDF, DXF, DWG, ve 2D výkresech, na listech sestav a v legendě bezvýkresové dokumentace | hotovo (list sestavy používá stejné vykreslení, zvlášť nezkoušen) |
+| RZ28-04 | Kontroly výkresu a zpětné čtení umějí vlastní razítko: povinné údaje, překryvy, šablona na malých i velkých formátech | hotovo |
+| RZ28-05 | Zdarma vždy razítko „MCAD software“, vlastní razítko podle tarifu firmy (vázáno na AD28-07) | hotovo |
 | RZ28-06 | Velká deska s mnoha dírami: označení A1, A2, B1… u díry, tabulka název – X – Y, počátek 0 v označeném rohu; pravidelné rastry dál souřadnicově | otevřeno |
 | RZ28-07 | Tabulka druhů děr: písmeno = popis jednou (A = M6 skrz; B = Ø3,2 skrz, zahloubení ⌴Ø6 ↧4), značky podle normy | otevřeno |
 | RZ28-08 | Stovky děr: tabulka se dělí do sloupců a na další list, značky se nepřekrývají, zkouška na 100, 300 a 1 000 dírách | otevřeno |
