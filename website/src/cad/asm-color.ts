@@ -85,6 +85,9 @@ export function colorComponents(doc: CadDoc, ids: string[], color: string): CadD
 /** Mají všechny komponenty `ids` (i díly jejich podsestav) tuto barvu? – zvýraznění položky v nabídce barev */
 export function allColored(doc: CadDoc, ids: string[], color: string): boolean {
   const same = (c: AsmComponent): boolean => (c.source.kind === "asm" ? (c.source.doc.components ?? []).every(same) : (c.color ?? "").toLowerCase() === color.toLowerCase());
+  // nabídka se ptá na každou barvu: jiná barva se pozná na první komponentě
+  const first = (doc.components ?? []).find((c) => c.id === ids[0]);
+  if (first && !same(first)) return false;
   const set = new Set(ids);
   const list = (doc.components ?? []).filter((c) => set.has(c.id));
   return list.length > 0 && list.every(same);

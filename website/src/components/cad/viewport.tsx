@@ -8,6 +8,7 @@ import { noteFrame } from "@/cad/render-stats";
 import { wholeSeen } from "./w28mobil/whole-view";
 import { tipSpot } from "@/cad/w27okna/tip-place";
 import * as THREE from "three";
+import { setBounds } from "./w28pamet-bounds";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -347,7 +348,7 @@ function makeGeo(m: MeshData): GeoInfo {
     (geo.groups[geo.groups.length - 1] as THREE.GeometryGroup & { face: number }).face = m.faceGroups[i + 2];
   }
   geo.userData.faceOf = faceOf;
-  geo.computeBoundingSphere();
+  setBounds(geo, m.vertices);
   let lod: THREE.BufferGeometry | null = null;
   if (m.lod) {
     lod = new THREE.BufferGeometry();

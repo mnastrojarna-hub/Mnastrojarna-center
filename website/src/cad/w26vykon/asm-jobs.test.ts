@@ -90,7 +90,12 @@ describe("velká sestava po dílech (A8)", () => {
     expect(own.busy()).toBe(false);
     const c = await verifyExport(own, doc, step, "step");
     expect(c.line).toMatch(/^✓/);
-    expect(made).toBeGreaterThan(before); // soubor se čte zpět v čerstvém jádře, ne v tom, které ho zapsalo
+    expect(made).toBe(before);
+    // poškozený soubor pozná i kontrola v hlavním jádře
+    const text = Buffer.from(step).toString("latin1");
+    const moved = text.replace(/CARTESIAN_POINT\('',\(0\.,300\.,0\.\)\)/, "CARTESIAN_POINT('',(0.,301.,0.))");
+    expect(moved).not.toBe(text);
+    expect((await verifyExport(own, doc, new Uint8Array(Buffer.from(moved, "latin1")), "step")).ok).toBe(false);
   }, 120_000);
 
   it("pád jádra na paměť: zkusí se ještě jednou samo, pak pravdivá hláška s dílem; Zrušit skončí hned", async () => {

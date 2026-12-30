@@ -34,7 +34,7 @@ export type AsmWorkers = {
   split(data: Uint8Array, k: () => KernelClient): Promise<StepSplit | null>;
   /**
    * málo různých dílů modelovaných v MCADu (VE28-13): hlavní jádro je má postavené, pomocná by je stavěla znovu (turbína s 19 díly
-   * 2,5 minuty a 1,2 GB navíc) – zápis a míry modelu pak počítá ono. Prohlížeč ne: hlavní jádro kreslí a odpovídá na myš.
+   * 2,5 minuty a 1,2 GB navíc) – zápis, míry modelu i zpětné čtení souboru pak počítá ono. Prohlížeč ne: hlavní jádro kreslí a odpovídá na myš.
    */
   own?: number;
   /** po kolika bajtech dat dílů jádro vyměnit (výchozí 120 MB) */
@@ -74,8 +74,16 @@ function leavesOf(doc: CadDoc): Map<string, Leaf> {
   return out;
 }
 
+/** viditelných kusů je dost už podle počtu – bez klíčů obsahu dílů (okno se ptá po každé změně sestavy) */
+function manyShown(doc: CadDoc): boolean {
+  let n = 0;
+  const walk = (d: CadDoc, depth: number): boolean => depth <= MAX_DEPTH && (d.components ?? []).some((c) => !c.hidden && (c.source.kind === "asm" ? walk(c.source.doc, depth + 1) : ++n >= BIG.occurrences));
+  return walk(doc, 0);
+}
+
 export function isBigAsm(doc: CadDoc): boolean {
   if (doc.kind !== "assembly" || !doc.components?.length) return false;
+  if (manyShown(doc)) return true;
   const l = [...leavesOf(doc).values()];
   return l.length >= BIG.parts || l.reduce((s, x) => s + x.count, 0) >= BIG.occurrences || l.reduce((s, x) => s + sizeOf(x.source), 0) >= BIG.bytes;
 }
@@ -279,12 +287,12 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     const leaves = leavesOf(doc);
     // model: míry z exportu; chybí-li (jiná mez, jiná relace), dopočítají se
     await modelStats([...leaves.values()], exactMax, full, "exportStats");
-    const helper = h.make();
+    let helper: KernelClient | null = null;
     let split: StepSplit | null;
     try {
-      split = await h.split(data, () => helper);
+      split = await h.split(data, () => (helper ??= h.make()));
     } finally {
-      helper.shutdown();
+      (helper as KernelClient | null)?.shutdown();
     }
     if (!split) throw new Error(tr("soubor neobsahuje strom sestavy"));
     const nodes = new Map(split.nodes.map((n) => [n.pd, n]));
@@ -296,7 +304,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       const st = h.stats?.get(key) ?? (await k.stepStats(bytes, full, exactMax));
       read.set(x.pd, st);
       h.stats?.put(key, st);
-    });
+    }, isOwn(leaves.values())); // jako u malé sestavy: soubor čte totéž jádro, má na to volné místo po stavbě
     /** míry výrobku ze souboru; díl z více těles je v souboru malá podsestava */
     const memo = new Map<number, KernelShapeStats | null>();
     const fileOf = (pd: number, depth = 0): KernelShapeStats | null => {

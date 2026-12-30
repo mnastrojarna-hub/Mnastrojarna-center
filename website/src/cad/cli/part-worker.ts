@@ -39,20 +39,23 @@ export function partBudget(maxMemMB: number, cores = availableParallelism()): { 
 
 export function cliWorkers(entry: string, init: PartInit, maxMemMB: number, stats?: AsmWorkers["stats"]): AsmWorkers {
   const b = partBudget(maxMemMB);
+  /** konec posledních vyměněných jader: nové začne počítat, až staré vrátí paměť – jinak stojí v paměti obě */
+  let gone: Promise<unknown> = Promise.resolve();
   const transport: KernelTransport = {
     cancellable: true,
     spawn(on) {
       const w = new Worker(new URL(entry), { workerData: { mcad: PART_TAG, init: { lang: init.lang, version: init.version, origin: init.origin, fontsDir: init.fontsDir, wasm: init.wasm } } });
+      const before = gone;
       let alive = true;
       w.on("message", (m) => alive && on.message(m));
       w.on("error", (e: Error) => alive && on.message({ fatal: true, error: `${e.name}: ${e.message}` }));
       // konec vlákna bez chyby i bez odpovědi: bez toho by běh čekal navždy a nic by se nenahlásilo
       w.on("exit", (code) => alive && on.message({ fatal: true, error: `kernel worker exited (${code})` }));
       return {
-        post: (m) => w.postMessage(m),
+        post: (m) => void before.then(() => alive && w.postMessage(m)).catch((e: Error) => alive && on.message({ fatal: true, error: `${e.name}: ${e.message}` })),
         terminate: () => {
           alive = false;
-          void w.terminate();
+          gone = Promise.allSettled([gone, w.terminate()]);
         },
       };
     },
