@@ -4891,6 +4891,7 @@ export const EN: Record<string, string> = {
  "Dvě kliknutí: nejdřív plocha nebo osa dílu, který se posune, potom místo, kam přijde. Rovná plocha dosedne na plochu, čep nebo díra se srovná do osy.": "Two clicks: first a face or axis of the part that moves, then the place where it goes. Flat faces are put together, a pin or hole is lined up on its axis.",
  "Dvě kola v záběru": "Two meshing gears",
  "dvě kola v záběru: z₁, z₂, modul, osová vzdálenost → díly a sestava s vazbou ozubení": "two meshing gears: z₁, z₂, module, centre distance → parts and an assembly with a gear mate",
+ "dvě kóty na jedné čáře": "two dimensions on one line",
  "Dvě kružnice": "Two circles",
  "Dvě tloušťky": "Two thicknesses",
  "Dvě úsečky": "Two lines",

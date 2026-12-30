@@ -4891,6 +4891,7 @@ export const DE: Record<string, string> = {
  "Dvě kliknutí: nejdřív plocha nebo osa dílu, který se posune, potom místo, kam přijde. Rovná plocha dosedne na plochu, čep nebo díra se srovná do osy.": "Zwei Klicks: zuerst eine Fläche oder Achse des Teils, das sich bewegt, dann das Ziel. Ebene Flächen liegen aufeinander, Zapfen oder Bohrung richten sich auf die Achse aus.",
  "Dvě kola v záběru": "Zwei kämmende Räder",
  "dvě kola v záběru: z₁, z₂, modul, osová vzdálenost → díly a sestava s vazbou ozubení": "zwei kämmende Räder: z₁, z₂, Modul, Achsabstand → Teile und Baugruppe mit Zahnradbedingung",
+ "dvě kóty na jedné čáře": "zwei Maße auf einer Linie",
  "Dvě kružnice": "Zwei Kreise",
  "Dvě tloušťky": "Zwei Dicken",
  "Dvě úsečky": "Zwei Linien",
