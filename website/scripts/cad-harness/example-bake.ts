@@ -14,6 +14,11 @@ import type { BuildResult, CadDoc, ComponentSource } from "@/cad/types";
 import { setHostAssets } from "@/cad/host-assets";
 import { makeKernelClient } from "@/cad/kernel-client";
 import { inProcessTransport } from "@/cad/kernel-inprocess";
+import { solveAsm } from "@/cad/asm-agent";
+import { makeAsmEnv } from "@/cad/engine/asm-env";
+import { springCheck } from "@/cad/engine/spring-fresh";
+import { newAsmCaches, type Workspace } from "@/cad/engine/workspace";
+import { mateFacesOf } from "@/cad/w28rychlost/mate-faces";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -41,7 +46,34 @@ export async function bake(web: string, saved: CadDoc): Promise<{ bytes: Uint8Ar
     process.stderr.write(`\r${parts.length}/${need.size} ${p.name}                    `);
   }
   process.stderr.write("\n");
+  if (asm) await addMateFaces(kernel, doc, parts);
   return { bytes: await packExample(doc, parts, "normal"), parts, leaves };
+}
+
+/** VE28-14: k dílům ukázky geometrie ploch, kterých se drží vazby a pružiny – přepočet vazeb pak díly nestaví */
+async function addMateFaces(kernel: Awaited<ReturnType<typeof kernelOf>>, doc: CadDoc, parts: { key: string; result: BuildResult }[]): Promise<number> {
+  const asm = newAsmCaches();
+  for (const p of parts) asm.cache.set(p.key, p.result);
+  await kernel.asmKnow(flattenLeaves(doc).map((l) => ({ key: l.key, source: l.comp.source })));
+  const ws = { asm, docKey: () => "ukazka", findPart: () => null } as unknown as Workspace;
+  await solveAsm(doc, makeAsmEnv(ws, kernel, {}));
+  await springCheck(ws, kernel, doc, {});
+  let n = 0;
+  for (const p of parts) {
+    const f = mateFacesOf(p.key);
+    if (f) p.result = { ...p.result, mateFaces: f };
+    n += Object.keys(f ?? {}).length;
+  }
+  return n;
+}
+
+/** jen doplní geometrii ploch vazeb do hotové ukázky (tvary dílů zůstanou) */
+export async function bakeMateFacesOf(web: string, mnu: Uint8Array): Promise<{ bytes: Uint8Array; faces: number }> {
+  const x = await openExample(mnu);
+  const parts = [];
+  for (const b of x.blocks) parts.push((await examplePart(b))!);
+  const faces = await addMateFaces(await kernelOf(web), x.doc, parts);
+  return { bytes: await packExample(x.doc, parts, "normal"), faces };
 }
 
 /** hotové pohledy výkresu ukázky (UK27-08): list spočítá jádro jednou a zapíše se, co z těles četl; přehrání se hned porovná */

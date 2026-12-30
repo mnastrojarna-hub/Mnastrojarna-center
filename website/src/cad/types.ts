@@ -538,6 +538,8 @@ export type BuildResult = {
   vertices?: Float32Array;
   /** VE28-09: přesné těleso dílu, který se staví dlouho (sbalené, bez sítě) – uloží se do souboru (w28rychlost/exact-body.ts) */
   exact?: Uint8Array;
+  /** VE28-14: geometrie ploch (`5`), hran (`e5`) a vrcholů (`v5`), kterých se drží vazby sestavy – jen v hotovém dílu ze souboru */
+  mateFaces?: Record<string, import("./asm-kernel").MateFaceInfo>;
   /** tělesa dílu (více těles) s globálními indexy ploch a hran */
   bodies?: BodyInfo[];
   /** asociativně vyřešené roviny skic (`planeDef`) a pomocných rovin – UI je promítne do dokumentu */

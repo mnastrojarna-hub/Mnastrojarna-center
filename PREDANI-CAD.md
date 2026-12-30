@@ -1,5 +1,9 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **30. 12. 2026 ráno:** vydání 6 (`claude/w28-vydani-6`) = rychlý start, pohyb s ověřením, AP242, hlídač výpadku jádra (26 s místo 75 s),
+> ukázky s kritérii pohybu. Velká kontrola se spouští přes `vetev-testy.yml`. Na `claude/w28-dalsi` je navíc sloučená paměť (`w28pamet/`)
+> a geometrie ploch vazeb v hotových dílech (`w28rychlost/mate-faces.ts`, VE28-14) – po změně ukázky pustit `node scripts/cad-ukazky/vyrob.mjs <název> --jen-vazby`.
+
 > **30. 12. 2026 (větev `claude/w28-dalsi`):** na webu je vydání `9633b952` (OP28, okno „Bez výkresu“ BD28-01 až 04, ohýbané trubky TR28).
 > Na větvi navíc: lišta trubky na mobilu a BD28-05/06/08 (`w28bezvykresu/`: `check*.ts` úplnost, `pmi-*.ts` STEP AP242, `tags.ts` popisky).
 > Když nahrání skončí „Your IP address may be blocked“, je vydání hotové: otevřít `/nasazeni/?krok` a ověřit `?stav` (NS28-05).

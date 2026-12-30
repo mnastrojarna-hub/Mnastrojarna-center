@@ -28,6 +28,7 @@ import { noteKernelFail } from "./w28hlaseni/kernel-fails";
 import type { KnownPart } from "./w28rychlost/ready-body";
 import type { KernelArgs, KernelEnvelope, KernelMsg, KernelReqOp, KernelResults, StepSplitResult } from "./kernel-protocol";
 import { quiet } from "./w28hlaseni/quiet";
+import { askMateFace } from "./w28rychlost/mate-faces";
 
 export type { TopologyResult } from "./kernel-protocol";
 
@@ -440,9 +441,9 @@ export function makeKernelClient(t: KernelTransport) {
     process: (req: ProcReq) => call({ op: "process", req }),
     /** porovnání dílu s referenčním modelem (STEP / BREP / STL): objemy, rozdílová tělesa, mapa odchylek – viz compare.ts */
     compare: (doc: CadDoc, file: ReferenceFile, opts?: CompareOptions) => call({ op: "compare", doc, file, opts }),
-    mateFace: (key: string, index: number) => call({ op: "mateFace", key, index }),
+    mateFace: (key: string, index: number) => askMateFace(key, index, undefined, () => call({ op: "mateFace", key, index })),
     /** hrana / vrchol dílu nebo jemná síť plochy („mesh“) pro pokročilé vazby sestavy */
-    mateEnt: (key: string, index: number, ent: "edge" | "vertex" | "mesh") => call({ op: "mateEnt", key, index, ent }),
+    mateEnt: (key: string, index: number, ent: "edge" | "vertex" | "mesh") => (ent === "mesh" ? call({ op: "mateEnt", key, index, ent }) : askMateFace(key, index, ent, () => call({ op: "mateEnt", key, index, ent }))),
     cylFace: (key: string, radius: number) => call({ op: "cylFace", key, radius }),
     inspect: (src: ShapeSrc, ref: EntRef, density?: number | null) => call({ op: "inspect", src, ref, density }),
     /** filtr výběru Prvek: prvek historie, který vytvořil plochu `index` dílu, a všechny jeho plochy */
