@@ -9,7 +9,7 @@ import { assemblyLines, autoNumber, cleanText, partLines, sheetLines, type PartS
 export type TaskGoal = "package" | "model" | "drawing" | "assembly";
 export type TaskInput = { goal: TaskGoal; brief?: string; name?: string; part?: PartSpec; parts?: PlacedPart[]; script?: string; /** STEP / .mcad jako vstup výkresu */ file?: string; author?: string; drawing_number?: string; out?: string };
 
-export const slugOf = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).toLowerCase() || "balik";
+export const slugOf = (s: string) => s.replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).toLowerCase() || "balik";
 
 const hasSheet = (s: string) => /^\s*(?:výkres|vykres|drawing|zeichnung)(?=\s|$)/imu.test(s);
 export const hasHandover = (s: string) => /^\s*(?:předat|predat|deliver|übergeben|ubergeben)(?=\s|$)/imu.test(s);

@@ -8,6 +8,7 @@ const RULES: [RegExp, string][] = [
   // „se čtyřmi děrami“ → „s 4 díry“ (čtečka počítá číslem a prvním pádem)
   ...([["dvěma", 2], ["třemi", 3], ["čtyřmi", 4], ["pěti", 5], ["šesti", 6], ["osmi", 8]] as const).map(([w, n]): [RegExp, string] => [new RegExp(String.raw`(?<!\p{L})${w}(?=\s+(?:děr|dír|otvor|závit)\p{L}*)`, "giu"), String(n)]),
   [/(?<!\p{L})(?:děrami|dírami|otvory)(?!\p{L})/giu, "díry"],
+  ...([["zwei", 2], ["drei", 3], ["vier", 4], ["fünf", 5], ["sechs", 6], ["acht", 8]] as const).map(([w, n]): [RegExp, string] => [new RegExp(String.raw`(?<!\p{L})${w}(?=\s+(?:Gewinde|Durchgangs)?\s?(?:bohrung|löcher))`, "giu"), String(n)]),
   [new RegExp(String.raw`(?<=\d\s+)(?:gewinde|závit(?:y|ů|em)?|threads?|tapped\s+holes?|gewindebohrungen)\s+(?=M\d)`, "giu"), "× "],
   [/\s+(?:a|and|und)\s+(?:(?:an?|the|eine[rm]?)\s+)?(?=uprostřed\s+(?:je\s+)?(?:dír|otv)|(?:(?:střed|centr|central|mittl)\p{L}*\s+)(?:dír|otv|hole|bore|bohr)|bohrung\s+mittig)/giu, ", "],
   [new RegExp(String.raw`(?<![\d.,])((?:\d+|one|two|three|four|five|six|eight|an?)\s+)?(${N})\s*([A-HJS]{1,2}\d{1,2})\s+(through\s+)?holes?\b`, "giu"), "$1hole Ø$2 $3 $4"],
@@ -23,15 +24,19 @@ const RULES: [RegExp, string][] = [
   [new RegExp(String.raw`\bO\.?D\.?\s*[:=]?\s*[Øø⌀]?\s*(?=${N})`, "gu"), "outer Ø"],
   [new RegExp(String.raw`\bI\.?D\.?\s*[:=]?\s*[Øø⌀]?\s*(?=${N})`, "gu"), "inner Ø"],
   [new RegExp(String.raw`\b(bore|bohrung|mittelbohrung)\s+(?=${N}\s*(?:mm\s*)?[A-Z]{1,2}\d)`, "giu"), "$1 Ø"],
-  [new RegExp(String.raw`(\d+\s*[x×]?\s*(?:through\s+)?holes?)\s+(?:of\s+)?(${N})\s*mm(?=\s+(?:on|at|in|dia)\b)`, "giu"), "$1 Ø$2"],
+  [new RegExp(String.raw`(\d+\s*[x×]?\s*(?:through\s+)?holes?)\s+(?:of\s+)?(${N})\s*mm(?=\s+(?:on|at|in|dia)\b|,?\s+${N}\s*mm\s+from)`, "giu"), "$1 Ø$2"],
   [new RegExp(String.raw`(?<![\d.,])((?:\d+|one|two|three|four|five|six|eight|an?)\s+)?(${N})\s*mm\s+(through\s+)?holes?\b`, "giu"), "$1hole Ø$2 $3"],
   [/(\d+)\s*[x×]\s*holes?\s+(?=Ø)/giu, "$1× "],
   [new RegExp(String.raw`(?:ve?\s+|im\s+|at\s+)?(?:vzdálenost\p{L}*\s+(?:středů?\s+)?od\s+(?:okraj|hran|kraj)\p{L}*|edge\s+distance|distance\s+from\s+(?:the\s+)?edges?|randabstand)(?:\s+(?:je|of|von)|\s*[:=])?\s+(${N})(?:\s*mm)?(?![\d,.]*\d)`, "giu"), "$1 mm od okrajů"],
   [new RegExp(String.raw`(?:mit\s+|with\s+(?:an?\s+)?)?(${N})\s*mm\s+(?:randabstand|edge\s+distance|vom\s+rand)`, "giu"), "$1 mm od okrajů"],
   [new RegExp(String.raw`\b(ramen\p{L}*|legs|schenkel)\s+(${N})\s*(?:mm\s*)?(?:a|and|und)\s+(${N})`, "giu"), "$1 $2 × $3"],
+  [new RegExp(String.raw`(Ø\s*${N}(?:\s*mm)?)\s+(?:délk[ay]|dl\.|length|länge)\s+(?=${N})`, "giu"), "$1 × "],
+  // „z plechu 2 mm“, „2 mm sheet metal“, „3 mm Blech“ → tloušťka
+  [new RegExp(String.raw`((?:z|ze)\s+plechu)\s+(?=${N}\s*mm)`, "giu"), "$1 tl. "],
+  [new RegExp(String.raw`(?<![\d.,×x*]\s*)(${N})\s*mm\s+(sheet(?:[\s-]*metal)?|blech)(?!\p{L})`, "giu"), "$2 t = $1 mm"],
 ];
 /** plechový úhelník: „vnitřní rádius 3“ je poloměr ohybu, ne zaoblení hrany */
-const SHEET = /plech|sheet[\s-]*metal|blech/iu;
+const SHEET = /plech|sheet(?:[\s-]*metal)?\b|blech/iu;
 const ANGLE = /úhelník|ramen|\bangle\b|\blegs?\b|winkel|schenkel/iu;
 const INNER_R = /(?:vnitřní\s+(?:rádius|radius|poloměr)|(?:inside|inner|internal)\s+radius|innenradius)(?!\s+ohyb)/giu;
 export const briefPhrases = (t: string): string => RULES.reduce((s, [re, to]) => s.replace(re, to), SHEET.test(t) && ANGLE.test(t) ? t.replace(INNER_R, "vnitřní poloměr ohybu") : t);

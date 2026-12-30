@@ -43,7 +43,7 @@ kapsa: chybí rozměry	Tasche: Maße fehlen
 kapsy jdou zadat jen u desky	Taschen gehen nur bei einer Platte
 kotouč / příruba: chybí průměr nebo tloušťka	Scheibe / Flansch: Durchmesser oder Dicke fehlt
 materiál zadání neuvádí – razítko zůstane bez něj	die Aufgabe nennt keinen Werkstoff – das Schriftfeld bleibt ohne ihn
-materiál „{0}“ je bez označení jakosti – v razítku není	Werkstoff „{0}“ ist ohne Sorte – er steht nicht im Schriftfeld
+materiál „{0}“ je bez označení jakosti	der Werkstoff „{0}“ hat keine Sortenbezeichnung
 mcad: vstup nelze přečíst: {0}	mcad: Eingabe nicht lesbar: {0}
 menší hodnotu MCAD vyzkoušel, ale sám nepoužil – je to změna zadání; rozhodni a pošli úkol s tímto řádkem znovu	MCAD hat einen kleineren Wert geprüft, aber nicht verwendet – er ändert die Aufgabe; entscheiden und die Aufgabe mit dieser Zeile erneut senden
 náboj Ø{0} musí být menší než kotouč Ø{1}	die Nabe Ø{0} muss kleiner als die Scheibe Ø{1} sein

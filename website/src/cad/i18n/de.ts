@@ -7432,7 +7432,7 @@ export const DE: Record<string, string> = {
  "Materiál": "Werkstoff",
  "materiál „{0}“": "Werkstoff „{0}“",
  "materiál „{0}“ (už v razítku)": "Werkstoff „{0}“ (bereits im Schriftfeld)",
- "materiál „{0}“ je bez označení jakosti – v razítku není": "Werkstoff „{0}“ ist ohne Sorte – er steht nicht im Schriftfeld",
+ "materiál „{0}“ je bez označení jakosti": "der Werkstoff „{0}“ hat keine Sortenbezeichnung",
  "materiál „{0}“ je pokyn („{1}“) – materiál je označení (např. „1.2379“, „C45“)": "Werkstoff „{0}“ ist eine Anweisung („{1}“) – der Werkstoff ist eine Bezeichnung (z. B. „1.2379“, „C45“)",
  "materiál „{0}“ je třídy {1} – hustota podle zvolené třídy {2} ({3} g/cm³) ze stejné skupiny": "Werkstoff „{0}“ gehört zur Klasse {1} – Dichte nach der gewählten Klasse {2} ({3} g/cm³) derselben Gruppe",
  "materiál „{0}“ je třídy {1}, hustota se ale počítá podle třídy {2} ({3} g/cm³) – označení v razítku a třída si odporují: opravte označení, nebo zvolte třídu {1}": "Werkstoff „{0}“ gehört zur Klasse {1}, die Dichte wird aber nach Klasse {2} ({3} g/cm³) berechnet – Bezeichnung im Schriftfeld und Klasse widersprechen sich: Bezeichnung korrigieren oder Klasse {1} wählen",

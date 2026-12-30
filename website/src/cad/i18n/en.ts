@@ -7432,7 +7432,7 @@ export const EN: Record<string, string> = {
  "Materiál": "Material",
  "materiál „{0}“": "material “{0}”",
  "materiál „{0}“ (už v razítku)": "material “{0}” (already in the title block)",
- "materiál „{0}“ je bez označení jakosti – v razítku není": "material “{0}” has no grade – it is not in the title block",
+ "materiál „{0}“ je bez označení jakosti": "the material \"{0}\" has no grade",
  "materiál „{0}“ je pokyn („{1}“) – materiál je označení (např. „1.2379“, „C45“)": "material „{0}“ is an instruction („{1}“) – the material is a designation (e.g. „1.2379“, „C45“)",
  "materiál „{0}“ je třídy {1} – hustota podle zvolené třídy {2} ({3} g/cm³) ze stejné skupiny": "material “{0}” is of class {1} – density according to the chosen class {2} ({3} g/cm³) from the same group",
  "materiál „{0}“ je třídy {1}, hustota se ale počítá podle třídy {2} ({3} g/cm³) – označení v razítku a třída si odporují: opravte označení, nebo zvolte třídu {1}": "material “{0}” is of class {1}, but the density is computed for class {2} ({3} g/cm³) – the title block designation and the class contradict each other: correct the designation, or choose class {1}",

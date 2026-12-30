@@ -16,6 +16,7 @@ import { mergeCodexToml } from "../cli/kit";
 import { main, type Io } from "../cli/main";
 import { kitHookState } from "../w25hook/kit-hook-check";
 import { MCP_EXTRA } from "./mcp-extra";
+import { OUTCOME_TOOLS } from "../w28agenti/names";
 
 const WEB = path.resolve(__dirname, "../../..");
 const KIT = path.join(WEB, "public", "cad", "agent-kit");
@@ -94,7 +95,7 @@ describe("tentýž scénář ve všech hostitelích (PL26-05)", () => {
     expect(fs.existsSync(path.join(ext, man.icon)) && fs.existsSync(path.join(ext, man.server.entry_point))).toBe(true);
     const desktop: Srv = { command: process.execPath, args: man.server.mcp_config.args.map((a: string) => a.replace("${__dirname}", ext)), env: { MCAD_DESKTOP_DIR: path.join(tmp, "Dokumenty", "MCAD") } };
     const ref = await scenario("claude", claude);
-    expect(ref.tools).toEqual(["start", "run", "stav", "export", "nahlasit", ...MCP_EXTRA]);
+    expect(ref.tools).toEqual([...OUTCOME_TOOLS, "start", "run", "stav", "export", "nahlasit", ...MCP_EXTRA]);
     expect(ref.msg).toMatch(/Deska/);
     expect(ref.files.some((f) => f.endsWith(".step")) && ref.files.some((f) => f.endsWith(".pdf"))).toBe(true);
     for (const [n, s] of [["codex", codex], ["gemini", gemini], ["desktop", desktop]] as const) expect(await scenario(n, s), n).toEqual(ref);

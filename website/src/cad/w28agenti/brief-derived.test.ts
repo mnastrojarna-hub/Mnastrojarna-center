@@ -1,3 +1,4 @@
+import { briefFilletRadii } from "../w25a21g/brief-feat";
 import { describe, expect, it } from "vitest";
 import { briefFacts } from "../w25a21/brief-facts";
 import { briefBores, briefDerived, stackLengths } from "./brief-derived";
@@ -49,4 +50,17 @@ it("Ø18 h6 bez slova díry je hřídel, Ø18 H7 a „díra Ø18 h6“ díra", (
   expect(briefFacts(["chci hladký čep průměr 18 h6, délka 90"]).holes).toEqual([]);
   expect(briefFacts(["Deska 50 × 50 × 10, Ø18 H7 skrz"]).holes).toHaveLength(1);
   expect(briefFacts(["díra Ø18 h6"]).holes).toHaveLength(1);
+});
+
+describe("vlna 28: hloubka kapsy a poloměr ohybu patří svému prvku", () => {
+  it("hloubka za slovem kapsa není hloubka děr před ním", () => {
+    const h = briefFacts(["Deska 180 x 120 x 20 mm, v rozích 4 díry Ø11 skrz 15 mm od hran, uprostřed kapsa 60 x 40 hloubka 8."]).holes[0];
+    expect(h).toMatchObject({ d: 11, through: true });
+    expect(h.depth).toBeUndefined();
+    expect(briefFacts(["Deska 60 × 40 × 20, díra Ø11 hloubka 8 v 10; 10."]).holes[0].depth).toBe(8);
+  });
+  it("bend radius není zaoblení hrany, corner radius ano", () => {
+    expect(briefFilletRadii(["Bracket from 3 mm sheet, legs 60 x 40, bend radius 3."])).toEqual([]);
+    expect(briefFilletRadii(["Plate 60 x 40 x 10, corner radius 3."])).toEqual([3]);
+  });
 });

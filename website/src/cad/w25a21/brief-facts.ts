@@ -260,7 +260,8 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
     const chgM = /(?:zmen\w*\s+na|zmenen\w*\s+na|changed?\s+to|anderung\s+auf|geandert\s+auf|→|->)\s*([Ø⌀])\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
     const chgAt = chgM ? chgM.index + chgM[0].lastIndexOf(chgM[1]) : -1;
     const dias = [...ft.matchAll(/[Ø⌀]\s*(\d+(?:[.,]\d+)?)/g)].map((m) => ({ v: numOf(m[1]), at: m.index! })).filter((x) => x.at !== pcdDia && x.at !== chgAt);
-    const kw = HOLE_W.exec(ft);
+    // vlna 28: „díru Ø8 skrz v 20; 25 nahradit Ø12“ – 4. a 7. pád sám o sobě neurčuje, který Ø platí (cílový stojí za „skrz“)
+    const kw = HOLE_W.exec(ft.replace(/\bdir(?=(?:u|ou|am|ami)\b)/g, "___")) ?? HOLE_W.exec(ft);
     const kAt = kw ? kw.index : 0;
     let dia = dias.find((x) => x.at >= kAt) ?? [...dias].reverse().find((x) => x.at < kAt);
     const th = /(?<!\p{L})M(\d+(?:[.,]\d+)?)(?:\s*[×x]\s*(\d+(?:[.,]\d+)?))?/u.exec(t);
@@ -325,7 +326,10 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
     const angM = /(-?\d+(?:[.,]\d+)?)\s*°/.exec(t);
     // kolo 9 (a21f): hloubka zahloubení není hloubka díry
     const cb = counterboreOf(ft);
-    const depthM = holeDepthOutside(ft, cb);
+    const depthM0 = holeDepthOutside(ft, cb);
+    // vlna 28: „4 díry Ø11 skrz …, uprostřed kapsa 60 × 40 hloubka 8“ – hloubka za slovem kapsa patří kapse
+    const pk = depthM0 ? ft.search(/(?<![\p{L}])(?:kaps[auy]|pocket|tasche)(?![\p{L}])/u) : -1;
+    const depthM = depthM0 && pk > (dia?.at ?? th?.index ?? 0) && depthM0.index > pk ? null : depthM0;
     const edge = pos.length ? null : edgePosOf(ft, t);
     // kolo 7 (a21d, P2): závitová díra – hloubka závitu a hloubka vrtání zvlášť
     const isTh = !!(th && (!dia || th.index < dia.at));

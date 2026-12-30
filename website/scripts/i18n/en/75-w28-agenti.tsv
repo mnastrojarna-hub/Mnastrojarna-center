@@ -43,7 +43,7 @@ kapsa: chybí rozměry	pocket: dimensions missing
 kapsy jdou zadat jen u desky	pockets can only be given for a plate
 kotouč / příruba: chybí průměr nebo tloušťka	disc / flange: diameter or thickness missing
 materiál zadání neuvádí – razítko zůstane bez něj	the brief gives no material – the title block stays without it
-materiál „{0}“ je bez označení jakosti – v razítku není	material “{0}” has no grade – it is not in the title block
+materiál „{0}“ je bez označení jakosti	the material "{0}" has no grade
 mcad: vstup nelze přečíst: {0}	mcad: the input cannot be read: {0}
 menší hodnotu MCAD vyzkoušel, ale sám nepoužil – je to změna zadání; rozhodni a pošli úkol s tímto řádkem znovu	MCAD tried a smaller value but did not use it – it changes the brief; decide and send the job again with this line
 náboj Ø{0} musí být menší než kotouč Ø{1}	the hub Ø{0} must be smaller than the disc Ø{1}

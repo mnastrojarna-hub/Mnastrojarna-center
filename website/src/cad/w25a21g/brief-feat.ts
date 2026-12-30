@@ -47,7 +47,7 @@ export function briefFilletRadii(texts: readonly string[]): number[] {
       const s = fold(raw);
       if (!FIL_W.test(s)) continue;
       // „R5“ / „r 5“ / „radius 5“ / „zaoblení 3“ (číslo za slovem zaoblení, ne díra / roztečná kružnice)
-      for (const m of s.matchAll(/(?:(?<![\p{L}])r\s*|(?:zaobl\w*|radius|radien|fillet\w*|rundung\w*|verrund\w*|polomer\w*)\s+(?:r\s*)?(?:o\s+|of\s+|von\s+|=\s*)?)(\d+(?:[.,]\d+)?)(?!\s*[×x*]|\d|[.,]\d|\s*°)/gu)) {
+      for (const m of s.matchAll(/(?:(?<![\p{L}])r\s*|(?<!\b(?:bend(?:ing)?|biege)[\s-]*)(?:zaobl\w*|radius|radien|fillet\w*|rundung\w*|verrund\w*|polomer\w*)\s+(?:r\s*)?(?:o\s+|of\s+|von\s+|=\s*)?)(\d+(?:[.,]\d+)?)(?!\s*[×x*]|\d|[.,]\d|\s*°)/gu)) {
         const v = num(m[1]);
         if (v > 0 && !out.some((x) => eq(x, v))) out.push(v);
       }

@@ -7,7 +7,7 @@ import { tr } from "../i18n";
 import { briefFacts, briefTokens, fold, type BriefHole } from "../w25a21/brief-facts";
 import { pairPitch, symPositions } from "../w25a21/brief-layout";
 import { briefNormalize } from "../w25a21d/brief-normalize";
-import { briefMaterials } from "../w25a21f/brief-material";
+import { briefMaterialKind, briefMaterials } from "../w25a21f/brief-material";
 import { briefFits, type BriefFit } from "../w25a21f/brief-tol";
 import { bendOf, briefBores } from "./brief-derived";
 import { briefPhrases } from "./phrases";
@@ -32,13 +32,15 @@ const SHAPES: [PartSpec["shape"], RegExp][] = [
   ["disc", /\b(?:circular\s+plate|round\s+plate|kruhova\s+deska|runde\s+platte|deckel|prirub\w*|kotouc\w*|podlozk\w*|vick\w*|vik[oa]|washers?|flange|\w*flansch|disc|disk|\w*scheibe|valec|cylinder|zylinder|rondel\w*)\b/u],
   ["plate", /\b(?:desk\w*|\w*plate|\w*platte|kvadr\w*|hranol\w*|block|blok\w*|quader|lista|listy|leiste|kostk\w*|cube|wurfel)\b/u],
 ];
+const KIND_NAME: Record<string, string> = { hlinik: "hliník", nerez: "nerez", mosaz: "mosaz", med: "měď", titan: "titan" };
 /** prvky, které strukturovaný díl neumí – bez nich by výsledek nebyl podle zadání */
 const UNSUPPORTED = /\b(?:drazk\w*|slots?|grooves?|nut(?:en)?|keyways?|passfeder\w*|per[oa]|zebr\w*|ribs?|rippen?|ozuben\w*|gears?|zahnrad\w*|kuzel\w*|taper\w*|cones?|konisch\w*|kegel\w*|zapich\w*|undercut\w*|freistich\w*|osazen\w*|vyrez\w*|cutouts?|ausschnitt\w*|skorepin\w*|ovaln\w*|sestav\w*|assembly|baugruppe\w*|svar\w*|weld\w*|schweiss\w*|zavitov\w*\s+tyc\w*|sestihran\w*|hexagon\w*|sechskant\w*|rozvin\w*|vlozk\w*)\b/u;
 
 function holeOf(h: BriefHole, p: PartSpec, i: number, out: BriefRead): HoleSpec | null {
   const name = h.thread ?? `Ø${fmt(h.d)}`;
   const spec: HoleSpec = h.thread ? { thread: h.thread } : { diameter: h.d };
-  const depth = h.tdepth ?? h.depth;
+  // „skrz“ u díry platí i tehdy, když je ve větě hloubka jiného prvku (kapsy)
+  const depth = h.tdepth ?? (h.through ? undefined : h.depth);
   if (h.ddepth !== undefined) out.missing.push(tr("díra {0}: hloubku vrtání zvlášť zadej příkazem MCADu (pole script)", name));
   if (depth !== undefined) spec.depth = depth;
   else if (!h.through) out.assumed.push(tr("díra {0} je skrz (zadání hloubku neuvádí)", name));
@@ -212,7 +214,7 @@ export function readBrief(brief: string): BriefRead {
 
   const mats = briefMaterials([brief]);
   const word = MAT_W.exec(ft)?.[0].trim();
-  if (mats.length === 1) part.material = mats[0];
+  if (mats.length === 1) part.material = mats[0].replace(/^(?=[1-8]\d{3}(?:-T\d+)?$)/, "EN AW-");
   else if (mats.length > 1) out.missing.push(tr("zadání má víc materiálů: {0}", mats.join(", ")));
   else if (word && /\d/.test(word)) {
     // označení, které MCAD nemá v tabulce (CuSn8), se vezme doslova ze zadání
@@ -220,7 +222,12 @@ export function readBrief(brief: string): BriefRead {
     part.material = new RegExp(last.replace(/[^a-z0-9-]/gu, "."), "iu").exec(brief)?.[0] ?? last;
     used.push(...usedNumbers(part.material));
   }
-  else if (word) out.assumed.push(tr("materiál „{0}“ je bez označení jakosti – v razítku není", word));
+  else if (word) {
+    // jen druh („mosaz“): model dostane druh kvůli hmotnosti, jakost musí doplnit člověk
+    const kind = KIND_NAME[briefMaterialKind([brief]) ?? ""];
+    if (kind) part.material = kind;
+    out.assumed.push(tr("materiál „{0}“ je bez označení jakosti", word));
+  }
   else out.assumed.push(tr("materiál zadání neuvádí – razítko zůstane bez něj"));
   const { fits, lost } = fitsOfBrief(brief);
   for (const l of lost) out.missing.push(tr("uložení {0}: ze zadání nejde určit průměr", l));
@@ -243,7 +250,7 @@ export function fitsOfBrief(brief: string): { fits: BriefFit[]; lost: string[] }
   const lost = [...t.matchAll(/(?<![\p{L}\d.,])(\d+(?:[.,]\d+)?)\s*(?:mm\s*)?((?:[E-HJKNPRS]|JS|[d-hjknprs]|js)(?:[5-9]|1[0-3]))(?![\p{L}\d.,-])/gu)].filter((m) => !fits.some((f) => eq(f.d, num(m[1])))).map((m) => `${m[1]} ${m[2]}`);
   return { fits, lost };
 }
-const NAME_STOP = /^(?:s|z|a|an|i|the|with|mit|aus|made|of|on|ein|eine|einen|mi|me|mir|for|pro|für|need|want|please|prosím|bitte|potřebuji|potřebuju|chci|chceme|brauche|ich|wir|we|udělej|udělejte|vyrob|vyrobte|navrhni|nakresli|vymodeluj|připrav|create|make|design|model|draw|erstelle|konstruiere|zeichne|vnější|vnitřní|průměr|průměru|délka|délky|tloušťka|outer|inner|outside|inside|diameter|length|thickness|od|id|außendurchmesser|durchmesser|länge|dicke|lang)$/iu;
+const NAME_STOP = /^(?:außen|innen|s|z|a|an|i|the|with|mit|aus|made|of|on|ein|eine|einen|mi|me|mir|for|pro|für|need|want|please|prosím|bitte|potřebuji|potřebuju|chci|chceme|brauche|ich|wir|we|udělej|udělejte|vyrob|vyrobte|navrhni|nakresli|vymodeluj|připrav|create|make|design|model|draw|erstelle|konstruiere|zeichne|vnější|vnitřní|průměr|průměru|délka|délky|tloušťka|outer|inner|outside|inside|diameter|length|thickness|od|id|außendurchmesser|durchmesser|länge|dicke|lang)$/iu;
 /** název dílu, když ho agent nedal: první slova zadání do prvního čísla */
 export function nameFromBrief(brief: string): string {
   const m = /^[^\d,.:;Ø⌀()]+/u.exec(brief.trim());

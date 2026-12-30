@@ -67,6 +67,15 @@ describe("zadání větou → díl (AG28-01)", () => {
     expect(ok("Úhelník z plechu tl. 3 mm, ramena 100 a 60, šířka 80, vnitřní rádius 3, S235")).toMatchObject({ shape: "sheet_angle", length: 100, height: 60, width: 80, thickness: 3, bend_radius: 3 });
     expect(ok("Bracket from sheet metal, 70 x 45 legs, 40 wide, 2 mm thick, inside bend radius 2, material 1.4301.")).toMatchObject({ width: 40, bend_radius: 2 });
   });
+  it("úseky slovem délka, hliník s číslem, druh bez jakosti, německé počty závitů", () => {
+    expect(ok("Hřídel: Ø25 délka 30, Ø35 délka 60, Ø25 délka 30, ocel C45")).toMatchObject({ shape: "shaft", segments: [{ diameter: 25, length: 30 }, { diameter: 35, length: 60 }, { diameter: 25, length: 30 }] });
+    expect(ok("Base plate 220 x 140 x 18, aluminium 6061.")).toMatchObject({ material: "EN AW-6061" });
+    expect(ok("Distanzring Außendurchmesser 50, Innendurchmesser 30, Dicke 8, Messing.")).toMatchObject({ material: "mosaz" });
+    expect(ok("Platte 160 × 90 × 12, vier Gewindebohrungen M6 in den Ecken, Randabstand 10, C45.").holes).toHaveLength(1);
+  });
+  it("4 holes 9 mm 10 mm from edges", () => {
+    expect(ok("Plate 100 x 60 x 10 mm, S235, 4 holes 9 mm 10 mm from edges.").holes).toMatchObject([{ diameter: 9, positions: [[10, 10], [90, 10], [10, 50], [90, 50]] }]);
+  });
   it("název z první věty", () => {
     expect(nameFromBrief("Příruba Ø160 × 20")).toBe("Příruba");
     expect(nameFromBrief("Plate 200 x 100 x 20 mm")).toBe("Plate");
