@@ -28,7 +28,7 @@ describe("jména uživatele v hlášení", () => {
   });
   it("co opravdu odejde: varování kusovníku bez jmen, kód a rada zůstanou", async () => {
     const sent: CadIssueRequest[] = [];
-    const text = 'vyráběné díly bez čísla výkresu: Držák Novák, Čep zákazníka – číslo: výkres razítko číslo="…" v dílu';
+    const text = 'vyráběné díly bez čísla výkresu: Držák Novák, Čep zákazníka – číslo: číslo "…" v dílu';
     const run = {
       v: 1, ok: true, strict: false, ms: 1, lang: "cs", counts: { lines: 2, ops: 2, ok: 1, notes: 0, warnings: 2, errors: 0 },
       entries: [

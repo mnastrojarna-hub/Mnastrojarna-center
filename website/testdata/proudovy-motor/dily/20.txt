@@ -1,4 +1,5 @@
 nový díl "Rozváděcí lopatka VTK 3. stupně"
+číslo "MD-021"
 materiál Inconel 718
 skica počátek 0 0 0 normála 0 -0.998651590 0.051913400 osax 1 0 0: čára -23.5 354.5 23.5 354.5 23.5 359.3 9.85 359.3 9.85 366 15.5 366 15.5 374.6 -15.5 374.6 -15.5 366 -9.85 366 -9.85 359.3 -23.5 359.3 uzavřít
 rotovat 5.951512739 osa X

@@ -144,7 +144,7 @@ export type AgentOp =
   /** kontrola (tabulka dílu / sestavy) a porovnat (se souborem reference) – agent-check.ts, provedení engine/check.ts, compare-text.ts */
   | CheckOp
   | { k: "new"; name: string; assembly: boolean; line: number; /** `znovu` / `nový` za názvem (agent-runs.ts) */ reuse?: NewDocMode }
-  | { k: "meta"; patch: { name?: string; material?: string; materialName?: string; /** vlastní hustota [g/cm³] a hmotnost kusu [kg]; null = zrušit (MG27-04) */ density?: number | null; massEach?: number | null; color?: string; /** druh položky kusovníku dílu ({} = výchozí) – bod 19 */ supply?: SupplyInfo }; line: number }
+  | { k: "meta"; patch: { name?: string; /** číslo výkresu dílu nebo sestavy; null = zrušit */ number?: string | null; material?: string; materialName?: string; /** vlastní hustota [g/cm³] a hmotnost kusu [kg]; null = zrušit (MG27-04) */ density?: number | null; massEach?: number | null; color?: string; /** druh položky kusovníku dílu ({} = výchozí) – bod 19 */ supply?: SupplyInfo }; line: number }
   /**
    * prvek; `fillTop` = souřadnice v ose prvku doplnit na horní plochu tělesa (díra „v x y“ bez z, text); `fillPoints` = u díry
    * s více polohami, které body `points` se doplní (fillHoleTops, agent-hole.ts); `note` = poznámka do protokolu
@@ -247,6 +247,7 @@ syn("part", "díl", "dil", "součást", "soucast");
 syn("assembly", "sestava");
 syn("name", "název", "nazev", "pojmenovat");
 syn("material", "materiál", "material");
+syn("partno", "číslo", "cislo", "number", "nummer", "part-number", "teilenummer"); // číslo výkresu dílu bez založeného listu (MO28-70)
 syn("color", "barva", "colour");
 syn("density", "hustota", "rho", "dichte", "měrná-hmotnost"); // vlna 27 (MG27-04)
 syn("piecemass", "hmotnost", "váha", "vaha", "weight", "piece-mass", "masse", "gewicht", "stückgewicht"); // „mass“ je už kóta (Maß)
@@ -1117,6 +1118,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         case "piecemass":
           ops.push({ k: "meta", patch: { massEach: parseMassValue("massEach", tokens) }, line: no });
           return;
+        case "partno": {
+          // číslo "MD-001" · číslo auto = bez čísla; zapisuje se do údajů dílu a do razítka listů, které už jsou
+          const v = tokens.join(" ").trim();
+          if (!v) throw new Error(tr("číslo: zadejte číslo výkresu dílu, např. číslo \"MD-001\" (zrušit: číslo auto)"));
+          ops.push({ k: "meta", patch: { number: /^auto$/i.test(v) ? null : v }, line: no });
+          return;
+        }
         case "color":
           ops.push({ k: "meta", patch: { color: tokens[0] }, line: no });
           return;
@@ -1996,7 +2004,7 @@ export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmSta
 /** Seznam příkazů (pro nápovědu v konzoli a paletu). */
 export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string }[] = [
   { cmd: "nový díl [název] [znovu|nový] / nová sestava [název] [znovu|nový]", en: "new part / new assembly", de: "neu teil / neu baugruppe", desc: tr("nový dokument v nové záložce; opakovaný běh téhož skriptu použije záložku stejného názvu, kterou založil dřívější běh (ℹ doc.reused, obsah nahrazen; platí i pro normálie, otevřít a JSON) – „nový“ = vždy nová záložka, „znovu“ = i otevřený soubor nebo ruční záložka téhož názvu") },
-  { cmd: "název …, materiál …, barva #hex", en: "name, material, color", de: "name, werkstoff, farbe", desc: tr("materiál = třída hustoty (ocel, nerez, hliník, mosaz, měď, plast, titan, litina, bronz) nebo libovolné označení do razítka (ČSN 11 423, 1.0503)") },
+  { cmd: "název …, číslo \"…\", materiál …, barva #hex", en: "name, number, material, color", de: "name, nummer, werkstoff, farbe", desc: tr("materiál = třída hustoty (ocel, nerez, hliník, mosaz, měď, plast, titan, litina, bronz) nebo libovolné označení do razítka (ČSN 11 423, 1.0503)") },
   { cmd: "kvádr X Y Z [střed] [v x y z | na …] [osa …] [přidat|odebrat|průnik|nové] [těleso \"Název\"]", en: "box", de: "quader", desc: tr("kvádr; výchozí roh v poloze (počátek); „střed“ = poloha je střed kvádru („střed F1“ / „střed V3“ = střed v odkazu, „na střed plochy F1“ = roh); „osa“ = rozměr Z po ose, nejkratší otočení kolem polohy (osa -Z: Y a Z záporně; osa X: X 0…Z, Z −X…0; osa Y: Y 0…Z, Z −Y…0)") },
   { cmd: "válec D H [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "cylinder", de: "zylinder", desc: tr("válec průměr × výška; poloha = střed podstavy, válec roste ve směru osy (výchozí +Z); „odebrat“ = válcový otvor po libovolné ose (na výkrese popis díry Ø ↧ hloubka / skrz)") },
   { cmd: "koule D [v x y z | na …] [přidat|odebrat|průnik|nové]", en: "sphere", de: "kugel", desc: tr("koule průměr; poloha = střed koule") },

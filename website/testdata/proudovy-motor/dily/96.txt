@@ -1,4 +1,5 @@
 nový díl "Kuželový pastorek m6 z24"
+číslo "MD-097"
 materiál 18CrNiMo7-6
 kolo kuželové m 6 z 24 protikolo 48 b 32 díra 40
 stav

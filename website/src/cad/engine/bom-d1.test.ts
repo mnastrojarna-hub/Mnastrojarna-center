@@ -139,7 +139,7 @@ describe("bod 19 – vyráběný / normálie / nakupovaný", () => {
     expect(t).toMatch(/\n2;Šroub M12×40 ISO 4762;ISO 4762 – M12×40 – 12\.9;1;12\.9;0,157;0,157;normálie;ISO 4762;M12×40;12\.9;;;Normálie/);
     expect(t).toMatch(/\n4;Pouzdro;;1;Ocel;0,157;0,157;nakupovaný;;;;SFJ8-30;Katalog A;/);
     // vyráběný díl bez čísla = ⚠ (nikdy tichá prázdná buňka)
-    expect(codes(r, "bom.make-incomplete").map((e) => e.text)).toEqual(["vyráběné díly bez čísla výkresu: Deska A – číslo: výkres razítko číslo=\"…\" v dílu, nebo sestava komponenta \"…\" číslo \"…\""]);
+    expect(codes(r, "bom.make-incomplete").map((e) => e.text)).toEqual(["vyráběné díly bez čísla výkresu: Deska A – číslo: číslo \"…\" v dílu, nebo sestava komponenta \"…\" číslo \"…\""]);
     const c = await run(ws, 'sestava komponenta "Deska A" druh nakupovaný katalog "DA-K"\nsestava');
     expect(text(c)).toMatch(/#1 Deska A · díl · poloha \[0; 0; 0\] · ukotvená ⚓ · druh nakupovaný · katalog DA-K/);
     const back = await run(ws, 'sestava komponenta "Deska A" druh auto katalog ""\nsestava');

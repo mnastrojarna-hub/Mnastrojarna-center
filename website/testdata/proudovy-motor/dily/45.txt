@@ -1,4 +1,5 @@
 nový díl "Disk VTT 2. stupně"
+číslo "MD-046"
 materiál Inconel 718
 skica XZ: čára -22 291.71 -22 330.3 22 330.3 22 291.71 9 277.821 9 190 28 160 28 82 -28 82 -28 160 -9 190 -9 277.821 uzavřít
 rotovat osa X

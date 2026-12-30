@@ -1,4 +1,5 @@
 nový díl "Lopatka NTT 6. stupně"
+číslo "MD-064"
 materiál Inconel 718
 skica počátek 0 0 0 normála 0 -0.999748657 0.022419249 osax 1 0 0: čára -28 431.8 28 431.8 28 436 -28 436 uzavřít
 rotovat 2.569271951 osa X

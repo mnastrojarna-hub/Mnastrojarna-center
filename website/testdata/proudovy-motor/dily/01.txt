@@ -1,4 +1,5 @@
 nový díl "Disk ventilátoru"
+číslo "MD-002"
 materiál Ti-6Al-4V
 skica XZ: čára -150 300 -150 417.6 150 417.6 150 300 60 260 45 200 110 150 110 100 -110 100 -110 150 -45 200 -60 260 uzavřít
 rotovat osa X

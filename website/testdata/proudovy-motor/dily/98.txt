@@ -1,4 +1,5 @@
 nový díl "Kuželové kolo m4 z24"
+číslo "MD-099"
 materiál 18CrNiMo7-6
 kolo kuželové m 4 z 24 protikolo 24 b 20 díra 40
 stav

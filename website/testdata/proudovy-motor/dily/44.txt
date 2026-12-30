@@ -1,4 +1,5 @@
 nový díl "Lopatka VTT 2. stupně"
+číslo "MD-045"
 materiál Inconel 718
 skica počátek 0 0 0 normála 0 -0.999164107 0.040878923 osax 1 0 0: čára -24 330.6 24 330.6 24 336 -24 336 uzavřít
 rotovat 4.685685159 osa X

@@ -61,7 +61,7 @@ Poz. | Název | Číslo / norma | Ks | Materiál | kg/ks
 — Nakupované díly —
 4 | Pouzdro | K-1 | 1 | Ocel | 0,012
 ⚠ řádek 3: komponenta „Deska A“ je starší než díl „Deska A“ v záložce (výkres) – obnovit: sestava obnovit #1; kusovník a výkres ukazují údaje z vložení
-⚠ řádek 3: vyráběné díly bez čísla výkresu: Deska A, Přidržovač – číslo: výkres razítko číslo="…" v dílu, nebo sestava komponenta "…" číslo "…"
+⚠ řádek 3: vyráběné díly bez čísla výkresu: Deska A, Přidržovač – číslo: číslo "…" v dílu, nebo sestava komponenta "…" číslo "…"
 ⚠ řádek 3: vyráběné díly bez označení materiálu (jen třída): Deska A, Přidržovač – materiál 1.2379 v dílu
 
 Dokument: „Nástroj“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)

@@ -1,4 +1,5 @@
 nový díl "Palivová tryska"
+číslo "MD-039"
 materiál Inconel 625
 válec 33.6 14 v 3441.4 0 441 osa Z
 válec 18 118 v 3426.4 0 345 osa Z

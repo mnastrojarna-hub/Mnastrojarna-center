@@ -1,4 +1,5 @@
 nový díl "Ložisko 3 – klec"
+číslo "MD-084"
 materiál CuZn39Pb3
 skica XZ: čára 2410.16 122.5 2410.16 127.5 2449.84 127.5 2449.84 122.5 uzavřít
 rotovat osa X

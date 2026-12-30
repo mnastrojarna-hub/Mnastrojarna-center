@@ -25,6 +25,18 @@ export const metaOp: OpHandler<"meta"> = async (op, ctx) => {
     say(ctx, sp?.kind ? tr("✓ druh dílu „{0}“: {1}{2}", r.doc.name, supplyWord(sp.kind), extra.length ? ` · ${extra.join(" · ")}` : "") : tr("✓ druh dílu „{0}“: výchozí podle původu", r.doc.name));
     return;
   }
+  if (op.patch.number !== undefined) {
+    // číslo výkresu bez založeného listu (MO28-70): údaj dílu, který čte kusovník, balíček i nový list; hotové listy ho dostanou do razítka
+    const n = op.patch.number?.trim() ?? "";
+    r.doc = {
+      ...r.doc,
+      props: { ...r.doc.props, number: n || undefined },
+      ...(r.doc.drawings?.length ? { drawings: r.doc.drawings.map((s) => ({ ...s, meta: { ...s.meta, number: n } })) } : {}),
+    };
+    r.changed = true;
+    say(ctx, n ? tr("✓ číslo výkresu „{0}“: {1}", r.doc.name, n) : tr("✓ číslo výkresu „{0}“ zrušeno", r.doc.name));
+    return;
+  }
   if (op.patch.density !== undefined || op.patch.massEach !== undefined) {
     if (r.doc.kind === "assembly") throw new Error(tr("hustota a hmotnost: v sestavě se zadávají komponentě – sestava komponenta \"…\" hustota 0,6 nebo hmotnost 3,25"));
     r.doc = withMass(r.doc, op.patch);
@@ -33,8 +45,9 @@ export const metaOp: OpHandler<"meta"> = async (op, ctx) => {
     if (r.doc.massEach && op.patch.density) say(ctx, tr("→ hmotnost kusu {0} kg zadaná ručně má přednost před hustotou; zrušíš ji: hmotnost auto", fmt(r.doc.massEach, 6)));
     return;
   }
-  const { supply: _ignored, density: _d, massEach: _m, ...patch } = op.patch;
+  const { supply: _ignored, number: _n, density: _d, massEach: _m, ...patch } = op.patch;
   void _d;
+  void _n;
   void _m;
   void _ignored;
   // D3 / D5: označení materiálu s dalšími údaji razítka („1.2379 kalený na 58-60 HRC“) se rozdělí – materiál do modelu,

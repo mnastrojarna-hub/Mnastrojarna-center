@@ -70,7 +70,7 @@ describe("výkres", () => {
 
   it("dlouhý název v kusovníku zůstane celý (menší písmo), krátí se až pod 2,2 mm", () => {
     const long = "Rozváděcí lopatka NTK 1. stupně";
-    const d = makeDrawing(plate(), { ...meta, bom: [{ pos: 1, name: long, qty: 72 }, { pos: 2, name: `${long} – ${long}`, qty: 1 }] });
+    const d = makeDrawing(plate(), { ...meta, bom: [{ pos: 1, name: long, qty: 72 }, { pos: 2, name: Array(5).fill(long).join(" – "), qty: 1 }] });
     const t = d.texts.find((x) => x.s === long);
     expect(t?.size).toBeGreaterThanOrEqual(2.2);
     expect(t!.size).toBeLessThanOrEqual(2.8);

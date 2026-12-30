@@ -1,4 +1,5 @@
 nový díl "Hřídel kola příslušenství"
+číslo "MD-103"
 materiál 42CrMo4
 válec 29.98 130 osa X
 stav

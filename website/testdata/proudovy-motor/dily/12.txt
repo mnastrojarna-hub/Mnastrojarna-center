@@ -1,4 +1,5 @@
 nový díl "Výstupní lopatka obtoku"
+číslo "MD-013"
 materiál EN AW-7075
 skica počátek 0 0 0 normála 0 -0.997675147 0.068149115 osax 1 0 0: čára -100 1604 100 1604 100 1618 42 1618 42 1640 66 1640 66 1667 -66 1667 -66 1640 -42 1640 -42 1618 -100 1618 uzavřít
 rotovat 7.815370788 osa X
