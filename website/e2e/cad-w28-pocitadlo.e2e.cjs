@@ -1,6 +1,7 @@
 /** PO28-02: pouhé otevření se nepočítá, první nakreslený díl ano, a jen jednou. */
-import { chromium } from "playwright";
-const BASE = process.env.BASE ?? "http://localhost:8944";
+const { chromium } = require('playwright');
+const BASE = process.env.E2E_BASE || process.env.BASE || "http://localhost:8944";
+(async () => {
 const b = await chromium.launch();
 let bad = 0;
 const ok = (c, t) => (console.log(`${c ? "✓" : "✗"} ${t}`), c || (bad++, process.exitCode = 1));
@@ -21,3 +22,4 @@ await p.waitForTimeout(1000);
 ok(got.length === 1, "podruhé týž den už ne");
 await b.close();
 console.log(bad ? `CHYB ${bad}` : "HOTOVO");
+})();
