@@ -13,7 +13,7 @@ from OCP.BRepBndLib import BRepBndLib
 def D(s):
     b=Bnd_Box(); BRepBndLib.Add_s(s,b); return b.SquareExtent()**.5
 def vol(s,a):
-    BRepTools.Clean_s(s); M(s,a*D(s),False,.35,False); v=0; e=E(s,TopAbs_FACE)
+    BRepTools.Clean_s(s); M(s,a*D(s),False,.05,False); v=0; e=E(s,TopAbs_FACE)
     while e.More():
         f=TopoDS.Face_s(e.Current()); l=TopLoc_Location(); t=BRep_Tool.Triangulation_s(f,l)
         if t is None: return None
