@@ -44,19 +44,19 @@ export function remoteOutcomeText(n: RemoteOutcome): { title: string; descriptio
 }
 const SHORT = {
   en: {
-    export_manufacturing_package: "a part with its manufacturing drawing for production, e.g. “make this part and its drawing” → STEP, PDF, DXF and a report. Put the user's wording into brief verbatim and the shape into part (mm) or parts; brief alone is enough for a plate, flange, stepped shaft, tube and sheet-metal angle.",
+    export_manufacturing_package: "a part with its manufacturing drawing for production, e.g. “make this part and its drawing” → STEP, PDF, DXF and a report. Put the user's wording into brief verbatim and the shape into part (mm) or parts; brief alone is enough for a plate, flange, stepped shaft, tube and sheet-metal angle. “Without a drawing” in brief = tolerances and colours on the faces of the model plus a legend PDF.",
     create_3d_cad_model: "a 3D model or STEP of a part without a drawing, e.g. “model this bracket”. brief + part (mm); a more complex shape as MCAD commands in script.",
     create_manufacturing_drawing: "a dimensioned manufacturing drawing (PDF, DXF) of a described part, e.g. “make a drawing of this flange”. The STEP file of the user cannot be read here.",
     create_assembly: "an assembly with a bill of materials, e.g. “assembly with BOM”. parts = at least two named parts with dimensions in mm and a placement at.",
   },
   cs: {
-    export_manufacturing_package: "Díl i s výrobním výkresem, např. „udělej díl a výkres pro výrobu“ → STEP, PDF, DXF a protokol. Slova uživatele patří doslova do brief, tvar do part (mm) nebo parts; samotné brief stačí u desky, příruby, hřídele, trubky a plechového úhelníku.",
+    export_manufacturing_package: "Díl i s výrobním výkresem, např. „udělej díl a výkres pro výrobu“ → STEP, PDF, DXF a protokol. Slova uživatele patří doslova do brief, tvar do part (mm) nebo parts; samotné brief stačí u desky, příruby, hřídele, trubky a plechového úhelníku. „Bez výkresu“ v brief = tolerance a barvy na plochách modelu a legenda PDF.",
     create_3d_cad_model: "3D model nebo STEP bez výkresu, např. „vymodeluj držák“. brief + part (mm); složitější tvar příkazy MCADu ve script.",
     create_manufacturing_drawing: "Okótovaný výrobní výkres (PDF, DXF) popsaného dílu, např. „udělej výkres příruby“. STEP uživatele se tu přečíst nedá.",
     create_assembly: "Sestava s kusovníkem, např. „sestava s kusovníkem“. parts = aspoň dva pojmenované díly s rozměry v mm a polohou at.",
   },
   de: {
-    export_manufacturing_package: "Ein Teil samt Fertigungszeichnung, z. B. „mach das Teil und die Zeichnung“ → STEP, PDF, DXF und Protokoll. Den Wortlaut des Nutzers in brief, die Form in part (mm) oder parts; brief allein reicht für Platte, Flansch, Welle, Rohr und Blechwinkel.",
+    export_manufacturing_package: "Ein Teil samt Fertigungszeichnung, z. B. „mach das Teil und die Zeichnung“ → STEP, PDF, DXF und Protokoll. Den Wortlaut des Nutzers in brief, die Form in part (mm) oder parts; brief allein reicht für Platte, Flansch, Welle, Rohr und Blechwinkel. „Ohne Zeichnung“ in brief = Toleranzen und Farben auf den Flächen des Modells und eine Legende als PDF.",
     create_3d_cad_model: "Ein 3D-Modell oder STEP ohne Zeichnung, z. B. „modelliere diesen Halter“. brief + part (mm); komplexere Formen als MCAD-Befehle in script.",
     create_manufacturing_drawing: "Eine bemaßte Fertigungszeichnung (PDF, DXF) eines beschriebenen Teils, z. B. „mach eine Zeichnung vom Flansch“. Die STEP-Datei des Nutzers ist hier nicht lesbar.",
     create_assembly: "Eine Baugruppe mit Stückliste, z. B. „Baugruppe mit Stückliste“. parts = mindestens zwei benannte Teile mit Maßen in mm und Lage at.",
@@ -106,7 +106,7 @@ export function remotePlan(n: RemoteOutcome, raw: Json): RemotePlan {
     const brief = i.brief && !/^\s*(?:zadání|zadani|brief|aufgabe)\s/imu.test(p.model) ? [`zadání ${q(i.brief)}`] : [];
     // bez názvu by díl v prohlížeči zůstal „Nový díl“ (sestava a skript s vlastním dokumentem název mají)
     const named = start.length && !i.parts && !script && p.name ? [`název ${q(p.name)}`] : [];
-    return { script: [...start, ...named, ...brief, p.model, ...(goal === "model" ? [] : [...p.drawing, "výkres export pdf", "výkres export dxf"]), ...(goal === "drawing" ? [] : ["export step"]), "předat"].join("\n"), title: p.name, assumed: p.assumed, repairs };
+    return { script: [...start, ...named, ...brief, p.model, ...(p.noDrawing ? p.drawing : goal === "model" ? [] : [...p.drawing, "výkres export pdf", "výkres export dxf"]), ...(goal === "drawing" || p.noDrawing ? [] : ["export step"]), "předat"].join("\n"), title: p.name, assumed: p.assumed, repairs };
   } catch (e) {
     if (!(e instanceof SpecError)) throw e;
     return { missing: [`${e.field}: ${e.message}`], part: i.part ?? null };

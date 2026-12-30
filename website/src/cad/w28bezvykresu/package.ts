@@ -1,4 +1,7 @@
-/** `bez výkresu balíček [odkaz]` (BD28-09): STEP s barvami, legenda PDF a s `odkaz` i odkaz do mobilu s QR kódem na legendě. */
+/**
+ * `bez výkresu balíček [odkaz] [legenda]` (BD28-09): STEP s barvami a legendou uvnitř. Smyslem dílu bez výkresu je ušetřit papír
+ * (majitel 30. 12. 2026), proto PDF s legendou vznikne jen na vyžádání; `odkaz` přidá odkaz do mobilu, na PDF i jako QR kód.
+ */
 import type { FaceLite } from "../agent";
 import { qrModuleMm, qrRects } from "../drawing-qr";
 import { say, type OpCtx } from "../engine/ops/util";
@@ -11,9 +14,9 @@ import { encodeQr } from "../qr";
 import { leaflet } from "./leaflet";
 import type { CadDoc } from "../types";
 import type { Page } from "./page-kit";
-import { paintFresh } from "./paint";
+import { legendOf, paintFresh } from "./paint";
 
-export async function packageOp(ctx: OpCtx, faces: readonly FaceLite[], link: boolean, go: (text: string) => Promise<void>): Promise<void> {
+export async function packageOp(ctx: OpCtx, faces: readonly FaceLite[], { link, leaf }: { link: boolean; leaf: boolean }, go: (text: string) => Promise<void>): Promise<void> {
   const r = runOf(ctx);
   // legenda i STEP ukazují barvy: bez platného obarvení by se rozcházely s údaji
   if (r.doc.functional?.length && !paintFresh(r.doc)) await go("barvy podle tolerancí");
@@ -26,8 +29,12 @@ export async function packageOp(ctx: OpCtx, faces: readonly FaceLite[], link: bo
     const before = lastShareLink()?.url;
     await go("sdílet úložiště");
     url = lastShareLink()?.url ?? null;
-    if (!url || url === before) throw new Error(tr("bez výkresu balíček: odkaz nevznikl – legenda s QR kódem se nevytvořila; zkuste bez výkresu balíček (bez odkazu)"));
+    if (!url || url === before) throw new Error(tr("bez výkresu balíček: odkaz nevznikl; zkuste bez výkresu balíček (bez odkazu)"));
   }
+  const rows = legendOf(d).filter((x) => x.faces.length);
+  say(ctx, tr("✓ Balíček bez papíru: legenda barev ({0}) je přímo ve STEPu i v souboru .mcad", rows.length));
+  if (!link) say(ctx, tr("  odkaz k otevření v mobilu: bez výkresu balíček odkaz (nahraje zašifrovaný model do úložiště odkazů)"));
+  if (!leaf) return say(ctx, tr("  legenda i na papír: bez výkresu balíček legenda"));
   const l = await leaflet(d, faces, mesh, `${plainName(d.name)}.step`);
   const p = l.pages[0];
   if (url) {
@@ -40,7 +47,6 @@ export async function packageOp(ctx: OpCtx, faces: readonly FaceLite[], link: bo
   }
   const f = await writePages(ctx, d, l.pages, tr("Legenda modelu bez výkresu – {0}", d.name), tr("legenda"));
   say(ctx, tr("✓ Legenda PDF: {0} · listů {1} · údajů u ploch {2} · děr {3}", f.name, l.pages.length, l.items, l.holes), ...(l.unseen.length ? [tr("  na obrázcích nejsou vidět pozice: {0} – jsou jen v seznamu", l.unseen.join(", "))] : []));
-  if (!link) say(ctx, tr("  odkaz k otevření v mobilu: bez výkresu balíček odkaz (nahraje zašifrovaný model do úložiště odkazů)"));
 }
 
 /** zapíše listy do PDF a hotový soubor přečte zpět: každý text listu v něm musí být, jinak se nezapíše */

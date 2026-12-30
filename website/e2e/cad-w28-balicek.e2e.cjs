@@ -105,13 +105,16 @@ const files = async (p, n, act) => {
       const pack = p.locator('[data-mbd-pack]');
       await pack.waitFor();
       await p.waitForFunction(() => !document.querySelector('[data-mbd-pack]')?.disabled, null, { timeout: 30000 });
-      const two = await files(p, 2, () => pack.click());
+      ok(await p.locator('[data-mbd-legend]').count() === 0, `${name} 00: v okně údajů legendu nezdvojuje`);
+      const one = await files(p, 1, () => pack.click());
+      await p.waitForTimeout(1500);
+      ok(one.length === 1 && /\.step$/.test(one[0].suggestedFilename()), `${name} 01: balíček je jen STEP, žádný papír (${one.map((d) => d.suggestedFilename()).join(', ')})`);
+      const two = await files(p, 2, () => p.locator('[data-mbd-pack-pdf]').click());
       const names = two.map((d) => d.suggestedFilename()).sort();
-      ok(names.length === 2 && names.some((n) => /\.step$/.test(n)) && names.some((n) => /legenda\.pdf$/.test(n)), `${name} 01: STEP a legenda PDF (${names.join(', ')})`);
+      ok(names.length === 2 && names.some((n) => /\.step$/.test(n)) && names.some((n) => /legenda\.pdf$/.test(n)), `${name} 01: na vyžádání STEP a legenda PDF (${names.join(', ')})`);
       for (const d of two) if (/pdf$/.test(d.suggestedFilename())) await d.saveAs(`${S}${name}-legenda.pdf`);
-      const link = await files(p, 2, () => p.locator('[data-mbd-pack-link]').click());
-      ok(link.length === 2, `${name} 02: s odkazem vznikly taky oba soubory`);
-      for (const d of link) if (/pdf$/.test(d.suggestedFilename())) await d.saveAs(`${S}${name}-legenda-qr.pdf`);
+      const link = await files(p, 1, () => p.locator('[data-mbd-pack-link]').click());
+      ok(link.length === 1, `${name} 02: s odkazem vznikl jen STEP`);
       const out = await p.locator('[data-mbd-link]').inputValue({ timeout: 10000 }).catch(() => '');
       ok(!!out, `${name} 02: odkaz je v okně k zkopírování`);
       await p.screenshot({ path: `${S}${name}-01-okno.png` });
@@ -123,6 +126,7 @@ const files = async (p, n, act) => {
       const card = r.p.locator('[data-mbd-reader]');
       await card.waitFor({ timeout: 60000 });
       await r.p.waitForFunction(() => /Klepněte na plochu/.test(document.querySelector('[data-mbd-reader]')?.textContent || ''), null, { timeout: 30000 });
+      ok(await r.p.locator('[data-mbd-legend]').count() === 1, `${name} 03: příjemce má legendu barev přímo u modelu`);
       ok(/ISO 2768-mK/.test(await card.innerText()), `${name} 03: příjemce vidí pokyn a obecnou toleranci`);
       await r.p.waitForTimeout(2500);
       // horní plocha dílu: hledá se klepnutím kolem středu 3D okna

@@ -76,6 +76,18 @@ function targets(doc: CadDoc, m: FunctionalMark, res: DrawingResult, anns: Drawi
   return out;
 }
 
+/** dvě značky téže plochy (Ra a rovinnost) nemají mířit do jednoho bodu – druhá by se vešla jen skrz materiál */
+function freeFirst(l: MarkTarget[], anns: DrawingAnnotation[]): MarkTarget[] {
+  const taken = (t: MarkTarget) =>
+    "view" in t &&
+    anns.some((a) => {
+      if (a.view !== t.view || (a.type !== "roughness" && a.type !== "gdt" && a.type !== "datum")) return false;
+      const p = (a.type === "datum" ? undefined : a.leader) ?? a.at;
+      return Math.hypot(p[0] - t.at[0], p[1] + t.at[1]) < 0.5;
+    });
+  return [...l.filter((t) => !taken(t)), ...l.filter(taken)];
+}
+
 const err = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export async function modelToSheet(h: SheetHost): Promise<{ log: string[]; changed: number; /** údaj, který list nést nemůže (díry s různou tolerancí na společné kótě) */ open: number }> {
@@ -137,7 +149,7 @@ export async function modelToSheet(h: SheetHost): Promise<{ log: string[]; chang
     res = await h.compute();
     const before = new Set(h.anns().map((a) => a.id));
     let ok = false;
-    for (const t of targets(h.doc, w.m, res, h.anns()).slice(0, 4)) {
+    for (const t of freeFirst(targets(h.doc, w.m, res, h.anns()), h.anns()).slice(0, 4)) {
       try {
         await h.apply({ k: "mark", mark: w.mark, target: t });
         ok = true;

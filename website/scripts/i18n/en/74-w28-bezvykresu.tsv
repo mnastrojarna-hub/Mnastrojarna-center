@@ -439,6 +439,32 @@ barvy podle tolerancí: žádný díl sestavy nemá u ploch údaj – tolerance 
 Barvy tolerancí	Tolerance colours
 Přepne barvy dílů na barvy tolerancí a zpět. Údaje se zadávají v dílu.	Switches part colours to tolerance colours and back. The data are set in the part.
 Sestava nemá žádný díl.	The assembly has no part.
+  legenda i na papír: bez výkresu balíček legenda	  legend on paper as well: without drawing package legend
+„{0}“ není obecná tolerance (ISO 2768-mK)	“{0}” is not a general tolerance (ISO 2768-mK)
+→ žádný návrh k odmítnutí	→ no proposal to reject
+✓ Balíček bez papíru: legenda barev ({0}) je přímo ve STEPu i v souboru .mcad	✓ Paperless package: the colour legend ({0}) is inside the STEP and the .mcad file
+Balíček a k němu jeden list s obrázkem, legendou a tabulkou děr	The package plus one sheet with a picture, legend and hole table
+Balíček a legenda v PDF jsou hotové.	The package and the PDF legend are ready.
+Balíček je hotový. Legenda je přímo v modelu.	The package is ready. The legend is inside the model.
+Balíček je hotový. Odkaz otevře model i s legendou v mobilu.	The package is ready. The link opens the model with its legend on a phone.
+bez výkresu balíček: odkaz nevznikl; zkuste bez výkresu balíček (bez odkazu)	without drawing package: the link was not created; try without drawing package (no link)
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] [legenda] (STEP s barvami a legendou uvnitř, odkaz do mobilu, legenda i v PDF) · bez výkresu postup [barvy [vyp]] (čím plochy obrobit a co díl zdražuje) · bez výkresu změny [barvy [vyp]|uložit] (co se změnilo od předání dílně)	without drawing check · without drawing step (check and file for the workshop) · without drawing package [link] [legend] (STEP with colours and the legend inside, link for a phone, legend also as PDF) · without drawing process [colours [off]] (how to machine the faces and what makes the part expensive) · without drawing changes [colours [off]|save] (what changed since the handover to the workshop)
+drsnost {0}: napiš stranu do pole faces (side, roughness), nebo pošli tolerance plocha ve script	roughness {0}: put the side into the faces field (side, roughness), or send tolerance face in script
+drsnost Ra {0} ze zadání na výkrese chybí – výkres drsnost Ra {0} (celý díl), nebo výkres značka drsnost Ra {0} na plochu	roughness Ra {0} from the brief is missing on the drawing – drawing roughness Ra {0} (whole part), or drawing symbol roughness Ra {0} on a face
+Legenda barev	Colour legend
+Model se zašifruje a nahraje do úložiště odkazů; dílna ho otevře v mobilu i s legendou	The model is encrypted and uploaded to the link storage; the workshop opens it on a phone with its legend
+návrhy MCADu, které zadání neuvádí, v modelu nejsou ({0})	MCAD proposals that the brief does not state are not in the model ({0})
+obecná tolerance {0} – zadání ji neuvádí	general tolerance {0} – the brief does not state it
+obecná tolerance {0} ze zadání na výkrese chybí – výkres nepředepsané {0}	general tolerance {0} from the brief is missing on the drawing – drawing general {0}
+obecná tolerance: zadání {0}, razítko {1} – výkres nepředepsané {0}	general tolerance: brief {0}, title block {1} – drawing general {0}
+průměr Ø{0} v dílu není – má Ø{1}	the part has no diameter Ø{0} – it has Ø{1}
+Přidat legendu v PDF	Add a PDF legend
+rovinnost {0}: napiš stranu do pole faces (side, flatness), nebo pošli tolerance plocha ve script	flatness {0}: put the side into the faces field (side, flatness), or send tolerance face in script
+STEP s barvami, tolerancemi a legendou uvnitř – žádný papír navíc	STEP with colours, tolerances and the legend inside – no extra paper
+strana {0}: chybí drsnost (roughness) nebo rovinnost (flatness)	side {0}: roughness or flatness is missing
+strana je jedna z: {0}	side is one of: {0}
+tolerance Ø{0}: zadání {1}, model {2}	tolerance Ø{0}: brief {1}, model {2}
+uložení {0}: ze zadání nejde určit úsek hřídele	fit {0}: the brief does not say which shaft section
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data missing on the model – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}

@@ -11,6 +11,7 @@
  */
 import { tr } from "../i18n";
 import { dimTolOf } from "../dim-tol";
+import { holeDrillD } from "../hole-spec";
 import type { DimRow } from "../dim-source";
 import type { CadDoc, DrawingAnnotation } from "../types";
 import type { GeomFinding } from "../w25a21/brief-geom";
@@ -58,7 +59,17 @@ function diaOf(a: DrawingAnnotation, row: DimRow | undefined): number | undefine
   return undefined;
 }
 
-export function tolFindings(texts: readonly string[], doc: Pick<CadDoc, "drawings">, rows: readonly DimRow[]): GeomFinding[] {
+/** tolerance zapsané u válcových ploch modelu (`tolerance plocha`, BD28) – u dílu bez výkresu je zadání splněné v modelu */
+export function modelTols(doc: Pick<CadDoc, "functional" | "features">): { d: number; tol: string }[] {
+  return (doc.functional ?? []).flatMap((m) => {
+    if (m.kind !== "functional" || !m.tol) return [];
+    const f = m.feature ? doc.features.find((x) => x.id === m.feature && !x.suppressed) : undefined;
+    const d = f?.type === "hole" ? holeDrillD(f) : m.geom?.t === "cyl" ? 2 * m.geom.r : undefined;
+    return d === undefined ? [] : [{ d, tol: norm(m.tol) }];
+  });
+}
+
+export function tolFindings(texts: readonly string[], doc: Pick<CadDoc, "drawings" | "functional" | "features">, rows: readonly DimRow[]): GeomFinding[] {
   const fits = briefFits(texts);
   if (!fits.length) return [];
   const out: GeomFinding[] = [];
@@ -66,6 +77,12 @@ export function tolFindings(texts: readonly string[], doc: Pick<CadDoc, "drawing
   const byId = new Map(rows.map((r) => [`${r.sheet}|${r.annId}`, r]));
   for (const f of fits) {
     if (!sheets.length) {
+      const have = modelTols(doc).filter((x) => Math.abs(x.d - f.d) < 0.011).map((x) => x.tol);
+      if (have.includes(f.fit)) continue;
+      if (have.length) {
+        out.push({ kind: "mismatch", text: tr("tolerance Ø{0}: zadání {1}, model {2}", fmt(f.d), f.fit, [...new Set(have)].join(", ")) });
+        continue;
+      }
       out.push({ kind: "added", text: tr("tolerance Ø{0} {1} ze zadání – výkres není, tolerance se nedá ověřit", fmt(f.d), f.fit) });
       continue;
     }

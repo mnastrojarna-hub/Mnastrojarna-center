@@ -91,6 +91,7 @@ import { CodedError, scopedText } from "./engine/codes";
 import { issueSheet, modelId, nextRev as nextRevOf, sheetIssueLine, sheetState, staleSheetText, withdrawIssue, withdrawnTrace, withdrawnTraceText } from "./doc-outputs";
 import { asmWeldIssues } from "./asm-weld-check";
 import { confirmTitleKeys, prefDefaultKeys } from "./w25g/title-defaults";
+import { withGeneral } from "./w25g/title-general";
 import { asksTitle } from "./w26vykres/proposals";
 import { relayout } from "./w26vykres/relayout";
 import { hasSubs, levelExtras, switchSheets } from "./w26podsestavy/bom-level";
@@ -265,7 +266,7 @@ export function newSheetTitle(doc: CadDoc): Record<string, unknown> {
   const pm = sheetPrefs().meta;
   // vlna 25 kolo 7 (qr): buňky vyplněné z Nastavení firmy se pamatují jako výchozí – k potvrzení (w25g/title-defaults.ts)
   const pref = prefDefaultKeys(pm);
-  return { name: doc.name, number: doc.props?.number ?? "", author: doc.props?.author || pm.author || "", revision: doc.props?.revision ?? "", tolerance: pm.tolerance ?? "", ...(pm.roughness ? { roughness: pm.roughness } : {}), ...(pm.edges ? { edges: pm.edges } : {}), ...(pref.length ? { prefDefaults: pref } : {}), ...defaultTemplate() };
+  return withGeneral({ name: doc.name, number: doc.props?.number ?? "", author: doc.props?.author || pm.author || "", revision: doc.props?.revision ?? "", tolerance: pm.tolerance ?? "", ...(pm.roughness ? { roughness: pm.roughness } : {}), ...(pm.edges ? { edges: pm.edges } : {}), ...(pref.length ? { prefDefaults: pref } : {}), ...defaultTemplate() }, doc);
 }
 
 /** Nový list s výchozími volbami (Chytré kóty, předvolby z Nastavení). */

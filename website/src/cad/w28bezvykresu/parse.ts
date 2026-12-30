@@ -15,7 +15,9 @@ import type { TemplateId } from "./table";
 
 export type FactInput = { tol?: string; ra?: string; gtol?: { symbol: GdtSymbol; value: string; datum?: string }[]; thread?: string; seat?: true; datum?: string };
 /** cíl: číslo plochy (od 0), název prvku, strana dílu */
-export type MbdTarget = { face: number } | { feature: string } | { side: string };
+/** jedna plocha nebo prvek; `dia` (Ø40) se napřed rozloží na plochy */
+export type OneTarget = { face: number } | { feature: string } | { side: string };
+export type MbdTarget = OneTarget | { dia: number };
 export type MbdCmd = { kind: "mbd" } & (
   | { op: "set"; targets: MbdTarget[]; facts: FactInput }
   | { op: "list" }
@@ -25,8 +27,8 @@ export type MbdCmd = { kind: "mbd" } & (
   /** BD28-08: obecná tolerance a drsnost dílu; null = zrušit */
   | { op: "general"; tol?: string; ra?: string; clear?: true }
   /** BD28-08: kontrola úplnosti; `step` = po ní i soubor pro dílnu */
-  /** BD28-09: `pack` = STEP, legenda PDF a s `link` i odkaz k otevření v mobilu (QR na legendě) */
-  | { op: "check"; step?: true; pack?: true; link?: true }
+  /** BD28-09: `pack` = STEP s legendou uvnitř, bez papíru; `link` = odkaz k otevření v mobilu, `leaf` = legenda i v PDF (s QR kódem) */
+  | { op: "check"; step?: true; pack?: true; link?: true; leaf?: true }
   /** BD28-11: postup výroby z tolerancí a jeho barvy ve 3D */
   | { op: "tech"; show?: boolean }
   /** BD28-12: co se změnilo od údajů, které má dílna */
@@ -62,6 +64,7 @@ const WITHOUT = W("bez", "without", "ohne");
 const DRAWING = W("výkresu", "drawing", "zeichnung");
 const PACK = W("balíček", "balicek", "package", "paket");
 const LINK = W("odkaz", "link");
+const LEAF = W("legenda", "legend", "legende", "pdf");
 const TECH = W("postup", "technologie", "náročnost", "process", "machining", "cost", "ablauf", "fertigung", "aufwand");
 const CHANGES = W("změny", "změna", "revize", "changes", "änderungen", "aenderungen");
 const SHOW = W("barvy", "barva", "colors", "colours", "farben");
@@ -91,7 +94,7 @@ export const colorsUsage = (): string => tr("barvy podle tolerancí [vyp] · bar
 export const tableUsage = (): string => tr("barevná tabulka [nástrojárna|obrábění|prázdná] · řádek H7 #d92b2b \"popis\" · smazat H7 · uložit|načíst firma · uložit|načíst \"tabulka.json\"");
 
 export const fileUsage = (): string => tr("barvy soubor · barvy soubor 1 H7 (význam barvy) · barvy soubor zákazník \"Firma\" · barvy soubor uložit \"Firma\" · barvy soubor převzít · tolerance soubor [převzít]");
-export const withoutUsage = (): string => tr("bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu) · bez výkresu postup [barvy [vyp]] (čím plochy obrobit a co díl zdražuje) · bez výkresu změny [barvy [vyp]|uložit] (co se změnilo od předání dílně)");
+export const withoutUsage = (): string => tr("bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] [legenda] (STEP s barvami a legendou uvnitř, odkaz do mobilu, legenda i v PDF) · bez výkresu postup [barvy [vyp]] (čím plochy obrobit a co díl zdražuje) · bez výkresu změny [barvy [vyp]|uložit] (co se změnilo od předání dílně)");
 
 type Tok = { s: string; q: boolean };
 function toks(line: string): Tok[] {
@@ -103,17 +106,22 @@ function toks(line: string): Tok[] {
 }
 const isTolText = (s: string) => /^(?:±\s*\d|[+\-−]\d)/.test(s);
 const THREAD = /^M\d+(?:[.,]\d+)?(?:[x×]\d+(?:[.,]\d+)?)?(?:-[3-9][A-Za-z](?:[3-9][A-Za-z])?)?$/i;
+const DIA = /^[Øø⌀]\d+(?:[.,]\d+)?,?$/;
 const isFace = (t: Tok) => !t.q && /^F\d+,?$/i.test(t.s);
 
 /** cíle na začátku slov; vrací i počet přečtených slov */
-function targetsOf(l: Tok[]): { targets: MbdTarget[]; n: number } {
+function targetsOf(l: Tok[], set = false): { targets: MbdTarget[]; n: number } {
   const targets: MbdTarget[] = [];
   let i = 0;
   for (; i < l.length; i++) {
     const t = l[i];
     if (t.s === ",") continue;
+    // „Ø40 F8“, „"Díra 1" F8“: za průměrem a prvkem je F8 uložení, ne číslo plochy
+    const last = targets[targets.length - 1];
+    if (set && last && !("face" in last) && !l[i - 1].s.endsWith(",") && isFace(t) && parseZone(t.s)) break;
     if (isFace(t)) targets.push({ face: Number(t.s.replace(/\D/g, "")) - 1 });
     else if (t.q) targets.push({ feature: t.s });
+    else if (DIA.test(t.s)) targets.push({ dia: Number(t.s.replace(/[Øø⌀,]+$|^[Øø⌀]/g, "").replace(",", ".")) });
     else if (SIDE.has(fold(t.s.replace(/,$/, "")))) targets.push({ side: t.s.replace(/,$/, "") });
     else break;
   }
@@ -293,7 +301,9 @@ export function parseMbdLine(line: string): MbdCmd | null {
     const l = toks(line).slice(2).map((t) => fold(t.s));
     if (!l.length || (l.length === 1 && (CHECK.has(l[0]) || LIST.has(l[0])))) return { kind: "mbd", op: "check" };
     if (l.length === 1 && /^ste?p$/.test(l[0])) return { kind: "mbd", op: "check", step: true };
-    if (PACK.has(l[0]) && (l.length === 1 || (l.length === 2 && LINK.has(l[1])))) return { kind: "mbd", op: "check", step: true, pack: true, ...(l[1] ? { link: true as const } : {}) };
+    const extra = l.slice(1);
+    if (PACK.has(l[0]) && extra.length <= 2 && new Set(extra.map((x) => LINK.has(x))).size === extra.length && extra.every((x) => LINK.has(x) || LEAF.has(x)))
+      return { kind: "mbd", op: "check", step: true, pack: true, ...(extra.some((x) => LINK.has(x)) ? { link: true as const } : {}), ...(extra.some((x) => LEAF.has(x)) ? { leaf: true as const } : {}) };
     if (CHANGES.has(l[0]) && l.length === 1) return { kind: "mbd", op: "changes" };
     if (CHANGES.has(l[0]) && l.length === 2 && SAVE.has(l[1])) return { kind: "mbd", op: "changes", save: true };
     if (CHANGES.has(l[0]) && SHOW.has(l[1]) && (l.length === 2 || (l.length === 3 && OFF.has(l[2])))) return { kind: "mbd", op: "changes", show: l.length === 2 };
@@ -338,7 +348,7 @@ export function parseMbdLine(line: string): MbdCmd | null {
     if (!t.targets.length || t.n !== l.length - 1) throw new Error(tr("tolerance plocha zrušit: plocha (F7), prvek (\"Díra 1\") nebo vše – {0}", mbdUsage()));
     return { kind: "mbd", op: "clear", targets: t.targets };
   }
-  const t = targetsOf(l);
+  const t = targetsOf(l, true);
   if (!t.targets.length) throw new Error(tr("tolerance plocha: nejdřív plocha (F7), prvek (\"Díra 1\") nebo strana (horní) – {0}", mbdUsage()));
   const facts = parseFacts(l.slice(t.n));
   if (!Object.keys(facts).length) throw new Error(tr("tolerance plocha: chybí údaj – {0}", mbdUsage()));
@@ -358,7 +368,7 @@ export const MBD_COMMANDS = [
     de: "farben nach toleranzen [aus] / farben / farben vorschlagen / farben bestätigen 1 3 / farben ablehnen 2 / zeichnung aktualisieren toleranzen",
   },
   {
-    cmd: "bez výkresu kontrola · bez výkresu step · bez výkresu balíček [odkaz] · bez výkresu postup [barvy [vyp]] · bez výkresu změny [barvy [vyp]|uložit] · tolerance obecná ISO 2768-mK [Ra 3,2] · tolerance obecná zrušit",
+    cmd: "bez výkresu kontrola · bez výkresu step · bez výkresu balíček [odkaz] [legenda] · bez výkresu postup [barvy [vyp]] · bez výkresu změny [barvy [vyp]|uložit] · tolerance obecná ISO 2768-mK [Ra 3,2] · tolerance obecná zrušit",
     en: "without drawing check / without drawing step / without drawing package link / without drawing process [colors [off]] / without drawing changes [colors [off]] / tolerance general ISO 2768-mK Ra 3.2 / tolerance general clear",
     de: "ohne zeichnung prüfen / ohne zeichnung step / ohne zeichnung paket link / ohne zeichnung ablauf [farben [aus]] / ohne zeichnung änderungen [farben [aus]] / toleranz allgemein ISO 2768-mK Ra 3,2 / toleranz allgemein entfernen",
   },

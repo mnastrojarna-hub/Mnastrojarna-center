@@ -98,7 +98,7 @@
 "výkres přepočítat [vše] · výkres kóta průměr pohled horní střed 85 45 místo a4",
 "tolerance plocha F7 F9|\"Díra 1\"|horní H7 | ±0,02 | Ra 0,8 | rovinnost 0,02 A | M8-6H | dosedací · tolerance plocha [seznam] · tolerance plocha zrušit F7|vše",
 "barvy podle tolerancí [vyp] · barvy · barvy navrhnout · barvy potvrdit 1 3|vše · barvy odmítnout 2|vše · výkres aktualizovat tolerance",
-"bez výkresu kontrola · bez výkresu step · bez výkresu balíček [odkaz] · bez výkresu postup [barvy [vyp]] · bez výkresu změny [barvy [vyp]|uložit] · tolerance obecná ISO 2768-mK [Ra 3,2] · tolerance obecná zrušit",
+"bez výkresu kontrola · bez výkresu step · bez výkresu balíček [odkaz] [legenda] · bez výkresu postup [barvy [vyp]] · bez výkresu změny [barvy [vyp]|uložit] · tolerance obecná ISO 2768-mK [Ra 3,2] · tolerance obecná zrušit",
 "barevná tabulka [nástrojárna|obrábění|prázdná] · barevná tabulka řádek H7 #d92b2b \"popis\" · barevná tabulka smazat H7 · barevná tabulka uložit|načíst firma|\"tabulka.json\"",
 "barvy soubor · barvy soubor 1|#d92b2b H7 · barvy soubor zákazník \"Firma\" · barvy soubor uložit \"Firma\" · barvy soubor převzít · tolerance soubor [převzít]",
 "měřicí protokol [pdf|csv] · naměřeno 1 10,012 2 ok [kus 2] · naměřeno 1 smazat · měřicí protokol barvy [vyp] · měřicí protokol smazat vše",

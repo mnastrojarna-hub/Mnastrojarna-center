@@ -68,7 +68,8 @@ const SHEET_FIX: Record<string, string[]> = {
 /** příkazy, které MCAD u hlášky sám vyzkoušel („oprava ověřená MCADem: …“) – jen úpravy listu */
 export function verifiedCommands(text: string): string[] {
   const m = trRe("oprava ověřená MCADem: {0} (překryvů na listu {1} → {2})", 3).exec(text);
-  const cmd = m?.[1].trim();
+  // bez opravy celého listu aspoň posun jedné značky nebo kóty, který MCAD u dvojice vyzkoušel („a2 × a9 → výkres upravit …“)
+  const cmd = m?.[1].trim() ?? trRe("{0} (zbude překryvů {1})", 2).exec(text)?.[1].split("→").pop()?.trim();
   if (!cmd) return [];
   const p = parseAgentText(cmd);
   return !p.errors.length && p.ops.length && p.ops.every((o) => o.k === "drawingCmd") ? [cmd] : [];

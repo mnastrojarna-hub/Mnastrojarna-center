@@ -28,7 +28,7 @@ export type PartSpec = {
   inner_diameter?: number;
   height?: number;
   hub?: { diameter: number; height: number };
-  segments?: { diameter: number; length: number }[];
+  segments?: { diameter: number; length: number; fit?: string }[];
   threads?: { designation: string; length: number; end: "left" | "right" }[];
   bend_radius?: number;
   corner_radius?: number;
@@ -37,8 +37,13 @@ export type PartSpec = {
   pockets?: PocketSpec[];
   material?: string;
   tolerances?: { diameter: number; fit: string }[];
+  /** údaje celého dílu a jeho stran – zapíšou se do modelu, výkres si je bere odtud */
+  general_tolerance?: string;
+  roughness?: number;
+  faces?: { side: Side; roughness?: number; flatness?: number }[];
   drawing_number?: string;
 };
+export type Side = "top" | "bottom" | "left" | "right" | "front" | "back";
 export type PlacedPart = PartSpec & { name: string; at?: ([number, number, number] | [number, number, number, number, number, number])[] };
 
 export class SpecError extends Error {
@@ -147,6 +152,7 @@ export function partLines(p: PartSpec): string[] {
         L.push(`válec ${n(pos(s.diameter, `segments[${i}].diameter`))} ${n(len)}${i ? ` v ${n(x)} 0 0` : ""} osa X`);
         x += len;
       });
+      seg.forEach((s, i) => s.fit !== undefined && L.push(`tolerance plocha "Válec ${i + 1}" ${fitOf({ diameter: s.diameter, fit: s.fit }, i).split(" ")[1]}`));
       if (chamfer) L.push(`srazit ${n(chamfer)} hrany -X kruhové`, `srazit ${n(chamfer)} hrany +X kruhové`);
       if (p.inner_diameter !== undefined) L.push(`válec ${n(pos(p.inner_diameter, "inner_diameter"))} ${n(x)} osa X odebrat`);
       (p.threads ?? []).forEach((t, i) => {
@@ -189,6 +195,7 @@ export function partLines(p: PartSpec): string[] {
   });
   if (p.shape === "sheet_angle") (p.holes ?? []).forEach((h, i) => L.push(...legLines(p, h, i)));
   else if (p.shape !== "shaft") (p.holes ?? []).forEach((h, i) => L.push(...holeLines(h, i)));
+  L.push(...specLines(p));
   return L;
 }
 
@@ -208,13 +215,33 @@ function twoLegs(p: PartSpec): string[] | null {
 export function sheetLines(p: PartSpec, o: { number: string; author: string }): string[] {
   return [
     ...(twoLegs(p) ?? ["výkres z modelu"]),
-    ...(p.tolerances ?? []).map((t, i) => {
-      if (typeof t.fit !== "string" || !/^(?:[A-Z]{1,2}|[a-z]{1,2})\d{1,2}$/.test(t.fit)) throw new SpecError(`tolerances[${i}].fit`, tr("„{0}“ není uložení ISO 286 (H7, g6)", String(t.fit)));
-      return `výkres tolerance Ø${n(pos(t.diameter, `tolerances[${i}].diameter`))} ${t.fit}`;
-    }),
+    ...(p.tolerances ?? []).map((t, i) => `výkres tolerance ${fitOf(t, i)}`),
     `výkres razítko číslo=${q(o.number)} kreslil=${q(o.author)}`,
   ];
 }
+
+const SIDES: Record<Side, string> = { top: "horní", bottom: "spodní", left: "levá", right: "pravá", front: "přední", back: "zadní" };
+/** obecná tolerance, drsnost a údaje stran do modelu */
+export function specLines(p: PartSpec): string[] {
+  const g = p.general_tolerance === undefined ? null : word(p.general_tolerance, "general_tolerance");
+  if (g && !/^ISO\s?(?:2768|22081)/i.test(g)) throw new SpecError("general_tolerance", tr("„{0}“ není obecná tolerance (ISO 2768-mK)", g));
+  const ra = p.roughness === undefined ? null : pos(p.roughness, "roughness");
+  return [
+    ...(g || ra ? [`tolerance obecná${g ? ` ${g}` : ""}${ra ? ` Ra ${n(ra)}` : ""}`] : []),
+    ...(p.faces ?? []).map((f, i) => {
+      if (!f || !(f.side in SIDES)) throw new SpecError(`faces[${i}].side`, tr("strana je jedna z: {0}", Object.keys(SIDES).join(", ")));
+      const x = [...(f.roughness === undefined ? [] : [`Ra ${n(pos(f.roughness, `faces[${i}].roughness`))}`]), ...(f.flatness === undefined ? [] : [`rovinnost ${n(pos(f.flatness, `faces[${i}].flatness`))}`])];
+      if (!x.length) throw new SpecError(`faces[${i}]`, tr("strana {0}: chybí drsnost (roughness) nebo rovinnost (flatness)", f.side));
+      return `tolerance plocha ${SIDES[f.side]} ${x.join(" ")}`;
+    }),
+  ];
+}
+const fitOf = (t: { diameter: number; fit: string }, i: number): string => {
+  if (typeof t.fit !== "string" || !/^(?:[A-Z]{1,2}|[a-z]{1,2})\d{1,2}$/.test(t.fit)) throw new SpecError(`tolerances[${i}].fit`, tr("„{0}“ není uložení ISO 286 (H7, g6)", String(t.fit)));
+  return `Ø${n(pos(t.diameter, `tolerances[${i}].diameter`))} ${t.fit}`;
+};
+/** uložení na plochy modelu – díl bez výkresu */
+export const modelTolLines = (p: PartSpec): string[] => (p.tolerances ?? []).map((t, i) => `tolerance plocha ${fitOf(t, i)}`);
 
 const num = (description: string) => ({ type: "number", exclusiveMinimum: 0, description });
 const point = { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 };
@@ -228,13 +255,16 @@ export function partSchema(): Record<string, unknown> {
       shape: { type: "string", enum: ["plate", "disc", "shaft", "tube", "sheet_angle"], description: "plate: length, width, thickness. disc / flange: diameter, thickness, hub, inner_diameter. shaft: segments left to right, threads. tube / bushing: diameter, inner_diameter, length. sheet_angle: outer leg length (X) and height (Z), width (Y), thickness, inside bend_radius." },
       length: num("mm"), width: num("mm"), thickness: num("mm"), height: num("mm"), diameter: num("outer Ø, mm"), inner_diameter: num("inner Ø / bore, mm"),
       hub: { type: "object", properties: { diameter: num("mm"), height: num("mm above the disc") }, required: ["diameter", "height"], additionalProperties: false },
-      segments: { type: "array", items: { type: "object", properties: { diameter: num("mm"), length: num("mm") }, required: ["diameter", "length"], additionalProperties: false } },
+      segments: { type: "array", items: { type: "object", properties: { diameter: num("mm"), length: num("mm"), fit: { type: "string", description: "ISO 286 fit of this segment; needed when two segments share a diameter but not the fit: k6" } }, required: ["diameter", "length"], additionalProperties: false } },
       threads: { type: "array", description: "external threads on shaft ends", items: { type: "object", properties: { designation: { type: "string", description: "M24 or M20x1.5" }, length: num("mm"), end: { type: "string", enum: ["left", "right"] } }, required: ["designation", "length", "end"], additionalProperties: false } },
       bend_radius: num("inside bend radius, mm"), corner_radius: num("plate corners, mm"), chamfer: num("outer edges × 45°, mm"),
       holes: { type: "array", items: { type: "object", properties: { diameter: num("mm"), thread: { type: "string", description: "tapped hole: M8, M10x1" }, depth: num("mm; leave out for a through hole"), positions: { type: "array", items: point, description: "[x, y] from the origin" }, pitch_circle: { type: "object", properties: { diameter: num("mm"), count: { type: "integer", minimum: 2 }, start_angle: { type: "number", description: "degrees from X" } }, required: ["diameter", "count"], additionalProperties: false }, counterbore: { type: "object", properties: { diameter: num("mm"), depth: num("mm") }, required: ["diameter", "depth"], additionalProperties: false }, leg: { type: "string", enum: ["length", "height"], description: "sheet_angle only. length (default): horizontal leg, positions [x, y], x = 0 at its free end. height: vertical leg, positions [y, z], z = 0 at the bottom face." } }, additionalProperties: false } },
       pockets: { type: "array", items: { type: "object", properties: { length: num("X, mm"), width: num("Y, mm"), depth: num("mm"), center: point }, required: ["length", "width", "depth", "center"], additionalProperties: false } },
       material: { type: "string", description: "S235JR, C45, 1.4301, EN AW-6082…" },
       tolerances: { type: "array", items: { type: "object", properties: { diameter: num("mm"), fit: { type: "string", description: "ISO 286: H7, g6…" } }, required: ["diameter", "fit"], additionalProperties: false } },
+      general_tolerance: { type: "string", description: "ISO 2768-mK" },
+      roughness: num("general surface roughness Ra, µm"),
+      faces: { type: "array", description: "requirements on a flat outer side", items: { type: "object", properties: { side: { type: "string", enum: ["top", "bottom", "left", "right", "front", "back"], description: "top +Z, front -Y, right +X" }, roughness: num("Ra, µm"), flatness: num("mm") }, required: ["side"], additionalProperties: false } },
       drawing_number: { type: "string" },
     },
     required: ["shape"],

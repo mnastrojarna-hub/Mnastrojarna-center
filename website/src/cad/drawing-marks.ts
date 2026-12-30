@@ -14,6 +14,7 @@ import { edgeOf } from "./w27znacky/slova";
 import type { ManualDim, MarkSpec, MarkTarget, AnnPatch } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
 import { detailToSheet, devWidth, dimDetailRef } from "./drawing"; // B07b (kolo 4)
+import { badLead, leadOf, segsCross } from "./w27vykres/lead";
 import { angleGeom, annotationGeometry, annToSheet, axisEnts, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
 import { calloutLines, textWidth } from "./drawing-symbols";
 import { dimTextSize } from "./w27vykres/dim-look";
@@ -379,11 +380,6 @@ function bodyBox(res: DrawingResult, a: DrawingAnnotation): [number, number, num
   if (!pts.length) return null;
   return [Math.min(...pts.map((p) => p[0])) - 0.5, Math.min(...pts.map((p) => p[1])) - 0.5, Math.max(...pts.map((p) => p[0])) + 0.5, Math.max(...pts.map((p) => p[1])) + 0.5];
 }
-/** protínají se dvě úsečky (společný konec se nepočítá) */
-function segsCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
-  const o = (p: Vec2, q: Vec2, x: Vec2) => (q[0] - p[0]) * (x[1] - p[1]) - (q[1] - p[1]) * (x[0] - p[0]);
-  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
-}
 /** co už na listu zabírá místo: texty výkresu a kót, těla značek */
 function obstacles(res: DrawingResult, anns: DrawingAnnotation[]): [number, number, number, number][] {
   const g = annotationGeometry(res, anns);
@@ -458,9 +454,9 @@ export function makeMark(res: DrawingResult, o: Partial<DrawingOptions>, anns: D
     ann = make(cands[0]);
     // vlna 26: rámeček tolerance ani poznámka nemají ležet přes hrany dílu – nejdřív místo bez hran (i dál od kóty), pak jako dřív
     const edges = mark.type === "gdt" || mark.type === "note" ? res.polys.filter((p) => !p.fill && !p.img && (p.layer === "visible" || p.layer === "thin")) : null;
-    const far: Vec2[] = edges ? [20, 32, 44].flatMap((y) => [-12, 5, 24, 40].flatMap((x): Vec2[] => (left ? [[-x - fw, -y], [-x - fw, y]] : [[x, -y], [x, y]]))) : [];
+    const far: Vec2[] = edges || mark.type === "roughness" ? [20, 32, 44].flatMap((y) => [-12, 5, 24, 40].flatMap((x): Vec2[] => (left ? [[-x - fw, -y], [-x - fw, y]] : [[x, -y], [x, y]]))) : [];
     // MO28: nejdřív místo, kde rámeček neleží na kótovacích čarách a jeho odkaz nevede přes hrany dílu (napříč stěnou v řezu)
-    const dimLines = mark.type === "gdt" ? annotationGeometry(res, anns).polys.filter((p) => !p.fill) : [];
+    const dimLines = mark.type === "gdt" || mark.type === "roughness" ? annotationGeometry(res, anns).polys.filter((p) => !p.fill) : [];
     const clean = (a: DrawingAnnotation, b: readonly number[]): boolean => {
       if (a.type !== "gdt" || !a.leader) return true;
       if (dimLines.some((p) => p.pts.some((q, i) => i > 0 && segInBox(p.pts[i - 1], q, b as [number, number, number, number])))) return false;
@@ -472,13 +468,26 @@ export function makeMark(res: DrawingResult, o: Partial<DrawingOptions>, anns: D
       const end: Vec2 = [anchor[0] + ((from[0] - anchor[0]) * 0.8) / l, anchor[1] + ((from[1] - anchor[1]) * 0.8) / l];
       return !edges!.some((p) => p.pts.some((q, i) => i > 0 && segsCross(from, end, p.pts[i - 1], q)));
     };
-    for (const [strict, tidy] of edges ? (mark.type === "gdt" ? [[true, true], [true, false], [false, false]] : [[true, false], [false, false]]) : [[false, false]]) {
+    // drsnost: značka stojí na ploše zvenku – ne v šrafách ani přes hrany a její odkaz nevede materiálem
+    const solid = mark.type === "roughness" ? res.polys.filter((p) => !p.fill && !p.img && (p.layer === "visible" || p.layer === "hatch")) : null;
+    const outside = (a: DrawingAnnotation, b: readonly number[], dims: boolean): boolean => {
+      const lead = leadOf(res, a);
+      if (badLead(res, a)) return false;
+      if (lead && dims && (Math.hypot(lead.from[0] - lead.tip[0], lead.from[1] - lead.tip[1]) > 25 || dimLines.some((p) => p.pts.some((q, i) => i > 0 && segsCross(lead.from, lead.to, p.pts[i - 1], q))))) return false;
+      // hrot značky bez odkazu stojí přímo na hraně, značka s odkazem se jí nedotýká
+      const e = lead ? 0 : 1;
+      const inner: [number, number, number, number] = [b[0] + e, b[1] + e, b[2] - e, b[3] - e];
+      return !solid!.some((p) => p.pts.some((q, i) => i > 0 && (segInBox(p.pts[i - 1], q, inner) || (!!lead && segsCross(lead.from, lead.to, p.pts[i - 1], q)))));
+    };
+    const offDims = (b: readonly number[]) => !dimLines.some((p) => p.pts.some((q, i) => i > 0 && segInBox(p.pts[i - 1], q, b as [number, number, number, number])));
+    for (const [strict, tidy, free] of solid ? [[true, true, true], [true, true], [true, false], [false, false]] : edges ? (mark.type === "gdt" ? [[true, true], [true, false], [false, false]] : [[true, false], [false, false]]) : [[false, false]]) {
       const hit = (strict ? [...cands, ...far] : cands).map(make).find((a) => {
         const b = bodyBox(res, a);
         if (!b || b[0] < 12 || b[1] < 12 || b[2] > W - 12 || b[3] > H - 12) return false;
         if (obst.some((o) => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3])) return false;
-        if (tidy && !clean(a, b)) return false;
-        return !strict || !edges!.some((p) => p.pts.some((q, i) => i > 0 && segInBox(p.pts[i - 1], q, b as [number, number, number, number])));
+        if (solid && strict && !offDims(b)) return false;
+        if (tidy && !(solid ? outside(a, b, !!free) : clean(a, b))) return false;
+        return !strict || !edges || !edges.some((p) => p.pts.some((q, i) => i > 0 && segInBox(p.pts[i - 1], q, b as [number, number, number, number])));
       });
       if (hit) {
         ann = hit;

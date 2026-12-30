@@ -13,7 +13,22 @@ const RULES: [RegExp, string][] = [
   ...([["zwei", 2], ["drei", 3], ["vier", 4], ["fünf", 5], ["sechs", 6], ["acht", 8]] as const).map(([w, n]): [RegExp, string] => [new RegExp(String.raw`(?<!\p{L})${w}(?=\s+(?:Gewinde|Durchgangs)?\s?(?:bohrung|löcher))`, "giu"), String(n)]),
   [new RegExp(String.raw`(?<=\d\s+)(?:gewinde|závit(?:y|ů|em)?|threads?|tapped\s+holes?|gewindebohrungen)\s+(?=M\d)`, "giu"), "× "],
   [/\s+(?:a|and|und)\s+(?:(?:an?|the|eine[rm]?)\s+)?(?=uprostřed\s+(?:je\s+)?(?:dír|otv)|(?:(?:střed|centr|central|mittl)\p{L}*\s+)(?:dír|otv|hole|bore|bohr)|bohrung\s+mittig)/giu, ", "],
-  [new RegExp(String.raw`(?<![\d.,])((?:\d+|one|two|three|four|five|six|eight|an?)\s+)?(${N})\s*([A-HJS]{1,2}\d{1,2})\s+(through\s+)?holes?\b`, "giu"), "$1hole Ø$2 $3 $4"],
+  [new RegExp(String.raw`(?<![\d.,])((?:\d+|one|two|three|four|five|six|eight|an?)\s+)?(${N})\s*(?:mm\s+)?([A-HJS]{1,2}\d{1,2})\s+(through\s+)?holes?\b`, "giu"), "$1hole Ø$2 $3 $4"],
+  // „8 děr Ø13 na kružnici Ø145“ – kružnice děr je roztečná
+  [/(?<!\p{L})(na|po)\s+kružnici(?=\s+(?:o\s+průměru\s+)?[Øø⌀\d])/giu, "$1 roztečné kružnici"],
+  [/(?<!\p{L})auf\s+(?:einem\s+|dem\s+)?Kreis(?=\s+[Øø⌀\d])/giu, "auf Teilkreis"],
+  // „z 11 373“, „materiál 12 050“ – jakost ČSN psaná s mezerou je materiál, ne dva rozměry
+  [/(?<=(?<!\p{L})(?:z|ze|materiál\p{L}*|mat\.)\s+)(1[0-9])\s+(\d{3})(?![\d.,]*\d|\s*(?:mm|[×x*]))/giu, "ČSN $1$2"],
+  // „kostka s dírou 16 H7“ – instrumentál jednoho otvoru
+  [new RegExp(String.raw`(?<!\p{L})(?:dírou|otvorem)(?=\s+[Øø⌀]?\s*${N})`, "giu"), "díra"],
+  // „Flange 160 OD“, „150 by 100 by 12“, „6082 aluminium“
+  [new RegExp(String.raw`(?<![\d.,Øø⌀])(${N})\s*(?:mm\s*)?O\.?D\b\.?`, "gu"), "outer Ø$1"],
+  [new RegExp(String.raw`(?<![\d.,Øø⌀])(${N})\s*(?:mm\s*)?I\.?D\b\.?`, "gu"), "inner Ø$1"],
+  [new RegExp(String.raw`(?<=\d)\s*(?:mm\s*)?by\s+(?=${N})`, "giu"), " × "],
+  [new RegExp(String.raw`(?<=\bon\s+(?:an?\s+|the\s+)?)(${N})\s*(?:mm\s+)?(bolt circle|pitch circle|PCD|BCD?)(?!\p{L})`, "giu"), "$2 Ø$1"],
+  [/(?<![\d.,])([1-8]\d{3})(-T\d+)?\s+(alumini?um|dural\p{L}*|hliník\p{L}*)(?!\p{L})/giu, "$3 EN AW-$1$2"],
+  // „dural 6082“, „aluminium 6082“ – řada hliníku podle EN
+  [/(?<!\p{L})(dural\p{L}*|hliník\p{L}*|alumini?um|alu)\s+(?:AW[\s-]*)?(?=[1-8]\d{3}(?![\d.,]*\d))/giu, "$1 EN AW-"],
   // „Make a flange …“ je objednávka dílu, ne změna rozměru
   [/^\s*(?:please\s+)?(?:make|create|design|draw)\s+(?:me\s+)?(?=an?\s)/iu, ""],
   [/(?<!\p{L})mittelbohrung(?!\p{L})/giu, "Bohrung mittig"],
@@ -34,7 +49,8 @@ const RULES: [RegExp, string][] = [
   // zkratky jen velkými písmeny – české „od 30“ je předložka
   [new RegExp(String.raw`\bO\.?D\.?\s*[:=]?\s*[Øø⌀]?\s*(?=${N})`, "gu"), "outer Ø"],
   [new RegExp(String.raw`\bI\.?D\.?\s*[:=]?\s*[Øø⌀]?\s*(?=${N})`, "gu"), "inner Ø"],
-  [new RegExp(String.raw`\b(bore|bohrung|mittelbohrung)\s+(?=${N}\s*(?:mm\s*)?[A-Z]{1,2}\d)`, "giu"), "$1 Ø"],
+  // „hole 25 H7“, „shaft 40 h6“, „čep 18 h6“ – číslo s uložením za dírou nebo hřídelem je průměr
+  [new RegExp(String.raw`(?<!\p{L})(díra|díry|otvor|bore|holes?|shaft|pin|bohrung(?:\s+mittig)?|mittelbohrung|welle|zapfen|hřídel|čep)\s+(?=${N}\s*(?:mm\s*)?[A-Z]{1,2}\d)`, "giu"), "$1 Ø"],
   [new RegExp(String.raw`(\d+\s*[x×]?\s*(?:through\s+)?holes?)\s+(?:of\s+)?(${N})\s*mm(?=\s+(?:on|at|in|dia)\b|,?\s+${N}\s*mm\s+from)`, "giu"), "$1 Ø$2"],
   [new RegExp(String.raw`(?<![\d.,])((?:\d+|one|two|three|four|five|six|eight|an?)\s+)?(${N})\s*mm\s+(through\s+)?holes?\b`, "giu"), "$1hole Ø$2 $3"],
   [new RegExp(String.raw`(?:ve?\s+|im\s+|at\s+)?(?:vzdálenost\p{L}*\s+(?:středů?\s+)?od\s+(?:okraj|hran|kraj)\p{L}*|edge\s+distance|distance\s+from\s+(?:the\s+)?edges?|randabstand)(?:\s+(?:je|of|von)|\s*[:=])?\s+(${N})(?:\s*mm)?(?![\d,.]*\d)`, "giu"), "$1 mm od okrajů"],

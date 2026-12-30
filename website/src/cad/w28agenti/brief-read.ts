@@ -11,6 +11,7 @@ import { briefMaterialKind, briefMaterials } from "../w25a21f/brief-material";
 import { briefFits, type BriefFit } from "../w25a21f/brief-tol";
 import { bendOf, briefBores } from "./brief-derived";
 import { shaftEnds } from "./geom-phrases";
+import { generalOfBrief } from "./no-drawing";
 import { briefPhrases, briefPhrasesNoted } from "./phrases";
 import { cleanText, type HoleSpec, type PartSpec, type Vec } from "./task-spec";
 
@@ -28,9 +29,9 @@ const grab = (t: string, re: string): number | undefined => {
 };
 
 const SHAPES: [PartSpec["shape"], RegExp][] = [
-  ["shaft", /\b(?:hridel\w*|shaft\w*|\w*welle\w*|cep\w*|pin|pins|bolzen|spindle|spindel)\b/u],
+  ["shaft", /\b(?:hridel\w*|(?:valcov\w*\s+)?kolik\w*|dowels?\s+pins?|zylinderstift\w*|passstift\w*|shaft\w*|\w*welle\w*|cep\w*|pin|pins|bolzen|spindle|spindel)\b/u],
   ["tube", /\b(?:trubk\w*|pouzdr\w*|tube|sleeve|bush\w*|\w*rohr|\w*buchse|\w*hulse|krouz\w*|\w*ring|spacer\w*)\b/u],
-  ["disc", /\b(?:circular\s+plate|round\s+plate|kruhova\s+deska|runde\s+platte|deckel|prirub\w*|kotouc\w*|podlozk\w*|vick\w*|vik[oa]|washers?|flange|\w*flansch|disc|disk|\w*scheibe|valec|cylinder|zylinder|rondel\w*)\b/u],
+  ["disc", /\b(?:kryt\w*\s+kruhov\w*|kruhov\w*\s+kryt\w*|round\s+cover|circular\s+cover|runder\s+deckel|circular\s+plate|round\s+plate|kruhova\s+deska|runde\s+platte|deckel|prirub\w*|kotouc\w*|podlozk\w*|vick\w*|vik[oa]|washers?|flange|\w*flansch|disc|disk|\w*scheibe|valec|cylinder|zylinder|rondel\w*)\b/u],
   ["plate", /\b(?:flat\s+bar|flachst\w*|ploch\w+\s+tyc\w*|plochac\w*|desk\w*|\w*plate|\w*platte|kvadr\w*|hranol\w*|block|blok\w*|quader|lista|listy|leiste|kostk\w*|cube|wurfel)\b/u],
 ];
 const KIND_NAME: Record<string, string> = { hlinik: "hliník", nerez: "nerez", mosaz: "mosaz", med: "měď", titan: "titan" };
@@ -115,8 +116,8 @@ export function readBrief(brief: string): BriefRead {
   if (un) out.missing.push(tr("„{0}“ – tento prvek ze zadání větou nepostavím", un[0]));
   const words = [...ft.matchAll(new RegExp(String.raw`Ø\s*${N}\s*(?:mm\s*)?(?:,?\s*)(?:delk\w*|dl\.?|length|long|lange|lang)${OF}${N}`, "gu"))].map((m) => ({ diameter: num(m[1]), length: num(m[2]) }));
   const first = SHAPES.map(([s, re]) => ({ s, at: re.exec(ft)?.index ?? Infinity })).sort((a, b) => a.at - b.at)[0];
-  // „spacer block 45 × 45 × 30“: tři rozměry bez Ø jsou kvádr, i když první slovo znamená kroužek nebo kotouč
-  const boxed = triples.length === 1 && (first.s === "tube" || first.s === "disc") && !steps.length && SHAPES[3][1].test(ft);
+  // „spacer block 45 × 45 × 30“: tři rozměry bez Ø jsou kvádr, i když první slovo znamená kroužek nebo kotouč; stejně podložka s dírami v polohách x; y
+  const boxed = triples.length === 1 && (first.s === "tube" || first.s === "disc") && !steps.length && (SHAPES[3][1].test(ft) || facts.holes.some((h) => h.pos.length > 0));
   const shape: PartSpec["shape"] | null = bend ? "sheet_angle" : boxed ? "plate" : first.at < Infinity ? first.s : triples.length === 1 ? "plate" : null;
   if (!shape) {
     out.missing.push(tr("tvar dílu ze zadání nepoznám – pošli ho v poli part (shape) nebo script"));
@@ -248,10 +249,19 @@ export function readBrief(brief: string): BriefRead {
   else out.assumed.push(tr("materiál zadání neuvádí – razítko zůstane bez něj"));
   const { fits, lost } = fitsOfBrief(brief);
   for (const l of lost) out.missing.push(tr("uložení {0}: ze zadání nejde určit průměr", l));
-  if (fits.length) part.tolerances = fits.map((f) => ({ diameter: f.d, fit: f.fit }));
+  // dva stejné průměry s jiným uložením („Ø20 k6 × 30, Ø28 × 10, Ø20 h6 × 40“) – uložení patří úseku, ne průměru
+  const twice = shape === "shaft" && part.segments ? fits.filter((f) => fits.some((x) => x !== f && eq(x.d, f.d))) : [];
+  if (twice.length) {
+    const own = [...briefPhrases(brief).matchAll(/[Ø⌀]\s*(\d+(?:[.,]\d+)?)\s*(?:mm\s*)?([a-z]{1,2}\d{1,2})?\s*[×x*]\s*\d/gu)];
+    if (own.length === part.segments!.length && own.every((m, i) => eq(num(m[1]), part.segments![i].diameter)))
+      part.segments = part.segments!.map((s, i) => (own[i][2] && twice.some((f) => f.fit === own[i][2]) ? { ...s, fit: own[i][2] } : s));
+    else out.missing.push(tr("uložení {0}: ze zadání nejde určit úsek hřídele", twice.map((f) => `Ø${fmt(f.d)} ${f.fit}`).join(", ")));
+  }
+  const byDia = fits.filter((f) => !twice.includes(f));
+  if (byDia.length) part.tolerances = byDia.map((f) => ({ diameter: f.d, fit: f.fit }));
 
   // nepřečtené číslo zadání (bez norem a materiálu) = díl by nebyl podle zadání
-  used.push(...usedNumbers(part));
+  used.push(...usedNumbers(part), ...usedNumbers(generalOfBrief(brief, part).faces));
   const left = [...new Set(briefTokens(norm).toks.map((x) => x.v))].filter((v) => v > 0 && !used.some((u) => eq(Math.abs(u), v)));
   if (left.length) out.missing.push(tr("nepřečtená čísla zadání: {0}", left.map(fmt).join(", ")));
   out.part = part;

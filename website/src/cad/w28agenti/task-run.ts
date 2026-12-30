@@ -16,6 +16,7 @@ import { tr } from "../i18n";
 import { handoverDataOf, type HandoverMsgData } from "../w25h/handover-message";
 import { noteBug } from "../w28hlaseni/quiet";
 import { hasHandover, plan, slugOf, taskName, type TaskGoal, type TaskInput } from "./plan";
+import { DEFAULT_GENERAL, DISMISS, generalOfBrief } from "./no-drawing";
 import { fixTypos, openPoints, sheetRepairs, smallerCandidates, type OpenPoint, type Repair } from "./repair";
 import { SpecError, autoNumber, cleanText, type PartSpec } from "./task-spec";
 
@@ -40,7 +41,7 @@ export type TaskResult = {
 };
 export type TaskHost = { io: Io; args: McpArgs; /** `mcad mcp`: hotový balík se stane aktuální zakázkou serveru */ adopt?: (e: NodeMcpEngine) => Promise<void> };
 
-const FORMATS = { package: ["step", "pdf", "dxf", "mcad"], assembly: ["step", "pdf", "dxf", "mcad"], drawing: ["pdf", "dxf", "mcad"], model: ["step", "mcad"] } as const;
+const FORMATS = { nodrawing: ["step", "mcad"], package: ["step", "pdf", "dxf", "mcad"], assembly: ["step", "pdf", "dxf", "mcad"], drawing: ["pdf", "dxf", "mcad"], model: ["step", "mcad"] } as const;
 const ROUNDS = 3;
 export const PACKAGE_FILE = "balik.json";
 
@@ -114,33 +115,39 @@ async function repairSheet(e: NodeMcpEngine, first: Entry[], lines: string[], do
 }
 
 /** výkres → oprava → předání; společné pro nový balík i opravu existujícího */
-async function finish(e: NodeMcpEngine, dir: string, drawing: string[], o: { goal: TaskGoal; assembly: boolean; repairs: Repair[] }): Promise<Pick<TaskResult, "status" | "files" | "open" | "message" | "log" | "agent">> {
+async function finish(e: NodeMcpEngine, dir: string, drawing: string[], o: { goal: TaskGoal | "nodrawing"; assembly: boolean; repairs: Repair[]; assumed?: string[] }): Promise<Pick<TaskResult, "status" | "files" | "open" | "message" | "log" | "agent">> {
   const done = new Set<string>(drawing);
   let left: OpenPoint[] = [];
-  if (o.goal !== "model") {
+  const files = new Map<string, TaskFile>();
+  if (o.goal === "nodrawing") {
+    // balíček jde v jednom běhu s předáním, aby legenda byla i v předávací zprávě
+    const d = await step(e, drawing.slice(0, -1).join("\n"));
+    left = openPoints(d.entries, d.lines);
+    const no = d.entries.find((x) => x.line === drawing.indexOf(DISMISS) + 1 && x.level === "ok" && x.text.includes(":"));
+    if (no) o.assumed?.push(tr("návrhy MCADu, které zadání neuvádí, v modelu nejsou ({0})", no.text.slice(no.text.indexOf(":") + 1).trim()));
+  } else if (o.goal !== "model") {
     const d = await step(e, [...drawing, "výkres stav"].join("\n"), { jobOutputs: false });
     const last = await repairSheet(e, d.entries, d.lines, done, o.repairs);
     left = openPoints(last.entries, last.lines);
   }
-  const files = new Map<string, TaskFile>();
   let msg: HandoverMsgData | null = null;
   let r: ToolResult = { text: "" };
   let entries: Entry[] = [];
-  const formats = [...FORMATS[o.goal]];
+  const formats = o.goal === "nodrawing" ? (["step", "mcad"] as const).slice() : [...FORMATS[o.goal]];
   for (let k = 0; k < 2; k++) {
-    const p = await step(e, "předat", { formats, aliasPrior: true, ...(o.assembly ? { allDocs: true } : {}) });
+    const p = await step(e, o.goal === "nodrawing" ? `${drawing.at(-1)}\npředat` : "předat", { formats, aliasPrior: true, ...(o.assembly ? { allDocs: true } : {}) });
     r = p.r;
     entries = p.entries;
     msg = p.report ? handoverDataOf(p.report) : null;
     for (const f of p.report?.files ?? []) files.set(f.name, fileRow(f, dir));
-    if (msg?.state === "hotovo" || o.goal === "model") break;
+    if (msg?.state === "hotovo" || o.goal === "model" || o.goal === "nodrawing") break;
     const fix = sheetRepairs(p.entries, done);
     if (!fix.length) break;
     await repairSheet(e, p.entries, p.lines, done, o.repairs);
   }
   for (const [n, f] of files) if (!fs.existsSync(f.path)) files.delete(n);
   const have = [...files.values()];
-  const missing = formats.filter((f) => !have.some((x) => x.format === f));
+  const missing = FORMATS[o.goal].filter((f) => !have.some((x) => x.format === f));
   const open: OpenPoint[] = [
     ...(msg?.open ?? []).map((what) => ({ where: tr("předání"), what })),
     ...(msg?.asks ?? []).map((what) => ({ where: tr("otázka pro člověka"), what })),
@@ -202,7 +209,7 @@ export async function runTask(i: TaskInput, h: TaskHost): Promise<TaskResult> {
       writeSummary(res, i.brief);
       return res;
     }
-    const f = await finish(e, dir, p.drawing, { goal: i.goal, assembly: p.assembly, repairs });
+    const f = await finish(e, dir, p.drawing, { goal: p.noDrawing ? "nodrawing" : i.goal, assembly: p.assembly, repairs, assumed: p.assumed });
     const res: TaskResult = { ...f, dir, name: p.name, repairs, assumed: p.assumed };
     writeSummary(res, i.brief);
     if (h.adopt) {
@@ -248,7 +255,7 @@ export async function runFileDrawing(i: TaskInput & { file: string }, h: TaskHos
       }
       return res;
     }
-    const f = await finish(e, dir, ["výkres auto", ...(asm ? [] : ["výkres nepředepsané ISO 2768-mK"]), `výkres razítko číslo="${number}" kreslil="${cleanText(i.author ?? "") || "MCAD"}"`], { goal: "drawing", assembly: false, repairs });
+    const f = await finish(e, dir, ["výkres auto", ...titleOf(i.brief, asm), `výkres razítko číslo="${number}" kreslil="${cleanText(i.author ?? "") || "MCAD"}"`], { goal: "drawing", assembly: false, repairs });
     const res: TaskResult = { ...f, dir, name, repairs, assumed: i.drawing_number ? [] : [tr("číslo výkresu {0} přidělil MCAD – vlastní zadej v drawing_number", number)] };
     writeSummary(res, i.brief);
     if (h.adopt) {
@@ -259,6 +266,13 @@ export async function runFileDrawing(i: TaskInput & { file: string }, h: TaskHos
   } finally {
     if (!keep) await e.close();
   }
+}
+
+/** obecná tolerance a drsnost razítka: ze zadání, jinak běžná třída */
+function titleOf(brief: string | undefined, asm: boolean): string[] {
+  if (asm) return [];
+  const g = generalOfBrief(brief ?? "");
+  return [`výkres nepředepsané ${g.general_tolerance ?? DEFAULT_GENERAL}`, ...(g.roughness !== undefined ? [`výkres drsnost Ra ${String(g.roughness).replace(".", ",")}`] : [])];
 }
 
 /**
@@ -273,7 +287,7 @@ async function importedDrawing(i: TaskInput, src: string, e: NodeMcpEngine, dir:
     if (m.entries.some((x) => x.level === "error")) return { ...empty, status: "blocked", open: openPoints(m.entries, m.lines), log: m.r.text };
     const asm = m.report?.docs.some((d) => d.kind === "assembly") ?? false;
     const repairs: Repair[] = [];
-    const drawing = ["výkres auto", ...(asm ? [] : ["výkres nepředepsané ISO 2768-mK"]), `výkres razítko číslo="${number}" kreslil="${cleanText(i.author ?? "") || "MCAD"}"`];
+    const drawing = ["výkres auto", ...titleOf(i.brief, asm), `výkres razítko číslo="${number}" kreslil="${cleanText(i.author ?? "") || "MCAD"}"`];
     const d = await step(e, [...drawing, "výkres stav"].join("\n"));
     const last = await repairSheet(e, d.entries, d.lines, new Set(drawing), repairs);
     const x = await step(e, "výkres export pdf\nvýkres export dxf", { formats: ["mcad"] });

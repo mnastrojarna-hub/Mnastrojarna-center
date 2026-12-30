@@ -32,6 +32,9 @@ barvy odmítnout vše`;
 it("příkaz balíčku ve třech jazycích", () => {
   expect(parseMbdLine("bez výkresu balíček")).toEqual({ kind: "mbd", op: "check", step: true, pack: true });
   for (const s of ["bez výkresu balíček odkaz", "without drawing package link", "ohne zeichnung paket link"]) expect(parseMbdLine(s)).toEqual({ kind: "mbd", op: "check", step: true, pack: true, link: true });
+  for (const s of ["bez výkresu balíček legenda", "without drawing package legend", "ohne zeichnung paket legende"]) expect(parseMbdLine(s)).toEqual({ kind: "mbd", op: "check", step: true, pack: true, leaf: true });
+  expect(parseMbdLine("bez výkresu balíček legenda odkaz")).toEqual({ kind: "mbd", op: "check", step: true, pack: true, link: true, leaf: true });
+  expect(() => parseMbdLine("bez výkresu balíček odkaz odkaz")).toThrow(/neznám/);
   expect(() => parseMbdLine("bez výkresu balíček poštou")).toThrow(/neznám/);
 });
 
@@ -47,9 +50,22 @@ describe("balíček pro dílnu – skutečné jádro", async () => {
     return { files, run: async (s: string) => { const r = await runScript(ws, s, host); return { txt: formatConsole(r), doc: ws.present() as CadDoc }; } };
   };
 
-  it("STEP a legenda: díry, tolerance a barvy souhlasí s modelem", async () => {
+  it("bez vyžádání nevznikne žádný papír, legenda je v modelu", async () => {
     const s = start();
     const a = await s.run(`${PART}\nbez výkresu balíček`);
+    expect([...s.files.files.keys()].filter((n) => /\.pdf$/.test(n))).toEqual([]);
+    expect(a.txt).toContain("legenda barev (");
+    const step = [...s.files.files].find(([n]) => /\.step$/.test(n))![1].data;
+    const t = new TextDecoder("latin1").decode(step as Uint8Array);
+    expect(t.match(/ANNOTATION_CURVE_OCCURRENCE\('MCAD legend'/g)!.length).toBeGreaterThanOrEqual(3); // text a vzorek každé barvy
+    expect(t.match(/DRAUGHTING_MODEL\('MCAD legend'/g)).toHaveLength(1);
+    // popisek není těleso: díl načtený zpět má stejný objem i počet ploch
+    expect(a.txt).toMatch(/STEP.*(ověřen|načten|objem)|objem.*souhlasí/i);
+  }, 240_000);
+
+  it("STEP a legenda: díry, tolerance a barvy souhlasí s modelem", async () => {
+    const s = start();
+    const a = await s.run(`${PART}\nbez výkresu balíček legenda`);
     expect(a.txt).not.toMatch(/^\s*✗/m);
     const names = [...s.files.files.keys()];
     expect(names.filter((n) => /\.step$/.test(n))).toHaveLength(1);

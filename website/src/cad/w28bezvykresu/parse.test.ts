@@ -63,7 +63,8 @@ describe("barevná tabulka", () => {
     expect(w({ tol: [{ text: "H8", side: "hole", fit: "H8" }] })).toBe("fit:hole");
     expect(w({ tol: [{ text: "h6", side: "shaft", fit: "h6" }] })).toBe("fit:shaft");
     expect(w({ ra: "Ra 0,4" })).toBe("ra:0.8");
-    expect(w({ ra: "Ra 3,2" })).toBeUndefined();
+    expect(w({ ra: "Ra 3,2" })).toBe("ra"); // každá předepsaná drsnost má svůj řádek
+    expect(rowOf(template("empty"), facts({ ra: "Ra 3,2" }))).toBeNull();
     expect(w({})).toBe("general");
   });
   it("konkrétní řádek se řadí před obecnější; stejná barva a cizí soubor neprojdou", () => {

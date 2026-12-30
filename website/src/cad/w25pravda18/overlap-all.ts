@@ -182,7 +182,9 @@ export function allElementOverlaps(res: { polys: readonly Poly[]; texts: readonl
     return hosts.get(mu)!.has(du);
   };
   // vlna 26 (A4): rovný odkaz značky (končí šipkou na ploše) smí napříč přejít tenkou vynášecí čáru – u stupňovitého čepu jsou
-  // všechny menší průměry mezi vynášecími čarami většího. Přes kótovací čáru, šipku a text je to překryv dál; `strict` = hlásit vše.
+  // všechny menší průměry mezi vynášecími čarami většího. Vlna 28 (BD28-14): stejně smí napříč přejít kótovací čáru – k ploše za
+  // celkovým rozměrem (dosedací plocha příruby za Ø) jinak odkaz nevede; rámeček tolerance to smí taky. Šipka a text jsou překryv
+  // dál; `strict` = hlásit vše.
   const near = (p: Vec2, q: Vec2) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05;
   const along = (f: Vec2[], g: Seg): number => {
     const [ax, ay] = [(f[1][0] + f[2][0]) / 2 - f[0][0], (f[1][1] + f[2][1]) / 2 - f[0][1]];
@@ -194,6 +196,7 @@ export function allElementOverlaps(res: { polys: readonly Poly[]; texts: readonl
     const f = dimFills.filter((q) => q.u === g.u && q.pts.length >= 3);
     return f.length > 0 && f.every((q) => along(q.pts, g) < 0.05);
   };
+  const dimLine = (g: Seg) => dimFills.some((q) => q.u === g.u && q.pts.length >= 3 && along(q.pts, g) > 0.99);
   const steep = (m: Seg, g: Seg) => {
     const [ax, ay, bx, by] = [m.b[0] - m.a[0], m.b[1] - m.a[1], g.b[0] - g.a[0], g.b[1] - g.a[1]];
     return Math.abs(ax * by - ay * bx) / (Math.hypot(ax, ay) * Math.hypot(bx, by) || 1) > 0.6;
@@ -201,7 +204,7 @@ export function allElementOverlaps(res: { polys: readonly Poly[]; texts: readonl
   // (b) značka × kóta
   for (const m of markSegs) {
     for (const g of dimSegs)
-      if (!isHost(m.u, g.u) && !(!strict && leaderSeg(m) && extLine(g) && steep(m, g)) && crossInside(m.a, m.b, g.a, g.b)) add(`m|${m.u}|${g.u}`, { kind: "mark-dim", at: bboxOf([m.a, m.b, g.a, g.b]), what: tr("značka {0} × čára kóty {1}", mname(m.u), unitId(g.u)) });
+      if (!isHost(m.u, g.u) && !(!strict && leaderSeg(m) && (extLine(g) || dimLine(g)) && steep(m, g)) && crossInside(m.a, m.b, g.a, g.b)) add(`m|${m.u}|${g.u}`, { kind: "mark-dim", at: bboxOf([m.a, m.b, g.a, g.b]), what: tr("značka {0} × čára kóty {1}", mname(m.u), unitId(g.u)) });
     for (const f of dimFills) {
       if (isHost(m.u, f.u)) continue;
       const L = f.pts;

@@ -9,7 +9,7 @@ import { annTolerance, type DimCompleteResult, type DimReq } from "../dim-comple
 import { tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, FunctionalMark, GdtSymbol } from "../types";
 import { mixedGroup } from "../w28bezvykresu/dias";
-import type { MbdTarget } from "../w28bezvykresu/parse";
+import type { OneTarget } from "../w28bezvykresu/parse";
 import { tolSig } from "../w28bezvykresu/sig";
 import { GDT_NAME } from "../w28bezvykresu/table";
 
@@ -30,7 +30,7 @@ export type TolDiff = {
   ann?: string;
   /** údaj v modelu, který se změní; bez něj vznikne nový na `targets` */
   marks: string[];
-  targets: MbdTarget[];
+  targets: OneTarget[];
   gdt?: GdtSymbol;
 };
 export type SheetTols = { diffs: TolDiff[]; same: Record<string, string> };
@@ -49,13 +49,13 @@ export function direction(model: string, sheet: string, base: string | undefined
 const num = (n: number) => String(Math.round(n * 1000) / 1000).replace(".", ",");
 const markOf = (a: DrawingAnnotation): string => (a.type === "roughness" ? a.ra : a.type === "datum" ? a.label : a.type === "gdt" ? `${a.value}${a.datum ? ` ${a.datum}` : ""}` : "");
 export const placeOf = (doc: Pick<CadDoc, "features">, m: FunctionalMark): string => doc.features.find((f) => f.id === (m.feature ?? m.profile))?.name ?? (m.face ? `F${m.face.index + 1}` : m.id);
-const targetOf = (doc: CadDoc, m: FunctionalMark): MbdTarget[] => {
+const targetOf = (doc: CadDoc, m: FunctionalMark): OneTarget[] => {
   const f = m.feature ? doc.features.find((x) => x.id === m.feature) : undefined;
   return f ? [{ feature: f.name }] : m.face ? [{ face: m.face.index }] : [];
 };
 
 /** průměr díry nebo čepu, který kóta popisuje, a kdo ho v modelu nese */
-function subject(doc: CadDoc, q: DimReq): { key: string; label: string; model: string; marks: FunctionalMark[]; targets: MbdTarget[]; mixed: boolean } | null {
+function subject(doc: CadDoc, q: DimReq): { key: string; label: string; model: string; marks: FunctionalMark[]; targets: OneTarget[]; mixed: boolean } | null {
   const fun = (doc.functional ?? []).filter((m) => m.kind === "functional");
   const names = q.source.split(", ");
   const holes = q.holes ? doc.features.filter((f) => f.type === "hole" && names.includes(f.name)) : [];

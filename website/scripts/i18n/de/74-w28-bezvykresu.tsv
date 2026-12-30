@@ -439,6 +439,32 @@ barvy podle tolerancí: žádný díl sestavy nemá u ploch údaj – tolerance 
 Barvy tolerancí	Toleranzfarben
 Přepne barvy dílů na barvy tolerancí a zpět. Údaje se zadávají v dílu.	Schaltet Teilefarben auf Toleranzfarben um und zurück. Die Angaben macht man im Teil.
 Sestava nemá žádný díl.	Die Baugruppe hat kein Teil.
+  legenda i na papír: bez výkresu balíček legenda	  Legende auch auf Papier: ohne zeichnung paket legende
+„{0}“ není obecná tolerance (ISO 2768-mK)	„{0}“ ist keine Allgemeintoleranz (ISO 2768-mK)
+→ žádný návrh k odmítnutí	→ kein Vorschlag zum Ablehnen
+✓ Balíček bez papíru: legenda barev ({0}) je přímo ve STEPu i v souboru .mcad	✓ Papierloses Paket: Die Farblegende ({0}) steckt direkt in der STEP- und der .mcad-Datei
+Balíček a k němu jeden list s obrázkem, legendou a tabulkou děr	Das Paket und dazu ein Blatt mit Bild, Legende und Bohrungstabelle
+Balíček a legenda v PDF jsou hotové.	Das Paket und die PDF-Legende sind fertig.
+Balíček je hotový. Legenda je přímo v modelu.	Das Paket ist fertig. Die Legende steckt direkt im Modell.
+Balíček je hotový. Odkaz otevře model i s legendou v mobilu.	Das Paket ist fertig. Der Link öffnet das Modell samt Legende auf dem Handy.
+bez výkresu balíček: odkaz nevznikl; zkuste bez výkresu balíček (bez odkazu)	ohne zeichnung paket: Der Link ist nicht entstanden; versuchen Sie ohne zeichnung paket (ohne Link)
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] [legenda] (STEP s barvami a legendou uvnitř, odkaz do mobilu, legenda i v PDF) · bez výkresu postup [barvy [vyp]] (čím plochy obrobit a co díl zdražuje) · bez výkresu změny [barvy [vyp]|uložit] (co se změnilo od předání dílně)	ohne zeichnung prüfen · ohne zeichnung step (Prüfung und Datei für die Werkstatt) · ohne zeichnung paket [link] [legende] (STEP mit Farben und Legende darin, Link fürs Handy, Legende auch als PDF) · ohne zeichnung ablauf [farben [aus]] (womit die Flächen bearbeitet werden und was das Teil verteuert) · ohne zeichnung änderungen [farben [aus]|speichern] (was sich seit der Übergabe an die Werkstatt geändert hat)
+drsnost {0}: napiš stranu do pole faces (side, roughness), nebo pošli tolerance plocha ve script	Rauheit {0}: Seite ins Feld faces schreiben (side, roughness) oder toleranz fläche im script senden
+drsnost Ra {0} ze zadání na výkrese chybí – výkres drsnost Ra {0} (celý díl), nebo výkres značka drsnost Ra {0} na plochu	Rauheit Ra {0} aus der Vorgabe fehlt auf der Zeichnung – zeichnung rauheit Ra {0} (ganzes Teil) oder zeichnung symbol rauheit Ra {0} an der Fläche
+Legenda barev	Farblegende
+Model se zašifruje a nahraje do úložiště odkazů; dílna ho otevře v mobilu i s legendou	Das Modell wird verschlüsselt in den Linkspeicher geladen; die Werkstatt öffnet es auf dem Handy samt Legende
+návrhy MCADu, které zadání neuvádí, v modelu nejsou ({0})	MCAD-Vorschläge, die in der Vorgabe nicht stehen, sind nicht im Modell ({0})
+obecná tolerance {0} – zadání ji neuvádí	Allgemeintoleranz {0} – die Vorgabe nennt sie nicht
+obecná tolerance {0} ze zadání na výkrese chybí – výkres nepředepsané {0}	Allgemeintoleranz {0} aus der Vorgabe fehlt auf der Zeichnung – zeichnung allgemeintoleranz {0}
+obecná tolerance: zadání {0}, razítko {1} – výkres nepředepsané {0}	Allgemeintoleranz: Vorgabe {0}, Schriftfeld {1} – zeichnung allgemeintoleranz {0}
+průměr Ø{0} v dílu není – má Ø{1}	Durchmesser Ø{0} gibt es im Teil nicht – vorhanden: Ø{1}
+Přidat legendu v PDF	PDF-Legende hinzufügen
+rovinnost {0}: napiš stranu do pole faces (side, flatness), nebo pošli tolerance plocha ve script	Ebenheit {0}: Seite ins Feld faces schreiben (side, flatness) oder toleranz fläche im script senden
+STEP s barvami, tolerancemi a legendou uvnitř – žádný papír navíc	STEP mit Farben, Toleranzen und Legende darin – kein zusätzliches Papier
+strana {0}: chybí drsnost (roughness) nebo rovinnost (flatness)	Seite {0}: Rauheit (roughness) oder Ebenheit (flatness) fehlt
+strana je jedna z: {0}	side ist eines von: {0}
+tolerance Ø{0}: zadání {1}, model {2}	Toleranz Ø{0}: Vorgabe {1}, Modell {2}
+uložení {0}: ze zadání nejde určit úsek hřídele	Passung {0}: Der Wellenabschnitt geht aus der Vorgabe nicht hervor
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	ohne Zeichnung: am Modell fehlen {0} Angaben – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Toleranzen sind in der Datei – {0}

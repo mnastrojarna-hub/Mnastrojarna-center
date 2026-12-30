@@ -352,7 +352,8 @@ export async function paintStepOf(doc: CadDoc, bytes: Uint8Array, body: Shape): 
   const runs = doc.kind === "assembly" ? await assemblyPaint(doc) : [{ ...partPaint(doc, needsBodies(doc) ? (await buildDoc(doc)).bodies : undefined), n: faceCount(body) }];
   if (doc.kind !== "assembly" && doc.mbd?.on) {
     const { stepWithLegend } = await import("./w28bezvykresu/legend-out");
-    return withPmiOf(doc, stepWithLegend(doc, bytes, runs), body);
+    const out = await withPmiOf(doc, stepWithLegend(doc, bytes, runs), body);
+    return (await import("./w28bezvykresu/legend-out")).legendInStep(doc, out, body.boundingBox.bounds);
   }
   return withPmiOf(doc, paintStep(bytes, runs).bytes, body);
 }

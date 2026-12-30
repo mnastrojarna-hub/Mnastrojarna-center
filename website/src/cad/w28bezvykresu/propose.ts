@@ -8,11 +8,11 @@ import { holeKindOf } from "../hole-spec";
 import { tr } from "../i18n";
 import type { CadDoc, Vec3 } from "../types";
 import { toleratedDia } from "../w26vykres/proposals";
-import type { FactInput, MbdTarget } from "./parse";
+import type { FactInput, OneTarget } from "./parse";
 import { holeFaces, sameCylinder } from "./spec";
 import type { Facts } from "./table";
 
-export type Proposal = { /** stálý klíč (odmítnutí platí i po přepočtu) */ key: string; label: string; why: string; target: MbdTarget; facts: FactInput; faces: number[] };
+export type Proposal = { /** stálý klíč (odmítnutí platí i po přepočtu) */ key: string; label: string; why: string; target: OneTarget; facts: FactInput; faces: number[] };
 
 /** kolíky ISO 2338 / 8734 a běžné čepy */
 const PIN = [2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16, 20, 25, 30, 40, 50];
@@ -33,7 +33,7 @@ export function proposals(doc: CadDoc, faces: readonly FaceLite[], facts: Readon
   }));
   const fitOnSheet = (d: number, hole: boolean) => sheetFits.find((x) => near(x.d, d) && parseZone(x.code)!.hole === hole)?.code;
   const done = new Set<number>();
-  const push = (key: string, l: number[], target: MbdTarget, factsIn: FactInput, label: string, why: string) => {
+  const push = (key: string, l: number[], target: OneTarget, factsIn: FactInput, label: string, why: string) => {
     l.forEach((i) => done.add(i));
     out.push({ key, label, why, target, facts: factsIn, faces: l });
   };
