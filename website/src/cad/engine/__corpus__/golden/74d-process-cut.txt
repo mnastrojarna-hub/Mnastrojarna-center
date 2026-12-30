@@ -32,6 +32,7 @@ Pohybová studie: 48 kroků · 2 s · motory: lineární motor · ZDVIH „Razn�
 Kolize v pohybu: kroků s kolizí 11 z 49 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů v 11 krocích, první v kroku 19
  kontrolováno spojitě i mezi polohami (49 poloh + 46 mezipoloh ze zjemnění; úseky: mez posunu 2, dráha posuvu 10, průnik už v poloze 12)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 7: v pohybu „Plech“ × „Razník“ od kroku 19 (t = 0,792 s): kroků 11, dvojic komponent 1, největší průnik 314,159 mm³ – místo [50; 50; 10,75] v kroku 19
 ℹ procesní operace 1. střih „Razník“ → „Plech“ · do prostřižení · od dotyku nástroje · odpad: s nástrojem, pak padá
 Pohybová studie: 48 kroků · 2 s · motory: lineární motor · ZDVIH „Razník“ → „Deska A“ · hodnota vazby 10 → -2 (1 s) → 10 (2 s) mm ↓↑ zdvih 12 mm · úseků 2
@@ -44,6 +45,7 @@ Vazby splněny ve všech krocích
 Procesní vrstva: geometrická aproximace – booleovské odebrání objemu nástroje z obrobku; není to simulace materiálu (žádné síly, otřep, odpružení ani tok materiálu)
  střih 1 „Razník“ → „Plech“: záběr od kroku 19 (t = 0,792 s) · prostřiženo v kroku 21 (t = 0,875 s) · odebráno 314,159 mm³ · hloubka 1 mm · odpad 1 ks, 314,159 mm³ (s nástrojem, pak padá)
 Stav výrobku „Plech“: plný (kroky 0–18) → v záběru (kroky 19–20) → děrovaný (kroky 21–48)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 8: pracovní kontakt „Plech“ × „Razník“ v krocích 19–29 (pravidlo proces střih 1), největší průnik 314,159 mm³
 Krok 0 (t = 0 s, motory 10):
  Deska A [0; 0; 0]
@@ -90,6 +92,7 @@ Pohybová studie: 48 kroků · 2 s · motory: lineární motor · ZDVIH „Razn�
 Kolize v pohybu: kroků s kolizí 11 z 49 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů v 11 krocích, první v kroku 19
  kontrolováno spojitě i mezi polohami (49 poloh + 46 mezipoloh ze zjemnění; úseky: mez posunu 2, dráha posuvu 10, průnik už v poloze 12)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 15: v pohybu „Plech“ × „Razník“ od kroku 19 (t = 0,792 s): kroků 11, dvojic komponent 1, největší průnik 314,159 mm³ – místo [50; 50; 10,75] v kroku 19
 Pohybová studie: motorů 1 · kroků 48 · 2 s · kolize · r·?
  1. lineární motor · ZDVIH „Razník“ → „Deska A“ · hodnota vazby 10 → -2 (1 s) → 10 (2 s) mm ↓↑ zdvih 12 mm · úseků 2
@@ -99,6 +102,7 @@ Pohybová studie: motorů 1 · kroků 48 · 2 s · kolize · r·?
 Kolize v pohybu: kroků s kolizí 11 z 49 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů v 11 krocích, první v kroku 19
  kontrolováno spojitě i mezi polohami (49 poloh + 46 mezipoloh ze zjemnění; úseky: mez posunu 2, dráha posuvu 10, průnik už v poloze 12)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 16: v pohybu „Plech“ × „Razník“ od kroku 19 (t = 0,792 s): kroků 11, dvojic komponent 1, největší průnik 314,159 mm³ – místo [50; 50; 10,75] v kroku 19
 
 Dokument: „Lis“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)

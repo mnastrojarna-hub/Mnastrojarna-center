@@ -22,6 +22,7 @@ Pohybová studie: 36 kroků · 2 s · motory: lineární motor · POSUV „Nůž
 Kolize v pohybu: kroků s kolizí 0 z 37 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů jen mezi kroky (nalezeno zjemněním) · mezi kroky (zjemněno) 1×
  kontrolováno spojitě i mezi polohami (37 poloh + 36 mezipoloh ze zjemnění; úseky: dráha posuvu 36)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 18: v pohybu „Kolík“ × „Nůž“ mezi kroky 17 a 18 (zjemněno: poloha 17,5, t = 0,972 s, motory 99,5): průnik 19,132 mm³ – v krocích samotných není – místo [100; 20; 15]
 Pohybová studie: motorů 1 · kroků 36 · 2 s · kolize · r·?
  1. lineární motor · POSUV „Nůž“ → „Doraz“ · hodnota vazby 12 → 192 mm ↑ zdvih 180 mm
@@ -31,6 +32,7 @@ Pohybová studie: motorů 1 · kroků 36 · 2 s · kolize · r·?
 Kolize v pohybu: kroků s kolizí 0 z 37 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů jen mezi kroky (nalezeno zjemněním) · mezi kroky (zjemněno) 1×
  kontrolováno spojitě i mezi polohami (37 poloh + 36 mezipoloh ze zjemnění; úseky: dráha posuvu 36)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 19: v pohybu „Kolík“ × „Nůž“ mezi kroky 17 a 18 (zjemněno: poloha 17,5, t = 0,972 s, motory 99,5): průnik 19,132 mm³ – v krocích samotných není – místo [100; 20; 15]
 Vůle: nesleduje se · bez limitu · kontrola jen v polohách kroků (diskrétně)
 Pohybová studie: 36 kroků · 2 s · motory: lineární motor · POSUV „Nůž“ → „Doraz“ · hodnota vazby 12 → 192 mm ↑ zdvih 180 mm
@@ -40,6 +42,7 @@ Pohybová studie: 36 kroků · 2 s · motory: lineární motor · POSUV „Nůž
 Kolize: žádný průnik v 37 polohách · vůle nekontrolována (pohyb vůle "A" "B" min 0,05 | pohyb vůle pohyblivé min 0,05)
  kontrolováno jen v 37 polohách (diskrétně, posun mezi polohami až 5 mm) – mezi polohami nekontrolováno (spojitá kontrola vypnuta – pohyb kolize spojitě)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 20: kontrolováno jen v 37 polohách (diskrétně, posun mezi polohami až 5 mm) – mezi polohami nekontrolováno (spojitá kontrola vypnuta – pohyb kolize spojitě)
 Vůle: nesleduje se · bez limitu · kontrola spojitě – zjemnění u kontaktu a kontrola mezi polohami
 Pohybová studie: 36 kroků · 2 s · motory: lineární motor · POSUV „Nůž“ → „Doraz“ · hodnota vazby 12 → 192 mm ↑ zdvih 180 mm
@@ -49,6 +52,7 @@ Pohybová studie: 36 kroků · 2 s · motory: lineární motor · POSUV „Nůž
 Kolize v pohybu: kroků s kolizí 0 z 37 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů jen mezi kroky (nalezeno zjemněním) · mezi kroky (zjemněno) 1×
  kontrolováno spojitě i mezi polohami (37 poloh + 36 mezipoloh ze zjemnění; úseky: dráha posuvu 36)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 21: v pohybu „Kolík“ × „Nůž“ mezi kroky 17 a 18 (zjemněno: poloha 17,5, t = 0,972 s, motory 99,5): průnik 19,132 mm³ – v krocích samotných není – místo [100; 20; 15]
 Pohybová studie: motorů 1 · kroků 180 · 2 s · kolize
  1. lineární motor · POSUV „Nůž“ → „Doraz“ · hodnota vazby 12 → 192 mm ↑ zdvih 180 mm
@@ -58,6 +62,7 @@ Pohybová studie: motorů 1 · kroků 180 · 2 s · kolize
 Kolize v pohybu: kroků s kolizí 2 z 181 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů v 2 krocích, první v kroku 87
  kontrolováno spojitě i mezi polohami (181 poloh + 180 mezipoloh ze zjemnění; úseky: dráha posuvu 182, průnik už v poloze 3)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 22: v pohybu „Kolík“ × „Nůž“ od kroku 87 (t = 0,967 s): kroků 2, dvojic komponent 1, největší průnik 15,708 mm³ – místo [99,58; 20; 15] v kroku 87
 ✓ Kvádr 1 (box) · přidáno 80000 mm³ · těleso platné
 ✓ Kvádr 2 (box) · přidáno 4000 mm³ · těleso platné

@@ -36,6 +36,7 @@ Pohybová studie: 24 kroků · 2 s · motory: lineární motor · ZDVIH „Deska
  stojí: 1 („Rám“)
 Vazby splněny ve všech krocích
  ✓ pružina „Pružina“: délka 25 mm (min 19,15 · L0 32 · Ln 14) · síla 140 N (max 257 N)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Fáze studie: 3
   1. Nájezd · od začátku studie
   2. Přidržení · vazba „Dosed“ ≤ 0

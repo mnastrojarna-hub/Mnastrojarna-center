@@ -22,6 +22,7 @@ Dynamika: 2 s · krok 2 ms · 1000 kroků · gravitace −Z · tlumení 0 N·s/m
  „Přidržovač“ 0,2261 kg (z objemu × hustoty): v klidu
  doraz „Mez Přidržovač → Deska A“ (max 25 mm): dotyk 0–2 s
  Kontrola energie: odchylka 0 % z 0 J (největší pohybová energie nebo práce sil; mimo kroky s dotykem; tlumení 0 J, dotyky 0 J, zadané síly 0 J)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ✓ motor 1: lineární motor · ZDVIH „Deska A“ → „Rám“ · hodnota vazby 57,5 → 27,15 mm ↓ zdvih 30,35 mm · 30,35 mm/s · 1 s (pak stojí do konce studie 2 s)
  pohání: „Deska A“ · směr −Z
 Pohybová studie: 12 kroků · 2 s · motory: lineární motor · ZDVIH „Deska A“ → „Rám“ · hodnota vazby 57,5 → 27,15 mm ↓ zdvih 30,35 mm · 30,35 mm/s · 1 s (pak stojí do konce studie 2 s)
@@ -35,6 +36,7 @@ Dynamika: 2 s · krok 2 ms · 1000 kroků · gravitace −Z · tlumení 0 N·s/m
  „Přidržovač“ 0,2261 kg (z objemu × hustoty): v klidu
  doraz „Mez Přidržovač → Deska A“ (max 25 mm): dotyk 0 s
  Energie: na začátku 0,0004 J, v posledním platném kroku (t = 0,658 s) -0,1534 J (motor koná práci – bilance se nekontroluje)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 25: neřešitelné kroky 4–12 (t = 0.672–2 s) – zobrazena poslední platná poloha (krok 3), žádný kompromis; konflikt: „Mez Přidržovač → Deska A“ 4,605 mm < min 5 mm (-0,395 mm); příčina: motor žádá hodnotu, kterou tvrdé podmínky nedovolí (motor na mezi: chyba; zastavení motoru: pohyb motor … na mezi stop)
 Krok 12 (t = 2 s, motory 27,15):
  Rám [0; 0; 0]
@@ -58,6 +60,7 @@ Dynamika: 2 s · krok 2 ms · 1000 kroků · gravitace −Z · tlumení 0 N·s/m
  doraz „Mez Přidržovač → Deska A“ (min 5 mm): dotyk 0,66 s · nárazy 0,03 m/s (t = 0,66 s)
   první dotyk v t = 0,66 s
  Energie: na začátku 0,0004 J, na konci 0 J (motor koná práci – bilance se nekontroluje)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 27: motor 1 na vazbě „ZDVIH“ nahrazen novým zadáním – další úsek za ním: pohyb motor … navázat (nebo … pak …); motor s jiným začátkem: okno T0..T1 / fáze N
 ⚠ řádek 27: motor 1 stojí na mezi v krocích 4–7 (t = 0.672–1.176 s): žádáno 37,105 → 32,492 mm (nejdál 27,15 mm), dosaženo 37,53 mm – brání: „Mez Přidržovač → Deska A“ 5,03 mm v mezích ⟨5; 25⟩; příčina: motor žádá hodnotu, kterou tvrdé podmínky (meze, dorazy, pevné vazby) nedovolí – díly stojí v poslední dosažitelné poloze (motor na mezi: stop; neplatné kroky místo zastavení: pohyb motor … na mezi chyba)
 Krok 6 (t = 1,008 s, motory 27,393):

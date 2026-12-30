@@ -32,6 +32,7 @@ Pohybová studie: 1 krok · 2 s · motory: lineární motor · ZDVIH „Střižn
 Kolize v pohybu: kroků s kolizí 0 z 2 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů jen mezi kroky (nalezeno zjemněním) · mezi kroky (zjemněno) 1×
  kontrolováno spojitě i mezi polohami (2 poloh + 9 mezipoloh ze zjemnění; úseky: mez posunu 4, dráha posuvu 1)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 7: v pohybu „Plech“ × „Střižník“ mezi kroky 0 a 1 (zjemněno: poloha 0,156, t = 0,313 s, motory 0,469): průnik 9,817 mm³ – v krocích samotných není – místo [50; 50; 10,48]
 ℹ procesní operace 1. střih „Střižník“ → „Plech“ · do prostřižení · od dotyku nástroje · odpad: s nástrojem, pak padá
 Pohybová studie: 1 krok · 2 s · motory: lineární motor · ZDVIH „Střižník“ → „Deska A“ · hodnota vazby 10 → -51 mm ↓ zdvih 61 mm
@@ -44,6 +45,7 @@ Vazby splněny ve všech krocích
 Procesní vrstva: geometrická aproximace – booleovské odebrání objemu nástroje z obrobku; není to simulace materiálu (žádné síly, otřep, odpružení ani tok materiálu)
  střih 1 „Střižník“ → „Plech“: záběr jen mezi kroky – výsledek procesu nezjištěn (úsek před krokem 1 by potřeboval víc než 64 mezipoloh)
 Stav výrobku „Plech“: plný (krok 0) → nezjištěn (záběr jen mezi kroky) (krok 1)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 8: pracovní kontakt „Plech“ × „Střižník“ mezi kroky 0 a 1 (pravidlo proces střih 1), největší průnik 9,817 mm³
 ⚠ řádek 8: procesní operace střih 1: nástroj „Střižník“ mohl obrobek „Plech“ zasáhnout jen mezi kroky – úsek by potřeboval víc než 64 mezipoloh, výsledek procesu nezjištěn (jemnější kroky: pohyb kroky N)
 Krok 1 (t = 2 s, motory -51):

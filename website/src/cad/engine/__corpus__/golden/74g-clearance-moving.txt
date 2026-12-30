@@ -25,6 +25,7 @@ Pohybová studie: 10 kroků · 2 s · motory: lineární motor · Souosost „St
  „Střižník“: ΔZ −20 mm
  stojí: 1 („Vodítko“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Vůle: pohyblivé díly vůči ostatním · limit 0,05 mm · kontrola jen v polohách kroků (diskrétně) (kolize v pohybu vypnuté – pohyb kolize)
 Pohybová studie: 10 kroků · 2 s · motory: lineární motor · Souosost „Střižník“ → „Vodítko“ · posuv od výchozí polohy 0 → 20 mm ↑ zdvih 20 mm
 Úroveň simulace: kinematika – polohy jen z vazeb a motorů – pružiny se měří, ale netlačí; díl, kterého polohu vazby neurčují, zůstává, kde byl (zvoleno automaticky: sestava nemá pružinu na pohyblivé komponentě; jiný režim: pohyb kinematika | kvazistatika | dynamika)
@@ -33,6 +34,7 @@ Pohybová studie: 10 kroků · 2 s · motory: lineární motor · Souosost „St
 Vůle pohyblivých dílů: dvojic blíž než 1,1 mm: 1
 Vůle „Vodítko“ × „Střižník“: nejmenší 0,01 mm v kroku 0 (t = 0 s) – místo [25,01; 20; 10] ↔ [25; 20; 10] · ⚠ pod limitem 0,05 mm v 11 z 11 poloh (kroky 0–10)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 6: vůle „Vodítko“ × „Střižník“ 0,01 mm < 0,05 mm v krocích 0–10 (nejmenší v kroku 0 (t = 0 s)) – místo [25,01; 20; 10] ↔ [25; 20; 10]
 Dokument: „Sestava 6c“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
 Komponenty: Vodítko [0; 0; 0] ⚓ · Střižník [20; 20; -10]
@@ -49,6 +51,7 @@ Pohybová studie: 10 kroků · 2 s · motory: lineární motor · Souosost „St
 Vůle pohyblivých dílů: dvojic blíž než 1,1 mm: 1
 Vůle „Vodítko“ × „Střižník“: nejmenší 0,01 mm v kroku 0 (t = 0 s) – místo [25,01; 20; 10] ↔ [25; 20; 10] · ⚠ pod limitem 0,05 mm v 11 z 11 poloh (kroky 0–10)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 8: vůle „Vodítko“ × „Střižník“ 0,01 mm < 0,05 mm v krocích 0–10 (nejmenší v kroku 0 (t = 0 s)) – místo [25,01; 20; 10] ↔ [25; 20; 10]
 Vůle: nesleduje se · bez limitu · kontrola spojitě – zjemnění u kontaktu a kontrola mezi polohami (kolize v pohybu vypnuté – pohyb kolize)
 Pohybová studie: 10 kroků · 2 s · motory: lineární motor · Souosost „Střižník“ → „Vodítko“ · posuv od výchozí polohy 0 → 20 mm ↑ zdvih 20 mm
@@ -56,6 +59,7 @@ Pohybová studie: 10 kroků · 2 s · motory: lineární motor · Souosost „St
  „Střižník“: ΔZ −20 mm
  stojí: 1 („Vodítko“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Pohybová studie: motorů 1 · kroků 10 · 2 s · kolize
  1. lineární motor · Souosost „Střižník“ → „Vodítko“ · posuv od výchozí polohy 0 → 20 mm ↑ zdvih 20 mm
 Úroveň simulace: kinematika – polohy jen z vazeb a motorů – pružiny se měří, ale netlačí; díl, kterého polohu vazby neurčují, zůstává, kde byl (zvoleno automaticky: sestava nemá pružinu na pohyblivé komponentě; jiný režim: pohyb kinematika | kvazistatika | dynamika)
@@ -64,6 +68,7 @@ Pohybová studie: motorů 1 · kroků 10 · 2 s · kolize
 Kolize: žádný průnik v 11 polohách · vůle nekontrolována (pohyb vůle "A" "B" min 0,05 | pohyb vůle pohyblivé min 0,05)
  kontrolováno spojitě i mezi polohami (11 poloh + 10 mezipoloh ze zjemnění; úseky: dráha posuvu 10)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 
 Dokument: „Sestava 6c“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
 Komponenty: Vodítko [0; 0; 0] ⚓ · Střižník [20; 20; -10]
