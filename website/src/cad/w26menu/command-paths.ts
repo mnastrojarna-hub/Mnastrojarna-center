@@ -278,6 +278,7 @@ vyrobitelnost => g:dfm
 pevnost podpora => g:strength
 potrubí voda => g:flow
 teplo teplota => g:heat
+tunel vzduch => g:tunnel
 hydraulika válec => u:flow-panel.tsx#Hydraulický válec
 pevnost kmity => u:strength-panel.tsx#Spočítat vlastní kmity
 vyrobitelnost meze => u:dfm-panel.tsx#Meze

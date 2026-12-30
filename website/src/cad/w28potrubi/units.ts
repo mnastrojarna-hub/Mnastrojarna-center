@@ -5,7 +5,8 @@ export type Quantity = keyof typeof UNITS;
 /** jednotka (malá písmena bez diakritiky) → násobek do SI; první = výchozí, když jednotka chybí */
 export const UNITS = {
   flow: { "l/min": 1 / 60_000, lpm: 1 / 60_000, "l/s": 1e-3, "l/h": 1 / 3.6e6, "m3/h": 1 / 3600, "m3/min": 1 / 60, "m3/s": 1, "ml/min": 1 / 6e7, "cm3/min": 1 / 6e7 },
-  speed: { "m/s": 1, "mm/s": 1e-3, "m/min": 1 / 60 },
+  speed: { "m/s": 1, "mm/s": 1e-3, "m/min": 1 / 60, "km/h": 1 / 3.6 },
+  area: { m2: 1, "m²": 1, cm2: 1e-4, mm2: 1e-6 },
   press: { bar: 1e5, mbar: 100, pa: 1, kpa: 1e3, mpa: 1e6, psi: 6894.757 },
   length: { m: 1, mm: 1e-3, cm: 1e-2, km: 1e3 },
   size: { mm: 1e-3, m: 1, cm: 1e-2, in: 0.0254, '"': 0.0254 },

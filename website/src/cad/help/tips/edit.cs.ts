@@ -124,6 +124,13 @@ export default {
     cmd: "teplo teplota F1 100 proudění ostatní 10 20",
     note: "Plochy bez podmínky se berou jako izolované. Sálání se nepočítá.",
   },
+  tunnel: {
+    what: "Pustí na díl nebo sestavu proud vzduchu či vody: spočítá odpor, vztlak a tlak na povrchu, ukáže proudnice a řez rychlostí.",
+    when: "Když chcete vědět, jakou silou proud na díl působí, kde se za ním tvoří víry nebo která varianta tvaru klade menší odpor.",
+    steps: ["Zvolte tekutinu, zadejte rychlost a směr, kterým proudí.", "Klikněte na Spustit tunel a počkejte na výsledek; výpočet jde zrušit.", "Přejeďte myší po dílu nebo po řezu – ukáže se tlak nebo rychlost v místě."],
+    cmd: "tunel vzduch 20 rychlost 30 m/s směr +X",
+    note: "Jen do 0,3 rychlosti zvuku. U rychlého proudu je odpor orientační a program to napíše.",
+  },
   flow: {
     what: "Spočítá tlakovou ztrátu potrubí s vodou, olejem nebo vzduchem, čerpadlo a sílu i rychlost hydraulického válce.",
     when: "Při návrhu chlazení, rozvodu oleje či vzduchu a hydrauliky formy nebo přípravku.",
