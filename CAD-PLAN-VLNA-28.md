@@ -351,15 +351,15 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-39 | Disky 45 a 64: chybějící úhel a zbytečný třetí pohled | Boky různých drážek ležící náhodou skoro v jedné rovině se nespojují; osou disku je i vývrt; hodnota úhlu přes hranu si najde jiné místo | hotovo |
 | MO28-40 | Zámek lopatky (stromeček) měl na 20 mm žebřík 27 souřadnic | Drobný souměrný profil dostane detail se šířkami přes osu souměrnosti a úhly boků | hotovo |
 | MO28-41 | Plášť z pěti kuželů s malými zlomy: horní obrys se bral jako náhrada křivky, čtyři vnější Ø nešly okótovat; R u výřezu přes čáru | Řetěz úseků, jehož všechny zlomy jsou rohy tělesa, jsou skutečné hrany; poslední překryvy si `výkres auto` odsune samo místo rady | hotovo |
-| MO28-42 | Tenký plášť s mnoha kužely: 14 svislých Ø vedle sebe je úplné, ale špatně čitelné | profil v tabulce (poloha X, Ø vně, Ø uvnitř) nebo vnější Ø + tloušťka stěny | v plánu |
+| MO28-42 | Tenký plášť s mnoha kužely: 14 svislých Ø vedle sebe je úplné, ale špatně čitelné | profil v tabulce (poloha X, Ø vně, Ø uvnitř) nebo vnější Ø + tloušťka stěny | hotovo na větvi 30. 12. 2026 |
 | MO28-43 | STEP podsestavy s natočenými lopatkami po načtení neprošel přesnou kontrolou, i když STEP samotné lopatky byl v pořádku | Zpřesnění průsečnic se počítá v souřadnicích dílu, platí tedy i pro díl vložený a opakovaný v sestavě; test `w28motor/step-placed` | hotovo |
 | MO28-44 | `řez XZ místo předního` (běžná čeština, 2. pád) program odmítl | pohledy se čtou i ve 2. pádě (předního, horního, levého…) | hotovo |
 | MO28-45 | Skříň s kuželem a řadou otvorů: objem modelu a uloženého STEP se lišil o 0,025 % (jádro integruje podle polohy švu) | válec nebo kužel s otvory se v takovém tělese měří po hladkých úsecích; test `w28motor/objem` | hotovo |
 | MO28-46 | Výkres sestavy z rotačních dílů: celkový rozměr 1600 bez Ø | kruhová obálka sestavy se kótuje jednou jako Ø; test `w28motor/asm-round` | hotovo |
 | MO28-47 | Odkaz pozice vedený přesně po ose souměrnosti splývá s osou | odkaz ležící na ose se nepoužije, vybere se místo vedle | hotovo |
-| MO28-48 | Podélně říznutá žebra a ramena jsou v řezu šrafovaná | ISO 128-3: žebro říznuté podél se nešrafuje | v plánu |
+| MO28-48 | Podélně říznutá žebra a ramena jsou v řezu šrafovaná | ISO 128-3: žebro říznuté podél se nešrafuje | hotovo na větvi 30. 12. 2026 |
 | MO28-49 | Výkres sestavy se 46 šablonovanými lopatkami spotřeboval přes 6 GB paměti a jádro v pohledech lopatek vynechávalo kus obrysu (i na výkresu samotné lopatky) | obrys volných ploch počítá MCAD sám, sestava s volnými plochami se kreslí po dílech, kóty paty vedou od rovinných ploch a osy místo od oblého kraje | hotovo (w28motor/free-outline, mesh-hide, dim-freeform freeAxes) |
-| MO28-50 | Vnější průměr kruhového pole, jehož konce nejsou kruhové (špičky lopatek), se kótuje jako dvě délky 3240,42 / 3273,58 | jedna kóta Ø podle největšího poloměru | v plánu |
+| MO28-50 | Vnější průměr kruhového pole, jehož konce nejsou kruhové (špičky lopatek), se kótuje jako dvě délky 3240,42 / 3273,58 | jedna kóta Ø podle největšího poloměru | hotovo na větvi 30. 12. 2026 |
 | MO28-51 | Kontrola STEP celého motoru hlásila „neodpovídá: Skříň“, ale neřekla proč | hláška říká, co nesedí (počet těles, objem model × soubor, neplatné těleso); příčinou byl objem podle polohy švu, opravený v MO28-45 (všech 111 dílů ze souboru sedí) | hotovo |
 | MO28-52 | Kóta přejela přes poznámku nad razítkem a kontrola hlásila 0 překryvů | kontrola listu poznámku hlídá a `výkres dokótovat` po jejím doplnění kótu nebo pohledy odsune; test `w28motor/rim-note` | hotovo |
 | MO28-53 | Zabroušená špička lopatky (hrana hladké plochy na válci) byla v pohledu lomená čára, poloměr R1619,5 nešel okótovat | hrana na válci viděném v ose je jeden přesný oblouk; test `w28motor/rim-note` | hotovo |
@@ -367,18 +367,21 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-55 | Popis děr zůstal přes čáru jiné kóty po `výkres kótovat` a `výkres doplnit kóty`, uklidil ho jen `výkres dokótovat` | úklid běží po každém kótování; test `w28motor/kotovat-uklid` | hotovo |
 | MO28-56 | Dlouhý název dílu se v kusovníku na výkrese uřízl („…NTK 3. stup…“) | písmo se zmenší až na 2,2 mm, krátí se teprve potom; test v `drawing.test.ts` | hotovo |
 | MO28-57 | V řezu sestavy mířil odkaz pozice do dutiny skříně, ne do její stěny | odkaz míří do přeříznuté (šrafované) plochy, u tenké stěny na viditelnou plochu; test `w26vykres/asm-sheet` | hotovo |
-| MO28-58 | V čelním pohledu velké sestavy je hrana lopatky rozpadlá na čárky a tečky (zakrytí podle sítě u plochy skoro rovnoběžné se směrem pohledu) | hrana je celá, nebo žádná; test na zkroucené lopatce | v plánu, po větvi paměti |
-| MO28-59 | Rotační díl s desítkami průměrů (buben rotoru: asi 45 průměrů a 90 délek na jednom řezu) se nečte: opakované drážky do detailu s popisem „9×“, zbytek obrysu do tabulky bodů (číslo bodu, Ø, délka od základny), v řezu jen hlavní rozměry a uložení | buben okótovaný úplně, bez překryvů a na A1 nebo menším listu; čtení nejvýš 25 kót v jednom řezu | v plánu |
-| MO28-60 | Čelní pohled podsestavy Výstup: kružnice trysky ležící za žebry nejsou zakryté a čáry žeber přejíždějí přes okraj náboje (zmenšený model o dvou dílech se kreslí správně, chyba je vázaná na skutečný díl) | zakryté čáry chybí, žebro končí na okraji náboje; test | v plánu, po větvi paměti |
-| MO28-61 | Osy desítek paprskových děr v čelním pohledu (spalovací komora) se sbíhají až do středu a pohled je nečitelný | osa díry přesahuje jen její obrys, střed zůstává volný | v plánu |
-| MO28-62 | Vysoká úzká podsestava (pohon příslušenství 0,5 × 0,6 × 2 m) skončí v 1:5 na skoro prázdném A0 | menší list s měřítkem 1:10, detaily převodů zvlášť ve větším měřítku | v plánu |
+| MO28-58 | V čelním pohledu velké sestavy je hrana lopatky rozpadlá na čárky a tečky (zakrytí podle sítě u plochy skoro rovnoběžné se směrem pohledu) | hrana je celá, nebo žádná; test na zkroucené lopatce | hotovo na větvi 30. 12. 2026 |
+| MO28-59 | Rotační díl s desítkami průměrů (buben rotoru: asi 45 průměrů a 90 délek na jednom řezu) se nečte: opakované drážky do detailu s popisem „9×“, zbytek obrysu do tabulky bodů (číslo bodu, Ø, délka od základny), v řezu jen hlavní rozměry a uložení | buben okótovaný úplně, bez překryvů a na A1 nebo menším listu; čtení nejvýš 25 kót v jednom řezu | hotovo na větvi 30. 12. 2026 |
+| MO28-60 | Čelní pohled podsestavy Výstup: kružnice trysky ležící za žebry nejsou zakryté a čáry žeber přejíždějí přes okraj náboje (zmenšený model o dvou dílech se kreslí správně, chyba je vázaná na skutečný díl) | zakryté čáry chybí, žebro končí na okraji náboje; test | hotovo na větvi 30. 12. 2026 |
+| MO28-61 | Osy desítek paprskových děr v čelním pohledu (spalovací komora) se sbíhají až do středu a pohled je nečitelný | osa díry přesahuje jen její obrys, střed zůstává volný | hotovo na větvi 30. 12. 2026 |
+| MO28-62 | Vysoká úzká podsestava (pohon příslušenství 0,5 × 0,6 × 2 m) skončí v 1:5 na skoro prázdném A0 | menší list s měřítkem 1:10, detaily převodů zvlášť ve větším měřítku | hotovo na větvi 30. 12. 2026 |
 | MO28-30 | Kóty mezi pohledy zasahovaly do sousedního pohledu, i když bylo na listu volno | automatický výkres pohledy rozestoupí (formát i měřítko zůstanou) | **hotovo na větvi** |
 | MO28-31 | Věnec děr zakrytý druhou přírubou (72× Ø13) dostal desítky souřadnic jednotlivých děr | roztečná kružnice a jeden popis s počtem a stranou i v pohledu z druhé strany | **hotovo na větvi** |
 | MO28-32 | Text rozšířený závorkou a úhel u velkého dílu zůstaly přes čáru | posouvají se i tyto kóty, úhel zkouší i větší oblouky | **hotovo na větvi** |
-| MO28-63 | Hodnocení listu hlásí 1 překryv, souhrn běhu `overlaps=0` (střední skříň) | obě místa počítají překryvy stejně |  |
-| MO28-64 | Hodnocení po `výkres auto` radí znovu `výkres auto` | rada vede ke změně: co přesně zvětšit nebo přesunout; stejný příkaz se neopakuje |  |
-| MO28-65 | Jediný detail se jmenuje C, písmeno B chybí | po vyřazení detailu se písmena přečíslují, řezy a detaily jdou po sobě |  |
-| MO28-66 | Kóty Ø1514,638 a 316,079 a šrafovaná žebra v podélném řezu | kóty z kuželů nejvýš na setinu nebo přes úhel; žebra a vzpěry podélně nešrafovat |  |
+| MO28-63 | Hodnocení listu hlásí 1 překryv, souhrn běhu `overlaps=0` (střední skříň) | obě místa počítají překryvy stejně | hotovo na větvi 30. 12. 2026 |
+| MO28-64 | Hodnocení po `výkres auto` radí znovu `výkres auto` | rada vede ke změně: co přesně zvětšit nebo přesunout; stejný příkaz se neopakuje | hotovo na větvi 30. 12. 2026 |
+| MO28-65 | Jediný detail se jmenuje C, písmeno B chybí | po vyřazení detailu se písmena přečíslují, řezy a detaily jdou po sobě | hotovo na větvi 30. 12. 2026 |
+| MO28-66 | Kóty Ø1514,638 a 316,079 a šrafovaná žebra v podélném řezu | kóty z kuželů nejvýš na setinu nebo přes úhel; žebra a vzpěry podélně nešrafovat | hotovo na větvi 30. 12. 2026 |
+| MO28-67 | Skříň ventilátoru: A0, 86/100, odkaz „72× Ø13“ vede přes celý pohled | odkaz krátký, list ≥ 95/100 | v plánu |
+| MO28-68 | Výstupní skříň turbíny: 11 svislých Ø, pět kót se nevešlo, list je pracovní | tabulka bodů i tady, list hotový | v plánu |
+| MO28-69 | Střední skříň: jedna svislá kóta 500 bez Ø; čísla pozic turbíny a kompresoru nejdou po sobě | Ø u všech průměrů, pozice popořadě | v plánu |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | rozpracováno: MCP server běží na Supabase projektu CADu a celá cesta (návrh, potvrzení, otevření v prohlížeči) je vyzkoušená; zbývá zkouška přímo v ChatGPT a Claude z účtů majitele. |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 

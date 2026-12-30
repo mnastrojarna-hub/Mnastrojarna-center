@@ -1,5 +1,7 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **30. 12. 2026 odpoledne (větev `claude/w28-dalsi`, bude vydání 7):** legenda dílu bez výkresu je přímo v modelu (BD28-19): ve 3D okně `components/cad/w28bezvykresu/legend-overlay.tsx`, ve STEPu kreslený popisek AP242 `w28bezvykresu/legend-draw.ts` + `stroke-font.ts`; PDF jen příkazem `bez výkresu balíček legenda`. Pozor: vazba MECHANICAL_DESIGN_AND_DRAUGHTING_RELATIONSHIP způsobí, že OCCT načte díl dvakrát – proto v souboru není. Obecná tolerance a Ra jdou z dílu do razítka (`w25g/title-general.ts`) a hlídají se proti zadání (`w25a21f/brief-general.ts`). Sloučeny vady výkresů z motoru MO28-42, 48, 50, 58 až 66 (`claude/w28-vykresy2`). Běží větve `claude/w28-agenti` (čtení vět, 27 ze 46 nových vět napoprvé, cíl 95 %) a `claude/w28-velke` (paměť a plynulost). Po nasazení ověřit `https://www.mnastrojarna.cz/cad/cli/mncad`.
+
 > **30. 12. 2026:** na `claude/w28-dalsi` sloučeno provázání modelu, tolerancí, výkresu a DXF (BD28-15 až 18, `website/src/cad/w28provazani/`, příkaz `aktualizovat výstupy`, hláška `outputs.outdated`, e2e `cad-w28-provazani`). Kontrola větve 52678995060 běžela ještě bez něj.
 
 > **30. 12. 2026 ráno:** vydání 6 (`claude/w28-vydani-6`) = rychlý start, pohyb s ověřením, AP242, hlídač výpadku jádra (26 s místo 75 s),
