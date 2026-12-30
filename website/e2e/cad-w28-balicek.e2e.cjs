@@ -99,13 +99,17 @@ const files = async (p, n, act) => {
       const { ctx, p } = await openCad(b, opts);
       ok(!/^✗/m.test(await run(p, PART)), `${name}: díl s tolerancemi vznikl`);
       await p.waitForTimeout(1500);
+      ok(await p.locator('[data-mbd-key]').count() === 1, `${name} 00: legenda je vidět přímo ve 3D okně`);
+      const hides = await p.evaluate(() => { const k = document.querySelector('[data-mbd-key]').getBoundingClientRect(); return [...document.querySelectorAll('button')].filter((b) => { if (b.closest('[data-mbd-key]')) return false; const r = b.getBoundingClientRect(); return r.width > 0 && r.left < k.right && r.right > k.left && r.top < k.bottom && r.bottom > k.top && document.elementFromPoint(Math.max(k.left, r.left) + 4, Math.max(k.top, r.top) + 4)?.closest('[data-mbd-key]'); }).map((b) => b.title || b.textContent || b.outerHTML.slice(0, 80)); });
+      ok(!hides.length, `${name} 00: legenda nezakrývá žádné tlačítko ${hides.join(' | ')}`);
+      await p.screenshot({ path: `${S}${name}-00-legenda.png` });
       await tab(p, 'Nástroje');
       await ribbon(p, 'mbd', !!opts.isMobile);
       await p.waitForSelector('[data-mbd-panel]');
       const pack = p.locator('[data-mbd-pack]');
       await pack.waitFor();
       await p.waitForFunction(() => !document.querySelector('[data-mbd-pack]')?.disabled, null, { timeout: 30000 });
-      ok(await p.locator('[data-mbd-legend]').count() === 0, `${name} 00: v okně údajů legendu nezdvojuje`);
+      ok(await p.locator('[data-mbd-key]').count() === 0, `${name} 00: v okně údajů legendu nezdvojuje`);
       const one = await files(p, 1, () => pack.click());
       await p.waitForTimeout(1500);
       ok(one.length === 1 && /\.step$/.test(one[0].suggestedFilename()), `${name} 01: balíček je jen STEP, žádný papír (${one.map((d) => d.suggestedFilename()).join(', ')})`);
@@ -126,7 +130,7 @@ const files = async (p, n, act) => {
       const card = r.p.locator('[data-mbd-reader]');
       await card.waitFor({ timeout: 60000 });
       await r.p.waitForFunction(() => /Klepněte na plochu/.test(document.querySelector('[data-mbd-reader]')?.textContent || ''), null, { timeout: 30000 });
-      ok(await r.p.locator('[data-mbd-legend]').count() === 1, `${name} 03: příjemce má legendu barev přímo u modelu`);
+      ok(await r.p.locator('[data-mbd-key]').count() === 1, `${name} 03: příjemce má legendu barev přímo u modelu`);
       ok(/ISO 2768-mK/.test(await card.innerText()), `${name} 03: příjemce vidí pokyn a obecnou toleranci`);
       await r.p.waitForTimeout(2500);
       // horní plocha dílu: hledá se klepnutím kolem středu 3D okna
