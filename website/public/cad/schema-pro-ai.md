@@ -1080,6 +1080,12 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
    vnější kola souhlasně. Po vytvoření i úpravě vazby řádek „smysl otáčení: „A“ ↺ · „B“ ↻ …“, nesoulad = ⚠ `mate.gear-sense` s příkazem
    opravy (i ve studii). `sestava smysl` (EN `assembly sense`, DE `baugruppe drehsinn`) vypíše všechna soukolí:
    `gears=2 wrong=0 senses=1:external:opposite:ok,2:belt:same:ok`. `sestava vazba 1 druh vnější` zadá druh a obrátí vazbu, je-li to třeba.
+   KT28-18: **řetěz a řemen po dráze** – `soukolí řetězové 08B z1 17 z2 34 a 400 uložení` a pak `sestava řetěz vazba 1` (EN `assembly chain
+   mate 1`, DE `baugruppe kette verknüpfung 1`) rozmístí skutečné články kolem kol, druhé kolo pootočí zuby do článků a články jdou
+   s koly i v pohybové studii. Volby `článků 84` (řetěz sudý počet), `napínák "Kladka" zvenku` (kolo z téže tabulky, 3 a více kol).
+   Výpis `sestava řetěz`: `chain no=1 kind=chain type=08B p=12.7 links=84 path=…mm slack=…mm pitch.err=…mm wrap=…,… phase=…,…
+   plane=…mm tension=…mm`; `slack` = přebytek délky, `tension` = o kolik posunout napínané kolo. Nesoulad = ⚠ `chain.check`. Články jsou
+   zjednodušené (destičky, válečky, čepy podle ISO 606), kolize článků se kontrolují příkazem `kolize`, v pohybu ne.
    `sestava volnosti` (EN `assembly freedom`, DE `baugruppe freiheitsgrade`) = tlačítko Stupně volnosti u seznamu vazeb: kolik
    a jakých pohybů každé komponentě zbývá (posuv / natočení po osách), co jen omezuje mez a co pohání motor; dokument nemění.
    `sestava vazby přepočítat` zapíše polohy podle vazeb do dokumentu – po ⚠ „polohy v dokumentu vazbám neodpovídají“ (ručně psaný JSON, starší soubor).
@@ -5545,6 +5551,8 @@ export type CadDoc = {
   titleTemplates?: import("./title-templates").TitleTemplateRec[];
   /** trvalé vazby sestavy (řeší se při změně polohy komponent) */
   mates?: Mate[];
+  /** KT28-18: řetězy a řemeny po dráze (cad/w28pohyb/chain-drive.ts) */
+  chains?: ChainDrive[];
   /** U12 (vlna 24, kolo 4): značky svarů ISO 2553 mezi komponentami sestavy (cad/asm-weld.ts) – výkres sestavy je nakreslí */
   asmWelds?: AsmWeld[];
   /** pohybová studie sestavy (motory, kroky) – cad/motion.ts */

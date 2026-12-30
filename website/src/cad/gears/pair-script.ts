@@ -82,11 +82,13 @@ const boreOf = (face: string) => {
  * panel ukáže další krok ručně (rám, Ukotvit, Závěs). Vlna 24 kolo 8 (xb): šnekové kolo má díru v z 0…b jako válcová
  * kola (čep), šnek dostane ložisko na čepu hřídele (wormBearing).
  */
-const CYL_EXTS = new Set(["gear.spur", "gear.helical", "gear.herringbone", "gear.wormwheel"]);
+const CYL_EXTS = new Set(["gear.spur", "gear.helical", "gear.herringbone", "gear.wormwheel", "gear.sprocket", "gear.pulley"]);
+/** kola se stejným smyslem otáčení, která mají obě díru (řetěz, řemen, levý šnek) – vnitřní ozubení díru věnce nemá */
+const SAME_TURN = new Set(["gear.worm", "gear.sprocket", "gear.pulley"]);
 function frameLines(res: PairResult, nw: string): { parts: string[]; asm: string[] } {
   const parts: string[] = [];
   const asm: string[] = [];
-  const faces = [res.mate.faceA, res.mate.kind === "rack" || (res.mate.flip && res.wheels[0].ext !== "gear.worm") ? "" : res.mate.faceB];
+  const faces = [res.mate.faceA, res.mate.kind === "rack" || (res.mate.flip && !SAME_TURN.has(res.wheels[0].ext)) ? "" : res.mate.faceB];
   res.wheels.forEach((w, i) => {
     // vlna 24 kolo 8 (xb, RES7-XV-PAIR08-POHYB): šnek – ložisko na čepu hřídele (viz wormBearing)
     if (w.ext === "gear.worm") {
@@ -114,6 +116,11 @@ function frameLines(res: PairResult, nw: string): { parts: string[]; asm: string
 function widthOf(w: PairWheel): number {
   const def = kindOfExt(w.ext);
   const all = { ...(def ? def.defaults() : {}), ...w.data };
+  // řetězové kolo a řemenice: šířka vychází z řetězu / řemenu
+  if (def && (w.ext === "gear.sprocket" || w.ext === "gear.pulley")) {
+    const g = def.compute(def.read(all)) as { b?: number; B?: number };
+    return Math.round((g.B ?? g.b ?? 0) * 1000) / 1000;
+  }
   const b = Number(all.b);
   if (b > 0 || !def) return b;
   try {

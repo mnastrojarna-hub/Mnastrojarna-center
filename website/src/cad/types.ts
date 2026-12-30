@@ -331,6 +331,8 @@ export type CadDoc = {
   titleTemplates?: import("./title-templates").TitleTemplateRec[];
   /** trvalé vazby sestavy (řeší se při změně polohy komponent) */
   mates?: Mate[];
+  /** KT28-18: řetězy a řemeny po dráze (cad/w28pohyb/chain-drive.ts) */
+  chains?: ChainDrive[];
   /** U12 (vlna 24, kolo 4): značky svarů ISO 2553 mezi komponentami sestavy (cad/asm-weld.ts) – výkres sestavy je nakreslí */
   asmWelds?: AsmWeld[];
   /** pohybová studie sestavy (motory, kroky) – cad/motion.ts */
@@ -397,6 +399,13 @@ export type Placement = { position: Vec3; rotation: Vec3 };
 /** Zdroj komponenty: vložený parametrický díl, nebo importovaný soubor (STEP/BREP/STL). */
 /** Zdroj komponenty: díl, importovaný soubor, nebo podsestava (vnořená sestava). */
 export type ComponentSource = { kind: "part"; doc: CadDoc } | { kind: "file"; fileName: string; format: KernelImportFormat; data: string } | { kind: "asm"; doc: CadDoc };
+
+/**
+ * KT28-18: řetěz / ozubený řemen po dráze. Kola v pořadí oběhu (první určuje posuv), `c` střed ozubení a `x` směr do mezery zubů
+ * v souřadnicích komponenty; `out` = napínák tlačí zvenku. Články jsou komponenty `links`, polohu jim dává dráha, ne vazby.
+ */
+export type ChainWheel = { comp: string; c: Vec3; n: Vec3; x: Vec3; r: number; z: number; out?: true };
+export type ChainDrive = { id: string; kind: "chain" | "belt"; label: string; pitch: number; mate?: string; wheels: ChainWheel[]; /** napínáky (komponenty z `wheels`) */ idlers?: string[]; links: string[]; /** natočení prvního kola při vytvoření (rad) */ a0: number };
 
 export type AsmComponent = {
   id: string;

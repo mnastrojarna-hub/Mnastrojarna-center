@@ -1701,6 +1701,11 @@
    "scenarios": [],
    "rows": 2
   },
+  "sestava řetěz": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
   "sestava smysl": {
    "cat": "sestava",
    "scenarios": [],

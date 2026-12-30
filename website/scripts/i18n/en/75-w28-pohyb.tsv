@@ -45,6 +45,66 @@ by v záběru zuby šly proti sobě	would have teeth running against each other 
 Sestava nemá žádnou vazbu Ozubení – smysl otáčení není u čeho určit.	The assembly has no Gear mate – there is no direction to determine.
 Smysl otáčení soukolí ({0}):	Gear directions of rotation ({0}):
 smysl otáčení soukolí: kterým směrem se kola u vazeb Ozubení skutečně točí a jestli to odpovídá druhu (vnější proti sobě, vnitřní, řetěz a řemen souhlasně, kuželové a šnekové podle záběru); druh zároveň nastaví orientaci vazby podle skutečných os; jiný = nekontrolovat; = výběr Druh soukolí, Šipky otáčení a Opravit smysl u vazby	gear directions of rotation: which way the gears of Gear mates really turn and whether it fits the type (external opposite, internal, chain and belt the same way, bevel and worm by the mesh); the type also sets the mate orientation from the real axes; other = do not check; = the Kind of gear pair choice, Rotation arrows and Fix direction at the mate
+ – posuň „{0}“ o {1} mm {2}	 – move “{0}” by {1} mm {2}
+ · kolize článků se v pohybu nekontrolují	 · link collisions are not checked in motion
+„{0}“ není řetězové kolo ani řemenice z tabulky ozubení – kolo založ příkazem kolo řetězové / kolo řemenice	“{0}” is neither a sprocket nor a pulley from the gear table – create the wheel with gear sprocket / gear pulley
+{0} – oblouk	{0} – round end
+{0} – oblouk 2	{0} – round end 2
+{0} článků na dráhu nestačí – potřeba je {1} (dráha {2} mm)	{0} links are not enough for the path – {1} are needed (path {2} mm)
+{0}: článků {1} jde s koly, na konci posunuto po dráze o {2} mm · přebytek délky {3} mm{4}	{0}: {1} links move with the wheels, at the end shifted along the path by {2} mm · excess length {3} mm{4}
+✓ {0} odebrán, článků {1}	✓ {0} removed, links {1}
+✓ {0} po dráze: {1}	✓ {0} along path: {1}
+✗ {0}: v pohybu dráhu kolem kol nejde vést	✗ {0}: during the motion no path around the wheels is possible
+✗ {0}. {1}: kolo chybí nebo dráha nejde uzavřít – založ řetěz znovu	✗ {0}. {1}: a wheel is missing or the path cannot be closed – create the chain again
+číslo řetězu	chain number
+Článků	Links
+Další kolo na dráze, které řetěz nebo řemen napíná.	Another wheel on the path that tensions the chain or belt.
+délka {0} mm, dráha {1} mm	length {0} mm, path {1} mm
+délka je o {0} mm {1} než dráha	the length is {0} mm {1} than the path
+Destička	Plate
+Díra čepu	Pin hole
+dráha by měla {0} článků – nejvýš 2000	the path would need {0} links – at most 2000
+dráha kolem kol nejde vést – kola se překrývají	no path around the wheels is possible – the wheels overlap
+Hřbet	Back
+chyba rozteče nejvýš {0} mm	pitch error at most {0} mm
+chybí {0} mm	short by {0} mm
+kola „{0}“ ({1}) a „{2}“ ({3}) nemají stejný řetěz nebo řemen	wheels “{0}” ({1}) and “{2}” ({3}) do not take the same chain or belt
+kola neleží v jedné rovině – odsazení {0} mm	the wheels are not in one plane – offset {0} mm
+kolo „{0}“ má osu nebo polohu zadanou odkazem – pro řetěz a řemen ji zadej osou X / Y / Z a souřadnicemi	the axis or position of wheel “{0}” is given by a reference – for a chain or belt give it as axis X / Y / Z and coordinates
+menší	shorter
+Mezidestička	Intermediate plate
+Napínák	Tensioner
+od řetězu (povolit)	away from the chain (loosen)
+opásání {0}	wrap {0}
+osy kol „{0}“ a „{1}“ nejsou rovnoběžné – řetěz ani řemen přes ně nejde vést	the axes of wheels “{0}” and “{1}” are not parallel – no chain or belt can run over them
+počet článků	number of links
+podle dráhy	by path
+Prázdné pole = počet podle dráhy. Řetěz má vždy sudý počet článků.	Empty field = number by path. A chain always has an even number of links.
+proti řetězu (napnout)	against the chain (tighten)
+přebytek {0} mm	excess {0} mm
+Přepočítat články	Recalculate links
+přes napínák „{0}“ dráha nejde vést – kola se překrývají nebo by se dráha křížila; zkus zvenku / zevnitř	no path over tensioner “{0}” is possible – the wheels overlap or the path would cross itself; try outside / inside
+Rozmístí články po dráze kolem kol; při otáčení kol jdou s nimi i v pohybové studii.	Places the links along the path around the wheels; they move with the wheels, also in the motion study.
+Rozteč řemenu {0}	Belt pitch {0}
+Řemen po dráze	Belt along path
+řetěz číslo {0} v sestavě není – výpis: sestava řetěz	there is no chain number {0} in the assembly – list: assembly chain
+řetěz má lichý počet článků ({0}) – vnitřní a vnější články se střídají, zadej sudý počet	the chain has an odd number of links ({0}) – inner and outer links alternate, enter an even number
+řetěz nebo ozubený řemen po dráze kolem kol z tabulky ozubení (řetězové kolo, řemenice): spočítá počet článků, srovná zuby, vloží články jako díly a v pohybové studii jdou s koly; vypíše přebytek délky a o kolik napnout; bez voleb výpis; = Řetěz po dráze u vazby	chain or toothed belt along the path around wheels from the gear table (sprocket, pulley): computes the number of links, aligns the teeth, inserts the links as parts, and in the motion study they move with the wheels; lists the excess length and how much to tighten; without options a list; = Chain along path at the mate
+Řetěz po dráze	Chain along path
+Řetězy a řemeny: žádné – {0}	Chains and belts: none – {0}
+sestava řetěz vazba N [článků X] [napínák "kolo" [zvenku]] · sestava řetěz "kolo 1" "kolo 2" · sestava řetěz (stav) · sestava řetěz smazat [N]	assembly chain mate N [links X] [tensioner "wheel" [outside]] · assembly chain "wheel 1" "wheel 2" · assembly chain (status) · assembly chain delete [N]
+Smazat řemen	Delete belt
+Smazat řetěz	Delete chain
+stejné kolo je v dráze dvakrát	the same wheel is in the path twice
+Váleček	Roller
+vazba „{0}“ není Ozubení – řetěz se vede přes kola vazby Ozubení nebo přes dvě zadaná kola	mate “{0}” is not a Gear mate – a chain runs over the wheels of a Gear mate or over two given wheels
+větší	longer
+zevnitř	inside
+Zub	Tooth
+Zubů řemenu	Belt teeth
+zuby kola „{0}“ nesedí do článků o {1} mm	the teeth of wheel “{0}” miss the links by {1} mm
+zvenku	outside
+žádný	none
 #!dynamic
 Přes další kola (smysl nekontrolovat)	Through other gears (do not check)
 Řemen	Belt
@@ -53,3 +113,13 @@ vazba {0}, smysl otáčení soukolí nesedí: {1} – oprava: {2}	mate {0}, gear
 osa vybrané plochy jednoho kola míří opačně: zadej druh soukolí příkazem z hlášky (sestava vazba N druh vnější|vnitřní|řetěz|řemen) a ověř sestava smysl	the axis of the picked face of one gear points the other way: set the gear type with the command from the message (assembly mate N type external|internal|chain|belt) and check with assembly sense
 změna vazby změnila délku pružiny – {0}	changing the mate changed the spring length – {0}
 pružina má jinou délku a sílu než před změnou vazby: ověř, že je to záměr; polohu z předpětí drží jen vazba Vzdálenost nebo Zámek, volný díl si najde rovnováhu	the spring length and force differ from before the mate change: check that this is intended; only a Distance or Lock mate holds a preloaded position, a free part finds equilibrium
+řetěz {0}	chain {0}
+řemen {0}	belt {0}
+Řetěz {0}	Chain {0}
+Řemen {0}	Belt {0}
+Článek vnější {0}	Outer link {0}
+Článek vnitřní {0}	Inner link {0}
+{0} článků po {1} mm	{0} links of {1} mm
+{0} zubů po {1} mm	{0} teeth of {1} mm
+řetěz č. {0} ({1}): {2}	chain no. {0} ({1}): {2}
+dráha řetězu nebo řemenu nesedí: změň osovou vzdálenost nebo napínák o hodnotu z hlášky, případně počet článků (sestava řetěz vazba N článků X), a ověř sestava řetěz	the path of the chain or belt does not fit: change the centre distance or the tensioner by the value in the message, or the number of links (assembly chain mate N links X), and check with assembly chain

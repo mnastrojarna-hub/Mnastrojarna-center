@@ -123,6 +123,8 @@ import type { ClrReq, ClrRes } from "./clearance-types";
 import type { ProcReq, ProcRes } from "./process-types";
 import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT } from "./w25vstup19/face-scan";
 import { quiet } from "./w28hlaseni/quiet";
+import { applyChain, chainLines } from "./w28pohyb/chain-cmd";
+import { chainLinks } from "./w28pohyb/chain-follow";
 import { gearSenses, senseCodes, senseKv, senseLine, senseLines, sensesOf, WHEELS_LABEL, wheelsOf } from "./w28pohyb/gear-sense";
 import { moveNotes } from "./w28pohyb/move-report"; // KT28-07
 
@@ -748,7 +750,10 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
     case "list": {
       asmOnly();
       const s = d.mates?.length ? await resolve(d) : null;
-      log.push(...componentLines(d, s?.status));
+      // KT28-18: články řetězu a řemenu jedním řádkem (sestava řetěz), ne po stovkách
+      const links = chainLinks(d);
+      log.push(...componentLines(d, s?.status).filter((_, i) => !i || !links.has(d.components?.[i - 1]?.id ?? "")));
+      if (links.size) log.push(...chainLines(d).map((l) => ` ${l}`));
       const mv = s ? reallyMoved(d, s.doc, s.moved) : [];
       const un = s && mv.length ? unsolvedNote(d, s.doc, mv, env) : null;
       const cn = s ? conflictNotes(d, s.doc, s.status, env) : [];
@@ -816,6 +821,10 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       log.push(...mv.lines, ...solveNotes(s.doc, s));
       return done(s.doc, true, { mateStatus: s.status, ...codesOf(s, mv.codes) });
     }
+    case "chain":
+      asmOnly();
+      // KT28-18: řetěz / řemen po dráze (w28pohyb/chain-cmd.ts); po založení se vyřeší vazby (zachytí se nový převod kol)
+      return applyChain(d, cmd, { findComp, findMate, solve: async (x) => (x.mates?.length ? (await resolve(x)).doc : x) });
     case "gearSense": {
       asmOnly();
       const list = await gearSenses(d, env);

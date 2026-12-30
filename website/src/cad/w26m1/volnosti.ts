@@ -4,6 +4,7 @@
  * volnosti = nulový prostor matice. Meze (Mez vzdálenosti / úhlu, konce drážky) volnost jen omezují, neberou ji.
  * Výpočet platí pro nynější polohu a hýbe jen kopií poloh.
  */
+import { chainLinks } from "../w28pohyb/chain-follow";
 import { geoProvider, type AsmEnv } from "../asm-agent";
 import { studyDoc } from "../asm-agent-kin";
 import { tr } from "../i18n";
@@ -243,6 +244,8 @@ export const freedomKv = (f: Freedom): string => `dof=${f.dof} free=${f.comps.fi
 
 /** rozbor pro CLI i panel: postaví díly, doplní geometrii vazeb; dokument se nemění */
 export async function assemblyFreedom(d: CadDoc, env: AsmEnv): Promise<Freedom> {
-  const doc = await studyDoc(d, env);
+  // články řetězu a řemenu drží dráha, ne vazby (w28pohyb/chain-follow.ts)
+  const links = chainLinks(d);
+  const doc = await studyDoc(links.size ? { ...d, components: d.components!.filter((c) => !links.has(c.id)) } : d, env);
   return freedomOf(doc, geoProvider(doc, env));
 }

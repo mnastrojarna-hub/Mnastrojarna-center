@@ -24,6 +24,8 @@ import { springStatusLine, type SpringCheck } from "./asm-spring";
 import { lostSpringComps, springFixCmd } from "./spring-lost";
 import type { MotionCmd } from "./agent-motion";
 import type { Wheels } from "./w28pohyb/gear-sense";
+import { chainLines, CHAIN_WORDS, parseChain, type ChainCmd } from "./w28pohyb/chain-cmd";
+import { chainLinks } from "./w28pohyb/chain-follow";
 import type { AsmComponent, CadDoc, LostRef, Mate, MateRef, SupplyKind, Vec3 } from "./types";
 import type { StaleHint } from "./asm-refresh";
 import { parseAsmWeld, type AsmWeldCmd } from "./asm-weld";
@@ -84,6 +86,7 @@ export type AsmCmd =
   | { k: "freedom" }
   /** smysl otáčení soukolí (KT28-15) */
   | { k: "gearSense" }
+  | ChainCmd
   | { k: "mateEdit"; ref: string; value?: number; flip?: boolean; suppress?: boolean; del?: boolean; name?: string; min?: number; max?: number; /** nový výběr plochy strany (ztracená reference – vlna 22, bod 20) */ face?: { side?: "a" | "b" | "c" | "d"; spec: FaceSpec }; /** preferovaná strana meze (vlna 22, bod 2): min | max | null = žádná */ prefer?: "min" | "max" | null; /** druh soukolí vazby Ozubení (KT28-15) */ wheels?: Wheels }
   | { k: "comp"; comp: string; patch: CompPatch }
   | { k: "remove"; comps: string[] }
@@ -157,6 +160,7 @@ const SUB: [AsmSub, Set<string>][] = [
   ["mate", W("vazba", "mate", "constraint", "verknüpfung", "verknuepfung", "bedingung")],
   ["mates", W("vazby", "mates", "constraints", "verknüpfungen", "verknuepfungen", "bedingungen")],
   ["freedom", new Set([...DEGREES, ...FREEDOM])],
+  ["chain", W(...CHAIN_WORDS)],
   ["gearSense", W("smysl", "smysly", "sense", "drehsinn")],
   ["comp", W("komponenta", "component", "komponente", "comp")],
   ["list", W("komponenty", "components", "komponenten", "seznam", "list", "liste")],
@@ -183,7 +187,7 @@ const SUB: [AsmSub, Set<string>][] = [
   ["weld", W("svar", "weld", "naht", "schweißnaht", "schweissnaht")],
   ["welds", W("svary", "welds", "nähte", "naehte", "schweißnähte", "schweissnaehte")],
 ];
-type AsmSub = "gearSense" | "freedom" | "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh" | "derive" | "same" | "weld" | "welds";
+type AsmSub = "chain" | "gearSense" | "freedom" | "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh" | "derive" | "same" | "weld" | "welds";
 /** sestava odvozený díl [jako "Název"] [oddělené] | sestava odvozený obnovit (GUI-B09) */
 const DERIVE = {
   part: W("díl", "dil", "part", "teil"),
@@ -555,6 +559,8 @@ function parseAssembly(c: Cur): AsmCmd {
         c.i++;
       }
       return { k: "freedom" };
+    case "chain":
+      return parseChain(c);
     case "gearSense":
       if (c.is(WHEEL_TURN)) c.i++; // „sestava smysl otáčení“
       return { k: "gearSense" };
@@ -1551,10 +1557,12 @@ export const mateConflictLine = (c: { no: number; mate: string; why: string }) =
 
 /** Řádky stavu sestavy pro `docStatusText`: komponenty s polohou (⚓ = ukotvená) a souhrn vazeb. */
 export function asmStatusLines(doc: CadDoc, status?: Record<string, MateStatus>, matesStale = false, springs?: SpringCheck, conflicts: readonly { no: number; mate: string; why: string }[] = []): string[] {
-  const comps = doc.components ?? [];
+  const links = chainLinks(doc); // KT28-18: články řetězu jedním řádkem
+  const comps = (doc.components ?? []).filter((c) => !links.has(c.id));
   const MAX = 60;
   const items = comps.slice(0, MAX).map((c) => `${c.name}${c.alias ? ` [${c.alias}]` : ""} ${pt(c.placement.position)}${rotText(c.placement.rotation)}${isFixed(doc, c) ? " ⚓" : ""}${c.hidden ? tr(" (skrytá)") : ""}${c.source.kind === "asm" ? tr(" (podsestava)") : ""}`);
   const out = [tr("Komponenty: {0}", items.join(" · ") || tr("žádné")) + (comps.length > MAX ? tr(" … a dalších {0} (sestava)", comps.length - MAX) : "")];
+  if (doc.chains?.length) out.push(...chainLines(doc));
   // stav vazeb pro jiné polohy, než má dokument (přepočet by komponenty posunul) – nikdy mlčky „ok“ (engine/result-key.ts)
   if (doc.mates?.length) out.push(tr("Vazby: {0}", matesSummary(doc, status)) + (matesStale ? ` – ${tr("NEPLATÍ pro polohy v dokumentu: stav je až po přepočtu vazeb, který by komponenty posunul (sestava vazby)")}` : ""));
   // vazba v konfliktu s důvodem – jako výpis `sestava vazby` (VER6-SLOT-NACTENI): nikdy jen „1 konflikt“ bez proč

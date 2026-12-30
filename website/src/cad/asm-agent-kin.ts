@@ -51,6 +51,8 @@ import type { DynMotionStep } from "./motion-dynamic";
 import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT, isPartial, markPartial, scanNote } from "./w25vstup19/face-scan";
 import { uid, type AsmComponent, type CadDoc, type Mate, type MateRef, type MotionMotor, type MotionPhase, type MotionStudy, type Vec3 } from "./types";
 import { quiet } from "./w28hlaseni/quiet";
+import { chainMotionLines } from "./w28pohyb/chain-drive";
+import { chainLinks } from "./w28pohyb/chain-follow";
 
 /** Pokyn pro panel pohybové studie v aplikaci. */
 export type MotionSignal = { play?: boolean; loop?: boolean; stop?: boolean; step?: number; export?: "csv" | "png" | "webm"; open?: boolean; /** volby exportu (časování, pohledy, anotace) a aktivní pohled ("" = okno) – vlna 22, cad/agent-motion-view.ts */ video?: MotionVideoSignal; view?: string } & /** panel, graf, zrušení exportu, mezipoloha – vlna 24, kolo 4 (asm-agent-motion-ui.ts) */ MotionUiSignal;
@@ -293,7 +295,9 @@ export async function motionRun(d: CadDoc, env: AsmEnv, opts: { onStep?: (k: num
       const onStep: typeof step0 = env.onMotionStep ? (k, n) => (step0?.(k, n), env.onMotionStep!(k, n, !!study!.collisions)) : step0;
       // kolize v kroku: jádro kontroluje přírůstkově (dvojice se stejnou vzájemnou polohou se nepočítají znovu); počty jdou do časů studie;
       // dvojice se hned zařadí (šroub v závitu / skutečná… – clash-motion.ts), s cestami listů a místem průniku
-      const collide0 = collideClassified(env);
+      const collideAll = collideClassified(env);
+      const links = chainLinks(doc); // KT28-18: články řetězu se v pohybu na kolize nekontrolují (leží v zubech kol)
+      const collide0: typeof collideAll = collideAll && links.size ? (x) => collideAll({ ...x, components: x.components!.filter((c) => !links.has(c.id)) }) : collideAll;
       // N22-04: skupina omezuje jen kontrolu kolizí – polohy řeší celá sestava, takže dráhy jsou shodné s celou studií
       const group = groupOf(doc, study);
       const collide = collide0 && group ? (x: CadDoc) => collide0(onlyGroup(x, group)) : collide0;
@@ -531,6 +535,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
     // upozornění k motorům jdou do protokolu jako záznamy s kódem (stručný protokol nemá výpis) – ve výpisu by byla podruhé;
     // pohyb dílů po tuhých skupinách, po dílech jen `pohyb detail` (vlna 22, bod 15)
     log.push(...motionSummary(res, doc, { ...(cl ? { collisionLines: cl.lines } : {}), notes: false, detail, head: !listed }));
+    log.push(...chainMotionLines(res, doc)); // KT28-18: posuv řetězu a řemenu po dráze
     log.push(...processLines(res, doc)); // procesní vrstva: úroveň, operace, stav výrobku (vlna 22, bod 4)
     Object.assign(lineCodes, motionSummaryLineCodes(res, doc)); // Q26-11: ⚠ řádky souhrnu s kódem, ne msg.warn
     if (cl) codes.push(...cl.codes);

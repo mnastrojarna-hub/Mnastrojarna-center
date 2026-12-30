@@ -114,6 +114,9 @@ export function AsmTree({
   const groups = groupComponents(comps); // „Normálie“ i „Standard parts“ = jedna skupina (asm-groups.ts)
   const smallTree = useMemo(() => !moreRowsThan(doc.components ?? [], 200), [doc.components]);
   const [closed, setClosed] = useState<Record<string, boolean>>({});
+  // KT28-18: desítky článků řetězu nebo řemenu jsou ve stromu sbalené, dokud je člověk nerozbalí
+  const links = useMemo(() => new Set((doc.chains ?? []).flatMap((c) => c.links)), [doc.chains]);
+  const shut = (g: string, list: AsmComponent[]) => closed[g] ?? (links.size > 0 && list.every((c) => links.has(c.id)));
   const setComp = (id: string, patch: Partial<AsmComponent>) => onCommit({ ...doc, components: comps.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
   return (
     <div className="min-h-0 flex-1 overflow-y-auto py-1 text-[12.5px]">
@@ -125,12 +128,12 @@ export function AsmTree({
       {comps.length === 0 && <p className="m-3 rounded border border-dashed border-[#cdd5de] p-3 text-[11.5px] leading-relaxed text-[#6b7785]">{tr("Sestava je prázdná. Na kartě Sestava vložte díl, normálii nebo vygenerujte rám formy.")}</p>}
       {groups.map(({ key: g, label, items: list }) => (
         <div key={g} className="ml-3 border-l border-dashed border-[#cdd5de] pl-1">
-          <button type="button" onClick={() => setClosed((c) => ({ ...c, [g]: !c[g] }))} className="flex w-full items-center gap-1.5 px-1.5 py-[3px] text-left text-[11.5px] font-semibold text-[#4a5664]">
-            <CadIcon name={closed[g] ? "chevronRight" : "chevronDown"} className="h-3 w-3" />
+          <button type="button" onClick={() => setClosed((c) => ({ ...c, [g]: !shut(g, list) }))} className="flex w-full items-center gap-1.5 px-1.5 py-[3px] text-left text-[11.5px] font-semibold text-[#4a5664]">
+            <CadIcon name={shut(g, list) ? "chevronRight" : "chevronDown"} className="h-3 w-3" />
             {label}
             <span className="ml-auto pr-2 font-mono text-[10px] font-normal text-[#8a95a3]">{list.length}</span>
           </button>
-          {!closed[g] &&
+          {!shut(g, list) &&
             blocksOf(list).map((part) => (
               <NearRows key={part[0].id} rows={rowsIn(part)} all={smallTree}>
               {() => part.map((c) => (

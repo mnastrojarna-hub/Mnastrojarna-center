@@ -45,6 +45,66 @@ by v záběru zuby šly proti sobě	die Zähne liefen im Eingriff gegeneinander
 Sestava nemá žádnou vazbu Ozubení – smysl otáčení není u čeho určit.	Die Baugruppe hat keine Zahnrad-Verknüpfung – es gibt keinen Drehsinn zu bestimmen.
 Smysl otáčení soukolí ({0}):	Drehsinn der Radpaare ({0}):
 smysl otáčení soukolí: kterým směrem se kola u vazeb Ozubení skutečně točí a jestli to odpovídá druhu (vnější proti sobě, vnitřní, řetěz a řemen souhlasně, kuželové a šnekové podle záběru); druh zároveň nastaví orientaci vazby podle skutečných os; jiný = nekontrolovat; = výběr Druh soukolí, Šipky otáčení a Opravit smysl u vazby	Drehsinn der Radpaare: in welche Richtung sich die Räder der Zahnrad-Verknüpfungen wirklich drehen und ob das zur Art passt (außen gegenläufig, innen, Kette und Riemen gleichsinnig, Kegelrad und Schnecke nach dem Eingriff); die Art stellt auch die Orientierung der Verknüpfung nach den wirklichen Achsen ein; andere = nicht prüfen; = Auswahl Art der Radpaarung, Drehpfeile und Drehsinn korrigieren an der Verknüpfung
+ – posuň „{0}“ o {1} mm {2}	 – „{0}“ um {1} mm verschieben {2}
+ · kolize článků se v pohybu nekontrolují	 · Kollisionen der Glieder werden in der Bewegung nicht geprüft
+„{0}“ není řetězové kolo ani řemenice z tabulky ozubení – kolo založ příkazem kolo řetězové / kolo řemenice	„{0}“ ist weder Kettenrad noch Riemenscheibe aus der Verzahnungstabelle – Rad mit rad kettenrad / rad riemenscheibe anlegen
+{0} – oblouk	{0} – Rundung
+{0} – oblouk 2	{0} – Rundung 2
+{0} článků na dráhu nestačí – potřeba je {1} (dráha {2} mm)	{0} Glieder reichen für die Bahn nicht – nötig sind {1} (Bahn {2} mm)
+{0}: článků {1} jde s koly, na konci posunuto po dráze o {2} mm · přebytek délky {3} mm{4}	{0}: {1} Glieder laufen mit den Rädern, am Ende um {2} mm auf der Bahn verschoben · Überlänge {3} mm{4}
+✓ {0} odebrán, článků {1}	✓ {0} entfernt, Glieder {1}
+✓ {0} po dráze: {1}	✓ {0} auf Bahn: {1}
+✗ {0}: v pohybu dráhu kolem kol nejde vést	✗ {0}: in der Bewegung ist keine Bahn um die Räder möglich
+✗ {0}. {1}: kolo chybí nebo dráha nejde uzavřít – založ řetěz znovu	✗ {0}. {1}: ein Rad fehlt oder die Bahn lässt sich nicht schließen – Kette neu anlegen
+číslo řetězu	Kettennummer
+Článků	Glieder
+Další kolo na dráze, které řetěz nebo řemen napíná.	Weiteres Rad auf der Bahn, das Kette oder Riemen spannt.
+délka {0} mm, dráha {1} mm	Länge {0} mm, Bahn {1} mm
+délka je o {0} mm {1} než dráha	die Länge ist um {0} mm {1} als die Bahn
+Destička	Lasche
+Díra čepu	Bolzenbohrung
+dráha by měla {0} článků – nejvýš 2000	die Bahn hätte {0} Glieder – höchstens 2000
+dráha kolem kol nejde vést – kola se překrývají	keine Bahn um die Räder möglich – die Räder überdecken sich
+Hřbet	Rücken
+chyba rozteče nejvýš {0} mm	Teilungsfehler höchstens {0} mm
+chybí {0} mm	es fehlen {0} mm
+kola „{0}“ ({1}) a „{2}“ ({3}) nemají stejný řetěz nebo řemen	die Räder „{0}“ ({1}) und „{2}“ ({3}) haben nicht dieselbe Kette oder denselben Riemen
+kola neleží v jedné rovině – odsazení {0} mm	die Räder liegen nicht in einer Ebene – Versatz {0} mm
+kolo „{0}“ má osu nebo polohu zadanou odkazem – pro řetěz a řemen ji zadej osou X / Y / Z a souřadnicemi	Achse oder Lage des Rads „{0}“ ist über einen Verweis angegeben – für Kette und Riemen als Achse X / Y / Z und Koordinaten angeben
+menší	kürzer
+Mezidestička	Zwischenlasche
+Napínák	Spannrad
+od řetězu (povolit)	von der Kette weg (lockern)
+opásání {0}	Umschlingung {0}
+osy kol „{0}“ a „{1}“ nejsou rovnoběžné – řetěz ani řemen přes ně nejde vést	die Achsen der Räder „{0}“ und „{1}“ sind nicht parallel – weder Kette noch Riemen lässt sich darüber führen
+počet článků	Anzahl der Glieder
+podle dráhy	nach Bahn
+Prázdné pole = počet podle dráhy. Řetěz má vždy sudý počet článků.	Leeres Feld = Anzahl nach Bahn. Eine Kette hat immer eine gerade Gliederzahl.
+proti řetězu (napnout)	gegen die Kette (spannen)
+přebytek {0} mm	Überlänge {0} mm
+Přepočítat články	Glieder neu berechnen
+přes napínák „{0}“ dráha nejde vést – kola se překrývají nebo by se dráha křížila; zkus zvenku / zevnitř	über das Spannrad „{0}“ ist keine Bahn möglich – die Räder überdecken sich oder die Bahn würde sich kreuzen; außen / innen versuchen
+Rozmístí články po dráze kolem kol; při otáčení kol jdou s nimi i v pohybové studii.	Setzt die Glieder auf die Bahn um die Räder; sie laufen mit den Rädern, auch in der Bewegungsstudie.
+Rozteč řemenu {0}	Riementeilung {0}
+Řemen po dráze	Riemen auf Bahn
+řetěz číslo {0} v sestavě není – výpis: sestava řetěz	Kette Nummer {0} gibt es in der Baugruppe nicht – Liste: baugruppe kette
+řetěz má lichý počet článků ({0}) – vnitřní a vnější články se střídají, zadej sudý počet	die Kette hat eine ungerade Gliederzahl ({0}) – Innen- und Außenglieder wechseln sich ab, gerade Zahl eingeben
+řetěz nebo ozubený řemen po dráze kolem kol z tabulky ozubení (řetězové kolo, řemenice): spočítá počet článků, srovná zuby, vloží články jako díly a v pohybové studii jdou s koly; vypíše přebytek délky a o kolik napnout; bez voleb výpis; = Řetěz po dráze u vazby	Kette oder Zahnriemen auf der Bahn um Räder aus der Verzahnungstabelle (Kettenrad, Riemenscheibe): berechnet die Gliederzahl, richtet die Zähne aus, fügt die Glieder als Teile ein, in der Bewegungsstudie laufen sie mit den Rädern; gibt Überlänge und Spannweg aus; ohne Optionen Liste; = Kette auf Bahn an der Verknüpfung
+Řetěz po dráze	Kette auf Bahn
+Řetězy a řemeny: žádné – {0}	Ketten und Riemen: keine – {0}
+sestava řetěz vazba N [článků X] [napínák "kolo" [zvenku]] · sestava řetěz "kolo 1" "kolo 2" · sestava řetěz (stav) · sestava řetěz smazat [N]	baugruppe kette verknüpfung N [glieder X] [spanner "rad" [außen]] · baugruppe kette "rad 1" "rad 2" · baugruppe kette (zustand) · baugruppe kette löschen [N]
+Smazat řemen	Riemen löschen
+Smazat řetěz	Kette löschen
+stejné kolo je v dráze dvakrát	dasselbe Rad ist zweimal in der Bahn
+Váleček	Rolle
+vazba „{0}“ není Ozubení – řetěz se vede přes kola vazby Ozubení nebo přes dvě zadaná kola	Verknüpfung „{0}“ ist keine Zahnradverknüpfung – eine Kette läuft über die Räder einer Zahnradverknüpfung oder über zwei angegebene Räder
+větší	größer
+zevnitř	innen
+Zub	Zahn
+Zubů řemenu	Riemenzähne
+zuby kola „{0}“ nesedí do článků o {1} mm	die Zähne des Rads „{0}“ verfehlen die Glieder um {1} mm
+zvenku	außen
+žádný	keins
 #!dynamic
 Přes další kola (smysl nekontrolovat)	Über weitere Räder (nicht prüfen)
 Řemen	Riemen
@@ -53,3 +113,13 @@ vazba {0}, smysl otáčení soukolí nesedí: {1} – oprava: {2}	Verknüpfung {
 osa vybrané plochy jednoho kola míří opačně: zadej druh soukolí příkazem z hlášky (sestava vazba N druh vnější|vnitřní|řetěz|řemen) a ověř sestava smysl	die Achse der gewählten Fläche eines Rads zeigt andersherum: Getriebeart mit dem Befehl aus der Meldung angeben (baugruppe verknüpfung N art außen|innen|kette|riemen) und mit baugruppe drehsinn prüfen
 změna vazby změnila délku pružiny – {0}	die Änderung der Verknüpfung hat die Federlänge geändert – {0}
 pružina má jinou délku a sílu než před změnou vazby: ověř, že je to záměr; polohu z předpětí drží jen vazba Vzdálenost nebo Zámek, volný díl si najde rovnováhu	Länge und Kraft der Feder sind anders als vor der Änderung der Verknüpfung: prüfe, ob das gewollt ist; eine vorgespannte Lage hält nur die Verknüpfung Abstand oder Fixieren, ein freies Teil sucht das Gleichgewicht
+řetěz {0}	Kette {0}
+řemen {0}	Riemen {0}
+Řetěz {0}	Kette {0}
+Řemen {0}	Riemen {0}
+Článek vnější {0}	Außenglied {0}
+Článek vnitřní {0}	Innenglied {0}
+{0} článků po {1} mm	{0} Glieder zu {1} mm
+{0} zubů po {1} mm	{0} Zähne zu {1} mm
+řetěz č. {0} ({1}): {2}	Kette Nr. {0} ({1}): {2}
+dráha řetězu nebo řemenu nesedí: změň osovou vzdálenost nebo napínák o hodnotu z hlášky, případně počet článků (sestava řetěz vazba N článků X), a ověř sestava řetěz	die Bahn von Kette oder Riemen passt nicht: Achsabstand oder Spannrad um den Wert aus der Meldung ändern, ggf. die Gliederzahl (baugruppe kette verknüpfung N glieder X), und mit baugruppe kette prüfen

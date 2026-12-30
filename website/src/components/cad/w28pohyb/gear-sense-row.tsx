@@ -7,6 +7,7 @@ import type { GearSense, Wheels } from "@/cad/w28pohyb/gear-sense";
 import { quiet } from "@/cad/w28hlaseni/quiet";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "../cad-icons";
+import { ChainRow } from "./chain-row";
 import { gearArrows, useGearArrows } from "./gear-arrows";
 
 type Mod = typeof import("@/cad/w28pohyb/gear-sense");
@@ -75,6 +76,7 @@ export function GearSenseRow({ m, doc, load, onRun }: { m: Mate; doc: CadDoc; lo
           )}
         </span>
       )}
+      {s && onRun && (s.kind === "chain" || s.kind === "belt") && <ChainRow m={m} doc={doc} belt={s.kind === "belt"} onRun={onRun} />}
     </div>
   );
 }

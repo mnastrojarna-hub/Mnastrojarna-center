@@ -65,6 +65,8 @@ import type { Direction, Ref } from "./refs";
 import { colorScript, mbdScript } from "./w28bezvykresu/script";
 import type { CadDoc, DrawingDoc, Feature, Mate, MateRef, SketchConstraint, SketchDim, SketchEntity, SketchRef, Vec3 } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
+import { chainScript } from "./w28pohyb/chain-drive";
+import { chainLinks } from "./w28pohyb/chain-follow";
 
 export type ScriptLang = "cs" | "en" | "de";
 export type DocScriptOptions = {
@@ -2191,7 +2193,9 @@ function mateLineOk(line: string, ex: MateExpect): boolean {
   );
 }
 function emitAssembly(c: Ctx, doc: CadDoc) {
-  const comps = doc.components ?? [];
+  // KT28-18: články řetězu založí řádek `sestava řetěz …` za vazbami, ne vkládání po jednom
+  const links = chainLinks(doc);
+  const comps = (doc.components ?? []).filter((x) => !links.has(x.id));
   // jedinečné díly (stejný díl ve více komponentách jen jednou), název záložky jednoznačný bez ohledu na velikost písmen
   const parts: { doc: CadDoc; tab: string; uses: number }[] = [];
   const byKey = new Map<string, number>();
@@ -2308,6 +2312,7 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
     if ((m.type === "distance" || m.type === "angle") && m.flip) c.note(tr("orientaci vazeb Vzdálenost / Úhel („obráceně“) určuje aplikace měřením při vložení vazby – skript ji nezapisuje (komponenty stojí ve splněné poloze)"));
   }
   for (const s of suppressed) c.line(`${c.w("asm")} ${c.w("mate")} ${s} ${c.w("suppress")}`);
+  for (const ch of doc.chains ?? []) c.line(chainScript(ch, ch.mate ? mateNo.get(ch.mate) : undefined, (id) => `#${idx.get(id) ?? 0}`));
   // pružiny mezi díly (dosedací plochy, L0, Ln, tuhost, vedení) – po vazbách, komponenty už stojí (doc-script-asm.ts)
   emitAsmSprings(c.sheetOut, comps, idx);
   const mo = doc.motion;
