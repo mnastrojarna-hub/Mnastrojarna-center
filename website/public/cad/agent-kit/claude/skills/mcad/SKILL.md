@@ -10,6 +10,10 @@ PRAVIDLA MCAD: 1) Co začneš v MCADu, dokončíš v MCADu – nikdy jiný CAD, 
 
 ## Postup
 
+0. **Celý úkol jedním voláním.** Nový díl nebo sestava i s výkresem: `export_manufacturing_package` (slova uživatele doslova do
+   `brief`, tvar do `part` v mm, sestava do `parts`; bez MCP `npx -y mncad balik "<zadání>"`). Jen model
+   `create_3d_cad_model`, jen výkres `create_manufacturing_drawing`, sestava `create_assembly`, oprava listu `repair_drawing`.
+   Stav `done` = předej zprávu; `needs_input` = zeptej se na chybějící údaj; `blocked` = oprav vypsané místo. Jiné tvary krokem 1.
 1. **MCP (první volba).** Když máš nástroje `mcp__mcad__*`: `start` (druh model / výkres / sestava / překreslení
    a název) → přečti CELÝ vrácený text (pravidla a povinné kapitoly) → `run` s textovými příkazy MCADu → `stav` →
    `vykres` (výkres a jeho kontrola) → `kontrola` → `export` → `predat` → `odpoved` (ověří text odpovědi); `nahlasit` pro každou chybu a zádrhel. Každá odpověď končí hlavičkou `J` / `P` a otiskem `MCAD-RULES`:

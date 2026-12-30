@@ -29,8 +29,9 @@ export type StartResult = { job: string; kind: string; title?: string; rules: st
 export function parseStartWords(a: Pick<StartArgs, "words">): { op: "start"; kind: import("../job").JobKind; title?: string } {
   let cmd;
   try {
+    // vlna 28: slovo za druhem úlohy je vždy název – i „Díl“, „Part“, „Teil“
     // stejný rozbor jako textový příkaz (název v uvozovkách – shell je odebere, proto se doplní zpět)
-    const words = a.words.map((w, i) => (i === a.words.length - 1 && a.words.length > 0 && !parseKind(w) ? `"${w.replace(/"/g, "")}"` : w));
+    const words = a.words.map((w, i) => (i === a.words.length - 1 && a.words.length > 0 && ((i > 0 && parseKind(a.words[0])) || !parseKind(w)) ? `"${w.replace(/"/g, "")}"` : w));
     cmd = parseJobLine(["zakázka", "začít", ...words].join(" "));
   } catch (e) {
     throw new UsageError((e as Error).message);

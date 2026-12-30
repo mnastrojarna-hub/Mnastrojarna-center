@@ -128,6 +128,7 @@ export const CAD_ASSISTANTS: Record<Locale, Page> = {
     ]),
     linksTitle: "Další podklady",
     links: [
+      { icon: "docs", label: "Krátce pro agenta bez pluginu", href: "/cad/agent.md" },
       { icon: "docs", label: "Úplný návod pro asistenty", href: KIT_README },
       { icon: "help", label: "Celý tahák", href: "/cad/tahak.md" },
       { icon: "info", label: "Pravidla práce v MCADu", href: "/cad/rezim-pro-agenty.md" },
@@ -209,6 +210,7 @@ export const CAD_ASSISTANTS: Record<Locale, Page> = {
     ]),
     linksTitle: "More documents",
     links: [
+      { icon: "docs", label: "Short page for an agent without a plugin", href: "/cad/agent.en.md" },
       { icon: "docs", label: "Full guide for assistants (Czech)", href: KIT_README },
       { icon: "help", label: "Whole cheat sheet", href: "/cad/tahak.en.md" },
       { icon: "info", label: "Rules for working in MCAD", href: "/cad/rezim-pro-agenty.en.md" },
@@ -290,6 +292,7 @@ export const CAD_ASSISTANTS: Record<Locale, Page> = {
     ]),
     linksTitle: "Weitere Unterlagen",
     links: [
+      { icon: "docs", label: "Kurzseite für Agenten ohne Plugin", href: "/cad/agent.de.md" },
       { icon: "docs", label: "Vollständige Anleitung für Assistenten (Tschechisch)", href: KIT_README },
       { icon: "help", label: "Ganzer Spickzettel", href: "/cad/tahak.de.md" },
       { icon: "info", label: "Regeln für die Arbeit in MCAD", href: "/cad/rezim-pro-agenty.de.md" },

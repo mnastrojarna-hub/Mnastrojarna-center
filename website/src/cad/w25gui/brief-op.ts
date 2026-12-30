@@ -51,6 +51,7 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   const built = all.filter((e) => e.result !== "error" && e.result !== "stop" || journalReplayable(e)).map(lineOf); // vlna 25 kolo 6: jako přehrání deníku
   const sourceNums = (doc.refList?.items ?? []).filter((x) => x.kind === "dim" && typeof x.num === "number" && x.read !== "illegible").map((x) => x.num as number);
   const mc = await briefModelCheck({ doc, rows, briefs, sourceNums, kernel });
+  if (doc.kind === "assembly") mc.geom.push(...(await import("../w28agenti/assembly-brief")).assemblyFindings(briefs, built)); // vlna 28 (AG28-01): sestava proti zadání
   const set = derivedFrom(briefs, mc.extra);
   const out = rows.map((r) => (r.status === "unjustified" && r.why === "no-orig" && r.value !== undefined && briefs.length && inBase(r.value, set) ? { ...r, src: "user" as const, status: "ok" as const, note: tr("zadání v deníku zakázky") } : r));
   const drawing = out.filter((r) => r.src === "model" && r.value !== undefined).map((r) => ({ label: `${r.label} (${r.ann})`, value: r.value as number }));

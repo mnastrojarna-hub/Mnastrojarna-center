@@ -37,6 +37,9 @@ writeFileSync(resolve("public/cad/dokumentace.md"), md.join("\n"), "utf8");
 const POLICY = await import(new URL("../src/cad/agent-strict-policy.ts", import.meta.url).href);
 const PATH = await import(new URL("../src/cad/agent-path.ts", import.meta.url).href);
 const REPORT19 = await import(new URL("../src/cad/w25hlaseni19/report-docs.ts", import.meta.url).href); // kolo 19 hlaseni
+// vlna 28 (AG28-05): krátká stránka pro agenty bez pluginu
+const AGENT_PAGE = await import(new URL("../src/cad/w28agenti/agent-page.ts", import.meta.url).href);
+for (const [lang, file] of Object.entries(AGENT_PAGE.PAGE_FILE)) writeFileSync(resolve("public/cad", file), AGENT_PAGE.AGENT_PAGE[lang], "utf8");
 const llms = [
   "# Mnástrojárna s.r.o. – nástrojárna a online CAD",
   "",
@@ -45,6 +48,12 @@ const llms = [
   POLICY.rulesEntryBlock("cs"),
   "",
   POLICY.rulesEntryBlock("en"),
+  "",
+  "## Celý úkol jedním voláním / the whole job in one call",
+  "",
+  `\`npx -y mncad balik "zadání uživatele doslova"\` (MCP nástroj \`export_manufacturing_package\`) → model, výkres, kontrola, STEP, PDF, DXF a protokol. Kód 0 hotovo, 2 k potvrzení, 1 chybí údaj nebo blokováno. Krátký návod: ${SITE}/cad/agent.md`,
+  "",
+  `\`npx -y mncad package "the user's wording, verbatim" --lang en\` (MCP tool \`export_manufacturing_package\`) → model, drawing, check, STEP, PDF, DXF and a report. Code 0 done, 2 to be confirmed, 1 data missing or blocked. Short guide: ${SITE}/cad/agent.en.md · Deutsch: ${SITE}/cad/agent.de.md`,
   "",
   // vlna 25 kolo 3 (bod 5): doporučená cesta k NATIVNÍ + verified=1 + předat HOTOVO (jeden zdroj src/cad/agent-path.ts)
   PATH.agentPathSection("cs"),
@@ -58,7 +67,7 @@ const llms = [
   `- [Balík npm mncad – první cesta: \`npx -y mncad\`](https://www.npmjs.com/package/mncad): bez instalace \`npx -y mncad start model "Deska" --out mcad-out\` → \`npx -y mncad run skript.txt --open mcad-out/Deska.mcad --out mcad-out\`; MCP \`npx -y mncad mcp\`, nápověda \`npx -y mncad help\` · \`help guide\` · \`help commands\` · \`help cheat\` · \`help search <slova>\`. npm package mncad – first path, nothing to install.`,
   // vlna 25 kit: MCP server a agent kit jako první volba pro agenty
   `- [MCP server a MCAD agent kit – první volba pro AI agenty](${SITE}/cad/agent-kit/README.md): \`npx -y mncad mcp\` (nástroje start, run, stav, vykres, kontrola, export, predat, odpoved, sdilet, live, nahlasit; pravidla v instrukcích a hlavička J / P v každé odpovědi), Claude Code \`npx -y mncad kit claude\` (dovednost, hák PreToolUse proti obejití, hlášení), plugin i pro celý počítač, Codex \`npx -y mncad kit install codex\`, Gemini CLI a Antigravity \`npx -y mncad kit install gemini\`, [Claude Desktop](${SITE}/cad/cli/mcad.mcpb), [ChatGPT a jiní hostitelé](${SITE}/cad/agent-kit/chatgpt/instrukce.md). MCP server and agent kit – first choice for AI agents.`,
-  `- Vzdálený MCP server bez instalace: \`https://www.mnastrojarna.cz/mcp\` (Streamable HTTP, bez přihlášení; nástroje start, hledat, navod, kontrola_zapisu, otevrit, stav, odkaz, nahlasit). Model nepočítá: zkontroluje skript a vydá odkaz, přepočet udělá MCAD v prohlížeči člověka, výsledek vrátí \`stav\`. Zda běží: https://www.mnastrojarna.cz/mcp?stav. Remote MCP server, nothing to install: it checks scripts and issues a link; MCAD computes the model in the user's browser.`,
+  `- Vzdálený MCP server bez instalace: \`https://www.mnastrojarna.cz/mcp\` (Streamable HTTP, bez přihlášení; nástroje export_manufacturing_package, create_3d_cad_model, create_manufacturing_drawing, create_assembly, check_interferences, simulate_mechanism, repair_drawing, start, hledat, navod, kontrola_zapisu, otevrit, stav, odkaz, nahlasit). Model nepočítá: zkontroluje skript a vydá odkaz, přepočet udělá MCAD v prohlížeči člověka, výsledek vrátí \`stav\`. Zda běží: https://www.mnastrojarna.cz/mcp?stav. Remote MCP server, nothing to install: it checks scripts and issues a link; MCAD computes the model in the user's browser.`,
   `- Instalace do asistentů (Claude Code, Claude Desktop, Codex, Gemini CLI), příkazy a stav ověření: [česky](${SITE}/cad/asistenti), [English](${SITE}/en/cad/assistants), [Deutsch](${SITE}/de/cad/assistenten).`,
   `- [Tahák pro AI agenty](${SITE}/cad/tahak.md): začněte zde – nejčastější textové příkazy jako hotové řádky (≤ 5 kB; anglicky ${SITE}/cad/tahak.en.md, německy ${SITE}/cad/tahak.de.md). Hledání v nápovědě: nápověda hledat <slova> v konzoli, mcad help search <slova> v CLI.`,
   `- Striktní režim pro agenty a hlášení problémů. [Česky](${SITE}/cad/rezim-pro-agenty.md) · [English](${SITE}/cad/rezim-pro-agenty.en.md) · [Deutsch](${SITE}/cad/rezim-pro-agenty.de.md) · [Rozhraní hlášení](${SITE}/cad/report-api.md)`,

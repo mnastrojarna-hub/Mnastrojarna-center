@@ -1,0 +1,37 @@
+/**
+ * Běžné obraty zadání → tvar, kterému čtečka rozumí (vlna 28, AG28-01): „vzdálenost od hrany 15“, „10 mm Randabstand“,
+ * „OD 30, ID 20“, „bore 40 H7“, „4 holes 9 mm“. Mění jen zápis, nikdy hodnotu; používá ji čtení zadání i kontrola A21, aby
+ * obě četly totéž.
+ */
+const N = String.raw`\d+(?:[.,]\d+)?`;
+const RULES: [RegExp, string][] = [
+  // „se čtyřmi děrami“ → „s 4 díry“ (čtečka počítá číslem a prvním pádem)
+  ...([["dvěma", 2], ["třemi", 3], ["čtyřmi", 4], ["pěti", 5], ["šesti", 6], ["osmi", 8]] as const).map(([w, n]): [RegExp, string] => [new RegExp(String.raw`(?<!\p{L})${w}(?=\s+(?:děr|dír|otvor|závit)\p{L}*)`, "giu"), String(n)]),
+  [/(?<!\p{L})(?:děrami|dírami|otvory)(?!\p{L})/giu, "díry"],
+  [new RegExp(String.raw`(?<=\d\s+)(?:gewinde|závit(?:y|ů|em)?|threads?|tapped\s+holes?|gewindebohrungen)\s+(?=M\d)`, "giu"), "× "],
+  [/\s+(?:a|and|und)\s+(?:(?:an?|the|eine[rm]?)\s+)?(?=uprostřed\s+(?:je\s+)?(?:dír|otv)|(?:(?:střed|centr|central|mittl)\p{L}*\s+)(?:dír|otv|hole|bore|bohr)|bohrung\s+mittig)/giu, ", "],
+  [new RegExp(String.raw`(?<![\d.,])((?:\d+|one|two|three|four|five|six|eight|an?)\s+)?(${N})\s*([A-HJS]{1,2}\d{1,2})\s+(through\s+)?holes?\b`, "giu"), "$1hole Ø$2 $3 $4"],
+  // „Make a flange …“ je objednávka dílu, ne změna rozměru
+  [/^\s*(?:please\s+)?(?:make|create|design|draw)\s+(?:me\s+)?(?=an?\s)/iu, ""],
+  [/(?<!\p{L})mittelbohrung(?!\p{L})/giu, "Bohrung mittig"],
+  [/(?<!\p{L})innendurchmesser\s+(?=\d)/giu, "innen Ø"],
+  [/(?<!\p{L})au(?:ß|ss)endurchmesser\s+(?=\d)/giu, "außen Ø"],
+  [new RegExp(String.raw`(v\s+rozích[^.;]{0,30}?${N}\s*mm\s+od\s+)(?:okraje|kraje|krajů|hrany)(?!\p{L})`, "giu"), "$1okrajů"],
+  [new RegExp(String.raw`(?:an?\s+)?(${N})\s*mm\s+(pitch|bolt)\s+circle`, "giu"), "$2 circle Ø$1"],
+  [new RegExp(String.raw`\b((?:cent(?:ral|re|er)|through)\s+(?:hole|bore))\s+(?:of\s+)?(${N})\s*mm(?!\s*(?:deep|from))`, "giu"), "$1 Ø$2"],
+  // zkratky jen velkými písmeny – české „od 30“ je předložka
+  [new RegExp(String.raw`\bO\.?D\.?\s*[:=]?\s*[Øø⌀]?\s*(?=${N})`, "gu"), "outer Ø"],
+  [new RegExp(String.raw`\bI\.?D\.?\s*[:=]?\s*[Øø⌀]?\s*(?=${N})`, "gu"), "inner Ø"],
+  [new RegExp(String.raw`\b(bore|bohrung|mittelbohrung)\s+(?=${N}\s*(?:mm\s*)?[A-Z]{1,2}\d)`, "giu"), "$1 Ø"],
+  [new RegExp(String.raw`(\d+\s*[x×]?\s*(?:through\s+)?holes?)\s+(?:of\s+)?(${N})\s*mm(?=\s+(?:on|at|in|dia)\b)`, "giu"), "$1 Ø$2"],
+  [new RegExp(String.raw`(?<![\d.,])((?:\d+|one|two|three|four|five|six|eight|an?)\s+)?(${N})\s*mm\s+(through\s+)?holes?\b`, "giu"), "$1hole Ø$2 $3"],
+  [/(\d+)\s*[x×]\s*holes?\s+(?=Ø)/giu, "$1× "],
+  [new RegExp(String.raw`(?:ve?\s+|im\s+|at\s+)?(?:vzdálenost\p{L}*\s+(?:středů?\s+)?od\s+(?:okraj|hran|kraj)\p{L}*|edge\s+distance|distance\s+from\s+(?:the\s+)?edges?|randabstand)(?:\s+(?:je|of|von)|\s*[:=])?\s+(${N})(?:\s*mm)?(?![\d,.]*\d)`, "giu"), "$1 mm od okrajů"],
+  [new RegExp(String.raw`(?:mit\s+|with\s+(?:an?\s+)?)?(${N})\s*mm\s+(?:randabstand|edge\s+distance|vom\s+rand)`, "giu"), "$1 mm od okrajů"],
+  [new RegExp(String.raw`\b(ramen\p{L}*|legs|schenkel)\s+(${N})\s*(?:mm\s*)?(?:a|and|und)\s+(${N})`, "giu"), "$1 $2 × $3"],
+];
+/** plechový úhelník: „vnitřní rádius 3“ je poloměr ohybu, ne zaoblení hrany */
+const SHEET = /plech|sheet[\s-]*metal|blech/iu;
+const ANGLE = /úhelník|ramen|\bangle\b|\blegs?\b|winkel|schenkel/iu;
+const INNER_R = /(?:vnitřní\s+(?:rádius|radius|poloměr)|(?:inside|inner|internal)\s+radius|innenradius)(?!\s+ohyb)/giu;
+export const briefPhrases = (t: string): string => RULES.reduce((s, [re, to]) => s.replace(re, to), SHEET.test(t) && ANGLE.test(t) ? t.replace(INNER_R, "vnitřní poloměr ohybu") : t);

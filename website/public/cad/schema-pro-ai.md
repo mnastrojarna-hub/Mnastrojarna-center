@@ -69,8 +69,14 @@ Následující opravy obsahuje větev `codex/w24-dokonceni`. Jejich dostupnost z
 - **Pohyb.** `clash.invalid` a `clear.invalid` počítají neřešitelné kroky. Zkontrolujte je před vyhodnocením spojitosti a minima vůle. CSV obsahuje zjištěnou kolizi i naměřené minimum v řádku mezilehlého času.
 
 > **Bez instalace: vzdálený MCP server** `https://www.mnastrojarna.cz/mcp` (Claude, ChatGPT, Codex, Gemini CLI). Nástroje
-> `start`, `hledat`, `navod`, `kontrola_zapisu`, `otevrit`, `stav`, `odkaz`, `nahlasit`. Model nepočítá: skript zkontroluje
+> `export_manufacturing_package` a další podle výsledku (níže), `start`, `hledat`, `navod`, `kontrola_zapisu`, `otevrit`, `stav`, `odkaz`, `nahlasit`. Model nepočítá: skript zkontroluje
 > a vydá odkaz, přepočet udělá MCAD v prohlížeči člověka a výsledek vrátí `stav`. Bez něj model není hotový ani ověřený.
+>
+> **Celý úkol jedním voláním:** `npx -y mncad balik "zadání uživatele doslova"` (EN `package`, DE `paket`), v MCP
+> `export_manufacturing_package` – zadání → model → výkres → kontrola → oprava listu → STEP, PDF, DXF, .mcad a protokol.
+> Stejně pojmenované nástroje v MCP, pluginu i CLI: `create_3d_cad_model`, `create_manufacturing_drawing`, `create_assembly`,
+> `inspect_step_file`, `check_interferences`, `simulate_mechanism`, `repair_drawing`. Stav `done` jen po HOTOVO z `předat`;
+> jinak místo a příkaz k opravě. Stránka: https://www.mnastrojarna.cz/cad/agent.md
 >
 > **První volba pro agenty: MCP server a MCAD agent kit.** Agent s podporou MCP (Claude Code, Claude Desktop, Codex,
 > Cursor…) připojí server `npx -y mncad mcp` – nástroje `start` (zakázka začít), `run` (textové příkazy), `stav`,

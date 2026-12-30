@@ -118,7 +118,7 @@ const MCAD_MCP_TOOLS = new Set(["start", "run", "stav", "export", "nahlasit", "v
 /** vlna 27: vzdálený server MCADu (jen přesná adresa, src/cad/w27mcp/tools.ts REMOTE_TOOLS) – nic nespouští ani nezapisuje na počítači */
 const ONLINE_URL = "https://www.mnastrojarna.cz/mcp";
 const ONLINE_SERVERS = new Set(["mcad-online", "plugin_mcad-online_mcad-online"]);
-const ONLINE_TOOLS = new Set(["start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "odkaz", "nahlasit"]);
+const ONLINE_TOOLS = new Set(["export_manufacturing_package", "create_3d_cad_model", "create_manufacturing_drawing", "create_assembly", "check_interferences", "simulate_mechanism", "repair_drawing", "start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "odkaz", "nahlasit"]);
 /** jména nástrojů mimo MCAD → pravidlo hlášení (jen pro pojmenování odmítnutí; odmítá se vše mimo bílou listinu) */
 const TOOL_RULES = [
   [/^(python[0-9.]*|py|ipython[0-9.]*|pypy[0-9.]*|jython|cython)$/, "python"],

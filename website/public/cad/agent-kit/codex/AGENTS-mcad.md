@@ -4,6 +4,8 @@
 PRAVIDLA MCAD: 1) Co začneš v MCADu, dokončíš v MCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mcad report) a pokračuj jen v MCADu. 3) Hlas každou chybu i zádrhel, bez tajemství a kontaktů. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MCADu z `předat` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
 Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md
 
+- Celý díl s výkresem jedním voláním: nástroj `export_manufacturing_package` (bez MCP `npx -y mncad balik "<zadání doslova>"`);
+  `needs_input` / `blocked` vypíše, co chybí a kde. Úpravy a ostatní tvary níže.
 - Pracuj přes MCP server `mcad` (nástroje `start`, `run`, `vykres`, `kontrola`, `stav`, `export`, `predat`, `sdilet`, `odpoved`, `live`, `nahlasit`); bez MCP přes CLI
   `npx -y mncad start …` / `npx -y mncad run … --out mcad-out --strict` / `npx -y mncad report "…"`.
 - Během zakázky (soubor `.mcad-zakazka.json` existuje) nespouštěj Python, pip, FreeCAD, CadQuery, OpenSCAD, trimesh ani
