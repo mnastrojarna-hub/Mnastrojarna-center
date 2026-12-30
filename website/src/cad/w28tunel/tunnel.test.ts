@@ -6,7 +6,7 @@ import { shapes } from "./bodies";
 import { along, slice, sliceRange, streams, toFlow, toModel, valueAt } from "./field";
 import { axesOf, reMax, tunnel, type TunnelOut, type TunnelReq } from "./job";
 import { parseTunnelLine, tunnelLine, type TunnelCmd } from "./parse";
-import { mediumOf, runTunnel, tunnelReq } from "./request";
+import { DESK, mediumOf, runTunnel, tunnelReq } from "./request";
 import { doubtText, forcesOf, judge, tunnelKv } from "./text";
 import { wallsOf } from "./voxel";
 
@@ -55,8 +55,8 @@ describe("příkaz tunel", { timeout: 300_000 }, () => {
     const m = mediumOf({ kind: "air", t: 20 });
     const c = (speed: number): TunnelCmd => ({ fluid: { kind: "air", t: 20 }, speed, dir: [1, 0, 0], quality: "quick", picture: false });
     const b = { tri: sphere, face: REQ.face };
-    expect(() => tunnelReq(c(103.5), m, b, { bytes: 1, seconds: 1 })).toThrow(/zvuku/);
-    expect(tunnelReq(c(102), m, b, { bytes: 1, seconds: 1 }).speed).toBe(102);
+    expect(() => tunnelReq(c(103.5), m, b, DESK)).toThrow(/zvuku/);
+    expect(tunnelReq(c(102), m, b, DESK).speed).toBe(102);
     expect(await run('nový díl "K"\ntunel vzduch 20 rychlost 1 m/s')).toMatch(/✗ .*prázdný/);
   });
 

@@ -74,6 +74,8 @@ export const CELLS: Record<Quality, number> = { quick: 12, normal: 20, fine: 32 
 const RATIO = 1.5;
 /** nejvyšší Re, při kterém má vrstva u přední stěny na síti s `n` oky aspoň tři oka */
 export const reMax = (n: number): number => (n / 1.6) ** 2;
+/** obvyklá rychlost výpočtu na jednom jádru [milionů uzlů za sekundu]; skutečná se změří na první síti */
+const USUAL = 18;
 const now = () => performance.now();
 const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (a: V3): V3 => {
@@ -127,13 +129,13 @@ function layout(s: Setup, n: number): Plan {
   const room: Room = { fine: [0.55, 1, 0.55], far: [far, 1.6 * far, far] };
   return planOf({ lo: s.box.lo.map((v, i) => v / h + SHIFT[i]) as V3, hi: s.box.hi.map((v, i) => v / h + SHIFT[i]) as V3 }, n, room);
 }
-/** počet přechodů proudu přes těleso a okno pro průměr */
-const cycles = (s: Setup) => ({ max: s.re < 50 ? 24 : 36, win: s.re < 50 ? 2 : 4, unit: Math.max(s.len, 0.5 * s.long) });
+/** počet přechodů proudu přes těleso a okno pro průměr; u dlouhého dílu projde proud za celý výpočet aspoň čtyřikrát celou délkou */
+const cycles = (s: Setup) => ({ max: s.re < 50 ? 24 : 36, win: s.re < 50 ? 2 : 4, unit: Math.max(s.len, 0.75 * s.len + s.long / 8) });
 
 /** doba výpočtu na síti [s] při rychlosti `mlups` (miliony uzlů za sekundu) */
 function guess(s: Setup, p: Plan, n: number, mlups: number): number {
   const c = cycles(s);
-  return (((c.max * 0.6 * c.unit) / s.len) * n * p.work) / flowSpeed(s.re, n) / mlups / 1e6;
+  return (((c.max * (s.re < 200 ? 0.6 : 1) * c.unit) / s.len) * n * p.work) / flowSpeed(s.re, n) / mlups / 1e6;
 }
 /** rychlost v jednotkách sítě: malá kvůli nestlačitelnosti, u vazkého proudění ještě menší kvůli době relaxace */
 const flowSpeed = (re: number, n: number) => Math.min(0.1, re / (6 * n));
@@ -359,6 +361,9 @@ export async function tunnel(req: TunnelReq, w: Watch = {}): Promise<TunnelOut> 
   while (n > 8 && !fits(n)) n--;
   if (!fits(n)) return fail("slender");
   const end = t0 + 1000 * req.seconds;
+  // plochý nebo dlouhý díl: obě sítě se mají vejít do času, jinak by první spotřebovala všechen a nejistota by se neurčila
+  const both = (k: number) => [k, Math.max(7, k / RATIO)].reduce((a, v) => a + guess(s, layout(s, v), v, USUAL), 0);
+  while (n > 9 && both(n) > 0.9 * req.seconds) n--;
   const first = Math.max(7, n / RATIO);
   let a: Grid | "diverged";
   try {
@@ -373,9 +378,11 @@ export async function tunnel(req: TunnelReq, w: Watch = {}): Promise<TunnelOut> 
   const mlups = (a.run.steps * a.plan.work) / a.run.ms / 1000;
   // jemnější síť, která se vejde do zbytku času
   const left = (end - now()) / 1000;
-  while (n > 1.2 * first && guess(s, layout(s, n), n, mlups) > 0.9 * left) n -= 1;
+  const time = (k: number) => guess(s, layout(s, k), k, mlups);
+  while (n > 1.2 * first && time(n) > 0.9 * left) n = Math.max(1.2 * first, n - 1);
+  const room = time(n) <= left;
   let best = a;
-  if (n >= 1.2 * first - 1e-9 && !a.late) {
+  if (room && n >= 1.2 * first - 1e-9 && !a.late) {
     const bytes = a.t.bytes;
     const b = await solve(s, n, end, w, [0.25, 0.95]).catch((e) => {
       if (e instanceof RangeError) return null; // paměť na jemnější síť není – výsledek z hrubší nese důvod „single“

@@ -5103,7 +5103,7 @@ Výpočty › Aerodynamický tunel) spočítá obtékání otevřeného dílu ne
 | \`nahoru +Z\` | kterým směrem se měří vztlak (bez zadání +Z) |
 | \`dovoleno 5 N\` | nejvyšší dovolený odpor – proti němu je závěr |
 | \`plocha 0.01 m2\`, \`délka 100 mm\` | vlastní vztažná plocha a délka; bez nich průmět proti proudu a jeho kratší rozměr |
-| \`rychle\`, \`jemně\` | hrubší síť (desítky sekund), jemnější síť (několik minut) |
+| \`rychle\`, \`jemně\` | hrubší síť (desítky sekund až 3 minuty), jemnější síť (několik až 15 minut); plochý nebo dlouhý díl trvá déle |
 | \`obrázek\` | barevný obrázek tlaku na povrchu (PNG) |
 
 \`\`\`

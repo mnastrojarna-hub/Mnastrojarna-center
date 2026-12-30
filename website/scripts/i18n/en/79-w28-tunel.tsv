@@ -48,7 +48,7 @@ Reynoldsovo číslo {0} je nad mezí této sítě ({1}): vrstvu u stěny a turbu
 Rychlost proudu	Flow speed
 Rychlost v km/h	Speed in km/h
 Rychlý	Quick
-Rychlý trvá desítky sekund, běžný asi minutu, jemný několik minut. Počítá se vedle, s modelem můžete dál pracovat.	Quick takes tens of seconds, normal about a minute, fine several minutes. It runs in the background, you can keep working on the model.
+Kompaktní díl: rychlý desítky sekund, běžný asi minutu, jemný několik minut. Plochý nebo dlouhý díl trvá několikrát déle, nejvýš {0} min. Počítá se vedle, s modelem můžete dál pracovat.	Compact part: quick takes tens of seconds, normal about a minute, fine several minutes. A flat or long part takes several times longer, at most {0} min. It runs in the background, you can keep working on the model.
 Řez rychlostí	Velocity section
 směr nahoru nesmí být rovnoběžný s proudem	the up direction must not be parallel to the flow
 Směr nahoru nesmí být stejný jako směr proudu.	The up direction must not be the same as the flow direction.

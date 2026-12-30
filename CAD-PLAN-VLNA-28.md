@@ -585,7 +585,7 @@ Velké výpočty nepůjdou v prohlížeči – potřebují výpočetní server (
 | SI28-01 | Rozhodnutí o výpočetním jádru: co v prohlížeči, co na serveru, hotové řešiče a jejich licence, vlastní části | rozpracováno: tunel (SI28-04) má vlastní jádro v prohlížeči, zdůvodnění pod tabulkou; server pro velké výpočty čeká na rozhodnutí majitele |
 | SI28-02 | Potrubí a hydraulika: průtok, tlaková ztráta, kolena, ventily, čerpadlo, hydraulický válec (rychlý výpočet v prohlížeči) | hotovo na větvi vydání 9: potrubí, čerpadlo, válec; textem i oknem, shoda s ručními příklady |
 | SI28-03 | Vedení tepla a ohřev dílu na síti, kterou už má pevnost; teplotní napětí a roztažení | hotovo na větvi vydání 9: ustálený stav i ohřev v čase, barevná mapa, tepelné napětí; zbývá sálání a vlastnosti podle teploty jako další krok |
-| SI28-04 | Aerodynamický tunel: obtékání dílu a sestavy, vztlak, odpor, tlak na povrchu (podzvukově) | hotovo na větvi vydání 9: vzduch a voda do 0,3 rychlosti zvuku, textem i oknem, díl i sestava, nejistota ze dvou sítí; běžný díl ve vzduchu je nad mezí sítě, odpor je tam jen orientační a program to píše; zbývá turbulence u stěny (server) a země pod dílem |
+| SI28-04 | Aerodynamický tunel: obtékání dílu a sestavy, vztlak, odpor, tlak na povrchu (podzvukově) | hotovo na větvi claude/w28-tunel: vzduch a voda do 0,3 rychlosti zvuku, textem i oknem, díl i sestava, nejistota ze dvou sítí; běžný díl ve vzduchu je nad mezí sítě, odpor je tam jen orientační a program to píše; zbývá turbulence u stěny (server) a země pod dílem |
 | SI28-05 | Proudění uvnitř dílů: kanály, ventily, chlazení, míchání | otevřeno |
 | SI28-06 | Stlačitelné a nadzvukové proudění: rázové vlny, trysky, vstupy, náporové motory | otevřeno |
 | SI28-07 | Hoření ve spalovací komoře: teplota, tlak, složení spalin | otevřeno |
@@ -594,7 +594,7 @@ Velké výpočty nepůjdou v prohlížeči – potřebují výpočetní server (
 | SI28-10 | Souběh proudění a namáhání: tlak a teplota z proudění rovnou zatíží díl (vzduch i voda) | otevřeno |
 | SI28-11 | Aerodynamický ohřev podle rychlosti, výšky a hustoty vzduchu | otevřeno |
 | SI28-12 | Odraz radaru a světla od povrchu, podle materiálu a směru | otevřeno |
-| SI28-13 | Zobrazení: barevné mapy tlaku, teploty a rychlosti, proudnice, řez proudem, animace, legenda s jednotkami, bod s hodnotou pod kurzorem, porovnání variant, mobil | rozpracováno: pro teplo a tunel hotovo na větvi vydání 9; zbývá porovnání variant vedle sebe |
+| SI28-13 | Zobrazení: barevné mapy tlaku, teploty a rychlosti, proudnice, řez proudem, animace, legenda s jednotkami, bod s hodnotou pod kurzorem, porovnání variant, mobil | rozpracováno: pro teplo a tunel hotovo na větvi; zbývá porovnání variant vedle sebe |
 | SI28-14 | Průvodce zadáním: rychlost, výška, kapalina, teplota; kontrola zadání a srozumitelný závěr „vyhovuje / nevyhovuje, kde a proč“ | otevřeno |
 | SI28-15 | Ověřovací úlohy: válec, koule, křídlo NACA 0012, Moodyho diagram, rázová trubice, klín v nadzvuku, odraz od koule | rozpracováno: potrubí a teplo hotovo; tunel – válec Re 20, 40, 100, koule Re 10 a 100, rovinný kanál a NACA 0012 při Re 500 v testech; NACA 0012 při provozním Re (nad 10⁵) metoda neumí; zbývají úlohy k SI28-06 a 12 |
 | SI28-16 | Vše i textem pro agenty, protokol výpočtu do PDF | otevřeno |

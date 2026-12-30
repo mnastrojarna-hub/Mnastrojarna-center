@@ -125,8 +125,8 @@ export default {
     note: "Plochy bez podmínky se berou jako izolované. Sálání se nepočítá.",
   },
   tunnel: {
-    what: "Pustí na díl nebo sestavu proud vzduchu či vody: spočítá odpor, vztlak a tlak na povrchu, ukáže proudnice a řez rychlostí.",
-    when: "Když chcete vědět, jakou silou proud na díl působí, kde se za ním tvoří víry nebo která varianta tvaru klade menší odpor.",
+    what: "Pustí na díl nebo sestavu proud vzduchu či vody: spočítá odpor, vztlak a tlak na povrchu, ukáže proudnice a řez.",
+    when: "Když chcete vědět, jakou silou proud na díl působí, kde se tvoří víry nebo která varianta klade menší odpor.",
     steps: ["Zvolte tekutinu, zadejte rychlost a směr, kterým proudí.", "Klikněte na Spustit tunel a počkejte na výsledek; výpočet jde zrušit.", "Přejeďte myší po dílu nebo po řezu – ukáže se tlak nebo rychlost v místě."],
     cmd: "tunel vzduch 20 rychlost 30 m/s směr +X",
     note: "Jen do 0,3 rychlosti zvuku. U rychlého proudu je odpor orientační a program to napíše.",

@@ -9,7 +9,7 @@ import type { KernelApi } from "../engine/kernel";
 import type { CadDoc, ComponentSource, MeshData } from "../types";
 import { watched } from "../w28hlaseni/quiet";
 import { fluidOf, PATM, soundOf } from "../w28potrubi/fluid";
-import type { TunnelOut, TunnelReq, V3 } from "./job";
+import type { Quality, TunnelOut, TunnelReq, V3 } from "./job";
 import type { TunnelCmd, TunnelFluid } from "./parse";
 import type { TunnelSay } from "./tunnel.worker";
 
@@ -72,17 +72,17 @@ export async function bodyOf(k: Kernel, doc: CadDoc): Promise<Body> {
   return { tri, face: Int32Array.from(face), ...(names ? { names } : {}) };
 }
 
-/** telefon má přísnější strop paměti a času */
-export type Budget = { bytes: number; seconds: number };
-export const DESK: Budget = { bytes: 520e6, seconds: 600 };
-export const PHONE: Budget = { bytes: 170e6, seconds: 180 };
+/** pevný strop paměti a času [s] podle jemnosti; telefon má přísnější */
+export type Budget = { bytes: number; seconds: Record<Quality, number> };
+export const DESK: Budget = { bytes: 520e6, seconds: { quick: 180, normal: 420, fine: 900 } };
+export const PHONE: Budget = { bytes: 170e6, seconds: { quick: 120, normal: 240, fine: 360 } };
 
 export function tunnelReq(c: TunnelCmd, m: Medium, b: Body, o: Budget): TunnelReq {
   const mach = c.speed / m.sound;
   const n = (v: number, d: number) => v.toLocaleString(cadLocale(), { maximumFractionDigits: d });
   if (mach > MACH)
     throw new TunnelInput(tr("tunel: {0} m/s je {1} rychlosti zvuku; výpočet platí jen do {2} ({3} m/s), kde se tekutina ještě nestlačuje – při vyšší rychlosti by odpor i tlak vyšly špatně", n(c.speed, 0), n(mach, 2), n(MACH, 1), n(MACH * m.sound, 0)));
-  return { tri: b.tri, face: b.face, dir: c.dir, up: c.up ?? [0, 0, 1], speed: c.speed, rho: m.rho, mu: m.mu, ...(c.area ? { area: c.area * 1e6 } : {}), ...(c.length ? { length: c.length * 1000 } : {}), quality: c.quality, ...o };
+  return { tri: b.tri, face: b.face, dir: c.dir, up: c.up ?? [0, 0, 1], speed: c.speed, rho: m.rho, mu: m.mu, ...(c.area ? { area: c.area * 1e6 } : {}), ...(c.length ? { length: c.length * 1000 } : {}), quality: c.quality, bytes: o.bytes, seconds: o.seconds[c.quality] };
 }
 
 /** výpočet; v prohlížeči ve vlákně, které zrušení ukončí i s pamětí */

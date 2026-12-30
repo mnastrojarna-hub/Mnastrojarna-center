@@ -177,7 +177,7 @@ export function TunnelPanel({ doc, run: say, onView, onFit, onClose }: { doc: Ca
           <Toggle label={tr("Rychlost v km/h")} checked={kmh} onChange={(on) => { setKmh(on); setSpeed((s) => Number((on ? s * 3.6 : s / 3.6).toPrecision(4))); }} />
           <p className="mb-1 mt-1 text-[12px] font-medium">{tr("Jemnost výpočtu")}</p>
           <Segmented size="sm" value={quality} options={[{ v: "quick", l: tr("Rychlý") }, { v: "normal", l: tr("Běžný") }, { v: "fine", l: tr("Jemný") }]} onChange={(q) => setQuality(q)} />
-          <p className="mt-1 text-[11px] leading-snug text-[#5b6776]">{tr("Rychlý trvá desítky sekund, běžný asi minutu, jemný několik minut. Počítá se vedle, s modelem můžete dál pracovat.")}</p>
+          <p className="mt-1 text-[11px] leading-snug text-[#5b6776]">{tr("Kompaktní díl: rychlý desítky sekund, běžný asi minutu, jemný několik minut. Plochý nebo dlouhý díl trvá několikrát déle, nejvýš {0} min. Počítá se vedle, s modelem můžete dál pracovat.", Math.round((phone ? PHONE : DESK).seconds[quality] / 60))}</p>
         </fieldset>
         {missing && <p className="mt-2 text-[12px] text-[#8a5300]">{missing}</p>}
         {busy ? (

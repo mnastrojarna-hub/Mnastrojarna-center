@@ -48,7 +48,7 @@ Reynoldsovo číslo {0} je nad mezí této sítě ({1}): vrstvu u stěny a turbu
 Rychlost proudu	Strömungsgeschwindigkeit
 Rychlost v km/h	Geschwindigkeit in km/h
 Rychlý	Schnell
-Rychlý trvá desítky sekund, běžný asi minutu, jemný několik minut. Počítá se vedle, s modelem můžete dál pracovat.	Schnell dauert einige zehn Sekunden, normal etwa eine Minute, fein mehrere Minuten. Gerechnet wird nebenbei, am Modell können Sie weiterarbeiten.
+Kompaktní díl: rychlý desítky sekund, běžný asi minutu, jemný několik minut. Plochý nebo dlouhý díl trvá několikrát déle, nejvýš {0} min. Počítá se vedle, s modelem můžete dál pracovat.	Kompaktes Teil: schnell einige zehn Sekunden, normal etwa eine Minute, fein mehrere Minuten. Ein flaches oder langes Teil dauert um ein Mehrfaches länger, höchstens {0} min. Gerechnet wird nebenbei, am Modell können Sie weiterarbeiten.
 Řez rychlostí	Geschwindigkeitsschnitt
 směr nahoru nesmí být rovnoběžný s proudem	die Richtung nach oben darf nicht parallel zur Strömung sein
 Směr nahoru nesmí být stejný jako směr proudu.	Die Richtung nach oben darf nicht gleich der Strömungsrichtung sein.
