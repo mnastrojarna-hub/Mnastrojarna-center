@@ -15,6 +15,7 @@
 import { knownMaterialId } from "./material-designation";
 import { massValue } from "./agent-mass";
 import { getLang, tr } from "./i18n";
+import { fmt } from "./w28start/num-text";
 import { supplyKindOf, supplyWord, supplyWordsHelp, supplyOf, supplySection, kindsIn, bomNotes } from "./bom-model";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { defaultMoldBase, moldGuideIssue, type BomRow, type CompPattern, type MoldBaseParams } from "./assembly";
@@ -1192,11 +1193,7 @@ function parseKinMate(c: Cur, kind: KinMateType): AsmCmd {
 
 export const kindLabel = (k: MateKind): string => (k === "center" ? "Vystředit" : MATE_LABEL[k]);
 
-export const fmt = (n: number, d = 2): string => {
-  if (!Number.isFinite(n)) return "–";
-  const s = String(Math.round(n * 10 ** d) / 10 ** d || 0);
-  return getLang() === "en" ? s : s.replace(".", ",");
-};
+export { fmt };
 export const pt = (v: Vec3, d = 2) => `[${v.map((x) => fmt(x, d)).join("; ")}]`;
 
 /** Komponenta nejvyšší úrovně podle názvu (bez ohledu na velikost písmen a diakritiku) nebo pořadí `#3`; chyba vyjmenuje komponenty. */

@@ -23,6 +23,15 @@ export type TipPackage = (typeof TIP_PACKAGES)[number];
 export const CS_TIPS: Record<TipPackage, Record<string, MicroTip>> = { create, edit, sketchdraw, ext, job, tvary };
 
 type Mod = Promise<{ default: Record<string, MicroTip> }>;
+/** web: české balíky nejsou v úvodním stažení (VE28-11, scripts/rezy-startu.mjs – `CS_TIPS` je tam prázdné) */
+const CS_LOADERS: Record<TipPackage, () => Mod> = {
+  create: () => import("./create.cs"),
+  edit: () => import("./edit.cs"),
+  sketchdraw: () => import("./sketchdraw.cs"),
+  ext: () => import("./ext.cs"),
+  job: () => import("./job.cs"),
+  tvary: () => import("./tvary.cs"),
+};
 const LOADERS: Record<"en" | "de", Record<TipPackage, () => Mod>> = {
   en: {
     create: () => import("./create.en"),
@@ -44,7 +53,7 @@ const LOADERS: Record<"en" | "de", Record<TipPackage, () => Mod>> = {
 
 /** Balík návodů v jazyce (čeština hned, ostatní dynamickým importem). */
 export async function loadTipPackage(lang: "cs" | "en" | "de", p: TipPackage): Promise<Record<string, MicroTip>> {
-  if (lang === "cs") return CS_TIPS[p];
+  if (lang === "cs") return CS_TIPS[p] ?? (await CS_LOADERS[p]()).default;
   return (await LOADERS[lang][p]()).default;
 }
 

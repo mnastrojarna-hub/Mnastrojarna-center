@@ -32,3 +32,6 @@ export function firstPartOnly(m: KernelReq): boolean {
   const doc = (m as { doc?: CadDoc }).doc;
   return m.op === "face" || (!!doc && simplePart(doc));
 }
+
+/** ze stejných požadavků ty, kterým stačí i první část programu vlákna (kernel-ops.ts, kernel-late.ts) */
+export const firstProgramOnly = (m: KernelReq): boolean => m.op !== "validity" && firstPartOnly(m);

@@ -4,6 +4,7 @@
 import { rootCertificates } from "node:tls";
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { packParts, packWasm } from "./zabal-wasm.mjs";
+import { preloadStart } from "./prednacteni.mjs";
 import { legacy, legacyDirs, securityHeaders } from "../next.config.mjs";
 
 if (!existsSync("out")) {
@@ -200,3 +201,4 @@ if (existsSync("out/nasazeni/index.php")) {
   if (!existsSync("out/nasazeni/.htaccess")) copyFileSync("public/nasazeni/.htaccess", "out/nasazeni/.htaccess");
   console.log("[htaccess] out/nasazeni/ – automatická aktualizace webu; stav: https://www.mnastrojarna.cz/nasazeni/?stav");
 } else console.warn("[htaccess] POZOR: out/nasazeni chybí – web se nebude aktualizovat sám");
+for (const l of preloadStart()) console.log(`[htaccess] předstažení startu CADu ${l}`);

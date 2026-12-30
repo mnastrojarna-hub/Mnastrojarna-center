@@ -6,6 +6,7 @@
 import { kernelLoadText } from "../kernel-errors";
 import { perfMark } from "../perf-log";
 import { noteBug, quiet } from "../w28hlaseni/quiet";
+import { compilePart } from "./page-core";
 import type { CoreUrls } from "./part-urls";
 
 type Exports = Record<string, WebAssembly.ExportValue>;
@@ -26,6 +27,12 @@ export type CoreNet = {
 const WAITS = [300, 1_000, 3_000, 8_000];
 /** hotové části pro příští instanci jádra v tomtéž vlákně (výměna jádra uprostřed dlouhé kontroly) */
 const ready = new Map<string, WebAssembly.Module>();
+
+let given: Promise<WebAssembly.Module | null> | null = null;
+let give: (m: WebAssembly.Module | null) => void = () => undefined;
+/** vlákno prohlížeče: první část pošle stránka (page-core.ts); null = stáhnout si ji */
+export const expectCore = (): void => void (given = new Promise((ok) => (give = ok)));
+export const takeCore = (m: WebAssembly.Module | null): void => give(m);
 
 /** `(module (import "x" "f" (func)) (export "f" (func 0)))` – do tabulky wasm jde jen funkce, která z nějakého wasm vyšla */
 const WRAP = new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 4, 1, 0x60, 0, 0, 2, 7, 1, 1, 0x78, 1, 0x66, 0, 0, 7, 5, 1, 1, 0x66, 0, 0]);
@@ -80,7 +87,7 @@ export function splitCore(urls: CoreUrls, net: CoreNet = webNet): SplitCore {
   return {
     start(imports, done, fail) {
       void (async () => {
-        const m = ready.get(urls.one) ?? (await net.compile(urls.one));
+        const m = ready.get(urls.one) ?? (await given) ?? (await net.compile(urls.one));
         const inst = await WebAssembly.instantiate(m, imports);
         ready.set(urls.one, m);
         ex = inst.exports;
@@ -95,15 +102,7 @@ export function splitCore(urls: CoreUrls, net: CoreNet = webNet): SplitCore {
 }
 
 const webNet: CoreNet = {
-  async compile(url, signal) {
-    const r = await fetch(url, { signal });
-    // jen kopie, kterou server opravdu označil jako zabalenou – jinak by prohlížeč četl zabalená data jako program
-    if (!r.ok || r.headers.get("content-encoding") !== "br") {
-      void r.body?.cancel();
-      throw new Error(`${url}: HTTP ${r.status}`);
-    }
-    return WebAssembly.compileStreaming(r.headers.get("content-type") === "application/wasm" ? r : new Response(r.body, { headers: { "content-type": "application/wasm" } }));
-  },
+  compile: compilePart,
   compileSync(url) {
     const x = new XMLHttpRequest();
     x.open("GET", url, false);

@@ -11,6 +11,7 @@ import { setListHint } from "./list-hint";
 import { selectEdges, selectFaces, type EdgeLite, type FaceLite } from "@/cad/agent";
 import { cad, type TopologyResult } from "@/cad/client";
 import { cadLocale, tr } from "@/cad/i18n";
+import { loadTextEngine } from "@/cad/w28rychlost/text-engine";
 import type { CadDoc, Feature, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { Btn, Modal, inputCls } from "./ui";
@@ -119,11 +120,12 @@ export function EntityMultiPick({ doc, kind, value, onChange, onClose, title, me
     });
   }, [rows, query, onlySel, sel, label]);
   const toggle = (i: number) => onChange(sel.has(i) ? value.filter((x) => x !== i) : [...value, i].sort((a, b) => a - b));
-  const applyRule = (mode: "set" | "add") => {
+  const applyRule = async (mode: "set" | "add") => {
     if (!topo) return;
     try {
       const words = rule.trim().split(/\s+/).filter(Boolean).map(fold);
       if (!words.length) return setRuleErr(tr("Napište pravidlo, např. „horní kruhové“, „svislé“ nebo „+Z“."));
+      await loadTextEngine(); // pravidla jsou v agent.ts, který start stránky nestahuje (VE28-11)
       const idx = kind === "faces" ? selectFaces(words, topo.faces, topo.bbox) : selectEdges(words, topo.edges, topo.bbox);
       if (!idx.length) return setRuleErr(tr("Pravidlu „{0}“ neodpovídá nic.", rule.trim()));
       setRuleErr(null);

@@ -18,7 +18,6 @@ import { modelSolids } from "./solid-check";
 import type { DrawingResult } from "../drawing";
 import { sourceKey } from "../assembly";
 import { docSupply, docSupplyLine, makeIncomplete, supplyOf } from "../bom-model";
-import { makeIncompleteText } from "../drawing-openpoints";
 import { modelId } from "../doc-outputs";
 import { embedBlobs, ensureDocBlobs, missingBlobFiles } from "../blobs";
 import { docHasContent } from "../draft/doc";
@@ -444,10 +443,10 @@ async function hostPdfFonts(fonts?: EngineHost["fonts"]): Promise<PdfFonts | und
  * zastaralá kopie, jejíž díl výkres / číslo má, dostane radu `sestava obnovit #N` jako v `kusovník` a `--formats`
  * (bod 22g, kolo 6 – i `výkres export pdf vše`). Null = nic nechybí.
  */
-function missText(env: DrawEnv, d: CadDoc): string | null {
+async function missText(env: DrawEnv, d: CadDoc): Promise<string | null> {
   // tentýž text jako otevřený bod listu sestavy (drawing-openpoints.ts – R4O1-18), aby se v bráně nezdvojil; díl v záložce
   // podle otisku kopie (sa – stejnojmenné díly)
-  return makeIncompleteText(d, (x, w) => env.ws.findPart(x, w));
+  return (await import("../drawing-openpoints")).makeIncompleteText(d, (x, w) => env.ws.findPart(x, w));
 }
 
 /** dotyk komponent spoje u značek svarů sestavy (vlna 24, kolo 6 – R4O2-6): vzdálenost těles v jádře, má-li ji jádro */
@@ -470,7 +469,7 @@ export async function drawingGateSheets(env: DrawEnv, d: CadDoc, sheet0: number 
   const sheet = sheetScope(d, sheet0);
   if (sheet === "doc") {
     const sheets = await documentSheets(env, d);
-    const miss = missText(env, d);
+    const miss = await missText(env, d);
     return { sheets: sheets.map((s) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost })), extra: [...(miss ? [miss] : []), ...(await docExtraOpen(env, d))] };
   }
   const { drawingSheetsOut, generalTolWarnings, exportSheets } = await import("../drawing-export");
@@ -496,7 +495,7 @@ export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDr
     // Q26-07: i kusovník celého dokumentu projde výstupní branou (zpětné čtení řádků, otevřené body dokumentu) – dřív
     // se zapsal bez ověření a J hlásilo export=unchecked
     const { gateOutput } = await import("../drawing-outgate");
-    const miss = missText(env, d);
+    const miss = await missText(env, d);
     const { file, gate } = await gateOutput([], format, async () => ({ data: b.csv }), { agent: true, extra: [...new Set([...(miss ? [miss] : []), ...(await docExtraOpen(env, d)), ...open])], bomRows: b.rows });
     return { name: `${base}_kusovnik.csv`, mime: OUT_MIME.csv, data: file.data, format, warnings: [], gate };
   }
@@ -504,7 +503,7 @@ export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDr
   // i výchozí list dokumentu bez výkresu (D5: název dílu a materiál se tisknou v razítku)
   (await import("../drawing-agent")).exportGuard(d, (d.drawings ?? []).map((_, i) => i));
   const sheets = await documentSheets(env, d);
-  const miss = missText(env, d);
+  const miss = await missText(env, d);
   const warnings = [...sheetWarnings(sheets), ...(miss ? [{ sheet: "", text: miss }] : [])];
   // výstupní brána (R19–R21 – cad/drawing-outgate.ts): razítko „PRACOVNÍ“ při otevřených bodech, zpětné čtení souboru
   const { gateOutput } = await import("../drawing-outgate");
