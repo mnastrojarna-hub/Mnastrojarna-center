@@ -124,6 +124,13 @@ export default {
     cmd: "wärme temperatur F1 100 konvektion rest 10 20",
     note: "Flächen ohne Bedingung gelten als isoliert. Strahlung wird nicht berechnet.",
   },
+  tunnel: {
+    what: "Bläst Luft oder Wasser auf Teil oder Baugruppe: berechnet Widerstand, Auftrieb und Druck, zeigt Stromlinien und einen Schnitt.",
+    when: "Wenn Sie wissen wollen, welche Kraft die Strömung ausübt, wo Wirbel entstehen oder welche Variante weniger Widerstand hat.",
+    steps: ["Fluid wählen, Geschwindigkeit und Strömungsrichtung eingeben.", "Auf Windkanal starten klicken und warten; Abbrechen ist möglich.", "Mit der Maus über Teil oder Schnitt fahren – Druck oder Tempo erscheint."],
+    cmd: "windkanal luft 20 geschwindigkeit 30 m/s richtung +X",
+    note: "Nur bis 0,3 der Schallgeschwindigkeit. Bei schneller Strömung ist der Widerstand nur ein Richtwert.",
+  },
   flow: {
     what: "Berechnet den Druckverlust einer Rohrleitung mit Wasser, Öl oder Luft, die Pumpe sowie Kraft und Geschwindigkeit eines Hydraulikzylinders.",
     when: "Beim Auslegen von Kühlung, Öl- oder Luftleitungen und der Hydraulik einer Form oder Vorrichtung.",

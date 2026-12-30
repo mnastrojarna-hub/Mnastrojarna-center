@@ -36,6 +36,7 @@ import { AsmBatcher, BATCH_MIN, PROXY_LAYER, type BatchItem } from "./asm-batch"
 import { CamInertia, JUMP_MS } from "./w27velke/cam-inertia";
 import { ASYNC_PARTS, AsyncPaint } from "./w27velke/async-paint";
 import { CpuPaint, cpuView } from "./w27velke/cpu-paint";
+import type { Overlay } from "./w28tunel/flow-layer";
 import { LoadTuner, MotionTuner } from "@/cad/w26vykon/draw-levels";
 import { PickIndex } from "./w26vykon-pick";
 import { enableBvhRaycast } from "./ray-bvh";
@@ -185,6 +186,8 @@ type Props = {
   vertexColors?: Float32Array | null;
   /** průhledná pomocná tělesa (porovnání s referenčním modelem) */
   ghosts?: Ghost[] | null;
+  /** vlna 28 (SI28-13): vrstva navíc (proudnice, řez rychlostí) – vloží se do scény a vrátí úklid */
+  overlay?: Overlay | null;
   /** QA3-U44: klik na průhledné těleso (reference porovnání) – bod na jeho síti, u vrcholu trojúhelníku do 12 px uchopený vrchol */
   onGhostPick?: (p: Vec3, key: string) => void;
   /** zebra pruhy pro kontrolu hladkosti/návaznosti ploch */
@@ -1582,7 +1585,14 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const effFilter = (): SelFilter | undefined => (propsRef.current.pickMode === "asmFace" ? "face" : undefined);
     const probeMap = (e: PointerEvent, on: boolean) => {
       if (!propsRef.current.onProbe) return;
-      const h = on ? hitMesh(e) : null;
+      let h = on ? hitMesh(e) : null;
+      // řez rychlostí (vrstva proudění) je před dílem i za ním – bere se bližší
+      const cut = on && propsRef.current.overlay ? S.current!.scene.getObjectByName("flow-slice") : undefined;
+      if (cut) {
+        setRay(e);
+        const c = ray.intersectObject(cut, false)[0];
+        if (c && (!h || c.distance < h.distance)) h = c;
+      }
       propsRef.current.onProbe(h ? [h.point.x, h.point.y, h.point.z] : null, e.clientX, e.clientY);
     };
     const onMove = (e: PointerEvent) => {
@@ -2493,6 +2503,12 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     drawSurfOverlay(s.scene, props.surfOverlay ?? null, s.radius);
     s.render();
   }, [props.surfOverlay]);
+
+  // ---------- vrstva navíc (aerodynamický tunel): zavřením nebo výměnou se sama uklidí i s pohybem ----------
+  useEffect(() => {
+    const s = S.current;
+    return s && props.overlay ? props.overlay(s.scene, s.render) : undefined;
+  }, [props.overlay]);
 
   // ---------- průhledná pomocná tělesa (porovnání s referencí) ----------
   useEffect(() => {

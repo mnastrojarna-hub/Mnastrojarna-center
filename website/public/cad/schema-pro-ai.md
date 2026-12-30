@@ -5137,6 +5137,37 @@ pevnost kmity 3 podpora -X
 - Výpočet je pružný, při 20 °C, pro jeden stejnorodý díl bez vůlí a předpětí. Kmity nepočítají ztužení otáčkami. **Neříkejte z něj
   „díl vydrží“ bez výhrady** – je to podklad pro návrh, nenahrazuje posudek podle normy ani zkoušku.
 
+## Aerodynamický tunel (`tunel …`)
+
+**`tunel <tekutina> rychlost … [směr …] [nahoru …] [dovoleno …]`** (EN `windtunnel`, DE `windkanal`; v aplikaci Nástroje › Analýza ›
+Výpočty › Aerodynamický tunel) spočítá obtékání otevřeného dílu nebo sestavy: odpor, vztlak, součinitele, tlak na povrchu. Model nemění.
+
+| zápis | význam |
+|---|---|
+| `vzduch 20`, `voda 15` | tekutina a její teplota (°C) |
+| `tekutina hustota 1100 viskozita 5 cP` | vlastní tekutina |
+| `rychlost 30 m/s`, `rychlost 90 km/h` | rychlost volného proudu |
+| `směr +X`, `směr 1 0 0.2` | kam tekutina proudí (bez zadání +X) |
+| `nahoru +Z` | kterým směrem se měří vztlak (bez zadání +Z) |
+| `dovoleno 5 N` | nejvyšší dovolený odpor – proti němu je závěr |
+| `plocha 0.01 m2`, `délka 100 mm` | vlastní vztažná plocha a délka; bez nich průmět proti proudu a jeho kratší rozměr |
+| `rychle`, `jemně` | hrubší síť (desítky sekund až 3 minuty), jemnější síť (několik až 15 minut); plochý nebo dlouhý díl trvá déle |
+| `obrázek` | barevný obrázek tlaku na povrchu (PNG) |
+
+```
+tunel vzduch 20 rychlost 30 m/s směr +X nahoru +Z dovoleno 5 N
+tunel voda 15 rychlost 0.02 m/s směr -Y jemně obrázek
+```
+
+- První řádek výsledku je závěr: `VYHOVUJE`, `NEVYHOVUJE`, `VYHOVUJE S VÝHRADOU` nebo `NEPOSOUZENO`. **Předejte ho beze změny.** Nevyhovující hlásí
+  `tunnel.fail`, výhrada `tunnel.warn`; strojově `verdict=`, `drag=`, `drag.err=`, `cd=`, `reliable=yes|no`, `doubts=`.
+- **`reliable=no` znamená, že číslo odporu nesmíte předat jako spolehlivé.** U Reynoldsova čísla nad mezí sítě (`re.max`) výpočet vrstvu
+  u stěny nezachytí. Kapesní díl ve vzduchu je nad mezí už při pár metrech za sekundu. Obraz proudění a porovnání podobných tvarů
+  slouží k orientaci, přesné číslo dá měření nebo tabulky.
+- Počítá se dvakrát, na hrubší a jemnější síti; `drag.err` je nejistota z jejich rozdílu, z času a z okrajů tunelu.
+- Nad 0,3 rychlosti zvuku (u vzduchu asi 100 m/s) příkaz výpočet odmítne, stlačitelnost nepočítá.
+- Bez země a stěn tunelu, hladký povrch, díl se nehýbe ani nechvěje. V sestavě se obtékají všechny viditelné díly najednou.
+
 ## Teplo v dílu (`teplo …`)
 
 **`teplo <podmínky> [čas …] [dovoleno …] [pevnost …]`** (EN `heat`, DE `wärme`; v aplikaci Nástroje › Analýza › Teplo v dílu)

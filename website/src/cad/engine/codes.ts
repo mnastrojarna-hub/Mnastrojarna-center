@@ -250,6 +250,8 @@ export const CODES = [
   // vlna 28 (SI28-03): teplo v dílu (engine/ops/heat.ts)
   { code: "heat.fail", level: "warn", key: "díl teplem nevyhovuje: {0}" },
   { code: "heat.warn", level: "note", key: "teplo v dílu – pozor: {0}" },
+  { code: "tunnel.fail", level: "warn", key: "obtékání nevyhovuje: {0}" },
+  { code: "tunnel.warn", level: "note", key: "tunel – pozor: {0}" },
   { code: "check.hole-missing", level: "warn", key: "prvek díry „{0}“ nemá v geometrii díru" },
   /** A03 (vlna 25): neplatné konečné těleso dílu = ✗ (engine/solid-verdict.ts), hlavička FAIL i mimo přísný režim */
   { code: "solid.invalid", level: "error", key: "konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi" },
