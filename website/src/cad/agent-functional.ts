@@ -17,9 +17,11 @@
  */
 import { parseTechLine, type TechCmd } from "./w26vyroba/tech-parse";
 import { tr } from "./i18n";
+import { parseMbdLine, type MbdCmd } from "./w28bezvykresu/parse";
 
 export type FunctionalCmd =
   | TechCmd
+  | MbdCmd
   | { kind: "list" }
   /** `target` = slova cíle a tolerance (název prvku může mít mezery – rozdělí je provedení podle názvů prvků dílu) */
   | { kind: "mark"; target: string[] }
@@ -118,6 +120,8 @@ function parsePmiLine(t: string[]): FunctionalCmd | null {
 export function parseFunctionalLine(line: string): FunctionalCmd | null {
   const t = functionalTokens(line.trim());
   if (!t.length) return null;
+  const mbd = parseMbdLine(line);
+  if (mbd) return mbd;
   const tech = parseTechLine(line);
   if (tech) return tech;
   const pmi = parsePmiLine(t);

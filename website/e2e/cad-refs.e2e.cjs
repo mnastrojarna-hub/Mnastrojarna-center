@@ -28,7 +28,9 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   await page.getByRole('menu').getByRole('button', { name: /Rovina XY/ }).click();
   await page.waitForTimeout(600);
   await page.keyboard.press('r'); await page.mouse.click(700, 420); await page.mouse.click(900, 520); await page.waitForTimeout(300);
-  await page.getByRole('button', { name: /Dokončit skicu/ }).click(); await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /Dokončit skicu/ }).click(); await page.waitForTimeout(800);
+  await page.getByRole('button', { name: /^Vysunout/ }).first().click(); // skica se nevysouvá sama (OP28), jen zůstane vybraná
+  await page.waitForTimeout(1500);
   ok(await page.getByText('Ukončení (směr 1)').isVisible(), 'formulář vysunutí: pole Ukončení');
   // přepnout na Střední rovina
   const sel = page.locator('select').filter({ has: page.locator('option', { hasText: 'Skrz vše' }) }).first();
@@ -55,8 +57,8 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   ok(await page.getByText('Plocha / pomocná rovina').isVisible(), 'díra: ukončení k ploše → pole odkazu');
   await page.getByRole('button', { name: /Vyberte plochu/ }).first().click(); await page.waitForTimeout(300);
   ok(/vyberte plochu/i.test(await page.locator('footer').innerText()), 'výzva ve stavovém řádku při výběru odkazu');
-  await page.mouse.move(740, 600); await page.waitForTimeout(300);
-  await page.mouse.click(740, 600); await page.waitForTimeout(1500);
+  await page.mouse.move(1100, 540); await page.waitForTimeout(300);
+  await page.mouse.click(1100, 540); await page.waitForTimeout(1500);
   const lbl = await page.locator('aside').last().innerText();
   ok(/Plocha \d+/.test(lbl), 'kliknutím vybrána plocha do pole odkazu');
   // pravé tlačítko v poli odkazu → nabídka způsobů zadání
@@ -79,7 +81,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
   await page.locator('aside').first().getByText(hd.name, { exact: true }).click(); await page.waitForTimeout(1200);
   const endSel = page.locator('select').filter({ has: page.locator('option', { hasText: 'K tělesu' }) }).first();
   ok((await endSel.inputValue()) === 'toBody', 'formulář díry ukazuje ukončení „K tělesu“');
-  ok(await page.getByText('po první stěnu stávajícího tělesa').first().isVisible(), 'nápověda k ukončení: po první stěnu stávajícího tělesa');
+  ok((await page.getByText('po první stěnu stávajícího tělesa').or(page.locator('[title*="po první stěnu stávajícího tělesa"]')).count()) > 0, 'nápověda k ukončení: po první stěnu stávajícího tělesa');
   await endSel.selectOption('throughAll'); await idle();
   v = await vol();
   ok(Math.abs(v - vBoth) < 0.006, `formulář: Skrz vše projde oběma stěnami: ${v} cm³`);

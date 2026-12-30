@@ -56,7 +56,7 @@ prvek nápověda <typ> vypíše všechna pole typu pro „prvek <typ> klíč=hod
  • pattern (Pole): text ✓ · jen prvek: skip, spacingMode, stagger, geometryOnly, featureIds, symmetric, equalSpacing, radial, sketchId, align, margin, layout
  • mirror (Zrcadlení): text ✓ · jen prvek: keepOriginal, featureIds
  • import (Import): bez textového příkazu · jen prvek: fileName, format, data, ref
- • sweep (Tažení): bez textového příkazu · jen prvek: profileId, pathId, mode, frenet, guideId, twist, twistTurns, thin, circleRadius, keepNormal, transition, scaleEnd
+ • sweep (Tažení): bez textového příkazu · jen prvek: profileId, curves, pathId, mode, frenet, guideId, twist, twistTurns, thin, circleRadius, keepNormal, transition, scaleEnd
  • loft (Šablonování): bez textového příkazu · jen prvek: sketchIds, ruled, mode, guideIds, centerlineId, closed, smooth, startCond, endCond, startDir, endDir, startLen, endLen, thin, startPoint, endPoint
  • draft (Úkos): text ✓ · jen prvek: planeDef, tangentChain
  • split (Rozříznutí): bez textového příkazu · jen prvek: plane, offset, keep, planeDef, faceRef

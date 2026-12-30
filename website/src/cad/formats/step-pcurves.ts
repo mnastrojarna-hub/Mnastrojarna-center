@@ -23,6 +23,7 @@
 import * as r from "replicad";
 import { noteBug } from "../w28hlaseni/quiet";
 import { xyzReader } from "../w28motor/fast-xyz";
+import { slimBrep } from "../w28rychlost/slim-brep";
 
 /**
  * hrany s tolerancí do této meze se nezkoumají – jen výchozí tolerance 1e-7 (čtečka dá nejméně 1e-7, p-křivka v ní projde
@@ -45,6 +46,11 @@ const MAX_SOFT = 4000;
 const TARGET = 5e-9;
 /** nová p-křivka se přijme jen s odchylkou pod touto mezí (čtečka ji pak ověří s tolerancí 1e-7; hustá kontrola 6 bodů na úsek) */
 const ACCEPT = 9.5e-8;
+/**
+ * VE28-10: dovolená odchylka při zjednodušení nových průsečnic (mm). Úseky po TARGET mají u velkého dílu statisíce řídicích
+ * bodů (skříň s okny 28 MB STEP z tělesa o 4,6 MB); 3D křivka od plochy zůstane do 6e-8, tedy pod DEV_MIN i tolerancí čtečky.
+ */
+const SLIM_TOL = 3e-8;
 /** nejvíc úseků B-splajnu na p-křivku */
 const MAX_SEG = 4000;
 
@@ -964,14 +970,18 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
       lines[eds[k].header] = ` ${tk.join(" ")}`;
     }
     lines[iC2] = `Curve2ds ${n2 + added.length}`;
-    let raw: any = null;
+    const text = [...lines.slice(0, iC3), ...added, ...lines.slice(iC3, added3.length ? iP3 : lines.length), ...added3, ...(added3.length ? lines.slice(iP3) : [])].join("\n");
+    const slim = added3.length ? slimBrep(text, SLIM_TOL) : null;
+    if (slim) dbg?.(`zjednodušeno hran ${slim.edges}: řídicích bodů ${slim.before} → ${slim.after}`);
+    let raw: any = slim?.edges ? readValid(o, slim.text) : null;
+    const slimmed = raw !== null;
     try {
-      raw = o.BRepToolsWrapper.Read([...lines.slice(0, iC3), ...added, ...lines.slice(iC3, added3.length ? iP3 : lines.length), ...added3, ...(added3.length ? lines.slice(iP3) : [])].join("\n"));
+      raw ??= o.BRepToolsWrapper.Read(text);
     } catch {
       raw = null;
     }
     if (!raw || raw.IsNull()) return null;
-    const devAfter = Math.max(...fits.map((f) => f.dev1), ...xfits.filter((x) => xok.has(x.edge)).map((x) => x.dev1));
+    const devAfter = Math.max(slimmed ? 2 * SLIM_TOL : 0, ...fits.map((f) => f.dev1), ...xfits.filter((x) => xok.has(x.edge)).map((x) => x.dev1));
     return { shape: r.cast(raw) as r.AnyShape, edges: newTol.size, pcurves: added.length, curves3d: added3.length, devBefore, devAfter, failed: edgeFail.size, ms: Date.now() - t0 };
   } catch (e) {
     dbg?.(String(e));
@@ -986,6 +996,27 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
       }
     }
   }
+}
+
+/** tvar z textu BREP, jen když se načte a je platný */
+function readValid(o: any, text: string): any {
+  let raw: any = null;
+  let ok = false;
+  try {
+    raw = o.BRepToolsWrapper.Read(text);
+    if (raw.IsNull()) return null;
+    const check = new o.BRepCheck_Analyzer(raw, true, false);
+    try {
+      ok = check.IsValid();
+    } finally {
+      check.delete();
+    }
+  } catch (bug0) {
+    noteBug(bug0, "step-pcurves.readValid");
+  }
+  if (ok) return raw;
+  raw?.delete();
+  return null;
 }
 
 /** Značka zpřesnění v hlavičce STEP (FILE_DESCRIPTION) – strojově čitelná, kontrola exportu ji přečte zpět. */

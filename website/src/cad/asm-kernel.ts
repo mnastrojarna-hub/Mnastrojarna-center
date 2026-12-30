@@ -401,6 +401,10 @@ export async function assemblyPaint(doc: CadDoc, depth = 0, out: PaintRun[] = []
 /** STEP s barvami dokumentu (díl i sestava v jednom jádře); barvy se nezapíšou, jen když pořadí ploch v souboru nesedí */
 export async function paintStepOf(doc: CadDoc, bytes: Uint8Array, body: Shape): Promise<Uint8Array> {
   const runs = doc.kind === "assembly" ? await assemblyPaint(doc) : [{ ...partPaint(doc, needsBodies(doc) ? (await buildDoc(doc)).bodies : undefined), n: faceCount(body) }];
+  if (doc.kind !== "assembly" && doc.mbd?.on) {
+    const { stepWithLegend } = await import("./w28bezvykresu/legend-out");
+    return stepWithLegend(doc, bytes, runs);
+  }
   return paintStep(bytes, runs).bytes;
 }
 

@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { runReal, texts } from "../w26drobnosti/real-run";
 import { parsePath, tubePath } from "./path";
+import { tubeSpec } from "./spec";
 import { bentTubeLine } from "./text";
 
 const CMD = "trubka ohýbaná 55 47 r 80 body 0 0 0; 0 0 300; 200 0 300; 200 250 400 r 60";
@@ -49,5 +50,10 @@ describe("TR28-01 příkaz", () => {
     expect(all).not.toMatch(/✗/);
     expect(m, all).not.toBeNull();
     expect(parseFloat(m![1].replace(",", "."))).toBeCloseTo(V / 1000, 1);
+  });
+  it("tabulky zadané přes upravit (seznam řádků) i text dají totéž", () => {
+    const a = tubeSpec({ outer: 30, inner: 26, radius: 90, path: "0 0 0; 0 0 300; 300 0 300", holes: "8 100 90 skrz; 6 200 0", sbTest: "90 87; 45 43" }, () => undefined);
+    const b = tubeSpec({ outer: 30, inner: 26, radius: 90, path: ["0 0 0", "0 0 300", "300 0 300"], holes: ["8 100 90 skrz", "6 200 0"], sbTest: ["90 87", "45 43"] }, () => undefined);
+    expect(b).toEqual(a);
   });
 });

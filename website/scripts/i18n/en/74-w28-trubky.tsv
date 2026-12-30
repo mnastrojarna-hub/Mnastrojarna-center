@@ -1,0 +1,310 @@
+# Vlna 28 – trubky a jejich ohýbání (TR28)
+(největší − nejmenší průměr) / průměr	(largest − smallest diameter) / diameter
+{0} trubky: {1} musí být {2} (zadáno {3})	tube {0}: {1} must be {2} (entered {3})
+{0} umí jen kulatá trubka se stěnou.	{0} works only on a round tube with a wall.
+{0}: skica není před prvkem v historii – vyberte ji znovu.	{0}: the sketch is not before the feature in the history – select it again.
+{0}: úprava konce zasahuje do ohybu	{0}: the end treatment runs into a bend
+✓ tabulka ohybů: {0}	✓ bend table: {0}
+0 = delší strana je na vnější straně prvního ohybu	0 = the longer side is on the outside of the first bend
+0 = dva průměry	0 = two diameters
+0 = nehlídat	0 = do not check
+0 = plocho podél osy prvního ohybu	0 = flat along the axis of the first bend
+0 = počítá se se dvěma průměry	0 = two diameters are assumed
+0 = stěny na sobě	0 = walls touching
+aspoň {0}	at least {0}
+bez ohybů	no bends
+bez rovného kusu délky aspoň jedné trubky ({0} mm) ohyb nejde dotáhnout do konce	without a straight piece at least one tube wide ({0} mm) the bend cannot be finished
+bez tabulky trubky	no tube table
+Bod {0}: klepněte a táhněte šipky	Point {0}: tap and drag the arrows
+Bod = místo, kde se protnou osy dvou rovných kusů. Bod posunete i šipkami v modelu.	Point = where the axes of two straight pieces cross. You can also move it with the arrows in the model.
+bod osy	axis point
+body dráhy (průsečíky os):	path points (axis intersections):
+body dráhy posunout aspoň o {0} mm od sebe	move the path points at least {0} mm apart
+Celý plášť	Whole surface
+čelist ohýbačky potřebuje chytit aspoň {0} mm	the clamp die of the bender needs to grip at least {0} mm
+čelist potřebuje chytit aspoň {0} mm	the clamp die needs to grip at least {0} mm
+Čtverec	Square
+D/s = {0}, nejmenší R/D = {1}	D/t = {0}, smallest R/D = {1}
+Délka čelisti	Clamp die length
+délka náběhu	transition length
+Délka rovné části	Straight part length
+délka tvarování	formed length
+Délka tyče	Bar length
+Délka zploštění	Flattened length
+díra {0}	hole {0}
+Díra {0} „{1}“ nejde přečíst – {2}	Hole {0} “{1}” cannot be read – {2}
+Díra {0} (Ø{1}) leží v ohybu {2}	Hole {0} (Ø{1}) lies in bend {2}
+díra {0}: Ø{1}{2}, po ose {3}, úhel {4}°, po ohnutí na {5}	hole {0}: Ø{1}{2}, along the axis {3}, angle {4}°, after bending at {5}
+Díra Ø{0} je větší než trubka Ø{1}.	Hole Ø{0} is larger than the tube Ø{1}.
+Díra Ø{0} ve vzdálenosti {1} mm leží mimo trubku (délka osy {2} mm).	Hole Ø{0} at a distance of {1} mm lies outside the tube (axis length {2} mm).
+díra vrtaná před ohnutím se protáhne a trubka se v ní zlomí	a hole drilled before bending stretches and the tube kinks there
+díry oddělené středníkem: průměr, vzdálenost po ose od začátku, úhel, případně skrz: 10 120 90; 8 300 0 skrz	holes separated by semicolons: diameter, distance along the axis from the start, angle, optionally through: 10 120 90; 8 300 0 through
+Díry v zadání trubky umí jen kulatá trubka – do jiného průřezu je udělejte prvkem Díra.	Holes inside the tube definition work only on a round tube – for another section use the Hole feature.
+doplnit výšku osy nad podlahou a poloviční šířku stroje	add the axis height above the floor and half the machine width
+Dovolená ovalita	Permitted ovality
+Dráha ze skici	Path from sketch
+Dráha ze skici „{0}“: čáry na sebe nenavazují – spojte jejich konce.	Path from sketch “{0}”: the lines do not connect – join their ends.
+Dráha ze skici „{0}“: dva oblouky za sebou – mezi ohyby dejte rovnou čáru.	Path from sketch “{0}”: two arcs in a row – put a straight line between the bends.
+Dráha ze skici „{0}“: oblouk musí na rovné čáry navazovat tečně (a otočit méně než 180°).	Path from sketch “{0}”: the arc must meet the straight lines tangentially (and turn less than 180°).
+Dráha ze skici „{0}“: použijte jen úsečky a oblouky mezi nimi.	Path from sketch “{0}”: use only straight lines and arcs between them.
+Dráha ze skici „{0}“: skica je prázdná.	Path from sketch “{0}”: the sketch is empty.
+Dráha ze skici „{0}“: začít i skončit musí rovnou čarou – ohýbačka potřebuje konec chytit.	Path from sketch “{0}”: it must start and end with a straight line – the bender needs to grip the end.
+Drážka (prolis)	Bead (raised ring)
+Drážka vysoká {0} mm potřebuje střed aspoň {1} mm od konce.	A bead {0} mm high needs its centre at least {1} mm from the end.
+drážka výšky {0}, {1} od konce	bead height {0}, {1} from the end
+chybí {0}	{0} is missing
+chybí {0} v uvozovkách	{0} in quotation marks is missing
+ℹ v dílu je víc trubek, beru poslední „{0}“	ℹ the part has several tubes, using the last one “{0}”
+Klikat body ve 3D	Click points in 3D
+Klikněte, kde trubka začíná.	Click where the tube starts.
+Klikněte, kudy trubka povede dál. Tažením se model otáčí.	Click where the tube goes next. Drag to rotate the model.
+Kolize s ohýbačkou se nehlídá	Collision with the bender is not checked
+Konce trubky	Tube ends
+konec	end
+Konec (poslední bod)	End (last point)
+konec klesne {0} mm pod osu ohýbačky, volno je {1} mm	the end drops {0} mm below the bender axis, {1} mm is free
+konec trubky	tube end
+Konec trubky má za posledním ohybem jen {0} mm	The tube end has only {0} mm after the last bend
+konec zasáhne do pruhu ± {0} mm kolem osy stroje za ohýbací hlavou	the end enters the ± {0} mm strip around the machine axis behind the bend head
+konec: rovně {0}	end: {0} straight
+Kontrola trubky „{0}“: {1}	Tube check “{0}”: {1}
+Kontrola trubky „{0}“: v zadaných mezích jde ohnout	Tube check “{0}”: can be bent within the entered limits
+Kudy trubka vede	Where the tube goes
+lem musí být větší než trubka (Ø{0}).	the flange must be larger than the tube (Ø{0}).
+lem Ø{0}	flange Ø{0}
+mezera pro svar	weld gap
+Mezera pro svar	Weld gap
+Mezi ohyby {0} a {1} je rovný kus jen {2} mm	Between bends {0} and {1} the straight piece is only {2} mm
+mimo osu {0}	{0} off axis
+na ose trubky	on the tube axis
+Na rovinu {0} se díváte z boku – otočte model, nebo zvolte jinou rovinu.	You are looking at plane {0} edge-on – rotate the model or choose another plane.
+na upnutí, po ohnutí se odřízne	for clamping, cut off after bending
+Naměřená ovalita	Measured ovality
+Naměřená ovalita {0} % je nad mezí {1} %	Measured ovality {0} % is above the limit {1} %
+například: {0}	for example: {0}
+nastaveno v údajích trubky	set in the tube data
+nastavený a naměřený úhel: 90 87; 45 43	set and measured angle: 90 87; 45 43
+nastavit	set
+nastavit {0}°	set {0}°
+Nastavit = odhad odpružení, rozhoduje zkušební kus.	Set = springback estimate, a trial piece decides.
+Nastavit = podle zkoušky odpružení.	Set = according to the springback trial.
+nastavit A [°]	set A [°]
+Natočení {0}	Rotation {0}
+natočení kolem osy	rotation around the axis
+natočení průřezu	section rotation
+Natočení průřezu	Section rotation
+natočení R [°]	rotation R [°]
+natočení roviny ohybu změnit na násobek 90°	change the bend plane rotation to a multiple of 90°
+název skici dráhy	name of the path sketch
+název skici průřezu	name of the section sketch
+Nejmenší poloměr / průměr	Smallest radius / diameter
+Nejmenší stěna po ohnutí	Smallest wall after bending
+nejsou zadané rozměry stroje	machine dimensions are not entered
+neznámé slovo „{0}“	unknown word “{0}”
+neznámý konec „{0}“	unknown end “{0}”
+Neznámý konec trubky „{0}“ – {1}	Unknown tube end “{0}” – {1}
+Neznámý průřez trubky „{0}“ – {1}	Unknown tube section “{0}” – {1}
+nový průměr musí být jiný než {0} a větší než dvě stěny.	the new diameter must differ from {0} and be larger than two walls.
+Nový vnější průměr	New outer diameter
+Ø{0} v délce {1}, náběh {2}	Ø{0} over length {1}, transition {2}
+oblouk [mm]	arc [mm]
+oblouk {0}	arc {0}
+obvod {0} mm, délka polotovaru {1} mm bez přídavků na upnutí	circumference {0} mm, blank length {1} mm without clamping allowances
+Od začátku	From the start
+Od začátku po ose {0}	From the start along the axis {0}
+oddálit ohyby o {0} mm, nebo zapsat skutečnou délku čelisti	move the bends {0} mm further apart, or enter the real clamp die length
+odhad MCADu, závisí na stroji	MCAD estimate, depends on the machine
+odpružení je odhad z meze kluzu {0} MPa, skutečné bývá větší – rozhoduje zkušební kus	springback is estimated from the yield strength {0} MPa, the real value is usually larger – a trial piece decides
+odpružení neznámé – ohněte zkušební kus a zapište nastavený a naměřený úhel	springback unknown – bend a trial piece and enter the set and measured angle
+odpružení podle vlastní zkoušky	springback from your own trial
+Odpružení určit zkušebním kusem.	Determine springback with a trial piece.
+ohyb	bend
+Ohyb {0}: hranatý průřez se ohýbá přes roh	Bend {0}: the rectangular section would be bent over its corner
+Ohyb {0}: chybí poloměr ohybu.	Bend {0}: the bend radius is missing.
+Ohyb {0}: poloměr {1} je menší než polovina trubky ({2})	Bend {0}: radius {1} is smaller than half the tube ({2})
+Ohyb {0}: posuv {1} nesmí být záporný.	Bend {0}: the feed {1} must not be negative.
+Ohyb {0}: R{1} je jen {2}× rozměr trubky	Bend {0}: R{1} is only {2}× the tube size
+Ohyb {0}: stěna {1} mm je pod doporučením {2} mm	Bend {0}: wall {1} mm is below the recommended {2} mm
+Ohyb {0}: úhel {1}° musí být větší než 0 a nejvýš 340.	Bend {0}: angle {1}° must be greater than 0 and at most 340.
+Ohyb {0}: vnější stěna se ztenčí asi na {1} mm, potřeba je {2}	Bend {0}: the outer wall thins to about {1} mm, {2} is needed
+Ohýbačka a vlastní zkoušky	Bender and your own trials
+ohýbaná trubka pro dílnu: tabulka ohybů (posuv, natočení, úhel, nastavit), body, délka polotovaru, polohy děr po ohnutí; kontrola = jde to ohnout, s radou a zdrojem; csv pro ohýbačku; rozvin = šablona sedlového nebo šikmého konce na papír 1:1 (pdf) a celý plášť pro laser (dxf)	bent tube for the workshop: bend table (feed, rotation, angle, set), points, blank length, hole positions after bending; check = can it be bent, with advice and source; csv for the bender; pattern = 1:1 paper template of a coped or mitred end (pdf) and the whole surface for the laser (dxf)
+ohyby	bends
+okraj rozvinu (spoj) leží {0}° od rysky 1	the pattern edge (seam) lies {0}° from line 1
+Osa ohýbačky nad podlahou	Bender axis above the floor
+osy jsou od sebe jen {0} mm, potřeba je víc než {1}	the axes are only {0} mm apart, more than {1} is needed
+Ovál	Oval
+ovál {0}	oval {0}
+ovalita = (největší − nejmenší průměr) / průměr	ovality = (largest − smallest diameter) / diameter
+Ovalita se neodhaduje	Ovality is not estimated
+Plášť trubky	Tube surface
+po ohnutí: {0}	after bending: {0}
+po ose {0}	along the axis {0}
+pod {0}× se trubka bez zvláštních nástrojů zplošťuje a zvlní	below {0}× the tube flattens and wrinkles without special tooling
+podél osy prvního ohybu	along the axis of the first bend
+podle těchto dvou čísel volí dodavatel nástrojů trn; obecnou mez MCAD ověřenou nemá	the tool supplier chooses the mandrel from these two numbers; MCAD has no verified general limit
+poloměr [mm]	radius [mm]
+Poloměr {0}	Radius {0}
+Poloměr ohybu {0}	Bend radius {0}
+poloměr ohybu r	bend radius r
+poloměr rohu	corner radius
+Poloměr rohu	Corner radius
+Poloměr rohu {0} musí být 0 až {1}.	Corner radius {0} must be 0 to {1}.
+polotovar [mm]	blank [mm]
+Polotovar {0} mm je delší než tyč {1} mm	The blank {0} mm is longer than the bar {1} mm
+Poloviční šířka stroje za hlavou	Half machine width behind the head
+poslat obě čísla ohýbačce	send both numbers to the bending shop
+Poslední bod trubky není vidět – oddalte nebo posuňte pohled.	The last tube point is not visible – zoom out or pan the view.
+posun mimo osu	offset from the axis
+Posun mimo osu	Offset from the axis
+posuv	feed
+Posuv {0}	Feed {0}
+Posuv = rovný kus před ohybem, natočení = o kolik otočit trubku proti předchozímu ohybu, úhel = o kolik ohnout.	Feed = straight piece before the bend, rotation = how far to turn the tube from the previous bend, angle = how far to bend.
+posuv L [mm]	feed L [mm]
+potřebuje {0} mm rovně, je tam {1} mm	{0} mm straight is needed, there is {1} mm
+použít trn, větší poloměr nebo silnější stěnu	use a mandrel, a larger radius or a thicker wall
+Pro dílnu	For the workshop
+pro R = {0}·D se doporučuje polotovar {1}× silnější než potřebná stěna	for R = {0}·D a blank wall {1}× thicker than the required wall is recommended
+Prodloužení oblouků	Stretch of the arcs
+prodloužení při ohýbání {0} mm ({1} % délky oblouků) je odečtené	the stretch from bending {0} mm ({1} % of the arc length) is deducted
+prodloužit rovný konec o {0} mm	extend the straight end by {0} mm
+protažení vnější strany asi {0} % (odhad)	outer side stretches by about {0} % (estimate)
+průměr (hlavní trubka, rozšíření, lem)	diameter (main tube, expansion, flange)
+Průměr díry {0}	Hole diameter {0}
+průřez	section
+Průřez ze skici	Section from sketch
+Průřez ze skici „{0}“: obrys musí ležet kolem počátku skici, tudy vede osa trubky.	Section from sketch “{0}”: the outline must surround the sketch origin, the tube axis runs through it.
+Průřez ze skici „{0}“: skica nemá uzavřený obrys.	Section from sketch “{0}”: the sketch has no closed outline.
+Při ohybu {0} narazí ohnutý konec do podlahy	At bend {0} the bent end hits the floor
+Při ohybu {0} narazí ohnutý konec do stroje	At bend {0} the bent end hits the machine
+Přidat bod za bod {0}	Add a point after point {0}
+Přidat díru	Add hole
+Přidat ohyb na konec	Add a bend at the end
+přidat přídavek na konci {0} mm a po ohnutí ho odříznout	add an allowance of {0} mm at the end and cut it off after bending
+přidat přídavek na začátku {0} mm a po ohnutí ho odříznout	add an allowance of {0} mm at the start and cut it off after bending
+Přídavek na konci	Allowance at the end
+Přídavek na začátku	Allowance at the start
+přídavky {0} + {1}	allowances {0} + {1}
+R{0} – změnit jen tady	R{0} – change only here
+Rada	Advice
+rovná hrana šablony leží {0} mm od nejdelší špičky	the straight edge of the template lies {0} mm from the longest tip
+Rovný konec	Straight end
+rovný řez	straight cut
+Rovný řez	Straight cut
+rozdělit trubku a svařit v rovném kusu, nebo zadat delší tyč	split the tube and weld it in a straight piece, or enter a longer bar
+rozměr konce	end size
+rozměry děr	hole dimensions
+rozměry nebo body	dimensions or points
+Rozšíření / zúžení	Expansion / reduction
+rozvinutá délka	developed length
+rozvinutá délka {0} mm, polotovar {1} mm	developed length {0} mm, blank {1} mm
+ryska 1 = vnější strana prvního ohybu, 2–4 po čtvrtinách obvodu	line 1 = outside of the first bend, 2–4 at quarters of the circumference
+řádky posuv natočení úhel oddělené středníkem, na konci samotný rovný kus: 140 0 90; 80 90 45 r40; 120	rows feed rotation angle separated by semicolons, at the end just the straight piece: 140 0 90; 80 90 45 r40; 120
+Řez konce zasahuje {0} mm do trubky, ale rovný kus má jen {1} mm – prodlužte rovný konec.	The end cut reaches {0} mm into the tube, but the straight piece is only {1} mm – extend the straight end.
+Sedlový výřez	Cope (saddle cut)
+sedlový výřez na Ø{0} pod {1}°	saddle cut to Ø{0} at {1}°
+Sedlový výřez: trubka přečnívá přes hlavní trubku Ø{0} o {1} mm – zmenšete posun mimo osu, nebo zadejte větší hlavní trubku.	Saddle cut: the tube overhangs the main tube Ø{0} by {1} mm – reduce the offset or enter a larger main tube.
+segment i čelist drží jen rovné strany, průřez by se zkroutil	the bend and clamp dies hold only straight sides, the section would twist
+Skrz obě stěny	Through both walls
+Smazat bod {0}	Delete point {0}
+Smazat díru {0}	Delete hole {0}
+Smazat ohyb {0}	Delete bend {0}
+Smazat poslední	Delete last
+směr hlavní trubky; 0 = v rovině prvního ohybu	direction of the main tube; 0 = in the plane of the first bend
+spojit oba ohyby v jeden, oddálit je, nebo použít vícepatrové nástroje	join both bends into one, move them apart, or use stacked tooling
+Stěna	Wall
+Stěna {0} se do průřezu {1} × {2} nevejde (0 = plná tyč).	Wall {0} does not fit into the section {1} × {2} (0 = solid bar).
+stěna v nejtužším ohybu asi {0} mm venku a {1} mm uvnitř (odhad)	wall in the tightest bend about {0} mm outside and {1} mm inside (estimate)
+Střed drážky od konce	Bead centre from the end
+Šablona – konec	Template – end
+Šablona – začátek	Template – start
+Šablony konců	End templates
+Šikmý řez	Mitre cut
+šikmý řez {0}°	mitre cut {0}°
+Šířka i výška průřezu musí být větší než 0.	Section width and height must be greater than 0.
+šířka průřezu	section width
+Šířka průřezu	Section width
+Tabulka ohybů (CSV)	Bend table (CSV)
+tabulka ohybů (posuv L, natočení R, úhel A, nastavit A, poloměr, oblouk):	bend table (feed L, rotation R, angle A, set A, radius, arc):
+Tabulka ohybů, rozvin a výstupy	Bend table, pattern and outputs
+Tabulka ohybů: „{0}“ není číslo	Bend table: “{0}” is not a number
+Tabulka ohybů: chybí aspoň jeden ohyb – {0}	Bend table: at least one bend is missing – {0}
+Tabulka ohybů: řádek „{0}“ nejde přečíst – {1}	Bend table: row “{0}” cannot be read – {1}
+tabulka trubky	tube table
+Tabulka trubky (ohyby, délka, konce)	Tube table (bends, length, ends)
+tabulka trubky ano|ne	tube table yes|no
+Tabulka trubky se na list nevejde vedle pohledů – zvolte větší list nebo menší měřítko.	The tube table does not fit on the sheet beside the views – choose a larger sheet or a smaller scale.
+tloušťka / výška	thickness / height
+Tloušťka zploštělého konce	Thickness of the flattened end
+tloušťka zploštění musí být mezi {0} a {1}.	the flattened thickness must be between {0} and {1}.
+Trubka „{0}“	Tube “{0}”
+Trubka „{0}“ – {1}, ohybů {2}	Tube “{0}” – {1}, bends {2}
+trubka {0}, rozvin vnějšího povrchu – popisem ven	tube {0}, pattern of the outer surface – print side out
+trubka by na vnitřní straně prošla sama sebou	the tube would pass through itself on the inside
+Trubka narazí sama do sebe: {0} mm a {1} mm od začátku	The tube hits itself: {0} mm and {1} mm from the start
+trubka ohýbaná [čtverec|obdélník|ovál] D d r R body x y z; x y z; x y z [r vlastní] [konec šikmo 45|sedlo 60 pod 90|…] [odebrat|průnik|nové] [název "…"]	bent tube [square|rectangle|oval] D d r R points x y z; x y z; x y z [r own] [end miter 45|cope 60 at 90|…] [remove|intersect|new] [name "…"]
+trubka ohýbaná: {0} – {1}	bent tube: {0} – {1}
+trubka s ohyby podle bodů ve 3D (průsečíky os), z tabulky ohybů (posuv, natočení, úhel) nebo ze skici, R = poloměr ohybu na ose, d 0 = plná tyč; hranatý průřez = šířka výška stěna; konec: sedlo Ø hlavní trubky pod úhlem os; díry průměr vzdálenost úhel	tube with bends from points in 3D (axis intersections), from a bend table (feed, rotation, angle) or from a sketch, R = bend radius on the axis, d 0 = solid bar; rectangular section = width height wall; end: cope Ø of the main tube at the axis angle; holes diameter distance angle
+trubka stav|kontrola|csv ["název"] · trubka rozvin dxf|svg|pdf|výkres [začátek|konec|celá] [A4] ["název"]	tube status|check|csv ["name"] · tube pattern dxf|svg|pdf|drawing [start|end|whole] [A4] ["name"]
+trubka: „{0}“ v dílu není – jsou tu: {1}	tube: “{0}” is not in the part – there are: {1}
+Trubka: {0}	Tube: {0}
+trubka: nerozumím „{0}“ – {1}	tube: “{0}” not understood – {1}
+trubka: v dílu není žádná ohýbaná trubka – vytvořte ji třeba příkazem trubka ohýbaná 30 26 r 90 body 0 0 0; 0 0 300; 200 0 300	tube: there is no bent tube in the part – create one, for example with the command bent tube 30 26 r 90 points 0 0 0; 0 0 300; 200 0 300
+Tube Form Solutions – odhad	Tube Form Solutions – estimate
+tyč {0}	bar {0}
+Úhel {0}	Angle {0}
+Úhel 0° je na vnější straně prvního ohybu.	Angle 0° is on the outside of the first bend.
+úhel A [°]	angle A [°]
+Úhel kolem trubky {0}	Angle around the tube {0}
+úhel mezi osami	angle between the axes
+Úhel mezi osami	Angle between the axes
+úhel řezu od kolmice	cut angle from square
+Úhel řezu od kolmice	Cut angle from square
+Ukončit klikání bodů	Finish clicking points
+Úprava konce potřebuje rovný konec trubky – prodlužte krajní bod dráhy.	The end treatment needs a straight tube end – extend the outermost path point.
+Trubku se nepodařilo spojit do jednoho tělesa – posuňte některý bod dráhy nebo změňte poloměr ohybu.	The tube could not be joined into one solid – move a path point or change the bend radius.
+Trubka by se rozpadla na víc kusů – upravte konec nebo díru.	The tube would fall into several pieces – change the end or the hole.
+Úprava konce zabere {0} mm, ale rovný kus má jen {1} mm – prodlužte ho.	The end treatment takes {0} mm, but the straight piece is only {1} mm – extend it.
+Uříznout	Cut off
+v ohybu {0}	in bend {0}
+v rovině prvního ohybu	in the plane of the first bend
+V zadaných mezích jde ohnout.	Can be bent within the entered limits.
+víčko {0} mm	cap {0} mm
+vlastní průřez {0}	custom section {0}
+Vložit body jako text	Enter points as text
+Vložit tabulku jako text	Enter table as text
+Vnější průměr lemu	Outer diameter of the flange
+vnitřní průměr	inner diameter
+vodorovné čáry = začátek a konec ohybu, číslo ohybu	horizontal lines = start and end of a bend, bend number
+Vrátit společný poloměr	Restore the common radius
+vrtat až po ohnutí podle polohy ve výpisu, nebo ji posunout do rovného kusu	drill after bending at the position in the listing, or move it to a straight piece
+vrtat po ohnutí	drill after bending
+výpočet z tvaru	computed from the shape
+Výška drážky	Bead height
+výška průřezu	section height
+Výška průřezu	Section height
+vzít silnější stěnu, nebo větší poloměr	use a thicker wall or a larger radius
+vzít stěnu aspoň {0} mm, nebo zvětšit poloměr na R{1}	use a wall of at least {0} mm, or increase the radius to R{1}
+z jedné tyče trubku neohnete	the tube cannot be made from one bar
+z toho přídavky na upnutí {0} + {1}	of which clamping allowances {0} + {1}
+zacatek	start
+začátek	start
+Začátek (bod 1)	Start (point 1)
+začátek trubky	tube start
+Začátek trubky má rovně jen {0} mm	The tube start has only {0} mm straight
+začátek: {0} · konec: {1}	start: {0} · end: {1}
+začít ohýbat z druhého konce, zkrátit rovný kus, nebo trubku rozdělit	start bending from the other end, shorten the straight piece, or split the tube
+závisí na nástroji a trnu	depends on the tooling and mandrel
+Ze skici	From sketch
+ze zkoušky; 0 = délka osy se nemění	from a trial; 0 = the axis length does not change
+Zkouška odpružení	Springback trial
+Zkouška odpružení „{0}“ nejde přečíst – pište nastavený a naměřený úhel: 90 87; 45 43	Springback trial “{0}” cannot be read – write the set and the measured angle: 90 87; 45 43
+Zkouška: nejdřív úhel nastavený na stroji, potom naměřený na trubce.	Trial: first the angle set on the machine, then the angle measured on the tube.
+změřit zkušební kus a zapsat naměřenou hodnotu, mez je {0} %	measure the trial piece and enter the measured value, the limit is {0} %
+Zploštění	Flattening
+zploštění na {0} v délce {1}, náběh {2}	flattened to {0} over length {1}, transition {2}
+zvětšit poloměr aspoň na {0}	increase the radius to at least {0}
+zvětšit poloměr aspoň na R{0}, nebo potvrdit u ohýbačky trn a změnit mez v údajích trubky	increase the radius to at least R{0}, or confirm a mandrel with the bending shop and change the limit in the tube data
+Trubkový rám	Tube frame
+Ohyby ve 3D, sedlové konce, tabulka ohybů a rozvin	Bends in 3D, coped ends, bend table and pattern
+závit {0}, délka {1}	thread {0}, length {1}

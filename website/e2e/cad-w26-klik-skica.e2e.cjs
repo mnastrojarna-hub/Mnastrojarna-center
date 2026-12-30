@@ -180,7 +180,7 @@ async function flow(b, k) {
     await L.idle(p);
     let f = await L.last(p);
     if (f.type !== 'extrude') { await L.tab(p, 'Tvorba'); await L.ribbon(p, 'extrude'); f = await L.last(p); }
-    ok(f.type === 'extrude', `${k}: po dokončení skici se nabídne vysunutí`);
+    ok(f.type === 'extrude', `${k}: vybranou skicu jde hned vysunout`);
     await L.field(p, 'Vzdálenost', 10).catch(() => L.field(p, 'Délka', 10));
     await L.okBtn(p);
     const want = ((r.w * r.h - Math.PI * c.r * c.r) * 10) / 1000;

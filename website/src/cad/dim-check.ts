@@ -4,6 +4,7 @@
  * (automatické i uživatelské). Automatické kótování je jen pomocný základ – tato kontrola ukáže, co chybí.
  * Čisté funkce (testovatelné v Node).
  */
+import { usedSketch } from "./w28profil/chosen";
 import { primDims } from "./w27tvary/dims";
 import { tr } from "./i18n";
 import { threadByName, threadLabel } from "./defaults";
@@ -185,7 +186,7 @@ export function expectedDims(doc: CadDoc, bbox: [Vec3, Vec3] | null, opts: { aux
         // průchozí odebrání (řez skrz celý díl): délka nástroje není rozměr součásti
         if (f.mode === "cut" && bbox && d >= Math.max(bbox[1][0] - bbox[0][0], bbox[1][1] - bbox[0][1], bbox[1][2] - bbox[0][2]) - 1e-6) break;
         // odebrání podél normály skici: skrz těleso (i šikmá rovina) → bez kóty; vyčnívá-li z tělesa → jen část v tělese
-        const sk = doc.features.find((x): x is Extract<Feature, { type: "sketch" }> => x.type === "sketch" && x.id === f.sketchId);
+        const sk = usedSketch(doc.features, f);
         if (f.mode === "cut" && bbox && sk) {
           const { o, n } = planeFrame(sk.plane as PlaneLike);
           const sp = f.symmetric ? cutSpan(o, n, -d / 2, d / 2, bbox) : cutSpan(o, n, 0, f.reverse ? -d : d, bbox);
@@ -200,7 +201,7 @@ export function expectedDims(doc: CadDoc, bbox: [Vec3, Vec3] | null, opts: { aux
       }
       case "revolve": {
         // rotační díl: průměry z radiálních souřadnic profilu a délky úseků rovnoběžných s osou
-        const sk = doc.features.find((x): x is Extract<Feature, { type: "sketch" }> => x.type === "sketch" && x.id === f.sketchId);
+        const sk = usedSketch(doc.features, f);
         if (!sk) break;
         const ax = f.axis === "x" ? 0 : 1; // osa skici; radiální souřadnice je ta druhá
         const rad = 1 - ax;

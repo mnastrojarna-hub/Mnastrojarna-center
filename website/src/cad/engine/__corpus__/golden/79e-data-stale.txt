@@ -53,7 +53,9 @@ Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y 
   přední (x = X, y = Z): x 0…60, y 0…10 mm · 1:1 · na listu x 44…104, y 166…176
   horní (x = X, y = Y): x 0…60, y 0…40 mm · 1:1 · na listu x 44…104, y 92…132
   levý (x = −Y, y = Z): x −40…0, y 0…10 mm · 1:1 · na listu x 138…178, y 166…176
+ℹ list 1 „List 1“: tolerance v modelu se od výkresu liší – výkres aktualizovat tolerance
 ⚠ řádek 3: vydaný výkres neodpovídá modelu: list „List 1“ vydán jako rev. A z modelu r·? (?.?.????), model je teď r·? se změněnými údaji dílu (název, číslo, materiál, druh položky) – vydejte novou revizi: výkres vydat B
+ℹ řádek 3: list List 1: tolerance v modelu se od výkresu liší – výkres aktualizovat tolerance
 Exporty (2, zastaralých 1) · model je teď r·?:
   1. ⚠ PDF „Deska_A_vykres.pdf“ · list List 1 · rev. A · z modelu r·? (?.?.????) – ZASTARALÝ: model je teď r·? se změněnými údaji dílu (název, číslo, materiál, druh položky), exportujte znovu: výkres export pdf
   2. STEP „Deska_A.step“ · z modelu r·? (?.?.????) · úloha: dokončeno ⏱ ? s · kontrola ✓ – odpovídá modelu

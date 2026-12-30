@@ -63,6 +63,7 @@ export function featureFields(): FieldTable {
       ex: "prvek extrude sketchId=$last distance=20 mode=cut draftAngle=-2 draftLand=3 draftCorners=sharp",
       fields: {
         sketchId: { ...SK(), text: tr("(poslední skica)") },
+        curves: { text: tr("křivky e1 e2"), k: "json", opt: true, desc: tr("jen vybrané křivky skici – seznam id entit, např. [\"e1\",\"e2\"]; bez zadání celá skica") },
         distance: N(tr("délka vysunutí"), "mm", tr("vysunout H")),
         symmetric: B(tr("symetricky na obě strany od skici"), tr("symetricky")),
         reverse: B(tr("opačný směr"), tr("obráceně")),
@@ -85,6 +86,7 @@ export function featureFields(): FieldTable {
       cmd: tr("rotovat [úhel] [osa X|Y|Z | osa hrana E3 | osa plocha F7 | osa \"Osa 1\" | osa body V1 V5] [symetricky] [odebrat|přidat|průnik|nové]"),
       fields: {
         sketchId: { ...SK(), text: tr("(poslední skica)") },
+        curves: { text: tr("křivky e1 e2"), k: "json", opt: true, desc: tr("jen vybrané křivky skici – seznam id entit, např. [\"e1\",\"e2\"]; bez zadání celá skica") },
         angle: N(tr("úhel rotace (360 = celá otáčka)"), "°", tr("rotovat úhel")),
         axis: { k: "enum", values: ["x", "y"], desc: tr("osa skici (x = vodorovná, y = svislá)"), text: tr("osa x|y") },
         mode: MODE(),
@@ -284,6 +286,7 @@ export function featureFields(): FieldTable {
       ex: 'prvek sweep profileId="Skica 1" pathId=$last',
       fields: {
         profileId: SK(tr("skica profilu")),
+        curves: { k: "json", opt: true, desc: tr("jen vybrané křivky skici – seznam id entit, např. [\"e1\",\"e2\"]; bez zadání celá skica") },
         pathId: SK(tr("skica dráhy")),
         mode: MODE_NO_TEXT(),
         frenet: B(tr("Frenetův trojhran (profil se natáčí podle křivosti)")),

@@ -355,7 +355,7 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
         else delete fc[i];
       }
       const ids = faces.map((i) => `F${i + 1}`).join(", ");
-      return { doc: { ...d, faceColors: fc }, log: [cmd.color ? tr("✓ barva ploch {0} = {1} ({2} ploch)", ids, cmd.color, faces.length) : tr("✓ barva ploch {0} – výchozí (barva tělesa)", ids)] };
+      return { doc: { ...d, faceColors: fc }, log: [cmd.color ? tr("✓ barva ploch {0} = {1} ({2} ploch)", ids, cmd.color, faces.length) : tr("✓ barva ploch {0} – výchozí (barva tělesa)", ids), ...(d.mbd?.on ? [tr("Barvy podle tolerancí jsou zapnuté – ruční barva se ukáže až po jejich vypnutí (okno Bez výkresu).")] : [])] };
     }
     case "action": {
       if (!cmd.id) return { log: [tr("Akce: {0}", apiActions().map((a) => `${a.id} (${a.label})`).join(", "))] };

@@ -16,6 +16,7 @@ import { tr } from "../i18n";
 import { isPlaceholder, type Ref } from "../refs";
 import type { Feature } from "../types";
 import { datumMissingInput } from "../w26gui/datum-input";
+import { sketchMissing } from "../w28profil/pick";
 
 const refs = (r: Ref[] | undefined) => (r ?? []).filter((x) => !isPlaceholder(x)).length;
 const none = (idx: number[] | undefined, r?: Ref[]) => !(idx?.length ?? 0) && !refs(r);
@@ -65,8 +66,9 @@ export function featureMissingInput(f: Feature, o: { noBody?: boolean } = {}): s
     case "datumPoint":
     case "csys":
       return datumMissingInput(f, o);
+    // OP28: náčrt nebo jeho křivky vybírá uživatel až v operaci
     default:
-      return null;
+      return sketchMissing(f);
   }
 }
 

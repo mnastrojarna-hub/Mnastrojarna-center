@@ -62,6 +62,7 @@ import { unusedEnd } from "./motor-model";
 import { exprRefs, resolveVariables, VAR_NAME } from "./params";
 import { pickFieldsOf } from "./pick-fields";
 import type { Direction, Ref } from "./refs";
+import { colorScript, mbdScript } from "./w28bezvykresu/script";
 import type { CadDoc, DrawingDoc, Feature, Mate, MateRef, SketchConstraint, SketchDim, SketchEntity, SketchRef, Vec3 } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
 
@@ -302,6 +303,7 @@ const WORDS = {
   axes: ["osy", "axes", "achsen"],
   holeTable: ["tabulka děr", "holetable", "bohrungstabelle"],
   springTable: ["tabulka pružiny", "springtable", "federtabelle"],
+  tubeTable: ["tabulka trubky", "tubetable", "rohrtabelle"],
   gearTable: ["tabulka ozubení", "geartable", "verzahnungstabelle"],
   bom: ["kusovník", "bom", "stückliste"],
   bomAbove: ["nad", "above", "oben"],
@@ -819,6 +821,8 @@ function parseFeatureLine(line: string): Feature | null {
 
 /* ───────────────────────── zápis prvků ───────────────────────── */
 type PartCtx = {
+  /** id entit po přečtení skriptu, podle id skici */
+  entIds: Map<string, Map<string, string>>;
   c: Ctx;
   doc: CadDoc;
   /** původní prvky zapsané dosud (stav PŘED aktuálním prvkem) */
@@ -1053,7 +1057,7 @@ function dedicated(p: PartCtx, f: Feature): string[] {
         if (f.draftLand) tail += ` ${c.w("land")} ${n(f.draftLand)}`;
         if (f.draftCorners === "round") tail += ` ${c.w("round")}`;
       }
-      return heads.map((h) => `${c.w("extrude")} ${h}${tail}${bodyPart(p, f)}`);
+      return heads.map((h) => `${c.w("extrude")} ${h}${tail}${curvesPart(p, f)}${bodyPart(p, f)}`);
     }
     case "revolve": {
       if (!last || f.sketchId !== last.id) return [];
@@ -1066,7 +1070,7 @@ function dedicated(p: PartCtx, f: Feature): string[] {
         s += ` ${c.w("axis")} ${t}`;
       } else if (f.axis === "x") s += ` ${c.w("axis")} sketchx`;
       if (f.symmetric) s += ` ${c.w("symmetric")}`;
-      return [s + primMode(p, f) + bodyPart(p, f)];
+      return [s + primMode(p, f) + curvesPart(p, f) + bodyPart(p, f)];
     }
     case "hole": {
       let s = `${c.w("hole")} ${n(f.diameter)}`;
@@ -1429,6 +1433,13 @@ const refTok = (r: SketchRef, ids: Map<string, string>, ents: Map<string, Sketch
   if (r.k === "self" || (e.type === "point" && r.k === "p")) return id;
   return `${id}.${r.k}`;
 };
+/** křivky vybrané v operaci (OP28) s id, která skica po přečtení skriptu opravdu dostane */
+function withCurveIds(p: PartCtx, f: Feature): Feature {
+  const g = f as Feature & { curves?: string[]; sketchId?: string; profileId?: string };
+  const ids = g.curves?.length ? p.entIds.get(g.sketchId ?? g.profileId ?? "") : undefined;
+  return ids ? ({ ...f, curves: g.curves!.map((x) => ids.get(x) ?? x) } as Feature) : f;
+}
+const curvesPart = (p: PartCtx, f: { curves?: string[] }) => (f.curves?.length ? ` ${["křivky", "curves", "kurven"][p.c.li]} ${f.curves.join(" ")}` : "");
 /** řádky bloku skici (hlavička, entity, vazby, kóty) vlastními příkazy; null = skicu takto zapsat nejde */
 function sketchLines(p: PartCtx, f: SketchF, name: string): string[] | null {
   const c = p.c;
@@ -1565,6 +1576,8 @@ function emitSketch(p: PartCtx, f: SketchF, laterText: string) {
   }
   let keptId = false;
   if (ok) {
+    // skica zapsaná řádky dostane id e1, e2…; křivky vybrané v operacích se přečíslují stejně
+    p.entIds.set(f.id, new Map(f.entities.map((e, i) => [e.id, `e${i + 1}`])));
     c.count("sketch", "dedicated");
     if (f.planeDef) c.note(tr("skica na ploše / pomocné rovině: rovinu při přečtení znovu spočítá jádro z plochy F (číslo plochy tělesa před skicou)"));
     if ((f.dims ?? []).some((d) => d.offset)) c.note(tr("poloha popisků kót ve skice se nepřenáší (jen hodnoty a odkazy)"));
@@ -1654,6 +1667,10 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
     keys.push("springTable");
   }
   // tabulka ozubení (vlna 19, R22): výchozí je zapnutá – zapisuje se výslovná volba (vypnutá i zapnutá)
+  if (typeof o.tubeTable === "boolean") {
+    parts.push(`${c.w("tubeTable")} ${c.yn(o.tubeTable)}`);
+    keys.push("tubeTable");
+  }
   if (typeof o.gearTable === "boolean") {
     parts.push(`${c.w("gearTable")} ${c.yn(o.gearTable)}`);
     keys.push("gearTable");
@@ -1952,11 +1969,11 @@ function emitPart(c: Ctx, doc: CadDoc, name: string) {
   // posuvník stromu (kolo 18): prvky se zapíší bez příznaku `rolled`, poloha posuvníku jedním řádkem za konfiguracemi
   const roll = rollIndex(doc.features);
   if (roll < doc.features.length) doc = { ...doc, features: doc.features.map((f) => (f.rolled ? (({ rolled: _r, ...rest }) => rest as Feature)(f) : f)) };
-  const p: PartCtx = { c, feats: [], replay: [], ids: new Map(), doc, ...planRefs(doc) };
+  const p: PartCtx = { c, feats: [], replay: [], ids: new Map(), entIds: new Map(), doc, ...planRefs(doc) };
   const texts = doc.features.map((f) => JSON.stringify(f));
   doc.features.forEach((f, i) => {
     if (f.type === "sketch") emitSketch(p, f, texts.slice(i + 1).join("\n"));
-    else emitFeature(p, f);
+    else emitFeature(p, withCurveIds(p, f));
   });
   for (const cf of doc.configs ?? []) {
     const cq = scriptQuote(cf.name, true);
@@ -1985,7 +2002,9 @@ function emitPart(c: Ctx, doc: CadDoc, name: string) {
 
 /** funkční prvky a základny (vlna 22, bod 18): `funkční F7 H7` · `funkční "Díra 1" H7` · `funkční základna A F3` – plocha se při čtení změří znovu */
 function emitFunctional(c: Ctx, doc: CadDoc) {
+  for (const l of mbdScript(doc, ["cs", "en", "de"][c.li] as "cs" | "en" | "de")) c.line(l); // BD28: drsnost, geometrické tolerance
   for (const m of doc.functional ?? []) {
+    if (m.kind === "spec") continue;
     const tol = m.tol ? ` ${m.tol}` : "";
     if (m.kind === "condition") {
       // technická podmínka (vlna 26, N19-19a): `podmínka F3 "…" operace "…" místo "…" kontrola "…"`
@@ -2026,6 +2045,7 @@ function emitFunctional(c: Ctx, doc: CadDoc) {
     else if (q && !/[\r\n]/.test(tol)) c.line(`${c.w("functionalMark")} ${q}${tol}`);
     else c.note(tr("funkční prvek {0} dílu „{1}“ nejde zapsat na řádek skriptu", m.id, doc.name));
   }
+  for (const l of colorScript(doc, ["cs", "en", "de"][c.li] as "cs" | "en" | "de")) c.line(l);
 }
 
 /* ───────────────────────── sestava ───────────────────────── */

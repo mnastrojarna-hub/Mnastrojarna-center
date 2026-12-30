@@ -221,8 +221,11 @@ function extrudedSpline(ad: OC, read: (u: number, v: number) => Float64Array): (
   let g: OC = null;
   try {
     if (c.GetType() !== (r.getOC() as OC).GeomAbs_CurveType.GeomAbs_BSplineCurve) return null;
-    g = c.BSpline();
-    if (g.IsPeriodic()) return null;
+    const own = c.BSpline();
+    const oc = r.getOC() as OC;
+    g = new oc.Geom_BSplineCurve(own); // kopie – uzavřený profil se rozevře, křivka tělesa se nesmí změnit
+    own.delete();
+    const turn = g.IsPeriodic() ? ((g.SetNotPeriodic(), g.LastParameter() - g.FirstParameter()) as number) : 0;
     const [n, deg, rational] = [g.NbPoles() as number, g.Degree() as number, g.IsRational() as boolean];
     const pole = Array.from({ length: n }, (_, i) => {
       const p = g.Pole(i + 1);
@@ -234,8 +237,9 @@ function extrudedSpline(ad: OC, read: (u: number, v: number) => Float64Array): (
     const K = Array.from({ length: g.NbKnots() as number }, (_, i) => new Array<number>(g.Multiplicity(i + 1)).fill(g.Knot(i + 1))).flat();
     const [a, b] = [ad.FirstUParameter() as number, ad.LastUParameter() as number];
     const dir = read(a, 0).slice(6, 9);
+    const from = K[deg];
     const at = (u: number, q: Float64Array) => {
-      const x = basisAt(K, deg, n, u);
+      const x = basisAt(K, deg, n, turn ? u - Math.floor((u - from) / turn) * turn : u);
       const [s, d] = [[0, 0, 0, 0], [0, 0, 0, 0]];
       for (let i = 0; i <= deg; i++)
         for (let k = 0; k < 4; k++) {

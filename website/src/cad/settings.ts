@@ -65,6 +65,8 @@ export type Settings = {
   /** uložené styly kót (w27vykres/dim-look.ts) a výchozí pro nové listy (název) */
   dimLooks?: import("./w27vykres/dim-look").DimLookRec[];
   dimLookDefault?: string;
+  /** firemní barevná tabulka tolerancí (w28bezvykresu/table.ts) – díl bez vlastní tabulky ji převezme */
+  colorTable?: import("./w28bezvykresu/table").ColorTable;
   /** výkres se po změně modelu přepočítá sám (vlna 24, R15); vypnuto = nad listem výrazný pruh „Přepočítat výkres“ */
   autoRecompute?: boolean;
   /** R26: zastaralé soubory (STEP, PDF, DXF) se po uložení nebo po chvíli klidu přepíšou samy (nezadáno = zapnuto) */
@@ -219,7 +221,7 @@ export function sketchShortcutAction(shortcuts: Record<string, string> | null | 
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  rev: 6,
+  rev: 7,
   display: "shadedEdges",
   bg: "auto",
   ortho: false,
@@ -243,7 +245,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gridStep: 0,
   autoConstraints: true,
   showConstraints: true,
-  autoExtrude: true,
+  autoExtrude: false,
   autosave: true,
   startScreen: true,
   defaultMaterial: "ocel",
@@ -300,6 +302,11 @@ function readStored(): Settings | null {
       if (s.rev < 6) {
         if (s.bg === "blue") s.bg = "auto";
         s.rev = 6;
+      }
+      // rev 7 (OP28): náčrt se sám nevysouvá – dřív zapnuté bez volby uživatele
+      if (s.rev < 7) {
+        s.autoExtrude = false;
+        s.rev = 7;
       }
       return { ...DEFAULT_SETTINGS, ...s, gridStep: cleanGridStep(s.gridStep), shortcuts: withDefaultShortcuts(s.shortcuts) };
     }
@@ -527,5 +534,5 @@ export function reservedShortcut(id: string, combo: string): string | null {
 
 /** QA3-U55: nastavení doplněné o šablony hlavičky z úložiště (ukládají se mimo stav aplikace – panel Razítko). */
 export function withStoredTemplates(s: Settings, stored: Settings = loadSettings()): Settings {
-  return { ...s, titleTemplates: stored.titleTemplates ?? s.titleTemplates, titleTemplateDefault: stored.titleTemplates ? stored.titleTemplateDefault : s.titleTemplateDefault, dimLooks: stored.dimLooks ?? s.dimLooks, dimLookDefault: stored.dimLooks ? stored.dimLookDefault : s.dimLookDefault };
+  return { ...s, colorTable: stored.colorTable ?? s.colorTable, titleTemplates: stored.titleTemplates ?? s.titleTemplates, titleTemplateDefault: stored.titleTemplates ? stored.titleTemplateDefault : s.titleTemplateDefault, dimLooks: stored.dimLooks ?? s.dimLooks, dimLookDefault: stored.dimLooks ? stored.dimLookDefault : s.dimLookDefault };
 }

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { placed } from "../asm-kernel";
-import { projectionStats, projectView, type Cam } from "../drawing";
+import { makeDrawing, projectionStats, projectView, warmViews, type Cam, type DrawingMeta } from "../drawing";
 import type { Placement, Vec2, Vec3 } from "../types";
 import { setBigSolids } from "./parts";
 import { makeScene, sliceLine, type Occluder } from "./visible";
@@ -89,6 +89,44 @@ describe("složený pohled = pohled jádra", () => {
       expect(arcs(big)).toBe(arcs(whole));
     }, 120_000);
 });
+
+describe("průměty předem (VE28-10)", () => {
+  const meta = { name: "S", partNumber: "", material: "", date: "" } as unknown as DrawingMeta;
+  for (const [name, opts] of Object.entries({
+    "tři pohledy a izometrie": { views: { front: true, top: true, right: true, iso: true } },
+    "skryté hrany a řez": { hidden: true, hiddenInSections: true, views: { front: true, top: true, iso: false }, section: { plane: "XZ", offset: 40 } },
+  } as unknown as Record<string, Parameters<typeof makeDrawing>[2]>))
+    it(name, async () => {
+      setBigSolids(3);
+      const plain = makeDrawing(model(), meta, opts);
+      const body = model();
+      await warmViews(body, opts);
+      const n0 = projectionStats.hlr;
+      const warm = makeDrawing(body, meta, opts);
+      setBigSolids(null);
+      expect(warm.svg).toBe(plain.svg);
+      // znovu se promítají jen tělesa rozříznutá rovinou řezu
+      expect(projectionStats.hlr - n0).toBeLessThanOrEqual(opts?.section ? 8 : 0);
+    }, 120_000);
+});
+
+it("průmět dílu volného tvaru nemá zbytečné body a leží na přesném obrysu (VE28-10)", () => {
+  // hladký profil proložený mnoha body – jako lopatka z průřezů
+  const profil = Array.from({ length: 17 }, (_, i): Vec2 => i === 16 ? [0, 0] : ((t): Vec2 => [22 - 22 * Math.cos(t), 5 * Math.sin(t) + 3 * Math.sin(t / 2)])((i / 8) * Math.PI));
+  const pero = (z: number) => r.drawPointsInterpolation(profil).sketchOnPlane("XY", z);
+  const lopatka = (pero(0) as r.Sketch).extrude(60) as Shape;
+  const many = () => r.makeCompound([0, 1, 2, 3].map((i) => placed(lopatka, { position: [0, i * 250, 0], rotation: [0, 0, 10 * i] } as Placement))) as unknown as Shape;
+  setBigSolids(1e9);
+  const whole = projectView(many(), "iso", CAMS.iso, false);
+  setBigSolids(3);
+  const big = projectView(many(), "iso", CAMS.iso, false);
+  setBigSolids(null);
+  const pts = (v: typeof whole) => v.polys.map((p) => p.pts);
+  const n = (v: typeof whole) => pts(v).reduce((k, p) => k + p.length, 0);
+  expect(n(big)).toBeLessThan(n(whole) / 2);
+  expect(covered(pts(whole), pts(big), 0.045)).toBeGreaterThan(0.999);
+  expect(covered(pts(big), pts(whole), 0.045)).toBeGreaterThan(0.999);
+}, 120_000);
 
 it("samostatná koule: obrys jako jedna kružnice (dřív chyba „Unexpected numItems value: 0“)", () => {
   const v = projectView(r.makeSphere(12) as Shape, "front", CAMS.front, true);

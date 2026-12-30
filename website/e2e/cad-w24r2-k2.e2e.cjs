@@ -152,7 +152,7 @@ const docOf = (features) => ({ app: 'mnastrojarna-cad', version: 2, name: 'K2 te
   const fin = p.locator('[data-sketch-finish]');
   ok((await close.getAttribute('title').catch(() => '')) === 'Skica se uloží, editor se zavře – bez vysunutí.', 'U12: Zavřít má vysvětlení „bez vysunutí“');
   const ft = (await fin.innerText().catch(() => '')).trim();
-  ok(/^Dokončit skicu( a vysunout)?$/.test(ft), `U12: Dokončit skicu ukazuje, zda vysune (${ft})`);
+  ok(ft === 'Dokončit skicu', `U12: Dokončit skicu ve výchozím nastavení nevysouvá (${ft})`);
   await p.screenshot({ path: S + 'u12-skica.png' });
   await close.click().catch(() => {});
 

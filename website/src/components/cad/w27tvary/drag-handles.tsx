@@ -180,7 +180,7 @@ export function DragHandles({ handles, vp, box, onDrag, onDone }: { handles: Dra
                   />
                 </span>
               ) : (
-                <button type="button" data-handle-label={x.id} disabled={x.locked} onClick={() => setEdit(x.id)} className={cn("pointer-events-auto whitespace-nowrap rounded bg-white/95 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-[#26303b] shadow ring-1 ring-black/10", drag?.id === x.id && "bg-[#26303b] text-white")}>
+                <button type="button" data-handle-label={x.id} disabled={x.locked} onClick={() => setEdit(x.id)} className={cn("pointer-events-auto whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-semibold tabular-nums shadow ring-1 ring-black/10", drag?.id === x.id ? "bg-[#26303b] text-white" : "bg-white/95 text-[#26303b]")}>
                   {x.prefix}
                   {fmt(val)}
                   {x.unit}

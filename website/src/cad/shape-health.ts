@@ -358,6 +358,11 @@ const NO_EFFECT = 1e-3;
 /** Do jakého zlomku účinku operace se musí shodnout výsledky dvou sousedních tolerancí. */
 const AGREE = 5e-3;
 
+/** Do jakého zlomku účinku je opakovaná operace „tentýž výsledek“ jako přesná. */
+const SAME = 1e-6;
+/** tolerance vrcholu ku velikosti tělesa, která u velkých dílů patří k běžné přesnosti průniku (u malé střižnice značí vadu) */
+const COARSE = 4e-7;
+
 /** Objem průniku tělesa s nástroji operace (přesně) – kolik má odebrání ubrat a o kolik méně než objem nástrojů má přidání přidat. */
 function overlapVolume(op: BoolOp): number {
   if (op.overlap === undefined) {
@@ -420,6 +425,12 @@ function findRepair(op: BoolOp, exact: Shape | null): Checked | Doubt | null {
     }
     const v = volumeOf(s);
     const d = common ? v : (v - va) * sign;
+    // VE28-13: opakování dalo tentýž objem i stejně velkou toleranci vrcholu (u skříně Ø 3440 vychází 0,0015 mm vždy) a přesný
+    // výsledek je zdravý → vadu tolerance neodstraní a není co hledat; další opakování a kontroly trvaly 20 s
+    if (exact && !prev && maxVertexTolerance(exact) <= COARSE * sizeOf(op.a) && fits(d0) && d0 > least && Math.abs(d - d0) <= SAME * d0 + eps && maxVertexTolerance(s) > 0.5 * maxVertexTolerance(exact) && healthy(exact)) {
+      s.delete();
+      return null;
+    }
     const check = Number.isFinite(v) && fits(d) && d > least ? healthy(s) : null;
     if (!check) {
       prev = null;
@@ -491,12 +502,8 @@ let journal: (BoolOp & { out: Shape })[] = [];
 export function beginFeatureOps(): void {
   journal = [];
 }
-/**
- * Řetěz booleovských operací prvku, jehož výsledkem je `result` (poslední operace vrátila `result`, předchozí vrátila její
- * těleso …; zkušební operace mimo řetěz se nepočítají): druh operace (`null` = řetěz míchá druhy) a součet objemů nástrojů.
- * `null` = výsledek prvku není výsledkem booleovské operace (zaoblení, složené těleso s volnými plochami, první těleso).
- */
-export function opChainOf(result: Shape): { kind: BoolKind | null; tool: number } | null {
+/** operace prvku od poslední k první, které na sebe navazují a skončily tělesem `result` */
+function chainOf(result: Shape): BoolOp[] {
   const chain: BoolOp[] = [];
   let cur: Shape = result;
   for (let i = journal.length - 1; i >= 0; i--)
@@ -504,6 +511,24 @@ export function opChainOf(result: Shape): { kind: BoolKind | null; tool: number 
       chain.push(journal[i]);
       cur = journal[i].a;
     }
+  return chain;
+}
+/**
+ * VE28-13: má těleso vrchol s velkou tolerancí, který do prvku nevstoupil? Vrcholy tělesa před prvkem už síťová kontrola viděla;
+ * skříň s jediným takovým vrcholem se jinak síťovala znovu po každém dalším prvku.
+ */
+function freshFat(shape: Shape): boolean {
+  if (!(maxVertexTolerance(shape) > FAT_VERTEX)) return false;
+  const chain = chainOf(shape);
+  return !chain.length || newFatVertex(shape, [chain[chain.length - 1].a]);
+}
+/**
+ * Řetěz booleovských operací prvku, jehož výsledkem je `result` (poslední operace vrátila `result`, předchozí vrátila její
+ * těleso …; zkušební operace mimo řetěz se nepočítají): druh operace (`null` = řetěz míchá druhy) a součet objemů nástrojů.
+ * `null` = výsledek prvku není výsledkem booleovské operace (zaoblení, složené těleso s volnými plochami, první těleso).
+ */
+export function opChainOf(result: Shape): { kind: BoolKind | null; tool: number } | null {
+  const chain = chainOf(result);
   if (!chain.length) return null;
   const kind = chain.every((o) => o.kind === chain[0].kind) ? chain[0].kind : null;
   return { kind, tool: chain.reduce((sum, o) => sum + toolsVolume(o), 0) };
@@ -784,7 +809,7 @@ export function verifyResult(input: Shape, f: Pick<Feature, "name" | "type">, vo
     return found && "shape" in found ? found : null;
   };
   let check: ShapeCheck | null = null;
-  if (maxVertexTolerance(shape) > FAT_VERTEX) {
+  if (freshFat(shape)) {
     let complete = true;
     try {
       meshShape(shape);

@@ -1,0 +1,46 @@
+celá skica	ganze Skizze
+Celá skica	Ganze Skizze
+Co se vybírá	Was ausgewählt wird
+čáry dotaženy do rohu (mezera {0} mm)	Linien bis zur Ecke verlängert (Lücke {0} mm)
+Dopojeno, zbývá míst: {0}.	Verbunden, verbleibende Stellen: {0}.
+Dopojit	Verbinden
+Dopojit vše automaticky	Alles automatisch verbinden
+dvojí čára smazána	doppelte Linie gelöscht
+Jen nepoužité skici	Nur unbenutzte Skizzen
+jen vybrané křivky skici – seznam id entit, např. ["e1","e2"]; bez zadání celá skica	nur ausgewählte Skizzenkurven – Liste der Element-IDs, z. B. ["e1","e2"]; ohne Angabe die ganze Skizze
+Klepejte v modelu na skici v pořadí, jak jdou za sebou. Druhé klepnutí skicu odebere.	Klicken Sie die Skizzen im Modell in ihrer Reihenfolge an. Ein zweiter Klick entfernt die Skizze.
+Klepněte v modelu na skicu.	Klicken Sie im Modell auf eine Skizze.
+Klepnutí na křivku ji přidá nebo odebere, dvojité klepnutí vezme všechny navazující.	Ein Klick auf eine Kurve fügt sie hinzu oder entfernt sie, ein Doppelklick nimmt alle anschließenden.
+klepnutím přiblížíte	Klick zum Heranzoomen
+konce spojeny	Enden verbunden
+konce spojeny (mezera {0} mm)	Enden verbunden (Lücke {0} mm)
+mezera {0} mm uzavřena úsečkou	Lücke von {0} mm mit einer Linie geschlossen
+Místa k opravě: {0}	Zu behebende Stellen: {0}
+Skica „{0}“ má místa, která nejsou v pořádku ({1}).	Skizze „{0}“ hat fehlerhafte Stellen ({1}).
+Neopravovat, udělat jen plochy	Nicht beheben, nur Flächen erzeugen
+Obrys je uzavřený.	Die Kontur ist geschlossen.
+Obrys není uzavřený · míst: {0}	Kontur nicht geschlossen · Stellen: {0}
+Obrys se nechá, jak je, a místo tělesa vzniknou jen plochy.	Die Kontur bleibt, wie sie ist, und statt eines Körpers entstehen nur Flächen.
+Obrys ve skice „{0}“ není uzavřený – těleso z něj nejde udělat.	Die Kontur in Skizze „{0}“ ist nicht geschlossen – daraus lässt sich kein Körper erzeugen.
+Opravit ručně ve skice	Manuell in der Skizze beheben
+přesah zkrácen do rohu	Überstand bis zur Ecke gekürzt
+Smazat dvojí čáru	Doppelte Linie löschen
+Tohle místo je potřeba opravit ručně ve skice.	Diese Stelle muss manuell in der Skizze behoben werden.
+Tohle místo je potřeba opravit ručně.	Diese Stelle muss manuell behoben werden.
+Ukázat všech {0} míst	Alle {0} Stellen zeigen
+Ukázat všechny skici	Alle Skizzen zeigen
+Upravit skicu	Skizze bearbeiten
+Vyberte alespoň dvě skici, které se mají spojit.	Wählen Sie mindestens zwei Skizzen, die verbunden werden sollen.
+Vyberte skicu nebo její křivky.	Wählen Sie eine Skizze oder ihre Kurven.
+Vyberte skicu s dráhou.	Wählen Sie die Skizze mit der Bahn.
+Vyberte skicu.	Wählen Sie eine Skizze.
+Vybrané křivky	Ausgewählte Kurven
+vybrané křivky: {0}	ausgewählte Kurven: {0}
+Zkrátit přesah	Überstand kürzen
+„{0}“ potřebuje id křivek skici: vysunout 20 křivky e1 e2	„{0}“ braucht Kurven-IDs der Skizze: extrudieren 20 kurven e1 e2
+k ruční opravě zbývá: {0}	verbleibt zur manuellen Reparatur: {0}
+není co dopojit	nichts zu schließen
+dopojí neuzavřená místa poslední skici (mezery, přesahy čar), aby z ní šlo udělat těleso; vypíše, co se kde spojilo	schließt offene Stellen der letzten Skizze (Lücken, überstehende Linien), damit daraus ein Körper entsteht; listet auf, was wo verbunden wurde
+Vybrané křivky {0} ve skici „{1}“ nejsou (má {2}) – vyberte je v prvku znovu.	Die gewählten Kurven {0} sind nicht in der Skizze „{1}“ (sie hat {2}) – im Element neu auswählen.
+křivky e1 e2	kurven e1 e2
+Skici k výběru	Skizzen zur Auswahl

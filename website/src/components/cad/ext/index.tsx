@@ -10,6 +10,7 @@ import "./gears-ui";
 import "./derived-ui";
 import "../w27rozvin/shape-form";
 import "../w27tvary/shape-form";
+import "../w28trubky/tube-form";
 import "../w27tvary/body-forms";
 export * from "./registry";
 export { EXTRA_ICONS, registerIcon } from "./icons";

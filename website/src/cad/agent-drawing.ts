@@ -82,6 +82,8 @@ export type DrawingCmd =
   /** údaje u razítka: poznámka, nepředepsané tolerance, hrany, drsnost */
   /** `výkres drsnost potvrdit` – navržené značky drsnosti (V26-05) platí, otazník zmizí */
   | { k: "confirm" }
+  /** BD28-15: tolerance a značky z modelu na list (nové, změněné, zrušené) */
+  | { k: "mbd"; all?: true }
   /** `výkres hodnocení` – strojařskost listu 0–100 změřená ze zpětně čteného PDF (V26-09) */
   | { k: "score" }
   | { k: "meta"; field: "note" | "tolerance" | "edges" | "roughness"; value: string }
@@ -195,6 +197,13 @@ function gearTableOpt(t: string[], i: number, o: Partial<DrawingOptions>, sum: s
   o.gearTable = bool(t[i + 1 + table], tr("tabulka ozubení"));
   sum.push(o.gearTable ? tr("tabulka ozubení") : tr("bez tabulky ozubení"));
   return 2 + table;
+}
+
+/** `tabulka trubky ano|ne` (TR28-08) */
+function tubeTableOpt(t: string[], i: number, o: Partial<DrawingOptions>, sum: string[]): number {
+  o.tubeTable = bool(t[i + 1], tr("tabulka trubky"));
+  sum.push(o.tubeTable ? tr("tabulka trubky") : tr("bez tabulky trubky"));
+  return 2;
 }
 
 /** Volby příkazu „výkres“ – nová volba (např. natočení pohledu, poloviční řez) = nový řádek. */
@@ -336,6 +345,8 @@ export const VOLBY: OptRow[] = [
         sum.push(o.springTable ? tr("tabulka pružiny") : tr("bez tabulky pružiny"));
         return 3;
       }
+      // tabulka ohýbané trubky (w28trubky/table.ts): „tabulka trubky ne“
+      if (["trubky", "trubka", "trubek", "tube", "tubes", "rohr", "rohre"].includes(fold(t[i + 1] ?? ""))) return tubeTableOpt(t, i + 1, o, sum) + 1;
       // tabulka ozubení (kola a ozubení, drawing-geartable.ts): „tabulka ozubení ano“
       if (GEAR_WORDS.includes(fold(t[i + 1] ?? ""))) return gearTableOpt(t, i + 1, o, sum) + 1;
       const two = ["der", "holes"].includes(fold(t[i + 1] ?? ""));
@@ -354,6 +365,11 @@ export const VOLBY: OptRow[] = [
       sum.push(o.techTable ? tr("tabulka technických podmínek") : tr("bez tabulky technických podmínek"));
       return 2;
     },
+  },
+  {
+    words: ["tubetable", "rohrtabelle"],
+    help: () => tr("tabulka trubky ano|ne"),
+    read: (t, i, o, sum) => tubeTableOpt(t, i, o, sum),
   },
   {
     words: ["springtable", "federtabelle"],
@@ -526,6 +542,7 @@ export function parseDrawing(tokens: string[], raw?: string): DrawingCmd | null 
   if (auto) return auto;
   if (tokens.length === 2 && ATTACH_W.includes(fold(tokens[0])) && ["dily", "vykresy", "parts", "teile"].includes(fold(tokens[1]))) return { k: "attach" };
   if (tokens.length === 1 && SCORE_W.includes(fold(tokens[0]))) return { k: "score" };
+  if ((tokens.length === 2 || tokens.length === 3) && MBD_UPD.has(fold(tokens[0])) && MBD_TOL.has(fold(tokens[1])) && (tokens.length === 2 || ALL_W.has(fold(tokens[2])))) return { k: "mbd", ...(tokens.length === 3 ? { all: true as const } : {}) };
   const dck = parseDimCheck(tokens);
   if (dck) return dck;
   const rt = rawTokens(raw ?? tokens.map((t) => (/\s/.test(t) ? `"${t}"` : t)).join(" "));
@@ -693,6 +710,9 @@ const CHECK_W = W("kontrola", "kontrolovat", "zkontrolovat", "check", "pruefen",
 const DIMS_W = W("kot", "koty", "kotu", "dims", "dimensions", "masse", "mase", "bemassung", "bemassungen");
 const FILL_W = W("doplnit", "dopln", "doplnte", "complete", "fill", "erganzen", "ergaenzen", "vervollstandigen");
 const MISSING_W = W("chybejici", "missing", "fehlende");
+/** `výkres aktualizovat tolerance [vše]` · EN drawing update tolerances · DE zeichnung aktualisieren toleranzen */
+const MBD_UPD = W("aktualizovat", "aktualizuj", "update", "aktualisieren");
+const MBD_TOL = W("tolerance", "tolerances", "toleranzen");
 const COMPL_W = W("uplnosti", "uplnost", "completeness", "vollstandigkeit", "vollstaendigkeit");
 const DOKOT_W = W("dokotovat", "dokotuj", "dokotovani", "autodimension", "autodim", "vollbemassen", "vollbemasen");
 const FULLY_W = W("fully", "completely", "vollstandig", "vollstaendig", "uplne", "zcela");

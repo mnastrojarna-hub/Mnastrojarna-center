@@ -245,13 +245,14 @@ function leaderCrosses(res: DrawingResult, ann: DrawingAnnotation): boolean {
 /** rozměr značky s textem [mm] kolem jejího hrotu */
 const BOX = { l: 5, t: 12, w: 26, h: 14 };
 
-export function proposeSurface(res: DrawingResult, o: Partial<DrawingOptions>, anns: DrawingAnnotation[], planes: readonly PlaneNeed[] = []): { anns: DrawingAnnotation[]; added: string[]; /** plochy, u kterých na listu není čisté místo */ noRoom: string[] } {
+export function proposeSurface(res: DrawingResult, o: Partial<DrawingOptions>, anns: DrawingAnnotation[], planes: readonly PlaneNeed[] = [], /** průměry, kterým drsnost předepisuje model (BD28) */ given: readonly number[] = []): { anns: DrawingAnnotation[]; added: string[]; /** plochy, u kterých na listu není čisté místo */ noRoom: string[] } {
   const added: string[] = [];
   const noRoom: string[] = [];
   const out = [...anns];
   // značky drsnosti uživatele zůstávají jediné – kde drsnost předepsal sám, MCAD nic nenavrhuje
   if (anns.some((a) => a.type === "roughness")) return { anns: out, added, noRoom };
   for (const n of surfaceNeeds(res, anns)) {
+    if (given.some((d) => Math.abs(d - n.d) < 1e-3)) continue;
     const flat = onCallout(res, out, n.ann, n.d, raText(n.ra)) ?? onSurface(res, out, n.ann, raText(n.ra)) ?? leadSurface(res, out, n.ann, raText(n.ra)) ?? onDimLine(res, out, n.ann, raText(n.ra)) ?? leadSurface(res, out, n.ann, raText(n.ra), true);
     if (flat) {
       out.push(flat);
@@ -298,15 +299,15 @@ export function proposeSurface(res: DrawingResult, o: Partial<DrawingOptions>, a
 }
 
 /** tolerance předepsané v modelu u funkčních prvků, které jejich kóta na listu ještě nemá */
-export function modelTolerances(dc: DimCompleteResult | null, res: DrawingResult, anns: readonly DrawingAnnotation[]): { ann: string; tol: string; label: string }[] {
-  const out = new Map<string, { ann: string; tol: string; label: string }>();
+export function modelTolerances(dc: DimCompleteResult | null, res: DrawingResult, anns: readonly DrawingAnnotation[], differs = false): { ann: string; tol: string; label: string; source: string; /** dosavadní tolerance kóty (`differs`) */ was?: string }[] {
+  const out = new Map<string, { ann: string; tol: string; label: string; source: string; was?: string }>();
   /** kóta Ø / popis díry s hodnotou položky (kóta uznaná jen hodnotou vazbu na poznámku nenese) */
   const byValue = (v: number | undefined) =>
     v === undefined ? undefined : anns.find((a) => (a.type === "dim" ? (a.kind === "diameter" || /Ø/.test(a.prefix ?? "")) && Math.abs(dimValue(res.views, a) - v) < 1e-3 : a.type === "callout" && a.lines.some((l) => new RegExp(`Ø\\s*${String(v).replace(".", "[.,]")}(?![\\d.,]*\\d)`).test(l))))?.id;
   for (const q of dc?.items ?? []) {
-    if (!q.functional || !q.tol || q.status !== "ok" || q.tolState !== "missing") continue;
+    if (!q.functional || !q.tol || q.status !== "ok" || (q.tolState !== "missing" && !(differs && q.tolState === "differs"))) continue;
     const id = q.anns?.[0] ?? byValue(q.value ?? (q.holes ? 2 * q.holes.r : undefined));
-    if (id) out.set(id, { ann: id, tol: q.tol, label: q.label });
+    if (id) out.set(id, { ann: id, tol: q.tol, label: q.label, source: q.source, ...(q.tolState === "differs" ? { was: q.tols?.find((t) => t.trim()) } : {}) });
   }
   return [...out.values()];
 }

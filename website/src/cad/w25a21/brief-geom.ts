@@ -13,6 +13,7 @@
  *     mimo zadání, kapsa / drážka / výřez, zaoblení, sražení, skořepina, závit, o kterých zadání mlčí.
  * S předlohou (soupis kót) díry a prvky kontroluje protokol předlohy (R12) – zde jen díry, jejichž průměr předloha nemá.
  */
+import { usedSketch } from "../w28profil/chosen";
 import { turnDirection } from "../w26m1/smer-natoceni";
 import { pocketDepthFindings } from "../w25a21m/pocket-depth";
 import { threadByName } from "../defaults";
@@ -96,7 +97,7 @@ function kindOf(f: Feature, all: readonly Feature[]): BriefKind | null {
   if (mode !== "cut") return null;
   if (f.type === "cylinder") return null; // válcové odebrání = díra (měří se)
   if (f.type === "extrude" || f.type === "revolve") {
-    const sk = all.find((x): x is Extract<Feature, { type: "sketch" }> => x.id === f.sketchId && x.type === "sketch");
+    const sk = usedSketch(all, f);
     // vysunutí kružnic = díry (měří se jako díry)
     if (f.type === "extrude" && sk && sk.entities.filter((e) => !e.construction).every((e) => e.type === "circle")) return null;
   }
@@ -310,7 +311,7 @@ function cylinders(fs: readonly Feature[]): { d: number; h: number; name: string
     if (f.type === "cylinder") out.push({ d: 2 * f.radius, h: f.height, name: f.name });
     else if (f.type === "tube") out.push({ d: f.outer, h: f.height, name: f.name });
     else if (f.type === "extrude") {
-      const sk = fs.find((x): x is Extract<Feature, { type: "sketch" }> => x.id === f.sketchId && x.type === "sketch");
+      const sk = usedSketch(fs, f);
       const ents = sk?.entities.filter((e) => !e.construction) ?? [];
       if (ents.length === 1 && ents[0].type === "circle") out.push({ d: 2 * (ents[0] as { r: number }).r, h: f.distance, name: f.name });
     }

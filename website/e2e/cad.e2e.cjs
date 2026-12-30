@@ -36,6 +36,8 @@ const dl = async (page, trigger) => { const [d] = await Promise.all([page.waitFo
   await page.mouse.click(760, 480);
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: /Dokončit skicu/ }).click();
+  await page.waitForTimeout(800);
+  await page.getByRole('button', { name: /^Vysunout/ }).first().click(); // skica se nevysouvá sama (OP28), jen zůstane vybraná
   await page.waitForTimeout(1500);
   ok((await page.locator('text=/Vysunutí \\d/').count()) > 0, 'po skice vzniklo vysunutí');
   await page.keyboard.press('Enter');

@@ -1,5 +1,7 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **29. 12. 2026, pozdě večer (větev `claude/w28-dalsi`):** OP28-01 až 05 hotové – skica se nevysouvá sama, skici i křivky se vybírají v operaci, otevřené místo má červené kolečko a nabídku dopojení (`website/src/cad/w28profil/`, příkaz `dopojit`). E2e zkoušky, které spoléhaly na předvybranou skicu, volají `pickSketches` z `website/e2e/lib/klik.cjs`. Sloučené BD28-01 až 04 a základ 15 (`website/src/cad/w28bezvykresu/`); barvy pro zobrazení a STEP se čtou přes `viewColors(doc)`, ne přímo z `doc.faceColors`. Souběžně běží `claude/w28-trubky` a `claude/w28-pamet`. Noční fronta hlášení je prázdná.
+
 > **29. 12. 2026 – rychlost a zmenšení (větev `claude/w28-dalsi`, `website/src/cad/w28rychlost/`):** co se nemá stahovat při startu, hlídá
 > `lazy-start.test.ts` (okna přes `lazyPanel`, příručka přes `loadGuide()`, textový stroj přes `loadTextEngine()`; staticky je neimportovat).
 > `cad.prepare()` pouští výpočetní vlákno už ze zavaděče. Díl uvnitř součásti sestavy se nikdy neupravuje na místě (kopie dokumentu sdílí

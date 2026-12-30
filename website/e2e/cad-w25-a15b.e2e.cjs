@@ -117,7 +117,8 @@ const forward = async (route) => {
     await ribbon('hole');
     await p.screenshot({ path: S + 'a15b-dira-dialog.png' }).catch(() => {});
     await typeNum('Průměr', '8', 'Tab');
-    await p.locator('label:has(> span:text-is("Ukončení")) select').first().selectOption('throughAll'); await p.waitForTimeout(500);
+    // Ukončení jsou tlačítka s obrázkem; u díry je „Skrz vše“ předvolené, klik ho jen potvrdí
+    await p.getByRole('button', { name: 'Skrz vše', exact: true }).first().click(); await p.waitForTimeout(500);
     const ex = p.locator('details[data-exact-xyz]').last();
     if (!(await ex.evaluate((d) => d.open).catch(() => false))) await ex.locator('summary').click();
     await p.waitForTimeout(300);
@@ -142,11 +143,11 @@ const forward = async (route) => {
   // ═══ 2) Hirth myší: Vysunout odebrat 35 + Pole 36 ═══
   await step('hirth', async () => {
     await run(HIRTH_SK); await idle();
-    await ribbon('extrude');
+    await ribbon('extrude'); await require('./lib/klik.cjs').pickSketches(p);
     const dist = p.locator('label:has(> span:text-is("Vzdálenost")) input').first();
     await dist.click(); await p.keyboard.press('Control+A'); await p.keyboard.type('35', { delay: 30 }); await p.keyboard.press('Tab'); await p.waitForTimeout(700);
     const cut = p.locator('div:has(> p:text-is("Operace")) button', { hasText: /^Odebrat$/ }).first();
-    await clickAt(await cut.boundingBox()); await p.waitForTimeout(600);
+    await cut.scrollIntoViewIfNeeded(); await clickAt(await cut.boundingBox()); await p.waitForTimeout(600);
     await p.screenshot({ path: S + 'a15b-hirth-vysunout.png' }).catch(() => {});
     await confirm();
     const e = (await getDoc()).features.filter((f) => f.type === 'extrude').pop();

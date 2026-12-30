@@ -526,6 +526,20 @@ export function exampleFunnel(): CadDoc {
   };
 }
 
+/** Rám z trubky Ø30: čtyři ohyby, sedlové výřezy na Ø48, díra skrz (TR28-10) */
+export function exampleTube(): CadDoc {
+  return {
+    app: "mnastrojarna-cad",
+    version: 2,
+    name: tr("Trubkový rám"),
+    material: "ocel",
+    materialName: "S235JR",
+    features: [
+      { id: uid(), name: "Ohýbaná trubka", type: "ext", ext: "tube.bent", data: { outer: 30, inner: 26, radius: 90, path: "0 0 0; 0 0 400; 250 0 550; 250 600 550; 0 600 400; 0 600 0", aEnd: "cope", aD: 48, aAx: 90, bEnd: "cope", bD: 48, bAx: 90, holes: "8 150 90 skrz", allowA: 60, mode: "add" } },
+    ],
+  };
+}
+
 export type Example = {
   id: string;
   label: string;
@@ -547,6 +561,7 @@ export const EXAMPLES: Example[] = [
   { id: "gearshaft", label: tr("Hřídel převodovky"), short: tr("Drážkování, pero, závit a tolerance"), file: "hridel-prevodovky" },
   { id: "funnel", label: tr("Přechodový kus (šablonování)"), short: tr("Plynulý přechod čtverce na kruh"), make: exampleFunnel },
   { id: "bolt", label: tr("Čep M20 (závit, stavy, rovnice)"), short: tr("Jeden díl, víc velikostí"), make: exampleBolt },
+  { id: "tube", label: tr("Trubkový rám"), short: tr("Ohyby ve 3D, sedlové konce, tabulka ohybů a rozvin"), make: exampleTube },
 ];
 /** Dřívější jednoduché ukázky: na obrazovce už nejsou, `ukázka příruba` a spol. je dál otevře. */
 export const OLD_EXAMPLES: Example[] = [

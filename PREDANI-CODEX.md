@@ -8,6 +8,8 @@ každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Pra
 
 > **27. 12. 2026 – tarify, platby a výpočetní server (vlna 28) jsou v [CAD-PLAN-VLNA-28.md](CAD-PLAN-VLNA-28.md)**, větev `claude/w27-tarify`. Hotové jsou účty, firemní klíč, správa a hlavní vypínač v CRM (TA28-01 až 05, AD28), nic není nasazené ani zapnuté. Server se neobjednává.
 >
+> **29. 12. 2026, pozdě večer (větev `claude/w28-dalsi`):** OP28-01 až 05 hotové – skica se nevysouvá sama, skici i křivky se vybírají v operaci, otevřené místo má červené kolečko a nabídku dopojení (`website/src/cad/w28profil/`, příkaz `dopojit`). E2e zkoušky, které spoléhaly na předvybranou skicu, volají `pickSketches` z `website/e2e/lib/klik.cjs`. Sloučené BD28-01 až 04 a základ 15 (`website/src/cad/w28bezvykresu/`); barvy pro zobrazení a STEP se čtou přes `viewColors(doc)`, ne přímo z `doc.faceColors`. Souběžně běží `claude/w28-trubky` a `claude/w28-pamet`. Noční fronta hlášení je prázdná.
+
 > **29. 12. 2026:** náčrt na ploše modelu ukazuje model a váže se na jeho hrany (NA28-01 až 03, `website/src/cad/w28nacrt/`); příkazy v lištách jsou řazené podle používání (NA28-05). Jádro pro motor je na větvi `claude/w28-dalsi`.
 >
 > **29. 12. 2026 – rychlost a zmenšení (větev `claude/w28-dalsi`, `website/src/cad/w28rychlost/`):** co se nemá stahovat při startu, hlídá

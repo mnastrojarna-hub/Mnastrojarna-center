@@ -91,6 +91,19 @@ async function ribbon(p, id) {
 /** položka otevřené nabídky podle textu */
 const menuItem = async (p, text) => { const m = p.locator('[data-cad-menu]').getByRole('button', { name: text }).first(); await m.waitFor(); await m.scrollIntoViewIfNeeded(); await press(p, m); await p.waitForTimeout(350); };
 const button = async (p, name) => { const b = p.getByRole('button', { name, exact: typeof name === 'string' }).first(); await b.waitFor(); await b.scrollIntoViewIfNeeded(); await press(p, b); await p.waitForTimeout(250); };
+/** OP28: operace ze skici čeká na výběr – ťuknout v seznamu ve formuláři na skici podle pořadí polí (jeden profil = poslední skica; profil a dráha; u šablonování všechny) */
+const pickSketches = async (p) => {
+  await peek(p, false);
+  const panel = p.locator('[data-profile-panel]');
+  if (!(await panel.isVisible().catch(() => false))) return;
+  const roles = await panel.locator('[data-profile-role]').evaluateAll((l) => l.map((x) => x.dataset.profileRole));
+  const ids = await panel.locator('[data-profile-item]').evaluateAll((l) => l.map((x) => x.dataset.profileItem));
+  for (const id of roles[0] === 'sections' ? ids : roles.length === 1 ? ids.slice(-1) : ids.slice(0, roles.length)) {
+    const b = panel.locator(`[data-profile-item="${id}"]`);
+    if ((await b.getAttribute('aria-pressed')) === 'true') continue;
+    await b.scrollIntoViewIfNeeded(); await press(p, b); await idle(p); await peek(p, false);
+  }
+};
 const okBtn = async (p) => { await peek(p, false); await button(p, 'OK'); await idle(p); };
 /** číslo do pole podle názvu */
 const field = async (p, label, v) => { const i = p.getByLabel(label, { exact: true }).first(); await i.waitFor(); await i.scrollIntoViewIfNeeded(); await i.fill(String(v)); await i.press('Enter'); await p.waitForTimeout(250); };
@@ -196,4 +209,4 @@ function read3mf(b) {
   return meshOf(pts, tri);
 }
 
-module.exports = { cubeTop, chromium, GL, DEVICES, BASE, suite, showBar, openCad, idle, run, doc, feats, last, status, noErrors, volume, press, pressAt, tab, ribbon, menuItem, button, okBtn, field, sketchView, sk, peek, pick, download, escAll, readStl, readObj, readGlb, readWrl, read3mf };
+module.exports = { cubeTop, chromium, GL, DEVICES, BASE, suite, showBar, openCad, idle, run, doc, feats, last, status, noErrors, volume, press, pressAt, tab, ribbon, menuItem, button, okBtn, pickSketches, field, sketchView, sk, peek, pick, download, escAll, readStl, readObj, readGlb, readWrl, read3mf };

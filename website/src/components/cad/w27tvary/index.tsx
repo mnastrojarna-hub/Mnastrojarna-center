@@ -7,6 +7,8 @@ import type { ViewportHandle } from "../viewport";
 import { DragHandles, type DragHandle } from "./drag-handles";
 import { PatternTools } from "./pattern-tools";
 import { ghostOf, setGhosts } from "./store";
+import { isTubeF } from "@/cad/w28trubky/spec";
+import { TubePoints } from "../w28trubky/points";
 
 export { useTvaryGhosts } from "./store";
 export { bodyGizmo, moveGhost } from "./move-body";
@@ -35,6 +37,7 @@ export function TvaryHost(p: TvaryHostProps) {
   // průhledný obraz posouvaného tělesa zmizí, jakmile je model přepočítaný
   useEffect(() => setGhosts("move", null), [result]);
   if (on && active?.type === "pattern") return <PatternTools key={active.id} f={active} doc={doc} result={result} vp={p.vp} box={p.box} update={(x) => p.update(active.id, x)} />;
+  if (on && active && isTubeF(active)) return <TubePoints key={active.id} f={active} doc={doc} result={result} vp={p.vp} box={p.box} update={(data) => p.update(active.id, { data })} />;
   if (!list.length || !active) return null;
   const patchOf = (id: string, v: number) => hs.find((h) => h.id === id)?.set(v) ?? {};
   return (

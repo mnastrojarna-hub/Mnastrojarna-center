@@ -15,7 +15,7 @@ type Loc = { Transformation: () => { Value: (i: number, j: number) => number }; 
 type Box3 = [Vec3, Vec3];
 
 /** geometrie dílu v jeho vlastních souřadnicích, společná všem výskytům */
-export type PartShape = { local: Shape; /** výtahy podle natočení: hodnota a posun výskytu, na kterém vznikla */ memo: Map<string, { v: unknown; t: Vec3 }>; mesh?: { v: Float32Array; t: Uint32Array; tol: number } };
+export type PartShape = { local: Shape; /** výtahy podle natočení: hodnota a posun výskytu, na kterém vznikla */ memo: Map<string, { v: unknown; t: Vec3 }>; /** dovolená odchylka čar průmětu podle velikosti sestavy (mm) */ line?: number; mesh?: { v: Float32Array; t: Uint32Array; tol: number } };
 /** výskyt tělesa: x = R·q + t */
 export type Occ = { part: PartShape; solid: Shape; /** otisk natočení */ turn: string; R: number[]; t: Vec3; box: Box3 };
 
@@ -86,6 +86,10 @@ export function occsOf(shape: Shape, kin?: readonly Occ[]): Occ[] | null {
     return { ...o, box: b.map((c) => c.map((x, i) => x + d[i])) as Box3 };
   });
   id.delete();
+  // list sestavy: 1/20 000 její velikosti je na papíře pod setinou milimetru; díly z řezu berou totéž
+  const at = (f: (...v: number[]) => number, side: 0 | 1, k: number) => out.reduce((m, o) => f(m, o.box[side][k]), side ? -Infinity : Infinity);
+  const line = kin?.[0]?.part.line ?? Math.min(0.05, Math.hypot(...[0, 1, 2].map((k) => at(Math.max, 1, k) - at(Math.min, 0, k))) / 20000);
+  for (const o of out) o.part.line ??= line;
   memo.set(shape, out);
   return out;
 }
