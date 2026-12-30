@@ -26,6 +26,8 @@ const KNOWN = ["step", "stl", "mcad", "pdf", "dxf", "dwg", "csv"];
 
 export const PROJECT_USAGE = () => tr('export celý projekt [seznam] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9 …] [formáty step,stl,mcad,pdf,dxf,dwg,csv] ["soubor"]');
 
+/** `celý projekt` od pozice `i` (export i sdílení) */
+export const isWhole = (w: readonly string[], q: readonly boolean[], i: number): boolean => !q[i] && !q[i + 1] && WHOLE.has(fold(w[i] ?? "")) && PROJECT.has(fold(w[i + 1] ?? ""));
 export const isOnly = (w: string): boolean => ONLY.has(fold(w));
 /** výběr za slovem `jen` od pozice `i` – druhy, názvy v uvozovkách, #čísla; null = nic vybraného (stejně export i sdílení) */
 export function takePick(w: readonly string[], q: readonly boolean[], i: number): { pick: ProjectPick; next: number } | null {
@@ -45,7 +47,7 @@ export function takePick(w: readonly string[], q: readonly boolean[], i: number)
 
 /** slova za `export`; null = jiný export */
 export function parseProjectCmd(w: readonly string[], q: readonly boolean[]): ProjectCmd | null {
-  if (q[0] || q[1] || !WHOLE.has(fold(w[0] ?? "")) || !PROJECT.has(fold(w[1] ?? ""))) return null;
+  if (!isWhole(w, q, 0)) return null;
   let i = 2;
   const kw = (s: Set<string>) => i < w.length && !q[i] && s.has(fold(w[i]));
   if (kw(LIST)) {

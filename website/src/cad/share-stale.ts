@@ -56,8 +56,9 @@ function content(doc: CadDoc): CadDoc {
   // evidence kót bez jediné kóty (vznikla jen kvůli záznamu předání) = žádná evidence – jako před `předat`
   const dimSources = ds && !Object.keys(ds.entries ?? {}).length && !Object.entries(ds).some(([k, v]) => k !== "v" && k !== "entries" && v !== undefined) ? undefined : ds;
   // deník zakázky (job) se doplňuje řádky běhu i po sdílení (export, předat) – průběh práce, ne obsah dokumentu v odkazu
-  const { job: _j, ...body } = rest as CadDoc;
+  const { job: _j, autoJob: _a, ...body } = rest as CadDoc;
   void _j;
+  void _a;
   return { ...body, ...(drawings ? { drawings } : {}), ...(ds0 ? { dimSources } : {}) } as CadDoc;
 }
 

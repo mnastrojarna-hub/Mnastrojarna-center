@@ -623,7 +623,7 @@ export function asmDocNotes(d: CadDoc, partOf?: PartLookup): OutNote[] {
  * Vrací zapsané soubory; hlášky (varování listů, kontrola STEP, formát jen v aplikaci) předá `note`. `o.strict` = přísný běh
  * (platnost souboru STEP se kontroluje bez meze ploch).
  */
-export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" | "phase"> & { files: FileSink }, ws: Workspace, d: CadDoc, fmt: DocFormat, note: (n: OutNote) => void, o: { flat?: boolean; hooks?: AsmEnvOptions; strict?: boolean } = {}): Promise<OutFile[]> {
+export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" | "phase"> & { files: FileSink }, ws: Workspace, d: CadDoc, fmt: DocFormat, note: (n: OutNote) => void, o: { flat?: boolean; hooks?: AsmEnvOptions; strict?: boolean; /** jen listy dokumentu, bez výkresů jeho dílů (balík celého projektu je má zvlášť) */ own?: boolean } = {}): Promise<OutFile[]> {
   const base = d.name.trim() || "model";
   const write = (name: string, mime: string, data: Uint8Array, format: string) => host.files.write({ name, mime, data, doc: d.name, format });
   if (fmt === "mcad") {
@@ -751,7 +751,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   }
   let sheets: Awaited<ReturnType<typeof documentSheets>>;
   try {
-    sheets = await documentSheets(env, d);
+    sheets = await documentSheets(env, d, o.own ? documentSheetJobs(d).filter((j) => j.doc === d) : undefined);
   } catch (e) {
     // R8: list agenta s neúplnými kótami (✗ drawing.dims-incomplete) – soubor výkresu se nezapíše
     if (!(e instanceof CodedError)) throw e;

@@ -75,6 +75,8 @@ export type EngineRunOptions = RunOptions & {
   signal?: AbortSignal;
   /** vlna 26 N20-06: pokračování od chyby – stav před prvním prováděným řádkem (záložka se vrátí do něj, w26pohyb/continue-run.ts) */
   resumeAt?: { doc: CadDoc; tab: string | null };
+  /** deník běhu do dokumentů bez zakázky (CLI, KT28-20 – cad/w28denik/auto-journal.ts) */
+  autoJournal?: boolean;
 };
 
 /** popis operace pro hlášky a časy (`feature:box`, `asm:mate`, `drawingCmd:sheet`) */
@@ -144,7 +146,9 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
   const run: EngineRun = { doc: cloneDoc(ws.present()), changed: false, openNew: false, tabbed: false, added: [], currentBody: null, openDrawingAfter: false, lastOp: prog.ops[prog.ops.length - 1], srcLines, startTab: ws.tabs().find((t) => t.active)?.id };
   const ctx: OpCtx = { ws, host, opts: o, report: rb, run, line: 0, log, strict };
   // kolo 19 (pravda, N19-17): `uložit` v běhu zapíše deník až po svůj řádek – model, deník a export téže revize
-  (await import("../w25pravda19/save-journal")).registerRunJournal(rb, { ops: prog.ops, entries: () => rb.entries, srcLines, startedAt: runStartIso, startLine: jobStartLine(prog.ops), now, ws });
+  const autoLog = o.autoJournal ? await import("../w28denik/auto-journal") : null;
+  const auto = autoLog?.beginAutoJournal(ws, now());
+  (await import("../w25pravda19/save-journal")).registerRunJournal(rb, { ...(auto ? { auto } : {}), ops: prog.ops, entries: () => rb.entries, srcLines, startedAt: runStartIso, startLine: jobStartLine(prog.ops), now, ws });
   /** řádek, na kterém prvek vznikl (záznamy ze stavby nesou řádek prvku – kap. 4.1) */
   const featureLine = new Map<string, number>();
   const verify = new RunVerifier(ctx);
@@ -277,7 +281,9 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
     // deník zakázky (vlna 25 – engine/job-run.ts): řádek za každý příkaz běhu do zakázky aktivního dokumentu
     // zamítnuté změny výkresu zůstanou otevřeným bodem i v dalším běhu (AU26-03, w26menu/refused-sheet.ts)
     saveRefused(ws, rb, ws.tabs().map((t) => ws.docOf?.(t.id)), ws.present(), srcLines);
-    recordRunJournal(ws.present(), journalRows(prog.ops, rb.entries, srcLines, new Date(now()).toISOString(), rb.stopped ?? null), runStartIso, jobStartLine(prog.ops));
+    const rows = journalRows(prog.ops, rb.entries, srcLines, new Date(now()).toISOString(), rb.stopped ?? null);
+    recordRunJournal(ws.present(), rows, runStartIso, jobStartLine(prog.ops));
+    if (auto) autoLog?.recordAutoJournal(ws, auto, rows);
     return text;
   } catch (e) {
     if (!isCancelled(e)) throw e;

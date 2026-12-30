@@ -1,0 +1,15 @@
+ · deník {0} vede MCAD sám, původ doloží: zakázka ověřit; zakázku se zadáním začni: {1}	 · MCAD keeps journal {0} by itself, proof of origin: job verify; start a job with a brief: {1}
+balík je úplný: {0}	the package is complete: {0}
+balík není úplný – má být {0}; je {1}	the package is not complete – expected {0}; found {1}
+Bez výkresu: {0}	Without a drawing: {0}
+celý projekt: {0}	whole project: {0}
+deník {0} si vede MCAD sám od {1}: zakázka ani zadání zadané nejsou – zůstávají k potvrzení; založí je: zakázka začít	MCAD has kept journal {0} by itself since {1}: no job or brief was given – they remain to be confirmed; create them with: job start
+listů má být {0}, zapsáno {1}	sheets expected {0}, written {1}
+odkaz není úplný – má být {0}; po otevření je {1}	the link is not complete – expected {0}; found after opening {1}
+Odkaz není úplný – má být {0}; po otevření je {1}	The link is not complete – expected {0}; found after opening {1}
+odkaz otevřen jako u příjemce a je úplný: {0}	link opened as the recipient sees it and is complete: {0}
+Odkaz se nepodařilo zkušebně otevřít: {0}	The link could not be opened for a check: {0}
+Připojeny výkresy ze záložek: {0}	Drawings attached from tabs: {0}
+různých dílů {0}, podsestav {1}, listů výkresů {2}	distinct parts {0}, subassemblies {1}, drawing sheets {2}
+Výkres z otevřené záložky se nepřipojil, je starší nebo patří k jiné geometrii: {0}	A drawing in an open tab was not attached, it is older or belongs to different geometry: {0}
+Zkušebně otevřeno, odkaz je úplný: {0}	Opened for a check, the link is complete: {0}

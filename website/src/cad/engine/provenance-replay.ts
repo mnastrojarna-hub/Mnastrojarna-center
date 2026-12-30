@@ -15,7 +15,7 @@ import { ownExt } from "../w28jmeno/old-name";
 import { draftOutputDiff } from "../w26vyroba/draft-origin";
 import { fileOriginOf, OLD_ORIGIN_PROP, ORIGIN_PROP } from "../w26vyroba/origin-file";
 import { tr } from "../i18n";
-import { jobOf, type CadJob } from "../job";
+import { jobOf, journalOf, type CadJob } from "../job";
 import { lineOwn, nestedJournalImports, verdictCode, dimsFingerprint, docImports, dxfOriginOf, geoDiff, geoFingerprint, geoPrint, journalFingerprint, originOf, parseJournalText, parseOriginMachine, outputOriginKey, outputOriginOf, parseSheetStamp, proofFor, rememberOutputOrigin, rememberProof, replayScript, runsFingerprint, pdfOriginOf, stepOriginOf, truncateRuns, type GeoPrint, type Origin, type OwnDoc, type Proof, type ReplayRun, type StampInfo } from "../provenance";
 import type { JobLogEntry } from "../job";
 import type { CadDoc } from "../types";
@@ -194,7 +194,7 @@ export async function replayRuns(host: EngineHost, runs0: readonly ReplayRun[], 
  * výstupů ho pak čte (`originFor`).
  */
 export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc, trail: readonly string[] = []): Promise<Proof> {
-  const job = jobOf(doc) as CadJob;
+  const job = journalOf(doc) as CadJob;
   const journal = journalFingerprint(job);
   const rev = modelRev(doc);
   const s = replayScript(job.journal);
@@ -272,12 +272,13 @@ const exportKey = (doc: CadDoc) => outputOriginKey(jobOf(doc)?.id, modelRev(doc)
 /**
  * Štítek pro zápis výstupu dokumentu (STEP, PDF, DXF, sdílení): ten, který před exportem připravil `ensureProof` (zná i řádky
  * právě běžícího skriptu), jinak štítek z dokumentu. Dokument bez zakázky a bez importu štítek nedostane (null) – výstup bez
- * štítku NATIVNÍ se nepřijímá, starší výstupy tak zůstávají bajtově stejné.
+ * štítku NATIVNÍ se nepřijímá, starší výstupy tak zůstávají bajtově stejné. Deník, který si vede CLI samo (KT28-20), štítek
+ * přidá, až když se přehráním ověří.
  */
 export function exportOriginFor(doc: CadDoc | null | undefined): Origin | null {
   if (!doc) return null;
   const o = outputOriginOf(exportKey(doc)) ?? originFor(doc);
-  return o.job || o.imports.length ? o : null;
+  return jobOf(doc) || docImports(doc).length || o.kind === "native" ? o : null;
 }
 
 /** dokument se zakázkou doplněnou o řádky právě běžícího skriptu (deník se zapisuje až na konci běhu) */
@@ -373,7 +374,7 @@ async function journalFrom(host: EngineHost, name: string): Promise<JournalIn> {
   if (ext === "mcad" || ext === "json") {
     const { readDocument } = await import("./open-file");
     const { doc } = await readDocument(host, name);
-    const job = jobOf(doc);
+    const job = journalOf(doc);
     if (!job) throw new Error(tr("„{0}“ nemá zakázku – deník chybí (zakázka začít)", name));
     const s = replayScript(job.journal);
     return { runs: s.runs, own: s.own, imports: [...new Set([...s.imports, ...docImports(doc), ...nestedJournalImports(doc)])], lines: s.lines, id: job.id, dropped: !!job.dropped, doc };
@@ -449,7 +450,7 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
     const { readDocument } = await import("./open-file");
     outDoc = (await readDocument(host, outputName)).doc;
     if (format === "mcad" || format === "json") {
-      const oj = jobOf(outDoc);
+      const oj = journalOf(outDoc);
       if (!oj) reasons.push(tr("výstup .mcad nemá zakázku"));
       else if (journalFingerprint(oj) !== runsFingerprint(j.id, j.runs)) {
         mismatch = true;

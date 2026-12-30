@@ -10,8 +10,9 @@
  *  - `zakázka deník` = deník jako soubor skriptu `denik-<zakázka>.txt` (vstup pro `mcad overit` u příjemce).
  */
 import { tr } from "../i18n";
-import { jobOf, type JobCmd } from "../job";
+import { jobOf, journalOf, type JobCmd } from "../job";
 import { journalText, originLabel, originMachine } from "../provenance";
+import { docWithRunJournal } from "../w25pravda19/save-journal";
 import { checkJournalText } from "../w26pohyb/journal-readback";
 import { kv } from "./kv";
 import { originFor, pendingOf, proveDoc, verifyOutputFile, withPending } from "./provenance-replay";
@@ -23,9 +24,9 @@ type ProvCmd = Extract<JobCmd, { op: "verify" } | { op: "journal" }>;
 export async function provenanceOp(cmd: ProvCmd, ctx: OpCtx): Promise<void> {
   const r = runOf(ctx);
   // řádky tohoto běhu před příkazem patří do deníku (zapisuje se až na konci běhu)
-  const doc = withPending(r.doc, await pendingOf(ctx));
+  const doc = jobOf(r.doc) ? withPending(r.doc, await pendingOf(ctx)) : docWithRunJournal(ctx.report, r.doc, ctx.line);
   if (cmd.op === "journal") {
-    const job = jobOf(doc);
+    const job = journalOf(doc);
     if (!job) throw new (await import("./codes")).CodedError("job.none");
     const name = (cmd.name ?? `denik-${job.id}.txt`).replace(/^.*[\\/]/, "");
     const data = new TextEncoder().encode(journalText(job));
@@ -56,7 +57,7 @@ export async function provenanceOp(cmd: ProvCmd, ctx: OpCtx): Promise<void> {
     else if (v.kind === "undetermined") coded(ctx, "origin.unverified", { args: [v.reasons.join("; ") || "-"] });
     return;
   }
-  const job = jobOf(doc);
+  const job = journalOf(doc);
   if (!job) throw new (await import("./codes")).CodedError("job.none");
   const p = await proveDoc(ctx.host, ctx.ws, doc);
   const o = originFor(doc);

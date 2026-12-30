@@ -6,7 +6,8 @@
  */
 import { rulesStamp, type PolicyLang } from "../../agent-strict-policy";
 import { getLang, tr } from "../../i18n";
-import { activeJob, jobKindLabel, jobOf } from "../../job";
+import { activeJob, jobKindLabel, jobOf, journalOf } from "../../job";
+import { docWithRunJournal } from "../../w25pravda19/save-journal";
 import { jobChapters, jobStartText, newJob } from "../../job-start";
 import { withGenesis } from "../../job-genesis";
 import { CodedError } from "../codes";
@@ -36,7 +37,8 @@ export const jobOp: OpHandler<"job"> = async (op, ctx) => {
   }
   // doklad původu (vlna 25, kap. 4a.3): zakázka ověřit ["výstup"] ["deník"] · zakázka deník ["soubor"] – engine/provenance-op.ts
   if (op.cmd.op === "verify" || op.cmd.op === "journal") return (await import("../provenance-op")).provenanceOp(op.cmd, ctx);
-  const any = jobOf(r.doc);
+  const auto = !jobOf(r.doc); // bez zakázky: deník, který si vede CLI samo (KT28-20)
+  const any = auto && op.cmd.op === "status" ? journalOf(docWithRunJournal(ctx.report, r.doc, ctx.line)) : jobOf(r.doc);
   if (!any) throw new CodedError("job.none");
   if (op.cmd.op === "end") {
     if (ctx.host.agentJob) throw new CodedError("job.end-agent", [ctx.host.agentJob]); // kolo 18 (OB18-05): konec jen člověk (mcad end)
@@ -54,8 +56,8 @@ export const jobOp: OpHandler<"job"> = async (op, ctx) => {
   const last = any.journal.slice(-10).map((e) => `  ${e.at.slice(0, 19).replace("T", " ")} ${e.line === null ? "L-" : `L${e.line}`} ${e.result} ${e.cmd}${e.codes?.length ? ` [${e.codes.join(",")}]` : ""}`);
   sayKv(
     ctx,
-    kv([["job", any.id], ["kind", any.kind], ["ended", any.ended ? 1 : 0], ["entries", any.journal.length + (any.dropped ?? 0)], ["cmd", v.command], ["solid", v.solid], ["origin", v.origin], ["export", v.export], ["link", v.link], ["rev", v.lastValidRev ?? "-"]]),
-    tr("zakázka {0} ({1}{2}) – začata {3}{4}", any.id, jobKindLabel(any.kind), any.title ? `, „${any.title}“` : "", any.started.slice(0, 16).replace("T", " "), any.ended ? tr(", ukončena {0}", any.ended.slice(0, 16).replace("T", " ")) : ""),
+    kv([["job", auto ? "none" : any.id], ...(auto ? ([["journal", any.id]] as [string, string][]) : []), ["kind", any.kind], ["ended", any.ended ? 1 : 0], ["entries", any.journal.length + (any.dropped ?? 0)], ["cmd", v.command], ["solid", v.solid], ["origin", v.origin], ["export", v.export], ["link", v.link], ["rev", v.lastValidRev ?? "-"]]),
+    ...(auto ? [tr("deník {0} si vede MCAD sám od {1}: zakázka ani zadání zadané nejsou – zůstávají k potvrzení; založí je: zakázka začít", any.id, any.started.slice(0, 16).replace("T", " "))] : [tr("zakázka {0} ({1}{2}) – začata {3}{4}", any.id, jobKindLabel(any.kind), any.title ? `, „${any.title}“` : "", any.started.slice(0, 16).replace("T", " "), any.ended ? tr(", ukončena {0}", any.ended.slice(0, 16).replace("T", " ")) : "")]),
     tr("verdikty: příkaz {0} · těleso {1} · původ {2} · export {3} · odkaz {4} · poslední platná revize {5}", v.command, v.solid, v.origin, v.export, v.link, v.lastValidRev ?? "-"),
     ...((v.physics ?? "none") !== "none" || (v.dims ?? "none") !== "none" ? [tr("verdikty: fyzika pohybu {0} · kóty {1}", v.physics ?? "none", v.dims ?? "none")] : []), // KT28-13
     tr("deník: {0} příkazů (posledních 10):", any.journal.length + (any.dropped ?? 0)),
