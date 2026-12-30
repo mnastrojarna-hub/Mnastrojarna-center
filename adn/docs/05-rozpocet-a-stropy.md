@@ -132,7 +132,7 @@ Ceny rozhraní Gemini k prosinci 2026 [Z, srovnávací weby, navzájem si odporu
 
 | Co | Objem | Cena [P] |
 | --- | --- | --- |
-| Jednorázově zpracovat milion článků (10 tisíc tokenů dovnitř, tisíc ven) | 10 mld. + 1 mld. tokenů | levná řada dávkově 2–6 tisíc USD; vlajková 20–60 tisíc USD |
+| Jednorázově zpracovat milion článků (10 tisíc tokenů dovnitř, tisíc ven) | 10 mld. + 1 mld. tokenů | levná řada dávkově 2–6 tisíc USD; vlajková 15–60 tisíc USD |
 | Provoz: 1 000 hypotéz denně přes vlajkovou řadu | 5 mil. + 1 mil. tokenů denně | asi 1 200 USD měsíčně |
 | Provoz: 100 000 hypotéz denně přes vlajkovou řadu | 500 mil. + 100 mil. tokenů denně | asi 120 000 USD měsíčně |
 | Volat rozhraní při každém kroku tréninku (300 mld. tokenů) | — | stovky tisíc USD; nepoužitelné |
