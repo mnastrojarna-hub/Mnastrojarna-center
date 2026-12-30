@@ -256,6 +256,30 @@ function bodyState(ctx: ExtBuildCtx, list: BodyEntry[]): BodyState {
   return { cur: new Map(list.map((e) => [e.name, e.shape])), weld: new Set(list.filter((e) => e.weld).map((e) => e.name)), changed: new Set(), active: ctx.activeBody ?? list[0]?.name ?? "" };
 }
 
+/** `shape` − `tool` po tělesech: složený tvar, jehož tělesa sahají do sebe, je pro jednu operaci jádra vadný vstup (ST28-16) */
+function cutSolids(r: Rep, shape: Shape, tool: Shape): Shape {
+  const parts = solidsOf(shape);
+  if (parts.length < 2) return shape.clone().cut(tool.clone()) as Shape;
+  const left = parts.map((s) => (boxesOverlap(s, tool) ? (s.clone().cut(tool.clone()) as Shape) : s)).filter((s) => r.measureVolume(s) > 1e-6);
+  return (left.length === 1 ? left[0] : r.makeCompound(left)) as Shape;
+}
+
+/** Svarový kov jen tam, kde není základní materiál spojovaných i vedlejších dílů (ST28-19, ST28-16). */
+function trimWeld(r: Rep, weld: Shape, solids: Shape[], tol = 1e-3): { shape: Shape; off: number } {
+  let shape = weld;
+  let v = r.measureVolume(weld);
+  const v0 = v;
+  for (const s of solids) {
+    if (!boxesOverlap(s, shape, tol)) continue;
+    const cut = shape.clone().cut(s.clone()) as Shape;
+    const now = r.measureVolume(cut);
+    if (v - now <= 1e-4 * v) continue; // beze změny zůstane původní tvar (dotyk plechu a svaru)
+    shape = cut;
+    v = now;
+  }
+  return { shape, off: v0 - v };
+}
+
 /** Odebere nástroj (úpravu) ze všech těles dílu kromě svarových, kterých se týká. */
 async function cutFromBodies(st: BodyState, tool: Shape, only?: string) {
   const r = await rep();
@@ -264,7 +288,7 @@ async function cutFromBodies(st: BodyState, tool: Shape, only?: string) {
     const v0 = r.measureVolume(shape);
     let cut: Shape;
     try {
-      cut = shape.clone().cut(tool.clone()) as Shape;
+      cut = cutSolids(r, shape, tool);
     } catch {
       throw new Error(tr("Úpravu svarových ploch se nepodařilo vyříznout do tělesa „{0}“ – zkontrolujte rozměry úpravy.", name));
     }
@@ -476,15 +500,9 @@ export async function buildGroove(data: Record<string, unknown>, ctx: ExtBuildCt
   }
   if (!weldShape) throw new Error(tr("Svarový kov se nepodařilo vytvořit."));
   // převýšení u T a rohového spoje by zasahovalo do druhého plechu – svarový kov je jen tam, kde není základní materiál
-  for (const [name, shape] of st.cur) {
-    if (st.weld.has(name) || !boxesOverlap(shape, weldShape)) continue;
-    const cut = weldShape.clone().cut(shape.clone()) as Shape;
-    const v0 = r.measureVolume(weldShape);
-    const off = v0 - r.measureVolume(cut);
-    if (off <= 1e-4 * v0) continue; // beze změny zůstane původní tvar (dotyk plechu a svaru)
-    weldShape = cut;
-    volume -= off; // teoretický objem (průřez × délka) bez části, kterou zabírá plech
-  }
+  const trim = trimWeld(r, weldShape, [...st.cur].flatMap(([name, shape]) => (st.weld.has(name) ? [] : solidsOf(shape))));
+  weldShape = trim.shape;
+  volume -= trim.off; // teoretický objem (průřez × délka) bez části, kterou zabírá plech
   const active = commitBodies(ctx, st);
   putWeldBody(ctx, names[0], weldShape);
   if (backingShape && names[1]) putWeldBody(ctx, names[1], backingShape);
@@ -564,7 +582,7 @@ function contourAreaOf(c: CPt[]): number {
 type BeadEdge = { edge: R.Edge; solid: Shape; entry: BodyEntry; /** číslo hrany z výběru (E{label}) – kolo 17 S17-11 */ label?: number; /** druhá strana stěny (oboustranný svar) */ partner?: boolean; /** svar kolem: dosedací plocha, po jejímž obvodu se svařuje (W27-P2-6) */ seat?: R.Face };
 
 /** Kout pro housenku na hraně: bod v rohu, ramena l1 (po stěně) a l2 (po druhé ploše), tečna. */
-type Corner = { P: Vec3; e: Vec3; l1: Vec3; l2: Vec3; gap: number; /** vypouklá hrana na jiném dílu: ten díl a normála dosedací plochy k němu (kolo 17 S17-11) */ other?: Shape; jn?: Vec3; seat?: R.Face };
+type Corner = { P: Vec3; e: Vec3; l1: Vec3; l2: Vec3; gap: number; /** vypouklá hrana na jiném dílu: ten díl a normála dosedací plochy k němu (kolo 17 S17-11) */ other?: Shape; jn?: Vec3; seat?: R.Face; /** hrana se tu dotýká dílů oběma plochami */ both?: boolean };
 
 function cornerAt(o: OC, be: BeadEdge, P: Vec3, e: Vec3, others: Shape[]): Corner {
   const adj = adjacentFaces(be.solid, be.edge);
@@ -579,7 +597,30 @@ function cornerAt(o: OC, be: BeadEdge, P: Vec3, e: Vec3, others: Shape[]): Corne
   const w = m[0].k === 0 ? ca.b : ca.a;
   const l2 = norm(sub(w.n, mul(jn, dot(w.n, jn))));
   const gap = m[0].m!.gap;
-  return { P: add(P, mul(jn, gap)), e, l1: w.t, l2, gap, other: m[0].m!.solid, jn, seat: adj[m[0].k] };
+  return { P: add(P, mul(jn, gap)), e, l1: w.t, l2, gap, other: m[0].m!.solid, jn, seat: adj[m[0].k], ...(m.length > 1 ? { both: true } : {}) };
+}
+
+/**
+ * Kout rovné hrany a místo, kde se určil: uprostřed; stojí-li právě tam další díl (žebro opřené o stěnu), hledá se jinde –
+ * jinak by se za druhý díl svaru vzalo žebro a svar celé hrany by se nepostavil (ST28-16).
+ */
+function lineCorner(o: OC, be: BeadEdge, others: Shape[]): { k: Corner; at: Vec3; e: Vec3 } {
+  const E0 = vt(be.edge.startPoint);
+  const d = sub(vt(be.edge.endPoint), E0);
+  const e = norm(d);
+  const mid = add(E0, mul(d, 0.5));
+  const k = cornerAt(o, be, mid, e, others);
+  if (k.both)
+    for (const t of [0.3, 0.7, 0.1, 0.9]) {
+      const at = add(E0, mul(d, t));
+      try {
+        const x = cornerAt(o, be, at, e, others);
+        if (!x.both) return { k: x, at, e };
+      } catch (bug0) {
+        noteBug(bug0, "weld-kernel.lineCorner"); // tady hrana na druhém dílu neleží
+      }
+    }
+  return { k, at: mid, e };
 }
 
 /** Těleso housenky na jedné hraně (rovná: hranol po úsecích, oblouk: rotace). */
@@ -591,8 +632,8 @@ async function beadOnEdge(o: OC, be: BeadEdge, z: number, spansOf: (L: number) =
     const E1 = vt(edge.endPoint);
     const L = len(sub(E1, E0));
     const e = norm(sub(E1, E0));
-    const k = cornerAt(o, be, add(E0, mul(e, L / 2)), e, others);
-    const base = add(E0, sub(k.P, add(E0, mul(e, L / 2)))); // posun o mezeru
+    const { k, at } = lineCorner(o, be, others);
+    const base = add(E0, sub(k.P, at)); // posun o mezeru
     const yDir = cross(e, k.l1);
     const tri: Vec2[] = [[0, 0], [z, 0], [z * dot(k.l2, k.l1), z * dot(k.l2, yDir)]];
     const drawing = r.draw(tri[0]).lineTo(tri[1]).lineTo(tri[2]).close();
@@ -685,7 +726,7 @@ function partnerEdge(o: OC, be: BeadEdge, others: Shape[]): R.Edge | null {
   const E1 = vt(edge.endPoint);
   const e = norm(sub(E1, E0));
   const mid = add(E0, mul(sub(E1, E0), 0.5));
-  const k = cornerAt(o, be, mid, e, others);
+  const { k } = lineCorner(o, be, others);
   const close = (a: Vec3, b: Vec3) => dot(a, b) > 0.99;
   let best: { edge: R.Edge; d: number } | null = null;
   for (const x of be.solid.edges) {
@@ -701,7 +742,7 @@ function partnerEdge(o: OC, be: BeadEdge, others: Shape[]): R.Edge | null {
       if (across < 1e-3 || Math.abs(dot(off, B)) > 1e-3 + k.gap) continue;
       if (best && across >= best.d) continue;
       try {
-        const kx = cornerAt(o, { ...be, edge: x }, xm, ex, others);
+        const kx = lineCorner(o, { ...be, edge: x }, others).k;
         const mA = mul(A, -1);
         if (!((close(kx.l1, mA) && close(kx.l2, B)) || (close(kx.l2, mA) && close(kx.l1, B)))) continue;
       } catch (bug0) {
@@ -784,13 +825,13 @@ export async function buildBead(data: Record<string, unknown>, ctx: ExtBuildCtx,
   const unsupported: string[] = []; // kolo 17 (S17-11)
   const overhang: string[] = [];
   let hidden = 0;
+  const spans = (L: number) => (b.intermittent && b.pitch > 0 ? intermittent(L, b.segLen, b.pitch).spans : ([[0, L]] as [number, number][]));
   for (const it of items) {
     const others = allSolids.filter((s) => !s.isSame(it.solid));
     const e0 = it.edge.geomType === "LINE" ? norm(sub(vt(it.edge.endPoint), vt(it.edge.startPoint))) : norm(vt(it.edge.tangentAt(0.5)));
-    const kk = cornerAt(o, it, vt(it.edge.pointAt(0.5)), e0, others);
+    const kk = it.edge.geomType === "LINE" ? lineCorner(o, it, others).k : cornerAt(o, it, vt(it.edge.pointAt(0.5)), e0, others);
     const ang = (Math.acos(Math.max(-1, Math.min(1, dot(kk.l1, kk.l2)))) * 180) / Math.PI;
     fs = filletSize(b.a, b.measure, ang);
-    const spans = (L: number) => (b.intermittent && b.pitch > 0 ? intermittent(L, b.segLen, b.pitch).spans : ([[0, L]] as [number, number][]));
     // kolo 17 (S17-11): rameno svaru po druhém dílu musí na něm ležet – lícující konec (čelo stojiny nad hranou desky) se vynechá
     const sup = kk.other && kk.jn ? (await import("../w25shdx17/weld-support")).legSupport(it.edge, kk, fs.z, (p) => inside(o, p, kk.other!)) : "full";
     if (sup !== "full") (sup === "none" ? unsupported : overhang).push(!it.label ? "?" : it.partner ? tr("druhá strana E{0}", it.label) : `E${it.label}`);
@@ -829,7 +870,26 @@ export async function buildBead(data: Record<string, unknown>, ctx: ExtBuildCtx,
   let bead = shapes[0];
   for (const s of shapes.slice(1)) bead = bead.fuse(s) as Shape;
   const r = await rep();
+  // svar přes více těles: díl stojící přímo v koutu (žebro) svar přeruší – svarový kov uvnitř něj není a délka je kratší
+  // (ST28-16). Rozhoduje kořen svaru (tenká housenka); díl opodál, který rameno jen přesahuje, svar nepřerušuje.
+  if (trimWeld(r, bead, allSolids, -1e-3).off) {
+    const block = new Set<Shape>();
+    let cutLen = 0;
+    for (const { it, z } of done) {
+      const root = await beadOnEdge(o, it, z * 0.05, spans, allSolids.filter((s) => !s.isSame(it.solid)));
+      const v = root.shapes.reduce((a, s) => a + r.measureVolume(s), 0);
+      let off = 0;
+      for (const part of root.shapes) {
+        off += trimWeld(r, part, allSolids, -1e-3).off;
+        for (const s of allSolids) if (!block.has(s) && trimWeld(r, part, [s], -1e-3).off) block.add(s);
+      }
+      cutLen += (root.length * off) / v;
+    }
+    bead = trimWeld(r, bead, [...block], -1e-3).shape;
+    length -= cutLen;
+  }
   const measured = r.measureVolume(bead);
+  if (!(measured > 1e-6)) throw new Error(tr("Housenka je prázdná – zkontrolujte délku úseku a rozteč."));
   const density = materialDensity(ctx.doc.material);
   const eff = depositionEff(b.process, b.eff);
   const m = weldMetal(measured, density, eff);

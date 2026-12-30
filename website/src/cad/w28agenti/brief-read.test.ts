@@ -59,6 +59,7 @@ describe("zadání větou → díl (AG28-01)", () => {
     expect(ok("Halteplatte 100 × 100 × 10, Werkstoff S235, vier Bohrungen Ø8,5 mit 10 mm Randabstand.").holes?.[0].positions).toHaveLength(4);
   });
   it("české „od 30“ není zkratka OD a neznámý materiál se nezamlčí", () => {
+    expect(briefPhrases("Deska 80 × 50 × 12,5 mm")).toMatch(/12,5(?![.,])/); // tečka věty nesmí splynout s číslem
     expect(briefPhrases("díry 10 mm od 30 mm hrany")).toBe("díry 10 mm od 30 mm hrany");
     expect(ok("Deska 100 × 60 × 10 z bronzu CuSn8").material).toBe("CuSn8");
     expect(readBrief("Ocelová deska 100 × 60 × 10").assumed.join()).toContain("ocelova");

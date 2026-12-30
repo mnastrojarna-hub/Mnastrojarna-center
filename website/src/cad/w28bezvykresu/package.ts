@@ -56,7 +56,7 @@ export async function writePages(ctx: OpCtx, d: CadDoc, pages: Page[], title: st
   const data = new Uint8Array(await blob.arrayBuffer());
   const flat = (x: string) => x.replace(/\s+/g, "");
   const { readPdfPages } = await import("../drawing-readback");
-  const back = (await readPdfPages(data)).map((x) => flat(x.texts.map((t) => t.s).join("")));
+  const back = (await readPdfPages(data)).map((x) => flat([...x.texts, ...(x.pale ?? [])].map((t) => t.s).join("")));
   const lost = pages.flatMap((x, i) => x.texts.filter((t) => !back[i]?.includes(flat(t.s))).map((t) => t.s));
   if (lost.length) throw new Error(tr("{0}: v hotovém PDF chybí „{1}“ – soubor se nezapsal", suffix, lost.slice(0, 3).join("“, „")));
   const f = await ctx.host.files.write({ name: `${plainName(`${d.name}_${suffix}`)}.pdf`, mime: "application/pdf", data, doc: d.name, format: "pdf" });

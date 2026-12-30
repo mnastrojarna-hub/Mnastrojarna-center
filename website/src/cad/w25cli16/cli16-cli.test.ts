@@ -82,7 +82,8 @@ describe("kolo 16 – CLI", () => {
   it("CLI16-03: časový limit → J, P s pokračováním, ?; --resume se zbytkem = týž díl jako celý běh", () => {
     const d = dir("c03");
     const holes: string[] = [];
-    for (let i = 0; i < 12; i++) for (let j = 0; j < 6; j++) holes.push(`díra 6 hloubka 10 v ${20 + i * 30} ${20 + j * 45}`);
+    // kapsa mezi dírami: řadu samých děr by jádro vyřízlo jedním řezem (w28rychlost/hole-batch.ts) a limit by nevypršel
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 6; j++) holes.push(`díra 6 hloubka 10 v ${20 + i * 30} ${20 + j * 45}`, `kvádr 6 6 10 v ${30 + i * 30} ${20 + j * 45} 20 odebrat`);
     const lines = ['nový díl "Velka deska"', "kvádr 400 300 30", ...holes];
     write(d, "big.txt", lines);
     const t = run(d, ["run", "big.txt", "--out", "ot", "--formats", "none", "--timeout", "4"]);

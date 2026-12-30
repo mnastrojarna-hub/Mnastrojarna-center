@@ -20,6 +20,7 @@ import { isRadialDim, type PlacedView, type ViewEnt } from "./drawing";
 import { EQS_RE } from "./dim-brep";
 import { linMeaning } from "./drawing-dims";
 import { isAuxDim } from "./dim-tol";
+import { ownFitKey } from "./w28vety/fit-of-face";
 import type { DrawingAnnotation, Vec2, Vec3 } from "./types";
 
 type DimA = Extract<DrawingAnnotation, { type: "dim" }>;
@@ -210,10 +211,10 @@ export function dimMeaningKeys(views: readonly PlacedView[], a: DrawingAnnotatio
   if (a.type === "dim") {
     // počátek „0“ každé řady souřadnic není opakovaný rozměr (MO28-29)
     if ((a as { ord?: boolean }).ord && (a.kind === "horizontal" ? a.a[0] === a.b[0] : a.kind === "vertical" && a.a[1] === a.b[1])) return keys;
-    if ((a.kind === "horizontal" || a.kind === "vertical") && v?.cam) keys.push(linMeaning(v.cam, a.kind === "horizontal" ? "h" : "v", (a as unknown as { a: Vec2 }).a, (a as unknown as { b: Vec2 }).b, a.prefix ?? a.text ?? ""));
+    if ((a.kind === "horizontal" || a.kind === "vertical") && v?.cam) keys.push(linMeaning(v.cam, a.kind === "horizontal" ? "h" : "v", (a as unknown as { a: Vec2 }).a, (a as unknown as { b: Vec2 }).b, a.prefix ?? a.text ?? "") + ownFitKey(a.auto));
     else if (a.kind === "aligned") keys.push(`A:${a.view}:${[a.a, a.b].map((p) => p.map((x) => x.toFixed(3)).join()).sort().join("|")}`);
     // pomocná kóta v závorce (výslovně informativní), souřadnicová kóta a kóta mimo pohled se do nových klíčů nepočítají
-    if (!v || isAuxDim(a) || (a as { ord?: boolean }).ord) return keys;
+    if (!v || isAuxDim(a) || ownFitKey(a.auto) || (a as { ord?: boolean }).ord) return keys;
     // TXT-11: Ø12 a R6 na téže kružnici jsou totéž kótování (klíč = kružnice, ne druh kóty)
     if (isRadialDim(a)) {
       const c = { c: a.c, r: a.r };

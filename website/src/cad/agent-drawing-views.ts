@@ -20,6 +20,7 @@ import { parseGenText, type GenCmd } from "./agent-drawing-gen";
 import { parsePosText, type PosCmd } from "./agent-drawing-pos";
 import { parseTplText, type TplCmd } from "./agent-title-tpl";
 import { parseLook, type LookCmd } from "./w27vykres/dim-look-cmd";
+import { parseLay, type LayCmd } from "./w28razitko/cmd";
 
 import type { ViewSetCmd } from "./w27vykres/view-cmd-parse";
 
@@ -27,7 +28,7 @@ export type ViewsCmd =
   /** vlna 27: nastavení jednoho pohledu a promítnutý pohled (w27vykres/view-cmd-parse.ts) */
   | ViewSetCmd
   /** styl kót listu a uložené styly (w27vykres/dim-look-cmd.ts) */
-  | LookCmd
+  | LookCmd | LayCmd
   /** `placeTop` = umístění od levého HORNÍHO rohu listu (`umístit x y odshora`), jinak od levého dolního */
   | { op: "aux"; parent?: ViewRef; edge?: [Vec2, Vec2]; mode?: "normal" | "along"; face?: number; dir?: Vec3; flip?: boolean; place?: Vec2; placeTop?: boolean }
   | { op: "aux-del"; label: string }
@@ -171,6 +172,8 @@ export function parseDrawingViews(rt: RawTok[]): ViewsCmd | null {
   if (pos) return pos;
   const look = parseLook(rt);
   if (look) return look;
+  const lay = parseLay(rt);
+  if (lay) return lay;
   const tpl = parseTplText(rt);
   if (tpl) return tpl;
   // výkres pohled pomocný … (výkres pohledy přední,horní = volba pohledů – zůstává)

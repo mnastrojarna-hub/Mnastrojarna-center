@@ -139,7 +139,7 @@ async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: 
   await (await import("../../blobs")).ensureDocBlobs(d); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
   const unsent = cmd.deliver ? [] : (ctx.host.unsentReports?.() ?? []); // vlna 28: jen do souboru na disk, ne k odkazu
   const waiting = ("reports" in unsent ? unsent.reports : unsent).length;
-  const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name), unsent, await (await import("../files")).docShapes(d, ctx.ws));
+  const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name), unsent, await (await import("../files")).docShapes(d, ctx.ws, ctx.host.kernel));
   if (waiting) e.console(tr("ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MCADu na webu se odešlou samy; napiš člověku jejich počet", waiting));
   p.data = await (await import("../../w28rychlost/pack-file")).packProject(p.data);
   const f = await deliver(ctx, e, p, what, formatLabel("mcad"), cmd.deliver ?? "file");
@@ -611,7 +611,14 @@ async function linkLines(ctx: OpCtx, l: LastLink, head: string, content?: ShareC
 }
 
 async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share" }>): Promise<void> {
-  const all = runOf(ctx).doc;
+  const own = runOf(ctx).doc;
+  const project = cmd.whole ? await import("../../w28projekt/whole") : null;
+  const full = project?.wholeProject(own, ctx.ws) ?? null;
+  if (project && full) {
+    for (const t of [project.attachedText(full), project.bareText(full)]) if (t) e.code("msg.note", { text: t });
+    if (full.lost.length) e.code("share.picked", { text: project.lostText(full) });
+  }
+  const all = full?.doc ?? own;
   const pick = cmd.pick ? await (await import("../../w28projekt/op")).pickedToShare(all, cmd.pick, !!cmd.agreed) : null;
   for (const n of pick?.notes ?? []) e.code("share.picked", { text: n });
   const d = pick?.doc ?? all;
@@ -640,15 +647,31 @@ async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share
   const content = shareContent(d);
   // snímek dokumentu v odkazu (R20): `odkaz`, `odkaz ověřit` a konec běhu ho porovnají s dokumentem
   const { shareSnap } = await import("../../share-stale");
-  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, ...(pick ? {} : { snap: shareSnap(d) }), run: ctx.report, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) };
+  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, ...(pick ? {} : { snap: shareSnap(own) }), run: ctx.report, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) };
   rememberLink(l);
   // vlna 25 kolo 9 (msg): odkaz a zvolená platnost do zakázky – další proces je zná (w25msg/job-link.ts)
   (await import("../../w25msg/job-link")).rememberJobLink(ctx, { url: r.url, days: cmd.days === undefined ? SHARE_DEFAULT_DAYS : cmd.days, view, name: d.name });
   reportLink(ctx, l);
+  if (project) await shareWhole(ctx, e, d, r.url, cmd.password);
   const lines = await linkLines(ctx, l, tr("✓ sdílený odkaz vytvořen"), content);
   e.console(...lines);
   e.ok(lines[0].replace(/^✓\s*/, ""));
   (await import("../../w28provazani/report")).tellOutdated(ctx, d); // BD28-16: odkaz odchází s neaktuálním výkresem nebo soubory
+}
+
+/** `sdílet celý projekt` (KT28-19): odkaz se hned otevře jako u příjemce a jeho díly, podsestavy a listy se spočítají */
+async function shareWhole(ctx: OpCtx, e: Emit, d: CadDoc, url: string, password: string | undefined): Promise<void> {
+  const { countKv, countText, projectCount, sameCount } = await import("../../w28projekt/whole");
+  const { verifyShareLink } = await import("../../share-verify");
+  const want = projectCount(d);
+  const r = await verifyShareLink(url, password ? { password } : {});
+  await (await import("../../w25mcpx/link-verified-mark")).rememberVerifiedLink(ctx, [url], ...(r.ok ? [] : [r.reason]));
+  if (!r.ok) return e.code((await import("../../w25drw5/link-unverified")).linkFailCode(r.reason), { args: [r.reason, r.text] });
+  const got = r.project;
+  const same = sameCount(want, got);
+  ctx.report.measure(ctx.line, "project", `want=${countKv(want)} link=${countKv(got)} complete=${same ? 1 : 0}`, { doc: d.name, data: { want, got } });
+  if (!same) throw new Error(tr("odkaz není úplný – má být {0}; po otevření je {1}", countText(want), countText(got)));
+  e.ok(tr("odkaz otevřen jako u příjemce a je úplný: {0}", countText(got)));
 }
 
 /**
@@ -772,7 +795,9 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
   if (r.ok) {
     const exp = r.exp ? new Date(`${r.exp}T00:00:00Z`).toLocaleDateString(cadLocale(), { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" }) : tr("bez omezení");
     const where = r.mode === "link" ? tr("dokument v odkazu") : tr("v úložišti");
-    const text = tr("odkaz se otevře ({0} znaků, {1}, platí do: {2}, {3}): {4}", r.chars, where, exp, r.view === "drawing" ? tr("výkres") : tr("model"), shareContentText(r.content));
+    const { countText } = await import("../../w28projekt/whole");
+    const nested = r.project.sheets > r.content.sheets ? ` · ${tr("celý projekt: {0}", countText(r.project))}` : ""; // listy dílů a podsestav (KT28-19)
+    const text = tr("odkaz se otevře ({0} znaků, {1}, platí do: {2}, {3}): {4}", r.chars, where, exp, r.view === "drawing" ? tr("výkres") : tr("model"), shareContentText(r.content)) + nested;
     // R20: dokument v odkazu proti dokumentu téhož názvu – starší stav = ⚠ share.stale. Odkaz z tohoto běhu (`sdílet`) se
     // porovná stejně jako `odkaz` (snímek při sdílení, celý obsah – OPP2-15); cizí odkaz podle dokumentu, který nese
     // (revize modelu, výkresy, název, materiál, vlastnosti, popisy ploch)

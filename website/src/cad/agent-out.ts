@@ -16,7 +16,7 @@
  * Čisté funkce (rozbor řádku, názvy souborů, vyhodnocení kontroly) – testy v Node; provedení
  * `components/cad/agent-out-host.ts`.
  */
-import { isOnly, parseProjectCmd, takePick } from "./w28projekt/cmd";
+import { isOnly, isWhole, parseProjectCmd, takePick } from "./w28projekt/cmd";
 import { cadLocale, tr } from "./i18n";
 import { badIdsText } from "./check-ids";
 import { EXACT_AUTO_FACES, EXPORT_VALID_FACES } from "./validity";
@@ -55,7 +55,7 @@ export type OutCmd =
    * sdílený odkaz; days null = bez omezení; mode „store“ = jen krátký odkaz přes úložiště (nedostupné úložiště = ✗),
    * `orLink` = při selhání úložiště dlouhý odkaz s ⚠ (`sdílet úložiště nebo odkaz`)
    */
-  | { kind: "share"; view?: "model" | "drawing"; days?: number | null; password?: string; from?: string; mode?: "link" | "store"; orLink?: true; /** jen vybrané položky projektu (vlna 28, PR28-03) */ pick?: import("./w28projekt/cmd").ProjectPick; /** odeslat, i když texty vybraného zmiňují nevybranou položku */ agreed?: true }
+  | { kind: "share"; view?: "model" | "drawing"; days?: number | null; password?: string; from?: string; mode?: "link" | "store"; orLink?: true; /** jen vybrané položky projektu (vlna 28, PR28-03) */ pick?: import("./w28projekt/cmd").ProjectPick; /** celá hierarchie včetně výkresů ze záložek, odkaz se hned otevře a přepočítá (KT28-19) */ whole?: true; /** odeslat, i když texty vybraného zmiňují nevybranou položku */ agreed?: true }
   /**
    * znovu vypsat poslední odkaz; `verify` (vlna 22, bod 16: `odkaz ověřit [<odkaz|kód>] [heslo X]`) = odkaz otevřít jako
    * příjemce a vypsat režim, platnost a obsah, nebo důvod, proč se neotevře (useknutý / poškozený / heslo / platnost…)
@@ -150,7 +150,7 @@ export const outUsage = {
   export: () => tr("export step|stl|brep|obj|glb|3mf|wrl|mcad [název] [bez kontroly]"),
   drawing: () => tr("výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]"),
   sketch: () => tr("skica export dxf [\"Skica 1\"] [jako název]"),
-  share: () => tr("sdílet [model|výkres] [jen výkresy|díly|sestavy|\"Název\"|#3|#5-#9] [dní N|bez omezení] [heslo X] [od \"Jméno\"]"),
+  share: () => tr("sdílet [celý projekt] [model|výkres] [jen výkresy|díly|sestavy|\"Název\"|#3|#5-#9] [dní N|bez omezení] [heslo X] [od \"Jméno\"]"),
   outcheck: () => tr("výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] [\"soubor\"]"),
 };
 
@@ -360,7 +360,10 @@ export function parseOutLine(tokens: string[], quoted: readonly boolean[] = []):
     for (let i = 1; i < t.length; i++) {
       const w = fold(t[i]);
       const next = t[i + 1];
-      if (!tq[i] && isOnly(t[i])) {
+      if (isWhole(t, tq, i)) {
+        cmd.whole = true;
+        i++;
+      } else if (!tq[i] && isOnly(t[i])) {
         const r = takePick(t, tq, i + 1);
         if (!r) throw new Error(tr("sdílet: za „{0}“ chybí, co sdílet (výkresy, díly, sestavy, \"Název\", #číslo) – {1}", t[i], outUsage.share()));
         cmd.pick = r.pick;

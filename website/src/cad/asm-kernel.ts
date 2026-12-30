@@ -11,7 +11,7 @@ import { componentPaint, needsBodies, partPaint } from "./asm-color";
 import { faceCount } from "./formats/export";
 import { paintStep, type PaintRun } from "./w27barvy/step-paint";
 import { springEffective } from "./asm-spring-geom";
-import { buildDoc, buildShape, shapeResult } from "./build";
+import { buildDoc, buildShape, lastStep, shapeResult } from "./build";
 import { BIG_FACES } from "./mesh-budget";
 import { countFaces } from "./formats/kernel-import";
 import { compositionOf, isValidShape } from "./check";
@@ -23,8 +23,9 @@ import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./ty
 import { carryHealth } from "./shape-health";
 import { noteBug } from "./w28hlaseni/quiet";
 import { placed } from "./w28start/placed";
-import { EXACT_MS, packBody, unpackBody } from "./w28rychlost/exact-body";
-import type { ReadyBody } from "./w28rychlost/ready-body";
+import { EXACT_MS, packBody, unpackBody, unpackPart } from "./w28rychlost/exact-body";
+import { openStep, packStep, readyStep } from "./w28rychlost/ready-step";
+import { HEAVY_MS, type ReadyBody } from "./w28rychlost/ready-body";
 
 export { placed };
 export type { Interference, InterferenceStats } from "./asm-clash";
@@ -227,6 +228,32 @@ async function readyEntry(key: string): Promise<Entry | null> {
   }
   readyBodies.delete(key);
   return null;
+}
+
+/** samostatně otevřený těžký díl: konec stavby ze souboru místo celé stavby; cokoli nesouhlasí = staví se z postupu */
+readyStep.of = async (input, docKey, keys, features) => {
+  const x = readyBodies.size && input.kind !== "assembly" ? readyBodies.get(sourceKey({ kind: "part", doc: input })) : undefined;
+  if (!x) return null;
+  try {
+    const { body, step } = await unpackPart(x);
+    const point = step && compositionOf(body).solids && (x.faces > READY_CHECK_FACES || isValidShape(body)) ? openStep(step, docKey, keys, features, body) : null;
+    if (!point) body.delete();
+    return point;
+  } catch (bug0) {
+    noteBug(bug0, "asm-kernel.readyStep");
+    return null;
+  }
+};
+/** přesné těleso samostatného dílu do souboru – jen když ho má jádro právě postavené; nic se kvůli tomu nestaví */
+export async function partExact(doc: CadDoc, minMs = HEAVY_MS): Promise<Uint8Array | null> {
+  const { docKey, keys, point } = lastStep(doc);
+  if (!point || keys.length !== doc.features.length || point.status.reduce((ms, s) => ms + (s.ms ?? 0), 0) < minMs) return null;
+  if (point.ready) {
+    const x = readyBodies.get(sourceKey({ kind: "part", doc }));
+    if (x) return x.exact;
+  }
+  const step = packStep(docKey, keys, point);
+  return step ? packBody(point!.body!, step) : null;
 }
 
 /** ke stavbě, která trvala dlouho a skončila bez výhrad, přidá sbalené přesné těleso pro soubor */

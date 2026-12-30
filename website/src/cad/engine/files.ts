@@ -121,10 +121,15 @@ export type Produced = {
 /* ───────────────────────── projekt .mcad ───────────────────────── */
 
 /** hotové tvary dílů sestavy a těžkého dílu, které už běh má postavené – soubor se pak otevře hned (VE28-08); nic se kvůli tomu nestaví */
-export async function docShapes(d: CadDoc, ws: Pick<Workspace, "asm">): Promise<import("../w28rychlost/file-shapes").FileShapes | undefined> {
-  if (d.kind === "draft" || !ws.asm.cache.size) return undefined;
+export async function docShapes(d: CadDoc, ws: Pick<Workspace, "asm">, kernel: Partial<Pick<EngineHost["kernel"], "build" | "partExact">>): Promise<import("../w28rychlost/file-shapes").FileShapes | undefined> {
+  if (d.kind === "draft" || (d.kind === "assembly" && !ws.asm.cache.size)) return undefined;
   const [{ packShapes, packOnePart }, { flattenLeaves }, { sourceKey }] = await Promise.all([import("../w28rychlost/file-shapes"), import("../asm-flatten"), import("../assembly")]);
-  if (d.kind !== "assembly") return packOnePart(d, ws.asm.cache.get(sourceKey({ kind: "part", doc: d })));
+  if (d.kind !== "assembly") {
+    const made = ws.asm.cache.get(sourceKey({ kind: "part", doc: d }));
+    // samostatný díl: jádro těleso vydá, jen když ho má postavené a stavělo ho dlouho; výsledek k němu pak má hotový v mezipaměti
+    const exact = (await kernel.partExact?.(d).catch((bug0) => quiet(bug0, "files.docShapes", null))) ?? null;
+    return packOnePart(d, made ?? (exact ? await kernel.build?.(d) : null), undefined, async () => exact);
+  }
   return packShapes(flattenLeaves(d).map((l) => l.key), (k) => ws.asm.cache.get(k));
 }
 
@@ -623,12 +628,12 @@ export function asmDocNotes(d: CadDoc, partOf?: PartLookup): OutNote[] {
  * Vrací zapsané soubory; hlášky (varování listů, kontrola STEP, formát jen v aplikaci) předá `note`. `o.strict` = přísný běh
  * (platnost souboru STEP se kontroluje bez meze ploch).
  */
-export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" | "phase"> & { files: FileSink }, ws: Workspace, d: CadDoc, fmt: DocFormat, note: (n: OutNote) => void, o: { flat?: boolean; hooks?: AsmEnvOptions; strict?: boolean } = {}): Promise<OutFile[]> {
+export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" | "phase"> & { files: FileSink }, ws: Workspace, d: CadDoc, fmt: DocFormat, note: (n: OutNote) => void, o: { flat?: boolean; hooks?: AsmEnvOptions; strict?: boolean; /** jen listy dokumentu, bez výkresů jeho dílů (balík celého projektu je má zvlášť) */ own?: boolean } = {}): Promise<OutFile[]> {
   const base = d.name.trim() || "model";
   const write = (name: string, mime: string, data: Uint8Array, format: string) => host.files.write({ name, mime, data, doc: d.name, format });
   if (fmt === "mcad") {
     await ensureDocBlobs(d); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
-    const p = projectFile(d, "", [], await docShapes(d, ws));
+    const p = projectFile(d, "", [], await docShapes(d, ws, host.kernel));
     const f = await write(`${base}.mcad`, OUT_MIME.mcad, await (await import("../w28rychlost/pack-file")).packProject(p.data), "mcad");
     f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)
     return [f];
@@ -751,7 +756,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   }
   let sheets: Awaited<ReturnType<typeof documentSheets>>;
   try {
-    sheets = await documentSheets(env, d);
+    sheets = await documentSheets(env, d, o.own ? documentSheetJobs(d).filter((j) => j.doc === d) : undefined);
   } catch (e) {
     // R8: list agenta s neúplnými kótami (✗ drawing.dims-incomplete) – soubor výkresu se nezapíše
     if (!(e instanceof CodedError)) throw e;

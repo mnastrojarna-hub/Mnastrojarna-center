@@ -24,6 +24,7 @@ import { cadLocale, tr } from "./i18n";
 import type { DText, DrawingMeta, Poly, RevisionItem } from "./drawing";
 import type { Vec2 } from "./types";
 import { sheetDate, sheetDecimals } from "./w25drwm16/sheet-locale";
+import { boxOf, edgesOf, edgeWidth, INNER, layoutH, layoutOf, layoutW, MAX_W, OUTER, type GridCell, type Side, type TitleFont, type TitleLayout } from "./w28razitko/layout";
 
 // ---------------------------------------------------------------- typy
 
@@ -63,8 +64,10 @@ export type TitleFieldKey =
 
 /** Buňka šablony: pole razítka nebo údaj listu (firma / logo, promítání, měřítko, formát, hmotnost, list). */
 type CellKey = Exclude<TitleFieldKey, "note" | "company"> | "brand" | "projection" | "scale" | "format" | "mass" | "sheet";
-type Cell = { k: CellKey; x: number; y: number; w: number; h: number; size?: number; bold?: boolean };
-type TemplateDef = { w: number; h: number; cells: Cell[] };
+/** `g` = políčko vlastního razítka (vlna 28): vzhled, volný text a obrázek navíc proti vestavěným šablonám */
+type Cell = { k: string; x: number; y: number; w: number; h: number; size?: number; bold?: boolean; g?: GridCell };
+/** `lay` = vlastní razítko firmy (w28razitko/layout.ts), `dy` = o kolik ho posunul technický pás */
+type TemplateDef = { w: number; h: number; cells: Cell[]; lay?: TitleLayout; dy?: number };
 
 /** výsledek jednoho pole na listu – velikost písma [mm], počet řádků, zmenšeno pod nominální velikost */
 export type TitleFieldFit = {
@@ -83,6 +86,9 @@ export type TitleFieldFit = {
 /** Razítko na listu – pro stav výkresu a testy (všechno v mm listu, y dolů). */
 export type TitleBlockInfo = {
   template: TitleTemplate;
+  /** vlastní razítko firmy (vlna 28) a údaje, na které má políčko (i nevyplněné) */
+  own?: true;
+  keys?: string[];
   x: number;
   y: number;
   w: number;
@@ -178,17 +184,42 @@ export const TECH_KEYS = ["heatTreatment", "hardness", "surfaceTreatment", "edge
 const TECH_WEIGHT: Record<(typeof TECH_KEYS)[number], number> = { heatTreatment: 1.25, hardness: 0.85, surfaceTreatment: 1.1, edges: 1.05, tolerance: 1.3, geoTol: 1.05, angleTol: 0.75, chamferTol: 0.75, roughness: 0.85 };
 /** výška technického pásu razítka [mm] */
 export const TECH_ROW_H = 10;
-type TechMeta = Partial<Pick<DrawingMeta, "template" | "heatTreatment" | "hardness" | "surfaceTreatment" | "edges" | "tolerance" | "tolTable" | "angleTol" | "chamferTol" | "geoTol" | "roughness">>;
+/** šablona listu bez technického pásu: vlastní razítko firmy, nebo vestavěná */
+function baseTemplate(meta: Pick<DrawingMeta, "template" | "layout"> | undefined): TemplateDef {
+  const l = layoutOf(meta);
+  if (!l) return TEMPLATES[titleTemplateOf(meta)];
+  let def = ownDefs.get(l);
+  if (!def) ownDefs.set(l, (def = { w: layoutW(l), h: layoutH(l), lay: l, cells: l.cells.map((g) => ({ k: g.k ?? "", ...boxOf(l, g), size: g.size, bold: g.bold, g })) }));
+  return def;
+}
+const ownDefs = new WeakMap<TitleLayout, TemplateDef>();
+/** vestavěná šablona jako mřížka políček – výchozí bod vlastního razítka (kreslí se do puntíku stejně) */
+export function layoutFromTemplate(t: TitleTemplate): TitleLayout {
+  const def = TEMPLATES[t];
+  const lines = (end: number, at: (c: Cell) => number) => [...new Set([0, end, ...def.cells.map(at)])].sort((a, b) => a - b);
+  const [xs, ys] = [lines(def.w, (c) => c.x), lines(def.h, (c) => c.y)];
+  const step = (l: number[]) => l.slice(1).map((x, i) => x - l[i]);
+  return {
+    cols: step(xs),
+    rows: step(ys),
+    cells: def.cells.map((c) => {
+      const [r, k] = [ys.indexOf(c.y), xs.indexOf(c.x)];
+      const [rs, cs] = [ys.indexOf(c.y + c.h) - r, xs.indexOf(c.x + c.w) - k];
+      return { r, c: k, ...(rs > 1 ? { rs } : {}), ...(cs > 1 ? { cs } : {}), k: c.k, ...(c.size ? { size: c.size } : {}), ...(c.bold ? { bold: true } : {}) };
+    }),
+  };
+}
+type TechMeta = Partial<Pick<DrawingMeta, "layout" | "template" | "heatTreatment" | "hardness" | "surfaceTreatment" | "edges" | "tolerance" | "tolTable" | "angleTol" | "chamferTol" | "geoTol" | "roughness">>;
 /** vyplněná technická pole, která šablona v buňkách nemá (ta dostanou technický pás) */
 export function techStripKeys(meta: TechMeta | undefined): string[] {
-  const def = TEMPLATES[titleTemplateOf(meta)];
+  const def = baseTemplate(meta);
   const has = new Set(def.cells.map((c) => c.k as string));
   const m = (meta ?? {}) as Record<string, unknown>;
   return TECH_KEYS.filter((k) => !has.has(k) && (k === "tolerance" ? !!(m.tolTable as string[] | undefined)?.length || (typeof m.tolerance === "string" && !!m.tolerance.trim()) : typeof m[k] === "string" && !!(m[k] as string).trim()));
 }
 /** šablona listu včetně technického pásu (R1): buňky technických polí nad buňkami šablony */
 function effectiveTemplate(meta: TechMeta | undefined): TemplateDef {
-  const def = TEMPLATES[titleTemplateOf(meta)];
+  const def = baseTemplate(meta);
   const keys = techStripKeys(meta);
   if (!keys.length) return def;
   const sum = keys.reduce((a, k) => a + TECH_WEIGHT[k as (typeof TECH_KEYS)[number]], 0);
@@ -199,15 +230,16 @@ function effectiveTemplate(meta: TechMeta | undefined): TemplateDef {
     x += w;
     return c;
   });
-  return { w: def.w, h: def.h + TECH_ROW_H, cells: [...strip, ...def.cells.map((c) => ({ ...c, y: c.y + TECH_ROW_H }))] };
+  return { ...def, dy: TECH_ROW_H, h: def.h + TECH_ROW_H, cells: [...strip, ...def.cells.map((c) => ({ ...c, y: c.y + TECH_ROW_H }))] };
 }
 /** rozměr razítka listu [mm] podle šablony (s technickým pásem, když má list technické údaje mimo buňky šablony) */
 export const titleBlockSize = (meta: TechMeta | undefined): { w: number; h: number } => {
   const t = effectiveTemplate(meta);
-  return { w: t.w, h: t.h };
+  // tabulky nad razítkem jsou široké 180 mm – užší vlastní razítko nechá volný pruh vlevo, ať se s nimi sejde
+  return { w: Math.max(MAX_W, t.w), h: t.h };
 };
 /** pole, která šablona zobrazuje v buňkách (ostatní jdou do patičky); s `meta` včetně technického pásu */
-export const templateKeys = (t: TitleTemplate, meta?: TechMeta): string[] => (meta ? effectiveTemplate({ ...meta, template: t }) : TEMPLATES[t]).cells.map((c) => c.k);
+export const templateKeys = (t: TitleTemplate, meta?: TechMeta): string[] => (meta ? effectiveTemplate({ ...meta, template: t }) : TEMPLATES[t]).cells.map((c) => c.k).filter(Boolean);
 
 /** název šablony pro protokol a UI */
 export const templateLabel = (t: TitleTemplate): string => (t === "compact" ? tr("kompaktní") : t === "toolmaker" ? tr("nástrojářská (všechna pole)") : tr("ISO 7200 (výchozí)"));
@@ -496,6 +528,7 @@ export function fieldValue(k: string, meta: DrawingMeta, ctx: TitleCtx): string 
     case "scale": return ctx.scaleLabel;
     case "format": return ctx.sheet;
     case "mass": return meta.massKg != null ? fmtMass(meta.massKg) : "—";
+    case "company": return s(meta.company);
     case "sheet": return `${meta.sheetIndex ?? 1}/${meta.sheetCount ?? 1}`;
     case "quantity": {
       const q = s(meta.quantity);
@@ -574,9 +607,12 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
   const def = effectiveTemplate(meta);
   const x = a.W - a.margin - def.w;
   const y = a.H - a.margin - def.h;
+  const room = Math.max(MAX_W, def.w); // šířka tabulek a patičky nad razítkem
+  for (const c of def.cells) if (c.g?.bg) polys.push({ layer: "title", fill: true, color: c.g.bg, pts: [[x + c.x, y + c.y], [x + c.x + c.w, y + c.y], [x + c.x + c.w, y + c.y + c.h], [x + c.x, y + c.y + c.h]] });
   const fields: TitleFieldFit[] = [];
   const Tx = (tx: number, ty: number, s: string, size: number, bold = false, brand = false, anchor?: DText["anchor"]) => texts.push({ x: tx, y: ty, s, size, bold, brand, layer: "text", ...(anchor ? { anchor } : {}) });
-  rect(polys, x, y, def.w, def.h, "frame", 0.7);
+  if (def.lay?.e) ownFrames(polys, def.lay, def, x, y);
+  else rect(polys, x, y, def.w, def.h, "frame", 0.7);
   // čáry buněk (každá hrana jednou)
   const segs = new Set<string>();
   const seg = (x0: number, y0: number, x1: number, y1: number) => {
@@ -586,11 +622,61 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
     polys.push({ layer: "title", pts: [[x + x0, y + y0], [x + x1, y + y1]] });
   };
   for (const c of def.cells) {
+    if (def.lay?.e && c.g) continue; // rámečky zvolené firmou nakreslil ownFrames
     if (c.x > 0) seg(c.x, c.y, c.x, c.y + c.h);
     if (c.y > 0) seg(c.x, c.y, c.x + c.w, c.y);
   }
   let logoInfo: TitleBlockInfo["logo"];
   const g = generalTolOf(meta);
+  /** políčko vlastního razítka, které se kreslí jinak než buňka vestavěné šablony; false = kreslí se jako ona */
+  const ownCell = (c: Cell, q: GridCell): boolean => {
+    if (!q.k) return true;
+    const cx = x + c.x;
+    const cy = y + c.y;
+    if (q.k === "image") {
+      if (!q.img) return true;
+      const k = Math.min((c.w - 2) / Math.max(1, q.img.w), (c.h - 2) / Math.max(1, q.img.h));
+      const [iw, ih] = [q.img.w * k, q.img.h * k];
+      const ix = q.align === "center" || !q.align ? cx + (c.w - iw) / 2 : cx + c.w - 1 - iw;
+      const iy = cy + (c.h - ih) / 2;
+      pushImage(polys, q.img, ix, iy, iw, ih);
+      return true;
+    }
+    const label = q.label ?? (q.k === "text" ? "" : q.k === "own" ? (q.text ?? "") : fieldLabel(q.k));
+    const ls = q.labelSize ?? 2;
+    if (q.k === "projection") {
+      if (label) Tx(cx + 1.5, cy + ls + 1.2, label, ls);
+      const top = label ? ls + 2 : 1.5;
+      const sh = Math.min(7, c.h - top - 3.4, (c.w - 4) / 2.85); // osy značky přesahují kružnici o 1,5 mm
+      if (sh > 1) projectionSymbol(polys, cx + (c.w - sh * 2.85) / 2, cy + top + (c.h - top - sh) / 2, ctx.projection, sh);
+      return true;
+    }
+    if (q.k === "roughness" || (q.k === "tolerance" && g?.kind === "decimals")) return false; // značka drsnosti a tabulka tolerancí
+    const plain = c.h >= 8.5 && q.label === undefined && !q.labelSize && !q.align && !q.font && !q.color && q.k !== "text" && q.k !== "own";
+    const size = q.size ?? 3.2;
+    if (plain && ls + 1.2 + size + 2.6 <= c.h - 0.6) return false;
+    const value = q.k === "text" ? (q.text ?? "") : q.k === "own" ? (meta.own?.[q.text?.trim() ?? ""]?.trim() ?? "") : fieldValue(q.k, meta, ctx);
+    const style = { ...(q.color ? { color: q.color } : {}), ...(q.font ? { font: q.font } : {}) };
+    const put = (s: string, tx: number, ty: number, sz: number, bold: boolean, anchor?: DText["anchor"]) => texts.push({ x: tx, y: ty, s, size: sz, bold, layer: "text", ...style, ...(anchor ? { anchor } : {}) });
+    // nízké políčko: popisek a hodnota vedle sebe, jinak popisek nahoře
+    const beside = !!label && c.h < 7.5;
+    const lw = label ? textWidth(label, ls) : 0;
+    if (label) texts.push({ x: cx + 1.5, y: beside ? cy + c.h / 2 + ls * 0.36 : cy + ls + 1.2, s: label, size: ls, bold: false, layer: "text", ...style });
+    if (!value) return true;
+    const left = beside ? lw + 2.5 : 1.5;
+    const top = label && !beside ? ls + 2 : 0.8;
+    const f = fitOwn(value, c.w - left - 1.5, c.h - top - (label && !beside ? 1.2 : 0.8), size, !!q.bold, q.font);
+    const n = f.lines.length;
+    const block = f.size * (0.72 + 1.2 * (n - 1));
+    // pod popiskem na stejné řádce jako ve vestavěné šabloně, ať sousední políčka drží jednu linku; jinak na střed výšky
+    const line = cy + ls + 3.8 + f.size;
+    const base = label && !beside && n === 1 && line <= cy + c.h - 1 && c.h < 14 ? line : cy + top + (c.h - top - (label && !beside ? 1.2 : 0.8) - block) / 2 + f.size * 0.72;
+    const tx = q.align === "center" ? cx + left + (c.w - left - 1.5) / 2 : q.align === "right" ? cx + c.w - 1.5 : cx + left;
+    f.lines.forEach((l, i) => put(l, tx, base + i * 1.2 * f.size, f.size, !!q.bold, q.align === "center" ? "middle" : q.align === "right" ? "end" : undefined));
+    const key = q.k === "own" ? `own:${q.text ?? ""}` : q.k;
+    fields.push({ key, label: label || fieldLabel(q.k), value, size: round2(f.size), lines: n, shrunk: f.shrunk, small: f.small, where: "cell", cell: { x: cx, y: cy, w: c.w, h: c.h }, rows: f.lines });
+    return true;
+  };
   for (const c of def.cells) {
     const cx = x + c.x;
     const cy = y + c.y;
@@ -598,6 +684,7 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
       logoInfo = brandCell(cx, cy, c.w, c.h, meta, polys, texts, fields);
       continue;
     }
+    if (c.g && (c.g.k !== "projection" || c.g.label !== undefined || c.h < 12) && ownCell(c, c.g)) continue;
     if (c.k === "projection") {
       Tx(cx + 1.5, cy + 3.2, fieldLabel("projection"), 2);
       const sh = Math.min(7, c.h - 6.5);
@@ -650,6 +737,8 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
   // patička nad razítkem a tabulkami: rozměry v mm, pole mimo šablonu (ne technické údaje – ty mají buňky), legenda
   // oblastních úprav (R3), poznámka a list
   const keys = new Set(def.cells.map((c) => c.k as string));
+  // pevné razítko verze zdarma (vlna 28): vlastník výkresu z políčka firmy nezmizí, jde do patičky
+  const fixedCompany = meta.fixedTitle ? (meta.company?.trim() ?? "") : "";
   const req: string[] = [tr("Rozměry v mm")];
   if (!keys.has("tolerance") && g) req.push(tr("Nepředepsané tolerance {0}", generalTolText(g)));
   if (!keys.has("edges") && meta.edges?.trim()) req.push(tr("Hrany: {0}", sheetDecimals(meta.edges.trim())));
@@ -663,20 +752,23 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
     req.push(`${fieldLabel(k)}: ${v}`);
     fields.push({ key: k, label: fieldLabel(k), value: v, size: 2.5, lines: 1, shrunk: false, small: false, where: "footer" });
   }
+  if (fixedCompany) req.push(`${fieldLabel("company")}: ${fixedCompany}`);
   // poznámky k plechu (křížový zlom) jedním řádkem
   if (meta.formNotes?.length) req.push(meta.formNotes.join(", "));
   // revize modelu, ze které list vznikl (vlna 22, bod 20) – na konci řádku poznámky a čísla listu
-  const noteRow = [meta.overview ? tr("PŘEHLEDOVÝ LIST – nenahrazuje výkresy dílů") : "", meta.note?.trim() ?? "", keys.has("sheet") ? "" : tr("List {0}/{1}", meta.sheetIndex ?? 1, meta.sheetCount ?? 1), meta.modelRev ? tr("Model {0}", meta.modelRev) : ""].filter(Boolean);
-  const footer = footerLines([req.join(" · "), ...(meta.zoneLegend ?? []), ...(meta.dimLegend ?? []), noteRow.join(" · ")].filter(Boolean), def.w);
+  const noteRow = [meta.overview ? tr("PŘEHLEDOVÝ LIST – nenahrazuje výkresy dílů") : "", keys.has("note") ? "" : (meta.note?.trim() ?? ""), keys.has("sheet") ? "" : tr("List {0}/{1}", meta.sheetIndex ?? 1, meta.sheetCount ?? 1), meta.modelRev ? tr("Model {0}", meta.modelRev) : ""].filter(Boolean);
+  const footer = footerLines([req.join(" · "), ...(meta.zoneLegend ?? []), ...(meta.dimLegend ?? []), noteRow.join(" · ")].filter(Boolean), room);
   const ny = y - a.above;
   // vlna 26: list na výšku – razítko sahá k levému rámu (ISO 5457: 20 mm); text patičky by ležel přes jeho čáru
-  const fx = x <= 20.5 ? x + 1.5 : x;
+  const x0 = a.W - a.margin - room;
+  const fx = x0 <= 20.5 ? x0 + 1.5 : x0;
   footer.lines.forEach((l, i) => Tx(fx, ny - 1.8 - (footer.lines.length - 1 - i) * footer.pitch, l, footer.size));
   return {
     template: tpl,
-    x,
+    ...(def.lay ? { own: true as const, keys: [...keys].filter(Boolean) } : {}),
+    x: x0,
     y,
-    w: def.w,
+    w: room,
     h: def.h,
     projection: ctx.projection,
     ...(logoInfo ? { logo: logoInfo } : {}),
@@ -685,6 +777,51 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
     fields,
     footer: footer.lines,
   };
+}
+
+/** tloušťky rámečků zvolené firmou: stejně silné sousední dílce jedné strany = jedna čára */
+function ownFrames(polys: Poly[], l: TitleLayout, def: TemplateDef, x: number, y: number) {
+  const dy = def.dy ?? 0;
+  if (dy) rect(polys, x, y, def.w, dy, "frame", OUTER); // technický pás nad razítkem
+  const at = (list: number[], i: number) => list.slice(0, i).reduce((s, v) => s + v, 0);
+  for (const q of l.cells) {
+    const sides: Side[] = ["l", "t", ...(q.c + (q.cs ?? 1) === l.cols.length ? (["r"] as Side[]) : []), ...(q.r + (q.rs ?? 1) === l.rows.length ? (["b"] as Side[]) : [])];
+    for (const s of sides) {
+      const list = edgesOf(q, s).map((k) => edgeWidth(l, k));
+      const up = s === "l" || s === "r";
+      for (let i = 0; i < list.length; ) {
+        let j = i + 1;
+        while (j < list.length && list[j] === list[i]) j++;
+        if (list[i] > 0) {
+          const [p, e] = up ? [at(l.rows, q.r + i), at(l.rows, q.r + j)] : [at(l.cols, q.c + i), at(l.cols, q.c + j)];
+          const o = up ? at(l.cols, s === "l" ? q.c : q.c + (q.cs ?? 1)) : at(l.rows, s === "t" ? q.r : q.r + (q.rs ?? 1));
+          const pts: Vec2[] = up ? [[x + o, y + dy + p], [x + o, y + dy + e]] : [[x + p, y + dy + o], [x + e, y + dy + o]];
+          polys.push({ layer: "title", pts, ...(list[i] === INNER ? {} : { width: list[i], thick: true as const }) });
+        }
+        i = j;
+      }
+    }
+  }
+}
+
+/** poměr šířky textu v písmu políčka k Roboto (odhad `textWidth` je pro Roboto) */
+function fontRatio(s: string, font: TitleFont | undefined, bold: boolean): number {
+  if (!font) return 1;
+  if (font !== "mono") return font === "condensed" ? 0.9 : 1.08;
+  return Math.max(...s.split(/\s+/).filter(Boolean).map((w) => (0.6 * [...w].length) / textWidth(w, 1, bold)), 0.6 / 0.56);
+}
+/** text do políčka vlastního razítka: vlastní konce řádků platí, jinak se dlouhý text zmenší a zalomí jako ve vestavěné šabloně */
+function fitOwn(value: string, w: number, h: number, size: number, bold: boolean, font?: TitleFont): ReturnType<typeof fitText> {
+  const k = fontRatio(value, font, bold);
+  const max = Math.min(size, h / 0.8);
+  const own = value.split(/\r?\n/).map((l) => l.trim());
+  if (own.length > 1) {
+    const wide = Math.max(...own.map((l) => textWidth(l, 1, bold)), 1e-9) * k;
+    const sz = Math.max(FIT_FLOOR, Math.min(max, w / wide, h / (0.8 + 1.2 * (own.length - 1))));
+    return { lines: own, size: sz, shrunk: sz < size - 1e-9, small: sz < Math.min(size, FIT_MIN) - 1e-9 };
+  }
+  const f = fitText(value, w / k, h, max, bold);
+  return { ...f, shrunk: f.size < size - 1e-9, small: f.size < Math.min(size, FIT_MIN) - 1e-9 };
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -716,8 +853,17 @@ function footerLines(rows: string[], w: number): { lines: string[]; size: number
   return { lines, size: 1.6, pitch: 1.2 * 1.6 };
 }
 
+const pushImage = (polys: Poly[], g: TitleLogo, x: number, y: number, w: number, h: number) =>
+  polys.push({ layer: "title", pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], img: { x, y, w, h, src: g.src, ...(g.trace ? { trace: g.trace } : {}), ...(g.svg ? { svg: g.svg } : {}) } });
+
 /** Buňka firmy: logo (obrázek přizpůsobený buňce) a / nebo název firmy; bez obojího výchozí Mnástrojárna. */
 function brandCell(cx: number, cy: number, w: number, h: number, meta: DrawingMeta, polys: Poly[], texts: DText[], fields: TitleFieldFit[]): TitleBlockInfo["logo"] {
+  if (meta.fixedTitle) {
+    const k = Math.min(1, w / 55, h / 21);
+    texts.push({ x: cx + 3 * k, y: cy + h / 2 + 1 * k, s: "MCAD software", size: 5.2 * k, bold: true, brand: true, layer: "text" });
+    if (h >= 14) texts.push({ x: cx + 3 * k, y: cy + h / 2 + 6 * k, s: "www.mnastrojarna.cz", size: 2.4 * k, layer: "text" });
+    return undefined;
+  }
   const company = meta.company?.trim() ?? "";
   const logo = meta.logo?.src ? meta.logo : null;
   const pad = 1.5;
@@ -745,7 +891,7 @@ function brandCell(cx: number, cy: number, w: number, h: number, meta: DrawingMe
   const ih = logo.h * k;
   const ix = cx + pad + (bw - iw) / 2;
   const iy = cy + pad + (bh - ih) / 2;
-  polys.push({ layer: "title", pts: [[ix, iy], [ix + iw, iy], [ix + iw, iy + ih], [ix, iy + ih], [ix, iy]], img: { x: ix, y: iy, w: iw, h: ih, src: logo.src, ...(logo.trace ? { trace: logo.trace } : {}), ...(logo.svg ? { svg: logo.svg } : {}) } });
+  pushImage(polys, logo, ix, iy, iw, ih);
   return { x: round2(ix), y: round2(iy), w: round2(iw), h: round2(ih), ...(logo.name ? { name: logo.name } : {}) };
 }
 
@@ -783,7 +929,7 @@ export function nearestAci(hex: string): number {
 // ---------------------------------------------------------------- nový list a výpis
 
 /** údaje razítka, které nový list převezme z aktivního (šablona, logo, firma, zákazník, projekt, schválil …) */
-export const INHERITED_TITLE: (keyof DrawingMeta)[] = ["name", "number", "author", "revision", "date", "tolerance", "tolTable", "template", "logo", "company", "customer", "project", "checkedBy", "approvedBy", "quantity", "stock", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "geoTol", "edges", "roughness"];
+export const INHERITED_TITLE: (keyof DrawingMeta)[] = ["name", "number", "author", "revision", "date", "tolerance", "tolTable", "template", "layout", "own", "logo", "company", "customer", "project", "checkedBy", "approvedBy", "quantity", "stock", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "geoTol", "edges", "roughness"];
 export function inheritTitle(cur: Partial<DrawingMeta>): Partial<DrawingMeta> {
   const out: Record<string, unknown> = {};
   for (const k of INHERITED_TITLE) if (cur[k] !== undefined) out[k] = cur[k];

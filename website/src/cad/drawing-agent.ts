@@ -30,6 +30,7 @@ import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from
 import { noteViews } from "./w27vykres/view-changes";
 import { addChanges, changeText, diffAnns } from "./w27vykres/changes";
 import { applyLook, defaultDimLook } from "./w27vykres/dim-look-cmd";
+import { applyLay } from "./w28razitko/cmd";
 import { applyFeedback } from "./w27vykres/feedback-cmd";
 import { applyExtra } from "./w27vykres/extra-cmd";
 import { freeMark, dimsOverIso, shapeClashes, tidyMarks } from "./w27vykres/spread";
@@ -1210,6 +1211,23 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const r = await autoSheet({ doc, idx, compute, ...(extras ? { extras } : {}) }, { ...(cmd.sheet ? { sheet: cmd.sheet } : {}), ...(cmd.step ? { step: true } : {}) });
       put(r.sheet);
       log.push(...r.log);
+      // vlna 28 (AG28-02): co jediný průchod volby listu neokótoval (R rohů kapsy), dokreslí úplné dokótování; list se nezmění,
+      // když tím kót neubude
+      if (doc.kind !== "assembly") {
+        const lack = async () => {
+          const x = await computeSheet();
+          const c = sheetDimCheck(doc, withAnnotations(x, sheet().annotations), sheet().annotations, sheetOptions(sheet()));
+          return c ? missingItems(c).length : 0;
+        };
+        const n0 = await lack();
+        if (n0) {
+          const was = sheet();
+          const f = await applyCmd(doc, { k: "dimfill", what: "all", full: true }, compute, env);
+          doc.drawings = f.doc.drawings;
+          if ((await lack()) < n0) log.push(...f.log.map((l) => l.replace(/^✓/, " ")));
+          else put(was);
+        }
+      }
       // tepelné zpracování, tvrdost a povrchová úprava doslova ze zadání do prázdných buněk razítka
       const brief = doc.kind === "assembly" ? undefined : await env.brief?.();
       if (brief?.length) {
@@ -1901,6 +1919,12 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const res = await done({ changed: r.changed || created, open: r.open });
         return r.file ? { ...res, files: [r.file] } : res;
       }
+      if (cmd.cmd.op === "tlayout") {
+        const r = await applyLay(cmd.cmd, { doc, sheet, put, input: env.input });
+        log.push(...r.log);
+        const res = await done({ changed: r.changed || created, open: r.open });
+        return r.file ? { ...res, files: [r.file] } : res;
+      }
       if (cmd.cmd.op === "tpl") {
         // pojmenované šablony hlavičky s logem (vlna 22, bod 22j – cad/title-templates.ts)
         const c = cmd.cmd;
@@ -2327,7 +2351,10 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const anns = sheet().annotations;
       let gone: number[];
       if (cmd.targets === "all") gone = anns.map((_, i) => i);
-      else if (cmd.targets === "custom") gone = anns.flatMap((a, i) => (a.auto ? [] : [i]));
+      else if (cmd.targets === "proposals") {
+        const { isProposal } = await import("./w26vykres/proposals");
+        gone = anns.flatMap((a, i) => (isProposal(a) ? [i] : []));
+      } else if (cmd.targets === "custom") gone = anns.flatMap((a, i) => (a.auto ? [] : [i]));
       else {
         const set = new Set<number>();
         for (const t of cmd.targets) {

@@ -12,7 +12,8 @@ import { sourceKey } from "../assembly";
 import type { BuildResult, CadDoc } from "../types";
 import { SHAPE_STAMP } from "../w25gui18/app-version";
 import { mateFacesOf, noteMateFaces } from "./mate-faces";
-import { noteBug } from "../w28hlaseni/quiet";
+import { noteBug, quiet } from "../w28hlaseni/quiet";
+import { exactBox, HEAVY_MS, readyOf, type KnownPart } from "./ready-body";
 import { packPart, unpackPart } from "../w26vykon/lite";
 import { canDeflate } from "../w26vykon/lite-codec";
 
@@ -62,18 +63,35 @@ export async function packShapes(keys: Iterable<string>, resultOf: (key: string)
   return sum ? { app: version, parts, ...(exact ? { bodies } : {}) } : undefined;
 }
 
-/** samostatný díl nese hotový tvar, až když jeho stavba trvá aspoň tolik (ms) – u běžného dílu by soubor jen zvětšil */
-const HEAVY_MS = 1500;
+/** jak dlouho uložení čeká na přesné těleso (ms) */
+const EXACT_WAIT = 4000;
+/** výsledky, ke kterým už jádro přesné těleso dalo (nebo řeklo, že není) */
+const asked = new WeakSet<BuildResult>();
 const partKey = (doc: CadDoc) => sourceKey({ kind: "part", doc });
 
 /** Tvar těžkého dílu do jeho vlastního souboru; `r` = výsledek stavby právě tohoto postupu. */
-export async function packOnePart(doc: CadDoc, r: BuildResult | null | undefined, minMs = HEAVY_MS): Promise<FileShapes | undefined> {
-  if (!r || Math.max(r.ms, r.status.reduce((ms, s) => ms + (s.ms ?? 0), 0)) < minMs) return undefined;
+export async function packOnePart(doc: CadDoc, r: BuildResult | null | undefined, minMs = HEAVY_MS, exactOf?: (doc: CadDoc) => Promise<Uint8Array | null>): Promise<FileShapes | undefined> {
+  if (!r || Math.max(r.ms, r.status.reduce((ms, s) => ms + (s.ms ?? 0), 0)) < minMs || r.metrics?.valid === false) return undefined;
+  if (exactOf && !r.exact && !asked.has(r)) {
+    // jádro může zrovna dlouho počítat něco jiného – uložení na ně nečeká, soubor pak těleso jen nenese
+    const x = await Promise.race([exactOf(doc).catch((bug0) => quiet(bug0, "file-shapes.exact", null)), new Promise<undefined>((ok) => setTimeout(ok, EXACT_WAIT, undefined))]);
+    if (x !== undefined) asked.add(r);
+    if (x) r.exact = x;
+  }
   return packShapes([partKey(doc)], () => r);
 }
-/** Hotový obraz samostatně otevřeného dílu ze souboru – ukáže se hned, přesné těleso mezitím počítá jádro. */
-export async function partShape(doc: CadDoc): Promise<BuildResult | null> {
-  return known.size && doc.kind !== "assembly" && doc.kind !== "draft" ? ((await shapeOf(partKey(doc)))?.result ?? null) : null;
+/**
+ * Hotový obraz samostatně otevřeného dílu ze souboru – ukáže se hned. Přesné těleso ze stejné verze výpočtu dostane jádro
+ * (`know`) a stavba dílu jím začne; jinak ho mezitím počítá z postupu.
+ */
+export async function partShape(doc: CadDoc, know?: (parts: KnownPart[]) => Promise<unknown>): Promise<BuildResult | null> {
+  if (!known.size || doc.kind === "assembly" || doc.kind === "draft") return null;
+  const key = partKey(doc);
+  const s = await shapeOf(key);
+  const ready = s?.current ? readyOf(s.result) : undefined;
+  const box = ready && know ? exactBox(s!.result) : undefined; // bez obálky by díl platil za odlehčený
+  if (box) await know!([{ key, source: { kind: "part", doc }, box, ready }]).catch((bug0) => quiet(bug0, "file-shapes.know", null));
+  return s?.result ?? null;
 }
 
 const sizeOf = (x?: { data: string; body?: string }) => (x ? x.data.length + (x.body?.length ?? 0) : 0);

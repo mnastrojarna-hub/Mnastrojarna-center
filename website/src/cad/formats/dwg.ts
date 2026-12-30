@@ -32,6 +32,7 @@ import {
 import type { DText, DrawingResult, Layer as DLayer, Poly } from "../drawing";
 import { cadArcAngles, polyArcOk } from "../drawing-arcs";
 import { imageRects, nearestAci } from "../title-block";
+import { TITLE_FONTS } from "../w28razitko/fonts";
 import { circleFrom3, entityPath } from "../sketch";
 import type { SketchEntity, Vec2 } from "../types";
 import { DWG_SIGNATURE, DWG_VERSIONS, type DwgVersion } from "./dwg-versions";
@@ -167,8 +168,11 @@ function addPoly(ctx: Ctx, p: Poly, H: number) {
   if (p.fill && p.pts.length >= 3) {
     const [a, b, c] = p.pts;
     const d = p.pts[3] ?? c;
-    const so = new Solid(new XYZ(a[0], Y(a[1]), 0), new XYZ(b[0], Y(b[1]), 0), new XYZ(c[0], Y(c[1]), 0), new XYZ(d[0], Y(d[1]), 0));
+    // výplň políčka vlastního razítka je obdélník (rohy SOLID 1-2-4-3)
+    const [e3, e4] = p.color ? [d, c] : [c, d];
+    const so = new Solid(new XYZ(a[0], Y(a[1]), 0), new XYZ(b[0], Y(b[1]), 0), new XYZ(e3[0], Y(e3[1]), 0), new XYZ(e4[0], Y(e4[1]), 0));
     so.layer = layer;
+    if (p.color) so.color = new Color(nearestAci(p.color));
     ctx.doc.entities!.add(so);
     return;
   }
@@ -197,10 +201,23 @@ function addPoly(ctx: Ctx, p: Poly, H: number) {
   ctx.doc.entities!.add(pl);
 }
 
+/** textový styl písma vlastního razítka (vlna 28), založí se při prvním použití */
+function ownStyle(ctx: Ctx, font: NonNullable<DText["font"]>): TextStyle {
+  const { style, regular } = TITLE_FONTS[font];
+  let s = ctx.doc.textStyles!.tryGetValue(style);
+  if (!s) {
+    s = new TextStyle(style);
+    s.filename = regular;
+    ctx.doc.textStyles!.add(s);
+  }
+  return s;
+}
+
 function addText(ctx: Ctx, t: DText, H: number) {
   const te = new TextEntity(encodeText(t.s, ctx.unicode));
   te.layer = ctx.layers.get(t.layer === "dim" ? "KOTY" : "TEXT")!;
-  te.style = ctx.style;
+  te.style = t.font ? ownStyle(ctx, t.font) : ctx.style;
+  if (t.color) te.color = new Color(nearestAci(t.color));
   te.height = t.size * 0.72; // výška verzálek ≈ 72 % velikosti písma v SVG (stejně jako DXF)
   te.rotation = (-(t.rotate ?? 0) * Math.PI) / 180; // SVG otáčí po směru hodinových ručiček, DWG proti
   const p = new XYZ(t.x, H - t.y, 0);

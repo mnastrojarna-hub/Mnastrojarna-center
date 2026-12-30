@@ -13,9 +13,19 @@ const OURS = new Set(["22023", "42501", "53400"]);
 
 export const mncadReady = (): boolean => Boolean(process.env.MNCAD_ADMIN_KEY?.trim());
 
+/**
+ * Klíč z toho, co je vložené ve Vercelu. SQL Editor kopíruje i záhlaví tabulky, uvozovky nebo nový řádek; takový text do hlavičky
+ * dotazu nejde a dřív se to ukázalo jako „databáze neodpovídá“. null = klíč v textu není celý.
+ */
+export function adminKey(raw: string | undefined): string | null {
+  const find = (s: string) => /mncad_admin_[0-9a-f]{40}(?![0-9a-f])/.exec(s)?.[0] ?? null;
+  return raw ? find(raw) ?? find(raw.replace(/[^\x21-\x7e]/g, "")) : null;
+}
+
 export async function mncadRpc<T>(who: string, fn: string, args: Record<string, unknown> = {}): Promise<Result<T>> {
-  const key = process.env.MNCAD_ADMIN_KEY?.trim();
-  if (!key) return { ok: false, error: "Chybí klíč správy MCADu (MNCAD_ADMIN_KEY) v prostředí serveru." };
+  if (!mncadReady()) return { ok: false, error: "Chybí klíč správy MCADu (MNCAD_ADMIN_KEY) v prostředí serveru." };
+  const key = adminKey(process.env.MNCAD_ADMIN_KEY);
+  if (!key) return { ok: false, error: "Ve Vercelu je v MNCAD_ADMIN_KEY něco jiného než klíč správy. Klíč začíná mncad_admin_ a má za tím 40 znaků. Vlož ho znovu celý a dej Redeploy." };
   let status: number;
   let data: unknown;
   try {

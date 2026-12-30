@@ -284,7 +284,7 @@ zatížení, aby šlo výkon včas přidat. Proto první spuštění = VE28-01, 
 | VE28-12 | Menší soubory: projekt `.mcad`, sítě a sdílené odkazy (stejný díl jen jednou, sbalené sítě) | celý motor pod 30 MB a otevře se bez zaseknutí | rozpracováno: opakovaný díl je v souboru jednou, podsestava s 1 411 kusy 11,7 → 6,7 MB i s hotovými tvary. Projekt nad 4 MB se ukládá zabalený (`w28rychlost/pack-file.ts`), otevře se starý i nový zápis. Celý motor (111 různých dílů, 3 558 kusů, s tvary i přesnými tělesy) 37 → 28 MB; složí se za 56 s, kolize všech dílů 5,5 min při 3,1 GB. Zbývají sdílené odkazy. Celý motor se v prohlížeči podruhé otevře za 3 s při 0,94 GB, uložení trvá 6–7 s (27,6 MB). |
 | VE28-13 | Rychlost modelování: změna kóty nebo prvku přepočítá jen to, co na ní závisí; okno mezitím reaguje | běžný díl (30 prvků) do 1 s, v sestavě 1 000 dílů do 3 s, okno nikdy nestojí déle než 0,2 s | rozpracováno: těžký díl motoru 90 → 30 s, největší skříň nedoběhla → 2 min, pozice na výkresu velké sestavy 5,4 → 2,1 s. Práce v sestavě s 1 411 součástmi: skrytí dílu 1,6 → 0,24 s, posun 1,5 → 0,45 s, vložení dílu 2,8 → 0,76 s, nejdelší zaseknutí okna 1,6 → 0,17 s (opakovaný díl je v paměti jednou – `w28rychlost/clone-doc.ts`, obrys sestavy bez zbytečného procházení bodů); trvalá zkouška `cad-w28-odezva`. Uložené tvary platí i po nasazení nové verze, když se výpočet tvarů nezměnil (`scripts/otisk-tvaru.mjs`). Deska s 90 různými dírami textem 44 → 11,5 s (dřív rostla s druhou mocninou): síť před řezem jen u zakřivených ploch (`fastbool.ts`), výška povrchu pro řadu děr z tělesa před nimi (`w28rychlost/hole-base.ts`); rozpracováno: opakovaná stavba dílů v sestavě odpadla; časy „do 1 s / 3 s“ nezměřené; 30. 12.: deska s 26 prvky se celá přepočítá za 1,25 s na vytíženém stroji (dřív 1,45 s), změna posledního prvku za 0,2 s – objem tělesa se měří jednou místo čtyřikrát (`w28rychlost/quick-volume.ts`) |
 | VE28-14 | Příkaz `stav` a přepočet vazeb hned po otevření sestavy díly znovu nestaví | `stav` po otevření ukázky do 10 s | hotovo na větvi: hotový díl (ukázka i `.mcad`) nese geometrii ploch vazeb, vazby postupového nástroje 92 → 0,06 s, převzetí 102 dílů 0,5 s (`w28rychlost/mate-faces.ts`); v prohlížeči `stav` hned po otevření 130 → 1,3 s |
-| VE28-06 | Stálé měření těchto cílů před každým nasazením, zhoršení nasazení zastaví | měřítka běží v kontrole a mají uloženou historii | |
+| VE28-06 | Stálé měření těchto cílů před každým nasazením, zhoršení nasazení zastaví | měřítka běží v kontrole a mají uloženou historii | hotovo na větvi vydání 8: velikost startu, paměť a čas velké sestavy v kontrole větve i před nasazením |
 
 **Od 29. 12. 2026 má VE28-10, 08, 13, 02, 11, 12, 09 přednost před bezvýkresovou dokumentací** (majitel: zaseknutá velká sestava zákazníka naštve).
 
@@ -379,9 +379,9 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-64 | Hodnocení po `výkres auto` radí znovu `výkres auto` | rada vede ke změně: co přesně zvětšit nebo přesunout; stejný příkaz se neopakuje | hotovo na větvi 30. 12. 2026 |
 | MO28-65 | Jediný detail se jmenuje C, písmeno B chybí | po vyřazení detailu se písmena přečíslují, řezy a detaily jdou po sobě | hotovo na větvi 30. 12. 2026 |
 | MO28-66 | Kóty Ø1514,638 a 316,079 a šrafovaná žebra v podélném řezu | kóty z kuželů nejvýš na setinu nebo přes úhel; žebra a vzpěry podélně nešrafovat | hotovo na větvi 30. 12. 2026 |
-| MO28-67 | Skříň ventilátoru: A0, 86/100, odkaz „72× Ø13“ vede přes celý pohled | odkaz krátký, list ≥ 95/100 | v plánu |
-| MO28-68 | Výstupní skříň turbíny: 11 svislých Ø, pět kót se nevešlo, list je pracovní | tabulka bodů i tady, list hotový | v plánu |
-| MO28-69 | Střední skříň: jedna svislá kóta 500 bez Ø; čísla pozic turbíny a kompresoru nejdou po sobě | Ø u všech průměrů, pozice popořadě | v plánu |
+| MO28-67 | Skříň ventilátoru: A0, 86/100, odkaz „72× Ø13“ vede přes celý pohled | odkaz krátký, list ≥ 95/100 | odkaz krátký, hotovo na větvi (vydání 8), list 90/100; zbývá detail drobných kót 20 mm, 3D náhled a rozlišení přední / zadní příruby u dvou skupin 72× Ø13 |
+| MO28-68 | Výstupní skříň turbíny: 11 svislých Ø, pět kót se nevešlo, list je pracovní | tabulka bodů i tady, list hotový | **hotovo** na větvi: A1, 96/100, HOTOVO pro výrobu |
+| MO28-69 | Střední skříň: jedna svislá kóta 500 bez Ø; čísla pozic turbíny a kompresoru nejdou po sobě | Ø u všech průměrů, pozice popořadě | list 100/100; kóta 500 je vzdálenost rovných konců žeber, ne průměr – bez Ø je správně. Zbývá pořadí pozic na listech sestav |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | rozpracováno: MCP server běží na Supabase projektu CADu a celá cesta (návrh, potvrzení, otevření v prohlížeči) je vyzkoušená; zbývá zkouška přímo v ChatGPT a Claude z účtů majitele. |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 
@@ -403,7 +403,7 @@ Zásady:
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
 | AG28-01 | Jeden příkaz na celý úkol: zadání → model → výkres → kontrola → automatická oprava → balík (STEP, PDF, DXF, protokol) | cizí agent dostane hotový balík jedním voláním bez čtení návodu | |
-| AG28-02 | Automatická oprava výkresu (KT28-10) a selhaných operací; když to nejde, vrátí označené místo a přesný příkaz | ≥ 95 % výkresů bez ruční opravy | |
+| AG28-02 | Automatická oprava výkresu (KT28-10) a selhaných operací; když to nejde, vrátí označené místo a přesný příkaz | ≥ 95 % výkresů bez ruční opravy | čtečka běžných vět hotová na větvi (vydání 8): 28 z 30 předem neviděných vět (93 %; z toho 2 oprávněné otázky, 1 díl čeká na toleranci polohy), minule 59 %. Zbývá: závit v čele hřídele, kuželové zapuštění, obecná drážka, výkres desky s kapsou bez řezu |
 | AG28-03 | Nástroje pojmenované podle výsledku (`create_3d_cad_model`, `create_manufacturing_drawing`, `create_assembly`, `inspect_step_file`, `check_interferences`, `simulate_mechanism`, `repair_drawing`, `export_manufacturing_package`); popis s běžnými větami („okótuj STEP“, „sestava s kusovníkem“), vstupy, jednotky, meze | stejné názvy v MCP, pluginu i CLI, tři jazyky | |
 | AG28-04 | Zkouška výběru nástroje v čistých konverzacích: 10 nepřímých, 5 přímých a 5 nevhodných zadání | ≥ 9/10, 5/5, 0/5; opakovat po každé změně popisů | |
 | AG28-05 | Bez pluginu: krátká stránka pro agenty, projektové pravidlo pro Codex a Claude Code, ukázka vstup → model → výkres → protokol v cs / en / de | agent bez pluginu začne pracovat do jedné minuty | |
@@ -436,10 +436,10 @@ Zkoušeno ve verzi 0.1.0-0fb574c5: 654 součástí, 211 dokumentů. „Opraveno�
 | KT28-16 | Dotyk s objemem 0,03 mm³ při hloubce 0; překryv těles uvnitř jednoho dílu se nekontroluje | mez podle hloubky; kontrola uvnitř dílu | **opraveno** (mez podle hloubky, překryv těles uvnitř dílu) |
 | KT28-17 | Souběžné velké exporty končí „Killed“ | hlídat paměť celého počítače, čekat ve frontě, pokračovat | **opraveno** (hlídání paměti a obnova jádra) |
 | KT28-18 | Polohy článků řetězu počítané mimo MNCAD | řetěz a řemen po dráze i v pohybu | hotovo pro řetěz a ozubený řemen s koly z tabulky (čeká na nasazení); zbývá klínový a plochý řemen, vlastní kola a kolize článků v pohybu |
-| KT28-19 | Sdílení celé hierarchie: soubory se upravovaly v Pythonu | všechny výkresy i z podúrovní nativně, na odkazu ověřené počty (navazuje na PR28) | |
-| KT28-20 | 1 053 z 1 058 běhů bez zakázky a původu | CLI založí deník zakázky samo | |
+| KT28-19 | Sdílení celé hierarchie: soubory se upravovaly v Pythonu | všechny výkresy i z podúrovní nativně, na odkazu ověřené počty (navazuje na PR28) | hotovo na větvi vydání 8: „sdílet celý projekt“ vezme i výkresy podúrovní a vypíše ověřené počty |
+| KT28-20 | 1 053 z 1 058 běhů bez zakázky a původu | CLI založí deník zakázky samo | hotovo na větvi vydání 8: CLI vede deník samo, nezadané zůstává k potvrzení |
 | KT28-21 | Po změně jednoho dílu se počítá vše | přepočítat jen změněné (VE28-08) | |
-| KT28-22 | Kolize mezi polohami, proudění, teplo, pevnost | spojité kolize sestavy; pevnost MO28-08; proudění a teplo později | |
+| KT28-22 | Kolize mezi polohami, proudění, teplo, pevnost | spojité kolize sestavy; pevnost MO28-08; proudění a teplo později | rozpracováno: pevnost hotová; potrubí a teplo se dělají (SI28-02, 03) |
 | KT28-23 | Ukázkový model na web | bez cizích značek a log, opravený řetěz a dotyky brzd, bez kolizí | **hotovo** (motorka 191 dílů, 656 kusů, 0 kolizí) |
 | KT28-24 | STEP uzlu, kde se potkají tři trubky, byl po znovunačtení neplatný | křivky průniku se přepočítají i s výchozí tolerancí, hustší kontrola | **opraveno** |
 
@@ -464,7 +464,7 @@ Zkoušeno ve verzi 0.1.0-0fb574c5 (starší balík z npm, web je novější): 24
 | ST28-13 | Po načtení DXF chybí na okraji poznámka o chybějící vazbě na model | poznámka jen u strojního výkresu, u stavby se netiskne vůbec | **hotovo** |
 | ST28-14 | GPT bere starší verzi z npm a vypnul si hlášení (`--no-report`) | nová verze hlášení vypnout neumožní; vydání na npm čeká na majitele | **hotovo** |
 | ST28-15 | Kontrola kolizí u dílu z více těles hlásila průnik, který neexistuje | všechna tělesa dílu jdou do výpočtu jednotlivě | **hotovo** |
-| ST28-16 | Totéž riziko u řezu na výkrese a u svaru přes více těles | ověřit na dílu z více těles, případně opravit stejně | v plánu |
+| ST28-16 | Totéž riziko u řezu na výkrese a u svaru přes více těles | ověřit na dílu z více těles, případně opravit stejně | hotovo na větvi vydání 8: řez z více těles i koutový svar přes žebro doložené zkouškou |
 | ST28-17 | Úhlová kóta mohla skončit mimo list | mimo list se počítá jako překryv, kóta se posune blíž | **hotovo** |
 | ST28-18 | Poloha šikmé trubky nešla okótovat, funkční rozměr na souřadnicové kótě se nepočítal | zkouší se i další rohy v pohledu kolmém na plochu; souřadnicová kóta platí | **hotovo** |
 | ST28-19 | Svarový kov u T spoje zasahoval do plechu (objem dvakrát) | kov svaru se ořízne o spojované díly | **hotovo** |
@@ -546,3 +546,56 @@ Obě cesty vedou do STEP: barva pro člověka a starší programy, údaj AP242 p
 
 Pořadí: 01 → 15 → 02 → 03 → 04 → 06 → 08 → 05 → 09 → 07 → 14, potom 10–13. První použitelné vydání = 01–04, 15, 16 + zápis barev a legendy. Navázat na dnešní razítko přepočtu listu (`drawing-recompute.ts`), které zastaralý výkres už pozná.
 Zařazení: hned po dokončení motoru textem; motor pak dostane i bezvýkresovou podobu jako ukázku.
+
+## Vlastní razítko firmy a tabulka děr u velkých desek (RZ28, zadání majitele 30. 12. 2026)
+
+Placená firma si upraví celý pravý dolní roh výkresu: rámečky, políčka, písmo, loga, obrázky. Verze zdarma má vždy razítko MCAD.
+Omezení verze zdarma platí až po zapnutí placené verze v CRM (AD28-07); do té doby se pro nikoho nic nemění.
+
+| Bod | Co | Stav |
+|---|---|---|
+| RZ28-01 | Editor razítka: tabulka políček (velikost, sloučení, rámečky a jejich tloušťka, vlastní texty, automatické údaje, písmo, zarovnání, barva), loga a obrázky | hotovo |
+| RZ28-02 | Stejná úprava textem pro agenty a uložení jako firemní šablona, přenos mezi počítači a kolegy | hotovo |
+| RZ28-03 | Šablona platí v PDF, DXF, DWG, ve 2D výkresech, na listech sestav a v legendě bezvýkresové dokumentace | hotovo (list sestavy používá stejné vykreslení, zvlášť nezkoušen) |
+| RZ28-04 | Kontroly výkresu a zpětné čtení umějí vlastní razítko: povinné údaje, překryvy, šablona na malých i velkých formátech | hotovo |
+| RZ28-05 | Zdarma vždy razítko „MCAD software“, vlastní razítko podle tarifu firmy (vázáno na AD28-07) | hotovo |
+| RZ28-06 | Velká deska s mnoha dírami: označení A1, A2, B1… u díry, tabulka název – X – Y, počátek 0 v označeném rohu; pravidelné rastry dál souřadnicově | hotovo na větvi: písmeno a číslo u díry, tabulka X / Y od 0 v rohu; pravidelné rastry dál souřadnicově |
+| RZ28-07 | Tabulka druhů děr: písmeno = popis jednou (A = M6 skrz; B = Ø3,2 skrz, zahloubení ⌴Ø6 ↧4), značky podle normy | hotovo na větvi: popis druhu jednou v záhlaví tabulky, značky ⌴ ↧, uložení H7; zahloubení se z tabulky počítá jako okótované |
+| RZ28-08 | Stovky děr: tabulka se dělí do sloupců a na další list, značky se nepřekrývají, zkouška na 100, 300 a 1 000 dírách | rozpracováno: 72, 100 a 300 děr na jednom listu bez překryvů (300 děr 150 → 72 s); 1 000 děr zatím narazí na limit 300 s, zrychluje se výkres (větev claude/w28-vykres-1000) |
+
+## Počítadlo skutečného používání (PO28, zadání majitele 30. 12. 2026)
+
+Nepočítají se návštěvy, ale ti, kdo opravdu něco nakreslili. Zvlášť lidé, zvlášť agenti. Bez cookies, bez jmen a bez obsahu modelu.
+
+| Bod | Co | Stav |
+|---|---|---|
+| PO28-01 | Příjem na webu: denní, týdenní a měsíční počet různých lidí a agentů; ukládá se jen otisk se solí, která po skončení období zmizí | hotovo na větvi (vydání 8) |
+| PO28-02 | Prohlížeč započte člověka po první vlastní změně modelu, skici nebo výkresu; pouhé otevření ne | hotovo na větvi (vydání 8) |
+| PO28-03 | Příkazová řádka a MCP započtou agenta po prvním zadání, které něco postavilo; zkoušky a vývoj se nepočítají | hotovo na větvi (vydání 8) |
+| PO28-04 | Přehled pro majitele: dnes, týden, měsíc, graf po dnech, lidé a agenti; přístup jen přes tajný odkaz | hotovo na větvi (vydání 8) |
+
+## Simulace proudění, tepla a odrazu (SI28, zadání majitele 30. 12. 2026)
+
+Cíl: ověřit výrobek výpočtem dřív, než jde do výroby, s přehledným obrazem výsledku. Každý druh výpočtu smí být nabídnut až potom,
+co vyjde proti zveřejněnému měření nebo přesnému řešení; u výsledku je vždy vidět odchylka ověřovací úlohy a meze platnosti.
+Velké výpočty nepůjdou v prohlížeči – potřebují výpočetní server (objednává majitel, viz „Pořadí k serveru“).
+
+| Bod | Co | Stav |
+|---|---|---|
+| SI28-01 | Rozhodnutí o výpočetním jádru: co v prohlížeči, co na serveru, hotové řešiče a jejich licence, vlastní části | otevřeno |
+| SI28-02 | Potrubí a hydraulika: průtok, tlaková ztráta, kolena, ventily, čerpadlo, hydraulický válec (rychlý výpočet v prohlížeči) | rozpracováno (větev claude/w28-simulace) |
+| SI28-03 | Vedení tepla a ohřev dílu na síti, kterou už má pevnost; teplotní napětí a roztažení | rozpracováno (větev claude/w28-simulace) |
+| SI28-04 | Aerodynamický tunel: obtékání dílu a sestavy, vztlak, odpor, tlak na povrchu (podzvukově) | otevřeno |
+| SI28-05 | Proudění uvnitř dílů: kanály, ventily, chlazení, míchání | otevřeno |
+| SI28-06 | Stlačitelné a nadzvukové proudění: rázové vlny, trysky, vstupy, náporové motory | otevřeno |
+| SI28-07 | Hoření ve spalovací komoře: teplota, tlak, složení spalin | otevřeno |
+| SI28-08 | Točivé stroje: lopatky, kompresor, turbína, vrtule, čerpadlo | otevřeno |
+| SI28-09 | Hydrodynamika: ponorka, trup lodi s hladinou, odpor, vztlak, stabilita | otevřeno |
+| SI28-10 | Souběh proudění a namáhání: tlak a teplota z proudění rovnou zatíží díl (vzduch i voda) | otevřeno |
+| SI28-11 | Aerodynamický ohřev podle rychlosti, výšky a hustoty vzduchu | otevřeno |
+| SI28-12 | Odraz radaru a světla od povrchu, podle materiálu a směru | otevřeno |
+| SI28-13 | Zobrazení: barevné mapy tlaku, teploty a rychlosti, proudnice, řez proudem, animace, legenda s jednotkami, bod s hodnotou pod kurzorem, porovnání variant, mobil | otevřeno |
+| SI28-14 | Průvodce zadáním: rychlost, výška, kapalina, teplota; kontrola zadání a srozumitelný závěr „vyhovuje / nevyhovuje, kde a proč“ | otevřeno |
+| SI28-15 | Ověřovací úlohy: válec, koule, křídlo NACA 0012, Moodyho diagram, rázová trubice, klín v nadzvuku, odraz od koule | otevřeno |
+| SI28-16 | Vše i textem pro agenty, protokol výpočtu do PDF | otevřeno |
+| SI28-17 | Právní prověření vývozu: výpočty nadzvuku a odrazu radaru mohou spadat pod kontrolu zboží dvojího užití (nařízení EU 2021/821) – před zveřejněním SI28-06, 11, 12 | otevřeno |

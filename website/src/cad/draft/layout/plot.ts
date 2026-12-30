@@ -21,6 +21,7 @@ import { isViewportInner, vpDrawList } from "./kinds";
 import { findLayout, parseSheet, printableRect, sheetRect } from "./sheets";
 import type { DViewport } from "./types";
 import { penColor } from "../w27vykres2d/pen";
+import { withDraftRight } from "../../w28razitko/draft";
 import { ratioLabel, unitMm, vpPolygon, vpXf } from "./util";
 
 export type RGB = [number, number, number];
@@ -338,7 +339,9 @@ export function plotLayout(model: DraftModel, layoutKey: string, opts: PlotOpts 
   if (!l) throw new Error(`layout ${layoutKey}`);
   return plotLayoutObj(model, l, opts);
 }
-export function plotLayoutObj(model: DraftModel, l: DraftLayout, opts: PlotOpts = {}): PlotPage {
+export function plotLayoutObj(model0: DraftModel, l0: DraftLayout, opts: PlotOpts = {}): PlotPage {
+  const model = withDraftRight(model0); // pevné razítko verze zdarma (vlna 28)
+  const l = model === model0 ? l0 : ((model.layouts ?? []).find((x) => x.id === l0.id) ?? l0);
   const sr = sheetRect(l);
   const sw = sr.x1 - sr.x0;
   const shh = sr.y1 - sr.y0;

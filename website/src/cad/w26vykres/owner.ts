@@ -8,6 +8,7 @@ import type * as r from "replicad";
 import type { BalloonItem, Cam } from "../drawing";
 import type { Vec2, Vec3 } from "../types";
 import { meshOf, occsOf } from "../w27velky/parts";
+import { plainMesh } from "../w28rychlost/plain-mesh";
 import { short, taped } from "../w27ukazky/tape";
 import { componentOf } from "./uncut";
 
@@ -27,8 +28,10 @@ const N = 420;
 const MAX_TRIS = 3_000_000;
 const MAX_FACES = 60_000;
 
-const meshMemo = new WeakMap<object, { sig: string; meshes: Mesh[] | null }>();
+let meshMemo = new WeakMap<object, { sig: string; meshes: Mesh[] | null }>();
 const mapMemo = new WeakMap<object, Map<string, OwnerMap>>();
+/** pustí sítě výskytů (VE28-10); mapy pohledů zůstávají */
+export const dropOwnerMeshes = (): void => void (meshMemo = new WeakMap());
 const dot = (a: Vec3, x: number, y: number, z: number) => a[0] * x + a[1] * y + a[2] * z;
 
 function meshesOf(shape: r.Shape3D, items: readonly BalloonItem[], sig: string): Mesh[] | null {
@@ -60,13 +63,13 @@ function meshesOf(shape: r.Shape3D, items: readonly BalloonItem[], sig: string):
       const box = s.boundingBox.bounds as [Vec3, Vec3];
       const size = Math.hypot(box[1][0] - box[0][0], box[1][1] - box[0][1], box[1][2] - box[0][2]);
       const c = componentOf(box, items);
-      const m = s.mesh({ tolerance: Math.max(0.05, size / 400), angularTolerance: 0.35 });
+      const m = plainMesh(s, Math.max(0.05, size / 400), 0.35);
       tris += m.triangles.length / 3;
       if (tris > MAX_TRIS) {
         out = null;
         break;
       }
-      out.push({ item: c ? items.indexOf(c as BalloonItem) : -2, v: Float32Array.from(m.vertices), t: Uint32Array.from(m.triangles) });
+      out.push({ item: c ? items.indexOf(c as BalloonItem) : -2, v: m.vertices, t: m.triangles });
     }
   } catch {
     out = null; // bez sítě: rozmístění po obálkách jako dřív

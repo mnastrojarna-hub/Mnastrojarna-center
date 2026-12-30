@@ -55,19 +55,21 @@ export function plan(i: TaskInput, slug: string): Plan | { missing: string[]; pa
     return { kind: "sestava", name, model: a.model.join("\n"), drawing: a.drawing, assumed, assembly: true };
   }
   let part = i.part ?? null;
+  let whole = false;
   if (!part) {
     const r = readBrief(i.brief ?? "");
     if (!r.part || r.missing.length) return { missing: r.missing, part: r.part, assumed: r.assumed };
     part = r.part;
+    whole = !!r.whole;
     assumed.push(...r.assumed);
   }
   // uložení ze zadání patří na výkres, i když ho agent do dílu nezapsal
   const fits = fitsOfBrief(i.brief ?? "").fits.map((f) => ({ diameter: f.d, fit: f.fit }));
   const tolerances = [...(part.tolerances ?? []), ...fits.filter((f) => !part!.tolerances?.some((t) => Math.abs(t.diameter - f.diameter) < 1e-6) && !part!.segments?.some((s) => s.fit === f.fit && Math.abs(s.diameter - f.diameter) < 1e-6))];
-  const all = generalOfBrief(i.brief ?? "", part);
+  const all: ReturnType<typeof generalOfBrief> = whole ? { faces: [], missing: [] } : generalOfBrief(i.brief ?? "", part);
   // strana jmenovaná v zadání platí i pro výkres – značka jde do modelu a list si ji bere odtud
   if (!part.faces?.length && all.faces.length) part = { ...part, faces: all.faces };
-  const asked = !!(tolerances.length || part.general_tolerance || part.roughness || part.faces?.length || all.general_tolerance);
+  const asked = !!(tolerances.length || part.general_tolerance || part.roughness || part.faces?.length || part.surfaces?.length || all.general_tolerance);
   noDrawing ||= i.goal === "model" && asked;
   // strana v poli faces drsnost ze zadání vysvětluje; údaj bez místa se nevynechá mlčky ani na výkrese
   const open = i.part?.faces?.some((f) => f.roughness !== undefined) ? [] : all.missing;

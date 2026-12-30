@@ -158,6 +158,7 @@ function licenseText(moduleIds) {
     "",
     "Roboto (fonts/Roboto-Regular.ttf, fonts/Roboto-Bold.ttf) – Copyright Google LLC, Apache License 2.0",
     "(https://www.apache.org/licenses/LICENSE-2.0).",
+    "Roboto Condensed, Roboto Mono, Roboto Slab (title block fonts): fonts/LICENSE-fonts.txt",
     "",
   ];
   for (const [name, dir] of packagesOf(moduleIds)) {
@@ -249,7 +250,7 @@ export async function buildDist({ outRoot = path.join(ROOT, "public", "cad", "cl
     const files = new Map();
     files.set("mcad.mjs", { data: js, mode: 0o755 });
     files.set("replicad_single.wasm", { data: wasm });
-    for (const f of ["Roboto-Regular.ttf", "Roboto-Bold.ttf"]) files.set(`fonts/${f}`, { data: fs.readFileSync(path.join(ROOT, "public", "fonts", f)) });
+    for (const f of fs.readdirSync(path.join(ROOT, "public", "fonts"))) files.set(`fonts/${f}`, { data: fs.readFileSync(path.join(ROOT, "public", "fonts", f)) });
     // vlna 25 kit: MCAD agent kit (skill, hák, nastavení – `mcad kit`) a README.md pro npm
     for (const [name, data] of agentKitFiles()) files.set(`agent-kit/${name}`, { data, mode: name.endsWith(".mjs") ? 0o755 : 0o644 });
     files.set("README.md", { data: Buffer.from(readmeMd(version)) });

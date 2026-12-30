@@ -1,0 +1,42 @@
+drážka pro pero délky {0} je uprostřed úseku Ø{1} (zadání polohu neuvádí)	Passfedernut der Länge {0} liegt mittig auf dem Abschnitt Ø{1} (Vorgabe nennt keine Lage)
+drážka pro pero {0} × {1} se na úsek hřídele nevejde	Passfedernut {0} × {1} passt nicht auf den Wellenabschnitt
+drážka pro pero {0} × {1} se na úsek Ø{2} × {3} nevejde	Passfedernut {0} × {1} passt nicht auf den Abschnitt Ø{2} × {3}
+drážka pro pero: chybí délka	Passfedernut: Länge fehlt
+drážka pro pero: chybí hloubka (šířka {0} pro Ø{1} v DIN 6885 není)	Passfedernut: Tiefe fehlt (Breite {0} für Ø{1} steht nicht in DIN 6885)
+drážka pro pero: zadání neurčuje úsek hřídele	Passfedernut: Vorgabe nennt den Wellenabschnitt nicht
+díra pro šroub {0} má Ø{1} (ISO 273, střední řada)	Bohrung für Schraube {0} hat Ø{1} (ISO 273, mittlere Reihe)
+díra {0} by zasahovala mimo díl	Bohrung {0} läge außerhalb des Teils
+díra {0}: hloubka {1} je stejná nebo větší než díl ({2})	Bohrung {0}: Tiefe {1} ist gleich oder größer als das Teil ({2})
+díra {0}: rozteč a vzdálenost od hran si odporují	Bohrung {0}: Teilung und Randabstand widersprechen sich
+díra {0}: slepá díra potřebuje hloubku	Bohrung {0}: Sackloch braucht eine Tiefe
+díry {0} jsou v levém spodním a pravém horním rohu (zadání úhlopříčku neuvádí)	Bohrungen {0} liegen in der linken unteren und rechten oberen Ecke (Vorgabe nennt die Diagonale nicht)
+hloubka drážky pro pero {0} je podle DIN 6885 pro Ø{1}	Tiefe der Passfedernut {0} nach DIN 6885 für Ø{1}
+kapsa {0} je větší než deska	Tasche {0} ist größer als die Platte
+kapsa {0}: poloměr rohů {1} se do ní nevejde	Tasche {0}: Eckenradius {1} passt nicht hinein
+neznámý tvar „{0}“ – plate, disc, shaft, tube, angle, sheet_angle	unbekannte Form „{0}“ – plate, disc, shaft, tube, angle, sheet_angle
+plocha Ø{0}: chybí drsnost nebo tolerance tvaru	Fläche Ø{0}: Rauheit oder Formtoleranz fehlt
+poloměr rohů R{0} platí pro kapsu	Eckenradius R{0} gilt für die Tasche
+první rozměr {0} je průměr (zadání Ø neuvádí)	erstes Maß {0} ist der Durchmesser (Vorgabe nennt kein Ø)
+rovnoběžnost čel jde zadat jen u desky, kotouče a pouzdra	Parallelität der Stirnflächen geht nur bei Platte, Scheibe und Buchse
+rozměry {0} čtu jako vnější Ø a tloušťku stěny	Maße {0} lese ich als Außen-Ø und Wanddicke
+rozměry {0} čtu jako vnější Ø, vnitřní Ø a délku	Maße {0} lese ich als Außen-Ø, Innen-Ø und Länge
+roztečná kružnice Ø{0} má střed uprostřed desky jako středová díra	Lochkreis Ø{0} hat seine Mitte in der Plattenmitte wie die Mittelbohrung
+slova zadání, která čtení věty nezná: {0} – zkontroluj, že díl odpovídá	Wörter der Vorgabe, die das Lesen des Satzes nicht kennt: {0} – prüfe, ob das Teil passt
+souosost a házení jdou zadat jen u kotouče a pouzdra se středovou dírou	Koaxialität und Rundlauf gehen nur bei Scheibe und Buchse mit Mittelbohrung
+sražení je na pravém konci (zadání konec neuvádí)	Fase ist am rechten Ende (Vorgabe nennt das Ende nicht)
+sražení jen na některých hranách ze zadání větou nepostavím – zadej ho příkazem v poli script	Fase nur an einzelnen Kanten baue ich aus dem Satz nicht – gib sie als Befehl im Feld script an
+sražení: zadání neříká, na kterém konci	Fase: Vorgabe sagt nicht, an welchem Ende
+stěna úhelníku {0} je stejná nebo větší než rameno	Wand des Winkels {0} ist gleich oder größer als der Schenkel
+výška náboje {0} je nad kotoučem, celkem {1}	Nabenhöhe {0} liegt über der Scheibe, insgesamt {1}
+zahloubení pro šroub {0} s válcovou hlavou: Ø{1} hloubka {2} (DIN 974-1)	Senkung für Zylinderschraube {0}: Ø{1} Tiefe {2} (DIN 974-1)
+{0} platí pro horní plochu vůči spodní (základna A)	{0} gilt für die obere Fläche zur unteren (Bezug A)
+{0} platí pro vnější průměr vůči díře Ø{1} (základna)	{0} gilt für den Außendurchmesser zur Bohrung Ø{1} (Bezug)
+{0} čtu jako průměr × délku úseku hřídele	{0} lese ich als Durchmesser × Länge eines Wellenabschnitts
+{0}: zadání neříká, které plochy se týká a vůči čemu	{0}: Vorgabe sagt nicht, welche Fläche gemeint ist und worauf sie sich bezieht
+{0}× {1} leží v řadě podél delší strany uprostřed desky	{0}× {1} liegen in einer Reihe entlang der längeren Seite mittig auf der Platte
+úhelník má ostrý vnitřní roh (zadání rádius ani ohyb neuvádí)	Winkel hat eine scharfe Innenecke (Vorgabe nennt weder Radius noch Biegung)
+úhelník: chybí tloušťka stěny	Winkel: Wanddicke fehlt
+úprava „{0}“ ze zadání není v modelu – ověř, že je v razítku nebo v poznámce výkresu	Behandlung „{0}“ aus der Vorgabe ist nicht im Modell – prüfe, ob sie im Schriftfeld oder in der Zeichnungsnotiz steht
+šířka drážky pro pero {0} je podle DIN 6885 pro Ø{1}	Breite der Passfedernut {0} nach DIN 6885 für Ø{1}
+„{0}“: má to být díra pro šroub, nebo závit? Napiš průměr díry, nebo „závit {0}“	„{0}“: Schraubendurchgang oder Gewinde? Gib den Bohrungsdurchmesser an oder „Gewinde {0}“
+základna {0}: plocha F{1} není rovinná ani válcová – základnou může být rovina nebo osa válce	Bezug {0}: Fläche F{1} ist weder eben noch zylindrisch – Bezug kann eine Ebene oder eine Zylinderachse sein

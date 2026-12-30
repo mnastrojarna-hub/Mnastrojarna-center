@@ -149,6 +149,8 @@ function itemsOf(m: DraftModel): Item[] {
       const by = byOf(x);
       const key = `${space}|${e.id}`;
       const on = space.startsWith("block:") ? (insertsOn.get(space.slice(6)) ?? new Map([[MODEL_SHEET, 1]])) : sheetsAt(space, e);
+      const own = title ? m.blocks?.find((b) => b.name === TITLE_BLOCK_NAME)?.title : undefined; // pevné texty a údaje vlastního razítka firmy (vlna 28)
+      if (own && ((e.type === "text" && own.texts.includes(String(x.s ?? "").trim())) || (e.type === "attdef" && !!x.tag && own.widths[x.tag] !== undefined))) continue;
       if (title && e.type === "text" && titleLabels().has(String(x.s ?? "").trim())) continue;
       if (title && e.type === "attdef" && (TECH_TAGS.has(x.tag ?? "") || FREE_TAGS.has(x.tag ?? "") || TITLE_ATTDEF_TAGS.has(x.tag ?? ""))) continue;
       if (e.type === "text" || e.type === "mtext") {

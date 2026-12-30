@@ -1000,6 +1000,11 @@
    "scenarios": [],
    "rows": 2
   },
+  "výkres vzhled-razítka": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
   "výkres styl": {
    "cat": "výkres",
    "scenarios": [],

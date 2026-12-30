@@ -5,7 +5,7 @@
 import { tr } from "../i18n";
 import { modelTolLines, type PartSpec, type Side } from "./task-spec";
 
-const WORDS = /(?:místo|namísto)\s+výkres|(?:instead\s+of|rather\s+than)\s+(?:an?\s+|the\s+)?(?:2D\s+)?drawing|(?:an)?statt\s+(?:einer\s+)?zeichnung|(?:jen|pouze|only|nur)\s+(?:3D[\s-]*)?model\p{L}*\s+(?:s|with|mit)\s+(?:tolerancemi|tolerances|toleranzen)|bez\s+výkres|bezvýkres|bez\s+vykres|without\s+(?:an?\s+|any\s+)?(?:2D\s+)?drawing|drawing-?less|no\s+drawing|model[-\s]based\s+defin|\bMBD\b|\bPMI\b|ohne\s+(?:eine\s+)?zeichnung|zeichnungslos/iu;
+const WORDS = /(?:místo|namísto)\s+výkres|(?:instead\s+of|rather\s+than)\s+(?:an?\s+|the\s+)?(?:2D\s+)?drawing|(?:an)?statt\s+(?:einer\s+)?zeichnung|(?:jen|pouze|only|nur)\s+(?:3D[\s-]*)?model\p{L}*\s+(?:s|with|mit)\s+(?:tolerancemi|tolerances|toleranzen)|bez\s+výkres|bezvýkres|bez\s+vykres|without\s+(?:an?\s+|any\s+)?(?:2D\s+)?drawing|drawing-?less|no\s+(?:2D\s+)?drawing|model[-\s]based\s+defin|\bMBD\b|\bPMI\b|ohne\s+(?:eine\s+)?zeichnung|zeichnungslos/iu;
 export const saysNoDrawing = (brief: string | undefined): boolean => !!brief && WORDS.test(brief);
 export const scriptHasSpec = (s: string): boolean => /^\s*(?:tolerance|toleranz)\s+(?:ploch\p{L}*|face|fläche|obecná|general|allgemein\p{L}*)(?=\s)/imu.test(s);
 
@@ -13,8 +13,8 @@ const ALL = /(?:všech\p{L}*|celý|ostatní|obecn\p{L}*|all|general|other|alle|�
 const FACE = /ploch|stran|dír|děr|otvor|čel|dosed|čep|face|surface|side|hole|bore|fläche|seite|bohrung/iu;
 const ROUND = /dír|děr|otvor|čep|hole|bore|shaft|bohrung|welle|válcov|cylind|zylind/iu;
 const SIDE: [Side, RegExp][] = [
-  ["bottom", /(?<!\p{L})(?:spodn\p{L}*|dolní\p{L}*|dole|zespodu|zespod|bottom|lower|underside|unten|unterseite|untere\p{L}*)(?!\p{L})/iu],
-  ["top", /(?<!\p{L})(?:horní\p{L}*|nahoře|shora|top|upper|oben|oberseite|obere\p{L}*)(?!\p{L})/iu],
+  ["bottom", /(?<!\p{L})(?:spodn\p{L}*|dolní\p{L}*|dole|spodek|spodku|zespodu|zespod|bottom|lower|underside|unten|unterseite|untere\p{L}*)(?!\p{L})/iu],
+  ["top", /(?<!\p{L})(?:horní\p{L}*|nahoře|vršek|shora|top|upper|oben|oberseite|obere\p{L}*)(?!\p{L})/iu],
   ["left", /(?<!\p{L})(?:lev(?:á|é|ou)\s+(?:ploch|stran|bočn)\p{L}*|left\s+(?:face|side|surface)|linke\p{L}*\s+(?:fläche|seite))/iu],
   ["right", /(?<!\p{L})(?:prav(?:á|é|ou)\s+(?:ploch|stran|bočn)\p{L}*|right\s+(?:face|side|surface)|rechte\p{L}*\s+(?:fläche|seite))/iu],
   ["front", /(?<!\p{L})(?:přední\s+(?:ploch|stran)\p{L}*|front\s+(?:face|side|surface)|vordere\p{L}*\s+(?:fläche|seite))/iu],

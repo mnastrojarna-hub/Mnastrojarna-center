@@ -28,6 +28,7 @@ import { noteKernelFail } from "./w28hlaseni/kernel-fails";
 import type { KnownPart } from "./w28rychlost/ready-body";
 import type { KernelArgs, KernelEnvelope, KernelMsg, KernelReqOp, KernelResults, StepSplitResult } from "./kernel-protocol";
 import { quiet } from "./w28hlaseni/quiet";
+import { withTitleRight } from "./w28razitko/right";
 import { askMateFace } from "./w28rychlost/mate-faces";
 
 export type { TopologyResult } from "./kernel-protocol";
@@ -121,7 +122,7 @@ export function makeKernelClient(t: KernelTransport) {
     light = next;
     for (const l of lightListeners) l();
   };
-  const QUIET: ReadonlySet<string> = new Set(["asmKnow", "asmBodies", "lang", "init", "stepSplit"]);
+  const QUIET: ReadonlySet<string> = new Set(["asmKnow", "partExact", "asmBodies", "lang", "init", "stepSplit"]);
   let lightJob = false;
   /** zeptá se jádra, které z odlehčených dílů už mají těleso */
   function refreshLight() {
@@ -405,6 +406,8 @@ export function makeKernelClient(t: KernelTransport) {
       if (rough.length) setLight(new Set([...light, ...rough.map((p) => p.key)]));
       return call({ op: "asmKnow", parts });
     },
+    /** VE28-08: přesné těleso právě postaveného dílu pro soubor (null = není postavený) */
+    partExact: (doc: CadDoc) => call({ op: "partExact", doc }),
     /** díly v odlehčeném režimu (klíče obsahu) – jen síť, bez přesného tělesa v jádře */
     lightParts: (): ReadonlySet<string> => light,
     /** odběr změn odlehčeného režimu; vrací funkci pro odhlášení */
@@ -451,7 +454,7 @@ export function makeKernelClient(t: KernelTransport) {
     measureEnt: (a: { src: ShapeSrc; ref: EntRef }, b: { src: ShapeSrc; ref: EntRef } | null) => call({ op: "measureEnt", a, b }),
     /** měření pro příkaz „měřit“ / window.mcad.measure (measure.ts): `doc` = díl, který se postaví a změří; `sources` = díly komponent sestavy */
     measure: (q: MeasureQuery, o: { doc?: CadDoc; density?: number | null; sources?: { key: string; source: ComponentSource }[] } = {}) => call({ op: "measure", q, ...o }),
-    drawing: (doc: CadDoc, meta: DrawingMeta, opts?: Partial<DrawingOptions>) => call({ op: "drawing", doc, meta, opts }),
+    drawing: (doc: CadDoc, meta: DrawingMeta, opts?: Partial<DrawingOptions>) => call({ op: "drawing", doc, meta: withTitleRight(meta), opts }),
     /** plochy třídy A: návaznost hran, hřebeny křivosti, řídicí body plochy (surf-query.ts); `doc` = postavit nejdřív tento díl */
     surfA: (q: SurfQuery, doc?: CadDoc) => call({ op: "surfA", q, doc }),
   };

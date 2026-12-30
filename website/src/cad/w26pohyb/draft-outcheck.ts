@@ -88,7 +88,9 @@ async function checkPage(exp: PlotPage, got: RbPage, errors: string[]): Promise<
   const n = exp.name;
   if (Math.abs(exp.w - got.w) > TOL || Math.abs(exp.h - got.h) > TOL) errors.push(tr("„{0}“: papír v souboru {1} × {2} mm, rozvržení má {3} × {4} mm", n, mm(got.w), mm(got.h), mm(exp.w), mm(exp.h)));
   const { texts: want, marks } = await expected(exp);
-  const have = got.texts.filter((t) => t.s.trim() !== "").map((t) => ({ s: t.s, x: t.x, y: got.h - t.y }));
+  // bílé písmo je vidět jen na tmavé ploše (políčko vlastního razítka)
+  const onFill = (t: { x: number; y: number }) => got.fills.some((f) => t.x >= Math.min(...f.map((q) => q[0])) && t.x <= Math.max(...f.map((q) => q[0])) && t.y >= Math.min(...f.map((q) => q[1])) && t.y <= Math.max(...f.map((q) => q[1])));
+  const have = [...got.texts, ...(got.pale ?? []).filter(onFill)].filter((t) => t.s.trim() !== "").map((t) => ({ s: t.s, x: t.x, y: got.h - t.y }));
   const left = [...have];
   const missing: string[] = [];
   let off = 0;

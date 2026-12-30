@@ -14,6 +14,10 @@ import { attachedFiles, readFileAsDataUrl } from "@/cad/attached-files";
 import { DEFAULT_DECIMALS, generalTolFields, generalTolOf, templateLabel, titleBlockSize, TITLE_TEMPLATES, titleTemplateOf, type GeneralTol, type TitleTemplate } from "@/cad/title-block";
 import { encodePng, prepareLogo, rasterInBrowser, toDataUrl } from "@/cad/title-logo";
 import { cn } from "@/lib/cn";
+import { layoutH, layoutOf, layoutW, ownNames } from "@/cad/w28razitko/layout";
+import { sameName } from "@/cad/title-templates";
+import { titleDone } from "@/cad/w28razitko/right";
+import { OpenDesigner } from "./w28razitko/open-designer";
 import { MaterialNoteLine } from "./material-note";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
@@ -66,6 +70,7 @@ export const panelTolMode = (g: GeneralTol | null, textOn: string | null, sheetK
 export function TitleBlockSection({ meta, setM, persistProps, onMaterialChange, materialDoc, assembly, flash, sheetKey = "", docTemplates, onDocTemplates }: Props) {
   const tpl = titleTemplateOf(meta);
   const g = generalTolOf(meta);
+  const own = layoutOf(meta); // vlastní razítko firmy (vlna 28)
   // režim se odvozuje z údajů listu; jediný stav bez hodnoty je „Vlastní text“ s prázdným polem – zapamatuje se
   // pro list, na kterém se zvolil (přepnutí listu ani zrušení tolerancí textem nenechá v panelu cizí režim)
   const [textOn, setTextOn] = useState<string | null>(null);
@@ -100,7 +105,12 @@ export function TitleBlockSection({ meta, setM, persistProps, onMaterialChange, 
     <div className="space-y-2" data-title-panel>
       <TitleTemplateRow meta={meta} setM={setM} docTemplates={docTemplates} onDocTemplates={onDocTemplates} flash={flash} />
       <Row label={tr("Šablona razítka")}>
-        <select className={selectCls} aria-label={tr("Šablona razítka")} data-title-template value={tpl} onChange={(e) => setM({ template: e.target.value === "iso7200" ? undefined : (e.target.value as TitleTemplate) })}>
+        <select className={selectCls} aria-label={tr("Šablona razítka")} data-title-template value={own ? "own" : tpl} onChange={(e) => e.target.value !== "own" && setM({ layout: undefined, template: e.target.value === "iso7200" ? undefined : (e.target.value as TitleTemplate) })}>
+          {own && (
+            <option value="own">
+              {tr("vlastní razítko")} – {layoutW(own)}×{layoutH(own)} mm
+            </option>
+          )}
           {TITLE_TEMPLATES.map((t) => (
             <option key={t} value={t}>
               {templateLabel(t)} – {titleBlockSize({ template: t }).w}×{titleBlockSize({ template: t }).h} mm
@@ -108,6 +118,18 @@ export function TitleBlockSection({ meta, setM, persistProps, onMaterialChange, 
           ))}
         </select>
       </Row>
+      <OpenDesigner
+        mark="sheet"
+        className="w-full justify-center"
+        meta={meta}
+        docTemplates={docTemplates}
+        flash={flash}
+        onApply={(d, t) => {
+          setM(d ? { layout: d.layout, logo: d.logo, ...(d.company !== undefined ? { company: d.company } : {}), ...(d.own ? { own: d.own } : {}), ...(t ? { titleTpl: t.rec.name } : {}) } : { layout: undefined });
+          if (t) onDocTemplates?.([...(docTemplates ?? []).filter((x) => !sameName(x.name, t.rec.name)), t.rec]);
+          flash(d ? titleDone(t?.rec.name) : tr("Na výkresu je zase vestavěné razítko."));
+        }}
+      />
       <p className="-mt-1 text-[10.5px] leading-snug text-ink-700/50">{tr("Pole, která šablona nemá, se vypíšou v patičce nad razítkem. Výchozí šablona nových listů je v Nastavení → Výkres.")}</p>
 
       <div className="flex items-end gap-2">
@@ -140,6 +162,9 @@ export function TitleBlockSection({ meta, setM, persistProps, onMaterialChange, 
         <Field name="customer" label={tr("Zákazník")} value={meta.customer} onChange={(v) => setM({ customer: v })} />
         <Field name="project" label={tr("Projekt")} value={meta.project} onChange={(v) => setM({ project: v })} />
       </div>
+      {ownNames(own).map((n) => (
+        <Field key={n} name={`own:${n}`} label={n} value={meta.own?.[n]} onChange={(v) => setM({ own: { ...(meta.own ?? {}), [n]: v } })} />
+      ))}
       <div className="grid grid-cols-3 gap-2">
         <Field name="author" label={tr("Kreslil")} value={meta.author} onChange={(v) => setM({ author: v })} onBlur={persistProps} />
         <Field name="checkedBy" label={tr("Kontroloval")} value={meta.checkedBy} onChange={(v) => setM({ checkedBy: v })} />

@@ -35,7 +35,7 @@ export function TitleTemplateRow({ meta, setM, docTemplates, onDocTemplates, fla
     const next: Record<string, unknown> = { ...meta };
     applyTemplate(next, rec);
     // patch se všemi klíči šablony (odebrané = undefined)
-    const patch: Record<string, unknown> = { template: next.template, logo: next.logo, tolTable: next.tolTable, titleTpl: rec.name };
+    const patch: Record<string, unknown> = { template: next.template, layout: next.layout, logo: next.logo, tolTable: next.tolTable, titleTpl: rec.name };
     for (const k of TEMPLATE_FIELDS) if (rec.fields?.[k] !== undefined) patch[k] = next[k];
     setM(patch as Partial<DrawingMeta>);
     if (!docT.some((d) => sameName(d.name, rec.name))) onDocTemplates?.([...docT, rec]);

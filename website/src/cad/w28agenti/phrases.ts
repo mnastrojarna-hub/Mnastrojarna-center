@@ -3,6 +3,7 @@
  * „OD 30, ID 20“, „bore 40 H7“, „4 holes 9 mm“. Mění jen zápis, nikdy hodnotu; používá ji čtení zadání i kontrola A21, aby
  * obě četly totéž.
  */
+import { readSentence } from "../w28vety/frame";
 import { geomPhrases, type GeomText } from "./geom-phrases";
 
 const N = String.raw`\d+(?:[.,]\d+)?`;
@@ -76,5 +77,10 @@ const ANGLE = /úhelník|ramen|\bangle\b|\blegs?\b|winkel|schenkel/iu;
 const INNER_R = /(?:vnitřní\s+(?:rádius|radius|poloměr|R(?=\s*\d))|(?:inside|inner|internal)\s+radius|innenradius)(?!\s+ohyb)/giu;
 const plain = (t: string): string => RULES.reduce((s, [re, to]) => s.replace(re, to), SHEET.test(t) && ANGLE.test(t) ? t.replace(INNER_R, "vnitřní poloměr ohybu") : t);
 /** i polohy a délky řečené slovem (geom-phrases.ts); `notes` = výklady pro protokol */
-export const briefPhrasesNoted = (t: string): GeomText => geomPhrases(plain(t));
+export function briefPhrasesNoted(t: string): GeomText {
+  // věta, které MCAD rozumí celé, se přepíše jednotně (w28vety); ostatní čtou obraty níže;
+  // tečka hned za desetinným číslem by se četla jako část čísla (rozměr „12,7.“ by se do kontroly vůbec nedostal)
+  const s = readSentence(t);
+  return s && !s.missing.length ? { text: s.canon.replace(/(\d,\d+)\.(?=\s|$)/g, "$1 ."), notes: s.assumed } : geomPhrases(plain(t));
+}
 export const briefPhrases = (t: string): string => briefPhrasesNoted(t).text;

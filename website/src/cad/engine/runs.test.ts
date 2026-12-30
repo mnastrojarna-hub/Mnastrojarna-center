@@ -316,7 +316,10 @@ describe("se skutečným jádrem: řádky D všech dokumentů běhu, objemy po o
   const { inProcessTransport } = await import("../kernel-inprocess");
   const kernel = makeKernelClient(inProcessTransport({ locateFile: (file) => (file.endsWith(".wasm") ? WASM : file) }));
   await kernel.init();
-  const strip = (s: string) => s.replace(/ t=[\d.]+/g, "").replace(/ slow=\S+/g, "").replace(/ mem=\d+MB/g, "");
+  const strip = (s: string) =>
+    s.replace(/ t=[\d.]+/g, "").replace(/ slow=\S+/g, "").replace(/ mem=\d+MB/g, "")
+      // KT28-20: deník si bez zakázky vede jen CLI (záměrný rozdíl)
+      .replace(/ journal=\S+/g, "").replace(/ · (?:deník \S+ vede MCAD sám|bez zakázky:).*/g, "");
 
   it("díl + sestava: řádek D dílu má feat/V/m/bbox (dřív `V=- bbox=-`)", async () => {
     const r = await cliRun(new MemoryWorkspace(), 'nový díl Deska\nkvádr 100 50 10\nnová sestava S\nvložit "Deska" v 0 0 0\n', hostOf(kernel));

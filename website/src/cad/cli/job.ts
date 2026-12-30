@@ -244,6 +244,7 @@ export const engineRun: JobRunner = async (ws, text, host, rb, o, hooks) => {
   // přísný režim (volba i řádky `přísně` ve skriptu) zastavuje smyčka enginu sama (engine/strict.ts) – i v prohlížeči;
   // samotné `--open` bez skriptu = prázdný skript: otevřené dokumenty se i tak ověří stavbou
   await runInto(ws, text, host, rb, {
+    autoJournal: true,
     strict: o.strict,
     preloaded,
     hooks: {

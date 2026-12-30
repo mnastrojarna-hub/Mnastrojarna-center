@@ -6,6 +6,8 @@ import { createShareLink, groupShareCode, LINK_WARN_CHARS, revokeShare, SHARE_DA
 import type { CadDoc } from "@/cad/types";
 import { rememberSentLink, staleSentLink } from "@/cad/share-stale";
 import { projectItems } from "@/cad/w28projekt/inventory";
+import { attachedText, countText, lostText, projectCount, sameCount, wholeProject, type ProjectTabs } from "@/cad/w28projekt/whole";
+import { verifyShareLink } from "@/cad/share-verify";
 import { leakText, pickNotes, sharePick, type SharePick } from "@/cad/w28projekt/share-pick";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
@@ -34,9 +36,11 @@ const ONE_LINE_CHARS = 40;
  * s výchozí platností; změna voleb ho přegeneruje. Dokument se nikdy neposílá na server v čitelné podobě.
  * Krátký odkaz (úložiště na webu nebo Supabase), jinak celý dokument v odkazu s vysvětlením proč.
  */
-export function ShareDialog({ doc: whole, view: wantView, onClose, onFlash, onQrSheet }: { doc: CadDoc; view: ShareView; onClose: () => void; onFlash: (m: string) => void; /** vlna 25 a15b: QR kód odkazu na list výkresu (`výkres qr odkaz "…"`) */ onQrSheet?: (url: string, pos?: string) => void }) {
+export function ShareDialog({ doc: open, tabs, view: wantView, onClose, onFlash, onQrSheet }: { doc: CadDoc; /** otevřené záložky – výkresy dílů a podsestav nakreslené v nich jdou do odkazu také (KT28-19) */ tabs?: ProjectTabs; view: ShareView; onClose: () => void; onFlash: (m: string) => void; /** vlna 25 a15b: QR kód odkazu na list výkresu (`výkres qr odkaz "…"`) */ onQrSheet?: (url: string, pos?: string) => void }) {
   /** volba „Živě“ (vlna 24 kolo 5, K13): živý odkaz místo snímku – obsluhu zaregistruje aplikace (live/share-live.ts) */
   const onLive = useShareLive();
+  const project = useMemo(() => (tabs ? wholeProject(open, tabs) : null), [open, tabs]);
+  const whole = project?.doc ?? open;
   const [days, setDays] = useState<number | null>(SHARE_DEFAULT_DAYS);
   const [password, setPassword] = useState("");
   const [qrPos, setQrPos] = useState(""); // roh listu pro „QR na list výkresu“ („“ = u razítka)
@@ -100,6 +104,9 @@ export function ShareDialog({ doc: whole, view: wantView, onClose, onFlash, onQr
   }, []);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const isAsm = doc.kind === "assembly";
+  const count = useMemo(() => projectCount(doc), [doc]);
+  /** odkaz otevřený jako u příjemce: souhlasí díly, podsestavy a listy? */
+  const [proof, setProof] = useState<{ ok: boolean; text: string } | null>(null);
   const what = `${isAsm ? tr("sestava") : tr("díl")} „${doc.name}“${doc.drawings?.length ? ` + ${doc.drawings.length} ${doc.drawings.length === 1 ? tr("výkres") : doc.drawings.length < 5 ? tr("výkresy") : tr("výkresů")}` : ""}`;
 
   useEffect(() => {
@@ -108,6 +115,7 @@ export function ShareDialog({ doc: whole, view: wantView, onClose, onFlash, onQr
       return;
     }
     const id = ++seq.current;
+    setProof(null);
     setBusy(true);
     setErr(null);
     setCopied(null);
@@ -133,6 +141,13 @@ export function ShareDialog({ doc: whole, view: wantView, onClose, onFlash, onQr
         if (r.mode === "self") unused.current = r;
         resDoc.current = doc;
         setRes(r);
+        if (isAsm)
+          void verifyShareLink(r.url, password ? { password } : {}).then((v) => {
+            if (seq.current !== id || closed.current) return;
+            if (!v.ok) return setProof({ ok: false, text: tr("Odkaz se nepodařilo zkušebně otevřít: {0}", v.text) });
+            const same = sameCount(count, v.project);
+            setProof({ ok: same, text: same ? tr("Zkušebně otevřeno, odkaz je úplný: {0}", countText(v.project)) : tr("Odkaz není úplný – má být {0}; po otevření je {1}", countText(count), countText(v.project)) });
+          }, (e: unknown) => reportGuiError("share.create", e));
       } catch (e) {
         if (seq.current !== id) return;
         setRes(null);
@@ -143,7 +158,7 @@ export function ShareDialog({ doc: whole, view: wantView, onClose, onFlash, onQr
       }
     }, 400);
     return () => clearTimeout(t);
-  }, [doc, days, password, from, mode, view, hold]);
+  }, [doc, count, isAsm, days, password, from, mode, view, hold]);
 
   const msg = res ? shareMessage(doc.name, res) : "";
   /** odkaz opustil dialog (kopie, zpráva) – už se nesmí mazat */
@@ -231,8 +246,12 @@ export function ShareDialog({ doc: whole, view: wantView, onClose, onFlash, onQr
         )}
         <p className="rounded-md border border-[#e3e8ee] bg-[#f7f9fb] p-3 leading-relaxed">
           <strong>{tr("Sdílíte:")}</strong> {what}
+          {isAsm && <span data-share-count> – {countText(count)}</span>}
           {view === "drawing" && tr(" (příjemci se otevře rovnou výkres)")}{tr(". Příjemce odkaz otevře v prohlížeči bez instalace a registrace – může model prohlížet, otáčet, měřit, řezat, prohlédnout výkresy a uložit si kopii. Jde o")}{" "}<strong>{tr("snímek")}</strong>{tr(": vaše další úpravy se do odkazu nepromítnou, pošlete nový. Odkaz funguje pro 2, 3 i více lidí najednou, kdekoli na světě.")}
         </p>
+
+        {project && !picking && attachedText(project) && <p className="text-[12px] text-[#4b5563]" data-share-attached>{attachedText(project)}</p>}
+        {project && lostText(project) && <p className="rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-[12px] text-amber-900" data-share-lost>{lostText(project)}</p>}
 
         {items.length > 1 && (
           <div className="flex flex-col gap-2" data-share-pick>
@@ -382,6 +401,7 @@ export function ShareDialog({ doc: whole, view: wantView, onClose, onFlash, onQr
               {tr("dá se přečíst nahlas nebo opsat (záleží na velikosti písmen). Příjemce může otevřít {0} a kód tam zadat.", res.url.slice(0, res.url.indexOf("#")).replace(/^https?:\/\//, ""))}
             </p>
           )}
+          {proof && !busy && !revoked && !hold && <p role="status" data-share-proof={proof.ok ? 1 : 0} className={cn("mt-1 text-[12px]", proof.ok ? "text-emerald-700" : "rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-amber-900")}>{proof.text}</p>}
           {err && <p className="mt-1 rounded border border-brand/30 bg-[#fff7f6] px-2 py-1.5 text-[12px] text-brand">{err}</p>}
           {res?.note && !err && !busy && <p className="mt-1 rounded border border-[#e9d9a6] bg-[#fffaf0] px-2 py-1.5 text-[11.5px] text-[#8a6d1f]" data-share-note>{res.note}</p>}
           {longLink && !err && (

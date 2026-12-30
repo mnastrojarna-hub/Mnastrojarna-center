@@ -26,6 +26,7 @@ import { isMissing, type DimCompleteResult } from "../dim-complete";
 import { mergeSmart, sheetMeta, sheetOptions, userEdited, type DrawingCompute, type DrawingExtras } from "../drawing-agent";
 import { annotationGeometry, textBox, scaleLabel, STANDARD_SCALES, withAnnotations, type DrawingOptions, type DrawingResult, type SheetName, type ViewKey } from "../drawing";
 import { fillDims, sheetDimCheck } from "../drawing-dimcheck";
+import { nearestHoles } from "./leader-hole";
 import { awayFromFrame, clearCutLetters, crossedLetters, moveCallouts, overlapsAll, shiftFromFrame, tightAtFrame } from "./frame-gap";
 import { clearDims } from "../drawing-dims-clear";
 import { sheetOverlaps } from "../drawing-overlaps";
@@ -154,6 +155,14 @@ async function evalNow(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>
     const y = yieldDims(res, anns);
     if (y !== anns) {
       anns = y;
+      sheet = { ...sheet, annotations: anns };
+    }
+  }
+  // MO28-67: odkaz přes celý pohled na nejbližší díru téže rozteče
+  if (fill) {
+    const h = nearestHoles(res, anns);
+    if (h !== anns && overlapsAll(withAnnotations(res, h)) <= overlapsAll(withAnnotations(res, anns))) {
+      anns = h;
       sheet = { ...sheet, annotations: anns };
     }
   }

@@ -1,0 +1,15 @@
+ · deník {0} vede MCAD sám, původ doloží: zakázka ověřit; zakázku se zadáním začni: {1}	 · MCAD führt das Journal {0} selbst, Herkunftsnachweis: auftrag prüfen; Auftrag mit Vorgabe beginnen: {1}
+balík je úplný: {0}	das Paket ist vollständig: {0}
+balík není úplný – má být {0}; je {1}	das Paket ist nicht vollständig – erwartet {0}; enthalten {1}
+Bez výkresu: {0}	Ohne Zeichnung: {0}
+celý projekt: {0}	ganzes Projekt: {0}
+deník {0} si vede MCAD sám od {1}: zakázka ani zadání zadané nejsou – zůstávají k potvrzení; založí je: zakázka začít	MCAD führt das Journal {0} selbst seit {1}: Auftrag und Vorgabe wurden nicht angegeben – sie bleiben zu bestätigen; anlegen mit: auftrag beginnen
+listů má být {0}, zapsáno {1}	Blätter erwartet {0}, geschrieben {1}
+odkaz není úplný – má být {0}; po otevření je {1}	der Link ist nicht vollständig – erwartet {0}; nach dem Öffnen {1}
+Odkaz není úplný – má být {0}; po otevření je {1}	Der Link ist nicht vollständig – erwartet {0}; nach dem Öffnen {1}
+odkaz otevřen jako u příjemce a je úplný: {0}	Link wie beim Empfänger geöffnet und vollständig: {0}
+Odkaz se nepodařilo zkušebně otevřít: {0}	Der Link konnte nicht zur Prüfung geöffnet werden: {0}
+Připojeny výkresy ze záložek: {0}	Zeichnungen aus Registerkarten angehängt: {0}
+různých dílů {0}, podsestav {1}, listů výkresů {2}	verschiedene Teile {0}, Unterbaugruppen {1}, Zeichnungsblätter {2}
+Výkres z otevřené záložky se nepřipojil, je starší nebo patří k jiné geometrii: {0}	Eine Zeichnung aus einer offenen Registerkarte wurde nicht angehängt, sie ist älter oder gehört zu anderer Geometrie: {0}
+Zkušebně otevřeno, odkaz je úplný: {0}	Zur Prüfung geöffnet, der Link ist vollständig: {0}

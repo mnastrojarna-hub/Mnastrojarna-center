@@ -76,16 +76,30 @@ const FILE = 'input[type="file"][accept*=".mcad"]';
   await p.context().close();
   const heavy = Object.keys(raw.shapes?.parts ?? {}).length;
   ok(heavy === 1, `těžký díl nese hotový tvar (${heavy})`);
-  const f = path.join(S, 'dil.mcad');
-  fs.writeFileSync(f, JSON.stringify(raw));
-  const q = await K.openCad(b, 'pc');
-  await q.locator(FILE).first().setInputFiles(f);
-  const t0 = Date.now();
-  await q.waitForFunction(() => window.mcad.getDocument().features.length > 100, null, { timeout: 60000 });
-  await K.idle(q);
-  ok((await q.evaluate(() => window.mcad.run('stav'))).match(/objem[^·\n]*/i)?.[0] === vol, `těžký díl: po otevření stejný objem (${Date.now() - t0} ms)`);
-  await q.screenshot({ path: path.join(S, 'dil.png') });
-  ok(!q.errs.length, `těžký díl: bez chyb stránky ${q.errs.join(' | ')}`);
-  await q.context().close();
+  ok(Object.keys(raw.shapes?.bodies ?? {}).length === 1, 'těžký díl nese i přesné těleso');
+  const MORE = 'díra 11 skrz v 200 285'; // navázat jde i na díl ze souboru
+  const after = {};
+  // bez tvarů = celá stavba, s ní se ostatní srovnají
+  const cut = { ...raw, shapes: undefined };
+  const bad = { ...raw, shapes: { ...raw.shapes, bodies: Object.fromEntries(Object.entries(raw.shapes?.bodies ?? {}).map(([k, v]) => [k, v.slice(0, 400)])) } };
+  for (const [name, d, kind] of [['dil-bez-tvaru', cut, 'pc'], ['dil', raw, 'pc'], ['dil-tel', raw, 'tel'], ['dil-poskozeny', bad, 'pc']]) {
+    const f = path.join(S, `${name}.mcad`);
+    fs.writeFileSync(f, JSON.stringify(d));
+    const q = await K.openCad(b, kind);
+    const t0 = Date.now();
+    await q.locator(FILE).first().setInputFiles(f);
+    await q.waitForFunction(() => window.mcad.getDocument().features.length > 100, null, { timeout: 60000 });
+    await K.idle(q);
+    ok((await q.evaluate(() => window.mcad.run('stav'))).match(/objem[^·\n]*/i)?.[0] === vol, `${name}: po otevření stejný objem`);
+    after[name] = { ms: Date.now() - t0 };
+    await q.screenshot({ path: path.join(S, `${name}.png`) });
+    await K.run(q, MORE);
+    after[name].vol = (await q.evaluate(() => window.mcad.run('stav'))).match(/objem[^·\n]*/i)?.[0];
+    ok(after[name].vol !== vol && after[name].vol === after['dil-bez-tvaru'].vol, `${name}: přidaná díra dá stejný objem jako po celé stavbě (${after[name].vol})`);
+    ok(!q.errs.length, `${name}: bez chyb stránky ${q.errs.join(' | ')}`);
+    await q.context().close();
+  }
+  const [slow, fast] = [after['dil-bez-tvaru'].ms, after.dil.ms];
+  ok(fast < slow, `těžký díl s hotovým tělesem je připravený dřív než po celé stavbě (${fast} místo ${slow} ms)`);
   await b.close();
 })();

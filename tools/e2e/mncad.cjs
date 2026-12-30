@@ -64,7 +64,16 @@ const cookie = (p) => {
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/crm-00-bez-klice.png` });
     await p.context().close();
     await stop();
-    await start({ MNCAD_ADMIN_KEY: srv.adminKey() });
+    // počítadlo používání: malá náhrada webu, která chce klíč v hlavičce
+    const pocitadlo = http.createServer((q, s) => {
+      const d = new Date().toISOString().slice(0, 10);
+      const v = (lide, agenti, navstevy) => ({ lide, agenti, navstevy });
+      s.writeHead(q.headers["x-klic"] === "k".repeat(40) ? 200 : 403, { "content-type": "application/json" });
+      s.end(JSON.stringify({ od: "2026-12-30", dnes: { d, t: "2026-W53", m: d.slice(0, 7) }, d: { [d]: v(7, 3, 41) }, t: { "2026-W53": v(19, 5, 90) }, m: { [d.slice(0, 7)]: v(23, 6, 120) } }));
+    });
+    await new Promise((r) => pocitadlo.listen(3533, "127.0.0.1", r));
+    pocitadlo.unref();
+    await start({ MNCAD_ADMIN_KEY: srv.adminKey(), MCAD_POCITADLO_URL: "http://127.0.0.1:3533/", MCAD_POCITADLO_KLIC: `https://www.mnastrojarna.cz/cad/pocitadlo/#${"k".repeat(40)}\n` });
 
     for (const kdo of ["obchodnik", "zamestnanec", "plny"]) {
       srv.log.length = 0;
@@ -90,6 +99,11 @@ const cookie = (p) => {
       if (kind === "pc") ok((await p.locator('a[href="/mncad"]').count()) > 0, "správce má záložku v nabídce");
       ok((await p.locator('[data-mncad-switch="off"]').count()) === 1, `${kind}: vypínač je na začátku vypnutý`);
       await shot("01-vypnuto"); await siroke("firmy");
+
+      await karta("Kdo používá");
+      const pouziti = await p.locator('[data-mcad-usage="ok"]').innerText();
+      ok(/\b7\b/.test(pouziti) && /19/.test(pouziti) && /Web jen otevřelo: 41/.test(pouziti), `${kind}: kdo MCAD používá (dnes, týden, měsíc)`);
+      await shot("01b-pouzivani"); await siroke("používání");
 
       await karta("Ceny");
       const ucet = p.locator('[data-f="account"]');

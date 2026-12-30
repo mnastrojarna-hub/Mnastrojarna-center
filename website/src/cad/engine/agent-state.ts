@@ -22,7 +22,7 @@ import { blockedOf, blockedRule } from "../w25replay/blocked-state";
 import { AGENT_START } from "../agent-strict-policy";
 import { modelRev } from "./result-key";
 import { getLang, tr } from "../i18n";
-import { activeJob, jobOf, type CadJob } from "../job";
+import { activeJob, jobOf, journalOf, type CadJob } from "../job";
 import { blockedLinkVerdict } from "../w25msg4/blocked-link";
 import { deliveredInRun, deliveredRule } from "../w25k17z/delivered-rule";
 import { docImports, handoverOf, originOf, outputOriginKey, outputOriginOf, type HandoverRecord } from "../provenance";
@@ -63,6 +63,8 @@ export type Verdicts = {
 export type AgentState = {
   /** zakázka dokumentu (null = bez zakázky) */
   job: { id: string; kind: string; title?: string; ended: boolean } | null;
+  /** deník, který si vede CLI samo u dokumentu bez zakázky (KT28-20) */
+  journal?: string;
   verified: boolean;
   open: number;
   missing: number;
@@ -240,12 +242,13 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   // `mcad overit` (relace bez zakázky): J popisuje ověřený výstup – zakázku z jeho štítku a verdikt, ne prázdnou relaci
   const fv = any ? null : fileVerdictOf(r);
   const jobTok = any ? (job ? any.id : `${any.id}:ended`) : (fv?.job ?? "none");
-  const j = `J job=${jobTok} verified=${verified ? 1 : 0} open=${open} missing=${missing} cmd=${v.command} solid=${v.solid} origin=${v.origin} export=${v.export} link=${v.link} rev=${v.lastValidRev ?? "-"}${roll ? ` roll=${roll}` : ""}${partsKv(v.physics ?? "none", v.dims ?? "none")}${briefTok(any)}`;
+  const auto = any ? null : (journalOf(doc)?.id ?? null);
+  const j = `J job=${jobTok} verified=${verified ? 1 : 0} open=${open} missing=${missing} cmd=${v.command} solid=${v.solid} origin=${v.origin} export=${v.export} link=${v.link} rev=${v.lastValidRev ?? "-"}${roll ? ` roll=${roll}` : ""}${partsKv(v.physics ?? "none", v.dims ?? "none")}${briefTok(any)}${auto ? ` journal=${auto}` : ""}`;
   let p = nextRule(r, v, missing);
   if (fv) p = fileVerdictRule(r, fv);
   else if (blocked) p = blockedRule(blocked.reason);
   else if (roll && !(r.stopped || r.counts.errors > 0)) p = tr("model je vrácen posuvníkem stromu {0} – výstup ani předání z něj nevydávej: strom na konec, ověř výsledek, teprve pak export / předat", rollText(doc!) ?? roll);
-  else if (!job) p += any ? tr(" · zakázka {0} je ukončená – nová: {1}", any.id, START_BY_LANG()) : r.entries.some((e) => e.code === "job.active") ? tr(" · model stojí mimo běžící zakázku: vynech řádek zakázka začít a pokračuj v relaci zakázky (--resume <výstupní složka>/session.mcad-ws)") : tr(" · bez zakázky: výstup nedostane doklad původu – začni: {0}", START_BY_LANG());
+  else if (!job) p += any ? tr(" · zakázka {0} je ukončená – nová: {1}", any.id, START_BY_LANG()) : r.entries.some((e) => e.code === "job.active") ? tr(" · model stojí mimo běžící zakázku: vynech řádek zakázka začít a pokračuj v relaci zakázky (--resume <výstupní složka>/session.mcad-ws)") : auto ? tr(" · deník {0} vede MCAD sám, původ doloží: zakázka ověřit; zakázku se zadáním začni: {1}", auto, START_BY_LANG()) : tr(" · bez zakázky: výstup nedostane doklad původu – začni: {0}", START_BY_LANG());
   // MG27-15: id zakázky v řádku `zakázka začít` a v J se smí lišit jen s vysvětlením (J popisuje aktivní dokument)
   const started = r.entries.map((e) => /^job=(\S+) kind=\S+.* rules=/.exec(e.text)?.[1]).filter((x): x is string => !!x).pop();
   if (started && any && any.id !== started) p += tr(" · J patří zakázce {0} aktivního dokumentu (otevřený soubor ji nese), zakázka {1} začatá v tomto běhu platí pro dokumenty, které běh založí", any.id, started);
@@ -260,6 +263,7 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   ];
   return {
     job: any ? { id: any.id, kind: any.kind, ...(any.title ? { title: any.title } : {}), ended: !job } : null,
+    ...(auto ? { journal: auto } : {}),
     verified,
     open,
     missing,

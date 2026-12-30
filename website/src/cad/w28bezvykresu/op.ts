@@ -107,7 +107,8 @@ export async function put(ctx: OpCtx, geo: Geo, d0: CadDoc, t: OneTarget, x0: Fa
     if (hole?.type === "hole" && hole.kind === "tapped") throw new Error(tr("{0} je závitová díra – toleranci závitu zapište třídou, např. {1}", at.name, threadText(hole)));
     parseTolArg(x.tol, nominal ?? 100);
   }
-  if (x.datum && !face.planar) throw new Error(tr("základna {0}: plocha F{1} není rovinná – základnou může být jen rovinná plocha", x.datum, face.index + 1));
+  // základnou je i osa válce – souosost a házení se jinak zapsat nedají
+  if (x.datum && !face.planar && (!face.cyl || face.cyl.cone)) throw new Error(tr("základna {0}: plocha F{1} není rovinná ani válcová – základnou může být rovina nebo osa válce", x.datum, face.index + 1));
   if (x.seat && !face.planar) throw new Error(tr("{0} není rovinná plocha – dosedací plocha musí být rovina", at.name));
   // závit nese prvek modelu, ne druhý zápis vedle něj: údaj ho potvrdí nebo mu změní třídu
   if (x.thread) {
@@ -139,7 +140,8 @@ export async function put(ctx: OpCtx, geo: Geo, d0: CadDoc, t: OneTarget, x0: Fa
   if (x.tol) {
     const old = ms.find((m) => m.kind === "functional" && mine(m));
     if (old?.tol && old.tol !== x.tol) was.push(`${old.tol} → ${x.tol}`);
-    add({ kind: "functional", tol: x.tol }, old);
+    // tolerance průměru díry; funkční prvek označený dřív příkazem `funkční` hlídá dál i polohu
+    add({ kind: "functional", tol: x.tol, ...(at.hole && (!old || old.sizeOnly) ? { sizeOnly: true as const } : {}) }, old);
   }
   if (x.ra || x.gtol || x.seat) {
     const old = ms.find((m) => m.kind === "spec" && mine(m));

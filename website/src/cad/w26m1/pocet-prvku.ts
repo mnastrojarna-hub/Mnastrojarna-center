@@ -10,9 +10,9 @@ import type { BriefVerdict } from "../w25gui/brief-check";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const WORDS = String.raw`lopat\w*|blades?|vanes?|(?:lauf|leit)?schaufel\w*|zebr\w*|zeber|ribs?|rippen?|draz(?:ek|k[ayuo]\w*)|grooves?|slots?|nuten?`;
-const COUNT = new RegExp(String.raw`(?<![\d.,;×x/-]|\d\s?[×x]\s?)(\d{1,3})\s*(?:[×x]\s*|ks\s+|kusu\s+|pcs\s+)?(?:\p{L}+\s+){0,2}?(${WORDS})(?![\p{L}])`, "gu");
+const COUNT = new RegExp(String.raw`(?<![\d.,;×x/-]|\d\s?[×x]\s?)(\d{1,3})\s*(?:[×x]\s*|ks\s+|kusu\s+|pcs\s+)?(?:(?!(?:s|se|a|with|and|mit|und)\s)\p{L}+\s+){0,2}?(${WORDS})(?![\p{L}])`, "gu");
 
-/** počty lopatek, žeber a drážek v zadání (slovo, jak je napsané) */
+/** „délka 120 s drážkou“: číslo před spojkou není počet drážek (vlna 28, AG28-02); počty lopatek, žeber a drážek v zadání (slovo, jak je napsané) */
 export function briefRepeats(briefs: readonly string[]): { n: number; word: string }[] {
   const out: { n: number; word: string }[] = [];
   for (const t of briefs) {

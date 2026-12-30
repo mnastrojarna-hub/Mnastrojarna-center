@@ -6,7 +6,9 @@
 import { attachedFiles, attachedList } from "./attached-files";
 import type { DrawingMeta } from "./drawing";
 import { tr } from "./i18n";
-import { drawTitleBlock, generalTolDescribe, generalTolFields, generalTolOf, generalTolText, parseGeneralTol, parseTemplate, TECH_ROW_H, techStripKeys, templateKeys, templateLabel, titleBlockSize, titleRevision, titleTemplateOf, type TitleFieldKey } from "./title-block";
+import { drawTitleBlock, fieldLabel, generalTolDescribe, generalTolFields, generalTolOf, generalTolText, parseGeneralTol, parseTemplate, TECH_ROW_H, techStripKeys, templateKeys, templateLabel, titleBlockSize, titleRevision, titleTemplateOf, type TitleFieldKey, type TitleLogo } from "./title-block";
+import { isLayoutToken, layoutFromToken, readLayoutFile } from "./w28razitko/file";
+import { layoutH, layoutOf, layoutW, missingData } from "./w28razitko/layout";
 import { prepareLogo, sniffImage, toDataUrl } from "./title-logo";
 import type { CadDoc } from "./types";
 import { defaultMark, defaultsLine } from "./w25g/title-defaults";
@@ -19,7 +21,7 @@ const mimeOf = (name: string, b: Uint8Array): string => {
 };
 
 /** pole příkazu razítka: pole listu + logo a šablona */
-export type TitleCmdField = TitleFieldKey | "logo" | "template";
+export type TitleCmdField = TitleFieldKey | "logo" | "template" | "layout";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/[\s_.-]+/g, "");
 
@@ -49,6 +51,7 @@ export const TITLE_WORDS: Record<string, TitleCmdField> = {
   firma: "company", spolecnost: "company", vlastnik: "company", company: "company", owner: "company", unternehmen: "company", inhaber: "company",
   poznamka: "note", note: "note", hinweis: "note", notiz: "note",
   logo: "logo", znak: "logo",
+  vzhled: "layout", rozvrzeni: "layout", design: "layout", gestaltung: "layout",
   sablona: "template", template: "template", vorlage: "template", layout: "template",
 };
 /** pole razítka podle klíče (cs / en / de); neznámý klíč = undefined */
@@ -82,6 +85,7 @@ export function titleKeyLabel(k: TitleCmdField): string {
     case "note": return tr("poznámka");
     case "logo": return tr("logo");
     case "template": return tr("šablona");
+    case "layout": return tr("vzhled");
   }
 }
 
@@ -104,6 +108,29 @@ export function titleValueProblem(key: string, value: string): string | null {
 }
 const NONE = new Set(["", "ne", "no", "nein", "none", "zadne", "zadna", "zadny", "keine", "kein", "smazat", "delete", "loschen", "loeschen", "-", "—"]);
 
+/** obrázek razítka: data URL, nebo název připojeného souboru / vstupu hostitele; zmenší se a dostane obrys pro DXF a DWG */
+export async function loadTitleImage(v: string, input?: (name: string) => Promise<{ name: string; bytes: Uint8Array } | null>): Promise<{ logo: TitleLogo; warnings: string[]; name?: string }> {
+  let src = v.trim();
+  let name: string | undefined;
+  if (!/^data:/i.test(src)) {
+    const found = attachedFiles.matches(src);
+    if (found.length > 1) throw new Error(tr("logo „{0}“: název odpovídá více připojeným souborům ({1}) – zadejte celý název s příponou, např. logo=\"{2}\"", src, found.map((x) => x.name).join(", "), found[0].name));
+    const file = found[0];
+    // bez připojeného souboru: vstupy hostitele (CLI --files / složka skriptu, HTTP body.files – vlna 22, bod 22j)
+    const inp = file ? null : await input?.(src);
+    if (!file && !inp) throw new Error(tr("logo „{0}“: soubor není připojený – připojte ho v konzoli tlačítkem „Připojit soubor…“, v CLI složkou --files, nebo zadejte data URL (data:image/png;base64,…); připojené: {1}", src, attachedList() || "—"));
+    if (file) {
+      src = file.dataUrl;
+      name = file.name;
+    } else {
+      src = toDataUrl(mimeOf(inp!.name, inp!.bytes), inp!.bytes);
+      name = inp!.name;
+    }
+  }
+  const r = await prepareLogo(src, name);
+  return { ...r, name };
+}
+
 /**
  * Pole razítka → údaje listu (`meta` se mění na místě). Logo: data URL nebo název připojeného souboru (zmenší se a dostane
  * obrys pro DXF / DWG); šablona: iso7200 / kompaktní / nástrojářská; nepředepsané: ISO 2768 třída, „desetinná …“ nebo text.
@@ -121,10 +148,24 @@ export async function applyTitleFields(meta: Record<string, unknown>, f: Partial
     if (k === "template") {
       const t = parseTemplate(v);
       if (!t) throw new Error(tr("šablona razítka „{0}“ neexistuje – iso7200 (výchozí), kompaktní, nástrojářská", v));
+      delete meta.layout; // vestavěná šablona nahradí vlastní razítko
       if (t === "iso7200") delete meta.template;
       else meta.template = t;
       const s = titleBlockSize({ ...meta, template: t });
       parts.push(tr("šablona {0} ({1}×{2} mm)", templateLabel(t), s.w, s.h));
+      continue;
+    }
+    if (k === "layout") {
+      // vlastní razítko (vlna 28): hodnota ze skriptu, nebo soubor .razitko.json
+      if (NONE.has(fold(v))) delete meta.layout;
+      else if (isLayoutToken(v)) meta.layout = await layoutFromToken(v);
+      else {
+        const inp = await input?.(v);
+        if (!inp) throw new Error(tr("soubor „{0}“ nebyl nalezen – přetáhněte ho do okna CADu, nebo ho dejte do pracovní složky", v));
+        meta.layout = (await readLayoutFile(new TextDecoder().decode(inp.bytes), v)).layout;
+      }
+      const s = titleBlockSize(meta);
+      parts.push(meta.layout ? tr("vlastní vzhled (výška {0} mm)", s.h) : tr("vestavěný vzhled"));
       continue;
     }
     if (k === "logo") {
@@ -133,24 +174,8 @@ export async function applyTitleFields(meta: Record<string, unknown>, f: Partial
         parts.push(tr("logo odstraněno"));
         continue;
       }
-      let src = v.trim();
-      let name: string | undefined;
-      if (!/^data:/i.test(src)) {
-        const found = attachedFiles.matches(src);
-        if (found.length > 1) throw new Error(tr("logo „{0}“: název odpovídá více připojeným souborům ({1}) – zadejte celý název s příponou, např. logo=\"{2}\"", src, found.map((x) => x.name).join(", "), found[0].name));
-        const file = found[0];
-        // bez připojeného souboru: vstupy hostitele (CLI --files / složka skriptu, HTTP body.files – vlna 22, bod 22j)
-        const inp = file ? null : await input?.(src);
-        if (!file && !inp) throw new Error(tr("logo „{0}“: soubor není připojený – připojte ho v konzoli tlačítkem „Připojit soubor…“, v CLI složkou --files, nebo zadejte data URL (data:image/png;base64,…); připojené: {1}", src, attachedList() || "—"));
-        if (file) {
-          src = file.dataUrl;
-          name = file.name;
-        } else {
-          src = toDataUrl(mimeOf(inp!.name, inp!.bytes), inp!.bytes);
-          name = inp!.name;
-        }
-      }
-      const r = await prepareLogo(src, name);
+      const r = await loadTitleImage(v, input);
+      const name = r.name;
       meta.logo = r.logo;
       warnings.push(...r.warnings);
       parts.push(tr("logo „{0}“ {1}×{2} px{3}", name ?? tr("data URL"), r.logo.w, r.logo.h, r.logo.trace ? tr(", obrys pro DXF/DWG {0} ploch", r.logo.trace.rects.length / 4) : ""));
@@ -219,7 +244,10 @@ export function titleStatusLines(doc: Pick<CadDoc, "kind">, m: Partial<DrawingMe
   const size = titleBlockSize(m);
   const L: string[] = [];
   const logo = (m.logo?.src ? tr(" · logo „{0}“ {1}×{2} px{3}", m.logo.name ?? tr("data URL"), m.logo.w, m.logo.h, m.logo.trace ? "" : tr(" (v DXF/DWG jen rámeček)")) + (m.logo.svg ? tr(" · SVG (vektor v SVG a PDF)") : "") : "") + (m.titleTpl ? tr(" · šablona hlavičky „{0}“", m.titleTpl) : "");
-  L.push(tr("Šablona razítka: {0} {1}×{2} mm · promítání ISO {3} – značka ISO 5456-2 ({4}){5}", templateLabel(tpl), size.w, size.h, projection, projection === "E" ? tr("1. kvadrant, kružnice vpravo") : tr("3. kvadrant, kružnice vlevo"), logo));
+  const own = layoutOf(m);
+  L.push(tr("Šablona razítka: {0} {1}×{2} mm · promítání ISO {3} – značka ISO 5456-2 ({4}){5}", own ? tr("vlastní razítko firmy") : templateLabel(tpl), own ? layoutW(own) : size.w, own ? layoutH(own) : size.h, projection, projection === "E" ? tr("1. kvadrant, kružnice vpravo") : tr("3. kvadrant, kružnice vlevo"), logo));
+  const miss = own ? missingData(own) : [];
+  if (miss.length) L.push(tr("⚠ razítko neukazuje: {0} – ISO 7200 a dílna s nimi počítají, výkres ale půjde vydat i tak", miss.map((k) => (k === "brand" ? tr("Logo a firma") : fieldLabel(k))).join(", ")));
   const extra: TitleCmdField[] = ["company", "customer", "project", "checkedBy", "approvedBy", "stock", "quantity", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "geoTol", "roughness"];
   const filled = extra.filter((k) => typeof m[k as keyof DrawingMeta] === "string" && (m[k as keyof DrawingMeta] as string).trim());
   const inCells = new Set(templateKeys(tpl, m));

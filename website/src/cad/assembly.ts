@@ -460,8 +460,9 @@ export function embedded(doc: CadDoc, kind: "part" | "assembly", hostJob?: strin
   // vlastní deník podsestavy je její doklad původu (MG27-03) – nechat; převzatou zakázku hostitele a deník dílu zahodit (bloat)
   const keep = kind === "assembly" && !!job && job.id !== hostJob;
   const nextHost = keep ? job!.id : hostJob;
-  const comps = kind !== "part" ? doc.components?.map((c) => (c.source.kind !== "file" && "job" in c.source.doc ? { ...c, source: { ...c.source, doc: embedded(c.source.doc, c.source.kind === "asm" ? "assembly" : "part", nextHost) } } : c)) : undefined;
-  const base = keep ? doc : (() => { const { job: _job, ...rest } = doc as CadDoc & { job?: unknown }; return rest; })();
+  const comps = kind !== "part" ? doc.components?.map((c) => (c.source.kind !== "file" && ("job" in c.source.doc || "autoJob" in c.source.doc) ? { ...c, source: { ...c.source, doc: embedded(c.source.doc, c.source.kind === "asm" ? "assembly" : "part", nextHost) } } : c)) : undefined;
+  const { autoJob: _auto, ...own } = doc; // deník CLI patří dokumentu v záložce, ne kopii
+  const base = keep ? own : (() => { const { job: _job, ...rest } = own as CadDoc & { job?: unknown }; return rest; })();
   return { ...base, kind, ...(comps ? { components: comps } : {}) };
 }
 

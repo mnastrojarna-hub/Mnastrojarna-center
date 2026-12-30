@@ -52,3 +52,9 @@ describe("HL28-03: neočekávaná chyba stránky", () => {
     expect(Object.keys(r.keep)).toEqual(["ziva"]);
   });
 });
+
+it("odmítnutí obyčejným objektem řekne názvy polí a číselný kód, nikdy hodnoty", () => {
+  const p = pageError("promise", { code: -32603, message: "Rozbitý díl Novák", data: { x: 1 } }, "1")!;
+  expect(p.name).toBe("object code:-32603 message data");
+  expect(JSON.stringify(p)).not.toContain("Novák");
+});

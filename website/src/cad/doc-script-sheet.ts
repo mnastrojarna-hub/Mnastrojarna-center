@@ -33,6 +33,8 @@ import { rangesText } from "./drawing-balloons";
 import { applyTemplate, defaultTemplateName, sameName, TEMPLATE_FIELDS } from "./title-templates";
 import type { CadDoc, DrawingDoc, Vec2 } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
+import { layoutToken, sameLayout } from "./w28razitko/file";
+import { layoutOf } from "./w28razitko/layout";
 
 /** výstup převodníku, do kterého se zapisuje (doc-script.ts Ctx) */
 export type SheetOut = {
@@ -151,6 +153,9 @@ const TITLE_FIELDS: [string, W3][] = [
   ["edges", L("hrany", "edges", "kanten")],
   ["note", L("poznámka", "note", "hinweis")],
 ];
+/** vlastní razítko (vlna 28): pole `vzhled=` a příkaz vlastního údaje */
+const LAYOUT_WORD = L("vzhled", "design", "gestaltung");
+const LAYOUT_CMD = L("vzhled-razítka údaj", "title-layout value", "schriftfeld-layout wert");
 /** největší logo zapsané do skriptu (data URL na řádku) */
 const LOGO_MAX = 512 * 1024;
 /** formáty listu (drawing.ts SHEETS – hlídá test) */
@@ -229,7 +234,7 @@ const viewsOn = (opts: Rec): Record<string, boolean> => ({ ...SCRIPT_DEFAULT_VIE
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 /** údaje razítka, které nový list převezme z aktivního (title-block.ts INHERITED_TITLE – hlídá test) */
-export const SCRIPT_INHERITED_TITLE = ["name", "number", "author", "revision", "date", "tolerance", "tolTable", "template", "logo", "company", "customer", "project", "checkedBy", "approvedBy", "quantity", "stock", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "geoTol", "edges", "roughness"];
+export const SCRIPT_INHERITED_TITLE = ["name", "number", "author", "revision", "date", "tolerance", "tolTable", "template", "layout", "own", "logo", "company", "customer", "project", "checkedBy", "approvedBy", "quantity", "stock", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "geoTol", "edges", "roughness"];
 /** popisové údaje dokumentu, které nastavuje řádek razítka (drawing-agent.ts case "title") */
 const PROP_KEYS = ["number", "author", "revision"] as const;
 type PropKey = (typeof PROP_KEYS)[number];
@@ -418,6 +423,28 @@ export function emitTitle(o: SheetOut, doc: CadDoc, s: DrawingDoc, st: TitleStat
       delete M.logo;
     } else o.note(tr("razítko listu „{0}“ se nepodařilo zapsat", s.name));
   }
+  // vlastní razítko firmy a jeho údaje (vlna 28)
+  const lay = layoutOf(meta);
+  if ("template" in want) delete M.layout; // řádek se šablonou vlastní vzhled při čtení odebere
+  if (!sameLayout(lay, layoutOf(M as { layout?: unknown }))) {
+    const v = lay ? layoutToken(lay) : w(o, "no");
+    const l = `${head(o)} ${w(o, "title")} ${LAYOUT_WORD[o.li]}=${lay ? (o.q(v, true) ?? "") : v}`;
+    if (v.length <= LOGO_MAX && sameCmd(l, { k: "title", fields: { layout: v } })) {
+      o.line(l);
+      if (lay) M.layout = lay;
+      else delete M.layout;
+    } else o.note(tr("vlastní vzhled razítka „{0}“ nejde zapsat na řádek skriptu (přes {1} kB) – pošlete ho souborem: výkres vzhled-razítka vývoz", s.name, Math.round(LOGO_MAX / 1024)));
+  }
+  const [ownNow, ownWas] = [(meta.own ?? {}) as Record<string, string>, (M.own ?? {}) as Record<string, string>];
+  for (const k of new Set([...Object.keys(ownNow), ...Object.keys(ownWas)])) {
+    if ((ownNow[k] ?? "") === (ownWas[k] ?? "")) continue;
+    const [kq, vq] = [o.q(k, true), ownNow[k] ? o.q(ownNow[k], true) : '""'];
+    const l = `${head(o)} ${LAYOUT_CMD[o.li]} ${kq} ${vq}`;
+    if (kq && vq && sameCmd(l, { k: "views", cmd: { op: "tlayout", act: "own", name: k, value: ownNow[k] ?? "" } })) o.line(l);
+    else o.note(tr("pole „{0}“ šablony hlavičky „{1}“ nejde zapsat", k, s.name));
+  }
+  if (meta.own) M.own = meta.own;
+  else delete M.own;
   if (how === "same" && last) last.meta = M;
   else st.sheets.push({ name: s.name, meta: M, ...at });
 }
@@ -850,6 +877,13 @@ export function emitTitleTemplates(o: SheetOut, doc: CadDoc): void {
         parts.push(`logo=${o.q(logo, true) ?? ""}`);
         fields.logo = logo;
       } else o.note(tr("logo šablony hlavičky „{0}“ nejde zapsat na řádek skriptu (data URL přes {1} kB) – vložte ho znovu: výkres hlavička uložit \"{0}\" logo=\"soubor.svg\"", rec.name, Math.round(LOGO_MAX / 1024)));
+    }
+    if (rec.layout) {
+      const lt = layoutToken(rec.layout);
+      if (lt.length <= LOGO_MAX) {
+        parts.push(`${LAYOUT_WORD[o.li]}=${o.q(lt, true) ?? ""}`);
+        fields.layout = lt;
+      } else o.note(tr("vlastní vzhled razítka „{0}“ nejde zapsat na řádek skriptu (přes {1} kB) – pošlete ho souborem: výkres vzhled-razítka vývoz", rec.name, Math.round(LOGO_MAX / 1024)));
     }
     // výchozí šablona nových listů (Nastavení) – příznak „výchozí“, aby ji přečtený skript zase nastavil (bod 22j, kolo 6)
     const def = !!defaultTemplateName() && sameName(defaultTemplateName()!, rec.name);

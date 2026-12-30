@@ -14,6 +14,7 @@ import { tr } from "./i18n";
 import { loadSettings, saveSettings } from "./settings";
 import { templateLabel, titleTemplateOf, type TitleFieldKey, type TitleLogo, type TitleTemplate } from "./title-block";
 import type { CadDoc } from "./types";
+import { layoutH, layoutOf, layoutW, type TitleLayout } from "./w28razitko/layout";
 
 /** pole razítka, která šablona hlavičky nese (údaje listu jako název, číslo, revize, datum, materiál, kusy ne) */
 export const TEMPLATE_FIELDS = ["company", "customer", "project", "author", "checkedBy", "approvedBy", "tolerance", "angleTol", "chamferTol", "geoTol", "edges", "heatTreatment", "surfaceTreatment", "note"] as const satisfies readonly TitleFieldKey[];
@@ -24,6 +25,8 @@ export type TitleTemplateRec = {
   /** druh razítka (bez hodnoty = ISO 7200) */
   template?: TitleTemplate;
   logo?: TitleLogo;
+  /** vlastní razítko firmy (vlna 28, w28razitko/layout.ts) – má přednost před `template` */
+  layout?: TitleLayout;
   fields?: Partial<Record<TemplateField, string>>;
   /** nepředepsané tolerance jako tabulka podle desetinných míst */
   tolTable?: string[];
@@ -40,13 +43,16 @@ export function templateFromMeta(name: string, meta: Partial<DrawingMeta>): Titl
     if (typeof v === "string" && v.trim()) fields[k] = v;
   }
   const t = titleTemplateOf(meta);
-  return { name: name.trim(), ...(t !== "iso7200" ? { template: t } : {}), ...(meta.logo?.src ? { logo: meta.logo } : {}), ...(Object.keys(fields).length ? { fields } : {}), ...(meta.tolTable?.length ? { tolTable: meta.tolTable } : {}) };
+  const l = layoutOf(meta);
+  return { name: name.trim(), ...(t !== "iso7200" ? { template: t } : {}), ...(l ? { layout: l } : {}), ...(meta.logo?.src ? { logo: meta.logo } : {}), ...(Object.keys(fields).length ? { fields } : {}), ...(meta.tolTable?.length ? { tolTable: meta.tolTable } : {}) };
 }
 
 /** Použije šablonu na údaje listu (mění `meta`): druh, logo (šablona bez loga logo odebere), pole šablony; zapíše `titleTpl`. */
 export function applyTemplate(meta: Record<string, unknown>, rec: TitleTemplateRec): void {
   if (rec.template && rec.template !== "iso7200") meta.template = rec.template;
   else delete meta.template;
+  if (rec.layout) meta.layout = rec.layout;
+  else delete meta.layout;
   if (rec.logo?.src) meta.logo = rec.logo;
   else delete meta.logo;
   for (const k of TEMPLATE_FIELDS) {
@@ -70,6 +76,7 @@ export function removeTemplate(meta: Record<string, unknown>, rec: TitleTemplate
     else delete meta[k];
   };
   reset("template");
+  reset("layout");
   reset("logo");
   for (const k of TEMPLATE_FIELDS) if (rec?.fields?.[k] !== undefined) reset(k);
   if (rec?.tolTable?.length || rec?.fields?.tolerance !== undefined) reset("tolTable");
@@ -126,7 +133,8 @@ export function defaultTemplateRec(): TitleTemplateRec | null {
 
 /** popis šablony: „Firma (nástrojářská, logo SVG firma.svg, firma „…“, 4 pole)“ */
 export function templateText(rec: TitleTemplateRec): string {
-  const parts = [templateLabel(rec.template ?? "iso7200")];
+  const l = layoutOf(rec);
+  const parts = [l ? tr("vlastní razítko {0}×{1} mm", layoutW(l), layoutH(l)) : templateLabel(rec.template ?? "iso7200")];
   if (rec.logo?.src) parts.push(tr("logo {0}{1}", rec.logo.svg ? "SVG" : "PNG", rec.logo.name ? ` „${rec.logo.name}“` : ""));
   const n = Object.keys(rec.fields ?? {}).length + (rec.tolTable?.length ? 1 : 0);
   if (rec.fields?.company) parts.push(tr("firma „{0}“", rec.fields.company));

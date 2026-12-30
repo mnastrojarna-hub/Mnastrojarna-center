@@ -23,7 +23,7 @@ export function buildMcpb({ dist, out, log = console.log }) {
     "icon.png": read(path.join(KIT, "icon.png")),
     "server/index.mjs": read(path.join(KIT, "server", "index.mjs")),
   };
-  for (const f of ["mcad.mjs", "replicad_single.wasm", "fonts/Roboto-Regular.ttf", "fonts/Roboto-Bold.ttf", "package.json", "agent-kit/claude/hooks/mcad-guard.mjs", "agent-kit/claude/hooks/mcad-stop.mjs"]) files[`server/${f}`] = read(path.join(dist, f));
+  for (const f of ["mcad.mjs", "replicad_single.wasm", "fonts/Roboto-Regular.ttf", ...fs.readdirSync(path.join(dist, "fonts")).map((f) => `fonts/${f}`).filter((f) => f !== "fonts/Roboto-Regular.ttf"), "package.json", "agent-kit/claude/hooks/mcad-guard.mjs", "agent-kit/claude/hooks/mcad-stop.mjs"]) files[`server/${f}`] = read(path.join(dist, f));
   for (const f of ["LICENSE.txt", "THIRD_PARTY_LICENSES.txt"]) files[f] = read(path.join(dist, f));
   const zip = zipSync(files, { level: 9, mtime: new Date("2026-01-01T00:00:00Z") });
   fs.writeFileSync(out, zip);

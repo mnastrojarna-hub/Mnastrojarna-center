@@ -51,6 +51,7 @@ import { isFinal, RunTracker } from "../engine/run-queue";
 import { cliReporter, reportRun } from "./auto-report-cli";
 import { guardedShareStore } from "./share-guard";
 import { quiet } from "../w28hlaseni/quiet"; // vlna 25 a15: checkout / test nesdílí na produkci
+import { countAgentRun } from "../w28pocitadlo/usage-node";
 
 /** první neprázdný řádek skriptu (popis úlohy v `GET /runs`) */
 const firstLine = (s: string) => (s.split(/\r?\n/).find((l) => l.trim()) ?? "").trim().slice(0, 80);
@@ -396,6 +397,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
       const { outcome, outDir } = got;
       setLang(lang);
       if (outcome.kind === "failed") return fail(res, 400, "bad-request", outcome.error);
+      void countAgentRun(outcome.report, "cli", { env: io.env, version });
       await reportRun(reporter, outcome.report, body.script, "serve", (body.open ?? []).map(String));
       const fin = finalizeReport(outcome.report, { budget: body.budget, notes: body.notes, full: body.full });
       const outFiles: (OutFile & { mime?: string })[] = [];
