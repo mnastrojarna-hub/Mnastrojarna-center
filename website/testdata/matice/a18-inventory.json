@@ -880,6 +880,16 @@
    "scenarios": [],
    "rows": 1
   },
+  "barvy soubor": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "tolerance soubor": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
   "výkres doplnit": {
    "cat": "výkres",
    "scenarios": [],
@@ -2062,6 +2072,11 @@
    "rows": 1
   },
   "rodina automatika": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "aktualizovat výstupy": {
    "cat": "soubor",
    "scenarios": [],
    "rows": 1

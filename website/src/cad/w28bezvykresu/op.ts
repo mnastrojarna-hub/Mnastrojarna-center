@@ -21,7 +21,7 @@ import { sheetsBehind } from "./sheet-state";
 import { tableOf } from "./sig";
 import { checkTable, dropRow, readTable, rowLabel, setRow, tableFile, template, type ColorTable } from "./table";
 
-type Geo = {
+export type Geo = {
   faceGeom: (d: CadDoc, i: number) => Promise<FunctionalMark["geom"]>;
   printOf: (d: CadDoc, i: number) => Promise<FunctionalMark["print"] | null>;
   refind: (d: CadDoc) => Promise<{ doc: CadDoc; refound: number }>;
@@ -62,7 +62,7 @@ function resolve(d: CadDoc, t: MbdTarget, topo: Topo): { hole?: string; name: st
 }
 
 /** zapíše údaje na cíl; vrací nový dokument a hlášku */
-async function put(ctx: OpCtx, geo: Geo, d0: CadDoc, t: MbdTarget, x0: FactInput, topo: Topo, by: FunctionalMark["by"]): Promise<{ doc: CadDoc; text: string }> {
+export async function put(ctx: OpCtx, geo: Geo, d0: CadDoc, t: MbdTarget, x0: FactInput, topo: Topo, by: FunctionalMark["by"]): Promise<{ doc: CadDoc; text: string }> {
   let d = d0;
   const at = resolve(d, t, topo);
   const face = topo.faces.find((f) => f.index === at.faces[0]);
@@ -223,6 +223,13 @@ export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
     if (sheetsBehind(r.doc).length) say(ctx, tr("  výkres zatím nese starší tolerance – výkres aktualizovat tolerance"));
   };
   switch (cmd.op) {
+    case "file":
+    case "pmi": {
+      const before = r.doc;
+      const { foreignOp } = await import("./foreign-op");
+      commit(await foreignOp(cmd, ctx, geo, r.doc, topo));
+      return r.doc === before ? undefined : settle(before);
+    }
     case "set": {
       const before = r.doc;
       let d = r.doc;
@@ -288,8 +295,11 @@ export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
       }
       if (!cmd.step) return;
       const { runEngineOp } = await import("../engine/ops/registry");
-      for (const op of parseAgentText("export step").ops) await runEngineOp({ ...op, line: ctx.line ?? op.line } as typeof op, ctx);
-      return;
+      const go = async (text: string) => {
+        for (const op of parseAgentText(text).ops) await runEngineOp({ ...op, line: ctx.line ?? op.line } as typeof op, ctx);
+      };
+      if (cmd.pack) return (await import("./package")).packageOp(ctx, topo.faces, !!cmd.link, go);
+      return go("export step");
     }
     case "legend":
       return say(ctx, ...legendLines(r.doc, topo));

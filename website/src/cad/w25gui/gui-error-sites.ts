@@ -68,7 +68,9 @@ export const GUI_ERROR_SITES = {
   "model.unroll": { area: "model", file: "w27rozvin/face-panel.tsx", line: "rozvin plocha" },
   "model.strength": { area: "model", file: "strength-panel.tsx", line: "pevnost" },
   "model.dfm": { area: "model", file: "dfm-panel.tsx", line: "vyrobitelnost" },
+  "model.motion-check": { area: "model", file: "w28pohyb/motion-check-row.tsx", line: "pohyb ověřit" },
   "model.mbd": { area: "model", file: "w28bezvykresu/mbd-panel.tsx", line: "tolerance plocha" },
+  "outputs.links": { area: "export", file: "w28provazani/update-dialog.tsx", line: "aktualizovat výstupy" },
   "model.tech": { area: "model", file: "tech-panel.tsx", line: "podmínky" },
   "model.wall": { area: "model", file: "ext/advanced-ui.tsx", line: "analýza tloušťky" },
   // skica a 2D kreslení

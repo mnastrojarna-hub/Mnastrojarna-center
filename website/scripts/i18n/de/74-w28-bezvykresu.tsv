@@ -186,7 +186,6 @@ barvy podle tolerancí	farben nach toleranzen
 barvy podle tolerancí jsou vypnuté – v souboru budou jen údaje, ne barvy	Farben nach Toleranzen sind aus – die Datei enthält nur die Angaben, keine Farben
 barvy potvrdit "{0}"	farben bestätigen "{0}"
 bez údaje	ohne Angabe
-bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu)	ohne zeichnung prüfen · ohne zeichnung step (Prüfung und Datei für die Werkstatt)
 bez výkresu: „{0}“ neznám – {1}	ohne Zeichnung: „{0}“ unbekannt – {1}
 bez výkresu: {0}	ohne Zeichnung: {0}
 Bez výkresu: zbývá vyřešit {0}	Ohne Zeichnung: noch {0} zu klären
@@ -227,6 +226,87 @@ Popisky ve 3D	Beschriftung in 3D
 Plocha je na odvrácené straně	Die Fläche liegt auf der abgewandten Seite
 Vybrat plochu	Fläche wählen
 Dalších popisků mimo pohled: {0}	Weitere Beschriftungen außerhalb der Ansicht: {0}
+  ⚠ „{0}“ neříká hodnotu, doplňte ji: {1} ({2})	  ⚠ „{0}“ nennt keinen Wert, bitte ergänzen: {1} ({2})
+  ⚠ „{0}“ se k ploše nehodí, údaj nezapsán: {1}	  ⚠ „{0}“ passt nicht zur Fläche, Angabe nicht eingetragen: {1}
+  ⚠ barva {0} nemá význam: {1}	  ⚠ Farbe {0} hat keine Bedeutung: {1}
+  ⚠ jen jako text v souboru: {0}	  ⚠ nur als Text in der Datei: {0}
+  bez významu zbývá barev: {0}	  Farben noch ohne Bedeutung: {0}
+  nejlépe sedí tabulka zákazníka „{0}“ ({1} z {2} barev) – barvy soubor zákazník "{0}"	  am besten passt die Tabelle des Kunden „{0}“ ({1} von {2} Farben) – farben datei kunde "{0}"
+  všechny barvy mají význam – barvy soubor převzít, zapamatovat: barvy soubor uložit "Firma"	  alle Farben haben eine Bedeutung – farben datei übernehmen, merken: farben datei speichern "Firma"
+  zeptejte se zákazníka, co barvy znamenají, a zapište to: barvy soubor 1 H7	  fragen Sie den Kunden, was die Farben bedeuten, und tragen Sie es ein: farben datei 1 H7
+→ soubor STEP nenese tolerance čitelné strojem ({0}) – může mít barvy: barvy soubor	→ die STEP-Datei enthält keine maschinenlesbaren Toleranzen ({0}) – sie kann Farben haben: farben datei
+✓ barvy se čtou podle tabulky zákazníka „{0}“	✓ Farben werden nach der Tabelle des Kunden „{0}“ gelesen
+✓ tabulka zákazníka „{0}“ zapamatována – příště: barvy soubor zákazník "{0}"	✓ Tabelle des Kunden „{0}“ gemerkt – nächstes Mal: farben datei kunde "{0}"
+✓ z barev převzato údajů: {0}	✓ aus Farben übernommene Angaben: {0}
+✓ ze souboru STEP převzato údajů: {0}	✓ aus der STEP-Datei übernommene Angaben: {0}
+Barvy odpovídají zákazníkovi „{0}“.	Die Farben passen zum Kunden „{0}“.
+Barvy ploch v dílu ({0}):	Flächenfarben im Teil ({0}):
+barvy soubor · barvy soubor 1 H7 (význam barvy) · barvy soubor zákazník "Firma" · barvy soubor uložit "Firma" · barvy soubor převzít · tolerance soubor [převzít]	farben datei · farben datei 1 H7 (Bedeutung der Farbe) · farben datei kunde "Firma" · farben datei speichern "Firma" · farben datei übernehmen · toleranz datei [übernehmen]
+barvy soubor: „{0}“ neznám – {1}	farben datei: „{0}“ ist unbekannt – {1}
+barvy soubor: barva „{0}“ na dílu není – výpis: barvy soubor	farben datei: Farbe „{0}“ ist nicht am Teil – Liste: farben datei
+barvy soubor: díl nemá žádnou obarvenou plochu – otevřete soubor STEP, který barvy ploch nese	farben datei: das Teil hat keine gefärbte Fläche – öffnen Sie eine STEP-Datei mit Flächenfarben
+barvy soubor: napřed určete význam barev – barvy soubor 1 H7	farben datei: legen Sie zuerst die Bedeutung der Farben fest – farben datei 1 H7
+barvy soubor: tabulku zákazníka „{0}“ nemám – uložené: {1}	farben datei: Tabelle des Kunden „{0}“ gibt es nicht – gespeichert: {1}
+barvy soubor: žádná barva nemá význam – určete ho: barvy soubor 1 H7	farben datei: keine Farbe hat eine Bedeutung – festlegen: farben datei 1 H7
+Co znamenají barvy v souboru	Was die Farben in der Datei bedeuten
+čepy {0}	Wellen {0}
+díry {0}	Bohrungen {0}
+jiné plochy: {0}	andere Flächen: {0}
+jiný…	andere…
+jméno zákazníka	Name des Kunden
+model od zákazníka bez výkresu: barvy soubor vypíše barvy ploch a co pokrývají, význam barvy určí zákazník (neodhaduj ho) a tabulka se zapamatuje pod jeho jménem; převzít zapíše údaje k plochám. tolerance soubor převzít načte tolerance uložené ve STEP AP242 – hned po otevření souboru, než přibudou další prvky	Kundenmodell ohne Zeichnung: farben datei listet die Flächenfarben und was sie abdecken, die Bedeutung einer Farbe bestimmt der Kunde (nicht raten) und die Tabelle wird unter seinem Namen gemerkt; übernehmen trägt die Angaben an den Flächen ein. toleranz datei übernehmen liest die in STEP AP242 gespeicherten Toleranzen – direkt nach dem Öffnen der Datei, bevor weitere Elemente dazukommen
+Načíst uloženého zákazníka…	Gespeicherten Kunden laden…
+Napřed vyberte význam barev	Wählen Sie zuerst die Bedeutung der Farben
+Nepřevzato: {0} – důvody jsou v konzoli agenta.	Nicht übernommen: {0} – die Gründe stehen in der Agentenkonsole.
+Plochy mají barvy – co znamenají, ukáže a zapamatuje si okno Bez výkresu (barvy soubor).	Die Flächen haben Farben – was sie bedeuten, zeigt und merkt sich das Fenster Ohne Zeichnung (farben datei).
+Převzít k plochám	Auf Flächen übernehmen
+roviny: {0}	Ebenen: {0}
+Soubor nese tolerance – převzít na plochy: tolerance soubor převzít.	Die Datei enthält Toleranzen – auf die Flächen übernehmen: toleranz datei übernehmen.
+Tabulka zákazníka	Kundentabelle
+tolerance soubor: „{0}“ neznám – {1}	toleranz datei: „{0}“ ist unbekannt – {1}
+tolerance soubor: díl má po načtení další prvky a plochy se přečíslovaly – otevřete soubor STEP znovu a tolerance převezměte hned	toleranz datei: das Teil hat seit dem Laden weitere Elemente und die Flächen wurden neu nummeriert – öffnen Sie die STEP-Datei erneut und übernehmen Sie die Toleranzen sofort
+tolerance soubor: díl není ze souboru STEP	toleranz datei: das Teil stammt nicht aus einer STEP-Datei
+tolerance soubor: plochy souboru neodpovídají modelu ({0}) – nic se nezapsalo	toleranz datei: die Flächen der Datei passen nicht zum Modell ({0}) – nichts wurde eingetragen
+Tolerance v souboru STEP ({0}) – převzít: tolerance soubor převzít	Toleranzen in der STEP-Datei ({0}) – übernehmen: toleranz datei übernehmen
+Údaje z barev jsou u ploch.	Die Angaben aus den Farben sind an den Flächen.
+význam…	Bedeutung…
+Zapamatováno. Příště program zákazníka pozná podle barev.	Gemerkt. Nächstes Mal erkennt das Programm den Kunden an den Farben.
+Význam barvy {0}	Bedeutung der Farbe {0}
+význam neznám	Bedeutung unbekannt
+Zapamatovat pro zákazníka	Für den Kunden merken
+  na obrázcích nejsou vidět pozice: {0} – jsou jen v seznamu	  auf den Bildern nicht sichtbare Positionen: {0} – sie stehen nur in der Liste
+  odkaz k otevření v mobilu: bez výkresu balíček odkaz (nahraje zašifrovaný model do úložiště odkazů)	  Link zum Öffnen am Handy: ohne zeichnung paket link (lädt das verschlüsselte Modell in den Link-Speicher)
+, zahloubení Ø{0} × {1}	, Senkung Ø{0} × {1}
+✓ Legenda PDF: {0} · listů {1} · údajů u ploch {2} · děr {3}	✓ PDF-Legende: {0} · Blätter {1} · Flächenangaben {2} · Bohrungen {3}
+Balíček je hotový: STEP a legenda v PDF.	Das Paket ist fertig: STEP und PDF-Legende.
+Balíček je hotový. Kód QR na legendě otevře model v mobilu.	Das Paket ist fertig. Der QR-Code auf der Legende öffnet das Modell am Handy.
+Balíček pro dílnu	Paket für die Werkstatt
+Balíček s odkazem do mobilu	Paket mit Handy-Link
+bez předepsané tolerance	keine Toleranz vorgegeben
+bez výkresu balíček: díl nemá těleso – nejdřív vytvořte tvar	ohne zeichnung paket: das Teil hat keinen Körper – zuerst die Form erstellen
+bez výkresu balíček: odkaz nevznikl – legenda s QR kódem se nevytvořila; zkuste bez výkresu balíček (bez odkazu)	ohne zeichnung paket: der Link ist nicht entstanden – die Legende mit QR-Code wurde nicht erstellt; versuchen Sie ohne zeichnung paket (ohne Link)
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu)	ohne zeichnung prüfen · ohne zeichnung step (Prüfung und Datei für die Werkstatt) · ohne zeichnung paket [link] (STEP, PDF-Legende und Handy-Link)
+Co znamenají barvy	Bedeutung der Farben
+Číslo dílu	Teilenummer
+Díry a závity	Bohrungen und Gewinde
+Klepněte na plochu a uvidíte její toleranci.	Tippen Sie auf eine Fläche, um ihre Toleranz zu sehen.
+klepnutím na plochu uvidíte toleranci	Fläche antippen zeigt die Toleranz
+Legenda modelu bez výkresu	Legende zum Modell ohne Zeichnung
+Legenda modelu bez výkresu – {0}	Legende zum Modell ohne Zeichnung – {0}
+legenda PDF: v hotovém souboru chybí „{0}“ – soubor se nezapsal	PDF-Legende: in der fertigen Datei fehlt „{0}“ – die Datei wurde nicht geschrieben
+model do mobilu	Modell am Handy
+Model se zašifruje a nahraje do úložiště odkazů; na legendě bude QR kód	Das Modell wird verschlüsselt in den Link-Speicher geladen; die Legende erhält einen QR-Code
+Ostatní plochy: {0}	Übrige Flächen: {0}
+Plochy bez údaje	Flächen ohne Angabe
+poloha X; Y; Z	Lage X; Y; Z
+revize modelu {0}	Modellrevision {0}
+Rozměry platí z modelu {0}. Tento list je přehled tolerancí, ne výrobní výkres.	Maße gelten aus dem Modell {0}. Dieses Blatt ist eine Toleranzübersicht, keine Fertigungszeichnung.
+STEP s barvami a PDF s obrázkem, legendou a tabulkou děr	Farbiges STEP und PDF mit Bildern, Legende und Bohrungstabelle
+strana {0}	Seite {0}
+texty legendy přečteny zpět z PDF: {0}	Legendentexte aus dem PDF zurückgelesen: {0}
+zespodu (díl otočený)	von unten (Teil gedreht)
+Odkaz se nepodařilo zkopírovat – označte ho a zkopírujte ručně.	Der Link konnte nicht kopiert werden – markieren und von Hand kopieren.
+Odkaz zkopírován.	Link kopiert.
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	ohne Zeichnung: am Modell fehlen {0} Angaben – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Toleranzen sind in der Datei – {0}

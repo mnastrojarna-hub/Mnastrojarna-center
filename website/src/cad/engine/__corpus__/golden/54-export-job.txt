@@ -19,6 +19,7 @@ Exporty: 2 – všechny z nynější revize modelu (výpis: exporty)
 Prvky:
  1. Kvádr 1 [box, id #] ✓ přidáno 12000 mm³ · těleso platné – 40 × 30 × 10 mm, new, roh [0; 0; 0]
 === run 2 ===
+ℹ po změně neodpovídá: STEP „bez-kontroly.step“ je starší než model – aktualizovat výstupy
 → Kvádr 1: size [40; 30; 10] → [40; 30; 12] – výsledek po výpočtu níže
 Exporty (2, zastaralých 2) · model je teď r·?:
   1. ⚠ STEP „bez-kontroly.step“ · z modelu r·? (?.?.????) · úloha: dokončeno ⏱ ? s – ZASTARALÝ: model je teď r·?, exportujte znovu: export step

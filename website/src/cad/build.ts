@@ -11,6 +11,7 @@ import { hostFont } from "./host-assets";
 import * as r from "replicad";
 import { packShapes } from "./w28motor/carry-shapes";
 import { splineMass, volumeOf } from "./w28motor/spline-mass";
+import { quickVolume } from "./w28rychlost/quick-volume";
 import { DEFAULT_BODY, isNewBodyMode, nextBodyName } from "./bodies";
 import "./fastbox";
 import { MESH_ANGULAR, meshTolerance } from "./fastbool";
@@ -1416,7 +1417,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
           else next = f.op === "cut" ? target.cut(toolShape) : f.op === "intersect" ? target.intersect(toolShape) : target.fuse(toolShape);
           {
             // TV27-04: tělesa, která se neprotínají – důvod místo obecného „prvek těleso nezměnil“ (w27tvary/combine-tool.ts)
-            const [v0, v1] = [r.measureVolume(target), next ? r.measureVolume(next) : 0];
+            const [v0, v1] = [quickVolume(target), next ? quickVolume(next) : 0];
             const missed = f.op === "cut" ? Math.abs(v0 - v1) <= 1e-9 * Math.max(1, v0) : f.op === "intersect" ? !(v1 > 1e-6) : solidsOf(next).length > solidsOf(target).length;
             const why = missed ? missText(target, toolShape, f.op, targetName, toolName) : null;
             if (why && f.op === "intersect") throw new Error(why);
@@ -1559,11 +1560,11 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
             const h = holeHead(f);
             const n = f.points?.length || 1;
             const v0 = bodySig?.volume ?? r.measureVolume(body);
-            const removed = v0 - r.measureVolume(next);
+            const removed = v0 - quickVolume(next);
             if (removed <= n * Math.PI * h.headR * h.headR * h.back * 1.001 + 1e-9) {
               try {
                 const strict = applyMode(body, holeTools(f, ctxOf(), true), mode);
-                if (Math.abs(r.measureVolume(strict) - v0) <= 1e-9 * Math.max(1, Math.abs(v0))) next = strict; // ve směru vrtání není materiál → ⚠ „těleso nezměnil“
+                if (Math.abs(quickVolume(strict) - v0) <= 1e-9 * Math.max(1, Math.abs(v0))) next = strict; // ve směru vrtání není materiál → ⚠ „těleso nezměnil“
               } catch (bug0) {
                 noteBug(bug0, "build.buildShape.2");
                 /* kontrolu nelze provést – platí výsledek s nástupem */

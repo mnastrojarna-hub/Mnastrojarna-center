@@ -21,11 +21,18 @@ export const massAssumed = (c: AsmComponent): boolean =>
   c.source.kind === "part" && supplyOf(c).kind !== "standard" && !densityConfirmed(c.source.doc) && pieceMass(massSource(c), 1) !== undefined;
 
 /** názvy vyráběných dílů s předpokládanou hustotou (i v podsestavách), každý jednou */
-export function assumedDensityParts(doc: CadDoc, out = new Set<string>(), depth = 0): string[] {
+export function assumedDensityParts(doc: CadDoc, out = new Set<string>(), depth = 0, sure = new Map<CadDoc, boolean>()): string[] {
   if (depth <= 12)
     for (const c of doc.components ?? []) {
-      if (c.source.kind === "asm") assumedDensityParts(c.source.doc, out, depth + 1);
-      else if (c.source.kind === "part" && massAssumed(c)) out.add(c.source.doc.name || c.name);
+      if (c.source.kind === "asm") assumedDensityParts(c.source.doc, out, depth + 1, sure);
+      else if (c.source.kind === "part") {
+        // opakovaný díl (stovky lopatek) se posoudí jednou
+        const d = c.source.doc;
+        if (out.has(d.name || c.name)) continue;
+        let ok = sure.get(d);
+        if (ok === undefined) sure.set(d, (ok = densityConfirmed(d)));
+        if (!ok && massAssumed(c)) out.add(d.name || c.name);
+      }
     }
   return [...out];
 }

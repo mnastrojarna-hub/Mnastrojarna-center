@@ -40,6 +40,9 @@ async function suite(b, name, opts) {
   const log = await run(p, ASM);
   ok(!/^✗/m.test(log), N('syntetická sestava postavena'), log.match(/^✗.*/m)?.[0]);
 
+  ok(/auto=off/.test(await run(p, 'rodina', 'json')) || !/auto=on/.test(await run(p, 'rodina')), N('00 automatický přepis je výchozí vypnutý'));
+  await run(p, 'rodina automatika zapnout'); // výchozí je vypnuto (BD28-16), tahle zkouška hlídá zapnutou automatiku
+
   // 01
   await run(p, 'záložka "Deska"\nvýkres A4');
   if (!(await p.locator('[data-drawing-workspace]').count())) await hit('[data-member="drawing"]');
@@ -139,7 +142,7 @@ async function suite(b, name, opts) {
   await p.waitForTimeout(9000);
   ok(!(await writes(p)).length && (await state(p)).members.step === 'stale' && (await state(p)).members.pdf === 'stale', N('07 bez povolení se nic nepřepsalo a soubory jsou zastaralé'), await state(p));
   await p.screenshot({ path: `${S}${name}-07-zastarale.png` });
-  if (!tap) ok(/\(2\)/.test(await p.locator('[data-family-update]').innerText()), N('07 jedno tlačítko „Aktualizovat vše (2)“'));
+  if (!tap) ok(/\(3\)/.test(await p.locator('[data-family-update]').innerText()), N('07 jedno tlačítko „Aktualizovat vše (3)“: výkres, STEP a PDF'));
   await perm(p, 'granted');
 
   // 08
@@ -172,7 +175,8 @@ async function suite(b, name, opts) {
   await p.screenshot({ path: `${S}${name}-09-revize.png` });
   if (!tap) {
     await hit('[data-family-update]');
-    await answer(/^Storno$|^Zpět$|^Zrušit$/);
+    await p.waitForSelector('[data-link-dialog="ready"] [data-link-row]', { timeout: 60000 });
+    await answer(/^Teď ne$/);
     ok((await p.evaluate(() => window.mcad.getDocument().drawings[0].issued.rev)) === 'A' && !(await writes(p)).includes('Deska_vykres.pdf'), N('09 bez souhlasu zůstala vydaná revize i soubor'));
   }
 

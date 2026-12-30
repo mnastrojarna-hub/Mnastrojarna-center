@@ -28,3 +28,15 @@ export function stepHasAssembly(bytes: Uint8Array): boolean {
   }
   return false;
 }
+
+/** Nese soubor tolerance navázané na plochy (AP242)? Jiné soubory se neprohledávají – rozhodne hlavička. */
+export function stepHasPmi(bytes: Uint8Array): boolean {
+  if (!/AP242/.test(latin1(bytes.subarray(0, 4096)))) return false;
+  let tail = "";
+  for (let i = 0; i < bytes.length; i += 1 << 20) {
+    const s = tail + latin1(bytes.subarray(i, i + (1 << 20)));
+    if (/_TOLERANCE\s*\(|DATUM_FEATURE\s*\(|'surface roughness'/.test(s)) return true;
+    tail = s.slice(-40);
+  }
+  return false;
+}

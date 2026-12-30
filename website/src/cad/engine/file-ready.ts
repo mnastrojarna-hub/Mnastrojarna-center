@@ -16,15 +16,26 @@ export function exactBox(r: BuildResult): [Vec3, Vec3] | undefined {
   return m.bbox;
 }
 
-/** Doplní do `cache` díly s platným tvarem ze souboru a vrátí jejich klíče. */
+/** Doplní do `cache` díly s hotovým tvarem z ukázky nebo ze souboru a vrátí jejich klíče. */
 export async function fileShapes(need: readonly Part[], kernel: Partial<Pick<KernelApi, "asmKnow">>, cache: Map<string, BuildResult>): Promise<Set<string>> {
   const got = new Set<string>();
   if (need.length < 2 || !kernel.asmKnow) return got; // jediný díl = stavba kvůli přesné operaci
-  const { shapeOf, hasShapes } = await import("../w28rychlost/file-shapes");
-  if (!hasShapes()) return got;
   const know: (Part & { box: [Vec3, Vec3]; ready?: ReadyBody })[] = [];
-  for (const p of need) {
-    if (p.source.kind !== "part") continue;
+  // VE28-14: otevřená ukázka nese hotové sítě a míry všech dílů – příkaz hned po otevření nečeká na jejich stavbu
+  const byKey = new Map(need.map((p) => [p.key, p.source]));
+  const { exampleParts } = await import("../w27ukazky/load");
+  await exampleParts(need, (res) => {
+    for (const { key, result } of res) {
+      const box = exactBox(result);
+      if (!box) continue;
+      know.push({ key, source: byKey.get(key)!, box });
+      cache.set(key, result);
+      got.add(key);
+    }
+  });
+  const { shapeOf, hasShapes } = await import("../w28rychlost/file-shapes");
+  for (const p of hasShapes() ? need : []) {
+    if (p.source.kind !== "part" || got.has(p.key)) continue;
     const s = await shapeOf(p.key);
     const box = s?.current ? exactBox(s.result) : undefined;
     if (!box) continue;

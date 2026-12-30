@@ -322,9 +322,9 @@ async function mainPass(args) {
   await tab('Mechanika');
   await openPanel();
   log = await run('pohyb motor lineární vazba 1 57.5..27.15 rychlost 15.175\nstav');
-  ok((await waitState('ok', 20000)) && (await mp.getAttribute('data-motion-verdict')) === 'mates-ok' && /kolize nekontrolovány/.test(line(log, /^Pohyb: /)), `verdikt bez kontroly kolizí: data-motion-verdict="${await mp.getAttribute('data-motion-verdict')}" – ${line(log, /^Pohyb: /)}`);
+  ok((await waitState('ok', 20000)) && (await mp.getAttribute('data-motion-verdict')) === 'mates-ok' && /kolize nekontrolovány/.test(line(log, /^Pohyb: (?!NEOVĚŘENO)/)), `verdikt bez kontroly kolizí: data-motion-verdict="${await mp.getAttribute('data-motion-verdict')}" – ${line(log, /^Pohyb: (?!NEOVĚŘENO)/)}`);
   log = await run('pohyb kolize\nstav');
-  ok((await waitState('ok', 60000)) && (await mp.getAttribute('data-motion-verdict')) === 'ok' && /bez průniku těles v kontrolovaných krocích/.test(line(log, /^Pohyb: /)), `verdikt po kontrole kolizí: data-motion-verdict="${await mp.getAttribute('data-motion-verdict')}" – ${line(log, /^Pohyb: /)}`);
+  ok((await waitState('ok', 60000)) && (await mp.getAttribute('data-motion-verdict')) === 'ok' && /bez průniku těles v kontrolovaných krocích/.test(line(log, /^Pohyb: (?!NEOVĚŘENO)/)), `verdikt po kontrole kolizí: data-motion-verdict="${await mp.getAttribute('data-motion-verdict')}" – ${line(log, /^Pohyb: (?!NEOVĚŘENO)/)}`);
   // c) dokument starší verze: motor s rychlostí a uloženým koncem bez `ranged` → ⚠ při načtení, v panelu převod na rozsah × rychlost
   const legacy = await p.evaluate(() => {
     const d = window.mcad.getDocument();

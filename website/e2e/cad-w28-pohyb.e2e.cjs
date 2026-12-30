@@ -94,7 +94,7 @@ async function overeni(p, w) {
   await panel.scrollIntoViewIfNeeded();
   const kryje = await p.evaluate(() => {
     const h = document.querySelector('[data-motion-hud]')?.getBoundingClientRect();
-    const k = document.querySelector('[data-motion-check]')?.closest('[data-motion-panel], [data-bottom-sheet], .cad-okno')?.getBoundingClientRect();
+    const k = document.querySelector('[data-motion-check]')?.closest('[data-bottom-sheet], .cad-okno, [data-okno-panel]')?.getBoundingClientRect();
     return h && k ? h.left < k.right && h.right > k.left && h.top < k.bottom - 1 && h.bottom > k.top + 1 : `chybí ${!h ? 'popisek' : 'panel'}`;
   });
   ok(kryje === false, `${w}: popisek polohy nezakrývá panel studie (${kryje})`);

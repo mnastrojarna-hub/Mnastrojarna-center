@@ -101,7 +101,7 @@ export default {
     when: "Když dílna dostane jen model: barva a legenda řeknou, která díra je H7 a která plocha dosedá.",
     steps: ["Klikněte na Bez výkresu a vyberte plochu v modelu.", "Zvolte význam, např. H7, Dosedací plocha nebo Ra 0,8.", "Projděte návrhy, zapněte barvy a vyexportujte STEP – barvy i legenda jdou s ním."],
     cmd: "tolerance plocha F7 H7 Ra 0,8",
-    note: "Jen v dílu. Barevná tabulka je šablona programu, ne norma; upravte si ji a uložte jako firemní.",
+    note: "Jen v dílu. Barevná tabulka je šablona, ne norma. Barvám ve STEP od zákazníka tu určíte význam.",
   },
   techCond: {
     what: "Očísluje požadavky na díl nebo sestavu: povrch ploch, vyvážení, zkoušky, měření, protokoly, výkres sestavy.",

@@ -11,6 +11,7 @@
 import * as r from "replicad";
 import { exactCheck } from "./check";
 import { volumeOf } from "./w28motor/spline-mass";
+import { quickVolume } from "./w28rychlost/quick-volume";
 import { setSizeHint, sizeOf } from "./fastbox";
 import { noteBug } from "./w28hlaseni/quiet";
 
@@ -183,9 +184,11 @@ export function booleanOnce(kind: BoolKind, a: Shape, tools: Shape[], fuzzy = 0,
 
 /** do kolika ploch výsledku se po sjednocení ploch porovná objem (QA3-B11) */
 const SIMPLIFY_CHECK_FACES = 400;
-function faceCount(s: Shape, limit: number): number {
+const faceCount = (s: Shape, limit: number): number => subCount(s, "TopAbs_FACE", limit);
+const edgeCount = (s: Shape): number => subCount(s, "TopAbs_EDGE", Infinity);
+function subCount(s: Shape, kind: "TopAbs_FACE" | "TopAbs_EDGE", limit: number): number {
   const oc: OC = r.getOC();
-  const ex = new oc.TopExp_Explorer(s.wrapped, oc.TopAbs_ShapeEnum.TopAbs_FACE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
+  const ex = new oc.TopExp_Explorer(s.wrapped, oc.TopAbs_ShapeEnum[kind], oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
   let n = 0;
   try {
     for (; ex.More() && n <= limit; ex.Next()) n++;
@@ -359,8 +362,7 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
   let copied: { delete(): void } | null = null;
   let simple: Shape | null = null;
   try {
-    // malý výsledek: objem předem a sjednocení nad nezávislou kopií (jádro mění plochy sdílené se vstupem i v bezpečném režimu)
-    const v0 = small ? r.measureVolume(out as unknown as r.Shape3D) : NaN;
+    // malý výsledek: sjednocení nad nezávislou kopií (jádro mění plochy sdílené se vstupem i v bezpečném režimu)
     let work = out.wrapped;
     if (small) {
       trsf = new oc.gp_Trsf();
@@ -410,7 +412,9 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
     // rychlé měření jádrem stejně před i po; u hladkých křivek jádro kolísá podle dělení ploch → při neshodě rozhodne přesný objem (MO28-15)
     const moved = (a: number, b: number) => Math.abs(a - b) > 1e-7 * Math.max(1, Math.abs(b));
     // … a tam jádro samo váhá, proto sjednocený tvar musí projít i přesnou kontrolou (drážka rotací kružnice v kotouči neprošla)
-    if (small && moved(r.measureVolume(simple as unknown as r.Shape3D), v0) && (moved(volumeOf(simple), volumeOf(out)) || !exactCheck(simple).valid)) return out;
+    // Stejný počet ploch i hran = nic se nesloučilo a objem se změnit nemohl (běžná díra) – měřit netřeba (VE28-13).
+    const merged = small && (faceCount(simple, Infinity) !== faceCount(out, Infinity) || edgeCount(simple) !== edgeCount(out));
+    if (merged && moved(quickVolume(simple), quickVolume(out)) && (moved(volumeOf(simple), volumeOf(out)) || !exactCheck(simple).valid)) return out;
     // REG-2-2: sjednocení nesmí vyrobit plochu bez hranic (anuloid) – zapisovač STEP by těleso vynechal
     if (wirelessFaces(simple) > wirelessFaces(out)) return out;
     const result = simple;

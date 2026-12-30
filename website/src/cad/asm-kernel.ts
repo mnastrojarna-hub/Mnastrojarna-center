@@ -6,7 +6,7 @@ import { drawStep } from "./w27velky/progress";
 import { tr } from "./i18n";
 import * as r from "replicad";
 import { splineMass } from "./w28motor/spline-mass";
-import { flattenAssembly, hashPair, MAX_DEPTH, rotMatrix, sourceKey, sourceName } from "./assembly";
+import { flattenAssembly, hashPair, MAX_DEPTH, rotMatrix, sourceKey, type KeyMemo, sourceName } from "./assembly";
 import { componentPaint, needsBodies, partPaint } from "./asm-color";
 import { faceCount } from "./formats/export";
 import { paintStep, type PaintRun } from "./w27barvy/step-paint";
@@ -20,6 +20,7 @@ import { subShapes } from "./fastbox";
 import { setAsmShapeBuilder } from "./asm-shape-hook";
 import { breatheAt } from "./kernel-breathe";
 import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./types";
+import { carryHealth } from "./shape-health";
 import { noteBug } from "./w28hlaseni/quiet";
 import { placed } from "./w28start/placed";
 import { EXACT_MS, packBody, unpackBody } from "./w28rychlost/exact-body";
@@ -291,12 +292,13 @@ function compoundOf(shapes: Shape[]): Shape {
 export async function assemblyShape(doc: CadDoc, depth = 0): Promise<Shape | null> {
   if (depth > MAX_DEPTH) throw new Error(tr("Sestava je zanořená příliš hluboko (nebo obsahuje sama sebe)."));
   const shapes: Shape[] = [];
+  const keys: KeyMemo = new Map(); // tisíc výskytů téhož dílu: otisk jeho postupu stačí jednou
   let i = 0;
   for (const c0 of doc.components ?? []) {
     if (!depth) drawStep("parts", i++, doc.components!.length);
     if (c0.hidden) continue;
     const c = springEffective(c0); // pružina v aktuální délce – přesný díl pro STEP, výkres, objem
-    const e = await partEntry(sourceKey(c.source), c.source, depth);
+    const e = await partEntry(sourceKey(c.source, 0, keys), c.source, depth);
     if (e.body) shapes.push(placed(e.body, c.placement));
   }
   if (!shapes.length) return null;
@@ -355,9 +357,24 @@ export async function paintStepOf(doc: CadDoc, bytes: Uint8Array, body: Shape): 
   return withPmiOf(doc, paintStep(bytes, runs).bytes, body);
 }
 
+/**
+ * Těleso dílu, které už drží sestava (VE28-13): výkresy a export dvaceti dílů turbíny je stavěly pokaždé znovu, protože mezipaměť
+ * stavby pamatuje jen tři dokumenty. Aktivní těleso mění pořadí ploch a materiál může měnit stavbu – takový díl se postaví.
+ */
+function placedPart(doc: CadDoc): Shape | null {
+  if (!cache.size || doc.activeBody) return null;
+  const key = sourceKey({ kind: "part", doc });
+  const [hit, of] = [cache.get(key), known.get(key)];
+  if (!hit?.body || of?.kind !== "part" || of.doc.activeBody || of.doc.material !== doc.material) return null;
+  hit.used = ++tick;
+  return carryHealth(hit.body, hit.body.clone() as Shape);
+}
+
 /** Díl nebo sestava → výsledné těleso (pro export a výkresy). */
 export async function shapeOfDoc(doc: CadDoc): Promise<Shape | null> {
   if (doc.kind === "assembly") return assemblyShape(doc);
+  const ready = placedPart(doc);
+  if (ready) return ready;
   const { body, bodies } = await buildShape(doc);
   for (const { shape } of bodies) if (shape !== body) shape.delete();
   return body;

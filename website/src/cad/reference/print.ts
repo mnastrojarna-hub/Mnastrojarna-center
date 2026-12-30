@@ -5,15 +5,9 @@ import { blobId } from "../blobs";
 import { withoutGenerated } from "../drawing-notes-rules";
 import { tr } from "../i18n";
 import type { CadDoc, DrawingDoc } from "../types";
+import { modelPrint } from "../w28provazani/model-print";
 
-/**
- * Otisk modelu (geometrie dokumentu: prvky, proměnné, konfigurace, tělesa, komponenty a vazby) – uložené výsledky
- * porovnání, kontroly kót a protokolu platí jen pro model se stejným otiskem (jinak „zastaralé“).
- */
-export function modelPrint(doc: CadDoc): string {
-  const key = JSON.stringify({ f: doc.features, v: doc.variables, c: doc.configs, a: doc.activeConfig, b: doc.bodies, k: doc.kind, comp: doc.components, m: doc.mates });
-  return blobId(new TextEncoder().encode(key));
-}
+export { modelPrint };
 
 /**
  * otisk listu (volby, razítko, kóty a značky) – protokol platí jen pro nezměněný kontrolní výkres. Bez razítek původu

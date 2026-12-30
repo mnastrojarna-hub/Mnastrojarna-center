@@ -101,7 +101,7 @@ export default {
     when: "Wenn die Werkstatt nur das Modell bekommt: Farbe und Legende zeigen, welche Bohrung H7 ist und welche Fläche aufliegt.",
     steps: ["Ohne Zeichnung klicken und eine Fläche im Modell wählen.", "Bedeutung wählen, z. B. H7, Auflagefläche oder Ra 0,8.", "Vorschläge durchgehen, Farben einschalten und STEP exportieren – Farben und Legende gehen mit."],
     cmd: "toleranz fläche F7 H7 Ra 0,8",
-    note: "Nur für Teile. Die Farbtabelle ist eine Vorlage des Programms, keine Norm; passen Sie sie an und speichern Sie sie als Firmentabelle.",
+    note: "Nur für Teile. Die Farbtabelle ist eine Vorlage, keine Norm. Farben im Kunden-STEP geben Sie hier Bedeutung.",
   },
   techCond: {
     what: "Nummeriert Anforderungen an Teil oder Baugruppe: Oberflächen, Wuchten, Prüfungen, Messung, Protokolle, Baugruppenzeichnung.",

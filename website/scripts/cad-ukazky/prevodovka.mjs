@@ -176,9 +176,11 @@ export function sestava(kroky = 36) {
   for (const [j, [d, D1, D2, v]] of Object.entries(hr)) r.push(`sestava vazba závěs "${PODSESTAVY[j]}" Ø${D1}@"${d}" "${D}" Ø${R(D2 - 0.04)}@"${v}" název "Uložení – ${PODSESTAVY[j].toLowerCase()}"`);
   r.push(`sestava vazba ozubení "${PODSESTAVY.A}" Ø20@"${hr.A[0]}" "${PODSESTAVY.B}" Ø25@"${hr.B[0]}" zuby 21 63 název "1. stupeň 21 : 63"`);
   r.push(`sestava vazba ozubení "${PODSESTAVY.B}" Ø25@"${hr.B[0]}" "${PODSESTAVY.C}" Ø35@"${hr.C[0]}" zuby 19 57 název "2. stupeň 19 : 57"`);
-  r.push("pohyb kinematika", `pohyb motor rotační vazba "Uložení – vstupní hřídel" 0..360`, `pohyb kroky ${kroky} čas 6`);
+  r.push("pohyb kinematika", `pohyb motor rotační vazba "Uložení – vstupní hřídel" 0..360`, `pohyb kroky ${kroky} čas 6`, ...kriteria());
   return r;
 }
+/** co má vyjít za jednu otáčku vstupu: 360°, po 1. stupni 120°, na výstupu 40° (i = 9) */
+export const kriteria = () => [...[["A", 360], ["B", 120], ["C", 40]].map(([k, v]) => `pohyb kritérium "${PODSESTAVY[k]}" natočení ${v} ±0,5`), "pohyb ověřit"];
 /** list sestavy: půdorys v řezu dělicí rovinou (celé soukolí s ložisky), pohledy zepředu a z boku, kusovník, pozice */
 export function vykres() {
   return [

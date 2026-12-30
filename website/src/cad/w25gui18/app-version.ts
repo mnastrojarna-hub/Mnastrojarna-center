@@ -56,7 +56,7 @@ export function versionLines(page: string, deployed: string | null, error?: stri
   const lines = [tr("MCAD {0} (tato stránka)", page)];
   if (deployed) lines.push(tr("Nasazeno na webu: {0}", deployed));
   else lines.push(error ? tr("Nasazenou verzi se nepodařilo zjistit: {0}", error) : tr("Nasazená verze se zjišťuje…"));
-  if (st === "same") lines.push(tr("Stránka běží nasazenou verzí – stejnou jako CLI (npx -y mncad version)."));
+  if (st === "same") lines.push(tr("Stránka běží nasazenou verzí – stejnou jako CLI (npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad version)."));
   if (st === "differs") lines.push(tr("POZOR: web běží jinou verzí – nasazeno {0}, tato stránka {1}. Obnovte stránku (Ctrl+F5); hlášení se odešlou s verzí této stránky.", deployed!, page));
   if (/-dev$/.test(page)) lines.push(tr("Vývojové sestavení – verze se doplní při sestavení webu (next build)."));
   return lines;

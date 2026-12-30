@@ -11,6 +11,7 @@ import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { ShareQr } from "./share-qr";
+import { ShareOutdated } from "./w28provazani/share-note";
 import { useShareLive } from "./live/share-live";
 import { Btn, Modal } from "./ui";
 import { Check, ItemPicker } from "./w28projekt/picker";
@@ -211,6 +212,7 @@ export function ShareDialog({ doc: whole, view: wantView, onClose, onFlash, onQr
             <span className="text-[11.5px] text-[#6b7785]">{picking ? tr("Živě se posílá vždy celý projekt, výběr jde jen odkazem.") : tr("Živě: kolega vidí model, výkres i všechny záložky v reálném čase a může upravovat s vámi.")}</span>
           </div>
         )}
+        <ShareOutdated doc={whole} onClose={onClose} />
         {stale && held && (
           // R20: odeslaný odkaz je snímek – po změně dokumentu ukazuje starší stav; nový odkaz jedním klepnutím
           <div className="rounded-md border-2 border-[#e9b949] bg-[#fffaf0] p-3 leading-relaxed" role="alert" data-share-stale>

@@ -691,7 +691,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           const arcs = sub.flatMap((g) => g.cyls.map((c) => ({ p: c.p, dir: c.dir, r: c.r })));
           if (arcs.length && (!meta.weldArcs || meta.tubes)) meta = { ...meta, weldArcs: [...(meta.weldArcs ?? []), ...arcs] };
         }
-        await warmViews(body, m.opts);
+        await warmViews(body, m.opts, meta.components);
         const out0 = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
         extra[RIBLESS]?.delete?.();
         // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)
