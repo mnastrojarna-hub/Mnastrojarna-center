@@ -43,6 +43,11 @@ V CRM na záložce **MCAD** (hlavní vypínač zůstává vypnutý):
 1. **Ceny:** číslo účtu pro platby a ceny tarifů za měsíc bez DPH. Sazbu DPH určí účetní; předvyplněných 21 % jde u každé výzvy přepsat.
 2. **Firmy → Nová licence:** vaše firma, tarif **Bez omezení**, platnost **bez konce, bez platby**. Klíč si uložte, podruhé se neukáže.
 
+## Kdo MCAD používá (počítadlo)
+
+Karta **MCAD → Kdo používá** ukazuje lidi a agenty, kteří v MCADu něco udělali, po dnech, týdnech a měsících. Potřebuje ve Vercelu
+proměnnou `MCAD_POCITADLO_KLIC` s klíčem přehledu (stačí i celý tajný odkaz) a **Redeploy**.
+
 ## 5. Kdy se to dá vyzkoušet
 
 Zákaznická část se ukáže, až je vypínač zapnutý, a to všem. Vyzkoušejte ji proto hned po zapnutí a při potížích zase vypněte.
@@ -80,6 +85,7 @@ důvod firma uvidí. Odejde-li z firmy člověk, odeberte ho a vydejte **Nový k
 | --- | --- |
 | záložka MCAD píše, že chybí klíč správy | krok 2; po přidání proměnné je potřeba Redeploy |
 | „Klíč správy MCADu neplatí“ | ve Vercelu je starý klíč, vydejte nový (krok 2) |
+| „je v MNCAD_ADMIN_KEY něco jiného než klíč“ | klíč se nezkopíroval celý; vložte ho znovu a dejte Redeploy |
 | „ještě není migrace licencí“ | chybí krok 1 |
 | zákazníkovi nepřišel e-mail | krok 3, spam, v Supabase Authentication → Logs |
 | odkaz z e-mailu otevře jinou stránku | krok 3, bod 1 |

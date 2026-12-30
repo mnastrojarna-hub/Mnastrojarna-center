@@ -8,7 +8,7 @@ vi.mock("@/lib/auth/session", () => ({ checkFeature }));
 
 import * as actions from "./mncad";
 
-const KEY = "mncad_admin_zkouska";
+const KEY = `mncad_admin_${"0a".repeat(20)}`;
 const fetchMock = vi.fn();
 const reply = (status: number, body: unknown) => fetchMock.mockResolvedValue(new Response(body === null ? null : JSON.stringify(body), { status }));
 
@@ -36,6 +36,22 @@ describe("akce záložky MCAD", () => {
     expect(init.headers).toMatchObject({ "x-mncad-admin-key": KEY, "x-mncad-admin-who": "spr?vce@example.test" });
     expect(init.body).toBe('{"p_on":true}');
     expect(JSON.stringify(r)).not.toContain(KEY);
+  });
+  it("klíč vložený i s tabulkou, uvozovkami nebo zalomením se použije; necelý klíč řekne, co je špatně", async () => {
+    for (const raw of [`| new_admin_key |\n| --- |\n| ${KEY} |`, `[{"new_admin_key":"${KEY}"}]`, `\u200b${KEY}\r\n`, `${KEY.slice(0, 30)}\n${KEY.slice(30)}`]) {
+      vi.stubEnv("MNCAD_ADMIN_KEY", raw);
+      reply(204, null);
+      await actions.mncadEnable(false);
+      expect(fetchMock.mock.lastCall![1].headers["x-mncad-admin-key"]).toBe(KEY);
+    }
+    fetchMock.mockClear();
+    for (const raw of ["mncad_admin_…", "select cad_billing_private.new_admin_key('CRM');", KEY.slice(0, -1)]) {
+      vi.stubEnv("MNCAD_ADMIN_KEY", raw);
+      const r = await actions.mncadVoid(1);
+      expect(r.ok || r.error).toContain("40 znaků");
+      expect(JSON.stringify(r)).not.toContain(raw);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
   });
   it("z výpisu odejdou jen čtyři údaje", async () => {
     reply(200, { matched: 1, unmatched: 0, known: 0 });

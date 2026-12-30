@@ -83,8 +83,16 @@ export function takeWritten(name: string): WrittenFile | null {
   return i < 0 ? null : written.splice(i, 1)[0];
 }
 
+let onSaved: () => void = () => undefined;
+/** počítadlo používání: uložený nebo převedený soubor je taky práce v CADu (PO28) */
+export const setSaveListener = (f: () => void) => void (onSaved = f);
+
 /** Zapíše data do cíle z `pickSaveTarget` (handle) nebo spustí stažení. */
 export async function writeSaved(target: SavedFile, data: BlobPart, mime: string): Promise<void> {
+  await writeTo(target, data, mime);
+  onSaved();
+}
+async function writeTo(target: SavedFile, data: BlobPart, mime: string): Promise<void> {
   const blob = new Blob([data], { type: mime });
   if (target.handle) {
     const ws = await target.handle.createWritable();

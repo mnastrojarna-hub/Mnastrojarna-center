@@ -10,9 +10,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { UNLIMITED, type Health, type Overview, type Result } from "@/lib/mncad/types";
+import { UNLIMITED, type Health, type Overview, type Result, type Usage } from "@/lib/mncad/types";
 import { Firms } from "./firms";
 import { HealthView, LogView } from "./health";
+import { UsageView } from "./usage";
 import { Payments } from "./payments";
 import { Prices } from "./prices";
 
@@ -26,7 +27,7 @@ export interface Ctx {
   ask: (a: Ask) => void;
 }
 
-export function MncadAdmin({ data, health }: { data: Overview; health: Health | null }) {
+export function MncadAdmin({ data, health, usage }: { data: Overview; health: Health | null; usage: Usage | { error: string } }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -66,6 +67,7 @@ export function MncadAdmin({ data, health }: { data: Overview; health: Health | 
             <TabsTrigger value="firms">Firmy</TabsTrigger>
             <TabsTrigger value="payments">Platby{data.unmatched.length > 0 && ` (${data.unmatched.length})`}</TabsTrigger>
             <TabsTrigger value="prices">Ceny</TabsTrigger>
+            <TabsTrigger value="usage">Kdo používá</TabsTrigger>
             <TabsTrigger value="health">Provoz</TabsTrigger>
             <TabsTrigger value="log">Záznam</TabsTrigger>
           </TabsList>
@@ -73,6 +75,7 @@ export function MncadAdmin({ data, health }: { data: Overview; health: Health | 
         <TabsContent value="firms"><Firms {...ctx} /></TabsContent>
         <TabsContent value="payments"><Payments {...ctx} /></TabsContent>
         <TabsContent value="prices"><Prices {...ctx} /></TabsContent>
+        <TabsContent value="usage"><UsageView usage={usage} /></TabsContent>
         <TabsContent value="health"><HealthView health={health} /></TabsContent>
         <TabsContent value="log"><LogView log={data.log} /></TabsContent>
       </Tabs>

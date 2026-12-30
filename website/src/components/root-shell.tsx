@@ -6,6 +6,7 @@ import { organizationJsonLd } from "@/lib/seo";
 import { Analytics } from "./analytics";
 import { JsonLd } from "./json-ld";
 import { RevealObserver } from "./reveal-observer";
+import { VisitCount } from "./visit-count";
 import { WebUpdate } from "./web-update";
 import { display, mono, sans } from "../app/fonts";
 import "../app/globals.css";
@@ -44,6 +45,7 @@ export function RootShell({ locale, children }: { locale: Locale; children: Reac
         {children}
         <RevealObserver />
         <WebUpdate />
+        <VisitCount />
         <Analytics t={t.cookie} privacyHref={href(locale, "privacy")} />
         <JsonLd data={organizationJsonLd(locale)} />
       </body>
