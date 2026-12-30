@@ -118,6 +118,43 @@ Dvě místa. Obojí je můj názor, ne výsledek rozboru.
    vyrobitelnost, čas a cenu, natrénovaný na vlastních zakázkách. Není to nová architektura. Je
    to nová schopnost, kterou nikdo jiný nemá z čeho postavit.
 
+## 7. Dodatek: tisíc nastavení vah po sobě a málo uživatelů
+
+Autorova další úvaha (30. 12. 2026): velké modely obsluhují miliardy dotazů denně; šlo by ušetřit
+tím, že model obslouží jen sto lidí? Malá síť by měla pro každou váhu třeba tisíc nastavení,
+signál by jí prošel tisíckrát, pokaždé s jiným nastavením, a přepínala by první nebo poslední
+vrstva. „Stejný počet parametrů, jen delší přemýšlení.“
+
+**Tisíc různých nastavení je tisíckrát víc parametrů.** [M] Parametr je každé číslo, které se
+musí uložit a naučit. 1 000 nastavení × 100 mil. vah je 100 mld. čísel, tedy 200 GB. Síť, kterou
+signál projde tisíckrát a pokaždé s jinými vahami, je obyčejná síť s tisícem vrstev. Výpočet na
+token je stejný jako u modelu se 100 mld. parametrů a k naučení potřebuje stejně dat.
+
+Tři podoby téže myšlenky:
+
+| Podoba | Parametry | Výpočet | Znalosti |
+| --- | --- | --- | --- |
+| tisíc různých nastavení | 1 000× víc | 1 000× víc | jako velký model |
+| tytéž váhy tisíckrát (smyčka) | stejně | 1 000× víc | jako malý model |
+| tytéž váhy a malá oprava pro každé kolo | o málo víc | 1 000× víc | o málo víc než malý model |
+
+Třetí podoba je známá: sdílené vrstvy s malou opravou pro každé kolo (Bae a kol. 2024).
+
+**Co na úvaze platí.** [O]
+
+- *Málo uživatelů šetří provoz, ne model.* Velikost modelu určuje to, co má umět, ne počet lidí.
+  Pro sto lidí stačí jedna běžící kopie místo tisíců; pod jednu kopii se jít nedá a cena tréninku
+  se nemění.
+- *Kdo nespěchá, může vyměnit čas za levnější stroj.* Když je aktivní vždy jen jedno nastavení,
+  stačí mít v paměti karty jen to jedno a ostatní načítat z disku. Je to pomalé, ale pro pár
+  uživatelů použitelné.
+- *Hlavní výhoda je čas na jednu otázku.* Služba pro miliony lidí musí odpovědět za vteřiny.
+  Ústav, který ověří jeden pokus týdně, může nad jednou otázkou počítat hodinu. Hodina karty H100
+  stojí 75–115 Kč a model s 1 mld. parametrů za ni zpracuje řádově 750 mil. průchodů tokenů —
+  například tisíc tokenů podkladů × tisíc kol smyčky × 750 variant na nástěnku. [P]
+
+Úspora tedy existuje, ale leží v čase na odpověď, ne v počtu parametrů.
+
 > Pokračování: [04-smycka-nastenka-ustav.md](04-smycka-nastenka-ustav.md).
 
 ## Literatura k tomuto doplňku
@@ -133,3 +170,5 @@ Názvy a identifikátory ověřeny 30. 12. 2026 proti arXivu.
 - Wang a kol. 2025 — *Hierarchical Reasoning Model.* arXiv:2506.21734
 - Jolicoeur-Martineau 2025 — *Less is More: Recursive Reasoning with Tiny Networks.*
   arXiv:2510.04871
+- Bae a kol. 2024 — *Relaxed Recursive Transformers: Effective Parameter Sharing with Layer-wise
+  LoRA.* arXiv:2410.20672
