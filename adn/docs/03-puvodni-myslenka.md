@@ -118,6 +118,8 @@ Dvě místa. Obojí je můj názor, ne výsledek rozboru.
    vyrobitelnost, čas a cenu, natrénovaný na vlastních zakázkách. Není to nová architektura. Je
    to nová schopnost, kterou nikdo jiný nemá z čeho postavit.
 
+> Pokračování: [04-smycka-nastenka-ustav.md](04-smycka-nastenka-ustav.md).
+
 ## Literatura k tomuto doplňku
 
 Názvy a identifikátory ověřeny 30. 12. 2026 proti arXivu.

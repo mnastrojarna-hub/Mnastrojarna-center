@@ -13,7 +13,9 @@ do vlastního repozitáře i s historií: `git subtree split --prefix=adn`.
 
 Po oponentuře autor popsal původní představu (koule se stěnami) a cíl: něco nového s dramatickým
 úspěchem, jinak nic. Rozbor původní představy je v `docs/03`; doporučení zní do ADN neinvestovat.
-O dalším postupu není rozhodnuto.
+
+Autor pak myšlenku posunul ke smyčce, znalostem mimo síť a nástěnce a pojmenoval skutečný cíl:
+automatizovaný výzkumný ústav. Rešerše a závěr jsou v `docs/04`. O dalším postupu není rozhodnuto.
 
 ## Co tu je
 
@@ -23,6 +25,7 @@ O dalším postupu není rozhodnuto.
 | [docs/01-oponentura.md](docs/01-oponentura.md) | kritický rozbor návrhu: matematika, literatura, slabiny zadání, odpovědi na deset otázek pro oponenta |
 | [docs/02-plan.md](docs/02-plan.md) | návrh experimentu k probrání: definice, varianty, úlohy, kritéria předem, etapy, otevřené otázky |
 | [docs/03-puvodni-myslenka.md](docs/03-puvodni-myslenka.md) | rozbor původní představy autora (koule se stěnami), verdikt vzhledem k cíli, co by šlo levně ověřit |
+| [docs/04-smycka-nastenka-ustav.md](docs/04-smycka-nastenka-ustav.md) | smyčka, databáze a nástěnka: co je hotové a co ne; totéž jako systém — výzkumný ústav; kde jde ověřovat a kde ne |
 | [tools/overeni_identit.py](tools/overeni_identit.py) | numerické ověření matematických tvrzení z oponentury a tabulky parametrů |
 
 ## Závěr oponentury v pěti větách
@@ -48,5 +51,6 @@ parametrů a výpočetní ceny z kap. 3 oponentury.
 
 ## Další krok
 
-Rozhodnutí autora: projekt ukončit, nebo pustit malý uzavírací test (`docs/03`, kap. 5), nebo
-ambici přesměrovat (`docs/03`, kap. 6). Plán v `docs/02` platí jen pro případ, že se bude testovat.
+Rozhodnutí autora podle `docs/04`, kap. 8: uzavřít ADN jako projekt nové sítě a případně navrhnout
+první fázi ústavu jako samostatný projekt. Plán v `docs/02` platí jen pro případ, že se ADN přesto
+bude testovat.
