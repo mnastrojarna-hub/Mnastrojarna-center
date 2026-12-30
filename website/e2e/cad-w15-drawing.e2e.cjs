@@ -164,7 +164,7 @@ const SHAFT = 'nový díl Hřídel\nskica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,
   ok(await waitSheetHas('Tabulka děr', 240000), 'B12 GUI: Polohy děr → tabulkou děr = Tabulka děr na listu');
   await p.waitForTimeout(1500);
   const tt = await sheetTexts();
-  ok(!tt.includes('0') && tt.includes('57,4') && tt.includes('15,1') && tt.includes('A1') && tt.includes('11× Ø8 skrz'), 'B12 GUI: režim tabulky – polohy (57,4 / 15,1) v tabulce děr se značkami A1…, bez souřadnicových kót (žádná „0“), popisy děr zůstávají');
+  ok(tt.filter((t) => t === '0').length === 1 && tt.includes('57,4') && tt.includes('15,1') && tt.includes('A1') && tt.includes('11×') && !tt.includes('11× Ø8 skrz') && tt.some((t) => t.includes('Ø8 skrz')), 'B12 GUI: režim tabulky – polohy (57,4 / 15,1) v tabulce děr se značkami A1…, bez souřadnicových kót (jediná „0“ = počátek v rohu), popis druhu jednou v tabulce (RZ28-06)' + (tt.some((t) => t.includes('Ø8 skrz')) ? '' : ' ' + tt.join('|').slice(0, 600)));
   await p.screenshot({ path: S + 'b12-table.png' });
   await closeDrawing();
   log = await consoleRun('kótovat díry souřadnicově');
