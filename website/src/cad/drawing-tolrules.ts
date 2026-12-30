@@ -391,7 +391,7 @@ export function tolRuleIssues(
     // vypnul kontrolu všech skupin); tolerance kóty polohy se počítá jen skutečná (údaj kóty / zápis tolerance – ne „ TYP“)
     const isTol = (t: string) => !!t.trim() && !!parseDimTol(t.trim());
     const framed = posFramedAnns(res.views, anns);
-    const groups = new Map<string, { label: string; tol: boolean; fitted: boolean; tapped: boolean; pending?: boolean }>();
+    const groups = new Map<string, { label: string; tol: boolean; fitted: boolean; tapped: boolean; pending?: boolean; ann?: string }>();
     for (const q of dc.items) {
       if (q.kind !== "pos" || !q.id.startsWith("holepos:") || q.status !== "ok" || !q.featureId) continue;
       const sz = dc.items.find((x) => x.kind === "size" && x.featureId === q.featureId && x.holes);
@@ -402,6 +402,7 @@ export function tolRuleIssues(
       // v průchozí díře vůli (M8 v Ø9: ±0,5), kterou obecná tolerance ISO 2768-m (±0,3 do 120 mm) obvykle kryje (R4O1-9)
       const fitted = (sz?.tols ?? []).some(isTol);
       const g = groups.get(q.featureId) ?? { label: sz?.label ?? q.source, tol: false, fitted, tapped };
+      g.ann ??= (sz?.anns ?? []).find((id) => anns.some((y) => y.id === id && (y.type === "callout" || y.type === "dim")));
       if ((q.tols ?? []).some(isTol)) g.tol = true;
       // polohová tolerance ⌖ připojená ke kótě / popisu této skupiny (velikost i poloha) nebo odkazem přímo na její díru
       const own = dc.items.filter((x) => x.featureId === q.featureId && (x.id.startsWith("holepos:") || x.holes));
@@ -417,7 +418,7 @@ export function tolRuleIssues(
       const why = warn ? tr("díry s uložením (kolíky, pouzdra) – poloha je funkční, obecná tolerance nestačí") : bare.every((g) => g.pending) ? tr("tolerance polohy označena „?“ – dodá zákazník, výkres K POTVRZENÍ (R23)") : tr("u šroubů v průchozích dírách obecná tolerance obvykle stačí – ověřte, zda nejde o kolíky / lícované díry");
       // R23 (T04): hodnotu tolerance polohy, kterou zadání nedává, agent neodhaduje – zeptá se, nebo kótu polohy označí „?“
       const r23 = warn ? tr("; chybí-li tolerance polohy v zadání (R23): neodhaduj – zeptej se uživatele, nebo kótu polohy té skupiny označ „?“: kóta aN doplní zákazník (výkres pak K POTVRZENÍ)") : "";
-      out.push({ ...base, level: warn ? "warn" : "note", code: "drawing.dim-untoleranced-functional", text: tr("rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): {0} – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖ na kótě / popisu té skupiny (výkres značka tolerance poloha 0,1 na aN)", bare.map((g) => g.label).join("; ")) + r23 + ` (${why})`, data: data({ items: bare.map((g) => g.label), from: "geometry" }) });
+      out.push({ ...base, level: warn ? "warn" : "note", code: "drawing.dim-untoleranced-functional", text: tr("rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): {0} – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖ na kótě / popisu té skupiny (výkres značka tolerance poloha 0,1 na aN)", bare.map((g) => g.label).join("; ")) + r23 + ` (${why})`, data: data({ items: bare.map((g) => g.label), from: "geometry", ask: warn ? bare.filter((g) => g.fitted && !g.pending && g.ann).map((g) => shortId(anns.findIndex((y) => y.id === g.ann), anns)) : [] }) });
     }
   }
   // R9c (vlna 24, kolo 4 – OPP1-16) c) funkce zřejmá z geometrie: čep / díra s drážkou pro pero je lícovaná (uložení náboje,

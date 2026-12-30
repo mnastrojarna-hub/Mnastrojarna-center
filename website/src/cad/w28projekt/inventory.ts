@@ -25,6 +25,8 @@ const boughtOf = (c: AsmComponent): boolean => {
   return k === "standard" || k === "buy";
 };
 
+const sheetsOf = (c: AsmComponent): number => (c.source.kind === "file" ? 0 : (c.source.doc.drawings?.length ?? 0));
+
 /** klíč komponenty = klíč její položky v soupisu */
 export const componentKey = (c: AsmComponent): string => short(`${sourceKey(c.source)}|${c.name}`);
 
@@ -56,8 +58,10 @@ export function projectItems(root: CadDoc): ProjectItem[] {
     for (const c of d.components ?? []) {
       const key = componentKey(c);
       const hit = seen.get(key);
-      if (hit) hit.n++;
-      else seen.set(key, { c, n: 1 });
+      if (hit) {
+        hit.n++;
+        if (!sheetsOf(hit.c) && sheetsOf(c)) hit.c = c; // výkres může mít jen jedna z kopií
+      } else seen.set(key, { c, n: 1 });
     }
     for (const [key, { c, n }] of seen) {
       const src = c.source;

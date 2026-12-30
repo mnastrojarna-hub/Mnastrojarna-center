@@ -5,6 +5,7 @@
  *
  * Výsledek: seznam ⚠ s kódem a argumenty textu (engine je zapíše na řádek operace před během).
  */
+import { plainHole } from "../w28vety/hole-line";
 import { canon, tokenize, type AgentOp } from "../agent";
 import { threadByName } from "../defaults";
 import type { Feature } from "../types";
@@ -66,7 +67,8 @@ export function lintOp(op: AgentOp, text: string): LintDiag[] {
   const all = tokenize(text);
   // obecný příkaz `prvek …` a JSON zadávají pole výslovně (depth=0 = skrz) – kontrolují se jen textové příkazy prvků
   if (!all.length || /^[[{]/.test(text.trim()) || canon(all[0]) === "feature") return params;
-  const words = all.slice(1);
+  // „zahloubení 6 hloubka 4“ = hloubka zahloubení, ne díry (w28vety/hole-line.ts)
+  const words = canon(all[0]) === "hole" ? plainHole(all.slice(1), canon).tokens : all.slice(1);
   const c = new Set(words.map(canon));
   const out: LintDiag[] = [...params];
   const said = (key: string) => words.find((w) => canon(w) === key) ?? key;

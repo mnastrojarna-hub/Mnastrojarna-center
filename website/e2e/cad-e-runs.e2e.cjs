@@ -37,7 +37,8 @@ const grammarOk = (text) => text.replace(QUEUE, '').trim().split('\n').every((l)
 // AU26: stav fronty hlášení je vlastnost stroje (prohlížeč pod automatizací má vlastní frontu), ne výsledku – porovnává se bez něj
 // stav fronty hlášení a v přísném běhu řádek NEHLÁŠENO: v CLI jde na stderr, v prohlížeči stojí za protokolem
 const QUEUE = /\nℹ (?:ve frontě neodeslaných hlášení|unsent reports in queue|nicht gesendete Meldungen in der Warteschlange): \d+[^\n]*|\n(?:NEHLÁŠENO|UNREPORTED|NICHT GEMELDET): \d+[^\n]*/g;
-const strip = (s) => s.replace(QUEUE, '').replace(/ t=[\d.]+/g, '').replace(/ slow=\S+/g, '').replace(/ mem=\d+MB/g, '').replace(/ run=[a-z]+\d+/g, '').trim();
+const bezDeniku = require('./lib/bez-deniku.cjs');
+const strip = (s) => bezDeniku(s).replace(QUEUE, '').replace(/ t=[\d.]+/g, '').replace(/ slow=\S+/g, '').replace(/ mem=\d+MB/g, '').replace(/ run=[a-z]+\d+/g, '').trim();
 const dLines = (full) => full.split('\n').filter((l) => l.startsWith('D '));
 
 // CLI ze svazku sestaveného s tímto buildem (prebuild → public/cad/cli/<verze>/mcad.mjs)

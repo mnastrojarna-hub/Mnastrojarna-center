@@ -33,6 +33,10 @@ import { findLayout, layoutsOf, printableRect, sheetRect, SHEET_NAMES, syncTitle
 import { activeViewport, layoutState, setSpace } from "@/cad/draft/layout/state";
 import type { DInsert, DViewport } from "@/cad/draft/layout/types";
 import { MENU_SCALES, parseRatio, ratioLabel, ratioToScale, scaleToRatio, vpInv, vpPolygon, vpScaleLabel, vpXf } from "@/cad/draft/layout/util";
+import { ownNames } from "@/cad/w28razitko/layout";
+import { setDraftTitle, slug } from "@/cad/w28razitko/draft";
+import { titleDone } from "@/cad/w28razitko/right";
+import { OpenDesigner } from "../w28razitko/open-designer";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../cad-icons";
 import type { DraftUiApi, DraftUiExt, RGroup, RMenuEntry } from "./ui-ext";
@@ -520,6 +524,29 @@ function AttribsPanel({ api }: { api: DraftUiApi }) {
   );
 }
 
+/** vlastní razítko 2D výkresu (vlna 28): stejný editor jako u výkresu modelu */
+function DraftStamp({ api, ins }: { api: DraftUiApi; ins: DInsert }) {
+  const t = findBlock(api.model, TITLE_BLOCK)?.title;
+  const at = (tag: string) => ins.attribs?.find((a) => a.tag === tag)?.value ?? "";
+  const own = Object.fromEntries(ownNames(t?.layout ?? null).map((n) => [n, at(slug(n))]));
+  const meta = { name: at("NAZEV"), number: at("CISLO_VYKRESU"), material: at("MATERIAL"), author: at("KRESLIL"), approvedBy: at("SCHVALIL"), revision: at("REVIZE"), date: at("DATUM"), ...(t ? { layout: t.layout, logo: t.logo, company: t.company, titleTpl: t.name, own } : {}) };
+  return (
+    <OpenDesigner
+      mark="draft"
+      className="w-full justify-center"
+      meta={meta}
+      flash={api.flash}
+      onApply={(d, tpl) => {
+        let next = setDraftTitle(api.model, d && { layout: d.layout, logo: d.logo, company: d.company, name: tpl?.rec.name ?? t?.name });
+        const vals = new Map(Object.entries(d?.own ?? {}).map(([n, v]) => [slug(n), v]));
+        if (vals.size) next = { ...next, layouts: (next.layouts ?? []).map((l) => ({ ...l, entities: l.entities.map((e) => (e.type === "insert" && (e as DInsert).block === TITLE_BLOCK ? ({ ...e, attribs: (e as DInsert).attribs?.map((a) => (vals.has(a.tag) ? { ...a, value: vals.get(a.tag)! } : a)) } as DraftEntity) : e)) })) };
+        api.commit(next);
+        api.flash(d ? titleDone(tpl?.rec.name) : tr("Na výkresu je zase vestavěné razítko."));
+      }}
+    />
+  );
+}
+
 function PageSetupPanel({ api }: { api: DraftUiApi }) {
   const m = api.model;
   const l = curLayout(api);
@@ -612,7 +639,8 @@ function PageSetupPanel({ api }: { api: DraftUiApi }) {
       </section>
       {tb && (
         <section className="space-y-1">
-          <div className="text-[10.5px] font-semibold uppercase tracking-wide text-[#6b7785]">{tr("Razítko ISO 7200")}</div>
+          <div className="text-[10.5px] font-semibold uppercase tracking-wide text-[#6b7785]">{findBlock(m, TITLE_BLOCK)?.title ? tr("Vlastní razítko") : tr("Razítko ISO 7200")}</div>
+          <DraftStamp api={api} ins={tb} />
           <TitleFields api={api} ins={tb} />
         </section>
       )}
@@ -707,6 +735,7 @@ function TitleFields({ api, ins }: { api: DraftUiApi; ins: DInsert }) {
   const key = (ins.attribs ?? []).map((a) => a.value).join("|");
   useEffect(() => setVals(Object.fromEntries((ins.attribs ?? []).map((a) => [a.tag, a.value]))), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const lid = layoutOfSpace(api);
+  const own = findBlock(api.model, TITLE_BLOCK)?.title ? new Map(blockAttDefs(findBlock(api.model, TITLE_BLOCK)!).map((d) => [d.tag, d.prompt])) : null; // popisky vlastního razítka
   const save = (tag: string) => {
     const a = ins.attribs?.find((x) => x.tag === tag);
     if (!a || vals[tag] === a.value || !lid) return;
@@ -715,8 +744,8 @@ function TitleFields({ api, ins }: { api: DraftUiApi; ins: DInsert }) {
   return (
     <div className="grid grid-cols-2 gap-1">
       {(ins.attribs ?? []).map((a) => (
-        <label key={a.tag} className="block">
-          <span className="text-[10.5px] text-[#6b7785]">{a.tag}</span>
+        <label key={a.tag} className="block" title={a.tag}>
+          <span className="text-[10.5px] text-[#6b7785]">{own?.get(a.tag) || a.tag}</span>
           <input className={field} value={vals[a.tag] ?? ""} data-title-att={a.tag} onChange={(e) => setVals((v) => ({ ...v, [a.tag]: e.target.value }))} onBlur={() => save(a.tag)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
         </label>
       ))}

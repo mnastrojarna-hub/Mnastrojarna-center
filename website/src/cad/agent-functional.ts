@@ -24,7 +24,7 @@ export type FunctionalCmd =
   | MbdCmd
   | { kind: "list" }
   /** `target` = slova cíle a tolerance (název prvku může mít mezery – rozdělí je provedení podle názvů prvků dílu) */
-  | { kind: "mark"; target: string[] }
+  | { kind: "mark"; target: string[]; sizeOnly?: true }
   /** `funkční profil "Skica 1" [tol]` – profil (skica, i přes prvek, který z ní vzniká) jako celek (kolo 7b) */
   | { kind: "profile"; target: string[] }
   /** `funkční dohledat` – označené plochy ze starší revize modelu znovu najít podle geometrie (kolo 7b) */

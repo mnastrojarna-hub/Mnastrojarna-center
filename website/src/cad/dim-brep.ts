@@ -33,6 +33,7 @@ import type { CheckView, DimReq, Facts } from "./dim-complete";
 import { angLabel, angNominal, type AngReq } from "./dim-angles";
 import { cutHole, type LeftFace } from "./w26pohyb/hole-groups";
 import { ringOrbits, ringReqs, type Ring } from "./dim-pattern";
+import { byFit } from "./w28vety/fit-of-face";
 import type { CadDoc, Vec2, Vec3 } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
 
@@ -181,7 +182,7 @@ export function isEnvelope(c: GCyl, box: readonly [Vec3, Vec3], teeth: readonly 
  * prvků Zaoblení / Sražení podle hodnoty (popisek „R5 (Zaoblení 1 · F7, F8)“). Položkám celkových rozměrů z `hist` napříč
  * osou obalového Ø doplní `coax` (id položky toho Ø – vlna 24, kolo 6).
  */
-export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[]; forms?: readonly FormInfo[]; wire?: readonly number[]; helix?: readonly number[]; drafts?: readonly { name: string; a: number }[]; /** plochy rohových přechodů zaoblení se setbackem (dim-freeform.ts) */ setbackFaces?: Iterable<readonly GOther[]>; /** kruhová pole tvarových prvků (dim-pattern.ts) */ rings?: readonly Ring[] } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
+export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; /** platné značky modelu: uložení jednotlivých válců */ fits?: Pick<CadDoc, "functional">; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[]; forms?: readonly FormInfo[]; wire?: readonly number[]; helix?: readonly number[]; drafts?: readonly { name: string; a: number }[]; /** plochy rohových přechodů zaoblení se setbackem (dim-freeform.ts) */ setbackFaces?: Iterable<readonly GOther[]>; /** kruhová pole tvarových prvků (dim-pattern.ts) */ rings?: readonly Ring[] } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
   const reqs: DimReq[] = [];
   const unchecked: string[] = [];
   const holes = historyHoles(hist);
@@ -313,7 +314,12 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     const env = envs.find((x) => Math.abs(x.c.dir[k]) < 1e-6 && q.span![0] >= x.c.p[k] - x.c.r - envTol(box, k) && q.span![1] <= x.c.p[k] + x.c.r + envTol(box, k));
     if (env) q.coax = env.id;
   }
-  for (const [key, e] of fulls) {
+  // vlna 28 (AG28-02): úseky téhož Ø s různým uložením = každý svá položka (společná kóta „2× Ø20“ unese jen jedno)
+  const own = [...fulls].flatMap(([key, e]) => {
+    const parts = names.fits ? byFit(names.fits, e.cyls) : [];
+    return parts.length < 2 ? [{ key, e, alone: false }] : parts.map((x, i) => ({ key: i ? `${key}:${x.fit ?? "-"}` : key, e: { ...e, cyls: x.cyls }, alone: true }));
+  });
+  for (const { key, e, alone } of own) {
     // souosé úseky téhož válce (přerušené zápichem, drážkou) = jedna osa; počet = různé osy
     const axes: GCyl[] = [];
     // jedna osa jen u rovnoběžných válců – osy šikmých děr na kruhu se protínají v jednom bodě a splynuly by (N21-02)
@@ -321,7 +327,7 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     const left = leftOf(e);
     const faces = e.cyls.map((c) => c.face);
     const n = axes.length;
-    reqs.push({ id: `brep:cyl:${key}`, kind: "size", label: `${n > 1 ? `${n}× ` : ""}Ø${fmt(2 * e.r)}`, source: src([], faces), dim: "dia", value: 2 * e.r, entity: { t: "cyl", faces }, brepGeom: { cyls: e.cyls }, ...(left.length ? { left } : {}), status: "missing" });
+    reqs.push({ id: `brep:cyl:${key}`, kind: "size", label: `${n > 1 ? `${n}× ` : ""}Ø${fmt(2 * e.r)}`, source: src([], faces), dim: "dia", value: 2 * e.r, entity: { t: "cyl", faces }, brepGeom: { cyls: e.cyls }, ...(alone ? { alone: true as const } : {}), ...(left.length ? { left } : {}), status: "missing" });
     if (e.k === null) {
       unchecked.push(tr("poloha šikmé osy Ø{0} ({1})", fmt(2 * e.r), facesText(faces)));
       continue;
@@ -699,14 +705,20 @@ function formAxes(g: PartGeom, forms: readonly FormInfo[]): { p: V3; dir: V3; en
   return out;
 }
 
+const holeRadii = new WeakMap<readonly GCyl[], Map<HistHole, number>>();
 /** rovina je dnem / mezikružím díry z historie (zahloubení, dno slepé díry): leží kolem osy díry v rozsahu souosých válců */
 function holeFloor(p: GPlane, holes: readonly HistHole[], cyls: readonly GCyl[], k: number): boolean {
   if (!p.box) return false;
   const others = [0, 1, 2].filter((j) => j !== k);
+  let known = holeRadii.get(cyls);
+  if (!known) holeRadii.set(cyls, (known = new Map()));
   return holes.some((h) => {
     if (Math.abs(Math.abs(h.dir[k]) - 1) > 1e-3) return false;
-    const rMax = Math.max(0, ...cyls.filter((c) => Math.abs(Math.abs(dot(c.dir, h.dir)) - 1) < 1e-3 && axisDist(h.c, c.p, c.dir) < 0.05).map((c) => c.r));
-    return rMax > 0 && others.every((j) => p.box![0][j] >= h.c[j] - rMax - 0.01 && p.box![1][j] <= h.c[j] + rMax + 0.01);
+    // stovky děr na desce: poloměr souosých válců jen jednou za díru
+    let rMax = known!.get(h);
+    if (rMax === undefined) known!.set(h, (rMax = Math.max(0, ...cyls.filter((c) => Math.abs(Math.abs(dot(c.dir, h.dir)) - 1) < 1e-3 && axisDist(h.c, c.p, c.dir) < 0.05).map((c) => c.r))));
+    const r = rMax;
+    return r > 0 && others.every((j) => p.box![0][j] >= h.c[j] - r - 0.01 && p.box![1][j] <= h.c[j] + r + 0.01);
   });
 }
 
@@ -927,6 +939,8 @@ function matchSize(q: DimReq, f: Facts, views: readonly CheckView[], o: { baked:
       face: c.face,
       cyl: c,
       hit: (cam, cc, r, tip) => {
+        // úsek s vlastním uložením: kružnice v čelním pohledu neříká, kterého ze stejných průměrů se týká
+        if (q.alone && Math.abs(dot(cam.d, c.dir)) > 0.999) return false;
         // pohled podél osy: střed kružnice / oblouku na ose plochy
         if (Math.abs(dot(cam.d, c.dir)) > 0.999 && near2(cc, projQ(cam, c.p), Math.max(0.05, c.r * 0.02)) && (r === undefined || eq(r, c.r))) return true;
         // odkaz popisu na plochu (šipka na obvodu / na ploše z boku)
@@ -977,7 +991,7 @@ function matchSize(q: DimReq, f: Facts, views: readonly CheckView[], o: { baked:
       // kóta Ø z boku: délková kóta s „Ø“ přes obě površky na ose kolmé k ose válce
       for (const x of f.lin) {
         if (!x.dia || !eq(x.value, q.value)) continue;
-        const hits = (g.cyls ?? []).filter((c) => Math.abs(c.dir[x.k]) < 1e-3 && [x.c1, x.c2].some((v) => eq(v, c.p[x.k] - c.r) || eq(v, c.p[x.k] + c.r)) && eq((x.c1 + x.c2) / 2, c.p[x.k]));
+        const hits = (g.cyls ?? []).filter((c) => Math.abs(c.dir[x.k]) < 1e-3 && [x.c1, x.c2].some((v) => eq(v, c.p[x.k] - c.r) || eq(v, c.p[x.k] + c.r)) && eq((x.c1 + x.c2) / 2, c.p[x.k]) && (!q.alone || along(c, x)));
         if (!hits.length) continue;
         credit(x.i, x.tol, hits.map((c) => c.face), 1);
         hits.forEach((c) => joinAxis(L, c));
@@ -999,6 +1013,14 @@ function matchSize(q: DimReq, f: Facts, views: readonly CheckView[], o: { baked:
   }
   q.status = have ? "partial" : "missing";
   if (have) q.why = tr("na listu {0}× z {1}×", have, n);
+}
+
+/** pomocné čáry kóty Ø vedou z tohoto úseku válce (rozhoduje jen u stejných průměrů s různým uložením) */
+function along(c: GCyl, x: Facts["lin"][number]): boolean {
+  const ax = axisK(c.dir);
+  if (!ax || x.ko !== ax.k) return false;
+  const [a, b] = [c.p[ax.k] + c.dir[ax.k] * c.t0, c.p[ax.k] + c.dir[ax.k] * c.t1].sort((p, q) => p - q);
+  return [x.o1, x.o2].every((o) => o >= a - 0.02 && o <= b + 0.02);
 }
 
 /** osa válce určená průměrem: souřadnice osy a obou površek na osách kolmých k ose */

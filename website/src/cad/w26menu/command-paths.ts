@@ -169,6 +169,7 @@ výkres kóta => g:drawing-ws/ann-dim
 výkres upravit, výkres smazat => u:drawing-workspace.tsx#Kóty a poznámky
 výkres nepředepsané => u:drawing-title-panel.tsx#Nepředepsané tolerance
 výkres razítko => u:drawing-title-panel.tsx#Šablona razítka
+výkres vzhled-razítka => u:w28razitko/open-designer.tsx#Vzhled razítka…
 výkres hlavička => u:settings-dialog.tsx#Šablony hlavičky (logo, firma, druh razítka)
 výkres hrany => u:drawing-workspace.tsx#Opracování hran
 výkres drsnost => u:drawing-title-panel.tsx#Obecná drsnost

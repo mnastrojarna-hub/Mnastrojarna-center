@@ -49,7 +49,7 @@ export type CheckView = { key: string; x0: number; y0: number; w: number; h: num
 /** hrana pohledu pro výběr pohledu návrhu kóty (ViewEnt z drawing.ts: úsečka a–b, oblouk se středem c a poloměrem r) */
 export type CheckEnt = { t: string; hidden?: boolean; a?: Vec2; b?: Vec2; c?: Vec2; r?: number };
 /** řádek tabulky děr (HoleRow z drawing.ts) – střed v souřadnicích pohledu */
-export type CheckHoleRow = { c: Vec2; view: string; d: number };
+export type CheckHoleRow = { c: Vec2; view: string; d: number; /** celý popis díry v tabulce (RZ28-06) */ text?: string };
 
 export type ReqStatus = "ok" | "missing" | "partial" | "unchecked";
 export type DimReq = {
@@ -122,6 +122,8 @@ export type DimReq = {
    * se vstupem `entry` na ose díry; párování zůstává hodnotou, slouží jen návrhu kóty (`výkres dokótovat`, „Doplnit“)
    */
   hint?: { c: Vec3; dir: Vec3; entry?: number };
+  /** středy děr skupiny: rozměr zahloubení může být i v popisu díry v tabulce děr */
+  rows?: Vec3[];
   functional?: boolean;
   /** předepsaná tolerance funkčního prvku */
   tol?: string;
@@ -144,6 +146,8 @@ export type DimReq = {
   entity?: BrepRef;
   /** geometrie ploch položky z tělesa (párování kóty s plochou) */
   brepGeom?: BrepGeom;
+  /** úsek, jehož uložení se liší od stejného Ø jinde na dílu – kóta musí vést z něj (w28vety/fit-of-face.ts) */
+  alone?: true;
   /** pohled, kde položku kótovat (výpis „chybí …“, návrh kóty) */
   view?: string;
   /** úhlová položka (M1-18): osa šikmé díry, šikmá rovina, kužel – kóta úhlu s ramenem na prvku (cad/dim-angles.ts) */
@@ -274,7 +278,7 @@ export type ChamFact = { i: number; view: string; cam: { d: Vec3; x: Vec3 }; tip
 export type OverriddenDim = { i: number; ann: string; text: string };
 /** popis hloubky odebrání „↧8“ (kapsa, drážka – Chytré kóty u odebraného tvaru) v pohledu ve směru odebrání */
 export type DepthFact = { i: number; view: string; cam: { d: Vec3; x: Vec3 }; tip: Vec2; value: number };
-export type Facts = { lin: LinFact[]; circ: CircFact[]; centers: CenterFact[]; table: { c: Vec2; view: string; d: number }[]; texts: { kind: DimKind; value: number; text: string; count: number }[]; cham: ChamFact[]; overridden: OverriddenDim[]; depth: DepthFact[]; /** úhlové kóty (M1-18) */ ang: AngFact[] };
+export type Facts = { lin: LinFact[]; circ: CircFact[]; centers: CenterFact[]; table: CheckHoleRow[]; texts: { kind: DimKind; value: number; text: string; count: number }[]; cham: ChamFact[]; overridden: OverriddenDim[]; depth: DepthFact[]; /** úhlové kóty (M1-18) */ ang: AngFact[] };
 
 const NUM = String.raw`(\d+(?:[.,]\d+)?)`;
 const num = (s: string) => parseFloat(s.replace(",", "."));
@@ -339,7 +343,7 @@ function factLabel(a: DrawingAnnotation, value: number): string {
 
 /** Fakta kót listu: délkové kóty (osa modelu + souřadnice konců), kružnice a popisy (střed v pohledu), osy souměrnosti, tabulka děr. */
 export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAnnotation[], holeRows: readonly CheckHoleRow[] = [], bakedTexts: readonly { s: string; layer?: string }[] = []): Facts {
-  const f: Facts = { lin: [], circ: [], centers: [], table: holeRows.map((r) => ({ c: r.c, view: r.view, d: r.d })), texts: [], cham: [], overridden: [], depth: [], ang: [] };
+  const f: Facts = { lin: [], circ: [], centers: [], table: holeRows.map((r) => ({ c: r.c, view: r.view, d: r.d, ...(r.text ? { text: r.text } : {}) })), texts: [], cham: [], overridden: [], depth: [], ang: [] };
   anns.forEach((a0, i) => {
     // kóta v detailu je kóta dílu: měří se body v pohledu, ze kterého je detail (vlna 26, V26-02) – jinak by se rozměr
     // přesunutý do detailu hlásil jako chybějící a „dokótovat“ by ho přidalo do nahuštěného pohledu znovu
@@ -997,7 +1001,7 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
     // zahloubení, vrták závitu…: dosavadní očekávání hodnotou (bez hlavního průměru a hloubky)
     const more = expectedDims({ ...doc, features: [f] }, null, { aux: { cut: new Set(), skip: new Set(), bodies: [] } }).slice(1).filter((e) => e.label !== tr("{0} (hloubka díry)", fmt(f.depth)));
     const hint = { c: g.centers[0], dir, ...(entry ? { entry: entry[0] } : {}) };
-    more.forEach((e, i) => addReq(c, { id: `holex:${gi}:${i}`, kind: "size", label: e.label, source: names, featureId: f.id, dim: e.kind, value: e.value, byValue: true, hint }));
+    more.forEach((e, i) => addReq(c, { id: `holex:${gi}:${i}`, kind: "size", label: e.label, source: names, featureId: f.id, dim: e.kind, value: e.value, byValue: true, hint, rows: g.centers }));
     gi++;
   }
   return { reqs: c.reqs, aux: aux.bodies, unchecked: c.unchecked };
@@ -1047,6 +1051,9 @@ const inTable = (f: Facts, views: readonly CheckView[], p: Vec3) =>
     const v = views.find((x) => x.key === r.view);
     return !!v?.cam && near2(r.c, projQ(v.cam, p), 0.05);
   });
+/** velká deska (RZ28-06): rozměr je v celém popisu díry v tabulce, a to u každé díry skupiny */
+const inRowText = (f: Facts, views: readonly CheckView[], centers: readonly Vec3[], mark: "↧" | "Ø", value: number) =>
+  f.table.length > 0 && centers.every((p) => inTable(f, views, p).some((r) => [...(r.text ?? "").matchAll(new RegExp(`${mark}\\s*${NUM}`, "g"))].some((m) => eq(num(m[1]), value))));
 
 function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boolean, used: Map<number, string[]>): void {
   const tols: string[] = [];
@@ -1095,6 +1102,7 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
     if (have >= n) return done("ok");
     return done(have ? "partial" : "missing", have ? tr("na listu {0}× z {1}×", have, n) : undefined);
   }
+  if (q.rows && q.kind === "size" && (q.dim === "dia" || q.dim === "lin") && inRowText(f, views, q.rows, q.dim === "dia" ? "Ø" : "↧", q.value)) return done("ok", tr("tabulka děr"));
   // skupina děr: počet kusů z popisů / kót průměru se středem v díře skupiny („2× Ø8“ = 2 kusy) a z tabulky děr
   if (q.holes && q.kind === "size" && q.dim !== "lin") {
     const h = q.holes;
@@ -1131,6 +1139,7 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
       take(hit.i, hit.tol);
       return done("ok");
     }
+    if (inRowText(f, views, q.holes.centers, "↧", q.value)) return done("ok", tr("tabulka děr"));
     // kóta podél osy díry od vstupu, která leží NA díře (konec v obrysu díry v pohledu) – ne libovolná „10“ jinde na listu
     const h = q.holes;
     const onIt = (x: LinFact) => x.ko !== null && h.centers.some((p) => [x.o1, x.o2].some((o) => Math.abs(o - p[x.ko!]) <= h.r + 0.05));
@@ -1496,6 +1505,13 @@ function applyMarks(doc: CadDoc, reqs: DimReq[], unchecked: string[]): { n: numb
       const g = m.geom;
       const hit = reqs.find((q) => q.holes && Math.abs(q.holes.r - g.r) < 0.01 && Math.abs(Math.abs(dot(q.holes.dir, unit(g.axis))) - 1) < 1e-3 && q.holes.centers.some((p) => Math.hypot(...(cross(unit(g.axis), [p[0] - g.c[0], p[1] - g.c[1], p[2] - g.c[2]]) as [number, number, number])) < 0.05));
       fid = hit?.featureId;
+      const solo = fid ? undefined : reqs.find((q) => q.alone && q.brepGeom?.cyls?.some((c) => c.face === m.face?.index));
+      if (solo) {
+        solo.functional = true;
+        if (m.tol) solo.tol = m.tol;
+        n++;
+        continue;
+      }
       if (!fid) {
         const q: DimReq = { id: `mark:${m.id}`, kind: "size", label: tr("Ø{0} ({1})", fmt(2 * g.r), label), source: label, dim: "dia", value: 2 * g.r, byValue: true, functional: true, ...(m.tol ? { tol: m.tol } : {}), status: "missing" };
         reqs.push(q);
@@ -1510,6 +1526,7 @@ function applyMarks(doc: CadDoc, reqs: DimReq[], unchecked: string[]): { n: numb
         continue;
       }
       for (const q of own) {
+        if (m.sizeOnly && q.kind !== "size") continue;
         q.functional = true;
         if (m.tol && q.kind === "size") q.tol = m.tol;
         const d = q.kind === "pos" ? datums.find((x) => x.k === q.axis) : undefined;
@@ -1618,7 +1635,8 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
       return !!dir && !!axisOf(dir) && !holeInBody(brep, q.point, dir, q.hole.r);
     };
     reqs = reqs.filter((q) => !(gone.has(/^hole(?:depth|x)?:(\d+)/.exec(q.id)?.[1] ?? "") || goneAt(q)));
-    const b = brepRequirements(inp.brep, reqs, bbox, { ...featureNames(doc), rings: circularRings(doc), ...(split ? { setbackFaces: [...split.setback.values()] } : {}) });
+    const markRev = doc.functional?.some((m) => m.rev) ? modelRev(doc) : undefined;
+    const b = brepRequirements(inp.brep, reqs, bbox, { ...featureNames(doc), fits: { functional: doc.functional?.filter((m) => !markStale(m, markRev)) }, rings: circularRings(doc), ...(split ? { setbackFaces: [...split.setback.values()] } : {}) });
     // R4O1-12: poloha prvku z historie na rotačním dílu s osazeními – návrh kóty od povrchové přímky válce prvku, ne od kraje dílu
     hostFrom(reqs, inp.brep, bbox);
     // MO28-49: návrh kóty od protějšího rovinného boku (šířka plošiny 320), ne od oblého kraje listu lopatky

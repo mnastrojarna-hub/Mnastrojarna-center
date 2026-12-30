@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { attachedFiles } from "@/cad/attached-files";
 import { getLang, tr } from "@/cad/i18n";
-import { JOB_KINDS, jobKindLabel, jobOf, type JobKind } from "@/cad/job";
+import { JOB_KINDS, jobKindLabel, jobOf, journalOf, type JobKind } from "@/cad/job";
 import { briefsOfLines } from "@/cad/w25a21j/brief-amend";
 import { parseBriefLine } from "@/cad/w25gui/brief-check";
 import { dimSourcesOf, stateName } from "@/cad/dim-source";
@@ -215,6 +215,7 @@ const dateTime = (iso: string) => new Date(iso).toLocaleString(getLang(), { date
 
 function JobTabView({ doc, go, busy }: { doc: CadDoc; go: Do; busy: boolean }) {
   const job = jobOf(doc);
+  const log = journalOf(doc); // i deník, který si vedlo CLI samo (KT28-20)
   const active = !!job && !job.ended;
   const [kind, setKind] = useState<JobKind>(doc.kind === "assembly" ? "assembly" : "model");
   const [title, setTitle] = useState("");
@@ -293,11 +294,11 @@ function JobTabView({ doc, go, busy }: { doc: CadDoc; go: Do; busy: boolean }) {
           )}
         </Box>
       )}
-      {job && (
-        <details data-job-journal={job.journal.length} className="rounded border border-[#e3e8ee] p-2.5">
-          <summary className="cursor-pointer font-semibold">{tr("Deník ({0})", job.journal.length + (job.dropped ?? 0))}</summary>
+      {log && (
+        <details data-job-journal={log.journal.length} className="rounded border border-[#e3e8ee] p-2.5">
+          <summary className="cursor-pointer font-semibold">{tr("Deník ({0})", log.journal.length + (log.dropped ?? 0))}</summary>
           <ol className="mt-1.5 max-h-52 space-y-0.5 overflow-y-auto text-[11.5px]">
-            {[...job.journal]
+            {[...log.journal]
               .slice(-200)
               .reverse()
               .map((e, i) => (
@@ -468,10 +469,10 @@ function ChecksTab({ doc, go, busy }: { doc: CadDoc; go: Do; busy: boolean }) {
       <Box title={tr("Původ dílu")} hint={tr("Deník zakázky se přehraje v čisté relaci a výsledek se porovná s modelem. S vybraným souborem ověří hotový výstup.")}>
         <FilePick id="origin-out" label={tr("Výstup… (nepovinné)")} accept=".step,.stp,.pdf,.dxf,.mcad,.mncad" value={out} onPick={setOut} />
         {out && <FilePick id="origin-journal" label={tr("Deník…")} accept=".txt,.mcad,.mncad" value={journal} onPick={setJournal} />}
-        <Act id="origin" primary disabled={busy || (!out && !jobOf(doc))} title={jobOf(doc) ? undefined : tr("Dokument nemá zakázku – deník začíná tlačítkem Začít zakázku.")} onClick={() => void go(CMD.origin(out, journal))}>
+        <Act id="origin" primary disabled={busy || (!out && !journalOf(doc))} title={journalOf(doc) ? undefined : tr("Dokument nemá zakázku – deník začíná tlačítkem Začít zakázku.")} onClick={() => void go(CMD.origin(out, journal))}>
           {tr("Ověřit původ")}
         </Act>
-        {!jobOf(doc) && !out && <p className="text-[11.5px] text-[#6b7785]">{tr("Dokument nemá zakázku – deník začíná tlačítkem Začít zakázku.")}</p>}
+        {!journalOf(doc) && !out && <p className="text-[11.5px] text-[#6b7785]">{tr("Dokument nemá zakázku – deník začíná tlačítkem Začít zakázku.")}</p>}
       </Box>
     </>
   );

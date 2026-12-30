@@ -317,7 +317,7 @@ předat pdf step
 | \`soukolí šnek m 2 q 8 z1 4 z2 28 uložení\` (EN \`bearings\`, DE \`lagerung\`) | soukolí s uložením kol jako průvodce: čep v díře válcového i šnekového kola, ložisko na čepu hřídele šneku, ukotvené, vazby Závěs → \`pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12\` jde hned; kolize v polohách kroků: \`pohyb kolize diskrétně\` a týž motor s \`kolize\` (bez uložení motor hlásí přesný příkaz) |
 | \`smazat poslední\` · \`stav\` · \`zobraz iso|přední|horní…\` · \`kolize\` · \`kolize seznam [třída]\` · \`kolize pravidlo pracovní "A" "B" [kroky 10..20]\` · \`kolize tolerance 0,01\` | správa; kolize = kontrola průniků komponent sestavy po třídách (viz „Třídy, místo a pravidla kolizí“) |
 | \`uložit [název]\` · \`export step|stl|brep|obj|glb|3mf|wrl|mcad [název]\` · \`výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]\` · \`skica export dxf ["Skica 1"]\` | výstupy **bez dialogu** – soubor se rovnou stáhne, protokol napíše název, velikost a formát; u STEP / BREP kontrolu „věrná kopie modelu“ (viz „Výstupy z konzole bez dialogů“) |
-| \`sdílet [model|výkres] [jen …] [dní N|bez omezení] [heslo X] [od "Jméno"]\` · \`odkaz\` · \`odkaz ověřit [odkaz] [heslo X]\` | sdílený odkaz – konzole vypíše řádek \`URL: …\`, CLI / JSON výpis \`= L<n> link … url=… mode=… exp=… content=…\` (každý odkaz běhu) a řádek \`O\`; \`odkaz\` ho vypíše znovu, \`odkaz ověřit\` ho otevře jako příjemce a vypíše režim, platnost a obsah (nebo proč se neotevře) |
+| \`sdílet [celý projekt] [model|výkres] [jen …] [dní N|bez omezení] [heslo X] [od "Jméno"]\` · \`odkaz\` · \`odkaz ověřit [odkaz] [heslo X]\` | sdílený odkaz – konzole vypíše řádek \`URL: …\`, CLI / JSON výpis \`= L<n> link … url=… mode=… exp=… content=…\` (každý odkaz běhu) a řádek \`O\`; \`odkaz\` ho vypíše znovu, \`odkaz ověřit\` ho otevře jako příjemce a vypíše režim, platnost a obsah (nebo proč se neotevře) |
 | \`upravit\` · \`potlačit\` / \`zapnout\` · \`smazat <prvek>\` · \`přejmenovat\` · \`přesunout\` · \`duplikovat\` · \`zpět\` / \`znovu\` · \`proměnná\` · \`konfigurace\` · \`skica "Skica 1"\` · \`entita\` · \`kóta k1\` · \`odsadit\` · \`promítnout hrany\` | úpravy hotového modelu a skici na místě – viz „Úpravy existujícího modelu“ |
 | \`zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit\` · \`řez X|Y|Z [poloha] [obráceně]\` · \`řez vyp\` | styl 3D okna a řez modelem (viz „Soubory, obraz, výstupy a analýzy“) |
 | \`barva plochy F3 [F5 …]|<pravidlo> #rrggbb|výchozí\` · \`akce <id|popisek>\` | barva ploch; akce rozšíření bez prvku (rozvin DXF / SVG, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica DXF) |
@@ -2460,7 +2460,7 @@ je na jejich řádku.
 | \`export celý projekt [seznam] [jen …] [formáty …] [soubor]\` (\`export whole project\` · \`exportieren ganzes projekt\`) | sestava, podsestavy, díly a jejich výkresy v **jednom ZIPu** se složkami podle podsestav a se soupisem (výchozí STEP, PDF, kusovník CSV); \`seznam\` vypíše projekt s čísly; výběr \`jen výkresy|díly|sestavy|"Název"|#3|#5-#9\` (název sestavy = celá větev); \`formáty step,stl,mcad,pdf,dxf,dwg,csv\`; co se nepovede, ostatní nezastaví a je v soupisu; přerušený export pokračuje týmž příkazem |
 | \`výkres export pdf|dxf|dwg|svg|csv|png [list N|N|vše] [název]\` (\`drawing export\` · \`zeichnung export\`) | list výkresu (bez listu aktivní; \`list 2\` i holé \`2\` = list 2, jen celá čísla od 1; \`vše\` = každý list zvlášť, \`…_list2.pdf\`; číselný název souboru: \`jako 2\`); výkres nejdřív \`výkres A3 …\` a \`kótovat\` |
 | \`skica export dxf ["Skica 1"] [jako název]\` (\`sketch export dxf\` · \`skizze export dxf\`) | skica jako DXF (bez názvu otevřená, jinak poslední skica) |
-| \`sdílet [model|výkres] [jen …] [dní N|bez omezení] [heslo X] [od "Jméno"]\` (\`share\` · \`freigeben\` – německé \`teilen\` je rozdělit tělesa) | sdílený odkaz jako tlačítko Sdílet odkazem (výchozí 10 dní, bez hesla); **adresa je v konzoli prohlížeče na řádku \`URL: …\`**, ve stručném / plném protokolu a JSON (CLI, \`protocol: "short"\`) ve výpisu \`= L<n> link "<dokument>" url=… mode=… exp=… content=…\` a na řádku \`O\`; zkopíruje se do schránky, když to prohlížeč dovolí (na schránku se nikdy nečeká) |
+| \`sdílet [celý projekt] [model|výkres] [jen …] [dní N|bez omezení] [heslo X] [od "Jméno"]\` (\`share\` · \`freigeben\` – německé \`teilen\` je rozdělit tělesa) | sdílený odkaz jako tlačítko Sdílet odkazem (výchozí 10 dní, bez hesla); **adresa je v konzoli prohlížeče na řádku \`URL: …\`**, ve stručném / plném protokolu a JSON (CLI, \`protocol: "short"\`) ve výpisu \`= L<n> link "<dokument>" url=… mode=… exp=… content=…\` a na řádku \`O\`; zkopíruje se do schránky, když to prohlížeč dovolí (na schránku se nikdy nečeká) |
 | \`odkaz ověřit [<odkaz>|<kód>] [heslo X]\` (\`link verify\` · \`link prüfen\`) | otevře odkaz jako příjemce (stažení z úložiště webu odkazu, dešifrování, kontrola dokumentu a platnosti) a vypíše \`✓ odkaz se otevře (…): <obsah>\` + \`= L<n> link url=… ok=1 mode=… exp=… content=…\`, jinak ✗ \`share.link-broken\` s důvodem \`truncated\` (useknutý), \`corrupt\` (změněný), \`password\`, \`expired\`, \`notfound\`, \`network\`; u odkazu na úložiště webu (\`…/s#KÓD\`) se otevře i stránka odkazu – stránka mimo HTTP 2xx (místní server bez \`/s\`) = ✗ \`notfound\`; bez odkazu = poslední odkaz běhu. Kód bez \`#\` nebo celý odkaz (\`#\` za mezerou je komentář) |
 | \`odkaz\` (\`link\`) | vypíše poslední sdílený odkaz znovu |
 | \`odkaz qr\` (\`link qr\`) | **QR kód posledního odkazu běhu** (\`sdílet\` i soubor \`výkres export pdf odkaz\`) vlastním kodérem MCADu jako soubor \`qr-<název>.svg\` (úroveň M) a výpis \`= L<n> link act=qr version=… modules=… url=…\` – **nikdy externí generátor QR**. \`výkres export pdf odkaz\` vypíše vedle \`URL:\` i **přímý odkaz \`PDF: …#f=…&open\`** (stránka PDF po dešifrování rovnou otevře; QR ho kóduje); \`odkaz ověřit <odkaz na soubor>\` ho otevře anonymně jako příjemce (stažení, dešifrování, SHA-256, úplné PDF) |
@@ -2548,6 +2548,17 @@ sdílet jen výkresy dní 30            # výkresy (s nimi i modely, ze kterých
 sdílet jen "Rám" #7                  # větev podsestavy a jedna položka
 sdílet jen "Deska" souhlasím         # pošle i tehdy, když text výkresu zmiňuje nevybraný díl
 \`\`\`
+
+Celou sestavu i se všemi výkresy z podúrovní pošle jeden příkaz:
+
+\`\`\`
+sdílet celý projekt                  # připojí výkresy dílů a podsestav z otevřených záložek a odkaz hned zkušebně otevře
+\`\`\`
+
+\`export celý projekt\` i \`sdílet celý projekt\` spočítají, kolik různých dílů, podsestav a listů má být a kolik jich v ZIPu
+nebo po otevření odkazu opravdu je (\`= … project … want=parts:3,subs:2,sheets:7 link=parts:3,subs:2,sheets:7 complete=1\`).
+Rozdíl je ✗. Výkres ze záložky, který je starší nebo patří k jiné geometrii, se nepřipojí a ⚠ ho vyjmenuje. Díly přidávat
+do balíku nebo počítat vlastním skriptem není potřeba.
 
 Zmiňuje-li poznámka nebo razítko vybraného výkresu nevybraný díl, příkaz skončí chybou a nic neodešle, dokud zákazník
 nepotvrdí, že to smí ven. ⚠ \`share.picked\` řekne, bez čeho sestava odešla.
@@ -2692,6 +2703,36 @@ nebo \`výkres razítko šablona="Firma"\` dá razítko listu podle šablony, no
 (SVG / PDF výkresu), náhled a obrys pro DXF / DWG se spočítají i bez prohlížeče; v CLI se logo bere názvem souboru ze \`--files\`.
 \`výkres hlavička žádná\` odebere šablonu z aktivního listu (pole, logo a druh razítka, které nastavila, jako u nového listu bez
 šablony). Export skriptu ho píše u prvního listu každého výkresu – přehraný list nezdědí výchozí šablonu z Nastavení čtenáře.
+
+### Vlastní razítko firmy (vlna 28)
+
+Celý pravý dolní roh výkresu jde rozvrhnout po svém: mřížka políček v mm (nejvýš 180 × 120 mm), políčka se adresují jako v tabulce
+(B3 = druhý sloupec, třetí řádek). Platí pro výkres z modelu, 2D výkres i legendu bezvýkresové dokumentace a pro PDF, SVG, DXF a DWG.
+
+\`\`\`
+výkres vzhled-razítka začít prázdné šířka=170 výška=52 sloupců=5 řádků=5
+výkres vzhled-razítka sloučit A1:B2
+výkres vzhled-razítka políčko A1 obrázek="logo.svg"
+výkres vzhled-razítka políčko C1 údaj=název písmo=5 tučně=ano druh=úzké
+výkres vzhled-razítka políčko C2 údaj=číslo barva=#e03930
+výkres vzhled-razítka políčko D4 vlastní="Číslo zakázky"
+výkres vzhled-razítka políčko A5 text="Kopírovat jen se souhlasem" zarovnání=střed výplň=#f2f2f2 písmo=2,8 rámeček=0 nahoře=1
+výkres vzhled-razítka údaj "Číslo zakázky" "Z-26-118"
+výkres hlavička uložit "Firma" výchozí
+\`\`\`
+
+| příkaz | co udělá |
+| --- | --- |
+| \`výkres vzhled-razítka\` | výpis políček a co podle ISO 7200 chybí (nic se nezakazuje) |
+| \`… začít iso7200\|kompaktní\|nástrojářská\|prázdné\` | začne vestavěnou šablonou nebo prázdnou mřížkou |
+| \`… sloupec B 25\` · \`… řádek 2 12\` · \`… sloupec přidat C 20\` · \`… řádek smazat 4\` | rozměr, přidat, odebrat |
+| \`… políčko B2 údaj=…\|text="…"\|vlastní="…"\|obrázek="…"\` | obsah; k tomu \`popisek= písmo= tučně= zarovnání=střed\|vpravo druh=úzké\|patkové\|strojové barva=#rrggbb výplň=#rrggbb\`; rámečky \`rámeček= vlevo= nahoře= vpravo= dole=\` v mm, 0 = bez čáry |
+| \`… sloučit A1:B2\` · \`… rozdělit A1\` | sloučí a rozdělí políčka |
+| \`… údaj "název" "hodnota"\` | hodnota vlastního údaje na tomto listu |
+| \`… všechny listy\` · \`… vývoz\` · \`… dovoz "firma.razitko.json"\` · \`… zrušit\` | totéž na všech listech, soubor pro kolegy, zpět vestavěné |
+| \`2d rozvržení razítko "Firma"\` · \`2d rozvržení razítko vestavěné\` | uložená šablona na 2D výkresu |
+
+en \`drawing title-layout start blank …\`, \`cell B2 data=number\`, \`merge A1:B2\`; de \`zeichnung schriftfeld-layout start leer …\`, \`feld B2 angabe=nummer\`, \`verbinden A1:B2\`.
 
 ## Soubory, obraz, výstupy a analýzy – API pro agenty
 
@@ -3280,9 +3321,13 @@ Ruční postup agenta u výkresu dílu: \`výkres A3 …\` → \`výkres dokóto
    dolního rohu (0 v rohu, hodnoty v jedné řadě; více druhů děr v pohledu = značka skupiny A, B … u každé díry i v popisu
    „11× Ø8 skrz (A)“), a když se nevejdou ani ty, na **tabulku děr**; ručně \`kótovat díry tabulka|souřadnicově|řetězově\`.
    Tabulka děr je na listu jedna – v pohledu, kde jsou díry vidět (i levý / pravý / zadní); jsou-li díry ve dvou pohledech,
-   dostane ji pohled s víc dírami a druhý souřadnicové kóty. Jedna poloha = jeden řádek („Ø8 ⌴Ø14“, závit „M8“), přes
-   16 řádků dva sloupce; překryje-li tabulka na plném listu pohled, protokol to řekne (⚠ → větší list / měřítko auto).
+   dostane ji pohled s víc dírami a druhý souřadnicové kóty. Jedna poloha = jeden řádek („Ø8 ⌴Ø14“, závit „M8“);
+   překryje-li tabulka na plném listu pohled, protokol to řekne (⚠ → větší list / měřítko auto).
    \`kótovat díry souřadnicově|řetězově\` tabulku děr listu vypne (polohy by byly dvakrát), \`kótovat díry tabulka\` ji zapne.
+   **Velká deska (víc než 16 děr v tabulce):** druh díry = písmeno, díra = písmeno a číslo (A1, A2, B1…). U děr na výkresu je jen
+   značka, nahoře v tabulce jednou celý popis druhu (\`A Ø3,2 skrz ⌴ Ø6 ↧4\`, \`B M6-6H skrz\`, \`C Ø10H7 skrz\`) a pod ním polohy X, Y
+   od počátku 0 v levém dolním rohu. Pro desky se stovkami děr je to doporučený způsob: \`kótovat díry tabulka\`.
+   Díru zapiš, jak se říká: \`díra 10H7 skrz v 30 30\` (uložení se zapíše jako tolerance), \`díra 3,2 skrz zahloubení 6 hloubka 4 v 30 30\`.
 4. **Kontrola:** \`výkres stav\` – musí platit „Duplicity: žádné“ a „Kontrola kót: velikosti n/n · polohy m/m“ bez „chybí“
    (a bez ⚠ \`drawing.dims-incomplete\`); i pak kontrola zná jen rozměry z historie a vyznačené funkční prvky – funkční
    plochy a základny vyznačte (\`funkční …\`, \`základna …\`) a tolerance zkontrolujte (\`výkres kontrola kót\`). Řádek
@@ -3515,7 +3560,7 @@ id dalších poznámek posunou – po změně si stav vypište znovu.
 | \`výkres kóta průměr|poloměr pohled horní střed x y [r R] [úhel 45]\` · \`výkres kóta úhel pohled přední x1 y1 x2 y2 x3 y3 x4 y4\` | kóta kružnice (dohledá se podle středu a poloměru) a úhlu dvou hran (mezi směry 1→2 a 3→4) |
 | \`výkres upravit a3 odsazení=8 přípona="H7" text="(20)"\` · \`výkres upravit a5 posun="5 -3"\` | úprava kóty / značky (také \`hodnota=\`, \`základna=\`, \`výška=\`; \`posun\` přesune popisek značky i popis díry v mm listu – šipka popisu díry zůstane na díře); cíl id nebo popisek |
 | \`výkres upravit a3 pomocná=ano|ne\` (\`aux=yes|no\` · \`hilfsmass=ja|nein\`) | kóta v závorce \`(100)\` = **pomocná** odvozená kóta (ISO 129-1); \`ne\` závorku odebere. Funkční / tolerovaná kóta v závorce být nesmí (R18a), uzavřený řetězec potřebuje právě jednu pomocnou kótu (R18b) |
-| \`výkres smazat a3 a5\` · \`výkres smazat "Ra 1,6"\` · \`výkres smazat vlastní\` · \`výkres smazat vše\` | smazání; smazané vygenerované kóty se při přegenerování nevrátí |
+| \`výkres smazat a3 a5\` · \`výkres smazat "Ra 1,6"\` · \`výkres smazat vlastní\` · \`výkres smazat návrhy\` · \`výkres smazat vše\` | smazání (návrhy = drsnost navržená MCADem, kterou zadání nežádá); smazané vygenerované kóty se při přegenerování nevrátí |
 | \`výkres detail přední v 45 10 poloměr 5 [měřítko 4:1] [umístit 330 200]\` · \`výkres detail A měřítko 5:1\` · \`výkres detail smazat A\` | detailní pohled (střed v mm modelu, umístění středu v mm listu od levého dolního rohu; \`umístit 330 97 odshora\` = od levého horního rohu – nezávisí na výšce listu, která se u automatického formátu mění s dalšími pohledy; en \`from-top\`, de \`von-oben\`) |
 | \`výkres pohled přední měřítko 1:5\` · \`… měřítko auto\` · \`… posun 10 -5\` · \`výkres pohled horní výřez 0 -40 50 0\` · \`… výřez ne\` · \`výkres pohled řez otočit\` | nastavení jednoho pohledu (vlna 27): vlastní měřítko se napíše k pohledu, posun v mm listu, výřez = dva rohy v mm modelu, řez z druhé strany; en \`drawing view front scale 1:5\`, de \`zeichnung ansicht vorne massstab 1:5\` |
 | \`výkres pohled přední skryté ano\` · \`… skryté ne\` · \`… skryté auto\` · \`výkres pohled vše tečné ne\` | skryté hrany (čárkovaně) a tečné hrany zaoblení (\`tence\` / \`plně\` / \`ne\`) zvlášť pro pohled, \`vše\` = všechny pohledy; en \`drawing view front hidden yes\`, \`tangent thin|full|off\`, de \`zeichnung ansicht vorne verdeckt ja\`, \`tangential dünn|voll|aus\` |
@@ -4189,7 +4234,8 @@ uvozovkách. Odpověď vrátí ID zakázky (\`Z<datum>-<4 znaky>\`), závazná p
 a **celý text** kapitol návodu povinných pro daný druh úlohy – přečti je, než začneš modelovat. Zakázka se zapíše do
 dokumentu: přežije uložení (\`.mcad\`), znovuotevření i sdílení. Deník zakázky zapisuje za každý řádek skriptu čas,
 příkaz a výsledek (ok / note / warn / error / stop) s kódy ✗ a ⚠. Druhé \`zakázka začít\` na dokumentu s běžící zakázkou je
-✗ \`job.active\`; \`zakázka stav\` a \`zakázka konec\` bez zakázky je ⚠ \`job.none\`. Jedna zakázka patří k jedné pracovní
+✗ \`job.active\`; \`zakázka stav\` a \`zakázka konec\` bez zakázky je ⚠ \`job.none\` (CLI: \`zakázka stav\` ukáže
+deník, který si vede samo – viz „Doklad původu“). Jedna zakázka patří k jedné pracovní
 a výstupní složce (\`--out\`): další zakázku zakládej z jiné složky s vlastní \`--out\`, v běžící pokračuj bez dalšího
 \`zakázka začít\`; zakázku agenta v CLI ukončí jen člověk (\`mcad end\`). CLI: \`mcad start model "Deska" --out DIR\`
 založí dokument se zakázkou; API: \`await window.mcad.start("model", "Deska")\`, pravidla v \`window.mcad.policy\`.
@@ -4370,6 +4416,12 @@ počet ploch, hran a těles a u listu výkresu kóty. Výsledek je jeden ze tř�
 - **NEOVĚŘENO** – bez zakázky, deník neúplný, přehrání hlásí ✗, model se od přehrání liší (úprava starší historie myší,
   ruční zásah do souboru), nebo deník ještě nebyl přehrán. Prvek přidaný nebo upravený myší na konci historie v běžící
   zakázce se do deníku zapíše jako řádek skriptu (\`gui\`) a přehrání ho ověří; úprava starší části historie myší deník přeruší.
+
+CLI, \`mcad serve\` a MCP vedou deník i **bez \`zakázka začít\`**: každý dokument, který běh založí nebo změní, nese provedené řádky
+(\`J job=none … journal=Z…\`). \`zakázka ověřit\` a \`mcad overit\` ho přehrají stejně, takže původ jde doložit i dodatečně. Není to
+zakázka: název, zadání ani předloha se nedomýšlejí a zůstávají k potvrzení, pravidla zakázky neplatí a výstup dostane štítek až po
+\`zakázka ověřit\`. Obsah, který vznikl dřív bez deníku nebo myší, zůstává NEOVĚŘENO. Hesla se do deníku nezapisují a do sdíleného
+odkazu tento deník nejde.
 
 Přehrání je deterministické pro každý příkaz: výstupy a pozorování (export, sdílet, odkaz, stav, kontrola, předat) se
 nepřehrávají; příkaz, jehož výsledek závisí na stavu mimo dokument, se zapíše do deníku s výsledkem – \`výkres qr\` bez adresy

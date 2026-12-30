@@ -281,6 +281,11 @@ export function offSheetIssues(out: Pick<DrawingResult, "sheet" | "polys" | "tex
  * Porovná list `out` se stránkou souboru `page`. `out` = to, co zapisovač dostal (u PDF po `fontSafe` – znaky bez písma
  * jako čáry). Vrací počty, chybějící jednotky, oříznutí, překryvy textů kót a obsah navíc.
  */
+/** světlá barva políčka vlastního razítka (vlna 28): čtečka PDF ji bere jako papír, výplň ani písmo tedy nenajde */
+const light = (c: string | undefined): boolean => !!c && [1, 3, 5].every((i) => parseInt(c.slice(i, i + 2), 16) >= 0.85 * 255);
+/** bod v obdélníku výplně */
+const inPoly = (b: readonly Vec2[], x: number, y: number) => x >= Math.min(...b.map((q) => q[0])) - 0.1 && x <= Math.max(...b.map((q) => q[0])) + 0.1 && y >= Math.min(...b.map((q) => q[1])) && y <= Math.max(...b.map((q) => q[1]));
+
 export function compareSheet(name: string, out: OutSheet, page: RbPage, format: ReadFormat): OutCheckSheet {
   const tolL = 0.02;
   const tolT = format === "pdf" ? 0.25 : 0.05;
@@ -325,7 +330,7 @@ export function compareSheet(name: string, out: OutSheet, page: RbPage, format: 
   const usedFill = new Set<number>();
   const fillOk = new Map<number, boolean>();
   out.polys.forEach((p, i) => {
-    if (p.img || !p.fill || p.pts.length < 3) return;
+    if (p.img || !p.fill || p.pts.length < 3 || (format === "pdf" && light(p.color))) return;
     const exp = fillPts(p, format);
     const c = centroid(exp);
     const cx = Math.floor(c[0] / fcs);
@@ -375,7 +380,7 @@ export function compareSheet(name: string, out: OutSheet, page: RbPage, format: 
     if (best >= 0) {
       usedText.add(best);
       textHit.set(i, best);
-    }
+    } else if (format === "pdf" && light(t.color) && page.pale?.some((f) => norm(f.s) === k && dist(anchorOf(f, t.anchor), [t.x, t.y]) <= tolT + 0.02 * (f.w ?? 0)) && out.polys.some((p) => p.fill && p.color && !light(p.color) && inPoly(p.pts, t.x, t.y - t.size * 0.3))) textHit.set(i, -1);
   });
 
   // jednotky listu
@@ -503,6 +508,7 @@ export function compareSheet(name: string, out: OutSheet, page: RbPage, format: 
   const dimTexts: { i: number; u: string; b: ReturnType<typeof fileTextBox>; s: string }[] = [];
   out.texts.forEach((t, i) => {
     const j = textHit.get(i);
+    if (j === -1) return; // světlé písmo na výplni
     if (j === undefined) return;
     const isDim = t.u ? /^(dim|gen:dim)/.test(t.u) : t.layer === "dim";
     if (!isDim) return;

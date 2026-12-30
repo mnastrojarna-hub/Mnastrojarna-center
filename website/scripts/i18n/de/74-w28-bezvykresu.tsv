@@ -465,6 +465,8 @@ strana {0}: chybí drsnost (roughness) nebo rovinnost (flatness)	Seite {0}: Rauh
 strana je jedna z: {0}	side ist eines von: {0}
 tolerance Ø{0}: zadání {1}, model {2}	Toleranz Ø{0}: Vorgabe {1}, Modell {2}
 uložení {0}: ze zadání nejde určit úsek hřídele	Passung {0}: Der Wellenabschnitt geht aus der Vorgabe nicht hervor
+z opačné strany	von der Gegenseite
+díra: uložení {0} patří hladké díře – závit má toleranci u označení: díra závit M8-6H skrz v X Y	Bohrung: Passung {0} gehört zu einer glatten Bohrung – beim Gewinde steht die Toleranz in der Bezeichnung: bohrung gewinde M8-6H durch bei X Y
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	ohne Zeichnung: am Modell fehlen {0} Angaben – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Toleranzen sind in der Datei – {0}

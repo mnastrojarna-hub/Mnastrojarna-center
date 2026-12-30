@@ -2055,7 +2055,7 @@ function emitFunctional(c: Ctx, doc: CadDoc) {
     const f = m.feature ? doc.features.find((x) => x.id === m.feature) : undefined;
     const q = f ? scriptQuote(f.name, true) : null;
     if (m.face) c.line(`${c.w("functionalMark")} F${m.face.index + 1}${tol}`);
-    else if (q && !/[\r\n]/.test(tol)) c.line(`${c.w("functionalMark")} ${q}${tol}`);
+    else if (q && !/[\r\n]/.test(tol)) c.line(`${m.sizeOnly && m.tol ? ["tolerance plocha", "tolerance face", "toleranz fläche"][c.li] : c.w("functionalMark")} ${q}${tol}`);
     else c.note(tr("funkční prvek {0} dílu „{1}“ nejde zapsat na řádek skriptu", m.id, doc.name));
   }
   for (const l of colorScript(doc, ["cs", "en", "de"][c.li] as "cs" | "en" | "de")) c.line(l);

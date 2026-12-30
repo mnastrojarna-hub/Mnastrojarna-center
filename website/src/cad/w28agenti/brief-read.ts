@@ -13,9 +13,10 @@ import { bendOf, briefBores } from "./brief-derived";
 import { shaftEnds } from "./geom-phrases";
 import { generalOfBrief } from "./no-drawing";
 import { briefPhrases, briefPhrasesNoted } from "./phrases";
+import { readSentence, unknownWords } from "../w28vety/frame";
 import { cleanText, type HoleSpec, type PartSpec, type Vec } from "./task-spec";
 
-export type BriefRead = { part: PartSpec | null; /** co se nepřečetlo (prázdné = díl je celý ze zadání) */ missing: string[]; /** obvyklé výklady, které zadání neříká výslovně */ assumed: string[] };
+export type BriefRead = { part: PartSpec | null; /** co se nepřečetlo (prázdné = díl je celý ze zadání) */ missing: string[]; /** obvyklé výklady, které zadání neříká výslovně */ assumed: string[]; /** větu přečetl w28vety celou: díl má i drsnosti, tolerance ploch a obecnou toleranci */ whole?: true };
 
 const N = String.raw`(\d+(?:[.,]\d+)?)`;
 const num = (s: string) => Number(s.replace(",", "."));
@@ -96,6 +97,13 @@ function usedNumbers(v: unknown, out: number[] = []): number[] {
 }
 
 export function readBrief(brief: string): BriefRead {
+  const whole = readSentence(brief);
+  if (whole) {
+    // jen druh („mosaz“) dostane model kvůli hmotnosti, jakost doplní člověk
+    const kind = whole.part.material ? undefined : KIND_NAME[briefMaterialKind([brief]) ?? ""];
+    if (kind) whole.part.material = kind;
+  }
+  if (whole) return { part: whole.part, missing: whole.missing, assumed: whole.assumed, whole: true };
   const out: BriefRead = { part: null, missing: [], assumed: [] };
   const norm = briefNormalize(brief).text;
   const ft = fold(norm).replace(/ø/g, "Ø");
@@ -187,6 +195,7 @@ export function readBrief(brief: string): BriefRead {
   if (chamfer !== undefined && chamfer > 0) {
     part.chamfer = chamfer;
     used.push(45);
+    if (/(?<![\p{L}])(?:horni\w*|top|obere\w*|spodni\w*|bottom|untere\w*)\s+(?:hran\w*|edges?|kanten?)/u.test(ft)) out.missing.push(tr("sražení jen na některých hranách ze zadání větou nepostavím – zadej ho příkazem v poli script"));
   } else if (facts.kinds.has("chamfer")) out.missing.push(tr("sražení: chybí velikost"));
   const corner = grab(ft, String.raw`\b(?:roh\w*|corners?|ecken?)\s*(?:zaobl\w*\s*|rounded\s*|radius\s*|polomer\w*\s*|s\s+|with\s+|mit\s+)*r?\s*${N}`) ?? grab(ft, String.raw`\br\s*${N}\s*(?:mm\s*)?(?:v\s+|na\s+|in\s+|at\s+)?(?:the\s+)?(?:roh\w*|corners?|ecken?)`);
   if (corner !== undefined && shape === "plate") part.corner_radius = corner;
@@ -263,6 +272,15 @@ export function readBrief(brief: string): BriefRead {
   // nepřečtené číslo zadání (bez norem a materiálu) = díl by nebyl podle zadání
   used.push(...usedNumbers(part), ...usedNumbers(generalOfBrief(brief, part).faces));
   const left = [...new Set(briefTokens(norm).toks.map((x) => x.v))].filter((v) => v > 0 && !used.some((u) => eq(Math.abs(u), v)));
+  // neznámé slovo se přizná; číslo u něj, které sedí jen na dopočtenou polohu, není přečtené
+  const un0 = unknownWords(brief);
+  for (const x of un0.screws) if (part.holes?.some((h) => h.thread && x.replace(/\s/g, "").startsWith(h.thread))) out.missing.push(tr("„{0}“: má to být díra pro šroub, nebo závit? Napiš průměr díry, nebo „závit {0}“", x));
+  if (un0.words.length && shape !== "sheet_angle") out.assumed.push(tr("slova zadání, která čtení věty nezná: {0} – zkontroluj, že díl odpovídá", un0.words.join(", ")));
+  if (shape !== "sheet_angle") {
+    const sure = usedNumbers({ ...part, holes: part.holes?.map((h) => ({ ...h, positions: undefined })) });
+    const more = usedNumbers(generalOfBrief(brief, part).faces);
+    for (const v of un0.near) if (v > 0 && !left.some((x) => eq(x, v)) && ![...sure, ...more].some((u) => eq(Math.abs(u), v))) left.push(v);
+  }
   if (left.length) out.missing.push(tr("nepřečtená čísla zadání: {0}", left.map(fmt).join(", ")));
   out.part = part;
   return out;

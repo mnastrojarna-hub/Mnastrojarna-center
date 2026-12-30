@@ -1867,7 +1867,7 @@ export function CadApp() {
     if (pend) pend.start();
     buildWatch().begin(run.id); // vlna 25 A06: průběh, revize a záznam pádu stavby
     try {
-      const pre = (await exampleBuild(d)) ?? (await partShape(d)); // vlna 27: díl z ukázky (vlna 28: i těžký díl ze souboru) má hotovou síť – ukáže se hned, přesné těleso počítá jádro
+      const pre = (await exampleBuild(d)) ?? (await partShape(d, cad.asmKnow)); // vlna 27: díl z ukázky (vlna 28: i těžký díl ze souboru) má hotovou síť – ukáže se hned, přesné těleso počítá jádro
       if (pre && owner === docId.current && !queued.current) {
         resultFor.current = { key: owner, geo: "" };
         setResult(pre);
@@ -2055,7 +2055,7 @@ export function CadApp() {
     return () => setPerfHost(null);
   }, [isAsm, leaves]);
   /** hotové tvary dílů sestavy do ukládaného souboru (VE28-08) – jen co už je postavené */
-  const shapesFor = useCallback(async (d: CadDoc) => (d.kind === "assembly" ? packShapes(flattenLeaves(d).map((l) => l.key), (k) => asmCache.current.get(k)) : d.kind === "draft" || resultFor.current?.key !== docId.current || resultFor.current.geo !== geoKey(d) ? undefined : packOnePart(d, resultFor.current.res)), []);
+  const shapesFor = useCallback(async (d: CadDoc) => (d.kind === "assembly" ? packShapes(flattenLeaves(d).map((l) => l.key), (k) => asmCache.current.get(k)) : d.kind === "draft" || resultFor.current?.key !== docId.current || resultFor.current.geo !== geoKey(d) ? undefined : packOnePart(d, resultFor.current.res, undefined, cad.partExact)), []);
   const compKeys = useMemo(() => new Map(leaves.map((l) => [l.id, l.key])), [leaves]);
   useEffect(() => {
     if (core !== "ready" || !isAsm) return;
@@ -6210,8 +6210,8 @@ export function CadApp() {
         <AskHost />
         {settingsOpen && <SettingsDialog start={settingsOpen === "billing" ? "billing" : undefined} settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
         {updateOpen && <UpdateDialog run={(t) => runAgentRef.current(t).then(String)} onClose={closeUpdate} />}
-        {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
-        <JobMenuHost doc={doc} run={(t, signal) => runAgentRef.current(t, { protocol: "json", ...(signal ? { signal } : {}) })} />
+        {shareOpen && <ShareDialog doc={doc} tabs={engineRef.current?.ws} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
+        <JobMenuHost doc={doc} tabs={engineRef.current?.ws} run={(t, signal) => runAgentRef.current(t, { protocol: "json", ...(signal ? { signal } : {}) })} />
         <LivePanel ctl={liveCtl} onFlash={flash} />
         <LiveJoinDialog ctl={liveCtl} onFlash={flash} />
         <LiveCursors ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />

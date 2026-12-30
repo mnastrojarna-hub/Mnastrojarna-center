@@ -4,17 +4,9 @@
  */
 import type { KernelApi } from "./kernel";
 import type { BuildResult, ComponentSource, Vec3 } from "../types";
-import { readyOf, type ReadyBody } from "../w28rychlost/ready-body";
-import { BIG_FACES } from "../mesh-budget";
+import { exactBox, readyOf, type ReadyBody } from "../w28rychlost/ready-body";
 
 type Part = { key: string; source: ComponentSource };
-
-/** přesná vlastní obálka z výsledku stavby; přibližná nebo bez těles = nic (mez ploch jako v `asmEnvelope`, díl z postupu) */
-export function exactBox(r: BuildResult): [Vec3, Vec3] | undefined {
-  const m = r.metrics;
-  if (!m || (m.approx && !m.exactBox) || !m.solids || m.faces > 20 * BIG_FACES || !m.bbox?.flat().every(Number.isFinite)) return undefined;
-  return m.bbox;
-}
 
 /** Doplní do `cache` díly s hotovým tvarem z ukázky nebo ze souboru a vrátí jejich klíče. */
 export async function fileShapes(need: readonly Part[], kernel: Partial<Pick<KernelApi, "asmKnow">>, cache: Map<string, BuildResult>): Promise<Set<string>> {

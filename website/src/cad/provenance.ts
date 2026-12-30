@@ -22,7 +22,7 @@ import { parseAgentText, type AgentOp } from "./agent";
 import { fnv8 } from "./agent-strict-policy";
 import { codeDef } from "./engine/codes";
 import { tr } from "./i18n";
-import { jobOf, type CadJob, type JobLogEntry } from "./job";
+import { jobOf, journalOf, type CadJob, type JobLogEntry } from "./job";
 import { lineReplayClass } from "./w25replay/replay-class";
 import type { CadDoc, Feature } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
@@ -392,7 +392,7 @@ export const clearProofs = (): void => {
  * nepotřebuje jádro). Import kdekoli = imported; jinak native jen s přehráním této relace pro tutéž revizi a deník.
  */
 export function originOf(doc: CadDoc | null | undefined, rev: string | null): Origin {
-  const job = jobOf(doc);
+  const job = journalOf(doc);
   const imports = [...new Set([...docImports(doc), ...(job ? replayScript(job.journal).imports : []), ...nestedJournalImports(doc)])];
   const journal = job ? journalFingerprint(job) : null;
   const base = { imports, job: job?.id ?? null, journal, lines: job ? replayScript(job.journal).lines : 0, rev, geo: null as string | null, dims: null as string | null };

@@ -6,13 +6,21 @@
  *   poloze; závitová díra (vrták podle závitů dílu – `DrawingMeta.threads`, jako popisy děr ve výkresu) nese označení závitu
  *   „M8“ místo průměru vrtáku. Značky po druzích popisu (A1, A2 … B1 …), počet kusů podle popisu. Řádky, které už sloučil
  *   výtah děr (`steps` = větší souosé průměry, `thread` = závit – balík díry), se berou tak, jak jsou.
- * - `holeTableColumns`: dlouhá tabulka (víc než HOLE_SPLIT řádků) se rozdělí do dvou sloupců vedle sebe v šířce razítka –
- *   pás nad razítkem je pak poloviční (tabulka 40 děr nepřekryje pohledy).
+ * - velká deska (víc než HOLE_SPLIT děr): `holeKinds` = popis každého druhu jednou u písmene, `holeTableColumns` = polohy (značka,
+ *   X, Y) v pěti skupinách sloupců v šířce razítka.
  */
 import type { HoleRow } from "./drawing";
+import type { Vec2, Vec3 } from "./types";
 
-/** od kolika řádků se tabulka dělí do dvou sloupců */
+/** nad tolik děr má tabulka popis druhů děr zvlášť a polohy ve skupinách sloupců */
 export const HOLE_SPLIT = 16;
+const GROUPS = 5;
+
+/** díra modelu: bod na ose, směr vrtání, úplný popis; `sided` = záleží, z které strany (slepá, zahloubená) */
+export type HoleText = { p: Vec3; dir: Vec3; text: string; sided: boolean };
+
+/** písmeno druhu díry: A … Z, AA, AB … */
+export const kindLetter = (i: number): string => (i >= 26 ? kindLetter(Math.floor(i / 26) - 1) : "") + String.fromCharCode(65 + (i % 26));
 
 const fmt = (n: number) => String(Math.round(n * 1000) / 1000).replace(".", ",");
 /** označení závitu bez délky („M8 hl. 12“ → „M8“) */
@@ -22,7 +30,7 @@ const threadName = (label: string) => label.replace(/\s+(hl|dl)\..*$/u, "").trim
 /** řádek výtahu děr – případně už sloučený (souosé průměry `steps`, závit `thread`) */
 type RowIn = HoleRow & { steps?: number[]; thread?: string };
 
-export function holeTableRows(rows: readonly RowIn[], threads: readonly { r: number; label: string }[] = []): HoleRow[] {
+export function holeTableRows(rows: readonly RowIn[], threads: readonly { r: number; label: string }[] = [], textAt?: (c: Vec2) => string | undefined): HoleRow[] {
   const groups: RowIn[][] = [];
   for (const r of rows) {
     const g = groups.find((x) => Math.hypot(x[0].c[0] - r.c[0], x[0].c[1] - r.c[1]) < 1e-2);
@@ -36,26 +44,43 @@ export function holeTableRows(rows: readonly RowIn[], threads: readonly { r: num
     const given = g.find((r) => r.thread)?.thread;
     const name = given ?? (th ? threadName(th.label) : `Ø${fmt(d)}`);
     const cb = ds.length > 1 ? ds[ds.length - 1] : 0;
-    return { ...g[0], d, label: cb ? `${name} ⌴Ø${fmt(cb)}` : name, cb };
+    const label = cb ? `${name} ⌴Ø${fmt(cb)}` : name;
+    const text = textAt?.(g[0].c);
+    return { ...g[0], d, label, cb, ...(text ? { text } : {}), kind: `${label}|${text ?? ""}` };
   });
   // druhy popisu podle průměru vrtáku (pak zahloubení, pak text) – značka A pro nejmenší jako dřív
-  const kinds = [...new Map(merged.map((m) => [m.label, m])).values()].sort((a, b) => a.d - b.d || a.cb - b.cb || a.label.localeCompare(b.label)).map((m) => m.label);
-  const list = merged.sort((a, b) => kinds.indexOf(a.label) - kinds.indexOf(b.label) || a.c[1] - b.c[1] || a.c[0] - b.c[0]);
+  const kinds = [...new Map(merged.map((m) => [m.kind, m])).values()].sort((a, b) => a.d - b.d || a.cb - b.cb || a.kind.localeCompare(b.kind)).map((m) => m.kind);
+  const list = merged.sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || a.c[1] - b.c[1] || a.c[0] - b.c[0]);
   const counters: Record<string, number> = {};
-  return list.map(({ cb: _cb, ...m }) => {
+  return list.map(({ cb: _cb, kind, ...m }) => {
     void _cb;
-    const letter = String.fromCharCode(65 + Math.min(25, kinds.indexOf(m.label)));
+    const letter = kindLetter(kinds.indexOf(kind));
     counters[letter] = (counters[letter] ?? 0) + 1;
     return { ...m, tag: `${letter}${counters[letter]}` };
   });
 }
 
-/** Rozdělení řádků do sloupců tabulky (1, nebo 2 nad HOLE_SPLIT řádků) – první sloupec určuje výšku tabulky. */
+/** Rozdělení poloh do skupin sloupců (1, nebo 5 nad HOLE_SPLIT děr); první je nejdelší. */
 export function holeTableColumns<T>(rows: readonly T[]): T[][] {
   if (rows.length <= HOLE_SPLIT) return [rows.slice()];
-  const per = Math.ceil(rows.length / 2);
-  return [rows.slice(0, per), rows.slice(per)];
+  const per = Math.ceil(rows.length / GROUPS);
+  return Array.from({ length: GROUPS }, (_, i) => rows.slice(i * per, (i + 1) * per));
 }
+
+/** druhy děr: písmeno, celý popis a počet */
+export function holeKinds(rows: readonly HoleRow[]): { letter: string; text: string; n: number }[] {
+  const m = new Map<string, { letter: string; text: string; n: number }>();
+  for (const r of rows) {
+    const letter = r.tag.replace(/\d+$/, "");
+    const k = m.get(letter);
+    if (k) k.n++;
+    else m.set(letter, { letter, text: r.text ?? r.label ?? `Ø${fmt(r.d)}`, n: 1 });
+  }
+  return [...m.values()];
+}
+
+/** počet řádků celé tabulky i se záhlavím */
+export const holeTableLines = (rows: readonly HoleRow[]): number => (rows.length > HOLE_SPLIT ? holeKinds(rows).length + 1 : 0) + holeTableColumns(rows)[0].length + 1;
 
 /**
  * Počet kusů řádku (sloupec „Ks“) podle značky: řádek = jedna poloha díry, takže pole 2×2 = 4 řádky po 1 ks (Q-B04 –

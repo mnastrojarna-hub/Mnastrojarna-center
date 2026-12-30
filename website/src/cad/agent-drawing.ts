@@ -131,7 +131,7 @@ export type DrawingCmd =
   /** úprava kóty / značky podle id (a1…) nebo popisku */
   | { k: "edit"; target: string; patch: AnnPatch }
   /** smazání kót / značek: id nebo popisky, „vlastní“ = všechny vlastní, „vše“ = všechny */
-  | { k: "del"; targets: string[] | "custom" | "all" }
+  | { k: "del"; targets: string[] | "custom" | "all" | "proposals" }
   /** detailní pohled: nový (střed v mm modelu v rovině pohledu, poloměr, měřítko, umístění středu na listu), úprava, smazání */
   /** `placeTop` = umístění od levého horního rohu listu (`umístit x y odshora` – agent-drawing-views.ts) */
   | { k: "detail"; op: "add"; view: ViewRef; at: Vec2; r: number; /** detail oknem: poloviční rozměry */ win?: Vec2; scale?: number; place?: Vec2; placeTop?: boolean }
@@ -752,6 +752,8 @@ const NEW_DRAWING_W = W("novy", "new", "neu", "neue");
 const EXPORT_W = W("export", "exportovat", "exportieren");
 const CLOSE_W = W("zavrit", "zavri", "close", "schliessen", "schließen");
 const FORMAT_W = W("pdf", "dxf", "dwg", "svg", "csv", "png");
+/** `výkres smazat návrhy`: značky drsnosti, které navrhl MCAD (vlna 28) */
+const PROPOSAL_W = W("navrhy", "proposals", "vorschlage", "vorschlaege");
 const CUSTOM_W = W("vlastni", "custom", "eigene", "benutzer");
 const ON_W = W("na", "on", "an", "auf");
 const VIEW_W = W("pohled", "view", "ansicht");
@@ -1356,6 +1358,7 @@ function parseEdit(rt: RawTok[]): DrawingCmd {
 function parseDel(rt: RawTok[]): DrawingCmd {
   if (!rt.length) throw new Error(tr("výkres smazat <id|popisek> [další id…] · výkres smazat vlastní · výkres smazat vše"));
   if (rt.length === 1 && isKw(rt[0], ALL_W)) return { k: "del", targets: "all" };
+  if (rt.length === 1 && isKw(rt[0], PROPOSAL_W)) return { k: "del", targets: "proposals" };
   if (rt.length === 1 && isKw(rt[0], CUSTOM_W)) return { k: "del", targets: "custom" };
   const ids = rt.every((t) => !t.q && /^a\d+$/i.test(t.s));
   return { k: "del", targets: ids ? rt.map((t) => t.s.toLowerCase()) : [rt.map((t) => t.s).join(" ")] };

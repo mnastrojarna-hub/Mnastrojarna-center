@@ -85,6 +85,9 @@ export function jobOf(doc: { job?: unknown } | null | undefined): CadJob | null 
   return j;
 }
 
+/** deník dokumentu pro doklad původu: zakázka, jinak deník, který si vede CLI samo (KT28-20 – cad/w28denik) */
+export const journalOf = (doc: { job?: unknown; autoJob?: unknown } | null | undefined): CadJob | null => jobOf(doc) ?? jobOf({ job: doc?.autoJob });
+
 /** aktivní (neukončená) zakázka dokumentu */
 export const activeJob = (doc: { job?: unknown } | null | undefined): CadJob | null => {
   const j = jobOf(doc);

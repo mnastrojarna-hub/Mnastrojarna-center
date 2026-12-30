@@ -65,7 +65,7 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   const log = bd.briefChangeLog(origs); // kolo 13 (a21j): doplněk není přepis zadání
   const changes = [...(await import("../w25a21j/brief-amend")).amendLines(amends, bd.changeDiff), ...bd.changeLogLines(log)];
   // kolo 11 (a21h): nepřečtená věta zadání a přepis zadání pozdějším zadáním → K POTVRZENÍ
-  const realized = [...(mc.realized ?? []), ...(await journalDims(live)).flatMap((x) => x.values), ...out.flatMap((r) => (r.value !== undefined ? [r.value] : []))];
+  const realized = [...(mc.realized ?? []), ...(await import("../w28vety/slot-sizes")).keySlotSizes(doc), ...(await journalDims(live)).flatMap((x) => x.values), ...out.flatMap((r) => (r.value !== undefined ? [r.value] : []))];
   (await import("../w25a21h/brief-guard")).guardVerdict(verdict, { briefs, realized, log });
   (await import("../w25a21k/brief-cue")).cueVerdict(verdict, briefs); // kolo 14 (a21k): věta bez čísla, které kontrola nerozumí
   (await import("../w25a21m/brief-vague")).vagueVerdict(verdict, briefs, amends.map((a) => a.text), !!doc.refList); // kolo 15 (a21m): věta bez rozpoznané změny; kolo 17 (verd): příloha jen s předlohou

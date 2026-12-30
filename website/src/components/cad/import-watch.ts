@@ -6,7 +6,7 @@
 import { cadLocale, tr } from "@/cad/i18n";
 import { embedded } from "@/cad/assembly";
 import { flattenLeaves } from "@/cad/asm-flatten";
-import { exactBox } from "@/cad/engine/file-ready";
+import { exactBox } from "@/cad/w28rychlost/ready-body";
 import { cad, CadCancelled, makeMeshHelper } from "@/cad/client";
 import { shapeOf } from "@/cad/w28rychlost/file-shapes";
 import { readyOf, type KnownPart, type ReadyBody } from "@/cad/w28rychlost/ready-body";

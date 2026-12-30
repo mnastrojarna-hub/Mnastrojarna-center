@@ -332,7 +332,7 @@ export const functionalOp: OpHandler<"functional"> = async (op, ctx) => {
       let mark: FunctionalMark;
       if (t.feature) {
         if (!MARKABLE.has(t.feature.type)) throw new Error(tr("funkční „{0}“: kontrola kót rozměry prvku typu {1} nezná – označte jeho plochu (funkční F…)", t.feature.name, t.feature.type));
-        mark = { id: "", kind: "functional", feature: t.feature.id, ...(t.tol ? { tol: t.tol } : {}) };
+        mark = { id: "", kind: "functional", feature: t.feature.id, ...(t.tol ? { tol: t.tol } : {}), ...(cmd.sizeOnly ? { sizeOnly: true as const } : {}) };
       } else {
         const geom = await faceGeom(ctx, d, t.face!);
         // válcová plocha díry = ta díra (prvek historie – poloha i velikost skupiny děr se kontrolují jako prvek)

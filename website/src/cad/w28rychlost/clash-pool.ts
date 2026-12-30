@@ -4,7 +4,7 @@
  * výsledky převezme jako dřívější výsledky (`seed`). Konečný seznam skládá vždy hlavní jádro, takže je stejný jako bez pomoci;
  * co pomocné jádro nestihlo nebo na čem spadlo, dopočítá samo.
  */
-import { exactBox } from "../engine/file-ready";
+import { exactBox } from "./ready-body";
 import type { Interference, InterferenceStats } from "../asm-kernel";
 import { flattenLeaves } from "../asm-flatten";
 import type { BuildResult, CadDoc } from "../types";

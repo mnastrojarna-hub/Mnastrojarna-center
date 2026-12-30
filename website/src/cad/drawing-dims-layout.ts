@@ -294,7 +294,7 @@ export class DimLayout {
     const w = Math.max(6, ...lines.map((l) => textWidth(l, dimTextSize()))) + 2;
     const rings = req.rings?.length ? req.rings : req.ring ? [req.ring] : [{ c: req.tip, r: 0 }];
     // kandidáti: kružnice × směr, seřazení podle preferovaného směru a délky odkazu
-    const cands: { T: Vec2; tip: Vec2; u: Vec2; exit: number; score: number; over: boolean }[] = [];
+    const cands: { T: Vec2; tip: Vec2; u: Vec2; exit: number; score: number; over: boolean; C: Vec2 }[] = [];
     for (const ring of rings) {
       const C = this.S(req.view, ring.c);
       const want: Vec2 = req.prefer ?? [C[0] - cx || 1, C[1] - cy || -1];
@@ -308,9 +308,15 @@ export class DimLayout {
         const exit = Math.max(0, Math.min(tx, ty));
         const align = (u[0] * want[0] + u[1] * want[1]) / wl;
         const tip: Vec2 = [ring.c[0] + u[0] * ring.r, ring.c[1] + u[1] * ring.r];
-        const over = across(C, T, u, exit);
-        cands.push({ T, tip, u, exit, over: over >= 80, score: exit - 25 * align + over + (Math.abs(Math.abs(u[0]) - s2) > 1e-6 ? 12 : 0) });
+        cands.push({ T, tip, u, exit, C, over: false, score: exit - 25 * align + (Math.abs(Math.abs(u[0]) - s2) > 1e-6 ? 12 : 0) });
       }
+    }
+    // deska se stovkami děr: přes jiné díry se posuzují jen nejbližší odkazy, zbytek by byl stejně delší
+    if (cands.length > 240) cands.sort((a, b) => a.score - b.score).splice(240);
+    for (const q of cands) {
+      const over = across(q.C, q.T, q.u, q.exit);
+      q.over = over >= 80;
+      q.score += over;
     }
     cands.sort((a, b) => a.score - b.score);
     // odkaz přes jinou díru až tehdy, když se popis nikam jinam nevejde (B6)

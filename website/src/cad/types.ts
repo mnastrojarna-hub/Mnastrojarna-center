@@ -356,6 +356,8 @@ export type CadDoc = {
   refList?: import("./reference/inventory").RefInventory;
   /** zakázka agenta (vlna 25 – cad/job.ts): id, druh, otisky pravidel a dokumentace, deník příkazů; přežije uložení a sdílení */
   job?: import("./job").CadJob;
+  /** deník, který si vede CLI samo u běhu bez zakázky (KT28-20 – cad/w28denik); čte ho jen doklad původu */
+  autoJob?: import("./job").CadJob;
   /** zdroje kót a poslední předání (vlna 25, R23 / R24 – cad/dim-source.ts) */
   dimSources?: import("./dim-source").DimSourceDoc;
 };
@@ -642,6 +644,8 @@ export type FunctionalMark = {
   gtol?: { symbol: GdtSymbol; value: string; datum?: string }[];
   thread?: string;
   seat?: boolean;
+  /** tolerance patří jen průměru díry (`díra 10H7`, `tolerance plocha`): poloha smí mít obecnou toleranci */
+  sizeOnly?: true;
   /** BD28-01: prvek, který plochu vytvořil, a její sousedé téhož směru – plocha se najde i po posunutí (w28bezvykresu/follow.ts) */
   own?: { feature: string; sib: number[] };
   feature?: string;
