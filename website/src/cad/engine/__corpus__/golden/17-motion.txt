@@ -22,6 +22,7 @@ Sestava: 2 komponent (2 dílů po rozložení podsestav) · obálka 100 × 20 ×
 Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kartě Sestava
 === run 3 ===
 ✓ vazba Vzdálenost „Jezdec“ F1 → „Vodítko“ F1 · 10 mm · obráceně: ok · „Jezdec“ poloha [-10; 0; 10]
+  změna polohy: „Jezdec“ posun X −10 mm
 ✓ motor 1: lineární motor · Vzdálenost „Jezdec“ → „Vodítko“ · hodnota vazby 10 → 50 mm ↑ zdvih 40 mm
  pohání: „Jezdec“ · směr −X
 Pohybová studie: 4 kroky · 2 s · motory: lineární motor · Vzdálenost „Jezdec“ → „Vodítko“ · hodnota vazby 10 → 50 mm ↑ zdvih 40 mm

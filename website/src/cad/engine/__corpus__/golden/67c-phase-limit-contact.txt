@@ -20,6 +20,7 @@
 ✓ vazba Zámek „Pružina“ → „Přidržovač“: ok · poloha beze změny
   dosedací plochy pružiny „Pružina“: „Přidržovač“ F6 rovinná +Z → „Deska A“ F5 rovinná −Z
 ✓ pružina „Pružina“: délka 25 mm · L0 32 · Ln 14 · stlačení 7 mm · síla 140 N (c 20 N/mm)
+  „Pružina“ · rovnováha – pružina tlačí díl na doraz „Mez“
 ✓ fáze 1. Nájezd · od začátku studie
 ✓ fáze 2. Přidržení · vazba „Dosed“ ≤ 0
 ✓ fáze 3. Návrat · vazba „ZDVIH“ ≥ 28

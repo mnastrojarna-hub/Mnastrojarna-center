@@ -1407,6 +1407,11 @@ pravidlem jako u vazeb. Polohu napříč (osu) určuje umístění pružiny (\`v
   \`stav\` ověří délku proti plochám: \`Pružiny: „P“ 15 mm (L0 32 · Ln 14) · F 340 N ✓ – délka odvozená z dosedacích ploch (řídí
   polohy komponent)\`, rozpor ⚠ s oběma délkami, bez geometrie „uložená délka, s dosedacími plochami nezkontrolováno“ (bez ✓).
   Kolize, STEP, výkres i 3D pracují s délkou z ploch.
+- KT28-07: přidaná nebo změněná vazba, která pohne pružinou, to řekne číslem: řádek „změna polohy: „Deska“ posun Z −5 mm“ a ℹ
+  \`spring.moved\` „pružina „P“: délka 29,5 → 34,5 mm (+5 mm), síla 210 → 110 N (−100 N) · rovnováha – …“ (v JSON \`data.moved[]\`,
+  \`data.springs[]\` s \`length: [před, po]\`, \`force\`, \`hold.kind\`). \`set\` = nastavená poloha (délku drží vazby), \`stop\` = rovnováha na
+  dorazu, \`balance\` = volný díl v rovnováze, \`off\` = volný díl stojí mimo rovnováhu a příští přepočet ho posune, \`loose\` = netlačí.
+  Totéž pro nynější stav: \`sestava pružiny\` nebo jen jedna \`sestava pružiny "P"\`. Předepjatou polohu udrží Vzdálenost nebo Zámek.
 - \`sestava pružiny\` – stav všech pružin; \`stav\` má řádek \`Pružiny: „P“ 38 mm (L0 44 · Ln 20) · F 150 N ✓ (6×)\`;
   \`sestava pružina "P" odebrat\` – definice pryč, tvar ve volné délce. \`sestava odebrat "A"\` (dosedací komponenta) odebere i
   definice pružin, které na ní dosedaly (\`pružiny bez dosedací komponenty …\`).

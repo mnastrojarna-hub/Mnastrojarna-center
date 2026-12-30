@@ -108,7 +108,7 @@ export type AsmCmd =
   | { k: "motion"; cmd: MotionCmd }
   /** pružina mezi dvěma komponentami (cad/asm-spring-agent.ts): dosedací plochy A / B (bez plochy = nejbližší kolmá rovina), L0, Ln, c */
   | { k: "spring"; comp: string; a?: string; faceA?: FaceSpec; b?: string; faceB?: FaceSpec; free?: number; solid?: number; rate?: number; remove?: boolean; /** vedená dírou / kapsou nebo trnem (`vedená ano|ne` – vzpěr se pak nehlásí) */ guided?: boolean; /** nová pružina z tabulky (cad/asm-spring-between.ts) */ create?: { d?: number; De?: number; n?: number; at?: Vec3; name?: string; material?: string }; /** do všech děr vzoru (stejný Ø a osa) */ holes?: boolean; /** `sestava pružina nápověda` */ help?: boolean }
-  | { k: "springs" }
+  | { k: "springs"; /** jen tato pružina (KT28-07) */ comp?: string }
   /** značka svaru ISO 2553 mezi dvěma komponentami (U12, cad/asm-weld.ts) */
   | AsmWeldCmd;
 
@@ -650,7 +650,7 @@ function parseAssembly(c: Cur): AsmCmd {
     case "open":
       return { k: "open", comp: compArg(c, tr("chybí název komponenty: sestava otevřít \"Čep\"")) };
     case "springs":
-      return { k: "springs" };
+      return c.done ? { k: "springs" } : { k: "springs", comp: compArg(c, SPRING_USE()) };
     case "spring":
       return c.done ? { k: "springs" } : parseSpring(c);
     case "weld":

@@ -206,6 +206,8 @@ export const CODES = [
   // pružina po načtení dokumentu (vlna 22, bod 7): délka se odvozuje z dosedacích ploch – cad/asm-spring.ts springDrift
   // VER6-PRUZINA-MATERIAL (vlna 24, kolo 10): pružina v dílu s prvky si materiál nepřevezme – nesoulad tříd s návrhem (springs/material-check.ts)
   { code: "spring.material-mismatch", level: "warn", key: "pružina „{0}“ je z materiálu {1}, díl má materiál {2} – hmotnost i razítko dílu počítají s materiálem {2}; návrh: pružinu jako samostatný díl (nový díl + pružina …, materiál převezme), nebo celý díl: materiál {3}" },
+  // KT28-07: změna vazby posunula předepjatou pružinu – délka a síla před → po a co ji drží (w28pohyb/move-report.ts)
+  { code: "spring.moved", level: "note", short: true, key: "změna vazby změnila délku pružiny – {0}" },
   // vlna 27: délku určují plochy a program ji srovná sám → jeden ℹ za celé načtení (dřív ⚠ za každou pružinu při každém běhu)
   { code: "spring.stale", level: "note", short: true, key: "délka pružin srovnána podle dosedacích ploch: {0}" },
   // dosedací plocha pružiny, kterou díl nemá (po načtení dokumentu, `stav`): délka a síla nezkontrolovány – kolo 6 (cad/spring-lost.ts)

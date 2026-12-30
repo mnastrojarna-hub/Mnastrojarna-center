@@ -31,6 +31,7 @@ Prvky:
 ✓ vazba Zámek „Pružina“ → „Přidržovač“: ok · poloha beze změny
   dosedací plochy pružiny „Pružina“: „Přidržovač“ F6 rovinná +Z → „Deska A“ F5 rovinná −Z
 ✓ pružina „Pružina“: délka 25 mm · L0 32 · Ln 14 · stlačení 7 mm · síla 140 N (c 20 N/mm)
+  „Pružina“ · rovnováha – pružina tlačí díl na doraz „Mez“
 ✓ motor 1: lineární motor · ZDVIH „Deska A“ → „Rám“ · hodnota vazby 57,5 → 27,15 mm ↓ zdvih 30,35 mm
  pohání: „Deska A“ · směr −Z
 Pohybová studie: 12 kroků · 2 s · motory: lineární motor · ZDVIH „Deska A“ → „Rám“ · hodnota vazby 57,5 → 27,15 mm ↓ zdvih 30,35 mm
@@ -62,9 +63,13 @@ Pohyb: výsledek platí pro tento stav sestavy – 12 kroků, vazby splněny, ko
 === run 3 ===
 ✓ vazba 1 (ZDVIH „Deska A“ F5 → „Rám“ F6 · 27,15 mm): hodnota 27,15 mm · ok
   pohnuto: „Deska A“ poloha [0; 0; 37,15] · „Přidržovač“ poloha [20; 20; 10] · „Pružina“ poloha [50; 50; 18]
+  změna polohy: „Deska A“ posun Z −30,35 mm · „Přidržovač“ posun Z −24,5 mm · „Pružina“ posun Z −24,5 mm
   rovnováha pružin a preferovaných stran mezí posunula: „Přidržovač“ poloha [20; 20; 10] · „Pružina“ poloha [50; 50; 18]
+ℹ řádek 2: změna vazby změnila délku pružiny – pružina „Pružina“: délka 25 → 19,15 mm (−5,85 mm), síla 140 → 257 N (+117 N) · rovnováha – pružina tlačí díl na doraz „Dosed“
 ✓ vazba 1 (ZDVIH „Deska A“ F5 → „Rám“ F6 · 57,5 mm): hodnota 57,5 mm · ok
   pohnuto: „Deska A“ poloha [0; 0; 67,5] · „Přidržovač“ poloha [20; 20; 34,5] · „Pružina“ poloha [50; 50; 42,5]
+  změna polohy: „Deska A“ posun Z +30,35 mm · „Přidržovač“ posun Z +24,5 mm · „Pružina“ posun Z +24,5 mm
+ℹ řádek 3: změna vazby změnila délku pružiny – pružina „Pružina“: délka 19,15 → 25 mm (+5,85 mm), síla 257 → 140 N (−117 N) · rovnováha – pružina tlačí díl na doraz „Mez“
 Krok 6 (t = 1 s, motory 42,325):
  Rám [0; 0; 0]
  Deska A [0; 0; 52,325]

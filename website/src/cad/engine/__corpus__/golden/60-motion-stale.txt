@@ -81,6 +81,7 @@ Pohyb: výsledek platí pro tento stav sestavy – 5 kroků, vazby splněny, bez
 === run 4 ===
 ✓ vazba 1 (Vzdálenost „Přidržovač“ F5 → „Deska A“ F6 · 25 mm): hodnota 25 mm · ok
   pohnuto: „Přidržovač“ poloha [40; 10; 35]
+  změna polohy: „Přidržovač“ posun Z +5 mm
 Pohybová studie: motorů 1 · kroků 5 · 2 s · kolize · r·?
  1. lineární motor · Vzdálenost „Přidržovač“ → „Deska A“ · hodnota vazby 20 → -5 mm ↓ zdvih 25 mm
 ⚠ řádek 3: výsledek pohybové studie pro nynější stav sestavy neplatí – od výpočtu se změnilo: poloha, ukotvení nebo skrytí komponent; vazby; přepočítá ho „pohyb spustit“

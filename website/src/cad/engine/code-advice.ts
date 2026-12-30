@@ -199,6 +199,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "mate.conflict": A("vazby si odporují: potlač nebo smaž vazbu z hlášky (sestava vazba N potlačit / sestava vazba N smazat)", "asm"),
   "mate.in-conflict": A("vazba je v konfliktu: potlač nebo smaž ji (příkaz je v hlášce) a ověř stav", "asm"),
   "spring.material-mismatch": A("materiál pružiny a dílu se liší: pružinu vlož jako samostatný díl, nebo změň materiál dílu (příkaz v hlášce)", "springs"),
+  "spring.moved": A("pružina má jinou délku a sílu než před změnou vazby: ověř, že je to záměr; polohu z předpětí drží jen vazba Vzdálenost nebo Zámek, volný díl si najde rovnováhu", "springs"),
   "spring.stale": A(INFO, "springs"),
   "spring.lost": A("pružina ztratila dosedací plochu: přiřaď ji znovu (příkaz opravy je v hlášce)", "springs"),
   "motion.stale": A("výsledek studie neplatí pro nynější sestavu: pohyb spustit", "motion"),

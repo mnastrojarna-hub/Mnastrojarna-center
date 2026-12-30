@@ -10,7 +10,8 @@ import { flattenAssembly, instanceKey, transformPoint } from "./assembly";
 import { F_CIRCLE, F_LINE, F_POINT, F_SPHERE, faceArgWords, findComp, findMate, fmt, leafMatch, mateText, pt, type AsmCmd, type FaceSpec } from "./agent-asm";
 import type { MotionCmd } from "./agent-motion";
 import type { MotorLeg } from "./motor-model";
-import { conflictCode, ensureBuilt, faceInfo, geoProvider, leafId, movedText, partFaces, pathNames, solveAsm, solveNotes, STATUS_WORD, type AsmEnv, type AsmResult } from "./asm-agent";
+import { moveNotes } from "./w28pohyb/move-report";
+import { codesOf, ensureBuilt, faceInfo, geoProvider, leafId, movedText, partFaces, pathNames, solveAsm, solveNotes, STATUS_WORD, type AsmEnv, type AsmResult } from "./asm-agent";
 import { modelRev } from "./engine/result-key";
 import { tr } from "./i18n";
 // kolize pohybu podle tříd (vlna 22, bod 5): zařazení při výpočtu kroku, souhrny a `pohyb krok` – cad/clash-motion.ts, clash-report.ts
@@ -257,8 +258,9 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
   if (cmd.value === undefined && kinHasValue(kind)) log.push(tr("  hodnota z geometrie: {0} – změna: sestava vazba {1} hodnota=N", fmt(m.value ?? 0, 4), s.doc.mates!.length));
   if (st === "conflict") log.push(tr("⚠ vazbu {0} nelze splnit spolu s ostatními – sestava vazby, sestava vazba {1} potlačit|smazat|obráceně", label, s.doc.mates!.length));
   if (st === "missing") log.push(tr("⚠ geometrii vazby se nepodařilo načíst z jádra – sestava vazby po dostavění dílů vazbu přepočítá"));
-  log.push(...solveNotes(s.doc, s));
-  return { doc: s.doc, log, changed: true, mateStatus: s.status, ...(s.conflict ? { codes: [conflictCode(s.conflict)] } : {}) };
+  const mv = moveNotes(d, s.doc, env, s.eqMoved);
+  log.push(...mv.lines, ...solveNotes(s.doc, s));
+  return { doc: s.doc, log, changed: true, mateStatus: s.status, ...codesOf(s, mv.codes) };
 }
 
 /* ───────────────────────── pohybová studie ───────────────────────── */

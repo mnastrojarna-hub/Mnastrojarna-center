@@ -1,0 +1,56 @@
+// Vlna 28 (KT28) – pohyb a sestavy klikáním: PC i telefon, syntetická geometrie.
+//  pruzina  změna hodnoty vazby ve stromu posune předepjatou pružinu: hláška, zápis u pružiny a co ji drží (KT28-07)
+// Spuštění: E2E_BASE=http://127.0.0.1:<port> node e2e/cad-w28-pohyb.e2e.cjs <složka> (ONLY=tel-pruzina jen část)
+const K = require('./lib/klik.cjs');
+const { S, ok, step } = K.suite('w28-pohyb', process.argv[2]);
+const shot = (p, n) => p.screenshot({ path: `${S}${n}.png` });
+const hit = async (p, sel) => { const l = p.locator(sel).first(); await l.scrollIntoViewIfNeeded(); await K.press(p, l); await p.waitForTimeout(350); };
+const fits = (p, sel) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; }, sel);
+/** strom sestavy: na telefonu v bočním okně */
+const tree = async (p) => { if (p.kind === 'tel' && !(await p.locator('[data-mates-list]').first().isVisible().catch(() => false))) { await K.press(p, p.getByRole('button', { name: 'Správce historie' }).locator('visible=true').first()); await p.waitForTimeout(500); } };
+
+/** panel vybrané komponenty: na telefonu vytáhnout z lišty dole */
+const sheet = async (p) => { const b = p.locator('[data-low-toggle][aria-expanded="false"]').locator('visible=true').first(); if (p.kind === 'tel' && (await b.count())) await K.press(p, b); await p.waitForTimeout(500); };
+
+async function pruzina(p, w) {
+  const run = (t) => K.run(p, t);
+  await run(`nový díl "Rám ${w}"\nkvádr 100 60 10`);
+  await run(`nový díl "Deska ${w}"\nkvádr 100 60 8`);
+  await run(`nový díl "Pružina ${w}"\npružina 16 stoupání 6 závitů 5 drát 2`);
+  await run(`nová sestava "Uzel ${w}"\nvložit "Rám ${w}" ukotvit\nvložit "Deska ${w}" v 0 0 40\nvložit "Pružina ${w}" v 50 30 10`);
+  await run(`sestava vazba vzdálenost "Deska ${w}" spodní "Rám ${w}" horní hodnota 30 název "ZDVIH"`);
+  const o = await run(`sestava pružina "Pružina ${w}" mezi "Rám ${w}" horní "Deska ${w}" spodní volná 32 tuhost 20`);
+  ok(/nastavená poloha – délku drží vazby/.test(o), `${w}: nová pružina řekne, že délku drží vazba`);
+  await tree(p);
+  const num = p.locator('[data-mate-type="distance"] input').first();
+  await num.scrollIntoViewIfNeeded();
+  await num.fill('25'); await num.press('Enter');
+  const toast = p.getByText(/pružina „Pružina .*: délka 30 → 25 mm/).first();
+  await toast.waitFor({ timeout: 8000 });
+  const t = await toast.innerText();
+  ok(/síla 40 → 140 N \(\+100 N\)/.test(t) && /nastavená poloha – délku drží vazby/.test(t), `${w}: hláška po změně vazby (${t})`);
+  await shot(p, `01-${w}-hlaska`);
+  // panel pružiny
+  await p.locator('aside').getByText(`Pružina ${w}`, { exact: false }).first().click().catch(() => {});
+  await K.idle(p);
+  await sheet(p);
+  const ch = p.locator('[data-asm-spring-change]').first();
+  await ch.scrollIntoViewIfNeeded();
+  ok(/30 → 25 mm/.test(await ch.innerText()), `${w}: u pružiny zůstane zapsaná poslední změna`);
+  ok(await fits(p, '[data-asm-spring-change]'), `${w}: zápis se vejde na šířku`);
+  await hit(p, '[data-asm-spring-hold]');
+  await p.getByText(/délka 25 mm .*nastavená poloha/).first().waitFor({ timeout: 8000 });
+  ok(true, `${w}: tlačítko řekne, co pružinu drží`);
+  await shot(p, `02-${w}-pruzina`);
+}
+
+(async () => {
+  for (const w of ['pc', 'tel']) for (const [n, fn] of [['pruzina', pruzina]]) {
+    if (process.env.ONLY && !new RegExp(process.env.ONLY).test(`${w}-${n}`)) continue;
+    const b = await K.chromium.launch({ args: K.GL });
+    const p = await K.openCad(b, w);
+    await step(`${w}-${n}`, p, () => fn(p, w));
+    ok(!p.errs.length, `${w}-${n}: stránka bez chyb ${p.errs.join(' | ')}`);
+    await b.close();
+  }
+})();

@@ -78,6 +78,7 @@ Pohyb: výsledek platí pro tento stav sestavy – 12 kroků, vazby splněny, ko
 === run 4 ===
 ✓ vazba 1 (ZDVIH „Deska A“ F5 → „Rám“ F6 · 45 mm): hodnota 45 mm · ok
   pohnuto: „Deska A“ poloha [0; 0; 55]
+  změna polohy: „Deska A“ posun Z −12,5 mm
 Sestava „Mechanika“: komponent 3 · vazby 3 (3 ok)
  #1 Rám · díl · poloha [0; 0; 0] · ukotvená ⚓
  #2 Deska A · díl · poloha [0; 0; 55]

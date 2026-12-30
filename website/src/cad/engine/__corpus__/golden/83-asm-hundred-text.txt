@@ -13,6 +13,7 @@
 ✓ komponenta „Deska A“ vložena do sestavy (ukotvená)
 ✓ komponenta „Deska B“ vložena do sestavy
 ✓ vazba Vzdálenost „Deska B“ F5 → „Deska A“ F6 · 40 mm: ok · „Deska B“ poloha [0; 0; 50]
+  změna polohy: „Deska B“ posun Z −10 mm
 ✓ vazba Rovnoběžně „Deska B“ F2 → „Deska A“ F2: ok · poloha beze změny
 ✓ vazba Rovnoběžně „Deska B“ F4 → „Deska A“ F4: ok · poloha beze změny
 ✓ komponenta „Lišta“ vložena do sestavy · přezdívka „Lišta přední“

@@ -2427,6 +2427,8 @@ export function CadApp() {
     // aplikovat na aktuální dokument (uživatel mohl mezitím pokračovat) – funkčně nad nejnovějším stavem: `docRef` se obnoví až při
     // vykreslení, takže hned po commit() mimo obsluhu události (výběr plochy přes worker) by vrátil dokument ještě bez nové vazby a ta by se ztratila
     liveWith(apply);
+    // KT28-07: vazba nebo přesun změnily délku pružiny – o kolik, jaká je teď síla a co ji drží
+    if (o.equilibrium !== false && springs && !r.conflict) void import("@/cad/w28pohyb/move-report").then((m) => m.flashSprings(o.edit ? { ...d, components: (d.components ?? []).map((c) => (c.id === o.edit!.id ? { ...c, placement: o.edit!.before } : c)) } : d, apply(d), geoProvider, r.eqMoved, flash));
   };
   /**
    * Stav vazeb pro sestavu, jak je (krok zpět, poloha přepsaná v panelu…): řešení se do dokumentu NEZAPISUJE. Nepohnul-li by

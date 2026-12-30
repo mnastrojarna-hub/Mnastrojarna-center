@@ -1,0 +1,19 @@
+  změna polohy: {0}	  position change: {0}
+, síla {0} → {1} N ({2} N)	, force {0} → {1} N ({2} N)
+Co pružinu drží: vazba, nebo rovnováha	What holds the spring: a mate or equilibrium
+délka na doraz „{0}“	solid length “{0}”
+komponenta „{0}“ není pružina mezi dosedacími plochami – {1}	component “{0}” is not a spring between seating faces – {1}
+nastavená poloha – délku drží vazby, síla pružiny je jejich zatížení	set position – the length is held by the mates, the spring force is their load
+nastavená poloha mimo rovnováhu – volný díl by pružina posunula na délku {0} mm	set position out of equilibrium – the spring would push the free part to a length of {0} mm
+nastavená poloha mimo rovnováhu – volný díl by pružina posunula na délku {0} mm ({1} N)	set position out of equilibrium – the spring would push the free part to a length of {0} mm ({1} N)
+posun {0} mm	shift {0} mm
+posun {0} mm ({1})	shift {0} mm ({1})
+posunuto: {0}	moved: {0}
+pružina „{0}“: délka {1} → {2} mm ({3} mm){4}	spring “{0}”: length {1} → {2} mm ({3} mm){4}
+pružina netlačí	the spring does not push
+rovnováha – díl je po ose pružiny volný a síly se vyrovnaly	equilibrium – the part is free along the spring axis and the forces balance
+rovnováha – pružina tlačí díl na doraz {0}	equilibrium – the spring presses the part against the stop {0}
+Řekne, jestli délku pružiny drží vazby (nastavená poloha), nebo díl stojí v rovnováze pružin – volně či na dorazu.	Tells whether the spring length is held by mates (set position) or the part rests in spring equilibrium – free or against a stop.
+#!dynamic
+změna vazby změnila délku pružiny – {0}	changing the mate changed the spring length – {0}
+pružina má jinou délku a sílu než před změnou vazby: ověř, že je to záměr; polohu z předpětí drží jen vazba Vzdálenost nebo Zámek, volný díl si najde rovnováhu	the spring length and force differ from before the mate change: check that this is intended; only a Distance or Lock mate holds a preloaded position, a free part finds equilibrium

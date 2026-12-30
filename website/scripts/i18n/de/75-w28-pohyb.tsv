@@ -1,0 +1,19 @@
+  změna polohy: {0}	  Lageänderung: {0}
+, síla {0} → {1} N ({2} N)	, Kraft {0} → {1} N ({2} N)
+Co pružinu drží: vazba, nebo rovnováha	Was die Feder hält: Verknüpfung oder Gleichgewicht
+délka na doraz „{0}“	Blocklänge „{0}“
+komponenta „{0}“ není pružina mezi dosedacími plochami – {1}	Komponente „{0}“ ist keine Feder zwischen Auflageflächen – {1}
+nastavená poloha – délku drží vazby, síla pružiny je jejich zatížení	eingestellte Lage – die Länge halten die Verknüpfungen, die Federkraft belastet sie
+nastavená poloha mimo rovnováhu – volný díl by pružina posunula na délku {0} mm	eingestellte Lage außerhalb des Gleichgewichts – die Feder würde das freie Teil auf eine Länge von {0} mm schieben
+nastavená poloha mimo rovnováhu – volný díl by pružina posunula na délku {0} mm ({1} N)	eingestellte Lage außerhalb des Gleichgewichts – die Feder würde das freie Teil auf eine Länge von {0} mm schieben ({1} N)
+posun {0} mm	Verschiebung {0} mm
+posun {0} mm ({1})	Verschiebung {0} mm ({1})
+posunuto: {0}	verschoben: {0}
+pružina „{0}“: délka {1} → {2} mm ({3} mm){4}	Feder „{0}“: Länge {1} → {2} mm ({3} mm){4}
+pružina netlačí	die Feder drückt nicht
+rovnováha – díl je po ose pružiny volný a síly se vyrovnaly	Gleichgewicht – das Teil ist entlang der Federachse frei und die Kräfte gleichen sich aus
+rovnováha – pružina tlačí díl na doraz {0}	Gleichgewicht – die Feder drückt das Teil gegen den Anschlag {0}
+Řekne, jestli délku pružiny drží vazby (nastavená poloha), nebo díl stojí v rovnováze pružin – volně či na dorazu.	Sagt, ob die Federlänge von Verknüpfungen gehalten wird (eingestellte Lage) oder das Teil im Federgleichgewicht steht – frei oder am Anschlag.
+#!dynamic
+změna vazby změnila délku pružiny – {0}	die Änderung der Verknüpfung hat die Federlänge geändert – {0}
+pružina má jinou délku a sílu než před změnou vazby: ověř, že je to záměr; polohu z předpětí drží jen vazba Vzdálenost nebo Zámek, volný díl si najde rovnováhu	Länge und Kraft der Feder sind anders als vor der Änderung der Verknüpfung: prüfe, ob das gewollt ist; eine vorgespannte Lage hält nur die Verknüpfung Abstand oder Fixieren, ein freies Teil sucht das Gleichgewicht
