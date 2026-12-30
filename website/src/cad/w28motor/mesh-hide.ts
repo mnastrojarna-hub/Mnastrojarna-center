@@ -9,6 +9,7 @@ import { fastBounds } from "../fastbox";
 import type { Cam } from "../drawing";
 import type { Vec2, Vec3 } from "../types";
 import { arcsToPaths, polyPath } from "../w27velky/edge-paths";
+import { plainMesh, type PlainMesh } from "../w28rychlost/plain-mesh";
 import { visibilityNodes } from "../w28vykresy2/crossings";
 import { edgePoints, edgeReader } from "./edge-points";
 import { freeFaces, freeOutlines, isFree, outlineMissing, surfaceNormal, type FreeFace } from "./free-outline";
@@ -60,7 +61,12 @@ export function wantsMeshHide(shape: r.Shape3D): boolean {
 type P3 = [number, number, number];
 /** trojúhelníky sítě v souřadnicích pohledu (u vpravo, v dolů, z k pozorovateli) a dotaz, zda bod leží za plochou */
 export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number): (p: P3) => boolean {
-  const T: number[] = [];
+  // 70 bajtů na trojúhelník i s mřížkou: čtyři miliony trojúhelníků sestavy v obyčejných polích držely přes 1 GB (VE28-10)
+  const n3 = Math.floor(t.length / 3);
+  /** přivrácené trojúhelníky: vrcholy a, c, b (pořadí v poli `v`) a rovina (jednotková normála, posun) */
+  let at = new Uint32Array(3 * Math.ceil(n3 / 2) + 3);
+  let N3 = new Float64Array(4 * Math.ceil(n3 / 2) + 4);
+  let m = 0;
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (let k = 0; k < t.length; k += 3) {
     const [a, b, c] = [3 * t[k], 3 * t[k + 1], 3 * t[k + 2]];
@@ -75,7 +81,20 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number):
     // (v míří dolů, proto má přivrácený trojúhelník v pohledu opačný smysl)
     if (!(len > 1e-12) || n[2] > -1e-6 * len) continue;
     const s = -1 / len;
-    T.push(v[a], v[a + 1], v[c], v[c + 1], v[b], v[b + 1], n[0] * s, n[1] * s, n[2] * s, (n[0] * v[a] + n[1] * v[a + 1] + n[2] * v[a + 2]) * s);
+    if (3 * m === at.length) {
+      const [a1, n1] = [new Uint32Array(3 * n3), new Float64Array(4 * n3)];
+      a1.set(at);
+      n1.set(N3);
+      [at, N3] = [a1, n1];
+    }
+    at[3 * m] = a;
+    at[3 * m + 1] = c;
+    at[3 * m + 2] = b;
+    N3[4 * m] = n[0] * s;
+    N3[4 * m + 1] = n[1] * s;
+    N3[4 * m + 2] = n[2] * s;
+    N3[4 * m + 3] = (n[0] * v[a] + n[1] * v[a + 1] + n[2] * v[a + 2]) * s;
+    m++;
     for (const i of [a, b, c]) {
       x0 = Math.min(x0, v[i]);
       x1 = Math.max(x1, v[i]);
@@ -83,32 +102,41 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number):
       y1 = Math.max(y1, v[i + 1]);
     }
   }
-  const m = T.length / 10;
   const side = Math.max(x1 - x0, y1 - y0, 1e-9);
   const N = Math.max(8, Math.min(400, Math.ceil(Math.sqrt(m))));
   const step = (side * 1.0001 + 4 * tol) / N;
   const [ox, oy] = [x0 - 2 * tol, y0 - 2 * tol];
   const cell = (q: number, o: number) => Math.max(0, Math.min(N - 1, Math.floor((q - o) / step)));
-  const bins: number[][] = Array.from({ length: N * N }, () => []);
   const lat = 1.5 * tol;
-  for (let k = 0; k < m; k++) {
-    const q = 10 * k;
-    const [ax, ay, bx, by, cx, cy] = [T[q], T[q + 1], T[q + 2], T[q + 3], T[q + 4], T[q + 5]];
-    const [i0, i1] = [cell(Math.min(ax, bx, cx) - lat, ox), cell(Math.max(ax, bx, cx) + lat, ox)];
-    const [j0, j1] = [cell(Math.min(ay, by, cy) - lat, oy), cell(Math.max(ay, by, cy) + lat, oy)];
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) bins[j * N + i].push(q);
-  }
+  /** políčka trojúhelníku k: sloupce i0…i1, řádky j0…j1 */
+  const each = (f: (c: number, k: number) => void) => {
+    for (let k = 0; k < m; k++) {
+      const [a, b, c] = [at[3 * k], at[3 * k + 1], at[3 * k + 2]];
+      const [i0, i1] = [cell(Math.min(v[a], v[b], v[c]) - lat, ox), cell(Math.max(v[a], v[b], v[c]) + lat, ox)];
+      const [j0, j1] = [cell(Math.min(v[a + 1], v[b + 1], v[c + 1]) - lat, oy), cell(Math.max(v[a + 1], v[b + 1], v[c + 1]) + lat, oy)];
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(j * N + i, k);
+    }
+  };
+  const from = new Uint32Array(N * N + 1);
+  each((c) => from[c + 1]++);
+  for (let c = 0; c < N * N; c++) from[c + 1] += from[c];
+  const bins = new Uint32Array(from[N * N]);
+  const next = from.slice();
+  each((c, k) => void (bins[next[c]++] = k));
   // rovina trojúhelníku protažená přes sousední dílek oblé plochy je od ní až 3× dál než odchylka sítě
   const back = 4.5 * tol + 1e-4;
   return ([x, y, z]) => {
-    for (const q of bins[cell(y, oy) * N + cell(x, ox)]) {
+    const here = cell(y, oy) * N + cell(x, ox);
+    for (let i = from[here]; i < from[here + 1]; i++) {
+      const k = bins[i];
+      const q = 4 * k;
       // bod musí být za rovinou trojúhelníku dál, než je odchylka sítě – hrana na své vlastní ploše se nezakryje
-      if (T[q + 9] - (T[q + 6] * x + T[q + 7] * y + T[q + 8] * z) <= back) continue;
+      if (N3[q + 3] - (N3[q] * x + N3[q + 1] * y + N3[q + 2] * z) <= back) continue;
       let inside = true;
       for (let e = 0; e < 3 && inside; e++) {
-        const [a, b] = [q + 2 * e, q + 2 * ((e + 1) % 3)];
-        const [dx, dy] = [T[b] - T[a], T[b + 1] - T[a + 1]];
-        inside = dx * (y - T[a + 1]) - dy * (x - T[a]) >= -lat * Math.hypot(dx, dy);
+        const [a, b] = [at[3 * k + e], at[3 * k + ((e + 1) % 3)]];
+        const [dx, dy] = [v[b] - v[a], v[b + 1] - v[a + 1]];
+        inside = dx * (y - v[a + 1]) - dy * (x - v[a]) >= -lat * Math.hypot(dx, dy);
       }
       if (inside) return true;
     }
@@ -120,7 +148,7 @@ type Curve = { pt: (t: number) => P3; n: number; smooth: boolean; /** hrana na v
 type Rim = { c: Vec2; r: number };
 export type HidePaths = { visible: string[]; hidden: string[]; tangent: string[] };
 
-type Fine = { size: number; tol: number; m: { vertices: number[]; triangles: number[] }; free: FreeFace[] };
+type Fine = { size: number; tol: number; m: PlainMesh; free: FreeFace[] };
 const meshes = new WeakMap<object, Fine>();
 /** jemná síť pro zakrytí – jedna pro všechny pohledy tělesa */
 function fineMesh(shape: r.Shape3D): Fine {
@@ -131,10 +159,10 @@ function fineMesh(shape: r.Shape3D): Fine {
   const tol = Math.max(0.004, Math.min(0.06, size / 40_000));
   // síť na kopii: jemná síť by jinak zůstala na tělese a změnila by STL i náhled
   const copy = r.deserializeShape(shape.serialize()) as r.Shape3D;
-  const { vertices, triangles } = copy.mesh({ tolerance: tol, angularTolerance: 0.2 });
+  const m = plainMesh(copy, tol, 0.2);
   const free = freeFaces(copy);
   copy.delete();
-  const out = { size, tol, m: { vertices, triangles }, free };
+  const out = { size, tol, m, free };
   meshes.set(shape, out);
   return out;
 }

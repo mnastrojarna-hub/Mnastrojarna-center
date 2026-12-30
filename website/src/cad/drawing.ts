@@ -62,6 +62,7 @@ import { shapeBox, occsOf, perTurn, toLocal, type Occ } from "./w27velky/parts";
 import { edgePoints, edgeSteps } from "./w28motor/edge-points";
 import { drawStep } from "./w27velky/progress";
 import { short, taped, tapeLacks, tapeReplay } from "./w27ukazky/tape";
+import { plainMesh } from "./w28rychlost/plain-mesh";
 import { bigView, dropScene, sceneOf, type Geo, type PartView } from "./w27velky/view";
 import { breatheNow } from "./kernel-breathe";
 import { thinLine } from "./w28vykresy2/whole-edges";
@@ -1946,7 +1947,7 @@ function cropView(v: View, c: Rect4): View | null {
 /** osy montáže rozložené sestavy jen tam, kde je nezakrývá díl (kratší než 1,5 mm listu se nekreslí) */
 function seenTrails(e: ExplodedShape, p: Placed): [Vec3, Vec3][] {
   try {
-    return visibleRuns(e.shape.mesh({ tolerance: Math.max(p.w, p.h) / 400, angularTolerance: 0.3 }), p.cam, p, e.trails, 1.5 / p.s);
+    return visibleRuns(plainMesh(e.shape, Math.max(p.w, p.h) / 400, 0.3), p.cam, p, e.trails, 1.5 / p.s);
   } catch {
     return e.trails;
   }
@@ -1955,7 +1956,7 @@ function seenTrails(e: ExplodedShape, p: Placed): [Vec3, Vec3][] {
 function shadeIso(shape: r.Shape3D, p: Placed): Poly | null {
   try {
     const size = Math.max(p.w, p.h);
-    const m = shape.mesh({ tolerance: size / 800, angularTolerance: 0.2 });
+    const m = plainMesh(shape, size / 800, 0.2);
     const box = { x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s };
     return { layer: "thin", pts: [[box.x, box.y], [box.x + box.w, box.y + box.h]], img: { ...box, src: shadedPng(m, p.cam, p), shade: true } };
   } catch (bug0) {
