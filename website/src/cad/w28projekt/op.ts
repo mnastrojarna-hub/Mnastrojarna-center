@@ -10,6 +10,7 @@ import { readZip } from "../formats/zip";
 import { tr } from "../i18n";
 import { formatsOf, pickKeys, type ProjectCmd, type ProjectPick } from "./cmd";
 import { projectItems, type ItemType, type ProjectItem } from "./inventory";
+import { attachedText, countItems, countKv, countText, lostText, sameCount, wholeProject } from "./whole";
 import { cleanName, ProjectPack, type PackProgress } from "./pack";
 
 const word = (t: ItemType): string => (t === "assembly" ? tr("sestava") : t === "part" ? tr("díl") : t === "drawing" ? tr("výkres") : tr("2D výkres"));
@@ -29,7 +30,8 @@ export function listLines(items: readonly ProjectItem[]): string[] {
 export type ProjectOut = { console(line: string): void; /** řádek soupisu do protokolu (GPT ho vidí i ve stručném) */ item(payload: string): void; ok(text: string): void; warn(text: string): void; error(text: string): void; deliver(f: { name: string; mime: string; data: Uint8Array; format: string }, what: string): Promise<OutFile | null> };
 
 export async function projectCmd(ctx: OpCtx, cmd: ProjectCmd, out: ProjectOut): Promise<void> {
-  const d = runOf(ctx).doc;
+  const w = wholeProject(runOf(ctx).doc, ctx.ws); // i výkresy dílů a podsestav nakreslené v záložkách (KT28-19)
+  const d = w.doc;
   const items = projectItems(d);
   if (cmd.act === "list") {
     listLines(items).forEach((l, i) => {
@@ -39,6 +41,8 @@ export async function projectCmd(ctx: OpCtx, cmd: ProjectCmd, out: ProjectOut): 
     out.ok(tr("soupis projektu: položek {0}", items.length));
     return;
   }
+  if (attachedText(w)) out.console(`  ${attachedText(w)}`);
+  if (lostText(w)) out.warn(lostText(w));
   const keys = pickKeys(items, cmd.pick);
   const formats = formatsOf(cmd.formats);
   await ensureDocBlobs(d);
@@ -77,6 +81,15 @@ export async function projectCmd(ctx: OpCtx, cmd: ProjectCmd, out: ProjectOut): 
   file.check = { ok: whole && !bad.length, text: tr("kontrola ZIP: znovu přečteno souborů {0}{1}", back.length, whole ? "" : tr(" – archiv je poškozený")) };
   if (whole) out.ok(file.check.text);
   else out.error(file.check.text);
+  // kolik dílů, podsestav a výkresů má být a kolik jich v balíku opravdu je (položka jen se všemi svými soubory)
+  const want = new Set(pack.want.map((x) => x.key));
+  const failed = new Set(r.lines.filter((l) => !l.files.length || l.short || l.files.some((f) => !pack.names.has(f))).map((l) => l.item.key));
+  const all = countItems(items.filter((x) => want.has(x.key)));
+  const got = countItems(items.filter((x) => want.has(x.key) && !failed.has(x.key)));
+  const same = whole && sameCount(all, got);
+  out.item(`want=${countKv(all)} zip=${countKv(got)} complete=${same ? 1 : 0}`);
+  if (same) out.ok(tr("balík je úplný: {0}", countText(got)));
+  else out.error(tr("balík není úplný – má být {0}; je {1}", countText(all), countText(got)));
 }
 
 /** `sdílet jen …`: dokument jen s vybraným; zmínka o nevybrané položce bez souhlasu = chyba, nic neodejde */

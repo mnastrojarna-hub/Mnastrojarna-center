@@ -4,19 +4,19 @@
  * která se nepovede, balík nezastaví a je v soupisu i ve výsledku. Hotové soubory drží instance, takže po zrušení nebo chybě
  * pokračuje dalším `run()` tam, kde skončila. Bez DOM.
  */
-import { writeDocFormat, type DocFormat, type OutNote } from "../engine/files";
+import { documentSheetJobs, writeDocFormat, type DocFormat, type OutNote } from "../engine/files";
 import { codeDef, codeText } from "../engine/codes";
 import { sha256Hex, type EngineHost } from "../engine/host";
 import type { Workspace } from "../engine/workspace";
 import { tr } from "../i18n";
 import { CadCancelled } from "../kernel-client";
-import type { AsmComponent, CadDoc } from "../types";
+import type { CadDoc } from "../types";
 import { noteBug } from "../w28hlaseni/quiet";
 import { DEFAULT_FORMATS, type ProjectFormats, type ProjectItem } from "./base";
 import { projectItems } from "./inventory";
 import { ZipPack } from "./zip-pack";
 
-export type PackLine = { item: ProjectItem; format: DocFormat; files: string[]; errors: string[]; warnings: string[] };
+export type PackLine = { item: ProjectItem; format: DocFormat; files: string[]; errors: string[]; warnings: string[]; /** chybí některý list výkresu */ short?: true };
 export type PackProgress = { done: number; total: number; name: string; format: string };
 export type PackResult = { zip: Blob; name: string; lines: PackLine[]; files: number; failed: number };
 
@@ -26,14 +26,6 @@ export function cleanName(s: string): string {
   // eslint-disable-next-line no-control-regex
   const t = s.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/\s+/g, " ").trim().slice(0, 90).replace(/[. ]+$/, "");
   return !t ? "_" : WIN_RESERVED.test(t) ? `_${t}` : t;
-}
-
-/** sestava bez výkresů dílů: každý díl má v balíku svůj, list sestavy by je opakoval */
-export const ownSheets = (d: CadDoc): CadDoc => (d.kind !== "assembly" ? d : { ...d, components: d.components?.map(strip) });
-function strip(c: AsmComponent): AsmComponent {
-  if (c.source.kind === "file") return c;
-  const inner = c.source.kind === "asm" ? ownSheets(c.source.doc) : c.source.doc;
-  return { ...c, source: { ...c.source, doc: { ...inner, drawings: undefined } } };
 }
 
 type Job = { item: ProjectItem; format: DocFormat; dir: string; base: string };
@@ -97,6 +89,10 @@ export class ProjectPack {
   get total(): number {
     return this.jobs.length;
   }
+  /** položky, které mají v archivu mít soubor */
+  get want(): ProjectItem[] {
+    return this.jobs.map((j) => j.item);
+  }
   /** hotových souborů z minulého pokusu */
   get ready(): number {
     return this.done.size;
@@ -122,8 +118,7 @@ export class ProjectPack {
     if (j.item.stale) line.warnings.push(tr("výkres je starší než model – před vydáním ho přepočítejte"));
     const waiting: { path: string; data: Uint8Array }[] = [];
     try {
-      const full = j.item.doc();
-      const d = j.item.type === "drawing" ? ownSheets(full) : full;
+      const d = j.item.doc();
       const base = d.name.trim() || "model";
       const files = {
         write: async (w: { name: string; data: Uint8Array; doc?: string; format?: string }) => {
@@ -140,7 +135,8 @@ export class ProjectPack {
         if (level === "error") line.errors.push(text);
         else if (level === "warn") line.warnings.push(text);
       };
-      await writeDocFormat({ ...host, files } as Parameters<typeof writeDocFormat>[0], ws, d, j.format, note, {});
+      // list sestavy jen její: výkresy dílů má balík zvlášť, ale kontrola listu musí vědět, že jsou
+      const made = await writeDocFormat({ ...host, files } as Parameters<typeof writeDocFormat>[0], ws, d, j.format, note, { own: j.item.type === "drawing" });
       // zrušení uprostřed kontroly souboru se vrací jen jako nález – taková položka není hotová, po pokračování se udělá znovu
       if (signal?.aborted) throw new CadCancelled();
       for (const w of waiting) {
@@ -148,6 +144,14 @@ export class ProjectPack {
         line.files.push(w.path);
       }
       if (!waiting.length && !line.errors.length) line.errors.push(tr("soubor nevznikl"));
+      if (j.item.sheets && waiting.length) {
+        const n = made.reduce((a, f) => a + (f.sheets ?? 0), 0);
+        const want = Math.max(1, documentSheetJobs(d).filter((x) => x.doc === d).length); // bez kontrolního listu předlohy
+        if (n !== want) {
+          line.short = true;
+          line.errors.push(tr("listů má být {0}, zapsáno {1}", want, n));
+        }
+      }
     } catch (e) {
       if (e instanceof CadCancelled || signal?.aborted) throw e instanceof CadCancelled ? e : new CadCancelled();
       noteBug(e, "project-pack.one");

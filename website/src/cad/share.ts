@@ -606,7 +606,8 @@ async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, o
 }
 
 /** Sestaví odkaz. Vyhodí chybu s česky formulovaným důvodem (příliš velký dokument, úložiště nedostupné…). */
-export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<ShareResult> {
+export async function createShareLink(doc0: CadDoc, o: ShareOptions): Promise<ShareResult> {
+  const doc = doc0.autoJob ? { ...doc0, autoJob: undefined } : doc0; // deník, který si vede CLI samo, zůstává u odesílatele
   await ensureDocBlobs(doc); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
   const password = o.password?.trim() || "";
   const base = baseUrl(o.base);

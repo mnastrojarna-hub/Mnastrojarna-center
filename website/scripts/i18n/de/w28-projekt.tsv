@@ -44,7 +44,7 @@ celý projekt	ganzes Projekt
 Co se pošle:	Was gesendet wird:
 Není vybráno nic ke sdílení.	Es ist nichts zum Teilen ausgewählt.
 S výkresem se pošle i model dílu: {0}	Mit der Zeichnung wird auch das Teilemodell gesendet: {0}
-sdílet [model|výkres] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9] [dní N|bez omezení] [heslo X] [od "Jméno"]	freigeben [modell|zeichnung] [nur zeichnungen|teile|baugruppen|"Name"|#3|#5-#9] [tage N|unbegrenzt] [passwort X] [von "Name"]
+sdílet [celý projekt] [model|výkres] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9] [dní N|bez omezení] [heslo X] [od "Jméno"]	freigeben [ganzes projekt] [modell|zeichnung] [nur zeichnungen|teile|baugruppen|"Name"|#3|#5-#9] [tage N|unbegrenzt] [passwort X] [von "Name"]
 sdílet: za „{0}“ chybí, co sdílet (výkresy, díly, sestavy, "Název", #číslo) – {1}	freigeben: nach „{0}“ fehlt, was geteilt wird (zeichnungen, teile, baugruppen, "Name", #nummer) – {1}
 Sestava „{0}“ i její výkres se pošlou bez: {1}	Baugruppe „{0}“ und ihre Zeichnung werden gesendet ohne: {1}
 Sestava „{0}“ se pošle bez: {1}	Baugruppe „{0}“ wird gesendet ohne: {1}
