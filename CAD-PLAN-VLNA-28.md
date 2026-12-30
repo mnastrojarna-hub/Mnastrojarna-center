@@ -112,10 +112,10 @@ Projekt = vše, co k sobě v MNCADu patří: sestava, podsestavy, díly, jejich 
 
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
-| PR28-01 | Soupis projektu: strom sestava → podsestava → díl → výkres, sloupce Název, Typ, Změněno, řazení a hledání, zaškrtávání po jednom, po větvi i podle typu („všechny výkresy“) | stejný soupis v okně, v příkazu i v CLI | na webu od 28. 12. 2026: okno, příkaz i CLI |
-| PR28-02 | Soubor → **Exportovat celý projekt…**: výběr formátu podle typu (STEP, STL, PDF, DXF, DWG, nativní, kusovník CSV), jeden ZIP se složkami a čitelnými názvy; neaktuální výkres se před exportem přepočítá, nebo se to řekne | sestava 400+ dílů bez pádu, průběh a Zrušit; po výpadku pokračuje | na webu od 28. 12. 2026: 420 dílů za 67 s, Zrušit a Pokračovat. Zbývá: výkres starší než model se zatím jen ohlásí, sám se nepřepočítá |
-| PR28-03 | **Sdílet projekt…**: stejné okno, celé nebo jen zaškrtnuté; příjemce vidí jen vybrané, přepíná mezi soubory, krátký odkaz + QR, živě i pevně | nevybraný díl se v odeslaných datech nenajde ani jménem | na webu od 28. 12. 2026: odkaz + QR, příjemce přepíná díly přes „Díly“, zmínka o nevybraném dílu se musí potvrdit. Zbývá: živě jde jen celý projekt (při výběru je Živě zamčené) |
-| PR28-04 | Tentýž výběr textovým příkazem a přes MCP, PC i telefon, tři jazyky, návod | klikací zkouška obou cest | na webu od 28. 12. 2026: `export celý projekt …`, `sdílet jen …`, klikací zkoušky PC + mobil. Zbývá ověřit přes MCP po jeho zapnutí |
+| PR28-01 | Soupis projektu: strom sestava → podsestava → díl → výkres, sloupce Název, Typ, Změněno, řazení a hledání, zaškrtávání po jednom, po větvi i podle typu („všechny výkresy“) | stejný soupis v okně, v příkazu i v CLI | hotovo, na webu od 28. 12. 2026: okno, příkaz i CLI |
+| PR28-02 | Soubor → **Exportovat celý projekt…**: výběr formátu podle typu (STEP, STL, PDF, DXF, DWG, nativní, kusovník CSV), jeden ZIP se složkami a čitelnými názvy; neaktuální výkres se před exportem přepočítá, nebo se to řekne | sestava 400+ dílů bez pádu, průběh a Zrušit; po výpadku pokračuje | hotovo, na webu od 28. 12. 2026: 420 dílů za 67 s, Zrušit a Pokračovat. Zbývá: výkres starší než model se zatím jen ohlásí, sám se nepřepočítá |
+| PR28-03 | **Sdílet projekt…**: stejné okno, celé nebo jen zaškrtnuté; příjemce vidí jen vybrané, přepíná mezi soubory, krátký odkaz + QR, živě i pevně | nevybraný díl se v odeslaných datech nenajde ani jménem | hotovo, na webu od 28. 12. 2026: odkaz + QR, příjemce přepíná díly přes „Díly“, zmínka o nevybraném dílu se musí potvrdit. Zbývá: živě jde jen celý projekt (při výběru je Živě zamčené) |
+| PR28-04 | Tentýž výběr textovým příkazem a přes MCP, PC i telefon, tři jazyky, návod | klikací zkouška obou cest | hotovo, na webu od 28. 12. 2026: `export celý projekt …`, `sdílet jen …`, klikací zkoušky PC + mobil. Zbývá ověřit přes MCP po jeho zapnutí |
 
 Pozor u PR28-03: vybraný výkres nebo sestava může nést údaje nevybraného dílu (kusovník, pozice, vložená geometrie).
 Uživatel to musí před odesláním vidět a potvrdit. Pořadí: hned po opravách, před dokončením účtů; „Moje práce“ (TA28-10)
@@ -313,13 +313,13 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
-| MO28-01 | Motor textem (CLI z webu, jako cizí agent): podsestavy ventilátor, nízkotlaký a vysokotlaký kompresor, spalovací komora, turbíny, hřídele, skříně, výstupní tryska | celá sestava bez nechtěných kolizí, STEP dílů i sestavy po znovunačtení platný | |
+| MO28-01 | Motor textem (CLI z webu, jako cizí agent): podsestavy ventilátor, nízkotlaký a vysokotlaký kompresor, spalovací komora, turbíny, hřídele, skříně, výstupní tryska | celá sestava bez nechtěných kolizí, STEP dílů i sestavy po znovunačtení platný | rozpracováno: 111 dílů a celá sestava textem postavené; zbývá nízkotlaká turbína, výkresy sestav a závěrečný běh s vydanou verzí |
 | MO28-02 | Tentýž motor jen v prohlížeči myší a klávesnicí, bez konzole a skriptů | stejný rozsah jako MO28-01 a seznam všeho, co bylo při klikání nepříjemné | |
 | MO28-03 | Porovnání STEP z obou cest: objem, těžiště, rozměry, počet dílů, poloha | shoda v mezích přesnosti jádra, rozdíly vysvětlené | |
 | MO28-04 | Výkresy dílů, podsestav a sestavy: PDF, DXF, DWG, kusovník, pozice | prohlédnuté obrazem, bez překryvů a chybějících kót | |
 | MO28-05 | Tolerance všech druhů: ISO uložení, úchylky, meze, obecné, všech 14 geometrických s modifikátory a základnami, drsnosti, hrany, svary, závity, ozubení, tepelné zpracování | každý druh na výkrese zobrazený správně, textem i klikáním | |
 | MO28-06 | Namáhání: statické, odstředivé, vlastní frekvence, opakované (únava), teplota; pohyb a kolize rotoru | co MNCAD umí, sedí s ručním výpočtem; co neumí, je zapsané jako mezera | |
-| MO28-07 | Hlášení: každá chyba ze zkoušky dojde sama do Supabase, stáhne se, opraví s testem a uzavře | seznam nálezů × hlášení bez chybějícího řádku | |
+| MO28-07 | Hlášení: každá chyba ze zkoušky dojde sama do Supabase, stáhne se, opraví s testem a uzavře | seznam nálezů × hlášení bez chybějícího řádku | rozpracováno: hlášení chodí sama, chyby ze zkoušky se opravují průběžně; závěrečný běh naostro zbývá |
 | MO28-08 | Chyběl výpočet pevnosti a únavy dílů – napětí, průhyb, bezpečnost, počet cyklů | příkaz `pevnost` (statika, tlak, moment, otáčky, tíha, ohřátí, únava, vlastní kmity) a okno Nástroje › Analýza › Pevnost s barevnou mapou; ruční příklady sedí (konzola 120 MPa, 0,381 mm) – `w28pevnost/*`; nic neříká „ověřeno“, jen podklad pro návrh | hotovo textem, okno se zkouší |
 | MO28-09 | Hustoty běžných leteckých a žárupevných slitin (Inconel 718 a 625, 36NiCrMo16), aby sestava měla hmotnost | hmotnost motoru bez otazníku | **hotovo** Inconel 718 a 625; 36NiCrMo16 je ocel |
 | MO28-10 | Automatický výkres: kóty kuželových ploch a falešná hláška, že díra v geometrii není | výkres skříně motoru bez ručního dokótování kuželů a bez falešné hlášky | nález |
@@ -402,11 +402,11 @@ Zásady:
 
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
-| AG28-01 | Jeden příkaz na celý úkol: zadání → model → výkres → kontrola → automatická oprava → balík (STEP, PDF, DXF, protokol) | cizí agent dostane hotový balík jedním voláním bez čtení návodu | |
+| AG28-01 | Jeden příkaz na celý úkol: zadání → model → výkres → kontrola → automatická oprava → balík (STEP, PDF, DXF, protokol) | cizí agent dostane hotový balík jedním voláním bez čtení návodu | hotovo, na webu: `mcad export_manufacturing_package "zadání"`, totéž přes MCP |
 | AG28-02 | Automatická oprava výkresu (KT28-10) a selhaných operací; když to nejde, vrátí označené místo a přesný příkaz | ≥ 95 % výkresů bez ruční opravy | čtečka běžných vět hotová na větvi (vydání 8): 28 z 30 předem neviděných vět (93 %; z toho 2 oprávněné otázky, 1 díl čeká na toleranci polohy), minule 59 %. Zbývá: závit v čele hřídele, kuželové zapuštění, obecná drážka, výkres desky s kapsou bez řezu |
-| AG28-03 | Nástroje pojmenované podle výsledku (`create_3d_cad_model`, `create_manufacturing_drawing`, `create_assembly`, `inspect_step_file`, `check_interferences`, `simulate_mechanism`, `repair_drawing`, `export_manufacturing_package`); popis s běžnými větami („okótuj STEP“, „sestava s kusovníkem“), vstupy, jednotky, meze | stejné názvy v MCP, pluginu i CLI, tři jazyky | |
+| AG28-03 | Nástroje pojmenované podle výsledku (`create_3d_cad_model`, `create_manufacturing_drawing`, `create_assembly`, `inspect_step_file`, `check_interferences`, `simulate_mechanism`, `repair_drawing`, `export_manufacturing_package`); popis s běžnými větami („okótuj STEP“, „sestava s kusovníkem“), vstupy, jednotky, meze | stejné názvy v MCP, pluginu i CLI, tři jazyky | hotovo, na webu: osm nástrojů se stejnými názvy v MCP, pluginu i CLI |
 | AG28-04 | Zkouška výběru nástroje v čistých konverzacích: 10 nepřímých, 5 přímých a 5 nevhodných zadání | ≥ 9/10, 5/5, 0/5; opakovat po každé změně popisů | |
-| AG28-05 | Bez pluginu: krátká stránka pro agenty, projektové pravidlo pro Codex a Claude Code, ukázka vstup → model → výkres → protokol v cs / en / de | agent bez pluginu začne pracovat do jedné minuty | |
+| AG28-05 | Bez pluginu: krátká stránka pro agenty, projektové pravidlo pro Codex a Claude Code, ukázka vstup → model → výkres → protokol v cs / en / de | agent bez pluginu začne pracovat do jedné minuty | hotovo, na webu: `/cad/agent.md` cs / en / de; doba do začátku práce u cizího agenta nezměřená |
 | AG28-06 | Dlouhá úloha vrátí číslo, průběh a jde na ni navázat; po výpadku pokračuje | úloha delší než limit nástroje se dokončí | |
 | AG28-07 | Hranice verze zdarma: strojově čitelná odpověď (co, limit, skutečná velikost, co dodá placená, odkaz) a jedna pravdivá věta pro uživatele | asistent ji předá sám; zkouška, že nic nezkresluje; neukáže se při vypnuté placené verzi | |
 | AG28-08 | Srovnání s jinými cestami (OpenSCAD, CadQuery, FreeCAD) na stejných dílech: chyby kót, překryvy, čas, minuty ručních oprav | měřeno naslepo, výsledek včetně míst, kde prohráváme | |
