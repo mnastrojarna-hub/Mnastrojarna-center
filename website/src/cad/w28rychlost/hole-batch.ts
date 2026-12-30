@@ -25,6 +25,11 @@ const NEAR = 1e-3;
 export const BATCH_MIN = 8;
 /** kolik děr nejvýš vezme jeden řez: po každém řezu se uloží stav, takže změna uprostřed nestaví všechno znovu */
 export const batchSize = (faces: number) => (faces < 400 ? 64 : 128);
+/**
+ * nad kolik ploch se platnost po společném řezu nekontroluje: kontrola tisíce obrysů v jedné ploše roste s druhou mocninou. Stavba po
+ * jedné ji vynechává už nad 400 plochami; platí závěrečná kontrola dílu a stav prvku to říká („nezkontrolováno“).
+ */
+const CHECK_FACES = 1000;
 /** jen pro srovnávací zkoušky: vypnutí dávky */
 export const holeBatch = { on: true };
 
@@ -180,7 +185,7 @@ export function holeEffect(plan: HolePlan, profile: [number, number][], at: Vec3
 }
 
 /**
- * Vyřízne nástroje jednou operací a ověří výsledek proti předpovědi: jedno platné těleso, přesně tolik ploch a takový úbytek, jaký
+ * Vyřízne nástroje jednou operací a ověří výsledek proti předpovědi: jedno platné těleso (do `CHECK_FACES` ploch), přesně tolik ploch a takový úbytek, jaký
  * mají díry dohromady dát. `null` = něco nesedí a díry se musí postavit po jedné.
  */
 export function cutHoles(body: Shape, before: ShapeSignature, tools: Shape[], effects: HoleEffect[]): { shape: Shape; sig: ShapeSignature } | null {
@@ -199,7 +204,7 @@ export function cutHoles(body: Shape, before: ShapeSignature, tools: Shape[], ef
       sig.faces === faces &&
       Math.abs(before.volume - sig.volume - removed) <= Math.min(0.2 * least, Math.max(1e-4 * removed, 1e-9 * before.volume)) &&
       maxVertexTolerance(out) <= Math.max(5e-4, maxVertexTolerance(body)) &&
-      isValidShape(out);
+      (sig.faces > CHECK_FACES || isValidShape(out));
     return ok ? { shape: out, sig } : null;
   } catch (e) {
     noteBug(e, "hole-batch.cutHoles");
