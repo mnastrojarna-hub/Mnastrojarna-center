@@ -9,6 +9,7 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { REMOTE_TOOLS } from "./tools";
 import { makeServer } from "./server";
 
 const PHP = spawnSync("php", ["-r", "echo extension_loaded('curl')?1:0;"], { encoding: "utf8" }).stdout === "1";
@@ -89,7 +90,7 @@ describe.skipIf(!PHP)("předání /mcp přes PHP", () => {
     const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "x", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} };
     const now = await (await post(rpc("tools/list", { _meta: meta }), { "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/list" })).json();
     expect(now.result.resultType).toBe("complete");
-    expect(now.result.tools).toHaveLength(8);
+    expect(now.result.tools).toHaveLength(REMOTE_TOOLS.length);
   });
 
   it("server dostane jen povolené hlavičky a otisk sítě, ne adresu, cookies ani přihlášení", async () => {
@@ -132,7 +133,7 @@ describe.skipIf(!PHP)("předání /mcp přes PHP", () => {
   });
 
   it("GET ?stav říká pravdu o běžícím i neběžícím serveru", async () => {
-    expect(await (await fetch(`${base}?stav`)).json()).toMatchObject({ ok: true, relay: true, version: "zkouska", tools: 8 });
+    expect(await (await fetch(`${base}?stav`)).json()).toMatchObject({ ok: true, relay: true, version: "zkouska", tools: REMOTE_TOOLS.length });
     fake = (_q, s) => (s.writeHead(404, { "content-type": "application/json" }), s.end('{"code":"NOT_FOUND"}'));
     expect(await (await fetch(`${base}?stav`)).json()).toMatchObject({ ok: false, relay: true, http: 404, error: "http-404" });
     fake = null;

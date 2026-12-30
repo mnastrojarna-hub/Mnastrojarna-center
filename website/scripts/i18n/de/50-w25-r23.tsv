@@ -22,7 +22,7 @@
 ✓ {0} {1} – ZÁMĚRNÁ ZMĚNA {2} → {3} ({4})	✓ {0} {1} – BEABSICHTIGTE ÄNDERUNG {2} → {3} ({4})
 ✓ {0} {1} – zdroj: {2} ({3})	✓ {0} {1} – Quelle: {2} ({3})
 ✓ {0} {1}: zapsaný zdroj zrušen – zdroj se určí z předlohy / modelu (kóty zdroje)	✓ {0} {1}: eingetragene Quelle gelöscht – die Quelle ergibt sich aus Vorlage / Modell (maße quellen)
-✓ výkres z modelu: list „{0}“ – pohledy, {1}osy, Chytré kóty z geometrie modelu, obecné tolerance ISO 2768-mK; vazba na model revize {2}	✓ Zeichnung aus Modell: Blatt „{0}“ – Ansichten, {1}Achsen, Smarte Maße aus der Modellgeometrie, Allgemeintoleranzen ISO 2768-mK; verknüpft mit Modellrevision {2}
+✓ výkres z modelu: list „{0}“ – pohledy, {1}osy, Chytré kóty z geometrie modelu, obecné tolerance {3}; vazba na model revize {2}	✓ Zeichnung aus Modell: Blatt „{0}“ – Ansichten, {1}Achsen, Smarte Maße aus der Modellgeometrie, Allgemeintoleranzen {3}; verknüpft mit Modellrevision {2}
 1) model = výkres: kót z modelu {0} z {1} (přepsaný text kóty = NEZDŮVODNĚNÁ, R13); platnost tělesa {2}	1) Modell = Zeichnung: {0} von {1} Maßen aus dem Modell (überschriebener Maßtext = UNBEGRÜNDET, R13); Körpergültigkeit {2}
 2) výkres = originál (R12): SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3}{4}	2) Zeichnung = Original (R12): ÜBEREINSTIMMUNG {0} · ABWEICHUNG {1} · FEHLT {2} · UNLESBAR {3}{4}
 2) výkres = originál: bez předlohy – originálem je model (kóty asociativní)	2) Zeichnung = Original: ohne Vorlage – das Modell ist das Original (assoziative Maße)

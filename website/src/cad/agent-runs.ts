@@ -45,10 +45,12 @@ function quotedTokens(line: string): { s: string; quoted: boolean }[] {
 
 /**
  * Název a volba řádku `nový díl …` / `nová sestava …` (řádek bez komentáře): slova za příkazem a druhem dokumentu
- * (`nový` `díl`), poslední slovo bez uvozovek `znovu` / `nový` (a EN / DE tvary) je volba, je-li před ním název.
+ * (`nový` `díl`; druh lze před názvem v uvozovkách vynechat), poslední slovo bez uvozovek `znovu` / `nový` (a EN / DE tvary) je volba, je-li před ním název.
  */
 export function newDocTail(line: string): { name: string; mode?: NewDocMode } {
-  const rest = quotedTokens(line).slice(2);
+  const all = quotedTokens(line);
+  // `nový "Kostka"` bez druhu dokumentu = díl s tímto názvem (dřív ⚠ parse.unused a díl „Nový díl 2“)
+  const rest = all.slice(all[1]?.quoted ? 1 : 2);
   const last = rest[rest.length - 1];
   const mode = rest.length >= 2 && last && !last.quoted ? MODE_WORDS[fold(last.s)] : undefined;
   const words = mode ? rest.slice(0, -1) : rest;

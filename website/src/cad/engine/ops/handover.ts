@@ -289,7 +289,9 @@ async function fromModel(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "fromModel"
     const dead = deadHole(r.doc, (await ctx.host.kernel.build(r.doc).catch((bug0) => quiet(bug0, "handover.dead", null)))?.status);
     if (dead) throw new Error(tr("výkres z modelu: díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo díl) – smažte ji nebo opravte polohu, výkres by neodpovídal modelu", dead));
   }
-  const steps = auto ? ["výkres auto", "výkres nepředepsané ISO 2768-mK", "výkres stav"] : [parts.join(" "), "výkres nepředepsané ISO 2768-mK", "výkres dokótovat", "výkres stav"];
+  // obecná tolerance určená v dílu (`tolerance obecná ISO 2768-fH`) platí i pro list; bez ní běžná třída mK
+  const general = r.doc.mbd?.general?.tol?.trim() || "ISO 2768-mK";
+  const steps = auto ? ["výkres auto", `výkres nepředepsané ${general}`, "výkres stav"] : [parts.join(" "), `výkres nepředepsané ${general}`, "výkres dokótovat", "výkres stav"];
   for (const s of steps) {
     const x = await sub(ctx, s);
     // číslo výkresu a kreslil zadání zakázky nenese: výrobní list z modelu se jimi nezastaví (jako dřív), `výkres auto` ano
@@ -306,7 +308,7 @@ async function fromModel(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "fromModel"
   const mid = modelId(d);
   const cut = auto ? !!(s?.options as { section?: unknown } | undefined)?.section : section;
   sayKv(ctx, kv([["sheet", s?.name ?? "-"], ["rev", mid.rev], ["section", cut ? 1 : 0]]),
-    tr("✓ výkres z modelu: list „{0}“ – pohledy, {1}osy, Chytré kóty z geometrie modelu, obecné tolerance ISO 2768-mK; vazba na model revize {2}", s?.name ?? "—", cut ? tr("řez, ") : "", mid.rev),
+    tr("✓ výkres z modelu: list „{0}“ – pohledy, {1}osy, Chytré kóty z geometrie modelu, obecné tolerance {3}; vazba na model revize {2}", s?.name ?? "—", cut ? tr("řez, ") : "", mid.rev, general),
     tr("Po změně modelu (upravit \"prvek\" …): výkres přepočítat – kóty, pohledy i PDF dostanou nové hodnoty; list ze starší revize je VAZBA NA MODEL ODPOJENA (předat ho nevydá). Funkční rozměry: funkční … a výkres tolerance aN H7."));
 }
 
@@ -459,6 +461,8 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     ...detached.map((x) => `  ${x}`),
     ...(listed.length ? [tr("Otevřené body ({0}):", listed.length), ...listed.slice(0, 12).map((x, i) => `  ${i + 1}) ${x}`)] : []),
     ...(outs?.lines ?? []),
+    // blokované předání nic neodesílá a odpojený list je už mezi otevřenými body – stejná věta podruhé by z protokolu vytlačila jiné; díl po exportu: soubory z tohoto předání jsou nové
+    ...(state === "blokovano" ? [] : (await import("../../w28provazani/links")).outdatedLines(runOf(ctx).doc ?? doc)),
     ...qr.lines(),
     // vlna 25 kolo 7 (qr): výchozí údaje razítka z Nastavení firmy, které nikdo nepotvrdil (w25g/title-defaults.ts)
     ...(await import("../../w25g/title-defaults")).sheetDefaultsLines(doc),

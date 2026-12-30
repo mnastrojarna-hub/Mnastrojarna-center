@@ -83,7 +83,7 @@ export type DrawingCmd =
   /** `výkres drsnost potvrdit` – navržené značky drsnosti (V26-05) platí, otazník zmizí */
   | { k: "confirm" }
   /** BD28-15: tolerance a značky z modelu na list (nové, změněné, zrušené) */
-  | { k: "mbd"; all?: true }
+  | { k: "mbd"; all?: true; /** jen vybrané údaje (`aktualizovat výstupy 3`) – klíče w28provazani/sheet-tols.ts */ take?: readonly string[]; /** id listu (jinak aktivní) */ at?: string }
   /** `výkres hodnocení` – strojařskost listu 0–100 změřená ze zpětně čteného PDF (V26-09) */
   | { k: "score" }
   | { k: "meta"; field: "note" | "tolerance" | "edges" | "roughness"; value: string }

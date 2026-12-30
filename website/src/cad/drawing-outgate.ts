@@ -71,7 +71,7 @@ export const originTextOf = (s: string) => parseSheetStamp(s);
  * U více listů s názvem listu. Bez duplicit.
  */
 export async function openPoints(sheets: readonly GateSheet[], extra: readonly string[] = []): Promise<string[]> {
-  const { sheetOverlaps, overlapIssueText } = await import("./drawing-overlaps");
+  const [{ overlapIssueText }, { fullOverlaps }] = await Promise.all([import("./drawing-overlaps"), import("./w26vykres/frame-gap")]);
   const multi = sheets.length > 1;
   const out: string[] = [];
   for (const s of sheets) {
@@ -79,7 +79,7 @@ export async function openPoints(sheets: readonly GateSheet[], extra: readonly s
     for (const w of s.warnings ?? []) out.push(at + w);
     if (s.lost) out.push(at + tr("Kóty a poznámky bez geometrie: {0}", s.lost));
     // vlna 26 (M1, A18): i otevřený bod jmenuje kótu id listu a1…aN („čára kóty a5“, dřív vnitřní „fzzw1nb“, které výkres upravit nezná)
-    const all = sheetOverlaps(s.out);
+    const all = fullOverlaps(s.out);
     const ref = s.out.annRefs;
     const ov = overlapIssueText(ref ? { ...all, hits: all.hits.map((h) => ({ ...h, what: h.what.replace(/\S+$/, (id) => ref[id] ?? id) })) } : all);
     if (ov) out.push(at + tr("překryvy na listu: {0}", ov));

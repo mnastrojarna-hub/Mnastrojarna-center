@@ -15,6 +15,7 @@
  * Čistý modul (bez jádra): volá ho renderSheet (export všech cest), drawingStatus (`výkres stav`), vyhodnocení listu
  * (sheet-eval.ts) a panel kontroly kót v GUI.
  */
+import { dimRounding } from "./w28vykresy2/computed-size";
 import { annRef } from "./w25e/ann-ids";
 import { dimLabel, type PlacedView } from "./drawing";
 import { dimAffixes, dimTolOf, fmtDimTol, isAuxDim } from "./dim-tol";
@@ -211,7 +212,7 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
           sum += c.u === at ? c.shown! : -c.shown!;
           at = c.u === at ? c.v : c.u;
         }
-        if (at === total.v && Math.abs(sum - total.shown!) > 0.006 + 0.0005 * cycle.length) {
+        if (at === total.v && Math.abs(sum - total.shown!) > 0.006 + cycle.reduce((m, c) => m + dimRounding(c.d), 0)) {
           // kóta, jejíž text neodpovídá geometrii (přepsaný text), jinak celková
           const wrong = cycle.find((c) => Math.abs(c.shown! - c.d) > 0.006) ?? total;
           const fix = tr("opravte přepsaný text kóty (výkres upravit {0} text=…) nebo kótu smažte – hodnota kóty plyne z geometrie", id(wrong.a));

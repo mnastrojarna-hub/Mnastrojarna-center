@@ -1,0 +1,88 @@
+# vlna 28, provázání modelu, výkresu a souborů – co po změně neodpovídá a příkaz aktualizovat výstupy (BD28-15 až 18)
+  tolerance zrušená v modelu odebrána z kóty: {0} {1}	  im Modell entfernte Toleranz vom Maß genommen: {0} {1}
+ a další ({0})	 und {0} weitere
+! na výkresu je jiná hodnota než v modelu a list ji ponechal: {0} – rozhodněte příkazem aktualizovat výstupy	! auf der Zeichnung steht ein anderer Wert als im Modell und das Blatt hat ihn behalten: {0} – mit dem Befehl ausgaben aktualisieren entscheiden
+{0} „{1}“ je starší než model	{0} „{1}“ ist älter als das Modell
+{0} „{1}“ je starší než výkres	{0} „{1}“ ist älter als die Zeichnung
+{0} „{1}“ má jiné tolerance než model	{0} „{1}“ hat andere Toleranzen als das Modell
+{0} „{1}“: rozvin vybraných ploch zadejte po změně modelu znovu (čísla ploch se mění)	{0} „{1}“: die Abwicklung der gewählten Flächen nach einer Modelländerung neu eingeben (die Flächennummern ändern sich)
+{0} (výkres {1})	{0} (Zeichnung {1})
+{0}: výkres {1} má {2} a výkres {3} má {4} – vyberte jen jeden	{0}: Zeichnung {1} hat {2} und Zeichnung {3} hat {4} – nur eine auswählen
+{0}: výkres {1} má {2}, model {3}	{0}: Zeichnung {1} hat {2}, das Modell {3}
+{0}: výkres {1}, model {2}	{0}: Zeichnung {1}, Modell {2}
+⚠ Neaktuální: {0} – aktualizovat výstupy	⚠ Nicht aktuell: {0} – ausgaben aktualisieren
+✓ Aktualizováno: {0}	✓ Aktualisiert: {0}
+✓ výkresy, údaje u ploch i soubory odpovídají modelu	✓ Zeichnungen, Flächenangaben und Dateien passen zum Modell
+Aktualizováno ({0}):	Aktualisiert ({0}):
+Aktualizovat vybrané ({0})	Ausgewählte aktualisieren ({0})
+aktualizovat výstupy (nabídka) · aktualizovat výstupy vše · aktualizovat výstupy 1 3 · u rozporu 4=model nebo 4=výkres	ausgaben aktualisieren (Angebot) · ausgaben aktualisieren alle · ausgaben aktualisieren 1 3 · bei Widerspruch 4=modell oder 4=zeichnung
+aktualizovat výstupy: 2D výkres nemá model, ze kterého by se aktualizoval	ausgaben aktualisieren: eine 2D-Zeichnung hat kein Modell, aus dem sie aktualisiert werden könnte
+aktualizovat výstupy: neznámé „{0}“ – {1}	ausgaben aktualisieren: unbekannt „{0}“ – {1}
+aktualizovat výstupy: položka „{0}“ v nabídce není – vypište ji příkazem aktualizovat výstupy	ausgaben aktualisieren: Position „{0}“ steht nicht im Angebot – mit dem Befehl ausgaben aktualisieren auflisten
+aktualizovat výstupy: položka {0} je rozpor – zvolte {0}=model ({1}) nebo {0}=výkres ({2})	ausgaben aktualisieren: Position {0} ist ein Widerspruch – {0}=modell ({1}) oder {0}=zeichnung ({2}) wählen
+aktualizovat výstupy: volba model / výkres patří jen k toleranci, drsnosti a geometrické toleranci	ausgaben aktualisieren: die Wahl Modell / Zeichnung gilt nur für Toleranz, Rauheit und geometrische Toleranz
+Aktualizuji…	Wird aktualisiert…
+cizí {0} „{1}“ s modelem sedí	die fremde {0} „{1}“ passt zum Modell
+cizí {0} „{1}“ zatím není s modelem porovnaný	die fremde {0} „{1}“ wurde noch nicht mit dem Modell verglichen
+cizí {0} „{1}“: {2} kót nesedí s modelem	fremde {0} „{1}“: {2} Maße passen nicht zum Modell
+cizí {0} „{1}“: model se od posledního porovnání změnil	fremde {0} „{1}“: das Modell hat sich seit dem letzten Vergleich geändert
+Cizí soubor (jen porovnat, nepřepíše se)	Fremde Datei (nur vergleichen, wird nicht überschrieben)
+Co po změně neodpovídá	Was nach der Änderung nicht mehr passt
+Další rozdíly: {0}.	Weitere Unterschiede: {0}.
+do modelu {0} → {1}	ins Modell {0} → {1}
+hodnoty kót se nemění	die Maßwerte ändern sich nicht
+hodnoty na výkresu s modelem sedí	die Werte auf der Zeichnung passen zum Modell
+model nebo jeho tolerance se od vydání změnily, vydejte novou revizi	das Modell oder seine Toleranzen haben sich seit der Freigabe geändert, neue Revision freigeben
+model se změnil, výkres je z jeho starší revize ({0})	das Modell hat sich geändert, die Zeichnung stammt aus seiner älteren Revision ({0})
+na výkres {0} → {1}	auf die Zeichnung {0} → {1}
+Na výkresu je jiný údaj než v modelu: {0} – výkres {1}, model {2}.	Auf der Zeichnung steht eine andere Angabe als im Modell: {0} – Zeichnung {1}, Modell {2}.
+Nabídku se nepodařilo sestavit.	Das Angebot konnte nicht erstellt werden.
+neaktualizováno: {0}	nicht aktualisiert: {0}
+neaktuální	nicht aktuell
+Něco v projektu je starší než model	Etwas im Projekt ist älter als das Modell
+Neodpovídá nynějšímu modelu ({0}) – nic se zatím nezměnilo:	Passt nicht zum aktuellen Modell ({0}) – noch wurde nichts geändert:
+Platí model	Modell gilt
+Platí výkres	Zeichnung gilt
+plochu v modelu nejde určit – údaj zadejte u plochy	die Fläche im Modell lässt sich nicht bestimmen – Angabe an der Fläche eingeben
+po změně modelu, tolerance nebo výkresu: bez parametru jen očíslovaný výpis, co neodpovídá (údaje u ploch, výkres, tolerance, STEP, PDF, DXF), se starou a novou hodnotou; vše = provede všechno kromě rozporů a vydaných výkresů; čísla = jen vybrané; rozpor (jiná hodnota v modelu i na výkresu) rozhodne 4=model nebo 4=výkres; vydaný výkres dostane novou revizi, cizí DXF a DWG se jen porovná	nach einer Änderung des Modells, einer Toleranz oder der Zeichnung: ohne Parameter nur eine nummerierte Liste, was nicht passt (Flächenangaben, Zeichnung, Toleranzen, STEP, PDF, DXF), mit altem und neuem Wert; alle = führt alles außer Widersprüchen und freigegebenen Zeichnungen aus; Nummern = nur die ausgewählten; einen Widerspruch (anderer Wert im Modell und auf der Zeichnung) entscheidet 4=modell oder 4=zeichnung; eine freigegebene Zeichnung erhält eine neue Revision, fremde DXF und DWG werden nur verglichen
+porovnat a ukázat rozdíl, soubor se nemění	vergleichen und Unterschied zeigen, die Datei ändert sich nicht
+Porovnávám model, výkresy a soubory…	Modell, Zeichnungen und Dateien werden verglichen…
+Provést: aktualizovat výstupy vše (bez rozporů a vydaných výkresů), nebo jen vybrané: aktualizovat výstupy 1 3	Ausführen: ausgaben aktualisieren alle (ohne Widersprüche und freigegebene Zeichnungen), oder nur ausgewählte: ausgaben aktualisieren 1 3
+Převzít do modelu…	Ins Modell übernehmen…
+příkaz „{0}“ nedoběhl	der Befehl „{0}“ wurde nicht beendet
+rozpor – model {0}, výkres {1}	Widerspruch – Modell {0}, Zeichnung {1}
+Rozpor rozhodne člověk: aktualizovat výstupy {0}=model, nebo {0}=výkres	Einen Widerspruch entscheidet ein Mensch: ausgaben aktualisieren {0}=modell, oder {0}=zeichnung
+Rozpor: hodnotu změnil model i výkres. Vyberte, která platí	Widerspruch: Modell und Zeichnung haben den Wert geändert. Wählen Sie, welcher gilt
+soubor nevznikl ({0})	die Datei wurde nicht erstellt ({0})
+soubor se vytvoří znovu	die Datei wird neu erstellt
+Soubory ({0}) přepíše aplikace hned po tomto příkazu, průběh ukazuje pruh souborů.	Die Dateien ({0}) schreibt die Anwendung gleich nach diesem Befehl neu, den Fortschritt zeigt die Dateileiste.
+starší revize	ältere Revision
+tolerance v modelu a na výkresu se liší ({0})	die Toleranzen im Modell und auf der Zeichnung unterscheiden sich ({0})
+Údaje u ploch	Flächenangaben
+údaje u ploch jsou ze starší revize modelu ({0})	die Flächenangaben stammen aus einer älteren Modellrevision ({0})
+údaje u ploch: dohledat na nynějším modelu ({0})	Flächenangaben: auf dem aktuellen Modell wiederfinden ({0})
+údaje u ploch: dohledat na nynějším modelu {0}, nedohledatelných {1}	Flächenangaben: auf dem aktuellen Modell wiederfinden {0}, nicht auffindbar {1}
+vydá se nová revize {0}	neue Revision {0} wird freigegeben
+Vydaný výkres se nepřepíše; výběrem řádku {0} vznikne nová revize a soubor vedle vydaného	Eine freigegebene Zeichnung wird nicht überschrieben; mit Zeile {0} entstehen eine neue Revision und eine Datei neben der freigegebenen
+výkres {0} je starší než model	Zeichnung {0} ist älter als das Modell
+výkres {0} má jiné tolerance než model	Zeichnung {0} hat andere Toleranzen als das Modell
+výkres {0} vydán jako revize {1}	Zeichnung {0} als Revision {1} freigegeben
+výkres {0}: {1}	Zeichnung {0}: {1}
+výkres {0}: potvrdit nynější tolerance modelu	Zeichnung {0}: aktuelle Toleranzen des Modells bestätigen
+výkres {0}: přepočítat z nynějšího modelu	Zeichnung {0}: aus dem aktuellen Modell neu berechnen
+Výkres je vydaný. Vydaná revize zůstane, vznikne nová revize {0}.	Die Zeichnung ist freigegeben. Die freigegebene Revision bleibt, es entsteht die neue Revision {0}.
+výkres má jiné tolerance než model	die Zeichnung hat andere Toleranzen als das Modell
+Výkresy, údaje u ploch i soubory odpovídají modelu.	Zeichnungen, Flächenangaben und Dateien passen zum Modell.
+vznikne {0}, vydaný soubor zůstane	{0} entsteht, die freigegebene Datei bleibt
+Z modelu na výkres	Vom Modell auf die Zeichnung
+Z výkresu do modelu	Von der Zeichnung ins Modell
+základnu mění jen model	einen Bezug ändert nur das Modell
+Zatím se nic nezměnilo. Provede se jen to, co necháte zaškrtnuté.	Noch wurde nichts geändert. Ausgeführt wird nur, was angehakt bleibt.
+Zbývá ({0}):	Verbleibt ({0}):
+Zkontrolovat a aktualizovat	Prüfen und aktualisieren
+změna tolerancí	Toleranzänderung
+Zobrazit a aktualizovat	Anzeigen und aktualisieren
+#!dynamic klíče kódů (codes.ts)
+po změně neodpovídá: {0} – aktualizovat výstupy	passt nach der Änderung nicht mehr: {0} – ausgaben aktualisieren
+výkres nebo soubor neodpovídá modelu: vypiš, co se změní ze staré hodnoty na novou (aktualizovat výstupy), a proveď to bez rozporů a vydaných výkresů (aktualizovat výstupy vše); rozpor rozhodne uživatel	eine Zeichnung oder Datei passt nicht zum Modell: auflisten, was sich vom alten zum neuen Wert ändert (ausgaben aktualisieren), und ohne Widersprüche und freigegebene Zeichnungen ausführen (ausgaben aktualisieren alle); einen Widerspruch entscheidet der Benutzer
+položku se nepodařilo aktualizovat: odstraň uvedenou příčinu a zopakuj příkaz (aktualizovat výstupy)	die Position konnte nicht aktualisiert werden: genannte Ursache beheben und den Befehl wiederholen (ausgaben aktualisieren)

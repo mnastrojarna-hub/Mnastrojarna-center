@@ -1,4 +1,5 @@
 === run 1 ===
+ℹ po změně neodpovídá: výkres List 1 má jiné tolerance než model – aktualizovat výstupy
 ✓ nový díl „Deska P“ – nová záložka
 → Kvádr 1 (box) přidán – výsledek po výpočtu níže
 → Skica 1 (sketch) přidán – výsledek po výpočtu níže
@@ -44,6 +45,7 @@ Prvky:
     profil: 1 uzavřený obrys (e1) ✓
  3. Vysunutí 1 [extrude, id #] ✓ úběr 3000 mm³ (celý nástroj) · těleso platné – 5 mm, cut
 === run 2 ===
+ℹ po změně neodpovídá: údaje u ploch jsou ze starší revize modelu (1), výkres List 1 je starší než model – aktualizovat výstupy
 → Díra 1 (hole) přidán – výsledek po výpočtu níže
 ℹ řádek 5: funkční F2: plocha po změně modelu dohledána podle geometrie – F2 → F2 (táž plocha)
 ℹ řádek 5: základna A: plocha po změně modelu dohledána podle geometrie – F1 → F1 (táž plocha)

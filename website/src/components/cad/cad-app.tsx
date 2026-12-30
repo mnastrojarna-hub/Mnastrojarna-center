@@ -127,7 +127,8 @@ import { libraryToSpring, springFromTable } from "./springs/create";
 import { openGears } from "./gears/register";
 import { gearWizardBusy } from "./gears/gear-wizard";
 import { MoldPanel, type EjectorOpts, type DraftSetup, type SurfaceSetup } from "./mold-panel";
-import { viewColors } from "@/cad/w28bezvykresu/paint";
+import { measureColors } from "@/cad/w28bezvykresu/measured"; // BD28-10: výsledek měření ve 3D
+import { asmTolOn, asmTolPaint, NO_TOL_COLOR, viewColors } from "@/cad/w28bezvykresu/paint";
 import type { CompareView } from "./compare-dialog";
 import { curvatureColors, wallThickness } from "@/cad/analysis";
 import { curvatureReport } from "@/cad/agent-api";
@@ -268,11 +269,13 @@ import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kol
 import { featureOpenPoints } from "@/cad/w25shdx17/feature-open";
 import { ownExt } from "@/cad/w28jmeno/old-name";
 import { packProject, readProjectText } from "@/cad/w28rychlost/pack-file";
+import { closeUpdate, useUpdateOpen } from "./w28provazani/open";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 // okna a panely až s prvním otevřením (VE28-11), v klidu po startu se stáhnou předem
 const ScriptLinkDialog = lazyPanel("script-link", () => import("./w27mcp/script-link").then((m) => m.ScriptLinkDialog)); // vlna 27: odkaz AI asistenta „otevřít a přepočítat“
+const UpdateDialog = lazyPanel("update-dialog", () => import("./w28provazani/update-dialog").then((m) => m.UpdateDialog)); // BD28-15: co po změně neodpovídá
 const FacePatternPanel = lazyPanel("face-panel", () => import("./w27rozvin/face-panel").then((m) => m.FacePatternPanel)); // vlna 27 (RZ27-04): rozvin plochy modelu
 const TechPanel = lazyPanel("tech-panel", () => import("./tech-panel").then((m) => m.TechPanel)); // vlna 26 (N19-19a): technické podmínky
 const DfmPanel = lazyPanel("dfm-panel", () => import("./dfm-panel").then((m) => m.DfmPanel)); // vlna 26 (AU26-11): kontrola vyrobitelnosti
@@ -286,6 +289,8 @@ const AgentConsole = lazyPanel("agent-console", () => import("./agent-console").
 const ShareDialog = lazyPanel("share-dialog", () => import("./share-dialog").then((m) => m.ShareDialog));
 const MotionPanel = lazyPanel("motion-panel", () => import("./motion-panel").then((m) => m.MotionPanel));
 const MbdTags = dynamic(() => import("./w28bezvykresu/mbd-tags").then((m) => m.MbdTags), { ssr: false }); // BD28-05: popisky ve 3D
+const LegendOverlay = dynamic(() => import("./w28bezvykresu/legend-overlay").then((m) => m.LegendOverlay), { ssr: false }); // BD28-19: legenda barev přímo ve 3D okně
+const MbdReader = dynamic(() => import("./w28bezvykresu/mbd-reader").then((m) => m.MbdReader), { ssr: false }); // BD28-09: sdílený model – klepnutí na plochu ukáže toleranci
 const MbdPanel = dynamic(() => import("./w28bezvykresu/mbd-panel").then((m) => m.MbdPanel), { ssr: false }); // BD28-04: okno Bez výkresu
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
 
@@ -1218,7 +1223,7 @@ export function CadApp() {
       track("cad_agent_run");
     },
     download: (name, data, mime) => writeSaved({ name, handle: null }, data as BlobPart, mime), // výstupy textových příkazů: vždy bez dialogu (w11)
-    family: () => void setTimeout(() => void familyRef.current?.update("click"), 300), // `rodina aktualizovat`: až je výsledek běhu v dokumentu
+    family: (_op, ids) => void setTimeout(() => void familyRef.current?.update("click", ids), 300), // `rodina aktualizovat`: až je výsledek běhu v dokumentu
     settings: (n) => applySettings(n), // `nastavení …` (vlna 24 r4, SET*): jako OK v okně Nastavení
   });
   const hostDepsRef = useRef(hostDeps);
@@ -1227,6 +1232,7 @@ export function CadApp() {
   /** R26: dokument uložen – zastaralé soubory rodiny se mohou přepsat */
   const familySaved = useRef<(key: string, d: CadDoc) => void>(() => undefined);
   const familyRef = useRef<Family | null>(null);
+  const updateOpen = useUpdateOpen(); // BD28-15
   /** běží textové příkazy (engine) – přepočet vazeb aplikace pak stav vazeb enginu nepřepíše (dokument běhu je novější) */
   const engineBusy = useRef(0);
   const engineSeq = useRef(0); // pořadí běhů: odložené otevření výkresu nesmí zasáhnout do dalšího běhu
@@ -1811,6 +1817,17 @@ export function CadApp() {
     if (!out.ok) return setNotice({ title: out.title, body: out.body });
     flash(out.text);
     vp.current?.setView("iso");
+    if (p.pmi) {
+      setMbdOpen(true);
+      void runAgentRef.current("tolerance soubor převzít").then((t) => {
+        const l = t.split("\n").map((x) => x.trim());
+        const skipped = l.filter((x) => x.startsWith("⚠")).length;
+        const bad = l.find((x) => x.startsWith("✗"));
+        if (bad) return (reportGuiError("model.mbd"), flash(bad.slice(1).trim()));
+        setMbdTags(["part", "holes", "seats"]); // údaje ze souboru rovnou vidět na modelu
+        flash([l.find((x) => /^[✓→]/.test(x)) ?? "", skipped ? tr("Nepřevzato: {0} – důvody jsou v konzoli agenta.", skipped) : ""].filter(Boolean).join(" · "));
+      });
+    }
   };
   // pád jádra (nedostatek paměti WASM…): jádro běží znovu, model se nepřepočítává sám (mohl by spadnout znovu)
   useEffect(
@@ -2220,7 +2237,7 @@ export function CadApp() {
       m[13] += off[1];
       m[14] += off[2];
       const top = tops.get(l.topId);
-      const paint = componentPaint(l.comp, r?.bodies);
+      const paint = asmTolPaint(doc, l.comp.source.kind === "part" ? l.comp.source.doc : null) ?? componentPaint(l.comp, r?.bodies);
       out.push({
         id: l.id,
         topId: l.topId,
@@ -2239,10 +2256,12 @@ export function CadApp() {
     for (const sc of pv?.scrap ?? []) out.push({ id: sc.id, topId: sc.topId, key: sc.key, mesh: sc.mesh, matrix: sc.matrix, color: "#9c5b3c", solid: true });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAsm, viewLeaves, motionLeaves, light, lightDoc, asmVer, explode, asmSel, mate, clashEntry, clashValid, doc.clashRules, doc.clashTol, motorHl, motionShow.proc, procMeshVer]);
+  }, [isAsm, viewLeaves, motionLeaves, light, lightDoc, asmVer, explode, asmSel, mate, clashEntry, clashValid, doc.clashRules, doc.clashTol, doc.mbd, motorHl, motionShow.proc, procMeshVer]);
   /** beze změny obrazu totéž pole – 3D okno se nepřestavuje (vlna 27, w27velke/same-views.ts) */
   const asmViews = useMemo(() => (lastViews.current = !motionShow.proc && sameViews(lastViews.current, nextViews) ? lastViews.current : nextViews), [nextViews, motionShow.proc]);
 
+  /** sestava ukazuje barvy tolerancí místo barev dílů (BD28-13) */
+  const asmTol = useMemo(() => isAsm && asmTolOn(doc), [isAsm, doc]);
   const lightPick = useMemo(() => {
     const c = asmSel && (doc.components?.length ?? 0) > 1 ? doc.components!.find((x) => x.id === asmSel) : undefined;
     return c ? { id: c.id, name: c.alias ?? c.name } : null;
@@ -4145,7 +4164,7 @@ export function CadApp() {
         if (res.ref && f.type === "import") f.ref = true; // A5 (w24r4): velká síť = referenční síť
         openDocInTab({ ...base, kind: "part", ...paintDoc(res.paint), features: [...base.features, f] }); // každý model ve vlastní záložce
         // úspěch se ohlásí až po výpočtu a zobrazení (settleImport); do té doby průběh s časem a Zrušit
-        pendingImport.current = { docId: docId.current, name: file.name, t0: Date.now(), kind: "part", featureId: f.id, bytes: file.size };
+        pendingImport.current = { docId: docId.current, name: file.name, t0: Date.now(), kind: "part", featureId: f.id, bytes: file.size, ...(res.pmi && !docHasContent(base) ? { pmi: true as const } : {}) };
         flash(res.note ? `${res.note} ${importStartText(file.name, file.size)}` : importStartText(file.name, file.size));
         if (drawAfterImport.current) {
           drawAfterImport.current = false;
@@ -4851,7 +4870,7 @@ export function CadApp() {
           { id: "section", label: tr("Řez"), icon: "section", tone: "tool", kbd: "X", active: !!section, disabled: !hasBody, why: WHY_BODY, onClick: toggleSection },
           { id: "compare", label: tr("Porovnat s referencí"), icon: "compare", tone: "tool", active: compareOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setCompareOpen((v) => !v), hint: tr("odchylky od modelu zákazníka (STEP): objemy, chybějící prvky, barevná mapa") },
           { id: "techCond", label: tr("Technické podmínky"), icon: "techCond", tone: "tool", active: techOpen, onClick: () => setTechOpen((v) => !v), hint: tr("povrch ploch, vyvážení, zkoušky, měření, protokoly – s tabulkou na výkresu") },
-          { id: "mbd", label: tr("Bez výkresu"), icon: "mbd", tone: "tool", active: mbdOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setMbdOpen((v) => !v), hint: tr("tolerance, drsnost a závity přímo na plochách modelu; barvy podle významu, legenda, STEP") },
+          isAsm ? { id: "mbd", label: tr("Barvy tolerancí"), icon: "mbd", tone: "tool", active: asmTol, disabled: !doc.components?.length, why: tr("Sestava nemá žádný díl."), onClick: () => void runAgentRef.current(asmTol ? "barvy podle tolerancí vyp" : "barvy podle tolerancí"), hint: tr("Přepne barvy dílů na barvy tolerancí a zpět. Údaje se zadávají v dílu.") } : { id: "mbd", label: tr("Bez výkresu"), icon: "mbd", tone: "tool", active: mbdOpen, disabled: !hasBody, why: WHY_BODY, onClick: () => setMbdOpen((v) => !v), hint: tr("tolerance, drsnost a závity přímo na plochách modelu; barvy podle významu, legenda, STEP") },
           { id: "dfm", label: tr("Vyrobitelnost"), icon: "dfm", tone: "tool", active: dfmOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setDfmOpen((v) => !v), hint: tr("co na dílu půjde těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, ohyby, tolerance") },
           { id: "strength", label: tr("Pevnost"), icon: "strength", tone: "tool", active: strengthOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setStrengthOpen((v) => !v), hint: tr("napětí, průhyb, bezpečnost, únava a vlastní kmity dílu; model se obarví podle napětí") },
         ],
@@ -5028,7 +5047,9 @@ export function CadApp() {
     };
   };
 
-  const bodyView = useBodyView(doc, active, result, weldFaceColors(doc, result?.bodies, viewColors(doc)));
+  /** pohled měření / náročnosti / změn: plochy bez údaje šedé, ať se barva dílu neplete s barvami pohledu */
+  const shownColor = !isAsm && measureColors(doc) ? NO_TOL_COLOR : doc.color;
+  const bodyView = useBodyView(doc, active, result, weldFaceColors(doc, result?.bodies, measureColors(doc) ?? viewColors(doc)));
   const curTab: Tab = isAsm ? (tab === "create" || tab === "body" || tab === "sketch" || tab === "surface" || tab === "sheet" || tab === "weld" ? "asm" : tab) : sketch ? (tab === "create" || tab === "body" || tab === "asm" ? "sketch" : tab) : tab === "sketch" || tab === "asm" ? "create" : tab;
 
   // ---------- výzva v řádku příkazů ----------
@@ -5230,6 +5251,8 @@ export function CadApp() {
 
   /** pruh sdíleného dokumentu patří záložce s dokumentem z odkazu (i jejímu výkresu) */
   const sharedHere = !!shared && (tabId === shared.tabId || tabStrip.find((t) => t.id === tabId)?.srcTabId === shared.tabId);
+  /** sdílený model s tolerancemi se čte (BD28-09): na mobilu pak lišta úprav nezakrývá model */
+  const reading = !isAsm && !sketch && !active && !glError && sharedHere && !mbdOpen && (!!doc.functional?.length || !!doc.mbd?.general);
   return (
     <ParamContext.Provider value={paramCtx}>
       <RefPickContext.Provider value={refCtxValue}>
@@ -5552,7 +5575,7 @@ export function CadApp() {
                   loading={isAsm && asmLoading > 0}
                   ortho={prefs.ortho}
                   section={section}
-                  bodyColor={doc.color}
+                  bodyColor={shownColor}
                   mouse={prefs.mouse}
                   vertexColors={cmpShown?.colors ?? vertexColors}
                   ghosts={cmpShown?.ghosts ?? (isAsm ? mirrorGhosts : tvaryGhosts)}
@@ -5574,7 +5597,7 @@ export function CadApp() {
                 hidden={!!sketch}
                 failure={glError}
                 core={core}
-                scene={{ mesh: cmpShown?.mesh ?? result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, viewColors(doc)), vertexColors: isAsm ? null : (cmpShown?.colors ?? vertexColors), overlay: isAsm ? motionOverlay(motionShow.trace, motorHl) : null, display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
+                scene={{ mesh: cmpShown?.mesh ?? result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: shownColor, faceColors: weldFaceColors(doc, result?.bodies, measureColors(doc) ?? viewColors(doc)), vertexColors: isAsm ? null : (cmpShown?.colors ?? vertexColors), overlay: isAsm ? motionOverlay(motionShow.trace, motorHl) : null, display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
                 onRetry={() => {
                   setGlError(null);
                   setGlKey((k) => k + 1);
@@ -5590,6 +5613,8 @@ export function CadApp() {
             )}
 
             {!isAsm && !sketch && !active && !glError && mbdTags.length > 0 && !!doc.functional?.length && <MbdTags key={`tags-${docKeyNow}`} doc={doc} groups={mbdTags} vp={getVp} onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))} />}
+            {!isAsm && !sketch && !active && !glError && !mbdOpen && doc.mbd?.on && <LegendOverlay key={`leg-${docKeyNow}`} doc={doc} onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))} />}
+            {reading && <MbdReader key={`read-${docKeyNow}`} doc={doc} sel={selFaces} onOpen={() => setMbdOpen(true)} />}
             {!sketch && <VisBar {...visBar()} />}
             {!isAsm && !glError && (
               <SketchPicks doc={doc} active={active} sketches={sketchesForView} busy={!!sketch || !!refPick || !!measure || !!planePick || !!gizmoOn} vp={getVp} box={getPane} pick={skPick} setPick={setSkPick} update={(id, p) => updateFeature(id, p)} taken={skTaken} run={(op) => addFeature(op)} onSketch={openSketch} />
@@ -6028,7 +6053,7 @@ export function CadApp() {
         </footer>
 
         {ctx && <ContextMenu x={ctx.x} y={ctx.y} entries={ctx.entries} close={() => setCtx(null)} />}
-        {hud && !active && !sketch && !ctx && !measure && !refPick && !unrollOpen && !mbdOpen && (
+        {hud && !active && !sketch && !ctx && !measure && !refPick && !unrollOpen && !mbdOpen && !(narrow && reading) && (
           <HudBar
             x={hud.x}
             y={hud.y}
@@ -6173,6 +6198,7 @@ export function CadApp() {
         <TaskStack onCancel={cancelCompute} />
         <AskHost />
         {settingsOpen && <SettingsDialog start={settingsOpen === "billing" ? "billing" : undefined} settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
+        {updateOpen && <UpdateDialog run={(t) => runAgentRef.current(t).then(String)} onClose={closeUpdate} />}
         {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
         <JobMenuHost doc={doc} run={(t, signal) => runAgentRef.current(t, { protocol: "json", ...(signal ? { signal } : {}) })} />
         <LivePanel ctl={liveCtl} onFlash={flash} />

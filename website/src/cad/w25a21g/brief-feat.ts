@@ -8,7 +8,9 @@
  *  - d17 tolerance „10 ±0,1“ ze zadání proti toleranci kóty téže hodnoty na výkrese (jiná = NESHODA, chybí = K POTVRZENÍ).
  * Prvek, který zadání chce a model nemá, i jiná hodnota = NESHODA (BLOKOVÁNO). Čisté funkce bez jádra.
  */
+import { modelTols } from "../w25a21f/brief-tol";
 import { tr } from "../i18n";
+import { briefPhrases } from "../w28agenti/phrases"; // vlna 28: vnitřní rádius plechu není zaoblení
 import { dimTolOf } from "../dim-tol";
 import type { DimRow } from "../dim-source";
 import type { CadDoc } from "../types";
@@ -42,11 +44,11 @@ const sentences = (t: string) => t.split(/(?<=[.;!?])\s+|\n+/);
 export function briefFilletRadii(texts: readonly string[]): number[] {
   const out: number[] = [];
   for (const t of texts)
-    for (const raw of sentences(t)) {
+    for (const raw of sentences(briefPhrases(t))) {
       const s = fold(raw);
       if (!FIL_W.test(s)) continue;
       // „R5“ / „r 5“ / „radius 5“ / „zaoblení 3“ (číslo za slovem zaoblení, ne díra / roztečná kružnice)
-      for (const m of s.matchAll(/(?:(?<![\p{L}])r\s*|(?:zaobl\w*|radius|radien|fillet\w*|rundung\w*|verrund\w*|polomer\w*)\s+(?:r\s*)?(?:o\s+|of\s+|von\s+|=\s*)?)(\d+(?:[.,]\d+)?)(?!\s*[×x*]|\d|[.,]\d|\s*°)/gu)) {
+      for (const m of s.matchAll(/(?:(?<![\p{L}])r\s*|(?<!\b(?:bend(?:ing)?|biege)[\s-]*)(?:zaobl\w*|radius|radien|fillet\w*|rundung\w*|verrund\w*|polomer\w*)\s+(?:r\s*)?(?:o\s+|of\s+|von\s+|=\s*)?)(\d+(?:[.,]\d+)?)(?!\s*[×x*]|\d|[.,]\d|\s*°)/gu)) {
         const v = num(m[1]);
         if (v > 0 && !out.some((x) => eq(x, v))) out.push(v);
       }
@@ -103,7 +105,7 @@ export function briefPmTols(texts: readonly string[]): BriefPm[] {
 }
 
 /** tolerance ± ze zadání proti kótě téže hodnoty na výkrese */
-export function pmFindings(texts: readonly string[], doc: Pick<CadDoc, "drawings">, rows: readonly DimRow[]): GeomFinding[] {
+export function pmFindings(texts: readonly string[], doc: Pick<CadDoc, "drawings" | "functional" | "features">, rows: readonly DimRow[]): GeomFinding[] {
   const pms = briefPmTols(texts);
   if (!pms.length) return [];
   const out: GeomFinding[] = [];
@@ -111,6 +113,7 @@ export function pmFindings(texts: readonly string[], doc: Pick<CadDoc, "drawings
   const byId = new Map(rows.map((r) => [`${r.sheet}|${r.annId}`, r]));
   for (const p of pms) {
     if (!sheets.length) {
+      if (modelTols(doc).some((x) => eq(x.d, p.v) && x.tol.replace(",", ".") === `±${p.tol}`)) continue;
       out.push({ kind: "added", text: tr("tolerance {0} ±{1} ze zadání – výkres není, tolerance se nedá ověřit", fmt(p.v), fmt(p.tol)) });
       continue;
     }
@@ -138,6 +141,6 @@ export function pmFindings(texts: readonly string[], doc: Pick<CadDoc, "drawings
 }
 
 /** nálezy zaoblení, sražení a tolerance ± (volá w25a21f/brief-extra.ts) */
-export function featFindings(texts: readonly string[], doc: Pick<CadDoc, "features" | "drawings">, rows: readonly DimRow[]): GeomFinding[] {
+export function featFindings(texts: readonly string[], doc: Pick<CadDoc, "features" | "drawings" | "functional">, rows: readonly DimRow[]): GeomFinding[] {
   return [...edgeFindings(texts, doc), ...pmFindings(texts, doc, rows)];
 }

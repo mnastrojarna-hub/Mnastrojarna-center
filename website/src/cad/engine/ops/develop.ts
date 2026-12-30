@@ -11,6 +11,7 @@ import { resolveShape, shapesOf, sketchOf } from "../../w27rozvin/source";
 import { SHAPES } from "../../w27rozvin/spec";
 import type { CadDoc } from "../../types";
 import { kv } from "../kv";
+import { recordOutput } from "../outputs-ops";
 import { modelRev } from "../result-key";
 import { flush, runOf } from "../run-doc";
 import { coded, say, sayKv, type OpCtx, type OpHandler } from "./util";
@@ -26,11 +27,12 @@ function shapeOf(ctx: OpCtx, doc: CadDoc, name?: string) {
 }
 
 /** zapíše soubor rozvinu; u aplikace stažení, v CLI výstupní složka */
-export async function writePattern(ctx: OpCtx, doc: CadDoc, pt: Pattern, format: "dxf" | "svg" | "pdf", paper: string, base: string) {
+export async function writePattern(ctx: OpCtx, doc: CadDoc, pt: Pattern, format: "dxf" | "svg" | "pdf", paper: string, base: string, /** zdroj a příkaz, který rozvin zopakuje (BD28-17) */ src?: { name: string; cmd?: string }) {
   const out = await patternFile(pt, format, flatFileBase(base), paper);
   for (const w of out.warnings) coded(ctx, "msg.warn", { args: [w] });
   const f = await ctx.host.files.write({ name: out.name, mime: out.mime, data: out.data, doc: doc.name, format });
   f.modelRev = modelRev(doc);
+  if (src) recordOutput(ctx, { what: "sketch", format, file: f.name, src });
   say(ctx, tr("✓ rozvin {0}: {1} – {2}", format.toUpperCase(), f.name, out.note));
 }
 /** 2D výkres rozvinu jako nová záložka */
@@ -49,7 +51,7 @@ export const developOp: OpHandler<"develop"> = async (op, ctx) => {
   if (doc.kind === "assembly" || doc.kind === "draft") throw new Error(tr("rozvin: otevřený dokument není díl – otevřete díl se stáčeným tvarem nebo plochou"));
   if (cmd.op === "tube") {
     const { tubeOp } = await import("../../w28trubky/op");
-    return tubeOp(cmd, ctx, doc, { write: (pt, format, paper, base) => writePattern(ctx, doc, pt, format, paper, base), open: (pt) => openDrawing(ctx, pt) });
+    return tubeOp(cmd, ctx, doc, { write: (pt, format, paper, base, src) => writePattern(ctx, doc, pt, format, paper, base, src), open: (pt) => openDrawing(ctx, pt) });
   }
   if (cmd.op === "face") {
     const u = await ctx.host.kernel.unroll(doc, cmd.faces, { t: cmd.t ?? 0, ...(cmd.k !== undefined ? { k: cmd.k } : {}) });
@@ -57,13 +59,13 @@ export const developOp: OpHandler<"develop"> = async (op, ctx) => {
     sayKv(ctx, kv([["faces", cmd.faces.map((i) => `F${i + 1}`).join(",")], ["exact", u.parts.every((p) => p.exact) ? "yes" : "no"], ["stretch", Number((st * 100).toFixed(3))], ["compress", Number((cm * 100).toFixed(3))], ["area", Math.round(u.parts.reduce((s, p) => s + p.area, 0))]]), ...faceReport(u));
     for (const w of u.warnings) coded(ctx, "msg.warn", { args: [w] });
     const pt = facePattern(u, `${doc.name} ${cmd.faces.map((i) => `F${i + 1}`).join("+")}`);
-    if (cmd.format) await writePattern(ctx, doc, pt, cmd.format, cmd.paper, pt.title);
+    if (cmd.format) await writePattern(ctx, doc, pt, cmd.format, cmd.paper, pt.title, { name: pt.title });
     if (cmd.drawing) await openDrawing(ctx, pt);
     return;
   }
   const { name, dv } = shapeOf(ctx, doc, cmd.name);
   if (cmd.op === "status") sayKv(ctx, reportKvOf(dv), ...reportText(dv, name));
   for (const w of dv.warnings) coded(ctx, "msg.warn", { args: [w] });
-  if (cmd.op === "export") await writePattern(ctx, doc, patternOf(dv, name), cmd.format, cmd.paper, name);
+  if (cmd.op === "export") await writePattern(ctx, doc, patternOf(dv, name), cmd.format, cmd.paper, name, { name, cmd: `rozvin export ${cmd.format}${cmd.format === "pdf" && cmd.paper ? ` ${cmd.paper}` : ""} "${name}"` });
   if (cmd.op === "drawing") await openDrawing(ctx, patternOf(dv, name));
 };

@@ -21,6 +21,7 @@ import { missingBlobs } from "../blobs";
 import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DETACHED_KEY, DIM_DUP_KEY, DIM_UNBOUND_KEY, DIMS_INCOMPLETE_KEY, SECTION_MISS_BADGE, isTextOfKey, issuesOf, type DrawingIssue } from "../drawing-issues";
 import { getLang, tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation } from "../types";
+import { contentKey } from "../w28pamet/content-key";
 import { codeDef, codeText, type Code, type CodeLevel } from "./codes";
 import type { KernelApi } from "./kernel";
 
@@ -41,10 +42,13 @@ export function drawingMemo(kernel: Pick<KernelApi, "drawing">): DrawingCompute 
     // klíč jako mezipaměť tělesa výkresu v jádře (kernel-ops „drawing“) + popis a volby listu: poznámky a kóty listu
     // (annotations) výsledek jádra nemění – vyhodnocení bloku po `kótovat …` tak použije list spočítaný tím příkazem
     if (missingBlobs(doc).length) return kernel.drawing(doc, meta, opts);
-    const key = JSON.stringify([getLang(), doc.features, doc.variables, doc.bindings, doc.configs, doc.activeConfig, doc.bodies, doc.kind ?? "part", doc.components, doc.mates, doc.material, meta, opts]);
+    const key = contentKey([getLang(), doc.features, doc.variables, doc.bindings, doc.configs, doc.activeConfig, doc.bodies, doc.kind ?? "part", doc.components, doc.mates, doc.material, meta, opts]);
     const matches = (m: MemoEntry) => m.kernel === kernel && m.key === key;
     const hit = scope.entries.find(matches);
-    if (hit) return hit.res;
+    if (hit) {
+      if (scope.entries[0] !== hit) scope.entries = [hit, ...scope.entries.filter((m) => m !== hit)]; // naposledy použitý list vypadne poslední
+      return hit.res;
+    }
     const res = await kernel.drawing(doc, meta, opts);
     scope.entries = [{ key, kernel, res }, ...scope.entries.filter((m) => !matches(m))].slice(0, scope.limit);
     return res;
@@ -203,10 +207,10 @@ export const clearOverlapMemo = (): void => overlapMemo.clear();
 
 /** kontrola překryvů hotového listu (poznámky listu se sloučenými Chytrými kótami jako ve `výkres stav`) → hlášení nebo null */
 export async function sheetOverlapIssue(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[number], res: Awaited<ReturnType<DrawingCompute>>, o: ReturnType<typeof import("../drawing-agent").sheetOptions>, knownTexts: Iterable<string> = [], fix?: { idx: number; compute: DrawingCompute; extras: DrawingExtras }): Promise<DrawingIssue | null> {
-  const [{ mergeSmart }, { sheetOverlaps, overlapIssueText, withoutKnownTexts }, { withAnnotations }] = await Promise.all([import("../drawing-agent"), import("../drawing-overlaps"), import("../drawing")]);
+  const [{ mergeSmart }, { fullOverlaps }, { withoutKnownTexts }, { withAnnotations }] = await Promise.all([import("../drawing-agent"), import("../w26vykres/frame-gap"), import("../drawing-overlaps"), import("../drawing")]);
   let anns = s.annotations;
   if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart, false, res.views)?.annotations ?? anns;
-  const all = sheetOverlaps(withAnnotations(res, anns));
+  const all = fullOverlaps(withAnnotations(res, anns)); // MO28-63: stejný počet jako hodnocení listu
   overlapMemo.set(s.id, { key: sheetKey(doc, s), total: all.total }); // řádek D `overlaps=` = všechny překryvy listu
   // poznámky, jejichž překryv / přesah už ohlásil příkaz výkresu (s id poznámky), se v hlášení listu neopakují
   const ov = withoutKnownTexts(all, knownTexts);

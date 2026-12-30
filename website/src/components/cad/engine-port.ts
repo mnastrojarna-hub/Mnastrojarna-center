@@ -301,7 +301,7 @@ export type AppHostDeps = Required<Pick<UiHooks, "openSketchId" | "openDrawing" 
   /** zavřít editor skici (textové `skica dokončit` / `skica zavřít`) */
   closeSketch?(sketchId: string, mode: "finish" | "close"): void;
   /** `rodina aktualizovat` (R26-07): přepsat soubory cestou pruhu */
-  family(op: "update"): void;
+  family(op: "update", ids?: readonly string[]): void;
   /** `nastavení …` (engine/ops/settings.ts): použít nové nastavení jako OK v okně Nastavení */
   settings(s: Settings): void;
 };
@@ -336,7 +336,7 @@ export function makeAppHost(kernel: KernelApi, get: () => AppHostDeps): EngineHo
     restoreKernel: () => get().restoreKernel(),
     afterRun: () => get().afterRun(),
     settings: (s) => get().settings(s),
-    family: (op) => get().family(op),
+    family: (op, ids) => get().family(op, ids),
   };
   // vstupy příkazů (porovnat "ref.step", otevřít "díl.mcad"): soubory přiložené v konzoli / window.mcad.attach
   // předloha PDF (`předloha "výkres.pdf"`): pdf.js z /public/vendor s cestami k písmům a tabulkám znaků

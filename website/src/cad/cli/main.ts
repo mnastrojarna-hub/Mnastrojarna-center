@@ -586,6 +586,8 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
         return await (await import("../w25h/answer-check")).cmdAnswer(args, { ...io, version: cliVersion(io.entry) });
       case "zprava": // vlna 25 kolo 9 (r24m): předávací zprávu znovu zapíše z podepsaného deníku předání
         return await (await import("../w25r24m/answer-gate")).cmdMessage(args, { ...io, version: cliVersion(io.entry) });
+      case "outcome": // vlna 28 (AG28-01, AG28-03): celý úkol jedním příkazem, stejné názvy jako v MCP
+        return await (await import("../w28agenti/cli")).cmdOutcome(args, io);
       case "mcp": {
         const { mcpMain } = await import("./mcp");
         return await mcpMain(args, io);

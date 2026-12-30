@@ -7,6 +7,7 @@
  * (zrušený výpočet dokument nezmění), zápis do záložky, výsledky přidaných prvků po stavbě, stav dokumentu.
  * Výsledek: `RunReport` se záznamy s kódem (stručný protokol CLI/HTTP) a `console` = dnešní text konzole prohlížeče.
  */
+import { reportOutdated } from "../w28provazani/report";
 import { cloneDoc } from "../w28rychlost/clone-doc";
 import { docSig } from "./doc-sig";
 import { carryOutputs } from "../history-outputs";
@@ -466,6 +467,7 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
     rb.code("build.failed", { doc: d.name, args: [names] });
   }
   reportStaleSheets(ctx, d, { end: true }); // vydaný list, který změna modelu v běhu zneplatnila – ⚠ drawing.stale (bod 20)
+  await reportOutdated(ctx, d); // výkres, tolerance a soubory starší než model – ℹ outputs.outdated (BD28-18)
   await reportStaleLink(ctx, d); // odkaz z běhu, který změny po sdílení předběhly – ⚠ share.stale (vlna 24, R20)
   reportLostRefs(ctx, d, { end: true, statusLine: r.lastOp?.k === "status" ? r.lastOp.line : null }); // načtený / změněný dokument se ztracenou referencí vazby – ⚠ mate.lost (bod 20, kolo 6)
   // načtený / změněný dokument s vazbou v konfliktu (Drážka F9+F9 …) – ⚠ mate.in-conflict s důvodem (VER6-SLOT-NACTENI, kolo 10)

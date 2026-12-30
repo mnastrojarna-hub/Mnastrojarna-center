@@ -22,7 +22,7 @@ describe("kóty nad 1000 mm", () => {
 describe("otevřený bod výkresu jmenuje kótu id listu", () => {
   it("vnitřní id kóty se přepíše na aN", async () => {
     const spy = vi.spyOn(overlaps, "sheetOverlaps").mockReturnValue({ total: 1, byKind: { "text-dim": 1 }, crossings: 0, balloons: 0, hits: [{ kind: "text-dim", at: [0, 0, 1, 1], what: "„20“ × čára kóty fzzw1nb" }] } as never);
-    const [p] = await openPoints([{ name: "List 1", out: { annRefs: { fzzw1nb: "a5" } } as unknown as DrawingResult }]);
+    const [p] = await openPoints([{ name: "List 1", out: { annRefs: { fzzw1nb: "a5" }, polys: [], texts: [] } as unknown as DrawingResult }]);
     spy.mockRestore();
     expect(p).toMatch(/čára kóty a5/);
     expect(p).not.toMatch(/fzzw1nb/);

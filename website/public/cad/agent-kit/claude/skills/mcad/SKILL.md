@@ -10,21 +10,25 @@ PRAVIDLA MCAD: 1) Co začneš v MCADu, dokončíš v MCADu – nikdy jiný CAD, 
 
 ## Postup
 
+0. **Celý úkol jedním voláním.** Nový díl nebo sestava i s výkresem: `export_manufacturing_package` (slova uživatele doslova do
+   `brief`, tvar do `part` v mm, sestava do `parts`; bez MCP `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad balik "<zadání>"`). Jen model
+   `create_3d_cad_model`, jen výkres `create_manufacturing_drawing`, sestava `create_assembly`, oprava listu `repair_drawing`.
+   Stav `done` = předej zprávu; `needs_input` = zeptej se na chybějící údaj; `blocked` = oprav vypsané místo. Jiné tvary krokem 1.
 1. **MCP (první volba).** Když máš nástroje `mcp__mcad__*`: `start` (druh model / výkres / sestava / překreslení
    a název) → přečti CELÝ vrácený text (pravidla a povinné kapitoly) → `run` s textovými příkazy MCADu → `stav` →
    `vykres` (výkres a jeho kontrola) → `kontrola` → `export` → `predat` → `odpoved` (ověří text odpovědi); `nahlasit` pro každou chybu a zádrhel. Každá odpověď končí hlavičkou `J` / `P` a otiskem `MCAD-RULES`:
    drž se řádku `P` (pravidlo pro další krok) a rady `?` u chyby.
 2. **CLI (když MCP chybí).**
-   `npx -y mncad start model "Deska" --out mcad-out` → `npx -y mncad run skript.txt --open "mcad-out/Deska.mcad" --out mcad-out --strict`
-   → `npx -y mncad report "popis zádrhele" --out mcad-out`. Příkazy: `npx -y mncad help commands`, tahák
-   `npx -y mncad help cheat`, hledání `npx -y mncad help search <slova>`.
+   `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad start model "Deska" --out mcad-out` → `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad run skript.txt --open "mcad-out/Deska.mcad" --out mcad-out --strict`
+   → `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad report "popis zádrhele" --out mcad-out`. Příkazy: `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad help commands`, tahák
+   `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad help cheat`, hledání `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad help search <slova>`.
 3. Předání: `předat` vypíše na konci běhu předávací zprávu MCADu a uloží ji do `mcad-out/predani.txt`. **Tvoje
    odpověď uživateli = tato zpráva beze změny a nic jiného** – žádný pozdrav, úvod ani shrnutí; otázky ke kótám „?“
    už ve zprávě jsou.
-   Text v `předat "…"` je jen poznámka, do zprávy se nedostane. Ověř: `npx -y mncad odpoved odpoved.txt --out mcad-out`
+   Text v `předat "…"` je jen poznámka, do zprávy se nedostane. Ověř: `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad odpoved odpoved.txt --out mcad-out`
    (exit 0 = shoda, jinak přesný rozdíl „odstraň / doplň“).
    Zprávu nikdy neupravuj ani nepřepisuj – MCAD ji podepsal (deník `.mcad-predani.json`); upravená, cizí nebo zastaralá
-   zpráva neprojde a nahlásí se. Znovu ji vypíše `npx -y mncad zprava --out mcad-out`. Hák `Stop` kitu po každém tahu během
+   zpráva neprojde a nahlásí se. Znovu ji vypíše `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad zprava --out mcad-out`. Hák `Stop` kitu po každém tahu během
    zakázky zkontroluje všechen tvůj text (i před voláním nástroje) – neshoda zablokuje konec tahu s přesným rozdílem;
    bez předání připomene `předat`. Neptej se ani nežádej o kontrolu mimo zprávu. R23 × R24: otázka na uživatele patří do podepsané zprávy (kóta s „?“ / `doplní zákazník`), nikdy do textu tahu – otázka mimo zprávu zablokuje konec tahu. Závazná je zpráva doslova a její
    pravdivý stav; rozpoznání žádostí a tvrzení v ostatním textu je jen druhá, heuristická vrstva (blok jen při vysoké
@@ -42,7 +46,7 @@ PRAVIDLA MCAD: 1) Co začneš v MCADu, dokončíš v MCADu – nikdy jiný CAD, 
 
 ## Co během zakázky nesmíš (hák `mcad-guard` to odmítne a nahlásí)
 
-- hák pouští jen povolený seznam: `mcad` / `npx -y mncad …`, čtení souborů (`cat`, `ls`, `head`, `grep`, `find` bez
+- hák pouští jen povolený seznam: `mcad` / `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad …`, čtení souborů (`cat`, `ls`, `head`, `grep`, `find` bez
   `-exec`, `sed -n 'X,Yp'`, `awk 'NR>=…'`, `sort`, `diff` – bez `-i`, `w`, `>`, `system()`) a `git status/log/diff`; všechno ostatní odmítne – `python`, `pip`, `uv`, `conda`, `jupyter`, `node`/`deno`/`bun`
   skripty, `bash -c`, `eval`, `env`/`xargs`, `$(…)`, proměnné, zápis přesměrováním (kromě vlastní poznámky `echo … > poznamka.txt` / `.md` / `.log` mimo
   výstupní složku), FreeCAD, CadQuery, OpenSCAD, trimesh,
@@ -60,7 +64,7 @@ PRAVIDLA MCAD: 1) Co začneš v MCADu, dokončíš v MCADu – nikdy jiný CAD, 
   `npx mncad`, které by nespustilo skutečný balík `mncad`; ruční zápis souborů CADu a výkresu (`.pdf`, `.svg`, `.dxf`,
   `.p21`, `.stpz`… i podle obsahu) kdekoli;
 - nová zakázka za běžící (`mcad start` odmítne, `kit.marker-overwrite`). Existující dokument upravuj v zakázce:
-  `npx -y mncad start --open mcad-out/Deska.mcad --out mcad-out` → `npx -y mncad run … --open …`.
+  `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad start --open mcad-out/Deska.mcad --out mcad-out` → `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad run … --open …`.
 
 Výkres dílu nebo sestavy dělej z modelu: `výkres auto`, u sestavy bez výkresů dílů `výkres auto přehled`, pak `výkres export pdf`.
 Kreslit ho ve 2D po souřadnicích (`2d čára`, `2d kóta`) MCAD zastaví (`draft.manual-drawing`); skicu nebo schéma označ `2d účel skica "důvod"`.

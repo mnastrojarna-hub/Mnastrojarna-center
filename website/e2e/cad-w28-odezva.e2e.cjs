@@ -1,4 +1,4 @@
-/** Odezva ve velké sestavě (vlna 28, VE28-13): 1 200 součástí – posun, skrytí, zpět, vložení dílu a otáčení nesmí zaseknout okno. */
+/** Odezva ve velké sestavě (vlna 28, VE28-13): 1 200 součástí – posun, skrytí, zpět, vložení dílu, přepnutí záložky a otáčení nesmí zaseknout okno. */
 const K = require('./lib/klik.cjs');
 const { ok, S } = K.suite('cad-w28-odezva', process.argv[2]);
 /** nejdelší zaseknutí okna v ms; místní cíl je 200, stroj CI bývá 2× pomalejší */
@@ -36,6 +36,9 @@ const LIMIT = Number(process.env.ODEZVA_MS || 500);
   await step('zobrazit', () => run('sestava zobrazit vše'), clean);
   await step('vložit další díl', () => run('vložit "Kotouč" v 0 0 1200 jako "Kotouč 2"'), clean);
   await step('stav', () => run('stav'), (r) => clean(r) && /1\s?202/.test(r));
+  // přepnutí záložky zakládá 3D okno znovu nad týmiž sítěmi (w28pamet-bounds.ts)
+  await step('přepnout na díl', () => run('záložka "Kotouč"'), clean);
+  await step('přepnout zpět na sestavu', () => run('záložka "Rotor"'), clean);
   await step('otáčení myší', async () => {
     await p.mouse.move(700, 450);
     await p.mouse.down({ button: 'middle' });

@@ -1,8 +1,8 @@
 "use client";
-/** Stránka „MCAD pro AI asistenty“ (PL26-08): verze a adresa balíku z nasazeného /cad/cli/latest.json, příkaz s tlačítkem Kopírovat. */
+/** Stránka „MCAD pro AI asistenty“ (PL26-08): verze z nasazeného /cad/cli/latest.json, příkaz s tlačítkem Kopírovat. */
 import { useEffect, useRef, useState } from "react";
-import { LATEST_URL, NPX_FALLBACK } from "@/content/cad-assistants";
-import { SITE } from "@/content/site";
+import { LATEST_URL } from "@/content/cad-assistants";
+import { WEB_NPX } from "@/cad/w28agenti/web-cli";
 
 type Latest = { version: string; tgz: string; date?: string };
 let once: Promise<Latest | null> | undefined;
@@ -47,10 +47,9 @@ export function LatestVersion({ loading, failed, built, locale }: { loading: str
 }
 
 export function CopyCommand({ text, t, plain }: { text: string; t: { copy: string; copied: string; copyFailed: string; copyAria: string }; plain?: boolean }) {
-  const v = useLatest();
   const [state, setState] = useState<"" | "ok" | "fail">("");
   const code = useRef<HTMLElement>(null);
-  const cmd = text.replace("{mcad}", v ? `npx -y ${SITE.url}/cad/cli/${v.tgz}` : NPX_FALLBACK);
+  const cmd = text.replace("{mcad}", WEB_NPX);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(cmd);

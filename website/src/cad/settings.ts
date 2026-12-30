@@ -67,9 +67,11 @@ export type Settings = {
   dimLookDefault?: string;
   /** firemní barevná tabulka tolerancí (w28bezvykresu/table.ts) – díl bez vlastní tabulky ji převezme */
   colorTable?: import("./w28bezvykresu/table").ColorTable;
+  /** BD28-07: barevné tabulky zákazníků (jméno = zákazník), podle kterých se čtou barvy v jejich souborech */
+  customerTables?: import("./w28bezvykresu/table").ColorTable[];
   /** výkres se po změně modelu přepočítá sám (vlna 24, R15); vypnuto = nad listem výrazný pruh „Přepočítat výkres“ */
   autoRecompute?: boolean;
-  /** R26: zastaralé soubory (STEP, PDF, DXF) se po uložení nebo po chvíli klidu přepíšou samy (nezadáno = zapnuto) */
+  /** R26: zastaralé soubory (STEP, PDF, DXF) se po uložení nebo po chvíli klidu přepíšou samy (nezadáno = vypnuto, program to jen nabídne – BD28-16) */
   familyAuto?: boolean;
   /** R26-05: změna dílu v jeho kartě se do sestavy převezme sama, jakmile se na ni přejde (nezadáno = vypnuto, jen nabídne) */
   familyParts?: boolean;
@@ -534,5 +536,5 @@ export function reservedShortcut(id: string, combo: string): string | null {
 
 /** QA3-U55: nastavení doplněné o šablony hlavičky z úložiště (ukládají se mimo stav aplikace – panel Razítko). */
 export function withStoredTemplates(s: Settings, stored: Settings = loadSettings()): Settings {
-  return { ...s, colorTable: stored.colorTable ?? s.colorTable, titleTemplates: stored.titleTemplates ?? s.titleTemplates, titleTemplateDefault: stored.titleTemplates ? stored.titleTemplateDefault : s.titleTemplateDefault, dimLooks: stored.dimLooks ?? s.dimLooks, dimLookDefault: stored.dimLooks ? stored.dimLookDefault : s.dimLookDefault };
+  return { ...s, colorTable: stored.colorTable ?? s.colorTable, customerTables: stored.customerTables ?? s.customerTables, titleTemplates: stored.titleTemplates ?? s.titleTemplates, titleTemplateDefault: stored.titleTemplates ? stored.titleTemplateDefault : s.titleTemplateDefault, dimLooks: stored.dimLooks ?? s.dimLooks, dimLookDefault: stored.dimLooks ? stored.dimLookDefault : s.dimLookDefault };
 }

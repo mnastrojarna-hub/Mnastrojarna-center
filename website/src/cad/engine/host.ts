@@ -67,8 +67,8 @@ export type UiHooks = {
   afterRun?(): void;
   /** příkaz `nastavení …` změnil nastavení – aplikace ho použije jako OK v okně Nastavení (bez háčku = CLI, jen paměť) */
   settings?(s: Settings): void;
-  /** rodina souborů (R26-07): přepsat zastaralé soubory cestou pruhu, jakmile běh skončí */
-  family?(op: "update"): void;
+  /** rodina souborů (R26-07): přepsat zastaralé soubory cestou pruhu, jakmile běh skončí; `ids` = jen tyto záznamy exportů */
+  family?(op: "update", ids?: readonly string[]): void;
 };
 
 /** výsledky dvojic (klíč = obsah dílů + vzájemná poloha) – po přerušeném běhu se počítá jen zbytek */

@@ -63,6 +63,10 @@ export function sameCylinder(faces: readonly FaceLite[], index: number): number[
     .filter((f) => f.cyl && !f.cyl.cone && f.cyl.inner === c.inner && Math.abs(f.cyl.r - c.r) < 1e-4 && Math.abs(dot(f.cyl.d, c.d)) > 1 - 1e-6 && offAxis(f.cyl.o, c.o, c.d) < 1e-3 && overlap(c, f.cyl))
     .map((f) => f.index);
 }
+/** leží válcová plocha na zadaném úseku osy (prvek Válec: počátek, směr, výška)? */
+export function onSegment(c: NonNullable<FaceLite["cyl"]>, o: Vec3, d: Vec3, height: number): boolean {
+  return Math.abs(dot(c.d, d)) > 1 - 1e-6 && offAxis(c.o, o, d) < 1e-3 && overlap({ ...c, o, d, h: [0, height] }, c);
+}
 function overlap(a: NonNullable<FaceLite["cyl"]>, b: NonNullable<FaceLite["cyl"]>): boolean {
   const s = dot(sub(b.o, a.o), a.d);
   const k = Math.sign(dot(a.d, b.d));

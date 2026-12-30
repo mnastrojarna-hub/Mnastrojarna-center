@@ -6,15 +6,10 @@
 import type * as r from "replicad";
 import type { FaceLoops } from "../drawing-views";
 import type { CadDoc, Vec2, Vec3 } from "../types";
+import { lengthwise, withoutStruts } from "../w28vykresy2/struts";
 
-/** klíč tělesa bez žeber v `extra` listu (id dalších modelů na listu jsou vlastní řetězce, se zavináčem žádné) */
-export const RIBLESS = "@w26-ribless";
-
-/** dokument bez žeber (null = díl žebro nemá) */
-export function withoutRibs(doc: CadDoc): CadDoc | null {
-  if (doc.kind === "assembly" || !doc.features.some((f) => f.type === "rib" && !f.suppressed)) return null;
-  return { ...doc, features: doc.features.map((f) => (f.type === "rib" ? { ...f, suppressed: true } : f)) };
-}
+/** dokument bez žeber (null = díl žebro nemá); vlna 28: i bez ramen a vzpěr v kruhovém poli */
+export const withoutRibs = withoutStruts;
 /** největší tloušťka žeber dílu [mm] */
 export const ribThickness = (doc: CadDoc): number => doc.features.reduce((m, f) => (f.type === "rib" && !f.suppressed ? Math.max(m, f.thickness) : m), 0);
 
@@ -92,7 +87,16 @@ export function ribHatch(polys: readonly { layer: string; pts: Vec2[] }[], ribs:
     if (!loops?.length) continue;
     const along = planes.some((p) => {
       const [lo, hi] = extentAlong(s, p.n);
-      return hi - lo <= ribs.t * 1.02 + 0.01 && p.at > lo - 1e-6 && p.at < hi + 1e-6;
+      if (p.at <= lo - 1e-6 || p.at >= hi + 1e-6) return false;
+      if (hi - lo <= ribs.t * 1.02 + 0.01) return true;
+      const k = p.n.map(Math.abs).indexOf(Math.min(...p.n.map(Math.abs)));
+      const e: Vec3 = [+(k === 0), +(k === 1), +(k === 2)];
+      const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      const u0 = cross(p.n, e);
+      const l = Math.hypot(...u0);
+      const u = u0.map((c) => c / l) as Vec3;
+      const [us, vs] = [u, cross(p.n, u)].map((d) => extentAlong(s, d)).map(([x, y]) => y - x);
+      return lengthwise(hi - lo, us, vs);
     });
     if (!along) {
       across.push(...loops);

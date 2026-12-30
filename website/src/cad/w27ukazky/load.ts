@@ -7,6 +7,7 @@ import { tr } from "../i18n";
 import type { BuildResult, CadDoc, ComponentSource } from "../types";
 import { examplePart, openExample } from "./pack";
 import { quiet } from "../w28hlaseni/quiet";
+import { noteMateFaces } from "../w28rychlost/mate-faces";
 
 export const exampleUrl = (file: string) => `/cad/ukazky/${file}.mnu`;
 
@@ -47,14 +48,16 @@ export async function loadExampleFile(file: string, o: { signal?: AbortSignal; o
 }
 
 /** Předpočítané díly otevřené ukázky (podle obsahu zdroje); nic otevřeného = prázdná množina a žádná práce. */
-export async function exampleParts(parts: { key: string }[], onChunk: (r: { key: string; result: BuildResult }[]) => void): Promise<Set<string>> {
+export async function exampleParts(parts: readonly { key: string }[], onChunk: (r: { key: string; result: BuildResult }[]) => void): Promise<Set<string>> {
   const hits = new Set<string>();
   if (!blocks.length) return hits;
   ready ??= (async () => {
     const m = new Map<string, BuildResult>();
     for (const b of blocks) {
       const p = await examplePart(b).catch((bug0) => quiet(bug0, "load.p", null));
-      if (p) m.set(p.key, p.result);
+      if (!p) continue;
+      m.set(p.key, p.result);
+      noteMateFaces(p.key, p.result);
     }
     return m;
   })();

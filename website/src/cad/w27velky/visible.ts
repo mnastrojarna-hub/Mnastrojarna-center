@@ -8,21 +8,25 @@
 import type { Vec2 } from "../types";
 
 /** trojúhelníky jednoho výskytu v souřadnicích pohledu (u, v, z po vrcholech); `tol` = odchylka sítě od plochy */
-export type Occluder = { /** body, nebo výpočet do pole platného do dalšího volání */ p: Float64Array | (() => Float64Array); t: Uint32Array; tol: number; lo: [number, number, number]; hi: [number, number, number] };
+export type Occluder = { /** body, nebo výpočet do pole platného do dalšího volání */ p: Float64Array | (() => Float64Array); t: Uint32Array; tol: number; lo: [number, number, number]; hi: [number, number, number]; /** uzavřená síť: smysl odvrácených trojúhelníků v pohledu (znaménko plochy) – za přivrácenými nic nepřidají a nedrží se */ back?: 1 | -1 };
 
-export type Scene = { /** viditelné úseky lomené čáry výskytu `own` jako dvojice parametrů (pořadí úsečky + poměr); null = celá */ visible: (own: number, pts: readonly Vec2[]) => [number, number][] | null };
+export type Scene = { /** viditelné úseky lomené čáry výskytu `own` jako dvojice parametrů (pořadí úsečky + poměr); null = celá */ visible: (own: number, pts: readonly Vec2[]) => [number, number][] | null; /** žádná z úseček výskytu (x1, y1, x2, y2 za sebou) není vidět ani kouskem */ dark: (own: number, edges: () => Float64Array) => boolean };
 
 const GRID = 192;
 
 export function makeScene(list: readonly Occluder[]): Scene {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   let n = 0;
+  /** přivrácený a nenulový v pohledu (hrana na výšku nic nezakrývá) */
+  const area = (P: Float64Array, a: number, b: number, c: number) => (P[b] - P[a]) * (P[c + 1] - P[a + 1]) - (P[b + 1] - P[a + 1]) * (P[c] - P[a]);
+  const keeps = (o: Occluder, s: number) => Math.abs(s) >= 1e-9 && !(o.back && s * o.back > 0);
   for (const o of list) {
     x0 = Math.min(x0, o.lo[0]);
     y0 = Math.min(y0, o.lo[1]);
     x1 = Math.max(x1, o.hi[0]);
     y1 = Math.max(y1, o.hi[1]);
-    n += o.t.length / 3;
+    const P = typeof o.p === "function" ? o.p() : o.p;
+    for (let k = 0; k < o.t.length; k += 3) if (keeps(o, area(P, 3 * o.t[k], 3 * o.t[k + 1], 3 * o.t[k + 2]))) n++;
   }
   const step = Math.max((x1 - x0) / GRID, (y1 - y0) / GRID, 1e-9);
   const nx = Math.floor((x1 - x0) / step) + 1;
@@ -30,7 +34,8 @@ export function makeScene(list: readonly Occluder[]): Scene {
   const cx = (x: number) => Math.max(0, Math.min(nx - 1, Math.floor((x - x0) / step)));
   const cy = (y: number) => Math.max(0, Math.min(ny - 1, Math.floor((y - y0) / step)));
   // trojúhelníky: 9 souřadnic + vlastník; hrana na výšku (nulový průmět) nic nezakrývá
-  const T = new Float64Array(n * 9);
+  // jednoduchá přesnost jako síť sama – milion trojúhelníků drží 64 MB místo 124
+  const T = new Float32Array(n * 9);
   const own = new Int32Array(n);
   let m = 0;
   /** trojúhelníky výskytu i: first[i] … first[i + 1] − 1 */
@@ -40,11 +45,11 @@ export function makeScene(list: readonly Occluder[]): Scene {
     const P = typeof o.p === "function" ? o.p() : o.p;
     for (let k = 0; k < o.t.length; k += 3) {
       const [a, b, c] = [3 * o.t[k], 3 * o.t[k + 1], 3 * o.t[k + 2]];
-      const area = (P[b] - P[a]) * (P[c + 1] - P[a + 1]) - (P[b + 1] - P[a + 1]) * (P[c] - P[a]);
-      if (Math.abs(area) < 1e-9) continue;
+      const s0 = area(P, a, b, c);
+      if (!keeps(o, s0)) continue;
       const q = 9 * m;
       // jednotná orientace – vnitřek je vždy na téže straně hran
-      const [s, e] = area > 0 ? [b, c] : [c, b];
+      const [s, e] = s0 > 0 ? [b, c] : [c, b];
       for (let j = 0; j < 3; j++) {
         T[q + j] = P[a + j];
         T[q + 3 + j] = P[s + j];
@@ -55,7 +60,7 @@ export function makeScene(list: readonly Occluder[]): Scene {
   });
   first[list.length] = m;
   // obálka trojúhelníku v pohledu a rozsah hloubky (x0, y0, x1, y1, z0, z1) – většina dvojic se vyřadí bez počítání průsečíku
-  const B = new Float64Array(m * 6);
+  const B = new Float32Array(m * 6);
   for (let k = 0; k < m; k++) {
     const [q, b] = [9 * k, 6 * k];
     B[b] = Math.min(T[q], T[q + 3], T[q + 6]);
@@ -206,6 +211,17 @@ export function makeScene(list: readonly Occluder[]): Scene {
   const alone = list.map((o, i) => !list.some((q, j) => j !== i && q.hi[2] > o.lo[2] && q.lo[0] < o.hi[0] && q.hi[0] > o.lo[0] && q.lo[1] < o.hi[1] && q.hi[1] > o.lo[1]));
 
   return {
+    dark: (i, edges) => {
+      if (alone[i]) return false;
+      const E = edges();
+      for (let k = 0; k < E.length; k += 4) {
+        const len = Math.hypot(E[k + 2] - E[k], E[k + 3] - E[k + 1]);
+        if (len < 1e-6) continue;
+        const u = hiddenOf(i, E[k], E[k + 1], E[k + 2], E[k + 3]);
+        if (u.reduce((s, [a, b]) => s + b - a, 0) * len < len - 1e-3) return false;
+      }
+      return true;
+    },
     visible: (i, pts) => {
       if (alone[i]) return null;
       const n = pts.length - 1;
@@ -249,4 +265,5 @@ export function sliceLine(pts: readonly Vec2[], a: number, b: number): Vec2[] {
   out.push(at(pts, b));
   return out;
 }
-const lengthOf = (pts: readonly Vec2[], a: number, b: number) => sliceLine(pts, a, b).reduce((s, q, i, l) => (i ? s + Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]) : 0), 0);
+/** délka lomené čáry mezi parametry */
+export const lengthOf = (pts: readonly Vec2[], a: number, b: number) => sliceLine(pts, a, b).reduce((s, q, i, l) => (i ? s + Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]) : 0), 0);

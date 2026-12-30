@@ -1,8 +1,8 @@
 # Mnástrojárna CAD – rozhraní pro AI agenty a automatizaci
 
-> **První cesta: `npx -y mncad`** – balík npm https://www.npmjs.com/package/mncad, bez instalace:
-> `npx -y mncad start model "Deska" --out mcad-out` → `npx -y mncad run skript.txt --open mcad-out/Deska.mcad --out mcad-out`;
-> MCP server `npx -y mncad mcp`; nápověda `npx -y mncad help`, `help guide`, `help commands`, `help cheat`, `help search <slova>`.
+> **První cesta: `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad`** – balík z webu MCADu, bez instalace (na npm je jen starší verze):
+> `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad start model "Deska" --out mcad-out` → `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad run skript.txt --open mcad-out/Deska.mcad --out mcad-out`;
+> MCP server `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp`; nápověda `mncad help`, `help guide`, `help commands`, `help cheat`, `help search <slova>`.
 >
 > **Začněte tahákem (≤ 5 kB):** https://www.mnastrojarna.cz/cad/tahak.md (EN tahak.en.md, DE tahak.de.md), v konzoli
 > `nápověda tahák` (EN `help cheatsheet`, DE `hilfe spickzettel`), v CLI `mcad help cheat`. **Hledání v tomto návodu,
@@ -69,19 +69,25 @@ Následující opravy obsahuje větev `codex/w24-dokonceni`. Jejich dostupnost z
 - **Pohyb.** `clash.invalid` a `clear.invalid` počítají neřešitelné kroky. Zkontrolujte je před vyhodnocením spojitosti a minima vůle. CSV obsahuje zjištěnou kolizi i naměřené minimum v řádku mezilehlého času.
 
 > **Bez instalace: vzdálený MCP server** `https://www.mnastrojarna.cz/mcp` (Claude, ChatGPT, Codex, Gemini CLI). Nástroje
-> `start`, `hledat`, `navod`, `kontrola_zapisu`, `otevrit`, `stav`, `odkaz`, `nahlasit`. Model nepočítá: skript zkontroluje
+> `export_manufacturing_package` a další podle výsledku (níže), `start`, `hledat`, `navod`, `kontrola_zapisu`, `otevrit`, `stav`, `odkaz`, `nahlasit`. Model nepočítá: skript zkontroluje
 > a vydá odkaz, přepočet udělá MCAD v prohlížeči člověka a výsledek vrátí `stav`. Bez něj model není hotový ani ověřený.
 >
+> **Celý úkol jedním voláním:** `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad balik "zadání uživatele doslova"` (EN `package`, DE `paket`), v MCP
+> `export_manufacturing_package` – zadání → model → výkres → kontrola → oprava listu → STEP, PDF, DXF, .mcad a protokol.
+> Stejně pojmenované nástroje v MCP, pluginu i CLI: `create_3d_cad_model`, `create_manufacturing_drawing`, `create_assembly`,
+> `inspect_step_file`, `check_interferences`, `simulate_mechanism`, `repair_drawing`. Stav `done` jen po HOTOVO z `předat`;
+> jinak místo a příkaz k opravě. Stránka: https://www.mnastrojarna.cz/cad/agent.md
+>
 > **První volba pro agenty: MCP server a MCAD agent kit.** Agent s podporou MCP (Claude Code, Claude Desktop, Codex,
-> Cursor…) připojí server `npx -y mncad mcp` – nástroje `start` (zakázka začít), `run` (textové příkazy), `stav`,
+> Cursor…) připojí server `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp` – nástroje `start` (zakázka začít), `run` (textové příkazy), `stav`,
 > `export` a `nahlasit`; pravidla přijdou jako instrukce serveru a každá odpověď nástroje končí hlavičkou J / P
-> a otiskem MCAD-RULES. Claude Code: `npx -y mncad kit claude` nainstaluje do projektu server, dovednost `mcad`
+> a otiskem MCAD-RULES. Claude Code: `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad kit claude` nainstaluje do projektu server, dovednost `mcad`
 > a hák PreToolUse, který během zakázky odmítne Python, pip, FreeCAD, CadQuery, OpenSCAD, trimesh a zápis
 > `.mcad/.step/.stl/.dxf` mimo výstupní složku a každé odmítnutí zařadí jako hlášení (`mcad report --bypass`);
 > ostatní nástroje a MCP servery během zakázky odmítá (ověřený je jen server `mcad`) a `npx mncad` pustí jen skutečný
 > balík `mncad`; bez háku (Codex, ChatGPT) dá `předat` BLOKOVÁNO (`bypass.suspected`), když výstupní složka obsahuje
 > soubor CADu / výkresu, který nezapsal MCAD; úprava existujícího dokumentu: `mcad start --open mcad-out/Deska.mcad --out mcad-out`;
-> Codex: `npx -y mncad kit codex` (blok AGENTS.md a profil bez sítě). Zakázku ukončí člověk: `mcad end`.
+> Codex: `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad kit codex` (blok AGENTS.md a profil bez sítě). Zakázku ukončí člověk: `mcad end`.
 > Návod na jednu stránku: https://www.mnastrojarna.cz/cad/agent-kit/README.md · ChatGPT a jiní hostitelé:
 > https://www.mnastrojarna.cz/cad/agent-kit/chatgpt/instrukce.md
 
@@ -336,9 +342,10 @@ předat pdf step
 | `výkres tolerance <kóta> <tolerance> [pohled <p>]` · `výkres kontrola tolerancí` · `výkres poznámka "…"` · `výkres nepředepsané ISO 2768-mK` · `výkres hrany ISO 13715 …` · `výkres drsnost Ra 3,2` | tolerance ke kótě podle **číselné hodnoty modelu** (`74,175 -0,005`, `Ø40 h6`, `M8 6H`) nebo id (`a12`); kontrola funkčních rozměrů bez tolerance; údaje u razítka |
 | `výkres auto [A4|A3|A2] [lomený řez]` · `výkres hodnocení` (EN `drawing auto`, DE `zeichnung auto`) | **celý strojařský list jedním příkazem** (formát, měřítko, pohledy, řez, detaily, 3D náhled, kóty, razítko, drsnost jako návrh) · skóre listu 0–100 ze skutečného PDF s příkazem opravy u každé ztráty |
 | `výkres dokótovat` · `výkres kontrola úplnosti` · `výkres kontrola kót` · `výkres doplnit kóty [polohy|velikosti|vše|3 5]` · `funkční F7 [H7]` · `funkční "Díra 1" [±0,02]` · `základna A F3` · `funkční [zrušit …]` (EN `drawing check dims`, `drawing complete dims`, `functional`, `functional datum A F3`; DE `zeichnung prüfen maße`, `zeichnung maße ergänzen`, `funktional`, `bezug A F3`) | kontrola kót pro výrobu po položkách (✓ / ◐ / ✗ / – nezkontrolováno, čísla položek): velikosti a polohy prvků výsledného dílu podle geometrie kót, pomocná tělesa se nekótují; doplnění navržených kót; funkční prvky a základny v modelu (velikost, poloha od základny, tolerance) |
-| `tolerance plocha F7, F9 H7` · `tolerance plocha "Díra 1" M8-6H` · `tolerance plocha F2 Ra 0,8 rovinnost 0,02 A dosedací` · `tolerance plocha [seznam]` · `tolerance plocha zrušit F7|vše` (EN `tolerance face …`, DE `toleranz fläche …`) | **bezvýkresová dokumentace**: údaj výroby u plochy modelu (uložení, úchylka, Ra, geometrická tolerance, třída závitu, dosedací plocha, základna) – viz „Bez výkresu“ |
+| `tolerance plocha F7, F9 H7` · `tolerance plocha "Díra 1" M8-6H` · `tolerance plocha Ø40 H7` (všechny díry Ø40; h6 = čepy) · `tolerance plocha F2 Ra 0,8 rovinnost 0,02 A dosedací` · `tolerance plocha [seznam]` · `tolerance plocha zrušit F7|vše` (EN `tolerance face …`, DE `toleranz fläche …`) | **bezvýkresová dokumentace**: údaj výroby u plochy modelu (uložení, úchylka, Ra, geometrická tolerance, třída závitu, dosedací plocha, základna) – viz „Bez výkresu“ |
 | `barvy podle tolerancí [vyp]` · `barvy` · `barvy navrhnout` · `barvy potvrdit 1 3|vše` · `barvy odmítnout 2` · `barevná tabulka [nástrojárna|obrábění|prázdná]` · `barevná tabulka řádek H8 #f08a24 ["popis"]` · `… smazat H8` · `… uložit|načíst firma|"soubor.json"` (EN `colors by tolerance`, `color table …`; DE `farben nach toleranzen`, `farbtabelle …`) | barva plochy podle jejího údaje, legenda s počty ploch, návrhy k potvrzení, firemní tabulka; barvy i legenda jdou do STEP |
-| `bez výkresu kontrola` · `bez výkresu step` · `tolerance obecná ISO 2768-mK [Ra 3,2]` · `tolerance obecná zrušit` (EN `without drawing check`, `tolerance general …`; DE `ohne zeichnung prüfen`, `toleranz allgemein …`) | co na modelu chybí dílně, která nedostane výkres (✗ = nejde předat); se `step` vznikne i soubor. `předat bez výkresu [step] [odkaz]` se na nálezech ✗ zastaví |
+| `barvy soubor` · `barvy soubor 1 H7` · `barvy soubor zákazník "Firma"` · `barvy soubor uložit "Firma"` · `barvy soubor převzít` · `tolerance soubor [převzít]` (EN `colors file …`, `tolerance file take`; DE `farben datei …`, `toleranz datei übernehmen`) | model od zákazníka: význam barev ploch (určí ho zákazník, neodhaduj), zapamatovaná tabulka zákazníka, převzetí do údajů; tolerance uložené ve STEP AP242 |
+| `bez výkresu kontrola` · `bez výkresu step` · `bez výkresu balíček [odkaz] [legenda]` · `tolerance obecná ISO 2768-mK [Ra 3,2]` · `tolerance obecná zrušit` (EN `without drawing check`, `tolerance general …`; DE `ohne zeichnung prüfen`, `toleranz allgemein …`) | co na modelu chybí dílně, která nedostane výkres (✗ = nejde předat); se `step` vznikne i soubor. `balíček` = STEP s barvami a legenda PDF (obrázky s čísly ploch, význam barev, tolerance, tabulka děr); s `odkaz` i QR kód: v mobilu klepnutí na plochu ukáže toleranci. `předat bez výkresu [step] [odkaz]` se na nálezech ✗ zastaví |
 | `výkres aktualizovat tolerance [vše]` (EN `drawing update tolerances`, DE `zeichnung aktualisieren toleranzen`) | převezme na list nynější tolerance modelu (list se sám nikdy nepřepíše – ℹ drawing.tolerances-older) |
 | `výkres stav` | textový stav výkresu: list, měřítko, pohledy, všechny kóty po pohledech, duplicity, chybějící rozměry, co se nevešlo (také `window.mcad.drawingStatus()`) |
 | `výkres přepočítat [vše]` · `výkres kóta průměr pohled horní střed 85 45 místo a4` (EN `drawing recompute [all]`, `… replace a4`; DE `zeichnung aktualisieren [alle]`, `… statt a4`) | **přepočet výkresu po změně modelu** (R15): list nese razítko přepočtu (revize modelu, ze které je spočítaný); po změně modelu je zastaralý – `výkres stav` ukáže řádek „Přepočet: …“ (⚠ a drawing.outdated, když změna zasáhla ruční kóty). Přepočet: kóty dostanou nové hodnoty (výpis „a4 Ø8 H7 → Ø12 H7“), tolerance, uložení, přípony, text a poloha popisku zůstanou; kóta, jejíž hrana / kružnice zanikla, se nesmaže – je **osiřelá** (výpis „osiřelé kóty“, ✗ u exportu listu agenta) a `místo aN` ji připojí k nové geometrii se zachovaným id a tolerancí (nebo `výkres smazat aN`); vydaný list (`výkres vydat`) se nepřepisuje – zůstane drawing.stale do nového vydání; znovu proběhne kontrola kót (nový prvek bez kóty = chybí) a překryvů. Přepsání hodnoty kóty na výkrese model nemění (text kóty od agenta = ✗, R13). `přepočítat vše` přepočítá i listy |
@@ -2506,7 +2513,8 @@ je na jejich řádku.
 | `odkaz` (`link`) | vypíše poslední sdílený odkaz znovu |
 | `odkaz qr` (`link qr`) | **QR kód posledního odkazu běhu** (`sdílet` i soubor `výkres export pdf odkaz`) vlastním kodérem MCADu jako soubor `qr-<název>.svg` (úroveň M) a výpis `= L<n> link act=qr version=… modules=… url=…` – **nikdy externí generátor QR**. `výkres export pdf odkaz` vypíše vedle `URL:` i **přímý odkaz `PDF: …#f=…&open`** (stránka PDF po dešifrování rovnou otevře; QR ho kóduje); `odkaz ověřit <odkaz na soubor>` ho otevře anonymně jako příjemce (stažení, dešifrování, SHA-256, úplné PDF) |
 | `odkaz kopírovat | zpráva | whatsapp | e-mail | zneplatnit` (`link copy | message | whatsapp | email | revoke` · `link kopieren | nachricht | whatsapp | email | widerrufen`) | tlačítka dialogu Sdílet nad posledním odkazem běhu (díl, sestava i 2D výkres): `kopírovat` = řádek `URL: …` + schránka, `zpráva` = text zprávy s odkazem (heslo se do ní nepíše) + schránka, `whatsapp` / `e-mail` = adresa `https://wa.me/?text=…` / `mailto:?subject=…&body=…` s touž zprávou; `zneplatnit` smaže krátký odkaz vlastního úložiště (pak se už neotevře – `odkaz ověřit` dá ✗), odkaz s dokumentem v adrese zneplatnit nejde (✗ s důvodem). Výsledek tlačítka je vždy i výpis `= L<n> link "<dokument>" act=copy|message|whatsapp|email chars=<n>` s adresou / zprávou na dalších řádcích (stručný i plný protokol, JSON `data` = `act`, `url`, `text`, `href`; dlouhý odkaz s dokumentem v adrese se do stručného protokolu nevejde → `protocol-full.txt`). Bez aplikace schránka ℹ `ui.no-view`; starší stav dokumentu = ⚠ `share.stale` místo ✓ |
-| `rodina` (`family` · `familie`) · `rodina přejít model|step|výkres|pdf|dxf|nahoru|"Díl"` (`family go …|up` · `familie gehe …|hoch`) · `rodina aktualizovat` (`family update` · `familie aktualisieren`) · `rodina automatika zapnout|vypnout` (`family auto on|off` · `familie automatik ein|aus`) | **soubory jednoho dílu nebo sestavy pohromadě** (vlna 26, R26; v aplikaci pruh pod kartami): model → STEP → výkres → PDF → DXF, u každého stav, strojově `step=current|stale|none|unknown|external|error|revision … update=<k přepsání> revision=<čeká na novou revizi> auto=on|off`. `přejít` otevře daného člena nebo díl, a co není, založí. `aktualizovat` přepíše zastaralé soubory pod stejným názvem (CLI ve výstupní složce; `updated=` = kolik jich je hotových; v aplikaci je přepíše pruh hned po běhu, proto `updated=0`). **Vydaný výkres se nikdy nepřepíše** – nejdřív `výkres vydat B`. Změna modelu zastará STEP, PDF i DXF; změna výkresu jen PDF a DXF |
+| `rodina` (`family` · `familie`) · `rodina přejít model|step|výkres|pdf|dxf|nahoru|"Díl"` (`family go …|up` · `familie gehe …|hoch`) · `rodina aktualizovat` (`family update` · `familie aktualisieren`) · `rodina automatika zapnout|vypnout` (`family auto on|off` · `familie automatik ein|aus`) | **soubory jednoho dílu nebo sestavy pohromadě** (vlna 26, R26; v aplikaci pruh pod kartami): model → STEP → výkres → PDF → DXF, u každého stav, strojově `step=current|stale|none|unknown|external|error|revision … update=<k přepsání> revision=<čeká na novou revizi> auto=on|off`. `přejít` otevře daného člena nebo díl, a co není, založí. `aktualizovat` přepíše zastaralé soubory pod stejným názvem (CLI ve výstupní složce; `updated=` = kolik jich je hotových; v aplikaci je přepíše pruh hned po běhu, proto `updated=0`). **Vydaný výkres se nikdy nepřepíše** – nejdřív `výkres vydat B`. Změna modelu zastará STEP, výkres, PDF i DXF; změna výkresu jen PDF a DXF. Automatický přepis je výchozí vypnutý, program aktualizaci jen nabídne (`aktualizovat výstupy`) |
+| `aktualizovat výstupy [vše | 1 3 | 4=model | 4=výkres]` (`update outputs [all]` · `ausgaben aktualisieren [alle]`) | **po změně modelu, tolerance nebo výkresu** (v aplikaci tlačítko Aktualizovat vše v pruhu souborů): bez parametru jen očíslovaný výpis, co neodpovídá – údaje u ploch, listy, tolerance a drsnost (stará → nová hodnota, plocha, list), STEP / PDF / DXF, cizí DXF / DWG; nic nezmění. `vše` provede vše kromě rozporů a vydaných výkresů. Ruční hodnota na výkresu zůstane: změnil-li ji člověk jen tam, nabídne se do modelu; liší-li se obě strany, je to rozpor a rozhodne `4=model` / `4=výkres` (rozhodnutí patří uživateli, zeptej se ho). Vydaný výkres se nepřepíše, výběrem vznikne nová revize a soubor vedle vydaného. Cizí DXF / DWG se jen porovná. Strojově `outdated= conflict= revision= updated= failed=`; na konci běhu, který něco zneplatnil, ℹ `outputs.outdated` |
 | `exporty [vymazat]` (`exports [clear]` · `exporte [löschen]`) | **záznamy exportů v dokumentu** (vlna 22, bod 20): každý `export …`, `výkres export …`, `skica export dxf` i export tlačítkem zapíše formát, soubor, revizi modelu `r·a1b2c3` a čas; po změně modelu je záznam „⚠ ZASTARALÝ“ s příkazem, který export zopakuje (soubor na disku se sám nepřepisuje); záznamy se ukládají s dokumentem (.mcad, sdílení); `zpět` / Ctrl+Z záznam nesmaže (soubor existuje) – k vrácenému modelu je ZASTARALÝ, `exporty vymazat` Zpět vrátí |
 | `výstupy [zastaralé]` (`outputs [stale]` · `ausgaben [veraltet]`) · `zastaralé` | přehled výstupů dokumentu: vydání každého listu, exporty a **seznam zastaralých výstupů** – vydané listy ze starší revize modelu, exporty ze starší revize, uložené analýzy, které pro nynější stav neplatí (kolize, stav vazeb, pohyb, měření, porovnání), kopie dílů v sestavě starší než díl; u každé položky příkaz, který ji opraví |
 | `přepočítat vše` (`recompute all` · `alles neu berechnen`) | přepočítá, co jde bez člověka: **v sestavě nejdřív otevřené podsestavy a výkresy dílů v jejich záložkách, od nejhlubších** (MG27-17), pak kopie dílů v sestavě (`sestava obnovit vše` – list sestavy s kusovníkem pak ukáže obnovené údaje), stav vazeb, `kolize`, `pohyb spustit`, všechny listy; vypíše, co **musí udělat člověk**: vydaný list ze starší revize (`výkres vydat B`), nový export, zopakovat měření / porovnání. Nikdy sám nevydává revizi ani nepřepisuje soubory. GUI: panel „Zastaralé výstupy“ v rohu 3D okna s tlačítkem „Přepočítat vše“ (týž příkaz). **✓ jen s platným výsledkem bez nálezu**: nalezená kolize (`⚠ kontrola kolizí znovu (kolize) – nalezeno kolizí: N`), nesplněné vazby, studie, která nedoběhla, a podpříkaz s ⚠/✗ jsou ⚠ s důvodem; vazby se ztracenou referencí jsou v „Zbývá udělat ručně“; strojová část končí `warned=N` |
@@ -3176,7 +3184,8 @@ pixely v 3D okně:
   ℹ `functional.refound`; plocha, která se posunula nebo není jednoznačná, ⚠ `functional.lost` a zůstává „nezkontrolováno“.
   Poloha šikmé díry se kontroluje v bodě vstupu (úhel osy „nezkontrolováno“), skica na ploše rovnoběžné se základní rovinou
   jako na základní rovině; skica v šikmé rovině „nezkontrolováno“.
-- **Bez výkresu (tolerance u ploch, barvy)**: pravda je údaj u plochy (`tolerance plocha …`), barva z něj plyne podle barevné
+- **Bez výkresu (tolerance u ploch, barvy)**: jedním voláním `mncad balik "deska 100 × 60 × 12 z C45, díra Ø25 H7 uprostřed, spodní
+  plocha Ra 0,8, bez výkresu"` (v MCP `export_manufacturing_package` se slovy „bez výkresu“ v brief; strany pole part `faces`). Pravda je údaj u plochy (`tolerance plocha …`), barva z něj plyne podle barevné
   tabulky (první vyhovující řádek; bez údaje „obecná tolerance“, údaj bez řádku = vypsaný „mimo tabulku“). Týž údaj bere výkres
   (nový / dokótovaný list), STEP i kontrola kót. Údaj na stěně díry patří prvku Díra (všem jejím dírám) a přežije každou změnu;
   jiná plocha se po změně dohledá, jinak ⚠ `functional.lost`. Závit nese prvek díry – `M8-6G` mu změní třídu, jiný závit je ✗.
@@ -3185,9 +3194,18 @@ pixely v 3D okně:
   STEP dílu s údaji je AP242: uložení, úchylky, geometrické tolerance, základny a drsnost jsou navázané na plochy a čte je stroj
   (CMM, CAM). Závit, dosedací plocha, poznámky, obecná tolerance a údaje bez jasné základny jdou jako text na ploše; řádek kontroly
   exportu říká, kolik je čeho, a chybí-li v souboru údaj, je to ⚠ `out.pmi-missing`. Díl bez údajů zůstává AP214. Sestava údaje nenese.
+  Do dílny: `bez výkresu balíček` = STEP; legenda je přímo v něm vedle dílu a v MCADu ve 3D okně, žádný papír navíc. `odkaz` přidá odkaz do mobilu, `legenda` list PDF s čísly ploch – jen když ho uživatel chce.
+  `bez výkresu postup` z tolerancí odvodí, čím plochu obrobit, který údaj ji zdražuje a co by stačilo povolit; je to vodítko –
+  uživateli to nabídni jako možnost, toleranci sám neměň.
+  Když dílna už starší model má, `bez výkresu změny` vypíše, co je od předání jinak (nová, změněná, zrušená tolerance);
+  totéž je na legendě v balíčku.
+  Hotový kus: `měřicí protokol` vypíše znaky s mezemi (čísla jako v legendě), `naměřeno 1 10,012 2 ok kus 2` zapíše hodnoty
+  a hned řekne vyhovuje / nevyhovuje, `měřicí protokol pdf|csv` je soubor (bez hodnot prázdný k vyplnění). Naměřené hodnoty
+  nikdy nevymýšlej – jen ty, které dodal člověk nebo měřicí přístroj. Po změně tvaru dílu se měří znovu.
   Návrhy (`barvy navrhnout`) nikdy nepotvrzuj za uživatele: vypiš je a nech ho rozhodnout. Šablona tabulky není norma.
   Po změně tolerance starší výkres zůstane (ℹ `drawing.tolerances-older`), přepíše ho jen `výkres aktualizovat tolerance`; dřívější
-  STEP je zastaralý. V sestavě se barvy podle tolerancí nekreslí.
+  STEP je zastaralý. V sestavě `barvy podle tolerancí [vyp]` přepne jen pohled;
+  díly, STEP ani revize se tím nemění.
 - **Výstupní brána výkresu (vlna 24, R19–R21)** – každý soubor výkresu z textové cesty (`výkres export …`,
   `výkres export … dokument`, CLI `--formats`, HTTP, `window.mcad.exportDrawing`) projde jedním místem:
   1. **otevřené body** listu: varování listu (nepředepsané tolerance, neúplné kóty, ztracené úpravy, uzavřené řetězce R18b,
@@ -4010,6 +4028,8 @@ třídí. Nejčastější:
 | `drawing.thread-class-missing` ✗ agent / ⚠ člověk | označení závitu na listu bez toleranční třídy ISO 965 (R11) | `výkres tolerance aN 6H` (vnější 6g), `závit M20×1,5-6g …` |
 | `out.pmi-missing` | zpětné čtení STEP nenašlo tolerance, které model má (plocha po změně zmizela, tvar nešel navázat) | údaj zadej znovu (`tolerance plocha …`) a `export step`; chybí-li dál, předej i výkres |
 | `mbd.incomplete` | dílu bez výkresu chybí údaje, které by dílna jinak četla z listu | doplň vypsané (`tolerance plocha …`, `tolerance obecná …`) a znovu `bez výkresu kontrola` |
+| `outputs.outdated` ℹ | po změně modelu nebo tolerancí neodpovídá výkres nebo soubor (vyjmenované) | `aktualizovat výstupy` (nabídka), `aktualizovat výstupy vše` |
+| `outputs.update-failed` ⚠ | vybraná položka se neaktualizovala, s důvodem | odstranit příčinu, příkaz zopakovat |
 | `drawing.tolerances-older` ℹ | tolerance v modelu se od listu liší (list se sám nepřepíše) | `výkres aktualizovat tolerance` |
 | `drawing.tolerance-missing` ⚠ | `výkres kontrola tolerancí`: funkční rozměr / tolerovaná kóta předlohy bez tolerance (jeden řádek za rozměr) | `výkres tolerance aN …` |
 | `drawing.bom-overflow` ⚠ | kusovník se na list nevejde ani ve sloupcích (počet chybějících řádků); `drawing.overlap` ⚠ navíc hlásí překryvy celého listu (balónky, odkazové čáry × balónky, kotvy jiných pozic pod 1 mm a kóty, texty, kóty, geometrie, tabulky, rám) s počtem po druzích | větší formát, `výkres kusovník list`, `výkres pozice pohled …`, `výkres pozice zamknout …` |
@@ -4264,7 +4284,7 @@ mcad run a.txt --open mcad-out/Deska.mcad --out mcad-out
 mcad run b.txt --resume mcad-out/session.mcad-ws --out mcad-out
 ```
 
-MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:
+MCP (`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp`) – parametry `tools/call` po řadě:
 
 ```mcad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Deska"}}

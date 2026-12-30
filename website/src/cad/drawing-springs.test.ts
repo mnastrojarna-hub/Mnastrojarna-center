@@ -17,7 +17,7 @@ import { makeDrawing, projectionStats, type DrawingResult, type Poly } from "./d
 import { annLabel } from "./drawing-marks";
 import { smartDrawing } from "./drawing-dims-harness";
 import { drawingDoc, drawnSpringIndices, hasDrawnSprings, isSpringEnvelope, springEnvelopeDims, springMarksOf, type SpringMark } from "./drawing-doc";
-import { clearDrawingModels, drawingBody } from "./drawing-models";
+import { clearDrawingModels, drawingBody, MAX_BODIES } from "./drawing-models";
 import { inSpringEnvelope, mergeSpans, springWireLines, visibleSpans } from "./drawing-springs";
 import { makeFromText } from "./library";
 import { setLang } from "./i18n";
@@ -283,7 +283,8 @@ describe("obal vinutí v jádře a výkres", () => {
 
   it("mezipaměť těles listů: týž dokument = totéž těleso (bez nové projekce), nejdéle nepoužitý ze 4+ se uvolní", { timeout: 120_000 }, async () => {
     clearDrawingModels();
-    const docs = [10, 20, 30, 40, 50].map((h) => part(`D${h}`, [box([h, 10, 10], [0, 0, 0])]));
+    const n = MAX_BODIES.part;
+    const docs = Array.from({ length: n + 1 }, (_, i) => 10 + 10 * i).map((h) => part(`D${h}`, [box([h, 10, 10], [0, 0, 0])]));
     let builds = 0;
     const build = async (d: CadDoc) => {
       builds++;
@@ -294,17 +295,27 @@ describe("obal vinutí v jádře a výkres", () => {
     makeDrawing(a!, { name: "A", material: "" }, { dimensions: "none" });
     const hlr1 = projectionStats.hlr - before;
     expect(hlr1).toBeGreaterThan(0);
-    for (const d of docs.slice(1, 4)) await drawingBody(d, build);
+    for (const d of docs.slice(1, n)) await drawingBody(d, build);
     const again = await drawingBody(docs[0], build);
     expect(again).toBe(a);
     makeDrawing(again!, { name: "A", material: "" }, { dimensions: "none" });
     expect(projectionStats.hlr - before).toBe(hlr1); // projekce z mezipaměti
-    expect(builds).toBe(4);
-    await drawingBody(docs[4], build); // 5. dokument vyřadí nejdéle nepoužitý (D20), ne právě použitý D10
+    expect(builds).toBe(n);
+    await drawingBody(docs[n], build); // dokument nad počet vyřadí nejdéle nepoužitý (D20), ne právě použitý D10
     expect(await drawingBody(docs[0], build)).toBe(a);
-    expect(builds).toBe(5);
+    expect(builds).toBe(n + 1);
     await drawingBody(docs[1], build);
-    expect(builds).toBe(6);
+    expect(builds).toBe(n + 2);
+    clearDrawingModels();
+  });
+  it("listy dílů nevyřadí těleso sestavy, ke které patří (VE28-13)", async () => {
+    clearDrawingModels();
+    const docs = Array.from({ length: MAX_BODIES.part + 2 }, (_, i) => 10 + 10 * i).map((h) => part(`E${h}`, [box([h, 10, 10], [0, 0, 0])]));
+    const build = async () => r.makeBox([0, 0, 0], [1, 1, 1]) as r.Shape3D;
+    const asm = { ...docs[0], name: "S", kind: "assembly", features: [], components: [] } as unknown as CadDoc;
+    const a = await drawingBody(asm, build);
+    for (const d of docs) await drawingBody(d, build);
+    expect(await drawingBody(asm, build)).toBe(a);
     clearDrawingModels();
   });
 });

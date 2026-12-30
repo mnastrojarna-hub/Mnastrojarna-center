@@ -7,6 +7,6 @@
   "homepage": "https://www.mnastrojarna.cz/cad/agent-kit/README.md",
   "keywords": ["cad", "step", "drawing", "výkres", "cnc", "mcad"],
   "mcpServers": {
-    "mcad": { "command": "npx", "args": ["-y", "mncad", "mcp", "--out", "mcad-out"] }
+    "mcad": { "command": "npx", "args": ["-y", "--registry=https://www.mnastrojarna.cz/cad/cli/", "mncad", "mcp", "--out", "mcad-out"] }
   }
 }

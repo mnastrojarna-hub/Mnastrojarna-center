@@ -11,13 +11,13 @@ import { whyText } from "./w26vykres/tol-why";
 import { fitPlayLines, tolCounts } from "./w26vykres/tol-count";
 import { valueChanges } from "./drawing-recompute-values";
 import { applyTemplate, defaultTemplateRec, deleteTemplate, findTemplate, removeTemplate, sameName, saveTemplate, settingsPersist, templateFromMeta, templatesLine, templateText, withDocTemplate, type TitleTemplateRec } from "./title-templates";
-import { overlapIssueText, sheetOverlaps } from "./drawing-overlaps";
 import { positionLines } from "./drawing-pos-agent";
 import { bomAuto } from "./w27velky/bom-auto";
 import { posCheckLine } from "./w27velky/pos-check";
 import type { DrawingCmd, SheetRef, TitleField } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
 import { yieldSectionLetter } from "./w27vykres/section-letter";
+import { closeLetterGaps } from "./w28vykresy2/letters";
 import { defaultDrawingOptions, holeRowText, nextDetailLabel, modelViewKey, scaleLabel, STANDARD_SCALES, viewExtent, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type PlacedView, type RevisionItem, type ViewKey } from "./drawing";
 import { type SmartDims, type SmartReport } from "./drawing-dims";
 import { dimDuplicates } from "./drawing-dimdup";
@@ -36,12 +36,13 @@ import { freeMark, dimsOverIso, shapeClashes, tidyMarks } from "./w27vykres/spre
 import { angleRoom } from "./w28motor/angle-room";
 import { clearHits, revealCallouts } from "./w27vykres/clear-hits";
 import { clearAfterNote } from "./w28motor/after-note";
-import { overlapsAll } from "./w26vykres/frame-gap";
+import { fullOverlaps, overlapsAll } from "./w26vykres/frame-gap";
 import { crowdDetails } from "./w27vykres/detail-crowd";
 import { shaftCut } from "./w27vykres/shaft-cut";
 import { laidText, layoutRows, repackScaled } from "./w27vykres/rows-pack";
 import { blockedText, coveredBy, roomForRows, roomText, slideTexts, smartKeys, takeOver } from "./w27vykres/neat";
 import { mixedGroup, modelRaDias } from "./w28bezvykresu/dias";
+import type { SheetTake } from "./w28provazani/sheet-tols";
 import { sheetBehind } from "./w28bezvykresu/sheet-state";
 import { tolSig } from "./w28bezvykresu/sig";
 import { basisOf, orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
@@ -90,6 +91,7 @@ import { CodedError, scopedText } from "./engine/codes";
 import { issueSheet, modelId, nextRev as nextRevOf, sheetIssueLine, sheetState, staleSheetText, withdrawIssue, withdrawnTrace, withdrawnTraceText } from "./doc-outputs";
 import { asmWeldIssues } from "./asm-weld-check";
 import { confirmTitleKeys, prefDefaultKeys } from "./w25g/title-defaults";
+import { withGeneral } from "./w25g/title-general";
 import { asksTitle } from "./w26vykres/proposals";
 import { relayout } from "./w26vykres/relayout";
 import { hasSubs, levelExtras, switchSheets } from "./w26podsestavy/bom-level";
@@ -264,7 +266,7 @@ export function newSheetTitle(doc: CadDoc): Record<string, unknown> {
   const pm = sheetPrefs().meta;
   // vlna 25 kolo 7 (qr): buňky vyplněné z Nastavení firmy se pamatují jako výchozí – k potvrzení (w25g/title-defaults.ts)
   const pref = prefDefaultKeys(pm);
-  return { name: doc.name, number: doc.props?.number ?? "", author: doc.props?.author || pm.author || "", revision: doc.props?.revision ?? "", tolerance: pm.tolerance ?? "", ...(pm.roughness ? { roughness: pm.roughness } : {}), ...(pm.edges ? { edges: pm.edges } : {}), ...(pref.length ? { prefDefaults: pref } : {}), ...defaultTemplate() };
+  return withGeneral({ name: doc.name, number: doc.props?.number ?? "", author: doc.props?.author || pm.author || "", revision: doc.props?.revision ?? "", tolerance: pm.tolerance ?? "", ...(pm.roughness ? { roughness: pm.roughness } : {}), ...(pm.edges ? { edges: pm.edges } : {}), ...(pref.length ? { prefDefaults: pref } : {}), ...defaultTemplate() }, doc);
 }
 
 /** Nový list s výchozími volbami (Chytré kóty, předvolby z Nastavení). */
@@ -1067,14 +1069,17 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     return true;
   };
   /** vlna 26: strojařskost listu ze zpětně čteného PDF do protokolu (řádky) i jako ℹ drawing.score */
-  const rate = async () => {
-    const [{ scoreLines }, { scoreSheet }] = [await import("./w26vykres/score"), await import("./w26vykres/score-sheet")];
-    const l = scoreLines(await scoreSheet(doc, idx, compute, extras, await env.brief?.()));
+  const rate = async (made = false) => {
+    const [{ scoreLines }, { scoreSheet }, { afterAuto, autoMade }] = [await import("./w26vykres/score"), await import("./w26vykres/score-sheet"), await import("./w28vykresy2/after-auto")];
+    let score = await scoreSheet(doc, idx, compute, extras, await env.brief?.());
+    // MO28-64: list, který `výkres auto` právě vytvořil, tentýž příkaz znovu nezlepší
+    if (autoMade(doc, sheet(), made) && score.losses.length) score = afterAuto(score, { res: await computeSheet(), anns: sheet().annotations, o: sheetOptions(sheet()), view: (k) => VIEW_NAME(k, sheetOptions(sheet())) });
+    const l = scoreLines(score);
     log.push(...l);
     issues.push({ level: "note", code: "drawing.score", kind: "other", text: l.map((x) => x.trim()).join(" · "), sheetId: sheet().id });
   };
   /** BD28: tolerance, drsnost, geometrické tolerance a základny z modelu na list; list pak nese otisk nynějších tolerancí */
-  const fromModel = async (mode: "fill" | "update"): Promise<{ n: number; open: number }> => {
+  const fromModel = async (mode: "fill" | "update", take?: SheetTake): Promise<{ n: number; open: number }> => {
     if (doc.kind === "assembly" || doc.kind === "draft") return { n: 0, open: 0 };
     const spec = tolSig(doc);
     let [n, open] = [0, 0];
@@ -1083,6 +1088,8 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const r = await modelToSheet({
         doc,
         mode,
+        base: sheet().basis?.tols,
+        take,
         anns: () => sheet().annotations,
         setAnns: (annotations) => void put({ ...sheet(), annotations }),
         compute: computeSheet,
@@ -1092,11 +1099,13 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       for (const l of r.log) if (l.startsWith("! ")) issue("other", l); else log.push(l);
       [n, open] = [r.changed, r.open];
     }
-    // co se na list nedostalo, nesmí list vydávat za nynější tolerance
-    if (open) return { n, open };
-    const { spec: _old, ...b } = sheet().basis ?? basisOf(modelId(doc));
-    void _old;
-    put({ ...sheet(), basis: { ...b, ...(spec ? { spec } : {}) } });
+    // co se na list nedostalo nebo o čem má rozhodnout člověk, nesmí list vydávat za nynější tolerance
+    if (spec || sheet().basis?.spec) {
+      const { sheetTols, stampTols } = await import("./w28provazani/sheet-tols");
+      const res = await computeSheet();
+      const st = sheetTols(doc, sheet(), res, sheetDimCheck(doc, withAnnotations(res, sheet().annotations), sheet().annotations, sheetOptions(sheet())));
+      put(stampTols(doc, sheet(), st, { open: open > 0, take, basis: () => basisOf(modelId(doc)) }));
+    }
     return { n, open };
   };
   const done = (r: Omit<DrawingCmdResult, "doc" | "log">): DrawingCmdResult => {
@@ -1235,7 +1244,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const pc = posCheckLine(doc, sheetOptions(sheet()), now, extras);
       if (pc?.ok) log.push(pc.line);
       else if (pc) issue("other", pc.line);
-      await rate();
+      await rate(true);
       return done({ changed: true, open: true });
     }
     case "score": {
@@ -1246,10 +1255,10 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       if (doc.kind === "assembly" || doc.kind === "draft") throw new Error(tr("výkres aktualizovat tolerance: jen u výkresu dílu"));
       const cur = idx;
       const curId = activeId;
-      for (const j of cmd.all ? doc.drawings!.map((_, k) => k) : [idx]) {
+      for (const j of cmd.all ? doc.drawings!.map((_, k) => k) : [cmd.at ? Math.max(0, doc.drawings!.findIndex((s) => s.id === cmd.at)) : idx]) {
         idx = j;
         activeId = sheet().id;
-        const { n, open } = await fromModel("update");
+        const { n, open } = await fromModel("update", cmd.take);
         if (!open) log.push(n ? tr("✓ list {0} nese nynější tolerance modelu – změn {1}", sheetName(doc, idx), n) : tr("✓ list {0} už nese nynější tolerance modelu", sheetName(doc, idx)));
       }
       idx = cur;
@@ -1395,7 +1404,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const out = withAnnotations(res, anns);
         const dc = sheetDimCheck(doc, out, anns, o);
         if (dc) log.push(`  ${dimCheckLine(dc)}`);
-        log.push(`  ${tr("Překryvy na listu: {0}", sheetOverlaps(out).total)}`);
+        log.push(`  ${tr("Překryvy na listu: {0}", fullOverlaps(out).total)}`);
       }
       idx = cur;
       return done({ changed: any, open: false });
@@ -1622,7 +1631,10 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const o1 = sheetOptions(sheet());
         const left = (o1.details ?? []).filter((d) => !d.auto || !gone.has(d.label));
         if (left.length < (o1.details ?? []).length) {
-          put({ ...sheet(), options: { ...o1, details: left } as unknown as Record<string, unknown> });
+          const lt = closeLetterGaps({ ...o1, details: left }, sheet().annotations); // MO28-65: písmena po sobě
+          put({ ...sheet(), options: { ...o1, details: lt?.details ?? left } as unknown as Record<string, unknown>, ...(lt ? { annotations: lt.anns } : {}) });
+          if (lt) f.anns = sheet().annotations;
+          for (const x of f.added) x.ann = f.anns.find((a) => a.id === x.ann.id) ?? x.ann;
           tidied = true;
           res = await computeSheet();
         }
@@ -2500,7 +2512,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   else if (o.bomOnly) L.push(tr("List jen s kusovníkem – pohledy ani kóty nemá"));
   else {
     // sestava: celkové rozměry po osách X / Y / Z jako kontrola listu sestavy (R4O1-15 – osa bez pravoúhlého pohledu chybí)
-    const chk = doc.kind === "assembly" ? asmOverallCheck(out.views, out.texts) : dimCheck(doc, bbox, out.texts);
+    const chk = doc.kind === "assembly" ? asmOverallCheck(out.views, out.texts, out.outerRing) : dimCheck(doc, bbox, out.texts);
     L.push(tr("Kontrola kót: celkové rozměry {0}/{1} (sestava – rozměry dílů se kontrolují na výkresech dílů)", chk.filter((x) => x.present).length, chk.length));
   }
   if (!dc) L.push(...(asmSheetCheck(doc, s, out, o, { partHasDrawing: partDrawingOf(extras) })?.lines ?? []));
@@ -2543,7 +2555,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   if (o.models?.length) L.push(tr("Další modely: {0}", o.models.map((x) => `„${x.name}“ (${VIEW_NAME(x.view)}, ${x.scale === "auto" ? tr("auto") : scaleLabel(x.scale)})`).join(" · ")));
   L.push(...viewsStatusLines(res, o, anns, s.meta as Partial<DrawingMeta>));
   // pozice po pohledech, kusovník a překryvy celého listu (vlna 22, bod 17 – cad/drawing-overlaps.ts)
-  const ov = sheetOverlaps(out);
+  const ov = fullOverlaps(out);
   L.push(...positionLines(res, o, ov));
   L.push(...viewRangeLines(res, o));
   if (res.warnings.length) L.push(tr("Varování výkresu: {0}", res.warnings.join("; ")));

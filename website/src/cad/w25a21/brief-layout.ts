@@ -29,6 +29,11 @@ export function symOf(text: string): BriefSym | null {
 
 /** rozteč souměrně ke středu „rozteč …“ se nečte jako roztečná kružnice */
 export const isLinearPitch = (ft: string): boolean => symOf(ft) !== null;
+/** „rozteč 120 × 70“ bez slova „souměrně“ není roztečná kružnice Ø120; polohy zadání neuvádí, jen vzdálenosti (vlna 28, AG28-02) */
+export const pairPitch = (ft: string): [number, number] | null => {
+  const m = PITCH.exec(ft);
+  return m && m[2] !== undefined ? [num(m[1]), num(m[2])] : null;
+};
 
 /** „na středu“, „uprostřed“, „ve středu“, „in the middle“, „in der Mitte“ = středová díra */
 export const CENTER_W = /\b(?:uprostred\w*|(?:ve|na|do)\s+stred\w*|in\s+the\s+(?:middle|centre|center)|in\s+der\s+mitte)\b/;

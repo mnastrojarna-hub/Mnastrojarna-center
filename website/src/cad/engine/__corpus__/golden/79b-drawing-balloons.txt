@@ -106,6 +106,7 @@ Komponenty: Deska 1 [0; 0; 0] ⚓ · Deska 2 [25; 0; 16] · Deska 3 [50; 0; 0] �
 Sestava: 12 komponent (12 dílů po rozložení podsestav) · obálka 95 × 40 × 23 mm · objem Σ 13,20 cm³ · hmotnost Σ 0,104 kg
 Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kartě Sestava
 === run 2 ===
+ℹ po změně neodpovídá: výkres List 1 je starší než model – aktualizovat výstupy
 ✓ komponenta „Deska 12“ vložena do sestavy
 Pozice: 12 (přední 5, horní 7) · přiřazené ručně 4 · posunuté 1 · zamčené 1 · nevešlo se 0 · křížení odkazů 0
   přední: 5–8, 12
@@ -164,6 +165,7 @@ Komponenty: Deska 1 [0; 0; 0] ⚓ · Deska 2 [25; 0; 16] · Deska 3 [50; 0; 0] �
 Sestava: 13 komponent (13 dílů po rozložení podsestav) · obálka 95 × 70 × 23 mm · objem Σ 14 cm³ · hmotnost Σ 0,110 kg
 Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kartě Sestava
 === run 4 ===
+ℹ po změně neodpovídá: výkres List 1 je starší než model – aktualizovat výstupy
 ✓ nový díl „Deska K“ – nová záložka
 → Kvádr 1 (box) přidán – výsledek po výpočtu níže
 ℹ řádek 3: stav modelu po tomto příkazu se samostatně nestavěl (následovala další změna) – ověřen je až stav po řádku 6

@@ -22,6 +22,7 @@ Prvky:
  1. Kvádr 1 [box, id #] ✓ přidáno 24000 mm³ · těleso platné – 60 × 40 × 10 mm, new, roh [0; 0; 0]
 === run 2 ===
 ⚠ vydaný výkres neodpovídá modelu: list „List 1“ vydán jako rev. A z modelu r·? (?.?.????), model je teď r·? – vydejte novou revizi: výkres vydat B
+ℹ po změně neodpovídá: výkres List 1 je starší než model, PDF „Deska_A_vykres.pdf“ je starší než model – aktualizovat výstupy
 → Kvádr 1: size [60; 40; 10] → [30; 40; 10] – výsledek po výpočtu níže
 ✓ Kvádr 1 (box) · přidáno 12000 mm³ · těleso platné
 
@@ -34,6 +35,7 @@ Revize modelu: r·?
 Prvky:
  1. Kvádr 1 [box, id #] ✓ přidáno 12000 mm³ · těleso platné – 30 × 40 × 10 mm, new, roh [0; 0; 0]
 === run 3 ===
+ℹ po změně neodpovídá: výkres List 1 je starší než model, PDF „Deska A znovu.pdf“ je starší než výkres – aktualizovat výstupy
 Výkres „List 1“: list A4 na šířku · měřítko 1:1 · pohledy: přední, horní, levý, izometrie · kóty: Chytré kóty (řetězově)
 Změna modelu na listu (1): 60 → 30 – výkres změny hotovo
 Listy (1): 1 „List 1“ A4 (aktivní)

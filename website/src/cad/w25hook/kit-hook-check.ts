@@ -230,12 +230,12 @@ export async function kitCheckOnStart(o: { cwd: string; env: Env; version: strin
   if (st.active) return [];
   // kolo 18 (obejit, OB18-12): kit Codex – hák tu neexistuje, hlídá MCAD sám (schránka zakázky, záznam výstupů, mcad odpoved)
   if (st.host === "codex") return [tr("ℹ projekt s kitem Codex: hák tu není – MCAD hlídá sám (trvalá schránka zakázky mimo projekt, záznam výstupů, kontrola odpovědi mcad odpoved); zakázku ukončí člověk: mcad end")];
-  if (st.host !== "claude") return [tr("ℹ hák MCAD agent kitu tu není (hostitel mimo Claude Code) – technickou zábranu má jen Claude Code: npx -y mncad kit claude")];
+  if (st.host !== "claude") return [tr("ℹ hák MCAD agent kitu tu není (hostitel mimo Claude Code) – technickou zábranu má jen Claude Code: npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad kit claude")];
   const line = await queueKitIssue({ env: o.env, version: o.version, dir: m?.out || path.dirname(o.markerFile), code: KIT_HOOK_MISSING, st });
   return [
     st.why.some((w) => /hook-changed$/.test(w))
-      ? tr("⚠ hák MCAD agent kitu NENÍ aktivní ({0}): obsah háku se liší od kitu MCADu (podvržený nebo upravený hák) – zakázka běží bez technické zábrany a zásah je nahlášen. Obnovte ho: npx -y mncad kit claude --force (pak restart relace Claude Code).", st.why.join(", "))
-      : tr("⚠ hák MCAD agent kitu NENÍ aktivní ({0}) – zakázka běží bez technické zábrany obejití. Nainstalujte ho: npx -y mncad kit claude (pak restart relace Claude Code).", st.why.join(", ") || "-"),
+      ? tr("⚠ hák MCAD agent kitu NENÍ aktivní ({0}): obsah háku se liší od kitu MCADu (podvržený nebo upravený hák) – zakázka běží bez technické zábrany a zásah je nahlášen. Obnovte ho: npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad kit claude --force (pak restart relace Claude Code).", st.why.join(", "))
+      : tr("⚠ hák MCAD agent kitu NENÍ aktivní ({0}) – zakázka běží bez technické zábrany obejití. Nainstalujte ho: npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad kit claude (pak restart relace Claude Code).", st.why.join(", ") || "-"),
     `ℹ ${line}`,
   ];
 }
@@ -256,7 +256,7 @@ export async function kitCheckOnCall(o: { cwd: string; env: Env; version: string
   const line = await queueKitIssue({ env: o.env, version: o.version, dir, code, st, prev: kit.sha });
   return [
     lost
-      ? tr("⚠ hák MCAD agent kitu byl během zakázky {0} odstraněn nebo vypnut ({1}) – to je obejití pravidel; vraťte ho: npx -y mncad kit claude", found.marker.job, st.why.join(", ") || "-")
+      ? tr("⚠ hák MCAD agent kitu byl během zakázky {0} odstraněn nebo vypnut ({1}) – to je obejití pravidel; vraťte ho: npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad kit claude", found.marker.job, st.why.join(", ") || "-")
       : tr("⚠ nastavení Claude Code nebo hák kitu se během zakázky {0} změnily (otisk {1} → {2}) – změna je nahlášena", found.marker.job, kit.sha.slice(0, 8), st.sha.slice(0, 8)),
     `ℹ ${line}`,
   ];

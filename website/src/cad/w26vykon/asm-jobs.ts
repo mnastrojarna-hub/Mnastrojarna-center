@@ -32,6 +32,13 @@ export type AsmWorkers = {
   make(): KernelClient;
   /** strom hotového souboru (prohlížeč ho čte v pomocném jádře, aby se rozhraní nezastavilo) */
   split(data: Uint8Array, k: () => KernelClient): Promise<StepSplit | null>;
+  /**
+   * málo různých dílů modelovaných v MCADu (VE28-13): hlavní jádro je má postavené, pomocná by je stavěla znovu (turbína s 19 díly
+   * 2,5 minuty a 1,2 GB navíc) – zápis, míry modelu i zpětné čtení souboru pak počítá ono. Prohlížeč ne: hlavní jádro kreslí a odpovídá na myš.
+   */
+  own?: number;
+  /** uklidí hotové soubory dílů – soubor sestavy je v tu chvíli v paměti několikrát (díly, celek, kopie s revizí) */
+  tidy?(): void;
   /** po kolika bajtech dat dílů jádro vyměnit (výchozí 120 MB) */
   recycle?: number;
   /** i otevření velké sestavy ve více jádrech a v odlehčeném režimu (CLI; prohlížeč to dělá v import-watch.ts) */
@@ -69,8 +76,16 @@ function leavesOf(doc: CadDoc): Map<string, Leaf> {
   return out;
 }
 
+/** viditelných kusů je dost už podle počtu – bez klíčů obsahu dílů (okno se ptá po každé změně sestavy) */
+function manyShown(doc: CadDoc): boolean {
+  let n = 0;
+  const walk = (d: CadDoc, depth: number): boolean => depth <= MAX_DEPTH && (d.components ?? []).some((c) => !c.hidden && (c.source.kind === "asm" ? walk(c.source.doc, depth + 1) : ++n >= BIG.occurrences));
+  return walk(doc, 0);
+}
+
 export function isBigAsm(doc: CadDoc): boolean {
   if (doc.kind !== "assembly" || !doc.components?.length) return false;
+  if (manyShown(doc)) return true;
   const l = [...leavesOf(doc).values()];
   return l.length >= BIG.parts || l.reduce((s, x) => s + x.count, 0) >= BIG.occurrences || l.reduce((s, x) => s + sizeOf(x.source), 0) >= BIG.bytes;
 }
@@ -125,7 +140,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
   const enough = (p: Part | undefined, exactMax: number, full: boolean) => p !== undefined && (p === null || (p.exactMax >= exactMax && (p.full || !full)));
 
   /** pustí `one` nad položkami ve více jádrech; `kind` = popis dílu do hlášky */
-  async function run<T extends { name: string; bytes: number }>(op: string, items: T[], one: (k: KernelClient, x: T) => Promise<void>): Promise<void> {
+  async function run<T extends { name: string; bytes: number }>(op: string, items: T[], one: (k: KernelClient, x: T) => Promise<void>, own = false): Promise<void> {
     if (job) throw new Error(tr("Jiná úloha nad velkou sestavou ještě běží – počkejte na její konec, nebo ji zrušte."));
     const me = (job = { stop: false, pool: new Set<KernelClient>() });
     const t0 = Date.now();
@@ -139,6 +154,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       let used = 0;
       let raw = "";
       const fresh = () => {
+        if (own) return (k = kernel);
         if (k) {
           k.shutdown();
           me.pool.delete(k);
@@ -153,7 +169,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       try {
         for (let x = queue.shift(); x; x = queue.shift()) {
           if (me.stop) throw new CadCancelled();
-          if (!k || used + x.bytes > (h.recycle ?? RECYCLE_BYTES)) fresh();
+          if (!k || (!own && used + x.bytes > (h.recycle ?? RECYCLE_BYTES))) fresh();
           used += x.bytes;
           try {
             await one(k!, x);
@@ -179,14 +195,14 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
         queue.length = 0;
         throw e;
       } finally {
-        if (k) {
+        if (k && !own) {
           (k as KernelClient).shutdown();
           me.pool.delete(k);
         }
       }
     };
     try {
-      const n = Math.max(1, Math.min(items.length, h.count(items.length)));
+      const n = Math.max(1, Math.min(items.length, own ? 1 : h.count(items.length)));
       const res = await Promise.allSettled(Array.from({ length: n }, worker));
       if (me.stop) throw new CadCancelled();
       const bad = res.find((r): r is PromiseRejectedResult => r.status === "rejected");
@@ -197,6 +213,12 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       emit(null);
     }
   }
+
+  /** díly drží hlavní jádro (jen modelované, bez dat ze souborů) */
+  const isOwn = (l: Iterable<Leaf>): boolean => {
+    const all = [...l];
+    return all.length <= (h.own ?? 0) && all.every((x) => x.source.kind === "part" && !blobRefsIn(x.source).size);
+  };
 
   /** strom viditelných komponent; díly bez tělesa a prázdné podsestavy se vynechají (jako při složení v jednom jádře) */
   function treeOf(doc: CadDoc, has: (key: string, vkey: string) => boolean): MergeNode {
@@ -247,13 +269,14 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       }
       header ||= head.slice(0, head.indexOf("DATA;"));
       [...l.looks.keys()].forEach((look, i) => got.set(`${l.key}|${look}`, mergePart(r.steps?.[i] ?? r.step!, l.name)));
-    });
+    }, isOwn(leaves.values()));
     if (!got.size) throw new Error(tr("Model je prázdný."));
     // pořadí dílů podle sestavy, ne podle toho, které jádro skončilo dřív – stejný model = stejné bajty
     const parts = new Map([...leaves.values()].flatMap((l) => [...l.looks.keys()].map((look) => `${l.key}|${look}`)).filter((k) => got.has(k)).map((k) => [k, got.get(k)!] as const));
     header = header.replace(/(FILE_NAME\s*\(\s*'(?:[^']|'')*'\s*,\s*')\d{4}-[^']*'/, "$12000-01-01T00:00:00'").replace(/,'MCAD pcurve-refine[^']*'/, "");
     // tentýž zápis jako markStepRefine (formats/step-pcurves.ts) – největší odchylka a součet hran přes díly
     if (refine.edges) header = header.replace(/FILE_DESCRIPTION\(\('(?:[^']|'')*'/, (s) => `${s},'MCAD pcurve-refine edges=${refine.edges} pcurves=${refine.pcurves} dev-before=${refine.before.toExponential(2)} dev-after=${refine.after.toExponential(2)} mm${refine.c3 ? ` curves3d=${refine.c3}` : ""}'`);
+    h.tidy?.();
     const m = await mergeStep(treeOf(doc, (_k, vk) => parts.has(vk)), parts, {
       header: new TextEncoder().encode(`${header}DATA;\n`),
       tooBig: (mb) => new Error(tr("Paměť: soubor STEP celé sestavy by měl {0} MB, do paměti se vejde nejvýš {1} MB. Exportujte sestavu po podsestavách.", mb, 1900)),
@@ -267,12 +290,13 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     const leaves = leavesOf(doc);
     // model: míry z exportu; chybí-li (jiná mez, jiná relace), dopočítají se
     await modelStats([...leaves.values()], exactMax, full, "exportStats");
-    const helper = h.make();
+    h.tidy?.();
+    let helper: KernelClient | null = null;
     let split: StepSplit | null;
     try {
-      split = await h.split(data, () => helper);
+      split = await h.split(data, () => (helper ??= h.make()));
     } finally {
-      helper.shutdown();
+      (helper as KernelClient | null)?.shutdown();
     }
     if (!split) throw new Error(tr("soubor neobsahuje strom sestavy"));
     const nodes = new Map(split.nodes.map((n) => [n.pd, n]));
@@ -284,7 +308,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       const st = h.stats?.get(key) ?? (await k.stepStats(bytes, full, exactMax));
       read.set(x.pd, st);
       h.stats?.put(key, st);
-    });
+    }, isOwn(leaves.values())); // jako u malé sestavy: soubor čte totéž jádro, má na to volné místo po stavbě
     /** míry výrobku ze souboru; díl z více těles je v souboru malá podsestava */
     const memo = new Map<number, KernelShapeStats | null>();
     const fileOf = (pd: number, depth = 0): KernelShapeStats | null => {
@@ -362,7 +386,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       known.set(l.key, r ? { stats: r.stats, exactMax, full } : null);
       const key = r && h.stats ? modelStatsKey(l.source, exactMax, full) : null;
       if (key) h.stats!.put(key, r!.stats);
-    });
+    }, isOwn(leaves));
   }
 
   async function validity(doc: CadDoc, maxFaces = EXACT_MAX_FACES): Promise<ValidityResult> {
@@ -403,6 +427,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
       if (!job) return kernel.cancel();
       job.stop = true;
       for (const k of job.pool) k.shutdown();
+      if (!job.pool.size) kernel.cancel(); // díly počítá hlavní jádro
       return true;
     },
     busy: () => !!job || kernel.busy(),

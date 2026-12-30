@@ -10,7 +10,8 @@ import { VIEW_CS } from "./agent-drawing";
 import { rangesText } from "./drawing-balloons";
 import { lockGenerated } from "./drawing-boxsel";
 import { withAnnotations, type DrawingOptions, type DrawingResult, type GenEdit } from "./drawing";
-import { overlapAdvice, overlapSummary, sheetOverlaps, type SheetOverlaps } from "./drawing-overlaps";
+import { overlapAdvice, overlapSummary, type SheetOverlaps } from "./drawing-overlaps";
+import { fullOverlaps } from "./w26vykres/frame-gap";
 import { tr } from "./i18n";
 import type { DrawingDoc, Vec2 } from "./types";
 
@@ -44,7 +45,7 @@ export function positionLines(res: DrawingResult, o: Partial<DrawingOptions>, ov
 }
 
 /** kontrola překryvů hotového listu (výsledek jádra + poznámky listu) */
-export const overlapsOf = (res: DrawingResult, s: DrawingDoc): SheetOverlaps => sheetOverlaps(withAnnotations(res, s.annotations));
+export const overlapsOf = (res: DrawingResult, s: DrawingDoc): SheetOverlaps => fullOverlaps(withAnnotations(res, s.annotations));
 
 /** Provede `výkres pozice …` nad aktivním listem. */
 export async function applyPosCmd(ctx: Ctx, cmd: Exclude<PosCmd, { op: "bomsheet" | "techsheet" }>): Promise<{ log: string[]; changed: boolean; open: boolean }> {

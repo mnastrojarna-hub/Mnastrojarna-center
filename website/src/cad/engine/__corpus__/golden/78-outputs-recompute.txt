@@ -32,6 +32,7 @@ Revize modelu: r·?
 Výkres: list „List 1“ vydán jako rev. A z modelu r·? (?.?.????) – odpovídá modelu
 Exporty: 1 – všechny z nynější revize modelu (výpis: exporty)
 === run 3 ===
+ℹ po změně neodpovídá: STEP „Nastroj.step“ je starší než model – aktualizovat výstupy
 ✓ záložka „Deska A“ (díl) je aktivní – další příkazy pracují s ní
 → Kvádr 1: size [100; 60; 20] → [100; 60; 25] – výsledek po výpočtu níže
 ⚠ řádek 3: díl „Deska A“ je v sestavě „Nástroj“ jako kopie – v sestavě: sestava obnovit "Deska A"; změna (geometrie) se do sestavy sama nepromítne

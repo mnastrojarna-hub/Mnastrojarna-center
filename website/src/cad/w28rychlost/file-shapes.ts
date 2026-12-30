@@ -11,6 +11,7 @@ import { bytesToB64, b64ToBytes } from "../blobs";
 import { sourceKey } from "../assembly";
 import type { BuildResult, CadDoc } from "../types";
 import { SHAPE_STAMP } from "../w25gui18/app-version";
+import { mateFacesOf, noteMateFaces } from "./mate-faces";
 import { noteBug } from "../w28hlaseni/quiet";
 import { packPart, unpackPart } from "../w26vykon/lite";
 import { canDeflate } from "../w26vykon/lite-codec";
@@ -25,7 +26,7 @@ const MAX_BODIES = 16 * 1048576;
 /** z posledních otevřených souborů se v paměti drží nejvýš tolik */
 const KEEP_BYTES = 64 * 1048576;
 
-const packed = new WeakMap<BuildResult, string | null>();
+const packed = new WeakMap<BuildResult, { b: string | null; faces: number }>();
 const known = new Map<string, { app: string; data: string; body?: string }>();
 let bytes = 0;
 
@@ -38,15 +39,18 @@ export async function packShapes(keys: Iterable<string>, resultOf: (key: string)
   for (const key of new Set(keys)) {
     const r = resultOf(key);
     if (!r?.mesh?.triangles.length || r.paramErrors?.length || r.status.some((s) => !s.ok)) continue;
-    let b = packed.get(r);
+    const mateFaces = mateFacesOf(key); // VE28-14: plochy vazeb, ať přepočet po otevření díl nestaví
+    const faces = Object.keys(mateFaces ?? {}).length;
+    const had = packed.get(r);
+    let b = had?.faces === faces ? had.b : undefined;
     if (b === undefined) {
       try {
-        b = bytesToB64(await packPart(r, { part: key, quality: QUALITY, kernel: version }));
+        b = bytesToB64(await packPart(mateFaces ? { ...r, mateFaces } : r, { part: key, quality: QUALITY, kernel: version }));
       } catch (bug0) {
         noteBug(bug0, "file-shapes.packShapes");
         b = null;
       }
-      packed.set(r, b);
+      packed.set(r, { b, faces });
     }
     if (!b || sum + b.length > MAX_BYTES) continue;
     sum += b.length;
@@ -103,6 +107,7 @@ export async function shapeOf(key: string, version = SHAPE_STAMP): Promise<{ res
     const u = await unpackPart(b64ToBytes(x.data));
     if (!u || u.level !== "full" || u.head.part !== key || !u.result.mesh || !Array.isArray(u.result.status)) return null;
     const current = x.app === version && u.head.kernel === version;
+    if (current) noteMateFaces(key, u.result);
     return { result: current && x.body ? { ...u.result, exact: b64ToBytes(x.body) } : u.result, current };
   } catch (bug0) {
     noteBug(bug0, "file-shapes.shapeOf");

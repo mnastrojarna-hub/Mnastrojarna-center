@@ -6,8 +6,8 @@ Bez serveru použij instrukce níže.
 
 Vlož do „Vlastních instrukcí“ / instrukcí projektu nebo GPT. Během zakázky v MCADu **vypni nástroj pro spouštění
 kódu** (Code Interpreter / Analýza dat) – agent pak nemá kudy MCAD obejít. Hostitel s podporou MCP: připoj server
-`npx -y mncad mcp` (pravidla pak přicházejí v každé odpovědi nástroje).
-Hostitel s vlastním terminálem a Node 22+: `npm install -g mncad` nebo rovnou `npx -y mncad start model "název"`; agent v prohlížeči
+`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp` (pravidla pak přicházejí v každé odpovědi nástroje).
+Hostitel s vlastním terminálem a Node 22+: `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad start model "název"`; agent v prohlížeči
 bez terminálu pracuje v konzoli MCADu (Ctrl+Shift+K). Odkaz od člověka i obrázek QR kódu otevře `--open "<odkaz | qr.png>"`.
 
 ```

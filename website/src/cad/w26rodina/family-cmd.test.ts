@@ -43,7 +43,7 @@ describe("rodina souborů textem: provedení", () => {
   it("výpis ukáže stav a strojovou část", async () => {
     const t = await run("rodina");
     expect(t).toMatch(/Rodina souborů: Deska/);
-    expect(t).toMatch(/step=stale drawing=none pdf=none dxf=none update=1 revision=0 auto=on/);
+    expect(t).toMatch(/step=stale drawing=none pdf=none dxf=none update=1 revision=0 auto=off/);
     expect(t).toMatch(/rodina aktualizovat/);
   });
   it("aktualizace v aplikaci jde přes pruh a nic nevydává za hotové", async () => {

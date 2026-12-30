@@ -41,7 +41,7 @@ const W: Record<PathLang, PathWords> = {
       "Celou práci dělej jen příkazy MCADu uvnitř zakázky: zakázka první, hned po ní zadání uživatele doslova (`zadání \"…\"` – předat s ním porovná rozměry, A21), `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Pokyn zákazníka ke změně zapiš jako doplněk doslova (`zadání doplnit \"…\"` – jen přidává, původní zadání zůstává; splněný doplněk = HOTOVO a jeho znění je ve zprávě v oddílu Změny zadání; druhé `zadání \"…\"` = přepis, K POTVRZENÍ). Přesně tyto ukázky spouští test dokumentace.",
     console: "Konzole (Ctrl+Shift+K) nebo `await window.mcad.run(text, { protocol: \"short\" })` (stručný protokol s úplnou hlavičkou J) – jeden skript:",
     cli: "CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes `--resume`):",
-    mcp: "MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:",
+    mcp: "MCP (`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp`) – parametry `tools/call` po řadě:",
     result:
       "Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J … verified=1 … origin=native export=ok`, STEP se štítkem NATIVNÍ; `mcad overit <STEP> <.mcad>` vrátí `verdict=native`.",
     edit:
@@ -59,7 +59,7 @@ const W: Record<PathLang, PathWords> = {
       "Do all the work with MCAD commands inside a job: the job first, right after it the user's brief verbatim (`brief \"…\"` – deliver compares the dimensions with it, A21), `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). Write a customer's change instruction as an amendment, verbatim (`brief amend \"…\"` – it only adds, the original brief stays; a fulfilled amendment = DONE and its wording is in the message under “Brief changes”; a second `brief \"…\"` = a rewrite, TO CONFIRM). The documentation test runs exactly these examples.",
     console: "Console (Ctrl+Shift+K) or `await window.mcad.run(text, { protocol: \"short\" })` (short protocol with the full J header) – one script:",
     cli: "CLI – scripts and commands (keep the same output folder, later runs via `--resume`):",
-    mcp: "MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:",
+    mcp: "MCP (`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp`) – `tools/call` parameters in order:",
     result:
       "Result: the handover line `state=hotovo … origin=native`, the header `J … verified=1 … origin=native export=ok`, the STEP labelled NATIVE; `mcad overit <STEP> <.mcad>` returns `verdict=native`.",
     edit:
@@ -77,7 +77,7 @@ const W: Record<PathLang, PathWords> = {
       "Die ganze Arbeit nur mit MCAD-Befehlen in einem Auftrag: Auftrag zuerst, gleich danach die Vorgabe des Benutzers wörtlich (`vorgabe \"…\"` – übergeben vergleicht die Maße damit, A21), `übergeben` zuletzt, kein Import eines fertigen Körpers (Import = MIT IMPORT, nie FERTIG). Eine Änderungsanweisung des Kunden als Ergänzung wörtlich schreiben (`vorgabe ergänzen \"…\"` – fügt nur hinzu, die ursprüngliche Vorgabe bleibt; erfüllte Ergänzung = FERTIG, ihr Wortlaut steht in der Nachricht unter „Änderungen der Vorgabe“; eine zweite `vorgabe \"…\"` = Neufassung, ZU BESTÄTIGEN). Der Dokumentationstest führt genau diese Beispiele aus.",
     console: "Konsole (Strg+Umschalt+K) oder `await window.mcad.run(text, { protocol: \"short\" })` (Kurzprotokoll mit vollem J-Kopf) – ein Skript:",
     cli: "CLI – Skripte und Befehle (gleicher Ausgabeordner, weitere Läufe mit `--resume`):",
-    mcp: "MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:",
+    mcp: "MCP (`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp`) – `tools/call`-Parameter der Reihe nach:",
     result:
       "Ergebnis: Übergabezeile `state=hotovo … origin=native`, Kopf `J … verified=1 … origin=native export=ok`, STEP mit Etikett NATIV; `mcad overit <STEP> <.mcad>` liefert `verdict=native`.",
     edit:

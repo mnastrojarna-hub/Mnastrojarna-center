@@ -17,7 +17,7 @@ import type { Vec2 } from "../types";
 import { normFinds, type NormInfo } from "./norm";
 
 export type ScoreKey = "format" | "scale" | "projection" | "surface" | "title" | "details" | "overlaps" | "dims" | "lying" | "preview" | "style" | "norm";
-export type ScoreLoss = { key: ScoreKey; pts: number; text: string; fix: string };
+export type ScoreLoss = { key: ScoreKey; pts: number; text: string; fix: string; /** druh ztráty pro radu po `výkres auto` (w28vykresy2/after-auto.ts) */ tag?: "overlap" | "frame" | "tight" };
 export type Score = { total: number; max: Record<ScoreKey, number>; losses: ScoreLoss[]; /** změřené hodnoty */ seen: { format: string; scale: number | null; dims: number; overlaps: number } };
 
 export const SCORE_MAX: Record<ScoreKey, number> = { format: 8, scale: 10, projection: 10, surface: 10, title: 10, details: 6, overlaps: 12, dims: 10, lying: 4, preview: 4, style: 4, norm: 12 };
@@ -95,10 +95,10 @@ function cell(p: RbPage, key: string): string | null {
 
 export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** co z papíru poznat nejde pro kontrolu norem (norm.ts) */ norm?: NormInfo; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[]; /** úpravy ze zadání, které výkres neuvádí (V26-05) */ treat?: TreatGap[] } = {}): Score {
   const losses: ScoreLoss[] = [];
-  const lose = (key: ScoreKey, pts: number, text: string, fix: string) => {
+  const lose = (key: ScoreKey, pts: number, text: string, fix: string, tag?: ScoreLoss["tag"]) => {
     const left = SCORE_MAX[key] - losses.filter((l) => l.key === key).reduce((n, l) => n + l.pts, 0);
     const k = Math.min(left, pts);
-    if (k > 0) losses.push({ key, pts: k, text, fix });
+    if (k > 0) losses.push({ key, pts: k, text, fix, ...(tag ? { tag } : {}) });
   };
   const dims = measuredDims(p);
   const lens = dims.filter((d) => d.value > 0 && d.len > 1);
@@ -171,25 +171,29 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
   // --- detaily: kóta kratší než šířka vlastního čísla se šipkami (nahuštěná) v hlavním měřítku
   const main = scale ?? 1;
   const tight = lens.filter((d) => Math.abs(d.len / d.value - main) < 0.05 * main && d.len < 4.2 && !d.dia);
-  if (tight.length) lose("details", 4 * tight.length, tr("nahuštěné kóty drobných prvků ({0}) patří do detailu ve větším měřítku", tight.map((d) => d.text).join(", ")), "výkres auto");
+  if (tight.length) lose("details", 4 * tight.length, tr("nahuštěné kóty drobných prvků ({0}) patří do detailu ve větším měřítku", tight.map((d) => d.text).join(", ")), "výkres auto", "tight");
 
   // --- překryvy textů (z papíru) a přesná kontrola listu
   const B = p.texts.filter((t) => t.s.trim()).map((t) => ({ t, b: boxOf(t) }));
   let tt = 0;
-  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (B[i].b[0] + 0.3 < B[j].b[2] - 0.3 && B[j].b[0] + 0.3 < B[i].b[2] - 0.3 && B[i].b[1] + 0.3 < B[j].b[3] - 0.3 && B[j].b[1] + 0.3 < B[i].b[3] - 0.3) tt++;
-  const ov = Math.max(tt, x.overlaps ?? 0);
-  if (ov) lose("overlaps", 4 * ov, tr("překryvy na listu: {0}", ov), "výkres auto");
+  const pairs: string[] = [];
+  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (B[i].b[0] + 0.3 < B[j].b[2] - 0.3 && B[j].b[0] + 0.3 < B[i].b[2] - 0.3 && B[i].b[1] + 0.3 < B[j].b[3] - 0.3 && B[j].b[1] + 0.3 < B[i].b[3] - 0.3 && ++tt) pairs.push(`„${B[i].t.s.trim()}“ × „${B[j].t.s.trim()}“`);
+  // MO28-63: počet je přesná kontrola listu (táž jako `overlaps=` a `výkres stav`); dvojice textů přes sebe, kterou ukáže jen
+  // soubor, se hlásí zvlášť jménem
+  const ov = x.overlaps ?? tt;
+  if (ov) lose("overlaps", 4 * ov, tr("překryvy na listu: {0}", ov), "výkres auto", "overlap");
+  else if (tt) lose("overlaps", 4 * tt, tr("texty přes sebe v souboru: {0}", pairs.slice(0, 3).join("; ")), "výkres auto");
 
-  if (x.atFrame) lose("overlaps", 6, tr("kóty blíž než 4 mm k rámu listu: {0}", x.atFrame), "výkres auto");
+  if (x.atFrame) lose("overlaps", 6, tr("kóty blíž než 4 mm k rámu listu: {0}", x.atFrame), "výkres auto", "frame");
   if (x.mismatch?.length) lose("overlaps", 12, tr("soubor neodpovídá listu: {0}", x.mismatch.slice(0, 3).join("; ")), "výkres ověřit výstup");
 
   // --- kótování
   if (x.missing) lose("dims", 3 * x.missing, tr("chybí {0} rozměrů dílu", x.missing), "výkres dokótovat");
   if (!dims.length && !x.assembly) lose("dims", 10, tr("list nemá délkové kóty"), "kótovat chytře");
 
-  // --- dlouhý díl podélně (AU26-12)
+  // --- dlouhý díl podélně (AU26-12); sestava se neotáčí, kreslí se v pracovní poloze (plan.ts planAssembly, MO28-62)
   const hv = (d: "h" | "v") => Math.max(0, ...dims.filter((q) => q.dir === d && !q.dia && Math.abs(q.len / q.value - main) < 0.05 * main).map((q) => q.value));
-  if (hv("v") >= 1.4 * Math.max(hv("h"), 1e-6) && hv("h") > 0) lose("lying", 4, tr("dlouhý díl stojí – délka {0} je svisle", hv("v")), "výkres auto");
+  if (hv("v") >= 1.4 * Math.max(hv("h"), 1e-6) && hv("h") > 0 && !x.assembly) lose("lying", 4, tr("dlouhý díl stojí – délka {0} je svisle", hv("v")), "výkres auto");
 
   // --- 3D náhled v menším měřítku s popisem (V26-03, AU26-12)
   const cap = T.filter((q) => /^\d+:\d+$/.test(q.s) && !(said ?? "").startsWith(q.s + " ") && q.t.size >= 2.8 && !(pl && q.t.y > pl.y - 25 && q.t.x > pl.x));
