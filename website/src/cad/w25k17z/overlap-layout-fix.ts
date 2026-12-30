@@ -7,7 +7,7 @@
  * (drawing-overlaps.ts, w25mcpx/overlap-tip.ts, code-advice.ts) a místo nich MCAD:
  *  1. zkusí nejbližší větší formáty listu a nejbližší menší normalizovaná měřítka – TÝMŽ příkazem, jaký by agent napsal
  *     (`výkres A3`, `výkres měřítko 2:1`: rozbor `parseAgentText` → `applyDrawingCmd` nad kopií dokumentu),
- *  2. spočítá list po příkazu stejně jako kontrola listu (`sheetOverlaps` nad poznámkami se sloučenými Chytrými kótami),
+ *  2. spočítá list po příkazu stejně jako kontrola listu (`overlapsAll` nad poznámkami se sloučenými Chytrými kótami),
  *  3. nabídne jen příkaz, se kterým překryvů ubude (nejlépe na 0) a list se vejde (žádné ✗ / „pohledy se nevejdou“);
  *     když nepomůže žádný, řekne to poctivě a příkaz nejmenuje.
  */
@@ -45,7 +45,7 @@ let busy = false;
 export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingCompute, extras: DrawingExtras | undefined, before: number): Promise<LayoutFix | null> {
   const s = doc.drawings?.[idx];
   if (!s || before <= 0 || busy || doc.kind === "draft") return null;
-  const [{ parseAgentText }, da, { withAnnotations }, { sheetOverlaps }] = await Promise.all([import("../agent"), import("../drawing-agent"), import("../drawing"), import("../drawing-overlaps")]);
+  const [{ parseAgentText }, da, { withAnnotations }, { overlapsAll }] = await Promise.all([import("../agent"), import("../drawing-agent"), import("../drawing"), import("../w26vykres/frame-gap")]);
   const res0 = await compute(doc, da.sheetMeta(doc, s, idx, extras), da.sheetOptions(s));
   const cands = layoutCandidates(res0.sheet.name, res0.scaleValue);
   if (!cands.length) return null;
@@ -71,7 +71,7 @@ export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingComput
       const o2 = da.sheetOptions(s2);
       const res = await compute(doc2, da.sheetMeta(doc2, s2, idx, extras), o2);
       const anns = o2.dimensions === "smart" && res.smart ? (da.mergeSmart(s2.annotations, o2, res.smart, false, res.views)?.annotations ?? s2.annotations) : s2.annotations;
-      const after = sheetOverlaps(withAnnotations(res, anns)).total;
+      const after = overlapsAll(withAnnotations(res, anns));
       if (after < before && (!best || after < best.after)) best = { say: c.say, before, after };
       if (best?.after === 0) break;
     }

@@ -1,0 +1,8 @@
+hrany kóty {0} leží daleko od sebe, detail je najednou neukáže – vnější šipky jsou podle ISO 129-1 v pořádku, nic neměňte	die Kanten des Maßes {0} liegen weit auseinander, eine Einzelheit zeigt sie nicht zusammen – äußere Pfeile sind nach ISO 129-1 in Ordnung, nichts ändern
+přesuňte {0} (výkres upravit {1} odsazení=…), nebo jednu z nich dejte do jiného pohledu	{0} verschieben (výkres upravit {1} odsazení=…) oder eines davon in eine andere Ansicht setzen
+texty přes sebe v souboru: {0}	sich überdeckende Texte in der Datei: {0}
+výkres auto už to líp neumí – upravte ručně, nebo nahlaste: nahlásit "{0}"	výkres auto kann es nicht besser – von Hand ändern oder melden: nahlásit "{0}"
+  detail {0} ({1}): převody a drobné díly, které se v měřítku celku slévají	  Einzelheit {0} ({1}): Getriebe und Kleinteile, die im Maßstab der Gesamtansicht zusammenlaufen
+  obrys v tabulce bodů ({0}): číslo bodu, Ø a délka od levého čela; v řezu jen hlavní rozměry	  Kontur in der Punktetabelle ({0}): Punktnummer, Ø und Länge ab der linken Stirnfläche; im Schnitt nur die Hauptmaße
+Body obrysu – délka L od levého čela řezu	Konturpunkte – Länge L ab der linken Stirnfläche des Schnitts
+Bod	Punkt

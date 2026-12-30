@@ -8,12 +8,13 @@ import { subArc, type PolyArc } from "../drawing-arcs";
 import type { Vec2, Vec3 } from "../types";
 import { hiddenItems, lineEdges, netOf, type Item, type Net } from "../w28pamet/cover";
 import { meshOf, occsOf, toLocal, type Occ } from "./parts";
+import { mendRuns, specks } from "../w28vykresy2/whole-edges";
 import { drawStep } from "./progress";
-import { makeScene, sliceLine, type Occluder, type Scene } from "./visible";
+import { lengthOf, makeScene, sliceLine, type Occluder, type Scene } from "./visible";
 
 export type Geo = { lines: Vec2[][]; arcs: (PolyArc | undefined)[]; ents: ViewEnt[] };
 /** průmět jednoho dílu v jeho souřadnicích (mezipaměť podle dílu a směru je u volajícího) */
-export type PartView = (shape: r.Shape3D, cam: Cam, hidden: boolean, /** dovolená odchylka čar (mm) */ tol: number, /** skryté hrany bude chtít další volání */ soon?: boolean) => { vis: Geo; hid: Geo | null };
+export type PartView = (shape: r.Shape3D, cam: Cam, hidden: boolean, /** dovolená odchylka čar (mm) */ tol: number, /** skryté hrany bude chtít další volání */ soon?: boolean) => { vis: Geo; hid: Geo | null; /** hrany téhož průmětu, které volání nevrací (tečné) – konec čáry může ležet na nich; null nebo bez údaje = nejsou známé */ rest?: Pick<Geo, "lines" | "ents"> | null };
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const TAU = 2 * Math.PI;
@@ -101,6 +102,9 @@ const turns = new WeakMap<object, number>();
 type Mesh = ReturnType<typeof meshOf>;
 const netFor = (m: Mesh): Net => nets.get(m) ?? (nets.set(m, netOf(m.v, m.t)), nets.get(m)!);
 
+/** úsečka nebo oblouk pohledu jako lomená čára */
+const entLine = (e: ViewEnt): Vec2[] => (e.t === "line" ? [e.a, e.b] : Array.from({ length: 25 }, (_, k) => ((t): Vec2 => [e.c[0] + e.r * Math.cos(t), e.c[1] + e.r * Math.sin(t)])(e.a0 + (e.da * k) / 24)));
+
 export function bigView(shape: r.Shape3D, cam: Cam, part: PartView, withHidden: boolean, soon = false): { vis: Geo; hid: Geo | null } | null {
   const occ = occsOf(shape);
   if (!occ) return null;
@@ -109,6 +113,7 @@ export function bigView(shape: r.Shape3D, cam: Cam, part: PartView, withHidden: 
   const hid: Geo | null = withHidden ? { lines: [], arcs: [], ents: [] } : null;
   // součást celá za jinými nemá co ukázat – pro skryté hrany se ale promítnout musí
   const { at, scene, dark } = sceneOf(occ, cam, !!hid);
+  const skip = new Map<Geo, Set<number>>();
   occ.forEach((o, i) => {
     if (i % 20 === 0) drawStep("view", i, occ.length);
     if (dark(i)) return;
@@ -118,12 +123,18 @@ export function bigView(shape: r.Shape3D, cam: Cam, part: PartView, withHidden: 
       g.lines.push(pts);
       g.arcs.push(arc);
     };
+    const pen = o.part.dot ?? 0.01;
+    let none = skip.get(pv.vis);
+    if (!none) skip.set(pv.vis, (none = specks(pv.vis.lines, pen, pv.rest ? [...pv.rest.lines, ...[...pv.rest.ents, ...pv.vis.ents].map(entLine)] : undefined)));
+    const mend = (seen: [number, number][], pts: Vec2[]) => mendRuns(seen, pts.length - 1, (a, b) => lengthOf(pts, a, b), 3 * pen);
     pv.vis.lines.forEach((l, k) => {
+      if (none.has(k)) return;
       const pts = move(l, d);
       const a = pv.vis.arcs[k];
       const arc = a && { ...a, c: [a.c[0] + d[0], a.c[1] + d[1]] as Vec2 };
-      const seen = scene.visible(at[i], pts);
-      if (!seen) return add(vis, pts, arc);
+      const raw = scene.visible(at[i], pts);
+      if (!raw) return add(vis, pts, arc);
+      const seen = mend(raw, pts);
       const cut = (s: [number, number][], g: Geo) => s.forEach(([p, q]) => ((x) => add(g, x, arc && subArc(arc, x)))(sliceLine(pts, p, q)));
       cut(seen, vis);
       if (hid) cut(rest(seen, pts.length - 1), hid);
@@ -132,11 +143,13 @@ export function bigView(shape: r.Shape3D, cam: Cam, part: PartView, withHidden: 
       const e: ViewEnt = e0.t === "line" ? { ...e0, a: [e0.a[0] + d[0], e0.a[1] + d[1]], b: [e0.b[0] + d[0], e0.b[1] + d[1]] } : { ...e0, c: [e0.c[0] + d[0], e0.c[1] + d[1]] };
       const n = e.t === "line" ? 1 : Math.max(4, Math.ceil((Math.abs(e.da) / TAU) * ARC_N));
       const pts: Vec2[] = e.t === "line" ? [e.a, e.b] : Array.from({ length: n + 1 }, (_, k) => ((t): Vec2 => [e.c[0] + e.r * Math.cos(t), e.c[1] + e.r * Math.sin(t)])(e.a0 + (e.da * k) / n));
-      const seen = scene.visible(at[i], pts);
-      if (!seen) {
+      if (lengthOf(pts, 0, n) < 1e-3) continue;
+      const raw = scene.visible(at[i], pts);
+      if (!raw) {
         vis.ents.push(e);
         continue;
       }
+      const seen = mend(raw, pts);
       const cut = (s: [number, number][], hidden: boolean): ViewEnt[] =>
         s.map(([p, q]): ViewEnt => {
           const h = hidden ? { hidden: true } : {};

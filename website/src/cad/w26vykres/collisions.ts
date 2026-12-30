@@ -1,11 +1,12 @@
 /**
  * Vlna 26 (N19-16): seznam kolizí listu s id OBOU objektů (a1…aN jako ve `výkres upravit`) a s ověřeným návrhem přesunu.
- * Návrh se počítá stejnou úpravou (`patchAnn`) a stejnou kontrolou (`sheetOverlaps`) jako příkaz, takže provedená rada
+ * Návrh se počítá stejnou úpravou (`patchAnn`) a stejnou kontrolou (`fullOverlaps`) jako příkaz, takže provedená rada
  * překryvů opravdu ubere; kóta, kterou přesunout nejde, je vypsaná bez příkazu.
  */
 import { withAnnotations, type DrawingResult } from "../drawing";
 import { patchAnn } from "../drawing-marks";
-import { sheetOverlaps, type OverlapHit } from "../drawing-overlaps";
+import type { OverlapHit } from "../drawing-overlaps";
+import { fullOverlaps } from "./frame-gap";
 import { textBox } from "../drawing-symbols";
 import { tr } from "../i18n";
 import type { DrawingAnnotation, Vec2 } from "../types";
@@ -36,7 +37,7 @@ function owners(out: DrawingResult, h: OverlapHit): string[] {
 /** kolize listu; `res` = list bez poznámek, `anns` = poznámky se sloučenými Chytrými kótami, `stored` = poznámky uložené v dokumentu */
 export function collisions(res: DrawingResult, anns: readonly DrawingAnnotation[], stored: readonly DrawingAnnotation[] = anns, limit = 4): Collision[] {
   const out = withAnnotations(res, [...anns]);
-  const ov = sheetOverlaps(out);
+  const ov = fullOverlaps(out);
   const ref = (id: string) => {
     const i = stored.findIndex((a) => a.id === id);
     return i < 0 ? null : annRef(stored as DrawingAnnotation[], i);
@@ -65,7 +66,7 @@ export function collisions(res: DrawingResult, anns: readonly DrawingAnnotation[
           noteBug(bug0, "collisions.collisions");
           break;
         }
-        const after = sheetOverlaps(withAnnotations(res, anns.map((x) => (x === a ? next : x)))).total;
+        const after = fullOverlaps(withAnnotations(res, anns.map((x) => (x === a ? next : x)))).total;
         if (after < ov.total && (!fix || after < fix.after)) fix = { ann: next, cmd: t.say, after };
         if (fix && fix.after <= ov.total - 1 && fix.after === 0) break;
       }

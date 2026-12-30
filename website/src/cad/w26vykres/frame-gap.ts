@@ -4,7 +4,8 @@
  */
 import { calloutsOnHatch, calloutTextHits, unitId } from "../w27vykres/callout-hits";
 import { textBox, withAnnotations, type DrawingResult } from "../drawing";
-import { segInBox, sheetOverlaps } from "../drawing-overlaps";
+import { segInBox, sheetOverlaps, type OverlapHit, type SheetOverlaps } from "../drawing-overlaps";
+import { tr } from "../i18n";
 import { throughHole } from "./leader-hole";
 import type { DrawingAnnotation, Vec2 } from "../types";
 
@@ -45,19 +46,42 @@ export function tightAtFrame(res: Pick<DrawingResult, "polys" | "texts" | "frame
  * (`dimTextCrossings`) hlídá jen texty délkových kót.
  */
 export function overlapsAll(res: DrawingResult): number {
+  return fullOverlaps(res).total;
+}
+
+/**
+ * MO28-63: tytéž překryvy i s místem a popisem – jediný zdroj počtu pro hodnocení listu, `výkres stav`, řádek D `overlaps=`,
+ * otevřené body výstupu i volbu listu. Popis přeťatý kótou a písmeno řezu, kterým vede čára, jsou druh „text × čára kóty“.
+ */
+export function fullOverlaps(res: DrawingResult): SheetOverlaps {
+  const o = sheetOverlaps(res);
   const seen = new Set(calloutTextHits(res).map((h) => unitId(h.text.u!)));
-  return sheetOverlaps(res).total + crossedCallouts(res).filter((id) => !seen.has(id)).length + crossedCutLetters(res).length;
+  const more: OverlapHit[] = [];
+  const hit = (s: string, u: string, at: OverlapHit["at"]) => more.push({ kind: "text-dim", at, what: `„${s}“ × ${tr("čára kóty {0}", u)}` });
+  for (const h of nearCallouts(res)) {
+    if (seen.has(h.id)) continue;
+    seen.add(h.id);
+    hit(h.s, h.by, h.at);
+  }
+  const done = new Set<string>();
+  for (const h of letterHits(res)) {
+    if (done.has(h.u)) continue;
+    done.add(h.u);
+    hit(h.s, h.u, h.at);
+  }
+  if (!more.length) return o;
+  return { ...o, total: o.total + more.length, byKind: { ...o.byKind, "text-dim": (o.byKind["text-dim"] ?? 0) + more.length }, hits: [...o.hits, ...more] };
 }
 
 /** id kót, jejichž čára vede písmenem řezu („A“) nebo těsně u něj – písmeno není text kóty, kontrola listu ho nehlídá */
-function letterHits(res: DrawingResult): { s: string; u: string }[] {
+function letterHits(res: DrawingResult): { s: string; u: string; at: [number, number, number, number] }[] {
   const lines = res.polys.filter((p) => p.u?.startsWith("dim:") && !p.img);
-  const out: { s: string; u: string }[] = [];
+  const out: { s: string; u: string; at: [number, number, number, number] }[] = [];
   for (const t of res.texts) {
     if (!t.bold || !/^[A-Z]$/.test(t.s)) continue;
     const b = textBox(t);
     const box: [number, number, number, number] = [b[0] - 0.8, b[1] + 0.2, b[2] + 0.8, b[3] - 0.4];
-    for (const p of lines) if (p.pts.some((q, k) => k > 0 && segInBox(p.pts[k - 1], q, box))) out.push({ s: t.s, u: p.u!.slice(4) });
+    for (const p of lines) if (p.pts.some((q, k) => k > 0 && segInBox(p.pts[k - 1], q, box))) out.push({ s: t.s, u: p.u!.slice(4), at: box });
   }
   return out;
 }
@@ -86,10 +110,14 @@ export function clearCutLetters(res: DrawingResult, anns0: DrawingAnnotation[]):
 
 /** id popisů s odkazem, jejichž text přetíná čára délkové kóty nebo jiného popisu */
 export function crossedCallouts(res: DrawingResult): string[] {
+  const ids = calloutTextHits(res).flatMap((h) => (h.text.u!.startsWith("callout:") ? [unitId(h.text.u!)] : []));
+  return [...new Set([...ids, ...nearCallouts(res).map((h) => h.id)])];
+}
+function nearCallouts(res: DrawingResult): { id: string; s: string; by: string; at: [number, number, number, number] }[] {
   // i odkazová čára a podtržení jiného popisu („Ø10,1 skrz“ přes „2× Ø8 skrz“)
   const lines = res.polys.filter((p) => p.u && /^(dim|callout):/.test(p.u) && !p.fill && !p.img);
   if (!lines.length) return [];
-  const ids = new Set(calloutTextHits(res).flatMap((h) => (h.text.u!.startsWith("callout:") ? [unitId(h.text.u!)] : [])));
+  const out: { id: string; s: string; by: string; at: [number, number, number, number] }[] = [];
   for (const t of res.texts) {
     if (!t.u?.startsWith("callout:") || !t.s.trim()) continue;
     const b = textBox(t);
@@ -97,9 +125,10 @@ export function crossedCallouts(res: DrawingResult): string[] {
     // odhad šířky je širší než písmo: 12 % na volném konci se nepočítá
     const [l, r] = t.anchor === "start" ? [0, 0.12 * w] : t.anchor === "end" ? [0.12 * w, 0] : [0.06 * w, 0.06 * w];
     const box: [number, number, number, number] = [b[0] + l - 0.3, b[1] - 0.2, b[2] - r + 0.3, b[3] - 0.4];
-    if (lines.some((p) => p.u !== t.u && p.pts.some((q, k) => k > 0 && segInBox(p.pts[k - 1], q, box)))) ids.add(t.u.slice(8));
+    const p = lines.find((l) => l.u !== t.u && l.pts.some((q, k) => k > 0 && segInBox(l.pts[k - 1], q, box)));
+    if (p) out.push({ id: t.u.slice(8), s: t.s, by: unitId(p.u!), at: box });
   }
-  return [...ids];
+  return out;
 }
 
 /** popisy přeťaté kótou na volné místo kolem díry (šipka zůstává); jen když překryvů ubude */

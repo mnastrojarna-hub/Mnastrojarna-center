@@ -9,6 +9,7 @@ import { fastBounds } from "../fastbox";
 import type { Cam } from "../drawing";
 import type { Vec2, Vec3 } from "../types";
 import { arcsToPaths, polyPath } from "../w27velky/edge-paths";
+import { visibilityNodes } from "../w28vykresy2/crossings";
 import { edgePoints, edgeReader } from "./edge-points";
 import { freeFaces, freeOutlines, isFree, outlineMissing, surfaceNormal, type FreeFace } from "./free-outline";
 
@@ -204,7 +205,9 @@ function hidePaths(shape: r.Shape3D, cam: Cam, hold: (free: () => void) => unkno
   }
 
   const out: Record<keyof HidePaths, { poly: Vec2[][]; arcs: { p: Vec2[]; rad: number }[] }> = { visible: { poly: [], arcs: [] }, hidden: { poly: [], arcs: [] }, tangent: { poly: [], arcs: [] } };
-  for (const c of curves) {
+  // dílky dělí i křížení s ostatními čarami – úzké žebro přes dlouhý oblouk nesmí padnout mezi vzorky (MO28-60)
+  const nodes = visibilityNodes(curves.map((c) => Array.from({ length: c.n + 1 }, (_, i) => c.pt(i / c.n))), 8 * tol);
+  for (const [ci, c] of curves.entries()) {
     // obrys volné plochy leží přesně na obzoru vlastní sítě – rozhoduje bod těsně vedle něj, na té straně, kde plocha není
     const dim = (t: number): boolean => {
       const p = c.pt(t);
@@ -216,11 +219,13 @@ function hidePaths(shape: r.Shape3D, cam: Cam, hold: (free: () => void) => unkno
     // nakloněná kružnice je v pohledu elipsa – její krátký úsek oblouk není
     const round = c.circle && Math.max(...pts.map((q) => q[2])) - Math.min(...pts.map((q) => q[2])) < 1e-4;
     // uzly přesně na hraně zakrývající plochy nerozhodují – viditelnost se měří uprostřed dílků
-    const dark = Array.from({ length: c.n }, (_, i) => dim((i + 0.5) / c.n));
+    const node = nodes[ci];
+    const mid = node.slice(1).map((t, i) => (t + node[i]) / 2);
+    const dark = mid.map(dim);
     const cuts: { t: number; dark: boolean }[] = [{ t: 0, dark: dark[0] }];
-    for (let i = 1; i < c.n; i++) {
+    for (let i = 1; i < mid.length; i++) {
       if (dark[i] === dark[i - 1]) continue;
-      let [a, b] = [(i - 0.5) / c.n, (i + 0.5) / c.n];
+      let [a, b] = [mid[i - 1], mid[i]];
       for (let k = 0; k < 30; k++) {
         const t = (a + b) / 2;
         if (dim(t) === dark[i]) b = t;
