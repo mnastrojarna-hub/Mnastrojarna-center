@@ -4,6 +4,7 @@
  * vyplní panel, příkaz i jiný CAD. Vyplněný údaj, na který razítko nemá políčko, se vypíše nad ním – nic se neztratí.
  */
 import { attribsFor, findBlock } from "../draft/layout/blocks";
+import { hexRgb } from "../draft/colors";
 import { ensureBlock, setLayoutPaper, TB, TB_TECH_TAGS, TITLE_BLOCK, titleBlock, titleHeight } from "../draft/layout/sheets";
 import type { DAttDef, DInsert } from "../draft/layout/types";
 import type { DraftBlock, DraftEntity, DraftModel } from "../draft/model";
@@ -63,12 +64,22 @@ export function ownTitleBlock(t: DraftTitle, extra: Record<string, string> = {})
   const ents: DraftEntity[] = [];
   const add = (e: Record<string, unknown>) => ents.push({ id: nid(), layer: "0", color: "ByBlock", ...e } as unknown as DraftEntity);
   const hatch = (loops: [number, number][][], color: string) => add({ type: "hatch", pattern: "SOLID", solid: true, scale: 1, angle: 0, color, loops: loops.map((pts) => ({ pts, outer: true })) });
+  /*
+   * 2D výkres kreslí bílou jako barvu proti podkladu (na papíře černě). Bílé písmo a logo na barevném políčku proto dostane
+   * odstín těsně pod bílou, bílé podbarvení se nekreslí (papír je bílý) a písmo bez barvy je na podbarvení vždy tmavé.
+   */
+  const white = (c?: string) => !!c && (hexRgb(c)?.every((v) => v > 245) ?? false);
+  const NEAR = "#f2f2f2";
+  const inkFills = polys.filter((p) => p.fill && !p.img && !white(p.color)).map((p) => [Math.min(...p.pts.map((q) => q[0])), Math.min(...p.pts.map((q) => q[1])), Math.max(...p.pts.map((q) => q[0])), Math.max(...p.pts.map((q) => q[1]))]);
+  const onInk = (x: number, yy: number) => inkFills.some(([x0, y0, x1, y1]) => x >= x0 - 0.01 && x <= x1 + 0.01 && yy >= y0 - 0.01 && yy <= y1 + 0.01);
   for (const p of polys) {
     if (p.img) {
       const rects = imageRects(p.img);
-      if (rects.length) hatch(rects.map((q) => [pt([q.x0, q.y0]), pt([q.x1, q.y0]), pt([q.x1, q.y1]), pt([q.x0, q.y1])]), p.img.trace!.color);
+      if (rects.length) hatch(rects.map((q) => [pt([q.x0, q.y0]), pt([q.x1, q.y0]), pt([q.x1, q.y1]), pt([q.x0, q.y1])]), white(p.img.trace!.color) && onInk(p.pts[0][0], p.pts[0][1]) ? NEAR : p.img.trace!.color);
       else add({ type: "polyline", pts: p.pts.slice(0, 4).map(pt), closed: true, lineweight: 0.18 });
-    } else if (p.fill) hatch([p.pts.map(pt)], p.color ?? "#111111");
+    } else if (p.fill) {
+      if (!white(p.color)) hatch([p.pts.map(pt)], p.color ?? "#111111");
+    }
     else if (p.pts.length === 2) add({ type: "line", a: pt(p.pts[0]), b: pt(p.pts[1]), lineweight: p.width ?? 0.25 });
     else {
       const closed = p.pts.length > 3 && Math.hypot(p.pts[0][0] - p.pts[p.pts.length - 1][0], p.pts[0][1] - p.pts[p.pts.length - 1][1]) < 1e-6;
@@ -83,7 +94,8 @@ export function ownTitleBlock(t: DraftTitle, extra: Record<string, string> = {})
     if (q.y < 0) continue; // patička nad razítkem se skládá níž
     const p = pt([q.x, q.y]);
     const al = q.anchor === "middle" ? "center" : q.anchor === "end" ? "right" : undefined;
-    const look = { ...(q.color ? { color: q.color } : q.brand ? { color: "#e03930" } : {}), ...(al ? { halign: al, p2: p } : {}) };
+    const ink = onInk(q.x, q.y);
+    const look = { ...(q.color ? { color: ink && white(q.color) ? NEAR : q.color } : q.brand ? { color: "#e03930" } : ink ? { color: "#111111" } : {}), ...(al ? { halign: al, p2: p } : {}) };
     const a = tagOf.get(q.s);
     if (a) {
       widths[a.tag] = a.w;

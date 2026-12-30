@@ -112,3 +112,4 @@ cad-w28-balicek
 cad-w28-mereni
 cad-w28-vyroba
 cad-w28-pocitadlo
+cad-w28-razitko

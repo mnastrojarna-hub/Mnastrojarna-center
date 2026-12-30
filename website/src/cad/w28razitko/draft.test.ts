@@ -1,9 +1,14 @@
 /** Vlna 28 (RZ28-04): vlastní razítko ve 2D výkresech – atributy, hodnoty, výška, tisk a pevné razítko verze zdarma. */
+import fs from "node:fs";
+import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import "../draft/index";
 import { draftImport, draftExport } from "../draft/io";
 import { findBlock } from "../draft/layout/blocks";
 import { addLayout, parseSheet, SHEET_NAMES, TITLE_BLOCK, titleHeight } from "../draft/layout/sheets";
+import { pagesToPdf } from "../draft/layout/pdf";
+import { setHostAssets } from "../host-assets";
+import { checkDraftPdf } from "../w26pohyb/draft-outcheck";
 import { plotLayout } from "../draft/layout/plot";
 import type { DInsert, DViewport } from "../draft/layout/types";
 import { newDraftModel } from "../draft/doc";
@@ -84,5 +89,23 @@ describe("vlastní razítko ve 2D", () => {
     expect(all).toContain("Deska");
     expect(findBlock(o, TITLE_BLOCK)!.title).toBeTruthy();
     expect(texts(m).join("|")).toContain("Mnástrojárna s.r.o.");
+  });
+  it("bílé podbarvení se ve 2D nevytiskne černě", () => {
+    const t = T();
+    const bg = (c: string) => setDraftTitle(m, { ...t, layout: setCell(t.layout, 2, 1, { bg: c }) });
+    const fills = (x: DraftModel) => plotLayout(x, x.layouts![0].id)!.items.filter((i) => i.k === "fill").length;
+    expect(fills(bg("#ffffff"))).toBe(fills(bg("#eeeeee")) - 1);
+  });
+  it("tisk PDF se přečte zpět i s bílým písmem na tmavém políčku", async () => {
+    setHostAssets({ font: async (name) => new Uint8Array(fs.readFileSync(path.resolve(__dirname, "../../../public/fonts", name))).buffer });
+    const t = T();
+    const own = setDraftTitle(m, { ...t, layout: setCell(t.layout, 2, 1, { color: "#ffffff", bg: "#272425" }) });
+    const items = plotLayout(own, own.layouts![0].id)!.items;
+    expect(items.find((i) => i.k === "text" && i.s === "Kopírování zakázáno")).toMatchObject({ color: [242, 242, 242] }); // ne černě na tmavém
+    const pages = [plotLayout(own, own.layouts![0].id)!];
+    const pdf = await pagesToPdf(pages, { title: "x" });
+    const data = pdf instanceof Uint8Array ? pdf : new Uint8Array(await (pdf as Blob).arrayBuffer());
+    if (process.env.RAZITKO_OUT) fs.writeFileSync(path.join(process.env.RAZITKO_OUT, "2d.pdf"), data);
+    expect((await checkDraftPdf("a.pdf", data, pages)).errors).toEqual([]);
   });
 });

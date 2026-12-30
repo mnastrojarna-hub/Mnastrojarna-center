@@ -209,7 +209,7 @@ export default function TitleDesigner({ meta, onApply, onClose, flash, docTempla
           </div>
         ) : (
           <div className="flex w-full flex-wrap items-center gap-2" data-tl-foot>
-            <input data-tl-name aria-label={tr("Název firemní šablony")} placeholder={tr("název firemní šablony")} value={name} onChange={(e) => setName(e.target.value)} className="cad-dw-pole min-w-0 flex-1" style={{ maxWidth: 260 }} />
+            <input data-tl-name aria-label={tr("Název firemní šablony")} placeholder={tr("název firemní šablony")} value={name} onChange={(e) => setName(e.target.value)} className={`cad-dw-pole ${css.nazev}`} />
             <label className="flex items-center gap-1.5 text-[12.5px]">
               <input type="checkbox" data-tl-def checked={def} onChange={(e) => setDef(e.target.checked)} />
               {tr("výchozí pro nové listy")}
@@ -231,7 +231,7 @@ export default function TitleDesigner({ meta, onApply, onClose, flash, docTempla
       }
     >
       <div data-title-designer className={css.okno}>
-        <div className="min-w-0">
+        <div className={css.vlevo}>
           <div className={css.lista}>
             <B id="undo" icon="undo" on={undo} off={!back.length}>
               {tr("Zpět")}
@@ -280,6 +280,7 @@ export default function TitleDesigner({ meta, onApply, onClose, flash, docTempla
             onSize={(axis, i, mm, drag) => act((x) => resizeLine(x, axis, i, r2(Math.round(mm * 2) / 2), i + 1 < (axis === "c" ? cols : rows).length), drag)}
             onDragEnd={() => (step.current = null)}
           />
+          <div className={css.pod}>
           {err && (
             <p role="alert" data-tl-err className="cad-dw-chyba mt-2">
               {err}
@@ -290,7 +291,7 @@ export default function TitleDesigner({ meta, onApply, onClose, flash, docTempla
           </p>
           {miss.length > 0 && (
             <p className={css.poznamka} data-tl-missing>
-              {tr("V razítku zatím není: {0}. Výkres jde vydat i tak, ISO 7200 ale tyto údaje čeká.", miss.map((k) => dataLabel(k)).join(", "))}
+              {tr("V razítku zatím není: {0}. Výkres jde vydat i tak, ISO 7200 a dílna s nimi ale počítají.", miss.map((k) => dataLabel(k)).join(", "))}
             </p>
           )}
           {note && (
@@ -298,7 +299,7 @@ export default function TitleDesigner({ meta, onApply, onClose, flash, docTempla
               {note}
             </p>
           )}
-          <div className={`${css.lista} mt-3`}>
+          <div className={`${css.lista} ${css.soubory} mt-3`}>
             <select data-tl-start aria-label={tr("Začít od")} className="cad-dw-pole" style={{ maxWidth: 230 }} value="" onChange={(e) => start(e.target.value)}>
               <option value="">{tr("Začít od…")}</option>
               {TITLE_TEMPLATES.map((t) => (
@@ -325,6 +326,7 @@ export default function TitleDesigner({ meta, onApply, onClose, flash, docTempla
               </B>
             )}
             <input ref={file} type="file" accept=".json,application/json" className="hidden" data-tl-file onChange={(e) => (void load(e.target.files?.[0]), (e.target.value = ""))} />
+          </div>
           </div>
         </div>
         <CellForm

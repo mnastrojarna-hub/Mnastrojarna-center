@@ -247,7 +247,7 @@ export function titleStatusLines(doc: Pick<CadDoc, "kind">, m: Partial<DrawingMe
   const own = layoutOf(m);
   L.push(tr("Šablona razítka: {0} {1}×{2} mm · promítání ISO {3} – značka ISO 5456-2 ({4}){5}", own ? tr("vlastní razítko firmy") : templateLabel(tpl), own ? layoutW(own) : size.w, own ? layoutH(own) : size.h, projection, projection === "E" ? tr("1. kvadrant, kružnice vpravo") : tr("3. kvadrant, kružnice vlevo"), logo));
   const miss = own ? missingData(own) : [];
-  if (miss.length) L.push(tr("⚠ razítko neukazuje: {0} (ISO 7200) – výkres půjde vydat i bez toho", miss.map((k) => (k === "brand" ? tr("Logo a firma") : fieldLabel(k))).join(", ")));
+  if (miss.length) L.push(tr("⚠ razítko neukazuje: {0} – ISO 7200 a dílna s nimi počítají, výkres ale půjde vydat i tak", miss.map((k) => (k === "brand" ? tr("Logo a firma") : fieldLabel(k))).join(", ")));
   const extra: TitleCmdField[] = ["company", "customer", "project", "checkedBy", "approvedBy", "stock", "quantity", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "geoTol", "roughness"];
   const filled = extra.filter((k) => typeof m[k as keyof DrawingMeta] === "string" && (m[k as keyof DrawingMeta] as string).trim());
   const inCells = new Set(templateKeys(tpl, m));

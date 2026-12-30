@@ -185,7 +185,7 @@ const mm = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
 /** chybějící povinné údaje jednou větou; nic nezakazuje */
 export function missingLine(l: TitleLayout): string | null {
   const m = missingData(l);
-  return m.length ? tr("⚠ razítko neukazuje: {0} (ISO 7200) – výkres půjde vydat i bez toho", m.map((k) => dataLabel(k)).join(", ")) : null;
+  return m.length ? tr("⚠ razítko neukazuje: {0} – ISO 7200 a dílna s nimi počítají, výkres ale půjde vydat i tak", m.map((k) => dataLabel(k)).join(", ")) : null;
 }
 const cellText = (l: TitleLayout, x: GridCell): string => {
   const f = SIDES.map((s) => sideWidth(l, x, s));

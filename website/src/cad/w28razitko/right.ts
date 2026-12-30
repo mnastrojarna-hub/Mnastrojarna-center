@@ -27,3 +27,5 @@ export function withTitleRight<M extends Partial<DrawingMeta>>(meta: M, right = 
 
 /** věta pro editor a protokol, když si firma vlastní razítko nastavit může, ale na výkrese zatím nebude; "" = není co říct */
 export const titleRightNote = (right = titleRight()): string => (right === "own" ? "" : tr("Vlastní razítko je součást placeného tarifu. Návrh si můžete připravit a uložit, na výkresech bude do té doby razítko MCAD software."));
+/** hláška po použití razítka z okna Vzhled razítka */
+export const titleDone = (name?: string): string => (titleRight() === "fixed" ? tr("Návrh razítka je uložený v dokumentu.") + (name ? " " + tr("Šablona „{0}“ uložena.", name) : "") : name ? tr("Vlastní razítko je na výkresu a uložené jako šablona „{0}“.", name) : tr("Vlastní razítko je na výkresu."));

@@ -85,5 +85,13 @@ describe("vlastní razítko na výkresu", async () => {
     expect(Math.max(...leaf.polys.flatMap((p) => p.pts.map((q) => q[1])))).toBeLessThanOrEqual(297 - 16 + 0.01);
     expect(leafletTitle(x.doc, "fixed")!.texts.some((t) => t.s === "MCAD software")).toBe(true);
     expect(leafletTitle({ ...x.doc, drawings: [] }, "own")).toBeNull();
+    // celá legenda jako PDF
+    const MBD = ['tolerance plocha "Díra 1" H7', 'tolerance plocha spodní základna A', 'tolerance obecná ISO 2768-mK Ra 3,2', 'barvy odmítnout vše'];
+    const pk = await run([...PART, ...MBD, "výkres auto A3", ...STAMP, "bez výkresu balíček legenda"]);
+    const pdf = [...pk.files].find(([n]) => /legenda\.pdf$/.test(n));
+    expect(pdf, pk.txt.slice(-900)).toBeTruthy();
+    save("legenda.pdf", pdf![1].data as Uint8Array);
+    const { readPdfPages } = await import("../drawing-readback");
+    expect((await readPdfPages(pdf![1].data as Uint8Array)).some((g) => g.texts.some((t) => t.s === "Z-26-118"))).toBe(true);
   }, 400_000);
 });

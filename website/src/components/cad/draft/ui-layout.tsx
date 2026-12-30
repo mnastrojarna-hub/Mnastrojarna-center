@@ -35,6 +35,7 @@ import type { DInsert, DViewport } from "@/cad/draft/layout/types";
 import { MENU_SCALES, parseRatio, ratioLabel, ratioToScale, scaleToRatio, vpInv, vpPolygon, vpScaleLabel, vpXf } from "@/cad/draft/layout/util";
 import { ownNames } from "@/cad/w28razitko/layout";
 import { setDraftTitle, slug } from "@/cad/w28razitko/draft";
+import { titleDone } from "@/cad/w28razitko/right";
 import { OpenDesigner } from "../w28razitko/open-designer";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../cad-icons";
@@ -540,7 +541,7 @@ function DraftStamp({ api, ins }: { api: DraftUiApi; ins: DInsert }) {
         const vals = new Map(Object.entries(d?.own ?? {}).map(([n, v]) => [slug(n), v]));
         if (vals.size) next = { ...next, layouts: (next.layouts ?? []).map((l) => ({ ...l, entities: l.entities.map((e) => (e.type === "insert" && (e as DInsert).block === TITLE_BLOCK ? ({ ...e, attribs: (e as DInsert).attribs?.map((a) => (vals.has(a.tag) ? { ...a, value: vals.get(a.tag)! } : a)) } as DraftEntity) : e)) })) };
         api.commit(next);
-        api.flash(d ? (tpl ? tr("Vlastní razítko je na výkresu a uložené jako šablona „{0}“.", tpl.rec.name) : tr("Vlastní razítko je na výkresu.")) : tr("Na výkresu je zase vestavěné razítko."));
+        api.flash(d ? titleDone(tpl?.rec.name) : tr("Na výkresu je zase vestavěné razítko."));
       }}
     />
   );
@@ -734,6 +735,7 @@ function TitleFields({ api, ins }: { api: DraftUiApi; ins: DInsert }) {
   const key = (ins.attribs ?? []).map((a) => a.value).join("|");
   useEffect(() => setVals(Object.fromEntries((ins.attribs ?? []).map((a) => [a.tag, a.value]))), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const lid = layoutOfSpace(api);
+  const own = findBlock(api.model, TITLE_BLOCK)?.title ? new Map(blockAttDefs(findBlock(api.model, TITLE_BLOCK)!).map((d) => [d.tag, d.prompt])) : null; // popisky vlastního razítka
   const save = (tag: string) => {
     const a = ins.attribs?.find((x) => x.tag === tag);
     if (!a || vals[tag] === a.value || !lid) return;
@@ -742,8 +744,8 @@ function TitleFields({ api, ins }: { api: DraftUiApi; ins: DInsert }) {
   return (
     <div className="grid grid-cols-2 gap-1">
       {(ins.attribs ?? []).map((a) => (
-        <label key={a.tag} className="block">
-          <span className="text-[10.5px] text-[#6b7785]">{a.tag}</span>
+        <label key={a.tag} className="block" title={a.tag}>
+          <span className="text-[10.5px] text-[#6b7785]">{own?.get(a.tag) || a.tag}</span>
           <input className={field} value={vals[a.tag] ?? ""} data-title-att={a.tag} onChange={(e) => setVals((v) => ({ ...v, [a.tag]: e.target.value }))} onBlur={() => save(a.tag)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
         </label>
       ))}

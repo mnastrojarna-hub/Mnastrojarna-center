@@ -23,7 +23,8 @@ export function stampSvg(d: TitleDraft, meta: Partial<DrawingMeta>): string {
   for (const c of d.layout.cells) if (c.k === "own" && c.text) own[c.text.trim()] = d.own?.[c.text.trim()] || "…";
   drawTitleBlock({ W, H, margin: 0, above: 0, ctx: { sheet: "A3", scaleLabel: "1:1", projection: "E" }, polys, texts, meta: { ...filled, layout: d.layout, logo: d.logo, ...(d.company ? { company: d.company } : {}), own, template: undefined, fixedTitle: undefined } as unknown as DrawingMeta });
   const m = 0.4; // vnější rámeček přesahuje obrys o polovinu tloušťky
-  return toSvg(W, H, polys, texts.filter((t) => t.y >= 0)).replace(/<svg([^>]*?) width="[^"]*" height="[^"]*" viewBox="[^"]*"/, `<svg$1 viewBox="${-m} ${-m} ${W + 2 * m} ${H + 2 * m}" preserveAspectRatio="none" style="overflow:visible"`);
+  // tabulky a patička nad razítkem do náhledu nepatří
+  return toSvg(W, H, polys.filter((p) => p.pts.every((q) => q[1] >= -m)), texts.filter((t) => t.y >= 0)).replace(/<svg([^>]*?) width="[^"]*" height="[^"]*" viewBox="[^"]*"/, `<svg$1 viewBox="${-m} ${-m} ${W + 2 * m} ${H + 2 * m}" preserveAspectRatio="none" style="overflow:visible"`);
 }
 
 type Drag = { axis: "c" | "r"; i: number; from: number; size: number; key: string };
@@ -46,7 +47,8 @@ export function TitleStage({ draft, meta, area, onPick, onSize, onDragEnd }: { d
   const [room, setRoom] = useState(700);
   const [zoom, setZoom] = useState(1);
   const [drag, setDrag] = useState<Drag | null>(null);
-  const picking = useRef(false);
+  /** kde začal výběr tažením; rozšiřuje se až po skutečném pohybu myši, ne když se pod ní posune okno */
+  const picking = useRef<{ x: number; y: number } | null>(null);
   const l = draft.layout;
   const [W, H] = [layoutW(l), layoutH(l)];
   useEffect(() => {
@@ -62,7 +64,7 @@ export function TitleStage({ draft, meta, area, onPick, onSize, onDragEnd }: { d
   const X = (i: number) => sum(l.cols.slice(0, i)) * px;
   const Y = (i: number) => sum(l.rows.slice(0, i)) * px;
   useEffect(() => {
-    const up = () => (picking.current = false);
+    const up = () => (picking.current = null);
     window.addEventListener("pointerup", up);
     return () => window.removeEventListener("pointerup", up);
   }, []);
@@ -83,7 +85,7 @@ export function TitleStage({ draft, meta, area, onPick, onSize, onDragEnd }: { d
   });
   const mm = (n: number) => String(Math.round(n * 10) / 10).replace(".", tr(","));
   return (
-    <>
+    <div className={css.nahled}>
       <div ref={box} className={css.rolovani} data-tl-stage>
         <div className={css.plocha} style={{ width: W * px, height: H * px }}>
           <div className={css.kresba} aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />
@@ -114,10 +116,10 @@ export function TitleStage({ draft, meta, area, onPick, onSize, onDragEnd }: { d
                 style={{ left: b.x * px, top: b.y * px, width: b.w * px, height: b.h * px }}
                 onPointerDown={(e) => {
                   if (e.pointerType !== "mouse" || e.button) return;
-                  picking.current = true;
+                  picking.current = { x: e.clientX, y: e.clientY };
                   onPick(c.r, c.c, e.shiftKey);
                 }}
-                onPointerEnter={() => picking.current && onPick(c.r, c.c, true)}
+                onPointerEnter={(e) => picking.current && Math.hypot(e.clientX - picking.current.x, e.clientY - picking.current.y) > 4 && onPick(c.r, c.c, true)}
                 onClick={(e) => (e.nativeEvent as PointerEvent).pointerType !== "mouse" && onPick(c.r, c.c, e.shiftKey)}
               />
             );
@@ -140,6 +142,6 @@ export function TitleStage({ draft, meta, area, onPick, onSize, onDragEnd }: { d
           +
         </button>
       </div>
-    </>
+    </div>
   );
 }

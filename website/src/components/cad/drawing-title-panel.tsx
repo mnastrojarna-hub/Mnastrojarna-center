@@ -16,6 +16,7 @@ import { encodePng, prepareLogo, rasterInBrowser, toDataUrl } from "@/cad/title-
 import { cn } from "@/lib/cn";
 import { layoutH, layoutOf, layoutW, ownNames } from "@/cad/w28razitko/layout";
 import { sameName } from "@/cad/title-templates";
+import { titleDone } from "@/cad/w28razitko/right";
 import { OpenDesigner } from "./w28razitko/open-designer";
 import { MaterialNoteLine } from "./material-note";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
@@ -126,7 +127,7 @@ export function TitleBlockSection({ meta, setM, persistProps, onMaterialChange, 
         onApply={(d, t) => {
           setM(d ? { layout: d.layout, logo: d.logo, ...(d.company !== undefined ? { company: d.company } : {}), ...(d.own ? { own: d.own } : {}), ...(t ? { titleTpl: t.rec.name } : {}) } : { layout: undefined });
           if (t) onDocTemplates?.([...(docTemplates ?? []).filter((x) => !sameName(x.name, t.rec.name)), t.rec]);
-          flash(d ? (t ? tr("Vlastní razítko je na výkresu a uložené jako šablona „{0}“.", t.rec.name) : tr("Vlastní razítko je na výkresu.")) : tr("Na výkresu je zase vestavěné razítko."));
+          flash(d ? titleDone(t?.rec.name) : tr("Na výkresu je zase vestavěné razítko."));
         }}
       />
       <p className="-mt-1 text-[10.5px] leading-snug text-ink-700/50">{tr("Pole, která šablona nemá, se vypíšou v patičce nad razítkem. Výchozí šablona nových listů je v Nastavení → Výkres.")}</p>

@@ -380,7 +380,7 @@ export function compareSheet(name: string, out: OutSheet, page: RbPage, format: 
     if (best >= 0) {
       usedText.add(best);
       textHit.set(i, best);
-    } else if (format === "pdf" && light(t.color) && out.polys.some((p) => p.fill && p.color && !light(p.color) && inPoly(p.pts, t.x, t.y - t.size * 0.3))) textHit.set(i, -1);
+    } else if (format === "pdf" && light(t.color) && page.pale?.some((f) => norm(f.s) === k && dist(anchorOf(f, t.anchor), [t.x, t.y]) <= tolT + 0.02 * (f.w ?? 0)) && out.polys.some((p) => p.fill && p.color && !light(p.color) && inPoly(p.pts, t.x, t.y - t.size * 0.3))) textHit.set(i, -1);
   });
 
   // jednotky listu

@@ -3,7 +3,7 @@ vlastní údaje: {0}	own data: {0}
 = list má vestavěné razítko – vlastní: výkres vzhled-razítka začít iso7200	= the sheet has the built-in title block – your own: drawing title-layout start iso7200
 = vlastní razítko {0} × {1} mm · sloupce {2} · řádky {3}	= own title block {0} × {1} mm · columns {2} · rows {3}
 ⚠ pole „{0}“ se do políčka vejde jen písmem {1} mm – zvětšete políčko	⚠ field "{0}" only fits its cell in {1} mm text – enlarge the cell
-⚠ razítko neukazuje: {0} (ISO 7200) – výkres půjde vydat i bez toho	⚠ the title block does not show: {0} (ISO 7200) – the drawing can be issued without it
+⚠ razítko neukazuje: {0} – ISO 7200 a dílna s nimi počítají, výkres ale půjde vydat i tak	⚠ the title block does not show: {0} – ISO 7200 and the shop floor rely on it, but the drawing can still be issued
 ⚠ razítko políčko s údajem „{0}“ nemá – výkres vzhled-razítka políčko A1 vlastní="{0}"	⚠ the title block has no cell for "{0}" – drawing title-layout cell A1 own="{0}"
 ✓ list má zase vestavěné razítko	✓ the sheet has the built-in title block again
 ✓ razítko listů: „{0}“ – vyplněné údaje zůstaly	✓ sheet title block: "{0}" – the filled-in data stayed
@@ -94,7 +94,7 @@ Uložit šablonu	Save template
 Uložit šablonu a použít	Save template and use
 Uvnitř	Inside
 úzké	condensed
-V razítku zatím není: {0}. Výkres jde vydat i tak, ISO 7200 ale tyto údaje čeká.	Not in the title block yet: {0}. The drawing can still be issued, but ISO 7200 expects this data.
+V razítku zatím není: {0}. Výkres jde vydat i tak, ISO 7200 a dílna s nimi ale počítají.	Not in the title block yet: {0}. The drawing can still be issued, but ISO 7200 and the shop floor rely on this data.
 Velikost písma [mm]	Text size [mm]
 vestavěný vzhled	built-in layout
 vlastní razítko	own title block
@@ -128,3 +128,7 @@ Začít od…	Start from…
 Zahodit změny	Discard changes
 Změny vzhledu nejsou použité. Zavřít bez nich?	The layout changes have not been used. Close without them?
 výkres vzhled-razítka · začít iso7200|kompaktní|nástrojářská|prázdné [šířka= výška= sloupců= řádků=] · sloupec B 25 · sloupec přidat|smazat C · řádek 2 12 · políčko B2 údaj=číslo|text="…"|vlastní="…"|obrázek="soubor.png" [popisek= písmo= tučně= zarovnání= druh= barva= výplň= rámeček= vlevo= nahoře= vpravo= dole=] · sloučit A1:B2 · rozdělit A1 · údaj "název" "hodnota" · všechny listy · vývoz · dovoz "soubor" · zrušit	drawing title-layout · start iso7200|compact|toolmaker|blank [width= height= columns= rows=] · column B 25 · column add|delete C · row 2 12 · cell B2 data=number|text="…"|own="…"|image="file.png" [label= size= bold= align= font= color= fill= frame= left= top= right= bottom=] · merge A1:B2 · split A1 · value "name" "value" · all sheets · export · import "file" · clear
+Návrh razítka je uložený v dokumentu.	The title block design is saved in the document.
+Šablona „{0}“ uložena.	Template "{0}" saved.
+#!dynamic
+Vlastní razítko firmy (vlna 28)	Company title block (wave 28)

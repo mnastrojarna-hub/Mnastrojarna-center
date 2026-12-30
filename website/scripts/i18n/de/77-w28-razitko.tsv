@@ -3,7 +3,7 @@ vlastní údaje: {0}	eigene Angaben: {0}
 = list má vestavěné razítko – vlastní: výkres vzhled-razítka začít iso7200	= das Blatt hat das eingebaute Schriftfeld – eigenes: zeichnung schriftfeld-layout start iso7200
 = vlastní razítko {0} × {1} mm · sloupce {2} · řádky {3}	= eigenes Schriftfeld {0} × {1} mm · Spalten {2} · Zeilen {3}
 ⚠ pole „{0}“ se do políčka vejde jen písmem {1} mm – zvětšete políčko	⚠ Feld „{0}“ passt nur mit Schrift {1} mm in die Zelle – Zelle vergrößern
-⚠ razítko neukazuje: {0} (ISO 7200) – výkres půjde vydat i bez toho	⚠ das Schriftfeld zeigt nicht: {0} (ISO 7200) – die Zeichnung lässt sich trotzdem freigeben
+⚠ razítko neukazuje: {0} – ISO 7200 a dílna s nimi počítají, výkres ale půjde vydat i tak	⚠ das Schriftfeld zeigt nicht: {0} – ISO 7200 und die Werkstatt rechnen damit, die Zeichnung lässt sich trotzdem freigeben
 ⚠ razítko políčko s údajem „{0}“ nemá – výkres vzhled-razítka políčko A1 vlastní="{0}"	⚠ das Schriftfeld hat keine Zelle für „{0}“ – zeichnung schriftfeld-layout feld A1 eigene="{0}"
 ✓ list má zase vestavěné razítko	✓ das Blatt hat wieder das eingebaute Schriftfeld
 ✓ razítko listů: „{0}“ – vyplněné údaje zůstaly	✓ Schriftfeld der Blätter: „{0}“ – ausgefüllte Angaben bleiben
@@ -94,7 +94,7 @@ Uložit šablonu	Vorlage speichern
 Uložit šablonu a použít	Vorlage speichern und anwenden
 Uvnitř	Innen
 úzké	schmal
-V razítku zatím není: {0}. Výkres jde vydat i tak, ISO 7200 ale tyto údaje čeká.	Noch nicht im Schriftfeld: {0}. Die Zeichnung lässt sich trotzdem freigeben, ISO 7200 erwartet diese Angaben aber.
+V razítku zatím není: {0}. Výkres jde vydat i tak, ISO 7200 a dílna s nimi ale počítají.	Noch nicht im Schriftfeld: {0}. Die Zeichnung lässt sich trotzdem freigeben, ISO 7200 und die Werkstatt rechnen aber damit.
 Velikost písma [mm]	Schriftgröße [mm]
 vestavěný vzhled	eingebautes Layout
 vlastní razítko	eigenes Schriftfeld
@@ -128,3 +128,7 @@ Začít od…	Beginnen mit…
 Zahodit změny	Änderungen verwerfen
 Změny vzhledu nejsou použité. Zavřít bez nich?	Die Änderungen sind nicht übernommen. Ohne sie schließen?
 výkres vzhled-razítka · začít iso7200|kompaktní|nástrojářská|prázdné [šířka= výška= sloupců= řádků=] · sloupec B 25 · sloupec přidat|smazat C · řádek 2 12 · políčko B2 údaj=číslo|text="…"|vlastní="…"|obrázek="soubor.png" [popisek= písmo= tučně= zarovnání= druh= barva= výplň= rámeček= vlevo= nahoře= vpravo= dole=] · sloučit A1:B2 · rozdělit A1 · údaj "název" "hodnota" · všechny listy · vývoz · dovoz "soubor" · zrušit	zeichnung schriftfeld-layout · start iso7200|kompakt|werkzeugbau|leer [breite= höhe= spalten= zeilen=] · spalte B 25 · spalte hinzufügen|löschen C · zeile 2 12 · feld B2 angabe=nummer|text="…"|eigene="…"|bild="datei.png" [beschriftung= schrift= fett= ausrichtung= schriftart= farbe= füllung= rahmen= links= oben= rechts= unten=] · verbinden A1:B2 · teilen A1 · wert "name" "wert" · alle blätter · export · import "datei" · löschen
+Návrh razítka je uložený v dokumentu.	Der Schriftfeldentwurf ist im Dokument gespeichert.
+Šablona „{0}“ uložena.	Vorlage „{0}“ gespeichert.
+#!dynamic
+Vlastní razítko firmy (vlna 28)	Firmeneigenes Schriftfeld (Welle 28)

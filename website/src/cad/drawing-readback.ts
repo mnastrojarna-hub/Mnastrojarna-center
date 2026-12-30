@@ -18,7 +18,7 @@ import type { Vec2 } from "./types";
 /** text ze souboru: `x`, `y` = bod kotvy `anchor` (PDF: začátek a změřená šířka `w`), velikost písma [mm], otočení [°, po směru hodin] */
 export type RbText = { s: string; x: number; y: number; size: number; rot: number; anchor: "start" | "middle" | "end"; w?: number; layer?: string };
 /** stránka / list ze souboru: rozměr [mm], tažené čáry (lomené čáry), vyplněné plošky (mnohoúhelníky), texty, obrázky */
-export type RbPage = { w: number; h: number; lines: Vec2[][]; fills: Vec2[][]; texts: RbText[]; images: number };
+export type RbPage = { w: number; h: number; lines: Vec2[][]; fills: Vec2[][]; texts: RbText[]; images: number; /** bílé písmo: na papíře není vidět, na tmavém políčku razítka ano (vlna 28) */ pale?: RbText[] };
 
 const MM = 25.4 / 72;
 
@@ -1012,6 +1012,7 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
     };
     const pushText = (t: RbText) => {
       if (textSeen() && seen(textMid(t))) page.texts.push(t);
+      else if (gs.fill.white && gs.fill.a >= 0.15 && gs.tr === 0 && seen(textMid(t))) (page.pale ??= []).push(t);
     };
     const show = async (b: number[]) => {
       if (!font) return;
