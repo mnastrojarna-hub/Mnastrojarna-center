@@ -45,7 +45,8 @@ const has = (got, code) => got.filter((x) => x.code === code);
     const ctx = await b.newContext(), got = [];
     await ctx.addInitScript((u) => localStorage.setItem('mcad.report.url', u), `${K.BASE()}/__mcad_report`);
     await intake(ctx, got);
-    const html = await (await ctx.request.get(`${K.BASE()}/cad/`)).text();
+    // jen <script src>: části CADu stránka vypisuje i v předstažení, a právě ty mají chybět
+    const html = ((await (await ctx.request.get(`${K.BASE()}/cad/`)).text()).match(/<script[^>]*src="[^"]*"/g) || []).join('\n');
     let block = true;
     await ctx.route('**/_next/static/chunks/**', (r) => (block && !html.includes(new URL(r.request().url()).pathname) ? r.abort() : r.continue()));
     const p = await ctx.newPage();
