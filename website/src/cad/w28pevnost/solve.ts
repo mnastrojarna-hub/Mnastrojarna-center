@@ -20,6 +20,8 @@ export type Loads = {
   spin?: { p: V3; d: V3; w: number };
   /** ohřátí celého dílu [K] */
   dT?: number;
+  /** vlna 28 (SI28-03): ohřátí v uzlech [K] z výpočtu tepla; v prvku se bere lineárně z rohů – stejně jako poměrné prodloužení */
+  temp?: ArrayLike<number>;
 };
 /** vetknutá plocha (`n` chybí), nebo plocha posuvná po rovině či válci (drží jen ve směru normály) */
 export type Support = { faces: number[]; slide?: boolean };
@@ -54,10 +56,10 @@ const shape = (L: number[]): { n: number[]; d: number[][] } => ({
   n: [...L.map((l) => l * (2 * l - 1)), ...EDGE.map(([a, b]) => 4 * L[a] * L[b])],
   d: [...L.map((l, i) => [0, 1, 2, 3].map((k) => (k === i ? 4 * l - 1 : 0))), ...EDGE.map(([a, b]) => [0, 1, 2, 3].map((k) => (k === a ? 4 * L[b] : k === b ? 4 * L[a] : 0)))],
 });
-const SH = GAUSS.map(shape);
+export const SH = GAUSS.map(shape);
 
 /** derivace tvarových funkcí podle x, y, z v bodě prvku; vrací determinant (6× objem) */
-function grad(x: Float64Array, el: Uint32Array, e: number, d: number[][], out: Float64Array): number {
+export function grad(x: Float64Array, el: Uint32Array, e: number, d: number[][], out: Float64Array): number {
   // Jakobián podle L1…L3 (L0 = 1 − L1 − L2 − L3)
   let [a, b, c, p, q, r, u, v, w] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
   for (let i = 0; i < 10; i++) {
@@ -229,7 +231,7 @@ function triNormal(m: TetMesh, i: number): V3 {
 }
 
 /** body trojúhelníku přesné pro 4. stupeň – tlak na oblou plochu */
-const TRI: [number, number, number][] = (() => {
+export const TRI: [number, number, number][] = (() => {
   const [a, b, wa, wb] = [0.445948490915965, 0.091576213509771, 0.223381589678011, 0.109951743655322];
   return [[a, a, wa], [1 - 2 * a, a, wa], [a, 1 - 2 * a, wa], [b, b, wb], [1 - 2 * b, b, wb], [b, 1 - 2 * b, wb]];
 })();
@@ -301,14 +303,15 @@ export function loadVector(m: TetMesh, mat: Mat, l: Loads): Float64Array {
   }
   // hustota v t/mm³, zrychlení v mm/s² → síla v N
   const rho = mat.rho * 1e-12;
-  if (l.accel || l.spin || l.dT) {
+  if (l.accel || l.spin || l.dT || l.temp) {
     const g = new Float64Array(30);
     const [la, mu] = lame(mat);
-    const th = (3 * la + 2 * mu) * (mat.alpha ?? 0) * (l.dT ?? 0);
+    const ex = (3 * la + 2 * mu) * (mat.alpha ?? 0);
     const axis = l.spin ? l.spin.d.map((c) => c / Math.hypot(...l.spin!.d)) : null;
     for (let e = 0; e < m.el.length / 10; e++)
-      for (const sh of SH) {
+      SH.forEach((sh, gp) => {
         const w = grad(x, m.el, e, sh.d, g) / 24;
+        const th = ex * heatAt(m, e, gp, l);
         const b = [0, 0, 0];
         if (l.accel) for (let k = 0; k < 3; k++) b[k] += l.accel[k] * 1000;
         if (l.spin && axis) {
@@ -319,9 +322,39 @@ export function loadVector(m: TetMesh, mat: Mat, l: Loads): Float64Array {
           for (let k = 0; k < 3; k++) b[k] += l.spin.w ** 2 * (q[k] - a * axis[k]);
         }
         for (let i = 0; i < 10; i++) for (let k = 0; k < 3; k++) f[3 * m.el[10 * e + i] + k] += w * (rho * b[k] * sh.n[i] + th * g[3 * i + k]);
-      }
+      });
   }
   return f;
+}
+
+/** ohřátí v Gaussově bodě prvku */
+const heatAt = (m: TetMesh, e: number, gp: number, l: Pick<Loads, "dT" | "temp">): number => (l.dT ?? 0) + (l.temp ? GAUSS[gp].reduce((a, L, k) => a + L * l.temp![m.el[10 * e + k]], 0) : 0);
+
+/** držení volného dílu ve třech bodech (3-2-1): nedá se posunout ani otočit a roztažnosti nic nebrání */
+export function freeHold(m: TetMesh): Hold {
+  const n = m.x.length / 3;
+  const P = (i: number): V3 => [m.x[3 * i], m.x[3 * i + 1], m.x[3 * i + 2]];
+  const far = (d: (p: V3) => number) => {
+    let [v, at] = [-1, 0];
+    for (let i = 0; i < m.corners; i++) {
+      const x = d(P(i));
+      if (x > v) [v, at] = [x, i];
+    }
+    return at;
+  };
+  const sub = (p: V3, q: V3): V3 => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  const cross = (p: V3, q: V3): V3 => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const unit = (p: V3): V3 => p.map((c) => c / Math.hypot(...p)) as V3;
+  const A = far((p) => Math.hypot(...sub(p, P(0))));
+  const B = far((p) => Math.hypot(...sub(p, P(A))));
+  const d = unit(sub(P(B), P(A)));
+  const C = far((p) => Math.hypot(...cross(sub(p, P(A)), d)));
+  const nn = unit(cross(d, sub(P(C), P(A))));
+  const h: Hold = Array.from({ length: n }, () => null);
+  h[A] = new Float64Array(9);
+  h[B] = Float64Array.from({ length: 9 }, (_, k) => d[Math.floor(k / 3)] * d[k % 3]);
+  h[C] = Float64Array.from({ length: 9 }, (_, k) => (k % 4 ? 0 : 1) - nn[Math.floor(k / 3)] * nn[k % 3]);
+  return h;
 }
 
 /** Choleského rozklad husté souměrné matice (řádky pod úhlopříčkou); singulární směr se vynechá */
@@ -582,11 +615,11 @@ export const mises = (s: ArrayLike<number>, o = 0): number =>
   Math.sqrt(0.5 * ((s[o] - s[o + 1]) ** 2 + (s[o + 1] - s[o + 2]) ** 2 + (s[o + 2] - s[o]) ** 2) + 3 * (s[o + 3] ** 2 + s[o + 4] ** 2 + s[o + 5] ** 2));
 
 /** napětí v uzlech (průměr sousedních prvků podle objemu) a odhad chyby sítě */
-export function stresses(m: TetMesh, mat: Mat, u: Float64Array, dT = 0): { s: Float64Array; vm: Float64Array; error: number } {
+export function stresses(m: TetMesh, mat: Mat, u: Float64Array, heat: Pick<Loads, "dT" | "temp"> = {}): { s: Float64Array; vm: Float64Array; error: number } {
   const n = m.x.length / 3;
   const E = m.el.length / 10;
   const [la, mu] = lame(mat);
-  const th = (3 * la + 2 * mu) * (mat.alpha ?? 0) * dT;
+  const ex = (3 * la + 2 * mu) * (mat.alpha ?? 0);
   const s = new Float64Array(6 * n);
   const wt = new Float64Array(n);
   const raw = new Float64Array(24 * E);
@@ -597,7 +630,7 @@ export function stresses(m: TetMesh, mat: Mat, u: Float64Array, dT = 0): { s: Fl
       vol[e] += grad(m.x, m.el, e, sh.d, g) / 24;
       const d = [0, 0, 0, 0, 0, 0, 0, 0, 0];
       for (let i = 0; i < 10; i++) for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) d[3 * k + j] += u[3 * m.el[10 * e + i] + k] * g[3 * i + j];
-      const tr = la * (d[0] + d[4] + d[8]) - th;
+      const tr = la * (d[0] + d[4] + d[8]) - ex * heatAt(m, e, q, heat);
       raw.set([tr + 2 * mu * d[0], tr + 2 * mu * d[4], tr + 2 * mu * d[8], mu * (d[1] + d[3]), mu * (d[5] + d[7]), mu * (d[2] + d[6])], 24 * e + 6 * q);
     });
     for (let k = 0; k < 4; k++) {
@@ -638,9 +671,8 @@ const top = (n: number, f: (i: number) => number) => {
   return { v, at };
 };
 
-export function solveStatic(m: TetMesh, mat: Mat, sup: readonly Support[], loads: Loads): Result {
+export function solveStatic(m: TetMesh, mat: Mat, sup: readonly Support[], loads: Loads, hold: Hold = holds(m, sup)): Result {
   const K = stiffness(m, mat);
-  const hold = holds(m, sup);
   const n = K.n;
   const f = loadVector(m, mat, loads);
   if (looseWays(m.x, hold)) throw new SolveError("loose");
@@ -649,6 +681,6 @@ export function solveStatic(m: TetMesh, mat: Mat, sup: readonly Support[], loads
   mul(K, u, r);
   const reaction: V3 = [0, 0, 0];
   for (let i = 0; i < n; i++) if (hold[i]) for (let k = 0; k < 3; k++) reaction[k] += r[3 * i + k] - f[3 * i + k];
-  const st = stresses(m, mat, u, loads.dT);
+  const st = stresses(m, mat, u, loads);
   return { u, ...st, uMax: top(n, (i) => Math.hypot(u[3 * i], u[3 * i + 1], u[3 * i + 2])), vmMax: top(n, (i) => st.vm[i]), reaction, steps, held: Uint8Array.from(hold, (h) => (h ? 1 : 0)) };
 }

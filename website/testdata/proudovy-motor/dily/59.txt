@@ -1,4 +1,5 @@
 nový díl "Rozváděcí lopatka NTT 5. stupně"
+číslo "MD-060"
 materiál Inconel 718
 skica počátek 0 0 0 normála 0 -0.999612825 0.027824449 osax 1 0 0: čára -28 676 28 676 28 681.4 11.75 681.4 11.75 689 18.5 689 18.5 698.7 -18.5 698.7 -18.5 689 -11.75 689 -11.75 681.4 -28 681.4 uzavřít
 rotovat 3.188858593 osa X

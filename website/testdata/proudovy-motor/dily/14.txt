@@ -1,4 +1,5 @@
 nový díl "Střední skříň"
+číslo "MD-015"
 materiál Ti-6Al-4V
 skica XZ: čára 1967 757 1967 735 2300 520 2480 375 2510 375 2510 420 2490 420 2480 392 2310 545 2260 762 1967 762 uzavřít
 rotovat osa X

@@ -50,7 +50,7 @@ Pozice;Název;Číslo výkresu / norma;Ks;Materiál;Hmotnost 1 ks [kg];Hmotnost 
 3;Šroub M12×40 ISO 4762;ISO 4762 – M12×40 – 12.9;1;12.9;0,055;0,055;normálie;ISO 4762;M12×40;12.9;;;Normálie
 4;Kolík Ø8×30 ISO 8734;ISO 8734 – 8×30 – m6;1;dle normy;0,012;0,012;normálie;ISO 8734;8×30;m6;;;Normálie
 5;Pouzdro;;1;Ocel;0,012;0,012;nakupovaný;;;;SFJ8-30;Katalog A;
-⚠ řádek 8: vyráběné díly bez čísla výkresu: Přidržovač – číslo: výkres razítko číslo="…" v dílu, nebo sestava komponenta "…" číslo "…"
+⚠ řádek 8: vyráběné díly bez čísla výkresu: Přidržovač – číslo: číslo "…" v dílu, nebo sestava komponenta "…" číslo "…"
 ⚠ řádek 8: vyráběné díly bez označení materiálu (jen třída): Přidržovač – materiál 1.2379 v dílu
 
 Dokument: „Nástroj“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
@@ -76,7 +76,7 @@ Poz. | Název | Číslo / norma | Ks | Materiál | kg/ks
 4 | Kolík Ø8×30 ISO 8734 | ISO 8734 – 8×30 – m6 | 1 | dle normy | 0,012
 — Nakupované díly —
 5 | Pouzdro (Katalog A) | SFJ8-30 | 1 | Ocel | 0,012
-⚠ řádek 5: vyráběné díly bez čísla výkresu: Přidržovač – číslo: výkres razítko číslo="…" v dílu, nebo sestava komponenta "…" číslo "…"
+⚠ řádek 5: vyráběné díly bez čísla výkresu: Přidržovač – číslo: číslo "…" v dílu, nebo sestava komponenta "…" číslo "…"
 ⚠ řádek 5: vyráběné díly bez označení materiálu (jen třída): Přidržovač – materiál 1.2379 v dílu
 
 Dokument: „Nástroj“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)

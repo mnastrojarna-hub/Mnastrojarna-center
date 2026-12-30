@@ -18,6 +18,7 @@
  * - **výsledek nikdy neříká „kompletní“ ani „všech N“** – říká, co se zkontrolovalo (velikosti a/b, polohy c/d), co chybí
  *   a co se nekontroluje.
  */
+import { PointIndex } from "./w28rychlost/axis-index";
 import { usedSketch } from "./w28profil/chosen";
 import { undercuts, withoutUndercuts } from "./w26vykres/undercut";
 import { dimTextHidesValue } from "./drawing-notes-rules";
@@ -1046,11 +1047,25 @@ function onSkewHole(x: CircFact, q: DimReq): boolean {
 /** … a má hodnotu skupiny (Ø, závit M, poloměr) */
 const hitsHole = (x: CircFact, q: DimReq) => (x.kind === "rad" ? eq(x.value, q.holes!.r) : eq(x.value, q.value) || (q.dim === "thread" && x.kind === "dia" && eq(x.value, q.value))) && (onHole(x, q) || onSkewHole(x, q));
 /** řádek tabulky děr se středem v bodě `p` (pohled tabulky) */
-const inTable = (f: Facts, views: readonly CheckView[], p: Vec3) =>
-  f.table.filter((r) => {
-    const v = views.find((x) => x.key === r.view);
-    return !!v?.cam && near2(r.c, projQ(v.cam, p), 0.05);
+const tableIndex = new WeakMap<Facts["table"], Map<string, PointIndex>>();
+const inTable = (f: Facts, views: readonly CheckView[], p: Vec3): Facts["table"][number][] => {
+  if (!f.table.length) return [];
+  let by = tableIndex.get(f.table);
+  if (!by) {
+    by = new Map();
+    for (const key of new Set(f.table.map((r) => r.view))) {
+      const rows = f.table.flatMap((r, i) => (r.view === key ? [i] : []));
+      by.set(key, new PointIndex(rows.map((i) => f.table[i].c), rows));
+    }
+    tableIndex.set(f.table, by);
+  }
+  return [...by].flatMap(([key, ix]) => {
+    const cam = views.find((x) => x.key === key)?.cam;
+    if (!cam) return [];
+    const q = projQ(cam, p);
+    return ix.near(q).map((i) => f.table[i]).filter((r) => near2(r.c, q, 0.05));
   });
+};
 /** velká deska (RZ28-06): rozměr je v celém popisu díry v tabulce, a to u každé díry skupiny */
 const inRowText = (f: Facts, views: readonly CheckView[], centers: readonly Vec3[], mark: "↧" | "Ø", value: number) =>
   f.table.length > 0 && centers.every((p) => inTable(f, views, p).some((r) => [...(r.text ?? "").matchAll(new RegExp(`${mark}\\s*${NUM}`, "g"))].some((m) => eq(num(m[1]), value))));

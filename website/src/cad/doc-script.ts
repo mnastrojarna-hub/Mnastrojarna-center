@@ -129,6 +129,7 @@ const WORDS = {
   material: ["materiál", "material", "werkstoff"],
   density: ["hustota", "density", "dichte"],
   pieceMass: ["hmotnost", "weight", "gewicht"],
+  partNo: ["číslo", "number", "nummer"],
   color: ["barva", "color", "farbe"],
   name: ["název", "name", "name"],
   sketch: ["skica", "sketch", "skizze"],
@@ -1754,7 +1755,7 @@ function emitDrawings(c: Ctx, doc: CadDoc, name = doc.name) {
   const list = doc.drawings ?? [];
   if (!list.length) {
     const pr = doc.props;
-    if (pr && (pr.number || pr.author || pr.revision || pr.note)) c.sum("propsLost");
+    if (pr && (pr.author || pr.revision || pr.note)) c.sum("propsLost");
     return;
   }
   let setName: string | undefined;
@@ -1913,6 +1914,12 @@ function emitDocMeta(c: Ctx, doc: CadDoc) {
   if (doc.kind !== "assembly" && doc.density) c.line(`${c.w("density")} ${doc.density}`);
   if (doc.kind !== "assembly" && doc.massEach) c.line(`${c.w("pieceMass")} ${doc.massEach}`);
   if (doc.color && /^#[0-9a-f]{6}$/i.test(doc.color)) c.line(`${c.w("color")} ${doc.color}`);
+  // číslo výkresu bez založeného listu (MO28-70); s listem ho nese razítko
+  const no = doc.drawings?.length ? "" : (doc.props?.number?.trim() ?? "");
+  if (no) {
+    const q = scriptQuote(no, true);
+    if (q) c.line(`${c.w("partNo")} ${q}`);
+  }
   // druh položky kusovníku dílu (vlna 22, bod 19): `druh nakupovaný katalog "…" výrobce "…"`
   if (doc.supply && doc.kind !== "assembly") {
     const sp = doc.supply;
@@ -2490,7 +2497,7 @@ export function docToScript(doc: CadDoc, opts: DocScriptOptions = {}): DocScript
   if (S.smartOff) c.note(tr("smazané vygenerované kóty výkresů ({0} na {1} listech) se po „kótovat chytře“ vrátí – jejich id umí určit jen jádro (export v aplikaci je smaže příkazem výkres smazat a…)", S.smartOff, S.smartOffSheets));
   if (S.editedDims) c.note(tr("úpravy vygenerovaných kót (tolerance, vlastní text, revize) se do skriptu nepřenášejí: {0} na {1} listech – doplňte je příkazem výkres tolerance <kóta> <tolerance>", S.editedDims, S.editedSheets));
   if (S.manualAnn) c.note(tr("ruční kóty a značky výkresu se do skriptu nepřenášejí: {0} na {1} listech", S.manualAnn, S.manualSheets));
-  if (S.propsLost) c.note(tr("popisové údaje (číslo, autor, revize) se nastavují razítkem výkresu – {0} dokumentů bez výkresu je do skriptu nepřenese (číslo dílu se v sestavě zapíše jako číslo komponenty)", S.propsLost));
+  if (S.propsLost) c.note(tr("popisové údaje (autor, revize, poznámka) se nastavují razítkem výkresu – {0} dokumentů bez výkresu je do skriptu nepřenese", S.propsLost));
   if (fin.errors.length) c.note(tr("skript se nepřečetl bez chyb ({0}): {1}", fin.errors.length, fin.errors.slice(0, 3).join(" · ")));
   if (!fin.namesOk) c.note(tr("názvy některých prvků se po přečtení skriptu mohou lišit (stejné názvy v jednom dílu)"));
   for (const x of opts.notes ?? []) c.note(x);

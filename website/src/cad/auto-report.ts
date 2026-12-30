@@ -28,6 +28,7 @@ import { CAD_ISSUE_LIMITS, type CadIssueReport, type CadIssueRequest } from "./i
 import { REPORT_DISABLED_CODE, reportDisabledIssue } from "./w25f/report-disabled-issue";
 import { redactSentence } from "./w25hlas16/redact"; // kolo 17b (mask): jedno očištění volného textu pro všechny cesty
 import { kernelIssue } from "./w28hlaseni/kernel-fails"; // HL28-03: chyby jádra, které okolní kód zahodil
+import { hideNames, scriptNames } from "./w28hlaseni/user-names";
 import { redactSecrets } from "./w25mask17/redact-secrets"; // kolo 17b (mask): jen tajemství a kontakty (rozhodnutí majitele)
 import { groupRepeatedWarnings } from "./w25obejit18/run-dedup";
 import { underVitest, devCopyBlock } from "./w25hlaseni19/dev-copy-state"; // kolo 19 (hlaseni, N19-01): vývojová kopie nikdy na výchozí příjem
@@ -607,6 +608,11 @@ export class AutoReporter {
     }
     for (const f of fails) if (!st.failures.some((x) => x.code === f.code && x.feature === f.feature)) st.failures.push({ code: f.code, feature: f.feature });
     if (st.failures.length > 50) st.failures.splice(0, st.failures.length - 50);
+
+    // žádná data uživatele: jména dílů, souborů a údaje razítka → zástupce (w28hlaseni/user-names.ts)
+    const words = commandVocabulary();
+    const hide = hideNames([...(run.userNames ?? []), ...run.docs.map((d) => d.name), ...scriptNames(info.script)], (n) => words.has(fold(n)));
+    for (const c of all) c.report = { ...c.report, operation: trunc(hide(c.report.operation), CAD_ISSUE_LIMITS.operation), expected: trunc(hide(c.report.expected), CAD_ISSUE_LIMITS.expected), actual: trunc(hide(c.report.actual), CAD_ISSUE_LIMITS.actual) };
 
     // deduplikace a fronta
     const perRun = this.o.perRun ?? 8;

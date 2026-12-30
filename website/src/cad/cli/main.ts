@@ -22,6 +22,7 @@ import { exitCodeFor, INTERRUPTION_EXIT, JOB_TAG, JobThread, type Outcome, type 
 import { exportPhaseText } from "../engine/export-phases";
 import { withHeader } from "../engine/agent-header";
 import { KILLED_CMD, startWatchdog } from "../w26pohyb/run-watchdog"; // vlna 26 (N22-13)
+import { TASK_CMD } from "../w28uloha/run"; // vlna 28 (AG28-06)
 import { cloudInit } from "../w26cloud/cli";
 import { detectDevCopy } from "../w25hlaseni19/dev-copy";
 import { guardedShareStore } from "./share-guard";
@@ -521,6 +522,7 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
     await (await import("../w25obejit18/on-call")).killedOnCall(io, { out: argv[2] }, cliVersion(io.entry), true);
     return 0;
   }
+  if (argv[0] === TASK_CMD && argv.length === 3) return (await import("../w28uloha/worker")).taskMain(argv[1], Number(argv[2]), io); // vlna 28 (AG28-06)
   try {
     args = parseArgs(argv);
   } catch (e) {
@@ -536,7 +538,7 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
     // vlna 25 kolo 3 (hook): během zakázky každé volání ověří otisk nastavení Claude Code a háku kitu (w25hook/kit-hook-check.ts)
     if (!["help", "version", "end", "kit", "start", "mcp", "serve", "live"].includes(args.cmd)) for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnCall({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry) })) io.stderr(l);
     // kolo 18 (obejit, OB18-09): běh ukončený bez protokolu (SIGKILL) dohledá další volání
-    if (!["help", "version", "kit", "mcp", "serve", "live"].includes(args.cmd)) for (const l of await (await import("../w25obejit18/on-call")).killedOnCall(io, args as { out?: unknown }, cliVersion(io.entry))) io.stderr(l);
+    if (!["help", "version", "kit", "mcp", "serve", "live", "task"].includes(args.cmd)) for (const l of await (await import("../w25obejit18/on-call")).killedOnCall(io, args as { out?: unknown }, cliVersion(io.entry))) io.stderr(l);
     switch (args.cmd) {
       case "help":
         return await cmdHelp(args.topic, io);
@@ -589,6 +591,8 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
         return await (await import("../w25r24m/answer-gate")).cmdMessage(args, { ...io, version: cliVersion(io.entry) });
       case "outcome": // vlna 28 (AG28-01, AG28-03): celý úkol jedním příkazem, stejné názvy jako v MCP
         return await (await import("../w28agenti/cli")).cmdOutcome(args, io);
+      case "task": // vlna 28 (AG28-06): průběh a výsledek dlouhé úlohy
+        return await (await import("../w28uloha/cli")).cmdTask(args, io);
       case "mcp": {
         const { mcpMain } = await import("./mcp");
         return await mcpMain(args, io);

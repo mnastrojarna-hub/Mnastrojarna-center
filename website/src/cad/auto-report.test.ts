@@ -211,7 +211,7 @@ describe("AutoReporter", () => {
     expect(bypass?.p_report.kind).toBe("blocker");
     expect(bypass?.p_report.actual).toContain("failed=feature.failed");
     // kolo 17c (rozhodnutí majitele): název souboru zakázky v řádku příkazu zůstane
-    expect(bypass?.p_report.operation).toContain('otevřít "hotove-kolo.step"');
+    expect(bypass?.p_report.operation).toContain("otevřít <soubor>.step");
     // jeden běh: selhání na ř. 1, převzatý list na ř. 2
     const t2 = fakeTransport();
     const r2 = new AutoReporter({ source: "http", version: "1", store: memoryStore(), transport: t2, uuid: ids() });

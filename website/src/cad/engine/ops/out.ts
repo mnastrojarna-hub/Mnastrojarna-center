@@ -401,6 +401,8 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
     for (const g of gateEntries(p.gate)) e.code(g.code, { args: g.args, indent: "  ", ...(g.code === "drawing.output-verified" ? { data: { format: cmd.format, file: f.name } } : {}) });
     const tdn = (await import("../../w25cli16/title-defaults-note")).titleDefaultsNote(d, ids); // kolo 16 (CLI16-04)
     if (tdn) e.code("drawing.title-defaults", { args: [tdn], indent: "  " });
+    const limit = (await import("../../w28tarify/limit")).docLimit(d, ids); // AG28-07
+    if (limit) e.code("plan.limit", { args: [limit.tell_user], data: limit, indent: "  " });
   }
 }
 
@@ -510,6 +512,8 @@ async function outCheckCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "ou
   e.code(outStateCode(gate.state), { args: [outStateLine(gate.state, stateText(gate.state))], indent: "  " });
   const tdn = (await import("../../w25cli16/title-defaults-note")).titleDefaultsNote(d, ids); // kolo 16 (CLI16-04)
   if (tdn) e.code("drawing.title-defaults", { args: [tdn], indent: "  " });
+  const limit = (await import("../../w28tarify/limit")).docLimit(d, ids); // AG28-07
+  if (limit) e.code("plan.limit", { args: [limit.tell_user], data: limit, indent: "  " });
 }
 
 /**

@@ -86,13 +86,13 @@ describe("cliReporter + místní náhrada příjmu", () => {
     expect(lines.join("\n")).toContain("ve frontě 0");
   });
 
-  it("mcad report \"…\" = zádrhel friction, text beze změny (kolo 17b)", async () => {
+  it("mcad report \"…\" = zádrhel friction, text bez jména dílu", async () => {
     const io: Io = { stdout: () => undefined, stderr: () => undefined, readStdin: async () => "", cwd: dir, env: env(), entry: pathToFileURL(path.join(dir, "mcad.mjs")).href };
     expect(await main(["report", 'výběr profilů je zdlouhavý, díl "Hřídel Novák"', "--out", dir], io)).toBe(0);
     expect(got[0].p_report).toMatchObject({ kind: "friction", code: "report.friction", source: "cli" });
     expect(got[0].p_report.expected).toContain("výběr profilů je zdlouhavý");
-    // kolo 17b – rozhodnutí majitele: text zůstane (název dílu i jméno), maskují se jen tajemství a kontakty
-    expect(got[0].p_report.expected).toBe('výběr profilů je zdlouhavý, díl "Hřídel Novák"');
+    // novější rozhodnutí majitele (nahrazuje kolo 17b): uživatelská data neodcházejí, zůstává jen technický obsah
+    expect(got[0].p_report.expected).toBe('výběr profilů je zdlouhavý, díl "<díl 1>"');
   });
 
   it("vypnout nejde: --no-report ani MCAD_REPORT=0 hlášení nezastaví a řeknou to; cizí adresa se nepoužije", async () => {

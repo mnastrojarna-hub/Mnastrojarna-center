@@ -1,4 +1,5 @@
 nový díl "Ložisko 3 – kulička"
+číslo "MD-085"
 materiál 100Cr6
 koule 32 v 2430 0 125
 stav

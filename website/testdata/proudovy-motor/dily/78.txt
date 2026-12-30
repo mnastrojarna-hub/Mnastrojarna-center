@@ -1,4 +1,5 @@
 nový díl "Ložisko 2 – vnější kroužek"
+číslo "MD-079"
 materiál 100Cr6
 skica XZ: čára 2078 99.98 2078 120 2132 120 2132 99.98 uzavřít
 rotovat osa X

@@ -1619,7 +1619,7 @@ export function bomWarnings(rows: BomRow[], hints?: ReadonlyMap<string, StaleHin
     out.push(
       gui
         ? tr("vyráběné díly bez čísla výkresu: {0} – doplňte pole „Číslo / norma“ v panelu komponenty (klik na díl v modelu nebo ve stromu), nebo číslo v razítku výkresu dílu", noNumber.join(", "))
-        : tr("vyráběné díly bez čísla výkresu: {0} – číslo: výkres razítko číslo=\"…\" v dílu, nebo sestava komponenta \"…\" číslo \"…\"", noNumber.join(", ")),
+        : tr("vyráběné díly bez čísla výkresu: {0} – číslo: číslo \"…\" v dílu, nebo sestava komponenta \"…\" číslo \"…\"", noNumber.join(", ")),
     );
   if (noMaterial.length)
     out.push(

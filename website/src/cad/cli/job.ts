@@ -29,6 +29,7 @@ import { MotionLog, motionStateText, refineName } from "../w27hlaseni31/motion-s
 import type { StatsStore } from "../w27hlaseni31/part-stats";
 import type { KernelShapeStats } from "../export-verify";
 import { attachAgentState } from "../engine/agent-state";
+import { withUserNames } from "../w28hlaseni/user-names";
 import fs from "node:fs";
 import path from "node:path";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
@@ -702,7 +703,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     // vlna 25 kolo 4: STOP relaci nemění (cli/session-atomic.ts) – ℹ do protokolu ještě před uzavřením
     await cont?.done();
     const session = sessionAfterRun(rb, req.saveSession, req.resume, () => ws.save());
-    const report = attachAgentState(rb.finish({ docs: fin.docs, files, ...(fin.share ? { share: fin.share } : {}) }), ws.present());
+    const report = withUserNames(attachAgentState(rb.finish({ docs: fin.docs, files, ...(fin.share ? { share: fin.share } : {}) }), ws.present()), ws);
     const done: DoneFile[] = mem ? [...mem.files.values()].map((x) => ({ file: x.file, data: x.data, mime: x.mime })) : files.map((file) => ({ file }));
     post({ t: "done", id, report, files: done, ...(session ? { session } : {}), mem: m });
   } finally {

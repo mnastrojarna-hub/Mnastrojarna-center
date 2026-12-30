@@ -1,4 +1,5 @@
 nový díl "Radiální hřídel"
+číslo "MD-100"
 materiál 42CrMo4
 válec 39.98 1660 v 0 0 105
 stav

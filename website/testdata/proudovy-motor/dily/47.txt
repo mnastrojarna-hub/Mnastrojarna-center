@@ -1,4 +1,5 @@
 nový díl "Rozváděcí lopatka NTT 1. stupně"
+číslo "MD-048"
 materiál Inconel 718
 skica počátek 0 0 0 normála 0 -0.999474638 0.032410605 osax 1 0 0: čára -28 486 28 486 28 491.4 11.75 491.4 11.75 499 18.5 499 18.5 508.7 -18.5 508.7 -18.5 499 -11.75 499 -11.75 491.4 -28 491.4 uzavřít
 rotovat 3.714632235 osa X

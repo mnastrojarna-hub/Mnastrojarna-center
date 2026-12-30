@@ -62,7 +62,7 @@ výchozí	Standard
 výchozí – {0} ({1})	Standard – {0} ({1})
 vyráběné {0}{1}, normálie {2}, nakupované {3}	Fertigungsteile {0}{1}, Normteile {2}, Kaufteile {3}
 Vyráběné díly	Fertigungsteile
-vyráběné díly bez čísla výkresu: {0} – číslo: výkres razítko číslo="…" v dílu, nebo sestava komponenta "…" číslo "…"	Fertigungsteile ohne Zeichnungsnummer: {0} – Nummer: zeichnung schriftfeld nummer="…" im Teil, oder baugruppe komponente "…" nummer "…"
+vyráběné díly bez čísla výkresu: {0} – číslo: číslo "…" v dílu, nebo sestava komponenta "…" číslo "…"	Fertigungsteile ohne Zeichnungsnummer: {0} – Nummer: nummer "…" im Teil, oder baugruppe komponente "…" nummer "…"
 vyráběné díly bez označení materiálu (jen třída): {0} – materiál 1.2379 v dílu	Fertigungsteile ohne Werkstoffbezeichnung (nur Klasse): {0} – werkstoff 1.2379 im Teil
 vyráběnému dílu chybí výkres, číslo nebo označení materiálu: {0}	einem Fertigungsteil fehlt Zeichnung, Nummer oder Werkstoffbezeichnung: {0}
 vyráběný	Fertigungsteil

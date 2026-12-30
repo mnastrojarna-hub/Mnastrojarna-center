@@ -4,6 +4,9 @@
  * úpravy, tolerance, závity, GD&T, značení …) se NEMASKUJÍ – výkres sám osobní údaje neporušuje a MCAD vždy vytváří
  * nový STEP a nový výkres s hlavičkou podle zadavatele.
  *
+ * NOVĚJŠÍ POKYN MAJITELE (vlna 28): hlášení nenese žádná data uživatele – jména dílů, prvků, souborů a údaje razítka
+ * nahradí zástupcem `w28hlaseni/user-names.ts` až nad hotovým hlášením; pravidla zde platí dál pro volný text.
+ *
  * Maskují se JEN tajemství a přímé kontakty:
  *  * tokeny a klíče (`Bearer …`, `sb_…`, `sk-…`, JWT `eyJ…`, dlouhé náhodné řetězce) → `<token>`,
  *  * hesla a klíče za slovem (`heslo: …`, `password=…`, `api_key: …`, `token=…`) → `<secret>`,

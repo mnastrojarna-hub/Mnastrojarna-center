@@ -1,4 +1,5 @@
 nový díl "Ložisko 5 – váleček"
+číslo "MD-093"
 materiál 100Cr6
 válec 20 30 v 4785.6 0 92 osa X
 stav

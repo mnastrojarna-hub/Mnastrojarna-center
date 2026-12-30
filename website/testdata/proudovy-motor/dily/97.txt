@@ -1,4 +1,5 @@
 nový díl "Kuželové kolo m6 z48"
+číslo "MD-098"
 materiál 18CrNiMo7-6
 kolo kuželové m 6 z 48 protikolo 24 b 32 díra 200
 stav

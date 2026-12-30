@@ -1,4 +1,5 @@
 nový díl "Závěs převodovky"
+číslo "MD-106"
 materiál Ti-6Al-4V
 kvádr 190 20 92 v 2270 190 -1724
 stav

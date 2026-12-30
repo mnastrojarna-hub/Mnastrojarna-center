@@ -20,7 +20,7 @@ Výkres už mají ({0}) – beze změny:	Haben schon eine Zeichnung ({0}) – un
 Výkresy dílů sestavy „{0}“ – vyráběných dílů {1} (normálie {2} a nakupované {3} výkres nedostanou):	Teilezeichnungen der Baugruppe „{0}“ – Fertigungsteile {1} (Normteile {2} und Kaufteile {3} erhalten keine Zeichnung):
 výkresy dílů: jen v sestavě – výkres dílu: výkres {0} v jeho záložce	teilezeichnungen: nur in einer Baugruppe – Teilezeichnung: zeichnung {0} in seinem Tab
 výkresy dílů: neznámé „{0}“ – výkresy dílů [A4|A3|A2|A1|A0]	teilezeichnungen: unbekannt „{0}“ – teilezeichnungen [A4|A3|A2|A1|A0]
-Založeno ({0}, {1}, Chytré kóty):	Angelegt ({0}, {1}, Intelligente Bemaßung):
+Založeno ({0}, {1}):	Angelegt ({0}, {1}):
 „{0}“ dílu „{1}“	„{0}“ des Teils „{1}“
 {0} – list „{1}“ s varováním: {2}	{0} – Blatt „{1}“ mit Warnung: {2}
 {0} – list „{1}“ vyhodnocen bez nálezů	{0} – Blatt „{1}“ ohne Befund ausgewertet

@@ -15,6 +15,7 @@
  *   „⌴ Ø14 ↧8,5“, „⌵ Ø16,5 × 90°“);
  * - rozmístění: cad/drawing-dims-layout.ts (řady mimo obrys, texty bez překryvů; co se nevejde, se vynechá a nahlásí).
  */
+import { AxisIndex } from "./w28rychlost/axis-index";
 import { usedSketch } from "./w28profil/chosen";
 import { lookLayoutTag } from "./w27vykres/dim-look";
 import { undercuts, withoutUndercuts, type Undercut } from "./w26vykres/undercut";
@@ -1126,6 +1127,13 @@ function unfoldNormal(doc: CadDoc, f: HoleF): Vec3 | null {
 type HoleInst = { line: GAxis; head: number; f?: HoleF };
 type HoleGroup = { /** řádky popisu pro jednu díru (počet se doplní) */ lines: string[]; f: HoleF; inst: HoleInst[]; dir: Vec3; head: number; /** stejné slepé díry z protějšího čela na týchž osách */ opp?: { f: HoleF; inst: HoleInst[] }[]; /** jedna z více roztečných kružnic stejných děr – popis dostane, i když má stejný text jako jiná („40× Ø11“ na obou přírubách) */ own?: boolean; /** počet děr řady napříč osou dílu (radialRow) – `inst` jsou jen ty ve směru popisu */ row?: number };
 
+/** položky, které mohou ležet na ose (p, dir) – přesnou shodu s tolerancí `tol` ověří volající */
+function axisNear<T extends GAxis>(list: readonly T[], tol: number): (p: Vec3, dir: Vec3) => readonly T[] {
+  if (tol >= 0.9) return () => list; // rejstřík zaručuje jen okolí 1 mm
+  const x = new AxisIndex(list, (a) => a);
+  return (p, dir) => x.near(p, dir);
+}
+
 function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean) {
   const g = c.g;
   const tol = 1e-4 * c.size + 1e-3;
@@ -1148,8 +1156,9 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       return q.rad < Math.max(tol, 0.01) ? Math.max(0, Math.min(x.t0, x.t1) - q.t, q.t - Math.max(x.t0, x.t1)) : Infinity;
     };
     const mine = new Set<GCyl>();
+    const byAxis = axisNear(cands, tol); // stovky děr se neporovnávají každá s každou (RZ28-08)
     for (const p of exp) {
-      const on = cands.map((x) => ({ x, d: gap(x, p) })).filter((h) => h.d < Infinity).sort((a, b) => a.d - b.d);
+      const on = byAxis(p, dir).map((x) => ({ x, d: gap(x, p) })).filter((h) => h.d < Infinity).sort((a, b) => a.d - b.d);
       if (!on.length) continue;
       const hit = on[0].x;
       if (!lines.some((l) => sameAxis(l, hit, tol))) lines.push({ dir: hit.dir, p: hit.p });
@@ -1164,7 +1173,9 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       cands = g.cyls.filter((x) => !x.ext && Math.abs(x.r - rd) < 1e-3 && Math.abs(Math.abs(dot(x.dir, flat)) - 1) < 1e-4 && !claimed.has(x));
       for (const x of cands) if (!lines.some((l) => sameAxis(l, x, tol))) lines.push({ dir: x.dir, p: x.p });
     }
-    for (const x of cands) if (flat ? lines.some((l) => sameAxis(l, x, tol)) : mine.has(x) || (!(f.depth > 0) && lines.some((l) => sameAxis(l, x, tol)))) claimed.add(x);
+    const lineNear = axisNear(lines, tol);
+    const onLine = (x: GCyl) => lineNear(x.p, x.dir).some((l) => sameAxis(l, x, tol));
+    for (const x of cands) if (flat ? onLine(x) : mine.has(x) || (!(f.depth > 0) && onLine(x))) claimed.add(x);
     if (!lines.length) {
       skipSoft(c, tr("{0}: díra v geometrii nenalezena", f.name));
       continue;
@@ -1179,7 +1190,8 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const e = groups.get(key);
     const inst: HoleInst[] = lines.map((l) => ({ line: l, head, f }));
     if (e) {
-      const fresh = inst.filter((x) => !e.inst.some((y) => sameAxis(y.line, x.line, tol)));
+      const had = axisNear(e.inst.map((y) => y.line), tol);
+      const fresh = inst.filter((x) => !had(x.line.p, x.line.dir).some((l) => sameAxis(l, x.line, tol)));
       // vlna 27 (UK27-09): stejné slepé díry z protějšího čela na společných osách nejsou tytéž díry – mají popis v pohledu ze své strany
       if (!fresh.length && f.depth > 0 && drilledFromViewer(f, dir) !== drilledFromViewer(e.f, dir)) (e.opp ??= []).push({ f, inst });
       e.inst.push(...fresh);

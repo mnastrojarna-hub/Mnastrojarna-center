@@ -20,7 +20,7 @@ import { dataLabel, dataOf } from "./data";
 import { areaOf, blankLayout, insertLine, mergeCells, removeLine, resizeLine, setCell, setSide, splitCell, startLayout, type Area } from "./edit";
 import { layoutFile, readLayoutFile } from "./file";
 import { cellName, colName, layoutH, layoutOf, layoutW, missingData, ownNames, parseCell, SIDES, sideWidth, spanC, spanR, type GridCell, type Side, type TitleLayout } from "./layout";
-import { titleRightNote } from "./right";
+import { titleLimit } from "../w28tarify/limit";
 
 type Cell = { r: number; c: number };
 type Patch = Partial<Omit<GridCell, "r" | "c" | "rs" | "cs" | "img">>;
@@ -220,18 +220,20 @@ export async function applyLay(c: LayCmd, x: LayEnv): Promise<{ log: string[]; c
     for (const k of Object.keys(patch)) if (patch[k] === undefined) delete m[k];
     x.put({ ...x.sheet(), meta: m });
   };
-  const note = [titleRightNote()].filter(Boolean).map((s) => `ℹ ${s}`);
+  const note: string[] = [];
+  /** hranice tarifu, jen když na listu opravdu je vlastní razítko (AG28-07) */
+  const limit = () => [titleLimit([meta()])?.tell_user].filter(Boolean).map((s) => `ℹ ${s}`);
   const set = (l: TitleLayout, what: string) => {
     save({ layout: l });
     const small = drawTitleBlock({ W: 420, H: 297, margin: 10, ctx: { sheet: "A3", scaleLabel: "1:1", projection: "E" }, meta: { name: "", material: "", ...meta() } as DrawingMeta, polys: [], texts: [], above: 0 }).fields.filter((f) => f.where === "cell" && f.small && f.key !== "scale" && f.key !== "format");
-    return { log: [`✓ ${what} · ${tr("razítko {0} × {1} mm", mm(layoutW(l)), mm(layoutH(l)))}`, ...small.map((f) => tr("⚠ pole „{0}“ se do políčka vejde jen písmem {1} mm – zvětšete políčko", f.label, mm(f.size))), ...note], changed: true, open: true };
+    return { log: [`✓ ${what} · ${tr("razítko {0} × {1} mm", mm(layoutW(l)), mm(layoutH(l)))}`, ...small.map((f) => tr("⚠ pole „{0}“ se do políčka vejde jen písmem {1} mm – zvětšete políčko", f.label, mm(f.size))), ...note, ...limit()], changed: true, open: true };
   };
   const own = layoutOf(meta());
   // první úprava vezme dnešní razítko listu
   const cur = () => own ?? startLayout(titleTemplateOf(meta()));
   switch (c.act) {
     case "list":
-      return { log: own ? [...layoutLines(own), ...note] : [tr("= list má vestavěné razítko – vlastní: výkres vzhled-razítka začít iso7200"), ...note], changed: false, open: false };
+      return { log: own ? [...layoutLines(own), ...note, ...limit()] : [tr("= list má vestavěné razítko – vlastní: výkres vzhled-razítka začít iso7200"), ...note, ...limit()], changed: false, open: false };
     case "start": {
       const l = c.tpl === "blank" ? blankLayout(c.w, c.h, c.cols, c.rows) : startLayout(c.tpl);
       return set(l, tr("vlastní razítko založeno"));
@@ -263,7 +265,7 @@ export async function applyLay(c: LayCmd, x: LayEnv): Promise<{ log: string[]; c
       const next = c.value ? { ...rest, [c.name]: c.value } : rest;
       save({ own: Object.keys(next).length ? next : undefined });
       const shown = ownNames(own).includes(c.name);
-      return { log: [tr("✓ údaj razítka „{0}“ = „{1}“", c.name, c.value), ...(shown ? [] : [tr("⚠ razítko políčko s údajem „{0}“ nemá – výkres vzhled-razítka políčko A1 vlastní=\"{0}\"", c.name)]), ...note], changed: true, open: true };
+      return { log: [tr("✓ údaj razítka „{0}“ = „{1}“", c.name, c.value), ...(shown ? [] : [tr("⚠ razítko políčko s údajem „{0}“ nemá – výkres vzhled-razítka políčko A1 vlastní=\"{0}\"", c.name)]), ...note, ...limit()], changed: true, open: true };
     }
     case "all": {
       if (!own) throw new Error(tr("list nemá vlastní razítko – nejdřív výkres vzhled-razítka začít iso7200"));
@@ -275,7 +277,7 @@ export async function applyLay(c: LayCmd, x: LayEnv): Promise<{ log: string[]; c
         n++;
         return { ...s, meta: { ...s.meta, layout: own, ...(logo ? { logo } : {}), ...(company ? { company } : {}) } };
       });
-      return { log: [tr("✓ vlastní razítko mají všechny listy dokumentu ({0})", n), ...note], changed: true, open: true };
+      return { log: [tr("✓ vlastní razítko mají všechny listy dokumentu ({0})", n), ...note, ...limit()], changed: true, open: true };
     }
     case "clear":
       save({ layout: undefined, own: undefined });

@@ -1,4 +1,5 @@
 nový díl "Kryt radiální hřídele"
+číslo "MD-101"
 materiál Ti-6Al-4V
 trubka 48 44 840 v 0 0 772
 stav

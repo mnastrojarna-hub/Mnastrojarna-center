@@ -11,6 +11,8 @@ import { compareOp } from "../compare-text";
 import { clashOp } from "./clash";
 import { dfmOp } from "./dfm";
 import { strengthOp } from "./strength";
+import { flowOp } from "./flow";
+import { heatOp } from "./heat";
 import { developOp } from "./develop";
 import { docOp } from "./doc";
 import { draftOp } from "./draft";
@@ -86,6 +88,8 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   handover: handoverOp,
   dfm: dfmOp,
   strength: strengthOp,
+  flow: flowOp,
+  heat: heatOp,
   develop: developOp,
 };
 

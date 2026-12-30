@@ -1,4 +1,5 @@
 nový díl "Ložisko 3 – vnitřní kroužek"
+číslo "MD-082"
 materiál 100Cr6
 skica XZ: čára 2402 100 2402 117.96 2458 117.96 2458 100 uzavřít
 rotovat osa X

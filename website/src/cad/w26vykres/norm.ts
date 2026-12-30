@@ -59,7 +59,7 @@ export function hatchedWhole(p: RbPage, whole: NonNullable<NormInfo["whole"]>): 
 export function bareThreads(p: RbPage, threads: readonly SheetThread[]): SheetThread[] {
   const thin = segs(p.lines.filter((l) => l.length > 6 && (lineWidthOf(l) ?? 0) > 0 && (lineWidthOf(l) ?? 0) < 0.35));
   return threads.filter((t) => {
-    const on = thin.filter((s) => s.every((q) => near(Math.hypot(q[0] - t.c[0], q[1] - t.c[1]), t.R, 0.06)));
+    const on = thin.filter((s) => Math.abs(s[0][0] - t.c[0]) < t.R + 0.1 && Math.abs(s[0][1] - t.c[1]) < t.R + 0.1 && s.every((q) => near(Math.hypot(q[0] - t.c[0], q[1] - t.c[1]), t.R, 0.06)));
     const arc = on.reduce((n, s) => n + len(s), 0) / (2 * Math.PI * t.R);
     return arc < 0.65 || arc > 0.95;
   });

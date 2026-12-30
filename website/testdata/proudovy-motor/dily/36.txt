@@ -1,4 +1,5 @@
 nový díl "Plamenec vnější"
+číslo "MD-037"
 materiál Inconel 625
 skica XZ: čára 3441.4 395 3631.4 400 3727.4 398 3727.4 395 3631.4 396 3444.4 391 3444.4 360 3441.4 360 uzavřít
 rotovat osa X

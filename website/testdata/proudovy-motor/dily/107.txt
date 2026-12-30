@@ -1,4 +1,5 @@
 nový díl "Palivové čerpadlo"
+číslo "MD-108"
 materiál EN AC-42100
 válec 100 12 osa X
 válec 90 138 v 12 0 0 osa X

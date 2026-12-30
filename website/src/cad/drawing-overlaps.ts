@@ -51,7 +51,8 @@ const union = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1
 /** úsečky geometrie pohledů v mřížce (rychlý dotaz obdélník → úsečky) */
 class SegIndex {
   private readonly C = 10;
-  private cells = new Map<string, number[]>();
+  private cells = new Map<number, number[]>();
+  readonly long: [Vec2, Vec2][] = [];
   readonly segs: [Vec2, Vec2][] = [];
   add(a: Vec2, b: Vec2) {
     const i = this.segs.push([a, b]) - 1;
@@ -59,10 +60,13 @@ class SegIndex {
     const x1 = Math.floor(Math.max(a[0], b[0]) / this.C);
     const y0 = Math.floor(Math.min(a[1], b[1]) / this.C);
     const y1 = Math.floor(Math.max(a[1], b[1]) / this.C);
-    if ((x1 - x0 + 1) * (y1 - y0 + 1) > 400) return; // dlouhé úsečky (rám, osy) – geometrie pohledu je krátká
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > 400) {
+      this.long.push([a, b]);
+      return; // dlouhé úsečky (rám, osy) – geometrie pohledu je krátká
+    }
     for (let gx = x0; gx <= x1; gx++)
       for (let gy = y0; gy <= y1; gy++) {
-        const k = `${gx},${gy}`;
+        const k = gx * 65536 + gy;
         const l = this.cells.get(k);
         if (l) l.push(i);
         else this.cells.set(k, [i]);
@@ -71,9 +75,20 @@ class SegIndex {
   near(b: Box): [Vec2, Vec2][] {
     const out = new Set<number>();
     for (let gx = Math.floor(b[0] / this.C); gx <= Math.floor(b[2] / this.C); gx++)
-      for (let gy = Math.floor(b[1] / this.C); gy <= Math.floor(b[3] / this.C); gy++) for (const i of this.cells.get(`${gx},${gy}`) ?? []) out.add(i);
+      for (let gy = Math.floor(b[1] / this.C); gy <= Math.floor(b[3] / this.C); gy++) for (const i of this.cells.get(gx * 65536 + gy) ?? []) out.add(i);
     return [...out].map((i) => this.segs[i]);
   }
+}
+
+let lastGeo: { list: DrawingResult["polys"]; index: SegIndex } | null = null;
+/** mřížka hran pohledů; táž geometrie s jinými kótami (rozmístění zkouší desítky poloh) se nepočítá znovu */
+function geoIndex(polys: DrawingResult["polys"]): SegIndex {
+  const list = polys.filter((p) => !(p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin" && !p.rev)));
+  if (lastGeo && lastGeo.list.length === list.length && lastGeo.list.every((p, i) => p === list[i])) return lastGeo.index;
+  const index = new SegIndex();
+  for (const p of list) for (let i = 0; i + 1 < p.pts.length; i++) index.add(p.pts[i], p.pts[i + 1]);
+  lastGeo = { list, index };
+  return index;
 }
 
 /** středové / osové čáry listu (vrstva „center“) – úsečky s obdélníkem pro rychlé vyřazení (vd1 – R4O1-13) */
@@ -138,6 +153,26 @@ function frameMarks(polys: DrawingResult["polys"], fr: Box): [Vec2, Vec2][] {
   return marks;
 }
 
+/** texty, které se s textem `i` mohou krýt (pořadí za ním, vzestupně) – stovky značek děr přes mřížku 20 mm (RZ28-08) */
+function textPairs(boxes: readonly Box[]): (i: number) => number[] {
+  if (boxes.length < 60) return (i) => boxes.slice(i + 1).map((_, k) => i + 1 + k);
+  const C = 20;
+  const cells = new Map<number, number[]>();
+  const each = (b: Box, f: (k: number) => void) => {
+    for (let x = Math.floor(b[0] / C); x <= Math.floor(b[2] / C); x++) for (let y = Math.floor(b[1] / C); y <= Math.floor(b[3] / C); y++) f(x * 65536 + y);
+  };
+  boxes.forEach((b, i) => each(b, (k) => {
+    const l = cells.get(k);
+    if (l) l.push(i);
+    else cells.set(k, [i]);
+  }));
+  return (i) => {
+    const out = new Set<number>();
+    each(boxes[i], (k) => { for (const j of cells.get(k) ?? []) if (j > i) out.add(j); });
+    return [...out].sort((a, b) => a - b);
+  };
+}
+
 /** kreslený znak (↧ ⌴ ⌵) stojí v mezeře mezi dvěma kusy téhož popisu – hrana skrz něj je také překryv (vlna 26) */
 function symbolGap(t: DText, texts: readonly DText[]): Box | null {
   if (!t.u?.startsWith("callout:") || t.rotate) return null;
@@ -158,12 +193,9 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
   const tables = (res.tables ?? []).map((t) => ({ kind: t.kind, box: rbox(t) }));
   const frame = res.frameRect ? rbox(res.frameRect) : null;
   // geometrie pohledů: viditelné hrany (pravoúhlé pohledy) a tenké čáry izometrie, mimo tabulky a razítko
-  const geo = new SegIndex();
-  for (const p of res.polys) {
-    if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin" && !p.rev)) continue;
-    for (let i = 0; i + 1 < p.pts.length; i++) geo.add(p.pts[i], p.pts[i + 1]);
-  }
-  const axes = axisSegs(res.polys);
+  const geo = geoIndex(res.polys);
+  const axes = new SegIndex();
+  for (const x of axisSegs(res.polys)) axes.add(x.a, x.b);
   // čára řezu A–A × texty (vlna 26) – mimo její vlastní písmena
   const cuts = cutSegs(res.polys);
   const inTable = (b: Box) => tables.some((t) => inside(shrink(b, 0.3), t.box));
@@ -231,9 +263,10 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
   }
 
   // ---- texty
+  const pairs = textPairs(texts.map((x) => x.box));
   for (let i = 0; i < texts.length; i++) {
     const a = shrink(texts[i].box, 0.25);
-    for (let j = i + 1; j < texts.length; j++) {
+    for (const j of pairs(i)) {
       const b = shrink(texts[j].box, 0.25);
       // úchylky „+0,015 / 0“ těsně za vlastním popiskem (šířka popisku je tu odhad, ne skutečné písmo)
       if (texts[i].t.u && texts[i].t.u === texts[j].t.u && [texts[i].t, texts[j].t].some((q) => q.size === 2.2)) continue;
@@ -242,7 +275,7 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
     const g = shrink(texts[i].box, 0.35);
     const gap = symbolGap(texts[i].t, res.texts);
     if (geo.near(g).some(([p, q]) => segInBox(p, q, g)) || (gap && geo.near(gap).some(([p, q]) => segInBox(p, q, gap)))) push("text-geometry", texts[i].box, `„${texts[i].t.s}“`);
-    else if (axisHit(axes, g) || (!(texts[i].t.bold && /^[A-Z]$/.test(texts[i].t.s)) && axisHit(cuts, g))) push("text-axis", texts[i].box, `„${texts[i].t.s}“`);
+    else if (axes.near(g).concat(axes.long).some(([p, q]) => segInBox(p, q, g)) || (!(texts[i].t.bold && /^[A-Z]$/.test(texts[i].t.s)) && axisHit(cuts, g))) push("text-axis", texts[i].box, `„${texts[i].t.s}“`);
     if (frame) {
       const tb = texts[i].box;
       const out = !inside(shrink(tb, 0.3), frame);
