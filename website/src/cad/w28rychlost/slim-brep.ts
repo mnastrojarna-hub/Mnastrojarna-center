@@ -117,6 +117,25 @@ function scaleOf(at: Surf, pc: Spline, a: number, b: number): [number, number] {
   return [x, y];
 }
 
+/** konec obrazu hrany na ploše: bod a jednotkový směr dovnitř hrany */
+type End = { edge: number; p: readonly number[]; d: readonly number[] };
+/** dvě hrany plochy vycházející z bodu skoro stejným směrem (rad) a jak blízko bod musí být (mm) */
+const [CUSP, SPOT] = [2e-3, 1e-4];
+
+/** konce obrazu `pc` v rozsahu `a`–`b` */
+function endsOf(at: Surf, pc: Spline, a: number, b: number, edge: number): End[] {
+  const e = evaluator(pc);
+  const [x, y] = [new Float64Array(2), new Float64Array(2)];
+  return [[a, 1], [b, -1]].map(([t, way]) => {
+    e(t, x);
+    e(t + way * 1e-5 * (b - a), y);
+    const { p, du, dv } = at(x[0], x[1]);
+    const d = [0, 1, 2].map((k) => du[k] * (y[0] - x[0]) + dv[k] * (y[1] - x[1]));
+    const l = Math.hypot(...d) || 1;
+    return { edge, p, d: d.map((q) => q / l) };
+  });
+}
+
 const heavy = (l: string, [, , , deg, n, k] = words(l.slice(0, 60)).map(Number)) => deg >= PIECE && n >= HEAVY && n >= DENSITY * k;
 
 /** záznamy ploch: řádek začátku každé plochy */
@@ -262,11 +281,28 @@ export function slimBrep(brep: string, tol: number): SlimBrep | null {
     if (!surfs.has(id)) surfs.set(id, surfaceAt(L, sf[id - 1]));
     return surfs.get(id)!;
   };
+  // Hrot: dvě hrany vycházejí z vrcholu týmž směrem (otvor tečný k okraji plochy). Jejich průsečík se posune o tisíce odchylky
+  // křivky, `step-cusps.ts` ho ladí na 1e-12 – taková hrana se nezjednodušuje.
+  const ends = new Map<number, End[]>();
+  const endsOn = (id: number): End[] => {
+    if (!ends.has(id)) {
+      const f = surf(id);
+      ends.set(id, !f ? [] : edges.flatMap((e, k) => e.pcs.filter((p) => p.surf === id).flatMap((p) => p.ids.flatMap((n) => {
+        const pc = c2[n - 1] && (splineOf(L, c2[n - 1], 2) ?? lineOf(L, c2[n - 1], e.first, e.last));
+        return pc ? endsOf(f.at, pc, e.first, e.last, k) : [];
+      }))));
+    }
+    return ends.get(id)!;
+  };
+  const cusped = (k: number) => edges[k].pcs.some((p) => {
+    const all = endsOn(p.surf);
+    return all.some((x) => x.edge === k && all.some((y) => y.edge !== k && Math.hypot(x.p[0] - y.p[0], x.p[1] - y.p[1], x.p[2] - y.p[2]) < SPOT && Math.hypot(x.d[0] - y.d[0], x.d[1] - y.d[1], x.d[2] - y.d[2]) < CUSP));
+  });
   const put = (it: Item, c: Spline, mm: readonly number[]) => {
     L[it.from] = text(c, mm);
     for (let i = it.from + 1; i < it.to; i++) L[i] = "\0";
   };
-  for (const e of edges) {
+  for (const [index, e] of edges.entries()) {
     const it = c3[e.c3.id - 1];
     if (!e.plain || it?.kind !== 7 || used3.get(e.c3.id) !== 1) continue;
     if (![it, ...e.pcs.flatMap((p) => p.ids.map((id) => c2[id - 1]))].some((x) => x?.kind === 7 && heavy(L[x.from]))) continue;
@@ -298,7 +334,7 @@ export function slimBrep(brep: string, tol: number): SlimBrep | null {
       }
       if (!ok) break;
     }
-    if (!ok) continue;
+    if (!ok || cusped(index)) continue;
     const got = slimEdge(curve, on, e.first, e.last, scale, joins, e.pcs.length === 2 && on2.length === 2 ? (row) => polish(on2[0], on2[1], row) : undefined);
     const size = (x: Spline) => x.poles.length / x.dim;
     const all = [curve, ...on].reduce((s, x) => s + size(x), 0);
