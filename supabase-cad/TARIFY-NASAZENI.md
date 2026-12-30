@@ -80,6 +80,7 @@ důvod firma uvidí. Odejde-li z firmy člověk, odeberte ho a vydejte **Nový k
 | --- | --- |
 | záložka MCAD píše, že chybí klíč správy | krok 2; po přidání proměnné je potřeba Redeploy |
 | „Klíč správy MCADu neplatí“ | ve Vercelu je starý klíč, vydejte nový (krok 2) |
+| „je v MNCAD_ADMIN_KEY něco jiného než klíč“ | klíč se nezkopíroval celý; vložte ho znovu a dejte Redeploy |
 | „ještě není migrace licencí“ | chybí krok 1 |
 | zákazníkovi nepřišel e-mail | krok 3, spam, v Supabase Authentication → Logs |
 | odkaz z e-mailu otevře jinou stránku | krok 3, bod 1 |
