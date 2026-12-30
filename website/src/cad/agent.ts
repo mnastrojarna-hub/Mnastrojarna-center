@@ -80,7 +80,7 @@ import { shapeSummary } from "./w27rozvin/source";
 import { polylineClose, takeCloseWords } from "./poly-close";
 import { CodedParseError, parseStrictLine, trackOpts } from "./agent-strict";
 import { ambiguousPairs } from "./w26pohyb/decimal-text"; // vlna 26 AU26-15
-import { splitEntities, unreadTokens } from "./w26pohyb/unread"; // vlna 26 AU26-02
+import { splitEntities, unreadOnce } from "./w26pohyb/unread"; // vlna 26 AU26-02
 import { parseJobLine } from "./job";
 import { HANDOVER_COMMANDS, parseHandoverLine } from "./handover-parse";
 import { densityInfo } from "./mass-model";
@@ -1418,7 +1418,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       }
       // AU26-02: co příkaz nepřečetl a ani neohlásil, je ⚠ parse.unused – platí pro každý příkaz (w26pohyb/unread.ts)
       if (!failed && !mine.length && o.unread !== false && !/^[[{]/.test(line) && (draftLine(line) === null || draftUndoLine(draftLine(line)!))) {
-        const left = unreadTokens(line, (l) => parseAgentText(inBlock ? `skica XY\n${l}` : l, { unread: false }));
+        const left = unreadOnce(line, inBlock, (l) => parseAgentText(inBlock ? `skica XY\n${l}` : l, { unread: false }));
         if (left.length) mine.push({ code: "parse.unused", args: [left.join(" ")] } as Omit<AgentDiag, "line">);
       }
       // varování řádku jen u přečteného řádku (chybný řádek hlásí svou chybu)

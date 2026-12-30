@@ -29,6 +29,7 @@ export type DrawingIssueKind =
   | "view-lost"
   /** tabulka děr (dlouhá, na plném listu) překrývá pohledy (`data`: rows, views) */
   | "hole-table-overlap"
+  | "hole-table-rows"
   | "tech-table-overlap"
   /** tabulka ohýbané trubky zakrývá pohled (TR28-08) */
   | "tube-table-overlap"

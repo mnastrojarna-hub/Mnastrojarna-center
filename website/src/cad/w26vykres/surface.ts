@@ -192,8 +192,9 @@ function onCallout(res: DrawingResult, anns: readonly DrawingAnnotation[], i: nu
   const lines = allElementOverlaps(now, true).length;
   const tight = tightAtFrame(now).length;
   const ok = (q: DrawingAnnotation, cross = false) => {
+    if (leaderCrosses(res, q) || leaderOnText(res, now, q)) return false;
     const r = withAnnotations(res, [...anns, q]);
-    return !leaderCrosses(res, q) && !leaderOnText(res, now, q) && sheetOverlaps(r).total <= base && (cross || allElementOverlaps(r, true).length <= lines) && tightAtFrame(r).length <= tight;
+    return sheetOverlaps(r).total <= base && (cross || allElementOverlaps(r, true).length <= lines) && tightAtFrame(r).length <= tight;
   };
   if (s[0] > shelf[1][0]) {
     // police vpravo: hrot na jejím konci, značka stojí za textem
@@ -213,7 +214,13 @@ function onCallout(res: DrawingResult, anns: readonly DrawingAnnotation[], i: nu
       if (L < 5 || L > 34 || Math.abs(dy) < 2 || !free([at[0] - 5, at[1] - 11, at[0] + 20, at[1] + 1.5])) continue;
       cands.push({ ann: { id: `${a.id}-ra`, view: a.view, type: "roughness", at: sheetToAnn(v, at), leader: sheetToAnn(v, s), ra } as DrawingAnnotation, L });
     }
-  const near = cands.sort((x, y) => x.L - y.L).slice(0, 60);
+  // odkaz těsně podél police (zpátky pod vlastním popisem) až když jiné místo není
+  const along = (q: { at: DrawingAnnotation }) => {
+    const [x, y] = [annToSheet([v], a.view, (q.at as { at: Vec2 }).at)[0] - s[0], annToSheet([v], a.view, (q.at as { at: Vec2 }).at)[1] - s[1]];
+    return x * (shelf[1][0] - s[0]) > 0 && Math.abs(y) < 0.35 * Math.abs(x);
+  };
+  const sorted = cands.sort((x, y) => x.L - y.L);
+  const near = [...sorted.filter((q) => !along({ at: q.ann })).slice(0, 60), ...sorted.filter((q) => along({ at: q.ann })).slice(0, 60)];
   // odkaz smí napříč přejít tenkou vynášecí čáru, jen když jiné místo není
   return (near.find((q) => ok(q.ann)) ?? near.find((q) => ok(q.ann, true)))?.ann ?? null;
 }

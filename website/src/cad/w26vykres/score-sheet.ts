@@ -37,7 +37,10 @@ export async function scoreSheet(doc: CadDoc, idx: number, compute: DrawingCompu
   const r = await renderSheet(doc, idx, compute, extras);
   const f = await drawingFile(r.out, "pdf", { base: "list", title: r.name });
   const page = (await readPdfPages(f.data))[0];
-  const cmp = compareSheet(r.name, r.out, page, "pdf");
+  // znaky, které písmo PDF nemá (⌴, ↧ v tabulce děr), kreslí zapisovač čarami – porovnává se stejně jako při ověření výstupu
+  const { pdfCoverage } = await import("../pdf");
+  const { fontSafe } = await import("../drawing-symbols");
+  const cmp = compareSheet(r.name, { ...r.out, ...fontSafe({ polys: r.out.polys, texts: r.out.texts }, await pdfCoverage()) }, page, "pdf");
   const s = doc.drawings?.[idx];
   const dc = doc.kind === "assembly" || !s ? null : sheetDimCheck(doc, r.out, s.annotations, sheetOptions(s));
   return scorePage(page, { ...(r.out.titleBlock?.own ? { title: r.out.titleBlock } : {}), ...(brief?.length ? { treat: treatmentGaps(brief, doc) } : {}), askew: askewViews(r.out.views), overlaps: overlapsAll(r.out), atFrame: tightAtFrame(r.out).length, missing: dc?.items.filter(isMissing).length ?? 0, assembly: doc.kind === "assembly", norm: { whole: r.out.whole, threads: r.out.threads, deepTaps: deepTaps(doc), ...(r.out.balloons ? { balloonViews: Object.fromEntries(r.out.balloons.map((b) => [b.pos, b.view ?? ""])) } : {}), ...((m) => (m ? { missed: { what: m.what, cmd: "výkres auto lomený řez" } } : {}))(s ? missedHoles(r.out, sheetOptions(s)) : null) }, /* soubor musí odpovídat listu (R19) */ mismatch: [...cmp.missing, ...cmp.clipped] });
