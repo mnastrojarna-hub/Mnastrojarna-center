@@ -12,6 +12,8 @@ describe("MO28-66: dopočtená hodnota kóty nejvýš na setiny", () => {
   it("tolerovaná a drobná kóta se nezaokrouhlí víc než dosud; zápis je vždy do poloviny setiny od modelu", () => {
     expect(dimDigits(1514.63790481, true)).toBe(3);
     expect(dimDigits(3.54647)).toBe(3);
+    expect(dimLabel({ kind: "horizontal" }, 38.48524)).toBe("38,485"); // volná délka pružiny
+    expect(dimDigits(50.12345)).toBe(2);
     for (const v of [10.0049, 316.0793, 1514.63790481, 74.175]) expect(Math.abs(parseFloat(dimLabel({ kind: "horizontal" }, v).replace(",", ".")) - v)).toBeLessThanOrEqual(dimRounding(v) + 1e-9);
   });
 });
