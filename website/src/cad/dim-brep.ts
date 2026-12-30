@@ -705,14 +705,20 @@ function formAxes(g: PartGeom, forms: readonly FormInfo[]): { p: V3; dir: V3; en
   return out;
 }
 
+const holeRadii = new WeakMap<readonly GCyl[], Map<HistHole, number>>();
 /** rovina je dnem / mezikružím díry z historie (zahloubení, dno slepé díry): leží kolem osy díry v rozsahu souosých válců */
 function holeFloor(p: GPlane, holes: readonly HistHole[], cyls: readonly GCyl[], k: number): boolean {
   if (!p.box) return false;
   const others = [0, 1, 2].filter((j) => j !== k);
+  let known = holeRadii.get(cyls);
+  if (!known) holeRadii.set(cyls, (known = new Map()));
   return holes.some((h) => {
     if (Math.abs(Math.abs(h.dir[k]) - 1) > 1e-3) return false;
-    const rMax = Math.max(0, ...cyls.filter((c) => Math.abs(Math.abs(dot(c.dir, h.dir)) - 1) < 1e-3 && axisDist(h.c, c.p, c.dir) < 0.05).map((c) => c.r));
-    return rMax > 0 && others.every((j) => p.box![0][j] >= h.c[j] - rMax - 0.01 && p.box![1][j] <= h.c[j] + rMax + 0.01);
+    // stovky děr na desce: poloměr souosých válců jen jednou za díru
+    let rMax = known!.get(h);
+    if (rMax === undefined) known!.set(h, (rMax = Math.max(0, ...cyls.filter((c) => Math.abs(Math.abs(dot(c.dir, h.dir)) - 1) < 1e-3 && axisDist(h.c, c.p, c.dir) < 0.05).map((c) => c.r))));
+    const r = rMax;
+    return r > 0 && others.every((j) => p.box![0][j] >= h.c[j] - r - 0.01 && p.box![1][j] <= h.c[j] + r + 0.01);
   });
 }
 

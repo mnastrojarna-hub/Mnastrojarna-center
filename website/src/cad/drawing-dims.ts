@@ -1315,6 +1315,10 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const row = c.holeMode[fv.key] === "table" && (c.rows?.length ?? 0) > HOLE_SPLIT ? c.rows!.find((h) => h.view === fv!.key && Math.hypot(h.c[0] - rings[0].c[0], h.c[1] - rings[0].c[1]) < 0.02) : undefined;
     const tag = row ? row.tag.replace(/\d+$/, "") : peers.length > 1 && peers.includes(grp) ? kindLetter(peers.indexOf(grp)) : undefined;
     if (tag) callLines[0] += ` (${tag})`;
+    // … a plný popis je v tabulce: na desce zůstane jen písmeno a číslo u díry (RZ28-08). Popis s odkazem má dál díra, o které
+    // tabulka neříká všechno: tolerance, sražení ústí, roztečná kružnice, vrtání z druhé strany
+    const inRows = !!row && !side && !bev && !circ && !grp.opp?.length && rings.every((r) => c.rows!.some((h) => h.text && h.view === fv!.key && Math.hypot(h.c[0] - r.c[0], h.c[1] - r.c[1]) < 0.02));
+    if (inRows && !(c.doc.functional ?? []).some((m) => m.feature === grp.f.id && (m.tol || m.kind === "functional"))) continue;
     callQ(c, { key: `hole:${grp.f.id}`, view: fv.key, tip: rings[0].c, lines: callLines, rings, ...(tag && !row ? { tag } : {}), ...(grp.own ? { own: true } : {}) }, callLines[0]);
     for (const o of grp.opp ?? []) {
       const ov = fvs.find((v) => v.key !== fv!.key && o.inst.some((h) => visibleArc(v, P(v, h.line.p), h.head) || visibleArc(v, P(v, h.line.p), holeR(o.f))));

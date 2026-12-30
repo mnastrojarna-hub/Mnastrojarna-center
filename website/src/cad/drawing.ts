@@ -1830,8 +1830,15 @@ function circlesOfRaw(shape: r.Shape3D): Circle[] {
 type Cylinder = { a: Vec3; /** bod osy nejblíž počátku */ base: Vec3; r: number; tmin: number; tmax: number; /** vnitřní plocha = díra */ inner?: boolean };
 
 /** Válcové plochy s úplným obvodem (360°; i složené ze dvou a více ploch téhož válce): osa, poloměr a rozsah podél osy. */
+const cylsOf = new WeakMap<object, Cylinder[]>();
+const faceBoxesOf = new WeakMap<object, [Vec3, Vec3][]>();
 function fullCylinders(shape: r.Shape3D): Cylinder[] {
-  return occsOf(shape)?.flatMap(cylindersOf) ?? fullCylindersRaw(shape);
+  const occ = occsOf(shape)?.flatMap(cylindersOf);
+  if (occ) return occ;
+  // chytré kóty zkouší desítky podob listu z téhož tělesa: válce a obálky ploch se z jádra čtou jednou (deska se stovkami děr)
+  let l = cylsOf.get(shape);
+  if (!l) cylsOf.set(shape, (l = fullCylindersRaw(shape)));
+  return l.map((c) => ({ ...c }));
 }
 /** válce jednoho výskytu velké sestavy (čtou se jednou na díl) */
 function cylindersOf(o: Occ): Cylinder[] {
@@ -2006,7 +2013,8 @@ function threadsOn(shape: r.Shape3D, circles: Circle[], marks: ThreadMark[], asm
   const boxes = occsOf(shape)?.flatMap((o) => {
     const [l, d] = perTurn(o, "faces", faceBoxes);
     return l.map(([lo, hi]): [Vec3, Vec3] => [add(lo, d), add(hi, d)]);
-  }) ?? faceBoxes(shape);
+  }) ?? faceBoxesOf.get(shape) ?? faceBoxes(shape);
+  if (!occsOf(shape)) faceBoxesOf.set(shape, boxes);
   const bottom = (c: Cylinder, end: 0 | 1): boolean => {
     const q = add(c.base, mul(c.a, end ? c.tmax : c.tmin));
     return boxes.some(([lo, hi]) => {
