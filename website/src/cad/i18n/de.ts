@@ -20916,7 +20916,7 @@ export const DE: Record<string, string> = {
  "Zalomený řez": "Abgesetzter Schnitt",
  "zalomit jde jen kóta poloměru": "nur ein Radiusmaß lässt sich knicken",
  "založena nová vrstva „{0}“": "neue Ebene „{0}“ angelegt",
- "Založeno ({0}, {1}, Chytré kóty):": "Angelegt ({0}, {1}, Intelligente Bemaßung):",
+ "Založeno ({0}, {1}):": "Angelegt ({0}, {1}):",
  "Založí list výkresu každému vyráběnému dílu sestavy, který výkres nemá – i dílu, který není otevřený v záložce (z kopie v sestavě); předem ukáže seznam (text: výkresy dílů plán / výkresy dílů)": "Legt jedem Fertigungsteil der Baugruppe ohne Zeichnung ein Zeichnungsblatt an – auch einem Teil, das in keinem Tab offen ist (aus der Kopie in der Baugruppe); zeigt vorher die Liste (Text: teilezeichnungen plan / teilezeichnungen)",
  "Založí novou sestavu a vloží do ní tento díl": "Erstellt eine neue Baugruppe und fügt dieses Teil ein",
  "Založí proměnnou, kterou pak napíšete do kót místo čísla.": "Legt eine Variable an, die Sie dann statt einer Zahl in Maße schreiben.",

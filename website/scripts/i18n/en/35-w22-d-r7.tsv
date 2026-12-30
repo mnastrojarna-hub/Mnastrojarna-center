@@ -20,7 +20,7 @@ Výkres už mají ({0}) – beze změny:	Already have a drawing ({0}) – unchan
 Výkresy dílů sestavy „{0}“ – vyráběných dílů {1} (normálie {2} a nakupované {3} výkres nedostanou):	Part drawings of assembly “{0}” – manufactured parts {1} (standard parts {2} and purchased {3} get no drawing):
 výkresy dílů: jen v sestavě – výkres dílu: výkres {0} v jeho záložce	part drawings: only in an assembly – a part drawing: drawing {0} in its tab
 výkresy dílů: neznámé „{0}“ – výkresy dílů [A4|A3|A2|A1|A0]	part drawings: unknown “{0}” – part drawings [A4|A3|A2|A1|A0]
-Založeno ({0}, {1}, Chytré kóty):	Created ({0}, {1}, Smart dimensions):
+Založeno ({0}, {1}):	Created ({0}, {1}):
 „{0}“ dílu „{1}“	“{0}” of part “{1}”
 {0} – list „{1}“ s varováním: {2}	{0} – sheet “{1}” with warning: {2}
 {0} – list „{1}“ vyhodnocen bez nálezů	{0} – sheet “{1}” evaluated without findings

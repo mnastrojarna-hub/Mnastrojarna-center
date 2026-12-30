@@ -25,12 +25,14 @@ Prvky:
 ✓ normálie „ISO 4762 – M8×20 – 12.9“ vložena do sestavy jako komponenta
 ✓ záložka „Deska A“ (díl) je aktivní – další příkazy pracují s ní
 → nový list výkresu „List 1“ (Chytré kóty) – výsledek po vyhodnocení listu níže
-→ výkres: A4 – výsledek po vyhodnocení listu níže
+→ výkres auto: A4 na šířku, měřítko 1:1, pohledy front, top (řez XZ), izometrie – výsledek po vyhodnocení listu níže
+→ strojařskost listu (měřeno z PDF): 100/100 · A4 · změřené měřítko 1:1 · změřeno kót 5 – výsledek po vyhodnocení listu níže
+ℹ řádek 12: list List 1: ✓ strojařskost listu (měřeno z PDF): 100/100 · A4 · změřené měřítko 1:1 · změřeno kót 5
 ✓ záložka „Nástroj“ (sestava) je aktivní – další příkazy pracují s ní
 Výkresy dílů sestavy „Nástroj“ – vyráběných dílů 2 (normálie 1 a nakupované 1 výkres nedostanou):
 Plán: založit výkres 1 dílům: Deska A
 Vynechá se: výkres už mají 1 (Přidržovač) · normálie 1 · nakupované 1
-Založeno (1, A4, Chytré kóty):
+Založeno (1, výkres auto):
   → Deska A – list „List 1“ vyhodnocen bez nálezů
 Výkres už mají (1) – beze změny:
   · Přidržovač (1 listů)

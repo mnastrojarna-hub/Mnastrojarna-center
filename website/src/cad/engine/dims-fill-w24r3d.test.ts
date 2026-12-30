@@ -187,7 +187,7 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
     expect(e.some((x) => x.level === "error" && /Deska A, Kolik/.test(x.text))).toBe(true);
     expect(txt).toMatch(/Plán: založit výkres 2 dílům: Deska A, Kolik \(z kopie v sestavě\)/);
     expect(txt).toMatch(/Otevřeno z kopie v sestavě \(1\) – díl nebyl v záložce: Kolik/);
-    expect(txt).toMatch(/Založeno \(2, A4/);
+    expect(txt).toMatch(/Založeno \(2, výkres auto/);
     expect(ws.tabs().map((t) => t.title)).toContain("Kolik");
   }, 240_000);
 

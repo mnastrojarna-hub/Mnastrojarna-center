@@ -20916,7 +20916,7 @@ export const EN: Record<string, string> = {
  "Zalomený řez": "Stepped section",
  "zalomit jde jen kóta poloměru": "only a radius dimension can be jogged",
  "založena nová vrstva „{0}“": "new layer “{0}” created",
- "Založeno ({0}, {1}, Chytré kóty):": "Created ({0}, {1}, Smart dimensions):",
+ "Založeno ({0}, {1}):": "Created ({0}, {1}):",
  "Založí list výkresu každému vyráběnému dílu sestavy, který výkres nemá – i dílu, který není otevřený v záložce (z kopie v sestavě); předem ukáže seznam (text: výkresy dílů plán / výkresy dílů)": "Creates a drawing sheet for every manufactured part of the assembly without a drawing – also for a part not open in a tab (from the copy in the assembly); shows the list first (text: part drawings plan / part drawings)",
  "Založí novou sestavu a vloží do ní tento díl": "Creates a new assembly and inserts this part",
  "Založí proměnnou, kterou pak napíšete do kót místo čísla.": "Creates a variable that you then type into dimensions instead of a number.",

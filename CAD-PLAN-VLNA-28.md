@@ -383,6 +383,8 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-68 | Výstupní skříň turbíny: 11 svislých Ø, pět kót se nevešlo, list je pracovní | tabulka bodů i tady, list hotový | **hotovo** na větvi: A1, 96/100, HOTOVO pro výrobu |
 | MO28-69 | Střední skříň: jedna svislá kóta 500 bez Ø; čísla pozic turbíny a kompresoru nejdou po sobě | Ø u všech průměrů, pozice popořadě | rozpracováno: kusovník neřeže názvy, písmena v detailu obrysu se nepřeškrtávají, detail v 1:1; zbývá pořadí pozic na listech sestav |
 | MO28-70 | Číslo výkresu dílu bez zakládání listu: příkaz `číslo "MD-001"` | kusovník motoru je bez upozornění na chybějící čísla | hotovo: cs / en / de, skript ho přenese, 111 dílů motoru má číslo |
+| MO28-71 | `výkresy dílů` kreslí stejný strojařský list jako `výkres auto` (dřív prostý pohled bez řezů a dokótování → výkres sestavy se odmítl vydat) | sada výkresů podsestavy jedním během bez ručního zásahu | hotovo: gondola 5 listů za 40 s, díly 100/100 |
+| MO28-72 | List sestavy volí nejmenší formát, na který se v daném měřítku vejde (gondola 1:50 stačí A3, volí A2); pozice v řadě podle čísel | A3 a 100/100 | |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | rozpracováno: MCP server běží na Supabase projektu CADu a celá cesta (návrh, potvrzení, otevření v prohlížeči) je vyzkoušená; zbývá zkouška přímo v ChatGPT a Claude z účtů majitele. |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 
