@@ -31,7 +31,7 @@ import { reportGuiError } from "./gui-error-report";
 import { quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** co má viewport ukázat: síť modelu pro mapu + barvy vrcholů (obojí null = běžný model) a průhledná tělesa */
-export type CompareView = { mesh: MeshData | null; colors: Float32Array | null; ghosts: Ghost[]; /** QA3-U44: klik na průhlednou referenci při zarovnání podle bodů */ ghostPick?: (p: Vec3) => void };
+export type CompareView = { mesh: MeshData | null; colors: Float32Array | null; ghosts: Ghost[]; /** QA3-U44: klik na průhlednou referenci při zarovnání podle bodů */ ghostPick?: (p: Vec3) => void; /** SI28-13: hodnota mapy v bodě povrchu (popisek u kurzoru, na dotyku po klepnutí) */ probe?: (p: Vec3) => string | null };
 
 /** soubory, které jdou použít jako reference (síťové formáty se převedou na STL stejně jako při importu) */
 const ACCEPT = ".step,.stp,.brep,.brp,.igs,.iges,.stl,.obj,.3mf,.ply,.off,.gltf,.glb";

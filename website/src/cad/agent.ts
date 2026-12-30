@@ -75,6 +75,8 @@ import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
 import { DFM_COMMANDS, parseDfmLine } from "./w26vyroba/dfm-parse";
 import { parseStrengthLine, STRENGTH_COMMANDS } from "./w28pevnost/parse";
+import { FLOW_COMMANDS, parseFlowLine } from "./w28potrubi/parse";
+import { HEAT_COMMANDS, parseHeatLine } from "./w28teplo/parse";
 import { DEVELOP_COMMANDS, parseDevelopLine } from "./w27rozvin/parse";
 import { shapeSummary } from "./w27rozvin/source";
 import { polylineClose, takeCloseWords } from "./poly-close";
@@ -201,6 +203,10 @@ export type AgentOp =
   | { k: "dfm"; cmd: import("./w26vyroba/dfm-parse").DfmCmd; line: number }
   /** vlna 28 (MO28-08): výpočet pevnosti, únavy a vlastních kmitů dílu (w28pevnost/) */
   | { k: "strength"; cmd: import("./w28pevnost/parse").StrengthCmd; line: number }
+  /** vlna 28 (SI28-02): tlaková ztráta potrubí, čerpadlo a hydraulický válec (w28potrubi/) */
+  | { k: "flow"; cmd: import("./w28potrubi/parse").FlowCmd; line: number }
+  /** vlna 28 (SI28-03): vedení tepla v dílu, ohřev v čase a tepelné napětí (w28teplo/) */
+  | { k: "heat"; cmd: import("./w28teplo/parse").HeatCmd; line: number }
   /** rozviny stáčených tvarů a ploch modelu: rozvin stav | export | výkres | plocha F3 (vlna 27 – cad/w27rozvin) */
   | { k: "develop"; cmd: import("./w27rozvin/parse").DevelopCmd; line: number };
 /** chyba rozboru řádku; `code` = kód protokolu (engine/codes.ts), jinak `parse.error` */
@@ -828,6 +834,20 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (strength) {
         endBlock();
         ops.push({ k: "strength", cmd: strength, line: no });
+        return;
+      }
+      // potrubí a hydraulika (vlna 28, SI28-02) – null = jiný příkaz
+      const flow = parseFlowLine(line);
+      if (flow) {
+        endBlock();
+        ops.push({ k: "flow", cmd: flow, line: no });
+        return;
+      }
+      // teplo v dílu (vlna 28, SI28-03) – null = jiný příkaz
+      const heat = parseHeatLine(line);
+      if (heat) {
+        endBlock();
+        ops.push({ k: "heat", cmd: heat, line: no });
         return;
       }
       // rozvin (vlna 27): tvar = prvek historie, stav / export / výkres / plocha = operace – null = jiný příkaz
@@ -2219,6 +2239,8 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...CHECK_COMMANDS,
   ...DFM_COMMANDS,
   ...STRENGTH_COMMANDS,
+  ...FLOW_COMMANDS,
+  ...HEAT_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mcad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
   { cmd: "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše|počítač]", en: "cache [status] / cache save cloud [days 10] / cache save local / cache link / cache delete [all|local]", de: "zwischenspeicher [status] / zwischenspeicher speichern cloud [tage 10] / zwischenspeicher speichern lokal / zwischenspeicher link / zwischenspeicher löschen [alle|lokal]", desc: tr("rychlé znovuotevření velké sestavy: uloží zašifrované zobrazení dílů (bez názvů a původního souboru) do cloudu na 1–30 dní nebo jen do počítače; odkaz otevře sestavu na jiném zařízení; v okně se na cloud nejdřív zeptá, v CLI jen s --cloud") },
   { cmd: "nahlásit \"popis\" · nahlásit stav", en: "issue \"…\" / issue status", de: "melden \"…\" / melden status", desc: tr("zádrhel při obsluze odešle MCAD jako hlášení se stavem relace (text beze změny, bez tajemství a kontaktů); stav vypíše odesláno a ve frontě; každé ✗, ⚠, STOP a pád hlásí MCAD sám a vypnout to nejde") },

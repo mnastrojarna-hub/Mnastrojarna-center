@@ -31,6 +31,7 @@ import type { ValidityResult } from "./validity";
 import type { FaceUnroll } from "./w27rozvin/face-flat";
 import type { FlatLayout } from "./ext/sheetmetal-flat";
 import type { DfmFacts } from "./w26vyroba/dfm-types";
+import type { HeatOut, HeatReq } from "./w28teplo/job";
 import type { StrengthOut, StrengthReq } from "./w28pevnost/job";
 import type { PerfEntry } from "./perf-log";
 
@@ -51,6 +52,8 @@ export type KernelReq =
   | { id: number; op: "dfm"; doc: CadDoc }
   /** vlna 28 (MO28-08): výpočet pevnosti a vlastních kmitů dílu (w28pevnost/job.ts) */
   | { id: number; op: "strength"; doc: CadDoc; req: StrengthReq }
+  /** vlna 28 (SI28-03): vedení tepla v dílu (w28teplo/job.ts) */
+  | { id: number; op: "heat"; doc: CadDoc; req: HeatReq }
   /** vlna 27 (RZ27-04): rozvin vybraných ploch modelu (w27rozvin/face-kernel.ts) */
   | { id: number; op: "sheetFlat"; doc: CadDoc }
   | { id: number; op: "unroll"; doc: CadDoc; faces: number[]; opts?: { t?: number; k?: number; sheet?: [number, number] } }
@@ -124,6 +127,7 @@ export interface KernelResults {
   validity: ValidityResult;
   dfm: DfmFacts;
   strength: StrengthOut;
+  heat: HeatOut;
   unroll: FaceUnroll;
   sheetFlat: FlatLayout;
   asmParts: { key: string; result: BuildResult }[];

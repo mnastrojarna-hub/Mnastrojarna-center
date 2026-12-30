@@ -1,0 +1,331 @@
+„{0} 45“: napište koleno45 (úhel 45°), nebo jiný počet kusů	„{0} 45“: schreiben Sie bogen45 (Winkel 45°) oder eine andere Stückzahl
+„{0}“ má neplatnou hodnotu {1}	„{0}“ hat den ungültigen Wert {1}
+„{0}“: jednotku „{1}“ neznám	„{0}“: Einheit „{1}“ ist unbekannt
+{0} Nl/min	{0} Nl/min
+{0}: absolutní tlak na konci klesne na {1} bar, kapalina se začne odpařovat a tok se přeruší	{0}: der absolute Druck am Ende fällt auf {1} bar, die Flüssigkeit beginnt zu verdampfen und die Strömung reißt ab
+{0}: protitlak je silnější než tlak, válec se nepohne	{0}: der Gegendruck ist stärker als der Druck, der Zylinder bewegt sich nicht
+{0}: proudění je laminární (Re {1}), součinitele místních ztrát platí pro turbulentní – skutečná místní ztráta bude větší	{0}: die Strömung ist laminar (Re {1}); die Beiwerte der Einzelverluste gelten für turbulente Strömung – der wirkliche Einzelverlust wird größer
+{0}: Re {1} je v přechodové oblasti 2300–4000, ztráta může být až o polovinu menší	{0}: Re {1} liegt im Übergangsbereich 2300–4000, der Verlust kann bis zur Hälfte kleiner sein
+{0}: rychlost {1} m/s je do dovolené {2} m/s	{0}: Geschwindigkeit {1} m/s liegt innerhalb der zulässigen {2} m/s
+{0}: rychlost {1} m/s je nad dovolenou {2} m/s	{0}: Geschwindigkeit {1} m/s liegt über den zulässigen {2} m/s
+{0}: rychlost {1} m/s je nad obvyklou {2} m/s – hluk, opotřebení a rázy; zvětšete průměr	{0}: Geschwindigkeit {1} m/s liegt über den üblichen {2} m/s – Geräusch, Verschleiß und Druckstöße; Durchmesser vergrößern
+{0}: rychlost {1} m/s je přes 0,3 rychlosti zvuku, tam výpočet neplatí – zvětšete průměr nebo tlak	{0}: Geschwindigkeit {1} m/s liegt über 0,3 der Schallgeschwindigkeit, dort gilt die Berechnung nicht – Durchmesser oder Druck erhöhen
+{0}: síla {1} kN nestačí na {2} kN; je potřeba tlak {3} bar nebo větší píst	{0}: Kraft {1} kN reicht für {2} kN nicht; nötig sind {3} bar Druck oder ein größerer Kolben
+{0}: síla {1} kN stačí na {2} kN	{0}: Kraft {1} kN reicht für {2} kN
++ další úsek (jiný průměr)	+ weiterer Abschnitt (anderer Durchmesser)
++ koleno, ventil, jiný odpor…	+ Bogen, Ventil, anderer Widerstand…
+Čas zdvihu	Hubzeit
+čerpadlo potřebuje {0} m	die Pumpe braucht {0} m
+Čerpadlo: tlak {0} (výška {1} m), hydraulický výkon {2}	Pumpe: Druck {0} (Förderhöhe {1} m), hydraulische Leistung {2}
+Činná plocha	Wirkfläche
+dopočítán z rozdílu tlaku {0}	aus der Druckdifferenz {0} berechnet
+Dovolená rychlost	Zulässige Geschwindigkeit
+Dovolená ztráta	Zulässiger Verlust
+dovoleno {0}	zulässig {0}
+drsnost nezadána, počítá se nová ocelová trubka {0} mm	Rauheit nicht angegeben, gerechnet wird mit neuem Stahlrohr {0} mm
+Graf ztráty	Verlustdiagramm
+hadice	Schlauch
+Hydraulický olej	Hydrauliköl
+Hydraulický příkon {0}	Hydraulische Eingangsleistung {0}
+Hydraulický válec	Hydraulikzylinder
+Hydraulický válec {0}/{1} mm, tlak {2}	Hydraulikzylinder {0}/{1} mm, Druck {2}
+hydraulický válec píst/pístnice v mm: síla, rychlost, čas zdvihu, průtok z druhé strany a výkon při vysouvání i zasouvání; se zadanou silou řekne, jestli tlak stačí	Hydraulikzylinder Kolben/Stange in mm: Kraft, Geschwindigkeit, Hubzeit, Durchfluss aus der anderen Seite und Leistung beim Aus- und Einfahren; mit angegebener Kraft sagt er, ob der Druck reicht
+hydraulika	Hydraulik
+hydraulika válec 63/36 tlak 160 bar [průtok 40 l/min | rychlost 0,1 m/s] [zdvih 400] [síla 40 kN [tahem]] [protitlak 5 bar] [účinnost 95]	hydraulik zylinder 63/36 druck 160 bar [durchfluss 40 l/min | geschwindigkeit 0,1 m/s] [hub 400] [kraft 40 kN [ziehend]] [gegendruck 5 bar] [wirkungsgrad 95]
+hydraulika: pístnice musí být tenčí než píst	Hydraulik: die Stange muss dünner als der Kolben sein
+chybí délka potrubí (délka 12 v metrech)	die Rohrlänge fehlt (länge 12 in Metern)
+chybí kapalina nebo plyn (voda, olej 46, vzduch)	Flüssigkeit oder Gas fehlt (wasser, öl 46, luft)
+chybí průměr a délka potrubí	Durchmesser und Länge der Rohrleitung fehlen
+chybí průměr pístnice (63/36)	der Stangendurchmesser fehlt (63/36)
+chybí průměr pístu a pístnice (63/36)	Kolben- und Stangendurchmesser fehlen (63/36)
+chybí průtok (průtok 50 l/min), rychlost, nebo rozdíl tlaku	Durchfluss (durchfluss 50 l/min), Geschwindigkeit oder Druckdifferenz fehlt
+chybí tlak (tlak 160 bar)	der Druck fehlt (druck 160 bar)
+chybí vnitřní průměr potrubí (průměr 25)	der Innendurchmesser des Rohrs fehlt (durchmesser 25)
+kapalina je zadaná dvakrát	das Medium ist zweimal angegeben
+Kapalina nebo plyn	Flüssigkeit oder Gas
+Kapalinu žene čerpadlo	Die Flüssigkeit fördert eine Pumpe
+Koleno 45°	Bogen 45°
+Koleno 90°	Bogen 90°
+Koleno 90° závitové	Gewindebogen 90°
+Kulový ventil	Kugelhahn
+Kv z katalogu (m³/h)	Kv aus dem Katalog (m³/h)
+laminární	laminar
+litina	Gusseisen
+Meze výpočtu: ustálený pohyb stálou rychlostí. Vzpěr pístnice, tloušťka stěny, rozjezd, brzdění a stlačitelnost oleje se nepočítají – ověřte je v katalogu válce.	Grenzen der Berechnung: gleichförmige Bewegung mit konstanter Geschwindigkeit. Knicken der Stange, Wanddicke, Anfahren, Bremsen und Kompressibilität des Öls werden nicht berechnet – im Zylinderkatalog prüfen.
+Meze výpočtu: ustálený průtok plným kruhovým průřezem. Tření podle Colebrooka má nejistotu asi ±10 %, tabulkové místní ztráty i ±25 %. Tlakové rázy, dvoufázový tok a pevnost trubky se nepočítají.	Grenzen der Berechnung: stationäre Strömung im vollen Kreisquerschnitt. Die Reibung nach Colebrook hat eine Unsicherheit von etwa ±10 %, tabellierte Einzelverluste bis ±25 %. Druckstöße, Zweiphasenströmung und die Festigkeit des Rohrs werden nicht berechnet.
+Místní ztráty	Einzelverluste
+Molární hmotnost	Molare Masse
+na konci {0}	am Ende {0}
+na konci zbývá {0} bar, stačí {1} bar	am Ende bleiben {0} bar, {1} bar genügen
+na konci zbývá jen {0} bar, potřeba je {1} bar	am Ende bleiben nur {0} bar, nötig sind {1} bar
+NEPOSOUZENO: není zadaná mez, proti které výsledek porovnat	NICHT BEURTEILT: es ist keine Grenze angegeben, mit der das Ergebnis verglichen wird
+nerez	Edelstahl
+nerozumím „{0}“	„{0}“ ist unverständlich
+NEVYHOVUJE: {0}	NICHT IN ORDNUNG: {0}
+NPSH čerpadla	NPSH der Pumpe
+NPSH čerpadla nezadáno – kavitace se neposoudila (hodnota je v listu čerpadla)	NPSH der Pumpe nicht angegeben – Kavitation wurde nicht beurteilt (der Wert steht im Pumpendatenblatt)
+ocel nová	Stahl neu
+Odebrat odpor	Widerstand entfernen
+Odebrat úsek {0}	Abschnitt {0} entfernen
+olej ISO VG {0}	Öl ISO VG {0}
+olej: běžný hydraulický olej s viskozitním indexem 100 a hustotou 870 kg/m³ při 15 °C; přesné hodnoty jsou v listu výrobce	Öl: übliches Hydrauliköl mit Viskositätsindex 100 und Dichte 870 kg/m³ bei 15 °C; genaue Werte stehen im Herstellerdatenblatt
+plast	Kunststoff
+potrubi	rohrleitung
+potrubí	Rohrleitung
+Potrubí	Rohrleitung
+Potrubí – {0}{1}: hustota {2} kg/m³, viskozita {3} mPa·s	Rohrleitung – {0}{1}: Dichte {2} kg/m³, Viskosität {3} mPa·s
+Potrubí a hydraulika	Rohrleitung und Hydraulik
+potrubí voda|olej 46|vzduch [20 °C] průtok 50 l/min [tlak 6 bar] průměr 25 délka 12 [koleno 3] [ventil kulový 2] [převýšení 4] [úsek průměr … délka …] [čerpadlo] [dovoleno 0,5 bar] [graf]	rohrleitung wasser|öl 46|luft [20 °C] durchfluss 50 l/min [druck 6 bar] durchmesser 25 länge 12 [bogen 3] [kugelhahn 2] [steigung 4] [abschnitt durchmesser … länge …] [pumpe] [zulässig 0,5 bar] [diagramm]
+potrubí: „{0}“ není kruhová trubka s dutinou – výpočet umí jen kruhový průřez	Rohrleitung: „{0}“ ist kein rundes Hohlrohr – berechnet wird nur der Kreisquerschnitt
+potrubí: čerpadlo není potřeba – kapalina poteče sama	Rohrleitung: eine Pumpe ist nicht nötig – die Flüssigkeit fließt von selbst
+potrubí: čerpadlo platí jen pro kapaliny; kompresor program neumí	Rohrleitung: die Pumpe gilt nur für Flüssigkeiten; einen Verdichter kann das Programm nicht berechnen
+potrubí: drsnost {0} mm je na průměr {1} mm příliš velká – vzorec platí do 5 % průměru	Rohrleitung: Rauheit {0} mm ist für Durchmesser {1} mm zu groß – die Formel gilt bis 5 % des Durchmessers
+potrubí: chybí průtok (průtok 50 l/min), rychlost, nebo rozdíl tlaku k dispozici	Rohrleitung: Durchfluss (durchfluss 50 l/min), Geschwindigkeit oder verfügbare Druckdifferenz fehlt
+potrubí: chybí úsek – průměr a délka	Rohrleitung: ein Abschnitt fehlt – Durchmesser und Länge
+potrubí: normální litry (Nl/min) platí jen pro plyn	Rohrleitung: Normliter (Nl/min) gelten nur für Gas
+potrubí: olej ISO VG {0} program nezná – má {1}	Rohrleitung: Öl ISO VG {0} kennt das Programm nicht – vorhanden sind {1}
+potrubí: rozdíl tlaku {0} bar nestačí ani na převýšení – nic nepoteče	Rohrleitung: die Druckdifferenz {0} bar reicht nicht einmal für die Steigung – es fließt nichts
+potrubí: sání se počítá jen u čerpadla kapaliny	Rohrleitung: die Saugseite wird nur bei einer Flüssigkeitspumpe berechnet
+potrubí: tlak na konci jde posoudit jen se zadaným tlakem na vstupu (tlak 6 bar)	Rohrleitung: der Druck am Ende lässt sich nur mit angegebenem Eintrittsdruck beurteilen (druck 6 bar)
+potrubí: tlak na vstupu je pod úplným vakuem	Rohrleitung: der Eintrittsdruck liegt unter dem vollen Vakuum
+potrubí: tolik plynu potrubím při zadaném tlaku neprojde – zvětšete průměr nebo tlak	Rohrleitung: so viel Gas geht beim angegebenen Druck nicht durch das Rohr – Durchmesser oder Druck erhöhen
+potrubí: u oleje chybí třída viskozity – např. olej 46 (ISO VG {0})	Rohrleitung: beim Öl fehlt die Viskositätsklasse – z. B. öl 46 (ISO VG {0})
+potrubí: u plynu závisí hustota na tlaku – zadejte přetlak na vstupu (tlak 6 bar)	Rohrleitung: bei Gas hängt die Dichte vom Druck ab – Überdruck am Eintritt angeben (druck 6 bar)
+potrubí: úsek sání potřebuje čerpadlo – přidejte slovo čerpadlo	Rohrleitung: der Saugabschnitt braucht eine Pumpe – das Wort pumpe hinzufügen
+potrubí: úseky sání patří před výtlak	Rohrleitung: Saugabschnitte gehören vor die Druckseite
+potrubí: v otevřeném dílu není ohýbaná trubka – zadejte průměr a délku	Rohrleitung: im geöffneten Teil ist kein gebogenes Rohr – Durchmesser und Länge angeben
+potrubí: vlastní kapalina potřebuje hustotu (hustota 1100)	Rohrleitung: eine eigene Flüssigkeit braucht die Dichte (dichte 1100)
+potrubí: vlastní kapalina potřebuje viskozitu (viskozita 5 cP nebo 5 mm2/s)	Rohrleitung: eine eigene Flüssigkeit braucht die Viskosität (viskosität 5 cP oder 5 mm2/s)
+potrubí: vlastní plyn potřebuje molární hmotnost (molární 28 v g/mol)	Rohrleitung: ein eigenes Gas braucht die molare Masse (molar 28 in g/mol)
+potrubí: vlastní plyn potřebuje viskozitu (viskozita 0.0176 cP)	Rohrleitung: ein eigenes Gas braucht die Viskosität (viskosität 0.0176 cP)
+potrubí: vlastnosti „{0}“ program zná od {1} do {2} °C	Rohrleitung: die Eigenschaften von „{0}“ kennt das Programm von {1} bis {2} °C
+potrubí: zadejte buď rozdíl tlaku, nebo čerpadlo s průtokem	Rohrleitung: entweder die Druckdifferenz oder eine Pumpe mit Durchfluss angeben
+Potřebná síla (0 = nezadáno)	Nötige Kraft (0 = nicht angegeben)
+Potřebný přetlak na konci	Nötiger Überdruck am Ende
+pozinkovaná	verzinkt
+POZOR: {0}	ACHTUNG: {0}
+Protitlak	Gegendruck
+protitlak nezadán, počítá se 0 bar	Gegendruck nicht angegeben, gerechnet wird mit 0 bar
+Průměr × délka	Durchmesser × Länge
+Průměr pístnice	Stangendurchmesser
+průtok	Durchfluss
+Průtok	Durchfluss
+průtok [l/min]	Durchfluss [l/min]
+průtok {0}	Durchfluss {0}
+Průtok {0}	Durchfluss {0}
+průtok {0}, hydraulický příkon {1}	Durchfluss {0}, hydraulische Eingangsleistung {1}
+průtok ani rychlost nezadány – rychlost, čas a výkon se nepočítají	weder Durchfluss noch Geschwindigkeit angegeben – Geschwindigkeit, Zeit und Leistung werden nicht berechnet
+průtok plynu se bere při tlaku a teplotě na vstupu; normální litry se píší Nl/min	der Gasdurchfluss gilt bei Druck und Temperatur am Eintritt; Normliter schreibt man Nl/min
+průtok při stavu na vstupu [l/min]	Durchfluss im Eintrittszustand [l/min]
+Průtok v normálních litrech (0 °C, 1,013 bar)	Durchfluss in Normlitern (0 °C, 1,013 bar)
+Průtok z druhé strany	Durchfluss aus der anderen Seite
+Před čerpadlem (sání)	Vor der Pumpe (Saugseite)
+přechodové	Übergang
+Přetlak na konci	Überdruck am Ende
+Přetlak na vstupu	Überdruck am Eintritt
+Převýšení	Steigung
+převýšení {0}	Steigung {0}
+Přidat koleno, ventil nebo jiný odpor	Bogen, Ventil oder anderen Widerstand hinzufügen
+příkon na hřídeli {0}	Wellenleistung {0}
+Reynolds	Reynolds
+Rohový ventil	Eckventil
+Rozdíl tlaku	Druckdifferenz
+rozdíl tlaku k dispozici	verfügbare Druckdifferenz
+rozměry z trubky „{0}“: vnitřní průměr {1} mm, délka {2} mm, ohybů {3}	Maße aus Rohr „{0}“: Innendurchmesser {1} mm, Länge {2} mm, Bögen {3}
+Rozměry z trubky v dílu	Maße aus dem Rohr im Teil
+rychlost pístu {0} m/s je nad 0,5 m/s, kterou snesou běžná těsnění – ověřte v katalogu válce a počítejte s tlumením v koncích	die Kolbengeschwindigkeit {0} m/s liegt über den 0,5 m/s, die übliche Dichtungen vertragen – im Zylinderkatalog prüfen und Endlagendämpfung vorsehen
+sání	Saugseite
+sání: k dispozici NPSH {0} m, čerpadlo potřebuje {1} m a 0,5 m rezervy	Saugseite: verfügbarer NPSH {0} m, die Pumpe braucht {1} m und 0,5 m Reserve
+Sání: NPSH k dispozici {0} m	Saugseite: verfügbarer NPSH {0} m
+sání: NPSH k dispozici je jen {0} m, čerpadlo potřebuje {1} m a 0,5 m rezervy – hrozí kavitace; zkraťte nebo rozšiřte sání, čerpadlo dejte níž	Saugseite: der verfügbare NPSH ist nur {0} m, die Pumpe braucht {1} m und 0,5 m Reserve – Kavitationsgefahr; Saugleitung kürzen oder erweitern, Pumpe tiefer setzen
+Sedlový ventil	Sitzventil
+Sílu potřebuji při zasouvání	Die Kraft brauche ich beim Einfahren
+Stěna trubky	Rohrwand
+Šoupátko	Schieber
+T-kus do odbočky	T-Stück, Abzweig
+T-kus přímo	T-Stück, Durchgang
+tažená trubka, měď	gezogenes Rohr, Kupfer
+Teplota	Temperatur
+teplota nezadána, počítá se s {0} °C	Temperatur nicht angegeben, gerechnet wird mit {0} °C
+tlak na konci nezadán, počítá se volný výtok (0 bar)	Druck am Ende nicht angegeben, gerechnet wird mit freiem Auslauf (0 bar)
+tlak na vstupu nezadán – odpařování kapaliny se neposoudilo	Eintrittsdruck nicht angegeben – das Verdampfen der Flüssigkeit wurde nicht beurteilt
+tlak nad hladinou nezadán, počítá se otevřená nádrž	Druck über dem Flüssigkeitsspiegel nicht angegeben, gerechnet wird mit offenem Behälter
+tlak par kapaliny není známý – odpařování se neposuzuje	der Dampfdruck der Flüssigkeit ist nicht bekannt – das Verdampfen wird nicht beurteilt
+tlak par kapaliny není známý – sací výška (NPSH) se neposuzuje	der Dampfdruck der Flüssigkeit ist nicht bekannt – die Saughöhe (NPSH) wird nicht beurteilt
+tlaková ztráta potrubí s vodou, hydraulickým olejem (olej 46 = ISO VG 46), vzduchem nebo vlastní kapalinou: rychlost, Reynolds, tření, místní ztráty, zúžení mezi úseky, čerpadlo a sání (NPSH); místo průtoku jde zadat rozdíl tlaku (rozdíl 2 bar) a průtok se dopočítá. Průměr je vnitřní v mm, délka a převýšení v m, tlaky jsou přetlaky; slovo trubka vezme průměr, délku a ohyby z ohýbané trubky v otevřeném dílu; závěr řekne, co nevyhovuje a kde	Druckverlust einer Rohrleitung mit Wasser, Hydrauliköl (öl 46 = ISO VG 46), Luft oder eigenem Medium: Geschwindigkeit, Reynolds, Reibung, Einzelverluste, Verengungen zwischen Abschnitten, Pumpe und Saugseite (NPSH); statt des Durchflusses geht auch die Druckdifferenz (differenz 2 bar), der Durchfluss wird dann berechnet. Der Durchmesser ist der innere in mm, Länge und Steigung in m, Drücke sind Überdrücke; das Wort rohr nimmt Durchmesser, Länge und Bögen aus dem gebogenen Rohr im geöffneten Teil; das Ergebnis sagt, was nicht passt und wo
+tlaková ztráta potrubí s vodou, olejem nebo vzduchem, čerpadlo, hydraulický válec	Druckverlust einer Rohrleitung mit Wasser, Öl oder Luft, Pumpe, Hydraulikzylinder
+Tlaky a meze (0 = nezadáno)	Drücke und Grenzen (0 = nicht angegeben)
+tření {0}, místní {1}	Reibung {0}, einzeln {1}
+Tření λ	Reibung λ
+Třída ISO VG	Klasse ISO VG
+turbulentní	turbulent
+u ventilu napište druh: kulový, sedlový, rohový, zpětný – nebo Kv z katalogu	beim Ventil die Art angeben: kugelhahn, sitzventil, eckventil, rückschlagventil – oder Kv aus dem Katalog
+u viskozity napište jednotku: 5 cP (dynamická) nebo 5 mm2/s (kinematická)	bei der Viskosität die Einheit angeben: 5 cP (dynamisch) oder 5 mm2/s (kinematisch)
+Účinnost (0 = bez tření)	Wirkungsgrad (0 = ohne Reibung)
+Účinnost čerpadla	Wirkungsgrad der Pumpe
+účinnost čerpadla nezadána – příkon na hřídeli se nepočítá	Wirkungsgrad der Pumpe nicht angegeben – die Wellenleistung wird nicht berechnet
+účinnost nezadána – síla je bez tření těsnění, skutečná bývá o 5–10 % menší	Wirkungsgrad nicht angegeben – die Kraft ist ohne Dichtungsreibung, die wirkliche ist meist 5–10 % kleiner
+Úsek	Abschnitt
+úsek {0}	Abschnitt {0}
+Úsek {0}	Abschnitt {0}
+Úsek {0} – sání	Abschnitt {0} – Saugseite
+Úsek {0} – výtlak	Abschnitt {0} – Druckseite
+úsek {0} nemá délku	Abschnitt {0} hat keine Länge
+úsek {0} nemá průměr	Abschnitt {0} hat keinen Durchmesser
+úsek sání nezadán – kavitace čerpadla se neposuzuje	kein Saugabschnitt angegeben – die Kavitation der Pumpe wird nicht beurteilt
+Viskozita	Viskosität
+vlastní drsnost	eigene Rauheit
+vlastní kapalina	eigene Flüssigkeit
+Vlastní kapalina	Eigene Flüssigkeit
+vlastní plyn	eigenes Gas
+Vlastní plyn	Eigenes Gas
+Vlastní součinitel K	Eigener Beiwert K
+voda	Wasser
+Voda	Wasser
+Vtok z nádrže, ostrý	Behältereinlauf, scharfkantig
+Vtok z nádrže, zaoblený	Behältereinlauf, gerundet
+VYHOVUJE S VÝHRADOU: {0}	IN ORDNUNG MIT VORBEHALT: {0}
+VYHOVUJE: {0}	IN ORDNUNG: {0}
+Výkon na pístnici	Leistung an der Stange
+vysouvání	Ausfahren
+Vysouvání	Ausfahren
+vysouvání {0}, zasouvání {1}	Ausfahren {0}, Einfahren {1}
+Výtok do nádrže	Auslauf in den Behälter
+vzduch	Luft
+Vzduch	Luft
+za „{0}“ chybí číslo	nach „{0}“ fehlt die Zahl
+za „{0}“ chybí třída viskozity (olej 46)	nach „{0}“ fehlt die Viskositätsklasse (öl 46)
+za slovem „{0}“ čekám válec nebo kapalinu	nach dem Wort „{0}“ wird zylinder oder ein Medium erwartet
+Zadáno	Angegeben
+zadejte jen jedno: průtok, rychlost, nebo rozdíl tlaku	nur eines angeben: Durchfluss, Geschwindigkeit oder Druckdifferenz
+zadejte jen průtok, nebo jen rychlost	nur den Durchfluss oder nur die Geschwindigkeit angeben
+Zapsáno do protokolu	Ins Protokoll geschrieben
+Zapsat do protokolu	Ins Protokoll schreiben
+zasouvání	Einfahren
+Zasouvání	Einfahren
+Zpětná klapka	Rückschlagklappe
+zrezivělá ocel	verrosteter Stahl
+ztráta [bar]	Verlust [bar]
+ztráta {0} bar je do dovolených {1} bar	der Verlust {0} bar liegt innerhalb der zulässigen {1} bar
+ztráta {0} bar je nad dovolenými {1} bar; nejvíc ubírá {2} ({3} bar)	der Verlust {0} bar liegt über den zulässigen {1} bar; am meisten verliert {2} ({3} bar)
+Ztráta celkem {0}	Gesamtverlust {0}
+Ztráta celkem {0} (tření {1}, místní {2})	Gesamtverlust {0} (Reibung {1}, einzeln {2})
+Ztráta třením	Reibungsverlust
+; po zjemnění se nejvyšší teplota změnila o {0} °C	; nach dem Verfeinern des Netzes änderte sich die höchste Temperatur um {0} °C
+; překročí se po {0}	; überschritten nach {0}
+Čas	Zeit
+Daná teplota	Feste Temperatur
+daná teplota {0}	feste Temperatur {0}
+Díl od začátku odevzdal {0} kJ tepla	Seit Beginn hat das Teil {0} kJ Wärme abgegeben
+Díl od začátku přijal {0} kJ tepla	Seit Beginn hat das Teil {0} kJ Wärme aufgenommen
+díl vychladne pod dovolených {0} za {1}	das Teil kühlt in {1} unter die zulässigen {0} ab
+Dovolená teplota (0 = nezadáno)	Zulässige Temperatur (0 = nicht angegeben)
+Graf teploty v čase	Temperaturverlauf-Diagramm
+graf ukazuje průběh v čase – doplňte čas (čas 10 min)	das Diagramm zeigt den Verlauf über die Zeit – Zeit ergänzen (zeit 10 min)
+hodiny	Stunden
+chybí, co díl ohřívá nebo chladí	es fehlt, was das Teil erwärmt oder kühlt
+Jednotka času	Zeiteinheit
+Klepněte na díl – ukáže se hodnota v místě. Plochy vybírejte s vypnutou mapou.	Auf das Teil tippen – der Wert an der Stelle wird angezeigt. Flächen bei ausgeschalteter Karte wählen.
+Klidný vzduch 5–10, ventilátor 20–100, proudící voda 500–5000 W/m²K.	Ruhige Luft 5–10, Ventilator 20–100, strömendes Wasser 500–5000 W/m²K.
+Měrné teplo c	Spezifische Wärme c
+Meze výpočtu: stálé vlastnosti materiálu pro 20 °C, proudění zadaným součinitelem, bez sálání, tání a dotykových odporů mezi díly. Pro návrh; nenahrazuje měření.	Grenzen der Berechnung: konstante Stoffwerte für 20 °C, Konvektion mit dem angegebenen Koeffizienten, ohne Strahlung, Schmelzen und Kontaktwiderstände zwischen Teilen. Für den Entwurf; ersetzt keine Messung.
+minuty	Minuten
+Najeďte myší na díl – ukáže se hodnota v místě.	Mit der Maus über das Teil fahren – der Wert an der Stelle wird angezeigt.
+Napětí	Spannung
+napětí {0} MPa díl nevydrží, bezpečnost je {1} – {2}	das Teil hält die Spannung {0} MPa nicht aus, die Sicherheit ist {1} – {2}
+napětí {0} MPa díl vydrží, bezpečnost je {1}	das Teil hält die Spannung {0} MPa aus, die Sicherheit ist {1}
+napětí {0} MPa nejde posoudit – pro {1} není známá mez kluzu ani pevnost	die Spannung {0} MPa lässt sich nicht beurteilen – für {1} ist weder Streckgrenze noch Zugfestigkeit bekannt
+napětí platí pro čas {0}, kdy jsou v dílu největší rozdíly teplot; na konci je menší	die Spannung gilt für den Zeitpunkt {0}, wenn die Temperaturunterschiede im Teil am größten sind; am Ende ist sie kleiner
+napětí platí pro konec zadaného času	die Spannung gilt für das Ende der angegebenen Zeit
+nejnižší	niedrigste
+Nejnižší teplota: {0} – {1}; průměr {2}	Niedrigste Temperatur: {0} – {1}; Mittelwert {2}
+nejvyšší	höchste
+nejvyšší teplota {0} je do dovolených {1}	die höchste Temperatur {0} liegt innerhalb der zulässigen {1}
+nejvyšší teplota {0} je nad dovolenými {1} – {2}	die höchste Temperatur {0} liegt über den zulässigen {1} – {2}
+nejvyšší teplota se se zjemněním sítě ještě mění o {0} °C	die höchste Temperatur ändert sich beim Verfeinern des Netzes noch um {0} °C
+Nejvyšší teplota: {0} – {1}	Höchste Temperatur: {0} – {1}
+Nepočítat	Nicht berechnen
+Obrázek teploty	Temperaturbild
+odvádí {0}	führt {0} ab
+ohřátí se bere z výpočtu tepla, za slovem pevnost se nezadává	die Erwärmung kommt aus der Wärmeberechnung, nach dem Wort festigkeit wird sie nicht angegeben
+plochy bez podmínky ({0}) se berou jako dokonale izolované	Flächen ohne Bedingung ({0}) gelten als vollkommen isoliert
+po delší době by se teplota ustálila na {0}, to už je nad dovolenými {1}	nach längerer Zeit würde sich die Temperatur bei {0} einstellen, das liegt über den zulässigen {1}
+Po ustálení by nejvyšší teplota byla {0}, nejnižší {1}	Im stationären Zustand wäre die höchste Temperatur {0}, die niedrigste {1}
+Podepřený	Gelagert
+Proudění	Konvektion
+proudění {0} W/(m²·K), okolí {1}	Konvektion {0} W/(m²·K), Umgebung {1}
+Proudění na ostatní plochy	Konvektion auf übrigen Flächen
+proudění potřebuje součinitel přestupu i teplotu okolí (proudění +X 10 20 = 10 W/m2K, 20 °C)	Konvektion braucht Wärmeübergangskoeffizient und Umgebungstemperatur (konvektion +X 10 20 = 10 W/m2K, 20 °C)
+Průběh v čase	Verlauf über die Zeit
+při {0} plast měkne a teče – hodnoty pro 20 °C neplatí, ověřte nejvyšší teplotu použití v listu materiálu	bei {0} erweicht und kriecht der Kunststoff – die Werte für 20 °C gelten nicht, höchste Einsatztemperatur im Werkstoffblatt prüfen
+při {0} už se vodivost a pevnost materiálu liší od hodnot pro 20 °C, se kterými se počítá	bei {0} weichen Wärmeleitfähigkeit und Festigkeit des Werkstoffs bereits von den Werten für 20 °C ab, mit denen gerechnet wird
+Přidejte, co díl ohřívá nebo chladí.	Hinzufügen, was das Teil erwärmt oder kühlt.
+přivádí {0}	führt {0} zu
+Roztažení a tepelné napětí	Dehnung und Wärmespannung
+sálání se nepočítá: matný nebo natřený povrch by odevzdával navíc asi {0} W/(m²·K), lesklý kov skoro nic	Strahlung wird nicht berechnet: eine matte oder lackierte Fläche würde zusätzlich etwa {0} W/(m²·K) abgeben, blankes Metall fast nichts
+sekundy	Sekunden
+Síť: {0} uzlů, prvky {1} mm	Netz: {0} Knoten, Elemente {1} mm
+Součinitel přestupu	Wärmeübergangskoeffizient
+Spočítat teplo	Wärme berechnen
+špička napětí není ustálená (ostrý roh nebo hrubá síť), číslo je jen orientační	die Spannungsspitze ist nicht stabil (scharfe Ecke oder grobes Netz), die Zahl ist nur ein Richtwert
+tepelné napětí nevzniká, díl se volně roztáhne	es entsteht keine Wärmespannung, das Teil dehnt sich frei aus
+Tepelný tok	Wärmestrom
+tepelný tok {0} W/m²	Wärmestrom {0} W/m²
+teplo	Wärme
+Teplo	Wärme
+Teplo nemá kudy odejít – přidejte proudění nebo danou teplotu, nebo počítejte v čase.	Die Wärme kann nirgends abfließen – Konvektion oder feste Temperatur hinzufügen oder über die Zeit rechnen.
+teplo teplota <plochy> 100 | tok <plochy> 5000 [W/m2] | výkon <plochy> 200 [W] | proudění <plochy|ostatní> součinitel teplota_okolí | zdroj 50 [W] [čas 600 [s|min|h]] [výchozí 20] [dovoleno 120] [pevnost volný|podpora …]	wärme temperatur <flächen> 100 | wärmestrom <flächen> 5000 [W/m2] | leistung <flächen> 200 [W] | konvektion <flächen|rest> koeffizient umgebungstemperatur | quelle 50 [W] [zeit 600 [s|min|h]] [anfang 20] [zulässig 120] [festigkeit frei|lager …]
+Teplo v dílu	Wärme im Teil
+Teplo v dílu „{0}“ po {1}, {2}	Wärme im Teil „{0}“ nach {1}, {2}
+Teplo v dílu „{0}“, ustálený stav, {1}	Wärme im Teil „{0}“, stationärer Zustand, {1}
+teplo v dílu (metoda konečných prvků): ustálená teplota, nebo ohřev a chladnutí v čase; daná teplota ve °C, tok ve W/m2, výkon ve W, proudění = součinitel přestupu ve W/m2K a teplota okolí (klidný vzduch 5–10, ventilátor 20–100); ostatní = plochy bez jiné podmínky; pevnost volný dá roztažení, pevnost podpora … i tepelné napětí a bezpečnost	Wärme im Teil (Finite-Elemente-Methode): stationäre Temperatur oder Erwärmen und Abkühlen über die Zeit; feste Temperatur in °C, Wärmestrom in W/m2, Leistung in W, Konvektion = Wärmeübergangskoeffizient in W/m2K und Umgebungstemperatur (ruhige Luft 5–10, Ventilator 20–100); rest = Flächen ohne andere Bedingung; festigkeit frei gibt die Dehnung, festigkeit lager … auch Wärmespannung und Sicherheit
+teplo: díl je na výpočet příliš velký a tenký zároveň – zadejte větší prvky (síť h) nebo počítejte výsek dílu	Wärme: das Teil ist für die Berechnung zu groß und zugleich zu dünn – größere Elemente angeben (netz h) oder einen Ausschnitt berechnen
+teplo: díl nemá žádné těleso	Wärme: das Teil hat keinen Körper
+teplo: díl se může volně posunout nebo otočit – přidejte podporu, nebo napište pevnost volný	Wärme: das Teil kann sich frei verschieben oder drehen – Lager hinzufügen oder festigkeit frei schreiben
+teplo: otevřený dokument je 2D výkres, počítá se model dílu	Wärme: das geöffnete Dokument ist eine 2D-Zeichnung, berechnet wird das Teilmodell
+teplo: plocha F{0} je v zadání dvakrát	Wärme: Fläche F{0} ist zweimal angegeben
+teplo: počítá se jeden díl – otevřete ho (otevřít "{0}")	Wärme: berechnet wird ein einzelnes Teil – öffnen Sie es (öffnen "{0}")
+teplo: pro materiál „{0}“ program nemá modul pružnosti – roztažení a napětí nejde spočítat	Wärme: für den Werkstoff „{0}“ hat das Programm keinen Elastizitätsmodul – Dehnung und Spannung lassen sich nicht berechnen
+teplo: pro materiál „{0}“ program nezná vodivost nebo měrné teplo – zadejte lambda= (W/mK) a c= (J/kgK), u neznámého materiálu i hustotu dílu	Wärme: für den Werkstoff „{0}“ kennt das Programm Wärmeleitfähigkeit oder spezifische Wärme nicht – lambda= (W/mK) und c= (J/kgK) angeben, bei unbekanntem Werkstoff auch die Dichte des Teils
+teplo: síť je na tvar dílu příliš hrubá – zmenšete prvky (síť h)	Wärme: das Netz ist für die Teilform zu grob – kleinere Elemente verwenden (netz h)
+teplo: síť nevystihla tvar dílu (chybí tenké stěny nebo díry) – zmenšete prvky (síť h)	Wärme: das Netz trifft die Teilform nicht (dünne Wände oder Löcher fehlen) – kleinere Elemente verwenden (netz h)
+teplo: slovo ostatní smí být v zadání jen jednou	Wärme: das Wort rest darf nur einmal vorkommen
+teplo: teplo nemá kudy odejít, teplota by rostla bez konce – přidejte proudění nebo danou teplotu, nebo zadejte čas	Wärme: die Wärme kann nirgends abfließen, die Temperatur würde endlos steigen – Konvektion oder feste Temperatur hinzufügen oder eine Zeit angeben
+teplo: vybraná plocha je na zvolenou síť příliš malá – zmenšete prvky (síť h)	Wärme: die gewählte Fläche ist für das Netz zu klein – kleinere Elemente verwenden (netz h)
+teplo: výpočet nevyšel ({0})	Wärme: die Berechnung ist fehlgeschlagen ({0})
+teplo: výpočet se neustálil – změňte síť (síť h) nebo zkraťte čas	Wärme: die Berechnung wurde nicht stabil – Netz ändern (netz h) oder Zeit verkürzen
+teplo: žádná plocha na „ostatní“ nezbyla – všechny už podmínku mají	Wärme: für „rest“ bleibt keine Fläche – alle haben schon eine Bedingung
+teplo: žádná plocha neodpovídá „{0}“ (ploch celkem {1}) – čísla ploch ukáže: měřit plocha vše	Wärme: keine Fläche entspricht „{0}“ (insgesamt {1} Flächen) – Flächennummern zeigt: messen fläche alle
+teplota	Temperatur
+Teplota okolí	Umgebungstemperatur
+Tok do dílu (záporný odvádí)	Strom in das Teil (negativ führt ab)
+ustálená teplota, ohřev a chladnutí v čase, roztažení a tepelné napětí; model se obarví podle teploty	stationäre Temperatur, Erwärmen und Abkühlen über die Zeit, Dehnung und Wärmespannung; das Modell wird nach Temperatur eingefärbt
+Ustálený stav	Stationär
+vlastní kmity se s teplem nepočítají – zadejte je samostatně (pevnost kmity)	Eigenfrequenzen werden nicht zusammen mit Wärme berechnet – separat angeben (festigkeit schwingungen)
+vodivost {0} W/(m·K) a měrné teplo {1} J/(kg·K) jsou typické hodnoty pro {2}; přesné zadejte lambda= a c=	Wärmeleitfähigkeit {0} W/(m·K) und spezifische Wärme {1} J/(kg·K) sind typische Werte für {2}; genaue mit lambda= und c= angeben
+Vodivost λ	Wärmeleitfähigkeit λ
+Volný díl	Freies Teil
+Výchozí teplota dílu	Anfangstemperatur des Teils
+výchozí teplota nezadána, počítá se {0} °C	Anfangstemperatur nicht angegeben, gerechnet wird mit {0} °C
+Výkon	Leistung
+výkon {0}	Leistung {0}
+Výkon do dílu (záporný odvádí)	Leistung in das Teil (negativ führt ab)
+Výkon vznikající v dílu	Im Teil entstehende Leistung
+za „{0}“ chybí plochy (např. horní, -X, F3;F5, válcové, ostatní)	nach „{0}“ fehlen Flächen (z. B. oben, -X, F3;F5, zylindrisch, rest)
+za {0} má díl ještě {1}, dovoleno je {2} – {3}	nach {0} hat das Teil noch {1}, zulässig sind {2} – {3}
+Zadejte čas.	Zeit eingeben.
+zdroj v celém dílu	Quelle im ganzen Teil
+Zdroj v celém dílu	Quelle im ganzen Teil
+Změna rozměrů: X {0} mm, Y {1} mm, Z {2} mm	Maßänderung: X {0} mm, Y {1} mm, Z {2} mm
+; překročí se hned na začátku	; überschritten gleich zu Beginn
+#!dynamic
+Teplo v dílu (teplo …)	Wärme im Teil (wärme …)
+Potrubí a hydraulika (potrubí …, hydraulika válec …)	Rohrleitung und Hydraulik (rohrleitung …, hydraulik zylinder …)
+potrubí nebo válec nevyhovuje: {0}	Rohrleitung oder Zylinder reicht nicht aus: {0}
+potrubí nebo válec – pozor: {0}	Rohrleitung oder Zylinder – Achtung: {0}
+díl teplem nevyhovuje: {0}	das Teil genügt thermisch nicht: {0}
+teplo v dílu – pozor: {0}	Wärme im Teil – Achtung: {0}
+zvětši průměr, zkrať vedení nebo zvol odpor s menší ztrátou v místě, které závěr jmenuje; u sání přibliž čerpadlo k hladině	Durchmesser vergrößern, Leitung kürzen oder an der im Ergebnis genannten Stelle ein Formstück mit kleinerem Verlust wählen; auf der Saugseite die Pumpe näher an den Flüssigkeitsspiegel setzen
+ověř jmenované místo: obvyklou rychlost, přechodové proudění nebo hodnotu z katalogu	die genannte Stelle prüfen: übliche Geschwindigkeit, Übergangsströmung oder Katalogwert
+sniž příkon, zvětši chlazenou plochu nebo proudění, zvol vodivější materiál; u napětí uvolni podporu, aby se díl mohl roztáhnout	Leistung senken, gekühlte Fläche oder Konvektion vergrößern, besser leitenden Werkstoff wählen; bei Spannung eine Lagerung lösen, damit sich das Teil ausdehnen kann
+ověř jmenované místo: vlastnosti materiálu za tepla, delší čas nebo jemnější síť (síť h)	die genannte Stelle prüfen: Werkstoffwerte bei Temperatur, längere Zeit oder feineres Netz (síť h)

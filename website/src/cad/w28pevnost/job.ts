@@ -42,7 +42,7 @@ export type StrengthOut = {
 const FIRST = 11_000;
 const LAST = 90_000;
 
-function surfaceOf(mesh: { vertices: ArrayLike<number>; triangles: ArrayLike<number>; faceGroups: ArrayLike<number> }): Surface & { volume: number; area: number } {
+export function surfaceOf(mesh: { vertices: ArrayLike<number>; triangles: ArrayLike<number>; faceGroups: ArrayLike<number> }): Surface & { volume: number; area: number } {
   const f = new Int32Array(mesh.triangles.length / 3).fill(-1);
   for (let i = 0; i < mesh.faceGroups.length; i += 3) for (let k = mesh.faceGroups[i] / 3; k < (mesh.faceGroups[i] + mesh.faceGroups[i + 1]) / 3; k++) f[k] = mesh.faceGroups[i + 2];
   let [volume, area] = [0, 0];
@@ -67,7 +67,7 @@ export function principal(s: ArrayLike<number>, o: number): number {
   return m + 2 * p * Math.cos(Math.acos(Math.max(-1, Math.min(1, det / 2))) / 3);
 }
 
-function statOf(m: TetMesh, req: StrengthReq, r: Result): NonNullable<StrengthOut["stat"]> {
+export function statOf(m: TetMesh, req: Pick<StrengthReq, "supports">, r: Result): NonNullable<StrengthOut["stat"]> {
   const n = m.x.length / 3;
   // plocha, na které uzel leží
   const face = new Int32Array(n).fill(-1);
@@ -103,7 +103,7 @@ function statOf(m: TetMesh, req: StrengthReq, r: Result): NonNullable<StrengthOu
 }
 
 /** povrch sítě s hodnotami; šestiuzlový trojúhelník jako čtyři malé */
-function mapOf(m: TetMesh, vm: ArrayLike<number>, u: ArrayLike<number>): NonNullable<StrengthOut["map"]> {
+export function mapOf(m: TetMesh, vm: ArrayLike<number>, u: ArrayLike<number>): NonNullable<StrengthOut["map"]> {
   const id = new Int32Array(m.x.length / 3).fill(-1);
   const list: number[] = [];
   const at = (p: number) => (id[p] < 0 ? (id[p] = list.push(p) - 1) : id[p]);

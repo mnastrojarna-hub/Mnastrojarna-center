@@ -174,6 +174,8 @@ type Props = {
   boxResolve?: BoxResolve;
   onContext?: (x: number, y: number, item: SelItem | null) => void;
   onCursor?: (p: Vec3 | null) => void;
+  /** vlna 28 (SI28-13): bod barevné mapy pod kurzorem nebo pod klepnutím a jeho místo na obrazovce */
+  onProbe?: (p: Vec3 | null, x: number, y: number) => void;
   measure?: MeasureGfx | null;
   /** úsečka nejbližších bodů sledované vůle pohybové studie v zobrazeném kroku (vlna 22, bod 6) */
   gap?: GapGfx | null;
@@ -1578,13 +1580,21 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     };
     const isLegacy = () => ["edges", "faces", "face-plane"].includes(propsRef.current.pickMode);
     const effFilter = (): SelFilter | undefined => (propsRef.current.pickMode === "asmFace" ? "face" : undefined);
+    const probeMap = (e: PointerEvent, on: boolean) => {
+      if (!propsRef.current.onProbe) return;
+      const h = on ? hitMesh(e) : null;
+      propsRef.current.onProbe(h ? [h.point.x, h.point.y, h.point.z] : null, e.clientX, e.clientY);
+    };
     const onMove = (e: PointerEvent) => {
       const s = S.current!;
       if (propsRef.current.onCursor && !e.buttons) {
         const h = hitMesh(e);
         propsRef.current.onCursor(h ? [round3(h.point.x), round3(h.point.y), round3(h.point.z)] : null);
       }
+      if (e.pointerType !== "touch" || e.buttons) probeMap(e, !e.buttons);
       if (e.buttons || s.tc.dragging) return;
+      // nad barevnou mapou platí barvy stupnice a popisek s hodnotou – zvýraznění plochy by je přebarvilo
+      if (propsRef.current.onProbe) return;
       // U2: kurzor nad 3D oknem – Tab / Alt+kolečko přepínají kandidáty; připnutý kandidát platí do 6 px od místa přepnutí
       overCanvas = true;
       lastEv = { clientX: e.clientX, clientY: e.clientY };
@@ -1709,6 +1719,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         return;
       }
       if (e.button !== 0) return;
+      if (e.pointerType === "touch" && propsRef.current.onProbe) {
+        probeMap(e, true); // na dotyku ukáže hodnotu klepnutí; plochy se vybírají s vypnutou mapou
+        return;
+      }
       if (propsRef.current.onGhostPick) {
         const g = s.scene.getObjectByName("ghosts");
         if (g?.children.length) {
@@ -1783,6 +1797,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const onCtx = (e: MouseEvent) => e.preventDefault();
     const onLeave = (e: PointerEvent) => {
       propsRef.current.onCursor?.(null);
+      if (e.pointerType !== "touch") propsRef.current.onProbe?.(null, 0, 0);
       overCanvas = false;
       if (candTimer) clearTimeout(candTimer);
       candTimer = null;
