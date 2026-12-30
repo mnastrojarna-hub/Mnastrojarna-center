@@ -2251,6 +2251,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "tunel vzduch": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -2917,6 +2922,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "teplo teplota F1 100 proudění ostatní 10 20"
+  },
+  "tunnel": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "tunel vzduch 20 rychlost 30 m/s směr +X"
   },
   "flow": {
    "cat": "kontrola",

@@ -3,7 +3,7 @@
  * (v prohlížeči ve vlastním vlákně, v Node přímo).
  */
 import { flattenLeaves } from "../asm-flatten";
-import { tr } from "../i18n";
+import { cadLocale, tr } from "../i18n";
 import { CadCancelled } from "../kernel-client";
 import type { KernelApi } from "../engine/kernel";
 import type { CadDoc, ComponentSource, MeshData } from "../types";
@@ -79,8 +79,9 @@ export const PHONE: Budget = { bytes: 170e6, seconds: 180 };
 
 export function tunnelReq(c: TunnelCmd, m: Medium, b: Body, o: Budget): TunnelReq {
   const mach = c.speed / m.sound;
+  const n = (v: number, d: number) => v.toLocaleString(cadLocale(), { maximumFractionDigits: d });
   if (mach > MACH)
-    throw new TunnelInput(tr("tunel: {0} m/s je {1} rychlosti zvuku; výpočet platí jen do {2} ({3} m/s), kde se tekutina ještě nestlačuje – při vyšší rychlosti by odpor i tlak vyšly špatně", c.speed.toFixed(0), mach.toFixed(2), MACH, (MACH * m.sound).toFixed(0)));
+    throw new TunnelInput(tr("tunel: {0} m/s je {1} rychlosti zvuku; výpočet platí jen do {2} ({3} m/s), kde se tekutina ještě nestlačuje – při vyšší rychlosti by odpor i tlak vyšly špatně", n(c.speed, 0), n(mach, 2), n(MACH, 1), n(MACH * m.sound, 0)));
   return { tri: b.tri, face: b.face, dir: c.dir, up: c.up ?? [0, 0, 1], speed: c.speed, rho: m.rho, mu: m.mu, ...(c.area ? { area: c.area * 1e6 } : {}), ...(c.length ? { length: c.length * 1000 } : {}), quality: c.quality, ...o };
 }
 

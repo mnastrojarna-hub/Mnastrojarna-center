@@ -23,7 +23,7 @@ export function forcesOf(r: TunnelOut, m: Medium, speed: number): Forces {
 }
 export const doubtText = (d: Doubt, r: TunnelOut): string =>
   ({
-    re: tr("Reynoldsovo číslo {0} je nad mezí této sítě ({1}): vrstvu u stěny a turbulenci síť nezachytí. Odpor je jen orientační – u hranatých tvarů bývá do 30 % vedle, u oblých a štíhlých (koule, profil křídla) i několikrát", n3(r.re), n3(r.reMax, 2)),
+    re: tr("Reynoldsovo číslo {0} je nad mezí této sítě ({1}): vrstvu u stěny a turbulenci síť nezachytí, u hranatých tvarů bývá odpor do 30 % vedle, u oblých a štíhlých (koule, profil křídla) i několikrát", n3(r.re), n3(r.reMax, 2)),
     thin: tr("část stěn je tenčí než oko sítě – obraz proudění je hrubý, zvolte jemnější síť (jemně)"),
     single: tr("jemnější síť se do času nebo paměti nevešla, nejistota z jemnosti se neurčila"),
     grid: tr("mezi hrubší a jemnější sítí se odpor ještě znatelně mění"),
@@ -37,6 +37,7 @@ export function tunnelWhy(w: NonNullable<TunnelOut["why"]>): string {
     slow: tr("tunel: Reynoldsovo číslo je pod 0,5 – tak pomalé nebo husté proudění výpočet neumí (trval by hodiny); zkontrolujte rychlost a viskozitu"),
     slender: tr("tunel: díl je proti proudu příliš protáhlý – síť jemná podle užšího rozměru by se nevešla do paměti; počítejte kratší kus"),
     diverged: tr("tunel: výpočet se rozkmital a zastavil se – výsledek není; zkuste jinou jemnost (rychle, jemně)"),
+    memory: tr("tunel: zařízení nedalo výpočtu dost paměti – zavřete jiná okna, nebo zvolte rychlý výpočet"),
     simd: tr("tunel: tento prohlížeč výpočet neumí spustit – použijte novější verzi"),
   }[w];
 }
@@ -57,7 +58,10 @@ export function judge(r: TunnelOut, c: TunnelCmd, m: Medium): Verdict {
     const p = PATM + paOf(r.cpMin.v, m, c.speed);
     if (p < m.pv) q.push({ state: "warn", text: tr("u hladiny by tlak na povrchu klesl pod tlak par, voda by začala vřít (kavitace) – s tím výpočet nepočítá") });
   }
-  if (!f.ok) q.push({ state: "warn", text: tr("odpor je jen orientační: {0}", r.doubts.map((d) => doubtText(d, r)).join("; ")) });
+  if (!f.ok) {
+    const why = r.doubts.map((d) => doubtText(d, r)).join("; ");
+    q.push({ state: "warn", text: c.limit === undefined ? tr("odpor je jen orientační: {0}", why) : why });
+  }
   return verdictOf(q);
 }
 /** místo na povrchu: plocha dílu, nebo díl sestavy */

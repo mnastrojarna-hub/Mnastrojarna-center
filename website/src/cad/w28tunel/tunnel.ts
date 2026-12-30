@@ -28,8 +28,8 @@ export type TunnelIn = {
   wrap?: number;
   push?: number;
 };
-let module: Promise<WebAssembly.Module> | null = null;
-const compiled = () => (module ??= WebAssembly.compile(Uint8Array.from(atob(LBM_WASM), (c) => c.charCodeAt(0))));
+let code: Promise<WebAssembly.Module> | null = null;
+const compiled = () => (code ??= WebAssembly.compile(Uint8Array.from(atob(LBM_WASM), (c) => c.charCodeAt(0))));
 
 export class Tunnel {
   steps = 0;

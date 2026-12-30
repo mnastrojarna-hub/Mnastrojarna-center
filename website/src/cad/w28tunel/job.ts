@@ -37,7 +37,7 @@ export type Field = { o: V3; h: number; n: V3; v: Float32Array };
 /** proč číslo není spolehlivé */
 export type Doubt = "re" | "thin" | "single" | "grid" | "unsettled" | "time";
 export type TunnelOut = {
-  why?: "empty" | "slow" | "slender" | "diverged" | "simd";
+  why?: "empty" | "slow" | "slender" | "diverged" | "simd" | "memory";
   /** osy proudu v modelu: po proudu, do strany, vztlak */
   axes: [V3, V3, V3];
   re: number;
@@ -354,7 +354,8 @@ export async function tunnel(req: TunnelReq, w: Watch = {}): Promise<TunnelOut> 
   Object.assign(out, { re, length: len, area: own });
   if (re < 0.5) return fail("slow");
   let n = CELLS[req.quality];
-  const fits = (k: number) => bytesOf(layout(s, k)) <= req.bytes;
+  // obě sítě mohou být v paměti naráz
+  const fits = (k: number) => bytesOf(layout(s, k)) + bytesOf(layout(s, Math.max(7, k / RATIO))) <= req.bytes;
   while (n > 8 && !fits(n)) n--;
   if (!fits(n)) return fail("slender");
   const end = t0 + 1000 * req.seconds;
@@ -364,6 +365,7 @@ export async function tunnel(req: TunnelReq, w: Watch = {}): Promise<TunnelOut> 
     a = await solve(s, first, t0 + 450 * req.seconds, w, [0.02, 0.25]);
   } catch (e) {
     if (e instanceof WebAssembly.CompileError) return fail("simd");
+    if (e instanceof RangeError) return fail("memory"); // zařízení paměť nedalo – uživatel dostane větu, ne chybu programu
     throw e;
   }
   if (a === "diverged") return fail("diverged");
@@ -375,11 +377,16 @@ export async function tunnel(req: TunnelReq, w: Watch = {}): Promise<TunnelOut> 
   let best = a;
   if (n >= 1.2 * first - 1e-9 && !a.late) {
     const bytes = a.t.bytes;
-    const b = await solve(s, n, end, w, [0.25, 0.95]);
+    const b = await solve(s, n, end, w, [0.25, 0.95]).catch((e) => {
+      if (e instanceof RangeError) return null; // paměť na jemnější síť není – výsledek z hrubší nese důvod „single“
+      throw e;
+    });
     if (b === "diverged") return fail("diverged");
-    out.runs.push(b.run);
-    best = b;
-    out.bytes = bytes + b.t.bytes;
+    if (b) {
+      out.runs.push(b.run);
+      best = b;
+      out.bytes = bytes + b.t.bytes;
+    }
   }
   out.bytes ||= a.t.bytes;
   const g = best;
@@ -387,7 +394,7 @@ export async function tunnel(req: TunnelReq, w: Watch = {}): Promise<TunnelOut> 
   const two = out.runs.length > 1;
   const r = two ? out.runs[1].n / out.runs[0].n : 1;
   // nejistota z jemnosti: dvě sítě, řád 2, bezpečnostní součinitel 3 (Roache); k tomu kolísání v čase a 2 % za okraje a stlačitelnost
-  const gci = (d: number) => (two ? (3 * Math.abs(d)) / (r * r - 1) : NaN);
+  const gci = (d: number) => (two ? (3 * Math.abs(d)) / (r * r - 1) : 0.3 * Math.hypot(...g.c));
   const eD = Math.hypot(gci(two ? out.runs[1].cd - out.runs[0].cd : 0), g.drift[0], 0.02 * Math.abs(g.c[0]));
   const eL = Math.hypot(gci(two ? out.runs[1].cl - out.runs[0].cl : 0), g.drift[2], 0.02 * Math.hypot(g.c[0], g.c[2]));
   const surf = surface(req, s, g);

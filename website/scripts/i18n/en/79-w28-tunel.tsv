@@ -1,0 +1,94 @@
+„{0}“ nesmí být nulový	"{0}" must not be zero
+Aerodynamický tunel	Wind tunnel
+aerodynamický tunel: obtékání dílu nebo sestavy vzduchem či vodou do 0,3 rychlosti zvuku; dá odpor, vztlak, součinitele se vztažnou plochou, tlak na povrchu a nejistotu ze dvou sítí; směr = kam tekutina proudí, nahoru = směr vztlaku; nad mezí Reynoldsova čísla sítě je odpor jen orientační a příkaz to řekne	wind tunnel: flow of air or water around a part or assembly up to 0.3 of the speed of sound; gives drag, lift, coefficients with the reference area, surface pressure and the uncertainty from two grids; direction = where the fluid flows to, up = direction of lift; above the Reynolds number limit of the grid the drag is only indicative and the command says so
+asi	about
+asi {0} % odporu dělá tlak, zbytek tření	about {0} % of the drag comes from pressure, the rest from friction
+Běžný	Normal
+část stěn je tenčí než oko sítě – obraz proudění je hrubý, zvolte jemnější síť (jemně)	some walls are thinner than a grid cell – the flow picture is coarse, choose a finer grid (fine)
+do {0}, od nuly nerozeznatelný	up to {0}, not distinguishable from zero
+Dovolený odpor (0 = nezadáno)	Allowed drag (0 = not given)
+hustotu a viskozitu zadávejte jen u vlastní tekutiny (slovo tekutina), vzduch a voda je mají z tabulky	give density and viscosity only for your own fluid (word fluid), air and water have them from the table
+chybí rychlost proudu (rychlost 30 m/s)	the flow speed is missing (speed 30 m/s)
+chybí tekutina – vzduch, nebo voda	the fluid is missing – air or water
+jemnější síť se do času nebo paměti nevešla, nejistota z jemnosti se neurčila	the finer grid did not fit into the time or memory, the grid uncertainty was not determined
+Jemnost výpočtu	Calculation fineness
+Jemný	Fine
+Klepněte na díl nebo na řez – ukáže se hodnota v místě.	Tap the part or the section – the value at that spot is shown.
+Meze výpočtu: nestlačitelné proudění kolem pevného tělesa ve volném proudu bez země a stěn tunelu, hladký povrch, bez pohybu a chvění dílu. Pro návrh; nenahrazuje měření.	Limits of the calculation: incompressible flow around a rigid body in a free stream without ground or tunnel walls, smooth surface, no movement or vibration of the part. For design; it does not replace a measurement.
+mezi hrubší a jemnější sítí se odpor ještě znatelně mění	the drag still changes noticeably between the coarser and the finer grid
+nad	above
+Nahoru je	Up is
+Najeďte myší na díl nebo na řez – ukáže se hodnota v místě.	Move the mouse over the part or the section – the value at that spot is shown.
+Napříč	Across
+Největší sání	Highest suction
+Největší tlak	Highest pressure
+největší tlak: {0}; největší sání: {1}	highest pressure: {0}; highest suction: {1}
+Nejvyšší rychlost	Highest speed
+Obrázek tlaku	Pressure picture
+obtékání dílu nebo sestavy vzduchem či vodou: odpor, vztlak, tlak na povrchu, proudnice	flow of air or water around a part or assembly: drag, lift, surface pressure, streamlines
+Odpor	Drag
+odpor {0} ({1}) je do dovolených {2}	drag {0} ({1}) is within the allowed {2}
+odpor {0} ({1}) je dovoleným {2} tak blízko, že to výpočet nerozhodne	drag {0} ({1}) is so close to the allowed {2} that the calculation cannot decide
+odpor {0} ({1}) je nad dovolenými {2}	drag {0} ({1}) is above the allowed {2}
+odpor je jen orientační: {0}	the drag is only indicative: {0}
+orientační odpor {0} je {1} dovolenými {2}, ale spolehnout se na něj nedá	the indicative drag {0} is {1} the allowed {2}, but it cannot be relied on
+Počítám proudění: {0} %	Calculating the flow: {0} %
+pod	below
+Pohyb je vypnutý, protože máte v systému omezené animace.	Movement is off because your system is set to reduced motion.
+Pohyb po proudnicích	Movement along streamlines
+Pohyb se zastavil – zařízení ho nestíhá kreslit.	The movement stopped – this device cannot draw it fast enough.
+Poloha řezu	Section position
+Proud míří	Flow goes to
+proudění je ustálené	the flow is steady
+proudění kolísá (víry za dílem), odpor se mění o ± {0}; čísla jsou průměr v čase	the flow fluctuates (vortices behind the part), the drag varies by ± {0}; the numbers are time averages
+proudění se do konce výpočtu neustálilo, průměr není spolehlivý	the flow did not settle by the end of the calculation, the average is not reliable
+Proudnice	Streamlines
+Příkaz se spočítá znovu a výsledek se zapíše do protokolu.	The command is calculated again and the result is written to the log.
+Reynoldsovo číslo {0} je nad mezí této sítě ({1}): vrstvu u stěny a turbulenci síť nezachytí, u hranatých tvarů bývá odpor do 30 % vedle, u oblých a štíhlých (koule, profil křídla) i několikrát	Reynolds number {0} is above the limit of this grid ({1}): the grid does not resolve the wall layer and turbulence, the drag may be up to 30 % off for angular shapes and several-fold off for round and slender ones (sphere, wing profile)
+Rychlost proudu	Flow speed
+Rychlost v km/h	Speed in km/h
+Rychlý	Quick
+Rychlý trvá desítky sekund, běžný asi minutu, jemný několik minut. Počítá se vedle, s modelem můžete dál pracovat.	Quick takes tens of seconds, normal about a minute, fine several minutes. It runs in the background, you can keep working on the model.
+Řez rychlostí	Velocity section
+směr nahoru nesmí být rovnoběžný s proudem	the up direction must not be parallel to the flow
+Směr nahoru nesmí být stejný jako směr proudu.	The up direction must not be the same as the flow direction.
+směr vztlaku nezadán, bere se {0}	lift direction not given, {0} is used
+Součinitel odporu	Drag coefficient
+součinitel odporu: hrubší síť {0}, jemnější {1} ({2} a {3} ok na rozměr {4} mm)	drag coefficient: coarser grid {0}, finer {1} ({2} and {3} cells across {4} mm)
+Součinitel vztlaku	Lift coefficient
+Spustit tunel	Start tunnel
+Svislý	Vertical
+tekutina je zadaná dvakrát	the fluid is given twice
+Tlak na povrchu	Surface pressure
+tunel	wind tunnel
+Tunel	Tunnel
+Tunel „{0}“: {1}{2}, {3} m/s	Tunnel "{0}": {1}{2}, {3} m/s
+tunel vzduch|voda [20 °C] rychlost 30 m/s [směr +X | směr 1 0 0,2] [nahoru +Z] [rychle|běžně|jemně] [plocha 0,01 m2] [délka 100 mm] [dovoleno 5 N] [obrázek]	windtunnel air|water [20 °C] speed 30 m/s [direction +X | direction 1 0 0.2] [up +Z] [quick|normal|fine] [area 0.01 m2] [length 100 mm] [allowed 5 N] [picture]
+tunel: {0} m/s je {1} rychlosti zvuku; výpočet platí jen do {2} ({3} m/s), kde se tekutina ještě nestlačuje – při vyšší rychlosti by odpor i tlak vyšly špatně	wind tunnel: {0} m/s is {1} of the speed of sound; the calculation is valid only up to {2} ({3} m/s), where the fluid is not yet compressed – at a higher speed drag and pressure would come out wrong
+tunel: díl „{0}“ se nepodařilo postavit – bez něj by výsledek neplatil	wind tunnel: part "{0}" could not be built – without it the result would not be valid
+tunel: díl je prázdný, není co obtékat	wind tunnel: the part is empty, there is nothing to flow around
+tunel: díl je proti proudu příliš protáhlý – síť jemná podle užšího rozměru by se nevešla do paměti; počítejte kratší kus	wind tunnel: the part is too elongated across the flow – a grid fine enough for the narrower dimension would not fit into memory; calculate a shorter piece
+tunel: otevřený dokument je 2D výkres, počítá se model dílu nebo sestava	wind tunnel: the open document is a 2D drawing, a part model or an assembly is needed
+tunel: Reynoldsovo číslo je pod 0,5 – tak pomalé nebo husté proudění výpočet neumí (trval by hodiny); zkontrolujte rychlost a viskozitu	wind tunnel: the Reynolds number is below 0.5 – the calculation cannot handle such slow or thick flow (it would take hours); check the speed and viscosity
+tunel: tento prohlížeč výpočet neumí spustit – použijte novější verzi	wind tunnel: this browser cannot run the calculation – use a newer version
+tunel: výpočet se rozkmital a zastavil se – výsledek není; zkuste jinou jemnost (rychle, jemně)	wind tunnel: the calculation became unstable and stopped – there is no result; try another fineness (quick, fine)
+tunel: zařízení nedalo výpočtu dost paměti – zavřete jiná okna, nebo zvolte rychlý výpočet	wind tunnel: the device did not give the calculation enough memory – close other windows or choose the quick calculation
+u hladiny by tlak na povrchu klesl pod tlak par, voda by začala vřít (kavitace) – s tím výpočet nepočítá	near the water surface the pressure on the part would drop below the vapour pressure and the water would start to boil (cavitation) – the calculation does not include that
+u vlastní tekutiny program nezná rychlost zvuku – hlídejte sami, že proud je pomalejší než 0,3 její hodnoty	for your own fluid the program does not know the speed of sound – make sure yourself that the flow is slower than 0.3 of it
+vlastní tekutina	own fluid
+vlastní tekutina potřebuje hustotu i viskozitu (tekutina hustota 1100 viskozita 5 cP)	your own fluid needs density and viscosity (fluid density 1100 viscosity 5 cP)
+Vodorovný	Horizontal
+výpočet skončil na časovém stropu dřív, než se proudění ustálilo	the calculation hit the time limit before the flow settled
+Vztažná plocha (0 = průmět)	Reference area (0 = projection)
+Vztažná plocha (průmět)	Reference area (projection)
+Vztažná plocha (zadaná)	Reference area (given)
+Vztlak	Lift
+za „{0}“ čekám osu (+X, -Z) nebo tři čísla	after "{0}" an axis (+X, -Z) or three numbers are expected
+Zadejte rychlost proudu.	Enter the flow speed.
+zbývá nejvýš {0} s	at most {0} s left
+#!dynamic
+Aerodynamický tunel (tunel …)	Wind tunnel (windtunnel …)
+obtékání nevyhovuje: {0}	the flow result is not adequate: {0}
+tunel – pozor: {0}	wind tunnel – caution: {0}
+zmenši průmět proti proudu, zaobli náběh a zúži záď, nebo sniž rychlost	reduce the projection against the flow, round the front and taper the rear, or lower the speed
+číslo ber jako orientační: zkus jemnější síť (jemně), nebo porovnej varianty mezi sebou; u rychlého proudu ověř měřením	take the number as indicative: try a finer grid (fine) or compare variants with each other; for fast flow verify by measurement
