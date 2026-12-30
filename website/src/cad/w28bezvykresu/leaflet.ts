@@ -11,16 +11,13 @@ import { isBlindHole } from "../hole-spec";
 import { tr } from "../i18n";
 import type { CadDoc, MeshData, Vec3 } from "../types";
 import { nFaces, tableTitle } from "./legend";
+import { fit, H, M, pageKit, png, W, type Page } from "./page-kit";
 import { mbdColors, legendOf } from "./paint";
 import { tableOf } from "./sig";
 import { holeFaces, sameCylinder, threadText } from "./spec";
 import { rowLabel } from "./table";
 import { placeTags, tagsOf } from "./tags";
 
-type Page = Pick<DrawingResult, "sheet" | "polys" | "texts">;
-const W = 210;
-const H = 297;
-const M = 12;
 const num = (v: number, k = 100) => String(Math.round(v * k) / k).replace(".", ",").replace(/^-0$/, "0");
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
@@ -80,13 +77,6 @@ export function holeLines(doc: CadDoc, faces: readonly FaceLite[]): HoleLine[] {
   return [...out.values()].sort((a, b) => b.n - a.n || a.what.localeCompare(b.what));
 }
 
-const png = async (w: number, h: number, rgba: Uint8Array) => {
-  const b = await encodePng({ w, h, rgba });
-  let s = "";
-  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
-  return `data:image/png;base64,${btoa(s)}`;
-};
-
 const BACK: RGB = [255, 255, 255];
 /** díl otočený spodkem nahoru (kolem X) – spodek je pak osvětlený stejně jako vršek */
 const turned = (m: MeshData): MeshData => {
@@ -122,49 +112,12 @@ function picture(mesh: MeshData, colors: Record<number, string>, view: SoftAngle
   return { data: pic.data, spots };
 }
 
-/** text zkrácený na šířku (výpustka místo přetečení do dalšího sloupce) */
-function fit(s: string, size: number, w: number, bold = false): string {
-  if (textWidth(s, size, bold) <= w) return s;
-  let k = s.length;
-  while (k > 1 && textWidth(`${s.slice(0, k)}…`, size, bold) > w) k--;
-  return `${s.slice(0, k)}…`;
-}
-
 export type Leaflet = { pages: Page[]; /** pozice, které nejsou vidět ani na jednom obrázku */ unseen: number[]; items: number; holes: number };
 
 /** list(y) legendy; údaje, které se na první stranu nevejdou, pokračují na další */
 export async function leaflet(doc: CadDoc, faces: readonly FaceLite[], mesh: MeshData, stepName: string): Promise<Leaflet> {
-  const pages: Page[] = [];
-  let y = 0;
-  const cur = () => pages[pages.length - 1];
-  const text = (s: string, x: number, yy: number, size = 3, o: { bold?: boolean; anchor?: "middle" | "end" } = {}) => cur().texts.push({ s, x, y: yy, size, ...o });
-  const line = (a: [number, number], b: [number, number], width = 0.2) => cur().polys.push({ pts: [a, b], layer: "frame", width });
-  const image = (src: string, x: number, yy: number, w: number, h: number) => cur().polys.push({ pts: [[x, yy], [x + w, yy], [x + w, yy + h], [x, yy + h], [x, yy]], layer: "frame", img: { x, y: yy, w, h, src } });
-  const box = (x: number, yy: number, w: number, h: number, width = 0.15) => cur().polys.push({ pts: [[x, yy], [x + w, yy], [x + w, yy + h], [x, yy + h], [x, yy]], layer: "frame", width });
-  const start = () => {
-    pages.push({ sheet: { w: W, h: H } as Page["sheet"], polys: [], texts: [] });
-    text(fit(doc.name, 6, W - 2 * M - 70, true), M, 18, 6, { bold: true });
-    text(tr("Legenda modelu bez výkresu"), W - M, 15, 3.2, { anchor: "end" });
-    text(tr("strana {0}", pages.length), W - M, 19.5, 2.8, { anchor: "end" });
-    line([M, 22], [W - M, 22], 0.5);
-    y = 28;
-  };
-  const need = (h: number) => {
-    if (y + h > H - 20) start();
-  };
-  const swatches = new Map<string, string>();
-  const swatch = async (c: string) => {
-    const k = c.toLowerCase();
-    if (!swatches.has(k)) swatches.set(k, await png(1, 1, new Uint8Array([...hexToRgb(c), 255])));
-    return swatches.get(k)!;
-  };
-  const head = (s: string) => {
-    need(16);
-    text(s, M, y + 3, 3.6, { bold: true });
-    y += 6;
-  };
-
-  start();
+  const k = pageKit(doc.name, tr("Legenda modelu bez výkresu"));
+  const { pages, cur, text, line, image, box, need, swatch, head } = k;
   const general = [doc.mbd?.general?.tol, doc.mbd?.general?.ra].filter(Boolean).join(", ");
   const rows: [string, string][] = [
     [tr("Model"), stepName],
@@ -173,10 +126,10 @@ export async function leaflet(doc: CadDoc, faces: readonly FaceLite[], mesh: Mes
     [tr("Materiál"), doc.materialName ?? doc.material ?? "—"],
     [tr("Plochy bez údaje"), general || "—"],
   ];
-  for (const [k, v] of rows) {
-    text(k, M, y + 2, 3);
-    text(fit(v, 3.2, W - 2 * M - 40, true), M + 38, y + 2, 3.2, { bold: true });
-    y += 5;
+  for (const [name, v] of rows) {
+    text(name, M, k.y + 2, 3);
+    text(fit(v, 3.2, W - 2 * M - 40, true), M + 38, k.y + 2, 3.2, { bold: true });
+    k.y += 5;
   }
 
   // obrázky: 10 bodů na milimetr
@@ -186,7 +139,7 @@ export async function leaflet(doc: CadDoc, faces: readonly FaceLite[], mesh: Mes
   const tags = tagsOf(doc, faces);
   const pics = [picture(mesh, colors, VIEW_ANGLES.iso, pw * S, ph * S), picture(turned(mesh), colors, VIEW_ANGLES.iso, pw * S, ph * S)];
   const used = new Set<number>();
-  y += 1;
+  k.y += 1;
   for (let v = 0; v < 2; v++) {
     const x0 = v ? W - M - pw : M;
     const at = tags.flatMap((t, i) => {
@@ -205,12 +158,12 @@ export async function leaflet(doc: CadDoc, faces: readonly FaceLite[], mesh: Mes
         if ((xx - cx) ** 2 + (yy - cy) ** 2 <= r * r && xx >= 0 && yy >= 0 && xx < pw * S && yy < ph * S) pixels.fill(255, 4 * (yy * pw * S + xx), 4 * (yy * pw * S + xx) + 4);
       }
     }
-    image(await png(pw * S, ph * S, new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.length)), x0, y, pw, ph);
-    box(x0, y, pw, ph);
+    image(await png(pw * S, ph * S, new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.length)), x0, k.y, pw, ph);
+    box(x0, k.y, pw, ph);
     for (const p of placed) {
       used.add(Number(p.id));
-      const [px, py] = [x0 + p.x / S, y + p.y / S];
-      const [cx, cy] = [x0 + (p.lx + p.w / 2) / S, y + (p.ly + p.h / 2) / S];
+      const [px, py] = [x0 + p.x / S, k.y + p.y / S];
+      const [cx, cy] = [x0 + (p.lx + p.w / 2) / S, k.y + (p.ly + p.h / 2) / S];
       const l = Math.hypot(px - cx, py - cy) || 1;
       line([cx + ((px - cx) / l) * 2.7, cy + ((py - cy) / l) * 2.7], [px, py], 0.25);
       const ring = (r: number) => Array.from({ length: 25 }, (_, k) => [cx + r * Math.cos((k * Math.PI) / 12), cy + r * Math.sin((k * Math.PI) / 12)] as [number, number]);
@@ -218,9 +171,9 @@ export async function leaflet(doc: CadDoc, faces: readonly FaceLite[], mesh: Mes
       text(String(Number(p.id) + 1), cx, cy + 1.1, 3, { anchor: "middle", bold: true });
     }
   }
-  text(tr("shora"), M + 1.5, y + ph - 1.5, 2.6);
-  text(tr("zespodu (díl otočený)"), W - M - pw + 1.5, y + ph - 1.5, 2.6);
-  y += ph + 5;
+  text(tr("shora"), M + 1.5, k.y + ph - 1.5, 2.6);
+  text(tr("zespodu (díl otočený)"), W - M - pw + 1.5, k.y + ph - 1.5, 2.6);
+  k.y += ph + 5;
 
   const legend = legendOf(doc).filter((r) => r.faces.length);
   if (legend.length) {
@@ -231,17 +184,17 @@ export async function leaflet(doc: CadDoc, faces: readonly FaceLite[], mesh: Mes
       const w = 8 + textWidth(s, 3) + 6;
       if (x > M && x + w > W - M) {
         x = M;
-        y += 6;
+        k.y += 6;
         need(6);
       }
-      image(await swatch(r.color), x, y, 5, 3.6);
-      box(x, y, 5, 3.6);
-      text(fit(s, 3, W - 2 * M - 8), x + 6.5, y + 2.9, 3);
+      image(await swatch(r.color), x, k.y, 5, 3.6);
+      box(x, k.y, 5, 3.6);
+      text(fit(s, 3, W - 2 * M - 8), x + 6.5, k.y + 2.9, 3);
       x += w;
     }
-    y += 7;
-    text(tableTitle(tableOf(doc)), M, y, 2.5);
-    y += 4;
+    k.y += 7;
+    text(tableTitle(tableOf(doc)), M, k.y, 2.5);
+    k.y += 4;
   }
 
   if (tags.length) {
@@ -249,24 +202,24 @@ export async function leaflet(doc: CadDoc, faces: readonly FaceLite[], mesh: Mes
     for (let i = 0; i < tags.length; i++) {
       const t = tags[i];
       need(5.4);
-      text(String(i + 1), M + 3, y + 2.8, 3, { bold: true, anchor: "middle" });
-      if (t.color) image(await swatch(t.color), M + 8, y, 5, 3.6);
-      box(M + 8, y, 5, 3.6);
-      text(fit(t.lines.join(" · "), 3.1, 120), M + 16, y + 2.9, 3.1);
-      text(fit(t.faces.map((k) => `F${k + 1}`).join(", "), 2.6, 42), W - M, y + 2.8, 2.6, { anchor: "end" });
-      y += 5;
-      line([M, y - 0.4], [W - M, y - 0.4], 0.1);
+      text(String(i + 1), M + 3, k.y + 2.8, 3, { bold: true, anchor: "middle" });
+      if (t.color) image(await swatch(t.color), M + 8, k.y, 5, 3.6);
+      box(M + 8, k.y, 5, 3.6);
+      text(fit(t.lines.join(" · "), 3.1, 120), M + 16, k.y + 2.9, 3.1);
+      text(fit(t.faces.map((k) => `F${k + 1}`).join(", "), 2.6, 42), W - M, k.y + 2.8, 2.6, { anchor: "end" });
+      k.y += 5;
+      line([M, k.y - 0.4], [W - M, k.y - 0.4], 0.1);
     }
-    y += 4;
+    k.y += 4;
   }
 
   const holes = holeLines(doc, faces);
   if (holes.length) {
     head(tr("Díry a závity"));
     const col = [M, M + 14, M + 78, M + 98];
-    [tr("počet"), tr("rozměr"), tr("hloubka"), tr("poloha X; Y; Z")].forEach((s, i) => text(s, col[i], y + 2, 2.5));
-    y += 3.4;
-    line([M, y], [W - M, y], 0.2);
+    [tr("počet"), tr("rozměr"), tr("hloubka"), tr("poloha X; Y; Z")].forEach((s, i) => text(s, col[i], k.y + 2, 2.5));
+    k.y += 3.4;
+    line([M, k.y], [W - M, k.y], 0.2);
     for (const h of holes) {
       const at = h.at.map((p) => p.map((v) => num(v)).join("; "));
       // polohy po dvou až třech na řádek podle délky
@@ -279,15 +232,15 @@ export async function leaflet(doc: CadDoc, faces: readonly FaceLite[], mesh: Mes
       for (let i = 0; i < wrap.length; i++) {
         need(4.6);
         if (!i) {
-          text(`${h.n}×`, col[0], y + 3.4, 3, { bold: true });
-          text(fit(h.what, 3, col[2] - col[1] - 2), col[1], y + 3.4, 3);
-          text(h.depth, col[2], y + 3.4, 3);
+          text(`${h.n}×`, col[0], k.y + 3.4, 3, { bold: true });
+          text(fit(h.what, 3, col[2] - col[1] - 2), col[1], k.y + 3.4, 3);
+          text(h.depth, col[2], k.y + 3.4, 3);
         }
-        text(wrap[i], col[3], y + 3.4, 2.7);
-        y += 4.3;
+        text(wrap[i], col[3], k.y + 3.4, 2.7);
+        k.y += 4.3;
       }
-      line([M, y + 0.6], [W - M, y + 0.6], 0.1);
-      y += 0.8;
+      line([M, k.y + 0.6], [W - M, k.y + 0.6], 0.1);
+      k.y += 0.8;
     }
   }
   for (const p of pages) {

@@ -307,6 +307,76 @@ texty legendy přečteny zpět z PDF: {0}	Legendentexte aus dem PDF zurückgeles
 zespodu (díl otočený)	von unten (Teil gedreht)
 Odkaz se nepodařilo zkopírovat – označte ho a zkopírujte ručně.	Der Link konnte nicht kopiert werden – markieren und von Hand kopieren.
 Odkaz zkopírován.	Link kopiert.
+  naměřené hodnoty patří ke starší revizi {0} – díl změnil tvar, změřte ho znovu	  die Messwerte gehören zur älteren Revision {0} – das Teil hat seine Form geändert, bitte neu messen
+ (hodnota je daleko od rozměru, zkontrolujte zápis)	 (der Wert liegt weit vom Maß entfernt, bitte Eingabe prüfen)
+{0} (nový)	{0} (neu)
+{0} od základny {1}	{0} ab Bezug {1}
+{0}: v hotovém PDF chybí „{1}“ – soubor se nezapsal	{0}: im fertigen PDF fehlt „{1}“ – die Datei wurde nicht geschrieben
+→ měření staršího tvaru je smazané, začíná nové	→ die Messung der älteren Form wurde gelöscht, eine neue beginnt
+✓ {0}. {1}: hodnota smazána	✓ {0}. {1}: Wert gelöscht
+✓ 3D ukazuje výsledek měření: zelená vyhovuje, červená nevyhovuje	✓ 3D zeigt das Messergebnis: Grün ist gut, Rot ist Ausschuss
+✓ 3D ukazuje zase barvy dílu	✓ 3D zeigt wieder die Farben des Teils
+✓ Měřicí protokol CSV: {0} · znaků {1} · kusů {2}	✓ Messprotokoll CSV: {0} · Merkmale {1} · Teile {2}
+✓ Měřicí protokol PDF: {0} · znaků {1} · kusů {2}	✓ Messprotokoll PDF: {0} · Merkmale {1} · Teile {2}
+✓ naměřené hodnoty smazány	✓ Messwerte gelöscht
+✓ Prázdný měřicí protokol k vyplnění: {0} · znaků {1}	✓ Leeres Messprotokoll zum Ausfüllen: {0} · Merkmale {1}
+Čísla znaků odpovídají legendě modelu bez výkresu.	Die Merkmalnummern entsprechen der Legende des zeichnungsfreien Modells.
+Díl změnil tvar, naměřené hodnoty už k němu nepatří.	Das Teil hat seine Form geändert, die Messwerte gehören nicht mehr dazu.
+dolní mez	Untergrenze
+horní mez	Obergrenze
+jednotka	Einheit
+Kalibr {0}	Lehre {0}
+kus	Teil
+Kus	Teil
+kus {0}	Teil {0}
+kus {0}: {1}	Teil {0}: {1}
+max. {0}	max. {0}
+mereni	messung
+Měření ({0})	Messung ({0})
+měření hotového dílu: seznam znaků k měření z údajů u ploch, čísla sedí s legendou z „bez výkresu balíček“; naměřeno zapíše hodnotu a hned ji vyhodnotí podle mezí. Hodnoty dodá ten, kdo díl měřil – nikdy je nevymýšlej. Bez hodnot vznikne prázdný protokol k vyplnění	Messen des fertigen Teils: die Merkmalliste entsteht aus den Flächenangaben, die Nummern passen zur Legende aus „ohne zeichnung paket“; gemessen speichert einen Wert und prüft ihn sofort gegen die Grenzen. Die Werte liefert, wer das Teil gemessen hat – nie erfinden. Ohne Werte entsteht ein leeres Protokoll zum Ausfüllen
+Měřicí protokol	Messprotokoll
+Měřicí protokol – {0}	Messprotokoll – {0}
+měřicí protokol · měřicí protokol pdf|csv · měřicí protokol barvy [vyp] · měřicí protokol smazat vše · naměřeno 1 10,012 2 ok [kus 2] · naměřeno 1 smazat	messprotokoll · messprotokoll pdf|csv · messprotokoll farben [aus] · messprotokoll löschen alle · gemessen 1 10,012 2 ok [teil 2] · gemessen 1 löschen
+měřicí protokol barvy: zatím není nic naměřeno	messprotokoll farben: noch nichts gemessen
+Měřicí protokol je hotový.	Das Messprotokoll ist fertig.
+měřicí protokol: „{0}“ neznám – {1}	messprotokoll: „{0}“ ist unbekannt – {1}
+měřicí protokol: díl nemá žádný znak k měření – nejdřív zadejte tolerance (tolerance plocha F7 H7)	messprotokoll: das Teil hat kein Merkmal zum Messen – zuerst Toleranzen angeben (toleranz fläche F7 H7)
+měřicí protokol: není co mazat	messprotokoll: nichts zu löschen
+Měřil	Gemessen von
+meze	Grenzen
+naměřeno {0}: „{1}“ není hodnota – číslo (10,012), ok, nok nebo smazat	gemessen {0}: „{1}“ ist kein Wert – Zahl (10,012), ok, nok oder löschen
+Naměřeno {0}: {1}	Gemessen {0}: {1}
+naměřeno {0}: {1} nemůže být záporné	gemessen {0}: {1} kann nicht negativ sein
+naměřeno {0}: {1} potřebuje číslo, ne ok/nok	gemessen {0}: {1} braucht eine Zahl, nicht ok/nok
+naměřeno {0}: {1} se zapisuje jako ok nebo nok	gemessen {0}: {1} wird als ok oder nok eingegeben
+naměřeno: číslo znaku a hodnota, např. naměřeno 1 10,012 – {0}	gemessen: Merkmalnummer und Wert, z. B. gemessen 1 10,012 – {0}
+naměřeno: nejvíc {0} kusů v jednom dílu	gemessen: höchstens {0} Teile in einer Datei
+naměřeno: za „{0}“ patří pořadové číslo kusu – {1}	gemessen: nach „{0}“ folgt die laufende Nummer des Teils – {1}
+naměřeno: znak {0} je zadaný dvakrát	gemessen: Merkmal {0} ist doppelt angegeben
+naměřeno: znak {0} není – znaky: {1}	gemessen: Merkmal {0} gibt es nicht – Merkmale: {1}
+neprošel	schlecht
+NEVYHOVUJE – znaky {0}	NICHT IN ORDNUNG – Merkmale {0}
+Nevyhovuje nebo není doměřeno: {0} z {1} kusů	Nicht in Ordnung oder nicht fertig gemessen: {0} von {1} Teilen
+Nevyhovuje: {0}	Nicht in Ordnung: {0}
+nezměřeno {0} z {1}	nicht gemessen {0} von {1}
+odchylka od modelu {0}	Abweichung vom Modell {0}
+Odchylka od modelu: naměřená vzdálenost plochy minus vzdálenost v modelu.	Abweichung vom Modell: gemessener Flächenabstand minus Abstand im Modell.
+Prázdný protokol k vyplnění je hotový.	Das leere Protokoll zum Ausfüllen ist fertig.
+Prázdný protokol PDF	Leeres Protokoll PDF
+prošel	gut
+Smazat hodnoty	Werte löschen
+Tabulka (CSV)	Tabelle (CSV)
+Tabulka s měřením je hotová.	Die Messtabelle ist fertig.
+texty přečteny zpět z PDF: {0}	Texte aus dem PDF zurückgelesen: {0}
+Všechny kusy vyhovují ({0})	Alle Teile in Ordnung ({0})
+vyhovuje	in Ordnung
+VYHOVUJE	IN ORDNUNG
+Výsledek barvou ve 3D	Ergebnis als Farbe in 3D
+výsledek kusu	Ergebnis des Teils
+závit {0} – kalibr	Gewinde {0} – Lehre
+Zbývá změřit {0}	Noch {0} zu messen
+znak	Merkmal
+Znaky k měření ({0}):	Zu messende Merkmale ({0}):
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	ohne Zeichnung: am Modell fehlen {0} Angaben – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Toleranzen sind in der Datei – {0}

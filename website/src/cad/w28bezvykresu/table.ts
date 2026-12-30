@@ -25,6 +25,8 @@ export type MbdDoc = {
   paint?: { sig: string; rev: string; spec: string; faces: Record<number, string>; n: number };
   /** BD28-08: obecná tolerance a drsnost ploch bez údaje („ISO 2768-mK“, „Ra 3,2“) – jde i do STEP */
   general?: { tol?: string; ra?: string };
+  /** BD28-10: naměřené hodnoty (measured.ts) */
+  measured?: import("./measured").MeasDoc;
   /** odmítnuté návrhy (w28bezvykresu/propose.ts) */
   dismissed?: string[];
 };

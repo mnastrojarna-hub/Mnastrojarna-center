@@ -220,6 +220,7 @@ export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
       commit(repaint(r.doc, topo));
       say(ctx, tr("  barvy a legenda přepočítány"));
     }
+    if (r.doc.mbd?.measured) commit((await import("./measure")).remeasure(r.doc, topo.faces));
     if (sheetsBehind(r.doc).length) say(ctx, tr("  výkres zatím nese starší tolerance – výkres aktualizovat tolerance"));
   };
   switch (cmd.op) {
@@ -300,6 +301,10 @@ export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
       };
       if (cmd.pack) return (await import("./package")).packageOp(ctx, topo.faces, !!cmd.link, go);
       return go("export step");
+    }
+    case "measure": {
+      const { measureOp } = await import("./measure-op");
+      return commit(await measureOp(cmd, ctx, r.doc, topo.faces));
     }
     case "legend":
       return say(ctx, ...legendLines(r.doc, topo));

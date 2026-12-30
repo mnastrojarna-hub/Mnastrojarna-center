@@ -3139,6 +3139,10 @@ pixely v 3D okně:
   STEP dílu s údaji je AP242: uložení, úchylky, geometrické tolerance, základny a drsnost jsou navázané na plochy a čte je stroj
   (CMM, CAM). Závit, dosedací plocha, poznámky, obecná tolerance a údaje bez jasné základny jdou jako text na ploše; řádek kontroly
   exportu říká, kolik je čeho, a chybí-li v souboru údaj, je to ⚠ \`out.pmi-missing\`. Díl bez údajů zůstává AP214. Sestava údaje nenese.
+  Do dílny: \`bez výkresu balíček\` = STEP a legenda PDF s čísly ploch; \`bez výkresu balíček odkaz\` přidá odkaz a QR do mobilu.
+  Hotový kus: \`měřicí protokol\` vypíše znaky s mezemi (čísla jako v legendě), \`naměřeno 1 10,012 2 ok kus 2\` zapíše hodnoty
+  a hned řekne vyhovuje / nevyhovuje, \`měřicí protokol pdf|csv\` je soubor (bez hodnot prázdný k vyplnění). Naměřené hodnoty
+  nikdy nevymýšlej – jen ty, které dodal člověk nebo měřicí přístroj. Po změně tvaru dílu se měří znovu.
   Návrhy (\`barvy navrhnout\`) nikdy nepotvrzuj za uživatele: vypiš je a nech ho rozhodnout. Šablona tabulky není norma.
   Po změně tolerance starší výkres zůstane (ℹ \`drawing.tolerances-older\`), přepíše ho jen \`výkres aktualizovat tolerance\`; dřívější
   STEP je zastaralý. V sestavě se barvy podle tolerancí nekreslí.

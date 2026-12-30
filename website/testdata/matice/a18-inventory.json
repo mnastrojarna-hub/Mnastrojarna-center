@@ -890,6 +890,16 @@
    "scenarios": [],
    "rows": 1
   },
+  "měřicí protokol": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "naměřeno": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "výkres doplnit": {
    "cat": "výkres",
    "scenarios": [],

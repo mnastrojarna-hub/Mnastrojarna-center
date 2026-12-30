@@ -27,6 +27,10 @@ export type MbdCmd = { kind: "mbd" } & (
   /** BD28-08: kontrola úplnosti; `step` = po ní i soubor pro dílnu */
   /** BD28-09: `pack` = STEP, legenda PDF a s `link` i odkaz k otevření v mobilu (QR na legendě) */
   | { op: "check"; step?: true; pack?: true; link?: true }
+  /** BD28-10: měřicí protokol – seznam znaků, soubor, barvy výsledku ve 3D, smazání; `add` = naměřené hodnoty (null = smazat) */
+  | { op: "measure"; act: "list" | "pdf" | "csv" | "clear" }
+  | { op: "measure"; act: "show"; on: boolean }
+  | { op: "measure"; act: "add"; piece: number; vals: { no: string; v: number | boolean | null }[] }
   /** BD28-07: barvy ze souboru zákazníka – výpis, význam barvy (číslo z výpisu nebo #rrggbb), tabulka zákazníka, převzetí do údajů */
   | { op: "file"; act: "show" | "take" }
   | { op: "file"; act: "mean"; color: string; when: string }
@@ -231,6 +235,48 @@ function parseGeneral(l: Tok[]): MbdCmd {
   return { kind: "mbd", op: "general", ...(tol ? { tol } : {}), ...(ra ? { ra } : {}) };
 }
 
+const MEAS_H = W("měřicí", "měřící", "inspection", "measurement");
+const MEAS_H2 = W("protokol", "report", "protocol");
+const MEASURED = W("naměřeno", "measured", "gemessen");
+const PIECE = W("kus", "piece", "teil");
+const SHOW = W("barvy", "barva", "colors", "colours", "farben");
+const PASS = W("ok", "vyhovuje", "prošel", "pass", "go", "passt", "gut");
+const FAIL = W("nok", "nevyhovuje", "neprošel", "fail", "nogo", "schlecht", "ausschuss");
+export const measureUsage = (): string => tr("měřicí protokol · měřicí protokol pdf|csv · měřicí protokol barvy [vyp] · měřicí protokol smazat vše · naměřeno 1 10,012 2 ok [kus 2] · naměřeno 1 smazat");
+function parseReport(l: Tok[]): MbdCmd {
+  const w = l.map((t) => fold(t.s));
+  if (!w.length || (w.length === 1 && LIST.has(w[0]))) return { kind: "mbd", op: "measure", act: "list" };
+  if (w.length === 1 && (w[0] === "pdf" || w[0] === "csv")) return { kind: "mbd", op: "measure", act: w[0] };
+  if (SHOW.has(w[0]) && (w.length === 1 || (w.length === 2 && OFF.has(w[1])))) return { kind: "mbd", op: "measure", act: "show", on: w.length === 1 };
+  if (CLEAR.has(w[0]) && w.length === 2 && ALL.has(w[1])) return { kind: "mbd", op: "measure", act: "clear" };
+  throw new Error(tr("měřicí protokol: „{0}“ neznám – {1}", l.map((t) => t.s).join(" "), measureUsage()));
+}
+/** dvojice číslo znaku a hodnota; jednotka za hodnotou se přeskočí */
+function parseMeasured(l0: Tok[]): MbdCmd {
+  let l = l0;
+  let piece = 1;
+  const k = l.findIndex((t) => PIECE.has(fold(t.s)));
+  if (k >= 0) {
+    piece = Number(l[k + 1]?.s);
+    if (k !== l.length - 2 || !Number.isInteger(piece) || piece < 1) throw new Error(tr("naměřeno: za „{0}“ patří pořadové číslo kusu – {1}", l[k].s, measureUsage()));
+    l = l.slice(0, k);
+  }
+  l = l.filter((t) => !/^(?:mm|[µμu]m)$/i.test(t.s));
+  const vals: { no: string; v: number | boolean | null }[] = [];
+  for (let i = 0; i < l.length; i += 2) {
+    const no = l[i].s.replace(/[:=]$/, "");
+    const x = l[i + 1]?.s;
+    if (!/^\d+(?:\.\d+)?$/.test(no) || x === undefined) throw new Error(tr("naměřeno: číslo znaku a hodnota, např. naměřeno 1 10,012 – {0}", measureUsage()));
+    const f = fold(x);
+    const n = /^[+\-−]?\d+(?:[.,]\d+)?$/.test(x) ? Number(x.replace(",", ".").replace("−", "-")) : null;
+    if (n === null && !PASS.has(f) && !FAIL.has(f) && !CLEAR.has(f)) throw new Error(tr("naměřeno {0}: „{1}“ není hodnota – číslo (10,012), ok, nok nebo smazat", no, x));
+    if (vals.some((v) => v.no === no)) throw new Error(tr("naměřeno: znak {0} je zadaný dvakrát", no));
+    vals.push({ no, v: n ?? (CLEAR.has(f) ? null : PASS.has(f)) });
+  }
+  if (!vals.length) throw new Error(measureUsage());
+  return { kind: "mbd", op: "measure", act: "add", piece, vals };
+}
+
 /** řádek bezvýkresové dokumentace, jinak null (jiný příkaz) */
 export function parseMbdLine(line: string): MbdCmd | null {
   const m = /^\s*(\S+)(?:\s+(\S+))?/.exec(line);
@@ -244,6 +290,9 @@ export function parseMbdLine(line: string): MbdCmd | null {
     if (PACK.has(l[0]) && (l.length === 1 || (l.length === 2 && LINK.has(l[1])))) return { kind: "mbd", op: "check", step: true, pack: true, ...(l[1] ? { link: true as const } : {}) };
     throw new Error(tr("bez výkresu: „{0}“ neznám – {1}", l.join(" "), withoutUsage()));
   }
+  if ((MEAS_H.has(h) && MEAS_H2.has(h2)) || h === "messprotokoll") return parseReport(toks(line).slice(h === "messprotokoll" ? 1 : 2));
+  if (!h2 && MEAS_H.has(h) && h !== "measurement") throw new Error(measureUsage());
+  if (MEASURED.has(h)) return parseMeasured(toks(line).slice(1));
   if (TOL_H.has(h) && FILE.has(h2)) {
     const l = toks(line).slice(2).map((t) => fold(t.s));
     if (!l.length || (l.length === 1 && LIST.has(l[0]))) return { kind: "mbd", op: "pmi" };
@@ -300,7 +349,7 @@ export const MBD_COMMANDS = [
   {
     cmd: "bez výkresu kontrola · bez výkresu step · bez výkresu balíček [odkaz] · tolerance obecná ISO 2768-mK [Ra 3,2] · tolerance obecná zrušit",
     en: "without drawing check / without drawing step / without drawing package link / tolerance general ISO 2768-mK Ra 3.2 / tolerance general clear",
-    de: "ohne zeichnung prüfen / ohne zeichnung step / toleranz allgemein ISO 2768-mK Ra 3,2 / toleranz allgemein entfernen",
+    de: "ohne zeichnung prüfen / ohne zeichnung step / ohne zeichnung paket link / toleranz allgemein ISO 2768-mK Ra 3,2 / toleranz allgemein entfernen",
   },
   {
     cmd: "barevná tabulka [nástrojárna|obrábění|prázdná] · barevná tabulka řádek H7 #d92b2b \"popis\" · barevná tabulka smazat H7 · barevná tabulka uložit|načíst firma|\"tabulka.json\"",
@@ -311,5 +360,10 @@ export const MBD_COMMANDS = [
     cmd: "barvy soubor · barvy soubor 1|#d92b2b H7 · barvy soubor zákazník \"Firma\" · barvy soubor uložit \"Firma\" · barvy soubor převzít · tolerance soubor [převzít]",
     en: "colors file / colors file 1 H7 / colors file customer \"Company\" / colors file save \"Company\" / colors file take / tolerance file take",
     de: "farben datei / farben datei 1 H7 / farben datei kunde \"Firma\" / farben datei speichern \"Firma\" / farben datei übernehmen / toleranz datei übernehmen",
+  },
+  {
+    cmd: "měřicí protokol [pdf|csv] · naměřeno 1 10,012 2 ok [kus 2] · naměřeno 1 smazat · měřicí protokol barvy [vyp] · měřicí protokol smazat vše",
+    en: "inspection report [pdf|csv] / measured 1 10.012 2 ok piece 2 / measured 1 delete / inspection report colors [off] / inspection report delete all",
+    de: "messprotokoll [pdf|csv] / gemessen 1 10,012 2 ok teil 2 / gemessen 1 löschen / messprotokoll farben [aus] / messprotokoll löschen alle",
   },
 ];

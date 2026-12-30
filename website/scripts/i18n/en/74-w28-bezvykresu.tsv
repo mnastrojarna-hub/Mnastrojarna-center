@@ -307,6 +307,76 @@ texty legendy přečteny zpět z PDF: {0}	legend texts read back from the PDF: {
 zespodu (díl otočený)	from below (part turned over)
 Odkaz se nepodařilo zkopírovat – označte ho a zkopírujte ručně.	The link could not be copied – select it and copy it by hand.
 Odkaz zkopírován.	Link copied.
+  naměřené hodnoty patří ke starší revizi {0} – díl změnil tvar, změřte ho znovu	  the measured values belong to older revision {0} – the part changed shape, measure it again
+ (hodnota je daleko od rozměru, zkontrolujte zápis)	 (the value is far from the dimension, check the entry)
+{0} (nový)	{0} (new)
+{0} od základny {1}	{0} from datum {1}
+{0}: v hotovém PDF chybí „{1}“ – soubor se nezapsal	{0}: “{1}” is missing in the finished PDF – the file was not written
+→ měření staršího tvaru je smazané, začíná nové	→ the measurement of the older shape was deleted, a new one starts
+✓ {0}. {1}: hodnota smazána	✓ {0}. {1}: value deleted
+✓ 3D ukazuje výsledek měření: zelená vyhovuje, červená nevyhovuje	✓ 3D shows the measurement result: green passes, red fails
+✓ 3D ukazuje zase barvy dílu	✓ 3D shows the part colours again
+✓ Měřicí protokol CSV: {0} · znaků {1} · kusů {2}	✓ Inspection report CSV: {0} · characteristics {1} · pieces {2}
+✓ Měřicí protokol PDF: {0} · znaků {1} · kusů {2}	✓ Inspection report PDF: {0} · characteristics {1} · pieces {2}
+✓ naměřené hodnoty smazány	✓ measured values deleted
+✓ Prázdný měřicí protokol k vyplnění: {0} · znaků {1}	✓ Blank inspection report to fill in: {0} · characteristics {1}
+Čísla znaků odpovídají legendě modelu bez výkresu.	Characteristic numbers match the legend of the drawing-free model.
+Díl změnil tvar, naměřené hodnoty už k němu nepatří.	The part changed shape, the measured values no longer belong to it.
+dolní mez	lower limit
+horní mez	upper limit
+jednotka	unit
+Kalibr {0}	Gauge {0}
+kus	piece
+Kus	Piece
+kus {0}	piece {0}
+kus {0}: {1}	piece {0}: {1}
+max. {0}	max. {0}
+mereni	inspection
+Měření ({0})	Measurement ({0})
+měření hotového dílu: seznam znaků k měření z údajů u ploch, čísla sedí s legendou z „bez výkresu balíček“; naměřeno zapíše hodnotu a hned ji vyhodnotí podle mezí. Hodnoty dodá ten, kdo díl měřil – nikdy je nevymýšlej. Bez hodnot vznikne prázdný protokol k vyplnění	measuring the finished part: the list of characteristics comes from the face data and its numbers match the legend from “drawing-free package”; measured stores a value and checks it against the limits at once. The values come from whoever measured the part – never invent them. Without values you get a blank report to fill in
+Měřicí protokol	Inspection report
+Měřicí protokol – {0}	Inspection report – {0}
+měřicí protokol · měřicí protokol pdf|csv · měřicí protokol barvy [vyp] · měřicí protokol smazat vše · naměřeno 1 10,012 2 ok [kus 2] · naměřeno 1 smazat	inspection report · inspection report pdf|csv · inspection report colors [off] · inspection report delete all · measured 1 10.012 2 ok [piece 2] · measured 1 delete
+měřicí protokol barvy: zatím není nic naměřeno	inspection report colors: nothing has been measured yet
+Měřicí protokol je hotový.	The inspection report is ready.
+měřicí protokol: „{0}“ neznám – {1}	inspection report: unknown “{0}” – {1}
+měřicí protokol: díl nemá žádný znak k měření – nejdřív zadejte tolerance (tolerance plocha F7 H7)	inspection report: the part has no characteristic to measure – set tolerances first (tolerance face F7 H7)
+měřicí protokol: není co mazat	inspection report: nothing to delete
+Měřil	Measured by
+meze	limits
+naměřeno {0}: „{1}“ není hodnota – číslo (10,012), ok, nok nebo smazat	measured {0}: “{1}” is not a value – a number (10.012), ok, nok or delete
+Naměřeno {0}: {1}	Measured {0}: {1}
+naměřeno {0}: {1} nemůže být záporné	measured {0}: {1} cannot be negative
+naměřeno {0}: {1} potřebuje číslo, ne ok/nok	measured {0}: {1} needs a number, not ok/nok
+naměřeno {0}: {1} se zapisuje jako ok nebo nok	measured {0}: {1} is entered as ok or nok
+naměřeno: číslo znaku a hodnota, např. naměřeno 1 10,012 – {0}	measured: characteristic number and value, e.g. measured 1 10.012 – {0}
+naměřeno: nejvíc {0} kusů v jednom dílu	measured: at most {0} pieces in one part
+naměřeno: za „{0}“ patří pořadové číslo kusu – {1}	measured: “{0}” must be followed by the piece number – {1}
+naměřeno: znak {0} je zadaný dvakrát	measured: characteristic {0} is given twice
+naměřeno: znak {0} není – znaky: {1}	measured: there is no characteristic {0} – characteristics: {1}
+neprošel	fail
+NEVYHOVUJE – znaky {0}	FAILS – characteristics {0}
+Nevyhovuje nebo není doměřeno: {0} z {1} kusů	Fails or not fully measured: {0} of {1} pieces
+Nevyhovuje: {0}	Fails: {0}
+nezměřeno {0} z {1}	not measured {0} of {1}
+odchylka od modelu {0}	deviation from model {0}
+Odchylka od modelu: naměřená vzdálenost plochy minus vzdálenost v modelu.	Deviation from model: measured face distance minus the distance in the model.
+Prázdný protokol k vyplnění je hotový.	The blank report to fill in is ready.
+Prázdný protokol PDF	Blank report PDF
+prošel	pass
+Smazat hodnoty	Delete values
+Tabulka (CSV)	Table (CSV)
+Tabulka s měřením je hotová.	The measurement table is ready.
+texty přečteny zpět z PDF: {0}	texts read back from the PDF: {0}
+Všechny kusy vyhovují ({0})	All pieces pass ({0})
+vyhovuje	passes
+VYHOVUJE	PASSES
+Výsledek barvou ve 3D	Result as colour in 3D
+výsledek kusu	piece result
+závit {0} – kalibr	thread {0} – gauge
+Zbývá změřit {0}	{0} left to measure
+znak	characteristic
+Znaky k měření ({0}):	Characteristics to measure ({0}):
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data missing on the model – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}
