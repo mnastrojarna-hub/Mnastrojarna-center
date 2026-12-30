@@ -41,6 +41,7 @@ import { uid, type CadDoc, type DrawingAnnotation, type Feature, type SketchEnti
 import { smartLangTag } from "./w25drwm16/sheet-locale";
 import { clearAutoOverlaps } from "./w26koty/auto-clear"; // Q26-02
 import { drilledFromViewer } from "./w25a21e/hole-side";
+import { faceFit, OWN_FIT, ownFitKey } from "./w28vety/fit-of-face";
 import { noteBug } from "./w28hlaseni/quiet"; // vlna 25 kolo 8: díra shora do čela se zubením
 
 export type SmartReport = {
@@ -386,7 +387,7 @@ function hiddenArc(v: PV, c: Vec2, rad: number, tol = 0.02): boolean {
 function lin(c: Ctx, v: PV, req: Omit<LinReq, "view">, what: string, alt?: Partial<Record<Side, { a: Vec2; b: Vec2 }>>, quiet = false): { side: Side; row: number } | null | "dup" {
   const span = req.dir === "h" ? Math.abs(req.b[0] - req.a[0]) : Math.abs(req.b[1] - req.a[1]);
   if (span < 1e-3) return "dup";
-  const m = linMeaning(v.cam, req.dir, req.a, req.b, req.prefix ?? req.text ?? "");
+  const m = linMeaning(v.cam, req.dir, req.a, req.b, req.prefix ?? req.text ?? "") + ownFitKey(req.key);
   if (c.seen.has(m)) return "dup";
   for (const [i, side] of req.sides.entries()) {
     const ab = alt?.[side] ?? { a: req.a, b: req.b };
@@ -775,12 +776,15 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
   // klíč kóty podle významu (průměr, u závitu označení; stejný průměr vícekrát = pořadí podél osy), ne podle pořadí v seznamu:
   // úpravy kót (tolerance) a smazané kóty se po změně modelu vážou ke kótě téhož významu
   const diaKey = new Map<Seg1, string>();
+  // vlna 28 (AG28-02): úseky téhož Ø s různým uložením z modelu mají každý svou kótu
+  const fitOf = (s: Seg1) => (s.cyl ? faceFit(c.doc, s.cyl) : undefined);
+  const firstOf = (s: Seg1) => cylSegs.find((o) => Math.abs(o.r - s.r) < 1e-3)!;
   for (const s of cylSegs) {
     const lab = diaLabel(s);
     const base = `dia:${lab.thread ? lab.what : r3(2 * s.r)}`;
     let k = base;
     for (let n = 2; [...diaKey.values()].includes(k); n++) k = `${base}#${n}`;
-    diaKey.set(s, k);
+    diaKey.set(s, !lab.thread && fitOf(s) !== fitOf(firstOf(s)) ? `${k}${OWN_FIT}` : k);
   }
   // vlna 26 (B9): shodné průměry (oba konce hřídele) jednou kótou „2× Ø30“ na prvním z nich
   const twins = new Map<Seg1, number>();
@@ -788,7 +792,7 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
     for (const list of [stacks.lo, stacks.hi])
       for (let i = list.length - 1; i >= 0; i--) {
         const s = list[i].s;
-        const first = [...stacks.lo, ...stacks.hi].find((o) => o.s !== s && Math.abs(o.s.r - s.r) < 1e-3 && !diaLabel(o.s).thread)?.s;
+        const first = [...stacks.lo, ...stacks.hi].find((o) => o.s !== s && Math.abs(o.s.r - s.r) < 1e-3 && !diaLabel(o.s).thread && fitOf(o.s) === fitOf(s))?.s;
         if (!first || diaLabel(s).thread || twins.has(s)) continue;
         twins.set(first, (twins.get(first) ?? 1) + (twins.get(s) ?? 1));
         twins.delete(s);
@@ -798,7 +802,7 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
   if (c.faces)
     for (let i = interior.length - 1; i >= 0; i--) {
       const s = interior[i].s;
-      const first = [...stacks.lo, ...stacks.hi].find((o) => Math.abs(o.s.r - s.r) < 1e-3)?.s;
+      const first = [...stacks.lo, ...stacks.hi].find((o) => Math.abs(o.s.r - s.r) < 1e-3 && fitOf(o.s) === fitOf(s))?.s;
       if (!first || diaLabel(first).thread || diaLabel(s).thread || s.t1 - s.t0 <= Math.min(8, 0.5 * s.r)) continue;
       twins.set(first, (twins.get(first) ?? 1) + 1);
       interior.splice(i, 1);

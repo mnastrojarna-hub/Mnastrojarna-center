@@ -1,0 +1,42 @@
+drážka pro pero délky {0} je uprostřed úseku Ø{1} (zadání polohu neuvádí)	keyway of length {0} is centred on section Ø{1} (the brief gives no position)
+drážka pro pero {0} × {1} se na úsek hřídele nevejde	keyway {0} × {1} does not fit on the shaft section
+drážka pro pero {0} × {1} se na úsek Ø{2} × {3} nevejde	keyway {0} × {1} does not fit on section Ø{2} × {3}
+drážka pro pero: chybí délka	keyway: length missing
+drážka pro pero: chybí hloubka (šířka {0} pro Ø{1} v DIN 6885 není)	keyway: depth missing (width {0} for Ø{1} is not in DIN 6885)
+drážka pro pero: zadání neurčuje úsek hřídele	keyway: the brief does not say which shaft section
+díra pro šroub {0} má Ø{1} (ISO 273, střední řada)	hole for screw {0} is Ø{1} (ISO 273, medium series)
+díra {0} by zasahovala mimo díl	hole {0} would lie outside the part
+díra {0}: hloubka {1} je stejná nebo větší než díl ({2})	hole {0}: depth {1} is equal to or greater than the part ({2})
+díra {0}: rozteč a vzdálenost od hran si odporují	hole {0}: pitch and edge distance contradict each other
+díra {0}: slepá díra potřebuje hloubku	hole {0}: a blind hole needs a depth
+díry {0} jsou v levém spodním a pravém horním rohu (zadání úhlopříčku neuvádí)	holes {0} are in the bottom left and top right corners (the brief does not name the diagonal)
+hloubka drážky pro pero {0} je podle DIN 6885 pro Ø{1}	keyway depth {0} is per DIN 6885 for Ø{1}
+kapsa {0} je větší než deska	pocket {0} is larger than the plate
+kapsa {0}: poloměr rohů {1} se do ní nevejde	pocket {0}: corner radius {1} does not fit in it
+neznámý tvar „{0}“ – plate, disc, shaft, tube, angle, sheet_angle	unknown shape “{0}” – plate, disc, shaft, tube, angle, sheet_angle
+plocha Ø{0}: chybí drsnost nebo tolerance tvaru	face Ø{0}: roughness or form tolerance missing
+poloměr rohů R{0} platí pro kapsu	corner radius R{0} applies to the pocket
+první rozměr {0} je průměr (zadání Ø neuvádí)	the first dimension {0} is the diameter (the brief gives no Ø)
+rovnoběžnost čel jde zadat jen u desky, kotouče a pouzdra	end face parallelism works only for a plate, disc or bushing
+rozměry {0} čtu jako vnější Ø a tloušťku stěny	I read dimensions {0} as outer Ø and wall thickness
+rozměry {0} čtu jako vnější Ø, vnitřní Ø a délku	I read dimensions {0} as outer Ø, inner Ø and length
+roztečná kružnice Ø{0} má střed uprostřed desky jako středová díra	pitch circle Ø{0} is centred on the plate like the centre hole
+slova zadání, která čtení věty nezná: {0} – zkontroluj, že díl odpovídá	words of the brief the reader does not know: {0} – check that the part matches
+souosost a házení jdou zadat jen u kotouče a pouzdra se středovou dírou	concentricity and runout work only for a disc or bushing with a centre hole
+sražení je na pravém konci (zadání konec neuvádí)	the chamfer is on the right end (the brief does not name the end)
+sražení jen na některých hranách ze zadání větou nepostavím – zadej ho příkazem v poli script	I cannot build a chamfer on only some edges from a sentence – give it as a command in the script field
+sražení: zadání neříká, na kterém konci	chamfer: the brief does not say on which end
+stěna úhelníku {0} je stejná nebo větší než rameno	angle wall {0} is equal to or greater than the leg
+výška náboje {0} je nad kotoučem, celkem {1}	hub height {0} is above the disc, {1} in total
+zahloubení pro šroub {0} s válcovou hlavou: Ø{1} hloubka {2} (DIN 974-1)	counterbore for cap screw {0}: Ø{1} depth {2} (DIN 974-1)
+{0} platí pro horní plochu vůči spodní (základna A)	{0} applies to the top face relative to the bottom one (datum A)
+{0} platí pro vnější průměr vůči díře Ø{1} (základna)	{0} applies to the outer diameter relative to bore Ø{1} (datum)
+{0} čtu jako průměr × délku úseku hřídele	I read {0} as diameter × length of a shaft section
+{0}: zadání neříká, které plochy se týká a vůči čemu	{0}: the brief does not say which face it applies to and relative to what
+{0}× {1} leží v řadě podél delší strany uprostřed desky	{0}× {1} are in a row along the longer side in the middle of the plate
+úhelník má ostrý vnitřní roh (zadání rádius ani ohyb neuvádí)	the angle has a sharp inner corner (the brief gives neither radius nor bend)
+úhelník: chybí tloušťka stěny	angle: wall thickness missing
+úprava „{0}“ ze zadání není v modelu – ověř, že je v razítku nebo v poznámce výkresu	treatment “{0}” from the brief is not in the model – check that it is in the title block or a drawing note
+šířka drážky pro pero {0} je podle DIN 6885 pro Ø{1}	keyway width {0} is per DIN 6885 for Ø{1}
+„{0}“: má to být díra pro šroub, nebo závit? Napiš průměr díry, nebo „závit {0}“	“{0}”: should this be a screw clearance hole or a thread? Give the hole diameter or “thread {0}”
+základna {0}: plocha F{1} není rovinná ani válcová – základnou může být rovina nebo osa válce	datum {0}: face F{1} is neither planar nor cylindrical – a datum can be a plane or a cylinder axis

@@ -17,10 +17,10 @@ export type HoleSpec = {
   /** jen plechový úhelník: rameno, ve kterém díra je; polohy length = [x, y], height = [y, z] */
   leg?: "length" | "height";
 };
-export type PocketSpec = { length: number; width: number; depth: number; center: Vec };
+export type PocketSpec = { length: number; width: number; depth: number; center: Vec; corner_radius?: number };
 export type PartSpec = {
   name?: string;
-  shape: "plate" | "disc" | "shaft" | "tube" | "sheet_angle";
+  shape: "plate" | "disc" | "shaft" | "tube" | "angle" | "sheet_angle";
   length?: number;
   width?: number;
   thickness?: number;
@@ -33,6 +33,8 @@ export type PartSpec = {
   bend_radius?: number;
   corner_radius?: number;
   chamfer?: number;
+  /** hřídel: sražený jen jeden konec */
+  chamfer_end?: "left" | "right";
   holes?: HoleSpec[];
   pockets?: PocketSpec[];
   material?: string;
@@ -41,6 +43,14 @@ export type PartSpec = {
   general_tolerance?: string;
   roughness?: number;
   faces?: { side: Side; roughness?: number; flatness?: number }[];
+  /** drsnost, kruhovitost a válcovitost válcové plochy */
+  surfaces?: { diameter: number; roughness?: number; circularity?: number; cylindricity?: number }[];
+  /** horní plocha vůči spodní; vnější průměr vůči středové díře */
+  parallelism?: number;
+  concentricity?: number;
+  runout?: number;
+  /** hřídel: drážka pro pero se zaoblenými konci, `center` = střed od levého čela */
+  keyway?: { width: number; length: number; depth: number; center: number; fit?: string };
   drawing_number?: string;
 };
 export type Side = "top" | "bottom" | "left" | "right" | "front" | "back";
@@ -94,6 +104,16 @@ function holeLines(h: HoleSpec, i: number): string[] {
   }
   if (!h.positions?.length) throw new SpecError(`${f}.positions`, tr("díra {0}: chybí polohy (positions) nebo roztečná kružnice (pitch_circle)", i + 1));
   return [`${head} ${h.positions.map((p, k) => { const [x, y] = xy(p, `${f}.positions[${k}]`); return `v ${n(x)} ${n(y)}`; }).join(" ")}`];
+}
+
+/** drážka pro pero shora do hřídele: ovál v rovině dna, délka i s konci */
+function keywayLines(p: PartSpec, seg: readonly { diameter: number; length: number }[]): string[] {
+  const k = p.keyway!;
+  const [b, l, t, c] = [pos(k.width, "keyway.width"), pos(k.length, "keyway.length"), pos(k.depth, "keyway.depth"), pos(k.center, "keyway.center")];
+  let x = 0;
+  const on = seg.find((s) => (x += s.length) > c);
+  if (!on || c - l / 2 < x - on.length || c + l / 2 > x || l <= b || b >= on.diameter || t >= on.diameter / 2) throw new SpecError("keyway", tr("drážka pro pero {0} × {1} se na úsek hřídele nevejde", n(b), n(l)));
+  return [`skica XY odsazení ${n(on.diameter / 2 - t)}: drážka ${n(l - b)} ${n(b)} v ${n(c)} 0`, `vysunout ${n(t + 1)} odebrat`];
 }
 
 /** díra v rameni úhelníku: celá v rovné části, svislé rameno leží v rovině X = délka */
@@ -153,7 +173,7 @@ export function partLines(p: PartSpec): string[] {
         x += len;
       });
       seg.forEach((s, i) => s.fit !== undefined && L.push(`tolerance plocha "Válec ${i + 1}" ${fitOf({ diameter: s.diameter, fit: s.fit }, i).split(" ")[1]}`));
-      if (chamfer) L.push(`srazit ${n(chamfer)} hrany -X kruhové`, `srazit ${n(chamfer)} hrany +X kruhové`);
+      if (chamfer) L.push(...[...(p.chamfer_end === "right" ? [] : ["-X"]), ...(p.chamfer_end === "left" ? [] : ["+X"])].map((x) => `srazit ${n(chamfer)} hrany ${x} kruhové`));
       if (p.inner_diameter !== undefined) L.push(`válec ${n(pos(p.inner_diameter, "inner_diameter"))} ${n(x)} osa X odebrat`);
       (p.threads ?? []).forEach((t, i) => {
         const len = pos(t.length, `threads[${i}].length`);
@@ -161,6 +181,7 @@ export function partLines(p: PartSpec): string[] {
         if (len > end.length) throw new SpecError(`threads[${i}].length`, tr("závit délky {0} je delší než úsek hřídele {1}", n(len), n(end.length)));
         L.push(`závit ${thread(t.designation, `threads[${i}].designation`)} délka ${n(len)} v ${t.end === "left" ? "0" : n(x - len)} 0 0 osa X`);
       });
+      if (p.keyway) L.push(...keywayLines(p, seg));
       if (p.holes?.length) throw new SpecError("holes", tr("díry do hřídele zatím strukturovaně nejdou – pošli je v poli script"));
       break;
     }
@@ -171,6 +192,12 @@ export function partLines(p: PartSpec): string[] {
       L.push(`válec ${n(od)} ${n(pos(p.length ?? p.height ?? p.thickness, "length"))}`);
       L.push(`díra ${n(id)} skrz v 0 0`);
       if (chamfer) L.push(`srazit ${n(chamfer)} hrany kruhové`);
+      break;
+    }
+    case "angle": {
+      const [a, h, w, t] = [pos(p.length, "length"), pos(p.height, "height"), pos(p.width, "width"), pos(p.thickness, "thickness")];
+      if (t >= Math.min(a, h)) throw new SpecError("thickness", tr("stěna úhelníku {0} je stejná nebo větší než rameno", n(t)));
+      L.push(`kvádr ${n(a)} ${n(w)} ${n(t)}`, `kvádr ${n(t)} ${n(w)} ${n(h)}`);
       break;
     }
     case "sheet_angle": {
@@ -184,7 +211,7 @@ export function partLines(p: PartSpec): string[] {
       break;
     }
     default:
-      throw new SpecError("shape", tr("neznámý tvar „{0}“ – plate, disc, shaft, tube, sheet_angle", String((p as PartSpec).shape)));
+      throw new SpecError("shape", tr("neznámý tvar „{0}“ – plate, disc, shaft, tube, angle, sheet_angle", String((p as PartSpec).shape)));
   }
   (p.pockets ?? []).forEach((k, i) => {
     if (p.shape !== "plate") throw new SpecError("pockets", tr("kapsy jdou zadat jen u desky"));
@@ -192,6 +219,12 @@ export function partLines(p: PartSpec): string[] {
     const [a, b, d] = [pos(k.length, `pockets[${i}].length`), pos(k.width, `pockets[${i}].width`), pos(k.depth, `pockets[${i}].depth`)];
     if (d >= top) throw new SpecError(`pockets[${i}].depth`, tr("kapsa hloubky {0} je stejná nebo hlubší než deska {1}", n(d), n(top)));
     L.push(`kvádr ${n(a)} ${n(b)} ${n(d)} v ${n(cx - a / 2)} ${n(cy - b / 2)} ${n(top - d)} odebrat`);
+    if (k.corner_radius !== undefined) {
+      const r = pos(k.corner_radius, `pockets[${i}].corner_radius`);
+      if (2 * r > Math.min(a, b)) throw new SpecError(`pockets[${i}].corner_radius`, tr("kapsa {0}: poloměr rohů {1} se do ní nevejde", `${n(a)} × ${n(b)}`, n(r)));
+      // svislé hrany kratší než výška desky jsou jen rohy kapsy
+      L.push(`zaoblit ${n(r)} hrany svislé kratší ${n((d + top) / 2)}`);
+    }
   });
   if (p.shape === "sheet_angle") (p.holes ?? []).forEach((h, i) => L.push(...legLines(p, h, i)));
   else if (p.shape !== "shaft") (p.holes ?? []).forEach((h, i) => L.push(...holeLines(h, i)));
@@ -215,7 +248,10 @@ function twoLegs(p: PartSpec): string[] | null {
 export function sheetLines(p: PartSpec, o: { number: string; author: string }): string[] {
   return [
     ...(twoLegs(p) ?? ["výkres z modelu"]),
+    // uložení úseku je v modelu, a MCAD by k němu navrhl drsnost, kterou zadání nežádá
+    ...(p.segments?.some((s) => s.fit) ? ["výkres smazat návrhy"] : []),
     ...(p.tolerances ?? []).map((t, i) => `výkres tolerance ${fitOf(t, i)}`),
+    ...(p.keyway?.fit ? [`výkres tolerance ${n(p.keyway.width)} ${fitCode(p.keyway.fit, "keyway.fit")}`] : []),
     `výkres razítko číslo=${q(o.number)} kreslil=${q(o.author)}`,
   ];
 }
@@ -234,11 +270,44 @@ export function specLines(p: PartSpec): string[] {
       if (!x.length) throw new SpecError(`faces[${i}]`, tr("strana {0}: chybí drsnost (roughness) nebo rovinnost (flatness)", f.side));
       return `tolerance plocha ${SIDES[f.side]} ${x.join(" ")}`;
     }),
+    ...(p.surfaces ?? []).map((f, i) => {
+      const at = `surfaces[${i}]`;
+      const x = ([["roughness", "Ra"], ["circularity", "kruhovitost"], ["cylindricity", "válcovitost"]] as const).filter(([k]) => f[k] !== undefined).map(([k, w]) => `${w} ${n(pos(f[k], `${at}.${k}`))}`);
+      if (!x.length) throw new SpecError(at, tr("plocha Ø{0}: chybí drsnost nebo tolerance tvaru", n(pos(f.diameter, `${at}.diameter`))));
+      return `tolerance plocha Ø${n(pos(f.diameter, `${at}.diameter`))} ${x.join(" ")}`;
+    }),
+    ...datumLines(p),
   ];
 }
+/** rovnoběžnost čel a souosost / házení vnějšího průměru vůči díře; základny A, B v pořadí použití */
+function datumLines(p: PartSpec): string[] {
+  const L: string[] = [];
+  let next = 0;
+  const base = (where: string) => {
+    const d = "AB"[next++];
+    L.push(`tolerance plocha ${where} základna ${d}`);
+    return d;
+  };
+  if (p.parallelism !== undefined) {
+    if (p.shape === "shaft" || p.shape === "sheet_angle" || p.shape === "angle" || p.hub) throw new SpecError("parallelism", tr("rovnoběžnost čel jde zadat jen u desky, kotouče a pouzdra"));
+    L.push(`tolerance plocha horní rovnoběžnost ${n(pos(p.parallelism, "parallelism"))} ${base("spodní")}`);
+  }
+  if (p.concentricity !== undefined || p.runout !== undefined) {
+    const bore = p.shape === "tube" ? p.inner_diameter : p.shape === "disc" ? (p.inner_diameter ?? p.holes?.find((h) => h.positions?.length === 1 && !h.positions[0][0] && !h.positions[0][1])?.diameter) : undefined;
+    if (bore === undefined || p.diameter === undefined) throw new SpecError("concentricity", tr("souosost a házení jdou zadat jen u kotouče a pouzdra se středovou dírou"));
+    const d = base(`Ø${n(bore)}`);
+    if (p.concentricity !== undefined) L.push(`tolerance plocha Ø${n(p.diameter)} souosost Ø${n(pos(p.concentricity, "concentricity"))} ${d}`);
+    if (p.runout !== undefined) L.push(`tolerance plocha Ø${n(p.diameter)} házení ${n(pos(p.runout, "runout"))} ${d}`);
+  }
+  return L;
+}
+const fitCode = (v: unknown, field: string): string => {
+  if (typeof v !== "string" || !/^(?:[A-Z]{1,2}|[a-z]{1,2})\d{1,2}$/.test(v)) throw new SpecError(field, tr("„{0}“ není uložení ISO 286 (H7, g6)", String(v)));
+  return v;
+};
 const fitOf = (t: { diameter: number; fit: string }, i: number): string => {
-  if (typeof t.fit !== "string" || !/^(?:[A-Z]{1,2}|[a-z]{1,2})\d{1,2}$/.test(t.fit)) throw new SpecError(`tolerances[${i}].fit`, tr("„{0}“ není uložení ISO 286 (H7, g6)", String(t.fit)));
-  return `Ø${n(pos(t.diameter, `tolerances[${i}].diameter`))} ${t.fit}`;
+  const fit = fitCode(t.fit, `tolerances[${i}].fit`);
+  return `Ø${n(pos(t.diameter, `tolerances[${i}].diameter`))} ${fit}`;
 };
 /** uložení na plochy modelu – díl bez výkresu */
 export const modelTolLines = (p: PartSpec): string[] => (p.tolerances ?? []).map((t, i) => `tolerance plocha ${fitOf(t, i)}`);
@@ -252,19 +321,24 @@ export function partSchema(): Record<string, unknown> {
     description: "One part, all dimensions in mm. Origin: plate / sheet = lower-left corner of the bottom face; disc, tube = centre of the base, axis Z; shaft = left end, axis X. Give only what the brief states; leave out what is unknown.",
     properties: {
       name: { type: "string" },
-      shape: { type: "string", enum: ["plate", "disc", "shaft", "tube", "sheet_angle"], description: "plate: length, width, thickness. disc / flange: diameter, thickness, hub, inner_diameter. shaft: segments left to right, threads. tube / bushing: diameter, inner_diameter, length. sheet_angle: outer leg length (X) and height (Z), width (Y), thickness, inside bend_radius." },
+      shape: { type: "string", enum: ["plate", "disc", "shaft", "tube", "angle", "sheet_angle"], description: "plate: length, width, thickness. disc / flange: diameter, thickness, hub, inner_diameter. shaft: segments left to right, threads. tube / bushing: diameter, inner_diameter, length. sheet_angle: outer leg length (X) and height (Z), width (Y), thickness, inside bend_radius. angle: solid L with a sharp inner corner, same fields without bend_radius." },
       length: num("mm"), width: num("mm"), thickness: num("mm"), height: num("mm"), diameter: num("outer Ø, mm"), inner_diameter: num("inner Ø / bore, mm"),
       hub: { type: "object", properties: { diameter: num("mm"), height: num("mm above the disc") }, required: ["diameter", "height"], additionalProperties: false },
       segments: { type: "array", items: { type: "object", properties: { diameter: num("mm"), length: num("mm"), fit: { type: "string", description: "ISO 286 fit of this segment; needed when two segments share a diameter but not the fit: k6" } }, required: ["diameter", "length"], additionalProperties: false } },
       threads: { type: "array", description: "external threads on shaft ends", items: { type: "object", properties: { designation: { type: "string", description: "M24 or M20x1.5" }, length: num("mm"), end: { type: "string", enum: ["left", "right"] } }, required: ["designation", "length", "end"], additionalProperties: false } },
-      bend_radius: num("inside bend radius, mm"), corner_radius: num("plate corners, mm"), chamfer: num("outer edges × 45°, mm"),
+      bend_radius: num("inside bend radius, mm"), corner_radius: num("plate corners, mm"), chamfer: num("outer edges × 45°, mm"), chamfer_end: { type: "string", enum: ["left", "right"], description: "shaft: chamfer only this end; default both" },
       holes: { type: "array", items: { type: "object", properties: { diameter: num("mm"), thread: { type: "string", description: "tapped hole: M8, M10x1" }, depth: num("mm; leave out for a through hole"), positions: { type: "array", items: point, description: "[x, y] from the origin" }, pitch_circle: { type: "object", properties: { diameter: num("mm"), count: { type: "integer", minimum: 2 }, start_angle: { type: "number", description: "degrees from X" } }, required: ["diameter", "count"], additionalProperties: false }, counterbore: { type: "object", properties: { diameter: num("mm"), depth: num("mm") }, required: ["diameter", "depth"], additionalProperties: false }, leg: { type: "string", enum: ["length", "height"], description: "sheet_angle only. length (default): horizontal leg, positions [x, y], x = 0 at its free end. height: vertical leg, positions [y, z], z = 0 at the bottom face." } }, additionalProperties: false } },
-      pockets: { type: "array", items: { type: "object", properties: { length: num("X, mm"), width: num("Y, mm"), depth: num("mm"), center: point }, required: ["length", "width", "depth", "center"], additionalProperties: false } },
+      pockets: { type: "array", items: { type: "object", properties: { length: num("X, mm"), width: num("Y, mm"), depth: num("mm"), center: point, corner_radius: num("vertical corners of the pocket, mm") }, required: ["length", "width", "depth", "center"], additionalProperties: false } },
       material: { type: "string", description: "S235JR, C45, 1.4301, EN AW-6082…" },
       tolerances: { type: "array", items: { type: "object", properties: { diameter: num("mm"), fit: { type: "string", description: "ISO 286: H7, g6…" } }, required: ["diameter", "fit"], additionalProperties: false } },
       general_tolerance: { type: "string", description: "ISO 2768-mK" },
       roughness: num("general surface roughness Ra, µm"),
       faces: { type: "array", description: "requirements on a flat outer side", items: { type: "object", properties: { side: { type: "string", enum: ["top", "bottom", "left", "right", "front", "back"], description: "top +Z, front -Y, right +X" }, roughness: num("Ra, µm"), flatness: num("mm") }, required: ["side"], additionalProperties: false } },
+      surfaces: { type: "array", description: "requirements on a cylindrical surface", items: { type: "object", properties: { diameter: num("mm"), roughness: num("Ra, µm"), circularity: num("mm"), cylindricity: num("mm") }, required: ["diameter"], additionalProperties: false } },
+      parallelism: num("top face to the bottom face, mm; plate, disc, tube"),
+      concentricity: num("outer Ø to the central bore, mm; disc, tube"),
+      runout: num("circular run-out of the outer Ø to the central bore, mm; disc, tube"),
+      keyway: { type: "object", description: "shaft: closed keyway with rounded ends", properties: { width: num("mm"), length: num("overall, mm"), depth: num("from the shaft surface, mm"), center: num("middle of the keyway from the left end, mm"), fit: { type: "string", description: "width fit: P9, N9" } }, required: ["width", "length", "depth", "center"], additionalProperties: false },
       drawing_number: { type: "string" },
     },
     required: ["shape"],

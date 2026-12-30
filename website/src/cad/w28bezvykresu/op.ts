@@ -107,7 +107,8 @@ export async function put(ctx: OpCtx, geo: Geo, d0: CadDoc, t: OneTarget, x0: Fa
     if (hole?.type === "hole" && hole.kind === "tapped") throw new Error(tr("{0} je závitová díra – toleranci závitu zapište třídou, např. {1}", at.name, threadText(hole)));
     parseTolArg(x.tol, nominal ?? 100);
   }
-  if (x.datum && !face.planar) throw new Error(tr("základna {0}: plocha F{1} není rovinná – základnou může být jen rovinná plocha", x.datum, face.index + 1));
+  // základnou je i osa válce – souosost a házení se jinak zapsat nedají
+  if (x.datum && !face.planar && (!face.cyl || face.cyl.cone)) throw new Error(tr("základna {0}: plocha F{1} není rovinná ani válcová – základnou může být rovina nebo osa válce", x.datum, face.index + 1));
   if (x.seat && !face.planar) throw new Error(tr("{0} není rovinná plocha – dosedací plocha musí být rovina", at.name));
   // závit nese prvek modelu, ne druhý zápis vedle něj: údaj ho potvrdí nebo mu změní třídu
   if (x.thread) {
