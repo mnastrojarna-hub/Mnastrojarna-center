@@ -152,6 +152,51 @@ Co z toho plyne pro návrh:
 5. **Objem patří na levnou řadu nebo na vlastní či otevřený model.** Vlajková řada se hodí na
    malé počty.
 
+## 11. Vlastní stroj doma: pomalý, ale chytrý
+
+Autorova úvaha (30. 12. 2026): dvě karty doma, které najednou spočítají třeba 100 mil. parametrů,
+k tomu disk, ze kterého se parametry postupně vyměňují. Model by byl pomalý, ale velký a chytrý.
+V jeho nastavení je důležitější inteligence než množství odpovědí.
+
+| Co | Jde to pomalu na malém stroji? | Proč |
+| --- | --- | --- |
+| Spouštět velký hotový model | ano | paměť karty nahradí disk nebo operační paměť; platí se časem |
+| Nechat model déle přemýšlet | ano | víc kol smyčky, víc variant, víc ověřování |
+| Natrénovat velký model | ne | trénink stojí výpočet úměrný parametrům × datům; výměna vah z disku obejde paměť, ne výpočet |
+
+**Provoz velkého hotového modelu.** Pravidlo [Z]: sekund na token ≈ velikost modelu na disku ÷
+rychlost čtení. Model se 400 mld. parametrů v úsporném uložení (4 bity) má asi 200 GB; z rychlého
+disku je to 30–40 s na token, z operační paměti několikrát méně. [P] Jeden průchod ale může
+zpracovat mnoho dotazů najednou. Uváděné zkušenosti [Z, neověřeno]: model se 70 mld. parametrů
+na kartě se 4 GB paměti 0,5–2 tokeny za sekundu; modely kolem bilionu parametrů minuty na token.
+
+**Trénink velkého modelu.** Model se 100 mld. parametrů potřebuje i při minimu dat (20 tokenů na
+parametr) 2 bil. tokenů. Stroj s výkonem jedné H100 zvládne u takového modelu 2,5 mil. tokenů za
+hodinu. Vychází to na **zhruba 90 let**. [P]
+
+**Co dvě domácí karty vytrénují.** Při výkonu zhruba jedné H100 [O] a nepřetržitém běhu: poctivě
+vytrénovaný model o 0,5–1 mld. parametrů za měsíc, asi 2 mld. za rok. [P]
+
+**Koupit, nebo pronajmout** [Z, srovnávací weby]:
+
+- Karta RTX 5090 (32 GB) stojí v prosinci 2026 asi 6 500–7 500 USD, tedy 3,3–3,6× víc než
+  ceníková cena. Dvě karty jsou 300–350 tisíc Kč bez zbytku počítače. [P]
+- Pronájem téže karty: 0,70–1,39 USD za hodinu. Koupě se vrátí po 7–14 měsících nepřetržitého
+  běhu, bez započtení elektřiny. [P]
+- Za 100 000 Kč měsíčně jde pronajmout 4–8 takových karet nepřetržitě. [P]
+
+**Co z toho plyne** [O]:
+
+- „Pomalý, ale chytrý“ jde postavit ze staženého velkého otevřeného modelu, který běží doma
+  pomalu a nestojí nic za dotaz. Hodí se jako čtenář, hledač a pisatel místo placeného rozhraní.
+- Vlastní trénovaný model zůstává malý (do jednotek miliard parametrů). Jeho inteligenci zvedá
+  čas na otázku, databáze a učení z vlastních výsledků, ne velikost.
+- Nejvíc inteligence za korunu dává doladění hotového otevřeného modelu na vlastních datech:
+  v rešerši doladěný model s 8 mld. parametrů porazil velký obecný model
+  ([06-hodnotitel-data.md](06-hodnotitel-data.md)).
+- Kupovat hardware má smysl, až bude jisté, že poběží nepřetržitě déle než rok. Do té doby je
+  výhodnější pronájem.
+
 ## Zdroje
 
 - Kurz: ČNB, kurzovní lístek 30. 12. 2026.
@@ -163,5 +208,8 @@ Co z toho plyne pro návrh:
 - Velikosti otevřených modelů: přehledy z roku 2026 (sebastianraschka.com, rits.shanghai.nyu.edu),
   Arcee Trinity Large Technical Report (arXiv:2602.17004).
 - Ceny rozhraní Gemini: ai.google.dev/gemini-api/docs/pricing a srovnávací weby.
+- Ceny RTX 5090: přehledy z prosince 2026 (thundercompute.com, freakyjolly.com, shattered.io).
+- Spouštění velkých modelů po vrstvách z disku: popis projektu AirLLM (dev.to), *Layer-wise CPU-GPU
+  Scheduling for LLM Inference on Memory-Limited Consumer GPUs* (arXiv:2611.01393).
 - Huginn (arXiv:2610.23036), Ouro (arXiv:2510.25741), LMLM (arXiv:2505.15962), RETRO
   (arXiv:2112.04426), kapacita vah: Allen-Zhu a Li (arXiv:2404.05405).
