@@ -465,6 +465,8 @@ strana {0}: chybí drsnost (roughness) nebo rovinnost (flatness)	side {0}: rough
 strana je jedna z: {0}	side is one of: {0}
 tolerance Ø{0}: zadání {1}, model {2}	tolerance Ø{0}: brief {1}, model {2}
 uložení {0}: ze zadání nejde určit úsek hřídele	fit {0}: the brief does not say which shaft section
+z opačné strany	from the opposite side
+díra: uložení {0} patří hladké díře – závit má toleranci u označení: díra závit M8-6H skrz v X Y	hole: fit {0} belongs to a plain hole – a thread carries its tolerance in the designation: hole thread M8-6H through at X Y
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data missing on the model – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}

@@ -559,9 +559,9 @@ Omezení verze zdarma platí až po zapnutí placené verze v CRM (AD28-07); do 
 | RZ28-03 | Šablona platí v PDF, DXF, DWG, ve 2D výkresech, na listech sestav a v legendě bezvýkresové dokumentace | hotovo (list sestavy používá stejné vykreslení, zvlášť nezkoušen) |
 | RZ28-04 | Kontroly výkresu a zpětné čtení umějí vlastní razítko: povinné údaje, překryvy, šablona na malých i velkých formátech | hotovo |
 | RZ28-05 | Zdarma vždy razítko „MCAD software“, vlastní razítko podle tarifu firmy (vázáno na AD28-07) | hotovo |
-| RZ28-06 | Velká deska s mnoha dírami: označení A1, A2, B1… u díry, tabulka název – X – Y, počátek 0 v označeném rohu; pravidelné rastry dál souřadnicově | otevřeno |
-| RZ28-07 | Tabulka druhů děr: písmeno = popis jednou (A = M6 skrz; B = Ø3,2 skrz, zahloubení ⌴Ø6 ↧4), značky podle normy | otevřeno |
-| RZ28-08 | Stovky děr: tabulka se dělí do sloupců a na další list, značky se nepřekrývají, zkouška na 100, 300 a 1 000 dírách | otevřeno |
+| RZ28-06 | Velká deska s mnoha dírami: označení A1, A2, B1… u díry, tabulka název – X – Y, počátek 0 v označeném rohu; pravidelné rastry dál souřadnicově | hotovo na větvi: písmeno a číslo u díry, tabulka X / Y od 0 v rohu; pravidelné rastry dál souřadnicově |
+| RZ28-07 | Tabulka druhů děr: písmeno = popis jednou (A = M6 skrz; B = Ø3,2 skrz, zahloubení ⌴Ø6 ↧4), značky podle normy | hotovo na větvi: popis druhu jednou v záhlaví tabulky, značky ⌴ ↧, uložení H7; zahloubení se z tabulky počítá jako okótované |
+| RZ28-08 | Stovky děr: tabulka se dělí do sloupců a na další list, značky se nepřekrývají, zkouška na 100, 300 a 1 000 dírách | rozpracováno: 72, 100 a 300 děr na jednom listu bez překryvů; 1 000 děr čeká na rychlejší stavbu dílu |
 
 ## Počítadlo skutečného používání (PO28, zadání majitele 30. 12. 2026)
 

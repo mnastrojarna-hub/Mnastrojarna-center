@@ -3321,9 +3321,13 @@ Ruční postup agenta u výkresu dílu: \`výkres A3 …\` → \`výkres dokóto
    dolního rohu (0 v rohu, hodnoty v jedné řadě; více druhů děr v pohledu = značka skupiny A, B … u každé díry i v popisu
    „11× Ø8 skrz (A)“), a když se nevejdou ani ty, na **tabulku děr**; ručně \`kótovat díry tabulka|souřadnicově|řetězově\`.
    Tabulka děr je na listu jedna – v pohledu, kde jsou díry vidět (i levý / pravý / zadní); jsou-li díry ve dvou pohledech,
-   dostane ji pohled s víc dírami a druhý souřadnicové kóty. Jedna poloha = jeden řádek („Ø8 ⌴Ø14“, závit „M8“), přes
-   16 řádků dva sloupce; překryje-li tabulka na plném listu pohled, protokol to řekne (⚠ → větší list / měřítko auto).
+   dostane ji pohled s víc dírami a druhý souřadnicové kóty. Jedna poloha = jeden řádek („Ø8 ⌴Ø14“, závit „M8“);
+   překryje-li tabulka na plném listu pohled, protokol to řekne (⚠ → větší list / měřítko auto).
    \`kótovat díry souřadnicově|řetězově\` tabulku děr listu vypne (polohy by byly dvakrát), \`kótovat díry tabulka\` ji zapne.
+   **Velká deska (víc než 16 děr v tabulce):** druh díry = písmeno, díra = písmeno a číslo (A1, A2, B1…). U děr na výkresu je jen
+   značka, nahoře v tabulce jednou celý popis druhu (\`A Ø3,2 skrz ⌴ Ø6 ↧4\`, \`B M6-6H skrz\`, \`C Ø10H7 skrz\`) a pod ním polohy X, Y
+   od počátku 0 v levém dolním rohu. Pro desky se stovkami děr je to doporučený způsob: \`kótovat díry tabulka\`.
+   Díru zapiš, jak se říká: \`díra 10H7 skrz v 30 30\` (uložení se zapíše jako tolerance), \`díra 3,2 skrz zahloubení 6 hloubka 4 v 30 30\`.
 4. **Kontrola:** \`výkres stav\` – musí platit „Duplicity: žádné“ a „Kontrola kót: velikosti n/n · polohy m/m“ bez „chybí“
    (a bez ⚠ \`drawing.dims-incomplete\`); i pak kontrola zná jen rozměry z historie a vyznačené funkční prvky – funkční
    plochy a základny vyznačte (\`funkční …\`, \`základna …\`) a tolerance zkontrolujte (\`výkres kontrola kót\`). Řádek
