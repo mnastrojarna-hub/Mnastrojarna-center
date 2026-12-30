@@ -41,6 +41,13 @@ export function textPrint(msg: string): string {
   for (let i = 0; i < msg.length; i++) h = Math.imul(h ^ msg.charCodeAt(i), 0x01000193);
   return `msg#${(h >>> 0).toString(16).padStart(8, "0")}/${msg.length}`;
 }
+/** odmítnutí obyčejným objektem (typicky cizí doplněk prohlížeče): jen názvy jeho polí a číselný kód, hodnoty ne */
+function shape(e: unknown, name: string): string {
+  if (name !== "object" || !e || typeof e !== "object") return name;
+  const o = e as Record<string, unknown>;
+  const keys = Object.keys(o).filter((k) => /^[a-z_]\w{0,19}$/i.test(k)).slice(0, 5).map((k) => (k === "code" && Number.isInteger(o[k]) ? `code:${String(o[k])}` : k));
+  return `object ${keys.join(" ")}`.trim().slice(0, 60);
+}
 const foreign = (s: string) => /(?:chrome|moz|safari-web|safari|edge)-extension:\/\//i.test(s);
 
 /** z výjimky udělá zápis; null = zrušení uživatelem, cizí rozšíření nebo neškodná hláška prohlížeče */
@@ -54,7 +61,7 @@ export function pageError(kind: PageErrorKind, e: unknown, version: string, wher
   if (!at.length && foreign(stack)) return null;
   const text = NATIVE.test(name) ? msg.replace(/(["'„“”‚‘’`]).*?["'“”‘’`]/g, "…").replace(/https?:\S+|blob:\S+/g, "url").slice(0, 200) : "";
   // bez místa v kódu by z hlášení nešlo nic poznat: pošle se otisk textu a původ zásobníku, text sám ne
-  if (!at.length) return { kind, version, name, text: text || (msg ? textPrint(msg) : "no-message"), at: blindPlace(stack) };
+  if (!at.length) return { kind, version, name: shape(e, name), text: text || (msg ? textPrint(msg) : "no-message"), at: blindPlace(stack) };
   return { kind, version, name, text, at: at.join(" < ") };
 }
 

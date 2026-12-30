@@ -45,6 +45,10 @@ mcad report --input report.json
 
 `mcad report` prints the receipt as JSON. It exits with code 3 for invalid input and code 1 when delivery is unconfirmed. Keep the input file with its UUID across application restarts.
 
+## Usage counter
+
+MCAD also tells `https://www.mnastrojarna.cz/cad/pocitadlo/` once a day that somebody really drew something. The message holds two words only: a person or an agent, and browser, CLI or MCP. It holds no document, name, version or computer identifier. The site keeps a salted fingerprint of the network address and browser for the current day, week and month; when the period ends it deletes the fingerprints and keeps the totals. No cookies are used.
+
 ## Automatic reports
 
 MCAD files reports by itself through the same endpoint and shape. Every ✗, ⚠, STOP, crash, timeout and cancelled computation becomes one report in the CLI (`mcad run`, `mcad serve`), in the browser console and in `window.mcad.run`. The report holds only the version, the code, the step, the duration, the path (`console`, `gui`, `api`, `serve`, `cli`) and the feature type in `actual`, counts of solids and free faces, and the command line as written in `operation` (for example `poznámka "kalit na 54 HRC"` or `díra 9 skrz v 50 10`; only secrets and direct contacts are masked, see below). It never holds files, geometry or full protocols. One fingerprint (code, feature type, version and normalised command) is sent once per session and later only counted.

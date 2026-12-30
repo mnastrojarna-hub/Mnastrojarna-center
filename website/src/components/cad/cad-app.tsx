@@ -184,7 +184,8 @@ import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
 import { reportPageError } from "./w28hlaseni/page-watch";
 import { browserAutoReport, browserCrashReport, setBrowserJobLock } from "./auto-report-browser";
 import { activeJob as guiActiveJob } from "@/cad/job"; // vlna 25 kolo 7 (guard2): zámek hlášení zakázky v GUI
-import { guiBuildDone, guiBuildFailed, noteEngineRun } from "./gui-auto-report-browser"; // vlna 25 kolo 2 (fix + a15: jedno hlášení z GUI)
+import { countUse } from "./w28pocitadlo";
+import { guiBuildDone, guiBuildFailed, noteEngineRun, scriptOwnsBuild } from "./gui-auto-report-browser"; // vlna 25 kolo 2 (fix + a15: jedno hlášení z GUI)
 import { datumFromSelection } from "@/cad/w26gui/datum-input"; // noční oprava 24. 12. (Q26-15): pomocný prvek z předvýběru
 import { featureMissingInput, missingInputOkText } from "@/cad/w25gui216/missing-input"; // kolo 16 GUI16-08: OK bez povinného výběru zablokovat
 import { HelpLayer } from "./help-layer";
@@ -649,6 +650,11 @@ export function CadApp() {
     lastStep.current = { key: null, at: Date.now() };
     setHist((h) => ({ past: [...h.past.slice(-80), h.present], present: settleRoll(next), future: [] }));
   }, []);
+  // počítadlo používání (PO28): první vlastní krok člověka; kroky textového běhu započítá běh sám
+  const drew = hist.past.length > 0 && docHasContent(hist.present);
+  useEffect(() => {
+    if (drew && !scriptOwnsBuild()) countUse("clovek");
+  }, [drew, hist.past.length]);
   const commit = useCallback((next: CadDoc) => {
     dirty.current = true;
     lastStep.current = { key: null, at: Date.now() };
