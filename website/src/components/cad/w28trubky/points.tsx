@@ -13,6 +13,7 @@ import { parsePath, pathText, tubePath, type PathPoint } from "@/cad/w28trubky/p
 import { sketchIn, textOf, tubeSpec, type TubeF, type TubeSpec } from "@/cad/w28trubky/spec";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
 import { cn } from "@/lib/cn";
+import { CadIcon } from "../cad-icons";
 import type { ViewportHandle } from "../viewport";
 import { DragHandles, type DragHandle } from "../w27tvary/drag-handles";
 import { ghostOf, setGhosts } from "../w27tvary/store";
@@ -232,15 +233,21 @@ const PLAIN = "border-[#cfd6de] bg-white text-[#26303b]";
 function DrawBar({ id, n, plane, err, onUndo, onClear, onEnd }: { id: string; n: number; plane: PlaneName; err: string; onUndo: () => void; onClear: () => void; onEnd: () => void }) {
   const b = "min-h-10 rounded border px-2.5 text-[12.5px] font-medium disabled:opacity-40 sm:min-h-8";
   return (
-    <div data-tube-bar className="pointer-events-auto absolute left-1/2 top-14 w-max max-sm:top-[86px] max-w-[calc(100%-12px)] -translate-x-1/2 rounded-lg border border-[#cfd6de] bg-white/95 p-2 shadow-lg">
-      <p className={cn("text-[12.5px] text-[#26303b]", n > 0 && "max-sm:hidden")}>{n ? tr("Klikněte, kudy trubka povede dál. Tažením se model otáčí.") : tr("Klikněte, kde trubka začíná.")}</p>
-      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-        <span className="text-[12px] text-[#5b6776]">{tr("Rovina")}</span>
+    <div data-tube-bar className="pointer-events-auto absolute left-1/2 top-14 w-max max-sm:top-[86px] max-w-[calc(100%-12px)] -translate-x-1/2 rounded-lg border border-[#cfd6de] bg-white/95 p-2 shadow-lg max-sm:p-1">
+      <p className={cn("mb-1.5 text-[12.5px] text-[#26303b]", n > 0 && "max-sm:hidden")}>{n ? tr("Klikněte, kudy trubka povede dál. Tažením se model otáčí.") : tr("Klikněte, kde trubka začíná.")}</p>
+      <div className="flex items-center gap-1.5 max-sm:gap-1">
+        <span className="text-[12px] max-sm:hidden text-[#5b6776]">{tr("Rovina")}</span>
         {(["XY", "XZ", "YZ"] as PlaneName[]).map((p) => (
           <button key={p} type="button" data-tube-plane={p} aria-pressed={p === plane} onClick={() => setTubeUi(id, { plane: p, err: "" })} className={cn(b, p === plane ? "border-brand bg-brand/10 text-brand-600"  : PLAIN)}>{p}</button>
         ))}
-        <button type="button" data-tube-undo disabled={!n} onClick={onUndo} className={cn(b, PLAIN)}>{tr("Smazat poslední")}</button>
-        <button type="button" data-tube-clear disabled={!n} onClick={onClear} className={cn(b, PLAIN)}>{tr("Od začátku")}</button>
+        <button type="button" data-tube-undo disabled={!n} onClick={onUndo} aria-label={tr("Smazat poslední")} title={tr("Smazat poslední")} className={cn(b, PLAIN)}>
+          <CadIcon name="undo" className="h-5 w-5 sm:hidden" />
+          <span className="max-sm:hidden">{tr("Smazat poslední")}</span>
+        </button>
+        <button type="button" data-tube-clear disabled={!n} onClick={onClear} aria-label={tr("Od začátku")} title={tr("Od začátku")} className={cn(b, PLAIN)}>
+          <CadIcon name="trash" className="h-5 w-5 sm:hidden" />
+          <span className="max-sm:hidden">{tr("Od začátku")}</span>
+        </button>
         <button type="button" data-tube-end onClick={onEnd} className={cn(b, "border-brand bg-brand text-white")}>{tr("Hotovo")}</button>
       </div>
       {err && <p role="alert" data-tube-err className="mt-1.5 max-w-[420px] rounded bg-brand/10 px-2 py-1 text-[12px] text-brand-600">{err}</p>}

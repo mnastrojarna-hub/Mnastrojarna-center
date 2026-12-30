@@ -23,5 +23,6 @@ describe("otisk tolerancí", () => {
   it("samotné slovo tolerance poradí, co napsat", () => {
     for (const w of ["tolerance", "toleranz"]) expect(() => parseMbdLine(w)).toThrow(/plocha/);
     expect(() => parseMbdLine("barevná")).toThrow(/barevná tabulka/);
+    for (const w of ["bez", "without", "ohne"]) expect(() => parseMbdLine(w)).toThrow(/bez výkresu kontrola/);
   });
 });

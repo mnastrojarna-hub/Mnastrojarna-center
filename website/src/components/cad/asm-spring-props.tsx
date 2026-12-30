@@ -10,6 +10,7 @@ import { springGeom } from "@/cad/asm-spring-geom";
 import { springWireOf, wireRate } from "@/cad/asm-spring-check";
 import { solidOf, springVerdict } from "@/cad/asm-spring";
 import { springFixCmd, springLostSideTexts, springRemoveCmd } from "@/cad/spring-lost";
+import { springChangeAt } from "@/cad/w28pohyb/last-change";
 import { tr } from "@/cad/i18n";
 import type { AsmComponent, CadDoc } from "@/cad/types";
 import { Num } from "./props";
@@ -105,6 +106,17 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
               {s.rate !== undefined && s.length !== undefined ? ` · F ${fmt(s.rate * (s.free - s.length), 1)} N` : ""}
               {state?.note ? ` – ${state.note}` : ""}
             </p>
+          )}
+          {/* KT28-07: co s pružinou udělala poslední změna vazby a co ji teď drží */}
+          {s && !lost.length && springChangeAt(c.id, s.length) && (
+            <p className="rounded border border-[#dfe5eb] bg-[#f7f9fb] px-2 py-1 text-[11.5px] text-[#4a5563]" data-asm-spring-change>
+              {springChangeAt(c.id, s.length)}
+            </p>
+          )}
+          {s && !lost.length && (
+            <button type="button" data-asm-spring-hold onClick={() => onRun(`sestava pružiny ${ref(c.id)}`)} title={tr("Řekne, jestli délku pružiny drží vazby (nastavená poloha), nebo díl stojí v rovnováze pružin – volně či na dorazu.")} className="w-full rounded border border-[#cfd6de] px-2 py-1.5 text-[12px] hover:bg-[#f3f6f9]">
+              {tr("Co pružinu drží: vazba, nebo rovnováha")}
+            </button>
           )}
           <div className="grid grid-cols-2 gap-2">
             {(

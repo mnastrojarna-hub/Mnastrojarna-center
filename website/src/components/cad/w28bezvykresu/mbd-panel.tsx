@@ -10,6 +10,7 @@ import { cad } from "@/cad/client";
 import { geometrySig } from "@/cad/engine/result-key";
 import { tr } from "@/cad/i18n";
 import type { CadDoc, GdtSymbol } from "@/cad/types";
+import { findings, stops } from "@/cad/w28bezvykresu/check";
 import { factsLine, nFaces, tableTitle } from "@/cad/w28bezvykresu/legend";
 import { legendOf, paintStale } from "@/cad/w28bezvykresu/paint";
 import { proposals } from "@/cad/w28bezvykresu/propose";
@@ -18,6 +19,7 @@ import { sheetsBehind } from "@/cad/w28bezvykresu/sheet-state";
 import { tableOf } from "@/cad/w28bezvykresu/sig";
 import { factsOf, holeFaces } from "@/cad/w28bezvykresu/spec";
 import { GDT_NAME, readTable, rowLabel, rowOf, TEMPLATE_IDS, templateName, type TemplateId } from "@/cad/w28bezvykresu/table";
+import { TAG_GROUPS, tagGroupName, type TagGroup } from "@/cad/w28bezvykresu/tags";
 import { evalNumText } from "@/cad/w25gui18/num-expr";
 import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { reportGuiError } from "../gui-error-report";
@@ -33,10 +35,12 @@ const num = (n: number) => String(Math.round(n * 1000) / 1000).replace(".", ",")
 
 const Dot = ({ c, big }: { c?: string; big?: boolean }) => <span aria-hidden className={`${big ? "h-6 w-6" : "h-4 w-4"} inline-block shrink-0 rounded border border-black/25`} style={c ? { background: c } : { background: "repeating-linear-gradient(45deg,#fff 0 3px,#d3dae2 3px 6px)" }} />;
 
-export function MbdPanel({ doc, sel, run, onSelect, onClose }: { doc: CadDoc; sel: readonly number[]; run: (cmd: string) => Promise<string>; onSelect: (faces: number[]) => void; onClose: () => void }) {
+export function MbdPanel({ doc, sel, run, tags, onTags, onSelect, onClose }: { doc: CadDoc; tags: readonly TagGroup[]; onTags: (g: TagGroup[]) => void; sel: readonly number[]; run: (cmd: string) => Promise<string>; onSelect: (faces: number[]) => void; onClose: () => void }) {
   const [topo, setTopo] = useState<{ sig: string; faces: FaceLite[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  /** rozepsaná obecná tolerance; null = ukazuje se platná */
+  const [gen, setGen] = useState<string | null>(null);
   const [own, setOwn] = useState("");
   const [g, setG] = useState<{ s: GdtSymbol; v: string; d: string }>({ s: "flat", v: "", d: "" });
   const [row, setRowIn] = useState<{ when: string; /** null = navržená nepoužitá barva */ color: string | null }>({ when: "", color: null });
@@ -61,15 +65,17 @@ export function MbdPanel({ doc, sel, run, onSelect, onClose }: { doc: CadDoc; se
   }, [sig]);
 
   const faces = topo?.sig === sig ? topo.faces : null;
-  const { facts, lost } = useMemo(() => (faces ? factsOf(doc, faces) : { facts: new Map(), lost: [] }), [doc, faces]);
+  const { facts } = useMemo(() => (faces ? factsOf(doc, faces) : { facts: new Map() }), [doc, faces]);
   const props = useMemo(() => (faces ? proposals(doc, faces, facts) : []), [doc, faces, facts]);
+  const found = useMemo(() => (faces ? findings(doc, faces) : []), [doc, faces]);
+  const open = stops(found).length;
+  const general = [doc.mbd?.general?.tol, doc.mbd?.general?.ra].filter(Boolean).join(" ");
   const holes = useMemo(() => (faces ? holeFaces(doc, faces) : new Map()), [doc, faces]);
   const table = tableOf(doc);
   const newColor = row.color ?? freeColor(table.rows.map((r) => r.color));
   const on = !!doc.mbd?.on;
   const stale = paintStale(doc);
   const legend = useMemo(() => legendOf(doc), [doc]);
-  const outside = useMemo(() => (on && !stale ? [...facts].filter(([, f]) => !rowOf(table, f)).map(([i]) => i) : []), [on, stale, facts, table]);
   const old = sheetsBehind(doc).length;
 
   const exec = async (cmd: string, good?: string): Promise<boolean> => {
@@ -124,6 +130,10 @@ export function MbdPanel({ doc, sel, run, onSelect, onClose }: { doc: CadDoc; se
     if (!v.ok) return setMsg({ ok: false, t: v.error });
     const datum = g.d.trim().toUpperCase().split(/[\s|]+/).filter(Boolean).join("|");
     if (await set(factWords({ gtol: [{ symbol: g.s, value: `${dia ? "Ø" : ""}${String(Math.round(v.value * 1e4) / 1e4).replace(".", ",")}`, ...(datum ? { datum } : {}) }] }))) setG({ ...g, v: "" });
+  };
+  const saveGeneral = async () => {
+    const t = (gen ?? "").trim();
+    if (await exec(t ? `tolerance obecná ${t}` : "tolerance obecná zrušit")) setGen(null);
   };
   const loadFile = async (f: File | undefined) => {
     if (!f) return;
@@ -221,16 +231,48 @@ export function MbdPanel({ doc, sel, run, onSelect, onClose }: { doc: CadDoc; se
                 <li key={r.id}><button type="button" data-mbd-legend-row={r.when} data-mbd-legend-count={r.faces.length} onClick={() => onSelect(r.faces)} title={tr("Ukázat plochy v modelu")} className="flex min-h-10 w-full items-center gap-2 rounded px-1 text-left hover:bg-[#eef3f8] sm:min-h-8"><Dot c={r.color} big /><span className="min-w-0 flex-1">{rowLabel(r)}</span><span className="shrink-0 tabular-nums text-[#5b6776]">{nFaces(r.faces.length)}</span></button></li>
               ))}
             </ul>
-            {outside.length > 0 && <p role="alert" className="mt-1 rounded bg-amber-50 px-2 py-1 leading-snug text-[#7a4b00]">{tr("{0} má údaj, pro který v tabulce není barva: {1}. Přidejte řádek do tabulky.", nFaces(outside.length), outside.slice(0, 5).map((i) => `F${i + 1} ${factsLine(facts.get(i))}`).join(", "))}</p>}
           </section>
         )}
-        {lost.length > 0 && <p role="alert" data-mbd-lost={lost.length} className="rounded bg-amber-50 px-2 py-1 leading-snug text-[#7a4b00]">{tr("Po změně modelu se nenašla plocha pro: {0}. Zadejte údaj znovu.", lost.map((m) => m.tol ?? m.ra ?? m.label ?? m.text ?? m.id).join(", "))}</p>}
+        {!!doc.functional?.length && (
+          <section data-mbd-tag-groups>
+            <h4 className={HEAD}>{tr("Popisky ve 3D")}</h4>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {TAG_GROUPS.map((x) => <button key={x} type="button" data-mbd-tag-group={x} aria-pressed={tags.includes(x)} onClick={() => onTags(tags.includes(x) ? tags.filter((y) => y !== x) : [...tags, x])} className={`${CHIP} aria-pressed:border-brand aria-pressed:bg-[#fdf0ef]`}>{tagGroupName(x)}</button>)}
+            </div>
+          </section>
+        )}
         {old > 0 && (
           <div role="alert" data-mbd-sheets className="flex flex-wrap items-center gap-2 rounded bg-amber-50 px-2 py-1.5 leading-snug text-[#7a4b00]">
             <span className="min-w-0 flex-1">{tr("Výkres nese starší tolerance než model.")}</span>
             <button type="button" data-mbd-update-sheets disabled={busy} onClick={() => void exec("výkres aktualizovat tolerance vše", tr("Výkres je aktualizovaný."))} className={`${TAP} border-amber-400 bg-white font-medium`}>{tr("Aktualizovat výkres")}</button>
           </div>
         )}
+
+        <section data-mbd-check={open}>
+          <h4 className={HEAD}>{tr("Kontrola bez výkresu")}</h4>
+          <form className="mt-1 flex items-end gap-1.5" onSubmit={(e) => { e.preventDefault(); void saveGeneral(); }}>
+            <label className="min-w-0 flex-1"><span className="text-[11px] text-[#5b6776]">{tr("Obecná tolerance dílu")}</span>
+              <input data-mbd-general value={gen ?? general} placeholder="ISO 2768-mK Ra 3,2" onChange={(e) => setGen(e.target.value)} className={INPUT} /></label>
+            {!general && gen === null && <button type="button" data-mbd-general-default disabled={busy} onClick={() => void exec("tolerance obecná ISO 2768-mK Ra 3,2")} className={CHIP}>ISO 2768-mK, Ra 3,2</button>}
+            {gen !== null && gen !== general && <button type="submit" data-mbd-general-set disabled={busy} className={CHIP}>{tr("Zadat")}</button>}
+          </form>
+          {faces && (
+            <>
+              <p role="status" className={`mt-1.5 rounded px-2 py-1 leading-snug ${open ? "bg-amber-50 text-[#7a4b00]" : "bg-emerald-50 text-emerald-800"}`}>{open ? tr("Zbývá vyřešit: {0}. Klepnutím ukážete plochu v modelu.", open) : tr("Dílna dostane v modelu všechno, co potřebuje.")}</p>
+              <ul className="mt-1 space-y-1">
+                {found.map((x) => (
+                  <li key={x.key} data-mbd-finding={x.key} data-mbd-stop={x.stop ? 1 : 0}>
+                    <button type="button" disabled={!x.faces.length} onClick={() => onSelect(x.faces)} className={`min-h-10 w-full rounded border-l-4 bg-[#f5f7fa] px-2 py-1 text-left leading-snug enabled:hover:bg-[#eef3f8] sm:min-h-8 ${x.stop ? "border-amber-500" : "border-[#b9c4d0]"}`}>{x.text}</button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <button type="button" data-mbd-check-run disabled={busy || !faces} onClick={() => void exec("bez výkresu kontrola", open ? tr("Zkontrolováno, zbývá vyřešit {0}.", open) : tr("Zkontrolováno, nic nechybí."))} className={CHIP}>{tr("Zkontrolovat bez výkresu")}</button>
+            <button type="button" data-mbd-step disabled={busy || !faces || open > 0} title={open ? tr("Napřed vyřešte, co zbývá") : undefined} onClick={() => void exec("bez výkresu step", tr("Soubor STEP pro dílnu je hotový."))} className={CHIP}>{tr("Soubor pro dílnu (STEP)")}</button>
+          </div>
+        </section>
 
         <details data-mbd-table className="rounded border border-[#e3e8ee]">
           <summary className="flex min-h-10 cursor-pointer items-center px-2 font-medium sm:min-h-8">{tr("Barevná tabulka: {0}", tableTitle(table))}</summary>

@@ -7,7 +7,7 @@ import { cadLocale, tr } from "./i18n";
 import * as r from "replicad";
 import { areaOf, centreOf, volumeOf } from "./w28motor/spline-mass";
 import { eulerXYZ, type Mat3 } from "./assembly";
-import { placed } from "./asm-kernel";
+import { placed } from "./w28start/placed";
 import type { Placement, Vec3 } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
 

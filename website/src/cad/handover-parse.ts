@@ -58,6 +58,7 @@ export function parseHandoverLine(line: string): HandoverCmd | null {
     if (ub.unblock && bl.blocked) throw new Error(tr("předat: buď blokováno \"důvod\", nebo odblokovat – ne obojí"));
     const out = words.length ? parseDeliverOut(words) : {};
     if (!out) throw new Error(tr("předat: zpráva patří do uvozovek – předat \"odkaz, stav, souhrn protokolu\"; výstupy: předat pdf step odkaz"));
+    if (out.bare && out.pdf) throw new Error(tr("předat bez výkresu: pdf je výkres – buď předat bez výkresu step, nebo předat pdf step"));
     if (bl.blocked && !q?.trim()) throw blockedNeedsReason();
     if (bl.blocked) return { op: "deliver", blocked: q!.trim(), ...(Object.keys(out).length ? { out } : {}) };
     return { op: "deliver", ...(q !== null ? { msg: q } : {}), ...(Object.keys(out).length ? { out } : {}), ...(ub.unblock ? { unblock: true as const } : {}) };
@@ -97,5 +98,6 @@ export const HANDOVER_COMMANDS: { cmd: string; en: string; de: string; desc: str
   { cmd: "předat odblokovat", en: "deliver unblock", de: "übergeben entsperren", desc: tr("zruší trvalé BLOKOVÁNO zakázky (předat blokováno platí i v dalších bězích, dokud ho agent takto nezmění) a provede běžné předání") },
   { cmd: "zadání \"věta uživatele doslova\"", en: "brief \"user's words verbatim\"", de: "vorgabe \"Worte des Nutzers wörtlich\"", desc: tr("zadání uživatele doslova do deníku zakázky (A21), hned po zakázka začít; předat s ním (a s předlohou) porovná každý rozměr modelu a výkresu – rozměr, který v zadání není, je „doplněno agentem“ → K POTVRZENÍ; zakázka bez zadání i předlohy nikdy HOTOVO; „rozměry dle uvážení“ v zadání je dovolí") },
   { cmd: "zadání doplnit \"pokyn zákazníka doslova\"", en: "brief amend \"customer instruction verbatim\"", de: "vorgabe ergänzen \"Anweisung des Kunden wörtlich\"", desc: tr("změna na pokyn zákazníka (A21): doplněk zadání jen přidává – původní zadání zůstává celé; předat porovná model se zadáním i doplňkem (změnu musí model mít, jinak NESHODA) a doplněk doslova vypíše v předávací zprávě v oddílu Změny zadání; splněný doplněk = HOTOVO, kdežto druhé zadání \"…\" (přepis) je K POTVRZENÍ") },
+  { cmd: "předat bez výkresu [step] [odkaz]", en: "deliver without drawing [step] [link]", de: "übergeben ohne zeichnung [step] [link]", desc: tr("předá jen model: napřed proběhne kontrola úplnosti (bez výkresu kontrola) a každá věc, která na modelu chybí, předání zastaví; předání s výkresem se tím nemění") },
   { cmd: "předat [pdf] [step] [odkaz] [\"zpráva\"]", en: "deliver [pdf] [step] [link] [\"message\"]", de: "übergeben [pdf] [step] [link] [\"Nachricht\"]", desc: tr("předání výsledku protokolem (R24): model = výkres = originál kótu po kótě, souhrn SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ a stav HOTOVO / K POTVRZENÍ / BLOKOVÁNO; zpráva se žádostí o kontrolu („zkontrolujte si to“) nebo s tvrzením bez zeleného protokolu = ✗") },
 ];

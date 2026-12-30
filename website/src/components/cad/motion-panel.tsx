@@ -47,6 +47,7 @@ import { Num, Vec } from "./props";
 import { AsmPickButton } from "./asm-pick";
 import { MotorTargetPick } from "./motion-target-pick";
 import { toLocal } from "@/cad/geo-pick";
+import { MotionCheckRow } from "./w28pohyb/motion-check-row";
 import { FloatPanel } from "./ui";
 // vlna 22 (body 13–14): lišta přehrávání, uložené pohledy, anotace, export s pevným časováním
 import { findView } from "@/cad/motion-views";
@@ -1000,6 +1001,8 @@ export function MotionPanel({
                   ? tr("Nezkontrolováno – pro sestavu „{0}“ v tomto stavu se pohyb ještě nepočítal.", doc.name)
                   : tr("Nezkontrolováno – studie nemá motor.")}
         </p>
+        {/* KT28-13: spočítaný pohyb ještě není ověřený – kritérium a doklad */}
+        <MotionCheckRow doc={doc} env={() => envRef.current()} wait={waitEngine} disabled={!!busy} onDoc={onDoc} />
         {res && cur && (
           <div data-motion-result className="space-y-2 border-t border-[#e3e8ee] pt-2">
             {/* pásy fází nad časovou osou: skutečný okamžik začátku každé fáze (klik = první krok fáze) */}

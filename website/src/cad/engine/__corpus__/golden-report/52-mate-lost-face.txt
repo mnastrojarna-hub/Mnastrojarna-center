@@ -18,7 +18,9 @@ Prvky:
 ✓ komponenta „Deska A“ vložena do sestavy (ukotvená)
 ✓ komponenta „Přidržovač“ vložena do sestavy
 ✓ vazba Kontakt „Přidržovač“ F5 → „Deska A“ F3: ok · „Přidržovač“ poloha [5; 10; 5]
+  změna polohy: „Přidržovač“ posun Z −25 mm
 ✓ vazba Zarovnat „Přidržovač“ F3 → „Deska A“ F2: ok · „Přidržovač“ poloha [5; 0; 5]
+  změna polohy: „Přidržovač“ posun Y −10 mm
 kolize: žádný průnik (objem nad 0,001 mm³) – 2 komponent · vůle nekontrolována (pohyb vůle "A" "B" min 0,05)
 
 Dokument: „Sestava A“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
@@ -68,6 +70,7 @@ Kolize: 1 – skutečné 1: Deska A × Přidržovač (500,0 mm³) v místě [10;
 ℹ řádek 3: vazba 2: B F2 → F3 po úpravě dílu (táž rovina / osa, plocha změnila velikost)
 ✓ vazba 1 (Kontakt „Přidržovač“ F5 → „Deska A“ F6): plocha B F3 → F6 · ok
   pohnuto: „Přidržovač“ poloha [5; 0; 10]
+  změna polohy: „Přidržovač“ posun Z +5 mm
 Vazby sestavy „Sestava A“: 2 (2 ok)
  1. Kontakt „Přidržovač“ F5 → „Deska A“ F6 – ok
  2. Zarovnat „Přidržovač“ F3 → „Deska A“ F3 – ok

@@ -515,7 +515,7 @@ function solveWorm(v: GearData): PairResult {
   const rot = rotOf([[-1, 0, 0], [0, 0, 1], [0, 1, 0]]);
   const rows = [R("i", tr("Převod"), "i", fix(z2 / z1, 3), ""), R("a", tr("Osová vzdálenost"), "a", fix(a), "mm"), R("gamma", tr("Úhel stoupání"), "γ_m", fix(Math.atan(z1 / q) / DEG, 4), "°"), R("L", tr("Délka závitu šneku"), "L", fix(L, 1), "mm"), R("jn", tr("Boční vůle"), "jₙ", fix(jn), "mm", "check")];
   if (!bore2) issues.push(noBore(2));
-  return done(issues, rows, [w1, w2], [{ at: [r4(a), r4(-L / 2), r4(bw / 2)], rot }, { at: [0, 0, 0], rot: [0, 0, 0] }], { kind: "gear", teeth: [z1, z2], flip: false, faceA: boreFace(shaftD), faceB: boreFace(bore2) }, asmName);
+  return done(issues, rows, [w1, w2], [{ at: [r4(a), r4(-L / 2), r4(bw / 2)], rot }, { at: [0, 0, 0], rot: [0, 0, 0] }], { kind: "gear", teeth: [z1, z2], /* KT28-15: levý šnek žene kolo opačně než pravý */ flip: hand === "left", faceA: boreFace(shaftD), faceB: boreFace(bore2) }, asmName);
 }
 
 // ---------------- cykloidní, řetěz, řemen ----------------

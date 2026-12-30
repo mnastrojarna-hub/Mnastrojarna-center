@@ -15,6 +15,7 @@
 import { knownMaterialId } from "./material-designation";
 import { massValue } from "./agent-mass";
 import { getLang, tr } from "./i18n";
+import { fmt } from "./w28start/num-text";
 import { supplyKindOf, supplyWord, supplyWordsHelp, supplyOf, supplySection, kindsIn, bomNotes } from "./bom-model";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { defaultMoldBase, moldGuideIssue, type BomRow, type CompPattern, type MoldBaseParams } from "./assembly";
@@ -23,6 +24,9 @@ import { isKinMate } from "./mates-kin";
 import { springStatusLine, type SpringCheck } from "./asm-spring";
 import { lostSpringComps, springFixCmd } from "./spring-lost";
 import type { MotionCmd } from "./agent-motion";
+import type { Wheels } from "./w28pohyb/gear-sense";
+import { chainLines, CHAIN_WORDS, parseChain, type ChainCmd } from "./w28pohyb/chain-cmd";
+import { chainLinks } from "./w28pohyb/chain-follow";
 import type { AsmComponent, CadDoc, LostRef, Mate, MateRef, SupplyKind, Vec3 } from "./types";
 import type { StaleHint } from "./asm-refresh";
 import { parseAsmWeld, type AsmWeldCmd } from "./asm-weld";
@@ -69,6 +73,8 @@ export type AsmCmd =
       flip: boolean;
       center: boolean;
       name?: string;
+      /** druh soukolí (Ozubení, KT28-15) – orientaci vazby program dopočte */
+      wheels?: Wheels;
       /** pokročilé vazby: druhá plocha A / B (Šířka, Závěs, Drážka), rovina souměrnosti (komponenta `c`, plocha `faceC`), meze */
       faceA2?: FaceSpec;
       faceB2?: FaceSpec;
@@ -79,7 +85,10 @@ export type AsmCmd =
     }
   | { k: "mates"; resolve?: true }
   | { k: "freedom" }
-  | { k: "mateEdit"; ref: string; value?: number; flip?: boolean; suppress?: boolean; del?: boolean; name?: string; min?: number; max?: number; /** nový výběr plochy strany (ztracená reference – vlna 22, bod 20) */ face?: { side?: "a" | "b" | "c" | "d"; spec: FaceSpec }; /** preferovaná strana meze (vlna 22, bod 2): min | max | null = žádná */ prefer?: "min" | "max" | null }
+  /** smysl otáčení soukolí (KT28-15) */
+  | { k: "gearSense" }
+  | ChainCmd
+  | { k: "mateEdit"; ref: string; value?: number; flip?: boolean; suppress?: boolean; del?: boolean; name?: string; min?: number; max?: number; /** nový výběr plochy strany (ztracená reference – vlna 22, bod 20) */ face?: { side?: "a" | "b" | "c" | "d"; spec: FaceSpec }; /** preferovaná strana meze (vlna 22, bod 2): min | max | null = žádná */ prefer?: "min" | "max" | null; /** druh soukolí vazby Ozubení (KT28-15) */ wheels?: Wheels }
   | { k: "comp"; comp: string; patch: CompPatch }
   | { k: "remove"; comps: string[] }
   | { k: "duplicate"; comp: string; offset: Vec3 }
@@ -108,7 +117,7 @@ export type AsmCmd =
   | { k: "motion"; cmd: MotionCmd }
   /** pružina mezi dvěma komponentami (cad/asm-spring-agent.ts): dosedací plochy A / B (bez plochy = nejbližší kolmá rovina), L0, Ln, c */
   | { k: "spring"; comp: string; a?: string; faceA?: FaceSpec; b?: string; faceB?: FaceSpec; free?: number; solid?: number; rate?: number; remove?: boolean; /** vedená dírou / kapsou nebo trnem (`vedená ano|ne` – vzpěr se pak nehlásí) */ guided?: boolean; /** nová pružina z tabulky (cad/asm-spring-between.ts) */ create?: { d?: number; De?: number; n?: number; at?: Vec3; name?: string; material?: string }; /** do všech děr vzoru (stejný Ø a osa) */ holes?: boolean; /** `sestava pružina nápověda` */ help?: boolean }
-  | { k: "springs" }
+  | { k: "springs"; /** jen tato pružina (KT28-07) */ comp?: string }
   /** značka svaru ISO 2553 mezi dvěma komponentami (U12, cad/asm-weld.ts) */
   | AsmWeldCmd;
 
@@ -144,6 +153,7 @@ const num = (t: string): number => {
 
 const DEGREES = W("stupně", "stupeň", "degrees", "degree");
 const OF = W("of");
+const WHEEL_TURN = W("otáčení", "ozubení", "rotation", "gears");
 const FREEDOM = W("volnosti", "volnost", "freedom", "dof", "freiheitsgrade", "freiheitsgrad");
 /** podpříkazy `sestava …` (pořadí = pořadí v hlášce o neznámém podpříkazu) */
 const SUB: [AsmSub, Set<string>][] = [
@@ -151,6 +161,8 @@ const SUB: [AsmSub, Set<string>][] = [
   ["mate", W("vazba", "mate", "constraint", "verknüpfung", "verknuepfung", "bedingung")],
   ["mates", W("vazby", "mates", "constraints", "verknüpfungen", "verknuepfungen", "bedingungen")],
   ["freedom", new Set([...DEGREES, ...FREEDOM])],
+  ["chain", W(...CHAIN_WORDS)],
+  ["gearSense", W("smysl", "smysly", "sense", "drehsinn")],
   ["comp", W("komponenta", "component", "komponente", "comp")],
   ["list", W("komponenty", "components", "komponenten", "seznam", "list", "liste")],
   ["remove", W("odebrat", "odstranit", "smazat", "remove", "delete", "entfernen", "löschen", "loeschen")],
@@ -176,7 +188,7 @@ const SUB: [AsmSub, Set<string>][] = [
   ["weld", W("svar", "weld", "naht", "schweißnaht", "schweissnaht")],
   ["welds", W("svary", "welds", "nähte", "naehte", "schweißnähte", "schweissnaehte")],
 ];
-type AsmSub = "freedom" | "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh" | "derive" | "same" | "weld" | "welds";
+type AsmSub = "chain" | "gearSense" | "freedom" | "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh" | "derive" | "same" | "weld" | "welds";
 /** sestava odvozený díl [jako "Název"] [oddělené] | sestava odvozený obnovit (GUI-B09) */
 const DERIVE = {
   part: W("díl", "dil", "part", "teil"),
@@ -548,6 +560,11 @@ function parseAssembly(c: Cur): AsmCmd {
         c.i++;
       }
       return { k: "freedom" };
+    case "chain":
+      return parseChain(c);
+    case "gearSense":
+      if (c.is(WHEEL_TURN)) c.i++; // „sestava smysl otáčení“
+      return { k: "gearSense" };
     case "mates":
       // „sestava vazby přepočítat“ = tlačítko Přepočítat vazby v panelu sestavy (vlna 24, kolo 3b – VAZ-limitAngle/limitDistance)
       if (!c.done && c.is(RESOLVE)) {
@@ -650,7 +667,7 @@ function parseAssembly(c: Cur): AsmCmd {
     case "open":
       return { k: "open", comp: compArg(c, tr("chybí název komponenty: sestava otevřít \"Čep\"")) };
     case "springs":
-      return { k: "springs" };
+      return c.done ? { k: "springs" } : { k: "springs", comp: compArg(c, SPRING_USE()) };
     case "spring":
       return c.done ? { k: "springs" } : parseSpring(c);
     case "weld":
@@ -1057,6 +1074,9 @@ function parseMate(c: Cur): AsmCmd {
       const spec = faceArg(c);
       if (!spec) throw new Error(tr("vazba „{0}“: plocha – zadejte stranu a plochu: plocha b F6 | plocha +Z (výpis ploch: sestava plochy \"…\")", ref.t));
       out.face = { ...(side ? { side } : {}), spec };
+    } else if (c.is(WHEELS)) {
+      c.i++;
+      out.wheels = wheelsArg(c);
     } else if (c.is(PREFER_WORD)) {
       // preferovaná strana meze: preferovat max | min | ne (EN prefer, DE bevorzugen)
       c.i++;
@@ -1069,7 +1089,7 @@ function parseMate(c: Cur): AsmCmd {
       } else throw new Error(tr("preferovat: min | max | ne – strana meze, u které má díl zůstat, když ho vazby neurčují"));
     } else throw new Error(tr("vazba „{0}“: neznámá úprava „{1}“ – hodnota=N | obráceně | potlačit | zapnout | smazat | název \"…\" | plocha a|b <plocha> (novou vazbu začněte druhem: kontakt, zarovnat, vystředit, souosost, vzdálenost, úhel, rovnoběžně, ukotvit)", ref.t, c.peek()!.t));
   }
-  if (out.value === undefined && out.flip === undefined && out.suppress === undefined && !out.del && out.name === undefined && out.min === undefined && out.max === undefined && !out.face && out.prefer === undefined) throw new Error(tr("vazba „{0}“: co s ní? hodnota=N | obráceně | potlačit | zapnout | smazat | název \"…\" | plocha a|b <plocha>", ref.t));
+  if (out.value === undefined && out.flip === undefined && out.suppress === undefined && !out.del && out.name === undefined && out.min === undefined && out.max === undefined && !out.face && out.prefer === undefined && !out.wheels) throw new Error(tr("vazba „{0}“: co s ní? hodnota=N | obráceně | potlačit | zapnout | smazat | název \"…\" | plocha a|b <plocha>", ref.t));
   return out;
 }
 
@@ -1079,6 +1099,21 @@ const MIRROR_POS = W("poloha", "polohu", "position", "placement", "lage");
 const LIMIT_WORD = W("mez", "limit", "grenze", "grenzwert");
 /** preferovaná strana meze (vlna 22, bod 2) */
 const PREFER_WORD = W("preferovat", "preference", "preferovaná", "prefer", "preferred", "bevorzugen", "bevorzugt");
+const WHEELS = W("druh", "typ", "type", "kind", "art");
+const WHEEL_WORDS: [Wheels, Set<string>][] = [
+  ["external", W("vnější", "external", "outer", "aussen", "außen", "aussenverzahnung", "außenverzahnung")],
+  ["internal", W("vnitřní", "internal", "inner", "innen", "innenverzahnung")],
+  ["chain", W("řetěz", "řetězový", "chain", "kette")],
+  ["belt", W("řemen", "řemenový", "belt", "riemen")],
+  ["other", W("jiný", "jiné", "převodovka", "other", "any", "andere", "anderes")],
+];
+/** druh soukolí za slovem `druh` (KT28-15) */
+function wheelsArg(c: Cur): Wheels {
+  const hit = WHEEL_WORDS.find(([, w]) => c.is(w));
+  if (!hit) throw new Error(tr("druh soukolí: vnější | vnitřní | řetěz | řemen | jiný (jiný = smysl otáčení nekontrolovat)"));
+  c.i++;
+  return hit[0];
+}
 const PREFER_NONE = W("ne", "žádná", "zadna", "vyp", "none", "no", "off", "keine", "nein", "aus");
 const DIST_WORD = W("vzdálenosti", "vzdálenost", "distance", "abstand", "abstands");
 const ANGLE_WORD = W("úhlu", "úhel", "angle", "winkel", "winkels");
@@ -1105,7 +1140,7 @@ const TWO_A = new Set<MateKind>(["width", "hinge"]);
 const TWO_B = new Set<MateKind>(["width", "slot", "hinge"]);
 const KIN_USE = () =>
   tr(
-    "sestava vazba kolmo|tečně|shodně|symetricky|šířka|dráha|drážka|závěs|zámek|mez vzdálenosti|mez úhlu|ozubení|hřeben|šroub|vačka|kardan \"A\" <plocha|E5|V3> [2. plocha] \"B\" <plocha> [2. plocha] [rovina \"C\" <plocha>] [poměr N | zuby z1 z2 | stoupání P | dráha mm/ot | modul m zuby z] [min N] [max N] [poloha N] [obráceně|levý|vnitřní] [název \"…\"]",
+    "sestava vazba kolmo|tečně|shodně|symetricky|šířka|dráha|drážka|závěs|zámek|mez vzdálenosti|mez úhlu|ozubení|hřeben|šroub|vačka|kardan \"A\" <plocha|E5|V3> [2. plocha] \"B\" <plocha> [2. plocha] [rovina \"C\" <plocha>] [poměr N | zuby z1 z2 | stoupání P | dráha mm/ot | modul m zuby z] [min N] [max N] [poloha N] [obráceně|levý|vnitřní] [druh vnější|vnitřní|řetěz|řemen|jiný] [název \"…\"]",
   );
 
 /** Pokročilá / mechanická vazba: komponenty, plochy (u Šířky / Drážky / Závěsu po dvou), rovina souměrnosti, poměr, stoupání, meze. */
@@ -1173,6 +1208,9 @@ function parseKinMate(c: Cur, kind: KinMateType): AsmCmd {
     } else if (c.is(KO.max) || c.is(KO.to)) {
       c.i++;
       out.max = c.num(tr("max"));
+    } else if (kind === "gear" && c.is(WHEELS)) {
+      c.i++;
+      out.wheels = wheelsArg(c);
     } else if (c.is(O.flip) || c.is(KO.left) || c.is(KO.internal)) {
       c.i++;
       out.flip = true;
@@ -1192,11 +1230,7 @@ function parseKinMate(c: Cur, kind: KinMateType): AsmCmd {
 
 export const kindLabel = (k: MateKind): string => (k === "center" ? "Vystředit" : MATE_LABEL[k]);
 
-export const fmt = (n: number, d = 2): string => {
-  if (!Number.isFinite(n)) return "–";
-  const s = String(Math.round(n * 10 ** d) / 10 ** d || 0);
-  return getLang() === "en" ? s : s.replace(".", ",");
-};
+export { fmt };
 export const pt = (v: Vec3, d = 2) => `[${v.map((x) => fmt(x, d)).join("; ")}]`;
 
 /** Komponenta nejvyšší úrovně podle názvu (bez ohledu na velikost písmen a diakritiku) nebo pořadí `#3`; chyba vyjmenuje komponenty. */
@@ -1443,11 +1477,13 @@ export function mateText(doc: CadDoc, m: Mate): string {
   return parts.join(" · ");
 }
 
+/** slovo druhu soukolí tak, jak se zadává (KT28-15) */
+const wheelsWord = (w: Wheels): string => ({ external: tr("vnější"), internal: tr("vnitřní"), chain: tr("řetěz"), belt: tr("řemen"), other: tr("jiný") })[w];
 /** Hodnoty pokročilé vazby do textu: poměr, stoupání, dráha na otáčku, meze, poloha v drážce, rovina souměrnosti. */
 function kinMateParts(m: Mate, face: (r: Mate["a"]) => string, name: (id: string) => string): string[] {
   switch (m.type) {
     case "gear":
-      return [tr("poměr {0}", fmt(m.value ?? 1, 4))];
+      return [tr("poměr {0}", fmt(m.value ?? 1, 4)), ...(m.wheels ? [tr("druh: {0}", wheelsWord(m.wheels))] : [])];
     case "screw":
       return [tr("stoupání {0} mm", fmt(m.value ?? 0, 4))];
     case "rack":
@@ -1518,10 +1554,12 @@ export const mateConflictLine = (c: { no: number; mate: string; why: string }) =
 
 /** Řádky stavu sestavy pro `docStatusText`: komponenty s polohou (⚓ = ukotvená) a souhrn vazeb. */
 export function asmStatusLines(doc: CadDoc, status?: Record<string, MateStatus>, matesStale = false, springs?: SpringCheck, conflicts: readonly { no: number; mate: string; why: string }[] = []): string[] {
-  const comps = doc.components ?? [];
+  const links = chainLinks(doc); // KT28-18: články řetězu jedním řádkem
+  const comps = (doc.components ?? []).filter((c) => !links.has(c.id));
   const MAX = 60;
   const items = comps.slice(0, MAX).map((c) => `${c.name}${c.alias ? ` [${c.alias}]` : ""} ${pt(c.placement.position)}${rotText(c.placement.rotation)}${isFixed(doc, c) ? " ⚓" : ""}${c.hidden ? tr(" (skrytá)") : ""}${c.source.kind === "asm" ? tr(" (podsestava)") : ""}`);
   const out = [tr("Komponenty: {0}", items.join(" · ") || tr("žádné")) + (comps.length > MAX ? tr(" … a dalších {0} (sestava)", comps.length - MAX) : "")];
+  if (doc.chains?.length) out.push(...chainLines(doc));
   // stav vazeb pro jiné polohy, než má dokument (přepočet by komponenty posunul) – nikdy mlčky „ok“ (engine/result-key.ts)
   if (doc.mates?.length) out.push(tr("Vazby: {0}", matesSummary(doc, status)) + (matesStale ? ` – ${tr("NEPLATÍ pro polohy v dokumentu: stav je až po přepočtu vazeb, který by komponenty posunul (sestava vazby)")}` : ""));
   // vazba v konfliktu s důvodem – jako výpis `sestava vazby` (VER6-SLOT-NACTENI): nikdy jen „1 konflikt“ bez proč

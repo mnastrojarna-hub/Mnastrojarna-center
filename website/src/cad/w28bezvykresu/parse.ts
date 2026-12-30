@@ -22,6 +22,10 @@ export type MbdCmd = { kind: "mbd" } & (
   | { op: "clear"; targets: MbdTarget[] | "all" }
   | { op: "paint"; on: boolean }
   | { op: "legend" }
+  /** BD28-08: obecná tolerance a drsnost dílu; null = zrušit */
+  | { op: "general"; tol?: string; ra?: string; clear?: true }
+  /** BD28-08: kontrola úplnosti; `step` = po ní i soubor pro dílnu */
+  | { op: "check"; step?: true }
   | { op: "propose" }
   | { op: "confirm" | "dismiss"; which: string[] | "all" }
   | { op: "table"; act: "show" }
@@ -38,6 +42,10 @@ const FACE_H = W("plocha", "plochy", "ploše", "face", "faces", "surface", "flä
 const LIST = W("seznam", "výpis", "list", "liste", "stav", "status", "legenda", "legend", "legende");
 const CLEAR = W("zrušit", "smazat", "odstranit", "clear", "remove", "delete", "entfernen", "löschen", "loeschen");
 const ALL = W("vše", "všechny", "všechno", "all", "alle", "alles");
+const GENERAL = W("obecná", "obecná:", "general", "allgemein", "allgemeine");
+const WITHOUT = W("bez", "without", "ohne");
+const DRAWING = W("výkresu", "drawing", "zeichnung");
+const CHECK = W("kontrola", "check", "prüfen", "pruefen", "prüfung");
 const COLORS_H = W("barvy", "colors", "colours", "farben");
 const BY = W("podle", "by", "nach");
 const TOLS = W("tolerancí", "tolerance", "tolerances", "toleranzen", "toleranz");
@@ -58,6 +66,8 @@ const SIDE = W("horní", "spodní", "dolní", "přední", "zadní", "levá", "pr
 export const mbdUsage = (): string => tr("tolerance plocha F7 H7 · F2 Ra 0,8 · F3 rovinnost 0,02 A · \"Díra 1\" M8-6H · F1 dosedací · tolerance plocha [seznam] · tolerance plocha zrušit F7|vše");
 export const colorsUsage = (): string => tr("barvy podle tolerancí [vyp] · barvy (legenda) · barvy navrhnout · barvy potvrdit 1 3|vše · barvy odmítnout 2|vše");
 export const tableUsage = (): string => tr("barevná tabulka [nástrojárna|obrábění|prázdná] · řádek H7 #d92b2b \"popis\" · smazat H7 · uložit|načíst firma · uložit|načíst \"tabulka.json\"");
+
+export const withoutUsage = (): string => tr("bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu)");
 
 type Tok = { s: string; q: boolean };
 function toks(line: string): Tok[] {
@@ -173,11 +183,41 @@ function parseTable(l: Tok[]): MbdCmd {
   throw new Error(tr("barevná tabulka: „{0}“ neznám – {1}", l.map((t) => t.s).join(" "), tableUsage()));
 }
 
+export const generalUsage = (): string => tr("tolerance obecná ISO 2768-mK [Ra 3,2] · tolerance obecná \"ISO 22081\" · tolerance obecná zrušit");
+/** obecná tolerance: „ISO 2768-mK“ v jednom tvaru, jiný předpis v uvozovkách; k tomu drsnost */
+function parseGeneral(l: Tok[]): MbdCmd {
+  if (l.length === 1 && !l[0].q && CLEAR.has(fold(l[0].s))) return { kind: "mbd", op: "general", clear: true };
+  let ra: string | undefined;
+  const rest: Tok[] = [];
+  for (let i = 0; i < l.length; i++) {
+    const m = l[i].q ? null : /^(R[az])(\d+(?:[.,]\d+)?)?$/i.exec(l[i].s);
+    if (!m) rest.push(l[i]);
+    else {
+      const v = m[2] ?? l[++i]?.s ?? "";
+      if (!/^\d+(?:[.,]\d+)?$/.test(v)) throw new Error(tr("tolerance plocha: za {0} patří hodnota, např. Ra 0,8", m[1]));
+      ra = `R${m[1][1].toLowerCase()} ${v.replace(".", ",")}`;
+    }
+  }
+  const s = rest.map((t) => t.s).join(" ").trim();
+  const iso = /^(?:ISO\s*)?2768\s*[-–]?\s*([fmcv])\s*([HKL])?$/i.exec(s);
+  const tol = iso ? `ISO 2768-${iso[1].toLowerCase()}${(iso[2] ?? "").toUpperCase()}` : /^ISO\s*22081$/i.test(s) ? "ISO 22081" : rest.length === 1 && rest[0].q && s ? s.slice(0, 80) : undefined;
+  if ((s && !tol) || (!tol && !ra)) throw new Error(s ? tr("obecná tolerance: „{0}“ neznám – {1}", s, generalUsage()) : generalUsage());
+  return { kind: "mbd", op: "general", ...(tol ? { tol } : {}), ...(ra ? { ra } : {}) };
+}
+
 /** řádek bezvýkresové dokumentace, jinak null (jiný příkaz) */
 export function parseMbdLine(line: string): MbdCmd | null {
   const m = /^\s*(\S+)(?:\s+(\S+))?/.exec(line);
   if (!m) return null;
   const [h, h2] = [fold(m[1]), fold(m[2] ?? "")];
+  if (WITHOUT.has(h) && !h2) throw new Error(withoutUsage());
+  if (WITHOUT.has(h) && DRAWING.has(h2)) {
+    const l = toks(line).slice(2).map((t) => fold(t.s));
+    if (!l.length || (l.length === 1 && (CHECK.has(l[0]) || LIST.has(l[0])))) return { kind: "mbd", op: "check" };
+    if (l.length === 1 && /^ste?p$/.test(l[0])) return { kind: "mbd", op: "check", step: true };
+    throw new Error(tr("bez výkresu: „{0}“ neznám – {1}", l.join(" "), withoutUsage()));
+  }
+  if (TOL_H.has(h) && GENERAL.has(h2)) return parseGeneral(toks(line).slice(2));
   if (h === "farbtabelle") return parseTable(toks(line).slice(1));
   if ((h === "barevna" && h2 === "tabulka") || (/^colou?r$/.test(h) && h2 === "table")) return parseTable(toks(line).slice(2));
   if (h === "barevna" && !h2) throw new Error(tableUsage());
@@ -222,6 +262,11 @@ export const MBD_COMMANDS = [
     cmd: "barvy podle tolerancí [vyp] · barvy · barvy navrhnout · barvy potvrdit 1 3|vše · barvy odmítnout 2|vše · výkres aktualizovat tolerance",
     en: "colors by tolerance [off] / colors / colors propose / colors confirm 1 3 / colors dismiss 2 / drawing update tolerances",
     de: "farben nach toleranzen [aus] / farben / farben vorschlagen / farben bestätigen 1 3 / farben ablehnen 2 / zeichnung aktualisieren toleranzen",
+  },
+  {
+    cmd: "bez výkresu kontrola · bez výkresu step · tolerance obecná ISO 2768-mK [Ra 3,2] · tolerance obecná zrušit",
+    en: "without drawing check / without drawing step / tolerance general ISO 2768-mK Ra 3.2 / tolerance general clear",
+    de: "ohne zeichnung prüfen / ohne zeichnung step / toleranz allgemein ISO 2768-mK Ra 3,2 / toleranz allgemein entfernen",
   },
   {
     cmd: "barevná tabulka [nástrojárna|obrábění|prázdná] · barevná tabulka řádek H7 #d92b2b \"popis\" · barevná tabulka smazat H7 · barevná tabulka uložit|načíst firma|\"tabulka.json\"",

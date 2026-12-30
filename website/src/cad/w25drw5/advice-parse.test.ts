@@ -35,6 +35,11 @@ const INSTANCES: Record<string, string> = {
   "výkres razítko …": 'výkres razítko název="Deska"',
   'upravit "prvek" parametr=nová hodnota': 'upravit "Díra 1" diameter=12',
   "kóta a1 …": "kóta a1 doplní zákazník",
+  "sestava řetěz vazba 7 článků X": "sestava řetěz vazba 7 článků 60",
+  "assembly chain mate 7 links X": "assembly chain mate 7 links 60",
+  "baugruppe kette verknüpfung 7 glieder X": "baugruppe kette verknüpfung 7 glieder 60",
+  "tolerance plocha …": "tolerance plocha F7 H7",
+  "tolerance obecná …": "tolerance obecná ISO 2768-mK",
   "drawing edit a1 offset=…": "drawing edit a1 offset=12",
   'drawing edit a1 shift="dx dy"': 'drawing edit a1 shift="5 -3"',
   "zeichnung bearbeiten a1 versatz=…": "zeichnung bearbeiten a1 versatz=12",
@@ -55,6 +60,14 @@ const PROSE = new Set([
   "kusovník na samostatném listu",
   "kóty z modelu",
   "důvod jen věcně",
+  // „bez výkresu …“ je příkaz, běžné „bez něčeho“ ne
+  "bez --resume",
+  "without --resume",
+  "ohne --resume",
+  "bez z = povrch",
+  "without z = the surface",
+  "ohne z = Oberfläche",
+  "bez něj žádné „hotovo“",
 ]);
 
 /** jména příkazů bez voleb v radě („v CLI použij výkres export“) – jen pojmenování, ne celý řádek */

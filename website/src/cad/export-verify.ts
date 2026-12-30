@@ -299,7 +299,7 @@ export async function asmPartJob(doc: CadDoc, o: { step?: boolean; looks?: Look[
  * kontroluje i přesnou metodou (do `EXACT_AUTO_FACES` ploch, 22a); model přesně jen tehdy, když soubor přesnou kontrolou
  * neprojde (aby hláška rozlišila „vadu přinesl soubor“ od „model je vadný už sám“) – u platného souboru se čas neplýtvá.
  */
-export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step" | "brep", full = false, exactMax = EXACT_AUTO_FACES): Promise<{ model: KernelShapeStats; file: KernelShapeStats }> {
+export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step" | "brep", full = false, exactMax = EXACT_AUTO_FACES): Promise<{ model: KernelShapeStats; file: KernelShapeStats; pmi?: import("./w28bezvykresu/pmi-check").PmiStats }> {
   // N19-02: nejdřív míry modelu, pak se těleso modelu uvolní a teprve potom se načte soubor – v paměti jádra nikdy nejsou
   // obě velká tělesa najednou (velká sestava: model + znovu načtený STEP vyčerpaly haldu 4 GB)
   let body: r.AnyShape | null = await shapeOfDoc(doc);
@@ -312,6 +312,10 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
     noteBug(bug0, "export-verify.exportStats");
     /* bez meze tolerancí hláška příčinu netvrdí */
   }
+  // BD28-06: které tolerance má soubor nést (čte se z modelu, dokud je v paměti)
+  const pk = format === "step" && (doc.functional?.length || doc.mbd) ? await import("./w28bezvykresu/pmi-kernel") : null;
+  const want = pk?.pmiExpected(doc, body) ?? null;
+  const pmi = want ? { pmi: pk!.pmiStats(want, bytes) } : {};
   free(body);
   body = null;
   let file: r.AnyShape | null = null;
@@ -337,7 +341,7 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
         /* bez měr modelu hláška příčinu netvrdí */
       }
     } else delete modelStats.maxTol;
-    return { model: modelStats, file: fileStats };
+    return { model: modelStats, file: fileStats, ...pmi };
   } finally {
     free(file);
     free(body);

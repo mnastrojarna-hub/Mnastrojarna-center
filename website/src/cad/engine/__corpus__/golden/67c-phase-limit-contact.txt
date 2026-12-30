@@ -20,6 +20,7 @@
 ✓ vazba Zámek „Pružina“ → „Přidržovač“: ok · poloha beze změny
   dosedací plochy pružiny „Pružina“: „Přidržovač“ F6 rovinná +Z → „Deska A“ F5 rovinná −Z
 ✓ pružina „Pružina“: délka 25 mm · L0 32 · Ln 14 · stlačení 7 mm · síla 140 N (c 20 N/mm)
+  „Pružina“ · rovnováha – pružina tlačí díl na doraz „Mez“
 ✓ fáze 1. Nájezd · od začátku studie
 ✓ fáze 2. Přidržení · vazba „Dosed“ ≤ 0
 ✓ fáze 3. Návrat · vazba „ZDVIH“ ≥ 28
@@ -35,6 +36,7 @@ Pohybová studie: 24 kroků · 2 s · motory: lineární motor · ZDVIH „Deska
  stojí: 1 („Rám“)
 Vazby splněny ve všech krocích
  ✓ pružina „Pružina“: délka 25 mm (min 19,15 · L0 32 · Ln 14) · síla 140 N (max 257 N)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Fáze studie: 3
   1. Nájezd · od začátku studie
   2. Přidržení · vazba „Dosed“ ≤ 0

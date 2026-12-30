@@ -26,6 +26,7 @@ Pohybová studie: 4 kroky · 2 s · motory: lineární motor · ZDVIH „Přidr�
  „Přidržovač“ + 1 díl (tuhá skupina – zámek / pevné vazby): ΔZ −30,35 mm
  stojí: 2 („Deska A“, „Vodítko“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 → motor 2 přijat, ale je v konfliktu (motion.motor-conflict): lineární motor · VEDENÍ „Přidržovač“ → „Vodítko“ · posuv od výchozí polohy 0 → -10 mm ↓ zdvih 10 mm
  pohání: „Přidržovač“ + 1 díl – spolu s ním kvůli pevné vazbě (zámku): „Šroub M12“ · směr −Z
 Pohybová studie: 4 kroky · 2 s · motory: lineární motor · ZDVIH „Přidržovač“ → „Deska A“ · hodnota vazby 57,5 → 27,15 mm ↓ zdvih 30,35 mm; lineární motor · VEDENÍ „Přidržovač“ → „Vodítko“ · posuv od výchozí polohy 0 → -10 mm ↓ zdvih 10 mm
@@ -35,6 +36,7 @@ Pohybová studie: 4 kroky · 2 s · motory: lineární motor · ZDVIH „Přidr�
 ⚠ nesplněné vazby v 4 krocích (mechanismus se zasekl nebo motor překročil meze)
  ⚠ motion.conflict pohyb porušuje vazbu „ZDVIH Přidržovač → Deska A“ v kroku 1–4 (t = 0.5–2 s)
  ⚠ motion.conflict pohyb porušuje vazbu „motor 2: VEDENÍ Přidržovač → Vodítko“ v kroku 1–4 (t = 0.5–2 s)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ⚠ řádek 26: motor 2 (VEDENÍ) pohání stejný stupeň volnosti „Přidržovač“ jako motor 1 (ZDVIH) – díl nemůže splnit oba motory najednou a výpočet je rozloží (motor na mezi / nesplněné vazby); smažte jeden motor, nebo je rozdělte do fází / časových oken
 ⚠ řádek 26: motor 1 je v rozporu s jiným motorem v krocích 1–4 (t = 0.5–2 s): žádáno 49,913 → 27,15 mm, dosaženo 52,456 mm – rozpor: motor 2 (VEDENÍ) – tentýž stupeň volnosti; příčina: dva motory žádají tentýž stupeň volnosti různě – poloha dílů je KOMPROMIS obou požadavků (žádný motor nedosáhne své hodnoty), ne zastavení na mezi; motory dejte na různé stupně volnosti, rozdělte jim časová okna, nebo nastavte na mezi chyba (neplatné kroky)
 ✓ Kvádr 1 (box) · přidáno 100000 mm³ · těleso platné
@@ -60,6 +62,7 @@ Pohybová studie: 4 kroky · 2 s · motory: lineární motor · ZDVIH „Přidr�
  „Přidržovač“ + 1 díl (tuhá skupina – zámek / pevné vazby): ΔZ −20,35 mm
  stojí: 2 („Deska A“, „Vodítko“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 2: motor 1 na vazbě „ZDVIH“ nahrazen novým zadáním – další úsek za ním: pohyb motor … navázat (nebo … pak …); motor s jiným začátkem: okno T0..T1 / fáze N
 ✓ motor 1: lineární motor · ZDVIH „Přidržovač“ → „Deska A“ · hodnota vazby 57,5 → 37,15 (1 s) → 57,5 (2 s) mm ↓↑ zdvih 20,35 mm · úseků 2
  pohání: „Přidržovač“ + 1 díl – spolu s ním kvůli pevné vazbě (zámku): „Šroub M12“ · směr −Z
@@ -68,12 +71,14 @@ Pohybová studie: 4 kroky · 2 s · motory: lineární motor · ZDVIH „Přidr�
  „Přidržovač“ + 1 díl (tuhá skupina – zámek / pevné vazby): ΔZ −20,35 mm · na konci zpět ve výchozí poloze
  stojí: 2 („Deska A“, „Vodítko“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 Pohybová studie: motorů 1 · kroků 4 · 2 s · r·?
  1. lineární motor · ZDVIH „Přidržovač“ → „Deska A“ · hodnota vazby 57,5 → 37,15 (1 s) → 57,5 (2 s) mm ↓↑ zdvih 20,35 mm · úseků 2
 Úroveň simulace: kinematika – polohy jen z vazeb a motorů – pružiny se měří, ale netlačí; díl, kterého polohu vazby neurčují, zůstává, kde byl (zvoleno automaticky: sestava nemá pružinu na pohyblivé komponentě; jiný režim: pohyb kinematika | kvazistatika | dynamika)
  „Přidržovač“ + 1 díl (tuhá skupina – zámek / pevné vazby): ΔZ −20,35 mm · na konci zpět ve výchozí poloze
  stojí: 2 („Deska A“, „Vodítko“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 
 Dokument: „S1“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
 Komponenty: Deska A [0; 0; 0] ⚓ · Vodítko [50; 50; -20] ⚓ · Přidržovač [20; 20; 67,5] · Šroub M12 [70; 70; 75,5]

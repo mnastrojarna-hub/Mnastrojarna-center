@@ -93,8 +93,8 @@ export function subscribeMotionStore(f: () => void): () => void {
 function studyKey(s: MotionStudy | undefined): string {
   if (!s) return "";
   // pohledy, video a anotace (vlna 22, bod 13–14) jsou jen zobrazení – po jejich změně výsledek dál platí
-  const { loop: _loop, dyn, views: _v, view: _a, video: _vi, annot: _an, ...rest } = s;
-  void [_loop, _v, _a, _vi, _an];
+  const { loop: _loop, dyn, views: _v, view: _a, video: _vi, annot: _an, check: _ch, proof: _pr, ...rest } = s; // KT28-13: kritérium a doklad výsledek nemění
+  void [_loop, _v, _a, _vi, _an, _ch, _pr];
   return JSON.stringify(s.mode === "dynamic" ? { ...rest, dyn } : rest);
 }
 /**

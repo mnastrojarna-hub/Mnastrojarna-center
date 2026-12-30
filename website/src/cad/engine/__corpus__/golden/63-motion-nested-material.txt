@@ -34,6 +34,7 @@ Pohybová studie: 5 kroků · 2 s · motory: lineární motor · Vzdálenost „
 Kolize: žádný průnik v 6 polohách · vůle nekontrolována (pohyb vůle "A" "B" min 0,05 | pohyb vůle pohyblivé min 0,05)
  kontrolováno spojitě i mezi polohami (6 poloh + 5 mezipoloh ze zjemnění)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 
 Dokument: „Sestava A“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
 Komponenty: Deska A [0; 0; 0] ⚓ · Přidržovač [40; 10; 30] · Skupina [0; 0; 0] (podsestava)
@@ -57,6 +58,7 @@ Pohybová studie: motorů 1 · kroků 5 · 2 s · kolize
 Kolize v pohybu: kroků s kolizí 4 z 6 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů v 4 krocích, první v kroku 2
  kontrolováno spojitě i mezi polohami (6 poloh + 1 mezipoloh ze zjemnění; úseky: dráha posuvu 1, průnik už v poloze 4)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 6: pohybová studie přepočítána – uložený výsledek neplatil, od výpočtu se změnilo: poloha, ukotvení, skrytí nebo vazby komponent v podsestavě „Skupina“
 ⚠ řádek 6: v pohybu „Přidržovač“ × „Skupina › Doraz“ od kroku 2 (t = 0,8 s): kroků 4, dvojic komponent 1, největší průnik 500 mm³ – místo [45; 15; 25,5] v kroku 2
 
@@ -77,6 +79,7 @@ Pohybová studie: 4 kroky · 2 s · motory: lineární motor · Vzdálenost „P
  „Přidržovač“: ΔZ −15 mm
  stojí: 2 („Deska A“, „Skupina“)
 Vazby splněny ve všech krocích
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ℹ řádek 4: délka studie změněna z 3 s na 2 s – určuje ji doba jízdy jediného motoru 1 (rozsah × rychlost); jinou délku zadejte pohyb čas T (motor po dojetí stojí)
 
 Dokument: „Sestava A“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
@@ -102,6 +105,7 @@ Vazby splněny ve všech krocích
 Dynamika: 0,02 s · krok 1 ms · 20 kroků · gravitace vyp · tlumení 0 N·s/mm · odraz 0
  „Přidržovač“ 0,0078 kg (z objemu × hustoty): v klidu
  Kontrola energie: odchylka 0 % z 0 J (největší pohybová energie nebo práce sil; mimo kroky s dotykem; tlumení 0 J, dotyky 0 J, zadané síly 0 J)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ✓ síla 10 N na vazbě „ZDVIH“ (kladná zvětšuje hodnotu vazby)
 Pohybová studie: motorů 0 · kroků 36
 Dynamika: krok 0,001 s · gravitace vyp · tlumení 0 N·s/mm · odraz 0 · síla vazba 2 ZDVIH: 10 N
@@ -110,6 +114,7 @@ Vazby splněny ve všech krocích
 Dynamika: 0,02 s · krok 1 ms · 20 kroků · gravitace vyp · tlumení 0 N·s/mm · odraz 0
  „Přidržovač“ 0,0078 kg (z objemu × hustoty): v klidu
  Kontrola energie: odchylka 0 % z 0 J (největší pohybová energie nebo práce sil; mimo kroky s dotykem; tlumení 0 J, dotyky 0 J, zadané síly 0 J)
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit
 ✓ Válec 1 (cylinder) · přidáno 4712,4 mm³ · těleso platné
 
 Dokument: „S1“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)

@@ -9,12 +9,13 @@
  *    a u každého, zda je ověřený (kontrola souboru / zpětné čtení výkresu R19). Výstup, který `předat` měl vytvořit a
  *    nevytvořil (PDF bez výkresu …), zpráva vyjmenuje i s důvodem.
  */
+import { physicsReason } from "../w28pohyb/verdict-parts";
 import { tr } from "../i18n";
 import type { Entry, OutFile } from "../engine/protocol-types";
 
 export type MsgState = "hotovo" | "k-potvrzeni" | "blokovano";
 
-export type JFields = { verified: boolean; open: number; missing: number; cmd: string; solid: string; export: string; link: string };
+export type JFields = { verified: boolean; open: number; missing: number; cmd: string; solid: string; export: string; link: string; physics?: string };
 
 /** řádek J (`J job=… verified=… open=… …`) → pole; null = řádek chybí / není J */
 export function parseJ(j: string | null | undefined): JFields | null {
@@ -24,7 +25,7 @@ export function parseJ(j: string | null | undefined): JFields | null {
     const v = Number(kv(k));
     return Number.isFinite(v) ? v : 0;
   };
-  return { verified: kv("verified") === "1", open: num("open"), missing: num("missing"), cmd: kv("cmd") ?? "ok", solid: kv("solid") ?? "none", export: kv("export") ?? "none", link: kv("link") ?? "none" };
+  return { verified: kv("verified") === "1", open: num("open"), missing: num("missing"), cmd: kv("cmd") ?? "ok", solid: kv("solid") ?? "none", export: kv("export") ?? "none", link: kv("link") ?? "none", ...(kv("physics") ? { physics: kv("physics") } : {}) };
 }
 
 /** důvody, proč J nedovoluje HOTOVO: fatal = BLOKOVÁNO, soft = K POTVRZENÍ */
@@ -41,6 +42,8 @@ export function jReasons(f: JFields): { fatal: string[]; soft: string[] } {
   if (f.solid === "unchecked") soft.push(tr("platnost tělesa neověřena (J solid=unchecked)"));
   if (f.export === "unchecked") soft.push(tr("výstup neověřen zpětným čtením (J export=unchecked)"));
   if (f.link === "unverified") soft.push(tr("odkaz neověřen jako příjemce (J link=unverified)"));
+  const phys = physicsReason(f.physics);
+  if (phys) soft.push(phys);
   return { fatal, soft };
 }
 

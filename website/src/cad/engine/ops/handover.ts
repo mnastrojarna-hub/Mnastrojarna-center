@@ -373,6 +373,8 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
       : [og.kind === "imported"
           ? tr("původ {0} – výstup bez štítku NATIVNÍ se nepřijímá: postav díl nativními příkazy v zakázce, nebo BLOKOVÁNO a nahlas", originLabel(og))
           : tr("původ {0} – výstup bez štítku NATIVNÍ se nepřijímá: {1}", originLabel(og), og.reasons.join("; ") || tr("deník nepřehrán (zakázka ověřit)"))];
+  // BD28-08: díl předávaný bez výkresu musí mít na modelu všechno; předání s výkresem se tohle netýká
+  const bareOpen = (doc.kind ?? "part") === "part" && doc.features.length && (cmd.out?.bare || (!hasSheets && doc.mbd?.on)) ? await (await import("../../w28bezvykresu/check-deliver")).bareOpenPoints(ctx) : [];
   // chyby počítá jen brána předání (podpříkaz výše), ne dřívější řádky skriptu
   const errors = gateErrors.length;
   // vlna 25 kolo 4 (hook2): druhá linie proti obejití – CAD / výkres ve výstupní složce bez záznamu MCADu (w25hook2/handover-scan.ts)
@@ -381,7 +383,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const agentText = (await import("../../w25r24z/handover-agent-text")).deliverAgentText(ctx, doc.name, cmd.msg, cmd.blocked ?? null, (await import("../../w25r24y/doc-texts")).flagDocTexts(ctx, doc)); // kolo 11 (r24y): i texty výkresu a materiál
   // kolo 18 (rollback.ts): model s vráceným posuvníkem stromu není úplný – otevřený bod = BLOKOVÁNO, dokud strom na konec
   const rollOpen = (await import("../../rollback")).rollOpenPoint(doc);
-  const open = [...new Set([...(blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(blocked)] : []), ...(rollOpen ? [rollOpen] : []), ...agentText.open, ...gateOpen, ...gateErrors, ...deadOpen, ...(hasSheets ? [] : await docOpenPoints(doc)), ...(await (await import("../../w26pohyb/part-open")).partOpenPoints(doc, (n, w) => ctx.ws.findPart(n, w))), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
+  const open = [...new Set([...(blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(blocked)] : []), ...(rollOpen ? [rollOpen] : []), ...agentText.open, ...gateOpen, ...gateErrors, ...deadOpen, ...bareOpen, ...(hasSheets ? [] : await docOpenPoints(doc)), ...(await (await import("../../w26pohyb/part-open")).partOpenPoints(doc, (n, w) => ctx.ws.findPart(n, w))), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
   // kolo 18 (pravda, SOUHRA-honest-path): hustota bez zdroje (stav dílu, ne ⚠ běhu) je bodem K POTVRZENÍ už tady (PDF PRACOVNÍ)
   const runWarn = (await import("../../w25pravda18/run-warn")).stateWarnOpen(doc, open);
   if (runWarn.length) {
@@ -412,7 +414,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const qr = await (await import("../../w25g/handover-qr")).handoverQrGate(ctx, state, (t) => sub(ctx, t));
   const blockedBefore = state === "blokovano"; // kolo 17a (zbytky, bod 3): BLOKOVÁNO z jiného důvodu – QR se přeověří, ale ✗ qr-mismatch nepřidá
   if (!cmd.out?.link || blockedBefore) await qr.run(null);
-  const outs = cmd.out ? await deliverOutputs(cmd.out, { state: qr.open.length ? "blokovano" : state, part: doc.kind === "assembly" || (doc.kind !== "draft" && doc.features.length > 0), sheets: hasSheets, store: await storeReady(ctx), sub: (t) => sub(ctx, t), lastUrl: () => lastShareLink()?.url ?? null, prev: await prevLink(doc), qr: await sheetQrOf(ctx), ...(cmd.out.link ? { gate: qr.run } : {}), days: (await import("../../w25msg/job-link")).jobLinkOf(doc)?.days }) : null;
+  const outs = cmd.out ? await deliverOutputs(cmd.out, { state: qr.open.length ? "blokovano" : state, part: doc.kind === "assembly" || (doc.kind !== "draft" && doc.features.length > 0), sheets: hasSheets && !cmd.out.bare, store: await storeReady(ctx), sub: (t) => sub(ctx, t), lastUrl: () => lastShareLink()?.url ?? null, prev: await prevLink(doc), qr: await sheetQrOf(ctx), ...(cmd.out.link ? { gate: qr.run } : {}), days: (await import("../../w25msg/job-link")).jobLinkOf(doc)?.days }) : null;
   if (qr.open.length && blockedBefore) open.push(...qr.open.filter((x) => !open.includes(x))); // kolo 17a: neověřený QR je bod i u BLOKOVÁNO
   if (qr.open.length && state !== "blokovano") {
     state = "blokovano";

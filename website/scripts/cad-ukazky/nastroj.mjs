@@ -49,7 +49,6 @@ function vyrez(sez, horni) {
     r.push(`díra ${R(d)} hloubka ${R(z1 - z0)} dno ploché ${l.map((o) => `v ${R(o[2])} ${R(o[3])} ${R(zdola ? z0 : z1)}`).join(" ")}${zdola ? " směr 0 0 1" : ""}`);
   }
   for (const l of za.values()) r.push(`díra závit ${l[0][1]} hloubka ${l[0][4]} ${l.map((o) => `v ${R(o[2])} ${R(o[3])} ${R(horni)}`).join(" ")}`);
-  for (const o of otv[sez]) if (o[0] === "zp") r.push(`díra závit ${o[1]} hloubka ${o[5]} v ${R(o[2])} ${R(o[3])} ${R(o[4])}${o[6] ? " směr 0 0 1" : ""}`);
   const okna = new Map();
   for (const o of otv[sez]) if (o[0] === "p") okna.set([o[2], o[3]].map((q) => R(q)).join("|"), [...(okna.get([o[2], o[3]].map((q) => R(q)).join("|")) ?? []), o]);
   const meze = (o) => [0, 1].flatMap((q) => [Math.min(...o[1].map((b) => b[q])), Math.max(...o[1].map((b) => b[q]))]);
@@ -59,6 +58,8 @@ function vyrez(sez, horni) {
     for (const o of l) (vrstvy.find((v) => !v.some((b) => kryje(o, b))) ?? vrstvy[vrstvy.push([]) - 1]).push(o);
     for (const v of vrstvy) r.push(hranol(v.map((o) => cara(o[1], o[4])).join("; "), v[0][2], v[0][3], "odebrat"));
   }
+  // závit ode dna kapsy až po kapse: dřív by vrták začínal uvnitř materiálu (hole.start-inside)
+  for (const o of otv[sez]) if (o[0] === "zp") r.push(`díra závit ${o[1]} hloubka ${o[5]} v ${R(o[2])} ${R(o[3])} ${R(o[4])}${o[6] ? " směr 0 0 1" : ""}`);
   for (const o of otv[sez]) if (o[0] === "d") r.push(`skica XY odsazení ${R(Z.stir0 - 1)}: drážka 10.1 4.6 v ${R(o[1])} ${R(o[2])}`, `vysunout ${R(Z.stir1 - Z.stir0 + 2)} odebrat`);
   return r;
 }
@@ -513,7 +514,7 @@ for (const y of [40, -40]) { vloz("spodek", "Šroub M8×60 ISO 4762", -17, y, -9
 {
   const a = -25, x0 = 766, z0 = -21, L = 150, c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180), q = (l, h) => [x0 + l * c - h * s, z0 + l * s + h * c];
   const pl = (h0, h1, y0, y1) => [`skica XZ odsazení ${R(-y0)}: ${cara([q(0, h0), q(L, h0), q(L, h1), q(0, h1)])}`, `vysunout ${R(y1 - y0)} obráceně`];
-  dil("Skluz výlisků", [pl(-2, 0, -38, 38), pl(-2, 14, -40, -38), pl(-2, 14, 38, 40), kvadr(786, -30, Z.opera, 806, 30, -36), `díra 6.6 skrz v 796 -20 -36 v 796 20 -36`], { material: "1.4301", barva: BARVY.skluz });
+  dil("Skluz výlisků", [pl(-2, 0, -38, 38), pl(-2, 14, -40, -38), pl(-2, 14, 38, 40), kvadr(786, -30, Z.opera, 806, 30, -36), `díra 6.6 skrz v 796 -20 -33 v 796 20 -33`], { material: "1.4301", barva: BARVY.skluz });
   vloz("spodek", "Skluz výlisků");
 }
 export const vylisekNaSkluzu = { x: 868, y: 0, z: -48.5, rot: [0, 25, 0] };

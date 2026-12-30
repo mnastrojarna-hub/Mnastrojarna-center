@@ -5,7 +5,7 @@
  */
 import { copyOrigin } from "../asm-refresh";
 import { sourceKey } from "../assembly";
-import { sheetOutdated } from "../drawing-recompute";
+import { sheetOutdated } from "../w28start/sheet-outdated";
 import { tr } from "../i18n";
 import type { AsmComponent, CadDoc } from "../types";
 import type { PartSheetState } from "../w26vykres/attach";

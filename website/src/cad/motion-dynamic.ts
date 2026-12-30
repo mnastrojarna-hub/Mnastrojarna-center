@@ -34,6 +34,7 @@ import { springRateOf } from "./asm-spring-check";
 import { springGeom, type SpringGeom } from "./asm-spring-geom";
 import { getLang, tr } from "./i18n";
 import { kinCluster, kinCtx, MATE_LABEL, mateLost, memoGeo, solveMates, type GeoProvider } from "./mates";
+import { chainFollower } from "./w28pohyb/chain-follow";
 import { DEG, L, add, cross, dot, expRot, initMate, kinResidual, len, pivotOf, placementOf, poseOf, resNorm, rigidGroups, scale, solvePoses, sub, syncGroups, unit, wrap, worldOf, dofValue, type Pose } from "./mates-kin";
 import type { CompInertia, M3, MassSource } from "./motion-mass";
 import { condMateValues, motorProblem, poseDoc, rotationAngleDeg, runMotion, START0_EPS, type MotionClashes, type MotionResult, type MotionStep, type MotionTiming } from "./motion";
@@ -1007,6 +1008,7 @@ export async function runDynamic(
     stepInvalid = invalidAt(prev);
     if (!stepInvalid) validTgt = motors.map((x) => x.target);
   };
+  const follow = chainFollower(doc);
   const record = async (k: number, t: number, Vn: Float64Array, Aac: Float64Array, stepMs: number) => {
     const conflicts = live.filter((m) => !off.has(m.id) && resNorm(eqOf(m)) > 1e-3).map((m) => m.id);
     driveRes().forEach((r, i) => {
@@ -1027,6 +1029,7 @@ export async function runDynamic(
       const P = poses.get(c.id);
       if (P) place[c.id] = placementOf(P);
     }
+    follow(place); // KT28-18: články řetězu a řemenu po dráze
     // motor na mezi (kolo 6): porušená mez při předepsaném pohybu motoru
     const wanted = hasMotors ? motors.map((x) => wantAt(x, t)) : [];
     // motor „chyba“, který žádá jinou hodnotu než v posledním platném kroku (jede, NEBO po dojezdu stojí za mezí), a porušená

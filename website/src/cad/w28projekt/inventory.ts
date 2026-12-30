@@ -3,7 +3,7 @@
  * textový příkaz i příkazová řádka. Opakovaný díl je v každé větvi, ale má jeden `key` – vybírá a exportuje se jednou. Bez DOM.
  */
 import { sourceKey } from "../assembly";
-import { outdatedSheets } from "../drawing-recompute";
+import { outdatedSheets } from "../w28start/sheet-outdated";
 import type { AsmComponent, CadDoc } from "../types";
 import { componentDoc } from "../w26vykon/sub-export";
 import type { ItemType, ProjectItem } from "./base";

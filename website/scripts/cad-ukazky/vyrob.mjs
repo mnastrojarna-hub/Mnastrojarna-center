@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { gunzipSync } from "node:zlib";
 import { load, WEB } from "../cad-harness/bundle.mjs";
 
 const radky = (soubor) => fs.readFileSync(path.join(import.meta.dirname, soubor), "utf8").split("\n").filter(Boolean);
@@ -51,7 +52,8 @@ if (import.meta.main) {
       if (chyby.some((l) => l.startsWith("✗"))) process.exit(1);
     }
     const f = fs.readdirSync(out).find((x) => x.endsWith(".mcad"));
-    const doc = JSON.parse(fs.readFileSync(path.join(out, f), "utf8"));
+    const raw = fs.readFileSync(path.join(out, f)); // velký projekt je od VE28-12 zabalený
+    const doc = JSON.parse((raw[0] === 0x1f && raw[1] === 0x8b ? gunzipSync(raw) : raw).toString("utf8"));
     const { bake } = await load("example-bake.ts");
     const b = await bake(WEB, doc.doc ?? doc);
     fs.writeFileSync(path.join(CIL, `${n}.mnu`), b.bytes);

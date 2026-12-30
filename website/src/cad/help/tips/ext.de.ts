@@ -624,7 +624,7 @@ export default {
     select: "Baugruppe mit Scharnier / Konzentrisch / Schraube (Drehantrieb) oder Abstand / Nut / Pfad.",
     steps: ["Drehend / Linear, Verknüpfung des Antriebs, Anfang und Ende wählen, Antrieb hinzufügen.", "Studiendauer und Anzahl Schritte einstellen, ggf. Kollisionsprüfung und Punktspur.", "Bewegung berechnen, dann Abspielen, oder CSV / PNG / WebM speichern."],
     cmd: 'bewegung antrieb dreh "Kurbel" 0..360 schritt 5',
-    note: "Ohne passende Verknüpfung kein Antrieb – erst z. B. ein Scharnier oder Konzentrisch anlegen.",
+    note: "Ein Antrieb braucht eine Verknüpfung (z. B. Scharnier). Auch den erwarteten Hub eingeben und Bewegung prüfen klicken – sonst ungeprüft.",
   },
   springBetween: {
     what: "Setzt eine Feder zwischen zwei Teile: Bohrung oder Fläche A und Gegenfläche B anklicken, Federtabelle vorbelegt.",
@@ -746,7 +746,7 @@ export default {
     select: "Die Achse (Zylinderfläche) dieses Rads und die Achse des anderen Rads.",
     steps: ["Zahnrad wählen, Mechanisch → Zahnräder.", "Achse dieses Rads wählen, dann die Achse des anderen Rads.", "Übersetzung A : B prüfen, ggf. Gleicher Drehsinn; Verknüpfung erstellen."],
     cmd: 'baugruppe verknüpfung zahnrad "Rad 1" "Rad 2" zähne 20 40',
-    note: "Die Übersetzung wird aus den Radien der gewählten Zylinder vorausgefüllt; Räder vorher auf ihre Achsen setzen.",
+    note: "Räder zuerst auf ihre Achsen setzen. Danach an der Verknüpfung Art der Radpaarung wählen und Drehpfeile prüfen; bei Kette und Riemen setzt Kette auf Bahn die Glieder.",
   },
   "menu:mMech/rack": {
     what: "Drehen des Ritzels verschiebt die Zahnstange (Weg pro Umdrehung = π × Teilkreisdurchmesser).",

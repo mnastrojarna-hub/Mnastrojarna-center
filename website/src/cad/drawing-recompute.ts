@@ -34,29 +34,13 @@ import { CodedError } from "./engine/codes";
 import { tr } from "./i18n";
 import type { CadDoc, DrawingDoc, SheetChange } from "./types";
 import { diffViews, viewSigs, withViews } from "./w27vykres/view-changes";
-import { noteBug } from "./w28hlaseni/quiet";
+import { modelChanges, outdatedSheets, sheetOutdated, type ModelChange, type Outdated } from "./w28start/sheet-outdated";
 
 export type SheetBasis = NonNullable<DrawingDoc["basis"]>;
 
+export { outdatedSheets, sheetOutdated, type Outdated };
 /** razítko přepočtu z revize modelu */
 export const basisOf = (id: ModelId): SheetBasis => ({ rev: id.rev, sig: id.sig });
-
-/** list spočítaný z jiné revize modelu, než je nynější: odkud a kam (null = odpovídá modelu, nebo neznámo – starší dokument) */
-export type Outdated = { from: string; to: string };
-export function sheetOutdated(doc: Pick<CadDoc, "kind"> & Partial<CadDoc>, s: Pick<DrawingDoc, "basis"> | undefined, id?: ModelId): Outdated | null {
-  if (doc.kind === "draft" || !s?.basis) return null;
-  const now = id ?? modelId(doc as CadDoc);
-  return s.basis.sig === now.sig ? null : { from: s.basis.rev, to: now.rev };
-}
-
-/** zastaralé listy dokumentu (index v `doc.drawings`) */
-export function outdatedSheets(doc: CadDoc, id: ModelId = modelId(doc)): { idx: number; sheet: DrawingDoc; od: Outdated }[] {
-  if (doc.kind === "draft") return [];
-  return (doc.drawings ?? []).flatMap((sheet, idx) => {
-    const od = sheetOutdated(doc, sheet, id);
-    return od ? [{ idx, sheet, od }] : [];
-  });
-}
 
 /**
  * Listy bez razítka přepočtu dostanou nynější revizi modelu (nový list = spočítaný z nynějšího modelu; starší dokument –
@@ -178,26 +162,4 @@ export function recomputeGate(doc: CadDoc, s: DrawingDoc, sheetName: string, vie
 
 /* ───────────────────────── událost „model se změnil“ (K13, L12) ───────────────────────── */
 
-/** změna modelu otevřeného dokumentu: klíč dokumentu (záložka), revize před a po, otisk nynější geometrie */
-export type ModelChange = { key?: string; from: string; to: string; sig: string };
-const subs = new Set<(e: ModelChange) => void>();
-/**
- * Událost „model se změnil“ – vydá ji aplikace při změně otisku geometrie dokumentu (cad-app). Živá relace (K13) se na ni
- * napojí a zneplatní výkres ostatním účastníkům; výkres sám pozná zastaralost z razítka přepočtu listu.
- */
-export const modelChanges = {
-  on(fn: (e: ModelChange) => void): () => void {
-    subs.add(fn);
-    return () => void subs.delete(fn);
-  },
-  emit(e: ModelChange): void {
-    for (const f of [...subs]) {
-      try {
-        f(e);
-      } catch (bug0) {
-        noteBug(bug0, "drawing-recompute.emit");
-        /* posluchač nesmí shodit aplikaci */
-      }
-    }
-  },
-};
+export { modelChanges, type ModelChange };

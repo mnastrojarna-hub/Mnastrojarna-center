@@ -36,6 +36,7 @@ async function body(p, w) {
   await at(0.25, 0.9);
   if (w === 'pc') { await p.mouse.move(b.x + b.width * 0.25, b.y + b.height * 0.45); await p.waitForTimeout(200); ok(/\S+ \S+ \S+/.test((await p.getAttribute('[data-tube-hover]', 'data-tube-hover')) || ''), 'pc: u myši jsou souřadnice a délka'); }
   await at(0.25, 0.4);
+  if (w !== 'pc') { const h = (await p.locator('[data-tube-bar]').boundingBox()).height; ok(h < 60, `${w}: lišta klikání je na jeden řádek a nezakrývá model (${Math.round(h)} px)`); }
   await shot(p, `02-${w}-klikani`);
   await at(0.75, 0.4);
   await hit(p, '[data-tube-plane="YZ"]');

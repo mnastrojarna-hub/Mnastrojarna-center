@@ -5,6 +5,7 @@
  *
  *   J job=<id|none> verified=<0|1> open=<n> missing=<n> cmd=<ok|fail|stop> solid=<valid|invalid|unchecked|none>
  *     origin=<native|imported|undetermined> export=<ok|fail|unchecked|none> link=<verified|broken|unverified|none> rev=<r·…|->
+ *     [physics=<ok|fail|unchecked>] [dims=mismatch]   (KT28-13: jen sestava s pohybovou studií / kóty nesouhlasí s předlohou)
  *   P <jedno pravidlo vybrané podle dalšího kroku>[ · bez zakázky: … začni: zakázka začít …]
  *
  * a pro každý kód ✗ / ⚠ běhu řádek rady (engine/code-advice.ts):
@@ -35,6 +36,7 @@ import { linkOkAt } from "../w25verd17/link-ok";
 import { pendingDims } from "../dim-source";
 import { jobBriefChanges } from "../w25a21g/brief-diff";
 import { runStatus } from "./protocol";
+import { dimsOf, partsKv, physicsOf, physicsReason, type DimsVerdict, type PhysicsVerdict } from "../w28pohyb/verdict-parts";
 import { skippedAdvice, uncheckedExportRule, withScope, type AdviceScope } from "../w25pravda19/exact-scope";
 import type { Entry, RunReport } from "./protocol-types";
 export { ADVICE_LINES_MAX, headerLines, withHeader } from "./agent-header";
@@ -51,6 +53,9 @@ export type Verdicts = {
   origin: OriginVerdict;
   export: ExportVerdict;
   link: LinkVerdict;
+  /** KT28-13: fyzika pohybu (kritérium, vazby, jemnější krok) a kóty – none = není co posuzovat */
+  physics?: PhysicsVerdict;
+  dims?: DimsVerdict;
   /** poslední revize modelu s platným tělesem (z běhu, jinak ze zakázky) */
   lastValidRev: string | null;
 };
@@ -170,7 +175,7 @@ export function verdictsOf(r: ReportPart, doc: CadDoc | null, job?: CadJob | nul
   // relace bez zakázky, která jen ověřila hotový výstup (`mcad overit`): původ = verdikt ověření (vlna 25 kolo 4, A13 bod 3)
   const fv = !jobOf(doc) && (!doc || !docImports(doc).length) ? fileVerdictOf(r) : null;
   if (fv) origin = fv.kind;
-  return { command: runStatus(r).toLowerCase() as Verdicts["command"], solid, origin, export: exportOf(r), link: linkOf(r, key ? handoverOf(key) : null), lastValidRev: rev ?? job?.lastValidRev ?? null };
+  return { command: runStatus(r).toLowerCase() as Verdicts["command"], solid, origin, export: exportOf(r), link: linkOf(r, key ? handoverOf(key) : null), physics: physicsOf(doc), dims: dimsOf(doc), lastValidRev: rev ?? job?.lastValidRev ?? null };
 }
 
 /** chybějící kóty: položky CHYBÍ posledního protokolu 1 : 1 (předloha, R23) */
@@ -184,6 +189,8 @@ function nextRule(r: ReportPart, v: Verdicts, missing: number): string {
   if (r.counts.warnings > 0) return tr("⚠ je otevřený bod: oprav ho v MCADu nebo nahlas; výsledek nevydávej za hotový");
   if (v.solid === "unchecked") return tr("platnost tělesa neověřena: kontrola přesně; do té doby NEOVĚŘENO");
   if (v.link === "unverified") return tr("odkaz neověřen: odkaz ověřit – teprve pak ho předej");
+  const phys = physicsReason(v.physics); // KT28-13: spočítaný pohyb bez kritéria není ověřený
+  if (phys) return phys;
   const unchecked = uncheckedExportRule(r, v.export, (f) => fileChecked(r, f)); // kolo 19 (pravda, N19-14): neověřený soubor → nejdřív přesná kontrola souboru, ne předat
   if (unchecked) return unchecked;
   if (deliveredInRun(r.entries)) return deliveredRule(); // kolo 17a (w25k17z/delivered-rule.ts): běh sám předal HOTOVO → „předáno“
@@ -229,11 +236,11 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   // (i v prohlížeči, kde souhrn běhu nese i těla jiných záložek: prázdný aktivní díl bez dokladu původu nic neověřil)
   const emptyPart = !!doc && (doc.kind ?? "part") === "part" && !doc.features.length;
   const nothing = v.origin === "undetermined" && (v.solid === "none" || emptyPart);
-  const verified = !nothing && v.command === "ok" && open === 0 && missing === 0 && (v.solid === "valid" || v.solid === "none") && (v.export === "ok" || v.export === "none") && (v.link === "verified" || v.link === "none");
+  const verified = !nothing && v.command === "ok" && open === 0 && missing === 0 && (v.solid === "valid" || v.solid === "none") && (v.export === "ok" || v.export === "none") && (v.link === "verified" || v.link === "none") && (v.physics ?? "none") !== "unchecked" && v.physics !== "fail";
   // `mcad overit` (relace bez zakázky): J popisuje ověřený výstup – zakázku z jeho štítku a verdikt, ne prázdnou relaci
   const fv = any ? null : fileVerdictOf(r);
   const jobTok = any ? (job ? any.id : `${any.id}:ended`) : (fv?.job ?? "none");
-  const j = `J job=${jobTok} verified=${verified ? 1 : 0} open=${open} missing=${missing} cmd=${v.command} solid=${v.solid} origin=${v.origin} export=${v.export} link=${v.link} rev=${v.lastValidRev ?? "-"}${roll ? ` roll=${roll}` : ""}${briefTok(any)}`;
+  const j = `J job=${jobTok} verified=${verified ? 1 : 0} open=${open} missing=${missing} cmd=${v.command} solid=${v.solid} origin=${v.origin} export=${v.export} link=${v.link} rev=${v.lastValidRev ?? "-"}${roll ? ` roll=${roll}` : ""}${partsKv(v.physics ?? "none", v.dims ?? "none")}${briefTok(any)}`;
   let p = nextRule(r, v, missing);
   if (fv) p = fileVerdictRule(r, fv);
   else if (blocked) p = blockedRule(blocked.reason);
