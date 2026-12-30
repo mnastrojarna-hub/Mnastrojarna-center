@@ -31,7 +31,7 @@ Celé je to v [docs/08-zrcadlo-virtualni-laborator.md](docs/08-zrcadlo-virtualni
 
 | Soubor | Obsah |
 | --- | --- |
-| [docs/08-zrcadlo-virtualni-laborator.md](docs/08-zrcadlo-virtualni-laborator.md) | směr a pořadí prací, co zrcadlo umí a neumí, co vrací (dvě větve výzkumu), smyčka mezi zrcadly a osm pojistek, MLab jako nástavba MCADu, obory a jejich pořadí, jak vzniká nový obor, měřítko ústavu, otevřené otázky |
+| [docs/08-zrcadlo-virtualni-laborator.md](docs/08-zrcadlo-virtualni-laborator.md) | směr a pořadí prací, co zrcadlo umí a neumí, co vrací a jak se rozhoduje, smyčka mezi zrcadly, role a osm pojistek, MLab jako nástavba MCADu, obory a jejich pořadí, jak vzniká nový obor a přejímka první verze, měřítko ústavu, otevřené otázky |
 
 **Odloženo — podklady pro dobu, kdy přijde na řadu vlastní model**
 
@@ -48,6 +48,7 @@ Celé je to v [docs/08-zrcadlo-virtualni-laborator.md](docs/08-zrcadlo-virtualni
 | [docs/07-oponent-gpt-a-odpoved.md](docs/07-oponent-gpt-a-odpoved.md) | posudek druhého oponenta (GPT) doslova a odpověď na něj |
 | [docs/09-shrnuti-pro-oponenta.md](docs/09-shrnuti-pro-oponenta.md) | snímek k 30. 12. 2026: výsledná myšlenka, plán, pojistky, co se z posudku převzalo, stav autorových myšlenek, otázky pro oponenta |
 | [docs/10-oponent-gpt-k-mlabu.md](docs/10-oponent-gpt-k-mlabu.md) | posudek oponenta k MLabu doslova, ověření jeho tvrzení a odpověď; co se převzalo, je v dokumentu 08 |
+| [docs/11-oponent-gpt-prejimka-mlabu.md](docs/11-oponent-gpt-prejimka-mlabu.md) | podmínky přejímky MLabu od oponenta doslova, ověření, tři rozhodnutí autora a odpověď |
 
 **Uzavřená větev — ADN jako nová neuronová síť**
 

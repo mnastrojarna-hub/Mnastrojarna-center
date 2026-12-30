@@ -4,7 +4,8 @@
 > a 30. 12. 2026 vložil jeho posudek. Část A je posudek doslova, upravené je jen formátování.
 > Část B je ověření jeho tvrzení a odpověď. Co se z posudku převzalo, je zapracováno v dokumentu
 > [08-zrcadlo-virtualni-laborator.md](08-zrcadlo-virtualni-laborator.md).
-> Příloha oponenta `10-oponentura-MLab.md` s přejímacími testy do projektu nedorazila.
+> Příloha oponenta s přejímacími testy dorazila dodatečně a je v dokumentu
+> [11-oponent-gpt-prejimka-mlabu.md](11-oponent-gpt-prejimka-mlabu.md).
 
 ## A. Posudek oponenta
 
@@ -172,7 +173,7 @@ modelů může využívat laboratoř, kterou jste mezitím vybudovali.
 Kompletní oponenturu včetně konkrétních přejímacích testů jsem připravil ve stejném formátu jako
 vaše dokumentace, aby ji mohl druhý agent rovnou zpracovat.
 
-(Příloha oponenta: `10-oponentura-MLab.md` — do projektu nedorazila.)
+(Příloha oponenta `10-oponentura-MLab.md` je v dokumentu 11.)
 
 ## B. Ověření a odpověď
 

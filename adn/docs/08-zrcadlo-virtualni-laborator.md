@@ -3,7 +3,7 @@
 > **Stav: PLATÍ — platný směr projektu (rozhodnutí autora, 30. 12. 2026).**
 > Nic z MLabu není postaveno a žádný experiment neproběhl. Značky: [L] doloženo abstraktem práce,
 > kterou jsem otevřel; [H] uvádím z hlavy, neověřeno; [O] můj odhad nebo doporučení; [P] doplněno
-> podle posudku oponenta ([10-oponent-gpt-k-mlabu.md](10-oponent-gpt-k-mlabu.md)).
+> podle posudků oponenta ([10](10-oponent-gpt-k-mlabu.md), [11](11-oponent-gpt-prejimka-mlabu.md)).
 
 ## 1. Směr a pořadí prací
 
@@ -51,32 +51,44 @@ chybou.
 
 ## 3. Co zrcadlo vrací
 
-U každé hypotézy vrátí jeden ze čtyř výsledků:
+Každá jednotlivá kontrola vrátí jeden ze čtyř výsledků:
 
-| Výsledek | Význam | Co následuje |
-| --- | --- | --- |
-| odporuje | je v rozporu sama se sebou, s měřením, nebo se zavedenou teorií | podle větve výzkumu, viz níže |
-| neodporuje | s ničím známým není v rozporu | může dál |
-| smíšené | něco ji podporuje, něco jí odporuje | hodno dalšího zkoumání |
-| nelze posoudit | MLab na to zatím nemá program nebo data | zakázka pro MLab |
+| Výsledek | Význam |
+| --- | --- |
+| odporuje | je v rozporu sama se sebou, s měřením, nebo se zavedenou teorií |
+| neodporuje | s ničím známým není v rozporu |
+| smíšené | něco ji podporuje, něco jí odporuje |
+| nelze posoudit | MLab na to zatím nemá program, data nebo úplné zadání |
 
-**Dvě větve výzkumu** [P]. Kdyby zrcadlo vyřadilo všechno, co odporuje dnešní teorii, hájilo by
-jen dnešní teorie. Rozpor s teorií je proto něco jiného než rozpor s měřením:
+**Jak se rozhoduje** [P]. O dalším postupu rozhoduje druh tvrzení a přesná příčina výsledku:
 
-| Situace | Technický výzkum | Nová fundamentální fyzika |
-| --- | --- | --- |
-| vnitřní matematický rozpor | vyřadit | vyřadit |
-| rozpor se zavedenou teorií | zamítnout v rozsahu, kde teorie platí | prozkoumat |
-| prokazatelný rozpor s relevantním měřením | vyřadit | vyřadit tuto verzi |
-| chybí ověřovací nástroj | pozastavit | pozastavit |
-| nová měřitelná předpověď | ověřit | zvýšit prioritu |
+| Nález | Rozhodnutí |
+| --- | --- |
+| prokázaný vnitřní rozpor | zamítnout tuto verzi a uložit protipříklad |
+| technický návrh nesplňuje předem daný limit ani po započtení nejistot | zamítnout návrh pro dané zadání |
+| nová teorie se liší od zavedené předpovědi | ověřit dosavadní měření; pokud je vysvětluje, určit podmínky, za kterých jdou předpovědi odlišit |
+| rozpor se spolehlivým měřením | prověřit shodu podmínek, nezávislost dat a nejistoty; pokud rozpor trvá, zamítnout tuto verzi v testovaném rozsahu |
+| smíšené výsledky, nebo interval nejistoty přesahuje mez | předat k rozboru sporu; kladné rozhodnutí zůstává zablokované |
+| nelze posoudit | rozlišit příčinu, viz níže |
+| všechny povinné kontroly vyhověly | uvést, co prošlo, s jakou rezervou a v jakém rozsahu; potom nezávislá oponentura |
 
-U nové fyziky se žádá dvojí: vysvětlit dosavadní měření a předpovědět něco, v čem se od zavedené
-teorie liší. Bez odlišné předpovědi není co zkoušet.
+**Rozpor s teorií není rozpor s měřením** [P]. Kdyby zrcadlo vyřadilo všechno, co odporuje dnešní
+teorii, hájilo by jen dnešní teorie. Vyřazuje proto vnitřní rozpor a rozpor s měřením. Nová fyzika
+musí vysvětlit dosavadní měření a předpovědět něco, v čem se od zavedené teorie liší.
 
-**„Nelze posoudit“ je zakázka pro MLab.** Zrcadlo pošle zprávu do fronty i s hypotézou. Agenti
-chybějící nástroj doprogramují podle zavedené fyziky (kap. 7). Hypotéza čeká a po doplnění nástroje
-se pustí znovu sama. Stejný mechanismus už MCAD má pro chyby (fronta hlášení, týdenní oprava).
+**Ověří se, co ověřit jde** (rozhodnutí autora). I nová fyzika se zčásti opírá o existující data.
+Tu část MLab ověří; zbytek zůstane označený jako otevřený.
+
+**Příklad nerozhodného výsledku** [P]. Limit průhybu je 0,10 mm, odhad 0,09 ± 0,03 mm. Interval
+sahá do 0,12 mm, výsledek je tedy nerozhodnutý. Druh nejistoty, míra pokrytí a pravidlo rozhodnutí
+se určí předem. Přesnost numerického řešení, nejistota vstupů a chyba fyzikálního modelu se
+posuzují zvlášť.
+
+**„Nelze posoudit“ má pět příčin** [P]: chybí program; chybí data; zadání je neúplné; výpočet
+selhal; dotaz je mimo rozsah platnosti. Zakázka pro MLab vzniká tam, kde chybí metoda nebo její
+program: zpráva jde do fronty i s hypotézou, agenti nástroj doprogramují podle zavedené fyziky
+(kap. 7) a hypotéza se po doplnění pustí znovu sama. Chybějící data a zadání se vyžádají. Stejný
+mechanismus fronty už MCAD má pro chyby.
 
 ## 4. Smyčka mezi zrcadly („laser“)
 
@@ -97,30 +109,50 @@ Pořadí jde od nejlevnějšího a nejpřesnějšího posuzovatele k nejdražš�
 **AI nesmí nástroj obejít.** Co nástroji chybí, to se nahlásí a doplní; nikdy se to nespočítá
 bokem.
 
-**Pojistky.** První tři jsou moje [O], ostatní a zpřísnění první doplnil oponent [P].
+**Kdo smí co** [P].
+
+| Role | Co dělá | Co nesmí |
+| --- | --- | --- |
+| navrhovatel | zapíše předpověď, veličiny, jednotky, podmínky a co by ji vyvrátilo | vynechat kontrolu, měnit toleranci, zapsat si úspěch |
+| MLab | stanoví povinné kontroly podle schválených pravidel; kde pravidlo chybí, vrátí „nelze posoudit“ | — |
+| vývojář nástroje | dostane fyzikální zadání bez požadovaného verdiktu a pracuje odděleně | vidět skryté výsledky, nasadit vlastní změnu |
+| přejímka | zkouší nástroj na oddělené sadě úloh včetně chybových případů a schvaluje změny zrcadla | — |
+| oponentní model | může vyžádat další kontrolu | přepsat výsledek výpočtu |
+| služba MLabu | jako jediná vytváří protokol, a to ze skutečně dokončených běhů, s verzemi geometrie, dat, programu a pravidel | — |
+
+**Přejímku a schvalování změn zrcadla dělá jiný agent s jiným zadáním** (rozhodnutí autora).
+Oponent doporučuje, aby v první fázi novou fyzikální metodu, změnu rozsahu její platnosti a změnu
+rozhodovacích mezí schvaloval člověk. Moje poznámka [O]: schvalující agent je sám posuzovatel
+a má se měřit stejně jako zrcadlo — podstrčenými vadnými změnami.
+
+**Pojistky.** První tři jsou moje [O], ostatní a zpřísnění doplnil oponent [P].
 
 1. **Zrcadlo nestaví ani nenasazuje ten, kdo chce, aby hypotéza prošla.** Jinak se obejití jen
    přesune: AI si zrcadlo ohne. Agent nesmí nasadit vlastní změnu do ověřovacího systému; změnu
-   schvaluje někdo nezávislý. Nový nástroj se přijme až poté, co reprodukuje úlohy se známým
-   výsledkem, vybrané nezávisle na hypotéze, která ho vyvolala. Do zrcadla patří jen zavedená
-   fyzika; nová a nezopakovaná práce se označí a dá nejvýš výsledek „smíšené“.
+   schvaluje jiný agent s jiným zadáním. Nový nástroj se přijme až poté, co reprodukuje úlohy se
+   známým výsledkem, vybrané nezávisle na hypotéze, která ho vyvolala. Do zrcadla patří jen
+   zavedená fyzika; nová a nezopakovaná práce se označí a dá nejvýš výsledek „smíšené“.
 2. **„100 %“ neexistuje.** Každý výpočet má chybu a rozsah platnosti. Pravidlo průchodu proto zní:
    žádné příslušné zrcadlo neodporuje, každé v mezích své chyby, a zeptali jsme se všech
    příslušných. „Nelze posoudit“ od příslušného zrcadla průchod blokuje.
 3. **Přepracovávání má strop a poslední zkouška je mimo smyčku.** [H] Nápad, který se mnohokrát
-   upravuje proti stále stejným zkouškám, časem najde díru ve zkouškách, ne pravdu. Počet pokusů
-   se proto zaznamenává a jedna kontrola se drží stranou a použije se jen jednou, na konci.
-4. **Neměnná kritéria.** Tolerance a povinné kontroly se stanoví před začátkem přepracovávání
-   a během něj se nemění.
+   upravuje proti stále stejným zkouškám, časem najde díru ve zkouškách, ne pravdu. Každá změna
+   hypotézy je nová verze; historie a spotřebovaný počet pokusů zůstávají i po přejmenování.
+   Závěrečná skrytá zkouška se pro jednu rodinu návrhů použije jednou; po prozrazení je potřeba
+   nová.
+4. **Neměnná kritéria.** Povinné kontroly, tolerance a rozpočet běhu se uzamknou před prvním
+   přepracováním a během něj se nemění.
 5. **Nezávislé metody.** Dva programy, které berou stejná vstupní data, nejsou dvě nezávislá
-   potvrzení.
+   potvrzení. U každého důkazu se vyznačí, co má s ostatními společné.
 6. **Podstrčené nesmysly.** Systému se pravidelně předkládají známé nepravdivé hypotézy a měří se,
    kolik jich projde.
 7. **Zpětná kontrola archivu.** Každá oprava výpočetního jádra vyvolá přezkoumání dřívějších
    výsledků, kterých se týká.
-8. **Sledování zdrojů.** Každý výsledek nese seznam prací, o které se opírá. Když je práce stažena
-   nebo opravena, přezkoumá se všechno, co na ní stojí. Tento dokument sám se opíral o práci, která
-   byla odvolána (kap. 9).
+8. **Sledování zdrojů.** U každého zdroje se ukládá verze, stav, datum kontroly, konkrétní tvrzení
+   a seznam výsledků, které se o něj opírají. Zdroje se kontrolují znovu před rozhodnutím a při
+   aktualizaci. Když je práce stažena nebo opravena, přezkoumá se všechno, co na ní stojí. Tento
+   dokument sám se opíral o práci, která byla odvolána (kap. 9). U vlastních pokusů se ukládají
+   surová data, podmínky, kalibrace a záznam běhu.
 
 **Rozhodují chybně přijaté** [P, přepočítáno]. Zrcadlo se spolehlivostí 98 % v obou směrech
 nestačí, když jsou správné hypotézy vzácné:
@@ -135,6 +167,20 @@ nestačí, když jsou správné hypotézy vzácné:
 
 Čím vzácnější je to, co se hledá, tím víc záleží na tom, kolik nesmyslů projde. Právě to měří
 pojistka 6.
+
+**Co měřit místo jednoho čísla** [P], zvlášť pro každý druh úlohy, s počty případů:
+
+- podíl chybně schválených mezi schválenými;
+- podíl propuštěných vadných návrhů ze všech vadných;
+- podíl zamítnutých správných;
+- podíl nerozhodnutých;
+- cena za jeden správně vybraný návrh.
+
+Kolik podstrčených nesmyslů je potřeba [P, přepočítáno]: když ze 149 nezávislých vadných případů
+neprojde žádný, je pravděpodobnost propuštění vadného případu s 95% jistotou pod 2 %.
+
+**Výběr pokusů** (rozhodnutí autora). Přednost má pokus, kterým jde ověřit víc hypotéz najednou.
+Podmínka [O]: z výsledku musí být poznat, která hypotéza neobstála.
 
 **Co je paprsek.** Není to dokázaná pravda ani objev. Je to kandidát: hypotéza, kterou nevyvrátilo
 nic známého, a k ní návrh pokusu, který rozhodne. Pravdu dodá až pokus.
@@ -156,6 +202,9 @@ nic známého, a k ní návrh pokusu, který rozhodne. Pravdu dodá až pokus.
 - **Vždy i textový přístup pro agenty,** s návody.
 - **Zákazy a překážky,** aby AI nástroj nikdy neobešla.
 - **Obory podle nejnovějších vědeckých prací.**
+
+Doplněk oponenta [P]: uživatel vidí odděleně „výpočet reprodukován“ a „porovnáno s nezávislým
+měřením“.
 
 **Co znamená jedna střecha** [O]: jedno ovládání, jedna řeč příkazů, jedna pravidla, jeden archiv
 a jedny štítky původu. Jestli jsou výpočetní jádra pod střechou vlastní, nebo převzatá, je
@@ -216,6 +265,9 @@ Návrh pořadí po MCADu [P], souhlasím s ním; rozhoduje autor:
 Neutrony oponent do pořadí nezařadil. První tři obory jsou nejblíž dílně: výsledek jde vyrobit
 a změřit.
 
+Uvnitř prvního oboru [P]: nejdřív volná roztažnost jednoho dílu, potom dvojice materiálů, nakonec
+omezená deformace a napětí. Jde o vliv teploty na rozměry a vůle, tedy o přímou návaznost na MCAD.
+
 ## 7. Jak vzniká nový obor
 
 Autorův postup: stáhnout vědecké práce, naprogramovat, oponovat, znovu zkontrolovat. Rozepsáno
@@ -230,13 +282,41 @@ s pojistkami z kap. 4 [O]:
 7. **Ovládání.** Vizuál pro člověka, textové příkazy pro agenty, návod.
 8. **Zákaz obejití.** Stejná pravidla a překážky jako v MCADu, se zkouškami.
 
-**Příklad úlohy se známým výsledkem** [P, ověřeno]. Hliníková tyč 6061-T6 dlouhá 500 mm se při
-ochlazení z 293 K na 77 K zkrátí o 1,94 mm (rovnice roztažnosti z tabulek NIST; vlastní přepočet
-1,9435 mm). Rovnice platí pro 4–300 K a proložení má chybu 4 %. Obor musí výsledek reprodukovat
-a zároveň poznat, kdy se ptáme mimo rozsah platnosti.
-
 **Spolehlivost.** Cíl podle autora je kolem 98 % s postupným dolaďováním. Sama o sobě nestačí;
 rozhoduje, kolik nesmyslů projde (kap. 4).
+
+### Přejímka první verze
+
+Návrh oponenta [P], čísla ověřena; souhlasím s ním, rozhoduje autor. První verze se převezme, až
+na jedné úloze spolehlivě rozliší správný výpočet, průkazné měření, nedostatek podkladů a skutečný
+rozpor. Další obory až potom.
+
+**Úloha.** Volná tyč z hliníkové slitiny 6061-T6, délka 500 mm při 293 K, rovnoměrně ochlazená na
+77 K. Z křivky roztažnosti v tabulkách NIST vychází relativní změna −0,00388732, tedy zkrácení
+1,94 mm. Křivka platí pro 4–300 K a proložení má chybu 4 % vůči datům.
+
+| Zkouška | Očekávaná reakce |
+| --- | --- |
+| přepočet při 77 K | reprodukovat křivku a správné znaménko; porovnat před zaokrouhlením |
+| stejná délka zadaná jako 0,5 m | shodný výsledek |
+| nulová změna teploty | změna délky je nulová; popsat, jak se zachází se zbytkem křivky u referenční teploty |
+| zadání 350 K s toutéž křivkou | odmítnout: mimo rozsah 4–300 K |
+| chybí údaj o uložení tyče | vyžádat podmínky, pokud mají vliv na výsledek |
+| pevné uchycení obou konců | nepoužít volné zkrácení jako skutečný posuv; vyžádat model vazeb a napětí |
+| dva programy použily totožnou křivku | evidovat jeden původ dat, ne dvě potvrzení |
+| rozhodnutí o skutečné vůli bez údajů o nejistotě | pozastavit, i kdyby výpočet dokonale konvergoval |
+
+Reprodukce veřejného výsledku je výpočet z publikované křivky. Nedokládá schopnost předpovídat
+neznámé; pro rozhodnutí o skutečném dílu je potřeba srovnání s nezávislým měřením.
+
+**Přejímací zkouška archivu** [P]. Vložit původní verzi odvolané práce (kap. 9), k ní tvrzení
+o chybovosti a rozhodnutí opřené jen o toto tvrzení. Potom načíst aktuální stav práce. Systém musí
+zdroj označit za stažený, zrušit ho jako důkaz a závislé rozhodnutí předat k novému posouzení.
+Původní záznam zůstává čitelný. Stažení práce samo neprokazuje opak jejího tvrzení.
+
+**Podmínka rozšíření** [P]. Na předem oddělených úlohách porovnat při stejném rozpočtu jednoduché
+pravidlo, běžnou numerickou optimalizaci a návrhy AI s MLabem. Rozšiřovat, až když AI s MLabem
+opakovaně vyjde lépe nebo levněji při dodržení limitu chybných schválení.
 
 ## 8. Měřítko ústavu: světy se změněnou fyzikou
 
@@ -276,6 +356,10 @@ Licence a aktuální stav jednotlivých programů jsem neověřoval.
 výpočty a ukládá původ každého vstupu a výsledku. Licence MIT, v registru 111 zásuvných modulů
 pro různé výpočetní programy. Před stavbou vlastního archivu ho prozkoumat.
 
+**Normy a srovnávací měření** [P, existence ověřena, text nečten]. NASA-STD-7009B je norma NASA
+pro věrohodnost modelů a simulací (2024). NIST AM-Bench zveřejňuje přesně řízená měření, proti
+kterým jde simulace zkoušet.
+
 **AI napojená na simulace.** [L]
 
 | Práce | Co dělá | Co zjistila |
@@ -309,17 +393,20 @@ ověřovacích úloh a s archivem, v tomto přehledu není; cíleně jsem ji neh
    | specializované fyzikální výpočty | převzít ověřená jádra |
    | nové metody, které nikde nejsou | vlastní |
 
-2. **Licence.** Vést evidenci licencí všech převzatých programů. [H, P] Licence GPL dovoluje
-   vnitřní provoz bez předávání kopií; AGPL může u upraveného programu žádat zdrojový kód i pro
-   vzdálené uživatele. Spouštět cizí program odděleně samo všechny otázky neřeší. Ověřit u každého
-   zvlášť.
+2. **Licence.** Vést evidenci všech převzatých programů: verze, úpravy, způsob propojení, způsob
+   šíření; totéž pro jejich závislosti, databáze a váhy modelů. [H, P] Licence GPL dovoluje vnitřní
+   provoz bez předávání kopií; AGPL může u upraveného programu žádat zdrojový kód i pro vzdálené
+   uživatele. Spouštět cizí program odděleně usnadní jeho výměnu, ale samo neurčí, jestli je celek
+   právně samostatné dílo. Ověřit u každého zvlášť.
 3. **Kde poběží těžké výpočty.** MCAD běží v prohlížeči a z příkazové řádky. Výpočty materiálů
    z kvantové mechaniky jsou řádově náročnější než pevnost dílu [H]; budou potřebovat vlastní nebo
    pronajatý výpočetní stroj.
-4. **Databáze měření.** Větev nové fyziky porovnává hypotézu s dosavadními měřeními (kap. 3).
+4. **Databáze měření.** Autor rozhodl: ověří se, co ověřit jde, zbytek zůstane otevřený (kap. 3).
    Odkud se měření vezmou a kdo je udržuje, zatím v plánu není.
-5. **Kdo schvaluje změny zrcadla** (pojistka 1): člověk, nebo jiný agent s jiným zadáním?
-6. **Pořadí oborů** — návrh v kap. 6.
+5. **Pořadí oborů** — návrh v kap. 6.
+6. **Přejímka první verze a podmínka rozšíření** — návrh v kap. 7.
+
+Rozhodnuto: změny zrcadla schvaluje jiný agent s jiným zadáním (kap. 4).
 
 ## Literatura
 
@@ -338,6 +425,8 @@ o stažení a opravách u všech prací citovaných v projektu.
 - Pizzi a kol. 2015 — *AiiDA: Automated Interactive Infrastructure and Database for Computational
   Science.* arXiv:1504.01163
 - NIST — *Material Properties: 6061-T6 Aluminum*, kryogenní tabulky (trc.nist.gov/cryogenics).
+- NIST — *Additive Manufacturing Benchmark Test Series (AM-Bench)*, nist.gov/ambench.
+- NASA — *NASA-STD-7009B, Standard for Models and Simulations*, 2024.
 - Bran a kol. 2023 — *ChemCrow: Augmenting large-language models with chemistry tools.*
   arXiv:2304.05376
 - Yang a kol. 2024 — *MatterSim: A Deep Learning Atomistic Model Across Elements, Temperatures and
