@@ -29,6 +29,7 @@ automatizovaný výzkumný ústav. Rešerše a závěr jsou v `docs/04`. O dalš
 | [docs/05-rozpocet-a-stropy.md](docs/05-rozpocet-a-stropy.md) | co se dá pořídit za 100 000 Kč měsíčně: hodiny výkonu, velikost modelu, paměť, výkon, stropy kvality |
 | [docs/06-hodnotitel-data.md](docs/06-hodnotitel-data.md) | hodnotitel hypotéz: co je změřeno, úskalí, data pro začátek, kde je náskok |
 | [docs/07-oponent-gpt-a-odpoved.md](docs/07-oponent-gpt-a-odpoved.md) | posudek druhého oponenta (GPT) doslova a odpověď na něj |
+| [docs/08-zrcadlo-virtualni-laborator.md](docs/08-zrcadlo-virtualni-laborator.md) | zrcadlo pro AI: virtuální laboratoř jako první krok, co umí a neumí, co už existuje, co by bylo vlastní |
 | [v0/v0.py](v0/v0.py) | rozpracovaná verze 0: všech pět dílů na umělé úloze. **Netrénováno. Úlohu vyřeší jednoduchá pravidla (dokument 07), v této podobě nespouštět.** |
 | [tools/overeni_identit.py](tools/overeni_identit.py) | numerické ověření matematických tvrzení z oponentury a tabulky parametrů |
 
