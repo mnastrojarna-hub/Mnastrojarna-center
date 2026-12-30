@@ -11,6 +11,7 @@ import { physicsOf, proofSig } from "@/cad/w28pohyb/verdict-parts";
 import { evalNumText } from "@/cad/w25gui18/num-expr";
 import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { cn } from "@/lib/cn";
+import { reportGuiError } from "../gui-error-report";
 
 export function MotionCheckRow({ doc, env, wait, disabled, onDoc }: { doc: CadDoc; env: () => AsmEnv; /** počká na běh příkazů */ wait: () => Promise<boolean>; disabled: boolean; onDoc: (d: CadDoc) => void }) {
   const [comp, setComp] = useState("");
@@ -50,6 +51,7 @@ export function MotionCheckRow({ doc, env, wait, disabled, onDoc }: { doc: CadDo
       if (now.name !== d.name || proofSig(now) !== proofSig(d)) return setErr(tr("Sestava se během ověření změnila – spusťte ho znovu."));
       onDoc({ ...now, motion: { ...now.motion!, check: r.doc.motion!.check, proof: r.doc.motion!.proof } });
     } catch (e) {
+      reportGuiError("model.motion-check", e);
       setErr((e as Error).message);
     } finally {
       setBusy(false);
