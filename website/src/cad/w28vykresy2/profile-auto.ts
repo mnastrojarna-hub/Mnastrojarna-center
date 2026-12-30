@@ -31,17 +31,23 @@ const PER = [18, 24, 32, 42, 54, 70];
 export async function profileSheet(x: In): Promise<Eval | null> {
   const times = x.o.patterns.map((p) => p.runs.length);
   const last = x.sheets.indexOf(x.was.res.sheet.name as SheetName);
-  let best: Eval | null = null;
+  const fits: { n: SheetName; fit: Fit }[] = [];
   for (const n of x.sheets.slice(0, (last < 0 ? x.sheets.length : last) + 1)) {
     const fit = await x.fit(n);
-    if (fit.lost) continue;
-    for (const scale of STANDARD_SCALES.filter((s) => s <= fit.scale + 1e-9 && s <= x.was.res.scaleValue + 1e-9 && s >= x.was.res.scaleValue / 2.6).sort((a, b) => b - a)) {
-      const e = await sheetAt(x, { ...fit.o, scale }, times);
-      if (!e) continue;
-      if (!best || cost(e) < cost(best)) best = e;
-      if (!cost(e)) return e;
-    }
+    if (!fit.lost) fits.push({ n, fit });
   }
+  let best: Eval | null = null;
+  const scales = STANDARD_SCALES.filter((s) => s <= x.was.res.scaleValue + 1e-9 && s >= x.was.res.scaleValue / 2.6).sort((a, b) => b - a);
+  // čitelnost před formátem: dosavadní měřítko na nejmenším listu, menší měřítko až když se nevejde; A0 jen když nestačí A1
+  for (const large of [false, true])
+    for (const scale of scales)
+      for (const { n, fit } of fits) {
+        if ((n === "A0") !== large || scale > fit.scale + 1e-9) continue;
+        const e = await sheetAt(x, { ...fit.o, scale }, times);
+        if (!e) continue;
+        if (!best || cost(e) < cost(best)) best = e;
+        if (!cost(e)) return e;
+      }
   return best;
 }
 
