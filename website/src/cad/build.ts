@@ -12,6 +12,7 @@ import * as r from "replicad";
 import { packShapes } from "./w28motor/carry-shapes";
 import { splineMass, volumeOf } from "./w28motor/spline-mass";
 import { quickVolume } from "./w28rychlost/quick-volume";
+import { BATCH_MIN, batchSize, cutHoles, holeBatch, holeCircle, holeEffect, holePlan, type HoleEffect, type HolePlan } from "./w28rychlost/hole-batch";
 import { DEFAULT_BODY, isNewBodyMode, nextBodyName } from "./bodies";
 import "./fastbox";
 import { MESH_ANGULAR, meshTolerance } from "./fastbool";
@@ -509,7 +510,12 @@ function holeHead(f: HoleF): { kind: NonNullable<HoleF["kind"]>; head: HoleHead 
  * Nástroj jedné díry v bodě `at`, vrtané ve směru `dir` (jednotkový). `end.flat` = rovné dno (ukončení k ploše).
  * `strict` = bez nástupu nad bodem (přesně od bodu) – pro kontrolu, že díra ve směru vrtání opravdu zasáhne materiál.
  */
-function holeToolAt(f: HoleF, body: Shape | null, at: Vec3, dir: Vec3, end: { through: boolean; depth: number; flat: boolean }, strict = false): Shape {
+function holeToolAt(f: HoleF, body: Shape | null, at: Vec3, dir: Vec3, end: HoleReach, strict = false): Shape {
+  return revolvedAlongAny(holeProfile(f, body, at, end, strict), dir, at);
+}
+type HoleReach = { through: boolean; depth: number; flat: boolean };
+/** profil nástroje: poloměr a výška od bodu ve směru vrtání */
+function holeProfile(f: HoleF, body: Shape | null, at: Vec3, end: HoleReach, strict = false): [number, number][] {
   const { head, d, back } = holeHead(f);
   const big = body ? bboxDiag(body) * 2 + V.len(V.sub(at, body.boundingBox.center as Vec3)) * 2 + 10 : 1000;
   const rd = d / 2;
@@ -535,8 +541,7 @@ function holeToolAt(f: HoleF, body: Shape | null, at: Vec3, dir: Vec3, end: { th
     pts.push([rd, end.depth], [0, end.flat || tip === null ? end.depth : end.depth + rd / Math.tan((tip * Math.PI) / 360)]);
   }
   // bez nástupu (strict) splývají dva body profilu zahloubení – nulová úsečka by jádro shodila
-  const clean = pts.filter((q, i) => i === 0 || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 1e-9);
-  return revolvedAlongAny(clean, dir, at);
+  return pts.filter((q, i) => i === 0 || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 1e-9);
 }
 
 /** Rotační profil (r, t) kolem +Z → natočený do libovolného jednotkového směru `dir`, posunutý do `at`. */
@@ -564,7 +569,7 @@ function holeStartInside(f: HoleF, ctx: Ctx, body: Shape): string | null {
   const pts: Vec3[] = f.points?.length ? f.points.map((p) => pointOf(rc, p, tr("bod díry"))) : [f.position];
   const d: Vec3 = f.dirDef ? resolveDirection(rc, f.dirDef, { normal: axisVec(f.axis) }) : axisVec(f.axis);
   const up = f.flip ? V.mul(d, -1) : d; // proti směru vrtání
-  const lift = Math.min(0.2, h.back / 4);
+  const lift = holeLift(h.back);
   const solids = solidsOf(body); // „uvnitř“ pozná jádro jen u objemového tělesa, ne u složeného tvaru
   const inside = pts.filter((at) => {
     try {
@@ -574,8 +579,55 @@ function holeStartInside(f: HoleF, ctx: Ctx, body: Shape): string | null {
       return false; // vzdálenost nejde změřit – bez upozornění, tvar díry se nemění
     }
   });
-  if (!inside.length) return null;
-  return tr("Bod díry [{0}] leží uvnitř materiálu – díra odebrala i {1} mm nad ním. Zadejte bod na povrchu, odkud se vrtá; při vrtání zespodu obraťte směr (směr 0 0 1).", inside[0].map(fmtDrill).join("; "), fmtDrill(h.back));
+  return inside.length ? startInsideText(inside[0], h.back) : null;
+}
+/** kousek nad zadaným bodem, kde se zkouší, jestli díra začíná ve vzduchu */
+const holeLift = (back: number) => Math.min(0.2, back / 4);
+const startInsideText = (at: Vec3, back: number) =>
+  tr("Bod díry [{0}] leží uvnitř materiálu – díra odebrala i {1} mm nad ním. Zadejte bod na povrchu, odkud se vrtá; při vrtání zespodu obraťte směr (směr 0 0 1).", at.map(fmtDrill).join("; "), fmtDrill(back));
+
+/**
+ * Díra pro společný řez (w28rychlost/hole-batch.ts): nástroj, účinek a hlášky, jaké by dala stavba po jedné. `null` = díra závisí na
+ * mezistavu tělesa nebo na něj působí tak, že se účinek předem říct nedá. Místo díry se v rozboru zabere v obou případech – mimo
+ * něj ani díra postavená samostatně těleso nezmění, takže rozbor platí dál.
+ */
+type BatchHole = { f: HoleF; tool: Shape; effect: HoleEffect; toolVolume: number; notes: string[]; code?: string };
+/** díra, jejíž poloha, směr i konec jsou dané čísly */
+const plainHole = (f: Feature): f is HoleF & Feature => f.type === "hole" && !f.suppressed && !f.dirDef && (!f.points?.length || f.points.every((p) => p.kind === "xyz")) && (!f.end || f.end.kind === "blind" || f.end.kind === "throughAll");
+function batchHole(f: HoleF & Feature, plan: HolePlan, ctx: Ctx): BatchHole | null {
+  let tool: Shape | null = null;
+  let ok = false;
+  try {
+    takeFeatureNotes();
+    takeFeatureNoteCode();
+    const { headR, back } = holeHead(f);
+    const at = f.points?.length ? f.points.map((p) => pointOf(rctx(ctx), p, tr("bod díry"))) : [f.position];
+    const reach: HoleReach = { through: (f.end?.kind ?? (f.depth > 0 ? "blind" : "throughAll")) === "throughAll", depth: f.depth, flat: false };
+    const effect: HoleEffect = { removed: 0, faces: 0 };
+    let inside: Vec3 | null = null;
+    let known = true;
+    for (const p of at) {
+      const profile = holeProfile(f, ctx.body, p, reach);
+      const e = holeEffect(plan, profile, p, f.flip ? 1 : -1, holeLift(back));
+      plan.taken.push(holeCircle(plan, profile, p));
+      known &&= !!e;
+      if (!e) continue;
+      effect.removed += e.removed;
+      effect.faces += e.faces;
+      if (e.inside) inside ??= p;
+    }
+    if (!known) return null;
+    // úbytek jen v rozsahu nástupu nad bodem (nebo žádný) posuzuje stavba po jedné
+    if (!(effect.removed > at.length * Math.PI * headR * headR * back * 1.001 + 1e-9)) return null;
+    tool = holeTools(f, ctx);
+    if (inside && !f.bothWays) noteFeatureWarning(startInsideText(inside, back), "hole.start-inside");
+    const toolVolume = Math.abs(volumeOf(tool));
+    if (!(effect.removed > 2e-3 * toolVolume && effect.removed <= toolVolume * (1 + 1e-6))) return null;
+    ok = true;
+    return { f, tool, effect, toolVolume, notes: takeFeatureNotes(), code: takeFeatureNoteCode() };
+  } finally {
+    if (!ok) tool?.delete();
+  }
 }
 
 /** Všechny díry prvku (více poloh), s ukončením slepá / skrz / k dalšímu / k ploše. */
@@ -989,12 +1041,12 @@ export function carryBuildCache(): (() => void) | null {
 /** vstupy na úrovni dokumentu, které mohou ovlivnit geometrii prvků */
 const docKeyOf = (d: CadDoc) => JSON.stringify([d.variables ?? null, d.bindings ?? null, d.configs ?? null, d.activeConfig ?? null, d.material, d.kind ?? "part"]);
 /** Tělesa po jednotlivých prvcích z mezipaměti stavby celého dokumentu (jen ke čtení; filtr výběru Prvek – face-owner.ts). */
-export function cachedSteps(input: CadDoc): { n: number; shapes: Shape[]; status: FeatureStatus[] }[] {
+export function cachedSteps(input: CadDoc): { n: number; shapes: Shape[]; status: FeatureStatus[]; tools: [string, { tool: Shape }][] }[] {
   const { doc } = resolveDoc(input);
   const docKey = docKeyOf(doc);
   const keys = doc.features.slice(0, rollIndex(doc.features)).map((f) => JSON.stringify(f)); // posuvník stromu: jen prvky nad ním (rollback.ts)
   const c = chains.find((x) => x.docKey === docKey && x.keys.length === keys.length && x.keys.every((k, i) => k === keys[i]));
-  return (c?.points ?? []).map((p) => ({ n: p.n, shapes: [p.body, ...p.others.map(([, s]) => s)].filter((s): s is Shape => !!s), status: p.status }));
+  return (c?.points ?? []).map((p) => ({ n: p.n, shapes: [p.body, ...p.others.map(([, s]) => s)].filter((s): s is Shape => !!s), status: p.status, tools: p.tools }));
 }
 
 /**
@@ -1154,6 +1206,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
   // ── mezipaměť: najít nejdelší shodný začátek historie a navázat na uložený stav ──
   const count = Math.min(doc.features.length, untilIndex === Infinity ? doc.features.length : untilIndex + 1);
   let start = 0;
+  /** první prvek, který se proti minulé stavbě téhož dokumentu změnil (-1 = nový dokument) */
+  let changedAt = -1;
   let mine: Chain | null = null;
   if (!opts.noCache) {
     const docKey = docKeyOf(doc);
@@ -1169,6 +1223,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
         bestLen = m;
       }
     }
+    if (best) changedAt = bestLen;
     const cp = best ? best.points.filter((p) => p.n <= bestLen).sort((a, b) => b.n - a.n)[0] : undefined;
     mine = { docKey, keys, points: best ? best.points.filter((p) => p.n <= bestLen) : [], used: ++chainClock };
     if (cp) {
@@ -1242,8 +1297,78 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
     }
   };
 
+  // ── řada nezávislých děr jedním řezem (w28rychlost/hole-batch.ts) ──
+  let plan: { of: HolePlan; after: Shape } | null = null; // rozbor tělesa před řadou; platí i pro těleso po posledním společném řezu
+  let batchFrom = 0; // po nezdaru se společný řez zkusí až od tohoto prvku
+  const single: { of?: HolePlan; index: number } = { index: -1 }; // díra v řadě, která se staví samostatně (její místo rozbor zná)
+  /** Vyřídí díry od prvku `i` společným řezem; vrátí jejich počet (0 = prvek `i` se staví samostatně). */
+  const holesAt = (i: number): number => {
+    const first = doc.features[i];
+    if (!holeBatch.on || i < batchFrom || !body || !bodySig || !Number.isFinite(bodySig.volume) || !plainHole(first) || invalidSince(body)) return 0;
+    const size = batchSize(bodySig.faces);
+    let end = i;
+    // před prvkem, od kterého se dokument změnil proti minulé stavbě, řez končí: jeho další úprava pak naváže na uložený stav
+    for (; end < doc.features.length && end <= untilIndex && end - i < size && (end === i || end !== changedAt); end++) {
+      const f = doc.features[end];
+      if (!plainHole(f) || f.axis !== first.axis || (f.body && f.body !== activeName)) break;
+    }
+    if (end - i < BATCH_MIN && !(plan?.after === body && end - i > 1)) return 0;
+    const t0 = Date.now();
+    const of = plan?.after === body && plan.of.axis === first.axis ? plan.of : looseCurves(body).length ? null : holePlan(body, first.axis);
+    plan = null;
+    if (!of) {
+      batchFrom = end;
+      return 0;
+    }
+    const got: BatchHole[] = [];
+    let placed = false;
+    const ctx: Ctx = { ...ctxOf(), body: of.body };
+    try {
+      for (let n = i; n < end; n++) {
+        const f = doc.features[n];
+        opts.onProgress?.({ index: n, total: doc.features.length, id: f.id, name: f.name, type: f.type, phase: "feature" });
+        const h = batchHole(f as HoleF & Feature, of, ctx);
+        placed = true;
+        if (!h) break;
+        got.push(h);
+      }
+    } catch (bug0) {
+      noteBug(bug0, "build.holesAt"); // chybu zadání díry ohlásí stavba po jedné
+    }
+    const done = got.length > 1 ? cutHoles(body, bodySig, got.map((h) => h.tool), got.map((h) => h.effect)) : null;
+    if (!done) {
+      // nepovedený řez: celý úsek po jedné; díra, která do řady nepatří: jen ona
+      if (got.length > 1) batchFrom = end;
+      else if (placed) Object.assign(single, { of, index: i });
+      for (const h of got) h.tool.delete();
+      return 0;
+    }
+    let volume = bodySig.volume;
+    const comp = compositionOf(body);
+    const ms = Math.round((Date.now() - t0) / got.length);
+    for (const h of got) {
+      const effect = effectOf("cut", -h.effect.removed, h.toolVolume, volume);
+      volume -= h.effect.removed;
+      comp.faces += h.effect.faces;
+      const small = comp.faces <= FEATURE_CHECK_FACES;
+      const warning = [...h.notes, profileNote(h.f, sketches, false)].filter(Boolean).join(" ");
+      status.push({ id: h.f.id, ok: true, ...(warning ? { warning, ...(h.code ? { warnCode: h.code } : {}) } : {}), body: { ...comp, valid: small ? true : null, ...(small ? {} : { why: "feature-faces" as const }) }, effect, ...(ms >= 1 ? { ms } : {}) });
+      tools.set(h.f.id, { tool: h.tool, mode: "cut" });
+    }
+    body = done.shape;
+    bodySig = done.sig;
+    plan = { of, after: body };
+    checkpoint(i + got.length, Date.now() - t0);
+    return got.length;
+  };
+
   for (let i = start; i < doc.features.length && i <= untilIndex; i++) {
     await breatheAt(wasmMB() * 1048576); // mezi prvky: díl s desítkami řezů jinak nechá v haldě stovky MB mrtvých tvarů
+    const batch = holesAt(i);
+    if (batch) {
+      i += batch - 1;
+      continue;
+    }
     const { feature: f, warnings: pickWarn, error: pickErr } = picksFor(doc.features[i]);
     if (f.suppressed) {
       status.push({ id: f.id, ok: true, suppressed: true }); // nestaví se: stav „potlačen“ (ℹ), ne ✓ (feature-levels.ts)
@@ -1596,6 +1721,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       const st = status.length > nStatus ? status[status.length - 1] : null;
       if (st?.ok && pickWarn.length) st.warning = [...pickWarn, st.warning].filter(Boolean).join(" ");
       if (dt >= CHECKPOINT_MIN_MS || i === count - 1) checkpoint(i + 1, dt);
+      if (single.index === i && single.of && body) plan = { of: single.of, after: body };
     }
   }
   // vrácené prvky (pod posuvníkem): stav ℹ „vrácen“ – nestavěly se, nikdy ✓ ani ✗ (feature-levels.ts)
