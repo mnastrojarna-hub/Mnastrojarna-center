@@ -12,7 +12,7 @@ import { bomOf, flattenLeaves, matrixToPlacement, type Leaf } from "../asm-flatt
 import { tr } from "../i18n";
 import { staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
 import { motionStatusOf, motionStoreOf } from "../motion-cache";
-import { sourceKey, transformPoint } from "../assembly";
+import { apply3, rotMatrix, sourceKey } from "../assembly";
 import { clashStale, countClasses } from "../clash-class";
 import { entryClashes, statusPairs } from "../clash-report";
 import type { DrawingExtras } from "../drawing-agent";
@@ -32,6 +32,8 @@ import type { Workspace } from "./workspace";
 import { hasSubs, type BomLevel, type LevelSet } from "../w26podsestavy/bom-level";
 import { subLookup } from "../w26podsestavy/sub-sheets";
 import { noteBug, quiet } from "../w28hlaseni/quiet";
+import { breathe } from "../w28rychlost/breathe";
+import { warmDoc } from "../w28rychlost/warm-asm";
 
 /**
  * volby stavu sestavy: háčky prostředí sestavy + klíč dokumentu (`Workspace.docKey`, výchozí aktivní záložka); `quick` = bez
@@ -62,10 +64,12 @@ function leavesBox(cache: Map<string, BuildResult>, leaves: Leaf[]): [Vec3, Vec3
     const m = cache.get(l.key)?.metrics?.bbox;
     if (!m) continue;
     const pl = matrixToPlacement(l.matrix);
+    const R = rotMatrix(pl.rotation); // jednou na list, ne na každý z osmi rohů (VE28-02)
     for (const x of [m[0][0], m[1][0]])
       for (const y of [m[0][1], m[1][1]])
         for (const z of [m[0][2], m[1][2]]) {
-          const w = transformPoint(pl, [x, y, z]);
+          const r = apply3(R, [x, y, z]);
+          const w: Vec3 = [r[0] + pl.position[0], r[1] + pl.position[1], r[2] + pl.position[2]];
           if (!bb) bb = [[...w] as Vec3, [...w] as Vec3];
           else
             for (let k = 0; k < 3; k++) {
@@ -108,11 +112,14 @@ export async function ensureMateStatus(ws: Workspace, kernel: KernelApi, doc: Ca
 export async function asmStatus(ws: Workspace, kernel: KernelApi, doc: CadDoc, o: AsmStatusOptions = {}): Promise<AsmStatus | undefined> {
   if (doc.kind !== "assembly") return undefined;
   const key = o.key ?? ws.docKey();
+  await warmDoc(doc); // velká sestava: otisky po kouscích, ne naráz uvnitř stavu (VE28-02)
   const all = await ensureLeaves(ws, kernel, doc, o);
+  await breathe();
   const mst = await ensureMateStatus(ws, kernel, doc, key, o);
   // pružiny: délka ověřená proti dosedacím plochám (vlna 22, bod 7) – řádek „Pružiny:“ ji označí jako odvozenou / rozpor / nezkontrolováno
   const springs = await springCheck(ws, kernel, doc, o);
   const st: AsmStatus = { ...asmStatusOf(ws, doc, key, all), ...(springs ? { springs } : {}) };
+  await breathe();
   if (o.quick) return st;
   // vazby v konfliktu s důvodem (VER6-SLOT-NACTENI): řádek „Vazby:“ stavu i `kontrola sestava` ho uvedou (jako `sestava vazby`)
   const why = await mateConflictsOf(ws, kernel, doc, mst, o);
@@ -160,7 +167,7 @@ export function asmStatusOf(ws: Workspace, doc: CadDoc, key: string, all: Leaf[]
       continue;
     }
     volume += v;
-    const kg = partInfo(cache, l.comp).massKg;
+    const kg = bomPartInfo(l.comp, cache.get(l.key)).massKg; // klíč listu = otisk jeho zdroje
     if (kg === undefined) massUnknown++;
     else {
       mass += kg;

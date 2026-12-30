@@ -256,7 +256,19 @@ export function sourceName(s: ComponentSource): string {
 function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level: number): BomRow[] {
   const rows = new Map<string, BomRow>();
   const seen: KeyMemo = new Map();
+  // tisíce výskytů téhož dílu s týmiž údaji = tentýž řádek, aniž by se jeho druh a klíč skládaly znovu (VE28-02)
+  const same = new Map<unknown, Map<string, BomRow>>();
   for (const { c, n } of comps) {
+    const src = c.source.kind === "file" ? c.source.data : c.source.doc;
+    const own = `${c.source.kind === "file" ? `${c.source.format}|${c.source.fileName}` : ""}|${c.number ?? ""}|${c.group ?? ""}|${c.material ?? ""}|${c.density ?? ""}|${c.massEach ?? ""}|${c.supply ? JSON.stringify(c.supply) : ""}|${sourceName(c.source) ? "" : c.name}`;
+    let bySrc = same.get(src);
+    if (!bySrc) same.set(src, (bySrc = new Map()));
+    const hit = bySrc.get(own);
+    if (hit) {
+      hit.qty += n;
+      hit.ids.push(c.id);
+      continue;
+    }
     // číslo výkresu: z komponenty, jinak z vlastností vloženého dílu (props.number) – ať se do kusovníku dostane
     const number = c.number?.trim() || (c.source.kind === "part" ? c.source.doc.props?.number?.trim() : undefined) || undefined;
     // zdroj = obsah dílu (sourceKey) + jeho název a materiál – dva různé díly se stejnou geometrií zůstanou dvě položky
@@ -269,11 +281,14 @@ function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level
     if (r) {
       r.qty += n;
       r.ids.push(c.id);
+      bySrc.set(own, r);
       // B10a: položka kusovníku = díl (název dílu), ne název instance – přejmenovaná instance položku nepřejmenuje
     } else {
       const i = compInfo(c, info);
       const sup: Partial<BomRow> = c.source.kind === "asm" ? {} : { kind: s.kind, ...(s.standard ? { standard: s.standard } : {}), ...(s.size ? { size: s.size } : {}), ...(s.grade ? { grade: s.grade } : {}), ...(s.catalog ? { catalog: s.catalog } : {}), ...(s.vendor ? { vendor: s.vendor } : {}) };
-      rows.set(key, { pos: 0, name: bomItemName(c), number, qty: n, material: i.material, massKg: i.massKg, group: c.source.kind === "asm" ? (c.group ?? "Podsestavy") : c.group, ids: [c.id], level, assembly: c.source.kind === "asm" || undefined, ...sup, ...(i.noDesignation ? { noDesignation: true } : {}) });
+      const row: BomRow = { pos: 0, name: bomItemName(c), number, qty: n, material: i.material, massKg: i.massKg, group: c.source.kind === "asm" ? (c.group ?? "Podsestavy") : c.group, ids: [c.id], level, assembly: c.source.kind === "asm" || undefined, ...sup, ...(i.noDesignation ? { noDesignation: true } : {}) };
+      rows.set(key, row);
+      bySrc.set(own, row);
     }
   }
   return [...rows.values()].sort(byGroup);

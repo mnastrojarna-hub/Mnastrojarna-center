@@ -12,6 +12,9 @@ import type { CpuExtra, CpuGeo, CpuMesh, CpuStats, CpuView } from "@/cad/w27cpu/
 import { noteBug, watched } from "@/cad/w28hlaseni/quiet";
 
 export type CpuPart = { mesh: THREE.Mesh; edges: THREE.LineSegments };
+/** jak dlouho smí jeden snímek porovnávat scénu [ms]; od kolika dílů dostává každé vlákno novou podobu ve vlastním snímku */
+const SYNC_MS = 20;
+const SEND_SPLIT = 4000;
 /** vypínač pro porovnání a hledání chyb (konzole / zkoušky) */
 const OFF_KEY = "mcad.cpu3d";
 /** posuny čtyř vzorků uvnitř bodu */
@@ -130,8 +133,42 @@ export class CpuPaint {
     }
     return id;
   }
-  /** díly ze zástupných objektů; pošle se jen změna. true = něco se změnilo */
-  sync(parts: CpuPart[], lodOf: (o: THREE.Mesh) => THREE.BufferGeometry | null, extras: THREE.Object3D[]): boolean {
+  /** rozdělané porovnání scény: od kterého dílu pokračovat, liší-li se něco, a kterému vláknu se právě posílá */
+  private pass: { i: number; changed: boolean; send: number; of: readonly CpuPart[] | null } = { i: 0, changed: false, send: -1, of: null };
+  /** porovnání přerušil pohyb kamery: začne znovu, díly se mezitím mohly změnit */
+  restart(): void {
+    this.pass.i = 0;
+  }
+  /** nová podoba sestavy je zatím jen v některých vláknech – snímek by byl složený ze dvou scén */
+  get sending(): boolean {
+    return this.pass.send >= 0;
+  }
+  /** pošle novou podobu dalšímu vláknu (každému zvlášť, ať okno nestojí na všech kopiích); true = mají ji všechna */
+  private sendNext(): boolean {
+    const w = this.ws[this.pass.send];
+    w.postMessage({ t: "items", rows: this.rows, geo: this.geo } satisfies CpuAsk);
+    if (++this.pass.send < this.ws.length) return false;
+    this.pass.send = -1;
+    const used = new Set(this.geo);
+    const old = [...this.geoIds].filter(([, id]) => !used.has(id));
+    if (old.length) {
+      for (const [g] of old) this.geoIds.delete(g);
+      this.all({ t: "drop", ids: old.map(([, id]) => id) });
+    }
+    return true;
+  }
+  /**
+   * Díly ze zástupných objektů; pošle se jen změna. true = něco se změnilo, null = za `ms` se to nestihlo (VE28-02): vlákna mají dál
+   * předchozí podobu a volající zavolá znovu v příštím snímku.
+   */
+  sync(parts: readonly CpuPart[], lodOf: (o: THREE.Mesh) => THREE.BufferGeometry | null, extras: THREE.Object3D[], ms = SYNC_MS): boolean | null {
+    const { pass } = this;
+    if (pass.send >= 0) {
+      if (!this.sendNext()) return null;
+      return this.syncExtras(extras, true);
+    }
+    if (pass.of !== parts) (pass.of = parts), (pass.i = 0); // scéna se vyměnila: nikdy nemíchat starou s novou
+    const until = performance.now() + ms;
     const n = parts.length;
     const size = n * ROW;
     const fresh = this.rows.length !== size;
@@ -139,16 +176,22 @@ export class CpuPaint {
       if (Math.abs(n - this.geo.length) > this.geo.length * 0.3) this.tuner.reset();
       this.rows = new Float32Array(size);
       this.geo = new Int32Array(n);
+      pass.i = 0;
     }
     const { rows, geo } = this;
-    let changed = fresh;
+    let changed = fresh || pass.changed;
     /** zapíše jen rozdíl (volá se i při každém zvětšení kolečkem) */
     const put = (o: number, v: number) => {
       const f = Math.fround(v);
       if (rows[o] !== f) (rows[o] = f), (changed = true);
     };
     const put3 = (o: number, c: THREE.Color) => (put(o, c.r), put(o + 1, c.g), put(o + 2, c.b));
-    for (let i = 0; i < n; i++) {
+    for (let i = pass.i; i < n; i++) {
+      if (i % 64 === 63 && performance.now() > until) {
+        pass.i = i;
+        pass.changed = changed;
+        return null;
+      }
       const { mesh, edges } = parts[i];
       const o = i * ROW;
       const m = mesh.material as THREE.MeshStandardMaterial;
@@ -178,15 +221,15 @@ export class CpuPaint {
       else put(o + 31, -1);
       put(o + 34, (m.side === THREE.DoubleSide ? F_OPEN : 0) | ((m as unknown as THREE.MeshBasicMaterial).isMeshBasicMaterial ? F_FLAT : 0));
     }
+    pass.i = 0;
+    pass.changed = false;
     if (changed) {
-      this.all({ t: "items", rows, geo });
-      const used = new Set(geo);
-      const old = [...this.geoIds].filter(([, id]) => !used.has(id));
-      if (old.length) {
-        for (const [g] of old) this.geoIds.delete(g);
-        this.all({ t: "drop", ids: old.map(([, id]) => id) });
-      }
+      pass.send = 0;
+      while (!this.sendNext()) if (n > SEND_SPLIT) return null;
     }
+    return this.syncExtras(extras, changed);
+  }
+  private syncExtras(extras: THREE.Object3D[], changed: boolean): boolean {
     const [key, list] = readExtras(extras, this.extraKey);
     if (list) {
       this.extraKey = key;
@@ -206,7 +249,7 @@ export class CpuPaint {
   }
   /** v klidu: vyhladit poslední obraz (po vzorcích, kdykoli jde přerušit). true = hotovo */
   refine(): boolean {
-    if (this.want || this.busy) return false;
+    if (this.want || this.busy || this.sending) return false;
     if (this.fineAt >= JIT.length) return true;
     if (this.fineAt < 0) this.fineAt = 0;
     this.send(this.view!, false, this.fineAt);
@@ -221,7 +264,7 @@ export class CpuPaint {
   }
   private next() {
     const f = this.want;
-    if (!f || this.dead) return;
+    if (!f || this.dead || this.sending) return; // zadání počká, až budou mít novou podobu všechna vlákna
     if (this.wantMoving) cpuMoved();
     this.want = null;
     this.send(f(), this.wantMoving, -1);

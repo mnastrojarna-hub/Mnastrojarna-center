@@ -17,6 +17,7 @@ import { loadTextEngine } from "@/cad/w28rychlost/text-engine";
 import { inputRevOf, isRunCancelled, RunTracker, type RunEntry, type RunHandle, type RunSource, type RunStamp } from "@/cad/engine/run-queue";
 import { modelRev } from "@/cad/engine/result-key";
 import type { CadDoc } from "@/cad/types";
+import { warmDoc } from "@/cad/w28rychlost/warm-asm";
 import type { RunReport } from "@/cad/engine/protocol-types";
 import type { MotionSignal } from "@/cad/asm-agent-kin";
 
@@ -58,6 +59,7 @@ export async function textRun(tracker: RunTracker, text: string, o: { source: Ru
   let report: RunReport | undefined;
   const at = Date.now();
   const h: RunHandle<string> = tracker.enqueue({ kind: "script", source: o.source, label: runLabel(text), onCancel: () => deps.cancelKernel() }, async (ctl) => {
+    await warmDoc(deps.present()); // revize velké sestavy po kouscích (VE28-02)
     const d = deps.present();
     const key = deps.docKey();
     const stamp: RunStamp = { id: ctl.id, inputRev: inputRevOf(key, d) };

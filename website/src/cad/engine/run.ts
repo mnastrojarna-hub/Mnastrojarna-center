@@ -9,7 +9,9 @@
  */
 import { withUserNames } from "../w28hlaseni/user-names";
 import { reportOutdated } from "../w28provazani/report";
+import { breathe } from "../w28rychlost/breathe";
 import { cloneDoc } from "../w28rychlost/clone-doc";
+import { warmDoc } from "../w28rychlost/warm-asm";
 import { docSig } from "./doc-sig";
 import { carryOutputs } from "../history-outputs";
 import { docStatusText, parseAgentText, type AgentOp } from "../agent";
@@ -144,6 +146,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
     else log.coded(w.line, code, { args: w.args ?? [] });
   }
   for (const op of prog.ops) for (const d of lintOp(op, stripLineComment(srcLines[op.line - 1] ?? ""))) log.coded(op.line, d.code, { args: d.args });
+  await breathe();
   const run: EngineRun = { doc: cloneDoc(ws.present()), changed: false, openNew: false, tabbed: false, added: [], currentBody: null, openDrawingAfter: false, lastOp: prog.ops[prog.ops.length - 1], srcLines, startTab: ws.tabs().find((t) => t.active)?.id };
   const ctx: OpCtx = { ws, host, opts: o, report: rb, run, line: 0, log, strict };
   // kolo 19 (pravda, N19-17): `uložit` v běhu zapíše deník až po svůj řádek – model, deník a export téže revize
@@ -420,6 +423,7 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
   if ((ctx.opts as EngineRunOptions).signal?.aborted) throw new CadCancelled(); // zrušeno před závěrečnou stavbou
   const tFinal = now();
   hooks.opStart?.(null, "build");
+  await warmDoc(r.doc); // velká sestava: otisky po kouscích, dál se už berou z paměti (VE28-02)
   for (const k of verify.pendingKeys()) if (k !== curKey) await verify.verifyDoc(k);
   if (ranAll && r.doc.mbd?.on) await colorsToModel(ctx); // BD28: zapnuté barvy podle tolerancí po změně tvaru
   // Ověřovací stavba PŘED zápisem do dokumentu: zrušený výpočet tak dokument vůbec nezmění. Aplikace pak tentýž dokument
@@ -473,6 +477,7 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
     log.tailLine(tr("✗ stavba selhala – prvky {0} nebyly ověřeny", names));
     rb.code("build.failed", { doc: d.name, args: [names] });
   }
+  await breathe();
   reportStaleSheets(ctx, d, { end: true }); // vydaný list, který změna modelu v běhu zneplatnila – ⚠ drawing.stale (bod 20)
   await reportOutdated(ctx, d); // výkres, tolerance a soubory starší než model – ℹ outputs.outdated (BD28-18)
   await reportStaleLink(ctx, d); // odkaz z běhu, který změny po sdílení předběhly – ⚠ share.stale (vlna 24, R20)
@@ -493,6 +498,7 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
   };
   // obálka sestavy přesně (engine/asm-box.ts) – stejně jako `stav` uprostřed skriptu a řádek D v CLI
   const asm = await asmStatus(ws, host.kernel, d, { key: docKeyOf(ctx), onRestart: restarted, onParts: () => host.ui?.partsLoaded?.() });
+  await breathe();
   const stale = staleNotes(ws, d, docKeyOf(ctx)); // měření / porovnání z dřívější revize dokumentu (engine/result-key.ts)
   const valid = withValidity(ws, docKeyOf(ctx), d, res); // přesná kontrola téže geometrie (kontrola přesně / export – 22a)
   // kolo 19 (pravda, N19-15): přesné měření téže revize má přednost před odhadem ze sítě (w25pravda19/exact-measure.ts)

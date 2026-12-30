@@ -27,6 +27,7 @@ import { runSummaries } from "./run-summary";
 import { withUserNames } from "../w28hlaseni/user-names";
 import { attachAgentState, withHeader } from "./agent-state";
 import type { Workspace } from "./workspace";
+import { breathe } from "../w28rychlost/breathe";
 import { checkProtocol, scriptLineCount, type RunApiOptions } from "./run-options";
 
 export * from "./run-options";
@@ -58,6 +59,7 @@ export async function runReport(ws: Workspace, text: string, host: EngineHost, o
   let docs: RunReport["docs"] = [];
   // zrušený výpočet (tlačítko Zrušit): dokument zůstal beze změny, nic dalšího se nestaví
   if (!rb.entries.some((e) => e.code === "run.cancelled" || e.code === "run.cancelled-partial")) {
+    await breathe();
     docs = (await runSummaries(ws, host.kernel, rb)).docs;
     // pojistka přísného režimu jako CLI (`cli/job.ts strictStop`): ⚠/✗ souhrnů v přísném úseku = STOP
     const hit = rb.stopped ? undefined : rb.strictMode?.hit(rb.entries, null);
@@ -65,6 +67,7 @@ export async function runReport(ws: Workspace, text: string, host: EngineHost, o
   }
   // jako CLI (cli/job.ts): soubory běhu s ✗ jsou `run=fail`
   if (rb.count("error") > 0) for (const f of rec.files) f.run = "fail";
+  await breathe();
   // hlavička stavu a pět verdiktů (vlna 25 – engine/agent-state.ts): JSON `agent`, text za Σ (formatRun)
   return withUserNames(attachAgentState({ ...rb.finish({ docs, files: rec.files }), console }, ws.present()), ws);
 }

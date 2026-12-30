@@ -4,6 +4,7 @@
  * kusovník i uložení je procházely znovu. Díly v komponentách se proto nesmějí měnit na místě – mění se výměnou `source`.
  */
 import type { CadDoc } from "../types";
+import { carryAsm } from "./asm-memo";
 
 export function cloneDoc(doc: CadDoc): CadDoc {
   const shared = new Map<object, unknown>();
@@ -27,7 +28,9 @@ export function cloneDoc(doc: CadDoc): CadDoc {
     if (!d) shared.set(s.doc, (d = guard(walk(s.doc))));
     return { ...(walk({ ...s, doc: null }) as object), doc: d };
   };
-  return walk(doc) as CadDoc;
+  const copy = walk(doc) as CadDoc;
+  carryAsm(doc, copy); // rozklad velké sestavy se kopií nemění (VE28-02)
+  return copy;
 }
 /** v testech (vitest.setup) jsou díly komponent zmrazené – úprava na místě by změnila všechny výskyty, tak ať spadne hned tady */
 const guard = <T,>(x: T): T => {
