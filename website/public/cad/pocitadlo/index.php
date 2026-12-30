@@ -3,6 +3,7 @@
  * Počítadlo skutečného používání MCADu (PO28). Syntaxe PHP 5.6 (hosting má 5.6.40).
  *
  *   POST {"kdo":"clovek"|"agent","cim":"prohlizec"|"cli"|"mcp"}  – někdo opravdu něco nakreslil (ne pouhá návštěva) → 204
+ *   POST {"kdo":"navsteva","cim":"prohlizec"}                    – někdo otevřel stránku webu; počítá se zvlášť
  *   GET ?stav  s hlavičkou X-Klic                                 – součty pro majitele (JSON)
  *   GET                                                           – stránka přehledu; klíč je v adrese za „#“, na server jde jen hlavičkou
  *
@@ -59,8 +60,12 @@ function pc_write($f, $v)
 }
 function pc_count($p)
 {
-    $r = array('lide' => 0, 'agenti' => 0, 'spusteni' => isset($p['n']) ? (int)$p['n'] : 0, 'cim' => array());
+    $r = array('lide' => 0, 'agenti' => 0, 'navstevy' => 0, 'stranky' => isset($p['z']) ? (int)$p['z'] : 0, 'spusteni' => isset($p['n']) ? (int)$p['n'] : 0, 'cim' => array());
     foreach (isset($p['kdo']) ? $p['kdo'] : array() as $x) {
+        if ($x[0] === 'n') {
+            $r['navstevy']++;
+            continue;
+        }
         $r[$x[0] === 'c' ? 'lide' : 'agenti']++;
         $c = substr($x, 1);
         $r['cim'][$c] = (isset($r['cim'][$c]) ? $r['cim'][$c] : 0) + 1;
@@ -112,7 +117,7 @@ if ($method === 'POST') {
     $j = json_decode($in ? (string)stream_get_contents($in, 513) : '', true);
     $who = is_array($j) && isset($j['kdo']) ? $j['kdo'] : null;
     $via = is_array($j) && isset($j['cim']) ? $j['cim'] : null;
-    if (!is_array($j) || count($j) !== 2 || !in_array($who, array('clovek', 'agent'), true) || !in_array($via, array('prohlizec', 'cli', 'mcp'), true)) {
+    if (!is_array($j) || count($j) !== 2 || !in_array($who, array('clovek', 'agent', 'navsteva'), true) || ($who === 'navsteva' && $via !== 'prohlizec') || !in_array($via, array('prohlizec', 'cli', 'mcp'), true)) {
         pc_out(400, array('error' => 'shape'));
         exit;
     }
@@ -125,10 +130,12 @@ if ($method === 'POST') {
         $now = pc_periods(time());
         pc_fold($s, $now);
         foreach ($now as $k => $id) {
-            if (!isset($s['ted'][$k])) $s['ted'][$k] = array('id' => $id, 'sul' => bin2hex(openssl_random_pseudo_bytes(16)), 'n' => 0, 'kdo' => array());
+            if (!isset($s['ted'][$k])) $s['ted'][$k] = array('id' => $id, 'sul' => bin2hex(openssl_random_pseudo_bytes(16)), 'n' => 0, 'z' => 0, 'kdo' => array());
             $h = pc_who($s['ted'][$k]['sul'] . '|' . $who . $via);
-            $s['ted'][$k]['n']++;
-            if (count($s['ted'][$k]['kdo']) < PC_MAX) $s['ted'][$k]['kdo'][$h] = ($who === 'clovek' ? 'c' : 'a') . $via;
+            $s['ted'][$k][$who === 'navsteva' ? 'z' : 'n']++;
+            // návštěvy nesmí vzít místo těm, kdo kreslí
+            $max = $who === 'navsteva' ? (int)(PC_MAX * 0.75) : PC_MAX;
+            if (count($s['ted'][$k]['kdo']) < $max) $s['ted'][$k]['kdo'][$h] = $who[0] . $via;
         }
         return pc_write($f, $s);
     });
@@ -182,7 +189,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-sr
 <html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kdo používá MCAD</title><link rel="stylesheet" href="prehled.css"></head>
 <body><main><h1>Kdo používá MCAD</h1>
-<p class="pod">Počítají se jen ti, kdo opravdu něco nakreslili. Pouhá návštěva stránky ne.</p>
+<p class="pod">Počítá se, kdo v MCADu opravdu něco udělal: nakreslil, převedl nebo exportoval. Kdo web jen otevřel, je zvlášť malým písmem.</p>
 <p id="stav" role="status">Načítám…</p>
 <div id="obsah" hidden>
 <section class="karty" id="karty"></section>

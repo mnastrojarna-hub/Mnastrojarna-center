@@ -43,6 +43,11 @@ V CRM na záložce **MCAD** (hlavní vypínač zůstává vypnutý):
 1. **Ceny:** číslo účtu pro platby a ceny tarifů za měsíc bez DPH. Sazbu DPH určí účetní; předvyplněných 21 % jde u každé výzvy přepsat.
 2. **Firmy → Nová licence:** vaše firma, tarif **Bez omezení**, platnost **bez konce, bez platby**. Klíč si uložte, podruhé se neukáže.
 
+## Kdo MCAD používá (počítadlo)
+
+Karta **MCAD → Kdo používá** ukazuje lidi a agenty, kteří v MCADu něco udělali, po dnech, týdnech a měsících. Potřebuje ve Vercelu
+proměnnou `MCAD_POCITADLO_KLIC` s klíčem přehledu (stačí i celý tajný odkaz) a **Redeploy**.
+
 ## 5. Kdy se to dá vyzkoušet
 
 Zákaznická část se ukáže, až je vypínač zapnutý, a to všem. Vyzkoušejte ji proto hned po zapnutí a při potížích zase vypněte.

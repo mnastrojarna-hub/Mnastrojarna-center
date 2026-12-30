@@ -109,7 +109,7 @@ import { BarMore, BarTools, PhoneBarCtx, useLowScreen, usePhoneBar } from "./w28
 import { VersionBadge, aboutVersionText } from "./w25gui18/version-badge"; // kolo 18 gui: verze MCADu
 import { MCAD_VERSION } from "@/cad/w25gui18/app-version";
 import { sketchViewCube } from "./w25drwm16-narrow"; // kolo 17b (mask): krychle pohledů ve skice
-import { pickSaveTarget, type SavedFile, setDirectDownload, writeSaved } from "@/lib/save-file";
+import { pickSaveTarget, type SavedFile, setDirectDownload, setSaveListener, writeSaved } from "@/lib/save-file";
 import { savedText as savedFileText } from "@/cad/save-text";
 import { saveFile } from "@/lib/save-file";
 import { track } from "../analytics";
@@ -655,6 +655,11 @@ export function CadApp() {
   useEffect(() => {
     if (drew && !scriptOwnsBuild()) countUse("clovek");
   }, [drew, hist.past.length]);
+  // kdo soubor jen otevře a převede nebo exportuje, nic nekreslí, ale CAD opravdu použil
+  useEffect(() => {
+    setSaveListener(() => !scriptOwnsBuild() && countUse("clovek"));
+    return () => setSaveListener(() => undefined);
+  }, []);
   const commit = useCallback((next: CadDoc) => {
     dirty.current = true;
     lastStep.current = { key: null, at: Date.now() };

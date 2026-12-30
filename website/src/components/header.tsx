@@ -73,6 +73,18 @@ export function Header({ locale, t, note, mailHref, phone, phoneHref }: { locale
             <Logo tone="dark" animate className="h-7 w-auto md:h-8" />
           </Link>
 
+          {/* Online CAD je hlavní produkt: hned za logem, vidět i na mobilu bez otevření menu */}
+          <div className="mr-auto flex shrink-0 items-center whitespace-nowrap rounded-full bg-ink-700 text-[13px] font-semibold text-white shadow-[0_10px_24px_-14px_rgba(39,36,37,.8)] sm:text-[14px] xl:mr-0" role="group" aria-label={t.cadGroup}>
+            <Link href={cadAppHref(locale)} aria-current={cadActive ? "page" : undefined} className="inline-flex min-h-[40px] items-center gap-2 rounded-full pl-3 pr-3.5 transition hover:bg-brand sm:pl-3.5">
+              <Icon name="cube" className="h-[18px] w-[18px]" />
+              {t.cad}
+            </Link>
+            <Link href={cadDocsHref(locale)} title={t.cadDocsLong} aria-label={t.cadDocsLong} aria-current={docsActive ? "page" : undefined} className="hidden min-h-[40px] items-center gap-1.5 rounded-full px-3 text-white/75 transition hover:bg-white/15 hover:text-white md:inline-flex">
+              <Icon name="book" className="h-4 w-4" />
+              <span className="xl:hidden 2xl:inline">{t.cadDocs}</span>
+            </Link>
+          </div>
+
           <nav className="hidden items-center gap-0.5 xl:flex" aria-label={t.main}>
             {nav.map((n) => {
               const active = pathname === n.href || pathname.startsWith(n.href + "/");
@@ -86,23 +98,6 @@ export function Header({ locale, t, note, mailHref, phone, phoneHref }: { locale
                 </Link>
               );
             })}
-            {/* Online CAD + dokumentace: vše viditelné na jedno kliknutí (bez skrytého podmenu) */}
-            <div className="ml-1 flex items-center whitespace-nowrap rounded-full border border-ink-700/10 bg-white p-1 text-[14px] font-medium text-ink-700 transition hover:border-brand/40" role="group" aria-label={t.cadGroup}>
-              <Link href={cadAppHref(locale)} className={cn("inline-flex items-center gap-2 rounded-full py-0.5 pl-0.5 pr-2.5 transition hover:text-brand", cadActive && "text-brand")}>
-                <span className="rounded-full bg-brand px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white">{t.cadBadge}</span>
-                {t.cad}
-              </Link>
-              <span className="h-4 w-px bg-ink-700/15" aria-hidden />
-              <Link href={cadDocsHref(locale)} title={t.cadDocsLong} className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 transition hover:text-brand", docsActive && "text-brand")}>
-                <Icon name="book" className="h-4 w-4" />
-                {t.cadDocs}
-              </Link>
-              {/* PDF až od 2xl – na užším monitoru je v menu Návod a na stránce dokumentace */}
-              <span className="hidden h-4 w-px bg-ink-700/15 2xl:block" aria-hidden />
-              <a href={CAD_LINKS.pdf} download title={t.cadPdfLong} className="hidden items-center rounded-full px-2.5 py-0.5 transition hover:text-brand 2xl:inline-flex">
-                PDF
-              </a>
-            </div>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -122,19 +117,13 @@ export function Header({ locale, t, note, mailHref, phone, phoneHref }: { locale
       <div className={cn("fixed inset-x-0 bottom-0 top-[72px] bg-white transition-all duration-500 xl:hidden", open ? "visible opacity-100" : "invisible opacity-0")}>
         <div className="bg-grid-light absolute inset-0" />
         <nav className="container relative flex h-full flex-col gap-1 overflow-y-auto pb-10 pt-6" aria-label={t.mobile}>
-          {[...nav, { href: cadAppHref(locale), label: t.cad }].map((n, i) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              style={{ transitionDelay: open ? `${80 + i * 50}ms` : "0ms" }}
-              className={cn("h-display border-b border-ink-700/10 py-4 text-3xl text-ink-700 transition-all duration-500", open ? "translate-x-0 opacity-100" : "-translate-x-4 opacity-0")}
-            >
-              {n.label}
-            </Link>
-          ))}
-          {/* dokumentace a příručka CADu hned pod položkou Online CAD */}
+          <Link href={cadAppHref(locale)} className="flex items-center justify-between rounded-2xl bg-ink-700 px-5 py-5 text-white">
+            <span className="h-display flex items-center gap-3 text-3xl"><Icon name="cube" className="h-7 w-7" /> {t.cad}</span>
+            <Icon name="arrow" className="h-6 w-6" />
+          </Link>
+          {/* dokumentace a příručka CADu hned pod tlačítkem Online CAD */}
           <div
-            style={{ transitionDelay: open ? `${80 + (nav.length + 1) * 50}ms` : "0ms" }}
+            style={{ transitionDelay: open ? "80ms" : "0ms" }}
             className={cn("flex flex-wrap gap-2 border-b border-ink-700/10 py-4 transition-all duration-500", open ? "translate-x-0 opacity-100" : "-translate-x-4 opacity-0")}
           >
             <Link href={cadDocsHref(locale)} className="inline-flex items-center gap-2 rounded-full border border-ink-700/15 px-4 py-2.5 text-[14px] font-medium text-ink-700">
@@ -144,6 +133,16 @@ export function Header({ locale, t, note, mailHref, phone, phoneHref }: { locale
               <Icon name="download" className="h-4 w-4 text-brand" /> {t.cadPdfLong}
             </a>
           </div>
+          {nav.map((n, i) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              style={{ transitionDelay: open ? `${80 + i * 50}ms` : "0ms" }}
+              className={cn("h-display border-b border-ink-700/10 py-4 text-3xl text-ink-700 transition-all duration-500", open ? "translate-x-0 opacity-100" : "-translate-x-4 opacity-0")}
+            >
+              {n.label}
+            </Link>
+          ))}
           <a href={mailHref} className="btn-primary mt-8 w-full !py-4">
             {t.rfq} <Icon name="arrow" className="h-4 w-4" />
           </a>

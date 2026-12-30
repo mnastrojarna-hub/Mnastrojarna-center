@@ -7,6 +7,7 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { pocitatNavstevu } from "@/components/visit-count";
 import { drewSomething, sendUsage } from "./usage";
 import { countAgentRun } from "./usage-node";
 
@@ -56,6 +57,15 @@ describe.skipIf(!PHP)("příjem na webu", () => {
     const raw = fs.readFileSync(file, "utf8");
     expect(raw).not.toContain("127.0.0.1");
     expect(raw).not.toContain("prohlizec-1");
+  });
+  it("návštěva webu se počítá zvlášť a nikoho z kreslících nepřidá", async () => {
+    const n = { kdo: "navsteva", cim: "prohlizec" };
+    for (const ua of ["prohlizec-1", "prohlizec-1", "novy"]) expect(await post(n, ua)).toBe(204);
+    expect(await post({ kdo: "navsteva", cim: "cli" }, "a")).toBe(400);
+    const s = await stats();
+    for (const [k, id] of Object.entries(s.dnes as Record<string, string>)) expect(s[k][id]).toMatchObject({ navstevy: 2, stranky: 3, lide: 6, agenti: 1, spusteni: 13 });
+    expect(pocitatNavstevu("www.mnastrojarna.cz", "Mozilla/5.0 Chrome/150", false, false)).toBe(true);
+    for (const [h, ua, stroj, ne] of [["localhost", "Mozilla", false, false], ["www.mnastrojarna.cz", "Googlebot/2.1", false, false], ["www.mnastrojarna.cz", "Mozilla", true, false], ["www.mnastrojarna.cz", "Mozilla", false, true]] as const) expect(pocitatNavstevu(h, ua, stroj, ne)).toBe(false);
   });
   it("cizí tvar, cizí stránka a špatný klíč neprojdou", async () => {
     expect(await post({ kdo: "clovek", cim: "prohlizec", jmeno: "x" }, "a")).toBe(400);
