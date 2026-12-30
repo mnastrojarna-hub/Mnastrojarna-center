@@ -201,7 +201,7 @@ function twoLegs(p: PartSpec): string[] | null {
   const at = (leg: string) => (p.shape === "sheet_angle" ? (p.holes ?? []).filter((h) => h.diameter !== undefined && (h.leg ?? "length") === leg) : []);
   const same = at("height").filter((h) => at("length").some((x) => x.diameter === h.diameter));
   if (same.some((h) => [...at("height"), ...at("length")].filter((x) => x.diameter === h.diameter).reduce((k, x) => k + (x.positions?.length ?? 0), 0) !== 2)) return null;
-  return same.length ? ["výkres pohledy přední,horní,pravý,iso", ...same.map((h) => `výkres kóta průměr pohled pravý střed ${n(h.positions![0][0])} ${n(h.positions![0][1])} r ${n(h.diameter! / 2)}`), "výkres dokótovat"] : null;
+  return same.length ? ["výkres pohledy přední,horní,pravý,iso", ...same.map((h) => `výkres kóta průměr pohled pravý střed ${n(h.positions![0][0])} ${n(h.positions![0][1])} r ${n(h.diameter! / 2)}`), "výkres dokótovat", "výkres uspořádat"] : null;
 }
 
 /** příkazy výkresu dílu: list z modelu, tolerance ze zadání, číslo výkresu a kreslil */
