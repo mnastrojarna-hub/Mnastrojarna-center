@@ -56,6 +56,10 @@ describe("pořadí příkazů v liště", () => {
       expect(orderByUsage(c, ctx).flatMap((x) => x.items.map(usageName)).sort(), ctx).toEqual([...names].sort());
     }
   });
+  it("každá skupina variant má v tabulce své místo (lišty 3D se v testu nestaví celé)", () => {
+    const built = full();
+    for (const [ctx, list] of Object.entries(FAMILIES)) if (USAGE[ctx] && !built[ctx]) expect(list.map((f) => f.id).filter((id) => !USAGE[ctx].has(id)), ctx).toEqual([]);
+  });
   it("v tabulce není žádné jméno navíc (překlep) ani dvakrát", () => {
     const dir = path.resolve(__dirname, "../../components/cad");
     const src = ["cad-app.tsx", "drawing-workspace.tsx", "w26menu/ribbon-items.ts", "w27tvary/use-bodies.tsx"].map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
