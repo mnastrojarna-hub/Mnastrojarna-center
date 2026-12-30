@@ -5245,6 +5245,8 @@ export function CadApp() {
 
   /** pruh sdíleného dokumentu patří záložce s dokumentem z odkazu (i jejímu výkresu) */
   const sharedHere = !!shared && (tabId === shared.tabId || tabStrip.find((t) => t.id === tabId)?.srcTabId === shared.tabId);
+  /** sdílený model s tolerancemi se čte (BD28-09): na mobilu pak lišta úprav nezakrývá model */
+  const reading = !isAsm && !sketch && !active && !glError && sharedHere && !mbdOpen && (!!doc.functional?.length || !!doc.mbd?.general);
   return (
     <ParamContext.Provider value={paramCtx}>
       <RefPickContext.Provider value={refCtxValue}>
@@ -5605,7 +5607,7 @@ export function CadApp() {
             )}
 
             {!isAsm && !sketch && !active && !glError && mbdTags.length > 0 && !!doc.functional?.length && <MbdTags key={`tags-${docKeyNow}`} doc={doc} groups={mbdTags} vp={getVp} onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))} />}
-            {!isAsm && !sketch && !active && !glError && sharedHere && !mbdOpen && (!!doc.functional?.length || !!doc.mbd?.general) && <MbdReader key={`read-${docKeyNow}`} doc={doc} sel={selFaces} onOpen={() => setMbdOpen(true)} />}
+            {reading && <MbdReader key={`read-${docKeyNow}`} doc={doc} sel={selFaces} onOpen={() => setMbdOpen(true)} />}
             {!sketch && <VisBar {...visBar()} />}
             {!isAsm && !glError && (
               <SketchPicks doc={doc} active={active} sketches={sketchesForView} busy={!!sketch || !!refPick || !!measure || !!planePick || !!gizmoOn} vp={getVp} box={getPane} pick={skPick} setPick={setSkPick} update={(id, p) => updateFeature(id, p)} taken={skTaken} run={(op) => addFeature(op)} onSketch={openSketch} />
@@ -6044,7 +6046,7 @@ export function CadApp() {
         </footer>
 
         {ctx && <ContextMenu x={ctx.x} y={ctx.y} entries={ctx.entries} close={() => setCtx(null)} />}
-        {hud && !active && !sketch && !ctx && !measure && !refPick && !unrollOpen && !mbdOpen && (
+        {hud && !active && !sketch && !ctx && !measure && !refPick && !unrollOpen && !mbdOpen && !(narrow && reading) && (
           <HudBar
             x={hud.x}
             y={hud.y}

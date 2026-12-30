@@ -134,6 +134,7 @@ const files = async (p, n, act) => {
         if (/dosedací/.test(fact)) break;
       }
       ok(/dosedací/.test(fact), `${name} 03: klepnutí na plochu ukáže její údaj (${fact.replace(/\n/g, ' · ')})`);
+      ok((await r.p.locator('[data-body-row]').count()) === 0, `${name} 03: lišta úprav nezakrývá čtený model`);
       ok(await r.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} 03: kartička se vejde na šířku`);
       await r.p.screenshot({ path: `${S}${name}-03-prijemce.png` });
       ok(!r.p.errs.length, `${name} 03: bez chyb stránky ${r.p.errs.join(' | ')}`);
