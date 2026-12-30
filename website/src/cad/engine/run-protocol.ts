@@ -24,6 +24,7 @@ import { finalizeReport, formatConsole, formatFull, ReportBuilder } from "./prot
 import type { OutFile, RunReport } from "./protocol-types";
 import { runInto, type EngineRunOptions } from "./run";
 import { runSummaries } from "./run-summary";
+import { withUserNames } from "../w28hlaseni/user-names";
 import { attachAgentState, withHeader } from "./agent-state";
 import type { Workspace } from "./workspace";
 import { checkProtocol, scriptLineCount, type RunApiOptions } from "./run-options";
@@ -65,7 +66,7 @@ export async function runReport(ws: Workspace, text: string, host: EngineHost, o
   // jako CLI (cli/job.ts): soubory běhu s ✗ jsou `run=fail`
   if (rb.count("error") > 0) for (const f of rec.files) f.run = "fail";
   // hlavička stavu a pět verdiktů (vlna 25 – engine/agent-state.ts): JSON `agent`, text za Σ (formatRun)
-  return attachAgentState({ ...rb.finish({ docs, files: rec.files }), console }, ws.present());
+  return withUserNames(attachAgentState({ ...rb.finish({ docs, files: rec.files }), console }, ws.present()), ws);
 }
 
 /** Text protokolu běhu podle `o.protocol` (viz hlavička modulu). */

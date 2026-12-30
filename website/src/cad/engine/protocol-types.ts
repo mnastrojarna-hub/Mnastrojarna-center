@@ -183,6 +183,8 @@ export type RunReport = {
   console?: string;
   /** chyby jádra, které v záznamech běhu nejsou (w28hlaseni/kernel-fails.ts) – jen pro automatické hlášení, `finalizeReport` je odebere */
   kernelFails?: { op: string; text: string; count: number }[];
+  /** jména z modelu (díly, součásti, prvky), která automatické hlášení nahradí zástupcem – `finalizeReport` je odebere */
+  userNames?: string[];
   /**
    * automatické hlášení po běhu (vlna 25 hl – auto-report.ts): odesláno, ve frontě, jen započítáno, ✗/⚠/STOP bez potvrzeného
    * ID (NEHLÁŠENO) a řádky oznámení; chybí, když hlášení je vypnuté nebo běh nic nehlásil

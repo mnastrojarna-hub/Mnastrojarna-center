@@ -753,9 +753,10 @@ export type FinalizeOptions = ShortOptions & { full?: boolean };
 
 /** Report s vyplněným stručným protokolem (`protocol`, `overflow`), sloučenými záznamy a na vyžádání plným protokolem. */
 export function finalizeReport(r: RunReport, o: FinalizeOptions = {}): RunReport {
-  const { console: _console, kernelFails: _fails, ...rest } = r; // text konzole prohlížeče a podklad hlášení se do JSON / HTTP nepřenáší
+  const { console: _console, kernelFails: _fails, userNames: _names, ...rest } = r; // text konzole prohlížeče a podklad hlášení se do JSON / HTTP nepřenáší
   void _console;
   void _fails;
+  void _names;
   const merged: RunReport = { ...rest, entries: withEntryIds(mergeEntries(r.entries)) }; // stabilní id záznamů (vlna 22, bod 15)
   // hlavička stavu J / P / ? (vlna 25) se počítá do téhož tvrdého rozpočtu: stručný protokol dostane rozpočet bez ní
   // (nejméně 512 B), takže stručný protokol i s hlavičkou zůstane ≤ budget (CLI, serve, window.mcad, konzole – jedno místo)
