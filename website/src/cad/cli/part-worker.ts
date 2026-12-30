@@ -8,6 +8,7 @@ import { splitStepAssembly } from "../formats/step-assembly";
 import { setLang, type CadLang } from "../i18n";
 import { makeKernelClient, type KernelClient, type KernelTransport } from "../kernel-client";
 import type { KernelEnvelope } from "../kernel-protocol";
+import { gcFunction } from "../w25gui18/mem-relief";
 import type { AsmWorkers } from "../w26vykon/asm-jobs";
 import { onKernelFail } from "../w28hlaseni/kernel-fails";
 
@@ -25,6 +26,8 @@ const PER_MB = 15;
 const OWN_PARTS = 40;
 /** paměť běhu, od které malá úloha dostane jen jedno pomocné jádro [MB] */
 const BUSY_MB = 1200;
+/** po kolika bajtech dílů se pak pomocné jádro mění */
+const BUSY_RECYCLE = 16 * 1048576;
 
 /** kolik pomocných jader a po kolika MB dat je měnit, aby se úloha vešla do `--max-mem` (0 = bez limitu) */
 export function partBudget(maxMemMB: number, cores = availableParallelism()): { count: number; recycle: number } {
@@ -55,8 +58,12 @@ export function cliWorkers(entry: string, init: PartInit, maxMemMB: number, stat
     },
   };
   // malá úloha vedle plného hlavního jádra (výkresy velké sestavy): jedno pomocné jádro místo tří – špička paměti běhu
-  const count = (parts: number) => (parts <= OWN_PARTS && process.memoryUsage().rss > BUSY_MB * 1048576 ? 1 : b.count);
-  return { own: OWN_PARTS, count, recycle: b.recycle, make: (): KernelClient => makeKernelClient(transport), split: async (d) => splitStepAssembly(d), open: true, ...(stats ? { stats } : {}) };
+  const busy = () => process.memoryUsage().rss > BUSY_MB * 1048576;
+  const make = (): KernelClient => {
+    if (busy()) gcFunction()?.(); // texty dílů z exportu (stovky MB) jsou hotové – uvolnit dřív, než naroste pomocné jádro
+    return makeKernelClient(transport);
+  };
+  return { own: OWN_PARTS, count: (parts) => (parts <= OWN_PARTS && busy() ? 1 : b.count), get recycle() { return busy() ? Math.min(b.recycle, BUSY_RECYCLE) : b.recycle; }, make, split: async (d) => splitStepAssembly(d), open: true, ...(stats ? { stats } : {}) };
 }
 
 /** vstup pomocného vlákna (main.ts) */

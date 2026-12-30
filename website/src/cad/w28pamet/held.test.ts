@@ -1,6 +1,7 @@
 /** VE28-13: co běh drží mezi kroky – body pokračování v mezích paměti, krátké klíče mezipamětí */
 import { expect, it } from "vitest";
 import { drawingMemo, drawingMemoScope } from "../engine/sheet-eval";
+import { cliWorkers } from "../cli/part-worker";
 import { emptyDoc, type CadDoc } from "../types";
 import { RunPoints } from "../w26pohyb/continue-run";
 import { contentKey } from "./content-key";
@@ -45,4 +46,20 @@ it("klíč obsahu je krátký a rozliší jediný znak; list se podle něj najde
   expect((await draw({ ...doc, material: "hliník" }, {}, {})).n).toBe(2);
   expect((await draw(doc, {}, { scale: 2 })).n).toBe(3);
   close();
+});
+
+it("malá úloha vedle plného hlavního jádra dostane jedno pomocné jádro s menší dávkou, velká beze změny", () => {
+  const w = cliWorkers("file:///x.mjs", { lang: "cs", version: "t", fontsDir: null }, 8000);
+  const own = process.memoryUsage;
+  const at = (mb: number) => void (process.memoryUsage = Object.assign(() => ({ ...own(), rss: mb * 1048576 }), { rss: own.rss }) as typeof own);
+  try {
+    at(500);
+    const [free, dose] = [w.count(19), w.recycle!];
+    at(2000);
+    expect(w.count(19)).toBe(1);
+    expect(w.recycle!).toBeLessThan(dose);
+    expect(w.count(500)).toBe(free);
+  } finally {
+    process.memoryUsage = own;
+  }
 });
