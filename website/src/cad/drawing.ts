@@ -46,6 +46,7 @@ import { centerMarkLines, markedArcs, symmetricAbout } from "./drawing-centers";
 import { fastBounds } from "./fastbox";
 import { curveArcs2d, dropSeams } from "./w27vykres/curve-seams";
 import { edgePaths, splitPaths } from "./w27velky/edge-paths";
+import { partHlr, type PartHlr } from "./w28pamet/one-hlr";
 import { kernelMissesOutline, meshHide, wantsMeshHide } from "./w28motor/mesh-hide";
 import { explodeShape, type ExplodedShape } from "./w27vykres/explode-shape";
 import { uniqueLines } from "./w27vykres/explode";
@@ -54,7 +55,7 @@ import { shapeBox, occsOf, perTurn, toLocal, type Occ } from "./w27velky/parts";
 import { edgePoints, edgeSteps } from "./w28motor/edge-points";
 import { drawStep } from "./w27velky/progress";
 import { short, taped, tapeReplay } from "./w27ukazky/tape";
-import { bigView, type Geo, type PartView } from "./w27velky/view";
+import { bigView, dropScene, sceneOf, type Geo, type PartView } from "./w27velky/view";
 import { breatheNow } from "./kernel-breathe";
 import { simplifyRun } from "./pdf-vector";
 import { uncutOf, type Uncut } from "./w26vykres/uncut";
@@ -1270,9 +1271,9 @@ export const projectionStats = { hlr: 0, section: 0, /** velká sestava: díly, 
 
 type Projected = r.Drawing | string[];
 /** díl s mnoha průniky oblých ploch nebo s obrysem, který jádro nenajde: zakrytí podle sítě (w28motor/mesh-hide.ts) */
-function quickHide(shape: r.Shape3D, cam: Cam): ReturnType<typeof meshHide> | null {
+function quickHide(shape: r.Shape3D, cam: Cam, kernel?: () => r.Edge[]): ReturnType<typeof meshHide> | null {
   try {
-    return wantsMeshHide(shape) || kernelMissesOutline(shape, cam) ? meshHide(shape, cam) : null;
+    return wantsMeshHide(shape) || kernelMissesOutline(shape, cam, kernel) ? meshHide(shape, cam) : null;
   } catch (bug0) {
     noteBug(bug0, "drawing.quickHide");
     return null; // přesný výpočet jádra je pomalejší, ale výsledek dá
@@ -1280,8 +1281,16 @@ function quickHide(shape: r.Shape3D, cam: Cam): ReturnType<typeof meshHide> | nu
 }
 function projected(shape: r.Shape3D, cam: Cam): { visible: Projected; hidden: Projected } {
   const camera = new r.ProjectionCamera([0, 0, 0], cam.d, cam.x);
-  const fast = quickHide(shape, cam);
-  if (fast) return { visible: [...fast.visible, ...fast.tangent], hidden: fast.hidden };
+  let hlr: PartHlr | undefined; // příprava společná otázce na obrys i průmětu
+  try {
+    const fast = quickHide(shape, cam, () => (hlr ??= partHlr(shape, camera)).outlines());
+    if (!fast && hlr) return hlr.project();
+    if (fast) return { visible: [...fast.visible, ...fast.tangent], hidden: fast.hidden };
+  } catch {
+    return edgePaths(shape, camera);
+  } finally {
+    hlr?.free();
+  }
   try {
     return r.drawProjection(shape, camera);
   } catch {
@@ -1403,16 +1412,18 @@ export function clipGeometry(g: { lines: Vec2[][]; arcs: (PolyArc | undefined)[]
 }
 /** klíč směru (bez „-0“, zaokrouhlený – kamery otočených pohledů se počítají s přesností double) */
 const dirKey = (v: Vec3) => v.map((x) => k3(x, 9)).join(",");
+const viewKey = (cam: Cam, split: boolean): string => (split ? `${dirKey(cam.d)}|t` : dirKey(cam.d));
 /** `hidden` = velká sestava: skryté hrany dílů budou potřeba – převedou se hned, jádro si je nedrží (VE28-10) */
 function rawView(shape: r.Shape3D, cam: Cam, split = false, hidden = false): RawView {
   let m = viewCache.get(shape);
   if (!m) viewCache.set(shape, (m = new Map()));
-  const ck = split ? `${dirKey(cam.d)}|t` : dirKey(cam.d);
+  const ck = viewKey(cam, split);
   let v = m.get(ck);
   // velká sestava: průměty dílů složené podle viditelnosti (vlna 27 – w27velky/view.ts), ne jeden výpočet přes všechna tělesa
   const big = v ? null : bigView(shape, cam, split ? partSharp : partView, false, hidden);
   if (big) {
     const tan = split ? bigView(shape, cam, partTangent, false, hidden)?.vis : undefined;
+    dropScene();
     v = { vis: big.vis.lines, visArcs: big.vis.arcs, visEnts: big.vis.ents, hiddenSrc: null, big: true, hid: null, hidEnts: [], box: boxWith(big.vis, tan), x: cam.x, up: upOf(cam), turned: new Map(), ...(split ? { split, tan } : {}) };
     m.set(ck, v);
   }
@@ -1553,29 +1564,38 @@ const WARM_BREATH = 12;
  * z promítání se uvolní, až když výpočet pustí ke slovu úklid – rotor s 550 natočenými lopatkami tak držel přes 4 GB. Průměty
  * zůstanou v mezipaměti a `makeDrawing` je jen složí; výsledek je týž, jako kdyby se předem nic nepočítalo.
  */
-export async function warmViews(shape: r.Shape3D, options: Partial<DrawingOptions> = {}): Promise<void> {
+export async function warmViews(shape: r.Shape3D, options: Partial<DrawingOptions> = {}, comps?: DrawingMeta["components"]): Promise<void> {
   if (tapeReplay(shape) || options.techOnly || options.bomOnly) return;
   const occ = occsOf(shape);
   if (!occ) return;
   const opts: DrawingOptions = { ...defaultDrawingOptions, ...options, views: { ...defaultDrawingOptions.views, ...(options.views ?? {}) } };
   const rot = asRotation(opts.rotation);
-  type Job = { cam: Cam; hidden: boolean; split: boolean; only?: (o: Occ) => boolean };
+  type Job = { cam: Cam; hidden: boolean; split: boolean; /** výskyty řezu – teprve po ostatních pohledech, než se řeže, jádro uklidí */ of?: () => r.Shape3D | undefined };
   const jobs: Job[] = ISO_KEYS.filter((k) => opts.views[k]).map((k) => ({ cam: camOf(k, rot), hidden: opts.viewOpts?.[k]?.hidden ?? (opts.hidden && (opts.hiddenInSections === true || !opts.brokenOut?.some((b) => b.view === k))), split: !!opts.viewOpts?.[k]?.tangent }));
   if (opts.section) {
-    // řez: díly celé za rovinou řezu (rozříznuté jsou nová tělesa, díly před rovinou se nekreslí)
     const sec = absoluteSection(opts.section);
     const cam = sectionCam(sec.plane, rot, sec.flip);
-    const k = PLANE_N[sec.plane].indexOf(1);
-    const near = dot(cam.d, PLANE_N[sec.plane]) > 0;
     const show = opts.viewOpts?.section ?? (opts.sectionIn ? opts.viewOpts?.[opts.sectionIn] : undefined);
-    jobs.push({ cam, hidden: !!show?.hidden, split: !!show?.tangent, only: (o) => (near ? o.box[1][k] <= sec.offset : o.box[0][k] >= sec.offset) });
+    jobs.push({ cam, hidden: !!show?.hidden, split: !!show?.tangent, of: () => sectionCut(shape, sec.plane, sec.offset, cam, sec.kind === "half" ? circlesOf(shape) : null, uncutFor(shape, comps))?.cut });
   }
   if (opts.views.iso && !opts.isoView?.explode) jobs.push({ cam: isoCam(opts.isoView), hidden: opts.isoView?.style === "hidden", split: !!opts.viewOpts?.iso?.tangent });
   let done = projectionStats.hlr;
   for (const j of jobs) {
-    for (const [i, o] of occ.entries()) {
-      if (j.only && !j.only(o)) continue;
-      drawStep("view", i, occ.length);
+    let list: Occ[] | null = occ;
+    let body = shape;
+    let dark: (i: number) => boolean = () => false;
+    try {
+      if (j.of) list = (body = j.of() ?? shape) === shape ? null : occsOf(body);
+      // součást celá zakrytá jinými se nepromítá vůbec (skryté hrany ji ale potřebují)
+      if (viewCache.get(body)?.has(viewKey(j.cam, j.split))) continue; // složený z minula (další list, jiné měřítko)
+      if (list && !j.hidden) dark = sceneOf(list, j.cam, false).dark;
+    } catch (bug0) {
+      noteBug(bug0, "drawing.warmViews");
+      continue; // totéž potká list a ohlásí to s pohledem
+    }
+    for (const [i, o] of (list ?? []).entries()) {
+      if (dark(i)) continue;
+      drawStep("view", i, list!.length);
       try {
         (j.split ? partSharp : partView)(o.part.local, { d: toLocal(o, j.cam.d), x: toLocal(o, j.cam.x) }, false, o.part.line ?? 0, j.hidden);
       } catch (bug0) {
@@ -1585,6 +1605,14 @@ export async function warmViews(shape: r.Shape3D, options: Partial<DrawingOption
       done = projectionStats.hlr;
       await breatheNow();
     }
+    // složený pohled hned: zakrývání se počítá jednou a paměť scény se uvolní před dalším pohledem
+    if (!list) continue;
+    try {
+      rawView(body, j.cam, j.split, j.hidden);
+    } catch (bug0) {
+      noteBug(bug0, "drawing.warmViews");
+    }
+    await breatheNow();
   }
 }
 /** `tangent`: tečné hrany tenkou čarou / nekreslit (skryté tečné hrany se pak nekreslí); bez hodnoty jako obrys */
@@ -2018,11 +2046,8 @@ function sectionNow(shape: r.Shape3D, sec: SectionOpt, cam: Cam, circles: () => 
   m.set(k, s);
   return s;
 }
-/**
- * `circles` = kružnice tělesa pro poloviční řez (hledá se osa souměrnosti); null = celý řez. `springs` = obaly zjednodušených
- * pružin: jejich řezné plochy se nešrafují (ISO 2162-1 – zjednodušená pružina je i v řezu jen obrys a osy drátu).
- */
-function makeSectionRaw(shape: r.Shape3D, plane: PlaneName, offset: number, cam: Cam, circles: Circle[] | null, springs: SpringMark[] = [], uncut?: Uncut, edges: EdgeShow = {}): SectionData | null {
+/** těleso bez části před rovinou řezu (mezipaměť podle odebírané oblasti); null = rovina těleso mine */
+function sectionCut(shape: r.Shape3D, plane: PlaneName, offset: number, cam: Cam, circles: Circle[] | null, uncut?: Uncut): { cut: r.Shape3D; k: number; pad: number; split?: SplitLine; planes: { n: Vec3; at: number }[] } | null {
   const n = PLANE_N[plane];
   const occ = occsOf(shape);
   const [[x0, y0, z0], [x1, y1, z1]] = shapeBox(shape);
@@ -2073,6 +2098,17 @@ function makeSectionRaw(shape: r.Shape3D, plane: PlaneName, offset: number, cam:
     if (occ) occsOf(cut, occ);
     projectionStats.sectionParts = crossed;
   }
+  return { cut, k, pad, split, planes };
+}
+/**
+ * `circles` = kružnice tělesa pro poloviční řez (hledá se osa souměrnosti); null = celý řez. `springs` = obaly zjednodušených
+ * pružin: jejich řezné plochy se nešrafují (ISO 2162-1 – zjednodušená pružina je i v řezu jen obrys a osy drátu).
+ */
+function makeSectionRaw(shape: r.Shape3D, plane: PlaneName, offset: number, cam: Cam, circles: Circle[] | null, springs: SpringMark[] = [], uncut?: Uncut, edges: EdgeShow = {}): SectionData | null {
+  const n = PLANE_N[plane];
+  const c0 = sectionCut(shape, plane, offset, cam, circles, uncut);
+  if (!c0) return null;
+  const { cut, k, pad, split, planes } = c0;
   const view = projectView(cut, "section", cam, !!edges.hidden, "visible", edges.tangent);
   if (split) {
     // hranice mezi polovinou pohledu a polovinou řezu se nekreslí obrysem – je jí osa souměrnosti (tenká čerchovaná)
@@ -2394,6 +2430,18 @@ function overallPlan(has: (k: string) => boolean, modelKeys: string[]): OverallD
 /** řada kót průměrů soustružené osy: pohled, strana, válce od nejmenšího (nejblíž obrysu) po největší */
 type StackPlan = { key: string; side: Side; a: Vec3; base: Vec3; items: { r: number; tmin: number; tmax: number }[]; /** odstup první kótovací čáry od obrysu */ base0: number; /** osa je v pohledu šikmo – kóty se kreslí přes válec */ inline?: boolean };
 
+/** plné hřídele, čepy, kolíky, šrouby … sestavy se podélně neřežou (ISO 128-50, vlna 26 – w26vykres/uncut.ts) */
+function uncutFor(shape: r.Shape3D, comps: DrawingMeta["components"]): Uncut | undefined {
+  const ball = (f: readonly { geomType: string }[]) => (f.length ? [{ geomType: f.every((x) => String(x.geomType) === "SPHERE") ? "SPHERE" : "" }] : []);
+  let own: r.Shape3D[] | undefined; // `solids` prochází při každém čtení celou sestavu – čte se jednou
+  const occ = tapeReplay(shape) ? null : occsOf(shape);
+  return uncutOf(
+    () => taped(shape, "solids", () =>
+      (occ?.map((o) => ({ boundingBox: { bounds: o.box }, faces: perTurn(o, "types", (s) => s.faces.map((f) => ({ geomType: String(f.geomType) })))[0] })) ?? (own ??= (shape as unknown as { solids?: r.Shape3D[] }).solids ?? [])).map((s) => ({ boundingBox: { bounds: s.boundingBox.bounds }, faces: ball(s.faces) }))),
+    (i) => taped(shape, `cyl|${i}`, () => occ ? cylindersOf(occ[i]) : fullCylinders((own ??= (shape as unknown as { solids: r.Shape3D[] }).solids)[i])),
+    comps,
+  );
+}
 /** Válce na soustružených osách (3+ různých průměrů na ose): válcová plocha = dvě kružnice stejného poloměru na ose. */
 function turnedCylinders(circles: Circle[]): { a: Vec3; base: Vec3; items: StackPlan["items"]; keys: string[] }[] {
   const lineKey = (c: Circle) => `${c.a.map((v) => k3(v, 3)).join()}|${sub(c.c, mul(c.a, dot(c.c, c.a))).map((v) => k3(v, 2)).join()}`;
@@ -2498,17 +2546,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   // tabulka děr: polohy od levého dolního rohu obrysu pohledu (základna jako u souřadnicových kót), ne od krajní díry
   const hv0 = views.get(holeView);
   if (hv0) for (const h of holeRows) Object.assign(h, { x: Math.round((h.c[0] - hv0.x0) * 1000) / 1000, y: Math.round((hv0.y0 + hv0.h - h.c[1]) * 1000) / 1000 });
-  // plné hřídele, čepy, kolíky, šrouby … sestavy se podélně neřežou (ISO 128-50, vlna 26 – w26vykres/uncut.ts)
-  const ball = (f: readonly { geomType: string }[]) => (f.length ? [{ geomType: f.every((x) => String(x.geomType) === "SPHERE") ? "SPHERE" : "" }] : []);
-  let own: r.Shape3D[] | undefined; // `solids` prochází při každém čtení celou sestavu – čte se jednou
   const big = taped(shape, "big", () => !!occsOf(shape));
-  const occ = tapeReplay(shape) ? null : occsOf(shape);
-  const uncut = uncutOf(
-    () => taped(shape, "solids", () =>
-      (occ?.map((o) => ({ boundingBox: { bounds: o.box }, faces: perTurn(o, "types", (s) => s.faces.map((f) => ({ geomType: String(f.geomType) })))[0] })) ?? (own ??= (shape as unknown as { solids?: r.Shape3D[] }).solids ?? [])).map((s) => ({ boundingBox: { bounds: s.boundingBox.bounds }, faces: ball(s.faces) }))),
-    (i) => taped(shape, `cyl|${i}`, () => occ ? cylindersOf(occ[i]) : fullCylinders((own ??= (shape as unknown as { solids: r.Shape3D[] }).solids)[i])),
-    meta.components,
-  );
+  const uncut = uncutFor(shape, meta.components);
   // žebra se podélně neřežou (vlna 26 – w26vykres/ribs.ts); těleso bez žeber dodá kernel-ops
   const ribs = extra[RIBLESS] && meta.ribT ? ribsOf(shape, extra[RIBLESS], meta.ribT) : null;
   let section: SectionData | null = null;

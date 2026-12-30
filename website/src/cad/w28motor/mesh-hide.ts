@@ -35,7 +35,7 @@ function neighbours(shape: r.Shape3D): { edges: r.Edge[]; of: Side[] } {
 
 const memo = new WeakMap<object, boolean>();
 /** pohled, ve kterém by jádro vynechalo kus obrysu volné plochy (MO28-49) */
-export const kernelMissesOutline = (shape: r.Shape3D, cam: Cam): boolean => outlineMissing(shape, cam, () => outlines(shape, cam));
+export const kernelMissesOutline = (shape: r.Shape3D, cam: Cam, kernel?: () => r.Edge[]): boolean => outlineMissing(shape, cam, kernel ?? (() => outlines(shape, cam)));
 
 /** díl, u kterého by přesný výpočet zakrytí trval neúměrně dlouho */
 export function wantsMeshHide(shape: r.Shape3D): boolean {

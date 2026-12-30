@@ -77,6 +77,27 @@ describe("velká sestava po dílech (A8)", () => {
     expect(d.line).toContain("Deska 5");
   }, 240_000);
 
+  it("málo modelovaných dílů zapíše hlavní jádro samo: tytéž bajty, žádné pomocné jádro (VE28-13)", async () => {
+    const parts = Array.from({ length: 5 }, (_, i) => part(`Lopatka ${i}`, [box("b", [10 + i, 20, 5])]));
+    const doc = { ...emptyDoc("Kolo"), kind: "assembly", components: Array.from({ length: 310 }, (_, i) => comp(`k${i}`, `Lopatka ${i % 5}`, parts[i % 5], [0, i * 30, 0], [0, 0, i])) } as unknown as CadDoc;
+    expect(isBigAsm(doc)).toBe(true);
+    const helped = await modelBytes(withAsmWorkers(raw, workers), doc, "step");
+    const before = made;
+    const own = withAsmWorkers(raw, { ...workers, own: 40 });
+    const step = await modelBytes(own, doc, "step");
+    expect(made).toBe(before);
+    expect(Buffer.compare(Buffer.from(step), Buffer.from(helped))).toBe(0);
+    expect(own.busy()).toBe(false);
+    const c = await verifyExport(own, doc, step, "step");
+    expect(c.line).toMatch(/^✓/);
+    expect(made).toBe(before);
+    // poškozený soubor pozná i kontrola v hlavním jádře
+    const text = Buffer.from(step).toString("latin1");
+    const moved = text.replace(/CARTESIAN_POINT\('',\(0\.,300\.,0\.\)\)/, "CARTESIAN_POINT('',(0.,301.,0.))");
+    expect(moved).not.toBe(text);
+    expect((await verifyExport(own, doc, new Uint8Array(Buffer.from(moved, "latin1")), "step")).ok).toBe(false);
+  }, 120_000);
+
   it("pád jádra na paměť: zkusí se ještě jednou samo, pak pravdivá hláška s dílem; Zrušit skončí hned", async () => {
     const doc = bigAsm();
     let tries = 0;

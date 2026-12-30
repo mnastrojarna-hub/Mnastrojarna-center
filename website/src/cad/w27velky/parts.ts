@@ -101,12 +101,23 @@ export function shapeBox(shape: Shape): Box3 {
   return [[0, 1, 2].map((k) => Math.min(...occ.map((o) => o.box[0][k]))) as Vec3, [0, 1, 2].map((k) => Math.max(...occ.map((o) => o.box[1][k]))) as Vec3];
 }
 
+function coarseMesh(s: Shape, tolerance: number): { vertices: number[]; triangles: number[] } {
+  const copy = r.deserializeShape(s.serialize()) as Shape;
+  try {
+    (r.getOC() as unknown as { BRepTools: { Clean(s: unknown, force: boolean): void } }).BRepTools.Clean(copy.wrapped, true);
+    return copy.mesh({ tolerance, angularTolerance: 1 });
+  } finally {
+    copy.delete();
+  }
+}
 /** síť dílu (jednou): odchylka podle velikosti dílu */
 export function meshOf(p: PartShape): NonNullable<PartShape["mesh"]> {
   if (p.mesh) return p.mesh;
   const [lo, hi] = fastBounds(p.local);
   const tol = Math.max(0.02, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 1500);
-  const m = p.local.mesh({ tolerance: tol, angularTolerance: 0.3 });
+  // u velké sestavy rozhoduje jen odchylka v milimetrech: ostrá hrana lopatky dělená po úhlu dávala 13 000 trojúhelníků na kus.
+  // Jemnější síť, kterou na tělese nechalo zobrazení, by si jádro ponechalo – proto na čisté kopii; tělesu zůstane jeho síť.
+  const m = (p.line ?? 0) >= 0.02 ? coarseMesh(p.local, tol) : p.local.mesh({ tolerance: tol, angularTolerance: 0.3 });
   return (p.mesh = { v: Float32Array.from(m.vertices), t: Uint32Array.from(m.triangles), tol });
 }
 
