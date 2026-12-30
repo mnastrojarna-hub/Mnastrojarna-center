@@ -219,9 +219,10 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
     await init();
     const more = !late && !firstProgramOnly(m);
     const rest = parts && !firstPartOnly(m) ? parts.rest() : null;
-    if (more || rest || queue) {
+    const free = late?.letGo(m.op) ?? null; // data, která potřebovala jen úloha jiného druhu (VE28-10)
+    if (more || rest || free || queue) {
       // co se vejde do první části jádra, na druhou nečeká; po prvním čekajícím čekají i další – pořadí požadavků se nemění
-      const turn = Promise.all([queue, more && loadLate(), rest]);
+      const turn = Promise.all([queue, more && loadLate(), rest, free]);
       const mine = (queue = Promise.allSettled([turn]).then(() => void (queue === mine && (queue = null)))); // chyba patří jen tomuto požadavku
       await turn;
     }

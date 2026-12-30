@@ -39,6 +39,7 @@ export { assemblyGLB } from "../w28motor/glb-asm";
 export { textFaces } from "../w28motor/text-faces";
 export { modelEdges } from "../w28nacrt/edge2d";
 export { strengthOfDoc } from "../w28pevnost/job";
+export { letGo } from "../w28pamet/let-go";
 export { hasTubes, tubeFaces } from "../w28trubky/tube-faces";
 export { prepareStruts } from "../w28vykresy2/strut-bodies";
 export { validityOfDoc } from "../validity-kernel";

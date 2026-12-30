@@ -451,7 +451,7 @@ export const distStats = { pairs: 0, tris: 0, plane: 0 };
  * Počítá se jednou na síť (sítě jsou v mezipaměti jádra), dotazy spojité kontroly pak opakují jen transformace.
  */
 type MeshAux = { nc: Float64Array; nh: Float64Array; tb: Float64Array; tp: Float64Array };
-const auxOf = new WeakMap<PairMesh, MeshAux>();
+let auxOf = new WeakMap<PairMesh, MeshAux>();
 
 function meshAux(M: PairMesh): MeshAux {
   const have = auxOf.get(M);
@@ -536,6 +536,12 @@ let tB = new Float64Array(0);
 let tStamp = new Uint32Array(0);
 let stampNow = 0;
 const TB = 19;
+/** pustí mezivýsledky vzdáleností (VE28-10, w28pamet/let-go.ts); další dotaz si je spočítá znovu */
+export function dropPairData(): void {
+  auxOf = new WeakMap();
+  bC = bH = aC = aH = tB = new Float64Array(0);
+  bStamp = aStamp = tStamp = new Uint32Array(0);
+}
 
 /**
  * Nápověda pro opakované dotazy téže dvojice sítí v blízkých polohách (spojitá kontrola pohybu): dvojice trojúhelníků

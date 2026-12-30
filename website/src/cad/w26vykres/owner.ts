@@ -28,8 +28,10 @@ const N = 420;
 const MAX_TRIS = 3_000_000;
 const MAX_FACES = 60_000;
 
-const meshMemo = new WeakMap<object, { sig: string; meshes: Mesh[] | null }>();
+let meshMemo = new WeakMap<object, { sig: string; meshes: Mesh[] | null }>();
 const mapMemo = new WeakMap<object, Map<string, OwnerMap>>();
+/** pustí sítě výskytů (VE28-10); mapy pohledů zůstávají */
+export const dropOwnerMeshes = (): void => void (meshMemo = new WeakMap());
 const dot = (a: Vec3, x: number, y: number, z: number) => a[0] * x + a[1] * y + a[2] * z;
 
 function meshesOf(shape: r.Shape3D, items: readonly BalloonItem[], sig: string): Mesh[] | null {
