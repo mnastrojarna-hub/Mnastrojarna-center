@@ -2,7 +2,7 @@
  * VE28-10: zjednodušení průnikových křivek v textu BREP (`BRepToolsWrapper.Write`). Jádro samo takovou službu nenabízí; text nese
  * křivky, jejich obrazy na plochách i rozsahy hran, takže se nahradí jen ony a topologie, plochy i tolerance zůstanou.
  *
- * Mění se jen hrana, jejíž křivka patří jen jí, je neracionální, zapsaná po Hermitových úsecích, má aspoň `HEAVY` řídicích bodů a všechny její obrazy na plochách
+ * Mění se jen hrana, jejíž křivka patří jen jí, je neracionální, zapsaná po úsecích, má aspoň `HEAVY` řídicích bodů a všechny její obrazy na plochách
  * jsou spline křivky nebo přímky na plochách, které umí `slim-surface.ts`. Cokoli jiného zůstane beze změny.
  */
 import { evaluator, readSpline, slimEdge, type Spline, type Weight } from "./slim-spline";
@@ -10,8 +10,11 @@ import { polish, surfaceAt, type Profile, type Surf, type SurfaceOf } from "./sl
 
 /** od kolika řídicích bodů se křivka zjednodušuje */
 const HEAVY = 60;
-/** zápis po Hermitových úsecích (`formats/step-pcurves.ts`): stupeň 5 a skoro pět řídicích bodů na uzel; zjednodušený jich má do tří */
-const [HERMITE, DENSITY] = [5, 3.5];
+/**
+ * zápis po úsecích: `formats/step-pcurves.ts` píše stupeň 5 a skoro pět řídicích bodů na uzel, aproximace průsečnic v jádře stupeň
+ * 5–8 a o jeden méně bodů na uzel, než je stupeň (VE28-15); zjednodušený jich má do tří
+ */
+const [PIECE, DENSITY] = [5, 3.5];
 
 type Sec = { from: number; to: number };
 type Item = { /** druh */ kind: number; from: number; to: number };
@@ -113,7 +116,7 @@ function scaleOf(at: Surf, pc: Spline, a: number, b: number): [number, number] {
   return [x, y];
 }
 
-const heavy = (l: string, [, , , deg, n, k] = words(l.slice(0, 60)).map(Number)) => deg === HERMITE && n >= HEAVY && n >= DENSITY * k;
+const heavy = (l: string, [, , , deg, n, k] = words(l.slice(0, 60)).map(Number)) => deg >= PIECE && n >= HEAVY && n >= DENSITY * k;
 
 /** záznamy ploch: řádek začátku každé plochy */
 function surfaceStarts(L: string[], s: Sec, to: number, count: number): number[] | null {
