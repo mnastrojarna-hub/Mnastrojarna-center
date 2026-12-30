@@ -24,7 +24,8 @@ declare module "../draft/model" {
 
 const TAGS: Record<string, string> = { name: "NAZEV", number: "CISLO_VYKRESU", material: "MATERIAL", scale: "MERITKO", format: "FORMAT", mass: "HMOTNOST", author: "KRESLIL", date: "DATUM", revision: "REVIZE", heatTreatment: "TEPELNE", hardness: "TVRDOST", surfaceTreatment: "POVRCH", edges: "HRANY", tolerance: "TOLERANCE", roughness: "DRSNOST", note: "POZNAMKA", sheet: "LIST", checkedBy: "KONTROLOVAL", approvedBy: "SCHVALIL", customer: "ZAKAZNIK", project: "PROJEKT", stock: "POLOTOVAR", quantity: "POCET", company: "FIRMA", angleTol: "TOL_UHLU", chamferTol: "TOL_SRAZENI", geoTol: "TOL_GEOMETRIE" };
 const FIXED_K = new Set(["brand", "projection", "image", "text"]);
-const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "") || "UDAJ";
+/** značka atributu vlastního údaje podle jeho názvu */
+export const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "") || "UDAJ";
 
 let seq = 0;
 const nid = () => `t${++seq}`;

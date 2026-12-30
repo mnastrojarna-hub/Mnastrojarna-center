@@ -109,6 +109,8 @@ import { reportDrawingMessage, reportGuiAction } from "./gui-action-report-brows
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 import { FieldSession, isTextField } from "@/cad/w25gui216/field-session";
 import { readProjectText } from "@/cad/w28rychlost/pack-file";
+import { titleRight } from "@/cad/w28razitko/right";
+import { onBilling } from "@/cad/w28tarify/api";
 import { noteBug } from "@/cad/w28hlaseni/quiet"; // kolo 16 GUI16-07: úprava pole razítka = jeden krok Zpět
 
 type Props = {
@@ -727,6 +729,15 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const sheetId = sheets[sheetIdx]?.id ?? "";
   const legend = dimLegendLines(doc, sheetId);
   const [again, setAgain] = useState(0); // promítnout znovu po Zrušit (vlna 27)
+  // vlastní razítko podle tarifu (vlna 28): po změně oprávnění se list překreslí
+  useEffect(() => {
+    let was = titleRight();
+    return onBilling(() => {
+      const now = titleRight();
+      if (now !== was) setAgain((n) => n + 1);
+      was = now;
+    });
+  }, []);
   const sheetMetaNow = () => ({ ...meta, ...(asksTitle({ options: opts as unknown as Record<string, unknown> }) ? { ask: true as const } : {}), ...(legend.length ? { dimLegend: legend } : {}), threads, bom: showBom ? bom : undefined, components: balloons, sheetIndex: sheetIdx + 1, sheetCount: Math.max(1, sheets.length), ...(mid ? { modelRev: mid.rev } : {}) });
   const computeSheet = (o: DrawingOptions = opts) => drawSheet(doc, sheetMetaNow(), o);
   /** číslo výpočtu, ze kterého je `res` */

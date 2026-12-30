@@ -742,3 +742,41 @@ html[data-mcad-theme="dark"] {
 
 /* 3D okno bez grafické karty (w27cpu/cpu-use.ts): rozostření nad plátnem by procesor počítal v každém snímku */
 html[data-cpu3d] main * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* Vlna 28: písma vlastního razítka výkresu – prohlížeč je stáhne, až když je razítko použije */
+@font-face {
+  font-family: "Roboto Condensed";
+  src: url("/fonts/RobotoCondensed-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Roboto Condensed";
+  src: url("/fonts/RobotoCondensed-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Roboto Slab";
+  src: url("/fonts/RobotoSlab-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Roboto Slab";
+  src: url("/fonts/RobotoSlab-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Roboto Mono";
+  src: url("/fonts/RobotoMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Roboto Mono";
+  src: url("/fonts/RobotoMono-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}

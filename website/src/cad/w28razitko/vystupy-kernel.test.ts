@@ -36,7 +36,7 @@ const STAMP = [
   `${T} políčko B4 údaj=datum`,
   `${T} políčko C4 údaj=schválil`,
   `${T} políčko D4 vlastní="Číslo zakázky"`,
-  `${T} políčko E4 údaj=firma`,
+  `${T} políčko E4 údaj=firma barva=bílá výplň=#272425`,
   `${T} sloučit A5:E5`,
   `${T} políčko A5 text="Výkres je majetkem firmy. Kopírovat jen se souhlasem." zarovnání=střed druh=patkové výplň=#f2f2f2 písmo=2,8 nahoře=1`,
   `${T} údaj "Číslo zakázky" "Z-26-118"`,
@@ -65,7 +65,8 @@ describe("vlastní razítko na výkresu", async () => {
         const page = (await readDrawingFile(fmt, file.data, [r.out.sheet]))[0];
         const c = compareSheet(r.name, r.out, page, fmt);
         expect([...c.missing, ...c.clipped], `${f} ${fmt}`).toEqual([]);
-        for (const s of ["Z-26-118", "D-26-014", "Vzorová firma s.r.o."]) expect(page.texts.some((t) => t.s.trim() === s), `${f} ${fmt} ${s}`).toBe(true);
+        // bílé písmo na tmavém políčku čtečka PDF nevidí (počítá s bílým papírem)
+        for (const s of ["Z-26-118", "D-26-014", ...(fmt === "pdf" ? [] : ["Vzorová firma s.r.o."])]) expect(page.texts.some((t) => t.s.trim() === s), `${f} ${fmt} ${s}`).toBe(true);
       }
     }
   }, 600_000);

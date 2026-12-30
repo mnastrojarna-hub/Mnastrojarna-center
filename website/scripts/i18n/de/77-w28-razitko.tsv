@@ -1,0 +1,130 @@
+vlastní údaje: {0}	eigene Angaben: {0}
+„{0}“ není soubor vlastního razítka MCADu	„{0}“ ist keine MCAD-Datei mit eigenem Schriftfeld
+= list má vestavěné razítko – vlastní: výkres vzhled-razítka začít iso7200	= das Blatt hat das eingebaute Schriftfeld – eigenes: zeichnung schriftfeld-layout start iso7200
+= vlastní razítko {0} × {1} mm · sloupce {2} · řádky {3}	= eigenes Schriftfeld {0} × {1} mm · Spalten {2} · Zeilen {3}
+⚠ pole „{0}“ se do políčka vejde jen písmem {1} mm – zvětšete políčko	⚠ Feld „{0}“ passt nur mit Schrift {1} mm in die Zelle – Zelle vergrößern
+⚠ razítko neukazuje: {0} (ISO 7200) – výkres půjde vydat i bez toho	⚠ das Schriftfeld zeigt nicht: {0} (ISO 7200) – die Zeichnung lässt sich trotzdem freigeben
+⚠ razítko políčko s údajem „{0}“ nemá – výkres vzhled-razítka políčko A1 vlastní="{0}"	⚠ das Schriftfeld hat keine Zelle für „{0}“ – zeichnung schriftfeld-layout feld A1 eigene="{0}"
+✓ list má zase vestavěné razítko	✓ das Blatt hat wieder das eingebaute Schriftfeld
+✓ razítko listů: „{0}“ – vyplněné údaje zůstaly	✓ Schriftfeld der Blätter: „{0}“ – ausgefüllte Angaben bleiben
+✓ razítko listů: vestavěné ISO 7200 – vyplněné údaje zůstaly	✓ Schriftfeld der Blätter: eingebaut ISO 7200 – ausgefüllte Angaben bleiben
+✓ údaj razítka „{0}“ = „{1}“	✓ Schriftfeldangabe „{0}“ = „{1}“
+✓ vlastní razítko mají všechny listy dokumentu ({0})	✓ alle Blätter des Dokuments haben das eigene Schriftfeld ({0})
+✓ vlastní razítko uloženo do souboru {0}	✓ eigenes Schriftfeld in Datei {0} gespeichert
+Barva písma	Schriftfarbe
+bez barvy	ohne Farbe
+bez čáry	ohne Linie
+bez popisku	ohne Beschriftung
+běžné	normal
+Celý obvod	Ganzer Umriss
+Co ukazuje	Was gezeigt wird
+čára {0} mm	Linie {0} mm
+Další klepnutí rozšíří výběr; na počítači stačí táhnout myší nebo klik se Shiftem	Das nächste Antippen erweitert die Auswahl; am Rechner genügt Ziehen oder Klick mit Umschalt
+Doplní se z výkresu samo	Wird aus der Zeichnung ausgefüllt
+Hodnota na tomto výkresu	Wert auf dieser Zeichnung
+Hranice řádku {0}	Grenze der Zeile {0}
+Hranice sloupce {0}	Grenze der Spalte {0}
+list nemá vlastní razítko – nejdřív výkres vzhled-razítka začít iso7200	das Blatt hat kein eigenes Schriftfeld – zuerst zeichnung schriftfeld-layout start iso7200
+Logo a firma	Logo und Firma
+na další sloupec nebo řádek není místo – nejdřív zvětšete sousední	kein Platz für eine weitere Spalte oder Zeile – zuerst die benachbarte vergrößern
+Na výkresu je zase vestavěné razítko.	Die Zeichnung hat wieder das eingebaute Schriftfeld.
+např. Číslo zakázky	z. B. Auftragsnummer
+Název dílu	Teilename
+název firemní šablony	Name der Firmenvorlage
+Název firemní šablony	Name der Firmenvorlage
+Název údaje	Name der Angabe
+nejmenší políčko je {0} mm	die kleinste Zelle ist {0} mm
+nic (prázdné políčko)	nichts (leere Zelle)
+Nové vlastní razítko…	Neues eigenes Schriftfeld…
+Nový řádek pod výběrem	Neue Zeile unter der Auswahl
+Nový sloupec vpravo od výběru	Neue Spalte rechts der Auswahl
+Obrázek se nepodařilo načíst: {0}	Bild konnte nicht geladen werden: {0}
+obvyklá	üblich
+Oddálit náhled	Vorschau verkleinern
+odebrán {0}	{0} entfernt
+Odebrat řádek {0}	Zeile {0} entfernen
+Odebrat sloupec {0}	Spalte {0} entfernen
+patkové	Serifen
+Podbarvení	Hintergrund
+Pokračovat v úpravách	Weiter bearbeiten
+Políčka {0}	Zellen {0}
+políčka sloučena do {0}	Zellen zu {0} verbunden
+Políčko {0}	Zelle {0}
+políčko {0} je na rozdělení moc malé	Zelle {0} ist zum Teilen zu klein
+políčko {0} rozděleno	Zelle {0} geteilt
+políčko {0} v razítku není – razítko má sloupce A–{1} a řádky 1–{2}	Zelle {0} gibt es nicht – das Schriftfeld hat Spalten A–{1} und Zeilen 1–{2}
+políčko{0}	Zelle{0}
+Popisek	Beschriftung
+popisek „{0}“	Beschriftung „{0}“
+poslední sloupec ani řádek nejde odebrat	die letzte Spalte oder Zeile lässt sich nicht entfernen
+Použít na výkres	Auf Zeichnung anwenden
+prázdné	leer
+prázdné razítko	leeres Schriftfeld
+Přiblížit náhled	Vorschau vergrößern
+přidán {0}	{0} hinzugefügt
+Rámeček	Rahmen
+rámeček {0}	Rahmen {0}
+Razítko „{0}“ načteno ze souboru.	Schriftfeld „{0}“ aus Datei geladen.
+razítko „{0}“: soubor není platný JSON	Schriftfeld „{0}“: Datei ist kein gültiges JSON
+razítko {0} × {1} mm	Schriftfeld {0} × {1} mm
+Razítko {0} × {1} mm, políčko {2}. Hranice políček táhněte myší, na telefonu úchytem v pravítku.	Schriftfeld {0} × {1} mm, Zelle {2}. Zellgrenzen mit der Maus ziehen, am Telefon am Griff im Lineal.
+razítko by bylo široké {0} mm, nejvýš může mít {1} mm – tolik je mezi okraji listu A4 na výšku	das Schriftfeld wäre {0} mm breit, höchstens {1} mm sind möglich – so viel liegt zwischen den Rändern von A4 hoch
+razítko by bylo vysoké {0} mm, nejvýš může mít {1} mm	das Schriftfeld wäre {0} mm hoch, höchstens {1} mm sind möglich
+razítko listů: vestavěné ISO 7200 – vlastní: rozvržení razítko "Firma" (uložená šablona hlavičky)	Schriftfeld der Blätter: eingebaut ISO 7200 – eigenes: layout schriftfeld "Firma" (gespeicherte Kopfvorlage)
+razítko listů: vlastní „{0}“, výška {1} mm	Schriftfeld der Blätter: eigenes „{0}“, Höhe {1} mm
+razítko může mít nejvýš {0} × {1} mm a políčka aspoň {2} mm	das Schriftfeld darf höchstens {0} × {1} mm haben, Zellen mindestens {2} mm
+razítko může mít nejvýš {0} sloupců a {0} řádků	das Schriftfeld darf höchstens {0} Spalten und {0} Zeilen haben
+Rozdělit nad sebe	Übereinander teilen
+Rozdělit vedle sebe	Nebeneinander teilen
+Rozdělit zpět	Verbindung lösen
+rozvržení: seznam, nové, kopírovat, smazat, přejmenovat, nastavit, razítko, model – ne „{0}“	layout: Liste, neu, kopieren, löschen, umbenennen, setzen, schriftfeld, Modell – nicht „{0}“
+řádek {0}	Zeile {0}
+řádek {0} v razítku není	Zeile {0} gibt es im Schriftfeld nicht
+sloupec {0}	Spalte {0}
+sloupec {0} v razítku není	Spalte {0} gibt es im Schriftfeld nicht
+strojové	Schreibmaschine
+šablona hlavičky „{0}“ nemá vlastní vzhled razítka – upravte ho v okně Vzhled razítka	Kopfvorlage „{0}“ hat kein eigenes Schriftfeld-Layout – im Fenster Schriftfeld gestalten bearbeiten
+šablona hlavičky „{0}“ není uložená v Nastavení	Kopfvorlage „{0}“ ist nicht in den Einstellungen gespeichert
+Šířka sloupce [mm]	Spaltenbreite [mm]
+Tloušťka čáry	Linienbreite
+tloušťka rámečku je 0 až 2 mm (0 = bez čáry)	Rahmenbreite 0 bis 2 mm (0 = ohne Linie)
+tučně	fett
+údaj „{0}“ razítko nezná – např. název, číslo, revize, materiál, měřítko, hmotnost, promítání, list, kreslil, datum, logo, prázdné; vlastní údaj: vlastní="Číslo zakázky"	Angabe „{0}“ kennt das Schriftfeld nicht – z. B. name, nummer, revision, material, maßstab, masse, projektion, blatt, gezeichnet, datum, logo, leer; eigene Angabe: eigene="Auftragsnummer"
+Uložit šablonu	Vorlage speichern
+Uložit šablonu a použít	Vorlage speichern und anwenden
+Uvnitř	Innen
+úzké	schmal
+V razítku zatím není: {0}. Výkres jde vydat i tak, ISO 7200 ale tyto údaje čeká.	Noch nicht im Schriftfeld: {0}. Die Zeichnung lässt sich trotzdem freigeben, ISO 7200 erwartet diese Angaben aber.
+Velikost písma [mm]	Schriftgröße [mm]
+vestavěný vzhled	eingebautes Layout
+vlastní razítko	eigenes Schriftfeld
+Vlastní razítko	Eigenes Schriftfeld
+vlastní razítko „{0}“ načteno	eigenes Schriftfeld „{0}“ geladen
+Vlastní razítko {0}	Eigenes Schriftfeld {0}
+vlastní razítko {0}×{1} mm	eigenes Schriftfeld {0}×{1} mm
+vlastní razítko firmy	Firmenschriftfeld
+vlastní razítko firmy: políčka v mm, rámečky, texty, písma, barvy, obrázky a vlastní údaje; uloží se jako šablona (výkres hlavička uložit "Firma" výchozí), do souboru, a platí i pro 2D výkresy a legendu bez výkresu	Firmenschriftfeld: Zellen in mm, Rahmen, Texte, Schriften, Farben, Bilder und eigene Angaben; als Vorlage (zeichnung kopfvorlage speichern "Firma" standard) oder in Datei gespeichert, gilt auch für 2D-Zeichnungen und die zeichnungslose Legende
+Vlastní razítko je na výkresu a uložené jako šablona „{0}“.	Das eigene Schriftfeld ist auf der Zeichnung und als Vorlage „{0}“ gespeichert.
+Vlastní razítko je na výkresu.	Das eigene Schriftfeld ist auf der Zeichnung.
+Vlastní razítko je součást placeného tarifu. Návrh si můžete připravit a uložit, na výkresech bude do té doby razítko MCAD software.	Ein eigenes Schriftfeld gehört zum bezahlten Tarif. Sie können den Entwurf vorbereiten und speichern; bis dahin tragen Zeichnungen das Schriftfeld MCAD software.
+vlastní razítko založeno	eigenes Schriftfeld angelegt
+Vlastní údaj	Eigene Angabe
+Vlastní údaj „{0}“	Eigene Angabe „{0}“
+Vlastní údaj (vyplňuje se u výkresu)	Eigene Angabe (je Zeichnung ausgefüllt)
+vlastní vzhled (výška {0} mm)	eigenes Layout (Höhe {0} mm)
+vlastní vzhled razítka „{0}“ nejde zapsat na řádek skriptu (přes {1} kB) – pošlete ho souborem: výkres vzhled-razítka vývoz	das Layout des Schriftfelds „{0}“ passt nicht in eine Skriptzeile (über {1} kB) – als Datei senden: zeichnung schriftfeld-layout export
+Vrátit vestavěné razítko	Zum eingebauten Schriftfeld zurück
+Vybrat víc	Mehr auswählen
+výkres nemá list s razítkem – rozvržení nové A3	die Zeichnung hat kein Blatt mit Schriftfeld – layout neu A3
+výkres vzhled-razítka: neznámé „{0}“ – {1}	zeichnung schriftfeld-layout: unbekannt „{0}“ – {1}
+Výška řádku [mm]	Zeilenhöhe [mm]
+vzhled	Layout
+Vzhled razítka	Schriftfeld gestalten
+vzhled razítka v příkazu nejde přečíst	das Schriftfeld-Layout im Befehl ist nicht lesbar
+Vzhled razítka…	Schriftfeld gestalten…
+Vzhled…	Layout…
+Začít od	Beginnen mit
+Začít od…	Beginnen mit…
+Zahodit změny	Änderungen verwerfen
+Změny vzhledu nejsou použité. Zavřít bez nich?	Die Änderungen sind nicht übernommen. Ohne sie schließen?
+výkres vzhled-razítka · začít iso7200|kompaktní|nástrojářská|prázdné [šířka= výška= sloupců= řádků=] · sloupec B 25 · sloupec přidat|smazat C · řádek 2 12 · políčko B2 údaj=číslo|text="…"|vlastní="…"|obrázek="soubor.png" [popisek= písmo= tučně= zarovnání= druh= barva= výplň= rámeček= vlevo= nahoře= vpravo= dole=] · sloučit A1:B2 · rozdělit A1 · údaj "název" "hodnota" · všechny listy · vývoz · dovoz "soubor" · zrušit	zeichnung schriftfeld-layout · start iso7200|kompakt|werkzeugbau|leer [breite= höhe= spalten= zeilen=] · spalte B 25 · spalte hinzufügen|löschen C · zeile 2 12 · feld B2 angabe=nummer|text="…"|eigene="…"|bild="datei.png" [beschriftung= schrift= fett= ausrichtung= schriftart= farbe= füllung= rahmen= links= oben= rechts= unten=] · verbinden A1:B2 · teilen A1 · wert "name" "wert" · alle blätter · export · import "datei" · löschen

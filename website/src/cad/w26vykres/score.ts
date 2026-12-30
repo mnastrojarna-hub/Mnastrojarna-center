@@ -99,8 +99,8 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
   const own = x.title?.keys ? x.title : null;
   const at = (key: string): string | null => {
     if (!own?.keys!.includes(key)) return cellText(p, key);
-    const rows = own.fields.find((f) => f.key === key)?.rows ?? [];
-    return rows.every((r) => p.texts.some((q) => q.s.trim() === r.trim())) ? rows.join(" ").trim() : "";
+    // zda hodnota v souboru opravdu je, hlídá porovnání souboru s listem (mismatch)
+    return own.fields.find((f) => f.key === key)?.value.trim() ?? "";
   };
   const losses: ScoreLoss[] = [];
   const lose = (key: ScoreKey, pts: number, text: string, fix: string, tag?: ScoreLoss["tag"]) => {

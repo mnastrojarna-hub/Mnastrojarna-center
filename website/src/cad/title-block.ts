@@ -647,7 +647,7 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
     if (q.k === "projection") {
       if (label) Tx(cx + 1.5, cy + ls + 1.2, label, ls);
       const top = label ? ls + 2 : 1.5;
-      const sh = Math.min(7, c.h - top - 1.5, (c.w - 4) / 2.85);
+      const sh = Math.min(7, c.h - top - 3.4, (c.w - 4) / 2.85); // osy značky přesahují kružnici o 1,5 mm
       if (sh > 1) projectionSymbol(polys, cx + (c.w - sh * 2.85) / 2, cy + top + (c.h - top - sh) / 2, ctx.projection, sh);
       return true;
     }
@@ -668,7 +668,9 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
     const f = fitOwn(value, c.w - left - 1.5, c.h - top - (label && !beside ? 1.2 : 0.8), size, !!q.bold, q.font);
     const n = f.lines.length;
     const block = f.size * (0.72 + 1.2 * (n - 1));
-    const base = cy + top + (c.h - top - (label && !beside ? 1.2 : 0.8) - block) / 2 + f.size * 0.72;
+    // pod popiskem na stejné řádce jako ve vestavěné šabloně, ať sousední políčka drží jednu linku; jinak na střed výšky
+    const line = cy + ls + 3.8 + f.size;
+    const base = label && !beside && n === 1 && line <= cy + c.h - 1 && c.h < 14 ? line : cy + top + (c.h - top - (label && !beside ? 1.2 : 0.8) - block) / 2 + f.size * 0.72;
     const tx = q.align === "center" ? cx + left + (c.w - left - 1.5) / 2 : q.align === "right" ? cx + c.w - 1.5 : cx + left;
     f.lines.forEach((l, i) => put(l, tx, base + i * 1.2 * f.size, f.size, !!q.bold, q.align === "center" ? "middle" : q.align === "right" ? "end" : undefined));
     const key = q.k === "own" ? `own:${q.text ?? ""}` : q.k;
@@ -682,7 +684,7 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
       logoInfo = brandCell(cx, cy, c.w, c.h, meta, polys, texts, fields);
       continue;
     }
-    if (c.g && (c.g.k !== "projection" || c.g.label !== undefined) && ownCell(c, c.g)) continue;
+    if (c.g && (c.g.k !== "projection" || c.g.label !== undefined || c.h < 12) && ownCell(c, c.g)) continue;
     if (c.k === "projection") {
       Tx(cx + 1.5, cy + 3.2, fieldLabel("projection"), 2);
       const sh = Math.min(7, c.h - 6.5);
