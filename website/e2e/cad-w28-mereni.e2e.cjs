@@ -96,7 +96,7 @@ const paint = async (p) => {
       const row = (t, n = 0) => p.locator('[data-mbd-char]').filter({ hasText: t }).nth(n);
       const type = async (l, v) => { const i = l.locator('[data-mbd-measure-value]'); await i.scrollIntoViewIfNeeded(); await i.fill(v); await i.press('Enter'); await p.waitForFunction(() => !document.querySelector('[data-mbd-measure-value]')?.readOnly); await p.waitForTimeout(400); };
       const st = (l) => l.getAttribute('data-mbd-char-state');
-      await type(row('Ø10 H7', 0), '10,008');
+      await type(row('Ø10 H7', 0), '10+0,008');
       await type(row('Ø10 H7', 1), '10,02');
       await type(row('Ra 1,6'), '1,2');
       ok((await st(row('Ø10 H7', 0))) === 'ok' && (await st(row('Ø10 H7', 1))) === 'bad' && (await st(row('Ra 1,6'))) === 'ok', `${name} 03: hodnoty se hned vyhodnotí`);

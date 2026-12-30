@@ -27,6 +27,12 @@ export type MbdDoc = {
   general?: { tol?: string; ra?: string };
   /** BD28-10: naměřené hodnoty (measured.ts) */
   measured?: import("./measured").MeasDoc;
+  /** BD28-11/12: jiný pohled ve 3D okně – náročnost výroby nebo změny proti revizi (measured.ts); do souborů nejde */
+  look?: import("./measured").Look;
+  /** BD28-13: sestava ukazuje barvy tolerancí místo barev dílů – obarvení jednotlivých dílů podle `tolKey` */
+  asm?: Record<string, Record<number, string>>;
+  /** BD28-12: údaje, které má dílna z posledního předání */
+  sent?: import("./measured").Sent;
   /** odmítnuté návrhy (w28bezvykresu/propose.ts) */
   dismissed?: string[];
 };

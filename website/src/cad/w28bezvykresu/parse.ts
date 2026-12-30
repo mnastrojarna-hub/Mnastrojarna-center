@@ -27,6 +27,10 @@ export type MbdCmd = { kind: "mbd" } & (
   /** BD28-08: kontrola úplnosti; `step` = po ní i soubor pro dílnu */
   /** BD28-09: `pack` = STEP, legenda PDF a s `link` i odkaz k otevření v mobilu (QR na legendě) */
   | { op: "check"; step?: true; pack?: true; link?: true }
+  /** BD28-11: postup výroby z tolerancí a jeho barvy ve 3D */
+  | { op: "tech"; show?: boolean }
+  /** BD28-12: co se změnilo od údajů, které má dílna */
+  | { op: "changes"; show?: boolean; save?: true }
   /** BD28-10: měřicí protokol – seznam znaků, soubor, barvy výsledku ve 3D, smazání; `add` = naměřené hodnoty (null = smazat) */
   | { op: "measure"; act: "list" | "pdf" | "csv" | "clear" }
   | { op: "measure"; act: "show"; on: boolean }
@@ -58,6 +62,9 @@ const WITHOUT = W("bez", "without", "ohne");
 const DRAWING = W("výkresu", "drawing", "zeichnung");
 const PACK = W("balíček", "balicek", "package", "paket");
 const LINK = W("odkaz", "link");
+const TECH = W("postup", "technologie", "náročnost", "process", "machining", "cost", "ablauf", "fertigung", "aufwand");
+const CHANGES = W("změny", "změna", "revize", "changes", "änderungen", "aenderungen");
+const SHOW = W("barvy", "barva", "colors", "colours", "farben");
 const CHECK = W("kontrola", "check", "prüfen", "pruefen", "prüfung");
 const COLORS_H = W("barvy", "colors", "colours", "farben");
 const BY = W("podle", "by", "nach");
@@ -84,7 +91,7 @@ export const colorsUsage = (): string => tr("barvy podle tolerancí [vyp] · bar
 export const tableUsage = (): string => tr("barevná tabulka [nástrojárna|obrábění|prázdná] · řádek H7 #d92b2b \"popis\" · smazat H7 · uložit|načíst firma · uložit|načíst \"tabulka.json\"");
 
 export const fileUsage = (): string => tr("barvy soubor · barvy soubor 1 H7 (význam barvy) · barvy soubor zákazník \"Firma\" · barvy soubor uložit \"Firma\" · barvy soubor převzít · tolerance soubor [převzít]");
-export const withoutUsage = (): string => tr("bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu)");
+export const withoutUsage = (): string => tr("bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu) · bez výkresu postup [barvy [vyp]] (čím plochy obrobit a co díl zdražuje) · bez výkresu změny [barvy [vyp]|uložit] (co se změnilo od předání dílně)");
 
 type Tok = { s: string; q: boolean };
 function toks(line: string): Tok[] {
@@ -239,7 +246,6 @@ const MEAS_H = W("měřicí", "měřící", "inspection", "measurement");
 const MEAS_H2 = W("protokol", "report", "protocol");
 const MEASURED = W("naměřeno", "measured", "gemessen");
 const PIECE = W("kus", "piece", "teil");
-const SHOW = W("barvy", "barva", "colors", "colours", "farben");
 const PASS = W("ok", "vyhovuje", "prošel", "pass", "go", "passt", "gut");
 const FAIL = W("nok", "nevyhovuje", "neprošel", "fail", "nogo", "schlecht", "ausschuss");
 export const measureUsage = (): string => tr("měřicí protokol · měřicí protokol pdf|csv · měřicí protokol barvy [vyp] · měřicí protokol smazat vše · naměřeno 1 10,012 2 ok [kus 2] · naměřeno 1 smazat");
@@ -288,6 +294,11 @@ export function parseMbdLine(line: string): MbdCmd | null {
     if (!l.length || (l.length === 1 && (CHECK.has(l[0]) || LIST.has(l[0])))) return { kind: "mbd", op: "check" };
     if (l.length === 1 && /^ste?p$/.test(l[0])) return { kind: "mbd", op: "check", step: true };
     if (PACK.has(l[0]) && (l.length === 1 || (l.length === 2 && LINK.has(l[1])))) return { kind: "mbd", op: "check", step: true, pack: true, ...(l[1] ? { link: true as const } : {}) };
+    if (CHANGES.has(l[0]) && l.length === 1) return { kind: "mbd", op: "changes" };
+    if (CHANGES.has(l[0]) && l.length === 2 && SAVE.has(l[1])) return { kind: "mbd", op: "changes", save: true };
+    if (CHANGES.has(l[0]) && SHOW.has(l[1]) && (l.length === 2 || (l.length === 3 && OFF.has(l[2])))) return { kind: "mbd", op: "changes", show: l.length === 2 };
+    if (TECH.has(l[0]) && l.length === 1) return { kind: "mbd", op: "tech" };
+    if (TECH.has(l[0]) && SHOW.has(l[1]) && (l.length === 2 || (l.length === 3 && OFF.has(l[2])))) return { kind: "mbd", op: "tech", show: l.length === 2 };
     throw new Error(tr("bez výkresu: „{0}“ neznám – {1}", l.join(" "), withoutUsage()));
   }
   if ((MEAS_H.has(h) && MEAS_H2.has(h2)) || h === "messprotokoll") return parseReport(toks(line).slice(h === "messprotokoll" ? 1 : 2));
@@ -347,9 +358,9 @@ export const MBD_COMMANDS = [
     de: "farben nach toleranzen [aus] / farben / farben vorschlagen / farben bestätigen 1 3 / farben ablehnen 2 / zeichnung aktualisieren toleranzen",
   },
   {
-    cmd: "bez výkresu kontrola · bez výkresu step · bez výkresu balíček [odkaz] · tolerance obecná ISO 2768-mK [Ra 3,2] · tolerance obecná zrušit",
-    en: "without drawing check / without drawing step / without drawing package link / tolerance general ISO 2768-mK Ra 3.2 / tolerance general clear",
-    de: "ohne zeichnung prüfen / ohne zeichnung step / ohne zeichnung paket link / toleranz allgemein ISO 2768-mK Ra 3,2 / toleranz allgemein entfernen",
+    cmd: "bez výkresu kontrola · bez výkresu step · bez výkresu balíček [odkaz] · bez výkresu postup [barvy [vyp]] · bez výkresu změny [barvy [vyp]|uložit] · tolerance obecná ISO 2768-mK [Ra 3,2] · tolerance obecná zrušit",
+    en: "without drawing check / without drawing step / without drawing package link / without drawing process [colors [off]] / without drawing changes [colors [off]] / tolerance general ISO 2768-mK Ra 3.2 / tolerance general clear",
+    de: "ohne zeichnung prüfen / ohne zeichnung step / ohne zeichnung paket link / ohne zeichnung ablauf [farben [aus]] / ohne zeichnung änderungen [farben [aus]] / toleranz allgemein ISO 2768-mK Ra 3,2 / toleranz allgemein entfernen",
   },
   {
     cmd: "barevná tabulka [nástrojárna|obrábění|prázdná] · barevná tabulka řádek H7 #d92b2b \"popis\" · barevná tabulka smazat H7 · barevná tabulka uložit|načíst firma|\"tabulka.json\"",

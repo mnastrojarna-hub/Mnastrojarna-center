@@ -119,8 +119,11 @@ export function withValues(doc: CadDoc, chars: readonly Char[], set: readonly { 
     while (l.length && l[l.length - 1] === null) l.pop();
     if (!l.length) delete vals[s.id];
   }
-  const { measured: _old, ...rest } = doc.mbd ?? {};
+  const { measured: _old, ...rest0 } = doc.mbd ?? {};
   void _old;
+  // 3D okno ukazuje jen jeden pohled
+  const rest = show ? { ...rest0 } : rest0;
+  if (show) delete rest.look;
   if (!Object.keys(vals).length) {
     const next: CadDoc = { ...doc, mbd: rest };
     if (!Object.keys(rest).length) delete next.mbd;

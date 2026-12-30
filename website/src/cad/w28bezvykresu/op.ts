@@ -58,6 +58,11 @@ function resolve(d: CadDoc, t: MbdTarget, topo: Topo): { hole?: string; name: st
   const f = d.features.find((x) => fold(x.name) === fold(t.feature));
   if (!f) throw new Error(tr("prvek „{0}“ v dílu není – prvky: {1}", t.feature, d.features.filter((x) => x.type !== "sketch").map((x) => x.name).join(", ") || "—"));
   if (f.type === "hole") return ofHole(f.id);
+  // prvek Válec: jeho plášť, pokud je v dílu jediný takový (podstavy jsou roviny, ty se zadávají stranou)
+  if (f.type === "cylinder" && !f.suppressed) {
+    const l = topo.faces.filter((x) => x.cyl && !x.cyl.cone && Math.abs(x.cyl.r - f.radius) < 0.005);
+    if (l.length && l.every((x) => sameCylinder(topo.faces, l[0].index).includes(x.index))) return { name: `F${l[0].index + 1}`, faces: l.map((x) => x.index) };
+  }
   throw new Error(tr("prvek „{0}“ má víc ploch – klepněte na plochu nebo zadejte její číslo (F7)", f.name));
 }
 
@@ -136,6 +141,7 @@ function repaint(d: CadDoc, topo: Topo): CadDoc {
  */
 export async function settleColors(ctx: OpCtx, geo: Geo): Promise<void> {
   const r = runOf(ctx);
+  if (r.doc.kind === "assembly" && r.doc.mbd?.asm) return (await import("./asm-op")).settleAsmColors(ctx, geo);
   if (r.doc.kind === "assembly" || r.doc.kind === "draft" || !paintStale(r.doc)) return;
   const found = (await geo.refind(r.doc)).doc;
   const t = await ctx.host.kernel.topology({ ...found, activeBody: undefined });
@@ -192,6 +198,7 @@ export const checkHead = (l: readonly Finding[]): string => {
 
 export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
   const r = runOf(ctx);
+  if (r.doc.kind === "assembly" && cmd.op === "paint") return (await import("./asm-op")).asmColors(cmd.on, ctx, geo);
   if (r.doc.kind === "assembly" || r.doc.kind === "draft") throw new Error(tr("údaje ploch a barvy podle tolerancí patří do dílu – otevřete díl (záložka dílu)"));
   const commit = (d: CadDoc) => {
     if (d === r.doc) return;
@@ -299,8 +306,43 @@ export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
       const go = async (text: string) => {
         for (const op of parseAgentText(text).ops) await runEngineOp({ ...op, line: ctx.line ?? op.line } as typeof op, ctx);
       };
-      if (cmd.pack) return (await import("./package")).packageOp(ctx, topo.faces, !!cmd.link, go);
-      return go("export step");
+      if (cmd.pack) await (await import("./package")).packageOp(ctx, topo.faces, !!cmd.link, go);
+      else await go("export step");
+      // příští změny se porovnají s tím, co dílna právě dostala
+      return commit((await import("./rev")).withSent(r.doc, topo.faces));
+    }
+    case "tech": {
+      const { levelName, techLine, techOf, withCostLook, withoutLook } = await import("./tech");
+      if (cmd.show === false) {
+        say(ctx, tr("✓ 3D ukazuje zase barvy dílu"));
+        return commit(withoutLook(r.doc));
+      }
+      const rows = techOf(r.doc, topo.faces);
+      if (!rows.length) throw new Error(tr("bez výkresu postup: díl nemá u ploch žádný údaj – nejdřív zadejte tolerance (tolerance plocha F7 H7)"));
+      say(ctx, tr("Postup výroby podle tolerancí (vodítko, ne postup dílny):"));
+      for (const x of rows) say(ctx, `  ${x.no}. ${x.what} (${listF(x.faces)}): ${techLine(x)} – ${levelName(x.level)}${x.easier ? tr(" · levnější by bylo {0}", x.easier) : ""}`);
+      if (!cmd.show) return;
+      say(ctx, tr("✓ 3D ukazuje náročnost výroby: zelená běžná, žlutá zvýšená, oranžová přesná, červená nejnáročnější"));
+      return commit(withCostLook(r.doc, rows));
+    }
+    case "changes": {
+      const { changeLine, changesOf, withRevLook, withSent } = await import("./rev");
+      if (cmd.save) {
+        const next = withSent(r.doc, topo.faces);
+        say(ctx, tr("✓ příští změny se porovnají s nynějšími údaji ({0})", next.mbd!.sent!.rev));
+        return commit(next);
+      }
+      if (cmd.show === false) {
+        say(ctx, tr("✓ 3D ukazuje zase barvy dílu"));
+        return commit((await import("./tech")).withoutLook(r.doc));
+      }
+      const c = changesOf(r.doc, topo.faces);
+      if (!c) throw new Error(tr("bez výkresu změny: díl zatím nikdo nedostal – porovnání začne po předání (bez výkresu balíček), nebo teď: bez výkresu změny uložit"));
+      say(ctx, c.list.length ? tr("Změny proti předané revizi {0}:", c.rev) : tr("✓ údaje ploch se od předané revize {0} nezměnily", c.rev), ...c.list.map((x) => `  ${changeLine(x)}`));
+      if (c.shape) say(ctx, tr("  od předání se změnil i tvar dílu"));
+      if (!cmd.show) return;
+      say(ctx, tr("✓ 3D ukazuje změny: modrá nová, oranžová změněná, fialová zrušená"));
+      return commit(withRevLook(r.doc, c.list));
     }
     case "measure": {
       const { measureOp } = await import("./measure-op");

@@ -3188,12 +3188,17 @@ pixely v 3D okně:
   (CMM, CAM). Závit, dosedací plocha, poznámky, obecná tolerance a údaje bez jasné základny jdou jako text na ploše; řádek kontroly
   exportu říká, kolik je čeho, a chybí-li v souboru údaj, je to ⚠ `out.pmi-missing`. Díl bez údajů zůstává AP214. Sestava údaje nenese.
   Do dílny: `bez výkresu balíček` = STEP a legenda PDF s čísly ploch; `bez výkresu balíček odkaz` přidá odkaz a QR do mobilu.
+  `bez výkresu postup` z tolerancí odvodí, čím plochu obrobit, který údaj ji zdražuje a co by stačilo povolit; je to vodítko –
+  uživateli to nabídni jako možnost, toleranci sám neměň.
+  Když dílna už starší model má, `bez výkresu změny` vypíše, co je od předání jinak (nová, změněná, zrušená tolerance);
+  totéž je na legendě v balíčku.
   Hotový kus: `měřicí protokol` vypíše znaky s mezemi (čísla jako v legendě), `naměřeno 1 10,012 2 ok kus 2` zapíše hodnoty
   a hned řekne vyhovuje / nevyhovuje, `měřicí protokol pdf|csv` je soubor (bez hodnot prázdný k vyplnění). Naměřené hodnoty
   nikdy nevymýšlej – jen ty, které dodal člověk nebo měřicí přístroj. Po změně tvaru dílu se měří znovu.
   Návrhy (`barvy navrhnout`) nikdy nepotvrzuj za uživatele: vypiš je a nech ho rozhodnout. Šablona tabulky není norma.
   Po změně tolerance starší výkres zůstane (ℹ `drawing.tolerances-older`), přepíše ho jen `výkres aktualizovat tolerance`; dřívější
-  STEP je zastaralý. V sestavě se barvy podle tolerancí nekreslí.
+  STEP je zastaralý. V sestavě `barvy podle tolerancí [vyp]` přepne jen pohled;
+  díly, STEP ani revize se tím nemění.
 - **Výstupní brána výkresu (vlna 24, R19–R21)** – každý soubor výkresu z textové cesty (`výkres export …`,
   `výkres export … dokument`, CLI `--formats`, HTTP, `window.mcad.exportDrawing`) projde jedním místem:
   1. **otevřené body** listu: varování listu (nepředepsané tolerance, neúplné kóty, ztracené úpravy, uzavřené řetězce R18b,

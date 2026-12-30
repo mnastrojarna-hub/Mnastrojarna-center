@@ -128,7 +128,7 @@ import { openGears } from "./gears/register";
 import { gearWizardBusy } from "./gears/gear-wizard";
 import { MoldPanel, type EjectorOpts, type DraftSetup, type SurfaceSetup } from "./mold-panel";
 import { measureColors } from "@/cad/w28bezvykresu/measured"; // BD28-10: výsledek měření ve 3D
-import { viewColors } from "@/cad/w28bezvykresu/paint";
+import { asmTolOn, asmTolPaint, NO_TOL_COLOR, viewColors } from "@/cad/w28bezvykresu/paint";
 import type { CompareView } from "./compare-dialog";
 import { curvatureColors, wallThickness } from "@/cad/analysis";
 import { curvatureReport } from "@/cad/agent-api";
@@ -2236,7 +2236,7 @@ export function CadApp() {
       m[13] += off[1];
       m[14] += off[2];
       const top = tops.get(l.topId);
-      const paint = componentPaint(l.comp, r?.bodies);
+      const paint = asmTolPaint(doc, l.comp.source.kind === "part" ? l.comp.source.doc : null) ?? componentPaint(l.comp, r?.bodies);
       out.push({
         id: l.id,
         topId: l.topId,
@@ -2255,10 +2255,12 @@ export function CadApp() {
     for (const sc of pv?.scrap ?? []) out.push({ id: sc.id, topId: sc.topId, key: sc.key, mesh: sc.mesh, matrix: sc.matrix, color: "#9c5b3c", solid: true });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAsm, viewLeaves, motionLeaves, light, lightDoc, asmVer, explode, asmSel, mate, clashEntry, clashValid, doc.clashRules, doc.clashTol, motorHl, motionShow.proc, procMeshVer]);
+  }, [isAsm, viewLeaves, motionLeaves, light, lightDoc, asmVer, explode, asmSel, mate, clashEntry, clashValid, doc.clashRules, doc.clashTol, doc.mbd, motorHl, motionShow.proc, procMeshVer]);
   /** beze změny obrazu totéž pole – 3D okno se nepřestavuje (vlna 27, w27velke/same-views.ts) */
   const asmViews = useMemo(() => (lastViews.current = !motionShow.proc && sameViews(lastViews.current, nextViews) ? lastViews.current : nextViews), [nextViews, motionShow.proc]);
 
+  /** sestava ukazuje barvy tolerancí místo barev dílů (BD28-13) */
+  const asmTol = useMemo(() => isAsm && asmTolOn(doc), [isAsm, doc]);
   const lightPick = useMemo(() => {
     const c = asmSel && (doc.components?.length ?? 0) > 1 ? doc.components!.find((x) => x.id === asmSel) : undefined;
     return c ? { id: c.id, name: c.alias ?? c.name } : null;
@@ -4867,7 +4869,7 @@ export function CadApp() {
           { id: "section", label: tr("Řez"), icon: "section", tone: "tool", kbd: "X", active: !!section, disabled: !hasBody, why: WHY_BODY, onClick: toggleSection },
           { id: "compare", label: tr("Porovnat s referencí"), icon: "compare", tone: "tool", active: compareOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setCompareOpen((v) => !v), hint: tr("odchylky od modelu zákazníka (STEP): objemy, chybějící prvky, barevná mapa") },
           { id: "techCond", label: tr("Technické podmínky"), icon: "techCond", tone: "tool", active: techOpen, onClick: () => setTechOpen((v) => !v), hint: tr("povrch ploch, vyvážení, zkoušky, měření, protokoly – s tabulkou na výkresu") },
-          { id: "mbd", label: tr("Bez výkresu"), icon: "mbd", tone: "tool", active: mbdOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setMbdOpen((v) => !v), hint: tr("tolerance, drsnost a závity přímo na plochách modelu; barvy podle významu, legenda, STEP") },
+          isAsm ? { id: "mbd", label: tr("Barvy tolerancí"), icon: "mbd", tone: "tool", active: asmTol, disabled: !doc.components?.length, why: tr("Sestava nemá žádný díl."), onClick: () => void runAgentRef.current(asmTol ? "barvy podle tolerancí vyp" : "barvy podle tolerancí"), hint: tr("Přepne barvy dílů na barvy tolerancí a zpět. Údaje se zadávají v dílu.") } : { id: "mbd", label: tr("Bez výkresu"), icon: "mbd", tone: "tool", active: mbdOpen, disabled: !hasBody, why: WHY_BODY, onClick: () => setMbdOpen((v) => !v), hint: tr("tolerance, drsnost a závity přímo na plochách modelu; barvy podle významu, legenda, STEP") },
           { id: "dfm", label: tr("Vyrobitelnost"), icon: "dfm", tone: "tool", active: dfmOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setDfmOpen((v) => !v), hint: tr("co na dílu půjde těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, ohyby, tolerance") },
           { id: "strength", label: tr("Pevnost"), icon: "strength", tone: "tool", active: strengthOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setStrengthOpen((v) => !v), hint: tr("napětí, průhyb, bezpečnost, únava a vlastní kmity dílu; model se obarví podle napětí") },
         ],
@@ -5044,6 +5046,8 @@ export function CadApp() {
     };
   };
 
+  /** pohled měření / náročnosti / změn: plochy bez údaje šedé, ať se barva dílu neplete s barvami pohledu */
+  const shownColor = !isAsm && measureColors(doc) ? NO_TOL_COLOR : doc.color;
   const bodyView = useBodyView(doc, active, result, weldFaceColors(doc, result?.bodies, measureColors(doc) ?? viewColors(doc)));
   const curTab: Tab = isAsm ? (tab === "create" || tab === "body" || tab === "sketch" || tab === "surface" || tab === "sheet" || tab === "weld" ? "asm" : tab) : sketch ? (tab === "create" || tab === "body" || tab === "asm" ? "sketch" : tab) : tab === "sketch" || tab === "asm" ? "create" : tab;
 
@@ -5570,7 +5574,7 @@ export function CadApp() {
                   loading={isAsm && asmLoading > 0}
                   ortho={prefs.ortho}
                   section={section}
-                  bodyColor={doc.color}
+                  bodyColor={shownColor}
                   mouse={prefs.mouse}
                   vertexColors={cmpShown?.colors ?? vertexColors}
                   ghosts={cmpShown?.ghosts ?? (isAsm ? mirrorGhosts : tvaryGhosts)}
@@ -5592,7 +5596,7 @@ export function CadApp() {
                 hidden={!!sketch}
                 failure={glError}
                 core={core}
-                scene={{ mesh: cmpShown?.mesh ?? result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, measureColors(doc) ?? viewColors(doc)), vertexColors: isAsm ? null : (cmpShown?.colors ?? vertexColors), overlay: isAsm ? motionOverlay(motionShow.trace, motorHl) : null, display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
+                scene={{ mesh: cmpShown?.mesh ?? result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: shownColor, faceColors: weldFaceColors(doc, result?.bodies, measureColors(doc) ?? viewColors(doc)), vertexColors: isAsm ? null : (cmpShown?.colors ?? vertexColors), overlay: isAsm ? motionOverlay(motionShow.trace, motorHl) : null, display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
                 onRetry={() => {
                   setGlError(null);
                   setGlKey((k) => k + 1);

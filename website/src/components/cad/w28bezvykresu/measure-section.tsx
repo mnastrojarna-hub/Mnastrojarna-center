@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FaceLite } from "@/cad/agent";
 import { tr } from "@/cad/i18n";
 import type { CadDoc } from "@/cad/types";
+import { evalNumText } from "@/cad/w25gui18/num-expr";
+import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { charsOf, limitsText, nM, passes, verdictOf, type Char } from "@/cad/w28bezvykresu/measure";
 import { measFresh, piecesOf, type MeasVal } from "@/cad/w28bezvykresu/measured";
 
@@ -82,7 +84,10 @@ function Value({ value, label, hint, busy, onSave }: { value: string; label: str
   useEffect(() => setT(null), [value]);
   const save = async () => {
     if (t === null || saving.current) return;
-    const s = t.trim().replace(/\s+/g, "").replace(/(?:mm|[µμu]m)$/i, "");
+    const raw = t.trim().replace(/\s*(?:mm|[µμu]m)$/i, "");
+    // i výpočet (10+0,008); čemu program nerozumí, odmítne příkaz s vysvětlením
+    const n = raw ? evalNumText(raw, getNumScope()) : null;
+    const s = n?.ok ? nM(n.value) : raw.replace(/\s+/g, "");
     if (s === value) return setT(null);
     saving.current = true;
     const ok = await onSave(s);

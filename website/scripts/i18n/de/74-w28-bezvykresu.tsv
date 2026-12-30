@@ -377,6 +377,68 @@ závit {0} – kalibr	Gewinde {0} – Lehre
 Zbývá změřit {0}	Noch {0} zu messen
 znak	Merkmal
 Znaky k měření ({0}):	Zu messende Merkmale ({0}):
+ · levnější by bylo {0}	 · günstiger wäre {0}
+ (rozhoduje {0})	 (maßgebend {0})
+✓ 3D ukazuje náročnost výroby: zelená běžná, žlutá zvýšená, oranžová přesná, červená nejnáročnější	✓ 3D zeigt den Fertigungsaufwand: Grün üblich, Gelb erhöht, Orange genau, Rot am aufwendigsten
+Barvy ve 3D ukazují náročnost výroby.	Die Farben in 3D zeigen den Fertigungsaufwand.
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu) · bez výkresu postup [barvy [vyp]] (čím plochy obrobit a co díl zdražuje)	ohne zeichnung prüfen · ohne zeichnung step (Prüfung und Datei für die Werkstatt) · ohne zeichnung paket [link] (STEP, PDF-Legende und Link fürs Handy) · ohne zeichnung ablauf [farben [aus]] (womit die Flächen bearbeitet werden und was das Teil verteuert)
+bez výkresu postup: díl nemá u ploch žádný údaj – nejdřív zadejte tolerance (tolerance plocha F7 H7)	ohne zeichnung ablauf: das Teil hat keine Flächenangaben – zuerst Toleranzen angeben (toleranz fläche F7 H7)
+běžné obrábění	übliche Bearbeitung
+brousit	schleifen
+brousit nebo jemně frézovat	schleifen oder feinfräsen
+Čím se plocha běžně obrobí. Je to vodítko, postup určí dílna.	Womit die Fläche üblicherweise bearbeitet wird. Das ist ein Anhaltspunkt, den Ablauf bestimmt die Werkstatt.
+frézovat	fräsen
+frézovat hrubě a načisto	schruppen und schlichten (Fräsen)
+honovat	honen
+lapovat	läppen
+lapovat nebo superfinišovat	läppen oder superfinishen
+Levnější by bylo {0}, pokud to funkce dovolí.	Günstiger wäre {0}, wenn die Funktion es zulässt.
+na jedno upnutí se základnou	in einer Aufspannung mit dem Bezug
+Náročnost barvou ve 3D	Aufwand als Farbe in 3D
+nejnáročnější	am aufwendigsten
+pásmo {0} mm	Toleranzfeld {0} mm
+po tepelném zpracování brousit	nach der Wärmebehandlung schleifen
+polohu udělat na souřadnicovém stroji, na jedno upnutí se základnou	Position auf der Koordinatenbohrmaschine, in einer Aufspannung mit dem Bezug
+Postup výroby podle tolerancí (vodítko, ne postup dílny):	Bearbeitung nach Toleranzen (Anhaltspunkt, kein Arbeitsplan):
+přesné obrábění	genaue Bearbeitung
+řezat závit {0}	Gewinde {0} schneiden
+soustružit	drehen
+soustružit hrubě a načisto	schruppen und schlichten (Drehen)
+soustružit Ø{0}	Ø{0} drehen
+třída 6	Klasse 6
+vrtat	bohren
+vrtat Ø{0}	Ø{0} bohren
+vrtat, vyvrtat na Ø{0}	bohren, auf Ø{0} ausdrehen
+vyhrubovat Ø{0}	auf Ø{0} aufbohren
+Výroba a náročnost ({0})	Fertigung und Aufwand ({0})
+vystružit	reiben
+vystružit jemně nebo honovat	feinreiben oder honen
+vyvrtat hrubě a načisto	vor- und fertigausdrehen
+vyvrtat na Ø{0}	auf Ø{0} ausdrehen
+závitovat {0}	Gewinde {0} bohren
+zvýšená přesnost	erhöhte Genauigkeit
+  od předání se změnil i tvar dílu	  seit der Übergabe hat sich auch die Form geändert
+{0}: nově {1}	{0}: neu {1}
+{0}: zrušeno {1}	{0}: entfallen {1}
+✓ 3D ukazuje změny: modrá nová, oranžová změněná, fialová zrušená	✓ 3D zeigt die Änderungen: Blau neu, Orange geändert, Violett entfallen
+✓ příští změny se porovnají s nynějšími údaji ({0})	✓ spätere Änderungen werden mit den jetzigen Angaben verglichen ({0})
+✓ údaje ploch se od předané revize {0} nezměnily	✓ Flächenangaben seit der übergebenen Revision {0} unverändert
+Barvy ve 3D ukazují změny od předání.	Die Farben in 3D zeigen die Änderungen seit der Übergabe.
+bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu) · bez výkresu balíček [odkaz] (STEP, legenda PDF a odkaz do mobilu) · bez výkresu postup [barvy [vyp]] (čím plochy obrobit a co díl zdražuje) · bez výkresu změny [barvy [vyp]|uložit] (co se změnilo od předání dílně)	ohne zeichnung prüfen · ohne zeichnung step (Prüfung und Datei für die Werkstatt) · ohne zeichnung paket [link] (STEP, PDF-Legende und Link fürs Handy) · ohne zeichnung ablauf [farben [aus]] (womit die Flächen bearbeitet werden und was das Teil verteuert) · ohne zeichnung änderungen [farben [aus]|speichern] (was sich seit der Übergabe an die Werkstatt geändert hat)
+bez výkresu změny: díl zatím nikdo nedostal – porovnání začne po předání (bez výkresu balíček), nebo teď: bez výkresu změny uložit	ohne zeichnung änderungen: das Teil hat noch niemand erhalten – der Vergleich beginnt nach der Übergabe (ohne zeichnung paket) oder jetzt: ohne zeichnung änderungen speichern
+Dílna má starší tvar i údaje. Pošlete jí nový balíček.	Die Werkstatt hat eine ältere Form und ältere Angaben. Bitte neues Paket senden.
+Dílna má starší údaje. Pošlete jí nový balíček.	Die Werkstatt hat ältere Angaben. Bitte neues Paket senden.
+Změnil se i tvar dílu, platí nový model.	Auch die Form des Teils hat sich geändert, es gilt das neue Modell.
+Změny barvou ve 3D	Änderungen als Farbe in 3D
+Změny od předání ({0})	Änderungen seit Übergabe ({0})
+Změny proti předané revizi {0}	Änderungen gegenüber der übergebenen Revision {0}
+Změny proti předané revizi {0}:	Änderungen gegenüber der übergebenen Revision {0}:
+✓ sestava ukazuje barvy tolerancí: dílů s údaji {0}, ostatní jsou šedé (zpět: barvy podle tolerancí vyp)	✓ die Baugruppe zeigt Toleranzfarben: Teile mit Angaben {0}, die übrigen sind grau (zurück: farben nach toleranzen aus)
+✓ sestava ukazuje zase barvy dílů	✓ die Baugruppe zeigt wieder die Teilefarben
+barvy podle tolerancí: žádný díl sestavy nemá u ploch údaj – tolerance se zadávají v dílu (tolerance plocha F7 H7)	farben nach toleranzen: kein Teil der Baugruppe hat Flächenangaben – Toleranzen werden im Teil angegeben (toleranz fläche F7 H7)
+Barvy tolerancí	Toleranzfarben
+Přepne barvy dílů na barvy tolerancí a zpět. Údaje se zadávají v dílu.	Schaltet Teilefarben auf Toleranzfarben um und zurück. Die Angaben macht man im Teil.
+Sestava nemá žádný díl.	Die Baugruppe hat kein Teil.
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	ohne Zeichnung: am Modell fehlen {0} Angaben – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Toleranzen sind in der Datei – {0}

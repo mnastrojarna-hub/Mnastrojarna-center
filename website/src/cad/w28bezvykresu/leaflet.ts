@@ -11,6 +11,7 @@ import { isBlindHole } from "../hole-spec";
 import { tr } from "../i18n";
 import type { CadDoc, MeshData, Vec3 } from "../types";
 import { nFaces, tableTitle } from "./legend";
+import { changeLine, changesOf } from "./rev";
 import { fit, H, M, pageKit, png, W, type Page } from "./page-kit";
 import { mbdColors, legendOf } from "./paint";
 import { tableOf } from "./sig";
@@ -209,6 +210,23 @@ export async function leaflet(doc: CadDoc, faces: readonly FaceLite[], mesh: Mes
       text(fit(t.faces.map((k) => `F${k + 1}`).join(", "), 2.6, 42), W - M, k.y + 2.8, 2.6, { anchor: "end" });
       k.y += 5;
       line([M, k.y - 0.4], [W - M, k.y - 0.4], 0.1);
+    }
+    k.y += 4;
+  }
+
+  // dílna, která už starší revizi má, vidí hned, co je jinak
+  const diff = changesOf(doc, faces);
+  if (diff && (diff.list.length || diff.shape)) {
+    head(tr("Změny proti předané revizi {0}", diff.rev));
+    for (const c of diff.list) {
+      need(5);
+      text(fit(changeLine(c), 3.1, W - 2 * M), M, k.y + 2.9, 3.1);
+      k.y += 4.8;
+    }
+    if (diff.shape) {
+      need(5);
+      text(tr("Změnil se i tvar dílu, platí nový model."), M, k.y + 2.9, 3.1);
+      k.y += 4.8;
     }
     k.y += 4;
   }

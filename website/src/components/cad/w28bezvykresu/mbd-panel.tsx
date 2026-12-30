@@ -25,7 +25,9 @@ import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { reportGuiError } from "../gui-error-report";
 import { FloatPanel } from "../ui";
 import { FileColors } from "./file-colors";
+import { ChangesSection } from "./changes-section";
 import { MeasureSection } from "./measure-section";
+import { TechSection } from "./tech-section";
 
 const TPL_CMD: Record<TemplateId, string> = { toolshop: "nástrojárna", machining: "obrábění", empty: "prázdná" };
 const TAP = "min-h-10 rounded-lg border px-2.5 py-1.5 text-[13px] leading-tight disabled:opacity-40 sm:min-h-8 sm:px-2 sm:py-1 sm:text-[12.5px]";
@@ -289,6 +291,10 @@ export function MbdPanel({ doc, sel, run, tags, onTags, onSelect, onClose }: { d
             </div>
           )}
         </section>
+
+        {faces && <ChangesSection doc={doc} faces={faces} sel={picked} busy={busy} exec={exec} onSelect={onSelect} />}
+
+        {faces && <TechSection doc={doc} faces={faces} sel={picked} busy={busy} exec={exec} onSelect={onSelect} />}
 
         {faces && <MeasureSection doc={doc} faces={faces} sel={picked} busy={busy} exec={exec} onSelect={onSelect} />}
 
