@@ -130,6 +130,8 @@ export type BoltCircle = {
   angles?: number[];
   depth: number | "through";
   axis: "Z" | "X" | "Y";
+  /** vrtá se z opačného konce (−osa → +osa); výchozí je od konce +osy */
+  fromMinus?: boolean;
   thread?: string;
   head?: { kind: "cb"; d: number; depth: number } | { kind: "cs"; d: number };
 };
@@ -150,5 +152,5 @@ export function boltCircleCmd(b: BoltCircle): string {
   const size = b.thread ? `závit ${b.thread}` : num(b.d);
   const depth = b.depth === "through" ? "skrz" : `hloubka ${num(b.depth)}`;
   const head = b.head ? (b.head.kind === "cb" ? ` zahloubení ${num(b.head.d)} ${num(b.head.depth)}` : ` kuželové ${num(b.head.d)}`) : "";
-  return `díra ${size} ${depth} ${at}${b.axis === "Z" ? "" : ` osa ${b.axis}`}${head}`;
+  return `díra ${size} ${depth} ${at}${b.axis === "Z" ? "" : ` osa ${b.axis}`}${b.fromMinus ? " obráceně" : ""}${head}`;
 }

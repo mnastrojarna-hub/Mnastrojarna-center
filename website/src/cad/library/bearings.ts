@@ -30,7 +30,7 @@ export const deepGrooveBearing: Family = {
     const code = (q.match(/\b(6[0-3]\d{2}|6[02][4-8])(?!\d)/) ?? [])[1];
     if (!kw && !code) return null;
     if (!code && has(q, "kuzelik", "taper", "axial", "thrust", "jehl", "needle", "domek", "domecek", "ucp", "pouzdr", "bush", "kluzn", "bronz", "linear", "lm")) return null;
-    if (code && !BEARINGS[code]) return kw ? { values: {}, score: 0.5 } : null;
+    if (code && !BEARINGS[code]) return kw ? { values: {}, score: 0.5, missing: code } : null; // MO28-02: „ložisko 6099“ dřív potichu dalo 6205
     const seal = /2rs|rs/.test(q) ? "2RS" : /2z|zz/.test(q) ? "2Z" : /otev|open/.test(q) ? "" : undefined;
     const values: Record<string, string> = {};
     if (code) values.code = code;
@@ -40,6 +40,7 @@ export const deepGrooveBearing: Family = {
       const d = nums(q)[0];
       const hit = d ? Object.entries(BEARINGS).find(([k, b]) => k.startsWith("62") && b.d === d) : undefined;
       if (hit) values.code = hit[0];
+      else if (d) return { values: seal != null ? { seal } : {}, score: 0.5, missing: String(d) };
     }
     return { values, score: score(kw, code ? 0.4 : values.code ? 0.3 : 0) || 0.6 };
   },

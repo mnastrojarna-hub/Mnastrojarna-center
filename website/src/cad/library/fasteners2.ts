@@ -158,7 +158,7 @@ export const springWasher: Family = {
   name: "Pružná podložka",
   group: G,
   icon: "tube",
-  standards: ["DIN 127 B", "ISO 7092? (ne)", "ČSN 02 1740"],
+  standards: ["DIN 127 B", "ČSN 02 1740"],
   keywords: ["pruzna podlozka", "perova podlozka", "spring washer", "lock washer", "din 127", "127"],
   params: [sizeParam(Object.keys(SPRING_W), "M8"), grade(["pružinová ocel", "A2"], tr("pružinová ocel"))],
   sizes: { key: "size", columns: [{ key: "d1", label: "d1" }, { key: "d2", label: "d2" }, { key: "s", label: "s" }], rows: Object.entries(SPRING_W).map(([k, v]) => ({ size: k, ...v })) },
@@ -218,7 +218,7 @@ const studBolt = (id: string, std: string, bFactor: number): Family => ({
   name: tr("Závrtný šroub ({0}, b1 = {1}d)", std, bFactor),
   group: G,
   icon: "cylinder",
-  standards: [std, bFactor === 1 ? "ISO 8676?" : "ČSN 02 1176"],
+  standards: [std, ...(bFactor === 1 ? [] : ["ČSN 02 1176"])],
   keywords: ["zavrtny sroub", "zavrtny", "stud", "stud bolt", std.toLowerCase(), bFactor === 1 ? "938" : "939"],
   params: [sizeParam(METRIC_SIZES.filter((k) => Number(k.slice(1)) >= 6 && Number(k.slice(1)) <= 24), "M10"), lenParam(50), grade(["5.8", "8.8", "A2-70"], "8.8")],
   parse: (q) => {

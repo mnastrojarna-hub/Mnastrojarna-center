@@ -39,6 +39,14 @@ export async function datumMeasure(ctx: OpCtx, id: string, name: string): Promis
   return true;
 }
 
+/** síť převrácená podél osy: nejnižší bod je nejvyšší */
+function flipMesh<M extends { vertices: Float32Array | number[] }>(m: M, axis: "X" | "Y" | "Z"): M {
+  const k = axis === "X" ? 0 : axis === "Y" ? 1 : 2;
+  const vertices = Float32Array.from(m.vertices);
+  for (let i = k; i < vertices.length; i += 3) vertices[i] = -vertices[i];
+  return { ...m, vertices };
+}
+
 export const featureOp: OpHandler<"feature"> = async (op, ctx) => {
   const r = runOf(ctx);
   const f = prepare(ctx, op.feature);
@@ -53,6 +61,12 @@ export const featureOp: OpHandler<"feature"> = async (op, ctx) => {
       // více poloh (`v x y v x y z …`): jen polohy zadané dvěma čísly (fillHoleTops, agent-hole.ts – vlna 15)
       // 5.2 č. 18: díra mimo povrch nikdy tiše – ⚠ hole.no-surface (začíná na obálce tělesa)
       const metrics = res.metrics;
+      // MO28-02: „obráceně“ vrtá v kladném směru osy, díra tedy začíná na opačném (nejnižším) konci tělesa – dřív začala
+      // na horním povrchu a vrtala ven do vzduchu. Síť se převrátí, hledání nejvyššího bodu zůstává společné.
+      const up = f.flip && !f.dirDef;
+      const seen = (m: typeof res.mesh) => (up && m ? flipMesh(m, f.axis) : m);
+      const bbox: typeof metrics.bbox = up ? [metrics.bbox[1], metrics.bbox[0]] : metrics.bbox;
+      const mesh = seen(res.mesh);
       // vlna 25 kolo 8 (a21e): začátek na rovině, kde vrták dosedne (obvod díry), ne na dně drážky v ose (w25a21e/hole-rim.ts)
       const { rimTop, stockDoc } = await import("../../w25a21e/hole-rim");
       const rimNotes: string[] = [];
@@ -60,21 +74,21 @@ export const featureOp: OpHandler<"feature"> = async (op, ctx) => {
       const { ui, vi } = f.axis === "X" ? { ui: 1, vi: 2 } : f.axis === "Y" ? { ui: 0, vi: 2 } : { ui: 0, vi: 1 };
       const cands = [f.position, ...(f.points ?? []).flatMap((q) => (q.kind === "xyz" ? [q.p] : []))];
       let stock: typeof res.mesh | null = null;
-      if (cands.some((p) => rimTop(res.mesh, f.axis, p[ui], p[vi], f.diameter / 2, topAt).textured)) {
+      if (cands.some((p) => rimTop(mesh, f.axis, p[ui], p[vi], f.diameter / 2, topAt).textured)) {
         try {
-          stock = (await ctx.host.kernel.build(stockDoc(runOf(ctx).doc)))?.mesh ?? null;
+          stock = seen((await ctx.host.kernel.build(stockDoc(runOf(ctx).doc)))?.mesh ?? null);
         } catch {
           stock = null;
         }
       }
       const top = (u: number, v: number) => {
-        const t0 = rimTop(res.mesh, f.axis, u, v, f.diameter / 2, topAt);
+        const t0 = rimTop(mesh, f.axis, u, v, f.diameter / 2, topAt);
         const sh = t0.textured && stock ? topAt(stock, f.axis, u, v) : null;
         const t = sh !== null && t0.h !== null && sh >= t0.h - 1e-6 ? { ...t0, h: sh } : t0;
-        if (t.h !== null && t.axisH !== null && t.h - t.axisH > 1e-3) rimNotes.push(tr("ℹ díra v [{0}; {1}] začíná na čele {2} (obvod díry) – v ose je povrch níž ({3}, drážka / prohlubeň); hloubka se měří od čela", fmtNum(u, 3), fmtNum(v, 3), fmtNum(t.h, 3), fmtNum(t.axisH, 3)));
-        return t.h;
+        if (t.h !== null && t.axisH !== null && t.h - t.axisH > 1e-3) rimNotes.push(tr("ℹ díra v [{0}; {1}] začíná na čele {2} (obvod díry) – v ose je povrch níž ({3}, drážka / prohlubeň); hloubka se měří od čela", fmtNum(u, 3), fmtNum(v, 3), fmtNum(up ? -t.h : t.h, 3), fmtNum(up ? -t.axisH : t.axisH, 3)));
+        return up && t.h !== null ? -t.h : t.h;
       };
-      fillHoleTops(f, op.fillPoints, top, metrics.bbox, op.line, (u, v, at) => coded(ctx, "hole.no-surface", { text: tr("v místě [{0}; {1}] není povrch tělesa – díra začíná na obálce tělesa ({2})", u, v, at) }));
+      fillHoleTops(f, op.fillPoints, top, bbox, op.line, (u, v, at) => coded(ctx, "hole.no-surface", { text: tr("v místě [{0}; {1}] není povrch tělesa – díra začíná na obálce tělesa ({2})", u, v, at) }));
       if (rimNotes.length) say(ctx, ...rimNotes.slice(0, 4));
     } else if (f.type === "text" && f.plane.kind === "base") {
       const h = f.plane.name === "XY" ? topAt(res.mesh, "Z", f.position[0], f.position[1]) : null;
