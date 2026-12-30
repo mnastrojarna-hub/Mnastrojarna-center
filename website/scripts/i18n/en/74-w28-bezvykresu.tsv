@@ -223,6 +223,12 @@ tolerance čitelné strojem: {0}, jako text: {1}	machine-readable tolerances: {0
 v souboru chybí údaje ({0}): {1}	data missing in the file ({0}): {1}
 v souboru STEP chybí některé tolerance: údaje bez plochy zadej znovu (tolerance plocha …) a export zopakuj; chybí-li dál, předej i výkres	some tolerances are missing in the STEP file: enter data without a face again (tolerance face …) and repeat the export; if still missing, hand over the drawing too
 tolerance dílů soubor sestavy nenese – pro ně exportujte STEP dílu	the assembly file does not carry the tolerances of the parts – export the part STEP for them
+Celek	Whole part
+Dosedací plochy	Seating faces
+Popisky ve 3D	Labels in 3D
+Plocha je na odvrácené straně	The face is on the far side
+Vybrat plochu	Select face
+Dalších popisků mimo pohled: {0}	More labels out of view: {0}
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data missing on the model – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}

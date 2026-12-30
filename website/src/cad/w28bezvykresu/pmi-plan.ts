@@ -7,6 +7,7 @@ import type { FaceLite } from "../agent";
 import { parseZone } from "../drawing-fits";
 import { parseTolArg } from "../drawing-tolrules";
 import type { CadDoc, FunctionalMark, GdtSymbol } from "../types";
+import { quiet } from "../w28hlaseni/quiet";
 import { planeDatum } from "./check";
 import { factsOf, sameCylinder } from "./spec";
 
@@ -44,8 +45,8 @@ function rangeOf(text: string, nominal: number): PmiRange | null {
   let t;
   try {
     t = parseTolArg(text, nominal).tol;
-  } catch {
-    return null; // zápis, který není úchylka, jde jako text
+  } catch (e) {
+    return quiet(e, "mbd.pmi-range", null); // zápis, který není úchylka, jde jako text
   }
   if (!t) return null;
   if (t.kind === "sym") return { lower: r6(-t.v), upper: r6(t.v) };

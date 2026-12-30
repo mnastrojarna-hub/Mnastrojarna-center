@@ -140,6 +140,25 @@ const openSheet = async (p, tap) => {
       ok(/COLOUR_RGB/.test(fs.readFileSync(f7, 'utf8')) && (await p.locator('[data-mbd-msg="ok"]').count()) === 1, `${name} 07: soubor pro dílnu se stáhl z okna`);
       await p.locator('[data-mbd-check]').scrollIntoViewIfNeeded();
       await p.screenshot({ path: S + name + '-08-hotovo.png' });
+      // 05t: popisky ve 3D po skupinách
+      ok(!(await p.locator('[data-mbd-tags]').count()), name + ' 05t: dokud se nezapnou, popisky nejsou');
+      await hit(p, '[data-mbd-tag-group="holes"]', tap);
+      await p.waitForSelector('[data-mbd-tag="holes"]', { timeout: 60000 });
+      const holeTags = await p.locator('[data-mbd-tag="holes"]').allInnerTexts();
+      ok(holeTags.some((t) => /H7/.test(t)) && !(await p.locator('[data-mbd-tag="seats"]').count()), name + ' 05t: jen díry ' + JSON.stringify(holeTags));
+      await hit(p, '[data-mbd-tag-group="seats"]', tap);
+      await hit(p, '[data-mbd-tag-group="part"]', tap);
+      await p.waitForSelector('[data-mbd-tag="seats"]', { timeout: 20000 });
+      await p.waitForTimeout(1200);
+      await p.screenshot({ path: S + name + '-09-popisky.png' });
+      const seen = await p.evaluate(() => [...document.querySelectorAll('[data-mbd-tag]')].map((e) => { const r = e.getBoundingClientRect(); return [0.1, 0.5, 0.9].every((k) => { const t = document.elementFromPoint(r.x + r.width * k, r.y + r.height / 2); return !!t && e.contains(t); }); }));
+      ok(seen.every(Boolean), name + ' 05t: popisky nic nezakrývá ' + JSON.stringify(seen));
+      const boxes = await p.evaluate(() => [...document.querySelectorAll('[data-mbd-tag]')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, e.scrollWidth - e.clientWidth]; }));
+      ok(boxes.every((a, i) => a[4] <= 0 && boxes.every((b, j) => i === j || a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1])), name + ' 05t: popisky se nepřekrývají a text se vejde');
+      const onFace = await p.evaluate(() => { const e = document.querySelector('[data-mbd-tag="seats"]'); const [x, y] = e.dataset.mbdTagAt.split(',').map(Number); const r = e.closest('[data-mbd-tags]').getBoundingClientRect(); const f = window.mcadTest.screenOf(null, 'face', 2); return f ? Math.hypot(f.x - x - r.left, f.y - y - r.top) : null; });
+      ok(onFace !== null && onFace < 4, name + ' 05t: popisek dosedací plochy ukazuje na viditelné místo plochy (' + onFace + ' px)');
+      for (const g of ['holes', 'seats', 'part']) await hit(p, '[data-mbd-tag-group="' + g + '"]', tap);
+      ok(!(await p.locator('[data-mbd-tag]').count()), name + ' 05t: vypnuté skupiny popisky schovají');
       await hit(p, '[data-mbd-legend-row="fit:H7"]', tap); // výběr jinam, ať další krok čte barvy ploch, ne zvýraznění
       // 03
       await hit(p, '[data-mbd-table] summary', tap);

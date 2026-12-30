@@ -19,6 +19,7 @@ import { sheetsBehind } from "@/cad/w28bezvykresu/sheet-state";
 import { tableOf } from "@/cad/w28bezvykresu/sig";
 import { factsOf, holeFaces } from "@/cad/w28bezvykresu/spec";
 import { GDT_NAME, readTable, rowLabel, rowOf, TEMPLATE_IDS, templateName, type TemplateId } from "@/cad/w28bezvykresu/table";
+import { TAG_GROUPS, tagGroupName, type TagGroup } from "@/cad/w28bezvykresu/tags";
 import { evalNumText } from "@/cad/w25gui18/num-expr";
 import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { reportGuiError } from "../gui-error-report";
@@ -34,7 +35,7 @@ const num = (n: number) => String(Math.round(n * 1000) / 1000).replace(".", ",")
 
 const Dot = ({ c, big }: { c?: string; big?: boolean }) => <span aria-hidden className={`${big ? "h-6 w-6" : "h-4 w-4"} inline-block shrink-0 rounded border border-black/25`} style={c ? { background: c } : { background: "repeating-linear-gradient(45deg,#fff 0 3px,#d3dae2 3px 6px)" }} />;
 
-export function MbdPanel({ doc, sel, run, onSelect, onClose }: { doc: CadDoc; sel: readonly number[]; run: (cmd: string) => Promise<string>; onSelect: (faces: number[]) => void; onClose: () => void }) {
+export function MbdPanel({ doc, sel, run, tags, onTags, onSelect, onClose }: { doc: CadDoc; tags: readonly TagGroup[]; onTags: (g: TagGroup[]) => void; sel: readonly number[]; run: (cmd: string) => Promise<string>; onSelect: (faces: number[]) => void; onClose: () => void }) {
   const [topo, setTopo] = useState<{ sig: string; faces: FaceLite[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
@@ -230,6 +231,14 @@ export function MbdPanel({ doc, sel, run, onSelect, onClose }: { doc: CadDoc; se
                 <li key={r.id}><button type="button" data-mbd-legend-row={r.when} data-mbd-legend-count={r.faces.length} onClick={() => onSelect(r.faces)} title={tr("Ukázat plochy v modelu")} className="flex min-h-10 w-full items-center gap-2 rounded px-1 text-left hover:bg-[#eef3f8] sm:min-h-8"><Dot c={r.color} big /><span className="min-w-0 flex-1">{rowLabel(r)}</span><span className="shrink-0 tabular-nums text-[#5b6776]">{nFaces(r.faces.length)}</span></button></li>
               ))}
             </ul>
+          </section>
+        )}
+        {!!doc.functional?.length && (
+          <section data-mbd-tag-groups>
+            <h4 className={HEAD}>{tr("Popisky ve 3D")}</h4>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {TAG_GROUPS.map((x) => <button key={x} type="button" data-mbd-tag-group={x} aria-pressed={tags.includes(x)} onClick={() => onTags(tags.includes(x) ? tags.filter((y) => y !== x) : [...tags, x])} className={`${CHIP} aria-pressed:border-brand aria-pressed:bg-[#fdf0ef]`}>{tagGroupName(x)}</button>)}
+            </div>
           </section>
         )}
         {old > 0 && (

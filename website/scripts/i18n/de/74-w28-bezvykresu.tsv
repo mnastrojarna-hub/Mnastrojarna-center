@@ -223,6 +223,12 @@ tolerance čitelné strojem: {0}, jako text: {1}	maschinenlesbare Toleranzen: {0
 v souboru chybí údaje ({0}): {1}	in der Datei fehlen Angaben ({0}): {1}
 v souboru STEP chybí některé tolerance: údaje bez plochy zadej znovu (tolerance plocha …) a export zopakuj; chybí-li dál, předej i výkres	in der STEP-Datei fehlen Toleranzen: Angaben ohne Fläche neu angeben (toleranz fläche …) und Export wiederholen; fehlen sie weiter, auch die Zeichnung übergeben
 tolerance dílů soubor sestavy nenese – pro ně exportujte STEP dílu	die Baugruppendatei enthält die Toleranzen der Teile nicht – dafür STEP des Teils exportieren
+Celek	Ganzes Teil
+Dosedací plochy	Auflageflächen
+Popisky ve 3D	Beschriftung in 3D
+Plocha je na odvrácené straně	Die Fläche liegt auf der abgewandten Seite
+Vybrat plochu	Fläche wählen
+Dalších popisků mimo pohled: {0}	Weitere Beschriftungen außerhalb der Ansicht: {0}
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	ohne Zeichnung: am Modell fehlen {0} Angaben – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Toleranzen sind in der Datei – {0}
