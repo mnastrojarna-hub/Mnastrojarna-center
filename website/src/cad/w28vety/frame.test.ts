@@ -28,7 +28,7 @@ describe("věta strojaře → díl", () => {
   });
 
   it("kroužek slovy před číslem i za číslem", () => {
-    for (const t of ["Distanzring außen 90, innen 60 H7, Höhe 15, 42CrMo4", "Ring 90 mm Außendurchmesser, 60 mm Innendurchmesser H7, 15 mm hoch, 42CrMo4", "Ring 90 OD, 60 H7 ID, 15 thick, 42CrMo4", "Kroužek vnější Ø90, vnitřní Ø60 H7, výška 15, 42CrMo4", "Podložka Ø90/Ø60 H7 × 15, 42CrMo4"]) {
+    for (const t of ["Distanzring außen 90, innen 60 H7, Höhe 15, 42CrMo4", "Ring 90 mm Außendurchmesser, 60 mm Innendurchmesser H7, 15 mm hoch, 42CrMo4", "Ring 90 OD, 60 H7 ID, 15 thick, 42CrMo4", "Ring Ø90 außen, Ø60 H7 innen, 15 hoch, 42CrMo4", "Kroužek vnější Ø90, vnitřní Ø60 H7, výška 15, 42CrMo4", "Podložka Ø90/Ø60 H7 × 15, 42CrMo4"]) {
       const p = part(t);
       expect([p.diameter, p.inner_diameter ?? p.holes?.[0].diameter, p.length ?? p.thickness], t).toEqual([90, 60, 15]);
     }
@@ -86,11 +86,17 @@ describe("další běžné zápisy", () => {
     expect(p).toMatchObject({ shape: "disc", diameter: 120, thickness: 16 });
     expect(p.holes!.map((h) => [h.diameter, h.pitch_circle?.diameter])).toEqual([[40, undefined], [11, 90]]);
   });
+  it("„12 mm in S235“ není palec", () => {
+    expect(part("Square plate 120 x 120 x 12 mm in S235, central hole 40 mm, 4x 9 mm holes on 100 mm bolt circle")).toMatchObject({ length: 120, thickness: 12, material: "S235" });
+    expect(part("Plate 120 x 80 x 12 in C45")).toMatchObject({ length: 120, thickness: 12, material: "C45" });
+  });
   it("díra pro šroub není závit", () => {
     for (const t of ["Deska 250 × 150 × 20, S355, 4 průchozí díry pro M12, 20 mm od hran", "Grundplatte 250x150x20, S355, 4 Durchgangsbohrungen für M12, 20 mm von den Kanten"]) {
       const h = part(t).holes![0];
       expect([h.thread, h.diameter], t).toEqual([undefined, 13.5]);
     }
+    const z = part("Víko Ø90 × 12, S235, 4 díry 6,6 se zahloubením pro šroub M6 na kružnici Ø70").holes![0];
+    expect([z.thread, z.diameter, z.pitch_circle]).toEqual([undefined, 6.6, { diameter: 70, count: 4 }]);
     expect(part("Deska 250 × 150 × 20, S355, 4 závity M12, 20 mm od hran").holes![0].thread).toBe("M12");
   });
   it("čep na konci hřídele: délka zadaná slovem je celková a přizná se", () => {

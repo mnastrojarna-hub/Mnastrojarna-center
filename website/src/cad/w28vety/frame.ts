@@ -72,6 +72,13 @@ class Clause {
 function wordFirst(t0: Tok[]): Tok[] {
   const t = [...t0];
   const word = (x: Tok | undefined) => !!x && /^[DOI]$/.test(x.c) && x.s.trim().toLowerCase() !== "ø";
+  // „Ø60 außen“, „Ø45 H7 innen“ = „außen 60“: znak Ø před číslem i slovo za ním patří témuž průměru
+  for (let i = 0; i + 2 < t.length; i++) {
+    const w = i + (t[i + 2].c === "f" ? 3 : 2);
+    if (t[i].c !== "D" || word(t[i]) || t[i + 1].c !== "n" || !/^[OI]$/.test(t[w]?.c ?? "") || /^[nD]$/.test(t[w + 1]?.c ?? "")) continue;
+    t[i] = t[w];
+    t.splice(w, 1);
+  }
   for (let i = 1; i < t.length; i++) {
     // „25 h6 diameter“ → „25 diameter h6“; o kus dál ji přesune před číslo pravidlo níže
     if (t[i - 1].c === "f" && word(t[i]) && !["n", "D"].includes(t[i + 1]?.c ?? "")) [t[i - 1], t[i]] = [t[i], t[i - 1]];
@@ -822,6 +829,12 @@ function group(t: Tok[]): Tok[] {
           let k = i + 2;
           while (t[k + 1]?.c === "*" && t[k + 2]?.c === "n") vals.push(t[(k += 2)].v!);
           if (vals.length > 3) return [{ ...x, c: "?" }];
+          // „4x 9 mm holes“ = počet × průměr
+          if (vals.length === 2 && !x.mm && Number.isInteger(x.v!) && x.v! <= 48 && first!.mm && (t[k + 1]?.c === "H" || (t[k + 1]?.c === "u" && t[k + 2]?.c === "H"))) {
+            out.push({ ...x, c: "v" });
+            i++;
+            continue;
+          }
           out.push({ c: "tuple", at: x.at, end: t[k].end, s: "", vals });
           i = k;
           continue;

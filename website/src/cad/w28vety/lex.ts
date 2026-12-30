@@ -120,7 +120,7 @@ const WORDS: [string, RegExp][] = [
 ];
 /** výplň bez vlivu na tvar */
 const NOISE = new RegExp(`^(?:${[
-  "vodici\\w*|spojovac\\w*|kryci|nosn\\w*|strojn\\w*|kovov\\w*|opern\\w*|podpern\\w*|upinaci\\w*|loz\\w*|usek\\w*|hlavou|imbus\\w*|inbus\\w*|potreb\\w*|chci|chtel\\w*|prosim|udelej\\w*|vyrob\\w*|nakresli\\w*|vymodeluj\\w*|navrhni\\w*|mi|me|pro|z|ze|o|v|ve|na|do|po|dle|podle|mm|je|jsou|ma|bude|ni|nem|ktera|ktery|kazd\\w*|material\\w*|dil\\w*|rozmer\\w*|obdelnik\\w*|stupnov\\w*|osazen[yae]\\w*|hladk\\w*|presn\\w*|zakladov\\w*|montazni\\w*|kotevni\\w*|distancni\\w*|vymezovaci\\w*|zaverna\\w*|kolik\\w+|srouby|drsnost\\w*|zapusten\\w*|sten\\w*|valcov\\w*|steny|cca|ks|celk\\w*|az|k|kolem|dokola|rovnomerne|rozmisten\\w*|ploch\\w*|tyc\\w*|cel\\w*|konec|konci",
+  "vodici\\w*|spojovac\\w*|kryci|nosn\\w*|strojn\\w*|kovov\\w*|opern\\w*|podpern\\w*|upinaci\\w*|loz\\w*|usek\\w*|hlavou|imbus\\w*|inbus\\w*|potreb\\w*|chci|chtel\\w*|prosim|udelej\\w*|vyrob\\w*|nakresli\\w*|vymodeluj\\w*|navrhni\\w*|mi|me|pro|z|ze|o|v|ve|na|do|po|dle|podle|mm|je|jsou|ma|bude|ni|nem|ktera|ktery|kazd\\w*|material\\w*|dil\\w*|rozmer\\w*|obdelnik\\w*|stupnov\\w*|osazen[yae]\\w*|hladk\\w*|presn\\w*|zakladov\\w*|montazni\\w*|kotevni\\w*|distancni\\w*|vymezovaci\\w*|zaverna\\w*|kolik\\w+|srouby?|drsnost\\w*|zapusten\\w*|sten\\w*|valcov\\w*|steny|cca|ks|celk\\w*|az|k|kolem|dokola|rovnomerne|rozmisten\\w*|ploch\\w*|tyc\\w*|cel\\w*|konec|konci",
   "within|clamp|clamping|adapter|backing|wear|connecting|fixing|fixture|tooling|machine|guide|bearings?|support|socket|head|hex|cap|slot|post|locating|locator|i|we|need|want|please|make|create|design|draw|me|an?|the|of|for|in|on|at|to|from|is|are|be|it|its|which|has|made|out|size|sized|dimensions?|measuring|rectangular|flat|base|mounting|cover|stepped|plain|smooth|solid|precision|material|part|each|equally|evenly|roughness|finish|wall|clearance|dowels?|screws?|bolts?|drilled|located|positioned|placed|grade|one\\s+side|parallel|key|deburred|section",
   "lager\\w*|fuhrungs?\\w*|spann\\w*|ich|wir|brauche\\w*|brauchen|bitte|mir|erstelle|zeichne|konstruiere|fertige|aus|der|die|das|den|dem|des|von|fur|nach|im|am|an|auf|zu|mit|bei|ist|sind|werkstoff|teil|je|jeweils|grund|halte|abgesetzt\\w*|glatte?|rechteckig\\w*|gleichmassig\\w*|verteilt|rauheit|ma(?:ß|ss)e?|gro(?:ß|ss)e|schrauben|zylinderschrauben|stifte|darin|darauf|passfeder|wand",
 ].join("|")})$`);
@@ -265,7 +265,8 @@ export function lex(text: string): Tok[] {
     R.num.lastIndex = i;
     const n = R.num.exec(text);
     if (n) {
-      if (/^\s*(?:cm|dm|m|in|inch(?:es)?|palc\w*|zoll|["″]|%|kg|ks|pcs|stk|x\s*=|hod)(?![\p{L}\d])/u.test(ft.slice(i + n[0].length)) && !/^\s*in\s+(?:the|an?|der|dem|den|each|en|eine\w*|jede\w*|one|row|all)\b/.test(ft.slice(i + n[0].length))) return [{ c: "?", at: i, end: i + n[0].length, s: n[0] }];
+      // „12 mm in S235“ – za jednotkou nebo před označením materiálu není „in“ palec
+      if (n[2] !== "mm" && !/^\s*in\s+(?:[A-Z]|\d\.\d{4})/.test(text.slice(i + n[0].length)) && /^\s*(?:cm|dm|m|in|inch(?:es)?|palc\w*|zoll|["″]|%|kg|ks|pcs|stk|x\s*=|hod)(?![\p{L}\d])/u.test(ft.slice(i + n[0].length)) && !/^\s*in\s+(?:the|an?|der|dem|den|each|en|eine\w*|jede\w*|one|row|all)\b/.test(ft.slice(i + n[0].length))) return [{ c: "?", at: i, end: i + n[0].length, s: n[0] }];
       push(n[2] && n[2] !== "mm" ? "°" : "n", n[0].trimEnd().length, { v: num(n[1]), ...(n[2] === "mm" ? { mm: true } : {}) });
       if (/^er(?![a-z])/.test(ft.slice(i))) i += 2; // „eine 12er Bohrung“
       continue;

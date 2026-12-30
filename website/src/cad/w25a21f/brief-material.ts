@@ -98,7 +98,7 @@ export function materialFindings(texts: readonly string[], doc: { material?: str
   const newKind = changedKind(texts.flatMap((t) => t.split(/(?<=[.!?;])\s+|\n+/u)), KIND, fold, (s) => briefMaterials([withoutOld(s)]).length > 0);
   const want = newKind ? [] : (currentMaterials(texts) ?? briefMaterials(texts)); // kolo 12 (a21i): „Materiál nově AlMg3“ – platí nový materiál
   // třída hustoty nesoucí rovnou označení („1.2311“ z `materiál 1.2311`) je označení materiálu i bez `materialName`
-  const name = doc.materialName?.trim() || (doc.material && briefMaterials([doc.material]).length ? doc.material : undefined);
+  const name = doc.materialName?.trim() || (doc.material && briefMaterials([doc.material, doc.material.toUpperCase()]).length ? doc.material : undefined);
   const fam = materialFamily(doc.material ?? "ocel");
   if (want.length) {
     // kolo 13 (a21j, ver12 d11): zadání materiál výslovně MĚNÍ a model ho nemá = NESHODA (w25a21j/material-change.ts)

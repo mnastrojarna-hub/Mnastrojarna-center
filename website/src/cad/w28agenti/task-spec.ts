@@ -249,7 +249,7 @@ export function sheetLines(p: PartSpec, o: { number: string; author: string }): 
   return [
     ...(twoLegs(p) ?? ["výkres z modelu"]),
     // uložení úseku je v modelu, a MCAD by k němu navrhl drsnost, kterou zadání nežádá
-    ...(p.segments?.some((s) => s.fit) && !p.roughness && !p.surfaces?.length ? ["výkres smazat návrhy"] : []),
+    ...(p.segments?.some((s) => s.fit) ? ["výkres smazat návrhy"] : []),
     ...(p.tolerances ?? []).map((t, i) => `výkres tolerance ${fitOf(t, i)}`),
     ...(p.keyway?.fit ? [`výkres tolerance ${n(p.keyway.width)} ${fitCode(p.keyway.fit, "keyway.fit")}`] : []),
     `výkres razítko číslo=${q(o.number)} kreslil=${q(o.author)}`,
