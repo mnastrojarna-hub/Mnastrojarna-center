@@ -116,6 +116,9 @@ export const ALL_THREADS: MetricThread[] = [...METRIC_THREADS, ...FINE_THREADS].
 
 const normThread = (name: string) => name.trim().toLowerCase().replace(/\s+/g, "").replace(/,/g, ".").replace(/×|x/g, "x");
 
+/** závity podle normalizovaného označení (při shodě platí první v tabulce) */
+let threadKeys: Map<string, MetricThread> | null = null;
+
 /**
  * Závit podle označení: „M6“, „M18×1,5“, „M18x1.5“, „m18 x 1,5“. Hrubé stoupání z tabulky; jemné z tabulky ISO 261,
  * jiné stoupání (např. M18×1) se dopočítá (jádro = d − P). Neznámý průměr → undefined.
@@ -123,7 +126,7 @@ const normThread = (name: string) => name.trim().toLowerCase().replace(/\s+/g, "
 export const threadByName = (name?: string): MetricThread | undefined => {
   const key = normThread(name ?? "");
   if (!key) return undefined;
-  const hit = ALL_THREADS.find((t) => normThread(t.name) === key);
+  const hit = (threadKeys ??= new Map([...ALL_THREADS].reverse().map((t) => [normThread(t.name), t]))).get(key);
   if (hit) return hit;
   const m = /^m(\d+(?:\.\d+)?)(?:x(\d+(?:\.\d+)?))?$/.exec(key);
   if (!m) return undefined;

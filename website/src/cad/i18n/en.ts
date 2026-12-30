@@ -16416,6 +16416,7 @@ export const EN: Record<string, string> = {
  "Tabulka CSV": "CSV table",
  "tabulka děr": "hole table",
  "Tabulka děr": "Hole table",
+ "Tabulka děr ({0} řádků) se na list {1} nevejde – {2} řádků chybí; zvolte větší formát.": "The hole table ({0} rows) does not fit on sheet {1} – {2} rows are missing; choose a larger format.",
  "Tabulka děr ({0} řádků) překrývá pohled {1} – zvolte větší list nebo menší měřítko.": "The hole table ({0} rows) overlaps the view {1} – choose a larger sheet or a smaller scale.",
  "Tabulka děr (pohled {0}, {1}): {2}": "Hole table (view {0}, {1}): {2}",
  "Tabulka děr (X, Y, Ø v půdorysu)": "Hole table (X, Y, Ø in the top view)",

@@ -203,8 +203,10 @@ function onCallout(res: DrawingResult, anns: readonly DrawingAnnotation[], i: nu
     if (!boxHitsSegs([s[0] - 3.4, s[1] - 10.6, s[0] + 18.4, s[1] - 0.4], segs) && ok(q)) return q;
   }
   // vedle police s odkazem: nejbližší místo bez čar a textů, i uvnitř obrysu dílu (popis díry tam stojí taky)
-  const all = now.polys.filter((p) => p.layer !== "hatch" && !p.img).flatMap((p) => p.pts.slice(1).map((e, j): [Vec2, Vec2] => [p.pts[j], e]));
-  const texts = now.texts.map((x) => textBox(x));
+  // jen čáry a texty v dosahu hledání (−44 … +32 a rámeček značky)
+  const reach = ([p, q]: [Vec2, Vec2]) => Math.max(p[0], q[0]) > s[0] - 60 && Math.min(p[0], q[0]) < s[0] + 60 && Math.max(p[1], q[1]) > s[1] - 60 && Math.min(p[1], q[1]) < s[1] + 60;
+  const all = now.polys.filter((p) => p.layer !== "hatch" && !p.img).flatMap((p) => p.pts.slice(1).map((e, j): [Vec2, Vec2] => [p.pts[j], e])).filter(reach);
+  const texts = now.texts.map((x) => textBox(x)).filter((q) => reach([[q[0], q[1]], [q[2], q[3]]]));
   const free = (b: [number, number, number, number]) => !boxHitsSegs(b, all) && !texts.some((q) => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3]);
   const cands: { ann: DrawingAnnotation; L: number }[] = [];
   for (let dx = -44; dx <= 32; dx += 2)

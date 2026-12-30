@@ -10,7 +10,14 @@ import { addPmi } from "./pmi-step";
 
 type Body = Parameters<typeof entityInfo>[0];
 
+const lite = new WeakMap<object, FaceLite[]>();
+/** popis ploch tělesa; export STEP ho čte dvakrát (zápis a očekávané údaje) a u desky s 1000 dírami trvá 4 s (RZ28-08) */
 export function liteFaces(sh: Body): FaceLite[] {
+  let l = lite.get(sh);
+  if (!l) lite.set(sh, (l = readFaces(sh)));
+  return l;
+}
+function readFaces(sh: Body): FaceLite[] {
   const lists = { faces: sh.faces, edges: sh.edges };
   return lists.faces.map((f, index) => {
     const info = entityInfo(sh, { kind: "face", index }, undefined, lists);
