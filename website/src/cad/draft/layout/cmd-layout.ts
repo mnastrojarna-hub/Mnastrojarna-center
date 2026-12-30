@@ -11,9 +11,11 @@ import { entityCurves } from "../kinds";
 import { findLayer } from "../layers";
 import { spaceEntities, type DraftEntity, type DraftLayout, type DraftModel, type NewEntity, type Vec2 } from "../model";
 import { extents } from "../status";
-import { addLayout, copyLayout, drawingArea, findLayout, isFrameBlock, layoutsOf, parseSheet, setLayoutMargins, setLayoutPaper, sheetRect, syncTitleScale, TITLE_BLOCK, viewportFor, viewportsOffSheet } from "./sheets";
+import { addLayout, copyLayout, drawingArea, findLayout, isFrameBlock, layoutsOf, parseSheet, setLayoutMargins, setLayoutPaper, sheetRect, syncTitleScale, TITLE_BLOCK, titleHeight, viewportFor, viewportsOffSheet } from "./sheets";
 import { activeViewport, layoutState, setSpace } from "./state";
 import type { DInsert, DViewport } from "./types";
+import { defaultDraftTitle, namedDraftTitle, setDraftTitle } from "../../w28razitko/draft";
+import { titleRightNote } from "../../w28razitko/right";
 import { fold, isW, parseRatio, ratioLabel, ratioToScale, scaleToRatio, unitMm, vpInv, vpPolygon, vpScaleLabel } from "./util";
 import { xfPt } from "../geom";
 
@@ -28,6 +30,8 @@ const W = {
   land: ["na-šířku", "šířka", "landscape", "quer", "querformat"],
   port: ["na-výšku", "výška", "portrait", "hoch", "hochformat"],
   notitle: ["bez-razítka", "notitle", "ohne-schriftfeld"],
+  title: ["razítko", "titleblock", "schriftfeld"],
+  builtin: ["vestavěné", "iso7200", "builtin", "eingebaut"],
   noframe: ["bez-rámečku", "noframe", "ohne-rahmen"],
   novp: ["bez-výřezu", "noviewport", "ohne-ansichtsfenster"],
   scale: ["měřítko", "scale", "maßstab", "massstab"],
@@ -150,7 +154,10 @@ registerCommand({
         else throw new Error(tr("neznámé zadání „{0}“ – formát A4–A0, na-šířku, na-výšku, bez-razítka, bez-rámečku, bez-výřezu, měřítko 1:50, ZNAČKA=hodnota", t));
       }
       const sh = parseSheet(size)!;
-      const r = addLayout(m, { name, size: sh.size === size.toUpperCase() ? sh.size : size, landscape: landscape ?? (sh.size === "A4" ? false : true), frame, titleBlock: title, viewport: vp, ratio, values }, () => c.tx.newId());
+      // výchozí šablona hlavičky s vlastním vzhledem platí i pro 2D listy (vlna 28); výkres, který už razítko má, ho drží
+      const own = title && !(m.blocks ?? []).some((b) => b.name === TITLE_BLOCK) ? defaultDraftTitle() : null;
+      if (own?.company && values.FIRMA === undefined) values.FIRMA = own.company;
+      const r = addLayout(own ? setDraftTitle(m, own) : m, { name, size: sh.size === size.toUpperCase() ? sh.size : size, landscape: landscape ?? (sh.size === "A4" ? false : true), frame, titleBlock: title, viewport: vp, ratio, values }, () => c.tx.newId());
       c.tx.setModel(() => r.model);
       const l = findLayout(c.tx.model, r.id)!;
       setSpace(c.session, `layout:${l.id}`);
@@ -158,6 +165,16 @@ registerCommand({
       const v = l.entities.find((e) => e.type === "viewport") as DViewport | undefined;
       c.out("layout", { id: l.id, name: l.name, size: l.paper.size, w: l.paper.w, h: l.paper.h, ...(v ? { viewport: v.id, scale: vpScaleLabel(c.tx.model, v) } : {}) });
       c.log(tr("✓ rozvržení „{0}“ ({1}): {2} {3}×{4} mm{5}", l.name, l.id, l.paper.size, l.paper.w, l.paper.h, v ? tr(" · výřez {0} v měřítku {1}", v.id, vpScaleLabel(c.tx.model, v)) : ""));
+      return;
+    }
+    if (isAny(op, W.title)) {
+      const cur = (m.blocks ?? []).find((b) => b.name === TITLE_BLOCK)?.title;
+      if (!a[1]) return c.log(cur ? tr("razítko listů: vlastní „{0}“, výška {1} mm", cur.name ?? "–", cur.h) : tr("razítko listů: vestavěné ISO 7200 – vlastní: rozvržení razítko \"Firma\" (uložená šablona hlavičky)"));
+      if (!(m.layouts ?? []).some((l) => l.entities.some((e) => e.type === "insert" && (e as DInsert).block === TITLE_BLOCK))) throw new Error(tr("výkres nemá list s razítkem – rozvržení nové A3"));
+      const t = isAny(a[1], W.builtin) ? null : namedDraftTitle(a[1]);
+      c.tx.setModel((mm) => setDraftTitle(mm, t));
+      c.log(t ? tr("✓ razítko listů: „{0}“ – vyplněné údaje zůstaly", t.name ?? "") : tr("✓ razítko listů: vestavěné ISO 7200 – vyplněné údaje zůstaly"));
+      if (t && titleRightNote()) c.log(`ℹ ${titleRightNote()}`);
       return;
     }
     if (isAny(op, W.copy)) {
@@ -207,7 +224,7 @@ registerCommand({
       c.out("space", c.session.space);
       return c.log(tr("✓ rozvržení „{0}“", l.name));
     }
-    throw new Error(tr("rozvržení: seznam, nové, kopírovat, smazat, přejmenovat, nastavit, model – ne „{0}“", op));
+    throw new Error(tr("rozvržení: seznam, nové, kopírovat, smazat, přejmenovat, nastavit, razítko, model – ne „{0}“", op));
   },
 });
 
@@ -325,11 +342,11 @@ function makeViewport(c: CmdCtx, area: Box, scaleTxt: string, clip?: Vec2[]): Om
 }
 
 /** kreslicí plocha listu (podle rámečku a razítka v rozvržení) */
-function layoutArea(l: DraftLayout): Box {
+function layoutArea(m: DraftModel, l: DraftLayout): Box {
   const frame = l.entities.some((e) => e.type === "insert" && isFrameBlock((e as DInsert).block));
   const title = l.entities.some((e) => e.type === "insert" && (e as DInsert).block === TITLE_BLOCK);
   const s = sheetRect(l);
-  const a = drawingArea(s.x1 - s.x0, s.y1 - s.y0, frame, title);
+  const a = drawingArea(s.x1 - s.x0, s.y1 - s.y0, frame, title, titleHeight(m));
   return { x0: a.x0 + s.x0, y0: a.y0 + s.y0, x1: a.x1 + s.x0, y1: a.y1 + s.y0 };
 }
 
@@ -409,7 +426,7 @@ registerCommand({
     if (i.k !== "kw") return;
     if (i.id === "fit") {
       const s = yield { k: "text", msg: SCALE_MSG(), def: KV.fit.cs };
-      return finishNew([addVp(makeViewport(c, layoutArea(l), s.k === "text" ? s.s : ""))]);
+      return finishNew([addVp(makeViewport(c, layoutArea(c.tx.model, l), s.k === "text" ? s.s : ""))]);
     }
     if (i.id === "two" || i.id === "three" || i.id === "four") {
       const n = i.id === "two" ? 2 : i.id === "three" ? 3 : 4;
@@ -419,7 +436,7 @@ registerCommand({
         if (o.k === "kw") mode = o.id;
       }
       const p = yield { k: "point", msg: tr("Zadejte první roh nebo"), kw: [KV.fit], none: true };
-      let area: Box = layoutArea(l);
+      let area: Box = layoutArea(c.tx.model, l);
       if (p.k === "point") {
         const q = yield { k: "point", msg: tr("Zadejte protější roh"), base: p.p, preview: rectPreview(p.p) };
         if (q.k !== "point") return;

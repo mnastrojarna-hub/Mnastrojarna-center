@@ -9,6 +9,7 @@ import { encodePng } from "../title-logo";
 import { textWidth } from "../title-block";
 import { isBlindHole } from "../hole-spec";
 import { tr } from "../i18n";
+import { leafletTitle } from "../w28razitko/leaflet";
 import type { CadDoc, MeshData, Vec3 } from "../types";
 import { nFaces, tableTitle } from "./legend";
 import { changeLine, changesOf } from "./rev";
@@ -117,7 +118,8 @@ export type Leaflet = { pages: Page[]; /** pozice, které nejsou vidět ani na j
 
 /** list(y) legendy; údaje, které se na první stranu nevejdou, pokračují na další */
 export async function leaflet(doc: CadDoc, faces: readonly FaceLite[], mesh: MeshData, stepName: string): Promise<Leaflet> {
-  const k = pageKit(doc.name, tr("Legenda modelu bez výkresu"));
+  const stamp = leafletTitle(doc);
+  const k = pageKit(doc.name, tr("Legenda modelu bez výkresu"), stamp ? stamp.h + 4 : 0);
   const { pages, cur, text, line, image, box, need, swatch, head } = k;
   const general = [doc.mbd?.general?.tol, doc.mbd?.general?.ra].filter(Boolean).join(", ");
   const rows: [string, string][] = [
@@ -126,7 +128,9 @@ export async function leaflet(doc: CadDoc, faces: readonly FaceLite[], mesh: Mes
     ...(doc.props?.revision ? [[tr("Revize"), doc.props.revision] as [string, string]] : []),
     [tr("Materiál"), doc.materialName ?? doc.material ?? "—"],
     [tr("Plochy bez údaje"), general || "—"],
+    ...(stamp?.owner ? [[tr("Firma"), stamp.owner] as [string, string]] : []),
   ];
+  if (stamp) (cur().polys.push(...stamp.polys), cur().texts.push(...stamp.texts));
   for (const [name, v] of rows) {
     text(name, M, k.y + 2, 3);
     text(fit(v, 3.2, W - 2 * M - 40, true), M + 38, k.y + 2, 3.2, { bold: true });

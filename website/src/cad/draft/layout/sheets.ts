@@ -152,7 +152,7 @@ export const TITLE_BLOCK_LITERALS = ["Mnástrojárna s.r.o.", "www.mnastrojarna.
  * CISLO_VYKRESU, MATERIAL, MERITKO, FORMAT, HMOTNOST, KRESLIL, DATUM, REVIZE, nad razítkem POZNAMKA a LIST. Bod vložení =
  * pravý dolní roh.
  */
-export function titleBlock(): DraftBlock {
+export function titleBlock(brand?: string): DraftBlock {
   const W = TB.w;
   const Hh = TB.h - TB_TECH; // původní razítko 180 × 38 dole, technický pás nad ním
   const y = (yDown: number) => Hh - yDown;
@@ -167,8 +167,9 @@ export function titleBlock(): DraftBlock {
     ln([115, y(r1)], [115, y(r2)], 0.35),
     ...[75, 92, 117, 145, 166].map((vx) => ln([vx, y(r2)], [vx, 0], 0.35)),
     ln([0, y(21)], [L, y(21)], 0.35),
-    tx([3, y(8.5)], H(4.6), "Mnástrojárna s.r.o.", { color: "#e03930" }),
-    tx([3, y(13.5)], H(2.6), tr("Váš partner ve strojírenství")),
+    // verze zdarma (vlna 28): pevné razítko „MCAD software“
+    tx([3, y(8.5)], H(4.6), brand ?? "Mnástrojárna s.r.o.", { color: "#e03930" }),
+    ...(brand ? [] : [tx([3, y(13.5)], H(2.6), tr("Váš partner ve strojírenství"))]),
     tx([3, y(18)], H(2.4), "www.mnastrojarna.cz"),
     tx([3, y(25)], H(2), tr("Promítání")),
     tx([30, y(33)], H(3), "ISO E"),
@@ -237,12 +238,15 @@ export type NewLayoutOpts = {
   vpLayer?: string;
 };
 
+/** výška razítka listů výkresu [mm]: vestavěné, nebo vlastní (vlna 28, w28razitko/draft.ts) */
+export const titleHeight = (m: DraftModel): number => findBlock(m, TITLE_BLOCK)?.title?.h ?? TB.h;
+
 /** kreslicí plocha listu pro výřez: uvnitř rámečku 5 mm od něj, nad razítkem */
-export function drawingArea(W: number, Hh: number, frame: boolean, title: boolean): Box {
+export function drawingArea(W: number, Hh: number, frame: boolean, title: boolean, h = TB.h): Box {
   const g = 5;
   const x0 = (frame ? FRAME.left : 10) + g;
   const x1 = W - (frame ? FRAME.other : 10) - g;
-  const y0 = (frame ? FRAME.other : 10) + (title ? TB.h + 8 : 0) + g;
+  const y0 = (frame ? FRAME.other : 10) + (title ? h + 8 : 0) + g;
   const y1 = Hh - (frame ? FRAME.other : 10) - g;
   return { x0, y0, x1, y1 };
 }
@@ -288,7 +292,7 @@ export function addLayout(m0: DraftModel, opts: NewLayoutOpts, nid: () => string
   let vp: DViewport | null = null;
   if (opts.viewport ?? true) {
     const lay = opts.vpLayer && findLayer(m, opts.vpLayer) ? findLayer(m, opts.vpLayer)!.name : undefined;
-    vp = { ...viewportFor(m, drawingArea(W, Hh, frame, title), opts.ratio ?? "fit", lay), id: nid() } as DViewport;
+    vp = { ...viewportFor(m, drawingArea(W, Hh, frame, title, titleHeight(m)), opts.ratio ?? "fit", lay), id: nid() } as DViewport;
     ents.push(vp);
   }
   if (title) {
@@ -322,7 +326,7 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6 * Math.max(1, Math
  * výřez (ten, který vyplňoval kreslicí plochu starého listu) se přizpůsobí kreslicí ploše nového listu – s měřítkem
  * „vejít“ znovu spočítaným, pokud bylo původní měřítko to, které „vejít“ zvolilo. Ostatní výřezy zůstanou.
  */
-export function setLayoutPaper(m0: DraftModel, layoutId: string, size: string, landscape: boolean, nid?: () => string): DraftModel {
+export function setLayoutPaper(m0: DraftModel, layoutId: string, size: string, landscape: boolean, nid?: () => string, h0 = titleHeight(m0)): DraftModel {
   const sh = parseSheet(size);
   if (!sh) throw new Error(tr("neznámý formát „{0}“ – A4, A3, A2, A1, A0 nebo šířka×výška v mm", size));
   const W = landscape ? sh.h : sh.w;
@@ -336,8 +340,8 @@ export function setLayoutPaper(m0: DraftModel, layoutId: string, size: string, l
   // počátek papíru = roh tisknutelné plochy → roh listu je v (−vlevo, −dole)
   const sr0 = sheetRect(l);
   const o: Vec2 = [sr0.x0, sr0.y0];
-  const a0 = drawingArea(sr0.x1 - sr0.x0, sr0.y1 - sr0.y0, hasFrame, hasTitle);
-  const a1 = drawingArea(W, Hh, hasFrame, hasTitle);
+  const a0 = drawingArea(sr0.x1 - sr0.x0, sr0.y1 - sr0.y0, hasFrame, hasTitle, h0);
+  const a1 = drawingArea(W, Hh, hasFrame, hasTitle, titleHeight(m));
   const ex = extents(m, m.entities);
   const um = unitMm(m);
   const entities = l.entities.map((e) => {

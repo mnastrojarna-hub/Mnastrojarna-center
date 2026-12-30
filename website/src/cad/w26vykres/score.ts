@@ -11,7 +11,7 @@ import type { TreatGap } from "./treatment";
 import { lineWidthOf, type RbPage, type RbText } from "../drawing-readback";
 import { STANDARD_SCALES } from "../drawing";
 import { parseFit } from "../drawing-fits";
-import { fieldLabel } from "../title-block";
+import { fieldLabel, type TitleBlockInfo } from "../title-block";
 import { tr } from "../i18n";
 import type { Vec2 } from "../types";
 import { normFinds, type NormInfo } from "./norm";
@@ -83,7 +83,7 @@ const scaleOf = (s: string): number | null => {
 };
 
 /** hodnota buňky razítka: texty pod popiskem (popisek 2 mm, hodnota pod ním) */
-function cell(p: RbPage, key: string): string | null {
+function cellText(p: RbPage, key: string): string | null {
   const label = fieldLabel(key);
   const l = p.texts.find((t) => t.s.trim() === label && t.size < 2.6);
   if (!l) return null;
@@ -93,7 +93,15 @@ function cell(p: RbPage, key: string): string | null {
   return p.texts.filter((t) => t !== l && t.size >= 2.3 && t.y > l.y && t.y < l.y + 11 && boxOf(t)[0] >= x - 1 && boxOf(t)[0] < x1 - 0.5).map((t) => t.s.trim()).filter(Boolean).join(" ");
 }
 
-export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** co z papíru poznat nejde pro kontrolu norem (norm.ts) */ norm?: NormInfo; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[]; /** úpravy ze zadání, které výkres neuvádí (V26-05) */ treat?: TreatGap[] } = {}): Score {
+const WORD: Record<string, string> = { name: "název", number: "číslo", material: "materiál", date: "datum", revision: "revize", author: "kreslil" };
+
+export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** vlastní razítko firmy (vlna 28): políčka se hledají podle údajů listu, ne podle popisků */ title?: TitleBlockInfo; /** co z papíru poznat nejde pro kontrolu norem (norm.ts) */ norm?: NormInfo; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[]; /** úpravy ze zadání, které výkres neuvádí (V26-05) */ treat?: TreatGap[] } = {}): Score {
+  const own = x.title?.keys ? x.title : null;
+  const at = (key: string): string | null => {
+    if (!own?.keys!.includes(key)) return cellText(p, key);
+    const rows = own.fields.find((f) => f.key === key)?.rows ?? [];
+    return rows.every((r) => p.texts.some((q) => q.s.trim() === r.trim())) ? rows.join(" ").trim() : "";
+  };
   const losses: ScoreLoss[] = [];
   const lose = (key: ScoreKey, pts: number, text: string, fix: string, tag?: ScoreLoss["tag"]) => {
     const left = SCORE_MAX[key] - losses.filter((l) => l.key === key).reduce((n, l) => n + l.pts, 0);
@@ -111,7 +119,7 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
     votes.set(k, (votes.get(k) ?? 0) + d.len);
   }
   const scale = [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  const said = cell(p, "scale");
+  const said = at("scale");
   const saidS = said ? scaleOf(said) : null;
 
   // --- formát
@@ -125,7 +133,7 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
     const extra = p.texts.some((t) => /^\S+\s+([A-Z])\s*[–-]\s*\1/.test(t.s.trim()));
     if (big * 0.5 < (extra ? 240 : 300) && !x.assembly) lose("format", 7, tr("{0} pro díl {1} mm – vejde se na menší formát", fmt[0], big), "výkres auto A3");
   }
-  if (cell(p, "format") && fmt && cell(p, "format") !== fmt[0]) lose("format", 4, tr("razítko uvádí formát {0}, list je {1}", cell(p, "format")!, fmt[0]), "výkres auto");
+  if (at("format") && fmt && at("format") !== fmt[0]) lose("format", 4, tr("razítko uvádí formát {0}, list je {1}", at("format")!, fmt[0]), "výkres auto");
 
   // --- měřítko
   if (!saidS) lose("scale", 6, tr("v razítku chybí hlavní měřítko"), "výkres měřítko auto");
@@ -136,7 +144,8 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
   // --- promítání: značka v buňce, popisy řezů a detailů odpovídají čarám řezu
   const pl = p.texts.find((t) => t.s.trim() === fieldLabel("projection") && t.size < 2.6);
   const inCell = pl ? p.lines.filter((l) => l.length > 12 && l.every((q) => q[0] > pl.x - 2 && q[0] < pl.x + 56 && q[1] > pl.y - 4 && q[1] < pl.y + 16)) : [];
-  if (inCell.length < 2) lose("projection", 5, tr("v razítku chybí značka promítání"), "výkres promítání E");
+  const ownSign = own?.keys!.includes("projection") ? p.lines.filter((l) => l.length > 12 && l.every((q) => q[0] > own.x && q[0] < own.x + own.w && q[1] > own.y && q[1] < own.y + own.h)).length : 0;
+  if (inCell.length < 2 && ownSign < 2) lose("projection", 5, tr("v razítku chybí značka promítání"), "výkres promítání E");
   const T = p.texts.map((t) => ({ t, s: t.s.trim() }));
   const letters = T.filter((q) => /^[A-Z]$/.test(q.s) && q.t.size >= 3.4);
   const sections = T.filter((q) => /^([A-Z])\s*[–-]\s*\1(?:\s|$|\()/.test(q.s));
@@ -154,7 +163,7 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
   for (const v of x.askew ?? []) lose("projection", 4, tr("pohled „{0}“ není zarovnaný v průmětu s hlavním pohledem a nemá označení", v), "výkres auto");
 
   // --- drsnost: obecná v razítku, vlastní u lícovaných průměrů IT ≤ 8
-  const gen = cell(p, "roughness");
+  const gen = at("roughness");
   if (!gen || !/R[az]\s*\d/.test(gen)) lose("surface", 7, tr("chybí obecná drsnost u razítka"), "výkres drsnost Ra 3,2");
   const marks = T.filter((q) => /^R[az]\s*\d/.test(q.s) && q.t.size >= 2.8 && q.s !== gen && !(gen ?? "").includes(q.s)).length;
   const fits = new Set(T.flatMap((q) => [...q.s.matchAll(/Ø\s*(\d+(?:[.,]\d+)?)\s*([A-Za-z]{1,2})(\d{1,2})(?!\d)/g)].filter((m) => Number(m[3]) <= 8 && Number(m[3]) >= 1).map((m) => m[1])));
@@ -163,8 +172,10 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
 
   // --- razítko: žádná povinná buňka prázdná („?“ = přiznaně chybí)
   for (const [k, fix] of [["name", 'výkres razítko název="…"'], ["number", 'výkres razítko číslo="…"'], ["material", "materiál …"], ["mass", "výkres přepočítat"], ["date", "výkres razítko datum=…"], ["revision", "výkres revize A"], ["author", 'výkres razítko kreslil="…"'], ["tolerance", "výkres nepředepsané ISO 2768-mK"], ["edges", "výkres hrany ISO 13715 -0,3"]] as const) {
-    const v = cell(p, k);
-    if (v === null) lose("title", 2, tr("razítko nemá buňku „{0}“", fieldLabel(k)), "výkres razítko šablona=iso7200");
+    const v = at(k);
+    // firma si políčka volí sama: řekne se jen chybějící základní údaj, ostatní jsou v patičce nebo v technickém pásu
+    if (v === null && own) ["mass", "tolerance", "edges"].includes(k) || lose("title", 2, tr("razítko nemá buňku „{0}“", fieldLabel(k)), `výkres vzhled-razítka políčko A1 údaj=${WORD[k] ?? k}`);
+    else if (v === null) lose("title", 2, tr("razítko nemá buňku „{0}“", fieldLabel(k)), "výkres razítko šablona=iso7200");
     else if (!v || v === "—") lose("title", 3, tr("prázdná buňka razítka „{0}“", fieldLabel(k)), fix);
   }
 
@@ -211,7 +222,7 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
     const dir = new Set(p.lines.filter((l) => l.length === 2 && Math.abs((lineWidthOf(l) ?? 0) - 0.18) < 0.03).map((l) => Math.round((Math.atan2(l[1][1] - l[0][1], l[1][0] - l[0][0]) * 180) / Math.PI + 180) % 180).filter((a) => a === 45 || a === 135));
     if (dir.size === 1) lose("style", 2, tr("šrafy všech dílů řezu mají stejný směr"), "výkres auto");
   }
-  for (const f of normFinds(p, x.norm ?? {}, dims, cell(p, "material"), !!x.assembly)) lose(f.key ?? "norm", f.pts, f.text, f.fix);
+  for (const f of normFinds(p, x.norm ?? {}, dims, at("material"), !!x.assembly)) lose(f.key ?? "norm", f.pts, f.text, f.fix);
   const small = p.texts.filter((t) => t.s.trim() && t.size < 1.7).length;
   if (small) lose("style", 2, tr("písmo menší než 1,8 mm: {0}×", small), "výkres auto");
   if (sections.concat(details).some((q) => q.t.size < 3.4)) lose("style", 2, tr("popis řezu nebo detailu je menší než 3,5 mm"), "výkres auto");

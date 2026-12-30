@@ -48,10 +48,11 @@ function cellXfs(e: DInsert, ctx: KindCtx): { xf: Affine; blk: ReturnType<typeof
 /** atributy jako texty k vykreslení (hladina chybí = hladina vložení, barva chybí = ByBlock) */
 function attribTexts(e: DInsert, ctx?: KindCtx): DText[] {
   const tb = ctx && e.block.toUpperCase() === TITLE_BLOCK;
+  const own = tb ? findBlock(ctx.model, e.block)?.title : undefined; // vlastní razítko firmy (vlna 28)
   return (e.attribs ?? []).filter((a) => !a.invisible && a.value).map((a, i) => {
     const t = attToText(a, a.value, { id: `${e.id}~a${i}`, layer: a.layer ?? e.layer, color: a.color ?? "ByBlock" });
     // razítko: delší údaj se zúží na šířku buňky, aby nepřetekl do sousední (B87)
-    const wmax = tb && !a.halign ? titleCellWidth(a.tag) : undefined;
+    const wmax = own ? own.widths[a.tag] : tb && !a.halign ? titleCellWidth(a.tag) : undefined;
     if (wmax) {
       const st = ctx!.model.textStyles.find((x) => x.name.toLowerCase() === (t.style ?? "Standard").toLowerCase());
       const wf = t.wf ?? st?.wf ?? 1;

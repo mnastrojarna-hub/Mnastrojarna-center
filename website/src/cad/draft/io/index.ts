@@ -10,6 +10,7 @@
  */
 import { watched } from "@/cad/w28hlaseni/quiet";
 import { withoutImages } from "../w27vykres2d/image-core";
+import { withDraftRight } from "../../w28razitko/draft";
 import { getLang, tr } from "../../i18n";
 import { registerCommand } from "../commands";
 import type { DraftModel } from "../model";
@@ -52,7 +53,7 @@ export const lastDwg = (name: string, bytes: number) => lastDwgs.find((x) => x.n
 export async function draftExport(model0: DraftModel, format: DraftExportFormat, opts: { name?: string; version?: DraftExportVersion; binary?: boolean } = {}): Promise<DraftFile> {
   const io = await import("./files");
   // podložený obrázek DWG ani DXF uvnitř souboru neunesou: vynechá se a řekne se to
-  const { model, n: pics } = withoutImages(model0);
+  const { model, n: pics } = withoutImages(withDraftRight(model0));
   const warn = (w: string[]) => (pics ? [tr("podložené obrázky ({0}) se do DWG a DXF neuloží, zůstávají jen v projektu a v PDF", pics), ...w] : w);
   const name = `${safe(opts.name ?? "vykres")}.${format}`;
   if (format === "dxf") {

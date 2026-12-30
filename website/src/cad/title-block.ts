@@ -86,8 +86,9 @@ export type TitleFieldFit = {
 /** Razítko na listu – pro stav výkresu a testy (všechno v mm listu, y dolů). */
 export type TitleBlockInfo = {
   template: TitleTemplate;
-  /** vlastní razítko firmy (vlna 28) */
+  /** vlastní razítko firmy (vlna 28) a údaje, na které má políčko (i nevyplněné) */
   own?: true;
+  keys?: string[];
   x: number;
   y: number;
   w: number;
@@ -762,7 +763,7 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
   footer.lines.forEach((l, i) => Tx(fx, ny - 1.8 - (footer.lines.length - 1 - i) * footer.pitch, l, footer.size));
   return {
     template: tpl,
-    ...(def.lay ? { own: true as const } : {}),
+    ...(def.lay ? { own: true as const, keys: [...keys].filter(Boolean) } : {}),
     x: x0,
     y,
     w: room,
