@@ -101,7 +101,7 @@ export default {
     when: "When the workshop gets only the model: colour and legend tell which hole is H7 and which face is a seat.",
     steps: ["Click Without drawing and select a face in the model.", "Choose the meaning, e.g. H7, Seat face or Ra 0.8.", "Go through the suggestions, turn the colours on and export STEP – colours and legend go with it."],
     cmd: "tolerance face F7 H7 Ra 0.8",
-    note: "Parts only. The colour table is a template of this program, not a standard; adjust it and save it as the company table.",
+    note: "Parts only. The colour table is a template, not a standard. Set here what the colours in a customer STEP mean.",
   },
   techCond: {
     what: "Numbers the requirements of a part or assembly: face finish, balancing, testing, measurement, reports, assembly drawing.",

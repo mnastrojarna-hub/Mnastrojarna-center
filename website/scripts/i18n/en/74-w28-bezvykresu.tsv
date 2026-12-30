@@ -227,6 +227,54 @@ Popisky ve 3D	Labels in 3D
 Plocha je na odvrácené straně	The face is on the far side
 Vybrat plochu	Select face
 Dalších popisků mimo pohled: {0}	More labels out of view: {0}
+  ⚠ „{0}“ neříká hodnotu, doplňte ji: {1} ({2})	  ⚠ “{0}” gives no value, add it: {1} ({2})
+  ⚠ „{0}“ se k ploše nehodí, údaj nezapsán: {1}	  ⚠ “{0}” does not fit the face, data not written: {1}
+  ⚠ barva {0} nemá význam: {1}	  ⚠ colour {0} has no meaning: {1}
+  ⚠ jen jako text v souboru: {0}	  ⚠ only as text in the file: {0}
+  bez významu zbývá barev: {0}	  colours still without a meaning: {0}
+  nejlépe sedí tabulka zákazníka „{0}“ ({1} z {2} barev) – barvy soubor zákazník "{0}"	  best match is the table of customer “{0}” ({1} of {2} colours) – colors file customer "{0}"
+  všechny barvy mají význam – barvy soubor převzít, zapamatovat: barvy soubor uložit "Firma"	  every colour has a meaning – colors file take, to remember it: colors file save "Company"
+  zeptejte se zákazníka, co barvy znamenají, a zapište to: barvy soubor 1 H7	  ask the customer what the colours mean and enter it: colors file 1 H7
+→ soubor STEP nenese tolerance čitelné strojem ({0}) – může mít barvy: barvy soubor	→ the STEP file carries no machine-readable tolerances ({0}) – it may have colours: colors file
+✓ barvy se čtou podle tabulky zákazníka „{0}“	✓ colours are read using the table of customer “{0}”
+✓ tabulka zákazníka „{0}“ zapamatována – příště: barvy soubor zákazník "{0}"	✓ table of customer “{0}” remembered – next time: colors file customer "{0}"
+✓ z barev převzato údajů: {0}	✓ data taken from colours: {0}
+✓ ze souboru STEP převzato údajů: {0}	✓ data taken from the STEP file: {0}
+Barvy odpovídají zákazníkovi „{0}“.	The colours match customer “{0}”.
+Barvy ploch v dílu ({0}):	Face colours in the part ({0}):
+barvy soubor · barvy soubor 1 H7 (význam barvy) · barvy soubor zákazník "Firma" · barvy soubor uložit "Firma" · barvy soubor převzít · tolerance soubor [převzít]	colors file · colors file 1 H7 (meaning of a colour) · colors file customer "Company" · colors file save "Company" · colors file take · tolerance file [take]
+barvy soubor: „{0}“ neznám – {1}	colors file: “{0}” is unknown – {1}
+barvy soubor: barva „{0}“ na dílu není – výpis: barvy soubor	colors file: colour “{0}” is not on the part – list: colors file
+barvy soubor: díl nemá žádnou obarvenou plochu – otevřete soubor STEP, který barvy ploch nese	colors file: the part has no coloured face – open a STEP file that carries face colours
+barvy soubor: napřed určete význam barev – barvy soubor 1 H7	colors file: first set what the colours mean – colors file 1 H7
+barvy soubor: tabulku zákazníka „{0}“ nemám – uložené: {1}	colors file: there is no table for customer “{0}” – saved: {1}
+barvy soubor: žádná barva nemá význam – určete ho: barvy soubor 1 H7	colors file: no colour has a meaning – set it: colors file 1 H7
+Co znamenají barvy v souboru	What the colours in the file mean
+čepy {0}	shafts {0}
+díry {0}	holes {0}
+jiné plochy: {0}	other faces: {0}
+jiný…	other…
+jméno zákazníka	customer name
+model od zákazníka bez výkresu: barvy soubor vypíše barvy ploch a co pokrývají, význam barvy určí zákazník (neodhaduj ho) a tabulka se zapamatuje pod jeho jménem; převzít zapíše údaje k plochám. tolerance soubor převzít načte tolerance uložené ve STEP AP242 – hned po otevření souboru, než přibudou další prvky	a customer model without a drawing: colors file lists the face colours and what they cover, the customer decides what a colour means (do not guess) and the table is remembered under the customer's name; take writes the data to the faces. tolerance file take reads the tolerances stored in STEP AP242 – right after opening the file, before more features are added
+Načíst uloženého zákazníka…	Load a saved customer…
+Napřed vyberte význam barev	First choose what the colours mean
+Nepřevzato: {0} – důvody jsou v konzoli agenta.	Not taken: {0} – the reasons are in the agent console.
+Plochy mají barvy – co znamenají, ukáže a zapamatuje si okno Bez výkresu (barvy soubor).	The faces have colours – the Without drawing window shows and remembers what they mean (colors file).
+Převzít k plochám	Apply to faces
+roviny: {0}	planes: {0}
+Soubor nese tolerance – převzít na plochy: tolerance soubor převzít.	The file carries tolerances – apply them to the faces: tolerance file take.
+Tabulka zákazníka	Customer table
+tolerance soubor: „{0}“ neznám – {1}	tolerance file: “{0}” is unknown – {1}
+tolerance soubor: díl má po načtení další prvky a plochy se přečíslovaly – otevřete soubor STEP znovu a tolerance převezměte hned	tolerance file: the part has more features since it was loaded and the faces were renumbered – open the STEP file again and take the tolerances straight away
+tolerance soubor: díl není ze souboru STEP	tolerance file: the part does not come from a STEP file
+tolerance soubor: plochy souboru neodpovídají modelu ({0}) – nic se nezapsalo	tolerance file: the faces in the file do not match the model ({0}) – nothing was written
+Tolerance v souboru STEP ({0}) – převzít: tolerance soubor převzít	Tolerances in the STEP file ({0}) – apply: tolerance file take
+Údaje z barev jsou u ploch.	The data from the colours is on the faces.
+význam…	meaning…
+Zapamatováno. Příště program zákazníka pozná podle barev.	Remembered. Next time the program recognises the customer by the colours.
+Význam barvy {0}	Meaning of colour {0}
+význam neznám	meaning unknown
+Zapamatovat pro zákazníka	Remember for customer
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data missing on the model – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}

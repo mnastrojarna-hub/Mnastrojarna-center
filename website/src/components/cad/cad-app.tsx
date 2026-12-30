@@ -1814,6 +1814,17 @@ export function CadApp() {
     if (!out.ok) return setNotice({ title: out.title, body: out.body });
     flash(out.text);
     vp.current?.setView("iso");
+    if (p.pmi) {
+      setMbdOpen(true);
+      void runAgentRef.current("tolerance soubor převzít").then((t) => {
+        const l = t.split("\n").map((x) => x.trim());
+        const skipped = l.filter((x) => x.startsWith("⚠")).length;
+        const bad = l.find((x) => x.startsWith("✗"));
+        if (bad) return (reportGuiError("model.mbd"), flash(bad.slice(1).trim()));
+        setMbdTags(["part", "holes", "seats"]); // údaje ze souboru rovnou vidět na modelu
+        flash([l.find((x) => /^[✓→]/.test(x)) ?? "", skipped ? tr("Nepřevzato: {0} – důvody jsou v konzoli agenta.", skipped) : ""].filter(Boolean).join(" · "));
+      });
+    }
   };
   // pád jádra (nedostatek paměti WASM…): jádro běží znovu, model se nepřepočítává sám (mohl by spadnout znovu)
   useEffect(
@@ -4148,7 +4159,7 @@ export function CadApp() {
         if (res.ref && f.type === "import") f.ref = true; // A5 (w24r4): velká síť = referenční síť
         openDocInTab({ ...base, kind: "part", ...paintDoc(res.paint), features: [...base.features, f] }); // každý model ve vlastní záložce
         // úspěch se ohlásí až po výpočtu a zobrazení (settleImport); do té doby průběh s časem a Zrušit
-        pendingImport.current = { docId: docId.current, name: file.name, t0: Date.now(), kind: "part", featureId: f.id, bytes: file.size };
+        pendingImport.current = { docId: docId.current, name: file.name, t0: Date.now(), kind: "part", featureId: f.id, bytes: file.size, ...(res.pmi && !docHasContent(base) ? { pmi: true as const } : {}) };
         flash(res.note ? `${res.note} ${importStartText(file.name, file.size)}` : importStartText(file.name, file.size));
         if (drawAfterImport.current) {
           drawAfterImport.current = false;

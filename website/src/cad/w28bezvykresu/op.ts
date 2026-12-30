@@ -223,6 +223,13 @@ export async function mbdOp(cmd: MbdCmd, ctx: OpCtx, geo: Geo): Promise<void> {
     if (sheetsBehind(r.doc).length) say(ctx, tr("  výkres zatím nese starší tolerance – výkres aktualizovat tolerance"));
   };
   switch (cmd.op) {
+    case "file":
+    case "pmi": {
+      const before = r.doc;
+      const { foreignOp } = await import("./foreign-op");
+      commit(await foreignOp(cmd, ctx, geo, r.doc, topo));
+      return r.doc === before ? undefined : settle(before);
+    }
     case "set": {
       const before = r.doc;
       let d = r.doc;

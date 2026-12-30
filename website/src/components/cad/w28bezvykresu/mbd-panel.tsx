@@ -24,6 +24,7 @@ import { evalNumText } from "@/cad/w25gui18/num-expr";
 import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { reportGuiError } from "../gui-error-report";
 import { FloatPanel } from "../ui";
+import { FileColors } from "./file-colors";
 
 const TPL_CMD: Record<TemplateId, string> = { toolshop: "nástrojárna", machining: "obrábění", empty: "prázdná" };
 const TAP = "min-h-10 rounded-lg border px-2.5 py-1.5 text-[13px] leading-tight disabled:opacity-40 sm:min-h-8 sm:px-2 sm:py-1 sm:text-[12.5px]";
@@ -203,6 +204,8 @@ export function MbdPanel({ doc, sel, run, tags, onTags, onSelect, onClose }: { d
         </section>
 
         {msg?.t && <p role={msg.ok ? "status" : "alert"} data-mbd-msg={msg.ok ? "ok" : "error"} className={`rounded px-2 py-1 leading-snug ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-brand/10 text-brand-600"}`}>{msg.t}</p>}
+
+        {faces && <FileColors doc={doc} faces={faces} busy={busy} exec={exec} onSelect={onSelect} />}
 
         {props.length > 0 && (
           <section data-mbd-proposals-list>

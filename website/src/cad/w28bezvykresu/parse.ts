@@ -26,6 +26,12 @@ export type MbdCmd = { kind: "mbd" } & (
   | { op: "general"; tol?: string; ra?: string; clear?: true }
   /** BD28-08: kontrola úplnosti; `step` = po ní i soubor pro dílnu */
   | { op: "check"; step?: true }
+  /** BD28-07: barvy ze souboru zákazníka – výpis, význam barvy (číslo z výpisu nebo #rrggbb), tabulka zákazníka, převzetí do údajů */
+  | { op: "file"; act: "show" | "take" }
+  | { op: "file"; act: "mean"; color: string; when: string }
+  | { op: "file"; act: "load" | "save"; customer: string }
+  /** BD28-07: tolerance uložené v souboru STEP AP242 – výpis, převzetí na plochy */
+  | { op: "pmi"; take?: true }
   | { op: "propose" }
   | { op: "confirm" | "dismiss"; which: string[] | "all" }
   | { op: "table"; act: "show" }
@@ -50,6 +56,9 @@ const COLORS_H = W("barvy", "colors", "colours", "farben");
 const BY = W("podle", "by", "nach");
 const TOLS = W("tolerancí", "tolerance", "tolerances", "toleranzen", "toleranz");
 const OFF = W("vyp", "vypnout", "off", "aus", "ne", "no", "nein");
+const FILE = W("soubor", "souboru", "file", "datei");
+const TAKE = W("převzít", "použít", "take", "apply", "übernehmen", "uebernehmen");
+const CUSTOMER = W("zákazník", "zákazníka", "customer", "kunde");
 const PROPOSE = W("navrhnout", "návrh", "návrhy", "propose", "suggest", "vorschlagen", "vorschlag");
 const CONFIRM = W("potvrdit", "confirm", "accept", "bestätigen", "bestaetigen");
 const DISMISS = W("odmítnout", "zamítnout", "dismiss", "reject", "ablehnen");
@@ -67,6 +76,7 @@ export const mbdUsage = (): string => tr("tolerance plocha F7 H7 · F2 Ra 0,8 ·
 export const colorsUsage = (): string => tr("barvy podle tolerancí [vyp] · barvy (legenda) · barvy navrhnout · barvy potvrdit 1 3|vše · barvy odmítnout 2|vše");
 export const tableUsage = (): string => tr("barevná tabulka [nástrojárna|obrábění|prázdná] · řádek H7 #d92b2b \"popis\" · smazat H7 · uložit|načíst firma · uložit|načíst \"tabulka.json\"");
 
+export const fileUsage = (): string => tr("barvy soubor · barvy soubor 1 H7 (význam barvy) · barvy soubor zákazník \"Firma\" · barvy soubor uložit \"Firma\" · barvy soubor převzít · tolerance soubor [převzít]");
 export const withoutUsage = (): string => tr("bez výkresu kontrola · bez výkresu step (kontrola a soubor pro dílnu)");
 
 type Tok = { s: string; q: boolean };
@@ -183,6 +193,19 @@ function parseTable(l: Tok[]): MbdCmd {
   throw new Error(tr("barevná tabulka: „{0}“ neznám – {1}", l.map((t) => t.s).join(" "), tableUsage()));
 }
 
+/** barvy ze souboru zákazníka: „1 H7“, „#d92b2b díra“, „zákazník "Firma"“, „uložit "Firma"“, „převzít“ */
+function parseFileColors(l: Tok[]): MbdCmd {
+  if (!l.length || (l.length === 1 && !l[0].q && LIST.has(fold(l[0].s)))) return { kind: "mbd", op: "file", act: "show" };
+  const h = l[0].q ? "" : fold(l[0].s);
+  if (TAKE.has(h) && l.length === 1) return { kind: "mbd", op: "file", act: "take" };
+  if ((CUSTOMER.has(h) || SAVE.has(h)) && l.length > 1) {
+    const customer = l.slice(1).map((t) => t.s).join(" ").trim().slice(0, 60);
+    if (customer) return { kind: "mbd", op: "file", act: SAVE.has(h) ? "save" : "load", customer };
+  }
+  if (/^(?:#[0-9a-f]{6}|\d{1,3})$/.test(h) && l.length > 1) return { kind: "mbd", op: "file", act: "mean", color: h, when: parseWhen(l.slice(1).map((t) => t.s)) };
+  throw new Error(tr("barvy soubor: „{0}“ neznám – {1}", l.map((t) => t.s).join(" "), fileUsage()));
+}
+
 export const generalUsage = (): string => tr("tolerance obecná ISO 2768-mK [Ra 3,2] · tolerance obecná \"ISO 22081\" · tolerance obecná zrušit");
 /** obecná tolerance: „ISO 2768-mK“ v jednom tvaru, jiný předpis v uvozovkách; k tomu drsnost */
 function parseGeneral(l: Tok[]): MbdCmd {
@@ -217,6 +240,12 @@ export function parseMbdLine(line: string): MbdCmd | null {
     if (l.length === 1 && /^ste?p$/.test(l[0])) return { kind: "mbd", op: "check", step: true };
     throw new Error(tr("bez výkresu: „{0}“ neznám – {1}", l.join(" "), withoutUsage()));
   }
+  if (TOL_H.has(h) && FILE.has(h2)) {
+    const l = toks(line).slice(2).map((t) => fold(t.s));
+    if (!l.length || (l.length === 1 && LIST.has(l[0]))) return { kind: "mbd", op: "pmi" };
+    if (l.length === 1 && TAKE.has(l[0])) return { kind: "mbd", op: "pmi", take: true };
+    throw new Error(tr("tolerance soubor: „{0}“ neznám – {1}", l.join(" "), fileUsage()));
+  }
   if (TOL_H.has(h) && GENERAL.has(h2)) return parseGeneral(toks(line).slice(2));
   if (h === "farbtabelle") return parseTable(toks(line).slice(1));
   if ((h === "barevna" && h2 === "tabulka") || (/^colou?r$/.test(h) && h2 === "table")) return parseTable(toks(line).slice(2));
@@ -226,6 +255,7 @@ export function parseMbdLine(line: string): MbdCmd | null {
     if (!l.length || (l.length === 1 && LIST.has(h2))) return { kind: "mbd", op: "legend" };
     if (BY.has(h2) && TOLS.has(fold(l[1]?.s ?? "")) && (l.length === 2 || (l.length === 3 && OFF.has(fold(l[2].s))))) return { kind: "mbd", op: "paint", on: l.length === 2 };
     if (OFF.has(h2) && l.length === 1) return { kind: "mbd", op: "paint", on: false };
+    if (FILE.has(h2)) return parseFileColors(l.slice(1));
     if (PROPOSE.has(h2) && l.length === 1) return { kind: "mbd", op: "propose" };
     if (CONFIRM.has(h2) || DISMISS.has(h2)) {
       const w = l.slice(1).flatMap((t) => t.s.split(",")).filter(Boolean);
@@ -272,5 +302,10 @@ export const MBD_COMMANDS = [
     cmd: "barevná tabulka [nástrojárna|obrábění|prázdná] · barevná tabulka řádek H7 #d92b2b \"popis\" · barevná tabulka smazat H7 · barevná tabulka uložit|načíst firma|\"tabulka.json\"",
     en: "color table toolshop / color table row H7 #d92b2b \"dowels\" / color table delete H7 / color table save company / color table load \"table.json\"",
     de: "farbtabelle werkzeugbau / farbtabelle zeile H7 #d92b2b \"Stifte\" / farbtabelle löschen H7 / farbtabelle speichern firma / farbtabelle laden \"tabelle.json\"",
+  },
+  {
+    cmd: "barvy soubor · barvy soubor 1|#d92b2b H7 · barvy soubor zákazník \"Firma\" · barvy soubor uložit \"Firma\" · barvy soubor převzít · tolerance soubor [převzít]",
+    en: "colors file / colors file 1 H7 / colors file customer \"Company\" / colors file save \"Company\" / colors file take / tolerance file take",
+    de: "farben datei / farben datei 1 H7 / farben datei kunde \"Firma\" / farben datei speichern \"Firma\" / farben datei übernehmen / toleranz datei übernehmen",
   },
 ];
