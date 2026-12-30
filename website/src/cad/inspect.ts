@@ -169,7 +169,7 @@ export function entityInfo(shape: Shape, ref: EntRef, density: number | null = 7
     const info: EntityInfo = { title: tr("Plocha {0}", ref.index + 1), rows: [[tr("Typ"), tr(SURF[type] ?? type)], [tr("Plocha"), `${f(area, 2)} mm²`], [tr("Střed"), fv(c, 2)]], center: c, area, surface: type };
     if (type === "PLANE") {
       try {
-        const n = vt(face.normalAt(face.center));
+        const n = vt(face.normalAt(c)); // střed už je – u desky se stovkami děr trvá i půl vteřiny (RZ28-08)
         info.normal = n;
         info.rows.push([tr("Normála"), fv(n, 4)]);
       } catch (bug0) {
