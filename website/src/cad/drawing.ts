@@ -67,6 +67,7 @@ import { breatheNow } from "./kernel-breathe";
 import { thinLine } from "./w28vykresy2/whole-edges";
 import { uncutOf, type Uncut } from "./w26vykres/uncut";
 import { axisSeen, threadGeos, withThreads, faceMarks, type ThreadMark } from "./w26vykres/threads";
+import { freeLetters } from "./w26vykres/free-letters";
 import type { SheetThread } from "./w26vykres/norm";
 
 export { arcStep, cadArcAngles, mapArc, polyArcOk, subArc, svgArcPath, type PolyArc } from "./drawing-arcs";
@@ -5234,7 +5235,7 @@ function freeTitles(d: DrawingResult, ag: { polys: Poly[]; texts: DText[] }): DT
 /** vlna 26 (B7): písmeno detailu, kterým vede čára kóty, na další volné místo u kružnice (kóty zná až hotový list) */
 function freeTags(d: DrawingResult, ag: { polys: Poly[]; texts: DText[] }): Pick<DrawingResult, "polys" | "texts"> {
   let { polys } = d;
-  let texts = freeTitles(d, ag);
+  let texts = freeLetters(freeTitles(d, ag), d, ag, new Set((d.details ?? []).map((x) => x.label)));
   if (!d.details?.some((x) => x.tag)) return { polys, texts };
   const segs = ag.polys.filter((p) => !p.img).flatMap((p) => p.pts.slice(1).map((q, i): [Vec2, Vec2] => [p.pts[i], q]));
   const boxes = ag.texts.map((t) => textBox(t));

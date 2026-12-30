@@ -46,7 +46,8 @@ export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingComput
   const s = doc.drawings?.[idx];
   if (!s || before <= 0 || busy || doc.kind === "draft") return null;
   const [{ parseAgentText }, da, { withAnnotations }, { overlapsAll }] = await Promise.all([import("../agent"), import("../drawing-agent"), import("../drawing"), import("../w26vykres/frame-gap")]);
-  const res0 = await compute(doc, da.sheetMeta(doc, s, idx, extras), da.sheetOptions(s));
+  const asIs = () => compute(doc, da.sheetMeta(doc, s, idx, extras), da.sheetOptions(s));
+  const res0 = await asIs();
   const cands = layoutCandidates(res0.sheet.name, res0.scaleValue);
   if (!cands.length) return null;
   const prev = da.activeSheet.get();
@@ -55,6 +56,7 @@ export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingComput
   let best: { say: string; before: number; after: number } | null = null;
   try {
     for (const c of cands) {
+      await asIs(); // zkoušky nesmí list samotný vytlačit z paměti – export by ho počítal znovu
       const op = parseAgentText(c.cmd).ops[0];
       if (!op || op.k !== "drawingCmd") continue;
       let doc2: CadDoc;

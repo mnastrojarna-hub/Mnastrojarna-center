@@ -45,7 +45,10 @@ export function drawingMemo(kernel: Pick<KernelApi, "drawing">): DrawingCompute 
     const key = contentKey([getLang(), doc.features, doc.variables, doc.bindings, doc.configs, doc.activeConfig, doc.bodies, doc.kind ?? "part", doc.components, doc.mates, doc.material, meta, opts]);
     const matches = (m: MemoEntry) => m.kernel === kernel && m.key === key;
     const hit = scope.entries.find(matches);
-    if (hit) return hit.res;
+    if (hit) {
+      if (scope.entries[0] !== hit) scope.entries = [hit, ...scope.entries.filter((m) => m !== hit)]; // naposledy použitý list vypadne poslední
+      return hit.res;
+    }
     const res = await kernel.drawing(doc, meta, opts);
     scope.entries = [{ key, kernel, res }, ...scope.entries.filter((m) => !matches(m))].slice(0, scope.limit);
     return res;

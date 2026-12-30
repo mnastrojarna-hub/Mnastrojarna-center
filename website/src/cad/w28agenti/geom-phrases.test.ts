@@ -35,7 +35,7 @@ describe("osazení slovem", () => {
     expect(seg("Osazený hřídel, celková délka 240, největší průměr 48, na obou koncích Ø38 v délce 35. Materiál C45.")).toEqual([[38, 35], [48, 170], [38, 35]]);
     expect(seg("Make a shaft 40 mm diameter, 250 mm long, with a Ø30 × 35 step on each end. Material C45.")).toEqual([[30, 35], [40, 180], [30, 35]]);
     expect(seg("Hřídel Ø45 délky 220 mm, na obou koncích osazený na Ø35 v délce 30 mm, ocel C45.")).toEqual([[35, 30], [45, 160], [35, 30]]);
-    expect(readBrief("Čep Ø20 × 50, materiál 11 600.").part!.material).toBe("11 600");
+    expect(readBrief("Čep Ø20 × 50, materiál 11 600.").part!.material).toBe("ČSN 11600");
     expect(readBrief("Steel bar 300 x 50 x 15, S355.").part).toMatchObject({ length: 300, width: 50, thickness: 15 });
   });
   it("celková délka zvlášť, konce bez číslovky, délka před průměrem", () => {
