@@ -10,6 +10,7 @@ import { markBodies, type MarkBody } from "./w27vykres/spread";
 import { cadLocale, tr } from "./i18n";
 import { bomCsvText, isStrengthClass, kindsIn, supplySection, type BomLine } from "./bom-model";
 import * as r from "replicad";
+import { TITLE_FONTS } from "./w28razitko/fonts";
 import { drawTitleBlock, fmtMass, imageRects, nearestAci, titleBlockSize, textWidth as blockTextWidth, type SheetImage, type TitleBlockInfo, type TitleLogo, type TitleTemplate } from "./title-block";
 import type { CadDoc, PlaneName, Vec2, Vec3 } from "./types";
 import { auxView, booleanEach, brkInView, breakDir, breakLines, brokenOut, clipBreaks, compress1, compressQ, cutSection, decompress1, decompressQ, normBrks, pickParent, type AuxViewOpt, type Brk, type BrokenOutOpt, type CutSectionOpt, type ExtraViewData, type FaceLoops, type ProjectFn, type ViewBreakOpt } from "./drawing-views";
@@ -78,7 +79,7 @@ import { sectionHatch, sectionHatchPlan, solidComponentKeys } from "./drawing-se
 /** `chain` = tlustá čerchovaná čára ISO 128-2 typ 04.2 (oblastní tepelná / povrchová úprava – vlna 23, R3) */
 export type Layer = "visible" | "hidden" | "center" | "cut" | "dim" | "hatch" | "frame" | "thin" | "title" | "chain";
 /** `img` = obrázek na listu (logo v razítku): `pts` je jeho obdélník; SVG / PDF vloží bitmapu, DXF / DWG obrys (title-block.ts) */
-export type Poly = { pts: Vec2[]; layer: Layer; fill?: boolean; width?: number; /** šrafy a obrys průřezu sklopeného do pohledu – text kóty přes ně je překryv */ rev?: true; img?: SheetImage; /** jednotka obsahu listu (R19 – cad/drawing-units.ts); zapisovače ho nečtou */ u?: string; /** značka kreslená čarami (↧ ⌴ ⌵ …) – cad/drawing-symbols.ts */ sym?: string; /** čára je přesný kruhový oblouk (A3, E5) – `pts` je jeho hustá náhrada pro výpočty listu */ arc?: PolyArc; /** tečná hrana: konce (začátek, konec), které na listu nesmějí dosahovat k obrysu (ISO 128-3) */ tan?: [boolean, boolean] };
+export type Poly = { pts: Vec2[]; layer: Layer; fill?: boolean; width?: number; /** šrafy a obrys průřezu sklopeného do pohledu – text kóty přes ně je překryv */ rev?: true; img?: SheetImage; /** barva výplně políčka vlastního razítka (vlna 28) */ color?: string; /** rámeček vlastního razítka s tloušťkou, kterou nese i DXF */ thick?: true; /** jednotka obsahu listu (R19 – cad/drawing-units.ts); zapisovače ho nečtou */ u?: string; /** značka kreslená čarami (↧ ⌴ ⌵ …) – cad/drawing-symbols.ts */ sym?: string; /** čára je přesný kruhový oblouk (A3, E5) – `pts` je jeho hustá náhrada pro výpočty listu */ arc?: PolyArc; /** tečná hrana: konce (začátek, konec), které na listu nesmějí dosahovat k obrysu (ISO 128-3) */ tan?: [boolean, boolean] };
 export type DText = {
   x: number;
   y: number;
@@ -90,6 +91,9 @@ export type DText = {
   bold?: boolean;
   layer?: "dim" | "text";
   brand?: boolean;
+  /** barva a písmo políčka vlastního razítka (vlna 28) */
+  color?: string;
+  font?: import("./w28razitko/layout").TitleFont;
   /** jednotka obsahu listu (R19 – cad/drawing-units.ts); zapisovače ho nečtou */
   u?: string;
   /** definice kóty pro DXF (TXT-08): popisek kóty nese body, ze kterých toDxf zapíše entitu DIMENSION */
@@ -173,6 +177,12 @@ export type DrawingMeta = {
   // ---- razítko (cad/title-block.ts): šablona, logo a další pole – vše volitelné, prázdné = na výkrese se neuvádí
   /** šablona razítka: iso7200 (výchozí, 180 × 38), compact (180 × 27), toolmaker (nástrojářská, 180 × 64 – všechna pole) */
   template?: TitleTemplate;
+  /** vlastní razítko firmy (vlna 28, w28razitko/layout.ts) – má přednost před `template` */
+  layout?: import("./w28razitko/layout").TitleLayout;
+  /** hodnoty vlastních údajů razítka podle názvu políčka („Číslo zakázky“) */
+  own?: Record<string, string>;
+  /** pevné razítko „MCAD software“ verze zdarma – doplní w28razitko/right.ts, do dokumentu se neukládá */
+  fixedTitle?: true;
   /** logo firmy v razítku (data URL PNG / JPEG, rozměr v px, obrys pro DXF / DWG) */
   logo?: TitleLogo;
   /** název pojmenované šablony hlavičky, ze které list vzal razítko (vlna 22, bod 22j – cad/title-templates.ts) */
@@ -5538,7 +5548,7 @@ export function toSvg(W: number, H: number, polys: Poly[], texts: DText[]) {
       continue;
     }
     const pts = p.pts.map(([x, y]) => `${f(x)},${f(y)}`).join(" ");
-    if (p.fill) out.push(`<polygon points="${pts}" fill="${st.color}" stroke="none"/>`);
+    if (p.fill) out.push(`<polygon points="${pts}" fill="${p.color ?? st.color}" stroke="none"/>`);
     else {
       const dash = st.dash && p.width == null ? ` stroke-dasharray="${st.dash}"` : "";
       const arc = polyArcOk(p);
@@ -5550,7 +5560,7 @@ export function toSvg(W: number, H: number, polys: Poly[], texts: DText[]) {
   for (const t of texts) {
     const rot = t.rotate ? ` transform="rotate(${f(t.rotate)} ${f(t.x)} ${f(t.y)})"` : "";
     out.push(
-      `<text x="${f(t.x)}" y="${f(t.y)}" font-size="${t.size}"${t.bold ? ' font-weight="700"' : ""} text-anchor="${t.anchor ?? "start"}"${rot} fill="${t.brand ? "#E03930" : "#111"}">${esc(t.s)}</text>`,
+      `<text x="${f(t.x)}" y="${f(t.y)}" font-size="${t.size}"${t.bold ? ' font-weight="700"' : ""} text-anchor="${t.anchor ?? "start"}"${rot} fill="${t.color ?? (t.brand ? "#E03930" : "#111")}"${t.font ? ` font-family="${TITLE_FONTS[t.font].css}"` : ""}>${esc(t.s)}</text>`,
     );
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}" font-family="Roboto, Arial, Helvetica, sans-serif" stroke-linecap="round" stroke-linejoin="round"><rect width="${W}" height="${H}" fill="#fff"/>${out.join("")}</svg>`;
@@ -5619,8 +5629,10 @@ export function toDxf(H: number, polys: Poly[], texts: DText[], /** styl kót li
   add(0, "TABLE", 2, "LAYER", 70, layers.length);
   for (const [name, color, lt] of layers) add(0, "LAYER", 2, name, 70, 0, 62, color, 6, lt);
   add(0, "ENDTAB");
-  add(0, "TABLE", 2, "STYLE", 70, 1);
+  const faces = [...new Set(texts.flatMap((t) => (t.font ? [t.font] : [])))];
+  add(0, "TABLE", 2, "STYLE", 70, 1 + faces.length);
   add(0, "STYLE", 2, "ISO", 70, 0, 40, 0, 41, 1, 50, 0, 71, 0, 42, 3.5, 3, "isocp.shx", 4, "");
+  for (const k of faces) add(0, "STYLE", 2, TITLE_FONTS[k].style, 70, 0, 40, 0, 41, 1, 50, 0, 71, 0, 42, 3.5, 3, TITLE_FONTS[k].regular, 4, "");
   add(0, "ENDTAB");
   // firemní styl kót: hodnoty i jako styl MCAD, ať kóta po přegenerování v CADu vypadá stejně (velikost písma = výška číslic)
   const look = dimLook();
@@ -5658,7 +5670,7 @@ export function toDxf(H: number, polys: Poly[], texts: DText[], /** styl kót li
       const q = p.pts.filter((v, n) => n === 0 || Math.hypot(v[0] - p.pts[0][0], v[1] - p.pts[0][1]) > 1e-9);
       const [a, b, c] = p.pts;
       const d = q.length === 4 ? q[3] : c;
-      add(0, "SOLID", 8, layer, 10, f(a[0]), 20, f(H - a[1]), 30, 0, 11, f(b[0]), 21, f(H - b[1]), 31, 0, 12, f(d[0]), 22, f(H - d[1]), 32, 0, 13, f(c[0]), 23, f(H - c[1]), 33, 0);
+      add(0, "SOLID", 8, layer, ...(p.color ? [62, nearestAci(p.color)] : []), 10, f(a[0]), 20, f(H - a[1]), 30, 0, 11, f(b[0]), 21, f(H - b[1]), 31, 0, 12, f(d[0]), 22, f(H - d[1]), 32, 0, 13, f(c[0]), 23, f(H - c[1]), 33, 0);
       continue;
     }
     if (p.pts.length < 2) continue;
@@ -5674,6 +5686,13 @@ export function toDxf(H: number, polys: Poly[], texts: DText[], /** styl kót li
       // zesílené konce řezové čáry (04.2) a šipky směru pohledu: R12 nemá tloušťku čáry (370) – POLYLINE se šířkou (40/41),
       // souvislá čára (R17: v DXF se tlustý konec neliší od tenké čerchované jen hladinou)
       add(0, "POLYLINE", 8, layer, 6, "CONTINUOUS", 66, 1, 10, 0, 20, 0, 30, 0, 40, f(p.width), 41, f(p.width), 70, 0);
+      for (const [x, y] of p.pts) add(0, "VERTEX", 8, layer, 10, f(x), 20, f(H - y), 30, 0, 40, f(p.width), 41, f(p.width));
+      add(0, "SEQEND", 8, layer);
+      continue;
+    }
+    if (p.thick && p.width) {
+      // rámeček vlastního razítka (vlna 28): R12 tloušťku čáry nezná, nese ji šířka křivky
+      add(0, "POLYLINE", 8, layer, 66, 1, 10, 0, 20, 0, 30, 0, 40, f(p.width), 41, f(p.width), 70, 0);
       for (const [x, y] of p.pts) add(0, "VERTEX", 8, layer, 10, f(x), 20, f(H - y), 30, 0, 40, f(p.width), 41, f(p.width));
       add(0, "SEQEND", 8, layer);
       continue;
@@ -5700,7 +5719,7 @@ export function toDxf(H: number, polys: Poly[], texts: DText[], /** styl kót li
   for (const t of texts) {
     const al = t.anchor === "middle" ? 1 : t.anchor === "end" ? 2 : 0;
     const layer = t.layer === "dim" ? "KOTY" : "TEXT";
-    add(0, "TEXT", 8, layer, 10, f(t.x), 20, f(H - t.y), 30, 0, 40, f(t.size * 0.72), 1, dxfText(t.s), 50, f(-(t.rotate ?? 0)), 7, "ISO");
+    add(0, "TEXT", 8, layer, ...(t.color ? [62, nearestAci(t.color)] : []), 10, f(t.x), 20, f(H - t.y), 30, 0, 40, f(t.size * 0.72), 1, dxfText(t.s), 50, f(-(t.rotate ?? 0)), 7, t.font ? TITLE_FONTS[t.font].style : "ISO");
     if (al) add(72, al, 11, f(t.x), 21, f(H - t.y), 31, 0);
   }
   };
