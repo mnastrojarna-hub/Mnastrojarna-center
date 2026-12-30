@@ -128,6 +128,7 @@ Prvky:
  4. Díra 1 [hole, id #] ✓ úběr 1005,3 mm³ (6 % nástroje) · těleso platné – Ø8 skrz v [15; 15; 20], osa Z
  5. Díra 2 [hole, id #] ✓ úběr 1005,3 mm³ (6 % nástroje) · těleso platné – Ø8 skrz v [85; 45; 20], osa Z
 === run 4 ===
+ℹ po změně neodpovídá: výkres List 1 má jiné tolerance než model – aktualizovat výstupy
 ✓ funkční Díra 1 · tolerance H7 – kontrola kót chce velikost, polohu a toleranci
 ✓ základna A = F1 (rovina, normála -1; 0; 0, bod 0; 30; 10) – polohy funkčních prvků se kontrolují od ní
 Funkční prvky a základny (2):

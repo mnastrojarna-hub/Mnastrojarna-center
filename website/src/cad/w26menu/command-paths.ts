@@ -138,6 +138,7 @@ odkaz ověřit, výkres ověřit, zakázka ověřit, kontrola přesně, kontrola
 exporty, výstupy => u:outputs-panel.tsx#Výstupy dokumentu
 rodina, rodina přejít => u:w26rodina/family-bar.tsx#Soubory dílu
 rodina aktualizovat => u:w26rodina/family-bar.tsx#Aktualizovat vše ({0})
+aktualizovat výstupy => u:w28provazani/update-dialog.tsx#Aktualizovat vybrané ({0})
 rodina automatika => u:settings-dialog.tsx#Přepisovat zastaralé soubory (STEP, PDF, DXF) samo
 přepočítat vše => u:outputs-panel.tsx#Přepočítat vše
 výkres, výkres nový => g:drw
@@ -266,7 +267,7 @@ tolerance obecná => u:w28bezvykresu/mbd-panel.tsx#Obecná tolerance dílu
 barvy potvrdit => u:w28bezvykresu/mbd-panel.tsx#Potvrdit
 barvy odmítnout => u:w28bezvykresu/mbd-panel.tsx#Odmítnout
 barevná tabulka => u:w28bezvykresu/mbd-panel.tsx#Barevná tabulka: {0}
-výkres aktualizovat => u:w28bezvykresu/tol-strip.tsx#Aktualizovat tolerance na výkresu
+výkres aktualizovat => u:w28bezvykresu/tol-strip.tsx#Zobrazit a aktualizovat
 výkres podmínky => u:drawing-workspace.tsx#Na samostatný list
 vyrobitelnost => g:dfm
 pevnost podpora => g:strength

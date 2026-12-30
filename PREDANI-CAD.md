@@ -1,5 +1,7 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **30. 12. 2026:** na `claude/w28-dalsi` sloučeno provázání modelu, tolerancí, výkresu a DXF (BD28-15 až 18, `website/src/cad/w28provazani/`, příkaz `aktualizovat výstupy`, hláška `outputs.outdated`, e2e `cad-w28-provazani`). Kontrola větve 52678995060 běžela ještě bez něj.
+
 > **30. 12. 2026 ráno:** vydání 6 (`claude/w28-vydani-6`) = rychlý start, pohyb s ověřením, AP242, hlídač výpadku jádra (26 s místo 75 s),
 > ukázky s kritérii pohybu. Velká kontrola se spouští přes `vetev-testy.yml`. Na `claude/w28-dalsi` je navíc sloučená paměť (`w28pamet/`)
 > a geometrie ploch vazeb v hotových dílech (`w28rychlost/mate-faces.ts`, VE28-14) – po změně ukázky pustit `node scripts/cad-ukazky/vyrob.mjs <název> --jen-vazby`.

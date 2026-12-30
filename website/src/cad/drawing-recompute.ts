@@ -88,7 +88,7 @@ export function recomputeSheet(s: DrawingDoc, views: PlacedView[], id: ModelId, 
   const basisChanged = !s.basis || s.basis.sig !== id.sig || s.basis.rev !== id.rev;
   const changed = move.size > 0 || basisChanged;
   const sigs = viewSigs(views);
-  const sheet: DrawingDoc = changed ? { ...s, annotations, basis: { ...basisOf(id), ...(s.basis?.spec ? { spec: s.basis.spec } : {}), views: sigs } } : s;
+  const sheet: DrawingDoc = changed ? { ...s, annotations, basis: { ...basisOf(id), ...(s.basis?.spec ? { spec: s.basis.spec } : {}), ...(s.basis?.tols ? { tols: s.basis.tols } : {}), views: sigs } } : s;
   return { sheet, settled, orphans, outdated, changed, views: outdated ? diffViews(s.basis?.views, sigs) : [] };
 }
 

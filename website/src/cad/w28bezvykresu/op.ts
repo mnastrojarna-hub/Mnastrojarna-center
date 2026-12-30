@@ -21,7 +21,7 @@ import { sheetsBehind } from "./sheet-state";
 import { tableOf } from "./sig";
 import { checkTable, dropRow, readTable, rowLabel, setRow, tableFile, template, type ColorTable } from "./table";
 
-type Geo = {
+export type Geo = {
   faceGeom: (d: CadDoc, i: number) => Promise<FunctionalMark["geom"]>;
   printOf: (d: CadDoc, i: number) => Promise<FunctionalMark["print"] | null>;
   refind: (d: CadDoc) => Promise<{ doc: CadDoc; refound: number }>;
@@ -62,7 +62,7 @@ function resolve(d: CadDoc, t: MbdTarget, topo: Topo): { hole?: string; name: st
 }
 
 /** zapíše údaje na cíl; vrací nový dokument a hlášku */
-async function put(ctx: OpCtx, geo: Geo, d0: CadDoc, t: MbdTarget, x0: FactInput, topo: Topo, by: FunctionalMark["by"]): Promise<{ doc: CadDoc; text: string }> {
+export async function put(ctx: OpCtx, geo: Geo, d0: CadDoc, t: MbdTarget, x0: FactInput, topo: Topo, by: FunctionalMark["by"]): Promise<{ doc: CadDoc; text: string }> {
   let d = d0;
   const at = resolve(d, t, topo);
   const face = topo.faces.find((f) => f.index === at.faces[0]);

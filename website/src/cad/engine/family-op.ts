@@ -15,7 +15,7 @@ import { runFix } from "./outputs-ops";
 import { runOf } from "./run-doc";
 
 const MARK: Record<Member["state"], string> = { current: "✓", stale: "⚠", revision: "⚠", external: "⚠", error: "✗", unknown: "?", none: "·" };
-const autoOn = (): boolean => loadSettings().familyAuto !== false;
+const autoOn = (): boolean => loadSettings().familyAuto === true;
 
 /** sestavy nad dokumentem (nejvyšší první): úprava v kontextu, jinak otevřené sestavy, které díl obsahují */
 function above(ctx: OpCtx, doc: CadDoc): string[] {

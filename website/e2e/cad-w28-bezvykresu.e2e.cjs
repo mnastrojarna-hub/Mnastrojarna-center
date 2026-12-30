@@ -198,6 +198,10 @@ const openSheet = async (p, tap) => {
       if (tap) ok(await fits(p, '[data-tol-strip]'), 'telefon 05: pruh se vejde na šířku');
       await p.screenshot({ path: S + name + '-05-pruh.png' });
       await hit(p, '[data-tol-strip-update]', tap);
+      await p.waitForSelector('[data-link-dialog="ready"] [data-link-row]', { timeout: 60000 });
+      await hit(p, 'button:has([data-link-apply])', tap);
+      await p.waitForSelector('[data-link-done]', { timeout: 60000 });
+      await p.keyboard.press('Escape');
       await p.waitForFunction(() => !document.querySelector('[data-tol-strip]'), null, { timeout: 60000 });
       await settle(p);
       const svg = await p.evaluate(() => [...document.querySelectorAll('[data-sheet] svg text')].map((t) => t.textContent).join(' '));

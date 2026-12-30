@@ -252,6 +252,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "mbd.incomplete": A("model bez výkresu není úplný: doplň údaje u vypsaných ploch (tolerance plocha …, tolerance obecná …), pak bez výkresu kontrola", "check"),
   "functional.lost": A("označenou plochu nejde po změně dohledat: označ ji znovu (funkční F… …)", "check"),
   "drawing.tolerances-older": A("výkres nese starší tolerance než model: výkres aktualizovat tolerance (list se sám nepřepíše)", "drawCmd"),
+  "outputs.outdated": A("výkres nebo soubor neodpovídá modelu: vypiš, co se změní ze staré hodnoty na novou (aktualizovat výstupy), a proveď to bez rozporů a vydaných výkresů (aktualizovat výstupy vše); rozpor rozhodne uživatel", "outText"),
+  "outputs.update-failed": A("položku se nepodařilo aktualizovat: odstraň uvedenou příčinu a zopakuj příkaz (aktualizovat výstupy)", "outText"),
   "drawing.dims-incomplete": A("prvku chybí kóta velikosti nebo polohy: výkres dokótovat, nebo kóta ručně; R23: chybí-li v předloze, zeptej se nebo označ „?“", "draw"),
   "drawing.detail-without-dims": A("detail bez kót nemá smysl: dokótuj detail nebo ho odstraň", "draw"),
   "drawing.dia-concentric": A("soustředné kružnice: kótuj průměry v řezu nebo bokorysu, ne v kruhovém pohledu", "draw"),

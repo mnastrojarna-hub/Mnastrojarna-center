@@ -284,6 +284,9 @@ export const CODES = [
   { code: "functional.lost", level: "warn", key: "{0}: plochu {1} po změně modelu nejde jednoznačně dohledat ({2}) – nekontroluje se; označte ji znovu" },
   /** BD28-15: model má jiné tolerance, než list nese – list se sám nemění (`výkres aktualizovat tolerance`) */
   { code: "drawing.tolerances-older", level: "note", key: "list {0}: tolerance v modelu se od výkresu liší – výkres aktualizovat tolerance" },
+  /** BD28-18: na konci běhu, který změnil model nebo tolerance: co mu neodpovídá (nic se nepřepíše samo) */
+  { code: "outputs.outdated", level: "note", key: "po změně neodpovídá: {0} – aktualizovat výstupy" },
+  { code: "outputs.update-failed", level: "warn", key: "neaktualizováno: {0}" },
   // kontrola kót pro výrobní úplnost (vlna 22, bod 18 – cad/dim-complete.ts): chybí velikost / poloha prvku; přetolerování (ℹ)
   { code: "drawing.dims-incomplete", level: "warn", key: "list {0}: {1}" },
   // vlna 24, kolo 3 (stopa d – cad/drawing-sheetcheck.ts): detail bez kót (C1), Ø na soustředných kružnicích (C4), list sestavy
