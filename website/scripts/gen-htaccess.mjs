@@ -3,7 +3,7 @@
 // Přesměrování a bezpečnostní hlavičky bere z next.config.mjs, aby byly na Vercelu i na FTP stejné.
 import { rootCertificates } from "node:tls";
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { packWasm } from "./zabal-wasm.mjs";
+import { packParts, packWasm } from "./zabal-wasm.mjs";
 import { legacy, legacyDirs, securityHeaders } from "../next.config.mjs";
 
 if (!existsSync("out")) {
@@ -130,7 +130,7 @@ ${headers}
 `;
 
 writeFileSync("out/.htaccess", htaccess);
-for (const l of await packWasm()) console.log(`[htaccess] zabaleno: ${l}`);
+for (const l of [...(await packWasm()), ...(await packParts())]) console.log(`[htaccess] zabaleno: ${l}`);
 console.log(`[htaccess] out/.htaccess zapsán (${legacy.length + legacyDirs.length} přesměrování)`);
 
 // Úložiště krátkých sdílených odkazů CADu: PHP skript + jeho .htaccess / .user.ini (statický export kopíruje public/,

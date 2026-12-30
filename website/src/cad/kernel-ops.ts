@@ -68,12 +68,17 @@ import type { KernelEnvelope, KernelPost, KernelReqOp, KernelResults } from "./k
 import { modelEdges } from "./w28nacrt/edge2d";
 import { noteBug, quiet } from "./w28hlaseni/quiet";
 import { wasmFetch } from "./w28rychlost/packed-wasm";
+import { splitCore, type SplitCore } from "./w28start/core-parts";
+import { partUrls } from "./w28start/part-urls";
+import { firstPartOnly } from "./w28start/first-ops";
 
 /** Volby načtení jádra: `locateFile` = kde emscripten najde `replicad_single.wasm` (jinak vedle svého modulu / svazku). */
 export type KernelInit = {
   locateFile?: (file: string, prefix: string) => string;
   /** vlna 26 (A5): čtení velkého souboru po blocích podle cesty (CLI); worker v prohlížeči čte přímo vybraný `Blob` */
   openFile?: (path: string) => ByteSource;
+  /** VE28-11: jádro po dvou částech (zkouška) */
+  split?: () => SplitCore;
 };
 
 let ready: Promise<void> | null = null;
@@ -98,17 +103,31 @@ function webWasm(): (() => void) | null {
   return (askWhole = f.whole);
 }
 
+/** druhá část rozděleného jádra (VE28-11); null = jádro je celé */
+let parts: SplitCore | null = null;
+
 function init() {
   if (!ready) {
     const { locateFile } = initOpts;
-    const load = () =>
+    const load = (more: object = {}) =>
       (opencascade as unknown as (o: object) => Promise<unknown>)({
         print: () => undefined,
         printErr: () => undefined,
         ...(locateFile ? { locateFile } : {}),
+        ...more,
       });
     const whole = webWasm();
-    const loaded = whole ? load().catch(() => (whole(), load())) : load();
+    const loadWhole = () => (whole ? load().catch(() => (whole(), load())) : load());
+    const urls = whole && partUrls(process.env.NEXT_PUBLIC_WASM_DILY);
+    const split = initOpts.split?.() ?? (urls ? splitCore(urls) : null);
+    parts = split;
+    const loaded = split
+      ? new Promise<unknown>((ok, no) => void load({ instantiateWasm: (i: WebAssembly.Imports, done: (x: WebAssembly.Instance) => void) => (split.start(i, done, no), {}) }).then(ok, no)).catch((e) => {
+          noteBug(e, "kernel-ops.part1");
+          parts = null;
+          return loadWhole();
+        })
+      : loadWhole();
     ready = loaded.then((oc) => {
       preciseVolume(oc);
       ownHandles(oc);
@@ -156,6 +175,8 @@ let bodyDoc: CadDoc | null = null;
 let lostBody = false;
 /** právě obsluhované požadavky */
 let active = 0;
+/** některý požadavek čeká na druhou část jádra */
+let waitRest = false;
 /** operace, které těleso `body` nečtou */
 const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "asmBodies", "asmEnvelope", "process", "drawing", "check", "export", "exportStats", "validity", "asmPartJob", "stepStats"]);
 
@@ -215,6 +236,11 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
   try {
     if (active === 1 && RENEW_OPS.has(m.op) && renewal.due(kernelHeapMB())) await renewKernel();
     await init();
+    if (parts && (waitRest || !firstPartOnly(m))) {
+      // co se vejde do první části jádra, na druhou nečeká; po prvním čekajícím čekají i další – pořadí požadavků se nemění
+      waitRest = true;
+      await parts.rest().finally(() => void (waitRest = false));
+    }
     const own = (m as { doc?: CadDoc }).doc;
     if (["build", "topology", "faceOwner", "measure", "surfA"].includes(m.op) && own) [bodyDoc, lostBody] = [own, false];
     else if (lostBody && bodyDoc && !NO_BODY.has(m.op)) {
