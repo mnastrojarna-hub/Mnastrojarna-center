@@ -16,6 +16,7 @@ import { getLang, tr } from "@/cad/i18n";
 import { CAD_VERSION } from "@/cad/diagnostics";
 import type { CadDoc } from "@/cad/types";
 import { browserHandoverTail } from "@/cad/w25h/handover-browser";
+import { planLimits } from "@/cad/w28tarify/limit";
 import { blockedOp } from "@/cad/w27mcp/policy";
 import type { JobResult, ScriptJob } from "@/cad/w27mcp/link";
 import { docHasContent } from "@/cad/draft/doc";
@@ -80,7 +81,7 @@ export function resultOf(x: ScriptOutcome, at: number): JobResult {
     state: r && !x.cancelled ? "done" : "failed",
     at,
     ok: x.ok,
-    ...(r ? { counts: { ok: r.counts.ok, warnings: r.counts.warnings, errors: r.counts.errors }, ...(r.agent ? { j: r.agent.header[0] } : {}), documents: r.docs.map((d) => ({ name: d.name, kind: d.kind })), files: r.files.map((f) => ({ name: f.name, bytes: f.bytes })) } : {}),
+    ...(r ? { counts: { ok: r.counts.ok, warnings: r.counts.warnings, errors: r.counts.errors }, ...(r.agent ? { j: r.agent.header[0] } : {}), documents: r.docs.map((d) => ({ name: d.name, kind: d.kind })), files: r.files.map((f) => ({ name: f.name, bytes: f.bytes })), ...planLimits(r) } : {}),
     text: x.text.slice(0, 12_000),
     version: CAD_VERSION,
   };

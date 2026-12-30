@@ -99,6 +99,7 @@ Vstup je příkaz z bodu 1. Vznikne složka \`mcad-out/deska\`:
 | \`needs_confirmation\` | 2 | soubory jsou, ale vypsané body musí potvrdit člověk |
 | \`blocked\` | 1 | nepředávej; u bodu je místo a příkaz: \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad repair_drawing "<příkaz>" --dir <složka>\` |
 | \`needs_input\` | 1 | nic se nestavělo; zeptej se na chybějící údaj a zavolej znovu |
+| \`running\` | 7 | ještě se počítá, není hotovo; zeptej se nástrojem \`stav\` s číslem úlohy (CLI \`mcad stav U-…\`), zadání neposílej znovu |
 
 MCAD sám opraví překlep příkazu, chybějící kóty a uspořádání listu. Rozměr, tvar, materiál ani toleranci sám nemění. Předpoklady vypíše v \`assumed\`, řekni je uživateli. U cizího STEPu tolerance a materiál nezná, proto stav nikdy není \`done\`. Před výrobou výkres zkontroluje člověk.
 
@@ -166,6 +167,7 @@ The input is the command from step 1. It creates the folder \`mcad-out/plate\`:
 | \`needs_confirmation\` | 2 | the files exist, but a person must confirm the listed points |
 | \`blocked\` | 1 | do not hand over; each point has a place and a command: \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad repair_drawing "<command>" --dir <folder>\` |
 | \`needs_input\` | 1 | nothing was built; ask for the missing data and call again |
+| \`running\` | 7 | still computing, not finished; ask with the tool \`stav\` and the task number (CLI \`mcad status U-…\`), do not send the request again |
 
 MCAD repairs a mistyped command, missing dimensions and the sheet layout by itself. It never changes a dimension, shape, material or tolerance by itself. Assumptions are listed in \`assumed\`; tell the user. For an imported STEP, tolerances and material are unknown, so the status is never \`done\`. A person checks the drawing before manufacturing.
 
@@ -233,6 +235,7 @@ Eingabe ist der Befehl aus Schritt 1. Es entsteht der Ordner \`mcad-out/platte\`
 | \`needs_confirmation\` | 2 | die Dateien sind da, aber ein Mensch muss die genannten Punkte bestätigen |
 | \`blocked\` | 1 | nicht übergeben; jeder Punkt hat Stelle und Befehl: \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad repair_drawing "<Befehl>" --dir <Ordner>\` |
 | \`needs_input\` | 1 | nichts wurde gebaut; nach der fehlenden Angabe fragen und erneut aufrufen |
+| \`running\` | 7 | rechnet noch, nicht fertig; mit dem Werkzeug \`stav\` und der Aufgabennummer fragen (CLI \`mcad stand U-…\`), nicht erneut senden |
 
 MCAD korrigiert Tippfehler im Befehl, fehlende Maße und die Blattanordnung selbst. Maß, Form, Werkstoff oder Toleranz ändert es nie selbst. Annahmen stehen in \`assumed\`; dem Nutzer mitteilen. Bei fremdem STEP sind Toleranzen und Werkstoff unbekannt, der Status ist daher nie \`done\`. Vor der Fertigung prüft ein Mensch die Zeichnung.
 

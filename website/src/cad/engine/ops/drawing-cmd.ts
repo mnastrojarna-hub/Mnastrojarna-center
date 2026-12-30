@@ -23,6 +23,7 @@ import { acceptLine, noteLine, sheetTail } from "../accept";
 import { asmHooks, coded, sayKv, type OpHandler } from "./util";
 import { reportMaterialConflicts, reportStaleCopies } from "../bom-notes";
 import { modelId } from "../../doc-outputs";
+import { docLimit } from "../../w28tarify/limit";
 import { staleData } from "../outputs-ops";
 import { inputFile } from "./reference";
 import { designationNote, materialOpen, materialOpenLine, noteText } from "../../material-designation";
@@ -68,6 +69,12 @@ export const drawingCmdOp: OpHandler<"drawingCmd"> = async (op, ctx) => {
   const issues = res.issues ?? [];
   // řádky hlášení (✗ / ⚠ výpočtu listu, ⚠ kontroly tolerancí po rozměrech) – v konzoli je nahradí řádek s kódem níže / na konci bloku
   const issueLines = new Set(issues.map(issueLine));
+  // hranice tarifu u vlastního razítka (AG28-07): místo řádku textu záznam se strojovými údaji
+  const limit = op.cmd.k === "views" && op.cmd.cmd.op === "tlayout" ? docLimit(r.doc, [r.doc.drawings?.[activeSheetIndex(r.doc)]?.id ?? ""]) : null;
+  if (limit) {
+    issueLines.add(`ℹ ${limit.tell_user}`);
+    coded(ctx, "plan.limit", { args: [limit.tell_user], data: limit });
+  }
   const observe = op.cmd.k === "status" || op.cmd.k === "export";
   // 22i: příkaz, který list mění, je jen přijatý (ℹ „… – výsledek po vyhodnocení listu níže“) – ✓ listu nebo jeho ✗/⚠ přijde
   // po vyhodnocení (engine/drawing-track.ts). Pozorování (stav, export, kontrola tolerancí) hlásí výsledek hned; má-li na

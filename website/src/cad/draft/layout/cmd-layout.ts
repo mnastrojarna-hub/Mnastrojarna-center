@@ -15,7 +15,7 @@ import { addLayout, copyLayout, drawingArea, findLayout, isFrameBlock, layoutsOf
 import { activeViewport, layoutState, setSpace } from "./state";
 import type { DInsert, DViewport } from "./types";
 import { defaultDraftTitle, namedDraftTitle, setDraftTitle } from "../../w28razitko/draft";
-import { titleRightNote } from "../../w28razitko/right";
+import { titleLimit } from "../../w28tarify/limit";
 import { fold, isW, parseRatio, ratioLabel, ratioToScale, scaleToRatio, unitMm, vpInv, vpPolygon, vpScaleLabel } from "./util";
 import { xfPt } from "../geom";
 
@@ -174,7 +174,11 @@ registerCommand({
       const t = isAny(a[1], W.builtin) ? null : namedDraftTitle(a[1]);
       c.tx.setModel((mm) => setDraftTitle(mm, t));
       c.log(t ? tr("✓ razítko listů: „{0}“ – vyplněné údaje zůstaly", t.name ?? "") : tr("✓ razítko listů: vestavěné ISO 7200 – vyplněné údaje zůstaly"));
-      if (t && titleRightNote()) c.log(`ℹ ${titleRightNote()}`);
+      const limit = t && titleLimit([t]); // hranice tarifu (AG28-07)
+      if (limit) {
+        c.out("plan_limit", limit);
+        c.log(`ℹ ${limit.tell_user}`);
+      }
       return;
     }
     if (isAny(op, W.copy)) {

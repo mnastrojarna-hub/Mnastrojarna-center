@@ -36,7 +36,7 @@ async function readOnly(h: TaskHost, file: string, script: string[]): Promise<Ou
   if (!fs.existsSync(src) || !fs.statSync(src).isFile()) return bad(tr("soubor „{0}“ neexistuje", file));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mcad-cteni-"));
   const { NodeMcpEngine } = await import("../cli/mcp");
-  const e: NodeMcpEngine = new NodeMcpEngine({ ...h.io, cwd: dir }, { ...h.args, out: "." }, { roots: [path.dirname(src)] });
+  const e: NodeMcpEngine = new NodeMcpEngine({ ...h.io, cwd: dir }, { ...h.args, out: "." }, { ...h.x, roots: [path.dirname(src)] });
   try {
     const r = await e.exec([`otevřít "${path.basename(src)}"`, ...script].join("\n"), { strict: false, formats: "none", share: false, full: true });
     return { text: r.text, isError: r.isError, ...(r.structured ? { structured: r.structured } : {}) };

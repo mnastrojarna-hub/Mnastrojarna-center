@@ -109,15 +109,17 @@ export type SelftestArgs = { cmd: "selftest"; json: boolean; lang: CadLang; time
 export type ReportArgs = { cmd: "report"; input?: string; text?: string; flush?: boolean; status?: boolean; out?: string; lang: CadLang; bypass?: string; tool?: string; /** kolo 18 (OB18-10): třída cíle odmítnutí háku */ target?: string };
 /** vlna 26 (M26-01): `mcad live start|join|status|link|get|end` – živá relace přes víc běhů (w26gui/live-cmd.ts); hold = vnitřní proces držitele */
 export type LiveArgs = { cmd: "live"; op: "start" | "join" | "status" | "link" | "get" | "end" | "hold"; link?: string; name: string; edit: boolean; fresh: boolean; open?: string; out: string; hours: number; json: boolean; lang: CadLang };
-export type CliArgs = LiveArgs | RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | McpArgs | EndArgs | KitArgs | VerifyArgs | DfmArgs | AnswerArgs | MessageArgs | BatchArgs | OutcomeArgs;
+export type CliArgs = LiveArgs | RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | McpArgs | EndArgs | KitArgs | VerifyArgs | DfmArgs | AnswerArgs | MessageArgs | BatchArgs | OutcomeArgs | TaskArgs;
 /** vlna 25 kolo 8 (r24s): `mcad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json]` – odpověď agenta = předávací zpráva MCADu (w25h/answer-check.ts) */
 export type AnswerArgs = { cmd: "odpoved"; answer: string; message?: string; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 9 (r24m): volání z háku Stop kitu – neúspěch se nahlásí */ stop?: boolean; /** kolo 10 (r24z): texty agenta dřív v tahu (detektor žádostí) */ before?: string; /** kolo 10 (r24z): pojistka háku Stop – hlášení zařadit a hned odeslat */ final?: boolean };
 /** vlna 25 kolo 9 (r24m): `mcad zprava [--out DIR] [--json]` – předávací zprávu znovu zapíše z deníku předání (w25r24m/answer-gate.ts) */
 export type MessageArgs = { cmd: "zprava"; out: string; json: boolean; lang: CadLang };
 /** vlna 28 (AG28-03): `mcad <název nástroje> ["zadání"] [--input vstup.json|-] […]` – stejné názvy jako v MCP (w28agenti/cli.ts) */
-export type OutcomeArgs = { cmd: "outcome"; tool: OutcomeTool; words: string[]; input?: string; fields: Record<string, string>; json: boolean; lang: CadLang; timeout: number; maxMem: number; auto?: AutoLimits; out?: string; noReport?: boolean };
+export type OutcomeArgs = { cmd: "outcome"; tool: OutcomeTool; words: string[]; input?: string; fields: Record<string, string>; json: boolean; lang: CadLang; timeout: number; maxMem: number; auto?: AutoLimits; out?: string; noReport?: boolean; /** AG28-06: odpovědět nejpozději za N s */ wait?: number };
+/** vlna 28 (AG28-06): `mcad stav [číslo úlohy]` (w28uloha/cli.ts) */
+export type TaskArgs = { cmd: "task"; id?: string; wait?: number; stop?: boolean; out: string; json: boolean; lang: CadLang };
 /** vlna 25 kit: `mcad mcp` (cli/mcp.ts), `mcad end` (konec zakázky – značka job-marker.ts), `mcad kit` (cli/kit.ts) */
-export type McpArgs = { cmd: "mcp"; out: string; lang: CadLang; timeout: number; maxMem: number; auto?: AutoLimits; noReport?: boolean; /** kolo 12 (mcpx): úložiště odkazů jako `run --share-store` */ shareStore?: string };
+export type McpArgs = { cmd: "mcp"; out: string; lang: CadLang; timeout: number; maxMem: number; auto?: AutoLimits; noReport?: boolean; /** kolo 12 (mcpx): úložiště odkazů jako `run --share-store` */ shareStore?: string; /** AG28-06: nejdelší čekání nástroje na úlohu (s) */ wait?: number };
 export type EndArgs = { cmd: "end"; lang: CadLang };
 export type KitArgs = { cmd: "kit"; dir: string; target: "claude" | "codex" | "gemini" | "all"; force: boolean; lang: CadLang };
 /** `mcad overit <výstup> <deník> [--out DIR] [--json]` – doklad původu výstupu (vlna 25, A10 – engine/provenance-replay.ts) */
@@ -152,6 +154,9 @@ const autoOf = (p: { opts: Map<string, unknown> }): { auto?: AutoLimits } => {
   const a: AutoLimits = { ...(p.opts.has("timeout") ? {} : { time: true as const }), ...(p.opts.has("max-mem") ? {} : { mem: true as const }) };
   return a.time || a.mem ? { auto: a } : {};
 };
+
+/** AG28-06: `--wait N` */
+const waitOf = (p: Parsed): { wait?: number } => (p.opts.has("wait") ? { wait: intOpt(p, "wait", 0, 0, 86_400) } : {});
 
 const LANG_IDS = CAD_LANGS.map((l) => l.id);
 const isLang = (s: string): s is CadLang => (LANG_IDS as string[]).includes(s);
@@ -358,10 +363,15 @@ export function parseArgs(argv: string[]): CliArgs {
   }
   const tool = outcomeName(cmd ?? "");
   if (tool) {
-    const VAL = ["name", "author", "number", "file", "dir", "script", "input", "out", "lang", "timeout", "max-mem"];
+    const VAL = ["name", "author", "number", "file", "dir", "script", "input", "out", "lang", "timeout", "max-mem", "wait"];
     const p = parseOpts(rest, { ...Object.fromEntries(VAL.map((k) => [k, { kind: "value" as const }])), json: { kind: "flag" }, "no-report": { kind: "flag" } }, tool);
     const fields = Object.fromEntries([["name", "name"], ["author", "author"], ["number", "drawing_number"], ["file", "file"], ["dir", "dir"], ["script", "script"]].filter(([k]) => p.opts.has(k)).map(([k, f]) => [f, String(p.opts.get(k))]));
-    return { cmd: "outcome", tool, words: p.pos, fields, ...(p.opts.has("input") ? { input: String(p.opts.get("input")) } : {}), json: p.opts.has("json"), lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576), ...autoOf(p), ...(p.opts.has("out") ? { out: String(p.opts.get("out")) } : {}), ...(p.opts.has("no-report") ? { noReport: true } : {}) };
+    return { cmd: "outcome", tool, words: p.pos, fields, ...(p.opts.has("input") ? { input: String(p.opts.get("input")) } : {}), json: p.opts.has("json"), lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576), ...autoOf(p), ...(p.opts.has("out") ? { out: String(p.opts.get("out")) } : {}), ...(p.opts.has("no-report") ? { noReport: true } : {}), ...waitOf(p) };
+  }
+  if (cmd === "stav" || cmd === "status" || cmd === "stand") {
+    const p = parseOpts(rest, { out: { kind: "value" }, wait: { kind: "value" }, stop: { kind: "flag" }, json: { kind: "flag" }, lang: { kind: "value" } }, "stav");
+    if (p.pos.length > 1) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[1]));
+    return { cmd: "task", ...(p.pos[0] ? { id: p.pos[0] } : {}), ...waitOf(p), ...(p.opts.has("stop") ? { stop: true } : {}), out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p) };
   }
   if (cmd === "live" || cmd === "živě" || cmd === "zive") {
     const p = parseOpts(rest, { name: { kind: "value" }, edit: { kind: "flag" }, new: { kind: "flag" }, open: { kind: "value" }, out: { kind: "value" }, hours: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" } }, "live");
@@ -373,11 +383,11 @@ export function parseArgs(argv: string[]): CliArgs {
   }
   // vlna 25 kit: MCP server, konec zakázky, instalace agent kitu
   if (cmd === "mcp") {
-    const p = parseOpts(rest, { out: { kind: "value" }, lang: { kind: "value" }, timeout: { kind: "value" }, "max-mem": { kind: "value" }, "no-report": { kind: "flag" }, "share-store": { kind: "value" } }, "mcp");
+    const p = parseOpts(rest, { out: { kind: "value" }, lang: { kind: "value" }, timeout: { kind: "value" }, "max-mem": { kind: "value" }, "no-report": { kind: "flag" }, "share-store": { kind: "value" }, wait: { kind: "value" } }, "mcp");
     const mcpStore = p.opts.has("share-store") ? String(p.opts.get("share-store")) : undefined; // kolo 12 (mcpx): shodně s run
     if (mcpStore !== undefined && !/^(https?:\/\/\S+|off|0|false|no)$/i.test(mcpStore)) throw new UsageError(tr("volba „{0}“ potřebuje adresu http(s)://… nebo off", "--share-store"));
     if (p.pos.length) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[0]));
-    return { cmd: "mcp", out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576), ...autoOf(p), ...(p.opts.has("no-report") ? { noReport: true } : {}), ...(mcpStore !== undefined ? { shareStore: mcpStore } : {}) };
+    return { cmd: "mcp", out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576), ...autoOf(p), ...(p.opts.has("no-report") ? { noReport: true } : {}), ...(mcpStore !== undefined ? { shareStore: mcpStore } : {}), ...waitOf(p) };
   }
   if (cmd === "end" || cmd === "konec" || cmd === "ende") {
     const p = parseOpts(rest, { lang: { kind: "value" } }, "end");
@@ -509,9 +519,10 @@ export function usageText(): string {
     tr("MCAD bez prohlížeče – textový skript dovnitř; chyby s čísly řádků, měření, soubory a odkaz ven."),
     "",
     tr("Použití:"),
-    "  mcad export_manufacturing_package \"zadání\" [--input vstup.json|-] [--script skript.txt|-] [--name \"…\"] [--number \"…\"] [--author \"…\"] [--out DIR] [--json]",
+    "  mcad export_manufacturing_package \"zadání\" [--input vstup.json|-] [--script skript.txt|-] [--name \"…\"] [--number \"…\"] [--author \"…\"] [--out DIR] [--json] [--wait N]",
     "  mcad create_3d_cad_model|create_assembly|create_manufacturing_drawing … · mcad create_manufacturing_drawing <díl.step|mcad>",
     "  mcad inspect_step_file|check_interferences <soubor.step|mcad> · mcad simulate_mechanism --file <sestava.mcad> \"příkazy\" · mcad repair_drawing --dir DIR [\"příkazy\"]",
+    "  mcad stav [U-číslo] [--wait N] [--stop] [--out DIR] [--json]",
     "  mcad start [model|výkres|sestava|překreslení] [\"název\"] [--open dokument.mcad] [--out DIR] [--json] [--full] [--live] [--lang cs|en|de]",
     "  mcad run <skript.txt|-> [--out DIR] [--formats auto|none|step,pdf,dxf,dwg,svg,stl,csv,mcad] [--json] [--full]",
     "            [--strict[=kód,…]] [--share[=model|drawing]] [--share-days N] [--share-store URL] [--doc \"…\"] [--all-docs]",
@@ -531,11 +542,12 @@ export function usageText(): string {
     '  mcad report "popis zádrhele" [--out DIR] · mcad report --flush|--status [--out DIR]',
     "  mcad help · mcad help guide · mcad help commands · mcad help cheat · mcad help search <slova>", // kolo 18 gui (NPM-04): nápověda jako samostatné příkazy
     "  mcad version · mcad selftest [--json]",
-    "  mcad mcp [--out DIR] [--lang cs|en|de] [--share-store URL|off] · mcad kit install [claude|codex|gemini|all] [--dir DIR] [--force] · mcad end",
+    "  mcad mcp [--out DIR] [--lang cs|en|de] [--share-store URL|off] [--wait 45] · mcad kit install [claude|codex|gemini|all] [--dir DIR] [--force] · mcad end",
     '  mcad report --bypass <pravidlo> [--tool <nástroj>] [--target <třída>] [--out DIR]',
     "",
     tr("Kódy ukončení: 0 bez chyb · 1 chyby ✗ · 2 přísný režim zastaven · 3 chyba použití nebo souboru · 4 pád výpočtu · 5 časový limit · 6 limit paměti · 130 přerušeno"),
     tr("Celý úkol jedním příkazem: export_manufacturing_package = zadání → model → výkres → kontrola → oprava → STEP, PDF, DXF, .mcad a protokol ve vlastní složce; stejné názvy a vstupy jako nástroje MCP. Kód 0 hotovo · 2 k potvrzení člověkem · 1 blokováno nebo chybí údaje · 3 chyba vstupu."),
+    tr("Dlouhá úloha: nástroj podle výsledku počítá ve vlastním procesu. Příkaz čeká do konce; když ho někdo ukončí dřív, úloha běží dál a mcad stav U-číslo vrátí průběh nebo výsledek, po výpadku naváže na hotové kroky. --wait N = odpovědět nejpozději za N sekund (kód 7 = ještě běží, není hotovo), --stop = zrušit. Ctrl+C úlohu zruší."),
     tr("Výstupy: --out (výchozí ./mcad-out); --formats auto = STEP + .mcad hlavního dokumentu a PDF listů výkresu."),
     tr("Protokol: stručný (≤ 2 048 B, přebytek v protocol-full.txt), --json = jeden JSON objekt, --full = celý protokol."),
     tr("mcad help guide = celý návod pro AI agenty · mcad help commands = seznam textových příkazů"),

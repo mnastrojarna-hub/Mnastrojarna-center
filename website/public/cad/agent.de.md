@@ -52,6 +52,7 @@ Eingabe ist der Befehl aus Schritt 1. Es entsteht der Ordner `mcad-out/platte`:
 | `needs_confirmation` | 2 | die Dateien sind da, aber ein Mensch muss die genannten Punkte bestätigen |
 | `blocked` | 1 | nicht übergeben; jeder Punkt hat Stelle und Befehl: `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad repair_drawing "<Befehl>" --dir <Ordner>` |
 | `needs_input` | 1 | nichts wurde gebaut; nach der fehlenden Angabe fragen und erneut aufrufen |
+| `running` | 7 | rechnet noch, nicht fertig; mit dem Werkzeug `stav` und der Aufgabennummer fragen (CLI `mcad stand U-…`), nicht erneut senden |
 
 MCAD korrigiert Tippfehler im Befehl, fehlende Maße und die Blattanordnung selbst. Maß, Form, Werkstoff oder Toleranz ändert es nie selbst. Annahmen stehen in `assumed`; dem Nutzer mitteilen. Bei fremdem STEP sind Toleranzen und Werkstoff unbekannt, der Status ist daher nie `done`. Vor der Fertigung prüft ein Mensch die Zeichnung.
 

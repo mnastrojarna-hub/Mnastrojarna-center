@@ -467,6 +467,31 @@ tolerance Ø{0}: zadání {1}, model {2}	tolerance Ø{0}: brief {1}, model {2}
 uložení {0}: ze zadání nejde určit úsek hřídele	fit {0}: the brief does not say which shaft section
 z opačné strany	from the opposite side
 díra: uložení {0} patří hladké díře – závit má toleranci u označení: díra závit M8-6H skrz v X Y	hole: fit {0} belongs to a plain hole – a thread carries its tolerance in the designation: hole thread M8-6H through at X Y
+; poslední je {0}	; the last one is {0}
+{0} má {1} minut výpočtu na serveru za měsíc, využito je {2} a tato úloha potřebuje {3}; na vlastním počítači se počítá dál bez omezení tarifem.	{0} includes {1} minutes of server computing per month, {2} are used and this task needs {3}; computing on your own machine continues without any plan limit.
+{0} nemá výpočet na serveru, tato úloha by potřebovala {1} minut; na vlastním počítači se počítá dál bez omezení tarifem.	{0} has no server computing, this task would need {1} minutes; computing on your own machine continues without any plan limit.
+{0} vlastní razítko na výkresech nemá: výkresy mají razítko MCAD software, vlastní razítko zůstává uložené v dokumentu a použije se v placeném tarifu.	{0} has no custom title block on drawings: drawings carry the MCAD software title block, the custom one stays saved in the document and is used on a paid plan.
+Bez přihlášení platí verze zdarma, která	Without signing in the free version applies, which
+Dlouhá úloha: nástroj podle výsledku počítá ve vlastním procesu. Příkaz čeká do konce; když ho někdo ukončí dřív, úloha běží dál a mcad stav U-číslo vrátí průběh nebo výsledek, po výpadku naváže na hotové kroky. --wait N = odpovědět nejpozději za N sekund (kód 7 = ještě běží, není hotovo), --stop = zrušit. Ctrl+C úlohu zruší.	Long task: an outcome tool computes in its own process. The command waits until the end; if it is terminated earlier, the task keeps running and mcad status U-number returns the progress or the result, after a failure it continues from the finished steps. --wait N = answer within N seconds (code 7 = still running, not finished), --stop = cancel. Ctrl+C cancels the task.
+minuty výpočtu na serveru; kolik, určuje tarif firmy	minutes of server computing; how many depends on the company plan
+Na této zakázce právě pracuje úloha {0} – nejdřív počkej na její výsledek: nástroj stav, task="{0}" (zrušit: stop=true).	Task {0} is working on this job right now – wait for its result first: tool stav, task="{0}" (cancel: stop=true).
+Na této zakázce právě pracuje úloha {0} – počkej na její výsledek: mcad stav {0} (zrušit: mcad stav {0} --stop).	Task {0} is working on this job right now – wait for its result: mcad status {0} (cancel: mcad status {0} --stop).
+Po výpadku navázala ({0}. pokus).	It continued after a failure (attempt {0}).
+Průběh: {0} hotových kroků, teď {1}; běží {2} s, poslední posun před {3} s.	Progress: {0} steps finished, now {1}; running {2} s, last progress {3} s ago.
+příprava	preparation
+řádek {0} z {1}	line {0} of {1}
+Tarif {0}	Plan {0}
+Úloha „{0}“ ve složce {1} není{2}	There is no task “{0}” in folder {1}{2}
+Úloha {0} ({1}) ještě běží – NENÍ HOTOVO, zatím nic nepředávej.	Task {0} ({1}) is still running – NOT FINISHED, do not hand anything over yet.
+Úloha {0} je zrušená, nic hotového nevydala.	Task {0} is cancelled, it delivered nothing finished.
+Úloha {0} nemá uložený výsledek – spusť zadání znovu.	Task {0} has no saved result – run the request again.
+Úloha {0} se nedokončila: její proces {1}× po sobě skončil dřív, než dopočítal další krok. Zadání zmenši nebo rozděl, případně spusť mcad v terminálu, který dlouhé procesy neukončuje.	Task {0} did not finish: its process ended {1}× in a row before completing another step. Make the request smaller or split it, or run mcad in a terminal that does not terminate long processes.
+Ve složce {0} žádná úloha není.	There is no task in folder {0}.
+vlastní razítko s logem na výkresech	a custom title block with a logo on drawings
+Zeptej se znovu nástrojem stav s task="{0}" – vrátí průběh, nebo hotový výsledek. Zadání znovu neposílej.	Ask again with the tool stav and task="{0}" – it returns the progress or the finished result. Do not send the request again.
+Zeptej se znovu: mcad stav {0} – vrátí průběh, nebo hotový výsledek. Zadání znovu neposílej.	Ask again: mcad status {0} – it returns the progress or the finished result. Do not send the request again.
+
+
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data missing on the model – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}
@@ -474,3 +499,4 @@ STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerance
 výkres nese starší tolerance než model: výkres aktualizovat tolerance (list se sám nepřepíše)	the drawing carries older tolerances than the model: drawing update tolerances (the sheet is never rewritten on its own)
 model bez výkresu není úplný: doplň údaje u vypsaných ploch (tolerance plocha …, tolerance obecná …), pak bez výkresu kontrola	the model without a drawing is incomplete: add the data on the listed faces (tolerance face …, tolerance general …), then without drawing check
 v souboru STEP chybí některé tolerance: údaje bez plochy zadej znovu (tolerance plocha …) a export zopakuj; chybí-li dál, předej i výkres	some tolerances are missing in the STEP file: enter data without a face again (tolerance face …) and repeat the export; if still missing, hand over the drawing too
+hranice tarifu: {0}	plan limit: {0}

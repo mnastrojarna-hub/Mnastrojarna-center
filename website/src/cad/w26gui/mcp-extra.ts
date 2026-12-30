@@ -9,6 +9,7 @@ import type { ShareView } from "../cli/args";
 import type { AgentState } from "../engine/agent-state";
 import type { McpEngine, ToolResult } from "../cli/mcp";
 import type { RunReport } from "../engine/protocol-types";
+import { planLimits } from "../w28tarify/limit";
 import type { LiveOut } from "./live-cmd";
 
 import { DFM_TECHS } from "../w26vyroba/dfm-types";
@@ -135,6 +136,7 @@ export function runStructured(report: RunReport, agent: AgentState | null | unde
     ...(agent ? { job: { id: agent.job?.id ?? null, verified: agent.verified, open: agent.open, missing: agent.missing, verdicts: agent.verdicts } } : {}),
     documents: report.docs.map((d) => ({ name: d.name, kind: d.kind })),
     files: report.files.map((f) => ({ name: f.name, bytes: f.bytes })),
+    ...planLimits(report),
     links: (report.shares ?? (report.share ? [report.share] : [])).map((s) => s.url),
   };
 }

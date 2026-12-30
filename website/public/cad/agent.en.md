@@ -52,6 +52,7 @@ The input is the command from step 1. It creates the folder `mcad-out/plate`:
 | `needs_confirmation` | 2 | the files exist, but a person must confirm the listed points |
 | `blocked` | 1 | do not hand over; each point has a place and a command: `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad repair_drawing "<command>" --dir <folder>` |
 | `needs_input` | 1 | nothing was built; ask for the missing data and call again |
+| `running` | 7 | still computing, not finished; ask with the tool `stav` and the task number (CLI `mcad status U-…`), do not send the request again |
 
 MCAD repairs a mistyped command, missing dimensions and the sheet layout by itself. It never changes a dimension, shape, material or tolerance by itself. Assumptions are listed in `assumed`; tell the user. For an imported STEP, tolerances and material are unknown, so the status is never `done`. A person checks the drawing before manufacturing.
 

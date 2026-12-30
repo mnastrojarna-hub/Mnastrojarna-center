@@ -2,11 +2,11 @@
  * `mcad export_manufacturing_package "zadání"` a další nástroje podle výsledku z příkazové řádky (vlna 28, AG28-01/03).
  * Vstup: zadání jako argument, pole jako volby, nebo celý vstup nástroje v JSON (`--input vstup.json`, `-` = stdin).
  * Kód ukončení: 0 = hotovo, 2 = k potvrzení (soubory vznikly, body čekají na člověka), 1 = blokováno nebo chybí údaje,
- * 3 = chyba vstupu.
+ * 3 = chyba vstupu, 7 = ještě běží (jen s --wait; AG28-06, w28uloha/cli.ts).
  */
 import fs from "node:fs";
 import path from "node:path";
-import { DEFAULTS, type OutcomeArgs } from "../cli/args";
+import { DEFAULTS, type McpArgs, type OutcomeArgs } from "../cli/args";
 import type { Io } from "../cli/main";
 import { tr } from "../i18n";
 import { outcomeSchema } from "./names";
@@ -39,7 +39,10 @@ export async function cmdOutcome(a: OutcomeArgs, io: Io): Promise<number> {
     if (input[key] === undefined) input[key] = words;
   }
   if (a.out !== undefined && "out" in props) input.out = a.out;
-  const r = await runOutcome(a.tool, input, { io, args: { cmd: "mcp", out: a.out ?? DEFAULTS.out, lang: a.lang, timeout: a.timeout, maxMem: a.maxMem, ...(a.auto ? { auto: a.auto } : {}), ...(a.noReport ? { noReport: true } : {}) } });
+  const args: McpArgs = { cmd: "mcp", out: a.out ?? DEFAULTS.out, lang: a.lang, timeout: a.timeout, maxMem: a.maxMem, ...(a.auto ? { auto: a.auto } : {}), ...(a.noReport ? { noReport: true } : {}) };
+  const long = await (await import("../w28uloha/cli")).outcomeTask(a.tool, input, args, io, { json: a.json, out: args.out, ...(a.wait !== undefined ? { wait: a.wait } : {}) });
+  if (long !== null) return long;
+  const r = await runOutcome(a.tool, input, { io, args });
   io.stdout(a.json ? JSON.stringify(r.structured ?? { status: "failed", text: r.text }) : r.text);
   if (r.task) return r.task.status === "done" ? 0 : r.task.status === "needs_confirmation" ? 2 : 1;
   return r.isError ? 1 : 0;

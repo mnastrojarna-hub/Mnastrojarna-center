@@ -467,6 +467,31 @@ tolerance Ø{0}: zadání {1}, model {2}	Toleranz Ø{0}: Vorgabe {1}, Modell {2}
 uložení {0}: ze zadání nejde určit úsek hřídele	Passung {0}: Der Wellenabschnitt geht aus der Vorgabe nicht hervor
 z opačné strany	von der Gegenseite
 díra: uložení {0} patří hladké díře – závit má toleranci u označení: díra závit M8-6H skrz v X Y	Bohrung: Passung {0} gehört zu einer glatten Bohrung – beim Gewinde steht die Toleranz in der Bezeichnung: bohrung gewinde M8-6H durch bei X Y
+; poslední je {0}	; die letzte ist {0}
+{0} má {1} minut výpočtu na serveru za měsíc, využito je {2} a tato úloha potřebuje {3}; na vlastním počítači se počítá dál bez omezení tarifem.	{0} {1} Minuten Serverberechnung pro Monat, davon {2} verbraucht, diese Aufgabe braucht {3}; auf dem eigenen Rechner wird ohne Tarifgrenze weiter gerechnet.
+{0} nemá výpočet na serveru, tato úloha by potřebovala {1} minut; na vlastním počítači se počítá dál bez omezení tarifem.	{0} keine Serverberechnung, diese Aufgabe würde {1} Minuten brauchen; auf dem eigenen Rechner wird ohne Tarifgrenze weiter gerechnet.
+{0} vlastní razítko na výkresech nemá: výkresy mají razítko MCAD software, vlastní razítko zůstává uložené v dokumentu a použije se v placeném tarifu.	{0} kein eigenes Schriftfeld auf Zeichnungen – sie tragen das Schriftfeld MCAD software, das eigene bleibt im Dokument gespeichert und wird in einem bezahlten Tarif verwendet.
+Bez přihlášení platí verze zdarma, která	Ohne Anmeldung gilt die kostenlose Version:
+Dlouhá úloha: nástroj podle výsledku počítá ve vlastním procesu. Příkaz čeká do konce; když ho někdo ukončí dřív, úloha běží dál a mcad stav U-číslo vrátí průběh nebo výsledek, po výpadku naváže na hotové kroky. --wait N = odpovědět nejpozději za N sekund (kód 7 = ještě běží, není hotovo), --stop = zrušit. Ctrl+C úlohu zruší.	Lange Aufgabe: Ein Ergebniswerkzeug rechnet in einem eigenen Prozess. Der Befehl wartet bis zum Ende; wird er vorher beendet, läuft die Aufgabe weiter und mcad stand U-Nummer liefert den Fortschritt oder das Ergebnis, nach einem Ausfall setzt sie bei den fertigen Schritten fort. --wait N = spätestens nach N Sekunden antworten (Code 7 = läuft noch, nicht fertig), --stop = abbrechen. Strg+C bricht die Aufgabe ab.
+minuty výpočtu na serveru; kolik, určuje tarif firmy	Minuten Serverberechnung; wie viele, bestimmt der Tarif der Firma
+Na této zakázce právě pracuje úloha {0} – nejdřív počkej na její výsledek: nástroj stav, task="{0}" (zrušit: stop=true).	An diesem Auftrag arbeitet gerade die Aufgabe {0} – warte zuerst auf ihr Ergebnis: Werkzeug stav, task="{0}" (abbrechen: stop=true).
+Na této zakázce právě pracuje úloha {0} – počkej na její výsledek: mcad stav {0} (zrušit: mcad stav {0} --stop).	An diesem Auftrag arbeitet gerade die Aufgabe {0} – warte auf ihr Ergebnis: mcad stand {0} (abbrechen: mcad stand {0} --stop).
+Po výpadku navázala ({0}. pokus).	Nach einem Ausfall fortgesetzt ({0}. Versuch).
+Průběh: {0} hotových kroků, teď {1}; běží {2} s, poslední posun před {3} s.	Fortschritt: {0} Schritte fertig, jetzt {1}; läuft {2} s, letzter Fortschritt vor {3} s.
+příprava	Vorbereitung
+řádek {0} z {1}	Zeile {0} von {1}
+Tarif {0}	Tarif {0}:
+Úloha „{0}“ ve složce {1} není{2}	Die Aufgabe „{0}“ gibt es im Ordner {1} nicht{2}
+Úloha {0} ({1}) ještě běží – NENÍ HOTOVO, zatím nic nepředávej.	Aufgabe {0} ({1}) läuft noch – NICHT FERTIG, noch nichts übergeben.
+Úloha {0} je zrušená, nic hotového nevydala.	Aufgabe {0} ist abgebrochen, sie hat nichts Fertiges geliefert.
+Úloha {0} nemá uložený výsledek – spusť zadání znovu.	Aufgabe {0} hat kein gespeichertes Ergebnis – starte die Aufgabe neu.
+Úloha {0} se nedokončila: její proces {1}× po sobě skončil dřív, než dopočítal další krok. Zadání zmenši nebo rozděl, případně spusť mcad v terminálu, který dlouhé procesy neukončuje.	Aufgabe {0} wurde nicht fertig: Ihr Prozess endete {1}× hintereinander, bevor er einen weiteren Schritt abgeschlossen hatte. Verkleinere oder teile die Aufgabe, oder starte mcad in einem Terminal, das lange Prozesse nicht beendet.
+Ve složce {0} žádná úloha není.	Im Ordner {0} gibt es keine Aufgabe.
+vlastní razítko s logem na výkresech	ein eigenes Schriftfeld mit Logo auf Zeichnungen
+Zeptej se znovu nástrojem stav s task="{0}" – vrátí průběh, nebo hotový výsledek. Zadání znovu neposílej.	Frage erneut mit dem Werkzeug stav und task="{0}" – es liefert den Fortschritt oder das fertige Ergebnis. Sende die Aufgabe nicht noch einmal.
+Zeptej se znovu: mcad stav {0} – vrátí průběh, nebo hotový výsledek. Zadání znovu neposílej.	Frage erneut: mcad stand {0} – liefert den Fortschritt oder das fertige Ergebnis. Sende die Aufgabe nicht noch einmal.
+
+
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	ohne Zeichnung: am Modell fehlen {0} Angaben – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Toleranzen sind in der Datei – {0}
@@ -474,3 +499,4 @@ STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Tolera
 výkres nese starší tolerance než model: výkres aktualizovat tolerance (list se sám nepřepíše)	die Zeichnung trägt ältere Toleranzen als das Modell: zeichnung aktualisieren toleranzen (das Blatt wird nie von selbst überschrieben)
 model bez výkresu není úplný: doplň údaje u vypsaných ploch (tolerance plocha …, tolerance obecná …), pak bez výkresu kontrola	das Modell ohne Zeichnung ist unvollständig: Angaben an den genannten Flächen ergänzen (toleranz fläche …, toleranz allgemein …), dann ohne zeichnung prüfen
 v souboru STEP chybí některé tolerance: údaje bez plochy zadej znovu (tolerance plocha …) a export zopakuj; chybí-li dál, předej i výkres	in der STEP-Datei fehlen Toleranzen: Angaben ohne Fläche neu angeben (toleranz fläche …) und Export wiederholen; fehlen sie weiter, auch die Zeichnung übergeben
+hranice tarifu: {0}	Tarifgrenze: {0}
