@@ -571,7 +571,9 @@ function holeTextsOf(doc: CadDoc, g: PartGeom): HoleText[] {
   const size = Math.max(1e-6, ...g.bbox[1].map((v, i) => v - g.bbox[0][i]));
   return primHoles(doc, g, doc.features.filter((f): f is HoleF => f.type === "hole" && !f.suppressed), 1e-4 * size + 1e-3).holes.flatMap((f) => {
     if (f.end && f.end.kind !== "blind" && f.end.kind !== "throughAll") return [];
-    const text = holeCallout(f, 1).join(" ");
+    // předepsané uložení patří i do tabulky: „Ø10H7 skrz“
+    const fit = doc.functional?.find((m) => m.feature === f.id && /^[A-Za-z]{1,2}\d{1,2}$/.test(m.tol ?? ""))?.tol;
+    const text = holeCallout(f, 1).join(" ").replace(/^Ø\d+(?:,\d+)?/, (d) => d + (fit ?? ""));
     const sided = !!holeHeadOf(f)?.d || !(f.end ? f.end.kind === "throughAll" : !(f.depth > 0));
     return featureInstances(doc, f).map((p) => ({ p, dir: drillDir(f), text, sided }));
   });

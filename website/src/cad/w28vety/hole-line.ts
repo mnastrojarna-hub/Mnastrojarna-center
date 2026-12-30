@@ -11,6 +11,9 @@ const ALONE = new RegExp(`^${FIT}$`);
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const isDepth = (t: string | undefined) => !!t && /^(hloubk[auyo]u?|deep|depth|tiefe?|tief)$/.test(fold(t));
 const INTO = new Set(["do", "to", "bis"]);
+/** vata mezi „zahloubení“ a průměrem: „zahloubená válcově průměr 6 a do hloubky 4“ */
+const isFill = (t: string | undefined) => !!t && /^(valcov(e|a|y|ym)|prumer(u|em)?|o|cylindrical(ly)?|diameter|dia|zylindrisch(e|es)?|durchmesser|ø|⌀)$/.test(fold(t));
+const AND = new Set(["a", "and", "und"]);
 
 export function plainHole(input: readonly string[], canon: (t: string) => string): { tokens: string[]; fit?: string } {
   let tokens = input.slice();
@@ -23,7 +26,15 @@ export function plainHole(input: readonly string[], canon: (t: string) => string
     fit = tokens[1];
     tokens = [tokens[0], ...tokens.slice(2)];
   }
-  const cb = tokens.findIndex((t) => canon(t) === "counterbore");
+  const cb = tokens.findIndex((t) => canon(t) === "counterbore" || /^zahlouben[ayo]u?$/.test(fold(t)));
+  if (cb >= 0) {
+    let n = cb + 1;
+    while (isFill(tokens[n])) n++;
+    if (NUM.test(tokens[n] ?? "")) {
+      tokens.splice(cb, n - cb, "zahloubení");
+      if (AND.has(fold(tokens[cb + 2] ?? "")) && (INTO.has(fold(tokens[cb + 3] ?? "")) || isDepth(tokens[cb + 3]))) tokens.splice(cb + 2, 1);
+    }
+  }
   if (cb >= 0 && NUM.test(tokens[cb + 1] ?? "")) {
     const at = INTO.has(fold(tokens[cb + 2] ?? "")) ? cb + 3 : cb + 2;
     // jediná hloubka na řádku bez „skrz“ patří díře, ne zahloubení

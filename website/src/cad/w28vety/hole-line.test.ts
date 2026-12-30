@@ -14,7 +14,7 @@ describe("díra, jak ji píše strojař", () => {
     expect(hole(t)).toMatchObject({ diameter: 10, depth: 0, position: [30, 30, expect.anything()] });
     expect(marks(t)).toEqual([{ kind: "mark", target: [hole(t).name, "H7"], sizeOnly: true }]);
   });
-  it.each(["díra 3,2 skrz zahloubení 6 hloubka 4 v 30 30", "díra 3,2 skrz v 30 30 zahloubení 6 do hloubky 4", "díra 3,2 skrz v 30 30 zahloubení 6 4"])("%s: hloubka patří zahloubení", (t) => {
+  it.each(["díra 3,2 skrz zahloubení 6 hloubka 4 v 30 30", "díra 3,2 skrz v 30 30 zahloubení 6 do hloubky 4", "díra 3,2 skrz v 30 30 zahloubení 6 4", "díra 3,2 skrz zahloubení válcové 6 hloubka 4 v 30 30", "díra 3,2 skrz zahloubená válcově průměr 6 a do hloubky 4 v 30 30", "hole 3.2 through counterbore diameter 6 depth 4 at 30 30", "bohrung 3,2 durch senkung durchmesser 6 tiefe 4 bei 30 30"])("%s: hloubka patří zahloubení", (t) => {
     expect(ops(t).errors).toEqual([]);
     expect(lintOp(ops(t).ops.at(-1)!, t)).toEqual([]);
     expect(hole(t)).toMatchObject({ diameter: 3.2, depth: 0, kind: "counterbore", cbDiameter: 6, cbDepth: 4 });
