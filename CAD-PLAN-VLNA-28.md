@@ -322,7 +322,7 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-07 | Hlášení: každá chyba ze zkoušky dojde sama do Supabase, stáhne se, opraví s testem a uzavře | seznam nálezů × hlášení bez chybějícího řádku | rozpracováno: hlášení chodí sama, chyby ze zkoušky se opravují průběžně; závěrečný běh naostro zbývá |
 | MO28-08 | Chyběl výpočet pevnosti a únavy dílů – napětí, průhyb, bezpečnost, počet cyklů | příkaz `pevnost` (statika, tlak, moment, otáčky, tíha, ohřátí, únava, vlastní kmity) a okno Nástroje › Analýza › Pevnost s barevnou mapou; ruční příklady sedí (konzola 120 MPa, 0,381 mm) – `w28pevnost/*`; nic neříká „ověřeno“, jen podklad pro návrh | hotovo textem, okno se zkouší |
 | MO28-09 | Hustoty běžných leteckých a žárupevných slitin (Inconel 718 a 625, 36NiCrMo16), aby sestava měla hmotnost | hmotnost motoru bez otazníku | **hotovo** Inconel 718 a 625; 36NiCrMo16 je ocel |
-| MO28-10 | Automatický výkres: kóty kuželových ploch a falešná hláška, že díra v geometrii není | výkres skříně motoru bez ručního dokótování kuželů a bez falešné hlášky | nález |
+| MO28-10 | Automatický výkres: kóty kuželových ploch a falešná hláška, že díra v geometrii není | výkres skříně motoru bez ručního dokótování kuželů a bez falešné hlášky | hotovo: kuželová skříň se okótuje sama (Ø obou konců, délky, řez), falešná hláška se neopakuje; ověřeno 30. 12. 2026 |
 | MO28-11 | Výkres skříně s řadou příčných děr se nedopočítal ani za 5 minut | zakrytí čar podle jemné sítě, čáry zůstávají přesné; shoda s přesným výpočtem v testu; skříň 41 s | **hotovo** |
 | MO28-12 | Popisy děr na rotačních dílech: slepé díry z druhé strany měly výšku každé díry zvlášť, 22 příčných děr „10× Ø34“, dvě příruby „80× Ø11“ | pohled ze strany ústí, jeden popis na řadu a na každou roztečnou kružnici, kontrola kót ho uzná | **hotovo** |
 | MO28-13 | Stěna z jedné křivky skici vzniká jako desítky válcových plošek (profilové žebro 102 ploch, střední skříň 2 526): pomalé průniky, výkres skříně se nedokončí, STEP není hladký | jedna hladká plocha na křivku u nových dílů; staré projekty beze změny; výkres střední skříně do 2 minut | **hotovo** – nová křivka je jedna plocha plynulá i v zakřivení (C2); starší projekty zůstávají z oblouků (textem `oblouky`) |
@@ -381,7 +381,7 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-66 | Kóty Ø1514,638 a 316,079 a šrafovaná žebra v podélném řezu | kóty z kuželů nejvýš na setinu nebo přes úhel; žebra a vzpěry podélně nešrafovat | hotovo na větvi 30. 12. 2026 |
 | MO28-67 | Skříň ventilátoru: A0, 86/100, odkaz „72× Ø13“ vede přes celý pohled | odkaz krátký, list ≥ 95/100 | odkaz krátký, hotovo na větvi (vydání 8), list 90/100; zbývá detail drobných kót 20 mm, 3D náhled a rozlišení přední / zadní příruby u dvou skupin 72× Ø13 |
 | MO28-68 | Výstupní skříň turbíny: 11 svislých Ø, pět kót se nevešlo, list je pracovní | tabulka bodů i tady, list hotový | **hotovo** na větvi: A1, 96/100, HOTOVO pro výrobu |
-| MO28-69 | Střední skříň: jedna svislá kóta 500 bez Ø; čísla pozic turbíny a kompresoru nejdou po sobě | Ø u všech průměrů, pozice popořadě | list 100/100; kóta 500 je vzdálenost rovných konců žeber, ne průměr – bez Ø je správně. Zbývá pořadí pozic na listech sestav |
+| MO28-69 | Střední skříň: jedna svislá kóta 500 bez Ø; čísla pozic turbíny a kompresoru nejdou po sobě | Ø u všech průměrů, pozice popořadě | rozpracováno: kusovník neřeže názvy, písmena v detailu obrysu se nepřeškrtávají, detail v 1:1; zbývá pořadí pozic na listech sestav |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | rozpracováno: MCP server běží na Supabase projektu CADu a celá cesta (návrh, potvrzení, otevření v prohlížeči) je vyzkoušená; zbývá zkouška přímo v ChatGPT a Claude z účtů majitele. |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 
@@ -583,8 +583,8 @@ Velké výpočty nepůjdou v prohlížeči – potřebují výpočetní server (
 | Bod | Co | Stav |
 |---|---|---|
 | SI28-01 | Rozhodnutí o výpočetním jádru: co v prohlížeči, co na serveru, hotové řešiče a jejich licence, vlastní části | otevřeno |
-| SI28-02 | Potrubí a hydraulika: průtok, tlaková ztráta, kolena, ventily, čerpadlo, hydraulický válec (rychlý výpočet v prohlížeči) | rozpracováno (větev claude/w28-simulace) |
-| SI28-03 | Vedení tepla a ohřev dílu na síti, kterou už má pevnost; teplotní napětí a roztažení | rozpracováno (větev claude/w28-simulace) |
+| SI28-02 | Potrubí a hydraulika: průtok, tlaková ztráta, kolena, ventily, čerpadlo, hydraulický válec (rychlý výpočet v prohlížeči) | hotovo na větvi vydání 9: potrubí, čerpadlo, válec; textem i oknem, shoda s ručními příklady |
+| SI28-03 | Vedení tepla a ohřev dílu na síti, kterou už má pevnost; teplotní napětí a roztažení | hotovo na větvi vydání 9: ustálený stav i ohřev v čase, barevná mapa, tepelné napětí; zbývá sálání a vlastnosti podle teploty jako další krok |
 | SI28-04 | Aerodynamický tunel: obtékání dílu a sestavy, vztlak, odpor, tlak na povrchu (podzvukově) | otevřeno |
 | SI28-05 | Proudění uvnitř dílů: kanály, ventily, chlazení, míchání | otevřeno |
 | SI28-06 | Stlačitelné a nadzvukové proudění: rázové vlny, trysky, vstupy, náporové motory | otevřeno |

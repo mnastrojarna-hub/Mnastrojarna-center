@@ -19894,6 +19894,7 @@ export const EN: Record<string, string> = {
  "Vypočítat pohyb znovu": "Compute the motion again",
  "Vypočteno": "Computed",
  "Výpočtový průměr dp": "Pitch diameter dp",
+ "Výpočty": "Calculations",
  "Výpočty aplikace (id, stav, revize vstupu):": "Application computations (id, state, input revision):",
  "vypršela": "expired",
  "vypsáno {0} z {1}": "{0} of {1} listed",
