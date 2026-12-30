@@ -1,5 +1,13 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **30. 12. 2026 pozdě v noci – kde navázat (majitel: pokračovat 31. 12.):** vydání 9 je na webu a ověřené (`f236685d`, CLI `0.1.0-78090058`),
+> fronta hlášení je prázdná, `main` je srovnaný. Chystá se **vydání 10** na větvi `claude/w28-vydani-10`: vzduchový tunel (SI28-04), rychlejší list
+> velké sestavy (VE28-16, 565 → 194 s), dvě kóty na jedné čáře (MO28-80), společné razítko sady (MO28-81), kontrola objemů a vah (MO28-82).
+> Souběžné větve ke sloučení: `claude/w28-okno` (VE28-02, 13), `claude/w28-klikani` (motor klikáním MO28-02, 03), `claude/w28-step-rychlost` (VE28-15).
+> Postup: 1. dokončit MO28-82 (`python objem.py *.step`, potřebuje OCP); 2. dopustit sady testů výkresů (`w26vykres`, `w28motor`, `w28vykresy2`,
+> `w27vykres`, parita); 3. sloučit tři větve, překlady `.ts` znovu vyrobit; 4. build + `vetev-testy.yml` → PR → nasazení; 5. zbytek MO28-81,
+> hlavní výkres motoru (MO28-04), tolerance a namáhání (MO28-05, 06), pak KT28, plugin, provoz 10–15 lidí, 3D tisk.
+
 > **30. 12. 2026 noc (větev `claude/w28-vydani-9`):** připravuje se vydání 9. Nové: simulace proudění v potrubí a tepla (SI28-02, 03, okno „Výpočty“), malé sdílené odkazy (`w28rychlost/share-size.test.ts`), příkaz `číslo "MD-001"` (číslo výkresu bez listu), `výkresy dílů` kreslí list jako `výkres auto`, dlouhé úlohy pro agenty (`w28uloha/`, `mcad stav`, návratový kód 7), hranice tarifu (`plan.limit`), hlášení chyb bez jmen dílů (`w28hlaseni/user-names.ts` – jména `<díl 1>`, technický obsah zůstává). Motor vydanou verzí: 111 dílů, 3 558 kusů, 0 průniků. Souběžné větve: `claude/w28-vykres-1000` (deska s 1 000 děrami), `claude/w28-tunel` (aerodynamický tunel).
 
 > **30. 12. 2026 večer (větev `claude/w28-vydani-8`):** vydání 8 je na webu (`06564d30`, CLI `0.1.0-36e1c01c`), razítko a výkres ověřené na živé adrese. Sloučeno: vlastní razítko (`website/src/cad/w28razitko/`, o právu rozhoduje jen `right.ts`), tabulka děr pro velké desky, společný řez stovek děr (`w28rychlost/hole-batch.ts`), čtečka vět strojaře (`w28vety/`), KT28-19 a 20, měření velké sestavy. Počítadlo a CAD v hlavním menu už na webu jsou (`dd5f17ed`). Rozpracované větve: `claude/w28-vykres-1000`, `claude/w28-simulace`. Pozor: přepsaná věta zadání nesmí mít tečku hned za desetinným číslem a „in“ na konci řádku je palec. Deník bez zakázky vede jen CLI – zkoušky shody s prohlížečem používají `e2e/lib/bez-deniku.cjs`.
