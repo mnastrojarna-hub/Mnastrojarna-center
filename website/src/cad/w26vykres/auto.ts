@@ -34,6 +34,8 @@ import { tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Vec2 } from "../types";
 import { markFilled } from "../w25g/fill-mark";
 import { freeSpot, occupancy } from "./free";
+import { HOLE_MANY } from "../drawing-holetable";
+import { manyHoles, rowsLost, tagsTooDense } from "../w28vykresy2/many-holes";
 import { nextViewLetter } from "../drawing-views-agent";
 import { moveDims, planDetails } from "./details";
 import { isProposal } from "./proposals";
@@ -69,7 +71,7 @@ const viewsOf = (keys: ViewKey[], iso: boolean) => ({ ...NO_VIEWS, ...Object.fro
 const CROWDED = 60;
 /** posun celé skupiny pohledů o pár mm zachrání jen list s několika překryvy */
 const SHIFT_MAX = 20;
-const isLost = (res: Eval["res"]): boolean => (res.issues ?? []).some((x) => x.level === "error" || x.kind === "sheet-fit" || x.kind === "view-lost" || x.kind === "gear-table-overlap");
+const isLost = (res: Eval["res"]): boolean => (res.issues ?? []).some((x) => x.level === "error" || x.kind === "sheet-fit" || x.kind === "view-lost" || x.kind === "gear-table-overlap" || x.kind === "hole-table-rows");
 
 /**
  * MO28-26: list se stejnými volbami a vlastními kótami uživatele se v jednom běhu počítá jednou (volba pohledů na A2 a formát A2
@@ -225,7 +227,7 @@ export function textBeyond(res: DrawingResult, anns0: DrawingAnnotation[]): Draw
   return anns;
 }
 
-const bad = (e: Eval) => (e.lost ? 1000 : 0) + e.missing * 20 + e.overlaps * 5 + e.skipped * 5;
+const bad = (e: Eval) => (e.lost ? 1000 : 0) + rowsLost(e.res) * 100 + e.missing * 20 + e.overlaps * 5 + e.skipped * 5;
 
 export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomený řez přes všechny druhy děr místo rovného */ step?: boolean; /** největší měřítko (druhý průchod, když se vedle pohledů nevejde 3D náhled) */ cap?: number; /** přerušení dlouhého dílu (druhý průchod) */ breaks?: ViewBreakOpt[] } = {}): Promise<AutoSheetResult> {
   const log: string[] = [];
@@ -253,25 +255,32 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   const first = await evalSheet(c, s0, { ...base, views: viewsOf(asm ? ["front", "top"] : ["front"], false) }, [], false);
   const brep = first.res.brep;
   if (!brep && !(asm && first.res.views.length)) throw new Error(tr("výkres auto: model je prázdný – nejdřív vymodelujte díl"));
+  // RZ28-08: deska se stovkami děr – popisy ani souřadnicové kóty se k dírám nevejdou, polohy rovnou do tabulky děr a jen
+  // formáty, na kterých mají značky děr místo (jinak se list počítal desítkykrát: 300 děr minuta, 1000 děr přes limit)
+  const autoHoles = !base.dimHoles || base.dimHoles === "auto";
+  let many = autoHoles && !asm && manyHoles(brep) > 0;
+  if (many) Object.assign(base, { holeTable: true, holeTableView: undefined });
   const plans = asm || !brep ? planAssembly(first.res.views) : planViews(brep, featureNames(c.doc).teeth.map((t) => t.tip));
   // 1. nejúspornější sada pohledů bez chybějící kóty (vlastní poznámky uživatele jen v pohledech, které na listu jsou)
   const need = [...new Set(own.map((a) => a.view))].filter((v) => v in NO_VIEWS) as ViewKey[];
   let plan = plans.list[0];
   let top: Eval | null = null;
+  // velká deska: pohledy se zkoušejí na A0 – na A2 se tabulka s pohledem nevejde a kóty by se rozmisťovaly nadarmo
+  const trial: SheetName = many ? "A0" : "A2";
   for (const p0 of plans.list) {
     let p: ViewPlan = { ...p0, views: [...new Set([...p0.views, ...need])] };
-    let e = await evalSheet(c, s0, optsOf(p, { sheet: "A2" }), own);
+    let e = await evalSheet(c, s0, optsOf(p, { sheet: trial }), own);
     // vlna 27 (MG27-06): střed obálky může ležet v mezeře mezi díly (dva rámy vedle sebe) – prázdný řez se nekreslí
     if (p.section && e.res.issues?.some((i) => i.kind === "section-miss")) {
       p = { ...p, section: null, sectionIn: undefined };
-      e = await evalSheet(c, s0, optsOf(p, { sheet: "A2" }), own);
+      e = await evalSheet(c, s0, optsOf(p, { sheet: trial }), own);
     }
     // vlna 27: řez místo nárysu vynechá díly před rovinou – je-li bez nich obrys menší, kóty by neudaly celkové rozměry sestavy.
     // Nárys pak zůstane celý a řez je další pohled
     const [w0, w1] = [first, e].map((q) => q.res.views.find((v) => v.key === p.sectionIn));
     if (asm && w0 && w1?.sec && (w1.w < w0.w * 0.999 || w1.h < w0.h * 0.999)) {
       p = { ...p, sectionIn: undefined };
-      e = await evalSheet(c, s0, optsOf(p, { sheet: "A2" }), own);
+      e = await evalSheet(c, s0, optsOf(p, { sheet: trial }), own);
       log.push(tr("  řez A–A je samostatný pohled: bez dílů před rovinou řezu je obrys sestavy menší, celkové rozměry udává nárys"));
     }
     if (!top || e.missing < top.missing) {
@@ -279,6 +288,11 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
       plan = p;
     }
     if (!e.missing) break;
+  }
+  // tabulku si zvolily až Chytré kóty – další formáty ji mají rovnou
+  if (!many && autoHoles && !asm && (top!.res.holes?.length ?? 0) >= HOLE_MANY && Object.values(top!.res.smart?.report.holeMode ?? {}).includes("table")) {
+    many = true;
+    Object.assign(base, { holeTable: true, holeTableView: top!.res.holes![0].view as ViewKey });
   }
   // Q26-01: šikmá díra (osa mimo směry pohledů) – pomocný pohled ve směru její osy; přidá se, jen když tím ubude chybějících kót
   const skew = (top!.res.smart?.report.angSkipped ?? []).flatMap((x) => (x.kind === "hole" ? [x.dir] : []))
@@ -542,7 +556,9 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     let x = seen.get(k);
     if (!x) {
       const o = optsOf(plan, { sheet: n, orientation });
-      const sheet: DrawingDoc = { ...s0, options: o as Record<string, unknown>, annotations: turnOwn(own, sheetOptions(s0).rotation ?? 0, o.rotation ?? 0, o.views ?? NO_VIEWS) };
+      // velká deska: měřítko dají pohledy a tabulka děr; kóty (celkové rozměry) se rozmístí až na vybraném listu
+      const o1 = many ? { ...o, dimensions: "none" as const, dimRoom: 10, dimRoomMin: 0 } : o;
+      const sheet: DrawingDoc = { ...s0, options: o1 as Record<string, unknown>, annotations: turnOwn(own, sheetOptions(s0).rotation ?? 0, o.rotation ?? 0, o.views ?? NO_VIEWS) };
       const doc: CadDoc = { ...c.doc, drawings: c.doc.drawings!.map((d, i) => (i === c.idx ? sheet : d)) };
       const res = await c.compute(doc, sheetMeta(doc, sheet, c.idx, c.extras), sheetOptions(sheet));
       x = { o, scale: res.scaleValue, lost: isLost(res) };
@@ -551,6 +567,8 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     return x;
   };
   for (const t of tiers) {
+    // velká deska: na A4 a A3 se vedle tabulky děr nevejde čitelný pohled
+    if (many && !want.sheet && (t.n === "A4" || t.n === "A3")) continue;
     if (detailed) {
       // A4 vyšel, jen se na něj nevešly detaily: A3 ve stejném měřítku dá místo jim, ne většímu pohledu s nahuštěnými kótami
       const now: { e: Eval; left: number; notes: string[] } = detailed;
@@ -564,6 +582,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
       const fit = await fitOf(t.n, orientation);
       const scale = Math.min(fit.scale, cap);
       if ((fit.lost && fit.scale <= cap) || scale < t.min - 1e-9) continue;
+      if (many && !want.sheet && t.n !== "A0" && tagsTooDense(top!.res, scale)) continue;
       // se zapsaným měřítkem (list ukládá číslo, ne „auto“) se rozmístění musí vejít taky – jinak „pohledy se nevejdou“
       const e = await evalSheet(c, s0, optsOf(plan, { sheet: t.n, orientation, scale }), own);
       if (fit.scale > cap && e.lost) continue;

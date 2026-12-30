@@ -18,6 +18,7 @@
  * nekótují; hodnoty jsou z přesné geometrie (poloměr plochy, souřadnice roviny), ne z promítnutí. Co se z tělesa poznat
  * nedá (šikmé plochy, obecné kužely, plochy volného tvaru), výsledek vypíše jako „nezkontrolováno“ – nikdy ✓.
  */
+import { axisIndexOf } from "./w28rychlost/axis-index";
 import { textReq } from "./w28motor/text-req";
 import { derivedAngle, roundCorners } from "./w27vykres/angle-or-length";
 import { hexagons } from "./w27vykres/hexagon";
@@ -107,14 +108,17 @@ function historyHoles(hist: readonly DimReq[]): HistHole[] {
   return hist.flatMap((q) => (q.holes ? q.holes.centers.map((c, i) => ({ c, dir: q.holes!.dirs?.[i] ?? q.holes!.dir })) : []));
 }
 const sameAxis = (a: { p: V3; dir: V3 }, c: { p: V3; dir: V3 }) => Math.abs(Math.abs(dot(a.dir, c.dir)) - 1) < 1e-6 && axisDist(a.p, c.p, c.dir) < 0.01;
-const coaxialHole = (hs: readonly HistHole[], p: V3, d: V3) => hs.some((h) => Math.abs(Math.abs(dot(h.dir, d)) - 1) < 1e-3 && axisDist(h.c, p, d) < 0.05);
+const holeIndex = axisIndexOf<HistHole>((h) => ({ p: h.c, dir: h.dir }));
+/** válce výtahu podle osy – stovky děr na desce se neporovnávají každá s každou (RZ28-08) */
+const cylIndex = axisIndexOf<GCyl>((c) => c);
+const coaxialHole = (hs: readonly HistHole[], p: V3, d: V3) => holeIndex(hs).near(p, d).some((h) => Math.abs(Math.abs(dot(h.dir, d)) - 1) < 1e-3 && axisDist(h.c, p, d) < 0.05);
 
 /**
  * díra z historie je ve výsledném tělese: souosý vnitřní válec s poloměrem vrtání (u závitu vrták jádra ≈ 0,8 × jmenovitý
  * poloměr). Díra, kterou další prvek celou odebral (Ø20 uvnitř Ø30 skrz), v tělese není – její kótu nejde nakreslit.
  */
 export function holeInBody(g: PartGeom, c: V3, dir: V3, r: number): boolean {
-  return g.cyls.some((x) => !x.ext && Math.abs(Math.abs(dot(x.dir, dir)) - 1) < 1e-3 && axisDist(c, x.p, x.dir) < 0.05 && x.r <= r + 0.01 && x.r >= 0.6 * r - 0.01);
+  return cylIndex(g.cyls).near(c, dir).some((x) => !x.ext && Math.abs(Math.abs(dot(x.dir, dir)) - 1) < 1e-3 && axisDist(c, x.p, x.dir) < 0.05 && x.r <= r + 0.01 && x.r >= 0.6 * r - 0.01);
 }
 
 /**
@@ -716,7 +720,7 @@ function holeFloor(p: GPlane, holes: readonly HistHole[], cyls: readonly GCyl[],
     if (Math.abs(Math.abs(h.dir[k]) - 1) > 1e-3) return false;
     // stovky děr na desce: poloměr souosých válců jen jednou za díru
     let rMax = known!.get(h);
-    if (rMax === undefined) known!.set(h, (rMax = Math.max(0, ...cyls.filter((c) => Math.abs(Math.abs(dot(c.dir, h.dir)) - 1) < 1e-3 && axisDist(h.c, c.p, c.dir) < 0.05).map((c) => c.r))));
+    if (rMax === undefined) known!.set(h, (rMax = Math.max(0, ...cylIndex(cyls).near(h.c, h.dir).filter((c) => Math.abs(Math.abs(dot(c.dir, h.dir)) - 1) < 1e-3 && axisDist(h.c, c.p, c.dir) < 0.05).map((c) => c.r))));
     const r = rMax;
     return r > 0 && others.every((j) => p.box![0][j] >= h.c[j] - r - 0.01 && p.box![1][j] <= h.c[j] + r + 0.01);
   });

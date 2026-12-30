@@ -16644,6 +16644,7 @@ export const DE: Record<string, string> = {
  "Tabulka CSV": "CSV-Tabelle",
  "tabulka děr": "Bohrungstabelle",
  "Tabulka děr": "Bohrungstabelle",
+ "Tabulka děr ({0} řádků) se na list {1} nevejde – {2} řádků chybí; zvolte větší formát.": "Die Bohrungstabelle ({0} Zeilen) passt nicht auf Blatt {1} – {2} Zeilen fehlen; wählen Sie ein größeres Format.",
  "Tabulka děr ({0} řádků) překrývá pohled {1} – zvolte větší list nebo menší měřítko.": "Die Bohrungstabelle ({0} Zeilen) überdeckt die Ansicht {1} – wählen Sie ein größeres Blatt oder einen kleineren Maßstab.",
  "Tabulka děr (pohled {0}, {1}): {2}": "Bohrungstabelle (Ansicht {0}, {1}): {2}",
  "Tabulka děr (X, Y, Ø v půdorysu)": "Bohrungstabelle (X, Y, Ø in der Draufsicht)",

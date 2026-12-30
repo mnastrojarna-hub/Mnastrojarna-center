@@ -218,7 +218,8 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
     try {
       if (type === "PLANE") {
         const { pts, circles } = edgeInfo(f);
-        out.planes.push({ n: V(f.normalAt(f.center)), c: V(f.center), area, face: index, circles, ...(boxOf(pts) ? { box: boxOf(pts) } : {}) });
+        const mid = V(f.center); // jednou – u desky se stovkami děr trvá i půl vteřiny (RZ28-08)
+        out.planes.push({ n: V(f.normalAt(mid)), c: mid, area, face: index, circles, ...(boxOf(pts) ? { box: boxOf(pts) } : {}) });
         return;
       }
       if (type !== "CYLINDRE" && type !== "CONE" && type !== "TORUS") {
