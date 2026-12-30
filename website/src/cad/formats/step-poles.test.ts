@@ -60,7 +60,7 @@ describe("STEP: okraj plochy přes pól koule", () => {
     expect(Math.abs(r.measureVolume(back) / r.measureVolume(body) - 1)).toBeLessThan(5e-5);
     // žádný odkaz na smazaný záznam
     const txt = new TextDecoder().decode(bytes);
-    const has = new Set([...txt.matchAll(/^#(\d+) = /gm)].map((m) => m[1]));
+    const has = new Set([...txt.matchAll(/^#(\d+) ?= ?/gm)].map((m) => m[1]));
     expect([...txt.matchAll(/#(\d+)/g)].filter((m) => !has.has(m[1]))).toEqual([]);
   }, 60_000);
 });
