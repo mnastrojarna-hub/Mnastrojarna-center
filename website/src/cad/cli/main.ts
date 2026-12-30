@@ -27,6 +27,7 @@ import { detectDevCopy } from "../w25hlaseni19/dev-copy";
 import { guardedShareStore } from "./share-guard";
 import { adoptOldHome, adoptOldOut } from "../w28jmeno/old-files";
 import { fillOldEnv } from "../w28jmeno/old-name";
+import { countAgentRun } from "../w28pocitadlo/usage-node";
 import { noteBug, quiet } from "../w28hlaseni/quiet"; // vlna 25 a15: checkout / test nesdílí na produkci
 
 /** pomocné CAD jádro (part-worker.ts `PART_TAG`) – literál, aby hlavní vlákno nenačítalo graf vlákna běhu */
@@ -310,7 +311,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   const marked = jm16?.markRunStartedJob(io, outDir, preJob, { version: cliVersion(io.entry), defaultUrl: (await import("../issue-report")).CAD_ISSUE_ENDPOINT });
   if (marked) io.stderr(marked);
   // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu (auto-report-cli.ts) – nikdy nezmění kód ukončení
-  const auto = await autoReportAfterRun(io, a, outDir, outcome.report, script);
+  const [auto] = await Promise.all([autoReportAfterRun(io, a, outDir, outcome.report, script), a.verifyOnly ? null : countAgentRun(outcome.report, "cli", { env: io.env, version: cliVersion(io.entry) })]);
   (await import("../w25msg4/carry-handover")).carryHandoverVerdicts(outcome.report, outDir); // kolo 13 (msg4): J stavu po předání
   if (liveBox && !a.json) outcome.report.entries.filter((e) => e.code === "live.joined" || e.code === "live.left").forEach((e) => io.stderr(`ℹ ${e.text}`)); // stručný protokol poznámky vynechá
   io.stdout(finishOutput(outcome, a, sink, io, outcome.session)); // kolo 16 (CLI16-03): i snímek přerušeného běhu

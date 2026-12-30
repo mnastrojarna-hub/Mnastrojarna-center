@@ -18,6 +18,9 @@ export type Health = {
   reports: { open: number; new: number; week: number; last_at: string | null; days: { day: string; n: number }[] } | null;
   accounts: number; in_firms: number; compute: { month: string; minutes: number }[];
 };
+/** počítadlo používání na webu (website/public/cad/pocitadlo): den, týden, měsíc → počty */
+export type UsageCount = { lide: number; agenti: number; navstevy: number };
+export type Usage = { od: string | null; dnes: { d: string; t: string; m: string }; d: Record<string, UsageCount>; t: Record<string, UsageCount>; m: Record<string, UsageCount> };
 export type Result<T = null> = { ok: true; data: T } | { ok: false; error: string };
 
 export const UNLIMITED = "bez-omezeni";

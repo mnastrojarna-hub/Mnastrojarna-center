@@ -121,7 +121,7 @@ function safe_path($p)
 {
     if (!is_string($p) || $p === '' || strlen($p) > 400 || $p[0] === '/' || strpos($p, "\0") !== false || strpos($p, '\\') !== false || strpos($p, '//') !== false) return false;
     foreach (explode('/', $p) as $x) if ($x === '..' || $x === '.' || $x === '') return false;
-    return !preg_match('#^(cad/share/data|nasazeni/data)(/|$)#i', $p);
+    return !preg_match('#^(cad/share/data|cad/pocitadlo/data|nasazeni/data)(/|$)#i', $p);
 }
 function is_sha($h)
 {
