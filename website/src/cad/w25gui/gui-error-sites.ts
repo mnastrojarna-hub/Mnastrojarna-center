@@ -138,6 +138,7 @@ export const GUI_ERROR_EXEMPT: readonly { file: string; snippet: string; reason:
   { file: "outputs-panel.tsx", snippet: "setLast((e as Error).message)", reason: "`přepočítat vše` je textový běh – hlásí běh sám" },
   { file: "reference-panel.tsx", snippet: "setOut([`✗ ${e instanceof Error ? e.message : String(e)}`])", reason: "příkazy předlohy jsou textový běh – hlásí běh sám" },
   { file: "springs/spring-between.tsx", snippet: "o.flash((e as Error).message)", reason: "pružina mezi plochami je textový běh – hlásí běh sám" },
+  { file: "heat-panel.tsx", snippet: "setErr(bare(e.message)); // zadání, které si odporuje", reason: "stejná plocha zadaná dvakrát – špatný vstup uživatele; jiné chyby hlásí model.heat" },
   { file: "drawing-workspace.tsx", snippet: "flash((e as Error).message); // zarovnání: jiný výběr", reason: "zarovnání vybraných kót: opačné strany, jiný směr nebo překryv – hláška vede k jinému výběru" },
   { file: "w28razitko/title-designer.tsx", snippet: "setErr((e as Error).message);", reason: "políčko mimo meze razítka – špatný vstup uživatele, nic se nezmění" },
   { file: "w27vykres/dim-look-win.tsx", snippet: "setErr((e as Error).message)", reason: "hodnota mimo meze nebo cizí soubor stylu – špatný vstup uživatele, nic se nezmění" },

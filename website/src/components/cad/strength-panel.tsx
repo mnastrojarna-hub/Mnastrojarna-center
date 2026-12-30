@@ -192,6 +192,7 @@ export function StrengthPanel({ doc, faces, onSelect, onView, onClose }: { doc: 
                       <span>{(max / 2).toLocaleString(cadLocale(), { maximumSignificantDigits: 3 })}</span>
                       <span>{max.toLocaleString(cadLocale(), { maximumSignificantDigits: 3 })} MPa</span>
                     </div>
+                    <p className="text-[11px] text-[#5b6776]">{phone ? tr("Klepněte na díl – ukáže se hodnota v místě. Plochy vybírejte s vypnutou mapou.") : tr("Najeďte myší na díl – ukáže se hodnota v místě.")}</p>
                   </div>
                 )}
               </>

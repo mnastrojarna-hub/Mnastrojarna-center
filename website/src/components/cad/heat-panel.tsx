@@ -13,13 +13,13 @@ import { BANDS, linearColors, probeOf, showScale, strengthMesh } from "@/cad/w28
 import type { HeatOut } from "@/cad/w28teplo/job";
 import { thermOf, type HeatGiven, type Therm } from "@/cad/w28teplo/material";
 import { heatLine, type HeatBound, type HeatCmd } from "@/cad/w28teplo/parse";
-import { heatReq, START, type Prepared } from "@/cad/w28teplo/request";
+import { HeatInput, heatReq, START, type Prepared } from "@/cad/w28teplo/request";
 import { heatChart, heatLines, heatWhy, judge, noMechText, noThermText } from "@/cad/w28teplo/text";
 import type { CompareView } from "./compare-dialog";
 import { reportGuiError } from "./gui-error-report";
 import { Num } from "./props";
 import { VerdictBox } from "./sim-verdict";
-import { Btn, FloatPanel, Segmented, selectCls, Toggle } from "./ui";
+import { Btn, Field, FloatPanel, Segmented, selectCls, Toggle } from "./ui";
 
 type Kind = "temp" | "power" | "flux" | "conv" | "rest" | "source" | "fixed" | "slide";
 /** `rest` = proudění na ostatních plochách, `source` = teplo v celém dílu */
@@ -129,7 +129,8 @@ export function HeatPanel({ doc, faces, run: say, onSelect, onView, onClose }: {
       try {
         p = heatReq(cmd, th, mech, t?.faces.length ?? 0, (r) => r.map(Number));
       } catch (e) {
-        return setErr(bare((e as Error).message)); // zadání, které si odporuje (plocha dvakrát) – věta pro uživatele
+        if (!(e instanceof HeatInput)) throw e;
+        return setErr(bare(e.message)); // zadání, které si odporuje (plocha dvakrát) – věta pro uživatele
       }
       const r = await cad.heat(doc, p.req);
       if (r.why) setErr(bare(heatWhy(r.why)));
@@ -199,14 +200,13 @@ export function HeatPanel({ doc, faces, run: say, onSelect, onView, onClose }: {
           <div className="grid grid-cols-2 gap-x-2">
             {inTime && num(tr("Čas"), time, setTime, unit, { min: 0 })}
             {inTime && (
-              <label className="block text-[12px] text-[#5b6776]">
-                {tr("Jednotka času")}
-                <select className={`${selectCls} mt-1`} value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>
+              <Field label={tr("Jednotka času")}>
+                <select className={selectCls} value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>
                   <option value="s">{tr("sekundy")}</option>
                   <option value="min">{tr("minuty")}</option>
                   <option value="h">{tr("hodiny")}</option>
                 </select>
-              </label>
+              </Field>
             )}
             {(inTime || stress !== "none") && num(tr("Výchozí teplota dílu"), start, setStart, "°C")}
             {num(tr("Dovolená teplota (0 = nezadáno)"), limit, setLimit, "°C", { step: 10 })}
@@ -248,12 +248,12 @@ export function HeatPanel({ doc, faces, run: say, onSelect, onView, onClose }: {
                     <span>{tick(hi)} {onStress ? "MPa" : "°C"}</span>
                   </div>
                 </div>
-                <p className="text-[11px] text-[#5b6776]">{phone ? tr("Klepněte na díl – ukáže se hodnota v místě.") : tr("Najeďte myší na díl – ukáže se hodnota v místě.")}</p>
+                <p className="text-[11px] text-[#5b6776]">{phone ? tr("Klepněte na díl – ukáže se hodnota v místě. Plochy vybírejte s vypnutou mapou.") : tr("Najeďte myší na díl – ukáže se hodnota v místě.")}</p>
               </div>
             )}
             {chart && <div data-heat-chart className="my-1.5 overflow-hidden rounded border border-[#dde3ea] [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: chart }} />}
             <ul className="space-y-0.5 text-[11.5px] leading-snug text-[#26303b]">
-              {heatLines(res.r, res.cmd, res.th, v, res.p, doc.name).slice(1).map((t, i) => <li key={i}>{t.replace(/^ℹ /, "").trim()}</li>)}
+              {heatLines(res.r, res.cmd, res.th, v, res.p, doc.name).slice(1).map((t, i) => <li key={i}>{t.replace(/^ℹ /, "").replace(/lambda=/, "λ").replace(/\bc=/, "c").trim()}</li>)}
             </ul>
             <Btn className="mt-2 w-full" disabled={sent} onClick={() => (setSent(true), void say(heatLine({ ...res.cmd, chart: !!res.cmd.time })))}>{sent ? tr("Zapsáno do protokolu") : tr("Zapsat do protokolu")}</Btn>
           </div>

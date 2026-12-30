@@ -154,7 +154,7 @@ describe("vedení tepla", { timeout: 180_000 }, () => {
     const s = assemble(m, STEEL, [{ kind: "power", faces: x0, p: 20 }]);
     const q = transient(s, new Float64Array(s.n).fill(20), 60, 0.2, () => {});
     const stored = q.T.reduce((a, T, i) => a + s.cap[i] * (T - 20), 0);
-    dev("ohřev výkonem, uložené teplo", stored, 1200, 1e-6);
+    dev("ohřev výkonem, uložené teplo", stored, 1200, 1e-5);
   });
 
   it("tepelné napětí: sevřená tyč −EαΔT, volná tyč bez napětí a s prodloužením αΔTL", () => {

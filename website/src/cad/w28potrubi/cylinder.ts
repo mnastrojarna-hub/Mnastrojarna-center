@@ -1,5 +1,5 @@
 /** Vlna 28, SI28-02 – přímočarý hydraulický válec: síla, rychlost, průtok a výkon. Jednotky SI. */
-import { tr } from "../i18n";
+import { cadLocale, tr } from "../i18n";
 import type { Check } from "./flow";
 
 export type CylIn = {
@@ -44,13 +44,13 @@ export function solveCylinder(c: CylIn): CylOut {
     const w = c.need.pull ? r.in : r.out;
     const o = c.need.pull ? A : B;
     r.needP = (c.need.f + back * o) / (eta * w.area);
-    const kn = (x: number) => Number((x / 1000).toFixed(2));
+    const kn = (x: number) => (x / 1000).toLocaleString(cadLocale(), { maximumFractionDigits: 2 });
     const t = c.need.pull ? tr("zasouvání") : tr("vysouvání");
     checks.push(w.force >= c.need.f
       ? { id: "loss", state: "ok", text: tr("{0}: síla {1} kN stačí na {2} kN", t, kn(w.force), kn(c.need.f)) }
       : { id: "loss", state: "bad", text: tr("{0}: síla {1} kN nestačí na {2} kN; je potřeba tlak {3} bar nebo větší píst", t, kn(w.force), kn(c.need.f), Math.ceil(r.needP / 1e5)) });
   }
   const vmax = Math.max(r.out.v ?? 0, r.in.v ?? 0);
-  if (vmax > 0.5) checks.push({ id: "speed", state: "warn", text: tr("rychlost pístu {0} m/s je nad 0,5 m/s, kterou snesou běžná těsnění – ověřte v katalogu válce a počítejte s tlumením v koncích", Number(vmax.toFixed(2))) });
+  if (vmax > 0.5) checks.push({ id: "speed", state: "warn", text: tr("rychlost pístu {0} m/s je nad 0,5 m/s, kterou snesou běžná těsnění – ověřte v katalogu válce a počítejte s tlumením v koncích", vmax.toLocaleString(cadLocale(), { maximumFractionDigits: 2 })) });
   return r;
 }

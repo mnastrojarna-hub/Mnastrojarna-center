@@ -32,7 +32,12 @@ export function chartSvg(o: { x: string; y: string; series: Series[]; mark?: { x
   for (const v of ticks(x0, x1)) out.push(`<path d="M${p(X(v))} ${t}V${H - b}" stroke="#e8edf2"/>`, txt(X(v), H - b + 16, f(v)));
   for (const v of yt) out.push(`<path d="M${l} ${p(Y(v))}H${W - r}" stroke="#e8edf2"/>`, txt(l - 6, Y(v) + 4, f(v), "end"));
   out.push(`<path d="M${l} ${t}V${H - b}H${W - r}" fill="none" stroke="#8795a5"/>`, txt((l + W - r) / 2, H - 10, o.x), txt(0, 0, o.y, "middle", `transform="translate(14 ${p((t + H - b) / 2)}) rotate(-90)"`));
-  if (o.line) out.push(`<path d="M${l} ${p(Y(o.line.y))}H${W - r}" stroke="#E03930" stroke-dasharray="6 4"/>`, txt(l + 6, Y(o.line.y) - 5, o.line.text, "start", 'fill="#B3261E"'));
+  if (o.line) out.push(`<path d="M${l} ${p(Y(o.line.y))}H${W - r}" stroke="#E03930" stroke-dasharray="6 4"/>`, ...(() => {
+      // popisek meze na tu stranu, kde křivky vedou dál od čáry
+      const gap = (k: 0 | 1) => Math.min(...o.series.flatMap((s) => (s.pts.length ? s.pts.filter((q) => (k ? q[0] > x0 + 0.65 * (x1 - x0) : q[0] < x0 + 0.35 * (x1 - x0))).map((q) => Math.abs(Y(q[1]) - Y(o.line!.y) + 8)) : [])));
+      const right = gap(1) > gap(0);
+      return [txt(right ? W - r - 4 : l + 6, Y(o.line!.y) - 5, o.line!.text, right ? "end" : "start", 'fill="#B3261E"')];
+    })());
   for (const s of o.series) if (s.pts.length) out.push(`<polyline points="${s.pts.map((q) => `${p(X(q[0]))},${p(Y(q[1]))}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round"/>`);
   if (o.mark) {
     const right = X(o.mark.x) > (l + W - r) / 2;

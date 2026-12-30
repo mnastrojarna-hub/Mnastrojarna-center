@@ -5,7 +5,7 @@
  * není proudění ustálené – počítá se turbulentní (vyšší) ztráta a výsledek to řekne. Místní ztráty: K · ρv²/2, hodnoty podle
  * Çengel, Cimbala: Fluid Mechanics, tab. 8-4. Plyn: stálá teplota po délce a hustota podle tlaku (jen podzvukově, do 0,3 rychlosti zvuku).
  */
-import { tr } from "../i18n";
+import { cadLocale, tr } from "../i18n";
 import { fluidOf, G, PATM, rhoAt, soundOf, type Fluid, type FluidSpec } from "./fluid";
 
 /** místní odpory s pevným součinitelem */
@@ -155,13 +155,13 @@ function runAt(secs: readonly Section[], fl: Fluid, m: number, p0?: number): Run
   return { sections: out, friction: fr, local: lo, rise: hi, total, suction };
 }
 
-const n = (v: number, d = 2) => Number(v.toFixed(d));
+const n = (v: number, d = 2) => (Number(v.toFixed(d)) + 0).toLocaleString(cadLocale(), { maximumFractionDigits: d });
 
 export function solvePipe(c: PipeIn): PipeOut {
   const fl = fluidOf(c.fluid);
   const notes = [...fl.notes];
   if (!c.sections.length) throw new PipeError(tr("potrubí: chybí úsek – průměr a délka"));
-  if (c.sections.some((s) => s.eps === undefined)) notes.push(tr("drsnost nezadána, počítá se nová ocelová trubka {0} mm", ROUGH.steel));
+  if (c.sections.some((s) => s.eps === undefined)) notes.push(tr("drsnost nezadána, počítá se nová ocelová trubka {0} mm", n(ROUGH.steel, 4)));
   const secs = c.sections.map((s) => ({ ...s, eps: s.eps ?? ROUGH.steel / 1000 }));
   for (const s of secs) if (s.eps / s.d > 0.05) throw new PipeError(tr("potrubí: drsnost {0} mm je na průměr {1} mm příliš velká – vzorec platí do 5 % průměru", n(s.eps * 1000, 4), n(s.d * 1000, 3)));
   const pump = c.pump;
@@ -216,10 +216,10 @@ export function solvePipe(c: PipeIn): PipeOut {
   }
   r.sections.forEach((s, i) => {
     const lim = c.vmax ?? fl.vmax[s.suction ? 0 : 1];
-    if (s.v > lim) checks.push({ id: "speed", state: c.vmax !== undefined ? "bad" : "warn", text: c.vmax !== undefined ? tr("{0}: rychlost {1} m/s je nad dovolenou {2} m/s", at(i), n(s.v), lim) : tr("{0}: rychlost {1} m/s je nad obvyklou {2} m/s – hluk, opotřebení a rázy; zvětšete průměr", at(i), n(s.v), lim) });
-    else if (c.vmax !== undefined) checks.push({ id: "speed", state: "ok", text: tr("{0}: rychlost {1} m/s je do dovolené {2} m/s", at(i), n(s.v), lim) });
-    if (s.regime === "transition") checks.push({ id: "regime", state: "warn", text: tr("{0}: Re {1} je v přechodové oblasti 2300–4000, ztráta může být až o polovinu menší", at(i), Math.round(s.re)) });
-    if (s.regime === "laminar" && s.local > 0.2 * (s.friction + s.local)) checks.push({ id: "local", state: "warn", text: tr("{0}: proudění je laminární (Re {1}), součinitele místních ztrát platí pro turbulentní – skutečná místní ztráta bude větší", at(i), Math.round(s.re)) });
+    if (s.v > lim) checks.push({ id: "speed", state: c.vmax !== undefined ? "bad" : "warn", text: c.vmax !== undefined ? tr("{0}: rychlost {1} m/s je nad dovolenou {2} m/s", at(i), n(s.v), n(lim)) : tr("{0}: rychlost {1} m/s je nad obvyklou {2} m/s – hluk, opotřebení a rázy; zvětšete průměr", at(i), n(s.v), n(lim)) });
+    else if (c.vmax !== undefined) checks.push({ id: "speed", state: "ok", text: tr("{0}: rychlost {1} m/s je do dovolené {2} m/s", at(i), n(s.v), n(lim)) });
+    if (s.regime === "transition") checks.push({ id: "regime", state: "warn", text: tr("{0}: Re {1} je v přechodové oblasti 2300–4000, ztráta může být až o polovinu menší", at(i), n(s.re, 0)) });
+    if (s.regime === "laminar" && s.local > 0.2 * (s.friction + s.local)) checks.push({ id: "local", state: "warn", text: tr("{0}: proudění je laminární (Re {1}), součinitele místních ztrát platí pro turbulentní – skutečná místní ztráta bude větší", at(i), n(s.re, 0)) });
     if ((s.mach ?? 0) > 0.3) checks.push({ id: "gas", state: "bad", text: tr("{0}: rychlost {1} m/s je přes 0,3 rychlosti zvuku, tam výpočet neplatí – zvětšete průměr nebo tlak", at(i), n(s.v, 1)) });
   });
   let pumpOut: PipeOut["pump"];
@@ -239,8 +239,8 @@ export function solvePipe(c: PipeIn): PipeOut {
         Object.assign(pumpOut, { npsha, ...(pump.npsh !== undefined ? { npshr: pump.npsh } : {}) });
         if (pump.npsh === undefined) notes.push(tr("NPSH čerpadla nezadáno – kavitace se neposoudila (hodnota je v listu čerpadla)"));
         else checks.push(npsha >= pump.npsh + 0.5
-          ? { id: "npsh", state: "ok", text: tr("sání: k dispozici NPSH {0} m, čerpadlo potřebuje {1} m a 0,5 m rezervy", n(npsha), pump.npsh) }
-          : { id: "npsh", state: "bad", text: tr("sání: NPSH k dispozici je jen {0} m, čerpadlo potřebuje {1} m a 0,5 m rezervy – hrozí kavitace; zkraťte nebo rozšiřte sání, čerpadlo dejte níž", n(npsha), pump.npsh) });
+          ? { id: "npsh", state: "ok", text: tr("sání: k dispozici NPSH {0} m, čerpadlo potřebuje {1} m a 0,5 m rezervy", n(npsha), n(pump.npsh)) }
+          : { id: "npsh", state: "bad", text: tr("sání: NPSH k dispozici je jen {0} m, čerpadlo potřebuje {1} m a 0,5 m rezervy – hrozí kavitace; zkraťte nebo rozšiřte sání, čerpadlo dejte níž", n(npsha), n(pump.npsh)) });
       }
     } else notes.push(tr("úsek sání nezadán – kavitace čerpadla se neposuzuje"));
     // přetlaky za čerpadlem

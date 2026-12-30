@@ -128,7 +128,7 @@ export default {
     what: "Calculates the pressure loss of a pipe with water, oil or air, the pump, and the force and speed of a hydraulic cylinder.",
     when: "When you design cooling, oil or air lines and the hydraulics of a mould or fixture.",
     steps: ["Choose the fluid and enter the flow.", "For each section enter the inner diameter and length and add elbows, valves and other fittings.", "Enter the allowed loss – the conclusion says what fails and where."],
-    cmd: "pipe water flow 50 diameter 25 length 12 elbow 3 allowed 0.5 bar",
+    cmd: "pipe water flow 50 diameter 25 length 12 elbow 3",
     note: "No part is needed. Dimensions can be taken from a bent tube in the part.",
   },
   dfm: {

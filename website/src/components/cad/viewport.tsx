@@ -1593,6 +1593,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       }
       if (e.pointerType !== "touch" || e.buttons) probeMap(e, !e.buttons);
       if (e.buttons || s.tc.dragging) return;
+      // nad barevnou mapou platí barvy stupnice a popisek s hodnotou – zvýraznění plochy by je přebarvilo
+      if (propsRef.current.onProbe) return;
       // U2: kurzor nad 3D oknem – Tab / Alt+kolečko přepínají kandidáty; připnutý kandidát platí do 6 px od místa přepnutí
       overCanvas = true;
       lastEv = { clientX: e.clientX, clientY: e.clientY };
@@ -1717,7 +1719,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         return;
       }
       if (e.button !== 0) return;
-      if (e.pointerType === "touch") probeMap(e, true); // na dotyku ukáže hodnotu klepnutí
+      if (e.pointerType === "touch" && propsRef.current.onProbe) {
+        probeMap(e, true); // na dotyku ukáže hodnotu klepnutí; plochy se vybírají s vypnutou mapou
+        return;
+      }
       if (propsRef.current.onGhostPick) {
         const g = s.scene.getObjectByName("ghosts");
         if (g?.children.length) {

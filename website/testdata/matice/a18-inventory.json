@@ -2246,6 +2246,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "teplo teplota": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -2908,10 +2913,15 @@
    "where": "Nástroje › Analýza",
    "cmd": "pevnost podpora F1 síla horní 0 0 -1000"
   },
+  "heat": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "teplo teplota F1 100 proudění ostatní 10 20"
+  },
   "flow": {
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
-   "cmd": "potrubí voda průtok 50 průměr 25 délka 12 koleno 3 dovoleno 0.5 bar"
+   "cmd": "potrubí voda průtok 50 průměr 25 délka 12 koleno 3"
   },
   "mbd": {
    "cat": "kontrola",

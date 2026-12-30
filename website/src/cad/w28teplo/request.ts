@@ -9,6 +9,8 @@ import { isRest, type HeatCmd } from "./parse";
 import type { Bound } from "./solve";
 
 export const START = 20;
+/** zadání, které si odporuje – věta pro uživatele, ne chyba programu */
+export class HeatInput extends Error {}
 export type Prepared = { req: HeatReq; /** plochy podmínek v pořadí zadání */ faces: number[][]; /** plochy bez podmínky = izolované */ bare: number };
 
 export function heatReq(cmd: HeatCmd, th: Therm, mech: Mech | null, count: number, faces: (rule: Rule) => number[]): Prepared {
@@ -16,15 +18,15 @@ export function heatReq(cmd: HeatCmd, th: Therm, mech: Mech | null, count: numbe
   const used = new Set(list.flat());
   const rest = Array.from({ length: count }, (_, i) => i).filter((i) => !used.has(i));
   const nRest = cmd.bounds.filter((b) => isRest(b.rule)).length;
-  if (nRest > 1) throw new Error(tr("teplo: slovo ostatní smí být v zadání jen jednou"));
-  if (nRest && !rest.length) throw new Error(tr("teplo: žádná plocha na „ostatní“ nezbyla – všechny už podmínku mají"));
+  if (nRest > 1) throw new HeatInput(tr("teplo: slovo ostatní smí být v zadání jen jednou"));
+  if (nRest && !rest.length) throw new HeatInput(tr("teplo: žádná plocha na „ostatní“ nezbyla – všechny už podmínku mají"));
   const all = cmd.bounds.map((b, i) => (isRest(b.rule) ? rest : list[i]));
   const kinds = new Map<number, string>();
   cmd.bounds.forEach((b, i) => {
     for (const f of all[i]) {
       const was = kinds.get(f);
       // tok a proudění na jedné ploše smějí být spolu (slunce a vzduch), daná teplota jen sama
-      if (was && (was === "temp" || b.kind === "temp" || was === b.kind)) throw new Error(tr("teplo: plocha F{0} je v zadání dvakrát", f + 1));
+      if (was && (was === "temp" || b.kind === "temp" || was === b.kind)) throw new HeatInput(tr("teplo: plocha F{0} je v zadání dvakrát", f + 1));
       kinds.set(f, b.kind);
     }
   });

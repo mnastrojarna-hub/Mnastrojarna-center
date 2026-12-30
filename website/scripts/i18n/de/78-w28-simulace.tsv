@@ -225,7 +225,7 @@ graf ukazuje průběh v čase – doplňte čas (čas 10 min)	das Diagramm zeigt
 hodiny	Stunden
 chybí, co díl ohřívá nebo chladí	es fehlt, was das Teil erwärmt oder kühlt
 Jednotka času	Zeiteinheit
-Klepněte na díl – ukáže se hodnota v místě.	Auf das Teil tippen – der Wert an der Stelle wird angezeigt.
+Klepněte na díl – ukáže se hodnota v místě. Plochy vybírejte s vypnutou mapou.	Auf das Teil tippen – der Wert an der Stelle wird angezeigt. Flächen bei ausgeschalteter Karte wählen.
 Klidný vzduch 5–10, ventilátor 20–100, proudící voda 500–5000 W/m²K.	Ruhige Luft 5–10, Ventilator 20–100, strömendes Wasser 500–5000 W/m²K.
 Měrné teplo c	Spezifische Wärme c
 Meze výpočtu: stálé vlastnosti materiálu pro 20 °C, proudění zadaným součinitelem, bez sálání, tání a dotykových odporů mezi díly. Pro návrh; nenahrazuje měření.	Grenzen der Berechnung: konstante Stoffwerte für 20 °C, Konvektion mit dem angegebenen Koeffizienten, ohne Strahlung, Schmelzen und Kontaktwiderstände zwischen Teilen. Für den Entwurf; ersetzt keine Messung.
@@ -317,3 +317,15 @@ Zadejte čas.	Zeit eingeben.
 zdroj v celém dílu	Quelle im ganzen Teil
 Zdroj v celém dílu	Quelle im ganzen Teil
 Změna rozměrů: X {0} mm, Y {1} mm, Z {2} mm	Maßänderung: X {0} mm, Y {1} mm, Z {2} mm
+; překročí se hned na začátku	; überschritten gleich zu Beginn
+#!dynamic
+Teplo v dílu (teplo …)	Wärme im Teil (wärme …)
+Potrubí a hydraulika (potrubí …, hydraulika válec …)	Rohrleitung und Hydraulik (rohrleitung …, hydraulik zylinder …)
+potrubí nebo válec nevyhovuje: {0}	Rohrleitung oder Zylinder reicht nicht aus: {0}
+potrubí nebo válec – pozor: {0}	Rohrleitung oder Zylinder – Achtung: {0}
+díl teplem nevyhovuje: {0}	das Teil genügt thermisch nicht: {0}
+teplo v dílu – pozor: {0}	Wärme im Teil – Achtung: {0}
+zvětši průměr, zkrať vedení nebo zvol odpor s menší ztrátou v místě, které závěr jmenuje; u sání přibliž čerpadlo k hladině	Durchmesser vergrößern, Leitung kürzen oder an der im Ergebnis genannten Stelle ein Formstück mit kleinerem Verlust wählen; auf der Saugseite die Pumpe näher an den Flüssigkeitsspiegel setzen
+ověř jmenované místo: obvyklou rychlost, přechodové proudění nebo hodnotu z katalogu	die genannte Stelle prüfen: übliche Geschwindigkeit, Übergangsströmung oder Katalogwert
+sniž příkon, zvětši chlazenou plochu nebo proudění, zvol vodivější materiál; u napětí uvolni podporu, aby se díl mohl roztáhnout	Leistung senken, gekühlte Fläche oder Konvektion vergrößern, besser leitenden Werkstoff wählen; bei Spannung eine Lagerung lösen, damit sich das Teil ausdehnen kann
+ověř jmenované místo: vlastnosti materiálu za tepla, delší čas nebo jemnější síť (síť h)	die genannte Stelle prüfen: Werkstoffwerte bei Temperatur, längere Zeit oder feineres Netz (síť h)

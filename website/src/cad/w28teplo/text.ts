@@ -50,13 +50,13 @@ export function judge(r: HeatOut, cmd: HeatCmd, th: Therm, mech: Mech | null): J
   if (cmd.limit !== undefined) {
     const L = cmd.limit;
     const started = r.curve ? r.curve.max[0] : -Infinity;
-    if (r.curve && started > L) {
+    if (r.curve && started > L && (cmd.start ?? START) > L) {
       const t = crossing(r.curve, L, false);
       q.push(r.max.v <= L ? { state: "ok", text: tr("díl vychladne pod dovolených {0} za {1}", deg(L), lasts(t ?? cmd.time!)) } : { state: "bad", text: tr("za {0} má díl ještě {1}, dovoleno je {2} – {3}", lasts(cmd.time!), deg(r.max.v), deg(L), at(r.max)) });
     } else if (top <= L) q.push({ state: "ok", text: tr("nejvyšší teplota {0} je do dovolených {1}", deg(top), deg(L)) });
     else {
-      const t = r.curve ? crossing(r.curve, L, true) : null;
-      q.push({ state: "bad", text: tr("nejvyšší teplota {0} je nad dovolenými {1} – {2}", deg(top), deg(L), at(r.max)) + (t === null ? "" : tr("; překročí se po {0}", lasts(t))) });
+      const t = r.curve ? (started > L ? 0 : crossing(r.curve, L, true)) : null;
+      q.push({ state: "bad", text: tr("nejvyšší teplota {0} je nad dovolenými {1} – {2}", deg(top), deg(L), at(r.max)) + (t === null ? "" : t ? tr("; překročí se po {0}", lasts(t)) : tr("; překročí se hned na začátku")) });
     }
     if (r.later && r.later.max > L && r.max.v <= L) q.push({ state: "warn", text: tr("po delší době by se teplota ustálila na {0}, to už je nad dovolenými {1}", deg(r.later.max), deg(L)) });
   }

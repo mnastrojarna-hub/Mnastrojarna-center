@@ -225,7 +225,7 @@ graf ukazuje průběh v čase – doplňte čas (čas 10 min)	the chart shows th
 hodiny	hours
 chybí, co díl ohřívá nebo chladí	what heats or cools the part is missing
 Jednotka času	Time unit
-Klepněte na díl – ukáže se hodnota v místě.	Tap the part – the value at that point is shown.
+Klepněte na díl – ukáže se hodnota v místě. Plochy vybírejte s vypnutou mapou.	Tap the part – the value at that point is shown. Select faces with the map turned off.
 Klidný vzduch 5–10, ventilátor 20–100, proudící voda 500–5000 W/m²K.	Still air 5–10, fan 20–100, flowing water 500–5000 W/m²K.
 Měrné teplo c	Specific heat c
 Meze výpočtu: stálé vlastnosti materiálu pro 20 °C, proudění zadaným součinitelem, bez sálání, tání a dotykových odporů mezi díly. Pro návrh; nenahrazuje měření.	Limits of the calculation: constant material properties for 20 °C, convection by the given coefficient, without radiation, melting and contact resistance between parts. For design; does not replace a measurement.
@@ -317,3 +317,15 @@ Zadejte čas.	Enter the time.
 zdroj v celém dílu	source in the whole part
 Zdroj v celém dílu	Source in the whole part
 Změna rozměrů: X {0} mm, Y {1} mm, Z {2} mm	Change of dimensions: X {0} mm, Y {1} mm, Z {2} mm
+; překročí se hned na začátku	; exceeded right at the start
+#!dynamic
+Teplo v dílu (teplo …)	Heat in the part (heat …)
+Potrubí a hydraulika (potrubí …, hydraulika válec …)	Pipes and hydraulics (pipe …, hydraulics cylinder …)
+potrubí nebo válec nevyhovuje: {0}	the pipe or cylinder is not adequate: {0}
+potrubí nebo válec – pozor: {0}	pipe or cylinder – caution: {0}
+díl teplem nevyhovuje: {0}	the part fails thermally: {0}
+teplo v dílu – pozor: {0}	heat in the part – caution: {0}
+zvětši průměr, zkrať vedení nebo zvol odpor s menší ztrátou v místě, které závěr jmenuje; u sání přibliž čerpadlo k hladině	increase the diameter, shorten the line or choose a fitting with a lower loss at the place named in the verdict; on the suction side move the pump closer to the liquid level
+ověř jmenované místo: obvyklou rychlost, přechodové proudění nebo hodnotu z katalogu	check the named place: the usual velocity, transitional flow or the catalogue value
+sniž příkon, zvětši chlazenou plochu nebo proudění, zvol vodivější materiál; u napětí uvolni podporu, aby se díl mohl roztáhnout	reduce the power, enlarge the cooled surface or the convection, choose a more conductive material; for stress, release a support so the part can expand
+ověř jmenované místo: vlastnosti materiálu za tepla, delší čas nebo jemnější síť (síť h)	check the named place: material properties at temperature, a longer time or a finer mesh (síť h)

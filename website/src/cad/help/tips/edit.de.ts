@@ -128,7 +128,7 @@ export default {
     what: "Berechnet den Druckverlust einer Rohrleitung mit Wasser, Öl oder Luft, die Pumpe sowie Kraft und Geschwindigkeit eines Hydraulikzylinders.",
     when: "Beim Auslegen von Kühlung, Öl- oder Luftleitungen und der Hydraulik einer Form oder Vorrichtung.",
     steps: ["Medium wählen und Durchfluss eingeben.", "Für jeden Abschnitt Innendurchmesser und Länge eingeben und Bögen, Ventile und weitere Widerstände hinzufügen.", "Zulässigen Verlust eingeben – das Ergebnis sagt, was nicht passt und wo."],
-    cmd: "rohrleitung wasser durchfluss 50 durchmesser 25 länge 12 bogen 3 zulässig 0.5 bar",
+    cmd: "rohrleitung wasser durchfluss 50 durchmesser 25 länge 12",
     note: "Ein Teil ist nicht nötig. Die Maße lassen sich aus einem gebogenen Rohr im Teil übernehmen.",
   },
   dfm: {
