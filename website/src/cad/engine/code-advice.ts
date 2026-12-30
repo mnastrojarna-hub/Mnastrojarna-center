@@ -199,6 +199,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "mate.conflict": A("vazby si odporují: potlač nebo smaž vazbu z hlášky (sestava vazba N potlačit / sestava vazba N smazat)", "asm"),
   "mate.gear-sense": A("osa vybrané plochy jednoho kola míří opačně: zadej druh soukolí příkazem z hlášky (sestava vazba N druh vnější|vnitřní|řetěz|řemen) a ověř sestava smysl", "asm"),
   "chain.check": A("dráha řetězu nebo řemenu nesedí: změň osovou vzdálenost nebo napínák o hodnotu z hlášky, případně počet článků (sestava řetěz vazba N článků X), a ověř sestava řetěz", "asm"),
+  "motion.proof-fail": A("pohyb nesplnil kritérium nebo kontrolu: oprav motor, vazby nebo krok podle hlášky a znovu pohyb ověřit; kritérium měň, jen když bylo zadané špatně", "motion"),
   "mate.in-conflict": A("vazba je v konfliktu: potlač nebo smaž ji (příkaz je v hlášce) a ověř stav", "asm"),
   "spring.material-mismatch": A("materiál pružiny a dílu se liší: pružinu vlož jako samostatný díl, nebo změň materiál dílu (příkaz v hlášce)", "springs"),
   "spring.moved": A("pružina má jinou délku a sílu než před změnou vazby: ověř, že je to záměr; polohu z předpětí drží jen vazba Vzdálenost nebo Zámek, volný díl si najde rovnováhu", "springs"),

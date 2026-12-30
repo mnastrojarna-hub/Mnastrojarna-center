@@ -1,3 +1,4 @@
+verdikty: fyzika pohybu {0} · kóty {1}	verdicts: motion physics {0} · dimensions {1}
   změna polohy: {0}	  position change: {0}
 , síla {0} → {1} N ({2} N)	, force {0} → {1} N ({2} N)
 Co pružinu drží: vazba, nebo rovnováha	What holds the spring: a mate or equilibrium
@@ -105,6 +106,41 @@ Zubů řemenu	Belt teeth
 zuby kola „{0}“ nesedí do článků o {1} mm	the teeth of wheel “{0}” miss the links by {1} mm
 zvenku	outside
 žádný	none
+„{0}“ {1} {2} (má být {3} ±{4})	“{0}” {1} {2} (should be {3} ±{4})
+⚠ Pohyb NEVYHOVUJE	⚠ Motion DOES NOT MEET the criterion
+⚠ Pohyb NEVYHOVUJE – pohyb kritérium ukáže, co nesedí	⚠ Motion DOES NOT MEET the criterion – motion criterion shows what is off
+✓ Pohyb OVĚŘEN podle zadaného kritéria	✓ Motion VERIFIED against the given criterion
+Co má vyjít	Expected result
+číslo kritéria	criterion number
+chyba vazeb 0	mate error 0
+Kritérium {0}: „{1}“ {2} {3} ±{4}	Criterion {0}: “{1}” {2} {3} ±{4}
+kritérium číslo {0} ve studii není	the study has no criterion number {0}
+Kritérium je zadané – teď pohyb ověřte.	The criterion is set – now verify the motion.
+kritérium pohybu komponenty mimo skript se do skriptu nepřenáší	the motion criterion of a component outside the script is not exported
+Kritérium pohybu: žádné – výsledek je NEOVĚŘENÝ; zadej, co má vyjít: pohyb kritérium "díl" zdvih 30 ±0,1 | natočení 360	Motion criterion: none – the result is UNVERIFIED; say what should come out: motion criterion "part" stroke 30 tol 0.1 | rotation 360
+největší chyba vazeb {0} ({1})	largest mate error {0} ({1})
+nevyhovuje	fails
+Ověření pohybu	Motion verification
+ověření pohybu: kritérium říká, co má z pohybu vyjít (zdvih = vzdálenost krajních poloh dílu, natočení = součet natočení); ověřit studii přepočítá i s polovičním krokem a vypíše dosažené hodnoty, největší chybu vazeb, rozdíl obou výpočtů a změnu energie. Bez kritéria nebo po změně sestavy zůstává pohyb neověřený: J physics=unchecked a verified=0; strojově = … motion.proof physics= got= mate.err= step.diff=	motion verification: the criterion says what the motion should give (stroke = distance between the end positions of the part, rotation = sum of rotation); verify recomputes the study with half the step as well and prints the values reached, the largest mate error, the difference between both computations and the energy change. Without a criterion or after an assembly change the motion stays unverified: J physics=unchecked and verified=0; machine-readable = … motion.proof physics= got= mate.err= step.diff=
+Ověřit pohyb	Verify motion
+pohyb kritérium "díl" zdvih 30 [±0,1] | natočení 360 [±0,5] · pohyb kritérium smazat [N] · pohyb ověřit	motion criterion "part" stroke 30 [tol 0.1] | rotation 360 [tol 0.5] · motion criterion delete [N] · motion verify
+pohyb neověřen (J physics=unchecked) – pohyb kritérium "díl" zdvih … a pohyb ověřit	motion unverified (J physics=unchecked) – motion criterion "part" stroke … and motion verify
+pohyb nevyhovuje zadanému kritériu (J physics=fail) – pohyb kritérium ukáže, co nesedí	the motion does not meet the given criterion (J physics=fail) – motion criterion shows what is off
+Pohyb: NEOVĚŘENO – chybí kritérium, čísla níže jen popisují výpočet	Motion: UNVERIFIED – no criterion, the numbers below only describe the computation
+Pohyb: NEOVĚŘENO – pohyb ověřit	Motion: UNVERIFIED – motion verify
+Pohyb: NEOVĚŘENO – sestava nebo studie se od ověření změnila; pohyb ověřit	Motion: UNVERIFIED – the assembly or study has changed since verification; motion verify
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit	Motion: UNVERIFIED – say what should come out: motion criterion "part" stroke 30, then motion verify
+Přidat kritérium	Add criterion
+rozdíl proti polovičnímu kroku {0} mm (dovoleno {1} mm)	difference against half the step {0} mm (allowed {1} mm)
+Sestava nebo studie se od ověření změnila – ověřte pohyb znovu.	The assembly or study has changed since verification – verify the motion again.
+sestava nemá pohybovou studii – nejdřív motor: pohyb motor rotační "Klika" 0..360	the assembly has no motion study – add a motor first: motion motor rotary "Crank" 0..360
+Sestava se během ověření změnila – spusťte ho znovu.	The assembly changed during verification – run it again.
+Smazat kritérium	Delete criterion
+Spočítá studii i s polovičním krokem a porovná zdvih, chybu vazeb a rozdíl obou výpočtů.	Computes the study with half the step as well and compares the stroke, the mate error and the difference of both computations.
+v některém kroku nejsou splněné vazby	mates are not satisfied in some step
+v některém kroku se díly protínají	parts interfere in some step
+Zadejte, co má z pohybu vyjít (třeba zdvih dílu). Bez toho je výsledek jen spočítaný, ne ověřený.	Enter what the motion should give (e.g. the stroke of a part). Without it the result is only computed, not verified.
+změna energie {0} %	energy change {0} %
 #!dynamic
 Přes další kola (smysl nekontrolovat)	Through other gears (do not check)
 Řemen	Belt
@@ -123,3 +159,5 @@ pružina má jinou délku a sílu než před změnou vazby: ověř, že je to z�
 {0} zubů po {1} mm	{0} teeth of {1} mm
 řetěz č. {0} ({1}): {2}	chain no. {0} ({1}): {2}
 dráha řetězu nebo řemenu nesedí: změň osovou vzdálenost nebo napínák o hodnotu z hlášky, případně počet článků (sestava řetěz vazba N článků X), a ověř sestava řetěz	the path of the chain or belt does not fit: change the centre distance or the tensioner by the value in the message, or the number of links (assembly chain mate N links X), and check with assembly chain
+pohyb nevyhovuje: {0}	motion does not meet the criterion: {0}
+pohyb nesplnil kritérium nebo kontrolu: oprav motor, vazby nebo krok podle hlášky a znovu pohyb ověřit; kritérium měň, jen když bylo zadané špatně	the motion failed the criterion or a check: fix the motor, mates or step according to the message and run motion verify again; change the criterion only if it was entered wrongly

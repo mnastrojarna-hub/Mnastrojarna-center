@@ -227,6 +227,8 @@ export const CODES = [
   { code: "mate.gear-sense", level: "warn", key: "vazba {0}, smysl otáčení soukolí nesedí: {1} – oprava: {2}" },
   // KT28-18: řetěz / řemen po dráze – délka, zuby nebo rovina kol nesedí (w28pohyb/chain-drive.ts)
   { code: "chain.check", level: "warn", key: "řetěz č. {0} ({1}): {2}" },
+  // KT28-13: ověření pohybu proti zadanému kritériu (w28pohyb/motion-proof.ts)
+  { code: "motion.proof-fail", level: "warn", key: "pohyb nevyhovuje: {0}" },
   { code: "motion.loose", level: "note", key: "volný posuv, který neřídí motor ani neomezuje mez: {0} – výpočet díl nechá na místě, ve skutečnosti ujede" },
   { code: "motion.recomputed", level: "note", key: "pohybová studie přepočítána – uložený výsledek neplatil, od výpočtu se změnilo: {0}" },
   { code: "motion.start-jump", level: "warn", key: "motor {0}: začátek {1} neodpovídá aktuální hodnotě vazby {2} – v kroku 0 díl přeskočí" },

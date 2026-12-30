@@ -287,6 +287,11 @@ const WORDS = {
   speed: ["rychlost", "speed", "geschwindigkeit"],
   motorFrom: ["od", "from", "von"],
   motionGroup: ["skupina", "group", "gruppe"],
+  // KT28-13: kritérium pohybu (cad/w28pohyb/motion-check-cmd.ts)
+  motionCheck: ["kritérium", "criterion", "kriterium"],
+  checkStroke: ["zdvih", "stroke", "hub"],
+  checkTurn: ["natočení", "rotation", "drehung"],
+  checkTol: ["tolerance", "tolerance", "toleranz"],
   // dynamika pohybové studie (vlna 21, cad/agent-motion-dyn.ts)
   back: ["tam a zpět", "there and back", "hin und zurück"],
   dynamics: ["dynamika", "dynamics", "dynamik"],
@@ -2383,6 +2388,12 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
   // pohledy studie (kamera, řez), aktivní pohled, volby videa, anotace – vlna 22 (doc-script-motion-view.ts)
   if (mo?.motors.length || mo?.dyn) emitMotionViews(c.sheetOut, mo);
   else if (mo?.views?.length) c.note(tr("pohledy pohybové studie bez motoru se do skriptu nepřenáší"));
+  // KT28-13: kritéria pohybu (doklad se nepřenáší – po otevření skriptu se pohyb ověří znovu)
+  if (mo?.motors.length || mo?.dyn) for (const k of mo.check ?? []) {
+    const no = idx.get(k.comp);
+    if (no !== undefined) c.line(`${c.w("motion")} ${c.w("motionCheck")} #${no} ${c.w(k.kind === "stroke" ? "checkStroke" : "checkTurn")} ${n(k.value)} ${c.w("checkTol")} ${n(k.tol)}`);
+    else c.note(tr("kritérium pohybu komponenty mimo skript se do skriptu nepřenáší"));
+  }
   // sledovaná vůle a spojitost kontroly kolizí pohybové studie – vlna 22, bod 6 (cad/agent-clearance.ts)
   const clr = clearanceScript(doc, c.li, (id) => (idx.has(id) ? `#${idx.get(id)}` : null));
   for (const l of clr.lines) c.line(l);

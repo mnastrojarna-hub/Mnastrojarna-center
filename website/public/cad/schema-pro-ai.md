@@ -1426,6 +1426,12 @@ polohy komponent (uzavřené smyčky klika–ojnice–píst, převody).
   (skok začátku, motor nedojede, mezera pod nulou, nepoužitý konec), ⚠ procesní vrstvy nebo sledovaná vůle pod limitem; `conflict` / `clash` = nesplněné vazby / průnik. Dva výpočty
   téhož stavu (panel + text, dvakrát API) se spojí v jeden. Panel studie má stav `data-motion-state="ok|stale|unchecked|running"` a
   verdikt `data-motion-verdict`.
+- KT28-13: **spočítaný pohyb není ověřený pohyb.** Řekni, co má vyjít: `pohyb kritérium "Beran" zdvih 30 ±0,1` nebo `natočení 360`
+  (EN `motion criterion "Ram" stroke 30 tol 0.1`, DE `bewegung kriterium "Stößel" hub 30`), pak `pohyb ověřit` (`motion verify`,
+  `bewegung prüfen`). Program studii přepočítá i s polovičním krokem a vypíše `= … motion.proof physics=ok criteria=1 met=1 got=30mm
+  mate.err=0mm step.diff=0mm step.tol=0.3mm [energy=…] state=…`. Zdvih = vzdálenost krajních poloh počátku dílu. Meze: chyba vazeb
+  0,01 mm / °, rozdíl kroků 1 % největšího zdvihu (nejméně 0,02 mm), energie 5 %. Nesplněno = ⚠ `motion.proof-fail`. Bez kritéria,
+  bez ověření nebo po změně sestavy je `physics=unchecked` a `verified=0`. Kritérium vezmi ze zadání, ne z výsledku.
 - Natočení v souhrnu (` · natáčí se 30°`) = největší úhel mezi natočením v kroku a výchozím natočením (krok 0) – porovnávají se
   matice, ne Eulerovy úhly: komponenta vložená s `otočení 180 0 0`, která se jen posouvá, „natáčí se“ nehlásí.
 
@@ -4270,7 +4276,7 @@ Anglicky `job start drawing "Plate"`, `job status`, `job end`; německy `auftrag
 **Hlavička stavu.** Každá odpověď nástroje (konzole, stručný i plný protokol, CLI, HTTP, `window.mcad.run`) končí za
 řádkem `Σ` dvěma řádky:
 
-- `J job=<ID|none> verified=0|1 open=<n> missing=<n> cmd=ok|fail|stop solid=valid|invalid|unchecked|none origin=native|imported|undetermined export=ok|fail|unchecked|none link=verified|broken|unverified|none rev=<revize|->`
+- `J job=<ID|none> verified=0|1 open=<n> missing=<n> cmd=ok|fail|stop solid=valid|invalid|unchecked|none origin=native|imported|undetermined export=ok|fail|unchecked|none link=verified|broken|unverified|none rev=<revize|->` a za ním jen u sestavy s pohybovou studií `physics=ok|fail|unchecked` a při nesouhlasu kót s předlohou `dims=mismatch` (plný stav kót `verdicts.dims` a `zakázka stav`)
   – zakázka, ověřeno, otevřené body (✗ a ⚠ běhu), chybějící kóty předlohy (R23) a **pět verdiktů zvlášť** (výsledek
   příkazu, platnost tělesa, původ, výsledek exportu, ověření odkazu) a poslední platná revize modelu. Původ je `native`
   jen po přehrání deníku zakázky (`zakázka ověřit`, před exportem samo) – viz „Doklad původu – štítek NATIVNÍ“.

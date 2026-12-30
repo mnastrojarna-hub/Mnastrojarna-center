@@ -1736,6 +1736,16 @@
    "scenarios": [],
    "rows": 2
   },
+  "pohyb kritérium": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb ověřit": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
   "pohyb kinematika": {
    "cat": "pohyb",
    "scenarios": [],

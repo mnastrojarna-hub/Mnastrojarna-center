@@ -1,6 +1,8 @@
 // Vlna 28 (KT28) – pohyb a sestavy klikáním: PC i telefon, syntetická geometrie.
 //  pruzina  změna hodnoty vazby ve stromu posune předepjatou pružinu: hláška, zápis u pružiny a co ji drží (KT28-07)
 //  soukoli  obrácený smysl otáčení soukolí: varování ve stromu, oprava tlačítkem, druh soukolí a šipky ve 3D (KT28-15)
+//  retez    řetěz po dráze tlačítkem u vazby: počet článků, přebytek, napínání počtem, pohyb, smazání (KT28-18)
+//  overeni  pohyb bez kritéria je neověřený; kritérium zdvihu, ověření, změna motoru a špatný zdvih v panelu studie (KT28-13)
 // Spuštění: E2E_BASE=http://127.0.0.1:<port> node e2e/cad-w28-pohyb.e2e.cjs <složka> (ONLY=tel-pruzina jen část)
 const K = require('./lib/klik.cjs');
 const { S, ok, step } = K.suite('w28-pohyb', process.argv[2]);
@@ -71,8 +73,75 @@ async function soukoli(p, w) {
   await shot(p, `04-${w}-soukoli-sipky`);
 }
 
+async function overeni(p, w) {
+  await K.run(p, `nový díl "Stojan ${w}"\nkvádr 100 60 10\nnový díl "Beran ${w}"\nkvádr 100 60 8\nnová sestava "Lis ${w}"\nvložit "Stojan ${w}" ukotvit\nvložit "Beran ${w}" v 0 0 60`);
+  const o = await K.run(p, `sestava vazba vzdálenost "Beran ${w}" spodní "Stojan ${w}" horní hodnota 50 název "ZDVIH"\npohyb motor lineární vazba "ZDVIH" 50..20 kroky 6 čas 1`);
+  ok(/NEOVĚŘENO – zadej, co má vyjít/.test(o), `${w}: spočítaný pohyb bez kritéria je neověřený`);
+  await K.run(p, 'pohyb panel plovoucí').catch(() => {});
+  const panel = p.locator('[data-motion-check]').first();
+  await panel.waitFor({ timeout: 20000 });
+  await panel.scrollIntoViewIfNeeded();
+  ok((await panel.getAttribute('data-motion-check')) === 'unchecked', `${w}: panel ukazuje neověřeno`);
+  await p.locator('[data-motion-check-value]').first().fill('50-20');
+  await hit(p, '[data-motion-check-add]');
+  await p.locator('[data-motion-check-item]').first().waitFor({ timeout: 20000 });
+  await hit(p, '[data-motion-check-run]');
+  await p.locator('[data-motion-physics="ok"]').first().waitFor({ timeout: 40000 });
+  await p.locator('[data-motion-check-line]').first().waitFor({ timeout: 20000 });
+  const t = (await p.locator('[data-motion-check-line]').allInnerTexts()).join(' ');
+  ok(/zdvih 30 mm \(má být 30 mm ±0,1\)/.test(t) && /chyba vazeb 0/.test(t), `${w}: zdvih 30 mm ověřen (${t})`);
+  ok(await fits(p, '[data-motion-check]'), `${w}: ověření se vejde na šířku`);
+  await panel.scrollIntoViewIfNeeded();
+  await shot(p, `07-${w}-overeno`);
+  // špatné kritérium → nevyhovuje
+  await p.locator('[data-motion-check-value]').first().fill('45');
+  await hit(p, '[data-motion-check-add]');
+  await p.locator('[data-motion-physics="unchecked"]').first().waitFor({ timeout: 20000 });
+  await hit(p, '[data-motion-check-run]');
+  await p.locator('[data-motion-physics="fail"]').first().waitFor({ timeout: 40000 });
+  ok(true, `${w}: zdvih 45 mm nevyhovuje`);
+  await panel.scrollIntoViewIfNeeded();
+  await shot(p, `08-${w}-nevyhovuje`);
+  await hit(p, '[data-motion-check-del]');
+  await p.locator('[data-motion-check-item]').first().waitFor({ state: 'detached', timeout: 20000 });
+  ok(true, `${w}: kritérium smazáno`);
+}
+
+async function retez(p, w) {
+  await K.run(p, `nová sestava "Řetězový převod ${w}"\nsoukolí řetězové 08B z1 17 z2 17 a 273.05 uložení`);
+  await tree(p);
+  const txt = () => p.locator('[data-chain-text]').allInnerTexts().then((a) => a.join(' '));
+  await p.locator('[data-chain-row="off"]').first().waitFor({ timeout: 60000 });
+  await hit(p, '[data-chain-make]');
+  await p.locator('[data-chain-row="on"] [data-chain-text]').first().waitFor({ timeout: 90000 });
+  // 2 · 273,05 / 12,7 + 17 = 60 článků, přebytek 0
+  ok(/60 článků/.test(await txt()), `${w}: řetěz má 60 článků (${await txt()})`);
+  ok(await fits(p, '[data-chain-row]'), `${w}: řádek řetězu se vejde na šířku`);
+  await shot(p, `05-${w}-retez-strom`);
+  await p.locator('[data-chain-count]').first().fill('2*31');
+  await hit(p, '[data-chain-make]');
+  await p.locator('[data-chain-text]').getByText(/62 článků/).first().waitFor({ timeout: 90000 });
+  ok(/25,4 mm/.test(await txt()), `${w}: dva články navíc = přebytek 25,4 mm (${await txt()})`);
+  await p.locator('[data-chain-count]').first().fill('60');
+  await hit(p, '[data-chain-make]');
+  await p.locator('[data-chain-text]').getByText(/60 článků/).first().waitFor({ timeout: 90000 });
+  await p.locator('[data-asm-counts]').first().waitFor({ timeout: 20000 });
+  await p.getByText('Stavím komponenty…').first().waitFor({ state: 'detached', timeout: 90000 });
+  await p.waitForTimeout(1500);
+  ok(!(await p.getByText(/Stav vazeb neplatí/).count()), `${w}: vazby po založení řetězu sedí`);
+  if (w === 'tel') { await p.keyboard.press('Escape'); await p.waitForTimeout(600); }
+  await shot(p, `06-${w}-retez-3d`);
+  const o = await K.run(p, 'pohyb motor rotační "Malé kolo 08B z17" 0..180 kroky 6 čas 1');
+  ok(/107,9\d? mm/.test(o), `${w}: za půl otáčky řetěz ujede 107,95 mm (${(o.match(/.*řetěz.*/i) || [''])[0]})`);
+  await K.run(p, 'pohyb smazat\npohyb zavřít');
+  await tree(p);
+  await hit(p, '[data-chain-remove]');
+  await p.locator('[data-chain-row="off"]').first().waitFor({ timeout: 30000 });
+  ok(true, `${w}: Smazat řetěz`);
+}
+
 (async () => {
-  for (const w of ['pc', 'tel']) for (const [n, fn] of [['pruzina', pruzina], ['soukoli', soukoli]]) {
+  for (const w of ['pc', 'tel']) for (const [n, fn] of [['pruzina', pruzina], ['soukoli', soukoli], ['retez', retez], ['overeni', overeni]]) {
     if (process.env.ONLY && !new RegExp(process.env.ONLY).test(`${w}-${n}`)) continue;
     const b = await K.chromium.launch({ args: K.GL });
     const p = await K.openCad(b, w);

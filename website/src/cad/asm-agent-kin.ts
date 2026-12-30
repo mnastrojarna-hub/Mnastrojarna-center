@@ -51,6 +51,7 @@ import type { DynMotionStep } from "./motion-dynamic";
 import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT, isPartial, markPartial, scanNote } from "./w25vstup19/face-scan";
 import { uid, type AsmComponent, type CadDoc, type Mate, type MateRef, type MotionMotor, type MotionPhase, type MotionStudy, type Vec3 } from "./types";
 import { quiet } from "./w28hlaseni/quiet";
+import { physicsLine } from "./w28pohyb/verdict-parts";
 import { chainMotionLines } from "./w28pohyb/chain-drive";
 import { chainLinks } from "./w28pohyb/chain-follow";
 
@@ -522,6 +523,7 @@ function appendInput(prev: MotionMotor, inp: MotorInput, cmd: Extract<MotionCmd,
 
 /** Provede příkaz „pohyb …“. */
 export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Promise<AsmResult> {
+  if (cmd.op === "check") return (await import("./w28pohyb/motion-proof")).applyMotionCheck(d, cmd.cmd, env); // KT28-13
   const log: string[] = [];
   const study: MotionStudy = d.motion ? { ...d.motion, motors: [...d.motion.motors] } : defaultStudy();
   const codes: NonNullable<AsmResult["codes"]> = [];
@@ -553,6 +555,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
       const loose = looseComps(ready, geoProvider(ready, env));
       if (loose.length) codes.push({ code: "motion.loose", args: [looseText(loose)] });
     }
+    log.push(physicsLine(doc)); // KT28-13: spočítaný pohyb bez kritéria není ověřený
     kv = motionKv(res, cl?.stats ?? null, doc.motion?.duration, doc);
     return res;
   };

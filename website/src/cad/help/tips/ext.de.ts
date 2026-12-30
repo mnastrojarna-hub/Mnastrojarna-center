@@ -624,7 +624,7 @@ export default {
     select: "Baugruppe mit Scharnier / Konzentrisch / Schraube (Drehantrieb) oder Abstand / Nut / Pfad.",
     steps: ["Drehend / Linear, Verknüpfung des Antriebs, Anfang und Ende wählen, Antrieb hinzufügen.", "Studiendauer und Anzahl Schritte einstellen, ggf. Kollisionsprüfung und Punktspur.", "Bewegung berechnen, dann Abspielen, oder CSV / PNG / WebM speichern."],
     cmd: 'bewegung antrieb dreh "Kurbel" 0..360 schritt 5',
-    note: "Ohne passende Verknüpfung kein Antrieb – erst z. B. ein Scharnier oder Konzentrisch anlegen.",
+    note: "Ein Antrieb braucht eine Verknüpfung (z. B. Scharnier). Auch den erwarteten Hub eingeben und Bewegung prüfen klicken – sonst ungeprüft.",
   },
   springBetween: {
     what: "Setzt eine Feder zwischen zwei Teile: Bohrung oder Fläche A und Gegenfläche B anklicken, Federtabelle vorbelegt.",

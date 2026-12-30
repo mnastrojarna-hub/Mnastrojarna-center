@@ -1,3 +1,4 @@
+verdikty: fyzika pohybu {0} · kóty {1}	Urteile: Bewegungsphysik {0} · Maße {1}
   změna polohy: {0}	  Lageänderung: {0}
 , síla {0} → {1} N ({2} N)	, Kraft {0} → {1} N ({2} N)
 Co pružinu drží: vazba, nebo rovnováha	Was die Feder hält: Verknüpfung oder Gleichgewicht
@@ -105,6 +106,41 @@ Zubů řemenu	Riemenzähne
 zuby kola „{0}“ nesedí do článků o {1} mm	die Zähne des Rads „{0}“ verfehlen die Glieder um {1} mm
 zvenku	außen
 žádný	keins
+„{0}“ {1} {2} (má být {3} ±{4})	„{0}“ {1} {2} (soll {3} ±{4})
+⚠ Pohyb NEVYHOVUJE	⚠ Bewegung ERFÜLLT das Kriterium NICHT
+⚠ Pohyb NEVYHOVUJE – pohyb kritérium ukáže, co nesedí	⚠ Bewegung ERFÜLLT das Kriterium NICHT – bewegung kriterium zeigt, was nicht stimmt
+✓ Pohyb OVĚŘEN podle zadaného kritéria	✓ Bewegung nach dem vorgegebenen Kriterium GEPRÜFT
+Co má vyjít	Was herauskommen soll
+číslo kritéria	Nummer des Kriteriums
+chyba vazeb 0	Verknüpfungsfehler 0
+Kritérium {0}: „{1}“ {2} {3} ±{4}	Kriterium {0}: „{1}“ {2} {3} ±{4}
+kritérium číslo {0} ve studii není	Kriterium Nummer {0} gibt es in der Studie nicht
+Kritérium je zadané – teď pohyb ověřte.	Das Kriterium ist vorgegeben – jetzt die Bewegung prüfen.
+kritérium pohybu komponenty mimo skript se do skriptu nepřenáší	das Bewegungskriterium einer Komponente außerhalb des Skripts wird nicht übertragen
+Kritérium pohybu: žádné – výsledek je NEOVĚŘENÝ; zadej, co má vyjít: pohyb kritérium "díl" zdvih 30 ±0,1 | natočení 360	Bewegungskriterium: keines – das Ergebnis ist UNGEPRÜFT; Sollwert vorgeben: bewegung kriterium "Teil" hub 30 tol 0,1 | drehung 360
+největší chyba vazeb {0} ({1})	größter Verknüpfungsfehler {0} ({1})
+nevyhovuje	nicht erfüllt
+Ověření pohybu	Bewegungsprüfung
+ověření pohybu: kritérium říká, co má z pohybu vyjít (zdvih = vzdálenost krajních poloh dílu, natočení = součet natočení); ověřit studii přepočítá i s polovičním krokem a vypíše dosažené hodnoty, největší chybu vazeb, rozdíl obou výpočtů a změnu energie. Bez kritéria nebo po změně sestavy zůstává pohyb neověřený: J physics=unchecked a verified=0; strojově = … motion.proof physics= got= mate.err= step.diff=	Bewegungsprüfung: das Kriterium sagt, was die Bewegung ergeben soll (Hub = Abstand der Endlagen des Teils, Drehung = Summe der Drehung); prüfen berechnet die Studie auch mit halbem Schritt und gibt erreichte Werte, größten Verknüpfungsfehler, Differenz beider Berechnungen und Energieänderung aus. Ohne Kriterium oder nach einer Änderung der Baugruppe bleibt die Bewegung ungeprüft: J physics=unchecked und verified=0; maschinenlesbar = … motion.proof physics= got= mate.err= step.diff=
+Ověřit pohyb	Bewegung prüfen
+pohyb kritérium "díl" zdvih 30 [±0,1] | natočení 360 [±0,5] · pohyb kritérium smazat [N] · pohyb ověřit	bewegung kriterium "Teil" hub 30 [tol 0,1] | drehung 360 [tol 0,5] · bewegung kriterium löschen [N] · bewegung prüfen
+pohyb neověřen (J physics=unchecked) – pohyb kritérium "díl" zdvih … a pohyb ověřit	Bewegung ungeprüft (J physics=unchecked) – bewegung kriterium "Teil" hub … und bewegung prüfen
+pohyb nevyhovuje zadanému kritériu (J physics=fail) – pohyb kritérium ukáže, co nesedí	die Bewegung erfüllt das Kriterium nicht (J physics=fail) – bewegung kriterium zeigt, was nicht stimmt
+Pohyb: NEOVĚŘENO – chybí kritérium, čísla níže jen popisují výpočet	Bewegung: UNGEPRÜFT – Kriterium fehlt, die Zahlen unten beschreiben nur die Berechnung
+Pohyb: NEOVĚŘENO – pohyb ověřit	Bewegung: UNGEPRÜFT – bewegung prüfen
+Pohyb: NEOVĚŘENO – sestava nebo studie se od ověření změnila; pohyb ověřit	Bewegung: UNGEPRÜFT – Baugruppe oder Studie hat sich seit der Prüfung geändert; bewegung prüfen
+Pohyb: NEOVĚŘENO – zadej, co má vyjít: pohyb kritérium "díl" zdvih 30, pak pohyb ověřit	Bewegung: UNGEPRÜFT – Sollwert vorgeben: bewegung kriterium "Teil" hub 30, dann bewegung prüfen
+Přidat kritérium	Kriterium hinzufügen
+rozdíl proti polovičnímu kroku {0} mm (dovoleno {1} mm)	Differenz zum halben Schritt {0} mm (zulässig {1} mm)
+Sestava nebo studie se od ověření změnila – ověřte pohyb znovu.	Baugruppe oder Studie hat sich seit der Prüfung geändert – Bewegung erneut prüfen.
+sestava nemá pohybovou studii – nejdřív motor: pohyb motor rotační "Klika" 0..360	die Baugruppe hat keine Bewegungsstudie – zuerst ein Antrieb: bewegung antrieb dreh "Kurbel" 0..360
+Sestava se během ověření změnila – spusťte ho znovu.	Die Baugruppe hat sich während der Prüfung geändert – bitte erneut starten.
+Smazat kritérium	Kriterium löschen
+Spočítá studii i s polovičním krokem a porovná zdvih, chybu vazeb a rozdíl obou výpočtů.	Berechnet die Studie auch mit halbem Schritt und vergleicht Hub, Verknüpfungsfehler und Differenz beider Berechnungen.
+v některém kroku nejsou splněné vazby	in einem Schritt sind Verknüpfungen nicht erfüllt
+v některém kroku se díly protínají	in einem Schritt durchdringen sich Teile
+Zadejte, co má z pohybu vyjít (třeba zdvih dílu). Bez toho je výsledek jen spočítaný, ne ověřený.	Vorgeben, was die Bewegung ergeben soll (z. B. den Hub eines Teils). Ohne das ist das Ergebnis nur berechnet, nicht geprüft.
+změna energie {0} %	Energieänderung {0} %
 #!dynamic
 Přes další kola (smysl nekontrolovat)	Über weitere Räder (nicht prüfen)
 Řemen	Riemen
@@ -123,3 +159,5 @@ pružina má jinou délku a sílu než před změnou vazby: ověř, že je to z�
 {0} zubů po {1} mm	{0} Zähne zu {1} mm
 řetěz č. {0} ({1}): {2}	Kette Nr. {0} ({1}): {2}
 dráha řetězu nebo řemenu nesedí: změň osovou vzdálenost nebo napínák o hodnotu z hlášky, případně počet článků (sestava řetěz vazba N článků X), a ověř sestava řetěz	die Bahn von Kette oder Riemen passt nicht: Achsabstand oder Spannrad um den Wert aus der Meldung ändern, ggf. die Gliederzahl (baugruppe kette verknüpfung N glieder X), und mit baugruppe kette prüfen
+pohyb nevyhovuje: {0}	Bewegung erfüllt das Kriterium nicht: {0}
+pohyb nesplnil kritérium nebo kontrolu: oprav motor, vazby nebo krok podle hlášky a znovu pohyb ověřit; kritérium měň, jen když bylo zadané špatně	die Bewegung hat Kriterium oder Kontrolle nicht erfüllt: Antrieb, Verknüpfungen oder Schritt nach der Meldung korrigieren und erneut bewegung prüfen; das Kriterium nur ändern, wenn es falsch vorgegeben war
