@@ -51,7 +51,6 @@ export const EN: Record<string, string> = {
  "  E{0} (F{1}|F{2}{3}): {4} · mezera {5} mm · úhel {6}° · Δk {7} 1/mm (k {8} / {9})": "  E{0} (F{1}|F{2}{3}): {4} · gap {5} mm · angle {6}° · Δk {7} 1/mm (k {8} / {9})",
  "  E{0}: křivost {1} až {2} 1/mm{3}": "  E{0}: curvature {1} to {2} 1/mm{3}",
  "  geometrie {0} = přehrání {1}{2}": "  geometry {0} = replay {1}{2}",
- "  hodnota z geometrie: {0} – změna: sestava vazba {1} hodnota=N": "  value from geometry: {0} – change: assembly mate {1} value=N",
  "  ℹ přesná tolerance {0} u kóty {1}, která není funkční – je opravdu potřeba?": "  ℹ tight tolerance {0} on dimension {1}, which is not functional – is it really needed?",
  "  je u vetknuté plochy, kde výpočet špičku přehání; dál od ní {0} MPa – {1}": "  is at the fixed face, where the calculation overstates the peak; away from it {0} MPa – {1}",
  "  kamera neuložena – při použití pohledu zůstane kamera okna (v aplikaci tlačítko „Uložit pohled“ uloží i kameru)": "  camera not stored – the view keeps the window camera when used (in the app, “Save view” also stores the camera)",

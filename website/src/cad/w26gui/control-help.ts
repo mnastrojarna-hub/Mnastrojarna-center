@@ -75,7 +75,7 @@ const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 
 /** Vysvětlivka prvku; `null` = prvek nemá popisek, nejde vysvětlit. */
 export function controlHelp(c: ControlInfo): { title: string; text: string } | null {
-  const title = norm(c.label).replace(/[:*]\s*$/, "").slice(0, 120);
+  const title = norm(c.label).replace(/^[▾▸▼▶]\s*/, "").replace(/[:*]\s*$/, "").slice(0, 120);
   if (!title) return null;
   dict ??= new Map(EXACT().map(([k, v]) => [norm(k), v]));
   if (c.help) return { title, text: c.help };

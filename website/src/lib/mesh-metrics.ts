@@ -134,5 +134,6 @@ export function massKg(volumeMm3: number, density: number) {
 }
 
 export function fmtNum(n: number, digits = 1) {
-  return n.toLocaleString("cs-CZ", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  // MO28-111: hodnota, která se zaokrouhlí na nulu, se nepíše „-0,00“
+  return (Math.abs(n) < 0.5 / 10 ** digits ? 0 : n).toLocaleString("cs-CZ", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }

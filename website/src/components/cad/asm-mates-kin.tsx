@@ -18,6 +18,7 @@ import { CadIcon } from "./cad-icons";
 import { Num } from "./props";
 import type { SelItem } from "./selection";
 import { quiet } from "@/cad/w28hlaseni/quiet";
+import { teethRatio } from "@/cad/w28klikani/teeth-ratio";
 
 /* ───────────────────────── tlačítka druhů vazeb ───────────────────────── */
 
@@ -236,9 +237,10 @@ export function KinMatePicker({
     if (defaulted.current || slot || mode === "lock" || !spec.params.length) return;
     if (!gA || !gB) return;
     defaulted.current = true;
-    const d = kinDefaults(mode, gA, gB);
+    const z = mode === "gear" ? teethRatio(doc, mate.a, mate.b) : null;
+    const d = z ? { value: z } : kinDefaults(mode, gA, gB);
     onPatch({ ...(mate.value === undefined && d.value !== undefined ? { value: d.value } : {}), ...(mate.min === undefined && d.min !== undefined ? { min: d.min } : {}), ...(mate.max === undefined && d.max !== undefined ? { max: d.max } : {}) });
-  }, [slot, gA, gB, mode, spec.params.length, mate.value, mate.min, mate.max, onPatch]);
+  }, [slot, gA, gB, mode, spec.params.length, doc, mate.a, mate.b, mate.value, mate.min, mate.max, onPatch]);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.scrollIntoView?.({ block: "nearest" });
