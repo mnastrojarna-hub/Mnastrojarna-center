@@ -1,5 +1,13 @@
 # ADN a MLab
 
+**[R04 – společné učení na pěti datových sadách a přenos na šestou](experiments/r04/README.md)**
+
+[Graf výsledků](experiments/r04/results.svg) · [Data a metodika](experiments/r04/METHODS.md) · [Kontrola kódu](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/52937533491)
+
+**[R03 – hledání nových synapsí v 67 milionech možností](experiments/r03/README.md)**
+
+Syntetický test sleduje, jak závisí zrychlení na struktuře vazeb. Časy výběru spojů nelze přenést na celý trénink v R04.
+
 **[Experiment R02 – výběr dočasných a trvalých spojů, 430 běhů](experiments/r02/README.md)**
 
 R02 porovnává obnovu spojů se stabilní topologií, jednorázovým výběrem a adaptivní pamětí. [Výsledný graf](experiments/r02/results.svg) · [Kontrola kódu R02](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/52935833846)
