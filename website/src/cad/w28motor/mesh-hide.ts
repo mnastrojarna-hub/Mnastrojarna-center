@@ -12,7 +12,7 @@ import { arcsToPaths, polyPath } from "../w27velky/edge-paths";
 import { plainMesh, type PlainMesh } from "../w28rychlost/plain-mesh";
 import { visibilityNodes } from "../w28vykresy2/crossings";
 import { edgePoints, edgeReader } from "./edge-points";
-import { freeFaces, freeOutlines, isFree, outlineMissing, surfaceNormal, type FreeFace } from "./free-outline";
+import { freeFaces, freeOutlines, isFree, outlineMissing, surfaceNormal, type FreeFace, type OutlinePt } from "./free-outline";
 
 const QUADRIC = /^(?:CYLINDRE|CYLINDER|CONE|SPHERE|TORUS)$/;
 /** tvarovaná plocha (stěna profilového žebra); s kuželem nebo válcem dělá stejně drahé průniky */
@@ -37,7 +37,19 @@ function neighbours(shape: r.Shape3D): { edges: r.Edge[]; of: Side[] } {
 
 const memo = new WeakMap<object, boolean>();
 /** pohled, ve kterém by jádro vynechalo kus obrysu volné plochy (MO28-49) */
-export const kernelMissesOutline = (shape: r.Shape3D, cam: Cam, kernel?: () => r.Edge[]): boolean => outlineMissing(shape, cam, kernel ?? (() => outlines(shape, cam)));
+export function kernelMissesOutline(shape: r.Shape3D, cam: Cam, kernel?: () => r.Edge[]): boolean {
+  const n = misses.get(shape) ?? 0;
+  if (n >= SURE) return true;
+  const bad = outlineMissing(shape, cam, kernel ?? (() => outlines(shape, cam)));
+  misses.set(shape, bad ? n + 1 : -1e9);
+  return bad;
+}
+/** MO28-100: lopatka, které jádro obrys vynechalo v prvních dvou směrech, se na dalších šedesát neptá (vlastní obrys je vždy úplný) */
+const SURE = 2;
+const misses = new WeakMap<object, number>();
+/** MO28-100: dovolená odchylka čar dílu v sestavě (mm) – síť jemnější než list sestavy jen zdržuje */
+const loose = new WeakMap<object, number>();
+export const allowMeshError = (shape: r.Shape3D, tol: number): void => void (tol > 0 && loose.set(shape, tol));
 
 /** díl, u kterého by přesný výpočet zakrytí trval neúměrně dlouho */
 export function wantsMeshHide(shape: r.Shape3D): boolean {
@@ -138,7 +150,18 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number, 
   // (sestava se 45 lopatkami: desítky tisíc trojúhelníků na políčko, list 10 minut).
   const sorted = new Uint8Array(N * N);
   const slack = 1e-3 + 1e-6 * side;
-  return ([x, y, z]) => {
+  // MO28-96: dotaz proběhne statisíckrát a políčko má stovky trojúhelníků – bez polí na jedno použití (úklid paměti trval vteřiny)
+  /** bod leží vně strany p → q o víc než `lat` */
+  const outside = (p: number, q: number, x: number, y: number): boolean => {
+    const dx = v[q] - v[p];
+    const dy = v[q + 1] - v[p + 1];
+    const s = dx * (y - v[p + 1]) - dy * (x - v[p]);
+    return s < 0 && s * s > lat * lat * (dx * dx + dy * dy);
+  };
+  return (pt) => {
+    const x = pt[0];
+    const y = pt[1];
+    const z = pt[2];
     const here = cell(y, oy) * N + cell(x, ox);
     if (!sorted[here]) {
       sorted[here] = 1;
@@ -148,16 +171,11 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number, 
       if (top[bins[i]] < z - slack) return false;
       const k = at[bins[i]];
       // vrcholy v pořadí a, c, b – v pohledu pak má přivrácený trojúhelník kladný smysl
-      const tri = [3 * t[k], 3 * t[k + 2], 3 * t[k + 1]];
-      let inside = true;
-      for (let e = 0; e < 3 && inside; e++) {
-        const [a, b] = [tri[e], tri[(e + 1) % 3]];
-        const [dx, dy] = [v[b] - v[a], v[b + 1] - v[a + 1]];
-        inside = dx * (y - v[a + 1]) - dy * (x - v[a]) >= -lat * Math.hypot(dx, dy);
-      }
-      if (!inside) continue;
-      const a = tri[0];
-      const s = -1 / normal(a, tri[2], tri[1]);
+      const a = 3 * t[k];
+      const c = 3 * t[k + 2];
+      const b = 3 * t[k + 1];
+      if (outside(a, c, x, y) || outside(c, b, x, y) || outside(b, a, x, y)) continue;
+      const s = -1 / normal(a, b, c);
       const d = (n[0] * v[a] + n[1] * v[a + 1] + n[2] * v[a + 2]) * s;
       // bod musí být za rovinou trojúhelníku dál, než je odchylka sítě – hrana na své vlastní ploše se nezakryje
       if (d - (n[0] * s * x + n[1] * s * y + n[2] * s * z) > back) return true;
@@ -170,7 +188,7 @@ type Curve = { pt: (t: number) => P3; n: number; smooth: boolean; /** hrana na v
 type Rim = { c: Vec2; r: number };
 export type HidePaths = { visible: string[]; hidden: string[]; tangent: string[] };
 
-type Fine = { size: number; tol: number; m: PlainMesh; free: FreeFace[] };
+type Fine = { size: number; tol: number; loose: boolean; m: PlainMesh; free: FreeFace[]; /** obrysy volných ploch podle směru – pohled z opačné strany má tytéž */ lines: Map<string, OutlinePt[][]> };
 let meshes = new WeakMap<object, Fine>();
 /** jemná síť pro zakrytí – jedna pro všechny pohledy tělesa */
 function fineMesh(shape: r.Shape3D): Fine {
@@ -178,15 +196,28 @@ function fineMesh(shape: r.Shape3D): Fine {
   if (old) return old;
   const [lo, hi] = fastBounds(shape);
   const size = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
-  const tol = Math.max(0.004, Math.min(0.06, size / 40_000));
+  const fineTol = Math.max(0.004, Math.min(0.06, size / 40_000));
+  const tol = Math.max(fineTol, loose.get(shape) ?? 0);
+  const rough = tol > fineTol;
   // síť na kopii: jemná síť by jinak zůstala na tělese a změnila by STL i náhled
   const copy = r.deserializeShape(shape.serialize()) as r.Shape3D;
-  const m = plainMesh(copy, tol, 0.2);
+  const m = plainMesh(copy, tol, rough ? 0.3 : 0.2);
   const free = freeFaces(copy);
   copy.delete();
-  const out = { size, tol, m, free };
+  const out: Fine = { size, tol, loose: rough, m, free, lines: new Map() };
   meshes.set(shape, out);
   return out;
+}
+
+/** obrysy pro směr `d`; protější lopatka kola se dívá přesně opačně a obrys má tentýž */
+function outlinesOf(f: Fine, d: Vec3): OutlinePt[][] {
+  const key = (s: number) => d.map((x) => Math.round(x * s * 1e9) + 0).join();
+  const hit = f.lines.get(key(1)) ?? f.lines.get(key(-1));
+  if (hit) return hit;
+  // na listu sestavy stačí obrys po hranách sítě: od plochy je nejvýš o dovolenou odchylku
+  const l = freeOutlines(f.free, d, !f.loose);
+  f.lines.set(key(1), l);
+  return l;
 }
 
 /** průmět tělesa: přesné hrany a obrysy, zakrytí podle sítě; cesty SVG jako u `splitPaths` */
@@ -202,7 +233,8 @@ export function meshHide(shape: r.Shape3D, cam: Cam): HidePaths {
 function hidePaths(shape: r.Shape3D, cam: Cam, hold: (free: () => void) => unknown): HidePaths {
   const up: Vec3 = [cam.d[1] * cam.x[2] - cam.d[2] * cam.x[1], cam.d[2] * cam.x[0] - cam.d[0] * cam.x[2], cam.d[0] * cam.x[1] - cam.d[1] * cam.x[0]];
   const view = (x: number, y: number, z: number): P3 => [cam.x[0] * x + cam.x[1] * y + cam.x[2] * z, -(up[0] * x + up[1] * y + up[2] * z), cam.d[0] * x + cam.d[1] * y + cam.d[2] * z];
-  const { size, tol, m, free } = fineMesh(shape);
+  const fine = fineMesh(shape);
+  const { size, tol, m, free } = fine;
   const size3 = m.vertices.length;
   if (points.length < size3) points = new Float64Array(size3);
   const v = points;
@@ -251,7 +283,9 @@ function hidePaths(shape: r.Shape3D, cam: Cam, hold: (free: () => void) => unkno
     add(e, false);
     hold(() => e.delete());
   }
-  for (const l of freeOutlines(free, cam.d)) {
+  for (const full of outlinesOf(fine, cam.d)) {
+    // obrys má bod na každé hraně jemné sítě; rovné úseky stačí řídčeji, změny zakrytí dohledají křížení čar
+    const l = sparse(full.map((q) => view(...q.p)), tol / 4, size / 300).map((i) => full[i]);
     const along = (p: P3[]) => (t: number) => ((k, x) => [0, 1, 2].map((j) => p[k][j] + (p[k + 1][j] - p[k][j]) * (x - k)) as P3)(Math.min(p.length - 2, Math.floor(t * (p.length - 1))), t * (p.length - 1));
     curves.push({ pt: along(l.map((q) => view(...q.p))), side: along(l.map((q) => view(...q.n))), n: l.length - 1, smooth: false, circle: false });
   }
@@ -372,6 +406,25 @@ function thin(p: Vec2[], tol: number): Vec2[] {
     todo.push([a, at], [at, b]);
   }
   return p.filter((_, i) => keep[i]);
+}
+
+/** pořadí bodů lomené čáry, která se od původní odchýlí nejvýš o `tol` (i v hloubce) a nemá dílek delší než `max` */
+export function sparse(p: readonly P3[], tol: number, max: number): number[] {
+  const out = [0];
+  const far = (a: number, b: number): boolean => {
+    const d = [p[b][0] - p[a][0], p[b][1] - p[a][1], p[b][2] - p[a][2]];
+    const l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+    if (l2 > max * max) return true;
+    for (let i = a + 1; i < b; i++) {
+      const [x, y, z] = [p[i][0] - p[a][0], p[i][1] - p[a][1], p[i][2] - p[a][2]];
+      const s = l2 ? Math.max(0, Math.min(1, (x * d[0] + y * d[1] + z * d[2]) / l2)) : 0;
+      if ((x - s * d[0]) ** 2 + (y - s * d[1]) ** 2 + (z - s * d[2]) ** 2 > tol * tol) return true;
+    }
+    return false;
+  };
+  for (let i = 2; i < p.length; i++) if (far(out[out.length - 1], i)) out.push(i - 1);
+  if (p.length > 1) out.push(p.length - 1);
+  return out;
 }
 
 /** obrysy oblých ploch (kde se plocha odklání od pozorovatele) z jádra, v prostoru – bez výpočtu zakrytí */

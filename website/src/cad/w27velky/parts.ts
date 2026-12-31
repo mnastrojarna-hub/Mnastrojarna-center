@@ -36,7 +36,7 @@ export function perTurn<T>(o: Occ, name: string, f: (solid: Shape) => T): [T, Ve
 }
 
 /** od kolika ploch volného tvaru (lopatky, výlisky) se i menší sestava kreslí po dílech */
-const FREE_FACES = 60;
+const FREE_FACES = 20;
 /**
  * MO28-49: sestava s mnoha plochami volného tvaru. Společný výpočet skrytých hran přes jádro u ní ztrácel obrysy (kolo ventilátoru
  * bez náběžných hran lopatek) a potřeboval přes 6 GB paměti; po dílech se spočítá jednou a obrys má úplný.
@@ -117,7 +117,9 @@ function coarseMesh(s: Shape, tolerance: number): PlainMesh {
 export function meshOf(p: PartShape): NonNullable<PartShape["mesh"]> {
   if (p.mesh) return p.mesh;
   const [lo, hi] = fastBounds(p.local);
-  const tol = Math.max(0.02, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 1500);
+  // MO28-100: dlouhý hřídel měl podle své délky síť ±2,5 mm a zakrýval do 5 mm: v sestavě zmizelo osazení uvnitř vrtání a naopak
+  // prosvítaly šrouby za ním. Víc než zlomek toho, co na listu zmizí pod perem, se síť odchýlit nesmí.
+  const tol = Math.max(0.02, Math.min(Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 1500, (p.dot ?? Infinity) / 3));
   // u velké sestavy rozhoduje jen odchylka v milimetrech: ostrá hrana lopatky dělená po úhlu dávala 13 000 trojúhelníků na kus.
   // Jemnější síť, kterou na tělese nechalo zobrazení, by si jádro ponechalo – proto na čisté kopii; tělesu zůstane jeho síť.
   const m = (p.line ?? 0) >= 0.02 ? coarseMesh(p.local, tol) : plainMesh(p.local, tol, 0.3);

@@ -54,6 +54,8 @@ const settle = async (p) => {
   await p.waitForTimeout(1800);
 };
 const texts = (p) => p.evaluate(() => [...document.querySelectorAll('[data-sheet] svg text')].map((t) => t.textContent.trim()));
+/** týž obsah bez ohledu na pořadí klíčů (řez nového listu se do voleb zapíše dřív než ostatní) */
+const sorted = (j) => JSON.stringify(JSON.parse(j), (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
 const sheetOf = (p) => p.evaluate(() => { const d = window.mcad.getDocument(); const s = d.drawings[d.drawings.length - 1]; const strip = (a) => { const { id, by, no, ...r } = a; return r; }; /* id, kdo kótu vložil (člověk / agent) a pořadí se liší vždy */ const { smartGen, ...o } = s.options; /* otisk kót z náhodných id prvků – v každé aplikaci jiný */ return JSON.stringify({ o, a: s.annotations.map(strip) }, (k, v) => (k === 'id' || k === 'issued' ? undefined : v)); });
 
 async function newDrawing(p, tap) {
@@ -116,7 +118,7 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       await run(q, BUSH + '\nvýkres auto');
       await settle(q);
       const cmd = await sheetOf(q);
-      ok(gui === cmd, `${name} 01: list z menu = list z příkazu výkres auto`);
+      ok(sorted(gui) === sorted(cmd), `${name} 01: list z menu = list z příkazu výkres auto`);
       if (gui !== cmd) { fs.writeFileSync(S + name + '-gui.json', gui); fs.writeFileSync(S + name + '-cmd.json', cmd); }
       await b2.close();
       // samotné okno nesmí zamrznout: změří se, za jak dlouho stránka odpoví na dva snímky

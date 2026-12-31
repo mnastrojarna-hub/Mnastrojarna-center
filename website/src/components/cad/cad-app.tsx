@@ -6,6 +6,8 @@ import { repairProfile, type ProfileSpot } from "@/cad/w28profil/profile-spots";
 import { surfaceOf, type OpenProfile } from "@/cad/w28profil/open-profiles";
 import { picksOf, sketchRoles, withPick, type SketchPick } from "@/cad/w28profil/pick";
 import { mainAxisOf, withRevolveAxis } from "@/cad/w28klikani/axis-default";
+import { insertPosition, setInsertAtOrigin, useInsertAtOrigin } from "@/cad/w28klikani/at-origin";
+import { withoutLastFirst } from "@/cad/w28klikani/loft-order";
 import { ProfilePanel, SketchPicks, resetPickUi, usePickUi, zoomSpot } from "./w28profil";
 import { balloonItemsOf } from "@/cad/w26vykres/asm-items";
 import { densityConfirmed, withClass, withDesignation } from "@/cad/material-designation";
@@ -28,7 +30,7 @@ import { flushSync } from "react-dom";
 import { classifyClashes, clashSig } from "@/cad/clash-class";
 import { countsText, entryClashes, entryCounts, faultLeafIds } from "@/cad/clash-report";
 import { withRule, withoutRule } from "@/cad/clash-rules";
-import { clashStateOf, dropResults, leavesSig, mateSig, mateSigOf, noteResult, resultId, resultIdOf, resultState, setMateStatus as stampMateStatus, staleResults, stampResult, type ClashState, type ResultKind, type ResultState } from "@/cad/engine/result-key";
+import { clashStateOf, dropResults, mateSig, mateSigOf, noteResult, resultId, resultIdOf, resultState, setMateStatus as stampMateStatus, staleResults, stampResult, type ClashState, type ResultKind, type ResultState } from "@/cad/engine/result-key";
 import { modelId, recordExport } from "@/cad/doc-outputs";
 import { modelChanges } from "@/cad/w28start/sheet-outdated";
 import { staleCopyText, staleHints, type PartLookup } from "@/cad/asm-refresh";
@@ -39,6 +41,7 @@ import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eul
 import { poseOf, toLocal } from "@/cad/mates-kin";
 import { groupKey } from "@/cad/asm-groups";
 import type { MateFaceInfo } from "@/cad/asm-kernel";
+import { followPattern } from "@/cad/w28klikani/pattern-follow";
 import { MATE_LABEL, hasFixedMate, mateFromPending, measureMateIn, releaseComponent, solveMates, type FaceGeo, type MateStatus } from "@/cad/mates";
 import { ensureMateRefs, entKey, leafFinder, leafGeoProvider } from "@/cad/mate-geo";
 import { springComps, springDrift, springDriftList, springSeatMates, withSprings } from "@/cad/asm-spring";
@@ -83,6 +86,7 @@ import { resolveTab, type TabInfo } from "@/cad/agent-asm";
 import type { AsmEnv, PartFaces } from "@/cad/asm-agent";
 import { guideNow, loadGuide } from "@/cad/w28rychlost/guide-lazy";
 import { loadTips } from "@/cad/help/tips";
+import { warmDoc } from "@/cad/w28rychlost/warm-asm";
 import { loadTextEngine } from "@/cad/w28rychlost/text-engine";
 import { commandsNow, useTextReady } from "./w28start/text-ready";
 import type { DrawingExtras } from "@/cad/drawing-agent";
@@ -179,6 +183,7 @@ import { useClearanceGap } from "./motion-clearance-panel"; // úsečka vůle po
 import { useSpringBetween } from "./springs/spring-between";
 import { useAsmWeld } from "./asm-weld-dialog";
 import { useMateRepick } from "./mate-repick";
+import { editPattern } from "@/cad/w28klikani/comp-pattern";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
 import { sameParts } from "./w26-same-parts";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
@@ -988,6 +993,7 @@ export function CadApp() {
    */
   const newDrawing = async () => {
     const [{ addDrawing, activeSheet }, { firstSheetOptions }] = await Promise.all([import("@/cad/drawing-agent"), import("./drawing-workspace")]);
+    const { markFreshSheet } = await import("@/cad/w28klikani/first-section");
     const d = histRef.current.present;
     const first = !d.drawings?.length;
     const r = addDrawing(d);
@@ -997,6 +1003,7 @@ export function CadApp() {
     const big = bomAt ? (await import("@/cad/w27velky/bom-auto")).bomAuto(d, {}, { ...bomAt(lvl), level: lvl, atLevel: bomAt }).level : undefined;
     if (big) r.doc.drawings = r.doc.drawings!.map((s) => (s.id === r.sheetId ? { ...s, options: { ...s.options, bomLevel: big } } : s));
     commit(r.doc);
+    markFreshSheet(r.sheetId);
     activeSheet.set(r.sheetId);
     if (!first) flash(tr("Nový výkres „{0}“ – mezi výkresy dílu přepnete v liště listů výkresu.", r.name));
     setTimeout(() => openDrawingTabRef.current(), 0);
@@ -1033,6 +1040,7 @@ export function CadApp() {
   openDocInTabRef.current = openDocInTab;
   /** dokument ze sdíleného odkazu (snímek): nová záložka + informační pruh; nic se neukládá */
   const openShared = (p: SharePayload, storeId?: string) => {
+    noteShapes(p); // hotové tvary dílů z odkazu – sestava se nestaví (VE28-17)
     const id = openDocInTab(p.doc);
     setShared({ tabId: id, from: p.from, exp: p.exp, ...(p.origin ? { origin: p.origin } : {}), ...(storeId ? { storeId } : {}), handover: sharedHandover(p.doc) });
     setStartOpen(false);
@@ -1311,6 +1319,7 @@ export function CadApp() {
           engineBusy.current--;
           noteEngineRun(ws.present()); // vlna 25 a15: prvky běhu hlásí běh sám, ne GUI
           // pokyny pohybu až teď – dokument běhu je zapsaný a promítnutý (engine `flush` + `settle`); razítko = dokument po běhu
+          await warmDoc(ws.present()); // revize velké sestavy po kouscích (VE28-02)
           const d = ws.present();
           motionSignalHold.end(
             cancelled
@@ -2146,8 +2155,8 @@ export function CadApp() {
   const shownAsmRef = useRef(shownAsm);
   shownAsmRef.current = shownAsm;
   const clashEntry = isAsm ? engineRef.current!.ws.asm.clash.get(docKeyNow) : undefined;
-  /** otisk sestavy, jak je v dokumentu – z už spočítaných listů (týž řetězec jako clashSig(doc), bez dalšího rozkladu sestavy) */
-  const docAsmSig = useMemo(() => (isAsm ? leavesSig(leaves) : ""), [isAsm, leaves]);
+  /** otisk sestavy, jak je v dokumentu (velká sestava ho má v paměti – w28rychlost/asm-memo.ts) */
+  const docAsmSig = useMemo(() => (isAsm ? clashSig(doc) : ""), [isAsm, doc]);
   const shownSig = useMemo(() => (shownAsm && clashEntry ? (shownAsm === doc ? docAsmSig : clashSig(shownAsm)) : ""), [shownAsm, clashEntry, doc, docAsmSig]);
   const clashState: ClashState = isAsm ? clashStateOf(clashEntry, shownSig) : "unchecked";
   const clashValid = clashState === "ok" || clashState === "clash";
@@ -2342,7 +2351,9 @@ export function CadApp() {
   };
   const insertPart = (d: CadDoc, group = "Normálie") => {
     const b = vp.current?.bounds();
-    insertComponent(partComponent(d, { position: b && (doc.components?.length ?? 0) > 0 ? [Math.round(b.center[0] + b.radius * 1.2), 0, 0] : [0, 0, 0] }, { group, number: d.props?.number, color: d.color ?? "#b9c2cc" }));
+    const own = groupKey(group) === groupKey("Díly"); // normálie z knihovny na počátek nepatří (MO28-102)
+    const beside: Vec3 = b ? [Math.round(b.center[0] + b.radius * 1.2), 0, 0] : [0, 0, 0];
+    insertComponent(partComponent(d, { position: b && (doc.components?.length ?? 0) > 0 ? (own ? insertPosition(beside) : beside) : [0, 0, 0] }, { group, number: d.props?.number, color: d.color ?? "#b9c2cc" }));
   };
   /** `parent` = sestava, do které se díl vrátí (Nový díl: sestava i s právě vloženým dílem – `doc` v uzávěru je ještě bez něj) */
   const editPartInContext = (c: AsmComponent, parent: CadDoc = doc) => {
@@ -2623,7 +2634,7 @@ export function CadApp() {
     } catch {
       info = null;
     }
-    if (!info || info.kind !== "cylinder" || !info.extent || !info.radius) return flash(tr("Klikněte na válcovou plochu díry."));
+    if (!info || info.kind !== "cylinder" || info.cone || info.turned || !info.extent || !info.radius) return flash(tr("Klikněte na válcovou plochu díry."));
     mateGeo.current.set(`${leaf.key}:${face}`, info);
     const wp = matrixToPlacement(leaf.matrix);
     const d0 = doc;
@@ -2669,10 +2680,13 @@ export function CadApp() {
     setAsmSel(screw.id);
     flash(tr("Vložen šroub {0}×{1}{2}{3} – vazba Souosost.", stack.size, stack.length, stack.washer ? tr(" s podložkou") : "", stack.nut ? tr(" a maticí") : ""));
   };
-  const patternSelected = (p: Parameters<typeof patternComponent>[2]) => {
+  const patternSelected = (p: Parameters<typeof patternComponent>[2], patternId?: string) => {
     if (!asmSel) return;
     try {
-      commit(patternComponent(doc, asmSel, p));
+      const next = patternId ? editPattern(doc, patternId, p) : patternComponent(doc, asmSel, p);
+      commit(next);
+      if (!next.components?.some((c) => c.id === asmSel)) setAsmSel(null); // zmenšení pole odebralo vybraný kus
+      if (patternId && next.mates?.length) void resolveMates(next);
       flash(tr("Pole: {0} komponent.", p.count));
     } catch (e) {
       flash((e as Error).message);
@@ -3220,7 +3234,7 @@ export function CadApp() {
         return flash(tr("Komponenta je ukotvená – nejdřív ji uvolněte."));
       }
       const pl = matrixToPlacement(mul4(delta, placementMatrix(c.placement)));
-      const nextDoc = { ...doc, components: (doc.components ?? []).map((x) => (x.id === c.id ? { ...x, placement: pl } : x)) };
+      const nextDoc = followPattern(doc, { ...doc, components: (doc.components ?? []).map((x) => (x.id === c.id ? { ...x, placement: pl } : x)) });
       commit(nextDoc);
       if (doc.mates?.length || springComps(doc).length) void resolveMates(nextDoc, c.id);
       return;
@@ -3525,7 +3539,7 @@ export function CadApp() {
       return;
     }
     // F6 (vlna 25 kolo 9, a18b): Rozdělit / Rozříznout – výchozí rovina středem obálky dílu, ne v 0 (w25a18/split-default.ts)
-    const f = withRevolveAxis(doc, withPick(seated(withCenteredSplit(newFeature(doc, type, extra), result?.metrics?.bbox)), skPick));
+    const f = withoutLastFirst(doc, withRevolveAxis(doc, withPick(seated(withCenteredSplit(newFeature(doc, type, extra), result?.metrics?.bbox)), skPick)));
     // těleso zvolené ve správci jako aktivní: nový prvek pracuje s ním (jinak s naposledy upraveným tělesem)
     if (doc.activeBody && !NO_BODY_TYPES.has(type) && type !== "combine" && type !== "copyBody") {
       const bs = bodiesAt(doc);
@@ -4109,6 +4123,7 @@ export function CadApp() {
     setAsmSel(c.id);
     flash(tr("Díl „{0}“ je v sestavě „{1}“. Táhněte ho na místo, nebo ho spojte vazbou.", d.name, next.name));
   };
+  const atOrigin = useInsertAtOrigin();
   const toAsmMenu = !isAsm && !asmStack.length && doc.kind !== "draft" && doc.features.length ? () => toAssemblyMenu(tabStrip, putInAssembly) : null;
   /** výchozí název nového dokumentu, který ještě žádná záložka nemá: „Nový díl“, „Nový díl 2“, „Nový díl 3“… */
   const freshName = (base: string) => {
@@ -4159,6 +4174,7 @@ export function CadApp() {
           flash(tr("Díl {0} vložen do sestavy.", d.name));
           return;
         }
+        await warmDoc(d); // velká sestava: rozklad a otisky po kouscích, ne naráz v překreslení (VE28-02)
         openDocInTab(d);
         setTimeout(() => familyRef.current?.opened(), 0); // otevřený soubor nemá neuložené změny
         flash(file.size > 2 * 1048576 ? importStartText(d.name, file.size) : tr("Otevřeno: {0}", d.name));
@@ -4180,6 +4196,7 @@ export function CadApp() {
       if (res.kind === "unsupported") return setNotice({ title: res.title ?? tr("Formát .{0} nelze otevřít přímo", ext), body: res.message });
       if (res.kind === "assembly") {
         // velká sestava STEP: sestava komponent (díly se čtou zvlášť a postupně); v otevřené sestavě jako podsestava
+        await warmDoc(res.doc);
         if (toAsm) insertComponent(subassemblyComponent(res.doc));
         else openDocInTab(res.doc);
         pendingImport.current = { docId: docId.current, name: file.name, t0: openedAt, kind: "asm", bytes: file.size };
@@ -4799,7 +4816,7 @@ export function CadApp() {
         label: tr("Vložit"),
         big: 3,
         items: [
-          { id: "ins", label: tr("Vložit díl / model"), icon: "asmInsert", tone: "file", onClick: () => insertInput.current?.click(), menu: insertOpenPartMenu(tabStrip, docEntryId(tabStrip, tabId), (d) => insertPart(d, "Díly"), () => insertInput.current?.click()), hint: tr(".mcad díl nebo STEP/IGES/STL… jako komponenta") },
+          { id: "ins", label: tr("Vložit díl / model"), icon: "asmInsert", tone: "file", onClick: () => insertInput.current?.click(), menu: insertOpenPartMenu(tabStrip, docEntryId(tabStrip, tabId), (d) => insertPart(d, "Díly"), () => insertInput.current?.click(), { on: atOrigin, set: setInsertAtOrigin }), hint: tr(".mcad díl nebo STEP/IGES/STL… jako komponenta") },
           { id: "library", label: tr("Knihovna normálií"), icon: "library", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}), hint: tr("šrouby, ložiska, ozubená kola, profily… – stačí napsat") },
           { id: "newpart", label: tr("Nový díl"), icon: "new", tone: "create", onClick: () => { const d = { ...newPartDoc(tr("Nový díl")), kind: "part" as const }; const c = partComponent(d, {}, { group: "Díly" }); const next = { ...doc, components: [...(doc.components ?? []), c] }; commit(next); setTimeout(() => editPartInContext(c, next), 0); } },
         ],
@@ -5544,7 +5561,7 @@ export function CadApp() {
               <>
               {repick.panel}
               <LightInfo keys={leaves} missing={asmLoading || core !== "ready" ? 0 : viewLeaves.filter((l) => !l.hidden && !isLoaded(asmCache.current.get(l.key))).length} full={asmHeld > 0} onResume={() => { if (asmHeld) asmMem.current.extra++; setAsmReload((n) => n + 1); }} />
-              <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onFreedom={async () => { const m = await import("@/cad/w26m1/volnosti"); const freedom = await m.assemblyFreedom(doc, asmEnvRef.current()); return { freedom, lines: m.freedomLines(freedom) }; }} onGears={async () => { const m = await import("@/cad/w28pohyb/gear-sense"); return { m, list: await m.gearSenses(doc, asmEnvRef.current()) }; }} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
+              <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onSelectMany={(ids) => { setSelection(ids.map((id) => ({ kind: "component", compId: id, topId: id }))); setAsmSel(null); setHud(null); }} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onFreedom={async () => { const m = await import("@/cad/w26m1/volnosti"); const freedom = await m.assemblyFreedom(doc, asmEnvRef.current()); return { freedom, lines: m.freedomLines(freedom) }; }} onGears={async () => { const m = await import("@/cad/w28pohyb/gear-sense"); return { m, list: await m.gearSenses(doc, asmEnvRef.current()) }; }} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
               </>
             ) : (
               <Manager onPlane={sketch || active || refPick || isDraftDoc(doc) ? undefined : (name) => createSketch({ kind: "base", name, offset: 0 })} doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onShowInDrawing={doc.drawings?.length && !isAsm && doc.kind !== "draft" ? (f) => showInDrawing({ features: [f.id] }) : undefined} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} bodyMenu={bodyTools.listMenu} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} onRoll={doc.kind !== "assembly" && doc.kind !== "draft" ? rollTo : undefined} busy={busy} onMarkProfile={doc.kind !== "assembly" && doc.kind !== "draft" ? (f) => void runAgentRef.current(`funkční profil "${f.name.replace(/"/g, "")}"`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) : undefined} />
@@ -5980,7 +5997,7 @@ export function CadApp() {
                 <AsmProps
                   c={doc.components.find((c) => c.id === asmSel)!}
                   onChange={(p) => {
-                    const nextDoc = { ...doc, components: (doc.components ?? []).map((c) => (c.id === asmSel ? { ...c, ...p } : c)) };
+                    const nextDoc = followPattern(doc, { ...doc, components: (doc.components ?? []).map((c) => (c.id === asmSel ? { ...c, ...p } : c)) });
                     commit(nextDoc);
                     const before = doc.components?.find((c) => c.id === asmSel)?.placement;
                     if (p.placement && (doc.mates?.length || springComps(doc).length)) void resolveMates(nextDoc, asmSel, before ? { edit: { id: asmSel, before } } : {});
@@ -6264,7 +6281,7 @@ export function CadApp() {
         <AskHost />
         {settingsOpen && <SettingsDialog start={settingsOpen === "billing" ? "billing" : undefined} settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
         {updateOpen && <UpdateDialog run={(t) => runAgentRef.current(t).then(String)} onClose={closeUpdate} />}
-        {shareOpen && <ShareDialog doc={doc} tabs={engineRef.current?.ws} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
+        {shareOpen && <ShareDialog doc={doc} tabs={engineRef.current?.ws} shapes={shapesFor} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
         <JobMenuHost doc={doc} tabs={engineRef.current?.ws} run={(t, signal) => runAgentRef.current(t, { protocol: "json", ...(signal ? { signal } : {}) })} />
         <LivePanel ctl={liveCtl} onFlash={flash} />
         <LiveJoinDialog ctl={liveCtl} onFlash={flash} />

@@ -516,9 +516,9 @@ export function patchMate(doc: CadDoc, mateId: string, patch: Partial<Pick<Mate,
 // ---------------- seznam ploch komponenty (výběr plochy vazby bez klikání do 3D) ----------------
 
 /** Geometrie plochy dílu z jádra v souřadnicích dílu (tvarově `MateFaceInfo` z asm-kernel); `cone` = kuželová plocha. */
-export type PartFace = FaceGeo & { extent?: [number, number]; cone?: boolean };
+export type PartFace = FaceGeo & { extent?: [number, number]; cone?: boolean; /** anuloid nebo plocha rotace křivky – má jen osu */ turned?: boolean };
 /** Řádek seznamu ploch ve světových souřadnicích sestavy. U válce `origin` = střed osy v rozsahu plochy, `normal` = směr osy. */
-export type FaceRow = { face: number; kind: "plane" | "cylinder"; cone?: boolean; origin: Vec3; normal: Vec3; radius?: number; length?: number; area?: number };
+export type FaceRow = { face: number; kind: "plane" | "cylinder"; cone?: boolean; turned?: boolean; origin: Vec3; normal: Vec3; radius?: number; length?: number; area?: number };
 
 /** Plocha dílu → řádek seznamu podle světového umístění dílu (null u ploch, které vazby neumí – koule, torus, volné plochy). */
 export function faceRow(face: number, info: PartFace, world: Placement, area?: number): FaceRow | null {
@@ -526,13 +526,14 @@ export function faceRow(face: number, info: PartFace, world: Placement, area?: n
   const w = worldGeo(world, info);
   if (info.kind === "plane") return { face, kind: "plane", origin: rv(w.origin), normal: rv(w.normal), area };
   const [t0, t1] = info.extent ?? [0, 0];
-  return { face, kind: "cylinder", cone: info.cone || undefined, origin: rv(add(w.origin, scale(w.normal, (t0 + t1) / 2))), normal: rv(w.normal), radius: info.radius, length: Math.abs(t1 - t0), area };
+  return { face, kind: "cylinder", cone: info.cone || undefined, ...(info.turned ? { turned: true } : {}), origin: rv(add(w.origin, scale(w.normal, (t0 + t1) / 2))), normal: rv(w.normal), radius: info.radius, length: Math.abs(t1 - t0), area };
 }
 
-/** Pořadí v seznamu: rovinné plochy od největší, válcové od největšího průměru (pak délky); shodné podle čísla plochy. */
+/** Pořadí v seznamu: rovinné plochy od největší, válcové od největšího průměru (pak délky), za nimi kuželové a rotační; shodné podle čísla plochy. */
 export function sortFaceRows<T extends FaceRow>(rows: T[]): T[] {
+  const taper = (r: FaceRow) => (r.cone || r.turned ? 1 : 0);
   const size = (r: FaceRow) => (r.kind === "plane" ? (r.area ?? 0) : (r.radius ?? 0) * 1e6 + (r.length ?? 0));
-  return [...rows].sort((a, b) => (a.kind === b.kind ? size(b) - size(a) || a.face - b.face : a.kind === "plane" ? -1 : 1));
+  return [...rows].sort((a, b) => (a.kind === b.kind ? taper(a) - taper(b) || size(b) - size(a) || a.face - b.face : a.kind === "plane" ? -1 : 1));
 }
 
 /** Plošný obsah jednotlivých ploch tělesa ze sítě (součet trojúhelníků skupiny plochy) – u rovinných ploch přesný až na polygonizaci okrajů. */
@@ -585,6 +586,6 @@ export function faceLabel(r: FaceRow): { title: string; detail: string } {
   if (r.kind === "plane") {
     return { title: `${no} · ${tr("rovinná")} · ${tr("normála {0}", dirLabel(r.normal))}`, detail: `${tr("střed {0}", fmtPt(r.origin))}${r.area != null ? ` · ${fmt(r.area, 1)} mm²` : ""}` };
   }
-  const type = r.cone ? tr("kuželová") : `${tr("válcová")} Ø${fmt((r.radius ?? 0) * 2)}`;
+  const type = r.cone ? tr("kuželová") : r.turned ? tr("rotační") : `${tr("válcová")} Ø${fmt((r.radius ?? 0) * 2)}`;
   return { title: `${no} · ${type} · ${tr("osa {0}", axisLabel(r.normal))}`, detail: `${tr("střed osy {0}", fmtPt(r.origin))} · ${tr("délka {0} mm", fmt(r.length ?? 0))}` };
 }

@@ -133,6 +133,10 @@ export function massKg(volumeMm3: number, density: number) {
   return (volumeMm3 / 1000) * density / 1000;
 }
 
+/** formát čísla se zakládá jednou (`toLocaleString` ho zakládal u každého čísla znovu) */
+const formats = new Map<number, Intl.NumberFormat>();
 export function fmtNum(n: number, digits = 1) {
-  return n.toLocaleString("cs-CZ", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  let f = formats.get(digits);
+  if (!f) formats.set(digits, (f = new Intl.NumberFormat("cs-CZ", { minimumFractionDigits: digits, maximumFractionDigits: digits })));
+  return f.format(n);
 }

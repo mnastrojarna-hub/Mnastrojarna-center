@@ -112,7 +112,7 @@ export async function compEntRows(doc: CadDoc, compId: string, env: AsmEnv, want
   return rows;
 }
 
-const KIND_TEXT: Record<EntKind, string> = { plane: "rovinná", cylinder: "válcová", sphere: "kulová", face: "plocha", line: "úsečka", circle: "kružnice", curve: "křivka", edge: "hrana", vertex: "vrchol" };
+const KIND_TEXT: Record<EntKind, string> = { plane: "rovinná", cylinder: "válcová", cone: "kuželová nebo rotační", sphere: "kulová", face: "plocha", line: "úsečka", circle: "kružnice", curve: "křivka", edge: "hrana", vertex: "vrchol" };
 /** „F3 válcová Ø10“, „E5 kružnice Ø40“, „V2 [0; 0; 10]“ */
 export const entText = (r: EntRow) => {
   const id = `${r.ent === "edge" ? "E" : r.ent === "vertex" ? "V" : "F"}${r.index + 1}${r.part ? `@${r.part.split(" › ").pop()}` : ""}`;
@@ -145,7 +145,7 @@ export function pickEnt(spec: FaceSpec | undefined, rows: EntRow[], kinds: EntKi
     let order: "largest" | "smallest" | null = null;
     for (const w of spec.rule) {
       if (W.plane.has(w)) list = list.filter((r) => r.kind === "plane");
-      else if (W.cyl.has(w)) list = list.filter((r) => r.kind === "cylinder");
+      else if (W.cyl.has(w)) list = list.filter((r) => r.kind === "cylinder" || r.kind === "cone");
       else if (F_SPHERE.has(w)) list = list.filter((r) => r.kind === "sphere");
       else if (F_CIRCLE.has(w)) list = list.filter((r) => r.kind === "circle");
       else if (F_LINE.has(w)) list = list.filter((r) => r.kind === "line");
@@ -161,7 +161,7 @@ export function pickEnt(spec: FaceSpec | undefined, rows: EntRow[], kinds: EntKi
     }
     if (spec.diameter !== undefined || spec.radius !== undefined) {
       const d = spec.diameter ?? 2 * spec.radius!;
-      list = list.filter((r) => r.g.radius !== undefined && Math.abs(2 * r.g.radius - d) <= Math.max(0.05, d * 0.005));
+      list = list.filter((r) => r.g.radius !== undefined && r.kind !== "cone" && Math.abs(2 * r.g.radius - d) <= Math.max(0.05, d * 0.005));
     }
     if (!list.length) throw new Error(tr("{0}komponenta „{1}“: nic neodpovídá „{2}“ – {3}", what, compName, spec.raw, offer()));
     if (order) return [...list].sort((a, b) => (order === "largest" ? b.size - a.size : a.size - b.size) || a.index - b.index)[0];
@@ -174,7 +174,7 @@ export function pickEnt(spec: FaceSpec | undefined, rows: EntRow[], kinds: EntKi
   if (list.length === 1) return list[0];
   const pref = prefer ? list.filter(prefer) : [];
   if (pref.length) return pref[0];
-  if (list.length && kinds.every((k) => k === "cylinder" || k === "line")) return [...list].filter((r) => r.kind === "cylinder").sort((a, b) => (b.g.radius ?? 0) - (a.g.radius ?? 0) || a.index - b.index)[0] ?? list[0];
+  if (list.length && kinds.every((k) => k === "cylinder" || k === "cone" || k === "line")) return [...list].filter((r) => r.kind === "cylinder").sort((a, b) => (b.g.radius ?? 0) - (a.g.radius ?? 0) || a.index - b.index)[0] ?? list[0];
   if (list.length && kinds.includes("face") && kinds.length === 1) return [...list].filter((r) => r.kind !== "plane").sort((a, b) => b.size - a.size)[0] ?? list[0];
   throw new Error(tr("{0}chybí entita komponenty „{1}“ ({2}) – zadejte F-číslo / E-číslo / V-číslo (sestava plochy \"{1}\", měřit) nebo pravidlo; {3}", what, compName, kindsText(kinds), offer()));
 }

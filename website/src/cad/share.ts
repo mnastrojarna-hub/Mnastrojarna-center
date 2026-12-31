@@ -52,9 +52,10 @@ import { SHARE_CODE_ALPHABET, SHARE_CODE_CLASS, SHARE_CODE_HASH_SRC, SHARE_CODE_
 import { pruneUnderlays } from "./sketch-underlay";
 import type { CadDoc } from "./types";
 import { noteBug, quiet } from "./w28hlaseni/quiet";
+import type { FileShapes } from "./w28rychlost/file-shapes";
 
 export type ShareView = "model" | "drawing";
-export type SharePayload = { v: 1; exp: number | null; from?: string; view?: ShareView; doc: CadDoc; /** štítek původu při sdílení (vlna 25, A10 – cad/provenance.ts `originMachine`); příjemce ho ověří přehráním */ origin?: string };
+export type SharePayload = { v: 1; exp: number | null; from?: string; view?: ShareView; doc: CadDoc; /** štítek původu při sdílení (vlna 25, A10 – cad/provenance.ts `originMachine`); příjemce ho ověří přehráním */ origin?: string; /** hotové tvary dílů – příjemce je nestaví (VE28-17); jen v kontejneru vlastního úložiště */ shapes?: FileShapes };
 /** link = celý dokument v odkazu, store = Supabase Storage, self = vlastní úložiště na webu (/cad/share/) */
 export type ShareMode = "link" | "store" | "self";
 export type ShareResult = {
@@ -434,6 +435,8 @@ export type ShareOptions = {
   store?: string | null;
   /** průběh nahrávání do úložiště (bajty) */
   onProgress?: (sent: number, total: number) => void;
+  /** hotové tvary dílů sestavy, které už odesílatel má; ptá se na ně jen odkaz přes vlastní úložiště */
+  shapes?: () => Promise<FileShapes | undefined>;
 };
 
 function baseUrl(base?: string) {
@@ -692,7 +695,10 @@ export async function createShareLink(doc0: CadDoc, o: ShareOptions): Promise<Sh
     const days = o.days ? storeDays(info.maxDays)! : info.perm ? 0 : info.maxDays;
     const permNote = o.days || info.perm ? undefined : permFallbackText(days, true);
     const exp = days ? expOf(days) : null;
-    const plain = packContainer({ v: 1, exp, from, view: o.view, doc, ...(origin ? { origin } : {}) });
+    // přesná tělesa do odkazu nejdou (jsou velká a k prohlížení nejsou potřeba)
+    const made = doc.kind === "assembly" ? await o.shapes?.().catch((bug0) => quiet(bug0, "share.shapes", undefined)) : undefined;
+    const shapes = made ? { app: made.app, parts: made.parts } : undefined;
+    const plain = packContainer({ v: 1, exp, from, view: o.view, doc, ...(origin ? { origin } : {}), ...(shapes ? { shapes } : {}) });
     const z = await deflate(plain);
     const body = z ?? plain;
     const flags = (password ? F_PASSWORD : 0) | (z ? F_DEFLATE : 0) | F_CONTAINER;

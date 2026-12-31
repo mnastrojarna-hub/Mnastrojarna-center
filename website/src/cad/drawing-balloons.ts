@@ -37,7 +37,7 @@ export type PlacedBalloon = {
   /** nenašlo se volné místo – leží na nejlepším možném (kontrola překryvů ho započte) */
   lost?: boolean;
 };
-export type BalloonLayout = { placed: PlacedBalloon[]; lost: number; crossings: number; /** pozice s přiřazeným pohledem, který na listu není */ missingView: number[]; /** pozice, jejichž odkaz vede přes jiný díl nebo pohled (jen s mapou viditelnosti, N22-08) */ through: number[] };
+export type BalloonLayout = { /** pozice dílů, které v žádném pohledu nejsou vidět */ hidden: number[]; placed: PlacedBalloon[]; lost: number; crossings: number; /** pozice s přiřazeným pohledem, který na listu není */ missingView: number[]; /** pozice, jejichž odkaz vede přes jiný díl nebo pohled (jen s mapou viditelnosti, N22-08) */ through: number[] };
 
 export type BalloonInput = {
   items: BItem[];
@@ -794,7 +794,9 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
   }
   const itemAt = new Map(shown.map((x) => [x.id, x.it]));
   const through = placed.filter((b) => vmap.get(b.view)?.seen && foreign([b.x, b.y], b.a, itemAt.get(b.id)!, vmap.get(b.view)!) > 0).map((b) => b.pos);
-  return { placed, lost: placed.filter((b) => b.lost).length, crossings: countCrossings(placed), missingView, through };
+  // MO28-96: díl schovaný za jinými ve všech pohledech – odkaz by ukazoval na cizí součást
+  const hidden = mapped ? shown.filter((x) => views.every((v) => !v.seen || visible(x.it, v) === Infinity)).map((x) => x.it.pos) : [];
+  return { placed, lost: placed.filter((b) => b.lost).length, crossings: countCrossings(placed), missingView, through, hidden };
 }
 
 /** počet křížení odkazových čar (dvojice) */

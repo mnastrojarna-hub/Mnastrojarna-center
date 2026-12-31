@@ -115,7 +115,7 @@ export default {
     when: "When you need to know whether the part holds the load and where to strengthen or lighten it.",
     steps: ["Select the face that holds the part and click Fixed support.", "Select the face the force acts on, click Force and enter it in N.", "Click Calculate strength – red areas carry the highest stress."],
     cmd: "strength support F1 force top 0 0 -1000",
-    note: "Parts only. Elastic behaviour at 20 °C; it does not replace an assessment to a standard or a test.",
+    note: "Parts only. Rotating disc or wheel: enter Speed only, no support. Elastic behaviour at 20 °C; it does not replace an assessment to a standard or a test.",
   },
   heat: {
     what: "Calculates the temperature in the part, heating or cooling in time and, if wanted, thermal expansion and stress. The part is coloured by temperature.",

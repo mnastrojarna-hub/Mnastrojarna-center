@@ -50,6 +50,7 @@ export async function openSharedDoc(text: string, o: { password?: string; store?
   const store = o.store !== undefined ? o.store : storeForLink(url);
   const r = await openShareLink(parsed, password, store !== undefined ? { store } : {});
   if (!r.ok) throw new Error(r.reason === "password" && !password ? tr("Odkaz je chráněný heslem – otevřete ho s heslem: otevřít \"<odkaz>\" heslo <heslo>") : openErrorText(r.reason, r.exp, parsed.kind, r));
+  if (r.payload.shapes) (await import("../w28rychlost/file-shapes")).noteShapes(r.payload); // hotové tvary dílů (VE28-17)
   return { doc: r.payload.doc, url, exp: r.payload.exp, view: r.payload.view ?? "model", ...(r.payload.from ? { from: r.payload.from } : {}) };
 }
 /** poznámka k otevření: odkud a do kdy (výpis protokolu) */

@@ -15,6 +15,7 @@
 import type { DrawingCompute } from "../../drawing-agent";
 import { deferredIssue, issueLine } from "../../drawing-issues";
 import { b64ToBytes } from "../../blobs";
+import { breathe } from "../../w28rychlost/breathe";
 import { drawExtras } from "../asm-status";
 import { runOf } from "../run-doc";
 import { drawingKv } from "../kv";
@@ -51,8 +52,10 @@ export const drawingCmdOp: OpHandler<"drawingCmd"> = async (op, ctx) => {
   const { applyDrawingCmd, activeSheetIndex } = await import("../../drawing-agent");
   const kernel = ctx.host.kernel;
   const extras = await drawExtras(ctx.ws, kernel, r.doc, { ...asmHooks(ctx), flat: ctx.host.ui?.bomFlat?.() ?? true });
+  await breathe();
   const compute: DrawingCompute = drawingMemo(kernel); // tentýž list se v bloku příkazů / při vyhodnocení bloku nepočítá znovu
   const res = await applyDrawingCmd(r.doc, op.cmd, compute, { extras: () => extras, tabs: () => ctx.ws.listDocs(), input: (n) => inputFile(ctx.host.inputs, n), brief: () => briefTextsOf(ctx) });
+  await breathe();
   r.doc = res.doc;
   r.changed = r.changed || res.changed;
   for (const x of res.files ?? []) await ctx.host.files.write({ name: x.name, mime: "application/json", data: new TextEncoder().encode(x.text), doc: r.doc.name, format: "json" });

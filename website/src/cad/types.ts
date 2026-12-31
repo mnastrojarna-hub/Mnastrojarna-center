@@ -409,6 +409,9 @@ export type ComponentSource = { kind: "part"; doc: CadDoc } | { kind: "file"; fi
 export type ChainWheel = { comp: string; c: Vec3; n: Vec3; x: Vec3; r: number; z: number; out?: true };
 export type ChainDrive = { id: string; kind: "chain" | "belt"; label: string; pitch: number; mate?: string; wheels: ChainWheel[]; /** napínáky (komponenty z `wheels`) */ idlers?: string[]; links: string[]; /** natočení prvního kola při vytvoření (rad) */ a0: number };
 
+/** Pole komponenty; osa kruhového pole je globální X / Y / Z nebo libovolný směr zadaný vektorem. */
+export type CompPattern = { kind: "linear"; count: number; spacing: number; direction: Vec3 } | { kind: "circular"; count: number; angle: number; axis: "X" | "Y" | "Z" | Vec3; center: Vec3 };
+
 export type AsmComponent = {
   id: string;
   name: string;
@@ -440,6 +443,8 @@ export type AsmComponent = {
   spring?: SpringDef;
   /** druh položky kusovníku na komponentě (přepíše druh dílu) – cad/bom-model.ts `supplyOf` */
   supply?: SupplyInfo;
+  /** kus pole komponent (MO28-95, cad/w28klikani/comp-pattern.ts): společné id pole; zadání nese vzor, ze kterého se počítají polohy */
+  pattern?: { id: string; def?: CompPattern };
   /** otisk dílu záložky při vložení / `sestava obnovit` – pozdější změna dílu = kopie starší než díl (cad/asm-refresh.ts) */
   origin?: CopyOrigin;
 };

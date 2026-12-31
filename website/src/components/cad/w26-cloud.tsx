@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cadLocale, tr } from "@/cad/i18n";
 import type { BuildResult, CadDoc } from "@/cad/types";
 import { MCAD_VERSION } from "@/cad/w25gui18/app-version";
+import { hasShape } from "@/cad/w28rychlost/file-shapes";
 import { findSaved, partsOf, saveAsm } from "@/cad/w26cloud/asm";
 import { isServed, keepView, removeSaved, type CloudView } from "@/cad/w26cloud/browser";
 import { cloudLink, type CloudLink, type SaveProgress } from "@/cad/w26cloud/cloud";
@@ -157,6 +158,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     // ukládání do počítače je zapnuté = člověk už jednou odpověděl a sestavy se ukládají samy; záznam cloudu platí jen pro jednu verzi
     // programu, takže by se po každém nasazení (a u volby „jen do počítače“ po každém obnovení stránky) ptal znovu na totéž
     if (!s.ask || s.auto || liteEnabled() || partsOf(doc).some((p) => isServed(p.key)) || !helps(doc)) return;
+    if (partsOf(doc).every((p) => hasShape(p.key))) return; // soubor nebo odkaz nese hotové tvary – rychle se otevře i příště (VE28-17)
     let live = true;
     const t = setTimeout(() => {
       void findSaved(partsOf(doc), MCAD_VERSION).catch((bug0) => quietly(bug0, "w26-cloud.t", null)).then((f) => {

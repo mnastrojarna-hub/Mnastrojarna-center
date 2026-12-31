@@ -67,6 +67,11 @@ Po dokončení každého úkolu ho zde odškrtni (`[x]`) a commitni. Až bude v�
 
 **Od 5. 12. 2026 platí pro další práci plán `CAD-PLAN-VLNA-25.md`** (přísný režim agentů, fronta hlášení, chyby A01–A17); začni jeho kapitolou 6.
 
+## Stav 31. 12. 2026 večer
+- Vydání 10 (PR 203, 204) je na webu od 31. 12. 18:22 UTC, CLI 0.1.0-6335465b, ověřeno naživo na PC, na mobilu i textem. PR 204 mění jen referenční časy zkoušky ozubených kol: stavba je 1,3–2× rychlejší a hlídač zastaralých hodnot nasazení zastavil.
+- Vydání 11 = `claude/w28-vydani-11`: plynulé okno velkých sestav (`claude/w28-okno`), klikané podsestavy motoru (`claude/w28-klikani`), pevnost rotorů s tahem lopatek (`pevnost otáčky … lopatky …`), barevná mapa celého dílu, zvětšení poloměru. Celá brána pro něj ještě neběžela.
+- Supabase 31. 12.: tři hlášení. Výpadek spojení serveru MCP (uzavřeno); dvě ze stejného otevření v 15:42 (nenačetly se části programu, CAD přešel na náhradní kreslení). Vydání 11 u takové chyby řekne, který soubor chyběl. Ty dvě uzavřít po nasazení vydání 11.
+
 ## Závěrečné ověření vlny 24 po PR #162
 
 Kolo 12 je dokončené na větvi `codex/w24-dokonceni`. Setback je uvedený na výrobním listu a zkontrolovaný i po exportu. Všech 14 dříve neúspěšných prohlížečových sad prošlo při samostatném ověření. Zároveň je ověřené odmítnutí vadného STEP, hlášení neřešitelných poloh a zachování minima vůle v CSV. [Návrh PR #163](https://github.com/mnastrojarna-hub/Mnastrojarna-center/pull/163)

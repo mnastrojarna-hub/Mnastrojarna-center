@@ -86,9 +86,9 @@ export function facePrint(info: PartFace, area?: number, box?: FaceBox): RefPrin
   const n = unit(info.normal);
   if (info.kind === "cylinder" && info.extent) {
     const [t0, t1] = info.extent;
-    return { kind: info.cone ? "cone" : "cylinder", origin: add(info.origin, scale(n, (t0 + t1) / 2)), normal: n, ...(info.radius !== undefined ? { radius: info.radius } : {}), length: Math.abs(t1 - t0), ...(area !== undefined ? { area } : {}) };
+    return { kind: info.cone ? "cone" : info.turned ? "turned" : "cylinder", origin: add(info.origin, scale(n, (t0 + t1) / 2)), normal: n, ...(info.radius !== undefined ? { radius: info.radius } : {}), length: Math.abs(t1 - t0), ...(area !== undefined ? { area } : {}) };
   }
-  return { kind: info.kind === "cylinder" && info.cone ? "cone" : info.kind, origin: info.origin, normal: n, ...(info.radius !== undefined ? { radius: info.radius } : {}), ...(area !== undefined ? { area } : {}), ...(box && info.kind === "plane" ? { box } : {}) };
+  return { kind: info.kind === "cylinder" && info.cone ? "cone" : info.kind === "cylinder" && info.turned ? "turned" : info.kind, origin: info.origin, normal: n, ...(info.radius !== undefined ? { radius: info.radius } : {}), ...(area !== undefined ? { area } : {}), ...(box && info.kind === "plane" ? { box } : {}) };
 }
 
 /** Otisk hrany / vrcholu (souřadnice dílu). */
@@ -105,6 +105,7 @@ function sameCarrier(o: RefPrint, c: RefPrint): boolean {
       return k > 1 - DIR && Math.abs(dot(sub(c.origin, o.origin), o.normal)) <= POS;
     case "cylinder":
     case "cone":
+    case "turned":
       return Math.abs(k) > 1 - DIR && Math.abs((c.radius ?? 0) - (o.radius ?? 0)) <= POS && offAxis(c.origin, o.origin, o.normal) <= POS;
     case "sphere":
       return dist(c.origin, o.origin) <= POS && Math.abs((c.radius ?? 0) - (o.radius ?? 0)) <= POS;
@@ -118,7 +119,7 @@ function sameCarrier(o: RefPrint, c: RefPrint): boolean {
  * (vlna 22 kolo 6, bod 20 – druhý schod na téže rovině se stejnou plochou dřív dostal vazbu tiše). Bez údajů = ne.
  */
 function overlaps(o: RefPrint, c: RefPrint): boolean {
-  if (o.kind === "cylinder" || o.kind === "cone") {
+  if (o.kind === "cylinder" || o.kind === "cone" || o.kind === "turned") {
     if (o.length === undefined || c.length === undefined) return false;
     // rozsahy podél osy (střed osy v rozsahu ± polovina délky) – osy jsou tytéž (sameCarrier), i obrácené
     const t = dot(sub(c.origin, o.origin), o.normal);

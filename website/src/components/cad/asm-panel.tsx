@@ -5,6 +5,10 @@ import { evalNumText } from "@/cad/w25gui18/num-expr"; // kolo 18 gui: vzorce v 
 import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { tr } from "@/cad/i18n";
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { ORIGIN, isAtOrigin } from "@/cad/w28klikani/at-origin";
+import { patternAxisOf } from "@/cad/w28klikani/axis-default";
+import { hidePattern, patternOf, releasePattern, removePattern, treeRows, type PatternInfo, type TreeRow } from "@/cad/w28klikani/comp-pattern";
+import { AsmPatternRow } from "./w28klikani/pattern-row";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
 import { defaultMoldBase, MOLD_SIZES, moldBaseIssues, moldBaseNotes, patternIssue, type BomRow, type CompPattern, type MirrorMode, type MoldBaseParams } from "@/cad/assembly";
 import { cad } from "@/cad/client";
@@ -67,6 +71,7 @@ export function AsmTree({
   onSelect,
   onCommit,
   onContext,
+  onSelectMany,
   menuFor,
   mateStatus,
   mateState,
@@ -86,6 +91,8 @@ export function AsmTree({
   onCommit: (d: CadDoc) => void;
   onContext: (x: number, y: number, entries: RMenuEntry[]) => void;
   menuFor: (c: AsmComponent) => RMenuEntry[];
+  /** výběr více komponent najednou (všechny kusy pole) */
+  onSelectMany?: (ids: string[]) => void;
   /** další vybrané komponenty (Ctrl+klik ve stromu nebo v modelu) – zvýraznění řádků */
   picked?: readonly string[];
   /** stav trvalých vazeb (z řešiče) */
@@ -117,6 +124,18 @@ export function AsmTree({
   // KT28-18: desítky článků řetězu nebo řemenu jsou ve stromu sbalené, dokud je člověk nerozbalí
   const links = useMemo(() => new Set((doc.chains ?? []).flatMap((c) => c.links)), [doc.chains]);
   const shut = (g: string, list: AsmComponent[]) => closed[g] ?? (links.size > 0 && list.every((c) => links.has(c.id)));
+  // MO28-95: nabídka celého pole (sbalení, skrytí, úprava, odstranění najednou)
+  const patternMenu = (p: PatternInfo): RMenuEntry[] => {
+    const all = p.members.every((m) => m.hidden);
+    return [
+      { id: "patEdit", label: tr("Upravit pole…"), icon: "pattern", disabled: !p.def, onClick: () => onSelect(p.base.id) },
+      { id: "patHide", label: all ? tr("Zobrazit celé pole") : tr("Skrýt celé pole"), icon: all ? "showComp" : "hideComp", onClick: () => onCommit(hidePattern(doc, p.id, !all)) },
+      ...(onSelectMany ? [{ id: "patAll", label: tr("Vybrat všechny kusy pole"), icon: "cube" as const, onClick: () => onSelectMany(p.members.map((m) => m.id)) }] : []),
+      { divider: true },
+      { id: "patFree", label: tr("Rozpojit pole (kusy zůstanou)"), icon: "subasmDissolve", onClick: () => onCommit(releasePattern(doc, p.id)) },
+      { id: "patDel", label: tr("Odstranit celé pole ({0}×)", p.members.length), icon: "trash", tone: "cut", onClick: () => (onSelect(null), onCommit(removePattern(doc, p.id))) },
+    ];
+  };
   const setComp = (id: string, patch: Partial<AsmComponent>) => onCommit({ ...doc, components: comps.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
   return (
     <div className="min-h-0 flex-1 overflow-y-auto py-1 text-[12.5px]">
@@ -134,10 +153,13 @@ export function AsmTree({
             <span className="ml-auto pr-2 font-mono text-[10px] font-normal text-[#8a95a3]">{list.length}</span>
           </button>
           {!shut(g, list) &&
-            blocksOf(list).map((part) => (
-              <NearRows key={part[0].id} rows={rowsIn(part)} all={smallTree}>
-              {() => part.map((c) => (
-              <div key={c.id} style={ROW_CV}>
+            blocks(treeRows(list, (id) => !!closed[`pole:${id}`])).map((part) => (
+              <NearRows key={part[0].key} rows={part.reduce((n, r) => n + (r.comp ? rowsIn([r.comp]) : 1), 0)} all={smallTree}>
+              {() => part.map((row) => {
+              if (row.pattern) return <AsmPatternRow key={row.key} info={row.pattern} open={!!closed[row.key]} selected={row.pattern.members.some((m) => m.id === selected || picked?.includes(m.id))} onToggle={() => setClosed((x) => ({ ...x, [row.key]: !x[row.key] }))} onSelect={() => onSelect(row.pattern.base.id)} onHide={() => onCommit(hidePattern(doc, row.pattern.id, row.pattern.members.some((m) => !m.hidden)))} onContext={(x, y) => (onSelect(row.pattern.base.id), onContext(x, y, patternMenu(row.pattern)))} />;
+              const c = row.comp;
+              return (
+              <div key={row.key} style={ROW_CV} data-pattern-piece={row.inside || undefined} className={row.inside ? "ml-4" : undefined}>
               <div
                 onClick={(e) => {
                   const add = e.ctrlKey || e.metaKey || e.shiftKey;
@@ -177,14 +199,15 @@ export function AsmTree({
                     e.stopPropagation();
                     setComp(c.id, { hidden: !c.hidden });
                   }}
-                  className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block"
+                  className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:min-w-[40px] [@media(pointer:coarse)]:place-items-center"
                 >
                   <CadIcon name="eye" className="h-3.5 w-3.5" />
                 </button>
               </div>
               {c.source.kind === "asm" && !closed[c.id] && <SubTree comps={c.source.doc.components ?? []} depth={1} all={smallTree} />}
               </div>
-              ))}
+              );
+              })}
               </NearRows>
             ))}
         </div>
@@ -258,14 +281,14 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
                   <span className="block truncate text-[10.5px] text-[#8a95a3]">{m.type === "fixed" ? name(m.a.compId) : `${name(m.a.compId)} → ${name(m.b.compId)}`}</span>
                 </span>
                 {mateHasFlip(m.type) && (
-                  <button type="button" data-mate-flip={m.id} title={tr("Otočit (flip)")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { flip: !m.flip })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block">
+                  <button type="button" data-mate-flip={m.id} title={tr("Otočit (flip)")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { flip: !m.flip })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:min-w-[40px] [@media(pointer:coarse)]:place-items-center">
                     <CadIcon name="mirror" className="h-3.5 w-3.5" />
                   </button>
                 )}
-                <button type="button" title={m.suppressed ? tr("Zapnout") : tr("Potlačit")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { suppressed: !m.suppressed })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block">
+                <button type="button" title={m.suppressed ? tr("Zapnout") : tr("Potlačit")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { suppressed: !m.suppressed })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:min-w-[40px] [@media(pointer:coarse)]:place-items-center">
                   <CadIcon name="eye" className="h-3.5 w-3.5" />
                 </button>
-                <button type="button" title={tr("Smazat vazbu")} onClick={(e) => { e.stopPropagation(); onCommit(removeMate(doc, m.id)); }} className="hidden text-[#6b7785] hover:text-brand group-hover:block">
+                <button type="button" title={tr("Smazat vazbu")} onClick={(e) => { e.stopPropagation(); onCommit(removeMate(doc, m.id)); }} className="hidden text-[#6b7785] hover:text-brand group-hover:block [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:min-w-[40px] [@media(pointer:coarse)]:place-items-center">
                   <CadIcon name="trash" className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -406,6 +429,7 @@ const SubTree = memo(function SubTree({ comps, depth, all }: { comps: AsmCompone
 });
 /** řádků i s vnořenými */
 const rowsIn = (comps: readonly AsmComponent[]): number => comps.reduce((n, c) => n + 1 + (c.source.kind === "asm" ? rowsIn(c.source.doc.components ?? []) : 0), 0);
+const blocks = (rows: readonly TreeRow[]): TreeRow[][] => Array.from({ length: Math.ceil(rows.length / 24) }, (_, i) => rows.slice(i * 24, (i + 1) * 24));
 const blocksOf = (comps: readonly AsmComponent[]): AsmComponent[][] => Array.from({ length: Math.ceil(comps.length / 24) }, (_, i) => comps.slice(i * 24, (i + 1) * 24));
 /** řádek stromu mimo viditelnou část se nevykresluje (velké sestavy – tisíce řádků) */
 const ROW_CV: CSSProperties = { contentVisibility: "auto", containIntrinsicSize: "auto 22px" };
@@ -417,7 +441,7 @@ export function matePrompt(m: PendingMate): string {
   if (isKinMode(m.mode)) return kinPrompt(m);
   if (m.mode === "dir") return tr("Směr pole: klikněte na rovinnou plochu (normála) nebo válcovou plochu (osa) kterékoli komponenty · Esc zruší");
   if (m.b) return tr("Vazba: potvrďte hodnotu v panelu komponenty (Enter) · Esc zruší");
-  if (!m.a) return tr("Vazba {0} vybrané (pohyblivé) komponenty · Esc zruší", m.mode === "concentric" ? tr("Souosost: klikněte na válcovou plochu") : tr("– klikněte na rovinnou plochu"));
+  if (!m.a) return tr("Vazba {0} vybrané (pohyblivé) komponenty · Esc zruší", m.mode === "concentric" ? tr("Souosost: klikněte na válcovou nebo kuželovou plochu") : tr("– klikněte na rovinnou plochu"));
   return tr("Vazba: klikněte na {0} plochu cílové komponenty", m.mode === "concentric" ? tr("válcovou") : tr("rovinnou"));
 }
 
@@ -438,8 +462,8 @@ const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const partFaces = new Map<string, Promise<PartFaces>>();
 
 /**
- * Plochy dílu použitelné pro vazby (rovinné, válcové, kuželové) v souřadnicích dílu. Jde přes operace jádra pro komponenty
- * (`asmParts` zajistí postavení dílu a dá síť pro plošný obsah, `mateFace` geometrii plochy, `inspect` rozliší kužel od válce).
+ * Plochy dílu použitelné pro vazby (rovinné, válcové, kuželové, jiné rotační) v souřadnicích dílu. Jde přes operace jádra pro komponenty
+ * (`asmParts` zajistí postavení dílu a dá síť pro plošný obsah, `mateFace` geometrii plochy a rozliší kužel a jinou rotační plochu od válce).
  * Klíč dílu je otisk jeho obsahu, takže výsledek lze držet v mezipaměti a opakované otevření seznamu je okamžité.
  */
 function loadPartFaces(key: string, source: ComponentSource): Promise<PartFaces> {
@@ -454,18 +478,8 @@ function loadPartFaces(key: string, source: ComponentSource): Promise<PartFaces>
     for (let start = 0; start < n; start += 25) {
       const idx = Array.from({ length: Math.min(25, n - start) }, (_, k) => start + k);
       const infos = await Promise.all(idx.map((i) => cad.mateFace(key, i).catch((bug0) => quiet(bug0, "asm-panel.infos", null))));
-      const cones = await Promise.all(
-        infos.map((f, k) =>
-          f?.kind === "cylinder"
-            ? cad.inspect({ kind: "comp", key, matrix: IDENT }, { kind: "face", index: idx[k] }).then(
-                (e) => e.surface === "CONE",
-                (bug0) => quiet(bug0, "asm-panel.cones", false),
-              )
-            : false,
-        ),
-      );
       infos.forEach((f, k) => {
-        if (f && f.kind !== "other") faces.push({ face: idx[k], info: { ...f, cone: cones[k] || undefined }, area: areas[idx[k]] });
+        if (f && f.kind !== "other") faces.push({ face: idx[k], info: f, area: areas[idx[k]] });
       });
     }
     return { faces, truncated: total > n };
@@ -803,7 +817,8 @@ export function AsmProps({
   onMateConfirm?: (value: number, patch?: Partial<PendingMate>) => void;
   /** zvýraznění plochy v modelu při najetí na řádek seznamu ploch */
   onFaceHover?: (it: SelItem | null) => void;
-  onPattern?: (p: CompPattern) => void;
+  /** vytvoří pole; `patternId` = přestaví existující */
+  onPattern?: (p: CompPattern, patternId?: string) => void;
   onMirror?: (plane: PlaneName, offset: number, mode: MirrorMode) => void;
   /** Q-U07: náhled zrcadlení před potvrzením – rozsah kopie v souřadnicích sestavy („X 55…60 · …“), null = díl ještě není postavený */
   mirrorPreview?: (plane: PlaneName, offset: number, mode: MirrorMode) => string | null;
@@ -819,6 +834,12 @@ export function AsmProps({
   asmOf?: import("@/cad/asm-refresh").AsmLookup;
 }) {
   const [pat, setPat] = useState<CompPattern>({ kind: "linear", count: 3, spacing: 50, direction: [1, 0, 0] });
+  // MO28-95: kus pole ukazuje zadání svého pole – tlačítko ho upraví celé, místo aby vytvořilo další
+  const inPattern = patternOf(doc, c.id);
+  const patDefKey = inPattern?.def ? JSON.stringify([inPattern.id, inPattern.def]) : "";
+  useEffect(() => {
+    if (patDefKey) setPat((JSON.parse(patDefKey) as [string, CompPattern])[1]);
+  }, [patDefKey]);
   const [mirrorPlane, setMirrorPlane] = useState<PlaneName>("YZ");
   const [mirrorOffset, setMirrorOffset] = useState(0);
   // Q-U07: zrcadlový díl (tvar) × kopie se zrcadlenou polohou; náhled (rozsah + duch v modelu) před potvrzením
@@ -862,6 +883,16 @@ export function AsmProps({
       {(!!c.fixed || fixedByMate) && <p className="rounded bg-[#eef2f6] px-2 py-1 text-[11px] text-[#5b6776]">{tr("Komponenta je ukotvená – polohu a natočení změníte po uvolnění (Ukotvená dole).")}</p>}
       {/* U1 (w24r4-ux2): poloha kliknutím (bod komponenty → cílové místo) před čísly; čísla zůstávají jako doplněk */}
       <CompPlacePick c={c} onMove={(position) => onChange({ placement: { ...c.placement, position } })} />
+      <button
+        type="button"
+        data-comp-origin
+        disabled={isAtOrigin(c.placement)}
+        title={tr("Poloha i natočení 0; 0; 0 – pro díl kreslený na svém místě ve stroji")}
+        onClick={() => onChange({ placement: ORIGIN })}
+        className="w-full rounded border border-[#cfd6de] py-1.5 text-[11.5px] hover:bg-[#f3f6f9] disabled:opacity-45 [@media(pointer:coarse)]:min-h-[40px]"
+      >
+        {tr("Na počátek sestavy")}
+      </button>
       <Vec label={tr("Poloha [mm]")} value={c.placement.position} onChange={(v: Vec3) => onChange({ placement: { ...c.placement, position: v } })} />
       <Vec label={tr("Natočení X / Y / Z [°]")} value={c.placement.rotation} length={false} onChange={(v: Vec3) => onChange({ placement: { ...c.placement, rotation: v } })} />
       <div className="grid grid-cols-3 gap-1.5">
@@ -914,7 +945,8 @@ export function AsmProps({
       </div>
       {onPattern && (
         <div>
-          <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Pole komponenty")}</p>
+          <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{inPattern ? tr("Pole komponenty – upravit celé") : tr("Pole komponenty")}</p>
+          {inPattern && <p data-pattern-info className="mb-1.5 rounded bg-[#eef2f6] px-2 py-1 text-[11px] leading-snug text-[#5b6776]">{tr("Komponenta patří do pole ({0} ks). Změna počtu, úhlu nebo rozteče přestaví celé pole; polohy se počítají od vzoru „{1}“.", inPattern.members.length, inPattern.base.name)}</p>}
           <div className="mb-1.5 flex rounded-md bg-[#eef2f6] p-0.5">
             {(["linear", "circular"] as const).map((k) => (
               <button
@@ -922,7 +954,7 @@ export function AsmProps({
                 type="button"
                 onClick={() => {
                   if (dirPicking) onMatePatch?.(null);
-                  setPat(k === "linear" ? { kind: "linear", count: 3, spacing: 50, direction: [1, 0, 0] } : { kind: "circular", count: 6, angle: 360, axis: "Z", center: [0, 0, 0] });
+                  setPat(k === "linear" ? { kind: "linear", count: 3, spacing: 50, direction: [1, 0, 0] } : { kind: "circular", count: 6, angle: 360, ...patternAxisOf(doc, c.id) });
                 }}
                 className={cn("flex-1 rounded px-2 py-0.5 text-[11.5px]", pat.kind === k ? "bg-white shadow-sm" : "text-[#5b6776]")}
               >
@@ -970,9 +1002,19 @@ export function AsmProps({
               {patIssue}
             </p>
           )}
-          <button type="button" data-pattern-create disabled={!!patIssue} onClick={() => onPattern(pat)} className="mt-2 w-full rounded border border-[#cfd6de] py-1.5 text-[12px] hover:bg-[#f3f6f9] disabled:opacity-50">
-            {tr("Vytvořit pole (")}{pat.count}×)
+          <button type="button" data-pattern-create disabled={!!patIssue} onClick={() => onPattern(pat, inPattern?.id)} className="mt-2 w-full rounded border border-[#cfd6de] py-1.5 text-[12px] hover:bg-[#f3f6f9] disabled:opacity-50">
+            {inPattern ? tr("Upravit pole ({0}×)", pat.count) : <>{tr("Vytvořit pole (")}{pat.count}×)</>}
           </button>
+          {inPattern && (
+            <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+              <button type="button" data-pattern-release onClick={() => onDoc(releasePattern(doc, inPattern.id))} className="rounded border border-[#cfd6de] py-1.5 text-[11.5px] hover:bg-[#f3f6f9]" title={tr("Kusy zůstanou v sestavě jako samostatné komponenty")}>
+                {tr("Rozpojit pole")}
+              </button>
+              <button type="button" data-pattern-remove onClick={() => onDoc(removePattern(doc, inPattern.id))} className="rounded border border-[#cfd6de] py-1.5 text-[11.5px] text-brand-600 hover:bg-[#fef3f2]">
+                {tr("Odstranit pole")}
+              </button>
+            </div>
+          )}
         </div>
       )}
       {onMirror && (

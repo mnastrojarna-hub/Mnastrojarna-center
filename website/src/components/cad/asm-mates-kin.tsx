@@ -124,14 +124,14 @@ function useCompEnts(doc: CadDoc, compId: string | null): { rows: EntRowUi[]; lo
   return { rows, loading: !!leaves.length && loaded.sig !== sig, truncated: leaves.some((l) => loaded.parts[l.key]?.truncated) };
 }
 
-const KIND_TEXT: Record<EntKind, string> = { plane: "rovinná", cylinder: "válcová", sphere: "kulová", face: "obecná plocha", line: "úsečka", circle: "kružnice", curve: "křivka", edge: "hrana", vertex: "vrchol" };
+const KIND_TEXT: Record<EntKind, string> = { plane: "rovinná", cylinder: "válcová", cone: "kuželová nebo rotační", sphere: "kulová", face: "obecná plocha", line: "úsečka", circle: "kružnice", curve: "křivka", edge: "hrana", vertex: "vrchol" };
 const f2 = (v: number) => fmt(v, 2);
 const ptText = (p: Vec3) => p.map(f2).join("; ");
 /** popis entity: „Plocha 3 · válcová Ø10 · osa Z“ / „Hrana 5 · kružnice Ø40“ / „Vrchol 2“ */
 function entLabel(r: EntRowUi): { title: string; detail: string } {
   const no = r.ent === "edge" ? tr("Hrana {0}", r.index + 1) : r.ent === "vertex" ? tr("Vrchol {0}", r.index + 1) : tr("Plocha {0}", r.index + 1);
-  const d = r.g.radius ? ` Ø${f2(2 * r.g.radius)}` : "";
-  const dir = r.kind === "plane" ? ` · ${tr("normála {0}", dirLabel(r.g.normal))}` : r.kind === "cylinder" || r.kind === "line" || r.kind === "circle" ? ` · ${tr("osa {0}", dirLabel(r.g.normal))}` : "";
+  const d = r.g.radius && r.kind !== "cone" ? ` Ø${f2(2 * r.g.radius)}` : "";
+  const dir = r.kind === "plane" ? ` · ${tr("normála {0}", dirLabel(r.g.normal))}` : r.kind === "cylinder" || r.kind === "cone" || r.kind === "line" || r.kind === "circle" ? ` · ${tr("osa {0}", dirLabel(r.g.normal))}` : "";
   return { title: `${r.part ? `${r.part} › ` : ""}${no} · ${tr(KIND_TEXT[r.kind])}${d}${dir}`, detail: `${r.kind === "line" ? tr("začátek {0}", ptText(r.g.origin)) : tr("střed {0}", ptText(r.g.origin))}${r.size && !r.ent ? ` · ${f2(r.size)} mm²` : r.size && r.ent === "edge" ? ` · ${tr("délka {0} mm", f2(r.size))}` : ""}` };
 }
 const selOf = (r: EntRowUi): SelItem | null => (r.ent === "vertex" ? { kind: "vertex", index: r.index, compId: r.leafId, point: r.g.origin } : r.ent === "edge" ? { kind: "edge", index: r.index, compId: r.leafId } : { kind: "face", index: r.index, compId: r.leafId });

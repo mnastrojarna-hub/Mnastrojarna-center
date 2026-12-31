@@ -148,7 +148,7 @@ export function heatOf(s: Surface & { volume: number; area: number }, req: HeatR
           const other = at(st.T);
           if (other.vmMax.v > r.vmMax.v) [r, t] = [other, st.t];
         }
-        out.stat = { ...statOf(m, { supports: q.supports }, r), ...(req.time ? { t } : {}) };
+        out.stat = { ...statOf(m, { supports: q.supports, loads: null }, r), ...(req.time ? { t } : {}) };
         u = last.u;
         const lo = [Infinity, Infinity, Infinity];
         const [hi, l0, h0] = [lo.map((v) => -v), [...lo], lo.map((v) => -v)];

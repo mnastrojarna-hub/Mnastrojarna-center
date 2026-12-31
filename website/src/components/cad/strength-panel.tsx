@@ -11,7 +11,7 @@ import type { CadDoc } from "@/cad/types";
 import type { StrengthOut } from "@/cad/w28pevnost/job";
 import { mechOf, type MechGiven } from "@/cad/w28pevnost/material";
 import type { V3 } from "@/cad/w28pevnost/mesh";
-import { hasLoads, type StrengthCmd } from "@/cad/w28pevnost/parse";
+import { freeSpin, hasLoads, type StrengthCmd } from "@/cad/w28pevnost/parse";
 import { BANDS, linearColors, probeOf, showScale, strengthMesh } from "@/cad/w28pevnost/picture";
 import { strengthReq } from "@/cad/w28pevnost/request";
 import { noMechText, strengthLines, unsettled, verdictOf, whyText } from "@/cad/w28pevnost/text";
@@ -20,13 +20,13 @@ import { reportGuiError } from "./gui-error-report";
 import { Num } from "./props";
 import { Btn, FloatPanel, Toggle } from "./ui";
 
-type Kind = "fixed" | "slide" | "force" | "pressure" | "moment" | "spin" | "gravity" | "heat";
+type Kind = "fixed" | "slide" | "force" | "pressure" | "moment" | "spin" | "blades" | "gravity" | "heat";
 type Row = { kind: Kind; faces: number[]; v: V3; axis: 0 | 1 | 2 };
 /** druhy, které patří k plochám */
-const ON_FACE: readonly Kind[] = ["fixed", "slide", "force", "pressure", "moment"];
+const ON_FACE: readonly Kind[] = ["fixed", "slide", "force", "pressure", "moment", "blades"];
 const kindLabel = (k: Kind): string =>
-  ({ fixed: tr("Vetknutí"), slide: tr("Posuvná podpora"), force: tr("Síla"), pressure: tr("Tlak"), moment: tr("Moment"), spin: tr("Otáčky"), gravity: tr("Vlastní tíha"), heat: tr("Ohřátí") })[k];
-const start = (k: Kind): V3 => (k === "force" ? [0, 0, -1000] : k === "pressure" ? [1, 0, 0] : k === "moment" ? [0, 0, 10] : k === "spin" ? [3000, 0, 0] : k === "heat" ? [50, 0, 0] : [0, 0, 0]);
+  ({ fixed: tr("Vetknutí"), slide: tr("Posuvná podpora"), force: tr("Síla"), pressure: tr("Tlak"), moment: tr("Moment"), spin: tr("Otáčky"), blades: tr("Tah lopatek"), gravity: tr("Vlastní tíha"), heat: tr("Ohřátí") })[k];
+const start = (k: Kind): V3 => (k === "force" ? [0, 0, -1000] : k === "pressure" ? [1, 0, 0] : k === "moment" ? [0, 0, 10] : k === "spin" ? [3000, 0, 0] : k === "blades" ? [12, 0.1, 100] : k === "heat" ? [50, 0, 0] : [0, 0, 0]);
 const AX = ["X", "Y", "Z"] as const;
 
 function cmdOf(rows: readonly Row[], modes: boolean, cycles: number, reversed: boolean, given: MechGiven): StrengthCmd {
@@ -39,6 +39,7 @@ function cmdOf(rows: readonly Row[], modes: boolean, cycles: number, reversed: b
     else if (r.kind === "pressure") c.pressure.push({ rule, p: r.v[0] });
     else if (r.kind === "moment") c.moment.push({ rule, m: r.v });
     else if (r.kind === "spin") c.spin = { rpm: r.v[0], d: [0, 1, 2].map((k) => (k === r.axis ? 1 : 0)) as V3, p: [0, 0, 0] };
+    else if (r.kind === "blades") (c.blades ??= []).push({ rule, count: Math.round(r.v[0]), kg: r.v[1], r: r.v[2] });
     else if (r.kind === "gravity") c.accel = [0, 1, 2].map((k) => (k === r.axis ? -9.81 : 0)) as V3;
     else c.dT = r.v[0];
   }
@@ -89,7 +90,7 @@ export function StrengthPanel({ doc, faces, onSelect, onView, onClose }: { doc: 
   };
   const patch = (i: number, p: Partial<Row>) => setRows((q) => q.map((r, k) => (k === i ? { ...r, ...p } : r)));
   const cmd = cmdOf(rows, modes, cycles, reversed, given);
-  const missing = !mech ? noMechText(doc.materialName ?? doc.material ?? "?") : !hasLoads(cmd) && !modes ? tr("Přidejte zatížení.") : hasLoads(cmd) && !cmd.fixed.length && !cmd.slide.length ? tr("Přidejte podporu – čím je díl držený.") : null;
+  const missing = !mech ? noMechText(doc.materialName ?? doc.material ?? "?") : cmd.blades?.length && !cmd.spin ? tr("Lopatky táhnou jen za otáčení – přidejte Otáčky.") : !hasLoads(cmd) && !modes ? tr("Přidejte zatížení.") : hasLoads(cmd) && !freeSpin(cmd) && !cmd.fixed.length && !cmd.slide.length ? tr("Přidejte podporu – čím je díl držený.") : null;
   const run = async () => {
     if (!mech) return;
     setBusy(true);
@@ -131,7 +132,7 @@ export function StrengthPanel({ doc, faces, onSelect, onView, onClose }: { doc: 
       <div data-strength-panel data-strength-state={busy ? "busy" : err ? "error" : stale ? "stale" : res ? "done" : "empty"} data-strength-max={res?.r.stat ? max : undefined} data-strength-safety={v?.safety} className={phone ? "max-h-[38vh] overflow-y-auto pr-1" : "max-h-[62vh] overflow-y-auto pr-1"}>
         <p className="text-[12px] text-[#5b6776]">{faces.length ? tr("Vybrané plochy: {0}", faces.map((f) => `F${f + 1}`).join(", ")) : tr("Vyberte v modelu plochu a zvolte, co na ni působí.")}</p>
         <div className="mt-1 grid grid-cols-2 gap-1">
-          {(["fixed", "slide", "force", "pressure", "moment", "spin", "gravity", "heat"] as const).map((k) => (
+          {(["fixed", "slide", "force", "pressure", "moment", "spin", "blades", "gravity", "heat"] as const).map((k) => (
             <Btn key={k} disabled={ON_FACE.includes(k) && !faces.length} title={ON_FACE.includes(k) && !faces.length ? tr("nejdřív vyberte plochu") : undefined} onClick={() => add(k)} className="!px-2 !py-1 text-[12px]">
               + {kindLabel(k)}
             </Btn>
@@ -151,6 +152,13 @@ export function StrengthPanel({ doc, faces, onSelect, onView, onClose }: { doc: 
               {r.kind === "pressure" && <Num label={tr("Tlak na plochu")} suffix="MPa" step={0.1} value={r.v[0]} onChange={(x) => patch(i, { v: [x, 0, 0] })} />}
               {r.kind === "heat" && <Num label={tr("O kolik se ohřeje")} suffix="°C" value={r.v[0]} onChange={(x) => patch(i, { v: [x, 0, 0] })} />}
               {r.kind === "spin" && <Num label={tr("Otáčky (osa prochází počátkem)")} suffix="1/min" min={0} step={100} value={r.v[0]} onChange={(x) => patch(i, { v: [x, 0, 0] })} />}
+              {r.kind === "blades" && (
+                <>
+                  <Num label={tr("Počet lopatek")} suffix={tr("ks")} min={2} step={1} value={r.v[0]} onChange={(x) => patch(i, { v: [x, r.v[1], r.v[2]] })} />
+                  <Num label={tr("Hmotnost jedné lopatky")} suffix="kg" min={0} step={0.01} value={r.v[1]} onChange={(x) => patch(i, { v: [r.v[0], x, r.v[2]] })} />
+                  <Num label={tr("Poloměr těžiště od osy")} suffix="mm" min={0} step={1} value={r.v[2]} onChange={(x) => patch(i, { v: [r.v[0], r.v[1], x] })} />
+                </>
+              )}
               {(r.kind === "spin" || r.kind === "gravity") && axis(i, r)}
             </li>
           ))}
