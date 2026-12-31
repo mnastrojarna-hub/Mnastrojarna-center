@@ -27,13 +27,13 @@ Pružina „Tlačná pružina 1“ – Tlačná pružina (EN 13906-1) · Tlačn�
   hmotnost: 13,9 g
   materiál: patentovaný drát SH (EN 10270-1) · G 81500 MPa
   konce: přiložené a broušené
-✓ Tlačná pružina 1 (ext) · přidáno 1706,6 mm³ · těleso platné
+✓ Tlačná pružina 1 (ext) · přidáno 1691,1 mm³ · těleso platné
 
 Dokument: „Pružina z tabulky“ · díl · materiál EN 10270-1-SH (hustota podle: Ocel) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 20 × 20 × 50 mm (X -10…10, Y -10…10, Z 0…50) · objem 1,69 cm³ · ploch 9 · hran 19
 Geometrie: platná · 1 těleso · rychlá kontrola
 Prvky:
- 1. Tlačná pružina 1 [ext, id #] ✓ přidáno 1706,6 mm³ · těleso platné – tlačná d 2 · De 20 · L0 50 · n 8 · R 3,494 N/mm · Ln 20 mm
+ 1. Tlačná pružina 1 [ext, id #] ✓ přidáno 1691,1 mm³ · těleso platné – tlačná d 2 · De 20 · L0 50 · n 8 · R 3,494 N/mm · Ln 20 mm
     → Ln + Sa 23,54 mm · Fn 104,8 N · τn 61 % τzul · vzpěr nevybočí · fe 280 Hz · 13,9 g
 === run 2 ===
 ✓ nový díl „Spodní deska“ – nová záložka
