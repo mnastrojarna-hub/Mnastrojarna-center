@@ -210,8 +210,12 @@ export function detailOrder(p: RbPage): boolean {
   const views = T.flatMap((q) => ((m) => (m ? [{ l: m[1], x: q.t.x, y: q.t.y }] : []))(/^(?:DETAIL|EINZELHEIT)\s+([A-Z])\s*\(/i.exec(q.s))).sort((a, b) => a.l.localeCompare(b.l));
   if (views.length < 2) return false;
   const tags = views.map((v) => T.find((q) => q.s === v.l && q.t.size > 4)?.t.x ?? 0);
-  const up = (l: number[]) => l.every((x, i) => !i || x > l[i - 1]);
-  return !up(tags) || !up(views.map((v) => v.x));
+  // MO28-92: čte se po řádcích – v jedné řadě zleva doprava, další řada stojí níž (B nahoře, C a D pod ním)
+  return views.some((v, i) => {
+    if (!i) return false;
+    const w = views[i - 1];
+    return Math.abs(v.y - w.y) < 30 ? v.x <= w.x || tags[i] <= tags[i - 1] : v.y < w.y;
+  });
 }
 
 /** B10: v poli Materiál je i stav nebo použití („– kalená“, „– vedení“) */
