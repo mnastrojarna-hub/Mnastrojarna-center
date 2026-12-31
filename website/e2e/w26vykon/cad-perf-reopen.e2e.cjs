@@ -200,13 +200,23 @@ async function measure(p, name) {
       const chips = await p.locator('[data-light-chip]').count();
       ok(chips > 0, `díly ve stromu mají značku odlehčený (${chips})`);
       const n0 = Number(await p.locator('[data-light-info]').getAttribute('data-light'));
-      // pravé tlačítko na díl nejvyšší úrovně ve stromu; sestava jen s podsestavami → rozpustit první podsestavu z nabídky
+      // pravé tlačítko na díl nejvyšší úrovně ve stromu; sestava jen s podsestavami (i ve více úrovních) → rozpouštět první
+      // podsestavu z nabídky, dokud se nahoře neobjeví díl (řádky mimo dohled strom nedrží, proto posun na konec)
       let row = p.locator('div.group.ml-3:has([data-light-chip])').first();
-      if (!(await row.count())) {
-        await p.locator('div.group.ml-3').first().click({ button: 'right' });
+      for (let i = 0; i < 5 && !(await row.count()); i++) {
+        const subs = await p.evaluate(() => window.mcad.getDocument().components.length);
+        await p.locator('div.group.ml-3:has(button[title="Rozbalit podsestavu"])').first().click({ button: 'right' });
         await p.getByText('Rozpustit podsestavu').click();
-        await row.waitFor({ timeout: 30000 });
+        await p.waitForFunction((n) => window.mcad.getDocument().components.length !== n, subs, { timeout: 30000 });
+        await p.waitForTimeout(800);
+        if (!(await row.count())) {
+          await p.evaluate(() => { let e = document.querySelector('div.group.ml-3'); while (e && !/auto|scroll/.test(getComputedStyle(e).overflowY)) e = e.parentElement; if (e) { e.scrollTop = e.scrollHeight; } });
+          await p.waitForTimeout(800);
+          if (!(await row.count())) await p.evaluate(() => { let e = document.querySelector('div.group.ml-3'); while (e && !/auto|scroll/.test(getComputedStyle(e).overflowY)) e = e.parentElement; if (e) e.scrollTop = 0; });
+          await p.waitForTimeout(500);
+        }
       }
+      ok(await row.count(), 'po rozpuštění podsestav je ve stromu díl nejvyšší úrovně se značkou odlehčený');
       await row.click();
       const prop = p.locator('[data-light-prop]');
       ok((await prop.getAttribute('data-light-prop')) === 'lightweight', `vlastnosti dílu: „${(await prop.innerText()).split('\n')[0]}“`);

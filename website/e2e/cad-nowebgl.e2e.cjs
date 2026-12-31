@@ -329,7 +329,7 @@ const setPos = async (p, text) => {
     await p.waitForTimeout(2500);
     ok(!(await p.locator('[data-viewport-fallback]').count()) && !(await p.locator('[data-soft-canvas]').count()) && !(await p.locator('[data-soft-why]').count()), 'B: s WebGL se náhled ani tlačítko „Proč nevidím 3D?“ neobjeví');
     ok(!/3D okno: nedostupné|Softwarové zobrazení/.test(await p.locator('header').first().innerText()), 'B: horní lišta nehlásí nedostupné 3D okno ani softwarové zobrazení');
-    ok(await p.getByRole('button', { name: 'Přední', exact: true }).first().isVisible() && await p.locator('main svg[aria-hidden]').first().isVisible(), 'B: ViewCube a osový kříž 3D okna jsou vidět');
+    ok(await p.locator('main [data-viewcube]').first().isVisible() && await p.locator('main svg[data-triad]').isVisible(), 'B: ViewCube a osový kříž 3D okna jsou vidět');
     let g = await gl(p);
     ok(g && g.n > 20000, `B: 3D okno (WebGL) kreslí model (${g && g.n} pixelů)`);
     const full = g.n;
@@ -360,7 +360,7 @@ const setPos = async (p, text) => {
       el.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await p.waitForTimeout(350);
-    ok((await p.locator('[data-section-controls] input[aria-label="Poloha"]').inputValue()) === '12.5' && planeIs(await plane(p), [0, 1, 0, -12.5]), 'B: posuvník přepíše číselné pole (12.5)');
+    ok((await p.locator('[data-section-controls] input[aria-label="Poloha"]').inputValue()).replace(',', '.') === '12.5' && planeIs(await plane(p), [0, 1, 0, -12.5]), 'B: posuvník přepíše číselné pole (12.5)');
     g = await gl(p);
     ok(g.cap > 500, `B: plocha řezu je ve 3D okně vidět (${g.cap} červených pixelů)`);
     await p.screenshot({ path: S + 'webgl-section-number.png' });
