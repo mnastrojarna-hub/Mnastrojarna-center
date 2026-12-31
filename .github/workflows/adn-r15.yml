@@ -1,0 +1,35 @@
+name: ADN R15 capacity
+on:
+  push:
+    branches: [adn-experiment-r01]
+    paths: ['.github/workflows/adn-r15.yml','adn/experiments/r15/run.sh']
+permissions:
+  contents: read
+concurrency:
+  group: adn-r15-serial
+  cancel-in-progress: false
+jobs:
+  sequential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: adn/experiments/r15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch corpus
+        run: |
+          for name in train test; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/mhjabreel/CharCnn_Keras/master/data/ag_news_csv/$name.csv" -o "$name.csv"
+          done
+          lscpu | head -25
+      - name: Run sequential CPU benchmarks
+        run: bash run.sh .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r15-check
+          path: |
+            adn/experiments/r15/scale.csv
+            adn/experiments/r15/score*.txt
