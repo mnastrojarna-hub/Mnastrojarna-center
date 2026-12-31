@@ -31,7 +31,6 @@ Komponenta vybrána: G = gizmo přesunu, vazby Kontakt/Zarovnat/Vystředit · pr
 Sestava · {0} komponent · filtr výběru: {1} · pravé tlačítko = nabídka	Baugruppe · {0} Komponenten · Auswahlfilter: {1} · rechte Maustaste = Menü
 Vyberte rovinnou plochu, na které se založí skica · Esc zruší	Wählen Sie die ebene Fläche für die Skizze · Esc bricht ab
 Táhněte šipkami gizma (posun 1 mm) nebo oblouky (otočení 15°) · R přepne režim · Hotovo potvrdí	Ziehen Sie an den Pfeilen des Gizmos (1 mm) oder an den Bögen (15°) · R wechselt den Modus · Fertig bestätigt
-Skica na rovině {0} · kreslete myší, rozměry upravíte v okně vlevo	Skizze auf Ebene {0} · zeichnen Sie mit der Maus, Maße ändern Sie im Fenster links
 Zaoblí/srazí se všechny hrany · Enter = OK, Esc = Storno	Alle Kanten werden verrundet/gefast · Enter = OK, Esc = Abbrechen
 Vyberte hrany v modelu (vybráno {0}) · Enter = OK	Wählen Sie Kanten im Modell ({0} gewählt) · Enter = OK
 Vyberte plochy, které se otevřou · Enter = OK	Wählen Sie die zu öffnenden Flächen · Enter = OK

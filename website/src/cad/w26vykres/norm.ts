@@ -210,7 +210,7 @@ export function detailOrder(p: RbPage): boolean {
   const views = T.flatMap((q) => ((m) => (m ? [{ l: m[1], x: q.t.x, y: q.t.y }] : []))(/^(?:DETAIL|EINZELHEIT)\s+([A-Z])\s*\(/i.exec(q.s))).sort((a, b) => a.l.localeCompare(b.l));
   if (views.length < 2) return false;
   const tags = views.map((v) => T.find((q) => q.s === v.l && q.t.size > 4)?.t.x ?? 0);
-  // MO28-92: čte se po řádcích – v jedné řadě zleva doprava, další řada stojí níž (B nahoře, C a D pod ním)
+  // MO28-99: čte se po řádcích – v jedné řadě zleva doprava, další řada stojí níž (B nahoře, C a D pod ním)
   return views.some((v, i) => {
     if (!i) return false;
     const w = views[i - 1];

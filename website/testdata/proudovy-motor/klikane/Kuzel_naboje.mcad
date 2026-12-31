@@ -1,0 +1,260 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "Kužel náboje",
+ "material": "hlinik",
+ "features": [
+  {
+   "id": "8kgjf6s",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XZ",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "ahzzwvd",
+     "type": "polyline",
+     "points": [
+      [
+       610,
+       0
+      ],
+      [
+       640,
+       60
+      ],
+      [
+       700,
+       150
+      ],
+      [
+       780,
+       245
+      ],
+      [
+       860,
+       330
+      ],
+      [
+       954,
+       424
+      ],
+      [
+       954,
+       412
+      ],
+      [
+       860,
+       316
+      ],
+      [
+       780,
+       230
+      ],
+      [
+       700,
+       133
+      ],
+      [
+       645,
+       40
+      ],
+      [
+       630,
+       0
+      ]
+     ],
+     "closed": true
+    }
+   ],
+   "constraints": [
+    {
+     "id": "dfmwc3h",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "ahzzwvd",
+       "k": "p0"
+      }
+     ],
+     "value": [
+      610,
+      0
+     ]
+    },
+    {
+     "id": "xeqlut7",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "ahzzwvd",
+       "k": "p1"
+      }
+     ],
+     "value": [
+      640,
+      60
+     ]
+    },
+    {
+     "id": "gahsjn2",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "ahzzwvd",
+       "k": "p2"
+      }
+     ],
+     "value": [
+      700,
+      150
+     ]
+    },
+    {
+     "id": "nxv106s",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "ahzzwvd",
+       "k": "p3"
+      }
+     ],
+     "value": [
+      780,
+      245
+     ]
+    },
+    {
+     "id": "gljk3l8",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "ahzzwvd",
+       "k": "p4"
+      }
+     ],
+     "value": [
+      860,
+      330
+     ]
+    },
+    {
+     "id": "qw85ul0",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "ahzzwvd",
+       "k": "p5"
+      }
+     ],
+     "value": [
+      954,
+      424
+     ]
+    },
+    {
+     "id": "iu544ej",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "ahzzwvd",
+       "k": "p6"
+      }
+     ],
+     "value": [
+      954,
+      412
+     ]
+    },
+    {
+     "id": "uv0h8v6",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "ahzzwvd",
+       "k": "p7"
+      }
+     ],
+     "value": [
+      860,
+      316
+     ]
+    },
+    {
+     "id": "ruigmjq",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "ahzzwvd",
+       "k": "p8"
+      }
+     ],
+     "value": [
+      780,
+      230
+     ]
+    },
+    {
+     "id": "5h44l1i",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "ahzzwvd",
+       "k": "p9"
+      }
+     ],
+     "value": [
+      700,
+      133
+     ]
+    },
+    {
+     "id": "i3h3pse",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "ahzzwvd",
+       "k": "p10"
+      }
+     ],
+     "value": [
+      645,
+      40
+     ]
+    },
+    {
+     "id": "4roz192",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "ahzzwvd",
+       "k": "p11"
+      }
+     ],
+     "value": [
+      630,
+      0
+     ]
+    }
+   ],
+   "dims": []
+  },
+  {
+   "id": "be1jwnr",
+   "name": "Rotace 1",
+   "type": "revolve",
+   "sketchId": "8kgjf6s",
+   "angle": 360,
+   "axis": "x",
+   "mode": "new",
+   "axisDef": {
+    "kind": "sketchX"
+   }
+  }
+ ],
+ "materialName": "EN AW-6082",
+ "modelRev": "r·69e4a3"
+}

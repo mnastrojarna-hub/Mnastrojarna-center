@@ -4,7 +4,6 @@
  Seznam má víc než {0} bodů, proto vznikla lomená čára místo jednotlivých úseček.	 Die Liste hat mehr als {0} Punkte, daher wurde eine Polylinie statt einzelner Linien erzeugt.
 Body ze seznamu souřadnic	Punkte aus Koordinatenliste
 Body ze seznamu…	Punkte aus Liste…
-Čísla po dvojicích X Y, na řádcích nebo za sebou; oddělovač mezera, středník nebo tabulátor, desetinná čárka i tečka. Body se ukotví vazbou „Pevně“.	Zahlen in X-Y-Paaren, zeilenweise oder hintereinander; Trennzeichen Leerzeichen, Semikolon oder Tabulator, Dezimalkomma oder -punkt. Die Punkte werden mit der Bedingung „Fixiert“ verankert.
 lomená čára	Polylinie
 Prohlížeč čtení schránky nedovoluje – vložte text do pole klávesami Ctrl+V.	Der Browser erlaubt kein Lesen der Zwischenablage – fügen Sie den Text mit Strg+V in das Feld ein.
 Přečten jediný bod – čára potřebuje aspoň dva.	Nur ein Punkt gelesen – eine Linie braucht mindestens zwei.

@@ -22,8 +22,8 @@ const n = (s: string) => {
   return r.ok ? r.value : NaN;
 };
 
-export function BoltCircleDialog({ run }: { run: (text: string) => Promise<string> }) {
-  const [f, setF] = useState({ d: "9", thread: "", pitch: "", count: "6", start: "0", angles: "", through: true, depth: "10", axis: "Z" as "Z" | "X" | "Y", head: "none" as "none" | "cb" | "cs", hd: "15", hh: "8,5" });
+export function BoltCircleDialog({ run, axis = "Z" }: { run: (text: string) => Promise<string>; /** hlavní osa dílu – předvyplní osu děr (MO28-02) */ axis?: "Z" | "X" | "Y" }) {
+  const [f, setF] = useState({ d: "9", thread: "", pitch: "", count: "6", start: "0", angles: "", through: true, depth: "10", axis: axis as "Z" | "X" | "Y", minus: false, head: "none" as "none" | "cb" | "cs", hd: "15", hh: "8,5" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string[]>([]);
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p });
@@ -42,6 +42,7 @@ export function BoltCircleDialog({ run }: { run: (text: string) => Promise<strin
     ...(angles?.length ? { angles } : {}),
     depth: f.through ? "through" : n(f.depth),
     axis: f.axis,
+    ...(f.minus ? { fromMinus: true } : {}),
     ...(f.thread.trim() ? { thread: f.thread.trim() } : {}),
     ...(f.head === "cb" ? { head: { kind: "cb" as const, d: n(f.hd), depth: n(f.hh) } } : f.head === "cs" ? { head: { kind: "cs" as const, d: n(f.hd) } } : {}),
   };
@@ -122,9 +123,17 @@ export function BoltCircleDialog({ run }: { run: (text: string) => Promise<strin
             ))}
           </select>
         </label>
+        <label className="block">
+          {tr("Vrtat od konce")}
+          <select data-bolt="side" value={f.minus ? "-" : "+"} onChange={(e) => set({ minus: e.target.value === "-" })} className={FIELD}>
+            <option value="+">+{f.axis}</option>
+            <option value="-">−{f.axis}</option>
+          </select>
+        </label>
+        {f.head === "none" && <span />}
         {f.head !== "none" && field("hd", tr("Ø zahloubení"))}
         {f.head === "cb" && field("hh", tr("Hl. zahloubení"))}
-        <p className="col-span-2 text-[11.5px] leading-snug text-[#6b7785]">{tr("Střed kružnice je v počátku dílu, úhel se měří od osy X proti směru hodin. Díry začínají na povrchu tělesa.")}</p>
+        <p className="col-span-2 text-[11.5px] leading-snug text-[#6b7785]">{tr("Střed kružnice leží na ose dílu {0}, úhel se měří od osy {1} k ose {2}. Díry začínají na povrchu tělesa na zvoleném konci.", f.axis, f.axis === "X" ? "Y" : "X", f.axis === "Z" ? "Y" : "Z")}</p>
         {missing && <p data-bolt-missing className="col-span-2 text-[11.5px] text-amber-800">{missing}</p>}
         {err.map((e, i) => (
           <p key={i} data-bolt-error className="col-span-2 rounded border border-brand/30 bg-brand/10 px-2 py-1.5 text-brand-600">

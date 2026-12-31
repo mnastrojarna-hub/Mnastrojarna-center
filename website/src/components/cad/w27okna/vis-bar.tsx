@@ -19,6 +19,8 @@ const STYLES = ["shadedEdges", "shaded", "wireframe", "hiddenLine", "xray"];
 export type VisBarProps = {
   groups: Record<string, RGroup[]>;
   hasBody: boolean;
+  /** v modelu je co ukázat, i když ještě jen skici (Přizpůsobit) */
+  canFit?: boolean;
   /** co se obarví (vybrané plochy, vybrané komponenty, celý díl), jeho dnešní barva a nabídka barev */
   color: { target: string; value?: string; menu: RMenuEntry[] };
   transparent: boolean;
@@ -47,7 +49,7 @@ function BarBtn({ id, icon, label, onClick, active, disabled, menu, text, swatch
   );
 }
 
-export function VisBar({ groups, hasBody, color, transparent, onTransparent, hidden, hideLabel, onHide, pf }: VisBarProps) {
+export function VisBar({ groups, hasBody, canFit = hasBody, color, transparent, onTransparent, hidden, hideLabel, onHide, pf }: VisBarProps) {
   const [open, setOpen] = useState(true);
   useRootFlag("data-cad-vis");
   useEffect(() => {
@@ -84,7 +86,7 @@ export function VisBar({ groups, hasBody, color, transparent, onTransparent, hid
             <BarBtn id="transparent" icon="transparency" label={transparent ? tr("Neprůhledné") : tr("Průhledné")} active={transparent} disabled={!hasBody} onClick={onTransparent} />
             {section && <BarBtn id="section" icon="section" label={tr("Řez modelem")} active={section.active} disabled={section.disabled} onClick={section.onClick} />}
             <BarBtn id="hide" icon={hidden ? "showComp" : "hideComp"} label={hideLabel} active={hidden} disabled={!hasBody} onClick={onHide} />
-            <BarBtn id="fit" icon="fit" label={tr("Přizpůsobit")} disabled={!hasBody} onClick={item("fit")?.onClick} />
+            <BarBtn id="fit" icon="fit" label={tr("Přizpůsobit")} disabled={!canFit} onClick={item("fit")?.onClick} />
             <span className="cad-vis-cara" />
             {now && <BarBtn id="filter" icon={now.icon} label={tr("Vybírat: {0}", now.label)} text={now.label} menu={filter!.menu} />}
             <FilterLock pf={pf} className="cad-vis-zamek" />

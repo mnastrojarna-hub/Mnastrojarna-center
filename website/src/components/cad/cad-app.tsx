@@ -5,6 +5,7 @@ import type { BalloonItem } from "@/cad/drawing";
 import { repairProfile, type ProfileSpot } from "@/cad/w28profil/profile-spots";
 import { surfaceOf, type OpenProfile } from "@/cad/w28profil/open-profiles";
 import { picksOf, sketchRoles, withPick, type SketchPick } from "@/cad/w28profil/pick";
+import { mainAxisOf, withRevolveAxis } from "@/cad/w28klikani/axis-default";
 import { ProfilePanel, SketchPicks, resetPickUi, usePickUi, zoomSpot } from "./w28profil";
 import { balloonItemsOf } from "@/cad/w26vykres/asm-items";
 import { densityConfirmed, withClass, withDesignation } from "@/cad/material-designation";
@@ -3522,7 +3523,7 @@ export function CadApp() {
       return;
     }
     // F6 (vlna 25 kolo 9, a18b): Rozdělit / Rozříznout – výchozí rovina středem obálky dílu, ne v 0 (w25a18/split-default.ts)
-    const f = withPick(seated(withCenteredSplit(newFeature(doc, type, extra), result?.metrics?.bbox)), skPick);
+    const f = withRevolveAxis(doc, withPick(seated(withCenteredSplit(newFeature(doc, type, extra), result?.metrics?.bbox)), skPick));
     // těleso zvolené ve správci jako aktivní: nový prvek pracuje s ním (jinak s naposledy upraveným tělesem)
     if (doc.activeBody && !NO_BODY_TYPES.has(type) && type !== "combine" && type !== "copyBody") {
       const bs = bodiesAt(doc);
@@ -3562,7 +3563,7 @@ export function CadApp() {
   const addPattern = () => {
     const last = [...doc.features].reverse().find((f) => ["extrude", "revolve", "box", "cylinder", "sphere", "cone", "tube", "hole", "sweep", "loft", "text"].includes(f.type));
     if (!last) return bodyTools.run("pattern"); // načtený nebo vložený díl: pole z celého tělesa
-    const f: Feature = { id: uid(), name: nextName(doc, "pattern"), type: "pattern", featureId: last.id, kind: "circular", count: 6, angle: 360, axis: "Z", center: [0, 0, 0] };
+    const f: Feature = { id: uid(), name: nextName(doc, "pattern"), type: "pattern", featureId: last.id, kind: "circular", count: 6, angle: 360, axis: mainAxisOf(doc), center: [0, 0, 0] };
     commit({ ...doc, features: [...doc.features, f] });
     beginEdit(f.id, doc);
   };
@@ -5065,6 +5066,7 @@ export function CadApp() {
     return {
       groups,
       hasBody: hasBody || off,
+      canFit: hasBody || off || sketchesForView.length > 0,
       color: faces.length
         ? { target: tr("vybrané plochy ({0})", faces.length), value: doc.faceColors?.[faces[0]] ?? doc.color ?? COLORS[0].c, menu: COLOR_MENU((c) => setFaceColor(faces, c), tr("Barva plochy")) }
         : { target: !isAsm ? tr("celý díl") : picked.length ? tr("vybrané komponenty ({0})", picked.length) : tr("všechny komponenty"), value: isAsm ? comps.find((c) => c.id === picked[0])?.color : (doc.color ?? COLORS[0].c), menu: colorItem },
@@ -5119,7 +5121,7 @@ export function CadApp() {
       : gizmoOn
         ? tr("Táhněte šipkami gizma (posun 1 mm) nebo oblouky (otočení 15°) · R přepne režim · Hotovo potvrdí")
       : sketch
-        ? tr("Skica na rovině {0} · kreslete myší, rozměry upravíte v okně vlevo", planeLabel(sketch.plane))
+        ? tr("Skica na rovině {0} · kreslete myší; přesný bod napište jako x;y a Enter, víc bodů najednou: Body ze seznamu", planeLabel(sketch.plane))
         : active
           ? active.type === "fillet" || active.type === "chamfer"
             ? active.edges === "all"
@@ -5516,6 +5518,7 @@ export function CadApp() {
           ctx={curTab}
           tight={sketch ? "keep" : false}
           groups={groups[curTab]}
+          pinRight
           right={
             sketch ? (
               <div className="flex items-center gap-2 px-3">
@@ -5542,7 +5545,7 @@ export function CadApp() {
               <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onFreedom={async () => { const m = await import("@/cad/w26m1/volnosti"); const freedom = await m.assemblyFreedom(doc, asmEnvRef.current()); return { freedom, lines: m.freedomLines(freedom) }; }} onGears={async () => { const m = await import("@/cad/w28pohyb/gear-sense"); return { m, list: await m.gearSenses(doc, asmEnvRef.current()) }; }} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
               </>
             ) : (
-              <Manager doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onShowInDrawing={doc.drawings?.length && !isAsm && doc.kind !== "draft" ? (f) => showInDrawing({ features: [f.id] }) : undefined} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} bodyMenu={bodyTools.listMenu} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} onRoll={doc.kind !== "assembly" && doc.kind !== "draft" ? rollTo : undefined} busy={busy} onMarkProfile={doc.kind !== "assembly" && doc.kind !== "draft" ? (f) => void runAgentRef.current(`funkční profil "${f.name.replace(/"/g, "")}"`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) : undefined} />
+              <Manager onPlane={sketch || active || refPick || isDraftDoc(doc) ? undefined : (name) => createSketch({ kind: "base", name, offset: 0 })} doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onShowInDrawing={doc.drawings?.length && !isAsm && doc.kind !== "draft" ? (f) => showInDrawing({ features: [f.id] }) : undefined} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} bodyMenu={bodyTools.listMenu} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} onRoll={doc.kind !== "assembly" && doc.kind !== "draft" ? rollTo : undefined} busy={busy} onMarkProfile={doc.kind !== "assembly" && doc.kind !== "draft" ? (f) => void runAgentRef.current(`funkční profil "${f.name.replace(/"/g, "")}"`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) : undefined} />
             )}
           </aside>
 

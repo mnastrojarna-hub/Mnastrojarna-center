@@ -9,7 +9,7 @@ const res = { views: [view], scaleValue: 1, texts: [], polys: [], balloons: [], 
 const dia = (id: string, d: number, row: number, p: object = {}) => ({ id, view: "front", type: "dim", kind: "vertical", a: [100, 100 - d / 2], b: [100, 100 + d / 2], offset: row, filled: true, ...p }) as unknown as DrawingAnnotation;
 const rows = (l: readonly DrawingAnnotation[]) => [...l].sort((p, q) => (p as { offset: number }).offset - (q as { offset: number }).offset).map((a) => a.id);
 
-it("MO28-92: kratší kóta blíž k obrysu, řady zůstanou, kóta posunutá člověkem se nehne", () => {
+it("MO28-99: kratší kóta blíž k obrysu, řady zůstanou, kóta posunutá člověkem se nehne", () => {
   const anns = [dia("150", 150, 8), dia("190", 190, 15), dia("90", 90, 22), dia("152", 152, 29)];
   expect(wrongRows(res.views, anns)).toBe(3);
   const out = nestRows(res, anns);

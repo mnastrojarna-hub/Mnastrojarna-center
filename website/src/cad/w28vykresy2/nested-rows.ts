@@ -1,5 +1,5 @@
 /**
- * Vlna 28 (MO28-92): řady rovnoběžných kót od nejkratší u obrysu po nejdelší venku (ISO 129-1). Doplněné kóty dostávaly
+ * Vlna 28 (MO28-99): řady rovnoběžných kót od nejkratší u obrysu po nejdelší venku (ISO 129-1). Doplněné kóty dostávaly
  * první volnou řadu, takže na čepu stálo zleva Ø301, Ø340, Ø232, Ø302 a vynášecí čáry se zbytečně křížily s kótovacími.
  * Kóty si jen vymění řady, které na listu už jsou; kóta posunutá člověkem zůstane, kde je.
  */

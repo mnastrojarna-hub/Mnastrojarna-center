@@ -115,7 +115,6 @@ Soubor › Export 3D › {0}	File › Export 3D › {0}
 Soubor výkresu se přečte zpět a porovná s listem – kóty, texty, značky a čáry.	The drawing file is read back and compared with the sheet – dimensions, texts, symbols and lines.
 Stav zakázky	Job status
 STEP model	STEP model
-Střed kružnice je v počátku dílu, úhel se měří od osy X proti směru hodin. Díry začínají na povrchu tělesa.	The circle centre is the part origin, the angle is measured counter-clockwise from the X axis. Holes start at the body surface.
 Tabulka položek předlohy je v okně výkresu › Kontrola podle předlohy.	The table of reference items is in the drawing window › Check against reference.
 Tělesa sestavy	Assembly bodies
 Těleso dílu	Part body

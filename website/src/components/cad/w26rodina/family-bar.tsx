@@ -185,6 +185,13 @@ function CardChip({ c, p, first }: { c: Card; p: CardsProps; first: boolean }) {
           <input
             value={p.name}
             onChange={(e) => p.onRename(e.target.value)}
+            onFocus={(e) => (e.target.dataset.fresh = "1")}
+            onClick={(e) => {
+              // první klik označí celý název – rovnou se píše nový (MO28-02); další klik už staví kurzor
+              const el = e.currentTarget;
+              if (el.dataset.fresh && el.selectionStart === el.selectionEnd) el.select();
+              delete el.dataset.fresh;
+            }}
             onBlur={p.onRenameDone}
             onKeyDown={(e) => (e.key === "Enter" || e.key === "Escape") && (e.target as HTMLInputElement).blur()}
             style={{ width: `${Math.min(22, Math.max(5, p.name.length + 1.5))}ch` }}

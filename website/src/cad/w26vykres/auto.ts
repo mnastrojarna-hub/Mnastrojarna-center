@@ -649,7 +649,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
       for (const d of details) log.push(tr("  detail {0} ({1}): převody a drobné díly, které se v měřítku celku slévají", d.label, scaleLabel(d.scale)));
       break;
     }
-  // MO28-92: rovnoběžné kóty od nejkratší u obrysu po nejdelší venku
+  // MO28-99: rovnoběžné kóty od nejkratší u obrysu po nejdelší venku
   {
     const anns = nestRows(best.res, best.anns);
     if (anns.some((x, i) => x !== best!.anns[i])) {
