@@ -18,7 +18,7 @@ const axisOf = (v: Vec3) => [0, 1, 2].findIndex((i) => Math.abs(v[i]) > 0.9999);
 export function firstSection(res: Pick<DrawingResult, "brep" | "views" | "balloonInfo">, o: DrawingOptions, assembly: boolean): SectionPick | null {
   if (o.section || o.cuts?.length) return null;
   if (assembly) {
-    if (!res.balloonInfo?.hidden?.length || !o.views.front) return null;
+    if (!(res.balloonInfo?.hidden?.length || res.balloonInfo?.inside?.length) || !o.views.front) return null;
     const p = planAssembly(res.views).list[0];
     return p.section ? { section: p.section, sectionIn: "front" } : null;
   }

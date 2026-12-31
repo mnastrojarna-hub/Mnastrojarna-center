@@ -5,6 +5,7 @@ import { evalNumText } from "@/cad/w25gui18/num-expr"; // kolo 18 gui: vzorce v 
 import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { tr } from "@/cad/i18n";
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { patternAxisOf } from "@/cad/w28klikani/axis-default";
 import { hidePattern, patternOf, releasePattern, removePattern, treeRows, type PatternInfo, type TreeRow } from "@/cad/w28klikani/comp-pattern";
 import { AsmPatternRow } from "./w28klikani/pattern-row";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
@@ -942,7 +943,7 @@ export function AsmProps({
                 type="button"
                 onClick={() => {
                   if (dirPicking) onMatePatch?.(null);
-                  setPat(k === "linear" ? { kind: "linear", count: 3, spacing: 50, direction: [1, 0, 0] } : { kind: "circular", count: 6, angle: 360, axis: "Z", center: [0, 0, 0] });
+                  setPat(k === "linear" ? { kind: "linear", count: 3, spacing: 50, direction: [1, 0, 0] } : { kind: "circular", count: 6, angle: 360, ...patternAxisOf(doc, c.id) });
                 }}
                 className={cn("flex-1 rounded px-2 py-0.5 text-[11.5px]", pat.kind === k ? "bg-white shadow-sm" : "text-[#5b6776]")}
               >

@@ -7,7 +7,9 @@ import { CadIcon } from "../cad-icons";
 
 export function AsmPatternRow({ info, open, selected, onToggle, onSelect, onHide, onContext }: { info: PatternInfo; open: boolean; selected: boolean; onToggle: () => void; onSelect: () => void; onHide: () => void; onContext: (x: number, y: number) => void }) {
   const hidden = info.members.every((m) => m.hidden);
-  const label = tr("Pole: {0}", info.base.name);
+  // jména se často liší až na konci („… 2. stupně“) – zkrátí se uprostřed, celé je v popisku
+  const name = info.base.name;
+  const tail = name.length > 16 ? name.slice(-10) : "";
   return (
     <div
       data-pattern-row={info.id}
@@ -17,7 +19,7 @@ export function AsmPatternRow({ info, open, selected, onToggle, onSelect, onHide
         e.preventDefault();
         onContext(e.clientX, e.clientY);
       }}
-      title={tr("Kliknutím upravíte celé pole, šipkou rozbalíte jednotlivé kusy")}
+      title={`${tr("Pole: {0}", name)} · ${patternText(info)}\n` + tr("Kliknutím upravíte celé pole, šipkou rozbalíte jednotlivé kusy")}
       className={cn("group ml-3 flex cursor-default items-center gap-2 rounded px-2 py-[3px]", selected ? "bg-[#dbe7f5]" : "hover:bg-[#edf2f7]", hidden && "opacity-45")}
     >
       <button
@@ -34,8 +36,11 @@ export function AsmPatternRow({ info, open, selected, onToggle, onSelect, onHide
         <CadIcon name={open ? "chevronDown" : "chevronRight"} className="h-3 w-3" />
       </button>
       <CadIcon name="pattern" tone="create" className="h-3.5 w-3.5 shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      <span className="shrink-0 font-mono text-[10px] text-[#8a95a3]">{patternText(info)}</span>
+      <span className="flex min-w-0 flex-1" data-pattern-name={name}>
+        <span className="truncate whitespace-pre">{tail ? name.slice(0, -10) : name}</span>
+        {tail && <span className="shrink-0 whitespace-pre">{tail}</span>}
+      </span>
+      <span className="shrink-0 font-mono text-[10px] text-[#8a95a3]">{info.members.length}×</span>
       <button
         type="button"
         data-pattern-hide

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { sheetMeta, sheetOptions } from "../drawing-agent";
 import { drawExtras } from "../engine/asm-status";
 import { testKit } from "../w26vykres/testkit";
-import { defaultDrawingOptions, type DrawingOptions, type DrawingResult } from "../drawing";
+import { defaultDrawingOptions, enclosed, type DrawingOptions, type DrawingResult } from "../drawing";
 import { firstSection, markFreshSheet, settleSection, takeFreshSheet } from "./first-section";
 
 const RUN = await testKit();
@@ -55,6 +55,12 @@ describe("řez na prvním listu (MO28-96)", () => {
     expect(Math.min(...total(shut))).toBe(0);
     expect(Math.max(...total(shut))).toBeGreaterThan(0);
   }, 240000);
+
+  it("díl uvnitř jiného: všechny kusy v kvádru jednoho kusu, stejně velký a přečnívající ne", () => {
+    const b = (x0: number, x1: number, r: number): [[number, number, number], [number, number, number]] => [[x0, -r, -r], [x1, r, r]];
+    const it = (pos: number, ...boxes: ReturnType<typeof b>[]) => ({ pos, bbox: boxes[0], boxes });
+    expect(enclosed([it(1, b(0, 100, 50)), it(2, b(10, 20, 40), b(30, 40, 40)), it(3, b(0, 100, 50)), it(4, b(90, 110, 10)), it(5, b(10, 20, 5), b(200, 210, 5))])).toEqual([2]);
+  });
 
   it("oprava po výpočtu: rovina mimo → bez řezu, menší obrys → samostatný pohled", () => {
     const v = (w: number) => ({ views: [{ key: "front", w, h: 10 }] }) as unknown as DrawingResult;

@@ -73,3 +73,16 @@ export function mainAxisOf(doc: CadDoc): Axis {
   }
   return "Z";
 }
+
+/** Osa a střed nového kruhového pole v sestavě: jako u posledního kruhového pole, jinak hlavní osa prvního nenatočeného dílu. */
+export function patternAxisOf(doc: CadDoc, compId?: string): { axis: Axis | Vec3; center: Vec3 } {
+  const list = doc.components ?? [];
+  const last = list.map((c) => c.pattern?.def).filter((d) => d?.kind === "circular").pop();
+  if (last?.kind === "circular") return { axis: last.axis, center: last.center };
+  const first = list.find((c) => c.source.kind === "part" && c.placement.rotation.every((r) => Math.abs(r) < 1e-6));
+  if (first?.source.kind !== "part") return { axis: "Z", center: [0, 0, 0] };
+  const axis = mainAxisOf(first.source.doc);
+  if (first.id === compId) return { axis, center: [0, 0, 0] }; // kolem vlastní osy by kopie splynuly
+  const k = { X: 0, Y: 1, Z: 2 }[axis];
+  return { axis, center: first.placement.position.map((v, i) => (i === k ? 0 : v)) as Vec3 };
+}

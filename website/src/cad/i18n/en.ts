@@ -19584,6 +19584,7 @@ export const EN: Record<string, string> = {
  "Vybrat vrchol znovu": "Pick vertex again",
  "Vybrat vše": "Select all",
  "Vybrat všechny kusy pole": "Select all pattern pieces",
+ "Vybrat všechny podle polohy ({0})": "Select all in order of position ({0})",
  "Vybrat výkres…": "Choose drawing…",
  "Vybrat výřez": "Select viewport",
  "Vybrat ze seznamu": "Select from list",

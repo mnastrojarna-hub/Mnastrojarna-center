@@ -33,3 +33,4 @@ Rozbalit pole	Expand pattern
 Pozice {0}: díl je ve všech pohledech schovaný za jinými – zapněte řez.	Position {0}: the part is hidden behind others in every view – turn on a section.
 Řez A–A přidán, aby byly vidět díly uvnitř sestavy. Vypnete ho v panelu Řez.	Section A–A added so that the parts inside the assembly are visible. Turn it off in the Section panel.
 Řez A–A přidán, aby byla vidět dutina dílu. Vypnete ho v panelu Řez.	Section A–A added so that the inside of the part is visible. Turn it off in the Section panel.
+Vybrat všechny podle polohy ({0})	Select all in order of position ({0})

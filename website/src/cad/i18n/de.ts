@@ -19584,6 +19584,7 @@ export const DE: Record<string, string> = {
  "Vybrat vrchol znovu": "Eckpunkt neu wählen",
  "Vybrat vše": "Alles auswählen",
  "Vybrat všechny kusy pole": "Alle Musterteile auswählen",
+ "Vybrat všechny podle polohy ({0})": "Alle nach Lage auswählen ({0})",
  "Vybrat výkres…": "Zeichnung wählen…",
  "Vybrat výřez": "Ansichtsfenster wählen",
  "Vybrat ze seznamu": "Aus Liste wählen",

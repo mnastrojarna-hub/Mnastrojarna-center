@@ -5,6 +5,7 @@ import { tr } from "@/cad/i18n";
 import type { CadDoc, Feature } from "@/cad/types";
 import { openProfiles, type OpenProfile } from "@/cad/w28profil/open-profiles";
 import { asSurface, clickPick, patchPicks, picksOf, sketchChoices, sketchRoles } from "@/cad/w28profil/pick";
+import { loftOrder } from "@/cad/w28klikani/loft-order";
 import type { ProfileSpot } from "@/cad/w28profil/profile-spots";
 import { cn } from "@/lib/cn";
 import { RefPickContext } from "../ref-field";
@@ -53,6 +54,9 @@ export function ProfilePanel({ f, doc, onChange, onZoom, onFix, onSurface, onSke
   // výběr podle jména: skici leží přes sebe, křivka je malá, nebo prohlížeč nemá 3D zobrazení
   const choices = sketchChoices(doc.features, f, ui.all);
   const chosen = picksOf(f, role.id);
+  // MO28-86: řezy šablonování jedním klikem, seřazené podle polohy rovin
+  const order = role.id === "sections" && f.type === "loft" ? loftOrder(doc, f) : [];
+  const ordered = order.length > 0 && order.join() === chosen.map((p) => p.sketchId).join();
   const fixable = open.some((o) => o.spots.some((s) => s.fix));
   return (
     <div className="mb-3 space-y-2" data-profile-panel>
@@ -93,6 +97,11 @@ export function ProfilePanel({ f, doc, onChange, onZoom, onFix, onSurface, onSke
             );
           })}
         </div>
+      )}
+      {order.length > 1 && !ordered && (
+        <button type="button" className={cn(btnMain, "w-full")} data-profile-order onClick={() => onChange(patchPicks(f, role.id, order.map((sketchId) => ({ sketchId }))))}>
+          {tr("Vybrat všechny podle polohy ({0})", order.length)}
+        </button>
       )}
       <div className="flex flex-wrap gap-1.5">
         <button type="button" className={cn(btnPlain, "sm:hidden")} data-profile-peek onClick={() => setPeek?.("")}>
