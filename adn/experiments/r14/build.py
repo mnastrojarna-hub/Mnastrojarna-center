@@ -1,0 +1,10 @@
+from pathlib import Path
+src=Path('../r13/tree.cpp').read_text()
+src=src.replace('void fit(const vector<X>& data,X* centers)','void fit(const vector<X>& data,X* centers,int k)').replace('16','k').replace('X sums[k]{};int n[k]{}','X sums[128]{};int n[128]{}')
+src=src.replace('int main(){','int main(){ constexpr int k=LEAVES;').replace('tree.model.top+k*j);','tree.model.top+k*j,k);').replace('tree.model.low[j]);','tree.model.low[j],k);')
+src=src.replace('64','HEADS').replace('1088','NODES').replace('<<19','<<25').replace('>>19','>>25').replace('&2047','&131071')
+src=src.replace('128]{}','128]{}')
+Path('train.cpp').write_text(src)
+s=Path('../r13/wide.h').read_text().replace('pyramid.h','../r13/pyramid.h')
+s=s.replace('top[64],low[64][16]','top[HEADS],low[HEADS][LEAVES]').replace('model.top,64','model.top,HEADS').replace('model.low[u],16','model.low[u],LEAVES').replace('64+16*u','HEADS+LEAVES*u').replace('1088','NODES')
+Path('wide.h').write_text('#define HEADS (4*LEAVES)\n#define NODES (HEADS*(1+LEAVES))\n'+s)
