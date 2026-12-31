@@ -68,7 +68,9 @@ const near = (a, b, tol = 0.01) => a.length === b.length && a.every((v, i) => Ma
   ok(clean(await run('sestava komponenta "Volná" barva #d01010\nzobraz přední')), 'barva dílu a pohled zepředu');
   await p.waitForTimeout(1500);
   const p0 = await pos('Volná');
-  const red0 = await look('cervena');
+  // zatížený stroj bez grafické karty nakreslí nový pohled a barvu i po několika vteřinách
+  let red0 = await look('cervena');
+  for (const t0 = Date.now(); red0.n <= 100 && Date.now() - t0 < 20000; red0 = await look('cervena')) await p.waitForTimeout(250);
   ok(red0.n > 100, `volný díl je vidět červeně (${red0.n} bodů)`);
   await p.mouse.click(red0.x, red0.y);
   await p.waitForTimeout(600);
