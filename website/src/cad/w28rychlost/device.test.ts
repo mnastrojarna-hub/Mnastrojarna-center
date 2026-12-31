@@ -21,6 +21,15 @@ describe("VE28-17: paměť zařízení", () => {
   });
 });
 
+describe("VE28-17: nabídka rychlého otevření", () => {
+  it("tvar z odkazu platí jen ve verzi, která ho spočítala", async () => {
+    const { forgetShapes, hasShape, noteShapes } = await import("./file-shapes");
+    noteShapes({ shapes: { app: "v2", parts: { a: "QUJD" } } });
+    expect([hasShape("a", "v2"), hasShape("a", "v3"), hasShape("b", "v2")]).toEqual([true, false, false]);
+    forgetShapes();
+  });
+});
+
 describe("VE28-17: hotové tvary dílů jdou v krátkém odkazu", () => {
   afterEach(() => vi.unstubAllGlobals());
   it("odesílatel je přiloží bez přesných těles, příjemce je dostane; dlouhý odkaz je nenese", async () => {
