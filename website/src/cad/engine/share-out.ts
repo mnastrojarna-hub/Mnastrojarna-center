@@ -97,6 +97,8 @@ export type ShareRequest = {
   from?: string;
   view: ShareView;
   want: ShareWant;
+  /** hotové tvary dílů, které běh má (VE28-17) */
+  shapes?: ShareOptions["shapes"];
   /** `nebo odkaz`: selže-li úložiště, dlouhý odkaz s ⚠ místo ✗ */
   orLink?: boolean;
   /** stránka, na kterou odkaz vede (výchozí stránka / hostitel) */
@@ -132,6 +134,7 @@ async function sharePolicy(doc: CadDoc, q: ShareRequest, note: (n: ShareNote) =>
     ...(q.from ? { from: q.from } : {}),
     ...(q.base ? { base: q.base } : {}),
     ...(q.store !== undefined ? { store: q.store } : {}),
+    ...(q.shapes ? { shapes: q.shapes } : {}),
   };
   const long = (r: ShareResult) => {
     if (r.mode === "link" && r.url.length > LINK_BROWSER_MAX) note({ code: "share.long-link", args: [r.url.length] });

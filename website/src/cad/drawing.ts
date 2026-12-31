@@ -2788,7 +2788,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       if (best) {
         const base0 = STACK_BASE + (overall.some((o) => o.key === best!.c.v.key && o.side === best!.side) ? 8 : 0) + best.c.pad[best.side];
         stacks.push({ key: best.c.v.key, side: best.side, a: ax.a, base: ax.base, items, base0 });
-        best.c.pad[best.side] = base0 + items.length * STACK_PITCH + (best.c === cutCell && best.side === "t" ? 9 : 2); // nad řadou ještě nápis řezu
+        best.c.pad[best.side] = base0 + items.length * STACK_PITCH + (best.c === cutCell && best.side === "t" ? 14 : 2); // nad řadou ještě nápis řezu
       } else if (cands.length) stacks.push({ key: cands[0].v.key, side: "r", a: ax.a, base: ax.base, items: items.slice(-8), base0: 0, inline: true });
     }
   }

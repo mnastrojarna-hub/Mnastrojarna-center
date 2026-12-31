@@ -636,6 +636,7 @@ async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share
       days: cmd.days === undefined ? SHARE_DEFAULT_DAYS : cmd.days,
       view,
       want: cmd.mode ?? "auto",
+      shapes: async () => (await import("../files")).docShapes(d, ctx.ws, ctx.host.kernel), // VE28-17: příjemce díly nestaví
       ...(cmd.password ? { password: cmd.password } : {}),
       ...(cmd.from ? { from: cmd.from } : {}),
       ...(cmd.orLink ? { orLink: true } : {}),
