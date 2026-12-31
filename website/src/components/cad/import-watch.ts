@@ -8,6 +8,7 @@ import { embedded } from "@/cad/assembly";
 import { flattenLeaves } from "@/cad/asm-flatten";
 import { exactBox } from "@/cad/w28rychlost/ready-body";
 import { cad, CadCancelled, makeMeshHelper } from "@/cad/client";
+import { deviceMem, SMALL_KEEP, SMALL_RECYCLE, smallDevice } from "@/cad/w28rychlost/device";
 import { shapeOf } from "@/cad/w28rychlost/file-shapes";
 import { readyOf, type KnownPart, type ReadyBody } from "@/cad/w28rychlost/ready-body";
 import { beginOpen } from "@/cad/w26vykon/open-progress";
@@ -212,6 +213,8 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     }
   }
   // vlna 28 (VE28-08): hotové tvary ze souboru `.mcad` – obraz hned; tvar z jiné verze programu se na pozadí postaví znovu
+  // VE28-17: mobil unese jeden výpočet s čistou pamětí; víc jader nebo jedno napořád systém ukončí i se stránkou
+  const small = smallDevice() && typeof Worker !== "undefined";
   if (rest.length > 0 && !cancelled) {
     const ready = new Set<string>();
     /** přesná tělesa ze souboru – kolize a export pak díl nestaví znovu (VE28-09) */
@@ -223,7 +226,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
       if (!s) continue;
       shown++;
       onChunk([{ key: p.key, result: s.result }]);
-      if (!s.current) {
+      if (!s.current && !(small && parts.length > SMALL_KEEP)) {
         boxes.delete(p.key); // tvar z jiné verze programu: jen na obraz
         continue;
       }
@@ -244,9 +247,9 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
   // vlna 26 (B2): u velké sestavy si ani hlavní jádro díly nenechává (přesné těleso postaví, až bude potřeba) a pomocné jádro
   // se po ~120 MB dat dílů vymění za nové – halda WASM jen roste, sama se nikdy nezmenší
   const heavy = rest.reduce((s, p) => s + sizeOf(p.source), 0) > HEAVY_BYTES;
-  const queue = chunkParts(rest);
+  const queue = small ? chunkParts(rest).flatMap((c) => Array.from({ length: Math.ceil(c.length / SMALL_RECYCLE) }, (_, i) => c.slice(i * SMALL_RECYCLE, (i + 1) * SMALL_RECYCLE))) : chunkParts(rest);
   const offName = cad.onProgress((p) => p?.op === "asmParts" && p.phase === "feature" && run.step(done, p.name));
-  let helpers = typeof Worker === "undefined" ? 0 : Math.min(helperCount(rest.length), cpuDrawing() ? 1 : 3);
+  let helpers = typeof Worker === "undefined" ? 0 : small && rest.length > SMALL_RECYCLE ? 1 : Math.min(helperCount(rest.length), cpuDrawing() ? 1 : 3);
   if (helpers && !cancelled) for (let i = 0; i < helpers; i++) pool.push(makeMeshHelper());
   const finish = (ch: typeof parts, res: { key: string; result: BuildResult }[]) => {
     done += ch.length;
@@ -264,6 +267,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     const recycle = rest.reduce((s, p) => s + sizeOf(p.source), 0) > 500 * 1048576 ? RECYCLE_BYTES / 3 : RECYCLE_BYTES;
     const worker = async (k: (typeof pool)[number] | null, last = false) => {
       let used = 0;
+      let made = 0;
       for (;;) {
         stop();
         await whenStill();
@@ -280,10 +284,11 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
           finish(ch, res);
           continue;
         }
-        if (heavy && used > recycle) {
+        if ((heavy && used > recycle) || (small && made >= SMALL_RECYCLE)) {
           k.shutdown(); // další požadavek spustí novou instanci
-          used = 0;
+          used = made = 0;
         }
+        made += ch.length;
         used += ch.reduce((s, p) => s + sizeOf(p.source), 0);
         let res: { key: string; result: BuildResult }[];
         try {
@@ -300,7 +305,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     };
     // VE28-13: pár těžkých dílů (podsestava skříní a disků) – když fronta po chvíli pořád čeká, přidají se další jádra i tady
     const more: Promise<void>[] = [];
-    const late = helpers || typeof Worker === "undefined" ? undefined : setTimeout(() => {
+    const late = small || helpers || typeof Worker === "undefined" ? undefined : setTimeout(() => {
       if (cancelled || room <= 0) return;
       helpers = Math.min(lateHelpers(queue.length), cpuDrawing() ? 1 : 3);
       for (let i = 0; i < helpers; i++) {
@@ -311,7 +316,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
       for (const m of more) m.catch((bug0) => quiet(bug0, "import-watch.late", undefined)); // zrušení ohlásí čekání níž
     }, LATE_MS);
     try {
-      await Promise.all([worker(null), ...pool.map((k) => worker(k))]);
+      await Promise.all([...(small && pool.length ? [] : [worker(null)]), ...pool.map((k) => worker(k))]);
     } finally {
       clearTimeout(late);
     }
@@ -349,9 +354,9 @@ export const lateHelpers = (waiting: number, cores?: number, memGB?: number): nu
 
 /**
  * Počet pomocných jader pro načtení sestavy: od 24 různých dílů, podle počtu jader procesoru (nejvýš 3 – každé jádro má
- * vlastní WASM paměť OCCT), na zařízeních s malou pamětí (deviceMemory < 4 GB) žádné.
+ * vlastní WASM paměť OCCT), na zařízeních s malou pamětí (mobil, tablet, < 4 GB) žádné – tam staví jediné jádro, viz `small`.
  */
-export function helperCount(parts: number, cores = typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 2 : 2, memGB = typeof navigator !== "undefined" ? ((navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 8) : 8): number {
+export function helperCount(parts: number, cores = typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 2 : 2, memGB = deviceMem()): number {
   if (parts < 24 || memGB < 4) return 0;
   return Math.max(0, Math.min(3, cores - 1, Math.floor(parts / 12)));
 }

@@ -2760,8 +2760,9 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     for (const ax of turnedCylinders(circlesAll)) {
       const items = ax.items.slice(-STACK_MAX);
       // průměry jsou jako délky vidět v řezu, který osu obsahuje; jinak v pohledu kolmém na osu
-      const inSection = !!secN && !!sectionCell && Math.abs(dot(ax.a, secN)) < 1e-3 && Math.abs(dot(ax.base, secN) - opts.section!.offset) < 1e-3;
-      const cands = inSection ? [sectionCell!] : cells.filter((c) => Math.abs(dot(ax.a, c.v.cam.d)) < 1e-3);
+      const cutCell = sectionCell ?? (secKey === "section" ? null : cells.find((c) => c.v.key === secKey)); // řez vedle, nebo na místě pohledu
+      const inSection = !!secN && !!cutCell && Math.abs(dot(ax.a, secN)) < 1e-3 && Math.abs(dot(ax.base, secN) - opts.section!.offset) < 1e-3;
+      const cands = inSection ? [cutCell!] : cells.filter((c) => Math.abs(dot(ax.a, c.v.cam.d)) < 1e-3);
       let best: { c: Cell; side: Side; cost: number } | null = null;
       for (const c of cands) {
         const e: Vec2 = [dot(ax.a, c.v.cam.x), -dot(ax.a, upOf(c.v.cam))];
@@ -2787,7 +2788,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       if (best) {
         const base0 = STACK_BASE + (overall.some((o) => o.key === best!.c.v.key && o.side === best!.side) ? 8 : 0) + best.c.pad[best.side];
         stacks.push({ key: best.c.v.key, side: best.side, a: ax.a, base: ax.base, items, base0 });
-        best.c.pad[best.side] = base0 + items.length * STACK_PITCH + 2;
+        best.c.pad[best.side] = base0 + items.length * STACK_PITCH + (best.c === cutCell && best.side === "t" ? 14 : 2); // nad řadou ještě nápis řezu
       } else if (cands.length) stacks.push({ key: cands[0].v.key, side: "r", a: ax.a, base: ax.base, items: items.slice(-8), base0: 0, inline: true });
     }
   }

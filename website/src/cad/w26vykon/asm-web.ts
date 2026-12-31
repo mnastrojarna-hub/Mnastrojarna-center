@@ -5,6 +5,7 @@
  * jen přenosem zpráv. Načítá se jednou z aplikace (cad-app.tsx).
  */
 import { cad, makeMeshHelper } from "../client";
+import { smallDevice } from "../w28rychlost/device";
 import { withAsmWorkers } from "./asm-jobs";
 
 let paused = 0;
@@ -13,8 +14,7 @@ Object.assign(
   withAsmWorkers({ ...cad }, {
     // každé jádro má vlastní paměť OCCT – na zařízení s malou pamětí jen jedno
     count: () => {
-      const n = navigator as Navigator & { deviceMemory?: number };
-      return (n.deviceMemory ?? 8) < 4 ? 1 : Math.max(1, Math.min(3, (n.hardwareConcurrency || 2) - 1));
+      return smallDevice() ? 1 : Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
     },
     make: makeMeshHelper,
     split: (data, k) => k().stepSplitFile(new Blob([data as BlobPart]), "export.step"),

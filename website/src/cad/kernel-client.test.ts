@@ -357,7 +357,8 @@ describe("hranice klienta jádra", () => {
   it("kernel-client.ts a kernel-protocol.ts nenačítají jádro (replicad, OCCT, kernel-ops) – hlavní vlákno prohlížeče zůstane lehké", () => {
     expect(valueImports("kernel-protocol.ts")).toEqual([]);
     const kc = valueImports("kernel-client.ts");
-    expect(kc.sort()).toEqual(["./blobs", "./i18n", "./kernel-errors", "./perf-log", "./w28hlaseni/kernel-fails", "./w28hlaseni/quiet", "./w28razitko/right", "./w28rychlost/mate-faces"]);
+    expect(kc.sort()).toEqual(["./blobs", "./i18n", "./kernel-errors", "./perf-log", "./w28hlaseni/kernel-fails", "./w28hlaseni/quiet", "./w28razitko/right", "./w28rychlost/big-sheet", "./w28rychlost/mate-faces"]);
+    expect(valueImports("w28rychlost/big-sheet.ts")).toEqual([]); // jen meze a odložené soubory výkresu, bez jádra
     expect(valueImports("w28razitko/right.ts").sort()).toEqual(["../i18n", "../w28tarify/api"]); // vlastní razítko podle tarifu, bez jádra
     expect(valueImports("w28tarify/api.ts").sort()).toEqual(["../i18n", "../share-code", "../w28hlaseni/kernel-fails", "../w28hlaseni/quiet", "./config"]);
     expect(valueImports("w28rychlost/mate-faces.ts")).toEqual([]); // jen paměť odpovědí, bez jádra

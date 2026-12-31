@@ -79,6 +79,13 @@ const PIN = {
   // rozvržení listu a řada průměrů se ověřují v režimu „Auto + Ø“
   await segBtn('Auto \\+ Ø').click();
   await settled();
+  // dutý díl dostane řez na místě hlavního pohledu sám (MO28-96): průměry děr patří do něj, ne na pohled zvenku
+  const own = await stacks();
+  ok((await check('Zobrazit řez se šrafováním').isChecked()) && own.length === 1 && own[0].view === 'front' && own[0].count === 14, `průměry u hlavního pohledu v řezu: ${JSON.stringify(own)}`);
+  ok((await p.getByText(/Překryv na listu/).count()) === 0, 'list s vlastním řezem je bez překryvů');
+  await p.screenshot({ path: S + 'layout-own-section.png' });
+  await check('Zobrazit řez se šrafováním').uncheck();
+  await settled();
   ok((await format()) === 'A2 1:2', `bez řezu: list ${await format()}`);
   cl = await dimClashes();
   ok(cl.n >= 15 && cl.out.length === 0, `bez řezu: ${cl.n} textů kót, překryvy: ${cl.out.join(', ') || 'žádné'}`);
