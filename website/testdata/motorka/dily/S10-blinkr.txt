@@ -1,0 +1,9 @@
+nový díl "Směrovka"
+číslo "S10"
+materiál PC
+barva #1b1c1f
+# osa Y = ven; počátek u držáku
+válec 14 26 v 0 0 0 osa Y
+skica XZ odsazení -94: čára -20 -10 r 6 16 -13 r 8 22 0 r 8 16 13 r 8 -20 10 r 6 uzavřít
+vysunout 74
+stav

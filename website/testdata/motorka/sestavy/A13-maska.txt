@@ -1,0 +1,52 @@
+otevřít "Držák masky a přístrojů.mcad"
+otevřít "Kapota masky.mcad"
+otevřít "Těleso světlometu.mcad"
+otevřít "Čočka hlavního světla.mcad"
+otevřít "Průhledný kryt světel plexi.mcad"
+otevřít "Denní světlo LED levé.mcad"
+otevřít "Denní světlo LED pravé.mcad"
+otevřít "Kryt radaru.mcad"
+otevřít "Snímač radaru.mcad"
+otevřít "Plexi štít.mcad"
+otevřít "Bočnice přístrojů levá.mcad"
+otevřít "Bočnice přístrojů pravá.mcad"
+otevřít "Bok masky horní levý.mcad"
+otevřít "Bok masky horní pravý.mcad"
+otevřít "Nos kapotáže levý.mcad"
+otevřít "Nos kapotáže pravý.mcad"
+otevřít "Přístrojový displej.mcad"
+otevřít "Displej dotykový.mcad"
+otevřít "Přídavné světlo.mcad"
+otevřít "Čočka přídavného světla.mcad"
+otevřít "Směrovka.mcad"
+otevřít "Kryt směrovky oranžový.mcad"
+# souřadnice celé motorky
+nová sestava "Maska, světla a přístroje"
+číslo "A13"
+vložit "Držák masky a přístrojů" v 0 0 0 ukotvit
+vložit "Kapota masky" v 0 0 0
+vložit "Těleso světlometu" v 0 0 0
+vložit "Čočka hlavního světla" v 0 0 0
+vložit "Průhledný kryt světel plexi" v 0 0 0
+vložit "Denní světlo LED levé" v 0 0 0
+vložit "Denní světlo LED pravé" v 0 0 0
+vložit "Kryt radaru" v 0 0 0
+vložit "Snímač radaru" v 0 0 0
+vložit "Plexi štít" v 0 0 0
+vložit "Bočnice přístrojů levá" v 0 0 0
+vložit "Bočnice přístrojů pravá" v 0 0 0
+vložit "Bok masky horní levý" v 0 0 0
+vložit "Bok masky horní pravý" v 0 0 0
+vložit "Nos kapotáže levý" v 0 0 0
+vložit "Nos kapotáže pravý" v 0 0 0
+vložit "Přístrojový displej" v 1284 0 1242 otočení 0 23.4 0
+vložit "Displej dotykový" v 1274.8 0 1246 otočení 0 23.4 0
+vložit "Přídavné světlo" v 1450 150 820 otočení 0 25 0 jako "H14-1"
+vložit "Přídavné světlo" v 1450 -150 820 otočení 0 25 0 jako "H14-2"
+vložit "Čočka přídavného světla" v 1492.23 150 800.306 otočení 0 25 0 jako "H15-1"
+vložit "Čočka přídavného světla" v 1492.23 -150 800.306 otočení 0 25 0 jako "H15-2"
+vložit "Směrovka" v 1350 195 1088 jako "S10-1"
+vložit "Kryt směrovky oranžový" v 1350 195 1088 jako "S11-1"
+vložit "Směrovka" v 1350 -195 1088 otočení 0 0 180 jako "S10-2"
+vložit "Kryt směrovky oranžový" v 1350 -195 1088 otočení 0 0 180 jako "S11-2"
+stav

@@ -14,7 +14,7 @@ skica XZ odsazení -400: čára 775 634 868 630 918 634 986 684 r 10 1030 640 10
 vysunout 395 průnik
 skica XZ odsazení -400: drážka 70 13 v 1040 432; drážka 34 13 v 1112 434
 vysunout 390 odebrat
-válec 8 400 v 978 0 652 osa Y odebrat
-válec 8 400 v 1148 0 418 osa Y odebrat
+trubka ohýbaná 7 0 r 1 body 974.53 275.79 657.89; 981.47 238.21 646.11 odebrat
+trubka ohýbaná 7 0 r 1 body 1151.01 251.26 409.74; 1144.99 215.32 426.26 odebrat
 prvek mirror plane=XZ keepOriginal=ne
 stav

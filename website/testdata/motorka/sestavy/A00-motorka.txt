@@ -1,0 +1,32 @@
+otevřít "Rám a podrám.mcad"
+otevřít "Motor V2 75°.mcad"
+otevřít "Kyvka s tlumičem.mcad"
+otevřít "Zadní kolo.mcad"
+otevřít "Přední kolo.mcad"
+otevřít "Přední vidlice.mcad"
+otevřít "Řídítka s ovládáním.mcad"
+otevřít "Řetězový převod.mcad"
+otevřít "Výfuk.mcad"
+otevřít "Chlazení a hadice.mcad"
+otevřít "Kapotáž a nádrž.mcad"
+otevřít "Maska, světla a přístroje.mcad"
+otevřít "Sedla a zadní díl.mcad"
+otevřít "Stupačky, páky a stojan.mcad"
+# celá motorka: X vpřed od zadní osy, Y vlevo, Z nahoru od země
+nová sestava "Cestovní enduro 1390"
+číslo "A00"
+vložit "Rám a podrám" v 0 0 0 ukotvit
+vložit "Motor V2 75°" v 0 0 0
+vložit "Kyvka s tlumičem" v 0 0 0
+vložit "Zadní kolo" v 0 0 318
+vložit "Přední kolo" v 1558 0 325.3
+vložit "Přední vidlice" v 1558 0 325.3 otočení 0 -24.7 0
+vložit "Řídítka s ovládáním" v 0 0 0
+vložit "Řetězový převod" v 691.99 109.585 421 otočení 90 0 188.466
+vložit "Výfuk" v 0 0 0
+vložit "Chlazení a hadice" v 0 0 0
+vložit "Kapotáž a nádrž" v 0 0 0
+vložit "Maska, světla a přístroje" v 0 0 0
+vložit "Sedla a zadní díl" v 0 0 0
+vložit "Stupačky, páky a stojan" v 0 0 0
+stav

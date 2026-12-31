@@ -2,7 +2,7 @@ nový díl "Podrám – pravá bočnice"
 číslo "R06"
 materiál AlSi10Mg
 barva #1e2023
-skica XZ odsazení -146: čára 556 690 r 8 562 724 r 10 536 724 r 10 330 806 r 30 110 884 r 60 -100 914 r 20 -184 896 r 10 -178 880 r 8 -100 862 r 40 40 824 r 60 210 742 r 60 340 640 r 60 594 432 r 14 618 438 r 14 614 462 r 14 430 620 r 30 398 664 r 20 440 694 r 30 uzavřít
+skica XZ odsazení -146: čára 556 690 r 8 562 724 r 10 536 724 r 10 330 806 r 30 110 884 r 60 -100 914 r 20 -184 896 r 10 -178 880 r 8 -100 862 r 40 40 824 r 60 210 742 r 60 340 640 r 60 594 432 r 10 626 436 r 10 626 458 r 8 600 470 r 8 430 620 r 30 398 664 r 20 440 694 r 30 uzavřít
 vysunout 16
 # vybrání příhrady
 skica XZ odsazení -160: čára 520 700 r 8 332 778 r 20 300 770 r 14 384 684 r 14 410 690 r 30 uzavřít
@@ -10,6 +10,7 @@ vysunout 40 odebrat
 skica XZ odsazení -160: čára 262 788 r 12 100 850 r 20 -40 878 r 3 40 848 r 20 224 768 r 12 uzavřít
 vysunout 40 odebrat
 válec 10.2 60 v 552 120 707 osa Y odebrat
-válec 10.2 60 v 602 120 446 osa Y odebrat
+kvádr 40 20 80 v 596 135.8 410 odebrat
+válec 10.2 60 v 616 120 446 osa Y odebrat
 prvek mirror plane=XZ keepOriginal=ne
 stav

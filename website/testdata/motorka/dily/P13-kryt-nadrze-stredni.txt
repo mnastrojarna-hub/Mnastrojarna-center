@@ -1,0 +1,16 @@
+nový díl "Kryt nádrže střední"
+číslo "P13"
+materiál PP
+barva #54585d
+# plocha volného tvaru z příčných řezů, potom tloušťka a obrys
+skica YZ odsazení 672: spline -112 800 -100 846 -55 866 0 871 55 866 100 846 112 800
+skica YZ odsazení 790: spline -132 850 -108 930 -60 976 0 980 60 976 108 930 132 850
+skica YZ odsazení 890: spline -168 880 -150 980 -80 1083 0 1097 80 1083 150 980 168 880
+skica YZ odsazení 1000: spline -195 900 -178 1000 -90 1088 0 1098 90 1088 178 1000 195 900
+skica YZ odsazení 1110: spline -200 940 -180 1010 -100 1056 0 1064 100 1056 180 1010 200 940
+prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3","Skica 4","Skica 5"]
+prvek surf.thicken thickness=3 side=normal mode=new
+skica XZ odsazení -230: čára 660 862 706 866 r 20 800 914 930 984 r 20 1018 970 r 10 1036 1016 r 10 1106 1032 1106 1130 660 1130 uzavřít
+vysunout 460 průnik
+válec 84 80 v 955 0 1060 odebrat
+stav

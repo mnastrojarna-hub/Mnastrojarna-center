@@ -1,0 +1,9 @@
+nový díl "Bočnice přístrojů pravá"
+číslo "H13"
+materiál PA6
+barva #1b1c1f
+skica XZ odsazení -92: čára 1322 1150 r 6 1330 1325 r 6 1341 1332 r 4 1350 1298 r 10 1352 1238 r 10 1368 1206 r 8 1392 1142 r 6 uzavřít
+vysunout 5
+válec 9 40 v 1346 70 1172 osa Y odebrat
+prvek mirror plane=XZ keepOriginal=ne
+stav

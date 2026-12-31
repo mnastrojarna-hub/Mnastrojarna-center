@@ -9,13 +9,19 @@ vysunout 70
 # výfukové a sací hrdlo
 válec 58 20 v 66 0 270 osa X
 kvádr 10 92 30 střed v 70 0 255
-válec 60 18 v -84 0 285 osa X
+válec 48 18 v -84 0 285 osa X
 válec 38 40 v 50 0 270 osa X odebrat
-válec 50 40 v -90 0 285 osa X odebrat
+válec 40 40 v -90 0 285 osa X odebrat
 # šachta rozvodu a žebra
 kvádr 60 6 80 v -30 95 226
 kvádr 6 4 60 v -52 95 240
 kvádr 6 4 60 v 46 95 240
 kvádr 90 4 6 v -45 -99 262
 kvádr 90 4 6 v -45 -99 288
+válec 6.2 16 v -62 -84 295 odebrat
+válec 6.2 16 v -62 84 295 odebrat
+válec 6.2 16 v 62 -84 295 odebrat
+válec 6.2 16 v 62 84 295 odebrat
+válec 6.2 16 v -64 0 295 odebrat
+válec 6.2 16 v 64 0 295 odebrat
 stav

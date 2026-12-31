@@ -10,5 +10,7 @@ prvek loft sketchIds=["Skica 1","Skica 2","Skica 3"] ruled=ne mode=new
 zaoblit 3 hrany +Z
 skica XY: čára -53.2 -18 r 6 -42.2 34.2 r 6 36.2 40.2 r 6 58.4 4 r 6 42.2 -36.2 r 6 -28.2 -38.2 r 6 uzavřít
 vysunout 1.5 odebrat
+# otvor pro držák
+trubka ohýbaná 12.4 0 r 5 body -110 -48 26.4; -42.6 -6.8 13.9 odebrat
 prvek mirror plane=YZ keepOriginal=ne
 stav

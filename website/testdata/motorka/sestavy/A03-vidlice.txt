@@ -1,22 +1,19 @@
+otevřít "Spodní most řízení.mcad"
+otevřít "Horní most řízení.mcad"
+otevřít "Dřík řízení.mcad"
 otevřít "Patka vidlice levá.mcad"
 otevřít "Patka vidlice pravá.mcad"
 otevřít "Vnitřní trubka vidlice Ø48.mcad"
 otevřít "Vnější trubka vidlice.mcad"
 otevřít "Prachovka vidlice.mcad"
 otevřít "Zátka vidlice s nastavením.mcad"
-otevřít "Spodní most řízení.mcad"
-otevřít "Horní most řízení.mcad"
-otevřít "Dřík řízení.mcad"
 otevřít "Kryt nohy vidlice levý.mcad"
 otevřít "Kryt nohy vidlice pravý.mcad"
 otevřít "Blatník přední.mcad"
 otevřít "Blatník přední – zadní díl.mcad"
-otevřít "Odrazka oranžová.mcad"
-otevřít "Brzdový třmen přední čtyřpístkový.mcad"
-otevřít "Víčko pístku třmenu.mcad"
-otevřít "Brzdová destička přední.mcad"
-otevřít "Šroub M10×50 ISO 4762.mcad"
-otevřít "Šroub M8×16 ISO 7380.mcad"
+otevřít "Přední třmen s destičkami.mcad"
+otevřít "Brzdová hadice přední levá.mcad"
+otevřít "Brzdová hadice přední pravá.mcad"
 # souřadnice vidlice: počátek ve středu předního kola, Z rovnoběžně s osou řízení (65,3°), X vpřed; osa řízení x = −35,9
 nová sestava "Přední vidlice"
 číslo "A03"
@@ -25,19 +22,20 @@ vložit "Horní most řízení" v 0 0 0
 vložit "Dřík řízení" v 0 0 0
 vložit "Patka vidlice levá" v 0 0 0
 vložit "Patka vidlice pravá" v 0 0 0
+vložit "Vnitřní trubka vidlice Ø48" v 0 107 0 jako "F03-1"
+vložit "Vnitřní trubka vidlice Ø48" v 0 -107 0 jako "F03-2"
+vložit "Vnější trubka vidlice" v 0 107 0 jako "F04-1"
+vložit "Vnější trubka vidlice" v 0 -107 0 jako "F04-2"
+vložit "Prachovka vidlice" v 0 107 0 jako "F05-1"
+vložit "Prachovka vidlice" v 0 -107 0 jako "F05-2"
+vložit "Zátka vidlice s nastavením" v 0 107 0 jako "F06-1"
+vložit "Zátka vidlice s nastavením" v 0 -107 0 jako "F06-2"
 vložit "Kryt nohy vidlice levý" v 0 0 0
 vložit "Kryt nohy vidlice pravý" v 0 0 0
 vložit "Blatník přední" v 0 0 0
 vložit "Blatník přední – zadní díl" v 0 0 0
-vložit "Vnitřní trubka vidlice Ø48" v 0 107 0 jako "Vnitřní L"
-vložit "Vnitřní trubka vidlice Ø48" v 0 -107 0 jako "Vnitřní P"
-vložit "Vnější trubka vidlice" v 0 107 0 jako "Vnější L"
-vložit "Vnější trubka vidlice" v 0 -107 0 jako "Vnější P"
-vložit "Prachovka vidlice" v 0 107 0 jako "Prachovka L"
-vložit "Prachovka vidlice" v 0 -107 0 jako "Prachovka P"
-vložit "Zátka vidlice s nastavením" v 0 107 0 jako "Zátka L"
-vložit "Zátka vidlice s nastavením" v 0 -107 0 jako "Zátka P"
-# třmeny pootočené podle vidlice
-vložit "Brzdový třmen přední čtyřpístkový" v 0 55 0 otočení 0 -155.3 0 jako "Třmen L"
-vložit "Brzdový třmen přední čtyřpístkový" v 0 -55 0 otočení 180 155.3 0 jako "Třmen P"
+vložit "Přední třmen s destičkami" v 0 55 0 otočení 0 -155.3 0 jako "Přední třmen s destičkami-1"
+vložit "Přední třmen s destičkami" v 0 -55 0 otočení 180 155.3 0 jako "Přední třmen s destičkami-2"
+vložit "Brzdová hadice přední levá" v 0 0 0
+vložit "Brzdová hadice přední pravá" v 0 0 0
 stav

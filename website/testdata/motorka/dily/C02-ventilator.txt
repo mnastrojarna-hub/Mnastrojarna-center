@@ -1,0 +1,13 @@
+nový díl "Ventilátor chladiče"
+číslo "C02"
+materiál PA6
+barva #131416
+# osa X; přiléhá zadní stranou k chladiči v x = 0, vystupuje do −X
+trubka 100 94 24 v -24 0 0 osa X
+válec 36 22 v -24 0 0 osa X
+kvádr 3 8 100 střed v -22.5 0 0
+kvádr 3 100 8 střed v -22.5 0 0
+skica YZ odsazení -18: čára 0 -10 46 -16 46 6 0 10 uzavřít
+vysunout 10
+pole kruhové 7 osa X
+stav

@@ -1,0 +1,12 @@
+nový díl "Nádrž – pravý lalok"
+číslo "P16"
+materiál PA6
+barva #17181a
+skica XZ odsazení -200: čára 868 500 r 20 1060 476 r 20 1092 540 r 20 1046 640 r 30 1040 780 r 30 960 870 r 30 850 800 r 30 826 660 r 30 uzavřít
+vysunout 34
+skica XZ odsazení -205: čára 890 520 r 14 1046 500 r 14 1064 540 r 14 1024 640 r 20 1018 770 r 20 950 840 r 20 874 780 r 20 852 660 r 20 uzavřít
+vysunout 8
+skica XZ odsazení -196: čára 876 508 r 16 1056 484 r 16 1084 540 r 16 1038 640 r 26 1032 776 r 26 958 860 r 26 858 796 r 26 834 660 r 26 uzavřít
+vysunout 26 odebrat
+prvek mirror plane=XZ keepOriginal=ne
+stav

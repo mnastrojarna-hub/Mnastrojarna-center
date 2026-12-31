@@ -1563,7 +1563,12 @@ export function parseEntities(tokens: string[]): SketchEntity[] {
   for (let i = 0; i < segs; i++) {
     const j = (i + 1) % n;
     const len = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]);
-    if ((cut[i]?.t ?? 0) + (cut[j]?.t ?? 0) > len + 1e-9) throw new Error(tr("zaoblení se nevejde na úsek mezi body {0} a {1} (délka {2}) – zmenšete poloměr", i + 1, j + 1, r6(len)));
+    const need = (cut[i]?.t ?? 0) + (cut[j]?.t ?? 0);
+    if (need > len + 1e-9) {
+      // MT28-07: rovnou největší poloměry, které se na úsek vejdou (stejným poměrem zmenšené oba konce), dolů na 0,01
+      const fit = [i, j].filter((k) => cut[k]).map((k) => tr("bod {0} nejvýš r {1}", k + 1, Math.floor((radii[k]! * len * 100) / need + 1e-6) / 100));
+      throw new Error(tr("zaoblení se nevejde na úsek mezi body {0} a {1} (délka {2}) – zmenšete poloměr: {3}", i + 1, j + 1, r6(len), fit.join(", ")));
+    }
     const from = cut[i]?.b ?? pts[i];
     const to = cut[j]?.a ?? pts[j];
     if (Math.hypot(to[0] - from[0], to[1] - from[1]) > 1e-9) out.push({ ...base(), type: "line", a: [r6(from[0]), r6(from[1])], b: [r6(to[0]), r6(to[1])] });

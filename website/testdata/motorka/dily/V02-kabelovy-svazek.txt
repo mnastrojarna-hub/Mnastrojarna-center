@@ -1,0 +1,8 @@
+nový díl "Kabelový svazek od řídítek levý"
+číslo "V02"
+materiál EPDM
+hustota 1,15
+barva #101113
+trubka ohýbaná 9 0 r 35 body 1140 190 1176; 1190 168 1128; 1262 160 1060; 1262 110 985; 1180 46 960
+trubka ohýbaná 7 0 r 35 body 1146 176 1168; 1200 150 1118; 1272 146 1050; 1268 104 970; 1190 44 940
+stav

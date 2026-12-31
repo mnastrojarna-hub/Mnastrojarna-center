@@ -15,7 +15,7 @@ prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3","Skica 4","Skica 5","Sk
 prvek surf.thicken thickness=3 side=normal mode=new
 skica XZ odsazení -400: čára 604 704 r 4 690 750 r 20 762 784 r 16 788 820 r 12 764 850 r 14 690 868 r 3 706 880 930 1004 r 16 1019 989 r 4 1041 930 1046 932 1030 996 r 10 1050 1014 1112 1041 r 20 1180 1044 1330 1022 1396 1012 r 10 1434 984 r 4 1290 924 1190 878 1050 794 988 748 r 14 975 712 r 14 992 690 r 6 916 640 r 14 868 636 r 40 700 678 uzavřít
 vysunout 395 průnik
-válec 7 400 v 1194 0 1028 osa Y odebrat
-válec 7 400 v 1330 0 968 osa Y odebrat
+trubka ohýbaná 7 0 r 1 body 1196.00 242.25 1036.06; 1192.00 205.85 1019.94 odebrat
+trubka ohýbaná 7 0 r 1 body 1336.44 233.50 972.56; 1323.56 196.74 963.44 odebrat
 prvek mirror plane=XZ keepOriginal=ne
 stav

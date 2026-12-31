@@ -1,0 +1,10 @@
+nový díl "Boční stojan"
+číslo "X06"
+materiál ocel
+barva #1b1c1f
+trubka ohýbaná 24 16 r 60 body 690 140 262; 620 150 246; 430 160 240; 330 162 252
+skica XY odsazení 236: čára 296 140 r 10 346 140 r 10 346 196 r 10 306 196 r 10 uzavřít
+vysunout 8
+kvádr 30 14 46 v 676 126 250
+válec 14 40 v 691 100 280 osa Y
+stav

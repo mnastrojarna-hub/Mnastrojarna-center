@@ -5,6 +5,6 @@ barva #b4b7ba
 skica YZ odsazení 542: čára -104 230 r 20 -16 230 r 20 -16 284 r 20 -104 284 r 20 uzavřít
 vysunout 104
 válec 44.2 60 v 610 -60 256 osa X odebrat
-válec 50 30 v 520 -60 256 osa X odebrat
-válec 44.2 20 v 590 -56 270 odebrat
+válec 52 30 v 520 -60 256 osa X odebrat
+válec 50 20 v 590 -56 270 odebrat
 stav

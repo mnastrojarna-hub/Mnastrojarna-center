@@ -1,0 +1,14 @@
+nový díl "Plexi štít"
+číslo "H07"
+materiál PMMA
+barva #dfe8ee
+# plocha volného tvaru z příčných řezů, potom tloušťka a obrys
+skica XY odsazení 1130: spline 1398 -165 1450 -125 1498 -65 1512 0 1498 65 1450 125 1398 165
+skica XY odsazení 1250: spline 1352 -150 1402 -120 1452 -65 1468 0 1452 65 1402 120 1352 150
+skica XY odsazení 1345: spline 1316 -138 1356 -112 1392 -60 1404 0 1392 60 1356 112 1316 138
+skica XY odsazení 1490: spline 1216 -172 1262 -135 1292 -75 1300 0 1292 75 1262 135 1216 172
+prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3","Skica 4"]
+prvek surf.thicken thickness=3 side=normal mode=new
+skica YZ odsazení 1150: čára -152 1146 r 6 -60 1160 r 30 60 1160 r 30 152 1146 r 6 118 1325 r 30 160 1436 r 14 140 1482 r 14 80 1482 r 10 62 1466 r 10 -62 1466 r 10 -80 1482 r 10 -140 1482 r 14 -160 1436 r 14 -118 1325 r 30 uzavřít
+vysunout 460 průnik
+stav

@@ -1,0 +1,8 @@
+nový díl "Přístrojový displej"
+číslo "H09"
+materiál PA6
+barva #1a1b1d
+kvádr 20 142 206 střed
+kvádr 3 128 190 střed v -10 0 0 odebrat
+kvádr 12 60 60 střed v 14 0 -20
+stav

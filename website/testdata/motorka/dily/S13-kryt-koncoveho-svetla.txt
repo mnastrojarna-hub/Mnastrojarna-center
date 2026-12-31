@@ -1,0 +1,7 @@
+nový díl "Kryt koncového světla červený"
+číslo "S13"
+materiál PC
+barva #c0241c
+skica XY odsazení 936: čára -161 -73.5 -207.6 -41 -207.6 41 -161 73.5 -164 77.5 -212 43.5 -212 -43.5 -164 -77.5 uzavřít
+vysunout 12
+stav

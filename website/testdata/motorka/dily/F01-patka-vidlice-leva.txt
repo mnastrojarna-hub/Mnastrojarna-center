@@ -9,13 +9,16 @@ kužel 50 62 22 v 0 107 38
 skica XZ odsazení -90: čára -27 0 r 12 -24 -22 r 14 0 -30 r 14 24 -22 r 14 27 0 r 14 25 62 -25 62 uzavřít
 vysunout 36 obráceně
 # ramena radiálního třmenu
-skica XZ odsazení -91: čára -20 -14 r 10 -92.2 -29.4 -103.5 -5 r 8 -72 20 r 14 -51.5 78 r 14 -53 90 -28.5 101.2 r 5 -12 112 10 112 20 60 20 -14 uzavřít
+skica XZ odsazení -82: čára -20 -14 r 10 -92.2 -29.4 -103.5 -5 r 8 -72 20 r 14 -51.5 78 r 14 -53 90 -28.5 101.2 r 5 -12 112 10 112 20 60 20 -14 uzavřít
 vysunout 14 obráceně
-skica XZ odsazení -80: čára -30 24 r 7 -56 32 r 7 -44 66 r 7 -30 72 r 7 uzavřít
+skica XZ odsazení -72: čára -30 24 r 7 -56 32 r 7 -44 66 r 7 -30 72 r 7 uzavřít
 vysunout 40 obráceně odebrat
 válec 48 100 v 0 107 60 odebrat
 válec 34 14 v 0 124 0 osa Y odebrat
 válec 25 80 v 0 70 0 osa Y odebrat
 # svěrný šroub osy
 válec 6.8 40 v -40 100 -20 osa X odebrat
+# závity třmenu
+trubka ohýbaná 10.2 0 r 5 body -110 89 -7.7; -60 89 -30.7 odebrat
+trubka ohýbaná 10.2 0 r 5 body -66 89 88.7; -16 89 65.7 odebrat
 stav

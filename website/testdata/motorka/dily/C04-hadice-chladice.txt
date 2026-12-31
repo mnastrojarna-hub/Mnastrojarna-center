@@ -1,0 +1,7 @@
+nový díl "Hadice chladiče k čerpadlu"
+číslo "C04"
+materiál EPDM
+hustota 1,15
+barva #131416
+trubka ohýbaná 28 20 r 40 body 998.6 110 322; 1060 114 326; 1140 140 440; 1179.3 149 518
+stav

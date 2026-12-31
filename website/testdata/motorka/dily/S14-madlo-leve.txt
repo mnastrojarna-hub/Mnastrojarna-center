@@ -1,0 +1,9 @@
+nový díl "Madlo spolujezdce levé"
+číslo "S14"
+materiál AlSi10Mg
+barva #2a2c2f
+skica XZ odsazení -158: čára 206 928 r 3 196 922 r 3 100 950 r 20 40 944 r 14 24 916 r 3 -40 922 r 6 -30 944 r 10 -100 956 r 10 -168 962 r 6 -172 985 r 6 80 985 r 40 uzavřít
+vysunout 9.5
+skica XZ odsazení -170: čára 20 960 r 5 -20 956 r 5 -90 966 r 4 -92 974 r 3 60 974 r 5 uzavřít
+vysunout 30 odebrat
+stav

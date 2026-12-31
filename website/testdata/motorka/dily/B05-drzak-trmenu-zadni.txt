@@ -1,0 +1,11 @@
+nový díl "Držák zadního třmenu"
+číslo "B05"
+materiál EN AW-6082
+barva #2a2c2f
+skica XZ odsazení 30: čára -34 0 r 30 -30 60 r 30 -48 128 r 10 -46 150 r 8 46 150 r 8 48 128 r 10 30 60 r 30 34 0 r 30 26 -32 r 20 -26 -32 r 20 uzavřít
+vysunout 9
+válec 44.4 80 v 0 -60 0 osa Y odebrat
+válec 26 60 v 0 -60 116 osa Y odebrat
+válec 8.4 80 v -38 -60 140 osa Y odebrat
+válec 8.4 80 v 38 -60 140 osa Y odebrat
+stav

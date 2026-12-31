@@ -1,0 +1,7 @@
+nový díl "Denní světlo LED levé"
+číslo "H05"
+materiál PC
+barva #f4f8ff
+trubka ohýbaná 9 0 r 4 body 1509.5 128 1090; 1563 74 944
+trubka ohýbaná 9 0 r 4 body 1493 14 1131; 1498 100 1116
+stav

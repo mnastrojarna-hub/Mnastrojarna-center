@@ -1,0 +1,8 @@
+nový díl "Brzdová hadice přední levá"
+číslo "V01"
+materiál EPDM
+hustota 1,15
+barva #101113
+# souřadnice vidlice
+trubka ohýbaná 8 0 r 40 body -20 12 606; -58 50 565; -74 100 480; -74 108 330; -92 96 210; -96 84 176
+stav

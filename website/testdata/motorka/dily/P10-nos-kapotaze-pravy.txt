@@ -9,7 +9,7 @@ skica YZ odsazení 1430: spline 142 760 156 840 160 920 150 1000
 skica YZ odsazení 1540: spline 52 760 64 840 72 920 70 1000
 prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3","Skica 4"]
 prvek surf.thicken thickness=3 side=normal mode=new
-skica XZ odsazení -400: čára 1268 886 r 6 1312 922 1436 980 r 10 1484 962 1518 920 r 8 1462 862 1372 792 r 8 1258 830 r 6 uzavřít
+skica XZ odsazení -400: čára 1268 886 r 6 1312 922 1436 980 r 10 1484 962 1518 922 r 8 1480 898 1398 862 r 8 1366 800 r 8 1258 830 r 6 uzavřít
 vysunout 395 průnik
 prvek mirror plane=XZ keepOriginal=ne
 stav

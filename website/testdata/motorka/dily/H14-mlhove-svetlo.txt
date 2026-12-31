@@ -1,0 +1,13 @@
+nový díl "Přídavné světlo"
+číslo "H14"
+materiál EN AW-6082
+barva #222427
+# osa světla X vpřed
+skica YZ: čára -30 -22 r 8 24 -26 r 8 34 6 r 8 16 26 r 8 -26 24 r 8 uzavřít
+vysunout 52 obráceně
+skica YZ: čára -26 -18 r 6 21 -22 r 6 30 5 r 6 14 22 r 6 -23 20 r 6 uzavřít
+vysunout 6 obráceně odebrat
+kvádr 3 80 10 v -46 -40 16 odebrat
+pole 5 rozteč 7 směr X
+válec 12 26 v -20 0 18
+stav

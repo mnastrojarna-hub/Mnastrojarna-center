@@ -5,7 +5,7 @@ import { partEntry } from "../asm-kernel";
 import { placementMatrix, sourceKey } from "../assembly";
 import { meshOf } from "../formats/export";
 import { tr } from "../i18n";
-import type { CadDoc } from "../types";
+import { emptyDoc, type CadDoc } from "../types";
 import { colorRuns, writeGLBTree, type GlbNode, type GlbPart } from "./glb-tree";
 
 const MAX_DEPTH = 8;
@@ -41,7 +41,11 @@ export async function assemblyGLB(doc: CadDoc): Promise<Uint8Array> {
     }
     return out;
   };
-  const children = await walk(doc, 0);
+  const children = await walk(doc.kind === "assembly" ? doc : singlePart(doc), 0);
   if (!children.length) throw new Error(tr("Model je prázdný."));
   return writeGLBTree({ name: doc.name?.trim() || "MCAD", children }, parts);
 }
+
+/** MT28-01: samotný díl jako sestava s jedním kusem v počátku – v GLB tak zůstane název i barva dílu, těles a ploch */
+const singlePart = (doc: CadDoc): CadDoc =>
+  ({ ...emptyDoc(doc.name), kind: "assembly", components: [{ id: "dil", name: doc.name, source: { kind: "part", doc }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, ...(doc.props?.number ? { number: doc.props.number } : {}) }] }) as CadDoc;

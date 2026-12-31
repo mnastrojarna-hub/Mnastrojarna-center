@@ -1,0 +1,12 @@
+nový díl "Čočka hlavního světla"
+číslo "H03"
+materiál PC
+barva #dfe6ea
+skica YZ odsazení 1489: čára -88 1086 r 8 0 1103 r 20 88 1086 r 8 71 1049 r 8 27 1033 r 8 -27 1033 r 8 -71 1049 r 8 uzavřít
+vysunout 40
+skica XZ odsazení -120: čára 1480 1120 1492.5 1120 1525 1030 1480 1030 uzavřít
+vysunout 240 průnik
+# dělicí lišta mezi dálkovým a tlumeným
+skica YZ odsazení 1495: čára -90 1070 0 1084 90 1070 90 1066 0 1080 -90 1066 uzavřít
+vysunout 40 odebrat
+stav
