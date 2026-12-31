@@ -270,9 +270,9 @@ export async function partFaces(env: AsmEnv, key: string, result: BuildResult | 
   for (let start = 0; start < n; start += 25) {
     const idx = Array.from({ length: Math.min(25, n - start) }, (_, k) => start + k);
     const infos = await Promise.all(idx.map((i) => faceInfo(env, key, i)));
-    const cones = await Promise.all(infos.map((f, k) => (f?.kind === "cylinder" && env.isCone ? env.isCone(key, idx[k]).catch((bug0) => quiet(bug0, "asm-agent.cones", false)) : Promise.resolve(false))));
+    const cones = await Promise.all(infos.map((f, k) => (f?.kind === "cylinder" && !f.cone && !f.turned && env.isCone ? env.isCone(key, idx[k]).catch((bug0) => quiet(bug0, "asm-agent.cones", false)) : Promise.resolve(false))));
     infos.forEach((f, k) => {
-      if (f && f.kind !== "other") faces.push({ face: idx[k], info: { ...f, cone: cones[k] || undefined }, area: areas[idx[k]], ...(boxes[idx[k]] ? { box: boxes[idx[k]] } : {}) });
+      if (f && f.kind !== "other") faces.push({ face: idx[k], info: { ...f, cone: f.cone || cones[k] || undefined }, area: areas[idx[k]], ...(boxes[idx[k]] ? { box: boxes[idx[k]] } : {}) });
     });
   }
   const out = { faces, truncated: total > n };
@@ -287,7 +287,7 @@ export async function leafHoleCyls(doc: CadDoc, leafKey: string, env: AsmEnv): P
   if (!l) return [];
   const built = await ensureBuilt(env, [l]);
   const pf = await partFaces(env, leafKey, built.get(leafKey));
-  return pf.faces.filter((f) => f.info.kind === "cylinder" && !f.info.cone && f.info.radius && f.info.extent).map((f) => ({ face: f.face, radius: f.info.radius!, origin: f.info.origin, normal: f.info.normal, extent: f.info.extent! }));
+  return pf.faces.filter((f) => f.info.kind === "cylinder" && !f.info.cone && !f.info.turned && f.info.radius && f.info.extent).map((f) => ({ face: f.face, radius: f.info.radius!, origin: f.info.origin, normal: f.info.normal, extent: f.info.extent! }));
 }
 
 /** Plochy komponenty nejvyšší úrovně (u podsestavy plochy všech jejích dílů) ve světových souřadnicích sestavy. */
@@ -621,7 +621,7 @@ async function repickMateRef(d: CadDoc, m: Mate, no: number, face: NonNullable<E
     ref = { compId: old.compId, ...(old.leaf ? { leaf: old.leaf } : {}), face: face.spec.index, ent: old.ent };
   } else {
     const k = old.lost?.kind;
-    const need = k === "cylinder" || k === "cone" || (!k && m.type === "concentric") ? "cylinder" : k === "plane" || (!k && !isKinMate(m.type)) ? "plane" : null;
+    const need = k === "cylinder" || k === "cone" || k === "turned" || (!k && m.type === "concentric") ? "cylinder" : k === "plane" || (!k && !isKinMate(m.type)) ? "plane" : null;
     const rows = (await compFaces(d, comp.id, env)).rows;
     const pick = pickFace(face.spec, rows, need, comp.name, `${side.toUpperCase()}: `);
     ref = { compId: comp.id, ...(pick.row.leafId !== comp.id ? { leaf: pick.row.leafId } : {}), face: pick.row.face };
@@ -1465,7 +1465,7 @@ async function bolt(d: CadDoc, cmd: Extract<AsmCmd, { k: "bolt" }>, env: AsmEnv,
   const { row, note } = pickFace(cmd.face, rows, "cylinder", C.name, tr("díra: "));
   const leaf = flattenAssembly(d).find((l) => leafId(l) === row.leafId)!;
   const info = env.geo.get(`${leaf.key}:${row.face}`);
-  if (!info || info.kind !== "cylinder" || !info.extent || !info.radius) throw new Error(tr("plocha {0} není válcová plocha díry", faceRefText(row)));
+  if (!info || info.kind !== "cylinder" || info.cone || info.turned || !info.extent || !info.radius) throw new Error(tr("plocha {0} není válcová plocha díry", faceRefText(row)));
   const wp = leaf.placement;
   const n0 = apply3(rotMatrix(wp.rotation), info.normal);
   const l0 = Math.hypot(...n0) || 1;

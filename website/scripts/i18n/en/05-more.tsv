@@ -15,7 +15,6 @@ Plochy / hrany	Faces / edges
 {0} · nebo zadejte hodnotu v poli · pravé tlačítko v poli = další způsoby · Esc zruší	{0} · or type a value in the field · right-click in the field = more options · Esc cancels
 Šroubový spoj: klikněte na válcovou plochu díry (strana kliknutí = hlava šroubu) · Esc zruší	Bolted joint: click the cylindrical face of the hole (the clicked side = bolt head) · Esc cancels
 Vazba {0} vybrané (pohyblivé) komponenty · Esc zruší	Mate {0} of the selected (movable) component · Esc cancels
-Souosost: klikněte na válcovou plochu	Concentric: click a cylindrical face
 – klikněte na rovinnou plochu	– click a planar face
 Vazba: klikněte na {0} plochu cílové komponenty	Mate: click a {0} face of the target component
 válcovou	cylindrical

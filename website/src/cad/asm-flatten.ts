@@ -1,6 +1,6 @@
 /** Podsestavy v UI: zploštění stromu komponent na listové díly se světovými maticemi, vytváření a rozpouštění podsestav. */
 import { tr } from "@/cad/i18n";
-import { computeBom, emptyAssembly, eulerXYZ, matesFromSub, matesIntoSub, placementMatrix, sourceKey, type BomRow, type KeyMemo, type Mat3 } from "@/cad/assembly";
+import { computeBom, emptyAssembly, eulerXYZ, matesFromSub, matesIntoSub, movedPattern, placementMatrix, sourceKey, type BomRow, type KeyMemo, type Mat3 } from "@/cad/assembly";
 import { springEffective, springMeshMatrix } from "@/cad/asm-spring-geom";
 import { compNumber } from "@/cad/bom-model";
 import { springCoilView } from "@/cad/spring-coil-mesh";
@@ -131,7 +131,7 @@ export function dissolveSubassembly(doc: CadDoc, id: string): CadDoc {
   const sub = comps[i];
   if (!sub || sub.source.kind !== "asm") return doc;
   const pm = placementMatrix(sub.placement);
-  const children = (sub.source.doc.components ?? []).map((c) => ({ ...c, placement: matrixToPlacement(mul4(pm, placementMatrix(c.placement))) }));
+  const children = (sub.source.doc.components ?? []).map((c) => ({ ...c, placement: matrixToPlacement(mul4(pm, placementMatrix(c.placement))), ...(c.pattern ? { pattern: movedPattern(c.pattern, `${sub.id}:${c.pattern.id}`, sub.placement) } : {}) }));
   const next = [...comps];
   next.splice(i, 1, ...children);
   const mates = matesFromSub(doc.mates, sub, new Map(children.map((c) => [c.id, c.id]))); // B131

@@ -121,7 +121,7 @@ const rv = (v: Vec3): Vec3 => v.map((x) => Math.round(x * 1e6) / 1e6 || 0) as Ve
 /** Díry vzoru: válcové plochy komponenty se stejným průměrem, rovnoběžnou osou a délkou jako `hole` (včetně `hole`), seřazené. */
 export function patternHoles(rows: CompFaceRow[], hole: CompFaceRow): CompFaceRow[] {
   const u = hole.normal;
-  const out = rows.filter((r) => r.kind === "cylinder" && !r.cone && Math.abs((r.radius ?? 0) - (hole.radius ?? 0)) < 0.01 && Math.abs(Math.abs(dot(r.normal, u)) - 1) < 1e-4 && Math.abs((r.length ?? 0) - (hole.length ?? 0)) < 0.01 && Math.abs(dot(sub(r.origin, hole.origin), u)) < 0.01 && r.leafId === hole.leafId);
+  const out = rows.filter((r) => r.kind === "cylinder" && !r.cone && !r.turned && Math.abs((r.radius ?? 0) - (hole.radius ?? 0)) < 0.01 && Math.abs(Math.abs(dot(r.normal, u)) - 1) < 1e-4 && Math.abs((r.length ?? 0) - (hole.length ?? 0)) < 0.01 && Math.abs(dot(sub(r.origin, hole.origin), u)) < 0.01 && r.leafId === hole.leafId);
   // jedna díra = jedna osa (válcová plocha může být rozdělená na dvě poloviny se stejnou osou)
   const uniq: CompFaceRow[] = [];
   for (const r of out) if (!uniq.some((x) => len(perp(sub(x.origin, r.origin), u)) < 0.01)) uniq.push(r);

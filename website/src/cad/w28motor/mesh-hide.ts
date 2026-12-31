@@ -138,7 +138,18 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number, 
   // (sestava se 45 lopatkami: desítky tisíc trojúhelníků na políčko, list 10 minut).
   const sorted = new Uint8Array(N * N);
   const slack = 1e-3 + 1e-6 * side;
-  return ([x, y, z]) => {
+  // MO28-96: dotaz proběhne statisíckrát a políčko má stovky trojúhelníků – bez polí na jedno použití (úklid paměti trval vteřiny)
+  /** bod leží vně strany p → q o víc než `lat` */
+  const outside = (p: number, q: number, x: number, y: number): boolean => {
+    const dx = v[q] - v[p];
+    const dy = v[q + 1] - v[p + 1];
+    const s = dx * (y - v[p + 1]) - dy * (x - v[p]);
+    return s < 0 && s * s > lat * lat * (dx * dx + dy * dy);
+  };
+  return (pt) => {
+    const x = pt[0];
+    const y = pt[1];
+    const z = pt[2];
     const here = cell(y, oy) * N + cell(x, ox);
     if (!sorted[here]) {
       sorted[here] = 1;
@@ -148,16 +159,11 @@ export function maskOf(v: ArrayLike<number>, t: ArrayLike<number>, tol: number, 
       if (top[bins[i]] < z - slack) return false;
       const k = at[bins[i]];
       // vrcholy v pořadí a, c, b – v pohledu pak má přivrácený trojúhelník kladný smysl
-      const tri = [3 * t[k], 3 * t[k + 2], 3 * t[k + 1]];
-      let inside = true;
-      for (let e = 0; e < 3 && inside; e++) {
-        const [a, b] = [tri[e], tri[(e + 1) % 3]];
-        const [dx, dy] = [v[b] - v[a], v[b + 1] - v[a + 1]];
-        inside = dx * (y - v[a + 1]) - dy * (x - v[a]) >= -lat * Math.hypot(dx, dy);
-      }
-      if (!inside) continue;
-      const a = tri[0];
-      const s = -1 / normal(a, tri[2], tri[1]);
+      const a = 3 * t[k];
+      const c = 3 * t[k + 2];
+      const b = 3 * t[k + 1];
+      if (outside(a, c, x, y) || outside(c, b, x, y) || outside(b, a, x, y)) continue;
+      const s = -1 / normal(a, b, c);
       const d = (n[0] * v[a] + n[1] * v[a + 1] + n[2] * v[a + 2]) * s;
       // bod musí být za rovinou trojúhelníku dál, než je odchylka sítě – hrana na své vlastní ploše se nezakryje
       if (d - (n[0] * s * x + n[1] * s * y + n[2] * s * z) > back) return true;
@@ -251,7 +257,9 @@ function hidePaths(shape: r.Shape3D, cam: Cam, hold: (free: () => void) => unkno
     add(e, false);
     hold(() => e.delete());
   }
-  for (const l of freeOutlines(free, cam.d)) {
+  for (const full of freeOutlines(free, cam.d)) {
+    // obrys má bod na každé hraně jemné sítě; rovné úseky stačí řídčeji, změny zakrytí dohledají křížení čar
+    const l = sparse(full.map((q) => view(...q.p)), tol / 4, size / 300).map((i) => full[i]);
     const along = (p: P3[]) => (t: number) => ((k, x) => [0, 1, 2].map((j) => p[k][j] + (p[k + 1][j] - p[k][j]) * (x - k)) as P3)(Math.min(p.length - 2, Math.floor(t * (p.length - 1))), t * (p.length - 1));
     curves.push({ pt: along(l.map((q) => view(...q.p))), side: along(l.map((q) => view(...q.n))), n: l.length - 1, smooth: false, circle: false });
   }
@@ -372,6 +380,25 @@ function thin(p: Vec2[], tol: number): Vec2[] {
     todo.push([a, at], [at, b]);
   }
   return p.filter((_, i) => keep[i]);
+}
+
+/** pořadí bodů lomené čáry, která se od původní odchýlí nejvýš o `tol` (i v hloubce) a nemá dílek delší než `max` */
+export function sparse(p: readonly P3[], tol: number, max: number): number[] {
+  const out = [0];
+  const far = (a: number, b: number): boolean => {
+    const d = [p[b][0] - p[a][0], p[b][1] - p[a][1], p[b][2] - p[a][2]];
+    const l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+    if (l2 > max * max) return true;
+    for (let i = a + 1; i < b; i++) {
+      const [x, y, z] = [p[i][0] - p[a][0], p[i][1] - p[a][1], p[i][2] - p[a][2]];
+      const s = l2 ? Math.max(0, Math.min(1, (x * d[0] + y * d[1] + z * d[2]) / l2)) : 0;
+      if ((x - s * d[0]) ** 2 + (y - s * d[1]) ** 2 + (z - s * d[2]) ** 2 > tol * tol) return true;
+    }
+    return false;
+  };
+  for (let i = 2; i < p.length; i++) if (far(out[out.length - 1], i)) out.push(i - 1);
+  if (p.length > 1) out.push(p.length - 1);
+  return out;
 }
 
 /** obrysy oblých ploch (kde se plocha odklání od pozorovatele) z jádra, v prostoru – bez výpočtu zakrytí */

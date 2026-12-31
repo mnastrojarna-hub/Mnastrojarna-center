@@ -478,7 +478,7 @@ export type DrawingResult = {
    */
   balloons?: { pos: number; x: number; y: number; id?: string; view?: string; a?: Vec2; r?: number; mode?: "auto" | "moved" | "locked"; assigned?: "user" | "auto"; lost?: boolean }[];
   /** souhrn pozic: nevešlé, křížení odkazových čar, pozice přiřazené pohledu, který na listu není */
-  balloonInfo?: { lost: number; crossings: number; missingView: number[]; /** odkaz vede přes jiný díl (N22-08) */ through?: number[] };
+  balloonInfo?: { lost: number; crossings: number; missingView: number[]; /** odkaz vede přes jiný díl (N22-08) */ through?: number[]; /** díl v žádném pohledu není vidět – chybí řez (MO28-96) */ hidden?: number[]; /** díl celý uvnitř obrysu jiného dílu – zvenku nejvýš škvírou */ inside?: number[] };
   /** tabulky listu (razítko, kusovník – i jeho další sloupce, tabulka děr, pružin, revizí) – obdélníky pro kontrolu překryvů */
   tables?: { kind: "title" | "bom" | "holes" | "springs" | "tubes" | "tech" | "revisions" | "r23" | "points"; x: number; y: number; w: number; h: number }[];
   /** body obrysu vypsané v tabulce (w28vykresy2/profile-table.ts) */
@@ -3333,7 +3333,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const frame = { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M };
     for (const p of ortho) {
       const n0 = polys.length;
-      centerLines(p, circles, polys, frame, !!meta.gears?.length, [...weldInView(p.cam, meta.weldArcs), ...curveArcs2d(p.cam)], p === sec || big || xt.list.some((x) => x.kind === "cut" && x.key === p.key), big);
+      centerLines(p, circles, polys, frame, !!meta.gears?.length, [...weldInView(p.cam, meta.weldArcs), ...curveArcs2d(p.cam)], p === sec || big || partCount > 1 || xt.list.some((x) => x.kind === "cut" && x.key === p.key), big || partCount > 1);
       if (full.has(p.key)) polys.push(...polys.splice(n0).flatMap((pl) => clipPolyRect(pl.pts, [p.px - 3, p.py - 3, p.px + p.w * p.s + 3, p.py + p.h * p.s + 3]).map((pts) => ({ ...pl, pts, arc: undefined }))));
     }
     // zjednodušené pružiny: čerchované osy drátu podél viditelného obrysu vinutí (drawing-springs.ts) – v pohledech i v řezu
@@ -4288,7 +4288,7 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
       } else axes.set(key, { a, base, ts: [t], rmax: c.r });
     }
   }
-  // velká sestava (vlna 27): kříž jen u kružnice, která je v pohledu vidět – ne u děr skrytých za plechem
+  // sestava (vlna 27, MO28-96): kříž jen u kružnice, která je v pohledu vidět – ne u děr skrytých za plechem nebo za kuželem
   const arcs = big ? p.ents.flatMap((e) => (e.t === "arc" && !e.hidden ? [toSheet(p, e.c)] : [])) : null;
   for (const { c, r: rad } of faceOn.values()) {
     const L = rad * s + ext;
@@ -5572,6 +5572,12 @@ export const BALLOON_VIEWS = ["front", "top", "left", "right", "back", "bottom",
  * výměny proti křížení, zamčené a posunuté pozice) a kresba: kroužek s číslem, odkazová čára k první viditelné části
  * komponenty zakončená tečkou. Vrací souhrn (nevešlé, křížení, chybějící pohledy).
  */
+/** pozice, jejichž všechny kusy leží v obalovém kvádru jednoho kusu jiné pozice (lopatky ve skříni, ložisko v tělese) */
+export function enclosed(items: readonly Pick<BalloonItem, "pos" | "bbox" | "boxes">[]): number[] {
+  const boxes = items.map((it) => (it.boxes?.length ? it.boxes : [it.bbox]));
+  const holds = (a: BalloonItem["bbox"], b: BalloonItem["bbox"]) => [0, 1, 2].every((k) => a[0][k] <= b[0][k] - 0.01 && a[1][k] >= b[1][k] + 0.01);
+  return items.filter((_, i) => boxes.some((l, j) => j !== i && l.some((a) => boxes[i].every((b) => holds(a, b))))).map((it) => it.pos);
+}
 function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null, mainKey: string | null, opts: DrawingOptions, polys: Poly[], texts: DText[], out: NonNullable<DrawingResult["balloons"]>, blocked: Rect[], bounds: Rect, gen: { edit?: GenEdit; out: GenItem[] }, ownerOf: (p: Placed) => OwnerMap | null = () => null, cutViews = false): NonNullable<DrawingResult["balloonInfo"]> {
   const R = 4;
   const byKey = new Map<string, Placed>(ortho.filter((p) => (BALLOON_VIEWS as readonly string[]).includes(p.key)).map((p) => [p.key, p]));
@@ -5624,7 +5630,8 @@ function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null
     gen.out.push({ id: b.id, kind: "balloon", polys: [polys[np].pts], rects: texts.slice(nt).map(textBox) });
     tagUnit(`pos:${b.pos}`, polys, np, texts, nt);
   }
-  return { lost: lay.lost, crossings: lay.crossings, missingView: lay.missingView, ...(lay.through.length ? { through: lay.through } : {}) };
+  const inside = enclosed(items);
+  return { lost: lay.lost, crossings: lay.crossings, missingView: lay.missingView, ...(inside.length ? { inside } : {}), ...(lay.through.length ? { through: lay.through } : {}), ...(lay.hidden.length ? { hidden: lay.hidden } : {}) };
 }
 
 /**

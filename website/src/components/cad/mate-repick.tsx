@@ -70,7 +70,7 @@ export function useMateRepick(o: {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [old?.compId, active?.mate]);
-  const need = old?.lost ? (old.lost.kind === "cylinder" || old.lost.kind === "cone" ? "cylinder" : old.lost.kind === "plane" ? "plane" : null) : null;
+  const need = old?.lost ? (old.lost.kind === "cylinder" || old.lost.kind === "cone" || old.lost.kind === "turned" ? "cylinder" : old.lost.kind === "plane" ? "plane" : null) : null;
   /** výběr nové dosedací plochy pružiny (komponenta pružiny `id`, ztracená strana) */
   const startSpring = (id: string, side: "a" | "b") => {
     const key = `spring:${id}`;

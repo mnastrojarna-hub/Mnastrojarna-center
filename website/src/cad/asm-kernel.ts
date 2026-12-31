@@ -21,6 +21,7 @@ import { setAsmShapeBuilder } from "./asm-shape-hook";
 import { breatheAt } from "./kernel-breathe";
 import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./types";
 import { carryHealth } from "./shape-health";
+import { faceAxis } from "./w28klikani/face-axis";
 import { noteBug } from "./w28hlaseni/quiet";
 import { placed } from "./w28start/placed";
 import { EXACT_MS, packBody, unpackBody, unpackPart } from "./w28rychlost/exact-body";
@@ -592,6 +593,9 @@ export type MateFaceInfo = {
   radius?: number;
   /** rozsah válce podél osy (parametr t od origin) */
   extent?: [number, number];
+  /** „cylinder“ je ve skutečnosti kužel / jiná rotační plocha (anuloid, rotace křivky): platí jen osa, poloměr je orientační */
+  cone?: true;
+  turned?: true;
   /** body hrany (úsečka: začátek a konec; křivka: lomená čára) nebo vrcholy sítě plochy (mateFaceMesh) */
   pts?: Vec3[];
   /** síť plochy: trojúhelníky (indexy do pts) a normály ve vrcholech */
@@ -626,16 +630,28 @@ export function mateFaceInfoOf(body: Shape, index: number): MateFaceInfo | null 
       return { kind: "other", origin, normal: [0, 0, 1] };
     }
   }
-  if (type === "CYLINDRE" || type === "CONE") {
+  if (type === "CYLINDRE" || type === "CONE" || type === "TORUS" || type === "REVOLUTION_SURFACE") {
     try {
-      const oc = r.getOC() as unknown as OcAny;
-      const ad = new oc.BRepAdaptor_Surface(face.wrapped);
-      const g = (type === "CYLINDRE" ? ad.Cylinder() : ad.Cone()) as { Radius?(): number; RefRadius?(): number; Axis(): { Location(): { X(): number; Y(): number; Z(): number }; Direction(): { X(): number; Y(): number; Z(): number } } };
-      const ax = g.Axis();
-      const o = P3(ax.Location());
-      const d = P3(ax.Direction());
-      const radius = type === "CYLINDRE" ? g.Radius!() : g.RefRadius!();
-      (ad as unknown as { delete(): void }).delete();
+      let o: Vec3;
+      let d: Vec3;
+      let radius: number;
+      if (type === "CYLINDRE") {
+        const oc = r.getOC() as unknown as OcAny;
+        const ad = new oc.BRepAdaptor_Surface(face.wrapped);
+        const g = ad.Cylinder() as { Radius(): number; Axis(): { Location(): { X(): number; Y(): number; Z(): number }; Direction(): { X(): number; Y(): number; Z(): number } } };
+        const ax = g.Axis();
+        o = P3(ax.Location());
+        d = P3(ax.Direction());
+        radius = g.Radius();
+        (ad as unknown as { delete(): void }).delete();
+      } else {
+        // MO28-97: gp_Cone / gp_Torus jádro pro web nevydá – osa z geometrie plochy (dřív „other“, plocha nešla vybrat pro Souosost)
+        const ax = faceAxis(face as unknown as r.Face);
+        if (!ax) return { kind: "other", origin, normal: [0, 0, 1] };
+        o = ax.origin;
+        d = ax.dir;
+        radius = ax.radius;
+      }
       // rozsah podél osy z obalového kvádru plochy
       const [[x0, y0, z0], [x1, y1, z1]] = face.boundingBox.bounds as [Vec3, Vec3];
       let tmin = Infinity;
@@ -645,7 +661,7 @@ export function mateFaceInfoOf(body: Shape, index: number): MateFaceInfo | null 
         tmin = Math.min(tmin, t);
         tmax = Math.max(tmax, t);
       }
-      return { kind: "cylinder", origin: o, normal: d, radius, extent: [tmin, tmax] };
+      return { kind: "cylinder", origin: o, normal: d, radius, extent: [tmin, tmax], ...(type === "CONE" ? { cone: true as const } : type === "CYLINDRE" ? {} : { turned: true as const }) };
     } catch {
       return { kind: "other", origin, normal: [0, 0, 1] };
     }

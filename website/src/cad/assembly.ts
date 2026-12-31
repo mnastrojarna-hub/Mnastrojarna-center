@@ -8,7 +8,7 @@ import { cadLocale, tr } from "./i18n";
 import { massSig } from "./mass-model";
 import { springEffective } from "./asm-spring-geom";
 import { bodiesAt } from "./bodies";
-import { emptyDoc, uid, type AsmComponent, type CadDoc, type ComponentSource, type Feature, type Mate, type MateRef, type Placement, type Vec3 } from "./types";
+import { emptyDoc, uid, type AsmComponent, type CadDoc, type ComponentSource, type CompPattern, type Feature, type Mate, type MateRef, type Placement, type Vec3 } from "./types";
 
 // ---------------- matice ----------------
 
@@ -211,8 +211,9 @@ export function instanceKey(doc: CadDoc, id: string): string {
 }
 /** Kopie komponenty (duplikovat, pole, zrcadlit): nové id, BEZ přezdívky – přezdívka musí zůstat jednoznačná. */
 export function componentCopy(c: AsmComponent, patch: Partial<AsmComponent> = {}): AsmComponent {
-  const { alias: _alias, ...rest } = c;
+  const { alias: _alias, pattern: _pattern, ...rest } = c; // ani příslušnost k poli: kopie do pole nepatří
   void _alias;
+  void _pattern;
   return { ...rest, id: uid(), ...patch };
 }
 /**
@@ -234,6 +235,12 @@ export function removeComponents(doc: CadDoc, ids: Iterable<string>): { doc: Cad
     });
   const refsGone = (m: Mate) => [m.a, m.b, m.c, m.d].some((r) => r && gone.has(r.compId));
   const mates = doc.mates?.filter((m) => !refsGone(m));
+  // odebraný vzor pole (MO28-95): zadání převezme první zbylý kus, ať pole jde dál upravit
+  for (const c of doc.components ?? []) {
+    const def = gone.has(c.id) ? c.pattern?.def : undefined;
+    const heir = def ? components.findIndex((x) => x.pattern?.id === c.pattern!.id) : -1;
+    if (heir >= 0) components[heir] = { ...components[heir], pattern: { id: c.pattern!.id, def } };
+  }
   return { doc: { ...doc, components, ...(mates ? { mates } : {}) }, springs };
 }
 
@@ -433,6 +440,14 @@ export function makeSubassembly(asm: CadDoc, compIds: string[], name = "Podsesta
   return { doc: { ...asm, components: rest, ...(asm.mates ? { mates: mm.outer } : {}) }, id };
 }
 
+/** pole komponent přenesené o úroveň výš: osa, střed a směr se otočí a posunou s podsestavou */
+export function movedPattern(p: NonNullable<AsmComponent["pattern"]>, id: string, by: Placement): NonNullable<AsmComponent["pattern"]> {
+  if (!p.def) return { id };
+  const R = rotMatrix(by.rotation);
+  const d = p.def;
+  return { id, def: d.kind === "linear" ? { ...d, direction: apply3(R, d.direction) } : { ...d, axis: apply3(R, axisVec(d.axis)), center: composePlacement(by, { position: d.center, rotation: [0, 0, 0] }).position } };
+}
+
 /** Rozpustí podsestavu – její komponenty se přesunou o úroveň výš se zachovanou světovou polohou. */
 export function dissolveSubassembly(asm: CadDoc, compId: string): CadDoc {
   const comps = asm.components ?? [];
@@ -440,10 +455,12 @@ export function dissolveSubassembly(asm: CadDoc, compId: string): CadDoc {
   const c = comps[i];
   if (!c || c.source.kind !== "asm") throw new Error(tr("Vybraná komponenta není podsestava."));
   const ids = new Map<string, string>();
+  const patterns = new Map<string, string>(); // dvě rozpuštěné stejné podsestavy nesmí mít společné pole (MO28-95)
   const children = (c.source.doc.components ?? []).map((ch) => {
     const id = uid();
     ids.set(ch.id, id);
-    return { ...ch, id, placement: composePlacement(c.placement, ch.placement), hidden: ch.hidden || c.hidden };
+    if (ch.pattern && !patterns.has(ch.pattern.id)) patterns.set(ch.pattern.id, uid());
+    return { ...ch, id, placement: composePlacement(c.placement, ch.placement), hidden: ch.hidden || c.hidden, ...(ch.pattern ? { pattern: movedPattern(ch.pattern, patterns.get(ch.pattern.id)!, c.placement) } : {}) };
   });
   const next = [...comps];
   next.splice(i, 1, ...children);
@@ -971,8 +988,7 @@ export function moldBase(p: MoldBaseParams = defaultMoldBase, name = tr("Rám fo
 
 // ---------------- pole a zrcadlení komponent ----------------
 
-/** Pole komponenty; osa kruhového pole je globální X / Y / Z nebo libovolný směr zadaný vektorem. */
-export type CompPattern = { kind: "linear"; count: number; spacing: number; direction: Vec3 } | { kind: "circular"; count: number; angle: number; axis: "X" | "Y" | "Z" | Vec3; center: Vec3 };
+export type { CompPattern };
 
 const axisVec = (a: "X" | "Y" | "Z" | Vec3): Vec3 => (Array.isArray(a) ? a : a === "X" ? [1, 0, 0] : a === "Y" ? [0, 1, 0] : [0, 0, 1]);
 
@@ -1002,15 +1018,30 @@ export function patternIssue(p: CompPattern): string | null {
   return null;
 }
 
-/** Pole komponenty: vrátí sestavu s kopiemi (stejný zdroj, nové id, název „… (2)“…). Kopie se vloží za originál. */
-export function patternComponent(doc: CadDoc, compId: string, p: CompPattern): CadDoc {
+/** Poloha `k`-tého kusu pole (0 = vzor) podle polohy vzoru. */
+export function patternPlacement(base: Placement, p: CompPattern, k: number): Placement {
+  if (p.kind === "linear") {
+    const d = norm(p.direction);
+    return { ...base, position: [base.position[0] + d[0] * p.spacing * k, base.position[1] + d[1] * p.spacing * k, base.position[2] + d[2] * p.spacing * k] };
+  }
+  const step = (p.angle >= 360 ? 360 / p.count : p.angle / Math.max(1, p.count - 1)) * k;
+  const Rk = axisRotation(axisVec(p.axis), step);
+  const rel = apply3(Rk, [base.position[0] - p.center[0], base.position[1] - p.center[1], base.position[2] - p.center[2]]);
+  return { position: [rel[0] + p.center[0], rel[1] + p.center[1], rel[2] + p.center[2]].map((v) => Math.round(v * 1e6) / 1e6) as Vec3, rotation: eulerXYZ(mul3(Rk, rotMatrix(base.rotation))) };
+}
+
+/**
+ * Pole komponenty: vrátí sestavu s kopiemi (stejný zdroj, nové id, název „… (2)“…). Kopie se vloží za originál a nesou společné
+ * id pole (MO28-95). `grow` = doplnění existujícího pole: id, pořadí prvního nového kusu a komponenta, za kterou se vloží.
+ */
+export function patternComponent(doc: CadDoc, compId: string, p: CompPattern, grow?: { id: string; from: number; after: string }): CadDoc {
   const comps = doc.components ?? [];
   const i = comps.findIndex((c) => c.id === compId);
   const c = comps[i];
   if (!c) throw new Error(tr("Komponenta nenalezena."));
   const issue = patternIssue(p);
   if (issue) throw new Error(issue);
-  const n = Math.max(1, Math.round(p.count));
+  const n = p.count;
   const copies: AsmComponent[] = [];
   // názvy kopií „X (2)“, „X (3)“ … jen volná čísla: druhé pole téhož dílu (dvě komponenty „X“ s přezdívkami) dřív dalo
   // podruhé „X (2)“ – dvě komponenty stejného jména z pole (vlna 22 kolo 6, bod 23); první pole čísluje jako dřív
@@ -1023,21 +1054,12 @@ export function patternComponent(doc: CadDoc, compId: string, p: CompPattern): C
     used.add(nm);
     return nm;
   };
-  for (let k = 1; k < n; k++) {
-    let placement: Placement;
-    if (p.kind === "linear") {
-      const d = norm(p.direction);
-      placement = { ...c.placement, position: [c.placement.position[0] + d[0] * p.spacing * k, c.placement.position[1] + d[1] * p.spacing * k, c.placement.position[2] + d[2] * p.spacing * k] };
-    } else {
-      const step = (p.angle >= 360 ? 360 / n : p.angle / Math.max(1, n - 1)) * k;
-      const Rk = axisRotation(axisVec(p.axis), step);
-      const rel = apply3(Rk, [c.placement.position[0] - p.center[0], c.placement.position[1] - p.center[1], c.placement.position[2] - p.center[2]]);
-      placement = { position: [rel[0] + p.center[0], rel[1] + p.center[1], rel[2] + p.center[2]].map((v) => Math.round(v * 1e6) / 1e6) as Vec3, rotation: eulerXYZ(mul3(Rk, rotMatrix(c.placement.rotation))) };
-    }
-    copies.push(componentCopy(c, { name: nextName(), placement, fixed: false }));
-  }
+  // komponenta, která už v jiném poli je, v něm zůstane: nové kopie jsou pak samostatné (jedna komponenta patří nejvýš do jednoho pole)
+  const pattern = grow ? { id: grow.id } : c.pattern || n < 2 ? undefined : { id: uid() };
+  for (let k = grow?.from ?? 1; k < n; k++) copies.push(componentCopy(c, { name: nextName(), placement: patternPlacement(c.placement, p, k), fixed: false, ...(pattern ? { pattern } : {}) }));
   const next = [...comps];
-  next.splice(i + 1, 0, ...copies);
+  if (pattern && !grow) next[i] = { ...c, pattern: { ...pattern, def: p } };
+  next.splice((grow ? comps.findIndex((x) => x.id === grow.after) : i) + 1, 0, ...copies);
   return { ...doc, components: next };
 }
 
