@@ -1,6 +1,10 @@
-# ADN | Průběžný stav výzkumu po R13
+# ADN | Průběžný stav výzkumu po R14
 
 **Pracovní pravidlo od R07.** Všechny větve zůstávají otevřené. Dřívější doporučení zúžit výběr mají historickou platnost. Nové běhy přidáváme po jednotlivých otázkách. Otevřená větev nemusí mít v každém kole nový trénink. Rozdíl do jednoho procentního bodu sám o sobě nestačí k vyřazení.
+
+## Rozhodnutí po R14
+
+[Všechny tři větve](r14/README.md) zůstávají otevřené. Doporučená kombinace A+C byla na krátkém textu při prakticky stejné kvalitě rychlejší než A+B, ale pomalejší než samotný Micro 8. B ponechat pro volitelnou aktivaci. C vyžaduje kontrolu s totožným množstvím dat a delší historií. Rozhodnutí o zúžení zůstává otevřené.
 
 ## Rozhodnutí po R13
 
