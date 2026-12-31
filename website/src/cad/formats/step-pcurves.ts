@@ -971,7 +971,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
     }
     lines[iC2] = `Curve2ds ${n2 + added.length}`;
     const text = [...lines.slice(0, iC3), ...added, ...lines.slice(iC3, added3.length ? iP3 : lines.length), ...added3, ...(added3.length ? lines.slice(iP3) : [])].join("\n");
-    const slim = added3.length ? slimBrep(text, SLIM_TOL) : null;
+    const slim = slimBrep(text, SLIM_TOL);
     if (slim) dbg?.(`zjednodušeno hran ${slim.edges}: řídicích bodů ${slim.before} → ${slim.after}`);
     let raw: any = slim?.edges ? readValid(o, slim.text) : null;
     const slimmed = raw !== null;

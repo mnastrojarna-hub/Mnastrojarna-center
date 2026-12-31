@@ -4,6 +4,7 @@
  * a složení tvaru; průběh uvnitř převodu nebyl žádný.
  */
 import path from "node:path";
+import { compactStep } from "../w28rychlost/step-compact";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
@@ -35,8 +36,10 @@ describe("bod 22h (kolo 7): převod do STEP po krocích", () => {
     // B122: položka „STEP AP214“ zapisuje schéma AP214 (replicad zapisuje AP242) – mimo hlavičku a kontext protokolu shodné
     expect(text(mine)).toMatch(/FILE_SCHEMA\(\('AUTOMOTIVE_DESIGN \{ 1 0 10303 214 /);
     expect(text(mine)).not.toMatch(/AP242|10303 442/);
-    const data = (s: string) => body(s).slice(body(s).indexOf("#3 ="));
-    expect(data(text(mine))).toBe(data(old));
+    // VE28-15: týž obsah, jen úsporněji zapsaný
+    const data = (s: string) => body(s).slice(body(s).indexOf("#3="));
+    expect(data(text(mine))).toBe(data(text(compactStep(new TextEncoder().encode(old)))));
+    expect(mine.length).toBeLessThan(0.75 * old.length);
     expect(text(await exportShape(box, "step", "Kvádr"))).toMatch(/MANIFOLD_SOLID_BREP/);
   });
 

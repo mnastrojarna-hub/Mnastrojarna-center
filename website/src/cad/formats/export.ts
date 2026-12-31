@@ -10,6 +10,7 @@ import { reseamSpheres } from "./step-seams";
 import { conditionCusps } from "./step-cusps";
 import { exactFilletTori } from "./step-tori";
 import { trimEdgePcurves } from "../w25step19/step-pcurve-trim";
+import { compactStep } from "../w28rychlost/step-compact";
 import { noteBug } from "../w28hlaseni/quiet";
 
 export const EXPORT_FORMATS: { id: ExportFormat; ext: string; mime: string; label: string; hint: string }[] = [
@@ -167,7 +168,8 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
     }
   }
   try {
-    const bytes = writeStepRaw(oc, shape, trim?.shape ?? cusp?.shape ?? again?.shape ?? seam?.shape ?? ref?.shape ?? tori?.shape ?? surf?.shape ?? shape, onStage);
+    // VE28-15: shodné body a křivky jen jednou, bez zbytečných mezer – obsah se nemění
+    const bytes = compactStep(writeStepRaw(oc, shape, trim?.shape ?? cusp?.shape ?? again?.shape ?? seam?.shape ?? ref?.shape ?? tori?.shape ?? surf?.shape ?? shape, onStage));
     return (again ?? ref) ? markStepRefine(bytes, (again ?? ref)!) : bytes;
   } finally {
     (trim?.shape as { delete?: () => void } | undefined)?.delete?.();

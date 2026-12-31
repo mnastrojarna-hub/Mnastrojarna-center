@@ -2,6 +2,7 @@
  * Stavba modelu z historie prvků nad jádrem OpenCascade (replicad).
  * Běží ve web workeru (prohlížeč) i v Node (testy). Předpokládá zavolané setOC().
  */
+import { bodyMesh, type KernelMesh } from "./w28rychlost/flat-mesh";
 import { canFollow, readyStep } from "./w28rychlost/ready-step";
 import { kernelInertia, meshInertia } from "./w28motor/inertia";
 import type { UnitInertia } from "./types";
@@ -1869,37 +1870,8 @@ export function bodyInfos(bodies: NamedBody[], knownVolume?: number): BodyInfo[]
   });
 }
 
-/**
- * Síť ploch a hran tělesa rovnou jako typovaná pole. replicad (`shape.mesh()`) převádí data z paměti jádra na obyčejná pole
- * čísel prvek po prvku (u 240 tisíc trojúhelníků 1,5 s); tady se paměť jen zkopíruje.
- */
-export function meshArrays(body: Shape, tolerance: number, angular: number) {
-  const oc = r.getOC() as unknown as {
-    wasmMemory: { buffer: ArrayBuffer };
-    ReplicadMeshExtractor: { extract(s: unknown, t: number, a: number, x: boolean): Record<string, () => number> & { delete(): void } };
-    ReplicadEdgeMeshExtractor: { extract(s: unknown, t: number, a: number): Record<string, () => number> & { delete(): void } };
-  };
-  const raw = oc.ReplicadMeshExtractor.extract(body.wrapped, tolerance, angular, false);
-  let vertices: Float32Array, normals: Float32Array, triangles: Uint32Array, faceGroups: Int32Array;
-  try {
-    const buf = oc.wasmMemory.buffer; // až po výpočtu – paměť jádra se při něm mohla zvětšit
-    vertices = new Float32Array(buf, raw.getVerticesPtr() >>> 0, raw.getVerticesSize()).slice();
-    normals = new Float32Array(buf, raw.getNormalsPtr() >>> 0, raw.getNormalsSize()).slice();
-    triangles = new Uint32Array(buf, raw.getTrianglesPtr() >>> 0, raw.getTrianglesSize()).slice();
-    faceGroups = new Int32Array(buf, raw.getFaceGroupsPtr() >>> 0, raw.getFaceGroupsSize()).slice();
-  } finally {
-    raw.delete();
-  }
-  const er = oc.ReplicadEdgeMeshExtractor.extract(body.wrapped, tolerance, angular);
-  try {
-    const buf = oc.wasmMemory.buffer;
-    const lines = new Float32Array(buf, er.getLinesPtr() >>> 0, er.getLinesSize()).slice();
-    const edgeGroups = new Int32Array(buf, er.getEdgeGroupsPtr() >>> 0, er.getEdgeGroupsSize()).slice();
-    return { vertices, normals, triangles, faceGroups, lines, edgeGroups };
-  } finally {
-    er.delete();
-  }
-}
+/** Síť ploch a hran tělesa rovnou jako typovaná pole (deska se stovkami děr rychle: w28rychlost/flat-mesh.ts). */
+export const meshArrays = (body: Shape, tolerance: number, angular: number): KernelMesh => bodyMesh(body, tolerance, angular);
 
 /** do kolika ploch se objem velkého dílu z postupu počítá přesně (jádro ~0,1 ms na rovinnou, ~1 ms na volnou plochu) */
 const EXACT_VOLUME_FACES = 10 * BIG_FACES;
