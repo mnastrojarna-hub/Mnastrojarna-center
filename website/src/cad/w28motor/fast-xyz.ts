@@ -59,3 +59,20 @@ export function xyzReader(): (p: Triple) => Vec3 {
   known.set(oc, read);
   return read;
 }
+
+/**
+ * Čtečka bodu v rovině: `gp_Pnt2d` jsou dvě čísla za sebou na stejném místě obalu jako `gp_Pnt`. `null` = rychlé čtení nejde,
+ * volající použije `X()` a `Y()`.
+ */
+export function xyReader(): ((p: object) => Vec3) | null {
+  const read = xyzReader();
+  if (read === slow) return null;
+  const P = (r.getOC() as unknown as { gp_Pnt2d: new (x: number, y: number) => { delete(): void } }).gp_Pnt2d;
+  const p = new P(PROBE[0], PROBE[1]);
+  try {
+    const [x, y] = read(p as never);
+    return x === PROBE[0] && y === PROBE[1] ? (read as (p: object) => Vec3) : null;
+  } finally {
+    p.delete();
+  }
+}
