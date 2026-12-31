@@ -115,7 +115,7 @@ export default {
     when: "Když potřebujete vědět, jestli díl zatížení vydrží a kde ho zesílit nebo naopak odlehčit.",
     steps: ["Vyberte plochu, kterou je díl držený, a klikněte na Vetknutí.", "Vyberte plochu, na kterou tlačí síla, klikněte na Síla a zadejte ji v N.", "Klikněte na Spočítat pevnost – červená místa jsou nejvíc namáhaná."],
     cmd: "pevnost podpora F1 síla horní 0 0 -1000",
-    note: "Jen v dílu. Počítá pružné chování při 20 °C; nenahrazuje posudek podle normy ani zkoušku.",
+    note: "Jen v dílu. Rotující disk: zadejte jen Otáčky, bez podpory. Pružný výpočet při 20 °C; nenahrazuje posudek ani zkoušku.",
   },
   heat: {
     what: "Spočítá teplotu v dílu, ohřev nebo chladnutí v čase a na přání i roztažení a tepelné napětí. Díl obarví podle teploty.",

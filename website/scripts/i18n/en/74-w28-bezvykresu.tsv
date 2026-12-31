@@ -501,6 +501,9 @@ popisové údaje (autor, revize, poznámka) se nastavují razítkem výkresu –
 Tabulka děr ({0} řádků) se na list {1} nevejde – {2} řádků chybí; zvolte větší formát.	The hole table ({0} rows) does not fit on sheet {1} – {2} rows are missing; choose a larger format.
 dvě kóty na jedné čáře	two dimensions on one line
 velké těleso, {0} ploch – platnost se nekontroluje	large body, {0} faces – validity is not checked
+výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené; samotné otáčky počítají volně rotující díl bez podpory, souměrný disk na výseku	strength calculation of a part (finite elements): highest stress and displacement, safety against yield, support reactions, fatigue for the given number of cycles; force in N, pressure in MPa, moment in N·m; faces by rule or number (measure face all); two meshes are calculated to show whether the stress has settled; speed alone calculates a freely rotating part without support, a symmetric disc on one sector
+Díl je kolem osy souměrný – počítal se výsek 1/{0}, výsledek platí pro celý díl.	The part is symmetric about the axis – one sector 1/{0} was calculated, the result applies to the whole part.
+pevnost: rotující díl bez podpory není na zadané ose vyvážený – opravte osu (bod osy) nebo přidejte podporu	strength: the rotating part without support is not balanced about the given axis – correct the axis (axis point) or add a support
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data missing on the model – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}

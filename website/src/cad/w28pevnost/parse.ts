@@ -209,7 +209,7 @@ export const STRENGTH_COMMANDS: { cmd: string; en: string; de: string; desc: str
     cmd: "pevnost podpora F1 [posuvná F3;F5] síla horní 0 0 -1000 | tlak válcové 5 | moment F2 0 0 20 | otáčky 3000 osa X [bod x y z] | tíha -Z | zrychlení x y z | ohřátí 80 [cykly 1e6 [střídavě] [povrch broušený]] [Re=355 Rm=510 E=210] [síť 5] [obrázek]",
     en: "strength support F1 [sliding F3;F5] force top 0 0 -1000 | pressure cylindrical 5 | torque F2 0 0 20 | rpm 3000 axis X [point x y z] | gravity -Z | acceleration x y z | heating 80 [cycles 1e6 [reversed] [surface ground]] [Re=355 Rm=510 E=210] [mesh 5] [picture]",
     de: "festigkeit lager F1 [verschieblich F3;F5] kraft oben 0 0 -1000 | druck zylindrisch 5 | drehmoment F2 0 0 20 | drehzahl 3000 achse X [punkt x y z] | schwerkraft -Z | beschleunigung x y z | erwärmung 80 [zyklen 1e6 [wechselnd] [oberfläche geschliffen]] [Re=355 Rm=510 E=210] [netz 5] [bild]",
-    desc: tr("výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené"),
+    desc: tr("výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené; samotné otáčky počítají volně rotující díl bez podpory, souměrný disk na výseku"),
   },
   {
     cmd: "pevnost kmity 6 [podpora F1]",

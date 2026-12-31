@@ -501,6 +501,9 @@ popisové údaje (autor, revize, poznámka) se nastavují razítkem výkresu –
 Tabulka děr ({0} řádků) se na list {1} nevejde – {2} řádků chybí; zvolte větší formát.	Die Bohrungstabelle ({0} Zeilen) passt nicht auf Blatt {1} – {2} Zeilen fehlen; größeres Format wählen.
 dvě kóty na jedné čáře	zwei Maße auf einer Linie
 velké těleso, {0} ploch – platnost se nekontroluje	großer Körper, {0} Flächen – Gültigkeit wird nicht geprüft
+výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené; samotné otáčky počítají volně rotující díl bez podpory, souměrný disk na výseku	Festigkeitsberechnung eines Teils (finite Elemente): größte Spannung und Verschiebung, Sicherheit gegen Streckgrenze, Lagerkräfte, Ermüdung für die angegebenen Lastwechsel; Kraft in N, Druck in MPa, Moment in N·m; Flächen per Regel oder Nummer (messen fläche alle); gerechnet wird mit zwei Netzen, damit sichtbar ist, ob die Spannung konvergiert; Drehzahl allein berechnet ein frei rotierendes Teil ohne Lager, eine symmetrische Scheibe an einem Sektor
+Díl je kolem osy souměrný – počítal se výsek 1/{0}, výsledek platí pro celý díl.	Das Teil ist um die Achse symmetrisch – berechnet wurde ein Sektor 1/{0}, das Ergebnis gilt für das ganze Teil.
+pevnost: rotující díl bez podpory není na zadané ose vyvážený – opravte osu (bod osy) nebo přidejte podporu	Festigkeit: Das rotierende Teil ohne Lager ist um die angegebene Achse nicht ausgewuchtet – Achse (Achspunkt) korrigieren oder Lager hinzufügen
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	ohne Zeichnung: am Modell fehlen {0} Angaben – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Toleranzen sind in der Datei – {0}

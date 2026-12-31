@@ -115,7 +115,7 @@ export default {
     when: "Wenn Sie wissen müssen, ob das Teil die Last aushält und wo es verstärkt oder erleichtert werden soll.",
     steps: ["Fläche wählen, an der das Teil gehalten wird, und Einspannung klicken.", "Fläche wählen, auf die die Kraft wirkt, Kraft klicken und in N eingeben.", "Festigkeit berechnen klicken – rote Stellen sind am höchsten belastet."],
     cmd: "festigkeit lager F1 kraft oben 0 0 -1000",
-    note: "Nur für Teile. Elastisches Verhalten bei 20 °C; ersetzt keinen Nachweis nach Norm und keine Prüfung.",
+    note: "Nur für Teile. Rotierende Scheibe oder Rad: nur Drehzahl eingeben, kein Lager. Elastisches Verhalten bei 20 °C; ersetzt keinen Nachweis nach Norm und keine Prüfung.",
   },
   heat: {
     what: "Berechnet die Temperatur im Teil, Erwärmen oder Abkühlen über die Zeit und auf Wunsch Wärmedehnung und Wärmespannung. Das Teil wird nach Temperatur eingefärbt.",

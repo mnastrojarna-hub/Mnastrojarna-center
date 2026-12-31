@@ -11,7 +11,7 @@ import type { CadDoc } from "@/cad/types";
 import type { StrengthOut } from "@/cad/w28pevnost/job";
 import { mechOf, type MechGiven } from "@/cad/w28pevnost/material";
 import type { V3 } from "@/cad/w28pevnost/mesh";
-import { hasLoads, type StrengthCmd } from "@/cad/w28pevnost/parse";
+import { freeSpin, hasLoads, type StrengthCmd } from "@/cad/w28pevnost/parse";
 import { BANDS, linearColors, probeOf, showScale, strengthMesh } from "@/cad/w28pevnost/picture";
 import { strengthReq } from "@/cad/w28pevnost/request";
 import { noMechText, strengthLines, unsettled, verdictOf, whyText } from "@/cad/w28pevnost/text";
@@ -89,7 +89,7 @@ export function StrengthPanel({ doc, faces, onSelect, onView, onClose }: { doc: 
   };
   const patch = (i: number, p: Partial<Row>) => setRows((q) => q.map((r, k) => (k === i ? { ...r, ...p } : r)));
   const cmd = cmdOf(rows, modes, cycles, reversed, given);
-  const missing = !mech ? noMechText(doc.materialName ?? doc.material ?? "?") : !hasLoads(cmd) && !modes ? tr("Přidejte zatížení.") : hasLoads(cmd) && !cmd.fixed.length && !cmd.slide.length ? tr("Přidejte podporu – čím je díl držený.") : null;
+  const missing = !mech ? noMechText(doc.materialName ?? doc.material ?? "?") : !hasLoads(cmd) && !modes ? tr("Přidejte zatížení.") : hasLoads(cmd) && !freeSpin(cmd) && !cmd.fixed.length && !cmd.slide.length ? tr("Přidejte podporu – čím je díl držený.") : null;
   const run = async () => {
     if (!mech) return;
     setBusy(true);

@@ -5112,7 +5112,7 @@ na jednom řádku. Plochy se zadávají pravidlem (`horní`, `-X`, `válcové`) 
 | `síla horní 0 0 -1000` | celková síla na plochu v N |
 | `tlak válcové 5` | MPa, kladný tlačí na plochu |
 | `moment F2 0 0 20` | N·m |
-| `otáčky 3000 osa X [bod x y z]` | odstředivé zatížení, ot/min |
+| `otáčky 3000 osa X [bod x y z]` | odstředivé zatížení, ot/min; samotné otáčky podporu nepotřebují |
 | `tíha -Z`, `zrychlení x y z` | vlastní tíha, m/s² |
 | `ohřátí 80` | teplotní napětí při ohřátí o 80 °C |
 | `cykly 1e6 [střídavě] [povrch broušený]` | únava: zatížení 0 → největší, `střídavě` tah a tlak |
@@ -5128,6 +5128,11 @@ pevnost podpora -X síla +X 0 0 -400 obrázek
 pevnost podpora -X síla +X 0 0 -400 cykly 1e6 střídavě
 pevnost kmity 3 podpora -X
 ```
+
+- **Rotující díl (disk, kolo, hřídel)**: stačí `pevnost otáčky 3500 osa X`. Díl drží sám sebe, podporu nezadávejte – vetknutá díra
+  by napětí zkreslila. Nevyvážený díl příkaz odmítne: vyvažte ho, nebo zadejte podporu.
+- Disk s pravidelně rozmístěnými drážkami nebo děrami se počítá na nejmenším souměrném výseku (`sector=1/118` ve výpisu), výsledek
+  platí pro celý díl. Souměrnost se pozná z tvaru sama.
 
 - Počítá se dvěma sítěmi. Když se napětí po zjemnění ještě mění, výpis to řekne (`strength.mesh`) – ostrý vnitřní roh zaoblete podle
   skutečného dílu, v ostrém rohu napětí roste bez konce.
