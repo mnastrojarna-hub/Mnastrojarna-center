@@ -9,13 +9,13 @@ skica YZ odsazení 600: čára -150 690 150 690 153 780 r 30 132 858 r 40 0 852 
 skica YZ odsazení 690: čára -148 690 148 690 150 780 r 30 118 862 r 40 0 860 -118 862 r 40 -150 780 r 30 uzavřít
 skica YZ odsazení 790: čára -122 690 122 690 124 770 r 30 92 826 r 30 0 824 -92 826 r 30 -124 770 r 30 uzavřít
 šablonovat "Skica 1" "Skica 2" "Skica 3" "Skica 4" "Skica 5"
-skica XZ odsazení -200: čára 324 808 372 852 r 16 450 843 r 60 560 850 r 60 640 866 r 20 690 855 r 20 752 836 r 14 778 818 r 8 750 802 r 10 690 762 r 20 604 716 r 10 560 712 r 20 420 772 uzavřít
-vysunout 400 průnik
 # dutina pro rám a podsedlové díly
-skica XZ odsazení -134: čára 280 640 744 640 744 803 r 6 640 812 r 20 560 796 r 20 420 800 r 14 350 786 r 10 280 786 uzavřít
+skica XZ odsazení -134: čára 280 640 744 640 744 800 640 808 440 796 350 784 280 784 uzavřít
 vysunout 268 odebrat
 # vybrání pro bočnice podrámu a jejich šrouby
 skica XZ odsazení -149.6: čára 290 600 574 600 574 734 r 4 538 735 r 6 332 816 r 6 290 816 uzavřít
 vysunout 299.2 odebrat
 válec 22 400 v 552 -200 707 osa Y odebrat
+skica XZ odsazení -200: čára 324 808 372 852 r 16 450 843 r 60 560 850 r 60 640 866 r 20 690 855 r 20 752 836 r 14 778 818 r 8 750 802 r 10 690 762 r 20 604 716 r 10 560 712 r 20 420 772 uzavřít
+vysunout 400 průnik
 stav
