@@ -50,19 +50,23 @@ const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;
       const n0 = await missing(p);
       const box = p.locator('[data-asm-missing]');
       ok(n0 > 0 && (await box.getAttribute('data-asm-full')) !== null && /Skryjte díly/.test(await box.innerText()), `${who}: nad stromem je počet nenačtených dílů (${n0}) a rada`);
-      await p.locator('[data-asm-resume]').click();
-      ok(await until(async () => (await missing(p)) < n0, 120000), `${who}: „Přidat paměť a načíst“ načetlo další díly (${n0} → ${await missing(p)})`);
-      await until(async () => !(await p.locator('[data-compute-cancel]').count()), 120000);
-      // skrytí podsestavy, která paměť drží, místo uvolní: nic viditelného nechybí
-      const row = p.locator('[data-light-info], [data-asm-missing]').first();
-      await row.waitFor();
+      const idle = () => until(async () => !(await p.locator('[data-compute-cancel]').count()), 200000);
+      await idle();
+      // skrytí podsestavy, která paměť drží, místo uvolní a načtou se jiné díly (dřív až po „Přidat paměť“ – dnes se po ní vejde vše)
       const comp = p.getByText(/^Linka_B1$/).first();
       await comp.click({ button: 'right' });
       await p.getByText('Skrýt', { exact: true }).last().click();
-      ok(await until(async () => (await missing(p)) === 0, 120000), `${who}: po skrytí velké podsestavy jsou všechny viditelné díly načtené`);
+      ok(await until(async () => (await missing(p)) < n0, 120000), `${who}: po skrytí velké podsestavy se načetly další díly (nenačtených ${n0} → ${await missing(p)})`);
+      await idle();
       await comp.click({ button: 'right' });
       await p.getByText('Zobrazit', { exact: true }).last().click();
-      ok(await until(async () => (await missing(p)) > 0 || !!(await p.locator('[data-light-info]').count()), 120000) && (await until(async () => !(await p.locator('[data-compute-cancel]').count()), 200000)), `${who}: po zobrazení se díly vrátily (nenačtených ${await missing(p)})`);
+      await p.waitForTimeout(1500);
+      await idle();
+      const n1 = await missing(p);
+      ok(n1 > 0, `${who}: po zobrazení se díly vrátily (nenačtených ${n1})`);
+      await p.locator('[data-asm-resume]').click();
+      ok(await until(async () => (await missing(p)) < n1, 120000), `${who}: „Přidat paměť a načíst“ načetlo další díly (${n1} → ${await missing(p)})`);
+      await idle();
       ok(!p.errs.length, `${who}: bez chyb stránky ${p.errs.slice(0, 2).join(' | ')}`);
       await ctx.close();
     }
