@@ -50,6 +50,7 @@ import { freezeAnnNos } from "@/cad/w25e/ann-ids";
 import { CenterCheckBlock } from "./center-check-block";
 import { centerMarkAnn, pickArc } from "@/cad/drawing-centers-cmd";
 import { leaderProblemText, leaderProblems, notesBlockAt } from "@/cad/drawing-notes-place";
+import { firstSection, settleSection, takeFreshSheet } from "@/cad/w28klikani/first-section";
 import { activeSheet, mergeSmart, NEW_DRAWING_OPTIONS, newSheetOptions, sheetPrefs } from "@/cad/drawing-agent";
 import { drawingBase, drawingFile, drawingFileSheets, drawingSheetsOut, guiSheetPoints, renderSheet, type DrawingExportFormat } from "@/cad/drawing-export";
 import { drawingKey, drawingSets, inDrawing, nextDrawingName } from "@/cad/drawing-sets";
@@ -440,6 +441,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const wrote = useRef(JSON.stringify(drawings ?? null));
   const drawingsRef = useRef(drawings);
   drawingsRef.current = drawings;
+  /** dokument výkres neměl, tohle je jeho první list (MO28-96) */
+  const firstOfDoc = useRef(false);
   const loadSheet = () => {
     const sv = sheets[sheetIdx];
     dirty.current = false;
@@ -448,6 +451,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     else {
       const o = largeBom(loadOpts());
       setOpts(o);
+      firstOfDoc.current = !all.length;
       // dokument bez výkresu: první list se uloží hned – výkres existuje, jakmile je otevřený (Otevřít výkres ▼, další
       // Nový výkres = „Výkres 2“), i když se na něm nic nezmění (sestava bez Chytrých kót); bez kroku historie (Zpět by ho
       // jen smazal a výkres by ho hned založil znovu)
@@ -827,11 +831,27 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const smart = (res as (DrawingResult & { smart?: SmartDims }) | null)?.smart;
   /** rozvržení, pro které jsou značky srovnané (list, podpis voleb) */
   const laid = useRef<{ id: string; sig: string } | null>(null);
+  /** MO28-96: nový list – po prvním výpočtu řez dutého dílu nebo sestavy se schovaným dílem (`before` = list bez řezu) */
+  const autoCut = useRef<{ id: string; before?: DrawingResult } | null>(null);
   useEffect(() => {
     if (!res) return;
     // výsledek dopočítaný ve chvíli, kdy se list mezitím změnil zvenku (textový příkaz „výkres auto“): nový výpočet už běží.
     // Sloučení starého výsledku by právě načtené poznámky přepsalo předchozími (zmizely návrhy „Ra 1,6?“ i tlačítko Potvrdit návrhy)
     if (resSeq.current !== seq.current) return;
+    if (takeFreshSheet(sheetId) || (firstOfDoc.current && sheetIdx === 0)) autoCut.current = { id: sheetId };
+    firstOfDoc.current = false;
+    const cut = autoCut.current;
+    autoCut.current = null;
+    if (cut?.id === sheetId) {
+      const pick = cut.before ? settleSection(cut.before, res, opts) : firstSection(res, opts, doc.kind === "assembly");
+      if (pick) {
+        if (!cut.before) autoCut.current = { id: sheetId, before: res };
+        markDirty(true);
+        setOpts((cur) => ({ ...cur, ...pick }));
+        if (!cut.before) flash(doc.kind === "assembly" ? tr("Řez A–A přidán, aby byly vidět díly uvnitř sestavy. Vypnete ho v panelu Řez.") : tr("Řez A–A přidán, aby byla vidět dutina dílu. Vypnete ho v panelu Řez."));
+        return;
+      }
+    }
     // vlna 27 (kolo 2): nový pohled, jiný formát nebo měřítko – pohledy a značky, které by ležely přes sebe, na volná místa.
     // Otevření listu ani změna modelu nic nepřesouvá.
     const sig = layoutSig(opts);

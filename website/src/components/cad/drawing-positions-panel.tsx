@@ -12,6 +12,7 @@ import { BALLOON_VIEWS, type DrawingOptions, type DrawingResult } from "@/cad/dr
 import { lockGenerated } from "@/cad/drawing-boxsel";
 import { overlapAdvice, overlapSummary, sheetOverlaps, type SheetOverlaps } from "@/cad/drawing-overlaps";
 import { VIEW_CS } from "@/cad/agent-drawing";
+import { rangesText } from "@/cad/drawing-balloons";
 import { tr } from "@/cad/i18n";
 import type { BomLevel } from "@/cad/w26podsestavy/bom-level";
 
@@ -105,6 +106,11 @@ export function PositionsPanel({ res, out, opts, set, showMarkers, onShowMarkers
           <p className="mb-1 text-[10.5px] text-ink-700/60" data-balloon-info data-balloon-lost={info?.lost ?? 0}>
             {tr("Pozic {0} · zamčené {1} · nevešlo se {2}", bs.length, bs.filter((b) => b.mode === "locked").length, info?.lost ?? 0)}
           </p>
+          {!!info?.hidden?.length && (
+            <p className="mb-1 text-[10.5px] leading-snug text-red-700" data-balloon-hidden={info.hidden.join(",")}>
+              {tr("Pozice {0}: díl je ve všech pohledech schovaný za jinými – zapněte řez.", rangesText(info.hidden))}
+            </p>
+          )}
           <div className="max-h-56 overflow-auto">
             <table className="w-full text-[11px]">
               <tbody>

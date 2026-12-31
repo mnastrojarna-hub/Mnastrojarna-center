@@ -179,6 +179,7 @@ import { useClearanceGap } from "./motion-clearance-panel"; // úsečka vůle po
 import { useSpringBetween } from "./springs/spring-between";
 import { useAsmWeld } from "./asm-weld-dialog";
 import { useMateRepick } from "./mate-repick";
+import { editPattern } from "@/cad/w28klikani/comp-pattern";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
 import { sameParts } from "./w26-same-parts";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
@@ -988,6 +989,7 @@ export function CadApp() {
    */
   const newDrawing = async () => {
     const [{ addDrawing, activeSheet }, { firstSheetOptions }] = await Promise.all([import("@/cad/drawing-agent"), import("./drawing-workspace")]);
+    const { markFreshSheet } = await import("@/cad/w28klikani/first-section");
     const d = histRef.current.present;
     const first = !d.drawings?.length;
     const r = addDrawing(d);
@@ -997,6 +999,7 @@ export function CadApp() {
     const big = bomAt ? (await import("@/cad/w27velky/bom-auto")).bomAuto(d, {}, { ...bomAt(lvl), level: lvl, atLevel: bomAt }).level : undefined;
     if (big) r.doc.drawings = r.doc.drawings!.map((s) => (s.id === r.sheetId ? { ...s, options: { ...s.options, bomLevel: big } } : s));
     commit(r.doc);
+    markFreshSheet(r.sheetId);
     activeSheet.set(r.sheetId);
     if (!first) flash(tr("Nový výkres „{0}“ – mezi výkresy dílu přepnete v liště listů výkresu.", r.name));
     setTimeout(() => openDrawingTabRef.current(), 0);
@@ -2623,7 +2626,7 @@ export function CadApp() {
     } catch {
       info = null;
     }
-    if (!info || info.kind !== "cylinder" || !info.extent || !info.radius) return flash(tr("Klikněte na válcovou plochu díry."));
+    if (!info || info.kind !== "cylinder" || info.cone || info.turned || !info.extent || !info.radius) return flash(tr("Klikněte na válcovou plochu díry."));
     mateGeo.current.set(`${leaf.key}:${face}`, info);
     const wp = matrixToPlacement(leaf.matrix);
     const d0 = doc;
@@ -2669,10 +2672,13 @@ export function CadApp() {
     setAsmSel(screw.id);
     flash(tr("Vložen šroub {0}×{1}{2}{3} – vazba Souosost.", stack.size, stack.length, stack.washer ? tr(" s podložkou") : "", stack.nut ? tr(" a maticí") : ""));
   };
-  const patternSelected = (p: Parameters<typeof patternComponent>[2]) => {
+  const patternSelected = (p: Parameters<typeof patternComponent>[2], patternId?: string) => {
     if (!asmSel) return;
     try {
-      commit(patternComponent(doc, asmSel, p));
+      const next = patternId ? editPattern(doc, patternId, p) : patternComponent(doc, asmSel, p);
+      commit(next);
+      if (!next.components?.some((c) => c.id === asmSel)) setAsmSel(null); // zmenšení pole odebralo vybraný kus
+      if (patternId && next.mates?.length) void resolveMates(next);
       flash(tr("Pole: {0} komponent.", p.count));
     } catch (e) {
       flash((e as Error).message);
@@ -5544,7 +5550,7 @@ export function CadApp() {
               <>
               {repick.panel}
               <LightInfo keys={leaves} missing={asmLoading || core !== "ready" ? 0 : viewLeaves.filter((l) => !l.hidden && !isLoaded(asmCache.current.get(l.key))).length} full={asmHeld > 0} onResume={() => { if (asmHeld) asmMem.current.extra++; setAsmReload((n) => n + 1); }} />
-              <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onFreedom={async () => { const m = await import("@/cad/w26m1/volnosti"); const freedom = await m.assemblyFreedom(doc, asmEnvRef.current()); return { freedom, lines: m.freedomLines(freedom) }; }} onGears={async () => { const m = await import("@/cad/w28pohyb/gear-sense"); return { m, list: await m.gearSenses(doc, asmEnvRef.current()) }; }} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
+              <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onSelectMany={(ids) => { setSelection(ids.map((id) => ({ kind: "component", compId: id, topId: id }))); setAsmSel(null); setHud(null); }} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onFreedom={async () => { const m = await import("@/cad/w26m1/volnosti"); const freedom = await m.assemblyFreedom(doc, asmEnvRef.current()); return { freedom, lines: m.freedomLines(freedom) }; }} onGears={async () => { const m = await import("@/cad/w28pohyb/gear-sense"); return { m, list: await m.gearSenses(doc, asmEnvRef.current()) }; }} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
               </>
             ) : (
               <Manager onPlane={sketch || active || refPick || isDraftDoc(doc) ? undefined : (name) => createSketch({ kind: "base", name, offset: 0 })} doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onShowInDrawing={doc.drawings?.length && !isAsm && doc.kind !== "draft" ? (f) => showInDrawing({ features: [f.id] }) : undefined} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} bodyMenu={bodyTools.listMenu} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} onRoll={doc.kind !== "assembly" && doc.kind !== "draft" ? rollTo : undefined} busy={busy} onMarkProfile={doc.kind !== "assembly" && doc.kind !== "draft" ? (f) => void runAgentRef.current(`funkční profil "${f.name.replace(/"/g, "")}"`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) : undefined} />

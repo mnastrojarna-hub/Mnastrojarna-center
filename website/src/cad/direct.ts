@@ -7,6 +7,7 @@ import { springEnvelopeDims } from "./drawing-doc";
 import { subShapes } from "./fastbox";
 import { tr } from "./i18n";
 import * as r from "replicad";
+import { coneOf } from "./w28klikani/face-axis";
 import { arcPoints, type Seg } from "./sketch";
 import type { Axis, Feature, Vec2, Vec3 } from "./types";
 
@@ -231,12 +232,9 @@ function revolutionInfo(face: r.Face): RevInfo | null {
       const R = c.Radius();
       return { kind: "cyl", loc, dir, full, profile: [[0, v0], [R, v0], [R, v1], [0, v1]], convex: convexOf(loc, dir), R, v0, v1 };
     }
-    const c = ad.Cone();
-    const ax = c.Axis();
-    const loc: Vec3 = [ax.Location().X(), ax.Location().Y(), ax.Location().Z()];
-    const dir: Vec3 = [ax.Direction().X(), ax.Direction().Y(), ax.Direction().Z()];
-    const R0 = c.RefRadius();
-    const a = c.SemiAngle();
+    const c = coneOf(face);
+    if (!c) return null;
+    const { origin: loc, dir, radius: R0, semiAngle: a } = c;
     const rad = (v: number) => Math.max(1e-4, R0 + v * Math.sin(a));
     const z = (v: number) => v * Math.cos(a);
     return { kind: "cone", loc, dir, full, profile: [[0, z(v0)], [rad(v0), z(v0)], [rad(v1), z(v1)], [0, z(v1)]], convex: convexOf(loc, dir), R: R0, v0: z(v0), v1: z(v1) };

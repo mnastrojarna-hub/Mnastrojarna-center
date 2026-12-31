@@ -6,15 +6,15 @@ import { tr } from "./i18n";
 import type { FaceGeo, KinMateType, PendingMate } from "./mates";
 import type { MateRef, MateType } from "./types";
 
-/** Druh entity: plochy (rovina, válec/kužel, koule, libovolná plocha), hrany (úsečka, kružnice, křivka, libovolná hrana), vrchol. */
-export type EntKind = "plane" | "cylinder" | "sphere" | "face" | "line" | "circle" | "curve" | "edge" | "vertex";
+/** Druh entity: plochy (rovina, válec, cone = kužel a jiná rotační plocha – jen osa, koule, libovolná plocha), hrany (úsečka, kružnice, křivka, libovolná hrana), vrchol. */
+export type EntKind = "plane" | "cylinder" | "cone" | "sphere" | "face" | "line" | "circle" | "curve" | "edge" | "vertex";
 export type SlotKey = "a" | "b" | "c" | "d";
 /** Krok zadání: `side` = komponenta (self = vybraná pohyblivá, target = cílová, any = libovolná), `label` = česky (tr při zobrazení). */
 export type SlotSpec = { key: SlotKey; side: "self" | "target" | "any"; kinds: EntKind[]; label: string; optional?: boolean };
 export type ParamSpec = { key: "value" | "min" | "max"; label: string; suffix: string; step: number };
 export type KinSpec = { group: "advanced" | "mechanical"; slots: SlotSpec[]; params: ParamSpec[]; flip?: string; hint: string };
 
-const AXIS: EntKind[] = ["cylinder", "line"];
+const AXIS: EntKind[] = ["cylinder", "cone", "line"];
 const PT: EntKind[] = ["vertex", "sphere", "circle"];
 
 export const KIN_SPEC: Record<KinMateType, KinSpec> = {
@@ -70,8 +70,8 @@ export const KIN_SPEC: Record<KinMateType, KinSpec> = {
     hint: "Souosost + dosedací roviny (nebo pevná osová poloha) – otáčení kolem osy",
     params: [],
     slots: [
-      { key: "a", side: "self", kinds: ["cylinder"], label: "Osa (válcová plocha) této komponenty" },
-      { key: "b", side: "target", kinds: ["cylinder"], label: "Osa (válcová plocha) cílové komponenty" },
+      { key: "a", side: "self", kinds: ["cylinder", "cone"], label: "Osa (válcová plocha) této komponenty" },
+      { key: "b", side: "target", kinds: ["cylinder", "cone"], label: "Osa (válcová plocha) cílové komponenty" },
       { key: "c", side: "self", kinds: ["plane"], label: "Dosedací rovina této komponenty", optional: true },
       { key: "d", side: "target", kinds: ["plane"], label: "Dosedací rovina cílové komponenty", optional: true },
     ],
@@ -139,13 +139,15 @@ export const kinHasValue = (t: MateType) => t in KIN_SPEC && KIN_SPEC[t as KinMa
 export const kinHasLimits = (t: MateType) => t === "limitDistance" || t === "limitAngle";
 
 /** Druh entity z geometrie jádra (`ent` = hrana / vrchol). */
-export function entKindOf(g: Pick<FaceGeo, "kind">, ent?: MateRef["ent"]): EntKind {
+export function entKindOf(g: Pick<FaceGeo, "kind"> & { cone?: boolean; turned?: boolean }, ent?: MateRef["ent"]): EntKind {
   if (ent === "vertex" || g.kind === "point") return "vertex";
   if (g.kind === "line" || g.kind === "circle" || g.kind === "curve") return g.kind;
+  // tečna, drážka, vačka počítají s poloměrem válce – kužel ani anuloid jim nestačí
+  if (g.kind === "cylinder" && (g.cone || g.turned)) return "cone";
   if (g.kind === "plane" || g.kind === "cylinder" || g.kind === "sphere") return g.kind;
   return "face";
 }
-const FACE_KINDS: EntKind[] = ["plane", "cylinder", "sphere", "face"];
+const FACE_KINDS: EntKind[] = ["plane", "cylinder", "cone", "sphere", "face"];
 const EDGE_KINDS: EntKind[] = ["line", "circle", "curve"];
 /** Vyhoví entita kroku? */
 export const accepts = (kinds: EntKind[], k: EntKind) => kinds.includes(k) || (kinds.includes("face") && FACE_KINDS.includes(k)) || (kinds.includes("edge") && EDGE_KINDS.includes(k));

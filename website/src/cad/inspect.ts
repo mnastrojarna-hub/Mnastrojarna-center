@@ -5,6 +5,7 @@
 import { subShapes } from "./fastbox";
 import { cadLocale, tr } from "./i18n";
 import * as r from "replicad";
+import { coneOf, faceAxis } from "./w28klikani/face-axis";
 import { areaOf, centreOf, volumeOf } from "./w28motor/spline-mass";
 import { eulerXYZ, type Mat3 } from "./assembly";
 import { placed } from "./w28start/placed";
@@ -188,17 +189,18 @@ export function entityInfo(shape: Shape, ref: EntRef, density: number | null = 7
         info.axis = { origin: o, dir: d };
         info.rows.push([tr("Poloměr"), `${f(info.radius)} mm`], [tr("Průměr"), `Ø ${f(info.radius * 2)} mm`], [tr("Osa"), fv(norm(d), 4)]);
       } else if (type === "CONE") {
-        const cone = ad.Cone() as unknown as { RefRadius(): number; SemiAngle(): number; Axis(): { Location(): never; Direction(): never } };
-        const ax = cone.Axis();
-        info.axis = { origin: pnt(ax.Location()), dir: pnt(ax.Direction()) };
-        info.rows.push([tr("Vrcholový úhel"), `${f((Math.abs(cone.SemiAngle()) * 360) / Math.PI, 3)}°`], [tr("Ref. poloměr"), `${f(cone.RefRadius())} mm`]);
+        const cone = coneOf(face as unknown as Parameters<typeof coneOf>[0]);
+        if (cone) {
+          info.axis = { origin: cone.origin, dir: cone.dir };
+          info.rows.push([tr("Vrcholový úhel"), `${f((Math.abs(cone.semiAngle) * 360) / Math.PI, 3)}°`], [tr("Ref. poloměr"), `${f(cone.radius)} mm`], [tr("Osa"), fv(norm(cone.dir), 4)]);
+        }
       } else if (type === "SPHERE") {
         const sp = ad.Sphere() as unknown as { Radius(): number };
         info.radius = sp.Radius();
         info.rows.push([tr("Poloměr"), `${f(info.radius)} mm`]);
       } else if (type === "TORUS") {
-        const t = ad.Torus() as unknown as { MajorRadius(): number; MinorRadius(): number };
-        info.rows.push([tr("Poloměry"), `${f(t.MajorRadius())} / ${f(t.MinorRadius())} mm`]);
+        const t = faceAxis(face as unknown as Parameters<typeof faceAxis>[0]);
+        if (t?.major !== undefined) info.rows.push([tr("Poloměry"), `${f(t.major)} / ${f(t.minor!)} mm`]);
       }
       (ad as unknown as { delete(): void }).delete();
     } catch (bug0) {

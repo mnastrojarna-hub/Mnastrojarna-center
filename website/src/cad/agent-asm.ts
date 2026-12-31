@@ -1295,7 +1295,7 @@ export type CompFaceRow = FaceRow & { leafId: string; part?: string };
 
 /** Odkaz na plochu ve výpisu i ve vazbě: `F12`, u dílu v podsestavě `F3@Díl`. */
 export const faceRefText = (r: CompFaceRow) => `F${r.face + 1}${r.part ? `@${r.part.split(" › ").pop()}` : ""}`;
-const kindText = (r: FaceRow) => (r.kind === "plane" ? tr("rovinná") : r.cone ? tr("kuželová") : `${tr("válcová")} Ø${fmt((r.radius ?? 0) * 2)}`);
+const kindText = (r: FaceRow) => (r.kind === "plane" ? tr("rovinná") : r.cone ? tr("kuželová") : r.turned ? tr("rotační") : `${tr("válcová")} Ø${fmt((r.radius ?? 0) * 2)}`);
 /** Krátký popis plochy (do hlášek): „F3 válcová Ø10“, „F1 rovinná +Z“. */
 export const faceShort = (r: CompFaceRow) => `${faceRefText(r)} ${kindText(r)}${r.kind === "plane" ? ` ${dirLabel(r.normal)}` : ""}`;
 
@@ -1350,7 +1350,7 @@ export function pickFace(spec: FaceSpec | undefined, rows: CompFaceRow[], need: 
       list = list.filter((r) => r.kind === "plane");
     } else if (F_CYL.has(w)) {
       if (need === "plane") throw new Error(tr("{0}„{1}“: vazba potřebuje rovinnou plochu, ne válcovou", what, spec.raw));
-      list = list.filter((r) => r.kind === "cylinder" && (!/^ku|^cone|^conical|^kegel|^konisch/.test(w) || r.cone));
+      list = list.filter((r) => r.kind === "cylinder" && (/^ku|^cone|^conical|^kegel|^konisch/.test(w) ? !!r.cone : true));
     } else if (SIDE[w]) {
       side = SIDE[w];
       const s = side;
@@ -1360,7 +1360,7 @@ export function pickFace(spec: FaceSpec | undefined, rows: CompFaceRow[], need: 
   }
   if (spec.diameter !== undefined || spec.radius !== undefined) {
     const d = spec.diameter ?? 2 * spec.radius!;
-    list = list.filter((r) => r.kind === "cylinder" && Math.abs(2 * (r.radius ?? 0) - d) <= Math.max(0.05, d * 0.005));
+    list = list.filter((r) => r.kind === "cylinder" && !r.cone && !r.turned && Math.abs(2 * (r.radius ?? 0) - d) <= Math.max(0.05, d * 0.005));
   }
   if (need) list = list.filter((r) => r.kind === need);
   if (!list.length) throw new Error(tr("{0}komponenta „{1}“: žádná {2} plocha neodpovídá „{3}“ – {4}", what, compName, need === "cylinder" ? tr("válcová") : need === "plane" ? tr("rovinná") : tr("použitelná"), spec.raw, offer(rows)));
@@ -1380,7 +1380,7 @@ const STATUS_TEXT = (s: MateStatus | undefined): string => (s === "ok" ? "ok" : 
 /* ── ztracené reference vazeb (vlna 22, bod 20 – cad/mate-remap.ts) ── */
 /** „F3“ / „E2“ / „V1“ – entita odkazu vazby */
 export const refEntText = (r: MateRef): string => `${r.ent === "edge" ? "E" : r.ent === "vertex" ? "V" : "F"}${r.face + 1}`;
-const LOST_KIND: Record<string, string> = { plane: "rovinná", cylinder: "válcová", cone: "kuželová", sphere: "kulová", line: "hrana – úsečka", circle: "hrana – kružnice", curve: "hrana – křivka", point: "vrchol" };
+const LOST_KIND: Record<string, string> = { plane: "rovinná", cylinder: "válcová", cone: "kuželová", turned: "rotační", sphere: "kulová", line: "hrana – úsečka", circle: "hrana – kružnice", curve: "hrana – křivka", point: "vrchol" };
 /** Otisk ztracené entity (souřadnice dílu): „rovinná +Z · střed [10; 20; 5] · 800 mm²“. */
 export function lostPrintText(p: LostRef): string {
   if (p.why === "unknown") return tr("původní geometrie neznámá");

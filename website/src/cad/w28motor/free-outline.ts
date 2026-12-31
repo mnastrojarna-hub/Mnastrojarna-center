@@ -152,8 +152,8 @@ export function freeOutlines(faces: readonly FreeFace[], d: Vec3, exact = true):
       for (let k = 0; k < 24 && s1 - s0 > 1e-6; k++) {
         s = k % 3 === 2 ? (s0 + s1) / 2 : Math.min(s1 - 1e-7, Math.max(s0 + 1e-7, s0 + ((s1 - s0) * g0) / (g0 - g1)));
         const x = at(...on(s));
-        // normála kolmá na pohled na desetimiliontinu radiánu: ani u poloměru metrů se obrys v pohledu nepohne
-        if (Math.abs(x) < 1e-7) break;
+        // obrys se v pohledu pohne jen o R·x²/2: při 1e-5 radiánu a poloměru metru o 5e-8 mm (MO28-96, dřív zbytečně 1e-7)
+        if (Math.abs(x) < 1e-5) break;
         if (x > 0 === g0 > 0) [s0, g0] = [s, x];
         else [s1, g1] = [s, x];
       }

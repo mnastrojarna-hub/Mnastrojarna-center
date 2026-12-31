@@ -5,7 +5,7 @@ import { pathToPolys } from "../drawing";
 import type { Vec2 } from "../types";
 import { splitPaths } from "../w27velky/edge-paths";
 import { realKernel } from "../w26drobnosti/real-run";
-import { dropMeshHide, maskOf, meshHide, wantsMeshHide } from "./mesh-hide";
+import { dropMeshHide, maskOf, meshHide, sparse, wantsMeshHide } from "./mesh-hide";
 
 /** skříň: kuželový a válcový plášť, příruby, `n` příčných otvorů po obvodu (z 22) a řada děr v přírubě */
 function casing(n: number, bolts: number): r.Shape3D {
@@ -106,5 +106,21 @@ describe("MO28: rychlý průmět skříně s příčnými otvory", () => {
     expect(hid([8, 8, 0])).toBe(false);
     // odvrácená strana (rub tělesa) nezakrývá
     expect(maskOf([0, 0, 5, 10, 0, 5, 0, 10, 5], [0, 1, 2], 0.01)([2, 2, 0])).toBe(false);
+  });
+});
+
+describe("řidší body obrysu volné plochy (MO28-96)", () => {
+  it("rovný úsek stačí po dílcích, zakřivený drží odchylku a krajní body zůstanou", () => {
+    const line = Array.from({ length: 101 }, (_, i): [number, number, number] => [i, 0, 0]);
+    expect(sparse(line, 0.01, 25)).toEqual([0, 25, 50, 75, 100]);
+    const arc = Array.from({ length: 401 }, (_, i): [number, number, number] => [50 * Math.cos(i / 400), 50 * Math.sin(i / 400), 0]);
+    const kept = sparse(arc, 0.01, 1e9);
+    expect(kept[0]).toBe(0);
+    expect(kept.at(-1)).toBe(400);
+    expect(kept.length).toBeLessThan(40);
+    const sag = Math.max(...kept.slice(1).map((k, i) => 50 * (1 - Math.cos((k - kept[i]) / 800))));
+    expect(sag).toBeLessThan(0.0105);
+    // zlom v hloubce se nesmí ztratit – podle hloubky se rozhoduje o zakrytí
+    expect(sparse([[0, 0, 0], [1, 0, 0], [2, 0, 5], [3, 0, 5]], 0.01, 99)).toEqual([0, 1, 2, 3]);
   });
 });

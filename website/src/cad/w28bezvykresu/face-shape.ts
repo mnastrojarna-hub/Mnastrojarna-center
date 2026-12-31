@@ -1,5 +1,6 @@
 /** Tvar plochy ze seznamu ploch jádra (`topology`): válec s osou, poloměrem a rozsahem, dutý / plný, obálka. Podklad údajů u ploch (BD28-01). */
 import * as r from "replicad";
+import { coneOf } from "../w28klikani/face-axis";
 import type { EntityInfo } from "../inspect";
 import type { Vec3 } from "../types";
 import { noteBug } from "../w28hlaseni/quiet";
@@ -29,10 +30,10 @@ export function faceShape(face: r.Face, info: EntityInfo): FaceShape {
     }
     const ad = new (r.getOC() as unknown as { BRepAdaptor_Surface: new (f: unknown) => { Cylinder(): Cyl; Cone(): Cyl; delete(): void } }).BRepAdaptor_Surface(face.wrapped);
     const cone = info.surface === "CONE";
-    const g = cone ? ad.Cone() : ad.Cylinder();
+    const c = cone ? coneOf(face) : null;
     // normála válce míří od osy (pravotočivý systém), otočená plocha ji má k ose = stěna díry
-    const direct = g.Position().Direct();
-    out.cyl = { o, d, r: cone ? g.RefRadius!() : info.radius!, h: [t0, t1], ...(cone ? { cone: true as const } : {}), inner: (face.orientation === "backward") === direct };
+    const direct = c ? c.direct : ad.Cylinder().Position().Direct();
+    out.cyl = { o, d, r: c ? c.radius : info.radius!, h: [t0, t1], ...(cone ? { cone: true as const } : {}), inner: (face.orientation === "backward") === direct };
     ad.delete();
     return out;
   } catch (bug0) {

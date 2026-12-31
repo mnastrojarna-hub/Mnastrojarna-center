@@ -192,6 +192,6 @@ describe("provedení: mechanické vazby a pohybová studie textem", () => {
     await expect(run(d, "pohyb spustit", env)).rejects.toThrow(/nemá žádný motor/);
     const r = await run(d, 'sestava vazba zámek "Kolo2" "Kolo1"', env);
     expect(r.doc.mates![0]).toMatchObject({ type: "lock", rel: { position: [30, 0, 0], rotation: [0, 0, 0] } });
-    await expect(run(d, 'sestava vazba ozubení "Kolo1" F2 "Kolo2"', env)).rejects.toThrow(/F2 komponenty „Kolo1“ je rovinná – vazba potřebuje válcová \/ úsečka/);
+    await expect(run(d, 'sestava vazba ozubení "Kolo1" F2 "Kolo2"', env)).rejects.toThrow(/F2 komponenty „Kolo1“ je rovinná – vazba potřebuje válcová \/ kuželová nebo rotační \/ úsečka/);
   });
 });

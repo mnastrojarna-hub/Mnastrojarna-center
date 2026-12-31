@@ -9,3 +9,27 @@ Kulička	Ball
 Klec	Cage
 podle dílu	set in the part
 6 – bez vazby, hýbe se volně	6 – no mate, moves freely
+kuželová nebo rotační	conical or revolved
+Souosost: klikněte na válcovou nebo kuželovou plochu	Concentric: click a cylindrical or conical face
+Pole komponent už v sestavě není.	The component pattern is no longer in the assembly.
+rozteč {0} mm	spacing {0} mm
+Upravit pole…	Edit pattern…
+Zobrazit celé pole	Show whole pattern
+Skrýt celé pole	Hide whole pattern
+Vybrat všechny kusy pole	Select all pattern pieces
+Rozpojit pole (kusy zůstanou)	Ungroup pattern (keep pieces)
+Odstranit celé pole ({0}×)	Delete whole pattern ({0}×)
+Pole komponenty – upravit celé	Component pattern – edit as a whole
+Komponenta patří do pole ({0} ks). Změna počtu, úhlu nebo rozteče přestaví celé pole; polohy se počítají od vzoru „{1}“.	The component belongs to a pattern ({0} pcs). Changing the count, angle or spacing rebuilds the whole pattern; positions are measured from the original “{1}”.
+Upravit pole ({0}×)	Update pattern ({0}×)
+Kusy zůstanou v sestavě jako samostatné komponenty	The pieces stay in the assembly as separate components
+Rozpojit pole	Ungroup pattern
+Odstranit pole	Delete pattern
+Pole: {0}	Pattern: {0}
+Kliknutím upravíte celé pole, šipkou rozbalíte jednotlivé kusy	Click to edit the whole pattern, use the arrow to expand the pieces
+Sbalit pole	Collapse pattern
+Rozbalit pole	Expand pattern
+⚠ pozice {0}: díl je ve všech pohledech schovaný za jinými, odkaz ukazuje na cizí součást – přidejte řez (výkres řez …)	⚠ position {0}: the part is hidden behind others in every view, the leader points at another part – add a section (drawing section …)
+Pozice {0}: díl je ve všech pohledech schovaný za jinými – zapněte řez.	Position {0}: the part is hidden behind others in every view – turn on a section.
+Řez A–A přidán, aby byly vidět díly uvnitř sestavy. Vypnete ho v panelu Řez.	Section A–A added so that the parts inside the assembly are visible. Turn it off in the Section panel.
+Řez A–A přidán, aby byla vidět dutina dílu. Vypnete ho v panelu Řez.	Section A–A added so that the inside of the part is visible. Turn it off in the Section panel.
