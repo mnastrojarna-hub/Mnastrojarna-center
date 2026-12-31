@@ -23,7 +23,7 @@ export function insertOpenPartMenu(tabs: OpenTab[], activeId: string, pick: (d: 
     onClick: () => pick(structuredClone(t.hist.present)),
   }));
   const origin: RMenuEntry[] = atOrigin
-    ? [{ id: "ins-origin", label: tr("Vkládat na počátek sestavy"), icon: "csys", tone: "file", active: atOrigin.on, keepOpen: true, hint: tr("díl kreslený na svém místě zůstane, kde je; jinak se odloží vedle"), onClick: () => atOrigin.set(!atOrigin.on) }]
+    ? [{ id: "ins-origin", label: tr("Vkládat na počátek sestavy"), icon: "pt-origin", tone: "file", active: atOrigin.on, keepOpen: true, hint: tr("díl kreslený na svém místě zůstane, kde je; jinak se odloží vedle"), onClick: () => atOrigin.set(!atOrigin.on) }]
     : [];
   return [...origin, { divider: true, label: tr("Otevřené díly") }, ...items, { divider: true }, { id: "ins-file", label: tr("Ze souboru… (.mcad, STEP, IGES, STL)"), icon: "import", tone: "file", onClick: fromFile }];
 }

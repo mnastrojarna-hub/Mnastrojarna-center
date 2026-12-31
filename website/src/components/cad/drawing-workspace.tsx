@@ -785,7 +785,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     // řez A–A zapnutý po průřezu / detailu A: ten dostane další volné písmeno
     const letter = k === "section" && v && !opts.section ? yieldSectionLetter(opts, ann) : null;
     if (letter) setAnn(letter.anns);
-    setOpts((o) => ({ ...o, ...(letter?.patch ?? {}), [k]: v }));
+    setOpts((o) => ({ ...o, ...(letter?.patch ?? {}), ...(k === "section" && !v ? { sectionIn: undefined } : {}), [k]: v })); // vypnutý řez nezůstane potají na místě pohledu
     if (letter) flash(tr("Písmeno A má řez A–A – dosavadní A na listu je teď {0}.", letter.to));
   };
   // zaškrtnutí pohledu je změna listu jako formát (dřív bez markDirty – u listu bez Chytrých kót se neuložilo vůbec; 22f)
