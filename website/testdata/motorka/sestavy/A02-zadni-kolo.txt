@@ -5,6 +5,7 @@ otevřít "Střed kotouče zadní.mcad"
 otevřít "Unášeč kotouče.mcad"
 otevřít "Unašeč rozety.mcad"
 otevřít "Osa zadního kola.mcad"
+otevřít "Matice osy M30.mcad"
 otevřít "Rozpěrka zadního kola pravá.mcad"
 otevřít "Rozpěrka zadního kola levá.mcad"
 otevřít "Ventilek.mcad"
@@ -26,5 +27,6 @@ vložit "Ložisko 6206-2RS" v 0 -52 0 otočení 90 0 0 jako "Ložisko P"
 vložit "Rozpěrka zadního kola levá" v 0 57 0
 vložit "Rozpěrka zadního kola pravá" v 0 -112 0
 vložit "Osa zadního kola" v 0 0 0
+vložit "Matice osy M30" v 0 159.7 0
 vložit "Ventilek" v 0 0 184 otočení 180 0 0
 stav

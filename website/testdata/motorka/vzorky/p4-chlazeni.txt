@@ -1,0 +1,12 @@
+otevřít "Chladič.mcad"
+otevřít "Hadice chladiče k čerpadlu.mcad"
+otevřít "Hadice mezi chladiči.mcad"
+otevřít "Ventilátor chladiče.mcad"
+nová sestava "Chlazení bez kabelů k řídítkům"
+vložit "Chladič" v 1160 152 640 otočení 0 -15.6 0 jako "C01-1"
+vložit "Chladič" v 1160 -152 640 otočení 0 -15.6 0 jako "C01-2"
+vložit "Ventilátor chladiče" v 1143.24 152 635.321 otočení 0 -15.6 0 jako "C02-1"
+vložit "Ventilátor chladiče" v 1143.24 -152 635.321 otočení 0 -15.6 0 jako "C02-2"
+vložit "Hadice mezi chladiči" v 0 0 0
+vložit "Hadice chladiče k čerpadlu" v 0 0 0
+stav
