@@ -1519,12 +1519,15 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
   if (doc.kind === "assembly") {
     const comps = (doc as { components?: (Parameters<typeof bomCells>[0] & { id: string; textBy?: Src })[] }).components ?? [];
     const positions = posDesignations(comps);
+    const judged = new Map<string, ReturnType<typeof bomCellIssue>>(); // tisíce kusů nesou tentýž text (VE28-02)
     for (const c of comps) {
       if (!c.textBy) continue;
       for (const [f, v] of bomCells(c)) {
         // název komponenty z vloženého dílu (ten hlídá díl sám) – jen přejmenování / přezdívka od agenta
         if (f === "material" && c.source?.kind === "part") continue;
-        const bi = bomCellIssue(f, v, positions);
+        const k = `${f}|${v}`;
+        let bi = judged.get(k);
+        if (bi === undefined) judged.set(k, (bi = bomCellIssue(f, v, positions)));
         if (bi) push({ code: bi.code, by: c.textBy, sheet: -1, key: `comp:${c.id}:${f}`, item: v, text: tr("kusovník – komponenta „{0}“ ({1}): {2}", c.name ?? "", f, bi.text) });
       }
     }

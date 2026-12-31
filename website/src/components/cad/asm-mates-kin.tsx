@@ -14,6 +14,7 @@ import { MATE_LABEL, dirLabel, faceAreas, worldGeo, type FaceGeo, type KinMateTy
 import type { AsmComponent, CadDoc, ComponentSource, MateRef, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { flattenLeaves, matrixToPlacement } from "./asm-flatten";
+import { partLabel } from "@/cad/leaf-ref";
 import { CadIcon } from "./cad-icons";
 import { Num } from "./props";
 import type { SelItem } from "./selection";
@@ -112,7 +113,7 @@ function useCompEnts(doc: CadDoc, compId: string | null): { rows: EntRowUi[]; lo
     if (loaded.sig !== sig) return out;
     for (const l of leaves) {
       const pl = matrixToPlacement(l.matrix);
-      const part = l.id !== l.topId ? l.path.slice(1).join(" › ") : undefined;
+      const part = partLabel(leaves, l);
       const p = loaded.parts[l.key];
       if (!p) continue;
       for (const f of p.faces) out.push({ leafId: l.id, part, index: f.i, kind: entKindOf(f.info), g: worldGeo(pl, f.info), size: f.area ?? 0 });

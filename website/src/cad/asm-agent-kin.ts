@@ -12,7 +12,7 @@ import type { MotionCmd } from "./agent-motion";
 import type { MotorLeg } from "./motor-model";
 import { moveNotes } from "./w28pohyb/move-report";
 import { gearSenses, senseCodes, senseLine, sensesOf, wheelsOf } from "./w28pohyb/gear-sense";
-import { codesOf, ensureBuilt, faceInfo, geoProvider, leafId, movedText, partFaces, pathNames, solveAsm, solveNotes, STATUS_WORD, type AsmEnv, type AsmResult } from "./asm-agent";
+import { codesOf, ensureBuilt, faceInfo, geoProvider, leafId, movedText, partFaces, partNames, solveAsm, solveNotes, STATUS_WORD, type AsmEnv, type AsmResult } from "./asm-agent";
 import { modelRev } from "./engine/result-key";
 import { tr } from "./i18n";
 // kolize pohybu podle tříd (vlna 22, bod 5): zařazení při výpočtu kroku, souhrny a `pohyb krok` – cad/clash-motion.ts, clash-report.ts
@@ -61,7 +61,7 @@ export type MotionSignal = { play?: boolean; loop?: boolean; stop?: boolean; ste
 /* ───────────────────────── entity komponent ───────────────────────── */
 
 /** Entita komponenty ve světových souřadnicích: plocha / hrana / vrchol listového dílu. */
-export type EntRow = { leafId: string; part?: string; index: number; ent?: "edge" | "vertex"; kind: EntKind; g: FaceGeo; size: number };
+export type EntRow = { leafId: string; part?: string; /** `part` bez pořadí stejných dílů */ base?: string; index: number; ent?: "edge" | "vertex"; kind: EntKind; g: FaceGeo; size: number };
 const LIMIT = ENT_FIRST_LIMIT; // N19-09: první dávka hran / obecných ploch, zbytek dílu líně (`full`)
 
 /** Entity komponenty nejvyšší úrovně (u podsestavy všech jejích dílů): plochy (i obecné), hrany a vrcholy podle potřeby. */
@@ -70,10 +70,10 @@ export async function compEntRows(doc: CadDoc, compId: string, env: AsmEnv, want
   const leaves = flattenAssembly(doc).filter((l) => l.path[0] === compId);
   const built = await ensureBuilt(env, leaves);
   const rows: EntRow[] = [];
-  for (const l of leaves) {
+  const names = partNames(doc, leaves);
+  for (const [n, l] of leaves.entries()) {
     const r = built.get(l.key);
-    const part = l.path.length > 1 ? pathNames(doc, l.path).slice(1).join(" › ") : undefined;
-    const base = { leafId: leafId(l), ...(part ? { part } : {}) };
+    const base = { leafId: leafId(l), ...names[n] };
     if (want.face) {
       const pf = await partFaces(env, l.key, r);
       const seen = new Set<number>();
@@ -133,12 +133,12 @@ export function pickEnt(spec: FaceSpec | undefined, rows: EntRow[], kinds: EntKi
     return l ? tr("vhodné: {0}{1}", l, ok.length > 12 ? tr(" … (celkem {0})", ok.length) : "") : tr("žádná vhodná entita ({0})", kindsText(kinds));
   };
   if (spec?.index !== undefined) {
-    const hit = rows.filter((r) => r.index === spec.index && r.ent === spec.ent && (!spec.leaf || (r.part ?? "").toLowerCase().endsWith(spec.leaf.toLowerCase())));
+    const hit = rows.filter((r) => r.index === spec.index && r.ent === spec.ent && (!spec.leaf || [r.part, r.base].some((x) => (x ?? "").toLowerCase().endsWith(spec.leaf!.toLowerCase()))));
     if (!hit.length) throw new Error(tr("{0}komponenta „{1}“ nemá {2} – {3}", what, compName, spec.raw, offer()));
     if (!accepts(kinds, hit[0].kind)) throw new Error(tr("{0}{1} komponenty „{2}“ je {3} – vazba potřebuje {4}; {5}", what, spec.raw, compName, tr(KIND_TEXT[hit[0].kind]), kindsText(kinds), offer()));
     return hit[0];
   }
-  let list = spec?.leaf ? ok.filter((r) => leafMatch(r.part, spec.leaf!)) : ok;
+  let list = spec?.leaf ? ok.filter((r) => leafMatch(r, spec.leaf!)) : ok;
   if (spec) {
     const W = faceArgWords();
     let side: Vec3 | null = null;

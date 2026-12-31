@@ -6,7 +6,9 @@
 import { describe, expect, it } from "vitest";
 import { engine } from "../w25replay/fresh-session";
 import { CODE_ADVICE } from "../engine/code-advice";
-import { layoutCandidates, layoutFixNote } from "./overlap-layout-fix";
+import type { DrawingCompute } from "../drawing-agent";
+import { emptyDoc, type CadDoc } from "../types";
+import { layoutCandidates, layoutFix, layoutFixNote } from "./overlap-layout-fix";
 
 type Lang = "cs" | "en" | "de";
 const S = ['nový díl "Lišta"', "kvádr 36 24 4", "díra 2 skrz v 3 3 v 7 3 v 11 3 v 15 3 v 19 3 v 23 3 v 27 3 v 31 3", "díra 2 skrz v 3 21 v 7 21 v 11 21 v 15 21 v 19 21 v 23 21 v 27 21 v 31 21", "výkres A4 měřítko 5:1 pohledy přední,horní", "výkres dokótovat"];
@@ -73,4 +75,14 @@ describe("drawing.overlap: formát / měřítko jen ověřené zkouškou", () =>
     expect(n).toMatch(/nesníží/);
     expect(n).not.toMatch(/oprava ověřená/);
   });
+});
+
+it("list s více než 200 000 čarami: nezkouší se, ale řekne se to i s tím, co udělat", async () => {
+  const doc = { ...emptyDoc("Velká"), drawings: [{ id: "s1", options: {}, meta: {}, annotations: [] }] } as unknown as CadDoc;
+  let n = 0;
+  const compute = (async () => (n++, { sheet: { name: "A3", w: 420, h: 297 }, scaleValue: 0.05, polys: new Array(200_001) })) as unknown as DrawingCompute;
+  const f = await layoutFix(doc, 0, compute, undefined, 3);
+  expect(f).toEqual({ lines: 200_001, next: "výkres A2" });
+  expect(n).toBe(1);
+  expect(layoutFixNote(f)).toMatch(/MCAD nezkoušel.*200001.*zkuste sami výkres A2.*podsestavy na vlastní listy/);
 });

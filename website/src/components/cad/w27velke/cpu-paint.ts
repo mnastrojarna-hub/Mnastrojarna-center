@@ -311,7 +311,8 @@ export class CpuPaint {
 
       this.onFrame?.(this.took, s.moving);
     }
-    if (s.fine >= 0) this.fineAt = s.fine + 1;
+    // změna pohledu nebo scény během vzorku: vyhlazení začne znovu – pokračování by nový obraz smíchalo se starým, nebo ho nechalo vybledlý
+    if (s.fine >= 0 && !this.want) this.fineAt = s.fine + 1;
     if (this.want) this.next();
   }
 
