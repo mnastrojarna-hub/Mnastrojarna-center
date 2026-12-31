@@ -23,6 +23,13 @@ if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '
 
 const probe = () => {
   window.__lt = [];
+  // `__pozdrzet` = o kolik ms později dostane jádro pokyn ke čtení struktury (viz krok Zrušit při čtení struktury)
+  const send = Worker.prototype.postMessage;
+  Worker.prototype.postMessage = function (m, ...rest) {
+    const ms = m?.op === 'stepSplit' ? window.__pozdrzet || 0 : 0;
+    if (ms) setTimeout(() => send.call(this, m, ...rest), ms);
+    else send.call(this, m, ...rest);
+  };
   // hláška o otevření zmizí sama – při dlouhém kreslení dřív, než se na ni test zeptá: zapsat ji hned, jak vznikne
   addEventListener('DOMContentLoaded', () => new MutationObserver((l) => {
     for (const m of l) for (const n of m.addedNodes.length ? m.addedNodes : [m.target]) if (/Otevírání souboru .* zrušeno/.test(n.textContent || '')) window.__zruseno = Date.now(); else if (/zobrazena za|se nepodařilo/.test(n.textContent || '')) window.__done = Date.now();
@@ -150,10 +157,12 @@ async function measure(p, name) {
       // ── Zrušit z ukazatele průběhu, pak dočíst; PC i telefon ──
       for (const [who, view] of [['PC', pc], ['telefon', { width: 390, height: 844 }]].filter((x) => !process.env.E2E_WHO || x[0] === process.env.E2E_WHO)) {
         const { ctx, p } = await session(b, null, view);
-        // Zrušit už při čtení struktury: žádná nová záložka, žádná chyba. Struktura se čte zlomek sekundy, proto se klikne hned,
-        // jak se tento krok na ukazateli objeví
+        // Zrušit už při čtení struktury: žádná nová záložka, žádná chyba. Ukazatel se objeví až po 0,3 s a překresluje se čtyřikrát
+        // za sekundu, takže krok kratší než zhruba půl vteřiny nemusí být vidět vůbec – na rychlém stroji se tu dřív marně čekalo.
+        // Čtení se proto pozdrží (jako u velkého souboru nebo pomalého počítače) a klikne se, jak se krok na ukazateli objeví
         await p.evaluate(() => {
           window.__zruseno = window.__krok = 0;
+          window.__pozdrzet = 3000;
           const o = new MutationObserver(() => {
             const t = document.querySelector('[data-compute-label]')?.textContent || '';
             const b = document.querySelector('[data-compute-cancel]');
@@ -169,6 +178,7 @@ async function measure(p, name) {
         await p.waitForFunction(() => window.__zruseno, null, { timeout: 15000 });
         await idle(p);
         ok((await p.locator('[data-asm-missing]').count()) === 0, `${who}: Zrušit při čtení struktury nic neotevřelo`);
+        await p.evaluate(() => (window.__pozdrzet = 0));
         await openByMenu(p);
         await p.waitForFunction(() => /Načítám díl/.test(document.querySelector('[data-compute-label]')?.textContent || '') && Number(document.querySelector('[data-compute-pct]')?.getAttribute('data-compute-pct') || 0) >= 5, null, { timeout: 240000, polling: 50 });
         const label = await p.locator('[data-compute-label]').innerText();

@@ -1897,7 +1897,7 @@ export function bodyInfos(bodies: NamedBody[], knownVolume?: number): BodyInfo[]
 }
 
 /** Síť ploch a hran tělesa rovnou jako typovaná pole (deska se stovkami děr rychle: w28rychlost/flat-mesh.ts). */
-export const meshArrays = (body: Shape, tolerance: number, angular: number): KernelMesh => bodyMesh(body, tolerance, angular);
+export const meshArrays = (body: Shape, tolerance: number, angular: number, round = false): KernelMesh => bodyMesh(body, tolerance, angular, round);
 
 /** Síť, hrany, vrcholy a metriky libovolného tělesa (i složeného – např. podsestavy). */
 export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; paramErrors?: string[]; t0?: number; tolerance?: number; light?: boolean; quality?: MeshQuality; /** díl z postupu: přesná obálka i u složitého tvaru (import ji má ze sítě) */ exactBox?: boolean } = {}): BuildResult & { body: Shape | null } {
@@ -1914,7 +1914,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   const tol = opts.tolerance ?? mp.tolerance;
   if (big) perfMark("kernel.bounds", Date.now() - tm, { light: o.light ? 1 : 0 });
   tm = Date.now();
-  const m = meshArrays(body, tol, mp.angular);
+  const m = meshArrays(body, tol, mp.angular, !big); // zaoblení děr a čepů bez zbytečně husté sítě (VE28-13); velká tělesa z ní berou objem → síť jádra
   if (big) perfMark("kernel.mesh", Date.now() - tm, { triangles: m.triangles.length / 3, tolerance: +tol.toFixed(3), wasmMB: wasmMB() });
   const faces = body.faces;
   const edges = body.edges;

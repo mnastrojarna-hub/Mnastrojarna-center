@@ -41,7 +41,7 @@ const [PART, ASM, OKNO] = [Number(process.env.DIL_MS || 2000), Number(process.en
   };
   const last = names[29];
   await step('díl: změna posledního prvku', [42, 44, 46].map((d) => `upravit "${last}" radius=${d / 2}`), PART);
-  await step('díl: změna kóty prvního prvku', [31, 32, 33].map((h) => `upravit "${names[0]}" size.2=${h}`), PART);
+  await step('díl: změna kóty prvního prvku', [302, 304, 306].map((h) => `upravit "${names[0]}" size.0=${h}`), PART);
   // sestava s 1 000 součástmi: 10 řad po 99 kolících, deska a 9 dalších kusů desky
   const asm = ['nový díl "Kolík"', 'válec 6 40', 'zaoblit vše 0.5', 'nová sestava "Sto"', 'vložit "Deska"'];
   for (let i = 0; i < 9; i++) asm.push(`vložit "Kolík" v 200 ${i * 10} ${i * 50} jako "Řada ${i + 1}"`, `sestava pole "Řada ${i + 1}" kruhové 111 osa Z`);

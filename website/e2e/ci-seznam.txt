@@ -73,6 +73,7 @@ cad-w28-okno
 cad-w28-okno-prace
 cad-w28-velky-list
 cad-w28-zmena
+cad-w28-stejne-dily
 cad-w20-3d
 cad-nowebgl
 w26vykon/cad-perf-reopen
