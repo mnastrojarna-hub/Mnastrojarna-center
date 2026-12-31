@@ -18682,6 +18682,7 @@ export const EN: Record<string, string> = {
  "Velké sestavy ukládat do cloudu bez ptaní": "Save large assemblies to the cloud without asking",
  "Velké sestavy v cloudu: --cloud[=DNÍ] (nebo MCAD_CLOUD=1) povolí příkaz „mezipaměť uložit cloud“ a otevře dřív uloženou sestavu z cloudu. Bez přepínače se do cloudu nic neposílá; posílá se jen zašifrované zobrazení bez názvů, samo se smaže (výchozí 10 dní).": "Large assemblies in the cloud: --cloud[=DAYS] (or MCAD_CLOUD=1) allows the command \"cache save cloud\" and opens a previously saved assembly from the cloud. Without the switch nothing is sent to the cloud; only the encrypted display without names is sent and it is deleted automatically (10 days by default).",
  "velké těleso, {0} ploch – měřeno ze sítě, platnost se nekontroluje": "large body, {0} faces – measured from the mesh, validity is not checked",
+ "velké těleso, {0} ploch – platnost se nekontroluje": "large body, {0} faces – validity is not checked",
  "Velký průměr": "Large diameter",
  "velmi hrubá": "very coarse",
  "ven": "outward",

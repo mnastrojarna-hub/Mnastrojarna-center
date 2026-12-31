@@ -6,8 +6,7 @@
  * nevymýšlí: spočítá se napětí a bezpečnost až po zadání Re= a Rm=.
  */
 import { materialClass } from "../agent-strict";
-import { materialDensity } from "@/lib/mesh-metrics";
-import { densityInfo, type MassSource } from "../mass-model";
+import { densityInfo, gradeDensity, type MassSource } from "../mass-model";
 
 export type Mech = {
   /** MPa, –, kg/m³, 1/K */
@@ -137,7 +136,7 @@ export function mechOf(d: MassSource, given: MechGiven = {}): Mech | null {
   // třída podle označení (i když v dokumentu zůstala výchozí ocel), jinak zvolená třída
   const of = d.materialName?.trim() ? materialClass(d.materialName) : null;
   const dens = densityInfo(d);
-  const info = of ? { cls: of, by: dens.by === "own" ? "own" : "class", value: dens.by === "own" ? dens.value : materialDensity(of) } : dens;
+  const info = of ? { cls: of, by: dens.by === "own" ? "own" : "class", value: dens.by === "own" ? dens.value : gradeDensity(of, d.materialName) } : dens;
   const name = d.materialName?.trim() || info.cls;
   const known = info.by === "class" || info.by === "own" ? ELASTIC[info.cls] : undefined;
   const rho = given.rho ?? (info.value === null ? undefined : info.value * 1000);

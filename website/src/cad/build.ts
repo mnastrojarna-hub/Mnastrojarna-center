@@ -1901,6 +1901,22 @@ export function meshArrays(body: Shape, tolerance: number, angular: number) {
   }
 }
 
+/** do kolika ploch se objem velkého dílu z postupu počítá přesně (jádro ~0,1 ms na rovinnou, ~1 ms na volnou plochu) */
+const EXACT_VOLUME_FACES = 10 * BIG_FACES;
+/** přesný objem, plocha a setrvačnost; nesedí-li se sítí o víc než 2 % (vadná plocha v jádře), zůstane odhad ze sítě */
+function exactMass(body: Shape, mesh: number): { volume: number; area: number; inertia: UnitInertia } | null {
+  try {
+    const fine = splineMass(body);
+    if (fine && Math.abs(fine.volume - mesh) <= 0.02 * Math.abs(mesh)) return fine;
+    if (fine) return null;
+    const vp = r.measureShapeVolumeProperties(body);
+    return Math.abs(vp.volume - mesh) <= 0.02 * Math.abs(mesh) ? { volume: vp.volume, area: r.measureArea(body), inertia: kernelInertia(vp.wrapped)! } : null;
+  } catch (bug0) {
+    noteBug(bug0, "build.exactMass");
+    return null;
+  }
+}
+
 /** Síť, hrany, vrcholy a metriky libovolného tělesa (i složeného – např. podsestavy). */
 export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; paramErrors?: string[]; t0?: number; tolerance?: number; light?: boolean; quality?: MeshQuality; /** díl z postupu: přesná obálka i u složitého tvaru (import ji má ze sítě) */ exactBox?: boolean } = {}): BuildResult & { body: Shape | null } {
   const t0 = o.t0 ?? Date.now();
@@ -1933,12 +1949,21 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   let inertia: UnitInertia | undefined;
   let bb: [Vec3, Vec3];
   let exact = !big;
+  let measured = !big;
   if (big) {
     const mm = meshMetrics(m.vertices, m.triangles);
     volume = mm.volume;
     area = mm.area;
     exact = !!o.exactBox && faces.length <= 20 * BIG_FACES;
     bb = exact ? (body.boundingBox.bounds as [Vec3, Vec3]) : mm.bbox;
+    if (exact && faces.length <= EXACT_VOLUME_FACES) {
+      // MO28-83: hmotnost dílu z postupu má být přesná i u tisíců ploch (disk se zámky) – odhad ze sítě byl vedle až o 0,17 %
+      tm = Date.now();
+      const p = exactMass(body, mm.volume);
+      if (p) ({ volume, area, inertia } = p);
+      measured = !!p;
+      perfMark("kernel.volume", Date.now() - tm, { faces: faces.length });
+    }
   } else {
     try {
       const fine = splineMass(body); // plochy z hladkých křivek jádro integruje nepřesně (MO28-15)
@@ -1970,7 +1995,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   if (solids === 0) {
     volume = 0;
     volumeFailed = false; // bez tělesa není co měřit (objem „–“, ne ⚠ geom.volume-failed)
-  } else if (free && !big && !volumeFailed)
+  } else if (free && measured && !volumeFailed)
     try {
       volume = solidsVolume(body);
     } catch (bug0) {
@@ -1978,14 +2003,14 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
       /* zůstane objem celého tvaru */
     }
   if (!solids) inertia = undefined;
-  else if (big || free || !inertia) inertia = meshInertia(m.vertices, m.triangles);
+  else if (!measured || free || !inertia) inertia = meshInertia(m.vertices, m.triangles);
   return {
     status,
     paramErrors,
     body,
     ms: Date.now() - t0,
     mesh: { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups, ...withoutSeams(body, m.lines, edgeGroups), ...(solids === 0 || free ? { open: true } : {}) },
-    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(big ? { approx: true } : {}), ...(big && exact ? { exactBox: true } : {}), ...(volumeFailed ? { volumeFailed: true } : {}), ...(inertia ? { inertia } : {}) },
+    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(measured ? {} : { approx: true, ...(exact ? { exactBox: true } : {}) }), ...(volumeFailed ? { volumeFailed: true } : {}), ...(inertia ? { inertia } : {}) },
     vertices: safeVertices(body),
   };
 }

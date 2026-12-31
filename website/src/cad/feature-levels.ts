@@ -38,7 +38,7 @@ export type FeatureEffect = {
   level: EffectLevel;
 };
 /** proč se platnost tělesa nekontrolovala: počet ploch nad limitem po prvku / na konci stavby, těleso měřené ze sítě */
-export type BodyUnchecked = "feature-faces" | "feature-none" | "final-faces" | "approx";
+export type BodyUnchecked = "feature-faces" | "feature-none" | "final-faces" | "big" | "approx";
 export type BodyCheck = {
   /** počet objemových těles */
   solids: number;
@@ -161,11 +161,14 @@ export function effectText(e: FeatureEffect | undefined): string {
   return head;
 }
 
+/** proč se platnost konečného tělesa nekontrolovala (velké těleso může mít objem přesný – MO28-83) */
+const finalWhy = (f: { approx?: boolean; faces: number }): BodyUnchecked => (f.approx ? "approx" : f.faces > FINAL_CHECK_FACES ? "final-faces" : "big");
 /** důvod nezkontrolované platnosti (s čísly) */
 export function uncheckedText(b: Pick<BodyCheck, "why" | "faces">): string {
   if (b.why === "feature-faces") return tr("{0} ploch > {1} – platnost se ověří na konci stavby", b.faces, FEATURE_CHECK_FACES);
   if (b.why === "feature-none") return tr("po tomto prvku se platnost nekontroluje – ověří se na konci stavby");
   if (b.why === "final-faces") return tr("{0} ploch > {1}", b.faces, FINAL_CHECK_FACES);
+  if (b.why === "big") return tr("velké těleso, {0} ploch – platnost se nekontroluje", b.faces);
   if (b.why === "approx") return tr("velké těleso, {0} ploch – měřeno ze sítě, platnost se nekontroluje", b.faces);
   return tr("kontrola se neprovedla");
 }
@@ -237,7 +240,7 @@ export function settleBodyChecks(status: readonly FeatureStatus[], final: FinalC
   return status.map((s) => {
     if (invalidLead && s.warning?.includes(invalidLead)) bad = true;
     if (!s.body || s.body.valid !== null) return s;
-    if (final.valid === undefined) return { ...s, body: { ...s.body, why: final.approx ? ("approx" as const) : ("final-faces" as const), faces: final.faces } };
+    if (final.valid === undefined) return { ...s, body: { ...s.body, why: finalWhy(final), faces: final.faces } };
     const { why: _why, ...rest } = s.body;
     void _why;
     return { ...s, body: { ...rest, valid: final.valid ? true : !bad } };
@@ -252,6 +255,6 @@ export function geometryText(m: { valid?: boolean; solids?: number; faces: numbe
   const how = ` · ${m.validCheck === "exact" ? tr("přesná kontrola") : tr("rychlá kontrola")}`;
   if (m.solids === 0) return tr("ŽÁDNÉ objemové těleso (jen plochy) – export STEP nedá solid");
   if (m.valid === false) return tr("NEPLATNÁ (sebeprotínající nebo neorientovatelné plochy) – export STEP může selhat; opravte prvek označený ⚠") + bodies + how;
-  if (m.valid === undefined) return tr("nezkontrolováno ({0})", uncheckedText({ why: m.approx ? "approx" : "final-faces", faces: m.faces })) + bodies;
+  if (m.valid === undefined) return tr("nezkontrolováno ({0})", uncheckedText({ why: finalWhy(m), faces: m.faces })) + bodies;
   return tr("platná") + bodies + how;
 }

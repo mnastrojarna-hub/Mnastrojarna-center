@@ -15,7 +15,7 @@ import { MATERIALS } from "@/lib/mesh-metrics";
 import { materialClass } from "./agent-strict";
 import { codeText } from "./engine/codes";
 import { tr } from "./i18n";
-import { densityClass, densityInfo, openMaterial, type MassSource } from "./mass-model";
+import { densityClass, densityInfo, gradeDensity, openMaterial, type MassSource } from "./mass-model";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss");
 
@@ -86,7 +86,7 @@ export function designationNote(materialName: string | undefined, material: stri
   if (!n || materialOpen(n)) return null;
   const cls = MATERIALS.find((x) => x.id === densityClass({ material, materialName })) ?? MATERIALS[0];
   const of = materialClass(n);
-  if (of === cls.id) return { code: "material.class", args: [n, `${cls.label} (${cls.density} g/cm³)`] };
+  if (of === cls.id) return { code: "material.class", args: [n, `${cls.label} (${gradeDensity(cls.id, n)} g/cm³)`] };
   // označení oceli u podtřídy oceli (ČSN 11 523 × 1.2311): stejná skupina – hustota podle zvolené podtřídy, žádný rozpor (ℹ)
   if (of && steelOf(of) === steelOf(materialFamily(cls.id))) return { code: "material.class-family", args: [n, MATERIALS.find((x) => x.id === of)?.label ?? of, cls.label, cls.density] };
   // označení JINÉ rozpoznané třídy (ČSN 11 423 = ocel, třída dokumentu nerez – `materiál nerez` po označení, nabídka Materiál

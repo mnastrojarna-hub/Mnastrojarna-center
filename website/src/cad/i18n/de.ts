@@ -18682,6 +18682,7 @@ export const DE: Record<string, string> = {
  "Velké sestavy ukládat do cloudu bez ptaní": "Große Baugruppen ohne Nachfrage in der Cloud speichern",
  "Velké sestavy v cloudu: --cloud[=DNÍ] (nebo MCAD_CLOUD=1) povolí příkaz „mezipaměť uložit cloud“ a otevře dřív uloženou sestavu z cloudu. Bez přepínače se do cloudu nic neposílá; posílá se jen zašifrované zobrazení bez názvů, samo se smaže (výchozí 10 dní).": "Große Baugruppen in der Cloud: --cloud[=TAGE] (oder MCAD_CLOUD=1) erlaubt den Befehl „zwischenspeicher speichern cloud“ und öffnet eine früher gespeicherte Baugruppe aus der Cloud. Ohne den Schalter wird nichts in die Cloud gesendet; gesendet wird nur die verschlüsselte Anzeige ohne Namen, sie wird automatisch gelöscht (standardmäßig nach 10 Tagen).",
  "velké těleso, {0} ploch – měřeno ze sítě, platnost se nekontroluje": "großer Körper, {0} Flächen – aus dem Netz gemessen, Gültigkeit wird nicht geprüft",
+ "velké těleso, {0} ploch – platnost se nekontroluje": "großer Körper, {0} Flächen – Gültigkeit wird nicht geprüft",
  "Velký průměr": "Großer Durchmesser",
  "velmi hrubá": "sehr grob",
  "ven": "nach außen",
