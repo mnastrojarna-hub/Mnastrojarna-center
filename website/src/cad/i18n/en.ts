@@ -6271,6 +6271,7 @@ export const EN: Record<string, string> = {
  "jiný": "other",
  "jiný díl jako další těleso tohoto dílu": "another part as one more body of this part",
  "jiný díl, soubor nebo šroub z knihovny jako další těleso v tomto dílu": "another part, a file or a screw from the library as one more body in this part",
+ "jiný formát ani měřítko MCAD nezkoušel, list je na to příliš velký (čar: {0}) – zkuste sami {1}, výkres stav pak ukáže, jestli překryvů ubylo; přehlednější je nakreslit podsestavy na vlastní listy": "MCAD did not try another sheet size or scale, the sheet is too large for that (lines: {0}) – try {1} yourself, drawing status then shows whether there are fewer overlaps; drawing the subassemblies on their own sheets is easier to read",
  "jiný formát: MP4 ani GIF CLI nevyrábí – WebM vytvoří aplikace v prohlížeči (stejný příkaz pohyb export webm), sekvenci PNG s časováním pohyb export png (ZIP, v casovani.txt příkaz ffmpeg pro WebM / MP4)": "other formats: the CLI makes neither MP4 nor GIF – the browser app makes WebM (same command motion export webm), a timed PNG sequence comes from motion export png (ZIP, casovani.txt holds the ffmpeg command for WebM / MP4)",
  "jiný materiál": "a different material",
  "jiný počet než v modelu {0}": "quantity differs from the model {0}",

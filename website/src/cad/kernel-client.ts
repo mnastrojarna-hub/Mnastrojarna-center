@@ -457,7 +457,7 @@ export function makeKernelClient(t: KernelTransport) {
     measureEnt: (a: { src: ShapeSrc; ref: EntRef }, b: { src: ShapeSrc; ref: EntRef } | null) => call({ op: "measureEnt", a, b }),
     /** měření pro příkaz „měřit“ / window.mcad.measure (measure.ts): `doc` = díl, který se postaví a změří; `sources` = díly komponent sestavy */
     measure: (q: MeasureQuery, o: { doc?: CadDoc; density?: number | null; sources?: { key: string; source: ComponentSource }[] } = {}) => call({ op: "measure", q, ...o }),
-    drawing: (doc: CadDoc, meta: DrawingMeta, opts?: Partial<DrawingOptions>) => call({ op: "drawing", doc, meta: withTitleRight(meta), opts }).then(lazyFiles),
+    drawing: (doc: CadDoc, meta: DrawingMeta, opts?: Partial<DrawingOptions>) => call({ op: "drawing", doc, meta: withTitleRight(meta), opts }).then(async (d) => lazyFiles(d.pack ? await (await import("./w28rychlost/big-pack")).unpackSheet(d) : d) as Promise<typeof d>),
     /** plochy třídy A: návaznost hran, hřebeny křivosti, řídicí body plochy (surf-query.ts); `doc` = postavit nejdřív tento díl */
     surfA: (q: SurfQuery, doc?: CadDoc) => call({ op: "surfA", q, doc }),
   };

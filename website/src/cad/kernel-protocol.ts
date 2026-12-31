@@ -150,7 +150,8 @@ export interface KernelResults {
   faceOwner: FaceOwner | null;
   measureEnt: MeasureResult;
   measure: MeasureReport;
-  drawing: DrawingResult & { smart?: SmartDims };
+  /** `pack` = hrany velkého listu v přenosných polích (w28rychlost/big-pack.ts), klient je hned rozbalí */
+  drawing: DrawingResult & { smart?: SmartDims; pack?: import("./w28rychlost/big-pack").SheetPack };
   refInfo: { geo: Geo | null; sig: Sig | null; error?: string };
   refRebase: { ref: Ref } | { error: string };
   planeDef: { plane: ResolvedPlane | null; error?: string };
