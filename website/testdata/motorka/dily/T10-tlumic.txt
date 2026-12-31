@@ -15,8 +15,8 @@ válec 36 24 v 0 -12 280 osa Y
 válec 28 30 v 0 0 246
 # vyrovnávací nádobka
 kvádr 60 30 24 v 10 -15 244
-válec 44 128 v 66 0 142
-kužel 44 36 5 v 66 0 270
+válec 44 120 v 66 0 142
+kužel 44 36 5 v 66 0 262
 válec 12 40 v 0 -20 0 osa Y odebrat
 válec 12 40 v 0 -20 280 osa Y odebrat
 stav

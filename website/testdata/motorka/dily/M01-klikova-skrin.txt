@@ -15,7 +15,7 @@ skica XZ odsazení -78: čára 676 346 r 8 676 450 r 8 740 461 850 546 888 546 9
 vysunout 163 odebrat
 # žebra
 kvádr 220 8 10 v 720 40 278
-kvádr 220 8 10 v 720 -48 278
+kvádr 220 8 10 v 720 -36 278
 kvádr 220 8 10 v 720 -4 276
 # olejová vana
 skica XZ odsazení -70: čára 740 290 740 274 r 6 760 268 r 6 900 268 r 6 926 274 r 6 926 290 uzavřít

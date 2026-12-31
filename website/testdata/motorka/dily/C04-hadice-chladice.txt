@@ -3,5 +3,5 @@ nový díl "Hadice chladiče k čerpadlu"
 materiál EPDM
 hustota 1,15
 barva #131416
-trubka ohýbaná 28 20 r 40 body 998.6 110 322; 1060 114 326; 1140 140 440; 1179.3 149 518
+trubka ohýbaná 29 22.2 r 30 body 986 111.2 322; 1036 111.2 322; 1080 124 420; 1179.3 149 518
 stav

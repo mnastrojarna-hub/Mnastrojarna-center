@@ -29,7 +29,7 @@ sestava pole "Šroub P" kruhové 6 osa Y
 vložit "Ložisko 6205-2RS" v 0 52 0 otočení 90 0 0 jako "Ložisko L"
 vložit "Ložisko 6205-2RS" v 0 -37 0 otočení 90 0 0 jako "Ložisko P"
 vložit "Rozpěrka předního kola" v 0 52 0 jako "Rozpěrka L"
-vložit "Rozpěrka předního kola" v 0 -90 0 jako "Rozpěrka P"
+vložit "Rozpěrka předního kola" v 0 -81.8 0 jako "Rozpěrka P"
 vložit "Osa předního kola" v 0 0 0
 vložit "Ventilek" v 0 0 208.7 otočení 180 0 0
 stav

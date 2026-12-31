@@ -643,3 +643,27 @@ vlastní zdroj v jazyce C přeložený do WebAssembly (34 kB, načte se až s ok
 odtržení za hranatým dílem; konečné prvky na síti pevnosti potřebují síť vzduchu, kterou nemáme, a řádově víc paměti. Mez metody: vrstva
 u stěny musí mít aspoň tři oka, to v prohlížeči stačí do Reynoldsova čísla kolem 150 až 400. Nad ním je obraz proudění k orientaci
 a odpor se neoznačí za spolehlivý; přesné číslo pro rychlý vzduch je úkol pro server.
+
+## MT28 – motorka 1:1 (31. 12. 2026)
+
+Ukázková motorka na úvodní stránce překreslená znovu z veřejných údajů (texty `website/testdata/motorka`, rozměry a jejich zdroj
+v tamním README). Cestou zkoušen MCAD; „opraveno“ = v kódu s testem na větvi, na web půjde společně.
+
+| Bod | Nález | Jak to má být | Stav |
+| --- | --- | --- | --- |
+| MT28-01 | `export glb` samotného dílu zahodil jeho barvu | díl v GLB nese název i barvu jako kus v sestavě | **opraveno**, test `glb.test.ts` |
+| MT28-02 | Hláška „zaoblení se nevejde na úsek“ neřekla, jaký poloměr projde | u každého bodu největší možný poloměr | **opraveno**, test `agent-more.test.ts` |
+| MT28-03 | `prvek loft` s `thin` přes otevřené profily hlásí „profily se kříží“, i když se nekříží | tenká plocha z otevřených profilů, nebo pravdivá hláška s odkazem na `surf.loft` a `surf.thicken` | otevřené (jde obejít) |
+| MT28-04 | `--formats` v CLI nezná `glb`, umí ho jen příkaz `export glb` | stejný seznam formátů na obou místech | otevřené |
+| MT28-05 | `zrcadlit XZ` neumí textem „bez originálu“ | volba v příkazu; dnes jen `prvek mirror … keepOriginal=ne` | otevřené |
+| MT28-06 | Rám z 15 dutých ohýbaných trubek se staví asi 220 s, závěrečný `stav` pneumatiky s dezénem 33 s | sjednocovat trubky najednou, ne postupně; stav bez nového výpočtu | otevřené |
+| MT28-07 | Materiály PA6-GF30 a PUR nemají hustotu, hmotnost sestavy je pak neúplná (program to hlásí) | doplnit běžné plasty a pěny do tabulky | otevřené |
+| MT28-08 | `trubka ohýbaná D d`: druhé číslo je vnitřní průměr, snadno se zamění za tloušťku stěny; vznikne skoro plná tyč bez upozornění | upozornit, když je d proti D malé, nebo přijmout „stěna 2“ | otevřené |
+| MT28-09 | Kolize šroubu s volnou plochou občas „nelze vyhodnotit“: průnik jádra prázdný, sítě se ale protínají | druhý pokus s jinou tolerancí, teprve potom neověřeno | otevřené (program to přiznal, nezamlčel) |
+| MT28-10 | Kontrola kapotáže s 26 kusy trvá 125–150 s, protože plochy volného tvaru jsou tlusté slupky | rychlejší předvýběr podle ploch | otevřené |
+| MT28-11 | `sestava řetěz "kolo 1" "kolo 2"` bez vazby mezi koly nechala všechny články v počátku; hlášení přitom psalo „řetěz po dráze“, kolize pak našla 3 540 průniků | články leží na dráze hned po založení | **opraveno**, test `chain-drive.test.ts` |
+| MT28-12 | V GLB chybělo číslo kusu, když bylo zapsané v dílu nebo podsestavě, ne u komponenty | číslo jako v kusovníku | **opraveno**, test `glb.test.ts` |
+| MT28-13 | Výkres vyhodnocený „HOTOVO pro výrobu“ (spodní most řízení) má kótu 277 přes rámeček razítka a text „2× R12,007“ na čáře kóty | překryv s razítkem a textu s čárou stav HOTOVO nedovolí | otevřené (`drawing.ts` mění jiná větev) |
+| MT28-14 | Popis rozteče děr na výkresu kotouče vyšel jako „Ø284,156 / 6°“ | Ø zaokrouhlit podle zápisu modelu, natočení pojmenovat | otevřené |
+| MT28-15 | Stupačka a kyvka: automatické kótování skončí o 2 kóty dřív (stupačka: „navržená kóta položku nesplnila“; kyvka: 2× R4 a Ø8,5 bez pohledu) a export se odmítne | dokótovat, nebo samo přidat pohled ve směru díry | otevřené |
+| MT28-16 | Vzorový převod `soukolí řetězové`: po zvětšení díry kola a obnovení kusu se vazba průvodce ztratí | vazba kol má držet osu ozubení, ne plochu díry | otevřené (obejití: vazbu smazat, řetěz založit z kol) |

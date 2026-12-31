@@ -43,8 +43,8 @@ vložit "Přístrojový displej" v 1284 0 1242 otočení 0 23.4 0
 vložit "Displej dotykový" v 1274.8 0 1246 otočení 0 23.4 0
 vložit "Přídavné světlo" v 1450 150 820 otočení 0 25 0 jako "H14-1"
 vložit "Přídavné světlo" v 1450 -150 820 otočení 0 25 0 jako "H14-2"
-vložit "Čočka přídavného světla" v 1492.23 150 800.306 otočení 0 25 0 jako "H15-1"
-vložit "Čočka přídavného světla" v 1492.23 -150 800.306 otočení 0 25 0 jako "H15-2"
+vložit "Čočka přídavného světla" v 1449.55 150 820.211 otočení 0 25 0 jako "H15-1"
+vložit "Čočka přídavného světla" v 1449.55 -150 820.211 otočení 0 25 0 jako "H15-2"
 vložit "Směrovka" v 1350 195 1088 jako "S10-1"
 vložit "Kryt směrovky oranžový" v 1350 195 1088 jako "S11-1"
 vložit "Směrovka" v 1350 -195 1088 otočení 0 0 180 jako "S10-2"

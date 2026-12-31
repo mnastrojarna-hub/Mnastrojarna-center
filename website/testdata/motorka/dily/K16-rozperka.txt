@@ -2,5 +2,5 @@ nový díl "Rozpěrka předního kola"
 číslo "K16"
 materiál EN AW-6082
 barva #3a3c40
-trubka 36 25.2 38 osa Y
+trubka 36 25.2 29.8 osa Y
 stav

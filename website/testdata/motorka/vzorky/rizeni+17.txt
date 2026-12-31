@@ -1,0 +1,21 @@
+otevřít "Chlazení a hadice.mcad"
+otevřít "Kapotáž a nádrž.mcad"
+otevřít "Maska, světla a přístroje.mcad"
+otevřít "Motor V2 75°.mcad"
+otevřít "Přední kolo.mcad"
+otevřít "Rám a podrám.mcad"
+otevřít "Vidlice – neodpružená část.mcad"
+otevřít "Vidlice – odpružená část.mcad"
+otevřít "Řídítka s ovládáním.mcad"
+nová sestava "Vzorek rizeni+17"
+vložit "Rám a podrám" v 0.00000 0.00000 0.00000 otočení 0.00000 0.00000 0.00000 ukotvit
+vložit "Motor V2 75°" v 0.00000 0.00000 0.00000 otočení 0.00000 0.00000 0.00000
+vložit "Chlazení a hadice" v 0.00000 0.00000 0.00000 otočení 0.00000 0.00000 0.00000
+vložit "Kapotáž a nádrž" v 0.00000 0.00000 0.00000 otočení 0.00000 0.00000 0.00000
+vložit "Maska, světla a přístroje" v 0.00000 0.00000 0.00000 otočení 0.00000 0.00000 0.00000
+vložit "Vidlice – odpružená část" v 1556.57486 10.49614 324.64451 otočení -0.00000 -24.70000 17.00000
+vložit "Vidlice – neodpružená část" v 1556.57486 10.49614 324.64451 otočení -0.00000 -24.70000 17.00000
+vložit "Přední kolo" v 1556.57486 10.49614 324.64451 otočení -7.01847 -0.95048 15.40609
+vložit "Řídítka s ovládáním" v 60.16106 -443.08578 27.67100 otočení -7.01847 -0.95048 15.40609
+stav
+kolize limit 1500

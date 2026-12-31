@@ -1,0 +1,20 @@
+otevřít "Blatník zadní vnitřní.mcad"
+otevřít "Brzdový třmen zadní dvoupístkový.mcad"
+otevřít "Držák zadního třmenu.mcad"
+otevřít "Kryt řetězu.mcad"
+otevřít "Kyvka.mcad"
+otevřít "Osa kyvky.mcad"
+otevřít "Rozpěrka kyvky.mcad"
+otevřít "Šroub M8×40 ISO 4762.mcad"
+nová sestava "Kyvka – kývající část"
+vložit "Kyvka" v 0 0 0 ukotvit
+vložit "Osa kyvky" v 632 0 426
+vložit "Rozpěrka kyvky" v 632 0 426 jako "R07-1"
+vložit "Rozpěrka kyvky" v 632 0 426 otočení 0 0 180 jako "R07-2"
+vložit "Kryt řetězu" v 0 0 0
+vložit "Brzdový třmen zadní dvoupístkový" v 0 -71 318 otočení 0 14 0
+vložit "Držák zadního třmenu" v 0 -71 318 otočení 0 14 0
+vložit "Šroub M8×40 ISO 4762" v -3.00217 -110.2 463.034 otočení 90 0 0 jako "N04-1"
+vložit "Šroub M8×40 ISO 4762" v 70.7403 -110.2 444.648 otočení 90 0 0 jako "N04-2"
+vložit "Blatník zadní vnitřní" v 0 0 318
+stav

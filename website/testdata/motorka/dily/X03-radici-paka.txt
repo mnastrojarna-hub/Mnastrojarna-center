@@ -4,6 +4,6 @@ materiál EN AW-6082
 barva #2a2c2f
 skica XZ odsazení -150: čára 708 306 r 10 722 302 r 8 806 284 r 10 822 288 r 4 822 300 r 4 736 330 r 10 716 332 r 10 708 322 r 6 uzavřít
 vysunout 9
-válec 14 46 v 722 95.5 317 osa Y
+válec 14 45.2 v 722 96.3 317 osa Y
 válec 13 32 v 812 148 293 osa Y
 stav

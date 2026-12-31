@@ -1,0 +1,9 @@
+otevřít "Spodní most řízení.mcad"
+výkres auto
+výkres razítko číslo="F07" revize="A" kreslil="MCAD"
+výkres dokótovat
+výkres stav
+výkres hodnocení
+výkres export pdf
+výkres ověřit výstup
+export mcad

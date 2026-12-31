@@ -9,6 +9,8 @@ skica XZ odsazení -34: čára 121 -38 r 6 130 -44 r 6 156 -46 r 10 168 -32 r 14
 vysunout 6 obráceně
 skica XZ: kružnice 334
 vysunout 9 symetricky odebrat
+válec 262 20 v 0 -10 0 osa Y odebrat
+kvádr 60 8 170 v 80 -38 -85 odebrat
 kvádr 90 30 66 střed v 150 0 0 odebrat
 válec 32 80 v 138 -40 23 osa Y odebrat
 válec 32 80 v 138 -40 -23 osa Y odebrat

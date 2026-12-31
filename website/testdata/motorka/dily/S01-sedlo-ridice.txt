@@ -14,4 +14,8 @@ vysunout 400 průnik
 # dutina pro rám a podsedlové díly
 skica XZ odsazení -134: čára 280 640 744 640 744 803 r 6 640 812 r 20 560 796 r 20 420 800 r 14 350 786 r 10 280 786 uzavřít
 vysunout 268 odebrat
+# vybrání pro bočnice podrámu a jejich šrouby
+skica XZ odsazení -149.6: čára 290 600 574 600 574 734 r 4 538 735 r 6 332 816 r 6 290 816 uzavřít
+vysunout 299.2 odebrat
+válec 22 400 v 552 -200 707 osa Y odebrat
 stav

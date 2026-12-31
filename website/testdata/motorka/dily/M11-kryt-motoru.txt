@@ -6,8 +6,8 @@ skica XZ odsazení -118: čára 1176 492 1168 470 1090 314 r 20 1012 230 r 16 87
 vysunout 236
 skica YZ odsazení 1300: čára -118 200 118 200 118 330 r 30 84 500 -84 500 -118 330 r 30 uzavřít
 vysunout 480 obráceně průnik
-skica XZ odsazení -118: čára 1168 470 1090 314 1012 230 872 226.5 872 262 r 10 960 268 r 20 1050 350 r 20 1090 400 r 10 uzavřít
+skica XZ odsazení -118: čára 1168 470 1090 314 1012 230 872 226.5 872 262 r 6 940 262 r 20 1060 330 r 20 1110 395 r 10 uzavřít
 vysunout 3
-skica XZ odsazení 115: čára 1168 470 1090 314 1012 230 872 226.5 872 262 r 10 960 268 r 20 1050 350 r 20 1090 400 r 10 uzavřít
+skica XZ odsazení 115: čára 1168 470 1090 314 1012 230 872 226.5 872 262 r 6 940 262 r 20 1060 330 r 20 1110 395 r 10 uzavřít
 vysunout 3
 stav

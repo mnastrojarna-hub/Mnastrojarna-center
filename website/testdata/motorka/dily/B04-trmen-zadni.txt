@@ -5,6 +5,7 @@ barva #1c1d20
 # kotouč leží v rovině y = 0, střed kotouče v počátku, třmen na ose +Z
 skica XZ odsazení -25: čára -46 100 r 8 -30 88 r 10 30 88 r 10 46 100 r 8 50 140 r 12 34 156 r 12 -34 156 r 12 -50 140 r 12 uzavřít
 vysunout 54
+válec 207 9.8 v 0 -4.9 0 osa Y odebrat
 kvádr 120 7.4 60 v -60 -3.7 80 odebrat
 válec 34 80 v 0 -40 116 osa Y odebrat
 válec 34 21 v 0 -29 116 osa Y
