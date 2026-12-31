@@ -199,7 +199,7 @@ export function AsmTree({
                     e.stopPropagation();
                     setComp(c.id, { hidden: !c.hidden });
                   }}
-                  className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block"
+                  className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:min-w-[40px] [@media(pointer:coarse)]:place-items-center"
                 >
                   <CadIcon name="eye" className="h-3.5 w-3.5" />
                 </button>
@@ -281,14 +281,14 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
                   <span className="block truncate text-[10.5px] text-[#8a95a3]">{m.type === "fixed" ? name(m.a.compId) : `${name(m.a.compId)} → ${name(m.b.compId)}`}</span>
                 </span>
                 {mateHasFlip(m.type) && (
-                  <button type="button" data-mate-flip={m.id} title={tr("Otočit (flip)")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { flip: !m.flip })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block">
+                  <button type="button" data-mate-flip={m.id} title={tr("Otočit (flip)")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { flip: !m.flip })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:min-w-[40px] [@media(pointer:coarse)]:place-items-center">
                     <CadIcon name="mirror" className="h-3.5 w-3.5" />
                   </button>
                 )}
-                <button type="button" title={m.suppressed ? tr("Zapnout") : tr("Potlačit")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { suppressed: !m.suppressed })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block">
+                <button type="button" title={m.suppressed ? tr("Zapnout") : tr("Potlačit")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { suppressed: !m.suppressed })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:min-w-[40px] [@media(pointer:coarse)]:place-items-center">
                   <CadIcon name="eye" className="h-3.5 w-3.5" />
                 </button>
-                <button type="button" title={tr("Smazat vazbu")} onClick={(e) => { e.stopPropagation(); onCommit(removeMate(doc, m.id)); }} className="hidden text-[#6b7785] hover:text-brand group-hover:block">
+                <button type="button" title={tr("Smazat vazbu")} onClick={(e) => { e.stopPropagation(); onCommit(removeMate(doc, m.id)); }} className="hidden text-[#6b7785] hover:text-brand group-hover:block [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:min-w-[40px] [@media(pointer:coarse)]:place-items-center">
                   <CadIcon name="trash" className="h-3.5 w-3.5" />
                 </button>
               </div>

@@ -41,6 +41,7 @@ import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eul
 import { poseOf, toLocal } from "@/cad/mates-kin";
 import { groupKey } from "@/cad/asm-groups";
 import type { MateFaceInfo } from "@/cad/asm-kernel";
+import { followPattern } from "@/cad/w28klikani/pattern-follow";
 import { MATE_LABEL, hasFixedMate, mateFromPending, measureMateIn, releaseComponent, solveMates, type FaceGeo, type MateStatus } from "@/cad/mates";
 import { ensureMateRefs, entKey, leafFinder, leafGeoProvider } from "@/cad/mate-geo";
 import { springComps, springDrift, springDriftList, springSeatMates, withSprings } from "@/cad/asm-spring";
@@ -3230,7 +3231,7 @@ export function CadApp() {
         return flash(tr("Komponenta je ukotvená – nejdřív ji uvolněte."));
       }
       const pl = matrixToPlacement(mul4(delta, placementMatrix(c.placement)));
-      const nextDoc = { ...doc, components: (doc.components ?? []).map((x) => (x.id === c.id ? { ...x, placement: pl } : x)) };
+      const nextDoc = followPattern(doc, { ...doc, components: (doc.components ?? []).map((x) => (x.id === c.id ? { ...x, placement: pl } : x)) });
       commit(nextDoc);
       if (doc.mates?.length || springComps(doc).length) void resolveMates(nextDoc, c.id);
       return;
@@ -5991,7 +5992,7 @@ export function CadApp() {
                 <AsmProps
                   c={doc.components.find((c) => c.id === asmSel)!}
                   onChange={(p) => {
-                    const nextDoc = { ...doc, components: (doc.components ?? []).map((c) => (c.id === asmSel ? { ...c, ...p } : c)) };
+                    const nextDoc = followPattern(doc, { ...doc, components: (doc.components ?? []).map((c) => (c.id === asmSel ? { ...c, ...p } : c)) });
                     commit(nextDoc);
                     const before = doc.components?.find((c) => c.id === asmSel)?.placement;
                     if (p.placement && (doc.mates?.length || springComps(doc).length)) void resolveMates(nextDoc, asmSel, before ? { edit: { id: asmSel, before } } : {});

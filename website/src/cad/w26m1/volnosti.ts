@@ -4,6 +4,7 @@
  * volnosti = nulový prostor matice. Meze (Mez vzdálenosti / úhlu, konce drážky) volnost jen omezují, neberou ji.
  * Výpočet platí pro nynější polohu a hýbe jen kopií poloh.
  */
+import { patternHeld } from "../w28klikani/pattern-follow";
 import { chainLinks } from "../w28pohyb/chain-follow";
 import { geoProvider, type AsmEnv } from "../asm-agent";
 import { studyDoc } from "../asm-agent-kin";
@@ -24,6 +25,8 @@ export type Freedom = {
   fixed: number;
   /** vazby bez platné geometrie – do rozboru nevstoupily, počet volností je jen horní mez */
   skipped: string[];
+  /** kusy pole, které drží jejich vzor (do volností se nepočítají) */
+  held?: number;
 };
 
 const TOL = 1e-5;
@@ -236,6 +239,7 @@ export function freedomLines(f: Freedom): string[] {
       : tr("Stupně volnosti: {0} – volně se může hýbat {1} z {2} komponent", f.dof, free.length, f.comps.length + f.fixed),
   ];
   for (const c of free) out.push(tr(" „{0}“: {1} – {2}", c.name, c.dof, c.moves.map(moveText).join(", ")) + (c.limits.length ? tr(" · omezuje mez: {0}", c.limits.map((x) => `„${x}“`).join(", ")) : "") + (c.motors.length ? tr(" · pohání motor {0}", c.motors.join(", ")) : ""));
+  if (f.held) out.push(tr("Kusů pole, které drží jejich vzor: {0}", f.held));
   if (f.skipped.length) out.push(tr("⚠ vazeb mimo rozbor (ztracená nebo chybějící plocha): {0} – volností může být méně", f.skipped.length));
   return out;
 }
@@ -246,6 +250,7 @@ export const freedomKv = (f: Freedom): string => `dof=${f.dof} free=${f.comps.fi
 export async function assemblyFreedom(d: CadDoc, env: AsmEnv): Promise<Freedom> {
   // články řetězu a řemenu drží dráha, ne vazby (w28pohyb/chain-follow.ts)
   const links = chainLinks(d);
-  const doc = await studyDoc(links.size ? { ...d, components: d.components!.filter((c) => !links.has(c.id)) } : d, env);
-  return freedomOf(doc, geoProvider(doc, env));
+  const held = patternHeld(d); // kusy pole drží vzor (w28klikani/pattern-follow.ts)
+  const doc = await studyDoc(links.size || held.size ? { ...d, components: d.components!.filter((c) => !links.has(c.id) && !held.has(c.id)) } : d, env);
+  return { ...freedomOf(doc, geoProvider(doc, env)), ...(held.size ? { held: held.size } : {}) };
 }

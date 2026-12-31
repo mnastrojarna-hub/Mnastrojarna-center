@@ -38,3 +38,4 @@ Vkládat na počátek sestavy	Insert at the assembly origin
 díl kreslený na svém místě zůstane, kde je; jinak se odloží vedle	a part drawn in place stays where it is; otherwise it is put alongside
 Na počátek sestavy	To the assembly origin
 Poloha i natočení 0; 0; 0 – pro díl kreslený na svém místě ve stroji	Position and rotation 0; 0; 0 – for a part drawn in its place in the machine
+Kusů pole, které drží jejich vzor: {0}	Pattern copies held by their base component: {0}
