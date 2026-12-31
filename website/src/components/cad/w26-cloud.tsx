@@ -135,14 +135,14 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
       try {
         setCard({ k: "busy", p: null, local: 0 });
         await toLocal(d);
-        text += (text ? " " : "") + (where === "local" ? (helps(d) ? tr("Sestava je uložená v tomto počítači. Příště se stejný soubor otevře mnohem rychleji.") : tr("Sestava je uložená v tomto počítači.")) : failed ? tr("Zůstala uložená jen v tomto počítači.") : "");
+        text += (text ? " " : "") + (where === "local" ? (helps(d) ? tr("Sestava je uložená v tomto zařízení. Příště se stejný soubor otevře mnohem rychleji.") : tr("Sestava je uložená v tomto zařízení.")) : failed ? tr("Zůstala uložená jen v tomto zařízení.") : "");
       } catch (e) {
         if (c.signal.aborted) {
           ctl.current = null;
-          return setCard({ k: "done", rec, text: `${text} ${tr("Ukládání do počítače zrušeno.")}`.trim() });
+          return setCard({ k: "done", rec, text: `${text} ${tr("Ukládání do zařízení zrušeno.")}`.trim() });
         }
         failed = true;
-        text = `${text} ${tr("Do tohoto počítače se sestavu nepodařilo uložit: {0}", (e as Error).message)}`.trim();
+        text = `${text} ${tr("Do tohoto zařízení se sestavu nepodařilo uložit: {0}", (e as Error).message)}`.trim();
         reportGuiError("share.cloud", e);
       }
     }
@@ -236,7 +236,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     if (card.k === "busy") {
       const p = card.p ? Math.round((100 * card.p.done) / Math.max(1, card.p.total)) : 0;
       const here = card.local !== undefined;
-      const [pct, text] = here ? [card.local!, tr("Ukládám do tohoto počítače…")] : card.p?.phase === "send" ? [Math.round(40 + p * 0.6), tr("Posílám do cloudu…")] : [Math.round(p * 0.4), tr("Připravuji a šifruji…")];
+      const [pct, text] = here ? [card.local!, tr("Ukládám do tohoto zařízení…")] : card.p?.phase === "send" ? [Math.round(40 + p * 0.6), tr("Posílám do cloudu…")] : [Math.round(p * 0.4), tr("Připravuji a šifruji…")];
       if (!row.current || !isLive(ops.list().find((o) => o.id === row.current!.id)?.state ?? "done")) {
         shut();
         row.current = beginOp({ title: tr("Uložení sestavy pro rychlé otevření"), text, pct, tall: true, attrs: { "data-cloud-card": "busy" }, cancel: () => ctl.current?.abort(new Error("stop")) });
@@ -279,7 +279,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
               <p className="mt-1 text-[12px] text-[#4a5664]">
                 {cloud
                   ? tr("Program může uložit její zobrazení. Do cloudu jde zašifrované, bez názvů a čísel výkresů, a po {0} dnech se samo smaže. Klíč zůstane jen u vás.", st.days)
-                  : tr("Program může uložit její zobrazení v tomto počítači. Je zašifrované a bez názvů. Nikam se neposílá.")}
+                  : tr("Program může uložit její zobrazení v tomto zařízení. Je zašifrované a bez názvů. Nikam se neposílá.")}
               </p>
               {ready && can && !helps(doc) && (
                 <p data-disk-nohelp className="mt-1 text-[12px] font-semibold text-[#8a5a00]">
@@ -288,7 +288,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
               )}
               {room && (
                 <p data-disk-need={room.need} className="mt-1 text-[12px] text-[#4a5664]">
-                  {room.free === null ? tr("V počítači zabere asi {0} MB.", mb(room.need)) : tr("V počítači zabere asi {0} MB, volno je {1}.", mb(room.need), size(room.free))}
+                  {room.free === null ? tr("V zařízení zabere asi {0} MB.", mb(room.need)) : tr("V zařízení zabere asi {0} MB, volno je {1}.", mb(room.need), size(room.free))}
                   {room.saved.count > 0 ? ` ${tr("Už uložené sestavy: {0} MB.", mb(room.saved.bytes))}` : ""}
                 </p>
               )}
@@ -299,7 +299,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
             {cloud && <Btn primary disabled={!can || !ready} onClick={() => answer("cloud")}>{tr("Ano, do cloudu")}</Btn>}
-            <Btn primary={!cloud} disabled={!can || !ready} onClick={() => answer("local")}>{cloud ? tr("Jen do tohoto počítače") : tr("Ano, do tohoto počítače")}</Btn>
+            <Btn primary={!cloud} disabled={!can || !ready} onClick={() => answer("local")}>{cloud ? tr("Jen do tohoto zařízení") : tr("Ano, do tohoto zařízení")}</Btn>
             <Btn onClick={() => answer("no")}>{tr("Ne")}</Btn>
           </div>
           {!can && <p className="mt-1 text-[11.5px] text-[#6b7785]">{tr("Nejdřív otevřete sestavu.")}</p>}

@@ -96,7 +96,7 @@ export function PerfSampleSetting() {
   const btn = "rounded border border-[#cdd5de] px-3 py-1.5 text-[12.5px] font-medium hover:border-brand hover:text-brand disabled:opacity-50";
   return (
     <div className="border-t border-[#e3e8ee] pt-3" data-perf-sample>
-      <strong className="text-[12.5px]">{tr("Výkon na tomto počítači")}</strong>
+      <strong className="text-[12.5px]">{tr("Výkon na tomto zařízení")}</strong>
       <p className="text-[12px] leading-relaxed text-[#4a5664]">{tr("Změří otevřenou sestavu: jak dlouho se otevírala, jak plynule se otáčí a jak dlouho trvá kontrola kolizí.")}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" className={btn} data-perf-run disabled={!!busy} onClick={() => void measure()}>

@@ -62,7 +62,7 @@ const EXACT: () => [string, string][] = () => [
   [tr("Proč nevidím 3D?"), tr("Vysvětlí, co prohlížeči chybí, a poradí nápravu.")],
   [tr("Zkopírovat diagnostiku"), tr("Zkopíruje technické údaje pro nahlášení chyby.")],
   [tr("Zapnout šifrované úložiště"), tr("Rozdělaná práce se v prohlížeči uloží zašifrovaná vaším heslem.")],
-  [tr("Vymazat vše uložené v prohlížeči"), tr("Smaže uloženou práci a nastavení z tohoto počítače. Nejde vrátit.")],
+  [tr("Vymazat vše uložené v prohlížeči"), tr("Smaže uloženou práci a nastavení z tohoto zařízení. Nejde vrátit.")],
   [tr("Zamknout (do zavření karty)"), tr("Uzamkne úložiště; pro další práci bude potřeba heslo.")],
   [tr("Zahodit"), tr("Neuloží rozdělané změny.")],
   [tr("Barevně"), tr("Výtisk zachová barvy čar.")],
