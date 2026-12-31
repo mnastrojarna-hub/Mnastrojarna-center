@@ -24,7 +24,7 @@ export const SAMPLE_GLASS: Record<string, number> = { H07: 0.35, H04: 0.3, H03: 
 export const SAMPLE_FILE = "/cad/ukazky/motorka.glb";
 export const SAMPLE_POSTER = "/cad/docs/motorka.webp";
 /** počet kusů a vyráběných dílů – shodné se souborem modelu (hlídá cad-sample.test.ts) */
-export const SAMPLE_PIECES = 410;
+export const SAMPLE_PIECES = 411;
 
 type SampleCopy = {
   title: string;
