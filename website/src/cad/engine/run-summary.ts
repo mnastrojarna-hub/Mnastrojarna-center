@@ -33,6 +33,7 @@ import { staleResults } from "./result-key";
 import { modelId, staleOutputKinds } from "../doc-outputs";
 import { docOfTab, runDocKeySet } from "./runs";
 import type { Workspace } from "./workspace";
+import { breathe } from "../w28rychlost/breathe";
 
 export type DocItem = { id: string; doc: CadDoc; key?: string };
 const docKind = (d: CadDoc): DocSummary["kind"] => (d.kind === "assembly" ? "assembly" : d.kind === "draft" ? "draft" : "part");
@@ -109,6 +110,7 @@ export async function summarize(d: CadDoc, kernel: EngineHost["kernel"], rb: Rep
         if (st?.massAssumed) s.mass_assumed = st.massAssumed;
         // obálka přesně z jádra (asmStatus → engine/asm-box.ts; zkouška 959: rohy lokálních obálek natočených dílů ji zvětšily o 3 mm)
         if (st?.bbox) s.bbox = st.bbox;
+        await breathe();
         reportLeafParts(d, ws, rb);
         const m = matesCount(d, st?.mates);
         if (m) s.mates = m;
@@ -131,6 +133,7 @@ export async function summarize(d: CadDoc, kernel: EngineHost["kernel"], rb: Rep
         const cl = ck ? (ck.list ? entryCounts(ck, d) : ck.classes) : undefined;
         if (cl) s.clashes = { total: cl.total, thread: cl.thread, underhead: cl.underhead, real: cl.real, undetermined: cl.undetermined, ...(cl.touch ? { touch: cl.touch } : {}), ...(cl.work ? { work: cl.work } : {}) };
         if (cl && s.volume_mm3 !== undefined) s.volume_union_mm3 = s.volume_mm3 - ck!.res.reduce((a, x) => a + x.volume, 0);
+        await breathe();
         markStale(s, ws, ckey, d);
       } catch (e) {
         rb.code("build.failed", { doc: d.name, args: [errText(e)] });

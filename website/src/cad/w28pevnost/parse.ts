@@ -22,6 +22,8 @@ export type StrengthCmd = {
   moment: { rule: Rule; m: V3 }[];
   /** ot/min kolem osy procházející bodem */
   spin?: { rpm: number; d: V3; p: V3 };
+  /** lopatky v drážkách: počet, hmotnost jedné v kg, poloměr těžiště v mm */
+  blades?: { rule: Rule; count: number; kg: number; r: number }[];
   /** m/s² */
   accel?: V3;
   /** °C proti výchozí teplotě */
@@ -39,7 +41,7 @@ export type StrengthCmd = {
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const HEAD = new Set(["pevnost", "strength", "festigkeit", "fea", "mkp", "fem"]);
-type Key = "fixed" | "slide" | "force" | "pressure" | "moment" | "spin" | "gravity" | "accel" | "heat" | "size" | "modes" | "cycles" | "reversed" | "pulsating" | "surface" | "picture";
+type Key = "fixed" | "slide" | "force" | "pressure" | "moment" | "spin" | "blades" | "gravity" | "accel" | "heat" | "size" | "modes" | "cycles" | "reversed" | "pulsating" | "surface" | "picture";
 const KEYS: Record<string, Key> = {};
 const add = (k: Key, ...w: string[]) => w.forEach((x) => (KEYS[fold(x)] = k));
 add("fixed", "podpora", "podpory", "vetknutí", "vetknout", "support", "fixed", "lager", "eingespannt", "fest");
@@ -48,6 +50,7 @@ add("force", "síla", "force", "kraft");
 add("pressure", "tlak", "pressure", "druck");
 add("moment", "moment", "torque", "drehmoment");
 add("spin", "otáčky", "rpm", "speed", "drehzahl");
+add("blades", "lopatky", "lopatka", "blades", "blade", "schaufeln", "schaufel");
 add("gravity", "tíha", "gravitace", "gravity", "schwerkraft", "eigengewicht");
 add("accel", "zrychlení", "acceleration", "beschleunigung");
 add("heat", "ohřátí", "ohřev", "heating", "erwärmung");
@@ -79,7 +82,7 @@ const dir = (s: string): V3 | null => {
   return v;
 };
 
-export const strengthUsage = () => tr("pevnost podpora <plochy> [posuvná <plochy>] síla <plochy> X Y Z [N] | tlak <plochy> p [MPa] | moment <plochy> X Y Z [N·m] | otáčky n osa X | tíha -Z | ohřátí dT [cykly N] [kmity N] [síť h]");
+export const strengthUsage = () => tr("pevnost podpora <plochy> [posuvná <plochy>] síla <plochy> X Y Z [N] | tlak <plochy> p [MPa] | moment <plochy> X Y Z [N·m] | otáčky n osa X [lopatky <plochy drážky> počet kg poloměr] | tíha -Z | ohřátí dT [cykly N] [kmity N] [síť h]");
 const bad = (t: string): never => {
   throw new Error(`${t} – ${strengthUsage()}`);
 };
@@ -152,6 +155,20 @@ export function parseStrengthLine(line: string, heat = false): StrengthCmd | nul
         c.spin = { rpm, d, p };
         break;
       }
+      case "blades": {
+        const r = rule(t);
+        const skip = (...x: string[]) => {
+          while (i < w.length && x.includes(fold(w[i]))) i++;
+        };
+        const count = one(t, (n) => Number.isInteger(n) && n >= 2 && n <= 1000, tr("(počet lopatek 2–1000)"));
+        skip("ks", "x", "pcs", "stk", "st");
+        const kg = one(t, (n) => n > 0, tr("v kg (hmotnost jedné lopatky)"));
+        skip("kg", "polomer", "radius", "r");
+        const at = one(t, (n) => n > 0, tr("v mm (poloměr těžiště lopatky od osy)"));
+        skip("mm");
+        (c.blades ??= []).push({ rule: r, count, kg, r: at });
+        break;
+      }
       case "gravity": {
         const d = i < w.length ? dir(w[i]) : null;
         if (d) i++;
@@ -193,6 +210,7 @@ export function parseStrengthLine(line: string, heat = false): StrengthCmd | nul
         bad(tr("pevnost: nerozumím „{0}“", t));
     }
   }
+  if (c.blades && !c.spin) bad(tr("pevnost: lopatky táhnou jen za otáčení – přidejte otáčky n osa X"));
   const loads = c.force.length + c.pressure.length + c.moment.length + (c.spin ? 1 : 0) + (c.accel ? 1 : 0) + (c.dT ? 1 : 0);
   if (!loads && !c.modes && !heat) bad(tr("pevnost: chybí zatížení"));
   // jen otáčky: volný díl drží odstředivé síly samy v rovnováze (MO28-06)
@@ -206,9 +224,9 @@ export const hasLoads = (c: StrengthCmd): boolean => !!(c.force.length || c.pres
 
 export const STRENGTH_COMMANDS: { cmd: string; en: string; de: string; desc: string }[] = [
   {
-    cmd: "pevnost podpora F1 [posuvná F3;F5] síla horní 0 0 -1000 | tlak válcové 5 | moment F2 0 0 20 | otáčky 3000 osa X [bod x y z] | tíha -Z | zrychlení x y z | ohřátí 80 [cykly 1e6 [střídavě] [povrch broušený]] [Re=355 Rm=510 E=210] [síť 5] [obrázek]",
-    en: "strength support F1 [sliding F3;F5] force top 0 0 -1000 | pressure cylindrical 5 | torque F2 0 0 20 | rpm 3000 axis X [point x y z] | gravity -Z | acceleration x y z | heating 80 [cycles 1e6 [reversed] [surface ground]] [Re=355 Rm=510 E=210] [mesh 5] [picture]",
-    de: "festigkeit lager F1 [verschieblich F3;F5] kraft oben 0 0 -1000 | druck zylindrisch 5 | drehmoment F2 0 0 20 | drehzahl 3000 achse X [punkt x y z] | schwerkraft -Z | beschleunigung x y z | erwärmung 80 [zyklen 1e6 [wechselnd] [oberfläche geschliffen]] [Re=355 Rm=510 E=210] [netz 5] [bild]",
+    cmd: "pevnost podpora F1 [posuvná F3;F5] síla horní 0 0 -1000 | tlak válcové 5 | moment F2 0 0 20 | otáčky 3000 osa X [bod x y z] [lopatky F12;F13 118 0.35 kg poloměr 480] | tíha -Z | zrychlení x y z | ohřátí 80 [cykly 1e6 [střídavě] [povrch broušený]] [Re=355 Rm=510 E=210] [síť 5] [obrázek]",
+    en: "strength support F1 [sliding F3;F5] force top 0 0 -1000 | pressure cylindrical 5 | torque F2 0 0 20 | rpm 3000 axis X [point x y z] [blades F12;F13 118 0.35 kg radius 480] | gravity -Z | acceleration x y z | heating 80 [cycles 1e6 [reversed] [surface ground]] [Re=355 Rm=510 E=210] [mesh 5] [picture]",
+    de: "festigkeit lager F1 [verschieblich F3;F5] kraft oben 0 0 -1000 | druck zylindrisch 5 | drehmoment F2 0 0 20 | drehzahl 3000 achse X [punkt x y z] [schaufeln F12;F13 118 0.35 kg radius 480] | schwerkraft -Z | beschleunigung x y z | erwärmung 80 [zyklen 1e6 [wechselnd] [oberfläche geschliffen]] [Re=355 Rm=510 E=210] [netz 5] [bild]",
     desc: tr("výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené; samotné otáčky počítají volně rotující díl bez podpory, souměrný disk na výseku"),
   },
   {

@@ -11,7 +11,17 @@ import { sectionRule } from "./uncut";
 
 type Box3 = [Vec3, Vec3];
 
-export function balloonItemsOf(doc: CadDoc, bom: readonly { pos: number; name: string; ids: string[] }[], leaves: readonly Leaf[], boxOf: (key: string) => Box3 | undefined): BalloonItem[] {
+type BomRows = readonly { pos: number; name: string; ids: string[] }[];
+type BoxOf = (key: string) => Box3 | undefined;
+export function balloonItemsOf(doc: CadDoc, bom: BomRows, leaves: readonly Leaf[], boxOf: BoxOf): BalloonItem[] {
+  const work = balloonWork(doc, bom, leaves, boxOf);
+  for (;;) {
+    const r = work.next();
+    if (r.done) return r.value;
+  }
+}
+/** totéž po kouscích: `yield` = místo, kde smí volající předat řízení oknu (VE28-02, tisíce výskytů) */
+export function* balloonWork(doc: CadDoc, bom: BomRows, leaves: readonly Leaf[], boxOf: BoxOf): Generator<void, BalloonItem[], void> {
   // výskyt = cesta id listu; položka ho najde podle kteréhokoli článku cesty (díl podsestavy i podsestava jako řádek kusovníku)
   const byId = new Map<string, Leaf[]>();
   for (const l of leaves) {
@@ -22,12 +32,15 @@ export function balloonItemsOf(doc: CadDoc, bom: readonly { pos: number; name: s
       else byId.set(id, [l]);
     }
   }
+  yield;
   const out: BalloonItem[] = [];
+  let n = 0;
   for (const r of bom) {
     const per = new Map<string, Box3>();
     const groups = new Set<string>();
     for (const id of new Set(r.ids))
       for (const l of byId.get(id) ?? []) {
+        if (++n % 512 === 0) yield;
         const b = boxOf(l.key);
         if (!b) continue;
         const parts = l.id.split("/");

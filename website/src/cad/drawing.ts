@@ -65,6 +65,7 @@ import { edgePoints, edgeSteps } from "./w28motor/edge-points";
 import { drawStep } from "./w27velky/progress";
 import { short, taped, tapeLacks, tapeReplay } from "./w27ukazky/tape";
 import { plainMesh } from "./w28rychlost/plain-mesh";
+import { BIG_SHEET, LAZY_DXF } from "./w28rychlost/big-sheet";
 import { bigView, dropScene, sceneOf, type Geo, type PartView } from "./w27velky/view";
 import { breatheNow } from "./kernel-breathe";
 import { thinLine } from "./w28vykresy2/whole-edges";
@@ -3699,7 +3700,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     polys,
     texts,
     svg: toSvg(SW, SH, polys, texts),
-    dxf: toDxf(SH, polys, texts, opts.dimLook ?? null),
+    dxf: polys.length < LAZY_DXF ? toDxf(SH, polys, texts, opts.dimLook ?? null) : "", // velký list: dopočítá klient jádra (big-sheet.ts)
     warnings,
     ...(issues.length ? { issues } : {}),
     holes: holeRows.length ? holeRows : undefined,
@@ -5672,8 +5673,27 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 export function toSvg(W: number, H: number, polys: Poly[], texts: DText[]) {
   const f = (n: number) => (Math.round(n * 1000) / 1000).toString();
   const out: string[] = [];
+  // velký list: sousední čáry stejného stylu v jedné cestě (čárkování začíná u každé znovu, kresba je táž)
+  const join = polys.length >= BIG_SHEET;
+  let [run, runStyle]: [string[], string] = [[], ""];
+  const flush = () => {
+    if (run.length) out.push(`<path fill="none"${runStyle} d="${run.join("")}"/>`);
+    run = [];
+  };
+  const add = (style: string, d: string) => {
+    if (style !== runStyle || run.length >= 2000) flush();
+    runStyle = style;
+    run.push(d);
+  };
   for (const p of polys) {
     const st = STYLE[p.layer];
+    if (join && !p.img && !p.fill && p.pts.length > 1) {
+      const arc = polyArcOk(p);
+      const d = arc ? svgArcPath(arc, f) : p.pts.map(([x, y], i) => `${i ? "L" : "M"}${f(x)} ${f(y)}`).join("");
+      add(` stroke="${st.color}" stroke-width="${p.width ?? st.w}"${st.dash && p.width == null ? ` stroke-dasharray="${st.dash}"` : ""}`, d);
+      continue;
+    }
+    flush();
     if (p.img) {
       // logo SVG zůstává vektorem (vlna 22, bod 22j), jinak bitmapa PNG / JPEG
       out.push(`<image x="${f(p.img.x)}" y="${f(p.img.y)}" width="${f(p.img.w)}" height="${f(p.img.h)}" preserveAspectRatio="xMidYMid meet" href="${esc(p.img.svg ?? p.img.src)}"/>`);
@@ -5689,6 +5709,7 @@ export function toSvg(W: number, H: number, polys: Poly[], texts: DText[]) {
       else out.push(`<polyline fill="none" stroke="${st.color}" stroke-width="${p.width ?? st.w}"${dash} points="${pts}"/>`);
     }
   }
+  flush();
   for (const t of texts) {
     const rot = t.rotate ? ` transform="rotate(${f(t.rotate)} ${f(t.x)} ${f(t.y)})"` : "";
     out.push(

@@ -504,6 +504,19 @@ velké těleso, {0} ploch – platnost se nekontroluje	large body, {0} faces –
 výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené; samotné otáčky počítají volně rotující díl bez podpory, souměrný disk na výseku	strength calculation of a part (finite elements): highest stress and displacement, safety against yield, support reactions, fatigue for the given number of cycles; force in N, pressure in MPa, moment in N·m; faces by rule or number (measure face all); two meshes are calculated to show whether the stress has settled; speed alone calculates a freely rotating part without support, a symmetric disc on one sector
 Díl je kolem osy souměrný – počítal se výsek 1/{0}, výsledek platí pro celý díl.	The part is symmetric about the axis – one sector 1/{0} was calculated, the result applies to the whole part.
 pevnost: rotující díl bez podpory není na zadané ose vyvážený – opravte osu (bod osy) nebo přidejte podporu	strength: the rotating part without support is not balanced about the given axis – correct the axis (axis point) or add a support
+(počet lopatek 2–1000)	(number of blades 2–1000)
+Hmotnost jedné lopatky	Mass of one blade
+Lopatky táhnou jen za otáčení – přidejte Otáčky.	Blades pull only while rotating – add Speed.
+pevnost podpora <plochy> [posuvná <plochy>] síla <plochy> X Y Z [N] | tlak <plochy> p [MPa] | moment <plochy> X Y Z [N·m] | otáčky n osa X [lopatky <plochy drážky> počet kg poloměr] | tíha -Z | ohřátí dT [cykly N] [kmity N] [síť h]	strength support <faces> [sliding <faces>] force <faces> X Y Z [N] | pressure <faces> p [MPa] | torque <faces> X Y Z [N·m] | rpm n axis X [blades <slot faces> count kg radius] | gravity -Z | heating dT [cycles N] [modes N] [mesh h]
+pevnost: lopatky táhnou jen za otáčení – přidejte otáčky n osa X	strength: blades pull only while rotating – add rpm n axis X
+pevnost: počet lopatek nesedí s počtem stejných drážek kolem osy – opravte počet nebo plochy drážky	strength: the number of blades does not match the number of equal slots around the axis – correct the count or the slot faces
+Počet lopatek	Number of blades
+Poloměr těžiště od osy	Radius of the centre of mass from the axis
+Tah lopatek	Blade pull
+Tah lopatek: {0} kusů po {1} N	Blade pull: {0} pcs at {1} N each
+v kg (hmotnost jedné lopatky)	in kg (mass of one blade)
+v mm (poloměr těžiště lopatky od osy)	in mm (radius of the blade's centre of mass from the axis)
+Zvětšení poloměru za otáčení: {0} mm – {1}	Radius growth while rotating: {0} mm – {1}
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data missing on the model – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}

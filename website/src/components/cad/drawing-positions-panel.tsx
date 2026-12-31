@@ -7,7 +7,6 @@
  * `genEdit.lock` (cad/drawing-boxsel.ts `lockGenerated`), kontrola = cad/drawing-overlaps.ts `sheetOverlaps`.
  * Balónek jde dál táhnout myší na listu (výběr ve výkresu); zamčený se táhne i se zámkem.
  */
-import { useMemo } from "react";
 import { BALLOON_VIEWS, type DrawingOptions, type DrawingResult } from "@/cad/drawing";
 import { lockGenerated } from "@/cad/drawing-boxsel";
 import { overlapAdvice, overlapSummary, sheetOverlaps, type SheetOverlaps } from "@/cad/drawing-overlaps";
@@ -33,10 +32,14 @@ type Props = {
 const viewName = (k: string) => tr(VIEW_CS[k as keyof typeof VIEW_CS] ?? k);
 const selectCls = "rounded border border-ink-700/15 bg-white px-1 py-0.5 text-[11px]";
 
-/** kontrola překryvů hotového listu (s poznámkami) – sdílí panel i značky */
-export function useSheetOverlaps(out: DrawingResult | null): SheetOverlaps | null {
-  return useMemo(() => (out ? sheetOverlaps(out) : null), [out]);
+const done = new WeakMap<DrawingResult, SheetOverlaps>();
+/** kontrola překryvů hotového listu (s poznámkami) – jednou pro týž list: sdílí panel, značky i stavový řádek */
+export function overlapsOnce(out: DrawingResult): SheetOverlaps {
+  let r = done.get(out);
+  if (!r) done.set(out, (r = sheetOverlaps(out)));
+  return r;
 }
+export const useSheetOverlaps = (out: DrawingResult | null): SheetOverlaps | null => (out ? overlapsOnce(out) : null);
 
 export function PositionsPanel({ res, out, opts, set, showMarkers, onShowMarkers, hasBom, level, onLevel }: Props) {
   const ov = useSheetOverlaps(out);

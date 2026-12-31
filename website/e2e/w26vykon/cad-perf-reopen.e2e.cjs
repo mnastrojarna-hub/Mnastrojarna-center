@@ -25,7 +25,7 @@ const probe = () => {
   window.__lt = [];
   // hláška o otevření zmizí sama – při dlouhém kreslení dřív, než se na ni test zeptá: zapsat ji hned, jak vznikne
   addEventListener('DOMContentLoaded', () => new MutationObserver((l) => {
-    for (const m of l) for (const n of m.addedNodes.length ? m.addedNodes : [m.target]) if (/zobrazena za|se nepodařilo/.test(n.textContent || '')) window.__done = Date.now();
+    for (const m of l) for (const n of m.addedNodes.length ? m.addedNodes : [m.target]) if (/Otevírání souboru .* zrušeno/.test(n.textContent || '')) window.__zruseno = Date.now(); else if (/zobrazena za|se nepodařilo/.test(n.textContent || '')) window.__done = Date.now();
   }).observe(document.body, { subtree: true, childList: true, characterData: true }));
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch { /* bez API */ }
 };
@@ -150,19 +150,32 @@ async function measure(p, name) {
       // ── Zrušit z ukazatele průběhu, pak dočíst; PC i telefon ──
       for (const [who, view] of [['PC', pc], ['telefon', { width: 390, height: 844 }]].filter((x) => !process.env.E2E_WHO || x[0] === process.env.E2E_WHO)) {
         const { ctx, p } = await session(b, null, view);
-        // Zrušit už při čtení struktury: žádná nová záložka, žádná chyba
+        // Zrušit už při čtení struktury: žádná nová záložka, žádná chyba. Struktura se čte zlomek sekundy, proto se klikne hned,
+        // jak se tento krok na ukazateli objeví
+        await p.evaluate(() => {
+          window.__zruseno = window.__krok = 0;
+          const o = new MutationObserver(() => {
+            const t = document.querySelector('[data-compute-label]')?.textContent || '';
+            const b = document.querySelector('[data-compute-cancel]');
+            if (!b || !/Čtu strukturu/.test(t)) return;
+            o.disconnect();
+            window.__krok = t;
+            b.click();
+          });
+          o.observe(document.body, { subtree: true, childList: true, characterData: true });
+        });
         await openByMenu(p);
-        await p.waitForFunction(() => /Čtu strukturu/.test(document.querySelector('[data-compute-label]')?.textContent || ''), null, { timeout: 60000, polling: 50 });
-        await p.locator('[data-compute-cancel]').click();
-        await p.waitForFunction(() => /zrušen/i.test(document.body.innerText), null, { timeout: 15000 });
+        await p.waitForFunction(() => window.__krok, null, { timeout: 60000 });
+        await p.waitForFunction(() => window.__zruseno, null, { timeout: 15000 });
         await idle(p);
         ok((await p.locator('[data-asm-missing]').count()) === 0, `${who}: Zrušit při čtení struktury nic neotevřelo`);
         await openByMenu(p);
         await p.waitForFunction(() => /Načítám díl/.test(document.querySelector('[data-compute-label]')?.textContent || '') && Number(document.querySelector('[data-compute-pct]')?.getAttribute('data-compute-pct') || 0) >= 5, null, { timeout: 240000, polling: 50 });
         const label = await p.locator('[data-compute-label]').innerText();
         ok(/díl \d+\/\d+/i.test(label), `${who}: průběh ukazuje díl k z n („${label.slice(0, 60)}“)`);
+        await p.evaluate(() => (window.__zruseno = 0));
         await p.locator('[data-compute-cancel]').click();
-        await p.waitForFunction(() => /zrušeno/.test(document.body.innerText), null, { timeout: 15000 });
+        await p.waitForFunction(() => window.__zruseno, null, { timeout: 15000 });
         ok(await idle(p), `${who}: po Zrušit nic neběží`);
         if (view.width < 600) await p.locator('button[aria-label="Správce historie"]').first().click();
         const miss = p.locator('[data-asm-missing]');
@@ -200,13 +213,23 @@ async function measure(p, name) {
       const chips = await p.locator('[data-light-chip]').count();
       ok(chips > 0, `díly ve stromu mají značku odlehčený (${chips})`);
       const n0 = Number(await p.locator('[data-light-info]').getAttribute('data-light'));
-      // pravé tlačítko na díl nejvyšší úrovně ve stromu; sestava jen s podsestavami → rozpustit první podsestavu z nabídky
+      // pravé tlačítko na díl nejvyšší úrovně ve stromu; sestava jen s podsestavami (i ve více úrovních) → rozpouštět první
+      // podsestavu z nabídky, dokud se nahoře neobjeví díl (řádky mimo dohled strom nedrží, proto posun na konec)
       let row = p.locator('div.group.ml-3:has([data-light-chip])').first();
-      if (!(await row.count())) {
-        await p.locator('div.group.ml-3').first().click({ button: 'right' });
+      for (let i = 0; i < 5 && !(await row.count()); i++) {
+        const subs = await p.evaluate(() => window.mcad.getDocument().components.length);
+        await p.locator('div.group.ml-3:has(button[title="Rozbalit podsestavu"])').first().click({ button: 'right' });
         await p.getByText('Rozpustit podsestavu').click();
-        await row.waitFor({ timeout: 30000 });
+        await p.waitForFunction((n) => window.mcad.getDocument().components.length !== n, subs, { timeout: 30000 });
+        await p.waitForTimeout(800);
+        if (!(await row.count())) {
+          await p.evaluate(() => { let e = document.querySelector('div.group.ml-3'); while (e && !/auto|scroll/.test(getComputedStyle(e).overflowY)) e = e.parentElement; if (e) { e.scrollTop = e.scrollHeight; } });
+          await p.waitForTimeout(800);
+          if (!(await row.count())) await p.evaluate(() => { let e = document.querySelector('div.group.ml-3'); while (e && !/auto|scroll/.test(getComputedStyle(e).overflowY)) e = e.parentElement; if (e) e.scrollTop = 0; });
+          await p.waitForTimeout(500);
+        }
       }
+      ok(await row.count(), 'po rozpuštění podsestav je ve stromu díl nejvyšší úrovně se značkou odlehčený');
       await row.click();
       const prop = p.locator('[data-light-prop]');
       ok((await prop.getAttribute('data-light-prop')) === 'lightweight', `vlastnosti dílu: „${(await prop.innerText()).split('\n')[0]}“`);

@@ -23,6 +23,7 @@ import type { Interference, InterferenceStats } from "../../asm-kernel";
 import type { CadDoc } from "../../types";
 import { motionStateOf, motionStoreOf } from "../../motion-cache";
 import { windowOf, windowSteps, windowStroke } from "../../w27hlaseni31/rule-window";
+import { breathe } from "../../w28rychlost/breathe";
 import { clashHelped, clashJob, type ClashKernel } from "../../w28rychlost/clash-pool";
 import { asmHooks, coded, say, sayKv, type OpCtx, type OpHandler } from "./util";
 
@@ -99,7 +100,9 @@ export async function checkClashes(ws: Workspace, kernel: KernelApi, d: CadDoc, 
     if (res.stats?.fresh) o.pairs?.save(res.stats.fresh);
   }
   if (res.stats) delete res.stats.fresh;
+  await breathe();
   const { list } = await classifyClashes(kernel, d, res);
+  await breathe();
   const counts = countClasses(applyClashPolicy(list, d, staticRuleCtx(d)));
   // záznam s razítkem, pro co platí (dokument, revize, počet komponent, poloha z dokumentu) – panel Kolize a `stav` (result-key.ts)
   const at = new Date().toLocaleTimeString(cadLocale());
@@ -186,12 +189,14 @@ export const clashOp: OpHandler<"clash"> = async (op, ctx) => {
   }
   if (cmd.op !== "check") return;
   const leaves = await ensureLeaves(ctx.ws, ctx.host.kernel, d, asmHooks(ctx)); // díly postavené i pro stav sestavy a souhrn
+  await breathe();
   const { res, list, counts } = await checkClashes(ctx.ws, ctx.host.kernel, d, docKeyOf(ctx), ctx.line, { ...(cmd.limit ? { limit: cmd.limit * 1000 } : {}), pairs: ctx.host.pairs });
   const comps = (d.components ?? []).length;
   const part = !!res.stats?.openCount;
   const more = part || cmd.limit || cmd.resume ? ` coverage=${coverageText(res.stats).replace(/[  ]?%$/, "%").replace(",", ".")} pairs=${res.stats?.pairs ?? 0} open=${res.stats?.openCount ?? 0}` : "";
   // neúplná kontrola nikdy neřekne „žádný průnik“ bez pokrytí
   sayKv(ctx, clashKv(counts) + more, clashSummaryText(res.length, comps, counts) + (more ? tr(" · pokrytí {0} ({1} dvojic, bez výsledku {2})", coverageText(res.stats), res.stats?.pairs ?? 0, res.stats?.openCount ?? 0) : ""));
+  await breathe();
   clashFindings(ctxOut(ctx), d, list, res);
   const hidden = leaves.filter((l) => l.hidden).length;
   if (hidden) coded(ctx, "clash.hidden", { args: [hidden] });

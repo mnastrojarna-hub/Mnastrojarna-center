@@ -20,6 +20,7 @@ export const whyText = (w: StrengthWhy): string =>
     coarse: tr("pevnost: síť je na tvar dílu příliš hrubá – zmenšete prvky (síť h)"),
     volume: tr("pevnost: síť nevystihla tvar dílu (chybí tenké stěny nebo díry) – zmenšete prvky (síť h)"),
     unbalanced: tr("pevnost: rotující díl bez podpory není na zadané ose vyvážený – opravte osu (bod osy) nebo přidejte podporu"),
+    blades: tr("pevnost: počet lopatek nesedí s počtem stejných drážek kolem osy – opravte počet nebo plochy drážky"),
     empty: tr("pevnost: díl nemá žádné těleso"),
     modes: tr("pevnost: vlastní kmity se nepodařilo spočítat – zjednodušte díl nebo změňte síť (síť h)"),
   })[w] ?? tr("pevnost: výpočet nevyšel ({0})", w);
@@ -74,6 +75,8 @@ export function strengthKv(r: StrengthOut, m: Mech, c: StrengthCmd, v: Verdict |
     ["s1.max", num(s?.s1.v, 2, "MPa")],
     ["u.max", num(s?.u.v, 5, "mm")],
     ["u.at", vec(s?.u.p, 2)],
+    ["u.radial", num(s?.grow?.v, 5, "mm")],
+    ["u.radial.at", vec(s?.grow?.p, 2)],
     ["reaction", vec(s?.reaction, 2)],
     ["safety", num(v?.safety, 2)],
     ["trend", v?.trend === undefined ? undefined : `${fmtNum(100 * v.trend, 1)}%`],
@@ -100,6 +103,7 @@ export function strengthLines(r: StrengthOut, m: Mech, c: StrengthCmd, v: Verdic
     if (v.atSupport && s.clear) out.push(tr("  je u vetknuté plochy, kde výpočet špičku přehání; dál od ní {0} MPa – {1}", n3(s.clear.v), at(s.clear)));
     if (m.brittle) out.push(tr("Největší tahové napětí (rozhoduje u křehkého materiálu): {0} MPa – {1}", n3(s.s1.v), at(s.s1)));
     out.push(tr("Největší posunutí: {0} mm – {1}", n3(s.u.v), at(s.u)));
+    if (s.grow) out.push(tr("Zvětšení poloměru za otáčení: {0} mm – {1}", n3(s.grow.v), at(s.grow)));
     out.push(tr("Síla v podporách: {0} N", s.reaction.map((q) => n(q, 1)).join("; ")));
     if (v.safety !== undefined) out.push(m.brittle ? tr("Bezpečnost k mezi pevnosti: {0}", n(v.safety, 2)) : tr("Bezpečnost k mezi kluzu: {0}", n(v.safety, 2)));
     const f = v.fatigue;
@@ -109,6 +113,7 @@ export function strengthLines(r: StrengthOut, m: Mech, c: StrengthCmd, v: Verdic
     } else if (c.cycles) out.push(tr("Únava: neznámá pevnost materiálu – doplňte Rm="));
     out.push(tr("Síť: {0} uzlů, prvky {1} mm, odhad chyby {2} %", last.nodes.toLocaleString(cadLocale()), n3(last.h), n(100 * last.error, 1)) + (v.trend === undefined ? "" : tr("; po zjemnění se napětí změnilo o {0} %", n(100 * v.trend, 1))));
   }
+  for (const b of c.blades ?? []) if (c.spin) out.push(tr("Tah lopatek: {0} kusů po {1} N", b.count, n((b.kg * b.r * ((c.spin.rpm * 2 * Math.PI) / 60) ** 2) / 1000, 0)));
   if (r.parts) out.push(tr("Díl je kolem osy souměrný – počítal se výsek 1/{0}, výsledek platí pro celý díl.", r.parts));
   if (r.modes) out.push((r.modes.free ? tr("Vlastní kmity volného dílu") : tr("Vlastní kmity")) + `: ${r.modes.f.map((f, i) => `${i + 1}. ${n(f, f < 100 ? 2 : 1)} Hz`).join(" · ")}`);
   out.push(tr("Lineární výpočet při 20 °C: malé deformace, stejnorodý materiál, bez vůlí a předpětí. Pro návrh; nenahrazuje posudek podle normy ani zkoušku."));

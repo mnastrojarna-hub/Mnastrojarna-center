@@ -10,6 +10,7 @@
  * Malé sestavy jdou beze změny dřívější cestou (`isBigAsm`). Modul je obal klienta jádra – menu, konzole, CLI i serve ho
  * používají, aniž by o něm věděly; průběh i Zrušit jdou stejnou cestou jako u jediného jádra.
  */
+import { breathe } from "../w28rychlost/breathe";
 import { lookOf, type Look } from "../asm-color";
 import { springEffective } from "../asm-spring-geom";
 import { flattenAssembly, MAX_DEPTH, placementMatrix, sourceKey, sourceName } from "../assembly";
@@ -277,7 +278,10 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     // tentýž zápis jako markStepRefine (formats/step-pcurves.ts) – největší odchylka a součet hran přes díly
     if (refine.edges) header = header.replace(/FILE_DESCRIPTION\(\('(?:[^']|'')*'/, (s) => `${s},'MCAD pcurve-refine edges=${refine.edges} pcurves=${refine.pcurves} dev-before=${refine.before.toExponential(2)} dev-after=${refine.after.toExponential(2)} mm${refine.c3 ? ` curves3d=${refine.c3}` : ""}'`);
     h.tidy?.();
-    const m = await mergeStep(treeOf(doc, (_k, vk) => parts.has(vk)), parts, {
+    await breathe();
+    const tree = treeOf(doc, (_k, vk) => parts.has(vk));
+    await breathe();
+    const m = await mergeStep(tree, parts, {
       header: new TextEncoder().encode(`${header}DATA;\n`),
       tooBig: (mb) => new Error(tr("Paměť: soubor STEP celé sestavy by měl {0} MB, do paměti se vejde nejvýš {1} MB. Exportujte sestavu po podsestavách.", mb, 1900)),
       pause: h.pause,
@@ -335,22 +339,28 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     // MO28-51: ke jménu dílu i to, co nesedí – holé „neodpovídá: Skříň“ se nedalo dohledat
     const why = (n: string, a: KernelShapeStats, b: KernelShapeStats) =>
       `${n}“ (${a.solids !== b.solids || a.free !== b.free ? tr("těles {0} × {1}", a.solids, b.solids) : b.validExact === false || b.valid === false ? tr("těleso v souboru je neplatné") : tr("objem {0} × {1} mm³", a.volume.toFixed(1), b.volume.toFixed(1))})`;
-    const visit = (n: MergeNode, pd: number, m: number[] | null, depth: number) => {
+    // desítky tisíc výskytů: porovnání po kouscích, okno mezi nimi dostane slovo (VE28-02)
+    const visit = async (n: MergeNode, pd: number, m: number[] | null, depth: number): Promise<void> => {
+      await breathe();
       const f = nodes.get(pd);
       const kids = n.children ?? [];
       if (!f || f.children.length !== kids.length) throw new Error(tr("v podsestavě „{0}“ má soubor {1} výskytů, model {2}", n.name, f?.children.length ?? 0, kids.length));
-      kids.forEach((c, i) => {
+      for (const [i, c] of kids.entries()) {
+        if (i % 200 === 199) await breathe();
         const g = f.children[i];
         if (c.matrix.some((v, j) => Math.abs(v - g.matrix[j]) > (j > 11 ? 1e-5 + Math.abs(v) * 1e-9 : 1e-7))) throw new Error(tr("díl „{0}“ má v souboru jiné umístění než v modelu", c.name));
         const w = m ? mul(m, g.matrix) : g.matrix;
-        if (c.node.children) return visit(c.node, g.pd, w, depth + 1);
+        if (c.node.children) {
+          await visit(c.node, g.pd, w, depth + 1);
+          continue;
+        }
         const a = known.get(c.node.key)?.stats;
         const b = fileOf(g.pd);
-        if (!a) return;
+        if (!a) continue;
         model.add(a, w);
         if (!b) {
           bad.push(`${c.name}“`);
-          return;
+          continue;
         }
         file.add(b, w);
         // odchylky dílů se sčítají v absolutní hodnotě – chyby dvou dílů se nesmí navzájem vyrušit
@@ -359,11 +369,14 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
         volOff += dv;
         boxOff = Math.max(boxOff, db);
         if (a.solids !== b.solids || a.free !== b.free || dv > Math.max(1e-3, a.volume * 1e-4) || b.validExact === false || b.valid === false) bad.push(why(c.name, a, b));
-      });
+      }
     };
+    await breathe();
     const tree = treeOf(doc, (k) => !!known.get(k));
+    await breathe();
     if (split.roots.length !== 1) throw new Error(tr("soubor má {0} kořenových výrobků místo jednoho", split.roots.length));
-    visit(tree, split.roots[0], null, 0);
+    await visit(tree, split.roots[0], null, 0);
+    await breathe();
     const ms = model.done();
     const fs = file.done();
     fs.volume = ms.volume + volOff;

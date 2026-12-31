@@ -7,6 +7,7 @@
  * proto dostane každá barva vlastní kopii výrobku (stejná geometrie, stejné umístění).
  */
 import { closeIndex, hasEntity, indexStep, parseBody, refsOf, isRef, stepTree, stmtRange, typeOf, type StepIndex, type StepProduct } from "../formats/step-tree";
+import { breathe } from "../w28rychlost/breathe";
 import { fileItems, itemColors, paintOfItems, solidItems, splitBase, type StepItem } from "./step-items";
 
 /** barva dílu: `color` pro celek, `faces` pro odlišné plochy (index od 0) */
@@ -201,10 +202,15 @@ function lastEndsec(b: Uint8Array): number {
 }
 
 /** kolik různých barev soubor nese (0 = žádné) – bez čtení struktury, jen textem */
-export function stepColorCount(bytes: Uint8Array): number {
+export async function stepColorCount(bytes: Uint8Array): Promise<number> {
   const seen = new Set<string>();
-  // prezentační vrstva je v souborech MCADu za geometrií každého dílu; hledá se po blocích s přesahem
-  for (let i = 0; i < bytes.length; i += 0x100000) for (const m of latin1(bytes.subarray(i, i + 0x100000 + 200)).matchAll(/COLOUR_RGB\s*\(\s*'[^']*'\s*,([^)]*)\)/g)) seen.add(m[1].replace(/\s/g, ""));
+  // prezentační vrstva je v souborech MCADu za geometrií každého dílu; hledá se po blocích s přesahem a mezi nimi se předává
+  // řízení oknu (soubor velké sestavy má desítky MB – VE28-02)
+  const dec = new TextDecoder("latin1");
+  for (let i = 0; i < bytes.length; i += 0x80000) {
+    await breathe();
+    for (const m of dec.decode(bytes.subarray(i, i + 0x80000 + 200)).matchAll(/COLOUR_RGB\s*\(\s*'[^']*'\s*,([^)]*)\)/g)) seen.add(m[1].replace(/\s/g, ""));
+  }
   return seen.size;
 }
 
