@@ -20,7 +20,7 @@ export function OpenCard({ load }: { load: OpenLoad }) {
         <div className="text-lg font-bold">{tr("Otevírám sdílený dokument…")}</div>
         <div data-open-card-line aria-live="polite" className="mt-1 text-sm text-ink-700/75">{line}</div>
         <div role="progressbar" aria-valuemin={0} aria-valuemax={100} {...(pct === null ? {} : { "aria-valuenow": pct })} className="mt-3 h-2 overflow-hidden rounded-full bg-ink-700/10">
-          <div className={`h-full rounded-full bg-brand-500 ${pct === null || unpack ? "animate-pulse" : "transition-[width]"}`} style={{ width: `${pct ?? 30}%` }} />
+          <div className={`h-full rounded-full bg-brand ${pct === null || unpack ? "animate-pulse" : "transition-[width]"}`} style={{ width: `${pct ?? 30}%` }} />
         </div>
         <button type="button" data-open-card-cancel onClick={load.cancel} className="mt-4 min-h-11 w-full rounded-lg border border-ink-700/20 px-4 text-sm font-medium hover:bg-ink-700/5">
           {tr("Zrušit")}
