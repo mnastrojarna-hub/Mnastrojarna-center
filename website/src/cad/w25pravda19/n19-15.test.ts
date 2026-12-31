@@ -11,10 +11,12 @@ import { runReport } from "../engine/run-protocol";
 import { finalizeReport } from "../engine/protocol";
 import type { CadDoc, Feature, SketchEntity } from "../types";
 import { realHost } from "../w22/real-host";
+import { EXACT_MASS } from "../w28motor/big-mass";
 
 let host: () => EngineHost;
 beforeAll(async () => {
   setLang("cs");
+  EXACT_MASS.faces = 0; // díl z postupu má od MO28-83 přesný objem hned; tady jde o zacházení s odhadem ze sítě
   host = await realHost();
 }, 120_000);
 

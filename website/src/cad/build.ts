@@ -2,6 +2,7 @@
  * Stavba modelu z historie prvků nad jádrem OpenCascade (replicad).
  * Běží ve web workeru (prohlížeč) i v Node (testy). Předpokládá zavolané setOC().
  */
+import { exactAffordable, exactMass } from "./w28motor/big-mass";
 import { bodyMesh, type KernelMesh } from "./w28rychlost/flat-mesh";
 import { canFollow, readyStep } from "./w28rychlost/ready-step";
 import { kernelInertia, meshInertia } from "./w28motor/inertia";
@@ -1873,22 +1874,6 @@ export function bodyInfos(bodies: NamedBody[], knownVolume?: number): BodyInfo[]
 /** Síť ploch a hran tělesa rovnou jako typovaná pole (deska se stovkami děr rychle: w28rychlost/flat-mesh.ts). */
 export const meshArrays = (body: Shape, tolerance: number, angular: number): KernelMesh => bodyMesh(body, tolerance, angular);
 
-/** do kolika ploch se objem velkého dílu z postupu počítá přesně (jádro ~0,1 ms na rovinnou, ~1 ms na volnou plochu) */
-const EXACT_VOLUME_FACES = 10 * BIG_FACES;
-/** přesný objem, plocha a setrvačnost; nesedí-li se sítí o víc než 2 % (vadná plocha v jádře), zůstane odhad ze sítě */
-function exactMass(body: Shape, mesh: number): { volume: number; area: number; inertia: UnitInertia } | null {
-  try {
-    const fine = splineMass(body);
-    if (fine && Math.abs(fine.volume - mesh) <= 0.02 * Math.abs(mesh)) return fine;
-    if (fine) return null;
-    const vp = r.measureShapeVolumeProperties(body);
-    return Math.abs(vp.volume - mesh) <= 0.02 * Math.abs(mesh) ? { volume: vp.volume, area: r.measureArea(body), inertia: kernelInertia(vp.wrapped)! } : null;
-  } catch (bug0) {
-    noteBug(bug0, "build.exactMass");
-    return null;
-  }
-}
-
 /** Síť, hrany, vrcholy a metriky libovolného tělesa (i složeného – např. podsestavy). */
 export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; paramErrors?: string[]; t0?: number; tolerance?: number; light?: boolean; quality?: MeshQuality; /** díl z postupu: přesná obálka i u složitého tvaru (import ji má ze sítě) */ exactBox?: boolean } = {}): BuildResult & { body: Shape | null } {
   const t0 = o.t0 ?? Date.now();
@@ -1928,7 +1913,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
     area = mm.area;
     exact = !!o.exactBox && faces.length <= 20 * BIG_FACES;
     bb = exact ? (body.boundingBox.bounds as [Vec3, Vec3]) : mm.bbox;
-    if (exact && faces.length <= EXACT_VOLUME_FACES) {
+    if (exact && exactAffordable(faces)) {
       // MO28-83: hmotnost dílu z postupu má být přesná i u tisíců ploch (disk se zámky) – odhad ze sítě byl vedle až o 0,17 %
       tm = Date.now();
       const p = exactMass(body, mm.volume);

@@ -132,7 +132,11 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
     const big = Math.max(0, ...dims.map((d) => d.value));
     // samostatný řez (lomený řez přes všechny díry) potřebuje místo navíc
     const extra = p.texts.some((t) => /^\S+\s+([A-Z])\s*[–-]\s*\1/.test(t.s.trim()));
-    if (big * 0.5 < (extra ? 240 : 300) && !x.assembly) lose("format", 7, tr("{0} pro díl {1} mm – vejde se na menší formát", fmt[0], big), "výkres auto A3");
+    // rotační díl: řez a čelní pohled vedle sebe – délka i průměr v 1:2 a řady kót se na šířku A3 nevejdou (MO28-92)
+    const most = (dir: "h" | "v") => Math.max(0, ...dims.filter((d) => d.dir === dir).map((d) => d.value));
+    const cutBeside = extra || p.texts.some((t) => /^([A-Z])\s*[–−-]\s*\1$/.test(t.s.trim()));
+    const pairWide = cutBeside && dims.some((d) => d.dia) && (most("h") + most("v")) * 0.5 + 100 > 390;
+    if (big * 0.5 < (extra ? 240 : 300) && !x.assembly && !pairWide) lose("format", 7, tr("{0} pro díl {1} mm – vejde se na menší formát", fmt[0], big), "výkres auto A3");
   }
   if (at("format") && fmt && at("format") !== fmt[0]) lose("format", 4, tr("razítko uvádí formát {0}, list je {1}", at("format")!, fmt[0]), "výkres auto");
 

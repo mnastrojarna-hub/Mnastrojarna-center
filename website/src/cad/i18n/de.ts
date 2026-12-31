@@ -21538,7 +21538,7 @@ export const DE: Record<string, string> = {
  "Změnit rozměr {0}": "Maß {0} ändern",
  "změnit-měřítko e3 0,0 2 | změnit-měřítko e3 0,0 reference 40 100 | změnit-měřítko e3 0,0 reference e3.start e3.end 100": "varia e3 0,0 2 | varia e3 0,0 bezug 40 100 | varia e3 0,0 bezug e3.start e3.end 100",
  "Zmenšení od obrysu": "Verkleinerung ab Kontur",
- "zmenši průmět proti proudu, zaobli náběh a zúži záď, nebo sniž rychlost": "Projektion gegen die Strömung verkleinern, Anströmseite abrunden und Heck verjüngen, oder Geschwindigkeit senken",
+ "zmenši průmět proti proudu, udělej náběh oblý a záď užší, nebo sniž rychlost": "Projektion gegen die Strömung verkleinern, Anströmseite abrunden und Heck verjüngen, oder Geschwindigkeit senken",
  "Zmenšit": "Verkleinern",
  "Změňte parametry: profil nesmí být tečný k povrchu tělesa, dráha se nesmí protínat.": "Ändern Sie die Parameter: Das Profil darf nicht tangential zur Körperoberfläche sein, die Bahn darf sich nicht schneiden.",
  "Změny barvou ve 3D": "Änderungen als Farbe in 3D",

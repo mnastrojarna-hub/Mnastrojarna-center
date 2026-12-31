@@ -21538,7 +21538,7 @@ export const EN: Record<string, string> = {
  "Změnit rozměr {0}": "Change dimension {0}",
  "změnit-měřítko e3 0,0 2 | změnit-měřítko e3 0,0 reference 40 100 | změnit-měřítko e3 0,0 reference e3.start e3.end 100": "scale e3 0,0 2 | scale e3 0,0 reference 40 100 | scale e3 0,0 reference e3.start e3.end 100",
  "Zmenšení od obrysu": "Reduction from the outline",
- "zmenši průmět proti proudu, zaobli náběh a zúži záď, nebo sniž rychlost": "reduce the projection against the flow, round the front and taper the rear, or lower the speed",
+ "zmenši průmět proti proudu, udělej náběh oblý a záď užší, nebo sniž rychlost": "reduce the projection against the flow, round the front and taper the rear, or lower the speed",
  "Zmenšit": "Zoom out",
  "Změňte parametry: profil nesmí být tečný k povrchu tělesa, dráha se nesmí protínat.": "Change the parameters: the profile must not be tangent to the body surface, the path must not intersect itself.",
  "Změny barvou ve 3D": "Changes as colour in 3D",
