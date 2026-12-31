@@ -112,6 +112,8 @@ const SAME: Record<string, string[]> = {
   // celé pole komponent v místní nabídce stromu: tatáž akce jako u jednoho dílu
   subasmDissolve: ['"dis"', '"patFree"'],
   attCsv: ['"lo-attext"', '"attext-direct"'],
+  subasmDissolve: ['"patFree"', '"dis"'], // rozpustit pole / podsestavu
+  csys: ['"csys"', '"ins-origin"'],
 };
 /** Položky volí hodnotu (barvu, rozměr, verzi, styl…) téhož příkazu – obrázek říká příkaz, hodnotu nese popisek (u barev vzorek). */
 const VALUES: Record<string, string> = {

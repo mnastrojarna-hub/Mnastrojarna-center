@@ -51,6 +51,7 @@ import type { DynMotionStep } from "./motion-dynamic";
 import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT, isPartial, markPartial, scanNote } from "./w25vstup19/face-scan";
 import { uid, type AsmComponent, type CadDoc, type Mate, type MateRef, type MotionMotor, type MotionPhase, type MotionStudy, type Vec3 } from "./types";
 import { quiet } from "./w28hlaseni/quiet";
+import { teethRatio } from "./w28klikani/teeth-ratio";
 import { physicsLine } from "./w28pohyb/verdict-parts";
 import { chainMotionLines } from "./w28pohyb/chain-drive";
 import { chainLinks } from "./w28pohyb/chain-follow";
@@ -245,8 +246,9 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
     if (bad) throw new Error(bad);
     if (kind === "hinge" && !!m.c !== !!m.d) throw new Error(tr("vazba Závěs: dosedací roviny zadejte obě (A i B), nebo žádnou"));
   }
+  let teeth: number | null = null;
   if (cmd.value !== undefined) m.value = cmd.value;
-  else if (kinHasValue(kind)) m.value = kinDefaults(kind, geos.a ?? null, geos.b ?? null).value;
+  else if (kinHasValue(kind)) m.value = (teeth = kind === "gear" ? teethRatio(d, m.a, m.b) : null) ?? kinDefaults(kind, geos.a ?? null, geos.b ?? null).value;
   if (cmd.min !== undefined) m.min = cmd.min;
   if (cmd.max !== undefined) m.max = cmd.max;
   // B98 / B99 / U118 / U119 (vlna 24): stejná pravidla jako panel – nulový / záporný poměr, nulové stoupání, obrácené meze
@@ -261,7 +263,7 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
   const made = s.doc.mates!.find((x) => x.id === m.id)!;
   log.push(tr("{0} vazba {1}: {2} · {3}", st === "ok" ? "✓" : "⚠", mateText(s.doc, made), STATUS_WORD(st), s.moved.length ? movedText(s.doc, s.moved) : tr("poloha beze změny")));
   if (picked.length) log.push(tr("  vybráno: {0}", picked.join(" · ")));
-  if (cmd.value === undefined && kinHasValue(kind)) log.push(tr("  hodnota z geometrie: {0} – změna: sestava vazba {1} hodnota=N", fmt(m.value ?? 0, 4), s.doc.mates!.length));
+  if (cmd.value === undefined && kinHasValue(kind)) log.push(tr(teeth ? "  hodnota z počtu zubů: {0} – změna: sestava vazba {1} hodnota=N" : "  hodnota z geometrie: {0} – změna: sestava vazba {1} hodnota=N", fmt(m.value ?? 0, 4), s.doc.mates!.length));
   if (st === "conflict") log.push(tr("⚠ vazbu {0} nelze splnit spolu s ostatními – sestava vazby, sestava vazba {1} potlačit|smazat|obráceně", label, s.doc.mates!.length));
   if (st === "missing") log.push(tr("⚠ geometrii vazby se nepodařilo načíst z jádra – sestava vazby po dostavění dílů vazbu přepočítá"));
   const mv = moveNotes(d, s.doc, env, s.eqMoved);
