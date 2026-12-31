@@ -1,0 +1,3 @@
+policy,full_initial,active_after,full_after,full_restored,children_removed,ram_before,ram_after,archive_bytes,reload_ms,identical
+unused,99.939,99.923,97.646,99.939,40233.333,1512128.0,1190261.333,124037.333,4.494,1.0
+random,99.939,97.575,97.496,99.939,40233.333,1512128.0,1190261.333,126632.667,3.149,1.0

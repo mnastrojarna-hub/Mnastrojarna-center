@@ -1,6 +1,10 @@
-# ADN | Průběžný stav výzkumu po R15
+# ADN | Průběžný stav výzkumu po R16
 
 **Pracovní pravidlo od R07.** Všechny větve zůstávají otevřené. Dřívější doporučení zúžit výběr mají historickou platnost. Nové běhy přidáváme po jednotlivých otázkách. Otevřená větev nemusí mít v každém kole nový trénink. Rozdíl do jednoho procentního bodu sám o sobě nestačí k vyřazení.
+
+## R16 · růst ve spánku
+
+[Experimenty a omezení](r16/README.md). Další patro pod přetíženými buňkami zlepšilo vybavení náhodných klíčů proti stejně velkému náhodnému větvení. Archivace nenavštěvovaných potomků snížila velikost aktivních polí o 21,3 %. Obnova bez tréninku zachovala všechny předchozí predikce. Při přeučování pouze na současné podmnožině se staré odpovědi zhoršují. Přesná tabulka zůstává pro toto ukládání menší a přesnější. Změny struktury směrovat do spánku nebo tréninku.
 
 ## R15 · opakování a meze paměti
 

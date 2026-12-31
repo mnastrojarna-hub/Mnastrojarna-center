@@ -1,0 +1,2 @@
+queries,correct_top1,correct_top4,oracle_exact,oracle_start,pipeline_exact,pipeline_start,single_word_available
+10521,5916,8064,1140,2006,687,1186,4460
