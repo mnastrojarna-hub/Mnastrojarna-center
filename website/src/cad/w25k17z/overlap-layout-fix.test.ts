@@ -78,7 +78,7 @@ describe("drawing.overlap: formát / měřítko jen ověřené zkouškou", () =>
 });
 
 it("list s více než 200 000 čarami: nezkouší se, ale řekne se to i s tím, co udělat", async () => {
-  const doc = { ...emptyDoc("Velká"), drawings: [{ id: "s1", options: {}, annotations: [] }] } as unknown as CadDoc;
+  const doc = { ...emptyDoc("Velká"), drawings: [{ id: "s1", options: {}, meta: {}, annotations: [] }] } as unknown as CadDoc;
   let n = 0;
   const compute = (async () => (n++, { sheet: { name: "A3", w: 420, h: 297 }, scaleValue: 0.05, polys: new Array(200_001) })) as unknown as DrawingCompute;
   const f = await layoutFix(doc, 0, compute, undefined, 3);

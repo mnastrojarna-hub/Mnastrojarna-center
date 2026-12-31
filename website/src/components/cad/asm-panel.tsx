@@ -40,6 +40,7 @@ import { MassFields } from "./mass-fields";
 import { MATERIALS, fmtNum } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { flattenLeaves, matrixToPlacement, moreRowsThan } from "./asm-flatten";
+import { partLabel } from "@/cad/leaf-ref";
 import { KinMateButtons, KinMatePicker, kinPrompt } from "./asm-mates-kin";
 import { AsmInstanceProps } from "./asm-spring-props";
 import { lostSpringComps, springLostSides, springLostSideTexts, springRemoveCmd, withoutSpringOf } from "@/cad/spring-lost";
@@ -518,7 +519,7 @@ function useCompFaces(doc: CadDoc, compId: string | null): CompFaces {
       const world = matrixToPlacement(l.matrix);
       for (const f of loaded.parts[l.key]?.faces ?? []) {
         const r = faceRow(f.face, f.info, world, f.area);
-        if (r) out.push({ ...r, leafId: l.id, part: l.id !== l.topId ? l.path.slice(1).join(" › ") : undefined });
+        if (r) out.push({ ...r, leafId: l.id, part: partLabel(leaves, l) });
       }
     }
     return out;
