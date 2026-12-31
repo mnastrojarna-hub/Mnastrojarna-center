@@ -6,7 +6,7 @@
  * souhrn – bez toho byl objem Σ neznámý (P2: Σ = NaN) podle toho, zda aplikace díly zrovna stihla načíst.
  */
 import { massAssumed } from "../w26vykres/asm-mass";
-import { balloonItemsOf } from "../w26vykres/asm-items";
+import { balloonItemsOf, balloonWork } from "../w26vykres/asm-items";
 import { docStatusText, type AsmStatus, type StaleNote } from "../agent";
 import { bomOf, flattenLeaves, matrixToPlacement, type Leaf } from "../asm-flatten";
 import { tr } from "../i18n";
@@ -257,7 +257,16 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
   const bom = bomOf(doc, o.flat ?? true, (c) => partInfo(cache, c));
   // obálky jednotlivých výskytů, i dílů v podsestavách (vlna 26, N22-08 – w26vykres/asm-items.ts)
   const itemsOf = (b: typeof bom) => balloonItemsOf(doc, b, leaves, (k) => cache.get(k)?.metrics?.bbox);
-  const balloons = itemsOf(bom);
+  // velká sestava: položky pozic po kouscích, ať okno nestojí (VE28-02); pozdější úroveň se počítá najednou
+  await breathe();
+  const work = balloonWork(doc, bom, leaves, (k) => cache.get(k)?.metrics?.bbox);
+  let part = work.next();
+  while (!part.done) {
+    await breathe(12);
+    part = work.next();
+  }
+  const balloons = part.value;
+  await breathe();
   // V26-11: druhá úroveň kusovníku a pozic se počítá, až když ji list chce
   const level: BomLevel = (o.flat ?? true) ? "parts" : "subs";
   const sets = new Map<BomLevel, LevelSet>([[level, { bom: bom.map(bomItemOf), balloons }]]);

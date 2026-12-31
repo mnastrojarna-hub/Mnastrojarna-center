@@ -16,7 +16,7 @@ import { CadCancelled } from "../kernel-client";
 import type { Export3dFormat, ExportCheck } from "../agent-out";
 import type { CadDoc } from "../types";
 import type { SolidParts } from "../solid-export";
-import { embedBlobs } from "../blobs";
+import { pruneUnderlays } from "../sketch-underlay";
 import { isEmptyDoc, modelBytes, stampStepRev, verifyExport } from "./files";
 import { stampStepR23 } from "../dim-source";
 import type { KernelApi } from "./kernel";
@@ -61,8 +61,9 @@ export type ExportJobResult<T> = {
   phases: { phase: ExportPhase; ms: number }[];
 } & ({ data: Uint8Array; out: T; check?: ExportCheck } | { data: null; out: null; check: ExportCheck });
 
-/** revize modelu exportu: stejný výpočet jako uložený .mcad (data importů vložená – prohlížeč i CLI dají totéž) */
-export const exportModelRev = (doc: CadDoc): string => modelRev(embedBlobs(doc) as unknown as CadDoc);
+/** revize modelu exportu: stejná jako u uloženého .mcad. Vložená data importů do ní nevstupují (revize čte odkaz s otiskem obsahu),
+ * proto se nevkládají – u velké sestavy to na 2 s zastavilo okno (VE28-02). */
+export const exportModelRev = (doc: CadDoc): string => modelRev(pruneUnderlays(doc));
 
 const verifiable = (f: ExportFormat3d): f is "step" | "brep" => f === "step" || f === "brep";
 

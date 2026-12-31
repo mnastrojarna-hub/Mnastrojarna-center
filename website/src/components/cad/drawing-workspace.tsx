@@ -88,7 +88,6 @@ import { symbolData, symbolText } from "@/cad/ext/weld-symbol";
 import { useDrawingSelection } from "./drawing-select";
 import { NarrowExport, PanelOpenButton } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-02)
 import { movedText, othersText, overlapNote, relayoutEdited } from "@/cad/w25drwm16/tol-relayout";
-import { sheetOverlaps } from "@/cad/drawing-overlaps";
 import { SheetAside } from "./bottom-sheet";
 import { levelExtras, levelOf, switchLevel, switchSheets, type BomLevel, type LevelSet } from "@/cad/w26podsestavy/bom-level"; // V26-11
 import { bomAuto } from "@/cad/w27velky/bom-auto"; // vlna 27: výkres velké sestavy
@@ -96,7 +95,7 @@ import { BIG_SOLIDS } from "@/cad/w27velky/progress";
 import { readySheet } from "@/cad/w27ukazky/ready"; // vlna 27: hotové pohledy výkresu ukázky
 import { DrawingAutoPanel } from "./w26-drawing-auto"; // vlna 26: strojařský list jedním tlačítkem
 import { TitleBlockSection } from "./drawing-title-panel";
-import { OverlapMarkers, PositionsPanel } from "./drawing-positions-panel";
+import { OverlapMarkers, overlapsOnce, PositionsPanel } from "./drawing-positions-panel";
 import { inheritTitle } from "@/cad/title-block";
 import { generalTolWarnings } from "@/cad/drawing-export";
 import { registerFlush } from "./flush-barrier";
@@ -885,7 +884,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   // výsledek včetně uživatelských kót a poznámek
   const out = useMemo(() => (res ? withAnnotations(res, ann) : null), [res, ann]);
   /** překryvy listu (kolo 16, GUI16-01): stejná kontrola jako `výkres stav` / konec bloku – ⚠ v panelu, stavovém řádku a u exportu */
-  const ovNote = useMemo(() => (out ? overlapNote(sheetOverlaps(out)) : null), [out]);
+  const ovNote = useMemo(() => (out ? overlapNote(overlapsOnce(out)) : null), [out]);
   /** tlačítko Uspořádat = `výkres uspořádat`: pohledy, kóty a značky přes sebe na volná místa */
   const arrangeAll = () => {
     if (!res) return;
