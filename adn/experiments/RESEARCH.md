@@ -1,10 +1,20 @@
-# ADN | Průběžný stav výzkumu po R07
+# ADN | Průběžný stav výzkumu po R08
 
 **Pracovní pravidlo od R07.** Všechny větve zůstávají otevřené. Dřívější doporučení zúžit výběr mají historickou platnost. Nové běhy přidáváme po jednotlivých otázkách. Otevřená větev nemusí mít v každém kole nový trénink. Rozdíl do jednoho procentního bodu sám o sobě nestačí k vyřazení.
 
+## Změna po R08
+
+Výběr se týká priorit dalšího měření. Varianty, které dělí desetiny bodu, zůstávají dostupné. [Výsledky R08](r08/README.md) · [Plán porovnání](r08/PLAN.md) · [Metoda](r08/METHODS.md).
+
+- Při velké paměti se pět variant vešlo do rozpětí 0,094 bodu. [Párové srovnání](r08/selection_pairs.csv). Pro stálé úlohy začít bez směrového adaptéru, D16 jako referenci. D64, náhodný růst a čtyři aktivní směry ponechat v kontrolní sadě. Vedle větší externí paměti zachovat rychlou korekci pro nízkou latenci.
+- Hlavní společný experiment pro R09 má porovnat pevné spoje, potvrzení kandidátů jen na začátku a průběžné potvrzování při skutečné změně vztahů. Udržet stejný počet výměn při porovnání dvou různých pravidel výběru. Zachovat kontrolu bez směrování a běžnou paralelní větev.
+- Paměť rozdělit na velikost vzorku pro konsolidaci a velikost banky při odpovědi. Měřit i samotné vyhledávání, rychlou korekci, obě části a volbu podle úlohy. Prověřit přínos pod stejným limitem bajtů a při omezené latenci. Zahrnout režim bez ID úlohy i cenu získání ID.
+- Nezávislé ověření musí oddělit výběr na validaci od testování na novém zdroji. U rychlých změn přidat skóre mezi spánky, vzácné návraty starých pravidel a chybné vzpomínky. Cíl je zjistit, kdy má cenu adaptovat samotné spoje vedle externí paměti.
+- Další specializace směrování, dlouhé vnitřní průchody, jazyk a hardware zůstávají otevřené. R08 je klasifikace se známou úlohou. Nepoužívat skóre jako důkaz obecné komprese jazykového modelu.
+
 ## Kde začít při pokračování
 
-1. [Poslední experiment R07](r07/README.md) a [párové intervaly](r07/intervals.csv). Odlišit výkon před konsolidací, zlepšení během ní a konečnou přesnost.
+1. [Předchozí experiment R07](r07/README.md) a [párové intervaly](r07/intervals.csv). Odlišit výkon před konsolidací, zlepšení během ní a konečnou přesnost.
 2. [Rejstřík 44 konfigurací R05](r05/BRANCHES.md), [R06 včetně všech ramen](r06/summary.csv), [kontroly specialistů](r06/letter_summary.csv). V R07 zachovány také varianty bez adaptéru, malé, husté, sdílené, lokální, náhodné, s různým počtem směrů a s přepojováním podle četnosti nebo přínosu.
 3. Pro další sérii založit vlastní složku, zachovat předchozí CSV. Zapsat předem primární dvojice, semena, dělení dat, délku tréninku a rozpočty. Dodatečné kontroly označit. Po běhu doplnit odkazy, stav hypotéz, výjimky a další krok v tomto souboru.
 
@@ -19,8 +29,9 @@
 | [R05](r05/README.md) | Postupné učení, konfliktní pravidla, opakování a oddělené výstupy pro známý kontext. |
 | [R06](r06/README.md) | D a k, kontrola běžnou větví, samostatní specialisté a limity komprese. |
 | [R07](r07/README.md) | Šířka a přepojování, stáří a četnost opakování, krátké a dlouhé uložení, automatická volba paměti. |
+| [R08](r08/README.md) | Kombinace konektivity, směrování, konsolidace, rychlých vah, vyhledávání a výběru podle úlohy. |
 
-## Otevřený strom a ověřitelné otázky pro R08+
+## Otevřený strom a ověřitelné otázky pro R09+
 
 | ID | Větev a dosavadní zjištění | Další test |
 |---|---|---|
@@ -39,4 +50,4 @@
 
 ## Jak číst důkazy
 
-Nesčítat přesnosti z odlišných úloh, nenásobit poměry komprese. Rozlišit naměřenou shodu, jednostranné splnění cíle a nerozhodnutý výsledek. Vedle průměru uvádět dílčí propady. Před potvrzovacím testem uzamknout nová data. Znovupoužitá testovací sada je průzkumná. Tento záznam je aktualizovaný k R07, další aktualizace patří ke každému dokončenému kolu.
+Nesčítat přesnosti z odlišných úloh, nenásobit poměry komprese. Rozlišit naměřenou shodu, jednostranné splnění cíle a nerozhodnutý výsledek. Vedle průměru uvádět dílčí propady. Před potvrzovacím testem uzamknout nová data. Znovupoužitá testovací sada je průzkumná. Tento záznam je aktualizovaný k R08, další aktualizace patří ke každému dokončenému kolu.
