@@ -1,0 +1,29 @@
+name: ADN R16 sleep
+on:
+  push:
+    branches: [adn-experiment-r01]
+    paths: ['.github/workflows/adn-r16.yml','adn/experiments/r16/sleep.py','adn/experiments/r16/local.py']
+permissions:
+  contents: read
+jobs:
+  sleep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: adn/experiments/r16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv /tmp/adn16
+          source /tmp/adn16/bin/activate
+          python -m pip install numpy==2.3.5
+          for seed in 17 41 89; do
+            python sleep.py "$seed"
+            python local.py "$seed"
+            grep target sleep"$seed".csv
+            grep prune local"$seed".csv
+          done
+          python verify.py
