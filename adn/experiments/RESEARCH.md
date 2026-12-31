@@ -1,6 +1,10 @@
-# ADN | Průběžný stav výzkumu po R11
+# ADN | Průběžný stav výzkumu po R12
 
 **Pracovní pravidlo od R07.** Všechny větve zůstávají otevřené. Dřívější doporučení zúžit výběr mají historickou platnost. Nové běhy přidáváme po jednotlivých otázkách. Otevřená větev nemusí mít v každém kole nový trénink. Rozdíl do jednoho procentního bodu sám o sobě nestačí k vyřazení.
+
+## Rozhodnutí po R12
+
+[Tematické rastry a jejich kombinace](r12/README.md). Ověřeno zlepšení BPB při průběžném výběru více oblastí. Menší paměť procesu vykoupena přesuny dat a zpomalením. Dalším cílem je držet společné stavy jen jednou a ukládat oborové odchylky. Kontrolou musí být i společný model s delší historií.
 
 ## Rozhodnutí po R11
 
