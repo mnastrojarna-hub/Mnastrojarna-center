@@ -1,7 +1,7 @@
 /** MO28-06: držení a vyvážení volně rotujícího dílu – odstředivé síly jsou v rovnováze samy, díl nepotřebuje podporu. */
 import type { TetMesh, V3 } from "./mesh";
 import { vol6 } from "./mesh";
-import { freeHold, holds, loadVector, looseWays, solveStatic, SolveError, type Loads, type Mat, type Result, type Support } from "./solve";
+import { freeHold, holds, loadVector, looseWays, solveStatic, SolveError, type Hold, type Loads, type Mat, type Result, type Support } from "./solve";
 
 const cross = (a: ArrayLike<number>, b: ArrayLike<number>): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
@@ -38,7 +38,7 @@ export function solveFree(m: TetMesh, mat: Mat, loads: Loads): Result {
     sum += Math.hypot(...q);
     size = Math.max(size, Math.hypot(...r));
   }
-  if (Math.hypot(...F) > 0.01 * sum || Math.hypot(...M) > 0.01 * sum * size) throw new SolveError("unbalanced");
+  if (Math.hypot(...F) > 0.003 * sum || Math.hypot(...M) > 0.003 * sum * size) throw new SolveError("unbalanced");
   const r = solveStatic(m, mat, [], loads, freeHold(m));
   // pohyb dílu jako celku: posun těžiště a natočení (setrvačnost I · ω = Σ w r × u)
   const T = [0, 0, 0];
@@ -68,10 +68,24 @@ export function solveFree(m: TetMesh, mat: Mat, loads: Loads): Result {
   return { ...r, uMax: { v: best, at: node }, reaction: [0, 0, 0] };
 }
 
-/** výsek mezi rovinami souměrnosti (`cuts`); bez podpory proti posunu podél osy se drží jedním bodem; `times` = kolikrát je výsek v dílu */
-export function solveSector(m: TetMesh, mat: Mat, sup: readonly Support[], loads: Loads, cuts: readonly number[], axis: V3, times: number): Result {
-  const all = [...sup, { faces: [...cuts], slide: true }];
-  const hold = holds(m, all);
+/** uzly ležící v rovině souměrnosti se nesmí pohnout kolmo k ní – podle polohy, ne podle plochy: u hran řezu trojúhelník sítě ploše nepatří a volný uzel dělal falešnou špičku */
+function holdPlane(m: TetMesh, h: Hold, p: V3, n: V3, tol: number): void {
+  for (let i = 0; i < h.length; i++) {
+    if (Math.abs((m.x[3 * i] - p[0]) * n[0] + (m.x[3 * i + 1] - p[1]) * n[1] + (m.x[3 * i + 2] - p[2]) * n[2]) > tol) continue;
+    const P = h[i] ?? Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    const w = [0, 1, 2].map((k) => P[3 * k] * n[0] + P[3 * k + 1] * n[1] + P[3 * k + 2] * n[2]);
+    const l = Math.hypot(w[0], w[1], w[2]);
+    h[i] = l < 0.005 ? P : P.map((x, k) => x - (w[Math.floor(k / 3)] * w[k % 3]) / (l * l));
+  }
+}
+
+/** výsek mezi rovinami souměrnosti (`cuts` = jejich normály, procházejí bodem osy); bez podpory proti posunu podél osy se drží jedním bodem; `times` = kolikrát je výsek v dílu */
+export function solveSector(m: TetMesh, mat: Mat, sup: readonly Support[], loads: Loads, cuts: readonly V3[], axis: V3, times: number): Result {
+  const hold = holds(m, sup);
+  const p = loads.spin!.p;
+  let size = 0;
+  for (let i = 0; i < m.x.length; i++) size = Math.max(size, Math.abs(m.x[i] - p[i % 3]));
+  for (const n of cuts) holdPlane(m, hold, p, n, 1e-6 * size);
   const pin = looseWays(m.x, hold) === 1 ? hold.findIndex((h) => !h) : -1;
   if (pin >= 0) {
     const l = Math.hypot(...axis);
@@ -82,9 +96,9 @@ export function solveSector(m: TetMesh, mat: Mat, sup: readonly Support[], loads
       along += (f[i] * axis[0] + f[i + 1] * axis[1] + f[i + 2] * axis[2]) / l;
       sum += Math.hypot(f[i], f[i + 1], f[i + 2]);
     }
-    if (Math.abs(along) > 0.01 * sum) throw new SolveError("unbalanced");
+    if (Math.abs(along) > 0.003 * sum) throw new SolveError("unbalanced");
   }
-  const r = solveStatic(m, mat, all, loads, hold);
+  const r = solveStatic(m, mat, sup, loads, hold);
   // příčné složky se po celém dílu vyruší, podél osy se sečtou
   const l = Math.hypot(...axis);
   const a = pin >= 0 ? 0 : (r.reaction[0] * axis[0] + r.reaction[1] * axis[1] + r.reaction[2] * axis[2]) / l;

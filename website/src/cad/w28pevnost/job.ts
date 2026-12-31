@@ -5,7 +5,7 @@
 import { buildDoc } from "../build";
 import type { CadDoc } from "../types";
 import { cutSector } from "./sector-cut";
-import { nameFaces, pickCount, symmetricFaces, symmetryOf } from "./sector";
+import { cutNormals, nameFaces, pickCount, symmetricFaces, symmetryOf } from "./sector";
 import { solveFree, solveSector } from "./rotor";
 import { MeshError, tetMesh, type Surface, type TetMesh, type V3 } from "./mesh";
 import { solveModes } from "./modes";
@@ -129,8 +129,25 @@ export function mapOf(m: TetMesh, vm: ArrayLike<number>, u: ArrayLike<number>): 
   return { x: Float32Array.from(list.flatMap((p) => [m.x[3 * p], m.x[3 * p + 1], m.x[3 * p + 2]])), t: Uint32Array.from(t), g: Int32Array.from(g), vm: Float32Array.from(list, (p) => vm[p]), u: Float32Array.from(list.flatMap((p) => [u[3 * p], u[3 * p + 1], u[3 * p + 2]])) };
 }
 
+/**
+ * Síť výseku: u hrany v rovině souměrnosti nesmí chybět roh (trojúhelník sítě, který nepatří žádné ploše) – v plném dílu tam materiál
+ * pokračuje a vynechaný roh dělá falešný vrub (špička o 40 % větší). Zkusí se pár blízkých velikostí prvku, vezme se nejčistší síť.
+ */
+function cleanMesh(s: Surface, h: number, planes: readonly V3[], p: V3): TetMesh {
+  let best: TetMesh | null = null;
+  let least = Infinity;
+  for (const k of [1, 0.96, 0.92, 0.88, 0.84, 0.8, 1.04, 0.76, 0.72, 0.68]) {
+    const m = tetMesh(s, h * k);
+    const on = (i: number) => planes.some((n) => Math.abs((m.x[3 * i] - p[0]) * n[0] + (m.x[3 * i + 1] - p[1]) * n[1] + (m.x[3 * i + 2] - p[2]) * n[2]) < 1e-3 * h);
+    const lost = m.bf.reduce((n, f, i) => n + (f < 0 && [0, 1, 2].some((q) => on(m.bt[6 * i + q])) ? 1 : 0), 0);
+    if (lost < least) [best, least] = [m, lost];
+    if (!lost) break;
+  }
+  return best!;
+}
+
 /** výsek souměrného dílu: čísla rovin řezu, kolikrát je výsek v dílu, povrch bez řezů */
-type SectorJob = { cuts: number[]; parts: number; area: number };
+type SectorJob = { cuts: number[]; normals: V3[]; parts: number; h?: number; area: number };
 
 /** výpočet nad povrchem dílu (bez jádra – testy) */
 export function strengthOf(s: Surface & { volume: number; area: number }, req: StrengthReq, step?: (done: number, total: number) => void, sector?: SectorJob): StrengthOut {
@@ -140,18 +157,20 @@ export function strengthOf(s: Surface & { volume: number; area: number }, req: S
   const out: StrengthOut = { runs: [], mass: s.volume * parts * req.mat.rho * 1e-9, volume: s.volume * parts, thick, ms: 0, ...(sector ? { parts } : {}) };
   const end = (why?: StrengthWhy): StrengthOut => ({ ...out, ...(why ? { why } : {}), ms: Date.now() - t0 });
   const total = (req.size ? 1 : 2) + (req.modes ? 1 : 0);
-  const first = req.size ?? Math.min(Math.cbrt((16 * s.volume) / FIRST), 0.9 * thick);
+  const first = req.size ?? sector?.h ?? Math.min(Math.cbrt((16 * s.volume) / FIRST), 0.9 * thick);
   let m: TetMesh | null = null;
   try {
     for (let k = 0; k < (req.size || !req.loads ? 1 : 2); k++) {
       const h = k ? out.runs[0].h / 1.4 : first;
       const guess = (16 * s.volume) / h ** 3;
+      // výsek má skutečných uzlů víc, než říká objem (tenký klín); druhá síť jen když zůstane v mezi
+      if (sector && k && out.runs[0].nodes * 2.2 > LAST) break;
       if (guess > (req.size ? 2 : 1) * LAST) {
         if (k) break;
         return end("size");
       }
       step?.(k, total);
-      const next = tetMesh(s, h);
+      const next = sector ? cleanMesh(s, h, sector.normals, req.loads!.spin!.p) : tetMesh(s, h);
       // síť musí mít stejný objem jako díl – jinak některou stěnu nebo díru vynechala
       if (Math.abs(next.volume / s.volume - 1) > 0.03) {
         if (k) break;
@@ -161,7 +180,7 @@ export function strengthOf(s: Surface & { volume: number; area: number }, req: S
       const run: StrengthRun = { h, nodes: m.x.length / 3, cells: m.el.length / 10, max: 0, error: 0 };
       if (req.loads) {
         const r = sector
-          ? solveSector(m, req.mat, req.supports, req.loads, sector.cuts, req.loads.spin!.d, parts)
+          ? solveSector(m, req.mat, req.supports, req.loads, sector.normals, req.loads.spin!.d, parts)
           : req.loads.spin && !req.supports.length
             ? solveFree(m, req.mat, req.loads)
             : solveStatic(m, req.mat, req.supports, req.loads);
@@ -209,8 +228,9 @@ function sectorOf(body: NonNullable<Awaited<ReturnType<typeof buildDoc>>["body"]
   const sym = symmetryOf(whole, p, d);
   if (!sym || ![...req.supports, ...(l.pressure ?? [])].every((q) => symmetricFaces(sym, q.faces))) return null;
   const thick = (2 * whole.volume) / whole.area;
-  const n = pickCount(sym, (k) => req.size ?? Math.min(Math.cbrt((8 * whole.volume) / k / FIRST), 0.9 * thick));
-  if (!n) return null;
+  const pick = pickCount(sym, whole.volume, (k) => req.size ?? Math.min(Math.cbrt((8 * whole.volume) / k / FIRST), 0.9 * thick));
+  if (!pick) return null;
+  const { n } = pick;
   const mesh = cutSector(body, sym, n, p, d);
   if (!mesh) return null;
   const s = surfaceOf(mesh);
@@ -218,5 +238,5 @@ function sectorOf(body: NonNullable<Awaited<ReturnType<typeof buildDoc>>["body"]
   if (Math.abs((2 * n * s.volume) / whole.volume - 1) > 0.004) return null;
   const cuts = Math.max(...Array.from(new Set(Array.from(whole.f)))) + 1;
   nameFaces(s, whole, sym, n, p, d, cuts);
-  return { s, job: { cuts: [cuts, cuts + 1], parts: 2 * n, area: whole.area / (2 * n) } };
+  return { s, job: { cuts: [cuts, cuts + 1], normals: cutNormals(sym, n), parts: 2 * n, h: pick.h, area: whole.area / (2 * n) } };
 }

@@ -98,10 +98,19 @@ export function symmetryOf(s: Surface, p: V3, d: V3): Sector | null {
   return null;
 }
 
-/** na kolik výseků díl rozdělit: co nejužší, ale u díry ještě aspoň na dva prvky; `h` = velikost prvku pro daný počet */
-export function pickCount(s: Sector, h: (n: number) => number): number {
-  const all = s.n ? Array.from({ length: s.n }, (_, i) => i + 1).filter((k) => s.n % k === 0) : [2, 3, 4, 6, 9, 12, 18];
-  return all.filter((k) => k > 1).reverse().find((k) => k === 2 || (s.r0 * Math.PI) / k >= 2 * h(k)) ?? 0;
+/**
+ * Na kolik výseků díl rozdělit a s jak velkým prvkem: vybere se nejmenší síť. Prvek nesmí být u díry širší než výsek; pravý úhel
+ * (n = 2) jde vždy, i u dílu plného až k ose. `h` = velikost prvku pro daný počet, `volume` = objem celého dílu.
+ */
+export function pickCount(s: Sector, volume: number, h: (n: number) => number): { n: number; h: number } | null {
+  const all = s.n ? Array.from({ length: s.n }, (_, i) => i + 1).filter((k) => k > 1 && s.n % k === 0) : [2, 3, 4, 6, 9, 12, 18];
+  let best: { n: number; h: number; nodes: number } | null = null;
+  for (const n of all) {
+    const e = n === 2 ? h(n) : Math.min(h(n), (s.r0 * Math.PI) / n);
+    const nodes = e > 0 ? (8 * volume) / n / e ** 3 : Infinity;
+    if (!best || nodes < best.nodes) best = { n, h: e, nodes };
+  }
+  return best;
 }
 
 /** je zadání souměrné? plocha ze skupiny stejných ploch smí být zadaná jen s celou skupinou */
@@ -110,17 +119,19 @@ export function symmetricFaces(s: Sector, faces: readonly number[]): boolean {
   return faces.every((f) => s.group[f] < 0 || s.group.every((g, k) => g !== s.group[f] || has.has(k)));
 }
 
+/** normály rovin řezu */
+export const cutNormals = (s: Sector, n: number): V3[] => [s.a0, s.a0 + Math.PI / n].map((a) => s.e1.map((c, k) => -Math.sin(a) * c + Math.cos(a) * s.e2[k]) as V3);
+
 /** plochy výseku pojmenované podle ploch celého dílu; roviny řezu dostanou čísla `cuts` a `cuts + 1` */
 export function nameFaces(part: Surface, whole: Surface, s: Sector, n: number, p: V3, d: V3, cuts: number): void {
   const f = part.f as Int32Array;
   const at = (q: Surface, i: number): V3[] => [0, 1, 2].map((k) => [0, 1, 2].map((c) => q.v[3 * q.t[3 * i + k] + c]) as V3);
   const mid = (P: V3[]): V3 => [0, 1, 2].map((c) => (P[0][c] + P[1][c] + P[2][c]) / 3) as V3;
   const area = (P: V3[]) => Math.hypot(...cross(P[1].map((c, k) => c - P[0][k]) as V3, P[2].map((c, k) => c - P[0][k]) as V3));
-  const normal = [s.a0, s.a0 + Math.PI / n].map((a) => s.e1.map((c, k) => -Math.sin(a) * c + Math.cos(a) * s.e2[k]) as V3);
+  const normal = cutNormals(s, n);
   const tris = new Map<number, number[]>();
   for (let i = 0; i < f.length; i++) tris.set(f[i], [...(tris.get(f[i]) ?? []), i]);
   const names = new Map<number, number>();
-  const mids = Array.from({ length: whole.f.length }, (_, i) => mid(at(whole, i)));
   for (const [face, list] of tris) {
     const cut = normal.findIndex((v) => list.every((i) => at(part, i).every((q) => Math.abs(dot(q.map((c, k) => c - p[k]) as V3, v)) < 1e-4 * s.r1)));
     if (cut >= 0) {
@@ -129,10 +140,10 @@ export function nameFaces(part: Surface, whole: Surface, s: Sector, n: number, p
     }
     const m = mid(at(part, list.reduce((a, b) => (area(at(part, b)) > area(at(part, a)) ? b : a))));
     let [best, name] = [Infinity, -1];
-    mids.forEach((_, i) => {
+    for (let i = 0; i < whole.f.length; i++) {
       const q = triDist(at(whole, i), m);
       if (q < best) [best, name] = [q, whole.f[i]];
-    });
+    }
     names.set(face, name);
   }
   for (let i = 0; i < f.length; i++) f[i] = names.get(f[i])!;

@@ -35,7 +35,7 @@ describe("rotující díl", { timeout: 300_000 }, () => {
     const slots = `${disc}skica XY odsazení -1: čára 92 -4 105 -4 105 4 92 4 uzavřít\nvysunout 14 odebrat\npole kruhové 12 osa Z\n`;
     const t = await run(`${slots}pevnost otáčky 6000 osa Z`);
     expect(t).not.toMatch(/✗/);
-    expect(t).toMatch(/sector=1\/24/);
+    expect(t).toMatch(/sector=1\/(4|6|8|12|24) /);
     const V = /V=/.test(t) ? 0 : num(t, "mass");
     expect(V).toBeLessThan(2.368);
     const bad = await run(`${disc}díra 20 skrz na 60 0\npevnost otáčky 6000 osa Z`);
