@@ -7,9 +7,10 @@ import { camOf, type DrawingOptions, type DrawingResult, type ViewKey } from "..
 import { turnedAxis } from "../drawing-dims";
 import { sectionAt } from "../drawing-section";
 import type { PlaneName, Vec3 } from "../types";
+import { bladeCut } from "./blade-cut";
 import { planAssembly, planViews } from "../w26vykres/plan";
 
-export type SectionPick = Pick<DrawingOptions, "section" | "sectionIn">;
+export type SectionPick = Partial<Pick<DrawingOptions, "section" | "sectionIn" | "cuts">>;
 
 const PLANE: PlaneName[] = ["YZ", "XZ", "XY"];
 const axisOf = (v: Vec3) => [0, 1, 2].findIndex((i) => Math.abs(v[i]) > 0.9999);
@@ -25,7 +26,11 @@ export function firstSection(res: Pick<DrawingResult, "brep" | "views" | "balloo
   if (!res.brep) return null;
   const plan = planViews(res.brep);
   const t = plan.kind === "turned" && plan.list[0].section ? turnedAxis(res.brep) : null;
-  if (!t) return null;
+  if (!t) {
+    // MO28-114: list lopatky ukáže až průřez
+    const cut = bladeCut(res.brep, res.views, "A");
+    return cut ? { cuts: [cut] } : null;
+  }
   // pohled, ve kterém osa dílu leží v rovině listu: ten se nakreslí v řezu
   for (const key of ["front", "top", "left"] as ViewKey[]) {
     if (!o.views[key as keyof typeof o.views]) continue;

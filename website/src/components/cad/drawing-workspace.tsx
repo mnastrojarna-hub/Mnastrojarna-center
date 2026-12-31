@@ -847,7 +847,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
         if (!cut.before) autoCut.current = { id: sheetId, before: res };
         markDirty(true);
         setOpts((cur) => ({ ...cur, ...pick }));
-        if (!cut.before) flash(doc.kind === "assembly" ? tr("Řez A–A přidán, aby byly vidět díly uvnitř sestavy. Vypnete ho v panelu Řez.") : tr("Řez A–A přidán, aby byla vidět dutina dílu. Vypnete ho v panelu Řez."));
+        if (!cut.before) flash(doc.kind === "assembly" ? tr("Řez A–A přidán, aby byly vidět díly uvnitř sestavy. Vypnete ho v panelu Řez.") : pick.cuts ? tr("Průřez A–A listem přidán. Smažete ho v sekci Pomocné pohledy a řezy.") : tr("Řez A–A přidán, aby byla vidět dutina dílu. Vypnete ho v panelu Řez."));
         return;
       }
     }
