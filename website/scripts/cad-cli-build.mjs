@@ -31,6 +31,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import zlib from "node:zlib";
 import * as NPM_DOCS from "./cad-npm/npm-docs.mjs"; // kolo 18 gui: README, LICENSE, CHANGELOG, metadata balíku
 import { writeRegistry } from "./cad-cli-registry.mjs"; // vlna 28: stálá adresa balíku pro npx
+import { shapeStamp } from "./otisk-tvaru.mjs";
 import { CLI_BANNER } from "./cad-cli-banner.mjs"; // vlna 26 (AU26-05): arény malloc
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -70,6 +71,9 @@ export async function bundle({ outFile, entryCode, minify = CLI_MINIFY, keepName
     platform: "node",
     cwd: ROOT,
     resolve: { alias: { "@": src } },
+    // MO28-116: stejný otisk tvarů jako web (next.config.mjs) – bez něj web tvary ze souboru uloženého v CLI nebo přes MCP
+    // nepoznal jako platné a po otevření stavěl všechny díly znovu (střední část motoru přes čtyři minuty)
+    transform: { define: { "process.env.NEXT_PUBLIC_MCAD_SHAPES": JSON.stringify(shapeStamp()) } },
     external: (id) => BUILTIN.has(id) || id.startsWith("node:"),
     logLevel: "warn",
     onLog(level, log) {
