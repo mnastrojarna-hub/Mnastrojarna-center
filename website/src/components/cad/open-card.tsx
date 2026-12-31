@@ -18,7 +18,7 @@ export function OpenCard({ load }: { load: OpenLoad }) {
     <div data-open-card role="dialog" aria-modal="true" aria-label={tr("Otevírám sdílený dokument…")} className="fixed inset-0 z-[90] flex items-center justify-center bg-ink-700/45 p-4">
       <div className="w-full max-w-sm rounded-xl border border-ink-700/15 bg-white p-5 text-ink-700 shadow-2xl">
         <div className="text-lg font-bold">{tr("Otevírám sdílený dokument…")}</div>
-        <div data-open-card-line role="status" className="mt-1 text-sm text-ink-700/75">{line}</div>
+        <div data-open-card-line aria-live="polite" className="mt-1 text-sm text-ink-700/75">{line}</div>
         <div role="progressbar" aria-valuemin={0} aria-valuemax={100} {...(pct === null ? {} : { "aria-valuenow": pct })} className="mt-3 h-2 overflow-hidden rounded-full bg-ink-700/10">
           <div className={`h-full rounded-full bg-brand-500 ${pct === null || unpack ? "animate-pulse" : "transition-[width]"}`} style={{ width: `${pct ?? 30}%` }} />
         </div>

@@ -1604,11 +1604,21 @@ export function CadApp() {
     // (app/(cs)/cad/page.tsx) – dokument pod NDA nesmí zůstat v historii prohlížeče ani jít do měření návštěvnosti;
     // …/s bez kódu (?kod=1) nebo kód s překlepem → dialog pro zadání kódu (cad/share-entry.ts)
     const shareEntry = readShareEntry(true);
+    // karta hned: než se obnoví dřívější záložky a začne stahování, bylo by vidět prázdné okno (VE28-18)
+    let shareDropped = false;
+    if (shareEntry && (shareEntry.kind === "cloud" || (shareEntry.kind === "open" && shareEntry.parsed.kind !== "link"))) {
+      const cancel = () => {
+        shareDropped = true;
+        clearShareStash();
+        setOpenLoad(null);
+      };
+      setOpenLoad({ loaded: 0, total: null, cancel });
+    }
     restore()
       .catch(() => setHist({ past: [], present: emptyDoc(), future: [] }))
       .finally(() => {
         loaded.current = true;
-        openShareEntryRef.current(shareEntry);
+        if (!shareDropped) openShareEntryRef.current(shareEntry);
       });
     // odkaz vložený do adresy už otevřené stránky (…/cad#KÓD): otevřít stejně jako při načtení
     const onHash = () => openShareEntryRef.current(readShareEntry(false));
