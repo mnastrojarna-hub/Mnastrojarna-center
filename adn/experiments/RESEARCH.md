@@ -1,6 +1,10 @@
-# ADN | Průběžný stav výzkumu po R16
+# ADN | Průběžný stav výzkumu po R17
 
 **Pracovní pravidlo od R07.** Všechny větve zůstávají otevřené. Dřívější doporučení zúžit výběr mají historickou platnost. Nové běhy přidáváme po jednotlivých otázkách. Otevřená větev nemusí mít v každém kole nový trénink. Rozdíl do jednoho procentního bodu sám o sobě nestačí k vyřazení.
+
+## R17 · kontrola přínosu pro otázky a odpovědi
+
+[Audit a výsledky](r17/README.md). V R16 byl výsledek 6,53 % ze samostatného čteče bez pyramidy. Porovnání stejných 500 otázek zvedlo přesnost z 8,6 % na 46,8 % výměnou čteče za předtrénovaný DistilBERT s delší odpovědí. R16 v roli řadiče pro výběr odstavců zaostal za logistickou regresí. Úspora ceny běhu jazykového modelu dosud nebyla prokázána.
 
 ## R16 · růst ve spánku
 
