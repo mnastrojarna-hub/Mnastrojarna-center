@@ -1830,7 +1830,7 @@ Ve formuláři prvku Závit zvolte Provedení: Kosmetický (jen výkres), Dráž
 
 **Jak příště otevřít velkou sestavu rychleji, i na jiném zařízení?**
 
-Program se u velké sestavy sám zeptá v rohu okna, jestli má uložit její zobrazení; kdykoli totéž nabízí Soubor → Rychlé znovuotevření sestavy…. Volba „Jen do tohoto počítače“ nic neposílá. „Ano, do cloudu“ (až bude zapnuté) pošle jen zašifrované zobrazení dílů bez názvů, čísel výkresů a původního souboru; po 10 dnech se samo smaže. Pak můžete vzít odkaz nebo QR kód a sestavu si prohlédnout třeba na telefonu. Klíč je součástí odkazu – posílejte ho jen tomu, komu sestavu chcete ukázat. Dobu, seznam uložených sestav, smazání i vypnutí dotazu najdete v Nastavení → Soubory. K přesné práci (měření, vazby, export) otevřete původní soubor.
+Program se u velké sestavy sám zeptá v rohu okna, jestli má uložit její zobrazení; kdykoli totéž nabízí Soubor → Rychlé znovuotevření sestavy…. Volba „Jen do tohoto zařízení“ nic neposílá. „Ano, do cloudu“ (až bude zapnuté) pošle jen zašifrované zobrazení dílů bez názvů, čísel výkresů a původního souboru; po 10 dnech se samo smaže. Pak můžete vzít odkaz nebo QR kód a sestavu si prohlédnout třeba na telefonu. Klíč je součástí odkazu – posílejte ho jen tomu, komu sestavu chcete ukázat. Dobu, seznam uložených sestav, smazání i vypnutí dotazu najdete v Nastavení → Soubory. K přesné práci (měření, vazby, export) otevřete původní soubor.
 
 **Velká sestava se při otáčení seká. Co s tím?**
 

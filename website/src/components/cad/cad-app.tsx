@@ -2316,7 +2316,7 @@ export function CadApp() {
       { id: "lv-std", icon: "hideComp", label: tr("Skrýt normálie"), active: here && light.std, disabled: !stdCount && !(here && light.std), why: tr("V sestavě nejsou vidět žádné normálie."), hint: tr("Jen na obrazovce. V sestavě, kusovníku i exportu normálie zůstávají."), onClick: () => setLightView(here ? { std: !light.std } : { doc: docKeyNow, std: true, focus: null }) },
       { id: "lv-focus", icon: "isolate", label: here && light.focus ? tr("Zase ukázat celou sestavu") : tr("Ukázat jen vybranou podsestavu"), active: here && !!light.focus, disabled: !lightPick && !(here && light.focus), why: tr("Nejdřív vyberte podsestavu nebo díl ve stromu."), onClick: () => setLightView(here && light.focus ? { focus: null } : { doc: docKeyNow, focus: lightPick!.id, ...(here ? {} : { std: false }) }) },
       { divider: true },
-      { id: "lv-disk", label: tr("Uložit do počítače pro rychlé otevření…"), icon: "asmCache", onClick: showCloudCard },
+      { id: "lv-disk", label: tr("Uložit do zařízení pro rychlé otevření…"), icon: "asmCache", onClick: showCloudCard },
       { id: "lv-ask", icon: "asmLight", label: tr("Nabídnout pomoc, když se sestava seká"), active: light.ask, onClick: () => setLightView({ ask: !light.ask }) },
     ];
   };
@@ -5248,7 +5248,7 @@ export function CadApp() {
       { id: "p.share", label: tr("Sdílet odkazem (WhatsApp, e-mail, Teams…)"), group: "Program", icon: "share", run: () => openShare() },
       { id: "p.sharecode", label: tr("Otevřít sdílený dokument – zadat kód nebo odkaz"), group: "Program", icon: "shareOpen", run: () => setShareAsk({ value: "" }) },
       { id: "p.livestart", label: tr("Živá relace – založit (odkaz a QR kód)"), group: "Program", icon: "liveStart", run: () => void liveCtl.start() },
-      ...(isAsm ? [{ id: "p.cloud", label: tr("Rychlé znovuotevření sestavy – uložit v počítači nebo v cloudu"), group: "Program", icon: "asmCache" as const, run: showCloudCard }] : []),
+      ...(isAsm ? [{ id: "p.cloud", label: tr("Rychlé znovuotevření sestavy – uložit v zařízení nebo v cloudu"), group: "Program", icon: "asmCache" as const, run: showCloudCard }] : []),
       { id: "p.livejoin", label: tr("Připojit se k živé relaci – kód, odkaz nebo obrázek QR"), group: "Program", icon: "liveJoin", run: () => liveCtl.askJoin() },
       { id: "p.agent", label: tr("Textové příkazy – pro AI agenty a automatizaci"), group: "Program", icon: "terminal", kbd: "Ctrl+Shift+K", run: () => setAgentOpen(true) },
       { id: "p.hints", label: tr("Popisky pro výběr myší (F1 / E2 / V3) – {0}", hintsOn ? "vypnout" : "zapnout"), group: "Program", icon: "hintTags", kbd: "Ctrl+Shift+L", run: () => setHintsOn((v) => !v) },
@@ -5495,7 +5495,7 @@ export function CadApp() {
                     { id: "sharecode", label: tr("Otevřít sdílený dokument…"), icon: "shareOpen", tone: "file", hint: tr("Zadejte kód (10 znaků) nebo vložte odkaz, který vám někdo poslal"), onClick: () => setShareAsk({ value: "" }) },
                     { id: "live-start", label: liveStatus === "live" ? tr("Živá relace – odkaz a QR kód…") : tr("Živá relace – založit…"), icon: "liveStart", tone: "file", hint: tr("Kolega nebo AI agent vidí model živě a může upravovat s vámi; dostanete odkaz a QR kód"), onClick: () => void liveCtl.start() },
                     { id: "live-join", label: tr("Připojit se k živé relaci…"), icon: "liveJoin", tone: "file", disabled: liveStatus === "live", hint: tr("Odkaz, kód nebo obrázek QR kódu od kolegy nebo od agenta – uvidíte jeho práci živě"), onClick: () => liveCtl.askJoin() },
-                    { id: "cloud", label: tr("Rychlé znovuotevření sestavy…"), icon: "asmCache", tone: "file", disabled: !isAsm || !docHasContent(doc), hint: tr("Uloží zobrazení sestavy v tomto počítači, případně zašifrované v cloudu – příště se otevře mnohem rychleji, i na jiném zařízení"), onClick: showCloudCard },
+                    { id: "cloud", label: tr("Rychlé znovuotevření sestavy…"), icon: "asmCache", tone: "file", disabled: !isAsm || !docHasContent(doc), hint: tr("Uloží zobrazení sestavy v tomto zařízení, případně zašifrované v cloudu – příště se otevře mnohem rychleji, i na jiném zařízení"), onClick: showCloudCard },
                     ...jobFileMenu(),
                     { divider: true, label: tr("Sestavy") },
                     { id: "mold", label: tr("Rám vstřikovací formy…"), icon: "moldFrame", tone: "create", onClick: () => setMoldOpen(true) },

@@ -56,7 +56,7 @@ execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-
       await startCad(p, BASE);
       await open(p);
       await card(p, 'ask').waitFor({ timeout: 30000 });
-      ok((await card(p, 'ask').getByText('do cloudu').count()) === 0 && (await p.getByRole('button', { name: 'Ano, do tohoto počítače' }).isVisible()), `${who}: bez cloudu na serveru se nabízí jen tento počítač`);
+      ok((await card(p, 'ask').getByText('do cloudu').count()) === 0 && (await p.getByRole('button', { name: 'Ano, do tohoto zařízení' }).isVisible()), `${who}: bez cloudu na serveru se nabízí jen tento počítač`);
       await shot(p, '1-dotaz-bez-cloudu');
       // otázka neblokuje: nabídka jde otevřít i s ní
       await p.getByRole('button', { name: 'Soubor', exact: true }).first().click();
@@ -99,7 +99,7 @@ execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-
       await p.getByRole('button', { name: 'Ano, do cloudu' }).click();
       await card(p, 'fail').waitFor({ timeout: 60000 });
       const full = await card(p, 'fail').innerText();
-      ok(/je teď plné/.test(full) && /jen v tomto počítači/.test(full) && srv.stored() === 0, `${who}: plný cloud („${full.trim()}“)`);
+      ok(/je teď plné/.test(full) && /jen v tomto zařízení/.test(full) && srv.stored() === 0, `${who}: plný cloud („${full.trim()}“)`);
       await shot(p, '3-plno');
       srv.st.maxTotal = 500 * 1048576;
 

@@ -24,20 +24,20 @@ skryté	ausgeblendet
 skrytých dílů: {0}, v sestavě zůstávají	ausgeblendete Teile: {0}, sie bleiben in der Baugruppe
 Smazat uložené sestavy z počítače	Gespeicherte Baugruppen vom Computer löschen
 Teď ne	Jetzt nicht
-Tento počítač: zapnuto, uloženo {0} dílů, {1} MB, volno {2} GB.	Dieser Computer: ein, {0} Teile gespeichert, {1} MB, {2} GB frei.
+Toto zařízení: zapnuto, uloženo {0} dílů, {1} MB, volno {2} GB.	Dieses Gerät: ein, {0} Teile gespeichert, {1} MB, {2} GB frei.
 tento prohlížeč ukládání nepovoluje (soukromé okno?)	dieser Browser erlaubt kein Speichern (privates Fenster?)
 U velké sestavy, když nestíhá grafika. Po zastavení jsou vidět zase všechny díly, obraz zůstává ostrý.	Für große Baugruppen, wenn die Grafik nicht mitkommt. Beim Anhalten sind wieder alle Teile sichtbar, das Bild bleibt scharf.
 Ukázat jen „{0}“	Nur „{0}“ zeigen
 Ukázat jen vybranou podsestavu	Nur die gewählte Unterbaugruppe zeigen
 Ukázat vše	Alles zeigen
 Ukládám do tohoto počítače… {0} %	Speichern auf diesem Computer… {0} %
-Ukládání do počítače zrušeno.	Speichern auf dem Computer abgebrochen.
-Uložit do počítače pro rychlé otevření…	Auf dem Computer speichern für schnelles Öffnen…
-Uložit do počítače…	Auf dem Computer speichern…
+Ukládání do zařízení zrušeno.	Speichern auf dem Gerät abgebrochen.
+Uložit do zařízení pro rychlé otevření…	Auf dem Gerät speichern für schnelles Öffnen…
+Uložit do zařízení…	Auf dem Gerät speichern…
 Už se neptat	Nicht mehr fragen
 Už uložené sestavy: {0} MB.	Bereits gespeicherte Baugruppen: {0} MB.
-V počítači zabere asi {0} MB, volno je {1}.	Belegt etwa {0} MB auf dem Computer, frei sind {1}.
-V počítači zabere asi {0} MB.	Belegt etwa {0} MB auf dem Computer.
+V zařízení zabere asi {0} MB, volno je {1}.	Belegt etwa {0} MB auf dem Gerät, frei sind {1}.
+V zařízení zabere asi {0} MB.	Belegt etwa {0} MB auf dem Gerät.
 v příkazovém řádku smažte složku zadanou přepínačem --cache	in der Befehlszeile löschen Sie den mit --cache angegebenen Ordner
 V sestavě nejsou vidět žádné normálie.	In der Baugruppe sind keine Normteile sichtbar.
 velká sestava plynuleji: při otáčení jen velké díly, bez normálií, jen vybraná podsestava	große Baugruppe flüssiger: beim Drehen nur große Teile, ohne Normteile, nur die gewählte Unterbaugruppe
@@ -49,7 +49,7 @@ zobraz odlehčit: normálie a podsestavu jde skrýt jen v sestavě	ansicht entla
 zobraz odlehčit: použijte pohyb [vyp], normálie [vyp], jen "název" nebo #číslo, vyp	ansicht entlasten: bewegung [aus], normteile [aus], nur "Name" oder #Nummer, aus verwenden
 Zrušit výpočet	Berechnung abbrechen
 odlehčené zobrazení velké sestavy (Zobrazení ▸ Odlehčit), mění jen 3D okno: při otáčení jen největší díly, bez normálií, jen jedna komponenta nejvyšší úrovně; vyp = vše zpět; bez volby vypíše stav; model, kusovník a export zůstávají celé	entlastete Ansicht einer großen Baugruppe (Ansicht ▸ Entlasten), ändert nur das 3D-Fenster: beim Drehen nur die größten Teile, ohne Normteile, nur eine Komponente der obersten Ebene; aus = alles zurück; ohne Option wird der Zustand ausgegeben; Modell, Stückliste und Export bleiben vollständig
-Sestava je uložená v tomto počítači.	Die Baugruppe ist auf diesem Computer gespeichert.
+Sestava je uložená v tomto zařízení.	Die Baugruppe ist auf diesem Gerät gespeichert.
 Tuto sestavu to skoro nezrychlí: má jen {0} různých dílů a čas zabere vykreslení všech kusů.	Das beschleunigt diese Baugruppe kaum: Sie hat nur {0} verschiedene Teile, die Zeit braucht das Zeichnen aller Stücke.
 MCAD kreslí bez grafické karty	MCAD zeichnet ohne Grafikkarte
 Prohlížeč se ke grafické kartě nedostal, proto MCAD přešel na rychlé kreslení procesorem. S kartou bude otáčení plynulejší a podrobnější.	Der Browser hat keinen Zugriff auf die Grafikkarte, daher zeichnet MCAD schnell mit dem Prozessor. Mit der Karte wird das Drehen flüssiger und detaillierter.
