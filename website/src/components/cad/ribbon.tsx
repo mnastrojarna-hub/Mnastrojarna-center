@@ -71,6 +71,8 @@ export function Ribbon({ groups: source, right, ctx, families, tight }: { /** sk
     setEdge((e) => (e.left === left && e.right === rightMore ? e : { left, right: rightMore }));
   };
   useEffect(() => hideTip(), [key, ctx]);
+  const show = useRef<string | null>(null);
+  const frame = useRef<number | null>(null);
   // jiná karta začíná vlevo; nově zapnutý příkaz se posune do záběru (na téže kartě)
   useLayoutEffect(() => {
     const el = ref.current;
@@ -80,8 +82,15 @@ export function Ribbon({ groups: source, right, ctx, families, tight }: { /** sk
     if (was.key !== tab) el.scrollLeft = 0;
     const now = was.key === tab ? activeIds.find((x) => !was.ids.includes(x)) : undefined;
     seen.current = { key: tab, ids: activeIds };
-    if (now) reveal(el, el.querySelector(`[data-cmd="${CSS.escape(now)}"]`));
-    measureEdges();
+    // až se snímkem: čtení polohy hned po překreslení by vynutilo rozložení celé stránky v téže úloze (VE28-02)
+    if (now) show.current = now;
+    frame.current ??= requestAnimationFrame(() => {
+      frame.current = null;
+      if (!el.isConnected) return;
+      if (show.current) reveal(el, el.querySelector(`[data-cmd="${CSS.escape(show.current)}"]`));
+      show.current = null;
+      measureEdges();
+    });
   });
   useEffect(() => {
     const el = ref.current;

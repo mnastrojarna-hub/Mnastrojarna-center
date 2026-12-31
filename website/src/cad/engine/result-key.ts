@@ -63,8 +63,9 @@ export type ClashState = "ok" | "clash" | "stale" | "unchecked";
 
 /** 6 šestnáctkových znaků z otisku řetězce (tatáž FNV dvojice jako `sourceKey` – žádné druhé hashování) */
 export function shortHash(s: string): string {
-  return hashPair(s)[0].toString(16).padStart(8, "0").slice(0, 6);
+  return shortOf(hashPair(s));
 }
+const shortOf = (h: readonly [number, number]): string => h[0].toString(16).padStart(8, "0").slice(0, 6);
 
 /**
  * Otisk geometrie dokumentu: díl = `sourceKey` (prvky, proměnné, vazby parametrů, aktivní konfigurace a konfigurace),
@@ -136,33 +137,50 @@ function compIds(comps: readonly { id: string; source: { kind: string; doc?: Cad
  * řádky F a D, PDF), kde musí být stejná pro tentýž model v prohlížeči i v CLI.
  */
 export function revisionSig(doc: CadDoc, leaves?: readonly Leaf[]): string {
-  if (doc.kind === "assembly") {
-    const ids = compIds(doc.components, new Map());
-    const all = leaves ?? flattenLeaves(doc);
-    const sigs = new Map<CadDoc, string>(); // tisíce výskytů téhož dílu = jeden otisk
-    const keyOf = (l: Leaf) => {
-      const s = l.comp.source;
-      if (s.kind !== "part") return l.key;
-      let r = sigs.get(s.doc);
-      if (r === undefined) sigs.set(s.doc, (r = partRevSig(s.doc)));
-      return r;
-    };
-    // id, které může být kusem čísla („12“, „1e-7“), se hledá v celém textu; jinak stačí cesta a klíč – čísla matic se
-    // neprohledávají (VE28-02: u 30 000 výskytů většina času), výsledný řetězec je týž
-    if ([...ids.keys()].some((k) => /^[-0-9e]+$/i.test(k) || k === "null")) return `asm:${canonJson(all.map((l) => [l.id, keyOf(l), l.hidden ? 1 : 0, JSON.parse(matrixJson(l))]), ids)}`;
-    const parts = new Map<string, string>();
-    const canon = (s: string) => {
-      let r = parts.get(s);
-      if (r === undefined) parts.set(s, (r = canonJson(s, ids)));
-      return r;
-    };
-    return `asm:[${all.map((l) => `[${canonJson(l.id, ids)},${canon(keyOf(l))},${l.hidden ? 1 : 0},${matrixJson(l)}]`).join(",")}]`;
-  }
+  if (doc.kind === "assembly") return [...asmRevision(doc, leaves)].join("");
   if (doc.kind === "draft") {
     const dr = doc.draft ?? null;
     return `draft:${canonJson(dr, collectIds(dr, new Map()))}`;
   }
   return `part:${partRevSig(doc)}`;
+}
+/** text revize sestavy po kusech (velká sestava ho počítá na víckrát) */
+function* asmRevision(doc: CadDoc, leaves?: readonly Leaf[]): Generator<string, void, void> {
+  const ids = compIds(doc.components, new Map());
+  const all = leaves ?? flattenLeaves(doc);
+  const sigs = new Map<CadDoc, string>(); // tisíce výskytů téhož dílu = jeden otisk
+  const keyOf = (l: Leaf) => {
+    const s = l.comp.source;
+    if (s.kind !== "part") return l.key;
+    let r = sigs.get(s.doc);
+    if (r === undefined) sigs.set(s.doc, (r = partRevSig(s.doc)));
+    return r;
+  };
+  // id, které může být kusem čísla („12“, „1e-7“), se hledá v celém textu řádku; jinak stačí cesta a klíč – čísla matic se
+  // neprohledávají (VE28-02: u 30 000 výskytů většina času), výsledný řetězec je týž
+  const loose = [...ids.keys()].some((k) => /^[-0-9e]+$/i.test(k) || k === "null");
+  const swap = (s: string) => s.replace(/[A-Za-z0-9_-]+/g, (m) => ids.get(m) ?? m);
+  const parts = new Map<string, string>();
+  const canon = (s: string) => {
+    let r = parts.get(s);
+    if (r === undefined) parts.set(s, (r = canonJson(s, ids)));
+    return r;
+  };
+  yield "asm:[";
+  for (let i = 0; i < all.length; i += 256) yield (i ? "," : "") + all.slice(i, i + 256).map((l) => loose ? swap(`[${JSON.stringify(l.id)},${JSON.stringify(keyOf(l))},${l.hidden ? 1 : 0},${matrixJson(l)}]`) : `[${canonJson(l.id, ids)},${canon(keyOf(l))},${l.hidden ? 1 : 0},${matrixJson(l)}]`).join(",");
+  yield "]";
+}
+/** spočítá revizi velké sestavy předem po kouscích; `modelRev` ji pak vezme z paměti */
+export async function warmRev(doc: CadDoc, pause: () => Promise<void> | void): Promise<void> {
+  let h = hashPair("");
+  const leaves = flattenLeaves(doc);
+  for (const s of asmRevision(doc, leaves)) {
+    h = hashPair(s, h);
+    await pause();
+  }
+  // sestava se mezi kousky mohla změnit: hotová revize pak patří staré podobě
+  const now = flattenLeaves(doc);
+  if (now.length === leaves.length && now.every((l, i) => l === leaves[i])) memoText(doc, "short", () => `r·${shortOf(h)}`);
 }
 
 /** krátká revize modelu k zobrazení: `r·` + 6 šestnáctkových znaků otisku `revisionSig` (stejný model = stejná revize všude); `leaves` = už rozložené listy, když je volající má */
@@ -172,11 +190,6 @@ export function modelRev(doc: CadDoc, leaves?: readonly Leaf[]): string {
 }
 /** krátká revize z hotového otisku (když ho volající už má) */
 export const revOf = (sig: string): string => `r·${shortHash(sig)}`;
-
-/**
- * Otisk sestavy z už spočítaných listů (`flattenLeaves(doc)`) – přesně týž řetězec jako `clashSig(doc)` (hlídá test), bez
- * dalšího rozkladu sestavy: aplikace listy zobrazené sestavy má a otisk potřebuje při každém překreslení.
- */
 
 /**
  * Otisk, pro který platí stav vazeb sestavy: geometrie a polohy listů (`clashSig`), ukotvení komponent a vazby samotné

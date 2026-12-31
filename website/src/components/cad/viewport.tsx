@@ -39,6 +39,7 @@ import { CpuPaint, cpuView } from "./w27velke/cpu-paint";
 import type { Overlay } from "./w28tunel/flow-layer";
 import { LoadTuner, MotionTuner } from "@/cad/w26vykon/draw-levels";
 import { PickIndex } from "./w26vykon-pick";
+import { lightEdges, lightMesh } from "./w28rychlost/proxy";
 import { SliceJob, type Work } from "./w28rychlost/slice-job";
 import { enableBvhRaycast } from "./ray-bvh";
 import { sideOf } from "@/cad/w27okna/cube";
@@ -2611,7 +2612,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const mark = { t0: 0, tris: 0 };
     /** objekt nové scény: matice ve světě = matice dílu (skupina sestavy leží v počátku) */
     const put = (o: THREE.Object3D) => {
-      o.updateMatrixWorld(true);
+      if (o.matrixWorld !== o.matrix) o.updateMatrixWorld(true);
       o.parent = s.asmGroup;
       objs.push(o);
     };
@@ -2664,19 +2665,21 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         }
       }
       const { col, mat } = hit;
-      const mesh = new THREE.Mesh(tinted ? facePaintGeo(g, c.color, tinted) : g.geo, mat);
-      mesh.matrixAutoUpdate = false;
-      mesh.matrix.copy(mtx);
-      mesh.userData = { id: c.id, topId: c.topId ?? c.id, key: c.key, selected: c.selected, ...(tinted ? { ownGeo: true } : {}), ...(shared ? { sharedMat: mat } : {}) };
-      enableBvhRaycast(mesh); // najetí myší / výběr přes BVH sdílené geometrie (miliony trojúhelníků bez záseku)
+      const own = new THREE.Matrix4().copy(mtx); // gizmo ji mění, `mtx` patří dávce
+      const at = { id: c.id, topId: c.topId ?? c.id, key: c.key };
+      const data = { ...at, selected: c.selected, ...(tinted ? { ownGeo: true } : {}), ...(shared ? { sharedMat: mat } : {}) };
+      const mesh = inBatch ? lightMesh(g.geo, mat, own, data) : new THREE.Mesh(tinted ? facePaintGeo(g, c.color, tinted) : g.geo, mat);
+      const e = inBatch ? lightEdges(g.edges, hit.line, own, at) : new THREE.LineSegments(g.edges, hit.line);
+      if (!inBatch)
+        for (const o of [mesh, e]) {
+          o.matrixAutoUpdate = false;
+          o.matrix.copy(mtx);
+          o.userData = o === mesh ? data : at;
+          enableBvhRaycast(o); // najetí myší / výběr přes BVH sdílené geometrie (miliony trojúhelníků bez záseku)
+        }
       put(mesh);
       if (c.selected) lit.push(mesh);
-      const e = new THREE.LineSegments(g.edges, hit.line);
-      e.matrixAutoUpdate = false;
-      e.matrix.copy(mtx);
-      e.userData = { id: c.id, topId: c.topId ?? c.id, key: c.key };
       if ((e.material as THREE.LineBasicMaterial).opacity === 0) e.layers.set(PROXY_LAYER); // neviditelné hrany (Stínovaný) jen pro výběr – bez draw callu
-      enableBvhRaycast(e);
       put(e);
       const ball = PickIndex.add(pick, { mesh, edges: e, view: c });
       if (ball) box.expandByPoint(corner.copy(ball.center).addScalar(ball.radius)).expandByPoint(corner.copy(ball.center).addScalar(-ball.radius));

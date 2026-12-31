@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { emptyAssembly, partComponent } from "../assembly";
 import { flattenLeaves } from "../asm-flatten";
 import { clashSig } from "../clash-class";
-import { modelRev, revisionSig } from "../engine/result-key";
+import { modelRev, revisionSig, warmRev } from "../engine/result-key";
 import { emptyDoc, type AsmComponent, type CadDoc } from "../types";
 import { cloneDoc } from "./clone-doc";
 
@@ -73,5 +73,21 @@ describe("paměť rozkladu sestavy", () => {
     seen(d);
     d.components![0].placement.position[0] = 50;
     expect(seen(cloneDoc(d))).toEqual(fresh(d));
+  });
+});
+
+describe("revize po kouscích", () => {
+  it("dá totéž co naráz", async () => {
+    const d = asm();
+    let pauses = 0;
+    await warmRev(d, () => void pauses++);
+    expect(pauses).toBeGreaterThan(2);
+    expect(modelRev(d)).toBe(fresh(d).short);
+  });
+  it("sestava změněná během výpočtu starou revizi nedostane", async () => {
+    const d = asm();
+    let n = 0;
+    await warmRev(d, () => void (++n === 2 && (d.components![0].placement.position[0] = 999)));
+    expect(modelRev(d)).toBe(fresh(d).short);
   });
 });

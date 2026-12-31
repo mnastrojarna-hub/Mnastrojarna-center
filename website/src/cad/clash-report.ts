@@ -76,6 +76,45 @@ export function leafName(doc: CadDoc, path: readonly string[]): string {
   const w = walk(doc, path);
   return w.length ? w.map((x) => x.c.name).join(" › ") : path.join("/");
 }
+/**
+ * `leafLabel` a `leafName` pro celý seznam nálezů: sourozenci se projdou jednou, ne u každé dvojice znovu (VE28-02: 845 kolizí mezi
+ * 4 500 díly jinak na okamžik zastavilo okno).
+ */
+function namer(doc: CadDoc): (path: readonly string[]) => { label: string; name: string } {
+  type Level = { at: Map<string, number>; count: Map<string, number> };
+  const levels = new Map<readonly AsmComponent[], Level>();
+  const levelOf = (comps: readonly AsmComponent[]) => {
+    let l = levels.get(comps);
+    if (l) return l;
+    levels.set(comps, (l = { at: new Map(), count: new Map() }));
+    comps.forEach((c, i) => {
+      if (!l!.at.has(c.id)) l!.at.set(c.id, i);
+      l!.count.set(c.name, (l!.count.get(c.name) ?? 0) + 1);
+    });
+    return l;
+  };
+  const known = new Map<string, { label: string; name: string }>();
+  return (path) => {
+    const k = path.join("/");
+    const hit = known.get(k);
+    if (hit) return hit;
+    const labels: string[] = [];
+    const names: string[] = [];
+    let comps: readonly AsmComponent[] = doc.components ?? [];
+    for (const id of path) {
+      const l = levelOf(comps);
+      const i = l.at.get(id);
+      if (i === undefined) break;
+      const c = comps[i];
+      names.push(c.name);
+      labels.push(c.alias ? `${c.name} [${c.alias}]` : l.count.get(c.name)! > 1 ? `${c.name} #${i + 1}` : c.name);
+      comps = c.source.kind === "asm" ? (c.source.doc.components ?? []) : [];
+    }
+    const r = names.length ? { label: labels.join(" › "), name: names.join(" › ") } : { label: k, name: k };
+    known.set(k, r);
+    return r;
+  };
+}
 /** cesta listu dvojice (bez cest z jádra = komponenta nejvyšší úrovně) */
 export const pathA = (x: Pick<ClashDetail, "a" | "aPath">): string[] => x.aPath ?? [x.a];
 export const pathB = (x: Pick<ClashDetail, "b" | "bPath">): string[] => x.bPath ?? [x.b];
@@ -172,11 +211,12 @@ const refOf = (label: string, name: string) => {
  */
 export function groupClashes(list: readonly ClashDetail[], doc: CadDoc): ClashGroup[] {
   const groups: ClashGroup[] = [];
+  const nameOf = namer(doc);
+  /** skupiny týchž dílů, třídy a důvodu (liší se jen objemem) */
+  const alike = new Map<string, ClashGroup[]>();
   for (const x of list) {
-    let la = leafLabel(doc, pathA(x));
-    let lb = leafLabel(doc, pathB(x));
-    let na = leafName(doc, pathA(x));
-    let nb = leafName(doc, pathB(x));
+    let { label: la, name: na } = nameOf(pathA(x));
+    let { label: lb, name: nb } = nameOf(pathB(x));
     let y: ClashDetail = x;
     if (na.localeCompare(nb) > 0 || (na === nb && la.localeCompare(lb) > 0)) {
       [la, lb, na, nb] = [lb, la, nb, na];
@@ -185,12 +225,19 @@ export function groupClashes(list: readonly ClashDetail[], doc: CadDoc): ClashGr
       if (!x.aPath) delete y.bPath;
     }
     const item: ClashItem = { ...y, la, lb, na, nb };
-    const g = groups.find((q) => q.cls === y.cls && q.why === y.why && q.a === na && q.b === nb && Math.abs(q.items[0].volume - y.volume) <= Math.max(VOL_ABS, VOL_REL * q.items[0].volume));
+    const k = JSON.stringify([y.cls, y.why, na, nb]);
+    let near = alike.get(k);
+    if (!near) alike.set(k, (near = []));
+    const g = near.find((q) => Math.abs(q.items[0].volume - y.volume) <= Math.max(VOL_ABS, VOL_REL * q.items[0].volume));
     if (g) {
       g.items.push(item);
       g.volume = Math.max(g.volume, y.volume);
       g.vmin = Math.min(g.vmin, y.volume);
-    } else groups.push({ cls: y.cls, why: y.why, a: na, b: nb, items: [item], volume: y.volume, vmin: y.volume, refs: [] });
+    } else {
+      const fresh: ClashGroup = { cls: y.cls, why: y.why, a: na, b: nb, items: [item], volume: y.volume, vmin: y.volume, refs: [] };
+      groups.push(fresh);
+      near.push(fresh);
+    }
   }
   for (const g of groups) {
     const ia = new Set(g.items.map((i) => i.la));

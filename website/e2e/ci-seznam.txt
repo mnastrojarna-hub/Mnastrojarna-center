@@ -69,6 +69,7 @@ cad-w27-vykres2d W27_JEN=tel-dwg
 cad-w27-lista E2E_WHO=PC
 cad-w27-lista E2E_WHO=telefon
 cad-perf-responsive
+cad-w28-okno
 cad-w27-velke E2E_WHO=PC
 cad-w27-velke E2E_WHO=telefon
 cad-w27-motogo ONLY=pc

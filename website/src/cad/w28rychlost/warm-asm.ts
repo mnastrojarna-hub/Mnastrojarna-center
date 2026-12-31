@@ -4,6 +4,7 @@
  */
 import { clashSig } from "../clash-class";
 import { modelId } from "../doc-outputs";
+import { warmRev } from "../engine/result-key";
 import type { CadDoc } from "../types";
 import { bigAsm, warmAsm } from "./asm-memo";
 import { breathe } from "./breathe";
@@ -12,7 +13,7 @@ export async function warmDoc(doc: CadDoc | null | undefined): Promise<void> {
   if (!doc || typeof document === "undefined" || !bigAsm(doc)) return;
   await warmAsm(doc);
   clashSig(doc);
-  await breathe(8);
+  await warmRev(doc, () => breathe(12));
   modelId(doc);
   await breathe(8);
 }

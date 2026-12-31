@@ -148,6 +148,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
   for (const op of prog.ops) for (const d of lintOp(op, stripLineComment(srcLines[op.line - 1] ?? ""))) log.coded(op.line, d.code, { args: d.args });
   await breathe();
   const run: EngineRun = { doc: cloneDoc(ws.present()), changed: false, openNew: false, tabbed: false, added: [], currentBody: null, openDrawingAfter: false, lastOp: prog.ops[prog.ops.length - 1], srcLines, startTab: ws.tabs().find((t) => t.active)?.id };
+  await breathe();
   const ctx: OpCtx = { ws, host, opts: o, report: rb, run, line: 0, log, strict };
   // kolo 19 (pravda, N19-17): `uložit` v běhu zapíše deník až po svůj řádek – model, deník a export téže revize
   const autoLog = o.autoJournal ? await import("../w28denik/auto-journal") : null;

@@ -151,9 +151,9 @@ export function sourceKey(s: ComponentSource, depth = 0, seen?: KeyMemo): string
 const fileKeys = new Map<string, string>();
 
 /** dvojice 32bitových otisků řetězce (FNV) – jediné hashování klíčů obsahu: `sourceKey` i krátká revize modelu (engine/result-key.ts) */
-export function hashPair(str: string): [number, number] {
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
+/** `from` = pokračovat od otisku předchozího kusu (dlouhý text po částech dá totéž jako naráz) */
+export function hashPair(str: string, from: readonly [number, number] = [0x811c9dc5, 0x01000193]): [number, number] {
+  let [h1, h2] = from;
   for (let i = 0; i < str.length; i++) {
     const c = str.charCodeAt(i);
     h1 = Math.imul(h1 ^ c, 16777619);
