@@ -176,7 +176,7 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
     if (file.byParts) c.line += ` · ${tr("kontrolováno po dílech ({0} různých), umístění odpovídají", file.byParts)}${file.where ? ` · ${tr("neodpovídá: {0}", file.where)}` : ""}`;
     // MG27-10: barvy dílů a ploch – ať je vidět, že je soubor nese
     if (format === "step" && docHasPaint(d)) {
-      const n = stepColorCount(bytes);
+      const n = await stepColorCount(bytes);
       c.line += ` · ${n ? tr("barvy v souboru: {0}", n) : tr("POZOR: barvy modelu soubor nenese")}`;
     }
     if (format === "step") c.line += asmPmiNote(d);

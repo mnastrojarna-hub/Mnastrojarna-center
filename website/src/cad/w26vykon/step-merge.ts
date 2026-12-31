@@ -3,6 +3,7 @@
  * STEP; tady se jejich entity přečíslují za sebe a přidá se strom výrobků s umístěními (AP214, stejná stavba, jakou píše
  * OCCT). V paměti tak nikdy není geometrie celé sestavy najednou – jen text.
  */
+import { breathe } from "../w28rychlost/breathe";
 import { stepString } from "./step-string";
 
 /** uzel stromu: díl (`key`) nebo podsestava (`children`) */
@@ -133,17 +134,24 @@ export async function mergeStep(root: MergeNode, parts: Map<string, MergePart>, 
   const done = new Map<string, { pd: number; rep: number; axis: number }>();
   for (const [key, p] of parts) done.set(key, { pd: p.pd + off.get(key)!, rep: p.rep + off.get(key)!, axis: p.axis ? p.axis + off.get(key)! : origin });
   let occ = 0;
-  const write = (n: MergeNode): { pd: number; rep: number; axis: number } => {
+  // desítky tisíc výskytů: strom se zapisuje po kouscích, okno mezi nimi dostane slovo (VE28-02); pořadí čísel je totéž
+  const write = async (n: MergeNode): Promise<{ pd: number; rep: number; axis: number }> => {
     const hit = done.get(n.vkey ?? n.key);
     if (hit) return hit;
-    const kids = (n.children ?? []).map((c) => ({ c, to: write(c.node), at: axis(c.matrix) }));
+    const kids: { c: MergeChild; to: { pd: number; rep: number; axis: number }; at: number }[] = [];
+    for (const c of n.children ?? []) {
+      kids.push({ c, to: done.get(c.node.vkey ?? c.node.key) ?? (await write(c.node)), at: axis(c.matrix) });
+      if (kids.length % 200 === 0) await breathe();
+    }
+    await breathe();
     const q = stepString(n.name);
     const prod = add(`PRODUCT('${q}','${q}','',(#${pctx}))`);
     add(`PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#${prod}))`);
     const pd = add(`PRODUCT_DEFINITION('design','',#${add(`PRODUCT_DEFINITION_FORMATION('','',#${prod})`)},#${pdc})`);
     const rep = add(`SHAPE_REPRESENTATION('',(#${[origin, ...kids.map((k) => k.at)].join(",#")}),#${ctx})`);
     add(`SHAPE_DEFINITION_REPRESENTATION(#${add(`PRODUCT_DEFINITION_SHAPE('','',#${pd})`)},#${rep})`);
-    for (const k of kids) {
+    for (const [i, k] of kids.entries()) {
+      if (i % 200 === 199) await breathe();
       const idt = add(`ITEM_DEFINED_TRANSFORMATION('','',#${k.to.axis},#${k.at})`);
       const rr = add(`(REPRESENTATION_RELATIONSHIP('','',#${k.to.rep},#${rep}) REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#${idt}) SHAPE_REPRESENTATION_RELATIONSHIP())`);
       const nauo = add(`NEXT_ASSEMBLY_USAGE_OCCURRENCE('${++occ}','${stepString(k.c.name)}','',#${pd},#${k.to.pd},$)`);
@@ -153,7 +161,8 @@ export async function mergeStep(root: MergeNode, parts: Map<string, MergePart>, 
     done.set(n.vkey ?? n.key, r);
     return r;
   };
-  write(root);
+  await write(root);
+  await breathe();
   const tree = bytesOf(L.join(""));
   const tail = bytesOf("ENDSEC;\nEND-ISO-10303-21;\n");
   total += o.header.length + tree.length + tail.length;

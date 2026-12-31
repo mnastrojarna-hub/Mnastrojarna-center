@@ -19,7 +19,7 @@
  * operace, závit bez prvku, tolerance dotyku – cad/clash-rules.ts) se uplatní hned bez nové kontroly (geometrie se nemění).
  */
 import { windowOf } from "@/cad/w27hlaseni31/rule-window";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { ClashClass } from "@/cad/clash-class";
 import { CLASS_ORDER, className, countsText, entryClashes, faultLeafIds, groupClashes, groupPairText, groupVolText, placeText, ruleText, undeterminedWhy, type ClashGroup } from "@/cad/clash-report";
 import { isFault, touchTol } from "@/cad/clash-rules";
@@ -227,6 +227,8 @@ export function ClashPanel({
   );
 }
 
+/** stovky skupin: řádky mimo záběr prohlížeč nerozkládá (VE28-02) */
+const GROUP_CV: CSSProperties = { contentVisibility: "auto", containIntrinsicSize: "auto 42px" };
 /** jedna skupina nálezů: dvojice (instance), objem, místo, důvod; u závady volba pravidla pracovního kontaktu / závitu */
 function GroupRow({ g, doc, onSelect, onFocus, ruleOpen, onRuleOpen, onRules }: { g: ClashGroup; doc: CadDoc; onSelect: (compId: string) => void; onFocus?: (at: Vec3, box?: [Vec3, Vec3]) => void; ruleOpen: boolean; onRuleOpen: (v: boolean) => void; onRules?: (add: ClashRuleDraft[], removeId?: string) => void }) {
   const fault = isFault(g.cls);
@@ -235,7 +237,7 @@ function GroupRow({ g, doc, onSelect, onFocus, ruleOpen, onRuleOpen, onRules }: 
   const canWork = !!onRules && (fault || g.cls === "touch");
   const canThread = !!onRules && g.why === "no-thread-feature";
   return (
-    <div data-clash-group data-clash-cls={g.cls} data-clash-n={g.items.length} className={`rounded px-1.5 py-1 text-[11.5px] ${fault ? "hover:bg-[#fde3e1]" : "hover:bg-[#f3f6f9]"}`}>
+    <div data-clash-group style={GROUP_CV} data-clash-cls={g.cls} data-clash-n={g.items.length} className={`rounded px-1.5 py-1 text-[11.5px] ${fault ? "hover:bg-[#fde3e1]" : "hover:bg-[#f3f6f9]"}`}>
       <button
         type="button"
         data-clash-at={first.at ? first.at.map((v) => Math.round(v * 1000) / 1000).join(";") : undefined}

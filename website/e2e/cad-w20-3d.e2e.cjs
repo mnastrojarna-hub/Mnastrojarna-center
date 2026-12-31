@@ -56,6 +56,19 @@ async function open(b, opts = {}) {
     const gone = !(await p.evaluate(() => !!document.querySelector('[data-box-select]')));
     return { mid, gone };
   };
+  /** okno přes celé 3D okno: rohy se berou znovu (formulář plátno zúží) a hledá se k nim nejbližší místo, kde není plovoucí panel */
+  const corners = async () => {
+    const c = await canvas();
+    return p.evaluate((c) => {
+      const free = (x, y) => document.elementFromPoint(x, y)?.tagName === 'CANVAS';
+      const find = (x0, y0, dx, dy) => { for (let k = 0; k < 40; k++) for (let i = 0; i <= k; i++) { const x = x0 + dx * 8 * i, y = y0 + dy * 8 * (k - i); if (free(x, y)) return [x, y]; } return [x0, y0]; };
+      // zleva doprava shora dolů, nebo zdola nahoru – podle toho, kde plovoucí okna nechají větší místo
+      const ways = [[find(c.x + 14, c.y + 14, 1, 1), find(c.x + c.width - 14, c.y + c.height - 14, -1, -1)], [find(c.x + 14, c.y + c.height - 14, 1, -1), find(c.x + c.width - 14, c.y + 14, -1, 1)]];
+      const area = ([a, z]) => (z[0] - a[0]) * Math.abs(z[1] - a[1]);
+      return area(ways[0]) >= area(ways[1]) ? ways[0] : ways[1];
+    }, c);
+  };
+  const dragAll = async (o) => { const [a, z] = await corners(); return drag(a, z, o); };
   const hash = () => p.evaluate(() => { const c = document.querySelector('main canvas'); const d = c.toDataURL('image/png'); let h = 0; for (let i = 0; i < d.length; i += 101) h = (h * 31 + d.charCodeAt(i)) | 0; return h; });
   /** popisky entit (px vůči 3D oknu) – kde je která plocha / hrana */
   const hints = async () => { await p.evaluate(() => window.mcad.hints(true)); await p.waitForTimeout(700); const h = await p.evaluate(() => window.mcad.hints()); await p.evaluate(() => window.mcad.hints(false)); await p.waitForTimeout(200); return h; };
@@ -71,7 +84,7 @@ async function open(b, opts = {}) {
   ok(/Okno: levé tl\./.test(await p.locator('[data-mouse-hint]').innerText()), `stavový řádek říká, jak okno funguje: „${await p.locator('[data-mouse-hint]').innerText()}“`);
 
   // ── A) díl: okno zleva doprava přes celý model ──
-  let r = await drag(L, R);
+  let r = await dragAll();
   let s = await sel();
   ok(r.mid && r.mid.kind === 'window' && r.mid.border === 'solid' && /37, 99, 235/.test(r.mid.color), `A1 tažení zleva doprava ukáže okno (plný modrý rámeček): ${JSON.stringify(r.mid)}`);
   ok(r.mid && /\d+ ploch/.test(r.mid.label), `A1 počítadlo u obdélníku během tažení: „${r.mid && r.mid.label}“`);
@@ -106,7 +119,7 @@ async function open(b, opts = {}) {
   s = await sel();
   ok(s.length === 0, `A6 Ctrl+Shift + křížení odebere: ${s.length}`);
   // Esc zruší obdélník, výběr zůstane
-  await drag(L, R);
+  await dragAll();
   const before = (await sel()).length;
   r = await drag([cv.x + top.x + 12, cv.y + top.y + 8], [cv.x + top.x - 12, cv.y + top.y - 8], { beforeUp: async () => { await p.keyboard.press('Escape'); await p.waitForTimeout(150); } });
   s = await sel();
@@ -127,7 +140,7 @@ async function open(b, opts = {}) {
   // filtr Hrana
   await esc();
   await filter('edge');
-  await drag(L, R);
+  await dragAll();
   s = await sel();
   ok(s.length >= 9 && s.every((x) => x.kind === 'edge'), `A10 filtr Hrana: okno vybere viditelné hrany (${s.length}: ${s.map((x) => x.id).join(' ')})`);
   const visEdges = s.length;
@@ -138,10 +151,10 @@ async function open(b, opts = {}) {
   await p.waitForTimeout(300);
   await p.getByText('Okno vybírá i skryté', { exact: true }).first().click();
   await p.waitForTimeout(300);
-  await drag(L, R);
+  await dragAll();
   s = await sel();
   const edgesAll = Number((/hran (\d+)/.exec(st) || [])[1] || 0);
-  ok(s.length > visEdges && (!edgesAll || s.length === edgesAll), `A11 i skryté: okno vybere i zakryté hrany (${visEdges} → ${s.length}, těleso ${edgesAll || '?'} hran)`);
+  ok(s.length > visEdges && s.length === edgesAll - 1, `A11 i skryté: okno vybere i zakryté hrany (${visEdges} → ${s.length}, těleso ${edgesAll} hran včetně švu díry, který se nekreslí ani nevybírá – NA28-02)`);
   await p.getByRole('button', { name: /^Filtr: / }).first().click();
   await p.waitForTimeout(300);
   await p.getByText('Okno vybírá i skryté', { exact: true }).first().click();
@@ -149,7 +162,7 @@ async function open(b, opts = {}) {
   await esc();
   // filtr Prvek: počítadlo u obdélníku počítá prvky (Kvádr, Díra), ne plochy – stejný počet jako výběr po uvolnění
   await filter('feature');
-  r = await drag(L, R, { wait: 2500, after: 2500 });
+  r = await dragAll({ wait: 2500, after: 2500 });
   s = await sel();
   const nf = Number((/^(\d+) prvk/.exec((r.mid && r.mid.label) || '') || [])[1] || -1);
   ok(r.mid && nf === s.length && s.length === 2 && s.every((x) => x.kind === 'feature'), `A12 filtr Prvek: počítadlo „${r.mid && r.mid.label}“ = výběr po uvolnění ${s.map((x) => x.id).join(' ')} (dřív „N ploch“)`);
@@ -164,13 +177,16 @@ async function open(b, opts = {}) {
   const filletEdges = () => p.evaluate(() => { const f = window.mcad.getDocument().features.slice(-1)[0]; return f && f.type === 'fillet' ? f.edges : null; });
   const e0 = await filletEdges();
   // horní hrany: okno jen přes horní část modelu (křížení přes horní plochu by vzalo i boční hrany)
-  await drag(L, R);
+  await dragAll();
   const e1 = await filletEdges();
+  const at = async (id) => { const c = await canvas(); const h = (await hints()).find((x) => x.id === id); return h && [c.x + h.x, c.y + h.y]; };
+  const cross = async (id, o) => { const q = await at(id); return drag([q[0] + 12, q[1] + 8], [q[0] - 12, q[1] - 8], o); };
   ok(Array.isArray(e0) && e0.length === 0 && Array.isArray(e1) && e1.length >= 9, `B1 formulář Zaoblit: okno vybere viditelné hrany do formuláře (${JSON.stringify(e0)} → ${JSON.stringify(e1)})`);
-  await drag([cv.x + top.x + 12, cv.y + top.y + 8], [cv.x + top.x - 12, cv.y + top.y - 8], { mods: ['Alt'] });
+  await cross(top.id, { mods: ['Alt'] });
   const e2 = await filletEdges();
   ok(Array.isArray(e2) && e2.length === e1.length, `B2 Alt + křížení uvnitř horní plochy (žádná hrana) formulář nezmění (${e2 && e2.length})`);
-  await drag(L, [cv.x + cv.width / 2, cv.y + cv.height - 60], { mods: ['Alt'] });
+  const [half, end] = await corners();
+  await drag(half, [(half[0] + end[0]) / 2, end[1]], { mods: ['Alt'] });
   const e3 = await filletEdges();
   ok(Array.isArray(e3) && e3.length < e1.length, `B3 Alt + okno přes levou polovinu odebere hrany z formuláře (${e1.length} → ${e3 && e3.length})`);
   await p.screenshot({ path: S + 'w20-3d-fillet.png' });
@@ -185,7 +201,7 @@ async function open(b, opts = {}) {
   await p.waitForTimeout(1500);
   const shellFaces = () => p.evaluate(() => { const f = window.mcad.getDocument().features.slice(-1)[0]; return f && f.type === 'shell' ? f.faces : null; });
   const sf0 = await shellFaces();
-  await drag([cv.x + top.x + 12, cv.y + top.y + 8], [cv.x + top.x - 12, cv.y + top.y - 8]);
+  await cross(top.id);
   const sf1 = await shellFaces();
   ok(Array.isArray(sf1) && sf1.length === 1 && 'F' + (sf1[0] + 1) === top.id, `B4 formulář Skořepina: křížení přes horní plochu ji vybere do formuláře (${JSON.stringify(sf0)} → ${JSON.stringify(sf1)})`);
   const cancel2 = p.getByRole('button', { name: 'Storno' }).first();
@@ -265,7 +281,7 @@ async function open(b, opts = {}) {
   await idle();
   await p.waitForTimeout(3000);
   cv = await canvas();
-  await drag(L, R);
+  await dragAll();
   s = await sel();
   ok(s.length === 2 && s.every((x) => x.kind === 'component'), `D1 sestava (filtr Komponenta): okno vybere obě komponenty: ${s.map((x) => x.id).join(' ')}`);
   // podsestava: filtr Podsestava vybere oknem celou podsestavu (komponentu nejvyšší úrovně), Komponenta její díly
@@ -274,18 +290,18 @@ async function open(b, opts = {}) {
   await p.waitForTimeout(3000);
   cv = await canvas();
   await filter('subasm');
-  await drag(L, R);
+  await dragAll();
   s = await sel();
   ok(s.length === 2 && s.every((x) => x.kind === 'component'), `D1b filtr Podsestava: okno vybere podsestavu P a komponentu C: ${s.map((x) => x.title || x.id).join(', ')}`);
   await filter('component');
-  await drag(L, R);
+  await dragAll();
   s = await sel();
   ok(s.length === 3, `D1c filtr Komponenta: okno vybere 3 díly (i uvnitř podsestavy): ${s.map((x) => x.id).join(' ')}`);
   await run('sestava otevřít "P"');
   await idle();
   await p.waitForTimeout(3000);
   cv = await canvas();
-  await drag(L, R);
+  await dragAll();
   s = await sel();
   ok(s.length === 2 && s.every((x) => x.kind === 'component'), `D1d podsestava otevřená v záložce: okno vybere její 2 komponenty: ${s.map((x) => x.id).join(' ')}`);
   // křížení přes jednu komponentu (podle popisku její plochy ze selectBox)
@@ -320,7 +336,7 @@ async function open(b, opts = {}) {
   await filter('face');
   const perfF = await p.evaluate(({ W, H }) => { const t0 = performance.now(); const a = window.mcad.selectBox({ x0: W - 10, y0: H - 10, x1: 10, y1: 10 }); return { n: a.length, ms: performance.now() - t0 }; }, { W: cv.width, H: cv.height });
   ok(perfF.n >= 60 && perfF.ms < 200, `D7 sestava 70 komponent, filtr Plocha, křížení: ${perfF.n} ploch za ${perfF.ms.toFixed(0)} ms (cíl < 200 ms)`);
-  r = await drag(L, R);
+  r = await dragAll();
   s = await sel();
   const pm = await p.evaluate(() => { const e = window.mcad.perf(); const last = (k) => [...e].reverse().find((x) => x.stage === k); return { scene: last('ui.box.scene'), select: last('ui.box.select') }; });
   const boxMs = (pm.scene?.ms ?? 0) + (pm.select?.ms ?? 0);

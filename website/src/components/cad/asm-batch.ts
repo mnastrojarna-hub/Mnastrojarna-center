@@ -300,6 +300,20 @@ export class AsmBatcher {
    * přesunou do nekreslené vrstvy. Volá se po každé přestavbě sestavy v 3D okně.
    */
   update(items: BatchItem[], style: BatchStyle) {
+    for (const _ of this.updating(items, style)) void _;
+  }
+  /** přestavba právě běží po kouscích: dávky se do jejího konce nesmějí kreslit ani zvýrazňovat */
+  busy = false;
+  /** `update` po krocích (velká sestava – w28rychlost/slice-job.ts); od prvního kroku do konce platí `busy` */
+  *updating(items: BatchItem[], style: BatchStyle): Generator<void, void, void> {
+    this.busy = true;
+    try {
+      yield* this.rebuild(items, style);
+    } finally {
+      this.busy = false;
+    }
+  }
+  private *rebuild(items: BatchItem[], style: BatchStyle): Generator<void, void, void> {
     this.changedAt = performance.now();
     this.style = style;
     this.bakeAt = 0;
@@ -323,6 +337,7 @@ export class AsmBatcher {
     const mid = new THREE.Vector3();
     this.triangles = 0;
     for (let i = 0; i < n; i++) {
+      if (i % 32 === 31) yield;
       const it = items[i];
       if (it.faceColor && it.faceProxy && vCount(it.geo) && isIndexed(it.geo)) kinds[it.faceAlpha < 1 ? "faces:t" : "faces:o"].push(i);
       if (it.edgeColor && it.edgeProxy && it.edges && vCount(it.edges) >= 2 && !isIndexed(it.edges)) kinds.edges.push(i);
@@ -346,7 +361,13 @@ export class AsmBatcher {
     let vertices = 0;
     let geometries = 0;
     let instances = 0;
-    for (const [key, list] of Object.entries(kinds).flatMap(([kind, l]) => this.split(kind, l, items))) {
+    const parts: [string, number[]][] = [];
+    for (const [kind, l] of Object.entries(kinds)) {
+      yield;
+      parts.push(...this.split(kind, l, items));
+    }
+    for (const [key, list] of parts) {
+      yield;
       const lines = key.startsWith("edges");
       const mat = this.mat(this.matKey(key, false), style);
       const geos = [...new Set(list.map((i) => (lines ? items[i].edges! : items[i].geo)))];
@@ -354,11 +375,18 @@ export class AsmBatcher {
       const s = this.slot(key, mat, lines, [...geos, ...lods], list.length);
       const bm = s.bm;
       this.clearInstances(bm);
-      for (const g of [...geos, ...lods]) if (!s.geoIds.has(g)) s.geoIds.set(g, bm.addGeometry(g));
+      yield;
+      for (const g of [...geos, ...lods]) {
+        if (s.geoIds.has(g)) continue;
+        s.geoIds.set(g, bm.addGeometry(g));
+        yield;
+      }
       for (const a of attrsOf(bm.geometry)) if (!s.sealed) a.onUpload(() => void uploaded.set(a, a.version));
       const info = inner(bm)._geometryInfo;
       const bytes = lines ? 1 : bm.geometry.getIndex()!.array.BYTES_PER_ELEMENT;
+      let k = 0;
       for (const i of list) {
+        if (++k % 32 === 0) yield;
         const it = items[i];
         const gid = s.geoIds.get(lines ? it.edges! : it.geo)!;
         const lid = !lines && it.lod ? s.geoIds.get(it.lod)! : gid;
@@ -377,10 +405,12 @@ export class AsmBatcher {
       instances += list.length;
     }
     // obalová koule celé sestavy pro řazení vykreslování – three.js by ji jinak počítal přes všechny instance
+    yield;
     const all = this.bounds();
     for (const s of this.slots.values()) s.bm.boundingSphere = all.clone();
     this.todo = [];
     for (const kind of Object.keys(kinds) as PackKind[]) {
+      yield;
       const loose = this.assign(kind);
       if (this.bakeOn && loose > AsmBatcher.LOOSE + (this.packs.get(kind)?.left ?? 0)) this.todo.push(kind);
       const pack = this.packs.get(kind);

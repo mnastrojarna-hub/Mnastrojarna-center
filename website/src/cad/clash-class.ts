@@ -20,7 +20,8 @@
  * Rozhraní (`ClashClass`, `ClashPair`, `ClassifiedClash`, `ClashCounts`, `clashKv`) je stejné jako u předběžného odhadu
  * z prvků v balíku B4 (clash-thread.ts) – při sloučení stačí změnit import.
  */
-import { flattenLeaves } from "./asm-flatten";
+import { flattenLeaves, type Leaf } from "./asm-flatten";
+import { matrixJson, memoText } from "./w28rychlost/asm-memo";
 import { holeDrillD } from "./hole-spec";
 import { threadOfFeature } from "./thread-spec";
 import type { CadDoc, Feature, Vec3 } from "./types";
@@ -261,9 +262,10 @@ export const clashKv = (c: ClashCounts) => `total=${c.total} thread=${c.thread} 
  * díl) a uložený výsledek už neplatí – CLI ho na konci běhu přepočítá, textový stav ho označí jako neplatný.
  */
 export function clashSig(doc: CadDoc): string {
-  const q = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
-  return JSON.stringify(flattenLeaves(doc).map((l) => [l.id, l.key, l.hidden ? 1 : 0, l.matrix.map(q)]));
+  return memoText(doc, "sig", () => leavesSig(flattenLeaves(doc)));
 }
+/** týž otisk z už spočítaných listů */
+export const leavesSig = (leaves: readonly Pick<Leaf, "id" | "key" | "hidden" | "matrix">[]): string => `[${leaves.map((l) => `[${JSON.stringify(l.id)},${JSON.stringify(l.key)},${l.hidden ? 1 : 0},${matrixJson(l)}]`).join(",")}]`;
 
 /** neplatí uložený výsledek kontroly kolizí pro sestavu v jejím nynějším stavu? (výsledek bez otisku = nelze poznat → platí) */
 export function clashStale(entry: { sig?: string } | undefined | null, d: CadDoc): boolean {

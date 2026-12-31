@@ -29,7 +29,7 @@ import { flushSync } from "react-dom";
 import { classifyClashes, clashSig } from "@/cad/clash-class";
 import { countsText, entryClashes, entryCounts, faultLeafIds } from "@/cad/clash-report";
 import { withRule, withoutRule } from "@/cad/clash-rules";
-import { clashStateOf, dropResults, leavesSig, mateSig, mateSigOf, noteResult, resultId, resultIdOf, resultState, setMateStatus as stampMateStatus, staleResults, stampResult, type ClashState, type ResultKind, type ResultState } from "@/cad/engine/result-key";
+import { clashStateOf, dropResults, mateSig, mateSigOf, noteResult, resultId, resultIdOf, resultState, setMateStatus as stampMateStatus, staleResults, stampResult, type ClashState, type ResultKind, type ResultState } from "@/cad/engine/result-key";
 import { modelId, recordExport } from "@/cad/doc-outputs";
 import { modelChanges } from "@/cad/w28start/sheet-outdated";
 import { staleCopyText, staleHints, type PartLookup } from "@/cad/asm-refresh";
@@ -84,6 +84,7 @@ import { resolveTab, type TabInfo } from "@/cad/agent-asm";
 import type { AsmEnv, PartFaces } from "@/cad/asm-agent";
 import { guideNow, loadGuide } from "@/cad/w28rychlost/guide-lazy";
 import { loadTips } from "@/cad/help/tips";
+import { warmDoc } from "@/cad/w28rychlost/warm-asm";
 import { loadTextEngine } from "@/cad/w28rychlost/text-engine";
 import { commandsNow, useTextReady } from "./w28start/text-ready";
 import type { DrawingExtras } from "@/cad/drawing-agent";
@@ -1315,6 +1316,7 @@ export function CadApp() {
           engineBusy.current--;
           noteEngineRun(ws.present()); // vlna 25 a15: prvky běhu hlásí běh sám, ne GUI
           // pokyny pohybu až teď – dokument běhu je zapsaný a promítnutý (engine `flush` + `settle`); razítko = dokument po běhu
+          await warmDoc(ws.present()); // revize velké sestavy po kouscích (VE28-02)
           const d = ws.present();
           motionSignalHold.end(
             cancelled
@@ -2150,8 +2152,8 @@ export function CadApp() {
   const shownAsmRef = useRef(shownAsm);
   shownAsmRef.current = shownAsm;
   const clashEntry = isAsm ? engineRef.current!.ws.asm.clash.get(docKeyNow) : undefined;
-  /** otisk sestavy, jak je v dokumentu – z už spočítaných listů (týž řetězec jako clashSig(doc), bez dalšího rozkladu sestavy) */
-  const docAsmSig = useMemo(() => (isAsm ? leavesSig(leaves) : ""), [isAsm, leaves]);
+  /** otisk sestavy, jak je v dokumentu (velká sestava ho má v paměti – w28rychlost/asm-memo.ts) */
+  const docAsmSig = useMemo(() => (isAsm ? clashSig(doc) : ""), [isAsm, doc]);
   const shownSig = useMemo(() => (shownAsm && clashEntry ? (shownAsm === doc ? docAsmSig : clashSig(shownAsm)) : ""), [shownAsm, clashEntry, doc, docAsmSig]);
   const clashState: ClashState = isAsm ? clashStateOf(clashEntry, shownSig) : "unchecked";
   const clashValid = clashState === "ok" || clashState === "clash";
@@ -4166,6 +4168,7 @@ export function CadApp() {
           flash(tr("Díl {0} vložen do sestavy.", d.name));
           return;
         }
+        await warmDoc(d); // velká sestava: rozklad a otisky po kouscích, ne naráz v překreslení (VE28-02)
         openDocInTab(d);
         setTimeout(() => familyRef.current?.opened(), 0); // otevřený soubor nemá neuložené změny
         flash(file.size > 2 * 1048576 ? importStartText(d.name, file.size) : tr("Otevřeno: {0}", d.name));
@@ -4187,6 +4190,7 @@ export function CadApp() {
       if (res.kind === "unsupported") return setNotice({ title: res.title ?? tr("Formát .{0} nelze otevřít přímo", ext), body: res.message });
       if (res.kind === "assembly") {
         // velká sestava STEP: sestava komponent (díly se čtou zvlášť a postupně); v otevřené sestavě jako podsestava
+        await warmDoc(res.doc);
         if (toAsm) insertComponent(subassemblyComponent(res.doc));
         else openDocInTab(res.doc);
         pendingImport.current = { docId: docId.current, name: file.name, t0: openedAt, kind: "asm", bytes: file.size };

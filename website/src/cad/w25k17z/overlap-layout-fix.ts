@@ -14,6 +14,7 @@
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
+import { NO_TRIALS } from "../w28rychlost/big-sheet";
 import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 const FORMATS = ["A4", "A3", "A2", "A1", "A0"] as const;
@@ -48,6 +49,7 @@ export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingComput
   const [{ parseAgentText }, da, { withAnnotations }, { overlapsAll }] = await Promise.all([import("../agent"), import("../drawing-agent"), import("../drawing"), import("../w26vykres/frame-gap")]);
   const asIs = () => compute(doc, da.sheetMeta(doc, s, idx, extras), da.sheetOptions(s));
   const res0 = await asIs();
+  if (res0.polys.length > NO_TRIALS) return null; // sestava s desítkami tisíc součástí: rada nesmí stát další čtyři celé listy
   const cands = layoutCandidates(res0.sheet.name, res0.scaleValue);
   if (!cands.length) return null;
   const prev = da.activeSheet.get();
