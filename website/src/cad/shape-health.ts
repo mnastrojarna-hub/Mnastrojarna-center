@@ -774,7 +774,7 @@ function checkEffect(op: BoolOp, shape: Shape, d: number, vt: number, va: number
   }
   if (Math.abs(d) > NO_EFFECT * vt) return null;
   // c) operace neudělala (téměř) nic proti velikosti nástroje: zasahuje nástroj do tělesa?
-  const unchanged = { noEffect: true, warning: tr("Prvek objem tělesa nezměnil (jen rozdělil plochy) – nástroj se tělesa pouze dotýká nebo leží mimo něj, nebo jádro operaci u téměř tečných ploch neprovedlo. Zkontrolujte polohu a rozměry; profil musí do tělesa jasně zasahovat (aspoň o 0,01 mm).") };
+  const unchanged = { noEffect: true, warning: tr("Prvek objem tělesa nezměnil (jen rozdělil plochy) – nástroj se tělesa pouze dotýká nebo leží mimo něj, nebo jádro operaci u téměř tečných ploch neprovedlo. Zkontrolujte polohu a rozměry; profil musí do tělesa jasně zasahovat (aspoň o 0,01 mm). Leží-li přidávaný nástroj celý uvnitř tělesa, zvolte operaci Odebrat.") };
   const none = 1e-12 * Math.max(1, Math.abs(va), vt);
   // nástroj, jehož obalový kvádr se s kvádrem tělesa nepřekrývá, do tělesa zasahovat nemůže – nic dalšího se nepočítá
   if (op.kind === "Cut" && Math.abs(d) <= none && apart(op)) return unchanged;

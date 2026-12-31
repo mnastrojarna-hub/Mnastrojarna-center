@@ -6,6 +6,7 @@ import { repairProfile, type ProfileSpot } from "@/cad/w28profil/profile-spots";
 import { surfaceOf, type OpenProfile } from "@/cad/w28profil/open-profiles";
 import { picksOf, sketchRoles, withPick, type SketchPick } from "@/cad/w28profil/pick";
 import { mainAxisOf, withRevolveAxis } from "@/cad/w28klikani/axis-default";
+import { insertPosition, setInsertAtOrigin, useInsertAtOrigin } from "@/cad/w28klikani/at-origin";
 import { withoutLastFirst } from "@/cad/w28klikani/loft-order";
 import { ProfilePanel, SketchPicks, resetPickUi, usePickUi, zoomSpot } from "./w28profil";
 import { balloonItemsOf } from "@/cad/w26vykres/asm-items";
@@ -40,6 +41,7 @@ import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eul
 import { poseOf, toLocal } from "@/cad/mates-kin";
 import { groupKey } from "@/cad/asm-groups";
 import type { MateFaceInfo } from "@/cad/asm-kernel";
+import { followPattern } from "@/cad/w28klikani/pattern-follow";
 import { MATE_LABEL, hasFixedMate, mateFromPending, measureMateIn, releaseComponent, solveMates, type FaceGeo, type MateStatus } from "@/cad/mates";
 import { ensureMateRefs, entKey, leafFinder, leafGeoProvider } from "@/cad/mate-geo";
 import { springComps, springDrift, springDriftList, springSeatMates, withSprings } from "@/cad/asm-spring";
@@ -2348,7 +2350,9 @@ export function CadApp() {
   };
   const insertPart = (d: CadDoc, group = "Normálie") => {
     const b = vp.current?.bounds();
-    insertComponent(partComponent(d, { position: b && (doc.components?.length ?? 0) > 0 ? [Math.round(b.center[0] + b.radius * 1.2), 0, 0] : [0, 0, 0] }, { group, number: d.props?.number, color: d.color ?? "#b9c2cc" }));
+    const own = groupKey(group) === groupKey("Díly"); // normálie z knihovny na počátek nepatří (MO28-102)
+    const beside: Vec3 = b ? [Math.round(b.center[0] + b.radius * 1.2), 0, 0] : [0, 0, 0];
+    insertComponent(partComponent(d, { position: b && (doc.components?.length ?? 0) > 0 ? (own ? insertPosition(beside) : beside) : [0, 0, 0] }, { group, number: d.props?.number, color: d.color ?? "#b9c2cc" }));
   };
   /** `parent` = sestava, do které se díl vrátí (Nový díl: sestava i s právě vloženým dílem – `doc` v uzávěru je ještě bez něj) */
   const editPartInContext = (c: AsmComponent, parent: CadDoc = doc) => {
@@ -3229,7 +3233,7 @@ export function CadApp() {
         return flash(tr("Komponenta je ukotvená – nejdřív ji uvolněte."));
       }
       const pl = matrixToPlacement(mul4(delta, placementMatrix(c.placement)));
-      const nextDoc = { ...doc, components: (doc.components ?? []).map((x) => (x.id === c.id ? { ...x, placement: pl } : x)) };
+      const nextDoc = followPattern(doc, { ...doc, components: (doc.components ?? []).map((x) => (x.id === c.id ? { ...x, placement: pl } : x)) });
       commit(nextDoc);
       if (doc.mates?.length || springComps(doc).length) void resolveMates(nextDoc, c.id);
       return;
@@ -4118,6 +4122,7 @@ export function CadApp() {
     setAsmSel(c.id);
     flash(tr("Díl „{0}“ je v sestavě „{1}“. Táhněte ho na místo, nebo ho spojte vazbou.", d.name, next.name));
   };
+  const atOrigin = useInsertAtOrigin();
   const toAsmMenu = !isAsm && !asmStack.length && doc.kind !== "draft" && doc.features.length ? () => toAssemblyMenu(tabStrip, putInAssembly) : null;
   /** výchozí název nového dokumentu, který ještě žádná záložka nemá: „Nový díl“, „Nový díl 2“, „Nový díl 3“… */
   const freshName = (base: string) => {
@@ -4810,7 +4815,7 @@ export function CadApp() {
         label: tr("Vložit"),
         big: 3,
         items: [
-          { id: "ins", label: tr("Vložit díl / model"), icon: "asmInsert", tone: "file", onClick: () => insertInput.current?.click(), menu: insertOpenPartMenu(tabStrip, docEntryId(tabStrip, tabId), (d) => insertPart(d, "Díly"), () => insertInput.current?.click()), hint: tr(".mcad díl nebo STEP/IGES/STL… jako komponenta") },
+          { id: "ins", label: tr("Vložit díl / model"), icon: "asmInsert", tone: "file", onClick: () => insertInput.current?.click(), menu: insertOpenPartMenu(tabStrip, docEntryId(tabStrip, tabId), (d) => insertPart(d, "Díly"), () => insertInput.current?.click(), { on: atOrigin, set: setInsertAtOrigin }), hint: tr(".mcad díl nebo STEP/IGES/STL… jako komponenta") },
           { id: "library", label: tr("Knihovna normálií"), icon: "library", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}), hint: tr("šrouby, ložiska, ozubená kola, profily… – stačí napsat") },
           { id: "newpart", label: tr("Nový díl"), icon: "new", tone: "create", onClick: () => { const d = { ...newPartDoc(tr("Nový díl")), kind: "part" as const }; const c = partComponent(d, {}, { group: "Díly" }); const next = { ...doc, components: [...(doc.components ?? []), c] }; commit(next); setTimeout(() => editPartInContext(c, next), 0); } },
         ],
@@ -5991,7 +5996,7 @@ export function CadApp() {
                 <AsmProps
                   c={doc.components.find((c) => c.id === asmSel)!}
                   onChange={(p) => {
-                    const nextDoc = { ...doc, components: (doc.components ?? []).map((c) => (c.id === asmSel ? { ...c, ...p } : c)) };
+                    const nextDoc = followPattern(doc, { ...doc, components: (doc.components ?? []).map((c) => (c.id === asmSel ? { ...c, ...p } : c)) });
                     commit(nextDoc);
                     const before = doc.components?.find((c) => c.id === asmSel)?.placement;
                     if (p.placement && (doc.mates?.length || springComps(doc).length)) void resolveMates(nextDoc, asmSel, before ? { edit: { id: asmSel, before } } : {});

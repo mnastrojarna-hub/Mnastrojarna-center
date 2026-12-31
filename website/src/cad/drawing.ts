@@ -56,7 +56,7 @@ import { fastBounds } from "./fastbox";
 import { curveArcs2d, dropSeams } from "./w27vykres/curve-seams";
 import { edgePaths, splitPaths } from "./w27velky/edge-paths";
 import { partHlr, type PartHlr } from "./w28pamet/one-hlr";
-import { kernelMissesOutline, meshHide, wantsMeshHide } from "./w28motor/mesh-hide";
+import { allowMeshError, kernelMissesOutline, meshHide, wantsMeshHide } from "./w28motor/mesh-hide";
 import { explodeShape, type ExplodedShape } from "./w27vykres/explode-shape";
 import { uniqueLines } from "./w27vykres/explode";
 import { balancedShift } from "./w27vykres/balance";
@@ -1571,6 +1571,7 @@ const NO_GEO: Geo = { lines: [], arcs: [], ents: [] };
 const partOf =
   (what: "all" | "sharp" | "tan"): PartView =>
   (shape, cam, hidden, tol, soon) => {
+    allowMeshError(shape, 2 * tol);
     const raw = rawView(shape, cam, what !== "all");
     if (hidden || soon) hiddenGeom(raw, shape);
     else if (raw.hiddenSrc) {
@@ -3381,6 +3382,14 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       for (const q of ortho) {
         if (q.brk || full.has(q.key) || Math.abs(q.cam.d[tips.k]) < 1 - 1e-6) continue;
         const f = toSheet(q, proj(q.cam, tips.c));
+        // osový kříž dosáhne k opsané kružnici, ne jen k náboji (MO28-100)
+        for (const l of polys) {
+          if (l.layer !== "center" || l.pts.length !== 2) continue;
+          const k = Math.abs(l.pts[0][1] - f[1]) + Math.abs(l.pts[1][1] - f[1]) < 0.1 ? 0 : Math.abs(l.pts[0][0] - f[0]) + Math.abs(l.pts[1][0] - f[0]) < 0.1 ? 1 : -1;
+          const L = tips.r * q.s + 2.5;
+          if (k === -1 || Math.abs(l.pts[0][k] + l.pts[1][k] - 2 * f[k]) > 0.1 || Math.abs(l.pts[1][k] - l.pts[0][k]) >= 2 * L) continue;
+          l.pts = k ? [[f[0], f[1] - L], [f[0], f[1] + L]] : [[f[0] - L, f[1]], [f[0] + L, f[1]]];
+        }
         polys.push({ layer: "center", pts: Array.from({ length: 181 }, (_, i): Vec2 => [f[0] + tips.r * q.s * Math.cos((i * Math.PI) / 90), f[1] + tips.r * q.s * Math.sin((i * Math.PI) / 90)]) });
       }
       for (const t of texts.slice(nt)) clearCentringMarks(t, SW, SH, o.side === "t" ? [b.x, b.x + b.w] : [b.y, b.y + b.h]);

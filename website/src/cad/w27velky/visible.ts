@@ -100,6 +100,23 @@ export function makeScene(list: readonly Occluder[]): Scene {
   const seen = new Int32Array(m);
   let stamp = 0;
 
+  /**
+   * Hloubka trojúhelníku k v bodě těsně vedle něj: podle nejbližší strany. MO28-100: vážený průměr vrcholů s vynulovanou zápornou
+   * váhou se u třímetrového trojúhelníku hřídele spletl o 170 mm a povrchová přímka hřídele pak byla vidět skrz pouzdro.
+   */
+  const rim = { d: 0, z: 0 };
+  const beside = (k: number, x: number, y: number): typeof rim => {
+    rim.d = Infinity;
+    for (let e = 0; e < 3; e++) {
+      const [p, r] = [9 * k + 3 * e, 9 * k + 3 * ((e + 1) % 3)];
+      const [dx, dy] = [T[r] - T[p], T[r + 1] - T[p + 1]];
+      const t = Math.max(0, Math.min(1, ((x - T[p]) * dx + (y - T[p + 1]) * dy) / (dx * dx + dy * dy || 1)));
+      const d = Math.hypot(x - T[p] - dx * t, y - T[p + 1] - dy * t);
+      if (d < rim.d) [rim.d, rim.z] = [d, T[p + 2] + (T[r + 2] - T[p + 2]) * t];
+    }
+    return rim;
+  };
+
   /** hloubka výskytu v bodě: nejbližší vlastní plocha, i těsně za okrajem sítě (oblouk je proložený tětivami) */
   const depthAt = (i: number, x: number, y: number): number => {
     const tol = list[i].tol * 1.5 + 0.005;
@@ -114,6 +131,7 @@ export function makeScene(list: readonly Occluder[]): Scene {
       if (own[k] !== i || B[o + 5] <= z || B[o] > x + tol || B[o + 2] < x - tol || B[o + 1] > y + tol || B[o + 3] < y - tol) continue;
       const q = 9 * k;
       let ok = true;
+      let inside = true;
       const w = [0, 0, 0];
       for (let e = 0; e < 3; e++) {
         const [p, r] = [q + 3 * e, q + 3 * ((e + 1) % 3)];
@@ -123,9 +141,15 @@ export function makeScene(list: readonly Occluder[]): Scene {
           ok = false;
           break;
         }
-        w[(e + 2) % 3] = Math.max(0, d);
+        if (d < 0) inside = false;
+        w[(e + 2) % 3] = d;
       }
       if (!ok) continue;
+      if (!inside) {
+        const q0 = beside(k, x, y);
+        if (q0.d <= tol) z = Math.max(z, q0.z);
+        continue;
+      }
       const sum = w[0] + w[1] + w[2];
       if (!(sum > 0)) continue;
       z = Math.max(z, (w[0] * T[q + 2] + w[1] * T[q + 5] + w[2] * T[q + 8]) / sum);

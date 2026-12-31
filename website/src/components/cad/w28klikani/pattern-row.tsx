@@ -50,7 +50,7 @@ export function AsmPatternRow({ info, open, selected, onToggle, onSelect, onHide
           e.stopPropagation();
           onHide();
         }}
-        className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block"
+        className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:min-w-[40px] [@media(pointer:coarse)]:place-items-center"
       >
         <CadIcon name="eye" className="h-3.5 w-3.5" />
       </button>

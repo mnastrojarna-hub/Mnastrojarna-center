@@ -378,7 +378,7 @@ export function Dropdown({ entries, close, className, anchor, tipCtx, describe, 
         {e.label && <p className="px-3 pb-0.5 pt-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#5b6776]">{e.label}</p>}
       </div>
     ) : (
-      <MenuEntry key={e.vkey ?? e.id} e={e} close={keepOpen ? () => undefined : close} tipCtx={tipCtx} describe={describe} check={keepOpen} />
+      <MenuEntry key={e.vkey ?? e.id} e={e} close={keepOpen || e.keepOpen ? () => undefined : close} tipCtx={tipCtx} describe={describe} check={keepOpen || e.keepOpen} />
     ),
   );
   if (!anchor) {

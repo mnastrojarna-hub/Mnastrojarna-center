@@ -177,6 +177,28 @@ async function pc(b) {
     ok((await shown()) === 6 && /6×/.test(await row.innerText()), `pc: počet pole změněn na 6 (${await shown()})`);
     await p.screenshot({ path: S + 'pc-pole.png' });
   });
+  await step('pc-pocatek', p, async () => {
+    // MO28-102: díl kreslený na svém místě jde na počátek sestavy volbou v nabídce, hotová komponenta jedním tlačítkem
+    const last = async () => (await L.doc(p)).components.slice(-1)[0];
+    const insert = async (own) => {
+      await p.locator('[data-ribbon]').getByText(/Vložit díl/).first().click();
+      const sw = p.locator('[data-cad-menu]').getByRole('menuitemcheckbox', { name: /Vkládat na počátek sestavy/ });
+      if (((await sw.getAttribute('aria-checked')) === 'true') !== own) await sw.click();
+      await L.menuItem(p, /Otevřený díl: Příruba/);
+      await L.idle(p);
+      return (await last()).placement.position;
+    };
+    const beside = await insert(false);
+    ok(beside[0] !== 0, `pc: bez volby se díl odloží vedle (X ${beside[0]})`);
+    await p.locator('[data-comp-origin]').click();
+    await L.idle(p);
+    ok((await last()).placement.position.every((v) => v === 0), 'pc: tlačítko Na počátek sestavy polohu vynulovalo');
+    const own = await insert(true);
+    ok(own.every((v) => v === 0), `pc: s volbou jde díl rovnou na počátek (${own})`);
+    ok(await p.locator('[data-comp-origin]').isDisabled(), 'pc: díl na počátku už tlačítko nenabízí');
+    await insert(false);
+    await p.screenshot({ path: S + 'pc-pocatek.png' });
+  });
   await step('pc-vykres', p, async () => {
     // dutá příruba: krok Výkres jí dá řez sám, bez „Výkres auto“
     await p.getByText('Příruba', { exact: true }).first().click();
@@ -199,6 +221,78 @@ async function tel(b) {
     const fin = await flange(p, 'tel');
     ok(await free(fin), 'tel: Dokončit skicu je celé vidět');
     await p.screenshot({ path: S + 'tel-skica.png' });
+  });
+  await step('tel-sablona', p, async () => {
+    // tři skici jsou jen příprava; zkouší se výběr profilů v panelu nad telefonem
+    await L.escAll(p);
+    const fin = p.locator('[data-sketch-finish-narrow]').first();
+    if (await fin.isVisible().catch(() => false)) { await L.press(p, fin); await L.idle(p); }
+    await L.run(p, 'nový díl "Hubice"\nskica XY odsazení 0: obdélník 60 40\nskica XY odsazení 60: kružnice 15\nskica XY odsazení 30: obdélník 40 30');
+    await L.ribbon(p, 'loft');
+    await L.idle(p);
+    const all = p.locator('[data-profile-order]');
+    if (await all.count()) {
+      await all.scrollIntoViewIfNeeded();
+      ok(await free(all), 'tel: Vybrat všechny podle polohy je celé vidět');
+      await L.press(p, all);
+      await L.idle(p);
+    }
+    const names = await p.locator('[data-profile-item][aria-pressed="true"]').allInnerTexts();
+    ok(names.length === 3 && /^2\. Skica 3/.test(names.find((n) => /Skica 3/.test(n)) || ''), `tel: profily jdou podle výšky (${names.join(', ')})`);
+    await p.screenshot({ path: S + 'tel-sablona.png' });
+    await L.okBtn(p);
+    const v = await L.volume(p);
+    ok(v > 50 && v < 110 && (await L.noErrors(p)), `tel: šablonování má objem ${v} cm³`);
+  });
+  await step('tel-pole', p, async () => {
+    const insert = async () => { await L.ribbon(p, 'ins'); const sw = p.locator('[data-cad-menu]').getByRole('menuitemcheckbox', { name: /Vkládat na počátek sestavy/ }); if ((await sw.getAttribute('aria-checked')) !== 'true') await L.press(p, sw); await L.menuItem(p, /Otevřený díl: Hubice/); await L.idle(p); };
+    await L.press(p, p.getByRole('button', { name: 'Soubor', exact: true }).first());
+    await L.menuItem(p, /^Nová sestava$/);
+    await L.idle(p);
+    await insert();
+    await insert();
+    const at = (await L.doc(p)).components.map((c) => c.placement.position.join());
+    ok(at.length === 2 && at.every((q) => q === '0,0,0'), `tel: oba díly jsou na počátku sestavy (${at.join(' | ')})`);
+    await L.peek(p, false);
+    const more = p.locator('[data-low-toggle][aria-expanded="false"]').first();
+    if (await more.isVisible().catch(() => false)) await L.press(p, more);
+    const x = p.getByLabel('X', { exact: true }).first();
+    await x.scrollIntoViewIfNeeded();
+    await x.fill('80');
+    await x.press('Enter');
+    await L.idle(p);
+    await L.press(p, p.getByText('Kruhové', { exact: true }).first());
+    const n = p.getByLabel('Počet', { exact: true }).last();
+    await n.scrollIntoViewIfNeeded();
+    await n.fill('5');
+    const make = p.locator('[data-pattern-create]');
+    await make.scrollIntoViewIfNeeded();
+    ok(await free(make), 'tel: Vytvořit pole je celé vidět');
+    await L.press(p, make);
+    await L.idle(p);
+    await p.screenshot({ path: S + 'tel-pole-panel.png' });
+    const row = p.locator('[data-pattern-row]').first();
+    if (!(await row.isVisible().catch(() => false))) await L.press(p, p.getByRole('button', { name: 'Správce historie' }));
+    await row.waitFor();
+    ok((await p.locator('[data-pattern-row]').count()) === 1 && /5×/.test(await row.innerText()), `tel: pole je jeden řádek (${(await row.innerText()).replace(/\n/g, ' ')})`);
+    const hide = row.locator('[data-pattern-hide]');
+    ok(await free(hide), 'tel: skrytí pole je vidět bez najetí myší');
+    await p.screenshot({ path: S + 'tel-pole.png' });
+    await L.press(p, hide);
+    await L.idle(p);
+    ok((await L.doc(p)).components.filter((c) => c.hidden).length === 5, 'tel: celé pole skryté jedním klepnutím');
+  });
+  await step('tel-rez', p, async () => {
+    await L.run(p, 'nový díl "Trubka"\nskica XZ: čára -20 30 20 30 20 80 -20 80 uzavřít\nrotovat osa X');
+    const bars = p.locator('[data-lista-vse]').first(); // schovaná hlavička: šipka dolů ukáže všechny lišty
+    if (await bars.isVisible().catch(() => false)) await L.press(p, bars);
+    await L.press(p, p.getByTitle(/^Výkres zatím není/).first());
+    const sheet = async () => ((await L.doc(p)).drawings || [])[0]?.options || {};
+    for (let i = 0; i < 60 && !(await sheet()).section; i++) await p.waitForTimeout(500);
+    await L.idle(p);
+    ok((await sheet()).section?.plane === 'XZ', 'tel: nový výkres dutého dílu má řez');
+    await p.waitForTimeout(1500);
+    await p.screenshot({ path: S + 'tel-rez.png' });
   });
   ok(!p.errs.length, 'tel: bez chyb stránky ' + p.errs.join(' | '));
   await p.context().close();
