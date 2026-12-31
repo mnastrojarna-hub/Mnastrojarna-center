@@ -631,6 +631,42 @@ function biggest(t: number[], n: number): number[] {
   return out;
 }
 
+/** body, ve kterých se hlídá překlopení prvku: rohy a Gaussovy body (souřadnice L0…L3) */
+const CHECK = [1, 0.5854101966249685].flatMap((a) => [0, 1, 2, 3].map((i) => [0, 1, 2, 3].map((k) => (k === i ? a : (1 - a) / 3))));
+
+/** nejmenší determinant prvku (6× objem) – plochý prvek u oblé stěny se dotažením středu hrany může překlopit */
+function worst(X: ArrayLike<number>, el: ArrayLike<number>, e: number): number {
+  let min = Infinity;
+  for (const L of CHECK) {
+    const J = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) J[3 * i + k] += (4 * L[i] - 1) * X[3 * el[10 * e + i] + k];
+    EDGE10.forEach(([a, b], i) => {
+      for (let k = 0; k < 3; k++) {
+        const c = 4 * X[3 * el[10 * e + 4 + i] + k];
+        J[3 * a + k] += L[b] * c;
+        J[3 * b + k] += L[a] * c;
+      }
+    });
+    const [u, v, w] = [3, 6, 9].map((o) => [J[o] - J[0], J[o + 1] - J[1], J[o + 2] - J[2]]);
+    min = Math.min(min, u[0] * (v[1] * w[2] - v[2] * w[1]) - u[1] * (v[0] * w[2] - v[2] * w[0]) + u[2] * (v[0] * w[1] - v[1] * w[0]));
+  }
+  return min;
+}
+
+/** prvku, který by se dotažením středů na oblou plochu překlopil, se středy vrátí na přímku (MO28-06: celý kotouč s dírou) */
+function straighten(X: Float64Array, el: Uint32Array, corners: number, mids: readonly number[]): void {
+  const flat = (m: number) => [0, 1, 2].every((k) => X[3 * m + k] === mids[3 * (m - corners) + k]);
+  for (let again = true; again; ) {
+    again = false;
+    for (let e = 0; e < el.length / 10; e++) {
+      const curved = [4, 5, 6, 7, 8, 9].map((k) => el[10 * e + k]).filter((m) => !flat(m));
+      if (!curved.length || worst(X, el, e) > 0.1 * vol6(X, el[10 * e], el[10 * e + 1], el[10 * e + 2], el[10 * e + 3])) continue;
+      for (const m of curved) for (let k = 0; k < 3; k++) X[3 * m + k] = mids[3 * (m - corners) + k];
+      again = true;
+    }
+  }
+}
+
 /** středy hran (kvadratické prvky), na povrchu dotažené na skutečnou plochu; plocha tělesa u každého vnějšího trojúhelníku */
 function quadratic(s: Surface, near: Near, x: Float64Array, T: Uint32Array, hMin: number, hMax: number): TetMesh {
   const n = x.length / 3;
@@ -678,5 +714,6 @@ function quadratic(s: Surface, near: Near, x: Float64Array, T: Uint32Array, hMin
     const q = near.find(X[3 * m], X[3 * m + 1], X[3 * m + 2], (t) => s.f[t] === f);
     if (q && q.d > 1e-9 * hMin && q.d < 0.12 * hMin) X.set(q.q, 3 * m);
   }
+  straighten(X, el, n, mids);
   return { x: X, el, corners: n, bt, bf, h: Math.sqrt(hMin * hMax), volume };
 }

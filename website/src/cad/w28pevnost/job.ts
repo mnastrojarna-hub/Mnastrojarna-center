@@ -4,12 +4,15 @@
  */
 import { buildDoc } from "../build";
 import type { CadDoc } from "../types";
+import { cutSector } from "./sector-cut";
+import { nameFaces, pickCount, symmetricFaces, symmetryOf } from "./sector";
+import { solveFree, solveSector } from "./rotor";
 import { MeshError, tetMesh, type Surface, type TetMesh, type V3 } from "./mesh";
 import { solveModes } from "./modes";
 import { solveStatic, SolveError, type Loads, type Mat, type Result, type Support } from "./solve";
 
-/** proč výpočet nevyšel: díl není držený · plocha není v síti · příliš tenký/velký na síť · bez tělesa · síť neodpovídá dílu */
-export type StrengthWhy = "loose" | "face" | "size" | "coarse" | "empty" | "volume" | "modes";
+/** proč výpočet nevyšel: díl není držený · plocha není v síti · příliš tenký/velký na síť · bez tělesa · síť neodpovídá dílu · otáčky mimo těžiště */
+export type StrengthWhy = "loose" | "face" | "size" | "coarse" | "empty" | "volume" | "modes" | "unbalanced";
 export type StrengthReq = { mat: Mat; supports: Support[]; loads: Loads | null; modes?: number; size?: number };
 export type Spot = { v: number; p: V3; /** nejbližší plocha (index), −1 = uvnitř */ face: number };
 export type StrengthRun = { h: number; nodes: number; cells: number; max: number; /** největší napětí mimo okolí vetknutí */ clear?: number; error: number };
@@ -19,6 +22,8 @@ export type StrengthOut = {
   /** kg */
   mass: number;
   volume: number;
+  /** počítal se jen výsek 1/`parts` souměrného rotujícího dílu; napětí a posunutí platí pro celý díl */
+  parts?: number;
   /** charakteristická tloušťka 2V/A mm */
   thick: number;
   stat?: {
@@ -124,11 +129,15 @@ export function mapOf(m: TetMesh, vm: ArrayLike<number>, u: ArrayLike<number>): 
   return { x: Float32Array.from(list.flatMap((p) => [m.x[3 * p], m.x[3 * p + 1], m.x[3 * p + 2]])), t: Uint32Array.from(t), g: Int32Array.from(g), vm: Float32Array.from(list, (p) => vm[p]), u: Float32Array.from(list.flatMap((p) => [u[3 * p], u[3 * p + 1], u[3 * p + 2]])) };
 }
 
+/** výsek souměrného dílu: čísla rovin řezu, kolikrát je výsek v dílu, povrch bez řezů */
+type SectorJob = { cuts: number[]; parts: number; area: number };
+
 /** výpočet nad povrchem dílu (bez jádra – testy) */
-export function strengthOf(s: Surface & { volume: number; area: number }, req: StrengthReq, step?: (done: number, total: number) => void): StrengthOut {
+export function strengthOf(s: Surface & { volume: number; area: number }, req: StrengthReq, step?: (done: number, total: number) => void, sector?: SectorJob): StrengthOut {
   const t0 = Date.now();
-  const thick = (2 * s.volume) / s.area;
-  const out: StrengthOut = { runs: [], mass: s.volume * req.mat.rho * 1e-9, volume: s.volume, thick, ms: 0 };
+  const thick = (2 * s.volume) / (sector ? sector.area : s.area);
+  const parts = sector?.parts ?? 1;
+  const out: StrengthOut = { runs: [], mass: s.volume * parts * req.mat.rho * 1e-9, volume: s.volume * parts, thick, ms: 0, ...(sector ? { parts } : {}) };
   const end = (why?: StrengthWhy): StrengthOut => ({ ...out, ...(why ? { why } : {}), ms: Date.now() - t0 });
   const total = (req.size ? 1 : 2) + (req.modes ? 1 : 0);
   const first = req.size ?? Math.min(Math.cbrt((16 * s.volume) / FIRST), 0.9 * thick);
@@ -151,8 +160,14 @@ export function strengthOf(s: Surface & { volume: number; area: number }, req: S
       m = next;
       const run: StrengthRun = { h, nodes: m.x.length / 3, cells: m.el.length / 10, max: 0, error: 0 };
       if (req.loads) {
-        const r = solveStatic(m, req.mat, req.supports, req.loads);
+        const r = sector
+          ? solveSector(m, req.mat, req.supports, req.loads, sector.cuts, req.loads.spin!.d, parts)
+          : req.loads.spin && !req.supports.length
+            ? solveFree(m, req.mat, req.loads)
+            : solveStatic(m, req.mat, req.supports, req.loads);
         out.stat = statOf(m, req, r);
+        // rovina řezu výseku je uvnitř dílu, žádná plocha to není
+        if (sector) for (const q of [out.stat.vm, out.stat.s1, out.stat.u, ...(out.stat.clear ? [out.stat.clear] : [])]) if (sector.cuts.includes(q.face)) q.face = -1;
         out.map = mapOf(m, r.vm, r.u);
         Object.assign(run, { max: r.vmMax.v, error: r.error, ...(out.stat.clear ? { clear: out.stat.clear.v } : {}) });
       }
@@ -177,5 +192,31 @@ export function strengthOf(s: Surface & { volume: number; area: number }, req: S
 export async function strengthOfDoc(doc: CadDoc, req: StrengthReq, step?: (done: number, total: number) => void): Promise<StrengthOut> {
   const res = await buildDoc(doc);
   if (!res.body || !res.mesh?.triangles.length) return { why: "empty", runs: [], mass: 0, volume: 0, thick: 0, ms: 0 };
-  return strengthOf(surfaceOf(res.mesh), req, step);
+  const whole = surfaceOf(res.mesh);
+  const part = sectorOf(res.body, whole, req);
+  if (part) {
+    const r = strengthOf(part.s, req, step, part.job);
+    if (!r.why) return r;
+  }
+  return strengthOf(whole, req, step);
+}
+
+/** MO28-06: rotující díl souměrný kolem osy → půlka jedné rozteče; null = počítá se celý díl */
+function sectorOf(body: NonNullable<Awaited<ReturnType<typeof buildDoc>>["body"]>, whole: ReturnType<typeof surfaceOf>, req: StrengthReq): { s: ReturnType<typeof surfaceOf>; job: SectorJob } | null {
+  const l = req.loads;
+  if (!l?.spin || req.modes || l.accel || l.force?.length || l.moment?.length || l.temp) return null;
+  const { p, d } = l.spin;
+  const sym = symmetryOf(whole, p, d);
+  if (!sym || ![...req.supports, ...(l.pressure ?? [])].every((q) => symmetricFaces(sym, q.faces))) return null;
+  const thick = (2 * whole.volume) / whole.area;
+  const n = pickCount(sym, (k) => req.size ?? Math.min(Math.cbrt((8 * whole.volume) / k / FIRST), 0.9 * thick));
+  if (!n) return null;
+  const mesh = cutSector(body, sym, n, p, d);
+  if (!mesh) return null;
+  const s = surfaceOf(mesh);
+  // výsek musí být přesně díl celku – jinak souměrnost neplatí
+  if (Math.abs((2 * n * s.volume) / whole.volume - 1) > 0.004) return null;
+  const cuts = Math.max(...Array.from(new Set(Array.from(whole.f)))) + 1;
+  nameFaces(s, whole, sym, n, p, d, cuts);
+  return { s, job: { cuts: [cuts, cuts + 1], parts: 2 * n, area: whole.area / (2 * n) } };
 }

@@ -195,9 +195,12 @@ export function parseStrengthLine(line: string, heat = false): StrengthCmd | nul
   }
   const loads = c.force.length + c.pressure.length + c.moment.length + (c.spin ? 1 : 0) + (c.accel ? 1 : 0) + (c.dT ? 1 : 0);
   if (!loads && !c.modes && !heat) bad(tr("pevnost: chybí zatížení"));
-  if ((loads || heat) && !c.fixed.length && !c.slide.length) bad(tr("pevnost: chybí podpora – čím je díl držený"));
+  // jen otáčky: volný díl drží odstředivé síly samy v rovnováze (MO28-06)
+  if ((heat || (loads && !freeSpin(c))) && !c.fixed.length && !c.slide.length) bad(tr("pevnost: chybí podpora – čím je díl držený"));
   return c;
 }
+/** rotující díl bez podpory: jediné zatížení jsou otáčky (a tlak kolem dokola, který se ruší) */
+export const freeSpin = (c: StrengthCmd): boolean => !!c.spin && !c.fixed.length && !c.slide.length && !c.force.length && !c.moment.length && !c.accel;
 /** je zadané zatížení (jinak se počítají jen kmity) */
 export const hasLoads = (c: StrengthCmd): boolean => !!(c.force.length || c.pressure.length || c.moment.length || c.spin || c.accel || c.dT);
 

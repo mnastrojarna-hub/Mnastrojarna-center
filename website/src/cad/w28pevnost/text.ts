@@ -19,6 +19,7 @@ export const whyText = (w: StrengthWhy): string =>
     size: tr("pevnost: díl je na výpočet příliš velký a tenký zároveň – počítejte výsek se souměrností (posuvná podpora na řezech) nebo zadejte větší prvky (síť h)"),
     coarse: tr("pevnost: síť je na tvar dílu příliš hrubá – zmenšete prvky (síť h)"),
     volume: tr("pevnost: síť nevystihla tvar dílu (chybí tenké stěny nebo díry) – zmenšete prvky (síť h)"),
+    unbalanced: tr("pevnost: rotující díl bez podpory není na zadané ose vyvážený – opravte osu (bod osy) nebo přidejte podporu"),
     empty: tr("pevnost: díl nemá žádné těleso"),
     modes: tr("pevnost: vlastní kmity se nepodařilo spočítat – zjednodušte díl nebo změňte síť (síť h)"),
   })[w] ?? tr("pevnost: výpočet nevyšel ({0})", w);
@@ -76,6 +77,7 @@ export function strengthKv(r: StrengthOut, m: Mech, c: StrengthCmd, v: Verdict |
     ["reaction", vec(s?.reaction, 2)],
     ["safety", num(v?.safety, 2)],
     ["trend", v?.trend === undefined ? undefined : `${fmtNum(100 * v.trend, 1)}%`],
+    ["sector", r.parts ? `1/${r.parts}` : undefined],
     ["mesh.h", num(last?.h, 2, "mm")],
     ["mesh.nodes", last?.nodes],
     ["mesh.error", s && last ? `${fmtNum(100 * last.error, 1)}%` : undefined],
@@ -107,6 +109,7 @@ export function strengthLines(r: StrengthOut, m: Mech, c: StrengthCmd, v: Verdic
     } else if (c.cycles) out.push(tr("Únava: neznámá pevnost materiálu – doplňte Rm="));
     out.push(tr("Síť: {0} uzlů, prvky {1} mm, odhad chyby {2} %", last.nodes.toLocaleString(cadLocale()), n3(last.h), n(100 * last.error, 1)) + (v.trend === undefined ? "" : tr("; po zjemnění se napětí změnilo o {0} %", n(100 * v.trend, 1))));
   }
+  if (r.parts) out.push(tr("Díl je kolem osy souměrný – počítal se výsek 1/{0}, výsledek platí pro celý díl.", r.parts));
   if (r.modes) out.push((r.modes.free ? tr("Vlastní kmity volného dílu") : tr("Vlastní kmity")) + `: ${r.modes.f.map((f, i) => `${i + 1}. ${n(f, f < 100 ? 2 : 1)} Hz`).join(" · ")}`);
   out.push(tr("Lineární výpočet při 20 °C: malé deformace, stejnorodý materiál, bez vůlí a předpětí. Pro návrh; nenahrazuje posudek podle normy ani zkoušku."));
   return out;
