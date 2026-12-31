@@ -1,6 +1,7 @@
 # Přepočty oponenta k R01–R18
 
-Skripty a výstupy k dokumentu [docs/12-oponentura-adn-r-r01-r18.md](../../docs/12-oponentura-adn-r-r01-r18.md).
+Skripty a výstupy k dokumentům [docs/12-oponentura-adn-r-r01-r18.md](../../docs/12-oponentura-adn-r-r01-r18.md)
+a [docs/13-adn-r-smer-a-pokusy.md](../../docs/13-adn-r-smer-a-pokusy.md).
 Nic z toho nemění Codexův kód ani jeho data: jeho soubory se načítají beze změny a výsledky se ukládají jen sem.
 
 Každý skript má v hlavičce použití a tam, kde to jde, kontrolu sám proti sobě: nejdřív musí na číslo zopakovat
@@ -17,6 +18,7 @@ hodnotu z Codexova CSV, teprve potom počítá něco nového.
 | `llm_pairs.py` | malé jádro s rastrem proti většímu jádru bez něj, párově na stejných oknech | | `llm_pairs.csv` |
 | `weight_table.py` | původní předpoklad majitele: každá matice vah GPT-2 přepsaná na K různých hodnot (tabulka + adresa), bez doučení; samotné i s rastrem | přesný model vychází stejně jako v `llm_raster.py` (hlídá `weight_table_pairs.py`) | `weight_table.csv` |
 | `weight_table_pairs.py` | kvalita proti bajtům; větší síť s hrubou tabulkou proti menší síti s přesnými vahami | | `weight_table_pairs.csv` |
+| `active_group.py` | jak malou skupinu neuronů stačí u jednoho tokenu spočítat, když ostatní dostanou uložené číslo; kdo skupinu vybírá: dokonalý výběr, tabulka podle tokenu, tabulka podle směrového vektoru, levný odhad ze směru, stejné neurony vždy | řádek „all computed“ je nezměněný model | `active_group.csv` |
 | `r18_switches.cpp` | R18-A: kolik voleb se rastr skutečně učí a kolik příkladů k tomu potřebuje | `raster.csv`, `stress.csv`, `oracle.csv` po `bash core.sh` vycházejí na bajt stejně jako zveřejněné | `r18_switches.csv` |
 | `edges_ctrl.py` | R07-B: smyčka z `r07/edges.py` a k ní triviální kontroly (hustý model oříznutý na největší váhy, L1) | všech 3 240 hodnot `r07/edges.csv` shodných | `edges_ctrl_summary.csv` |
 | `report.py` | vytiskne tabulky z `results/` | | |
@@ -37,6 +39,8 @@ python ../$R/oponentura/llm_pairs.py pairs.csv sub
 mkdir wt && python ../$R/oponentura/weight_table.py ../$R/r09/lm.py $DATA ../$R/r11 wt 1000 \
     distilgpt2:0,256,16,8,16c,8c gpt2:0,256,16,8,16c,8c gpt2-medium:16,16c,8c gpt2-large:16,16c,8c
 python ../$R/oponentura/weight_table_pairs.py wt_pairs.csv wt sub
+mkdir ag && python ../$R/oponentura/active_group.py ../$R/r09/lm.py $DATA ../$R/r11 ag 300 \
+    distilgpt2:osTtDdR:5000 gpt2:osTtDdR:5000 gpt2-large:o:300:0.5,0.25,0.125
 ```
 
 `llm_raster.py` stahuje veřejné váhy GPT-2 z Hugging Face (0,3 až 3,2 GB) a běží na procesoru: nejmenší model

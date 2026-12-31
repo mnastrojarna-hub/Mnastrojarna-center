@@ -1,4 +1,4 @@
-"""Prints the tables used in adn/docs/12-oponentura-adn-r-r01-r18.md from the files in results/."""
+"""Prints the tables used in adn/docs/12-oponentura-adn-r-r01-r18.md and 13-adn-r-smer-a-pokusy.md from results/."""
 
 import collections, csv, json, statistics as st
 from pathlib import Path
@@ -40,6 +40,6 @@ print("\n== edges_ctrl_summary.csv  (R07-B, accuracy % after the last batch, mea
 for r in csv.DictReader(open(R / "edges_ctrl_summary.csv")):
     print(" ".join(f"{k}={v}" for k, v in r.items()))
 for name in ("ngram_scale.csv", "r11_frontier.csv", "r11_mix.csv", "r11_by_position.csv", "r11_by_order.csv", "deeper_table.csv",
-             "llm_raster_7000.csv", "llm_raster_2000.csv", "llm_pairs.csv", "weight_table.csv", "weight_table_pairs.csv", "r18_switches.csv"):
+             "llm_raster_7000.csv", "llm_raster_2000.csv", "llm_pairs.csv", "weight_table.csv", "weight_table_pairs.csv", "active_group.csv", "r18_switches.csv"):
     print(f"\n== {name}")
     print((R / name).read_text().strip())
