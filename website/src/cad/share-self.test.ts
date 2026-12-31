@@ -204,6 +204,42 @@ describe("krátký odkaz – vytvoření a otevření (napodobený server)", () 
     expect(text).not.toContain(r.id!);
   });
 
+  it("otevírání hlásí stažené bajty; spojení spadlé uprostřed stahování = výpadek sítě, ne tichá chyba; zrušit jde kdykoli (VE28-18)", async () => {
+    const real = mockServer();
+    vi.stubGlobal("fetch", real.fetchMock);
+    const link = await createShareLink(sample(), { days: 10, mode: "self" });
+    const open = (o = {}) => openShareLink(parseShareHash(hashOf(link.url))!, undefined, o);
+    // tělo po kouscích se známou velikostí; `drop` = spojení spadne po prvním kousku
+    const chunked = (drop: boolean) => async (input: string, init: RequestInit = {}) => {
+      if (init.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      const res = await real.fetchMock(input, init);
+      if (!String(input).includes("?id=")) return res;
+      const all = new Uint8Array(await res.arrayBuffer());
+      const half = all.length >> 1;
+      let n = 0;
+      const body = new ReadableStream<Uint8Array>({
+        pull(c) {
+          n++;
+          if (n === 1) return c.enqueue(all.slice(0, half));
+          if (drop) return c.error(new TypeError("network error"));
+          if (n === 2) return c.enqueue(all.slice(half));
+          c.close();
+        },
+      });
+      return new Response(body, { status: 200, headers: { "content-type": "application/octet-stream", "content-length": String(all.length) } });
+    };
+    vi.stubGlobal("fetch", vi.fn(chunked(true)));
+    expect(await open({ onProgress: () => undefined })).toMatchObject({ ok: false, reason: "network" });
+    const stop = new AbortController();
+    stop.abort();
+    expect(await open({ signal: stop.signal })).toMatchObject({ ok: false, reason: "network" });
+    const seen: [number, number | null][] = [];
+    vi.stubGlobal("fetch", vi.fn(chunked(false)));
+    expect(await open({ onProgress: (n: number, t: number | null) => seen.push([n, t]) })).toMatchObject({ ok: true, payload: { doc: { name: "Příruba DN50" } } });
+    const total = seen[0][1]!;
+    expect(total).toBeGreaterThan(0);
+    expect(seen.map((x) => x[0])).toEqual([0, total >> 1, total]);
+  });
   it("neznámý kód → nenalezeno; obsah podstrčený pod cizí id (jiný klíč) → neplatný", async () => {
     const { db } = mockServer();
     const r = await createShareLink(sample(), { days: 1, base: BASE });

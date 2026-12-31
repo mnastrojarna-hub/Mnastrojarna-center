@@ -286,6 +286,7 @@ zatížení, aby šlo výkon včas přidat. Proto první spuštění = VE28-01, 
 | VE28-14 | Příkaz `stav` a přepočet vazeb hned po otevření sestavy díly znovu nestaví | `stav` po otevření ukázky do 10 s | hotovo na větvi: hotový díl (ukázka i `.mcad`) nese geometrii ploch vazeb, vazby postupového nástroje 92 → 0,06 s, převzetí 102 dílů 0,5 s (`w28rychlost/mate-faces.ts`); v prohlížeči `stav` hned po otevření 130 → 1,3 s |
 | VE28-16 | Rychlý list velké sestavy (48 součástí s lopatkami: 565 s, z toho 400 s zakrývání čar) | list pod 3 min, kresba stejná | rozpracováno: políčka sítě seřazená podle hloubky, opakované díly se čtou z jádra jednou, křížení čar bez množin |
 | VE28-17 | Velká sestava ze sdíleného odkazu na mobilu shodí stránku (majitel, iPhone, 31. 12.) | Safari paměť neprozradí a počítalo se s 8 GB: teď se mobil a tablet pozná, staví jediné jádro a po čtyřech dílech dostane čistou paměť; krátký odkaz nese hotové tvary dílů, příjemce nic nestaví | rozpracováno ve vydání 11. Vydání 12: tvary dostává i odkaz z agentního rozhraní stránky (`window.mcad.share`); textový program je posílal už dřív; karty mluví o „zařízení“ místo „počítači“. |
+| VE28-18 | Při otevírání velkého sdíleného modelu bylo na mobilu vidět prázdné okno „Nový díl“, nikde průběh, a klepnutí začínalo nový díl (majitel, iPhone, 31. 12.) | karta přes celé okno: stažené MB, příprava zobrazení, Zrušit; spojení spadlé v půlce = srozumitelná hláška | hotovo na větvi vydání 12 (`components/cad/open-card.tsx`, `share.ts` `readBody`) |
 | VE28-15 | Menší STEP dílů s tvarovými plochami: zapisovat jen potřebné body křivek (motor 175 MB, z toho body 85 MB a křivky v parametrech ploch) | motor pod 100 MB, tělesa po načtení nezávislou čtečkou platná, odchylka do 0,001 mm | stejné díly se už zapisují jen jednou (3 558 kusů = 111 těles); **HOTOVO – ve vydání 10; celý motor 175,7 → 69,6 MB, nezávislá čtečka: 3 558 těles, 0 neplatných, obálka 5 395,6 × 3 934 × 3 934 mm**: shodné body, křivky a obrazy se píšou jednou (`w28rychlost/step-compact.ts`), průsečnice úsporně i na volných plochách (`slim-brep.ts`, `slim-nurbs.ts`). Změřeno: plamenec vnější 14,8 → 1,8 MB, výstupní skříň 9,4 → 1,7, střední skříň 10,3 → 5,3, disk NTT 9,9 → 4,6, kuželové kolo 6,9 → 3,0; nezávislá čtečka 0 neplatných i přesnou kontrolou, objem na 9 číslic a obálka shodné. Celý motor jen úsporným zápisem 175,7 → 103,8 MB (3 558 těles, 0 neplatných); se zjednodušením křivek ještě nezměřen. Vynechat křivky v parametrech ploch nejde: těleso pak neprojde přesnou kontrolou. Zbývá: spustit motor (`export step` nad Proudový motor.mcad, limit aspoň 5 000 s) a čtečku, e2e s prohlížečem |
 | VE28-06 | Stálé měření těchto cílů před každým nasazením, zhoršení nasazení zastaví | měřítka běží v kontrole a mají uloženou historii | hotovo, na webu (vydání 8): velikost startu, paměť a čas velké sestavy v kontrole větve i před nasazením |
 
@@ -426,6 +427,7 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-114 | Výkres skříně ventilátoru a střední skříně nemá celkovou délku; výkres lopatky nemá řez profilem ani kóty zámku (132, 84) | celkové rozměry vždy na listu, lopatka s řezem profilu a kótami zámku | nezačato |
 | MO28-115 | Odkazy děr vedou přes celý čelní pohled (druhá řada 72× Ø13, Ø800, 40× Ø11), nápis A–A se dotýká kóty 1170, úhly 3,91° leží na vynášecích čarách | odkaz jde nejkratší volnou cestou ven, nápisy se nepřekrývají | nezačato |
 | MO28-116 | První příkaz „stav“ po otevření střední části trvá v prohlížeči 87 s, i když je model hned vidět (příčina neověřena, nejspíš se staví přesná tělesa kvůli obálce) | do 5 s, nebo ukazatel průběhu | nezačato |
+| MO28-117 | Proudový motor jako ukázka na úvodní stránce CADu **v řezu** (přání majitele 31. 12.) | motor se otáčí, řez jde posouvat a vypnout, plochy řezu barevně po podsestavách; na mobilu do 5 s a bez pádu; bez značky výrobce | otevřeno |
 | MO28-117 | Pád stránky při velké sestavě | rozlišit paměť MCADu a stroje | hotovo měřením: karta se střední částí má po otevření 1064 MB, při plném přepočtu nejvýš 1575 MB a bez souběhu nespadla. Dva pozdější pády zapsal systém jako nedostatek paměti stroje: prohlížeč měl v jednom případě 0,57 GB, souběžné sestavení a kontrola typů jiných větví přes 8 GB. Kompresor sám neměřen do konce (nejméně 1184 MB) |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | rozpracováno: MCP server běží na Supabase projektu CADu a celá cesta (návrh, potvrzení, otevření v prohlížeči) je vyzkoušená; zbývá zkouška přímo v ChatGPT a Claude z účtů majitele. |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
@@ -654,3 +656,47 @@ vlastní zdroj v jazyce C přeložený do WebAssembly (34 kB, načte se až s ok
 odtržení za hranatým dílem; konečné prvky na síti pevnosti potřebují síť vzduchu, kterou nemáme, a řádově víc paměti. Mez metody: vrstva
 u stěny musí mít aspoň tři oka, to v prohlížeči stačí do Reynoldsova čísla kolem 150 až 400. Nad ním je obraz proudění k orientaci
 a odpor se neoznačí za spolehlivý; přesné číslo pro rychlý vzduch je úkol pro server.
+
+## Celé letadlo v letu (LT28, zadání majitele 31. 12. 2026) – cíl celého programu
+
+Majitel: nakreslit celé velké dopravní letadlo a odsimulovat ho v letu – ovládací prvky, přístroje („budíky“), vazby,
+aerodynamiku, hydrauliku, elektroniku, pneumatiku. MCAD má být **ověřené zrcadlo pro agenty**: agent si v něm ověří svůj
+výstup a dostane zpět pravdivý výsledek. Totéž musí jít člověku v okně.
+
+**Pravidlo zrcadla (platí pro každý výpočet v MCADu):** jde zadat textem i oknem; výsledek je strojově čitelný, s jednotkami,
+předpoklady a odhadem nejistoty; má ověřovací úlohu s ručním výpočtem nebo veřejně známou hodnotou v testech; mimo ověřený
+rozsah program řekne „neověřeno“, nikdy nevydá číslo jako jisté.
+
+**Pořadí majitele:** proudění vzduchu a kapalin (SI28) → pneumatika, hydraulika, elektřina, elektronika a jejich simulace →
+systémová simulace a let → materiály, kompozity, chemie, fyzika, prvky, atomy a molekuly (po vzoru MATLABu).
+
+| Bod | Co | Hotovo, když | Stav |
+|---|---|---|---|
+| LT28-01 | Jednotný protokol ověřeného výsledku pro všechny výpočty (hodnota, jednotka, předpoklady, nejistota, ověřený rozsah, stav „neověřeno“) | každý výpočet v MCADu ho vrací textem i v okně; test hlídá, že žádný nechybí | otevřeno |
+| LT28-02 | Hydraulika v čase: čerpadlo, akumulátor, rozvaděče, serva, válce, netěsnost, tlakové rázy; schéma ISO 1219 shodné se sestavou | ručně spočtený válec se zátěží a vyprázdnění akumulátoru sedí do 2 % | otevřeno (ustálený stav je SI28-02) |
+| LT28-03 | Pneumatika v čase: plnění a vyprázdnění objemů, kritický průtok, rychlost válce, krokový diagram (navazuje na PN28) | plnění nádoby přes trysku sedí se vzorcem do 2 % | otevřeno |
+| LT28-04 | Elektrické obvody: stejnosměrné, střídavé a přechodné děje, zdroje, jištění, vodiče a úbytek napětí, motory | RC, RL, RLC a třífázová zátěž sedí s ručním výpočtem do 0,1 % | otevřeno |
+| LT28-05 | Elektronika: diody, tranzistory, zesilovače, číslicové obvody, snímače, řídicí program | veřejné učebnicové obvody sedí; mimo rozsah „neověřeno“ | otevřeno |
+| LT28-06 | Systémová simulace: bloky a signály v čase, regulátory, propojení mechaniky, hydrauliky, elektřiny a řízení v jednom výpočtu | hmota s pružinou, regulovaný pohon a servo sedí s přesným řešením; energie se neztrácí | otevřeno |
+| LT28-07 | Drak letadla: profil, křídlo s kroucením a vzepětím, trup, ocasní plochy, podvozek, klapky; parametry místo ruční kresby | celek z parametrů bez kolize, s hmotností, těžištěm a momenty setrvačnosti | otevřeno |
+| LT28-08 | Aerodynamické součinitele celého letadla (metoda vírové mříže + odporové korekce, případně tunel) a účinnost kormidel | eliptické křídlo a veřejné ověřovací případy sedí do 5 % | otevřeno |
+| LT28-09 | Let v šesti stupních volnosti: atmosféra, tah podle výšky a rychlosti, spotřeba, vítr, vzlet, stoupání, let, přistání, vyvážení a stabilita | ustálený let a klouzání sedí se vzorci; veřejné kontrolní případy letové mechaniky v testech | otevřeno |
+| LT28-10 | Řízení: řídidla → signál → hydraulický válec → kormidlo s převodem, dorazy a rychlostí; autopilot; výpadek okruhu | porucha jednoho okruhu má v letu předpokládaný následek | otevřeno |
+| LT28-11 | Kabina a přístroje: rychloměr, výškoměr, umělý horizont, variometr, motorové a hydraulické údaje, výstrahy; ovládání myší, dotykem i textem | údaj přístroje se rovná hodnotě ve výpočtu; let jde odletět z okna i z příkazů | otevřeno |
+| LT28-12 | Celé letadlo jako sestava: drak, dva motory (MO28), podvozek, soustavy, kabina; plynule i na mobilu | otevře se podle mezí VE28 a hmotnosti sedí po celcích | otevřeno |
+| LT28-13 | Zatížení z letu rovnou do pevnosti (obálka násobků, poryvy, přistání), únava po letech | křídlo: průhyb a napětí sedí s nosníkem | otevřeno |
+
+Letadlo je vlastní návrh ve velikosti velkého dvoumotorového dopravního stroje, bez značky a bez převzatých podkladů výrobce.
+Je to vývojová a výuková simulace, ne podklad k provozu nebo schválení letadla; program to u výsledku uvede.
+
+## Materiály, chemie a stavba hmoty (MF28, zadání majitele 31. 12. 2026) – po LT28
+
+| Bod | Co | Hotovo, když | Stav |
+|---|---|---|---|
+| MF28-01 | Materiály podle teploty a rychlosti zatížení, plasticita, tečení, lom; zdroj u každé hodnoty | tahová zkouška a tečení sedí s veřejnými daty | otevřeno |
+| MF28-02 | Kompozity: vrstvy, orientace, tuhost a pevnost skladby, sendvič, vady; skladba přímo na dílu a výkres pokládky | učebnicové skladby (klasická laminátová teorie) sedí do 0,1 % | otevřeno |
+| MF28-03 | Periodická tabulka a prvky jako základ: hmotnosti, izotopy, vlastnosti, slitiny ze složení | hodnoty shodné s veřejnými tabulkami, se zdrojem | otevřeno |
+| MF28-04 | Atomy a molekuly ve 3D: stavba, vazby, geometrie, krystalové mřížky, výpočet hustoty z mřížky | voda, metan, benzen, ocel a hliník sedí s tabulkami | otevřeno |
+| MF28-05 | Molekulová dynamika jednoduchých látek (teplota, tlak, tuhost krystalu) | argon a měď sedí s veřejnými hodnotami; mimo ně „neověřeno“ | otevřeno |
+| MF28-06 | Chemie: vyčíslení rovnic, látkové bilance, rovnováhy, reakční teplo, spalování paliv, koroze | učebnicové příklady; bez návodů k výrobě nebezpečných látek | otevřeno |
+| MF28-07 | Fyzika a matematika: vzorce s kontrolou jednotek, rovnice, soustavy, diferenciální rovnice, matice, statistika, grafy | příkaz i okno; jednotky, které nesedí, program odmítne | otevřeno |
