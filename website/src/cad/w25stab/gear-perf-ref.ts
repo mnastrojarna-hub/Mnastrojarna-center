@@ -37,7 +37,7 @@ export const GEAR_PERF_REF: Record<string, number> = {
   "shape gear.herringbone {}": 551,
   "shape gear.bevel {}": 413,
   "shape gear.hypoid {}": 644,
-  "shape gear.worm {}": 444,
+  "shape gear.worm {}": 250,
   "pair {}": 64,
   'pair {"z1":25,"z2":40}': 88,
   'pair {"z1":30,"z2":140,"m":1}': 68,

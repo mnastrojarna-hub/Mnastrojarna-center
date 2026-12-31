@@ -12,7 +12,7 @@ import { solveModes } from "./modes";
 import { solveStatic, SolveError, type Loads, type Mat, type Result, type Support } from "./solve";
 
 /** proč výpočet nevyšel: díl není držený · plocha není v síti · příliš tenký/velký na síť · bez tělesa · síť neodpovídá dílu · otáčky mimo těžiště */
-export type StrengthWhy = "loose" | "face" | "size" | "coarse" | "empty" | "volume" | "modes" | "unbalanced";
+export type StrengthWhy = "loose" | "face" | "size" | "coarse" | "empty" | "volume" | "modes" | "unbalanced" | "blades";
 export type StrengthReq = { mat: Mat; supports: Support[]; loads: Loads | null; modes?: number; size?: number };
 export type Spot = { v: number; p: V3; /** nejbližší plocha (index), −1 = uvnitř */ face: number };
 export type StrengthRun = { h: number; nodes: number; cells: number; max: number; /** největší napětí mimo okolí vetknutí */ clear?: number; error: number };
@@ -35,6 +35,8 @@ export type StrengthOut = {
     /** je v místě největšího napětí převážně tah */
     tension: boolean;
     u: Spot;
+    /** rotující díl: největší zvětšení poloměru (bez naklopení a posunu podél osy) */
+    grow?: Spot;
     reaction: V3;
   };
   modes?: { f: number[]; free: boolean };
@@ -72,7 +74,7 @@ export function principal(s: ArrayLike<number>, o: number): number {
   return m + 2 * p * Math.cos(Math.acos(Math.max(-1, Math.min(1, det / 2))) / 3);
 }
 
-export function statOf(m: TetMesh, req: Pick<StrengthReq, "supports">, r: Result): NonNullable<StrengthOut["stat"]> {
+export function statOf(m: TetMesh, req: Pick<StrengthReq, "supports" | "loads">, r: Result): NonNullable<StrengthOut["stat"]> {
   const n = m.x.length / 3;
   // plocha, na které uzel leží
   const face = new Int32Array(n).fill(-1);
@@ -97,12 +99,22 @@ export function statOf(m: TetMesh, req: Pick<StrengthReq, "supports">, r: Result
       for (let e = 0; e < m.el.length; e += 10) if (Array.from({ length: 10 }, (_, k) => was[m.el[e + k]]).some(Boolean)) for (let k = 0; k < 10; k++) near[m.el[e + k]] = 1;
     }
   const at = r.vmMax.at;
+  const spin = req.loads?.spin;
+  const len = spin ? Math.hypot(...spin.d) : 1;
+  /** posunutí uzlu ve směru od osy otáčení */
+  const radial = (i: number): number => {
+    const q = [0, 1, 2].map((k) => m.x[3 * i + k] - spin!.p[k]);
+    const a = [0, 1, 2].reduce((v, k) => v + q[k] * spin!.d[k], 0) / (len * len);
+    const e = q.map((v, k) => v - a * spin!.d[k]);
+    return [0, 1, 2].reduce((v, k) => v + e[k] * r.u[3 * i + k], 0) / (Math.hypot(...e) || 1);
+  };
   return {
     vm: spot((i) => r.vm[i])!,
     clear: any ? spot((i) => r.vm[i], near) : null,
     s1: spot((i) => principal(r.s, 6 * i))!,
     tension: r.s[6 * at] + r.s[6 * at + 1] + r.s[6 * at + 2] >= 0,
     u: spot((i) => Math.hypot(r.u[3 * i], r.u[3 * i + 1], r.u[3 * i + 2]))!,
+    ...(spin ? { grow: spot(radial)! } : {}),
     reaction: r.reaction,
   };
 }
@@ -159,12 +171,32 @@ export function strengthOf(s: Surface & { volume: number; area: number }, req: S
   const total = (req.size ? 1 : 2) + (req.modes ? 1 : 0);
   const first = req.size ?? sector?.h ?? Math.min(Math.cbrt((16 * s.volume) / FIRST), 0.9 * thick);
   let m: TetMesh | null = null;
+  // tah lopatek je zadaný pro celý díl
+  const loads = req.loads?.pull && sector ? { ...req.loads, pull: req.loads.pull.map((q) => ({ ...q, f: q.f / parts })) } : req.loads;
+  /** jemnější síť se nevejde: pro srovnání se spočítá hrubší, výsledek zůstává z jemnější (runs jde vždy od hrubé k jemné) */
+  const coarser = (part: SectorJob) => {
+    const h = 1.4 * out.runs[0].h;
+    try {
+      const c = cleanMesh(s, h, part.normals, loads!.spin!.p);
+      if (Math.abs(c.volume / s.volume - 1) > 0.03) return;
+      const r = solveSector(c, req.mat, req.supports, loads!, part.normals, loads!.spin!.d, parts);
+      const clear = statOf(c, req, r).clear;
+      out.runs.unshift({ h, nodes: c.x.length / 3, cells: c.el.length / 10, max: r.vmMax.v, error: r.error, ...(clear ? { clear: clear.v } : {}) });
+    } catch (e) {
+      // hrubá síť na výsek nestačí: srovnání není, výsledek jemné platí
+      if (!(e instanceof SolveError || e instanceof MeshError)) throw e;
+    }
+  };
   try {
     for (let k = 0; k < (req.size || !req.loads ? 1 : 2); k++) {
       const h = k ? out.runs[0].h / 1.4 : first;
       const guess = (16 * s.volume) / h ** 3;
       // výsek má skutečných uzlů víc, než říká objem (tenký klín); druhá síť jen když zůstane v mezi
-      if (sector && k && out.runs[0].nodes * 2.2 > LAST) break;
+      if (sector && k && out.runs[0].nodes * 2.2 > LAST) {
+        step?.(k, total);
+        coarser(sector);
+        break;
+      }
       if (guess > (req.size ? 2 : 1) * LAST) {
         if (k) break;
         return end("size");
@@ -178,15 +210,15 @@ export function strengthOf(s: Surface & { volume: number; area: number }, req: S
       }
       m = next;
       const run: StrengthRun = { h, nodes: m.x.length / 3, cells: m.el.length / 10, max: 0, error: 0 };
-      if (req.loads) {
+      if (loads) {
         const r = sector
-          ? solveSector(m, req.mat, req.supports, req.loads, sector.normals, req.loads.spin!.d, parts)
-          : req.loads.spin && !req.supports.length
-            ? solveFree(m, req.mat, req.loads)
-            : solveStatic(m, req.mat, req.supports, req.loads);
+          ? solveSector(m, req.mat, req.supports, loads, sector.normals, loads.spin!.d, parts)
+          : loads.spin && !req.supports.length
+            ? solveFree(m, req.mat, loads)
+            : solveStatic(m, req.mat, req.supports, loads);
         out.stat = statOf(m, req, r);
         // rovina řezu výseku je uvnitř dílu, žádná plocha to není
-        if (sector) for (const q of [out.stat.vm, out.stat.s1, out.stat.u, ...(out.stat.clear ? [out.stat.clear] : [])]) if (sector.cuts.includes(q.face)) q.face = -1;
+        if (sector) for (const q of [out.stat.vm, out.stat.s1, out.stat.u, ...(out.stat.grow ? [out.stat.grow] : []), ...(out.stat.clear ? [out.stat.clear] : [])]) if (sector.cuts.includes(q.face)) q.face = -1;
         out.map = mapOf(m, r.vm, r.u);
         Object.assign(run, { max: r.vmMax.v, error: r.error, ...(out.stat.clear ? { clear: out.stat.clear.v } : {}) });
       }
@@ -212,6 +244,11 @@ export async function strengthOfDoc(doc: CadDoc, req: StrengthReq, step?: (done:
   const res = await buildDoc(doc);
   if (!res.body || !res.mesh?.triangles.length) return { why: "empty", runs: [], mass: 0, volume: 0, thick: 0, ms: 0 };
   const whole = surfaceOf(res.mesh);
+  if (req.loads?.pull?.length) {
+    const pull = everySlot(whole, req.loads);
+    if (!pull) return { why: "blades", runs: [], mass: 0, volume: 0, thick: 0, ms: 0 };
+    req = { ...req, loads: { ...req.loads, pull } };
+  }
   const part = sectorOf(res.body, whole, req);
   if (part) {
     const r = strengthOf(part.s, req, step, part.job);
@@ -220,15 +257,28 @@ export async function strengthOfDoc(doc: CadDoc, req: StrengthReq, step?: (done:
   return strengthOf(whole, req, step);
 }
 
+/** plochy jedné drážky → všechny stejné drážky kolem osy; null = počet lopatek nesedí s počtem drážek */
+function everySlot(s: ReturnType<typeof surfaceOf>, l: Loads): Loads["pull"] | null {
+  const sym = l.spin ? symmetryOf(s, l.spin.p, l.spin.d) : null;
+  if (!sym) return l.pull;
+  const out = l.pull!.map((q) => {
+    const g = new Set(q.faces.map((f) => sym.group[f]).filter((k) => k >= 0));
+    const size = Array.from(g, (k) => sym.group.reduce((n, v) => n + (v === k ? 1 : 0), 0));
+    if (q.count && size.some((n) => n % q.count!)) return null;
+    return { ...q, faces: [...q.faces.filter((f) => sym.group[f] < 0), ...Array.from(sym.group, (k, f) => (g.has(k) ? f : -1)).filter((f) => f >= 0)] };
+  });
+  return out.some((q) => !q) ? null : (out as NonNullable<Loads["pull"]>);
+}
+
 /** MO28-06: rotující díl souměrný kolem osy → půlka jedné rozteče; null = počítá se celý díl */
 function sectorOf(body: NonNullable<Awaited<ReturnType<typeof buildDoc>>["body"]>, whole: ReturnType<typeof surfaceOf>, req: StrengthReq): { s: ReturnType<typeof surfaceOf>; job: SectorJob } | null {
   const l = req.loads;
   if (!l?.spin || req.modes || l.accel || l.force?.length || l.moment?.length || l.temp) return null;
   const { p, d } = l.spin;
   const sym = symmetryOf(whole, p, d);
-  if (!sym || ![...req.supports, ...(l.pressure ?? [])].every((q) => symmetricFaces(sym, q.faces))) return null;
+  if (!sym || ![...req.supports, ...(l.pressure ?? []), ...(l.pull ?? [])].every((q) => symmetricFaces(sym, q.faces))) return null;
   const thick = (2 * whole.volume) / whole.area;
-  const pick = pickCount(sym, whole.volume, (k) => req.size ?? Math.min(Math.cbrt((8 * whole.volume) / k / FIRST), 0.9 * thick));
+  const pick = pickCount(sym, whole.volume, (k) => req.size ?? Math.min(Math.cbrt((8 * whole.volume) / k / (l.pull?.length ? 2 * FIRST : FIRST)), 0.9 * thick));
   if (!pick) return null;
   const { n } = pick;
   const mesh = cutSector(body, sym, n, p, d);

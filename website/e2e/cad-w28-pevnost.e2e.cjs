@@ -75,6 +75,32 @@ const redPixels = (p, png) => p.evaluate(async (b64) => {
   return { red, blue };
 }, png.toString('base64'));
 
+/** rotující kotouč: otáčky bez podpory, potom tah lopatek na obvod */
+async function rotor(b, name, opts, tap) {
+  const p = await openCad(b, opts);
+  ok(!/^✗/m.test(await run(p, ['nový díl "Kotouč"', 'válec 200 10', 'díra 40 skrz', 'materiál S355'].join('\n'))), `${name}: kotouč postaven`);
+  const f = (await run(p, 'měřit plocha vše')).split('\n').find((l) => /type=cylindre/.test(l) && /d=200mm/.test(l));
+  const rim = Number(/F(\d+)/.exec(f)[1]) - 1;
+  await tab(p, 'Nástroje').catch(() => {});
+  await ribbon(p, 'strength', tap);
+  await state(p, 'empty');
+  await add(p, rim, 'Tah lopatek', tap);
+  ok(/přidejte Otáčky/.test(await p.locator('[data-strength-panel]').innerText()), `${name}: lopatky bez otáček okno nepustí a řekne proč`);
+  await add(p, null, 'Otáčky', tap);
+  await p.selectOption('[data-strength-row="spin"] select', '2');
+  await p.screenshot({ path: `${S}${name}-lopatky.png` });
+  await hit(p, '[data-strength-panel] button:has-text("Spočítat pevnost")', tap);
+  await state(p, 'done');
+  // 3000 ot/min: vzorec kotouče + 12 lopatek po 0,1 kg na poloměru 100 mm po obvodě
+  const w = (3000 * 2 * Math.PI) / 60;
+  const want = ((7850e-12 * w * w) / 4) * (3.3 * 100 ** 2 + 0.7 * 20 ** 2) + ((2 * ((12 * 0.1 * 0.1 * w * w) / (2 * Math.PI * 100 * 10))) * 100 ** 2) / (100 ** 2 - 20 ** 2);
+  const max = Number(await p.getAttribute('[data-strength-panel]', 'data-strength-max'));
+  ok(max / want > 0.95 && max / want < 1.08, `${name}: otáčky a lopatky bez podpory sedí se vzorcem (${max} / ${want.toFixed(2)} MPa)`);
+  await p.screenshot({ path: `${S}${name}-lopatky-vysledek.png` });
+  ok(!p.errs.length, `${name}: kotouč bez chyb stránky ${p.errs.join(' | ')}`);
+  await p.context().close();
+}
+
 async function flow(b, name, opts, tap) {
   const p = await openCad(b, opts);
   const t = await run(p, PART);
@@ -119,6 +145,8 @@ async function flow(b, name, opts, tap) {
   try {
     await flow(b, 'pc', {}, false);
     await flow(b, 'mobil', PHONE, true);
+    await rotor(b, 'pc', {}, false);
+    await rotor(b, 'mobil', PHONE, true);
   } catch (e) {
     ok(false, `zkouška spadla: ${String(e).slice(0, 600)}`);
   }

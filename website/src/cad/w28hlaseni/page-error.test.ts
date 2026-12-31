@@ -58,3 +58,12 @@ it("odmítnutí obyčejným objektem řekne názvy polí a číselný kód, nikd
   expect(p.name).toBe("object code:-32603 message data");
   expect(JSON.stringify(p)).not.toContain("Novák");
 });
+
+it("odmítnutí událostí (skript nebo vlákno se nenačetlo) řekne, co to bylo; cizí adresa ani obrázek se neprozradí", () => {
+  class HTMLScriptElement {
+    constructor(public src: string) {}
+  }
+  const ev = (src: string) => ({ isTrusted: true, type: "error", target: new HTMLScriptElement(src) });
+  expect(pageError("promise", ev("https://www.mnastrojarna.cz/_next/static/chunks/12-ab.js?v=1"), "1")!.name).toBe("event error HTMLScriptElement 12-ab.js");
+  expect(pageError("promise", ev("https://example.com/tajny-dil.png"), "1")!.name).toBe("event error HTMLScriptElement");
+});
