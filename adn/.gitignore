@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# velké výstupy experimentů — do repozitáře patří jen tabulky a grafy, ne váhy
+checkpoints/
+*.pt
+*.ckpt
