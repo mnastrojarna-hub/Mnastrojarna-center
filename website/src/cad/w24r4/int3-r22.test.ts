@@ -108,8 +108,13 @@ describe("vlna 24 kolo 4 – R22: list sestavy bez výkresů dílů, jeden verdi
     expect(pdfs(host.files)).toHaveLength(1);
   }, 240_000);
 
+  it("`výkresy dílů`: kopie lišící se jen novým výkresem si ho převezme sama – bez ⚠ starší kopie", async () => {
+    const { r, ws, txt } = await run([...ASM, "výkresy dílů", "výkres stav"]);
+    expect(codes(r, "asm.stale-copy"), txt).toEqual([]);
+    expect(asmDoc(ws).components!.map((c) => (c.source.kind === "part" ? c.source.doc.drawings?.length : 0))).toEqual([1, 1]);
+  }, 240_000);
   it("starší kopie, jejíž díl v záložce výkres má (bez `sestava obnovit`): R22 ji nepočítá jako „bez výkresu“ – stav i export stejně, rada obnovit (22g)", async () => {
-    const { r, host, ws, txt } = await run([...ASM, "výkresy dílů", 'záložka "Stojan R22"', "výkres stav", "výkres export pdf"]);
+    const { r, host, ws, txt } = await run([...ASM, 'záložka "Deska R22"', "výkres A4", 'záložka "Čep R22"', "výkres A4", 'záložka "Stojan R22"', "výkres stav", "výkres export pdf"]);
     expect(txt).toMatch(/výkresy vyráběných dílů 2\/2/);
     expect(errs(r, "drawing.asm-incomplete"), txt).toEqual([]);
     expect(txt).not.toMatch(/chybí: výkres dílu/);

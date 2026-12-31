@@ -2,6 +2,7 @@
 import { MATERIALS, massKg } from "@/lib/mesh-metrics";
 import { tr } from "../../i18n";
 import { designationPatch } from "../../material-designation";
+import { gradeDensity } from "../../mass-model";
 import { registerCommand, type CmdGen } from "../commands";
 import { unitMm } from "../layout/util";
 import { spaceEntities, type DraftModel, type Vec2 } from "../model";
@@ -12,7 +13,7 @@ let last = { t: 5, mat: "ocel" };
 export function materialOf(text: string): { id: string; label: string; density: number } | null {
   const p = designationPatch(text);
   const m = MATERIALS.find((x) => x.id === p.material);
-  return m ? { id: m.id, label: p.materialName ?? m.label, density: m.density } : null;
+  return m ? { id: m.id, label: p.materialName ?? m.label, density: gradeDensity(m.id, p.materialName) } : null;
 }
 export const kgText = (kg: number) => (kg < 1 ? `${shopNumber(kg * 1000, kg < 0.01 ? 2 : 0)} g` : `${shopNumber(kg, kg < 100 ? 2 : 1)} kg`);
 

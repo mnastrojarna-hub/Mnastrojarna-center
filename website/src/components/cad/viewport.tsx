@@ -17,7 +17,7 @@ import { sectionKey, sectionPlane, type SectionState } from "@/cad/section-plane
 import { entityPath } from "@/cad/sketch";
 import type { Feature, MeshData, Vec3 } from "@/cad/types";
 import { withSketches } from "./w28profil/in-view";
-import { fitDistance } from "@/cad/w26gui/fit-distance"; // přizpůsobení i na displeji na výšku
+import { fitDistance, fitView } from "@/cad/w26gui/fit-distance"; // přizpůsobení i na displeji na výšku
 import { entityCandidates, findOnScreen, type ProbeHit, type ProbeQuery } from "@/cad/screen-probe"; // testovací háček screenOf (bod 20, kolo 7)
 import { SNAP_LABEL, sameSel, selKey, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
 import { CandCycle, candTip, isDense, mergeCands, type PickCand } from "./pick-cands";
@@ -2361,7 +2361,9 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (!gi.geo.boundingBox) gi.geo.computeBoundingBox();
       const grown = (s.renderer.domElement.clientWidth < 640 || s.renderer.domElement.clientHeight < 440) && wholeSeen(s.camera, seenBox.current) && !wholeSeen(s.camera, gi.geo.boundingBox!);
       seenBox.current.copy(gi.geo.boundingBox!);
-      const changed = grown || Math.abs(bs.radius - s.radius) / s.radius > 0.6 || movedAway(bs.center, bs.radius, s.center, s.radius);
+      const changed = grown || Math.abs(bs.radius - s.radius) / s.radius > 0.6 || movedAway(bs.center, bs.radius, s.center, s.radius)
+        // i proti poslednímu zaostření: skici předtím změnily `s.radius` bez pohybu kamery a první těleso zůstalo mimo obraz (MO28-02)
+        || (fitted.current.r > 0 && (Math.abs(bs.radius - fitted.current.r) / fitted.current.r > 0.6 || movedAway(bs.center, bs.radius, fitted.current.c, fitted.current.r)));
       s.radius = bs.radius || 100;
       s.center.copy(bs.center);
       if (firstFit.current || changed) {
@@ -2478,10 +2480,13 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         const sp = box.getBoundingSphere(new THREE.Sphere());
         s.radius = Math.max(sp.radius, 20);
         s.center.copy(sp.center);
+        // dokončená skica daleko od počátku (nebo jiné velikosti) musí být vidět (MO28-02): dřív zůstalo 3D okno prázdné
+        const was = fitted.current;
+        if (!was.r || Math.abs(s.radius - was.r) / was.r > 0.6 || movedAway(s.center, s.radius, was.c, was.r)) fitKeepDir();
       }
     }
     s.render();
-  }, [props.sketches, props.mesh, props.datums, props.datumGfx, props.assembly, props.darkBg]);
+  }, [props.sketches, props.mesh, props.datums, props.datumGfx, props.assembly, props.darkBg]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- kóty měření ----------
   useEffect(() => {
@@ -2819,12 +2824,21 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     s.render();
   }, [gizmoKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** vzdálenost kamery podle průmětu obálky (MO28-02); bez známé obálky (jen skici) podle opsané koule */
+  function fitFrom(s: St, dir: THREE.Vector3): { dist: number; zoom: number } {
+    const b = seenBox.current;
+    const c = b.isEmpty() ? null : b.getCenter(new THREE.Vector3());
+    if (!c || c.distanceTo(s.center) > s.radius * 0.01) return { dist: fitDistance(s.radius, s.persp.fov, s.persp.aspect), zoom: 1 };
+    const h = b.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    return fitView([h.x, h.y, h.z], [dir.x, dir.y, dir.z], [s.persp.up.x, s.persp.up.y, s.persp.up.z], s.radius, s.persp.fov, s.persp.aspect);
+  }
+
   /** přizpůsobí model oknu beze změny směru pohledu (tlačítko Přizpůsobit; QA2-10: automatické přizpůsobení po změně modelu) */
   function fitKeepDir() {
     const s = S.current;
     if (!s) return;
     const dir = s.camera.position.clone().sub(s.controls.target).normalize();
-    const dist = fitDistance(s.radius, s.persp.fov, s.persp.aspect); // na výšku rozhoduje vodorovný úhel (w26gui/fit-distance.ts)
+    const { dist, zoom } = fitFrom(s, dir);
     fitted.current = { r: s.radius, c: s.center.clone() };
     s.persp.position.copy(s.center).addScaledVector(dir, dist);
     // dohled kamery patří k velikosti modelu: po prvních malých dílech ležela velká sestava celá za ním a okno zůstalo prázdné
@@ -2832,7 +2846,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     s.persp.far = dist * 50;
     s.persp.updateProjectionMatrix();
     s.orthoCam.position.copy(s.persp.position);
-    s.orthoCam.zoom = 1;
+    s.orthoCam.zoom = zoom;
     s.orthoCam.updateProjectionMatrix();
     s.controls.target.copy(s.center);
     updateOrthoFrustum();
@@ -2856,7 +2870,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     };
     setCamUp(s); // pojmenovaný pohled ruší pootočení obrazu
     const d = new THREE.Vector3(...dirs[v]).normalize();
-    const dist = fitDistance(s.radius, s.persp.fov, s.persp.aspect); // na výšku rozhoduje vodorovný úhel (w26gui/fit-distance.ts)
+    const { dist, zoom } = fitFrom(s, d);
     fitted.current = { r: s.radius, c: s.center.clone() };
     s.persp.position.copy(s.center).addScaledVector(d, dist);
     s.persp.near = dist / 500;
@@ -2864,7 +2878,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     s.persp.updateProjectionMatrix();
     perfMark("ui.fit", 0, { radius: Math.round(s.radius), x: Math.round(s.center.x), y: Math.round(s.center.y), z: Math.round(s.center.z) });
     s.orthoCam.position.copy(s.persp.position);
-    s.orthoCam.zoom = 1;
+    s.orthoCam.zoom = zoom;
     s.controls.target.copy(s.center);
     updateOrthoFrustum();
     s.inertia.stop();

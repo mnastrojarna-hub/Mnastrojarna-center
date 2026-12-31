@@ -2,6 +2,9 @@
  * Stavba modelu z historie prvků nad jádrem OpenCascade (replicad).
  * Běží ve web workeru (prohlížeč) i v Node (testy). Předpokládá zavolané setOC().
  */
+import { exactAffordable, exactMass } from "./w28motor/big-mass";
+import { bodyMesh, type KernelMesh } from "./w28rychlost/flat-mesh";
+import { crossesAxis } from "./w28klikani/axis-default";
 import { canFollow, readyStep } from "./w28rychlost/ready-step";
 import { kernelInertia, meshInertia } from "./w28motor/inertia";
 import type { UnitInertia } from "./types";
@@ -849,7 +852,16 @@ function revolveTool(f: RevolveF, ctx: Ctx): Shape {
   if (Math.abs(nz.x * ax.dir[0] + nz.y * ax.dir[1] + nz.z * ax.dir[2]) > 0.9999 * Math.hypot(...ax.dir))
     throw new Error(tr("Osa rotace je kolmá na rovinu skici – těleso by nemělo objem. Zvolte osu ležící v rovině skici (bez volby osy se použije svislá osa Y skici)."));
   const a1 = Math.max(0.01, Math.min(360, f.angle || 360));
-  const rev = (dir: Vec3, angle: number) => prof().revolve(dir, { origin: ax.origin, angle }) as Shape;
+  const rev = (dir: Vec3, angle: number) => {
+    try {
+      return prof().revolve(dir, { origin: ax.origin, angle }) as Shape;
+    } catch (e) {
+      // MO28-02: jádro hlásí jen číslo výjimky; nejčastější příčina (profil přes osu skici) má říct, co změnit
+      const used = f.curves?.length ? sk.entities.filter((x) => f.curves!.includes(x.id)) : sk.entities;
+      if (!f.axisDef && crossesAxis(used, f.axis)) throw new Error(tr("Profil leží na obou stranách osy rotace, těleso by se protlo samo se sebou. V poli Osa zvolte osu, kterou profil neprotíná."));
+      throw e;
+    }
+  };
   let s = rev(ax.dir, a1);
   if (f.symmetric && a1 < 360) s = s.rotate(-a1 / 2, ax.origin, ax.dir) as Shape;
   else if (f.angle2 && f.angle2 > 0 && a1 < 360) s = s.fuse(rev(V.mul(ax.dir, -1), Math.min(360 - a1, f.angle2)));
@@ -1869,37 +1881,8 @@ export function bodyInfos(bodies: NamedBody[], knownVolume?: number): BodyInfo[]
   });
 }
 
-/**
- * Síť ploch a hran tělesa rovnou jako typovaná pole. replicad (`shape.mesh()`) převádí data z paměti jádra na obyčejná pole
- * čísel prvek po prvku (u 240 tisíc trojúhelníků 1,5 s); tady se paměť jen zkopíruje.
- */
-export function meshArrays(body: Shape, tolerance: number, angular: number) {
-  const oc = r.getOC() as unknown as {
-    wasmMemory: { buffer: ArrayBuffer };
-    ReplicadMeshExtractor: { extract(s: unknown, t: number, a: number, x: boolean): Record<string, () => number> & { delete(): void } };
-    ReplicadEdgeMeshExtractor: { extract(s: unknown, t: number, a: number): Record<string, () => number> & { delete(): void } };
-  };
-  const raw = oc.ReplicadMeshExtractor.extract(body.wrapped, tolerance, angular, false);
-  let vertices: Float32Array, normals: Float32Array, triangles: Uint32Array, faceGroups: Int32Array;
-  try {
-    const buf = oc.wasmMemory.buffer; // až po výpočtu – paměť jádra se při něm mohla zvětšit
-    vertices = new Float32Array(buf, raw.getVerticesPtr() >>> 0, raw.getVerticesSize()).slice();
-    normals = new Float32Array(buf, raw.getNormalsPtr() >>> 0, raw.getNormalsSize()).slice();
-    triangles = new Uint32Array(buf, raw.getTrianglesPtr() >>> 0, raw.getTrianglesSize()).slice();
-    faceGroups = new Int32Array(buf, raw.getFaceGroupsPtr() >>> 0, raw.getFaceGroupsSize()).slice();
-  } finally {
-    raw.delete();
-  }
-  const er = oc.ReplicadEdgeMeshExtractor.extract(body.wrapped, tolerance, angular);
-  try {
-    const buf = oc.wasmMemory.buffer;
-    const lines = new Float32Array(buf, er.getLinesPtr() >>> 0, er.getLinesSize()).slice();
-    const edgeGroups = new Int32Array(buf, er.getEdgeGroupsPtr() >>> 0, er.getEdgeGroupsSize()).slice();
-    return { vertices, normals, triangles, faceGroups, lines, edgeGroups };
-  } finally {
-    er.delete();
-  }
-}
+/** Síť ploch a hran tělesa rovnou jako typovaná pole (deska se stovkami děr rychle: w28rychlost/flat-mesh.ts). */
+export const meshArrays = (body: Shape, tolerance: number, angular: number): KernelMesh => bodyMesh(body, tolerance, angular);
 
 /** Síť, hrany, vrcholy a metriky libovolného tělesa (i složeného – např. podsestavy). */
 export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; paramErrors?: string[]; t0?: number; tolerance?: number; light?: boolean; quality?: MeshQuality; /** díl z postupu: přesná obálka i u složitého tvaru (import ji má ze sítě) */ exactBox?: boolean } = {}): BuildResult & { body: Shape | null } {
@@ -1933,12 +1916,21 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   let inertia: UnitInertia | undefined;
   let bb: [Vec3, Vec3];
   let exact = !big;
+  let measured = !big;
   if (big) {
     const mm = meshMetrics(m.vertices, m.triangles);
     volume = mm.volume;
     area = mm.area;
     exact = !!o.exactBox && faces.length <= 20 * BIG_FACES;
     bb = exact ? (body.boundingBox.bounds as [Vec3, Vec3]) : mm.bbox;
+    if (exact && exactAffordable(faces)) {
+      // MO28-83: hmotnost dílu z postupu má být přesná i u tisíců ploch (disk se zámky) – odhad ze sítě byl vedle až o 0,17 %
+      tm = Date.now();
+      const p = exactMass(body, mm.volume);
+      if (p) ({ volume, area, inertia } = p);
+      measured = !!p;
+      perfMark("kernel.volume", Date.now() - tm, { faces: faces.length });
+    }
   } else {
     try {
       const fine = splineMass(body); // plochy z hladkých křivek jádro integruje nepřesně (MO28-15)
@@ -1970,7 +1962,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   if (solids === 0) {
     volume = 0;
     volumeFailed = false; // bez tělesa není co měřit (objem „–“, ne ⚠ geom.volume-failed)
-  } else if (free && !big && !volumeFailed)
+  } else if (free && measured && !volumeFailed)
     try {
       volume = solidsVolume(body);
     } catch (bug0) {
@@ -1978,14 +1970,14 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
       /* zůstane objem celého tvaru */
     }
   if (!solids) inertia = undefined;
-  else if (big || free || !inertia) inertia = meshInertia(m.vertices, m.triangles);
+  else if (!measured || free || !inertia) inertia = meshInertia(m.vertices, m.triangles);
   return {
     status,
     paramErrors,
     body,
     ms: Date.now() - t0,
     mesh: { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups, ...withoutSeams(body, m.lines, edgeGroups), ...(solids === 0 || free ? { open: true } : {}) },
-    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(big ? { approx: true } : {}), ...(big && exact ? { exactBox: true } : {}), ...(volumeFailed ? { volumeFailed: true } : {}), ...(inertia ? { inertia } : {}) },
+    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(measured ? {} : { approx: true, ...(exact ? { exactBox: true } : {}) }), ...(volumeFailed ? { volumeFailed: true } : {}), ...(inertia ? { inertia } : {}) },
     vertices: safeVertices(body),
   };
 }

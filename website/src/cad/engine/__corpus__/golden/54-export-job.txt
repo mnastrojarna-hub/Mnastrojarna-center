@@ -1,10 +1,10 @@
 === run 1 ===
 ✓ nový díl „Deska A“ – nová záložka
 → Kvádr 1 (box) přidán – výsledek po výpočtu níže
-ℹ export STEP: Deska_A.step · 15 kB · STEP AP214 – staženo (bez dialogu) · kontrola níže
+ℹ export STEP: Deska_A.step · 7,1 kB · STEP AP214 – staženo (bez dialogu) · kontrola níže
   ✓ těleso: přesná kontrola platnosti (BRepCheck přesnou metodou) – platné, ploch 6
   ✓ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 12 000 mm³ (rozdíl 0,0000 %), obálka 40,00 × 30,00 × 10,00 mm (odchylka 0,0000 mm) → věrná kopie modelu
-✓ export STEP: bez-kontroly.step · 15 kB · STEP AP214 – staženo (bez dialogu)
+✓ export STEP: bez-kontroly.step · 7,1 kB · STEP AP214 – staženo (bez dialogu)
   – kontrola STEP vynechána („bez kontroly“)
 Exporty (2, zastaralých 0) · model je teď r·?:
   1. STEP „bez-kontroly.step“ · z modelu r·? (?.?.????) · úloha: dokončeno ⏱ ? s – odpovídá modelu

@@ -56,7 +56,7 @@ export function measuredDims(p: RbPage): MeasuredDim[] {
   const lines = [0, 1].map((k) => segs.filter(([a, b]) => Math.abs(a[1 - k] - b[1 - k]) <= 0.05 && Math.abs(a[k] - b[k]) >= 0.5 && nearTip(a) && nearTip(b)));
   const out: MeasuredDim[] = [];
   for (const t of p.texts) {
-    const m = /^\(?(?:\d+×\s*)?(Ø)?\s*(\d+(?:[.,]\d+)?)\s*([A-Za-z]{1,2}\d{1,2}|±\s*[\d.,]+)?\??\s*\)?(?:\s*\(=[\d.,]+\))?$/.exec(t.s.trim());
+    const m = /^\(?(?:\d+×\s*)?(S?Ø)?\s*(\d+(?:[.,]\d+)?)\s*([A-Za-z]{1,2}\d{1,2}|±\s*[\d.,]+)?\??\s*\)?(?:\s*\(=[\d.,]+\))?$/.exec(t.s.trim());
     if (!m || t.size < 2.4) continue;
     const vert = Math.abs(Math.abs(t.rot) - 90) < 1;
     if (!vert && Math.abs(t.rot) > 1) continue;
@@ -94,7 +94,7 @@ function cellText(p: RbPage, key: string): string | null {
 
 const WORD: Record<string, string> = { name: "název", number: "číslo", material: "materiál", date: "datum", revision: "revize", author: "kreslil" };
 
-export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** délka dílu vodorovně v hlavním pohledu [mm] – délka zapsaná souřadnicovými kótami jako kóta z papíru poznat nejde (MO28-74) */ wide?: number; /** vlastní razítko firmy (vlna 28): políčka se hledají podle údajů listu, ne podle popisků */ title?: TitleBlockInfo; /** co z papíru poznat nejde pro kontrolu norem (norm.ts) */ norm?: NormInfo; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[]; /** úpravy ze zadání, které výkres neuvádí (V26-05) */ treat?: TreatGap[] } = {}): Score {
+export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** délka dílu vodorovně v hlavním pohledu [mm] – délka zapsaná souřadnicovými kótami jako kóta z papíru poznat nejde (MO28-74) */ wide?: number; /** pohled s přerušením – kóta přes přerušení měřítko neukazuje */ broken?: boolean; /** vlastní razítko firmy (vlna 28): políčka se hledají podle údajů listu, ne podle popisků */ title?: TitleBlockInfo; /** co z papíru poznat nejde pro kontrolu norem (norm.ts) */ norm?: NormInfo; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[]; /** úpravy ze zadání, které výkres neuvádí (V26-05) */ treat?: TreatGap[] } = {}): Score {
   const own = x.title?.keys ? x.title : null;
   const at = (key: string): string | null => {
     if (!own?.keys!.includes(key)) return cellText(p, key);
@@ -117,9 +117,11 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
     const k = STANDARD_SCALES.find((q) => Math.abs(q - s) < Math.max(0.012 * q, (0.15 / d.value))) ?? Math.round(s * 1000) / 1000;
     votes.set(k, (votes.get(k) ?? 0) + d.len);
   }
-  const scale = [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  // přerušený pohled: délková kóta přes přerušení je na papíře kratší než její hodnota – o měřítku rozhodují ostatní kóty (MO28-80)
+  const top = [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   const said = at("scale");
   const saidS = said ? scaleOf(said) : null;
+  const scale = x.broken && saidS && [...votes.keys()].some((k) => Math.abs(k - saidS) < 0.02 * saidS) ? saidS : top;
 
   // --- formát
   const [w, h] = [Math.min(p.w, p.h), Math.max(p.w, p.h)];
@@ -130,7 +132,11 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
     const big = Math.max(0, ...dims.map((d) => d.value));
     // samostatný řez (lomený řez přes všechny díry) potřebuje místo navíc
     const extra = p.texts.some((t) => /^\S+\s+([A-Z])\s*[–-]\s*\1/.test(t.s.trim()));
-    if (big * 0.5 < (extra ? 240 : 300) && !x.assembly) lose("format", 7, tr("{0} pro díl {1} mm – vejde se na menší formát", fmt[0], big), "výkres auto A3");
+    // rotační díl: řez a čelní pohled vedle sebe – délka i průměr v 1:2 a řady kót se na šířku A3 nevejdou (MO28-99)
+    const most = (dir: "h" | "v") => Math.max(0, ...dims.filter((d) => d.dir === dir).map((d) => d.value));
+    const cutBeside = extra || p.texts.some((t) => /^([A-Z])\s*[–−-]\s*\1$/.test(t.s.trim()));
+    const pairWide = cutBeside && dims.some((d) => d.dia) && (most("h") + most("v")) * 0.5 + 100 > 390;
+    if (big * 0.5 < (extra ? 240 : 300) && !x.assembly && !pairWide) lose("format", 7, tr("{0} pro díl {1} mm – vejde se na menší formát", fmt[0], big), "výkres auto A3");
   }
   if (at("format") && fmt && at("format") !== fmt[0]) lose("format", 4, tr("razítko uvádí formát {0}, list je {1}", at("format")!, fmt[0]), "výkres auto");
 
@@ -203,7 +209,7 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
 
   // --- dlouhý díl podélně (AU26-12); sestava se neotáčí, kreslí se v pracovní poloze (plan.ts planAssembly, MO28-62)
   const hv = (d: "h" | "v") => Math.max(0, ...dims.filter((q) => q.dir === d && !q.dia && Math.abs(q.len / q.value - main) < 0.05 * main).map((q) => q.value));
-  if (hv("v") >= 1.4 * Math.max(hv("h"), x.wide ?? 0, 1e-6) && hv("h") > 0 && !x.assembly) lose("lying", 4, tr("dlouhý díl stojí – délka {0} je svisle", hv("v")), "výkres auto");
+  if (hv("v") >= 1.4 * Math.max(hv("h"), x.wide ?? 0, 1e-6) && hv("h") > 0 && !x.assembly && !dims.some((d) => d.dia && d.value >= hv("v"))) lose("lying", 4, tr("dlouhý díl stojí – délka {0} je svisle", hv("v")), "výkres auto");
 
   // --- 3D náhled v menším měřítku s popisem (V26-03, AU26-12)
   const cap = T.filter((q) => /^\d+:\d+$/.test(q.s) && !(said ?? "").startsWith(q.s + " ") && q.t.size >= 2.8 && !(pl && q.t.y > pl.y - 25 && q.t.x > pl.x));

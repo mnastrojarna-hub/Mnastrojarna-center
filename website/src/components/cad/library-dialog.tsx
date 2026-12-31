@@ -78,6 +78,9 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
     setGroup(null);
   }, [results]);
 
+  /** hledané označení v tabulce není a uživatel ještě nevybral jiné – nic se nesmí vložit místo něj (MO28-02) */
+  const missing = q.trim() && results[0]?.family.id === family.id && results[0].values === values ? results[0].missing : undefined;
+
   const pick = (f: Family, v?: Values) => {
     setFamId(f.id);
     setValues(v ?? defaults(f));
@@ -130,7 +133,7 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
   const mass = result?.metrics && mat ? massKg(result.metrics.volume, mat.density) : null;
 
   const insert = (asComponent: boolean) => {
-    if (!doc) return;
+    if (!doc || missing) return;
     pushLibRecent({ familyId: family.id, values, designation });
     if (asComponent) onInsertComponent(doc, family.group);
     else onInsertPart(doc);
@@ -163,11 +166,11 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
           </span>
           <Btn onClick={onClose}>{tr("Zavřít")}</Btn>
           {isAssembly && (
-            <Btn onClick={() => insert(true)} disabled={!doc || !!error} primary>
+            <Btn onClick={() => insert(true)} disabled={!doc || !!error || !!missing} primary>
               {tr("Vložit do sestavy")}
             </Btn>
           )}
-          <Btn onClick={() => insert(false)} disabled={!doc || !!error} primary={!isAssembly}>
+          <Btn onClick={() => insert(false)} disabled={!doc || !!error || !!missing} primary={!isAssembly}>
             {isAssembly ? tr("Otevřít jako nový díl") : asBody ? tr("Vložit do dílu jako těleso") : tr("Vložit jako nový díl")}
           </Btn>
         </>
@@ -196,7 +199,9 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
           </div>
           <p className="mt-1.5 flex items-center gap-2 text-[12px] text-[#5b6776]">
             {q.trim() ? (
-              results.length ? (
+              missing ? (
+                <span data-lib-missing className="font-medium text-[#8a4b00]">{tr("„{0}“ tabulka „{1}“ nemá – vyberte jinou velikost v seznamu nebo v tabulce rozměrů.", missing, tr(family.name))}</span>
+              ) : results.length ? (
                 <>
                   <span className="rounded bg-[#e6f4ea] px-1.5 py-0.5 font-medium text-[#1e7d3a]">{tr("Rozpoznáno")}</span>
                   <span className="font-medium text-[#1f2933]">{designation}</span>

@@ -329,19 +329,31 @@ async function recomputeAll(ctx: OpCtx): Promise<void> {
   reportStaleSheets(ctx, r.doc);
 }
 
+/** razítko listu sestavy společné celé sadě výkresů (číslo, revize a název má každý díl vlastní) */
+export function sharedStamp(asm: CadDoc): string {
+  const meta = (asm.drawings?.[0]?.meta ?? {}) as Record<string, unknown>;
+  const kv = ([["kreslil", "author"], ["zákazník", "customer"], ["projekt", "project"]] as const).flatMap(([k, f]) => {
+    const v = typeof meta[f] === "string" ? (meta[f] as string).trim() : "";
+    return v && !/["\n]/.test(v) ? [`${k}="${v}"`] : [];
+  });
+  return kv.length ? `\nvýkres razítko ${kv.join(" ")}` : "";
+}
+
 /**
  * `výkresy dílů [A4|A3|A2|A1|A0]` v sestavě (vlna 22, bod 19 – kolo 7; GUI Kusovník → „Výrobní dokumentace“): každému
  * vyráběnému dílu (druh z kusovníku – normálie a nakupované díly výkres nedostanou), který je otevřený v záložce a výkres
  * nemá, se založí strojařský list stejnými příkazy jako ručně: `záložka "díl"` + `výkres auto [formát]`; pak se vrátí
  * do sestavy. Díl, který výkres už má, se nemění; díl, který v záložce není (jen kopie v sestavě, import), se jen vypíše
  * – výkres mu založit nejde (✓ by lhalo). Založený list se vyhodnotí jako každý jiný list (⚠ / ✗ listu na řádku příkazu).
- * Kopie dílů v sestavě se sama NEobnoví – výkres do výstupů sestavy přibude po `sestava obnovit vše` (rada ve výpisu).
+ * Kopie dílu, která se od záložky liší jen novým výkresem, si ho převezme sama; kopie s jinou geometrií nebo úpravami v sestavě
+ * se NEobnoví – výkres do výstupů sestavy přibude po `sestava obnovit vše` (rada ve výpisu).
  */
 async function partDrawings(ctx: OpCtx, format: string | undefined, planOnly = false): Promise<void> {
   const r = runOf(ctx);
   const asm = r.doc;
   // MO28-71: díly kreslí týž strojařský list jako `výkres auto` (dřív `výkres A4` bez řezů, detailů a dokótování)
   const auto = `výkres auto${format ? ` ${format}` : ""}`;
+  const stamp = sharedStamp(asm); // MO28-81: kdo kreslil, zákazník a projekt platí pro celou sadu
   if (asm.kind !== "assembly") throw new Error(tr("výkresy dílů: jen v sestavě – výkres dílu: výkres {0} v jeho záložce", format ?? "auto"));
   const asmName = asm.name;
   // podpříkazy `výkres A4` by na konci běhu otevřely výkresové prostředí (v prohlížeči i přepnutím záložky) – příkaz zakládá
@@ -429,7 +441,7 @@ async function partDrawings(ctx: OpCtx, format: string | undefined, planOnly = f
       had.push(tr("{0} ({1} listů)", m.name, part.drawings.length));
       continue;
     }
-    const f = await runFix(ctx, `záložka "${m.name}"\n${auto}`);
+    const f = await runFix(ctx, `záložka "${m.name}"\n${auto}${stamp}`);
     const warns = f.ran && runOf(ctx).doc.name === m.name ? await evalNew(tr("dílu „{0}“", m.name)) : [];
     // zpět do sestavy i po chybě (další příkazy skriptu pracují se sestavou jako před příkazem)
     await runFix(ctx, `záložka "${asmName}"`);
@@ -452,7 +464,7 @@ async function partDrawings(ctx: OpCtx, format: string | undefined, planOnly = f
     await runFix(ctx, `záložka "${x.name}"`);
     const isSub = (d: CadDoc) => d.kind === "assembly" && nameKey(d.name) === nameKey(x.name);
     // stejnojmenný díl v záložce: list by vznikl jinde
-    const f = isSub(runOf(ctx).doc) ? await runFix(ctx, "výkres auto") : { ran: false, problems: [] };
+    const f = isSub(runOf(ctx).doc) ? await runFix(ctx, `výkres auto${stamp}`) : { ran: false, problems: [] };
     const warns = f.ran ? await evalNew(tr("podsestavy „{0}“", x.name)) : [];
     const sheets = isSub(runOf(ctx).doc) ? runOf(ctx).doc.drawings : undefined;
     await runFix(ctx, `záložka "${asmName}"`);
@@ -464,6 +476,11 @@ async function partDrawings(ctx: OpCtx, format: string | undefined, planOnly = f
     const sheet = sheets[sheets.length - 1].name;
     subMade.push(probs.length ? tr("{0} – list „{1}“ s varováním: {2}", x.name, sheet, probs.join(", ")) : tr("{0} – list „{1}“ vyhodnocen bez nálezů", x.name, sheet));
   }
+  // kopie, které se od dílu liší jen novým výkresem, si ho převezmou hned (nic se nepřečísluje); ostatní rozdíly řeší člověk
+  const { staleIn } = await import("../w25asm17/stale-guard");
+  const fresh = created.length + subMade.length ? staleIn(runOf(ctx).doc, ctx.ws).filter((x) => !x.local.length && !x.legacy && x.stale.every((f) => f === "drawing")) : [];
+  if (fresh.length) await runFix(ctx, `sestava obnovit ${fresh.map((x) => `#${x.index + 1}`).join(" ")}`);
+  const older = created.length ? staleIn(runOf(ctx).doc, ctx.ws).length : 0;
   runOf(ctx).openDrawingAfter = openBefore;
   const L: string[] = [tr("Výkresy dílů sestavy „{0}“ – vyráběných dílů {1} (normálie {2} a nakupované {3} výkres nedostanou):", asmName, s.make.length, s.standard, s.buy), ...pre];
   if (opened.length) L.push(tr("Otevřeno z kopie v sestavě ({0}) – díl nebyl v záložce: {1}", opened.length, opened.join(", ")));
@@ -475,7 +492,7 @@ async function partDrawings(ctx: OpCtx, format: string | undefined, planOnly = f
   if (subMade.length) L.push(tr("Podsestavy – založeno ({0}, výkres auto):", subMade.length), ...subMade.map((x) => `  → ${x}`));
   if (subLeft.length) L.push(tr("Podsestavy – nezaloženo ({0}); otevřete podsestavu v záložce a zadejte výkres auto:", subLeft.length), ...subLeft.map((x) => `  ⚠ ${x}`));
   if (subMade.length) L.push(tr("Výkresy podsestav přibudou do výstupů sestavy po výkres připojit díly"));
-  if (created.length) L.push(tr("Kopie dílů v sestavě se samy neobnoví: výkresy přibudou do výstupů sestavy po sestava obnovit vše"));
+  if (older) L.push(tr("Kopie dílů v sestavě se samy neobnoví: výkresy přibudou do výstupů sestavy po sestava obnovit vše"));
   sayKv(ctx, `make=${s.make.length} created=${created.length} existing=${had.length} missing=${missing.length + failed.length}${subKv(subMade.length, subLeft.length)}`, L.join("\n"));
   // co zůstalo bez výkresu = ⚠ (nikdy jen tichý výpis) – týž kód jako kusovník a export sestavy
   const left = [...missing, ...failed, ...subLeft];
