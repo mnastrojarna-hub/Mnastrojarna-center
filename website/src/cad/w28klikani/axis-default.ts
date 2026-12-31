@@ -17,9 +17,17 @@ export function crossesAxis(entities: SketchEntity[], axis: "x" | "y", tol = 1e-
   return box[0][k] < -tol && box[1][k] > tol;
 }
 
-/** Osa rotace pro nový prvek: Y skici, jen když ji profil protíná a X ne, tak X. */
+/**
+ * Osa rotace pro nový prvek: Y skici; X, když profil protíná jen Y, nebo když leží vedle obou os a k X má víc než čtyřikrát blíž
+ * (pouzdro hřídele kreslené na svém místě ve stroji – kolem Y by vznikl několikametrový prstenec).
+ */
 export function revolveAxis(entities: SketchEntity[]): "x" | "y" {
-  return crossesAxis(entities, "y") && !crossesAxis(entities, "x") ? "x" : "y";
+  if (crossesAxis(entities, "x")) return "y";
+  if (crossesAxis(entities, "y")) return "x";
+  const box = entitiesBbox(entities.filter((e) => !e.construction && e.type !== "point"));
+  if (!box) return "y";
+  const gap = (k: 0 | 1) => Math.max(0, box[0][k], -box[1][k]);
+  return gap(1) > 0 && gap(0) > 4 * gap(1) ? "x" : "y";
 }
 
 /** Doplní osu nové rotaci s vybranou skicou; výslovně zadaná osa odkazem zůstává. */

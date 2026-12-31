@@ -401,6 +401,7 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-89 | Dvojklik a pravé tlačítko na název dílu ve stromu nic nedělá | přejmenování a nabídka dílu | |
 | MO28-90 | Slepá díra má předvolený kuželový hrot, u disku to dalo +9,3 cm³ proti zadání s plochým dnem | dno díry je ve formuláři vidět bez rozbalování | |
 | MO28-91 | Ložiska 6032–6040 (nově v tabulce) ověřit proti katalogu | rozměry potvrzené zdrojem | hotovo: všech pět souhlasí s řadou 6000 v katalogu výrobce |
+| MO28-92 | Kuličková ložiska z katalogu (608, 6010, 6030 a dalších 20 velikostí) neprošla přesnou kontrolou tělesa, STEP nesl upozornění | všechny velikosti platné přesnou kontrolou | hotovo: kuličky drží klec místo čepů, 84 velikostí v testu |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | rozpracováno: MCP server běží na Supabase projektu CADu a celá cesta (návrh, potvrzení, otevření v prohlížeči) je vyzkoušená; zbývá zkouška přímo v ChatGPT a Claude z účtů majitele. |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | až po předchozích |
 

@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import { testKit } from "../w26vykres/testkit";
-import { makeFromText, search } from "../library";
+import { buildDoc } from "../build";
+import { exactCheck } from "../check";
+import { familyById, makeFromText, search } from "../library";
+import { BEARINGS } from "../library/tables";
 import { boltCircleCmd } from "../w26menu/panel-cmd";
 
 it("MO28-02: díry na kružnici z opačného konce začínají na dolním čele", async () => {
@@ -41,3 +44,17 @@ it("MO28-02: neznámé ložisko ani závit se potichu nenahradí jiným", () => 
   expect(top("matice m16").missing).toBeUndefined();
   expect(top("ložisko").missing).toBeUndefined();
 });
+
+it("MO28-92: každé kuličkové ložisko katalogu projde přesnou kontrolou tělesa", async () => {
+  await testKit();
+  const f = familyById("bearing6")!;
+  const bad: string[] = [];
+  for (const code of Object.keys(BEARINGS)) {
+    const doc = f.make({ code, seal: "", balls: true });
+    // dvě kuličky stačí: vada byla u každé stejná
+    const features = doc.features.map((x) => (x.type === "pattern" ? { ...x, count: 2, angle: 40 } : x));
+    const { body, metrics } = await buildDoc({ ...doc, features });
+    if (!body || !exactCheck(body).valid || metrics?.solids !== 1) bad.push(code);
+  }
+  expect(bad).toEqual([]);
+}, 240_000);

@@ -14,6 +14,8 @@ it("MO28-02: rotace dostane osu, kterou profil neprotíná; jinak zůstává Y",
   expect(revolveAxis([shaft])).toBe("x");
   expect(revolveAxis([poly([[10, -5], [20, -5], [20, 5], [10, 5]])])).toBe("y");
   expect(revolveAxis([poly([[-5, -5], [5, -5], [5, 5], [-5, 5]])])).toBe("y"); // protíná obě – nehádá
+  expect(revolveAxis([poly([[1410, 112.5], [1445, 112.5], [1445, 120], [1410, 120]])])).toBe("x"); // pouzdro na hřídeli
+  expect(revolveAxis([poly([[20, 0], [40, 0], [40, 10], [20, 10]])])).toBe("y"); // kroužek dotýkající se osy X
   expect(revolveAxis([])).toBe("y");
   expect(withRevolveAxis(doc(sketch("XZ", shaft)), rev("y"))).toMatchObject({ axis: "x" });
   const own = { ...rev("y"), axisDef: { kind: "global", axis: "Z" } } as Feature;

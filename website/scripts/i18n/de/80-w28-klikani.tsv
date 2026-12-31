@@ -5,3 +5,5 @@ Střed kružnice leží na ose dílu {0}, úhel se měří od osy {1} k ose {2}.
 Čísla po dvojicích X Y, na řádcích nebo za sebou; oddělovač mezera, středník nebo tabulátor, desetinná čárka i tečka. Body se ukotví vazbou „Pevně“. Uzavřený obrys: na konec zopakujte první bod.	Zahlen paarweise X Y, zeilenweise oder hintereinander; Trennzeichen Leerzeichen, Semikolon oder Tabulator, Dezimalkomma oder -punkt. Die Punkte werden mit der Bedingung „Fixiert“ verankert. Geschlossene Kontur: den ersten Punkt am Ende wiederholen.
 Profil leží na obou stranách osy rotace, těleso by se protlo samo se sebou. V poli Osa zvolte osu, kterou profil neprotíná.	Das Profil liegt auf beiden Seiten der Drehachse, der Körper würde sich selbst schneiden. Wählen Sie im Feld Achse eine Achse, die das Profil nicht schneidet.
 Nová skica: {0}	Neue Skizze: {0}
+Kulička	Kugel
+Klec	Käfig

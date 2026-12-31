@@ -4,7 +4,7 @@ import { uid, type Feature } from "../types";
 import { has, nums, score } from "./parse-util";
 import { BEARINGS } from "./tables";
 import type { Family } from "./types";
-import { chamferAll, fmt, num, part, sketch, str, tube, XY, XZ } from "./util";
+import { chamferAll, fmt, num, part, sketch, str, tube, XZ } from "./util";
 
 const SEALS = [
   { v: "", l: tr("otevřené") },
@@ -56,17 +56,20 @@ export const deepGrooveBearing: Family = {
     const z = Math.max(7, Math.round((Math.PI * dm) / (dw * 1.6)));
     const f: Feature[] = [tube(tr("Vnitřní kroužek"), innerOD, b.d, b.B, 0, "new"), tube(tr("Vnější kroužek"), b.D, outerID, b.B, 0, "add"), chamferAll(Math.min(0.6, h * 0.08))];
     if (v.balls !== false) {
-      // oběžné dráhy v kroužcích a kulička s malou vůlí; s kroužky ji drží tenký radiální čep (díl zůstane jedním tělesem). Koule
-      // zaříznutá přímo do kroužků dávala prostorové průsečnice, které se ve STEP u natočeného ložiska nenačetly přesně (vlna 27)
-      const r = dw / 2, m = dm / 2, rs = dw * 0.18, ra = Math.sqrt(r * r - rs * rs), w = Math.min((dm - dw - b.d) / 2, (b.D - dm - dw) / 2) * 0.4;
-      const groove = sketch(tr("Oběžná dráha – profil"), XZ(0), [{ id: "e1", type: "circle", cx: m, cy: b.B / 2, r: r + 0.04 }]);
-      const sk = sketch(tr("Kulička – profil"), XY(b.B / 2), [
-        { id: "e1", type: "polyline", closed: false, points: [[m + ra, rs], [m + r + w, rs], [m + r + w, 0], [m - r - w, 0], [m - r - w, rs], [m - ra, rs]] },
-        { id: "e2", type: "arc", a: [m - ra, rs], b: [m, r], c: [m + ra, rs] },
+      // Oběžné dráhy v kroužcích a kuličky s malou vůlí; drží je tenká klec (kotouč uprostřed šířky), díl zůstane jedním tělesem.
+      // Radiální čepy kuliček dávaly s dráhou prostorové průsečnice a 23 velikostí (608, 6010, 6030…) neprošlo přesnou kontrolou
+      // tělesa (MO28-92). Klec je souosá s ložiskem: všechny průsečnice jsou přesné kružnice.
+      const r = dw / 2, m = dm / 2, zc = b.B / 2, rg = r + 0.04, w = Math.min((dm - dw - b.d) / 2, (b.D - dm - dw) / 2) * 0.4;
+      const t = Math.max(0.3, dw * 0.08);
+      // dráha ze dvou oblouků dělených v mezeře mezi kroužky – šev kružnice pak neleží v kleci
+      const groove = sketch(tr("Oběžná dráha – profil"), XZ(0), [
+        { id: "e1", type: "arc", a: [m, zc - rg], b: [m + rg, zc], c: [m, zc + rg] },
+        { id: "e2", type: "arc", a: [m, zc + rg], b: [m - rg, zc], c: [m, zc - rg] },
       ]);
-      const ball: Feature = { id: uid(), name: "Kulička", type: "revolve", sketchId: sk.id, angle: 360, axis: "x", mode: "add" };
+      const ball: Feature = { id: uid(), name: tr("Kulička"), type: "sphere", radius: r, position: [m, 0, zc], mode: "add" };
       f.push(groove, { id: uid(), name: tr("Oběžné dráhy"), type: "revolve", sketchId: groove.id, angle: 360, axis: "y", mode: "cut" });
-      f.push(sk, ball, { id: uid(), name: "Kuličky", type: "pattern", featureId: ball.id, kind: "circular", count: z, angle: 360, axis: "Z", center: [0, 0, 0] });
+      f.push(tube(tr("Klec"), 2 * (m + r + w), 2 * (m - r - w), t, zc - t / 2, "add"));
+      f.push(ball, { id: uid(), name: "Kuličky", type: "pattern", featureId: ball.id, kind: "circular", count: z, angle: 360, axis: "Z", center: [0, 0, 0] });
     }
     const seal = str(v.seal);
     if (seal) {
