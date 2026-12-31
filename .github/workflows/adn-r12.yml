@@ -1,0 +1,34 @@
+name: ADN R12 segments
+on:
+  push:
+    branches: [adn-experiment-r01]
+    paths: ['.github/workflows/adn-r12.yml','adn/experiments/r12/sweep.cpp']
+permissions:
+  contents: read
+concurrency:
+  group: adn-r12-serial
+  cancel-in-progress: false
+jobs:
+  sequential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: adn/experiments/r12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch corpus
+        run: |
+          for name in train test; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/mhjabreel/CharCnn_Keras/master/data/ag_news_csv/$name.csv" -o "$name.csv"
+          done
+          lscpu | head -25
+      - name: Run sequential CPU benchmarks
+        run: bash run.sh .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r12-check
+          path: |
+            adn/experiments/r12/sweep.csv
