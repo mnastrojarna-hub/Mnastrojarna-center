@@ -1,0 +1,5 @@
+# R10 | Adresovatelné buňky
+
+Oddělený prototyp. A a B jsou Transformer a ADN z R09. Použijeme jejich tři naměřené BPB na totožných oknech, pro novost a čas navíc lokálně zopakujeme seed 901. C používá naučené pevné přechody mezi adresami, D přidá omezenou paměť výsledků. Povinná kontrola je četnostní model R09 se stejnou informací. Zkoumáme i zobecnění přes třídy znaků a více kroků aktivace. Zamrazené cíle, žádné učení ze správných testovacích odpovědí.
+
+Primárně BPB na AG News. Oddělit již viděné a nové přesné pětice bajtů před cílem, první čtyři cíle okna ponechat jen v celkovém skóre. Výhoda v kvalitě vůči četnostní kontrole vyžaduje pokles BPB nejméně o 1 % v průměru i stejný směr ve všech třech semenech. Pro srovnatelnou kvalitu vyžadujeme nejvýše 1 % zhoršení. Úsporu sledovat zvlášť proti A/B a proti efektivní četnostní kontrole, hranice 10× v aritmetice, reálné zrychlení a žádný růst paměti. Evidovat cenu reprezentace, měřit latenci bez učení, uvést odhad operací bez záměny za energii. Nové kombinace testovat také na syntetickém vícekrokovém problému odděleně od jazyka.
