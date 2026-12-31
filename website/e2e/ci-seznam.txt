@@ -75,6 +75,7 @@ cad-w28-zmena
 cad-w20-3d
 cad-nowebgl
 w26vykon/cad-perf-reopen
+w26vykon/cad-perf-export
 cad-w27-velke E2E_WHO=PC
 cad-w27-velke E2E_WHO=telefon
 cad-w27-motogo ONLY=pc

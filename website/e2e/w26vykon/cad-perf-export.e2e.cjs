@@ -75,6 +75,8 @@ const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;
     ok(/zobrazena za/.test(text) && (await missing(p)) === 0, `${who}: celá sestava načtená`);
     const got = steps(p);
     const part = p.getByText(/^Podlozka_M6_B1$/).first();
+    // strom kreslí jen řádky na očích: podsestavy sbalit, ať jsou vidět samostatné díly pod nimi
+    if (!(await part.count())) await p.getByRole('button', { name: /^Podsestavy\s*\d/ }).first().click();
     await part.scrollIntoViewIfNeeded();
     await part.click({ button: 'right' });
     await p.getByText('Exportovat díl do STEP', { exact: true }).click();
@@ -99,7 +101,8 @@ const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;
     const rec = await p.evaluate(() => (window.mcad.getDocument().outputs || []).slice(-1)[0]?.job?.check?.text || '');
     ok(fine && (await until(async () => /kontrolováno po dílech/.test(await p.evaluate(() => (window.mcad.getDocument().outputs || []).slice(-1)[0]?.job?.check?.text || '')), 10000)), `${who}: celá sestava uložená za ${Math.round((Date.now() - t) / 1000)} s, kontrola po dílech („${rec.slice(0, 260)}“)`);
     ok((await done.count()) === 0 || (await done.getAttribute('data-export-check')) === 'ok', `${who}: seznam Exporty ukazuje ✓`);
-    ok(got[1]?.size > 0.5 * fs.statSync(file).size, `${who}: soubor ${Math.round((got[1]?.size || 0) / 1048576)} MB`);
+    // soubor je od zhuštění zápisu (w28rychlost/step-compact.ts) menší než předloha; úplnost drží počet těles a objem
+    ok(/těles: 491,.*rozdíl 0,0000 %/.test(rec) && got[1]?.size > 0.3 * fs.statSync(file).size, `${who}: soubor ${Math.round((got[1]?.size || 0) / 1048576)} MB`);
     ok(!p.errs.length, `${who}: bez chyb stránky ${p.errs.slice(0, 2).join(' | ')}`);
     await ctx.close();
   }
