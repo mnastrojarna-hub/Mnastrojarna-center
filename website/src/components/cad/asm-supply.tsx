@@ -93,7 +93,9 @@ function SubStale({ c, doc, onRun, partOf, asmOf }: { c: AsmComponent; doc: CadD
 export function AsmSupplyFields({ c, doc, onChange, onRun, partOf, asmOf }: { c: AsmComponent; doc: CadDoc; onChange: (p: Partial<AsmComponent>) => void; onRun?: (text: string) => void; partOf?: PartLookup; asmOf?: AsmLookup }) {
   if (c.source.kind === "asm") return <SubStale c={c} doc={doc} onRun={onRun} partOf={partOf} asmOf={asmOf} />;
   const s = supplyOf(c);
-  const def = defaultSupply(c);
+  // druh uložený v dílu (normálie z knihovny) má přednost před odhadem – stejně jako v kusovníku (MO28-93: ložisko hlásilo „vyráběný“)
+  const own = c.source.kind === "part" ? c.source.doc.supply?.kind : undefined;
+  const def = own ? { kind: own, why: "part" as const } : defaultSupply(c);
   const set = (patch: Partial<SupplyInfo>) => {
     const next: SupplyInfo = { ...(c.supply ?? {}), ...patch };
     for (const k of Object.keys(next) as (keyof SupplyInfo)[]) if (next[k] === undefined || next[k] === "") delete next[k];
@@ -103,7 +105,7 @@ export function AsmSupplyFields({ c, doc, onChange, onRun, partOf, asmOf }: { c:
   const ref = c.alias ? `"${c.alias}"` : `#${k}`;
   const name = originName(c);
   const st = name && partOf ? copyState(c, partOf(name, c.origin)) : null;
-  const why = def.why === "file" ? tr("importovaný soubor") : def.why === "import" ? tr("díl jen z importu") : def.why === "library" ? tr("z knihovny normálií") : tr("vlastní díl");
+  const why = def.why === "part" ? tr("podle dílu") : def.why === "file" ? tr("importovaný soubor") : def.why === "import" ? tr("díl jen z importu") : def.why === "library" ? tr("z knihovny normálií") : tr("vlastní díl");
   return (
     <div className="space-y-2" data-supply-kind={s.kind} data-supply-explicit={s.explicit || undefined}>
       <label className="block">

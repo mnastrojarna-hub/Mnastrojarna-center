@@ -1,0 +1,137 @@
+// MO28-02, MO28-85, MO28-93, MO28-94: kus stavby motoru jen myší a klávesnicí – příruba (rovina ze stromu, lomená čára psanými
+// body, rotace kolem X, díry na kružnici od konce −X), ložisko z knihovny, sestava s vazbou, stupně volnosti, kusovník.
+// Spuštění: E2E_BASE=http://127.0.0.1:8971 node e2e/cad-w28-klikani.e2e.cjs <složka>
+const L = require('./lib/klik.cjs');
+const { ok, step, S } = L.suite('cad-w28-klikani', process.argv[2]);
+const near = (a, b, t = 0.02) => Math.abs(a - b) < t;
+
+/** prvek je celý v okně a na jeho středu leží on sám (nic ho nezakrývá) */
+const free = (loc) => loc.evaluate((e) => { const r = e.getBoundingClientRect(); const h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.width > 0 && r.x >= 0 && r.y >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 && !!h && (e.contains(h) || h.contains(e)); });
+const typed = async (p, t) => { await p.keyboard.type(t); await p.keyboard.press('Enter'); await p.waitForTimeout(150); };
+
+/** profil příruby r 30–80, délka 40 (X −20…20): protíná osu Y, výchozí osa rotace proto má být X */
+async function flange(p, k) {
+  if (k === 'tel') await L.press(p, p.getByRole('button', { name: 'Správce historie' }));
+  await L.press(p, p.getByText('Rovina XZ', { exact: true }).first());
+  await p.locator('[data-sketch-canvas]').waitFor();
+  ok(true, `${k}: klik na rovinu ve stromu otevřel skicu`);
+  await L.ribbon(p, 'polyline');
+  if (k === 'pc') {
+    await p.mouse.move(800, 600);
+    for (const t of ['-20;30', '20;30', '20;80', '-20;80', '-20;30']) await typed(p, t);
+  }
+  return p.locator(k === 'tel' ? '[data-sketch-finish-narrow]' : '[data-sketch-finish]').first();
+}
+
+async function pc(b) {
+  const p = await L.openCad(b, 'pc');
+  const name = p.locator('[aria-label="Název dokumentu"]').first();
+  await step('pc-priruba', p, async () => {
+    await name.click();
+    await typed(p, 'Příruba');
+    ok((await L.doc(p)).name === 'Příruba', `pc: první klik do názvu ho vybral, psaní ho přepsalo (${(await L.doc(p)).name})`);
+    const fin = await flange(p, 'pc');
+    ok(await free(fin), 'pc: Dokončit skicu je celé vidět');
+    await fin.click();
+    await L.idle(p);
+    await L.ribbon(p, 'revolve');
+    await L.pickSketches(p);
+    await L.idle(p);
+    const axis = await p.locator('select', { has: p.locator('option', { hasText: 'Osa X skici' }) }).first().inputValue();
+    ok(axis === 'sketchX', `pc: profil přes osu Y nabídl osu X (${axis})`);
+    await L.okBtn(p);
+    const v = await L.volume(p);
+    ok(near(v, 691.15), `pc: rotace má objem ${v} cm³ (π·(8²−3²)·4 = 691,15)`);
+    await p.screenshot({ path: S + 'pc-priruba.png' });
+  });
+  await step('pc-diry', p, async () => {
+    await L.ribbon(p, 'holeCircle');
+    const d = p.locator('[data-bolt-dialog]');
+    await d.waitFor();
+    ok((await d.locator('[data-bolt="axis"]').inputValue()).toUpperCase() === 'X', 'pc: díry na kružnici nabídly osu dílu X');
+    await d.locator('[data-bolt="side"]').selectOption('-');
+    for (const [q, v] of [['d', '10'], ['count', '6']]) await d.locator(`[data-bolt="${q}"]`).fill(v);
+    await d.getByLabel('Ø roztečné kružnice', { exact: true }).fill('120');
+    await d.locator('[data-bolt="through"]').selectOption('0');
+    await d.locator('[data-bolt="depth"]').fill('15');
+    await p.getByRole('button', { name: /^Vytvořit díry/ }).click();
+    await L.idle(p);
+    const v = await L.volume(p);
+    ok(near(v, 683.61) && (await L.noErrors(p)), `pc: 6 děr Ø10 hloubky 15 s hrotem 118° od konce −X (691,15 − 7,07 − 0,47), objem ${v} cm³`);
+    await p.screenshot({ path: S + 'pc-diry.png' });
+  });
+  await step('pc-lozisko', p, async () => {
+    await p.locator('[data-ribbon]').getByText('Normálie', { exact: true }).first().click();
+    const q = p.getByRole('dialog').locator('input').first();
+    await q.fill('ložisko 6099');
+    await p.locator('[data-lib-missing]').waitFor();
+    const add = p.getByRole('button', { name: 'Vložit jako nový díl' });
+    ok(await add.isDisabled(), 'pc: ložisko, které tabulka nemá, nejde vložit');
+    await q.fill('ložisko 6010');
+    await p.waitForFunction(() => /6010-2RS \(50×80×16\)/.test(document.body.innerText));
+    await add.click();
+    await L.idle(p);
+    const f = await L.download(p, async () => { await p.getByRole('button', { name: /^STEP/ }).first().click(); });
+    await p.waitForTimeout(1500);
+    const t = await p.evaluate(() => document.body.innerText);
+    ok(f.bytes.length > 1e5 && !/MODEL je přesnou kontrolou neplatný/.test(t), `pc: STEP ložiska 6010 (${f.name}, ${f.bytes.length} B) bez výtky přesné kontroly`);
+  });
+  await step('pc-sestava', p, async () => {
+    await p.getByRole('button', { name: 'Nová sestava', exact: true }).first().click();
+    await L.idle(p);
+    for (const n of ['Příruba', 'Ložisko 6010-2RS']) {
+      await p.locator('[data-ribbon]').getByText(/Vložit díl/).first().click();
+      await L.menuItem(p, new RegExp('Otevřený díl: ' + n));
+      await L.idle(p);
+      if (n === 'Příruba') { await p.locator('aside').getByText(n, { exact: true }).first().click(); await L.idle(p); }
+    }
+    ok(!/Komponenta · Příruba/.test(await p.evaluate(() => document.body.innerText)), 'pc: po vložení ložiska nezůstala karta příruby');
+    const row = p.locator('[data-asm-tree], aside').getByText('Ložisko 6010-2RS', { exact: true }).first();
+    const panel = p.locator('[data-supply-select]');
+    await row.click();
+    await panel.waitFor();
+    await row.click();
+    await p.waitForTimeout(500);
+    ok(await panel.isVisible(), 'pc: druhý klik na vybraný díl ve stromu panel nezavřel');
+    ok(/normálie/.test(await panel.locator('option').first().innerText()), `pc: ložisko má druh ${await panel.locator('option').first().innerText()}`);
+    const rows = p.locator('[data-face-row]');
+    await p.locator('aside').getByRole('button', { name: 'Souosost', exact: true }).last().click();
+    await rows.first().click();
+    await p.waitForTimeout(700);
+    await rows.filter({ hasText: 'válcová' }).first().click();
+    await L.idle(p);
+    ok(((await L.doc(p)).mates || []).some((m) => m.type === 'concentric'), 'pc: souosost ze seznamu ploch je uložená');
+    await p.screenshot({ path: S + 'pc-sestava.png' });
+  });
+  await step('pc-volnosti-kusovnik', p, async () => {
+    await p.locator('[data-asm-freedom-run]').click();
+    await p.locator('[data-asm-freedom-comp]').first().waitFor({ timeout: 60000 });
+    const t = await p.locator('[data-asm-freedom]').innerText();
+    ok(/„[^“]+“: \d/.test(t), `pc: volnosti (${t.replace(/\n/g, ' ').slice(0, 200)})`);
+    await p.locator('[data-ribbon]').getByText('Kusovník', { exact: true }).first().click();
+    const table = p.locator('[data-bom-row]').first();
+    await table.waitFor();
+    ok(await table.evaluate((e) => { const w = e.closest('table').parentElement; return w.scrollWidth <= w.clientWidth + 1; }), 'pc: tabulka kusovníku se vejde na šířku okna');
+    await p.screenshot({ path: S + 'pc-kusovnik.png' });
+  });
+  ok(!p.errs.length, 'pc: bez chyb stránky ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
+async function tel(b) {
+  const p = await L.openCad(b, 'tel');
+  await step('tel-skica', p, async () => {
+    const fin = await flange(p, 'tel');
+    ok(await free(fin), 'tel: Dokončit skicu je celé vidět');
+    await p.screenshot({ path: S + 'tel-skica.png' });
+  });
+  ok(!p.errs.length, 'tel: bez chyb stránky ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
+(async () => {
+  const b = await L.chromium.launch({ args: L.GL });
+  await pc(b);
+  await tel(b);
+  await b.close();
+})().catch((e) => { console.log('FAIL: ' + e.message); process.exitCode = 1; process.exit(1); });

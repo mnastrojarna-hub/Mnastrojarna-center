@@ -118,3 +118,4 @@ cad-w28-potrubi
 cad-w28-teplo
 cad-w28-tunel
 cad-soft-pick
+cad-w28-klikani

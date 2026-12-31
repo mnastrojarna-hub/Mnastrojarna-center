@@ -141,7 +141,7 @@ export function AsmTree({
               <div
                 onClick={(e) => {
                   const add = e.ctrlKey || e.metaKey || e.shiftKey;
-                  onSelect(c.id === selected && !add ? null : c.id, add);
+                  onSelect(c.id, add); // MO28-93: druhý klik na vybraný řádek výběr nechá (dřív zavřel panel); zrušení = Esc nebo Ctrl+klik
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();

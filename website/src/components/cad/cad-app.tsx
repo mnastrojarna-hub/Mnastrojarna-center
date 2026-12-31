@@ -2335,6 +2335,8 @@ export function CadApp() {
     const base = isAsm ? doc : emptyAssembly();
     commit({ ...base, components: [...(base.components ?? []), c] });
     setAsmSel(c.id);
+    setInspect(null);
+    setSelection([]); // MO28-93: dřív vybraná komponenta zůstala zvýrazněná a karta s vlastnostmi ukazovala ji, ne vložený díl
     setTab("asm");
     engineRef.current!.ws.asm.clash.delete(engineRef.current!.ws.docKey()); // nová komponenta: kontrola kolizí neplatí (panel: nezkontrolováno)
   };
@@ -6177,7 +6179,7 @@ export function CadApp() {
         )}
 
         {bomOpen && (
-          <Modal capture title={tr("Kusovník – {0}", doc.name)} icon="bom" onClose={() => setBomOpen(false)}>
+          <Modal capture title={tr("Kusovník – {0}", doc.name)} icon="bom" width="max-w-4xl" onClose={() => setBomOpen(false)}>
             <div className="mb-3 flex gap-1 rounded bg-[#eef2f6] p-0.5 text-[12px]">
               {[
                 [true, tr("Plochý (všechny díly)")],
