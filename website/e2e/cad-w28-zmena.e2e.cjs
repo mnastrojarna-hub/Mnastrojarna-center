@@ -17,7 +17,7 @@ const [PART, ASM, OKNO] = [Number(process.env.DIL_MS || 2000), Number(process.en
   const bad = (r) => r.split('\n').filter((l) => /^✗/.test(l)).slice(0, 2).join(' | ');
   // 30 prvků: deska, kapsy, nálitky, díry, zaoblení
   const part = ['nový díl "Deska"', 'kvádr 300 200 30'];
-  for (let i = 0; i < 6; i++) part.push(`kvádr 30 40 12 v ${-125 + i * 50} -50 18 odebrat`);
+  for (let i = 0; i < 6; i++) part.push(`kvádr 30 40 12 v ${-140 + i * 50} -80 18 odebrat`);
   for (let i = 0; i < 6; i++) part.push(`válec 24 20 v ${-125 + i * 50} 40 30`);
   for (let i = 0; i < 15; i++) part.push(`válec 8 80 v ${-126 + i * 18} 80 -10 odebrat`);
   part.push('zaoblit svislé 1', 'válec 40 60 v 0 0 -10 odebrat');

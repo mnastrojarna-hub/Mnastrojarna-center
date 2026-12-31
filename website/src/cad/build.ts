@@ -595,10 +595,25 @@ const startInsideText = (at: Vec3, back: number) =>
  * mezistavu tělesa nebo na něj působí tak, že se účinek předem říct nedá. Místo díry se v rozboru zabere v obou případech – mimo
  * něj ani díra postavená samostatně těleso nezmění, takže rozbor platí dál.
  */
-type BatchHole = { f: HoleF; tool: Shape; effect: HoleEffect; toolVolume: number; notes: string[]; code?: string };
+type BatchHole = { f: PlainF & Feature; tool: Shape; effect: HoleEffect; toolVolume: number; notes: string[]; code?: string };
 /** díra, jejíž poloha, směr i konec jsou dané čísly */
-const plainHole = (f: Feature): f is HoleF & Feature => f.type === "hole" && !f.suppressed && !f.dirDef && (!f.points?.length || f.points.every((p) => p.kind === "xyz")) && (!f.end || f.end.kind === "blind" || f.end.kind === "throughAll");
-function batchHole(f: HoleF & Feature, plan: HolePlan, ctx: Ctx): BatchHole | null {
+type RoundF = Extract<Feature, { type: "cylinder" }>;
+type PlainF = HoleF | RoundF;
+const plainHole = (f: Feature): f is PlainF & Feature =>
+  // odebraný válec v ose (textem `válec 8 40 … odebrat`) se řeže a kontroluje stejně jako díra bez dna
+  (f.type === "cylinder" && !f.suppressed && f.mode === "cut" && !f.dirDef && !f.positionRef && f.radius > 0 && f.height > 0) ||
+  (f.type === "hole" && !f.suppressed && !f.dirDef && (!f.points?.length || f.points.every((p) => p.kind === "xyz")) && (!f.end || f.end.kind === "blind" || f.end.kind === "throughAll"));
+/** válec odebraný od tělesa: nástroj i účinek jako u díry, jen bez nástupu nad bodem */
+function batchRound(f: RoundF & Feature, plan: HolePlan): BatchHole | null {
+  const profile: [number, number][] = [[0, 0], [f.radius, 0], [f.radius, f.height], [0, f.height]];
+  const effect = holeEffect(plan, profile, f.position, 1, 0);
+  plan.taken.push(holeCircle(plan, profile, f.position));
+  const toolVolume = Math.PI * f.radius * f.radius * f.height;
+  if (!effect || !(effect.removed > 2e-3 * toolVolume)) return null;
+  return { f, tool: r.makeCylinder(f.radius, f.height, f.position, axisVec(f.axis)), effect, toolVolume, notes: [] };
+}
+function batchHole(f: PlainF & Feature, plan: HolePlan, ctx: Ctx): BatchHole | null {
+  if (f.type === "cylinder") return batchRound(f, plan);
   let tool: Shape | null = null;
   let ok = false;
   try {
@@ -1358,7 +1373,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       for (let n = i; n < end; n++) {
         const f = doc.features[n];
         opts.onProgress?.({ index: n, total: doc.features.length, id: f.id, name: f.name, type: f.type, phase: "feature" });
-        const h = batchHole(f as HoleF & Feature, of, ctx);
+        const h = batchHole(f as PlainF & Feature, of, ctx);
         placed = true;
         if (!h) break;
         got.push(h);
