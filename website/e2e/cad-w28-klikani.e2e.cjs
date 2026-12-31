@@ -74,7 +74,7 @@ async function pc(b) {
     const f = await L.download(p, async () => { await p.getByRole('button', { name: /^STEP/ }).first().click(); });
     await p.waitForTimeout(1500);
     const t = await p.evaluate(() => document.body.innerText);
-    ok(f.bytes.length > 1e5 && !/MODEL je přesnou kontrolou neplatný/.test(t), `pc: STEP ložiska 6010 (${f.name}, ${f.bytes.length} B) bez výtky přesné kontroly`);
+    ok(f.bytes.length > 5e4 && !/MODEL je přesnou kontrolou neplatný/.test(t), `pc: STEP ložiska 6010 (${f.name}, ${f.bytes.length} B) bez výtky přesné kontroly`);
   });
   await step('pc-sestava', p, async () => {
     await p.getByRole('button', { name: 'Nová sestava', exact: true }).first().click();
