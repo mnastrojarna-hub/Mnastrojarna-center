@@ -1,0 +1,5 @@
+model,source,n_targets,MB,bpb,seconds_r14
+depth5_min8,recomputed,448000,8.411808,1.768216997,
+depth6_min16,recomputed,448000,10.67306,1.745642492,
+micro,published_R14,448000,8.41182,1.768216994,0.0779611935
+tower,published_R14,448000,10.871564,1.715209721,0.52527424

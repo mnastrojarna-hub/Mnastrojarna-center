@@ -1,4 +1,16 @@
-# ADN | Průběžný stav výzkumu po R18
+# ADN · 31. 12. 2026
+
+## R19 · kontrola oponentury, krok 0
+
+**Na krátkých zprávách pomohla paměť předpovídat text. Úsporu provozních nákladů ani obecnou kompresi modelu jsme neprokázali.** [Měření a omezení](r19/README.md) · [Karta ADN-R](ADN-R.md) · [Návrh testu](r19/PLAN.md)
+
+Od R12 jsme pod společným označením smíchali predikci textu, ukládání klíčů, vyhledávání a ručně omezené zpracování příběhů. Úspěch v jedné disciplíně nedokládá pokrok v jiné. Dřívější odhady „ekvivalentu 140 miliard parametrů“ a obecného násobku komprese bereme zpět. Pro ně v měřeních nejsou podklady.
+
+Při vyřazení shod od 32 bajtů mělo jádro 124 mil. s pamětí o 1,99 % nižší BPB než jádro 774 mil. bez paměti. Při vyřazení shod už od 24 bajtů mělo o 1,07 % vyšší BPB a rozdíl je nejistý. [Citlivost](r19/results/overlap.csv) ukazuje, proč je rozhodující kontrola s doučením na stejném textu. R18 v první úloze vybírá třináct nastavení ručně navrženého interpretu. Jeho výsledek nedokládá samostatné porozumění větám. Původní architekturu s naučenými pravidly a jádrem volaným jen pro neznámé případy zatím žádné z těchto měření neověřilo.
+
+## Archiv rozhodnutí do R18
+
+Následující pokyny zachycují stav jednotlivých kol v době běhu. Další postup se řídí [kartou výzkumu](ADN-R.md). Dříve otevřené možnosti zůstávají dohledatelné.
 
 **Pracovní pravidlo od R07.** Všechny větve zůstávají otevřené. Dřívější doporučení zúžit výběr mají historickou platnost. Nové běhy přidáváme po jednotlivých otázkách. Otevřená větev nemusí mít v každém kole nový trénink. Rozdíl do jednoho procentního bodu sám o sobě nestačí k vyřazení.
 
@@ -52,7 +64,7 @@ Výběr se týká priorit dalšího měření. Varianty, které dělí desetiny 
 - Nezávislé ověření musí oddělit výběr na validaci od testování na novém zdroji. U rychlých změn přidat skóre mezi spánky, vzácné návraty starých pravidel a chybné vzpomínky. Cíl je zjistit, kdy má cenu adaptovat samotné spoje vedle externí paměti.
 - Další specializace směrování, dlouhé vnitřní průchody, jazyk a hardware zůstávají otevřené. R08 je klasifikace se známou úlohou. Nepoužívat skóre jako důkaz obecné komprese jazykového modelu.
 
-## Kde začít při pokračování
+## Historické pokyny po R07
 
 1. [Předchozí experiment R07](r07/README.md) a [párové intervaly](r07/intervals.csv). Odlišit výkon před konsolidací, zlepšení během ní a konečnou přesnost.
 2. [Rejstřík 44 konfigurací R05](r05/BRANCHES.md), [R06 včetně všech ramen](r06/summary.csv), [kontroly specialistů](r06/letter_summary.csv). V R07 zachovány také varianty bez adaptéru, malé, husté, sdílené, lokální, náhodné, s různým počtem směrů a s přepojováním podle četnosti nebo přínosu.
@@ -70,8 +82,19 @@ Výběr se týká priorit dalšího měření. Varianty, které dělí desetiny 
 | [R06](r06/README.md) | D a k, kontrola běžnou větví, samostatní specialisté a limity komprese. |
 | [R07](r07/README.md) | Šířka a přepojování, stáří a četnost opakování, krátké a dlouhé uložení, automatická volba paměti. |
 | [R08](r08/README.md) | Kombinace konektivity, směrování, konsolidace, rychlých vah, vyhledávání a výběru podle úlohy. |
+| [R09](r09/README.md) | Predikce bajtů a četnostní kontrola. |
+| [R10](r10/README.md) | Tabulka kontextů, syntetická pravidla a jejich výjimky. |
+| [R11](r11/README.md) | Formáty bajtové tabulky, cena vyhledání a generování. |
+| [R12](r12/README.md) | Tematické rozdělení a výběr více oblastí. |
+| [R13](r13/README.md) | Kopírování, pyramida a růst. |
+| [R14](r14/README.md) | Latence a kvalita tří rozšíření. [Sjednocení na 64 pozicích](r19/results/aligned.csv). |
+| [R15](r15/README.md) | Opakování, počet přiřazení a přesná kontrola. |
+| [R16](r16/README.md) | Změny stromu mimo vyřizování dotazu a samostatný čteč. |
+| [R17](r17/README.md) | Oddělení čtení od vyhledání odstavce. |
+| [R18](r18/README.md) | Symbolický interpret a šíření po grafu s předem zvolenými operacemi. |
+| [R19, krok 0](r19/README.md) | Reprodukce tabulek oponentury a kontrola vlivu překryvu. |
 
-## Otevřený strom a ověřitelné otázky pro R10+
+## Archiv otázek pro R10+
 
 | ID | Větev a dosavadní zjištění | Další test |
 |---|---|---|
@@ -90,4 +113,4 @@ Výběr se týká priorit dalšího měření. Varianty, které dělí desetiny 
 
 ## Jak číst důkazy
 
-Nesčítat přesnosti z odlišných úloh, nenásobit poměry komprese. Rozlišit naměřenou shodu, jednostranné splnění cíle a nerozhodnutý výsledek. Vedle průměru uvádět dílčí propady. Před potvrzovacím testem uzamknout nová data. Znovupoužitá testovací sada je průzkumná. Tento záznam je aktualizovaný k R09, další aktualizace patří ke každému dokončenému kolu.
+Nesčítat přesnosti z odlišných úloh, nenásobit poměry komprese. Rozlišit naměřenou shodu, jednostranné splnění cíle a nerozhodnutý výsledek. Vedle průměru uvádět dílčí propady. Před potvrzovacím testem uzamknout nová data. Znovupoužitá testovací sada je průzkumná. Po každém kole doplnit záznam i kartu ADN-R.

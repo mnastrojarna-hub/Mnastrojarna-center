@@ -1,5 +1,21 @@
 # ADN a MLab
 
+## Výzkum ADN-R · 31. 12. 2026
+
+**Na krátkých zprávách pomohla paměť předpovídat text. Úsporu provozních nákladů ani obecnou kompresi modelu jsme neprokázali.**
+
+[R19 · kontrola oponentury](experiments/r19/README.md) · [Karta výzkumu](experiments/ADN-R.md) · [Podmínky dalšího pokusu](experiments/r19/PLAN.md) · [Přehled R01–R19](experiments/RESEARCH.md)
+
+| Oblast | Kola |
+|---|---|
+| Směrování a predikce jazyka | [R06](experiments/r06/README.md) · [R07](experiments/r07/README.md) · [R08](experiments/r08/README.md) · [R09](experiments/r09/README.md) |
+| Tabulky kontextů a jejich rozšíření | [R10](experiments/r10/README.md) · [R11](experiments/r11/README.md) · [R12](experiments/r12/README.md) · [R13](experiments/r13/README.md) · [R14](experiments/r14/README.md) |
+| Vybavení, čtení a symbolický interpret | [R15](experiments/r15/README.md) · [R16](experiments/r16/README.md) · [R17](experiments/r17/README.md) · [R18](experiments/r18/README.md) |
+
+Tato experimentální větev je oddělená od rozhodnutí z 30. 12. o odložení původní sítě a prioritě MCAD a MLabu. Žádná z těchto změn nezasahuje do CRM, webu ani nasazení.
+
+## První pokusy
+
 **[R05 – postupné učení, zapomínání a rozhodnutí o dalším vývoji](experiments/r05/README.md)**
 
 [44 konfigurací a stav důkazů](experiments/r05/BRANCHES.md) · [Konsolidace a změny pravidel](experiments/r05/replay.svg) · [Metoda](experiments/r05/METHODS.md) · [Kontrola](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/52941414041)
