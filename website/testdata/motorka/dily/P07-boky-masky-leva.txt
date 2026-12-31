@@ -1,0 +1,14 @@
+nový díl "Bok masky horní levý"
+číslo "P07"
+materiál PP
+barva #2b2d31
+# plocha volného tvaru z příčných řezů, potom tloušťka a boční obrys
+skica YZ odsazení 1060: spline 150 1020 146 1060 136 1100 120 1140 96 1180
+skica YZ odsazení 1180: spline 206 1020 202 1060 190 1100 168 1140 136 1180
+skica YZ odsazení 1290: spline 206 1020 204 1060 196 1100 180 1140 152 1180
+skica YZ odsazení 1450: spline 150 1020 150 1060 146 1100 138 1140 124 1180
+prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3","Skica 4"]
+prvek surf.thicken thickness=3 side=normal mode=new
+skica XZ odsazení -400: čára 1082 1062 r 4 1262 1132 1366 1152 r 6 1424 1118 r 6 1440 1046 r 8 1396 1034 1330 1052 1180 1052 1110 1050 uzavřít
+vysunout 395 průnik
+stav

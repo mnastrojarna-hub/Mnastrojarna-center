@@ -1,0 +1,35 @@
+otevřít "Pneumatika přední 120_70 R19.mcad"
+otevřít "Kolo přední 3,5 × 19.mcad"
+otevřít "Brzdový kotouč přední Ø320.mcad"
+otevřít "Střed kotouče přední.mcad"
+otevřít "Unášeč kotouče.mcad"
+otevřít "Snímací kroužek otáček.mcad"
+otevřít "Osa předního kola.mcad"
+otevřít "Rozpěrka předního kola.mcad"
+otevřít "Ventilek.mcad"
+otevřít "Ložisko 6205-2RS.mcad"
+otevřít "Šroub M8×16 ISO 7380.mcad"
+nová sestava "Přední kolo"
+číslo "A01"
+vložit "Kolo přední 3,5 × 19" v 0 0 0 ukotvit
+vložit "Pneumatika přední 120/70 R19" v 0 0 0
+vložit "Střed kotouče přední" v 0 55 0 jako "Střed L"
+vložit "Střed kotouče přední" v 0 -55 0 jako "Střed P"
+vložit "Brzdový kotouč přední Ø320" v 0 55 0 jako "Kotouč L"
+vložit "Brzdový kotouč přední Ø320" v 0 -55 0 jako "Kotouč P"
+vložit "Snímací kroužek otáček" v 0 58.8 0
+vložit "Unášeč kotouče" v 121 55 0 jako "Unášeč L"
+sestava pole "Unášeč L" kruhové 10 osa Y
+vložit "Unášeč kotouče" v 121 -55 0 jako "Unášeč P"
+sestava pole "Unášeč P" kruhové 10 osa Y
+vložit "Šroub M8×16 ISO 7380" v 50 58 0 otočení -90 0 0 jako "Šroub L"
+sestava pole "Šroub L" kruhové 6 osa Y
+vložit "Šroub M8×16 ISO 7380" v 50 -58 0 otočení 90 0 0 jako "Šroub P"
+sestava pole "Šroub P" kruhové 6 osa Y
+vložit "Ložisko 6205-2RS" v 0 52 0 otočení 90 0 0 jako "Ložisko L"
+vložit "Ložisko 6205-2RS" v 0 -37 0 otočení 90 0 0 jako "Ložisko P"
+vložit "Rozpěrka předního kola" v 0 52 0 jako "Rozpěrka L"
+vložit "Rozpěrka předního kola" v 0 -90 0 jako "Rozpěrka P"
+vložit "Osa předního kola" v 0 0 0
+vložit "Ventilek" v 0 0 208.7 otočení 180 0 0
+stav

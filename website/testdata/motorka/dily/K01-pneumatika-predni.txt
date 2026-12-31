@@ -1,0 +1,22 @@
+nový díl "Pneumatika přední 120/70 R19"
+číslo "K01"
+materiál pryž
+barva #1b1c1e
+# plášť: bok, rameno, běhoun; střed kola = počátek, osa Y
+skica YZ: spline 44.3 256 54 265 60 285 54.5 305 36 318.6 0 325.3 -36 318.6 -54.5 305 -60 285 -54 265 -44.3 256; čára -44.3 256 -44.3 243 -37 243 otevřená; spline -37 243 -47 262 -52 283 -46.5 299 -30 309.5 0 314.5 30 309.5 46.5 299 52 283 47 262 37 243; čára 37 243 44.3 243 44.3 256 otevřená
+rotovat osa Y
+# drážka dezénu: obloukový klín v půdorysu, dno sleduje korunu
+skica XY odsazení 285: spline -26 3.5 -8 11 8 23 19 38 26 57; čára 26 57 30.5 57 otevřená; spline 30.5 57 24 36 13 19.5 -3 7.5 -22 0; čára -22 0 -26 3.5 otevřená
+vysunout 45 nové těleso "Drážka"
+skica YZ: spline -58 295 -35 311.2 0 318.3 35 311.2 58 295; čára 58 295 58 340 -58 340 -58 295 otevřená
+rotovat osa Y průnik
+pole celé kruhové 22 osa Y
+odečíst 1 2
+skica XY odsazení 285: spline -26 -3.5 -8 -11 8 -23 19 -38 26 -57; čára 26 -57 30.5 -57 otevřená; spline 30.5 -57 24 -36 13 -19.5 -3 -7.5 -22 0; čára -22 0 -26 -3.5 otevřená
+vysunout 45 nové těleso "Drážka P"
+skica YZ: spline -58 295 -35 311.2 0 318.3 35 311.2 58 295; čára 58 295 58 340 -58 340 -58 295 otevřená
+rotovat osa Y průnik
+otočit o 8,18 kolem Y
+pole celé kruhové 22 osa Y
+odečíst 1 2
+stav

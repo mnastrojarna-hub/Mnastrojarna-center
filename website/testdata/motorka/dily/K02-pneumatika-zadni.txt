@@ -1,0 +1,20 @@
+nový díl "Pneumatika zadní 170/60 R17"
+číslo "K02"
+materiál pryž
+barva #1b1c1e
+skica YZ: spline 63.3 232 74 242 84.5 263 79.5 285 60 303 32 314.3 0 318 -32 314.3 -60 303 -79.5 285 -84.5 263 -74 242 -63.3 232; čára -63.3 232 -63.3 219 -55 219 otevřená; spline -55 219 -67 241 -75.5 263 -70.5 279 -53 294 -28 303.5 0 306.5 28 303.5 53 294 70.5 279 75.5 263 67 241 55 219; čára 55 219 63.3 219 63.3 232 otevřená
+rotovat osa Y
+skica XY odsazení 270: spline -34 4 -14 14 6 32 18 54 24 82; čára 24 82 30 82 otevřená; spline 30 82 24.5 52 12.5 28.5 -8 9.5 -29 -1; čára -29 -1 -34 4 otevřená
+vysunout 60 nové těleso "Drážka"
+skica YZ: spline -84 277 -60 295.5 -32 307 0 311 32 307 60 295.5 84 277; čára 84 277 84 335 -84 335 -84 277 otevřená
+rotovat osa Y průnik
+pole celé kruhové 20 osa Y
+odečíst 1 2
+skica XY odsazení 270: spline -34 -4 -14 -14 6 -32 18 -54 24 -82; čára 24 -82 30 -82 otevřená; spline 30 -82 24.5 -52 12.5 -28.5 -8 -9.5 -29 1; čára -29 1 -34 -4 otevřená
+vysunout 60 nové těleso "Drážka P"
+skica YZ: spline -84 277 -60 295.5 -32 307 0 311 32 307 60 295.5 84 277; čára 84 277 84 335 -84 335 -84 277 otevřená
+rotovat osa Y průnik
+otočit o 9 kolem Y
+pole celé kruhové 20 osa Y
+odečíst 1 2
+stav

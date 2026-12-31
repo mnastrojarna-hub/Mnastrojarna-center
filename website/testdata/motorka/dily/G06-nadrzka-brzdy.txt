@@ -1,0 +1,10 @@
+nový díl "Nádobka brzdové kapaliny"
+číslo "G06"
+materiál PMMA
+barva #8a4a1c
+válec 44 34 v 0 0 0
+zaoblit 4 hrany horní
+válec 12 14 v 0 0 -14
+válec 47 14 v 0 0 34 nové těleso "Víčko"
+nhranol 24 45 9 v 0 0 48
+stav

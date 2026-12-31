@@ -1,0 +1,19 @@
+nový díl "Kryt nádrže spodní levý"
+číslo "P03"
+materiál PP
+barva #3f4246
+# plocha volného tvaru z příčných řezů, potom tloušťka a boční obrys
+skica YZ odsazení 770: spline 175 380 190 450 200 520 204 600 195 700
+skica YZ odsazení 900: spline 204 380 226 450 240 520 244 600 228 700
+skica YZ odsazení 1000: spline 214 380 244 450 264 520 270 600 240 700
+skica YZ odsazení 1100: spline 218 380 250 450 273 520 278 600 258 700
+skica YZ odsazení 1210: spline 200 380 232 450 257 520 266 600 252 700
+prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3","Skica 4","Skica 5"]
+prvek surf.thicken thickness=3 side=normal mode=new
+skica XZ odsazení -400: čára 775 634 868 630 918 634 986 684 r 10 1030 640 1066 574 r 12 1168 534 r 14 1200 492 r 14 1196 430 r 16 1150 398 r 10 985 388 r 14 940 420 836 575 r 20 uzavřít
+vysunout 395 průnik
+skica XZ odsazení -400: drážka 70 13 v 1040 432; drážka 34 13 v 1112 434
+vysunout 390 odebrat
+válec 8 400 v 978 0 652 osa Y odebrat
+válec 8 400 v 1148 0 418 osa Y odebrat
+stav

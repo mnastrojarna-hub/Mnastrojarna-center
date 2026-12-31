@@ -1,0 +1,8 @@
+nový díl "Ventilek"
+číslo "K15"
+materiál mosaz
+barva #202124
+válec 8 26
+válec 11 4 v 0 0 26
+válec 14 4 v 0 0 -4
+stav

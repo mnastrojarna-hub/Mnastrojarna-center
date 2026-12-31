@@ -1,0 +1,7 @@
+nový díl "Držák zrcátka levý"
+číslo "G10"
+materiál ocel
+barva #17181a
+trubka ohýbaná 12 0 r 40 body 1106 207 1205; 1110 212 1260; 1124 268 1345; 1114 322 1378
+nhranol 6 19 14 v 1106 207 1198
+stav

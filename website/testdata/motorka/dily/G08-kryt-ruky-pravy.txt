@@ -1,0 +1,18 @@
+nový díl "Kryt ruky pravý"
+číslo "G08"
+materiál PA6
+barva #3b3d41
+# souřadnice celé motorky
+skica XY odsazení 1080: spline 1196 196 1236 246 1248 322 1218 398 1140 440 1030 446
+skica XY odsazení 1130: spline 1206 196 1246 248 1258 326 1226 404 1144 446 1030 451
+skica XY odsazení 1175: spline 1204 198 1242 250 1252 326 1218 400 1140 444 1030 450
+skica XY odsazení 1200: spline 1196 200 1226 254 1232 326 1194 388 1130 426 1030 438
+skica XY odsazení 1246: spline 1172 204 1190 262 1188 326 1154 372 1110 398 1030 414
+prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3","Skica 4","Skica 5"]
+prvek surf.thicken thickness=3 side=normal mode=new
+skica YZ odsazení 1000: čára 192 1150 r 10 250 1128 r 20 410 1092 r 14 462 1118 r 6 462 1192 r 12 420 1204 r 20 344 1240 r 20 262 1222 r 30 192 1206 r 10 uzavřít
+vysunout 300 průnik
+skica XZ odsazení -470: čára 1012 1190 r 10 1056 1206 1300 1260 1300 1060 1160 1092 r 30 1012 1136 r 20 uzavřít
+vysunout 300 průnik
+prvek mirror plane=XZ keepOriginal=ne
+stav

@@ -1,0 +1,14 @@
+nový díl "Střed kotouče přední"
+číslo "K06"
+materiál EN AW-7075
+barva #232427
+skica XZ: kružnice 134; kružnice 76
+vysunout 6 symetricky
+skica XZ: čára 60 14 r 8 104 9.5 r 5 119.5 13 121.5 0 119.5 -13 104 -9.5 r 5 60 -14 r 8 uzavřít
+vysunout 5 symetricky
+pole kruhové 10 osa Y
+válec 12 10 v 121 -5 0 osa Y odebrat
+pole kruhové 10 osa Y
+válec 8.4 10 v 50 -5 0 osa Y odebrat
+pole kruhové 6 osa Y
+stav

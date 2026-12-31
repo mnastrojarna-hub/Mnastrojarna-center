@@ -1,0 +1,23 @@
+nový díl "Kolo přední 3,5 × 19"
+číslo "K03"
+materiál AlSi7Mg
+barva #191a1c
+# paprsky: 6 dvojic, šířka klesá od náboje k ráfku
+skica XZ: čára 7 40 17 40 r 5 19 52 r 20 53 196 r 5 64 214 40 218 r 5 45 199 r 20 10.5 72 r 6 -10.5 72 r 20 -45 199 r 5 -40 218 -64 214 r 5 -53 196 r 20 -19 52 r 5 -17 40 -7 40 uzavřít
+vysunout 80 symetricky
+pole kruhové 6 osa Y
+skica YZ: čára -29 36 29 36 27 60 14 190 20 213 -20 213 -14 190 -27 60 uzavřít
+rotovat osa Y průnik
+# ráfek s prohloubením a patkami
+skica YZ: čára -48.5 255 -44.6 255 -44.6 242.7 -30 241.5 r 5 -23 224 r 5 23 224 r 5 30 241.5 r 5 44.6 242.7 44.6 255 48.5 255 48.5 241 r 3 33 234.5 r 6 26 213 r 6 -26 213 r 6 -33 234.5 r 6 -48.5 241 r 3 uzavřít
+rotovat osa Y
+# náboj s přírubami kotoučů
+skica YZ: čára -52 26 -52 58 -45 58 r 3 -44 42 r 6 -30 47 r 10 30 47 r 10 44 42 r 6 45 58 r 3 52 58 52 26 37 26 37 17 -37 17 -37 26 uzavřít
+rotovat osa Y
+# závity pro šrouby kotoučů
+válec 8 12 v 50 41 0 osa Y odebrat
+pole kruhové 6 osa Y
+válec 8 12 v 50 -41 0 osa -Y odebrat
+pole kruhové 6 osa Y
+válec 11 40 v 0 0 200 odebrat
+stav

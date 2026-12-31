@@ -1,0 +1,30 @@
+otevřít "Pneumatika zadní 170_60 R17.mcad"
+otevřít "Kolo zadní 5,0 × 17.mcad"
+otevřít "Brzdový kotouč zadní Ø267.mcad"
+otevřít "Střed kotouče zadní.mcad"
+otevřít "Unášeč kotouče.mcad"
+otevřít "Unašeč rozety.mcad"
+otevřít "Osa zadního kola.mcad"
+otevřít "Rozpěrka zadního kola pravá.mcad"
+otevřít "Rozpěrka zadního kola levá.mcad"
+otevřít "Ventilek.mcad"
+otevřít "Ložisko 6206-2RS.mcad"
+otevřít "Šroub M8×16 ISO 7380.mcad"
+nová sestava "Zadní kolo"
+číslo "A02"
+vložit "Kolo zadní 5,0 × 17" v 0 0 0 ukotvit
+vložit "Pneumatika zadní 170/60 R17" v 0 0 0
+vložit "Střed kotouče zadní" v 0 -71 0
+vložit "Brzdový kotouč zadní Ø267" v 0 -71 0
+vložit "Unášeč kotouče" v 93.5 -71 0 jako "Unášeč P"
+sestava pole "Unášeč P" kruhové 8 osa Y
+vložit "Šroub M8×16 ISO 7380" v 52 -74 0 otočení 90 0 0 jako "Šroub P"
+sestava pole "Šroub P" kruhové 6 osa Y
+vložit "Unašeč rozety" v 0 0 0
+vložit "Ložisko 6206-2RS" v 0 57 0 otočení 90 0 0 jako "Ložisko L"
+vložit "Ložisko 6206-2RS" v 0 -52 0 otočení 90 0 0 jako "Ložisko P"
+vložit "Rozpěrka zadního kola levá" v 0 57 0
+vložit "Rozpěrka zadního kola pravá" v 0 -112 0
+vložit "Osa zadního kola" v 0 0 0
+vložit "Ventilek" v 0 0 184 otočení 180 0 0
+stav

@@ -1,0 +1,15 @@
+nový díl "Usměrňovač vzduchu pravý"
+číslo "P06"
+materiál PP
+barva #1e2023
+# plocha volného tvaru z příčných řezů, potom tloušťka a boční obrys
+skica YZ odsazení 960: spline 214 480 222 600 226 700 226 800 220 900
+skica YZ odsazení 1080: spline 222 480 232 600 236 700 238 800 232 900
+skica YZ odsazení 1180: spline 214 480 226 600 232 700 236 800 232 900
+skica YZ odsazení 1290: spline 190 480 204 600 212 700 216 800 212 900
+prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3","Skica 4"]
+prvek surf.thicken thickness=3 side=normal mode=new
+skica XZ odsazení -400: čára 1262 886 r 8 1192 872 1050 789 991 743 r 10 980 712 r 10 1066 580 r 12 1172 540 1196 520 1206 540 1140 764 r 20 1250 834 r 6 1266 850 uzavřít
+vysunout 395 průnik
+prvek mirror plane=XZ keepOriginal=ne
+stav

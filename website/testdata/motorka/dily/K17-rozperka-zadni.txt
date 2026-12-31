@@ -1,0 +1,6 @@
+nový díl "Rozpěrka zadního kola pravá"
+číslo "K17"
+materiál EN AW-6082
+barva #3a3c40
+trubka 44 30.2 44 osa Y
+stav

@@ -1,0 +1,7 @@
+nový díl "Osa předního kola"
+číslo "K12"
+materiál 42CrMo4
+barva #9a9ea3
+skica YZ: čára -131 9 -131 17 r 1 -124 17 -124 12.4 128 12.4 r 1 128 9 uzavřít
+rotovat osa Y
+stav

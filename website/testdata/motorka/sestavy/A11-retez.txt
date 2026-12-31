@@ -1,0 +1,30 @@
+otevřít "Šroub M10×20 ISO 4017.mcad"
+# řetěz 525 (rozteč 15,875) se zuby 17/42 a osovou vzdáleností pro 118 článků
+soukolí řetězové 10B z1 17 z2 42 a 699,617
+záložka "Malé kolo 10B z17"
+válec 25 20 v 0 0 -5 odebrat
+válec 5 20 v 27 0 -5 odebrat
+pole kruhové 8 osa Z
+barva #a9adb2
+materiál 16MnCr5
+záložka "Velké kolo 10B z42"
+válec 124 20 v 0 0 -5 odebrat
+válec 10.2 20 v 78 0 -5 odebrat
+pole kruhové 6 osa Z
+válec 24 20 v 69.28 40 -5 odebrat
+pole kruhové 6 osa Z
+válec 9 20 v 92 0 -5 odebrat
+pole kruhové 24 osa Z
+barva #6f7378
+materiál C45
+stav
+záložka "Řetězový převod 10B z17/z42"
+název "Řetězový převod"
+číslo "A11"
+sestava obnovit #1
+sestava obnovit #2
+sestava řetěz vazba 1
+vložit "Šroub M10×20 ISO 4017" v 777.392 -5.843 0 otočení 180 0 0 jako "Šroub rozety"
+sestava pole "Šroub rozety" kruhové 6 osa Z v 699.617 0 0
+sestava
+stav

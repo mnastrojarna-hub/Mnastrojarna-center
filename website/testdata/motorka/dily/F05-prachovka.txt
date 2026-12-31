@@ -1,0 +1,7 @@
+nový díl "Prachovka vidlice"
+číslo "F05"
+materiál NBR
+barva #0f1012
+skica XZ: čára 24.1 288 27 288 r 1.5 31 293 31 300 24.1 300 uzavřít
+rotovat osa Z
+stav

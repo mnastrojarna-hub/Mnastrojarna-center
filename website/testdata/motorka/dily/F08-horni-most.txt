@@ -1,0 +1,16 @@
+nový díl "Horní most řízení"
+číslo "F08"
+materiál EN AW-7075
+barva #1d1f22
+skica XY odsazení 838: čára -74 0 r 20 -62 -44 r 12 -40 -108 r 24 0 -148 r 30 45 -108 r 24 22 -62 r 8 -4 -34 r 12 -4 34 r 12 22 62 r 8 45 108 r 24 0 148 r 32 -40 108 r 24 -62 44 r 12 uzavřít
+vysunout 26
+válec 54 60 v 0 107 830 odebrat
+válec 54 60 v 0 -107 830 odebrat
+válec 26 60 v -35.9 0 830 odebrat
+kvádr 44 4 60 v 18 105 830 odebrat
+kvádr 44 4 60 v 18 -109 830 odebrat
+válec 32 8 v -40 45 864
+válec 32 8 v -40 -45 864
+válec 12 40 v -40 45 836 odebrat
+válec 12 40 v -40 -45 836 odebrat
+stav

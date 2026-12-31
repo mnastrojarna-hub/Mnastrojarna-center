@@ -1,0 +1,12 @@
+nový díl "Páčka"
+číslo "G03"
+materiál EN AW-7075
+barva #202225
+# X vpřed, Y svisle, Z podél řídítek
+skica XZ odsazení -5: spline 40 72 52 88 60 118 60 170 55 215 52 236; čára 52 236 38 238 otevřená; spline 38 238 44 214 48 170 47 122 40 96 26 80; čára 26 80 40 72 otevřená
+vysunout 9
+válec 17 9 v 45 5 240 osa -Y
+válec 6.2 20 v 38 10 82 osa -Y odebrat
+zaoblit 1.5 hrany +Y
+zaoblit 1.5 hrany -Y
+stav

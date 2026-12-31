@@ -1,0 +1,7 @@
+nový díl "Osa zadního kola"
+číslo "K13"
+materiál 42CrMo4
+barva #8d9196
+skica YZ: čára -166 10 -166 14.9 r 1 161 14.9 r 1 161 10 uzavřít
+rotovat osa Y
+stav

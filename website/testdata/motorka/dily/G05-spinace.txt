@@ -1,0 +1,12 @@
+nový díl "Sdružený spínač"
+číslo "G05"
+materiál PA6-GF30
+hustota 1.35
+barva #1b1c1f
+skica XY odsazení 97: čára -26 -24 r 12 24 -21 r 10 27 18 r 10 -14 25 r 10 -34 8 r 8 uzavřít
+vysunout 27
+válec 22.4 40 v 0 0 90 odebrat
+kvádr 8 10 7 v -39 -6 100
+válec 9 8 v -26 -10 116 osa -X
+kvádr 5 13 7 v -36 6 112
+stav

@@ -1,0 +1,16 @@
+nový díl "Kryt nohy vidlice levý"
+číslo "F18"
+materiál PA6
+barva #4a4d51
+# souřadnice vidlice: počátek ve středu předního kola, Z podél vidlice; plocha obepíná nohu zepředu a zboku
+skica XY odsazení 5: spline -40 139 -5 141 35 136 66 118 78 92 80 73
+skica XY odsazení 120: spline -40 143 0 146 48 139 84 118 98 92 101 73
+skica XY odsazení 230: spline -60 143 0 147 62 141 106 120 124 94 128 73
+skica XY odsazení 345: spline -60 137 0 143 74 140 126 121 146 94 150 73
+prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3","Skica 4"]
+prvek surf.thicken thickness=3 side=normal mode=new
+skica XZ odsazení -160: čára -31 272 r 8 20 60 r 20 32 20 r 12 72 14 r 14 124 205 r 30 146 300 60 336 r 20 -10 300 uzavřít
+vysunout 120 průnik
+válec 9 60 v 45 90 60 osa Y odebrat
+válec 9 60 v 48 90 130 osa Y odebrat
+stav

@@ -1,0 +1,7 @@
+nový díl "Odrazka oranžová"
+číslo "F22"
+materiál PMMA
+barva #ff8a00
+skica XZ: čára -14 -38 r 2 14 -38 r 2 14 38 r 2 -14 38 r 2 uzavřít
+vysunout 5
+stav

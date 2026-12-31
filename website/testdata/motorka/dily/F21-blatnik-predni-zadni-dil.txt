@@ -1,0 +1,14 @@
+nový díl "Blatník přední – zadní díl"
+číslo "F21"
+materiál PA6
+barva #202225
+skica YZ: spline -67 270 -66.5 318 -58 340 -34 349 0 351.5 34 349 58 340 66.5 318 67 270; čára 67 270 64 270 otevřená; spline 64 270 63.5 317 55.5 337 33 346 0 348.5 -33 346 -55.5 337 -63.5 317 -64 270; čára -64 270 -67 270 otevřená
+rotovat osa Y
+skica XZ odsazení -100: čára -42 390 -170 390 -330 290 -330 196 r 4 -286 192 r 8 -246 236 r 30 -190 246 r 30 -120 262 r 40 -70 300 r 20 -42 306 uzavřít
+vysunout 200 průnik
+# ramena k vidlici
+skica XZ odsazení 64: čára -196 262 r 10 -186 226 r 20 -30 118 r 6 -24 150 r 8 -110 236 r 20 -110 282 uzavřít
+vysunout 3
+skica XZ odsazení -67: čára -196 262 r 10 -186 226 r 20 -30 118 r 6 -24 150 r 8 -110 236 r 20 -110 282 uzavřít
+vysunout 3
+stav
