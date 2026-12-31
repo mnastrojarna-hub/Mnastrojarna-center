@@ -1,6 +1,10 @@
-# ADN | Průběžný stav výzkumu po R14
+# ADN | Průběžný stav výzkumu po R15
 
 **Pracovní pravidlo od R07.** Všechny větve zůstávají otevřené. Dřívější doporučení zúžit výběr mají historickou platnost. Nové běhy přidáváme po jednotlivých otázkách. Otevřená větev nemusí mít v každém kole nový trénink. Rozdíl do jednoho procentního bodu sám o sobě nestačí k vyřazení.
+
+## R15 · opakování a meze paměti
+
+[Protokol a reprodukce](r15/README.md). U zpráv vede 1 024 listů i po rozšíření textu. Ve zvláštním prototypu s pevnými enkodéry obnovilo promíchané opakování původní úlohy, ale zpětné vybavení 1 048 576 nových náhodných přiřazení zůstalo na 5,95 %. Nová kontrola s přesným klíčem dosáhla 100 % za cenu dalších 9 MiB pro uložené dvojice. Další test má učit výběr klíče ze skutečné otázky a měřit chybné shody i odmítnutí. Rozlišovat obnovení výkonu, uchování všech údajů a zachování parametrů. Plynulé psaní zůstává nevyřešené.
 
 ## Rozhodnutí po R14
 
