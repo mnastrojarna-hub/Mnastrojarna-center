@@ -11,7 +11,7 @@ export type OpenTab = { id: string; kind: string; title: string; hist: { present
  *
  * Vrací rozbalovací nabídku (otevřené díly + „Ze souboru…“), nebo `undefined`, když žádný jiný díl otevřený není.
  */
-export function insertOpenPartMenu(tabs: OpenTab[], activeId: string, pick: (d: CadDoc) => void, fromFile: () => void): RMenuEntry[] | undefined {
+export function insertOpenPartMenu(tabs: OpenTab[], activeId: string, pick: (d: CadDoc) => void, fromFile: () => void, atOrigin?: { on: boolean; set: (on: boolean) => void }): RMenuEntry[] | undefined {
   const parts = tabs.filter((t) => t.id !== activeId && t.kind === "part" && t.hist.present.kind !== "assembly" && t.hist.present.features?.length);
   if (!parts.length) return undefined;
   const items: RItem[] = parts.map((t) => ({
@@ -22,5 +22,8 @@ export function insertOpenPartMenu(tabs: OpenTab[], activeId: string, pick: (d: 
     hint: tr("vloží díl z otevřené záložky jako komponentu (kopie – úprava v kontextu ji změní jen v sestavě)"),
     onClick: () => pick(structuredClone(t.hist.present)),
   }));
-  return [{ divider: true, label: tr("Otevřené díly") }, ...items, { divider: true }, { id: "ins-file", label: tr("Ze souboru… (.mcad, STEP, IGES, STL)"), icon: "import", tone: "file", onClick: fromFile }];
+  const origin: RMenuEntry[] = atOrigin
+    ? [{ id: "ins-origin", label: tr("Vkládat na počátek sestavy"), icon: "csys", tone: "file", active: atOrigin.on, keepOpen: true, hint: tr("díl kreslený na svém místě zůstane, kde je; jinak se odloží vedle"), onClick: () => atOrigin.set(!atOrigin.on) }]
+    : [];
+  return [...origin, { divider: true, label: tr("Otevřené díly") }, ...items, { divider: true }, { id: "ins-file", label: tr("Ze souboru… (.mcad, STEP, IGES, STL)"), icon: "import", tone: "file", onClick: fromFile }];
 }

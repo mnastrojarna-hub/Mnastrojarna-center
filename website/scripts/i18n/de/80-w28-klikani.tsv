@@ -34,3 +34,7 @@ Pozice {0}: díl je ve všech pohledech schovaný za jinými – zapněte řez.	
 Řez A–A přidán, aby byly vidět díly uvnitř sestavy. Vypnete ho v panelu Řez.	Schnitt A–A hinzugefügt, damit die Teile im Inneren der Baugruppe sichtbar sind. Abschalten im Bereich Schnitt.
 Řez A–A přidán, aby byla vidět dutina dílu. Vypnete ho v panelu Řez.	Schnitt A–A hinzugefügt, damit das Innere des Teils sichtbar ist. Abschalten im Bereich Schnitt.
 Vybrat všechny podle polohy ({0})	Alle nach Lage auswählen ({0})
+Vkládat na počátek sestavy	Am Ursprung der Baugruppe einfügen
+díl kreslený na svém místě zůstane, kde je; jinak se odloží vedle	ein lagerichtig gezeichnetes Teil bleibt, wo es ist; sonst wird es daneben abgelegt
+Na počátek sestavy	Zum Ursprung der Baugruppe
+Poloha i natočení 0; 0; 0 – pro díl kreslený na svém místě ve stroji	Lage und Drehung 0; 0; 0 – für ein Teil, das an seinem Platz in der Maschine gezeichnet ist

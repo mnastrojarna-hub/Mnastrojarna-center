@@ -6,6 +6,7 @@
 import { partComponent } from "@/cad/assembly";
 import { copyOrigin } from "@/cad/asm-refresh";
 import { groupKey } from "@/cad/asm-groups";
+import { insertPosition } from "@/cad/w28klikani/at-origin";
 import { tr } from "@/cad/i18n";
 import type { AsmComponent, CadDoc, Vec3 } from "@/cad/types";
 import type { CadIconName } from "../cad-icons";
@@ -18,7 +19,7 @@ export function componentFor(d: CadDoc, asm: CadDoc | null, beside = 0): AsmComp
   const first = !asm?.components?.length;
   const copy = structuredClone(d);
   return {
-    ...partComponent(copy, { position: first ? [0, 0, 0] : [beside, 0, 0] }, { group: groupKey(tr("Díly")), number: d.props?.number, color: d.color ?? "#b9c2cc", ...(first ? { fixed: true } : {}) }),
+    ...partComponent(copy, { position: first ? [0, 0, 0] : insertPosition([beside, 0, 0]) }, { group: groupKey(tr("Díly")), number: d.props?.number, color: d.color ?? "#b9c2cc", ...(first ? { fixed: true } : {}) }),
     origin: copyOrigin(copy),
   };
 }
