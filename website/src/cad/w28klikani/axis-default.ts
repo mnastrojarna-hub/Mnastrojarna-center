@@ -7,7 +7,7 @@
  */
 import { planeBasis } from "../defaults";
 import { entitiesBbox } from "../sketch-dxf-import";
-import type { Axis, CadDoc, Feature, SketchEntity, SketchPlane, Vec3 } from "../types";
+import type { Axis, AxisDef, CadDoc, Feature, SketchEntity, SketchPlane, Vec3 } from "../types";
 
 /** Profil leží na obou stranách osy skici (o víc než `tol` mm) – rotací kolem ní by se těleso protlo samo se sebou. */
 export function crossesAxis(entities: SketchEntity[], axis: "x" | "y", tol = 1e-3): boolean {
@@ -29,6 +29,9 @@ export function revolveAxis(entities: SketchEntity[]): "x" | "y" {
   const gap = (k: 0 | 1) => Math.max(0, box[0][k], -box[1][k]);
   return gap(1) > 0 && gap(0) > 4 * gap(1) ? "x" : "y";
 }
+
+/** Osa rotace pro formulář: osa X skici uložená jen v `axis` se dřív ukázala jako „Osa Y skici“, i když se točilo kolem X (MO28-85). */
+export const revolveAxisDef = (f: { axis: "x" | "y"; axisDef?: AxisDef }): AxisDef | undefined => f.axisDef ?? (f.axis === "x" ? { kind: "sketchX" } : undefined);
 
 /** Doplní osu nové rotaci s vybranou skicou; výslovně zadaná osa odkazem zůstává. */
 export function withRevolveAxis(doc: CadDoc, f: Feature): Feature {
@@ -54,9 +57,12 @@ export function mainAxisOf(doc: CadDoc): Axis {
   for (const f of doc.features) {
     if (f.suppressed) continue;
     if (f.type === "revolve") {
-      if (f.axisDef) return f.axisDef.kind === "global" ? f.axisDef.axis : "Z";
+      const k = f.axisDef?.kind;
+      if (f.axisDef?.kind === "global") return f.axisDef.axis;
+      // osa vybraná ve formuláři (sketchX / sketchY) znamená totéž co `axis`; dřív pole hřídele nabídlo osu Z (MO28-85)
+      if (k && k !== "sketchX" && k !== "sketchY") return "Z";
       const p = planeOf(f.sketchId);
-      if (p) return globalAxis(planeBasis(p)[f.axis]) ?? "Z";
+      if (p) return globalAxis(planeBasis(p)[k === "sketchX" ? "x" : k === "sketchY" ? "y" : f.axis]) ?? "Z";
     }
     if (f.type === "extrude") {
       const p = planeOf(f.sketchId);

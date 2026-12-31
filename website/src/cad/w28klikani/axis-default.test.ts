@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { CadDoc, Feature, SketchEntity } from "../types";
-import { crossesAxis, mainAxisOf, revolveAxis, withRevolveAxis } from "./axis-default";
+import { crossesAxis, mainAxisOf, revolveAxis, revolveAxisDef, withRevolveAxis } from "./axis-default";
 
 const poly = (points: [number, number][]): SketchEntity => ({ id: "p", type: "polyline", points, closed: true }) as SketchEntity;
 const shaft = poly([[-50, 0], [200, 0], [200, 30], [-50, 30]]);
@@ -28,4 +28,15 @@ it("MO28-02: pole a díry na kružnici vezmou osu prvního tělesa dílu", () =>
   expect(mainAxisOf(doc(sketch("XZ", shaft), rev("y")))).toBe("Z");
   expect(mainAxisOf(doc(sketch("YZ", shaft), { id: "e", type: "extrude", sketchId: "s" } as unknown as Feature))).toBe("X");
   expect(mainAxisOf(doc({ id: "c", type: "cylinder", axis: "Y" } as unknown as Feature))).toBe("Y");
+});
+
+it("MO28-85: formulář rotace ukáže osu, kolem které se opravdu točí", () => {
+  expect(revolveAxisDef({ axis: "x" })).toEqual({ kind: "sketchX" });
+  expect(revolveAxisDef({ axis: "y" })).toBeUndefined(); // pole samo nabízí osu Y skici
+  expect(revolveAxisDef({ axis: "x", axisDef: { kind: "global", axis: "Z" } })).toEqual({ kind: "global", axis: "Z" });
+});
+
+it("MO28-85: hlavní osa hřídele i když osu rotace vybral člověk ve formuláři", () => {
+  const picked = { ...rev("x"), axisDef: { kind: "sketchX" } } as Feature;
+  expect(mainAxisOf(doc(sketch("XZ", shaft), picked))).toBe("X");
 });

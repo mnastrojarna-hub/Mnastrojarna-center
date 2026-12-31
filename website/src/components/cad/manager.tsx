@@ -318,7 +318,7 @@ export function Manager({
                 ["YZ", tr("Rovina YZ")],
               ] as const
             ).map(([k, l]) => (
-              <button key={k} type="button" data-tree-plane={k} disabled={!onPlane} onClick={() => onPlane?.(k)} title={onPlane && tr("Nová skica: {0}", l)} className="flex w-full items-center gap-2 rounded px-2 py-[3px] text-left text-[12.5px] text-[#6b7785] enabled:hover:bg-[#eef2f6] enabled:hover:text-[#1f2933]">
+              <button key={k} type="button" data-tree-plane={k} disabled={!onPlane} onClick={() => onPlane?.(k)} title={onPlane && tr("Nová skica: {0}", l)} aria-label={tr("Nová skica: {0}", k) /* jiný název než volba „Rovina XY (půdorys)“ v nabídce Skica – jinak se tlačítka čtečce a agentovi pletou */} className="flex w-full items-center gap-2 rounded px-2 py-[3px] text-left text-[12.5px] text-[#6b7785] enabled:hover:bg-[#eef2f6] enabled:hover:text-[#1f2933]">
                 <CadIcon name="datum" tone="ref" className="h-5 w-6 shrink-0" />
                 {l}
               </button>

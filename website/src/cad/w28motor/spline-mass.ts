@@ -295,25 +295,45 @@ function bsplineNet(b: OC): Eval["at"] {
     };
   };
   const [bu, bv] = [memo(U, p, nu), memo(V, q, nv)];
+  // integruje se podél u při stálém v: řádky sítě se pro dané v sečtou jednou (hodnota a derivace podle v), bod je pak jen křivka v u
+  const row = new Float64Array(nu * 8);
+  const done = new Int32Array(nu);
+  let turn = 0;
+  let last = NaN;
+  let y: Basis = { i: 0, n: [], d: [] };
   return (u, v, w) => {
-    const [x, y] = [bu(u), bv(v)];
+    if (v !== last) {
+      last = v;
+      turn++;
+      y = bv(v);
+    }
+    const x = bu(u);
     w.fill(0);
     let [h, hu, hv] = [0, 0, 0];
-    for (let i = 0; i <= p; i++)
-      for (let j = 0; j <= q; j++) {
-        const o = ((x.i + i) * nv + y.i + j) * 4;
-        const [a, c, e] = [x.n[i] * y.n[j], x.d[i] * y.n[j], x.n[i] * y.d[j]];
-        for (let k = 0; k < 3; k++) {
-          const z = poles[o + k];
-          w[k] += a * z;
-          w[3 + k] += c * z;
-          w[6 + k] += e * z;
+    for (let i = 0; i <= p; i++) {
+      const at = x.i + i;
+      const o = at * 8;
+      if (done[at] !== turn) {
+        done[at] = turn;
+        row.fill(0, o, o + 8);
+        for (let j = 0; j <= q; j++) {
+          const from = (at * nv + y.i + j) * 4;
+          for (let k = 0; k < 4; k++) {
+            row[o + k] += y.n[j] * poles[from + k];
+            row[o + 4 + k] += y.d[j] * poles[from + k];
+          }
         }
-        if (!rational) continue;
-        h += a * poles[o + 3];
-        hu += c * poles[o + 3];
-        hv += e * poles[o + 3];
       }
+      const [n, d] = [x.n[i], x.d[i]];
+      for (let k = 0; k < 3; k++) {
+        w[k] += n * row[o + k];
+        w[3 + k] += d * row[o + k];
+        w[6 + k] += n * row[o + 4 + k];
+      }
+      h += n * row[o + 3];
+      hu += d * row[o + 3];
+      hv += n * row[o + 7];
+    }
     if (rational)
       for (let k = 0; k < 3; k++) {
         w[k] /= h;
