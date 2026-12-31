@@ -1,6 +1,10 @@
-# ADN | Průběžný stav výzkumu po R10
+# ADN | Průběžný stav výzkumu po R11
 
 **Pracovní pravidlo od R07.** Všechny větve zůstávají otevřené. Dřívější doporučení zúžit výběr mají historickou platnost. Nové běhy přidáváme po jednotlivých otázkách. Otevřená větev nemusí mít v každém kole nový trénink. Rozdíl do jednoho procentního bodu sám o sobě nestačí k vyřazení.
+
+## Rozhodnutí po R11
+
+[Hardware a náklady ADN-R](r11/README.md). Pro rychlost serve 4, pro minimum RAM micro 4, pro bezeztrátové uložení micro 1. Dvojnásobná úspora RAM vůči původnímu rastru potvrzena. Dvojnásobná rychlost proti optimalizované četnostní kontrole nepotvrzena. Měřit cenu za správně dokončenou úlohu včetně případů předaných většímu modelu.
 
 ## Rozhodnutí po R10
 
