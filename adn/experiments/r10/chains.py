@@ -7,7 +7,7 @@ N = 1024
 OPS = 8
 
 
-def run(seed, structured):
+def run(seed, structured, coverage=0.75, noise=0, exceptions=0):
     rng = random.Random(seed)
     offsets = {(g, o): rng.sample(range(1, N), 3) for g in range(8) for o in range(OPS)}
     labels = [x % 8 for x in range(N)]
@@ -18,9 +18,17 @@ def run(seed, structured):
         for op in range(OPS):
             delta = offsets[labels[x], op] if structured else rng.sample(range(1, N), 3)
             truth[x, op] = tuple((x + a) % N for a in delta)
+    ex = random.Random(seed + 619)
+    for key in truth:
+        if ex.random() < exceptions:
+            truth[key] = tuple(ex.sample(range(N), 3))
     keys = list(truth)
     rng.shuffle(keys)
-    train = {k: truth[k] for k in keys[: len(keys) * 3 // 4]}
+    train = {k: truth[k] for k in keys[: int(len(keys) * coverage)]}
+    faults = random.Random(seed + 713)
+    for k in train:
+        if faults.random() < noise:
+            train[k] = tuple(faults.sample(range(N), 3))
     groups = defaultdict(Counter)
     for (x, o), dest in train.items():
         groups[x % 8, o][tuple((v - x) % N for v in dest)] += 1
@@ -42,6 +50,14 @@ def run(seed, structured):
     for (x, o), dest in train.items():
         classes[find(x), o][tuple((v - x) % N for v in dest)] += 1
     inferred = {k: c.most_common(1)[0][0] for k, c in classes.items()}
+    clean = train.copy()
+    for x, o in train:
+        key = find(x), o
+        votes = classes[key]
+        if sum(votes.values()) >= 5 and votes[inferred[key]] >= 0.6 * sum(
+            votes.values()
+        ):
+            clean[x, o] = tuple((x + a) % N for a in inferred[key])
     for depth in (1, 4, 12):
         cases = []
         for _ in range(2000):
@@ -54,7 +70,14 @@ def run(seed, structured):
                 result = truth[x, op]
                 x = result[port]
             cases.append((start, commands, missing, result))
-        for mode in ["exact", "shared", "cache", "inferred", "inferred_cache"]:
+        for mode in [
+            "exact",
+            "shared",
+            "cache",
+            "inferred",
+            "inferred_cache",
+            "inferred_clean",
+        ]:
             cache = {}
             for epoch in (1, 2):
                 assigned = right = novel = correct_new = calls = hits = 0
@@ -62,7 +85,7 @@ def run(seed, structured):
                     novel += missing
                     for op, port in commands:
                         if (x, op) in train:
-                            out = train[x, op]
+                            out = (clean if mode == "inferred_clean" else train)[x, op]
                         elif mode == "exact":
                             break
                         elif (x, op) in cache:

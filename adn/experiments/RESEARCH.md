@@ -1,6 +1,10 @@
-# ADN | Průběžný stav výzkumu po R09
+# ADN | Průběžný stav výzkumu po R10
 
 **Pracovní pravidlo od R07.** Všechny větve zůstávají otevřené. Dřívější doporučení zúžit výběr mají historickou platnost. Nové běhy přidáváme po jednotlivých otázkách. Otevřená větev nemusí mít v každém kole nový trénink. Rozdíl do jednoho procentního bodu sám o sobě nestačí k vyřazení.
+
+## Rozhodnutí po R10
+
+[ADN-R a naměřená data](r10/README.md). Přenos stavu urychlil četnostní model. Zlepšení BPB o 0,81 % s třídami znaků nedosáhlo prahu 1 %. V syntetických cestách pomohla odvozená pravidla, přepis paměti ale ničil platné výjimky. Další test má rozlišit šum od opakovaných výjimek při pevném paměťovém limitu. Dřívější větve zůstávají otevřené.
 
 ## Rozhodnutí po R09
 
