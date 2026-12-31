@@ -1,6 +1,10 @@
-# ADN | Průběžný stav výzkumu po R12
+# ADN | Průběžný stav výzkumu po R13
 
 **Pracovní pravidlo od R07.** Všechny větve zůstávají otevřené. Dřívější doporučení zúžit výběr mají historickou platnost. Nové běhy přidáváme po jednotlivých otázkách. Otevřená větev nemusí mít v každém kole nový trénink. Rozdíl do jednoho procentního bodu sám o sobě nestačí k vyřazení.
+
+## Rozhodnutí po R13
+
+[Společný rastr, pyramida a růst](r13/README.md). Primární směr je zrychlení společného základu s řídkými opravami. Vedlejší experimenty jsou selektivní aktivace 2×2 a konsolidace lokálních výjimek podle přínosu. Četnostní růst sám o sobě nepřinesl praktické zlepšení.
 
 ## Rozhodnutí po R12
 
