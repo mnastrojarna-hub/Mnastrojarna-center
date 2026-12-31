@@ -87,8 +87,12 @@ def raster(train_seqs, seqs):
 
 
 def core(name, seqs):
-    """Probability a pretrained model gives to every correct token (same order as raster())."""
+    """Probability a pretrained model gives to every correct token (same order as raster()), and its parameter count."""
     model = AutoModelForCausalLM.from_pretrained(name).eval()
+    return score(model, seqs), sum(q.numel() for q in model.parameters())
+
+
+def score(model, seqs):
     by_len, res = np.argsort([len(s) for s in seqs]), [None] * len(seqs)
     with t.inference_mode():
         for a in range(0, len(seqs), 48):
@@ -99,7 +103,7 @@ def core(name, seqs):
             lp = model(x).logits[:, :-1].log_softmax(-1).gather(-1, x[:, 1:, None]).squeeze(-1)
             for r, i in enumerate(idx):
                 res[i] = lp[r, : len(seqs[i]) - 1].double().exp().numpy()
-    return np.concatenate(res), sum(q.numel() for q in model.parameters())
+    return np.concatenate(res)
 
 
 def per_window(bits, seqs):

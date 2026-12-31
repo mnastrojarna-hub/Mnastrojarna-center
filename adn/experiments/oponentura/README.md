@@ -15,6 +15,8 @@ hodnotu z Codexova CSV, teprve potom počítá něco nového.
 | `deeper_table.py` | R12–R14: obyčejný rastr o jeden a dva bajty hlubší, prořezaný stejným pravidlem na stejnou velikost | hloubka 5 při limitech 1, 4, 8, 16 = řádky `base` v `r12/sweep.csv` (BPB i MB) | `deeper_table.csv` |
 | `llm_raster.py` | jádro ADN-R ve skutečném měřítku: předtrénované GPT-2 čtyř velikostí na oknech R11, samotné a s rastrem zkušeností nad stejnými 110 000 trénovacími okny | bajtový rastr hloubky 5 dává 1,8253 jako v R11 | `llm_raster_7000.csv`, `llm_raster_2000.csv` |
 | `llm_pairs.py` | malé jádro s rastrem proti většímu jádru bez něj, párově na stejných oknech | | `llm_pairs.csv` |
+| `weight_table.py` | původní předpoklad majitele: každá matice vah GPT-2 přepsaná na K různých hodnot (tabulka + adresa), bez doučení; samotné i s rastrem | přesný model vychází stejně jako v `llm_raster.py` (hlídá `weight_table_pairs.py`) | `weight_table.csv` |
+| `weight_table_pairs.py` | kvalita proti bajtům; větší síť s hrubou tabulkou proti menší síti s přesnými vahami | | `weight_table_pairs.csv` |
 | `r18_switches.cpp` | R18-A: kolik voleb se rastr skutečně učí a kolik příkladů k tomu potřebuje | `raster.csv`, `stress.csv`, `oracle.csv` po `bash core.sh` vycházejí na bajt stejně jako zveřejněné | `r18_switches.csv` |
 | `edges_ctrl.py` | R07-B: smyčka z `r07/edges.py` a k ní triviální kontroly (hustý model oříznutý na největší váhy, L1) | všech 3 240 hodnot `r07/edges.csv` shodných | `edges_ctrl_summary.csv` |
 | `report.py` | vytiskne tabulky z `results/` | | |
@@ -32,6 +34,9 @@ python ../$R/oponentura/deeper_table.py ../$R/r09/lm.py $DATA ../$R/r11 deeper_t
 python ../$R/oponentura/llm_raster.py   ../$R/r09/lm.py $DATA ../$R/r11 . 7000 distilgpt2 gpt2
 python ../$R/oponentura/llm_raster.py   ../$R/r09/lm.py $DATA ../$R/r11 sub 2000 distilgpt2 gpt2 gpt2-medium gpt2-large
 python ../$R/oponentura/llm_pairs.py pairs.csv sub
+mkdir wt && python ../$R/oponentura/weight_table.py ../$R/r09/lm.py $DATA ../$R/r11 wt 1000 \
+    distilgpt2:0,256,16,8,16c,8c gpt2:0,256,16,8,16c,8c gpt2-medium:16,16c,8c gpt2-large:16,16c,8c
+python ../$R/oponentura/weight_table_pairs.py wt_pairs.csv wt sub
 ```
 
 `llm_raster.py` stahuje veřejné váhy GPT-2 z Hugging Face (0,3 až 3,2 GB) a běží na procesoru: nejmenší model

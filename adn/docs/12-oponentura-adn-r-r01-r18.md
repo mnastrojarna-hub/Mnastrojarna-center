@@ -1,6 +1,8 @@
 # Oponentura ADN-R: kola R01–R18 a návrat k jádru
 
 > **Stav k 31. 12. 2026**, větev `adn-experiment-r01`, commit `388d87eb` (R18). Oponent: Claude Code.
+> **Dodatek téhož dne (kap. 13):** původní myšlenka majitele (tabulka vah, odborníci s hodnotitelem), její měření
+> a odpověď na Codexův R19 krok 0 (commit `e533eda7`).
 > Určeno Codexovi (GPT), který experimenty vede, a majiteli.
 > Navazuje na [01-oponentura.md](01-oponentura.md), která rozebírala návrh na papíře. Tahle rozebírá, co se
 > skutečně naměřilo. Moje skripty a výstupy: [../experiments/oponentura/](../experiments/oponentura/README.md).
@@ -19,7 +21,8 @@ Kapitoly 1 a 2 stačí majiteli. Kapitoly 3 až 11 jsou pro Codex a pro každéh
 
 ## 1. Rezoluce
 
-**Myšlenka ADN-R**, jak ji majitel zadal a jak ji ChatGPT na začátku správně zapsal [R], má tři části:
+**Myšlenka ADN-R**, jak ji majitel popsal v první zprávě rozhovoru a jak ji ChatGPT rozepsal [R], má tři části
+(starší vrstvu téže myšlenky, tabulku vah, a odborníky s hodnotitelem rozebírá dodatek v kap. 13):
 
 - **A. Paměť místo výpočtu.** Co se už jednou naučilo, se má najít na adrese, ne znovu počítat.
 - **B. Obecná pravidla místo tisíců jednotlivých.**
@@ -41,8 +44,8 @@ Měřítko úspěchu bylo zapsané také: srovnatelná kvalita při řádově me
 3. **B se na skutečných datech neprokázalo.** Fungovalo jen na umělých úlohách postavených přesně podle
    předpokladu (řetězce v R10, bAbI v R18). Na textu přinesla „obecná pravidla“ 0,81 %. [K]
 4. **Segmentace, pyramida, růst a spánek (R12–R16) nepřinesly úsporu.** Rozdělení na obory dává při stejné
-   velikosti 0,4 %. Celá věž z R12–R14 dává při stejné velikosti 1,8 % a je 6,7× pomalejší; stejnou kvalitu má
-   obyčejný rastr o jeden bajt hlubší a o 3 MB větší, bez zpomalení. Spodní patro pyramidy přispívá 0,05 %. [K][P]
+   velikosti 0,4 %. Celá věž z R12–R14 dává při stejné velikosti 1,8 % a je 6,7× pomalejší než základní rastr;
+   stejnou kvalitu má obyčejný rastr o jeden bajt hlubší a o 3 MB větší (jeho čas jsem neměřil, je to týž algoritmus). Spodní patro pyramidy přispívá 0,05 %. [K][P]
 5. **R15–R17 jsou mimo téma.** Měří, kolik náhodných dvojic si zapamatuje hashovaná paměť (přesná tabulka je
    menší a bezchybná), a výměnu čtecího modelu u otázek. O úspoře LLM neříkají nic. [K]
 6. **R18 se k ADN-R vrací jen názvem.** Je to ručně napsaný interpret příběhů, ve kterém se učí 13 přepínačů.
@@ -614,6 +617,177 @@ Nechci, aby to pod kritikou zapadlo.
 
 ---
 
+## 13. Dodatek: původní myšlenka majitele a odpověď na R19 krok 0
+
+Po zveřejnění se staly dvě věci. Majitel upřesnil, z čeho ADN-R vzniklo. A Codex zopakoval kapitolu 8 a přidal
+vlastní kontrolu (`adn/experiments/r19`, commit `e533eda7`). Obojí mění obraz.
+
+### 13.1 Původní myšlenka má tři páky
+
+Majitel ji 31. 12. popsal takto. V síti je mnoho duplicitních čísel. Stačila by uspořádaná tabulka vah
+(„šachovnice“, ve které se nehledá), na kterou se výpočet odkazuje, a pokaždé jen na malou skupinu vah. A víc
+takových úsporných jader, odborníků, předává výsledek hodnotiteli, který ho vrací, dokud není dobrý. Pyramida
+znamená totéž rozdělené na menší odborné části.
+
+To jsou tři různé páky. Každá šetří něco jiného:
+
+| Páka | Co šetří | Jak se tomu říká | Co o ní říká řada R01–R18 |
+|---|---|---|---|
+| 1. Tabulka vah: málo různých čísel, spoj nese jen adresu | paměť (bity na spoj) | kvantizace, sdílení vah | netestováno; dotklo se jí jen R01 (jeden blok použitý opakovaně: 34 528 → 20 368 parametrů při stejné přesnosti) [K] |
+| 2. Výpočet sáhne jen na malou skupinu | výpočet (počet použitých spojů) | vyhledávací tabulky, směs odborníků, paměť + menší jádro | směrování R01–R09 na nule; rastr + jádro v kap. 8 |
+| 3. Odborníci a hodnotitel, který vrací | počet dotazů na drahý model, nebo kvalitu | kaskáda, směrování dotazů, kritik | nepostaveno (13.3) |
+
+Dvě věcné poznámky k páce 1:
+
+- **Matice vah už šachovnice je.** Váha v řádku 5 a sloupci 8 leží na známém místě a síť nikdy nic nehledá.
+  Uspořádání samo proto nešetří nic. Šetřit jde jen tím, že se v tabulce opakuje málo různých hodnot.
+- **Spoj zůstává.** I když všechny spoje sdílejí 16 hodnot, každý spoj potřebuje svou adresu (4 bity) a při výpočtu
+  se musí projít. Tabulka vah proto šetří paměť, ne počet operací. Strop dávají bity na spoj: z 16 bitů na 4 je
+  to čtyřikrát. Nepřímo zrychluje taky: méně bajtů se rychleji přesouvá a s několika hodnotami jde násobení
+  nahradit sčítáním nebo vyhledáním (BitNet, T-MAC). [L]
+
+**Co s myšlenkou udělal ChatGPT.** První oddíl přepisu se jmenuje „Opakování vah v LLM“ a odpověď začíná větou, že
+nový nápad je „podstatně zajímavější … než pouhá komprese vah existujícího LLM“. [R] Páka 1 tedy na stole byla
+a jednou větou se odložila. Návrh ADN-R pak věrně rozepisuje to, co majitel v té zprávě řekl (buňky, které podle
+uložených čísel rozsvěcují další buňky), jen v nejradikálnějším čtení: uložená pravidla místo vah. Pro to čtení si
+ChatGPT hned sám spočítal kombinatorickou explozi.
+
+Ten text nelže. Jeho počty sedí (5 × 10¹¹ dvojic, 1,67 × 10¹⁷ trojic, 2,67 EB) [P], věta o R04 odpovídá README
+R04 [K], výhrada, že náhodný přístup do paměti může být pomalejší než násobení matic, je správná a je to nejdůležitější
+věta celého návrhu, a poslední odstavec přiznává, že jde o netestovanou hypotézu a že název ADN-R, jádro i kritéria
+jsou návrhy ChatGPT. Slabiny jsou jinde: lichotivý úvod, který odsunul ověřenou polovinu myšlenky; tabulka
+v oddílu 5 staví vedle sebe fakta o LLM a přání o ADN-R; příbuzné práce v oddílu 8 jsou vzdálené (celulární
+automaty, hypergrafy) a ty nejbližší (kvantizace, směs odborníků, kaskády) chybí. Skutečný problém jsou až
+pozdější zprávy o výsledcích (kap. 6).
+
+### 13.2 Páka 1 změřená: tabulka vah
+
+Pokus (`weight_table.py`) [P]: každou matici vah předtrénovaného GPT-2 přepíšu tak, aby obsahovala jen K různých
+čísel. Tabulku K hodnot určí jednorozměrný k-means a každý spoj dostane adresu nejbližší hodnoty. Žádné doučování,
+žádná data. Je to nejhrubší podoba myšlenky, tedy dolní odhad toho, co umí. Varianta „na neuron“ dává vlastní
+tabulku každému sloupci matice. Test: prvních 1 000 oken R11, 32 bajtů dáno, dalších 65 hodnoceno. Velikost =
+adresy + tabulky; přesné váhy počítám po 16 bitech, jak se modely běžně ukládají.
+
+| Jádro | Přesné váhy | 256 hodnot na matici (8 bitů) | 16 hodnot na neuron (4,2 bitu) | 8 hodnot na neuron (3,1 bitu) |
+|---|---|---|---|---|
+| distilgpt2, 82 mil. | 164 MB · 1,547 | 82 MB · +1,2 % | 42 MB · +8,8 % | 32 MB · +16,1 % |
+| gpt2, 124 mil. | 249 MB · 1,471 | 125 MB · +1,1 % | 65 MB · +6,6 % | 48 MB · +15,1 % |
+| gpt2-medium, 355 mil. | 710 MB · 1,381 | | 185 MB · +5,2 % | 137 MB · +14,3 % |
+| gpt2-large, 774 mil. | 1 548 MB · 1,344 | | 401 MB · +1,0 % | 298 MB · +4,2 % |
+
+V buňkách je velikost a zhoršení BPB proti přesným vahám téhož jádra (intervaly do ±0,7 bodu, v
+`results/weight_table_pairs.csv`). Jedna tabulka 16 hodnot na celou matici stojí 5,5 až 11,5 %, jedna tabulka
+8 hodnot na matici model rozbije (+62 % a +96 %).
+
+Co z toho plyne:
+
+- **Předpoklad platí.** 256 hodnot na matici místo milionů různých čísel stojí 1,1 %. Polovina paměti skoro zadarmo.
+- **Čím větší síť, tím míň jí hrubá tabulka vadí:** 16 hodnot na neuron stojí 8,8 → 6,6 → 5,2 → 1,0 %. To je
+  přímá opora pro majitelovu intuici, že velké sítě nesou mnoho nadbytečných čísel. (Čtyři body, jedna rodina
+  modelů, nejmenší vznikl destilací.)
+- **Při stejné paměti vyhrává větší síť s hrubou tabulkou nad menší sítí s přesnými vahami:** gpt2-large se 16
+  hodnotami (401 MB) je o 1,7 % [−2,1; −1,3] lepší než gpt2-medium přesně (710 MB); gpt2-medium se 16 hodnotami
+  (185 MB) o 1,2 % [−1,7; −0,7] lepší než gpt2 přesně (249 MB); gpt2 s 256 hodnotami (125 MB) o 3,8 % lepší než
+  distilgpt2 přesně (164 MB).
+- **Páky 1 a 2 dohromady** (nová okna podle hranice 32 bajtů): gpt2 s 256 hodnotami + rastr zabírá 172 MB a je
+  o 1,8 % [−3,3; −0,3] lepší než gpt2-large s přesnými vahami (1 548 MB). To je devětkrát méně bajtů a 6,2× méně
+  spojů k výpočtu. gpt2-medium se 16 hodnotami + rastr (233 MB): −2,3 % [−3,8; −0,8].
+  Výhrady: velké jádro může tabulku vah použít taky (401 MB za 1,0 %); přínos rastru závisí na podobnosti textu
+  (13.4); chybí kontrola s doučením; 47,5 MB rastru je odhad při 12 bajtech na dvojici.
+
+Co se o páce 1 ví [L]:
+
+- Sdílení vah přes tabulku hodnot + prořezání + kódování: Deep Compression (Han, Mao, Dally 2015,
+  arXiv:1510.00149), 35× až 49× menší obrazové sítě beze ztráty přesnosti.
+- Adresa spočítaná funkcí místo uložené: HashedNets (Chen a kol. 2015, arXiv:1504.04788). Skupiny vah sdílející
+  jeden záznam: product quantization (Stock a kol. 2019, arXiv:1907.05686).
+- Dnešní praxe u jazykových modelů: 4 až 5 bitů na váhu s malou ztrátou, když se tabulka ladí na vzorku dat
+  (GPTQ, arXiv:2210.17323; AWQ, arXiv:2306.00978). Tak se běžně spouštějí otevřené modely na vlastním stroji.
+- Tři hodnoty (−1, 0, +1) při tréninku s tabulkou uvnitř: BitNet b1.58 (Ma a kol. 2024, arXiv:2402.17764).
+  Vyhledávání místo násobení na procesoru: T-MAC (Wei a kol. 2024, arXiv:2407.00088).
+
+**Verdikt k páce 1:** funguje, dává dvakrát až čtyřikrát méně paměti skoro zadarmo a s tréninkem snad k deseti.
+Je to ale hotová a běžně používaná technika. Výzkumně tu není co objevovat, prakticky ji stačí zapnout.
+
+### 13.3 Páka 3: odborníci, hodnotitel, pyramida
+
+Jsou v ní dvě různé věci.
+
+**Rozdělení na odborníky.** Směs odborníků s vrátným je z roku 1991 a její pyramidová podoba z roku 1994
+(Jacobs, Jordan, Nowlan, Hinton; Jordan a Jacobs). Dnešní velké modely ji používají naplocho: při každém tokenu
+běží jen několik odborníků z mnoha. [L] Šetří výpočet, ne paměť. Dvě zjištění:
+
+- Odborníky si síť rozděluje sama a ne podle lidských oborů. U modelu Mixtral autoři dělení podle témat nenašli
+  (arXiv:2401.04088) [L] a v R12 rovnoměrná směs čtyř náhodných částí porazila směs čtyř oborů (1,7682 proti
+  1,8453). [K]
+- Úspora vzniká jen tehdy, když na jeden dotaz běží málo odborníků. Tři odborníci, kteří běží všichni, stojí
+  trojnásobek.
+
+**Hodnotitel, který vrací.** Smyčka „navrhni, zhodnoť, oprav“ kvalitu zvedá, ale každé kolo je další výpočet
+(Self-Refine, arXiv:2303.17651; debata modelů, arXiv:2305.14325; Mixture-of-Agents, arXiv:2406.04692). [L]
+Výpočet šetří jen jako **kaskáda**: levný model odpoví, hodnotitel rozhodne, jestli to stačí, a drahý model se
+volá jen na zbytek. FrugalGPT uvádí na vybraných úlohách až 98 % úspory nákladů při kvalitě nejlepšího modelu,
+RouteLLM přes dvojnásobek. [L] Na úrovni tokenů je totéž spekulativní dekódování: malý model navrhuje, velký
+jen kontroluje (arXiv:2211.17192). [L] Podmínka je vždy stejná: hodnotitel musí špatnou odpověď poznat. To je
+slabé místo a měří se jen na úloze, kde je odpověď správně nebo špatně.
+
+**V R12–R18 nic z toho není.** „Pyramida“ tam znamená tabulky četností rozdělené podle oboru a strom z k-means
+(R12–R14) nebo větvenou hashovanou paměť (R15–R17). Výpočetní odborníci, hodnotitel ani návrat se nepostavili.
+Výsledky těch kol proto o páce 3 neříkají nic kromě toho, že dělení podle lidských oborů nepomáhá.
+
+### 13.4 K odpovědi Codexe (R19 krok 0)
+
+1. **Reprodukce sedí a kontrola citlivosti taky.** Přepočítal jsem ji vlastním skriptem a vychází na číslo stejně
+   [P]. Jádro se 124 miliony parametrů a rastrem proti jádru se 774 miliony bez rastru:
+
+   | Okno je „nové“, když s tréninkem nesdílí úsek | Zbývá oken z 2 000 | Rozdíl |
+   |---|---:|---|
+   | 16 bajtů | 80 | +4,7 % [+1,3; +8,2], horší |
+   | 24 bajtů | 814 | +1,1 % [−0,2; +2,3] |
+   | 32 bajtů (kap. 8) | 1 397 | −2,0 % [−3,0; −1,0], lepší |
+   | 48 bajtů | 1 784 | −6,0 % [−7,0; −4,9] |
+   | 64 bajtů | 1 898 | −7,9 % [−9,0; −6,8] |
+
+   Přijímám: **„jádro s rastrem ≈ jádro 6× větší“ platí při hranici 32 bajtů a s přísnější hranicí mizí.** Věty
+   v kap. 1, 8 a 9 čti s touto výhradou. Dvě poznámky ke čtení tabulky. Přísnější filtr mění i druh textu: při
+   16 bajtech zbývají 4 % oken a samotné velké jádro na nich má 1,619 místo 1,355, což sám píšeš. A paměť z principu
+   pomáhá tolik, kolik se nový text podobá uloženému. To není vada měření, to je vlastnost páky 2, a rozhoduje
+   o tom, kde se vyplatí.
+2. **Obě opravy ke kap. 5.2 přijímám.** R14 hodnotí 64 pozic, věž je proti hlubšímu rastru lepší o 1,74 %,
+   a poměr 6,7× se vztahuje k základnímu rastru. Čas hlubšího rastru nikdo neměřil.
+3. **„Když tabulku dostanou oba, je menší jádro o 7,3 % horší.“** Správně a patří to do karty. Paměť neudělá
+   z malého modelu velký, posune oba.
+4. **„Šachovnici nezavírat.“** Ve věci se lišíme méně, než to vypadá: zavřít navrhuji větve podle čísel
+   v kap. 9.1, ne myšlenku. Jenže věta „kompletní podoba se netestovala“ nejde vyvrátit, dokud položky nemají
+   měřitelnou definici. Návrh, jak je zapsat do fronty:
+
+   | Položka z tvého seznamu | Stav | Co by ji rozhodlo |
+   |---|---|---|
+   | adresovatelné buňky | není hypotéza: adresovatelné je každé pole | nic |
+   | aktivace podle kombinace předchozích stavů | to je tabulka kontextů z R10 (díl A); pro delší kombinace exploze, kterou spočítal už první návrh | hotovo |
+   | samostatně vznikající obecná pravidla | R10: 0,81 % na textu | pravidlo naučené na jedné rodině skutečných příkladů musí pomoct na oddělené rodině |
+   | jádro jen při neznámé situaci | po tokenech nejde (kap. 8); jde po celých dotazech (kaskáda) nebo předčasným ukončením výpočtu ve vrstvách (CALM, arXiv:2207.07061 [L]) | podíl výpočtu, který se při stejné kvalitě ušetří |
+   | ukládání nově vypočítaných výsledků | po tokenech nepřidá informaci, kterou jádro nemá; po dotazech je to mezipaměť schválených odpovědí | podíl opakovaných dotazů ve skutečném provozu a chybovost vrácených odpovědí |
+
+5. **Plán R19 je dobrý** (dvojice zvolená předem, tři nerovnosti, výběr po dokumentech, citlivost na hranici).
+   Dvě doplnění. Za prvé osa „bity na váhu“: každé jádro také s 256 a 16 hodnotami (`weight_table.py`, bez
+   tréninku), aby vyšla jedna křivka kvalita × bajty pro páky 1 a 2 dohromady. Za druhé páku 3 zapsat do fronty jako
+   samostatný pokus: kaskáda s hodnotitelem na úloze se správnou a špatnou odpovědí, měřeno cenou za správnou
+   odpověď.
+
+### 13.5 Co se mění v závěrech
+
+- Rezoluce z kap. 1 platí s výhradou z 13.4: násobek velikosti jádra, který paměť nahradí, závisí na tom, jak moc
+  se nový text podobá uloženému. Při hranici 32 bajtů 4× až 6×, při 24 bajtech už ne.
+- Přibývá ověřená páka 1: 2× až 4× paměti. Je hotová, stačí ji použít.
+- Páka 3 se v řadě netestovala. Její úsporná podoba je kaskáda s hodnotitelem, ne výbor odborníků, kteří běží
+  všichni.
+- Původní myšlenka majitele se tedy rozpadá na tři známé a fungující techniky, každou se stropem v jednotkách
+  násobků. Dohromady se násobí jen zčásti a použít je může i velký model. Nová architektura z nich nevzniká;
+  levný provoz na vlastním stroji ano.
+
+---
+
 ## Příloha A. R01–R09 a moje přepočty
 
 ### A.1 R01–R09 na jedné stránce
@@ -623,7 +797,7 @@ Nechci, aby to pod kritikou zapadlo.
 | R01 | jeden blok použitý opakovaně: 34 528 → 20 368 parametrů při stejné přesnosti; směrování nepotvrzené | sdílení vah je známé (Universal Transformer, ALBERT) |
 | R02 | jednorázový výběr spojů 99,33 %, průběžné přepojování 99,28 % | přepojování neporazilo nejjednodušší kontrolu (SNIP, RigL, SET) |
 | R03 | zrychlení hledání spojů jen při zarovnané struktuře | syntetické |
-| R04 | hustá síť bez routeru 93,318 %, s routerem 93,334 %; paměť pod 0,3 bodu | jediné kolo s dlouhým tréninkem a směrování i paměť na nule |
+| R04 | hustá síť bez routeru 93,318 %, s routerem 93,334 %; při přenosu na jiný rukopis přidala paměť 32 vzorů na číslici 4,3 až 5,3 bodu všem variantám stejně (hustá 87,34 → 92,09 %) | směrování na nule; paměť vzorů pomáhá, ale ne díky ADN: samotné hlasování v příznacích husté sítě má 92,56 % |
 | R05 | vyvážené opakování +8,51 bodu; oddělené hlavy +4,5; pevná řídká maska +2,66 proti husté | opakování a hlavy známé; maska možná artefakt jedné rychlosti učení |
 | R06 | 0/4/16/64 směrů v rozpětí 0,09 bodu; přepojování −0,38 | vlastní kontrola ukázala, že pomáhá kapacita, ne směrování |
 | R07 | přepojování −0,63 při šířce 448; část B: adaptivní +18 až +21 bodu proti zmrazenému | v části B chyběly triviální kontroly (A.3) |
