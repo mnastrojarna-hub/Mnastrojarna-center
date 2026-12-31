@@ -27,7 +27,7 @@ const plate = (name: string, r: number, more: unknown[] = []): CadDoc =>
     ],
   }) as unknown as CadDoc;
 /** výsledek bez časů a sbalených těles */
-const facts = (r: BuildResult) => ({ status: r.status.map(({ ms: _ms, ...s }) => (void _ms, s)), metrics: r.metrics, resolved: r.resolved, bodies: r.bodies?.map((b) => ({ ...b, volume: +(b.volume ?? 0).toFixed(6) })), tri: r.mesh!.triangles.length, faces: r.mesh!.faceGroups.length });
+const facts = (r: BuildResult) => ({ status: r.status.map(({ ms: _ms, ...s }) => (void _ms, s.effect ? { ...s, effect: { ...s.effect, dV: +s.effect.dV.toFixed(6), tool: +(s.effect.tool ?? 0).toFixed(6) } } : s)), metrics: r.metrics, resolved: r.resolved, bodies: r.bodies?.map((b) => ({ ...b, volume: +(b.volume ?? 0).toFixed(6) })), tri: r.mesh!.triangles.length, faces: r.mesh!.faceGroups.length });
 /** shoda; objem a plocha na miliontiny (načtené těleso je sčítá v jiném pořadí, liší se poslední číslice) */
 const near = (a: BuildResult, b: BuildResult) => {
   const [x, y] = [facts(a), facts(b)];

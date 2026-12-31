@@ -49,7 +49,9 @@ export function groupComponents<T extends { group?: string }>(comps: readonly T[
   const by = new Map<string, T[]>();
   for (const c of comps) {
     const k = groupKey(c.group);
-    by.set(k, [...(by.get(k) ?? []), c]);
+    const had = by.get(k);
+    if (had) had.push(c);
+    else by.set(k, [c]);
   }
   return [...by.entries()].map(([key, items]) => ({ key, label: groupLabel(key), items }));
 }

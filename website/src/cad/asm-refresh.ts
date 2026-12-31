@@ -106,6 +106,8 @@ export type StaleCopy = { comp: AsmComponent; index: number; part: string } & Co
 export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?: AsmLookup): StaleCopy[] {
   if (!partOf || asm.kind !== "assembly") return [];
   const out: StaleCopy[] = [];
+  // tisíce kusů téhož dílu sdílejí dokument i otisk: díl v záložce a rozdíly se hledají jednou (VE28-02)
+  const seen = new Map<CadDoc, { origin: CopyOrigin | undefined; name: string; st: CopyState | null }[]>();
   (asm.components ?? []).forEach((c, index) => {
     if (asmOf && c.source.kind === "asm") {
       if (subStale(c, partOf, asmOf)) out.push({ comp: c, index, part: c.origin?.part ?? c.name, stale: ["geometry"], local: subLocal(c) ? ["geometry"] : [], legacy: false });
@@ -113,8 +115,15 @@ export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?:
     }
     const name = originName(c);
     if (!name) return;
-    const part = partOf(name, c.origin);
-    const st = copyState(c, part);
+    const doc = (c.source as Extract<AsmComponent["source"], { kind: "part" }>).doc; // název mají jen kopie dílů
+    const known = seen.get(doc) ?? [];
+    let hit = known.find((x) => x.origin === c.origin && x.name === name);
+    if (!hit) {
+      hit = { origin: c.origin, name, st: copyState(c, partOf(name, c.origin)) };
+      known.push(hit);
+      seen.set(doc, known);
+    }
+    const st = hit.st;
     if (st?.stale.length) out.push({ comp: c, index, part: name, ...st });
   });
   return out;
