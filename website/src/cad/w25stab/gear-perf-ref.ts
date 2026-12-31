@@ -16,6 +16,7 @@
  *    vyprázdní) a test pak očekává, že KAŽDÝ případ rozpočet překročí – doklad, že rozpočty 2× zpomalení chytí.
  * Reference platí pro tento stroj (4 jádra) – na jiném procesoru se poměr OCCT : kalibrace může lišit; pak je přeměř
  * (`MCAD_PERF_OUT=<soubor.json>` zapíše naměřené hodnoty).
+ * Vydání 10: stavba kol je po zrychlení objemu 1,3–2× rychlejší; reference jsou středy dvou běhů na GitHubu (stroje se liší až 1,45×).
  */
 import fs from "node:fs";
 
@@ -26,18 +27,18 @@ export const STALE_REF = 0.5;
 
 /** referenční normovaný čas [ms] podle klíče případu `perfKey` */
 export const GEAR_PERF_REF: Record<string, number> = {
-  'doc gear.spur {"z":200}': 1658,
-  'doc gear.spur {"z":24}': 484,
-  'doc gear.helical {"z":60,"beta":20}': 2260,
+  'doc gear.spur {"z":200}': 1750,
+  'doc gear.spur {"z":24}': 370,
+  'doc gear.helical {"z":60,"beta":20}': 1620,
   'doc gear.helical {"z":200,"beta":20}': 3744,
   'doc gear.sprocket {"chain":"08B","z":60,"rows":3}': 2637,
-  'doc gear.cyclodisc {"N":40,"pinCircle":120,"pinD":6,"e":1}': 340,
-  "shape gear.wormwheel {}": 1600,
-  "shape gear.helical {}": 490,
-  "shape gear.herringbone {}": 551,
-  "shape gear.bevel {}": 413,
-  "shape gear.hypoid {}": 644,
-  "shape gear.worm {}": 250,
+  'doc gear.cyclodisc {"N":40,"pinCircle":120,"pinD":6,"e":1}': 270,
+  "shape gear.wormwheel {}": 790,
+  "shape gear.helical {}": 265,
+  "shape gear.herringbone {}": 350,
+  "shape gear.bevel {}": 360,
+  "shape gear.hypoid {}": 320,
+  "shape gear.worm {}": 200,
   "pair {}": 64,
   'pair {"z1":25,"z2":40}': 88,
   'pair {"z1":30,"z2":140,"m":1}': 68,
