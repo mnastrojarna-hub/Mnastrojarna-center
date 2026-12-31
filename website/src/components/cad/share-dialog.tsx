@@ -4,6 +4,7 @@ import { cadLocale, tr } from "@/cad/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createShareLink, groupShareCode, LINK_WARN_CHARS, revokeShare, SHARE_DAYS, SHARE_DEFAULT_DAYS, shareMessage, shareStores, type ShareMode, type ShareResult, type ShareView } from "@/cad/share";
 import type { CadDoc } from "@/cad/types";
+import type { FileShapes } from "@/cad/w28rychlost/file-shapes";
 import { rememberSentLink, staleSentLink } from "@/cad/share-stale";
 import { projectItems } from "@/cad/w28projekt/inventory";
 import { attachedText, countText, lostText, projectCount, sameCount, wholeProject, type ProjectTabs } from "@/cad/w28projekt/whole";
@@ -36,7 +37,7 @@ const ONE_LINE_CHARS = 40;
  * s výchozí platností; změna voleb ho přegeneruje. Dokument se nikdy neposílá na server v čitelné podobě.
  * Krátký odkaz (úložiště na webu nebo Supabase), jinak celý dokument v odkazu s vysvětlením proč.
  */
-export function ShareDialog({ doc: open, tabs, view: wantView, onClose, onFlash, onQrSheet }: { doc: CadDoc; /** otevřené záložky – výkresy dílů a podsestav nakreslené v nich jdou do odkazu také (KT28-19) */ tabs?: ProjectTabs; view: ShareView; onClose: () => void; onFlash: (m: string) => void; /** vlna 25 a15b: QR kód odkazu na list výkresu (`výkres qr odkaz "…"`) */ onQrSheet?: (url: string, pos?: string) => void }) {
+export function ShareDialog({ doc: open, tabs, shapes, view: wantView, onClose, onFlash, onQrSheet }: { doc: CadDoc; /** otevřené záložky – výkresy dílů a podsestav nakreslené v nich jdou do odkazu také (KT28-19) */ tabs?: ProjectTabs; /** hotové tvary dílů (VE28-17) */ shapes?: (d: CadDoc) => Promise<FileShapes | undefined>; view: ShareView; onClose: () => void; onFlash: (m: string) => void; /** vlna 25 a15b: QR kód odkazu na list výkresu (`výkres qr odkaz "…"`) */ onQrSheet?: (url: string, pos?: string) => void }) {
   /** volba „Živě“ (vlna 24 kolo 5, K13): živý odkaz místo snímku – obsluhu zaregistruje aplikace (live/share-live.ts) */
   const onLive = useShareLive();
   const project = useMemo(() => (tabs ? wholeProject(open, tabs) : null), [open, tabs]);
@@ -132,6 +133,7 @@ export function ShareDialog({ doc: open, tabs, view: wantView, onClose, onFlash,
           from: from || undefined,
           view,
           mode: mode === "auto" ? undefined : mode,
+          shapes: async () => shapes?.(doc),
           onProgress: (sent, total) => seq.current === id && total > 256 * 1024 && setProgress(Math.round((sent / total) * 100)),
         });
         if (seq.current !== id || closed.current) {
