@@ -1,5 +1,10 @@
 # ADN a MLab
 
+**[R05 – postupné učení, zapomínání a rozhodnutí o dalším vývoji](experiments/r05/README.md)**
+
+[44 konfigurací a stav důkazů](experiments/r05/BRANCHES.md) · [Konsolidace a změny pravidel](experiments/r05/replay.svg) · [Metoda](experiments/r05/METHODS.md) · [Kontrola](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/52941414041)
+
+
 **[R04 – společné učení na pěti datových sadách a přenos na šestou](experiments/r04/README.md)**
 
 [Graf výsledků](experiments/r04/results.svg) · [Data a metodika](experiments/r04/METHODS.md) · [Kontrola kódu](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/52937533491)
