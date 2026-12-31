@@ -40,6 +40,6 @@ Na počátek sestavy	To the assembly origin
 Poloha i natočení 0; 0; 0 – pro díl kreslený na svém místě ve stroji	Position and rotation 0; 0; 0 – for a part drawn in its place in the machine
 Kusů pole, které drží jejich vzor: {0}	Pattern copies held by their base component: {0}
   hodnota z počtu zubů: {0} – změna: sestava vazba {1} hodnota=N	  value from tooth counts: {0} – change: assembly mate {1} value=N
-Průřez A–A listem přidán. Smažete ho v sekci Pomocné pohledy a řezy.	Section A–A through the blade added. Delete it in the Auxiliary views and sections panel.
+Průřez A–A listem přidán. Smažete ho v sekci Pomocné pohledy a řezy.	Section A–A through the blade added. Delete it in the Auxiliary views and sections section.
   průřez {0}–{0} ukazuje profil listu	  section {0}–{0} shows the blade profile
   průřez listem se na list nevešel – přidejte ho příkazem výkres řez vynesený	  the blade section did not fit on the sheet – add it with the command výkres řez vynesený

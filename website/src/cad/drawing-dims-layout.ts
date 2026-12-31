@@ -44,6 +44,8 @@ export const ROW_STEP = 7;
 const MAX_ROWS = 7;
 /** odkaz delší než tohle [mm listu] uvnitř pohledu už se čte špatně (MO28-115) */
 const LONG_LEAD = 60;
+/** od této délky odkazu [mm listu] smí popis dovnitř pohledu (velké kolo, skříň); běžný list drží texty mimo obrys */
+const INSIDE_LEAD = 100;
 
 const rectOf = (v: PlacedView): Box => ({ x0: v.px, y0: v.py, x1: v.px + v.w * v.s, y1: v.py + v.h * v.s });
 
@@ -336,7 +338,7 @@ export class DimLayout {
     }
     cands.sort((a, b) => a.score - b.score);
     // MO28-115: z nitra velkého pohledu by odkaz vedl přes celý díl – popis na volné místo uvnitř pohledu
-    if (cands.length && Math.min(...cands.map((q) => q.exit)) > LONG_LEAD && this.placeInside(req, view, r, cands, lines, rings, circles)) return true;
+    if (cands.length && Math.min(...cands.map((q) => q.exit)) > INSIDE_LEAD && this.placeInside(req, view, r, cands, lines, rings, circles)) return true;
     // odkaz přes jinou díru až tehdy, když se popis nikam jinam nevejde (B6)
     for (const strict of cands.some((q) => q.over) ? [true, false] : [false])
     for (const keepClear of this.corridors ? [true, false] : [false])

@@ -13083,7 +13083,7 @@ export const DE: Record<string, string> = {
  "průřez {0} mm²": "Querschnitt {0} mm²",
  "Průřez {0}–{0} vložen.": "Querschnitt {0}–{0} eingefügt.",
  "Průřez a × b": "Querschnitt a × b",
- "Průřez A–A listem přidán. Smažete ho v sekci Pomocné pohledy a řezy.": "Schnitt A–A durch das Schaufelblatt hinzugefügt. Löschen im Bereich Hilfsansichten und Schnitte.",
+ "Průřez A–A listem přidán. Smažete ho v sekci Pomocné pohledy a řezy.": "Schnitt A–A durch das Schaufelblatt hinzugefügt. Löschen im Abschnitt Hilfsansichten und Schnitte.",
  "Průřez d2": "Querschnitt d2",
  "Průřez jde po pohledu i táhnout.": "Der Querschnitt lässt sich auch entlang der Ansicht ziehen.",
  "Průřez je oblouk elipsy (nebo kuželosečky s parametrem rho) tečný k oběma plochám: D1 se odměří na první ploše, D2 na druhé. První plocha = plocha z pole výše, jinak plocha s normálou nejvíc nahoru (+Z, pak +Y, +X). Přímá hrana mezi rovinnými plochami a kruhová hrana se stálým průřezem (rovina ⟂ osa, souosý válec/kužel) jsou přesné; jiné hrany se proloží šablonováním průřezů (přibližně, ⚠). Vnitřní hrany materiál přidají.": "Der Querschnitt ist ein Ellipsenbogen (oder Kegelschnitt mit Parameter rho), tangential zu beiden Flächen: D1 wird auf der ersten Fläche gemessen, D2 auf der zweiten. Erste Fläche = Fläche aus dem Feld oben, sonst die Fläche, deren Normale am stärksten nach oben zeigt (+Z, dann +Y, +X). Eine gerade Kante zwischen ebenen Flächen und eine Kreiskante mit konstantem Querschnitt (Ebene ⟂ Achse, koaxialer Zylinder/Kegel) sind exakt; andere Kanten werden per Loft der Querschnitte angenähert (⚠). Konkave Kanten fügen Material hinzu.",

@@ -5,6 +5,7 @@
  * Zámek, Mez vzdálenosti / úhlu; Ozubení, Hřeben, Šroub, Vačka, Kardan) a průvodce zadáním – entity (plochy, hrany, vrcholy)
  * postupně podle cad/mate-spec.ts ze seznamů nebo kliknutím na plochu v modelu, pak hodnoty (poměr, stoupání, meze) a potvrzení.
  */
+import { compLabel } from "@/cad/w28klikani/comp-labels";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt } from "@/cad/agent-asm";
 import { cad } from "@/cad/client";
@@ -256,10 +257,7 @@ export function KinMatePicker({
     onPatch(resetSlot(mate, s.key));
     defaulted.current = false;
   };
-  const optionLabel = (x: AsmComponent) => {
-    const same = (doc.components ?? []).filter((y) => y.name === x.name);
-    return same.length > 1 ? `${x.name} (${same.indexOf(x) + 1})` : x.name;
-  };
+  const optionLabel = (x: AsmComponent) => compLabel(doc.components, x);
   const compSelect = (value: string, list: AsmComponent[], onChange: (id: string) => void, attr: string) => (
     <select data-kin-comp={attr} aria-label={tr("Komponenta")} value={value} onChange={(e) => onChange(e.target.value)} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12px] outline-none focus:border-brand">
       {list.map((x) => (
