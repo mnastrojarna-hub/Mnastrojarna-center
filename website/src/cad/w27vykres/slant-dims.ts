@@ -4,6 +4,7 @@
  * návrh pustí hned nad hotovým listem, omezené na šikmé plochy; kóty nesou klíč `auto`, takže se po změně modelu přegenerují
  * a smazané se nevracejí jako ostatní Chytré kóty.
  */
+import { clearAngles } from "../w28klikani/clear-angles";
 import { proj, type Cam, type DrawingOptions, type DrawingResult } from "../drawing";
 import { brepRequirements, featureNames } from "../dim-brep";
 import type { SmartDims } from "../drawing-dims";
@@ -72,7 +73,9 @@ export function withSlantDims<T extends DrawingResult & { smart?: SmartDims }>(d
       seen.set(k, i);
       key.set(x.ann, i > 1 ? `${k}#${i}` : k);
     }
-    const annotations = f.anns.map((a, i) => (a.auto ? a : { ...a, auto: key.get(a) ?? `slant:${i}` }));
+    const anns = clearAngles(out, f.anns, new Set(f.added.map((x) => x.ann.id)));
+    f.added.forEach((x) => key.set(anns.find((a) => a.id === x.ann.id) ?? x.ann, key.get(x.ann)!));
+    const annotations = anns.map((a, i) => (a.auto ? a : { ...a, auto: key.get(a) ?? `slant:${i}` }));
     return { ...out, smart: { ...smart, annotations } };
   } catch {
     return out; // kóty navíc nesmí shodit list – chybějící ohlásí kontrola kót

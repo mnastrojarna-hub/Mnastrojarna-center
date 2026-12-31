@@ -9,6 +9,7 @@ import { testKit } from "../w26vykres/testkit";
 import type { DrawingAnnotation, DrawingDoc, Vec2 } from "../types";
 import { bladeMid } from "./blade-cut";
 import { firstSection } from "./first-section";
+import { through } from "./clear-angles";
 import { edgeSpan, flankPairs } from "./flank-pairs";
 
 let run: Awaited<ReturnType<typeof testKit>>;
@@ -75,6 +76,14 @@ describe("MO28-114: celková délka, průřez listem, šířky zámku", () => {
     expect(q.pick?.cuts?.[0]).toMatchObject({ form: "removed", parent: "front" });
     expect(q.r.extraViews?.some((v) => v.form === "removed" && v.parts === 1)).toBe(true);
     expect(q.lens).toEqual(expect.arrayContaining([40, 76]));
+  }, 120000);
+
+  it("hodnoty úhlů boků zámku nepřetíná čára jiné kóty (MO28-115)", async () => {
+    const q = await sheetOf(BLADE);
+    const ang = q.anns.filter((a) => a.type === "dim" && a.kind === "angle");
+    expect(ang.length).toBeGreaterThan(0);
+    const r = withAnnotations(q.r, q.anns);
+    for (const a of ang) expect(through(r, a.id)).toBe(0);
   }, 120000);
 
   it("výkres auto umístí průřez listem na hotový list", async () => {
