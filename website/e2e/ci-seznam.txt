@@ -71,6 +71,7 @@ cad-w27-lista E2E_WHO=telefon
 cad-perf-responsive
 cad-w28-okno
 cad-w28-okno-prace
+cad-w28-zmena
 cad-w20-3d
 cad-nowebgl
 w26vykon/cad-perf-reopen
