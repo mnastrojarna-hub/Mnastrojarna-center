@@ -18,6 +18,8 @@ export type Sector = {
   z1: number;
   /** skupina stejných ploch kolem osy u každé plochy; −1 = plocha sama souměrná (střed na ose) */
   group: Int32Array;
+  /** úhel těžiště plochy kolem osy od `e1` */
+  at: Float64Array;
 };
 
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -69,6 +71,7 @@ export function symmetryOf(s: Surface, p: V3, d: V3): Sector | null {
   }
   const tol = 1.5e-3 * r1;
   const group = new Int32Array(count).fill(-1);
+  const at = new Float64Array(count);
   const groups: { r: number; z: number; a: number; at: number[] }[] = [];
   for (let f = 0; f < count; f++) {
     const a = sum[4 * f];
@@ -79,11 +82,11 @@ export function symmetryOf(s: Surface, p: V3, d: V3): Sector | null {
     if (r < tol) continue;
     let g = groups.findIndex((q) => Math.abs(q.r - r) < tol && Math.abs(q.z - z) < tol && Math.abs(q.a / a - 1) < 0.01);
     if (g < 0) g = groups.push({ r, z, a, at: [] }) - 1;
-    groups[g].at.push(Math.atan2(y, x));
+    groups[g].at.push((at[f] = Math.atan2(y, x)));
     group[f] = g;
   }
   const n = groups.reduce((m, g) => gcd(m, g.at.length), 0);
-  const base = { e1, e2, r0, r1, z0, z1, group };
+  const base = { e1, e2, r0, r1, z0, z1, group, at };
   if (!groups.length) return { n: 0, a0: 0, ...base };
   if (n < 2) return null;
   const T = TAU / n;

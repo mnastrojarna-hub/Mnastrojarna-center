@@ -34,3 +34,8 @@ Pozice {0}: díl je ve všech pohledech schovaný za jinými – zapněte řez.	
 Řez A–A přidán, aby byly vidět díly uvnitř sestavy. Vypnete ho v panelu Řez.	Section A–A added so that the parts inside the assembly are visible. Turn it off in the Section panel.
 Řez A–A přidán, aby byla vidět dutina dílu. Vypnete ho v panelu Řez.	Section A–A added so that the inside of the part is visible. Turn it off in the Section panel.
 Vybrat všechny podle polohy ({0})	Select all in order of position ({0})
+Vkládat na počátek sestavy	Insert at the assembly origin
+díl kreslený na svém místě zůstane, kde je; jinak se odloží vedle	a part drawn in place stays where it is; otherwise it is put alongside
+Na počátek sestavy	To the assembly origin
+Poloha i natočení 0; 0; 0 – pro díl kreslený na svém místě ve stroji	Position and rotation 0; 0; 0 – for a part drawn in its place in the machine
+Kusů pole, které drží jejich vzor: {0}	Pattern copies held by their base component: {0}

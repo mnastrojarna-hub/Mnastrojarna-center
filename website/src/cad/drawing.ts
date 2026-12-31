@@ -56,7 +56,7 @@ import { fastBounds } from "./fastbox";
 import { curveArcs2d, dropSeams } from "./w27vykres/curve-seams";
 import { edgePaths, splitPaths } from "./w27velky/edge-paths";
 import { partHlr, type PartHlr } from "./w28pamet/one-hlr";
-import { kernelMissesOutline, meshHide, wantsMeshHide } from "./w28motor/mesh-hide";
+import { allowMeshError, kernelMissesOutline, meshHide, wantsMeshHide } from "./w28motor/mesh-hide";
 import { explodeShape, type ExplodedShape } from "./w27vykres/explode-shape";
 import { uniqueLines } from "./w27vykres/explode";
 import { balancedShift } from "./w27vykres/balance";
@@ -1571,6 +1571,7 @@ const NO_GEO: Geo = { lines: [], arcs: [], ents: [] };
 const partOf =
   (what: "all" | "sharp" | "tan"): PartView =>
   (shape, cam, hidden, tol, soon) => {
+    allowMeshError(shape, 2 * tol);
     const raw = rawView(shape, cam, what !== "all");
     if (hidden || soon) hiddenGeom(raw, shape);
     else if (raw.hiddenSrc) {
@@ -2759,8 +2760,9 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     for (const ax of turnedCylinders(circlesAll)) {
       const items = ax.items.slice(-STACK_MAX);
       // průměry jsou jako délky vidět v řezu, který osu obsahuje; jinak v pohledu kolmém na osu
-      const inSection = !!secN && !!sectionCell && Math.abs(dot(ax.a, secN)) < 1e-3 && Math.abs(dot(ax.base, secN) - opts.section!.offset) < 1e-3;
-      const cands = inSection ? [sectionCell!] : cells.filter((c) => Math.abs(dot(ax.a, c.v.cam.d)) < 1e-3);
+      const cutCell = sectionCell ?? (secKey === "section" ? null : cells.find((c) => c.v.key === secKey)); // řez vedle, nebo na místě pohledu
+      const inSection = !!secN && !!cutCell && Math.abs(dot(ax.a, secN)) < 1e-3 && Math.abs(dot(ax.base, secN) - opts.section!.offset) < 1e-3;
+      const cands = inSection ? [cutCell!] : cells.filter((c) => Math.abs(dot(ax.a, c.v.cam.d)) < 1e-3);
       let best: { c: Cell; side: Side; cost: number } | null = null;
       for (const c of cands) {
         const e: Vec2 = [dot(ax.a, c.v.cam.x), -dot(ax.a, upOf(c.v.cam))];
@@ -2786,7 +2788,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       if (best) {
         const base0 = STACK_BASE + (overall.some((o) => o.key === best!.c.v.key && o.side === best!.side) ? 8 : 0) + best.c.pad[best.side];
         stacks.push({ key: best.c.v.key, side: best.side, a: ax.a, base: ax.base, items, base0 });
-        best.c.pad[best.side] = base0 + items.length * STACK_PITCH + 2;
+        best.c.pad[best.side] = base0 + items.length * STACK_PITCH + (best.c === cutCell && best.side === "t" ? 9 : 2); // nad řadou ještě nápis řezu
       } else if (cands.length) stacks.push({ key: cands[0].v.key, side: "r", a: ax.a, base: ax.base, items: items.slice(-8), base0: 0, inline: true });
     }
   }
@@ -3381,6 +3383,14 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       for (const q of ortho) {
         if (q.brk || full.has(q.key) || Math.abs(q.cam.d[tips.k]) < 1 - 1e-6) continue;
         const f = toSheet(q, proj(q.cam, tips.c));
+        // osový kříž dosáhne k opsané kružnici, ne jen k náboji (MO28-100)
+        for (const l of polys) {
+          if (l.layer !== "center" || l.pts.length !== 2) continue;
+          const k = Math.abs(l.pts[0][1] - f[1]) + Math.abs(l.pts[1][1] - f[1]) < 0.1 ? 0 : Math.abs(l.pts[0][0] - f[0]) + Math.abs(l.pts[1][0] - f[0]) < 0.1 ? 1 : -1;
+          const L = tips.r * q.s + 2.5;
+          if (k === -1 || Math.abs(l.pts[0][k] + l.pts[1][k] - 2 * f[k]) > 0.1 || Math.abs(l.pts[1][k] - l.pts[0][k]) >= 2 * L) continue;
+          l.pts = k ? [[f[0], f[1] - L], [f[0], f[1] + L]] : [[f[0] - L, f[1]], [f[0] + L, f[1]]];
+        }
         polys.push({ layer: "center", pts: Array.from({ length: 181 }, (_, i): Vec2 => [f[0] + tips.r * q.s * Math.cos((i * Math.PI) / 90), f[1] + tips.r * q.s * Math.sin((i * Math.PI) / 90)]) });
       }
       for (const t of texts.slice(nt)) clearCentringMarks(t, SW, SH, o.side === "t" ? [b.x, b.x + b.w] : [b.y, b.y + b.h]);

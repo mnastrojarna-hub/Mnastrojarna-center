@@ -10,6 +10,7 @@
  *    v mezi), posune do rovnováhy pružin (předpětí drží přidržovač u meze) a preferované strany meze. Dokument je tak stejný
  *    nezávisle na historii úprav (dřív ho „nejmenší změna“ nechávala tam, kam ho naposledy dotlačila mez).
  */
+import { followedPlacements } from "./w28klikani/pattern-follow";
 import { kinCluster, kinCtx, memoGeo, solveMates, type GeoProvider, type MateStatus, type SolveResult } from "./mates";
 import { dofValue, kinResidual, pivotOf, placementOf, poseOf, rigidGroups, type Pose } from "./mates-kin";
 import { devOk, devText, isLimitMate, limitGap, mateDev, mateName, mateTerm, preferTerms, solveStep, springDev, springEnergyTerm, springStopTerm, springTerms, type MateDev, type Term } from "./motion-quasi";
@@ -221,6 +222,12 @@ export function equilibrate(doc: CadDoc, geo: GeoProvider, mates: Mate[], comps:
  * (`equilibrium`, jen při úpravách). `focus` = upravená vazba (nejbližší dosažitelná hodnota v hlášení konfliktu).
  */
 export function solveStatic(doc: CadDoc, geo: GeoProvider, anchorId?: string | null, o: { equilibrium?: boolean; keepOnConflict?: boolean; focus?: string } = {}): StaticResult {
+  const r = solveOwn(doc, geo, anchorId, o);
+  const at = r.moved.length ? followedPlacements(doc, r.components) : null; // kusy pole jdou se vzorem
+  if (!at?.size) return r;
+  return { ...r, components: r.components.map((c) => (at.has(c.id) ? { ...c, placement: at.get(c.id)! } : c)), moved: [...r.moved, ...at.keys()] };
+}
+function solveOwn(doc: CadDoc, geo: GeoProvider, anchorId: string | null | undefined, o: { equilibrium?: boolean; keepOnConflict?: boolean; focus?: string }): StaticResult {
   const r = solveMates(doc, geo, anchorId);
   const mates = r.mates ?? doc.mates ?? [];
   const conflicts = Object.entries(r.status)

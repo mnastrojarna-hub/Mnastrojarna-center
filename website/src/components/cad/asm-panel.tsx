@@ -5,6 +5,7 @@ import { evalNumText } from "@/cad/w25gui18/num-expr"; // kolo 18 gui: vzorce v 
 import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { tr } from "@/cad/i18n";
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { ORIGIN, isAtOrigin } from "@/cad/w28klikani/at-origin";
 import { patternAxisOf } from "@/cad/w28klikani/axis-default";
 import { hidePattern, patternOf, releasePattern, removePattern, treeRows, type PatternInfo, type TreeRow } from "@/cad/w28klikani/comp-pattern";
 import { AsmPatternRow } from "./w28klikani/pattern-row";
@@ -208,7 +209,7 @@ export function AsmTree({
                     e.stopPropagation();
                     setComp(c.id, { hidden: !c.hidden });
                   }}
-                  className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block"
+                  className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:min-w-[40px] [@media(pointer:coarse)]:place-items-center"
                 >
                   <CadIcon name="eye" className="h-3.5 w-3.5" />
                 </button>
@@ -290,14 +291,14 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
                   <span className="block truncate text-[10.5px] text-[#8a95a3]">{m.type === "fixed" ? name(m.a.compId) : `${name(m.a.compId)} → ${name(m.b.compId)}`}</span>
                 </span>
                 {mateHasFlip(m.type) && (
-                  <button type="button" data-mate-flip={m.id} title={tr("Otočit (flip)")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { flip: !m.flip })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block">
+                  <button type="button" data-mate-flip={m.id} title={tr("Otočit (flip)")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { flip: !m.flip })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:min-w-[40px] [@media(pointer:coarse)]:place-items-center">
                     <CadIcon name="mirror" className="h-3.5 w-3.5" />
                   </button>
                 )}
-                <button type="button" title={m.suppressed ? tr("Zapnout") : tr("Potlačit")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { suppressed: !m.suppressed })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block">
+                <button type="button" title={m.suppressed ? tr("Zapnout") : tr("Potlačit")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { suppressed: !m.suppressed })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:min-w-[40px] [@media(pointer:coarse)]:place-items-center">
                   <CadIcon name="eye" className="h-3.5 w-3.5" />
                 </button>
-                <button type="button" title={tr("Smazat vazbu")} onClick={(e) => { e.stopPropagation(); onCommit(removeMate(doc, m.id)); }} className="hidden text-[#6b7785] hover:text-brand group-hover:block">
+                <button type="button" title={tr("Smazat vazbu")} onClick={(e) => { e.stopPropagation(); onCommit(removeMate(doc, m.id)); }} className="hidden text-[#6b7785] hover:text-brand group-hover:block [@media(pointer:coarse)]:grid [@media(pointer:coarse)]:min-w-[40px] [@media(pointer:coarse)]:place-items-center">
                   <CadIcon name="trash" className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -892,6 +893,16 @@ export function AsmProps({
       {(!!c.fixed || fixedByMate) && <p className="rounded bg-[#eef2f6] px-2 py-1 text-[11px] text-[#5b6776]">{tr("Komponenta je ukotvená – polohu a natočení změníte po uvolnění (Ukotvená dole).")}</p>}
       {/* U1 (w24r4-ux2): poloha kliknutím (bod komponenty → cílové místo) před čísly; čísla zůstávají jako doplněk */}
       <CompPlacePick c={c} onMove={(position) => onChange({ placement: { ...c.placement, position } })} />
+      <button
+        type="button"
+        data-comp-origin
+        disabled={isAtOrigin(c.placement)}
+        title={tr("Poloha i natočení 0; 0; 0 – pro díl kreslený na svém místě ve stroji")}
+        onClick={() => onChange({ placement: ORIGIN })}
+        className="w-full rounded border border-[#cfd6de] py-1.5 text-[11.5px] hover:bg-[#f3f6f9] disabled:opacity-45 [@media(pointer:coarse)]:min-h-[40px]"
+      >
+        {tr("Na počátek sestavy")}
+      </button>
       <Vec label={tr("Poloha [mm]")} value={c.placement.position} onChange={(v: Vec3) => onChange({ placement: { ...c.placement, position: v } })} />
       <Vec label={tr("Natočení X / Y / Z [°]")} value={c.placement.rotation} length={false} onChange={(v: Vec3) => onChange({ placement: { ...c.placement, rotation: v } })} />
       <div className="grid grid-cols-3 gap-1.5">

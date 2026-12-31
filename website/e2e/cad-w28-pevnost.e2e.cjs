@@ -79,7 +79,9 @@ const redPixels = (p, png) => p.evaluate(async (b64) => {
 async function rotor(b, name, opts, tap) {
   const p = await openCad(b, opts);
   ok(!/^✗/m.test(await run(p, ['nový díl "Kotouč"', 'válec 200 10', 'díra 40 skrz', 'materiál S355'].join('\n'))), `${name}: kotouč postaven`);
-  const f = (await run(p, 'měřit plocha vše')).split('\n').find((l) => /type=cylindre/.test(l) && /d=200mm/.test(l));
+  const list = await run(p, 'měřit plocha vše');
+  const f = list.split('\n').find((l) => /F\d+/.test(l) && /(?:d=|Ø ?)200\b/.test(l));
+  if (!f) throw new Error(`obvod kotouče není ve výpisu: ${list.slice(0, 700)}`);
   const rim = Number(/F(\d+)/.exec(f)[1]) - 1;
   await tab(p, 'Nástroje').catch(() => {});
   await ribbon(p, 'strength', tap);
@@ -143,8 +145,8 @@ async function flow(b, name, opts, tap) {
 (async () => {
   const b = await chromium.launch({ args: GL });
   try {
-    await flow(b, 'pc', {}, false);
-    await flow(b, 'mobil', PHONE, true);
+    if (process.env.JEN_ROTOR !== '1') await flow(b, 'pc', {}, false);
+    if (process.env.JEN_ROTOR !== '1') await flow(b, 'mobil', PHONE, true);
     await rotor(b, 'pc', {}, false);
     await rotor(b, 'mobil', PHONE, true);
   } catch (e) {
