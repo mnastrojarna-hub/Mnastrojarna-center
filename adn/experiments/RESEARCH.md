@@ -1,6 +1,10 @@
-# ADN | Průběžný stav výzkumu po R17
+# ADN | Průběžný stav výzkumu po R18
 
 **Pracovní pravidlo od R07.** Všechny větve zůstávají otevřené. Dřívější doporučení zúžit výběr mají historickou platnost. Nové běhy přidáváme po jednotlivých otázkách. Otevřená větev nemusí mít v každém kole nový trénink. Rozdíl do jednoho procentního bodu sám o sobě nestačí k vyřazení.
+
+## R18 · adresovatelný rastr jako výpočetní jádro
+
+[Protokol a kontroly](r18/README.md). Učená pravidla v rastru vyřešila všech 6 000 strukturovaných otázek o pohybu, stejně jako ruční simulátor. Druhý pokus se naučil směry šíření z výsledných odpovědí. Omezením jsou ruční převod vět, knihovna operací a v druhém pokusu předem známý typ úlohy. Další krok je společné směrování podle otázky.
 
 ## R17 · kontrola přínosu pro otázky a odpovědi
 
