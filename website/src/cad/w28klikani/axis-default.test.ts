@@ -35,3 +35,8 @@ it("MO28-85: formulář rotace ukáže osu, kolem které se opravdu točí", () 
   expect(revolveAxisDef({ axis: "y" })).toBeUndefined(); // pole samo nabízí osu Y skici
   expect(revolveAxisDef({ axis: "x", axisDef: { kind: "global", axis: "Z" } })).toEqual({ kind: "global", axis: "Z" });
 });
+
+it("MO28-85: hlavní osa hřídele i když osu rotace vybral člověk ve formuláři", () => {
+  const picked = { ...rev("x"), axisDef: { kind: "sketchX" } } as Feature;
+  expect(mainAxisOf(doc(sketch("XZ", shaft), picked))).toBe("X");
+});

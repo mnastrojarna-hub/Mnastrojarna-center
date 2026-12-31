@@ -57,9 +57,12 @@ export function mainAxisOf(doc: CadDoc): Axis {
   for (const f of doc.features) {
     if (f.suppressed) continue;
     if (f.type === "revolve") {
-      if (f.axisDef) return f.axisDef.kind === "global" ? f.axisDef.axis : "Z";
+      const k = f.axisDef?.kind;
+      if (f.axisDef?.kind === "global") return f.axisDef.axis;
+      // osa vybraná ve formuláři (sketchX / sketchY) znamená totéž co `axis`; dřív pole hřídele nabídlo osu Z (MO28-85)
+      if (k && k !== "sketchX" && k !== "sketchY") return "Z";
       const p = planeOf(f.sketchId);
-      if (p) return globalAxis(planeBasis(p)[f.axis]) ?? "Z";
+      if (p) return globalAxis(planeBasis(p)[k === "sketchX" ? "x" : k === "sketchY" ? "y" : f.axis]) ?? "Z";
     }
     if (f.type === "extrude") {
       const p = planeOf(f.sketchId);
