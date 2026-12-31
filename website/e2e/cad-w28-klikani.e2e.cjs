@@ -75,7 +75,7 @@ async function pc(b) {
     const f = await L.download(p, async () => { await p.getByRole('button', { name: /^STEP/ }).first().click(); });
     await p.waitForTimeout(1500);
     const t = await p.evaluate(() => document.body.innerText);
-    ok(f.bytes.length > 1e5 && !/MODEL je přesnou kontrolou neplatný/.test(t), `pc: STEP ložiska 6010 (${f.name}, ${f.bytes.length} B) bez výtky přesné kontroly`);
+    ok(f.bytes.length > 3e4 && f.bytes.includes('SPHERICAL_SURFACE') && !/MODEL je přesnou kontrolou neplatný/.test(t), `pc: STEP ložiska 6010 (${f.name}, ${f.bytes.length} B) bez výtky přesné kontroly`);
   });
   await step('pc-sestava', p, async () => {
     await p.getByRole('button', { name: 'Nová sestava', exact: true }).first().click();
@@ -136,7 +136,7 @@ async function pc(b) {
     await L.okBtn(p);
     const v = await L.volume(p);
     ok(near(v, 100.53), `pc: kužel má objem ${v} cm³ (π·4²·6/3 = 100,53)`);
-    await p.getByRole('tab', { name: /Sestava/ }).first().click();
+    await p.getByText('Nová sestava', { exact: true }).first().click();
     await L.idle(p);
     await p.locator('[data-ribbon]').getByText(/Vložit díl/).first().click();
     await L.menuItem(p, /Otevřený díl: Kužel/);
@@ -162,6 +162,7 @@ async function pc(b) {
     const row = p.locator('[data-pattern-row]');
     ok((await row.count()) === 1 && /4×/.test(await row.innerText()), `pc: pole je ve stromu jeden řádek (${(await row.first().innerText()).replace(/\n/g, ' ')})`);
     ok((await shown()) === 4, 'pc: pole má 4 kusy');
+    await row.hover();
     await row.locator('[data-pattern-hide]').click();
     await L.idle(p);
     ok((await shown()) === 0, 'pc: celé pole skryté jedním klikem');
@@ -177,11 +178,15 @@ async function pc(b) {
     await p.screenshot({ path: S + 'pc-pole.png' });
   });
   await step('pc-vykres', p, async () => {
-    await p.locator('[data-ribbon]').getByText('Výkres', { exact: true }).first().click();
-    await p.waitForFunction(() => /ŘEZ|A–A/.test(document.body.innerText), null, { timeout: 90000 });
+    // dutá příruba: krok Výkres jí dá řez sám, bez „Výkres auto“
+    await p.getByText('Příruba', { exact: true }).first().click();
     await L.idle(p);
-    const s = (await L.doc(p)).drawings;
-    ok(true, `pc: nový výkres sestavy s ložiskem uvnitř příruby je v řezu (${(s || []).length} list)`);
+    await p.getByTitle(/^Výkres zatím není/).first().click();
+    const sheet = async () => ((await L.doc(p)).drawings || [])[0]?.options || {};
+    for (let i = 0; i < 60 && !(await sheet()).section; i++) await p.waitForTimeout(500);
+    await L.idle(p);
+    const o = await sheet();
+    ok(o.section?.plane === 'XZ' && o.sectionIn === 'front', `pc: nový výkres duté příruby má nárys v řezu (${JSON.stringify(o.section)} ${o.sectionIn})`);
     await p.screenshot({ path: S + 'pc-vykres.png' });
   });
   ok(!p.errs.length, 'pc: bez chyb stránky ' + p.errs.join(' | '));
