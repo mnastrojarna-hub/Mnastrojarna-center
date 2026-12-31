@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADN-R: stavba a výsledky</title>
+<style>
+:root{color-scheme:light;--bg:#f6f5f4;--surface:#ffffff;--text:#191919;--text2:#666666;--line:#dcdad8;--brand:#E03930;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;--chip:#efedeb}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111111;--surface:#191919;--text:#efefef;--text2:#9c9c9c;--line:#343434;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--chip:#262626}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:40px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--brand)}
+p{margin:8px 0}.sub{color:var(--text2)}.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.tile b{display:block;font-size:34px;line-height:1.1}.tile span{color:var(--text2);font-size:14px}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.status i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.st-good i{background:var(--good)}.st-warn i{background:var(--warn)}.st-crit i{background:var(--crit)}.st-none i{background:transparent;border:2px solid var(--text2)}
+.grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px}@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+svg text{fill:var(--text);font:13px Roboto,system-ui,sans-serif}svg .muted{fill:var(--text2)}
+.blk rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5;rx:8;cursor:pointer}.blk:hover rect,.blk.on rect{stroke:var(--brand);stroke-width:2.5}
+.blk.dim{opacity:.28}.blk text{pointer-events:none}.arrow{stroke:var(--text2);stroke-width:1.5;fill:none}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.tabs button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.tabs button.on{border-color:var(--brand);box-shadow:inset 0 -3px 0 var(--brand)}
+#detail h3{margin:0 0 6px;font-size:18px}#detail dt{font-weight:700;margin-top:10px}#detail dd{margin:2px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:13px;padding:3px 8px;border-radius:6px;background:var(--chip);cursor:pointer;border:1px solid transparent}
+.chip.on{border-color:var(--brand);font-weight:700}.chip.near{border-color:var(--s1)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--text2);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+#tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:none;max-width:280px;z-index:9}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--text2);margin:4px 0 8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+details summary{cursor:pointer;color:var(--text2);font-size:14px;margin-top:8px}ul{margin:6px 0;padding-left:20px}li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>ADN-R: stavba a výsledky</h1>
+<p class="sub" id="stamp"></p>
+<div class="card" id="verdict"></div>
+<div class="tiles" id="tiles"></div>
+
+<h2>Známka v testu a paměť</h2>
+<p class="sub">Každý bod je jeden model. Výš je chytřejší, víc vlevo je menší. Upravený model je dobrý tehdy, když leží vlevo nad čárou obyčejných modelů.</p>
+<div class="card">
+<div class="legend"><span><i style="background:var(--s1)"></i>obyčejné modely Qwen (laťka)</span><span><i style="background:var(--s3)"></i>jiné obyčejné modely</span><span><i style="background:var(--s2)"></i>upravené podle ADN-R</span></div>
+<svg id="chart" viewBox="0 0 1000 440" width="100%" role="img" aria-label="Známka v testu proti paměti"></svg>
+<details><summary>Čísla v tabulce</summary><table id="chartTable"></table></details>
+</div>
+
+<h2>Stavba</h2>
+<p class="sub">Klikněte na díl. Vpravo je, co dělá, co je změřeno a co s ním dál. Tlačítka nahoře zvýrazní tři nejslibnější sestavy.</p>
+<div class="tabs" id="setups"></div>
+<div class="grid2">
+<div class="card"><svg id="schema" viewBox="0 0 640 620" width="100%" role="img" aria-label="Schéma stavby ADN-R"></svg></div>
+<div class="card" id="detail"></div>
+</div>
+
+<h2>Kombinace dílů</h2>
+<div class="card"><table id="combos"></table></div>
+
+<h2>Řada oborů</h2>
+<p class="sub">57 školních oborů seřazených podle toho, které neurony v modelu používají. Sousedé v řadě používají podobné. Klikněte na obor: modře se označí jeho tři nejbližší.</p>
+<div class="card"><div class="chips" id="fields"></div><p class="sub" id="fieldNote"></p></div>
+
+<h2>Vzory k dalšímu bádání</h2>
+<div class="card"><ul id="patterns"></ul></div>
+</main>
+<div id="tip"></div>
+<script>
+const DATA = /*DATA*/null;
+const $ = (s) => document.querySelector(s), el = (t, a = {}, h = "") => { const e = document.createElementNS(t === "div" || t === "button" || t === "span" || t === "li" || t === "tr" ? "http://www.w3.org/1999/xhtml" : "http://www.w3.org/2000/svg", t); for (const k in a) e.setAttribute(k, a[k]); e.innerHTML = h; return e; };
+const ST = { good: ["st-good", "✓ funguje, změřeno"], warn: ["st-warn", "◐ strop změřen, chybí adresa"], crit: ["st-crit", "✗ v této podobě nefunguje"], none: ["st-none", "○ zatím neměřeno"] };
+const badge = (s) => `<span class="status ${ST[s][0]}"><i></i>${ST[s][1]}</span>`;
+const cz = (x, d = 1) => Number(x).toLocaleString("cs-CZ", { minimumFractionDigits: d, maximumFractionDigits: d });
+$("#stamp").textContent = DATA.stamp; $("#verdict").innerHTML = DATA.verdict;
+$("#tiles").innerHTML = DATA.tiles.map((t) => `<div class="card tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join("");
+
+// chart
+(function () {
+  const svg = $("#chart"), W = 1000, H = 440, L = 60, R = 30, T = 16, B = 46, x0 = Math.log(150), x1 = Math.log(8000), y0 = 20, y1 = 75;
+  const X = (mb) => L + (Math.log(mb) - x0) / (x1 - x0) * (W - L - R), Y = (p) => T + (y1 - p) / (y1 - y0) * (H - T - B);
+  for (const p of [30, 40, 50, 60, 70]) { svg.append(el("line", { x1: L, x2: W - R, y1: Y(p), y2: Y(p), stroke: "var(--line)" })); svg.append(el("text", { x: L - 8, y: Y(p) + 4, "text-anchor": "end", class: "muted" }, p + " %")); }
+  for (const m of [250, 500, 1000, 2000, 4000]) { svg.append(el("line", { x1: X(m), x2: X(m), y1: T, y2: H - B, stroke: "var(--line)" })); svg.append(el("text", { x: X(m), y: H - B + 18, "text-anchor": "middle", class: "muted" }, m >= 1000 ? m / 1000 + " GB" : m + " MB")); }
+  svg.append(el("text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle", class: "muted" }, "paměť modelu"));
+  svg.append(el("line", { x1: L, x2: W - R, y1: Y(25), y2: Y(25), stroke: "var(--text2)", "stroke-dasharray": "4 4" })); svg.append(el("text", { x: W - R - 4, y: Y(25) - 6, "text-anchor": "end", class: "muted" }, "hádání (25 %)"));
+  const line = DATA.points.filter((p) => p.kind === "line");
+  svg.append(el("polyline", { points: line.map((p) => X(p.mb) + "," + Y(p.correct)).join(" "), fill: "none", stroke: "var(--s1)", "stroke-width": 2 }));
+  const color = { line: "var(--s1)", other: "var(--s3)", adn: "var(--s2)" }, tip = $("#tip");
+  for (const p of DATA.points) {
+    const c = el("circle", { cx: X(p.mb), cy: Y(p.correct), r: p.kind === "adn" ? 7 : 6, fill: color[p.kind], stroke: "var(--surface)", "stroke-width": 2 });
+    const hit = el("circle", { cx: X(p.mb), cy: Y(p.correct), r: 16, fill: "transparent" });
+    hit.addEventListener("mousemove", (e) => { tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 14, innerWidth - 290) + "px"; tip.style.top = e.clientY + 14 + "px"; tip.innerHTML = `<b>${p.name}</b><br>${p.note}<br>paměť ${cz(p.mb, 0)} MB · známka ${cz(p.correct)} %` + (p.multiple ? `<br>při stejné známce ${cz(p.multiple)}× méně paměti než obyčejný` : ""); });
+    hit.addEventListener("mouseleave", () => (tip.style.display = "none"));
+    svg.append(c); if (p.label) svg.append(el("text", { x: X(p.mb) + (p.left ? -11 : 11), y: Y(p.correct) + (p.dy || 4), "text-anchor": p.left ? "end" : "start" }, p.label)); svg.append(hit);
+  }
+  $("#chartTable").innerHTML = "<tr><th>Model</th><th>Co to je</th><th class=n>Paměť MB</th><th class=n>Známka %</th><th class=n>Úspora paměti při stejné známce</th></tr>" + DATA.points.map((p) => `<tr><td>${p.name}</td><td>${p.note}</td><td class=n>${cz(p.mb, 0)}</td><td class=n>${cz(p.correct)}</td><td class=n>${p.multiple ? cz(p.multiple) + "×" : ""}</td></tr>`).join("");
+})();
+
+// schema
+(function () {
+  const svg = $("#schema"), detail = $("#detail"), nodes = {};
+  svg.append(el("defs", {}, '<marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--text2)"/></marker>'));
+  for (const a of DATA.arrows) svg.append(el("path", { d: a, class: "arrow", "marker-end": "url(#ah)" }));
+  for (const b of DATA.blocks) {
+    const g = el("g", { class: "blk", tabindex: 0 });
+    g.append(el("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 8 }));
+    g.append(el("text", { x: b.x + 10, y: b.y + 20, "font-weight": 700 }, b.title));
+    (b.lines || []).forEach((t, i) => g.append(el("text", { x: b.x + 10, y: b.y + 38 + 16 * i, class: "muted" }, t)));
+    const dot = { good: "var(--good)", warn: "var(--warn)", crit: "var(--crit)", none: "none" }[b.status];
+    g.append(el("circle", { cx: b.x + b.w - 14, cy: b.y + 15, r: 6, fill: dot, stroke: b.status === "none" ? "var(--text2)" : "none", "stroke-width": 2 }));
+    const show = () => { for (const k in nodes) nodes[k].classList.toggle("on", k === b.id); detail.innerHTML = `<h3>${b.title}</h3>${badge(b.status)}<dl><dt>Co to je</dt><dd>${b.what}</dd><dt>Co je změřeno</dt><dd>${b.measured}</dd><dt>Co dál</dt><dd>${b.next}</dd></dl>`; };
+    g.addEventListener("click", show); g.addEventListener("keydown", (e) => e.key === "Enter" && show());
+    nodes[b.id] = g; svg.append(g);
+  }
+  const tabs = $("#setups");
+  DATA.setups.forEach((s, i) => {
+    const btn = el("button", {}, s.name);
+    btn.addEventListener("click", () => {
+      [...tabs.children].forEach((c) => c.classList.toggle("on", c === btn));
+      for (const k in nodes) { nodes[k].classList.toggle("dim", s.blocks.length > 0 && !s.blocks.includes(k)); nodes[k].classList.remove("on"); }
+      detail.innerHTML = `<h3>${s.name}</h3>${badge(s.status)}<p>${s.text}</p><table>${s.rows.map((r) => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</table>`;
+    });
+    tabs.append(btn); if (i === 0) btn.click();
+  });
+})();
+
+// combos, fields, patterns
+$("#combos").innerHTML = "<tr><th>Kombinace</th><th>Kde měřeno</th><th>Výsledek</th><th>Stav</th></tr>" + DATA.combos.map((c) => `<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td><td>${badge(c[3])}</td></tr>`).join("");
+(function () {
+  const box = $("#fields"), chips = {};
+  for (const f of DATA.fields) { const c = el("span", { class: "chip", tabindex: 0 }, DATA.cs[f.id] || f.id); chips[f.id] = c; box.append(c);
+    c.addEventListener("click", () => { for (const k in chips) chips[k].className = "chip" + (k === f.id ? " on" : f.near.includes(k) ? " near" : ""); $("#fieldNote").textContent = (DATA.cs[f.id] || f.id) + " má nejblíž: " + f.near.map((k) => DATA.cs[k] || k).join(", ") + "."; }); }
+  chips[DATA.fields[0].id].click();
+})();
+$("#patterns").innerHTML = DATA.patterns.map((p) => `<li>${p}</li>`).join("");
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+model,groups,groups_scored,bpb,bpb_change_pct,right_word_inside_pct,first_choice_inside_pct,words_scored_per_token,output_layer_times_cheaper,whole_model_times_cheaper
+Qwen/Qwen2.5-0.5B,512,all,1.0425,0.0,100.0,100.0,151936,1.0,1.0
+Qwen/Qwen2.5-0.5B,512,4,2.6884,157.87,59.27,71.15,1456,104.3,1.375
+Qwen/Qwen2.5-0.5B,512,16,2.1225,103.59,71.28,83.59,4180,36.3,1.366
+Qwen/Qwen2.5-0.5B,512,64,1.5827,51.81,84.33,93.49,15256,10.0,1.33

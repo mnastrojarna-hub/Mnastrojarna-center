@@ -1,0 +1,8 @@
+model,who_chooses,fraction_computed,madds_vs_full,megabytes,questions,correct_pct,change_points,ci95_points,prob_correct,bpb,bpb_change_pct,ci95_pct,seconds
+Qwen/Qwen2.5-0.5B,all computed,1.0,1.0,988.1,570,48.42,0.0,,0.4191,1.0426,0.0,,49
+Qwen/Qwen2.5-0.5B,gate,0.5,0.788,988.1,570,42.28,-6.14,4.23,0.3516,1.152,10.49,0.62,153
+Qwen/Qwen2.5-0.5B,gate,0.25,0.682,988.1,570,27.89,-20.53,5.09,0.2736,1.7113,64.13,4.09,127
+Qwen/Qwen2.5-0.5B,gate,0.125,0.629,988.1,570,21.4,-27.02,5.31,0.2336,2.8487,173.23,8.96,109
+Qwen/Qwen2.5-0.5B,oracle after gate,0.5,0.788,988.1,570,48.07,-0.35,2.48,0.4148,1.0542,1.11,0.22,293
+Qwen/Qwen2.5-0.5B,oracle after gate,0.25,0.682,988.1,570,40.7,-7.72,3.81,0.3721,1.1342,8.79,0.68,126
+Qwen/Qwen2.5-0.5B,oracle after gate,0.125,0.629,988.1,570,32.46,-15.96,4.9,0.3034,1.4378,37.9,2.26,111
