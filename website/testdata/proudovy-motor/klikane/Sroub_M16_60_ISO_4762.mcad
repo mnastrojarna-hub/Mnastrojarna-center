@@ -1,0 +1,112 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "Šroub M16×60 ISO 4762",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "9tmeo2d",
+   "name": "Hlava",
+   "type": "cylinder",
+   "radius": 12,
+   "height": 16,
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "axis": "Z",
+   "mode": "new"
+  },
+  {
+   "id": "171a9dy",
+   "name": "Vnitřní šestihran – profil",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 8
+   },
+   "entities": [
+    {
+     "id": "7lxdb33",
+     "type": "polygon",
+     "cx": 0,
+     "cy": 0,
+     "r": 8.082903768654761,
+     "sides": 6,
+     "angle": 0
+    }
+   ]
+  },
+  {
+   "id": "b8g73ac",
+   "name": "Vnitřní šestihran",
+   "type": "extrude",
+   "sketchId": "171a9dy",
+   "distance": 8,
+   "symmetric": false,
+   "reverse": false,
+   "mode": "cut"
+  },
+  {
+   "id": "0aozjap",
+   "name": "Sražení",
+   "type": "chamfer",
+   "distance": 1.28,
+   "edges": "all"
+  },
+  {
+   "id": "68f1s8t",
+   "name": "Dřík",
+   "type": "cylinder",
+   "radius": 8,
+   "height": 58.72,
+   "position": [
+    0,
+    0,
+    -58.72
+   ],
+   "axis": "Z",
+   "mode": "add"
+  },
+  {
+   "id": "qmgrfu1",
+   "name": "Sražení konce",
+   "type": "cone",
+   "radius1": 6.72,
+   "radius2": 8,
+   "height": 1.28,
+   "position": [
+    0,
+    0,
+    -60
+   ],
+   "axis": "Z",
+   "mode": "add"
+  },
+  {
+   "id": "aqhpslv",
+   "name": "Závit M16",
+   "type": "thread",
+   "designation": "M16",
+   "position": [
+    0,
+    0,
+    -60
+   ],
+   "axis": "Z",
+   "length": 38,
+   "modeled": false
+  }
+ ],
+ "kind": "part",
+ "props": {
+  "number": "ISO 4762 – M16×60 – 12.9"
+ },
+ "color": "#3a3f45",
+ "supply": {
+  "kind": "standard"
+ },
+ "modelRev": "r·af5a91"
+}

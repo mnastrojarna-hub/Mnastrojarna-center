@@ -117,3 +117,4 @@ cad-w28-razitko
 cad-w28-potrubi
 cad-w28-teplo
 cad-w28-tunel
+cad-w28-klikani
