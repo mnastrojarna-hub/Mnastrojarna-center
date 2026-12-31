@@ -11,7 +11,7 @@
 import * as r from "replicad";
 import { exactCheck } from "./check";
 import { volumeOf } from "./w28motor/spline-mass";
-import { quickVolume } from "./w28rychlost/quick-volume";
+import { kernelVolume } from "./w28rychlost/quick-volume";
 import { setSizeHint, sizeOf } from "./fastbox";
 import { noteBug } from "./w28hlaseni/quiet";
 
@@ -414,7 +414,7 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
     // … a tam jádro samo váhá, proto sjednocený tvar musí projít i přesnou kontrolou (drážka rotací kružnice v kotouči neprošla)
     // Stejný počet ploch i hran = nic se nesloučilo a objem se změnit nemohl (běžná díra) – měřit netřeba (VE28-13).
     const merged = small && (faceCount(simple, Infinity) !== faceCount(out, Infinity) || edgeCount(simple) !== edgeCount(out));
-    if (merged && moved(quickVolume(simple), quickVolume(out)) && (moved(volumeOf(simple), volumeOf(out)) || !exactCheck(simple).valid)) return out;
+    if (merged && moved(kernelVolume(simple), kernelVolume(out)) && (moved(volumeOf(simple), volumeOf(out)) || !exactCheck(simple).valid)) return out;
     // REG-2-2: sjednocení nesmí vyrobit plochu bez hranic (anuloid) – zapisovač STEP by těleso vynechal
     if (wirelessFaces(simple) > wirelessFaces(out)) return out;
     const result = simple;
