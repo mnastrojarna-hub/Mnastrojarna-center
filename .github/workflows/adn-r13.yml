@@ -2,7 +2,7 @@ name: ADN R13 pyramid
 on:
   push:
     branches: [adn-experiment-r01]
-    paths: ['.github/workflows/adn-r13.yml','adn/experiments/r13/compare.cpp']
+    paths: ['.github/workflows/adn-r13.yml','adn/experiments/r13/run.sh']
 permissions:
   contents: read
 concurrency:

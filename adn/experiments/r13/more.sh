@@ -1,5 +1,5 @@
 set -eu
 for f in tree compare;do
- g++ -O3 -std=c++17 -fno-strict-aliasing "$f.cpp" -o "$f"
+ g++ -I. -O3 -std=c++17 -fno-strict-aliasing "$f.cpp" -o "$f"
  ./"$f"
 done
