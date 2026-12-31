@@ -18,7 +18,9 @@ export async function assemblyGLB(doc: CadDoc): Promise<Uint8Array> {
     for (const c0 of d.components ?? []) {
       if (c0.hidden) continue;
       const c = springEffective(c0);
-      const extras = { ...(c.number ? { number: c.number } : {}), ...(c.alias ? { alias: c.alias } : {}) };
+      // MT28-12: číslo zapsané v dílu nebo podsestavě platí i pro kus (jako v kusovníku)
+      const number = c.number?.trim() || ("doc" in c.source ? c.source.doc.props?.number?.trim() : "");
+      const extras = { ...(number ? { number } : {}), ...(c.alias ? { alias: c.alias } : {}) };
       const node: GlbNode = { name: c.name?.trim() || c.id, matrix: placementMatrix(c.placement), extras };
       if (c.source.kind === "asm") {
         const children = await walk(c.source.doc, depth + 1);

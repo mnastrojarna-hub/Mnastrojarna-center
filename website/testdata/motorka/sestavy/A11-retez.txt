@@ -21,9 +21,10 @@ stav
 záložka "Řetězový převod 10B z17/z42"
 název "Řetězový převod"
 číslo "A11"
+# vazba průvodce drží původní díru – článkům stačí polohy kol
+sestava vazba 1 smazat
 sestava obnovit #1
 sestava obnovit #2
-sestava vazba 1 smazat
 sestava řetěz "Malé kolo 10B z17" "Velké kolo 10B z42"
 vložit "Šroub M10×20 ISO 4017" v 777.392 -5.843 0 otočení 180 0 0 jako "Šroub rozety"
 sestava pole "Šroub rozety" kruhové 6 osa Z v 699.617 0 0

@@ -43,3 +43,14 @@ it("MT28-01: GLB samotného dílu nese jeho barvu", async () => {
   expect(g.materials.map((m: { name: string }) => m.name)).toEqual(["#e03930"]);
   expect(g.nodes.map((n: { name: string }) => n.name)).toEqual(["Kapota", "Kapota"]);
 }, 120_000);
+
+it("MT28-12: kus nese číslo z dílu i podsestavy, vlastní číslo komponenty má přednost", async () => {
+  const k = makeKernelClient(inProcessTransport({ locateFile: (f) => (f.endsWith(".wasm") ? WASM : f) }));
+  const at = { position: [0, 0, 0] as [number, number, number], rotation: [0, 0, 0] as [number, number, number] };
+  const p = part("Páka", { props: { number: "D-01" } } as Partial<CadDoc>);
+  const sub = { ...emptyDoc("Podsestava"), kind: "assembly", props: { number: "S-01" }, components: [{ id: "a", name: "Páka", source: { kind: "part", doc: p }, placement: at }, { id: "b", name: "Páka", number: "X", source: { kind: "part", doc: p }, placement: at }] } as unknown as CadDoc;
+  const top = { ...emptyDoc("Celek"), kind: "assembly", components: [{ id: "s", name: "Podsestava", source: { kind: "asm", doc: sub }, placement: at }] } as unknown as CadDoc;
+  const buf = new Uint8Array(await k.exportFile(top, "glb"));
+  const g = JSON.parse(new TextDecoder().decode(buf.subarray(20, 20 + new DataView(buf.buffer, buf.byteOffset).getUint32(12, true))));
+  expect(g.nodes.map((n: { extras?: { number?: string } }) => n.extras?.number)).toEqual([undefined, "S-01", "D-01", "X"]);
+}, 120_000);

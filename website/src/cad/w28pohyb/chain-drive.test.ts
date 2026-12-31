@@ -35,6 +35,12 @@ describe("KT28-18: řetěz po dráze", () => {
     // článek vnitřní a vnější se střídají
     expect(new Set(r.doc.components!.slice(2).map((c) => c.name)).size).toBe(2);
   });
+  it("MT28-11: bez vazby mezi koly leží články na dráze hned po založení, ne všechny v počátku", async () => {
+    const r = await run(asm(wheel(20, 0), wheel(20, 40 * P)), 'sestava řetěz "Kolo 20 0" "Kolo 20 508"');
+    const pos = r.doc.components!.slice(2).map((c) => c.placement.position);
+    expect(new Set(pos.map((q) => q.map((v) => v.toFixed(3)).join(" "))).size).toBe(100);
+    pos.forEach((q, k) => expect(Math.hypot(...q.map((v, i) => v - pos[(k + 1) % 100][i]))).toBeCloseTo(P, 1));
+  });
   it("přebytek délky je číslo a říká, o kolik napnout: osa o 5 mm blíž → řetěz o 10 mm delší", async () => {
     const r = await run(asm(wheel(20, 0), wheel(20, 40 * P - 5)), 'sestava řetěz "Kolo 20 0" "Kolo 20 503" článků 100');
     const rep = chainReport(r.doc, r.doc.chains![0])!;

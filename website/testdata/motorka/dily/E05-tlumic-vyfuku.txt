@@ -15,11 +15,17 @@ skica YZ odsazení 296: čára -244 430 r 12 -232 404 r 12 -200 398 r 12 -186 41
 skica YZ odsazení -150: čára -269 640 r 14 -248 585 r 14 -187 579 r 14 -165 601 r 14 -165 751 r 14 -185 775 r 14 -238 775 r 14 -269 721 r 14 uzavřít
 skica YZ odsazení 186: čára -271 441 r 14 -250 375 r 14 -193 365 r 14 -167 387 r 14 -167 573 r 14 -189 601 r 14 -236 601 r 14 -271 535 r 14 uzavřít
 šablonovat "Skica 7" "Skica 8" přímkově odebrat
+skica YZ odsazení -150: čára -269 640 r 14 -248 585 r 14 -187 579 r 14 -165 601 r 14 -165 751 r 14 -185 775 r 14 -238 775 r 14 -269 721 r 14 uzavřít
+skica YZ odsazení -201: čára -255 668 r 9 -238 625 r 9 -193 621 r 9 -177 637 r 9 -177 747 r 9 -193 767 r 9 -233 767 r 9 -255 729 r 9 uzavřít
+šablonovat "Skica 9" "Skica 10" přímkově odebrat
+skica YZ odsazení 186: čára -271 441 r 14 -250 375 r 14 -193 365 r 14 -167 387 r 14 -167 573 r 14 -189 601 r 14 -236 601 r 14 -271 535 r 14 uzavřít
+skica YZ odsazení 293: čára -241 430 r 9 -230 407 r 9 -201 401 r 9 -189 415 r 9 -189 477 r 9 -200 491 r 9 -227 491 r 9 -241 465 r 9 uzavřít
+šablonovat "Skica 11" "Skica 12" přímkově odebrat
 # hrdlo
 trubka ohýbaná 50.4 0 r 5 body 318 -214 415.4; 236 -214 505.6 odebrat
 # vyústění
-válec 46 60 v -206 -214 728 osa X odebrat
-válec 38 60 v -206 -214 664 osa X odebrat
-trubka 38 32 40 v -200 -214 728 osa X
-trubka 30 25 40 v -200 -214 664 osa X
+válec 42 20 v -212 -214 728 osa X odebrat
+válec 34 20 v -212 -214 664 osa X odebrat
+trubka 48 41 44 v -211 -214 728 osa X
+trubka 40 33 44 v -211 -214 664 osa X
 stav
