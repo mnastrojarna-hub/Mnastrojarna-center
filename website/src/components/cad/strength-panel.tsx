@@ -90,7 +90,7 @@ export function StrengthPanel({ doc, faces, onSelect, onView, onClose }: { doc: 
   };
   const patch = (i: number, p: Partial<Row>) => setRows((q) => q.map((r, k) => (k === i ? { ...r, ...p } : r)));
   const cmd = cmdOf(rows, modes, cycles, reversed, given);
-  const missing = !mech ? noMechText(doc.materialName ?? doc.material ?? "?") : !hasLoads(cmd) && !modes ? tr("Přidejte zatížení.") : cmd.blades?.length && !cmd.spin ? tr("Lopatky táhnou jen za otáčení – přidejte Otáčky.") : hasLoads(cmd) && !freeSpin(cmd) && !cmd.fixed.length && !cmd.slide.length ? tr("Přidejte podporu – čím je díl držený.") : null;
+  const missing = !mech ? noMechText(doc.materialName ?? doc.material ?? "?") : cmd.blades?.length && !cmd.spin ? tr("Lopatky táhnou jen za otáčení – přidejte Otáčky.") : !hasLoads(cmd) && !modes ? tr("Přidejte zatížení.") : hasLoads(cmd) && !freeSpin(cmd) && !cmd.fixed.length && !cmd.slide.length ? tr("Přidejte podporu – čím je díl držený.") : null;
   const run = async () => {
     if (!mech) return;
     setBusy(true);
