@@ -122,6 +122,8 @@ def allocation(losses, budget=1024):
 
 
 def job(args):
+    schedule = args[5] if len(args) > 5 else None
+    args = args[:5]
     width, mode, D, k, seed = args
     m = Core(width, D, k, seed)
     opt = t.optim.AdamW(m.parameters(), lr=0.0016)
@@ -159,6 +161,8 @@ def job(args):
                 r = 0.1 if mode == "low" else 0.3
                 if mode == "adaptive":
                     r = 0.05 + 0.45 * min(1.0, sum(loss[-8:]) / 8)
+                if mode == "rotate":
+                    r = schedule[i]
                 rates[i] = r
                 refresh(m, opt, mode, r, gen)
         loss_history[i] = sum(loss[-8:]) / 8
