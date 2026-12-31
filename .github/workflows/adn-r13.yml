@@ -1,0 +1,37 @@
+name: ADN R13 pyramid
+on:
+  push:
+    branches: [adn-experiment-r01]
+    paths: ['.github/workflows/adn-r13.yml','adn/experiments/r13/compare.cpp']
+permissions:
+  contents: read
+concurrency:
+  group: adn-r13-serial
+  cancel-in-progress: false
+jobs:
+  sequential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: adn/experiments/r13
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch corpus
+        run: |
+          for name in train test; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/mhjabreel/CharCnn_Keras/master/data/ag_news_csv/$name.csv" -o "$name.csv"
+          done
+          lscpu | head -25
+      - name: Run sequential CPU benchmarks
+        run: bash run.sh .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r13-check
+          path: |
+            adn/experiments/r13/sweep.csv
+            adn/experiments/r13/wide.csv
+            adn/experiments/r13/nodes.csv
+            adn/experiments/r13/usage.csv
