@@ -1,6 +1,10 @@
-# ADN | Průběžný stav výzkumu po R08
+# ADN | Průběžný stav výzkumu po R09
 
 **Pracovní pravidlo od R07.** Všechny větve zůstávají otevřené. Dřívější doporučení zúžit výběr mají historickou platnost. Nové běhy přidáváme po jednotlivých otázkách. Otevřená větev nemusí mít v každém kole nový trénink. Rozdíl do jednoho procentního bodu sám o sobě nestačí k vyřazení.
+
+## Rozhodnutí po R09
+
+[První autoregresivní jazykové srovnání](r09/README.md) nesplnilo kritérium přínosu směrování ani komprese. V tomto rozpočtu dále nezvětšovat ADN. Nejdříve ověřit na více textu a delším tréninku běžný Transformer proti četnostní kontrole a proti menšímu Transformeru. Další srovnání ADN dává smysl po průkazu skutečného přínosu větší kontrolní sítě. Přenos jednoduchých paměťových korekcí z klasifikace zhoršil BPB. Předchozí větve zůstávají zaznamenány.
 
 ## Změna po R08
 
@@ -31,7 +35,7 @@ Výběr se týká priorit dalšího měření. Varianty, které dělí desetiny 
 | [R07](r07/README.md) | Šířka a přepojování, stáří a četnost opakování, krátké a dlouhé uložení, automatická volba paměti. |
 | [R08](r08/README.md) | Kombinace konektivity, směrování, konsolidace, rychlých vah, vyhledávání a výběru podle úlohy. |
 
-## Otevřený strom a ověřitelné otázky pro R09+
+## Otevřený strom a ověřitelné otázky pro R10+
 
 | ID | Větev a dosavadní zjištění | Další test |
 |---|---|---|
@@ -50,4 +54,4 @@ Výběr se týká priorit dalšího měření. Varianty, které dělí desetiny 
 
 ## Jak číst důkazy
 
-Nesčítat přesnosti z odlišných úloh, nenásobit poměry komprese. Rozlišit naměřenou shodu, jednostranné splnění cíle a nerozhodnutý výsledek. Vedle průměru uvádět dílčí propady. Před potvrzovacím testem uzamknout nová data. Znovupoužitá testovací sada je průzkumná. Tento záznam je aktualizovaný k R08, další aktualizace patří ke každému dokončenému kolu.
+Nesčítat přesnosti z odlišných úloh, nenásobit poměry komprese. Rozlišit naměřenou shodu, jednostranné splnění cíle a nerozhodnutý výsledek. Vedle průměru uvádět dílčí propady. Před potvrzovacím testem uzamknout nová data. Znovupoužitá testovací sada je průzkumná. Tento záznam je aktualizovaný k R09, další aktualizace patří ke každému dokončenému kolu.
