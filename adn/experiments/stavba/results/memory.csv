@@ -1,0 +1,3 @@
+model,stored_numbers,questions,passages,correct_pct,correct_with_store_pct,change_points,ci95_points,prob_correct,prob_correct_with_store,tokens_ratio,seconds
+Qwen/Qwen2.5-0.5B,494032768,1140,2,49.82,45.96,-3.86,2.41,0.4249,0.3935,2.65,292
+Qwen/Qwen2.5-1.5B,1543714304,1140,2,63.77,59.12,-4.65,2.05,0.5669,0.5241,2.65,850

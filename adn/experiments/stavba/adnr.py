@@ -72,8 +72,9 @@ def run(model, x, n, state=None, idx=None):
     return model(input_ids=x, attention_mask=mask).logits
 
 
-def mmlu(model, tok, items, state=None, batch=8):
-    """-> per question: 1/0 correct, probability of the correct letter among the four."""
+def mmlu(model, tok, items, state=None, batch=8, four=None):
+    """-> per question: 1/0 correct, probability of the correct letter among the four.
+    `four` (a list, if given) receives per question the probabilities of the four letters."""
     letters = [tok.encode(" " + l, add_special_tokens=False) for l in LETTERS]
     assert all(len(l) == 1 for l in letters), letters
     letters = t.tensor([l[0] for l in letters])
@@ -85,6 +86,8 @@ def mmlu(model, tok, items, state=None, batch=8):
             p = logits.softmax(-1)
             for r, i in enumerate(idx):
                 right[i], prob[i] = float(p[r].argmax() == items[i][2]), float(p[r, items[i][2]])
+                if four is not None:
+                    four.append((i, p[r].numpy()))
     return right, prob
 
 

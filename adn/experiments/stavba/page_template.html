@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ADN-R: stavba a výsledky</title>
+<meta name="claude:search" content="Přehled měření úsporné stavby jazykového modelu ADN-R: graf známky v testu proti paměti, klikací schéma dílů stavby se stavem každého dílu, tabulka kombinací, řada školních oborů podle příbuznosti a seznam vzorů k dalšímu bádání. Stránka s výsledky pokusů, interaktivní schéma, dashboard.">
 <style>
 :root{color-scheme:light;--bg:#f6f5f4;--surface:#ffffff;--text:#191919;--text2:#666666;--line:#dcdad8;--brand:#E03930;
 --s1:#257de0;--s2:#f47230;--s3:#00b894;--good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;--chip:#efedeb}
@@ -32,6 +33,10 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 #tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:none;max-width:280px;z-index:9}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--text2);margin:4px 0 8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.scroll{overflow-x:auto}#chart{min-width:640px}#schema{min-width:540px}
+.combo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr) minmax(0,7fr) 210px;gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:start}
+.combo:last-child{border-bottom:0}.combo .where{color:var(--text2)}.combo.head{color:var(--text2);padding-top:0}
+@media (max-width:820px){.combo{grid-template-columns:1fr}.combo.head{display:none}.combo b{font-size:15px}}
 details summary{cursor:pointer;color:var(--text2);font-size:14px;margin-top:8px}ul{margin:6px 0;padding-left:20px}li{margin:4px 0}
 </style>
 </head>
@@ -45,21 +50,22 @@ details summary{cursor:pointer;color:var(--text2);font-size:14px;margin-top:8px}
 <h2>Známka v testu a paměť</h2>
 <p class="sub">Každý bod je jeden model. Výš je chytřejší, víc vlevo je menší. Upravený model je dobrý tehdy, když leží vlevo nad čárou obyčejných modelů.</p>
 <div class="card">
-<div class="legend"><span><i style="background:var(--s1)"></i>obyčejné modely Qwen (laťka)</span><span><i style="background:var(--s3)"></i>jiné obyčejné modely</span><span><i style="background:var(--s2)"></i>upravené podle ADN-R</span></div>
-<svg id="chart" viewBox="0 0 1000 440" width="100%" role="img" aria-label="Známka v testu proti paměti"></svg>
-<details><summary>Čísla v tabulce</summary><table id="chartTable"></table></details>
+<div class="legend"><span><i style="background:var(--s1)"></i>obyčejné modely Qwen (laťka)</span><span><i style="background:var(--s3)"></i>jiné obyčejné modely</span><span><i style="background:var(--s2)"></i>s tabulkou vah (ADN-R)</span><span><i style="background:transparent;border:2px solid var(--text2)"></i>běžná 4bitová mřížka</span></div>
+<div class="scroll"><svg id="chart" viewBox="0 0 1000 440" width="100%" role="img" aria-label="Známka v testu proti paměti"></svg></div>
+<p class="sub" id="chartNote"></p>
+<details><summary>Čísla v tabulce</summary><div class="scroll"><table id="chartTable"></table></div></details>
 </div>
 
 <h2>Stavba</h2>
 <p class="sub">Klikněte na díl. Vpravo je, co dělá, co je změřeno a co s ním dál. Tlačítka nahoře zvýrazní tři nejslibnější sestavy.</p>
 <div class="tabs" id="setups"></div>
 <div class="grid2">
-<div class="card"><svg id="schema" viewBox="0 0 640 620" width="100%" role="img" aria-label="Schéma stavby ADN-R"></svg></div>
+<div class="card scroll"><svg id="schema" viewBox="0 0 640 590" width="100%" role="img" aria-label="Schéma stavby ADN-R"></svg></div>
 <div class="card" id="detail"></div>
 </div>
 
 <h2>Kombinace dílů</h2>
-<div class="card"><table id="combos"></table></div>
+<div class="card" id="combos"></div>
 
 <h2>Řada oborů</h2>
 <p class="sub">57 školních oborů seřazených podle toho, které neurony v modelu používají. Sousedé v řadě používají podobné. Klikněte na obor: modře se označí jeho tři nejbližší.</p>
@@ -72,7 +78,7 @@ details summary{cursor:pointer;color:var(--text2);font-size:14px;margin-top:8px}
 <script>
 const DATA = /*DATA*/null;
 const $ = (s) => document.querySelector(s), el = (t, a = {}, h = "") => { const e = document.createElementNS(t === "div" || t === "button" || t === "span" || t === "li" || t === "tr" ? "http://www.w3.org/1999/xhtml" : "http://www.w3.org/2000/svg", t); for (const k in a) e.setAttribute(k, a[k]); e.innerHTML = h; return e; };
-const ST = { good: ["st-good", "✓ funguje, změřeno"], warn: ["st-warn", "◐ strop změřen, chybí adresa"], crit: ["st-crit", "✗ v této podobě nefunguje"], none: ["st-none", "○ zatím neměřeno"] };
+const ST = { good: ["st-good", "funguje, změřeno"], warn: ["st-warn", "napůl: viz výsledek"], crit: ["st-crit", "v této podobě nefunguje"], none: ["st-none", "zatím neměřeno"] };
 const badge = (s) => `<span class="status ${ST[s][0]}"><i></i>${ST[s][1]}</span>`;
 const cz = (x, d = 1) => Number(x).toLocaleString("cs-CZ", { minimumFractionDigits: d, maximumFractionDigits: d });
 $("#stamp").textContent = DATA.stamp; $("#verdict").innerHTML = DATA.verdict;
@@ -80,7 +86,7 @@ $("#tiles").innerHTML = DATA.tiles.map((t) => `<div class="card tile"><b>${t[0]}
 
 // chart
 (function () {
-  const svg = $("#chart"), W = 1000, H = 440, L = 60, R = 30, T = 16, B = 46, x0 = Math.log(150), x1 = Math.log(8000), y0 = 20, y1 = 75;
+  const svg = $("#chart"), W = 1000, H = 440, L = 60, R = 30, T = 16, B = 46, x0 = Math.log(140), x1 = Math.log(9000), y0 = 20, y1 = 75;
   const X = (mb) => L + (Math.log(mb) - x0) / (x1 - x0) * (W - L - R), Y = (p) => T + (y1 - p) / (y1 - y0) * (H - T - B);
   for (const p of [30, 40, 50, 60, 70]) { svg.append(el("line", { x1: L, x2: W - R, y1: Y(p), y2: Y(p), stroke: "var(--line)" })); svg.append(el("text", { x: L - 8, y: Y(p) + 4, "text-anchor": "end", class: "muted" }, p + " %")); }
   for (const m of [250, 500, 1000, 2000, 4000]) { svg.append(el("line", { x1: X(m), x2: X(m), y1: T, y2: H - B, stroke: "var(--line)" })); svg.append(el("text", { x: X(m), y: H - B + 18, "text-anchor": "middle", class: "muted" }, m >= 1000 ? m / 1000 + " GB" : m + " MB")); }
@@ -90,7 +96,8 @@ $("#tiles").innerHTML = DATA.tiles.map((t) => `<div class="card tile"><b>${t[0]}
   svg.append(el("polyline", { points: line.map((p) => X(p.mb) + "," + Y(p.correct)).join(" "), fill: "none", stroke: "var(--s1)", "stroke-width": 2 }));
   const color = { line: "var(--s1)", other: "var(--s3)", adn: "var(--s2)" }, tip = $("#tip");
   for (const p of DATA.points) {
-    const c = el("circle", { cx: X(p.mb), cy: Y(p.correct), r: p.kind === "adn" ? 7 : 6, fill: color[p.kind], stroke: "var(--surface)", "stroke-width": 2 });
+    const c = p.kind === "even" ? el("circle", { cx: X(p.mb), cy: Y(p.correct), r: 6, fill: "var(--surface)", stroke: "var(--text2)", "stroke-width": 2 })
+      : el("circle", { cx: X(p.mb), cy: Y(p.correct), r: p.kind === "adn" ? 7 : 6, fill: color[p.kind], stroke: "var(--surface)", "stroke-width": 2 });
     const hit = el("circle", { cx: X(p.mb), cy: Y(p.correct), r: 16, fill: "transparent" });
     hit.addEventListener("mousemove", (e) => { tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 14, innerWidth - 290) + "px"; tip.style.top = e.clientY + 14 + "px"; tip.innerHTML = `<b>${p.name}</b><br>${p.note}<br>paměť ${cz(p.mb, 0)} MB · známka ${cz(p.correct)} %` + (p.multiple ? `<br>při stejné známce ${cz(p.multiple)}× méně paměti než obyčejný` : ""); });
     hit.addEventListener("mouseleave", () => (tip.style.display = "none"));
@@ -128,7 +135,8 @@ $("#tiles").innerHTML = DATA.tiles.map((t) => `<div class="card tile"><b>${t[0]}
 })();
 
 // combos, fields, patterns
-$("#combos").innerHTML = "<tr><th>Kombinace</th><th>Kde měřeno</th><th>Výsledek</th><th>Stav</th></tr>" + DATA.combos.map((c) => `<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td><td>${badge(c[3])}</td></tr>`).join("");
+$("#combos").innerHTML = '<div class="combo head"><span>Kombinace</span><span>Kde měřeno</span><span>Výsledek</span><span>Stav</span></div>' + DATA.combos.map((c) => `<div class="combo"><b>${c[0]}</b><span class="where">${c[1]}</span><span>${c[2]}</span><span>${badge(c[3])}</span></div>`).join("");
+$("#chartNote").textContent = DATA.chartNote || "";
 (function () {
   const box = $("#fields"), chips = {};
   for (const f of DATA.fields) { const c = el("span", { class: "chip", tabindex: 0 }, DATA.cs[f.id] || f.id); chips[f.id] = c; box.append(c);

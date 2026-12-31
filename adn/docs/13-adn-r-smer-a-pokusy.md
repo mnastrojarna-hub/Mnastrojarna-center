@@ -146,6 +146,12 @@ Co z toho plyne:
 
 Meze měření: bez doučení, krátké zprávy, tři malé modely, úspora počítaná v neuronech a nezměřená v čase.
 
+**Oprava (doplněno při stavbě, viz [14](14-adn-r-stavba-denik.md)): účet paměti.** Tabulka podle tokenu drží pro
+každou vrstvu a každé slovo slovníku jedno číslo na neuron. To je 0,9 mld. čísel u sítě s 82 mil. vah a 1,9 mld.
+u sítě se 124 mil. vah, a dvojnásobek, když se ukládá i kolísání. Tabulka je tedy 11× až 30× větší než celý model.
+Řádky 2, 4 a 5 šetří výpočet za cenu paměti a na účtu paměti prohrávají. Původní text to neuváděl. Na současném
+modelu (Qwen, 0,5 mld. vah) navíc levné adresy z řádků 4 až 7 nefungují vůbec; funguje jen dokonalý výběr poloviny.
+
 ### 3.3 Paměť zkušeností [P][K]
 
 - Malé jádro + rastr zkušeností z 10 MB textu oboru: −13 % bitů na bajt na novém textu. [P]

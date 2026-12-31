@@ -33,10 +33,13 @@ for path in sys.argv[3:]:
     for r in csv.DictReader(open(path)):
         e = exact[r["model"]]
         label = r.get("variant") or f"{r['who_chooses']} {r['fraction_computed']}"
-        v_mb = float(r["megabytes"])
+        v_mb = float(r.get("megabytes") or e["mb_at_16_bits"])
         v_madds = float(e["madds_per_token"]) * float(r.get("madds_vs_full") or 1)
         out = [path.split("/")[-1], r["model"].split("/")[-1], label, r["questions"], r["correct_pct"], r["bpb"], v_mb, round(v_madds / 1e6)]
-        for kind, q in (("mmlu", float(r["correct_pct"])), ("text", -float(r["bpb"]) if r["bpb"] else None)):
+        # quality = the exact model on the line + the change measured on the same questions and pieces
+        q_mmlu = float(e["correct_pct"]) + float(r.get("change_points") or 0) if "change_points" in r else float(r["correct_pct"])
+        q_text = -float(e["bpb"]) * (1 + float(r["bpb_change_pct"]) / 100) if r.get("bpb_change_pct") not in (None, "") else (-float(r["bpb"]) if r["bpb"] else None)
+        for kind, q in (("mmlu", q_mmlu), ("text", q_text)):
             if q is None:
                 out += ["", "", ""]
                 continue

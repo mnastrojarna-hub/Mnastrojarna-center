@@ -7,12 +7,15 @@ a small table of K numbers per row and, for every weight, the address of one of 
   weighted     an error on a weight counts as much as its input is used: input j gets the weight mean(x_j^2)
   compensated  weighted + the error made on one weight is made up for on the weights not yet rewritten in the same row,
                using how the inputs of the matrix go together (GPTQ, arXiv:2210.17323, with the per-row table)
+  even         the ordinary way, for comparison: K evenly spaced values between the smallest and the largest weight of
+               the row (two numbers per row instead of a table)
+  even-compensated   the same with the error made up for as above (this is the usual GPTQ)
 The input statistics come from CALIB text: 32 pieces of the WikiText-2 train split and one MMLU validation question per
 subject, run through the untouched model.  Nothing is trained.  The exact model is measured first and every variant is
 compared with it on the same questions and pieces.
 
 Usage: weight_table.py DATA_DIR OUT_CSV PER_SUBJECT N_PIECES WORK_DIR MODEL VARIANT [...]
-       VARIANT = K:plain | K:weighted | K:compensated      (WORK_DIR gets the input statistics, about 4 x inputs^2 bytes per matrix)
+       VARIANT = K:plain | K:weighted | K:compensated | K:even | K:even-compensated      (WORK_DIR gets the input statistics, about 4 x inputs^2 bytes per matrix)
 """
 
 import csv, os, sys, time
@@ -106,6 +109,11 @@ def fit(w, k, col_weight=None, iters=15, chunk=1 << 26):
     return out
 
 
+def even(w, k):
+    lo, hi = w.min(1, keepdim=True).values, w.max(1, keepdim=True).values
+    return lo + (hi - lo) * t.arange(k) / (k - 1)
+
+
 def nearest(w, cent, chunk=1 << 26):
     out, step = t.empty_like(w), max(1, chunk // w.shape[1])
     for a in range(0, w.shape[0], step):
@@ -144,21 +152,21 @@ def rewrite(model, k, kind, folder):
             continue
         done.add(id(p))
         w = p.data.float()
-        h, cw = None, None
-        if kind == "compensated" or (kind == "weighted" and os.path.exists(f"{folder}/{lead}.npy")):
+        h, cw, full, per_row = None, None, kind.endswith("compensated"), 2 if kind.startswith("even") else k
+        if full or (kind == "weighted" and os.path.exists(f"{folder}/{lead}.npy")):
             h = t.from_numpy(np.load(f"{folder}/{lead}.npy"))
             cw = h.diagonal().clone()
         elif kind == "weighted":
             cw = t.from_numpy(np.load(f"{folder}/{lead}.diag.npy"))
-        cent = fit(w, k, cw)
-        p.data.copy_((compensated(w, cent, h) if kind == "compensated" else nearest(w, cent)).to(p.dtype))
-        bits += p.numel() * int(np.ceil(np.log2(k))) + p.shape[0] * k * 16
+        cent = even(w, k) if kind.startswith("even") else fit(w, k, cw)
+        p.data.copy_((compensated(w, cent, h) if full else nearest(w, cent)).to(p.dtype))
+        bits += p.numel() * int(np.ceil(np.log2(k))) + p.shape[0] * per_row * 16
     for p in model.parameters():
         if id(p) not in done:
             if p.ndim == 2:  # a word table that is not shared with the output layer
                 w = p.data.float()
-                p.data.copy_(nearest(w, fit(w, k)).to(p.dtype))
-                bits += p.numel() * int(np.ceil(np.log2(k))) + p.shape[0] * k * 16
+                p.data.copy_(nearest(w, even(w, k) if kind.startswith("even") else fit(w, k)).to(p.dtype))
+                bits += p.numel() * int(np.ceil(np.log2(k))) + p.shape[0] * (2 if kind.startswith("even") else k) * 16
             else:
                 bits += p.numel() * 16
     return bits
@@ -177,8 +185,8 @@ def apply(model, tok, data, k, kind, folder):
             if n in saved["weights"]:
                 p.data.copy_(saved["weights"][n])
         return saved["bits"] / adnr.bill(model)[0]
-    if kind != "plain":
-        statistics(model, tok, calibration(data), folder, kind == "compensated")
+    if kind not in ("plain", "even"):
+        statistics(model, tok, calibration(data), folder, kind.endswith("compensated"))
     bits = rewrite(model, int(k), kind, folder)
     t.save({"bits": bits, "weights": {n: p.detach() for n, p in model.named_parameters() if p.ndim == 2}}, path)
     return bits / adnr.bill(model)[0]

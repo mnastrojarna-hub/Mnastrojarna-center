@@ -1,0 +1,34 @@
+file,model,variant,questions,correct_pct,bpb,megabytes,madds_millions,bytes_multiple_mmlu,madds_multiple_mmlu,note_mmlu,bytes_multiple_text,madds_multiple_text,note_text
+table_qwen05.csv,Qwen2.5-0.5B,exact,1140,49.82,1.0426,988.1,494,1.0,1.0,,1.0,1.0,
+table_qwen05.csv,Qwen2.5-0.5B,16:plain,1140,43.42,1.165,261.7,494,2.24,0.59,outside,1.04,0.28,outside
+table_qwen05.csv,Qwen2.5-0.5B,16:compensated,1140,46.58,1.0942,261.7,494,2.9,0.77,outside,2.19,0.58,outside
+table_qwen05.csv,Qwen2.5-0.5B,8:compensated,1140,41.93,1.2185,192.7,494,2.69,0.52,outside,0.81,0.16,outside
+table_qwen05_more.csv,Qwen2.5-0.5B,exact,1140,49.82,1.0426,988.1,494,1.0,1.0,,1.0,1.0,
+table_qwen05_more.csv,Qwen2.5-0.5B,32:compensated,1140,48.33,1.054,338.1,494,2.59,0.89,outside,2.59,0.89,outside
+table_qwen05_more.csv,Qwen2.5-0.5B,64:compensated,1140,49.12,1.0463,429.0,494,2.18,0.94,outside,2.22,0.96,outside
+table_qwen05_more.csv,Qwen2.5-0.5B,16:even,1140,36.14,1.2788,248.9,494,1.3,0.33,outside,0.33,0.08,outside
+table_qwen05_more.csv,Qwen2.5-0.5B,16:even-compensated,1140,44.04,1.1653,248.9,494,2.47,0.62,outside,1.09,0.28,outside
+table_qwen15.csv,Qwen2.5-1.5B,exact,1140,63.77,0.9343,3087.4,1544,1.0,1.0,,1.0,1.0,
+table_qwen15.csv,Qwen2.5-1.5B,16:compensated,1140,59.82,0.9689,797.6,1544,2.8,0.72,,2.69,0.7,
+table_qwen3.csv,Qwen2.5-3B,exact,1140,69.91,0.8882,6171.9,3086,1.0,1.0,,1.0,1.0,
+table_qwen3.csv,Qwen2.5-3B,16:weighted,1140,67.11,0.945,1581.2,3086,2.84,0.73,,1.75,0.45,
+group_qwen05.csv,Qwen2.5-0.5B,all computed 1.0,570,48.42,1.0426,988.1,494,1.0,1.0,,1.0,1.0,
+group_qwen05.csv,Qwen2.5-0.5B,oracle 0.5,570,50.0,1.0553,988.1,337,1.14,1.67,,0.88,1.28,outside
+group_qwen05.csv,Qwen2.5-0.5B,oracle 0.25,570,41.58,1.1352,988.1,259,0.57,1.09,outside,0.38,0.72,outside
+group_qwen05.csv,Qwen2.5-0.5B,oracle 0.125,570,32.81,1.3358,988.1,219,0.28,0.63,outside,0.05,0.1,outside
+group_qwen05.csv,Qwen2.5-0.5B,static 0.5,570,25.44,1.6243,988.1,337,0.15,0.22,outside,0.0,0.0,outside
+group_qwen05.csv,Qwen2.5-0.5B,static 0.25,570,25.26,2.1575,988.1,259,0.15,0.29,outside,0.0,0.0,outside
+group_qwen05.csv,Qwen2.5-0.5B,static 0.125,570,25.44,2.4981,988.1,219,0.15,0.34,outside,0.0,0.0,outside
+group_qwen05.csv,Qwen2.5-0.5B,pointer 0.5,570,31.58,1.6342,988.1,353,0.25,0.35,outside,0.0,0.0,outside
+group_qwen05.csv,Qwen2.5-0.5B,pointer 0.25,570,25.26,2.1956,988.1,274,0.15,0.27,outside,0.0,0.0,outside
+group_qwen05.csv,Qwen2.5-0.5B,pointer 0.125,570,24.74,2.8656,988.1,235,0.14,0.3,outside,0.0,0.0,outside
+group_qwen05.csv,Qwen2.5-0.5B,field 0.5,570,28.6,,988.1,337,0.2,0.29,outside,,,
+group_qwen05.csv,Qwen2.5-0.5B,field 0.25,570,24.74,,988.1,259,0.14,0.28,outside,,,
+group_qwen05.csv,Qwen2.5-0.5B,field 0.125,570,24.39,,988.1,219,0.14,0.32,outside,,,
+group_qwen05_gate.csv,Qwen2.5-0.5B,all computed 1.0,570,48.42,1.0426,988.1,494,1.0,1.0,,1.0,1.0,
+group_qwen05_gate.csv,Qwen2.5-0.5B,gate 0.5,570,42.28,1.152,988.1,389,0.61,0.77,outside,0.32,0.4,outside
+group_qwen05_gate.csv,Qwen2.5-0.5B,gate 0.25,570,27.89,1.7113,988.1,337,0.19,0.27,outside,0.0,0.0,outside
+group_qwen05_gate.csv,Qwen2.5-0.5B,gate 0.125,570,21.4,2.8487,988.1,311,0.11,0.17,outside,0.0,0.0,outside
+group_qwen05_gate.csv,Qwen2.5-0.5B,oracle after gate 0.5,570,48.07,1.0542,988.1,389,0.97,1.23,outside,0.89,1.12,outside
+group_qwen05_gate.csv,Qwen2.5-0.5B,oracle after gate 0.25,570,40.7,1.1342,988.1,337,0.53,0.78,outside,0.38,0.56,outside
+group_qwen05_gate.csv,Qwen2.5-0.5B,oracle after gate 0.125,570,32.46,1.4378,988.1,311,0.27,0.43,outside,0.02,0.02,outside

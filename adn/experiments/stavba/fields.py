@@ -56,6 +56,8 @@ vec = np.linalg.eigh(lap)[1][:, 1]
 lines.append("line-up: " + " | ".join(subjects[i] for i in np.argsort(vec)))
 print("\n".join(lines))
 open(sys.argv[2] + "_summary.txt", "w").write("\n".join(lines) + "\n")
+open(sys.argv[2] + "_lineup.txt", "w").write(";".join(                 # for the page: the line-up with three nearest neighbours each
+    f"{subjects[i]}:{','.join(subjects[j] for j in np.argsort(-np.where(off[i], sim[i], -9))[:3])}" for i in np.argsort(vec)) + "\n")
 with open(sys.argv[2] + "_similarity.csv", "w") as f:
     c = csv.writer(f)
     c.writerow(["subject"] + subjects)
