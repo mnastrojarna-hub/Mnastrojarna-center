@@ -499,6 +499,7 @@ Zeptej se znovu: mcad stav {0} – vrátí průběh, nebo hotový výsledek. Zad
 číslo: zadejte číslo výkresu dílu, např. číslo "MD-001" (zrušit: číslo auto)	number: enter the drawing number of the part, e.g. number "MD-001" (remove: number auto)
 popisové údaje (autor, revize, poznámka) se nastavují razítkem výkresu – {0} dokumentů bez výkresu je do skriptu nepřenese	descriptive data (author, revision, note) are set in the drawing title block – {0} documents without a drawing do not carry them into the script
 Tabulka děr ({0} řádků) se na list {1} nevejde – {2} řádků chybí; zvolte větší formát.	The hole table ({0} rows) does not fit on sheet {1} – {2} rows are missing; choose a larger format.
+dvě kóty na jedné čáře	two dimensions on one line
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	without drawing: {0} data missing on the model – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: not all tolerances made it into the file – {0}

@@ -83,6 +83,10 @@ export function strayAxes(p: RbPage): number {
       return (x - a[0][0]) * u[0] + (y - a[0][1]) * u[1];
     });
     if (hits.length < 3) continue;
+    // osa říznutého čepu na dílu s výstupkem jen na jedné straně: šrafy končí po obou stranách osy stejně daleko (MO28-80);
+    // u díry mimo řez běží šrafa od čela k čelu, takže stejně daleko končí jen ta uprostřed
+    const even = h.filter((s) => cross(s, a)).filter((s) => Math.abs(side(a[0], a[1], s[0]) + side(a[0], a[1], s[1])) / L < 0.4).length;
+    if (even >= 0.5 * hits.length) continue;
     // osa celého rozříznutého dílu (plný čep říznutý kvůli šikmé díře): šrafy souměrně po obou stranách a osa přesahuje na obou koncích
     const uv = h.flat().map((q) => [((q[0] - a[0][0]) * (a[1][0] - a[0][0]) + (q[1] - a[0][1]) * (a[1][1] - a[0][1])) / L, side(a[0], a[1], q) / L]);
     // krajní 4 % se vynechají (šikmé odkazy popisů mají směr šraf)

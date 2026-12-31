@@ -1237,7 +1237,16 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           else put(was);
         }
         // MO28-74: list bez doplněných kót (lopatka) by jinak zůstal s otevřeným bodem, který umí vyřešit sám
-        if (idx === 0) noteShape(await computeSheet());
+        if (idx === 0) {
+          const { fullOverlaps } = await import("./w26vykres/frame-gap");
+          const count = async () => ((x) => ({ x, n: fullOverlaps(withAnnotations(x, sheet().annotations)).total }))(await computeSheet());
+          const was = await count();
+          // poznámka prodloužila řádek nad razítkem do kóty: rozmístit znovu, teď už s ní (podruhé se nepřidává)
+          if (noteShape(was.x) && (await count()).n > was.n) {
+            const again = await applyCmd(doc, cmd, compute, env);
+            return { ...again, log: [...again.log, log[log.length - 1]] };
+          }
+        }
       }
       // tepelné zpracování, tvrdost a povrchová úprava doslova ze zadání do prázdných buněk razítka
       const brief = doc.kind === "assembly" ? undefined : await env.brief?.();
