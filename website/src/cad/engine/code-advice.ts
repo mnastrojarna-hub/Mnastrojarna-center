@@ -229,6 +229,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "flow.warn": A("ověř jmenované místo: obvyklou rychlost, přechodové proudění nebo hodnotu z katalogu", "check"),
   "heat.fail": A("sniž příkon, zvětši chlazenou plochu nebo proudění, zvol vodivější materiál; u napětí uvolni podporu, aby se díl mohl roztáhnout", "check"),
   "heat.warn": A("ověř jmenované místo: vlastnosti materiálu za tepla, delší čas nebo jemnější síť (síť h)", "check"),
+  "tunnel.fail": A("zmenši průmět proti proudu, udělej náběh oblý a záď užší, nebo sniž rychlost", "check"),
+  "tunnel.warn": A("číslo ber jako orientační: zkus jemnější síť (jemně), nebo porovnej varianty mezi sebou; u rychlého proudu ověř měřením", "check"),
   "check.hole-missing": A("prvek díry v geometrii díru nemá: uprav polohu nebo hloubku díry (upravit prvek …)", "check"),
   "solid.invalid": A("těleso dílu je neplatné: stav ukáže vadný prvek, oprav ho ve stromu (upravit prvek …) nebo vrať platnou revizi (zpět); těleso jen z importu = vada ve vstupním souboru (vyžádej opravený soubor nebo díl postav nativně); jinak " + REPORT, "check"),
   "check.invalid": A("těleso není platné: najdi vadný prvek (stav), oprav ho ve stromu; jinak " + REPORT, "check"),

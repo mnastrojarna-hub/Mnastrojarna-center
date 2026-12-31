@@ -1,0 +1,94 @@
+„{0}“ nesmí být nulový	„{0}“ darf nicht null sein
+Aerodynamický tunel	Windkanal
+aerodynamický tunel: obtékání dílu nebo sestavy vzduchem či vodou do 0,3 rychlosti zvuku; dá odpor, vztlak, součinitele se vztažnou plochou, tlak na povrchu a nejistotu ze dvou sítí; směr = kam tekutina proudí, nahoru = směr vztlaku; nad mezí Reynoldsova čísla sítě je odpor jen orientační a příkaz to řekne	Windkanal: Umströmung von Teil oder Baugruppe mit Luft oder Wasser bis 0,3 der Schallgeschwindigkeit; liefert Widerstand, Auftrieb, Beiwerte mit Bezugsfläche, Druck auf der Oberfläche und die Unsicherheit aus zwei Netzen; Richtung = wohin das Fluid strömt, oben = Auftriebsrichtung; über der Reynolds-Grenze des Netzes ist der Widerstand nur ein Richtwert und der Befehl sagt es
+asi	etwa
+asi {0} % odporu dělá tlak, zbytek tření	etwa {0} % des Widerstands kommen vom Druck, der Rest von der Reibung
+Běžný	Normal
+část stěn je tenčí než oko sítě – obraz proudění je hrubý, zvolte jemnější síť (jemně)	einige Wände sind dünner als eine Netzzelle – das Strömungsbild ist grob, wählen Sie ein feineres Netz (fein)
+do {0}, od nuly nerozeznatelný	bis {0}, von null nicht unterscheidbar
+Dovolený odpor (0 = nezadáno)	Zulässiger Widerstand (0 = nicht angegeben)
+hustotu a viskozitu zadávejte jen u vlastní tekutiny (slovo tekutina), vzduch a voda je mají z tabulky	Dichte und Viskosität nur beim eigenen Fluid angeben (Wort Fluid), Luft und Wasser haben sie aus der Tabelle
+chybí rychlost proudu (rychlost 30 m/s)	die Strömungsgeschwindigkeit fehlt (Geschwindigkeit 30 m/s)
+chybí tekutina – vzduch, nebo voda	das Fluid fehlt – Luft oder Wasser
+jemnější síť se do času nebo paměti nevešla, nejistota z jemnosti se neurčila	das feinere Netz passte nicht in Zeit oder Speicher, die Netzunsicherheit wurde nicht bestimmt
+Jemnost výpočtu	Feinheit der Berechnung
+Jemný	Fein
+Klepněte na díl nebo na řez – ukáže se hodnota v místě.	Tippen Sie auf das Teil oder den Schnitt – der Wert an der Stelle erscheint.
+Meze výpočtu: nestlačitelné proudění kolem pevného tělesa ve volném proudu bez země a stěn tunelu, hladký povrch, bez pohybu a chvění dílu. Pro návrh; nenahrazuje měření.	Grenzen der Berechnung: inkompressible Strömung um einen starren Körper in freier Strömung ohne Boden und Kanalwände, glatte Oberfläche, ohne Bewegung und Schwingung des Teils. Für den Entwurf; ersetzt keine Messung.
+mezi hrubší a jemnější sítí se odpor ještě znatelně mění	der Widerstand ändert sich zwischen gröberem und feinerem Netz noch merklich
+nad	über
+Nahoru je	Oben ist
+Najeďte myší na díl nebo na řez – ukáže se hodnota v místě.	Mit der Maus auf das Teil oder den Schnitt zeigen – der Wert an der Stelle erscheint.
+Napříč	Quer
+Největší sání	Größter Sog
+Největší tlak	Größter Druck
+největší tlak: {0}; největší sání: {1}	größter Druck: {0}; größter Sog: {1}
+Nejvyšší rychlost	Höchste Geschwindigkeit
+Obrázek tlaku	Druckbild
+obtékání dílu nebo sestavy vzduchem či vodou: odpor, vztlak, tlak na povrchu, proudnice	Umströmung von Teil oder Baugruppe mit Luft oder Wasser: Widerstand, Auftrieb, Druck auf der Oberfläche, Stromlinien
+Odpor	Widerstand
+odpor {0} ({1}) je do dovolených {2}	Widerstand {0} ({1}) liegt im zulässigen Bereich bis {2}
+odpor {0} ({1}) je dovoleným {2} tak blízko, že to výpočet nerozhodne	Widerstand {0} ({1}) liegt so nah am zulässigen Wert {2}, dass die Berechnung es nicht entscheidet
+odpor {0} ({1}) je nad dovolenými {2}	Widerstand {0} ({1}) liegt über dem zulässigen Wert {2}
+odpor je jen orientační: {0}	der Widerstand ist nur ein Richtwert: {0}
+orientační odpor {0} je {1} dovolenými {2}, ale spolehnout se na něj nedá	der Richtwert des Widerstands {0} liegt {1} dem zulässigen Wert {2}, verlassen kann man sich darauf aber nicht
+Počítám proudění: {0} %	Strömung wird berechnet: {0} %
+pod	unter
+Pohyb je vypnutý, protože máte v systému omezené animace.	Die Bewegung ist aus, weil im System reduzierte Animationen eingestellt sind.
+Pohyb po proudnicích	Bewegung entlang der Stromlinien
+Pohyb se zastavil – zařízení ho nestíhá kreslit.	Die Bewegung wurde angehalten – das Gerät kann sie nicht schnell genug zeichnen.
+Poloha řezu	Lage des Schnitts
+Proud míří	Strömung geht nach
+proudění je ustálené	die Strömung ist stationär
+proudění kolísá (víry za dílem), odpor se mění o ± {0}; čísla jsou průměr v čase	die Strömung schwankt (Wirbel hinter dem Teil), der Widerstand ändert sich um ± {0}; die Zahlen sind Zeitmittelwerte
+proudění se do konce výpočtu neustálilo, průměr není spolehlivý	die Strömung hat sich bis zum Ende der Berechnung nicht eingestellt, der Mittelwert ist nicht zuverlässig
+Proudnice	Stromlinien
+Příkaz se spočítá znovu a výsledek se zapíše do protokolu.	Der Befehl wird noch einmal berechnet und das Ergebnis ins Protokoll geschrieben.
+Reynoldsovo číslo {0} je nad mezí této sítě ({1}): vrstvu u stěny a turbulenci síť nezachytí, u hranatých tvarů bývá odpor do 30 % vedle, u oblých a štíhlých (koule, profil křídla) i několikrát	Die Reynolds-Zahl {0} liegt über der Grenze dieses Netzes ({1}): Wandschicht und Turbulenz erfasst das Netz nicht, bei kantigen Formen liegt der Widerstand bis 30 % daneben, bei runden und schlanken (Kugel, Tragflügelprofil) auch um ein Mehrfaches
+Rychlost proudu	Strömungsgeschwindigkeit
+Rychlost v km/h	Geschwindigkeit in km/h
+Rychlý	Schnell
+Kompaktní díl: rychlý desítky sekund, běžný asi minutu, jemný několik minut. Plochý nebo dlouhý díl trvá několikrát déle, nejvýš {0} min. Počítá se vedle, s modelem můžete dál pracovat.	Kompaktes Teil: schnell einige zehn Sekunden, normal etwa eine Minute, fein mehrere Minuten. Ein flaches oder langes Teil dauert um ein Mehrfaches länger, höchstens {0} min. Gerechnet wird nebenbei, am Modell können Sie weiterarbeiten.
+Řez rychlostí	Geschwindigkeitsschnitt
+směr nahoru nesmí být rovnoběžný s proudem	die Richtung nach oben darf nicht parallel zur Strömung sein
+Směr nahoru nesmí být stejný jako směr proudu.	Die Richtung nach oben darf nicht gleich der Strömungsrichtung sein.
+směr vztlaku nezadán, bere se {0}	Auftriebsrichtung nicht angegeben, genommen wird {0}
+Součinitel odporu	Widerstandsbeiwert
+součinitel odporu: hrubší síť {0}, jemnější {1} ({2} a {3} ok na rozměr {4} mm)	Widerstandsbeiwert: gröberes Netz {0}, feineres {1} ({2} und {3} Zellen auf das Maß {4} mm)
+Součinitel vztlaku	Auftriebsbeiwert
+Spustit tunel	Windkanal starten
+Svislý	Senkrecht
+tekutina je zadaná dvakrát	das Fluid ist doppelt angegeben
+Tlak na povrchu	Druck auf der Oberfläche
+tunel	Windkanal
+Tunel	Windkanal
+Tunel „{0}“: {1}{2}, {3} m/s	Windkanal „{0}“: {1}{2}, {3} m/s
+tunel vzduch|voda [20 °C] rychlost 30 m/s [směr +X | směr 1 0 0,2] [nahoru +Z] [rychle|běžně|jemně] [plocha 0,01 m2] [délka 100 mm] [dovoleno 5 N] [obrázek]	windkanal luft|wasser [20 °C] geschwindigkeit 30 m/s [richtung +X | richtung 1 0 0,2] [oben +Z] [schnell|normal|fein] [fläche 0,01 m2] [länge 100 mm] [zulässig 5 N] [bild]
+tunel: {0} m/s je {1} rychlosti zvuku; výpočet platí jen do {2} ({3} m/s), kde se tekutina ještě nestlačuje – při vyšší rychlosti by odpor i tlak vyšly špatně	Windkanal: {0} m/s sind {1} der Schallgeschwindigkeit; die Berechnung gilt nur bis {2} ({3} m/s), wo das Fluid noch nicht verdichtet wird – bei höherer Geschwindigkeit kämen Widerstand und Druck falsch heraus
+tunel: díl „{0}“ se nepodařilo postavit – bez něj by výsledek neplatil	Windkanal: Teil „{0}“ ließ sich nicht aufbauen – ohne es wäre das Ergebnis ungültig
+tunel: díl je prázdný, není co obtékat	Windkanal: das Teil ist leer, es gibt nichts zu umströmen
+tunel: díl je proti proudu příliš protáhlý – síť jemná podle užšího rozměru by se nevešla do paměti; počítejte kratší kus	Windkanal: das Teil ist quer zur Strömung zu langgestreckt – ein Netz, das für das schmalere Maß fein genug ist, passt nicht in den Speicher; rechnen Sie ein kürzeres Stück
+tunel: otevřený dokument je 2D výkres, počítá se model dílu nebo sestava	Windkanal: das geöffnete Dokument ist eine 2D-Zeichnung, gerechnet wird ein Teilmodell oder eine Baugruppe
+tunel: Reynoldsovo číslo je pod 0,5 – tak pomalé nebo husté proudění výpočet neumí (trval by hodiny); zkontrolujte rychlost a viskozitu	Windkanal: die Reynolds-Zahl liegt unter 0,5 – so langsame oder zähe Strömung kann die Berechnung nicht (sie würde Stunden dauern); prüfen Sie Geschwindigkeit und Viskosität
+tunel: tento prohlížeč výpočet neumí spustit – použijte novější verzi	Windkanal: dieser Browser kann die Berechnung nicht starten – nutzen Sie eine neuere Version
+tunel: výpočet se rozkmital a zastavil se – výsledek není; zkuste jinou jemnost (rychle, jemně)	Windkanal: die Berechnung wurde instabil und hat angehalten – es gibt kein Ergebnis; versuchen Sie eine andere Feinheit (schnell, fein)
+tunel: zařízení nedalo výpočtu dost paměti – zavřete jiná okna, nebo zvolte rychlý výpočet	Windkanal: das Gerät gab der Berechnung nicht genug Speicher – schließen Sie andere Fenster oder wählen Sie die schnelle Berechnung
+u hladiny by tlak na povrchu klesl pod tlak par, voda by začala vřít (kavitace) – s tím výpočet nepočítá	nahe der Wasseroberfläche würde der Druck am Teil unter den Dampfdruck fallen und das Wasser zu sieden beginnen (Kavitation) – damit rechnet die Berechnung nicht
+u vlastní tekutiny program nezná rychlost zvuku – hlídejte sami, že proud je pomalejší než 0,3 její hodnoty	beim eigenen Fluid kennt das Programm die Schallgeschwindigkeit nicht – achten Sie selbst darauf, dass die Strömung langsamer als 0,3 davon ist
+vlastní tekutina	eigenes Fluid
+vlastní tekutina potřebuje hustotu i viskozitu (tekutina hustota 1100 viskozita 5 cP)	ein eigenes Fluid braucht Dichte und Viskosität (Fluid Dichte 1100 Viskosität 5 cP)
+Vodorovný	Waagerecht
+výpočet skončil na časovém stropu dřív, než se proudění ustálilo	die Berechnung erreichte die Zeitgrenze, bevor sich die Strömung eingestellt hat
+Vztažná plocha (0 = průmět)	Bezugsfläche (0 = Projektion)
+Vztažná plocha (průmět)	Bezugsfläche (Projektion)
+Vztažná plocha (zadaná)	Bezugsfläche (angegeben)
+Vztlak	Auftrieb
+za „{0}“ čekám osu (+X, -Z) nebo tři čísla	nach „{0}“ wird eine Achse (+X, -Z) oder drei Zahlen erwartet
+Zadejte rychlost proudu.	Geben Sie die Strömungsgeschwindigkeit ein.
+zbývá nejvýš {0} s	noch höchstens {0} s
+#!dynamic
+Aerodynamický tunel (tunel …)	Windkanal (windkanal …)
+obtékání nevyhovuje: {0}	Umströmung nicht ausreichend: {0}
+tunel – pozor: {0}	Windkanal – Achtung: {0}
+zmenši průmět proti proudu, udělej náběh oblý a záď užší, nebo sniž rychlost	Projektion gegen die Strömung verkleinern, Anströmseite abrunden und Heck verjüngen, oder Geschwindigkeit senken
+číslo ber jako orientační: zkus jemnější síť (jemně), nebo porovnej varianty mezi sebou; u rychlého proudu ověř měřením	die Zahl als Richtwert nehmen: feineres Netz versuchen (fein) oder Varianten untereinander vergleichen; bei schneller Strömung durch Messung prüfen

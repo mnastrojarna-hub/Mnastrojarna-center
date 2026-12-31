@@ -2,16 +2,20 @@
  * VE28-10: zjednodušení průnikových křivek v textu BREP (`BRepToolsWrapper.Write`). Jádro samo takovou službu nenabízí; text nese
  * křivky, jejich obrazy na plochách i rozsahy hran, takže se nahradí jen ony a topologie, plochy i tolerance zůstanou.
  *
- * Mění se jen hrana, jejíž křivka patří jen jí, je neracionální, zapsaná po Hermitových úsecích, má aspoň `HEAVY` řídicích bodů a všechny její obrazy na plochách
- * jsou spline křivky nebo přímky na plochách, které umí `slim-surface.ts`. Cokoli jiného zůstane beze změny.
+ * Mění se jen hrana, jejíž křivka patří jen jí a je neracionální, sama nebo některý její obraz na ploše má aspoň `HEAVY` řídicích bodů
+ * po úsecích a všechny její obrazy jsou spline křivky nebo přímky na plochách, které umí `slim-surface.ts`. Cokoli jiného zůstane
+ * beze změny.
  */
 import { evaluator, readSpline, slimEdge, type Spline, type Weight } from "./slim-spline";
 import { polish, surfaceAt, type Profile, type Surf, type SurfaceOf } from "./slim-surface";
 
 /** od kolika řídicích bodů se křivka zjednodušuje */
 const HEAVY = 60;
-/** zápis po Hermitových úsecích (`formats/step-pcurves.ts`): stupeň 5 a skoro pět řídicích bodů na uzel; zjednodušený jich má do tří */
-const [HERMITE, DENSITY] = [5, 3.5];
+/**
+ * zápis po úsecích: `formats/step-pcurves.ts` píše stupeň 5 a skoro pět řídicích bodů na uzel, aproximace průsečnic v jádře stupeň
+ * 5–8 a o jeden méně bodů na uzel, než je stupeň (VE28-15); zjednodušený jich má do tří
+ */
+const [PIECE, DENSITY] = [5, 3.5];
 
 type Sec = { from: number; to: number };
 type Item = { /** druh */ kind: number; from: number; to: number };
@@ -71,10 +75,10 @@ function lineOf(L: string[], it: Item, a: number, b: number): Spline | null {
 }
 
 /** parametry hrany, kde její obraz na vytažené ploše přechází uzel profilu (skok křivosti) */
-function joinsOf({ knots: base, period: T }: Profile, pc: Spline, a: number, b: number): number[] {
+function joinsOf({ knots: base, period: T }: Profile, pc: Spline, a: number, b: number, axis = 0): number[] {
   const at = evaluator(pc);
   const p = new Float64Array(2);
-  const u = (t: number) => (at(t, p), p[0]);
+  const u = (t: number) => (at(t, p), p[axis]);
   const grid = [...new Set([a, b, ...pc.knots.filter((x) => x > a && x < b)])].sort((x, y) => x - y);
   const out: number[] = [];
   for (let i = 0; i + 1 < grid.length; i++) {
@@ -113,7 +117,26 @@ function scaleOf(at: Surf, pc: Spline, a: number, b: number): [number, number] {
   return [x, y];
 }
 
-const heavy = (l: string, [, , , deg, n, k] = words(l.slice(0, 60)).map(Number)) => deg === HERMITE && n >= HEAVY && n >= DENSITY * k;
+/** konec obrazu hrany na ploše: bod a jednotkový směr dovnitř hrany */
+type End = { edge: number; p: readonly number[]; d: readonly number[] };
+/** dvě hrany plochy vycházející z bodu skoro stejným směrem (rad) a jak blízko bod musí být (mm) */
+const [CUSP, SPOT] = [2e-3, 1e-4];
+
+/** konce obrazu `pc` v rozsahu `a`–`b` */
+function endsOf(at: Surf, pc: Spline, a: number, b: number, edge: number): End[] {
+  const e = evaluator(pc);
+  const [x, y] = [new Float64Array(2), new Float64Array(2)];
+  return [[a, 1], [b, -1]].map(([t, way]) => {
+    e(t, x);
+    e(t + way * 1e-5 * (b - a), y);
+    const { p, du, dv } = at(x[0], x[1]);
+    const d = [0, 1, 2].map((k) => du[k] * (y[0] - x[0]) + dv[k] * (y[1] - x[1]));
+    const l = Math.hypot(...d) || 1;
+    return { edge, p, d: d.map((q) => q / l) };
+  });
+}
+
+const heavy = (l: string, [, , , deg, n, k] = words(l.slice(0, 60)).map(Number)) => deg >= PIECE && n >= HEAVY && n >= DENSITY * k;
 
 /** záznamy ploch: řádek začátku každé plochy */
 function surfaceStarts(L: string[], s: Sec, to: number, count: number): number[] | null {
@@ -163,7 +186,12 @@ function surfaceStarts(L: string[], s: Sec, to: number, count: number): number[]
   return out;
 }
 
-const text = (c: Spline): string => {
+/** zaokrouhlení řídicích bodů (mm): stokrát pod přesností jádra, soubor má o desetinu míň číslic */
+const ROUND = 1e-9;
+
+/** záznam křivky; `mm` = kolik mm znamená jednotka souřadnice podle os */
+const text = (c: Spline, mm: readonly number[]): string => {
+  const digits = mm.map((k) => Math.min(17, Math.max(0, Math.ceil(Math.log10(k / ROUND)))));
   const uniq: [number, number][] = [];
   for (const k of c.knots) {
     const last = uniq[uniq.length - 1];
@@ -171,7 +199,7 @@ const text = (c: Spline): string => {
     else uniq.push([k, 1]);
   }
   const p: string[] = [];
-  for (let i = 0; i < c.poles.length; i += c.dim) p.push(Array.from(c.poles.subarray(i, i + c.dim)).join(" "));
+  for (let i = 0; i < c.poles.length; i += c.dim) p.push(Array.from(c.poles.subarray(i, i + c.dim), (x, d) => +x.toFixed(digits[d])).join(" "));
   return `7 0 0  ${c.deg} ${c.poles.length / c.dim} ${uniq.length}  ${p.join("  ")}\n ${uniq.map(([k, m]) => `${k} ${m}`).join(" ")} `;
 };
 
@@ -253,13 +281,31 @@ export function slimBrep(brep: string, tol: number): SlimBrep | null {
     if (!surfs.has(id)) surfs.set(id, surfaceAt(L, sf[id - 1]));
     return surfs.get(id)!;
   };
-  const put = (it: Item, c: Spline) => {
-    L[it.from] = text(c);
+  // Hrot: dvě hrany vycházejí z vrcholu týmž směrem (otvor tečný k okraji plochy). Jejich průsečík se posune o tisíce odchylky
+  // křivky, `step-cusps.ts` ho ladí na 1e-12 – taková hrana se nezjednodušuje.
+  const ends = new Map<number, End[]>();
+  const endsOn = (id: number): End[] => {
+    if (!ends.has(id)) {
+      const f = surf(id);
+      ends.set(id, !f ? [] : edges.flatMap((e, k) => e.pcs.filter((p) => p.surf === id).flatMap((p) => p.ids.flatMap((n) => {
+        const pc = c2[n - 1] && (splineOf(L, c2[n - 1], 2) ?? lineOf(L, c2[n - 1], e.first, e.last));
+        return pc ? endsOf(f.at, pc, e.first, e.last, k) : [];
+      }))));
+    }
+    return ends.get(id)!;
+  };
+  const cusped = (k: number) => edges[k].pcs.some((p) => {
+    const all = endsOn(p.surf);
+    return all.some((x) => x.edge === k && all.some((y) => y.edge !== k && Math.hypot(x.p[0] - y.p[0], x.p[1] - y.p[1], x.p[2] - y.p[2]) < SPOT && Math.hypot(x.d[0] - y.d[0], x.d[1] - y.d[1], x.d[2] - y.d[2]) < CUSP));
+  });
+  const put = (it: Item, c: Spline, mm: readonly number[]) => {
+    L[it.from] = text(c, mm);
     for (let i = it.from + 1; i < it.to; i++) L[i] = "\0";
   };
-  for (const e of edges) {
+  for (const [index, e] of edges.entries()) {
     const it = c3[e.c3.id - 1];
-    if (!e.plain || it?.kind !== 7 || used3.get(e.c3.id) !== 1 || !heavy(L[it.from])) continue;
+    if (!e.plain || it?.kind !== 7 || used3.get(e.c3.id) !== 1) continue;
+    if (![it, ...e.pcs.flatMap((p) => p.ids.map((id) => c2[id - 1]))].some((x) => x?.kind === 7 && heavy(L[x.from]))) continue;
     const curve = splineOf(L, it, 3);
     if (!curve || curve.knots[curve.deg] > e.first + 1e-9 || curve.knots[curve.knots.length - 1 - curve.deg] < e.last - 1e-9) continue;
     const on: Spline[] = [];
@@ -280,6 +326,7 @@ export function slimBrep(brep: string, tol: number): SlimBrep | null {
           break;
         }
         if (f.profile) joins.push(...joinsOf(f.profile, pc, e.first, e.last));
+        if (f.cross) joins.push(...joinsOf(f.cross, pc, e.first, e.last, 1));
         on2.push(f.at);
         on.push(pc);
         to.push(at);
@@ -287,7 +334,7 @@ export function slimBrep(brep: string, tol: number): SlimBrep | null {
       }
       if (!ok) break;
     }
-    if (!ok) continue;
+    if (!ok || cusped(index)) continue;
     const got = slimEdge(curve, on, e.first, e.last, scale, joins, e.pcs.length === 2 && on2.length === 2 ? (row) => polish(on2[0], on2[1], row) : undefined);
     const size = (x: Spline) => x.poles.length / x.dim;
     const all = [curve, ...on].reduce((s, x) => s + size(x), 0);
@@ -295,8 +342,8 @@ export function slimBrep(brep: string, tol: number): SlimBrep | null {
     after += got ? got.curves.reduce((s, x) => s + size(x), 0) : all;
     if (!got) continue;
     done++;
-    put(it, got.curves[0]);
-    to.forEach((x, i) => put(x, got.curves[i + 1]));
+    put(it, got.curves[0], [1, 1, 1]);
+    to.forEach((x, i) => put(x, got.curves[i + 1], scale[i + 1].map((k) => k * tol)));
     const range = `0 ${got.length}`;
     L[e.c3.line] = `1  ${e.c3.id} ${e.c3.loc} ${range}`;
     for (const p of e.pcs) L[p.line] = `${p.w.slice(0, -2).join(" ")} ${range}`;

@@ -1,7 +1,8 @@
 /**
  * VE28-10: plochy z textu BREP pro dotažení průnikové křivky přesně na obě plochy (`slim-brep.ts`). Rovina, válec, kužel, koule,
- * anuloid a vytažený profil (přímka, kružnice, spline); jiná plocha = `null` a hrana zůstane, jak je.
+ * anuloid, vytažený profil (přímka, kružnice, spline) a volná plocha (`slim-nurbs.ts`); jiná plocha = `null` a hrana zůstane, jak je.
  */
+import { nurbsAt } from "./slim-nurbs";
 import { readSpline } from "./slim-spline";
 
 type V3 = [number, number, number];
@@ -11,7 +12,8 @@ export type Surf = (u: number, v: number) => SurfPoint;
 
 /** profil vytažené plochy jako spline s uzly, kde se mění křivost */
 export type Profile = { knots: number[]; period: number };
-export type SurfaceOf = { at: Surf; profile: Profile | null };
+/** `cross` = totéž ve směru v (jen volná plocha) */
+export type SurfaceOf = { at: Surf; profile: Profile | null; cross?: Profile | null };
 
 const numbers = (L: readonly string[], from: number, need: number): number[] => {
   const out: number[] = [];
@@ -117,6 +119,12 @@ export function surfaceAt(L: readonly string[], from: number): SurfaceOf | null 
           return { p: mix(1, p, v, D), du: d, dv: D };
         },
       };
+    }
+    case 9: {
+      const h = numbers(L, from, 11);
+      const f = nurbsAt(numbers(L, from, 11 + h[7] * h[8] * (h[1] || h[2] ? 4 : 3) + 2 * (h[9] + h[10])));
+      const joins = (knots: number[]): Profile | null => (knots.length ? { knots, period: 0 } : null);
+      return f && { at: f.at, profile: joins(f.u), cross: joins(f.v) };
     }
     default:
       return null;

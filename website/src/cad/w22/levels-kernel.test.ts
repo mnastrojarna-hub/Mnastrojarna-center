@@ -196,10 +196,10 @@ describe("konečné těleso – nezkontrolováno není ✓", () => {
     const res = await buildDoc(d);
     expect(res.metrics?.valid).toBeUndefined();
     expect(res.metrics?.solids).toBe(170);
-    expect(of(res, grid).body).toMatchObject({ valid: null, why: "approx", faces: 1020 });
+    expect(of(res, grid).body).toMatchObject({ valid: null, why: "big", faces: 1020 });
     expect(featureState(of(res, grid))).toBe("unchecked");
     const text = docStatusText(d, res);
-    expect(text).toMatch(/Geometrie: nezkontrolováno \(velké těleso, 1020 ploch – měřeno ze sítě, platnost se nekontroluje\) · 170 těles/);
+    expect(text).toMatch(/Geometrie: nezkontrolováno \(velké těleso, 1020 ploch – platnost se nekontroluje\) · 170 těles/);
     expect(text).not.toMatch(/Geometrie: platná/);
     expect(text).toMatch(/prvků 1 \(0 ✓, 1 ℹ nezkontrolováno, 0 ✗\)/);
     expect(text).toMatch(/ℹ přidáno .* · 170 těles, platnost nezkontrolována \(velké těleso, 1020 ploch/);

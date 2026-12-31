@@ -4,7 +4,6 @@
  Seznam má víc než {0} bodů, proto vznikla lomená čára místo jednotlivých úseček.	 The list has more than {0} points, so a polyline was created instead of separate lines.
 Body ze seznamu souřadnic	Points from a coordinate list
 Body ze seznamu…	Points from list…
-Čísla po dvojicích X Y, na řádcích nebo za sebou; oddělovač mezera, středník nebo tabulátor, desetinná čárka i tečka. Body se ukotví vazbou „Pevně“.	Numbers in X Y pairs, one per line or in a row; separated by space, semicolon or tab, decimal comma or point. The points are anchored with a “Fixed” constraint.
 lomená čára	polyline
 Prohlížeč čtení schránky nedovoluje – vložte text do pole klávesami Ctrl+V.	The browser does not allow reading the clipboard – paste the text into the field with Ctrl+V.
 Přečten jediný bod – čára potřebuje aspoň dva.	Only one point read – a line needs at least two.

@@ -62,13 +62,51 @@ function onFace(f: r.Face, { uv, t }: { uv: Float64Array; t: Uint32Array }, h: O
 
 /** volné plochy z tělesa, které už má síť */
 export function freeFaces(meshed: r.Shape3D): FreeFace[] {
-  const h = tools(r.getOC() as OC);
+  const oc = r.getOC() as OC;
+  const h = tools(oc);
+  const id = new oc.TopLoc_Location();
+  // VE28-16: plocha opakovaného dílu se vyčte z jádra jednou, v dalších polohách se body a normály jen natočí
+  const kinds = new Map<number, { own: r.Face; net: FreeFace | null }[]>();
   const out = meshed.faces.filter(isFree).flatMap((f) => {
-    const net = faceNet(f);
-    return net ? [onFace(f, net, h)] : [];
+    const own = r.cast((f.wrapped as Topo).Located(id, false)) as unknown as r.Face;
+    const same = kinds.get(own.hashCode) ?? kinds.set(own.hashCode, []).get(own.hashCode)!;
+    let kind = same.find((k) => (k.own.wrapped as Topo).IsPartner(own.wrapped));
+    if (kind) own.delete();
+    else {
+      const net = faceNet(own);
+      same.push((kind = { own, net: net && onFace(own, net, h) }));
+    }
+    return kind.net ? [placed(f, kind.net)] : [];
   });
+  for (const k of [...kinds.values()].flat()) {
+    k.net?.ad.delete();
+    k.own.delete();
+  }
+  id.delete();
   h.forEach((x) => x.delete());
   return out;
+}
+
+/** plocha dílu v poloze výskytu */
+function placed(f: r.Face, net: FreeFace): FreeFace {
+  const oc = r.getOC() as OC;
+  const ad = new oc.BRepAdaptor_Surface(f.wrapped, false);
+  const loc = (f.wrapped as Topo).Location();
+  const tr = loc.Transformation();
+  const m = [1, 2, 3].map((i) => [1, 2, 3, 4].map((j) => tr.Value(i, j) as number));
+  tr.delete();
+  loc.delete();
+  // zrcadlená poloha obrací smysl normály, zvětšení její délku
+  const det = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const k = Math.sign(det) / Math.cbrt(Math.abs(det));
+  const [n, p] = [new Float64Array(net.n.length), new Float64Array(net.p.length)];
+  for (let i = 0; i < n.length; i += 3)
+    for (let j = 0; j < 3; j++) {
+      const [a, b, c, d] = m[j];
+      n[i + j] = k * (a * net.n[i] + b * net.n[i + 1] + c * net.n[i + 2]);
+      p[i + j] = a * net.p[i] + b * net.p[i + 1] + c * net.p[i + 2] + d;
+    }
+  return { ad, uv: net.uv, t: net.t, n, p };
 }
 
 /** plocha rovnoběžná se směrem pohledu (stěna vytaženého profilu) obrys uvnitř nemá – šum výpočtu se nesmí tvářit jako přechod */
@@ -86,7 +124,8 @@ export function freeOutlines(faces: readonly FreeFace[], d: Vec3, exact = true):
   for (const f of faces) {
     const g = new Float64Array(f.n.length / 3);
     for (let i = 0; i < g.length; i++) g[i] = f.n[3 * i] * d[0] + f.n[3 * i + 1] * d[1] + f.n[3 * i + 2] * d[2] - FLAT;
-    const at = (u: number, v: number) => ((n) => n[0] * d[0] + n[1] * d[1] + n[2] * d[2] - FLAT)(surfaceNormal(f.ad, h, u, v));
+    let last: Vec3 = [0, 0, 0];
+    const at = (u: number, v: number) => ((last = surfaceNormal(f.ad, h, u, v)), last[0] * d[0] + last[1] * d[1] + last[2] * d[2] - FLAT);
     const ids = new Map<number, number>();
     const pts: OutlinePt[] = [];
     const links: number[][] = [];
@@ -113,12 +152,13 @@ export function freeOutlines(faces: readonly FreeFace[], d: Vec3, exact = true):
       for (let k = 0; k < 24 && s1 - s0 > 1e-6; k++) {
         s = k % 3 === 2 ? (s0 + s1) / 2 : Math.min(s1 - 1e-7, Math.max(s0 + 1e-7, s0 + ((s1 - s0) * g0) / (g0 - g1)));
         const x = at(...on(s));
-        if (Math.abs(x) < 1e-9) break;
+        // normála kolmá na pohled na desetimiliontinu radiánu: ani u poloměru metrů se obrys v pohledu nepohne
+        if (Math.abs(x) < 1e-7) break;
         if (x > 0 === g0 > 0) [s0, g0] = [s, x];
         else [s1, g1] = [s, x];
       }
-      const n = surfaceNormal(f.ad, h, ...on(s));
-      return push({ p: [h[0].X(), h[0].Y(), h[0].Z()], n });
+      // `h` a `last` drží poslední dohledaný bod
+      return push({ p: [h[0].X(), h[0].Y(), h[0].Z()], n: last });
     };
     for (let k = 0; k < f.t.length; k += 3) {
       const [a, b, c] = [f.t[k], f.t[k + 1], f.t[k + 2]];

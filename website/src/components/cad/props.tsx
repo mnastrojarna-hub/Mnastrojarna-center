@@ -19,6 +19,7 @@ import type { Axis, BoolMode, CadDoc, Feature, HoleKind, PlaneName, SketchEntity
 import { CadIcon } from "./cad-icons";
 import { cn } from "@/lib/cn";
 import type { Extent, HoleEnd } from "@/cad/types";
+import { revolveAxisDef } from "@/cad/w28klikani/axis-default";
 import { AxisField, DirectionField, ExtentField, PlaneDefField, RefField, RefListField, RefPickContext, StartField, ThinField } from "./ref-field";
 import { Hint, Info, PickedChips } from "./w27okna/parts";
 import "./forms/index";
@@ -566,7 +567,7 @@ export function FeatureProps({
             return (
               <>
                 <SketchPick value={f.sketchId} sketches={sketches} onChange={(v) => set({ sketchId: v, curves: undefined })} />
-                <AxisField value={f.axisDef} sketch={sketches.find((x) => x.id === f.sketchId)} onChange={(axisDef) => set({ axisDef, axis: axisDef?.kind === "sketchX" ? "x" : "y" })} />
+                <AxisField value={revolveAxisDef(f)} sketch={sketches.find((x) => x.id === f.sketchId)} onChange={(axisDef) => set({ axisDef, axis: axisDef?.kind === "sketchX" ? "x" : "y" })} />
                 <Num label={tr("Úhel")} value={f.angle} min={0.01} suffix="°" bind={b("angle")} max={360} onChange={(v) => set({ angle: v })} />
                 <Seg
                   label={tr("Směr")}

@@ -1,0 +1,11 @@
+Skica na rovině {0} · kreslete myší; přesný bod napište jako x;y a Enter, víc bodů najednou: Body ze seznamu	Sketch on plane {0} · draw with the mouse; type an exact point as x;y and Enter, many points at once: Points from a list
+Vrtat od konce	Drill from end
+Střed kružnice leží na ose dílu {0}, úhel se měří od osy {1} k ose {2}. Díry začínají na povrchu tělesa na zvoleném konci.	The circle centre lies on part axis {0}, the angle is measured from axis {1} towards axis {2}. Holes start at the body surface at the chosen end.
+„{0}“ tabulka „{1}“ nemá – vyberte jinou velikost v seznamu nebo v tabulce rozměrů.	“{0}” is not in the table “{1}” – choose another size from the list or the size table.
+Čísla po dvojicích X Y, na řádcích nebo za sebou; oddělovač mezera, středník nebo tabulátor, desetinná čárka i tečka. Body se ukotví vazbou „Pevně“. Uzavřený obrys: na konec zopakujte první bod.	Numbers in X Y pairs, on lines or one after another; separated by a space, semicolon or tab, decimal comma or point. Points are anchored with a “Fixed” constraint. Closed profile: repeat the first point at the end.
+Profil leží na obou stranách osy rotace, těleso by se protlo samo se sebou. V poli Osa zvolte osu, kterou profil neprotíná.	The profile lies on both sides of the axis of revolution, the body would intersect itself. In the Axis field choose an axis the profile does not cross.
+Nová skica: {0}	New sketch: {0}
+Kulička	Ball
+Klec	Cage
+podle dílu	set in the part
+6 – bez vazby, hýbe se volně	6 – no mate, moves freely

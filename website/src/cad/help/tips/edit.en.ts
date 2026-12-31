@@ -124,6 +124,13 @@ export default {
     cmd: "heat temperature F1 100 convection rest 10 20",
     note: "Faces without a condition are taken as insulated. Radiation is not calculated.",
   },
+  tunnel: {
+    what: "Blows air or water at a part or assembly: calculates drag, lift and surface pressure, shows streamlines and a velocity section.",
+    when: "When you want to know the force of the flow on the part, where it sheds vortices or which shape variant has less drag.",
+    steps: ["Choose the fluid, enter the speed and the direction it flows.", "Click Start tunnel and wait for the result; you can cancel it.", "Move the mouse over the part or the section – the pressure or speed there is shown."],
+    cmd: "windtunnel air 20 speed 30 m/s direction +X",
+    note: "Only up to 0.3 of the speed of sound. For fast flow the drag is indicative and the program says so.",
+  },
   flow: {
     what: "Calculates the pressure loss of a pipe with water, oil or air, the pump, and the force and speed of a hydraulic cylinder.",
     when: "When you design cooling, oil or air lines and the hydraulics of a mould or fixture.",

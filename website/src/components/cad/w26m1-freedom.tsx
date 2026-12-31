@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { tr } from "@/cad/i18n";
 import type { CadDoc } from "@/cad/types";
+import { freedomRows } from "@/cad/w28klikani/freedom-groups";
 import type { Freedom } from "@/cad/w26m1/volnosti";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
@@ -36,10 +37,10 @@ export function AsmFreedom({ doc, run, onSelect }: { doc: CadDoc; run: () => Pro
         <div className="mt-1 leading-snug text-[#4a5664]">
           <p className={cn("font-semibold", now.freedom.dof === 0 && "text-emerald-700")}>{now.lines[0]}</p>
           <ul>
-            {free.map((c, i) => (
-              <li key={c.id}>
-                <button type="button" data-asm-freedom-comp={c.name} onClick={() => onSelect(c.id)} title={tr("Vybrat komponentu v sestavě")} className="text-left hover:text-brand">
-                  {now.lines[i + 1].trim()}
+            {freedomRows(free, now.lines.slice(1, 1 + free.length)).map((r) => (
+              <li key={r.id}>
+                <button type="button" data-asm-freedom-comp={r.name} onClick={() => onSelect(r.id)} title={tr("Vybrat komponentu v sestavě")} className="text-left hover:text-brand">
+                  {r.count > 1 ? `${r.count}× ` : ""}„{r.name}“: {r.text}
                 </button>
               </li>
             ))}

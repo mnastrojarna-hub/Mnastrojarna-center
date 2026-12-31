@@ -17,6 +17,7 @@ import { noteFeatureInfo, noteFeatureWarning } from "../feature-notes";
 import type { Feature, Vec2, Vec3 } from "../types";
 import type { ExtBuildCtx, Shape } from "./registry";
 import { add, cross, dot, len, mul, norm, sub } from "./weld-layout";
+import { gradeDensity } from "../mass-model";
 import { weldBodyNames } from "./weld-bodies";
 import { grooveData, type GrooveData } from "./weld-calc";
 import {
@@ -25,7 +26,6 @@ import {
   grooveProfile,
   intermittent,
   isOpeningAngle,
-  materialDensity,
   plugArea,
   domeVolume,
   prepDef,
@@ -457,7 +457,7 @@ export async function buildGroove(data: Record<string, unknown>, ctx: ExtBuildCt
   }
 
   const names = myWeldBodies(ctx, list);
-  const density = materialDensity(ctx.doc.material);
+  const density = gradeDensity(ctx.doc.material, ctx.doc.materialName);
   const eff = depositionEff(d.process, d.eff);
   let weldShape: Shape | null = null;
   let backingShape: Shape | null = null;
@@ -890,7 +890,7 @@ export async function buildBead(data: Record<string, unknown>, ctx: ExtBuildCtx,
   }
   const measured = r.measureVolume(bead);
   if (!(measured > 1e-6)) throw new Error(tr("Housenka je prázdná – zkontrolujte délku úseku a rozteč."));
-  const density = materialDensity(ctx.doc.material);
+  const density = gradeDensity(ctx.doc.material, ctx.doc.materialName);
   const eff = depositionEff(b.process, b.eff);
   const m = weldMetal(measured, density, eff);
   const names = b.separate ? myWeldBodies(ctx, list) : [];
@@ -1036,7 +1036,7 @@ export async function buildPlug(data: Record<string, unknown>, ctx: ExtBuildCtx)
   const names = myWeldBodies(ctx, list);
   putWeldBody(ctx, names[0], weld);
   const measured = r.measureVolume(weld);
-  const density = materialDensity(ctx.doc.material);
+  const density = gradeDensity(ctx.doc.material, ctx.doc.materialName);
   const eff = depositionEff(p.process, p.eff);
   const m = weldMetal(measured, density, eff, processDef(p.process)?.filler ?? true);
   const area = plugArea(p.d, slot);
@@ -1092,7 +1092,7 @@ export async function buildSpot(data: Record<string, unknown>, ctx: ExtBuildCtx)
   }
   const names = myWeldBodies(ctx, list);
   putWeldBody(ctx, names[0], r.makeCompound(marks as never) as unknown as Shape);
-  const density = materialDensity(ctx.doc.material);
+  const density = gradeDensity(ctx.doc.material, ctx.doc.materialName);
   const info: WeldInfo = {
     kind: "spot",
     joint: "lap",

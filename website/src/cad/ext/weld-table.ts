@@ -5,13 +5,14 @@
  */
 import { cadLocale, tr } from "../i18n";
 import type { CadDoc, Feature, FeatureStatus } from "../types";
-import { depositionEff, filletSize, materialDensity, grooveAreaFormula, processDef, reinforcementArea, weldMetal, weldSizeText, weldTypeText, type GroovePrep, type WeldInfo } from "./weld-calc";
+import { gradeDensity } from "../mass-model";
+import { depositionEff, filletSize, grooveAreaFormula, processDef, reinforcementArea, weldMetal, weldSizeText, weldTypeText, type GroovePrep, type WeldInfo } from "./weld-calc";
 import { SYMBOL_TYPES, symbolData } from "./weld-symbol";
 
 const fmt = (n: number, d = 2) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString(cadLocale(), { maximumFractionDigits: d });
 
 /** hustota svarového kovu [g/cm³] = hustota materiálu dílu (známá třída), jinak ocel 7,85 */
-export const weldDensity = (doc: Pick<CadDoc, "material">) => materialDensity(doc.material);
+export const weldDensity = (doc: Pick<CadDoc, "material" | "materialName">) => gradeDensity(doc.material, doc.materialName);
 
 // ---------------- housenka (koutový svar) – data prvku ----------------
 

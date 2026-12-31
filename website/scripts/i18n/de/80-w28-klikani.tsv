@@ -1,0 +1,11 @@
+Skica na rovině {0} · kreslete myší; přesný bod napište jako x;y a Enter, víc bodů najednou: Body ze seznamu	Skizze auf Ebene {0} · mit der Maus zeichnen; genauen Punkt als x;y und Enter eingeben, viele Punkte auf einmal: Punkte aus Liste
+Vrtat od konce	Bohren ab Ende
+Střed kružnice leží na ose dílu {0}, úhel se měří od osy {1} k ose {2}. Díry začínají na povrchu tělesa na zvoleném konci.	Der Kreismittelpunkt liegt auf der Teilachse {0}, der Winkel wird von Achse {1} zur Achse {2} gemessen. Bohrungen beginnen an der Körperoberfläche am gewählten Ende.
+„{0}“ tabulka „{1}“ nemá – vyberte jinou velikost v seznamu nebo v tabulce rozměrů.	„{0}“ ist in der Tabelle „{1}“ nicht enthalten – wählen Sie eine andere Größe in der Liste oder in der Maßtabelle.
+Čísla po dvojicích X Y, na řádcích nebo za sebou; oddělovač mezera, středník nebo tabulátor, desetinná čárka i tečka. Body se ukotví vazbou „Pevně“. Uzavřený obrys: na konec zopakujte první bod.	Zahlen paarweise X Y, zeilenweise oder hintereinander; Trennzeichen Leerzeichen, Semikolon oder Tabulator, Dezimalkomma oder -punkt. Die Punkte werden mit der Bedingung „Fixiert“ verankert. Geschlossene Kontur: den ersten Punkt am Ende wiederholen.
+Profil leží na obou stranách osy rotace, těleso by se protlo samo se sebou. V poli Osa zvolte osu, kterou profil neprotíná.	Das Profil liegt auf beiden Seiten der Drehachse, der Körper würde sich selbst schneiden. Wählen Sie im Feld Achse eine Achse, die das Profil nicht schneidet.
+Nová skica: {0}	Neue Skizze: {0}
+Kulička	Kugel
+Klec	Käfig
+podle dílu	laut Teil
+6 – bez vazby, hýbe se volně	6 – ohne Verknüpfung, frei beweglich

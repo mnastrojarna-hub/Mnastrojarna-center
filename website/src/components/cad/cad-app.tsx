@@ -5,6 +5,7 @@ import type { BalloonItem } from "@/cad/drawing";
 import { repairProfile, type ProfileSpot } from "@/cad/w28profil/profile-spots";
 import { surfaceOf, type OpenProfile } from "@/cad/w28profil/open-profiles";
 import { picksOf, sketchRoles, withPick, type SketchPick } from "@/cad/w28profil/pick";
+import { mainAxisOf, withRevolveAxis } from "@/cad/w28klikani/axis-default";
 import { ProfilePanel, SketchPicks, resetPickUi, usePickUi, zoomSpot } from "./w28profil";
 import { balloonItemsOf } from "@/cad/w26vykres/asm-items";
 import { densityConfirmed, withClass, withDesignation } from "@/cad/material-designation";
@@ -281,6 +282,7 @@ const FacePatternPanel = lazyPanel("face-panel", () => import("./w27rozvin/face-
 const TechPanel = lazyPanel("tech-panel", () => import("./tech-panel").then((m) => m.TechPanel)); // vlna 26 (N19-19a): technické podmínky
 const DfmPanel = lazyPanel("dfm-panel", () => import("./dfm-panel").then((m) => m.DfmPanel)); // vlna 26 (AU26-11): kontrola vyrobitelnosti
 const StrengthPanel = lazyPanel("strength-panel", () => import("./strength-panel").then((m) => m.StrengthPanel)); // vlna 28 (MO28-08): výpočet pevnosti
+const TunnelPanel = lazyPanel("tunnel-panel", () => import("./tunnel-panel").then((m) => m.TunnelPanel)); // vlna 28 (SI28-04): aerodynamický tunel
 const HeatPanel = lazyPanel("heat-panel", () => import("./heat-panel").then((m) => m.HeatPanel)); // vlna 28 (SI28-03): teplo v dílu
 const FlowPanel = lazyPanel("flow-panel", () => import("./flow-panel").then((m) => m.FlowPanel)); // vlna 28 (SI28-02): potrubí a hydraulika
 const ClashPanel = lazyPanel("clash-panel", () => import("./clash-panel").then((m) => m.ClashPanel));
@@ -432,6 +434,7 @@ export function CadApp() {
   const [strengthView, setStrengthView] = useState<CompareView | null>(null);
   /** SI28-03: model obarvený podle teploty – stejná pravidla */
   const [heatView, setHeatView] = useState<CompareView | null>(null);
+  const [tunnelView, setTunnelView] = useState<CompareView | null>(null);
   /** SI28-13: hodnota mapy u kurzoru – mimo stav, aby pohyb myši nepřekresloval aplikaci */
   const probeEl = useRef<HTMLDivElement>(null);
   const [drawingOpen, setDrawingOpen] = useState(false);
@@ -525,6 +528,7 @@ export function CadApp() {
   const [strengthOpen, setStrengthOpen] = useState(false);
   const [flowOpen, setFlowOpen] = useState(false);
   const [heatOpen, setHeatOpen] = useState(false);
+  const [tunnelOpen, setTunnelOpen] = useState(false);
   const [unrollOpen, setUnrollOpen] = useState(false);
   const [techOpen, setTechOpen] = useState(false);
   const [mbdOpen, setMbdOpen] = useState(false);
@@ -2179,7 +2183,7 @@ export function CadApp() {
   const mateState: ResultState = mateRec ? resultState(mateRec, { doc: docKeyNow, sig: mateSigNow }) : "unchecked";
   const mateStatus = mateState === "ok" && mateRec ? mateRec : NO_MATES;
   /** otisk toho, co je teď v 3D okně k měření / mapě / dělicí rovině: díl = naposledy postavená geometrie, sestava = listy a polohy */
-  const anyViewResult = !!measureRes || !!cmpView || !!strengthView || !!heatView || !!partingZ || !!inspect || !!surfSt.overlay;
+  const anyViewResult = !!measureRes || !!cmpView || !!strengthView || !!heatView || !!tunnelView || !!partingZ || !!inspect || !!surfSt.overlay;
   const viewSigNow = useMemo(() => (anyViewResult ? (isAsm ? docAsmSig : geoKey(buildDocView)) : ""), [anyViewResult, isAsm, docAsmSig, buildDocView]);
   const viewNow = { doc: docKeyNow, sig: viewSigNow };
   const buildDocViewRef = useRef(buildDocView);
@@ -2192,7 +2196,7 @@ export function CadApp() {
   const measureOk = !!measureRes && resultState(measureRes, viewNow) === "ok";
   const inspectOk = !!inspect && resultState(inspect, viewNow) === "ok";
   /** mapa porovnání s referencí / průhledná tělesa: jen pro dokument a geometrii, pro které vznikly (kritik M3) */
-  const cmpShown = [cmpView, heatView, strengthView].find((v) => v && resultState(v, viewNow) === "ok") ?? null;
+  const cmpShown = [cmpView, heatView, strengthView, tunnelView].find((v) => v && resultState(v, viewNow) === "ok") ?? null;
   const probeTip = (p: Vec3 | null, x: number, y: number) => {
     const el = probeEl.current;
     if (!el) return;
@@ -2331,6 +2335,8 @@ export function CadApp() {
     const base = isAsm ? doc : emptyAssembly();
     commit({ ...base, components: [...(base.components ?? []), c] });
     setAsmSel(c.id);
+    setInspect(null);
+    setSelection([]); // MO28-93: dřív vybraná komponenta zůstala zvýrazněná a karta s vlastnostmi ukazovala ji, ne vložený díl
     setTab("asm");
     engineRef.current!.ws.asm.clash.delete(engineRef.current!.ws.docKey()); // nová komponenta: kontrola kolizí neplatí (panel: nezkontrolováno)
   };
@@ -3519,7 +3525,7 @@ export function CadApp() {
       return;
     }
     // F6 (vlna 25 kolo 9, a18b): Rozdělit / Rozříznout – výchozí rovina středem obálky dílu, ne v 0 (w25a18/split-default.ts)
-    const f = withPick(seated(withCenteredSplit(newFeature(doc, type, extra), result?.metrics?.bbox)), skPick);
+    const f = withRevolveAxis(doc, withPick(seated(withCenteredSplit(newFeature(doc, type, extra), result?.metrics?.bbox)), skPick));
     // těleso zvolené ve správci jako aktivní: nový prvek pracuje s ním (jinak s naposledy upraveným tělesem)
     if (doc.activeBody && !NO_BODY_TYPES.has(type) && type !== "combine" && type !== "copyBody") {
       const bs = bodiesAt(doc);
@@ -3559,7 +3565,7 @@ export function CadApp() {
   const addPattern = () => {
     const last = [...doc.features].reverse().find((f) => ["extrude", "revolve", "box", "cylinder", "sphere", "cone", "tube", "hole", "sweep", "loft", "text"].includes(f.type));
     if (!last) return bodyTools.run("pattern"); // načtený nebo vložený díl: pole z celého tělesa
-    const f: Feature = { id: uid(), name: nextName(doc, "pattern"), type: "pattern", featureId: last.id, kind: "circular", count: 6, angle: 360, axis: "Z", center: [0, 0, 0] };
+    const f: Feature = { id: uid(), name: nextName(doc, "pattern"), type: "pattern", featureId: last.id, kind: "circular", count: 6, angle: 360, axis: mainAxisOf(doc), center: [0, 0, 0] };
     commit({ ...doc, features: [...doc.features, f] });
     beginEdit(f.id, doc);
   };
@@ -4903,6 +4909,7 @@ export function CadApp() {
           { id: "dfm", label: tr("Vyrobitelnost"), icon: "dfm", tone: "tool", active: dfmOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setDfmOpen((v) => !v), hint: tr("co na dílu půjde těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, ohyby, tolerance") },
           { id: "strength", label: tr("Pevnost"), icon: "strength", tone: "tool", active: strengthOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setStrengthOpen((v) => !v), hint: tr("napětí, průhyb, bezpečnost, únava a vlastní kmity dílu; model se obarví podle napětí") },
           { id: "heat", label: tr("Teplo v dílu"), icon: "heat", tone: "tool", active: heatOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setHeatOpen((v) => !v), hint: tr("ustálená teplota, ohřev a chladnutí v čase, roztažení a tepelné napětí; model se obarví podle teploty") },
+          { id: "tunnel", label: tr("Aerodynamický tunel"), icon: "tunnel", tone: "tool", active: tunnelOpen, disabled: !hasBody, why: WHY_BODY, onClick: () => setTunnelOpen((v) => !v), hint: tr("obtékání dílu nebo sestavy vzduchem či vodou: odpor, vztlak, tlak na povrchu, proudnice") },
           { id: "flow", label: tr("Potrubí a hydraulika"), icon: "flow", tone: "tool", active: flowOpen, onClick: () => setFlowOpen((v) => !v), hint: tr("tlaková ztráta potrubí s vodou, olejem nebo vzduchem, čerpadlo, hydraulický válec") },
         ],
       },
@@ -5061,6 +5068,7 @@ export function CadApp() {
     return {
       groups,
       hasBody: hasBody || off,
+      canFit: hasBody || off || sketchesForView.length > 0,
       color: faces.length
         ? { target: tr("vybrané plochy ({0})", faces.length), value: doc.faceColors?.[faces[0]] ?? doc.color ?? COLORS[0].c, menu: COLOR_MENU((c) => setFaceColor(faces, c), tr("Barva plochy")) }
         : { target: !isAsm ? tr("celý díl") : picked.length ? tr("vybrané komponenty ({0})", picked.length) : tr("všechny komponenty"), value: isAsm ? comps.find((c) => c.id === picked[0])?.color : (doc.color ?? COLORS[0].c), menu: colorItem },
@@ -5115,7 +5123,7 @@ export function CadApp() {
       : gizmoOn
         ? tr("Táhněte šipkami gizma (posun 1 mm) nebo oblouky (otočení 15°) · R přepne režim · Hotovo potvrdí")
       : sketch
-        ? tr("Skica na rovině {0} · kreslete myší, rozměry upravíte v okně vlevo", planeLabel(sketch.plane))
+        ? tr("Skica na rovině {0} · kreslete myší; přesný bod napište jako x;y a Enter, víc bodů najednou: Body ze seznamu", planeLabel(sketch.plane))
         : active
           ? active.type === "fillet" || active.type === "chamfer"
             ? active.edges === "all"
@@ -5512,6 +5520,7 @@ export function CadApp() {
           ctx={curTab}
           tight={sketch ? "keep" : false}
           groups={groups[curTab]}
+          pinRight
           right={
             sketch ? (
               <div className="flex items-center gap-2 px-3">
@@ -5538,7 +5547,7 @@ export function CadApp() {
               <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onFreedom={async () => { const m = await import("@/cad/w26m1/volnosti"); const freedom = await m.assemblyFreedom(doc, asmEnvRef.current()); return { freedom, lines: m.freedomLines(freedom) }; }} onGears={async () => { const m = await import("@/cad/w28pohyb/gear-sense"); return { m, list: await m.gearSenses(doc, asmEnvRef.current()) }; }} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
               </>
             ) : (
-              <Manager doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onShowInDrawing={doc.drawings?.length && !isAsm && doc.kind !== "draft" ? (f) => showInDrawing({ features: [f.id] }) : undefined} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} bodyMenu={bodyTools.listMenu} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} onRoll={doc.kind !== "assembly" && doc.kind !== "draft" ? rollTo : undefined} busy={busy} onMarkProfile={doc.kind !== "assembly" && doc.kind !== "draft" ? (f) => void runAgentRef.current(`funkční profil "${f.name.replace(/"/g, "")}"`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) : undefined} />
+              <Manager onPlane={sketch || active || refPick || isDraftDoc(doc) ? undefined : (name) => createSketch({ kind: "base", name, offset: 0 })} doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onShowInDrawing={doc.drawings?.length && !isAsm && doc.kind !== "draft" ? (f) => showInDrawing({ features: [f.id] }) : undefined} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} bodyMenu={bodyTools.listMenu} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} onRoll={doc.kind !== "assembly" && doc.kind !== "draft" ? rollTo : undefined} busy={busy} onMarkProfile={doc.kind !== "assembly" && doc.kind !== "draft" ? (f) => void runAgentRef.current(`funkční profil "${f.name.replace(/"/g, "")}"`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) : undefined} />
             )}
           </aside>
 
@@ -5612,6 +5621,7 @@ export function CadApp() {
                   mouse={prefs.mouse}
                   vertexColors={cmpShown?.colors ?? vertexColors}
                   ghosts={cmpShown?.ghosts ?? (isAsm ? mirrorGhosts : tvaryGhosts)}
+                  overlay={cmpShown?.overlay}
                   onGhostPick={cmpShown?.ghostPick}
                   surface={surface.mode === "zebra" ? "zebra" : "none"}
                   showGrid={showGrid}
@@ -5621,7 +5631,7 @@ export function CadApp() {
                   edgeWidth={prefs.edgeWidth}
                   zoomToCursor={prefs.zoomToCursor}
                   invertZoom={prefs.invertZoom}
-                  assembly={isAsm ? asmViews : undefined}
+                  assembly={isAsm && !cmpShown?.mesh ? asmViews : undefined}
                 />
               </ViewportBoundary>
             </div>
@@ -5838,6 +5848,16 @@ export function CadApp() {
                 onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))}
                 onView={(v) => setHeatView(v && stampResult(v, resultId("compare", docKeyNow, buildDocView, { sig: geoKey(buildDocView) })))}
                 onClose={() => setHeatOpen(false)}
+              />
+            )}
+            {tunnelOpen && doc.kind !== "draft" && (
+              <TunnelPanel
+                key={`tunnel:${docKeyNow}`}
+                doc={isAsm ? doc : buildDocView}
+                run={(t) => runAgentRef.current(t)}
+                onView={(v) => setTunnelView(v && stampResult(v, resultId("compare", docKeyNow, isAsm ? doc : buildDocView, { sig: isAsm ? docAsmSig : geoKey(buildDocView) })))}
+                onFit={(c, r) => vp.current?.focus(c, r)}
+                onClose={() => setTunnelOpen(false)}
               />
             )}
             {flowOpen && <FlowPanel doc={doc} run={(t) => runAgentRef.current(t)} onClose={() => setFlowOpen(false)} />}
@@ -6159,7 +6179,7 @@ export function CadApp() {
         )}
 
         {bomOpen && (
-          <Modal capture title={tr("Kusovník – {0}", doc.name)} icon="bom" onClose={() => setBomOpen(false)}>
+          <Modal capture title={tr("Kusovník – {0}", doc.name)} icon="bom" width="max-w-4xl" onClose={() => setBomOpen(false)}>
             <div className="mb-3 flex gap-1 rounded bg-[#eef2f6] p-0.5 text-[12px]">
               {[
                 [true, tr("Plochý (všechny díly)")],

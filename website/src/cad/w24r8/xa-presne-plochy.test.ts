@@ -148,7 +148,7 @@ describe("RES7-XV-KUZEL: zaoblený kužel – STEP po načtení přesně platný
     const bytes = writeStepFile(body);
     const text = new TextDecoder().decode(bytes);
     // rotační plocha s přesnou tvořicí kružnicí (dřív B_SPLINE_CURVE_WITH_KNOTS jako tvořicí křivka)
-    expect(text).toMatch(/SURFACE_OF_REVOLUTION\('',#(\d+),#\d+\);[\s\S]*?#\1 = CIRCLE\(/);
+    expect(text).toMatch(/SURFACE_OF_REVOLUTION\('',#(\d+),#\d+\);[\s\S]*?#\1 ?= ?CIRCLE\(/);
     const f = await reload(bytes);
     expect(f, JSON.stringify(f)).toMatchObject({ valid: true, bad: 0, faces: 5 });
     expect(rel(f.vol, m.vol)).toBeLessThan(1e-9);

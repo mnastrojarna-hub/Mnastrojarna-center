@@ -29,6 +29,7 @@ Prvky:
 → strojařskost listu (měřeno z PDF): 100/100 · A4 · změřené měřítko 1:1 · změřeno kót 5 – výsledek po vyhodnocení listu níže
 ℹ řádek 12: list List 1: ✓ strojařskost listu (měřeno z PDF): 100/100 · A4 · změřené měřítko 1:1 · změřeno kót 5
 ✓ záložka „Nástroj“ (sestava) je aktivní – další příkazy pracují s ní
+✓ komponenta „Deska A“ obnovena z dílu (výkres)
 Výkresy dílů sestavy „Nástroj“ – vyráběných dílů 2 (normálie 1 a nakupované 1 výkres nedostanou):
 Plán: založit výkres 1 dílům: Deska A
 Vynechá se: výkres už mají 1 (Přidržovač) · normálie 1 · nakupované 1
@@ -36,7 +37,6 @@ Založeno (1, výkres auto):
   → Deska A – list „List 1“ vyhodnocen bez nálezů
 Výkres už mají (1) – beze změny:
   · Přidržovač (1 listů)
-Kopie dílů v sestavě se samy neobnoví: výkresy přibudou do výstupů sestavy po sestava obnovit vše
 ✓ Kvádr 1 (box) · přidáno 120000 mm³ · těleso platné
 ✓ Díra 1 (hole) · úběr 1005,3 mm³ (6 % nástroje) · těleso platné
 ✓ Válec 1 (cylinder) · přidáno 1570,8 mm³ · těleso platné
@@ -62,7 +62,6 @@ Poz. | Název | Číslo / norma | Ks | Materiál | kg/ks
 3 | Šroub M8×20 ISO 4762 | ISO 4762 – M8×20 – 12.9 | 1 | 12.9 | 0,015
 — Nakupované díly —
 4 | Pouzdro | K-1 | 1 | Ocel | 0,012
-⚠ řádek 3: komponenta „Deska A“ je starší než díl „Deska A“ v záložce (výkres) – obnovit: sestava obnovit #1; kusovník a výkres ukazují údaje z vložení
 ⚠ řádek 3: vyráběné díly bez čísla výkresu: Deska A, Přidržovač – číslo: číslo "…" v dílu, nebo sestava komponenta "…" číslo "…"
 ⚠ řádek 3: vyráběné díly bez označení materiálu (jen třída): Deska A, Přidržovač – materiál 1.2379 v dílu
 

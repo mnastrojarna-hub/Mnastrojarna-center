@@ -31,6 +31,9 @@ const chips = async (page) => page.locator('footer').innerText();
   await page.keyboard.press('Enter');
   await page.waitForTimeout(1500);
   ok(await historyHas(page, /Rám z profilů/), 'svařenec: rám z profilů v historii');
+  const t0 = Date.now(); // na vytíženém stroji se rám staví déle než pevné čekání
+  await page.waitForFunction(() => /mm/.test(document.querySelector('main')?.innerText ?? ''), null, { timeout: 60000 }).catch(() => {});
+  console.log(`štítek s rozměry po dalších ${Date.now() - t0} ms`);
   ok(/mm/.test(await page.locator('main').innerText()), 'svařenec: těleso postaveno (rozměry ve štítku)');
   await palette(page, 'Kusovník řezů');
   await page.waitForTimeout(800);

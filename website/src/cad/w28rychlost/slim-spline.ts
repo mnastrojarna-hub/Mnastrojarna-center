@@ -11,9 +11,13 @@ export type Spline = { deg: number; /** počet souřadnic bodu */ dim: number; /
 
 const DEG = 5;
 /** vzorků na úsek původní křivky (u krátkých zápisů víc, ať se dá dělit i dlouhý úsek) */
-const dense = (spans: number) => Math.min(48, Math.max(8, Math.ceil(10000 / spans)));
+const dense = (spans: number) => Math.min(48, Math.max(8, Math.ceil(3000 / spans)));
+/** kolikrát se vzorky zhustí, když u ostrého zaoblení nestačí (nos lopatky: úsek 0,4 mm z hrany 250 mm) */
+const FINER = 4;
+/** nejvíc kol zhušťování */
+const TRIES = 12;
 /** nejméně vzorků na úsek nové křivky */
-const LEAST = 4;
+const LEAST = 6;
 /** opakování uzlu ve spoji profilu: 5. stupeň tam zůstane hladký do křivosti */
 const JOIN = 3;
 
@@ -108,8 +112,11 @@ function speed(c: Spline): (t: number, i: number) => number {
   };
 }
 
+/** úsek parametru původní křivky, kde vzorky nestačily */
+type Range = readonly [number, number];
+
 /** vzorky: parametr původní křivky `t` a délka oblouku `s` */
-function samples(c: Spline, a: number, b: number, joins: readonly number[]): { t: number[]; s: number[]; /** délky oblouku ve spojích */ at: number[] } {
+function samples(c: Spline, a: number, b: number, joins: readonly number[], sparse: readonly Range[][]): { t: number[]; s: number[]; /** délky oblouku ve spojích */ at: number[] } {
   const v = speed(c);
   const n = c.poles.length / c.dim;
   const t = [a], s = [0], at: number[] = [];
@@ -125,11 +132,12 @@ function samples(c: Spline, a: number, b: number, joins: readonly number[]): { t
       continue;
     }
     const i = spanOf(c.knots, c.deg, n, (u + w) / 2);
-    for (let k = 1; k <= DENSE; k++) {
-      const [x, h] = [u + ((w - u) * (k - 1)) / DENSE, (w - u) / DENSE];
+    const m1 = DENSE * FINER ** sparse.filter((x) => x.some(([p, q]) => p < w - tiny && q > u + tiny)).length;
+    for (let k = 1; k <= m1; k++) {
+      const [x, h] = [u + ((w - u) * (k - 1)) / m1, (w - u) / m1];
       let q = 0;
       for (let g = 0; g < 5; g++) q += GW[g] * v(x + h * GX[g], i);
-      t.push(k === DENSE ? w : x + h);
+      t.push(k === m1 ? w : x + h);
       s.push(s[s.length - 1] + q * h);
     }
     if (join.has(w) && w < b - tiny) at.push(s[s.length - 1]);
@@ -200,6 +208,13 @@ function fit(s: readonly number[], V: Float64Array, dim: number, cuts: readonly 
   return { deg: DEG, dim, poles: P, knots: U };
 }
 
+/** dílek uprostřed úseku zaokrouhlený na setiny jeho délky (uzly se do souboru píší ke každé křivce hrany znovu) */
+function middle(a: number, b: number): number {
+  const m = (a + b) / 2;
+  const digits = 2 - Math.floor(Math.log10(b - a));
+  return digits < 0 || digits > 12 ? m : +m.toFixed(digits);
+}
+
 /** skupina souřadnic se společnou odchylkou (bod v prostoru, bod na ploše): násobky podle os, délka vektoru nejvýš 1 */
 export type Weight = readonly number[];
 
@@ -210,10 +225,24 @@ export type Weight = readonly number[];
  * 0–`length` (délka oblouku), nebo `null`, když nevyjde aspoň poloviční počet bodů.
  */
 export function slimEdge(c: Spline, on: readonly Spline[], a: number, b: number, scale: readonly Weight[], joinsAt: readonly number[] = [], polish?: (row: Float64Array) => readonly number[] | null): { curves: Spline[]; length: number } | null {
-  const max = Math.floor(c.poles.length / c.dim / 2) - DEG;
-  if (max < 1 || !(b > a)) return null;
+  const start: Start = { sparse: [], cuts: [] };
+  for (let i = 0; i < TRIES; i++) {
+    const got = trySlim(c, on, a, b, scale, joinsAt, polish, start);
+    if (got !== "sparse") return got;
+  }
+  return null;
+}
+
+/** odkud pokus začíná: kde vzorky zhustit a kde už minulý pokus křivku rozdělil (dílky podle délky oblouku) */
+type Start = { sparse: Range[][]; cuts: number[] };
+
+/** jeden pokus; `sparse` = někde došly vzorky, s hustšími (`start`) to ještě může vyjít */
+function trySlim(c: Spline, on: readonly Spline[], a: number, b: number, scale: readonly Weight[], joinsAt: readonly number[], polish: ((row: Float64Array) => readonly number[] | null) | undefined, start: Start): { curves: Spline[]; length: number } | "sparse" | null {
   const all = [c, ...on];
-  const { t, s, at: joined } = samples(c, a, b, joinsAt);
+  // aspoň polovina bodů ze všech zápisů hrany dohromady: křivka z jádra bývá krátká, ale její obrazy na plochách mají stovky bodů
+  const max = Math.floor(all.reduce((q, x) => q + x.poles.length / x.dim, 0) / all.length / 2) - DEG;
+  if (max < 1 || !(b > a)) return null;
+  const { t, s, at: joined } = samples(c, a, b, joinsAt, start.sparse);
   if (!(s[s.length - 1] > 0)) return null;
   const dim = all.reduce((q, x) => q + x.dim, 0);
   const V = new Float64Array(t.length * dim);
@@ -250,7 +279,8 @@ export function slimEdge(c: Spline, on: readonly Spline[], a: number, b: number,
   }
   const joins = new Set(joined);
   const length = s[s.length - 1];
-  let cuts = [0, ...[...joins].filter((x) => x < length).sort((x, y) => x - y), length];
+  const fixed = [0, ...[...joins].filter((x) => x < length).sort((x, y) => x - y), length];
+  let cuts = [...fixed, ...start.cuts.filter((x) => fixed.every((y) => Math.abs(x - y) > 1e-6 * length))].sort((x, y) => x - y);
   if (cuts.length + (JOIN - 1) * joins.size > max) return null;
   const q = new Float64Array(dim);
   for (;;) {
@@ -258,6 +288,7 @@ export function slimEdge(c: Spline, on: readonly Spline[], a: number, b: number,
     if (!out) return null;
     const near = evaluator(out);
     const next = [0];
+    const thin: Range[] = [];
     let i = 0;
     for (let k = 0; k + 1 < cuts.length; k++) {
       const from = i;
@@ -274,10 +305,15 @@ export function slimEdge(c: Spline, on: readonly Spline[], a: number, b: number,
         }
       }
       if (bad) {
-        if (i - from < 2 * LEAST) return null;
-        next.push((cuts[k] + cuts[k + 1]) / 2);
+        if (i - from < 2 * LEAST) thin.push([t[Math.max(0, from - 1)], t[Math.min(i, t.length - 1)]]);
+        next.push(middle(cuts[k], cuts[k + 1]));
       }
       next.push(cuts[k + 1]);
+    }
+    if (thin.length) {
+      start.sparse.push(thin);
+      start.cuts = cuts;
+      return "sparse";
     }
     if (next.length === cuts.length) {
       off = 0;
