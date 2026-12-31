@@ -761,6 +761,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       };
     const cpuSync = () => {
       const s = S.current!;
+      // šipky a oblouky úchopu si místo a velikost počítají až tady (jinak při kreslení WebGL) – bez toho se úchop nového dílu ukázal na starém místě
+      if (tc.object) tc.getHelper().updateMatrixWorld();
       const changed = cpu!.sync(s.pick.all, (o) => s.asmGeo.get(o.userData.key as string)?.lod ?? null, [grid, sketchGroup, overlay, hilite, snapGroup, tc.getHelper()]);
       // světové matice jinak počítá až kreslení WebGL; bez nich by výběr hledal díly v počátku
       if (changed) scene.updateMatrixWorld();
