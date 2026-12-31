@@ -1,0 +1,11 @@
+nový díl "Čerpadlo chladicí kapaliny"
+číslo "M10"
+materiál AlSi9Cu3
+barva #7a7e82
+válec 74 14 v 0 0 0 osa Y
+válec 60 14 v 0 14 0 osa Y
+kužel 60 40 6 v 0 28 0 osa Y
+válec 26 44 v 22 14 0 osa Z
+válec 30 6 v 22 14 36 osa Z
+válec 22 30 v 30 14 0 osa X
+stav

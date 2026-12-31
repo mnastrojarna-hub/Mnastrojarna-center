@@ -1,0 +1,6 @@
+nový díl "Spojovací trubka výfuku"
+číslo "E04"
+materiál 1.4301
+barva #a9acaf
+trubka ohýbaná 49.6 1.5 r 60 body 541.5 -60 256; 490 -72 256; 424 -196 290; 372 -214 356; 292 -214 444
+stav

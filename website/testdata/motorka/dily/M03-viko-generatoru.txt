@@ -1,0 +1,20 @@
+nový díl "Víko generátoru"
+číslo "M03"
+materiál AlSi9Cu3
+barva #26282b
+skica XZ odsazení -110: čára 780 330 r 40 780 480 r 40 850 508 r 40 930 494 r 40 966 420 r 40 940 336 r 30 uzavřít
+vysunout 14
+válec 146 16 v 869 110 411 osa Y
+kužel 146 128 8 v 869 126 411 osa Y
+trubka 104 96 3 v 869 133.9 411 osa Y
+válec 40 5 v 869 133.9 411 osa Y
+válec 12 10 v 869 130 411 osa Y odebrat
+# chladicí žebra
+válec 6.4 40 v 792 90 352 osa Y odebrat
+válec 6.4 40 v 792 90 466 osa Y odebrat
+válec 6.4 40 v 850 90 496 osa Y odebrat
+válec 6.4 40 v 920 90 484 osa Y odebrat
+válec 6.4 40 v 950 90 416 osa Y odebrat
+válec 6.4 40 v 928 90 346 osa Y odebrat
+válec 6.4 40 v 860 90 333 osa Y odebrat
+stav

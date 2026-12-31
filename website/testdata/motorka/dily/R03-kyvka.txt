@@ -1,0 +1,59 @@
+nový díl "Kyvka"
+číslo "R03"
+materiál AlSi7Mg
+barva #1f2124
+# levé rameno: od čepu uvnitř řetězu, mezi větvemi řetězu přechází vně
+skica YZ odsazení 612: čára 45 394 r 8 88 394 r 8 88 458 r 8 45 458 r 8 uzavřít
+skica YZ odsazení 480: čára 54 350 r 8 114 350 r 8 114 432 r 8 54 432 r 8 uzavřít
+skica YZ odsazení 330: čára 121 306 r 8 153 306 r 8 153 430 r 8 121 430 r 8 uzavřít
+šablonovat "Skica 1" "Skica 2" "Skica 3" přímkově
+skica YZ odsazení 330: čára 121 306 r 8 153 306 r 8 153 430 r 8 121 430 r 8 uzavřít
+skica YZ odsazení 110: čára 121 280 r 8 153 280 r 8 153 404 r 8 121 404 r 8 uzavřít
+skica YZ odsazení -48: čára 121 288 r 8 153 288 r 8 153 348 r 8 121 348 r 8 uzavřít
+šablonovat "Skica 4" "Skica 5" "Skica 6" přímkově
+# pravé rameno
+skica YZ odsazení 612: čára -88 394 r 8 -45 394 r 8 -45 458 r 8 -88 458 r 8 uzavřít
+skica YZ odsazení 480: čára -122 350 r 8 -54 350 r 8 -54 432 r 8 -122 432 r 8 uzavřít
+skica YZ odsazení 330: čára -148 306 r 8 -113 306 r 8 -113 420 r 8 -148 420 r 8 uzavřít
+šablonovat "Skica 7" "Skica 8" "Skica 9" přímkově
+skica YZ odsazení 330: čára -148 306 r 8 -113 306 r 8 -113 420 r 8 -148 420 r 8 uzavřít
+skica YZ odsazení 110: čára -148 284 r 8 -113 284 r 8 -113 372 r 8 -148 372 r 8 uzavřít
+skica YZ odsazení -48: čára -148 288 r 8 -113 288 r 8 -113 348 r 8 -148 348 r 8 uzavřít
+šablonovat "Skica 10" "Skica 11" "Skica 12" přímkově
+# dutiny odlitku (stěna 7–8 mm)
+skica YZ odsazení 560: čára 60 392 r 4 86 392 r 4 86 442 r 4 60 442 r 4 uzavřít
+skica YZ odsazení 480: čára 62 358 r 4 106 358 r 4 106 424 r 4 62 424 r 4 uzavřít
+skica YZ odsazení 330: čára 128 314 r 4 145 314 r 4 145 422 r 4 128 422 r 4 uzavřít
+šablonovat "Skica 13" "Skica 14" "Skica 15" přímkově odebrat
+skica YZ odsazení 330: čára 128 314 r 4 145 314 r 4 145 422 r 4 128 422 r 4 uzavřít
+skica YZ odsazení 110: čára 128 288 r 4 145 288 r 4 145 396 r 4 128 396 r 4 uzavřít
+skica YZ odsazení 30: čára 128 292 r 4 145 292 r 4 145 366 r 4 128 366 r 4 uzavřít
+šablonovat "Skica 16" "Skica 17" "Skica 18" přímkově odebrat
+skica YZ odsazení 560: čára -86 392 r 4 -60 392 r 4 -60 442 r 4 -86 442 r 4 uzavřít
+skica YZ odsazení 480: čára -114 358 r 4 -62 358 r 4 -62 424 r 4 -114 424 r 4 uzavřít
+skica YZ odsazení 330: čára -140 314 r 4 -121 314 r 4 -121 412 r 4 -140 412 r 4 uzavřít
+šablonovat "Skica 19" "Skica 20" "Skica 21" přímkově odebrat
+skica YZ odsazení 330: čára -140 314 r 4 -121 314 r 4 -121 412 r 4 -140 412 r 4 uzavřít
+skica YZ odsazení 110: čára -140 292 r 4 -121 292 r 4 -121 364 r 4 -140 364 r 4 uzavřít
+skica YZ odsazení 30: čára -140 292 r 4 -121 292 r 4 -121 356 r 4 -140 356 r 4 uzavřít
+šablonovat "Skica 22" "Skica 23" "Skica 24" přímkově odebrat
+válec 56 180 v 632 -90 426 osa Y
+# příčka s okem tlumiče
+kvádr 90 200 52 střed v 440 0 385
+kvádr 44 12 100 v 418 15 400
+kvádr 44 12 100 v 418 -27 400
+válec 12.2 80 v 440 -40 474 osa Y odebrat
+válec 20.2 300 v 632 -150 426 osa Y odebrat
+válec 30 400 v 0 -200 318 osa Y odebrat
+# odlehčení vně ramen
+skica XZ odsazení -170: čára 70 296 r 6 296 320 r 8 200 356 r 6 100 330 r 6 uzavřít
+vysunout 21 odebrat
+skica XZ odsazení -170: čára 310 414 r 8 310 334 r 8 214 372 r 8 uzavřít
+vysunout 21 odebrat
+skica XZ odsazení -170: čára 120 392 r 6 286 410 r 6 190 374 r 6 92 350 r 6 78 362 r 6 uzavřít
+vysunout 21 odebrat
+skica XZ odsazení 144: čára 60 300 r 8 310 322 r 8 310 404 r 8 110 358 r 8 40 340 r 8 uzavřít
+vysunout 40 odebrat
+# napínáky řetězu
+válec 8.5 60 v -60 137 318 osa X odebrat
+stav

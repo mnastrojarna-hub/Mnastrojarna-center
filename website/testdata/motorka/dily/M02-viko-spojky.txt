@@ -1,0 +1,25 @@
+nový díl "Víko spojky"
+číslo "M02"
+materiál AlSi9Cu3
+barva #26282b
+skica XZ odsazení 96: čára 700 300 r 26 660 372 r 40 684 452 r 40 740 494 r 40 830 494 r 30 900 482 r 40 944 420 r 40 926 356 r 30 846 312 r 30 790 280 r 30 uzavřít
+vysunout 14
+válec 212 16 v 766 -110 383 osa -Y
+kužel 212 196 9 v 766 -126 383 osa -Y
+válec 118 14 v 869 -110 411 osa -Y
+kužel 118 104 7 v 869 -124 411 osa -Y
+trubka 178 170 3 v 766 -134.9 383 osa -Y
+trubka 88 82 2 v 766 -134.9 383 osa -Y
+trubka 88 80 2 v 869 -130.9 411 osa -Y
+válec 30 5 v 869 -130.9 411 osa -Y
+válec 26 5 v 766 -134.9 383 osa -Y
+# plnicí zátka
+válec 34 16 v 868 -110 462 osa -Y
+válec 6.4 60 v 676 -90 330 osa -Y odebrat
+válec 6.4 60 v 672 -90 420 osa -Y odebrat
+válec 6.4 60 v 710 -90 474 osa -Y odebrat
+válec 6.4 60 v 776 -90 490 osa -Y odebrat
+válec 6.4 60 v 926 -90 460 osa -Y odebrat
+válec 6.4 60 v 930 -90 378 osa -Y odebrat
+válec 6.4 60 v 878 -90 338 osa -Y odebrat
+stav

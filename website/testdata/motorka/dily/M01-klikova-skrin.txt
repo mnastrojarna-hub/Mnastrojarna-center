@@ -1,0 +1,31 @@
+nový díl "Kliková skříň"
+číslo "M01"
+materiál AlSi9Cu3
+barva #55585c
+skica XZ odsazení -96: čára 664 342 r 12 664 458 r 10 733 470 847 558 891 558 1005 470 1014 384 r 16 986 312 r 16 930 286 r 12 724 286 r 12 690 306 r 12 uzavřít
+vysunout 192
+# dělicí rovina s přírubou
+skica XZ odsazení -5: čára 660 338 r 12 660 462 r 10 733 474 846 558 892 558 1008 474 1019 384 r 16 990 308 r 16 932 281 r 12 722 281 r 12 686 302 r 12 uzavřít
+vysunout 10
+# vybrání pro řetězové kolečko a řetěz
+skica XZ odsazení -120: čára 640 330 756 330 r 10 756 480 r 10 640 480 uzavřít
+vysunout 34 odebrat
+# dutina odlitku
+skica XZ odsazení -78: čára 676 346 r 8 676 450 r 8 740 461 850 546 888 546 994 465 1002 386 r 12 976 322 r 12 924 297 r 8 728 297 r 8 700 314 r 8 uzavřít
+vysunout 163 odebrat
+# žebra
+kvádr 220 8 10 v 720 40 278
+kvádr 220 8 10 v 720 -48 278
+kvádr 220 8 10 v 720 -4 276
+# olejová vana
+skica XZ odsazení -70: čára 740 290 740 274 r 6 760 268 r 6 900 268 r 6 926 274 r 6 926 290 uzavřít
+vysunout 44
+# nálitky závěsů
+válec 34 206 v 940 -103 330 osa Y
+válec 34 206 v 700 -103 330 osa Y
+válec 12.2 300 v 940 -150 330 osa Y odebrat
+válec 12.2 300 v 700 -150 330 osa Y odebrat
+# výstupní hřídel
+válec 52 6 v 692 86 421 osa Y
+válec 24.8 42 v 692 84 421 osa Y
+stav

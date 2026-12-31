@@ -1,0 +1,14 @@
+nový díl "Chladič oleje"
+číslo "M09"
+materiál EN AW-3003
+barva #202225
+kvádr 8 104 98 v 1022 10 372
+kvádr 34 96 90 v 1030 14 376
+kvádr 27 110 3 v 1035 4 384 odebrat
+pole 9 rozteč 9 směr Z
+kvádr 5 96 90 v 1063 14 376
+válec 8 5 v 1068 26 388 osa X
+válec 8 5 v 1068 98 388 osa X
+válec 8 5 v 1068 26 454 osa X
+válec 8 5 v 1068 98 454 osa X
+stav

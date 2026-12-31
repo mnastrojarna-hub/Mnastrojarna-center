@@ -1,0 +1,6 @@
+nový díl "Výfukový svod zadní"
+číslo "E02"
+materiál 1.4301
+barva #c3c6c9
+trubka ohýbaná 44 1.5 r 40 body 634.4 0 570.6; 588 0 536; 573 -2 455; 573 -14 350; 590 -56 284.5
+stav

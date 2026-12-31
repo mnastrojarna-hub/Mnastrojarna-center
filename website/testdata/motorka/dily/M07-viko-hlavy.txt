@@ -1,0 +1,21 @@
+nový díl "Víko hlavy válce"
+číslo "M07"
+materiál EN AW-6082
+barva #1a1b1d
+skica XY odsazení 310.4: čára -70 -96 r 14 70 -96 r 14 70 96 r 14 -70 96 r 14 uzavřít
+vysunout 14
+skica XY odsazení 324: čára -58 -88 r 14 58 -88 r 14 58 88 r 14 -58 88 r 14 uzavřít
+vysunout 18
+srazit 6 hrany horní
+# zapalovací cívky
+válec 30 24 v 0 44 341
+válec 30 24 v 0 -44 341
+kvádr 40 20 12 v -20 34 360
+kvádr 40 20 12 v -20 -54 360
+válec 6.4 60 v -62 -84 300 odebrat
+válec 6.4 60 v 62 -84 300 odebrat
+válec 6.4 60 v -62 84 300 odebrat
+válec 6.4 60 v 62 84 300 odebrat
+válec 6.4 60 v -64 0 300 odebrat
+válec 6.4 60 v 64 0 300 odebrat
+stav

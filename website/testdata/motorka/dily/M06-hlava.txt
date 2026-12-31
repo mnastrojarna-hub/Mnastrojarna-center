@@ -1,0 +1,21 @@
+nový díl "Hlava válce"
+číslo "M06"
+materiál AlSi9Cu3
+barva #5f6266
+skica XY odsazení 222.8: čára -74 -94 r 18 74 -94 r 18 74 94 r 18 -74 94 r 18 uzavřít
+vysunout 18
+skica XY odsazení 240: čára -70 -96 r 14 70 -96 r 14 70 96 r 14 -70 96 r 14 uzavřít
+vysunout 70
+# výfukové a sací hrdlo
+válec 58 20 v 66 0 270 osa X
+kvádr 10 92 30 střed v 70 0 255
+válec 60 18 v -84 0 285 osa X
+válec 38 40 v 50 0 270 osa X odebrat
+válec 50 40 v -90 0 285 osa X odebrat
+# šachta rozvodu a žebra
+kvádr 60 6 80 v -30 95 226
+kvádr 6 4 60 v -52 95 240
+kvádr 6 4 60 v 46 95 240
+kvádr 90 4 6 v -45 -99 262
+kvádr 90 4 6 v -45 -99 288
+stav
