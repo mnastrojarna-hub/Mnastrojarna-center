@@ -1,8 +1,12 @@
 # ADN a MLab
 
+**[Experiment R02 – výběr dočasných a trvalých spojů, 430 běhů](experiments/r02/README.md)**
+
+R02 porovnává obnovu spojů se stabilní topologií, jednorázovým výběrem a adaptivní pamětí. [Výsledný graf](experiments/r02/results.svg) · [Kontrola kódu R02](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/52935833846)
+
 **[Experiment R01 – výsledky, graf a zdrojové kódy](experiments/r01/README.md)**
 
-Nový pilot zkoumá paměť, směrování a opakované čtení na syntetických datech. [Kontrola na GitHub Actions](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/52932611834) ověřila základní funkčnost. Plné tréninky proběhly samostatně na CPU.
+První pilot zkoumá paměť, směrování a opakované čtení na syntetických datech. [Kontrola na GitHub Actions](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/52932611834) ověřila základní funkčnost. Plné tréninky proběhly samostatně na CPU.
 
 Níže je zachován původní stav z [větve s V0 a MLabem](https://github.com/mnastrojarna-hub/Mnastrojarna-center/tree/d82e80c0b6e17cb2344551743d64d3aa87236ab2/adn). Rozhodnutí o odložení sítě se vztahuje k původnímu návrhu. MLab má dál vlastní plán.
 
