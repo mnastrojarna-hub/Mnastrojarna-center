@@ -74,7 +74,7 @@ PLAN["g13a"] = PLAN["g13b"] = PLAN["g13"]
 # growth by the owner's rule against random growth, doubling, no growth and the final size from the start)
 PLAN["g14"] = (["adn/gpu/run14.sh", "adn/experiments/vetev/world3.py", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py",
                 "adn/experiments/vetev/pyramid_records.py"], "*.json *.csv *.log *.out")
-PLAN["g14w0"] = PLAN["g14w1"] = PLAN["g14w2"] = PLAN["g14"]
+PLAN["g14w0"] = PLAN["g14w1"] = PLAN["g14w2"] = PLAN["g14w3"] = PLAN["g14w4"] = PLAN["g14"]  # five draws (the limits R1-R4)
 FILES, COPY = PLAN[SERIES]
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"      # the image of the provider's own example: torch 2.8, CUDA 12.8
 REPO = "mnastrojarna-hub/Mnastrojarna-center"

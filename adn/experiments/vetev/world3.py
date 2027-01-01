@@ -16,15 +16,19 @@ choice for, and the share of the wrong answers among them), adds `add` parts to 
                alike pointer) is loaded too (at least `limit` of its load), the new part is put BETWEEN them (the mean
                of both, a field splitting off); else the new part is put BELOW it (its copy with a nudged pointer).
                A part that got help counts half as loaded from then on.
+  how=usage    as the rule, but the load of a part is only how often it is the first choice (not how wrong it is)
   how=random   new parts with fresh random weights and pointers
   how=double   every part gets one copy below it (add must equal groups)
 lock=1: everything the network had is frozen; only the new parts, their pointers, the certainty output and the word
 vectors of the rules of the fresh areas learn.  lock=0: everything learns.
+replay=P (with phase=new): the share P of the training questions is drawn from the OLD areas.  Locking the old parts
+does not keep the old routing: without old questions the pointers of the new parts pull the old questions to the new
+parts too (the trial of the code, chapter 19 of the diary).  With replay the new pointers learn to leave them alone.
 
 Usage: world3.py train OUT NAME [key=value ...]
        world3.py grow  OUT NAME FROM how=rule|random|double add=N [key=value ...]
        world3.py table OUT out.csv
-keys: those of world2.py and areas alike fresh phase(old|new|all) part lock limit
+keys: those of world2.py and areas alike fresh phase(old|new|all) part lock limit replay
 Environment: THREADS = processor threads for this run (default 4).
 """
 
@@ -37,7 +41,7 @@ import torch.nn.functional as F
 import net, world2
 from world2 import V, PAD, LENGTH, RULE, ANS, World, answer
 
-DEFAULT = dict(world2.DEFAULT, things=20_000, rules=96, areas=8, alike=0.5, fresh=0, phase="old", groups=8, part=32, lock=1, limit=0.8, how="", add=0, even=0.01)
+DEFAULT = dict(world2.DEFAULT, things=20_000, rules=96, areas=8, alike=0.5, fresh=0, phase="old", groups=8, part=32, lock=1, limit=0.8, how="", add=0, even=0.01, replay=0.0)
 
 
 class Areas(World):
@@ -53,15 +57,21 @@ class Areas(World):
         self.fresh = self.area >= n - c["fresh"]
         self.pool = dict(old=np.nonzero(~self.fresh)[0], new=np.nonzero(self.fresh)[0], all=np.arange(self.R))
 
-    def draw(self, rng, n, phase="old"):
+    def draw(self, rng, n, phase="old", replay=0.0):
         pool = self.pool[phase]
         kind, e, attr = rng.choice(3, n, p=self.mix), rng.integers(0, self.E, n), rng.integers(0, 2, n)
-        r1, r2 = pool[rng.integers(0, len(pool), n)], pool[rng.integers(0, len(pool), n)]
+        if replay and phase == "new":  # a share of the questions comes from the old areas (both rules of a question from one side)
+            back, old = rng.random(n) < replay, self.pool["old"]
+            pick = lambda rows: np.where(back[rows], old[rng.integers(0, len(old), len(rows))], pool[rng.integers(0, len(pool), len(rows))])
+        else:
+            pick = lambda rows: pool[rng.integers(0, len(pool), len(rows))]
+        rows = np.arange(n)
+        r1, r2 = pick(rows), pick(rows)
         for _ in range(12):
             bad = ((kind > 0) & self.apart[e, r1]) | ((kind == 2) & self.apart2[r1, r2])
             if not bad.any():
                 break
-            r1[bad], r2[bad] = pool[rng.integers(0, len(pool), int(bad.sum()))], pool[rng.integers(0, len(pool), int(bad.sum()))]
+            r1[bad], r2[bad] = pick(rows[bad]), pick(rows[bad])
         kind[((kind > 0) & self.apart[e, r1]) | ((kind == 2) & self.apart2[r1, r2])] = 0
         return kind, e, r1, r2, attr
 
@@ -159,7 +169,7 @@ def fit(model, head, world, c, device, out, name, frozen=(), first_curve=()):
             group["lr"] = rate
         rng = np.random.default_rng([c["seed"] + 1, step])
         model.c["active"] = lad[rng.integers(len(lad))]
-        kind, e, r1, r2, attr = world.draw(rng, c["batch"], c["phase"])
+        kind, e, r1, r2, attr = world.draw(rng, c["batch"], c["phase"], c["replay"])
         seq = t.from_numpy(world.rows(kind, e, r1, r2, attr, c["memory"])).to(device)
         w = model.words.get()
         h = model.hidden(seq[:, : LENGTH - 1], w)
@@ -215,7 +225,7 @@ def place(pointer, traffic, wrong, add, how, limit, rng):
     if how == "double":
         assert add == g, "how=double needs add equal to groups"
         return [("down", i, -1) for i in range(g)]
-    mass = np.array(traffic) * np.array(wrong) + 1e-9  # the wrong answers a part is the first choice for
+    mass = np.array(traffic) * (1.0 if how == "usage" else np.array(wrong)) + 1e-9  # the wrong answers a part is the first choice for (usage: all of them)
     p = F.normalize(pointer, dim=1)
     near = (p @ p.T - 2 * t.eye(g)).argmax(1).tolist()
     plan = []
@@ -301,7 +311,7 @@ def table(out, csv):
         r, z = json.load(open(f"{out}/{f}")), np.load(f"{out}/{f[:-5]}.npz")
         lad, levels = r["ladder"], list(range(len(r["ladder"])))
         price = np.array([cost(r, a) for a in lad], float) / cost(r, lad[-1])
-        row = dict(name=r["name"], how=r["how"], groups=r["groups"], areas=r["areas"], fresh=r["fresh"], phase=r["phase"], lock=r["lock"], megabytes=r["megabytes"], wrong_all=r["wrong_all"])
+        row = dict(name=r["name"], how=r["how"], groups=r["groups"], areas=r["areas"], fresh=r["fresh"], phase=r["phase"], lock=r["lock"], replay=r.get("replay", 0.0), megabytes=r["megabytes"], wrong_all=r["wrong_all"])
         for key in ("one_old", "one_new", "two_same", "two_cross"):
             if f"{key}_right" not in z:
                 continue

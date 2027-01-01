@@ -1838,6 +1838,12 @@ je podíl správně odvozených odpovědí na dvojicích, které síť v učení
   všech 44 běhů by stála asi 10 USD za potvrzení záporného výsledku. Místo dostala série G3b. Losování 2 je
   z fronty vyřazené. Losování 0 dojede celé; další losování se pustí jen pro podoby, které v něm vyjdou slibně.
   Meze K1 a K3 až K7 se proto zatím čtou z jednoho losování jako předběžné.
+- **Doplněno 23:30 UTC:** šachovnice `c1` (jeden bit na váhu) šířky 96 má 0,066 MB a odvodí 22,8 % (dva kroky
+  10,6 %). Při stejných megabajtech mají známé tři hodnoty váhy šířky 80 38,4 % a přesná síť šířky 24 33,7 %.
+  Jednopoložková šachovnice s jedním bitem je tedy v této konfiguraci nejslabší ze tří.
+- **Tempo:** losování 0 do pojistky 05:31 UTC celé nedoběhne (běh `t3` šířky 192 potřebuje asi 8,5 hodiny).
+  Rozhodnutí ve 04:30 UTC podle zůstatku: prodlouží se jen kvůli běhům `c2s` a `c2own`; na `t3` šířky 192 se
+  nečeká.
 
 Před tím na procesoru:
 
@@ -2104,6 +2110,8 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
   učení“ se proto nepočítají (v sérii G1d je to mez D0).
 - Šířka 128 uloží 99 % faktů při 2 000, 5 000 a 10 000 věcech ve všech třech losováních (1,3 až 11,5 milionu
   otázek); při 20 000 věcech 98,5 % na stropu 40 milionů (losování 0) a 99,0 % po 36,1 milionu (losování 1).
+- Při 40 000 věcech šířka 64 fakta neudrží (45,1 a 71,3 %; odvozování 13,1 a 11,9 %). Šířka 128 je udrží:
+  99 % po 70 až 72 milionech otázek (losování 0 a 1).
 
 ## 14. Pyramida na cizích uložených odpovědích: pomáhá víc u velkého modelu a širokého záběru? (hypotéza majitele)
 
@@ -2407,6 +2415,33 @@ nevím“ funguje). Pokus je v umělém světě pravidel, aby šel učit od zač
 4. Jestli pozorovatelné měřidlo zaplnění pozná díly, které jsou podle pravdivého měřidla plné z 80 % a víc.
 5. Jestli růst podle pravidla dá po stejném doučení lepší síť než náhodné přidání stejného počtu dílů.
 6. Kolik starých znalostí zůstane po růstu se zamčenými starými díly a kolik po doučení celé sítě.
+
+### Meze (zapsané 1. 1. 2027 ve 23:50 UTC, před prvním během na kartě)
+
+Meze R1 až R4 navrhl oponent (část 2) a přebíráme je. Čtou se na otázkách z nových oborů (jeden krok, celá síť)
+a na otázkách ze starých oborů; všechny srovnávané běhy mají stejný počet přidaných čísel a stejné doučení.
+Pět losování světa; jedno losování je jen předběžné.
+
+- **R0 platnost:** síť před růstem odvodí na starých oborech aspoň 80 %; jinak se změní velikost světa.
+- **R1 pravidlo proti náhodě:** růst podle majitelova pravidla (provoz × chybovost) je na nových oborech aspoň
+  o 3 body lepší než přidání stejného počtu náhodných dílů.
+- **R2 pravidlo proti pouhému provozu:** je aspoň o 2 body lepší než růst jen podle toho, jak často je díl
+  první volbou.
+- **R3 staré znalosti:** staré obory se po růstu (staré díly zamčené, polovina otázek při doučení ze starých
+  oborů) zhorší nejvýš o 1 bod.
+- **R4 opakovatelnost:** R1 až R3 vyjdou aspoň ve čtyřech z pěti losování.
+- **R5 zamčení samo nestačí** (naše zjištění ze zkoušky kódu): bez opakování starých otázek spadnou staré obory
+  aspoň o 10 bodů, i když jsou staré díly zamčené.
+- **R6 růst nestojí kvalitu:** síť, která vyrostla podle pravidla, je na nových i starých oborech nejvýš 3 body
+  pod sítí konečné velikosti učenou na všech oborech od začátku.
+- **R7 šíře** (hypotéza majitele): při 64 oborech stačí žebříku podle jistoty (ztráta nejvýš 1 bod proti celé
+  síti) nejvýš poloviční podíl výpočtu než při 4 oborech.
+- **R8 víc oborů, víc dílů:** úlohy na dva obory berou v průměru aspoň o čtvrtinu víc dílů než úlohy na jeden.
+
+Když R1 i R2 nevyjdou, majitelovo pravidlo růstu nemá **v této konfiguraci** (svět pravidel, 16 oborů, díly po
+16 neuronech, síť tří vrstev šířky 64, nový díl jako kopie nebo průměr sousedů) výhodu proti prostému přidání
+kapacity. Jiná měřidla zaplnění (střet gradientů, zapomínání, přínos zkušebně přidané kapacity) zůstávají
+otevřená.
 
 ### Co série říct může a co ne
 
