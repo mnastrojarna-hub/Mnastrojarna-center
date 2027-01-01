@@ -196,7 +196,7 @@ if (on("shoda")) {
     const sSrv = srv.files.find((f) => f.format === "step")?.sha256;
     const dims = a.filter((x) => /změřeno/.test(x));
     const proto = (await call(A, "GET", `/v1/jobs/${srv.id}/protocol`)).b.toString();
-    const srvOk = a.length > 0 && vol(cli.docs) === vol(srv.result.docs) && a.every((x) => b.some((e) => e.text.split("\n")[0] === x) || (/změřeno/.test(x) && proto.includes(x)));
+    const srvOk = a.length > 0 && vol(cli.docs) === vol(srv.result.docs) && a.every((x) => facts(b).includes(x) || (/změřeno/.test(x) && proto.includes(x)));
     ok(srvOk, `${n}: server = CLI (objem, obálka, díry, kóty)`, JSON.stringify([a, facts(b)]));
     // sestava nese ve STEPu čas a náhodné značky, otisk se srovnává u dílů
     if (n !== "sestava") ok(!!sCli && sCli === sSrv, `${n}: STEP serveru a CLI je bajt po bajtu stejný`);
@@ -289,12 +289,17 @@ if (on("restart")) {
   await sleep(500);
   ok(before.kids.length > 0 && before.kids.every((p) => !fs.existsSync(`/proc/${p.pid}`) || /\) Z /.test(fs.readFileSync(`/proc/${p.pid}/stat`, "utf8"))), "s tvrdě ukončeným serverem skončí i jeho úlohy");
   await start();
+  let first = Infinity;
+  for (let x = {}; !x.ended; await sleep(100)) {
+    x = (await call(A, "GET", `/v1/jobs/${j.id}`)).j;
+    if (x.attempts === 2 && x.progress?.line) first = Math.min(first, x.progress.line);
+  }
   const r = await wait(A, j.id);
   ok(r.ok && r.attempts === 2, "úloha po restartu doběhla sama", JSON.stringify(r).slice(0, 400));
   const rows = (x) => x.files.filter((f) => f.format === "step").map((f) => [f.name, f.sha256]).sort().join("\n");
   ok(r.files.filter((f) => f.format === "step").length === N && rows(r) === rows(full), "všechny soubory jsou stejné jako bez přerušení", `${r.files.length} × ${full.files.length}`);
   ok(r.result.entries.some((e) => e.text.includes(`holes=${N}`)), "počet děr sedí");
-  ok(r.seconds < full.seconds * 0.85, "po restartu se nepočítalo od začátku", `${r.seconds} s × ${full.seconds} s`);
+  ok(first > 25, "po restartu se nepočítalo od začátku", `řádek ${first}`);
   const rk = await wait(A2, k.id);
   ok(rk.ok && rk.result.status === "done", "výrobní balík po restartu doběhl", JSON.stringify(rk).slice(0, 500));
   // řádné vypnutí uprostřed úlohy
@@ -306,7 +311,7 @@ if (on("restart")) {
   await start();
   const rm = await wait(A, m.id);
   ok(rm.ok && rows(rm) === rows(full), "po řádném vypnutí také", JSON.stringify(rm).slice(0, 300));
-  out.restart = { cela_s: full.seconds, druhe_spusteni_s: r.seconds, pad_na_radku: line, vypnuti_s: off, po_vypnuti_s: rm.seconds };
+  out.restart = { cela_s: full.seconds, druhe_spusteni_s: r.seconds, pad_na_radku: line, pokracuje_od_radku: first, vypnuti_s: off, po_vypnuti_s: rm.seconds };
   console.table(out.restart);
 }
 

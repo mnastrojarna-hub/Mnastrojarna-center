@@ -53,7 +53,7 @@ Kontejner běží pod obyčejným uživatelem a bez zvláštních práv. Nikdy m
    mimo server. **Bez něj nejde rozdělané ani hotové úlohy přečíst.**
 3. Oba soubory: `chmod 400`, vlastník uživatel 1000. Do repozitáře ani do zprávy nepatří.
 4. V `.env` nastavte `MCAD_SERVER_PUBLIC_URL`, `MCAD_SERVER_LOAD_KEY` a `MCAD_SERVER_BEHIND_PROXY=ano`.
-5. Před server dejte HTTPS bránu, která posílá hlavičku `X-Forwarded-For` a pustí tělo do 300 MB a odpověď do 60 s.
+5. Před server dejte HTTPS bránu, která posílá hlavičku `X-Forwarded-For` a pustí tělo do 300 MB a čekání na odpověď 90 s.
 6. Tarify musí být v CRM zapnuté. Dokud nejsou, server každému odpoví, že výpočet zatím není k dispozici.
 
 Aktualizace: nový obraz, `docker compose up -d`. Rozdělané úlohy se uloží a po startu pokračují. Nad jednou složkou dat smí
@@ -89,7 +89,7 @@ Ke každému klíči jde místo hodnoty dát cestu k souboru: `…_KEY_FILE`.
 | --- | --- |
 | `POST /v1/uploads` | nahraje soubor (hlavička `X-File-Name`), vrátí číslo `N-…` |
 | `POST /v1/jobs` | `script` nebo `tool` + `input`; dále `files`, `after` (navázat na úlohu), `formats`, `minutes` |
-| `GET /v1/jobs/ČÍSLO?wait=30` | stav a průběh; `wait` počká na konec, nejdéle 55 s |
+| `GET /v1/jobs/ČÍSLO?wait=30` | stav a průběh; `wait` počká na konec, nejdéle 60 s |
 | `GET /v1/jobs/ČÍSLO/files/N`, `/preview`, `/protocol` | stažení souboru, obrázku a protokolu |
 | `POST /v1/jobs/ČÍSLO/cancel`, `DELETE /v1/jobs/ČÍSLO` | zrušení, smazání hned |
 | `GET /v1/me`, `GET /v1/load`, `GET /healthz` | zbývající minuty, zatížení, je server živý |
