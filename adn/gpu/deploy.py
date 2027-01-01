@@ -2,6 +2,7 @@
 """Controls a rented machine with a graphics card at Runpod through its public interface (REST API v2).
 
     python adn/gpu/deploy.py check                 the balance and the cards on offer with their prices
+    python adn/gpu/deploy.py fleet                            every machine on the account, of any series (reads only)
     python adn/gpu/deploy.py up [hours=20] [cap=0.95] [card=...] [cloud=...]
                                                    creates the machine and starts the series G1 in it
     python adn/gpu/deploy.py status                where the series is and what the machine costs
@@ -423,7 +424,17 @@ def check(args):
     if [m for m in missing if m != "read the catalogue of cards"]: raise SystemExit("the key lacks rights that the series needs")
 
 
+def fleet(args):
+    """Reads only: every machine on the account that is not deleted, whatever series it belongs to, and what they cost together.
+    (The account may hold 8 cards at once; a machine that no series knows about would show here.)"""
+    live = [p for p in (call("GET", "/pods")[1] or {}).get("pods", []) if p.get("status") != "TERMINATED"]
+    for p in sorted(live, key=lambda p: str(p.get("name"))):
+        print(f"{str(p.get('name')):12s} {p.get('id')}  {p.get('status')}  {p.get('cost')} USD/h")
+    running = [p for p in live if p.get("status") == "RUNNING"]
+    print(f"machines: {len(live)}, running: {len(running)}, together {sum(p.get('cost') or 0 for p in running):.2f} USD/h; balance {balance():.2f} USD")
+
+
 if __name__ == "__main__":
-    commands = dict(check=check, probe=probe, up=up, status=status, peek=peek, pull=pull, watch=watch, export=export, extend=extend, restart=restart, down=down)
+    commands = dict(fleet=fleet, check=check, probe=probe, up=up, status=status, peek=peek, pull=pull, watch=watch, export=export, extend=extend, restart=restart, down=down)
     if len(sys.argv) < 2 or sys.argv[1] not in commands: raise SystemExit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])
