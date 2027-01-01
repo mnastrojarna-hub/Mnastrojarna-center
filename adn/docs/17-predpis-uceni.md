@@ -71,7 +71,8 @@ Stavy:
 | | Co má učicí program dělat | Z čeho to plyne | Stav |
 |---|---|---|---|
 | U17 | Menší model se učí jako část většího, všechny části společně. | Převzato (E1 až E5): vnořená rodina dorovná modely učené zvlášť; uložených vah 1,6× méně. | platí |
-| U18 | Kdy stačí malá část: naučená hlavička nad jejím stavem; práh se volí na zvláštních otázkách. | Nezměřeno nikým (díra E-4). | otevřené: série G7 |
+| U18 | Malá část se musí při učení naučit sama hlásit, kdy neví. Předání podle hlavičky přidané k hotové rodině nestačí; dokud to síť neumí, používá se prostý práh na odstupu dvou nejlepších odpovědí. Práh se volí na zvláštních otázkách. | Série G7 (hotová vnořená rodina, 7 195 otázek): hlavička nad stavem malé části vyřídí 27,8 % otázek, prostý práh bez učení 38,4 %; stav malé části sám o její chybě neříká nic (5,6 %, jako náhoda). Předání, které by chybu znalo, by vyřídilo 88 % otázek při výpočtu 0,26 plného modelu. Hlavičce stačí shoda s celkem, správné odpovědi nepotřebuje (27,8 % proti 12,3 %). | předběžně |
+| U24 | Pyramida má tři úrovně, ne dvě, a části jsou vložené do sebe. | Série G7: výpočet 0,56 plného modelu se třemi úrovněmi proti 0,78 se dvěma (ztráta 1,0 bodu proti 0,35); stejné předání mezi modely, které nic nesdílejí, stojí 0,87 až 0,90. Se 4,5 bitu na váhu podíl neklesá (32,1 % proti 27,8 %). | předběžně |
 | U19 | Provoz od většího modelu: ukládat do paměti s naučeným čtenářem, nebo učit rovnou do vah. | Nezměřeno na jednom proudu (díry D-3, D-9). | otevřené: série G4t |
 
 ### Růst a pojistky

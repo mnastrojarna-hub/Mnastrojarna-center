@@ -1062,9 +1062,68 @@ odpovědi) zavřené, že pyramida ušetří výpočet při kvalitě celku, a ot
 
 ### Výsledky
 
-Série zatím neběžela. Zkouška v malém (náhodná malá rodina téže stavby se skutečným slovníkem, všechny kroky včetně
-4,5 bitu) prošla 1. 1. 2027; tabulka a meze jsou ověřené na vymyšlených výsledcích se známou odpovědí (přímý
-přepočet dal stejná čísla: podíl 55,5 %, výpočet 0,541).
+Série doběhla 1. 1. 2027 (karta RTX 4090, 45 minut, asi 0,67 USD; 7 195 zkušebních otázek ze šesti sad). Tabulka
+všech řádků: [`g7.csv`](../experiments/vetev/results/g7/g7.csv), meze doslova:
+[`limits.log`](../experiments/vetev/results/g7/limits.log). Před během prošla zkouška v malém a tabulka i meze byly
+ověřené na vymyšlených výsledcích se známou odpovědí.
+
+**Výchozí stav (převzatá rodina `m35`, nic se neměnilo):** nejmenší část sama odpoví správně na 48,0 % otázek, plný
+model na 56,3 %. Nejmenší část je šestina sítě.
+
+**Dvě úrovně: nejmenší část → celek.** „Vyřídí“ = na tolik otázek odpoví malá část sama a celek se nespustí.
+„Ztráta“ = o kolik bodů je celek s předáváním pod plným modelem. „Výpočet“ = kolik práce proti plnému modelu (1 =
+stejně).
+
+| Kdo rozhoduje o předání | Vyřídí malá část | Ztráta (interval) | Výpočet |
+|---|---|---|---|
+| předání náhodou (kontrola) | 5,2 % | 0,49 bodu | 0,97 |
+| práh na odstupu dvou nejlepších možností, nic se neučí | 38,4 % | 0,58 (0,33 až 0,82) | 0,69 |
+| **hlavička učená ze shody s celkem (na ní jsou meze)** | **27,8 %** | **0,35 (0,17 až 0,54)** | **0,78** |
+| hlavička jen nad pěti čísly o odpovědi | 39,4 % | 0,64 (0,39 až 0,89) | 0,68 |
+| hlavička jen nad stavem malé části | 5,6 % | 0,33 | 0,97 |
+| hlavička učená ze správných odpovědí | 12,3 % | 0,19 | 0,91 |
+| předání, které ví, kde malá část chybuje (strop) | 87,9 % | celek o 3,8 bodu **lepší** | 0,26 |
+
+Meze:
+
+| Mez | Vyšlo | Verdikt |
+|---|---|---|
+| P1: malá část vyřídí aspoň 40 % otázek při kvalitě celku | 27,8 % (s prahem bez učení 38,4 %) | **ne** |
+| P2: naučená hlavička je lepší než práh bez učení | hlavička 27,8 %, práh 38,4 % | **ne** |
+| P3: hlavičce stačí shoda s celkem | ze shody 27,8 %, ze správných odpovědí 12,3 % | **ano** |
+| P4: výpočet nejvýš 0,75 plného modelu | 0,78 (s prahem bez učení 0,69) | **ne** |
+| P5: tři úrovně šetří aspoň o 0,05 víc než dvě | tři úrovně 0,56 (malá část 17,2 %, střední 59,3 %, celek 23,5 % otázek); ztráta 1,0 bodu, tedy na hraně „kvality celku“ | **ano, na hraně** |
+| P6: se 4,5 bitu na váhu nejvýš o 5 bodů menší podíl | 32,1 % proti 27,8 %; plný model ve 4,5 bitu má 54,4 % proti 56,3 %; 1 889 MB proti 6 718 MB | **ano** |
+| P7: hlavička na sadě, kterou neviděla, aspoň polovina podílu | 29,4 % (ztráta 0,5 bodu) | **ano** |
+| P8: podíl roste s provozem aspoň o 5 bodů | po 300 otázkách 8,2 %, po 1 000 8,8 %, po 3 000 12,9 %, po 10 000 22,2 %, po všech 35 881 27,8 % | **ano** |
+
+Opakování a kontroly (hlavička ze shody; v závorce práh bez učení):
+
+| Model | Vyřídí malá část | Ztráta | Výpočet |
+|---|---|---|---|
+| `m60` (táž rodina učená déle) | 37,1 % (37,7 %) | 0,76 | 0,70; tři úrovně 0,55 |
+| `m35q` (4,5 bitu na váhu) | 32,1 % (35,1 %) | 0,64 | 0,74; tři úrovně 0,50 |
+| `pair` (dva modely učené zvlášť) | 31,0 % (40,5 %) | 0,44 (práh 1,0) | 0,90 (práh 0,81) |
+| běžný text po slovech (jen horní odhad) | 46,5 % slov | 0,5 | 0,62 |
+
+Co to říká:
+
+- **Pyramida v této podobě šetří, ale málo.** Šestina sítě vyřídí 28 až 38 % otázek s výběrem odpovědi a výpočet
+  klesne na 0,69 až 0,78 plného modelu; se třemi úrovněmi na 0,56 při ztrátě 1 bodu. To je úspora 1,3× až 1,8×,
+  ne řádová. Meze P1 a P4 nevyšly. Podle předem zapsaného pravidla je tím **zavřeno, že hotová rodina s hlavičkou
+  nad stavem malé části ušetří výpočet na 0,75 při 40 % vyřízených otázek**; otázka přechází na doučení celé rodiny.
+- **Úzké hrdlo je rozhodnutí o předání, ne schopnost malé části.** Kdyby předání vědělo, kde malá část chybuje,
+  vyřídila by 88 % otázek, výpočet by byl 0,26 (3,9× méně) a celek by byl o 3,8 bodu lepší než plný model. Mezi
+  tím, co se podařilo (28 až 38 %), a stropem (88 %) je celý zisk.
+- **Naučená hlavička nepřidala nic nad prostý práh** (P2). Stav malé části sám o její chybě neříká skoro nic
+  (5,6 %, jako náhoda); všechno, co hlavička umí, bere z pěti čísel o odpovědi, a ta umí použít i práh bez učení.
+  Hlavička se z provozu zlepšuje (8,8 % → 27,8 %), ale jen dohání to, co práh umí hned.
+- **Vložení do sebe pomáhá:** stejné předání mezi dvěma modely, které nic nesdílejí, by stálo 0,87 místo 0,78;
+  u dvojice modelů učených zvlášť vyšlo 0,90.
+- **Hrubší váhy pyramidě nevadí** (P6): se 4,5 bitu na váhu je podíl stejný a model 3,6× menší.
+- **Co z toho plyne pro další krok:** malá část musí sama umět říct „tohle nevím“. To hotová rodina neumí, protože
+  ji na to nikdo neučil. Další pokus proto není lepší hlavička, ale doučení rodiny tak, aby malá část svou jistotu
+  hlásila správně (signál se učí spolu se sítí), a měření proti stropu 88 %.
 
 ## 10. Série G4t: provoz do paměti, nebo do vah? (naučená podoba série G4)
 
