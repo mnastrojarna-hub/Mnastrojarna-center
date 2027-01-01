@@ -1,0 +1,14 @@
+torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA GeForce RTX 4090
+18:20 start data   [2 min since the start]
+running text validation 1120494 characters
+running text test 1200000 characters
+18:22:20 arc_easy train 32 questions | right per exit [53.1, 68.8, 62.5] | words per second 7354 | e.g. ["Which factor will most likely cause a person to develop a fe", "a bacterial population in the ", "a bacterial population in the "]
+18:22:20 arc_easy dev 8 questions | right per exit [50.0, 75.0, 87.5] | words per second 15673 | e.g. ["Which technology was developed most recently?", "television", "cellular telephone"]
+18:22:20 arc_easy test 8 questions | right per exit [75.0, 62.5, 62.5] | words per second 11457 | e.g. ["Which statement best explains why photosynthesis is the foun", "Sunlight is the source of ener", "Sunlight is the source of ener"]
+18:22:21 arc_challenge train 32 questions | right per exit [31.2, 40.6, 43.8] | words per second 15995 | e.g. ["George wants to warm his hands quickly by rubbing them. Whic", "dry palms", "dry palms"]
+18:22:21 arc_challenge dev 8 questions | right per exit [50.0, 62.5, 62.5] | words per second 17587 | e.g. ["Juan and LaKeisha roll a few objects down a ramp. They want ", "Change the height of the ramp.", "Record the details of the inve"]
+18:22:21 arc_challenge test 8 questions | right per exit [12.5, 37.5, 25.0] | words per second 16524 | e.g. ["An astronomer observes that a planet rotates faster after a ", "Planetary density will decreas", "Planetary days will become sho"]
+18:22:22 sciq train 32 questions | right per exit [71.9, 75.0, 75.0] | words per second 16717 | e.g. ["What type of organism is commonly used in preparation of foo", "protozoa", "mesophilic organisms"]
+18:22:22 sciq dev 8 questions | right per exit [87.5, 100.0, 87.5] | words per second 11780 | e.g. ["Who proposed the theory of evolution by natural selection?", "Linnaeus", "darwin"]
+18:22 trial passed
+18:22 start score_m35   [4 min since the start]
