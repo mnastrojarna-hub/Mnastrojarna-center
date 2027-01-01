@@ -58,3 +58,5 @@ poloha středů {0}	position of centers {0}
 poloha středu SR{0}	position of center SR{0}
 R{0} (vnější poloměr prstence)	R{0} (outer ring radius)
 poloha středu prstence R{0}	position of ring center R{0}
+místo vady: {0}	location of the fault: {0}
+nejspíš proto, že se tu dvě plochy jen dotýkají v jednom bodě: {0} – posuň nebo zvětši jeden z tvarů aspoň o 0,01 mm, aby se protnuly, nebo oddělily	probably because two faces only touch at a single point here: {0} – move or enlarge one of the shapes by at least 0.01 mm so that they intersect or separate
