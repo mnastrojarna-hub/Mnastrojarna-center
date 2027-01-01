@@ -152,6 +152,13 @@ export default {
     cmd: "flug beispiel; höhe 11 km; geschwindigkeit M 0.8",
     note: "Entwicklungs- und Lehrsimulation, keine Grundlage für Betrieb oder Zulassung eines Flugzeugs.",
   },
+  cockpit: {
+    what: "Sie fliegen selbst: Steuerung mit Maus, Finger oder Tastatur, die Instrumente zeigen den berechneten Flug.",
+    when: "Wenn Sie einen Flug vom Pilotenplatz aus erproben, eine Aufzeichnung ansehen oder Instrumente zu einer Zeit ablesen wollen.",
+    steps: ["Flugzeug und Beginn wählen: in der Luft, auf der Piste oder im Anflug.", "Fliegen drücken und mit Steuerknüppel, Pedalen und Schub führen oder den Autopiloten einschalten.", "Flug anhalten und zurückspulen, Aufzeichnung speichern oder den Befehl kopieren, der ihn genau wiederholt."],
+    cmd: "cockpit beispiel; höhe 3 km; geschwindigkeit 150 m/s; steuerknüppel 10 % bei 1 s für 2 s; ablesung 5 10 s",
+    note: "Entwicklungs- und Lehrsimulation, kein Flugtrainer. Wenn der Rechner nicht mitkommt, läuft der Flug langsamer und das Programm sagt es.",
+  },
   system: {
     what: "Berechnet ein ganzes System über der Zeit: Regler, Mechanik, Zylinder, Motoren und Schaltungen mit Rückwirkung aufeinander.",
     when: "Wenn das Zusammenspiel zählt: Kommt der Antrieb rechtzeitig und ohne Überschwingen an, schwingt er, welche Kraft und welcher Strom entstehen?",

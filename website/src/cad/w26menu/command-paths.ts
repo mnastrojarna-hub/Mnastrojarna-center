@@ -288,6 +288,7 @@ pneumatika kroky => u:pneu-panel.tsx#Kroky
 obvod => g:circuit
 soustava => g:system
 let => g:flight
+kabina => g:cockpit
 hydraulika válec => u:flow-panel.tsx#Hydraulický válec
 hydraulika servo => u:hydro-panel.tsx#Servo
 hydraulika akumulátor => u:hydro-panel.tsx#Akumulátor

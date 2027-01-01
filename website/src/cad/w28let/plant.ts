@@ -15,14 +15,18 @@ export const OUT: readonly { key: string; dim: Dim; unit: string }[] = [
   { key: "mass", dim: "", unit: "kg" }, { key: "fuel", dim: "", unit: "kg" }, { key: "thrust", dim: "N", unit: "N" }, { key: "flow", dim: "", unit: "kg/s" }, { key: "qS", dim: "N", unit: "N" },
   { key: "over", dim: "rad", unit: "rad" }, { key: "leg", dim: "m", unit: "m" }, { key: "lat", dim: "rad", unit: "rad" }, { key: "lon", dim: "rad", unit: "rad" },
   { key: "nx", dim: "", unit: "g" }, { key: "ny", dim: "", unit: "g" }, { key: "nz", dim: "", unit: "g" },
+  // tlak vzduchu (výškoměr) a úhel náběhu, nad kterým vztlak dál neroste
+  { key: "ps", dim: "Pa", unit: "Pa" }, { key: "amax", dim: "rad", unit: "rad" },
 ];
 /** závisejí přímo na výchylkách */
 const DIRECT = ["nx", "ny", "nz"];
 const pick = (t: Tell, b: Body, y: ArrayLike<number>): number[] => [
   y[0], y[1], t.h, t.h - b.env.ground, t.V, t.cas, t.M, t.gs, t.climb, t.alpha, t.beta, t.phi, t.th, t.psi, Math.atan2(t.climb, t.gs), Math.atan2(t.ve, t.vn),
-  y[10], y[11], y[12], t.m, t.fuel, t.T, t.flow, 0.5 * b.air.rho * t.V ** 2 * b.p.aero.S, t.over, b.legs.length ? Math.max(...b.legs) : 0, t.lat, t.lon, t.nx, t.ny, t.nz,
+  y[10], y[11], y[12], t.m, t.fuel, t.T, t.flow, 0.5 * b.air.rho * t.V ** 2 * b.p.aero.S, t.over, b.legs.length ? Math.max(...b.legs) : 0, t.lat, t.lon, t.nx, t.ny, t.nz, b.air.p, b.table.amax,
 ];
 export const engineKey = (i: number): string => `N${i + 1}`;
+/** tah motoru N */
+export const thrustKey = (i: number): string => `T${i + 1}`;
 
 export function flightModel(p: Plane, env: Env, y0: ArrayLike<number>): Custom {
   const b = new Body(p, env);
@@ -36,13 +40,13 @@ export function flightModel(p: Plane, env: Env, y0: ArrayLike<number>): Custom {
   let empty = false;
   return {
     y0: Array.from(y0), scale,
-    outputs: [...OUT.map(({ key, dim }) => ({ key, dim })), ...p.engines.map((_, i) => ({ key: engineKey(i), dim: "" as const }))],
+    outputs: [...OUT.map(({ key, dim }) => ({ key, dim })), ...p.engines.map((_, i) => ({ key: engineKey(i), dim: "" as const })), ...p.engines.map((_, i) => ({ key: thrustKey(i), dim: "N" as const }))],
     direct: DIRECT,
     out(t, y, v, to) {
       put(v);
       b.run(t, y, u);
       pick(b.tell(y), b, y).forEach((q, i) => (to[i] = q));
-      for (let i = 0; i < n; i++) to[OUT.length + i] = y[AT.n + i];
+      for (let i = 0; i < n; i++) (to[OUT.length + i] = y[AT.n + i]), (to[OUT.length + n + i] = b.each[i]);
     },
     rate(t, y, v, dy) {
       put(v);

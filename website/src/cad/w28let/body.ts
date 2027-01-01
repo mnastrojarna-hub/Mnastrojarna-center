@@ -77,6 +77,8 @@ export class Body {
   readonly vb = new Float64Array(3);
   readonly wr = new Float64Array(3);
   T = 0;
+  /** tah jednotlivých motorů N */
+  readonly each: Float64Array;
   flow = 0;
   /** výkony W: tah, vzduch, podvozek */
   readonly work = { thrust: 0, aero: 0, gear: 0 };
@@ -89,6 +91,7 @@ export class Body {
     this.table = new AeroTable(p.aero);
     this.aero = new AeroForce(this.table);
     this.legs = new Float64Array(p.gear.length);
+    this.each = new Float64Array(p.engines.length);
     this.load = loadAt(p, 0);
     this.air = isa(env.h0);
   }
@@ -201,6 +204,7 @@ export class Body {
     p.engines.forEach((e, i) => {
       const T = y[AT.n + i] * thrustMax(e, air, V);
       this.T += T;
+      this.each[i] = T;
       if (!dry) this.flow += burn(e, air, V, T);
       F[0] += T;
       push(eng[i], T, 0, 0);
