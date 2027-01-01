@@ -65,7 +65,7 @@ describe("rozbor: ukázka … a program … (CS / EN / DE), chybný zápis = chy
     expect(p("beispiel welle")).toEqual({ kind: "example", id: "shaft" });
     expect(p("ukazka 7")).toEqual({ kind: "example", id: "bolt" });
     expect(p("ukázka Příruba DN50")).toEqual({ kind: "example", id: "flange" });
-    expect(() => p("ukázka kolo")).toThrow(/neznámá ukázka „kolo“ – ukázka nástroj \| převodovka \| svařenec \| kryt \| drážkovaná \| přechod \| čep \| trubka \(nebo číslo 1–8\)/);
+    expect(() => p("ukázka kolo")).toThrow(/neznámá ukázka „kolo“ – ukázka převodovka \| svařenec \| kryt \| drážkovaná \| přechod \| čep \| trubka \(nebo číslo 1–8\)/);
     expect(() => p("ukázka 9")).toThrow(/neznámá ukázka/);
     expect(() => p("ukázka madlo navíc")).toThrow(/bez dalších voleb/);
   });

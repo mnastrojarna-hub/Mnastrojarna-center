@@ -106,7 +106,6 @@ export const CAD_DOCS: DocSection[] = [
       { t: "h3", text: "Ukázkové modely" },
       { t: "p", text: "Na úvodní obrazovce a v kartě **Data → Ukázky** jsou hotové modely, na kterých je vidět, co program umí. Dají se rozebrat, měřit i upravovat; složité se stáhnou až po kliknutí." },
       { t: "ul", items: [
-        "**Postupový nástroj, 16 kroků** – střih, dva tahy, kalibrace, lemy, tvářené závity M4, ražení, ohyby, boční střih klínem a ustřižení. Karta **Sestava → Pohyb** přehraje celý zdvih.",
         "**Převodovka se šikmými zuby** – dva stupně, ložiska, dělená skříň, vazby ozubení a pohyb.",
         "**Svařovaný ložiskový stojan** – housenky svarů jako tělesa, obrábění po svaření, výkres se značkami svarů.",
         "**Plechový kryt s rozvinem** – ohyby, lemy, žaluzie, prolisy, průchodky a rozvin s čarami ohybů.",

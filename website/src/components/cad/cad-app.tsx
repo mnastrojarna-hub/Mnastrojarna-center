@@ -62,6 +62,7 @@ import { setDisplayUnits, lenScale as duScale, lenUnit as duUnit } from "@/cad/d
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, recentLimitOf, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { uniqueTabTitle } from "@/cad/engine/runs";
 import { EXAMPLES, type Example, extNeedsSketch, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
+import { START_SAMPLES, type StartSample } from "@/cad/w28motor/start-samples";
 import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { followMode, startShape, type ShapeStart } from "@/cad/w27tvary/start";
 import { ShapeHint } from "./w27tvary/shape-hint";
@@ -285,6 +286,7 @@ import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 // okna a panely až s prvním otevřením (VE28-11), v klidu po startu se stáhnou předem
 const ScriptLinkDialog = lazyPanel("script-link", () => import("./w27mcp/script-link").then((m) => m.ScriptLinkDialog)); // vlna 27: odkaz AI asistenta „otevřít a přepočítat“
+const SampleDialog = dynamic(() => import("./sample-dialog"), { ssr: false }); // motor a motorka z úvodní obrazovky
 const UpdateDialog = lazyPanel("update-dialog", () => import("./w28provazani/update-dialog").then((m) => m.UpdateDialog)); // BD28-15: co po změně neodpovídá
 const FacePatternPanel = lazyPanel("face-panel", () => import("./w27rozvin/face-panel").then((m) => m.FacePatternPanel)); // vlna 27 (RZ27-04): rozvin plochy modelu
 const TechPanel = lazyPanel("tech-panel", () => import("./tech-panel").then((m) => m.TechPanel)); // vlna 26 (N19-19a): technické podmínky
@@ -545,6 +547,7 @@ export function CadApp() {
   const [paletteQuery, setPaletteQuery] = useState(""); // `program paleta <hledat>` (vlna 24, kolo 4 – DA-030)
   const startByAgent = useRef(false); // `program úvodní obrazovka`: běh ji po skončení nezavře (DA-031)
   const [startOpen, setStartOpen] = useState(false);
+  const [startSample, setStartSample] = useState<StartSample | null>(null);
   const [moldTools, setMoldTools] = useState(false);
   const [dfmOpen, setDfmOpen] = useState(false);
   const [strengthOpen, setStrengthOpen] = useState(false);
@@ -6498,6 +6501,7 @@ export function CadApp() {
             }}
           />
         )}
+        {startSample && <SampleDialog sample={startSample} onClose={() => setStartSample(null)} />}
         {startOpen && (
           <StartScreen
             actions={[
@@ -6518,7 +6522,7 @@ export function CadApp() {
               { id: "docs", label: tr("Dokumentace"), desc: tr("Kompletní návod k obsluze: 24 kapitol, postupy, FAQ (otevře se v nové záložce)."), art: "docs", run: () => window.open(langMeta().docs, "_blank", "noopener") },
               { id: "pdf", label: tr("Příručka PDF"), desc: tr("Celá dokumentace jako PDF k tisku a offline čtení."), art: "pdf", run: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
             ]}
-            examples={EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, short: ex.short, art: `ex-${ex.id}`, run: () => { setStartOpen(false); void loadExample(ex); } }))}
+            examples={[...START_SAMPLES.map((ex) => ({ id: ex.id, label: ex.label, short: ex.short, art: `ex-${ex.id}` as const, run: () => setStartSample(ex) })), ...EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, short: ex.short, art: `ex-${ex.id}` as const, run: () => { setStartOpen(false); void loadExample(ex); } }))]}
             onOpenShare={openShareInput}
             onOpenRecent={(r) => {
               void readRecentDoc(r.id).then(async (json) => {

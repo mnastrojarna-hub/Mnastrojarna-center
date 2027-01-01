@@ -3,11 +3,12 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { EXAMPLES } from "../defaults";
+import { START_SAMPLES } from "../w28motor/start-samples";
 import { START_ART, startArt } from "./art";
 
 const WEB = path.resolve(__dirname, "../../..");
 const DIR = path.join(WEB, "public/cad/start");
-const names = [...START_ART, ...EXAMPLES.map((e) => `ex-${e.id}` as const)];
+const names = [...START_ART, ...EXAMPLES.map((e) => `ex-${e.id}` as const), ...START_SAMPLES.map((e) => `ex-${e.id}` as const)];
 
 describe("UI26-09 obrázky úvodní obrazovky", () => {
   it("každá akce i každý ukázkový model má obrázek pro světlý i tmavý režim a nic nepřebývá", () => {
@@ -24,7 +25,7 @@ describe("UI26-09 obrázky úvodní obrazovky", () => {
   });
   it("všechny akce úvodní obrazovky v aplikaci mají krátký název obrázku ze sady", () => {
     const app = readFileSync(path.join(WEB, "src/components/cad/cad-app.tsx"), "utf8");
-    const block = app.slice(app.indexOf("<StartScreen"), app.indexOf("examples={EXAMPLES"));
+    const block = app.slice(app.indexOf("<StartScreen"), app.indexOf("examples={["));
     const arts = [...block.matchAll(/art: "(\w+)"/g)].map((m) => m[1]);
     expect(arts).toEqual(["part", "asm", "drawing", "draft", "open", "gears", "library", "palette", "agent", "assist", "live", "settings", "docs", "pdf"]);
     // popis pod názvem je krátký, dlouhé vysvětlení patří do vysvětlivky

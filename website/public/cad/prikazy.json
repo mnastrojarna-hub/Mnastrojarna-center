@@ -190,7 +190,7 @@
 "katalog hledat <text> · katalog kategorie [<skupina>] · katalog oblíbené [přidat|odebrat <rodina>] · katalog nedávné",
 "podklad · podklad kalibrovat x1 y1 x2 y2 délka L · podklad posun dx dy · podklad střed x y · podklad šířka W · podklad natočení A · podklad krytí P · podklad skrýt|zobrazit · podklad odebrat · podklad převést [pomocné] · podklad strana N",
 "akce <id|popisek>",
-"ukázka [nástroj|převodovka|svařenec|kryt|drážkovaná|přechod|čep|trubka|1–8] · program dokumentace|příručka|paleta [hledat …]|úvodní obrazovka",
+"ukázka [převodovka|svařenec|kryt|drážkovaná|přechod|čep|trubka|1–7] · program dokumentace|příručka|paleta [hledat …]|úvodní obrazovka",
 "výplň E3 E4 E5 [G0|G1|G2] [sešít] · přechod E3 E7 [G1|G2] [G1|G2] [napětí 1 1,5] [obrátit] · prodloužit plochu E5 10 [G1|G2]",
 "plocha F3 cv · plocha F3 cv [síť 4 4] 2 3 posun 0 0 1,5 · plocha F3 cv řada u 2 posun 0 0 1",
 "analýza návaznosti [E3 E5 …] [zobrazit] · analýza hřebenu [E3 …] [měřítko 50] [zobrazit]",
