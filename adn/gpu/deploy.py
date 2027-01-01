@@ -9,6 +9,8 @@
     python adn/gpu/deploy.py watch [minutes=100]   copies every 10 minutes; ends when a step finished or the series ended
     python adn/gpu/deploy.py export FOLDER         puts the copied results into a folder of the repository
     python adn/gpu/deploy.py extend hours=6        moves the time of the automatic stop
+    python adn/gpu/deploy.py restart [commit=...]  stops the series in the machine and starts it again from another
+                                                   commit; finished runs are kept and skipped, a stopped run continues
     python adn/gpu/deploy.py down yes              copies the results, then deletes the machine for good
 
 The state (which machine, what was already copied) is kept in the folder named by G1_STATE (default ./g1_state).
@@ -175,15 +177,43 @@ echo started
 """
 
 
+def pinned(commit):
+    """The machine takes the code from GitHub at exactly this commit: every file must be there."""
+    commit = commit or subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    for f in FILES:
+        try: urllib.request.urlopen(f"https://raw.githubusercontent.com/{REPO}/{commit}/{f}", timeout=30)
+        except urllib.error.HTTPError as e: raise SystemExit(f"{f} at commit {commit[:8]} is not on GitHub ({e.code}) - push first")
+    return commit
+
+
+def starter(commit):
+    return STARTER % dict(work=WORK, repo=REPO, commit=commit, log=LOG, files=" ".join(FILES), names=" ".join(os.path.basename(f) for f in FILES), script=os.path.basename(FILES[0]))
+
+
+# the patterns are written so that they do not match the shell that carries them
+HALT = r"""
+pkill -f '[w]hole\.sh'; sleep 1; pkill -f '[/]workspace/code/'; sleep 3
+echo "processes of the series left: $(pgrep -fc '[/]workspace/code/')"
+"""
+
+
+def restart(args):
+    """Stops the series in the machine and starts it again from another commit.  Nothing is deleted: a finished run
+    is skipped by the series, a stopped run continues from its last saved state."""
+    o = options(args, commit=None); state = load(); pod = machine(state); commit = pinned(o["commit"])
+    print(run(pod, HALT, must=False).strip())
+    run(pod, f"rm -f {WORK}/series.ended {WORK}/picked_up; [ -f {LOG} ] && mv {LOG} {LOG}.$(date +%s); true")
+    print(run(pod, starter(commit), seconds=25).strip())
+    state.update(commit=commit, restarted=stamp(0)); save(state)
+    print(f"the series was started again from commit {commit[:8]}; the time of the automatic stop did not change ({state.get('stop_at')})")
+
+
 def up(args):
     o = options(args, hours=20.0, cap=0.95, card=None, cloud=None, disk=15, volume=60, ram=30, cpus=4, commit=None)
     state = load()
     have = pods()
     if have: raise SystemExit(f"a machine named {NAME} already exists: {have[0]['id']} ({have[0]['status']}). Use status, or down yes.")
-    commit = o["commit"] or subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    for f in FILES:  # the machine takes the code from GitHub at exactly this commit
-        try: urllib.request.urlopen(f"https://raw.githubusercontent.com/{REPO}/{commit}/{f}", timeout=30)
-        except urllib.error.HTTPError as e: raise SystemExit(f"{f} at commit {commit[:8]} is not on GitHub ({e.code}) - push first")
+    commit = pinned(o["commit"])
     money = balance()
     missing = [m for m in probe() if m != "read the catalogue of cards"]
     if missing: raise SystemExit(f"the key lacks the right to: {', '.join(missing)}. Nothing was created. A key with all permissions is needed.")
@@ -211,7 +241,7 @@ def up(args):
         call("DELETE", f"/pods/{made['id']}", ok=(200, 202, 204, 404)); state.pop("pod"); save(state)
     if not pod: raise SystemExit("no machine could be created")
     print(run(pod, "nvidia-smi --query-gpu=name,memory.total --format=csv,noheader; python3 --version; df -h /workspace | tail -1", must=False).strip())
-    print(run(pod, STARTER % dict(work=WORK, repo=REPO, commit=commit, log=LOG, files=" ".join(FILES), names=" ".join(os.path.basename(f) for f in FILES), script=os.path.basename(FILES[0])), seconds=25).strip())
+    print(run(pod, starter(commit), seconds=25).strip())
     state["started"] = stamp(0); save(state)
     # the series runs: the lease is replaced by the full time
     status, d = call("PATCH", f"/pods/{pod}", {"stopAt": stamp(o["hours"])}, ok=None)
@@ -350,6 +380,6 @@ def check(args):
 
 
 if __name__ == "__main__":
-    commands = dict(check=check, probe=probe, up=up, status=status, pull=pull, watch=watch, export=export, extend=extend, down=down)
+    commands = dict(check=check, probe=probe, up=up, status=status, pull=pull, watch=watch, export=export, extend=extend, restart=restart, down=down)
     if len(sys.argv) < 2 or sys.argv[1] not in commands: raise SystemExit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

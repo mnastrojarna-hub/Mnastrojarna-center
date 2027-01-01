@@ -43,6 +43,9 @@ analogie a zdroj nápadů, ne jako důkaz:
 2. **Co je ověřené, přebíráme jako fakt.** Použije se tak, jak to autoři udělali. Znovu se to neměří. Nanejvýš
    jedna zkouška, že převzatý díl na našem stroji běží.
 3. **Co funguje, vrstvíme.** Ověřené díly, které přinášejí zlepšení, se skládají na sebe a násobí.
+   **Ověřené a pozitivní jde rovnou do stavby** (majitel, 1. 1. 2027): co už někdo ověřil a co pomáhá úspoře při
+   stejné nebo lepší kvalitě, zapíše se do plánu stavby (kapitola 5b) a staví se. Nečeká se na naše vlastní
+   měření a znovu se to neměří. Kdykoli rešerše najde takový díl (i uprostřed pokusu), zapíše se tam hned.
 4. **Zkoumáme jen nové.** Měří se to, co rešerše nenašla, nebo co nikdo nevyzkoušel. U každého výsledku stojí
    „převzato“, nebo „nové“.
 5. **Slepé cesty zavíráme.** Co vyvrátilo naše měření, nebo co už ověřil někdo jiný a víme, že to nefunguje nebo
@@ -168,6 +171,38 @@ Pojistky, bez kterých se samozdokonalování nesmí pustit:
 4. Systém potřebuje zdroj opravených odpovědí (nástroj, výpočet, vyhledání, člověk). Bez něj se paměť čistí, ale
    neroste.
 5. Změny sítě schvaluje člověk, dokud měření neukáže, že jsou bezpečné.
+
+## 5b. Plán stavby: ověřené díly, které se rovnou staví (majitel, 1. 1. 2027)
+
+Sem patří každý díl, který už někdo ověřil na skutečných modelech a který šetří (paměť, výpočet, počet vah,
+cenu) při stejné nebo lepší kvalitě. Takový díl se neměří znovu, rovnou se zařadí do stavby. U každého stojí, co
+přesně bylo ověřeno, kým, na jak velkém modelu a co je k němu veřejně k dispozici. Čísla jsou tvrzení autorů,
+pokud není psáno jinak. Výzkum (kapitola 4) se dělá jen tam, kde tento seznam končí.
+
+Seznam se plní rešerší po oblastech (1. 1. 2027 spuštěna ve čtyřech oblastech: znalosti mimo váhy, zmenšení
+modelu, levnější výpočet odpovědi, samozdokonalování). Podrobný výpis se zdroji je v
+[docs/16-plan-stavby.md](docs/16-plan-stavby.md); tady je pořadí stavby.
+
+| Pořadí | Díl | Co je ověřeno (kdo, na čem) | Co šetří | Co je veřejně k dispozici | Stav u nás |
+|---|---|---|---|---|---|
+| 1 | Malý model učený uvažovat nad dodanými fakty | modely s 0,6 a 1,7 mld. vah doučené na 3 milionech vymyšlených otázek s více kroky dorovnají nebo překonají obecné modely 2 až 6× větší v otázkách s více kroky, ve věrnosti zadání a v odmítnutí odpovědi ([OCC-RAG](https://arxiv.org/abs/2606.00683), tvrzení autorů, četl jsem souhrn) | počet vah 2 až 6× | oba modely | zařadit: vzít model, ověřit, že u nás běží |
+| 2 | Fakta mimo váhy, model se učí hledat | model s 382 mil. vah má podle autorů přesnost faktů jako model se 7 mld. vah ([LMLM](https://arxiv.org/abs/2505.15962)); kolik hledání nahradí učení, změřeno na modelech 30 mil. až 3 mld. vah ([To Memorize or to Retrieve](https://arxiv.org/abs/2604.00715)) | počet vah na znalosti | modely LMLM 382 mil. a Co-LMLM 360 mil. | zařadit; přesná čísla z druhé práce doplní rešerše |
+| 3 | Doučení s rušenou a chybnou pamětí | model se učí poznat zavádějící nalezený text; model se 7 mld. vah je pak odolnější ([RAAT](https://arxiv.org/abs/2405.20978); [Why So Gullible?](https://arxiv.org/abs/2305.01579)); štítky věrohodnosti u zdrojů ([Credibility-aware Generation](https://arxiv.org/abs/2404.06809)) | kvalita (méně chyb z paměti) | kód RAAT | zařadit do učení; řada síly rušení se u nás už neměří |
+| 4 | Hodnotitelé měření na kontrolních otázkách | shoda jazykových modelů přeceňuje jistotu (devět hodnotitelů jako dva nezávislí); malá sada otázek se známou odpovědí to napraví ([Nine Judges](https://arxiv.org/abs/2605.29800), [Agreement Overstates Evidence](https://arxiv.org/abs/2609.22512)) | kvalita samozdokonalování | – | zařadit jako pojistku (kapitola 5a); meze K4 až K6 se neměří |
+| 5 | Paměť se záznamy s pravděpodobností a s verdiktem ověřovatele | [Belief Memory](https://arxiv.org/abs/2605.05583), [MemGuard](https://arxiv.org/abs/2608.21867) | kvalita v čase | doplní rešerše | zařadit |
+| 6 | Paměť postupů | osvědčený postup se uloží a příště použije ([Agent Workflow Memory](https://arxiv.org/abs/2409.07429), [Memp](https://arxiv.org/abs/2508.06433)) | výpočet (neopakuje se odvozování) | doplní rešerše | zařadit |
+| … | zmenšení modelu (hrubé váhy, prořezání, destilace), levnější výpočet (výběr části sítě, malý model napřed a velký jen někdy, zrychlené generování) | doplní rešerše | | | |
+
+Pořadí je předběžné; po návratu rešerše se seřadí podle velikosti ověřené úspory a podle toho, co je veřejně
+k dispozici.
+
+**Jak se stavba zkouší (majitel, 1. 1. 2027).** Ověřené díly se nezkoušejí každý zvlášť. Postaví se celá hromada
+naráz na skutečném modelu a změří se proti obyčejnému modelu (kvalita odpovědí, megabajty, rychlost). Potom se
+vždy jeden díl vyjme a měří se znovu: tak je vidět, jestli se zisky násobí, nebo se díly perou. Teprve na tuhle
+hromadu se přidávají naše nové prvky (kapitola 4), zase po jednom.
+
+**Výzkum** (kapitola 4) se dělá jen tam, kde seznam ověřeného končí: na otázkách, které rešerše u žádné práce
+nenašla, a na nápadech majitele. U každé oblasti rešerše vypisuje i tyhle díry.
 
 ## 6. Co je změřeno
 

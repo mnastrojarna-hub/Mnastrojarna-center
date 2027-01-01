@@ -188,6 +188,10 @@ code = set(os.listdir(f"{box}/workspace/code"))
 must(len(last) == 1 and last[0]["name"] == "adn-g1b" and {"run2.sh", "twins.py", "world.py", "world2.py", "net.py"} <= code and "the series is running" in out
      and os.path.exists(f"{box}/state4/results/g1.csv") and os.path.exists(f"{box}/state4/results/res_small.json") and os.path.exists(f"{box}/state4/results/g1b.out"),
      "the second series runs under its own machine name, downloads its own files, and its results are copied")
+# the series is stopped and started again from the same commit: nothing is deleted, the series runs again
+os.remove(f"{box}/workspace/g1b/g1.csv"); out = deploy("restart"); time.sleep(3)
+must("started" in out and "started again from commit" in out and os.path.exists(f"{box}/workspace/g1b/g1.csv") and os.path.exists(f"{box}/workspace/g1b/res_small.json"),
+     "`restart` stops the series, starts it again from the given commit and keeps what was finished")
 deploy("down", "yes", "force"); env.pop("G1_SERIES")
 must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")

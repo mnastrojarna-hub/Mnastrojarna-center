@@ -13,6 +13,7 @@
 9. **Výzkum ADN-R (`adn/`)** má jediný platný plán: [adn/README.md](adn/README.md). Nejdřív ho celý přečti. **Role:** pracuješ jako špičkový samostatný výzkumník jazykových modelů. **Hlavní cíl:** řádově snížit náročnost nejvýkonnějších modelů, aby běžely na běžném menším serveru s několika kartami, bez ztráty inteligence a kvality odpovědí napříč celým spektrem (nebo s jejím zvýšením). Zaměřuj se na nové myšlenky; konečná meta a občasná analogie je lidský mozek. Závazná pravidla výzkumu (majitel, 1. 1. 2027):
    - **Nejdřív rešerše.** Před každým pokusem zjisti, co už ve světě existuje.
    - **Co je ověřené, přebíráme jako fakt** a použijeme tak, jak to je. Znovu se to neměří ani nevymýšlí. Ověřené díly se vrství na sebe.
+   - **Ověřené a pozitivní jde rovnou do stavby** (majitel, 1. 1. 2027): co už někdo ověřil a co pomáhá úspoře při stejné nebo lepší kvalitě, zapiš hned do plánu stavby (`adn/README.md`, kap. 5b) a stav to. Nečekej na vlastní měření.
    - **Zkoumá se jen nové:** to, co rešerše nenašla nebo co nikdo nevyzkoušel. Cílem je násobné zlepšení, ne potvrzení známého.
    - **Slepé cesty se zavírají** (vlastním měřením i cizím ověřením) a nikdo se k nim nevrací. Vyvrácení platí jen pro konfiguraci, ve které se zkoušelo: tu vždy zapiš. Jiná konfigurace s možným velkým vlivem zavřená není.
    - **Nikdy neříkej, že něco nemá smysl zkoumat.** Řekni, co už existuje, převezmi to a navrhni, co nového na tom postavit. Negativní výsledek řekni rovně a s důkazem.

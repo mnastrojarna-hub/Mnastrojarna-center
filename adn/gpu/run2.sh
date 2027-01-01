@@ -1,6 +1,7 @@
 #!/bin/bash
-# Series G1b on one rented card: the toy worlds in depth and on several draws, and the two public models of the
-# same size (one pre-trained with a memory of facts, one without).  docs/15-adn-r-vyzkumna-vetev.md, chapters 3, 4, 6.
+# Series G1b on one rented card: the world of rules in depth and on several draws, the two public models of the
+# same size (one pre-trained with a memory of facts, one without), and our two findings of the world of facts
+# repeated on three orders of training.  docs/15-adn-r-vyzkumna-vetev.md, chapters 3, 4, 6.
 #
 #   bash run2.sh WORK_DIR        (world.py, world2.py, net.py and twins.py lie next to this script)
 #
@@ -12,14 +13,15 @@ NEED='transformers>=4.45 pandas sentencepiece protobuf huggingface_hub accelerat
 python -c "import transformers, pandas" 2> /dev/null || python -m pip install -q -U $NEED || python -m pip install -q -U --break-system-packages $NEED
 python -c "import sentencepiece" 2> /dev/null || python -m pip install -q sentencepiece protobuf 2> /dev/null || python -m pip install -q --break-system-packages sentencepiece protobuf 2> /dev/null || true
 python -c "import torch; print('card:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE - this would run on the processor')"
+# the count of processors is read before OMP_NUM_THREADS is set: nproc obeys that variable and would answer 1
+CORES=$(env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc); JOBS=${JOBS:-$(( CORES > 8 ? 8 : (CORES < 2 ? 2 : CORES) ))}; echo "processors: $CORES, runs side by side: $JOBS"
 export THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
-JOBS=${JOBS:-$(( $(nproc) > 8 ? 8 : $(nproc) ))}; echo "runs side by side: $JOBS"
 
 if [ -n "${G1B_SMALL:-}" ]; then
-  WORLDS="0"; SIZES="24 32"; Q2=0.2; W2="things=2000 rules=20"; SEEDS="0"; NOISES="0.0 0.2"; Q1=0.2; W1="main=300 middle=300 side=2000 new=300"
+  WORLDS="0"; SIZES="24 32"; Q2=0.2; W2="things=2000 rules=20"; SEEDS="0"; Q1=0.2; W1="main=300 middle=300 side=2000 new=300"
   TWINS=${TWINS:-}; TW="steps=4 batch=2 test=50"; TWSEEDS="0"; HOPS="2"
 else
-  WORLDS="0 1 2"; SIZES="24 32 48 64 96 128"; Q2=32; W2=""; SEEDS="0 1 2"; NOISES="0.0 0.05 0.1 0.2 0.4 0.6"; Q1=8; W1="main=5000 middle=5000 side=200000 new=5000"
+  WORLDS="0 1 2"; SIZES="24 32 48 64 96 128"; Q2=32; W2=""; SEEDS="0 1 2"; Q1=8; W1="main=5000 middle=5000 side=200000 new=5000"
   # the pair with 382 million weights can be downloaded by anyone; of the smaller pair, the model with the memory needs a login
   TWINS="kilian-group/Standard-llama2-382M kilian-group/LMLM-llama2-382M"; TW=""; TWSEEDS="0 1 2 3 4"; HOPS="2 3 4"
 fi
@@ -32,8 +34,8 @@ go() { local out=$1 name=$2; shift 2; [ -f $out/$name.json ] && return
 
 # 0. a two-minute trial: one tiny run of each script on this machine
 say "start trial"
-python $CODE/world2.py train $W trial2 things=2000 rules=20 questions=0.1 d=32 > trial2.out 2>&1
-python $CODE/world.py train $W trial1 main=300 middle=300 side=2000 new=300 questions=0.1 > trial1.out 2>&1
+[ -f trial2.json ] || python $CODE/world2.py train $W trial2 things=2000 rules=20 questions=0.1 d=32 > trial2.out 2>&1
+[ -f trial1.json ] || python $CODE/world.py train $W trial1 main=300 middle=300 side=2000 new=300 questions=0.1 > trial1.out 2>&1
 if [ -f trial1.json ] && [ -f trial2.json ]; then say "trial passed"; else say "TRIAL FAILED - nothing else was started"; tail -5 trial1.out trial2.out; exit 1; fi
 
 # 1. the world of rules (new element 4): six sizes, with and without the memory, three draws of the world; then the
@@ -69,19 +71,19 @@ names=$(ls tw_*.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
 [ -n "$names" ] && python $CODE/twins.py table $W twins.csv $names > twins.out 2>&1
 touch twins.done; say "done twins"; JOBS=$KEEP; unset HF_HUB_OFFLINE
 
-# 3. the world of facts (new element 2): how strongly the memory is disturbed during training (the opponent's row),
-#    the targeted clashes, three orders of training; then the life of the memory with evaluators on each of them
+# 3. the world of facts (new element 2 with 2b): our own two findings repeated on three orders of training - the
+#    network trained with a memory, and with a memory that is disturbed in a fifth of the questions; then the life of
+#    the memory with evaluators on each.  (What disturbing and conflicting memory does to a model is known from
+#    real models and is not measured again: the row of strengths and the targeted clashes were taken out.)
 say "start facts"
 for s in $SEEDS; do
   go w1 b0_s$s python $CODE/world.py train w1 b0_s$s memory=0 changes=1 seed=$s questions=$Q1 $W1
-  for n in $NOISES; do go w1 n${n}_s$s python $CODE/world.py train w1 n${n}_s$s memory=1 changes=1 noise=$n seed=$s questions=$Q1 $W1; done
-  go w1 c0.1_s$s python $CODE/world.py train w1 c0.1_s$s memory=1 changes=1 clash=0.1 seed=$s questions=$Q1 $W1
-  go w1 n0.2c0.1_s$s python $CODE/world.py train w1 n0.2c0.1_s$s memory=1 changes=1 noise=0.2 clash=0.1 seed=$s questions=$Q1 $W1
+  for n in 0.0 0.2; do go w1 n${n}_s$s python $CODE/world.py train w1 n${n}_s$s memory=1 changes=1 noise=$n seed=$s questions=$Q1 $W1; done
 done; wait
 for s in $SEEDS; do (   # the three orders of training side by side, each into its own files
-  names=$(cd w1 && ls n*_s$s.json c*_s$s.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
+  names=$(cd w1 && ls n*_s$s.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
   [ -f w1/b0_s$s.json ] && python $CODE/world.py table w1 $W/facts_s$s.csv b0_s$s $names > facts_s$s.out 2>&1
-  for n in $names; do for a in "" "together=0.5" "cap=0.97" "teach=0.5 cap=0.97"; do
+  for n in $names; do for a in "" "teach=0.5 cap=0.97"; do
     python $CODE/world.py life w1 $n $W/life_s$s.csv seed=$s $a >> life_s$s.out 2>&1
   done; done ) &
 done; wait

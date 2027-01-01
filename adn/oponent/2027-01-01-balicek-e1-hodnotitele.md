@@ -8,7 +8,7 @@ tabulky jsou v [deníku 15](../docs/15-adn-r-vyzkumna-vetev.md), kapitoly 3, 4 a
 | Bod posudku | Co se stalo |
 |---|---|
 | Kontrola přesnou tabulkou | Přepočítána vlastním během, čísla sedí (89,7 %, 1,26 MB). Je ve skriptu jako stálá kontrola. |
-| Rušení paměti 0 až 60 % a cílené střety | Jedna síla (20 %) změřena na procesoru, výsledek níže. Celá řada se třemi pořadími učení a cílenými střety běží na kartě (série G1b), meze R1 až R3 zapsány předem. |
+| Rušení paměti 0 až 60 % a cílené střety | Jedna síla (20 %) změřena na procesoru, výsledek níže. Celá řada se nepouští: co dělá rušená a zavádějící paměť s modelem, je změřeno na skutečných modelech ([Why So Gullible?](https://arxiv.org/abs/2305.01579), [RAAT](https://arxiv.org/abs/2405.20978)) a majitel nechce měřit ověřené znovu. Na kartě se jen opakují naše dvě sítě (rušení 0 a 20 %) na třech pořadích učení. Pokud oponent v řadě vidí otázku, kterou ty práce neřeší, ať ji pojmenuje. |
 | Společné chyby hodnotitelů | Změřeno na třech losováních, meze K1 až K3 zapsány předem. Výsledek níže. |
 | Druhý svět s pravidly | Postaven (`world2.py`), malá zkouška hotová, hloubková série běží na kartě, meze N1 až N4 a N7 zapsány předem. |
 | Více losování | Hodnotitelé: tři losování. Sítě: zatím jedno pořadí učení; tři běží na kartě. |
@@ -109,4 +109,7 @@ proč přibyla mez N7.
    za tím víc? Jakou kontrolu přidat?
 3. Ve světě pravidel má síť bez paměti místa dost a přesto se pravidla učí pomaleji. Jaká kontrola oddělí
    „pomalejší učení“ od „jiného konečného stropu“? (Plán: 32 milionů otázek a křivka v šesti bodech.)
-4. Další krok u hodnotitelů: změřit je na kontrolních otázkách ze zamčených záznamů (meze K4 až K6). Chybí něco?
+4. U hodnotitelů přebíráme známou nápravu (změřit je na kontrolních otázkách se známou odpovědí) rovnou do
+   stavby a neměříme ji znovu. Je v tom díra, kterou cizí práce neřeší?
+5. Nové pravidlo majitele: co je ověřené a pomáhá, jde rovnou do plánu stavby (plán, kap. 5b). Prosíme o kontrolu
+   toho seznamu: co v něm chybí a co je zařazeno neprávem.

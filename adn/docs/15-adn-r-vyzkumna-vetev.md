@@ -251,9 +251,17 @@ Zařazeno (nové hypotézy se vedou zvlášť, meze se zapíší před prvním b
    odvozování.
 4. Každá varianta na více losováních světa.
 
-### Řada rušení a cílené střety (série G1b na kartě): meze určené předem
+### Řada rušení a cílené střety: staženo, převzato jako známé
 
-Zapsáno 1. 1. 2027 před prvním během řady. Stejný svět a stejná síť jako výše, tři pořadí učení. Rušení paměti
+**Staženo 1. 1. 2027 odpoledne, než řada na kartě začala.** Rešerše ukázala, že tohle už je na skutečných
+modelech změřeno: jazykové modely chybnému nalezenému textu snadno uvěří
+([Why So Gullible?](https://arxiv.org/abs/2305.01579)) a učení s rušenou a zavádějící pamětí je proti tomu
+otuží, u modelu se 7 mld. vah ([RAAT](https://arxiv.org/abs/2405.20978)). Podle pravidla „ověřené se neměří
+znovu“ se proto řada síly rušení ani cílené střety nepouštějí a meze R1 až R3 se nevyhodnotí. Díl jde do plánu
+stavby (plán, kap. 5b, řádek 3). Na kartě zůstává jen opakování našich dvou vlastních zjištění (síť učená
+s pamětí, a s pamětí rušenou v pětině otázek) na třech pořadích učení, s životem paměti.
+
+Původní zápis (ponechán pro úplnost). Zapsáno 1. 1. 2027 před prvním během řady. Stejný svět a stejná síť jako výše, tři pořadí učení. Rušení paměti
 při učení 0, 5, 10, 20, 40 a 60 % otázek. K tomu nové nastavení `clash`: v desetině otázek při učení ukáže paměť
 k faktu špatnou domněnku, ať má fakt jinak jakýkoli záznam (samotné a spolu s rušením 20 %). U každé sítě kontrola
 přesnou tabulkou a pravidly, a potom život paměti s hodnotiteli (kapitola 4).
@@ -392,6 +400,10 @@ pravděpodobnost měněnou dalšími pozorováními, také existuje ([Belief Mem
 [MemGuard](https://arxiv.org/abs/2608.21867)). Obojí přebíráme jako fakt. Naše měření k tomu přidává jen to, co
 se stane uvnitř paměti s vrstvami, kterou čte síť učená s ní: kolik mylných záznamů se dostane mezi „nejspíš
 pravda“ a že paměť roste z dodaných oprav, ne z verdiktů.
+
+**Meze K4 až K6 níže se neměří (staženo 1. 1. 2027 odpoledne).** Náprava kontrolními otázkami je ověřená jinde,
+takže jde rovnou do plánu stavby (plán, kap. 5b, řádek 4, a pojistka 3 v kap. 5a). Běhy byly zastaveny dřív, než
+daly výsledek. Nastavení `measure` a `likely` ve skriptu zůstává pro stavbu.
 
 Další krok (zapsáno před během): místo předpokladu, že se hodnotitelé pletou nezávisle, si systém jejich
 spolehlivost **změří** na kontrolních otázkách, u kterých zná odpověď ze zamčených záznamů. Postup je známý
