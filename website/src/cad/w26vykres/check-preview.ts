@@ -104,7 +104,7 @@ export type CheckPreview = { sheets: Page[]; missing: PartSheet[]; open: string[
 export async function checkPreview(d: CadDoc, compute: DrawingCompute, extras: DrawingExtras, partOf?: PartLookup): Promise<CheckPreview> {
   const asm = d.kind === "assembly";
   if (!d.drawings?.length) throw new Error(asm ? tr("sestava nemá list – nejdřív výkres auto") : tr("díl nemá list – nejdřív výkres auto"));
-  const missing = (asm ? partSheets(d, partOf) : []).filter((x) => x.state !== "ok");
+  const missing = (asm ? partSheets(d, partOf, extras.subOf) : []).filter((x) => x.state !== "ok");
   const posOf = new Map((levelExtras(extras, docLevel(d)).bom ?? []).map((r) => [r.name, r.pos]));
   const open: string[] = [];
   const sheets: Page[] = [];

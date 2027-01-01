@@ -962,12 +962,12 @@ function guardAgentText(doc0: CadDoc, doc: CadDoc): void {
 async function attachParts(d: CadDoc, x: DrawingExtras | undefined): Promise<{ components: CadDoc["components"]; n: number; log: string[] }> {
   const { attachPartSheets, partSheetLines, partSheets } = await import("./w26vykres/attach");
   const { attachSubSheets, subSheetLines } = await import("./w26podsestavy/sub-sheets");
-  const a = attachPartSheets(d, x?.partOf);
+  const a = attachPartSheets(d, x?.partOf, x?.subOf);
   // V26-11: i listy podsestav (`sestava obnovit vše` podsestavy nemění)
   const b = attachSubSheets({ ...d, components: a.components }, x?.subOf);
   const head = [...(a.attached.length ? [tr("✓ připojeny výkresy dílů: {0}", a.attached.join(", "))] : []), ...(b.attached.length ? [tr("✓ připojeny výkresy podsestav: {0}", b.attached.join(", "))] : [])];
   const now = { ...d, components: b.components };
-  return { components: b.components, n: a.attached.length + b.attached.length, log: [...head, ...partSheetLines(partSheets(now, x?.partOf)), ...subSheetLines(now, x?.subOf)] };
+  return { components: b.components, n: a.attached.length + b.attached.length, log: [...head, ...partSheetLines(partSheets(now, x?.partOf, x?.subOf)), ...subSheetLines(now, x?.subOf)] };
 }
 
 async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, env: DrawingEnv): Promise<DrawingCmdResult> {
