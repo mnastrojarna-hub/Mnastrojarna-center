@@ -81,7 +81,13 @@ export function solveFlight(c: FlightCmd, o: { ms?: number } = {}): FlightResult
   if (c.record && !flight) notes.push(tr("záznam letu vzniká jen z běhu v čase – dopiš třeba: čas 60 s"));
   const picked = c.show.length ? c.show : defaults(c);
   const wanted = [...new Set([...picked, ...c.bounds.map((b) => b.key)])];
-  for (const k of wanted) if (/^N\d+$/.test(k) && Number(k.slice(1)) > j.plane.engines.length) throw new FlightError(tr("motor {0} letadlo nemá", k.slice(1)));
+  for (const k of wanted) {
+    const m = /^(N|fan|core)(\d+)$/.exec(k);
+    if (!m) continue;
+    const e = j.plane.engines[Number(m[2]) - 1];
+    if (!e) throw new FlightError(tr("motor {0} letadlo nemá", m[2]));
+    if (m[1] !== "N" && !e.cycle) throw new FlightError(tr("otáčky motoru {0} nejsou známé, je zadaný jen tahem", m[2]), tr("napiš motor z oběhu: motor stroj [průtok … obtok … dmychadlo … stlačení … teplota …]"));
+  }
   const at = (k: string): Trace => (flight ? traceOf(flight, k) : ((v) => ({ key: k, start: v, end: v, min: v, max: v, tmin: 0, tmax: 0 }))(trimValue(trim!, k)));
   const traces = flight ? wanted.map(at) : [];
   const event = (w: Event["what"]) => flight?.events.find((e) => e.what === w);
@@ -195,6 +201,8 @@ function boundCheck(b: Bound, t: Trace): Check {
 export function signalName(key: string): string {
   const n = /^N(\d+)$/.exec(key);
   if (n) return tr("tah motoru {0}", n[1]);
+  const c = /^(fan|core)(\d+)$/.exec(key);
+  if (c) return c[1] === "fan" ? tr("otáčky dmychadla motoru {0}", c[2]) : tr("otáčky jádra motoru {0}", c[2]);
   if (/^p[ABC]$/.test(key)) return tr("tlak v okruhu {0}", key[1]);
   return ({
     Me: tr("závěsový moment výškovky"), Ma: tr("závěsový moment křidélek"), Mr: tr("závěsový moment směrovky"), Fe: tr("síla na kniplu"), Fa: tr("síla na volantu"), Fr: tr("síla na pedálech"),

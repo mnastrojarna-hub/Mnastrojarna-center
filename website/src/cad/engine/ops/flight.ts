@@ -5,7 +5,7 @@ import { weigh } from "../../w28drak/weigh";
 import { resolveFlight, type Drawn } from "../../w28let/craft";
 import { FlightError } from "../../w28let/plane";
 import { runFlight } from "../../w28let/run";
-import type { FlightCmd } from "../../w28let/parse";
+import { craftJob } from "../../w28kabina/craft";
 import { runCockpit } from "../../w28kabina/run";
 import { ensureLeaves } from "../asm-status";
 import { runOf } from "../run-doc";
@@ -37,9 +37,9 @@ export const cockpitOp: OpHandler<"cockpit"> = async (op, ctx) => {
   let { cmd } = op;
   if (cmd.craft) {
     // stejné letadlo jako `let drak`: bez něj by kabina potichu letěla s výchozím
-    const f = resolveFlight({ craft: cmd.craft } as FlightCmd, await drawnOf(ctx));
+    const f = craftJob(cmd.craft, await drawnOf(ctx));
     await breathe();
-    cmd = { ...cmd, craft: undefined, job: { ...f.job, time: 0 }, notes: [...new Set([...cmd.notes, ...f.notes])] };
+    cmd = { ...cmd, craft: undefined, job: f.job, notes: [...new Set([...cmd.notes, ...f.notes])] };
   }
   const r = runCockpit(cmd, { ms: 300_000 });
   const [head, ...at] = r.says;

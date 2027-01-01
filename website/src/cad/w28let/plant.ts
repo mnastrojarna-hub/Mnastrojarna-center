@@ -3,6 +3,7 @@
  * přetížení z něj berou regulátory. Serva a hydraulika (LT28-10) se tak počítají s letem najednou.
  */
 import type { Custom, Dim } from "../w28soustava/model";
+import { spin } from "./force";
 import { AT, Body, INPUTS, NEUTRAL, type Env, type Inputs, type Tell } from "./body";
 import type { Plane } from "./plane";
 
@@ -27,10 +28,13 @@ const pick = (t: Tell, b: Body, y: ArrayLike<number>): number[] => [
 export const engineKey = (i: number): string => `N${i + 1}`;
 /** tah motoru N */
 export const thrustKey = (i: number): string => `T${i + 1}`;
+/** otáčky dmychadla a jádra motoru zadaného strojem, 1 = návrhový bod */
+export const spinKeys = (p: Plane): { i: number; fan: string; core: string }[] => p.engines.flatMap((e, i) => (e.cycle ? [{ i, fan: `fan${i + 1}`, core: `core${i + 1}` }] : []));
 
 export function flightModel(p: Plane, env: Env, y0: ArrayLike<number>): Custom {
   const b = new Body(p, env);
   const n = p.engines.length;
+  const turns = spinKeys(p);
   const u: Inputs = { ...NEUTRAL };
   const put = (v: ArrayLike<number>) => INPUTS.forEach((k, i) => (u[k] = v[i]));
   const scale = Array.from({ length: b.n }, (_, i) => (i < AT.v ? 10 : i < AT.q ? 10 : i < AT.w ? 1 : i < AT.n ? 0.1 : i < AT.n + n ? 1 : 1000));
@@ -40,13 +44,14 @@ export function flightModel(p: Plane, env: Env, y0: ArrayLike<number>): Custom {
   let empty = false;
   return {
     y0: Array.from(y0), scale,
-    outputs: [...OUT.map(({ key, dim }) => ({ key, dim })), ...p.engines.map((_, i) => ({ key: engineKey(i), dim: "" as const })), ...p.engines.map((_, i) => ({ key: thrustKey(i), dim: "N" as const }))],
+    outputs: [...OUT.map(({ key, dim }) => ({ key, dim })), ...p.engines.map((_, i) => ({ key: engineKey(i), dim: "" as const })), ...p.engines.map((_, i) => ({ key: thrustKey(i), dim: "N" as const })), ...turns.flatMap((q) => [q.fan, q.core].map((key) => ({ key, dim: "" as const })))],
     direct: DIRECT,
     out(t, y, v, to) {
       put(v);
       b.run(t, y, u);
       pick(b.tell(y), b, y).forEach((q, i) => (to[i] = q));
       for (let i = 0; i < n; i++) (to[OUT.length + i] = y[AT.n + i]), (to[OUT.length + n + i] = b.each[i]);
+      turns.forEach((q, k) => ([to[OUT.length + 2 * n + 2 * k], to[OUT.length + 2 * n + 2 * k + 1]] = spin(p.engines[q.i], b.air, b.aero.V, y[AT.n + q.i])!));
     },
     rate(t, y, v, dy) {
       put(v);

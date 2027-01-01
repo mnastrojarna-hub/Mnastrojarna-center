@@ -1,0 +1,17 @@
+čekám dvouproudový motor	a turbofan engine is expected
+Jeden motor: průtok, obtok, stlačení, teplota	One engine: flow, bypass, ratio, temperature
+Letadlo z otevřeného draku, {0} t. Tah motorů je odhad z jejich hmotnosti, pokud ho nezadáte oběhem.	Aircraft from the open airframe, {0} t. Engine thrust is estimated from engine mass unless you give the cycle.
+motor z oběhu: na místě {0} kN a {1} g/(kN·s), ve výšce a za letu podle stroje, ne podle vzorce	engine from the cycle: static {0} kN and {1} g/(kN·s), at altitude and in flight from the machine, not the formula
+motor ze stroje: {0}	engine from the machine: {0}
+Motory počítat z oběhu (Točivé stroje)	Compute engines from the cycle (Turbomachinery)
+napiš motor z oběhu: motor stroj [průtok … obtok … dmychadlo … stlačení … teplota …]	write the engine from the cycle: engine turbomachine [flow … bypass … fan-ratio … ratio … temperature …]
+napiš třeba: motor stroj [průtok 1100 kg/s obtok 5 dmychadlo 1.6 stlačení 25 teplota 1500 K]	write for example: engine turbomachine [flow 1100 kg/s bypass 5 fan-ratio 1.6 ratio 25 temperature 1500 K]
+otáčky dmychadla motoru {0}	fan speed of engine {0}
+otáčky jádra motoru {0}	core speed of engine {0}
+otáčky motoru {0} nejsou známé, je zadaný jen tahem	the speed of engine {0} is not known, only its thrust is given
+postavte letoun v okně Drak letadla nebo příkazem drak ukázka	build the aircraft in the Airframe window or with the command airframe sample
+Pro let a kabinu: tah, spotřeba a otáčky přímo z oběhu	For flight and cockpit: thrust, consumption and speeds straight from the cycle
+Pro let jen vzorcem: tah na místě a spotřeba	For flight by the formula only: static thrust and consumption
+výšku, rychlost a meze určuje let, do závorek patří jen motor	altitude, speed and limits come from the flight, only the engine belongs in the brackets
+Vývojová a výuková simulace, není podkladem k provozu, výcviku ani schválení letadla. Přístroje jsou bez vlastních chyb a zpoždění, kurz je zeměpisný, otáčky motoru zná výpočet jen u motoru zadaného strojem.	Simulation for development and teaching, not a basis for operation, training or approval of an aircraft. The instruments have no errors or lag of their own, the heading is geographic, engine speed is known only for an engine given by its cycle.
+zadání motoru patří do hranatých závorek	the engine definition belongs in square brackets

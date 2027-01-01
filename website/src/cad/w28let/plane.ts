@@ -8,6 +8,7 @@
  * - Kladná výchylka = odtoková hrana dolů (výškovka, klapky, pravé křidélko), směrovka odtokovou hranou doleva – jako u draku.
  */
 import { tr } from "../i18n";
+import type { EngineIn } from "../w28stroje/engine";
 
 export type V3 = [number, number, number];
 /**
@@ -72,6 +73,8 @@ export type Engine = {
   rate: number;
   /** spotřeba: proudový a stálý kg/(N·s) na místě u hladiny moře, vrtule kg/J */
   sfc: number;
+  /** dvouproudový motor zadaný strojem: tah, spotřeba a otáčky jdou z oběhu, T0, idle a sfc jsou jeho hodnoty na místě */
+  cycle?: EngineIn;
 };
 export type Tank = { at: V3; kg: number };
 /** noha podvozku: `at` = spodek kola při úplném vysunutí */

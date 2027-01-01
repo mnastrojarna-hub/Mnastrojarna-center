@@ -205,7 +205,7 @@ export class Body {
       const T = y[AT.n + i] * thrustMax(e, air, V);
       this.T += T;
       this.each[i] = T;
-      if (!dry) this.flow += burn(e, air, V, T);
+      if (!dry) this.flow += burn(e, air, V, T, y[AT.n + i]);
       F[0] += T;
       push(eng[i], T, 0, 0);
       this.work.thrust += T * (gx + Q * eng[i][2] - S * eng[i][1]);

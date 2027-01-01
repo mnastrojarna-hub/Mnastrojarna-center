@@ -301,6 +301,7 @@ const FlightPanel = lazyPanel("flight-panel", () => import("./flight-panel").the
 const AeroPanel = lazyPanel("aero-panel", () => import("./aero-panel").then((m) => m.AeroPanel)); // vlna 28 (LT28-08): součinitele letounu
 const AirframePanel = lazyPanel("airframe-panel", () => import("./airframe-panel").then((m) => m.AirframePanel)); // vlna 28 (LT28-07): drak letadla
 const CockpitPanel = lazyPanel("cockpit-panel", () => import("./cockpit-panel").then((m) => m.CockpitPanel)); // vlna 28 (LT28-11): kabina a přístroje
+const TurboPanel = lazyPanel("turbo-panel", () => import("./turbo-panel").then((m) => m.TurboPanel)); // vlna 28 (SI28-08): točivé stroje
 const CircuitPanel = lazyPanel("circuit-panel", () => import("./circuit-panel").then((m) => m.CircuitPanel)); // vlna 28 (LT28-04): elektrický obvod
 const ClashPanel = lazyPanel("clash-panel", () => import("./clash-panel").then((m) => m.ClashPanel));
 const MotionLiveViews = lazyPanel("motion-live-views", () => import("./motion-live-views").then((m) => m.MotionLiveViews)); // živé pohledy studie (kolo 7b, bod 14)
@@ -554,6 +555,7 @@ export function CadApp() {
   const [systemOpen, setSystemOpen] = useState(false);
   const [flightOpen, setFlightOpen] = useState(false);
   const [cockpitOpen, setCockpitOpen] = useState(false);
+  const [turboOpen, setTurboOpen] = useState(false);
   const [heatOpen, setHeatOpen] = useState(false);
   const [tunnelOpen, setTunnelOpen] = useState(false);
   const [channelOpen, setChannelOpen] = useState(false);
@@ -1334,6 +1336,7 @@ export function CadApp() {
   /** hmotnost dílu do okna Soustava (LT28-06); dokument se vezme ten právě otevřený */
   const systemDoc = useRef<CadDoc | null>(null);
   const systemFill = useCallback(async (els: readonly SystemEl[]) => (await import("@/cad/w28soustava/mass")).fillMasses(els, systemDoc.current!, asmEnvRef.current(), (d) => cad.build(d)), []);
+  const turboPart = useCallback(async () => (await import("@/cad/w28stroje/measure")).partOf(cad, systemDoc.current!), []);
   /** příkazy živé relace (`živě …`) provádí useLive níže (L5, K13) */
   const liveTextRef = useRef<(c: LiveCmd[]) => Promise<string>>(async () => "");
   /**
@@ -5029,6 +5032,7 @@ export function CadApp() {
           { id: "system", label: tr("Soustava v čase"), icon: "system", tone: "tool", active: systemOpen, onClick: () => setSystemOpen((v) => !v), hint: tr("regulátor, mechanika, válce a motory v jednom výpočtu v čase: ustálení, přejezd, síly, energie") },
           { id: "flight", label: tr("Let letadla"), icon: "flight", tone: "tool", active: flightOpen, onClick: () => setFlightOpen((v) => !v), hint: tr("vyvážený let, vlastní kmity, odezva na kormidla a poryv, vzlet a přistání") },
           { id: "cockpit", label: tr("Kabina letadla"), icon: "cockpit", tone: "tool", active: cockpitOpen, onClick: () => setCockpitOpen((v) => !v), hint: tr("živé řízení letadla s přístroji a přehrání záznamu letu") },
+          { id: "turbo", label: tr("Točivé stroje"), icon: "turbo", tone: "tool", active: turboOpen, onClick: () => setTurboOpen((v) => !v), hint: tr("vrtule, ventilátor, kompresor, turbína, čerpadlo a dvouproudový motor: tah, tlak, příkon, účinnost, odtržení a kavitace") },
         ],
       },
       {
@@ -6006,7 +6010,8 @@ export function CadApp() {
             {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
             {systemOpen && <SystemPanel key={`system:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={systemFill} onClose={() => setSystemOpen(false)} />}
             {flightOpen && <FlightPanel craft={isAsm && doc.generator?.kind === "airframe" ? doc : null} run={(t) => runAgentRef.current(t)} onClose={() => setFlightOpen(false)} />}
-            {cockpitOpen && <CockpitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCockpitOpen(false)} />}
+            {cockpitOpen && <CockpitPanel craft={isAsm && doc.generator?.kind === "airframe" ? doc : null} run={(t) => runAgentRef.current(t)} onClose={() => setCockpitOpen(false)} />}
+            {turboOpen && <TurboPanel key={`turbo:${docKeyNow}`} run={(t) => runAgentRef.current(t)} part={turboPart} doc={isAsm ? doc : buildDocView} onClose={() => setTurboOpen(false)} />}
             {strengthOpen && !isAsm && (
               <StrengthPanel
                 key={`strength:${docKeyNow}`}

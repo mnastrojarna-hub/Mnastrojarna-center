@@ -4,7 +4,10 @@
  * kreslí přístroje ze záznamu a posílá povely. Kreslí se mimo React, aby 30 obrázků za sekundu zvládl i mobil.
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { tr } from "@/cad/i18n";
+import { cadLocale, tr } from "@/cad/i18n";
+import type { CadDoc } from "@/cad/types";
+import { CYCLE } from "@/cad/w28let/form";
+import { parseCraft } from "@/cad/w28drak/parse";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
 import { FlightError } from "@/cad/w28let/plane";
 import type { Lever } from "@/cad/w28kabina/fly";
@@ -16,7 +19,8 @@ import { readingsAt, STD, type Readings } from "@/cad/w28kabina/read";
 import { limits, readingKv } from "@/cad/w28kabina/run";
 import { readLog, Session } from "@/cad/w28kabina/session";
 import { Controls, type Sent } from "./cockpit-controls";
-import { Btn, Field, inputCls, Modal, Segmented, selectCls } from "./ui";
+import { Btn, Field, inputCls, Modal, Segmented, selectCls, Toggle } from "./ui";
+import { useDrawn } from "./use-drawn";
 import { formulaCommitProps, numText } from "./w25gui18/num-field";
 
 const RAD = Math.PI / 180;
@@ -26,7 +30,16 @@ const TELL = 200;
 const SPRING = new Set<Lever>(["stick", "wheel", "pedals"]);
 const KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
-export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown; onClose: () => void }) {
+/** má otevřený drak klapky? neplatný text řekne sám výpočet */
+function flapped(open: CadDoc | null): boolean {
+  try {
+    return parseCraft(String(open?.generator?.params.text ?? "")).ctrls.some((c) => c.kind === "flap");
+  } catch (e) {
+    noteBug(e, "cockpit-panel.flaps");
+    return false;
+  }
+}
+export function CockpitPanel({ craft: open3d, run, onClose }: { /** otevřený drak; null = otevřený dokument drak není */ craft: CadDoc | null; run: (line: string) => unknown; onClose: () => void }) {
   const [phone] = useState(() => typeof window !== "undefined" && window.innerWidth < 640);
   const [form, setForm] = useState<Begin>(() => begin(phone));
   const [units, setUnits] = useState<Units>("metric");
@@ -54,17 +67,19 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
   const patch = (p: Partial<Begin>) => setForm((o) => ({ ...o, ...p }));
   const got = useMemo((): { cmd: CockpitCmd | null; err?: string; fix?: string } => {
     try {
-      const t = form.from === "text" ? form.text.trim() : setupText(form);
+      const t = form.from === "text" ? form.text.trim() : setupText(form, form.plane === "craft" ? flapped(open3d) : undefined);
       if (!t) return { cmd: null };
       const cmd = parseCockpitLine(form.from === "text" && /^(kabina|cockpit)\b/i.test(t) ? t : `${word("cockpit")} ${t}`);
-      // zvážit model draku umí příkaz; živý let v okně s ním přijde s LT28-12
-      if (cmd?.craft) return { cmd: null, err: tr("nakreslený drak se v okně kabiny zatím neřídí"), fix: tr("pošli ho příkazem: kabina drak; …") };
+      if (cmd?.craft && !open3d) return { cmd: null, err: tr("otevřený dokument není drak"), fix: tr("postavte letoun v okně Drak letadla nebo příkazem drak ukázka") };
       return { cmd };
     } catch (e) {
       if (!(e instanceof FlightError)) noteBug(e, "cockpit-panel.parse");
       return { cmd: null, err: e instanceof FlightError ? e.what : (e as Error).message, fix: e instanceof FlightError ? e.fix : undefined };
     }
-  }, [form]);
+  }, [form, open3d]);
+  const wants = !!got.cmd?.craft;
+  const { plane, fail } = useDrawn(open3d, wants, run);
+  const canFly = !!got.cmd && (!wants || !!plane);
 
   /** povel; stejná hodnota se znovu neposílá */
   const act = useCallback((k: Lever, v: number) => {
@@ -78,7 +93,7 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
     s.act([a]);
   };
   const start = () => {
-    if (!got.cmd) return;
+    if (!got.cmd || !canFly) return;
     cmdRef.current = got.cmd;
     sent.current = {};
     hand.current = { stick: 0, wheel: 0, pedals: 0 };
@@ -86,7 +101,7 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
     setSetupOpen(false);
     if (got.cmd.qnh !== STD) setQnh(String(got.cmd.qnh / 100));
     if (got.cmd.units !== "metric") setUnits(got.cmd.units);
-    s.start(got.cmd);
+    s.start(got.cmd, plane ? { text: plane.text, w: plane.w } : undefined);
     tell();
     box.current?.focus();
   };
@@ -262,7 +277,7 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
           <summary className="cursor-pointer py-2 text-[13px] font-semibold" onClick={(e) => (e.preventDefault(), setSetupOpen((v) => !v))}>{tr("Začátek letu")}</summary>
           <div className="grid gap-x-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="sm:col-span-2"><Segmented value={form.from} options={[{ v: "air", l: tr("Ve vzduchu") }, { v: "runway", l: tr("Na dráze") }, { v: "approach", l: tr("Na přiblížení") }, { v: "text", l: tr("Příkaz") }]} onChange={(from) => patch({ from })} /></div>
-            {form.from !== "text" && <div className="sm:col-span-2 max-sm:mt-2"><Segmented value={form.plane} options={[{ v: "sample", l: tr("Dopravní letadlo") }, { v: "light", l: tr("Malé letadlo") }]} onChange={(plane) => patch({ plane, ...typical(plane), ...(plane === "light" ? { hydro: false } : {}) })} /></div>}
+            {form.from !== "text" && <div className="sm:col-span-2 max-sm:mt-2"><Segmented value={form.plane} options={[{ v: "sample", l: tr("Dopravní letadlo") }, { v: "light", l: tr("Malé letadlo") }, { v: "craft", l: tr("Z draku") }]} onChange={(plane) => patch({ plane, ...typical(plane), ...(plane === "light" ? { hydro: false } : {}) })} /></div>}
           </div>
           {form.from === "text" ? (
             <Field label={tr("Zadání letu nebo celý příkaz kabina i s povely")}>
@@ -282,11 +297,19 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
               {form.fail.trim() && input(tr("V čase"), form.failT, (failT) => patch({ failT }), "s")}
             </div>
           )}
+          {wants && !plane && <p data-cockpit-weigh className="mt-1 text-[12px] text-[#5b6776]">{fail ?? tr("Vážím model draku…")}</p>}
+          {form.plane === "craft" && plane && <p data-cockpit-craft className="mt-1 text-[12px] text-[#5b6776]">{tr("Letadlo z otevřeného draku, {0} t. Tah motorů je odhad z jejich hmotnosti, pokud ho nezadáte oběhem.", (plane.w.total / 1000).toLocaleString(cadLocale(), { maximumFractionDigits: 2 }))}</p>}
+          {form.from !== "text" && form.plane !== "light" && (
+            <div data-cockpit-cycle>
+              <Toggle label={tr("Motory počítat z oběhu (Točivé stroje)")} checked={form.cycle !== undefined} onChange={(on) => patch({ cycle: on ? CYCLE() : undefined })} />
+              {form.cycle !== undefined && <Field label={tr("Jeden motor: průtok, obtok, stlačení, teplota")}><textarea className={`${inputCls} !h-auto resize-y`} rows={2} maxLength={600} spellCheck={false} autoCapitalize="off" value={form.cycle} onChange={(e) => patch({ cycle: e.target.value.replace(/\n/g, " ") })} /></Field>}
+            </div>
+          )}
           {got.err && <p role="alert" className="mt-1 rounded bg-brand/10 px-2 py-1 text-[12px] text-brand-600">{got.err}{got.fix && <span className="block text-[#26303b]">{tr("Oprava: {0}", got.fix)}</span>}</p>}
         </details>}
 
         <div className="mt-2 flex flex-wrap items-center gap-2" data-cockpit-bar>
-          {!isLive && <Btn primary={s.mode !== "paused"} disabled={!got.cmd || s.mode === "starting"} onClick={start}>{s.mode === "starting" ? tr("Připravuji…") : s.log && s.mode !== "file" ? tr("Letět znovu") : tr("Letět")}</Btn>}
+          {!isLive && <Btn primary={s.mode !== "paused"} disabled={!canFly || s.mode === "starting"} onClick={start}>{s.mode === "starting" ? tr("Připravuji…") : s.log && s.mode !== "file" ? tr("Letět znovu") : tr("Letět")}</Btn>}
           {isLive && <Btn onClick={toggle}>{tr("Pozastavit")}</Btn>}
           {s.mode === "paused" && <Btn primary onClick={resume}>{tr("Pokračovat v letu")}</Btn>}
           {!isLive && (

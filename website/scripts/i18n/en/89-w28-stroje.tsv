@@ -1,0 +1,518 @@
+{0} (difuze {1}, zpomalení {2}, náběh {3})	{0} (diffusion {1}, deceleration {2}, incidence {3})
+{0} {1}, požadavek {2}	{0} {1}, required {2}
+{0} % otáček	{0} % speed
+{0} a {1} jsou na jednom hřídeli, ale mají jiné otáčky	{0} and {1} share one shaft but have different speeds
+{0} dává {1}, hřídel potřebuje {2}	{0} delivers {1}, the shaft needs {2}
+{0} je mimo dovolený rozsah	{0} is outside the permitted range
+{0} m (rozmezí {1} až {2})	{0} m (range {1} to {2})
+{0} při {1} m/s	{0} at {1} m/s
+{0} z rozměrů: stlačení {1}, účinnost stupňů {2}, příkon {3}, otáčky {4} ot/min.	{0} from dimensions: pressure ratio {1}, stage efficiency {2}, power {3}, speed {4} rpm.
+{0} z rozměrů: účinnost stupňů {1}, tlakový spád {2}.	{0} from dimensions: stage efficiency {1}, expansion ratio {2}.
+{0}, na vstupu {1} K a {2} (celkový stav)	{0}, at the inlet {1} K and {2} (total state)
+{0}: body musí jít od náboje ke špičce	{0}: points must run from hub to tip
+{0}: čekám celé číslo	{0}: a whole number is expected
+{0}: lopatky proudu práci nepředávají, odebírají ji	{0}: the blades do not add work to the flow, they take it out
+{0}: mříží projde nejvýš {1} kg/s, zadáno je {2} kg/s – proud by byl nadzvukový	{0}: at most {1} kg/s passes the blade row, {2} kg/s is given – the flow would be supersonic
+{0}: po poloměru jsou potřeba aspoň dva body	{0}: at least two points along the radius are needed
+{0}: průřezem projde nejvýš {1} kg/s, zadáno je {2} kg/s	{0}: at most {1} kg/s passes the annulus, {2} kg/s is given
+{0}: vstupní průřez je ucpaný, průtok {1} kg/s neprojde	{0}: the inlet area is choked, {1} kg/s does not pass
+{0}: výstupní průřez je ucpaný, průtok {1} kg/s neprojde	{0}: the outlet area is choked, {1} kg/s does not pass
++ další řez	+ another section
++ další stupeň	+ another stage
+absolutní tlak na hladině	absolute pressure on the level
+argon	argon
+bez kavitace: k dispozici {0} m, potřeba nejvýš {1} m	no cavitation: {0} m available, at most {1} m needed
+bez kavitace: z hladiny ve výšce kola je k dispozici {0} m, potřeba {1} m	no cavitation: {0} m is available from a level at impeller height, {1} m needed
+bez odtržení: {0}	no separation: {0}
+bez odtržení: difuzní součinitel nejvýš {0} (mez 0,6), zpomalení nejméně {1} (mez 0,72)	no separation: diffusion factor at most {0} (limit 0.6), deceleration at least {1} (limit 0.72)
+bez odtržení: zatížení lopatek podle Zweifela nejvýš {0} (mez 1,05)	no separation: Zweifel blade loading at most {0} (limit 1.05)
+bez požadavku	no requirement
+bezlopatkový difuzor	vaneless diffuser
+Běžné čerpadlo této velikosti a rychloběžnosti má podle Gülicha účinnost kolem {0}.	According to Gülich, an ordinary pump of this size and specific speed has an efficiency of about {0}.
+bod leží mimo rozsah metody	the point is outside the range of the method
+c absolutní rychlost	c absolute velocity
+celková teplota	total temperature
+celková teplota na vstupu	total temperature at the inlet
+celkové stlačení	overall pressure ratio
+Celkové stlačení	Overall pressure ratio
+celkové stlačení musí být větší než nízkotlaké a nejvýš 60	the overall pressure ratio must be greater than the low-pressure one and at most 60
+celkový tlak na vstupu	total pressure at the inlet
+část motoru je dmychadlo, nízkotlaký nebo vysokotlaký kompresor, nebo turbína	an engine module is the fan, the low-pressure or high-pressure compressor, or a turbine
+čekám číslo: {0}	a number is expected: {0}
+čekám dvojici čísel s lomítkem: {0}	a pair of numbers with a slash is expected: {0}
+čerpadlo má mít 3 až 40 lopatek	a pump should have 3 to 40 blades
+čerpadlo menší než 5 l/s, účinnost se odhaduje mimo rozsah podkladů	pump smaller than 5 l/s, the efficiency is estimated outside the range of the source data
+Další údaje	More data
+difuze rotor/stator	diffusion rotor/stator
+difuzní součinitel	diffusion factor
+difuzor a výstup	diffuser and outlet
+difuzor musí končit za kolem	the diffuser must end beyond the impeller
+Difuzor s lopatkami	Vaned diffuser
+dmychadlo	fan
+do této části patří kompresor	a compressor belongs in this module
+do této části patří turbína	a turbine belongs in this module
+dopravní výška	head
+Dopravní výška	Head
+dopravní výška [m]	head [m]
+dopravní výška nejméně	head at least
+dopravní výška směrem k zavřenému výtlaku klesá, chod může být nestabilní	the head falls towards closed discharge, operation may be unstable
+Dostupné NPSH	Available NPSH
+Dvouproudový motor	Turbofan engine
+dvouproudový motor jako oběh: tah a spotřeba podle výšky, podzvukové rychlosti a páky, teploty ve stanicích a hotový řádek motoru pro příkaz let. Kompresory a turbíny lze zadat rozměry: část vysokotlaký [kompresor osový …]	turbofan engine as a cycle: thrust and consumption by altitude, subsonic speed and throttle, station temperatures and a ready engine line for the flight command. Compressors and turbines can be given by dimensions: module high-pressure [compressor axial …]
+Graf stroje	Machine chart
+hladina nad čerpadlem	level above the pump
+Hladina nad čerpadlem	Level above the pump
+hmotnostní průtok	mass flow
+hustota mříže {0} je mimo rozsah korelací 0,5 až 2,2	solidity {0} is outside the correlation range 0.5 to 2.2
+chybí celkové stlačení	the overall pressure ratio is missing
+chybí druh stroje	the machine type is missing
+chybí obtokový poměr	the bypass ratio is missing
+chybí otáčky	the speed is missing
+chybí počet lopatek	the number of blades is missing
+chybí průměr	the diameter is missing
+chybí průměr kola	the impeller diameter is missing
+chybí průměr sání kola	the impeller eye diameter is missing
+chybí průměry v sání	the eye diameters are missing
+chybí průřez kanálu	the annulus is missing
+chybí průtok	the flow is missing
+chybí průtok nebo odpor sítě	the flow or the network resistance is missing
+chybí průtok vzduchu motorem	the engine air flow is missing
+chybí stav na vstupu turbíny	the state at the turbine inlet is missing
+chybí stlačení dmychadla	the fan pressure ratio is missing
+chybí šířka kola na výstupu	the impeller outlet width is missing
+chybí teplota před turbínou	the turbine inlet temperature is missing
+chybí tětiva lopatky	the blade chord is missing
+chybí úhel nastavení lopatky	the blade setting angle is missing
+chybí úhly lopatky	the blade angles are missing
+chybí uzavírací hranatá závorka	the closing square bracket is missing
+jádro {0} kN, obtok {1} kN	core {0} kN, bypass {1} kN
+kavitace neposouzena, chybí poměry v sání (npsh, nebo hladina, tlak a ztráta)	cavitation not assessed, suction conditions are missing (npsh, or level, pressure and loss)
+kavitace: k dispozici {0} m, potřeba {1} až {2} m	cavitation: {0} m available, {1} to {2} m needed
+kavitace: potřeba {0} m, z hladiny ve výšce kola je k dispozici {1} m	cavitation: {0} m needed, {1} m is available from a level at impeller height
+Kolikrát za sebou	Repeated
+kolo při tomto průtoku tlak nezvyšuje	the impeller does not raise the pressure at this flow
+komora	combustor
+kompresor	compressor
+kompresor je osový, nebo odstředivý	a compressor is axial or centrifugal
+kompresor nemá žádný stupeň	the compressor has no stage
+Konec difuzoru	Diffuser end
+konec řádku	end of line
+Krouticí moment	Torque
+let ve výšce {0} m, Mach {1}, páka {2}	flight at {0} m, Mach {1}, throttle {2}
+Lopatek	Blades
+Lopatka od náboje ke špičce	Blade from hub to tip
+lopatky jsou k ose {0} skloněné o {1}°, čeká se zhruba pravý úhel	the blades lean {1}° against the normal of axis {0}, roughly a right angle is expected
+lopatky jsou u náboje blíž než jedna tětiva (hustota mříže {0}), vliv sousedů se nepočítá	near the hub the blades are closer than one chord (solidity {0}), the effect of neighbours is not calculated
+lopatky končí na poloměru {0} mm, ale díl má {1} mm (obruč nebo jiná část na obvodu)	the blades end at radius {0} mm but the part has {1} mm (shroud or another part at the rim)
+lopatky na výstupu zaplní většinu obvodu	the blades fill most of the circumference at the outlet
+lopatky proudu práci nepředávají, odebírají ji	the blades do not add work to the flow, they take it out
+lopatky vycházejí kolem více os ({0}); připiš k příkazu, která platí, třeba osa z	blades are found around more than one axis ({0}); add the right one to the command, for example axis z
+lopatky z dílu nejde spolehlivě změřit: {0}	the blades cannot be measured reliably from the part: {0}
+má 0012, 4412 a clark-y; pro jiný napiš změřenou poláru: polára -4:0:0.01 0:0.4:0.008 …	available are 0012, 4412 and clark-y; for another enter a measured polar: polar -4:0:0.01 0:0.4:0.008 …
+má vzduch, spaliny a argon; jiný napiš jako plyn κ R, třeba plyn 1.4 287	available are air, exhaust and argon; enter another as gas κ R, for example gas 1.4 287
+Mach {0} je nad 0,9, rázové vlny na vstupu výpočet nemá	Mach {0} is above 0.9, shock waves at the inlet are not calculated
+Mach letu	Flight Mach number
+Mach v lopatkách {0}, nad 0,8 rostou ztráty rázovými vlnami, které výpočet nemá	Mach {0} in the blades, above 0.8 losses grow with shock waves that are not calculated
+Mach za mříží	Mach behind the row
+malá rezerva do kavitace: k dispozici {0} m, potřeba {1} až {2} m	small margin to cavitation: {0} m available, {1} to {2} m needed
+malá rezerva do odtržení: {0}	small margin to separation: {0}
+měrná spotřeba	specific consumption
+Měrná spotřeba	Specific consumption
+mez „{0}“ se u tohoto stroje neposuzuje	the bound “{0}” does not apply to this machine
+mez patří k tahu, příkonu, účinnosti, stlačení, tlaku, dopravní výšce nebo spotřebě	a bound belongs to thrust, power, efficiency, ratio, pressure, head or consumption
+Meze výpočtu: lopatkové elementy s hybností, ztráta na špičce a u náboje podle Prandtla, osové přitékání, tuhý list, bez vlivu trupu a bez zúžení proudu za vrtulí. Proti změřeným vrtulím 229 mm se tah liší na místě o −3 až +10 %, za letu do 20 %, příkon do 15 %; u jednoho rotoru s širokým listem na místě výpočet tah nadhodnotil až o 43 %.	Limits of the calculation: blade elements with momentum, Prandtl tip and hub loss, axial inflow, rigid blade, no body influence and no contraction of the slipstream. Against measured 229 mm propellers the thrust differs by −3 to +10 % at rest and up to 20 % in flight, the power up to 15 %; for one rotor with a wide blade at rest the thrust was overestimated by up to 43 %.
+Meze výpočtu: lopatkové elementy v plášti bez spáry, osová rychlost po poloměru stejná, bez ztrát na vstupu, v kanálu a v motoru. Skutečný ventilátor má tlak i účinnost nižší.	Limits of the calculation: blade elements in a duct without tip clearance, equal axial velocity along the radius, no losses at the inlet, in the duct or in the motor. A real fan has lower pressure and efficiency.
+Meze výpočtu: oběh se stálými vlastnostmi vzduchu a spalin, bez odběru vzduchu a chlazení lopatek; mimo návrh turbíny drží spád a stupně účinnost, zrychlování motoru se nepočítá. Jen podzvukový let.	Limits of the calculation: cycle with constant properties of air and exhaust, no bleed air and no blade cooling; off design the turbines keep their expansion ratio and the stages their efficiency, engine acceleration is not calculated. Subsonic flight only.
+Meze výpočtu: střední proudnice, skluz podle Wiesnera, ztráty podle korelací Gülicha pro čerpadla se spirálou, voda a řídké kapaliny. Potřebné NPSH platí pro pokles výšky o 3 %, první bubliny vznikají dřív. Konkrétní čerpadlo se od výpočtu liší o jednotky procent výšky a musí se změřit.	Limits of the calculation: mean streamline, Wiesner slip, losses from Gülich correlations for volute pumps, water and thin liquids. The required NPSH applies to a 3 % head drop, first bubbles appear earlier. A particular pump differs from the calculation by a few percent of head and has to be measured.
+Meze výpočtu: střední průměr, soubor ztrát Oh, Yoon a Chung, difuzor zjednodušeně. Proti třem změřeným kolům 108 až 164 mm výpočet nadhodnotil stlačení o 4 až 7 % a účinnost o 3 až 5 bodů; mez pumpování se musí změřit.	Limits of the calculation: mean diameter, Oh, Yoon and Chung loss set, simplified diffuser. Against three measured impellers of 108 to 164 mm the pressure ratio was overestimated by 4 to 7 % and the efficiency by 3 to 5 points; the surge limit has to be measured.
+Meze výpočtu: střední průměr, ztráty podle Soderberga, spára podle Kackera a Okapuua, bez chlazení lopatek a bez ucpaných mříží. Proti změřené dvoustupňové turbíně vyšla účinnost o 2 až 3 body nižší.	Limits of the calculation: mean diameter, Soderberg losses, Kacker and Okapuu clearance, no blade cooling and no choked rows. Against a measured two-stage turbine the efficiency came out 2 to 3 points lower.
+Meze výpočtu: střední průměr, ztráty profilu podle Lieblena, stěn a druhotného proudění podle Howella, spáry podle Vavry, pootočení podle Cartera; bez rázových vln. Sledované meze odtržení jsou návrhové, skutečná mez pumpování se musí změřit. S měřením celého kompresoru se výpočet zatím neporovnal.	Limits of the calculation: mean diameter, profile loss by Lieblein, wall and secondary loss by Howell, clearance by Vavra, deviation by Carter; no shock waves. The separation limits are design values, the real surge limit has to be measured. The calculation has not yet been compared with a measured complete compressor.
+Mezilopatek	Splitter blades
+motor v návrhovém bodě netáhne	the engine has no thrust at the design point
+motor v tomto bodě netáhne, brzdí {0} N	at this point the engine gives no thrust, it brakes with {0} N
+Na místě	At rest
+na místě se neurčuje	not defined at rest
+na souosých řezech nejsou aspoň dvě stejné lopatky rovnoměrně po obvodu	coaxial sections do not show at least two equal blades evenly spaced
+Na výstupu	At the outlet
+náběh	incidence
+náběh na vstupu lopatek {0}	incidence at the blade inlet {0}
+náboj nezadán, počítá se s průměrem {0} mm (15 % průměru)	hub not given, {0} mm is used (15 % of the diameter)
+náboj nezadán, počítá se s průměrem {0} mm (40 % průměru)	hub not given, {0} mm is used (40 % of the diameter)
+Náboj v sání	Hub at the eye
+napiš celkovou teplotu a tlak: vstup 1100 K 4 bar	enter the total temperature and pressure: inlet 1100 K 4 bar
+napiš průměr patky a špičky: průřez 300/450 na 330/450	enter the hub and tip diameter: annulus 300/450 to 330/450
+napiš rozměry ručně: průměr, náboj, lopatek, tětiva, úhel	enter the dimensions by hand: diameter, hub, blades, chord, angle
+napiš třeba průtok 120 kg/s	enter for example flow 120 kg/s
+napiš třeba: část vysokotlaký [kompresor osový …]	enter for example: module high-pressure [compressor axial …]
+napiš třeba: kapalina hustota 870 viskozita 30 cP	enter for example: liquid density 870 viscosity 30 cP
+napiš třeba: lopatek 3	enter for example: blades 3
+napiš třeba: mez tah nejméně 900 N	enter for example: bound thrust least 900 N
+napiš třeba: otáčky 12000 ot/min	enter for example: speed 12000 rpm
+napiš třeba: otáčky 2400 ot/min	enter for example: speed 2400 rpm
+napiš třeba: polára -4:0:0.01 0:0.4:0.008 6:1:0.012 12:1.4:0.03	enter for example: polar -4:0:0.01 0:0.4:0.008 6:1:0.012 12:1.4:0.03
+napiš třeba: průměr 1800	enter for example: diameter 1800
+napiš třeba: průtok 1.5 m3/s, nebo síť 200 Pa při 1.5 m3/s	enter for example: flow 1.5 m3/s, or network 200 Pa at 1.5 m3/s
+napiš třeba: průtok 15 kg/s	enter for example: flow 15 kg/s
+napiš třeba: Re 500000	enter for example: Re 500000
+napiš třeba: rotor 31 tětiva 40 úhly 55/35	enter for example: rotor 31 chord 40 angles 55/35
+napiš třeba: síť 200 Pa při 1 m3/s	enter for example: network 200 Pa at 1 m3/s
+napiš třeba: stroj kompresor osový …	enter for example: turbomachine compressor axial …
+napiš třeba: stupeň rotor 31 tětiva 40 úhly 55/35 stator 37 tětiva 40 úhly 40/10	enter for example: stage rotor 31 chord 40 angles 55/35 stator 37 chord 40 angles 40/10
+napiš třeba: tětiva 0.3:120 0.6:140 1:80, nebo slovem díl se změří z nakresleného dílu	enter for example: chord 0.3:120 0.6:140 1:80, or use the word part to measure the drawn part
+napiš třeba: účinnost kompresor 89 %, turbína, dmychadlo, komora nebo ložiska	enter for example: efficiency compressor 89 %, turbine, fan-ratio, burner or bearings
+napiš třeba: úhel 0.3:35 0.75:18 1:13 (od roviny otáčení), nebo stoupání 1200	enter for example: angle 0.3:35 0.75:18 1:13 (from the plane of rotation), or pitch 1200
+napiš třeba: ztráta komora 5 %, vstup nebo tryska	enter for example: loss burner 5 %, inlet or nozzle
+náraz na vstupu	inlet incidence
+Natočení celé lopatky	Setting of the whole blade
+Natočení celého listu	Setting of the whole blade
+návrhový bod: výška {0} m, Mach {1}	design point: altitude {0} m, Mach {1}
+nech jen jedno	keep only one
+nech jen jedno; ze sítě se průtok spočítá	keep only one; the flow is calculated from the network
+Nejlepší účinnost	Best efficiency
+nejméně {0}	at least {0}
+Nejmenší možný příkon pro tento tah	Least possible power for this thrust
+nejvýš {0}	at most {0}
+nejvyšší otáčky dmychadla	highest fan speed
+nejvyšší teplota před turbínou	highest turbine inlet temperature
+některá část motoru je zadaná dvakrát	an engine module is given twice
+netáhne	no thrust
+neznám stroj „{0}“	unknown machine “{0}”
+neznámá jednotka „{0}“: {1}	unknown unit “{0}”: {1}
+nízkotlaká turbína	low-pressure turbine
+nízkotlaké stlačení	low-pressure ratio
+nízkotlaký kompresor	low-pressure compressor
+NPSH i poměry v sání najednou	both NPSH and suction conditions given
+obtokový poměr	bypass ratio
+Obtokový poměr	Bypass ratio
+obtokový poměr má být od 0 do 15	the bypass ratio should be 0 to 15
+Obvodová rychlost kola	Impeller tip speed
+Odebrat řez {0}	Remove section {0}
+Odebrat stupeň {0}	Remove stage {0}
+odchylka teploty	temperature deviation
+Odpor sítě	Network resistance
+Odstředivé čerpadlo	Centrifugal pump
+odstředivé čerpadlo: dopravní výška, příkon, účinnost, charakteristika a kavitace (NPSH). Úhly lopatek jsou od obvodu na vstupu / výstupu; sání se zadá hladinou, tlakem a ztrátou, nebo rovnou npsh 5 m	centrifugal pump: head, power, efficiency, characteristic and cavitation (NPSH). Blade angles are measured from the circumference at the inlet / outlet; suction is given by level, pressure and loss, or directly as npsh 5 m
+Odstředivý kompresor	Centrifugal compressor
+odstředivý kompresor: stlačení, příkon, účinnost, rozpis ztrát a odtržení. Sklon je zahnutí lopatek dozadu na výstupu, úhel je lopatka na špičce vstupu od osy; jiný plyn: plyn argon, nebo plyn 1.4 287	centrifugal compressor: pressure ratio, power, efficiency, loss breakdown and separation. Backsweep is the backward lean of the blades at the outlet, angle is the blade at the eye tip from the axis; another gas: gas argon, or gas 1.4 287
+odtržený proud	separated flow
+Osová rychlost	Axial velocity
+Osová turbína	Axial turbine
+osová turbína po stupních: výkon, tlakový spád, účinnost, reakce a zatížení lopatek; úhly na výstupu mříží jsou úhly proudu	axial turbine by stages: power, expansion ratio, efficiency, reaction and blade loading; the outlet angles of the rows are flow angles
+Osový kompresor	Axial compressor
+osový kompresor po stupních: rychlostní trojúhelníky, stlačení, příkon, účinnost a odtržení. Průřez je průměr patky / špičky, úhly lopatek od osy stroje na vstupu / výstupu; více stejných stupňů: stupeň 4x rotor …	axial compressor by stages: velocity triangles, pressure ratio, power, efficiency and separation. The annulus is the hub / tip diameter, blade angles are measured from the machine axis at the inlet / outlet; several equal stages: stage 4x rotor …
+Otáčky a průtok	Speed and flow
+otáčky dmychadla {0} %, pod 60 % turbíny nedrží stálý spád	fan speed {0} %, below 60 % the turbines do not keep a constant expansion ratio
+Otáčky dmychadla a jádra	Fan and core speed
+otáčky volnoběhu	idle speed
+otevři díl, nebo napiš průměr, tětivy a úhly	open a part, or enter the diameter, chords and angles
+Páka	Throttle
+páka motoru	engine throttle
+Palivo	Fuel
+palivo [kg/s]	fuel [kg/s]
+Patka na vstupu	Hub at the inlet
+Patka na výstupu	Hub at the outlet
+Plný tah	Full thrust
+plný tah [kN]	full thrust [kN]
+Plný tah omezuje teplota před turbínou {0} K.	Full thrust is limited by the turbine inlet temperature {0} K.
+Plný tah omezují otáčky dmychadla {0} %.	Full thrust is limited by the fan speed {0} %.
+Plyn	Gas
+plyn „{0}“ program nezná	the program does not know the gas “{0}”
+plynová konstanta	gas constant
+Po listu	Along the blade
+Po stupních	By stages
+Počet listů	Number of blades
+počet lopatek	number of blades
+počet lopatek musí být celé číslo od 1 do 60	the number of blades must be a whole number from 1 to 60
+počet mezilopatek	number of splitter blades
+počet stupňů	number of stages
+podíl vrácené rotace	share of swirl recovered
+Pohonná a celková účinnost	Propulsive and overall efficiency
+poloměr {0} mm	radius {0} mm
+poměr měrných tepel	ratio of specific heats
+Poměrný postup V/(n·D)	Advance ratio V/(n·D)
+postupná rychlost	forward speed
+Postupná rychlost	Forward speed
+postupná rychlost [m/s]	forward speed [m/s]
+Potřebné NPSH	Required NPSH
+potřebné NPSH [m]	required NPSH [m]
+povrch je na měření příliš podrobný	the surface is too detailed to measure
+Pro příkaz let	For the flight command
+Pro příkaz soustava (moment čerpadla podle otáček)	For the system command (pump torque over speed)
+Pro příkaz soustava (moment turbíny)	For the system command (turbine torque)
+Pro příkaz soustava (moment ventilátoru podle otáček)	For the system command (fan torque over speed)
+Pro příkaz soustava (moment vrtule podle otáček)	For the system command (propeller torque over speed)
+profil „{0}“ program nemá	the program has no airfoil “{0}”
+Profil {0}, změřená data: {1}.	Airfoil {0}, measured data: {1}.
+Profil lopatky	Blade airfoil
+profil nezadán, počítá se s profilem {0}	airfoil not given, {0} is used
+program počítá jen podzvukový let, Mach pod 1	the program calculates subsonic flight only, Mach below 1
+proud je odtržený na {0} tahu listu, zmenši úhel nastavení nebo zvětši postupnou rychlost či průtok	the flow is separated on {0} of the blade thrust, reduce the setting angle or increase the forward speed or flow
+proud na listu drží, k odtržení zbývá {0}°	the flow stays attached, {0}° left to separation
+proud přes lopatku nemá ustálené řešení ({0})	the flow over the blade has no steady solution ({0})
+proud se na vstupu lopatek odtrhne, náběh {0}	the flow separates at the blade inlet, incidence {0}
+proud se odtrhává na {0} tahu listu	the flow separates on {0} of the blade thrust
+proud se odtrhne: {0}	the flow separates: {0}
+proud se v mřížích odtrhne: {0}	the flow separates in the blade rows: {0}
+proud v lopatkách je nadzvukový (Mach {0}), program počítá jen podzvukové proudění	the flow in the blades is supersonic (Mach {0}), the program calculates subsonic flow only
+proud α2	flow α2
+proud β1/β2	flow β1/β2
+proud β2/β3	flow β2/β3
+průměr kola	impeller diameter
+Průměr kola	Wheel diameter
+průměr konce difuzoru	diffuser end diameter
+průměr náboje	hub diameter
+Průměr náboje	Hub diameter
+průměr náboje a sání	hub and eye diameter
+průměr náboje a špičky v sání	hub and tip diameter at the eye
+průměr náboje musí být kladný a menší než průměr kola	the hub diameter must be positive and smaller than the wheel diameter
+průměr patky a špičky	hub and tip diameter
+průměr patky a špičky na výstupu	hub and tip diameter at the outlet
+průměr sání kola	impeller eye diameter
+Průměr sání kola	Impeller eye diameter
+průměr sání kola musí být větší než průměr náboje	the eye diameter must be larger than the hub diameter
+průměr špičky musí být větší než průměr patky	the tip diameter must be larger than the hub diameter
+průtok [kg/s]	flow [kg/s]
+průtok [m³/s]	flow [m³/s]
+Průtok bez nárazu na vstupu	Flow without inlet incidence
+průtok i síť najednou	both flow and network given
+průtok je {0} % bezrázového průtoku kola, výpočet platí od 50 do 125 %	the flow is {0} % of the shock-free flow, the calculation applies from 50 to 125 %
+Průtok najít podle odporu sítě	Find the flow from the network resistance
+průtok vzduchu	air flow
+Průtok vzduchu	Air flow
+Průtok vzduchu, obtokový poměr	Air flow, bypass ratio
+před turbínou [K]	turbine inlet [K]
+Před turbínou a za ní	Before and after the turbines
+předrotace	preswirl
+Předrotace	Preswirl
+při průtoku {0} l/min už kolo nedává žádnou výšku	at a flow of {0} l/min the impeller gives no head
+přidej třeba: stupeň rotor 31 tětiva 40 úhly 55/35 stator 37 tětiva 40 úhly 40/10	add for example: stage rotor 31 chord 40 angles 55/35 stator 37 chord 40 angles 40/10
+přidej třeba: stupeň stator 44 tětiva 30 úhly 0/65 rotor 50 tětiva 25 úhly 20/60	add for example: stage stator 44 chord 30 angles 0/65 rotor 50 chord 25 angles 20/60
+Příkon na hřídeli	Shaft power
+příkon nejvýš	power at most
+Re [tis.]	Re [thousand]
+reakce	reaction
+Reynoldsovo číslo {0} až {1} tisíc, profil {2} je změřený od {3} do {4} tisíc	Reynolds number {0} to {1} thousand, airfoil {2} was measured from {3} to {4} thousand
+Reynoldsovo číslo mříží {0} tisíc je pod rozsahem korelace	the Reynolds number of the rows, {0} thousand, is below the correlation range
+Rotace za kolem	Swirl behind the wheel
+Rotace za kolem se počítá jako ztracená; rozváděcí lopatky ji zčásti vrátí (slovo rozváděč).	The swirl behind the wheel counts as lost; guide vanes recover part of it (word guide).
+rovnováha motoru se při teplotě {0} K nenašla	no engine balance was found at temperature {0} K
+rozměry části patří do hranatých závorek	the dimensions of a module belong in square brackets
+rozměry lopatek se měří z dílu, ale žádný není otevřený	the blade dimensions are measured from a part, but none is open
+Rozměry lopatek z otevřeného dílu	Blade dimensions from the open part
+rozměry vrtule nebo ventilátoru z otevřeného dílu: průměr, náboj, počet, tětivy a úhly se změří na řezech souosými válci. Když řezy nejsou uzavřené, stejné a rovnoměrné, program to řekne a nic neodhaduje	dimensions of a propeller or fan from the open part: diameter, hub, number, chords and angles are measured on sections by coaxial cylinders. If the sections are not closed, equal and evenly spaced, the program says so and guesses nothing
+Rozváděcí lopatky za kolem	Guide vanes behind the wheel
+Rozváděč vrací {0} rotace do tlaku.	The guide vanes turn {0} of the swirl into pressure.
+Rychloběžnost nq	Specific speed nq
+rychloběžnost nq {0} je mimo rozsah 10 až 100	specific speed nq {0} is outside the range 10 to 100
+rychlost letu	flight speed
+Řádek pro další výpočty	Line for further calculations
+řez lopatky je moc tlustý na profil (tloušťka {0} % tětivy)	the blade section is too thick for an airfoil ({0} % of the chord)
+Samotné kolo	Impeller alone
+síť	network
+Sklon dozadu na výstupu	Backsweep at the outlet
+sklon lopatky na výstupu	blade lean at the outlet
+Skluz (Wiesner)	Slip (Wiesner)
+Smysl otáčení se bere takový, aby vrtule táhla; prohnutí a tvar profilu se z dílu neodečítá, platí zvolený profil.	The direction of rotation is taken so that the propeller pulls; camber and airfoil shape are not read from the part, the chosen airfoil applies.
+součinitel odporu v poláře musí být kladný	the drag coefficient in the polar must be positive
+součinitel práce	work factor
+Součinitele tahu a příkonu	Thrust and power coefficient
+souvislé řezy lopatek jsou jen na {0} poloměrech, potřeba je aspoň 8	continuous blade sections exist at only {0} radii, at least 8 are needed
+spád	expansion
+spaliny	exhaust gas
+spára	clearance
+spára nad lopatkami	clearance above the blades
+Spára nad lopatkami	Clearance above the blades
+Spočítat bod letu, ne jen návrh	Calculate a flight point, not only the design
+spotřeba	consumption
+spotřeba nejvýš	consumption at most
+stlačení	pressure ratio
+Stlačení	Pressure ratio
+stlačení dmychadla	fan pressure ratio
+Stlačení dmychadla	Fan pressure ratio
+Stlačení dmychadla a celkové	Fan and overall pressure ratio
+stlačení dmychadla má být od 1 do 4	the fan pressure ratio should be 1 to 4
+stlačení nejméně	pressure ratio at least
+stroj	machine
+Stroj	Machine
+stroj: {0}	turbomachine: {0}
+Stroje	Machines
+stupeň {0}	stage {0}
+Stupeň {0}	Stage {0}
+stupeň {0} (zatížení {1}, náběh {2}, reakce {3})	stage {0} (loading {1}, incidence {2}, reaction {3})
+stupeň {0}, oběžná mříž	stage {0}, rotor row
+stupeň {0}, před rotorem	stage {0}, before the rotor
+stupeň {0}, rozváděcí mříž	stage {0}, stator row
+stupeň {0}, za rotorem	stage {0}, behind the rotor
+stupeň {0}: plyn kolu práci nepředává	stage {0}: the gas gives no work to the wheel
+stupeň {0}: vstupní průřez je ucpaný, průtok {1} kg/s neprojde	stage {0}: the inlet area is choked, {1} kg/s does not pass
+stupeň potřebuje rotor i stator	a stage needs both rotor and stator
+Stupňů za sebou	Stages in series
+šířka kola na výstupu	impeller outlet width
+Šířka kola na výstupu	Impeller outlet width
+špička lopatky se pohybuje nadzvukově (Mach {0}), program počítá jen podzvukové proudění	the blade tip moves at supersonic speed (Mach {0}), the program calculates subsonic flow only
+špička má Mach {0}, nad 0,75 roste odpor rázovými vlnami a výpočet je jen orientační	the tip has Mach {0}, above 0.75 shock waves raise the drag and the result is only indicative
+Špička na vstupu	Tip at the inlet
+Špička na výstupu	Tip at the outlet
+Špička v sání	Tip at the eye
+tah	thrust
+Tah	Thrust
+tah [kN]	thrust [kN]
+tah [N]	thrust [N]
+tah [N/m]	thrust [N/m]
+tah na délku listu [N/m]	thrust per blade length [N/m]
+tah nejméně	thrust at least
+Teoretická výška kola {0} m, skluz {1}, hydraulická účinnost {2}, objemová {3}, tření kotoučů {4}.	Theoretical impeller head {0} m, slip {1}, hydraulic efficiency {2}, volumetric {3}, disc friction {4}.
+Tepelná účinnost	Thermal efficiency
+Teplota na vstupu	Inlet temperature
+teplota před turbínou	turbine inlet temperature
+Teplota před turbínou	Turbine inlet temperature
+teplota před turbínou má být od 900 do 2000 K	the turbine inlet temperature should be 900 to 2000 K
+teplota vody	water temperature
+Teplota vody	Water temperature
+teplota vzduchu	air temperature
+teplota za kompresorem {0} K je skoro tak velká jako před turbínou	the temperature behind the compressor, {0} K, is almost as high as before the turbine
+tětiva	chord
+Tětiva	Chord
+tětiva [mm]	chord [mm]
+tětiva lopatky musí být kladná	the blade chord must be positive
+tlak	pressure
+tlak [Pa]	pressure [Pa]
+Tlak na vstupu (absolutní)	Inlet pressure (absolute)
+tlak nasycených par	vapour pressure
+tlak nejméně	pressure at least
+tlaková ztráta sítě	network pressure loss
+Tlakový spád (celkový tlak)	Expansion ratio (total pressure)
+tloušťka lopatky	blade thickness
+Tloušťka lopatky	Blade thickness
+Točivé stroje	Turbomachines
+Trysky: jádro a obtok	Nozzles: core and bypass
+tření kotouče	disc friction
+tření v kole	friction in the impeller
+turbína nemá dost energie na pohon dmychadla a kompresoru	the turbine does not have enough energy to drive the fan and compressor
+turbína nemá žádný stupeň	the turbine has no stage
+turbíny	turbines
+u mříže chybí tětiva	the blade row has no chord
+u mříže chybí úhly lopatky	the blade row has no blade angles
+U obvodová	U blade speed
+u sítě chybí průtok, pro který ztráta platí	the network has no flow to which the loss applies
+u vlastní poláry chybí Reynoldsovo číslo měření	your own polar has no Reynolds number of the measurement
+ucpaná	choked
+účinnost	efficiency
+Účinnost	Efficiency
+Účinnost (izoentropická)	Efficiency (isentropic)
+účinnost [%]	efficiency [%]
+účinnost čeho?	efficiency of what?
+účinnost dmychadla	fan efficiency
+Účinnost dmychadla	Fan efficiency
+účinnost hoření	combustion efficiency
+Účinnost kola	Wheel efficiency
+účinnost kompresoru	compressor efficiency
+Účinnost kompresoru	Compressor efficiency
+účinnost ložisek	bearing efficiency
+Účinnost mezi celkovými stavy	Efficiency between total states
+účinnost nejméně	efficiency at least
+Účinnost stupňů (polytropická)	Stage efficiency (polytropic)
+účinnost turbíny	turbine efficiency
+Účinnost turbíny	Turbine efficiency
+Účinnost, když se výstupní rychlost ztratí	Efficiency if the outlet velocity is lost
+úhel i stoupání najednou	both angle and pitch given
+úhel lopatky na vstupu	blade angle at the inlet
+Úhel lopatky na vstupu	Blade angle at the inlet
+úhel lopatky na vstupu nezadán, náraz na vstupu se neposoudil	blade angle at the inlet not given, inlet incidence was not assessed
+Úhel lopatky na výstupu	Blade angle at the outlet
+úhel lopatky se mezi sousedními poloměry mění skokem	the blade angle jumps between neighbouring radii
+Úhel lopatky v sání od osy	Blade angle at the eye from the axis
+Úhel na vstupu	Inlet angle
+Úhel na výstupu	Outlet angle
+úhel náběhu	angle of attack
+úhel náběhu pod změřeným rozsahem profilu na {0} listu	angle of attack below the measured airfoil range on {0} of the blade
+úhel nastavení	setting angle
+Úhly jsou brané jako úhly proudu, bez opravy pootočení.	The angles are taken as flow angles, without a deviation correction.
+úhly lopatek čerpadla se píšou od obvodu, od 3 do 90°	pump blade angles are measured from the circumference, 3 to 90°
+úhly lopatek se píšou od osy stroje, nejvýš 80°	blade angles are measured from the machine axis, at most 80°
+úhly lopatky na vstupu a výstupu	blade angles at the inlet and outlet
+úhly lopatky od obvodu na vstupu a výstupu	blade angles from the circumference at the inlet and outlet
+umí vrtule, ventilátor, kompresor osový nebo odstředivý, turbína, čerpadlo a motor	known are propeller, fan, compressor axial or centrifugal, turbine, pump and engine
+úplav za kolem	wake behind the impeller
+v bezrázovém průtoku kolo nedává žádnou výšku	at the shock-free flow the impeller gives no head
+velký náběh na vstupu lopatek {0}	large incidence at the blade inlet {0}
+Ventilátor	Fan
+ventilátor tlak sítě nepřekoná při žádném průtoku	the fan does not overcome the network pressure at any flow
+Ventilátor v plášti	Ducted fan
+ventilátor v plášti: tlak, průtok, příkon a účinnost; pracovní bod se najde na průsečíku se sítí, nebo se zadá průtok 1.5 m3/s. Slovo voda počítá osové čerpadlo i s kavitací	ducted fan: pressure, flow, power and efficiency; the operating point is found where the curve meets the network, or the flow 1.5 m3/s is given. The word water calculates an axial pump including cavitation
+viskozita	viscosity
+vlastní kapalina potřebuje hustotu a viskozitu	your own liquid needs density and viscosity
+vlastní polára	own polar
+vlastní polára má dva body pro stejný úhel	your own polar has two points for the same angle
+vlastní polára potřebuje aspoň čtyři body	your own polar needs at least four points
+voda {0} °C	water {0} °C
+vodu v plášti počítá ventilátor, čerpání čerpadlo	water in a duct is calculated by fan, pumping by pump
+volný lodní šroub ve vodě program nepočítá, chybí v něm kavitace na listu	an open marine propeller in water is not calculated, blade cavitation is missing
+Vrtule	Propeller
+vrtule podle lopatkových elementů: tah, příkon, účinnost podle postupné rychlosti, průběh po listu, odtržení a Mach na špičce. Tětiva a úhel se píšou po poloměru (podíl poloměru : hodnota) nebo jedním číslem, místo úhlů smí být stoupání. Profily 0012, 4412, clark-y nebo vlastní polára	propeller by blade elements: thrust, power, efficiency over forward speed, distribution along the blade, separation and tip Mach number. Chord and angle are written along the radius (share of radius : value) or as one number, a pitch may replace the angles. Airfoils 0012, 4412, clark-y or your own polar
+vrtule při této rychlosti netáhne, brzdí {0} N	at this speed the propeller does not pull, it brakes with {0} N
+vrtule, ventilátor, kompresor, turbína, čerpadlo a dvouproudový motor: tah, tlak, příkon, účinnost, odtržení a kavitace	propeller, fan, compressor, turbine, pump and turbofan engine: thrust, pressure, power, efficiency, separation and cavitation
+vstup lopatek	blade inlet
+vstup, špička	inlet, tip
+vstupní průřez je ucpaný, průtok {0} kg/s neprojde	the inlet area is choked, {0} kg/s does not pass
+výhřevnost v MJ/kg	heating value in MJ/kg
+výkon [kW]	power [kW]
+výkon nejméně	output at least
+vysokotlaká turbína	high-pressure turbine
+vysokotlaký kompresor	high-pressure compressor
+výstup kola	impeller outlet
+výstup kola nemá ustálené řešení, průtok {0} kg/s neprojde	the impeller outlet has no steady solution, {0} kg/s does not pass
+výstupní průměr kola musí být větší než vstupní	the impeller outlet diameter must be larger than the inlet
+Výstupní úhly mříží jsou úhly proudu, zhruba arccos(hrdlo / rozteč).	The outlet angles of the rows are flow angles, roughly arccos(throat / pitch).
+výška [m]	altitude [m]
+výška {0} m je mimo standardní atmosféru	altitude {0} m is outside the standard atmosphere
+Výška letu	Flight altitude
+Výška nad mořem	Altitude above sea level
+vzduch ve výšce {0} m, hustota {1} kg/m³	air at {0} m, density {1} kg/m³
+vzor je v seznamu příkazů u slova stroj	the pattern is in the command list at the word turbomachine
+vzorec letu: spotřeba	flight formula: consumption
+vzorec letu: tah	flight formula: thrust
+Vzorec, kterým let letadla počítá dvouproudový motor, se od tohoto oběhu liší v tahu nejvýš o {0} a ve spotřebě o {1}.	The formula the flight command uses for a turbofan differs from this cycle by at most {0} in thrust and {1} in consumption.
+w vůči lopatce	w relative to the blade
+Za kompresorem	Behind the compressor
+zadej jeho průměr větší než průměr kola	enter its diameter larger than the impeller diameter
+zadej výšku od −1000 do 20 000 m	enter an altitude from −1000 to 20 000 m
+záporná = saje	negative = suction lift
+zatížení lopatek	blade loading
+zatížení lopatek {0}, zpomalení v kole {1}, náběh {2}, proud do difuzoru {3}° od poloměru	blade loading {0}, deceleration in the impeller {1}, incidence {2}, flow into the diffuser {3}° from radial
+zkontroluj číslo a jednotku	check the number and the unit
+zkontroluj úhly nastavení a postupnou rychlost	check the setting angles and the forward speed
+zmenši otáčky, průměr nebo postupnou rychlost	reduce the speed, diameter or forward speed
+zmenši otáčky, průtok nebo zvětši průřez	reduce the speed or flow, or enlarge the annulus
+zmenši otáčky, zvětši průtok nebo uprav úhly lopatek	reduce the speed, increase the flow or change the blade angles
+zmenši průtok nebo zvětši kolo	reduce the flow or enlarge the impeller
+zmenši stlačení nebo zvětši teplotu před turbínou	reduce the pressure ratio or raise the turbine inlet temperature
+zmenši tloušťku nebo počet lopatek	reduce the thickness or number of blades
+Změřeno z dílu „{0}“, osa {1}: průměr {2} mm, lopatky od průměru {3} mm, počet {4}, tětiva a úhel ve 2/3 poloměru {5} mm a {6}°, tloušťka {7} %.	Measured from part “{0}”, axis {1}: diameter {2} mm, blades from diameter {3} mm, number {4}, chord and angle at 2/3 radius {5} mm and {6}°, thickness {7} %.
+zpětné proudění	recirculation
+zpomalení rotor/stator	deceleration rotor/stator
+ztráta tlaku	pressure loss
+ztráta tlaku kde?	pressure loss where?
+Ztráta tlaku v komoře	Pressure loss in the combustor
+ztráta v sání	suction loss
+Ztráta v sání	Suction loss
+Ztráty z práce kola	Losses as share of impeller work
+zvětši otáčky nebo úhly lopatek, nebo zmenši odpor sítě	increase the speed or blade angles, or reduce the network resistance
+zvětši otáčky nebo zmenši průtok	increase the speed or reduce the flow
+zvětši otáčky, zmenši průtok nebo uprav úhly lopatek	increase the speed, reduce the flow or change the blade angles
+zvětši průřez nebo zmenši průtok	enlarge the area or reduce the flow
+zvětši průřez, zmenši úhel lopatek nebo průtok	enlarge the annulus, reduce the blade angle or the flow
+zvětši stlačení nebo teplotu před turbínou	increase the pressure ratio or the turbine inlet temperature
+zvětši šířku na výstupu nebo zmenši průtok	enlarge the outlet width or reduce the flow
+zvětši šířku nebo úhel lopatky na výstupu	enlarge the width or the blade angle at the outlet
+zvětši teplotu před turbínou nebo zmenši obtokový poměr a stlačení dmychadla	raise the turbine inlet temperature or reduce the bypass ratio and fan pressure ratio
+Zvýšení tlaku	Pressure rise
+lopatka má tloušťku {0} %, profil {1} se měřil s {2} %	the blade is {0} % thick, the airfoil {1} was measured at {2} %
+řez lopatky je rovný plech s tupými konci, zvolený profil ho jen přibližuje	the blade section is a flat plate with blunt ends, the chosen airfoil only approximates it
+plochy kolem osy {0} stojí podél osy, jako lopatky nepracují	the faces around axis {0} run along the axis and do not work as blades
+#!dynamic
+stroj nevyhovuje: {0}	the machine does not meet the requirement: {0}
+stroj – pozor: {0}	turbomachine – caution: {0}
+Točivé stroje (stroj …)	Turbomachines (turbomachine …)
+uprav rozměr, otáčky nebo průtok podle závěru; kde se proud odtrhává, ukáže obrázek a tabulka po listu nebo po stupních	change a dimension, the speed or the flow as the conclusion says; the picture and the table along the blade or by stages show where the flow separates
+závěr jmenuje, co je na hraně nebo mimo ověřený rozsah; mimo něj je výsledek jen orientační	the conclusion names what is at the limit or outside the verified range; outside it the result is only indicative

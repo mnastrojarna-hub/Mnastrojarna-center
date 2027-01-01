@@ -6,7 +6,7 @@ import { loadAt, type Plane, type V3 } from "./plane";
 import type { Event, Flight } from "./job";
 import { C, P } from "./job";
 import type { Sim } from "../w28soustava/sim";
-import { engineKey, OUT, thrustKey } from "./plant";
+import { engineKey, OUT, spinKeys, thrustKey } from "./plant";
 import { AXES, rigOutputs, type Rig } from "./rig";
 
 export type FlightLog = {
@@ -33,6 +33,7 @@ export const logCols = (p: Plane, rig?: Rig): { key: string; ref: string; unit: 
   ...OUT.filter((o) => !["over", "qS", "mass"].includes(o.key)).map((o) => ({ key: o.key, ref: `${P}.${o.key}`, unit: o.unit })),
   ...p.engines.map((_, i) => ({ key: engineKey(i), ref: `${P}.${engineKey(i)}`, unit: "" })),
   ...p.engines.map((_, i) => ({ key: thrustKey(i), ref: `${P}.${thrustKey(i)}`, unit: "N" })),
+  ...spinKeys(p).flatMap((q) => [q.fan, q.core].map((key) => ({ key, ref: `${P}.${key}`, unit: "" }))),
   ...[...CONTROLS, ...(rig ? wired(rig) : [])].map(([key, ref, unit]) => ({ key, ref, unit })),
 ];
 /** rozsahy, ke kterým se údaje vztahují */

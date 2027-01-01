@@ -53,13 +53,25 @@ export function chartSvg(o: { x: string; y: string; series: Series[]; mark?: { x
   for (const s of o.series) if (s.pts.length) out.push(`<polyline points="${s.pts.map((q) => `${p(X(q[0]))},${p(Y(q[1]))}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round"/>`);
   if (o.mark) {
     const right = X(o.mark.x) > (l + W - r) / 2;
-    out.push(`<circle cx="${p(X(o.mark.x))}" cy="${p(Y(o.mark.y))}" r="5" fill="#272425" stroke="#ffffff" stroke-width="1.5"/>`, txt(X(o.mark.x) + (right ? -10 : 10), Y(o.mark.y) - 9, o.mark.text, right ? "end" : "start", 'font-weight="bold"'));
+    // bod u horního kraje: nad ním je legenda, popisek proto patří pod něj
+    const dy = Y(o.mark.y) - 9 < t + 8 ? 20 : -9;
+    out.push(`<circle cx="${p(X(o.mark.x))}" cy="${p(Y(o.mark.y))}" r="5" fill="#272425" stroke="#ffffff" stroke-width="1.5"/>`, txt(X(o.mark.x) + (right ? -10 : 10), Y(o.mark.y) + dy, o.mark.text, right ? "end" : "start", 'font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round"'));
   }
   let x = l;
   if (o.title) out.push(txt(l, 18, o.title, "start", 'font-weight="bold"'));
-  else for (const s of o.series.filter((q) => q.name)) {
-    out.push(`<path d="M${x} 20H${x + 18}" stroke="${s.color}" stroke-width="3"/>`, txt(x + 24, 24, s.name!, "start"));
-    x += 40 + 7 * s.name!.length;
+  else {
+    const named = o.series.filter((q) => q.name);
+    const wide = named.reduce((v, q) => v + 40 + 7 * q.name!.length, 0);
+    // na úzkém displeji těsněji od kraje, a když ani to nestačí, menším písmem
+    const tight = l + wide - 16 > W;
+    const k = tight ? Math.min(1, (W - 12) / named.reduce((v, q) => v + 34 + 6.4 * q.name!.length, 0)) : 1;
+    if (tight) x = 6;
+    const legend = named.flatMap((q) => {
+      const at = x;
+      x += tight ? 34 + 6.4 * q.name!.length : 40 + 7 * q.name!.length;
+      return [`<path d="M${at} 20H${at + 18}" stroke="${q.color}" stroke-width="3"/>`, txt(at + 24, 24, q.name!, "start")];
+    });
+    out.push(...(k < 1 ? [`<g transform="scale(${k.toFixed(3)})">`, ...legend, "</g>"] : legend));
   }
   return [...out, "</svg>"].join("");
 }

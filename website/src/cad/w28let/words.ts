@@ -61,7 +61,7 @@ export const headOf = table<Head>([
 ]);
 export type Opt =
   | "at" | "from" | "to" | "for" | "step" | "pulse" | "doublet" | "points" | "limits" | "rate" | "cog" | "pair" | "span" | "chord" | "ref" | "mach" | "alpha" | "prop" | "const" | "eta" | "burn" | "idle"
-  | "stroke" | "brake" | "steer" | "up" | "down" | "side" | "head" | "length" | "lat" | "lon" | "round" | "rotate" | "pitch" | "max" | "min" | "cas" | "axes" | "plus" | "engine" | "left" | "right" | "lag"
+  | "stroke" | "brake" | "steer" | "up" | "down" | "side" | "head" | "length" | "lat" | "lon" | "round" | "rotate" | "pitch" | "max" | "min" | "cas" | "axes" | "plus" | "engine" | "left" | "right" | "lag" | "cycle"
   | "cable" | "signal" | "hand" | "ram" | "delay" | "play" | "stiff" | "acc" | "area" | "arm" | "gain" | "freq" | "circuit" | "yaw";
 export const optOf = table<Opt>([
   ["at", "v", "ve", "at", "bei"], ["from", "od", "z", "from", "von", "aus"], ["to", "na", "to", "auf"], ["for", "po", "dobu", "for", "für"],
@@ -73,7 +73,7 @@ export const optOf = table<Opt>([
   ["up", "svislý", "nahoru", "up", "vertical", "vertikal", "zasunutý", "retracted", "eingefahren"], ["down", "dole", "vysunutý", "down", "ausgefahren"], ["side", "boční", "side", "seitlich"], ["head", "čelní", "head", "gegen"], ["length", "délka", "length", "länge"],
   ["lat", "šířka", "latitude", "breite"], ["lon", "východní", "longitude", "länge-ost"], ["round", "kulatá", "round", "rund"], ["rotate", "zvednutí", "rotace", "rotate", "rotation", "abheben"], ["pitch", "příď", "pitch", "nase"],
   ["max", "nejvýš", "max", "höchstens"], ["min", "nejméně", "least", "mindestens"], ["cas", "cas", "údaj", "indicated", "angezeigt"], ["axes", "osy", "axes", "achsen"], ["plus", "odchylka", "offset", "abweichung"],
-  ["engine", "motor", "engine", "triebwerk"], ["left", "vlevo", "left", "links"], ["right", "vpravo", "right", "rechts"], ["lag", "náběh-tahu", "lag", "verzögerung"],
+  ["engine", "motor", "engine", "triebwerk"], ["cycle", "stroj", "turbomachine", "turbomaschine"], ["left", "vlevo", "left", "links"], ["right", "vpravo", "right", "rechts"], ["lag", "náběh-tahu", "lag", "verzögerung"],
   ["cable", "táhla", "cable", "cables", "gestänge"], ["signal", "signál", "signal"], ["hand", "ruční", "rukou", "manual", "hand", "manuell"], ["ram", "hydraulika", "hydraulické", "hydraulic", "hydraulics", "hydraulik", "hydraulisch"],
   ["delay", "zpoždění", "delay", "totzeit"], ["play", "vůle", "play", "backlash", "spiel"], ["stiff", "tuhost", "stiffness", "steifigkeit"], ["acc", "akumulátor", "accumulator", "speicher"], ["area", "plocha", "area", "fläche"],
   ["arm", "rameno", "arm", "hebelarm"], ["gain", "zesílení", "gain", "verstärkung"], ["freq", "frekvence", "frequency", "frequenz"], ["circuit", "okruh", "okruhy", "circuit", "circuits", "kreis", "kreise"], ["yaw", "vybočení", "yaw", "gierdämpfung", "gieren"],
@@ -116,7 +116,7 @@ export const SIGNALS: readonly Shown[] = [
   a("alpha", 1 / R, "°", "deg", "alfa", "náběh"), a("beta", 1 / R, "°", "deg", "vybočení", "sideslip"), a("phi", 1 / R, "°", "deg", "náklon", "bank", "querneigung"), a("theta", 1 / R, "°", "deg", "příď", "pitch", "nase"), a("psi", 1 / R, "°", "deg", "kurz", "heading", "kurs"), a("gamma", 1 / R, "°", "deg", "sklon", "slope"), a("track", 1 / R, "°", "deg"),
   a("p", 1 / R, "°/s", "deg/s"), a("q", 1 / R, "°/s", "deg/s"), a("r", 1 / R, "°/s", "deg/s"), a("nz", 1, "g", "g", "přetížení", "násobek", "load", "last"), a("nx", 1, "g", "g"), a("ny", 1, "g", "g"),
   a("thrust", 1e-3, "kN", "kN", "tah", "schub"), a("fuel", 1, "kg", "kg", "palivo", "kraftstoff"), a("flow", 1, "kg/s", "kg/s", "spotřeba"), a("mass", 1e-3, "t", "t", "hmotnost"), a("leg", 1000, "mm", "mm", "podvozek"), a("north", 1e-3, "km", "km"), a("east", 1e-3, "km", "km"),
-  a("lat", 1 / R, "°", "deg"), a("lon", 1 / R, "°", "deg"), ...[1, 2, 3, 4].map((i) => a(`N${i}`, 100, "%", "%")),
+  a("lat", 1 / R, "°", "deg"), a("lon", 1 / R, "°", "deg"), ...[1, 2, 3, 4].flatMap((i) => [a(`N${i}`, 100, "%", "%"), a(`fan${i}`, 100, "%", "%"), a(`core${i}`, 100, "%", "%")]),
   a("e", 1 / R, "°", "deg", "výškovka", "elevator", "höhenruder"), a("a", 1 / R, "°", "deg", "křidélka", "aileron", "querruder"), a("rud", 1 / R, "°", "deg", "směrovka", "rudder", "seitenruder"), a("f", 1 / R, "°", "deg", "klapky", "flaps", "klappen"), a("s", 1 / R, "°", "deg", "rušiče", "spoilers"), a("thr", 100, "%", "%", "plyn", "throttle"), a("brk", 100, "%", "%", "brzdy", "brakes", "bremsen"),
   ...["A", "B", "C"].map((x) => a(`p${x}`, 1e-5, "bar", "bar")), a("Me", 1e-3, "kN·m", "kNm"), a("Ma", 1e-3, "kN·m", "kNm"), a("Mr", 1e-3, "kN·m", "kNm"), a("Fe", 1, "N", "N"), a("Fa", 1, "N", "N"), a("Fr", 1, "N", "N"),
   a("ec", 1 / R, "°", "deg"), a("ac", 1 / R, "°", "deg"), a("rc", 1 / R, "°", "deg"),
@@ -124,3 +124,15 @@ export const SIGNALS: readonly Shown[] = [
 /** veličiny, které existují jen s řízením (LT28-10) */
 export const RIG_KEYS = new Set(["pA", "pB", "pC", "Me", "Ma", "Mr", "Fe", "Fa", "Fr", "ec", "ac", "rc"]);
 export const signal = (name: string): Shown | undefined => SIGNALS.find((s) => s.key === name) ?? SIGNALS.find((s) => fold(s.key) === fold(name) || s.alias.some((x) => fold(x) === fold(name)));
+/** části příkazu oddělené středníkem; středník v hranatých závorkách patří dovnitř */
+export function splitParts(text: string): string[] {
+  const out = [""];
+  let deep = 0;
+  for (const c of text) {
+    if (c === "[") deep++;
+    else if (c === "]") deep--;
+    if (c === ";" && deep <= 0) out.push("");
+    else out[out.length - 1] += c;
+  }
+  return out.map((t) => t.trim()).filter(Boolean);
+}

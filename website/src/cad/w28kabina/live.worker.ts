@@ -3,6 +3,7 @@
 import { loadLang, setLang } from "../i18n";
 import { noteBug, sendBugsToPage } from "../w28hlaseni/quiet";
 import { FlightError } from "../w28let/plane";
+import { craftJob } from "./craft";
 import { Cockpit } from "./fly";
 import { Live, type FromLive, type ToLive } from "./live";
 
@@ -34,7 +35,7 @@ ctx.onmessage = async (e: MessageEvent<ToLive>) => {
     if (m.k === "pause") return live?.pause(m.on);
     await loadLang(m.lang);
     setLang(m.lang);
-    const c = new Cockpit(m.job);
+    const c = new Cockpit(m.craft ? craftJob(m.craft.need, m.craft.drawn).job : m.job);
     live = new Live(c, () => performance.now(), m.plan);
     say({ k: "ready", plane: c.log.plane, cols: c.log.cols, ...(c.log.info ? { info: c.log.info } : {}) });
     say(live.news());

@@ -84,6 +84,13 @@ const WIND: Record<string, string[]> = { cs: ["S", "V", "J", "Z"], en: ["N", "E"
 export type GaugeId = "speed" | "horizon" | "altitude" | "vario" | "heading" | "turn" | "alpha" | "engines" | "fuel" | "pressure" | "surfaces";
 export type Gauge = { id: GaugeId; name: () => string; face: (x: Ctx) => string; live: (r: Readings, x: Ctx) => string; /** totéž slovy */ say: (r: Readings, x: Ctx) => string };
 const pal = (x: Ctx) => PAL[x.look];
+/** otáčky dmychadla a jádra motorů; zná je jen motor zadaný strojem */
+function turns(r: Readings): string {
+  if (!r.engines.length || r.engines.every((e) => e.fan === undefined)) return `${tr("otáčky")}: ${no()}`;
+  const one = (v: number | undefined) => (v === undefined ? "–" : fix(100 * v));
+  const all = (k: "fan" | "core") => r.engines.slice(0, 4).map((e) => one(e[k])).join(" ");
+  return `N1 ${all("fan")} · N2 ${all("core")} %`;
+}
 const or = (v: number | undefined, f: (v: number) => string) => (v === undefined ? no() : f(v));
 const hdgDeg = (v: number) => Math.round(v / RAD) % 360;
 const SURF = () => [["e", tr("Výškovka")], ["a", tr("Křidélka")], ["rud", tr("Směrovka")], ["f", tr("Klapky")], ["s", tr("Rušiče")]] as const;
@@ -248,9 +255,9 @@ export const GAUGES: readonly Gauge[] = [
       });
       const all = r.engines.every((e) => e.thrust !== undefined) ? r.engines.reduce((a, e) => a + e.thrust!, 0) : undefined;
       if (n > 1) t += text(100, 168, `${tr("celkem")} ${or(all, (v) => `${fix(v / 1000, 1)} kN`)}`, c.ink, 14);
-      return t + text(100, 190, `${tr("otáčky")}: ${no()}`, c.dim, 13);
+      return t + text(100, 190, turns(r), c.dim, 13);
     },
-    say: (r) => (r.engines.length ? r.engines.map((e, i) => `${i + 1}: ${or(e.n, (v) => `${fix(100 * v)} %`)} ${or(e.thrust, (v) => `${fix(v / 1000, 1)} kN`)}`).join("; ") + `; ${tr("otáčky")} ${no()}` : no()),
+    say: (r) => (r.engines.length ? r.engines.map((e, i) => `${i + 1}: ${or(e.n, (v) => `${fix(100 * v)} %`)} ${or(e.thrust, (v) => `${fix(v / 1000, 1)} kN`)}`).join("; ") + `; ${turns(r).replace(": ", " ")}` : no()),
   },
   {
     id: "fuel", name: () => tr("Palivo"),

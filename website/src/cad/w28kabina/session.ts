@@ -5,6 +5,7 @@
 import { getLang, tr } from "../i18n";
 import { noteBug, watched } from "../w28hlaseni/quiet";
 import type { FlightLog } from "../w28let/log";
+import type { Drawn } from "../w28let/craft";
 import type { Act } from "./fly";
 import type { FromLive, Push, State, ToLive } from "./live";
 import type { CockpitCmd } from "./parse";
@@ -30,14 +31,14 @@ export class Session {
   private w: Worker | null = null;
   constructor(private make: () => Worker = () => watched(new Worker(new URL("./live.worker.ts", import.meta.url), { type: "module" }), "cockpit")) {}
 
-  start(cmd: CockpitCmd): void {
+  start(cmd: CockpitCmd, drawn?: Drawn): void {
     this.stop();
     Object.assign(this, { mode: "starting", error: null, acts: [], n: 0, t: 0, playing: false, state: null, log: null, tape: null });
     try {
       const w = (this.w = this.make());
       w.onmessage = (e: MessageEvent<FromLive>) => this.take(e.data);
       w.onerror = (e) => this.fail(e.message || tr("vlákno výpočtu se nespustilo"));
-      this.send({ k: "start", job: cmd.job, lang: getLang(), ...(cmd.acts.length ? { plan: cmd.acts } : {}) });
+      this.send({ k: "start", job: cmd.job, lang: getLang(), ...(cmd.acts.length ? { plan: cmd.acts } : {}), ...(cmd.craft && drawn ? { craft: { need: cmd.craft, drawn } } : {}) });
     } catch (e) {
       noteBug(e, "cockpit.start");
       this.fail(e instanceof Error ? e.message : String(e));
