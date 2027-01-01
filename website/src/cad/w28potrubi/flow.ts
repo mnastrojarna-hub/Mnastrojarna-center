@@ -47,7 +47,7 @@ export type PipeIn = {
   pump?: { eta?: number; npsh?: number };
 };
 export type SecOut = { v: number; re: number; f: number; regime: "laminar" | "transition" | "turbulent"; K: number; friction: number; local: number; rise: number; /** přetlak na konci úseku Pa; chybí = vstupní tlak neznámý */ p?: number; mach?: number; suction: boolean };
-export type Check = { id: "loss" | "outlet" | "speed" | "vapour" | "npsh" | "regime" | "gas" | "local"; state: "ok" | "bad" | "warn"; text: string };
+export type Check = { id: "loss" | "outlet" | "speed" | "vapour" | "npsh" | "regime" | "gas" | "local" | "goal" | "bound" | "sway" | "suck"; state: "ok" | "bad" | "warn"; text: string };
 export type PipeOut = {
   fluid: Fluid;
   /** průtok při stavu na vstupu m³/s, hmotnostní kg/s, normální m³/s (plyn) */

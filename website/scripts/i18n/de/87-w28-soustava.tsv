@@ -1,0 +1,355 @@
+y = odmocnina u	y = wurzel u
+y = mocnina u	y = quadrat u
+{0} je v {1}, ale {2} v {3}	{0} ist in {1}, aber {2} in {3}
+{0} kmitá a rozkmit roste – soustava je nestabilní, sniž zesílení nebo přidej tlumení	{0} schwingt mit wachsender Amplitude – das System ist instabil, Verstärkung senken oder Dämpfung ergänzen
+{0} na konci pořád kmitá (rozkmit {1})	{0} schwingt am Ende immer noch (Schwingweite {1})
+{0} nejmenší {1} v čase {2}, nejméně má být {3}	{0} kleinster Wert {1} bei {2}, mindestens {3} gefordert
+{0} největší {1} v čase {2}, dovoleno {3}	{0} größter Wert {1} bei {2}, zulässig {3}
+{0} nemá jednotku, ale {1} je v {2}	{0} hat keine Einheit, aber {1} ist in {2}
+{0} se otáčí a {1} posouvá	{0} dreht sich und {1} bewegt sich geradlinig
+{0}: do {1} se neustálí v toleranci ±{2}, na konci je vedle o {3}	{0}: schwingt bis {1} nicht in die Toleranz ±{2} ein, am Ende fehlen {3}
+{0}: dynamika ventilu nezadaná, počítá se 60 Hz s poměrným útlumem 0,7	{0}: Ventildynamik nicht angegeben, gerechnet wird mit 60 Hz und Dämpfungsgrad 0,7
+{0}: filtr derivace nezadaný, počítá se {1} ms	{0}: Filter des D-Anteils nicht angegeben, gerechnet wird mit {1} ms
+{0}: hmotnost {1} kg z „{2}“	{0}: Masse {1} kg aus „{2}“
+{0}: jednotka {1} sem nepatří	{0}: die Einheit {1} passt hier nicht
+{0}: místo „{1}“ čekám jméno prvku	{0}: statt „{1}“ wird der Name eines Elements erwartet
+{0}: moment setrvačnosti {1} kg·m² z „{2}“, osa {3} těžištěm	{0}: Trägheitsmoment {1} kg·m² aus „{2}“, Achse {3} durch den Schwerpunkt
+{0}: odmocnina ze záporného čísla, počítá se 0	{0}: Wurzel aus einer negativen Zahl, gerechnet wird mit 0
+{0}: páka se natočí o {1}°, přímý převod platí do 15°	{0}: der Hebel dreht sich um {1}°, die lineare Übersetzung gilt bis 15°
+{0}: plyn akumulátoru se počítá bez výměny tepla	{0}: das Speichergas wird ohne Wärmeaustausch gerechnet
+{0}: přejede o {1}, dovoleno je {2}	{0}: schwingt um {1} über, zulässig ist {2}
+{0}: signál může řídit jen zdroj U, I nebo spínač S	{0}: ein Signal kann nur eine Quelle U, I oder einen Schalter S steuern
+{0}: tření pístu nezadané, odhaduje se z velikosti válce	{0}: Kolbenreibung nicht angegeben, sie wird aus der Zylindergröße geschätzt
+{0}: tření pístu nezadané, počítá se 4 % síly pístu a 5 % při rozjezdu	{0}: Kolbenreibung nicht angegeben, gerechnet wird mit 4 % der Kolbenkraft und 5 % beim Losbrechen
+{0}: ustálí se za {1} (±{2}), přejezd {3}	{0}: schwingt in {1} ein (±{2}), Überschwingen {3}
+{0}: ustálí se za {1}, dovoleno je {2}	{0}: schwingt in {1} ein, zulässig ist {2}
+{0}: v komoře vznikne podtlak {1} bar, olej se trhá	{0}: in der Kammer entsteht ein Unterdruck von {1} bar, das Öl reißt ab
+{0}: velmi krátký filtr derivace zesílí šum skutečného snímače	{0}: ein sehr kurzer Filter des D-Anteils verstärkt das Rauschen des realen Sensors
+{0}: vstup vyšel z rozsahu tabulky, drží se krajní hodnota	{0}: der Eingang hat den Tabellenbereich verlassen, der Randwert wird gehalten
+{0}: vypnutí jističe se v soustavě nepočítá, ověř ho příkazem obvod	{0}: das Auslösen der Sicherung wird im System nicht gerechnet, mit dem Befehl schaltung prüfen
++ zdroj, regulátor, hmota, pružina, válec, motor…	+ Quelle, Regler, Masse, Feder, Zylinder, Motor…
+absolutní hodnota	Betrag
+algebraická smyčka {0} vyřešena v každém kroku, zesílení {1}	algebraische Schleife {0} in jedem Schritt gelöst, Verstärkung {1}
+algebraická smyčka {0}: prvky se navzájem potřebují ve stejném okamžiku	algebraische Schleife {0}: die Elemente brauchen einander im selben Augenblick
+algebraická smyčka: prvky se navzájem potřebují ve stejném okamžiku a řešení se nenašlo	algebraische Schleife: die Elemente brauchen einander im selben Augenblick und es wurde keine Lösung gefunden
+amplituda	Amplitude
+B = tlumič M 8 Ns/m	B = dämpfer M 8 Ns/m
+celá soustava v jednom výpočtu v čase: řízení, mechanika, válce, motory a obvody se ovlivňují navzájem. Prvek se píše jméno = druh a údaje, oddělovač je středník; u tělesa je .x poloha, .v rychlost, .a zrychlení, u válce i .pa .pb tlaky, u motoru .i proud. Cíl se posoudí podle ustálení v toleranci, výsledek nese bilanci energie	ein ganzes System in einer Zeitberechnung: Regelung, Mechanik, Zylinder, Motoren und Schaltungen wirken aufeinander. Ein Element schreibt man Name = Art und Werte, getrennt durch Strichpunkt; beim Körper ist .x die Lage, .v die Geschwindigkeit, .a die Beschleunigung, beim Zylinder auch .pa .pb Drücke, beim Motor .i der Strom. Das Ziel wird nach dem Einschwingen in die Toleranz beurteilt, das Ergebnis enthält die Energiebilanz
+cíl M.x 100 mm ±2 % do 1 s	ziel M.x 100 mm ±2 % innerhalb 1 s
+Cíl: signál	Ziel: Signal
+cívky a kondenzátory	Spulen und Kondensatoren
+čas nemůže být záporný	die Zeit darf nicht negativ sein
+časová konstanta	Zeitkonstante
+časová konstanta filtru	Zeitkonstante des Filters
+časovač	Zeitglied
+čekám aspoň dva signály	mindestens zwei Signale werden erwartet
+čekám hydraulika válec nebo hydraulika servo	erwartet wird hydraulik zylinder oder hydraulik servo
+čekám pneumatika válec	erwartet wird pneumatik zylinder
+číslicový	digital
+číslicový přenos	digitale Übertragungsfunktion
+čitatel	Zähler
+čitatel má vyšší řád než jmenovatel, takový přenos nejde postavit	der Zähler hat eine höhere Ordnung als der Nenner, eine solche Übertragung ist nicht realisierbar
+D = doraz M nad 100 mm tuhost 1e6 N/m	D = anschlag M über 100 mm steifigkeit 1e6 N/m
+dej každému prvku jiné jméno, velikost písmen nerozhoduje	jedem Element einen anderen Namen geben, Groß- und Kleinschreibung zählt nicht
+dělenec	Dividend
+dělení nulou	Division durch null
+dělitel	Divisor
+derivace potřebuje filtr, jinak by skok dal nekonečno	die Ableitung braucht einen Filter, sonst ergäbe ein Sprung unendlich
+derivace s filtrem	Ableitung mit Filter
+doba rampy	Rampenzeit
+dolní mez musí být menší než horní	die untere Grenze muss kleiner als die obere sein
+dopiš motoru J, třeba J 1e-4, nebo na něj připoj setrvačník	beim Motor J ergänzen, z. B. J 1e-4, oder ein Schwungrad daran anschließen
+doplň materiál nebo hmotnost dílu, nebo napiš číslo	Werkstoff oder Masse des Teils ergänzen oder eine Zahl schreiben
+dopravní zpoždění	Totzeit
+doraz	Anschlag
+Dovolený přejezd	Zulässiges Überschwingen
+druh „{0}“ neznám	unbekannte Art „{0}“
+druhá mocnina	Quadrat
+druhé těleso	zweiter Körper
+dvě cívky v sérii spoj do jedné, ke kondenzátoru na tvrdém zdroji přidej odpor, každý uzel spoj se zemí	zwei Spulen in Reihe zu einer zusammenfassen, beim Kondensator an der starren Quelle einen Widerstand ergänzen, jeden Knoten mit Masse verbinden
+elektřina	Elektrik
+elektřina {0}	Elektrik {0}
+Energie: dodáno {0}{1}, ztráty {2}{3}, uloženo {4}; nesoulad {5} %	Energie: zugeführt {0}{1}, Verluste {2}{3}, gespeichert {4}; Abweichung {5} %
+F = síla M 40 N	F = kraft M 40 N
+filtr 1. řádu	Filter 1. Ordnung
+Graf soustavy	Systemdiagramm
+Hmota s pružinou a tlumičem	Masse mit Feder und Dämpfer
+hmota se bere z dílu, ale žádný není otevřený	die Masse kommt aus einem Teil, aber keines ist offen
+hmotnost „{0}“ není známá	die Masse von „{0}“ ist nicht bekannt
+hmotnost z dílu se doplní až při spuštění příkazu	die Masse aus dem Teil wird erst beim Ausführen des Befehls ergänzt
+hodnot z má být {0} (řádek po řádku pro každé y), je jich {1}	es sollen {0} z-Werte sein (Zeile für Zeile je y), es sind {1}
+hodnota na začátku	Anfangswert
+hodnota před skokem	Wert vor dem Sprung
+hodnota v čase {0} s přestala být konečná	der Wert bei {0} s ist nicht mehr endlich
+hodnota, když neplatí	Wert, wenn nicht erfüllt
+hodnota, když platí	Wert, wenn erfüllt
+hodnotě chybí jednotka, signál je v {0}	dem Wert fehlt die Einheit, das Signal ist in {0}
+hodnoty vlevo od dvojtečky musí růst	die Werte links vom Doppelpunkt müssen steigen
+hrubý a přesný výpočet se liší o {0} % – výsledek je citlivý na okamžik přepnutí nebo nárazu	grobe und feine Rechnung unterscheiden sich um {0} % – das Ergebnis hängt stark vom Zeitpunkt des Schaltens oder Aufpralls ab
+Hydraulické servo se zátěží	Hydraulisches Servo mit Last
+hydraulický a pneumatický válec v soustavě: údaje válce jsou stejné jako v příkazech hydraulika a pneumatika, řízení je signál od −1 (zasunout) do 1 (vysunout). Síla zátěže jde do tlaku a zpět. Druhý válec na stejném čerpadle nebo rozvodu: zdroj V	hydraulischer und pneumatischer Zylinder im System: die Zylinderwerte sind dieselben wie in den Befehlen hydraulik und pneumatik, die Steuerung ist ein Signal von −1 (einfahren) bis 1 (ausfahren). Die Lastkraft wirkt auf den Druck und zurück. Zweiter Zylinder an derselben Pumpe oder Versorgung: quelle V
+hydraulický válec	Hydraulikzylinder
+chybí body tabulky, aspoň dva	Tabellenpunkte fehlen, mindestens zwei
+chybí čas výpočtu	die Rechenzeit fehlt
+chybí čísla čitatele nebo jmenovatele, první číslo jmenovatele nesmí být nula	Zahlen des Zählers oder Nenners fehlen, die erste Zahl des Nenners darf nicht null sein
+chybí doba rampy	die Rampenzeit fehlt
+chybí hmotnost	die Masse fehlt
+chybí mez	die Grenze fehlt
+chybí moment setrvačnosti	das Trägheitsmoment fehlt
+chybí perioda vzorkování	die Abtastzeit fehlt
+chybí poloměr	der Radius fehlt
+chybí poměrný útlum	der Dämpfungsgrad fehlt
+chybí přechody stavů	die Zustandsübergänge fehlen
+chybí rameno	der Hebelarm fehlt
+chybí řada {0}	die Reihe {0} fehlt
+chybí stoupání	die Steigung fehlt
+chybí tuhost dorazu	die Steifigkeit des Anschlags fehlt
+chybí, kde doraz začíná: nad nebo pod polohou	es fehlt, wo der Anschlag beginnt: über oder unter einer Lage
+integrál	Integral
+jména s mezerou, prázdné = hlavní	Namen mit Leerzeichen, leer = die wichtigsten
+Jméno	Name
+jméno {0} je použité dvakrát	der Name {0} ist doppelt vergeben
+jméno smí mít jen písmena a číslice a začíná písmenem	ein Name darf nur Buchstaben und Ziffern enthalten und beginnt mit einem Buchstaben
+jmenovatel	Nenner
+K = páka V rameno 80 mm setrvačnost 0.5 kgm2	K = hebel V arm 80 mm trägheit 0.5 kgm2
+K = pružina M 800 N/m	K = feder M 800 N/m
+k dispozici je {0}	vorhanden: {0}
+kmitavý článek 2. řádu	Schwingglied 2. Ordnung
+kosinus úhlu	Kosinus des Winkels
+Logika	Logik
+M = hmota 5 kg tření 20 N dorazy 0 300 mm	M = masse 5 kg reibung 20 N anschläge 0 300 mm
+M = motor R 0.5 L 1 mH k 0.05 J 1e-4 napětí u	M = motor R 0.5 L 1 mH k 0.05 J 1e-4 spannung u
+Má dosáhnout	Soll erreichen
+má víc řešení	hat mehrere Lösungen
+má zesílení 1 nebo větší	hat eine Verstärkung von 1 oder mehr
+Mechanika	Mechanik
+mechanika {0}	Mechanik {0}
+mechanika: posuvná a rotační hmota se třením, dorazy a sklonem, pružina, tlumič, pružný doraz, převod, šroub, pastorek a páka. Hmotnost nebo moment setrvačnosti z otevřeného dílu či součásti sestavy: M = hmota díl "Píst", R = setrvačník díl "Hřídel" osa z	Mechanik: geradlinige und drehende Masse mit Reibung, Anschlägen und Neigung, Feder, Dämpfer, elastischer Anschlag, Getriebe, Spindel, Ritzel und Hebel. Masse oder Trägheitsmoment aus dem offenen Teil oder einer Baugruppenkomponente: M = masse teil "Kolben", R = schwungrad teil "Welle" achse z
+menší než	kleiner als
+mez	Grenze
+Mez: signál	Grenze: Signal
+Meze výpočtu: každé těleso má jeden směr pohybu, suché tření je proti rámu, převody jsou tuhé. Ověřeno proti přesným řešením (hmota s pružinou, pohon s motorem, servo, PID, vzorkovaný regulátor), ne měřením vašeho stroje.	Grenzen der Rechnung: jeder Körper hat eine Bewegungsrichtung, trockene Reibung wirkt gegen das Gestell, Übersetzungen sind starr. Geprüft gegen exakte Lösungen (Masse mit Feder, Motorantrieb, Servo, PID, abgetasteter Regler), nicht durch Messung Ihrer Maschine.
+mezi čitatelem a jmenovatelem chybí lomítko	zwischen Zähler und Nenner fehlt der Schrägstrich
+motor	Motor
+Motor s regulátorem otáček a skokem zátěže	Motor mit Drehzahlregler und Lastsprung
+motoru chybí napětí: signál, nebo číslo	dem Motor fehlt die Spannung: ein Signal oder eine Zahl
+na konci {0}, nejméně {1}, nejvíc {2}	am Ende {0}, kleinster {1}, größter {2}
+na napětí signál převeď zesílením nebo regulátorem	das Signal mit einer Verstärkung oder einem Regler in eine Spannung umrechnen
+na sílu signál převeď zesílením nebo regulátorem	das Signal mit einer Verstärkung oder einem Regler in eine Kraft umrechnen
+napiš jméno jiného prvku, u tělesa s tečkou: M.x poloha, M.v rychlost	Namen eines anderen Elements schreiben, beim Körper mit Punkt: M.x Lage, M.v Geschwindigkeit
+napiš jméno jiného válce stejného druhu	Namen eines anderen Zylinders derselben Art schreiben
+napiš třeba 0,01 kgm2	zum Beispiel 0.01 kgm2 schreiben
+napiš třeba 5 kg	zum Beispiel 5 kg schreiben
+napiš třeba: {0}	zum Beispiel: {0}
+napiš třeba: mez V.pa nejvýš 250 bar	zum Beispiel: grenze V.pa höchstens 250 bar
+nárazy na doraz	Aufschlag am Anschlag
+nebo	oder
+necitlivost	Totzone
+nejdřív zadej hmotu, rotor, motor nebo válec	zuerst eine Masse, ein Schwungrad, einen Motor oder einen Zylinder eingeben
+nejdřív zadej válec, se kterým se zdroj sdílí	zuerst den Zylinder eingeben, mit dem die Quelle geteilt wird
+Nejméně	Mindestens
+Nejpozději do	Spätestens bis
+největší změna za sekundu	größte Änderung je Sekunde
+Nejvýš	Höchstens
+O = obvod U1 A 0 = u | R1 A B 0.5 | M1 B 0 dc R 0.5 L 1 mH k 0.05 J 1e-4	O = schaltung U1 A 0 = u | R1 A B 0.5 | M1 B 0 dc R 0.5 L 1 mH k 0.05 J 1e-4
+obecný přenos	allgemeine Übertragungsfunktion
+obvod tu nemá jednoznačné řešení	die Schaltung hat hier keine eindeutige Lösung
+odmocnina	Wurzel
+odskok	Rückprall
+Ohřev s dvoupolohovým regulátorem	Heizung mit Zweipunktregler
+okolní tlak na pístnici	Umgebungsdruck auf die Kolbenstange
+omez dělitele mezí, která nulu neobsahuje	den Divisor auf einen Bereich ohne null begrenzen
+omezení strmosti	Anstiegsbegrenzung
+opak	Gegenteil
+osa je x, y nebo z	die Achse ist x, y oder z
+otevřený díl je „{0}“, ne „{1}“	das offene Teil ist „{0}“, nicht „{1}“
+otevřený dokument je 2D výkres, hmotnost má jen díl nebo sestava	das offene Dokument ist eine 2D-Zeichnung, eine Masse hat nur ein Teil oder eine Baugruppe
+otevři díl nebo sestavu, nebo napiš číslo	Teil oder Baugruppe öffnen oder eine Zahl schreiben
+otevři díl nebo sestavu, ve které součást je, nebo napiš číslo	Teil oder Baugruppe öffnen, in der die Komponente ist, oder eine Zahl schreiben
+P = pastorek M poloměr 30 mm hmota 40 kg	P = ritzel M radius 30 mm masse 40 kg
+P = převod M 10 setrvačnost 0.02 kgm2	P = getriebe M 10 trägheit 0.02 kgm2
+páka	Hebel
+paměť	Merker
+pásmo necitlivosti	Totzone
+pastorek a hřeben	Ritzel und Zahnstange
+perioda vzorkování	Abtastzeit
+pevný doraz patří k tělesu, které se hýbe samo	ein harter Anschlag gehört zu einem Körper, der sich selbst bewegt
+pneumatický válec	Pneumatikzylinder
+počáteční poloha	Anfangslage
+počáteční poloha leží mimo zdvih	die Anfangslage liegt außerhalb des Hubs
+počáteční poloha leží za dorazem	die Anfangslage liegt hinter dem Anschlag
+počáteční rychlost	Anfangsgeschwindigkeit
+počátek leží mimo meze	der Anfangswert liegt außerhalb der Grenzen
+pod {0}	unter {0}
+podíl	Quotient
+podmínka	Bedingung
+pohon čerpadla	Pumpenantrieb
+Pohony	Antriebe
+pohybový šroub	Bewegungsspindel
+poloha dorazu	Lage des Anschlags
+poloha v tíži	Höhe im Schwerefeld
+poměrný útlum	Dämpfungsgrad
+porovnávej a sčítej jen stejné veličiny	nur gleiche Größen vergleichen und addieren
+posuvná hmota	geradlinig bewegte Masse
+posuvnou hmotu nejde pevně spojit s otočným tělesem	eine geradlinig bewegte Masse lässt sich nicht starr mit einem drehenden Körper verbinden
+použij pružný doraz: D = doraz {0} nad 100 mm tuhost 1e6 N/m	elastischen Anschlag verwenden: D = anschlag {0} über 100 mm steifigkeit 1e6 N/m
+použij stejnosměrný motor, nebo obvod spočítej příkazem obvod	Gleichstrommotor verwenden oder die Schaltung mit dem Befehl schaltung rechnen
+prázdné = 2 %	leer = 2 %
+průběh	Verlauf
+průběh z bodů	Verlauf aus Punkten
+pružiny	Federn
+pružný doraz	elastischer Anschlag
+Prvek bere signál jménem jiného prvku. U tělesa je .x poloha a .v rychlost, u válce .pa tlak, u motoru .i proud. Hmotnost z modelu: hmota díl "Název".	Ein Element nimmt ein Signal über den Namen eines anderen Elements. Beim Körper ist .x die Lage und .v die Geschwindigkeit, beim Zylinder .pa der Druck, beim Motor .i der Strom. Masse aus dem Modell: masse teil "Name".
+prvek se píše jméno = druh a údaje	ein Element schreibt man Name = Art und Werte
+předpětí	Vorspannung
+přenos {0}. řádu	Übertragung {0}. Ordnung
+přepínač	Umschalter
+Přesnost výpočtu: hrubý a přesný běh se liší o {0} % rozsahu	Genauigkeit: grober und feiner Lauf unterscheiden sich um {0} % des Bereichs
+převody se počítají bez vůle a bez ztrát; ztráty zadej třením	Übersetzungen werden ohne Spiel und Verluste gerechnet; Verluste als Reibung eingeben
+připiš jednotku k hodnotě prvku {0}, třeba 100 {1}	beim Wert des Elements {0} die Einheit ergänzen, z. B. 100 {1}
+připiš třeba čas 2 s	zum Beispiel zeit 2 s ergänzen
+R = setrvačník 0.01 kgm2	R = schwungrad 0.01 kgm2
+rameno	Hebelarm
+rampa	Rampe
+regulátor PID	PID-Regler
+regulátor, mechanika, válce a motory v jednom výpočtu v čase: ustálení, přejezd, síly, energie	Regler, Mechanik, Zylinder und Motoren in einer Zeitberechnung: Einschwingen, Überschwingen, Kräfte, Energie
+regulátoru chybí zesílení P, I nebo D	dem Regler fehlt die Verstärkung P, I oder D
+Regulátory	Regler
+regulátory, vzorkování a logika: PID s mezemi (integrál se při omezení zastaví) a s periodou vzorkování, číslicový přenos, relé s hysterezí, porovnání, zároveň, nebo, ne, přepínač, paměť, časovač a stavy s přechody	Regler, Abtastung und Logik: PID mit Grenzen (das Integral hält bei Begrenzung an) und mit Abtastzeit, digitale Übertragung, Relais mit Hysterese, Vergleich, und, oder, nicht, Umschalter, Merker, Zeitglied und Zustände mit Übergängen
+relé	Relais
+relé a porovnání dej hysterezi, doraz a pružinu změkči, ke skoku přidej filtr	Relais und Vergleichen eine Hysterese geben, Anschläge und Federn weicher machen, dem Sprung einen Filter ergänzen
+relé bez hystereze by kmitalo nekonečně rychle: horní mez musí být nad dolní	ein Relais ohne Hysterese würde unendlich schnell schalten: die obere Schwelle muss über der unteren liegen
+relé s hysterezí	Relais mit Hysterese
+rotační hmota	drehende Masse
+rozepne pod	schaltet aus unter
+řady x a y musí růst a mít aspoň dvě hodnoty	die Reihen x und y müssen steigen und mindestens zwei Werte haben
+řízení	Steuerung
+řízení {0}	Regelung {0}
+S = šroub M stoupání 5 mm hmota 40 kg	S = spindel M steigung 5 mm masse 40 kg
+sepne nad	schaltet ein über
+Schéma soustavy	Systemschema
+signál	Signal
+signál {0} neexistuje	das Signal {0} existiert nicht
+signál je v {0}, ne v {1}	das Signal ist in {0}, nicht in {1}
+signály a bloky: zdroje, součet, násobení, integrál, derivace s filtrem, přenos (čitatel / jmenovatel od nejvyšší mocniny), omezení, strmost, necitlivost, vůle, zpoždění a tabulky; krátce i e = w - M.x, y = 3 * u	Signale und Blöcke: Quellen, Summe, Multiplikation, Integral, Ableitung mit Filter, Übertragung (Zähler / Nenner ab der höchsten Potenz), Begrenzung, Anstieg, Totzone, Spiel, Totzeit und Tabellen; kurz auch e = w - M.x, y = 3 * u
+sílu, sklon, dobu a meze válce zadej jinými prvky soustavy	Kraft, Neigung, Zeit und Grenzen des Zylinders mit anderen Elementen des Systems eingeben
+sinus	Sinus
+sinus úhlu	Sinus des Winkels
+skok	Sprung
+skok hodnoty	Wertsprung
+součet a rozdíl	Summe und Differenz
+součin	Produkt
+soustava	System
+Soustava	System
+soustava je nestabilní, nebo prvek dělí nulou	das System ist instabil oder ein Element teilt durch null
+soustava M = hmota 2 kg; K = pružina M 200 N/m; B = tlumič M 8 Ns/m; F = síla M 20 N; čas 3 s; cíl M.x 100 mm ±5 % do 2 s	system M = masse 2 kg; K = feder M 200 N/m; B = dämpfer M 8 Ns/m; F = kraft M 20 N; zeit 3 s; ziel M.x 100 mm ±5 % innerhalb 2 s
+soustava nemá žádné prvky	das System hat keine Elemente
+soustava r = relé T 80 76 výstup 0 1000; q = zesílení r 0.12; T = přenos q 1 / 200 1; čas 600 s; mez T nejvýš 90; sleduj T r	system r = relais T 80 76 ausgang 0 1000; q = verstärkung r 0.12; T = übertragung q 1 / 200 1; zeit 600 s; grenze T höchstens 90; zeige T r
+soustava rovnic nemá řešení	das Gleichungssystem hat keine Lösung
+Soustava v čase	System über der Zeit
+soustava w = skok 100 mm; e = w - M.x; u = pid e P 400 I 1500 D 40; M = hmota 2 kg; K = pružina M 200 N/m; F = síla M u; čas 2 s; [cíl M.x 100 mm ±2 % do 1 s]; [graf] – každý prvek je jméno = druh a údaje, oddělují se středníkem	system w = sprung 100 mm; e = w - M.x; u = pid e P 400 I 1500 D 40; M = masse 2 kg; K = feder M 200 N/m; F = kraft M u; zeit 2 s; [ziel M.x 100 mm ±2 % innerhalb 1 s]; [diagramm] – jedes Element ist Name = Art und Werte, getrennt durch Strichpunkt
+soustava w = skok 1500 ot/min; e = w - M.v; u = pid e P 0.2 I 10 meze -24 24; M = motor R 0.5 L 1 mH k 0.05 J 1e-4 napětí u; z = skok -0.1 Nm v 0.2 s; Zt = moment M z; čas 0.5 s; cíl M.v 1500 ot/min ±1 % do 0.3 s	system w = sprung 1500 U/min; e = w - M.v; u = pid e P 0.2 I 10 grenzen -24 24; M = motor R 0.5 L 1 mH k 0.05 J 1e-4 spannung u; z = sprung -0.1 Nm bei 0.2 s; Zt = drehmoment M z; zeit 0.5 s; ziel M.v 1500 U/min ±1 % innerhalb 0.3 s
+soustava w = skok 300 mm; e = w - V.x; u = zesílení e 20; V = hydraulika servo 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min ventil 40 l/min 70 bar hmotnost 500 řízení u počátek 100; f = skok -10 kN v 1.5 s; Z = síla V f; čas 2 s; cíl V.x 300 mm ±1 mm do 1.8 s; mez V.pa nejvýš 250 bar	system w = sprung 300 mm; e = w - V.x; u = verstärkung e 20; V = hydraulik servo 63/36 hub 400 druck 160 bar pumpe 40 l/min ventil 40 l/min 70 bar masse 500 steuerung u anfang 100; f = sprung -10 kN bei 1.5 s; Z = kraft V f; zeit 2 s; ziel V.x 300 mm ±1 mm innerhalb 1.8 s; grenze V.pa höchstens 250 bar
+soustava w = skok 50 mm; e = w - S.x; u = pid e P 800 D 20 meze -24 24; M = motor R 0.5 L 1 mH k 0.05 J 1e-4 napětí u; S = šroub M stoupání 10 mm hmota 20 kg tření 30 N; čas 1 s; cíl S.x 50 mm ±1 mm do 0.6 s přejezd 5 %; mez M.i nejvýš 60 A	system w = sprung 50 mm; e = w - S.x; u = pid e P 800 D 20 grenzen -24 24; M = motor R 0.5 L 1 mH k 0.05 J 1e-4 spannung u; S = spindel M steigung 10 mm masse 20 kg reibung 30 N; zeit 1 s; ziel S.x 50 mm ±1 mm innerhalb 0.6 s überschwingen 5 %; grenze M.i höchstens 60 A
+Soustava: {0}; čas {1}, stavů {2}	System: {0}; Zeit {1}, Zustände {2}
+spoj je převodem (pastorek, šroub, páka)	mit einer Übersetzung verbinden (Ritzel, Spindel, Hebel)
+stálá hodnota	fester Wert
+stavy	Zustände
+stejnosměrný motor a elektrický obvod v soustavě: zátěž hřídele se vrací do proudu. Obvod se píše jako příkaz obvod s oddělovačem |, zdroj U, I nebo spínač S řídí signál zápisem = u; napětí uzlu je O.u.B, proud prvku O.i.R1, motor v obvodu O.M1	Gleichstrommotor und Schaltung im System: die Wellenlast wirkt auf den Strom zurück. Die Schaltung schreibt man wie den Befehl schaltung mit dem Trennzeichen |, eine Quelle U, I oder einen Schalter S steuert ein Signal mit = u; die Knotenspannung ist O.u.B, der Strom des Elements O.i.R1, ein Motor in der Schaltung O.M1
+stlačený olej	komprimiertes Öl
+stlačený vzduch ze zdroje	Druckluft aus der Quelle
+strmost	Anstieg
+Stůl na pohybovém šroubu s regulací polohy	Tisch auf einer Bewegungsspindel mit Lageregelung
+škrcení ve ventilu a vedení	Drosselung in Ventil und Leitungen
+tabulka ze dvou veličin	Tabelle aus zwei Größen
+těleso {0} neexistuje	der Körper {0} existiert nicht
+tento prvek obvodu systémová simulace neumí	dieses Schaltungselement kann die Systemsimulation nicht
+teplo stěnami	Wärme durch die Wände
+teplo v obvodu	Wärme in der Schaltung
+Ti a Td platí jen se složkou P	Ti und Td gelten nur mit dem P-Anteil
+tlumič	Dämpfer
+tlumiče	Dämpfer
+Tolerance ±	Toleranz ±
+Tolerance, přejezd, mez a sledované signály	Toleranz, Überschwingen, Grenze und beobachtete Signale
+třeba skok, pid, hmota, pružina, síla, motor, hydraulika; součet se píše e = w - M.x	zum Beispiel sprung, pid, masse, feder, kraft, motor, hydraulik; eine Summe schreibt man e = w - M.x
+tření	Reibung
+tření při rozjezdu	Losbrechreibung
+u = pid e P 100 I 20 D 5 meze -10 10	u = pid e P 100 I 20 D 5 grenzen -10 10
+V = hydraulika servo 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min ventil 40 l/min 70 bar hmotnost 500 řízení u	V = hydraulik servo 63/36 hub 400 druck 160 bar pumpe 40 l/min ventil 40 l/min 70 bar masse 500 steuerung u
+V = pneumatika válec 32/12 zdvih 200 tlak 6 bar rozvodič C 2 b 0.3 hmotnost 5 řízení u	V = pneumatik zylinder 32/12 hub 200 druck 6 bar ventil C 2 b 0.3 masse 5 steuerung u
+válce {0}	Zylinder {0}
+válci chybí řízení: signál od −1 (zasunout) do 1 (vysunout)	dem Zylinder fehlt die Steuerung: ein Signal von −1 (einfahren) bis 1 (ausfahren)
+Veličina	Größe
+větší než	größer als
+vlastní kmitočet	Eigenfrequenz
+vlastní model	eigenes Modell
+vlastní modely {0}	eigene Modelle {0}
+vlož do smyčky zpoždění, přenos 1. řádu nebo integrátor	in die Schleife eine Totzeit, eine Übertragung 1. Ordnung oder einen Integrator einfügen
+vlož do smyčky zpoždění, přenos 1. řádu nebo integrátor, nebo zmenši její zesílení	in die Schleife eine Totzeit, eine Übertragung 1. Ordnung oder einen Integrator einfügen oder ihre Verstärkung senken
+vlož mezi ně zpoždění o jeden vzorek nebo spojitý prvek	dazwischen eine Verzögerung um einen Abtastwert oder ein kontinuierliches Element einfügen
+vnější síly	äußere Kräfte
+volná poloha	freie Lage
+vstup	Eingang
+vstup zvenčí	Eingang von außen
+vyberte soustavu, hodnoty pak upravíte…	System wählen, Werte danach anpassen…
+výpočet trvá moc dlouho a skončil v čase {0} s z {1} s	die Rechnung dauert zu lange und endete bei {0} s von {1} s
+výpočet uvázl: něco se přepíná nekonečně rychle, nebo je některý prvek příliš tuhý	die Rechnung ist steckengeblieben: etwas schaltet unendlich schnell, oder ein Element ist zu steif
+výstup rozepnuto	Ausgang aus
+výstup sepnuto	Ausgang ein
+vzduch v objemech	Luft in den Volumen
+vzduch vypuštěný ven	nach außen abgeblasene Luft
+Vzor: {0}	Muster: {0}
+Vzoreček	Formel
+vzorek	Abtaster
+vzorkované prvky se ve smyčce potřebují ve stejném okamžiku	abgetastete Elemente in einer Schleife brauchen einander im selben Augenblick
+vzorkování	Abtastung
+w = konst 5 bar	w = konstante 5 bar
+w = průběh 0:0 1:50 2:0 mm	w = verlauf 0:0 1:50 2:0 mm
+w = rampa 100 mm za 0.5 s	w = rampe 100 mm in 0.5 s
+w = sinus 10 mm 2 Hz	w = sinus 10 mm 2 Hz
+w = skok 100 mm v 0.1 s	w = sprung 100 mm bei 0.1 s
+w = vstup 0 mm	w = eingang 0 mm
+y = časovač a 0.5 s	y = zeitglied a 0.5 s
+y = číslicový u 0.5 / 1 -0.5 vzorek 10 ms	y = digital u 0.5 / 1 -0.5 abtastung 10 ms
+y = derivace u filtr 5 ms	y = ableitung u filter 5 ms
+y = filtr u 50 ms	y = pt1 u 50 ms
+y = integrál u	y = integral u
+y = kmitavý u 5 Hz útlum 0.7	y = pt2 u 5 Hz dämpfung 0.7
+y = mapa a b x 0 1 y 0 1 z 0 4 8 20	y = kennfeld a b x 0 1 y 0 1 z 0 4 8 20
+y = nebo a b	y = oder a b
+y = necitlivost u 0.5	y = totzone u 0.5
+y = omezení u -10 10	y = begrenzung u -10 10
+y = paměť a b	y = merker a b
+y = podíl a b	y = quotient a b
+y = přenos u 1 3 / 1 3 2	y = übertragung u 1 3 / 1 3 2
+y = přepínač a 5 b	y = umschalter a 5 b
+y = relé e 1 -1 [výstup 24 0]	y = relais e 1 -1 [ausgang 24 0]
+y = součin a b	y = produkt a b
+y = stavy 0>1 a 1>2 po 0.5 s 2>0 b	y = zustände 0>1 a 1>2 nach 0.5 s 2>0 b
+y = strmost u 50 mm/s	y = anstieg u 50 mm/s
+y = tabulka u 0:0 1:10 2:15	y = tabelle u 0:0 1:10 2:15
+y = vůle u 0.5 mm	y = spiel u 0.5 mm
+y = vzorek u 10 ms	y = abtaster u 10 ms
+y = zároveň a b	y = und a b
+y = zesílení u 5	y = verstärkung u 5
+y = zpoždění u 20 ms	y = totzeit u 20 ms
+Z = moment M -0.1 Nm	Z = drehmoment M -0.1 Nm
+z dílu	aus Teil
+za rovnítkem chybí druh prvku	nach dem Gleichheitszeichen fehlt die Art des Elements
+zadej hodnotu jako prvek s jednotkou, třeba m = konst 50 {0}	den Wert als Element mit Einheit eingeben, z. B. m = konstante 50 {0}
+zapnutí	Setzen
+zároveň	und
+zátěž třeba: Z = síla {0} -5 kN	Last zum Beispiel: Z = kraft {0} -5 kN
+zdroj {0} neexistuje	die Quelle {0} existiert nicht
+Zdroje signálu	Signalquellen
+zesílení	Verstärkung
+zkrať čas, zmenši tuhosti, nebo vynech prvky s velmi krátkou časovou konstantou	Zeit kürzen, Steifigkeiten verringern oder Elemente mit sehr kurzer Zeitkonstante weglassen
+zpoždění	Totzeit
+ztráty čerpadla	Pumpenverluste
+zvenčí jde měnit jen vstup	von außen lässt sich nur ein Eingang ändern
+#!dynamic
+soustava nevyhovuje: {0}	das System erfüllt die Anforderung nicht: {0}
+soustava – pozor: {0}	System – Achtung: {0}
+Soustava v čase (soustava …)	System über der Zeit (system …)
+uprav prvek, který závěr jmenuje: zesílení nebo tlumení regulátoru, větší pohon, menší zátěž, delší čas; průběh ukáže graf	das im Ergebnis genannte Element ändern: Verstärkung oder Dämpfung des Reglers, stärkerer Antrieb, kleinere Last, mehr Zeit; den Verlauf zeigt das Diagramm
+doplň nebo uprav prvek, který závěr jmenuje (rozsah tabulky, filtr, tlumení); mimo ověřený rozsah je výsledek jen orientační	das im Ergebnis genannte Element ergänzen oder ändern (Tabellenbereich, Filter, Dämpfung); außerhalb des geprüften Bereichs ist das Ergebnis nur ein Richtwert

@@ -145,10 +145,12 @@ export async function bundleRemote(o = {}) {
   if (res.imports.filter((x) => x !== DYN).length || code.includes(DYN)) throw new Error(`svazek nesmí nic importovat: ${[...res.imports, ...bad].slice(0, 5).join(", ")}`);
   // hostitel bez `process` (Edge runtime): kód čte jen nepovinné proměnné prostředí
   // slovníky a dlouhé texty stlačené (na třetinu) – rozbalí se jednou při startu
-  const z = zlib.deflateRawSync(Buffer.from(JSON.stringify({ d: packed, t: lifted.texts })), { level: 9 }).toString("base64");
+  // český klíč je uložený jednou pro oba jazyky a překlady leží hned u něj (menší a lépe se stlačí)
+  const rows = [...new Set([...Object.keys(packed.en), ...Object.keys(packed.de)])].map((k) => [k, packed.en[k] ?? 0, packed.de[k] ?? 0]);
+  const z = zlib.deflateRawSync(Buffer.from(JSON.stringify({ d: rows, t: lifted.texts })), { level: 9 }).toString("base64");
   code = [
     "globalThis.process??={env:{}};globalThis.process.env??={};",
-    `{const x=JSON.parse(await new Response(new Blob([Uint8Array.from(atob("${z}"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());globalThis.__mcadDict=x.d;globalThis.__mcadText=x.t}`,
+    `{const x=JSON.parse(await new Response(new Blob([Uint8Array.from(atob("${z}"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());const d=i=>Object.fromEntries(x.d.flatMap(r=>r[i]===0?[]:[[r[0],r[i]]]));globalThis.__mcadDict={en:d(1),de:d(2)};globalThis.__mcadText=x.t}`,
     code,
   ].join("\n");
   const sha = crypto.createHash("sha256").update(code).digest("hex");

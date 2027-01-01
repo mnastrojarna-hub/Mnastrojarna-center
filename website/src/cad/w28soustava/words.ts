@@ -1,0 +1,124 @@
+/** Vlna 28, LT28-06 – slova příkazu `soustava` v cs, en a de. */
+import { fold } from "../w28potrubi/units";
+
+export type Word =
+  | "const" | "step" | "ramp" | "sine" | "series" | "input" | "sum" | "mul" | "div" | "gain" | "abs" | "sqrt" | "sin" | "cos" | "square" | "int" | "der" | "tf" | "lag" | "pt2" | "limit" | "slew" | "dead" | "play" | "delay"
+  | "relay" | "table" | "map" | "more" | "less" | "and" | "or" | "not" | "switch" | "latch" | "timer" | "states" | "pid" | "hold" | "ztf"
+  | "mass" | "rotor" | "gear" | "screw" | "pinion" | "lever" | "spring" | "damper" | "stopper" | "force" | "torque" | "motor" | "circuit" | "hydro" | "pneu";
+export type Opt =
+  | "time" | "goal" | "bound" | "show" | "chart" | "scheme" | "at" | "from" | "init" | "speed" | "friction" | "start" | "stops" | "bounce" | "vertical" | "slope" | "on" | "pitch" | "radius" | "arm" | "inertia" | "mass" | "free" | "preload"
+  | "stiff" | "damping" | "above" | "below" | "quad" | "filter" | "limits" | "sample" | "gain" | "offset" | "phase" | "after" | "max" | "min" | "within" | "over" | "tol" | "axis" | "part" | "voltage" | "control" | "source" | "prop" | "per";
+
+const table = <K extends string>() => {
+  const t: Record<string, K> = Object.create(null);
+  return { t, add: (k: K, ...w: string[]) => w.forEach((x) => (t[fold(x)] = k)) };
+};
+const W = table<Word>();
+W.add("const", "konst", "konstanta", "constant", "const", "konstante");
+W.add("step", "skok", "step", "sprung");
+W.add("ramp", "rampa", "ramp", "rampe");
+W.add("sine", "sinus", "sine");
+W.add("series", "průběh", "profile", "verlauf");
+W.add("input", "vstup", "input", "eingang");
+W.add("sum", "součet", "sum", "summe");
+W.add("mul", "součin", "product", "produkt");
+W.add("div", "podíl", "quotient");
+W.add("gain", "zesílení", "gain", "verstärkung");
+W.add("abs", "abs", "absolutní", "absolute", "betrag");
+W.add("sqrt", "odmocnina", "sqrt", "wurzel");
+W.add("sin", "sin");
+W.add("cos", "cos");
+W.add("square", "mocnina", "square", "quadrat");
+W.add("int", "integrál", "integral");
+W.add("der", "derivace", "derivative", "ableitung");
+W.add("tf", "přenos", "transfer", "übertragung");
+W.add("lag", "filtr", "filter", "pt1");
+W.add("pt2", "kmitavý", "second-order", "pt2");
+W.add("limit", "omezení", "limit", "begrenzung");
+W.add("slew", "strmost", "slew", "anstieg");
+W.add("dead", "necitlivost", "deadband", "totzone");
+W.add("play", "vůle", "backlash", "spiel");
+W.add("delay", "zpoždění", "delay", "totzeit");
+W.add("relay", "relé", "relay", "relais");
+W.add("table", "tabulka", "table", "tabelle");
+W.add("map", "mapa", "map", "kennfeld");
+W.add("more", "větší", "greater", "größer");
+W.add("less", "menší", "less", "kleiner");
+W.add("and", "zároveň", "and", "und");
+W.add("or", "nebo", "or", "oder");
+W.add("not", "ne", "not", "nicht");
+W.add("switch", "přepínač", "switch", "umschalter");
+W.add("latch", "paměť", "latch", "merker");
+W.add("timer", "časovač", "timer", "zeitglied");
+W.add("states", "stavy", "states", "zustände");
+W.add("pid", "pid");
+W.add("hold", "vzorek", "sample", "abtaster");
+W.add("ztf", "číslicový", "digital");
+W.add("mass", "hmota", "mass", "masse");
+W.add("rotor", "setrvačník", "rotor", "flywheel", "schwungrad");
+W.add("gear", "převod", "gear", "getriebe");
+W.add("screw", "šroub", "screw", "spindel");
+W.add("pinion", "pastorek", "pinion", "ritzel");
+W.add("lever", "páka", "lever", "hebel");
+W.add("spring", "pružina", "spring", "feder");
+W.add("damper", "tlumič", "damper", "dämpfer");
+W.add("stopper", "doraz", "stop", "anschlag");
+W.add("force", "síla", "force", "kraft");
+W.add("torque", "moment", "torque", "drehmoment");
+W.add("motor", "motor");
+W.add("circuit", "obvod", "circuit", "schaltung");
+W.add("hydro", "hydraulika", "hydraulics", "hydraulik");
+W.add("pneu", "pneumatika", "pneumatics", "pneumatik");
+
+const O = table<Opt>();
+O.add("time", "čas", "time", "zeit");
+O.add("goal", "cíl", "goal", "ziel");
+O.add("bound", "mez", "bound", "grenze");
+O.add("show", "sleduj", "show", "zeige");
+O.add("chart", "graf", "chart", "diagramm");
+O.add("scheme", "schéma", "scheme", "schema");
+O.add("at", "v", "ve", "at", "bei");
+O.add("from", "z", "ze", "from", "von");
+O.add("init", "počátek", "initial", "anfang");
+O.add("speed", "rychlost", "speed", "geschwindigkeit");
+O.add("friction", "tření", "friction", "reibung");
+O.add("start", "rozjezd", "breakaway", "losbrechen");
+O.add("stops", "dorazy", "stops", "anschläge");
+O.add("bounce", "odskok", "restitution", "rückprall");
+O.add("vertical", "svisle", "vertical", "senkrecht");
+O.add("slope", "sklon", "slope", "neigung");
+O.add("on", "na", "on", "auf");
+O.add("pitch", "stoupání", "lead", "steigung");
+O.add("radius", "poloměr", "radius");
+O.add("arm", "rameno", "arm");
+O.add("inertia", "setrvačnost", "inertia", "trägheit", "j");
+O.add("mass", "hmota", "hmotnost", "mass", "masse");
+O.add("free", "volná", "free", "frei");
+O.add("preload", "předpětí", "preload", "vorspannung");
+O.add("stiff", "tuhost", "stiffness", "steifigkeit");
+O.add("damping", "útlum", "tlumení", "damping", "dämpfung");
+O.add("above", "nad", "above", "über");
+O.add("below", "pod", "below", "unter");
+O.add("quad", "kvadratický", "quadratic", "quadratisch");
+O.add("filter", "filtr", "filter");
+O.add("limits", "meze", "limits", "grenzen");
+O.add("sample", "vzorek", "sample", "abtastung");
+O.add("gain", "zesílení", "gain", "verstärkung");
+O.add("offset", "posun", "offset", "versatz");
+O.add("phase", "fáze", "phase");
+O.add("after", "po", "after", "nach");
+O.add("max", "nejvýš", "max", "höchstens");
+O.add("min", "nejméně", "least", "mindestens");
+O.add("within", "do", "within", "innerhalb");
+O.add("over", "přejezd", "overshoot", "überschwingen");
+O.add("tol", "±", "+-", "tolerance", "toleranz");
+O.add("axis", "osa", "axis", "achse");
+O.add("part", "díl", "součást", "part", "teil");
+O.add("voltage", "napětí", "voltage", "spannung");
+O.add("control", "řízení", "control", "steuerung");
+O.add("source", "zdroj", "source", "quelle");
+O.add("prop", "proporcionální", "proportional", "stetig");
+O.add("per", "za", "over", "in");
+
+export const wordOf = (s: string | undefined): Word | undefined => (s === undefined ? undefined : W.t[fold(s)]);
+export const optOf = (s: string | undefined): Opt | undefined => (s === undefined ? undefined : O.t[fold(s)]);

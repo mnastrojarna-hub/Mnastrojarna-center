@@ -237,6 +237,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "hydro.warn": A("doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, dovolený tlak, vedení), a dovolený tlak a rychlost ověř v katalogu válce a hadic", "check"),
   "pneu.fail": A("větší průměr válce, vyšší tlak nebo větší průtok rozvodiče, otevřenější škrcení nebo menší zátěž – závěr říká, co a kde nestačí", "check"),
   "pneu.warn": A("doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, tření), a dovolenou energii dopadu ověř v katalogu válce", "check"),
+  "system.fail": A("uprav prvek, který závěr jmenuje: zesílení nebo tlumení regulátoru, větší pohon, menší zátěž, delší čas; průběh ukáže graf", "check"),
+  "system.warn": A("doplň nebo uprav prvek, který závěr jmenuje (rozsah tabulky, filtr, tlumení); mimo ověřený rozsah je výsledek jen orientační", "check"),
   "circuit.fail": A("větší průřez nebo kratší vedení, jiná charakteristika či proud jištění v místě, které závěr jmenuje; u motoru menší zátěž", "check"),
   "circuit.warn": A("údaj, který závěr jmenuje, zadej přesně (Iz z tabulky uložení, Ri zdroje, záběrný proud); zapojení a ochrany ať zkontroluje elektrikář s oprávněním", "check"),
   "check.hole-missing": A("prvek díry v geometrii díru nemá: uprav polohu nebo hloubku díry (upravit prvek …)", "check"),

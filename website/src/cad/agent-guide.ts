@@ -5270,6 +5270,41 @@ obvod PID1 Y X pid žádaná 3 V Kp 2 Ti 10 ms mez 0 24 V vzorek 1 ms; R1 X Y 10
 - Modely platí při 27 °C, bez vlastního ohřevu a s typickými hodnotami; skutečná součástka má velký rozptyl. Tyristory a průběh
   asynchronního motoru v čase zatím neumí.
 
+## Soustava v čase (\`soustava …\`)
+
+**\`soustava jméno = druh údaje; …; čas 2 s\`** (EN \`system\`, DE \`system\`; v aplikaci Nástroje › Analýza › Výpočty › Soustava v čase)
+počítá řízení, mechaniku, hydraulické a pneumatické válce, motory a obvody v jednom výpočtu. Ovlivňují se navzájem: síla zátěže jde
+do tlaku válce, moment do proudu motoru.
+
+- **Zápis:** prvky odděluje středník, na pořadí nezáleží, velikost písmen ve jménech nerozhoduje. Signál z jiného prvku se bere jménem:
+  \`e = w - M.x\`, \`y = 3 * u\`, \`a = M.x > 50 mm\`. U tělesa je \`.x\` poloha, \`.v\` rychlost, \`.a\` zrychlení; u válce navíc \`.pa\`, \`.pb\`, \`.ps\` tlaky
+  (přetlak) a \`.F\` síla tlaku; u motoru \`.i\`, \`.u\`, \`.M\`; u pružiny, tlumiče a síly \`.F\`; u obvodu \`O.u.B\` napětí uzlu, \`O.i.R1\` proud, \`O.M1\` motor.
+- **Jednotky:** signály z mechaniky mají jednotku, proto ji pište i k žádané hodnotě: \`w = skok 100 mm\`. Chybějící nebo cizí jednotku příkaz odmítne.
+  Regulátor počítá v základních jednotkách (m, rad, m/s, rad/s, Pa, N), zesílení P 400 je tedy 400 N na metr odchylky.
+- **Regulátor:** \`pid e P … I … D …\` nebo \`P … Ti … Td …\`, \`meze -10 10\` (integrál se při omezení zastaví), \`filtr 5 ms\` pro derivaci,
+  \`vzorek 10 ms\` pro číslicový regulátor.
+- **Hmota z modelu:** \`M = hmota díl "Píst"\`, \`R = setrvačník díl "Hřídel" osa z\` vezme hmotnost nebo moment setrvačnosti (osa těžištěm) z otevřeného dílu,
+  ze součásti otevřené sestavy, a bez názvu z celého otevřeného dokumentu.
+- **Převody:** \`převod M 10\` (výstup se točí 10× pomaleji), \`šroub M stoupání 5 mm\`, \`pastorek M poloměr 30 mm\`, \`páka V rameno 80 mm\` (platí do 15°).
+  Jsou tuhé a bez vůle; ztráty zadejte třením.
+- **Válce:** \`V = hydraulika servo …\`, \`hydraulika válec …\`, \`pneumatika válec …\` se stejnými údaji jako samostatné příkazy a k tomu \`řízení u\`:
+  1 vysouvá, −1 zasouvá, 0 stojí; \`počátek 100\` je výchozí poloha v mm. Síla na píst je zvláštní prvek: \`Z = síla V -5 kN\`.
+- **Cíl a mez:** \`cíl M.x 100 mm ±2 % do 1 s přejezd 5 %\` a \`mez V.pa nejvýš 250 bar nejméně 0 bar\`. Bez nich je závěr NEPOSOUZENO.
+
+\`\`\`mcad
+soustava w = skok 100 mm; e = w - M.x; u = pid e P 400 I 1500 D 40; M = hmota 2 kg; K = pružina M 200 N/m; F = síla M u; čas 2 s; cíl M.x 100 mm do 1.5 s
+soustava w = skok 1500 ot/min; e = w - M.v; u = pid e P 0.2 I 10 meze -24 24; M = motor R 0.5 L 1 mH k 0.05 J 1e-4 napětí u; z = skok -0.1 Nm v 0.2 s; Zt = moment M z; čas 0.5 s; graf
+soustava w = skok 300 mm; e = w - V.x; u = zesílení e 20; V = hydraulika servo 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min ventil 40 l/min 70 bar řízení u počátek 100; čas 2 s; cíl V.x 300 mm ±1 mm
+\`\`\`
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí \`system.fail\`, výhrada \`system.warn\`; strojově
+  \`y1="M.x" y1.end y1.min y1.max\`, \`goal1.settle\`, \`goal1.over\`, \`energy.in\`, \`energy.loss\`, \`energy.stored\`, \`reliable\`.
+- Výsledek nese **bilanci energie** (dodáno = ztráty + uloženo; \`energy.miss\` je nesoulad jako poměr) a odhad přesnosti \`num.error\`.
+  Přes 0,5 %, resp. 1 %, nebo mimo rozsah tabulky je \`reliable=no\` a výsledek je jen orientační.
+- **Algebraická smyčka** (blok závisí sám na sobě bez integrálu nebo zpoždění) se řeší v každém kroku a výsledek ji jmenuje. Nemá-li
+  jednoznačné řešení, příkaz ji odmítne; pomůže filtr nebo zpoždění do smyčky.
+- Nepočítá: pohyb ve více osách, vůli v převodech, vypínání jističů, asynchronní motor a polovodiče v obvodu.
+
 ## Potrubí a hydraulika (\`potrubí …\`, \`hydraulika válec …\`)
 
 **\`potrubí <kapalina> <průtok> <úseky> [volby]\`** (EN \`pipe\`, DE \`rohrleitung\`; v aplikaci Nástroje › Analýza › Potrubí a hydraulika)
