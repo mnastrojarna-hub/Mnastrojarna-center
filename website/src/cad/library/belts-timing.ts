@@ -146,7 +146,7 @@ export const timingBelt: Family = {
       const word = k.toLowerCase().replace(".", "\\.");
       const inch = TIMING[k].std === "inch";
       const pre = q.match(new RegExp(`(?:^|[^a-z\\d.])(?:${N}[\\s-]?)?(d?)${word}(?![a-z\\d.])(?:[\\s-]*${N})?(?:[\\s-]+(?:x\\s?)?(\\d{1,3}(?:\\.\\d+)?))?`));
-      if (!pre || (k === "L" && !pre[1] && !/remen l |belt l /.test(q)) || (k === "H" && !pre[1])) continue;
+      if (!pre || (/^[LH]$/.test(k) && !pre[1] && !new RegExp(`(?:remen|belt|riemen) ${word}(?: |$)`).test(q))) continue;
       const first = pre[1] ? Number(pre[1]) : undefined;
       const [L, w] = first !== undefined ? [first, pre[3] ?? pre[4]] : [pre[3] ? Number(pre[3]) : undefined, pre[4]];
       hit = { k, d: !!pre[2], ...(L ? { L: inch ? Math.round(L * 254) / 100 : L } : {}), ...(w ? { w: inch && /^\d{3}$/.test(w) && INCH_WIDTH[w] ? INCH_WIDTH[w] : Number(w) } : {}) };

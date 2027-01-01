@@ -91,7 +91,6 @@ Výpočet modelu, výkresy a soubory vznikají na vašem počítači. Přesné z
 Když prostředí odeslání nepovolí, práce pokračuje a hlášení čeká ve složce výstupu v souboru mcad-reports.json.	If the environment does not allow sending, work continues and the report waits in mcad-reports.json in the output folder.
 odešle se přesně tohle ({0}):	exactly this will be sent ({0}):
 mcad help network = kam MCAD posílá data a co v nich je	mcad help network = where MCAD sends data and what it contains
-Síť a hlášení (kam MCAD posílá data)	Network and reports (where MCAD sends data)
 bezpečnost stroje při výpadku vzduchu	machine safety when air fails
 boční zatížení pístnice	side load on the rod
 dotyk a vůle mezi díly	contact and clearance between parts

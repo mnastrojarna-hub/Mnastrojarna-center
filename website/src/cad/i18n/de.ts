@@ -18086,6 +18086,7 @@ export const DE: Record<string, string> = {
  "sinus úhlu": "Sinus des Winkels",
  "síť": "Netz",
  "síť {0}, těleso {1}": "Netz {0}, Körper {1}",
+ "Síť a hlášení (kam MCAD posílá data)": "Netz und Meldungen (wohin MCAD Daten sendet)",
  "síť CV = dva počty 2 až 40: síť 4 4": "CV-Netz = zwei Anzahlen 2 bis 40: netz 4 4",
  "Síť CV ve směru u (0 = původní)": "CV-Netz in u-Richtung (0 = ursprünglich)",
  "Síť CV ve směru v (0 = původní)": "CV-Netz in v-Richtung (0 = ursprünglich)",
