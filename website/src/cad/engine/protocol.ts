@@ -830,6 +830,11 @@ export class ReportBuilder {
     this.ops++;
     this.times.push({ line, op, ms });
   }
+  /** poslední řádek, který běh provedl bez ✗ (null = neprovedl žádný) */
+  get doneTo(): number | null {
+    const bad = new Set(this.entries.filter((e) => e.level === "error").map((e) => e.line));
+    return this.times.reduce<number | null>((m, t) => (bad.has(t.line) ? m : Math.max(m ?? 0, t.line)), null);
+  }
   /** hlášená paměť (MB) – drží se maximum */
   memory(mb: number): void {
     if (Number.isFinite(mb) && mb > this.peak) this.peak = mb;

@@ -31,3 +31,4 @@ zakázka, její deník a doklad původu: skript založí nový dokument a původ
 skript NENÍ úplná kopie: chybí v něm {0} ručních kót a značek – {1}. Celý dokument přenese soubor .mcad (uložit).	the script is NOT a full copy: {0} manual dimensions and marks are missing – {1}. The .mcad file (save) carries the whole document.
 zdroj kóty	dimension source
 desetinná místa	decimal places
+běh skončil STOP dřív, než se provedl první řádek – relace je beze změny; oprav řádek a pošli skript znovu celý	the run ended with STOP before the first line was executed – the session is unchanged; fix the line and send the whole script again

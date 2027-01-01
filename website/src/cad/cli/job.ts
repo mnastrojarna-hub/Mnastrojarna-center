@@ -144,6 +144,8 @@ export type JobRequest = {
   cont?: { text: string; line: number; next: number };
   /** vrátit relaci (`ws.save()`) po běhu */
   saveSession: boolean;
+  /** relace po běhu žije dál v paměti vlákna (mcad mcp, mcad serve) */
+  lives?: boolean;
   /** prázdný skript není chyba (pokračování relace: `--resume`, HTTP `session`) */
   allowEmpty?: boolean;
   /** id běhu (vlna 22, bod 12): `mcad run` = `r1`, `mcad serve` = id úlohy `j<n>` – `RunReport.run.id`, Σ `run=` */
@@ -714,7 +716,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     // hlavička stavu a pět verdiktů (vlna 25 – engine/agent-state.ts): JSON `agent`, text za Σ (main.ts finishOutput)
     // vlna 25 kolo 4: STOP relaci nemění (cli/session-atomic.ts) – ℹ do protokolu ještě před uzavřením
     await cont?.done();
-    const session = sessionAfterRun(rb, req.saveSession, req.resume, () => ws.save());
+    const session = sessionAfterRun(rb, req.saveSession, req.resume, () => ws.save(), !!req.lives);
     const report = withUserNames(attachAgentState(rb.finish({ ops: parseAgentText(req.script).ops, docs: fin.docs, files, ...(fin.share ? { share: fin.share } : {}) }), ws.present()), ws);
     const done: DoneFile[] = mem ? [...mem.files.values()].map((x) => ({ file: x.file, data: x.data, mime: x.mime })) : files.map((file) => ({ file }));
     post({ t: "done", id, report, files: done, ...(session ? { session } : {}), mem: m });

@@ -4078,7 +4078,8 @@ konci skriptu – konzole prohlížeče i CLI dají pro týž skript stejný vý
 - chyba nebo varování **rozboru** (✗/⚠ na přísném řádku): neprovede se nic, vypíšou se všechny;
 - za běhu **první ⚠ nebo ✗ zastaví** (konzole: „■ přísný režim: zastaveno na řádku N (kód)“, CLI hlavička \`STOP\`, JSON
   \`stopped\`, kód ukončení 2); výstupy \`--formats\` se nezapíšou a **relace se nezmění** (atomicky): s \`--resume\` zůstane
-  \`session.mcad-ws\` ve stavu před během (ℹ \`session.kept\`), bez něj se nezapíše (ℹ \`session.not-saved\`) – oprav řádek
+  \`session.mcad-ws\` ve stavu před během (ℹ \`session.kept\`), bez něj se nezapíše (ℹ \`session.not-saved\`; v \`mcad mcp\` a \`mcad serve\`
+  řádky před STOP v otevřené relaci zůstávají provedené, ℹ \`session.in-memory\` řekne po který) – oprav řádek
   a spusť znovu; \`--formats none\` relaci zapíše vždy (další běh \`--resume\`);
 - model se staví **po každé operaci**, která ho změnila (bez sítě, přírůstkově) – zastaví se na řádku prvku;
 - list výkresu se spočítá **po bloku** po sobě jdoucích příkazů \`výkres …\` (a při \`výkres list …\`), varování listu jdou na
