@@ -15,7 +15,9 @@ validation questions by a rule fixed beforehand (the most right-minus-wrong), ne
                                                                  of 2 or 4 when the model chooses the next piece
                                                   PART: valid | test | all (default)
   memq.py reader OUT_DIR READER_MODEL             the cheapest control: a small reading tool picks the answer out of the paragraph
-  memq.py table  OUT_DIR CSV MODEL ...            the bins for every model and every way of using the memory
+  memq.py table  OUT_DIR CSV MODEL ...            the bins for every model and every way of using the memory ("reader" = the reading tool);
+                                                  also CSV_calibration: a certainty coefficient for every answer (fitted on the
+                                                  validation questions) against how often such answers are really right
 """
 
 import copy, json, os, re, string, sys, time
@@ -189,86 +191,98 @@ def reader(out, name):
 
 
 def table(out, csv, names):
+    """names: model names, or "reader" for the small reading tool.  Also writes CSV with _calibration before .csv."""
     import pandas as pd
-    from transformers import AutoConfig
+    from sklearn.linear_model import LogisticRegression
 
     data, store = json.load(open(f"{out}/items.json")), [norm(s) for s in json.load(open(f"{out}/store.json"))]
     items = {it["id"]: it for it in data["items"]}
-    rng, rows = np.random.default_rng(0), []
+    valid, test = [i for i in items if items[i]["part"] == "valid"], [i for i in items if items[i]["part"] == "test"]
+    rng, rows, calib = np.random.default_rng(0), [], []
 
     def load(tag, setup):
         p = f"{out}/answers_{tag}_{setup}.jsonl" if tag else f"{out}/answers_{setup}.jsonl"
-        return {r["id"]: r for r in map(json.loads, open(p))} if os.path.exists(p) else None
+        got = {r["id"]: r for r in map(json.loads, open(p))} if os.path.exists(p) else {}
+        return got if all(i in got for i in items) else None
 
     def found(r, it, k):
-        """does the memory hold the words of this answer in the paragraphs the address found"""
-        p = norm(r["text"])
-        return any(inside(p, store[i]) for i in ([r["paragraph"]] if r["paragraph"] >= 0 and k == 1 else it["top"][:k]))
+        """does the memory hold the words of this answer: in the pasted paragraph (k = 1) or in the first k found"""
+        return any(inside(norm(r["text"]), store[i]) for i in ([r["paragraph"]] if k == 1 else it["top"][:k]))
+
+    def judge(r, i):
+        return "right" if right(r["text"], items[i]["answers"]) else "wrong"
+
+    def cost(*rs):
+        return sum(r["tokens_in"] + r["tokens_out"] for r in rs)
 
     def threshold(decide):
         """the rule fixed beforehand: on the validation questions, the threshold with the most right minus wrong"""
-        best = (-1e9, -1e9)
-        ids = [i for i in items if items[i]["part"] == "valid"]
-        for cut in sorted({decide(i, None)[2] for i in ids}) + [1e9]:
-            got = [decide(i, cut) for i in ids]
-            best = max(best, (sum(1 if g[0] == "right" else -1 if g[0] == "wrong" else 0 for g in got), -cut))
+        best = (-1e9, 0.0)
+        for cut in sorted({decide(i, None)[2] for i in valid}) + [1e9]:
+            got = [decide(i, cut)[0] for i in valid]
+            best = max(best, (got.count("right") - got.count("wrong"), -cut))
         return -best[1]
 
     for name in names:
-        tag = name.replace("/", "_") if name != "reader" else ""
+        tag = "" if name == "reader" else name.replace("/", "_")
+        size = json.load(open(f"{out}/weights_{tag}.json")) if tag else None
+        A = {s: load(tag, s) for s in ("alone", "pasted", "loop")} if tag else dict(pasted=load("", "reader"))
+        P, schemes = A["pasted"], {}  # label -> (decide(i, cut) -> (bin, tokens, certainty), uses a threshold)
         if tag:
-            cfg = AutoConfig.from_pretrained(name)
-            blocks = json.load(open(f"{out}/weights_{tag}.json"))
-        A = {s: load(tag, s) for s in ("alone", "pasted", "loop", "bias2", "bias4")} if tag else dict(pasted=load("", "reader"))
+            F = A["alone"]
+            schemes["sám, odpoví vždy"] = (lambda i, cut: (judge(F[i], i), cost(F[i]), 0), False)
+            schemes["sám, neodpoví, když si není jistý"] = (lambda i, cut: (judge(F[i], i) if cut is None or F[i]["mean_log"] >= cut else "unknown", cost(F[i]), F[i]["mean_log"]), True)
+            schemes["sám, paměť jen kontroluje"] = (lambda i, cut: (judge(F[i], i) if found(F[i], items[i], 5) else "unknown", cost(F[i]), 0), False)
+            both = {b: {r["id"]: r for r in map(json.loads, open(f"{out}/answers_{tag}_{b}.jsonl"))} for b in ("bias2", "bias4") if os.path.exists(f"{out}/answers_{tag}_{b}.jsonl")}
+            if len(both) == 2:
+                b = max(both, key=lambda b: sum(right(both[b][i]["text"], items[i]["answers"]) for i in valid))
+                B = both[b]
+                if all(i in B for i in test):
+                    schemes[f"sám, slova z paměti mají přednost (+{b[4:]})"] = (lambda i, cut: (judge(B[i], i), cost(B[i]), 0), False)
+            schemes["s vloženým odstavcem, odpoví vždy"] = (lambda i, cut: (judge(P[i], i), cost(P[i]), 0), False)
+            schemes["s vloženým odstavcem, odpověď musí stát v odstavci"] = (lambda i, cut: (judge(P[i], i) if found(P[i], items[i], 1) else "unknown", cost(P[i]), 0), False)
+            schemes["s vloženým odstavcem, musí stát v odstavci a model si musí být jistý"] = (
+                lambda i, cut: (judge(P[i], i) if found(P[i], items[i], 1) and (cut is None or P[i]["mean_log"] >= cut) else "unknown", cost(P[i]), P[i]["mean_log"]), True)
+            if A["loop"]:
+                L = A["loop"]
 
-        def judge(r, it):
-            return "right" if right(r["text"], it["answers"]) else "wrong"
+                def loop(i, cut):
+                    if found(F[i], items[i], 5):  # the memory agrees with the first answer: out, no second round
+                        return judge(F[i], i), cost(F[i]), 0
+                    return (judge(L[i], i) if found(L[i], items[i], 1) else "unknown"), cost(F[i], L[i]), 0
 
-        def cost(*rs):
-            return sum(r["tokens_in"] + r["tokens_out"] for r in rs)
-
-        schemes = {}
-        if tag:
-            schemes["sám, odpoví vždy"] = lambda i, cut: (judge(A["alone"][i], items[i]), cost(A["alone"][i]), 0)
-            schemes["sám, neodpoví, když si není jistý"] = lambda i, cut: ((judge(A["alone"][i], items[i]) if cut is None or A["alone"][i]["mean_log"] >= cut else "unknown"), cost(A["alone"][i]), A["alone"][i]["mean_log"])
-            schemes["sám, paměť jen kontroluje"] = lambda i, cut: ((judge(A["alone"][i], items[i]) if found(A["alone"][i], items[i], 5) else "unknown"), cost(A["alone"][i]), 0)
-            if A["bias2"] and A["bias4"]:
-                both = {b: sum(right(A[b][i]["text"], items[i]["answers"]) for i in items if items[i]["part"] == "valid") for b in ("bias2", "bias4")}
-                b = max(both, key=both.get)
-                if all(i in A[b] for i in items):
-                    schemes[f"sám, slova z paměti mají přednost (+{b[4:]})"] = lambda i, cut, b=b: (judge(A[b][i], items[i]), cost(A[b][i]), 0)
-        P = A["pasted"]
-        label = "s vloženým odstavcem" if tag else "čtecí nástroj nad odstavcem"
-        schemes[f"{label}, odpoví vždy"] = lambda i, cut: (judge(P[i], items[i]), cost(P[i]), 0)
-        if tag:
-            schemes[f"{label}, odpověď musí stát v odstavci"] = lambda i, cut: ((judge(P[i], items[i]) if found(P[i], items[i], 1) else "unknown"), cost(P[i]), 0)
-            schemes[f"{label}, musí stát v odstavci a model si musí být jistý"] = lambda i, cut: ((judge(P[i], items[i]) if found(P[i], items[i], 1) and (cut is None or P[i]["mean_log"] >= cut) else "unknown"), cost(P[i]), P[i]["mean_log"])
+                schemes["smyčka: návrh, kontrola pamětí, druhé kolo, jinak nevím"] = (loop, False)
         else:
-            schemes[f"{label}, smí říct, že odpověď v odstavci není"] = lambda i, cut: ((judge(P[i], items[i]) if cut is None or P[i]["mean_log"] >= cut else "unknown"), cost(P[i]), P[i]["mean_log"])
-        if tag and A["loop"]:
-            def loop(i, cut):
-                first, second = A["alone"][i], A["loop"][i]
-                if found(first, items[i], 5):  # the memory agrees with the first answer: out, no second round
-                    return judge(first, items[i]), cost(first), 0
-                extra = cost(first) + (0 if second.get("same") and False else cost(second))
-                return (judge(second, items[i]) if found(second, items[i], 1) else "unknown"), extra, 0
-            schemes["smyčka: návrh, kontrola pamětí, druhé kolo, jinak nevím"] = loop
-        for label, decide in schemes.items():
-            cut = threshold(decide) if decide(next(iter(items)), None)[2] != 0 or "jistý" in label or "smí říct" in label else None
-            got = {i: decide(i, cut) for i in items if items[i]["part"] == "test"}
+            schemes["čtecí nástroj nad odstavcem, odpoví vždy"] = (lambda i, cut: (judge(P[i], i), cost(P[i]), 0), False)
+            schemes["čtecí nástroj nad odstavcem, smí říct, že odpověď v odstavci není"] = (lambda i, cut: (judge(P[i], i) if cut is None or P[i]["mean_log"] >= cut else "unknown", cost(P[i]), P[i]["mean_log"]), True)
+        for label, (decide, uses) in schemes.items():
+            cut = threshold(decide) if uses else None
+            got = {i: decide(i, cut) for i in test}
             for half, keep in (("vše", None), ("odpověď v paměti je", True), ("odpověď v paměti není", False)):
-                ids = [i for i in got if keep is None or items[i]["kept"] == keep]
+                ids = [i for i in test if keep is None or items[i]["kept"] == keep]
                 bins = np.array([[got[i][0] == b for b in ("right", "wrong", "unknown")] for i in ids])
                 boot = bins[rng.integers(0, len(ids), (2000, len(ids)))].mean(1) * 100
                 tokens = float(np.mean([got[i][1] for i in ids]))
-                row = dict(model=name, megabytes=round(blocks["megabytes"]) if tag else None, way=label, questions=half, n=len(ids),
-                           right=round(bins[:, 0].mean() * 100, 1), wrong=round(bins[:, 1].mean() * 100, 1), unknown=round(bins[:, 2].mean() * 100, 1),
-                           wrong_low=round(float(np.percentile(boot[:, 1], 2.5)), 1), wrong_high=round(float(np.percentile(boot[:, 1], 97.5)), 1),
-                           right_low=round(float(np.percentile(boot[:, 0], 2.5)), 1), right_high=round(float(np.percentile(boot[:, 0], 97.5)), 1),
-                           tokens=round(tokens, 1), madds=round(tokens * blocks["blocks"] / 1e9, 2) if tag else None, threshold=None if cut is None else round(cut, 3))
-                rows.append(row)
+                rows.append(dict(model=name, megabytes=round(size["megabytes"]) if tag else 133, way=label, questions=half, n=len(ids),
+                                 right=round(bins[:, 0].mean() * 100, 1), wrong=round(bins[:, 1].mean() * 100, 1), unknown=round(bins[:, 2].mean() * 100, 1),
+                                 right_low=round(float(np.percentile(boot[:, 0], 2.5)), 1), right_high=round(float(np.percentile(boot[:, 0], 97.5)), 1),
+                                 wrong_low=round(float(np.percentile(boot[:, 1], 2.5)), 1), wrong_high=round(float(np.percentile(boot[:, 1], 97.5)), 1),
+                                 tokens=round(tokens, 1), madds_billion=round(tokens * size["blocks"] / 1e9, 1) if tag else None, threshold=None if cut is None else round(cut, 3)))
+        # the coefficient of certainty: a number from 0 to 1 attached to every answer, fitted on the validation questions
+        # from how sure the model was and whether the memory holds the answer; then checked on the test questions
+        for way, R, k in ((("sám", A.get("alone"), 5), ("s vloženým odstavcem", P, 1)) if tag else (("čtecí nástroj", P, 1),)):
+            feats = lambda ids: np.array([[R[i]["mean_log"], float(found(R[i], items[i], k))] for i in ids])
+            fit = LogisticRegression(C=10.0).fit(feats(valid), [right(R[i]["text"], items[i]["answers"]) for i in valid])
+            stated, truth = fit.predict_proba(feats(test))[:, 1], np.array([right(R[i]["text"], items[i]["answers"]) for i in test])
+            for low in (0.0, 0.2, 0.4, 0.6, 0.8):
+                pick = (stated >= low) & (stated < low + 0.2 + 1e-9)
+                if pick.sum():
+                    calib.append(dict(model=name, way=way, stated_from=low, stated_to=round(low + 0.2, 1), answers=int(pick.sum()), stated_mean=round(float(stated[pick].mean()) * 100, 1), truly_right=round(float(truth[pick].mean()) * 100, 1)))
     pd.DataFrame(rows).to_csv(csv, index=False)
-    print(pd.DataFrame(rows)[["model", "way", "questions", "right", "wrong", "unknown", "tokens"]].to_string())
+    pd.DataFrame(calib).to_csv(csv.replace(".csv", "_calibration.csv"), index=False)
+    pd.set_option("display.width", 250)
+    print(pd.DataFrame(rows)[["model", "way", "questions", "right", "wrong", "unknown", "tokens", "threshold"]].to_string())
+    print(pd.DataFrame(calib).to_string())
 
 
 def weights(out, name):
