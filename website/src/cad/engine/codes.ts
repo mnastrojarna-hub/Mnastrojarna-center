@@ -254,6 +254,8 @@ export const CODES = [
   { code: "tunnel.warn", level: "note", key: "tunel – pozor: {0}" },
   { code: "flow.channel-fail", level: "warn", key: "proudění v dílu nevyhovuje: {0}" },
   { code: "flow.channel-warn", level: "note", key: "proudění v dílu – pozor: {0}" },
+  { code: "hydro.fail", level: "warn", key: "hydraulika nevyhovuje: {0}" },
+  { code: "hydro.warn", level: "note", key: "hydraulika – pozor: {0}" },
   { code: "pneu.fail", level: "warn", key: "pneumatika nevyhovuje: {0}" },
   { code: "pneu.warn", level: "note", key: "pneumatika – pozor: {0}" },
   { code: "check.hole-missing", level: "warn", key: "prvek díry „{0}“ nemá v geometrii díru" },

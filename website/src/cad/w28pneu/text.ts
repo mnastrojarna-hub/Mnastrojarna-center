@@ -7,18 +7,18 @@ import { anr as toAnr } from "./sim";
 import { DM3SBAR, PATM, toQn } from "./air";
 import { cylLimits, ms, wayText, type CylJob, type CylResult, type Run } from "./cylinder";
 import { designLimits, type DesignIn, type DesignOut } from "./design";
-import { stepLimits, stepText, type StepJob, type StepResult } from "./steps";
+import { stepLimits, stepText, type Sequence, type Step, type StepJob, type StepResult } from "./steps";
 import type { TankIn, TankResult } from "./tank";
 
 /** litry při 20 °C a 1 bar */
-const litres = (v: number): string => `${n3(v * 1000)} l`;
+export const litres = (v: number): string => `${n3(v * 1000)} l`;
 const cs = (C: number): string => `${n3(C / DM3SBAR)} dm³/(s·bar)`;
-const mm = (v: number): string => `${n3(v * 1000)} mm`;
+export const mm = (v: number): string => `${n3(v * 1000)} mm`;
 /** závěr; mimo ověřený rozsah se „vyhovuje“ říká jen s výhradou */
 export const judge = (checks: readonly Check[], doubts: readonly string[] = []): Verdict =>
   verdictOf(doubts.length ? [...checks, { state: "warn", text: tr("mimo ověřený rozsah je výsledek jen orientační: {0}", doubts.join(", ")) }] : checks);
-const trust = (doubts: readonly string[]): [string, string][] => [["reliable", doubts.length ? "no" : "yes"], ["doubts", String(doubts.length)]];
-const states = (c: readonly Check[]): string => c.map((x) => `${x.id}:${x.state}`).join(",");
+export const trust = (doubts: readonly string[]): [string, string][] => [["reliable", doubts.length ? "no" : "yes"], ["doubts", String(doubts.length)]];
+export const states = (c: readonly Check[]): string => c.map((x) => `${x.id}:${x.state}`).join(",");
 
 /* ───────── válec ───────── */
 export function cylKv(r: CylResult, j: CylJob): string {
@@ -200,7 +200,7 @@ export function stepKv(r: StepResult, j: StepJob): string {
     ["verdict", judge(r.checks).state],
   ]);
 }
-export const stepRows = (r: StepResult, j: StepJob): string[][] => r.rows.map((x, i) => [`${i + 1}. ${stepText(j.steps[i])}`, ms(x.from), x.to === undefined ? "–" : ms(x.to), x.to === undefined ? "–" : ms(x.to - x.from)]);
+export const stepRows = (r: Sequence, j: { steps: readonly Step[] }): string[][] => r.rows.map((x, i) => [`${i + 1}. ${stepText(j.steps[i])}`, ms(x.from), x.to === undefined ? "–" : ms(x.to), x.to === undefined ? "–" : ms(x.to - x.from)]);
 export function stepLines(r: StepResult, j: StepJob): string[] {
   const out = [judge(r.checks).text];
   if (r.done) out.push(tr("Cyklus {0} trvá {1}", j.steps.map(stepText).join(" "), ms(r.time)));

@@ -32,6 +32,9 @@ export const UNITS = {
   mass: { kg: 1, g: 1e-3, t: 1000 },
   angle: { "°": 1, deg: 1 },
   rate: { "/min": 1, "1/min": 1, "/h": 1 / 60, "/s": 60 },
+  /** řízení: frekvence, zesílení smyčky */
+  freq: { hz: 1 },
+  gain: { "1/s": 1 },
   none: {} as Record<string, number>,
 } satisfies Record<string, Record<string, number>>;
 

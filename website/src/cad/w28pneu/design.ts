@@ -7,7 +7,8 @@ import type { Check } from "../w28potrubi/flow";
 import { n3 } from "../w28potrubi/text";
 import { hose as hoseOf, KAPPA, PATM, type Orifice } from "./air";
 import { solveCyl, type CylResult } from "./cylinder";
-import { area, frictionOf, G, moving, stroke, type CylSpec } from "./sim";
+import { area, G } from "./ram";
+import { frictionOf, moving, stroke, type CylSpec } from "./sim";
 
 /** píst a pístnice mm podle norem */
 export const SERIES = {

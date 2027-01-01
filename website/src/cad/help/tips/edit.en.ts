@@ -145,6 +145,13 @@ export default {
     cmd: "pipe water flow 50 diameter 25 length 12 elbow 3",
     note: "No part is needed. Dimensions can be taken from a bent tube in the part.",
   },
+  hydro: {
+    what: "Calculates a hydraulic cylinder over time, a position servo, an accumulator, pressure surge and a sequence of cylinders.",
+    when: "When designing a press, clamping or drive: does it meet the cycle, how high are the pressure peaks, power and heat?",
+    steps: ["Choose Cylinder, Servo, Accumulator, Surge or Steps.", "Enter the dimensions, pump pressure and flow and the valve flow from the catalogue.", "Enter the allowed time or pressure – the conclusion says whether it passes and the chart shows the course."],
+    cmd: "hydraulics surge tube 12 length 10 flow 40 pressure 100",
+    note: "No part is needed. Force and speed without motion over time are in the Piping and hydraulics window.",
+  },
   pneu: {
     what: "Calculates a pneumatic cylinder over time: extend and retract time, speed, end impact, pressures and air consumption.",
     when: "When designing a fixture or machine: which cylinder and valve to choose, does it meet the cycle, will the stops hold?",

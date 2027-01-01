@@ -14,7 +14,7 @@ import { strengthOp } from "./strength";
 import { flowOp } from "./flow";
 import { heatOp } from "./heat";
 import { channelOp } from "./channel";
-import { pneuOp } from "./pneu";
+import { hydroOp, pneuOp } from "./pneu";
 import { tunnelOp } from "./tunnel";
 import { developOp } from "./develop";
 import { docOp } from "./doc";
@@ -96,6 +96,7 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   tunnel: tunnelOp,
   channel: channelOp,
   pneu: pneuOp,
+  hydro: hydroOp,
   develop: developOp,
 };
 

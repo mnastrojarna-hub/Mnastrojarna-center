@@ -2,15 +2,16 @@
 import { cadLocale, tr } from "../i18n";
 import { chartSvg, ticks, type Series } from "../w28potrubi/chart";
 import { PATM } from "./air";
-import type { CylResult, Run } from "./cylinder";
+import type { CylResult } from "./cylinder";
 import { wayText } from "./cylinder";
-import { stepText, type StepJob, type StepResult } from "./steps";
+import { stepText, type Sequence, type Step } from "./steps";
 import type { TankOut } from "./tank";
 
 type Size = { width?: number; height?: number };
 const RED = "#E03930";
 const BLUE = "#1d4ed8";
 const DARK = "#272425";
+const GREY = "#8795a5";
 /** nejvýš `n` bodů rovnoměrně v čase, první a poslední zůstanou */
 export function thin<T>(all: readonly T[], t: (x: T) => number, n = 260): T[] {
   if (all.length <= n) return [...all];
@@ -24,16 +25,19 @@ export function thin<T>(all: readonly T[], t: (x: T) => number, n = 260): T[] {
 function stack(svgs: string[], W: number, H: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H * svgs.length}" width="${W}" height="${H * svgs.length}">${svgs.map((s, i) => s.replace("<svg ", `<svg x="0" y="${i * H}" `)).join("")}</svg>`;
 }
+/** zdvih k nakreslení: vzorky v čase, tlaky jsou absolutní; `to` = přidaná čára polohy (žádaná hodnota) m */
+export type Motion = { way: "out" | "in"; done: boolean; time?: number; x: number; samples: readonly { t: number; x: number; v: number; pa: number; pb: number; ps?: number }[]; to?: number };
 /** konec zobrazení: kousek za dojezdem, ať je vidět vyrovnání tlaků */
-const until = (r: Run): number => (r.done ? Math.min(1.35 * r.time! + 0.02, r.samples.at(-1)!.t) : r.samples.at(-1)!.t);
+const until = (r: Motion): number => (r.done ? Math.min(1.35 * r.time! + 0.02, r.samples.at(-1)!.t) : r.samples.at(-1)!.t);
 
-export function cylChart(r: CylResult, o: Size = {}): string {
+/** poloha, rychlost a tlaky jednoho nebo více zdvihů za sebou */
+export function motionChart(runs: readonly Motion[], o: Size & { supply?: string } = {}): string {
   const W = o.width ?? 620;
   const H = o.height ?? 210;
-  const series = (f: (s: Run["samples"][number]) => number, name: string, color: string): Series => {
+  const series = (f: (s: Motion["samples"][number]) => number, name: string, color: string): Series => {
     const pts: [number, number][] = [];
     let t0 = 0;
-    for (const run of r.runs) {
+    for (const run of runs) {
       const end = until(run);
       for (const s of thin(run.samples.filter((q) => q.t <= end), (q) => q.t)) pts.push([t0 + s.t, f(s)]);
       t0 += end;
@@ -42,13 +46,14 @@ export function cylChart(r: CylResult, o: Size = {}): string {
   };
   const x = `${tr("čas")} [s]`;
   const base = { x, width: W, height: H, zero: true };
-  const first = r.runs[0];
+  const first = runs[0];
   return stack([
-    chartSvg({ ...base, y: `${tr("poloha")} [mm]`, series: [series((s) => 1000 * s.x, r.runs.map((q) => wayText(q.way)).join(" → "), DARK)], ...(first.done ? { mark: { x: first.time!, y: first.way === "out" ? 1000 * first.x : 0, text: `${first.time!.toLocaleString(cadLocale(), { maximumSignificantDigits: 3 })} s` } } : {}) }),
+    chartSvg({ ...base, y: `${tr("poloha")} [mm]`, series: [series((s) => 1000 * s.x, first.to === undefined ? runs.map((q) => wayText(q.way)).join(" → ") : tr("poloha pístu"), DARK)], ...(first.to === undefined ? {} : { line: { y: 1000 * first.to, text: tr("žádaná") } }), ...(first.done ? { mark: { x: first.time!, y: first.to === undefined ? (first.way === "out" ? 1000 * first.x : 0) : 1000 * first.x, text: `${first.time!.toLocaleString(cadLocale(), { maximumSignificantDigits: 3 })} s` } } : {}) }),
     chartSvg({ ...base, y: `${tr("rychlost")} [m/s]`, series: [series((s) => s.v, tr("rychlost pístu"), RED)] }),
-    chartSvg({ ...base, y: `${tr("přetlak")} [bar]`, series: [series((s) => (s.pa - PATM) / 1e5, tr("za pístem"), BLUE), series((s) => (s.pb - PATM) / 1e5, tr("u pístnice"), RED)] }),
+    chartSvg({ ...base, y: `${tr("přetlak")} [bar]`, series: [series((s) => (s.pa - PATM) / 1e5, tr("za pístem"), BLUE), series((s) => (s.pb - PATM) / 1e5, tr("u pístnice"), RED), ...(o.supply ? [series((s) => (s.ps! - PATM) / 1e5, o.supply, GREY)] : [])] }),
   ], W, H);
 }
+export const cylChart = (r: CylResult, o: Size = {}): string => motionChart(r.runs, o);
 export function tankChart(r: TankOut, o: Size = {}): string {
   return chartSvg({
     x: `${tr("čas")} [s]`, y: `${tr("přetlak")} [bar]`, zero: true, width: o.width, height: o.height,
@@ -57,7 +62,7 @@ export function tankChart(r: TankOut, o: Size = {}): string {
   });
 }
 /** krokový diagram: řádek na válec (dole zasunuto, nahoře vysunuto), svislé čáry = začátky kroků */
-export function stepChart(r: StepResult, j: StepJob, o: Size = {}): string {
+export function stepChart(r: Sequence, j: { steps: readonly Step[] }, o: Size = {}): string {
   const W = o.width ?? 620;
   const [l, right, top, row] = [46, 14, 34, 62];
   const H = top + row * r.lines.length + 42;

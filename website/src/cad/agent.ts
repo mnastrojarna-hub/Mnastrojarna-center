@@ -78,6 +78,7 @@ import { parseStrengthLine, STRENGTH_COMMANDS } from "./w28pevnost/parse";
 import { FLOW_COMMANDS, parseFlowLine } from "./w28potrubi/parse";
 import { HEAT_COMMANDS, parseHeatLine } from "./w28teplo/parse";
 import { CHANNEL_COMMANDS, parseChannelLine } from "./w28kanaly/parse";
+import { HYDRO_COMMANDS, parseHydroLine } from "./w28hydro/parse";
 import { parsePneuLine, PNEU_COMMANDS } from "./w28pneu/parse";
 import { parseTunnelLine, TUNNEL_COMMANDS } from "./w28tunel/parse";
 import { DEVELOP_COMMANDS, parseDevelopLine } from "./w27rozvin/parse";
@@ -212,6 +213,8 @@ export type AgentOp =
   | { k: "heat"; cmd: import("./w28teplo/parse").HeatCmd; line: number }
   | { k: "tunnel"; cmd: import("./w28tunel/parse").TunnelCmd; line: number }
   | { k: "channel"; cmd: import("./w28kanaly/parse").ChannelCmd; line: number }
+  /** vlna 28 (LT28-02): hydraulika v čase – válec, servo, akumulátor, tlakový ráz, sled kroků (w28hydro/) */
+  | { k: "hydro"; cmd: import("./w28hydro/parse").HydroCmd; line: number }
   | { k: "pneu"; cmd: import("./w28pneu/parse").PneuCmd; line: number }
   /** rozviny stáčených tvarů a ploch modelu: rozvin stav | export | výkres | plocha F3 (vlna 27 – cad/w27rozvin) */
   | { k: "develop"; cmd: import("./w27rozvin/parse").DevelopCmd; line: number };
@@ -841,6 +844,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (strength) {
         endBlock();
         ops.push({ k: "strength", cmd: strength, line: no });
+        return;
+      }
+      // hydraulika v čase (vlna 28, LT28-02) – null = jiný příkaz, i ustálený válec SI28-02 (o řádek níž)
+      const hydro = parseHydroLine(line);
+      if (hydro) {
+        endBlock();
+        ops.push({ k: "hydro", cmd: hydro, line: no });
         return;
       }
       // potrubí a hydraulika (vlna 28, SI28-02) – null = jiný příkaz
@@ -2278,6 +2288,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...HEAT_COMMANDS,
   ...TUNNEL_COMMANDS,
   ...CHANNEL_COMMANDS,
+  ...HYDRO_COMMANDS,
   ...PNEU_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mcad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
   { cmd: "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše|počítač]", en: "cache [status] / cache save cloud [days 10] / cache save local / cache link / cache delete [all|local]", de: "zwischenspeicher [status] / zwischenspeicher speichern cloud [tage 10] / zwischenspeicher speichern lokal / zwischenspeicher link / zwischenspeicher löschen [alle|lokal]", desc: tr("rychlé znovuotevření velké sestavy: uloží zašifrované zobrazení dílů (bez názvů a původního souboru) do cloudu na 1–30 dní nebo jen do počítače; odkaz otevře sestavu na jiném zařízení; v okně se na cloud nejdřív zeptá, v CLI jen s --cloud") },

@@ -3,7 +3,8 @@ import { tr } from "../i18n";
 import type { Check } from "../w28potrubi/flow";
 import { n3 } from "../w28potrubi/text";
 import { DM3SBAR, PATM } from "./air";
-import { ALPHA, anr, area, checkSpec, moving, needPressure, stroke, type CylSpec, type Stroke, type Supply, type Vary } from "./sim";
+import { area } from "./ram";
+import { ALPHA, anr, checkSpec, moving, needPressure, stroke, type CylSpec, type Stroke, type Supply, type Vary } from "./sim";
 
 export type CylJob = {
   c: CylSpec;
@@ -57,24 +58,38 @@ export function whyStuck(c: CylSpec, s: Supply, r: Stroke): string {
 
 /**
  * seřízení jehly tlumení jako na stroji: od nejvíc otevřené se přivírá, dokud dopad klesá; bere se nejrychlejší dojezd s dopadem do
- * 0,1 m/s, jinak nejměkčí
+ * 0,1 m/s, jinak nejměkčí. `run` zkusí zdvih s daným průchodem; null = nedojel.
  */
+export function pickNeedle(top: number, run: (C: number) => { impact?: number; time?: number } | null): number {
+  let pick: { C: number; v: number; t: number } | null = null;
+  for (let k = 0; k < 14; k++) {
+    const C = top / 1.5 ** k;
+    const r = run(C);
+    if (!r) break;
+    const q = { C, v: r.impact!, t: r.time! };
+    if (!pick || (q.v <= 0.1 ? pick.v > 0.1 || q.t < pick.t : q.v < pick.v)) pick = q;
+    // dál už dopad jen roste (odraz), nebo je dost měkký a dojezd se jen prodlužuje
+    if ((q.v > 1.5 * pick.v && q.v > 0.1) || (q.v <= 0.1 && pick.v <= 0.1 && q.t > 1.03 * pick.t)) break;
+  }
+  return pick?.C ?? top;
+}
 export function tuneCushion(c: CylSpec, s: Supply, l: number): CylSpec {
   const top = Math.max(c.throttle?.out ?? c.valve.C, c.throttle?.in ?? c.valve.C);
   const best = { out: top, in: top };
   for (const way of c.spring ? (["in"] as const) : (["out", "in"] as const)) {
-    let pick: { C: number; v: number; t: number } | null = null;
-    for (let k = 0; k < 14; k++) {
-      const C = top / 1.5 ** k;
+    best[way] = pickNeedle(top, (C) => {
       const r = stroke({ ...c, cushion: { l, out: C, in: C } }, s, { way, tol: 3e-4, horizon: 20 });
-      if (!r.done) break;
-      const q = { C, v: r.impact!, t: r.time! };
-      if (!pick || (q.v <= 0.1 ? pick.v > 0.1 || q.t < pick.t : q.v < pick.v)) pick = q;
-      if (q.v > 1.5 * pick.v && q.v > 0.1) break;
-    }
-    if (pick) best[way] = pick.C;
+      return r.done ? r : null;
+    });
   }
   return { ...c, cushion: { l, ...best } };
+}
+/** čas proti dovolenému s ohledem na rozptyl; `what` = vysunutí, zasunutí, vyprázdnění */
+export function timeCheck(what: string, time: number, [lo, hi]: readonly [number, number], limit: number): Check {
+  const both = [what, ms(time), ms(limit)] as const;
+  if (time > limit) return { id: "loss", state: "bad", text: tr("{0} trvá {1}, dovoleno je {2}", ...both) + (lo <= limit ? ` (${tr("v mezích nejistoty {0} až {1}", ms(lo), ms(hi))})` : "") };
+  if (hi > limit) return { id: "loss", state: "warn", text: tr("{0} trvá {1} z dovolených {2}, ale nejistota sahá do {3}", ...both, ms(hi)) };
+  return { id: "loss", state: "ok", text: tr("{0} trvá {1} z dovolených {2} (rezerva {3} %)", ...both, n3(100 * (1 - time / limit))) };
 }
 
 export function solveCyl(j: CylJob): CylResult {
@@ -103,13 +118,7 @@ export function solveCyl(j: CylJob): CylResult {
     else if (!r.done) checks.push({ id: "loss", state: "bad", text: whyStuck(c, s, r) });
     else {
       if (r.risky) doubts.push(tr("{0}: při větším tření nebo menší vodivosti se válec nemusí rozjet", w));
-      if (j.limit !== undefined) {
-        const [lo, hi] = r.range!;
-        const both = [w, ms(r.time!), ms(j.limit)] as const;
-        if (r.time! > j.limit) checks.push({ id: "loss", state: "bad", text: tr("{0} trvá {1}, dovoleno je {2}", ...both) + (lo <= j.limit ? ` (${tr("v mezích nejistoty {0} až {1}", ms(lo), ms(hi))})` : "") });
-        else if (hi > j.limit) checks.push({ id: "loss", state: "warn", text: tr("{0} trvá {1} z dovolených {2}, ale nejistota sahá do {3}", ...both, ms(hi)) });
-        else checks.push({ id: "loss", state: "ok", text: tr("{0} trvá {1} z dovolených {2} (rezerva {3} %)", ...both, n3(100 * (1 - r.time! / j.limit))) });
-      }
+      if (j.limit !== undefined) checks.push(timeCheck(w, r.time!, r.range!, j.limit));
       const hit = [w, n3(r.impact!), n3(r.energy!)] as const;
       if (j.impact !== undefined) checks.push({ id: "speed", state: r.impact! > j.impact ? "bad" : "ok", text: tr("{0}: dopad {1} m/s ({2} J), dovoleno {3} m/s", ...hit, n3(j.impact)) });
       else if (r.impact! > HARD) checks.push({ id: "speed", state: "warn", text: tr("{0}: píst narazí na doraz rychlostí {1} m/s ({2} J) – přiškrťte ho nebo nastavte tlumení a ověřte dovolenou energii v katalogu", ...hit) });

@@ -54,7 +54,7 @@ describe("rozbor řádku", () => {
       ["potrubí voda průtok 5 rychlost 1 průměr 5 délka 1", /jen jedno/],
       ["potrubí kapalina viskozita 5", /jednotku/],
       ["hydraulika válec 63/36", /chybí tlak/],
-      ["hydraulika", /válec nebo kapalinu/],
+      ["hydraulika", /válec, servo, akumulátor, ráz, kroky nebo kapalinu/],
     ] as [string, RegExp][]) expect(() => parseFlowLine(t), t).toThrow(m);
   });
   it("řádek z okna dá po přečtení totéž zadání", () => {
