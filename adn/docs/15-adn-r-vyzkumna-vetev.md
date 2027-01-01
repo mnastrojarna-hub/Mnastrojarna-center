@@ -521,6 +521,9 @@ Qwen2.5 s 1,5 mld. vah, čtyři způsoby doučení (stejné otázky, stejný ča
 | s odstavcem nalezeným adresou (převzatý základ) | 43,6 % | 31,3 % |
 | s vrstvami, vlastní záznam (nové) | 58,4 % | 48,5 % |
 
+Qwen2.5 s 0,5 mld. vah doučený s odstavcem nalezeným adresou (převzatý základ): 34,9 % (neupravený 25,6 %); po
+převodu na hrubé váhy (262 MB) 16,8 %.
+
 Qwen2.5 s 0,5 mld. vah doučený s vrstvami (nové), proti modelu s 1,5 mld. vah:
 
 | Zkušební sada | 0,5 mld. vah (988 MB) | 1,5 mld. vah |
