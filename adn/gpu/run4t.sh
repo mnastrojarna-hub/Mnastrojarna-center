@@ -61,14 +61,17 @@ if [ -n "$TRIAL" ] && [ ! -f "$WORK/trial.done" ]; then
 fi
 # the larger model answers the probe and gate questions and the whole traffic
 step answer_$BIG answer "$WORK" $BIG $BIG_MODEL $BIG_KEYS traffic=1 || { echo "THE LARGER MODEL FAILED - no student was started"; exit 1; }
-[ -z "${G4T_SMALL:-}" ] && rm -rf "$HF_HOME/hub/models--${BIG_MODEL//\//--}"
+# A finished model's files are deleted: all the models would not fit on the disk together.  The library keeps the files
+# of every model in one shared folder (hub/blobs; a model's own folder holds only links), so the whole download folder
+# goes.  Nothing is loaded at that moment, and the next model is downloaded anew.
+gone() { [ -n "${G4T_SMALL:-}" ] || rm -rf "$HF_HOME/hub" "$HF_HOME/xet"; df -h "$WORK" | tail -1 | awk '{print "disk: used " $3 " of " $2}'; }
+gone "$BIG_MODEL"
 for r in $STUDENTS; do IFS='|' read -r name model keys sizes <<< "$r"
   step base_$name base "$WORK" $name $model $keys teacher=$BIG
   for size in ${sizes//,/ }; do for mode in read weights; do
     step tune_${name}_${mode}_$size tune "$WORK" $name $model $keys teacher=$BIG mode=$mode size=$size $TUNE_KEYS
   done; done
-  # a model's files are deleted once its steps are finished: all the models would not fit on the disk together
-  [ -z "${G4T_SMALL:-}" ] && rm -rf "$HF_HOME/hub/models--${model//\//--}"
+  gone "$model"
 done
 python "$HERE/g4t.py" table "$WORK" "$WORK/g4t.csv" > "$WORK/table.log" 2>&1; cat "$WORK/table.log"
 python "$HERE/g4t.py" limits "$WORK" > "$WORK/limits.log" 2>&1; cat "$WORK/limits.log"

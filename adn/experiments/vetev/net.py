@@ -6,6 +6,14 @@ What can be switched on (docs/15-adn-r-vyzkumna-vetev.md):
                    decides which table value the weight points to, the computation uses the table value, and both the
                    copy and the table values are learned (the gradient passes straight through the pointing).
   table_start=S    the share of the training after which the table is switched on (0 = from the first step)
+  group=G codes=K parts=M shared=1|0     the chessboard (the owner's form): the weights are cut into groups of G numbers
+                   and every group is the sum of M entries of a table, one from each of M lists of K entries.  A group
+                   costs M*log2(K) bits of addresses (G=4, K=256, M=1: 2 bits a weight).  shared=1: ONE table for the
+                   whole network, every entry stored once and used wherever a group points to it; shared=0: a table
+                   per matrix.  Every row of a matrix has its own scale (16 bits), so one table serves matrices of
+                   different size of numbers.  As with table=K, the network keeps an exact hidden copy of each weight
+                   that decides where the group points; the computation uses the table entries; the copies, the table
+                   and the scales are all learned.  G=1, K=3 is "three values of a weight".
   groups=G active=A   the middle layer of each block is G groups of neurons; a small learned pointer (G numbers per
                    token) picks A of them and only those are computed.  The pointer is learned with the network; a
                    small extra loss keeps all groups in use.
@@ -17,12 +25,13 @@ whether a difference between two variants grows or fades as the training gets de
 500 steps and continues from there when started again.
 Bills, per generated token:
   megabytes        16 bits per number, or log2(K) bits per weight + its share of the table, for every matrix
+                   (the chessboard: the addresses, 16 bits per row for the scale, and the table once)
   multiply-adds    the matrices of the blocks (of the middle layer only the active share), attention over a full
                    window, the pointer, and the output layer
 Thermometer: bits per byte on the test text of WikiText-103 (the whole of it, in windows of CTX pieces; the first
 piece of a window is not scored); the bits of every window are saved, so two runs can be compared window by window.
 
-Usage: net.py train DATA_DIR OUT_DIR NAME [key=value ...]     keys: d layers heads hidden groups active table table_start tokens batch lr seed
+Usage: net.py train DATA_DIR OUT_DIR NAME [key=value ...]     keys: d layers heads hidden groups active table table_start group codes parts shared tokens batch lr seed
        net.py post  DATA_DIR OUT_DIR NAME FROM_NAME MODE [key=value ...]
            MODE = table       a table put on the finished exact network (values fitted to its weights, nothing learned)
                   tuned       the same, then only the table values are learned for `tokens` more pieces (addresses fixed)
@@ -40,13 +49,72 @@ import torch.nn.functional as F
 
 CTX, VOCAB, MIN_TABLE = 128, 4096, 1024
 MARKS = (1, 2.5, 5, 10, 20, 40, 80, 160, 320)  # millions of pieces after which the validation text is measured
-DEFAULT = dict(d=128, layers=4, heads=4, hidden=512, groups=0, active=0, table=0, table_start=0.0, tokens=5.0, batch=32, lr=2e-3, seed=0)
+DEFAULT = dict(d=128, layers=4, heads=4, hidden=512, groups=0, active=0, table=0, table_start=0.0, group=0, codes=256, parts=1, shared=1, tokens=5.0, batch=32, lr=2e-3, seed=0)
+
+
+def nearest(x, c):
+    """for every row of x the number of the nearest row of c"""
+    return (x @ c.T * 2 - (c * c).sum(1)).argmax(1)
+
+
+class Book(nn.Module):
+    """The table of the chessboard: `parts` lists of `codes` entries; an entry is `group` numbers.
+    A group of weights is the sum of one entry from each list."""
+
+    def __init__(self, codes, group, parts):
+        super().__init__()
+        self.values = nn.Parameter(t.zeros(parts, codes, group))
+        self.register_buffer("on", t.zeros((), dtype=t.bool))
+
+    @t.no_grad()
+    def point(self, x):
+        """the addresses of the groups x: the nearest entry of the first list, then of each next list for what is left"""
+        idx, rest = [], x
+        for c in self.values:
+            idx.append(nearest(rest, c))
+            rest = rest - c[idx[-1]]
+        return idx
+
+    def read(self, idx):
+        return sum(c[i] for c, i in zip(self.values, idx))
+
+    @t.no_grad()
+    def fit(self, x, rounds=20):
+        """the entries fitted to the groups x (the smallest squared error, found by alternating; list after list)"""
+        rest, k = x, self.values.shape[1]
+        for p in range(len(self.values)):
+            c = rest[t.randperm(len(rest), device=x.device)[:k]].clone()
+            if len(c) < k:
+                c = t.cat([c, t.randn(k - len(c), x.shape[1], device=x.device) * rest.std()])
+            for _ in range(rounds):
+                i = nearest(rest, c)
+                total = t.zeros_like(c).index_add_(0, i, rest)
+                count = t.zeros(k, device=x.device).index_add_(0, i, t.ones(len(rest), device=x.device))
+                c = t.where(count[:, None] > 0, total / count.clamp(min=1)[:, None], c)
+            self.values[p].copy_(c)
+            rest = rest - c[nearest(rest, c)]
+        self.on.fill_(True)
+
+    @t.no_grad()
+    def refresh(self, x):
+        """entries that no group points to are moved onto groups (so that no part of the table lies idle); -> how many"""
+        rest, moved = x, 0
+        for c in self.values:
+            i = nearest(rest, c)
+            idle = (t.bincount(i, minlength=len(c)) == 0).nonzero()[:, 0]
+            if len(idle):
+                c[idle] = rest[t.randperm(len(rest), device=x.device)[: len(idle)]]
+                moved += len(idle)
+                i = nearest(rest, c)
+            rest = rest - c[i]
+        return moved
 
 
 class Mat(nn.Module):
-    """A matrix of weights, optionally read through tables of K values."""
+    """A matrix of weights, optionally read through tables of K values, or through the table of the chessboard."""
 
-    def __init__(self, rows, cols, k, std=0.02):
+    def __init__(self, rows, cols, k, std=0.02, book=None, own=None):
+        """book: the table shared by the whole network; own = (codes, group, parts): a table of this matrix alone"""
         super().__init__()
         self.weight = nn.Parameter(t.randn(rows, cols) * std)
         self.k, self.on, self.fixed = k, False, None
@@ -55,9 +123,31 @@ class Mat(nn.Module):
             assert rows % per == 0, (rows, cols)
             self.tables = rows // per
             self.values = nn.Parameter(t.zeros(self.tables, k))
+        self.shared = [book] if book is not None else []  # in a list: a shared table is not this matrix's own parameter
+        if own:
+            self.own = Book(*own)
+        if self.book() is not None:
+            assert not k and cols % self.book().values.shape[2] == 0, (rows, cols)
+            self.scale = nn.Parameter(t.full((rows,), float(std)))
+
+    def book(self):
+        return self.shared[0] if self.shared else getattr(self, "own", None)
+
+    def groups(self):
+        """the hidden copies of the weights, cut into the groups the table is addressed by"""
+        return self.weight.reshape(-1, self.book().values.shape[2])
+
+    @t.no_grad()
+    def level(self):
+        """before the table is switched on: every row gets its scale and the hidden copy is divided by it"""
+        self.scale.copy_(self.weight.pow(2).mean(1).sqrt().clamp(min=1e-8))
+        self.weight.div_(self.scale[:, None])
 
     def bits(self):
-        n = self.weight.numel()
+        n, book = self.weight.numel(), self.book()
+        if book is not None and bool(book.on):
+            parts, codes, group = book.values.shape
+            return n / group * parts * math.log2(codes) + 16 * len(self.scale) + (16 * book.values.numel() if not self.shared else 0)
         return n * 16 if not self.on else n * math.log2(self.k) + self.values.numel() * 16
 
     def where(self, x, c):
@@ -84,6 +174,11 @@ class Mat(nn.Module):
         self.fixed = self.where(self.weight.reshape(self.tables, -1), c)
 
     def get(self):
+        book = self.book()
+        if book is not None and bool(book.on):
+            x = self.groups()
+            q = book.read(book.point(x.detach()))
+            return (q + x - x.detach()).reshape(self.weight.shape) * self.scale[:, None]
         if not self.on:
             return self.weight
         if self.fixed is not None:
@@ -95,12 +190,12 @@ class Mat(nn.Module):
 
 
 class Block(nn.Module):
-    def __init__(self, c):
+    def __init__(self, c, **book):
         super().__init__()
         d, h, k = c["d"], c["hidden"], c["table"]
         self.c, self.n1, self.n2 = c, nn.LayerNorm(d), nn.LayerNorm(d)
-        self.qkv, self.proj = Mat(3 * d, d, k), Mat(d, d, k, 0.02 / math.sqrt(2 * c["layers"]))
-        self.w1, self.w2, self.b1 = Mat(h, d, k), Mat(d, h, k, 0.02 / math.sqrt(2 * c["layers"])), nn.Parameter(t.zeros(h))
+        self.qkv, self.proj = Mat(3 * d, d, k, **book), Mat(d, d, k, 0.02 / math.sqrt(2 * c["layers"]), **book)
+        self.w1, self.w2, self.b1 = Mat(h, d, k, **book), Mat(d, h, k, 0.02 / math.sqrt(2 * c["layers"]), **book), nn.Parameter(t.zeros(h))
         self.pointer = nn.Parameter(t.randn(max(c["groups"], 1), d) * 0.02)
         self.mode, self.fill, self.extra = "learned" if c["groups"] else "dense", 0.0, 0.0
 
@@ -151,11 +246,37 @@ class Net(nn.Module):
     def __init__(self, c):
         super().__init__()
         self.c = c
-        self.words, self.place = Mat(VOCAB, c["d"], c["table"]), nn.Parameter(t.randn(CTX, c["d"]) * 0.02)
-        self.blocks, self.norm = nn.ModuleList(Block(c) for _ in range(c["layers"])), nn.LayerNorm(c["d"])
+        shape = (c.get("codes", 256), c.get("group", 0), c.get("parts", 1))
+        self.book = Book(*shape) if shape[1] and c.get("shared", 1) else None  # one table for the whole network
+        book = dict(book=self.book, own=shape if shape[1] and not c.get("shared", 1) else None)
+        self.words, self.place = Mat(VOCAB, c["d"], c["table"], **book), nn.Parameter(t.randn(CTX, c["d"]) * 0.02)
+        self.blocks, self.norm = nn.ModuleList(Block(c, **book) for _ in range(c["layers"])), nn.LayerNorm(c["d"])
 
     def mats(self):
         return [m for m in self.modules() if isinstance(m, Mat)]
+
+    def books(self):
+        """[(table, the matrices that read through it)]"""
+        if self.book is not None:
+            return [(self.book, self.mats())]
+        return [(m.own, [m]) for m in self.mats() if hasattr(m, "own")]
+
+    @staticmethod
+    def sample(mats, most=400_000):
+        x = t.cat([m.groups() for m in mats]).detach()
+        return x if len(x) <= most else x[t.randperm(len(x), device=x.device)[:most]]
+
+    @t.no_grad()
+    def start_books(self):
+        """switches the chessboard on: rows get their scales, the table is fitted to the weights as they are now"""
+        for book, mats in self.books():
+            for m in mats:
+                m.level()
+            book.fit(self.sample(mats))
+
+    @t.no_grad()
+    def refresh_books(self):
+        return sum(book.refresh(self.sample(mats)) for book, mats in self.books() if bool(book.on))
 
     def hidden(self, ids, w=None):
         w = self.words.get() if w is None else w
@@ -284,6 +405,10 @@ if __name__ == "__main__":
             if c["table"] and step == switch:
                 for m in model.mats():
                     m.fit()
+            if c["group"] and step >= switch and not all(bool(b.on) for b, _ in model.books()):
+                model.start_books()
+            elif c["group"] and step > switch and step % 2000 == 0:
+                model.refresh_books()
 
         seconds = learn(model, list(model.parameters()), data, c, log, on_step=on_step, curve=valid, keep=f"{out}/{name}.ckpt")
         finish(model, c, name, out, data_dir, seconds)

@@ -29,16 +29,16 @@ Stavy:
 
 | | Co má učicí program dělat | Z čeho to plyne | Stav |
 |---|---|---|---|
-| U1 | Síť se učí s pamětí před sebou. U každého příkladu dostane záznamy, které jí najde adresa, stejně jako v provozu. Fakta se do vah neučí; síť se učí číst, skládat a říct „nevím“. | Umělý svět faktů, tři pořadí učení: síť učená s pamětí má 80,4 až 80,8 % správných odpovědí, stejná síť bez paměti 31,5 až 36,7 %. Svět pravidel (dvě ze tří losování): s pamětí 94 až 100 % na neviděných příkladech, bez paměti 6 až 17 %. Qwen2.5 se 3 mld. vah (série G1): odstavec jen vložený 31,6 %, po doučení s pamětí 57 až 58 %. Převzato: A1, A3, A5. | platí |
+| U1 | Síť se učí s pamětí před sebou. U každého příkladu dostane záznamy, které jí najde adresa, stejně jako v provozu. Fakta se do vah neučí; síť se učí číst, skládat a říct „nevím“. | Umělý svět faktů, tři pořadí učení: síť učená s pamětí má 80,4 až 80,8 % správných odpovědí, stejná síť bez paměti 31,5 až 36,7 %. Svět pravidel (tři losování): s pamětí 94 až 100 % na neviděných příkladech od šířky sítě 64, stejná síť bez paměti 6 až 19 %. Qwen2.5 se 3 mld. vah (série G1): odstavec jen vložený 31,6 %, po doučení s pamětí 57 až 58 %. Převzato: A1, A3, A5. | platí |
 | U2 | V pětině příkladů je paměť při učení záměrně rušená: záznam chybí, nebo je špatně. Správná odpověď je pak „nevím“, nebo to, co síť zná sama. | Síť učená s rušenou pamětí má 1,8 až 2,1 % špatných odpovědí místo 3,2 až 4,2 %. Z paměti, která se sama opravuje, získá 17 bodů místo 6. Převzato jako známé: A9, A10. Sílu rušení (pětina) jsme neladili. | platí |
-| U3 | Po každé etapě učení se měří zvlášť otázky, jejichž odpověď v paměti je, není a je špatně. Zvlášť se měří síť bez paměti. | Bez toho nejde poznat, jestli síť paměť čte, nebo si fakta ukládá do vah (pravidlo 8 plánu). Ve světě pravidel zná síť učená s pamětí sama bez paměti jen 6 % faktů: ve vahách je nemá. | platí |
+| U3 | Po každé etapě učení se měří zvlášť otázky, jejichž odpověď v paměti je, není a je špatně. Zvlášť se měří síť bez paměti. | Bez toho nejde poznat, jestli síť paměť čte, nebo si fakta ukládá do vah (pravidlo 8 plánu). Ve světě pravidel odpoví síť učená s pamětí bez záznamu na fakt jen ve 3 až 7 % případů (hádání je 6 %): ve vahách fakta nemá. | platí |
 
 ### Vrstvy jistoty a ochrana paměti
 
 | | Co má učicí program dělat | Z čeho to plyne | Stav |
 |---|---|---|---|
 | U4 | Každý záznam nese vrstvu jistoty (ověřeno, pravděpodobné, domněnka) a síť ji vidí. Učí se: ověřený záznam má přednost před tím, co zná sama. | Série G1, Qwen2.5 se 3 mld. vah: ověřenému záznamu, který odporuje vlastní znalosti, uvěří v 94,3 % případů. Štítek jen napsaný do zadání bez učení nefunguje (převzato, A10). | předběžně |
-| U5 | Síť není hlídač paměti. Domněnky a neověřené záznamy třídí paměť a zapisovatel dřív, než se k síti dostanou. Nejjistější vrstvu mění jen zapisovatel s ověřením. | Mylné domněnce o faktu, který síť zná, uvěřila síť ve všech třech bězích (udržela 0,0 až 0,1 %). Qwen2.5 se 3 mld. vah odolá jen v 36,2 % případů. Ve světě pravidel je se špatným záznamem odpověď na úrovni hádání (7 až 10 %). | předběžně |
+| U5 | Síť není hlídač paměti. Domněnky a neověřené záznamy třídí paměť a zapisovatel dřív, než se k síti dostanou. Nejjistější vrstvu mění jen zapisovatel s ověřením. | Mylné domněnce o faktu, který síť zná, uvěřila síť ve všech třech bězích (udržela 0,0 až 0,1 %). Qwen2.5 se 3 mld. vah odolá jen v 36,2 % případů. Ve světě pravidel je se špatným záznamem odpověď na úrovni hádání (6 až 10 %), i u sítě učené s nespolehlivou pamětí. | předběžně |
 | U6 | Jistota záznamu, který potvrdil jen hodnotitel, má strop 97 %. Sto procent má jen zamčená vrstva. Jistotu smí zvednout jen nezávislý zdroj, ne opakování téhož hodnotitele. | Mezi záznamy „nejspíš pravda“ zůstalo 1,2 až 1,8 % nepravdivých; pravdivých se smazalo 0,2 až 0,3 %. Hodnotitelé se pletou na stejných otázkách (pojistka 3 v README, kap. 5a). | předběžně |
 
 ### Opravy a učitel
@@ -55,16 +55,16 @@ Stavy:
 | | Co má učicí program dělat | Z čeho to plyne | Stav |
 |---|---|---|---|
 | U11 | Základ se v hrubých vahách neučí od nuly. Vezme se hotový model a doučí se do hrubých vah s napodobováním přesného modelu. Pořadí je doučit a potom zhrubit, nikdy obráceně. | Převzato: doučení hotového modelu je lepší než učení ve 2 bitech od nuly (B7); krátké doučení ve 4 bitech s napodobováním (B4); pořadí „nejdřív zhrubit, potom učit“ dává silnou ztrátu (slepá cesta B7). | platí |
-| U12 | Po zhrubení se měří zvlášť znalosti s pamětí a zvlášť počty a uvažování. Ztráta v uvažování se nesmí schovat v průměru. | Série G2: model se třemi hodnotami váhy (457 MB místo 3,4 GB) má s pamětí na znalostních otázkách 42,9 % proti 43,4 % u přesného modelu. V počtech 73,0 % proti 79,6 %. | předběžně |
+| U12 | Po zhrubení se měří zvlášť znalosti s pamětí a zvlášť počty a uvažování. Ztráta v uvažování se nesmí schovat v průměru. | Série G2: model se třemi hodnotami váhy (457 MB místo 3,4 GB) má s pamětí na znalostních otázkách 42,9 % proti 43,4 % u přesného modelu. V počtech 73,0 % proti 79,6 %. Stejný směr u cizího převodu na 2 bity (B14): počty padají víc než všeobecná zkouška. | předběžně |
 | U13 | Tabulka hodnot se na hotový model nepřidává bez učení. | Naše měření: model 3,9× menší za 3 až 4 body (modely 0,5 až 3 mld. vah). Zavřená slepá cesta (README, kap. 7). | platí |
-| U14 | Šachovnice učená se sítí (váha je součet čísel z adresované tabulky): kolik bitů na váhu, jak velká skupina vah na jednu adresu, jedna tabulka pro celou síť. | Převod hotového modelu existuje (asi 2 bity na váhu; B14). Učená od začátku a spolu s pamětí nalezena nebyla (díra B-7). | otevřené: série G3 |
+| U14 | Šachovnice učená se sítí (váha je součet čísel z adresované tabulky): kolik bitů na váhu, jak velká skupina vah na jednu adresu, jedna tabulka pro celou síť. | Převod hotového modelu existuje (asi 2 bity na váhu, B14; jedna tabulka pro celou síť při 3 bitech, B15). Učená od začátku a spolu s pamětí nalezena nebyla (díra B-7). Naše zkouška stavebnice: malá síť od nuly s tabulkou 16 hodnot, o 1,9 % horší při 3,6× menší paměti (dokument 15, kap. 2). | otevřené: série G3 |
 
 ### Velikost sítě a skládání kroků
 
 | | Co má učicí program dělat | Z čeho to plyne | Stav |
 |---|---|---|---|
-| U15 | Paměť nenahrazuje příliš malou síť. Velikost jádra se volí podle toho, co má odvozovat, ne podle počtu faktů. | Svět pravidel (dvě ze tří losování), neviděné příklady s pamětí: šířka sítě 24 dá 34 %, šířka 32 dá 44 až 49 %, šířka 48 dá 71 až 85 %, šířka 64 dá 94 až 96 %, šířky 96 a 128 dají 100 %. | předběžně |
-| U16 | Úlohy na víc kroků za sebou musí být v učicích datech a měří se zvlášť. | Svět pravidel: dva kroky za sebou vyšly jen na 7 až 44 % (mez byla 50 %). Samo se to s pamětí nenaučilo. | otevřené: série G1b (dvojčata, 2 až 4 kroky) |
+| U15 | Paměť nenahrazuje příliš malou síť. Velikost jádra se volí podle toho, co má odvozovat, ne podle počtu faktů. | Svět pravidel (tři losování), neviděné příklady s pamětí: šířka sítě 24 dá 34 až 36 %, šířka 32 dá 44 až 49 %, šířka 48 dá 71 až 85 %, šířka 64 dá 94 až 97 %, šířky 96 a 128 dají 100 %. | předběžně |
+| U16 | Úlohy na víc kroků za sebou musí být v učicích datech, měří se zvlášť a učení nesmí skončit dřív, než se jejich křivka zvedne. | Svět pravidel (tři losování): dva kroky za sebou vyšly po 32 milionech otázek jen na 7 až 44 % (mez 50 %). Jedna síť z osmnácti je zvládla na 94 %, a to skokem na konci učení (17 % → 59 % → 94 %); na neviděné dvojice pravidel se to pak přeneslo celé. Jednotlivé kroky uměla síť na 100 % dlouho předtím. | otevřené: delší běh (mez N3b) a série G1b (dvojčata, 2 až 4 kroky) |
 
 ### Pyramida a předávání
 

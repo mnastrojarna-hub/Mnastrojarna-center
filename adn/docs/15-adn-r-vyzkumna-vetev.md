@@ -694,21 +694,22 @@ nich při stejném počtu otázek a stejné velikosti.
 K pozorování bez meze: kolik faktů si síť s pamětí uloží i sama (otázka na fakt bez záznamu), a jak se to mění
 s nespolehlivou pamětí. To je odpověď na otázku oponenta, kolik síť ukládá dvojmo.
 
-**Průběžně, 1. 1. 2027 16:30 UTC: první ze tří losování světa (17 z 18 běhů; karta A40).** Meze se hodnotí až ze
-všech tří losování. Čísla jsou podíl správných odpovědí po 32 milionech otázek; hádání je 6 %.
+**Výsledek: všechna tři losování světa, 54 běhů (série G1b na kartě A40, 1. 1. 2027).** Čísla jsou podíl
+správných odpovědí po 32 milionech otázek; hádání je 6 %. V každém poli je rozpětí tří losování. Tabulky:
+`../experiments/vetev/results/g1b/rules/rules_w*.csv` (křivky učení v `*_curves.csv`).
 
 Odvození jedním krokem na dvojicích (věc, pravidlo), které síť v učení neviděla:
 
 | Síť (šířka, velikost) | s pamětí | bez paměti | s nespolehlivou pamětí |
 |---|---|---|---|
-| 24 (0,07 MB) | 33,7 % | 5,5 % | 29,1 % |
-| 32 (0,11 MB) | 44,0 % | 7,6 % | 31,5 % |
-| 48 (0,22 MB) | 71,0 % | 7,4 % | 51,6 % |
-| 64 (0,37 MB) | 94,1 % | 8,6 % | 30,5 % |
-| 96 (0,77 MB) | 99,8 % | 9,0 % | 55,2 % |
-| 128 (1,33 MB) | 100,0 % | 14,9 % | běží |
+| 24 (0,07 MB) | 33,7 až 35,5 % | 5,5 až 7,3 % | 29,1 až 29,7 % |
+| 32 (0,11 MB) | 44,0 až 48,7 % | 6,1 až 7,6 % | 28,2 až 31,8 % |
+| 48 (0,22 MB) | 71,0 až 84,8 % | 7,2 až 8,0 % | 51,6 až 59,1 % |
+| 64 (0,37 MB) | 94,1 až 96,5 % | 5,8 až 8,6 % | 30,5 až 58,0 % |
+| 96 (0,77 MB) | 99,6 až 99,9 % | 9,0 až 17,2 % | 55,2 až 69,2 % |
+| 128 (1,33 MB) | 99,9 až 100,0 % | 6,8 až 19,0 % | 31,7 až 55,8 % |
 
-Křivka učení (miliony otázek → podíl správných odvození na dvojicích stranou):
+Křivka učení, losování 0 (miliony otázek → podíl správných odvození na dvojicích stranou):
 
 | Síť | 2 | 4 | 8 | 16 | 24 | 32 |
 |---|---|---|---|---|---|---|
@@ -717,27 +718,41 @@ Křivka učení (miliony otázek → podíl správných odvození na dvojicích 
 | šířka 128 bez paměti | 7 | 8 | 7 | 11 | 13 | 15 |
 | šířka 128 bez paměti, fakta | 7 | 8 | 8 | 14 | 24 | 31 |
 
-Co to v tomto jednom losování říká:
+Meze:
 
-- **N1 (síť s pamětí odvozuje líp): vychází u všech šesti velikostí**, rozdíl 28 až 91 bodů (mez 15).
-- **N2 (zisk odpovídá uvolněnému místu): formálně vychází, ale příčina je jiná.** Síť s pamětí poprvé přejde 80 %
-  při 0,37 MB; síť bez paměti to nedokáže ani při 1,33 MB (3,6× víc). Největší síť bez paměti má ale místa
-  3,5× víc, než fakta a pravidla potřebují, a přesto umí jen 31 % faktů. Nebrzdí ji místo, ale rychlost učení:
-  120 tisíc faktů se do vah za 32 milionů otázek nenaučila, a bez faktů odvozovat nejde.
-- **N7 (rychlost učení): vychází.** Síť s pamětí přejde 80 % po 16 až 24 milionech otázek; síť bez paměti je po 32
-  milionech na 9 až 15 % a její křivka teprve začíná růst.
-- **N3 (skládání dvou pravidel): nevychází.** Síť s pamětí 7 až 44 % (mez 50 %). Nízko je i u dvojic pravidel, které
-  v učení viděla (13 % při šířce 64), takže nejde o selhání přenosu na nové dvojice: dva kroky po sobě se síť za
-  tuhle dobu nenaučila vůbec. U šířky 48 a 128 křivka na konci roste. Závěr o stropu z toho udělat nejde,
-  chce to delší učení.
-- **N4 (nespolehlivá paměť): nejednoznačné.** Zůstává 26 až 84 % zisku podle velikosti (mez: polovina); křivky na
-  konci strmě rostou. Síť s nespolehlivou pamětí se učí pomaleji.
-- Síť s pamětí si fakta do vah neukládá (bez záznamu odpoví na fakt v 6 % případů, tedy hádá). Ukládání dvojmo
-  se tu neděje.
+| Mez | Vyšlo | Verdikt |
+|---|---|---|
+| N1: s pamětí aspoň o 15 bodů výš u jedné velikosti, ve všech třech losováních | u všech šesti velikostí a ve všech losováních; rozdíl 28 až 93 bodů | **ano** |
+| N2: síť bez paměti potřebuje na 80 % aspoň 2× větší velikost | s pamětí stačí 0,22 MB (dvě losování) nebo 0,37 MB (jedno); bez paměti nestačí ani 1,33 MB (3,6× až 6× víc) | **ano, ale z jiné příčiny** (viz níže) |
+| N7: u dvou největších velikostí potřebuje síť bez paměti aspoň 2× víc otázek na 80 % | s pamětí 8 až 24 milionů otázek; bez paměti je po 32 milionech na 7 až 19 %. Pět případů ze šesti mez plní; u šířky 96 v losování 1 (24 milionů) by rozhodl až běh na 48 milionů. | **ano u šířky 128; u šířky 96 v jednom losování nerozhodnuto** |
+| N3: skládání dvou pravidel, aspoň 50 % na dvojicích pravidel stranou | 7 až 44 %; jen jedna síť z osmnácti mez splnila (šířka 128, losování 2: 94,0 %) | **ne** |
+| N4: s nespolehlivou pamětí zůstane aspoň polovina zisku | u šířek 24, 32, 48 a 96 ano (zůstává 51 až 84 %); u šířek 64 a 128 ne (26 až 57 %) | **nejednotně** |
 
-Opatrně s výkladem: tohle je umělý svět, kde je faktů mnohem víc, než se síť stihne naučit. Ukazuje, **že síť,
-která fakta dostává z paměti, se pravidla naučí, a stejná síť bez paměti uvízne na učení faktů**. Neukazuje to
-ještě, že síť s pamětí je „chytřejší“ při stejné znalosti faktů; to měří část B na skutečném jazyce.
+Co to říká:
+
+- **Síť, která fakta dostává z paměti, se pravidla naučí; stejná síť bez paměti uvízne na učení faktů.** Síť bez
+  paměti zná po 32 milionech otázek 7 až 40 % faktů a bez faktů odvozovat nejde. N2 proto formálně vychází, ale
+  nebrzdí ji místo (největší síť má místa 3,5× víc, než fakta a pravidla potřebují), brzdí ji rychlost učení.
+- **Paměť nenahradí příliš malou síť.** S pamětí je 80 % až od šířky 48 až 64; šířka 24 dá 34 až 36 %.
+- **Skládání dvou pravidel se učí pozdě a skokem.** Jediná síť, která ho zvládla (šířka 128, losování 2), měla po
+  16 milionech otázek 17 %, po 24 milionech 59 % a po 32 milionech 94 %. U dvojic pravidel, které v učení viděla,
+  má 95,1 %, u neviděných 94,0 %: když se skládání naučí, přenáší se na nové dvojice celé. Další dvě sítě šířky 128
+  jsou na 25 a 31 % a rostou. Mez N3 tedy při 32 milionech otázek nevyšla, ale křivka ukazuje na délku učení, ne
+  na strop. Rozhodne delší běh (mez N3b níže).
+- **Špatnému záznamu síť věří vždy.** Se záznamem, který má jednu vlastnost špatně, je odpověď na úrovni hádání
+  (6 až 10 %), i u sítě učené s nespolehlivou pamětí. Síť učená s nespolehlivou pamětí se navíc učí pomaleji a
+  nerovnoměrně (30 až 69 % podle velikosti a losování).
+- **Síť s pamětí si fakta do vah neukládá**: bez záznamu odpoví na fakt ve 3 až 7 % případů, tedy hádá. Ukládání
+  dvojmo se tu neděje.
+- Kontroly: tabulka oponenta neví na dvojicích stranou nic (0 %, 82 MB); program, který zná stavbu světa, má 100 %
+  při 0,09 MB. Síť tedy není lepší než ručně napsaný program; pokus říká, jak se síť učí s pamětí a bez ní.
+
+Opatrně s výkladem: je to umělý svět, kde je faktů mnohem víc, než se síť stihne naučit. Neukazuje to ještě, že
+síť s pamětí je „chytřejší“ při stejné znalosti faktů; to měří část B na skutečném jazyce.
+
+**Navazující mez N3b (zapsána 1. 1. 2027 před během):** síť šířky 128 s pamětí, 96 milionů otázek (3× delší
+učení), tři losování. Vychází, když ve všech třech losováních odvodí správně aspoň 50 % dvojic pravidel stranou.
+Když nevyjde, je skládání dvou kroků v této síti a tomto světě zavřené i pro trojnásobnou délku učení.
 
 ### Část B: skutečný jazyk, dva veřejné modely stejné velikosti
 
