@@ -72,6 +72,12 @@ Pojistky proti utrácení:
   karta se 48 GB (`card=A40` nebo jiná se 48 GB). Na dvou strojích zároveň: `G4_PART=a bash adn/gpu/g4.sh …`
   (stroj `adn-g4a`, proud dotazů z vyhledávače) a `G4_PART=b bash adn/gpu/g4.sh …` (stroj `adn-g4b`, proud kvízových
   otázek). Tabulka a meze se spočítají pro každý proud z jeho složky výsledků.
+- Série G4t (naučená podoba G4: malý model doučený číst paměť odpovědí většího modelu, proti stejnému provozu
+  naučenému rovnou do vah) má skripty [run4t.sh](run4t.sh) a [g4t.py](g4t.py) a ovládá se přes
+  `bash adn/gpu/g4t.sh …` (stroj `adn-g4t`). Karta se 48 GB jako u G4. Na dvou strojích zároveň:
+  `bash adn/gpu/g4t.sh part=a …` (stroj `adn-g4ta`: přesný student, všechny tři velikosti provozu) a
+  `bash adn/gpu/g4t.sh part=b …` (stroj `adn-g4tb`: student se třemi hodnotami váhy, největší velikost).
+  Každý stroj si odpovědi většího modelu spočítá sám; tabulka a meze se počítají z každé složky výsledků zvlášť.
 - Série G7 (pyramida učená v jedné síti: veřejná rodina tří modelů vložených do sebe a malá naučená hlavička, která
   říká, kdy stačí nejmenší část) má skripty [run7.sh](run7.sh) a [g7.py](g7.py) a ovládá se přes
   `bash adn/gpu/g7.sh …` (stroj `adn-g7`). Stačí karta s 24 GB; učí se jen malé hlavičky. Rodina si nese vlastní

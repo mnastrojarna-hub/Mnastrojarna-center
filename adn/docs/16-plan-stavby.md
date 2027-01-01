@@ -89,6 +89,7 @@ Téhož dne přibyla pátá rešerše k otázce, jestli malý model s rostoucí 
 | B11 | Tři hodnoty vah učené od nuly | BitNet s 2 mld. vah: 0,4 GB proti 2,6 GB u srovnatelného Qwenu; někde lepší, ve všeobecné zkoušce o 7 bodů horší. | paměť; energie asi 12× (odhad autorů) | [BitNet b1.58 2B4T](https://arxiv.org/abs/2504.12285) | váhy i kód | **jen malé modely** (největší 2 mld. vah) |
 | B12 | Stavba sítě, která potřebuje méně vah | Differential Transformer: stejná ztráta při učení s asi 65 % vah (zkoušeno do 13 mld.). | počet vah 1,5 až 1,7× | [Differential Transformer](https://arxiv.org/abs/2410.05258) (ICLR 2025) | velké váhy nenalezeny | musí se učit od nuly |
 | B13 | Sdílení vrstev | Model s 1 mld. vah postavený z 2 mld. sdílením vrstev je po doučení „na úrovni původního“. | počet vah 2× | [Relaxed Recursive Transformers](https://arxiv.org/abs/2410.20672) (ICLR 2025) | neověřeno | **jen malé modely** |
+| B14 | Váha jako součet čísel z adresované tabulky (majitelova „šachovnice“ v přesné podobě), hotový model převedený a doučený | Skupina vah se zapíše jako součet několika položek z naučených tabulek; kolem 2 bitů na váhu. Llama 2 se 7 / 13 / 70 mld. vah: míra nejistoty na běžném textu 6,93 / 5,70 / 3,94 (u 7 mld. o 1,81 horší než přesný model). Doučení převedeného modelu výsledek dál zlepšuje; práce z června 2026 uvádí ve 2 bitech lepší průměr než obě starší. **Zapsáno ze souhrnů hledání 1. 1. 2027, celé práce přečíst před sérií G3.** | paměť asi 8× | [AQLM](https://arxiv.org/abs/2401.06118); [PV-Tuning](https://arxiv.org/abs/2405.14852); [LC-QAT](https://arxiv.org/abs/2606.10531); [GLVQ](https://arxiv.org/abs/2510.20984) | kód a váhy (AQLM) | vždy z hotového modelu; tabulka je zvlášť pro každou matici |
 
 ### B. Slepé cesty (jen v uvedené konfiguraci)
 
@@ -112,6 +113,7 @@ Téhož dne přibyla pátá rešerše k otázce, jestli malý model s rostoucí 
 - **B-4. Nezávislé ověření modelu s 27 mld. vah pod 2 bity.** (1 hledání.)
 - **B-5. Tři hodnoty vah u směsi odborníků** (málo počítaných vah × málo bitů). Nehledáno zvlášť.
 - **B-6. Model s hrubými vahami, který se průběžně doučuje** (drží, nebo ujíždí?). Nehledáno zvlášť.
+- **B-7. Váhy jako součet čísel z adresované tabulky učené od začátku, s jednou tabulkou pro celou síť, a spolu s pamětí.** Nalezené práce (B14) převádějí hotový model a tabulku mají pro každou matici zvlášť. Rychlé hledání 1. 1. 2027 (3 dotazy) nenašlo model učený takhle od nuly ani spojení s pamětí. Patří k jádru ADN-R (nový prvek 3, série G3).
 
 ---
 

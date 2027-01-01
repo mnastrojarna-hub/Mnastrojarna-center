@@ -891,7 +891,7 @@ Návrh a meze zapsány 1. 1. 2027 před prvním během na kartě.
 
 **Pozor na tvar (pravidlo 12 plánu):** nic se tu neučí, všechny modely jsou veřejné a neupravené. Je to tedy levná
 předzkouška. Když vyjde záporně, zavírá jen tvar „paměť přidaná k hotovému modelu“. Tvar, ve kterém se čtenář paměť
-učí používat (doučení jako v sérii G1), přijde potom jako G4b.
+učí používat (doučení jako v sérii G1), je série G4t (kapitola 10).
 
 ### Co je převzaté a co nové
 
@@ -1050,3 +1050,73 @@ odpovědi) zavřené, že pyramida ušetří výpočet při kvalitě celku, a ot
 Série zatím neběžela. Zkouška v malém (náhodná malá rodina téže stavby se skutečným slovníkem, všechny kroky včetně
 4,5 bitu) prošla 1. 1. 2027; tabulka a meze jsou ověřené na vymyšlených výsledcích se známou odpovědí (přímý
 přepočet dal stejná čísla: podíl 55,5 %, výpočet 0,541).
+
+## 10. Série G4t: provoz do paměti, nebo do vah? (naučená podoba série G4)
+
+Otázky 5 a 7 plánu ([README](../README.md), kap. 4). Skripty [`g4t.py`](../gpu/g4t.py), [`run4t.sh`](../gpu/run4t.sh).
+Návrh a meze zapsány 1. 1. 2027 před prvním během na kartě. (V dřívějším textu se této sérii říkalo G4b; jméno se
+změnilo, aby se nepletlo se strojem `adn-g4b` série G4.)
+
+**Tvar (pravidlo 12 plánu):** série G4 měřila paměť přidanou k hotovému modelu. Tady se malý model **učí**: jednou
+číst paměť, podruhé se stejný provoz učí rovnou do vah.
+
+### Co je převzaté a co nové
+
+- **Převzato, neměří se znovu** ([plán stavby](16-plan-stavby.md), D16 až D20): paměť dřívějších otázek s odpověďmi
+  silnějšího modelu před otázkou; brána podle blízkosti nejbližšího záznamu; učení malého modelu na odpovědích
+  velkého; čtenář učený na to, co paměť vrací; doučení malými přídavnými maticemi (LoRA).
+- **Nové, měří se:**
+  1. Křivka přes velikost provozu u otevřených otázek s **naučeným** čtenářem do 4 mld. vah (díra D-3).
+  2. **Paměť proti vahám na jednom proudu** (díra D-9): tytéž otázky a tytéž odpovědi velkého modelu jednou
+     v paměti, kterou se malý model naučil číst, jednou naučené do jeho vah.
+  3. Totéž u studenta se třemi hodnotami váhy (díra D-2).
+
+### Jak je to postavené
+
+- **Proudy, zkušební otázky a otázky pro bránu** jsou stejné jako v sérii G4 (dotazy z vyhledávače; kvízové otázky),
+  ve stejném pořadí. **Provoz** je prvních 10 000 otázek každého proudu. Při velikosti N (1 000, 3 000, 10 000)
+  systém viděl prvních N otázek, každou s odpovědí většího modelu (neupravený Qwen3 se 14,8 mld. vah). Odpovědi se
+  nekontrolují: to je to, co běžící systém má.
+- **Čtenář** (`read`): student se učí na těch N otázkách obou proudů; každou dostane se třemi nejbližšími otázkami,
+  které přišly **před ní**, a s jejich odpověďmi, a má napsat odpověď většího modelu. Ptáme se ho s pamětí N otázek.
+- **Do vah** (`weights`): stejné otázky a odpovědi, paměť se neukazuje. Ptáme se ho bez paměti.
+- Každý doučený student dostane zkušební otázky i obráceně (čtenář bez paměti; student „do vah“ s pamětí). Čtenář
+  navíc s náhodnými záznamy a se správnými odpověďmi v záznamech (strop: nejlepší možný zdroj odpovědí).
+- **Studenti:** neupravený Qwen3 s 1,7 mld. vah (na něm jsou meze; všechny tři velikosti provozu) a veřejný model
+  se třemi hodnotami váhy se 4 mld. vah (1 068 MB; jen největší velikost). Základ modelu se nemění, učí se jen
+  přídavné matice; tři průchody provozem, po každém se změří otázky pro bránu (křivka učení).
+- **Brána** jako v G4: malý model si otázku vezme, když je nejbližší záznam dost blízko; práh se volí na otázkách
+  pro bránu tak, aby na otázkách, které si vezme, byl stejně dobrý jako větší model (rezerva 2 body).
+- Správně = správná odpověď stojí v prvním řádku odpovědi. Intervaly losováním otázek znovu.
+
+### Meze určené předem
+
+Student Qwen3 s 1,7 mld. vah, provoz 10 000 otázek. Mez platí, když vyjde na obou proudech.
+
+| | Tvrzení | Mez |
+|---|---|---|
+| T1 | Naučený čtenář využije paměť líp než nenaučený. | se stejnou pamětí aspoň o 5 bodů víc správných odpovědí (dolní mez intervalu nad nulou). Totéž se měří u studenta se třemi hodnotami váhy. |
+| T2 | Stejný provoz je cennější v paměti s naučeným čtenářem než ve vahách. | čtenář s pamětí má aspoň o 3 body víc než student „do vah“ bez paměti (dolní mez intervalu nad nulou) |
+| T3 | Odpovědi čtenáře se s provozem zlepšují. | při 10 000 otázkách aspoň o 4 body víc než při 1 000 (dolní mez intervalu nad nulou) |
+| T4 | Naučený čtenář převezme část provozu při kvalitě většího modelu. | vezme si aspoň 15 % zkušebních otázek a celek není horší než větší model sám o víc než 2,5 bodu (dolní mez intervalu) |
+| T5 | Čtenář opravdu čte. | s náhodnými záznamy má aspoň o 3 body míň než s nejbližšími, a nejvýš o 2 body míň než bez paměti |
+
+K pozorování bez meze: čtenář proti studentovi „do vah“, když mají oba paměť; kolik by přidaly správné odpovědi
+v záznamech; křivka učení po průchodech.
+
+Když T2 nevyjde (váhy jsou stejně dobré nebo lepší), platí pro tuto konfiguraci (10 000 otázek provozu, student
+1,7 mld. vah, přídavné matice), že provoz jde stejně dobře učit rovnou do vah, a paměť má cenu jen tím, že roste bez
+učení a nic nepřemazává. Když nevyjde T1, je naučené čtení paměti otázek v této konfiguraci zavřené.
+
+### Co série říct může a co ne
+
+- Může říct, kam se vyplatí provoz ukládat a kolik provozu malý model po doučení převezme.
+- Větší model má na dotazech z vyhledávače správně jen asi 27 %. Student se učí i jeho chyby; „kvalita celku“ se
+  proto měří proti většímu modelu, ne proti pravdě.
+- Provoz 10 000 otázek je krátký. Dlouhý provoz (díra D-5) a opakovaný převod do vah po kolech (díra D-4) tahle
+  série neměří.
+- Student „do vah“ se učí na otázkách, ne na textech; co by dalo učení na encyklopedii, se tu neměří.
+
+### Výsledky
+
+Série zatím neběžela.
