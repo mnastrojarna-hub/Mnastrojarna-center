@@ -12,6 +12,7 @@ import { dependentBlocks, insertedBlocks } from "../layout/blocks";
 import type { DraftEntity, DraftModel, NewEntity, Vec2 } from "../model";
 import { setSelection } from "../session";
 import { noteBug } from "../../w28hlaseni/quiet";
+import { allowed } from "../../w28omezeni/gate";
 
 /** obsah schránky: malý výkres jen s vybranými prvky a tím, co potřebují; `base` = levý dolní roh */
 export type DraftClip = { model: DraftModel; base: Vec2; n: number };
@@ -51,7 +52,7 @@ function store(c: CmdCtx, ids: string[]): boolean {
   const k = makeClip(c.tx.model, list);
   if (!k) return false;
   clip = k;
-  if (c.interactive)
+  if (c.interactive && allowed("save"))
     try {
       const s = JSON.stringify(k);
       if (s.length < 3e6) localStorage.setItem(KEY, s);

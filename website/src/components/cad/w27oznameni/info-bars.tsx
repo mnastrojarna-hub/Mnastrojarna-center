@@ -29,7 +29,7 @@ export function InfoBars({ children }: { children: React.ReactNode }) {
 }
 
 /** jeden řádek: název, krátká informace (uřízne se), tlačítka; zbytek pod „Podrobnosti“ */
-export function InfoBar({ icon, title, short, buttons, details, onClose, className, ...rest }: { icon: "share" | "cloud" | "tarif"; title: string; short?: React.ReactNode; buttons?: React.ReactNode; details: React.ReactNode; onClose: () => void } & Omit<React.HTMLAttributes<HTMLDivElement>, "title">) {
+export function InfoBar({ icon, title, short, buttons, details, onClose, closeLabel, className, ...rest }: { icon: "share" | "cloud" | "tarif"; title: string; short?: React.ReactNode; buttons?: React.ReactNode; details: React.ReactNode; onClose: () => void; closeLabel?: string } & Omit<React.HTMLAttributes<HTMLDivElement>, "title">) {
   const [open, setOpen] = useState(false);
   return (
     <div {...rest} className={cn("cad-pruh-info", className)} data-info-bar={icon}>
@@ -43,7 +43,7 @@ export function InfoBar({ icon, title, short, buttons, details, onClose, classNa
         <button type="button" data-info-more aria-expanded={open} onClick={() => setOpen((v) => !v)} className="cad-zas-tl">
           {tr("Podrobnosti")}
         </button>
-        <button type="button" onClick={onClose} aria-label={tr("Skrýt")} className="cad-zas-x">
+        <button type="button" onClick={onClose} aria-label={closeLabel ?? tr("Skrýt")} title={closeLabel} className="cad-zas-x">
           <CadIcon name="x" className="h-3.5 w-3.5" />
         </button>
       </div>

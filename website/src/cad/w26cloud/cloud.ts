@@ -11,6 +11,7 @@ import { asmFind, CloudDamaged, FILE_MAX, openManifest, openParts, randomToken, 
 import { clampDays, type CloudRecord } from "./state";
 import { CloudError, getFile, putFile, rpc } from "./net";
 import { quiet } from "../w28hlaseni/quiet";
+import { demand } from "../w28omezeni/gate";
 
 /** strop jedné sestavy (stejný je na serveru) */
 export const SET_MAX = 40 * 1048576;
@@ -37,6 +38,7 @@ export type SaveProgress = { phase: "seal" | "send"; done: number; total: number
 
 /** Zašifruje sestavu a uloží ji na `days` dní. Nic neposílá dřív, než je hotové šifrování a sestava se vejde do stropu. */
 export async function saveSet(doc: CadDoc, parts: CloudPart[], app: string, o: { days: number; missing?: string[]; signal?: AbortSignal; onProgress?: (p: SaveProgress) => void }): Promise<CloudRecord> {
+  demand("save"); // model z omezeného odkazu do sítě neodchází (SO28)
   const key = crypto.getRandomValues(new Uint8Array(32));
   const files = await sealSet(doc, parts, key, app, {
     missing: o.missing,

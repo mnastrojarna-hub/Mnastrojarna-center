@@ -284,7 +284,7 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
     }
     if (e.level !== "error" && e.level !== "warn") continue;
     const code = e.code ?? (e.level === "error" ? "msg.error" : "msg.warn");
-    if (/^report\./.test(code)) continue;
+    if (/^report\./.test(code) || code === "share.restricted") continue; // omezený odkaz (SO28) je rozhodnutí odesílatele, ne chyba
     const { op, feature } = base(e);
     const interrupt = INTERRUPT_KIND[code];
     const stopped = stopCode === code && (run.stopped?.line ?? null) === e.line;

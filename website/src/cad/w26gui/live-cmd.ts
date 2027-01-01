@@ -72,6 +72,8 @@ const joinFail = (h: HoldState | null): string =>
           ? tr("živá relace je plná (nejvýš 10 účastníků)")
           : h?.reason === "version"
             ? tr("živá relace má jinou verzi protokolu")
+            : h?.reason === "restricted"
+            ? tr("Pozvánka má omezení – otevřete ji v prohlížeči; příkazový řádek a agent se s ní nepřipojí.")
             : h?.reason === "notfound"
               ? tr("živá relace nenalezena (kód, nebo zakladatel není připojen)")
               : tr("spojení se nepodařilo navázat: {0}", h?.error ?? tr("bez odpovědi – podrobnosti v {0}", ".mcad-live/hold.log"));

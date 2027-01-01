@@ -1054,6 +1054,18 @@ export const CAD_DOCS: DocSection[] = [
           "Otevřený sdílený dokument přežije obnovení stránky (`F5`) v téže kartě; po zavření karty je pryč – u příjemce se nic neukládá.",
         ],
       },
+      { t: "h3", text: "Co smí příjemce" },
+      {
+        t: "ul",
+        items: [
+          "Výchozí je **vše**: příjemce si kopii uloží, exportuje i upraví. Volba **jen prohlížet** v dialogu Sdílet mu to zavře; jednotlivá práva (uložit kopii, export souborů, tisk a PDF, sdílet dál, upravovat) se dají povolit i po jednom. Platí pro odkaz i jeho QR kód.",
+          "Omezený příjemce model otáčí, řeže, měří a na zkoušku v něm maže nebo kreslí. Po zavření okna nic nezůstane. U zakázané akce se dozví, kdo ji může povolit.",
+          "**Práva změníte i po odeslání:** v dialogu Sdílet rozbalte **Moje odkazy** a zaškrtněte, co má příjemce smět. Projeví se do minuty, nový odkaz není potřeba. Seznam je jen v prohlížeči, ze kterého jste odkaz poslali.",
+          "Omezený odkaz nenese postup tvorby, jen výsledné tvary a listy výkresu jako obraz. Výjimkou je právo **upravovat**, to ho potřebuje; dodatečně přidat nejde, pošlete nový odkaz.",
+          "Právo **uložit kopii** dává příjemci celý soubor, se kterým pak může dělat cokoli. Snímku obrazovky zabránit nejde.",
+          "Když úložiště odkazů neodpovídá, platí jen prohlížení.",
+        ],
+      },
       { t: "h3", text: "QR kód a živá relace" },
       {
         t: "ul",
@@ -1121,6 +1133,7 @@ export const CAD_DOCS: DocSection[] = [
       { t: "ol", items: [
         "V aplikaci zvolte **Sdílet odkazem → Živě**. Panel relace ukáže samostatné pozvánky **K úpravám** a **Jen k nahlížení**. Odkaz má tvar `mnastrojarna.cz/l#KÓD`.",
         "Příjemce otevře pozvánku a zadá jméno. Ve stejné relaci se zobrazují sdílené záložky a jejich změny. Pozvánka k nahlížení dovolí sledovat model a výkres; pozvánka k úpravám umožní měnit sdílené dokumenty. Relace podporuje až 10 účastníků.",
+        "Tlačítko **+ Jen prohlížet, bez uložení** vytvoří pozvánku, se kterou si příjemce model neuloží ani neexportuje, dokud mu to u ní nepovolíte. Živá relace přitom posílá celý projekt i s postupem tvorby; kdo ho nemá dostat, tomu pošlete raději odkaz.",
         "Panel ukazuje účastníky a stav spojení. Zakladatel může pozvánku zneplatnit nebo zvolit **Ukončit pro všechny**. Po ukončení si účastníci mohou uložit své místní kopie jako `.mcad`.",
       ] },
     ],

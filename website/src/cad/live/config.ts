@@ -64,3 +64,5 @@ export const LIVE_MAX_PEERS = 10;
 export const LIVE_INVITE_DAYS = 10;
 /** verze protokolu živé relace (mění se při nekompatibilní změně zpráv) */
 export const LIVE_PROTOCOL = 3;
+/** obálka omezené pozvánky (SO28): starší stránka práva nezná, jiné číslo protokolu ji k relaci nepustí */
+export const LIVE_PROTOCOL_LIMITED = 4;
