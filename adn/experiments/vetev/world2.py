@@ -22,6 +22,19 @@ Deriving is measured on them.
         keys: memory hard  things rules apart  questions (millions)  mix_fact mix_one (the rest: two steps)
               d layers heads hidden  batch lr seed (of the training)  world (seed of the world)
               init=NAME    start from the finished network of another run in OUT_DIR (NAME.pt)
+              split=1      a generator of its own for the names, the facts, the rules, the pairs kept apart and the
+                           layers: the rules stay the same when the number of things changes, and the things of a
+                           smaller world are the first things of a larger one (opponent's review, part 2; series G1d).
+                           split=0 (the default) is the world of the earlier series, draw for draw.
+              areas=N alike=A   with split=1: the rules are cut into N areas of uneven size; the rules of one area
+                           share the share A of the cells of their tables (the kind of question; series G17 and G14)
+              sets set_by set_soft   the direction coefficient chosen by the query (net.py; series G17).  With
+                           set_by=cell the set is the area of the rule being applied, as if the address that found the
+                           memory cell also set the weights (sets must equal areas).
+              even=W       weight of the term that spreads the tokens over the sets (or over the parts); 0 = none
+              plain=P      with split=1: the share of things whose two properties follow from the two pieces of the
+                           name by a simple rule (one small list for each piece); the rest are random.  The spread of
+                           the values is the same; only how much there is to remember changes.
               until=0.99   stop as soon as this share of the fact questions is answered right (0: never)
               group codes parts shared table_start   the chessboard of net.py: weights as sums of entries of a table
                     (group=4 codes=256: 2 bits a weight; group=1 codes=3: three values of a weight), learned with the
@@ -64,21 +77,40 @@ VOCAB, LENGTH, WRONG = KIND + 3, 13, 0.4
 BITS_PER_WEIGHT = 3.6  # adopted: arxiv.org/abs/2505.24832
 DEFAULT = dict(memory=1, hard=1.0, things=60_000, rules=200, apart=0.2, questions=8.0, mix_fact=0.3, mix_one=0.4,
                d=64, layers=3, heads=4, hidden=0, groups=0, active=0, table=0, table_start=0.0, group=0, codes=256, parts=1, shared=1, batch=512, lr=2e-3, seed=0, world=0,
-               init="", until=0.0)
+               init="", until=0.0, split=0, plain=0.0, areas=0, alike=0.5, sets=0, set_by="each", set_soft=0, even=0.0)
 SETS = ("fact", "one_seen", "one_apart", "two_seen", "two_apart", "fact_bare", "one_apart_bare", "fact_wrong", "one_apart_wrong")
 
 
 class World:
     def __init__(self, c):
-        rng = np.random.default_rng(1000 + c["world"])
         self.E, self.R = E, R = c["things"], c["rules"]
-        codes = rng.permutation(PIECES * PIECES)[:E]
-        self.name = np.stack([codes // PIECES, codes % PIECES], 1)
-        self.fact = rng.integers(0, V, (E, 2))
-        self.table = rng.integers(0, V, (R, V, V))
-        self.apart = rng.random((E, R)) < c["apart"]  # pairs (thing, rule) never asked in training
-        self.apart2 = rng.random((R, R)) < c["apart"]  # pairs of rules never asked one after the other
-        self.tier = np.where(rng.random(E) < c["hard"], 1, 3)
+        if c.get("split"):
+            gen = lambda part: np.random.default_rng([1000 + c["world"], part])
+            codes = gen(0).permutation(PIECES * PIECES)[:E]
+            self.name = np.stack([codes // PIECES, codes % PIECES], 1)
+            g = gen(1)
+            self.fact = g.integers(0, V, (E, 2))
+            by_piece = np.stack([g.permutation(PIECES) % V for _ in range(2)])  # every value for the same number of pieces
+            simple = g.random(E) < c.get("plain", 0.0)
+            self.fact[simple] = np.stack([by_piece[0][self.name[simple, 0]], by_piece[1][self.name[simple, 1]]], 1)
+            g = gen(2)
+            self.table, self.apart2 = g.integers(0, V, (R, V, V)), g.random((R, R)) < c["apart"]
+            if c.get("areas"):
+                g, n = gen(5), c["areas"]
+                share = 1.0 + np.arange(n) % 4  # areas of uneven size: 1, 2, 3, 4, 1, 2 ...
+                self.area = np.sort(g.choice(n, R, p=share / share.sum()))  # the area of every rule
+                self.table = np.where(g.random((R, V, V)) < c["alike"], g.integers(0, V, (n, V, V))[self.area], self.table)
+            self.apart = gen(3).random((E, R)) < c["apart"]
+            self.tier = np.where(gen(4).random(E) < c["hard"], 1, 3)
+        else:  # one generator for everything, as in the series before G1d: the rules change with the number of things
+            rng = np.random.default_rng(1000 + c["world"])
+            codes = rng.permutation(PIECES * PIECES)[:E]
+            self.name = np.stack([codes // PIECES, codes % PIECES], 1)
+            self.fact = rng.integers(0, V, (E, 2))
+            self.table = rng.integers(0, V, (R, V, V))
+            self.apart = rng.random((E, R)) < c["apart"]  # pairs (thing, rule) never asked in training
+            self.apart2 = rng.random((R, R)) < c["apart"]  # pairs of rules never asked one after the other
+            self.tier = np.where(rng.random(E) < c["hard"], 1, 3)
         self.mix = [c["mix_fact"], c["mix_one"], 1 - c["mix_fact"] - c["mix_one"]]
 
     def draw(self, rng, n):
@@ -182,6 +214,21 @@ def train(out, name, args):
     device = "cuda" if t.cuda.is_available() else "cpu"
     t.set_num_threads(int(os.environ.get("THREADS", 4)))
     world, (model, head) = World(c), make(c, device)
+    if c["sets"] and c["set_by"] == "cell":
+        assert c["sets"] == c["areas"] and c["split"], "set_by=cell: one set for each area of the world (split=1 areas=sets)"
+        area = t.full((VOCAB,), -1, dtype=t.long)
+        area[RULE : RULE + world.R] = t.from_numpy(world.area)
+        area = area.to(device)
+
+        def cells(ids):  # the area of the rule being applied: the first rule's from its place on, the second rule's at its own step
+            a1, a2 = area[ids[:, 3]], area[ids[:, 4]]
+            cell = a1[:, None].repeat(1, ids.shape[1])
+            cell[:, :3] = -1
+            if ids.shape[1] > 11:
+                cell[:, 11] = t.where(a2 >= 0, a2, a1)
+            return cell
+
+        model.cells = cells
     tests = world.tests()
     params = list(model.parameters()) + list(head.parameters())
     opt = t.optim.AdamW([dict(params=[p for p in params if p.ndim == 2], weight_decay=0.01), dict(params=[p for p in params if p.ndim != 2], weight_decay=0.0)], lr=c["lr"], betas=(0.9, 0.95))
@@ -240,7 +287,7 @@ def train(out, name, args):
         ok = ((logits.argmax(-1) == want) | ~asked).all(1).float()  # was everything the network wrote right just now
         certain = F.binary_cross_entropy_with_logits(head(h[:, 8]).squeeze(1), ok)
         opt.zero_grad(set_to_none=True)
-        (loss + 0.2 * certain).backward()
+        (loss + 0.2 * certain + c["even"] * sum(b.extra for b in model.blocks)).backward()  # even=0: as before
         t.nn.utils.clip_grad_norm_(params, 1.0)
         opt.step()
         if step % 200 == 0 or step == steps - 1:
@@ -287,7 +334,17 @@ def train(out, name, args):
                 spread += float(-(share * share.log()).sum() / max(math.log(most), 1e-9)) * len(x)
                 weight += len(x)
         fill = dict(entries_used=round(100 * used / entries, 1), combinations_used=round(100 * distinct / possible, 1), addresses_even=round(100 * spread / weight, 1))
-    row = dict(name=name, **c, weights=weights, megabytes=round(model.bill()[0], 4), **fill, room_kilobits=round(weights * BITS_PER_WEIGHT / 1000),
+    if c["sets"] and c["areas"] and c["split"]:  # do the chosen sets follow the areas?  (one step, at the place where the rule is applied)
+        s = tests["one_apart"]
+        with t.no_grad():
+            model.hidden(t.from_numpy(world.rows(s["kind"], s["e"], s["r1"], s["r2"], s["attr"], c["memory"])[:, : LENGTH - 1]).to(device))
+        for n, b in enumerate(model.blocks):
+            chosen = b.picked.argmax(1).reshape(len(s["e"]), LENGTH - 1)[:, 10].cpu().numpy()
+            both = np.zeros((c["sets"], c["areas"]))
+            np.add.at(both, (chosen, world.area[s["r1"]]), 1)
+            fill[f"sets_follow_areas_{n}"] = round(100 * float(both.max(1).sum() / both.sum()), 1)  # share of questions in the main area of their set
+            fill[f"sets_in_use_{n}"] = int((both.sum(1) >= 0.01 * both.sum()).sum())
+    row = dict(name=name, **c, weights=weights, megabytes=round(model.bill()[0], 4), madds=round(model.bill()[1]), **fill, room_kilobits=round(weights * BITS_PER_WEIGHT / 1000),
                facts_kilobits=c["things"] * 8 // 1000, rules_kilobits=c["rules"] * V * V * 4 // 1000, device=device, curve=curve, **took,
                **{f"right_{k}": round(float(g["right"].mean()) * 100, 1) for k, g in got.items()}, **{f"facts_{k}": round(float(g["facts"].mean()) * 100, 1) for k, g in got.items()},
                **{f"sure_{k}": round(float(g["sure"].mean()) * 100, 1) for k, g in got.items()},
@@ -341,6 +398,7 @@ def table(out, csv, names):
     keep = ["name", "memory", "hard", "world", "d", "group", "codes", "parts", "shared", "weights", "megabytes", "room_kilobits", "questions"] + [f"right_{k}" for k in SETS] + ["facts_one_apart", "sure_one_apart", "sure_one_apart_wrong"]
     keep += ["things", "rules", "init", "questions_done", "given_one_seen", "given_one_apart", "given_two_seen", "given_two_apart", "step2_two_seen", "step2_two_apart", "facts_two_apart",
              "seconds", "answers_per_second", "peak_card_megabytes", "peak_computer_megabytes", "entries_used", "combinations_used", "addresses_even"]
+    keep += ["split", "plain", "areas", "alike", "sets", "set_by", "set_soft", "groups", "active", "hidden", "madds", "sets_follow_areas_0", "sets_in_use_0"]
     rows = controls(runs[0]) + [{k: r.get(k) for k in keep} for r in runs]
     frame = pd.DataFrame(rows).reindex(columns=keep)
     frame.to_csv(csv, index=False)

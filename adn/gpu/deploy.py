@@ -57,10 +57,21 @@ PLAN["g3bw0"] = PLAN["g3bw1"] = PLAN["g3bw2"] = PLAN["g3b"]
 # load of facts in the weights); on three machines one draw of the world each
 PLAN["g1c"] = (["adn/gpu/run1c.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out")
 PLAN["g1cw0"] = PLAN["g1cw1"] = PLAN["g1cw2"] = PLAN["g1c"]
+# G1d: the same world with a generator of its own for every part; the same number of things, a different amount to remember
+PLAN["g1d"] = (["adn/gpu/run1d.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out *.settled")
+PLAN["g1dw0"] = PLAN["g1dw1"] = PLAN["g1dw2"] = PLAN["g1d"]
+# G17: a weight with several values by the kind of question (the direction coefficient chosen by the query)
+PLAN["g17"] = (["adn/gpu/run17.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out *.settled")
+PLAN["g17w0"] = PLAN["g17w1"] = PLAN["g17w2"] = PLAN["g17"]
 # g13: a pyramid whose levels were taught to say "sure / unsure" (run13.sh: the Qwen1.5 models with 0.5 to 14 billion weights,
 # unmodified and tuned, answer the MMLU questions); on two machines g13a takes the model with 14 billion weights, g13b the rest
 PLAN["g13"] = (["adn/gpu/run13.sh", "adn/gpu/g13.py", "adn/gpu/g1.py"], "g13_*.json *.log")
 PLAN["g13a"] = PLAN["g13b"] = PLAN["g13"]
+# g14: a pyramid of parts by area that grows by fill (run14.sh: the world of rules with areas; the number of parts by certainty,
+# growth by the owner's rule against random growth, doubling, no growth and the final size from the start)
+PLAN["g14"] = (["adn/gpu/run14.sh", "adn/experiments/vetev/world3.py", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py",
+                "adn/experiments/vetev/pyramid_records.py"], "*.json *.csv *.log *.out")
+PLAN["g14w0"] = PLAN["g14w1"] = PLAN["g14w2"] = PLAN["g14"]
 FILES, COPY = PLAN[SERIES]
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"      # the image of the provider's own example: torch 2.8, CUDA 12.8
 REPO = "mnastrojarna-hub/Mnastrojarna-center"
