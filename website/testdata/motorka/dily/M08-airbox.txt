@@ -1,7 +1,7 @@
 nový díl "Skříň sání"
 číslo "M08"
 materiál PA6
-barva #35363a
+barva #4b4d51
 skica XZ odsazení -84: čára 782 665 r 6 956 665 r 6 992 713 r 6 985 800 r 20 753 800 r 20 746 713 r 6 uzavřít
 vysunout 168
 skica XZ odsazení -78: čára 790 671 r 4 948 671 r 4 984 714 r 4 978 794 r 14 760 794 r 14 754 714 r 4 uzavřít

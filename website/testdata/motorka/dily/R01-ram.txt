@@ -1,7 +1,7 @@
 nový díl "Rám příhradový"
 číslo "R01"
 materiál 25CrMo4
-barva #57595d
+barva #74767b
 # souřadnice celé motorky; trubkový rám svařený z ohýbaných trubek Ø28 × 2
 trubka ohýbaná 56 44 r 10 body 1248 0 913.6; 1178.5 0 1064.4
 trubka ohýbaná 28 24 r 90 body 1186 0 1050; 1060 90 975; 960 113 895; 800 119 800; 548 115 706

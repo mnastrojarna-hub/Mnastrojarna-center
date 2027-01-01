@@ -1,7 +1,7 @@
 nový díl "Tepelný štít výfuku"
 číslo "E06"
 materiál PA6
-barva #35363a
+barva #4b4d51
 skica YZ odsazení 60: čára -284 510 r 18 -260 442 r 18 -188 432 r 18 -156 462 r 18 -156 646 r 18 -180 676 r 18 -240 676 r 18 -284 606 r 18 uzavřít
 skica YZ odsazení 330: čára -282 398 r 18 -258 340 r 18 -188 330 r 18 -156 350 r 18 -156 506 r 18 -182 548 r 18 -240 548 r 18 -282 478 r 18 uzavřít
 šablonovat "Skica 1" "Skica 2" přímkově

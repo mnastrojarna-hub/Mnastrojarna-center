@@ -1,7 +1,7 @@
 nový díl "Patka vidlice pravá"
 číslo "F02"
 materiál AlSi7Mg
-barva #4b4d51
+barva #63656a
 # objímka vnitřní trubky
 válec 62 78 v 0 107 60
 kužel 50 62 22 v 0 107 38

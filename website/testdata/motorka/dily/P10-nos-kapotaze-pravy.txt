@@ -1,7 +1,7 @@
 nový díl "Nos kapotáže pravý"
 číslo "P10"
 materiál PP
-barva #414347
+barva #5d5f64
 # plocha volného tvaru z příčných řezů, potom tloušťka a boční obrys
 skica YZ odsazení 1230: spline 236 760 246 840 246 920 232 1000
 skica YZ odsazení 1330: spline 208 760 218 840 218 920 204 1000

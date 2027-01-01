@@ -1,7 +1,7 @@
 nový díl "Víčko nádrže"
 číslo "P14"
 materiál EN AW-6082
-barva #4b4d51
+barva #63656a
 válec 80 12 v 0 0 -10
 válec 92 6 v 0 0 4.5
 válec 80 4 v 0 0 10.5

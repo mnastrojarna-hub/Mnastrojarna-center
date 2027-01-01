@@ -1,7 +1,7 @@
 nový díl "Polep kapotáže pravý"
 číslo "P18"
 materiál PVC
-barva #16171a
+barva #1a1b1d
 # samolepka 0,6 mm na lícní ploše kapotáže
 skica YZ odsazení 590: spline -132 600 -150 700 -142 800 -112 900 -80 1000 -60 1080
 skica YZ odsazení 700: spline -160 600 -178 700 -168 800 -132 900 -98 1000 -72 1080

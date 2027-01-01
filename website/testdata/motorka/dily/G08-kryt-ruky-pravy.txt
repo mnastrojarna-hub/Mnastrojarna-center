@@ -1,7 +1,7 @@
 nový díl "Kryt ruky pravý"
 číslo "G08"
 materiál PA6
-barva #3c3e42
+barva #54565b
 # souřadnice celé motorky; tenká skořepina 2,5 mm před páčkou s hranou v polovině výšky
 skica XY odsazení 1096: čára 1126 200 1142 262 r 40 1138 330 r 60 1112 394 r 50 1060 436 r 40 984 456 984 200 uzavřít
 skica XY odsazení 1170: čára 1148 200 1166 262 r 40 1162 330 r 60 1136 398 r 50 1080 444 r 40 984 462 984 200 uzavřít

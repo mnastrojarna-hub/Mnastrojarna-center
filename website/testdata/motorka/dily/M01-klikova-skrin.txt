@@ -1,7 +1,7 @@
 nový díl "Kliková skříň"
 číslo "M01"
 materiál AlSi9Cu3
-barva #85878b
+barva #95979b
 skica XZ odsazení -96: čára 664 342 r 12 664 452 r 10 733 470 847 558 891 558 1005 470 1014 384 r 16 986 312 r 16 930 286 r 12 724 286 r 12 690 306 r 12 uzavřít
 vysunout 192
 # dělicí rovina s přírubou

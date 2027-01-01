@@ -8,7 +8,7 @@ import type { Locale } from "@/i18n/config";
 import type { SampleDef, SampleScene } from "./scene";
 
 const DEFS: Record<"motorka" | "motor", SampleDef & { poster: string }> = {
-  motorka: { file: SAMPLE_FILE, poster: SAMPLE_POSTER, groups: SAMPLE_GROUPS, glass: SAMPLE_GLASS },
+  motorka: { file: SAMPLE_FILE, poster: SAMPLE_POSTER, groups: SAMPLE_GROUPS, glass: SAMPLE_GLASS, view: [0.28, 0.41, 0.87] },
   motor: { file: MOTOR_FILE, poster: MOTOR_POSTER, groups: MOTOR_GROUPS, view: [-0.42, 0.3, 1], section: { shaft: motorShaft } },
 };
 /** řez osou motoru */

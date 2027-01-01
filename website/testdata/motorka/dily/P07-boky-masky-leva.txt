@@ -1,7 +1,7 @@
 nový díl "Bok masky horní levý"
 číslo "P07"
 materiál PP
-barva #414347
+barva #5d5f64
 # plocha volného tvaru z příčných řezů, potom tloušťka a boční obrys
 skica YZ odsazení 1060: spline 150 1020 146 1060 136 1100 120 1140 96 1180
 skica YZ odsazení 1180: spline 206 1020 202 1060 190 1100 168 1140 136 1180

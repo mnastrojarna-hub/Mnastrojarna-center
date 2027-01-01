@@ -1,7 +1,7 @@
 nový díl "Kryt nádrže spodní levý"
 číslo "P03"
 materiál PP
-barva #414347
+barva #5d5f64
 # plocha volného tvaru z příčných řezů, potom tloušťka a boční obrys
 skica YZ odsazení 770: spline 175 380 190 450 200 520 204 600 195 700
 skica YZ odsazení 900: spline 204 380 226 450 240 520 244 600 228 700

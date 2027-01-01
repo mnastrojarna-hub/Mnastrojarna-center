@@ -1,7 +1,7 @@
 nový díl "Boční kryt levý"
 číslo "S03"
 materiál PP
-barva #35363a
+barva #4b4d51
 skica XZ odsazení -152: čára 288 762 r 8 332 784 r 10 542 710 r 12 556 668 r 12 500 632 r 30 422 606 r 10 uzavřít
 vysunout 4
 skica XZ odsazení -154: čára 306 760 r 8 334 773 r 8 532 703 r 10 543 671 r 10 495 640 r 30 424 617 r 8 uzavřít

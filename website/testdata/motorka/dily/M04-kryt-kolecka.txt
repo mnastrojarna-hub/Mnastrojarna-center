@@ -1,7 +1,7 @@
 nový díl "Kryt řetězového kolečka"
 číslo "M04"
 materiál PA6
-barva #35363a
+barva #4b4d51
 skica XZ odsazení -127: čára 668 352 r 12 668 470 r 10 730 492 r 14 768 470 r 10 768 366 r 10 740 338 r 14 700 336 r 10 uzavřít
 vysunout 7
 válec 60 20 v 692 110 421 osa Y odebrat

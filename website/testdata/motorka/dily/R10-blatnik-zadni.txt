@@ -1,7 +1,7 @@
 nový díl "Blatník zadní vnitřní"
 číslo "R10"
 materiál PP
-barva #35363a
+barva #4b4d51
 # souřadnice zadního kola (osa v počátku)
 skica YZ: spline -96 292 -94 318 -78 336 -40 344 0 346 40 344 78 336 94 318 96 292; čára 96 292 93 292 otevřená; spline 93 292 91 317 76 333.5 39 341 0 343 -39 341 -76 333.5 -91 317 -93 292; čára -93 292 -96 292 otevřená
 rotovat osa Y

@@ -1,7 +1,7 @@
 nový díl "Kolo přední 3,5 × 19"
 číslo "K03"
 materiál AlSi7Mg
-barva #4b4d51
+barva #63656a
 # paprsky: 6 dvojic, šířka klesá od náboje k ráfku
 skica XZ: čára 7 40 17 40 r 5 19 52 r 20 53 196 r 5 64 214 40 218 r 5 45 199 r 20 10.5 72 r 6 -10.5 72 r 20 -45 199 r 5 -40 218 -64 214 r 5 -53 196 r 20 -19 52 r 5 -17 40 -7 40 uzavřít
 vysunout 80 symetricky
