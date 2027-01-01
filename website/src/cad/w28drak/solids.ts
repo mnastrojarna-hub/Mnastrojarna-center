@@ -444,7 +444,7 @@ export function buildCraft(c: Craft, more: Outfit = outfit(c)): CadDoc {
   const built = c.body && c.detail ? buildBody(c, more.holes.body, groupName("body")) : null;
   if (built) {
     for (const e of built.ends) put(e.name, e.f, "body", { color: "#dfe3e8" });
-    comps.push({ ...built.root, id: `k${comps.length + 1}`, fixed: true, group: groupName("body") });
+    for (const r of built.roots) comps.push({ ...r, id: `k${comps.length + 1}`, fixed: true, group: groupName("body") });
   } else if (c.body) put(tr("Trup"), [...bodyDoc(more.holes.body.length ? fine(c.body) : c.body), ...drill(more.holes.body)], "body", { color: "#dfe3e8" });
   const label = { wing: tr("Křídlo"), htail: tr("Vodorovná ocasní plocha"), vtail: tr("Svislá ocasní plocha") };
   const sides = (f: { kind: string }): (1 | -1)[] => (f.kind === "vtail" ? [1] : [1, -1]);

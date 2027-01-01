@@ -8,7 +8,7 @@ import { tr } from "./i18n";
 import { planeBasis } from "./defaults";
 import { evalExpr } from "./params";
 import { arcGeom, prims, type Prim } from "./sketch";
-import { angleBetween, chamferLines, d2, distToEntity, filletLines, intersect, primParam, trim } from "./sketch-ops";
+import { angleBetween, chamferLines, d2, distToEntity, explode, filletLines, intersect, primParam, trim } from "./sketch-ops";
 import { refCircle, refLine } from "./sketch-solver";
 import { uid, type SketchConstraint, type SketchEntity, type SketchPlane, type SketchRef, type Vec2 } from "./types";
 
@@ -791,12 +791,35 @@ export function cornerEdit(entities: SketchEntity[], constraints: SketchConstrai
   const ends = added.type === "arc" ? [added.a, added.c] : added.type === "line" ? [added.a, added.b] : [];
   const keyNear = (l: Extract<SketchEntity, { type: "line" }>, p: Vec2) => (d2(l.a, p) < d2(l.b, p) ? "a" : "b");
   const nk = added.type === "arc" ? ["a", "c"] : ["a", "b"];
-  const cons = constraints.filter((c) => !(c.type === "coincident" && c.refs.every((rf) => rf.e === id1 || rf.e === id2)));
+  // ukotvení zkráceného konce by roh vrátilo zpátky (body zadané souřadnicemi, LT28-20)
+  const moved = [l1, l2].flatMap((l, i) => [`${l.id}.${keyNear(l, ends[i])}`, `${l.id}.self`]);
+  const cons = constraints.filter((c) => !(c.type === "coincident" && c.refs.every((rf) => rf.e === id1 || rf.e === id2)) && !(c.type === "fixed" && moved.includes(`${c.refs[0]?.e}.${c.refs[0]?.k}`)));
   if (!auto) return { entities: r, constraints: cons, added };
   cons.push({ id: uid(), type: "coincident", refs: [{ e: id1, k: keyNear(l1, ends[0]) }, { e: added.id, k: nk[0] }] });
   cons.push({ id: uid(), type: "coincident", refs: [{ e: id2, k: keyNear(l2, ends[1]) }, { e: added.id, k: nk[1] }] });
   if (added.type === "arc") cons.push({ id: uid(), type: "tangent", refs: [{ e: id1, k: "self" }, { e: added.id, k: "self" }] }, { id: uid(), type: "tangent", refs: [{ e: id2, k: "self" }, { e: added.id, k: "self" }] });
   return { entities: r, constraints: cons, added };
+}
+
+/** Roh tvaru (obdélník, mnohoúhelník, lomená čára) nejblíž kliknutí: tvar se rozloží na úsečky, které drží pohromadě; null = tvar bez rohu dvou úseček. */
+export function shapeCorner(entities: SketchEntity[], constraints: SketchConstraint[], id: string, p: Vec2): { entities: SketchEntity[]; constraints: SketchConstraint[]; id1: string; id2: string } | null {
+  const shape = entities.find((e) => e.id === id);
+  if (!shape || !["rect", "polygon", "polyline"].includes(shape.type)) return null;
+  const parts = explode(shape);
+  const joints = parts.flatMap((a, i) => {
+    const b = parts[(i + 1) % parts.length];
+    return a !== b && a.type === "line" && b.type === "line" && d2(a.b, b.a) < 1e-3 ? [{ a: a.id, b: b.id, p: a.b }] : [];
+  });
+  if (!joints.length) return null;
+  const best = joints.reduce((x, y) => (d2(y.p, p) < d2(x.p, p) ? y : x));
+  const cons = constraints.flatMap((c): SketchConstraint[] => {
+    if (c.type !== "fixed" || c.refs[0]?.e !== id || !Array.isArray(c.value)) return [c];
+    const v = c.value as Vec2;
+    for (const l of parts) if (l.type === "line") for (const k of ["a", "b"] as const) if (d2(l[k], v) < 1e-3) return [{ ...c, refs: [{ e: l.id, k }] }];
+    return [];
+  });
+  for (const j of joints) cons.push({ id: uid(), type: "coincident", refs: [{ e: j.a, k: "b" }, { e: j.b, k: "a" }] });
+  return { entities: entities.flatMap((e) => (e.id === id ? parts : [e])), constraints: cons, id1: best.a, id2: best.b };
 }
 
 /** Výběr pro měření (nástroj Měřit): bod, úsečka (i strana tvaru), kružnice / oblouk, jiná entita. */

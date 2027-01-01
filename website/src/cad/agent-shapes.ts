@@ -241,7 +241,7 @@ export function shapesSummary(f: Feature, sketchName: (id: string) => string): s
   if (f.type === "draft") {
     const base = tr("{0}°, ploch {1}", fmt(f.angle), f.faces.length);
     if (f.partingSketchId !== undefined) return base + tr(", dělicí křivka „{0}“{1}", sketchName(f.partingSketchId) || "—", f.step ? tr(", stupňovitý") : "");
-    return base + tr(", neutrální rovina {0}", f.planeDef ? tr("odkazem") : `${f.plane}${f.offset ? ` +${fmt(f.offset)}` : ""}`);
+    return base + tr(", neutrální rovina {0}", f.planeDef ? tr("odkazem") : `${f.plane}${f.offset ? ` ${f.offset > 0 ? "+" : ""}${fmt(f.offset)}` : ""}`);
   }
   return null;
 }

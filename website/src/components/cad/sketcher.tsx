@@ -44,6 +44,7 @@ import {
   chainSide,
   circleFrom2,
   cornerEdit,
+  shapeCorner,
   defaultOpts,
   dynSpec,
   inferLine,
@@ -1431,8 +1432,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     let fixed = false;
     const ci = firstInput;
     const keys = new Set(spec.map((f) => f.key));
-    if (ci && ci.kind !== "num" && !pairWH && (keys.has("x") || keys.has("len") || keys.has("w"))) {
-      // „x;y“ / „@dx;dy“ / „délka<úhel“ v prvním poli
+    if (ci && ci.kind !== "num" && !pairWH) {
+      // „x;y“ / „@dx;dy“ / „délka<úhel“ v prvním poli – i tam, kde pole chce poloměr nebo úhel (bod na oblouku, LT28-20)
       const q = resolveInput(ci, from ?? lastPt.current);
       if (q) {
         p = q;
@@ -2116,10 +2117,14 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       }
       case "fillet":
       case "chamfer": {
-        if (!e || e.type !== "line") return note(tr("Vyberte úsečku."));
-        if (!picks.length) return setPicks([{ kind: "line", ref: { e: e.id, k: "self" } }]);
-        if (picks[0].ref.e === e.id) return;
-        const id1 = picks[0].ref.e;
+        // roh obdélníku nebo lomené čáry jedním kliknutím; tvar se při tom rozloží na úsečky (LT28-20)
+        const shape = e && !picks.length ? shapeCorner(entities, constraints, e.id, raw) : null;
+        if (!shape) {
+          if (!e || e.type !== "line") return note(tr("Vyberte úsečku."));
+          if (!picks.length) return setPicks([{ kind: "line", ref: { e: e.id, k: "self" } }]);
+          if (picks[0].ref.e === e.id) return;
+        }
+        const [id1, id2] = shape ? [shape.id1, shape.id2] : [picks[0].ref.e, e!.id];
         setAsk({
           label: tool === "fillet" ? tr("Poloměr") : tr("Vzdálenost"),
           value: lastVal.current[tool],
@@ -2128,7 +2133,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
           onOk: (v) => {
             lastVal.current[tool] = v;
             // vazby rohu nahradit: totožnost konců s novou entitou (+ tečnost u zaoblení) – společné jádro s příkazem `zaoblit roh`
-            const ce = cornerEdit(entities, constraints, id1, e.id, tool, v, snaps.auto);
+            const ce = cornerEdit(shape?.entities ?? entities, shape?.constraints ?? constraints, id1, id2, tool, v, snaps.auto);
             if (!ce) return note(tr("Roh nelze upravit (hodnota je příliš velká nebo úsečky jsou rovnoběžné)."));
             commitEdit(ce.entities, ce.constraints);
           },

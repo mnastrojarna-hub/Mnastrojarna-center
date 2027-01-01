@@ -1987,7 +1987,7 @@ export function featureSummary(f: Feature, doc?: CadDoc): string {
   if (prim) return prim;
   switch (f.type) {
     case "sketch":
-      return tr("rovina {0}, {1} entit", f.plane.kind === "base" ? f.plane.name + (f.plane.offset ? ` +${fmt(f.plane.offset)}` : "") : f.plane.label ?? tr("vlastní"), f.entities.length) + (f.entities.length ? ": " + f.entities.map((e) => e.type === "circle" ? tr("kružnice Ø{0}", fmt(2 * e.r)) : e.type === "rect" ? tr("obdélník {0}×{1}", fmt(e.w), fmt(e.h)) : e.type === "polygon" ? tr("{0}-úhelník", e.sides) : e.type === "slot" ? tr("drážka {0}×{1}", fmt(e.length), fmt(e.width)) : e.type === "polyline" ? tr("čára {0} b.", e.points.length) : e.type).slice(0, 6).join(", ") : "");
+      return tr("rovina {0}, {1} entit", f.plane.kind === "base" ? f.plane.name + (f.plane.offset ? ` ${f.plane.offset > 0 ? "+" : ""}${fmt(f.plane.offset)}` : "") : f.plane.label ?? tr("vlastní"), f.entities.length) + (f.entities.length ? ": " + f.entities.map((e) => e.type === "circle" ? tr("kružnice Ø{0}", fmt(2 * e.r)) : e.type === "rect" ? tr("obdélník {0}×{1}", fmt(e.w), fmt(e.h)) : e.type === "polygon" ? tr("{0}-úhelník", e.sides) : e.type === "slot" ? tr("drážka {0}×{1}", fmt(e.length), fmt(e.width)) : e.type === "polyline" ? tr("čára {0} b.", e.points.length) : e.type).slice(0, 6).join(", ") : "");
     case "extrude":
       return extrudeSummary(f, fmt, (id) => doc?.features.find((x) => x.id === id)?.name ?? id);
     case "revolve":
@@ -2003,13 +2003,13 @@ export function featureSummary(f: Feature, doc?: CadDoc): string {
     case "pattern":
       return f.kind === "circular" ? tr("kruhové {0}× / {1}°", f.count, fmt(f.angle)) : f.kind === "linear" ? tr("lineární {0}× po {1}{2}", f.count, fmt(f.spacing), f.count2 ? tr(" × {0}× po {1}", f.count2, fmt(f.spacing2 ?? 0)) : "") : f.kind;
     case "mirror":
-      return tr("rovina {0}{1}", f.plane, f.offset ? ` +${fmt(f.offset)}` : "");
+      return tr("rovina {0}{1}", f.plane, f.offset ? ` ${f.offset > 0 ? "+" : ""}${fmt(f.offset)}` : "");
     case "text":
       return tr("„{0}“ {1} mm, {2}", f.text, fmt(f.height), f.mode);
     case "import":
       return `${f.fileName} (${f.format})`;
     case "splitBodies":
-      return tr("rovina {0}{1} → nové těleso {2}", f.plane, f.offset ? ` +${fmt(f.offset)}` : "", f.nameB ? `„${f.nameB}“` : tr("(další volný název)"));
+      return tr("rovina {0}{1} → nové těleso {2}", f.plane, f.offset ? ` ${f.offset > 0 ? "+" : ""}${fmt(f.offset)}` : "", f.nameB ? `„${f.nameB}“` : tr("(další volný název)"));
     case "copyBody":
       return tr("kopie tělesa {0}, posun [{1}]", f.source ? `„${f.source}“` : tr("(aktivní)"), f.translate.map((v) => fmt(v)).join("; "));
     case "combine":

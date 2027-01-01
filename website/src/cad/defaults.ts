@@ -337,7 +337,7 @@ export const norm = (a: Vec3): Vec3 => {
 
 export function planeLabel(p: SketchPlane) {
   if (p.kind === "custom") return p.label ?? tr("Plocha modelu");
-  return `${p.name}${p.offset ? ` + ${p.offset} mm` : ""}`;
+  return `${p.name}${p.offset ? ` ${p.offset < 0 ? "−" : "+"} ${Math.abs(p.offset)} mm` : ""}`;
 }
 
 // ---------------- Ukázkové modely ----------------

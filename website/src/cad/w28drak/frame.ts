@@ -88,6 +88,19 @@ export class Pen {
     this.add(name, { type: "extrude", sketchId, distance, symmetric: false, reverse: false, mode });
     return this;
   }
+  /** přímkové tažení přes řezy; `vol` spočte volající z ploch řezů */
+  loft(name: string, ids: string[], vol: number): this {
+    this.add(name, { type: "loft", sketchIds: ids, ruled: true, mode: "new" });
+    this.vol += vol;
+    return this;
+  }
+  /** obrys v rovině X vytažený o tloušťku `t` */
+  slab(name: string, x: number, s: { e: object[]; area: number }, t: number): this {
+    const first = !this.f.some((v) => v.type === "extrude");
+    this.extrude(name, this.sketch({ kind: "base", name: "YZ", offset: x }, s.e), t, first ? "new" : "add");
+    this.vol += s.area * t;
+    return this;
+  }
   /** kvádr od rohu k rohu */
   box(name: string, a: V3, b: V3): this {
     const lo = a.map((v, i) => Math.min(v, b[i])) as Vec3;

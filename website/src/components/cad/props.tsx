@@ -1,5 +1,6 @@
 "use client";
 
+import { PATTERN_TOOL_TYPES } from "@/cad/pattern-sources";
 import { getNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui
 import { EntityMultiPick, describeEdge, describeFace, docBefore, useTopology } from "./entity-multi-pick";
 import type { PlaneDef, Ref } from "@/cad/refs";
@@ -443,7 +444,7 @@ export function FeatureProps({
   const idx = doc.features.findIndex((x) => x.id === f.id);
   const before = idx >= 0 ? doc.features.slice(0, idx) : doc.features;
   const sketches = before.filter((x) => x.type === "sketch");
-  const toolFeatures = before.filter((x) => (TOOL_TYPES.includes(x.type) || hasExtTool(x)) && x.id !== f.id); // + rozšíření s nástrojovým tělesem
+  const toolFeatures = before.filter((x) => ((f.type === "pattern" ? PATTERN_TOOL_TYPES.has(x.type) : TOOL_TYPES.includes(x.type)) || hasExtTool(x)) && x.id !== f.id); // + rozšíření s nástrojovým tělesem
   // ── více těles: stav těles před tímto prvkem (názvy, aktivní) ──
   const bs = bodiesAt(doc, idx >= 0 ? idx : doc.features.length);
   /** prvek zakládá nové těleso (operace „Nové těleso“ s dosud neexistujícím názvem) */

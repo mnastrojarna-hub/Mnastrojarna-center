@@ -15,7 +15,7 @@ export const DETAIL: Detail = { level: 3, frame: 530, str: 180 };
 
 /** rozměry odvozené z trupu: `u` podle průměru, `k` podle stěny */
 type Dims = ReturnType<typeof dims>;
-function dims(w: number, skin: number, sheet: number) {
+export function dims(w: number, skin: number, sheet: number) {
   const u = Math.max(0.3, Math.min(1.2, w / 5800));
   const k = Math.max(0.3, Math.min(2, skin / 5));
   const hs = 35 * u;

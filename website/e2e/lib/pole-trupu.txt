@@ -1,0 +1,267 @@
+
+nový díl "Panel potahu"
+materiál EN AW-2024 T3
+číslo "LT20-01"
+skica YZ: oblouk 2661.4884 -1151.7289 2882.4868 -318.2295 2848.633 543.4058; úsečka 2848.633 543.4058 2846.472 542.9936; oblouk 2846.472 542.9936 2880.3001 -317.9881 2659.4694 -1150.8552; úsečka 2659.4694 -1150.8552 2661.4884 -1151.7289
+vysunout 530
+skica XZ odsazení -2950: čára 110 -180 r 112 360 -180 r 112 360 180 r 112 110 180 r 112 uzavřít
+vysunout 100 odebrat
+válec 4.9 60 v 26.5 2736.6356 -974.6028 osa 0 -0.942 0.3355 odebrat
+pole 10 rozteč 53 směr X
+pole kruhové 5 úhel 14.4 osa X v 0 0 0
+válec 4.9 60 v 26.5 2891.1476 283.3558 osa 0 -0.9952 -0.0975 odebrat
+pole 10 rozteč 53 směr X
+pole kruhové 2 úhel 3.6 osa X v 0 0 0
+válec 4.9 60 v 458 2748.8482 -939.6054 osa 0 -0.9462 0.3234 odebrat
+pole kruhové 4 úhel 1.8967 osa X v 0 0 0
+pole kruhové 8 úhel 25.2 osa X v 0 0 0
+válec 4.9 60 v 91 2902.4518 -121.6488 osa 0 -0.9991 0.0419 odebrat
+pole kruhové 5 úhel 4.8 osa X v 0 0 0
+pole 2 rozteč 288 směr X
+válec 4.9 60 v 175 2898.1632 -199.1867 osa 0 -0.9976 0.0686 odebrat
+pole 3 rozteč 60 směr X
+pole kruhové 2 úhel 7.8634 osa X v 0 0 0
+
+nový díl "Oblouk přepážky"
+materiál EN AW-7075 T6
+číslo "LT20-02"
+skica YZ odsazení 470: oblouk 2624.4402 -1134.6092 2841.9332 -313.7523 2808.7426 534.7803; úsečka 2808.7426 534.7803 2710.5073 516.0764; oblouk 2710.5073 516.0764 2742.5371 -302.7789 2532.6509 -1094.9265; úsečka 2532.6509 -1094.9265 2624.4402 -1134.6092
+vysunout 2
+skica YZ odsazení 470: oblouk 2624.4402 -1134.6092 2841.9332 -313.7523 2808.7426 534.7803; úsečka 2808.7426 534.7803 2806.7778 534.4062; oblouk 2806.7778 534.4062 2839.9452 -313.5329 2622.6045 -1133.8156; úsečka 2622.6045 -1133.8156 2624.4402 -1134.6092
+vysunout 22 přidat
+skica YZ odsazení 470: oblouk 2534.4867 -1095.7201 2744.525 -302.9984 2712.472 516.4505; úsečka 2712.472 516.4505 2710.5073 516.0764; oblouk 2710.5073 516.0764 2742.5371 -302.7789 2532.6509 -1094.9265; úsečka 2532.6509 -1094.9265 2534.4867 -1095.7201
+vysunout 22 přidat
+válec 4.9 12 v 465 2687.965 -911.4209 osa X odebrat
+pole kruhové 8 úhel 25.2 osa X v 0 0 0
+válec 4.9 12 v 465 2700.2745 -873.3621 osa X odebrat
+pole kruhové 8 úhel 25.2 osa X v 0 0 0
+válec 4.9 12 v 465 2712.5841 -835.3033 osa X odebrat
+pole kruhové 8 úhel 25.2 osa X v 0 0 0
+válec 4.9 12 v 465 2684.3708 -951.5533 osa X odebrat
+pole kruhové 5 úhel 14.4 osa X v 0 0 0
+válec 4.9 12 v 465 2834.043 281.9583 osa X odebrat
+pole kruhové 2 úhel 3.6 osa X v 0 0 0
+válec 4.9 12 v 465 2669.3167 -946.1335 osa X odebrat
+pole kruhové 5 úhel 14.4 osa X v 0 0 0
+válec 4.9 12 v 465 2818.114 280.4526 osa X odebrat
+pole kruhové 2 úhel 3.6 osa X v 0 0 0
+válec 5.5 12 v 465 2609.6 -935 osa X odebrat
+válec 5.5 12 v 465 2593 -980 osa X odebrat
+
+nový díl "Podélník"
+materiál EN AW-7075 T6
+číslo "LT20-03"
+skica YZ: čára -2.29 0 -2.29 20 -3.89 20 -3.89 1.6 -37.2 1.6 -37.2 -15 -35.6 -15 -35.6 0 uzavřít
+vysunout 529
+válec 4.9 12 v 26 2 10 osa -Y odebrat
+pole 10 rozteč 53 směr X
+válec 4.9 12 v 453.5 -12 -5 osa Z odebrat
+válec 4.9 12 v 453.5 -28 -5 osa Z odebrat
+
+nový díl "Spojka podélníku"
+materiál EN AW-2024 T3
+číslo "LT20-04"
+kvádr 1.6 70.9 24.38 v -1.62 -75.8 1.62
+kvádr 26.98 31.1 1.6 v -27 -36 1.62 přidat
+válec 4.9 12 v -16 -12 -5 osa Z odebrat
+válec 4.9 12 v -16 -28 -5 osa Z odebrat
+válec 4.9 12 v -6 -52 14 osa X odebrat
+válec 4.9 12 v -6 -68 14 osa X odebrat
+
+nový díl "Smyková spojka"
+materiál EN AW-2024 T3
+číslo "LT20-05"
+kvádr 1.6 77.8516 130 v -1.62 -80.8 -65
+kvádr 20.98 1.6 130 v -21 -4.5484 -65 přidat
+válec 4.9 12 v -12 2 -48 osa -Y odebrat
+pole 4 rozteč 32 směr Z
+válec 4.9 12 v -6 -62 -40 osa X odebrat
+pole 3 rozteč 40 směr Z
+
+nový díl "Rám okna"
+materiál EN AW-2024 T3
+číslo "LT20-06"
+skica YZ odsazení 90: oblouk 2883.7346 -252.2941 2894.75 0 2883.7346 252.2941; úsečka 2883.7346 252.2941 2864.7571 250.6338; oblouk 2864.7571 250.6338 2875.7 0 2864.7571 -250.6338; úsečka 2864.7571 -250.6338 2883.7346 -252.2941
+vysunout 290
+skica XZ odsazení -2950: čára 100 -190 r 122 370 -190 r 122 370 190 r 122 100 190 r 122 uzavřít
+vysunout 200 průnik
+skica YZ odsazení 80: oblouk 2890.1059 -209.6501 2897.7 0 2890.1059 209.6501; úsečka 2890.1059 209.6501 2887.1138 209.4331; oblouk 2887.1138 209.4331 2894.7 0 2887.1138 -209.4331; úsečka 2887.1138 -209.4331 2890.1059 -209.6501
+vysunout 310 přidat
+skica XZ odsazení -2950: čára 110 -180 r 112 360 -180 r 112 360 180 r 112 110 180 r 112 uzavřít
+vysunout 200 odebrat
+válec 4.9 60 v 91 2902.4518 -121.6488 osa 0 -0.9991 0.0419 odebrat
+pole kruhové 5 úhel 4.8 osa X v 0 0 0
+pole 2 rozteč 288 směr X
+válec 4.9 60 v 175 2898.1632 -199.1867 osa 0 -0.9976 0.0686 odebrat
+pole 3 rozteč 60 směr X
+pole kruhové 2 úhel 7.8634 osa X v 0 0 0
+
+nový díl "Těsnění okna"
+materiál pryž EPDM
+číslo "LT20-07"
+skica YZ odsazení 100.2: oblouk 2889.0336 -240.1789 2899 0 2889.0336 240.1789; úsečka 2889.0336 240.1789 2870.0989 238.6048; oblouk 2870.0989 238.6048 2880 0 2870.0989 -238.6048; úsečka 2870.0989 -238.6048 2889.0336 -240.1789
+vysunout 269.6
+skica XZ odsazení -2950: čára 110.2 -179.8 r 111.8 359.8 -179.8 r 111.8 359.8 179.8 r 111.8 110.2 179.8 r 111.8 uzavřít
+vysunout 200 průnik
+skica XZ odsazení -2950: čára 115 -175 r 107 355 -175 r 107 355 175 r 107 115 175 r 107 uzavřít
+vysunout 200 odebrat
+
+nový díl "Vnější sklo okna"
+materiál PMMA
+číslo "LT20-08"
+skica YZ odsazení 105.2: oblouk 2888.945 -235.1569 2898.5 0 2888.945 235.1569; úsečka 2888.945 235.1569 2879.9747 234.4267; oblouk 2879.9747 234.4267 2889.5 0 2879.9747 -234.4267; úsečka 2879.9747 -234.4267 2888.945 -235.1569
+vysunout 259.6
+skica XZ odsazení -2950: čára 115.2 -174.8 r 106.8 354.8 -174.8 r 106.8 354.8 174.8 r 106.8 115.2 174.8 r 106.8 uzavřít
+vysunout 200 průnik
+
+nový díl "Vnitřní sklo okna"
+materiál PMMA
+číslo "LT20-09"
+skica YZ odsazení 105.2: oblouk 2876.4863 -234.1428 2886 0 2876.4863 234.1428; úsečka 2876.4863 234.1428 2871.5027 233.7371; oblouk 2871.5027 233.7371 2881 0 2871.5027 -233.7371; úsečka 2871.5027 -233.7371 2876.4863 -234.1428
+vysunout 259.6
+skica XZ odsazení -2950: čára 115.2 -174.8 r 106.8 354.8 -174.8 r 106.8 354.8 174.8 r 106.8 115.2 174.8 r 106.8 uzavřít
+vysunout 200 průnik
+
+nový díl "Podlahový nosník"
+materiál EN AW-7075 T6
+číslo "LT20-10"
+kvádr 2.5 700 120 v 0 1868 -1000
+kvádr 27.5 700 2.5 v 2.5 1868 -882.5 přidat
+kvádr 27.5 700 2.5 v 2.5 1868 -1000 přidat
+válec 5.5 12 v -5 2535 -935 osa X odebrat
+válec 5.5 12 v -5 2535 -980 osa X odebrat
+
+nový díl "Závěs podlahového nosníku"
+materiál EN AW-2024 T3
+číslo "LT20-11"
+kvádr 4 122 75 v -4.02 2508 -995
+válec 5.5 12 v -8 2535 -935 osa X odebrat
+válec 5.5 12 v -8 2535 -980 osa X odebrat
+válec 5.5 12 v -8 2609.6 -935 osa X odebrat
+válec 5.5 12 v -8 2593 -980 osa X odebrat
+
+nový díl "Nýt 4,8 A"
+materiál EN AW-2117 T4
+číslo "LT20-12"
+skica XY: čára -1.9 0 -1.9 2.5 -0.02 4.8 -0.02 2.4 3.91 2.4 3.91 3.6 5.89 3.6 5.89 0 uzavřít
+rotovat 360 osa X
+
+nový díl "Nýt 4,8 B"
+materiál EN AW-2117 T4
+číslo "LT20-13"
+skica XY: čára -1.9 0 -1.9 2.5 -0.02 4.8 -0.02 2.4 4.5684 2.4 4.5684 3.6 6.5484 3.6 6.5484 0 uzavřít
+rotovat 360 osa X
+
+nový díl "Nýt 4,8 C"
+materiál EN AW-2117 T4
+číslo "LT20-14"
+skica XY: čára -1.9 0 -1.9 2.5 -0.02 4.8 -0.02 2.4 5.34 2.4 5.34 3.6 7.32 3.6 7.32 0 uzavřít
+rotovat 360 osa X
+
+nový díl "Nýt 4,8 D"
+materiál EN AW-2117 T4
+číslo "LT20-15"
+skica XY: čára -1.9 0 -1.9 2.5 -0.02 4.8 -0.02 2.4 3.24 2.4 3.24 3.6 5.22 3.6 5.22 0 uzavřít
+rotovat 360 osa X
+
+nový díl "Nýt 4,8 E"
+materiál EN AW-2117 T4
+číslo "LT20-16"
+skica XY: čára -1.9 0 -1.9 2.5 -0.02 4.8 -0.02 2.4 3.64 2.4 3.64 3.6 5.62 3.6 5.62 0 uzavřít
+rotovat 360 osa X
+
+normálie M5x16
+normálie podložka M5
+normálie matice M5
+
+nová sestava "Podélník s nýty"
+číslo "LT20-17"
+vložit "Podélník" v 0.5 0 0 ukotvit
+vložit "Spojka podélníku" v 470 0 0 ukotvit
+vložit "Nýt 4,8 A" v 26.5 0 10 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 A" v 79.5 0 10 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 A" v 132.5 0 10 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 A" v 185.5 0 10 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 A" v 238.5 0 10 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 A" v 291.5 0 10 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 A" v 344.5 0 10 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 A" v 397.5 0 10 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 A" v 450.5 0 10 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 A" v 503.5 0 10 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 D" v 454 -12 0 otočení 0 -90 0 ukotvit
+vložit "Nýt 4,8 D" v 454 -28 0 otočení 0 -90 0 ukotvit
+vložit "Nýt 4,8 E" v 468.38 -52 14 ukotvit
+vložit "Nýt 4,8 E" v 468.38 -68 14 ukotvit
+
+nová sestava "Spojka přepážky s nýty"
+číslo "LT20-18"
+vložit "Smyková spojka" v 0 0 0 ukotvit
+vložit "Nýt 4,8 B" v -12 0 -48 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 B" v -12 0 -16 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 B" v -12 0 16 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 B" v -12 0 48 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 E" v -1.62 -62 -40 ukotvit
+vložit "Nýt 4,8 E" v -1.62 -62 0 ukotvit
+vložit "Nýt 4,8 E" v -1.62 -62 40 ukotvit
+
+nová sestava "Okno trupu"
+číslo "LT20-19"
+vložit "Rám okna" v 0 0 0 ukotvit
+vložit "Těsnění okna" v 0 0 0 ukotvit
+vložit "Vnější sklo okna" v 0 0 0 ukotvit
+vložit "Vnitřní sklo okna" v 0 0 0 ukotvit
+vložit "Nýt 4,8 C" v 91 2897.4562 -121.4394 otočení -2.4 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 379 2897.4562 -121.4394 otočení -2.4 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 91 2899.364 -60.733 otočení -1.2 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 379 2899.364 -60.733 otočení -1.2 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 91 2900 0 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 379 2900 0 otočení 0 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 91 2899.364 60.733 otočení 1.2 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 379 2899.364 60.733 otočení 1.2 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 91 2897.4562 121.4394 otočení 2.4 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 379 2897.4562 121.4394 otočení 2.4 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 175 2893.1749 -198.8439 otočení -3.9317 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 235 2893.1749 -198.8439 otočení -3.9317 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 295 2893.1749 -198.8439 otočení -3.9317 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 175 2893.1749 198.8439 otočení 3.9317 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 235 2893.1749 198.8439 otočení 3.9317 0 -90 ukotvit
+vložit "Nýt 4,8 C" v 295 2893.1749 198.8439 otočení 3.9317 0 -90 ukotvit
+
+nová sestava "Podlahový nosník se závěsem"
+číslo "LT20-20"
+vložit "Podlahový nosník" v 0 0 0 ukotvit
+vložit "Závěs podlahového nosníku" v 0 0 0 ukotvit
+vložit "Šroub M5×16 ISO 4762" v -5.05 2535 -935 otočení 0 -90 0 ukotvit
+vložit "Podložka 5 ISO 7089" v -4.03 2535 -935 otočení 0 -90 0 ukotvit
+vložit "Matice M5 ISO 4032" v 2.51 2535 -935 otočení 0 90 0 ukotvit
+vložit "Šroub M5×16 ISO 4762" v -5.05 2535 -980 otočení 0 -90 0 ukotvit
+vložit "Podložka 5 ISO 7089" v -4.03 2535 -980 otočení 0 -90 0 ukotvit
+vložit "Matice M5 ISO 4032" v 2.51 2535 -980 otočení 0 90 0 ukotvit
+vložit "Šroub M5×16 ISO 4762" v -5.05 2609.6 -935 otočení 0 -90 0 ukotvit
+vložit "Podložka 5 ISO 7089" v -4.03 2609.6 -935 otočení 0 -90 0 ukotvit
+vložit "Matice M5 ISO 4032" v 2.01 2609.6 -935 otočení 0 90 0 ukotvit
+vložit "Šroub M5×16 ISO 4762" v -5.05 2593 -980 otočení 0 -90 0 ukotvit
+vložit "Podložka 5 ISO 7089" v -4.03 2593 -980 otočení 0 -90 0 ukotvit
+vložit "Matice M5 ISO 4032" v 2.01 2593 -980 otočení 0 90 0 ukotvit
+
+nová sestava "Pole trupu"
+číslo "LT20-21"
+vložit "Panel potahu" v 0 0 0 ukotvit
+vložit "Oblouk přepážky" v 0 0 0 ukotvit
+vložit "Podélník s nýty" v 0 2728.5542 -982.34 otočení -19.8 0 0 ukotvit
+vložit "Podélník s nýty" v 0 2784.8517 -809.0742 otočení -16.2 0 0 ukotvit
+vložit "Podélník s nýty" v 0 2830.1586 -632.6154 otočení -12.6 0 0 ukotvit
+vložit "Podélník s nýty" v 0 2864.2962 -453.6599 otočení -9 0 0 ukotvit
+vložit "Podélník s nýty" v 0 2887.1297 -272.9141 otočení -5.4 0 0 ukotvit
+vložit "Podélník s nýty" v 0 2887.1297 272.9141 otočení 5.4 0 0 ukotvit
+vložit "Podélník s nýty" v 0 2864.2962 453.6599 otočení 9 0 0 ukotvit
+vložit "Spojka přepážky s nýty" v 470 2759.2657 -892.4419 otočení -17.923 0 0 ukotvit
+vložit "Spojka přepážky s nýty" v 470 2809.8579 -717.4251 otočení -14.323 0 0 ukotvit
+vložit "Spojka přepážky s nýty" v 470 2849.3607 -539.577 otočení -10.723 0 0 ukotvit
+vložit "Spojka přepážky s nýty" v 470 2877.6185 -359.5995 otočení -7.123 0 0 ukotvit
+vložit "Spojka přepážky s nýty" v 470 2894.5196 -178.2027 otočení -3.523 0 0 ukotvit
+vložit "Spojka přepážky s nýty" v 470 2899.9974 3.8973 otočení 0.077 0 0 ukotvit
+vložit "Spojka přepážky s nýty" v 470 2894.0302 185.982 otočení 3.677 0 0 ukotvit
+vložit "Spojka přepážky s nýty" v 470 2876.6416 367.3326 otočení 7.277 0 0 ukotvit
+vložit "Okno trupu" v 0 0 0 ukotvit
+vložit "Podlahový nosník se závěsem" v 470 0 0 ukotvit
