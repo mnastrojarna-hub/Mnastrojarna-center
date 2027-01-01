@@ -23,7 +23,7 @@ import { isRemoteOutcome, REMOTE_OUTCOME, remoteOutcomeSchema, remoteOutcomeText
 import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 export type Json = Record<string, unknown>;
-export type ToolOut = { text: string; structured: Json; png?: Uint8Array; isError?: boolean; /** stav do hlavičky J */ head: Head; /** výsledek kontroly pro hlášení (podruhé se nepočítá) */ check?: CheckResult };
+export type ToolOut = { text: string; structured: Json; png?: Uint8Array; isError?: boolean; /** přepočet čeká nebo běží od [ms] – není to chyba, do hlášení jde až zaseknutý */ pending?: { running: boolean; at: number }; /** stav do hlavičky J */ head: Head; /** výsledek kontroly pro hlášení (podruhé se nepočítá) */ check?: CheckResult };
 type Head = { cmd: "ok" | "fail"; open: number; link?: boolean; next: string };
 
 export const REMOTE_TOOLS = [...REMOTE_OUTCOME, "start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "odkaz", "nahlasit"] as const;
@@ -375,6 +375,7 @@ function statusOut(r: JobResult, lang: RLang): ToolOut {
   return {
     text: lines.join("\n"),
     structured: { ok: r.state === "done" && !bad, verified: false, next, state: r.state === "done" && bad ? "failed" : r.state, ...(r.state === "done" || r.state === "failed" ? { browser_reports: r as unknown as Json } : {}) },
+    ...(r.state === "waiting" || r.state === "running" ? { pending: { running: r.state === "running", at: r.at } } : {}),
     head: { cmd: bad ? "fail" : "ok", open: bad ? Math.max(1, r.counts?.errors ?? 1) : r.state === "done" ? (r.counts?.warnings ?? 0) : 1, link: true, next },
   };
 }
