@@ -1124,6 +1124,11 @@ Co to říká:
 - **Co z toho plyne pro další krok:** malá část musí sama umět říct „tohle nevím“. To hotová rodina neumí, protože
   ji na to nikdo neučil. Další pokus proto není lepší hlavička, ale doučení rodiny tak, aby malá část svou jistotu
   hlásila správně (signál se učí spolu se sítí), a měření proti stropu 88 %.
+- **Návrh majitele k tomu (1. 1. 2027): žebřík při nejistotě.** Než malá část řekne „nevím“ a pošle otázku výš,
+  má si nejdřív dohledat (paměť, internet) a potom se zeptat „staršího bráchy“ (větší části, případně silnějšího
+  cizího modelu přes API); co se dozví, uloží. „Nevím“ má dvě příčiny: chybí fakt (pomůže dohledání), nebo je úloha
+  těžká na uvažování (pomůže větší část). Kolik je kterých mezi 62 až 72 % předávaných otázek, změří série G7b
+  (otázka 14 plánu, díra E-8).
 
 ## 10. Série G4t: provoz do paměti, nebo do vah? (naučená podoba série G4)
 

@@ -282,6 +282,7 @@ Nezávislé přeměření se našlo jen u tří položek a je u nich napsáno; j
 - **E-5. Vnoření s poměrem velikostí 10 a víc**, kde malá část ještě dorovná model učený zvlášť. Největší nalezený poměr je 6. (5 hledání.)
 - **E-6. Jak často učený hodnotitel přijme chybnou odpověď vlastního řešitele**, proti neučenému. (3 hledání.)
 - **E-7. Řešitel s hodnotitelem proti jednomu modelu stejné celkové velikosti při stejném výpočtu.** (3 hledání.)
+- **E-8. Žebřík při nejistotě uvnitř vnořené pyramidy** (návrh majitele, 1. 1. 2027): malá část si nejdřív dohledá, potom se zeptá větší části nebo silnějšího modelu, a co se dozví, uloží. Kusy existují zvlášť: hledání jen při potřebě (A8), nejdřív paměť a potom silnější model ([MemBoost](https://arxiv.org/abs/2603.26557); [paměť a směrování dohromady](https://arxiv.org/abs/2603.23013); D16), doladění jistoty malého modelu pro předání ([Gatekeeper](https://arxiv.org/abs/2502.19335); [učení s vědomím kaskády](https://arxiv.org/abs/2406.00060), E5). Celek ve vnořené síti se spočítanou cenou každého kroku se nenašel. (2 hledání; práce se čtou.)
 - **E-8. Hodnotitel učený tak, aby se od řešitele lišil.** (2 hledání.)
 
 ---
