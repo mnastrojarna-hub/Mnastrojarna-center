@@ -109,8 +109,6 @@ const SAME: Record<string, string[]> = {
   ellipseAxis: ['"ellipse"', '"e1"'],
   spline: ['"spline"', '"s1"'],
   viewport: ['"lo-mview"', '"mv-rect"'],
-  // celé pole komponent v místní nabídce stromu: tatáž akce jako u jednoho dílu
-  subasmDissolve: ['"dis"', '"patFree"'],
   attCsv: ['"lo-attext"', '"attext-direct"'],
   csys: ['"csys"', '"ins-origin"'],
 };
