@@ -128,7 +128,7 @@ class Mat(nn.Module):
             self.own = Book(*own)
         if self.book() is not None:
             assert not k and cols % self.book().values.shape[2] == 0, (rows, cols)
-            self.scale = nn.Parameter(t.full((rows,), float(std)))
+            self.scale = nn.Parameter(t.ones(rows))
 
     def book(self):
         return self.shared[0] if self.shared else getattr(self, "own", None)
@@ -138,9 +138,11 @@ class Mat(nn.Module):
         return self.weight.reshape(-1, self.book().values.shape[2])
 
     @t.no_grad()
-    def level(self):
-        """before the table is switched on: every row gets its scale and the hidden copy is divided by it"""
-        self.scale.copy_(self.weight.pow(2).mean(1).sqrt().clamp(min=1e-8))
+    def level(self, size):
+        """before the table is switched on: every row gets its scale (its size of numbers against `size`, the usual
+        size in all the matrices of the table) and the hidden copy is divided by it.  The hidden copies keep the
+        size the weights had, so the training moves them as fast as it moves the weights of an exact network."""
+        self.scale.copy_((self.weight.pow(2).mean(1).sqrt() / size).clamp(min=1e-8))
         self.weight.div_(self.scale[:, None])
 
     def bits(self):
@@ -270,8 +272,9 @@ class Net(nn.Module):
     def start_books(self):
         """switches the chessboard on: rows get their scales, the table is fitted to the weights as they are now"""
         for book, mats in self.books():
+            size = t.cat([m.weight.reshape(-1) for m in mats]).pow(2).mean().sqrt()
             for m in mats:
-                m.level()
+                m.level(size)
             book.fit(self.sample(mats))
 
     @t.no_grad()

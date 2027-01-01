@@ -223,8 +223,8 @@ def train(out, name, args):
             print(json.dumps(curve[-1]), file=log, flush=True)
         if (step + 1) % 1000 == 0 and step + 1 < steps:
             t.save(dict(state=model.state_dict(), head=head.state_dict(), opt=opt.state_dict(), step=step + 1, seconds=time.time() - began, curve=curve), keep)
-    weights = sum(m.weight.numel() for m in model.mats()) + sum(p.numel() for n, p in model.named_parameters() if not any(x in n for x in ("weight", "values", "scale", "book")))
-    weights = weights if c["group"] else sum(p.numel() for p in model.parameters())  # the count of weights the network computes with
+    skip = ("values", "scale") if c["group"] else ()  # the chessboard: the table and the scales of rows are not weights of the network
+    weights = sum(p.numel() for n, p in model.named_parameters() if not n.endswith(skip))
     np.savez(f"{out}/{name}.npz", **{f"{k}_{f}": v for k, g in got.items() for f, v in g.items()})
     row = dict(name=name, **c, weights=weights, megabytes=round(model.bill()[0], 4), room_kilobits=round(weights * BITS_PER_WEIGHT / 1000),
                facts_kilobits=c["things"] * 8 // 1000, rules_kilobits=c["rules"] * V * V * 4 // 1000, seconds=round(time.time() - began), device=device, curve=curve,
@@ -276,7 +276,7 @@ def table(out, csv, names):
     import pandas as pd
 
     runs = [json.load(open(f"{out}/{n}.json")) for n in names]
-    keep = ["name", "memory", "hard", "world", "d", "weights", "megabytes", "room_kilobits", "questions"] + [f"right_{k}" for k in SETS] + ["facts_one_apart", "sure_one_apart", "sure_one_apart_wrong"]
+    keep = ["name", "memory", "hard", "world", "d", "group", "codes", "parts", "shared", "weights", "megabytes", "room_kilobits", "questions"] + [f"right_{k}" for k in SETS] + ["facts_one_apart", "sure_one_apart", "sure_one_apart_wrong"]
     rows = controls(runs[0]) + [{k: r.get(k) for k in keep} for r in runs]
     frame = pd.DataFrame(rows)[keep]
     frame.to_csv(csv, index=False)

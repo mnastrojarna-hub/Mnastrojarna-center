@@ -1135,3 +1135,108 @@ učení a nic nepřemazává. Když nevyjde T1, je naučené čtení paměti ot�
 ### Výsledky
 
 Série zatím neběžela.
+
+## 11. Série G3a: šachovnice učená se sítí (váhy jako adresy do jedné tabulky čísel)
+
+Otázka 3 plánu ([README](../README.md), kap. 4) a díra B-7 ([plán stavby](16-plan-stavby.md)). Skripty
+[`net.py`](../experiments/vetev/net.py), [`world2.py`](../experiments/vetev/world2.py),
+[`run3a.sh`](../gpu/run3a.sh). Návrh a meze zapsány 1. 1. 2027 před prvním během na kartě.
+
+**Majitelova myšlenka:** váhy sítě nejsou volná čísla. Je jedna tabulka čísel, každé číslo v ní stojí jednou, a síť
+si místo vah pamatuje jen adresy do tabulky. Učí se to celé najednou, od začátku. Je to myslící síť sama (váhy), ne
+paměť.
+
+**Tvar (pravidlo 12 plánu):** šachovnice se tu **učí se sítí od prvního kroku**. Přidání tabulky k hotové síti bez
+učení je zavřené dřív a sem nepatří.
+
+### Co je převzaté a co nové
+
+- **Převzato, neměří se znovu** ([plán stavby](16-plan-stavby.md), B11, B14, B15): síť se třemi hodnotami váhy se dá
+  učit od nuly; hotový model jde převést na součty položek z tabulek při 2 bitech na váhu a doučit; jedna tabulka
+  pro celý model existuje při 3 bitech, také jen jako převod; při učení rozhoduje o adrese skrytá přesná kopie váhy
+  a počítá se s položkou tabulky.
+- **Nové, měří se:**
+  1. Tabulka učená **se sítí od prvního kroku** (nalezené práce vždy začínají hotovým modelem).
+  2. **Jedna tabulka pro celou síť** při 2 bitech a 1 bitu na váhu (nalezené práce mají při 2 bitech tabulku pro
+     každou matici zvlášť).
+  3. **Spolu s pamětí:** bere šachovnice víc síti, která musí fakta držet ve vahách, než síti, která je dostává?
+- **Pro srovnání ve stejném světě** (není to opakování cizího měření, pro tenhle svět číslo neexistuje): síť se
+  třemi naučenými hodnotami váhy.
+
+### Jak je to postavené
+
+- Váhy každé matice se rozdělí na skupiny po 4 nebo 8 číslech. Skupina se nezapisuje čísly, ale adresou: ukazuje na
+  jednu položku tabulky (položka = 4 nebo 8 čísel). Kdekoli v síti dvě skupiny ukazují na stejnou položku, je to
+  číslo v paměti jen jednou.
+- Síť si při učení drží skrytou přesnou kopii každé váhy. Ta rozhoduje, kam skupina ukazuje (na nejbližší položku).
+  Počítá se s položkou tabulky. Učí se skryté kopie, tabulka i měřítko každého řádku matice (jedno číslo na řádek,
+  aby jedna tabulka sloužila maticím s různě velkými čísly). Položky, na které nic neukazuje, se každých 2 000
+  kroků přesunou tam, kde je skupin hodně.
+- Hotová síť se skládá z adres, tabulky a měřítek. Do megabajtů se počítá všechno: adresy, tabulka jednou (16 bitů
+  na číslo), měřítka (16 bitů na řádek) a zbytek sítě přesně.
+
+| Podoba | Co to je | Bitů na váhu |
+|---|---|---|
+| `c2` | skupiny po 4 vahách, 256 položek, **jedna tabulka pro celou síť** (majitelova podoba) | 2 |
+| `c2own` | totéž, ale každá matice má tabulku vlastní (jak to dělají nalezené práce) | 2 |
+| `c2s` | skupiny po 8 vahách, skupina je **součet dvou položek**, z každého ze dvou seznamů po 256 jedna | 2 |
+| `c1` | skupiny po 8 vahách, 256 položek, jedna tabulka | 1 |
+| `t3` | každá váha je jedna ze tří naučených hodnot (známá podoba, pro srovnání) | 1,58 |
+| přesná | volná čísla | 16 |
+
+Velikosti (velký svět): přesná síť šířky 32 má 0,111 MB, šířky 48 má 0,221 MB, šířky 64 má 0,369 MB. Síť `c2`
+šířky 64 má 0,057 MB, šířky 96 má 0,112 MB, šířky 128 má 0,185 MB, šířky 192 má 0,386 MB. Síť `c2` je tedy při
+stejné šířce asi 7× menší než přesná (ne 8×: měřítka a drobné části sítě zůstávají přesné).
+
+**Část 1, velký svět pravidel s pamětí** (60 000 věcí, 200 pravidel, 32 milionů otázek, tři losování; stejný svět
+jako v kapitole 6). Přesné sítě jsou už změřené sérií G1b a neběží znovu. Podoby `c2`, `c1`, `t3` při šířkách
+64, 80, 96, 128 a 192; podoby `c2own` a `c2s` při šířkách 64 a 96. Dohromady 57 běhů.
+
+**Část 2, malý svět** (2 000 věcí, 20 pravidel, 6 milionů otázek, tři losování), kde má síť bez paměti čas naučit
+se fakta. Přesná síť, `c2` a `c1`, šířky 24, 32, 48 a 64, s pamětí a bez paměti. Dohromady 72 krátkých běhů.
+
+### Meze určené předem
+
+Měří se odvození jedním krokem na dvojicích (věc, pravidlo), které síť v učení neviděla. Mez platí, když vyjde ve
+všech třech losováních, pokud není řečeno jinak.
+
+| | Tvrzení | Mez |
+|---|---|---|
+| K1 | Síť se šachovnicí se od začátku vůbec naučí. | `c2` šířky 128 odvodí správně aspoň 95 % (přesná síť stejné šířky má 99,9 až 100 %) |
+| K2 | Při stejných megabajtech je síť se šachovnicí lepší než přesná. | `c2` šířky 96 (0,112 MB) je aspoň o 15 bodů nad přesnou sítí šířky 32 (0,111 MB; ta má 44 až 49 %), a `c2` šířky 128 (0,185 MB) aspoň o 10 bodů nad přesnou sítí šířky 48 (0,221 MB; 71 až 85 %) |
+| K3 | Na stejnou schopnost stačí šachovnici aspoň 2× méně megabajtů. | nejmenší síť `c2` nebo `c1`, která odvodí 80 %, je aspoň 2× menší než nejmenší přesná síť, která odvodí 80 % (0,221 MB ve dvou losováních, 0,369 MB v jednom) |
+| K4 | Šachovnice není horší než známé tři hodnoty váhy. | nejmenší síť `c2` nebo `c1`, která odvodí 80 %, není větší než nejmenší taková síť `t3`; aspoň ve dvou losováních ze tří |
+| K5 | Jedna tabulka pro celou síť stačí. | `c2` není při šířkách 64 a 96 o víc než 3 body pod `c2own` |
+| K6 | Součet dvou položek je lepší než jedna položka při stejných 2 bitech. | `c2s` je aspoň při jedné ze šířek 64 a 96 o 3 body nad `c2` |
+| K7 | Šachovnice bere víc síti, která drží fakta ve vahách, než síti s pamětí (malý svět). | při některé šířce, kde přesná síť bez paměti zná aspoň 90 % faktů: bez paměti ztratí `c2` proti přesné síti aspoň 10 bodů (na faktech nebo na odvození) a s pamětí nejvýš 5 bodů na odvození |
+
+K pozorování bez meze: křivky učení (učí se šachovnice pomaleji?), podoba `c1` s pamětí a bez, kolik položek
+tabulky síť opravdu používá, skládání dvou pravidel.
+
+Co se stane podle výsledku:
+
+- K1 nevyjde: šachovnice učená od prvního kroku je v této konfiguraci (tři vrstvy, do šířky 192, 32 milionů
+  otázek, skupiny po 4, 256 položek) zavřená. Zbývá zapnout tabulku až po části učení; to je jiná konfigurace.
+- K1 vyjde, K2 a K3 ne: šachovnice se naučí, ale megabajty nešetří. Zapíše se jako slepá cesta pro tuto
+  konfiguraci.
+- K4 nevyjde: do stavby jdou tři hodnoty váhy (převzaté) a šachovnice v tomto světě nic nepřidává.
+- K5 vyjde: jedna společná tabulka je zadarmo. U malé sítě šetří i megabajty (tabulky všech matic by byly 13 až
+  22 % sítě); u modelu s miliardami vah je tabulka zanedbatelná tak jako tak a zisk by byl jen v jednoduchosti.
+- K7 vyjde: je to pro šachovnici totéž, co série G2 měří na hotových modelech (paměť vrací, co hrubé váhy berou),
+  tentokrát u sítě učené od nuly.
+
+### Co série říct může a co ne
+
+- Může říct, jestli se síť s adresami do jedné tabulky naučí od nuly pravidla, která nikdy neviděla, a kolik
+  megabajtů to proti přesné síti stojí nebo šetří. To je první měření majitelovy podoby v naučeném tvaru.
+- Je to umělý svět a sítě do 0,4 MB. O modelu se stovkami milionů vah a o skutečném jazyce to neříká nic; to je
+  další krok série G3 (skutečný model), který má smysl jen když K1 až K3 vyjdou.
+- Megabajty jsou velikost uložené sítě. Rychlost výpočtu se tu neměří; výpočet s tabulkou potřebuje vlastní kód,
+  jinak je stejně rychlý jako u přesné sítě.
+- Srovnání při stejných megabajtech je proti přesné síti se 16 bity na váhu. Přesná síť by šla dodatečně zhrubit
+  známými metodami na 4 bity s malou ztrátou (převzato, B4); proti takové síti je zisk šachovnice asi 4× menší,
+  než ukáže K3. Do výsledků se to napíše vedle.
+
+### Výsledky
+
+Série zatím neběžela.

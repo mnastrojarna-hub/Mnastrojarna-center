@@ -78,6 +78,11 @@ Pojistky proti utrácení:
   `bash adn/gpu/g4t.sh part=a …` (stroj `adn-g4ta`: přesný student, všechny tři velikosti provozu) a
   `bash adn/gpu/g4t.sh part=b …` (stroj `adn-g4tb`: student se třemi hodnotami váhy, největší velikost).
   Každý stroj si odpovědi většího modelu spočítá sám; tabulka a meze se počítají z každé složky výsledků zvlášť.
+- Série G3a (šachovnice učená se sítí od prvního kroku, ve světě pravidel) má skript [run3a.sh](run3a.sh), síť a
+  svět jsou v [net.py](../experiments/vetev/net.py) a [world2.py](../experiments/vetev/world2.py). Ovládá se přes
+  `bash adn/gpu/g3a.sh …` (stroj `adn-g3a`, všechna tři losování světa). Na třech strojích zároveň:
+  `bash adn/gpu/g3a.sh part=w0 …` (stroj `adn-g3aw0`, losování 0; `w1` a `w2` stejně). Stačí karta s 24 GB;
+  běhy jsou malé sítě, osm vedle sebe.
 - Série G7 (pyramida učená v jedné síti: veřejná rodina tří modelů vložených do sebe a malá naučená hlavička, která
   říká, kdy stačí nejmenší část) má skripty [run7.sh](run7.sh) a [g7.py](g7.py) a ovládá se přes
   `bash adn/gpu/g7.sh …` (stroj `adn-g7`). Stačí karta s 24 GB; učí se jen malé hlavičky. Rodina si nese vlastní

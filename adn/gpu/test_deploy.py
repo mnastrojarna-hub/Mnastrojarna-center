@@ -38,6 +38,8 @@ case "$url" in
      'echo "a,b" > g1.csv; echo "=== G1 RESULTS BEGIN ==="; cat g1.csv; echo "=== G1 RESULTS END ==="' > "$out";;
   *raw.githubusercontent.com*run3.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
      'echo "{{}}" > g2_q06.json; echo "{{}}" > g2data.json; touch run_q06.done; echo "line" > run_q06.log; echo "a,b" > g2.csv; echo "a,b" > g2_differences.csv' > "$out";;
+  *raw.githubusercontent.com*run3a.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W/big $W/small; cd $W' 'echo "12:00 start trial"; sleep 1; echo "{{}}" > trial_c2.json' \\
+     'echo "{{}}" > big/c2_d128_w1.json; echo "{{}}" > small/c2_d24_m0_w1.json; echo x > big/c2_d128_w1.npz; echo "a,b" > chess_w1.csv; echo "a,b" > small_w1.csv; touch big.done' > "$out";;
   *raw.githubusercontent.com*run4.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
      'echo "{{}}" > g4_ans_q14.json; echo "{{}}" > g4_read_t4.json; echo "{{}}" > g4data.json; touch read_t4.done; echo "line" > read_t4.log; echo "a,b" > g4.csv' > "$out";;
   *raw.githubusercontent.com*run4t.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
@@ -245,6 +247,17 @@ last, code, copied = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" 
 must(len(last) == 1 and last[0]["name"] == "adn-g4ta" and {"run4t.sh", "g4t.py", "g4.py", "g2.py", "g1.py"} <= code and "the series is running" in out
      and {"g4t_ans_q14.json.gz", "g4t_tune_q17_read_10000.json.gz", "g4tdata.json.gz", "g4t.csv", "tune_q17_read_10000.log", "machine.json"} <= copied,
      "the trained form of the fourth series runs under its own machine name, downloads its own files, and its results are copied and exported")
+deploy("down", "yes", "force")
+# ninth scenario: the chessboard in the world of rules, one draw of the world: its own machine and files; runs in folders exported
+env["G1_STATE"] = f"{box}/state9"; env["G1_SERIES"] = "g3aw1"; n = len([1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b])
+shutil.rmtree(f"{box}/workspace/code"); out = deploy("up"); time.sleep(3); deploy("pull"); deploy("export", f"{box}/export9")
+last, code = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][n:], set(os.listdir(f"{box}/workspace/code"))
+copied = {os.path.relpath(os.path.join(d, f), f"{box}/export9") for d, _, fs in os.walk(f"{box}/export9") for f in fs}
+print("--- export of the chessboard:", sorted(copied))
+must(len(last) == 1 and last[0]["name"] == "adn-g3aw1" and {"run3a.sh", "world2.py", "net.py"} <= code and "the series is running" in out
+     and {"chess_w1.csv", "small_w1.csv", "trial_c2.json", "machine.json"} <= copied and any("c2_d128_w1.json" in f for f in copied)
+     and any("c2_d24_m0_w1.json" in f for f in copied) and not any(f.endswith(".npz") for f in copied),
+     "the series of the chessboard runs under its own machine name, downloads its own files, and its results are copied and exported")
 deploy("down", "yes", "force"); env.pop("G1_SERIES")
 # the wrappers: the part of a series can be the first argument (a permission rule for the script covers that form); a stand-in python3 shows the series
 os.makedirs(f"{box}/stub"); open(f"{box}/stub/python3", "w").write('#!/bin/bash\necho "series=$G1_SERIES args=${*:2}"\n'); os.chmod(f"{box}/stub/python3", 0o755)
@@ -253,11 +266,13 @@ def wrapper(name, *args, **more):
     return r.returncode, (r.stdout + r.stderr).strip()
 got = [wrapper("g4", "part=b", "up", "card=A40"), wrapper("g1b", "part=h3", "status"), wrapper("g2", "part=b", "fleet"), wrapper("g1", "part=c7t", "pull"),
        wrapper("g4", "status"), wrapper("g4", "pull", G4_PART="a"), wrapper("g2", "part=zz", "up"), wrapper("g7", "up", "hours=3"),
-       wrapper("g4t", "part=b", "up", "card=A40"), wrapper("g4t", "status"), wrapper("g4t", "part=c", "up")]
+       wrapper("g4t", "part=b", "up", "card=A40"), wrapper("g4t", "status"), wrapper("g4t", "part=c", "up"),
+       wrapper("g3a", "part=w2", "up", "card=A40"), wrapper("g3a", "pull"), wrapper("g3a", "part=w3", "up")]
 print("--- wrappers:", got)
 must(got[:6] == [(0, "series=g4b args=up card=A40"), (0, "series=g1bh3 args=status"), (0, "series=g2b args=fleet"), (0, "series=g1c7t args=pull"),
                  (0, "series=g4 args=status"), (0, "series=g4a args=pull")] and got[6][0] == 1 and "series=" not in got[6][1] and got[7] == (0, "series=g7 args=up hours=3")
-     and got[8:10] == [(0, "series=g4tb args=up card=A40"), (0, "series=g4t args=status")] and got[10][0] == 1 and "series=" not in got[10][1],
+     and got[8:10] == [(0, "series=g4tb args=up card=A40"), (0, "series=g4t args=status")] and got[10][0] == 1 and "series=" not in got[10][1]
+     and got[11:13] == [(0, "series=g3aw2 args=up card=A40"), (0, "series=g3a args=pull")] and got[13][0] == 1 and "series=" not in got[13][1],
      "each wrapper addresses the part given as its first argument or by its variable, and refuses an unknown part")
 must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")
