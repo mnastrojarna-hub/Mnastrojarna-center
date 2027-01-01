@@ -450,7 +450,8 @@ describe.skipIf(!PHP_OK)("PHP úložiště: id od prohlížeče (odkaz s kódem)
   it("nedokončené nahrávání náhrobek nenechá: neúspěšné založení (prázdné tělo, tělo větší než ohlášené) id neobsadí", async () => {
     expect((await post(`${A.base}?days=1&total=10&id=Nd111111111`, new Uint8Array(0))).status).toBe(400);
     expect((await post(`${A.base}?days=1&total=10&id=Nd111111111`, rnd(50))).status).toBe(413);
-    expect(fs.existsSync(path.join(A.data, "dead", "Nd"))).toBe(false);
+    const dead = path.join(A.data, "dead", "Nd"); // soubor podle prvních dvou znaků může založit i náhodné id jiné zkoušky
+    expect(fs.existsSync(dead) ? fs.readFileSync(dead, "utf8") : "").not.toContain("Nd111111111");
     expect((await createId(A, "Nd111111111", rnd(10), 1)).res.status).toBe(201);
   }, T);
 
