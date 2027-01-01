@@ -117,7 +117,7 @@ export function AirframePanel({ text, run, onClose }: { /** zadání otevřenéh
           </>,
     }] : []),
     ...c.surfs.map(surfItem),
-    ...named("ctrls", "", FIELDS.ctrl(), (x) => tr("{0} až {1} %, výchylka {2}°", x.from, x.to, x.defl)),
+    ...named("ctrls", "", FIELDS.ctrl(), (x) => tr("{0} až {1} %, výchylka {2}°", x.from.toLocaleString(), x.to.toLocaleString(), x.defl.toLocaleString())),
     ...named("pods", tr("Gondola"), FIELDS.pod(), (x) => `⌀ ${m(x.d)}`),
     ...named("gears", tr("Podvozek"), FIELDS.gear(), (x) => tr("{0} kola ⌀ {1} mm", x.n, x.d), (x, put) => <Toggle label={tr("Zasunutý (v modelu jen jako hmota)")} checked={x.up} onChange={(up) => put({ ...x, up })} />),
     ...named("masses", "", FIELDS.mass(), (x) => tr(x.pair ? "{0} t na obě strany" : "{0} t", (x.kg / 1000).toLocaleString(undefined, { maximumFractionDigits: 3 })), (x, put) => <Toggle label={tr("Rozdělit půl na půl vpravo a vlevo")} checked={x.pair} onChange={(pair) => put({ ...x, pair })} />),
@@ -145,7 +145,7 @@ export function AirframePanel({ text, run, onClose }: { /** zadání otevřenéh
   const add = (k: string) => {
     const t = ADD.find(([id]) => id === k)![2];
     for (let i = 1; i < 30; i++) {
-      const part = parseCraft(t.replace("{0}", k === "foil" ? String(i) : i > 1 ? ` ${i}` : ""));
+      const part = parseCraft(t.replace("{0}", k === "foil" ? String(i) : i > 1 ? ` ${i}` : ""), true);
       if (k === "foil" ? c.foils[Object.keys(part.foils)[0]] : [...c.ctrls, ...c.pods, ...c.gears, ...c.masses].some((x) => [...part.ctrls, ...part.pods, ...part.gears, ...part.masses].some((y) => y.id === x.id))) continue;
       setC({ ...c, body: part.body ?? c.body, surfs: [...c.surfs.filter((s) => !part.surfs.some((p) => p.kind === s.kind)), ...part.surfs], ctrls: [...c.ctrls, ...part.ctrls], pods: [...c.pods, ...part.pods], gears: [...c.gears, ...part.gears], masses: [...c.masses, ...part.masses], foils: { ...c.foils, ...part.foils } });
       return;

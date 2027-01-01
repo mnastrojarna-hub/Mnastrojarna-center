@@ -109,7 +109,8 @@ const LEN = 200_000;
 
 export type AirframeCmd = { op: "build"; craft: Craft; /** zkontrolovat průniky dílů */ clash: boolean } | { op: "weigh" };
 
-export function parseCraft(text: string): Craft {
+/** `bare` = jen zapsané části, bez doplnění ukázky (okno přidává části po jedné) */
+export function parseCraft(text: string, bare = false): Craft {
   const parts = text.split(";").map((s) => s.trim()).filter(Boolean);
   const c: Craft = { name: tr("Drak letadla"), foils: {}, surfs: [], ctrls: [], pods: [], gears: [], masses: [], material: "hlinik", text: "" };
   const src: string[] = [];
@@ -293,7 +294,7 @@ export function parseCraft(text: string): Craft {
   };
   // bez trupu i nosné plochy není co stavět: vezme se ukázka a ostatní části ji mění
   const first = (p: string) => KEYS.find(([, w]) => w.includes(toks(p)[0]?.f))?.[0] ?? "";
-  if (!parts.some((p) => ["sample", "body", "wing", "htail", "vtail", "seg"].includes(first(p)))) parts.unshift("ukázka");
+  if (!bare && !parts.some((p) => ["sample", "body", "wing", "htail", "vtail", "seg"].includes(first(p)))) parts.unshift("ukázka");
   for (const p of parts) clause(p, true);
   if (box.body) {
     const b = box.body;
