@@ -1,0 +1,318 @@
+"""The small network of the research branch: a language model trained from nothing with the parts of ADN-R inside it.
+
+What can be switched on (docs/15-adn-r-vyzkumna-vetev.md):
+  table=K          every weight is an address into a small table of K values.  One table serves whole rows of a matrix
+                   holding at least 1024 weights.  The network keeps an exact hidden copy of each weight; the copy
+                   decides which table value the weight points to, the computation uses the table value, and both the
+                   copy and the table values are learned (the gradient passes straight through the pointing).
+  table_start=S    the share of the training after which the table is switched on (0 = from the first step)
+  groups=G active=A   the middle layer of each block is G groups of neurons; a small learned pointer (G numbers per
+                   token) picks A of them and only those are computed.  The pointer is learned with the network; a
+                   small extra loss keeps all groups in use.
+Depth of training: `tokens` = millions of word pieces read.  The training text is cut into windows of CTX pieces, the
+windows are shuffled once (the same order for every variant with the same seed) and read one after another, so up to
+the length of the text nothing is read twice.  The learning rate falls along one cosine over the whole run.  Along
+the way the validation text is measured after 5, 10, 20, 40, 80 ... million pieces (NAME_curve.csv), which shows
+whether a difference between two variants grows or fades as the training gets deeper.  The run saves itself every
+500 steps and continues from there when started again.
+Bills, per generated token:
+  megabytes        16 bits per number, or log2(K) bits per weight + its share of the table, for every matrix
+  multiply-adds    the matrices of the blocks (of the middle layer only the active share), attention over a full
+                   window, the pointer, and the output layer
+Thermometer: bits per byte on the test text of WikiText-103 (the whole of it, in windows of CTX pieces; the first
+piece of a window is not scored); the bits of every window are saved, so two runs can be compared window by window.
+
+Usage: net.py train DATA_DIR OUT_DIR NAME [key=value ...]     keys: d layers heads hidden groups active table table_start tokens batch lr seed
+       net.py post  DATA_DIR OUT_DIR NAME FROM_NAME MODE [key=value ...]
+           MODE = table       a table put on the finished exact network (values fitted to its weights, nothing learned)
+                  tuned       the same, then only the table values are learned for `tokens` more pieces (addresses fixed)
+                  oracle      a finished dense network computes only the `active` groups (of `groups`) whose output
+                              is largest for the token (needs all of them computed first: a ceiling, not a saving)
+                  pointer     the same choice made by a pointer learned afterwards on the frozen network (`tokens` pieces)
+Environment: THREADS = processor threads for this run (default 4).
+"""
+
+import json, math, os, sys, time
+import numpy as np
+import torch as t
+import torch.nn as nn
+import torch.nn.functional as F
+
+CTX, VOCAB, MIN_TABLE = 128, 4096, 1024
+MARKS = (1, 2.5, 5, 10, 20, 40, 80, 160, 320)  # millions of pieces after which the validation text is measured
+DEFAULT = dict(d=128, layers=4, heads=4, hidden=512, groups=0, active=0, table=0, table_start=0.0, tokens=5.0, batch=32, lr=2e-3, seed=0)
+
+
+class Mat(nn.Module):
+    """A matrix of weights, optionally read through tables of K values."""
+
+    def __init__(self, rows, cols, k, std=0.02):
+        super().__init__()
+        self.weight = nn.Parameter(t.randn(rows, cols) * std)
+        self.k, self.on, self.fixed = k, False, None
+        if k:
+            per = max(1, math.ceil(MIN_TABLE / cols))  # whole rows per table
+            assert rows % per == 0, (rows, cols)
+            self.tables = rows // per
+            self.values = nn.Parameter(t.zeros(self.tables, k))
+
+    def bits(self):
+        n = self.weight.numel()
+        return n * 16 if not self.on else n * math.log2(self.k) + self.values.numel() * 16
+
+    def where(self, x, c):
+        return t.searchsorted(((c[:, 1:] + c[:, :-1]) / 2).contiguous(), x.contiguous())
+
+    @t.no_grad()
+    def fit(self, rounds=25):
+        """table values fitted to the current weights (the smallest squared error, found by alternating)"""
+        x = self.weight.reshape(self.tables, -1)
+        c = t.quantile(x, (t.arange(self.k) + 0.5) / self.k, dim=1).T.contiguous()
+        for _ in range(rounds):
+            idx = self.where(x, c)
+            total = t.zeros_like(c).scatter_add_(1, idx, x)
+            count = t.zeros_like(c).scatter_add_(1, idx, t.ones_like(x))
+            c = t.where(count > 0, total / count.clamp(min=1), c).sort(dim=1).values
+        self.values.copy_(c)
+        self.on = True
+
+    @t.no_grad()
+    def fix(self):
+        """addresses frozen as they are now; from here only the table values can change"""
+        c = self.values.sort(dim=1).values
+        self.values.copy_(c)
+        self.fixed = self.where(self.weight.reshape(self.tables, -1), c)
+
+    def get(self):
+        if not self.on:
+            return self.weight
+        if self.fixed is not None:
+            return self.values.gather(1, self.fixed).reshape(self.weight.shape)
+        x = self.weight.reshape(self.tables, -1)
+        c = self.values.sort(dim=1).values
+        q = c.gather(1, self.where(x.detach(), c.detach()))
+        return (q + x - x.detach()).reshape(self.weight.shape)
+
+
+class Block(nn.Module):
+    def __init__(self, c):
+        super().__init__()
+        d, h, k = c["d"], c["hidden"], c["table"]
+        self.c, self.n1, self.n2 = c, nn.LayerNorm(d), nn.LayerNorm(d)
+        self.qkv, self.proj = Mat(3 * d, d, k), Mat(d, d, k, 0.02 / math.sqrt(2 * c["layers"]))
+        self.w1, self.w2, self.b1 = Mat(h, d, k), Mat(d, h, k, 0.02 / math.sqrt(2 * c["layers"])), nn.Parameter(t.zeros(h))
+        self.pointer = nn.Parameter(t.randn(max(c["groups"], 1), d) * 0.02)
+        self.mode, self.fill, self.extra = "learned" if c["groups"] else "dense", 0.0, 0.0
+
+    def attention(self, x):
+        b, n, d = x.shape
+        q, k, v = ((x @ self.qkv.get().T).reshape(b, n, 3, self.c["heads"], -1).permute(2, 0, 3, 1, 4))
+        y = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+        return y.transpose(1, 2).reshape(b, n, d) @ self.proj.get().T
+
+    def middle(self, x):
+        """x: tokens x width"""
+        w1, w2, g, a = self.w1.get(), self.w2.get(), self.c["groups"], self.c["active"]
+        if self.mode == "dense":
+            return F.gelu(x @ w1.T + self.b1) @ w2.T
+        size = w1.shape[0] // g
+        if self.mode != "learned":  # a dense network, the choice of groups made afterwards
+            parts = (F.gelu(x @ w1.T + self.b1).reshape(len(x), g, size).transpose(0, 1) @ w2.T.reshape(g, size, -1)).transpose(0, 1)  # tokens x groups x width
+            if self.mode == "collect":  # what each group gives on average: the number a group that is not computed is replaced with
+                self.fill = self.fill + parts.mean(0, keepdim=True) / 8
+                return parts.sum(1)
+            best = (parts - self.fill).norm(dim=2)
+            scores = x @ self.pointer.T
+            if self.mode == "teach":  # the pointer learns to name the groups whose output matters most
+                self.extra = F.binary_cross_entropy_with_logits(scores, t.zeros_like(scores).scatter_(1, best.topk(a, dim=1).indices, 1.0))
+                return parts.sum(1)
+            keep = t.zeros_like(best).scatter_(1, (best if self.mode == "oracle" else scores).topk(a, dim=1).indices, 1.0)[:, :, None]
+            return (parts * keep + self.fill * (1 - keep)).sum(1)
+        scores = x @ self.pointer.T
+        top = scores.topk(a, dim=1)
+        gate = F.softmax(top.values, dim=1) * a
+        out = x.new_zeros(x.shape)
+        for i in range(g):
+            hit = top.indices == i
+            rows = hit.any(1).nonzero()[:, 0]
+            if len(rows):
+                h = F.gelu(x[rows] @ w1[i * size : (i + 1) * size].T + self.b1[i * size : (i + 1) * size])
+                out = out.index_add(0, rows, (h @ w2[:, i * size : (i + 1) * size].T) * (gate * hit)[rows].sum(1, keepdim=True))
+        used = t.zeros(g).scatter_add_(0, top.indices.reshape(-1), t.ones(top.indices.numel())) / top.indices.numel()
+        self.extra = g * (used * F.softmax(scores, dim=1).mean(0)).sum()
+        return out
+
+    def forward(self, x):
+        x = x + self.attention(self.n1(x))
+        return x + self.middle(self.n2(x).reshape(-1, x.shape[2])).reshape(x.shape)
+
+
+class Net(nn.Module):
+    def __init__(self, c):
+        super().__init__()
+        self.c = c
+        self.words, self.place = Mat(VOCAB, c["d"], c["table"]), nn.Parameter(t.randn(CTX, c["d"]) * 0.02)
+        self.blocks, self.norm = nn.ModuleList(Block(c) for _ in range(c["layers"])), nn.LayerNorm(c["d"])
+
+    def mats(self):
+        return [m for m in self.modules() if isinstance(m, Mat)]
+
+    def forward(self, ids):
+        w = self.words.get()
+        x = w[ids] + self.place[: ids.shape[1]]
+        for b in self.blocks:
+            x = b(x)
+        return self.norm(x) @ w.T
+
+    def bill(self):
+        """megabytes and multiply-adds per token"""
+        c, sparse = self.c, self.blocks[0].mode != "dense"
+        tabled = {id(p) for m in self.mats() for p in m.parameters()} | {id(b.pointer) for b in self.blocks}
+        plain = sum(p.numel() for p in self.parameters() if id(p) not in tabled)
+        bits = sum(m.bits() for m in self.mats()) + 16 * (plain + (c["layers"] * c["groups"] * c["d"] if sparse else 0))
+        share = c["active"] / c["groups"] if sparse else 1.0
+        per_block = 4 * c["d"] ** 2 + 2 * CTX * c["d"] + 2 * c["d"] * c["hidden"] * share + (c["groups"] * c["d"] if sparse else 0)
+        return bits / 8e6, c["layers"] * per_block + VOCAB * c["d"]
+
+
+def batches(data, batch, first, steps, seed):
+    """windows of the training text in one shuffled order; past the end of the text a new order begins"""
+    windows, rng, order, epoch = (len(data) - 1) // CTX, None, None, -1
+    for step in range(first, steps):
+        at = []
+        for i in range(step * batch, (step + 1) * batch):
+            if i // windows != epoch:
+                epoch = i // windows
+                order = np.random.default_rng(seed + 1000 * epoch).permutation(windows)
+            at.append(order[i % windows] * CTX)
+        x = t.from_numpy(np.stack([data[a : a + CTX + 1] for a in at]).astype(np.int64))
+        yield step, x[:, :-1], x[:, 1:]
+
+
+@t.no_grad()
+def measure(model, ids, n_bytes):
+    """-> bits per byte and the bits of every window"""
+    model.eval()
+    usable = len(ids) // CTX * CTX
+    x = t.from_numpy(ids[:usable].astype(np.int64)).reshape(-1, CTX)
+    bits = t.cat([F.cross_entropy(model(x[a : a + 64][:, :-1]).transpose(1, 2), x[a : a + 64][:, 1:], reduction="none").sum(1) for a in range(0, len(x), 64)]) / math.log(2)
+    model.train()
+    return float(bits.sum()) / (n_bytes * (CTX - 1) * len(x) / len(ids)), bits.numpy()
+
+
+def learn(model, params, data, c, log, seed=0, on_step=None, curve=None, keep=None):
+    """curve: (path, validation ids, validation bytes); keep: path the run saves itself to"""
+    tables = {id(m.values) for m in model.mats() if m.k}
+    decay = [p for p in params if p.ndim == 2 and id(p) not in tables]
+    rest = [p for p in params if p.ndim != 2 or id(p) in tables]
+    opt = t.optim.AdamW([dict(params=decay, weight_decay=0.01), dict(params=rest, weight_decay=0.0)], lr=c["lr"], betas=(0.9, 0.95))
+    steps, first, spent = int(c["tokens"] * 1e6 / (c["batch"] * CTX)), 0, 0.0
+    marks = {int(m * 1e6 / (c["batch"] * CTX)): m for m in MARKS if m < c["tokens"]}
+    if keep and os.path.exists(keep):
+        saved = t.load(keep)
+        for m, on in zip(model.mats(), saved["on"]):
+            m.on = on
+        model.load_state_dict(saved["state"])
+        opt.load_state_dict(saved["opt"])
+        first, spent = saved["step"], saved["seconds"]
+    began = time.time() - spent
+    for step, x, y in batches(data, c["batch"], first, steps, c["seed"] + seed):
+        if on_step:
+            on_step(step)
+        rate = c["lr"] * min(1, (step + 1) / 200) * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * step / steps)))
+        for group in opt.param_groups:
+            group["lr"] = rate
+        loss = F.cross_entropy(model(x).transpose(1, 2), y)
+        extra = sum(b.extra for b in model.blocks if b.mode in ("learned", "teach"))
+        total = extra if model.blocks[0].mode == "teach" else loss + 0.01 * extra
+        opt.zero_grad(set_to_none=True)
+        total.backward()
+        t.nn.utils.clip_grad_norm_(params, 1.0)
+        opt.step()
+        if step % 200 == 0 or step == steps - 1:
+            print(f"step {step} of {steps} loss {float(loss):.4f} extra {float(extra):.4f} seconds {time.time() - began:.0f}", file=log, flush=True)
+        if curve and step + 1 in marks:
+            bpb, _ = measure(model, curve[1], curve[2])
+            new = not os.path.exists(curve[0])
+            with open(curve[0], "a") as f:
+                f.write(("million_pieces,bpb_valid,seconds\n" if new else "") + f"{marks[step + 1]},{bpb:.4f},{time.time() - began:.0f}\n")
+        if keep and (step + 1) % 500 == 0:
+            t.save(dict(state=model.state_dict(), opt=opt.state_dict(), step=step + 1, seconds=time.time() - began, on=[m.on for m in model.mats()]), keep + ".new")
+            os.replace(keep + ".new", keep)
+    return time.time() - began
+
+
+def finish(model, c, name, out, data_dir, seconds, note=""):
+    sizes = json.load(open(f"{data_dir}/sizes.json"))
+    megabytes, madds = model.bill()
+    row = dict(name=name, **c, megabytes=round(megabytes, 3), madds_per_token=int(madds), seconds=round(seconds), note=note)
+    for part in ("valid", "test"):
+        row[f"bpb_{part}"], bits = measure(model, np.load(f"{data_dir}/{part}.npy"), sizes[part]["bytes"])
+        np.save(f"{out}/{name}_{part}.npy", bits)
+    t.save(dict(config=c, state=model.state_dict(), on=[m.on for m in model.mats()]), f"{out}/{name}.pt")
+    json.dump(row, open(f"{out}/{name}.json", "w"))
+    if os.path.exists(f"{out}/{name}.ckpt"):
+        os.remove(f"{out}/{name}.ckpt")
+    print(json.dumps(row), flush=True)
+
+
+def settings(args, base):
+    c = dict(base)
+    for a in args:
+        k, v = a.split("=")
+        c[k] = type(DEFAULT[k])(v)
+    return c
+
+
+if __name__ == "__main__":
+    kind, data_dir, out, name = sys.argv[1:5]
+    t.set_num_threads(int(os.environ.get("THREADS", 4)))
+    data = np.load(f"{data_dir}/train.npy", mmap_mode="r")
+    valid = (f"{out}/{name}_curve.csv", np.load(f"{data_dir}/valid.npy"), json.load(open(f"{data_dir}/sizes.json"))["valid"]["bytes"])
+    log = open(f"{out}/{name}.log", "a")
+    if kind == "train":
+        c = settings(sys.argv[5:], DEFAULT)
+        t.manual_seed(c["seed"])
+        model = Net(c)
+        switch = int(c["table_start"] * int(c["tokens"] * 1e6 / (c["batch"] * CTX)))
+
+        def on_step(step):
+            if c["table"] and step == switch:
+                for m in model.mats():
+                    m.fit()
+
+        seconds = learn(model, list(model.parameters()), data, c, log, on_step=on_step, curve=valid, keep=f"{out}/{name}.ckpt")
+        finish(model, c, name, out, data_dir, seconds)
+    else:
+        source, mode = sys.argv[5:7]
+        saved = t.load(f"{out}/{source}.pt")
+        c = settings(sys.argv[7:], dict(saved["config"], tokens=1.0, lr=1e-3))
+        t.manual_seed(c["seed"])
+        assert c["table"] if mode in ("table", "tuned") else c["groups"], "give table=K, or groups=G active=A"
+        model = Net(c)
+        model.load_state_dict({k: v for k, v in saved["state"].items() if not k.endswith("pointer")}, strict=False)
+        for m, on in zip(model.mats(), saved["on"]):
+            m.on = on
+        seconds = 0
+        if mode in ("table", "tuned"):
+            for m in model.mats():
+                m.fit()
+                if mode == "tuned":
+                    m.fix()
+            if mode == "tuned":
+                seconds = learn(model, [m.values for m in model.mats()], data, c, log, seed=777)
+        else:
+            for b in model.blocks:
+                b.mode = "collect"
+            with t.no_grad():
+                for _, x, _ in batches(data, 16, 0, 8, 12345):
+                    model(x)
+            for b in model.blocks:
+                b.mode = "oracle"
+            if mode == "pointer":
+                for b in model.blocks:
+                    b.mode = "teach"
+                seconds = learn(model, [b.pointer for b in model.blocks], data, c, log, seed=777)
+                for b in model.blocks:
+                    b.mode = "pointer"
+        finish(model, c, name, out, data_dir, seconds, note=f"{mode} from {source}")

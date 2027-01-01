@@ -87,48 +87,61 @@ Proč zrovna takhle:
 - **„Nevím“ je platná odpověď.** Vymyšlená odpověď vzniká, když síť odpoví, i když neví. Kontrola proti paměti dává
   síti důvod mlčet.
 
-## 3. Plán pokusů
+## 3. Plán pokusů a pravidla určená předem
 
-Pravidla pro každý pokus (převzatá z oponentury): dovolená ztráta je určená předem; nic se nevybírá na zkušebních
-datech; vždy je změřená nejlevnější dostatečná kontrola; rozdíly se uvádějí s 95% intervalem; u paměti zvlášť
-položky, které v ní jsou, a které ne.
+Pravidla pro každý pokus (převzatá z oponentury): dovolená ztráta a pravidlo výběru jsou určené předem; nic se
+nevybírá na zkušebních datech; vždy je změřená nejlevnější dostatečná kontrola; rozdíly se uvádějí s 95% intervalem;
+u paměti zvlášť položky, které v ní jsou, a které ne.
 
-### Pokus A: tabulka vah učená se sítí
+### Pokusy A až C: malá síť učená od nuly ([`net.py`](../experiments/vetev/net.py))
 
-- **Otázka:** je síť s tabulkou učenou od začátku lepší než síť, které se tabulka přidala potom? A je větší síť
-  s tabulkou lepší než malá přesná síť o stejných megabajtech?
-- **Jak:** malý jazykový model učený od nuly na encyklopedickém textu. Stejná data, stejný počet kroků, stejný metr
-  (bity na bajt zkušebního textu) pro všechny varianty.
-- **Kontrola:** malá přesná síť o stejných megabajtech.
+- **Síť:** jazykový model se 4 bloky, šířka 128, slovník 4 096 slovních dílků, okno 128 dílků. Obyčejná podoba má
+  1,3 mil. vah a 2,66 MB.
+- **Text:** anglická encyklopedie WikiText-103, 153 mil. dílků (539 MB textu). Metr: bity na bajt zkušebního textu.
+- **Hloubka učení.** Dvě etapy. *Mapa:* každá varianta přečte 20 mil. dílků. *Hluboký běh:* rozhodující varianty
+  přečtou celý text jednou (150 mil. dílků, 115 dílků na jednu váhu). Po 1, 2,5, 5, 10, 20, 40 a 80 mil. dílků se
+  měří ověřovací text, takže je vidět, jestli rozdíl mezi variantami s hloubkou učení roste, nebo mizí.
+- **Rychlost učení** se vybere jednou, pro obyčejnou síť, na ověřovacím textu ze tří hodnot; pak je pro všechny
+  stejná. To je výhoda pro obyčejnou síť, ne pro naše varianty.
+- **Co se počítá jako rozdíl.** Obyčejná síť se učí třikrát s jiným náhodným začátkem. Rozdíl mezi dvěma variantami
+  menší než rozpětí těchto tří běhů není výsledek.
+- **Pokus A, tabulka vah:** tabulka 16 (a 4) hodnot od prvního kroku; zapnutá až na poslední čtvrtinu učení; přidaná
+  na hotovou síť; přidaná a doladěná. Kontrola při stejných megabajtech: menší přesná síť (šířka 64).
+- **Pokus B, výběr neuronů:** střední vrstva 4× širší v 16 skupinách, u každého dílku se počítají 4 (stejně
+  násobení jako obyčejná síť). Kontroly: obyčejná síť; široká síť počítaná celá (strop); široká síť, na které se
+  výběr dělá až dodatečně (dokonalý a naučený).
+- **Pokus C, obojí dohromady:** střední vrstva 8× širší ve 32 skupinách, počítají se 4, váhy v tabulce 16 hodnot:
+  2,70 MB a 1,46 mil. násobení na dílek proti 2,66 MB a 1,44 mil. u obyčejné sítě. Stejná paměť, stejný výpočet.
+- **O velikost výš:** síť šířky 256 (4,2 mil. vah) přesná a s tabulkou (2,2 MB) proti obyčejné malé (2,66 MB).
 
-### Pokus B: výběr neuronů učený se sítí
+### Pokus D: paměťová hemisféra na skutečných otázkách ([`memq.py`](../experiments/vetev/memq.py))
 
-- **Otázka:** když je střední vrstva 4× širší a u každého slova se počítá jen čtvrtina skupin, které vybere naučená
-  adresa, je to lepší než hustá síť se stejným počtem násobení?
-- **Kontrola:** hustá síť se stejným počtem násobení; a výběr přidaný dodatečně na hustou širokou síť (to, co na
-  Qwenu selhalo).
-
-### Pokus C: obojí dohromady
-
-- **Otázka:** širší síť s tabulkou i výběrem proti malé přesné síti, **stejné megabajty i stejný výpočet**. To je
-  šachovnice v malém.
-
-### Pokus D: paměťová hemisféra na skutečných otázkách
-
-- **Otázky:** skutečné dotazy lidí z vyhledávače s krátkou ověřenou odpovědí.
-- **Paměť:** odstavce encyklopedie. U poloviny zkušebních otázek je odstavec s odpovědí v paměti, u poloviny schválně
-  není.
-- **Sestavy:** model sám; model s pamětí; druhé kolo přes model; kontrola návrhu proti paměti s možností „nevím“.
-  Tři velikosti modelu Qwen (neupravené).
-- **Co se počítá:** správně, špatně (vymyšleno), „nevím“; megabajty a výpočet.
-- **Kontrola:** malý čtecí nástroj, který odpověď jen vybere z nalezeného odstavce (žádný velký model).
+- **Otázky:** skutečné dotazy lidí z vyhledávače Google s krátkou ověřenou odpovědí (Natural Questions). 600
+  zkušebních, 200 ověřovacích.
+- **Paměť:** 74 696 odstavců encyklopedie (43 MB textu). U poloviny otázek v ní odstavec s odpovědí je, u poloviny
+  byl schválně vyjmut.
+- **Adresa:** počítání slov otázky (BM25), žádná neuronová síť. Správný odstavec najde jako první u 37 % otázek,
+  mezi prvními pěti u 64 %.
+- **Modely:** neupravené Qwen2.5 s 0,5, 1,5 a 3,1 mld. vah.
+- **Způsoby:** model sám; odstavec vložený před otázku; paměť jen kontroluje odpověď; smyčka (návrh → kontrola
+  pamětí → druhá adresa z otázky a návrhu → druhé kolo → jinak „nevím“); slova z nalezených odstavců mají při psaní
+  přednost (nic se nevkládá).
+- **Tři přihrádky:** správně (odpověď obsahuje některou z uznaných odpovědí), špatně (vymyšleno), „nevím“.
+- **Prahy** se volí na ověřovacích otázkách pravidlem určeným předem: co nejvíc „správně minus špatně“.
+- **Nejlevnější kontrola:** malý čtecí nástroj (33 mil. vah), který odpověď jen vybere z nalezeného odstavce.
 
 ### Co jde na tomto stroji a co ne
 
-Stroj má 4 procesorová jádra a žádnou grafickou kartu. Pokusy A až C proto běží na malé síti (jednotky milionů vah,
-desítky minut na variantu). Říkají, jestli mechanismus funguje; neříkají, kolik dá u velkého modelu. Pokus D běží
-na hotových modelech Qwen do 3,1 mld. vah. Přenesení A až C na Qwen (doučení s tabulkou a výběrem uvnitř) potřebuje
-grafickou kartu.
+Stroj má 4 procesorová jádra a žádnou grafickou kartu.
+
+| | Jde tady | Nejde bez grafické karty |
+|---|---|---|
+| Pokus D (paměť na otázkách) | naplno, model se jen používá | – |
+| Pokusy A až C (tabulka a výběr učené se sítí) | v malém: síť s 1 až 5 mil. vah, hodiny učení | totéž na velikosti Qwenu |
+| Význam výsledku | síto: co neprojde v malém, nemá cenu platit na kartě | potvrzení pro velký model |
+
+Výsledek v malém je náznak, ne důkaz pro velký model. Výstupem této větve je proto seznam, co pustit na kartě
+(kapitola 6).
 
 ## 4. Myšlenky majitele k této větvi
 
@@ -139,8 +152,14 @@ grafickou kartu.
 | Paměť s velkým množstvím tvrdých faktů sníží vymyšlené odpovědi | Neměřeno. Na otázkách se dosud měřil jen vložený text ve zkoušce s výběrem z možností, a ten škodil. | Pokus D počítá vymyšlené odpovědi přímo. |
 | Obory: matematika, fyzika, algebra, prostorové úlohy | Mapa příbuznosti oborů v síti je; pevná skupina vah na obor nefunguje. | Spodní vrstvu paměti stavět po oborech, kde jde fakt ověřit strojem (matematika: Lean; fyzika a technika: výpočet, simulace). |
 | Bez tréninku je to k ničemu; začít úzkým tématem a přidávat | Souhlasí s měřením: všechno přidané dodatečně selhalo. | Pokusy A až C jsou trénink v malém. Na kartě: nejdřív jeden obor, změřit, potom další. |
+| Fakta v paměti s koeficientem pravděpodobnosti (E = mc² téměř 100 %, datum 100 %, domněnka třeba 97 %) | Sedí na tři vrstvy: dělá z nich plynulou stupnici. Koeficient musí být kalibrovaný: z tvrzení označených 90 % má být pravda zhruba 90 %. (Riemannova hypotéza dokázaná není; je to příklad domněnky s vysokým koeficientem.) | Pokus D měří první verzi: míru jistoty u každé odpovědi a jestli sedí se skutečností. |
+| Trénink musí být hluboký, ne rychlé zkoušky | Oprávněná výhrada. Krátký běh může dát závěr, který při delším učení neplatí. | Křivka učení u každé varianty a hluboké běhy přes celý text; na kartě řádově víc. |
 | Bohatší trénink z mnoha oborů, učení od velkých modelů | Jak je model naučený, dělá 3,5× (SmolLM2 1,7 mld. = Qwen 0,5 mld.). Malá zkouška učitele vyšla. | Na kartě; před tím ověřit podmínky poskytovatelů k učení na jejich výstupech. |
 
 ## 5. Výsledky
 
 Doplňují se sem, jak pokusy dobíhají.
+
+## 6. Co pustit na grafické kartě
+
+Doplní se po výsledcích: pro každý bod co přesně pustit, jak dlouho poběží a kolik zhruba stojí.
