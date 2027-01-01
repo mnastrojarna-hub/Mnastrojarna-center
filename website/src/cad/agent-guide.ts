@@ -321,7 +321,7 @@ předat pdf step
 | \`upravit\` · \`potlačit\` / \`zapnout\` · \`smazat <prvek>\` · \`přejmenovat\` · \`přesunout\` · \`duplikovat\` · \`zpět\` / \`znovu\` · \`proměnná\` · \`konfigurace\` · \`skica "Skica 1"\` · \`entita\` · \`kóta k1\` · \`odsadit\` · \`promítnout hrany\` | úpravy hotového modelu a skici na místě – viz „Úpravy existujícího modelu“ |
 | \`zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit\` · \`řez X|Y|Z [poloha] [obráceně]\` · \`řez vyp\` | styl 3D okna a řez modelem (viz „Soubory, obraz, výstupy a analýzy“) |
 | \`barva plochy F3 [F5 …]|<pravidlo> #rrggbb|výchozí\` · \`akce <id|popisek>\` | barva ploch; akce rozšíření bez prvku (rozvin DXF / SVG, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica DXF) |
-| \`ukázka [nástroj|převodovka|svařenec|kryt|drážkovaná|přechod|čep|trubka|1–8]\` · \`program dokumentace|příručka|asistenti|paleta [hledat …]|úvodní obrazovka\` (EN \`example …\`, \`program docs|manual|assistants|palette|start\`; DE \`beispiel …\`, \`programm dokumentation|handbuch|palette|start\`) | karta Data textem (vlna 24, kolo 4): ukázkový model = nová záložka se stejným obsahem jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ \`doc.reused\`). \`nástroj\` = postupový nástroj se 16 kroky, vazbami a pohybem zdvihu, \`převodovka\` = dvoustupňová se skříní, \`svařenec\`, \`kryt\` (plech s rozvinem) a \`drážkovaná\` (hřídel s výkresem) se stáhnou až při otevření (CLI: soubor z webu); jednoduché starší díly \`příruba | hřídel | úhelník | madlo\` fungují dál, jen nejsou v nabídce; \`program dokumentace\` / \`příručka\` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; \`paleta\` otevře paletu příkazů (Ctrl+K) s hledaným textem, \`úvodní obrazovka\` úvodní obrazovku. V CLI adresy ano, okna ℹ \`ui.no-view\` |
+| \`ukázka [převodovka|svařenec|kryt|drážkovaná|přechod|čep|trubka|1–7]\` · \`program dokumentace|příručka|asistenti|paleta [hledat …]|úvodní obrazovka\` (EN \`example …\`, \`program docs|manual|assistants|palette|start\`; DE \`beispiel …\`, \`programm dokumentation|handbuch|palette|start\`) | karta Data textem (vlna 24, kolo 4): ukázkový model = nová záložka se stejným obsahem jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ \`doc.reused\`). \`nástroj\` = postupový nástroj se 16 kroky, vazbami a pohybem zdvihu, \`převodovka\` = dvoustupňová se skříní, \`svařenec\`, \`kryt\` (plech s rozvinem) a \`drážkovaná\` (hřídel s výkresem) se stáhnou až při otevření (CLI: soubor z webu); jednoduché starší díly \`příruba | hřídel | úhelník | madlo\` fungují dál, jen nejsou v nabídce; \`program dokumentace\` / \`příručka\` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; \`paleta\` otevře paletu příkazů (Ctrl+K) s hledaným textem, \`úvodní obrazovka\` úvodní obrazovku. V CLI adresy ano, okna ℹ \`ui.no-view\` |
 | \`analýza úkosů|tloušťky|křivosti|zebra|vyp\` · \`dělicí rovina\` · \`vyhazovače …\` · \`chlazení …\` · \`smrštění 0,5\` | formařské nástroje a analýzy jako text |
 
 Booleovský režim: první tvarový prvek vytvoří těleso, další se **přidávají**; \`odebrat\` odečte, \`průnik\` ponechá
@@ -5678,6 +5678,43 @@ pneumatika kroky A+ B+ B- A- tlak 6 bar rozvodič C 5 škrcení 1 válec A 50/20
   pohyb, dlouhá hadice) a závěr to říká slovy.
 - Když válec nedojede, závěr řekne, kde stojí a proč. Co program doplnil sám, vypíše řádkem \`ℹ\`.
 - Výpočet nahrazuje odhad, ne katalog: dovolenou energii dopadu, boční síly a životnost ověřte u výrobce válce.
+
+## Díly pneumatiky v sestavě (\`normálie\`, \`pneumatika spojit | hadice | přípojky\`)
+
+Díly jsou v knihovně Normálie, skupina **Pneumatika a hydraulika**, a vkládají se příkazem \`normálie <označení>\`. Každý nese **přípojky**
+(závit, hadice, styčná plocha) a řádek kusovníku. Spojuje je okno Pneumatika, karta Díly, nebo příkazy níže.
+
+| co | zápis za \`normálie\` |
+|---|---|
+| válce | \`válec ISO 15552 50x100\`, \`válec ISO 21287 32x25 [vnější závit]\`, \`válec ISO 6432 20x50\`, na konci \`vysunutý\` |
+| upevnění a konce pístnic | \`příruba válce 50 MF1\`, \`patka válce 50\`, \`vidlice válce 50 MP2\`, \`oko válce 50\`, \`ISO 8140 M16x1,5\`, \`ISO 8139 M16x1,5\` |
+| jiné pohony | \`válec s vedením 32x100\`, \`bezpístnicový válec 25x500\`, \`kyvný pohon 25\`, \`paralelní chapadlo 20x10\`, \`úhlové chapadlo 20x30\`, \`snímač polohy pístu\` |
+| rozvodiče | \`rozvodič 5/2 G1/4 24V DC\`, \`ruční ventil 3/2 G1/8\`, \`rozvodič ISO 5599-1 velikost 2 5/3\`, \`rozvodič ISO 15407-1 18 5/2\`, \`rozvodič NAMUR 5/2\`, \`cívka ventilu 24V DC\` |
+| desky a lišty | \`základová deska ISO 5599-1 velikost 1\`, \`ventilová lišta ISO 15407-1 26 6 míst\` |
+| úprava vzduchu | \`filtr s regulátorem G1/4\`, \`maznice G1/4\`, \`uzavírací ventil G1/4\`, \`náběhový ventil G1/4\`, \`manometr 50 G1/8\`, \`tlakový spínač G1/4\`, \`vzdušník 10 l\`, \`odvaděč kondenzátu G1/4\` |
+| drobné | \`nástrčné šroubení 8 G1/4\`, \`úhlové šroubení 8 G1/4\`, \`T šroubení 8 G1/4\`, \`spojka hadic 8\`, \`škrticí ventil 8 G1/8\`, \`zpětný ventil G1/4\`, \`rychloodvětrávací ventil G1/4\`, \`tlumič hluku G1/4\`, \`rychlospojka G1/4\`, \`vakuový ejektor G1/4\`, \`přísavka 40 G1/8\` |
+
+\`\`\`
+nová sestava "Jednotka"
+normálie válec ISO 15552 50x100
+normálie rozvodič 5/2 G1/4 na 0 250 20
+normálie vidlice na pístnici M16x1,5
+pneumatika přípojky
+pneumatika spojit "#4" závit "#2" pístnice
+pneumatika hadice 8 "#1" 1 "#3" 4
+pneumatika hadice 8 "#1" 2 "#3" 2
+kolize
+\`\`\`
+
+- **Válec v sestavě jsou dvě komponenty**: těleso (#1) a pístnice (#2) s vazbou Zdvih válce, takže se pístnice vysouvá nejvýš o zdvih. V kusovníku
+  je to jeden řádek s celou hmotností. Těleso ukotvěte (\`sestava komponenta "#1" ukotvit\`), jinak se při posunu může hnout ono. V dílu se válec vloží vcelku, \`vysunutý\` ho nakreslí vysunutý.
+- \`pneumatika spojit "A" přípojka "B" přípojka [natočení 90] [mezera 2]\` (EN \`join\`, DE \`verbinden\`): spojí jen přípojky stejného rozměru. Označení
+  přípojek vypíše \`pneumatika přípojky\` – je to slovo nebo číslo před tečkou. Pístnici s delším závitem nechá venku, co se do vidlice nevejde.
+- \`pneumatika hadice 8 "A" 1 "B" 4 [poloměr 30] [přes x y z …]\` (EN \`hose\`, DE \`schlauch\`): průměry 4, 6, 8, 10, 12 a 16 mm. Šroubení do závitu
+  vloží sama. Nejmenší poloměr ohybu je obvyklá hodnota, skutečný ověřte u hadice. **Ostatní díly neobchází** – spusťte \`kolize\` a cestu veďte \`přes\`.
+- Po posunu dílů hlásí \`pneu.hose\`, že hadice nesedí; \`pneumatika hadice obnovit\` je povede znovu.
+- **Co je podle normy a co jen obrys**, říká poznámka dílu. Připojovací rozměry válců, konců pístnic a desek rozvodičů jsou z norem, tvar těles,
+  úprava vzduchu, šroubení a pohony bez normy jsou obecný obrys. **Do výroby je nahraďte modelem skutečného dílu.**
 
 ## Kontrola modelu, porovnání s referencí a třídy kolizí (\`kontrola\`, \`porovnat\`, \`kolize\`)
 

@@ -2306,6 +2306,21 @@
    "scenarios": [],
    "rows": 1
   },
+  "pneumatika spojit": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika hadice": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika přípojky": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "obvod": {
    "cat": "kontrola",
    "scenarios": [],

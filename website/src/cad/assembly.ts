@@ -211,7 +211,8 @@ export function instanceKey(doc: CadDoc, id: string): string {
 }
 /** Kopie komponenty (duplikovat, pole, zrcadlit): nové id, BEZ přezdívky – přezdívka musí zůstat jednoznačná. */
 export function componentCopy(c: AsmComponent, patch: Partial<AsmComponent> = {}): AsmComponent {
-  const { alias: _alias, pattern: _pattern, ...rest } = c; // ani příslušnost k poli: kopie do pole nepatří
+  const { alias: _alias, pattern: _pattern, hose: _hose, ...rest } = c; // ani příslušnost k poli: kopie do pole nepatří; kopie hadice mezi přípojkami nevede
+  void _hose;
   void _alias;
   void _pattern;
   return { ...rest, id: uid(), ...patch };
@@ -260,12 +261,12 @@ export function sourceName(s: ComponentSource): string {
  * dílu) jsou různé položky. Název řádku = název dílu (zdroje) – B10a: název instance je jen přezdívka umístění; instance
  * bez pojmenovaného dílu (vložený soubor bez názvu) dá svůj název.
  */
-function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level: number): BomRow[] {
+function aggregate(comps: { c: AsmComponent; n: number; /** sestava, ve které díl je */ all?: AsmComponent[] }[], info: BomInfo, level: number): BomRow[] {
   const rows = new Map<string, BomRow>();
   const seen: KeyMemo = new Map();
   // tisíce výskytů téhož dílu s týmiž údaji = tentýž řádek, aniž by se jeho druh a klíč skládaly znovu (VE28-02)
   const same = new Map<unknown, Map<string, BomRow>>();
-  for (const { c, n } of comps) {
+  for (const { c, n, all } of comps) {
     const src = c.source.kind === "file" ? c.source.data : c.source.doc;
     const own = `${c.source.kind === "file" ? `${c.source.format}|${c.source.fileName}` : ""}|${c.number ?? ""}|${c.group ?? ""}|${c.material ?? ""}|${c.density ?? ""}|${c.massEach ?? ""}|${c.supply ? JSON.stringify(c.supply) : ""}|${sourceName(c.source) ? "" : c.name}`;
     let bySrc = same.get(src);
@@ -283,7 +284,7 @@ function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level
     // druh položky a údaje normálie / nákupu (bom-model.ts) – jiný druh nebo katalog = jiná položka
     const s = supplyOf(c);
     // kolo 18 (NS18-04): normálie s označením = jedna položka (každé `normálie M8x30` je nový dokument s jinými id prvků)
-    const key = `${s.kind === "standard" && number && c.source.kind === "part" ? `std:${number}` : sourceKey(c.source, 0, seen)}|${sourceName(c.source)}|${mat}|${number ?? ""}|${s.kind}|${s.catalog ?? ""}|${s.vendor ?? ""}`;
+    const key = `${(s.kind === "standard" || (s.kind === "buy" && c.source.kind === "part" && c.source.doc.supply?.catalog === number)) && number && c.source.kind === "part" ? `std:${number}` : sourceKey(c.source, 0, seen)}|${sourceName(c.source)}|${mat}|${number ?? ""}|${s.kind}|${s.catalog ?? ""}|${s.vendor ?? ""}`;
     const r = rows.get(key);
     if (r) {
       r.qty += n;
@@ -293,12 +294,25 @@ function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level
     } else {
       const i = compInfo(c, info);
       const sup: Partial<BomRow> = c.source.kind === "asm" ? {} : { kind: s.kind, ...(s.standard ? { standard: s.standard } : {}), ...(s.size ? { size: s.size } : {}), ...(s.grade ? { grade: s.grade } : {}), ...(s.catalog ? { catalog: s.catalog } : {}), ...(s.vendor ? { vendor: s.vendor } : {}) };
-      const row: BomRow = { pos: 0, name: bomItemName(c), number, qty: n, material: i.material, massKg: i.massKg, group: c.source.kind === "asm" ? (c.group ?? "Podsestavy") : c.group, ids: [c.id], level, assembly: c.source.kind === "asm" || undefined, ...sup, ...(i.noDesignation ? { noDesignation: true } : {}) };
+      const more = all ? insideMass(all, c.id, info) : 0;
+      const row: BomRow = { pos: 0, name: bomItemName(c), number, qty: n, material: i.material, massKg: more && i.massKg !== undefined ? i.massKg + more : i.massKg, group: c.source.kind === "asm" ? (c.group ?? "Podsestavy") : c.group, ids: [c.id], level, assembly: c.source.kind === "asm" || undefined, ...sup, ...(i.noDesignation ? { noDesignation: true } : {}) };
       rows.set(key, row);
       bySrc.set(own, row);
     }
   }
   return [...rows.values()].sort(byGroup);
+}
+
+/** bez částí koupených celků (pístnice válce, PN28-01): patří do řádku celku, dokud je celek v sestavě */
+function whole(comps: AsmComponent[]): AsmComponent[] {
+  if (!comps.some((c) => c.inside)) return comps;
+  const ids = new Set(comps.map((c) => c.id));
+  return comps.filter((c) => !c.inside || !ids.has(c.inside));
+}
+/** hmotnost částí, které ke koupenému celku patří (kopie pístnice se nepočítá dvakrát) */
+function insideMass(comps: AsmComponent[], id: string, info: BomInfo): number {
+  const kids = new Map(comps.filter((c) => c.inside === id).map((c) => [sourceName(c.source), c]));
+  return [...kids.values()].reduce((a, c) => a + (compInfo(c, info).massKg ?? 0), 0);
 }
 
 /**
@@ -309,12 +323,13 @@ function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level
 export function computeBom(asm: CadDoc, info: BomInfo, opts: { structured?: boolean } = {}): BomRow[] {
   let list: BomRow[];
   if (!opts.structured) {
-    const leafs: { c: AsmComponent; n: number }[] = [];
+    const leafs: { c: AsmComponent; n: number; all?: AsmComponent[] }[] = [];
     const walk = (doc: CadDoc, depth: number) => {
       if (depth > MAX_DEPTH) return;
-      for (const c of doc.components ?? []) {
+      const all = doc.components ?? [];
+      for (const c of whole(all)) {
         if (c.source.kind === "asm") walk(c.source.doc, depth + 1);
-        else leafs.push({ c, n: 1 });
+        else leafs.push({ c, n: 1, all });
       }
     };
     walk(asm, 0);
@@ -324,7 +339,7 @@ export function computeBom(asm: CadDoc, info: BomInfo, opts: { structured?: bool
     const up = new Map<BomRow, BomRow>(); // díl podsestavy → řádek podsestavy (sloupec Nadřazená pozice, RPL-N-BOM-STRUKT)
     const walk = (doc: CadDoc, level: number, parent?: BomRow) => {
       if (level > MAX_DEPTH) return;
-      for (const row of aggregate((doc.components ?? []).map((c) => ({ c, n: 1 })), info, level)) {
+      for (const row of aggregate(whole(doc.components ?? []).map((c) => ({ c, n: 1, all: doc.components })), info, level)) {
         list.push(row);
         if (parent) up.set(row, parent);
         const c = (doc.components ?? []).find((x) => x.id === row.ids[0]);

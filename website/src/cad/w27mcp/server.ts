@@ -100,7 +100,9 @@ export function makeServer(o: ServerOptions): (req: Request) => Promise<Response
       return single(async () => {
         try {
           const r = await callRemoteTool(name as RemoteTool, args, fallback, { store, site, now, report: (t) => reporter.friction(t) });
-          if (r.isError || r.structured.ok === false) await note(name, args, r, lang);
+          // dotaz, jestli už je hotovo, není zádrhel; zádrhel je výpočet, který nedoběhl ani za čtvrt hodiny
+          const waits = r.pending && !(r.pending.running && now() - r.pending.at > 15 * 60_000);
+          if (!waits && (r.isError || r.structured.ok === false)) await note(name, args, r, lang);
           return toResult(r, lang);
         } catch (e) {
           reporter.crash(`tools/call ${name}`, e);

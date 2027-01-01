@@ -10,7 +10,7 @@ import { noteBug, watched } from "../w28hlaseni/quiet";
 
 export const sheetsUrl = (file: string) => `/cad/ukazky/${file}.mnv`;
 /** ukázky s hotovými pohledy výkresu: název dokumentu → název souboru; pohledy se použijí, jen když sedí otisk celého modelu */
-const FILES: Readonly<Record<string, string>> = { "Postupový nástroj – Držák snímače": "postupovy-nastroj", "Převodovka se šikmými zuby i = 9": "prevodovka" };
+const FILES: Readonly<Record<string, string>> = { "Převodovka se šikmými zuby i = 9": "prevodovka" };
 
 let worker: Worker | null = null;
 let failed = new Set<string>();

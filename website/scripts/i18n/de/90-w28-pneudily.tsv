@@ -1,0 +1,250 @@
+# Díly pneumatiky (vlna 28, PN28-01 až 04)
+„{0}“ a „{1}“ jsou oba {2} – chybí mezi nimi spojka	„{0}“ und „{1}“ sind beide {2} – dazwischen fehlt ein Verbinder
+„{0}“ a „{1}“ k sobě nepatří – závit, hadice i deska musí mít stejný rozměr	„{0}“ und „{1}“ passen nicht zusammen – Gewinde, Schlauch und Platte müssen gleich groß sein
+„{0}“ a „{1}“ už jsou spojené vazbami	„{0}“ und „{1}“ sind schon durch Verknüpfungen verbunden
+„{0}“ i „{1}“ jsou ukotvené – jeden uvolněte	„{0}“ und „{1}“ sind beide fixiert – einen davon lösen
+„{0}“ má takových přípojek víc – napište označení: {1}	„{0}“ hat mehrere solche Anschlüsse – Bezeichnung angeben: {1}
+„{0}“ nemá přípojky – spojit jdou díly pneumatiky z knihovny	„{0}“ hat keine Anschlüsse – verbinden lassen sich Pneumatikteile aus der Bibliothek
+„{0}“ přípojku „{1}“ nemá – má: {2}	„{0}“ hat keinen Anschluss „{1}“ – vorhanden: {2}
+{0} – pístnice	{0} – Kolbenstange
+{0} – závit	{0} – Gewinde
+{0}: díl, ke kterému vedla, v sestavě není	{0}: das Teil, zu dem er führte, ist nicht in der Baugruppe
+{0}: konec nesedí na přípojce – díly se pohnuly, použijte pneumatika hadice obnovit	{0}: das Ende sitzt nicht am Anschluss – die Teile wurden bewegt, pneumatik schlauch aktualisieren verwenden
+✓ {0}: {1} → {2}, {3} ohybů s poloměrem {4} mm	✓ {0}: {1} → {2}, {3} Bögen mit Radius {4} mm
+✓ hadice sedí na přípojkách, nic se neměnilo	✓ die Schläuche sitzen an den Anschlüssen, nichts geändert
+✓ hadice vedena znovu: {0}	✓ Schlauch neu verlegt: {0}
+✓ normálie „{0}“ vložena do sestavy, pístnice se vysouvá o zdvih	✓ Normteil „{0}“ in die Baugruppe eingefügt, die Kolbenstange fährt um den Hub aus
+✓ spojeno: {0} {1} – {2} {3}	✓ verbunden: {0} {1} – {2} {3}
+0 = podle objemu	0 = nach Volumen
+3/2, v klidu otevřený	3/2, in Ruhestellung offen
+3/2, v klidu zavřený	3/2, in Ruhestellung geschlossen
+5/2, drží polohu (dvě ovládání)	5/2, hält die Stellung (zwei Betätigungen)
+5/2, vrací se pružinou	5/2, mit Federrückstellung
+bezpístnicový válec	kolbenstangenloser Zylinder
+C, šířka 4 mm	C, Breite 4 mm
+celý válec	ganzer Zylinder
+Cívka s konektorem {0} – {1} {2} W	Magnetspule mit Stecker {0} – {1} {2} W
+Co nakreslit	Was zeichnen
+Čelist	Backe
+Čelní deska	Frontplatte
+čep Ø{0}	Bolzen Ø{0}
+Čep oka	Augenbolzen
+deska	Platte
+díl, ke kterému vedla, v sestavě není	das Teil, zu dem er führte, ist nicht in der Baugruppe
+Díra pro šroub {0}	Schraubenloch {0}
+Díra v patce	Loch im Fuß
+Díra v přírubě	Loch im Flansch
+Dno	Boden
+Do dílu	Zu Teil
+do přípojky „{0}“ dílu „{1}“ hadice Ø{2} nepatří	in den Anschluss „{0}“ des Teils „{1}“ passt kein Schlauch Ø{2}
+Do závitu se šroubení vloží samo. Hadice drží poloměr ohybu, ale ostatní díly neobchází – cestu zkontrolujte tlačítkem Kolize.	Ins Gewinde wird die Verschraubung selbst eingesetzt. Der Schlauch hält den Biegeradius ein, umgeht aber andere Teile nicht – den Weg mit der Schaltfläche Kollision prüfen.
+Dutina	Hohlraum
+Dutina pro hadici	Schlauchaufnahme
+elektromagnet	Elektromagnet
+filtr	Filter
+filtr s regulátorem	Filterregler
+Funkce	Funktion
+Hadice	Schlauch
+Hadice {0}×{1} PU, {2} mm	Schlauch {0}×{1} PU, {2} mm
+hadice daného vnějšího průměru z přípojky do přípojky; do závitu vloží nástrčné šroubení sama, drží nejmenší poloměr ohybu a délku napíše do kusovníku. Překážky neobchází, cestu určí body za slovem přes. Po posunu: pneumatika hadice obnovit	Schlauch mit dem angegebenen Außendurchmesser von Anschluss zu Anschluss; ins Gewinde setzt er die Steckverschraubung selbst, hält den kleinsten Biegeradius ein und schreibt die Länge in die Stückliste. Hindernisse umgeht er nicht, den Weg bestimmen Punkte nach dem Wort über. Nach dem Bewegen: pneumatik schlauch aktualisieren
+hadice musí vést mezi dvěma různými přípojkami	der Schlauch muss zwischen zwei verschiedenen Anschlüssen liegen
+Hadice nesedí na přípojkách, díly se pohnuly: {0}	Schläuche sitzen nicht an den Anschlüssen, die Teile wurden bewegt: {0}
+hadice Ø{0}	Schlauch Ø{0}
+Hadice, vnější ⌀	Schlauch, Außen-⌀
+hadici Ø{0} knihovna nemá – má {1}	Schlauch Ø{0} gibt es in der Bibliothek nicht – vorhanden {1}
+Hlava páky	Hebelkopf
+Hlava regulátoru	Reglerkopf
+Hnízdo	Aufnahme
+chybí díl nebo jeho přípojka	ein Teil oder sein Anschluss fehlt
+Chybí druhá volná přípojka.	Ein zweiter freier Anschluss fehlt.
+chybí vnější průměr hadice	der Außendurchmesser des Schlauchs fehlt
+ISO 15407-1 velikost {0} mm	ISO 15407-1 Größe {0} mm
+ISO 5599-1 velikost {0}	ISO 5599-1 Größe {0}
+jen pístnice	nur Kolbenstange
+jen těleso	nur Gehäuse
+Jmenovitý průměr	Nenndurchmesser
+K dílu	An Teil
+K této přípojce v sestavě nic volného nepasuje.	An diesen Anschluss passt in der Baugruppe nichts Freies.
+Kabel	Kabel
+Kapátko	Tropfaufsatz
+Kloubová hlavice ISO 8139 {0}	Gelenkkopf ISO 8139 {0}
+Konektor	Stecker
+krk	Hals
+Krk	Hals
+kyvný pohon	Schwenkantrieb
+manometr	Manometer
+Manometr Ø{0} 0 až {1} bar {2}	Manometer Ø{0} 0 bis {1} bar {2}
+Manžeta	Lippe
+maznice	Öler
+mezera {0} mm	Abstand {0} mm
+mm; u kyvného pohonu a úhlového chapadla stupně	mm; beim Schwenkantrieb und Winkelgreifer Grad
+Model z knihovny: {0}. Do výroby ho nahraďte modelem skutečného dílu.	Bibliotheksmodell: {0}. Für die Fertigung durch das Modell des wirklichen Teils ersetzen.
+modul {0}	Modul {0}
+náběhový ventil	Anfahrventil
+Nádobka	Behälter
+Nákružek	Bund
+Nátrubek	Stutzen
+Nejvyšší tlak	Höchstdruck
+obě přípojky jsou na témž dílu „{0}“	beide Anschlüsse liegen am selben Teil „{0}“
+Objímka	Hülse
+Obnovit hadice	Schläuche aktualisieren
+odvaděč kondenzátu	Kondensatableiter
+oko	Auge
+Oko	Auge
+oko MP4	Auge MP4
+Otevřete sestavu a vložte do ní díly z knihovny Normálie, skupina Pneumatika a hydraulika. Tady je pak spojíte a povedete mezi nimi hadice.	Eine Baugruppe öffnen und Teile aus der Normteilbibliothek einfügen, Gruppe Pneumatik und Hydraulik. Hier werden sie dann verbunden und Schläuche verlegt.
+Otočný knoflík	Drehknopf
+Otvor cívky	Spulenbohrung
+Otvor pro nákružek	Zentrierbohrung
+Ovládací hlava	Steuerkopf
+paralelní chapadlo	Parallelgreifer
+Patka	Fuß
+patka MS1	Fuß MS1
+Píst	Kolben
+pište: {0}	Schreibweise: {0}
+pište: pneumatika přípojky "Díl"	Schreibweise: pneumatik anschlüsse "Teil"
+Plovák	Schwimmer
+pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků, spojení dílů a hadice v sestavě	Pneumatikzylinder über der Zeit, Auslegung von Zylinder und Ventil, Behälterfüllung, Schrittfolge, Teile verbinden und Schläuche in der Baugruppe
+pneumatika hadice 8 "Díl 1" přípojka "Díl 2" přípojka [poloměr 30] [přes x y z]	pneumatik schlauch 8 "Teil 1" anschluss "Teil 2" anschluss [radius 30] [über x y z]
+pneumatika spojit "Díl 1" přípojka "Díl 2" přípojka [natočení 90] [mezera 2]	pneumatik verbinden "Teil 1" anschluss "Teil 2" anschluss [drehung 90] [abstand 2]
+Počet míst	Anzahl der Plätze
+podle skutečné cívky	nach der wirklichen Spule
+pohon	Antrieb
+Poloha od 0 do 1	Stellung von 0 bis 1
+Poloměr ohybu (0 = nejmenší {0})	Biegeradius (0 = kleinster {0})
+poloměr ohybu {0} mm je menší než obvyklý nejmenší {1} mm pro hadici Ø{2} – může se zlomit	Biegeradius {0} mm ist kleiner als der übliche kleinste {1} mm für Schlauch Ø{2} – er kann knicken
+poloměr ohybu musí být větší než 0	der Biegeradius muss größer als 0 sein
+Pouzdro	Gehäuse
+pro válec Ø{0}	für Zylinder Ø{0}
+průměr {0} mm je na objem {1} l moc velký – nejvýš {2} mm	Durchmesser {0} mm ist für {1} l Volumen zu groß – höchstens {2} mm
+Průměr přísavky	Saugerdurchmesser
+průřez mm²	Querschnitt mm²
+Příkon cívky	Spulenleistung
+přímá spojka hadic	gerader Schlauchverbinder
+Přípoj {0} {1}	Anschluss {0} {1}
+Přípojka	Anschluss
+přípojka „{0}“ dílu „{1}“ je obsazená: {2}	Anschluss „{0}“ des Teils „{1}“ ist belegt: {2}
+přípojka dílu: join = co se spojuje (G1/4, tube 8), sex = f vnitřní, m vnější, b stejné	Anschluss des Teils: join = was verbunden wird (G1/4, tube 8), sex = f innen, m außen, b gleich
+přípojky se spojují v sestavě – díly do ní vložte příkazem normálie	Anschlüsse werden in der Baugruppe verbunden – Teile mit dem Befehl normteil einfügen
+Příruba hřídele	Wellenflansch
+příruba MF1 / MF2	Flansch MF1 / MF2
+Přísavka Ø{0} {1}	Saugnapf Ø{0} {1}
+Přisunout díl	Teil heranführen
+Rameno	Arm
+regulátor tlaku	Druckregler
+rovná plocha	ebene Fläche
+rozbočka	Abzweigmodul
+rozvodič	Ventil
+Rozvodič {0} {1}	Wegeventil {0} {1}
+Rozvodič NAMUR {0} {1}	NAMUR-Ventil {0} {1}
+rychloodvětrávací ventil	Schnellentlüftungsventil
+Rychlospojka	Schnellkupplung
+s poloměrem ohybu {0} mm se hadice mezi přípojky nevejde – oddalte díly, natočte šroubení, nebo ji veďte přes bod	mit Biegeradius {0} mm passt der Schlauch nicht zwischen die Anschlüsse – Teile auseinanderrücken, Verschraubung drehen oder über einen Punkt führen
+Snímač polohy pístu	Zylinderschalter
+Spojit díly	Teile verbinden
+spojka	Kupplung
+Středicí nákružek vpředu	Zentrierbund vorn
+Středicí nákružek vzadu	Zentrierbund hinten
+Styčná plocha	Anschlussfläche
+škrticí a zpětný ventil	Drosselrückschlagventil
+Škrticí šroub	Drosselschraube
+T šroubení se závitem dole	T-Stück Verschraubung mit Gewinde unten
+T, šířka 6,5 mm	T, Breite 6,5 mm
+tlakem	Luftsteuerung
+Tlakový spínač {0} {1}	Druckschalter {0} {1}
+Tlumič hluku {0}	Schalldämpfer {0}
+trn	Dorn
+tvar {0}	Form {0}
+úhlové chapadlo	Winkelgreifer
+úhlové šroubení	Winkelverschraubung
+úchop	Griff
+Úprava vzduchu – {0} {1}	Wartungseinheit – {0} {1}
+uzavírací ventil	Absperrventil
+pneumatická přípojka dosedne na protější přípojku stejného rozměru (závit, deska rozvodiče, upevnění válce, čep, modul úpravy vzduchu) a zamkne se; přisune se první s tím, co je k němu připojené, ukotvený zůstane stát	ein Pneumatikanschluss wird auf den Gegenanschluss gleicher Größe gesetzt (Gewinde, Ventilplatte, Zylinderbefestigung, Bolzen, Wartungsmodul) und gesperrt; bewegt wird der erste mit allem, was daran hängt, ein fixierter bleibt stehen
+v sestavě není díl s přípojkami – vložte ho příkazem normálie	in der Baugruppe ist kein Teil mit Anschlüssen – mit dem Befehl normteil einfügen
+v sestavě není hadice mezi přípojkami	in der Baugruppe ist kein Schlauch zwischen Anschlüssen
+vakuový ejektor	Vakuum-Ejektor
+Válec ISO 21287 Ø{0}×{1}	Zylinder ISO 21287 Ø{0}×{1}
+válec s vedením	geführter Zylinder mit Führung
+Ventilová lišta {0}, {1} míst	Ventilinsel {0}, {1} Plätze
+Vést hadici	Schlauch verlegen
+Víčko s pružinou	Federdeckel
+Vidlice	Gabel
+Vidlice ISO 8140 {0}	Gabelkopf ISO 8140 {0}
+vidlice MP2	Gabel MP2
+Vložka	Einsatz
+vnější závit	Außengewinde
+Vnější závit na pístnici	Außengewinde an der Kolbenstange
+Vnitřek	Innenraum
+Vodicí tyč	Führungsstange
+vozík	Schlitten
+vpředu	vorn
+Vsuvka	Stecknippel
+Vsuvka rychlospojky	Schnellkupplung Nippel
+vypíše pneumatické přípojky (označení, závit nebo průměr, vnitřní či vnější) a hadice, které po posunu nesedí	listet die Pneumatikanschlüsse auf (Bezeichnung, Gewinde oder Durchmesser, innen oder außen) und Schläuche, die nach dem Bewegen nicht mehr sitzen
+Vypouštěcí ventil	Ablassventil
+Výpust	Auslass
+vysunutý	ausgefahren
+Vývod vzadu	Anschluss hinten
+vzadu	hinten
+Vzdušník {0} l {1}	Druckluftbehälter {0} l {1}
+Z dílu	Von Teil
+za „{0}“ patří trojice x y z	nach „{0}“ gehören Dreiergruppen x y z
+Zahloubení {0}	Senkung {0}
+Zahloubení pro nákružek	Senkung für den Zentrierbund
+základ	Basis
+Základová deska {0}	Grundplatte {0}
+Zaoblení oka	Augenrundung
+Závit {0}	Gewinde {0}
+Závit {0} vpředu {1}	Gewinde {0} vorn {1}
+Závit {0} vzadu {1}	Gewinde {0} hinten {1}
+Závit na krku {0}	Halsgewinde {0}
+Závit pístnice	Kolbenstangengewinde
+Závit v pístnici	Gewinde in der Kolbenstange
+Zdvih nebo úhel	Hub oder Winkel
+Zdvih válce	Zylinderhub
+Zjednodušeno: {0}.	Vereinfacht: {0}.
+zpětný ventil	Rückschlagventil
+#!dynamic
+obecný obrys	allgemeiner Umriss
+profil tělesa a vnitřek jsou zjednodušené, připojovací rozměry jsou podle normy	Gehäuseprofil und Innenraum sind vereinfacht, die Anschlussmaße folgen der Norm
+vnitřek a průměr pístnice jsou obvyklé, připojovací rozměry jsou podle normy	Innenraum und Kolbenstangendurchmesser sind übliche Werte, die Anschlussmaße folgen der Norm
+trubka, délka závitu na krku a vnitřek jsou obvyklé, připojovací rozměry jsou podle normy	Rohr, Länge des Halsgewindes und Innenraum sind übliche Werte, die Anschlussmaße folgen der Norm
+rozměry obvyklé řady, tabulky upevnění ověřte v normě	Maße der üblichen Reihe, die Befestigungstabellen in der Norm prüfen
+norma tvar neurčuje, všechny rozměry jsou jen obrys podle průměru pístu a zdvihu	keine Norm legt die Form fest, alle Maße sind nur ein Umriss nach Kolbendurchmesser und Hub
+drážku pro snímač norma neurčuje, tvar je jen obrys	keine Norm legt die Sensornut fest, die Form ist nur ein Umriss
+styčná plocha je podle normy, těleso a cívka jsou jen obrys; příkon a napětí zadáváte vy	die Anschlussfläche folgt der Norm, Gehäuse und Spule sind nur ein Umriss; Leistung und Spannung geben Sie ein
+styčná plocha a nejmenší rozteč míst jsou podle normy, těleso desky je jen obrys	Anschlussfläche und kleinster Platzabstand folgen der Norm, der Plattenkörper ist nur ein Umriss
+norma tvar neurčuje, všechny rozměry jsou jen obrys podle závitu; čísla přípojů podle ISO 11727	keine Norm legt die Form fest, alle Maße sind nur ein Umriss nach dem Gewinde; Anschlussnummern nach ISO 11727
+rozteče 24 a 32 mm jsou obvyklé, v dokumentu VDI/VDE 3845 je ověřte; těleso je jen obrys	die Abstände 24 und 32 mm sind übliche Werte, in VDI/VDE 3845 prüfen; das Gehäuse ist nur ein Umriss
+tvar konektoru A, B, C podle normy, rozměry cívky i konektoru jsou jen obrys	Steckerform A, B, C nach Norm, Maße von Spule und Stecker sind nur ein Umriss
+norma tvar neurčuje, rozměry jsou jen obrys podle závitu	keine Norm legt die Form fest, die Maße sind nur ein Umriss nach dem Gewinde
+jmenovité průměry podle normy, tloušťka pouzdra a délka vývodu jsou jen obrys	Nenndurchmesser nach Norm, Gehäusetiefe und Stutzenlänge sind nur ein Umriss
+objem souhlasí se zadáním, stěna a tvar jsou jen obrys; pevnost tlakové nádoby musí doložit výrobce	das Volumen stimmt mit der Eingabe überein, Wand und Form sind nur ein Umriss; die Festigkeit des Druckbehälters muss der Hersteller nachweisen
+závit a průměr hadice jsou skutečné, těleso je jen obrys	Gewinde und Schlauchdurchmesser sind echt, der Körper ist nur ein Umriss
+vnější tvar je jen obrys, profil vsuvky ověřte v ISO 6150	die Außenform ist nur ein Umriss, das Nippelprofil in ISO 6150 prüfen
+vnější průměr podle šroubení, vnitřní průměr a poloměr ohybu jsou obvyklé hodnoty	Außendurchmesser passend zur Verschraubung, Innendurchmesser und Biegeradius sind übliche Werte
+Kompaktní válec ISO 21287	Kompaktzylinder ISO 21287
+Upevnění válce ISO 15552 (příruba, patka, vidlice, oko)	Zylinderbefestigung ISO 15552 (Flansch, Fuß, Gabel, Auge)
+Vidlice na pístnici ISO 8140	Gabelkopf ISO 8140
+Kloubová hlavice na pístnici ISO 8139	Gelenkkopf ISO 8139
+Pneumatický pohon – obecný obrys (s vedením, bezpístnicový, kyvný, chapadlo)	Pneumatikantrieb – allgemeiner Umriss (geführt, kolbenstangenlos, Schwenkantrieb, Greifer)
+Snímač polohy pístu do drážky	Zylinderschalter für Nut
+Rozvodič na základovou desku ISO 5599-1 / ISO 15407-1	Plattenventil ISO 5599-1 / ISO 15407-1
+Základová deska a ventilová lišta ISO 5599-1 / ISO 15407-1	Grundplatte und Ventilinsel ISO 5599-1 / ISO 15407-1
+Rozvodič se závity v tělese	Wegeventil mit Gewindeanschlüssen
+Rozvodič na pohon armatury (připojení NAMUR)	Ventil für Armaturenantrieb (NAMUR-Anschluss)
+Cívka elektromagnetického ventilu s konektorem	Magnetspule mit Stecker
+Úprava vzduchu (filtr, regulátor, maznice, uzavírací a náběhový ventil)	Wartungseinheit (Filter, Regler, Öler, Absperr- und Anfahrventil)
+Manometr	Manometer
+Vzdušník ležatý	Druckluftbehälter liegend
+Tlakový spínač	Druckschalter
+Nástrčné šroubení úhlové, T, spojka a škrticí ventil	Steckverschraubung Winkel, T, Verbinder und Drossel
+Zpětný ventil, rychloodvětrání, odvaděč kondenzátu, ejektor	Rückschlagventil, Schnellentlüftung, Kondensatableiter, Ejektor
+Tlumič hluku	Schalldämpfer
+Rychlospojka a vsuvka na vzduch	Druckluft-Schnellkupplung und Nippel
+Vakuová přísavka	Vakuumsauger
+Pneumatická hadice (rovný kus)	Pneumatikschlauch (gerades Stück)
+Díly pneumatiky v sestavě (normálie, pneumatika spojit | hadice | přípojky)	Pneumatikteile in der Baugruppe (normteil, pneumatik verbinden / schlauch / anschlüsse)
+hadice – pozor: {0}	Schlauch – Hinweis: {0}
+po posunu dílů spusť pneumatika hadice obnovit; když se hadice nevejde, natoč šroubení, díly oddal, nebo přidej bod slovem přes	nach dem Bewegen von Teilen pneumatik schlauch aktualisieren ausführen; passt der Schlauch nicht, Verschraubung drehen, Teile auseinanderrücken oder mit dem Wort über einen Punkt ergänzen

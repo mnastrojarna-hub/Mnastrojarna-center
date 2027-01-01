@@ -80,6 +80,7 @@ import { HEAT_COMMANDS, parseHeatLine } from "./w28teplo/parse";
 import { CHANNEL_COMMANDS, parseChannelLine } from "./w28kanaly/parse";
 import { HYDRO_COMMANDS, parseHydroLine } from "./w28hydro/parse";
 import { parsePneuLine, PNEU_COMMANDS } from "./w28pneu/parse";
+import { parsePneuPartLine, PNEU_PART_COMMANDS } from "./w28pneudily/parse";
 import { parseSystemLine, SYSTEM_COMMANDS } from "./w28soustava/parse";
 import { FLIGHT_COMMANDS, parseFlightLine } from "./w28let/parse";
 import { AERO_COMMANDS, parseAeroLine } from "./w28drak/aero-parse";
@@ -226,6 +227,7 @@ export type AgentOp =
   /** vlna 28 (LT28-02): hydraulika v čase – válec, servo, akumulátor, tlakový ráz, sled kroků (w28hydro/) */
   | { k: "hydro"; cmd: import("./w28hydro/parse").HydroCmd; line: number }
   | { k: "pneu"; cmd: import("./w28pneu/parse").PneuCmd; line: number }
+  | { k: "pneuPart"; cmd: import("./w28pneudily/parse").PneuPartCmd; line: number }
   /** vlna 28 (LT28-07): drak letadla z parametrů (w28drak/) */
   | { k: "wingload"; cmd: import("./w28zatizeni/parse").LoadCmd; line: number }
   | { k: "aero"; cmd: import("./w28drak/aero-parse").AeroCmd; line: number }
@@ -941,6 +943,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         ops.push({ k: "channel", cmd: inner, line: no });
         return;
       }
+      // přípojky, spojení a hadice dílů pneumatiky (vlna 28, PN28-04) – null = jiný příkaz
+      const fit = parsePneuPartLine(line);
+      if (fit) {
+        endBlock();
+        ops.push({ k: "pneuPart", cmd: fit, line: no });
+        return;
+      }
       // pneumatika v čase a návrh válce (vlna 28, LT28-03, PN28-05) – null = jiný příkaz
       const pneu = parsePneuLine(line);
       if (pneu) {
@@ -1474,7 +1483,9 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         }
         case "library": {
           // normálie M8x30 [v x y z] – text za příkazem jde do hledání knihovny
-          const i = tokens.findIndex((t) => canon(t) === "at");
+          // „na“ bez čísla patří do označení (vidlice na pístnici M16x1,5)
+          const i = tokens.findIndex((t, k) => canon(t) === "at" && /^[+-]?[\d.,]+$/.test(tokens[k + 1] ?? ""));
+          if (i < 0) void o.words.at;
           const query = (i >= 0 ? tokens.slice(0, i) : tokens).join(" ").trim();
           if (!query) throw new Error(tr("normálie potřebuje označení: normálie M8x30 · normálie ložisko 6204 · normálie pero 8x7x40"));
           const p = posOf(o);
@@ -2313,7 +2324,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "katalog hledat <text> · katalog kategorie [<skupina>] · katalog oblíbené [přidat|odebrat <rodina>] · katalog nedávné", en: "catalog search m8x30 / catalog category / catalog favorites add ISO 4762 / catalog recent", de: "katalog suchen m8x30 / katalog kategorie / katalog favoriten hinzufügen ISO 4762 / katalog zuletzt", desc: tr("katalog normálií (okno Normálie) textem: vyhledání podle názvu, normy a rozměru, kategorie s počty rodin, oblíbené rodiny (výslovně přidat / odebrat; rodina názvem, normou nebo id, nejednoznačná = ✗ se seznamem id), nedávno použité (i z normálie …); vložení dílu: normálie <označení>; v CLI platí oblíbené a nedávné jen po dobu běhu") },
   { cmd: "podklad · podklad kalibrovat x1 y1 x2 y2 délka L · podklad posun dx dy · podklad střed x y · podklad šířka W · podklad natočení A · podklad krytí P · podklad skrýt|zobrazit · podklad odebrat · podklad převést [pomocné] · podklad strana N", en: "underlay / underlay calibrate 0 0 100 0 length 120 / underlay move 10 0 / underlay remove / underlay convert", de: "unterlage / unterlage kalibrieren 0 0 100 0 länge 120 / unterlage verschieben 10 0 / unterlage entfernen / unterlage umwandeln", desc: tr("podklad skici (panel Podklad skici) textem: výpis, kalibrace měřítka dvěma body (x y v mm skici, px x y = pixel obrázku, e3.a = bod entity) a skutečnou vzdáleností, posun / střed, šířka, natočení, krytí 5–100 %, skrýt, odebrat; převod vektorových čar PDF na entity skici (e…, pomocné) a jiná strana PDF jen v aplikaci (čtečka PDF a původní soubor relace); cíl jako u úprav skici (skica bloku, otevřená ve skicáři, jinak poslední); podklad se vkládá tlačítkem Podklad ve skicáři") },
   { cmd: "akce <id|popisek>", en: "action", de: "aktion", desc: tr("akce rozšíření bez prvku v historii: akce sheet.dxf (Rozvin → DXF), sheet.svg, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica dxf; text okna jde do protokolu, soubory vrací window.mcad.action()") },
-  { cmd: "ukázka [nástroj|převodovka|svařenec|kryt|drážkovaná|přechod|čep|trubka|1–8] · program dokumentace|příručka|paleta [hledat …]|úvodní obrazovka", en: "example [tool|gearbox|weldment|cover|gearshaft|transition|bolt|tube|1–8], program docs|manual|palette|start", de: "beispiel [werkzeug|getriebe|schweißteil|haube|keilwelle|übergang|bolzen|1–7], programm dokumentation|handbuch|palette|start", desc: tr("karta Data textem: ukázkový díl jako nový dokument v nové záložce (bez názvu výpis ukázek, i v CLI); dokumentace a příručka PDF = adresa v protokolu a v aplikaci nová záložka prohlížeče; paleta příkazů (s hledaným textem) a úvodní obrazovka jen v aplikaci – v CLI ℹ ui.no-view") },
+  { cmd: "ukázka [převodovka|svařenec|kryt|drážkovaná|přechod|čep|trubka|1–7] · program dokumentace|příručka|paleta [hledat …]|úvodní obrazovka", en: "example [tool|gearbox|weldment|cover|gearshaft|transition|bolt|tube|1–8], program docs|manual|palette|start", de: "beispiel [werkzeug|getriebe|schweißteil|haube|keilwelle|übergang|bolzen|1–7], programm dokumentation|handbuch|palette|start", desc: tr("karta Data textem: ukázkový díl jako nový dokument v nové záložce (bez názvu výpis ukázek, i v CLI); dokumentace a příručka PDF = adresa v protokolu a v aplikaci nová záložka prohlížeče; paleta příkazů (s hledaným textem) a úvodní obrazovka jen v aplikaci – v CLI ℹ ui.no-view") },
   { cmd: "výplň E3 E4 E5 [G0|G1|G2] [sešít] · přechod E3 E7 [G1|G2] [G1|G2] [napětí 1 1,5] [obrátit] · prodloužit plochu E5 10 [G1|G2]", en: "fill, blend, extend surface", de: "füllen, übergang, verlängern fläche", desc: tr("plochy třídy A: N-stranná výplň otvoru s návazností na sousední plochy, přechodová plocha mezi dvěma hranami (napětí 1 = přirozené), prodloužení plochy přes hranu (G1 tečně, G2 s křivostí)") },
   { cmd: "plocha F3 cv · plocha F3 cv [síť 4 4] 2 3 posun 0 0 1,5 · plocha F3 cv řada u 2 posun 0 0 1", en: "face F3 cv", de: "fläche F3 cv", desc: tr("řídicí body (CV) B-spline plochy: seznam, posun bodu [u v] nebo celé řady o vektor; síť = přesné zjemnění (stupeň 3)") },
   { cmd: "analýza návaznosti [E3 E5 …] [zobrazit] · analýza hřebenu [E3 …] [měřítko 50] [zobrazit]", en: "analyze continuity / analyze comb", de: "analyse stetigkeit / analyse kamm", desc: tr("návaznost ploch napříč hranami: G0 mezera (mm), G1 úhel normál (°), G2 rozdíl křivostí (1/mm) a třída G0/G1/G2; hřebeny křivosti hran; „zobrazit“ obarví hrany / ukáže hřebeny v 3D okně") },
@@ -2383,6 +2394,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...CHANNEL_COMMANDS,
   ...HYDRO_COMMANDS,
   ...PNEU_COMMANDS,
+  ...PNEU_PART_COMMANDS,
   ...CIRCUIT_COMMANDS,
   ...SYSTEM_COMMANDS,
   ...FLIGHT_COMMANDS,

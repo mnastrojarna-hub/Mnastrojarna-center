@@ -236,7 +236,7 @@ export type Feature = { id: string; name: string; suppressed?: boolean; rolled?:
   /** Pomocný bod – nevytváří geometrii; `ref` = libovolný způsob zadání bodu (vrchol, střed hrany, střed kružnice, průsečík…). */
   | { type: "datumPoint"; ref: Ref }
   /** Souřadný systém – počátek + směr X + směr Z (X se ortogonalizuje vůči Z); `size` = velikost zobrazení. */
-  | { type: "csys"; origin: Ref; xDir: Direction; zDir: Direction; size?: number }
+  | { type: "csys"; origin: Ref; xDir: Direction; zDir: Direction; size?: number; /** přípojka dílu (PN28): osa Z ven z dílu, `join` = co se spojuje, `sex` = vnitřní / vnější / oboje stejné (library/pneu-ports.ts) */ port?: { join: string; sex: "f" | "m" | "b"; /** délka závitu [mm] */ len?: number } }
 );
 
 export type FeatureType = Feature["type"];
@@ -441,6 +441,10 @@ export type AsmComponent = {
   alias?: string;
   /** pružina mezi dvěma komponentami: délka podle vzdálenosti dosedacích ploch (cad/asm-spring.ts) */
   spring?: SpringDef;
+  /** část koupeného celku (pístnice válce): id komponenty, se kterou je jedna položka kusovníku (PN28-01) */
+  inside?: string;
+  /** hadice mezi přípojkami (PN28-04) – podle ní se po posunu dílů povede znovu (w28pneudily/hose.ts) */
+  hose?: { a: { comp: string; port: string }; b: { comp: string; port: string }; d: number; radius: number; via: Vec3[] };
   /** druh položky kusovníku na komponentě (přepíše druh dílu) – cad/bom-model.ts `supplyOf` */
   supply?: SupplyInfo;
   /** kus pole komponent (MO28-95, cad/w28klikani/comp-pattern.ts): společné id pole; zadání nese vzor, ze kterého se počítají polohy */

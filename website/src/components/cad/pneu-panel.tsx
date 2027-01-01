@@ -1,7 +1,7 @@
 "use client";
 /**
  * Okno Pneumatika (vlna 28, LT28-03, PN28-05): válec v čase, návrh válce, nádoba a sled kroků. Počítá se samo po každé změně ve
- * vlastním vlákně, stejně jako textový příkaz `pneumatika`; do protokolu jde výpočet jako tentýž příkaz.
+ * vlastním vlákně (karta Díly spojuje díly z knihovny, pneu-connect.tsx), stejně jako textový příkaz `pneumatika`; do protokolu jde výpočet jako tentýž příkaz.
  */
 import { useMemo, useState } from "react";
 import { getLang, tr } from "@/cad/i18n";
@@ -12,6 +12,8 @@ import type { CylSpec } from "@/cad/w28pneu/sim";
 import type { Center } from "@/cad/w28pneu/spool";
 import type { Step } from "@/cad/w28pneu/steps";
 import { askPneu } from "@/cad/w28pneu/view";
+import type { CadDoc } from "@/cad/types";
+import { hasPorts, PneuConnect } from "./pneu-connect";
 import { AnswerView, IDS, More, StepEditor, STEPS0, useAnswer } from "./motion-answer";
 import { Num } from "./props";
 import { Field, FloatPanel, Segmented, selectCls, Toggle } from "./ui";
@@ -23,7 +25,7 @@ type Valve = "5/2" | "3/2" | Center;
 type One = Cyl & { valve: Valve; f0: number; f1: number; soft: number; stop: number; tank: number; feed: number; limit: number; impact: number; rate: number };
 type Plan = { f: number; pull: boolean; stroke: number; time: number; p: number; mass: number; angle: number; reserve: number; series: "" | "iso15552" | "iso6432"; guided: boolean; hose: number; len: number; cushion: number; rate: number };
 type Tank = { V: number; fill: boolean; p: number; from: number; to: number; by: "nozzle" | "C"; d: number; cd: number; C: number; b: number; hose: number; len: number; limit: number };
-type Tab = "cylinder" | "design" | "tank" | "steps";
+type Tab = "cylinder" | "design" | "tank" | "steps" | "parts";
 const AIR: Air = { p: 6, by: "C", C: 5, qn: 750, b: B0, shift: 20, hose: 6, len: 2, thrOut: 1, thrIn: 1 };
 const CYL: Cyl = { D: 50, d: 20, stroke: 200, mass: 5, angle: 0, f: 0, pull: false };
 const ONE: One = { ...CYL, valve: "5/2", f0: 0, f1: 0, soft: 20, stop: 100, tank: 0, feed: 0, limit: 0, impact: 0, rate: 0 };
@@ -77,8 +79,8 @@ const stepCmd = (a: Air, cyls: readonly Cyl[], seq: readonly Step[], wait: numbe
 
 const ask = (cmd: PneuCmd, signal: AbortSignal) => askPneu({ cmd, lang: getLang(), width: 420 }, signal);
 
-export function PneuPanel({ run, onClose }: { run: (line: string) => unknown; onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>("cylinder");
+export function PneuPanel({ doc, picked, run, onClose }: { doc: CadDoc; /** vybraná komponenta sestavy */ picked?: string | null; run: (line: string) => unknown; onClose: () => void }) {
+  const [tab, setTab] = useState<Tab>(() => (doc.kind === "assembly" && hasPorts(doc) ? "parts" : "cylinder"));
   const [air, setAir] = useState<Air>(AIR);
   const [one, setOne] = useState<One>(ONE);
   const [plan, setPlan] = useState<Plan>(PLAN);
@@ -90,7 +92,7 @@ export function PneuPanel({ run, onClose }: { run: (line: string) => unknown; on
   const [graph, setGraph] = useState(false);
   const [phone] = useState(() => typeof window !== "undefined" && window.innerWidth < 640);
   const [width] = useState(() => (typeof window === "undefined" ? 420 : Math.min(420, window.innerWidth - 16)));
-  const cmd = useMemo(() => (tab === "cylinder" ? oneCmd(air, one) : tab === "design" ? planCmd(plan) : tab === "tank" ? tankCmd(tank) : stepCmd(air, cyls, seq, wait, limit)), [tab, air, one, plan, tank, cyls, seq, wait, limit]);
+  const cmd = useMemo(() => (tab === "parts" ? null : tab === "cylinder" ? oneCmd(air, one) : tab === "design" ? planCmd(plan) : tab === "tank" ? tankCmd(tank) : stepCmd(air, cyls, seq, wait, limit)), [tab, air, one, plan, tank, cyls, seq, wait, limit]);
   const answer = useAnswer(cmd, useMemo(() => (cmd ? pneuLine(cmd) : ""), [cmd]), ask, "pneu-panel.solve");
   const { view, err, busy } = answer;
   const line = cmd ? pneuLine({ ...cmd, chart: graph }) : "";
@@ -138,7 +140,7 @@ export function PneuPanel({ run, onClose }: { run: (line: string) => unknown; on
   return (
     <FloatPanel winId="pneu" title={tr("Pneumatika")} icon="pneu" tone="tool" onClose={onClose} width={width}>
       <div data-pneu-panel data-pneu-state={busy ? "busy" : err ? "error" : (view?.verdict.state ?? "empty")} data-pneu-time={view?.time} className={phone ? "max-h-[56vh] overflow-y-auto pr-1" : "max-h-[72vh] overflow-y-auto pr-1"}>
-        <Segmented size="sm" value={tab} options={[{ v: "cylinder", l: tr("Válec") }, { v: "design", l: tr("Návrh") }, { v: "tank", l: tr("Nádoba") }, { v: "steps", l: tr("Kroky") }]} onChange={setTab} />
+        <Segmented size="sm" value={tab} options={[{ v: "cylinder", l: tr("Válec") }, { v: "design", l: tr("Návrh") }, { v: "tank", l: tr("Nádoba") }, { v: "steps", l: tr("Kroky") }, { v: "parts", l: tr("Díly") }]} onChange={setTab} />
         {tab === "cylinder" && (
           <>
             <div className={grid}>
@@ -245,8 +247,9 @@ export function PneuPanel({ run, onClose }: { run: (line: string) => unknown; on
             {more(tr("Hadice, škrcení a přestavení"), pipes)}
           </>
         )}
-        {!cmd && <p className="mt-2 text-[12px] text-[#5b6776]">{tr("Přidejte první krok tlačítkem nahoře.")}</p>}
-        <AnswerView a={answer} mark="pneu" line={line} graph={graph} onGraph={setGraph} run={run} />
+        {tab === "parts" && <PneuConnect doc={doc} picked={picked ?? null} run={run} />}
+        {!cmd && tab !== "parts" && <p className="mt-2 text-[12px] text-[#5b6776]">{tr("Přidejte první krok tlačítkem nahoře.")}</p>}
+        {tab !== "parts" && <AnswerView a={answer} mark="pneu" line={line} graph={graph} onGraph={setGraph} run={run} />}
       </div>
     </FloatPanel>
   );

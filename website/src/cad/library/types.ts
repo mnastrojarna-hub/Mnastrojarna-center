@@ -45,6 +45,10 @@ export type Family = {
   parse?: (q: string) => ParseHit | null;
   describe: (v: Values) => string;
   make: (v: Values) => CadDoc;
+  /** co je na tvaru zjednodušené – ukáže okno Normálie a nese ho poznámka dílu */
+  simple?: string;
+  /** díl s pohyblivou částí: v sestavě se vloží těleso a posuvná část s mezemi zdvihu (přečnívání konce v mm) */
+  slide?: (v: Values) => { fixed: CadDoc; moving: CadDoc; radius: number; min: number; max: number; /** vysunutí při vložení */ out: number } | null;
 };
 
 export type SearchResult = { family: Family; values: Values; score: number; designation: string; /** hledané označení, které tabulka nemá (viz ParseHit) */ missing?: string };

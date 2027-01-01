@@ -13,6 +13,11 @@ export const libraryOp: OpHandler<"library"> = async (op, ctx) => {
   // a2 (kolo 4, CAT-005): vložení textem přibude do „Nedávno použité“ jako vložení z okna Normálie
   pushLibRecent({ familyId: made.result.family.id, values: made.result.values, designation: made.result.designation });
   if (r.doc.kind === "assembly") {
+    // válec s pohyblivou pístnicí: dvě komponenty a vazby se zdvihem, v kusovníku jeden řádek (PN28-01)
+    if (made.result.family.slide) {
+      const name = await (await import("./pneu-parts")).insertSlide(ctx, made.result.family, made.result.values, op.at ?? [0, 0, 0]);
+      if (name) return say(ctx, tr("✓ normálie „{0}“ vložena do sestavy, pístnice se vysouvá o zdvih", name));
+    }
     r.doc = { ...r.doc, components: [...(r.doc.components ?? []), partComponent(made.doc, { position: op.at ?? [0, 0, 0] }, { group: "Normálie", number: made.doc.props?.number, color: made.doc.color ?? "#b9c2cc" })] };
     r.changed = true;
     say(ctx, tr("✓ normálie „{0}“ vložena do sestavy jako komponenta", made.result.designation));

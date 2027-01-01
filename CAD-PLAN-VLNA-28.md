@@ -432,6 +432,10 @@ Rozměry jsou vymyšlené, v měřítku velkého dvouproudového motoru; nejde o
 | MO28-117 | Pád stránky při velké sestavě | rozlišit paměť MCADu a stroje | hotovo měřením: karta se střední částí má po otevření 1064 MB, při plném přepočtu nejvýš 1575 MB a bez souběhu nespadla. Dva pozdější pády zapsal systém jako nedostatek paměti stroje: prohlížeč měl v jednom případě 0,57 GB, souběžné sestavení a kontrola typů jiných větví přes 8 GB. Kompresor sám neměřen do konce (nejméně 1184 MB) |
 | PL28-01 | Plugin a MCP server pro ChatGPT a Claude: dokončit, vyzkoušet a připravit podklady k odeslání | balíček připravený, odeslání dělá majitel ze svých účtů | rozpracováno: MCP server běží na Supabase projektu CADu a celá cesta (návrh, potvrzení, otevření v prohlížeči) je vyzkoušená; podklady srovnané s pravidly obou katalogů 1. 1. 2027, postup a texty v `PLUGINY-ODESLANI.md`; zbývá zkouška z účtů majitele, video, ověření firmy a odeslání. |
 | 3T28-01 | Prostředí pro 3D tisk: orientace, převisy, podpory, tloušťka stěny, vejde se na podložku, materiál a čas, 3MF / STL, tolerance pro tisk | návrh, zkouška s uživatelským průchodem na PC i mobilu | hotovo na větvi `claude/w28-tisk`, čeká na vydání: okno 3D tisk a příkaz `tisk` / `print` / `drucken`, moduly `w28tisk/`; struna, pryskyřice a prášek, návrh polohy, podpory barevně na modelu i na podložce, kusy na podložku, přídavek na díry, 3MF a STL s kontrolou zpětným čtením; zkouška v prohlížeči PC, mobil a němčina. Skutečný tisk nezkoušen, čas a materiál jsou odhad |
+| PN28-01 | Pohony podle norem ISO a jejich upevnění | rodiny v knihovně, přípojky, řádek kusovníku | hotovo na větvi `claude/w28-tisk`, čeká na vydání: rodiny v knihovně (`library/pneumatics.ts`, `pneu-tables.ts`). Válec se do sestavy vloží jako těleso a pístnice s vazbou Zdvih válce, v kusovníku je to jeden řádek. Pohony s vedením, bezpístnicové, kyvné, chapadla a snímač jsou obecný obrys; tabulku upevnění ISO 15552 je třeba ověřit v normě |
+| PN28-02 | Rozvodiče, desky, ventilové lišty, cívky | rodiny v knihovně, přípojky, řádek kusovníku | hotovo na větvi `claude/w28-tisk`, čeká na vydání: `library/pneu-valves.ts`; styčné plochy ISO 5599-1 a ISO 15407-1, tělesa jsou obrys; rozteče NAMUR 24 a 32 mm je třeba ověřit ve VDI/VDE 3845 |
+| PN28-03 | Úprava vzduchu | rodiny v knihovně, přípojky, řádek kusovníku | hotovo na větvi `claude/w28-tisk`, čeká na vydání: `library/pneu-air.ts`; moduly se přípojkami skládají do jednotky, tvary jsou obecný obrys |
+| PN28-04 | Šroubení, ventily, tlumiče, přísavky a hadice | rodiny v knihovně, přípojky, řádek kusovníku | hotovo na větvi `claude/w28-tisk`, čeká na vydání: `library/pneu-air.ts`, `w28pneudily/`; okno Pneumatika, karta Díly, a příkaz `pneumatika spojit` / `hadice` / `přípojky`. Hadice hlídá poloměr ohybu, překážky neobchází. Zkouška v prohlížeči PC, mobil a němčina |
 
 
 ## Hlavní cíl: MNCAD je pro agenta první volba (AG28, zadání majitele 28. 12. 2026)
@@ -720,9 +724,50 @@ systémová simulace a let → materiály, kompozity, chemie, fyzika, prvky, ato
 | LT28-16 | Nýty a šrouby jako pravidlo spoje (rozteč, průměr, délka podle tloušťky): každý kus je v kusovníku, hmotnosti a pevnosti spoje, tvar se ukáže až při přiblížení, otvory na výkrese a v STEPu dílu | nad 1 000 000 kusů v kusovníku, soubor ani paměť nerostou s počtem kusů | otevřeno |
 | LT28-17 | Soustavy a vybavení po dílech: kabelové svazky, potrubí, ventily, držáky, sedadla, obložení, klimatizace, palivo | kusovník po soustavách, vedení bez průniku s konstrukcí | otevřeno |
 | LT28-18 | Otevření a práce s milionem výskytů: rozklad po oblastech, načítá se jen to, co je vidět, kolize a hmotnosti po podsestavách z uložených výsledků, zbytek počítá server (navazuje na VE28-01 až 03, SV28-03) | 1 000 000 výskytů: první pohled do 15 s, otáčení aspoň 20 snímků/s na běžném počítači | otevřeno |
+| LT28-19 | **Podsestava (majitel 1. 1. 2027).** Podvozek hlavní a příďový: noha s tlumičem, vzpěry, závěsy, kola, brzdy, pneumatiky, zasouvací a řídicí válce, zámky, dveře | zasunutí a vysunutí bez kolize, síla v tlumiči a napětí nohy při přistání; dál podle závazného postupu níže | rozpracováno |
+| LT28-20 | **Podsestava (majitel 1. 1. 2027).** Trup: přepážky, podélníky, panely, podlaha, tlaková přepážka, dveře, okna (kusy z LT28-15) | přetlak kabiny, hmotnost celku; dál podle závazného postupu níže | rozpracováno |
+| LT28-21 | **Podsestava (majitel 1. 1. 2027).** Křídla: nosníky, žebra, podélníky, panely, klapky s drahami, sloty, křidélka, rušiče vztlaku | vysunutí klapek bez kolize, průhyb z letu; dál podle závazného postupu níže | otevřeno |
+| LT28-22 | **Podsestava (majitel 1. 1. 2027).** Ocasní plochy a kormidla: skříně, závěsy, pohony | výchylky v mezích, závěsy v pevnosti; dál podle závazného postupu níže | otevřeno |
+| LT28-23 | **Podsestava (majitel 1. 1. 2027).** Motory se závěsem a gondolou (motor z MO28): uložení, kapoty, obraceč tahu, přípojky | 7 116 kusů, 0 průniků, tah přes závěs; dál podle závazného postupu níže | otevřeno |
+| LT28-24 | **Podsestava (majitel 1. 1. 2027).** Palivový systém: nádrže v křídle a trupu, čerpadla, ventily, potrubí, odvětrání, měření množství | průtok k motorům, přečerpání, těžiště podle paliva; dál podle závazného postupu níže | otevřeno |
+| LT28-25 | **Podsestava (majitel 1. 1. 2027).** Hydraulické okruhy: čerpadla, nádrže, akumulátory, filtry, ventily, trubky s příchytkami, válce | tlak a rychlost každého válce, výpadek okruhu; dál podle závazného postupu níže | otevřeno |
+| LT28-26 | **Podsestava (majitel 1. 1. 2027).** Kabeláž a elektřina: generátory, rozvaděče, svazky, konektory, příchytky, světla | úbytek napětí, jištění, svazek bez průniku a pod nejmenším ohybem neprojde; dál podle závazného postupu níže | otevřeno |
+| LT28-27 | **Podsestava (majitel 1. 1. 2027).** Ovládání: řídidla, pedály, páky, převody, signály, autopilot, přístroje a budíky v kabině | pohyb řídidla vychýlí kormidlo o spočtený úhel; dál podle závazného postupu níže | otevřeno |
+| LT28-28 | **Podsestava (majitel 1. 1. 2027).** Klimatizace, přetlak a vzduch z motorů, odmrazování, kyslík | průtok a teplota v kabině; dál podle závazného postupu níže | otevřeno |
+| LT28-29 | **Podsestava (majitel 1. 1. 2027).** Sedadla: kolejnice, rám, polstr, opěrky, pásy, stolek | jedno sedadlo do posledního šroubu, v letadle opakované; pevnost při 9 g dopředu; dál podle závazného postupu níže | otevřeno |
+| LT28-30 | **Podsestava (majitel 1. 1. 2027).** Interiér: obložení, stropy, police na zavazadla, kuchyňky, toalety, schody, nákladový prostor | kusovník po úsecích, 0 průniků; dál podle závazného postupu níže | otevřeno |
+
+**Závazný postup každé podsestavy letadla (majitel 1. 1. 2027: „po detailech, pintlich, do hloubky, jinak to nebude mít efekt“).** Podsestava je hotová, až má splněných všech osm bodů:
+
+1. Rozpis dílů do posledního šroubu: název, materiál, hlavní rozměry, uložení, počet kusů.
+2. Celá postavená **textem přes vzdálené připojení agentů (MCP)**, ne jen příkazovou řádkou.
+3. Totéž postavené **klikáním myší a klávesnicí** v prohlížeči jako člověk, bez textových příkazů.
+4. Porovnání obou: objem, hmotnost, těžiště, obrys, počty děr a závitů, vazby, STEP. Rozdíl nad 0,01 % se vysvětlí nebo opraví.
+5. Funkce: pohyb, průniky v krajních polohách, zatížení, napětí, únava; u soustav tlak, průtok, napětí, teplota.
+6. Výkres každého vyráběného dílu a sestavy s tolerancemi, drsnostmi a kusovníkem; PDF, DXF a STEP zpětně přečtené.
+7. Každá nalezená chyba: hlášení → test, který ji ukáže → oprava → zopakovat krok. Počet chyb a co to bylo se zapíše k podsestavě.
+8. Vložení do letadla: 0 průniků se sousedy, sedí hmotnosti po celcích a čas otevření v mezích VE28.
 
 Letadlo je vlastní návrh ve velikosti velkého dvoumotorového dopravního stroje, bez značky a bez převzatých podkladů výrobce.
 Je to vývojová a výuková simulace, ne podklad k provozu nebo schválení letadla; program to u výsledku uvede.
+
+## Materiálová knihovna, normy a převodníky (NM28, zadání majitele 1. 1. 2027)
+
+Každá hodnota má zdroj a údaj, zda jde o nejmenší zaručenou, typickou nebo přepočtenou hodnotu. Převod mezi normami je vždy „nejbližší odpovídající“, ne totožný
+materiál; program řekne, čím se liší. Vše textem (příkaz, MCP), oknem i do razítka, česky, anglicky a německy.
+
+| Bod | Obsah | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| NM28-01 | Převodník tvrdosti: Vickers, Brinell, Rockwell (HRC, HRB, HRA), Shore u plastů a pryže, pevnost v MPa; oddělené tabulky podle druhu materiálu | sedí s ISO 18265; mimo rozsah tabulky program hodnotu odmítne, neodhaduje | otevřeno |
+| NM28-02 | Převodník drsnosti: Ra, Rz, staré značky ∇ až ∇∇∇∇, třídy N1 až N12, RMS a µin; co které obrábění dosáhne | Ra ↔ N přesně podle ISO 1302; Ra ↔ Rz vždy jako rozsah, ne jedno číslo | otevřeno |
+| NM28-03 | Převodník označení: W.Nr., EN, DIN, ČSN a ČSSR (11 523, 12 050, 17 240, 42 4201), JIS (S45C, SUS304, SCM440), AISI / SAE / ASTM / UNS, GOST, BS, AFNOR | nejdřív 150 nejběžnějších ocelí, nerezů, litin, hliníků a mědí; každý řádek ze dvou zdrojů | otevřeno |
+| NM28-04 | Plasty: POM-C a POM-H, PA6, PA66, PA6 G, PE-HD, PE 500, PE 1000 a jeho zelené kluzné druhy (S green), PP, PVC, PTFE, PEEK, PET, PC, PMMA, ABS, PVDF, PSU, PEI, plněné sklem a uhlíkem | hustota, pevnost, tažnost, modul, teplota použití, nasákavost, tření, tvrdost; rozdíl POM-C a POM-H výslovně | otevřeno |
+| NM28-05 | Spékané materiály: železo, ocel, nerez, bronz, slinuté karbidy, keramika; pórovitost a napuštění olejem | třídy podle ISO 5755 a DIN 30910, hustota z pórovitosti, pevnost, použití (pouzdra, filtry, ozubená kola) | otevřeno |
+| NM28-06 | Kovy: pevnost, mez kluzu, tažnost, modul, tepelné zpracování, svařitelnost, obrobitelnost; letecké oceli a slitiny | hodnoty podle tloušťky a stavu z normy; pevnostní výpočet je bere odtud | otevřeno (hustoty leteckých slitin hotové) |
+| NM28-07 | Okno „Materiály a převody“: hledání podle kteréhokoli označení, porovnání vedle sebe, filtr podle vlastností, vložení do dílu, razítka a kusovníku | průchod na počítači i na mobilu | otevřeno |
+| NM28-08 | Text a MCP: `materiál hledat`, `materiál převod 11 523 na JIS`, `převod tvrdost 45 HRC`, `převod drsnost Ra 1,6` | agent dostane hodnotu, zdroj a omezení; zkouška naslepo | otevřeno |
+
+Pořadí: 01 a 02, pak 03, 04, 05, 06; okno a text průběžně s každým bodem.
 
 ## Materiály, chemie a stavba hmoty (MF28, zadání majitele 31. 12. 2026) – po LT28
 

@@ -63,6 +63,7 @@ cad-w26-klik-vystup
 cad-w27-okna
 cad-w27-ukazky
 cad-w28-ukazka
+cad-w28-uvodni-ukazky
 cad-w27-vykres2d W27_JEN=pc-dxf
 cad-w27-vykres2d W27_JEN=pc-dwg
 cad-w27-vykres2d W27_JEN=tel-dxf
@@ -142,3 +143,4 @@ cad-w28-soucinitele
 cad-w28-zatizeni
 cad-soft-pick
 cad-w28-klikani
+cad-w28-pneudily

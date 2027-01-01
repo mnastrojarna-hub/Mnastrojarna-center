@@ -1,7 +1,7 @@
 // Vlna 27 (UK27): ukázkové modely klikáním z úvodní obrazovky – PC i telefon.
 //   KLIK      každá ukázka se stáhne až po kliknutí (předtím žádný soubor .mnu), otevře se bez chyb a varování
 //   OBRAZ     čas od kliknutí do prvního obrazu modelu; u sestav kreslí předem spočítané sítě, ne jádro
-//   OBSAH     nástroj: víc než 200 dílů, vazby, pohyb zdvihu; převodovka: víc než 50 dílů; díly: platné těleso
+//   OBSAH     převodovka: víc než 50 dílů; díly: platné těleso
 //   VYKRES    první otevření výkresu sestavy z hotových pohledů do 5 s; po změně modelu ho počítá jádro a ukáže procenta
 //   STARE     příkaz `ukázka příruba` dál funguje
 //   CHYBA     nedostupný soubor = srozumitelná hláška, úvodní model zůstane
@@ -30,7 +30,6 @@ async function open(b, opts) {
   return p;
 }
 const UK = [
-  { id: 'tool', file: 'postupovy-nastroj', dilu: 200, vazeb: 10, motoru: 5 },
   { id: 'gearbox', file: 'prevodovka', dilu: 50, vazeb: 5, motoru: 1 },
   { id: 'weldment', file: 'svarenec' },
   { id: 'cover', file: 'plechovy-kryt' },

@@ -236,6 +236,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "hydro.fail": A("vyšší tlak, větší průtok čerpadla nebo ventilu, jiný průměr pístu, pomalejší zavření nebo nižší zesílení – závěr říká, co a kde nestačí", "check"),
   "hydro.warn": A("doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, dovolený tlak, vedení), a dovolený tlak a rychlost ověř v katalogu válce a hadic", "check"),
   "pneu.fail": A("větší průměr válce, vyšší tlak nebo větší průtok rozvodiče, otevřenější škrcení nebo menší zátěž – závěr říká, co a kde nestačí", "check"),
+  "pneu.hose": A("po posunu dílů spusť pneumatika hadice obnovit; když se hadice nevejde, natoč šroubení, díly oddal, nebo přidej bod slovem přes", "check"),
   "pneu.warn": A("doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, tření), a dovolenou energii dopadu ověř v katalogu válce", "check"),
   "system.fail": A("uprav prvek, který závěr jmenuje: zesílení nebo tlumení regulátoru, větší pohon, menší zátěž, delší čas; průběh ukáže graf", "check"),
   "flight.fail": A("uprav, co závěr jmenuje: těžiště dopředu nebo větší ocas u nestability, delší dráha, víc klapek nebo menší hmotnost; průběh ukáže graf", "check"),

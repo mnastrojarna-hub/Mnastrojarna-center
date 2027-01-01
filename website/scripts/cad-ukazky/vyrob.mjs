@@ -12,7 +12,6 @@ import { load, WEB } from "../cad-harness/bundle.mjs";
 const radky = (soubor) => fs.readFileSync(path.join(import.meta.dirname, soubor), "utf8").split("\n").filter(Boolean);
 /** název souboru → příkazy (dokument, který má ukázka otevřít, je v relaci poslední aktivní) */
 export const UKAZKY = {
-  "postupovy-nastroj": async () => { const m = await import("./nastroj-skript.mjs"); return [...m.dily(), ...m.sestava(), ...m.pohyb(), ...m.vykres()]; },
   prevodovka: async () => { const m = await import("./prevodovka.mjs"); return [...m.skript(), ...m.sestava(), ...m.vykres()]; },
   svarenec: async () => { const m = await import("./svarenec.mjs"); return [...m.svarenec(), ...m.svary(), ...m.obrabeni(), ...m.vykres()]; },
   "plechovy-kryt": async () => radky("kryt.txt"),

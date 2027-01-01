@@ -23,6 +23,7 @@
 import { flattenLeaves, type Leaf } from "./asm-flatten";
 import { matrixJson, memoText } from "./w28rychlost/asm-memo";
 import { holeDrillD } from "./hole-spec";
+import { pipeThread } from "./pipe-thread";
 import { threadOfFeature } from "./thread-spec";
 import type { CadDoc, Feature, Vec3 } from "./types";
 
@@ -104,7 +105,7 @@ export const CLASH_RULE = {
  */
 export function nominalDiameter(designation: string | undefined | null): number | null {
   const m = /^\s*MF?\s*(\d+(?:[.,]\d+)?)(?:\s*[x×]\s*\d+(?:[.,]\d+)?)?(?:\s*-?\s*\d[a-hA-H](?:\d[a-hA-H])?)?\s*$/i.exec(String(designation ?? ""));
-  if (!m) return null;
+  if (!m) return pipeThread(designation)?.major ?? null;
   const d = Number(m[1].replace(",", "."));
   return Number.isFinite(d) && d > 0 ? d : null;
 }

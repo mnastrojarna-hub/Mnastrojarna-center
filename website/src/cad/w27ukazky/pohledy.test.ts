@@ -21,7 +21,7 @@ const bytes = (f: string) => new Uint8Array(readFileSync(path.resolve(__dirname,
 describe("UK27-08: hotové pohledy výkresu", () => {
   afterEach(() => setLang("cs"));
 
-  it.each(["prevodovka", "postupovy-nastroj"])("%s: list se nakreslí z hotových pohledů, změněný model ne", async (f) => {
+  it.each(["prevodovka"])("%s: list se nakreslí z hotových pohledů, změněný model ne", async (f) => {
     const { doc, blocks } = await openExample(bytes(`${f}.mnu`));
     const file = await openSheets(bytes(`${f}.mnv`));
     expect(file.print).toBe(modelPrint(doc));

@@ -34,8 +34,8 @@ describe("UK27: soubory ukázek", () => {
     expect(mb.reduce((a, b) => a + b, 0)).toBeLessThan(40);
   });
 
-  it("postupový nástroj a převodovka mají vazby, motory pohybu a výkres; nic není z importu", async () => {
-    for (const [f, dilu, motoru] of [["postupovy-nastroj", 200, 5], ["prevodovka", 50, 1]] as const) {
+  it("převodovka má vazby, motory pohybu a výkres; nic není z importu", async () => {
+    for (const [f, dilu, motoru] of [["prevodovka", 50, 1]] as const) {
       const { doc } = await read(f);
       expect(flattenLeaves(doc).length, f).toBeGreaterThan(dilu);
       expect(doc.mates!.length, f).toBeGreaterThanOrEqual(5);

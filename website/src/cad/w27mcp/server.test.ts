@@ -245,6 +245,19 @@ describe("hlášení", () => {
     expect(shapeOf('díra 12 v 5 5 název "Abc"')).toBe('díra # v # # název "*"');
     expect(shapeOf("zakázka začít model Tajfun Praha 7")).toBe("zakázka začít model * * #");
   });
+  it("dotaz na běžící přepočet se nehlásí; přepočet, který nedoběhl ani za čtvrt hodiny, ano", async () => {
+    const { call, sent, later, store } = setup();
+    const { code } = (await call("otevrit", { script: GOOD })).structuredContent;
+    await call("stav", { code });
+    await putResult(store, code, { v: 1, state: "running", at: Date.now() });
+    await call("stav", { code });
+    await Promise.all(later);
+    expect(sent).toHaveLength(0);
+    await putResult(store, code, { v: 1, state: "running", at: Date.now() - 20 * 60_000 });
+    expect((await call("stav", { code })).structuredContent.state).toBe("running");
+    await Promise.all(later);
+    expect(sent.map((x) => x.p_report.operation)).toEqual([expect.stringContaining("mcp stav")]);
+  });
   it("odmítnutý nástroj nahlásí, která pole přišla, bez hodnot a neznámých jmen", async () => {
     const { call, sent, later } = setup();
     await call("check_interferences", { file: "/home/Tajfun/a.step" });
