@@ -206,3 +206,9 @@ zasunutí	Einfahren
 Zátěž, vzdušník a meze	Last, Behälter und Grenzen
 zdvih {0}	Hub {0}
 zdvih podle výpočtu v čase trvá {0} s, zadáno {1} s	der Hub dauert laut Zeitberechnung {0} s, gefordert sind {1} s
+#!dynamic
+pneumatika nevyhovuje: {0}	die Pneumatik erfüllt die Anforderung nicht: {0}
+pneumatika – pozor: {0}	Pneumatik – Achtung: {0}
+Pneumatika (pneumatika válec | nádoba | návrh | kroky)	Pneumatik (pneumatik zylinder | behälter | auslegung | schritte)
+větší průměr válce, vyšší tlak nebo větší průtok rozvodiče, otevřenější škrcení nebo menší zátěž – závěr říká, co a kde nestačí	größerer Zylinderdurchmesser, höherer Druck oder größerer Ventildurchfluss, weiter geöffnete Drossel oder kleinere Last – das Urteil sagt, was wo nicht reicht
+doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, tření), a dovolenou energii dopadu ověř v katalogu válce	den im Urteil genannten Wert ergänzen (Dämpfung, Drossel, Reibung) und die zulässige Aufprallenergie im Zylinderkatalog prüfen

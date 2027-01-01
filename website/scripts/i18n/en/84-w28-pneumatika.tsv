@@ -206,3 +206,9 @@ zasunutí	retracting
 Zátěž, vzdušník a meze	Load, tank and limits
 zdvih {0}	stroke {0}
 zdvih podle výpočtu v čase trvá {0} s, zadáno {1} s	the stroke takes {0} s in the time calculation, {1} s is required
+#!dynamic
+pneumatika nevyhovuje: {0}	the pneumatics do not meet the requirement: {0}
+pneumatika – pozor: {0}	pneumatics – caution: {0}
+Pneumatika (pneumatika válec | nádoba | návrh | kroky)	Pneumatics (pneumatics cylinder | tank | design | steps)
+větší průměr válce, vyšší tlak nebo větší průtok rozvodiče, otevřenější škrcení nebo menší zátěž – závěr říká, co a kde nestačí	a larger cylinder diameter, higher pressure or larger valve flow, a more open throttle or a smaller load – the conclusion says what is not enough and where
+doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, tření), a dovolenou energii dopadu ověř v katalogu válce	add the value named in the conclusion (cushion, throttle, friction) and check the allowed impact energy in the cylinder catalogue

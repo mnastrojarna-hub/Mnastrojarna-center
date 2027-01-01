@@ -2971,7 +2971,7 @@
   "pneu": {
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
-   "cmd": "pneumatika válec 50/20 zdvih 200 tlak 6 rozvodič C 5 hmotnost 20"
+   "cmd": "pneumatika válec 50/20 zdvih 200 tlak 6 rozvodič C 5"
   },
   "mbd": {
    "cat": "kontrola",

@@ -1,6 +1,7 @@
 /** Vlna 28, LT28-03 – výsledek pneumatiky připravený k zobrazení v okně: jen texty, tabulky a obrázek, aby prošel z pracovního vlákna. */
 import { tr, type CadLang } from "../i18n";
 import { runApart } from "../w28tunel/request";
+import { watched } from "../w28hlaseni/quiet";
 import type { Verdict } from "../w28potrubi/text";
 import { cylLimits, ms, wayText } from "./cylinder";
 import { designLimits } from "./design";
@@ -30,4 +31,4 @@ export function viewPneu(cmd: PneuCmd, width: number): PneuView {
 }
 /** výpočet v pracovním vlákně, ať psaní do okna neváží na výpočtu */
 export const askPneu = (q: PneuReq, signal: AbortSignal): Promise<PneuView> =>
-  runApart(q, "pneu", () => new Worker(new URL("./pneu.worker.ts", import.meta.url), { type: "module" }), async () => viewPneu(q.cmd, q.width), { signal });
+  runApart(q, "pneu", () => watched(new Worker(new URL("./pneu.worker.ts", import.meta.url), { type: "module" }), "pneu"), async () => viewPneu(q.cmd, q.width), { signal });
