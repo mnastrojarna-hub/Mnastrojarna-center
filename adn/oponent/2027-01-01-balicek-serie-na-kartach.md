@@ -1,6 +1,9 @@
 # Balíček pro oponenta: série na grafických kartách (1. 1. 2027)
 
 Stav 1. 1. 2027, 19:30 UTC. Balíček se doplňuje, jak série dobíhají; u každé části je napsáno, jestli je konečná.
+**Oponentura má dvě části.** První část (teď): části 1 až 5 tohoto balíčku, tedy tři konečné série a dva návrhy
+před výsledky. Zadání pro oponenta: [2027-01-01-zadani-oponent-cast-1.md](2027-01-01-zadani-oponent-cast-1.md).
+Druhá část (po doběhnutí): části 6 až 9 a výsledky sérií G3a a G4t.
 Podrobnosti ke každé sérii: [deník 15](../docs/15-adn-r-vyzkumna-vetev.md). Převzaté díly a díry:
 [dokument 16](../docs/16-plan-stavby.md). Co z výsledků plyne pro učení finálního modelu:
 [předpis učení](../docs/17-predpis-uceni.md).
@@ -149,9 +152,27 @@ než stejný model s provozem ve vahách.
 **Slabá místa návrhu:** odpovědi většího modelu se nekontrolují (sám má 27 % a 55 % správně); učí se jen přídavné
 matice, ne celý model; jeden běh od každého.
 
-## 6. až 9. Série, které ještě běží
+## 6. až 9. Série, které ještě běží (průběžná čísla, druhá část oponentury)
 
-Průběžná čísla jsou v deníku 15 (kapitoly 5, 6 část B, 7, 8). Sem se doplní po doběhnutí s verdikty mezí.
+Úplné tabulky jsou v deníku 15 (kapitoly 5, 7, 8). Verdikty mezí se doplní po doběhnutí; tady je jen to hlavní,
+aby oponent viděl směr. Jeden běh od každého, nic není konečné.
+
+**6. Vrstvy jistoty na skutečných otázkách (G1; Qwen2.5 doučený s pamětí, 1 999 zkušebních otázek).**
+Ověřenému záznamu, který odporuje tomu, co model zná, uvěří model se štítkem vrstvy v 85,1 / 93,2 / 94,3 %
+případů (0,5 / 1,5 / 3 mld. vah); kontrola bez štítku ve 45,2 % (1,5 mld. vah). Když je v paměti mylná domněnka,
+odpoví správně jen ve 13,2 / 29,6 / 36,2 %. Celkový počet správných odpovědí štítek nezvedá (58,4 proti 57,4 %).
+
+**7. Hromada převzatých dílů a hrubé váhy s pamětí (G2; nic se neučí, 2 000 otázek).** Veřejný model se třemi
+hodnotami váhy (soubor 0,46 GB) proti přesnému modelu stejné velikosti (3,4 GB): bez paměti 9,0 proti 10,4 %,
+s pamětí 42,9 proti 43,4 %, s odstavcem, který k otázce patří, 72,0 proti 69,8 %; slovní úlohy z aritmetiky
+73,0 proti 79,6 %.
+
+**8. Malý model s rostoucí pamětí odpovědí většího modelu (G4; nic se neučí, 3 000 zkušebních otázek).**
+Otázky z vyhledávače, větší model sám 27,3 %: model s 0,6 mld. vah bez paměti 4,0 %, s pamětí náhodných cizích
+odpovědí 4,2 %, s pamětí odpovědí většího modelu 15,3 %, s pamětí správných odpovědí 30,4 %. Kvízové otázky,
+větší model sám 54,6 %: 11,0 / 11,7 / 32,8 / 37,1 %.
+
+**9. Dva veřejné modely stejné velikosti, s pamětí a bez (dvojčata).** Běží; čísla zatím nejsou.
 
 ## Otázky na oponenta
 

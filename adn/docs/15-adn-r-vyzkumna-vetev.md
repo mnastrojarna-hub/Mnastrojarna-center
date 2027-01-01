@@ -602,6 +602,26 @@ Qwen2.5 s 0,5 mld. vah doučený s vrstvami (nové), proti modelu s 1,5 mld. vah
 - **Vlastní převod na hrubé váhy stojí u nejmenšího modelu 17 bodů** (52,4 → 35,2 %), víc než u většího (10 bodů).
   Potvrzuje to rozhodnutí použít ve stavbě ověřené zmenšování.
 
+**Doplněno 1. 1. 2027 19:30 UTC** (větší modely; stejných 1 999 zkušebních otázek, jeden běh od každého).
+
+Doučení s odstavcem nalezeným adresou (převzatý základ), podle velikosti modelu:
+
+| Qwen2.5 | neupravený, bez paměti | doučený s pamětí | doučený, po převodu na hrubé váhy |
+|---|---|---|---|
+| 0,5 mld. vah | 7,0 % | 34,9 % | 16,8 % (262 MB) |
+| 1,5 mld. vah | 16,4 % | 43,6 % | 31,3 % (798 MB) |
+| 3 mld. vah | 22,8 % | 44,8 % | 27,9 % (1 581 MB) |
+| 7 mld. vah | 27,8 % | 49,5 % (učení zkrácené na polovinu kroků kvůli času) | 39,3 % (4 675 MB) |
+
+Qwen2.5 se 3 mld. vah doučený s vrstvami (nové): vlastní záznam 60,8 %; bez záznamu 25,3 %; svět se změnil a
+ověřený záznam to říká 94,3 %; v paměti je mylná domněnka 36,2 %; po převodu na hrubé váhy 31,9 %.
+
+- **Model s 0,5 mld. vah doučený s pamětí (34,9 %) je nad neupraveným modelem se 7 mld. vah bez paměti (27,8 %)**
+  a model s 1,5 mld. vah s pamětí (43,6 %) je 6 bodů pod doučeným modelem se 7 mld. vah s pamětí (49,5 %).
+  Paměť a doučení jsou převzatý základ; nové je jen to, že je to změřené na jedné sadě napříč čtyřmi velikostmi.
+- **Štítek vrstvy funguje i u 3 mld. vah** (94,3 %; u 1,5 mld. 93,2 %; u 0,5 mld. 85,1 %).
+- **Mylné domněnce se větší model brání líp** (13,2 → 29,6 → 36,2 %), ale pořád jí ve dvou třetinách případů podlehne.
+
 Skripty byly předem vyzkoušené na procesoru v malém (nejmenší Qwen, desítky otázek, i v číselném formátu karty).
 
 ## 6. Nový prvek 4: místo uvolněné od faktů se použije na odvozování
@@ -895,10 +915,32 @@ obecného modelu occ17 proti q17.
 
 ### Výsledky
 
-Série zatím neběžela. Skripty jsou vyzkoušené na procesoru v malém od začátku do konce (dva nejmenší modely, tři
-a šest otázek každého druhu, tabulka i rozdíly s intervaly). Model se třemi hodnotami váhy tady vyzkoušený není
-(3,4 GB); ověřil jsem jen jeho nastavení a šablonu vstupu. Na kartě ho série zkusí na šesti otázkách, než pustí
-cokoli dlouhého. Odhad: kolem pěti hodin jedné karty s 24 GB.
+**Průběžně, 1. 1. 2027 19:30 UTC** (série běží; hotových je pět modelů z devíti, zbývají modely se 4 a 8 mld. vah.
+Meze M1–M6 se vyhodnotí až z konečné tabulky příkazem `g2.py limits` a po oponentovi). Podíl správných odpovědí,
+jeden běh od každého, nic se neučí. Logy: větev `claude/adn-g2-karta`, `adn/experiments/vetev/results/g2/`.
+
+| Model (nic naše) | soubor | otázky bez paměti | paměť: počítání slov | paměť: naučená adresa | odstavec, který k otázce patří | dva fakty bez textu | dva fakty s texty | slovní úlohy z aritmetiky |
+|---|---|---|---|---|---|---|---|---|
+| Qwen3 0,6 mld. vah, přesné váhy | 1,2 GB | 3,8 % | 24,4 % | 35,6 % | 60,0 % | 8,2 % | 29,7 % | 55,2 % |
+| Qwen3 1,7 mld. vah, přesné váhy | 3,4 GB | 10,4 % | 29,1 % | 43,4 % | 69,8 % | 11,6 % | 46,3 % | 79,6 % |
+| tři hodnoty váhy, 1,7 mld. vah | 0,46 GB | 9,0 % | 29,4 % | 42,9 % | 72,0 % | 12,0 % | 44,4 % | 73,0 % |
+| malý čtenář 0,6 mld. vah | 1,2 GB | – | – | 40,1 % | 67,6 % | – | 56,2 % | – |
+| malý čtenář 1,7 mld. vah | 3,4 GB | – | – | 42,4 % | 70,2 % | – | 59,8 % | – |
+
+Co se z toho dá říct už teď (předběžně):
+
+- **Model se třemi hodnotami váhy má soubor 7,4× menší a na znalostních otázkách odpovídá stejně jako přesný**
+  model stejné velikosti: bez paměti 9,0 proti 10,4 %, s pamětí 42,9 proti 43,4 %, s odstavcem, který k otázce
+  patří, 72,0 proti 69,8 %. Je to první nezávislá kontrola čísel jeho výrobce.
+- **V počítání slovních úloh ztrácí 6,6 bodu** (73,0 proti 79,6 %). Hrubé váhy tedy berou hlavně uvažování, ne
+  čtení z paměti. Paměť tuhle ztrátu vrátit nemůže; to je úkol pro učení (série G3).
+- **Paměť dělá víc než velikost modelu:** nejmenší model s naučenou adresou (35,6 %) je 3,4× lepší než model
+  třikrát větší bez paměti (10,4 %).
+- **Malý čtenář pomáhá hlavně na otázkách ze dvou faktů** (56,2 a 59,8 % proti 29,7 a 46,3 % u obecného modelu
+  stejné velikosti); na otázkách z jednoho faktu je stejný jako obecný model.
+
+Skripty jsou vyzkoušené na procesoru v malém od začátku do konce (dva nejmenší modely, tři a šest otázek každého
+druhu, tabulka i rozdíly s intervaly).
 
 ## 8. Série G4: potřebuje malý model s rostoucí pamětí větší model čím dál méně?
 
@@ -975,9 +1017,42 @@ sady) zavřené, že paměť plněná provozem nahradí větší model u otevře
 
 ### Výsledky
 
-Série zatím neběžela. Skripty jsou vyzkoušené na procesoru od začátku do konce v malém (nejmenší Qwen jako větší
-model i student, 1 200 otázek proudu, desítky zkušebních) a tabulka s mezemi na vymyšlených odpovědích se známými
-podíly (zisk 6 bodů a 19 % vyřízených otázek vyšly, jak měly). Odhad: čtyři až pět hodin jedné karty se 48 GB.
+**Průběžně, 1. 1. 2027 19:30 UTC** (série běží na dvou kartách, jeden proud otázek na každé; meze S1–S5 a křivka
+v čase se vyhodnotí z konečné tabulky a po oponentovi). Podíl správných odpovědí na 3 000 zkušebních otázkách
+proudu, které v paměti nejsou; v paměti jsou odpovědi většího modelu (Qwen3 se 14,8 mld. vah) na dřívější otázky
+téhož proudu. Nic se neučí. Logy: větev `claude/adn-g4-karta`, `adn/experiments/vetev/results/g4/`.
+
+Proud otázek z vyhledávače (větší model sám: 27,3 %):
+
+| Malý model | bez paměti | paměť náhodných cizích odpovědí (kontrola) | paměť odpovědí většího modelu | paměť správných odpovědí (strop) |
+|---|---|---|---|---|
+| Qwen3 0,6 mld. vah | 4,0 % | 4,2 % | 15,3 % | 30,4 % |
+| Qwen3 1,7 mld. vah | 10,4 % | 10,1 % | 18,7 % | 34,1 % |
+| tři hodnoty váhy, 1,7 mld. vah (0,46 GB) | 9,0 % | 8,2 % | 17,1 % | 32,4 % |
+| Qwen3 4 mld. vah | 17,6 % | 16,8 % | 22,6 % | 38,7 % |
+
+Proud kvízových otázek (větší model sám: 54,6 %):
+
+| Malý model | bez paměti | paměť náhodných cizích odpovědí (kontrola) | paměť odpovědí většího modelu | paměť správných odpovědí (strop) |
+|---|---|---|---|---|
+| Qwen3 0,6 mld. vah | 11,0 % | 11,7 % | 32,8 % | 37,1 % |
+| Qwen3 1,7 mld. vah | 21,1 % | 21,6 % | 38,6 % | 43,4 % |
+| tři hodnoty váhy, 1,7 mld. vah (0,46 GB) | 17,2 % | 16,9 % | 35,4 % | 39,6 % |
+
+Co se z toho dá říct už teď (předběžně):
+
+- **Paměť odpovědí většího modelu zvedne malý model o 5 až 22 bodů** a kontrola s náhodnými odpověďmi nepřidá
+  nic. Zisk tedy dělá obsah paměti, ne to, že je zadání delší.
+- **Nejmenší model se tak dostane na 56 až 60 % úrovně většího modelu** (15,3 z 27,3 %; 32,8 z 54,6 %), přestože
+  je 25× menší. Většímu modelu se nevyrovná.
+- **S pamětí správných odpovědí je nejmenší model na otázkách z vyhledávače nad větším modelem bez paměti**
+  (30,4 proti 27,3 %). Kvalita toho, co se do paměti zapíše, rozhoduje víc než velikost modelu; proto hodnotitelé
+  a opravy (kapitola 4).
+- **Model se třemi hodnotami váhy čte paměť stejně dobře jako přesný** (17,1 proti 18,7 %; 35,4 proti 38,6 %;
+  rozdíl 1,6 a 3,2 bodu při souboru 7,4× menším).
+
+Skripty jsou vyzkoušené na procesoru od začátku do konce v malém (nejmenší Qwen jako větší model i student,
+1 200 otázek proudu, desítky zkušebních) a tabulka s mezemi na vymyšlených odpovědích se známými podíly.
 
 ## 9. Série G7: pyramida učená v jedné síti
 
