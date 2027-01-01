@@ -38,7 +38,7 @@ function Pad({ x, y, onMove, className, label, mark }: { x: number; y?: number; 
     >
       <span className="pointer-events-none absolute left-1/2 top-2 bottom-2 w-px bg-[#c4bfc0]" />
       {y !== undefined && <span className="pointer-events-none absolute left-2 right-2 top-1/2 h-px bg-[#c4bfc0]" />}
-      <span className="pointer-events-none absolute h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#272425] shadow" style={{ left: `calc(18px + (100% - 36px) * ${(px + 1) / 2})`, top: `calc(18px + (100% - 36px) * ${(py + 1) / 2})` }} />
+      <span className="pointer-events-none absolute h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-brand shadow" style={{ left: `calc(18px + (100% - 36px) * ${(px + 1) / 2})`, top: `calc(18px + (100% - 36px) * ${(py + 1) / 2})` }} />
     </div>
   );
 }
@@ -52,7 +52,7 @@ export function Controls({ s, info, act, ap, trim, sent, units, now }: { s: Stat
   const slide = (k: Lever, t: string, v: number, max: number, step: number, show: string) => (
     <label className="block" data-cockpit-lever={k}>
       {label(t, show)}
-      <input type="range" aria-label={t} className="h-8 w-full accent-[#272425] max-sm:h-11" min={0} max={max} step={step} value={v} onChange={(e) => act(k, Number(e.target.value))} />
+      <input type="range" aria-label={t} className="h-8 w-full accent-[#c92e26] max-sm:h-11" min={0} max={max} step={step} value={v} onChange={(e) => act(k, Number(e.target.value))} />
     </label>
   );
   const thr = s.speed ? l.throttle : (sent.throttle ?? l.throttle);
@@ -69,7 +69,8 @@ export function Controls({ s, info, act, ap, trim, sent, units, now }: { s: Stat
   );
   const wide = M ? 3.6 : 3600 / 1852;
   return (
-    <div data-cockpit-controls className="mt-2 rounded-lg border border-[#dde3ea] bg-white p-2 max-sm:sticky max-sm:-bottom-3 max-sm:z-10 max-sm:-mx-2 max-sm:shadow-[0_-4px_12px_rgb(0_0_0/0.12)]">
+    <div data-cockpit-controls className="mt-2 rounded-lg border border-[#dde3ea] bg-white p-2 sticky -bottom-4 z-10 max-sm:-bottom-3 max-sm:shadow-[0_-4px_12px_rgb(0_0_0/0.12)]">
+      {s.refused && !s.ap && <p role="status" data-cockpit-refused className="mb-1 text-[12.5px] font-semibold text-brand-600">{s.refused}</p>}
       <div className="grid grid-cols-[150px_1fr] gap-3 sm:grid-cols-[170px_minmax(180px,1fr)_minmax(180px,1fr)_minmax(230px,1.2fr)]">
         <div>
           <Pad mark="data-cockpit-stick" label={tr("Knipl a volant: táhnout dolů = přitáhnout, do stran = naklonit")} x={l.wheel} y={l.stick} className="aspect-square w-full" onMove={(x, y) => (act("wheel", x), act("stick", y))} />
@@ -116,7 +117,7 @@ export function Controls({ s, info, act, ap, trim, sent, units, now }: { s: Stat
           <span className="text-right tabular-nums">{s.ap ? `${fix(M ? g.h : g.h / 0.3048)} ${M ? "m" : "ft"}, ${((Math.round(g.psi / RAD) % 360) + 360) % 360}°${s.speed ? `, ${fix(g.V * wide)} ${M ? "km/h" : "kt"}` : ""}` : tr("vypnutý")}</span>
         </div>
         <div className="grid grid-cols-3 gap-1.5">
-          {cell("h", tr("Výška"), M ? "m" : "ft", now?.agl === undefined ? "" : fix((s.goal.h || 0) / (M ? 1 : 0.3048)))}
+          {cell("h", tr("Výška"), M ? "m" : "ft", now?.alt === undefined ? "" : fix(now.alt / (M ? 1 : 0.3048)))}
           {cell("psi", tr("Kurz"), "°", now?.hdg === undefined ? "" : String(Math.round(now.hdg / RAD) % 360))}
           {cell("V", tr("Rychlost"), M ? "km/h" : "kt", "")}
         </div>
@@ -124,7 +125,6 @@ export function Controls({ s, info, act, ap, trim, sent, units, now }: { s: Stat
           <button type="button" data-cockpit-ap-set className={`${small} flex-1`} onClick={set}>{s.ap ? tr("Nastavit") : tr("Zapnout")}</button>
           <button type="button" data-cockpit-ap-off disabled={!s.ap && !s.speed} className={`${small} flex-1 disabled:opacity-40`} onClick={() => ap({ k: "off" })}>{tr("Vypnout")}</button>
         </div>
-        {s.refused && !s.ap && <p role="status" data-cockpit-refused className="text-[12px] text-brand-600">{s.refused}</p>}
         <p className="text-[11px] leading-snug text-[#5b6776] max-sm:hidden">{tr("Klávesy: šipky knipl, A D pedály, W S plyn, F V klapky, R T vyvážení, G podvozek, B brzda, P autopilot, mezerník pauza.")}</p>
       </div>
     );

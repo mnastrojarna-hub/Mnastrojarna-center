@@ -16,13 +16,13 @@ export const OUT: readonly { key: string; dim: Dim; unit: string }[] = [
   { key: "over", dim: "rad", unit: "rad" }, { key: "leg", dim: "m", unit: "m" }, { key: "lat", dim: "rad", unit: "rad" }, { key: "lon", dim: "rad", unit: "rad" },
   { key: "nx", dim: "", unit: "g" }, { key: "ny", dim: "", unit: "g" }, { key: "nz", dim: "", unit: "g" },
   // tlak vzduchu (výškoměr) a úhel náběhu, nad kterým vztlak dál neroste
-  { key: "ps", dim: "Pa", unit: "Pa" }, { key: "amax", dim: "rad", unit: "rad" },
+  { key: "ps", dim: "Pa", unit: "Pa" }, { key: "amax", dim: "rad", unit: "rad" }, { key: "amin", dim: "rad", unit: "rad" },
 ];
 /** závisejí přímo na výchylkách */
 const DIRECT = ["nx", "ny", "nz"];
 const pick = (t: Tell, b: Body, y: ArrayLike<number>): number[] => [
   y[0], y[1], t.h, t.h - b.env.ground, t.V, t.cas, t.M, t.gs, t.climb, t.alpha, t.beta, t.phi, t.th, t.psi, Math.atan2(t.climb, t.gs), Math.atan2(t.ve, t.vn),
-  y[10], y[11], y[12], t.m, t.fuel, t.T, t.flow, 0.5 * b.air.rho * t.V ** 2 * b.p.aero.S, t.over, b.legs.length ? Math.max(...b.legs) : 0, t.lat, t.lon, t.nx, t.ny, t.nz, b.air.p, b.table.amax,
+  y[10], y[11], y[12], t.m, t.fuel, t.T, t.flow, 0.5 * b.air.rho * t.V ** 2 * b.p.aero.S, t.over, b.legs.length ? Math.max(...b.legs) : 0, t.lat, t.lon, t.nx, t.ny, t.nz, b.air.p, b.table.amax, b.table.amin,
 ];
 export const engineKey = (i: number): string => `N${i + 1}`;
 /** tah motoru N */

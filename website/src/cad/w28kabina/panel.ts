@@ -36,7 +36,7 @@ const arc = (r: number, a0: number, a1: number, c: string, w: number, cx = 100, 
   return `<path d="M${p.map(r2).join(" ")}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${q.map(r2).join(" ")}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
 };
 const needle = (deg: number, r: number, c: string, w = 4, cx = 100, cy = 100) => `<path data-needle="" d="M${cx - w / 2} ${cy + 10}L${cx - w / 2} ${cy - r + 9}L${cx} ${cy - r}L${cx + w / 2} ${cy - r + 9}L${cx + w / 2} ${cy + 10}Z" fill="${c}" transform="rotate(${r2(deg)} ${cx} ${cy})"/>`;
-const title = (s: string, c: Col) => text(100, 15, s, c.dim, 12.5);
+const title = (s: string, c: Col) => text(100, 12, s, c.dim, 12.5);
 /** chybějící údaj */
 const empty = (c: Col, y = 104) => rect(52, y - 17, 96, 25, c.well, 4) + text(100, y, no(), c.dim, 14);
 const out = (c: Col, y = 168) => text(100, y, tr("mimo stupnici"), c.brand, 12, { b: true });
@@ -93,7 +93,7 @@ export const GAUGES: readonly Gauge[] = [
     id: "speed", name: () => tr("Přístrojová rychlost"),
     face: (x) => {
       const [c, s] = [pal(x), speedScale(x)];
-      const red = x.vmax === undefined ? "" : arc(86, Math.min(s.a1 - 1, angleOf(s, x.vmax * kmh(x)).a), s.a1, c.brand, 5);
+      const red = x.vmax === undefined ? "" : arc(82, Math.min(s.a1 - 1, angleOf(s, x.vmax * kmh(x)).a), s.a1, c.brand, 5);
       return title(tr("RYCHLOST"), c) + dial(s, c, (v) => (v % (s.hi > 400 ? 100 : 50) ? "" : fix(v))) + red;
     },
     live: (r, x) => {
@@ -101,7 +101,7 @@ export const GAUGES: readonly Gauge[] = [
       if (r.ias === undefined) return empty(c);
       const v = r.ias * kmh(x);
       const q = angleOf(speedScale(x), v);
-      return needle(q.a, 74, c.ink) + rect(64, 108, 72, 46, c.card, 4) + text(100, 131, fix(v), c.ink, 25, { b: true }) + text(100, 148, `${x.units === "metric" ? "km/h" : "kt"}`, c.dim, 13) + (q.over ? out(c, 170) : "") + text(100, 190, r.mach === undefined ? "" : `M ${fix(r.mach, 2)}`, c.dim, 13);
+      return needle(q.a, 74, c.ink) + rect(64, 108, 72, 27, c.card, 4) + rect(80, 134, 40, 18, c.card) + text(100, 131, fix(v), c.ink, 25, { b: true }) + text(100, 148, `${x.units === "metric" ? "km/h" : "kt"}`, c.dim, 13) + (q.over ? out(c, 170) : "") + text(100, 190, r.mach === undefined ? "" : `M ${fix(r.mach, 2)}`, c.dim, 13);
     },
     say: (r, x) => or(r.ias, (v) => `${fix(v * kmh(x))} ${x.units === "metric" ? "km/h" : "kt"}`),
   },
@@ -151,7 +151,7 @@ export const GAUGES: readonly Gauge[] = [
       if (r.alt === undefined) return empty(c);
       const v = r.alt * meters(x);
       const turn = (per: number) => ((((v % per) + per) % per) / per) * 360;
-      return needle(turn(10_000), 46, c.dim, 8) + needle(turn(1000), 74, c.ink) + rect(56, 106, 88, 43, c.card, 4) + text(100, 127, fix(v), c.ink, 22, { b: true }) + text(100, 143, x.units === "metric" ? "m" : "ft", c.dim, 13) + text(100, 196, `QNH ${fix(r.qnh / 100, r.qnh % 100 ? 1 : 0)} hPa`, c.dim, 12.5);
+      return needle(turn(10_000), 46, c.dim, 8) + needle(turn(1000), 74, c.ink) + rect(56, 106, 88, 26, c.card, 4) + rect(86, 130, 28, 17, c.card) + text(100, 127, fix(v), c.ink, 22, { b: true }) + text(100, 143, x.units === "metric" ? "m" : "ft", c.dim, 13) + text(100, 196, `QNH ${fix(r.qnh / 100, r.qnh % 100 ? 1 : 0)} hPa`, c.dim, 12.5);
     },
     say: (r, x) => or(r.alt, (v) => `${fix(v * meters(x))} ${x.units === "metric" ? "m" : "ft"}`),
   },
@@ -215,7 +215,7 @@ export const GAUGES: readonly Gauge[] = [
     face: (x) => title(tr("NÁBĚH A PŘETÍŽENÍ"), pal(x)) + dial(ALPHA_SCALE, pal(x), (v) => fix(v)),
     live: (r, x) => {
       const c = pal(x);
-      const top = r.amax === undefined ? "" : arc(86, angleOf(ALPHA_SCALE, r.amax / RAD).a, ALPHA_SCALE.a1, c.brand, 5);
+      const top = r.amax === undefined ? "" : arc(82, angleOf(ALPHA_SCALE, r.amax / RAD).a, ALPHA_SCALE.a1, c.brand, 5);
       const g = text(100, 190, `${tr("přetížení")} ${or(r.nz, (v) => `${fix(v, 2)} g`)}`, c.ink, 15, { b: true });
       if (r.alpha === undefined) return empty(c) + g;
       const q = angleOf(ALPHA_SCALE, r.alpha / RAD);

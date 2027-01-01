@@ -162,7 +162,7 @@ function warnings(r: Readings, g: Get, log: FlightLog, bounds: readonly Bound[])
     if (e.n !== undefined && idle && e.n < 0.5 * idle) add("warn", `engine.${i + 1}`, tr("motor {0} netáhne", String(i + 1)));
   });
   if (flying && log.info?.gear && (r.agl ?? Infinity) < 150 && (r.vs ?? 0) < -1 && (r.gear ?? 1) < 0.99) add("warn", "gear", tr("podvozek není dole"));
-  if (flying && r.alpha !== undefined && r.amax !== undefined && r.alpha > r.amax) r.doubts.push(tr("odtržení proudu"));
+  if (flying && r.alpha !== undefined && r.amax !== undefined && (r.alpha > r.amax || r.alpha < (g("amin") ?? -Infinity))) r.doubts.push(tr("odtržení proudu"));
   if ((r.mach ?? 0) > 0.85) r.doubts.push(tr("okolozvuková rychlost"));
   const beta = g("beta");
   if (flying && log.info && beta !== undefined && Math.abs(beta) > log.info.beta) r.doubts.push(tr("velké vybočení"));

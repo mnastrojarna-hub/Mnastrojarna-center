@@ -198,8 +198,8 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
   const line = (): string => {
     const c = cmdRef.current;
     if (!c || s.mode === "file") return "";
-    const show = [...(pa && pa !== STD ? [`qnh ${pa / 100} hPa`] : []), ...(units === "aviation" ? [cockpitUnits()] : [])];
-    return cockpitLine([c.setup, ...show].join("; "), s.acts, s.n);
+    const extra = [...(pa && pa !== STD ? [`qnh ${pa / 100} hPa`] : []), ...(units === "aviation" ? [cockpitUnits()] : [])];
+    return cockpitLine([c.setup, ...extra].join("; "), s.acts, s.n);
   };
   const save = () => {
     if (!s.log) return;
@@ -237,6 +237,14 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
       <select className={selectCls} value={value} onChange={(e) => on(e.target.value as T)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
     </Field>
   );
+  const show = (
+    <div className="ml-auto flex items-center gap-2 max-sm:ml-0 max-sm:mt-2" data-cockpit-show>
+      <label className="flex items-center gap-1.5 text-[12px]" title={tr("Tlak, od kterého měří výškoměr")}>QNH
+        <input aria-label={tr("Tlak pro výškoměr v hPa")} aria-invalid={pa === null} className={`${inputCls} !w-[82px] ${pa === null ? "!border-brand" : ""}`} inputMode="decimal" value={qnh} maxLength={8} onChange={(e) => setQnh(e.target.value)} />hPa
+      </label>
+      <div className="w-[150px]"><Segmented size="sm" value={units} options={[{ v: "metric", l: "km/h · m" }, { v: "aviation", l: "kt · ft" }]} onChange={setUnits} /></div>
+    </div>
+  );
   const slow = isLive && st && st.rate < 0.95;
   const replaying = !!s.log && !isLive && s.mode !== "starting";
   const ready = s.mode === "paused" || s.mode === "ended";
@@ -247,7 +255,7 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
         ref={box} tabIndex={0} data-cockpit data-cockpit-mode={s.mode} data-cockpit-t={s.t.toFixed(2)} data-cockpit-last={s.last} data-cockpit-rate={st?.rate.toFixed(2)} className="outline-none"
         onKeyDown={(e) => key(e, true)} onKeyUp={(e) => key(e, false)} onBlur={() => keys.current.clear()}
       >
-        <details open={setupOpen} className="rounded-lg border border-[#dde3ea] px-3 pb-2" data-cockpit-setup>
+        {!isLive && <details open={setupOpen} className={`rounded-lg border border-[#dde3ea] px-3 ${setupOpen ? "pb-2" : ""}`} data-cockpit-setup>
           <summary className="cursor-pointer py-2 text-[13px] font-semibold" onClick={(e) => (e.preventDefault(), setSetupOpen((v) => !v))}>{tr("Začátek letu")}</summary>
           <div className="grid gap-x-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="sm:col-span-2"><Segmented value={form.from} options={[{ v: "air", l: tr("Ve vzduchu") }, { v: "runway", l: tr("Na dráze") }, { v: "approach", l: tr("Na přiblížení") }, { v: "text", l: tr("Příkaz") }]} onChange={(from) => patch({ from })} /></div>
@@ -272,7 +280,7 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
             </div>
           )}
           {got.err && <p role="alert" className="mt-1 rounded bg-brand/10 px-2 py-1 text-[12px] text-brand-600">{got.err}{got.fix && <span className="block text-[#26303b]">{tr("Oprava: {0}", got.fix)}</span>}</p>}
-        </details>
+        </details>}
 
         <div className="mt-2 flex flex-wrap items-center gap-2" data-cockpit-bar>
           {!isLive && <Btn primary disabled={!got.cmd || s.mode === "starting"} onClick={start}>{s.mode === "starting" ? tr("Připravuji…") : s.log && s.mode !== "file" ? tr("Letět znovu") : tr("Letět")}</Btn>}
@@ -285,12 +293,7 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
             </label>
           )}
           <span className="min-w-[88px] text-[14px] font-semibold tabular-nums" data-cockpit-clock>{fix(s.t, 1)} s</span>
-          <div className="ml-auto flex items-center gap-2 max-sm:ml-0">
-            <label className="flex items-center gap-1.5 text-[12px]" title={tr("Tlak, od kterého měří výškoměr")}>QNH
-              <input aria-label={tr("Tlak pro výškoměr v hPa")} aria-invalid={pa === null} className={`${inputCls} !w-[82px] ${pa === null ? "!border-brand" : ""}`} inputMode="decimal" value={qnh} maxLength={8} onChange={(e) => setQnh(e.target.value)} />hPa
-            </label>
-            <div className="w-[150px]"><Segmented size="sm" value={units} options={[{ v: "metric", l: "km/h · m" }, { v: "aviation", l: "kt · ft" }]} onChange={setUnits} /></div>
-          </div>
+          {!phone && show}
         </div>
         {s.error && <p role="alert" className="mt-2 rounded bg-brand/10 px-2 py-1 text-[12.5px] text-brand-600">{s.error.text}{s.error.fix && <span className="block text-[#26303b]">{tr("Oprava: {0}", s.error.fix)}</span>}</p>}
         {note && <p role="status" className="mt-2 rounded bg-[#f6f5f5] px-2 py-1 text-[12.5px] text-[#272425]" data-cockpit-note>{note}</p>}
@@ -305,7 +308,7 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
         )}
 
         {s.log && (
-          <div data-cockpit-gauges className="mt-1 grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <div data-cockpit-gauges className="mx-auto mt-1 grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4 lg:max-w-[max(780px,calc((88vh-424px)*3))] lg:grid-cols-6">
             {GAUGES.map((g) => (
               <svg key={g.id} ref={(el) => void (card.current[g.id] = el)} data-gauge={g.id} role="img" aria-label={g.name()} viewBox="0 0 200 200" className="block w-full rounded-lg border border-[#dde3ea]" style={{ background: cardColor(look), fontFamily: "Roboto, Arial, sans-serif", fontVariantNumeric: "tabular-nums" }}>
                 <g dangerouslySetInnerHTML={{ __html: g.face(x) }} />
@@ -315,6 +318,7 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
           </div>
         )}
 
+        {phone && show}
         {replaying && (
           <div data-cockpit-replay className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-[#dde3ea] px-3 py-2">
             <Btn onClick={() => (s.play(!s.playing), tell())}>{s.playing ? tr("Zastavit přehrávání") : tr("Přehrát záznam")}</Btn>

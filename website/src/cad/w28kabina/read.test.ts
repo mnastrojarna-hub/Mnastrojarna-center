@@ -153,6 +153,8 @@ describe("výstrahy", () => {
 });
 
 it("obrázek desky: platné SVG, tři jazyky, oba vzhledy a jednotky", () => {
+  expect(at({ cas: 100, leg: 0, alpha: -0.2, amax: 0.2, amin: -0.15 }).doubts).toHaveLength(1);
+  expect(at({ cas: 100, leg: 0, alpha: -0.1, amax: 0.2, amin: -0.15 }).doubts).toHaveLength(0);
   const r = at({ cas: 100, ps: 7e4, vz: 1, psi: 1, phi: 0.2, theta: 0.1, q: 0, r: 0, ny: 0, nz: 1, alpha: 0.1, amax: 0.2, N1: 0.5, T1: 1e4, thrust: 1e4, fuel: 500, flow: 0.1, e: 0, gear: 0.5 });
   for (const lang of ["cs", "en", "de"] as const) {
     setLang(lang);

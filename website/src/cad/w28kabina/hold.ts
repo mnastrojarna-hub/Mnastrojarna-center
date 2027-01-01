@@ -51,7 +51,9 @@ export class Hold {
     const k = this.scale(s);
     const V = Math.max(10, s.V);
     // výška → svislá rychlost → podélný sklon → výškovka
-    z.vc = toward(z.vc, clamp(0.15 * (goal.h - s.h), -CLIMB, CLIMB), 0.8 * dt);
+    // běžně 0,8 m/s²; kdo ho zapne v prudkém stoupání nebo klesání, toho srovná rychleji, nejvýš 3 m/s²
+    const aim = clamp(0.15 * (goal.h - s.h), -CLIMB, CLIMB);
+    z.vc = toward(z.vc, aim, clamp(0.3 * Math.abs(aim - z.vc), 0.8, 3) * dt);
     const ve = z.vc - s.vz;
     const kv = 0.9 / V;
     z.iv = clamp(z.iv + 0.2 * kv * ve * dt, -8 * RAD, 8 * RAD);

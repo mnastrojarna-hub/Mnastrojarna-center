@@ -5379,6 +5379,7 @@ kabina ukázka; vzlet; klapky 15°; plyn 100 % v 0 s; brzda 0 % v 1 s; knipl pr�
 
 - Strojový řádek: \`case=instruments t= ias= mach= alt= alt.std= agl= vs= hdg= pitch= roll= turn= slip= alpha= alpha.max= nz= eng1.power= eng1.thrust= fuel= fuel.last=
   press.A= elevator= flaps= gear= autopilot= warn= reliable=\`. **\`?\` znamená bez údaje** (otáčky motorů výpočet nezná), nic se nedomýšlí.
+- V CLI jde na obrazovku první řádek, všechny časy jsou v \`protocol-full.txt\`. \`reliable=no\` = v tom čase je let mimo platnost součinitelů (odtržení, okolozvuk, velké vybočení).
 - Výstrahy \`warn\`: \`stall\`, \`stall.near\`, \`bound.…\`, \`pressure.A\`, \`fuel\`, \`fuel.low\`, \`engine.1\`, \`gear\`. Souhrn \`case=cockpit\` nese \`ended\` (\`time\`, \`crash\`), \`num.error\` a závěr.
 - Stejné povely dají stejný let jako živé řízení v okně; okno umí příkaz ze svého letu zkopírovat. Povely platí po taktech 0,05 s, nejdelší let je 30 minut.
 
