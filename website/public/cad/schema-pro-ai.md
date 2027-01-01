@@ -5718,7 +5718,7 @@ kolize
 ```
 
 - **Válec v sestavě jsou dvě komponenty**: těleso (#1) a pístnice (#2) s vazbou Zdvih válce, takže se pístnice vysouvá nejvýš o zdvih. V kusovníku
-  je to jeden řádek s celou hmotností. V dílu se válec vloží vcelku, `vysunutý` ho nakreslí vysunutý.
+  je to jeden řádek s celou hmotností. Těleso ukotvěte (`sestava komponenta "#1" ukotvit`), jinak se při posunu může hnout ono. V dílu se válec vloží vcelku, `vysunutý` ho nakreslí vysunutý.
 - `pneumatika spojit "A" přípojka "B" přípojka [natočení 90] [mezera 2]` (EN `join`, DE `verbinden`): spojí jen přípojky stejného rozměru. Označení
   přípojek vypíše `pneumatika přípojky` – je to slovo nebo číslo před tečkou. Pístnici s delším závitem nechá venku, co se do vidlice nevejde.
 - `pneumatika hadice 8 "A" 1 "B" 4 [poloměr 30] [přes x y z …]` (EN `hose`, DE `schlauch`): průměry 4, 6, 8, 10, 12 a 16 mm. Šroubení do závitu

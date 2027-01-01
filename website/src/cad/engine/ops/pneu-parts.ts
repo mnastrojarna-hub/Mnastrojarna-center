@@ -9,9 +9,10 @@ import type { AsmComponent, CadDoc } from "../../types";
 import { hoseGap, layHose, minRadius, rerouteHoses } from "../../w28pneudily/hose";
 import { compPorts, findPort, inWorld, joinParts, mustBeFree, occupant, portText, type WorldPort } from "../../w28pneudily/join";
 import type { Side } from "../../w28pneudily/parse";
-import { runOf } from "../run-doc";
+import { makeAsmEnv } from "../asm-env";
+import { docKeyOf, runOf } from "../run-doc";
 import { asmOp } from "./asm";
-import { coded, say, type OpCtx, type OpHandler } from "./util";
+import { asmHooks, coded, say, type OpCtx, type OpHandler } from "./util";
 
 const GROUP = "Normálie";
 /** komponenta z dílu knihovny */
@@ -30,6 +31,14 @@ const put = (ctx: OpCtx, doc: CadDoc) => {
   const r = runOf(ctx);
   r.doc = doc;
   r.changed = true;
+};
+/** Díly posunuté od posledního přepočtu nejdřív dosednou na své vazby – jinak by hadice vedla na místo, kde díl nezůstane. */
+const settled = async (ctx: OpCtx): Promise<CadDoc> => {
+  const { doc } = assembly(ctx);
+  if (!doc.mates?.length) return doc;
+  const { solveAsm } = await import("../../asm-agent");
+  const s = await solveAsm(doc, makeAsmEnv(ctx.ws, ctx.host.kernel, { stack: [...ctx.ws.asm.stack], docKey: docKeyOf(ctx), ...asmHooks(ctx) }));
+  return s.moved.length && !s.conflict ? s.doc : doc;
 };
 /** číslo komponenty pro příkaz sestavy */
 const ref = (doc: CadDoc, id: string): string => `#${(doc.components ?? []).findIndex((c) => c.id === id) + 1}`;
@@ -90,20 +99,22 @@ async function fitted(ctx: OpCtx, p: WorldPort, d: number): Promise<Side> {
 export const pneuPartOp: OpHandler<"pneuPart"> = async (op, ctx) => {
   const { cmd } = op;
   const r = assembly(ctx);
+  const now = await settled(ctx);
   if (cmd.k === "ports") {
-    const list = (r.doc.components ?? []).filter((c) => compPorts(c).length);
-    const only = cmd.comp ? [findComp(r.doc, cmd.comp)] : list;
+    const list = (now.components ?? []).filter((c) => compPorts(c).length);
+    const only = cmd.comp ? [findComp(now, cmd.comp)] : list;
     const none = only.find((c) => !compPorts(c).length);
     if (none) throw new Error(tr("„{0}“ nemá přípojky – spojit jdou díly pneumatiky z knihovny", none.name));
     if (!only.length) throw new Error(tr("v sestavě není díl s přípojkami – vložte ho příkazem normálie"));
-    say(ctx, ...only.map((c) => `• ${instanceRef(r.doc, c)} ${c.name}: ${compPorts(c).map(portText).join(" | ")}`));
+    say(ctx, ...only.map((c) => `• ${instanceRef(now, c)} ${c.name}: ${compPorts(c).map(portText).join(" | ")}`));
     for (const c of only) {
-      const gap = c.hose ? hoseGap(r.doc, c) : 0;
+      const gap = c.hose ? hoseGap(now, c) : 0;
       if (gap === null) coded(ctx, "pneu.hose", { args: [tr("{0}: díl, ke kterému vedla, v sestavě není", c.name)] });
       else if (gap > 1e-4) coded(ctx, "pneu.hose", { args: [tr("{0}: konec nesedí na přípojce – díly se pohnuly, použijte pneumatika hadice obnovit", c.name)] });
     }
     return;
   }
+  if (now !== r.doc) put(ctx, now);
   if (cmd.k === "reroute") return redo(ctx, true);
   if (cmd.k === "join") {
     await join(ctx, cmd.a, cmd.b, cmd.turn, cmd.gap);

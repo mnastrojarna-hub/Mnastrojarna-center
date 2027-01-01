@@ -32,7 +32,7 @@ function parseCyl(q: string, bores: number[], words: string[]) {
   return { values, score: score(kw, (values.bore ? 0.25 : 0) + (stroke ? 0.15 : 0)), ...(missing ? { missing } : {}) };
 }
 /** ostatní pneumatické díly, které mají ve větě také „válec“ nebo „pneumatický“ */
-const OTHER = ["priruba", "patk", "vidlice", "oko", "hlavice", "snimac", "flange", "foot", "clevis", "sensor", "flansch", "fuss", "gabel", "auge", "mf1", "mf2", "ms1", "mp2", "mp4", "chapadl", "gripper", "greifer", "kyvn", "rotary", "schwenk", "bezpist", "rodless", "kolbenstangenlos", "s vedenim", "guided", "gefuhrt", "rozvadec", "rozvodic", "ventil", "valve"];
+const OTHER = ["priruba", "patk", "vidlice", "oko", "hlavice", "snimac", "flange", "foot", "clevis", "sensor", "flansch", "fuss", "gabel", "auge", "mf1", "mf2", "ms1", "mp2", "mp4", "chapadl", "gripper", "greifer", "parallelgreifer", "winkelgreifer", "kyvn", "rotary", "schwenk", "bezpist", "rodless", "kolbenstangenlos", "s vedenim", "guided", "gefuhrt", "rozvadec", "rozvodic", "ventil", "valve"];
 const square = (s: number): Vec2[] => [[-s, -s], [s, -s], [s, s], [-s, s]];
 
 /** pístnice s pístem: píst od `z0` výšky `h`, osazení v `zs`, na konci závit */
@@ -395,7 +395,7 @@ export const pneuActuator: Family = {
   group: G,
   icon: "cylinder",
   standards: ["obecný obrys"],
-  keywords: ["valec s vedenim", "bezpistnicovy valec", "kyvny pohon", "rotacni pohon", "chapadlo", "guided cylinder", "rodless cylinder", "rotary actuator", "gripper", "greifer", "schwenkantrieb"],
+  keywords: ["valec s vedenim", "bezpistnicovy valec", "kyvny pohon", "rotacni pohon", "chapadlo", "guided cylinder", "rodless cylinder", "rotary actuator", "gripper", "greifer", "parallelgreifer", "winkelgreifer", "schwenkantrieb"],
   simple: "norma tvar neurčuje, všechny rozměry jsou jen obrys podle průměru pístu a zdvihu",
   params: [
     { key: "kind", label: tr("Druh"), kind: "enum", options: Object.entries(ACTS).map(([v, l]) => ({ v, l: l() })), default: "guided" },
@@ -404,7 +404,7 @@ export const pneuActuator: Family = {
     { key: "pos", label: tr("Poloha od 0 do 1"), kind: "number", min: 0, max: 1, step: 0.1, default: 0 },
   ],
   parse: (q) => {
-    const kind: Act | null = has(q, "chapadl", "gripper", "greifer") ? (has(q, "uhlov", "angular", "winkel") ? "angular" : "parallel") : has(q, "bezpistnic", "rodless", "kolbenstangenlos") ? "rodless" : has(q, "kyvny pohon", "rotacni pohon", "kyvny valec", "rotary actuator", "schwenk") ? "rotary" : has(q, "valec", "cylinder", "zylinder", "pneumat") && has(q, "vedenim", "guided", "gefuhrt") ? "guided" : null;
+    const kind: Act | null = has(q, "chapadl", "gripper", "greifer", "parallelgreifer", "winkelgreifer") ? (has(q, "uhlov", "angular", "winkel", "winkelgreifer") ? "angular" : "parallel") : has(q, "bezpistnic", "rodless", "kolbenstangenlos") ? "rodless" : has(q, "kyvny pohon", "rotacni pohon", "kyvny valec", "rotary actuator", "schwenk") ? "rotary" : has(q, "valec", "cylinder", "zylinder", "pneumat") && has(q, "vedenim", "guided", "gefuhrt") ? "guided" : null;
     if (!kind) return null;
     const m = q.match(/(\d{1,3})\s?x\s?(\d{1,4})/);
     const n = m ? [Number(m[1]), Number(m[2])] : nums(q);

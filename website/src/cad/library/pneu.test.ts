@@ -121,4 +121,10 @@ describe("označení z návodu pro AI a jazyky", () => {
       setLang("cs");
     }
   });
+  it.each([
+    ["rod clevis M16x1.5", "iso8140"], ["cylinder clevis 50 MP2", "cylMount"], ["rod eye ISO 8139 M16x1.5", "iso8139"], ["compact cylinder ISO 21287 32x25", "cyl21287"], ["directional valve 5/2 G1/4", "valveInline"], ["NAMUR valve 5/2", "valveNamur"],
+    ["filter regulator G1/4", "airUnit"], ["silencer G1/4", "pneuSilencer"], ["check valve G1/4", "pneuInline"], ["quick coupling G1/4", "pneuCoupling"], ["suction cup 40 G1/8", "suctionCup"], ["pressure gauge 50 G1/8", "pneuGauge"], ["parallel gripper 20x10", "pneuAct"],
+    ["Gabelkopf M16x1,5", "iso8140"], ["Gelenkkopf ISO 8139 M16x1,5", "iso8139"], ["Kompaktzylinder ISO 21287 32x25", "cyl21287"], ["Wegeventil 5/2 G1/4", "valveInline"], ["Filterregler G1/4", "airUnit"], ["Schalldämpfer G1/4", "pneuSilencer"],
+    ["Rückschlagventil G1/4", "pneuInline"], ["Schnellkupplung G1/4", "pneuCoupling"], ["Saugnapf 40 G1/8", "suctionCup"], ["Manometer 50 G1/8", "pneuGauge"], ["Parallelgreifer 20x10", "pneuAct"], ["clevis pin 16x50", "din1444"],
+  ])("anglicky a německy: %s", (text, id) => expect(makeFromText(text)?.result.family.id).toBe(id));
 });
