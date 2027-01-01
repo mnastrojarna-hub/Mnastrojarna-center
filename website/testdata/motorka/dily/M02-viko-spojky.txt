@@ -1,7 +1,7 @@
 nový díl "Víko spojky"
 číslo "M02"
 materiál AlSi9Cu3
-barva #26282b
+barva #5d5f62
 skica XZ odsazení 96: čára 690 290 r 20 660 316 r 14 656 432 r 16 690 470 r 20 740 502 r 30 830 498 r 30 912 478 r 20 946 440 r 20 946 368 r 20 880 322 r 20 840 312 r 30 790 284 r 30 uzavřít
 vysunout 14
 válec 194 16 v 766 -110 383 osa -Y

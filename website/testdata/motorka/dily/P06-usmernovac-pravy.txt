@@ -1,7 +1,7 @@
 nový díl "Usměrňovač vzduchu pravý"
 číslo "P06"
 materiál PP
-barva #1e2023
+barva #35363a
 # plocha volného tvaru z příčných řezů, potom tloušťka a boční obrys
 skica YZ odsazení 960: spline 214 480 222 600 226 700 226 800 220 900
 skica YZ odsazení 1080: spline 222 480 232 600 236 700 238 800 232 900

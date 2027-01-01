@@ -1,7 +1,7 @@
 nový díl "Brzdový třmen přední čtyřpístkový"
 číslo "B01"
 materiál EN AW-7075
-barva #202226
+barva #686a6e
 # souřadnice: osa kola = počátek, osa Y; třmen na +X, kotouč v rovině y = 0
 skica XZ: čára 100 -52 r 8 124 -76 r 10 158 -66 r 14 178 -40 r 20 184 0 r 20 178 40 r 14 158 66 r 10 124 76 r 8 100 52 r 8 108 0 r 30 uzavřít
 vysunout 68 symetricky

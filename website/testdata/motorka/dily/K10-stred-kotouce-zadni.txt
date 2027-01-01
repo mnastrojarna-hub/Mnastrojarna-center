@@ -1,7 +1,7 @@
 nový díl "Střed kotouče zadní"
 číslo "K10"
 materiál EN AW-7075
-barva #232427
+barva #686a6e
 skica XZ: kružnice 130; kružnice 82
 vysunout 6 symetricky
 skica XZ: čára 58 13 r 7 80 9 r 4 92.2 13 94.2 0 92.2 -13 80 -9 r 4 58 -13 r 7 uzavřít

@@ -1,7 +1,7 @@
 nový díl "Objímka páčky s pumpou"
 číslo "G04"
 materiál AlSi9Cu3
-barva #25272a
+barva #4b4d51
 válec 34 24 v 0 0 72
 kvádr 34 25 24 v 0 -11 72
 kvádr 24 24 20 v 26 -10 72

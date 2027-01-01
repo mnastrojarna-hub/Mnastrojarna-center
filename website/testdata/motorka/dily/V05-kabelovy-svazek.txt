@@ -2,7 +2,7 @@ nový díl "Kabelový svazek od řídítek pravý"
 číslo "V05"
 materiál EPDM
 hustota 1,15
-barva #101113
+barva #16171a
 trubka ohýbaná 9 0 r 25 body 1140 190 1176; 1135 150 1110; 1150 105 1030; 1180 60 970
 trubka ohýbaná 7 0 r 25 body 1146 176 1168; 1142 140 1105; 1157 96 1025; 1190 54 955
 prvek mirror plane=XZ keepOriginal=ne

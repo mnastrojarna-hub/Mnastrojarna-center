@@ -1,7 +1,7 @@
 nový díl "Chladič"
 číslo "C01"
 materiál EN AW-3003
-barva #1c1e21
+barva #707276
 kvádr 34 104 196 střed
 kvádr 60 92 3 v -30 -46 -82.5 odebrat
 pole 28 rozteč 6 směr Z

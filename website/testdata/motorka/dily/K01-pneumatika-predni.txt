@@ -1,7 +1,7 @@
 nový díl "Pneumatika přední 120/70 R19"
 číslo "K01"
 materiál pryž
-barva #1b1c1e
+barva #16171a
 # plášť: bok, rameno, běhoun; střed kola = počátek, osa Y
 skica YZ: spline 44.3 256 54 265 60 285 54.5 305 36 318.6 0 325.3 -36 318.6 -54.5 305 -60 285 -54 265 -44.3 256; čára -44.3 256 -44.3 243 -37 243 otevřená; spline -37 243 -47 262 -52 283 -46.5 299 -30 309.5 0 314.5 30 309.5 46.5 299 52 283 47 262 37 243; čára 37 243 44.3 243 44.3 256 otevřená
 rotovat osa Y

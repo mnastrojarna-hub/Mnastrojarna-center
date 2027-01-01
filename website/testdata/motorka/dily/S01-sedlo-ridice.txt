@@ -2,7 +2,7 @@ nový díl "Sedlo řidiče"
 číslo "S01"
 materiál PUR
 hustota 0,35
-barva #232427
+barva #212327
 skica YZ odsazení 300: čára -158 690 158 690 160 800 r 30 146 858 r 40 0 848 -146 858 r 40 -160 800 r 30 uzavřít
 skica YZ odsazení 450: čára -158 690 158 690 162 790 r 30 148 852 r 40 0 842 -148 852 r 40 -162 790 r 30 uzavřít
 skica YZ odsazení 600: čára -150 690 150 690 153 780 r 30 132 858 r 40 0 852 -132 858 r 40 -153 780 r 30 uzavřít

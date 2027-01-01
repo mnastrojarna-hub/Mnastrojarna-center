@@ -1,7 +1,7 @@
 nový díl "Snímač radaru"
 číslo "H08"
 materiál PC
-barva #0c0d0f
+barva #35363a
 skica YZ odsazení 1525: čára -23 1001 r 5 23 1001 r 5 20 975 r 5 -20 975 r 5 uzavřít
 vysunout 17
 válec 16 4 v 1541 0 988 osa X

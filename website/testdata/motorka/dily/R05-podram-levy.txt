@@ -1,7 +1,7 @@
 nový díl "Podrám – levá bočnice"
 číslo "R05"
 materiál AlSi10Mg
-barva #1e2023
+barva #57595d
 skica XZ odsazení -146: čára 556 690 r 8 562 724 r 10 536 724 r 10 330 806 r 30 110 884 r 60 -100 914 r 20 -184 896 r 10 -178 880 r 8 -100 862 r 40 40 824 r 60 210 742 r 60 340 640 r 60 594 432 r 10 626 436 r 10 626 458 r 8 600 470 r 8 430 620 r 30 398 664 r 20 440 694 r 30 uzavřít
 vysunout 16
 # vybrání příhrady

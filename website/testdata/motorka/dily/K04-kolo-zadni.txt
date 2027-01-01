@@ -1,7 +1,7 @@
 nový díl "Kolo zadní 5,0 × 17"
 číslo "K04"
 materiál AlSi7Mg
-barva #191a1c
+barva #4b4d51
 skica XZ: čára 7 42 17 42 r 5 19 54 r 20 48 172 r 5 58 190 36 194 r 5 40 176 r 20 11 74 r 6 -11 74 r 20 -40 176 r 5 -36 194 -58 190 r 5 -48 172 r 20 -19 54 r 5 -17 42 -7 42 uzavřít
 vysunout 100 symetricky
 pole kruhové 6 osa Y

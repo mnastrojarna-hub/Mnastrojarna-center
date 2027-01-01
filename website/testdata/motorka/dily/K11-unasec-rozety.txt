@@ -1,7 +1,7 @@
 nový díl "Unašeč rozety"
 číslo "K11"
 materiál EN AW-7075
-barva #2a2c30
+barva #686a6e
 skica YZ: čára 57.3 26 57.3 74 r 3 72 77 r 5 80 88 100.2 88 r 1.5 100.2 36 90 26 uzavřít
 rotovat osa Y
 válec 10.2 40 v 78 70 0 osa Y odebrat

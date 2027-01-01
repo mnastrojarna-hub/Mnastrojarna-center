@@ -1,7 +1,7 @@
 nový díl "Příčka podrámu"
 číslo "R08"
 materiál EN AW-6082
-barva #232528
+barva #4b4d51
 válec 24 260 v 0 -130 0 osa Y
 válec 8.5 40 v 0 -130 0 osa Y odebrat
 válec 8.5 40 v 0 130 0 osa -Y odebrat

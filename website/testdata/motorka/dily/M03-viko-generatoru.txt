@@ -1,7 +1,7 @@
 nový díl "Víko generátoru"
 číslo "M03"
 materiál AlSi9Cu3
-barva #26282b
+barva #5d5f62
 skica XZ odsazení -110: čára 780 326 r 30 780 480 r 40 850 508 r 40 930 494 r 40 964 420 r 30 905 345 r 30 860 318 r 30 uzavřít
 vysunout 14
 válec 146 16 v 869 110 411 osa Y

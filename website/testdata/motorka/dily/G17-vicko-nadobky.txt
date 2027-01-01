@@ -1,0 +1,9 @@
+nový díl "Víčko nádobky brzdové kapaliny"
+číslo "G17"
+materiál PA6
+barva #35363a
+válec 38 9
+srazit 1 hrany horní
+nhranol 12 41 7 v 0 0 1
+válec 30.6 2 v 0 0 -2
+stav

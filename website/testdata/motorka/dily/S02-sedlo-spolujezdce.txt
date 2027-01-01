@@ -2,7 +2,7 @@ nový díl "Sedlo spolujezdce"
 číslo "S02"
 materiál PUR
 hustota 0,35
-barva #232427
+barva #212327
 skica YZ odsazení -70: čára -92 880 92 880 96 912 r 14 78 936 r 14 0 940 -78 936 r 14 -96 912 r 14 uzavřít
 skica YZ odsazení 80: čára -122 850 122 850 126 930 r 24 106 976 r 30 0 970 -106 976 r 30 -126 930 r 24 uzavřít
 skica YZ odsazení 250: čára -142 800 142 800 145 910 r 28 124 972 r 34 0 962 -124 972 r 34 -145 910 r 28 uzavřít

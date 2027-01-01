@@ -1,18 +1,19 @@
 nový díl "Kryt ruky pravý"
 číslo "G08"
 materiál PA6
-barva #3b3d41
-# souřadnice celé motorky
-skica XY odsazení 1080: spline 1196 196 1236 246 1248 322 1218 398 1140 440 1030 446
-skica XY odsazení 1130: spline 1206 196 1246 248 1258 326 1226 404 1144 446 1030 451
-skica XY odsazení 1175: spline 1204 198 1242 250 1252 326 1218 400 1140 444 1030 450
-skica XY odsazení 1200: spline 1196 200 1226 254 1232 326 1194 388 1130 426 1030 438
-skica XY odsazení 1246: spline 1172 204 1190 262 1188 326 1154 372 1110 398 1030 414
-prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3","Skica 4","Skica 5"]
-prvek surf.thicken thickness=3 side=normal mode=new
-skica YZ odsazení 1000: čára 192 1150 r 10 250 1128 r 20 410 1092 r 14 462 1118 r 6 462 1192 r 12 420 1204 r 20 344 1240 r 20 262 1222 r 30 192 1206 r 10 uzavřít
+barva #3c3e42
+# souřadnice celé motorky; tenká skořepina 2,5 mm před páčkou s hranou v polovině výšky
+skica XY odsazení 1096: čára 1126 200 1142 262 r 40 1138 330 r 60 1112 394 r 50 1060 436 r 40 984 456 984 200 uzavřít
+skica XY odsazení 1170: čára 1148 200 1166 262 r 40 1162 330 r 60 1136 398 r 50 1080 444 r 40 984 462 984 200 uzavřít
+skica XY odsazení 1236: čára 1112 200 1126 262 r 40 1120 330 r 60 1094 384 r 50 1046 420 r 40 984 438 984 200 uzavřít
+prvek loft sketchIds=["Skica 1","Skica 2","Skica 3"] ruled=ano mode=new
+skica XY odsazení 1096: čára 1123.5 196 1139.5 262 r 40 1135.5 329.625 r 60 1110 392.5 r 50 1059 433.625 r 40 984 453.5 980 196 uzavřít
+skica XY odsazení 1170: čára 1145.5 196 1163.5 262 r 40 1159.5 329.625 r 60 1134 396.5 r 50 1079 441.625 r 40 984 459.5 980 196 uzavřít
+skica XY odsazení 1236: čára 1109.5 196 1123.5 262 r 40 1117.5 329.625 r 60 1092 382.5 r 50 1045 417.625 r 40 984 435.5 980 196 uzavřít
+prvek loft sketchIds=["Skica 4","Skica 5","Skica 6"] ruled=ano mode=cut
+skica YZ odsazení 900: čára 214 1168 r 8 264 1142 r 20 402 1108 r 16 470 1120 470 1178 424 1194 r 20 336 1224 r 20 264 1222 r 16 214 1202 r 8 uzavřít
 vysunout 300 průnik
-skica XZ odsazení -470: čára 1012 1190 r 10 1056 1206 1300 1260 1300 1060 1160 1092 r 30 1012 1136 r 20 uzavřít
+skica XZ odsazení -470: čára 990 1100 r 8 1300 1080 1300 1250 1030 1250 990 1176 r 10 uzavřít
 vysunout 300 průnik
 prvek mirror plane=XZ keepOriginal=ne
 stav

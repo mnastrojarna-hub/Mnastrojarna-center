@@ -5,7 +5,10 @@ otevřít "Závaží řídítek.mcad"
 otevřít "Páčka.mcad"
 otevřít "Objímka páčky s pumpou.mcad"
 otevřít "Sdružený spínač.mcad"
+otevřít "Držák krytu ruky.mcad"
 otevřít "Nádobka brzdové kapaliny.mcad"
+otevřít "Držák nádobky brzdové kapaliny.mcad"
+otevřít "Víčko nádobky brzdové kapaliny.mcad"
 otevřít "Kryt ruky levý.mcad"
 otevřít "Kryt ruky pravý.mcad"
 otevřít "Držák zrcátka levý.mcad"
@@ -25,12 +28,16 @@ vložit "Závaží řídítek" v 1112 185 1193 otočení -100.62 -22.67 0 jako "
 vložit "Páčka" v 1112 185 1193 otočení -100.62 -22.67 0 jako "G03-1"
 vložit "Objímka páčky s pumpou" v 1112 185 1193 otočení -100.62 -22.67 0 jako "G04-1"
 vložit "Sdružený spínač" v 1112 185 1193 otočení -100.62 -22.67 0 jako "G05-1"
+vložit "Držák krytu ruky" v 1112 185 1193 otočení -100.62 -22.67 0 jako "G18-1"
 vložit "Rukojeť" v 1112 -185 1193 otočení 100.62 -22.67 0 jako "G01-2"
 vložit "Závaží řídítek" v 1112 -185 1193 otočení 100.62 -22.67 0 jako "G02-2"
 vložit "Páčka" v 1112 -185 1193 otočení 100.62 -22.67 0 jako "G03-2"
 vložit "Objímka páčky s pumpou" v 1112 -185 1193 otočení 100.62 -22.67 0 jako "G04-2"
 vložit "Sdružený spínač" v 1112 -185 1193 otočení 100.62 -22.67 0 jako "G05-2"
-vložit "Nádobka brzdové kapaliny" v 1136 -245 1215
+vložit "Držák krytu ruky" v 1112 -185 1193 otočení 100.62 -22.67 0 jako "G18-2"
+vložit "Nádobka brzdové kapaliny" v 1150 -150 1211.8
+vložit "Držák nádobky brzdové kapaliny" v 0 0 0
+vložit "Víčko nádobky brzdové kapaliny" v 1150 -150 1246.8
 vložit "Kryt ruky levý" v 0 0 0
 vložit "Kryt ruky pravý" v 0 0 0
 vložit "Držák zrcátka levý" v 0 0 0

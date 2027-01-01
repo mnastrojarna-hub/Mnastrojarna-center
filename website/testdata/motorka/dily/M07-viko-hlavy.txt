@@ -1,7 +1,7 @@
 nový díl "Víko hlavy válce"
 číslo "M07"
 materiál EN AW-6082
-barva #1a1b1d
+barva #4b4d51
 skica XY odsazení 310.4: čára -70 -96 r 14 70 -96 r 14 70 96 r 14 -70 96 r 14 uzavřít
 vysunout 14
 skica XY odsazení 324: čára -58 -88 r 14 58 -88 r 14 58 88 r 14 -58 88 r 14 uzavřít

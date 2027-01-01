@@ -1,7 +1,7 @@
 nový díl "Kapota masky"
 číslo "H01"
 materiál PP
-barva #4a4d51
+barva #414347
 # plocha volného tvaru z příčných řezů, potom tloušťka a obrys
 skica XY odsazení 1130: spline 1398 -126 1466 -62 1480 0 1466 62 1398 126
 skica XY odsazení 1220: spline 1368 -100 1430 -56 1444 0 1430 56 1368 100

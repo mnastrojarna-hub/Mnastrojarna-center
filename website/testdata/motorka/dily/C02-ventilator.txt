@@ -1,7 +1,7 @@
 nový díl "Ventilátor chladiče"
 číslo "C02"
 materiál PA6
-barva #131416
+barva #16171a
 # osa X; přiléhá zadní stranou k chladiči v x = 0, vystupuje do −X
 trubka 100 94 24 v -24 0 0 osa X
 válec 36 22 v -24 0 0 osa X

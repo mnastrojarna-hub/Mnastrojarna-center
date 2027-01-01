@@ -1,7 +1,7 @@
 nový díl "Držák stupačky spolujezdce levý"
 číslo "X07"
 materiál EN AW-6082
-barva #26282b
+barva #57595d
 skica XZ odsazení -154.5: čára 336 654 r 8 366 640 r 10 424 566 r 10 440 462 r 10 420 440 r 10 398 446 r 10 388 540 r 20 340 620 r 10 uzavřít
 vysunout 8
 válec 12 30 v 420 140 460 osa Y odebrat

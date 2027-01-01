@@ -1,7 +1,7 @@
 nový díl "Kryt nádrže střední"
 číslo "P13"
 materiál PP
-barva #54585d
+barva #63656a
 # plocha volného tvaru z příčných řezů, potom tloušťka a obrys
 skica YZ odsazení 672: spline -112 800 -100 846 -55 866 0 871 55 866 100 846 112 800
 skica YZ odsazení 790: spline -132 850 -108 930 -60 976 0 980 60 976 108 930 132 850

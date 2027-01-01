@@ -2,6 +2,6 @@ nový díl "Brzdová hadice zadní"
 číslo "V03"
 materiál EPDM
 hustota 1,15
-barva #101113
+barva #16171a
 trubka ohýbaná 7 0 r 30 body 39 -86 473; 66 -98 496; 140 -130 440; 320 -130 442; 440 -118 446; 560 -98 480
 stav

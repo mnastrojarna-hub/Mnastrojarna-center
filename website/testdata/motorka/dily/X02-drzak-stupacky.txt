@@ -1,7 +1,7 @@
 nový díl "Držák stupačky levý"
 číslo "X02"
 materiál EN AW-6082
-barva #232528
+barva #4b4d51
 skica XZ odsazení -164: čára 606 364 r 8 648 364 r 8 650 330 r 10 634 282 r 10 594 280 r 10 594 306 r 10 604 330 r 10 uzavřít
 vysunout 11
 válec 10.2 60 v 626 140 350 osa Y odebrat

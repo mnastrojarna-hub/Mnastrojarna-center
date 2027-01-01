@@ -1,7 +1,8 @@
 nový díl "Závaží řídítek"
 číslo "G02"
 materiál EN AW-6082
-barva #232528
+barva #686a6e
 skica XZ: čára 0 252 14 252 15.5 254 15.5 268 r 3 11 273 0 273 uzavřít
 rotovat osa Z
+válec 12 16 v 0 0 273
 stav

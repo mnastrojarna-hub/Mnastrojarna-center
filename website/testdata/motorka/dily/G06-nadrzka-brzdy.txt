@@ -1,10 +1,10 @@
 nový díl "Nádobka brzdové kapaliny"
 číslo "G06"
-materiál PMMA
-barva #8a4a1c
-válec 44 34 v 0 0 0
-zaoblit 4 hrany horní
-válec 12 14 v 0 0 -14
-válec 47 14 v 0 0 34 nové těleso "Víčko"
-nhranol 24 45 9 v 0 0 48
+materiál PC
+barva #6a6f76
+# průsvitná nádobka Ø35 × 35, stěna 2 mm
+válec 35 35
+válec 31 33 v 0 0 2 odebrat
+válec 10 9 v 0 0 -9
+válec 5 20 v 0 0 -12 odebrat
 stav

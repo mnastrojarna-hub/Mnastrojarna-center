@@ -1,7 +1,7 @@
 nový díl "Kryt řetězu"
 číslo "R04"
 materiál PA6
-barva #2a2c2f
+barva #35363a
 skica XZ odsazení -129: čára 398 442 r 8 330 440 60 440 r 40 -60 448 -112 456 -108 462 -40 470 r 20 60 478 300 484 r 30 372 486 r 10 398 470 r 8 uzavřít
 vysunout 4
 skica XZ odsazení -125: čára 372 482 300 480 60 474 -40 466 -90 460 -90 463 -40 469 60 477 300 483 372 485 uzavřít

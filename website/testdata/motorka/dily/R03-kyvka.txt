@@ -1,7 +1,7 @@
 nový díl "Kyvka"
 číslo "R03"
 materiál AlSi7Mg
-barva #1f2124
+barva #85878b
 # levé rameno: od čepu uvnitř řetězu, mezi větvemi řetězu přechází vně
 skica YZ odsazení 612: čára 45 394 r 8 88 394 r 8 88 458 r 8 45 458 r 8 uzavřít
 skica YZ odsazení 480: čára 54 350 r 8 114 350 r 8 114 432 r 8 54 432 r 8 uzavřít

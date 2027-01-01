@@ -1,7 +1,7 @@
 nový díl "Koncové světlo"
 číslo "S08"
 materiál PC
-barva #1a1b1d
+barva #35363a
 skica XZ odsazení -72: čára -92 912 r 4 -92 962 r 4 -190 960 r 8 -204 946 r 6 -160 912 r 10 uzavřít
 vysunout 144
 skica XY odsazení 900: čára -80 -72 -160 -72 -206 -40 -206 40 -160 72 -80 72 uzavřít

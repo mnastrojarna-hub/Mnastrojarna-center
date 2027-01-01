@@ -1,7 +1,7 @@
 nový díl "Spodní most řízení"
 číslo "F07"
 materiál EN AW-7075
-barva #1d1f22
+barva #4b4d51
 skica XY odsazení 610: čára -72 0 r 20 -60 -46 r 12 -42 -108 r 24 0 -151 r 32 47 -108 r 24 24 -62 r 10 6 -34 r 12 6 34 r 12 24 62 r 10 47 108 r 24 0 151 r 32 -42 108 r 24 -60 46 r 12 uzavřít
 vysunout 46
 válec 59 60 v 0 107 605 odebrat

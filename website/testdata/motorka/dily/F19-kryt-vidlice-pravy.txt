@@ -1,7 +1,7 @@
 nový díl "Kryt nohy vidlice pravý"
 číslo "F19"
 materiál PA6
-barva #4a4d51
+barva #414347
 # souřadnice vidlice: počátek ve středu předního kola, Z podél vidlice; plocha obepíná nohu zepředu a zboku
 skica XY odsazení 5: spline -40 139 -5 141 35 136 66 118 78 92 80 73
 skica XY odsazení 120: spline -40 143 0 146 48 139 84 118 98 92 101 73
