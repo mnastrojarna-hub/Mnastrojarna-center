@@ -1,0 +1,22 @@
+torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA A40
+students here: t4 
+21:16 start data   [0 min since the start]
+nq | traffic 10000 | sizes [1000, 3000, 10000] | probe 2000 | gate questions 1000 | share of probe questions whose nearest stored question is closer than 0.95 / 0.90 / 0.85, by size: [[0.018, 0.048, 0.185], [0.048, 0.12, 0.36], [0.124, 0.278, 0.619]] | the same for the questions of the traffic again
+trivia | traffic 10000 | sizes [1000, 3000, 10000] | probe 2000 | gate questions 1000 | share of probe questions whose nearest stored question is closer than 0.95 / 0.90 / 0.85, by size: [[0.004, 0.018, 0.073], [0.009, 0.04, 0.173], [0.021, 0.098, 0.368]] | the same for the questions of the traffic 
+21:21:40 nq untrained, right on probe and gate questions: memory|48 0.0 plain 0.0 memory|144 0.0 random|144 0.0 gold|144 0.0
+21:21:45 trivia untrained, right on probe and gate questions: memory|48 8.3 plain 12.5 memory|144 12.5 random|144 12.5 gold|144 8.3
+21:21:56 examples 288 | mean length of a prompt in pieces 158.6 | batch 32 | trained numbers 17432576
+21:22:20 nq trained (read, size 144), right on probe and gate questions: memory 0.0 plain 0.0 random 0.0 gold 0.0
+21:22:20 trivia trained (read, size 144), right on probe and gate questions: memory 12.5 plain 12.5 random 8.3 gold 8.3
+21:22:31 examples 96 | mean length of a prompt in pieces 50.3 | batch 32 | trained numbers 17432576
+21:22:39 nq trained (weights, size 48), right on probe and gate questions: plain 0.0 memory 0.0
+21:22:39 trivia trained (weights, size 48), right on probe and gate questions: plain 12.5 memory 8.3
+learning curves (right on the gate questions after each pass over the traffic):
+  t17 read {'nq': 144, 'trivia': 144} | examples 288 | passes 1.0 of 1.0 | [{'passes': 1.0, 'nq': 0.0, 'trivia': 16.7}] | minutes 0.5
+  t17 weights {'nq': 48, 'trivia': 48} | examples 96 | passes 1.0 of 1.0 | [{'passes': 1.0, 'nq': 0.0, 'trivia': 16.7}] | minutes 0.3
+21:22 trial passed
+21:22 start answer_q14   [6 min since the start]
+21:32:51 nq no memory: probe and gate questions 3000 right 27.3 | traffic 10000 right 26.2 | left unanswered 0 | pieces per second 124.7 | e.g. [["when was womens water polo added to the olympics", "1980", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Iron Maiden", "Iron Maiden"
+21:42:12 trivia no memory: probe and gate questions 3000 right 54.6 | traffic 10000 right 56.5 | left unanswered 0 | pieces per second 104.4 | e.g. [["Which lengthy narrative poem by Lord Byron describ", "Childe Harold's Pilgrimage", "Childe Harold's"], ["Which Latin phrase, that translates literall
+disk: used 469T of 693T
+21:42 start base_t4   [26 min since the start]

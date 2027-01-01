@@ -1,0 +1,12 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+valid 1000 | first found paragraph holds the answer: 372 | usable for the layered memory: 1000 | by layer: [311, 280, 185, 224] | false records: 107
+test 2000 | first found paragraph holds the answer: 725 | usable for the layered memory: 1999 | by layer: [585, 622, 403, 389] | false records: 204
+train 50419 | first found paragraph holds the answer: 25926 | usable for the layered memory: 50407 | by layer: [15150, 15057, 10259, 9941] | false records: 5051
+memory paragraphs 73656
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 4604.65it/s]
+21:18:57 vectors 0 of 10000
+21:18:58 vectors 0 of 3000
+21:19:16 vectors 0 of 10000
+21:19:19 vectors 0 of 3000
+nq | traffic 10000 | sizes [1000, 3000, 10000] | probe 2000 | gate questions 1000 | share of probe questions whose nearest stored question is closer than 0.95 / 0.90 / 0.85, by size: [[0.018, 0.048, 0.185], [0.048, 0.12, 0.36], [0.124, 0.278, 0.619]] | the same for the questions of the traffic against those before them: [0.071, 0.173, 0.427]
+trivia | traffic 10000 | sizes [1000, 3000, 10000] | probe 2000 | gate questions 1000 | share of probe questions whose nearest stored question is closer than 0.95 / 0.90 / 0.85, by size: [[0.004, 0.018, 0.073], [0.009, 0.04, 0.173], [0.021, 0.098, 0.368]] | the same for the questions of the traffic against those before them: [0.013, 0.053, 0.235]

@@ -1,0 +1,64 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 8508.58it/s]
+21:19:35 vectors 0 of 144
+21:19:35 vectors 0 of 24
+21:19:49 vectors 0 of 144
+21:19:49 vectors 0 of 24
+nq | traffic 144 | sizes [48, 144] | probe 12 | gate questions 12 | share of probe questions whose nearest stored question is closer than 0.95 / 0.90 / 0.85, by size: [[0.0, 0.0, 0.0], [0.0, 0.0, 0.083]] | the same for the questions of the traffic against those before them: [0.0, 0.0, 0.028]
+trivia | traffic 144 | sizes [48, 144] | probe 12 | gate questions 12 | share of probe questions whose nearest stored question is closer than 0.95 / 0.90 / 0.85, by size: [[0.0, 0.0, 0.083], [0.0, 0.0, 0.083]] | the same for the questions of the traffic against those before them: [0.0, 0.0, 0.007]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 7920.36it/s]
+21:20:09 nq no memory: probe and gate questions 24 right 4.2 | traffic 144 right 4.9 | left unanswered 0 | pieces per second 549.4 | e.g. [["when was womens water polo added to the olympics", "2020.", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The number of the beast was sung by the ", "Iron Maiden"]]
+21:20:12 trivia no memory: probe and gate questions 24 right 8.3 | traffic 144 right 11.1 | left unanswered 0 | pieces per second 558.2 | e.g. [["Which lengthy narrative poem by Lord Byron describ", "The narrative poem by Lord Byron is \"Chi", "Childe Harold's"], ["Which Latin phrase, that translates literally as '", "\"Veni, vidi, vidi, vidi\"", "CASUS BELLI"]]
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 7230.40it/s]
+21:20:24 nq untrained, right on probe and gate questions: memory|48 4.2 plain 4.2 memory|144 0.0 random|144 4.2 gold|144 0.0
+21:20:27 trivia untrained, right on probe and gate questions: memory|48 4.2 plain 8.3 memory|144 8.3 random|144 8.3 gold|144 8.3
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 6433.27it/s]
+21:20:36 examples 288 | mean length of a prompt in pieces 158.6 | batch 32 | trained numbers 10092544
+21:20:37 step 1 of 9 | loss 0.7888 | minutes 0.1
+21:20:38 step 2 of 9 | loss 0.7918 | minutes 0.1
+21:20:39 step 3 of 9 | loss 0.919 | minutes 0.2
+21:20:40 step 4 of 9 | loss 0.8097 | minutes 0.2
+21:20:41 step 5 of 9 | loss 0.6323 | minutes 0.2
+21:20:42 step 6 of 9 | loss 0.8907 | minutes 0.2
+21:20:43 step 7 of 9 | loss 0.8694 | minutes 0.2
+21:20:44 step 8 of 9 | loss 0.9759 | minutes 0.2
+21:20:45 step 9 of 9 | loss 0.6837 | minutes 0.3
+21:20:53 nq trained (read, size 144), right on probe and gate questions: memory 0.0 plain 4.2 random 4.2 gold 0.0
+21:20:53 trivia trained (read, size 144), right on probe and gate questions: memory 12.5 plain 8.3 random 12.5 gold 12.5
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 6009.89it/s]
+21:21:02 examples 96 | mean length of a prompt in pieces 50.3 | batch 32 | trained numbers 10092544
+21:21:03 step 1 of 3 | loss 0.5154 | minutes 0.1
+21:21:03 step 2 of 3 | loss 0.4892 | minutes 0.1
+21:21:04 step 3 of 3 | loss 0.4448 | minutes 0.1
+21:21:09 nq trained (weights, size 48), right on probe and gate questions: plain 4.2 memory 4.2
+21:21:09 trivia trained (weights, size 48), right on probe and gate questions: plain 8.3 memory 8.3
+student  megabytes stream  size  training memory_shown  right  low  high  larger_model_right  gate  share_taken  right_on_taken  larger_on_taken  whole_minus_larger  diff_low  diff_high
+    q06     1192.1     nq    48 untrained       memory   8.33  0.0 25.00                8.33   0.7        100.0             8.3              8.3                0.00      0.00        0.0
+    q06     1192.1     nq    48 untrained        plain   8.33  0.0 25.00                8.33   0.7        100.0             8.3              8.3                0.00      0.00        0.0
+    q06     1192.1     nq    48   weights       memory   8.33  0.0 25.00                8.33   0.7        100.0             8.3              8.3                0.00      0.00        0.0
+    q06     1192.1     nq    48   weights        plain   8.33  0.0 25.00                8.33   0.7        100.0             8.3              8.3                0.00      0.00        0.0
+    q06     1192.1     nq   144      read         gold   0.00  0.0  0.00                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00        0.0
+    q06     1192.1     nq   144      read       memory   0.00  0.0  0.00                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00        0.0
+    q06     1192.1     nq   144      read        plain   8.33  0.0 25.00                8.33   0.7        100.0             8.3              8.3                0.00      0.00        0.0
+    q06     1192.1     nq   144      read       random   8.33  0.0 25.00                8.33   0.7        100.0             8.3              8.3                0.00      0.00        0.0
+    q06     1192.1     nq   144 untrained         gold   0.00  0.0  0.00                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00        0.0
+    q06     1192.1     nq   144 untrained       memory   0.00  0.0  0.00                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00        0.0
+    q06     1192.1     nq   144 untrained        plain   8.33  0.0 25.00                8.33   0.7        100.0             8.3              8.3                0.00      0.00        0.0
+    q06     1192.1     nq   144 untrained       random   8.33  0.0 25.00                8.33   0.7        100.0             8.3              8.3                0.00      0.00        0.0
+    q06     1192.1 trivia    48 untrained       memory   8.33  0.0 25.00               16.67   0.7        100.0             8.3             16.7               -8.33    -25.00        0.0
+    q06     1192.1 trivia    48 untrained        plain  16.67  0.0 41.67               16.67   0.7        100.0            16.7             16.7                0.00      0.00        0.0
+    q06     1192.1 trivia    48   weights       memory  16.67  0.0 41.67               16.67   0.7        100.0            16.7             16.7                0.00    -25.00       25.0
+    q06     1192.1 trivia    48   weights        plain  16.67  0.0 41.67               16.67   0.7        100.0            16.7             16.7                0.00      0.00        0.0
+    q06     1192.1 trivia   144      read         gold   8.33  0.0 25.00               16.67   0.7        100.0             8.3             16.7               -8.33    -25.00        0.0
+    q06     1192.1 trivia   144      read       memory   8.33  0.0 25.00               16.67   0.7        100.0             8.3             16.7               -8.33    -25.00        0.0
+    q06     1192.1 trivia   144      read        plain  16.67  0.0 41.67               16.67   0.7        100.0            16.7             16.7                0.00      0.00        0.0
+    q06     1192.1 trivia   144      read       random   8.33  0.0 25.00               16.67   0.7        100.0             8.3             16.7               -8.33    -25.00        0.0
+    q06     1192.1 trivia   144 untrained         gold   0.00  0.0  0.00               16.67   0.7        100.0             0.0             16.7              -16.67    -41.67        0.0
+    q06     1192.1 trivia   144 untrained       memory   0.00  0.0  0.00               16.67   0.7        100.0             0.0             16.7              -16.67    -41.67        0.0
+    q06     1192.1 trivia   144 untrained        plain  16.67  0.0 41.67               16.67   0.7        100.0            16.7             16.7                0.00      0.00        0.0
+    q06     1192.1 trivia   144 untrained       random   8.33  0.0 25.00               16.67   0.7        100.0             8.3             16.7               -8.33    -25.00        0.0
+
+learning curves (right on the gate questions after each pass over the traffic):
+  q06 read {'nq': 144, 'trivia': 144} | examples 288 | passes 1.0 of 1.0 | [{'passes': 1.0, 'nq': 0.0, 'trivia': 16.7}] | minutes 0.4
+  q06 weights {'nq': 48, 'trivia': 48} | examples 96 | passes 1.0 of 1.0 | [{'passes': 1.0, 'nq': 0.0, 'trivia': 0.0}] | minutes 0.2
