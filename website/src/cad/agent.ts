@@ -90,6 +90,7 @@ import { parsePrintLine, PRINT_COMMANDS } from "./w28tisk/parse";
 import { parseTurboLine, TURBO_COMMANDS } from "./w28stroje/parse";
 import { CIRCUIT_COMMANDS, parseCircuitLine } from "./w28obvody/parse";
 import { parseTunnelLine, TUNNEL_COMMANDS } from "./w28tunel/parse";
+import { COUPLE_COMMANDS, parseCoupleLine } from "./w28soubeh/parse";
 import { DEVELOP_COMMANDS, parseDevelopLine } from "./w27rozvin/parse";
 import { shapeSummary } from "./w27rozvin/source";
 import { polylineClose, takeCloseWords } from "./poly-close";
@@ -221,6 +222,7 @@ export type AgentOp =
   | { k: "flow"; cmd: import("./w28potrubi/parse").FlowCmd; line: number }
   /** vlna 28 (SI28-03): vedení tepla v dílu, ohřev v čase a tepelné napětí (w28teplo/) */
   | { k: "heat"; cmd: import("./w28teplo/parse").HeatCmd; line: number }
+  | { k: "couple"; cmd: import("./w28soubeh/parse").CoupleCmd; line: number }
   | { k: "tunnel"; cmd: import("./w28tunel/parse").TunnelCmd; line: number }
   | { k: "channel"; cmd: import("./w28kanaly/parse").ChannelCmd; line: number }
   /** vlna 28 (LT28-02): hydraulika v čase – válec, servo, akumulátor, tlakový ráz, sled kroků (w28hydro/) */
@@ -925,6 +927,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (heat) {
         endBlock();
         ops.push({ k: "heat", cmd: heat, line: no });
+        return;
+      }
+      // souběh proudění a pevnosti (vlna 28, SI28-10) – null = jiný příkaz
+      const both = parseCoupleLine(line);
+      if (both) {
+        endBlock();
+        ops.push({ k: "couple", cmd: both, line: no });
         return;
       }
       // aerodynamický tunel (vlna 28, SI28-04) – null = jiný příkaz
@@ -2380,6 +2389,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...FLOW_COMMANDS,
   ...HEAT_COMMANDS,
   ...TUNNEL_COMMANDS,
+  ...COUPLE_COMMANDS,
   ...CHANNEL_COMMANDS,
   ...HYDRO_COMMANDS,
   ...PNEU_COMMANDS,

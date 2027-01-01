@@ -70,6 +70,7 @@ const KIND: { [K in AgentOp["k"]]: ReplayClass | ((op: Op<K>) => ReplayClass) } 
   flow: "output",
   heat: "output",
   tunnel: "output",
+  couple: "output",
   channel: "output",
   pneu: "output",
   system: "output",

@@ -124,6 +124,13 @@ export default {
     cmd: "heat temperature F1 100 convection rest 10 20",
     note: "Faces without a condition are taken as insulated. Radiation is not calculated.",
   },
+  couple: {
+    what: "Guides you through flow, support and heat. Pressure and temperature from the flow load the part and the verdict says if it passes.",
+    when: "When wind, water or liquid in channels acts on the part and you want to know whether it holds.",
+    steps: ["Choose whether the fluid flows around the part or inside it and enter speed or flow rate.", "Select the face that holds the part and add it as fixed.", "In the Verdict step fix what is red and click Calculate and judge."],
+    cmd: "coupled windtunnel water 15 speed 2 m/s direction +X strength support -Z deflection 0.2 mm",
+    note: "Steady state, shape without deflection. The result supports the design, it is not an approval.",
+  },
   tunnel: {
     what: "Blows air or water at a part or assembly: calculates drag, lift and surface pressure, shows streamlines and a velocity section.",
     when: "When you want to know the force of the flow on the part, where it sheds vortices or which shape variant has less drag.",

@@ -127,6 +127,7 @@ cad-w28-razitko
 cad-w28-potrubi
 cad-w28-teplo
 cad-w28-tunel
+cad-w28-soubeh
 cad-w28-kanaly
 cad-w28-hydraulika
 cad-w28-pneumatika

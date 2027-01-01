@@ -2256,6 +2256,21 @@
    "scenarios": [],
    "rows": 1
   },
+  "souběh tunel": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "souběh proudění": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "souběh kontrola": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "proudění otvory": {
    "cat": "kontrola",
    "scenarios": [],
@@ -3062,6 +3077,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "teplo teplota F1 100 proudění ostatní 10 20"
+  },
+  "couple": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "souběh tunel voda 15 rychlost 2 m/s směr +X pevnost podpora -Z průhyb 0.2 mm"
   },
   "tunnel": {
    "cat": "kontrola",

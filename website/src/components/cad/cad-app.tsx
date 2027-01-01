@@ -290,6 +290,7 @@ const FacePatternPanel = lazyPanel("face-panel", () => import("./w27rozvin/face-
 const TechPanel = lazyPanel("tech-panel", () => import("./tech-panel").then((m) => m.TechPanel)); // vlna 26 (N19-19a): technické podmínky
 const DfmPanel = lazyPanel("dfm-panel", () => import("./dfm-panel").then((m) => m.DfmPanel)); // vlna 26 (AU26-11): kontrola vyrobitelnosti
 const StrengthPanel = lazyPanel("strength-panel", () => import("./strength-panel").then((m) => m.StrengthPanel)); // vlna 28 (MO28-08): výpočet pevnosti
+const CouplePanel = lazyPanel("couple-panel", () => import("./couple-panel").then((m) => m.CouplePanel)); // vlna 28 (SI28-10, SI28-14): průvodce výpočtem
 const TunnelPanel = lazyPanel("tunnel-panel", () => import("./tunnel-panel").then((m) => m.TunnelPanel)); // vlna 28 (SI28-04): aerodynamický tunel
 const ChannelPanel = lazyPanel("channel-panel", () => import("./channel-panel").then((m) => m.ChannelPanel)); // vlna 28 (SI28-05): proudění uvnitř dílu
 const HeatPanel = lazyPanel("heat-panel", () => import("./heat-panel").then((m) => m.HeatPanel)); // vlna 28 (SI28-03): teplo v dílu
@@ -455,6 +456,7 @@ export function CadApp() {
   /** SI28-03: model obarvený podle teploty – stejná pravidla */
   const [printView, setPrintView] = useState<CompareView | null>(null);
   const [heatView, setHeatView] = useState<CompareView | null>(null);
+  const [coupleView, setCoupleView] = useState<CompareView | null>(null);
   const [tunnelView, setTunnelView] = useState<CompareView | null>(null);
   const [channelView, setChannelView] = useState<CompareView | null>(null);
   /** SI28-13: hodnota mapy u kurzoru – mimo stav, aby pohyb myši nepřekresloval aplikaci */
@@ -562,6 +564,7 @@ export function CadApp() {
   const [print3dOpen, setPrint3dOpen] = useState(false);
   const [turboOpen, setTurboOpen] = useState(false);
   const [heatOpen, setHeatOpen] = useState(false);
+  const [coupleOpen, setCoupleOpen] = useState(false);
   const [tunnelOpen, setTunnelOpen] = useState(false);
   const [channelOpen, setChannelOpen] = useState(false);
   const [unrollOpen, setUnrollOpen] = useState(false);
@@ -2292,7 +2295,7 @@ export function CadApp() {
   const mateState: ResultState = mateRec ? resultState(mateRec, { doc: docKeyNow, sig: mateSigNow }) : "unchecked";
   const mateStatus = mateState === "ok" && mateRec ? mateRec : NO_MATES;
   /** otisk toho, co je teď v 3D okně k měření / mapě / dělicí rovině: díl = naposledy postavená geometrie, sestava = listy a polohy */
-  const anyViewResult = !!measureRes || !!cmpView || !!strengthView || !!heatView || !!tunnelView || !!channelView || !!aeroView || !!printView || !!partingZ || !!inspect || !!surfSt.overlay;
+  const anyViewResult = !!measureRes || !!cmpView || !!strengthView || !!heatView || !!tunnelView || !!coupleView || !!channelView || !!aeroView || !!printView || !!partingZ || !!inspect || !!surfSt.overlay;
   const viewSigNow = useMemo(() => (anyViewResult ? (isAsm ? docAsmSig : geoKey(buildDocView)) : ""), [anyViewResult, isAsm, docAsmSig, buildDocView]);
   const viewNow = { doc: docKeyNow, sig: viewSigNow };
   const buildDocViewRef = useRef(buildDocView);
@@ -2305,7 +2308,7 @@ export function CadApp() {
   const measureOk = !!measureRes && resultState(measureRes, viewNow) === "ok";
   const inspectOk = !!inspect && resultState(inspect, viewNow) === "ok";
   /** mapa porovnání s referencí / průhledná tělesa: jen pro dokument a geometrii, pro které vznikly (kritik M3) */
-  const cmpShown = [cmpView, heatView, strengthView, tunnelView, channelView, aeroView, printView].find((v) => v && resultState(v, viewNow) === "ok") ?? null;
+  const cmpShown = [cmpView, heatView, strengthView, tunnelView, coupleView, channelView, aeroView, printView].find((v) => v && resultState(v, viewNow) === "ok") ?? null;
   const probeTip = (p: Vec3 | null, x: number, y: number) => {
     const el = probeEl.current;
     if (!el) return;
@@ -5025,6 +5028,7 @@ export function CadApp() {
           isAsm ? { id: "mbd", label: tr("Barvy tolerancí"), icon: "mbd", tone: "tool", active: asmTol, disabled: !doc.components?.length, why: tr("Sestava nemá žádný díl."), onClick: () => void runAgentRef.current(asmTol ? "barvy podle tolerancí vyp" : "barvy podle tolerancí"), hint: tr("Přepne barvy dílů na barvy tolerancí a zpět. Údaje se zadávají v dílu.") } : { id: "mbd", label: tr("Bez výkresu"), icon: "mbd", tone: "tool", active: mbdOpen, disabled: !hasBody, why: WHY_BODY, onClick: () => setMbdOpen((v) => !v), hint: tr("tolerance, drsnost a závity přímo na plochách modelu; barvy podle významu, legenda, STEP") },
           { id: "dfm", label: tr("Vyrobitelnost"), icon: "dfm", tone: "tool", active: dfmOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setDfmOpen((v) => !v), hint: tr("co na dílu půjde těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, ohyby, tolerance") },
           { id: "print3d", label: tr("3D tisk"), icon: "print3d", tone: "tool", active: print3dOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setPrint3dOpen((v) => !v), hint: tr("poloha na podložce, podpory barevně na dílu, tenké stěny, odhad materiálu a času, soubor 3MF nebo STL s více kusy") },
+          { id: "couple", label: tr("Průvodce výpočtem"), icon: "couple", tone: "tool", active: coupleOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setCoupleOpen((v) => !v), hint: tr("proudění, teplo a pevnost najednou: zadání po krocích a závěr, jestli díl vyhovuje, kde a proč") },
           { id: "strength", label: tr("Pevnost"), icon: "strength", tone: "tool", active: strengthOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setStrengthOpen((v) => !v), hint: tr("napětí, průhyb, bezpečnost, únava a vlastní kmity dílu; model se obarví podle napětí") },
           { id: "heat", label: tr("Teplo v dílu"), icon: "heat", tone: "tool", active: heatOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setHeatOpen((v) => !v), hint: tr("ustálená teplota, ohřev a chladnutí v čase, roztažení a tepelné napětí; model se obarví podle teploty") },
           { id: "channel", label: tr("Proudění v dílu"), icon: "channel", tone: "tool", active: channelOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setChannelOpen((v) => !v), hint: tr("kapalina nebo vzduch v kanálech dílu: tlaková ztráta, rozdělení průtoku, rychlost, proudnice") },
@@ -5977,6 +5981,18 @@ export function CadApp() {
                 onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))}
                 onView={(v) => setHeatView(v && stampResult(v, resultId("compare", docKeyNow, buildDocView, { sig: geoKey(buildDocView) })))}
                 onClose={() => setHeatOpen(false)}
+              />
+            )}
+            {coupleOpen && !isAsm && doc.kind !== "draft" && (
+              <CouplePanel
+                key={`couple:${docKeyNow}`}
+                doc={buildDocView}
+                faces={selFaces}
+                run={(t) => runAgentRef.current(t)}
+                onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))}
+                onView={(v) => setCoupleView(v && stampResult(v, resultId("compare", docKeyNow, buildDocView, { sig: geoKey(buildDocView) })))}
+                onFit={(c, r) => vp.current?.focus(c, r)}
+                onClose={() => setCoupleOpen(false)}
               />
             )}
             {tunnelOpen && doc.kind !== "draft" && (

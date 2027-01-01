@@ -1,0 +1,130 @@
+, díl se při ohřátí nemá kam roztáhnout – dejte mu na jedné straně posuvnou podporu	, das erwärmte Teil kann sich nicht ausdehnen – geben Sie ihm auf einer Seite ein Gleitlager
+{0} m/s je {1} rychlosti zvuku; výpočet platí jen do {2} m/s	{0} m/s sind {1} der Schallgeschwindigkeit; die Berechnung gilt nur bis {2} m/s
+{0}: hustota {1} kg/m³, viskozita {2} mPa·s	{0}: Dichte {1} kg/m³, Viskosität {2} mPa·s
+{0}: mez {1} MPa, žádaná bezpečnost {2}	{0}: Grenze {1} MPa, geforderte Sicherheit {2}
+Bezpečnost	Sicherheit
+bezpečnost {0} ({1}) je žádané {2} tak blízko, že to výpočet nerozhodne – {3}	Sicherheit {0} ({1}) liegt so nahe an der geforderten {2}, dass die Berechnung nicht entscheiden kann – {3}
+bezpečnost {0} je nad žádanou {1}; největší napětí {2} ({3}) – {4}	Sicherheit {0} liegt über der geforderten {1}; größte Spannung {2} ({3}) – {4}
+celý díl se z {0} °C ustálí na teplotě tekutiny {1} °C; jiné zdroje tepla nejsou zadané	das ganze Teil geht von {0} °C auf die Fluidtemperatur {1} °C; andere Wärmequellen sind nicht angegeben
+Co s tím: {0}	Abhilfe: {0}
+Dál: {0}	Weiter: {0}
+díl drží jen posuvné podpory – zkontrolujte, že se nemůže posunout ani otočit	das Teil wird nur von Gleitlagern gehalten – prüfen Sie, dass es sich weder verschieben noch drehen kann
+díl drží plochy {0}	das Teil wird von den Flächen {0} gehalten
+díl nemá otvor, kterým by tekutina mohla téct	das Teil hat keine Öffnung, durch die das Fluid strömen könnte
+Díl ohřívá i něco jiného než tekutina	Das Teil wird auch durch etwas anderes als das Fluid erwärmt
+Díl se ohřeje o	Das Teil erwärmt sich um
+díl se prohne o {0} mm a proud by se tím změnil; výpočet počítá s tvarem bez průhybu	das Teil biegt sich um {0} mm durch, was die Strömung ändern würde; gerechnet wird mit der unverformten Form
+Dovolený průhyb (0 = nezadáno)	Zulässige Durchbiegung (0 = nicht angegeben)
+dovolený průhyb není zadaný – posoudí se jen pevnost	zulässige Durchbiegung nicht angegeben – beurteilt wird nur die Festigkeit
+Držení	Lagerung
+hledám otvory dílu	Öffnungen des Teils werden gesucht
+chybí podpora – vyberte plochu, za kterou je díl držený	Lager fehlt – wählen Sie die Fläche, an der das Teil gehalten wird
+chybí, čím je díl držený (pevnost podpora -Z)	es fehlt, woran das Teil gehalten wird (festigkeit lager -Z)
+jen zkontroluje zadání před výpočtem: co chybí, co je mimo meze a co program předpokládá	prüft nur die Eingabe vor der Berechnung: was fehlt, was außerhalb der Grenzen liegt und was das Programm annimmt
+kmity, otáčky a cykly počítá samostatný příkaz pevnost	Schwingungen, Drehzahl und Lastwechsel berechnet der eigene Befehl festigkeit
+Kolem dílu	Um das Teil
+Kolik tepla tekutina odvede, si program spočítá sám z rychlosti a tekutiny.	Wie viel Wärme das Fluid abführt, berechnet das Programm selbst aus Geschwindigkeit und Fluid.
+materiál „{0}“ nemá v programu modul pružnosti – změňte materiál dílu, nebo zadejte E=, nu=, Re=, Rm=	für den Werkstoff „{0}“ kennt das Programm keinen E-Modul – ändern Sie den Werkstoff oder geben Sie E=, nu=, Re=, Rm= ein
+materiál „{0}“ nemá v programu vodivost – zadejte lambda= a c=	für den Werkstoff „{0}“ kennt das Programm keine Wärmeleitfähigkeit – geben Sie lambda= und c= ein
+Meze výpočtu: ustálený stav, proudění se počítá kolem nezdeformovaného dílu, materiál je pružný s hodnotami pro 20 °C. Kmitání od vírů, rázy v potrubí, síly od hadic a zátek a tlak hloubky vody v tom nejsou. Je to výpočet, ne schválený návrh.	Grenzen der Berechnung: stationär, Strömung um das unverformte Teil, elastischer Werkstoff mit Werten für 20 °C. Wirbelerregte Schwingungen, Druckstöße, Kräfte von Schläuchen und Stopfen und der Tiefendruck des Wassers sind nicht enthalten. Dies ist eine Berechnung, keine freigegebene Auslegung.
+na výstupu není zadaný tlak – počítá se, že tekutina vytéká volně; u tlakového okruhu zadejte tlak na výstupu	am Auslass ist kein Druck angegeben – es wird freier Ausfluss angenommen; bei einem Druckkreis geben Sie den Druck am Auslass ein
+napětí {0} ({1}) dává bezpečnost {2}, žádaná je {3} – {4}	Spannung {0} ({1}) ergibt Sicherheit {2}, gefordert ist {3} – {4}
+napětí {0} nejde posoudit, mez kluzu materiálu program nezná – {1}	Spannung {0} ist nicht beurteilbar, die Streckgrenze ist dem Programm nicht bekannt – {1}
+napětí se se zjemněním sítě ještě mění	die Spannung ändert sich bei feinerem Netz noch
+Nejdřív vyberte plochu v modelu.	Wählen Sie zuerst eine Fläche im Modell.
+Nejmenší tlak na povrchu	Kleinster Druck auf der Oberfläche
+Největší napětí	Größte Spannung
+Největší posunutí	Größte Verschiebung
+Největší tlak na povrchu	Größter Druck auf der Oberfläche
+nejvyšší teplota {0} je dovoleným {1} tak blízko, že to výpočet nerozhodne	höchste Temperatur {0} liegt so nahe an den zulässigen {1}, dass die Berechnung nicht entscheiden kann
+nejvyšší teplota {0} je nad dovolenými {1}	höchste Temperatur {0} liegt über den zulässigen {1}
+NEOVĚŘENO, ALE S VELKOU REZERVOU: i třikrát větší zatížení od proudu by díl unesl; {0}	NICHT VERIFIZIERT, ABER MIT GROSSER RESERVE: das Teil trüge auch die dreifache Strömungslast; {0}
+NEOVĚŘENO: {0}	NICHT VERIFIZIERT: {0}
+NEROZHODNUTO: {0}	NICHT ENTSCHIEDEN: {0}
+ohřátí se bere z teploty tekutiny, za slovem pevnost se nezadává	die Erwärmung folgt aus der Fluidtemperatur und wird nach dem Wort festigkeit nicht angegeben
+Olej VG 46	Öl VG 46
+Otvor {0}	Öffnung {0}
+otvory vypíše samostatný příkaz proudění otvory	Öffnungen listet der eigene Befehl strömung öffnungen auf
+počítá se jeden díl, otevřená je sestava – otevřete díl, který chcete posoudit	berechnet wird ein einzelnes Teil, geöffnet ist eine Baugruppe – öffnen Sie das zu beurteilende Teil
+Počítám pevnost	Festigkeit wird berechnet
+Počítám proudění	Strömung wird berechnet
+Počítám teplo a pevnost	Wärme und Festigkeit werden berechnet
+pod 0,001 mm	unter 0,001 mm
+pod 0,01 MPa	unter 0,01 MPa
+proud je na tento díl příliš pomalý nebo hustý (Reynoldsovo číslo {0}), výpočet by se neustálil	die Strömung ist für dieses Teil zu langsam oder zu zäh (Reynoldszahl {0}), die Berechnung würde sich nicht einpendeln
+proudění kolem dílu ho rovnou zatíží: tlak na povrchu a teplota tekutiny přejdou do pevnosti a program řekne, jestli díl vyhovuje, kde je nejslabší a proč; počítá tunel, podle potřeby teplo, a pevnost po sobě	die Strömung um das Teil belastet es direkt: Oberflächendruck und Fluidtemperatur gehen in die Festigkeit ein, und das Programm sagt, ob das Teil hält, wo es am schwächsten ist und warum; rechnet Windkanal, bei Bedarf Wärme, und Festigkeit nacheinander
+proudění, teplo a pevnost najednou: zadání po krocích a závěr, jestli díl vyhovuje, kde a proč	Strömung, Wärme und Festigkeit auf einmal: Eingabe in Schritten und ein Urteil, ob das Teil hält, wo und warum
+průhyb {0} ({1}) je do dovolených {2} – {3}	Durchbiegung {0} ({1}) liegt innerhalb der zulässigen {2} – {3}
+průhyb {0} ({1}) je dovoleným {2} tak blízko, že to výpočet nerozhodne – {3}	Durchbiegung {0} ({1}) liegt so nahe an den zulässigen {2}, dass die Berechnung nicht entscheiden kann – {3}
+průhyb {0} ({1}) je nad dovolenými {2} – {3}	Durchbiegung {0} ({1}) liegt über den zulässigen {2} – {3}
+Průvodce	Assistent
+Průvodce výpočtem	Berechnungsassistent
+první slovo je tunel (kolem dílu), nebo proudění (uvnitř dílu)	das erste Wort ist windkanal (um das Teil) oder strömung (im Teil)
+přes 1000	über 1000
+Přestup tepla	Wärmeübergang
+přestup tepla je mimo ověřený rozsah vzorců, teploty jsou jen orientační	der Wärmeübergang liegt außerhalb des verifizierten Bereichs der Formeln, die Temperaturen sind nur Richtwerte
+přestup tepla na smáčených plochách se dopočítá z proudění (nejistota asi {0} %)	der Wärmeübergang an den benetzten Flächen wird aus der Strömung berechnet (Unsicherheit etwa {0} %)
+při {0} °C už pevnost a tuhost materiálu klesá; výpočet bere hodnoty pro 20 °C	bei {0} °C nehmen Festigkeit und Steifigkeit des Werkstoffs bereits ab; gerechnet wird mit Werten für 20 °C
+při {0} už pevnost a tuhost materiálu klesá, výpočet bere hodnoty pro 20 °C	bei {0} nehmen Festigkeit und Steifigkeit des Werkstoffs bereits ab, gerechnet wird mit Werten für 20 °C
+Přidat posuvnou	Gleitlager hinzufügen
+Přidat vetknutí	Einspannung hinzufügen
+Reynoldsovo číslo asi {0} je nad mezí sítě ({1}): tlak i síla vyjdou jen orientačně a závěr bude s výhradou	Reynoldszahl etwa {0} liegt über der Netzgrenze ({1}): Druck und Kraft sind nur Richtwerte und das Urteil erhält einen Vorbehalt
+Reynoldsovo číslo asi {0} je v ověřeném rozsahu	Reynoldszahl etwa {0} liegt im verifizierten Bereich
+Síla proudu na díl	Strömungskraft auf das Teil
+síla přenesená do pevnosti se od výsledku proudění liší o {0} %	die in die Festigkeit übertragene Kraft weicht vom Strömungsergebnis um {0} % ab
+souběh	kopplung
+souběh [kontrola] tunel vzduch 20 rychlost 40 m/s [výška 3000 m] … | proudění voda 80 vstup 1 průtok 20 l/min výstup 2 … [teplo zdroj 50 …] pevnost podpora <plochy> [bezpečnost 1,5] [průhyb 0,2 mm] [obrázek]	kopplung [prüfen] windkanal luft 20 geschwindigkeit 40 m/s [höhe 3000 m] … | strömung wasser 80 einlass 1 durchfluss 20 l/min auslass 2 … [wärme quelle 50 …] festigkeit lager <Flächen> [sicherheit 1.5] [durchbiegung 0.2 mm] [bild]
+souběh počítá ustálený stav, čas se nezadává – ohřev v čase počítá příkaz teplo	kopplung berechnet den stationären Zustand, Zeit wird nicht angegeben – die Erwärmung über die Zeit berechnet der Befehl wärme
+Souběh proudění a pevnosti „{0}“: {1}	Kopplung von Strömung und Festigkeit „{0}“: {1}
+souběh: {0}	kopplung: {0}
+souběh: u materiálu dílu program nezná vodivost – zadejte lambda= a c= za slovem teplo	kopplung: die Wärmeleitfähigkeit des Werkstoffs ist nicht bekannt – geben Sie lambda= und c= nach dem Wort wärme ein
+souběh: u vlastní tekutiny program nezná vodivost a měrné teplo, teplo s ní nespočítá – zvolte vodu, olej nebo vzduch, nebo nechte teplo stranou	kopplung: für ein eigenes Fluid kennt das Programm weder Wärmeleitfähigkeit noch Wärmekapazität und kann keine Wärme berechnen – wählen Sie Wasser, Öl oder Luft oder lassen Sie die Wärme weg
+souběh: všechny obtékané plochy už mají jinou tepelnou podmínku, tekutina by díl nechladila ani nehřála	kopplung: alle umströmten Flächen haben schon eine andere Wärmebedingung, das Fluid würde das Teil weder kühlen noch erwärmen
+souběh: žádná plocha neodpovídá „{0}“ (ploch celkem {1}) – čísla ploch ukáže: měřit plocha vše	kopplung: keine Fläche entspricht „{0}“ (insgesamt {1} Flächen) – Flächennummern zeigt: messen fläche alle
+součet sil v podporách sedí s prouděním do {0} %	die Summe der Lagerkräfte stimmt mit der Strömung auf {0} % überein
+Spočítat a posoudit	Berechnen und beurteilen
+tekutina má stejnou teplotu jako díl, teplo ho nezatíží	das Fluid hat dieselbe Temperatur wie das Teil, Wärme belastet es nicht
+tekutina se v dílu ohřeje o {0} °C	das Fluid erwärmt sich im Teil um {0} °C
+Teplota dílu	Teiletemperatur
+teplota tekutiny není zadaná, díl se zatíží jen tlakem	Fluidtemperatur nicht angegeben, das Teil wird nur durch Druck belastet
+teplota vzduchu podle standardní atmosféry {0} °C	Lufttemperatur nach Standardatmosphäre {0} °C
+tlak působí na stěny, kterých se tekutina dotýká; vnější povrch je bez tlaku	Druck wirkt auf die vom Fluid berührten Wände; die Außenfläche ist drucklos
+Tlak za výstupem	Druck hinter dem Auslass
+totéž pro tekutinu uvnitř dílu: tlak na stěny kanálů a teplota kapaliny zatíží díl	dasselbe für Fluid im Teil: Druck auf die Kanalwände und die Fluidtemperatur belasten das Teil
+tření {0} je rozložené rovnoměrně na obtékaný povrch	die Reibung {0} ist gleichmäßig auf die umströmte Oberfläche verteilt
+u materiálu „{0}“ program nezná mez kluzu – napětí spočítá, ale neposoudí; zadejte Re=	für „{0}“ kennt das Programm keine Streckgrenze – es berechnet die Spannung, beurteilt sie aber nicht; geben Sie Re= ein
+u podpory {0} ({1}) dává bezpečnost {2}, tam ale výpočet špičku přehání; dál od ní je {3} a žádaná je {4} – {5}	am Lager ergibt {0} ({1}) Sicherheit {2}, dort übertreibt die Berechnung aber die Spitze; weiter weg sind es {3}, gefordert ist {4} – {5}
+u vlastní tekutiny program nezná vodivost a měrné teplo – teplo nechte stranou, nebo zvolte vodu, olej či vzduch	für ein eigenes Fluid kennt das Programm weder Wärmeleitfähigkeit noch Wärmekapazität – lassen Sie die Wärme weg oder wählen Sie Wasser, Öl oder Luft
+ukázat	zeigen
+Uvnitř dílu	Im Teil
+Vetknutí drží plochu pevně (svar, sešroubování). Posuvná ji drží jen kolmo, díl se po ní může roztáhnout.	Eine Einspannung hält die Fläche fest (Schweißnaht, Verschraubung). Ein Gleitlager hält sie nur senkrecht, das Teil kann sich entlang ausdehnen.
+Vyberte v modelu plochu.	Wählen Sie eine Fläche im Modell.
+Výkon na plochu	Leistung auf Fläche
+výška mění jen vzduch – u jiné tekutiny ji nezadávejte	die Höhe ändert nur Luft – geben Sie sie bei einem anderen Fluid nicht an
+výška patří k obtékání vzduchem, ne k proudění v dílu	die Höhe gehört zur Umströmung mit Luft, nicht zur Strömung im Teil
+vyztužte díl, nebo výsledek ověřte zkouškou	versteifen Sie das Teil oder prüfen Sie das Ergebnis im Versuch
+Vzduch podle výšky letu	Luft nach Flughöhe
+vzduch ve výšce {0} m	Luft in {0} m Höhe
+ZADÁNÍ JDE SPOČÍTAT, ALE POZOR: {0}	EINGABE IST BERECHENBAR, ABER ACHTUNG: {0}
+ZADÁNÍ JE ÚPLNÉ	EINGABE IST VOLLSTÄNDIG
+ZADÁNÍ NEJDE SPOČÍTAT: {0}	EINGABE IST NICHT BERECHENBAR: {0}
+zadejte menší prvek (síť)	geben Sie ein kleineres Element ein (Netz)
+zadejte mez kluzu (Re=)	geben Sie die Streckgrenze ein (Re=)
+zadejte mez kluzu pro tuto teplotu (Re=)	geben Sie die Streckgrenze für diese Temperatur ein (Re=)
+zadejte rychlost proudu	geben Sie die Strömungsgeschwindigkeit ein
+Závěr	Urteil
+zesilte díl v tomto místě, zaoblete kout, podepřete ho blíž, nebo zvolte pevnější materiál{0}	verstärken Sie das Teil an dieser Stelle, runden Sie die Ecke aus, stützen Sie es näher ab oder wählen Sie einen festeren Werkstoff{0}
+zkontrolujte napojení na podporu: zaoblení a skutečné upnutí	prüfen Sie den Anschluss am Lager: Ausrundung und tatsächliche Einspannung
+zvětšete tloušťku, přidejte žebro nebo další podporu	vergrößern Sie die Dicke, fügen Sie eine Rippe oder ein weiteres Lager hinzu
+zvolte otvor, kterým tekutina vtéká	wählen Sie die Öffnung, durch die das Fluid eintritt
+zvolte otvor, kterým tekutina vytéká	wählen Sie die Öffnung, durch die das Fluid austritt
+zvyšte rychlost nebo průtok, zvětšete chlazenou plochu, nebo snižte výkon	erhöhen Sie Geschwindigkeit oder Durchfluss, vergrößern Sie die gekühlte Fläche oder senken Sie die Leistung
+Žádaná bezpečnost	Geforderte Sicherheit
+#!dynamic
+Souběh proudění a pevnosti (souběh …)	Kopplung von Strömung und Festigkeit (kopplung …)
+zadání souběhu nejde spočítat: {0}	die Eingabe der Kopplung ist nicht berechenbar: {0}
+díl při proudění nevyhovuje: {0}	das Teil hält der Strömung nicht stand: {0}
+souběh – pozor: {0}	kopplung – Achtung: {0}
+doplň nebo oprav, co věta jmenuje, a kontrolu spusť znovu (souběh kontrola …)	ergänze oder korrigiere, was der Satz nennt, und starte die Prüfung erneut (kopplung prüfen …)
+zesil díl v místě, které závěr jmenuje, přidej podporu nebo zaoblení, nebo sniž rychlost, tlak či teplotu	verstärke das Teil an der genannten Stelle, ergänze ein Lager oder eine Ausrundung oder senke Geschwindigkeit, Druck oder Temperatur
+výsledek nepředávej jako jistý: zkus jemnější výpočet (jemně) a menší prvek (síť), jinak ověř zkouškou	gib das Ergebnis nicht als sicher weiter: versuche eine feinere Berechnung (fein) und ein kleineres Element (netz), sonst prüfe es im Versuch
