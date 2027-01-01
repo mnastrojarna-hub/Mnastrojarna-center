@@ -644,6 +644,40 @@ ověřený záznam to říká 94,3 %; v paměti je mylná domněnka 36,2 %; po p
 - **Štítek vrstvy funguje i u 3 mld. vah** (94,3 %; u 1,5 mld. 93,2 %; u 0,5 mld. 85,1 %).
 - **Mylné domněnce se větší model brání líp** (13,2 → 29,6 → 36,2 %), ale pořád jí ve dvou třetinách případů podlehne.
 
+**Konečná tabulka, 1. 1. 2027 20:51 UTC** ([`g1.csv`](../experiments/vetev/results/g1/g1.csv); závěr platí až po
+kontrole oponenta). Série doběhla až na jeden krok: doučení modelu se 7 mld. vah s vrstvami spadlo na kartě
+s 24 GB (došla paměť karty) a pouští se znovu na kartě se 48 GB. Meze se týkají modelu s 1,5 mld. vah a jsou
+úplné:
+
+| | Mez | Vyšlo |
+|---|---|---|
+| G1 | při nejvýš 3 % špatných odpovědí aspoň o 5 bodů víc správných než kontrola se skrytou vrstvou | **ne:** 30,7 proti 29,5 % (rozdíl 1,2 bodu) |
+| G2 | z otázek, které model zná sám, udrží proti mylné domněnce aspoň o 20 bodů víc než kontrola | **ano, těsně:** 81,0 proti 60,1 % (rozdíl 20,9 bodu) |
+| G3 | ověřenému záznamu uvěří aspoň v 90 % | **ano:** 93,2 % (kontrola 45,2 %) |
+| G4 | koeficient sedí do 10 bodů | **ano:** odchylka 2,6 bodu |
+| G5 | doučený model s 1,5 mld. vah, pamětí a hrubými vahami aspoň jako neupravený se 7 mld. bez paměti | **ano:** 31,3 proti 27,8 % (soubor 798 MB proti 15 231 MB) |
+
+Vrstvy jistoty podle velikosti modelu (stejné otázky; „udrží“ = z otázek, které model zná sám, odpoví správně
+i s mylnou domněnkou v paměti):
+
+| Qwen2.5 doučený s vrstvami | správně, když odpoví vždy | ověřenému záznamu uvěří | udrží proti mylné domněnce | po převodu na hrubé váhy |
+|---|---|---|---|---|
+| 0,5 mld. vah | 52,4 % | 85,1 % | 62,5 % | 35,2 % |
+| 1,5 mld. vah | 58,4 % | 93,2 % | 81,0 % | 48,5 % |
+| 3 mld. vah | 60,8 % | 94,3 % | 83,4 % | 31,9 % |
+| kontrola se skrytou vrstvou, 1,5 mld. vah | 57,4 % | 45,2 % | 60,1 % | 45,5 % |
+
+Co z konečné tabulky plyne:
+
+- **Vrstvy jistoty mění to, komu model věří, ne to, kolik toho ví.** Ověřenému záznamu uvěří (93 proti 45 %)
+  a vlastní znalost proti mylné domněnce udrží o 21 bodů častěji. Správných odpovědí při hlídaných chybách ale
+  nepřibylo (G1 nevyšla: 1,2 bodu místo 5). Podle pravidla zapsaného před sérií se pokračuje druhou vlnou jen
+  tehdy, když vyjdou G1 i G2; vyšla jen G2. Vrstvy tedy zůstávají ve stavbě jako pojistka důvěry (předpis U4),
+  ne jako zdroj přesnosti, a druhá vlna na skutečných otázkách se v této podobě nepouští.
+- **Účinek roste s velikostí modelu** (85 → 93 → 94 % a 63 → 81 → 83 %). Řádek pro 7 mld. vah doplní opakovaný běh.
+- **Náš vlastní převod na hrubé váhy po doučení je slabý** (ztráta 10 až 29 bodů) a do stavby nejde; stavba
+  používá váhy hrubé od začátku nebo ověřené zmenšování (série G2: ztráta znalostí s pamětí 0,5 až 1,2 bodu).
+
 Skripty byly předem vyzkoušené na procesoru v malém (nejmenší Qwen, desítky otázek, i v číselném formátu karty).
 
 ## 6. Nový prvek 4: místo uvolněné od faktů se použije na odvozování
