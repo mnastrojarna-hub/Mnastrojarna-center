@@ -29,7 +29,7 @@ SERIES = os.environ.get("G1_SERIES", "g1")          # g1: the first series; g1b:
 NAME = "adn-" + SERIES
 # what a series downloads from the repository (the first file is the script that is started) and which results are copied
 PLAN = {"g1": (["adn/gpu/run.sh", "adn/gpu/g1.py"], "res_*.json g1.csv *.log"),
-        "g1b": (["adn/gpu/run2.sh", "adn/gpu/twins.py", "adn/experiments/vetev/world.py", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out w1/*.json w2/*.json"),
+        "g1b": (["adn/gpu/run2.sh", "adn/gpu/twins.py", "adn/experiments/vetev/world.py", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out w1/*.json w2/*.json w2/*.npz"),
         "g2": (["adn/gpu/run3.sh", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g2_*.json g2*.csv *.log"),
         "g4": (["adn/gpu/run4.sh", "adn/gpu/g4.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g4_*.json g4data.json g4*.csv *.log")}
 # the third series on two machines at once: g2a runs the models up to 4 billion weights, g2b the two with 8 billion

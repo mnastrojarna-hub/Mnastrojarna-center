@@ -2,7 +2,7 @@
  "card": "NVIDIA A40",
  "cloud": "SECURE",
  "price": 0.59,
- "commit": "4de1ad520123cb7ab9827b312345f370559434bc",
+ "commit": "6568b052ad795259bbc1645fac9608c240fe86b6",
  "created": "2027-01-01T13:57:31Z",
  "started": "2027-01-01T13:58:05Z",
  "deleted": null
