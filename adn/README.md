@@ -66,6 +66,10 @@ analogie a zdroj nápadů, ne jako důkaz:
 10. **Postup:** základ z převzatých dílů → nový prvek 1 → nový prvek 2 → nový prvek 3 → jejich kombinace.
     U každého dílu se zároveň hlídá, jestli se umí zlepšovat sám (kapitola 5a).
 11. Firemní pošta a třídění zpráv se nesledují.
+12. **Nápad se zkouší v podobě, ve které byl myšlen: učený společně se sítí** (majitel, 1. 1. 2027). Všechny
+    majitelovy návrhy (šachovnice, hemisféry, pyramida, odborníci a hodnotitelé, paměť, vrstvy jistoty) počítají
+    s tím, že se díl učí při tréninku. Zkouška na hotovém modelu bez učení je jen levná předzkouška. Když
+    nevyjde, zavírá se jen podoba „přidáno na hotový model“, nápad sám zůstává otevřený a měří se s učením.
 
 ## 3. Přebíráme: základ z nejlepšího, co je ověřené
 
@@ -121,7 +125,7 @@ znovu.
 | 2 | **Celá hromada na jednom modelu s jedním číslem kvality; co se stane, když se jeden díl vyjme** | jen dvojice dílů (dokument 16, díra C-1) | odpověď, jestli se zisky násobí, nebo perou | série G2 |
 | 3 | Uvažuje model zbavený faktů při stejné velikosti líp? (nový prvek 4) | nenašlo se (díra A-2) | pravidlo, kolik vah paměť uvolní na uvažování | běží, série G1b |
 | 4 | Malý model, který ověřenému záznamu uvěří, chybný odmítne a řekne, jak si je jistý (nový prvek 2) | kusy zvlášť a jen od 7 mld. vah (díra A-5) | paměť, které se dá věřit, i u malého modelu | běží, série G1 |
-| 5 | Nahradí malý model s rostoucí pamětí časem větší model? Křivka v čase na pevné sadě otázek. | postupy od silnějšího učitele zvednou slabší model o 4,5 až 18,8 bodu (D2); křivka v čase chybí (díra D-3). Před pokusem doplnit rešerši o učení malého modelu z odpovědí velkého za provozu. | samozdokonalování jako přímá úspora: velký model je potřeba čím dál méně | série G4 |
+| 5 | Nahradí malý model s rostoucí pamětí časem větší model? Křivka v čase na pevné sadě otázek. | postupy od silnějšího učitele zvednou slabší model o 4,5 až 18,8 bodu (D2); křivka v čase existuje jen jinde: třídění, úlohy s výběrem, počty s modelem ve službě (volání velkého modelu 59 → 31 %). Pro otevřené otázky a malý model do 8 mld. vah se nenašla (7 hledání; dokument 16, D16 až D20 a díry D-3, D-6, D-8). | samozdokonalování jako přímá úspora: velký model je potřeba čím dál méně | série G4 |
 | 6 | Jedna adresa pro paměť i pro výběr části sítě (nový prvek 1) | adresa z vnitřního stavu sítě (A14); díra A-7 | hledání i výběr výpočtu jedním krokem | série G5 |
 | 7 | Zamčená, strojem ověřená vrstva paměti jako kontrolní otázky na hodnotitele (zúžený prvek 2b) | kusy zvlášť (díra D-1) | hodnotitelé se měří bez člověka | série G4 |
 | 8 | Tři hodnoty vah u směsi odborníků: málo počítaných vah a zároveň málo bitů | hrubé váhy bez učení u největší směsi (díra B-5) | paměť i výpočet zároveň | po sérii G3 |
@@ -252,11 +256,30 @@ v [docs/15-adn-r-vyzkumna-vetev.md](docs/15-adn-r-vyzkumna-vetev.md). Stránka s
 ## 7. Ověřené slepé cesty (zavřeno)
 
 Zavřená je vždy jen konfigurace ve třetím sloupci. V tabulce jsou cesty zavřené vlastním měřením. Cesty, které
-vyvrátil někdo jiný (rešerše 1. 1. 2027, 46 položek s konfigurací a zdrojem), jsou v
+vyvrátil někdo jiný (rešerše 1. 1. 2027, 53 položek s konfigurací a zdrojem), jsou v
 [dokumentu 16](docs/16-plan-stavby.md) u každé oblasti. Nejdůležitější z nich: obyčejné zaokrouhlení na 2 bity
 bez učení; prořezání vah jako cesta beze ztráty; přepínání mezi dvěma modely; vypínání částí hotové sítě;
 doučování faktů do vah; opakované doučování na vlastních výstupech; učení proti hodnotiteli, který nezná správnou
 odpověď; pokyn v zadání jako náhrada naučené důvěry a naučeného „nevím“.
+
+**Oprava výkladu (majitel, 1. 1. 2027).** Prvních pět řádků tabulky a řádek o smyčce se zkoušely na hotových
+modelech, bez společného učení, protože nebyla grafická karta. Nejsou to zkoušky majitelových návrhů: ty byly
+vždy myšlené jako učené při tréninku (pravidlo 12). Zavřená je jen podoba „přidáno na hotový model“. Kde stojí
+naučená podoba každého návrhu:
+
+| Návrh majitele v podobě, jak byl myšlen (učený se sítí) | Stav |
+|---|---|
+| Šachovnice: váhy s málo hodnotami učené při tréninku | ověřené jinde a převzaté: model se třemi hodnotami váhy je 7,5× menší (tvrdí výrobce; dokument 16, oblast B). Kontrola těch čísel a otázka „co s pamětí“: série G2. Vlastní učení: série G3. |
+| Výběr části sítě podle otázky; skupiny vah pro obory | ověřené jinde a převzaté: směs odborníků učená od začátku, počítá se pětina vah (dokument 16, C1 a B9) |
+| Paměť, se kterou se síť učí | ověřené jinde u 382 mil. vah (přesnost faktů jako model s 18× více vahami; A5). Naše měření: vložený odstavec 31,6 %, po doučení s pamětí 57 až 58 % (série G1). Od 1 mld. vah od nuly neměřeno (díra A-1). |
+| Vrstvy jistoty v paměti, zamčená vrstva | nové, učené: 93 % proti 45 % (série G1, předběžně) |
+| Pyramida malý → velký učená společně | naučený předčasný výstup je ověřený a převzatý (1,8 až 2,2× rychleji; C12). Malý model, který se za provozu učí od velkého: křivka pro otevřené otázky chybí (díra D-3), série G4. Vnořené modely učené společně: rešerše běží (1. 1. 2027). |
+| Dvě hemisféry učené společně | podoba „síť a paměť“ je nový prvek 2 a 4 (běží). Podoba „dvě sítě učené společně“: nehledáno a neměřeno, rešerše běží (1. 1. 2027). |
+| Odborníci a hodnotitelé učení společně | nehledáno zvlášť, rešerše běží (1. 1. 2027). Známé meze platí i při učení: hodnotitel, který nezná správnou odpověď, naučí přesvědčovat (dokument 16, slepá cesta D4); samotné verdikty bez dodané opravy přidají málo (naše měření v umělém světě, učeno). |
+
+Co platí i pro naučenou podobu (měřeno s učením): mylné domněnce v paměti síť uvěří (umělý svět: vždy; skutečné
+otázky po doučení: brání se jen o 10 bodů líp než kontrola). Kola R01–R16 se učila, ale na sítích s desítkami
+tisíc vah a na bajtových tabulkách; o jazykových modelech neříkají nic a nápady nezavírají.
 
 | Co | Proč je zavřeno | V jaké konfiguraci padlo | Co zavřené není |
 |---|---|---|---|
@@ -285,7 +308,7 @@ nejde doučit Qwen.
 | G1b | Svět pravidel v několika velikostech sítě a na třech losováních; dva veřejné modely stejné velikosti, jeden s pamětí a druhý bez, doučené na skládání faktů; naše dvě sítě ze světa faktů na třech pořadích učení | nový prvek 4 (díra A-2) | běží na druhé kartě od 1. 1. 2027 ([run2.sh](gpu/run2.sh)). Řada síly rušení paměti byla stažena: je známá z cizích měření. |
 | G2 | **Hromada z převzatých dílů** na veřejných modelech, bez učení: neupravený Qwen3 (0,6 až 8 mld. vah), veřejný model se třemi hodnotami váhy stejné velikosti, malý čtenář učený na dodaný text; každý bez paměti a s pamětí. Jedno číslo kvality a megabajty pro všechny řádky, potom vždy jeden díl vyjmout. Na ní otázka 1 z kapitoly 4: vrátí paměť modelu se třemi hodnotami váhy znalosti, o které přišel? | převzatá stavba; nové jsou otázky 1 a 2 z kapitoly 4 | připraveno a vyzkoušeno v malém ([run3.sh](gpu/run3.sh)); meze M1–M6 zapsané před prvním během v [dokumentu 15](docs/15-adn-r-vyzkumna-vetev.md), kap. 7; čeká na schválení stroje |
 | G3 | Jádro na uvažování učené v hrubých vahách spolu s pamětí | nový prvek 3 | po G2 |
-| G4 | Samozdokonalování na skutečných otázkách s převzatými pojistkami; křivka v čase; zamčená vrstva jako kontrolní otázky | nový prvek 2b a otázky 5 a 7 z kapitoly 4 | po G2 |
+| G4 | Samozdokonalování na skutečných otázkách s převzatými pojistkami. Proud 20 až 50 tisíc otevřených otázek; malý model (Qwen3 4 a 8 mld. vah, přesné váhy a 4 bity) si plní paměť z odpovědí většího. Každých 1 000 otázek: kolik otázek ještě potřebuje velký model a kolik umí malý sám na pevné sadě. Čtyři větve podle toho, co se do paměti zapisuje: nic; jen vlastní odpovědi, které hodnotitel potvrdil; jen opravy od učitele s postupem; obojí. K tomu zamčená vrstva jako kontrolní otázky. Kontroly: stejně dlouhý text bez obsahu, náhodný záznam, pevná kaskáda bez paměti. Brána se nastaví znovu s pamětí (jinak se úspora neprojeví: dokument 16, slepá cesta D16). | nový prvek 2b a otázky 5 a 7 z kapitoly 4; návrh podle rešerše z 1. 1. 2027 | po G2 |
 | G5 | Jedna adresa pro síť i paměť | nový prvek 1 | po G3 |
 
 První rozpočet majitele je 1000 Kč. Série G1 má čas učení omezený skriptem na nejvýš 11 hodin jedné karty s 24 GB;

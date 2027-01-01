@@ -8,6 +8,8 @@ seznam končí: v dírách, které jsou vypsané na konci každé oblasti.
 **Jak to vzniklo.** 1. 1. 2027 prošli čtyři pomocní agenti čtyři oblasti (znalosti mimo váhy, zmenšení modelu,
 levnější výpočet odpovědi, samozdokonalování). Každý hledal, otevřel původní práce a vypsal, co je v nich
 změřeno. Celkem přes 50 hledání a přes 200 otevřených prací. Sám jsem četl jejich výpisy, ne každou práci.
+Téhož dne přibyla pátá rešerše k otázce, jestli malý model s rostoucí pamětí časem nahradí větší (40 hledání,
+23 plných textů): díly D16 až D20, slepé cesty D15 až D21 a díry D-8 a D-9.
 
 **Jak to číst.**
 
@@ -185,6 +187,11 @@ U každého dílu je napsáno, jestli je **beze ztráty** (výstup je stejný ja
 | D13 | Způsob měření zlepšování v čase | Úlohy jdou proudem; po každé se paměť upraví; zvlášť pevná sada na konec. | jen měření | zamčená sada; zpětná vazba z úlohy až po ní | [Evo-Memory](https://arxiv.org/abs/2511.20857); [StreamBench](https://arxiv.org/abs/2406.08747); [EvoMemBench](https://arxiv.org/abs/2605.18421) | kód | proudy stovek až tisíců úloh |
 | D14 | Ochrana zápisu: jen nezávislé důkazy, původ, odolnost proti podvržení | Kopie jednoho zdroje se nepočítají jako nezávislé: chybná povýšení 59,7 % → 4,0 % (umělé zkoušky). Shrnutí nad neměnným záznamem: 54 % méně čteného textu při skoro stejné přesnosti. | méně chybných a podvržených záznamů | tři výsledky (přijmout, odmítnout, k posouzení); neměnný záznam | [GovMem](https://arxiv.org/abs/2607.02579); [TierMem](https://arxiv.org/abs/2602.17913); [PerMIT](https://arxiv.org/abs/2610.28987) | – | na skutečných záznamech slabé: ze 133 kandidátů nebyl žádný bezpečný k samočinnému povýšení |
 | D15 | Systém upravuje vlastní nástroje, verze se archivují | Úspěšnost oprav programů 20 → 50 %; jinde 17 → 53 %. | úspěšnost | pískoviště, archiv verzí, každá změna ověřena zkouškou | [Darwin Gödel Machine](https://arxiv.org/abs/2505.22954); [SICA](https://arxiv.org/abs/2504.15228) | kód | velké modely ve službě, velký výpočet |
+| D16 | Malý model si za provozu plní paměť postupy od silnějšího modelu a velký je potřeba čím dál méně | Slabý model ve službě (GPT-3.5) a silný (Gemini 2.0 Flash), slovní úlohy z počtů, proudy 9 500 až 20 000 úloh: podíl úloh poslaných silnému modelu 59,4 → 30,8 %, 46,3 → 32,4 %, 49,3 → 23,7 %; přesnost celku +0,8 až +6,4 bodu; slabý model sám 15,0 → 48,1 %. V paměti je 71 až 75 % správných záznamů a podíl se s růstem nemění. Křivka roste a pak se ustálí. | velký model je potřeba asi 2× méně | záznam se uloží, jen když si je silný model jistý; brána nastavená znovu s pamětí | [Inter-Cascade](https://arxiv.org/abs/2509.22984) (TMLR 2026) | kód v příloze | čísla autorů; model ve službě, odpověď je číslo. U modelu s 8 mld. vah to v téže práci nevyšlo (slepá cesta D15) |
+| D17 | Totéž u modelů s 2 až 4 mld. vah, otázky s výběrem z možností, které se opakují | Qwen3.5 2 mld. vah s pamětí odpovědí modelu se 14 mld. vah, 5 000 kroků: celek 76,7 až 87,4 % správně (velký model sám 76,4 až 85,0 %; malý sám 37,1 až 50,0 %). Podíl otázek vyřízených z paměti v čase roste. | velký model se volá jen pro nové otázky | malý model rozhoduje, jestli odpoví z paměti | [MemBoost](https://arxiv.org/abs/2603.26557) | – | čísla autorů; otázky se doslova opakují; otevřené otázky autoři nezkoušeli |
+| D18 | Odpovědi velkého modelu jako příklady pro malý, otevřené otázky | Gemma 2 se 2 mld. vah s příklady z odpovědí modelu s 27 mld.: vyhraje až 60 % srovnání proti velkému při dvojnásobné propustnosti; propustnost 1,4 až 5,9×. Zisk se nasytí při 2 až 12 tisících uložených příkladů. | propustnost 1,4 až 5,9× | směrovač rozhodne, kdo odpoví; příklady se vybírají podle kvality | [IC-Cache](https://arxiv.org/abs/2501.12689) | stránka projektu | čísla autorů; zásoba příkladů je připravená předem, neroste za provozu |
+| D19 | Brána u uložené odpovědi: každý záznam má vlastní práh, chyba zůstane pod nastavenou mezí | Proudy 45 až 150 tisíc dotazů. Mez chyby drží i v **nezávislém přeměření**; to ale našlo jen 1 až 4 % dotazů vyřízených z paměti (autoři udávali 18 až 40 %). Dvě vrstvy (prověřené odpovědi a zbytek) s hodnotitelem mimo cestu odpovědi: podíl odpovědí z prověřené vrstvy 8,2 → 19,4 %. | méně volání modelu při zaručené chybě | práh u každého záznamu; prověřená vrstva jen ke čtení | [vCache](https://arxiv.org/abs/2502.03771) (ICLR 2026), přeměření [2611.40702](https://arxiv.org/abs/2611.40702); [Krites](https://arxiv.org/abs/2602.13165) | kód | jen paměť hotových odpovědí, bez malého modelu; u druhé práce dokonalý hodnotitel |
+| D20 | Poznámka od učitele se uloží, jen když s ní žák úlohu, kterou předtím nezvládl, opravdu zvládne | Qwen3 se 14 mld. vah: matematika 71,7 → 76,0 %, počty 86,1 → 88,2 %; bez té kontroly 84,6 %. Jinde modely se 4 až 8 mld. vah s pamětí od učitele: +3,4 až +27,2 bodu na úlohách s nástroji, dva žáci učitele předčili. | úspěšnost | zápis jen po ověřené opravě | [AgentBrew](https://arxiv.org/abs/2607.16851); [AMD](https://arxiv.org/abs/2608.07169) | kód první práce | čísla autorů; paměť se po stavbě nemění |
 
 ### D. Slepé cesty a známé způsoby selhání (jen v uvedené konfiguraci)
 
@@ -202,16 +209,27 @@ U každého dílu je napsáno, jestli je **beze ztráty** (výstup je stejný ja
 - **D12. Přímé přepisování faktů ve vahách** se po mnoha úpravách zhroutí. [2401.07453](https://arxiv.org/abs/2401.07453).
 - **D13. Vrácení změny nevrátí všechno**: nasazená změna změnila 17 % výsledků úloh. [2610.27465](https://arxiv.org/abs/2610.27465).
 - **D14. Samotné shrnování** ztrácí znalosti (zůstane 36,8 % po třech kolech).
+- **D15. Obecné rady od učitele zhorší žáka s 8 mld. vah** (Qwen3-VL 8 mld., učitel GPT-4o, počty, jen 60 úloh): 66,7 → 36,7 %. Žák převezme styl bez čísel a přestane počítat. Postup rozepsaný po krocích vrátí 65,0 %, tedy bez zisku. [2509.22984](https://arxiv.org/abs/2509.22984), příloha. Zavřené není: opravy s rozepsaným postupem, jiné úlohy, větší zkouška.
+- **D16. Brána nastavená bez paměti si zlepšení žáka nevšimne**: žák je až o 10 bodů lepší, velký model se volá stejně často. Úspora se ukáže, až když se brána nastaví znovu s pamětí. Tamtéž.
+- **D17. Vrátit nejbližší uloženou odpověď jako odpověď**: podíl výher 50 → 18 % (IC-Cache); při volném prahu špatná odpověď u 11 až 34 % dotazů ([2611.40702](https://arxiv.org/abs/2611.40702)).
+- **D18. Záznam chybné odpovědi s verdiktem „špatně“ neučí**; pomáhají jen vlastní odpovědi potvrzené jako správné (lékařské určování 52,9 → 70,6 %, otázky na dva fakty 48,5 → 54,8 %). Modely ve službě. [StreamBench](https://arxiv.org/abs/2406.08747). Shoduje se s naším měřením v umělém světě.
+- **D19. Zisk z paměti zkušeností může zmizet při poctivé kontrole**: obyčejný agent se stejně dlouhým zadáním dosáhne stejně (tři známé paměti, úlohy na webu; [2606.15017](https://arxiv.org/abs/2606.15017), souhrn). Proto kontrola „stejně dlouhý text bez obsahu“ v každém našem pokusu s pamětí.
+- **D20. Opakovaný převod do vah z vlastních průběhů se u Qwen3 se 4 a 8 mld. vah zhroutí**: zisk v prvním kole, potom pod výchozí model. Drží jen převod zásad, po krocích a z průběhů učitele. [2606.04703](https://arxiv.org/abs/2606.04703).
+- **D21. Malý čtenář selže první, když paměť roste**: Qwen3 s 8 mld. vah překročí povolený počet kroků tam, kde modely s 32 a 235 mld. vydrží. [2605.07313](https://arxiv.org/abs/2605.07313), souhrn.
 
 ### D. Díry: co se nenašlo změřené
 
 - **D-1. Zamčená, strojem ověřená vrstva paměti, která zároveň slouží jako sada kontrolních otázek na hodnotitele.** Jednotlivé kusy existují, nikdo je nespojil. (1 cílené a 4 příbuzná hledání.) To je zúžený nový prvek 2b.
-- **D-2. Zlepšování pamětí zkušeností u malého modelu s hrubými vahami** (0,5 až 8 mld. vah, 4 bity a méně). (1 hledání.)
-- **D-3. Jestli rostoucí paměť časem dovolí menšímu modelu nahradit větší**, měřeno na jedné pevné sadě jako křivka v čase. Jen dílčí doklady.
+- **D-2. Zlepšování pamětí zkušeností u malého modelu s hrubými vahami** (0,5 až 8 mld. vah, 4 bity a méně). Nejblíž: čtenáři ve 4 bitech bez rostoucí paměti; nic u 3 bitů a méně. (4 hledání.)
+- **D-3. Jestli rostoucí paměť časem dovolí menšímu modelu nahradit větší: křivka v čase pro otevřené otázky, žák do 8 mld. vah, paměť plněná za provozu odpověďmi většího modelu, pevná zkušební sada.** Křivka existuje pro třídění, pro úlohy s výběrem a pro počty s modelem ve službě (D16, D17). Čtyři nejbližší práce minou vždy jednu podmínku; jedna to sama píše („průběh od prázdné paměti zbývá popsat“, [2603.23013](https://arxiv.org/abs/2603.23013)). (7 hledání.)
 - **D-4. Pravidelný převod do vah jen z ověřených průběhů, s pevnou bránou a návratem, přes mnoho kol.** (2 hledání.)
-- **D-5. Dlouhý provoz.** Nejdelší ověřený proud má 2 294 úloh; nic v desítkách tisíc.
-- **D-6. Odkud růst opravdu je: z verdiktů, nebo z dodaných oprav.** Naše zjištění z umělého světa (z oprav, ne z verdiktů) má blízkou ozvěnu ve dvou pracích, přímý rozklad se nenašel.
+- **D-5. Dlouhý provoz.** Proudy nad 20 000 dotazů existují jen pro paměť hotových odpovědí (až 210 000) a pro třídění (25 000). U malého modelu s pamětí plněnou od učitele na otevřených otázkách nic. (2 hledání.)
+- **D-6. Odkud růst opravdu je: z verdiktů, nebo z dodaných oprav.** Naše zjištění z umělého světa (z oprav, ne z verdiktů) má ozvěnu ve třech pracích (jen verdikty: D18; jen opravy; verdikt spouští opravu: D20), přímý rozklad v jednom pokusu se nenašel. (5 hledání.)
 - **D-7. Všechny tři dohromady** (pravděpodobnost u záznamu, brána s ověřovatelem, převod do vah). Jen doklady po dvojicích.
+- **D-8. Paměť s prověřenou vrstvou a pravděpodobností u záznamu, ze které čte malý model.** Ověřené je to jen pro paměť hotových odpovědí (D19). Nikdo nesrovnal „jen prověřená vrstva“ proti „všechno“ u malého žáka. (2 hledání.)
+- **D-9. Převod do vah jako křivka přes mnoho kol a paměť proti vahám na jednom proudu.** Jen třídění, jediný převod, nebo tři kola. (4 hledání.)
+
+Podklad k D16 až D21 a k dírám D-2 až D-9: rešerše z 1. 1. 2027, 40 hledání, 66 souhrnů, 23 plných textů. Všechna čísla jsou tvrzení autorů, kromě přeměření u D19.
 
 ---
 
