@@ -22,6 +22,13 @@ Deriving is measured on them.
         keys: memory hard  things rules apart  questions (millions)  mix_fact mix_one (the rest: two steps)
               d layers heads hidden  batch lr seed (of the training)  world (seed of the world)
               init=NAME    start from the finished network of another run in OUT_DIR (NAME.pt)
+              split=1      a generator of its own for the names, the facts, the rules, the pairs kept apart and the
+                           layers: the rules stay the same when the number of things changes, and the things of a
+                           smaller world are the first things of a larger one (opponent's review, part 2; series G1d).
+                           split=0 (the default) is the world of the earlier series, draw for draw.
+              plain=P      with split=1: the share of things whose two properties follow from the two pieces of the
+                           name by a simple rule (one small list for each piece); the rest are random.  The spread of
+                           the values is the same; only how much there is to remember changes.
               until=0.99   stop as soon as this share of the fact questions is answered right (0: never)
               group codes parts shared table_start   the chessboard of net.py: weights as sums of entries of a table
                     (group=4 codes=256: 2 bits a weight; group=1 codes=3: three values of a weight), learned with the
@@ -64,21 +71,35 @@ VOCAB, LENGTH, WRONG = KIND + 3, 13, 0.4
 BITS_PER_WEIGHT = 3.6  # adopted: arxiv.org/abs/2505.24832
 DEFAULT = dict(memory=1, hard=1.0, things=60_000, rules=200, apart=0.2, questions=8.0, mix_fact=0.3, mix_one=0.4,
                d=64, layers=3, heads=4, hidden=0, groups=0, active=0, table=0, table_start=0.0, group=0, codes=256, parts=1, shared=1, batch=512, lr=2e-3, seed=0, world=0,
-               init="", until=0.0)
+               init="", until=0.0, split=0, plain=0.0)
 SETS = ("fact", "one_seen", "one_apart", "two_seen", "two_apart", "fact_bare", "one_apart_bare", "fact_wrong", "one_apart_wrong")
 
 
 class World:
     def __init__(self, c):
-        rng = np.random.default_rng(1000 + c["world"])
         self.E, self.R = E, R = c["things"], c["rules"]
-        codes = rng.permutation(PIECES * PIECES)[:E]
-        self.name = np.stack([codes // PIECES, codes % PIECES], 1)
-        self.fact = rng.integers(0, V, (E, 2))
-        self.table = rng.integers(0, V, (R, V, V))
-        self.apart = rng.random((E, R)) < c["apart"]  # pairs (thing, rule) never asked in training
-        self.apart2 = rng.random((R, R)) < c["apart"]  # pairs of rules never asked one after the other
-        self.tier = np.where(rng.random(E) < c["hard"], 1, 3)
+        if c.get("split"):
+            gen = lambda part: np.random.default_rng([1000 + c["world"], part])
+            codes = gen(0).permutation(PIECES * PIECES)[:E]
+            self.name = np.stack([codes // PIECES, codes % PIECES], 1)
+            g = gen(1)
+            self.fact = g.integers(0, V, (E, 2))
+            by_piece = np.stack([g.permutation(PIECES) % V for _ in range(2)])  # every value for the same number of pieces
+            simple = g.random(E) < c.get("plain", 0.0)
+            self.fact[simple] = np.stack([by_piece[0][self.name[simple, 0]], by_piece[1][self.name[simple, 1]]], 1)
+            g = gen(2)
+            self.table, self.apart2 = g.integers(0, V, (R, V, V)), g.random((R, R)) < c["apart"]
+            self.apart = gen(3).random((E, R)) < c["apart"]
+            self.tier = np.where(gen(4).random(E) < c["hard"], 1, 3)
+        else:  # one generator for everything, as in the series before G1d: the rules change with the number of things
+            rng = np.random.default_rng(1000 + c["world"])
+            codes = rng.permutation(PIECES * PIECES)[:E]
+            self.name = np.stack([codes // PIECES, codes % PIECES], 1)
+            self.fact = rng.integers(0, V, (E, 2))
+            self.table = rng.integers(0, V, (R, V, V))
+            self.apart = rng.random((E, R)) < c["apart"]  # pairs (thing, rule) never asked in training
+            self.apart2 = rng.random((R, R)) < c["apart"]  # pairs of rules never asked one after the other
+            self.tier = np.where(rng.random(E) < c["hard"], 1, 3)
         self.mix = [c["mix_fact"], c["mix_one"], 1 - c["mix_fact"] - c["mix_one"]]
 
     def draw(self, rng, n):

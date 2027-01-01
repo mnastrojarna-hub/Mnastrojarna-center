@@ -76,7 +76,9 @@ def levels_of(folder, n):
             assert seen.all(), (name, "the two halves do not cover every test question")
             ok2 = tuned.argmax(1) == gold
             arms.update(sign_on_plain=(ok, own), tuned_margin=(ok2, margin(tuned)), tuned_sign=(ok2, sure))
+            d = ok2.astype(np.float64) - ok.astype(np.float64)  # the same questions with and without tuning
             notes[name] = dict(megabytes=b["megabytes"], right_plain=round(100 * float(ok.mean()), 2), right_tuned=round(100 * float(ok2.mean()), 2),
+                               drop=100 * float(d.mean()), drop_95=196 * float(d.std(ddof=1) / np.sqrt(len(d))),
                                curve=[h["curve"] for h in halves], train_minutes=[round(h["train_seconds"] / 60, 1) for h in halves])
         out[name] = arms
     return out, notes
@@ -112,7 +114,23 @@ def table(folder, records, csv):
     dev = np.zeros(n, bool); dev[rng.permutation(n)[: n // 2]] = True
     test, dev = ~dev & have, dev & have
     subject = first["subject"]
-    rows, keep = [], {}
+    rows, keep, ctx = [], {}, {}
+
+    def measure(t, arm, kind, lv, limits, allowed, which):
+        """one pyramid on the test half.  Returns the row of the table (rounded, for reading), who took each question, the
+        levels, and the unrounded numbers: the limits are decided from those (opponent's review, part 2)."""
+        names, ok, sure, cost, top_ok, full = ctx[t, arm]
+        take = run(lv, limits, sure[:, test])
+        right = np.stack([ok[m][test] for m in lv])[take, np.arange(int(test.sum()))]
+        exact = dict(saving=full / price(lv, take, cost)[which], lost=100 * (float(top_ok[test].mean()) - float(right.mean())),
+                     below=100 * float((take < len(lv) - 1).mean()), take_dev=run(lv, limits, sure[:, dev]))
+        row = dict(kind=kind, top=t, arm=arm, allowed=allowed, accounting=("separate", "nested")[which], chosen=" ".join(names[m] for m in lv[:-1]),
+                   saving=round(exact["saving"], 3), lost_points=round(exact["lost"], 2), share_below_top=round(exact["below"], 1),
+                   shares=" ".join(f"{100 * float((take == k).mean()):.1f}" for k in range(len(lv))), right=round(100 * float(right.mean()), 2),
+                   right_top=round(100 * float(top_ok[test].mean()), 2))
+        rows.append(row)
+        return row, take, lv, exact
+
     for name, arms in L.items():
         for arm, (ok, sure) in arms.items():
             rows.append(dict(kind="level", level=name, arm=arm, right=round(100 * float(ok[mine].mean()), 2), sorts_right_from_wrong=round(area(np.asarray(sure)[mine], ok[mine]), 4)))
@@ -127,17 +145,7 @@ def table(folder, records, csv):
             ok = np.stack([placed(L[m][arm][0]).astype(bool) for m in names] + [top_ok])
             sure = np.stack([placed(L[m][arm][1], -np.inf) for m in names] + [np.zeros(n, np.float32)])
             cost, top = [OURS[m] for m in names] + [full], len(names)
-
-            def measure(kind, lv, limits, allowed, which):
-                take = run(lv, limits, sure[:, test])
-                right = np.stack([ok[m][test] for m in lv])[take, np.arange(int(test.sum()))]
-                lost = float(top_ok[test].mean() - right.mean()) * 100
-                row = dict(kind=kind, top=t, arm=arm, allowed=allowed, accounting=("separate", "nested")[which], chosen=" ".join(names[m] for m in lv[:-1]),
-                           saving=round(full / price(lv, take, cost)[which], 3), lost_points=round(lost, 2), share_below_top=round(100 * float((take < len(lv) - 1).mean()), 1),
-                           shares=" ".join(f"{100 * float((take == k).mean()):.1f}" for k in range(len(lv))), right=round(100 * float(right.mean()), 2),
-                           right_top=round(100 * float(top_ok[test].mean()), 2))
-                rows.append(row)
-                return row, take, lv
+            ctx[t, arm] = (names, ok, sure, cost, top_ok, full)
 
             # the ceiling (knows the right answers): as right as the top, each question at the cheapest level that is right
             right = np.stack([ok[m] for m in range(top + 1)])
@@ -151,23 +159,37 @@ def table(folder, records, csv):
                     for kind, pool in (("chosen", fits), ("best_pair", [f for f in fits if len(f[0]) == 2]), ("best_deep", [f for f in fits if len(f[0]) > 2])):
                         if pool and (kind == "chosen" or (which == 0 and allowed == ALLOWED[0])):
                             lv, limits, _ = min(pool, key=lambda f: f[2])
-                            keep[kind, t, arm, allowed, which] = measure(kind, lv, limits, allowed, which)
+                            keep[kind, t, arm, allowed, which] = measure(t, arm, kind, lv, limits, allowed, which)
                     if which == 0 and allowed == ALLOWED[0]:
                         lv = list(range(top + 1))
-                        keep["all", t, arm] = measure("all_levels", lv, fit(lv, sure, ok, cost, dev, allowed, which)[0], allowed, which)
+                        keep["all", t, arm] = measure(t, arm, "all_levels", lv, fit(lv, sure, ok, cost, dev, allowed, which)[0], allowed, which)
                         if "14B" in names:  # V1: the pair 14 billion -> top
                             lv = [names.index("14B"), top]
-                            keep["pair14", t, arm] = measure("pair_14B", lv, fit(lv, sure, ok, cost, dev, allowed, which)[0], allowed, which)
+                            keep["pair14", t, arm] = measure(t, arm, "pair_14B", lv, fit(lv, sure, ok, cost, dev, allowed, which)[0], allowed, which)
+    # the levels chosen for the taught sign, run with unmodified models and the plain margin (their own thresholds): the two
+    # arms of V2 on the same levels.  Added after the opponent's review, part 2; before any result of the series was read.
+    for t in Z:
+        a = keep.get(("chosen", t, "tuned_sign", ALLOWED[0], 0))
+        if a and (t, "plain") in ctx:
+            names, ok, sure, cost = ctx[t, "plain"][:4]
+            lv = [names.index(m) for m in a[0]["chosen"].split()] + [len(names)]
+            keep["same", t] = measure(t, "plain", "same_levels_as_taught", lv, fit(lv, sure, ok, cost, dev, ALLOWED[0], 0)[0], ALLOWED[0], 0)
     # V6: by subject, the share of questions settled by the small levels in the chosen taught pyramid under the largest top
     big = "110B" if "110B" in Z else list(Z)[-1]
-    per, key = [], ("chosen", big, "tuned_sign", ALLOWED[0], 0)
+    per, apart, key = [], None, ("chosen", big, "tuned_sign", ALLOWED[0], 0)
     if key in keep:
-        row, take, lv = keep[key]
+        row, take, lv, exact = keep[key]
         chosen = row["chosen"].split()
-        small = np.isin(take, [k for k, m in enumerate(chosen) if OURS[m] <= SMALL])
+        which_small = [k for k, m in enumerate(chosen) if OURS[m] <= SMALL]
+        small, small_dev = np.isin(take, which_small), np.isin(exact["take_dev"], which_small)
         per = sorted((100 * float(small[subject[test] == s].mean()), s) for s in sorted(set(subject[test])))
         for share, s in per:
             rows.append(dict(kind="subject", top=big, arm="tuned_sign", subject=s, group=GROUP_OF.get(s), share_small_levels=round(share, 1)))
+        # the same, with the subjects put in order on the threshold half and measured on the test half (no circle)
+        order = sorted((float(small_dev[subject[dev] == s].mean()), s) for s in sorted(set(subject[dev])) if (subject[test] == s).any())
+        fifth = max(1, len(order) // 5)
+        share = lambda group: float(np.mean([100 * float(small[subject[test] == s].mean()) for _, s in group]))
+        apart = (share(order[-fifth:]), share(order[:fifth]))
     pd.DataFrame(rows).to_csv(csv, index=False)
     pd.set_option("display.width", 250); pd.set_option("display.max_rows", 500)
     frame = pd.DataFrame([r for r in rows if r["kind"] != "subject"]).dropna(axis=1, how="all")
@@ -182,32 +204,58 @@ def table(folder, records, csv):
         print(f"{label}: {'no result yet' if met is None else 'met' if met else 'NOT met'}. {text}")
 
     g = lambda *k: keep.get(k)
+    E = lambda r: r[3]  # the unrounded numbers of a measured pyramid
+    QUALITY = 1.5  # points: the loss against the top that V2 allows on the test half; the added checks use the same
+    added = []  # checks added after the opponent's review, part 2 (the limits V1 to V7 stay as written before the first run)
+
     a, b = g("pair14", big, "tuned_sign"), g("pair14", big, "plain")
-    say("V1 (the adopted part works in this family)", None if not (a and b) else a[0]["share_below_top"] - b[0]["share_below_top"] >= 10,
+    say("V1 (the adopted part works in this family)", None if not (a and b) else E(a)["below"] - E(b)["below"] >= 10,
         "" if not (a and b) else f"pair 14B -> {big}, allowed 1 point: the 14B level keeps {a[0]['share_below_top']} % of the questions with the taught sign (measured loss "
         f"{a[0]['lost_points']}), {b[0]['share_below_top']} % unmodified with the plain margin (measured loss {b[0]['lost_points']})")
-    a, b = g("chosen", big, "tuned_sign", ALLOWED[0], 0), g("chosen", big, "plain", ALLOWED[0], 0)
-    say("V2 (the taught pyramid gets much more of the ceiling)", None if not (a and b) else a[0]["saving"] >= 1.5 * b[0]["saving"] and a[0]["lost_points"] <= 1.5,
-        "" if not (a and b) else f"top {big}, chosen levels, separate models: taught {a[0]['saving']}x (levels {a[0]['chosen']}; measured loss {a[0]['lost_points']}), "
-        f"the same levels unmodified {b[0]['saving']}x (levels {b[0]['chosen']}; measured loss {b[0]['lost_points']})")
+    if a and b:
+        added.append(("V1+ (both arms lose at most 1.5 points on the test half)", max(E(a)["lost"], E(b)["lost"]) <= QUALITY, f"measured losses {E(a)['lost']:.2f} and {E(b)['lost']:.2f}"))
+    a, b, same = g("chosen", big, "tuned_sign", ALLOWED[0], 0), g("chosen", big, "plain", ALLOWED[0], 0), g("same", big)
+    say("V2 (the taught pyramid gets much more of the ceiling)", None if not (a and b) else E(a)["saving"] >= 1.5 * E(b)["saving"] and E(a)["lost"] <= QUALITY,
+        "" if not (a and b) else f"top {big}, separate models: taught {a[0]['saving']}x (levels {a[0]['chosen']}; measured loss {a[0]['lost_points']}), "
+        f"unmodified with its own best levels {b[0]['saving']}x (levels {b[0]['chosen']}; measured loss {b[0]['lost_points']})")
+    if a and same:
+        added.append(("V2+ (the same levels in both arms)", E(a)["saving"] >= 1.5 * E(same)["saving"] and E(a)["lost"] <= QUALITY,
+                      f"levels {a[0]['chosen']}: taught {E(a)['saving']:.3f}x (loss {E(a)['lost']:.2f}), unmodified {E(same)['saving']:.3f}x (loss {E(same)['lost']:.2f})"))
     low = g("chosen", "14B", "tuned_sign", ALLOWED[0], 0)
-    say("V3 (the bigger the top, the more the taught pyramid saves)", None if not (a and low) else a[0]["saving"] >= 2 * low[0]["saving"],
+    say("V3 (the bigger the top, the more the taught pyramid saves)", None if not (a and low) else E(a)["saving"] >= 2 * E(low)["saving"],
         "" if not (a and low) else f"taught pyramid: top {big} {a[0]['saving']}x, top 14B {low[0]['saving']}x")
+    if a and low:
+        added.append(("V3+ (both tops lose at most 1.5 points on the test half)", max(E(a)["lost"], E(low)["lost"]) <= QUALITY, f"measured losses: top {big} {E(a)['lost']:.2f}, top 14B {E(low)['lost']:.2f}"))
     deep, two = g("best_deep", big, "tuned_sign", ALLOWED[0], 0), g("best_pair", big, "tuned_sign", ALLOWED[0], 0)
-    say("V4 (more levels pay when each has its own taught sign)", None if not (deep and two) else deep[0]["saving"] >= 1.1 * two[0]["saving"],
+    say("V4 (more levels pay when each has its own taught sign)", None if not (deep and two) else E(deep)["saving"] >= 1.1 * E(two)["saving"],
         "" if not (deep and two) else f"top {big}: the best taught pyramid with two or more levels under the top {deep[0]['saving']}x (levels {deep[0]['chosen']}; loss "
         f"{deep[0]['lost_points']}), the best taught pair {two[0]['saving']}x (level {two[0]['chosen']}; loss {two[0]['lost_points']})")
-    say("V5 (a saving of an order is within reach)", None if not a else a[0]["saving"] >= 3 and a[0]["lost_points"] <= 1.0,
+    if deep and two:
+        added.append(("V4+ (at the same quality: the deeper pyramid loses at most 0.25 points more than the pair)", E(deep)["saving"] >= 1.1 * E(two)["saving"] and E(deep)["lost"] <= E(two)["lost"] + 0.25,
+                      f"measured losses: deeper {E(deep)['lost']:.2f}, pair {E(two)['lost']:.2f}"))
+    say("V5 (a saving of three times is reached)", None if not a else E(a)["saving"] >= 3 and E(a)["lost"] <= 1.0,
         "" if not a else f"top {big}, taught levels, separate models: {a[0]['saving']}x at a measured loss of {a[0]['lost_points']} points")
     if per:
         fifth = max(1, len(per) // 5)
         lo, hi = np.mean([p[0] for p in per[:fifth]]), np.mean([p[0] for p in per[-fifth:]])
         say("V6 (in a part of the subjects the small levels are enough)", hi - lo >= 30,
             f"share settled by the levels up to 7 billion weights: the easiest fifth of subjects {hi:.1f} %, the hardest fifth {lo:.1f} % ({per[-1][1]} {per[-1][0]:.0f} %, {per[0][1]} {per[0][0]:.0f} %)")
+        added.append(("V6+ (the subjects put in order on the other half of the questions, measured on the test half)", apart[0] - apart[1] >= 30,
+                      f"the fifth of subjects that was easiest on the threshold half {apart[0]:.1f} %, the hardest fifth {apart[1]:.1f} %"))
     else:
         say("V6 (in a part of the subjects the small levels are enough)", None, "")
-    drop = {m: round(note["right_tuned"] - note["right_plain"], 2) for m, note in notes.items()}
-    say("V7 (teaching the sign does not spoil the answers)", None if not drop else min(drop.values()) >= -1.0, f"tuned minus unmodified, points of right answers: {drop}")
+    drop = {m: note["drop"] for m, note in notes.items()}
+    say("V7 (teaching the sign does not spoil the answers)", None if not drop else min(drop.values()) >= -1.0,
+        "tuned minus unmodified, points of right answers (with the 95 % range of the difference on the same questions): "
+        + ", ".join(f"{m} {note['drop']:+.2f} (+-{note['drop_95']:.2f})" for m, note in notes.items()))
+    if drop:
+        added.append(("V7+ (also the lower end of the 95 % range stays above -1 point)", min(note["drop"] - note["drop_95"] for note in notes.values()) >= -1.0, ""))
+    print("==== ADDED CHECKS (opponent's review, part 2; written before any result was read; the limits above are unchanged) ====")
+    for label, met, text in added:
+        say(label, met, text)
+    print("What this series cannot show: one net trained with all levels inside it (the levels here are separate models); the tops got five"
+          " examples in the question and the levels none; the thresholds and the test use the halves of one set of questions, so a chosen"
+          " pyramid still needs a fresh set of questions before it is called confirmed.")
     print("==== WHAT DOES WHAT (no limit) ====")
     for t in Z:
         line = [f"{arm} {g('chosen', t, arm, ALLOWED[0], 0)[0]['saving']}x (loss {g('chosen', t, arm, ALLOWED[0], 0)[0]['lost_points']})" for arm in ARMS if g("chosen", t, arm, ALLOWED[0], 0)]
