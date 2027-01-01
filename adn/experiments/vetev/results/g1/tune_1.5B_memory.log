@@ -1,0 +1,17 @@
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 8277.91it/s]
+out of memory: batch halved to 16
+out of memory: batch halved to 8
+0.25 s per step of 8 questions; the full plan is 12604 steps = 0.87 h; the budget of 1.0 h allows 14465 steps
+14:55:22 {"step": 50, "loss": 1.2338, "own_answer_right": 0.375, "seconds": 11} of 12604
+14:55:31 {"step": 100, "loss": 1.4642, "own_answer_right": 0.375, "seconds": 20} of 12604
+14:55:41 {"step": 150, "loss": 1.8615, "own_answer_right": 0.25, "seconds": 29} of 12604
+14:55:50 {"step": 200, "loss": 1.8812, "own_answer_right": 0.25, "seconds": 39} of 12604
+14:56:00 {"step": 250, "loss": 1.391, "own_answer_right": 0.25, "seconds": 48} of 12604
+14:56:09 {"step": 300, "loss": 0.8587, "own_answer_right": 0.5, "seconds": 58} of 12604
+14:56:19 {"step": 350, "loss": 0.8444, "own_answer_right": 0.5, "seconds": 67} of 12604
+14:56:28 {"step": 400, "loss": 1.0203, "own_answer_right": 0.375, "seconds": 76} of 12604
+14:56:38 {"step": 450, "loss": 1.5585, "own_answer_right": 0.375, "seconds": 86} of 12604
+14:56:47 {"step": 500, "loss": 0.4654, "own_answer_right": 0.5, "seconds": 95} of 12604
+14:56:56 {"step": 550, "loss": 0.9271, "own_answer_right": 0.5, "seconds": 105} of 12604
+14:57:06 {"step": 600, "loss": 0.4528, "own_answer_right": 0.5, "seconds": 114} of 12604
+14:57:15 {"step": 650, "loss": 0.7743, "own_answer_right": 0.375, "seconds": 124} of 12604
