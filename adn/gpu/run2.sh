@@ -71,6 +71,10 @@ for m in $TWINS; do case $m in tiny:*) continue;; esac
   done
 done
 [ $got = yes ] && export HF_HUB_OFFLINE=1
+# The model library would otherwise fetch speed-up parts for the card from the hub when a model is loaded, which the
+# download above does not cover and which fails without the network (seen on 1 Jan 2027: all runs failed within a minute).
+# Switched off, the models run on the library's own plain code.
+export USE_HUB_KERNELS=NO
 KEEP=$JOBS; JOBS=3
 for h in $HOPS; do for s in $TWSEEDS; do for m in $TWINS; do
   name=tw_$(basename $m | tr -c 'A-Za-z0-9\n' '_')_h${h}_s$s
@@ -78,7 +82,7 @@ for h in $HOPS; do for s in $TWSEEDS; do for m in $TWINS; do
 done; done; done; wait
 names=$(ls tw_*.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
 [ -n "$names" ] && python $CODE/twins.py table $W twins.csv $names > twins.out 2>&1
-touch twins.done; say "done twins"; JOBS=$KEEP; unset HF_HUB_OFFLINE
+touch twins.done; say "done twins"; JOBS=$KEEP; unset HF_HUB_OFFLINE USE_HUB_KERNELS
 fi
 
 # 3. the world of facts (new element 2 with 2b): our own two findings repeated on three orders of training - the
@@ -94,12 +98,17 @@ done; wait
 for s in $SEEDS; do (   # the three orders of training side by side, each into its own files
   names=$(cd w1 && ls n*_s$s.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
   [ -f w1/b0_s$s.json ] && python $CODE/world.py table w1 $W/facts_s$s.csv b0_s$s $names > facts_s$s.out 2>&1
-  for n in $names; do for a in "" "teach=0.5 cap=0.97"; do
+  [ -f life_s$s.csv ] || for n in $names; do for a in "" "teach=0.5 cap=0.97"; do
     python $CODE/world.py life w1 $n $W/life_s$s.csv seed=$s $a >> life_s$s.out 2>&1
+  done; done
+  # the opponent's check of 1 January 2027: the second variant changed two things at once (corrections are supplied, and
+  # the certainty of a record is capped); here each of the two alone, so that all four combinations are measured
+  [ -f life2_s$s.csv ] || for n in $names; do for a in "cap=0.97" "teach=0.5"; do
+    python $CODE/world.py life w1 $n $W/life2_s$s.csv seed=$s $a >> life2_s$s.out 2>&1
   done; done ) &
 done; wait
 touch facts.done; say "done facts"
 fi
 
-echo "=== G1B RESULTS BEGIN ==="; for f in rules_w?.csv facts_s?.csv twins.csv; do [ -f $f ] && { echo "--- $f"; cat $f; }; done; echo "=== G1B RESULTS END ==="
+echo "=== G1B RESULTS BEGIN ==="; for f in rules_w?.csv facts_s?.csv life2_s?.csv twins.csv; do [ -f $f ] && { echo "--- $f"; cat $f; }; done; echo "=== G1B RESULTS END ==="
 say "series finished"
