@@ -256,9 +256,10 @@ export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM, wid
   }
   const freshA = !ia.free || ib.free > 0;
   const freshB = !ib.free || ia.free > 0;
-  if ((!freshA && !meshCache.has(`${ka}|0`)) || (!freshB && !meshCache.has(`${kb}|0`))) return null;
-  const a0 = meshOf(ka, a, 0, freshA);
-  const b0 = a0 ? meshOf(kb, b, 0, freshB) : null;
+  // LT28-15: ve velké sestavě se hrubá síť zaplatí i tady – šikmý nosník má v obálce tisíce dílů, od kterých je metry daleko (přesně 20 s na dvojici)
+  if (!wide && ((!freshA && !meshCache.has(`${ka}|0`)) || (!freshB && !meshCache.has(`${kb}|0`)))) return null;
+  const a0 = meshOf(ka, a, 0, wide || freshA);
+  const b0 = a0 ? meshOf(kb, b, 0, wide || freshB) : null;
   if (!a0 || !b0) return null;
   // w24r11: L0 dvojici posledně nerozhodla a L1 ano (zuby v záběru – spojitá kontrola se ptá stokrát za sebou) → rovnou L1,
   // dokud mezera nevzroste nad několikanásobek odchylky L0 (jen pořadí testů – rozhoduje vždy síť s mezí odchylky)
