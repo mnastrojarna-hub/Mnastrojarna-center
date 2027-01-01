@@ -7,6 +7,15 @@ const PAGES = { cs: ["/online-cad", "Prohlédnout ve 3D", "Motor", "Celá motork
 let bad = 0;
 const ok = (c, m) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) bad++; };
 
+/** počká, až se obraz proti `from` změní (bez grafické karty trvá snímek i sekundy); nový obraz, nebo null */
+async function changed(canvas, from, limit = 30000) {
+  for (const t = Date.now(); Date.now() - t < limit; await canvas.page().waitForTimeout(300)) {
+    const now = (await canvas.screenshot()).toString("base64");
+    if (now !== from) return now;
+  }
+  return null;
+}
+
 async function run(browser, locale, phone) {
   const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, reducedMotion: "reduce" } : { viewport: { width: 1440, height: 950 }, reducedMotion: "reduce" });
   const page = await ctx.newPage();
@@ -34,14 +43,14 @@ async function run(browser, locale, phone) {
   ok(sum === 415 && counts.length === 12 && counts.every((c) => /[1-9]/.test(c)), `${id}: 12 částí, dohromady ${sum} kusů`);
   await sec.getByRole("button", { name: new RegExp(`^${engine} ·`) }).click();
   await page.waitForTimeout(400);
-  const one = (await sec.locator("canvas").screenshot()).toString("base64");
-  ok(one !== full, `${id}: výběr motoru změní obraz`);
+  const one = await changed(sec.locator("canvas"), full);
+  ok(!!one, `${id}: výběr motoru změní obraz`);
   await shot("motor");
   await sec.getByRole("button", { name: whole }).click();
   await sec.locator("input[type=range]").fill("70");
   await page.waitForTimeout(400);
   await shot("rozlozeno");
-  ok((await sec.locator("canvas").screenshot()).toString("base64") !== full, `${id}: rozložení změní obraz`);
+  ok(!!(await changed(sec.locator("canvas"), full)), `${id}: rozložení změní obraz`);
   await sec.locator("input[type=range]").fill("0");
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   ok(wide <= 0, `${id}: stránka nepřetéká do šířky (${wide})`);
@@ -97,18 +106,19 @@ async function motor(browser, locale, phone) {
   const idle = await apart(half, await view());
   ok(idle < 0.003, `${id}: v klidu stojí (změna ${(idle * 100).toFixed(2)} % bodů)`);
   await cut.fill("0");
-  ok((await view("cely")) !== half, `${id}: posun řezu změní obraz`);
+  ok((await view("cely")) !== half || !!(await changed(sec.locator("canvas"), half)), `${id}: posun řezu změní obraz`);
   await cut.fill("50");
   // okraj snímku se smí lišit (stránka posunutá o zlomek bodu), model ne
-  const share = await apart(half, await view());
+  let share = 1;
+  for (const t = Date.now(); share >= 0.003 && Date.now() - t < 30000;) share = await apart(half, await view());
   ok(share < 0.003, `${id}: návrat řezu vrátí stejný obraz (změna ${(share * 100).toFixed(2)} % bodů)`);
   await sec.getByRole("button", { name: new RegExp(`^${part} ·`) }).click();
-  ok((await view("kompresor")) !== half, `${id}: výběr části změní obraz`);
+  ok((await view("kompresor")) !== half || !!(await changed(sec.locator("canvas"), half)), `${id}: výběr části změní obraz`);
   await sec.getByRole("button", { name: whole }).click();
   await view();
   await sec.getByLabel(spin).check();
   const a = await view();
-  ok(a !== (await view("toci")), `${id}: rotory se točí`);
+  ok(a !== (await view("toci")) || !!(await changed(sec.locator("canvas"), a)), `${id}: rotory se točí`);
   await sec.getByLabel(spin).uncheck();
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   ok(wide <= 0, `${id}: stránka nepřetéká do šířky (${wide})`);
