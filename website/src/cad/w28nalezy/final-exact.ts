@@ -50,9 +50,9 @@ export function finalExact(body: Shape, o: { budget?: number } = {}): ExactCheck
 /** zapomene držené těleso (vyprázdnění mezipaměti stavby, nové jádro) */
 export function forgetFinal(): void {
   try {
-    last?.shape.delete();
-  } catch {
-    /* jádro už neběží */
+    if (last && last.oc === r.getOC()) last.shape.delete(); // těleso předchozího jádra zaniklo s ním
+  } catch (bug0) {
+    noteBug(bug0, "final-exact.forgetFinal");
   }
   last = null;
 }
