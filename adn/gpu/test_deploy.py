@@ -226,6 +226,17 @@ must(len(last) == 1 and last[0]["name"] == "adn-g4" and {"run4.sh", "g4.py", "g2
      and {"g4_ans_q14.json.gz", "g4_read_t4.json.gz", "g4data.json.gz", "g4.csv", "read_t4.log", "machine.json"} <= copied,
      "the fourth series runs under its own machine name, downloads its own files, and its results are copied and exported")
 deploy("down", "yes", "force"); env.pop("G1_SERIES")
+# the wrappers: the part of a series can be the first argument (a permission rule for the script covers that form); a stand-in python3 shows the series
+os.makedirs(f"{box}/stub"); open(f"{box}/stub/python3", "w").write('#!/bin/bash\necho "series=$G1_SERIES args=${*:2}"\n'); os.chmod(f"{box}/stub/python3", 0o755)
+def wrapper(name, *args, **more):
+    r = subprocess.run(["bash", f"{here}/{name}.sh", *args], capture_output=True, text=True, env=dict(env, PATH=f"{box}/stub:{os.environ['PATH']}", **more))
+    return r.returncode, (r.stdout + r.stderr).strip()
+got = [wrapper("g4", "part=b", "up", "card=A40"), wrapper("g1b", "part=h3", "status"), wrapper("g2", "part=b", "fleet"), wrapper("g1", "part=c7t", "pull"),
+       wrapper("g4", "status"), wrapper("g4", "pull", G4_PART="a"), wrapper("g2", "part=zz", "up")]
+print("--- wrappers:", got)
+must(got[:6] == [(0, "series=g4b args=up card=A40"), (0, "series=g1bh3 args=status"), (0, "series=g2b args=fleet"), (0, "series=g1c7t args=pull"),
+                 (0, "series=g4 args=status"), (0, "series=g4a args=pull")] and got[6][0] == 1 and "series=" not in got[6][1],
+     "each wrapper addresses the part given as its first argument or by its variable, and refuses an unknown part")
 must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")
 sys.exit(1 if failures else 0)

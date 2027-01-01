@@ -1,4 +1,16 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(bash adn/gpu/g1.sh *)",
+      "Bash(bash adn/gpu/g1b.sh *)",
+      "Bash(bash adn/gpu/g2.sh *)",
+      "Bash(bash adn/gpu/g4.sh *)",
+      "Bash(./adn/gpu/g1.sh *)",
+      "Bash(./adn/gpu/g1b.sh *)",
+      "Bash(./adn/gpu/g2.sh *)",
+      "Bash(./adn/gpu/g4.sh *)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {

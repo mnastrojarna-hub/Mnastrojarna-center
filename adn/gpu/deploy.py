@@ -289,7 +289,7 @@ def ready(pod, wait=1500):
         if time.time() - began > wait: return f"still {p['status']} after {int(time.time() - began)} s"
         time.sleep(1 if os.environ.get("G1_FAST") else 20)
     print(f"running after {int(time.time() - began)} s")
-    for attempt in range(12):       # the container may need a moment; a machine that never takes commands is given up after about 3 minutes
+    for attempt in range(40):       # the container may still be starting (409); a machine that never takes commands is given up after about 10 minutes
         status, r = call("POST", f"/pods/{pod}/exec", {"command": ["bash", "-c", "echo ready"], "timeoutSeconds": 10}, ok=None, tries=1)
         if status == 200 and "ready" in (r.get("stdout") or ""):
             run(pod, ASK_CARD, must=False); seen = ""
