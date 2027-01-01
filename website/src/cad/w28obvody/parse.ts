@@ -8,13 +8,14 @@
  */
 import { tr } from "../i18n";
 import { fold } from "../w28potrubi/units";
-import { CircuitError, type El, type FuseType, type Net, type Source } from "./net";
+import { checkProgram, electronic, moveSeg, stateSeg } from "./parse-el";
+import { CircuitError, nodesOf, type El, type FuseType, type Net, type Source } from "./net";
 import { hasUnit, isNumber, read, type Dim } from "./units";
 
 export type CircuitCmd = { k: "solve"; net: Net; chart: string[] | null; scheme: boolean };
 const HEAD = new Set(["obvod", "circuit", "schaltung"]);
 
-type Opt = "time" | "chart" | "scheme" | "drop" | "short" | "trip" | "ground" | "ambient" | "steady";
+type Opt = "time" | "chart" | "scheme" | "drop" | "short" | "trip" | "ground" | "ambient" | "steady" | "sweep" | "program" | "state" | "move";
 const OPT: Record<string, Opt> = Object.create(null);
 const opt = (k: Opt, ...w: string[]) => w.forEach((x) => (OPT[fold(x)] = k));
 opt("time", "čas", "time", "zeit");
@@ -26,6 +27,10 @@ opt("trip", "vypnutí", "trip", "abschaltung");
 opt("ground", "zem", "nula", "ground", "erde");
 opt("ambient", "okolí", "ambient", "umgebung");
 opt("steady", "od", "from", "aus");
+opt("sweep", "frekvence", "sweep", "frequenzgang");
+opt("program", "program", "programm");
+opt("state", "stav", "state", "zustand");
+opt("move", "přechod", "transition", "übergang");
 
 type Word =
   | "step" | "rect" | "duty" | "phase" | "off" | "ri" | "li" | "init" | "on" | "off_" | "r" | "l" | "cu" | "al" | "iz" | "temp" | "dc" | "async" | "load" | "j" | "k" | "cos" | "over" | "start" | "b" | "ratio" | "at" | "kap";
@@ -60,24 +65,25 @@ word("ratio", "převod", "ratio", "übersetzung");
 word("at", "v", "at", "bei");
 
 /** druh prvku podle písmen před číslem */
-const KIND: Record<string, El["k"] | "G" | "later"> = {
+type Old = "U" | "I" | "R" | "L" | "C" | "Z" | "S" | "F" | "W" | "T" | "M" | "A" | "G";
+const KIND: Record<string, Old | "later"> = {
   U: "U", V: "U", I: "I", R: "R", L: "L", C: "C", Z: "Z", S: "S", SA: "S", K: "S", KM: "S", F: "F", FU: "F", FA: "F", Q: "F", QF: "F", W: "W", T: "T", TR: "T", M: "M", G: "G",
-  D: "later", LED: "later", DIODA: "later", TY: "later", VT: "later", VD: "later", OZ: "later", IO: "later",
+  TY: "later", VT: "later", IO: "later", TC: "later",
 };
-export const kindOf = (name: string): El["k"] | "G" | "later" | undefined => {
+export const kindOf = (name: string): Old | "later" | undefined => {
   const p = /^\p{L}+/u.exec(name.toUpperCase())?.[0] ?? "";
   const at = (x: string) => (Object.hasOwn(KIND, x) ? KIND[x] : undefined);
   return at(p) ?? (p.length > 1 && p.length <= 3 ? at(p[0]) : undefined);
 };
 const NODES = { U: 2, I: 2, R: 2, L: 2, C: 2, Z: 2, S: 2, F: 2, W: 2, T: 4, G: 4 } as const;
-const sample = (k: El["k"] | "G"): string =>
+const sample = (k: Old): string =>
   ({
     U: tr("U1 A 0 24 V, nebo U1 L N 230 V 50 Hz"), I: tr("I1 A 0 2 A"), R: tr("R1 A B 100"), L: tr("L1 A B 10 mH R 0,5"), C: tr("C1 A 0 100 uF"), Z: tr("Z1 A 0 2 kW 230 V cos 0,9"),
     S: tr("S1 A B sepnout 5 ms"), F: tr("F1 A B B16, nebo F1 A B gG16"), W: tr("W1 A B 25 m 2,5 mm2 Cu"), T: tr("T1 A 0 B 0 230/24"), G: tr("G1 L1 L2 L3 N 400 V 50 Hz"),
     M: tr("M1 A 0 dc R 0,5 L 1 mH k 0,05 J 1e-4 zátěž 0,2 Nm"), A: tr("M1 L1 L2 L3 async 4 kW 400 V 8,2 A 1440 ot/min cos 0,83"),
   })[k];
 export const circuitUsage = (): string =>
-  tr("obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [čas 50 ms]; [graf] – prvek = jméno, uzly, hodnota; U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G třífázová síť; uzel 0 = zem");
+  tr("obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [čas 50 ms]; [graf] – prvek = jméno, uzly, hodnota; U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G třífázová síť, D dioda, Q tranzistor, OZ zesilovač, H hradlo, PID regulátor, B snímač; uzel 0 = zem");
 
 /** čtení jednoho prvku */
 class Seg {
@@ -85,7 +91,7 @@ class Seg {
   constructor(
     readonly w: string[],
     readonly name: string,
-    readonly kind: El["k"] | "G",
+    readonly kind: Old,
   ) {}
   bad(what: string, fix = tr("napiš {0}", sample(this.kind))): never {
     throw new CircuitError(this.name, what, fix);
@@ -120,7 +126,7 @@ function source(s: Seg, d: "V" | "A"): { src: Source; r: number; l: number } {
     const k = s.key();
     if (k === "step" || k === "rect") (shape = k), s.i++;
     else if (k === "phase") s.i++, (ph = s.num(tr("fáze"), "deg", any));
-    else if (k === "off") s.i++, (off = s.num(tr("posun"), d, any));
+    else if (k === "off") s.i++, (off = s.num(tr("stejnosměrný posun"), d, any));
     else if (k === "duty") s.i++, (duty = s.num(tr("střída"), "pct", (n) => n > 0 && n < 100) / 100);
     else if (k === "ri" && d === "V") s.i++, (r = s.num(tr("vnitřní odpor"), "ohm", nonneg));
     else if (k === "li" && d === "V") s.i++, (l = s.num(tr("vnitřní indukčnost"), "H", nonneg));
@@ -301,12 +307,14 @@ function asyncMotor(s: Seg, two: { name: string; a: string; b: string; c: string
 }
 
 /** jeden úsek zápisu → prvky; uzly se seznamem (L1,L2,L3) udělají z prvku tři */
-function elements(w: string[]): El[] {
+function elements(w: string[], info: string[]): El[] {
+  const modern = electronic(w, info);
+  if (modern) return modern;
   const name = w[0].toUpperCase();
   const kind = kindOf(w[0]);
-  if (kind === "later") throw new CircuitError(name, tr("diody, tranzistory a další polovodiče výpočet zatím neumí"), tr("nahraď ho odporem nebo spínačem"));
-  if (!kind) throw new CircuitError(name, tr("neznámý prvek"), tr("jméno začni písmenem druhu: U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G síť"));
-  let k: El["k"] | "G" = kind;
+  if (kind === "later") throw new CircuitError(name, name.startsWith("VT") ? tr("u tranzistoru chybí druh: npn, pnp, nmos, pmos") : tr("tyristory a integrované obvody výpočet zatím neumí"), name.startsWith("VT") ? tr("napiš {0}", "VT1 C B E npn beta 100") : tr("nahraď ho spínačem, tranzistorem nebo blokem"));
+  if (!kind) throw new CircuitError(name, tr("neznámý prvek"), tr("jméno začni písmenem druhu: U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G síť, D dioda, OZ zesilovač, H hradlo, B snímač"));
+  let k: Old = kind;
   let count: number = k === "M" ? 2 : NODES[k as keyof typeof NODES];
   let skip = 0;
   if (kind === "M") {
@@ -340,6 +348,23 @@ function elements(w: string[]): El[] {
   });
 }
 
+/** `frekvence 10 Hz 100 kHz [výstup B] [vstup U1]` */
+function sweepOf(w: string[]): NonNullable<Net["sweep"]> {
+  const fix = tr("napiš třeba: {0} 10 Hz 100 kHz výstup B", w[0]);
+  const a = read(w, 1, "Hz");
+  const b = a && read(w, a.next, "Hz");
+  if (!a || !b || a.unit || b.unit || !(a.v > 0) || !(b.v > a.v)) throw new CircuitError(w[0], tr("čekám dva kmitočty, od menšího k většímu"), fix);
+  const s: NonNullable<Net["sweep"]> = { from: a.v, to: b.v };
+  for (let i = b.next; i < w.length; i += 2) {
+    const k = fold(w[i]);
+    const v = w[i + 1]?.toUpperCase();
+    if (v && ["vystup", "output", "ausgang"].includes(k)) s.out = v;
+    else if (v && ["vstup", "input", "eingang"].includes(k)) s.src = v;
+    else throw new CircuitError(w[0], tr("nerozumím „{0}“", w[i]), fix);
+  }
+  return s;
+}
+
 /** null = jiný příkaz; chyba zápisu = výjimka s místem a opravou */
 export function parseCircuitLine(line: string): CircuitCmd | null {
   const m = /^\s*(\S+?):?(?:\s+([\s\S]*))?$/.exec(line);
@@ -350,6 +375,8 @@ export function parseCircuitLine(line: string): CircuitCmd | null {
   const segs = (m[2] ?? "").split(";").map((s) => s.trim()).filter(Boolean);
   if (!segs.length) throw new Error(`${tr("elektrický obvod")}: ${tr("chybí prvky")} – ${circuitUsage()}`);
   const net: Net = { els: [], ground: "", ambient: 30 };
+  const info: string[] = [];
+  const prog = () => (net.program ??= { ts: 1e-3, states: [], moves: [] });
   let chart: string[] | null = null;
   let scheme = false;
   let ground: string | undefined;
@@ -363,7 +390,7 @@ export function parseCircuitLine(line: string): CircuitCmd | null {
         return t.v;
       };
       if (!k) {
-        net.els.push(...elements(w));
+        net.els.push(...elements(w, info));
         continue;
       }
       if (k === "time") net.time = num("s");
@@ -373,12 +400,20 @@ export function parseCircuitLine(line: string): CircuitCmd | null {
       else if (k === "chart") chart = w.slice(1);
       else if (k === "scheme") scheme = true;
       else if (k === "steady") net.steady = true;
+      else if (k === "program") prog().ts = num("s");
+      else if (k === "state") stateSeg(w, prog());
+      else if (k === "move") moveSeg(w, prog());
+      else if (k === "sweep") net.sweep = sweepOf(w);
       else if (!w[1]) throw new CircuitError(w[0], tr("chybí jméno uzlu"), tr("napiš třeba: {0} K", w[0]));
       else if (k === "short") net.short = w[1].toUpperCase();
       else ground = w[1].toUpperCase();
     }
-    const names = new Set(net.els.flatMap((e) => [e.a, e.b, ...(e.k === "T" ? [e.c, e.d] : [])]));
+    const names = new Set(net.els.flatMap(nodesOf));
     net.ground = ground ?? ["0", "GND", "ZEM", "N"].find((x) => names.has(x)) ?? "0";
+    for (const e of net.els) if (e.k === "X") e.b = net.ground;
+    if (net.program) checkProgram(net.program, net.els, names);
+    else for (const e of net.els) if (e.k === "X" && e.fn === "out") throw new CircuitError(e.name, tr("výstup nemá program, který by ho řídil"), tr("napiš třeba: stav KLID {0}=0", e.name));
+    if (info.length) net.info = info;
     if (net.steady && net.time === undefined) throw new CircuitError(tr("od ustáleného"), tr("platí jen pro výpočet v čase"), tr("přidej třeba: čas 20 ms"));
   } catch (e) {
     wrap(e);
@@ -404,5 +439,41 @@ export const CIRCUIT_COMMANDS: { cmd: string; en: string; de: string; desc: stri
     en: "circuit G1 L1 L2 L3 N 400 V 50 Hz; F1 L1,L2,L3 A,B,C C16; M1 A B C async 4 kW 400 V 8.2 A 1440 rpm cos 0.83 [load 20 Nm] [starting 6.5] [overload 2.8]",
     de: "schaltung G1 L1 L2 L3 N 400 V 50 Hz; F1 L1,L2,L3 A,B,C C16; M1 A B C async 4 kW 400 V 8.2 A 1440 U/min cos 0.83 [last 20 Nm] [anlauf 6.5] [kippmoment 2.8]",
     desc: tr("třífázová síť a motor: seznam uzlů L1,L2,L3 udělá z prvku tři, motor async se zadá ze štítku; stejnosměrný motor: M1 A 0 dc R 0.5 L 1 mH k 0.05 J 1e-4 zátěž 0.2 Nm, se slovem čas spočítá i rozběh"),
+  },
+  {
+    cmd: "obvod U1 A 0 12 V 50 Hz; D1 A B [0.7 V 10 mA] [Rs 0.05]; C1 B 0 1 mF; R1 B C 220; D2 0 C zener 5.1 V [5 mA] [Rz 10] [max 0.5 W]; [LED1 C 0 2 V 20 mA;] čas 60 ms; [graf B C]",
+    en: "circuit U1 A 0 12 V 50 Hz; D1 A B [0.7 V 10 mA] [Rs 0.05]; C1 B 0 1 mF; R1 B C 220; D2 0 C zener 5.1 V [5 mA] [Rz 10] [max 0.5 W]; [LED1 C 0 2 V 20 mA;] time 60 ms; [chart B C]",
+    de: "schaltung U1 A 0 12 V 50 Hz; D1 A B [0.7 V 10 mA] [Rs 0.05]; C1 B 0 1 mF; R1 B C 220; D2 0 C zener 5.1 V [5 mA] [Rz 10] [max 0.5 W]; [LED1 C 0 2 V 20 mA;] zeit 60 ms; [diagramm B C]",
+    desc: tr("polovodiče: dioda D a LED (anoda, katoda; napětí při proudu, nebo Is a n), Zenerova dioda, tranzistor Q1 C B E npn beta 100 (i pnp), MOSFET M1 D G S nmos Uth 2 V K 0.5, nebo Ron 0.1 při 10 V (i pmos); max = dovolený proud nebo ztráta. Vrátí pracovní bod, stav a ztrátu každé součástky; když se bod nenajde nebo není stabilní, číslo nedá"),
+  },
+  {
+    cmd: "obvod U1 P 0 12 V; U2 X 0 1 mV 1 kHz; C1 X B 1 uF; R1 P B 82k; R2 B 0 18k; R3 P C 4.7k; R4 E 0 1k; C2 E 0 100 uF; Q1 C B E npn beta 200 [Ua 100 V] [Cbe 20 pF] [Cbc 5 pF]; frekvence 10 Hz 10 MHz [výstup C] [vstup U2]",
+    en: "circuit U1 P 0 12 V; U2 X 0 1 mV 1 kHz; C1 X B 1 uF; R1 P B 82k; R2 B 0 18k; R3 P C 4.7k; R4 E 0 1k; C2 E 0 100 uF; Q1 C B E npn beta 200 [Ua 100 V] [Cbe 20 pF] [Cbc 5 pF]; sweep 10 Hz 10 MHz [output C] [input U2]",
+    de: "schaltung U1 P 0 12 V; U2 X 0 1 mV 1 kHz; C1 X B 1 uF; R1 P B 82k; R2 B 0 18k; R3 P C 4.7k; R4 E 0 1k; C2 E 0 100 uF; Q1 C B E npn beta 200 [Ua 100 V] [Cbe 20 pF] [Cbc 5 pF]; frequenzgang 10 Hz 10 MHz [ausgang C] [eingang U2]",
+    desc: tr("frekvenční charakteristika: zesílení a fáze mezi vstupním zdrojem a výstupním uzlem, mezní kmitočty a graf. Počítá se malý signál kolem stejnosměrného pracovního bodu; bez slova frekvence vyjde totéž pro jediný kmitočet zdroje. Na velký signál zadej čas"),
+  },
+  {
+    cmd: "obvod U1 X 0 0.5 V; R1 X M 1k; R2 M Y 10k; OZ1 0 M Y [zisk 1e5] [mez 12 V] [GBW 1 MHz] [přeběh 0.5 V/us] [Ro 50]",
+    en: "circuit U1 X 0 0.5 V; R1 X M 1k; R2 M Y 10k; OZ1 0 M Y [gain 1e5] [limit 12 V] [GBW 1 MHz] [slew 0.5 V/us] [Ro 50]",
+    de: "schaltung U1 X 0 0.5 V; R1 X M 1k; R2 M Y 10k; OZ1 0 M Y [verstärkung 1e5] [grenze 12 V] [GBW 1 MHz] [anstieg 0.5 V/us] [Ro 50]",
+    desc: tr("operační zesilovač OZ: uzly vstup +, vstup −, výstup; mez = největší výstupní napětí (jedno číslo souměrně, dvě dolní a horní). Komparátor: KOMP1 P M Y mez 0 5 V. Snímače: B1 A B pt100 80 °C, pt1000, ntc 10k 3950 80 °C, 4-20mA rozsah 0 10 hodnota 4, tenzo 350 2 mV/V 50 % (čtyři uzly), enkodér 100 600 ot/min"),
+  },
+  {
+    cmd: "obvod U1 C 0 obdélník 5 V 1 kHz; U2 R 0 0 V; CT1 C R Q0 Q1 Q2 Q3 čítač [modulo 10]; H1 Q0 Q3 Z and [zpoždění 10 ns]; KO1 Z C Q QN dko; CS1 Q T ton 2 ms; čas 20 ms",
+    en: "circuit U1 C 0 square 5 V 1 kHz; U2 R 0 0 V; CT1 C R Q0 Q1 Q2 Q3 counter [modulo 10]; H1 Q0 Q3 Z and [delay 10 ns]; KO1 Z C Q QN dko; CS1 Q T ton 2 ms; time 20 ms",
+    de: "schaltung U1 C 0 rechteck 5 V 1 kHz; U2 R 0 0 V; CT1 C R Q0 Q1 Q2 Q3 zähler [modulo 10]; H1 Q0 Q3 Z and [verzögerung 10 ns]; KO1 Z C Q QN dko; CS1 Q T ton 2 ms; zeit 20 ms",
+    desc: tr("číslicové bloky: vstupy, výstupy a druh. Hradla H and or nand nor xor xnor not buf; klopné obvody KO dko (D, hodiny), tko (T, hodiny), jkko (J, K, hodiny), rsko (S, R); čítač CT (hodiny, nulování, bity od nejnižšího); časovače CS ton tof tp; převodníky AD1 X ad 10 bit 5 V vzorek 1 ms a DA1 D0 D1 D2 D3 Y da 5 V. Úroveň 5 V jde změnit: mez 24 V"),
+  },
+  {
+    cmd: "obvod PID1 Y X pid žádaná 3 V Kp 2 [Ti 10 ms] [Td 1 ms] mez 0 24 V vzorek 1 ms; R1 X Y 10k; C1 Y 0 1 uF; čas 80 ms",
+    en: "circuit PID1 Y X pid setpoint 3 V Kp 2 [Ti 10 ms] [Td 1 ms] limit 0 24 V sample 1 ms; R1 X Y 10k; C1 Y 0 1 uF; time 80 ms",
+    de: "schaltung PID1 Y X pid sollwert 3 V Kp 2 [Ti 10 ms] [Td 1 ms] grenze 0 24 V abtastung 1 ms; R1 X Y 10k; C1 Y 0 1 uF; zeit 80 ms",
+    desc: tr("regulátor PID se vzorkováním: uzly měřená hodnota a akční výstup; žádaná smí být i uzel; integrace se na mezi zastaví"),
+  },
+  {
+    cmd: "obvod Y1 X výstup 24 V; R1 X T 10k; C1 T 0 1 uF; program 1 ms; stav TOPI Y1=24; stav CEKA Y1=0; přechod TOPI CEKA když U(T) > 12; přechod CEKA TOPI když U(T) < 8 a t > 2 ms; čas 60 ms",
+    en: "circuit Y1 X output 24 V; R1 X T 10k; C1 T 0 1 uF; program 1 ms; state HEAT Y1=24; state WAIT Y1=0; transition HEAT WAIT if U(T) > 12; transition WAIT HEAT if U(T) < 8 and t > 2 ms; time 60 ms",
+    de: "schaltung Y1 X ausgang 24 V; R1 X T 10k; C1 T 0 1 uF; program 1 ms; zustand HEIZEN Y1=24; zustand WARTEN Y1=0; übergang HEIZEN WARTEN wenn U(T) > 12; übergang WARTEN HEIZEN wenn U(T) < 8 und t > 2 ms; zeit 60 ms",
+    desc: tr("řídicí program: stavy nastaví výstupy, přechody platí při splněné podmínce (napětí uzlu, kód převodníku AD1, t = čas ve stavu; a, nebo). Začíná prvním stavem, podmínky se čtou jednou za krok programu"),
   },
 ];

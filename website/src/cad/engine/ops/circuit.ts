@@ -28,5 +28,5 @@ export const circuitOp: OpHandler<"circuit"> = async (op, ctx) => {
     if (svg) await save(tr("Graf průběhů"), tr("obvod-graf"), svg);
     else ctx.log?.body.push({ line: ctx.line, text: `ℹ ${tr("stejnosměrný ustálený stav nemá průběh, graf se nekreslí (přidej čas 50 ms)")}` });
   }
-  if (cmd.scheme) await save(tr("Schéma obvodu"), tr("obvod-schéma"), schemeSvg(cmd.net));
+  if (cmd.scheme) await save(tr("Schéma obvodu"), tr("obvod-schéma"), schemeSvg(cmd.net, { width: 1100 }));
 };

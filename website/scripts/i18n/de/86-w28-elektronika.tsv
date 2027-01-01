@@ -1,0 +1,277 @@
+{0} {1}: výstup {2}, rozdíl vstupů {3}	{0} {1}: Ausgang {2}, Eingangsdifferenz {3}
+{0} je na mezi výstupu ({1}), nezesiluje	{0} ist an der Ausgangsgrenze ({1}) und verstärkt nicht
+{0} je přetížený proudem: {1}, smí {2}	{0} ist durch Strom überlastet: {1}, zulässig {2}
+{0} se přehřívá: ztráta {1}, smí {2}	{0} überhitzt: Verlust {1}, zulässig {2}
+{0} v obvodu není	{0} ist nicht in der Schaltung
+{0}: nad 1 A rozhoduje odpor přívodů a čipu a pokles zesílení, model je nezahrnuje	{0}: Über 1 A entscheiden Zuleitungs- und Chipwiderstand sowie der Verstärkungsabfall, das Modell enthält sie nicht
+{0}: nad 1 A rozhoduje odpor přívodů a čipu, zadej ho (Rs)	{0}: Über 1 A entscheidet der Zuleitungs- und Chipwiderstand, gib ihn an (Rs)
+{0}: napětí Ugs je jen {1} nad prahem, kvadratický model tam neplatí	{0}: Ugs liegt nur {1} über der Schwelle, das quadratische Modell gilt dort nicht
+{0}: proud {1}, smí {2}	{0}: Strom {1}, zulässig {2}
+{0}: střídavý signál {1} (špička) už není malý, zkreslí se; přesně ho spočítá průběh v čase	{0}: Das Wechselsignal {1} (Spitze) ist nicht mehr klein und wird verzerrt; genau rechnet es der Zeitverlauf
+{0}: vstup {1} má {2}, to není ani 0, ani 1	{0}: Eingang {1} hat {2}, das ist weder 0 noch 1
+{0}: výstup dává {1}, číslicový výstup obvykle snese nejvýš 25 mA	{0}: Der Ausgang liefert {1}, ein Digitalausgang verträgt meist höchstens 25 mA
+{0}: ztráta {1}, smí {2}	{0}: Verlust {1}, zulässig {2}
++ zdroj, odpor, vodič, motor, dioda, zesilovač…	+ Quelle, Widerstand, Leitung, Motor, Diode, Verstärker…
+0 = bez složky	0 = ohne Anteil
+Akční výstup	Stellgröße
+Anoda	Anode
+B1 A B pt100 80 °C | ntc 10k 3950 80 °C | 4-20mA rozsah 0 10 hodnota 4	B1 A B pt100 80 °C | ntc 10k 3950 80 °C | 4-20mA bereich 0 10 wert 4
+Báze B	Basis B
+bipolární tranzistor	Bipolartransistor
+Bit {0}	Bit {0}
+celkem {0} přechodů	insgesamt {0} Übergänge
+Citlivost	Empfindlichkeit
+citlivost [mV/V]	Empfindlichkeit [mV/V]
+Časovač	Zeitglied
+čekám dva kmitočty, od menšího k většímu	zwei Frequenzen erwartet, von der kleineren zur größeren
+čekám dva stavy a podmínku	zwei Zustände und eine Bedingung erwartet
+Číslicová část a regulace	Digitalteil und Regelung
+číslicová část nemá klidový stav, kmitá	der Digitalteil hat keinen Ruhezustand, er schwingt
+číslicová část nemá klidový stav, na začátku kmitá	der Digitalteil hat keinen Ruhezustand, er schwingt am Anfang
+číslicová část se překlápí příliš často	der Digitalteil schaltet zu oft um
+číslicové bloky: vstupy, výstupy a druh. Hradla H and or nand nor xor xnor not buf; klopné obvody KO dko (D, hodiny), tko (T, hodiny), jkko (J, K, hodiny), rsko (S, R); čítač CT (hodiny, nulování, bity od nejnižšího); časovače CS ton tof tp; převodníky AD1 X ad 10 bit 5 V vzorek 1 ms a DA1 D0 D1 D2 D3 Y da 5 V. Úroveň 5 V jde změnit: mez 24 V	Digitalblöcke: Eingänge, Ausgänge und Art. Gatter H and or nand nor xor xnor not buf; Flipflops KO dko (D, Takt), tko (T, Takt), jkko (J, K, Takt), rsko (S, R); Zähler CT (Takt, Rücksetzen, Bits ab dem niedrigsten); Zeitglieder CS ton tof tp; Wandler AD1 X ad 10 bit 5 V abtastung 1 ms und DA1 D0 D1 D2 D3 Y da 5 V. Der Pegel 5 V ist änderbar: grenze 24 V
+číslicové vstupy: 1 nad 60 %, 0 pod 40 % rozsahu; převodníky, regulátor a program pracují jen při vzorku	Digitaleingänge: 1 über 60 %, 0 unter 40 % des Bereichs; Wandler, Regler und Programm arbeiten nur bei der Abtastung
+číslicový blok	Digitalblock
+číslicový blok se střídavým zdrojem potřebuje průběh v čase	ein Digitalblock mit Wechselquelle braucht den Zeitverlauf
+Čítač	Zähler
+D, T nebo S	D, T oder S
+D1 A K, D1 A K 0,7 V 10 mA, nebo D1 K A zener 5,1 V 5 mA	D1 A K, D1 A K 0,7 V 10 mA, oder D1 K A zener 5,1 V 5 mA
+dej mezi ně odpor, nebo bloku zadej výstupní odpor: Ro 50	setze einen Widerstand dazwischen oder gib dem Block einen Ausgangswiderstand: Ro 50
+Derivační čas Td	Vorhaltzeit Td
+dioda	Diode
+Dioda	Diode
+Do kmitočtu	Bis Frequenz
+Do stavu	In Zustand
+Dolní mez výstupu	Untere Ausgangsgrenze
+dolní mezní kmitočet (−3 dB) {0}	untere Grenzfrequenz (−3 dB) {0}
+dovolená ztráta	zulässiger Verlust
+dovolený proud	zulässiger Strom
+Dovolený proud	Zulässiger Strom
+drží Zenerovo napětí	hält die Zenerspannung
+Dvoupolohová regulace programem	Zweipunktregelung per Programm
+Dynamický odpor Rz	Dynamischer Widerstand Rz
+Earlyho napětí	Early-Spannung
+Elektronika ověřena proti přesným řešením a učebnicovým příkladům při 27 °C: dioda, Zenerova dioda, tranzistory, zesilovače, hradla, převodníky a regulátor PID. Skutečná součástka má velký rozptyl hodnot, jiné teploty a proudy blízko jejích mezí ber jako orientační.	Elektronik geprüft gegen exakte Lösungen und Lehrbuchbeispiele bei 27 °C: Diode, Zenerdiode, Transistoren, Verstärker, Gatter, Wandler und PID-Regler. Echte Bauteile streuen stark; andere Temperaturen und Ströme nahe ihren Grenzen sind nur Richtwerte.
+Emitor E	Emitter E
+Enkodér A/B	Drehgeber A/B
+fáze [°]	Phase [°]
+frekvence	frequenzgang
+Frekvence	Frequenz
+frekvenční charakteristika se počítá bez času	der Frequenzgang wird ohne Zeit berechnet
+frekvenční charakteristika: zesílení a fáze mezi vstupním zdrojem a výstupním uzlem, mezní kmitočty a graf. Počítá se malý signál kolem stejnosměrného pracovního bodu; bez slova frekvence vyjde totéž pro jediný kmitočet zdroje. Na velký signál zadej čas	Frequenzgang: Verstärkung und Phase zwischen Eingangsquelle und Ausgangsknoten, Grenzfrequenzen und Diagramm. Berechnet wird ein kleines Signal um den Gleichstrom-Arbeitspunkt; ohne das Wort frequenzgang ergibt sich dasselbe für die eine Quellenfrequenz. Für ein großes Signal gib eine Zeit an
+Generátor s komparátorem	Generator mit Komparator
+H1 A B Y nand, KO1 D CLK Q QN dko, CT1 CLK R Q0 Q1 čítač, CS1 IN OUT ton 10 ms	H1 A B Y nand, KO1 D CLK Q QN dko, CT1 CLK R Q0 Q1 zähler, CS1 IN OUT ton 10 ms
+Hodiny	Takt
+Hodiny, nebo R	Takt oder R
+hodnota {0} je mimo rozsah {1} až {2}	Wert {0} liegt außerhalb des Bereichs {1} bis {2}
+horní mez musí být větší než dolní	die obere Grenze muss größer als die untere sein
+Horní mez výstupu	Obere Ausgangsgrenze
+horní mezní kmitočet (−3 dB) {0}	obere Grenzfrequenz (−3 dB) {0}
+Hradlo	Gatter
+chybí čas časovače	die Zeit des Zeitglieds fehlt
+chybí druh bloku	die Blockart fehlt
+chybí druh snímače	die Sensorart fehlt
+chybí jméno stavu	der Zustandsname fehlt
+chybí strmost K, nebo odpor v sepnutém stavu (Ron 0,1 při 10 V)	der Steilheitsfaktor K oder der Einschaltwiderstand (Ron 0,1 bei 10 V) fehlt
+impulz TP	Impuls TP
+impulzů na otáčku	Impulse pro Umdrehung
+Impulzů na otáčku	Impulse pro Umdrehung
+Integrační čas Ti	Nachstellzeit Ti
+Invertující zesilovač 10×	Invertierender Verstärker 10×
+Jméno stavu	Zustandsname
+jméno začni písmenem druhu: U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G síť, D dioda, OZ zesilovač, H hradlo, B snímač	beginne den Namen mit dem Artbuchstaben: U I Quelle, R L C, Z Verbraucher, S Schalter, F Leitungsschutz oder Sicherung, W Leitung, T Transformator, M Motor, G Netz, D Diode, OZ Verstärker, H Gatter, B Sensor
+kanál N	N-Kanal
+kanál P	P-Kanal
+Kapacita Cbc	Kapazität Cbc
+Kapacita Cbe	Kapazität Cbe
+Kapacita Cgs	Kapazität Cgs
+Katoda	Kathode
+Klopný obvod	Flipflop
+kód {0}	Code {0}
+Kolektor C	Kollektor C
+Komparátor	Komparator
+kondenzátor je přímo na výstupu bloku, nabíjecí proud by byl nekonečný	der Kondensator liegt direkt am Blockausgang, der Ladestrom wäre unendlich
+Konstanta B	Konstante B
+Krok programu	Programmschritt
+LED	LED
+M1 D G S nmos Uth 2 V K 0,5	M1 D G S nmos Uth 2 V K 0,5
+Měřená hodnota	Messwert
+mez výstupu	Ausgangsgrenze
+MOSFET	MOSFET
+na dolní mezi	an der unteren Grenze
+na horní mezi	an der oberen Grenze
+na konci	am Ende
+na zadaný čas připadá přes 50 000 vzorků	auf die angegebene Zeit entfallen über 50 000 Abtastungen
+nad 1 MHz rozhodují kapacity součástek, zadej je (C, Cbe, Cbc, Cgs, Cgd) a ber výsledek jako odhad	über 1 MHz entscheiden die Bauteilkapazitäten, gib sie an (C, Cbe, Cbc, Cgs, Cgd) und nimm das Ergebnis als Schätzung
+nahraď ho spínačem, tranzistorem nebo blokem	ersetze es durch einen Schalter, Transistor oder Block
+Napájení +	Versorgung +
+Napájení −	Versorgung −
+napětí diody je na zadané n moc velké	die Diodenspannung ist für das angegebene n zu groß
+napětí v propustném směru	Durchlassspannung
+Napětí v propustném směru	Durchlassspannung
+napiš třeba: {0} 10 Hz 100 kHz výstup B	schreibe zum Beispiel: {0} 10 Hz 100 kHz ausgang B
+napiš třeba: frekvence 10 Hz 100 kHz vstup {0}	schreibe zum Beispiel: frequenzgang 10 Hz 100 kHz eingang {0}
+napiš třeba: frekvence 10 Hz 100 kHz výstup {0}	schreibe zum Beispiel: frequenzgang 10 Hz 100 kHz ausgang {0}
+napiš třeba: přechod KLID BEH když U(A) > 3 a t > 10 ms	schreibe zum Beispiel: übergang RUHE LAUF wenn U(A) > 3 und t > 10 ms
+napiš třeba: stav {0} Y1=0	schreibe zum Beispiel: zustand {0} Y1=0
+napiš třeba: stav KLID {0}=0	schreibe zum Beispiel: zustand RUHE {0}=0
+napiš třeba: stav KLID Y1=0	schreibe zum Beispiel: zustand RUHE Y1=0
+Nastaví výstupy	Setzt Ausgänge
+nemá žádný stav	es hat keinen Zustand
+není jasné, který zdroj je vstup	es ist nicht klar, welche Quelle der Eingang ist
+nerozumím podmínce „{0}“	Bedingung „{0}“ nicht verstanden
+nevede	sperrt
+Nulování	Rücksetzen
+obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [čas 50 ms]; [graf] – prvek = jméno, uzly, hodnota; U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G třífázová síť, D dioda, Q tranzistor, OZ zesilovač, H hradlo, PID regulátor, B snímač; uzel 0 = zem	schaltung U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [zeit 50 ms]; [diagramm] – Element = Name, Knoten, Wert; U I Quelle, R L C, Z Verbraucher, S Schalter, F Leitungsschutz oder Sicherung, W Leitung, T Transformator, M Motor, G Drehstromnetz, D Diode, Q Transistor, OZ Verstärker, H Gatter, PID Regler, B Sensor; Knoten 0 = Masse
+Od kmitočtu	Von Frequenz
+Odpor diody Rs	Diodenwiderstand Rs
+Odpor při 25 °C	Widerstand bei 25 °C
+odpor Rs sebere celé napětí diody	der Widerstand Rs nimmt die ganze Diodenspannung auf
+Odpor sepnutý Ron	Einschaltwiderstand Ron
+Odpor větve	Zweigwiderstand
+Odpory, spínače, vedení, motory	Widerstände, Schalter, Leitungen, Motoren
+Opačný výstup	Invertierter Ausgang
+Operační zesilovač	Operationsverstärker
+operační zesilovač OZ: uzly vstup +, vstup −, výstup; mez = největší výstupní napětí (jedno číslo souměrně, dvě dolní a horní). Komparátor: KOMP1 P M Y mez 0 5 V. Snímače: B1 A B pt100 80 °C, pt1000, ntc 10k 3950 80 °C, 4-20mA rozsah 0 10 hodnota 4, tenzo 350 2 mV/V 50 % (čtyři uzly), enkodér 100 600 ot/min	Operationsverstärker OZ: Knoten Eingang +, Eingang −, Ausgang; grenze = höchste Ausgangsspannung (eine Zahl symmetrisch, zwei untere und obere). Komparator: KOMP1 P M Y grenze 0 5 V. Sensoren: B1 A B pt100 80 °C, pt1000, ntc 10k 3950 80 °C, 4-20mA bereich 0 10 wert 4, dms 350 2 mV/V 50 % (vier Knoten), drehgeber 100 600 U/min
+Ostatní	Sonstiges
+otáčky	Drehzahl
+PID1 MER AKCE pid žádaná 3 V Kp 2 Ti 10 ms mez 0 24 V vzorek 1 ms	PID1 IST STELL pid sollwert 3 V Kp 2 Ti 10 ms grenze 0 24 V abtastung 1 ms
+počet bitů	Anzahl der Bits
+Počet bitů	Anzahl der Bits
+Počítá do (modulo)	Zählt bis (Modulo)
+počítej průběh v čase, třeba: čas 20 ms	berechne den Zeitverlauf, zum Beispiel: zeit 20 ms
+Polovodiče a zesilovače	Halbleiter und Verstärker
+polovodiče při 27 °C a bez vlastního ohřevu; kapacity jen zadané; průraz jen u Zenerovy diody	Halbleiter bei 27 °C ohne Eigenerwärmung; nur angegebene Kapazitäten; Durchbruch nur bei der Zenerdiode
+polovodiče: dioda D a LED (anoda, katoda; napětí při proudu, nebo Is a n), Zenerova dioda, tranzistor Q1 C B E npn beta 100 (i pnp), MOSFET M1 D G S nmos Uth 2 V K 0.5, nebo Ron 0.1 při 10 V (i pmos); max = dovolený proud nebo ztráta. Vrátí pracovní bod, stav a ztrátu každé součástky; když se bod nenajde nebo není stabilní, číslo nedá	Halbleiter: Diode D und LED (Anode, Kathode; Spannung bei Strom, oder Is und n), Zenerdiode, Transistor Q1 C B E npn beta 100 (auch pnp), MOSFET M1 D G S nmos Uth 2 V K 0.5, oder Ron 0.1 bei 10 V (auch pmos); max = zulässiger Strom oder Verlust. Liefert Arbeitspunkt, Zustand und Verlust jedes Bauteils; wird der Punkt nicht gefunden oder ist er nicht stabil, gibt es keine Zahl
+pracovní bod se nepodařilo najít, výsledek proto není	der Arbeitspunkt wurde nicht gefunden, daher gibt es kein Ergebnis
+pracuje v čase a ustálený stav nemá	arbeitet in der Zeit und hat keinen Beharrungszustand
+Prahové napětí Uth	Schwellenspannung Uth
+prázdné = poslední	leer = letzter
+Program: {0}	Programm: {0}
+Program: přechod	Programm: Übergang
+Program: stav	Programm: Zustand
+Proud stejnosměrný	Gleichstrom
+překlápí se	schaltet gerade um
+Přenos {0} → {1}: největší zesílení {2} ({3} dB) při {4}, fáze {5}°	Übertragung {0} → {1}: größte Verstärkung {2} ({3} dB) bei {4}, Phase {5}°
+Převodník AD (pro program)	A/D-Wandler (für das Programm)
+Převodník DA, 4 bity	D/A-Wandler, 4 Bit
+převodník má {0} výstupů, ale {1} bitů	der Wandler hat {0} Ausgänge, aber {1} Bits
+při proudu	bei Strom
+při Ugs	bei Ugs
+přidej do smyčky kondenzátor nebo nulovací vstup	füge der Schleife einen Kondensator oder Rücksetzeingang hinzu
+připoj ho přes odpor k uzlu {0} nebo ke zdroji	verbinde ihn über einen Widerstand mit Knoten {0} oder mit einer Quelle
+Regulátor PID	PID-Regler
+regulátor PID se vzorkováním: uzly měřená hodnota a akční výstup; žádaná smí být i uzel; integrace se na mezi zastaví	abgetasteter PID-Regler: Knoten Messwert und Stellgröße; der Sollwert darf auch ein Knoten sein; die Integration hält an der Grenze an
+Rozsah	Bereich
+Rozsah do	Bereich bis
+Rozsah od	Bereich von
+rychlost přeběhu	Anstiegsgeschwindigkeit
+Rychlost přeběhu	Anstiegsgeschwindigkeit
+rychlost přeběhu nestačí: výstup potřebuje {0}, má {1}	die Anstiegsgeschwindigkeit reicht nicht: Der Ausgang braucht {0}, er hat {1}
+řídicí program: stavy nastaví výstupy, přechody platí při splněné podmínce (napětí uzlu, kód převodníku AD1, t = čas ve stavu; a, nebo). Začíná prvním stavem, podmínky se čtou jednou za krok programu	Steuerprogramm: Zustände setzen Ausgänge, Übergänge gelten bei erfüllter Bedingung (Knotenspannung, Wandlercode AD1, t = Zeit im Zustand; und, oder). Es beginnt mit dem ersten Zustand, Bedingungen werden einmal je Programmschritt gelesen
+sepnutý (nasycený)	eingeschaltet (gesättigt)
+sepnutý (odporová oblast)	eingeschaltet (ohmscher Bereich)
+snímač {0}: {1} → {2}	Sensor {0}: {1} → {2}
+Snímač 4–20 mA	Sensor 4–20 mA
+Snímače	Sensoren
+stav {0} není zadaný	Zustand {0} ist nicht angegeben
+stav čítače {0}	Zählerstand {0}
+stav je zadaný dvakrát	der Zustand ist doppelt angegeben
+stejnosměrná a střídavá složka se počítají zvlášť a sčítají; výkon je jejich součet	Gleich- und Wechselanteil werden getrennt berechnet und addiert; die Leistung ist ihre Summe
+Stejnosměrně	Gleichanteil
+Stopa A	Spur A
+Stopa B	Spur B
+Střídavě (ef.)	Wechselanteil (eff.)
+střídavé hodnoty platí pro malý signál kolem stejnosměrného pracovního bodu	Wechselwerte gelten für ein kleines Signal um den Gleichstrom-Arbeitspunkt
+Střídavě I	Wechselanteil I
+Střídavě U	Wechselanteil U
+střídavý signál {0} (špička) je na malosignálový výpočet velký	das Wechselsignal {0} (Spitze) ist für die Kleinsignalrechnung zu groß
+Šířka pásma GBW	Bandbreite GBW
+Tenzometrický můstek	DMS-Brücke
+Teploměr NTC	NTC-Temperaturfühler
+Teploměr Pt100, Pt1000	Temperaturfühler Pt100, Pt1000
+Tranzistor bipolární	Bipolartransistor
+Tranzistor MOSFET	MOSFET-Transistor
+Tranzistorový zesilovač, frekvenční charakteristika	Transistorverstärker, Frequenzgang
+třeba H1 A B C Y nand	z. B. H1 A B C Y nand
+třeba U(T) > 12 a t > 2 ms	z. B. U(T) > 12 und t > 2 ms
+třeba Y1=24	z. B. Y1=24
+tyristory a integrované obvody výpočet zatím neumí	Thyristoren und integrierte Schaltungen kann die Berechnung noch nicht
+u tranzistoru chybí druh: npn, pnp, nmos, pmos	beim Transistor fehlt die Art: npn, pnp, nmos, pmos
+Úroveň logické 1	Pegel der logischen 1
+Usměrňovač a stabilizátor 5 V	Gleichrichter und 5-V-Stabilisierung
+ustálený stav tu není stabilní: obvod se překlopí nebo kmitá	der Beharrungszustand ist hier nicht stabil: Die Schaltung kippt oder schwingt
+v podmínce smí být uzel, převodník AD a t (čas ve stavu)	in der Bedingung sind ein Knoten, ein AD-Wandler und t (Zeit im Zustand) erlaubt
+v zadaném rozsahu zesílení neklesne o 3 dB	im angegebenen Bereich fällt die Verstärkung nicht um 3 dB
+ve frekvenční charakteristice být nemůže	darf im Frequenzgang nicht vorkommen
+Vlastní zápis prvku	Eigene Elementzeile
+Vstup +	Eingang +
+Vstup −	Eingang −
+Vstup 1	Eingang 1
+Vstup 2	Eingang 2
+vstup prvku {0} nemá stejnosměrnou cestu k nule, jeho napětí není určené	der Eingang von Element {0} hat keinen Gleichstrompfad zur Masse, seine Spannung ist unbestimmt
+vstupy {0}	Eingänge {0}
+vynech ho, nebo počítej průběh v čase	lass es weg oder berechne den Zeitverlauf
+výpočet začíná ze stejnosměrného pracovního bodu	die Berechnung beginnt am Gleichstrom-Arbeitspunkt
+výstup {0}	Ausgang {0}
+výstup {0} v obvodu není	Ausgang {0} ist nicht in der Schaltung
+Výstup +	Ausgang +
+Výstup −	Ausgang −
+výstup nemá program, který by ho řídil	der Ausgang hat kein Programm, das ihn steuert
+Výstup programu	Programmausgang
+Výstup Q	Ausgang Q
+výstup zesilovače by narazil na mez {0} až {1}, malosignálový výpočet neplatí	der Verstärkerausgang würde die Grenze {0} bis {1} erreichen, die Kleinsignalrechnung gilt nicht
+Výstupní uzel	Ausgangsknoten
+výstupní uzel {0} v obvodu není, nebo je to nula	Ausgangsknoten {0} ist nicht in der Schaltung oder ist die Masse
+výstupy {0}	Ausgänge {0}
+vzorek	Abtastung
+Vzorkování	Abtastung
+Y1 OUT výstup 24 V	Y1 OUT ausgang 24 V
+zadej silovou část zvlášť	gib den Leistungsteil getrennt ein
+zadej větší n, třeba n 2 až 4	gib ein größeres n an, zum Beispiel n 2 bis 4
+Zápis jako v příkazu	Text wie im Befehl
+zatížení	Belastung
+Zatížení	Belastung
+zdroj {0} v obvodu není	Quelle {0} ist nicht in der Schaltung
+Zdroje	Quellen
+Ze stavu	Aus Zustand
+Zenerova dioda	Zenerdiode
+Zenerovo napětí	Zenerspannung
+zesílení [dB]	Verstärkung [dB]
+zesílení 1 při {0}	Verstärkung 1 bei {0}
+Zesílení Kp	Verstärkung Kp
+Zesílení β (hFE)	Verstärkung β (hFE)
+zesilovač	Verstärker
+zesilovače: zisk, mez výstupu, jeden pól a rychlost přeběhu; vstupy bez proudu a posunutí; napájení se nekreslí (nezadáno: zisk 100 000, mez ±12 V, 1 MHz, 0,5 V/µs)	Verstärker: Verstärkung, Ausgangsgrenze, ein Pol und Anstiegsgeschwindigkeit; Eingänge ohne Strom und Offset; die Versorgung wird nicht gezeichnet (ohne Angabe: Verstärkung 100 000, Grenze ±12 V, 1 MHz, 0,5 V/µs)
+zesiluje	verstärkt
+zesiluje (aktivní oblast)	verstärkt (aktiver Bereich)
+zisk	Verstärkung
+Zisk bez vazby	Leerlaufverstärkung
+zkontroluj polaritu a hodnoty součástek, k zesilovači zadej mez výstupu, nebo počítej v čase: čas 20 ms	prüfe Polung und Werte der Bauteile, gib dem Verstärker eine Ausgangsgrenze oder rechne in der Zeit: zeit 20 ms
+zkrať čas výpočtu, nebo zadej delší zpoždění bloků	kürze die Rechenzeit oder gib eine längere Blockverzögerung an
+zkrat se posuzuje jen v silovém obvodu bez elektroniky	ein Kurzschluss wird nur im Leistungskreis ohne Elektronik beurteilt
+změn výstupu {0}	Ausgangswechsel {0}
+zmenši střídavý zdroj, nebo počítej průběh v čase: čas {0}	verkleinere die Wechselquelle oder berechne den Zeitverlauf: zeit {0}
+zpožděné vypnutí TOF	Ausschaltverzögerung TOF
+zpožděné zapnutí TON	Einschaltverzögerung TON
+zpoždění	Verzögerung
+ztráta {0}	Verlust {0}
+ztráta průměrně {0}, špička {1}	Verlust im Mittel {0}, Spitze {1}
+žádaná hodnota	Sollwert
+Žádaná hodnota	Sollwert
+obvod se překlápí skokem; k uzlům polovodičů je přidaná kapacita spojů {0}, aby měl přechod konečnou rychlost	die Schaltung kippt sprunghaft; an den Halbleiterknoten ist eine Leitungskapazität von {0} ergänzt, damit der Übergang eine endliche Geschwindigkeit hat
+Napětí U	Spannung U
+Odpor R	Widerstand R
+El. obvod	Stromkreis
+Podmínka přechodu	Übergangsbedingung
+Prvek obvodu	Element
+Vstup bloku	Blockeingang
+Výstup bloku	Blockausgang
+vede proud	leitet
+rozsah snímače	Messbereich
+stejnosměrný posun	Gleichanteil
+Nejmenší hodnota	Kleinster Wert
+Největší hodnota	Größter Wert
+Stav spínače	Schaltzustand
+Otáčky hřídele	Wellendrehzahl
+blok {0}: počet uzlů {1} nesedí	Block {0}: Die Knotenanzahl {1} passt nicht

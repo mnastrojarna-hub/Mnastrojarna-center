@@ -4,39 +4,44 @@
  */
 import { tr } from "../i18n";
 import { stateAt, type Mode } from "./check";
-import { factorize, Singular, solveComplex, solveLu } from "./linalg";
+import { devices } from "./devices";
+import { factorize, Singular, solveComplex, solveLu, type Lu } from "./linalg";
 import { admittance, slipFor, startAdmittance, terminal, type Cx, type Induction } from "./motor";
-import { CircuitError, sourceAt, type El, type Net } from "./net";
+import { CircuitError, isCurved, isLogic, nodesOf, sourceAt, type El, type Net } from "./net";
+import { newton, operating, unstable } from "./newton";
 import { perMetre } from "./wire";
 
 /** rozepnutý spínač [Ω] – aby oddělená část obvodu neměla neurčené napětí */
 export const OPEN = 1e9;
-export type Layout = { n: number; nodes: string[]; at: Map<string, number>; cur: Map<string, number>; speed: Map<string, number>; label: (col: number) => string };
+export type Layout = { n: number; nodes: string[]; at: Map<string, number>; cur: Map<string, number>; speed: Map<string, number>; /** druhá neznámá: proud báze, vnitřní napětí zesilovače */ aux: Map<string, number>; /** 0 napětí, 1 proud, 2 otáčky */ kind: number[]; label: (col: number) => string };
 
 export function layout(net: Net): Layout {
   const nodes: string[] = [];
   const at = new Map<string, number>([[net.ground, -1]]);
   const see = (n: string) => at.has(n) || (at.set(n, nodes.length), nodes.push(n));
   for (const e of net.els) {
-    see(e.a), see(e.b);
-    if (e.k === "T" || e.k === "A") see(e.c);
-    if (e.k === "T") see(e.d);
+    nodesOf(e).forEach(see);
   }
   let n = nodes.length;
   const cur = new Map<string, number>();
   const speed = new Map<string, number>();
+  const aux = new Map<string, number>();
+  const kind = nodes.map(() => 0);
   const label: string[] = nodes.map((x) => tr("uzel {0}", x));
   for (const e of net.els) {
     if (e.k === "A") continue;
     cur.set(e.name, n++);
-    label.push(e.name);
-    if (e.k === "M") speed.set(e.name, n++), label.push(e.name);
+    label.push(e.name), kind.push(1);
+    if (e.k === "M") speed.set(e.name, n++), label.push(e.name), kind.push(2);
+    if (e.k === "Q" || e.k === "O") aux.set(e.name, n++), label.push(e.name), kind.push(e.k === "Q" ? 1 : 0);
+    // číslicový blok má proud každého výstupu
+    if (isLogic(e)) for (let k = 1; k < e.outs.length; k++) n++, label.push(e.name), kind.push(1);
   }
-  return { n, nodes, at, cur, speed, label: (c) => label[c] ?? "?" };
+  return { n, nodes, at, cur, speed, aux, kind, label: (c) => label[c] ?? "?" };
 }
 /** nahrazuje vodič, pojistku a další dvojpóly s odporem jedním číslem */
 export const resistance = (e: El): number =>
-  e.k === "W" ? e.len * perMetre(e.S, e.mat, e.T) : e.k === "Z" ? (e.u * e.u * e.cos * e.cos) / e.p : e.k === "I" || e.k === "C" || e.k === "T" || e.k === "A" ? 0 : e.r;
+  e.k === "W" ? e.len * perMetre(e.S, e.mat, e.T) : e.k === "Z" ? (e.u * e.u * e.cos * e.cos) / e.p : e.k === "I" || e.k === "C" || e.k === "T" || e.k === "A" || isCurved(e) ? 0 : isLogic(e) ? e.ro : e.r;
 /** indukčnost v sérii; spotřebič s účiníkem ji má jen při známém kmitočtu */
 export const inductance = (e: El, f?: number): number => {
   if (e.k === "L" || e.k === "U" || e.k === "M") return e.l;
@@ -49,10 +54,13 @@ export type State = {
   on: Map<string, boolean>;
   /** směr otáčení motoru: 0 = drží ho tření zátěže */
   dir: Map<string, -1 | 0 | 1>;
+  /** napětí výstupů číslicových bloků naprázdno */
+  lev: Map<string, number[]>;
 };
 export const stateOf = (net: Net, t: number): State => ({
   on: new Map(net.els.filter((e) => e.k === "S").map((e) => [e.name, stateAt(e, t)])),
   dir: new Map(net.els.filter((e) => e.k === "M").map((e) => [e.name, 1])),
+  lev: new Map(net.els.filter(isLogic).map((e) => [e.name, e.outs.map(() => e.lo)])),
 });
 
 /** matice G a C (po řádcích) pro daný stav spínačů a motorů */
@@ -64,10 +72,31 @@ export function matrices(net: Net, q: Layout, st: State, f?: number): { G: Float
   for (const e of net.els) {
     if (e.k === "A") continue;
     const [a, b, i] = [q.at.get(e.a)!, q.at.get(e.b)!, q.cur.get(e.name)!];
+    if (isLogic(e)) {
+      if (!e.outs.length) add(G, i, i, 1);
+      e.outs.forEach((o, k) => (add(G, q.at.get(o)!, i + k, 1), add(G, i + k, q.at.get(o)!, 1), add(G, i + k, i + k, -e.ro)));
+      continue;
+    }
+    if (e.k === "O") {
+      const [c, y] = [q.at.get(e.c)!, q.aux.get(e.name)!];
+      add(G, c, i, 1), add(G, i, c, 1), add(G, i, y, -1), add(G, i, i, -e.ro);
+      add(C, y, y, -1 / (2 * Math.PI * e.gbw));
+      continue;
+    }
+    if (e.k === "Q" || e.k === "N") {
+      // proud a: kolektor (D), proud aux: báze; emitorem (S) teče ven součet
+      const c = q.at.get(e.c)!;
+      add(G, i, i, 1), add(G, a, i, 1), add(G, c, i, -1);
+      if (e.k === "Q") {
+        const ib = q.aux.get(e.name)!;
+        add(G, ib, ib, 1), add(G, b, ib, 1), add(G, c, ib, -1);
+      }
+      continue;
+    }
     // proud i teče prvkem z a do b
     add(G, a, i, 1);
     add(G, b, i, -1);
-    if (e.k === "I") {
+    if (e.k === "I" || e.k === "D") {
       add(G, i, i, 1);
       continue;
     }
@@ -101,6 +130,10 @@ export function matrices(net: Net, q: Layout, st: State, f?: number): { G: Float
       }
     }
   }
+  if (net.stray) {
+    const fixed = new Set([net.ground, ...net.els.flatMap((e) => (e.k === "U" || isLogic(e) || e.k === "O" ? [e.a, e.b, ...(e.k === "O" ? [e.c] : []), ...(isLogic(e) ? e.outs : [])] : []))]);
+    for (const m of new Set(net.els.flatMap((e) => (e.k === "D" ? [e.a, e.b] : e.k === "Q" || e.k === "N" ? [e.a, e.b, e.c] : [])))) if (!fixed.has(m)) add(C, q.at.get(m)!, q.at.get(m)!, net.stray);
+  }
   return { G, C };
 }
 /** pravá strana v čase t; `seg` = čas uvnitř úseku mezi skoky (sourceAt) */
@@ -109,6 +142,7 @@ export function rhs(net: Net, q: Layout, st: State, t: number, seg = t): Float64
   for (const e of net.els) {
     // zdroj proudu žene proud ven z prvního uzlu (jako kladný pól), prvkem tedy teče z b do a
     if (e.k === "U" || e.k === "I") b[q.cur.get(e.name)!] = (e.k === "I" ? -1 : 1) * sourceAt(e.src, t, seg);
+    else if (isLogic(e)) st.lev.get(e.name)!.forEach((v, k) => (b[q.cur.get(e.name)! + k] = v));
     else if (e.k === "M") b[q.speed.get(e.name)!] = -st.dir.get(e.name)! * e.load;
   }
   return b;
@@ -116,46 +150,62 @@ export function rhs(net: Net, q: Layout, st: State, t: number, seg = t): Float64
 export const noAnswer = (q: Layout, col: number): CircuitError =>
   new CircuitError(q.label(col), tr("obvod tu nemá jednoznačné řešení (rezonance beze ztrát, nebo protichůdné zdroje)"), tr("přidej do této větve odpor"));
 
-/** soustava A·x + f(x) = b: bez nelineárních prvků jedno řešení, jinak Newtonova metoda s tlumením */
-export function solver(net: Net, q: Layout, A: Float64Array): (b: Float64Array, x0: Float64Array) => Float64Array {
-  const non = net.nonlinear?.((name) => q.at.get(name) ?? -1) ?? [];
-  const guard = <T,>(f: () => T): T => {
+/** výpočet se neustálil – odmítnutí místo čísla bez záruky */
+export class NoPoint extends CircuitError {}
+export const noPoint = (net: Net): CircuitError =>
+  new NoPoint(net.els.filter(isCurved).map((e) => e.name).slice(0, 6).join(", "), tr("pracovní bod se nepodařilo najít, výsledek proto není"), tr("zkontroluj polaritu a hodnoty součástek, k zesilovači zadej mez výstupu, nebo počítej v čase: čas 20 ms"));
+export type Answer = { x: Float64Array; /** rozklad matice v řešení (jen s křivými prvky) */ lu?: Lu };
+/** soustava A·x + f(x) = b: bez křivých prvků jedno řešení, jinak Newtonova metoda; null = z daného odhadu se neustálila */
+export function solver(net: Net, q: Layout, A: Float64Array, C?: Float64Array): { (b: Float64Array, x0: Float64Array): Answer | null; static: (b: Float64Array, x0?: Float64Array) => Float64Array } {
+  const dev = devices(net, q);
+  if (!dev.length) {
+    let lu: Lu;
     try {
-      return f();
+      lu = factorize(A, q.n);
     } catch (e) {
       throw e instanceof Singular ? noAnswer(q, e.col) : e;
     }
-  };
-  if (!non.length) {
-    const lu = guard(() => factorize(A, q.n));
-    return (b) => solveLu(lu, b);
+    return Object.assign((b: Float64Array): Answer => ({ x: solveLu(lu, b) }), { static: (b: Float64Array) => solveLu(lu, b) });
   }
-  return (b, x0) => {
-    let x = Float64Array.from(x0);
-    for (let k = 0; k < 200; k++) {
-      const J = Float64Array.from(A);
-      const r = Float64Array.from(b);
-      for (let i = 0; i < q.n; i++) for (let j = 0; j < q.n; j++) r[i] -= A[i * q.n + j] * x[j];
-      for (const s of non) s(x, (i, f) => i >= 0 && (r[i] -= f), (i, j, g) => i >= 0 && j >= 0 && (J[i * q.n + j] += g));
-      const d = guard(() => solveLu(factorize(J, q.n), r));
-      let big = 0;
-      for (let i = 0; i < q.n; i++) big = Math.max(big, Math.abs(d[i]) / (1e-9 + 1e-9 * Math.abs(x[i])));
-      x = x.map((v, i) => v + d[i]);
-      if (big < 1) return x;
-    }
-    throw new CircuitError(tr("elektrický obvod"), tr("výpočet nelineárních prvků se neustálil"), "");
-  };
+  return Object.assign((b: Float64Array, x0: Float64Array): Answer | null => newton(A, q, b, x0, dev, { max: 40 }) ?? newton(A, q, b, x0, dev, { max: 60, gmin: 1e-12 }), {
+    static: (b: Float64Array, x0?: Float64Array): Float64Array => {
+      const r = operating(A, q, b, dev, x0, C);
+      if (!r) throw noPoint(net);
+      return r.x;
+    },
+  });
 }
+/** matice derivací křivých prvků v pracovním bodě x přičtená ke G */
+export function linearized(net: Net, q: Layout, G: Float64Array, x: Float64Array): Float64Array {
+  const J = Float64Array.from(G);
+  for (const d of devices(net, q)) d.stamp(x, () => undefined, (i, j, g) => void (i >= 0 && j >= 0 && (J[i * q.n + j] += g)), 0, true);
+  return J;
+}
+/** obvod pro stejnosměrný pracovní bod: střídavé zdroje jen svou stejnosměrnou složkou, vinutí trafa a cívky jako spoje */
+export const biasNet = (net: Net): Net => ({
+  ...net,
+  els: net.els.flatMap((e): El[] =>
+    (e.k === "U" || e.k === "I") && e.src.k === "sin" ? [{ ...e, src: { k: "dc", v: e.src.off } }]
+    : e.k === "L" && !e.r ? [{ ...e, r: 1e-6 }]
+    : e.k === "T" ? [{ k: "R", name: e.name, a: e.a, b: e.b, r: 1e-6 }, { k: "R", name: `${e.name}'`, a: e.c, b: e.d, r: 1e-6 }]
+    : [e]),
+});
 
 /** stejnosměrný ustálený stav; motor, který zátěž neutáhne, stojí */
-export function solveDc(net: Net, q: Layout, t = Infinity): { x: Float64Array; st: State } {
-  const st = stateOf(net, t);
+export function solveDc(net: Net, q: Layout, t = Infinity, st = stateOf(net, t)): { x: Float64Array; st: State } {
   const motors = net.els.filter((e) => e.k === "M");
-  const run = () => solver(net, q, matrices(net, q, st).G)(rhs(net, q, st, Number.isFinite(t) ? t : 1e300), new Float64Array(q.n));
+  const solve = (on: Net): Float64Array => {
+    const { G, C } = matrices(on, q, st);
+    const x = solver(on, q, G, C).static(rhs(on, q, st, Number.isFinite(t) ? t : 1e300));
+    if (on.els.some(isCurved) && unstable(linearized(on, q, G, x), C, q))
+      throw new CircuitError(on.els.filter(isCurved).map((e) => e.name).slice(0, 6).join(", "), tr("ustálený stav tu není stabilní: obvod se překlopí nebo kmitá"), tr("počítej průběh v čase, třeba: čas 20 ms"));
+    return x;
+  };
+  const run = () => solve(net);
   if (motors.length) {
     // směr bez zátěže, pak kontrola, že se motor se zátěží opravdu točí
     const free = { ...net, els: net.els.map((e) => (e.k === "M" ? { ...e, load: 0 } : e)) };
-    const x = solver(free, q, matrices(free, q, st).G)(rhs(free, q, st, 1e300), new Float64Array(q.n));
+    const x = solve(free);
     for (const m of motors) st.dir.set(m.name, x[q.speed.get(m.name)!] < 0 ? -1 : 1);
   }
   let x = run();
@@ -170,9 +220,11 @@ export function solveDc(net: Net, q: Layout, t = Infinity): { x: Float64Array; s
 
 export type AcMotor = { m: Induction; s: number; stall: boolean; reverse: boolean; U1: number; U2: number; I: [Cx, Cx, Cx]; /** skluz se s napětím na svorkách neustálil */ rough?: boolean };
 /** střídavý ustálený stav: fázory efektivních hodnot; `start` = motory stojí a berou záběrný proud */
-export function solveAc(net: Net, q: Layout, f: number, ind: Map<string, Induction>, start?: (e: Extract<El, { k: "A" }>) => number): { re: Float64Array; im: Float64Array; motors: Map<string, AcMotor> } {
+export function solveAc(net: Net, q: Layout, f: number, ind: Map<string, Induction>, start?: (e: Extract<El, { k: "A" }>) => number, bias?: Float64Array): { re: Float64Array; im: Float64Array; motors: Map<string, AcMotor> } {
   const w = 2 * Math.PI * f;
-  const { G, C } = matrices(net, q, stateOf(net, Infinity), f);
+  const m0 = matrices(net, q, stateOf(net, Infinity), f);
+  const C = m0.C;
+  const G = bias ? linearized(net, q, m0.G, bias) : m0.G;
   const n = q.n;
   const [br, bi] = [new Float64Array(n), new Float64Array(n)];
   for (const e of net.els)
@@ -238,3 +290,13 @@ export function solveAc(net: Net, q: Layout, f: number, ind: Map<string, Inducti
   }
 }
 export type { Mode };
+/** stejnosměrný pracovní bod obvodu se střídavými zdroji, v očíslování neznámých `q` */
+export function biasPoint(net: Net, q: Layout): { x: Float64Array; st: State } {
+  const b = biasNet(net);
+  const qb = layout(b);
+  const r = solveDc(b, qb);
+  const x = new Float64Array(q.n);
+  for (const [name, k] of qb.at) if (k >= 0) x[q.at.get(name)!] = r.x[k];
+  for (const m of ["cur", "aux", "speed"] as const) for (const [name, k] of qb[m]) if (q[m].has(name)) x[q[m].get(name)!] = r.x[k];
+  return { x, st: r.st };
+}

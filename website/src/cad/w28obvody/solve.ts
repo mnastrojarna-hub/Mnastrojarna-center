@@ -4,27 +4,37 @@
  */
 import { tr } from "../i18n";
 import { n3 } from "../w28potrubi/text";
-import { checkNet, modeOf, stateAt, type Mode } from "./check";
+import { checkNet, mixed, modeOf, stateAt, type Mode } from "./check";
+import { channel, diode, pointOf, VT, type Point } from "./devices";
 import { eng, duration } from "./fmt";
-import { layout, resistance, solveAc, solveDc, type AcMotor, type Layout } from "./mna";
+import { Logic } from "./logic";
+import { biasNet, biasPoint, layout, NoPoint, resistance, solveAc, solveDc, stateOf, type AcMotor, type Layout } from "./mna";
 import { induction, torque, type Cx, type Induction } from "./motor";
-import { CircuitError, isAc, sourceSize, type El, type Kind, type Net } from "./net";
+import { CircuitError, feeds as gives, isAc, isCurved, isLogic, sourceSize, type El, type Kind, type Net } from "./net";
 import { MAGNETIC, tripBand, type Band } from "./protect";
+import { bode, type Bode } from "./sweep";
 import { transient, type Run } from "./transient";
 import { adiabaticK, freeAir, T_SHORT } from "./wire";
 /** jedna kontrola: `id` = co a u kterého prvku (`wire.W1`), ať se shodné nálezy tří fází sloučí */
 export type Check = { id: string; state: "ok" | "bad" | "warn"; text: string };
 
 /** u, i: stejnosměrná hodnota, efektivní hodnota, nebo v čase hodnota na konci; fáze ve stupních jen u střídavého stavu */
-export type NodeRow = { name: string; u: number; ph?: number; min?: number; max?: number; rms?: number };
-export type ElRow = { name: string; k: Kind; u: number; i: number; phi?: number; p: number; q?: number; max?: number; rms?: number; energy?: number };
+export type NodeRow = { name: string; u: number; /** stejnosměrná složka vedle střídavé */ dc?: number; ph?: number; min?: number; max?: number; rms?: number };
+export type ElRow = { name: string; k: Kind; u: number; i: number; dc?: number; phi?: number; p: number; q?: number; max?: number; rms?: number; energy?: number };
 export type MotorRow = { name: string; kind: "dc" | "async"; rpm: number; torque: number; mech: number; elec: number; eta: number; i: number; stall: boolean; slip?: number; reverse?: boolean; start?: number; unbalance?: number };
 export type FuseRow = { name: string; type: string; In: number; i: number; band: Band; trips?: Band };
 export type WireRow = { name: string; r: number; u: number; pct?: number; i: number; heat: number; free: number; guard?: string };
 export type ShortRow = { node: string; i: number; rows: { fuse: string; i: number; band: Band; limit: number }[] };
+/** součástka s křivou charakteristikou; v čase stav na konci, `peak` a `avg` = ztráta největší a průměrná */
+export type PartRow = Point & { name: string; k: "D" | "Q" | "N" | "O"; cmp?: boolean; peak?: number; avg?: number };
+export type LogicRow = { name: string; fn: string; ins: number[]; outs: number[]; n?: number; flips?: number; u?: number };
 export type Result = {
   mode: Mode; f?: number; ground: string;
   nodes: NodeRow[]; els: ElRow[]; motors: MotorRow[]; fuses: FuseRow[]; wires: WireRow[];
+  parts: PartRow[]; logic: LogicRow[];
+  bode?: Bode;
+  /** stavy programu [čas, stav] */
+  states?: [number, string][];
   /** nejhorší úbytek ve vedení: uzel, napětí, procenta zdroje */
   drop?: { node: string; u: number; pct: number };
   short?: ShortRow;
@@ -32,7 +42,7 @@ export type Result = {
   balance: { source: number; load: number; err: number };
   run?: Run;
   /** fázory pro kreslení průběhu */
-  ac?: { re: Float64Array; im: Float64Array; q: Layout; motors: Map<string, AcMotor> };
+  ac?: { re: Float64Array; im: Float64Array; q: Layout; motors: Map<string, AcMotor>; bias?: Float64Array };
   checks: Check[]; notes: string[]; doubts: string[];
 };
 const volt = (x: ArrayLike<number>, q: Layout, n: string) => (q.at.get(n)! < 0 ? 0 : x[q.at.get(n)!]);
@@ -72,14 +82,23 @@ const times = (b: Band): string => (b.slow === Infinity ? tr("nejdřív za {0}, 
 export function solveCircuit(net: Net, o: { ms?: number } = {}): Result {
   if (net.els.length > MAX_ELEMENTS) throw new CircuitError(tr("elektrický obvod"), tr("má {0} prvků, výpočet jich zvládne {1}", net.els.length, MAX_ELEMENTS), tr("rozděl ho na menší části"));
   const { mode, f } = modeOf(net);
-  const notes = checkNet(net, mode);
+  const electronic = net.els.some((e) => isCurved(e) || isLogic(e));
+  const around = mode === "ac" && mixed(net);
+  const notes = checkNet(net, mode === "dc" && net.sweep ? "ac" : mode);
+  if (around || (mode === "dc" && net.sweep)) checkNet(biasNet(net), "dc");
+  if (net.sweep) {
+    const odd = net.els.find((e) => isLogic(e) || e.k === "A" || e.k === "M");
+    if (odd) throw new CircuitError(odd.name, tr("ve frekvenční charakteristice být nemůže"), tr("vynech ho, nebo počítej průběh v čase"));
+    if (mode === "time") throw new CircuitError(tr("frekvence"), tr("frekvenční charakteristika se počítá bez času"), tr("vynech čas"));
+  }
+  if (net.short !== undefined && electronic) throw new CircuitError(tr("zkrat {0}", net.short), tr("zkrat se posuzuje jen v silovém obvodu bez elektroniky"), tr("zadej silovou část zvlášť"));
   const doubts: string[] = [];
   const checks: Check[] = [];
   const q = layout(net);
-  const res: Result = { mode, ...(f ? { f } : {}), ground: net.ground, nodes: [], els: [], motors: [], fuses: [], wires: [], balance: { source: 0, load: 0, err: 0 }, checks, notes, doubts };
+  const res: Result = { mode, ...(f ? { f } : {}), ground: net.ground, nodes: [], els: [], motors: [], fuses: [], wires: [], parts: [], logic: [], balance: { source: 0, load: 0, err: 0 }, checks, notes, doubts };
   const ind = new Map<string, Induction>();
   for (const e of net.els) {
-    if (e.k === "Z" && e.cos < 1 && !f) throw new CircuitError(e.name, tr("účiník má smysl jen na střídavém zdroji"), tr("vynech cos, nebo zadej střídavý zdroj"));
+    if (e.k === "Z" && e.cos < 1 && (!f || net.sweep)) throw new CircuitError(e.name, tr("účiník má smysl jen na střídavém zdroji"), tr("vynech cos, nebo zadej střídavý zdroj"));
     if (e.k !== "A") continue;
     const m = induction(e, f!);
     if (!(m.sn > 0.0005 && m.sn < 0.2)) throw new CircuitError(e.name, tr("štítkové otáčky nesedí ke kmitočtu {0} Hz (synchronní otáčky {1}/min)", n3(f!), Math.round((m.ws * 30) / Math.PI)), tr("zadej jmenovité otáčky ze štítku, o málo nižší než synchronní"));
@@ -93,7 +112,15 @@ export function solveCircuit(net: Net, o: { ms?: number } = {}): Result {
   let amps: (e: El) => number; // efektivní proud prvkem
   let current: (e: El) => Cx;
   if (mode === "time") {
-    const r = transient(net, f, { ms: o.ms });
+    let r: Run;
+    try {
+      r = transient(net, f, { ms: o.ms });
+    } catch (e) {
+      if (!(e instanceof NoPoint) || !net.els.some((x) => x.k === "Q" || x.k === "N" || x.k === "D")) throw e;
+      // překlopení s kladnou vazbou je bez kapacit nekonečně rychlé
+      r = transient({ ...net, stray: STRAY }, f, { ms: o.ms });
+      notes.push(tr("obvod se překlápí skokem; k uzlům polovodičů je přidaná kapacita spojů {0}, aby měl přechod konečnou rychlost", eng(STRAY, "F")));
+    }
     res.run = r;
     const T = r.tracks;
     res.nodes = q.nodes.map((n, k) => ({ name: n, u: T[k].end, min: T[k].min, max: T[k].max, rms: T[k].rms }));
@@ -105,6 +132,14 @@ export function solveCircuit(net: Net, o: { ms?: number } = {}): Result {
     for (const e of net.els) {
       if (e.k === "A") continue;
       const k = T[q.cur.get(e.name)!];
+      if (isLogic(e) || isCurved(e)) {
+        const u = isLogic(e) ? (e.outs.length ? volt(x, q, e.a) : 0) : e.k === "O" ? volt(x, q, e.c) : volt(x, q, e.a) - volt(x, q, e.k === "D" ? e.b : e.c);
+        const p = isLogic(e) ? e.outs.reduce((s, o, j) => s + volt(x, q, o) * x[q.cur.get(e.name)! + j], 0) : pointOf(e, q, x).p;
+        res.els.push({ name: e.name, k: e.k, u, i: k.end, p, max: Math.abs(k.max) > Math.abs(k.min) ? k.max : k.min, rms: k.rms, energy: r.energy.get(e.name) });
+        if (isCurved(e)) res.parts.push({ ...pointOf(e, q, x), name: e.name, k: e.k, peak: r.power.get(e.name)!.max, avg: r.power.get(e.name)!.avg, ...(e.k === "O" && e.cmp ? { cmp: true } : {}) });
+        else res.logic.push({ name: e.name, fn: e.fn, ...r.logic!.show(e), flips: r.logic!.flips.get(e.name)!, ...(e.fn === "pid" || e.fn === "out" || e.fn === "da" ? { u } : {}) });
+        continue;
+      }
       const u = volt(x, q, e.a) - volt(x, q, e.b);
       res.els.push({ name: e.name, k: e.k, u, i: k.end, p: e.k === "T" ? 0 : u * k.end, max: Math.abs(k.max) > Math.abs(k.min) ? k.max : k.min, rms: k.rms, energy: r.energy.get(e.name) });
       if (e.k === "M") {
@@ -113,19 +148,44 @@ export function solveCircuit(net: Net, o: { ms?: number } = {}): Result {
         res.motors.push({ name: e.name, kind: "dc", rpm: (w.end * 30) / Math.PI, torque: M, mech: M * w.end, elec: u * k.end, eta: u * k.end ? (M * w.end) / (u * k.end) : 0, i: k.end, stall: !r.st.dir.get(e.name), start: k.max });
       }
     }
+    if (r.logic?.log.length) res.states = r.logic.log;
     const b = r.balance;
     res.balance = { source: b.source, load: b.heat + b.shaft + b.stored, err: b.err };
     if (b.err > 1e-3) doubts.push(tr("bilance energie nesedí o {0} %", n3(b.err * 100)));
     if (r.cut !== undefined) doubts.push(tr("výpočet trval příliš dlouho a skončil v čase {0}; zkrať čas nebo zjednoduš obvod", duration(r.cut)));
     if (r.spark) doubts.push(tr("při rozepnutí {0} v čase {1} nemá proud cívky kudy téct: napětí prudce vyskočí a přeskočí jiskra (bez ní vychází {2}). Přidej k cívce odpor nebo ochranný prvek", r.spark.name, duration(r.spark.t), eng(r.spark.u, "V")));
-    notes.push(net.steady ? tr("výpočet začíná z ustáleného stavu před prvním přepnutím") : tr("výpočet začíná z klidu: kondenzátory vybité, cívky bez proudu, motory stojí (jinak zadej: od ustáleného)"));
+    notes.push(net.steady && net.els.some(isCurved) ? tr("výpočet začíná ze stejnosměrného pracovního bodu") : net.steady ? tr("výpočet začíná z ustáleného stavu před prvním přepnutím") : tr("výpočet začíná z klidu: kondenzátory vybité, cívky bez proudu, motory stojí (jinak zadej: od ustáleného)"));
   } else if (mode === "dc") {
-    const { x, st } = solveDc(net, q);
+    let { x, st } = net.sweep ? biasPoint(net, q) : solveDc(net, q);
+    if (net.els.some(isLogic)) {
+      const run = new Logic(net, q, st);
+      for (let k = 0; run.read(x, 0, true); k++) {
+        if (k > 100) throw new CircuitError(tr("elektrický obvod"), tr("číslicová část nemá klidový stav, kmitá"), tr("počítej průběh v čase, třeba: čas 20 ms"));
+        ({ x, st } = solveDc(net, q, Infinity, st));
+      }
+      for (const e of net.els.filter(isLogic)) {
+        res.logic.push({ name: e.name, fn: e.fn, ...run.show(e), ...(e.fn === "da" ? { u: volt(x, q, e.a) } : {}) });
+        for (const n of e.ins) {
+          const part = (volt(x, q, n) - e.lo) / (e.hi - e.lo);
+          if (part > 0.4 && part < 0.6) checks.push({ id: `level.${e.name}`, state: "warn", text: tr("{0}: vstup {1} má {2}, to není ani 0, ani 1", e.name, n, eng(volt(x, q, n), "V")) });
+        }
+      }
+    }
     res.nodes = q.nodes.map((n, k) => ({ name: n, u: x[k] }));
     amps = (e) => Math.abs(x[q.cur.get(e.name)!]);
     current = (e) => [x[q.cur.get(e.name)!], 0];
     for (const e of net.els) {
       const i = x[q.cur.get(e.name)!];
+      if (isLogic(e)) {
+        res.els.push({ name: e.name, k: e.k, u: e.outs.length ? volt(x, q, e.a) : 0, i, p: e.outs.reduce((s, o, j) => s + volt(x, q, o) * x[q.cur.get(e.name)! + j], 0) });
+        continue;
+      }
+      if (isCurved(e)) {
+        const pt = pointOf(e, q, x);
+        res.parts.push({ ...pt, name: e.name, k: e.k, ...(e.k === "O" && e.cmp ? { cmp: true } : {}) });
+        res.els.push({ name: e.name, k: e.k, u: pt.u, i, p: pt.p });
+        continue;
+      }
       const u = volt(x, q, e.a) - volt(x, q, e.b);
       const p = e.k === "U" || e.k === "I" || e.k === "M" || e.k === "C" ? u * i : e.k === "S" && !stateAt(e, Infinity) ? u * i : resistance(e) * i * i;
       res.els.push({ name: e.name, k: e.k, u, i, p });
@@ -135,14 +195,31 @@ export function solveCircuit(net: Net, o: { ms?: number } = {}): Result {
         res.motors.push({ name: e.name, kind: "dc", rpm: (w * 30) / Math.PI, torque: M, mech: M * w, elec: u * i, eta: u * i ? (M * w) / (u * i) : 0, i, stall: !st.dir.get(e.name) });
       }
     }
+    if (net.sweep) res.bode = bode(net, q, x, f);
     if (net.els.some((e) => e.k === "L" || e.k === "C")) notes.push(tr("ustálený stejnosměrný stav: cívka je jen svým odporem, kondenzátor proud nevede"));
   } else {
-    const a = solveAc(net, q, f!, ind);
-    res.ac = { ...a, q };
-    res.nodes = q.nodes.map((n, k) => ({ name: n, u: Math.hypot(a.re[k], a.im[k]), ph: deg(a.re[k], a.im[k]) }));
+    const bias = around ? biasPoint(net, q).x : undefined;
+    const a = solveAc(net, q, f!, ind, undefined, bias);
+    res.ac = { ...a, q, ...(bias ? { bias } : {}) };
+    res.nodes = q.nodes.map((n, k) => ({ name: n, u: Math.hypot(a.re[k], a.im[k]), ph: deg(a.re[k], a.im[k]), ...(bias ? { dc: bias[k] } : {}) }));
+    if (bias) notes.push(net.els.some(isCurved) ? tr("střídavé hodnoty platí pro malý signál kolem stejnosměrného pracovního bodu") : tr("stejnosměrná a střídavá složka se počítají zvlášť a sčítají; výkon je jejich součet"));
     current = (e) => (e.k === "A" ? a.motors.get(e.name)!.I[0] : [a.re[q.cur.get(e.name)!], a.im[q.cur.get(e.name)!]]);
-    amps = (e) => Math.hypot(...current(e));
+    amps = (e) => Math.hypot(...current(e), bias && e.k !== "A" ? bias[q.cur.get(e.name)!] : 0);
     for (const e of net.els) {
+      if (isLogic(e)) continue;
+      if (isCurved(e)) {
+        const pt = pointOf(e, q, bias!);
+        const d = (m: string, n: string): Cx => [volt(a.re, q, m) - volt(a.re, q, n), volt(a.im, q, m) - volt(a.im, q, n)];
+        const k = q.cur.get(e.name)!;
+        const [U, I]: Cx[] = [e.k === "O" ? [volt(a.re, q, e.c), volt(a.im, q, e.c)] : d(e.a, e.k === "D" ? e.b : e.c), [a.re[k], a.im[k]]];
+        const ctl = e.k === "D" ? U : e.k === "O" ? d(e.a, e.b) : d(e.b, e.c);
+        const P = (v: Cx, i: Cx) => v[0] * i[0] + v[1] * i[1];
+        const ib = e.k === "Q" ? q.aux.get(e.name)! : -1;
+        res.parts.push({ ...pt, name: e.name, k: e.k, ...(e.k === "O" && e.cmp ? { cmp: true } : {}) });
+        res.els.push({ name: e.name, k: e.k, u: Math.hypot(...U), i: Math.hypot(...I), phi: deg(P(U, I), U[1] * I[0] - U[0] * I[1]), dc: pt.i, p: pt.p + P(U, I) + (ib >= 0 ? P(ctl, [a.re[ib], a.im[ib]]) : 0), q: U[1] * I[0] - U[0] * I[1] + (ib >= 0 ? ctl[1] * a.re[ib] - ctl[0] * a.im[ib] : 0) });
+        smallEnough(e, pt, Math.SQRT2 * Math.hypot(...ctl), Math.SQRT2 * Math.hypot(...U), f!, doubts);
+        continue;
+      }
       const [ur, ui] = [volt(a.re, q, e.a) - volt(a.re, q, e.b), volt(a.im, q, e.a) - volt(a.im, q, e.b)];
       const [ir, ii] = current(e);
       const row = { name: e.name, k: e.k, u: Math.hypot(ur, ui), i: Math.hypot(ir, ii), phi: deg(ur * ir + ui * ii, ui * ir - ur * ii) };
@@ -160,13 +237,15 @@ export function solveCircuit(net: Net, o: { ms?: number } = {}): Result {
         continue;
       }
       const lossy = !["U", "I", "C", "T"].includes(e.k) && !(e.k === "S" && !stateAt(e, Infinity));
-      res.els.push({ ...row, p: e.k === "T" || e.k === "C" ? 0 : lossy ? resistance(e) * row.i ** 2 : ur * ir + ui * ii, q: e.k === "T" ? 0 : ui * ir - ur * ii });
+      const i0 = bias ? bias[q.cur.get(e.name)!] : 0;
+      const p0 = !bias || e.k === "T" || e.k === "C" ? 0 : lossy ? resistance(e) * i0 * i0 : (volt(bias, q, e.a) - volt(bias, q, e.b)) * i0;
+      res.els.push({ ...row, ...(bias ? { dc: i0 } : {}), p: p0 + (e.k === "T" || e.k === "C" ? 0 : lossy ? resistance(e) * row.i ** 2 : ur * ir + ui * ii), q: e.k === "T" ? 0 : ui * ir - ur * ii });
     }
   }
   if (mode !== "time") {
-    const src = res.els.filter((e) => e.k === "U" || e.k === "I");
+    const src = res.els.filter((e) => gives(e.k));
     const source = -src.reduce((s, e) => s + e.p, 0);
-    const load = res.els.reduce((s, e) => s + (e.k === "U" || e.k === "I" ? 0 : e.p), 0);
+    const load = res.els.reduce((s, e) => s + (gives(e.k) ? 0 : e.p), 0);
     res.balance = { source, load, err: Math.abs(source - load) / Math.max(1e-12, ...res.els.map((e) => Math.abs(e.p)), ...res.els.map((e) => Math.abs(e.q ?? 0))) };
     if (res.balance.err > 1e-6) doubts.push(tr("bilance výkonu nesedí o {0} %", n3(res.balance.err * 100)));
   }
@@ -180,6 +259,10 @@ export function solveCircuit(net: Net, o: { ms?: number } = {}): Result {
     if ((m.unbalance ?? 0) > 0.02) doubts.push(tr("{0}: napětí fází je nesouměrné o {1} %, motor se víc hřeje a výsledek je odhad", m.name, n3(m.unbalance! * 100)));
     if (m.reverse) notes.push(tr("{0} se točí opačně, než je sled svorek – prohozené fáze", m.name));
   }
+
+  // ── elektronika
+  if (electronic || net.program) electronics(net, res, f);
+  for (const t of net.info ?? []) notes.push(t);
 
   // ── vedení a úbytek
   const closed = (e: El) => e.k !== "S" || stateAt(e, mode === "time" ? net.time! : Infinity);
@@ -326,6 +409,65 @@ export function solveCircuit(net: Net, o: { ms?: number } = {}): Result {
   for (const e of net.els) if (e.k === "A" && res.motors.some((m) => m.name === e.name && !m.stall && m.slip! > 1.5 * ind.get(e.name)!.sn)) doubts.push(tr("{0} běží daleko od jmenovitého bodu, moment a proud jsou odhad", e.name));
   res.checks = samePhases(checks);
   return res;
+}
+const STRAY = 1e-11;
+/** je střídavý signál dost malý, aby přímková náhrada platila? Velký signál se odmítne, hraniční je výhrada */
+function smallEnough(e: Extract<El, { k: "D" | "Q" | "N" | "O" }>, pt: Point, ctl: number, out: number, f: number, doubts: string[]): void {
+  const big = (what: string): never => {
+    throw new CircuitError(e.name, what, tr("zmenši střídavý zdroj, nebo počítej průběh v čase: čas {0}", duration(5 / f)));
+  };
+  if (e.k === "O") {
+    if (pt.region !== "active" || Math.abs(pt.u) + out > Math.max(Math.abs(e.hi), Math.abs(e.lo)) || pt.u + out > e.hi || pt.u - out < e.lo) big(tr("výstup zesilovače by narazil na mez {0} až {1}, malosignálový výpočet neplatí", eng(e.lo, "V"), eng(e.hi, "V")));
+    if (2 * Math.PI * f * out > e.sr) big(tr("rychlost přeběhu nestačí: výstup potřebuje {0}, má {1}", `${n3((2 * Math.PI * f * out) / 1e6)} V/µs`, `${n3(e.sr / 1e6)} V/µs`));
+    return;
+  }
+  let odd: number;
+  if (e.k === "N") odd = pt.region === "off" ? 0 : ctl / (2 * Math.max(1e-9, e.pol * pt.uc - e.vth));
+  else if (e.k === "Q") odd = pt.region === "off" ? (Math.abs(pt.uc) + ctl > 0.45 ? 9 : 0) : (Math.exp(ctl / VT) - 1) / (ctl / VT || 1e-9) - 1;
+  else {
+    const [i0, g] = diode(e, pt.uc - e.rs * pt.i);
+    const r = g * e.rs;
+    const v = ctl / (1 + r);
+    odd = Math.max(...[v, -v].map((d) => Math.abs(diode(e, pt.uc - e.rs * pt.i + d)[0] - i0 - g * d))) / Math.max(g * v, 1e-7);
+  }
+  if (odd > 1.5) big(tr("střídavý signál {0} (špička) je na malosignálový výpočet velký", eng(ctl, "V")));
+  if (odd > 0.25) doubts.push(tr("{0}: střídavý signál {1} (špička) už není malý, zkreslí se; přesně ho spočítá průběh v čase", e.name, eng(ctl, "V")));
+}
+/** meze součástek, rozsah platnosti modelů a předpoklady */
+function electronics(net: Net, res: Result, f: number | undefined): void {
+  const { checks, notes, doubts } = res;
+  const time = res.mode === "time";
+  const [thin, thick]: string[][] = [[], []];
+  for (const e of net.els) {
+    const row = res.els.find((x) => x.name === e.name)!;
+    if (isLogic(e)) {
+      const i = Math.abs(time ? row.max! : row.i);
+      if (e.fn !== "out" && e.fn !== "pid" && e.fn !== "da" && i > 0.025) checks.push({ id: `load.${e.name}`, state: "warn", text: tr("{0}: výstup dává {1}, číslicový výstup obvykle snese nejvýš 25 mA", e.name, eng(i, "A")) });
+      continue;
+    }
+    if (!isCurved(e)) continue;
+    const pt = res.parts.find((x) => x.name === e.name)!;
+    if (e.k === "O") {
+      if (!time && !e.cmp && pt.region !== "active") checks.push({ id: `part.${e.name}`, state: "warn", text: tr("{0} je na mezi výstupu ({1}), nezesiluje", e.name, eng(pt.u, "V")) });
+      continue;
+    }
+    const i = time ? Math.abs(row.max!) : res.mode === "ac" ? Math.abs(pt.i) + Math.SQRT2 * row.i : Math.abs(pt.i);
+    const p = time ? pt.avg! : row.p;
+    if (e.imax) checks.push({ id: `imax.${e.name}`, state: i > e.imax ? "bad" : "ok", text: i > e.imax ? tr("{0} je přetížený proudem: {1}, smí {2}", e.name, eng(i, "A"), eng(e.imax, "A")) : tr("{0}: proud {1}, smí {2}", e.name, eng(i, "A"), eng(e.imax, "A")) });
+    if (e.pmax) checks.push({ id: `pmax.${e.name}`, state: p > e.pmax ? "bad" : "ok", text: p > e.pmax ? tr("{0} se přehřívá: ztráta {1}, smí {2}", e.name, eng(p, "W"), eng(e.pmax, "W")) : tr("{0}: ztráta {1}, smí {2}", e.name, eng(p, "W"), eng(e.pmax, "W")) });
+    if (e.k === "D" && !e.rs && !e.bv && i > 1) thin.push(e.name);
+    if (e.k === "Q" && i > 1) thick.push(e.name);
+    if (e.k === "N" && pt.region !== "off") {
+      const o = e.pol * pt.uc - e.vth;
+      if (o < 0.1 && channel(e, o + e.vth, 1)[0] > 0) doubts.push(tr("{0}: napětí Ugs je jen {1} nad prahem, kvadratický model tam neplatí", e.name, eng(o, "V")));
+    }
+  }
+  if (thin.length) doubts.push(tr("{0}: nad 1 A rozhoduje odpor přívodů a čipu, zadej ho (Rs)", thin.join(", ")));
+  if (thick.length) doubts.push(tr("{0}: nad 1 A rozhoduje odpor přívodů a čipu a pokles zesílení, model je nezahrnuje", thick.join(", ")));
+  if (net.els.some((e) => e.k === "D" || e.k === "Q" || e.k === "N")) notes.push(tr("polovodiče při 27 °C a bez vlastního ohřevu; kapacity jen zadané; průraz jen u Zenerovy diody"));
+  if (net.els.some((e) => e.k === "O")) notes.push(tr("zesilovače: zisk, mez výstupu, jeden pól a rychlost přeběhu; vstupy bez proudu a posunutí; napájení se nekreslí (nezadáno: zisk 100 000, mez ±12 V, 1 MHz, 0,5 V/µs)"));
+  if (net.els.some(isLogic)) notes.push(tr("číslicové vstupy: 1 nad 60 %, 0 pod 40 % rozsahu; převodníky, regulátor a program pracují jen při vzorku"));
+  if (f && f > 1e6 && net.els.some(isCurved)) doubts.push(tr("nad 1 MHz rozhodují kapacity součástek, zadej je (C, Cbe, Cbc, Cgs, Cgd) a ber výsledek jako odhad"));
 }
 /** tři fáze téhož prvku (F1.1, F1.2, F1.3) jednou: stejný výsledek pod společným jménem, jinak jen nejhorší fáze */
 function samePhases(all: readonly Check[]): Check[] {

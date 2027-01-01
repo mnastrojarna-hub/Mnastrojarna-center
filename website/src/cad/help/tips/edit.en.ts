@@ -139,9 +139,9 @@ export default {
     note: "The opening must end in a flat face. For fast flow the loss is indicative and the program says so.",
   },
   circuit: {
-    what: "Calculates an electric circuit: voltages, currents, power, curves over time, cable voltage drop, protection and motors.",
-    when: "When designing a machine supply, mould heating or a drive: is the cable thick enough, does the breaker trip, how does the motor start?",
-    steps: ["Choose an example, or add a source and other elements.", "Enter nodes and values; the same node name = connected, node 0 is ground.", "Choose steady state or a run over time – the conclusion says what fails and where."],
+    what: "Calculates an electric circuit: voltages, currents, curves over time, protection, motors, electronics and a control program.",
+    when: "When designing a supply, mould heating, a drive or controls: is the cable thick enough, does the breaker trip, how does the controller behave?",
+    steps: ["Choose an example, or add a source and other elements.", "Enter nodes and values; the same node name = connected, node 0 is ground.", "Choose steady state, a run over time or frequency – the conclusion says what fails and where."],
     cmd: "circuit U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; time 50 ms",
     note: "It is a calculation, not an approved design. A licensed electrician checks the wiring and protection.",
   },

@@ -139,9 +139,9 @@ export default {
     note: "Die Öffnung muss in einer ebenen Fläche enden. Bei schneller Strömung ist der Verlust nur ein Richtwert.",
   },
   circuit: {
-    what: "Berechnet einen Stromkreis: Spannungen, Ströme, Leistungen, Zeitverläufe, Spannungsfall, Absicherung und Motoren.",
-    when: "Beim Auslegen von Maschinenspeisung, Formheizung oder Antrieb: Reicht der Querschnitt, löst der Schutz aus, wie läuft der Motor an?",
-    steps: ["Beispiel wählen oder Quelle und weitere Elemente hinzufügen.", "Knoten und Werte eingeben; gleicher Knotenname = verbunden, Knoten 0 ist Masse.", "Beharrungszustand oder Zeitverlauf wählen – das Ergebnis sagt, was nicht passt und wo."],
+    what: "Berechnet einen Stromkreis: Spannungen, Ströme, Leistungen, Zeitverläufe, Spannungsfall, Absicherung, Motoren, Elektronik, Regler und Steuerprogramm.",
+    when: "Beim Auslegen von Maschinenspeisung, Formheizung, Antrieb oder Steuerung: Reicht der Querschnitt, löst der Schutz aus, wie verhält sich Verstärker oder Regler?",
+    steps: ["Beispiel wählen oder Quelle und weitere Elemente hinzufügen.", "Knoten und Werte eingeben; gleicher Knotenname = verbunden, Knoten 0 ist Masse.", "Beharrungszustand, Zeitverlauf oder Frequenz wählen – das Ergebnis sagt, was nicht passt und wo."],
     cmd: "schaltung U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; zeit 50 ms",
     note: "Es ist eine Berechnung, keine freigegebene Planung. Schaltung und Schutz prüft eine Elektrofachkraft.",
   },
