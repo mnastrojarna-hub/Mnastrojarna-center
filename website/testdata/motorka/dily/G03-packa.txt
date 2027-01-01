@@ -7,6 +7,6 @@ skica XZ odsazení -5: spline 40 72 52 88 60 118 60 170 55 215 52 236; čára 52
 vysunout 9
 válec 17 9 v 45 5 240 osa -Y
 válec 6.2 20 v 38 10 82 osa -Y odebrat
-zaoblit 1.5 hrany +Y
-zaoblit 1.5 hrany -Y
+srazit 1 hrany +Y
+srazit 1 hrany -Y
 stav
