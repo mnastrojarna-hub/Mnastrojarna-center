@@ -2,3 +2,6 @@ Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF
 Your IP address has downloaded a large amount without being logged in over the last 30 days. To protect our platform health, once it reaches the max quota for anonymous downloads, downloads will be throttled or blocked. Log in to use your account's own allowance.
 Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 4850.34it/s]
 [transformers] The following generation flags are not valid and may be ignored: ['temperature']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+18:14:30 nq_dense 2000 right 42.4 | pieces per second 292.3 | e.g. [["when was womens water polo added to the olympics", "2000", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Not enough information", "Iron Maiden"]]
+18:35:32 nq_gold 2000 right 70.2 | pieces per second 295.1 | e.g. [["when was womens water polo added to the olympics", "2000", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Iron Maiden", "Iron Maiden"]]
+18:57:57 hotpot_given 1000 right 59.8 | pieces per second 263.8 | e.g. [["Were Scott Derrickson and Ed Wood of the same nati", "Yes", "yes"], ["What government position was held by the woman who", "United States ambassador to Ghana and to Czechoslo", "Chief of Protocol"]]
