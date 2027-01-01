@@ -59,3 +59,11 @@ torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA A40
 19:20:55 hotpot_given 1000 right 59.3 | pieces per second 23.5 | e.g. [["Were Scott Derrickson and Ed Wood of 
 19:29:55 gsm 500 right 91.2 | pieces per second 205.4 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She ea
 19:29 start run_t4   [224 min since the start]
+19:33:10 nq_closed 2000 right 13.5 | pieces per second 174.8 | e.g. [["when was womens water polo added to the
+19:38:27 nq_word 2000 right 32.4 | pieces per second 77.9 | e.g. [["when was womens water polo added to the ol
+19:44:51 nq_dense 2000 right 46.5 | pieces per second 54.9 | e.g. [["when was womens water polo added to the o
+19:49:07 nq_gold 2000 right 74.0 | pieces per second 64.0 | e.g. [["when was womens water polo added to the ol
+19:50:30 hotpot_closed 1000 right 14.8 | pieces per second 183.4 | e.g. [["Were Scott Derrickson and Ed Wood o
+19:56:32 hotpot_given 1000 right 53.3 | pieces per second 25.0 | e.g. [["Were Scott Derrickson and Ed Wood of 
+20:06:14 gsm 500 right 84.2 | pieces per second 190.7 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She ea
+20:06 start run_q8   [260 min since the start]
