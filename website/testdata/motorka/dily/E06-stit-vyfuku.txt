@@ -1,0 +1,13 @@
+nový díl "Tepelný štít výfuku"
+číslo "E06"
+materiál PA6
+barva #4b4d51
+skica YZ odsazení 60: čára -284 510 r 18 -260 442 r 18 -188 432 r 18 -156 462 r 18 -156 646 r 18 -180 676 r 18 -240 676 r 18 -284 606 r 18 uzavřít
+skica YZ odsazení 330: čára -282 398 r 18 -258 340 r 18 -188 330 r 18 -156 350 r 18 -156 506 r 18 -182 548 r 18 -240 548 r 18 -282 478 r 18 uzavřít
+šablonovat "Skica 1" "Skica 2" přímkově
+skica YZ odsazení 60: čára -280 510 r 16 -257 446 r 16 -190 436 r 16 -160 464 r 16 -160 644 r 16 -182 672 r 16 -238 672 r 16 -280 604 r 16 uzavřít
+skica YZ odsazení 330: čára -278 398 r 16 -256 344 r 16 -190 334 r 16 -160 352 r 16 -160 504 r 16 -184 544 r 16 -238 544 r 16 -278 476 r 16 uzavřít
+šablonovat "Skica 3" "Skica 4" přímkově odebrat
+skica XZ odsazení 190: čára 96 672 r 10 290 584 r 20 328 500 r 10 328 400 r 10 296 396 r 20 266 470 r 30 230 500 r 30 130 590 r 20 uzavřít
+vysunout 120 průnik
+stav

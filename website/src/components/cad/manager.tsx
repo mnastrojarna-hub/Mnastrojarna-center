@@ -5,7 +5,7 @@ import { withClass, withDesignation } from "@/cad/material-designation";
 import { classValue, MassFields, UnknownOption } from "./mass-fields";
 import { MaterialNoteLine } from "./material-note";
 import { cadLocale, tr } from "@/cad/i18n";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { moveAcrossBar, rollIndex, rollText } from "@/cad/rollback";
 import { deleteAllowed } from "@/cad/settings";
 import { askConfirm } from "./ask-dialog";
@@ -80,8 +80,11 @@ export function Manager({
   onShowInDrawing,
   onRoll,
   busy,
+  onPlane,
 }: {
   doc: CadDoc;
+  /** klik na základní rovinu ve stromu založí skicu na ní (MO28-02); bez obsluhy je řádek jen popis */
+  onPlane?: (name: "XY" | "XZ" | "YZ") => void;
   /**
    * posuvník stromu (kolo 18, cad/rollback.ts): nová poloha posuvníku = počet prvků nad ním (0 = nad prvním, délka = na konci).
    * Bez obsluhy se posuvník nekreslí (sestava, 2D výkres).
@@ -135,6 +138,13 @@ export function Manager({
   const roll = rollIndex(doc.features);
   const nFeat = doc.features.length;
   const listRef = useRef<HTMLDivElement>(null);
+  // nový prvek je na konci – dlouhý strom se na něj posune sám (MO28-02)
+  const seenCount = useRef(nFeat);
+  useEffect(() => {
+    const grew = nFeat === seenCount.current + 1;
+    seenCount.current = nFeat;
+    if (grew) [...(listRef.current?.querySelectorAll("[data-feature-row]") ?? [])].pop()?.scrollIntoView({ block: "nearest" });
+  }, [nFeat]);
   /**
    * poloha posuvníku během přetažení (náhled; model se přepočítá až po puštění). Posuvník sám během tažení stojí na místě
    * (přesun prvku DOM by zrušil zachycení ukazatele) – cílovou mezeru ukazuje čárkovaná čára `data-rollbar-ghost`.
@@ -301,15 +311,17 @@ export function Manager({
             </div>
           )}
           <div ref={listRef} className="relative ml-5 border-l border-dashed border-[#cdd5de] pl-1">
-            {[
-              ["XY", tr("Rovina XY")],
-              ["XZ", tr("Rovina XZ")],
-              ["YZ", tr("Rovina YZ")],
-            ].map(([k, l]) => (
-              <div key={k} className="flex items-center gap-2 px-2 py-[3px] text-[12.5px] text-[#6b7785]">
+            {(
+              [
+                ["XY", tr("Rovina XY")],
+                ["XZ", tr("Rovina XZ")],
+                ["YZ", tr("Rovina YZ")],
+              ] as const
+            ).map(([k, l]) => (
+              <button key={k} type="button" data-tree-plane={k} disabled={!onPlane} onClick={() => onPlane?.(k)} title={onPlane && tr("Nová skica: {0}", l)} aria-label={tr("Nová skica: {0}", k) /* jiný název než volba „Rovina XY (půdorys)“ v nabídce Skica – jinak se tlačítka čtečce a agentovi pletou */} className="flex w-full items-center gap-2 rounded px-2 py-[3px] text-left text-[12.5px] text-[#6b7785] enabled:hover:bg-[#eef2f6] enabled:hover:text-[#1f2933]">
                 <CadIcon name="datum" tone="ref" className="h-5 w-6 shrink-0" />
                 {l}
-              </div>
+              </button>
             ))}
             {bodies && bodies.length > 1 && (
               <div data-bodies className="my-1 border-y border-dashed border-[#cdd5de] py-1">

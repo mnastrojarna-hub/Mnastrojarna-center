@@ -1,0 +1,45 @@
+Skica na rovině {0} · kreslete myší; přesný bod napište jako x;y a Enter, víc bodů najednou: Body ze seznamu	Skizze auf Ebene {0} · mit der Maus zeichnen; genauen Punkt als x;y und Enter eingeben, viele Punkte auf einmal: Punkte aus Liste
+Vrtat od konce	Bohren ab Ende
+Střed kružnice leží na ose dílu {0}, úhel se měří od osy {1} k ose {2}. Díry začínají na povrchu tělesa na zvoleném konci.	Der Kreismittelpunkt liegt auf der Teilachse {0}, der Winkel wird von Achse {1} zur Achse {2} gemessen. Bohrungen beginnen an der Körperoberfläche am gewählten Ende.
+„{0}“ tabulka „{1}“ nemá – vyberte jinou velikost v seznamu nebo v tabulce rozměrů.	„{0}“ ist in der Tabelle „{1}“ nicht enthalten – wählen Sie eine andere Größe in der Liste oder in der Maßtabelle.
+Čísla po dvojicích X Y, na řádcích nebo za sebou; oddělovač mezera, středník nebo tabulátor, desetinná čárka i tečka. Body se ukotví vazbou „Pevně“. Uzavřený obrys: na konec zopakujte první bod.	Zahlen paarweise X Y, zeilenweise oder hintereinander; Trennzeichen Leerzeichen, Semikolon oder Tabulator, Dezimalkomma oder -punkt. Die Punkte werden mit der Bedingung „Fixiert“ verankert. Geschlossene Kontur: den ersten Punkt am Ende wiederholen.
+Profil leží na obou stranách osy rotace, těleso by se protlo samo se sebou. V poli Osa zvolte osu, kterou profil neprotíná.	Das Profil liegt auf beiden Seiten der Drehachse, der Körper würde sich selbst schneiden. Wählen Sie im Feld Achse eine Achse, die das Profil nicht schneidet.
+Nová skica: {0}	Neue Skizze: {0}
+Kulička	Kugel
+Klec	Käfig
+podle dílu	laut Teil
+6 – bez vazby, hýbe se volně	6 – ohne Verknüpfung, frei beweglich
+kuželová nebo rotační	Kegel- oder Rotationsfläche
+Souosost: klikněte na válcovou nebo kuželovou plochu	Konzentrisch: klicken Sie auf eine Zylinder- oder Kegelfläche
+Pole komponent už v sestavě není.	Das Komponentenmuster ist nicht mehr in der Baugruppe.
+rozteč {0} mm	Abstand {0} mm
+Upravit pole…	Muster bearbeiten…
+Zobrazit celé pole	Ganzes Muster einblenden
+Skrýt celé pole	Ganzes Muster ausblenden
+Vybrat všechny kusy pole	Alle Musterteile auswählen
+Rozpojit pole (kusy zůstanou)	Muster auflösen (Teile bleiben)
+Odstranit celé pole ({0}×)	Ganzes Muster löschen ({0}×)
+Pole komponenty – upravit celé	Komponentenmuster – als Ganzes bearbeiten
+Komponenta patří do pole ({0} ks). Změna počtu, úhlu nebo rozteče přestaví celé pole; polohy se počítají od vzoru „{1}“.	Die Komponente gehört zu einem Muster ({0} Stk.). Eine Änderung von Anzahl, Winkel oder Abstand baut das ganze Muster neu auf; die Lagen werden vom Original „{1}“ gemessen.
+Upravit pole ({0}×)	Muster aktualisieren ({0}×)
+Kusy zůstanou v sestavě jako samostatné komponenty	Die Teile bleiben als einzelne Komponenten in der Baugruppe
+Rozpojit pole	Muster auflösen
+Odstranit pole	Muster löschen
+Pole: {0}	Muster: {0}
+Kliknutím upravíte celé pole, šipkou rozbalíte jednotlivé kusy	Klick bearbeitet das ganze Muster, der Pfeil klappt die Teile auf
+Sbalit pole	Muster zuklappen
+Rozbalit pole	Muster aufklappen
+⚠ pozice {0}: díl je ve všech pohledech schovaný za jinými, odkaz ukazuje na cizí součást – přidejte řez (výkres řez …)	⚠ Position {0}: Das Teil ist in allen Ansichten von anderen verdeckt, die Hinweislinie zeigt auf ein fremdes Teil – Schnitt hinzufügen (zeichnung schnitt …)
+Pozice {0}: díl je ve všech pohledech schovaný za jinými – zapněte řez.	Position {0}: Das Teil ist in allen Ansichten von anderen verdeckt – Schnitt einschalten.
+Řez A–A přidán, aby byly vidět díly uvnitř sestavy. Vypnete ho v panelu Řez.	Schnitt A–A hinzugefügt, damit die Teile im Inneren der Baugruppe sichtbar sind. Abschalten im Bereich Schnitt.
+Řez A–A přidán, aby byla vidět dutina dílu. Vypnete ho v panelu Řez.	Schnitt A–A hinzugefügt, damit das Innere des Teils sichtbar ist. Abschalten im Bereich Schnitt.
+Vybrat všechny podle polohy ({0})	Alle nach Lage auswählen ({0})
+Vkládat na počátek sestavy	Am Ursprung der Baugruppe einfügen
+díl kreslený na svém místě zůstane, kde je; jinak se odloží vedle	ein lagerichtig gezeichnetes Teil bleibt, wo es ist; sonst wird es daneben abgelegt
+Na počátek sestavy	Zum Ursprung der Baugruppe
+Poloha i natočení 0; 0; 0 – pro díl kreslený na svém místě ve stroji	Lage und Drehung 0; 0; 0 – für ein Teil, das an seinem Platz in der Maschine gezeichnet ist
+Kusů pole, které drží jejich vzor: {0}	Musterexemplare, die ihr Ausgangsteil hält: {0}
+  hodnota z počtu zubů: {0} – změna: sestava vazba {1} hodnota=N	  Wert aus den Zähnezahlen: {0} – ändern: baugruppe verknüpfung {1} wert=N
+Průřez A–A listem přidán. Smažete ho v sekci Pomocné pohledy a řezy.	Schnitt A–A durch das Schaufelblatt hinzugefügt. Löschen im Abschnitt Hilfsansichten und Schnitte.
+  průřez {0}–{0} ukazuje profil listu	  Schnitt {0}–{0} zeigt das Schaufelprofil
+  průřez listem se na list nevešel – přidejte ho příkazem výkres řez vynesený	  der Schaufelschnitt passte nicht auf das Blatt – mit dem Befehl výkres řez vynesený hinzufügen

@@ -1,6 +1,6 @@
 nový díl "Kryt ventilátoru"
 číslo "MD-072"
 materiál EN AW-2024
-skica XZ: čára 820 1950 1800 1955 2520 1930 2520 1942 1800 1967 820 1962 uzavřít
+skica XZ: spline 820 1962 1250 1970 1700 1969 2120 1960 2520 1942 tečna-začátek 2 tečna-konec -4; čára 2520 1942 2520 1930; spline 2520 1930 2120 1948 1700 1957 1250 1958 820 1950 tečna-začátek 176 tečna-konec 182; čára 820 1950 820 1962
 rotovat osa X
 stav

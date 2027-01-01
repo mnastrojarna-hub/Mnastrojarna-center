@@ -67,7 +67,7 @@ describe("skupiny komponent sestavy", () => {
       expect(s.match(/group = tr\(/g) ?? [], f).toEqual([]);
     }
     expect(src("components/cad/cad-app.tsx")).toMatch(/group: groupKey\(c0\.group\)/);
-    expect(src("components/cad/asm-panel.tsx")).toMatch(/groupComponents\(comps\)/);
+    expect(src("components/cad/asm-panel.tsx")).toMatch(/groupComponents\(doc\.components/);
   });
 
   it("kusovník řadí i přeložené skupiny (Desky před Normálie) a CSV je píše v jazyce rozhraní", () => {

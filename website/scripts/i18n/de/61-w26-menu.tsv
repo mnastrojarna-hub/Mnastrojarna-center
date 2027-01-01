@@ -115,7 +115,6 @@ Soubor › Export 3D › {0}	Datei › 3D-Export › {0}
 Soubor výkresu se přečte zpět a porovná s listem – kóty, texty, značky a čáry.	Die Zeichnungsdatei wird zurückgelesen und mit dem Blatt verglichen – Maße, Texte, Symbole und Linien.
 Stav zakázky	Auftragsstatus
 STEP model	STEP-Modell
-Střed kružnice je v počátku dílu, úhel se měří od osy X proti směru hodin. Díry začínají na povrchu tělesa.	Der Kreismittelpunkt ist der Teilursprung, der Winkel wird ab der X-Achse gegen den Uhrzeigersinn gemessen. Bohrungen beginnen an der Körperoberfläche.
 Tabulka položek předlohy je v okně výkresu › Kontrola podle předlohy.	Die Tabelle der Vorlagenmaße steht im Zeichnungsfenster › Prüfung nach Vorlage.
 Tělesa sestavy	Körper der Baugruppe
 Těleso dílu	Körper des Teils

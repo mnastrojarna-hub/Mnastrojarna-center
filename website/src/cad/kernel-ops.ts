@@ -5,6 +5,7 @@
  * pád WASM) je modulový: jedna instance jádra na vlákno, stejně jako jeden worker na instanci.
  */
 import { preciseVolume } from "./w28motor/volume";
+import { packSheet } from "./w28rychlost/big-pack";
 import { ownHandles } from "./w28rychlost/owned-handles";
 import { loadLang, setLang, tr } from "./i18n";
 import * as r from "replicad";
@@ -589,7 +590,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, findCylFace(m.key, m.radius));
         break;
       case "export": {
-        if (m.format === "glb" && m.doc.kind === "assembly") {
+        // MT28-01: i samotný díl nese do GLB svou barvu (barvy ploch a těles), zapíše se jako sestava s jedním kusem
+        const colored = m.doc.kind !== "assembly" && !!(m.doc.color || Object.keys(m.doc.faceColors ?? {}).length || m.doc.bodies?.some((b) => b.color));
+        if (m.format === "glb" && (m.doc.kind === "assembly" || colored)) {
           const glb = (await assemblyGLB(m.doc)).buffer as ArrayBuffer;
           reply(post, m, glb, [glb]);
           break;
@@ -697,7 +700,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // vlna 25 (A15-R16): proložené oblouky obrysu ploch volného tvaru (lopatka) nejsou oblouky dílu – R16 je nekontroluje
         const out = { ...out0, views: markCurveArcs(markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep), brep, featureNames(m.doc).teeth.flatMap((t) => t.side ?? [])) }; // vlna 25 kolo 6: i průsečnice ploch
         const full = smart ? withSlantDims(m.doc, out as typeof out & { smart?: SmartDims }, brep, m.opts ?? {}) : out;
-        reply(post, m, brep ? { ...full, brep } : full);
+        const sent = packSheet(full);
+        reply(post, m, brep ? { ...sent.result, brep } : sent.result, sent.transfer);
         break;
       }
       default: {

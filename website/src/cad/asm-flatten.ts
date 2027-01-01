@@ -1,10 +1,11 @@
 /** Podsestavy v UI: zploštění stromu komponent na listové díly se světovými maticemi, vytváření a rozpouštění podsestav. */
 import { tr } from "@/cad/i18n";
-import { computeBom, emptyAssembly, eulerXYZ, matesFromSub, matesIntoSub, placementMatrix, sourceKey, type BomRow, type KeyMemo, type Mat3 } from "@/cad/assembly";
+import { computeBom, emptyAssembly, eulerXYZ, matesFromSub, matesIntoSub, movedPattern, placementMatrix, sourceKey, type BomRow, type KeyMemo, type Mat3 } from "@/cad/assembly";
 import { springEffective, springMeshMatrix } from "@/cad/asm-spring-geom";
 import { compNumber } from "@/cad/bom-model";
 import { springCoilView } from "@/cad/spring-coil-mesh";
 import type { MeshData } from "@/cad/types";
+import { memoLeaves, setFlatten } from "@/cad/w28rychlost/asm-memo";
 import { uid, type AsmComponent, type CadDoc, type Placement } from "@/cad/types";
 
 export type Leaf = {
@@ -41,8 +42,10 @@ const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
  * `springMesh` (přehrávání pohybové studie) místo toho protáhne síť volné pružiny po ose – bez stavby v jádře v každém kroku.
  */
 export function flattenLeaves(doc: CadDoc, o: { springMesh?: boolean } = {}): Leaf[] {
+  return (o.springMesh ? null : memoLeaves(doc)) ?? flattenComps(doc.components ?? [], new Map(), o);
+}
+function flattenComps(top: AsmComponent[], seen: KeyMemo, o: { springMesh?: boolean } = {}): Leaf[] {
   const out: Leaf[] = [];
-  const seen: KeyMemo = new Map();
   const walk = (comps: AsmComponent[], parent: number[], prefix: string, top: string | null, names: string[], hidden: boolean) => {
     for (const c0 of comps) {
       // přehrávání studie: síť drátu v aktuální délce (stoupání se mění, drát zůstává kulatý); jen trubka / válec se protáhne po ose
@@ -57,9 +60,10 @@ export function flattenLeaves(doc: CadDoc, o: { springMesh?: boolean } = {}): Le
       else out.push({ id, topId, comp: c, key: sourceKey(c.source, 0, seen), matrix: m, path: [...names, c.name], hidden: h, ...(coil ? { coil: { key: coil.key, mesh: coil.mesh } } : {}) });
     }
   };
-  walk(doc.components ?? [], IDENT, "", null, [], false);
+  walk(top, IDENT, "", null, [], false);
   return out;
 }
+setFlatten((comps, seen) => flattenComps(comps, seen)); // velká sestava se rozkládá jednou (VE28-02)
 
 /** má strom víc než `max` řádků (komponenty i vnořené)? – dál než k mezi se nepočítá */
 export function moreRowsThan(comps: readonly AsmComponent[], max: number): boolean {
@@ -131,7 +135,7 @@ export function dissolveSubassembly(doc: CadDoc, id: string): CadDoc {
   const sub = comps[i];
   if (!sub || sub.source.kind !== "asm") return doc;
   const pm = placementMatrix(sub.placement);
-  const children = (sub.source.doc.components ?? []).map((c) => ({ ...c, placement: matrixToPlacement(mul4(pm, placementMatrix(c.placement))) }));
+  const children = (sub.source.doc.components ?? []).map((c) => ({ ...c, placement: matrixToPlacement(mul4(pm, placementMatrix(c.placement))), ...(c.pattern ? { pattern: movedPattern(c.pattern, `${sub.id}:${c.pattern.id}`, sub.placement) } : {}) }));
   const next = [...comps];
   next.splice(i, 1, ...children);
   const mates = matesFromSub(doc.mates, sub, new Map(children.map((c) => [c.id, c.id]))); // B131

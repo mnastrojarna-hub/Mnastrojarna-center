@@ -499,6 +499,24 @@ Zeptej se znovu: mcad stav {0} – vrátí průběh, nebo hotový výsledek. Zad
 číslo: zadejte číslo výkresu dílu, např. číslo "MD-001" (zrušit: číslo auto)	nummer: Zeichnungsnummer des Teils eingeben, z. B. nummer "MD-001" (entfernen: nummer auto)
 popisové údaje (autor, revize, poznámka) se nastavují razítkem výkresu – {0} dokumentů bez výkresu je do skriptu nepřenese	beschreibende Angaben (Autor, Revision, Bemerkung) werden im Schriftfeld gesetzt – {0} Dokumente ohne Zeichnung übertragen sie nicht ins Skript
 Tabulka děr ({0} řádků) se na list {1} nevejde – {2} řádků chybí; zvolte větší formát.	Die Bohrungstabelle ({0} Zeilen) passt nicht auf Blatt {1} – {2} Zeilen fehlen; größeres Format wählen.
+dvě kóty na jedné čáře	zwei Maße auf einer Linie
+velké těleso, {0} ploch – platnost se nekontroluje	großer Körper, {0} Flächen – Gültigkeit wird nicht geprüft
+výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené; samotné otáčky počítají volně rotující díl bez podpory, souměrný disk na výseku	Festigkeitsberechnung eines Teils (finite Elemente): größte Spannung und Verschiebung, Sicherheit gegen Streckgrenze, Lagerkräfte, Ermüdung für die angegebenen Lastwechsel; Kraft in N, Druck in MPa, Moment in N·m; Flächen per Regel oder Nummer (messen fläche alle); gerechnet wird mit zwei Netzen, damit sichtbar ist, ob die Spannung konvergiert; Drehzahl allein berechnet ein frei rotierendes Teil ohne Lager, eine symmetrische Scheibe an einem Sektor
+Díl je kolem osy souměrný – počítal se výsek 1/{0}, výsledek platí pro celý díl.	Das Teil ist um die Achse symmetrisch – berechnet wurde ein Sektor 1/{0}, das Ergebnis gilt für das ganze Teil.
+pevnost: rotující díl bez podpory není na zadané ose vyvážený – opravte osu (bod osy) nebo přidejte podporu	Festigkeit: Das rotierende Teil ohne Lager ist um die angegebene Achse nicht ausgewuchtet – Achse (Achspunkt) korrigieren oder Lager hinzufügen
+(počet lopatek 2–1000)	(Anzahl der Schaufeln 2–1000)
+Hmotnost jedné lopatky	Masse einer Schaufel
+Lopatky táhnou jen za otáčení – přidejte Otáčky.	Schaufeln ziehen nur bei Drehung – Drehzahl hinzufügen.
+pevnost podpora <plochy> [posuvná <plochy>] síla <plochy> X Y Z [N] | tlak <plochy> p [MPa] | moment <plochy> X Y Z [N·m] | otáčky n osa X [lopatky <plochy drážky> počet kg poloměr] | tíha -Z | ohřátí dT [cykly N] [kmity N] [síť h]	festigkeit lager <Flächen> [verschieblich <Flächen>] kraft <Flächen> X Y Z [N] | druck <Flächen> p [MPa] | drehmoment <Flächen> X Y Z [N·m] | drehzahl n achse X [schaufeln <Nutflächen> Anzahl kg Radius] | schwerkraft -Z | erwärmung dT [zyklen N] [schwingungen N] [netz h]
+pevnost: lopatky táhnou jen za otáčení – přidejte otáčky n osa X	festigkeit: Schaufeln ziehen nur bei Drehung – drehzahl n achse X hinzufügen
+pevnost: počet lopatek nesedí s počtem stejných drážek kolem osy – opravte počet nebo plochy drážky	festigkeit: Anzahl der Schaufeln passt nicht zur Anzahl gleicher Nuten um die Achse – Anzahl oder Nutflächen korrigieren
+Počet lopatek	Anzahl der Schaufeln
+Poloměr těžiště od osy	Schwerpunktradius von der Achse
+Tah lopatek	Schaufelzug
+Tah lopatek: {0} kusů po {1} N	Schaufelzug: {0} Stück zu je {1} N
+v kg (hmotnost jedné lopatky)	in kg (Masse einer Schaufel)
+v mm (poloměr těžiště lopatky od osy)	in mm (Schwerpunktradius der Schaufel von der Achse)
+Zvětšení poloměru za otáčení: {0} mm – {1}	Radiuszunahme bei Drehung: {0} mm – {1}
 #!dynamic
 bez výkresu: na modelu chybí {0} údajů – {1}	ohne Zeichnung: am Modell fehlen {0} Angaben – {1}
 STEP: tolerance se do souboru nedostaly všechny – {0}	STEP: nicht alle Toleranzen sind in der Datei – {0}

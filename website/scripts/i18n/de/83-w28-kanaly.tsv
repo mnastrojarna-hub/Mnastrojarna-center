@@ -1,0 +1,84 @@
+„{0}“ patří za vstup (vstup 1 průtok 20 l/min)	„{0}“ gehört hinter einen Einlass (einlass 1 durchfluss 20 l/min)
+„{0}“ patří za výstup (výstup 2 tlak 2 bar); tlak na vstupu výpočet dopočítá	„{0}“ gehört hinter einen Auslass (auslass 2 druck 2 bar); der Druck am Einlass wird berechnet
+„{0}“ sedí na víc otvorů ({1}) – použijte číslo otvoru	„{0}“ passt zu mehreren Öffnungen ({1}) – Nummer der Öffnung verwenden
+část kanálu je užší než oko sítě – zvolte jemnější síť (jemně)	ein Teil des Kanals ist schmaler als eine Gitterzelle – feineres Gitter wählen (fein)
+díl je prázdný	das Teil ist leer
+Díl má jediný otvor – tekutina potřebuje vstup i výstup.	Das Teil hat nur eine Öffnung – das Fluid braucht Einlass und Auslass.
+díl nemá druhý otvor, kterým by tekutina odtékala	das Teil hat keine zweite Öffnung, durch die das Fluid abfließen kann
+Díl nemá otvor v rovné ploše, kterým by tekutina mohla téct.	Das Teil hat keine Öffnung in einer ebenen Fläche, durch die ein Fluid strömen könnte.
+díl nemá otvor, kterým by tekutina mohla téct – otvor musí ústit do rovinné plochy	das Teil hat keine Öffnung, durch die ein Fluid strömen könnte – die Öffnung muss in einer ebenen Fläche enden
+Dovolená ztráta (0 = nezadáno)	Zulässiger Verlust (0 = ohne)
+Hledám otvory…	Öffnungen werden gesucht…
+chybí tekutina – voda, olej, nebo vzduch	Fluid fehlt – Wasser, Öl oder Luft
+chybí vstup s průtokem (vstup 1 průtok 20 l/min); čísla otvorů vypíše proudění otvory	Einlass mit Durchfluss fehlt (einlass 1 durchfluss 20 l/min); die Nummern listet strömung öffnungen
+chybí výstup – vyberte z otvorů {0} (výstup {1})	Auslass fehlt – aus den Öffnungen {0} wählen (auslass {1})
+jedním z výstupů tekutina přitéká dovnitř	durch einen der Auslässe strömt Fluid hinein
+kanál je na svou délku příliš úzký – síť by se nevešla do paměti; počítejte kratší kus, nebo použijte příkaz potrubí	der Kanal ist für seine Länge zu schmal – das Gitter passt nicht in den Speicher; ein kürzeres Stück rechnen oder den Befehl rohrleitung verwenden
+kapalina nebo vzduch v kanálech dílu: tlaková ztráta, rozdělení průtoku, rychlost, proudnice	Flüssigkeit oder Luft in den Kanälen des Teils: Druckverlust, Aufteilung, Geschwindigkeit, Stromlinien
+Kolmo na X	Senkrecht zu X
+Krátký kanál: rychlý desítky sekund, běžný asi minutu. Dlouhý nebo členitý trvá déle, nejvýš {0} min. Počítá se vedle, s modelem můžete dál pracovat.	Kurzer Kanal: schnell einige zehn Sekunden, normal etwa eine Minute. Ein langer oder verzweigter dauert länger, höchstens {0} min. Die Rechnung läuft nebenher, Sie können weiterarbeiten.
+Meze výpočtu: ustálené proudění nestlačitelné tekutiny, hladké pevné stěny, na vstup navazuje rovná trubka stejného průřezu. Drsnost, tlakové rázy, změna teploty a plyn rozpuštěný v kapalině se nepočítají. Pro návrh; nenahrazuje měření.	Grenzen der Berechnung: stationäre Strömung eines inkompressiblen Fluids, glatte starre Wände, vor dem Einlass liegt ein gerades Rohr gleichen Querschnitts. Rauheit, Druckstöße, Temperaturänderung und im Fluid gelöstes Gas werden nicht berechnet. Für den Entwurf; ersetzt keine Messung.
+mezi hrubší a jemnější sítí se ztráta ještě znatelně mění – zvolte jemnější síť (jemně)	zwischen gröberem und feinerem Gitter ändert sich der Verlust noch merklich – feineres Gitter wählen (fein)
+Nejnižší přetlak	Niedrigster Überdruck
+nejrychleji teče v bodě {0}, nejnižší tlak je v bodě {1}	am schnellsten ist die Strömung im Punkt {0}, der Druck ist am niedrigsten im Punkt {1}
+Objem tekutiny	Fluidvolumen
+Olej	Öl
+orientační tlaková ztráta {0} je {1} dovolenými {2}, ale spolehnout se na ni nedá	der ungefähre Druckverlust {0} liegt {1} den zulässigen {2}, verlässlich ist er aber nicht
+otevřený dokument je 2D výkres, počítá se model dílu	das offene Dokument ist eine 2D-Zeichnung, gerechnet wird ein Teilemodell
+otvor {0} díl nemá; otvory: {1} (vypíše je proudění otvory)	Öffnung {0} gibt es im Teil nicht; Öffnungen: {1} (Liste mit strömung öffnungen)
+otvor {0} je zadaný dvakrát	Öffnung {0} ist doppelt angegeben
+otvor {0} není s ostatními propojený, tekutina se k němu nedostane	Öffnung {0} ist mit den anderen nicht verbunden, das Fluid kommt nicht hin
+Otvory dílu	Öffnungen des Teils
+Otvory dílu ({0}):	Öffnungen des Teils ({0}):
+Otvory dílu se nepodařilo najít.	Die Öffnungen des Teils konnten nicht gefunden werden.
+počítá se v jednom dílu – otevřete díl s kanálem	gerechnet wird ein einzelnes Teil – das Teil mit dem Kanal öffnen
+proudění	strömung
+proudění je příliš pomalé nebo husté (Reynoldsovo číslo pod 0,01) – zkontrolujte průtok a viskozitu	die Strömung ist zu langsam oder zu zäh (Reynolds-Zahl unter 0,01) – Durchfluss und Viskosität prüfen
+proudění otvory | proudění voda|olej 46|vzduch [20 °C] vstup 1 průtok 20 l/min [vstup …] výstup 2 [tlak 2 bar] [výstup …] [dovoleno 0,5 bar] [rychle|běžně|jemně] [obrázek]; otvor = číslo ze seznamu, plocha F5 nebo hrana E7	strömung öffnungen | strömung wasser|öl 46|luft [20 °C] einlass 1 durchfluss 20 l/min [einlass …] auslass 2 [druck 2 bar] [auslass …] [zulässig 0,5 bar] [schnell|normal|fein] [bild]; Öffnung = Nummer aus der Liste, Fläche F5 oder Kante E7
+proudění uvnitř dílu (kanály, rozvaděč, blok): tlaková ztráta, tlak na vstupu, rozdělení průtoku mezi výstupy, nejvyšší rychlost, nejnižší tlak a nejistota ze dvou sítí; otvor = číslo ze seznamu, plocha F nebo hrana E, ostatní otvory se zazátkují; při turbulentním proudění je výsledek orientační a příkaz to řekne	Strömung im Teil (Kanäle, Verteiler, Block): Druckverlust, Druck am Einlass, Aufteilung auf die Auslässe, höchste Geschwindigkeit, niedrigster Druck und die Unsicherheit aus zwei Gittern; Öffnung = Nummer aus der Liste, Fläche F oder Kante E, übrige Öffnungen sind verschlossen; bei turbulenter Strömung ist das Ergebnis nur ein Richtwert und der Befehl sagt es
+Proudění v dílu	Strömung im Teil
+Proudění v dílu „{0}“: {1} {2} °C	Strömung im Teil „{0}“: {1} {2} °C
+proudění: díl nemá otvor v rovinné ploše, kterým by tekutina mohla téct	strömung: das Teil hat keine Öffnung in einer ebenen Fläche, durch die ein Fluid strömen könnte
+přetlak	Überdruck
+Přetlak na výstupu	Überdruck am Auslass
+Reynoldsovo číslo {0} je nad {1}, proudění je přechodové nebo turbulentní: vrstvu u stěny a drsnost síť nezachytí, ztráta může být i o desítky procent jinde	die Reynolds-Zahl {0} liegt über {1}, die Strömung ist im Übergang oder turbulent: Wandschicht und Rauheit erfasst das Gitter nicht, der Verlust kann um einige zehn Prozent abweichen
+rozdělení průtoku: {0}	Aufteilung des Durchflusses: {0}
+seznam otvorů dílu, kterými může téct tekutina: číslo, plocha F, hrana E, průměr a poloha – pro příkaz proudění	Liste der Öffnungen des Teils, durch die ein Fluid strömen kann: Nummer, Fläche F, Kante E, Durchmesser und Lage – für den Befehl strömung
+Spočítat proudění	Strömung berechnen
+tekutina z kanálu utíká ven otvorem, který neústí do rovinné plochy (do válce, drážky nebo přes hranu) – takový otvor zavřete, nebo mu udělejte rovnou plošku	das Fluid entweicht aus dem Kanal durch eine Öffnung, die nicht in einer ebenen Fläche endet (in einen Zylinder, eine Nut oder über eine Kante) – diese Öffnung schließen oder ihr eine ebene Fläche geben
+tento prohlížeč výpočet neumí spustit – použijte novější verzi	dieser Browser kann die Berechnung nicht ausführen – eine neuere Version verwenden
+Tlak na stěnách	Druck an den Wänden
+tlak na výstupu je pod vakuem	der Druck am Auslass liegt unter Vakuum
+tlak v místě {0} by klesl pod tlak par, kapalina by začala vřít (kavitace) – s tím výpočet nepočítá	der Druck bei {0} würde unter den Dampfdruck fallen, die Flüssigkeit begänne zu sieden (Kavitation) – das berücksichtigt die Berechnung nicht
+tlak v místě {0} vychází pod vakuem – takový průtok kanálem při tomto tlaku neproteče	der Druck bei {0} liegt rechnerisch unter Vakuum – dieser Durchfluss geht bei diesem Druck nicht durch den Kanal
+Tlaková ztráta	Druckverlust
+tlaková ztráta {0} ({1}) je do dovolených {2}	der Druckverlust {0} ({1}) liegt innerhalb der zulässigen {2}
+tlaková ztráta {0} ({1}) je dovoleným {2} tak blízko, že to výpočet nerozhodne	der Druckverlust {0} ({1}) liegt so nah an den zulässigen {2}, dass die Berechnung nicht entscheiden kann
+tlaková ztráta {0} ({1}) je nad dovolenými {2}	der Druckverlust {0} ({1}) liegt über den zulässigen {2}
+Ukázat otvor v modelu	Öffnung im Modell zeigen
+v {0} % objemu tekutina skoro stojí – tam se drží vzduch a nečistoty	in {0} % des Volumens steht das Fluid fast still – dort sammeln sich Luft und Schmutz
+v otvoru {0} by vzduch letěl {1} m/s; výpočet platí jen do 0,3 rychlosti zvuku, kde se vzduch ještě nestlačuje	in der Öffnung {0} hätte die Luft {1} m/s; die Berechnung gilt nur bis 0,3 der Schallgeschwindigkeit, wo Luft noch nicht verdichtet wird
+Viskozitní třída (ISO VG)	Viskositätsklasse (ISO VG)
+Vstup	Einlass
+vstup {0} nemá průtok ani rychlost	Einlass {0} hat weder Durchfluss noch Geschwindigkeit
+Vyberte vstup.	Einlass wählen.
+Vyberte výstup.	Auslass wählen.
+výpočet se rozkmital a zastavil se – výsledek není; zkuste jinou jemnost (rychle, jemně)	die Berechnung wurde instabil und hielt an – es gibt kein Ergebnis; ein anderes Gitter versuchen (schnell, fein)
+výsledek je jen orientační	das Ergebnis ist nur ein Richtwert
+výstup	Auslass
+výstup nezadán, bere se jediný zbylý otvor {0} bez protitlaku	kein Auslass angegeben, die einzige übrige Öffnung {0} gilt ohne Gegendruck
+vzduch v nejužším místě letí {0} m/s, přes 0,3 rychlosti zvuku – stlačení výpočet nezahrnuje	an der engsten Stelle hat die Luft {0} m/s, über 0,3 der Schallgeschwindigkeit – die Verdichtung ist nicht enthalten
+za „{0}“ čekám číslo otvoru (1), plochu (F5) nebo hranu (E7)	nach „{0}“ wird eine Öffnungsnummer (1), Fläche (F5) oder Kante (E7) erwartet
+Zadejte průtok u každého vstupu.	Durchfluss an jedem Einlass eingeben.
+zařízení nedalo výpočtu dost paměti – zavřete jiná okna, nebo zvolte rychlý výpočet	das Gerät gab der Berechnung zu wenig Speicher – andere Fenster schließen oder die schnelle Berechnung wählen
+Zátka	Stopfen
+zazátkované otvory: {0}	verschlossene Öffnungen: {0}
+Ztracený výkon	Verlustleistung
+ztráta je přes desetinu tlaku vzduchu, ten se cestou rozepne – výpočet s tím nepočítá	der Verlust übersteigt ein Zehntel des Luftdrucks, die Luft dehnt sich unterwegs aus – das berücksichtigt die Berechnung nicht
+ztráta: hrubší síť {0}, jemnější {1} ({2} a {3} ok na nejužší otvor)	Verlust: gröberes Gitter {0}, feineres {1} ({2} und {3} Zellen in der engsten Öffnung)
+#!dynamic
+proudění v dílu nevyhovuje: {0}	die Strömung im Teil erfüllt die Vorgabe nicht: {0}
+proudění v dílu – pozor: {0}	Strömung im Teil – Achtung: {0}
+Proudění uvnitř dílu (proudění …)	Strömung im Teil (strömung …)
+větší průměr kanálu, rádius v ostrých rozích a kratší cesta, nebo menší průtok	größerer Kanaldurchmesser, Radius in scharfen Ecken und kürzerer Weg, oder kleinerer Durchfluss
+číslo ber jako orientační: zkus jemnější síť (jemně), nebo porovnej varianty mezi sebou; u rychlého proudu ověř měřením	Zahl nur als Richtwert nehmen: feineres Netz (jemně) versuchen oder Varianten miteinander vergleichen; schnelle Strömung durch Messung prüfen

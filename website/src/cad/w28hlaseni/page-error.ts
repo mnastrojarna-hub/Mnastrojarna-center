@@ -45,6 +45,12 @@ export function textPrint(msg: string): string {
 function shape(e: unknown, name: string): string {
   if (name !== "object" || !e || typeof e !== "object") return name;
   const o = e as Record<string, unknown>;
+  // událost místo výjimky (skript, vlákno nebo obrázek se nenačetl): co se nenačetlo – jen druh prvku a jméno našeho souboru
+  if ("isTrusted" in o && typeof o.type === "string") {
+    const t = (o.target ?? {}) as { constructor?: { name?: unknown }; src?: unknown; href?: unknown };
+    const file = /\/([\w.%[\]-]+\.(?:m?js|css|wasm))(?:\?.*)?$/i.exec(String(t.src || t.href || ""))?.[1] ?? "";
+    return ["event", o.type.replace(/[^\w-]/g, ""), String(t.constructor?.name ?? "").replace(/[^\w]/g, ""), file].filter(Boolean).join(" ").slice(0, 90);
+  }
   const keys = Object.keys(o).filter((k) => /^[a-z_]\w{0,19}$/i.test(k)).slice(0, 5).map((k) => (k === "code" && Number.isInteger(o[k]) ? `code:${String(o[k])}` : k));
   return `object ${keys.join(" ")}`.trim().slice(0, 60);
 }

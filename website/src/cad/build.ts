@@ -2,6 +2,9 @@
  * Stavba modelu z historie prvků nad jádrem OpenCascade (replicad).
  * Běží ve web workeru (prohlížeč) i v Node (testy). Předpokládá zavolané setOC().
  */
+import { exactAffordable, exactMass } from "./w28motor/big-mass";
+import { bodyMesh, type KernelMesh } from "./w28rychlost/flat-mesh";
+import { crossesAxis } from "./w28klikani/axis-default";
 import { canFollow, readyStep } from "./w28rychlost/ready-step";
 import { kernelInertia, meshInertia } from "./w28motor/inertia";
 import type { UnitInertia } from "./types";
@@ -13,6 +16,8 @@ import * as r from "replicad";
 import { packShapes } from "./w28motor/carry-shapes";
 import { splineMass, volumeOf } from "./w28motor/spline-mass";
 import { quickVolume } from "./w28rychlost/quick-volume";
+import { joinApart } from "./w28rychlost/join-apart";
+import { startsInAir } from "./w28rychlost/hole-start";
 import { BATCH_MIN, batchSize, cutHoles, holeBatch, holeCircle, holeEffect, holePlan, type HoleEffect, type HolePlan } from "./w28rychlost/hole-batch";
 import { DEFAULT_BODY, isNewBodyMode, nextBodyName } from "./bodies";
 import "./fastbox";
@@ -572,6 +577,7 @@ function holeStartInside(f: HoleF, ctx: Ctx, body: Shape): string | null {
   const up = f.flip ? V.mul(d, -1) : d; // proti směru vrtání
   const lift = holeLift(h.back);
   const solids = solidsOf(body); // „uvnitř“ pozná jádro jen u objemového tělesa, ne u složeného tvaru
+  if (startsInAir(solids, pts, up, lift)) return null; // MO28-105: rychlý důkaz z povrchu; jinak rozhodne těleso bod po bodu
   const inside = pts.filter((at) => {
     try {
       return solids.some((s) => r.measureDistanceBetween(r.makeVertex(V.add(at, V.mul(up, lift))) as unknown as Shape, s) < 1e-7);
@@ -592,10 +598,25 @@ const startInsideText = (at: Vec3, back: number) =>
  * mezistavu tělesa nebo na něj působí tak, že se účinek předem říct nedá. Místo díry se v rozboru zabere v obou případech – mimo
  * něj ani díra postavená samostatně těleso nezmění, takže rozbor platí dál.
  */
-type BatchHole = { f: HoleF; tool: Shape; effect: HoleEffect; toolVolume: number; notes: string[]; code?: string };
+type BatchHole = { f: PlainF & Feature; tool: Shape; effect: HoleEffect; toolVolume: number; notes: string[]; code?: string };
 /** díra, jejíž poloha, směr i konec jsou dané čísly */
-const plainHole = (f: Feature): f is HoleF & Feature => f.type === "hole" && !f.suppressed && !f.dirDef && (!f.points?.length || f.points.every((p) => p.kind === "xyz")) && (!f.end || f.end.kind === "blind" || f.end.kind === "throughAll");
-function batchHole(f: HoleF & Feature, plan: HolePlan, ctx: Ctx): BatchHole | null {
+type RoundF = Extract<Feature, { type: "cylinder" }>;
+type PlainF = HoleF | RoundF;
+const plainHole = (f: Feature): f is PlainF & Feature =>
+  // odebraný válec v ose (textem `válec 8 40 … odebrat`) se řeže a kontroluje stejně jako díra bez dna
+  (f.type === "cylinder" && !f.suppressed && f.mode === "cut" && !f.dirDef && !f.positionRef && f.radius > 0 && f.height > 0) ||
+  (f.type === "hole" && !f.suppressed && !f.dirDef && (!f.points?.length || f.points.every((p) => p.kind === "xyz")) && (!f.end || f.end.kind === "blind" || f.end.kind === "throughAll"));
+/** válec odebraný od tělesa: nástroj i účinek jako u díry, jen bez nástupu nad bodem */
+function batchRound(f: RoundF & Feature, plan: HolePlan): BatchHole | null {
+  const profile: [number, number][] = [[0, 0], [f.radius, 0], [f.radius, f.height], [0, f.height]];
+  const effect = holeEffect(plan, profile, f.position, 1, 0);
+  plan.taken.push(holeCircle(plan, profile, f.position));
+  const toolVolume = Math.PI * f.radius * f.radius * f.height;
+  if (!effect || !(effect.removed > 2e-3 * toolVolume)) return null;
+  return { f, tool: r.makeCylinder(f.radius, f.height, f.position, axisVec(f.axis)), effect, toolVolume, notes: [] };
+}
+function batchHole(f: PlainF & Feature, plan: HolePlan, ctx: Ctx): BatchHole | null {
+  if (f.type === "cylinder") return batchRound(f, plan);
   let tool: Shape | null = null;
   let ok = false;
   try {
@@ -673,7 +694,7 @@ function holeTools(f: HoleF, ctx: Ctx, strict = false): Shape {
     const inside = T.intersect(body);
     return nearestSolid(inside, at, dir).solid;
   });
-  return tools.reduce((a, b) => a.fuse(b));
+  return joinApart(tools) ?? tools.reduce((a, b) => a.fuse(b));
 }
 
 /**
@@ -849,7 +870,16 @@ function revolveTool(f: RevolveF, ctx: Ctx): Shape {
   if (Math.abs(nz.x * ax.dir[0] + nz.y * ax.dir[1] + nz.z * ax.dir[2]) > 0.9999 * Math.hypot(...ax.dir))
     throw new Error(tr("Osa rotace je kolmá na rovinu skici – těleso by nemělo objem. Zvolte osu ležící v rovině skici (bez volby osy se použije svislá osa Y skici)."));
   const a1 = Math.max(0.01, Math.min(360, f.angle || 360));
-  const rev = (dir: Vec3, angle: number) => prof().revolve(dir, { origin: ax.origin, angle }) as Shape;
+  const rev = (dir: Vec3, angle: number) => {
+    try {
+      return prof().revolve(dir, { origin: ax.origin, angle }) as Shape;
+    } catch (e) {
+      // MO28-02: jádro hlásí jen číslo výjimky; nejčastější příčina (profil přes osu skici) má říct, co změnit
+      const used = f.curves?.length ? sk.entities.filter((x) => f.curves!.includes(x.id)) : sk.entities;
+      if (!f.axisDef && crossesAxis(used, f.axis)) throw new Error(tr("Profil leží na obou stranách osy rotace, těleso by se protlo samo se sebou. V poli Osa zvolte osu, kterou profil neprotíná."));
+      throw e;
+    }
+  };
   let s = rev(ax.dir, a1);
   if (f.symmetric && a1 < 360) s = s.rotate(-a1 / 2, ax.origin, ax.dir) as Shape;
   else if (f.angle2 && f.angle2 > 0 && a1 < 360) s = s.fuse(rev(V.mul(ax.dir, -1), Math.min(360 - a1, f.angle2)));
@@ -1346,7 +1376,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       for (let n = i; n < end; n++) {
         const f = doc.features[n];
         opts.onProgress?.({ index: n, total: doc.features.length, id: f.id, name: f.name, type: f.type, phase: "feature" });
-        const h = batchHole(f as HoleF & Feature, of, ctx);
+        const h = batchHole(f as PlainF & Feature, of, ctx);
         placed = true;
         if (!h) break;
         got.push(h);
@@ -1869,37 +1899,8 @@ export function bodyInfos(bodies: NamedBody[], knownVolume?: number): BodyInfo[]
   });
 }
 
-/**
- * Síť ploch a hran tělesa rovnou jako typovaná pole. replicad (`shape.mesh()`) převádí data z paměti jádra na obyčejná pole
- * čísel prvek po prvku (u 240 tisíc trojúhelníků 1,5 s); tady se paměť jen zkopíruje.
- */
-export function meshArrays(body: Shape, tolerance: number, angular: number) {
-  const oc = r.getOC() as unknown as {
-    wasmMemory: { buffer: ArrayBuffer };
-    ReplicadMeshExtractor: { extract(s: unknown, t: number, a: number, x: boolean): Record<string, () => number> & { delete(): void } };
-    ReplicadEdgeMeshExtractor: { extract(s: unknown, t: number, a: number): Record<string, () => number> & { delete(): void } };
-  };
-  const raw = oc.ReplicadMeshExtractor.extract(body.wrapped, tolerance, angular, false);
-  let vertices: Float32Array, normals: Float32Array, triangles: Uint32Array, faceGroups: Int32Array;
-  try {
-    const buf = oc.wasmMemory.buffer; // až po výpočtu – paměť jádra se při něm mohla zvětšit
-    vertices = new Float32Array(buf, raw.getVerticesPtr() >>> 0, raw.getVerticesSize()).slice();
-    normals = new Float32Array(buf, raw.getNormalsPtr() >>> 0, raw.getNormalsSize()).slice();
-    triangles = new Uint32Array(buf, raw.getTrianglesPtr() >>> 0, raw.getTrianglesSize()).slice();
-    faceGroups = new Int32Array(buf, raw.getFaceGroupsPtr() >>> 0, raw.getFaceGroupsSize()).slice();
-  } finally {
-    raw.delete();
-  }
-  const er = oc.ReplicadEdgeMeshExtractor.extract(body.wrapped, tolerance, angular);
-  try {
-    const buf = oc.wasmMemory.buffer;
-    const lines = new Float32Array(buf, er.getLinesPtr() >>> 0, er.getLinesSize()).slice();
-    const edgeGroups = new Int32Array(buf, er.getEdgeGroupsPtr() >>> 0, er.getEdgeGroupsSize()).slice();
-    return { vertices, normals, triangles, faceGroups, lines, edgeGroups };
-  } finally {
-    er.delete();
-  }
-}
+/** Síť ploch a hran tělesa rovnou jako typovaná pole (deska se stovkami děr rychle: w28rychlost/flat-mesh.ts). */
+export const meshArrays = (body: Shape, tolerance: number, angular: number, round = false): KernelMesh => bodyMesh(body, tolerance, angular, round);
 
 /** Síť, hrany, vrcholy a metriky libovolného tělesa (i složeného – např. podsestavy). */
 export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; paramErrors?: string[]; t0?: number; tolerance?: number; light?: boolean; quality?: MeshQuality; /** díl z postupu: přesná obálka i u složitého tvaru (import ji má ze sítě) */ exactBox?: boolean } = {}): BuildResult & { body: Shape | null } {
@@ -1916,7 +1917,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   const tol = opts.tolerance ?? mp.tolerance;
   if (big) perfMark("kernel.bounds", Date.now() - tm, { light: o.light ? 1 : 0 });
   tm = Date.now();
-  const m = meshArrays(body, tol, mp.angular);
+  const m = meshArrays(body, tol, mp.angular, !big); // zaoblení děr a čepů bez zbytečně husté sítě (VE28-13); velká tělesa z ní berou objem → síť jádra
   if (big) perfMark("kernel.mesh", Date.now() - tm, { triangles: m.triangles.length / 3, tolerance: +tol.toFixed(3), wasmMB: wasmMB() });
   const faces = body.faces;
   const edges = body.edges;
@@ -1933,12 +1934,21 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   let inertia: UnitInertia | undefined;
   let bb: [Vec3, Vec3];
   let exact = !big;
+  let measured = !big;
   if (big) {
     const mm = meshMetrics(m.vertices, m.triangles);
     volume = mm.volume;
     area = mm.area;
     exact = !!o.exactBox && faces.length <= 20 * BIG_FACES;
     bb = exact ? (body.boundingBox.bounds as [Vec3, Vec3]) : mm.bbox;
+    if (exact && exactAffordable(faces)) {
+      // MO28-83: hmotnost dílu z postupu má být přesná i u tisíců ploch (disk se zámky) – odhad ze sítě byl vedle až o 0,17 %
+      tm = Date.now();
+      const p = exactMass(body, mm.volume);
+      if (p) ({ volume, area, inertia } = p);
+      measured = !!p;
+      perfMark("kernel.volume", Date.now() - tm, { faces: faces.length });
+    }
   } else {
     try {
       const fine = splineMass(body); // plochy z hladkých křivek jádro integruje nepřesně (MO28-15)
@@ -1970,7 +1980,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   if (solids === 0) {
     volume = 0;
     volumeFailed = false; // bez tělesa není co měřit (objem „–“, ne ⚠ geom.volume-failed)
-  } else if (free && !big && !volumeFailed)
+  } else if (free && measured && !volumeFailed)
     try {
       volume = solidsVolume(body);
     } catch (bug0) {
@@ -1978,14 +1988,14 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
       /* zůstane objem celého tvaru */
     }
   if (!solids) inertia = undefined;
-  else if (big || free || !inertia) inertia = meshInertia(m.vertices, m.triangles);
+  else if (!measured || free || !inertia) inertia = meshInertia(m.vertices, m.triangles);
   return {
     status,
     paramErrors,
     body,
     ms: Date.now() - t0,
     mesh: { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups, ...withoutSeams(body, m.lines, edgeGroups), ...(solids === 0 || free ? { open: true } : {}) },
-    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(big ? { approx: true } : {}), ...(big && exact ? { exactBox: true } : {}), ...(volumeFailed ? { volumeFailed: true } : {}), ...(inertia ? { inertia } : {}) },
+    metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(measured ? {} : { approx: true, ...(exact ? { exactBox: true } : {}) }), ...(volumeFailed ? { volumeFailed: true } : {}), ...(inertia ? { inertia } : {}) },
     vertices: safeVertices(body),
   };
 }

@@ -8,6 +8,16 @@ každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Pra
 
 > **27. 12. 2026 – tarify, platby a výpočetní server (vlna 28) jsou v [CAD-PLAN-VLNA-28.md](CAD-PLAN-VLNA-28.md)**, větev `claude/w27-tarify`. Hotové jsou účty, firemní klíč, správa a hlavní vypínač v CRM (TA28-01 až 05, AD28), nic není nasazené ani zapnuté. Server se neobjednává.
 >
+> **1. 1. 2027 dopoledne – kde navázat:** vydání 13 je na webu a ověřené (`9064dc39`, CLI `0.1.0-b8e1f5b8`): ukázky motoru v řezu i motorky jdou na PC i v napodobeném mobilu cs/en/de, sdílený motor se otevře (13 154 kg, 3 558 výskytů).
+> **Vydání 14** = `claude/w28-vydani-14`: pneumatika, obvody, hydraulika v čase, elektronika (LT28-02 až 05), „Umístit k“ mezi kliknutími není chyba, hlášení exportu nese důvod kontroly, pořadí ploch u řady děr je stejné v přísném i běžném režimu (`w28rychlost/hole-batch.ts`: poslední díra řady se řeže zvlášť).
+> Brána `vetev-testy.yml` nově pouští i přejímku CLI. Po zelené: PR do výchozí větve, nasazení, kontrola naživo; PR #208 (výchozí → `main`) sloučit až potom. Hlášení `2fc0991c` a `4cbbb7f9` jsou `triaged`, po nasazení `2fc0991c` uzavřít; u `4cbbb7f9` (STEP neprošel kontrolou) příčina neznámá, čeká na další výskyt s důvodem.
+> Běží větve: `claude/w28-soustava` (LT28-06), `claude/w28-nalezy` (MT28), `claude/w28-drak` (LT28-07, 08). Dál LT28-09 až 13, pak MF28.
+
+> **1. 1. 2027 ráno – kde navázat:** vydání 12 je na webu (`3a1162c6`, CLI `0.1.0-2a74382e`), motor ze sdíleného odkazu se otevře na PC za 19 s, v napodobeném mobilu za 13 s. **Vydání 13** = `claude/w28-vydani-13`:
+> motor v řezu na úvodní stránce (MO28-118), proudění uvnitř dílu (SI28-05, `w28kanaly/`, příkaz `proudění`), výkresy MO28-112 až 116, rychlejší výkresy velkých dílů (MO28-105, VE28-16). Brána `vetev-testy.yml`, po zelené PR, nasazení, kontrola naživo, srovnat `main`.
+> Běží: `claude/w28-motorka` (motorka 1:1, MT28) a `claude/w28-pneumatika` (LT28-03, PN28-05, `w28pneu/`). Dál podle majitele: hydraulika v čase (LT28-02), elektro a elektronika (LT28-04, 05), simulace celku a let (LT28), pak chemie a materiály (MF28).
+> Poučení: nový příkaz potřebuje ukázku v návodu, překlad hlášky i rady ke kódu (`#!dynamic` v TSV), název oddílu návodu v EN/DE a `watched(new Worker(…))` na jednom řádku. Před bránou pustit celé `src/cad/engine`, `src/cad/help`, `src/cad/w25replay`, `src/cad/w26gui`.
+
 > **30. 12. 2026 noc (větev `claude/w28-vydani-9`):** připravuje se vydání 9. Nové: simulace proudění v potrubí a tepla (SI28-02, 03, okno „Výpočty“), malé sdílené odkazy (`w28rychlost/share-size.test.ts`), příkaz `číslo "MD-001"` (číslo výkresu bez listu), `výkresy dílů` kreslí list jako `výkres auto`, dlouhé úlohy pro agenty (`w28uloha/`, `mcad stav`, návratový kód 7), hranice tarifu (`plan.limit`), hlášení chyb bez jmen dílů (`w28hlaseni/user-names.ts` – jména `<díl 1>`, technický obsah zůstává). Motor vydanou verzí: 111 dílů, 3 558 kusů, 0 průniků. Souběžné větve: `claude/w28-vykres-1000` (deska s 1 000 děrami), `claude/w28-tunel` (aerodynamický tunel).
 >
 > **30. 12. 2026 večer (větev `claude/w28-vydani-8`):** vydání 8 je na webu (`06564d30`, CLI `0.1.0-36e1c01c`), razítko a výkres ověřené na živé adrese. Sloučeno: vlastní razítko (`website/src/cad/w28razitko/`, o právu rozhoduje jen `right.ts`), tabulka děr pro velké desky, společný řez stovek děr (`w28rychlost/hole-batch.ts`), čtečka vět strojaře (`w28vety/`), KT28-19 a 20, měření velké sestavy. Počítadlo a CAD v hlavním menu už na webu jsou (`dd5f17ed`). Rozpracované větve: `claude/w28-vykres-1000`, `claude/w28-simulace`. Pozor: přepsaná věta zadání nesmí mít tečku hned za desetinným číslem a „in“ na konci řádku je palec. Deník bez zakázky vede jen CLI – zkoušky shody s prohlížečem používají `e2e/lib/bez-deniku.cjs`.
@@ -45,6 +55,17 @@ každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Pra
 > **20. 12. 2026 – rozdělaná práce kol 18 a 19 je v [CAD-VLNA25-KOLO18-19.md](CAD-VLNA25-KOLO18-19.md)** (zadání stop kola 18, průzkum OB18/NS18, všechny nové chyby N19-01..24 od agentů a z fronty, přejímací testy, rozdělení do stop). Kdo přebírá, pokračuje podle něj.
 
 ---
+
+## Stav 31. 12. 2026 v noci
+- **Vydání 11 (PR 205) je na webu** od 31. 12. 22:17 UTC, `c8a0d01d`, CLI 0.1.0-15e4cbd3. Velký motor (3 558 kusů) se ze sdíleného odkazu otevřel v napodobeném iPhonu asi za 13 s, hmotnost sedí, minutu běžel bez pádu; skutečný iPhone zatím neověřen. Odkaz musí být nový (starší nenese hotové tvary dílů).
+- **Vydání 12** = `claude/w28-vydani-12`: sloučené `w28-okno` a `w28-klikani`, tvary i v odkazu z `window.mcad.share`, „zařízení“ místo „počítač“. Úplná brána běží. Další krok: po zelené bráně přidat hotová kola pomocníků a nasadit.
+- Běží tři pomocníci: `w28-klikani` (výkresy skříní a lopatky, MO28-112 až 116), `w28-okno` (rychlost skříní a listů, MO28-105, VE28-16), `w28-motorka` (MT28).
+- Noční úloha: fronta Supabase prázdná (nové 0, rozpracované 0). Uzavřena dvě hlášení z 15:42 a jedno vlastní zkušební. npm beze změny (0.1.0-0fb574c5), nic se nezveřejňuje.
+
+## Stav 31. 12. 2026 večer
+- Vydání 10 (PR 203, 204) je na webu od 31. 12. 18:22 UTC, CLI 0.1.0-6335465b, ověřeno naživo na PC, na mobilu i textem. PR 204 mění jen referenční časy zkoušky ozubených kol: stavba je 1,3–2× rychlejší a hlídač zastaralých hodnot nasazení zastavil.
+- Vydání 11 = `claude/w28-vydani-11`: plynulé okno velkých sestav (`claude/w28-okno`), klikané podsestavy motoru (`claude/w28-klikani`), pevnost rotorů s tahem lopatek (`pevnost otáčky … lopatky …`), barevná mapa celého dílu, zvětšení poloměru. Celá brána pro něj ještě neběžela.
+- Supabase 31. 12.: tři hlášení. Výpadek spojení serveru MCP (uzavřeno); dvě ze stejného otevření v 15:42 (nenačetly se části programu, CAD přešel na náhradní kreslení). Vydání 11 u takové chyby řekne, který soubor chyběl. Ty dvě uzavřít po nasazení vydání 11.
 
 ## 1. Štafeta – kdo právě pracuje
 

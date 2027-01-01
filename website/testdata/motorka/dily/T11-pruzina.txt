@@ -1,0 +1,5 @@
+pružina tlačná d 12,5 De 82 L0 171,6 n 5
+název "Pružina zadního tlumiče"
+číslo "T11"
+barva #d9dbde
+stav

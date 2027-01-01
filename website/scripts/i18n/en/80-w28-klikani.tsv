@@ -1,0 +1,45 @@
+Skica na rovině {0} · kreslete myší; přesný bod napište jako x;y a Enter, víc bodů najednou: Body ze seznamu	Sketch on plane {0} · draw with the mouse; type an exact point as x;y and Enter, many points at once: Points from a list
+Vrtat od konce	Drill from end
+Střed kružnice leží na ose dílu {0}, úhel se měří od osy {1} k ose {2}. Díry začínají na povrchu tělesa na zvoleném konci.	The circle centre lies on part axis {0}, the angle is measured from axis {1} towards axis {2}. Holes start at the body surface at the chosen end.
+„{0}“ tabulka „{1}“ nemá – vyberte jinou velikost v seznamu nebo v tabulce rozměrů.	“{0}” is not in the table “{1}” – choose another size from the list or the size table.
+Čísla po dvojicích X Y, na řádcích nebo za sebou; oddělovač mezera, středník nebo tabulátor, desetinná čárka i tečka. Body se ukotví vazbou „Pevně“. Uzavřený obrys: na konec zopakujte první bod.	Numbers in X Y pairs, on lines or one after another; separated by a space, semicolon or tab, decimal comma or point. Points are anchored with a “Fixed” constraint. Closed profile: repeat the first point at the end.
+Profil leží na obou stranách osy rotace, těleso by se protlo samo se sebou. V poli Osa zvolte osu, kterou profil neprotíná.	The profile lies on both sides of the axis of revolution, the body would intersect itself. In the Axis field choose an axis the profile does not cross.
+Nová skica: {0}	New sketch: {0}
+Kulička	Ball
+Klec	Cage
+podle dílu	set in the part
+6 – bez vazby, hýbe se volně	6 – no mate, moves freely
+kuželová nebo rotační	conical or revolved
+Souosost: klikněte na válcovou nebo kuželovou plochu	Concentric: click a cylindrical or conical face
+Pole komponent už v sestavě není.	The component pattern is no longer in the assembly.
+rozteč {0} mm	spacing {0} mm
+Upravit pole…	Edit pattern…
+Zobrazit celé pole	Show whole pattern
+Skrýt celé pole	Hide whole pattern
+Vybrat všechny kusy pole	Select all pattern pieces
+Rozpojit pole (kusy zůstanou)	Ungroup pattern (keep pieces)
+Odstranit celé pole ({0}×)	Delete whole pattern ({0}×)
+Pole komponenty – upravit celé	Component pattern – edit as a whole
+Komponenta patří do pole ({0} ks). Změna počtu, úhlu nebo rozteče přestaví celé pole; polohy se počítají od vzoru „{1}“.	The component belongs to a pattern ({0} pcs). Changing the count, angle or spacing rebuilds the whole pattern; positions are measured from the original “{1}”.
+Upravit pole ({0}×)	Update pattern ({0}×)
+Kusy zůstanou v sestavě jako samostatné komponenty	The pieces stay in the assembly as separate components
+Rozpojit pole	Ungroup pattern
+Odstranit pole	Delete pattern
+Pole: {0}	Pattern: {0}
+Kliknutím upravíte celé pole, šipkou rozbalíte jednotlivé kusy	Click to edit the whole pattern, use the arrow to expand the pieces
+Sbalit pole	Collapse pattern
+Rozbalit pole	Expand pattern
+⚠ pozice {0}: díl je ve všech pohledech schovaný za jinými, odkaz ukazuje na cizí součást – přidejte řez (výkres řez …)	⚠ position {0}: the part is hidden behind others in every view, the leader points at another part – add a section (drawing section …)
+Pozice {0}: díl je ve všech pohledech schovaný za jinými – zapněte řez.	Position {0}: the part is hidden behind others in every view – turn on a section.
+Řez A–A přidán, aby byly vidět díly uvnitř sestavy. Vypnete ho v panelu Řez.	Section A–A added so that the parts inside the assembly are visible. Turn it off in the Section panel.
+Řez A–A přidán, aby byla vidět dutina dílu. Vypnete ho v panelu Řez.	Section A–A added so that the inside of the part is visible. Turn it off in the Section panel.
+Vybrat všechny podle polohy ({0})	Select all in order of position ({0})
+Vkládat na počátek sestavy	Insert at the assembly origin
+díl kreslený na svém místě zůstane, kde je; jinak se odloží vedle	a part drawn in place stays where it is; otherwise it is put alongside
+Na počátek sestavy	To the assembly origin
+Poloha i natočení 0; 0; 0 – pro díl kreslený na svém místě ve stroji	Position and rotation 0; 0; 0 – for a part drawn in its place in the machine
+Kusů pole, které drží jejich vzor: {0}	Pattern copies held by their base component: {0}
+  hodnota z počtu zubů: {0} – změna: sestava vazba {1} hodnota=N	  value from tooth counts: {0} – change: assembly mate {1} value=N
+Průřez A–A listem přidán. Smažete ho v sekci Pomocné pohledy a řezy.	Section A–A through the blade added. Delete it in the Auxiliary views and sections section.
+  průřez {0}–{0} ukazuje profil listu	  section {0}–{0} shows the blade profile
+  průřez listem se na list nevešel – přidejte ho příkazem výkres řez vynesený	  the blade section did not fit on the sheet – add it with the command výkres řez vynesený

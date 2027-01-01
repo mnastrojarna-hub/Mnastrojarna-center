@@ -2244,12 +2244,72 @@
   "hydraulika válec": {
    "cat": "kontrola",
    "scenarios": [],
-   "rows": 1
+   "rows": 2
   },
   "teplo teplota": {
    "cat": "kontrola",
    "scenarios": [],
    "rows": 1
+  },
+  "tunel vzduch": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "proudění otvory": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "proudění voda": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "hydraulika servo": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "hydraulika akumulátor": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "hydraulika ráz": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "hydraulika kroky": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika válec": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika nádoba": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika návrh": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika kroky": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "obvod": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 9
   },
   "mezipaměť": {
    "cat": "soubor",
@@ -2918,10 +2978,35 @@
    "where": "Nástroje › Analýza",
    "cmd": "teplo teplota F1 100 proudění ostatní 10 20"
   },
+  "tunnel": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "tunel vzduch 20 rychlost 30 m/s směr +X"
+  },
+  "channel": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "proudění olej 46 40 vstup 1 průtok 20 l/min výstup 2"
+  },
   "flow": {
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "potrubí voda průtok 50 průměr 25 délka 12 koleno 3"
+  },
+  "hydro": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "hydraulika ráz trubka 12 délka 10 průtok 40 tlak 100"
+  },
+  "pneu": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "pneumatika válec 50/20 zdvih 200 tlak 6 rozvodič C 5"
+  },
+  "circuit": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; čas 50 ms"
   },
   "mbd": {
    "cat": "kontrola",

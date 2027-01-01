@@ -5,10 +5,10 @@
 import { describe, expect, it } from "vitest";
 import { hashPair, sourceKey } from "../assembly";
 import { flattenLeaves } from "../asm-flatten";
-import { clashSig } from "../clash-class";
+import { clashSig, leavesSig } from "../clash-class";
 import { emptyDoc, type AsmComponent, type CadDoc, type Mate } from "../types";
 import { MemoryWorkspace } from "./memory-workspace";
-import { clashState, clashStateOf, dropResults, geometrySig, leavesSig, mateSig, mateSigOf, mateStatusState, modelRev, noteResult, notedResults, registerStaleProbe, resultId, resultIdOf, resultKey, resultState, setMateStatus, shortHash, staleResults, stampResult } from "./result-key";
+import { clashState, clashStateOf, dropResults, geometrySig, mateSig, mateSigOf, mateStatusState, modelRev, noteResult, notedResults, registerStaleProbe, resultId, resultIdOf, resultKey, resultState, setMateStatus, shortHash, staleResults, stampResult } from "./result-key";
 
 const part = (name: string, size = 10): CadDoc => ({ ...emptyDoc(name), features: [{ id: `f-${name}`, type: "box", name: "Kvádr 1", size: [size, size, size] } as unknown as CadDoc["features"][number]] });
 const comp = (id: string, name: string, z: number, o: Partial<AsmComponent> = {}): AsmComponent => ({ id, name, source: { kind: "part", doc: part(name) }, placement: { position: [0, 0, z], rotation: [0, 0, 0] }, ...o }) as AsmComponent;

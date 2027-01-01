@@ -50,6 +50,7 @@ import { freezeAnnNos } from "@/cad/w25e/ann-ids";
 import { CenterCheckBlock } from "./center-check-block";
 import { centerMarkAnn, pickArc } from "@/cad/drawing-centers-cmd";
 import { leaderProblemText, leaderProblems, notesBlockAt } from "@/cad/drawing-notes-place";
+import { firstSection, settleSection, takeFreshSheet } from "@/cad/w28klikani/first-section";
 import { activeSheet, mergeSmart, NEW_DRAWING_OPTIONS, newSheetOptions, sheetPrefs } from "@/cad/drawing-agent";
 import { drawingBase, drawingFile, drawingFileSheets, drawingSheetsOut, guiSheetPoints, renderSheet, type DrawingExportFormat } from "@/cad/drawing-export";
 import { drawingKey, drawingSets, inDrawing, nextDrawingName } from "@/cad/drawing-sets";
@@ -88,7 +89,6 @@ import { symbolData, symbolText } from "@/cad/ext/weld-symbol";
 import { useDrawingSelection } from "./drawing-select";
 import { NarrowExport, PanelOpenButton } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-02)
 import { movedText, othersText, overlapNote, relayoutEdited } from "@/cad/w25drwm16/tol-relayout";
-import { sheetOverlaps } from "@/cad/drawing-overlaps";
 import { SheetAside } from "./bottom-sheet";
 import { levelExtras, levelOf, switchLevel, switchSheets, type BomLevel, type LevelSet } from "@/cad/w26podsestavy/bom-level"; // V26-11
 import { bomAuto } from "@/cad/w27velky/bom-auto"; // vlna 27: výkres velké sestavy
@@ -96,7 +96,7 @@ import { BIG_SOLIDS } from "@/cad/w27velky/progress";
 import { readySheet } from "@/cad/w27ukazky/ready"; // vlna 27: hotové pohledy výkresu ukázky
 import { DrawingAutoPanel } from "./w26-drawing-auto"; // vlna 26: strojařský list jedním tlačítkem
 import { TitleBlockSection } from "./drawing-title-panel";
-import { OverlapMarkers, PositionsPanel } from "./drawing-positions-panel";
+import { OverlapMarkers, overlapsOnce, PositionsPanel } from "./drawing-positions-panel";
 import { inheritTitle } from "@/cad/title-block";
 import { generalTolWarnings } from "@/cad/drawing-export";
 import { registerFlush } from "./flush-barrier";
@@ -440,6 +440,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const wrote = useRef(JSON.stringify(drawings ?? null));
   const drawingsRef = useRef(drawings);
   drawingsRef.current = drawings;
+  /** dokument výkres neměl, tohle je jeho první list (MO28-96) */
+  const firstOfDoc = useRef(false);
   const loadSheet = () => {
     const sv = sheets[sheetIdx];
     dirty.current = false;
@@ -448,6 +450,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     else {
       const o = largeBom(loadOpts());
       setOpts(o);
+      firstOfDoc.current = !all.length;
       // dokument bez výkresu: první list se uloží hned – výkres existuje, jakmile je otevřený (Otevřít výkres ▼, další
       // Nový výkres = „Výkres 2“), i když se na něm nic nezmění (sestava bez Chytrých kót); bez kroku historie (Zpět by ho
       // jen smazal a výkres by ho hned založil znovu)
@@ -782,7 +785,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     // řez A–A zapnutý po průřezu / detailu A: ten dostane další volné písmeno
     const letter = k === "section" && v && !opts.section ? yieldSectionLetter(opts, ann) : null;
     if (letter) setAnn(letter.anns);
-    setOpts((o) => ({ ...o, ...(letter?.patch ?? {}), [k]: v }));
+    setOpts((o) => ({ ...o, ...(letter?.patch ?? {}), ...(k === "section" && !v ? { sectionIn: undefined } : {}), [k]: v })); // vypnutý řez nezůstane potají na místě pohledu
     if (letter) flash(tr("Písmeno A má řez A–A – dosavadní A na listu je teď {0}.", letter.to));
   };
   // zaškrtnutí pohledu je změna listu jako formát (dřív bez markDirty – u listu bez Chytrých kót se neuložilo vůbec; 22f)
@@ -827,11 +830,27 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const smart = (res as (DrawingResult & { smart?: SmartDims }) | null)?.smart;
   /** rozvržení, pro které jsou značky srovnané (list, podpis voleb) */
   const laid = useRef<{ id: string; sig: string } | null>(null);
+  /** MO28-96: nový list – po prvním výpočtu řez dutého dílu nebo sestavy se schovaným dílem (`before` = list bez řezu) */
+  const autoCut = useRef<{ id: string; before?: DrawingResult } | null>(null);
   useEffect(() => {
     if (!res) return;
     // výsledek dopočítaný ve chvíli, kdy se list mezitím změnil zvenku (textový příkaz „výkres auto“): nový výpočet už běží.
     // Sloučení starého výsledku by právě načtené poznámky přepsalo předchozími (zmizely návrhy „Ra 1,6?“ i tlačítko Potvrdit návrhy)
     if (resSeq.current !== seq.current) return;
+    if (takeFreshSheet(sheetId) || (firstOfDoc.current && sheetIdx === 0)) autoCut.current = { id: sheetId };
+    firstOfDoc.current = false;
+    const cut = autoCut.current;
+    autoCut.current = null;
+    if (cut?.id === sheetId) {
+      const pick = cut.before ? settleSection(cut.before, res, opts) : firstSection(res, opts, doc.kind === "assembly");
+      if (pick) {
+        if (!cut.before) autoCut.current = { id: sheetId, before: res };
+        markDirty(true);
+        setOpts((cur) => ({ ...cur, ...pick }));
+        if (!cut.before) flash(doc.kind === "assembly" ? tr("Řez A–A přidán, aby byly vidět díly uvnitř sestavy. Vypnete ho v panelu Řez.") : pick.cuts ? tr("Průřez A–A listem přidán. Smažete ho v sekci Pomocné pohledy a řezy.") : tr("Řez A–A přidán, aby byla vidět dutina dílu. Vypnete ho v panelu Řez."));
+        return;
+      }
+    }
     // vlna 27 (kolo 2): nový pohled, jiný formát nebo měřítko – pohledy a značky, které by ležely přes sebe, na volná místa.
     // Otevření listu ani změna modelu nic nepřesouvá.
     const sig = layoutSig(opts);
@@ -885,7 +904,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   // výsledek včetně uživatelských kót a poznámek
   const out = useMemo(() => (res ? withAnnotations(res, ann) : null), [res, ann]);
   /** překryvy listu (kolo 16, GUI16-01): stejná kontrola jako `výkres stav` / konec bloku – ⚠ v panelu, stavovém řádku a u exportu */
-  const ovNote = useMemo(() => (out ? overlapNote(sheetOverlaps(out)) : null), [out]);
+  const ovNote = useMemo(() => (out ? overlapNote(overlapsOnce(out)) : null), [out]);
   /** tlačítko Uspořádat = `výkres uspořádat`: pohledy, kóty a značky přes sebe na volná místa */
   const arrangeAll = () => {
     if (!res) return;

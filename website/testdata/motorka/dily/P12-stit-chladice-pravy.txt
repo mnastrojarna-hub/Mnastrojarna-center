@@ -1,0 +1,16 @@
+nový díl "Štít chladiče pravý"
+číslo "P12"
+materiál EN AW-5754
+barva #cdd1d5
+# plocha volného tvaru z příčných řezů, potom tloušťka a boční obrys
+skica XY odsazení 480: spline 1130 258 1240 212 1380 146
+skica XY odsazení 650: spline 1130 290 1240 248 1380 190
+skica XY odsazení 860: spline 1130 309 1240 272 1380 214
+prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3"]
+prvek surf.thicken thickness=2.5 side=reverse mode=new
+skica XZ odsazení -400: čára 1142 768 r 14 1240 826 r 8 1364 790 r 8 1328 706 1242 504 r 6 1206 512 r 8 uzavřít
+vysunout 395 průnik
+trubka ohýbaná 7 0 r 1 body 1337.67 249.53 778.20; 1322.33 212.77 781.80 odebrat
+trubka ohýbaná 7 0 r 1 body 1229.50 255.33 542.04; 1214.50 219.11 549.96 odebrat
+prvek mirror plane=XZ keepOriginal=ne
+stav

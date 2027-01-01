@@ -50,19 +50,23 @@ const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;
       const n0 = await missing(p);
       const box = p.locator('[data-asm-missing]');
       ok(n0 > 0 && (await box.getAttribute('data-asm-full')) !== null && /Skryjte díly/.test(await box.innerText()), `${who}: nad stromem je počet nenačtených dílů (${n0}) a rada`);
-      await p.locator('[data-asm-resume]').click();
-      ok(await until(async () => (await missing(p)) < n0, 120000), `${who}: „Přidat paměť a načíst“ načetlo další díly (${n0} → ${await missing(p)})`);
-      await until(async () => !(await p.locator('[data-compute-cancel]').count()), 120000);
-      // skrytí podsestavy, která paměť drží, místo uvolní: nic viditelného nechybí
-      const row = p.locator('[data-light-info], [data-asm-missing]').first();
-      await row.waitFor();
+      const idle = () => until(async () => !(await p.locator('[data-compute-cancel]').count()), 200000);
+      await idle();
+      // skrytí podsestavy, která paměť drží, místo uvolní a načtou se jiné díly (dřív až po „Přidat paměť“ – dnes se po ní vejde vše)
       const comp = p.getByText(/^Linka_B1$/).first();
       await comp.click({ button: 'right' });
       await p.getByText('Skrýt', { exact: true }).last().click();
-      ok(await until(async () => (await missing(p)) === 0, 120000), `${who}: po skrytí velké podsestavy jsou všechny viditelné díly načtené`);
+      ok(await until(async () => (await missing(p)) < n0, 120000), `${who}: po skrytí velké podsestavy se načetly další díly (nenačtených ${n0} → ${await missing(p)})`);
+      await idle();
       await comp.click({ button: 'right' });
       await p.getByText('Zobrazit', { exact: true }).last().click();
-      ok(await until(async () => (await missing(p)) > 0 || !!(await p.locator('[data-light-info]').count()), 120000) && (await until(async () => !(await p.locator('[data-compute-cancel]').count()), 200000)), `${who}: po zobrazení se díly vrátily (nenačtených ${await missing(p)})`);
+      await p.waitForTimeout(1500);
+      await idle();
+      const n1 = await missing(p);
+      ok(n1 > 0, `${who}: po zobrazení se díly vrátily (nenačtených ${n1})`);
+      await p.locator('[data-asm-resume]').click();
+      ok(await until(async () => (await missing(p)) < n1, 120000), `${who}: „Přidat paměť a načíst“ načetlo další díly (${n1} → ${await missing(p)})`);
+      await idle();
       ok(!p.errs.length, `${who}: bez chyb stránky ${p.errs.slice(0, 2).join(' | ')}`);
       await ctx.close();
     }
@@ -71,6 +75,8 @@ const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;
     ok(/zobrazena za/.test(text) && (await missing(p)) === 0, `${who}: celá sestava načtená`);
     const got = steps(p);
     const part = p.getByText(/^Podlozka_M6_B1$/).first();
+    // strom kreslí jen řádky na očích: podsestavy sbalit, ať jsou vidět samostatné díly pod nimi
+    if (!(await part.count())) await p.getByRole('button', { name: /^Podsestavy\s*\d/ }).first().click();
     await part.scrollIntoViewIfNeeded();
     await part.click({ button: 'right' });
     await p.getByText('Exportovat díl do STEP', { exact: true }).click();
@@ -95,7 +101,8 @@ const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;
     const rec = await p.evaluate(() => (window.mcad.getDocument().outputs || []).slice(-1)[0]?.job?.check?.text || '');
     ok(fine && (await until(async () => /kontrolováno po dílech/.test(await p.evaluate(() => (window.mcad.getDocument().outputs || []).slice(-1)[0]?.job?.check?.text || '')), 10000)), `${who}: celá sestava uložená za ${Math.round((Date.now() - t) / 1000)} s, kontrola po dílech („${rec.slice(0, 260)}“)`);
     ok((await done.count()) === 0 || (await done.getAttribute('data-export-check')) === 'ok', `${who}: seznam Exporty ukazuje ✓`);
-    ok(got[1]?.size > 0.5 * fs.statSync(file).size, `${who}: soubor ${Math.round((got[1]?.size || 0) / 1048576)} MB`);
+    // soubor je od zhuštění zápisu (w28rychlost/step-compact.ts) menší než předloha; úplnost drží počet těles a objem
+    ok(/těles: 491,.*rozdíl 0,0000 %/.test(rec) && got[1]?.size > 0.3 * fs.statSync(file).size, `${who}: soubor ${Math.round((got[1]?.size || 0) / 1048576)} MB`);
     ok(!p.errs.length, `${who}: bez chyb stránky ${p.errs.slice(0, 2).join(' | ')}`);
     await ctx.close();
   }

@@ -33,7 +33,7 @@ import { GEARS2 } from "./gears2";
 import { LINEAR } from "./linear";
 import { MOLD_PARTS } from "./mold-parts";
 import { MOLD2 } from "./mold2";
-import { norm } from "./parse-util";
+import { metric, norm } from "./parse-util";
 import { PINS } from "./pins";
 import { PINS2 } from "./pins2";
 import { PIPING } from "./piping";
@@ -64,6 +64,14 @@ function keywordScore(q: string, f: Family): number {
   return (0.6 * hits) / words.length;
 }
 
+/** MO28-02: závit, který rodina nemá („matice m17“) – dřív se potichu použil výchozí M8 */
+function missingThread(q: string, f: Family): string | undefined {
+  const m = metric(q);
+  const p = f.params.find((x) => x.kind === "enum" && x.options.some((o) => /^M\d/.test(o.v)));
+  if (!m || p?.kind !== "enum") return undefined;
+  return p.options.some((o) => o.v === m || o.v.startsWith(m + "x")) ? undefined : m;
+}
+
 /** Textové vyhledávání: vrací rodiny seřazené podle skóre s doplněnými hodnotami parametrů. */
 export function search(query: string, limit = 12): SearchResult[] {
   const q = norm(query);
@@ -73,10 +81,12 @@ export function search(query: string, limit = 12): SearchResult[] {
   for (const family of LIBRARY) {
     let score = 0;
     let values: Values = defaults(family);
+    let missing: string | undefined;
     const hit = family.parse?.(q) ?? null;
     if (hit) {
       score = hit.score;
       values = withDefaults(family, hit.values);
+      missing = hit.missing ?? missingThread(q, family);
     }
     const kw = keywordScore(q, family);
     score = stdAdjust(q, family.standards, Math.max(score, kw * 0.9), toks); // kolo 18 NS18-06: číslo normy rozhoduje
@@ -88,7 +98,7 @@ export function search(query: string, limit = 12): SearchResult[] {
       noteBug(bug0, "index.search");
       /* neúplné hodnoty */
     }
-    out.push({ family, values, score, designation });
+    out.push({ family, values, score, designation, ...(missing ? { missing } : {}) });
   }
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
 }
@@ -128,7 +138,7 @@ export function makeStandard(f: Family, v: Values): CadDoc {
 /** Nejlepší shoda → hotový díl (nebo null). */
 export function makeFromText(query: string): { doc: CadDoc; result: SearchResult } | null {
   const r = search(query, 1)[0];
-  if (!r || r.score < 0.3) return null;
+  if (!r || r.score < 0.3 || r.missing) return null; // jiný rozměr místo hledaného se potichu nevloží
   return { doc: makeStandard(r.family, r.values), result: r };
 }
 

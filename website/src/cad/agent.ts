@@ -77,6 +77,11 @@ import { DFM_COMMANDS, parseDfmLine } from "./w26vyroba/dfm-parse";
 import { parseStrengthLine, STRENGTH_COMMANDS } from "./w28pevnost/parse";
 import { FLOW_COMMANDS, parseFlowLine } from "./w28potrubi/parse";
 import { HEAT_COMMANDS, parseHeatLine } from "./w28teplo/parse";
+import { CHANNEL_COMMANDS, parseChannelLine } from "./w28kanaly/parse";
+import { HYDRO_COMMANDS, parseHydroLine } from "./w28hydro/parse";
+import { parsePneuLine, PNEU_COMMANDS } from "./w28pneu/parse";
+import { CIRCUIT_COMMANDS, parseCircuitLine } from "./w28obvody/parse";
+import { parseTunnelLine, TUNNEL_COMMANDS } from "./w28tunel/parse";
 import { DEVELOP_COMMANDS, parseDevelopLine } from "./w27rozvin/parse";
 import { shapeSummary } from "./w27rozvin/source";
 import { polylineClose, takeCloseWords } from "./poly-close";
@@ -207,6 +212,13 @@ export type AgentOp =
   | { k: "flow"; cmd: import("./w28potrubi/parse").FlowCmd; line: number }
   /** vlna 28 (SI28-03): vedení tepla v dílu, ohřev v čase a tepelné napětí (w28teplo/) */
   | { k: "heat"; cmd: import("./w28teplo/parse").HeatCmd; line: number }
+  | { k: "tunnel"; cmd: import("./w28tunel/parse").TunnelCmd; line: number }
+  | { k: "channel"; cmd: import("./w28kanaly/parse").ChannelCmd; line: number }
+  /** vlna 28 (LT28-02): hydraulika v čase – válec, servo, akumulátor, tlakový ráz, sled kroků (w28hydro/) */
+  | { k: "hydro"; cmd: import("./w28hydro/parse").HydroCmd; line: number }
+  | { k: "pneu"; cmd: import("./w28pneu/parse").PneuCmd; line: number }
+  /** vlna 28 (LT28-04): elektrický obvod (w28obvody/) */
+  | { k: "circuit"; cmd: import("./w28obvody/parse").CircuitCmd; line: number }
   /** rozviny stáčených tvarů a ploch modelu: rozvin stav | export | výkres | plocha F3 (vlna 27 – cad/w27rozvin) */
   | { k: "develop"; cmd: import("./w27rozvin/parse").DevelopCmd; line: number };
 /** chyba rozboru řádku; `code` = kód protokolu (engine/codes.ts), jinak `parse.error` */
@@ -837,6 +849,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         ops.push({ k: "strength", cmd: strength, line: no });
         return;
       }
+      // hydraulika v čase (vlna 28, LT28-02) – null = jiný příkaz, i ustálený válec SI28-02 (o řádek níž)
+      const hydro = parseHydroLine(line);
+      if (hydro) {
+        endBlock();
+        ops.push({ k: "hydro", cmd: hydro, line: no });
+        return;
+      }
       // potrubí a hydraulika (vlna 28, SI28-02) – null = jiný příkaz
       const flow = parseFlowLine(line);
       if (flow) {
@@ -849,6 +868,34 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (heat) {
         endBlock();
         ops.push({ k: "heat", cmd: heat, line: no });
+        return;
+      }
+      // aerodynamický tunel (vlna 28, SI28-04) – null = jiný příkaz
+      const air = parseTunnelLine(line);
+      if (air) {
+        endBlock();
+        ops.push({ k: "tunnel", cmd: air, line: no });
+        return;
+      }
+      // proudění uvnitř dílu (vlna 28, SI28-05) – null = jiný příkaz
+      const inner = parseChannelLine(line);
+      if (inner) {
+        endBlock();
+        ops.push({ k: "channel", cmd: inner, line: no });
+        return;
+      }
+      // pneumatika v čase a návrh válce (vlna 28, LT28-03, PN28-05) – null = jiný příkaz
+      const pneu = parsePneuLine(line);
+      if (pneu) {
+        endBlock();
+        ops.push({ k: "pneu", cmd: pneu, line: no });
+        return;
+      }
+      // elektrický obvod (vlna 28, LT28-04) – null = jiný příkaz
+      const circuit = parseCircuitLine(line);
+      if (circuit) {
+        endBlock();
+        ops.push({ k: "circuit", cmd: circuit, line: no });
         return;
       }
       // rozvin (vlna 27): tvar = prvek historie, stav / export / výkres / plocha = operace – null = jiný příkaz
@@ -1554,7 +1601,12 @@ export function parseEntities(tokens: string[]): SketchEntity[] {
   for (let i = 0; i < segs; i++) {
     const j = (i + 1) % n;
     const len = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]);
-    if ((cut[i]?.t ?? 0) + (cut[j]?.t ?? 0) > len + 1e-9) throw new Error(tr("zaoblení se nevejde na úsek mezi body {0} a {1} (délka {2}) – zmenšete poloměr", i + 1, j + 1, r6(len)));
+    const need = (cut[i]?.t ?? 0) + (cut[j]?.t ?? 0);
+    if (need > len + 1e-9) {
+      // MT28-07: rovnou největší poloměry, které se na úsek vejdou (stejným poměrem zmenšené oba konce), dolů na 0,01
+      const fit = [i, j].filter((k) => cut[k]).map((k) => tr("bod {0} nejvýš r {1}", k + 1, Math.floor((radii[k]! * len * 100) / need + 1e-6) / 100));
+      throw new Error(tr("zaoblení se nevejde na úsek mezi body {0} a {1} (délka {2}) – zmenšete poloměr: {3}", i + 1, j + 1, r6(len), fit.join(", ")));
+    }
     const from = cut[i]?.b ?? pts[i];
     const to = cut[j]?.a ?? pts[j];
     if (Math.hypot(to[0] - from[0], to[1] - from[1]) > 1e-9) out.push({ ...base(), type: "line", a: [r6(from[0]), r6(from[1])], b: [r6(to[0]), r6(to[1])] });
@@ -1777,7 +1829,7 @@ const tolOf = (b: Bbox) => Math.max(0.01, 1e-3 * Math.hypot(b[1][0] - b[0][0], b
 const unitDot = (a: Vec3 | undefined, b: Vec3) => (a ? Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) || 1) : 0);
 const signedDot = (a: Vec3, b: Vec3) => (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) || 1);
 const sideWord = (w: string): { ax: 0 | 1 | 2; max: boolean } | null => {
-  const m: Record<string, { ax: 0 | 1 | 2; max: boolean }> = { "+x": { ax: 0, max: true }, "-x": { ax: 0, max: false }, "+y": { ax: 1, max: true }, "-y": { ax: 1, max: false }, "+z": { ax: 2, max: true }, "-z": { ax: 2, max: false }, horni: { ax: 2, max: true }, top: { ax: 2, max: true }, spodni: { ax: 2, max: false }, bottom: { ax: 2, max: false }, dole: { ax: 2, max: false }, nahore: { ax: 2, max: true }, oben: { ax: 2, max: true }, unten: { ax: 2, max: false }, upper: { ax: 2, max: true }, lower: { ax: 2, max: false } };
+  const m: Record<string, { ax: 0 | 1 | 2; max: boolean }> = { "+x": { ax: 0, max: true }, "-x": { ax: 0, max: false }, "+y": { ax: 1, max: true }, "-y": { ax: 1, max: false }, "+z": { ax: 2, max: true }, "-z": { ax: 2, max: false }, horni: { ax: 2, max: true }, top: { ax: 2, max: true }, spodni: { ax: 2, max: false }, dolni: { ax: 2, max: false }, bottom: { ax: 2, max: false }, dole: { ax: 2, max: false }, nahore: { ax: 2, max: true }, oben: { ax: 2, max: true }, unten: { ax: 2, max: false }, upper: { ax: 2, max: true }, lower: { ax: 2, max: false } };
   return m[w] ?? null;
 };
 /** čísla entit v pravidle (E2;E5 / F3,F4 – jako popisky pro výběr a `vyber`) */
@@ -2249,6 +2301,11 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...STRENGTH_COMMANDS,
   ...FLOW_COMMANDS,
   ...HEAT_COMMANDS,
+  ...TUNNEL_COMMANDS,
+  ...CHANNEL_COMMANDS,
+  ...HYDRO_COMMANDS,
+  ...PNEU_COMMANDS,
+  ...CIRCUIT_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mcad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
   { cmd: "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše|počítač]", en: "cache [status] / cache save cloud [days 10] / cache save local / cache link / cache delete [all|local]", de: "zwischenspeicher [status] / zwischenspeicher speichern cloud [tage 10] / zwischenspeicher speichern lokal / zwischenspeicher link / zwischenspeicher löschen [alle|lokal]", desc: tr("rychlé znovuotevření velké sestavy: uloží zašifrované zobrazení dílů (bez názvů a původního souboru) do cloudu na 1–30 dní nebo jen do počítače; odkaz otevře sestavu na jiném zařízení; v okně se na cloud nejdřív zeptá, v CLI jen s --cloud") },
   { cmd: "nahlásit \"popis\" · nahlásit stav", en: "issue \"…\" / issue status", de: "melden \"…\" / melden status", desc: tr("zádrhel při obsluze odešle MCAD jako hlášení se stavem relace (text beze změny, bez tajemství a kontaktů); stav vypíše odesláno a ve frontě; každé ✗, ⚠, STOP a pád hlásí MCAD sám a vypnout to nejde") },

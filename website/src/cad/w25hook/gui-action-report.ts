@@ -21,7 +21,18 @@ const FORMATS = new Set(["step", "stp", "brep", "stl", "3mf", "obj", "iges", "ig
 /** fáze akce (slova slovníku příkazů, jinak `*` maskováním) */
 const PHASES = new Set(["export", "tisk", "vydat", "zprava", "kontrola", "nacteni", "zapis", "overeni", "vysledek"]);
 
-export type GuiActionInfo = { action: GuiAction; format?: string; phase?: string };
+export type GuiActionInfo = { action: GuiAction; format?: string; phase?: string; check?: GuiCheck | null };
+/** výsledek kontroly souboru zpětným načtením (`ExportCheck`): do hlášení jde jen kód a čísla, věta s názvy ne */
+type GuiCheck = { code?: string; volumeDiffPct?: number; bboxDiff?: number; solidsOk?: boolean; validCheck?: string };
+
+/** proč kontrola souboru neprošla – kód z pevného tvaru a čísla; bez ní se závada exportu nedala dohledat */
+export function guiCheckText(c: GuiCheck | null | undefined): string {
+  if (!c) return "";
+  const n = (v: number | undefined) => (typeof v === "number" && Number.isFinite(v) ? String(Number(v.toPrecision(3))) : "?");
+  const code = /^(out|geom)\.[a-z-]{1,24}$/.test(c.code ?? "") ? c.code! : "?";
+  const valid = ["exact", "fast", "none"].includes(c.validCheck ?? "") ? c.validCheck : "?";
+  return `check=${code} valid=${valid} solids=${c.solidsOk === false ? "differ" : "same"} dVolPct=${n(c.volumeDiffPct)} dBox=${n(c.bboxDiff)}`;
+}
 
 /** bezpečný token formátu: přípona souboru nebo název formátu z pevného seznamu */
 export function guiFormat(f: string | undefined): string {
@@ -34,7 +45,7 @@ export function guiActionLine(a: GuiActionInfo): string {
   const fmt = a.format !== undefined ? guiFormat(a.format) : "";
   const phase = a.phase && PHASES.has(a.phase) ? a.phase : "";
   if (a.action === "drawing") return ["výkres", phase || "zprava", fmt].filter(Boolean).join(" ");
-  return [a.action, fmt || "?", phase].filter(Boolean).join(" ");
+  return [a.action, fmt || "?", phase, guiCheckText(a.check)].filter(Boolean).join(" ");
 }
 
 /** syntetický běh pro `AutoReporter.observe` (jeden ✗ na řádku 1, bez dokumentů a názvů) */

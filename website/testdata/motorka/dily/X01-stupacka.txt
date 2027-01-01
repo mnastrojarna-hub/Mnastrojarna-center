@@ -1,0 +1,16 @@
+nový díl "Stupačka řidiče"
+číslo "X01"
+materiál ocel
+barva #6a6d71
+# osa Y = ven, čep v počátku
+válec 18 40 v 0 0 0 osa Y
+skica XY odsazení -10: čára -26 36 r 8 26 36 r 8 30 104 r 14 0 112 r 20 -30 104 r 14 uzavřít
+vysunout 20
+skica XY odsazení -30: čára -18 44 r 6 18 44 r 6 21 98 r 8 0 104 r 10 -21 98 r 8 uzavřít
+vysunout 60 odebrat
+kvádr 44 6 16 v -22 58 -8
+kvádr 44 6 16 v -22 78 -8
+# zuby
+kvádr 80 7 8 v -40 40 4 odebrat
+pole 6 rozteč 13 směr Y
+stav

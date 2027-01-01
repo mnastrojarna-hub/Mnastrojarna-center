@@ -147,7 +147,7 @@ export function parseFlowLine(line: string): FlowCmd | null {
     if (c.q !== undefined && c.v !== undefined) bad(tr("zadejte jen průtok, nebo jen rychlost"));
     return { k: "cylinder", in: c as CylIn };
   }
-  if (hyd && (w.length === 1 || !key(1))) bad(tr("za slovem „{0}“ čekám válec nebo kapalinu", w[0]));
+  if (hyd && (w.length === 1 || !key(1))) bad(tr("za slovem „{0}“ čekám válec, servo, akumulátor, ráz, kroky nebo kapalinu", w[0]));
 
   let fluid: FluidSpec | null = null;
   const c: PipeIn = { fluid: { kind: "water" }, sections: [] };

@@ -25,15 +25,17 @@ const names = (src: string) => [...src.replace(/[!=]==\s*"[^"]*"/g, "").matchAll
 
 /** Táž funkce na více místech (pás, kontextová nabídka, paleta příkazů, úvodní obrazovka, skica × 2D výkres). */
 const SAME: Record<string, string[]> = {
+  /** rozpojit pole komponent i podsestavu = táž činnost, kusy zůstanou */
+  subasmDissolve: ['"patFree"', '"dis"'],
   "weld-symbol": ['"asmWeld"', '"weld"'],
   openTab: ['"osubTab"', '"ownTab"', '"openPart"', '"open"'],
   fileRefresh: ['"update"', '"upd"', '"files"'],
   "fmt-step": ['"load"', '"swap"', '"step"'],
-  showComp: ['"hide"', '"hd"', '"v-show"', '"b-eye"'],
-  hideComp: ['"hide"', '"hd"', '"b-eye"', '"lv-std"'],
+  showComp: ['"hide"', '"hd"', '"v-show"', '"b-eye"', '"patHide"'],
+  hideComp: ['"hide"', '"hd"', '"b-eye"', '"lv-std"', '"patHide"'],
   isolate: ['"iso"', '"lv-focus"'],
   asmLight: ['"light"', '"lv-motion"', '"lv-ask"'], // vlna 27: volby téže nabídky Odlehčit
-  trash: ['"del"', '"delete"', '"f-del"'],
+  trash: ['"del"', '"delete"', '"f-del"', '"patDel"'],
   colorReset: ['"c-reset"', '"reset"'],
   props: ['"props"', '"inspect"', '"pr"'],
   measure: ['"meas"', '"measure"', '"v-ms"'],
@@ -50,9 +52,9 @@ const SAME: Record<string, string[]> = {
   transform: ['"mv"', '"gz"', '"transform"', '"body.move"'],
   subasmMake: ['"mksub"', '"mk"'],
   library: ['"library"', '"p.library"', '"lib"', "null", '"body-library"'],
-  cube: ['"bodyMenu"', '"b-act"'],
+  cube: ['"bodyMenu"', '"b-act"', '"patAll"'],
   edit: ['"f-edit"', '"edit"'],
-  pattern: ['"f-pat"', '"pattern"'],
+  pattern: ['"f-pat"', '"pattern"', '"patEdit"'],
   mirror: ['"f-mir"', '"mirror"', '"body.mirror"'],
   copyBody: ['"copyBody"', '"body.copy"'],
   insertOpen: ["`ins-open-${t.id}`", "`body-open-${t.id}`", '"body-open-none"'],
@@ -110,6 +112,7 @@ const SAME: Record<string, string[]> = {
   spline: ['"spline"', '"s1"'],
   viewport: ['"lo-mview"', '"mv-rect"'],
   attCsv: ['"lo-attext"', '"attext-direct"'],
+  csys: ['"csys"', '"ins-origin"'],
 };
 /** Položky volí hodnotu (barvu, rozměr, verzi, styl…) téhož příkazu – obrázek říká příkaz, hodnotu nese popisek (u barev vzorek). */
 const VALUES: Record<string, string> = {

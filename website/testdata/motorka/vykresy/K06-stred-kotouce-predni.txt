@@ -1,0 +1,9 @@
+otevřít "Střed kotouče přední.mcad"
+výkres auto
+výkres razítko číslo="K06" revize="A" kreslil="MCAD"
+výkres dokótovat
+výkres stav
+výkres hodnocení
+výkres export pdf
+výkres ověřit výstup
+export mcad

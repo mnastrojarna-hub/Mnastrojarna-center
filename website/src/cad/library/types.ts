@@ -26,7 +26,8 @@ export type Group =
 export const GROUPS: Group[] = ["Spojovací materiál", "Kolíky a pera", "Pojistné kroužky", "Ložiska", "Ozubení a řetězy", "Řemenice", "Ocelové profily a trubky", "Pružiny a těsnění", "Normálie forem", "Lineární technika", "Pneumatika a hydraulika", "Hliníkové profily", "Potrubí a příruby"];
 
 /** Výsledek rozpoznání textového dotazu rodinou: hodnoty parametrů + skóre (0–1). */
-export type ParseHit = { values: Partial<Values>; score: number };
+/** `missing` = zadané označení nebo rozměr, který tabulka rodiny nemá: hodnoty jsou jen výchozí, nesmí se vložit potichu místo něj */
+export type ParseHit = { values: Partial<Values>; score: number; missing?: string };
 
 export type Family = {
   id: string;
@@ -46,7 +47,7 @@ export type Family = {
   make: (v: Values) => CadDoc;
 };
 
-export type SearchResult = { family: Family; values: Values; score: number; designation: string };
+export type SearchResult = { family: Family; values: Values; score: number; designation: string; /** hledané označení, které tabulka nemá (viz ParseHit) */ missing?: string };
 
 export function defaults(f: Family): Values {
   const v: Values = {};

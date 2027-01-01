@@ -1,5 +1,6 @@
 "use client";
 
+import { useWide } from "./w28klikani/use-wide";
 import { tr } from "@/cad/i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -55,7 +56,9 @@ const tipSpec = (it: RItem, ctx?: string, place?: TipSpec["place"]): TipSpec => 
  *
  * `ctx` = karta pásu (create, sketch, asm…) – kontext mikronávodů u tlačítek (viz micro-tip.tsx).
  */
-export function Ribbon({ groups: source, right, ctx, families, tight }: { /** skica a 2D: menší ikony blíž k sobě (přání majitele 28. 12.) – NA28-03 */ tight?: boolean | "keep"; groups: RGroup[]; right?: React.ReactNode; ctx?: string; /** tabulka skupin (variants.ts), jinak podle `ctx` */ families?: string }) {
+export function Ribbon({ groups: source, right, pinRight: pin, ctx, families, tight }: { /** skica a 2D: menší ikony blíž k sobě (přání majitele 28. 12.) – NA28-03 */ tight?: boolean | "keep"; groups: RGroup[]; right?: React.ReactNode; /** `right` stojí mimo posuvný pás – Dokončit skicu musí být vidět vždy (MO28-02) */ pinRight?: boolean; ctx?: string; /** tabulka skupin (variants.ts), jinak podle `ctx` */ families?: string }) {
+  const wide = useWide();
+  const pinRight = !!pin && !!right && wide;
   const last = useSyncExternalStore(onVariants, lastVariants, lastVariants);
   const groups = useMemo(() => orderByUsage(collapseGroups(source, families ?? ctx, last), families ?? ctx), [source, families, ctx, last]);
   const ref = useRef<HTMLDivElement>(null);
@@ -71,6 +74,8 @@ export function Ribbon({ groups: source, right, ctx, families, tight }: { /** sk
     setEdge((e) => (e.left === left && e.right === rightMore ? e : { left, right: rightMore }));
   };
   useEffect(() => hideTip(), [key, ctx]);
+  const show = useRef<string | null>(null);
+  const frame = useRef<number | null>(null);
   // jiná karta začíná vlevo; nově zapnutý příkaz se posune do záběru (na téže kartě)
   useLayoutEffect(() => {
     const el = ref.current;
@@ -80,8 +85,15 @@ export function Ribbon({ groups: source, right, ctx, families, tight }: { /** sk
     if (was.key !== tab) el.scrollLeft = 0;
     const now = was.key === tab ? activeIds.find((x) => !was.ids.includes(x)) : undefined;
     seen.current = { key: tab, ids: activeIds };
-    if (now) reveal(el, el.querySelector(`[data-cmd="${CSS.escape(now)}"]`));
-    measureEdges();
+    // až se snímkem: čtení polohy hned po překreslení by vynutilo rozložení celé stránky v téže úloze (VE28-02)
+    if (now) show.current = now;
+    frame.current ??= requestAnimationFrame(() => {
+      frame.current = null;
+      if (!el.isConnected) return;
+      if (show.current) reveal(el, el.querySelector(`[data-cmd="${CSS.escape(show.current)}"]`));
+      show.current = null;
+      measureEdges();
+    });
   });
   useEffect(() => {
     const el = ref.current;
@@ -132,7 +144,8 @@ export function Ribbon({ groups: source, right, ctx, families, tight }: { /** sk
   };
   const scrollBy = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * Math.max(160, ref.current.clientWidth * 0.6), behavior: "smooth" });
   return (
-    <div className="relative shrink-0" data-ribbon data-tight={tight ? String(tight) : undefined} data-ribbon-full={source.reduce((a, g) => a + g.items.length, 0)}>
+    <div className={pinRight ? "flex shrink-0 border-b border-[#d5dbe2] bg-[#fbfcfd]" : "contents"}>
+    <div className={pinRight ? "relative min-w-0 flex-1" : "relative shrink-0"} data-ribbon data-tight={tight ? String(tight) : undefined} data-ribbon-full={source.reduce((a, g) => a + g.items.length, 0)}>
       <div
         ref={ref}
         onScroll={measureEdges}
@@ -185,7 +198,7 @@ export function Ribbon({ groups: source, right, ctx, families, tight }: { /** sk
           );
         })}
         <div className="flex-1" />
-        {right}
+        {!pinRight && right}
       </div>
       {edge.left && (
         <button type="button" data-ribbon-scroll="left" aria-label={tr("Posunout pás karet doleva")} title={tr("Posunout pás karet doleva")} onClick={() => scrollBy(-1)} className="absolute inset-y-0 left-0 z-10 flex w-10 items-center justify-center border-r border-[#b9c4d0] bg-[#e6ecf3] text-[34px] leading-none text-[#26303b] shadow-[0_0_4px_rgba(15,23,42,.25)] transition hover:bg-white hover:text-brand active:scale-95 [@media(pointer:coarse)]:w-12">
@@ -198,6 +211,8 @@ export function Ribbon({ groups: source, right, ctx, families, tight }: { /** sk
         </button>
       )}
       <MicroTipLayer />
+    </div>
+    {pinRight && right}
     </div>
   );
 }
@@ -363,7 +378,7 @@ export function Dropdown({ entries, close, className, anchor, tipCtx, describe, 
         {e.label && <p className="px-3 pb-0.5 pt-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#5b6776]">{e.label}</p>}
       </div>
     ) : (
-      <MenuEntry key={e.vkey ?? e.id} e={e} close={keepOpen ? () => undefined : close} tipCtx={tipCtx} describe={describe} check={keepOpen} />
+      <MenuEntry key={e.vkey ?? e.id} e={e} close={keepOpen || e.keepOpen ? () => undefined : close} tipCtx={tipCtx} describe={describe} check={keepOpen || e.keepOpen} />
     ),
   );
   if (!anchor) {

@@ -14,6 +14,7 @@ export function strengthReq(cmd: StrengthCmd, m: Mech, faces: (rule: Rule) => nu
           moment: cmd.moment.map((q) => ({ faces: faces(q.rule), m: [q.m[0] * 1000, q.m[1] * 1000, q.m[2] * 1000] })),
           ...(cmd.accel ? { accel: cmd.accel } : {}),
           ...(cmd.spin ? { spin: { p: cmd.spin.p, d: cmd.spin.d, w: (cmd.spin.rpm * 2 * Math.PI) / 60 } } : {}),
+          ...(cmd.blades?.length && cmd.spin ? { pull: cmd.blades.map((q) => ({ faces: faces(q.rule), count: q.count, f: (q.count * q.kg * q.r * ((cmd.spin!.rpm * 2 * Math.PI) / 60) ** 2) / 1000 })) } : {}),
           ...(cmd.dT ? { dT: cmd.dT } : {}),
         }
       : null,

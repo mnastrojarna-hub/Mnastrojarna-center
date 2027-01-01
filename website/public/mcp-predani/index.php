@@ -284,6 +284,11 @@ foreach (array('Content-Type', 'Accept', 'Accept-Language', 'MCP-Protocol-Versio
 }
 if ($origin !== null) $send[] = 'Origin: ' . $origin;
 $r = mcp_call($TARGET, 'POST', $send, $body, MCP_TIMEOUT, MCP_REPLY_MAX);
+// jméno serveru se nepřeložilo nebo spojení nevzniklo: požadavek nikam neodešel, jeden další pokus nic nezopakuje dvakrát
+if ($r[0] === 0 && in_array($r[3], array('curl-5', 'curl-6', 'curl-7'), true)) {
+    usleep(400000);
+    $r = mcp_call($TARGET, 'POST', $send, $body, MCP_TIMEOUT, MCP_REPLY_MAX);
+}
 
 // odpověď serveru MCP je vždy JSON, nebo prázdná (202); cokoli jiného je chyba cesty (brána, údržba, nenasazená funkce)
 $json = $r[2] !== '' ? json_decode($r[2], true) : null;

@@ -7,11 +7,11 @@
  * `genEdit.lock` (cad/drawing-boxsel.ts `lockGenerated`), kontrola = cad/drawing-overlaps.ts `sheetOverlaps`.
  * Balónek jde dál táhnout myší na listu (výběr ve výkresu); zamčený se táhne i se zámkem.
  */
-import { useMemo } from "react";
 import { BALLOON_VIEWS, type DrawingOptions, type DrawingResult } from "@/cad/drawing";
 import { lockGenerated } from "@/cad/drawing-boxsel";
 import { overlapAdvice, overlapSummary, sheetOverlaps, type SheetOverlaps } from "@/cad/drawing-overlaps";
 import { VIEW_CS } from "@/cad/agent-drawing";
+import { rangesText } from "@/cad/drawing-balloons";
 import { tr } from "@/cad/i18n";
 import type { BomLevel } from "@/cad/w26podsestavy/bom-level";
 
@@ -32,10 +32,14 @@ type Props = {
 const viewName = (k: string) => tr(VIEW_CS[k as keyof typeof VIEW_CS] ?? k);
 const selectCls = "rounded border border-ink-700/15 bg-white px-1 py-0.5 text-[11px]";
 
-/** kontrola překryvů hotového listu (s poznámkami) – sdílí panel i značky */
-export function useSheetOverlaps(out: DrawingResult | null): SheetOverlaps | null {
-  return useMemo(() => (out ? sheetOverlaps(out) : null), [out]);
+const done = new WeakMap<DrawingResult, SheetOverlaps>();
+/** kontrola překryvů hotového listu (s poznámkami) – jednou pro týž list: sdílí panel, značky i stavový řádek */
+export function overlapsOnce(out: DrawingResult): SheetOverlaps {
+  let r = done.get(out);
+  if (!r) done.set(out, (r = sheetOverlaps(out)));
+  return r;
 }
+export const useSheetOverlaps = (out: DrawingResult | null): SheetOverlaps | null => (out ? overlapsOnce(out) : null);
 
 export function PositionsPanel({ res, out, opts, set, showMarkers, onShowMarkers, hasBom, level, onLevel }: Props) {
   const ov = useSheetOverlaps(out);
@@ -105,6 +109,11 @@ export function PositionsPanel({ res, out, opts, set, showMarkers, onShowMarkers
           <p className="mb-1 text-[10.5px] text-ink-700/60" data-balloon-info data-balloon-lost={info?.lost ?? 0}>
             {tr("Pozic {0} · zamčené {1} · nevešlo se {2}", bs.length, bs.filter((b) => b.mode === "locked").length, info?.lost ?? 0)}
           </p>
+          {!!info?.hidden?.length && (
+            <p className="mb-1 text-[10.5px] leading-snug text-red-700" data-balloon-hidden={info.hidden.join(",")}>
+              {tr("Pozice {0}: díl je ve všech pohledech schovaný za jinými – zapněte řez.", rangesText(info.hidden))}
+            </p>
+          )}
           <div className="max-h-56 overflow-auto">
             <table className="w-full text-[11px]">
               <tbody>

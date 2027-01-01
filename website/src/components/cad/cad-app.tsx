@@ -5,6 +5,9 @@ import type { BalloonItem } from "@/cad/drawing";
 import { repairProfile, type ProfileSpot } from "@/cad/w28profil/profile-spots";
 import { surfaceOf, type OpenProfile } from "@/cad/w28profil/open-profiles";
 import { picksOf, sketchRoles, withPick, type SketchPick } from "@/cad/w28profil/pick";
+import { mainAxisOf, withRevolveAxis } from "@/cad/w28klikani/axis-default";
+import { insertPosition, setInsertAtOrigin, useInsertAtOrigin } from "@/cad/w28klikani/at-origin";
+import { withoutLastFirst } from "@/cad/w28klikani/loft-order";
 import { ProfilePanel, SketchPicks, resetPickUi, usePickUi, zoomSpot } from "./w28profil";
 import { balloonItemsOf } from "@/cad/w26vykres/asm-items";
 import { densityConfirmed, withClass, withDesignation } from "@/cad/material-designation";
@@ -27,7 +30,7 @@ import { flushSync } from "react-dom";
 import { classifyClashes, clashSig } from "@/cad/clash-class";
 import { countsText, entryClashes, entryCounts, faultLeafIds } from "@/cad/clash-report";
 import { withRule, withoutRule } from "@/cad/clash-rules";
-import { clashStateOf, dropResults, leavesSig, mateSig, mateSigOf, noteResult, resultId, resultIdOf, resultState, setMateStatus as stampMateStatus, staleResults, stampResult, type ClashState, type ResultKind, type ResultState } from "@/cad/engine/result-key";
+import { clashStateOf, dropResults, mateSig, mateSigOf, noteResult, resultId, resultIdOf, resultState, setMateStatus as stampMateStatus, staleResults, stampResult, type ClashState, type ResultKind, type ResultState } from "@/cad/engine/result-key";
 import { modelId, recordExport } from "@/cad/doc-outputs";
 import { modelChanges } from "@/cad/w28start/sheet-outdated";
 import { staleCopyText, staleHints, type PartLookup } from "@/cad/asm-refresh";
@@ -38,6 +41,7 @@ import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eul
 import { poseOf, toLocal } from "@/cad/mates-kin";
 import { groupKey } from "@/cad/asm-groups";
 import type { MateFaceInfo } from "@/cad/asm-kernel";
+import { followPattern } from "@/cad/w28klikani/pattern-follow";
 import { MATE_LABEL, hasFixedMate, mateFromPending, measureMateIn, releaseComponent, solveMates, type FaceGeo, type MateStatus } from "@/cad/mates";
 import { ensureMateRefs, entKey, leafFinder, leafGeoProvider } from "@/cad/mate-geo";
 import { springComps, springDrift, springDriftList, springSeatMates, withSprings } from "@/cad/asm-spring";
@@ -82,11 +86,13 @@ import { resolveTab, type TabInfo } from "@/cad/agent-asm";
 import type { AsmEnv, PartFaces } from "@/cad/asm-agent";
 import { guideNow, loadGuide } from "@/cad/w28rychlost/guide-lazy";
 import { loadTips } from "@/cad/help/tips";
+import { warmDoc } from "@/cad/w28rychlost/warm-asm";
 import { loadTextEngine } from "@/cad/w28rychlost/text-engine";
 import { commandsNow, useTextReady } from "./w28start/text-ready";
 import type { DrawingExtras } from "@/cad/drawing-agent";
 import { drawingSets, sheetCount } from "@/cad/drawing-sets";
 import { collectDiagnostics, probeWebGL, type RenderFailure } from "@/cad/diagnostics";
+import { OpenCard, type OpenLoad } from "./open-card";
 import { openErrorText, openShareLink, parseShareInput, shareCodeProblem, shareHttpsUrl, shareInputHash, type OpenResult, type ParsedShare, type SharePayload } from "@/cad/share";
 import { parseScriptLink, type ScriptLink } from "@/cad/w27mcp/link";
 import { clearShareStash, readShareEntry, stashShare, type ShareEntry } from "@/cad/share-entry";
@@ -178,6 +184,7 @@ import { useClearanceGap } from "./motion-clearance-panel"; // úsečka vůle po
 import { useSpringBetween } from "./springs/spring-between";
 import { useAsmWeld } from "./asm-weld-dialog";
 import { useMateRepick } from "./mate-repick";
+import { editPattern } from "@/cad/w28klikani/comp-pattern";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
 import { sameParts } from "./w26-same-parts";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
@@ -281,8 +288,13 @@ const FacePatternPanel = lazyPanel("face-panel", () => import("./w27rozvin/face-
 const TechPanel = lazyPanel("tech-panel", () => import("./tech-panel").then((m) => m.TechPanel)); // vlna 26 (N19-19a): technické podmínky
 const DfmPanel = lazyPanel("dfm-panel", () => import("./dfm-panel").then((m) => m.DfmPanel)); // vlna 26 (AU26-11): kontrola vyrobitelnosti
 const StrengthPanel = lazyPanel("strength-panel", () => import("./strength-panel").then((m) => m.StrengthPanel)); // vlna 28 (MO28-08): výpočet pevnosti
+const TunnelPanel = lazyPanel("tunnel-panel", () => import("./tunnel-panel").then((m) => m.TunnelPanel)); // vlna 28 (SI28-04): aerodynamický tunel
+const ChannelPanel = lazyPanel("channel-panel", () => import("./channel-panel").then((m) => m.ChannelPanel)); // vlna 28 (SI28-05): proudění uvnitř dílu
 const HeatPanel = lazyPanel("heat-panel", () => import("./heat-panel").then((m) => m.HeatPanel)); // vlna 28 (SI28-03): teplo v dílu
 const FlowPanel = lazyPanel("flow-panel", () => import("./flow-panel").then((m) => m.FlowPanel)); // vlna 28 (SI28-02): potrubí a hydraulika
+const HydroPanel = lazyPanel("hydro-panel", () => import("./hydro-panel").then((m) => m.HydroPanel)); // vlna 28 (LT28-02): hydraulika v čase
+const PneuPanel = lazyPanel("pneu-panel", () => import("./pneu-panel").then((m) => m.PneuPanel)); // vlna 28 (LT28-03, PN28-05): pneumatika v čase a návrh válce
+const CircuitPanel = lazyPanel("circuit-panel", () => import("./circuit-panel").then((m) => m.CircuitPanel)); // vlna 28 (LT28-04): elektrický obvod
 const ClashPanel = lazyPanel("clash-panel", () => import("./clash-panel").then((m) => m.ClashPanel));
 const MotionLiveViews = lazyPanel("motion-live-views", () => import("./motion-live-views").then((m) => m.MotionLiveViews)); // živé pohledy studie (kolo 7b, bod 14)
 const LibraryDialog = lazyPanel("library-dialog", () => import("./library-dialog").then((m) => m.LibraryDialog));
@@ -432,6 +444,8 @@ export function CadApp() {
   const [strengthView, setStrengthView] = useState<CompareView | null>(null);
   /** SI28-03: model obarvený podle teploty – stejná pravidla */
   const [heatView, setHeatView] = useState<CompareView | null>(null);
+  const [tunnelView, setTunnelView] = useState<CompareView | null>(null);
+  const [channelView, setChannelView] = useState<CompareView | null>(null);
   /** SI28-13: hodnota mapy u kurzoru – mimo stav, aby pohyb myši nepřekresloval aplikaci */
   const probeEl = useRef<HTMLDivElement>(null);
   const [drawingOpen, setDrawingOpen] = useState(false);
@@ -524,7 +538,12 @@ export function CadApp() {
   const [dfmOpen, setDfmOpen] = useState(false);
   const [strengthOpen, setStrengthOpen] = useState(false);
   const [flowOpen, setFlowOpen] = useState(false);
+  const [hydroOpen, setHydroOpen] = useState(false);
+  const [pneuOpen, setPneuOpen] = useState(false);
+  const [circuitOpen, setCircuitOpen] = useState(false);
   const [heatOpen, setHeatOpen] = useState(false);
+  const [tunnelOpen, setTunnelOpen] = useState(false);
+  const [channelOpen, setChannelOpen] = useState(false);
   const [unrollOpen, setUnrollOpen] = useState(false);
   const [techOpen, setTechOpen] = useState(false);
   const [mbdOpen, setMbdOpen] = useState(false);
@@ -984,6 +1003,7 @@ export function CadApp() {
    */
   const newDrawing = async () => {
     const [{ addDrawing, activeSheet }, { firstSheetOptions }] = await Promise.all([import("@/cad/drawing-agent"), import("./drawing-workspace")]);
+    const { markFreshSheet } = await import("@/cad/w28klikani/first-section");
     const d = histRef.current.present;
     const first = !d.drawings?.length;
     const r = addDrawing(d);
@@ -993,6 +1013,7 @@ export function CadApp() {
     const big = bomAt ? (await import("@/cad/w27velky/bom-auto")).bomAuto(d, {}, { ...bomAt(lvl), level: lvl, atLevel: bomAt }).level : undefined;
     if (big) r.doc.drawings = r.doc.drawings!.map((s) => (s.id === r.sheetId ? { ...s, options: { ...s.options, bomLevel: big } } : s));
     commit(r.doc);
+    markFreshSheet(r.sheetId);
     activeSheet.set(r.sheetId);
     if (!first) flash(tr("Nový výkres „{0}“ – mezi výkresy dílu přepnete v liště listů výkresu.", r.name));
     setTimeout(() => openDrawingTabRef.current(), 0);
@@ -1028,7 +1049,9 @@ export function CadApp() {
   const openDocInTabRef = useRef(openDocInTab);
   openDocInTabRef.current = openDocInTab;
   /** dokument ze sdíleného odkazu (snímek): nová záložka + informační pruh; nic se neukládá */
+  const [openLoad, setOpenLoad] = useState<OpenLoad | null>(null);
   const openShared = (p: SharePayload, storeId?: string) => {
+    noteShapes(p); // hotové tvary dílů z odkazu – sestava se nestaví (VE28-17)
     const id = openDocInTab(p.doc);
     setShared({ tabId: id, from: p.from, exp: p.exp, ...(p.origin ? { origin: p.origin } : {}), ...(storeId ? { storeId } : {}), handover: sharedHandover(p.doc) });
     setStartOpen(false);
@@ -1038,6 +1061,26 @@ export function CadApp() {
   };
   const openSharedRef = useRef(openShared);
   openSharedRef.current = openShared;
+  /** karta „Otevírám sdílený dokument…“ přes celé okno (VE28-18); nový odkaz nahradí předchozí */
+  const openCard = () => {
+    const ac = new AbortController();
+    const done = () => setOpenLoad((l) => (l?.cancel === cancel ? null : l));
+    const cancel = () => {
+      ac.abort();
+      done();
+    };
+    let shown = 0;
+    setStartOpen(false);
+    setOpenLoad({ loaded: 0, total: null, cancel });
+    const progress = (loaded: number, total: number | null) => {
+      const now = Date.now();
+      const unpack = total !== null && loaded >= total;
+      if (!unpack && now - shown < 120) return; // překreslení stačí několikrát za sekundu
+      shown = now;
+      setOpenLoad((l) => (l?.cancel === cancel ? { loaded, total, unpack, cancel } : l));
+    };
+    return { signal: ac.signal, done, progress };
+  };
   /**
    * Otevře rozpoznaný sdílený odkaz: stažení a dešifrování (u odkazu s kódem navíc pomalé odvození klíče, ~0,3–1 s).
    * Vrátí null (otevřeno, nebo se ptá na heslo), jinak důvod a text chyby. `stash` = část za # k odložení (F5 pak
@@ -1045,8 +1088,17 @@ export function CadApp() {
    * vypršelý odkaz se na kartu „nepřilepí“.
    */
   const openParsedShare = async (parsed: ParsedShare, stash: string | null): Promise<{ reason: Extract<OpenResult, { ok: false }>["reason"]; text: string } | null> => {
-    if (parsed.kind !== "link") flash(tr("Otevírám sdílený dokument…"));
-    const r = await openShareLink(parsed);
+    const card = parsed.kind === "link" ? null : openCard();
+    let r: OpenResult;
+    try {
+      r = await openShareLink(parsed, undefined, card ? { signal: card.signal, onProgress: card.progress } : {});
+    } finally {
+      if (card) setTimeout(card.done, 60); // dokument se skládá hned za tím: karta zmizí až po něm, ať není vidět prázdné okno
+    }
+    if (card?.signal.aborted) {
+      clearShareStash(); // zrušeno člověkem
+      return null;
+    }
     if (r.ok || r.reason === "password") {
       if (stash) stashShare(stash);
       setShareAsk(null);
@@ -1071,9 +1123,13 @@ export function CadApp() {
   /** sestava z cloudové mezipaměti (odkaz s klíčem, vlna 26 C1); null = otevřeno, jinak text chyby */
   const openCloud = async (link: CloudLink): Promise<string | null> => {
     setStartOpen(false);
-    flash(tr("Otevírám sestavu z cloudu…"));
+    const card = openCard();
     try {
       const { doc: d, view } = await openCloudLink(link);
+      if (card.signal.aborted) {
+        clearShareStash();
+        return null;
+      }
       const id = openDocInTabRef.current(d);
       setCloudViews((m) => new Map(m).set(id, view));
       setShareAsk(null);
@@ -1083,6 +1139,8 @@ export function CadApp() {
       if (why !== "network") clearShareStash();
       if (why === "network" || why === "damaged" || !why) reportGuiError("open.cloud", e);
       return (e as Error).message;
+    } finally {
+      setTimeout(card.done, 60);
     }
   };
   /** sdílený odkaz z adresy (načtení stránky, odkaz vložený do adresy otevřeného CADu) nebo žádost o zadání kódu */
@@ -1307,6 +1365,7 @@ export function CadApp() {
           engineBusy.current--;
           noteEngineRun(ws.present()); // vlna 25 a15: prvky běhu hlásí běh sám, ne GUI
           // pokyny pohybu až teď – dokument běhu je zapsaný a promítnutý (engine `flush` + `settle`); razítko = dokument po běhu
+          await warmDoc(ws.present()); // revize velké sestavy po kouscích (VE28-02)
           const d = ws.present();
           motionSignalHold.end(
             cancelled
@@ -1554,11 +1613,21 @@ export function CadApp() {
     // (app/(cs)/cad/page.tsx) – dokument pod NDA nesmí zůstat v historii prohlížeče ani jít do měření návštěvnosti;
     // …/s bez kódu (?kod=1) nebo kód s překlepem → dialog pro zadání kódu (cad/share-entry.ts)
     const shareEntry = readShareEntry(true);
+    // karta hned: než se obnoví dřívější záložky a začne stahování, bylo by vidět prázdné okno (VE28-18)
+    let shareDropped = false;
+    if (shareEntry && (shareEntry.kind === "cloud" || (shareEntry.kind === "open" && shareEntry.parsed.kind !== "link"))) {
+      const cancel = () => {
+        shareDropped = true;
+        clearShareStash();
+        setOpenLoad(null);
+      };
+      setOpenLoad({ loaded: 0, total: null, cancel });
+    }
     restore()
       .catch(() => setHist({ past: [], present: emptyDoc(), future: [] }))
       .finally(() => {
         loaded.current = true;
-        openShareEntryRef.current(shareEntry);
+        if (!shareDropped) openShareEntryRef.current(shareEntry);
       });
     // odkaz vložený do adresy už otevřené stránky (…/cad#KÓD): otevřít stejně jako při načtení
     const onHash = () => openShareEntryRef.current(readShareEntry(false));
@@ -2142,8 +2211,8 @@ export function CadApp() {
   const shownAsmRef = useRef(shownAsm);
   shownAsmRef.current = shownAsm;
   const clashEntry = isAsm ? engineRef.current!.ws.asm.clash.get(docKeyNow) : undefined;
-  /** otisk sestavy, jak je v dokumentu – z už spočítaných listů (týž řetězec jako clashSig(doc), bez dalšího rozkladu sestavy) */
-  const docAsmSig = useMemo(() => (isAsm ? leavesSig(leaves) : ""), [isAsm, leaves]);
+  /** otisk sestavy, jak je v dokumentu (velká sestava ho má v paměti – w28rychlost/asm-memo.ts) */
+  const docAsmSig = useMemo(() => (isAsm ? clashSig(doc) : ""), [isAsm, doc]);
   const shownSig = useMemo(() => (shownAsm && clashEntry ? (shownAsm === doc ? docAsmSig : clashSig(shownAsm)) : ""), [shownAsm, clashEntry, doc, docAsmSig]);
   const clashState: ClashState = isAsm ? clashStateOf(clashEntry, shownSig) : "unchecked";
   const clashValid = clashState === "ok" || clashState === "clash";
@@ -2179,7 +2248,7 @@ export function CadApp() {
   const mateState: ResultState = mateRec ? resultState(mateRec, { doc: docKeyNow, sig: mateSigNow }) : "unchecked";
   const mateStatus = mateState === "ok" && mateRec ? mateRec : NO_MATES;
   /** otisk toho, co je teď v 3D okně k měření / mapě / dělicí rovině: díl = naposledy postavená geometrie, sestava = listy a polohy */
-  const anyViewResult = !!measureRes || !!cmpView || !!strengthView || !!heatView || !!partingZ || !!inspect || !!surfSt.overlay;
+  const anyViewResult = !!measureRes || !!cmpView || !!strengthView || !!heatView || !!tunnelView || !!channelView || !!partingZ || !!inspect || !!surfSt.overlay;
   const viewSigNow = useMemo(() => (anyViewResult ? (isAsm ? docAsmSig : geoKey(buildDocView)) : ""), [anyViewResult, isAsm, docAsmSig, buildDocView]);
   const viewNow = { doc: docKeyNow, sig: viewSigNow };
   const buildDocViewRef = useRef(buildDocView);
@@ -2192,7 +2261,7 @@ export function CadApp() {
   const measureOk = !!measureRes && resultState(measureRes, viewNow) === "ok";
   const inspectOk = !!inspect && resultState(inspect, viewNow) === "ok";
   /** mapa porovnání s referencí / průhledná tělesa: jen pro dokument a geometrii, pro které vznikly (kritik M3) */
-  const cmpShown = [cmpView, heatView, strengthView].find((v) => v && resultState(v, viewNow) === "ok") ?? null;
+  const cmpShown = [cmpView, heatView, strengthView, tunnelView, channelView].find((v) => v && resultState(v, viewNow) === "ok") ?? null;
   const probeTip = (p: Vec3 | null, x: number, y: number) => {
     const el = probeEl.current;
     if (!el) return;
@@ -2303,7 +2372,7 @@ export function CadApp() {
       { id: "lv-std", icon: "hideComp", label: tr("Skrýt normálie"), active: here && light.std, disabled: !stdCount && !(here && light.std), why: tr("V sestavě nejsou vidět žádné normálie."), hint: tr("Jen na obrazovce. V sestavě, kusovníku i exportu normálie zůstávají."), onClick: () => setLightView(here ? { std: !light.std } : { doc: docKeyNow, std: true, focus: null }) },
       { id: "lv-focus", icon: "isolate", label: here && light.focus ? tr("Zase ukázat celou sestavu") : tr("Ukázat jen vybranou podsestavu"), active: here && !!light.focus, disabled: !lightPick && !(here && light.focus), why: tr("Nejdřív vyberte podsestavu nebo díl ve stromu."), onClick: () => setLightView(here && light.focus ? { focus: null } : { doc: docKeyNow, focus: lightPick!.id, ...(here ? {} : { std: false }) }) },
       { divider: true },
-      { id: "lv-disk", label: tr("Uložit do počítače pro rychlé otevření…"), icon: "asmCache", onClick: showCloudCard },
+      { id: "lv-disk", label: tr("Uložit do zařízení pro rychlé otevření…"), icon: "asmCache", onClick: showCloudCard },
       { id: "lv-ask", icon: "asmLight", label: tr("Nabídnout pomoc, když se sestava seká"), active: light.ask, onClick: () => setLightView({ ask: !light.ask }) },
     ];
   };
@@ -2331,12 +2400,16 @@ export function CadApp() {
     const base = isAsm ? doc : emptyAssembly();
     commit({ ...base, components: [...(base.components ?? []), c] });
     setAsmSel(c.id);
+    setInspect(null);
+    setSelection([]); // MO28-93: dřív vybraná komponenta zůstala zvýrazněná a karta s vlastnostmi ukazovala ji, ne vložený díl
     setTab("asm");
     engineRef.current!.ws.asm.clash.delete(engineRef.current!.ws.docKey()); // nová komponenta: kontrola kolizí neplatí (panel: nezkontrolováno)
   };
   const insertPart = (d: CadDoc, group = "Normálie") => {
     const b = vp.current?.bounds();
-    insertComponent(partComponent(d, { position: b && (doc.components?.length ?? 0) > 0 ? [Math.round(b.center[0] + b.radius * 1.2), 0, 0] : [0, 0, 0] }, { group, number: d.props?.number, color: d.color ?? "#b9c2cc" }));
+    const own = groupKey(group) === groupKey("Díly"); // normálie z knihovny na počátek nepatří (MO28-102)
+    const beside: Vec3 = b ? [Math.round(b.center[0] + b.radius * 1.2), 0, 0] : [0, 0, 0];
+    insertComponent(partComponent(d, { position: b && (doc.components?.length ?? 0) > 0 ? (own ? insertPosition(beside) : beside) : [0, 0, 0] }, { group, number: d.props?.number, color: d.color ?? "#b9c2cc" }));
   };
   /** `parent` = sestava, do které se díl vrátí (Nový díl: sestava i s právě vloženým dílem – `doc` v uzávěru je ještě bez něj) */
   const editPartInContext = (c: AsmComponent, parent: CadDoc = doc) => {
@@ -2617,7 +2690,7 @@ export function CadApp() {
     } catch {
       info = null;
     }
-    if (!info || info.kind !== "cylinder" || !info.extent || !info.radius) return flash(tr("Klikněte na válcovou plochu díry."));
+    if (!info || info.kind !== "cylinder" || info.cone || info.turned || !info.extent || !info.radius) return flash(tr("Klikněte na válcovou plochu díry."));
     mateGeo.current.set(`${leaf.key}:${face}`, info);
     const wp = matrixToPlacement(leaf.matrix);
     const d0 = doc;
@@ -2663,10 +2736,13 @@ export function CadApp() {
     setAsmSel(screw.id);
     flash(tr("Vložen šroub {0}×{1}{2}{3} – vazba Souosost.", stack.size, stack.length, stack.washer ? tr(" s podložkou") : "", stack.nut ? tr(" a maticí") : ""));
   };
-  const patternSelected = (p: Parameters<typeof patternComponent>[2]) => {
+  const patternSelected = (p: Parameters<typeof patternComponent>[2], patternId?: string) => {
     if (!asmSel) return;
     try {
-      commit(patternComponent(doc, asmSel, p));
+      const next = patternId ? editPattern(doc, patternId, p) : patternComponent(doc, asmSel, p);
+      commit(next);
+      if (!next.components?.some((c) => c.id === asmSel)) setAsmSel(null); // zmenšení pole odebralo vybraný kus
+      if (patternId && next.mates?.length) void resolveMates(next);
       flash(tr("Pole: {0} komponent.", p.count));
     } catch (e) {
       flash((e as Error).message);
@@ -3214,7 +3290,7 @@ export function CadApp() {
         return flash(tr("Komponenta je ukotvená – nejdřív ji uvolněte."));
       }
       const pl = matrixToPlacement(mul4(delta, placementMatrix(c.placement)));
-      const nextDoc = { ...doc, components: (doc.components ?? []).map((x) => (x.id === c.id ? { ...x, placement: pl } : x)) };
+      const nextDoc = followPattern(doc, { ...doc, components: (doc.components ?? []).map((x) => (x.id === c.id ? { ...x, placement: pl } : x)) });
       commit(nextDoc);
       if (doc.mates?.length || springComps(doc).length) void resolveMates(nextDoc, c.id);
       return;
@@ -3519,7 +3595,7 @@ export function CadApp() {
       return;
     }
     // F6 (vlna 25 kolo 9, a18b): Rozdělit / Rozříznout – výchozí rovina středem obálky dílu, ne v 0 (w25a18/split-default.ts)
-    const f = withPick(seated(withCenteredSplit(newFeature(doc, type, extra), result?.metrics?.bbox)), skPick);
+    const f = withoutLastFirst(doc, withRevolveAxis(doc, withPick(seated(withCenteredSplit(newFeature(doc, type, extra), result?.metrics?.bbox)), skPick)));
     // těleso zvolené ve správci jako aktivní: nový prvek pracuje s ním (jinak s naposledy upraveným tělesem)
     if (doc.activeBody && !NO_BODY_TYPES.has(type) && type !== "combine" && type !== "copyBody") {
       const bs = bodiesAt(doc);
@@ -3559,7 +3635,7 @@ export function CadApp() {
   const addPattern = () => {
     const last = [...doc.features].reverse().find((f) => ["extrude", "revolve", "box", "cylinder", "sphere", "cone", "tube", "hole", "sweep", "loft", "text"].includes(f.type));
     if (!last) return bodyTools.run("pattern"); // načtený nebo vložený díl: pole z celého tělesa
-    const f: Feature = { id: uid(), name: nextName(doc, "pattern"), type: "pattern", featureId: last.id, kind: "circular", count: 6, angle: 360, axis: "Z", center: [0, 0, 0] };
+    const f: Feature = { id: uid(), name: nextName(doc, "pattern"), type: "pattern", featureId: last.id, kind: "circular", count: 6, angle: 360, axis: mainAxisOf(doc), center: [0, 0, 0] };
     commit({ ...doc, features: [...doc.features, f] });
     beginEdit(f.id, doc);
   };
@@ -3910,7 +3986,7 @@ export function CadApp() {
         recordOutput((cur) => recordExportFailure(cur, { format, file: target.name, state: "error", phase: "verify", error: failText(detail), modelRev: r.modelRev, ms: Date.now() - t0 }));
         if (sameRevision) exportNotes.set(h.id, { level: "error", text: detail, format });
         else flash(detail);
-        reportGuiAction({ action: "export", format, phase: "overeni" });
+        reportGuiAction({ action: "export", format, phase: "overeni", check: r.check });
         return;
       }
       const bytes = r.data.byteLength;
@@ -4103,6 +4179,7 @@ export function CadApp() {
     setAsmSel(c.id);
     flash(tr("Díl „{0}“ je v sestavě „{1}“. Táhněte ho na místo, nebo ho spojte vazbou.", d.name, next.name));
   };
+  const atOrigin = useInsertAtOrigin();
   const toAsmMenu = !isAsm && !asmStack.length && doc.kind !== "draft" && doc.features.length ? () => toAssemblyMenu(tabStrip, putInAssembly) : null;
   /** výchozí název nového dokumentu, který ještě žádná záložka nemá: „Nový díl“, „Nový díl 2“, „Nový díl 3“… */
   const freshName = (base: string) => {
@@ -4153,6 +4230,7 @@ export function CadApp() {
           flash(tr("Díl {0} vložen do sestavy.", d.name));
           return;
         }
+        await warmDoc(d); // velká sestava: rozklad a otisky po kouscích, ne naráz v překreslení (VE28-02)
         openDocInTab(d);
         setTimeout(() => familyRef.current?.opened(), 0); // otevřený soubor nemá neuložené změny
         flash(file.size > 2 * 1048576 ? importStartText(d.name, file.size) : tr("Otevřeno: {0}", d.name));
@@ -4174,6 +4252,7 @@ export function CadApp() {
       if (res.kind === "unsupported") return setNotice({ title: res.title ?? tr("Formát .{0} nelze otevřít přímo", ext), body: res.message });
       if (res.kind === "assembly") {
         // velká sestava STEP: sestava komponent (díly se čtou zvlášť a postupně); v otevřené sestavě jako podsestava
+        await warmDoc(res.doc);
         if (toAsm) insertComponent(subassemblyComponent(res.doc));
         else openDocInTab(res.doc);
         pendingImport.current = { docId: docId.current, name: file.name, t0: openedAt, kind: "asm", bytes: file.size };
@@ -4793,7 +4872,7 @@ export function CadApp() {
         label: tr("Vložit"),
         big: 3,
         items: [
-          { id: "ins", label: tr("Vložit díl / model"), icon: "asmInsert", tone: "file", onClick: () => insertInput.current?.click(), menu: insertOpenPartMenu(tabStrip, docEntryId(tabStrip, tabId), (d) => insertPart(d, "Díly"), () => insertInput.current?.click()), hint: tr(".mcad díl nebo STEP/IGES/STL… jako komponenta") },
+          { id: "ins", label: tr("Vložit díl / model"), icon: "asmInsert", tone: "file", onClick: () => insertInput.current?.click(), menu: insertOpenPartMenu(tabStrip, docEntryId(tabStrip, tabId), (d) => insertPart(d, "Díly"), () => insertInput.current?.click(), { on: atOrigin, set: setInsertAtOrigin }), hint: tr(".mcad díl nebo STEP/IGES/STL… jako komponenta") },
           { id: "library", label: tr("Knihovna normálií"), icon: "library", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}), hint: tr("šrouby, ložiska, ozubená kola, profily… – stačí napsat") },
           { id: "newpart", label: tr("Nový díl"), icon: "new", tone: "create", onClick: () => { const d = { ...newPartDoc(tr("Nový díl")), kind: "part" as const }; const c = partComponent(d, {}, { group: "Díly" }); const next = { ...doc, components: [...(doc.components ?? []), c] }; commit(next); setTimeout(() => editPartInContext(c, next), 0); } },
         ],
@@ -4903,7 +4982,12 @@ export function CadApp() {
           { id: "dfm", label: tr("Vyrobitelnost"), icon: "dfm", tone: "tool", active: dfmOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setDfmOpen((v) => !v), hint: tr("co na dílu půjde těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, ohyby, tolerance") },
           { id: "strength", label: tr("Pevnost"), icon: "strength", tone: "tool", active: strengthOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setStrengthOpen((v) => !v), hint: tr("napětí, průhyb, bezpečnost, únava a vlastní kmity dílu; model se obarví podle napětí") },
           { id: "heat", label: tr("Teplo v dílu"), icon: "heat", tone: "tool", active: heatOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setHeatOpen((v) => !v), hint: tr("ustálená teplota, ohřev a chladnutí v čase, roztažení a tepelné napětí; model se obarví podle teploty") },
+          { id: "channel", label: tr("Proudění v dílu"), icon: "channel", tone: "tool", active: channelOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setChannelOpen((v) => !v), hint: tr("kapalina nebo vzduch v kanálech dílu: tlaková ztráta, rozdělení průtoku, rychlost, proudnice") },
+          { id: "tunnel", label: tr("Aerodynamický tunel"), icon: "tunnel", tone: "tool", active: tunnelOpen, disabled: !hasBody, why: WHY_BODY, onClick: () => setTunnelOpen((v) => !v), hint: tr("obtékání dílu nebo sestavy vzduchem či vodou: odpor, vztlak, tlak na povrchu, proudnice") },
           { id: "flow", label: tr("Potrubí a hydraulika"), icon: "flow", tone: "tool", active: flowOpen, onClick: () => setFlowOpen((v) => !v), hint: tr("tlaková ztráta potrubí s vodou, olejem nebo vzduchem, čerpadlo, hydraulický válec") },
+          { id: "hydro", label: tr("Hydraulika v čase"), icon: "hydro", tone: "tool", active: hydroOpen, onClick: () => setHydroOpen((v) => !v), hint: tr("hydraulický válec v čase, servo s řízením polohy, akumulátor, tlakový ráz, sled kroků více válců") },
+          { id: "pneu", label: tr("Pneumatika"), icon: "pneu", tone: "tool", active: pneuOpen, onClick: () => setPneuOpen((v) => !v), hint: tr("pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků více válců") },
+          { id: "circuit", label: tr("Elektrický obvod"), icon: "circuit", tone: "tool", active: circuitOpen, onClick: () => setCircuitOpen((v) => !v), hint: tr("napětí, proudy a výkony obvodu, průběhy v čase, úbytek napětí, jištění, motory") },
         ],
       },
       {
@@ -5061,6 +5145,7 @@ export function CadApp() {
     return {
       groups,
       hasBody: hasBody || off,
+      canFit: hasBody || off || sketchesForView.length > 0,
       color: faces.length
         ? { target: tr("vybrané plochy ({0})", faces.length), value: doc.faceColors?.[faces[0]] ?? doc.color ?? COLORS[0].c, menu: COLOR_MENU((c) => setFaceColor(faces, c), tr("Barva plochy")) }
         : { target: !isAsm ? tr("celý díl") : picked.length ? tr("vybrané komponenty ({0})", picked.length) : tr("všechny komponenty"), value: isAsm ? comps.find((c) => c.id === picked[0])?.color : (doc.color ?? COLORS[0].c), menu: colorItem },
@@ -5115,7 +5200,7 @@ export function CadApp() {
       : gizmoOn
         ? tr("Táhněte šipkami gizma (posun 1 mm) nebo oblouky (otočení 15°) · R přepne režim · Hotovo potvrdí")
       : sketch
-        ? tr("Skica na rovině {0} · kreslete myší, rozměry upravíte v okně vlevo", planeLabel(sketch.plane))
+        ? tr("Skica na rovině {0} · kreslete myší; přesný bod napište jako x;y a Enter, víc bodů najednou: Body ze seznamu", planeLabel(sketch.plane))
         : active
           ? active.type === "fillet" || active.type === "chamfer"
             ? active.edges === "all"
@@ -5223,7 +5308,7 @@ export function CadApp() {
       { id: "p.share", label: tr("Sdílet odkazem (WhatsApp, e-mail, Teams…)"), group: "Program", icon: "share", run: () => openShare() },
       { id: "p.sharecode", label: tr("Otevřít sdílený dokument – zadat kód nebo odkaz"), group: "Program", icon: "shareOpen", run: () => setShareAsk({ value: "" }) },
       { id: "p.livestart", label: tr("Živá relace – založit (odkaz a QR kód)"), group: "Program", icon: "liveStart", run: () => void liveCtl.start() },
-      ...(isAsm ? [{ id: "p.cloud", label: tr("Rychlé znovuotevření sestavy – uložit v počítači nebo v cloudu"), group: "Program", icon: "asmCache" as const, run: showCloudCard }] : []),
+      ...(isAsm ? [{ id: "p.cloud", label: tr("Rychlé znovuotevření sestavy – uložit v zařízení nebo v cloudu"), group: "Program", icon: "asmCache" as const, run: showCloudCard }] : []),
       { id: "p.livejoin", label: tr("Připojit se k živé relaci – kód, odkaz nebo obrázek QR"), group: "Program", icon: "liveJoin", run: () => liveCtl.askJoin() },
       { id: "p.agent", label: tr("Textové příkazy – pro AI agenty a automatizaci"), group: "Program", icon: "terminal", kbd: "Ctrl+Shift+K", run: () => setAgentOpen(true) },
       { id: "p.hints", label: tr("Popisky pro výběr myší (F1 / E2 / V3) – {0}", hintsOn ? "vypnout" : "zapnout"), group: "Program", icon: "hintTags", kbd: "Ctrl+Shift+L", run: () => setHintsOn((v) => !v) },
@@ -5470,7 +5555,7 @@ export function CadApp() {
                     { id: "sharecode", label: tr("Otevřít sdílený dokument…"), icon: "shareOpen", tone: "file", hint: tr("Zadejte kód (10 znaků) nebo vložte odkaz, který vám někdo poslal"), onClick: () => setShareAsk({ value: "" }) },
                     { id: "live-start", label: liveStatus === "live" ? tr("Živá relace – odkaz a QR kód…") : tr("Živá relace – založit…"), icon: "liveStart", tone: "file", hint: tr("Kolega nebo AI agent vidí model živě a může upravovat s vámi; dostanete odkaz a QR kód"), onClick: () => void liveCtl.start() },
                     { id: "live-join", label: tr("Připojit se k živé relaci…"), icon: "liveJoin", tone: "file", disabled: liveStatus === "live", hint: tr("Odkaz, kód nebo obrázek QR kódu od kolegy nebo od agenta – uvidíte jeho práci živě"), onClick: () => liveCtl.askJoin() },
-                    { id: "cloud", label: tr("Rychlé znovuotevření sestavy…"), icon: "asmCache", tone: "file", disabled: !isAsm || !docHasContent(doc), hint: tr("Uloží zobrazení sestavy v tomto počítači, případně zašifrované v cloudu – příště se otevře mnohem rychleji, i na jiném zařízení"), onClick: showCloudCard },
+                    { id: "cloud", label: tr("Rychlé znovuotevření sestavy…"), icon: "asmCache", tone: "file", disabled: !isAsm || !docHasContent(doc), hint: tr("Uloží zobrazení sestavy v tomto zařízení, případně zašifrované v cloudu – příště se otevře mnohem rychleji, i na jiném zařízení"), onClick: showCloudCard },
                     ...jobFileMenu(),
                     { divider: true, label: tr("Sestavy") },
                     { id: "mold", label: tr("Rám vstřikovací formy…"), icon: "moldFrame", tone: "create", onClick: () => setMoldOpen(true) },
@@ -5512,6 +5597,7 @@ export function CadApp() {
           ctx={curTab}
           tight={sketch ? "keep" : false}
           groups={groups[curTab]}
+          pinRight
           right={
             sketch ? (
               <div className="flex items-center gap-2 px-3">
@@ -5535,10 +5621,10 @@ export function CadApp() {
               <>
               {repick.panel}
               <LightInfo keys={leaves} missing={asmLoading || core !== "ready" ? 0 : viewLeaves.filter((l) => !l.hidden && !isLoaded(asmCache.current.get(l.key))).length} full={asmHeld > 0} onResume={() => { if (asmHeld) asmMem.current.extra++; setAsmReload((n) => n + 1); }} />
-              <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onFreedom={async () => { const m = await import("@/cad/w26m1/volnosti"); const freedom = await m.assemblyFreedom(doc, asmEnvRef.current()); return { freedom, lines: m.freedomLines(freedom) }; }} onGears={async () => { const m = await import("@/cad/w28pohyb/gear-sense"); return { m, list: await m.gearSenses(doc, asmEnvRef.current()) }; }} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
+              <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onSelectMany={(ids) => { setSelection(ids.map((id) => ({ kind: "component", compId: id, topId: id }))); setAsmSel(null); setHud(null); }} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onFreedom={async () => { const m = await import("@/cad/w26m1/volnosti"); const freedom = await m.assemblyFreedom(doc, asmEnvRef.current()); return { freedom, lines: m.freedomLines(freedom) }; }} onGears={async () => { const m = await import("@/cad/w28pohyb/gear-sense"); return { m, list: await m.gearSenses(doc, asmEnvRef.current()) }; }} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
               </>
             ) : (
-              <Manager doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onShowInDrawing={doc.drawings?.length && !isAsm && doc.kind !== "draft" ? (f) => showInDrawing({ features: [f.id] }) : undefined} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} bodyMenu={bodyTools.listMenu} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} onRoll={doc.kind !== "assembly" && doc.kind !== "draft" ? rollTo : undefined} busy={busy} onMarkProfile={doc.kind !== "assembly" && doc.kind !== "draft" ? (f) => void runAgentRef.current(`funkční profil "${f.name.replace(/"/g, "")}"`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) : undefined} />
+              <Manager onPlane={sketch || active || refPick || isDraftDoc(doc) ? undefined : (name) => createSketch({ kind: "base", name, offset: 0 })} doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onShowInDrawing={doc.drawings?.length && !isAsm && doc.kind !== "draft" ? (f) => showInDrawing({ features: [f.id] }) : undefined} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} bodyMenu={bodyTools.listMenu} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} onRoll={doc.kind !== "assembly" && doc.kind !== "draft" ? rollTo : undefined} busy={busy} onMarkProfile={doc.kind !== "assembly" && doc.kind !== "draft" ? (f) => void runAgentRef.current(`funkční profil "${f.name.replace(/"/g, "")}"`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) : undefined} />
             )}
           </aside>
 
@@ -5612,6 +5698,7 @@ export function CadApp() {
                   mouse={prefs.mouse}
                   vertexColors={cmpShown?.colors ?? vertexColors}
                   ghosts={cmpShown?.ghosts ?? (isAsm ? mirrorGhosts : tvaryGhosts)}
+                  overlay={cmpShown?.overlay}
                   onGhostPick={cmpShown?.ghostPick}
                   surface={surface.mode === "zebra" ? "zebra" : "none"}
                   showGrid={showGrid}
@@ -5621,7 +5708,7 @@ export function CadApp() {
                   edgeWidth={prefs.edgeWidth}
                   zoomToCursor={prefs.zoomToCursor}
                   invertZoom={prefs.invertZoom}
-                  assembly={isAsm ? asmViews : undefined}
+                  assembly={isAsm && !cmpShown?.mesh ? asmViews : undefined}
                 />
               </ViewportBoundary>
             </div>
@@ -5840,7 +5927,31 @@ export function CadApp() {
                 onClose={() => setHeatOpen(false)}
               />
             )}
+            {tunnelOpen && doc.kind !== "draft" && (
+              <TunnelPanel
+                key={`tunnel:${docKeyNow}`}
+                doc={isAsm ? doc : buildDocView}
+                run={(t) => runAgentRef.current(t)}
+                onView={(v) => setTunnelView(v && stampResult(v, resultId("compare", docKeyNow, isAsm ? doc : buildDocView, { sig: isAsm ? docAsmSig : geoKey(buildDocView) })))}
+                onFit={(c, r) => vp.current?.focus(c, r)}
+                onClose={() => setTunnelOpen(false)}
+              />
+            )}
+            {channelOpen && !isAsm && doc.kind !== "draft" && (
+              <ChannelPanel
+                key={`channel:${docKeyNow}`}
+                doc={buildDocView}
+                faces={selFaces}
+                run={(t) => runAgentRef.current(t)}
+                onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))}
+                onView={(v) => setChannelView(v && stampResult(v, resultId("compare", docKeyNow, buildDocView, { sig: geoKey(buildDocView) })))}
+                onClose={() => setChannelOpen(false)}
+              />
+            )}
             {flowOpen && <FlowPanel doc={doc} run={(t) => runAgentRef.current(t)} onClose={() => setFlowOpen(false)} />}
+            {hydroOpen && <HydroPanel run={(t) => runAgentRef.current(t)} onClose={() => setHydroOpen(false)} />}
+            {pneuOpen && <PneuPanel run={(t) => runAgentRef.current(t)} onClose={() => setPneuOpen(false)} />}
+            {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
             {strengthOpen && !isAsm && (
               <StrengthPanel
                 key={`strength:${docKeyNow}`}
@@ -5960,7 +6071,7 @@ export function CadApp() {
                 <AsmProps
                   c={doc.components.find((c) => c.id === asmSel)!}
                   onChange={(p) => {
-                    const nextDoc = { ...doc, components: (doc.components ?? []).map((c) => (c.id === asmSel ? { ...c, ...p } : c)) };
+                    const nextDoc = followPattern(doc, { ...doc, components: (doc.components ?? []).map((c) => (c.id === asmSel ? { ...c, ...p } : c)) });
                     commit(nextDoc);
                     const before = doc.components?.find((c) => c.id === asmSel)?.placement;
                     if (p.placement && (doc.mates?.length || springComps(doc).length)) void resolveMates(nextDoc, asmSel, before ? { edit: { id: asmSel, before } } : {});
@@ -6159,7 +6270,7 @@ export function CadApp() {
         )}
 
         {bomOpen && (
-          <Modal capture title={tr("Kusovník – {0}", doc.name)} icon="bom" onClose={() => setBomOpen(false)}>
+          <Modal capture title={tr("Kusovník – {0}", doc.name)} icon="bom" width="max-w-4xl" onClose={() => setBomOpen(false)}>
             <div className="mb-3 flex gap-1 rounded bg-[#eef2f6] p-0.5 text-[12px]">
               {[
                 [true, tr("Plochý (všechny díly)")],
@@ -6240,11 +6351,12 @@ export function CadApp() {
             }}
           />
         )}
+        {openLoad && <OpenCard load={openLoad} />}
         <TaskStack onCancel={cancelCompute} />
         <AskHost />
         {settingsOpen && <SettingsDialog start={settingsOpen === "billing" ? "billing" : undefined} settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
         {updateOpen && <UpdateDialog run={(t) => runAgentRef.current(t).then(String)} onClose={closeUpdate} />}
-        {shareOpen && <ShareDialog doc={doc} tabs={engineRef.current?.ws} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
+        {shareOpen && <ShareDialog doc={doc} tabs={engineRef.current?.ws} shapes={shapesFor} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
         <JobMenuHost doc={doc} tabs={engineRef.current?.ws} run={(t, signal) => runAgentRef.current(t, { protocol: "json", ...(signal ? { signal } : {}) })} />
         <LivePanel ctl={liveCtl} onFlash={flash} />
         <LiveJoinDialog ctl={liveCtl} onFlash={flash} />

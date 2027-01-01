@@ -1,0 +1,15 @@
+nový díl "Kapota masky"
+číslo "H01"
+materiál PP
+barva #5d5f64
+# plocha volného tvaru z příčných řezů, potom tloušťka a obrys
+skica XY odsazení 1130: spline 1398 -126 1466 -62 1480 0 1466 62 1398 126
+skica XY odsazení 1220: spline 1368 -100 1430 -56 1444 0 1430 56 1368 100
+skica XY odsazení 1305: spline 1342 -78 1380 -46 1390 0 1380 46 1342 78
+prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3"]
+prvek surf.thicken thickness=3 side=normal mode=new
+skica YZ odsazení 1300: čára -124 1132 -60 1150 r 10 60 1150 r 10 124 1132 100 1240 r 20 72 1302 r 8 -72 1302 r 8 -100 1240 r 20 uzavřít
+vysunout 260 průnik
+skica YZ odsazení 1300: čára -32 1268 r 6 32 1268 r 6 26 1236 r 6 -26 1236 r 6 uzavřít
+vysunout 260 odebrat
+stav

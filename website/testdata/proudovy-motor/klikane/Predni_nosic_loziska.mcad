@@ -1,0 +1,206 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "Přední nosič ložiska",
+ "material": "titan",
+ "features": [
+  {
+   "id": "bohlu1g",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XZ",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "sp9aib3",
+     "type": "polyline",
+     "points": [
+      [
+       1409,
+       120.02
+      ],
+      [
+       1409,
+       131
+      ],
+      [
+       1990,
+       131
+      ],
+      [
+       2040,
+       139
+      ],
+      [
+       2059.8,
+       139
+      ],
+      [
+       2059.8,
+       121
+      ],
+      [
+       2040,
+       121
+      ],
+      [
+       1452,
+       121
+      ],
+      [
+       1452,
+       120.02
+      ]
+     ],
+     "closed": true
+    }
+   ],
+   "constraints": [
+    {
+     "id": "fbmutw6",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "sp9aib3",
+       "k": "p0"
+      }
+     ],
+     "value": [
+      1409,
+      120.02
+     ]
+    },
+    {
+     "id": "f9ckzsx",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "sp9aib3",
+       "k": "p1"
+      }
+     ],
+     "value": [
+      1409,
+      131
+     ]
+    },
+    {
+     "id": "f7txqpc",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "sp9aib3",
+       "k": "p2"
+      }
+     ],
+     "value": [
+      1990,
+      131
+     ]
+    },
+    {
+     "id": "0z5k6bf",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "sp9aib3",
+       "k": "p3"
+      }
+     ],
+     "value": [
+      2040,
+      139
+     ]
+    },
+    {
+     "id": "su0z165",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "sp9aib3",
+       "k": "p4"
+      }
+     ],
+     "value": [
+      2059.8,
+      139
+     ]
+    },
+    {
+     "id": "ud1rtjk",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "sp9aib3",
+       "k": "p5"
+      }
+     ],
+     "value": [
+      2059.8,
+      121
+     ]
+    },
+    {
+     "id": "dxy50vb",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "sp9aib3",
+       "k": "p6"
+      }
+     ],
+     "value": [
+      2040,
+      121
+     ]
+    },
+    {
+     "id": "fyhk1er",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "sp9aib3",
+       "k": "p7"
+      }
+     ],
+     "value": [
+      1452,
+      121
+     ]
+    },
+    {
+     "id": "m7zwjtk",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "sp9aib3",
+       "k": "p8"
+      }
+     ],
+     "value": [
+      1452,
+      120.02
+     ]
+    }
+   ],
+   "dims": []
+  },
+  {
+   "id": "0zgvi3r",
+   "name": "Rotace 1",
+   "type": "revolve",
+   "sketchId": "bohlu1g",
+   "angle": 360,
+   "axis": "x",
+   "mode": "new",
+   "axisDef": {
+    "kind": "sketchX"
+   }
+  }
+ ],
+ "materialName": "Ti-6Al-4V",
+ "modelRev": "r·498fd8"
+}

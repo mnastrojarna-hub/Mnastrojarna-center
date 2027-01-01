@@ -15,7 +15,6 @@ Plochy / hrany	Faces / edges
 {0} · nebo zadejte hodnotu v poli · pravé tlačítko v poli = další způsoby · Esc zruší	{0} · or type a value in the field · right-click in the field = more options · Esc cancels
 Šroubový spoj: klikněte na válcovou plochu díry (strana kliknutí = hlava šroubu) · Esc zruší	Bolted joint: click the cylindrical face of the hole (the clicked side = bolt head) · Esc cancels
 Vazba {0} vybrané (pohyblivé) komponenty · Esc zruší	Mate {0} of the selected (movable) component · Esc cancels
-Souosost: klikněte na válcovou plochu	Concentric: click a cylindrical face
 – klikněte na rovinnou plochu	– click a planar face
 Vazba: klikněte na {0} plochu cílové komponenty	Mate: click a {0} face of the target component
 válcovou	cylindrical
@@ -31,7 +30,6 @@ Komponenta vybrána: G = gizmo přesunu, vazby Kontakt/Zarovnat/Vystředit · pr
 Sestava · {0} komponent · filtr výběru: {1} · pravé tlačítko = nabídka	Assembly · {0} components · selection filter: {1} · right-click = menu
 Vyberte rovinnou plochu, na které se založí skica · Esc zruší	Select the planar face for the sketch · Esc cancels
 Táhněte šipkami gizma (posun 1 mm) nebo oblouky (otočení 15°) · R přepne režim · Hotovo potvrdí	Drag the gizmo arrows (move 1 mm) or arcs (rotate 15°) · R toggles the mode · Done confirms
-Skica na rovině {0} · kreslete myší, rozměry upravíte v okně vlevo	Sketch on plane {0} · draw with the mouse, edit dimensions in the window on the left
 Zaoblí/srazí se všechny hrany · Enter = OK, Esc = Storno	All edges will be filleted/chamfered · Enter = OK, Esc = Cancel
 Vyberte hrany v modelu (vybráno {0}) · Enter = OK	Select edges in the model ({0} selected) · Enter = OK
 Vyberte plochy, které se otevřou · Enter = OK	Select the faces to open · Enter = OK

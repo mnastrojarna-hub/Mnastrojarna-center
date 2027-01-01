@@ -89,7 +89,6 @@ vlastní kmity dílu v Hz (bez podpory volný díl); bez vlivu otáček na tuhos
 Vlastní kmity volného dílu	Eigenfrequenzen des freien Teils
 Vlastní tíha	Eigengewicht
 Vyberte v modelu plochu a zvolte, co na ni působí.	Fläche im Modell wählen und angeben, was darauf wirkt.
-výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené	Festigkeitsberechnung eines Teils (finite Elemente): größte Spannung und Verschiebung, Sicherheit gegen Streckgrenze, Lagerkräfte, Ermüdung für die angegebenen Lastwechsel; Kraft in N, Druck in MPa, Moment in N·m; Flächen per Regel oder Nummer (messen fläche alle); gerechnet wird mit zwei Netzen, damit sichtbar ist, ob die Spannung konvergiert
 Výpočet se nepovedl. Zkuste ho spustit znovu.	Die Berechnung ist fehlgeschlagen. Bitte erneut starten.
 Okno se nepodařilo načíst – zkontrolujte připojení k internetu.	Das Fenster konnte nicht geladen werden – prüfen Sie die Internetverbindung.
 #!dynamic

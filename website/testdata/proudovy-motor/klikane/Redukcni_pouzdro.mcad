@@ -1,0 +1,150 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "Redukční pouzdro",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "hjcq662",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XZ",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "xvybhjl",
+     "type": "polyline",
+     "points": [
+      [
+       1410,
+       112.5
+      ],
+      [
+       1410,
+       120
+      ],
+      [
+       1445,
+       120
+      ],
+      [
+       1445,
+       112.5
+      ]
+     ],
+     "closed": true
+    }
+   ],
+   "constraints": [
+    {
+     "id": "g4j77sn",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "xvybhjl",
+       "k": "p0"
+      }
+     ],
+     "value": [
+      1410,
+      112.5
+     ]
+    },
+    {
+     "id": "8lyh5mf",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "xvybhjl",
+       "k": "p1"
+      }
+     ],
+     "value": [
+      1410,
+      120
+     ]
+    },
+    {
+     "id": "4ch0p9e",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "xvybhjl",
+       "k": "p2"
+      }
+     ],
+     "value": [
+      1445,
+      120
+     ]
+    },
+    {
+     "id": "7novb4t",
+     "type": "fixed",
+     "refs": [
+      {
+       "e": "xvybhjl",
+       "k": "p3"
+      }
+     ],
+     "value": [
+      1445,
+      112.5
+     ]
+    }
+   ],
+   "dims": []
+  },
+  {
+   "id": "7leef1i",
+   "name": "Rotace 1",
+   "type": "revolve",
+   "sketchId": "hjcq662",
+   "angle": 360,
+   "axis": "x",
+   "mode": "new",
+   "axisDef": {
+    "kind": "sketchX"
+   }
+  },
+  {
+   "id": "iybsn8y",
+   "name": "Zaoblení 1",
+   "type": "fillet",
+   "radius": 2,
+   "edges": [
+    2,
+    1
+   ],
+   "edgeSigs": {
+    "1": {
+     "t": "CIRCLE",
+     "c": [
+      1410,
+      -1.469576158976824e-14,
+      -120
+     ],
+     "s": 753.9822368615504,
+     "r": 120,
+     "n": 6
+    },
+    "2": {
+     "t": "CIRCLE",
+     "c": [
+      1445,
+      -1.469576158976824e-14,
+      -120
+     ],
+     "s": 753.9822368615504,
+     "r": 120,
+     "n": 6
+    }
+   }
+  }
+ ],
+ "materialName": "C45",
+ "modelRev": "r·16f026"
+}

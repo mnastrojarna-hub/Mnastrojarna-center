@@ -9,6 +9,7 @@
 import { DEFAULT_MATERIAL, isDensityClass, materialDensity } from "@/lib/mesh-metrics";
 import { materialClass } from "./agent-strict";
 import type { AsmComponent } from "./types";
+import { aluDensity } from "./w28motor/alu-density";
 
 /** pole dokumentu (dílu) nebo importované komponenty, ze kterých plyne hmotnost */
 export type MassSource = { material?: string; materialName?: string; density?: number; massEach?: number };
@@ -30,13 +31,16 @@ export function densityClass(d: MassSource): string {
   return of && isDensityClass(of) ? of : id;
 }
 
+/** hustota třídy, u hliníku podle značky slitiny (MO28-84) */
+export const gradeDensity = (cls: string | undefined, name: string | undefined): number => (cls === "hlinik" ? aluDensity(name) : undefined) ?? materialDensity(cls);
+
 export function densityInfo(d: MassSource): DensityInfo {
   const cls = densityClass(d);
   if (positive(d.density)) return { value: d.density, by: "own", cls };
   const name = d.materialName?.trim();
   if (openMaterial(name)) return { value: null, by: "unknown", cls };
   if (name && !materialClass(name)) return cls === DEFAULT_MATERIAL ? { value: null, by: "unknown", cls } : { value: materialDensity(cls), by: "assumed", cls };
-  return { value: materialDensity(cls), by: "class", cls };
+  return { value: gradeDensity(cls, name), by: "class", cls };
 }
 
 /** hmotnost kusu v kg z objemu v mm³; `undefined` = neznámá (nikdy odhad) */

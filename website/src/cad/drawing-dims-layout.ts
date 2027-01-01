@@ -42,6 +42,10 @@ export type CallReq = {
 export const ROW0 = 8;
 export const ROW_STEP = 7;
 const MAX_ROWS = 7;
+/** odkaz delší než tohle [mm listu] uvnitř pohledu už se čte špatně (MO28-115) */
+const LONG_LEAD = 60;
+/** od této délky odkazu [mm listu] smí popis dovnitř pohledu (velké kolo, skříň); běžný list drží texty mimo obrys */
+const INSIDE_LEAD = 100;
 
 const rectOf = (v: PlacedView): Box => ({ x0: v.px, y0: v.py, x1: v.px + v.w * v.s, y1: v.py + v.h * v.s });
 
@@ -80,6 +84,8 @@ export function titleBlockBox(tb: DrawingResult["titleBlock"] | undefined, W: nu
   return { x0: tb.x, y0: tb.y - (tb.above ?? 0), x1: tb.x + tb.w, y1: tb.y + tb.h };
 }
 
+const grown = (b: Box, m: number): Box => ({ x0: b.x0 - m, y0: b.y0 - m, x1: b.x1 + m, y1: b.y1 + m });
+
 export class DimLayout {
   readonly views: PlacedView[];
   /** obsazené texty (překážky) a čáry umístěných kót */
@@ -92,6 +98,7 @@ export class DimLayout {
   private readonly axes: Seg[] = [];
   private readonly rects: Box[];
   private readonly area: Box;
+  private readonly ink: readonly { pts: Vec2[] }[];
   readonly placed: { key: string; ann: NewAnn; side?: Side; row?: number; boxes?: Box[]; segs?: Seg[] }[] = [];
   /** vlna 25 kolo 11 (drw): popisy nejdřív mimo prodloužení hran pohledu (vynášecí čáry celkových kót) – w25drw/overall-corridor.ts */
   corridors = false;
@@ -99,6 +106,7 @@ export class DimLayout {
   constructor(d: Pick<DrawingResult, "views" | "sheet" | "texts" | "polys"> & Partial<Pick<DrawingResult, "titleBlock" | "extraViews" | "dimLook">>) {
     if (d.dimLook !== undefined) setDimLook(d.dimLook);
     this.views = d.views;
+    this.ink = d.polys.filter((p) => !p.img);
     this.rects = d.views.map(rectOf);
     // izometrie (tenké čáry) a razítko jako překážky
     const thin = d.polys.filter((p) => p.layer === "thin" && !p.width /* čáry závitu patří k pohledu */).flatMap((p) => p.pts);
@@ -106,7 +114,8 @@ export class DimLayout {
     const W = d.sheet.w;
     const H = d.sheet.h;
     this.rects.push(titleBlockBox(d.titleBlock, W, H));
-    for (const t of d.texts) this.boxes.push(textBox(t));
+    // MO28-115: nápis řezu „A–A“ má kolem sebe 1 mm volno – kótovací čára těsně nad ním se četla jako podtržení
+    for (const t of d.texts) this.boxes.push(/^[A-Z]\s*[–-]\s*[A-Z]\d?$/.test(t.s) ? grown(textBox(t), 1) : textBox(t));
     // průřez sklopený do pohledu (ISO 128-3): kóta nepatří přes jeho šrafy
     for (const x of d.extraViews ?? []) if (x.form === "revolved") this.boxes.push({ x0: x.x, y0: x.y, x1: x.x + x.w, y1: x.y + x.h });
     // čára řezu A–A (vlna 26): text kóty přes její silný konec je nečitelný stejně jako přes osu
@@ -309,6 +318,15 @@ export class DimLayout {
         const align = (u[0] * want[0] + u[1] * want[1]) / wl;
         const tip: Vec2 = [ring.c[0] + u[0] * ring.r, ring.c[1] + u[1] * ring.r];
         cands.push({ T, tip, u, exit, C, over: false, score: exit - 25 * align + (Math.abs(Math.abs(u[0]) - s2) > 1e-6 ? 12 : 0) });
+        // MO28-115: z díry za přírubou je vidět jen vnitřní část kružnice – šipka na ni smí přijít i zvenku přes tutéž díru,
+        // dřív vedl odkaz přes celý pohled na druhou stranu
+        if (exit > LONG_LEAD && ring.r * view.s < 5)
+          for (const o of dirs) {
+            const ox = o[0] > 0 ? (r.x1 - T[0]) / o[0] : (r.x0 - T[0]) / o[0];
+            const oy = o[1] > 0 ? (r.y1 - T[1]) / o[1] : (r.y0 - T[1]) / o[1];
+            const oe = Math.max(0, Math.min(ox, oy));
+            if (oe < LONG_LEAD) cands.push({ T, tip, u: o, exit: oe, C, over: false, score: oe - 25 * ((o[0] * want[0] + o[1] * want[1]) / wl) + 30 });
+          }
       }
     }
     // deska se stovkami děr: přes jiné díry se posuzují jen nejbližší odkazy, zbytek by byl stejně delší
@@ -319,6 +337,8 @@ export class DimLayout {
       q.score += over;
     }
     cands.sort((a, b) => a.score - b.score);
+    // MO28-115: z nitra velkého pohledu by odkaz vedl přes celý díl – popis na volné místo uvnitř pohledu
+    if (cands.length && Math.min(...cands.map((q) => q.exit)) > INSIDE_LEAD && this.placeInside(req, view, r, cands, lines, rings, circles)) return true;
     // odkaz přes jinou díru až tehdy, když se popis nikam jinam nevejde (B6)
     for (const strict of cands.some((q) => q.over) ? [true, false] : [false])
     for (const keepClear of this.corridors ? [true, false] : [false])
@@ -337,18 +357,95 @@ export class DimLayout {
         const own = this.rectOfView(req.view);
         if (this.rects.some((rr) => rr !== own && segs.some(([p, q]) => segHitsBox(p, q, rr, -0.5)))) continue;
         if (this.leaders.some(([p, q]) => segs.some(([a, b]) => segsCross(p, q, a, b)))) continue;
-        this.boxes.push(...texts);
-        this.segs.push(...segs);
-        this.leaders.push(...segs);
-        const at: Vec2 = sheetToAnn(view, K);
-        const round = (q: Vec2): Vec2 => [Math.round(q[0] * 1000) / 1000, Math.round(q[1] * 1000) / 1000];
-        const tags = req.tag ? { tag: req.tag, tags: rings.map((g) => ({ c: round(g.c), r: Math.round(g.r * 1000) / 1000 })) } : {};
-        this.placed.push({ key: req.key, ann: { type: "callout", view: req.view, auto: req.key, tip: round(tip), at: round(at), lines: req.lines, ...(req.circle ? { circle: req.circle } : {}), ...tags } as NewAnn, boxes: texts, segs });
+        this.putCall(req, view, tip, K, rings, texts, segs);
         return true;
       }
     }
     return false;
   }
+
+  private putCall(req: CallReq, view: PlacedView, tip: Vec2, K: Vec2, rings: readonly { c: Vec2; r: number }[], texts: Box[], segs: Seg[]) {
+    this.boxes.push(...texts);
+    this.segs.push(...segs);
+    this.leaders.push(...segs);
+    const at: Vec2 = sheetToAnn(view, K);
+    const round = (q: Vec2): Vec2 => [Math.round(q[0] * 1000) / 1000, Math.round(q[1] * 1000) / 1000];
+    const tags = req.tag ? { tag: req.tag, tags: rings.map((g) => ({ c: round(g.c), r: Math.round(g.r * 1000) / 1000 })) } : {};
+    this.placed.push({ key: req.key, ann: { type: "callout", view: req.view, auto: req.key, tip: round(tip), at: round(at), lines: req.lines, ...(req.circle ? { circle: req.circle } : {}), ...tags } as NewAnn, boxes: texts, segs });
+  }
+
+  /**
+   * MO28-115: popis na prázdné místo uvnitř pohledu – nejkratší odkaz, každá přejetá čára obrysu se počítá jako 6 mm; u velké
+   * kružnice (rozteč, vývrt) smí šipka přijít i zevnitř. false = nic výrazně kratšího než odkaz ven z pohledu
+   */
+  private placeInside(req: CallReq, view: PlacedView, r: Box, cands: readonly { T: Vec2; tip: Vec2; u: Vec2; exit: number; C: Vec2 }[], lines: string[], rings: readonly { c: Vec2; r: number }[], circles: readonly { c: Vec2; r: number }[]): boolean {
+    const w = Math.max(6, ...lines.map((l) => textWidth(l, dimTextSize()))) + 2;
+    const ink = this.drawnIn(r);
+    const drawn = [...ink.list, ...this.axes];
+    const onInk = (b: Box) => ink.near(b).some(([p, q]) => segHitsBox(p, q, b, 1)) || this.axes.some(([p, q]) => segHitsBox(p, q, b, 1));
+    const out = 0.7 * Math.min(...cands.map((q) => q.exit));
+    const big = (q: { T: Vec2; C: Vec2 }) => Math.hypot(q.T[0] - q.C[0], q.T[1] - q.C[1]) > 15;
+    const all = cands.flatMap((q) => (big(q) ? [q, { ...q, u: [-q.u[0], -q.u[1]] as Vec2 }] : [q]));
+    let best: { cost: number; tip: Vec2; K: Vec2; texts: Box[]; segs: Seg[] } | null = null;
+    for (let lead = 7; lead <= out && lead < (best?.cost ?? Infinity); lead += 3)
+      for (const { T, tip, u, C } of all) {
+        const K: Vec2 = [T[0] + u[0] * lead, T[1] + u[1] * lead];
+        const right = u[0] >= 0;
+        const texts = calloutTexts(K, lines, right).map((t) => textBox(t));
+        const shelf: Vec2 = [K[0] + (right ? w : -w), K[1]];
+        const area = [...texts, { x0: Math.min(K[0], shelf[0]), x1: Math.max(K[0], shelf[0]), y0: K[1] - 0.1, y1: K[1] + 0.1 }];
+        if (area.some((b) => b.x0 < r.x0 + 2 || b.x1 > r.x1 - 2 || b.y0 < r.y0 + 2 || b.y1 > r.y1 - 2)) continue;
+        if (area.some((b) => this.boxes.some((o) => boxesOverlap(b, o, 1)) || this.segs.some(([p, q]) => segHitsBox(p, q, b, 1)) || onInk(b))) continue;
+        const segs: Seg[] = [[T, K], [K, shelf]];
+        if (this.boxes.some((o) => segHitsBox(T, K, o, 0.2)) || this.leaders.some(([p, q]) => segs.some(([m, n]) => segsCross(p, q, m, n)))) continue;
+        // odkaz přes jinou díru se čte jako její popis
+        if (circles.some((k) => k.r < 15 && Math.hypot(k.c[0] - C[0], k.c[1] - C[1]) > Math.max(0.3, k.r) && segHitsBox(T, K, grown({ x0: k.c[0], y0: k.c[1], x1: k.c[0], y1: k.c[1] }, k.r + 0.8), 0))) continue;
+        const cost = lead + 6 * drawn.filter(([p, q]) => segsCross(T, K, p, q)).length;
+        if (cost < Math.min(out, best?.cost ?? Infinity)) best = { cost, tip, K, texts, segs };
+      }
+    if (best) this.putCall(req, view, best.tip, best.K, rings, best.texts, best.segs);
+    return !!best;
+  }
+
+  private inkOf = new Map<Box, Ink>();
+  /** nakreslené čáry uvnitř pohledu (obrys, šrafy) – popis uvnitř pohledu na ně nesmí */
+  private drawnIn(r: Box): Ink {
+    let s = this.inkOf.get(r);
+    if (!s) this.inkOf.set(r, (s = inkGrid(this.ink.flatMap((p) => p.pts.slice(1).map((q, i): Seg => [p.pts[i], q])).filter(([p, q]) => segHitsBox(p, q, r, 0)), r)));
+    return s;
+  }
+}
+
+/** čáry pohledu a jejich výběr kolem obdélníku (do 1 mm) – velký pohled má tisíce úseček a popis zkouší tisíce míst */
+type Ink = { list: Seg[]; near: (b: Box) => Seg[] };
+function inkGrid(list: Seg[], r: Box): Ink {
+  const C = 8;
+  const cells = new Map<number, Seg[]>();
+  const nx = Math.ceil((r.x1 - r.x0) / C) + 1;
+  const range = (a: number, b: number, o: number, end: number) => [Math.max(0, Math.floor((Math.min(a, b) - 1 - o) / C)), Math.min(Math.floor((end - o) / C), Math.floor((Math.max(a, b) + 1 - o) / C))];
+  for (const s of list) {
+    const [i0, i1] = range(s[0][0], s[1][0], r.x0, r.x1);
+    const [j0, j1] = range(s[0][1], s[1][1], r.y0, r.y1);
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const c = { x0: r.x0 + i * C, y0: r.y0 + j * C, x1: r.x0 + (i + 1) * C, y1: r.y0 + (j + 1) * C };
+        if ((i1 > i0 || j1 > j0) && !segHitsBox(s[0], s[1], c, 1)) continue;
+        const k = j * nx + i;
+        const l = cells.get(k);
+        if (l) l.push(s);
+        else cells.set(k, [s]);
+      }
+  }
+  return {
+    list,
+    near: (b) => {
+      const [i0, i1] = range(b.x0, b.x1, r.x0, r.x1);
+      const [j0, j1] = range(b.y0, b.y1, r.y0, r.y1);
+      const out: Seg[] = [];
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) out.push(...(cells.get(j * nx + i) ?? []));
+      return out;
+    },
+  };
 }
 
 /** dvě úsečky se vlastně kříží (průsečík uvnitř obou, ne jen dotyk koncem) */

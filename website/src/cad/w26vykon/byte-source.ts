@@ -4,6 +4,7 @@
  *
  * Čtení je synchronní – běží ve workeru (`FileReaderSync`) nebo v Node (`readSync` na otevřeném souboru).
  */
+import { deviceMem } from "../w28rychlost/device";
 export type ByteSource = {
   size: number;
   /** bajty [s, e); není-li soubor celý v paměti (`bytes`), je to pokaždé nové pole, které čtenář smí zrušit */
@@ -24,7 +25,7 @@ export function fileSource(f: Blob): ByteSource {
   if (!Reader) throw new Error("FileReaderSync");
   const r = new Reader();
   // čtení z `Blob` je proti disku v Node pomalé (stojí i cestu mezi procesy) – podle paměti zařízení se podrží víc stránek
-  const gb = (globalThis as { navigator?: { deviceMemory?: number } }).navigator?.deviceMemory ?? 8;
+  const gb = deviceMem();
   return { size: f.size, pages: gb >= 8 ? 512 : gb >= 4 ? 256 : 64, read: (s, e) => new Uint8Array(r.readAsArrayBuffer(f.slice(s, e))) };
 }
 

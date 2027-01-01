@@ -32,6 +32,7 @@ export function positionLines(res: DrawingResult, o: Partial<DrawingOptions>, ov
     );
     for (const [k, ps] of byView) L.push(`  ${viewName(k)}: ${rangesText(ps)}`);
     if (info?.missingView.length) L.push(tr("⚠ pozice {0}: přiřazený pohled na listu není – leží u jiného pohledu (zapněte pohled: výkres pohledy … nebo výkres pozice pohled auto {0})", rangesText(info.missingView)));
+    if (info?.hidden?.length) L.push(tr("⚠ pozice {0}: díl je ve všech pohledech schovaný za jinými, odkaz ukazuje na cizí součást – přidejte řez (výkres řez …)", rangesText(info.hidden)));
     if (info?.through?.length) L.push(tr("ℹ pozice {0}: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez", rangesText(info.through)));
   }
   const bl = res.bomLayout;

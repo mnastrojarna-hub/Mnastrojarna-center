@@ -73,6 +73,7 @@ import { getLang, tr } from "./i18n";
 import { bomCellIssue, type BomField } from "./drawing-notes-rules";
 import { scopedError } from "./engine/codes";
 import { csvCaption, supplyWord } from "./bom-model";
+import { innerHide, innerMate } from "./w28rychlost/inner-ref";
 import { copyFieldsText, linkForTab, refreshPlan, sameNameSub, staleCopies, staleCopyText, staleHints, type PartLookup } from "./asm-refresh";
 import type { MotionSlot } from "./motion-cache";
 import { assemblyFreedom, freedomKv, freedomLines } from "./w26m1/volnosti";
@@ -226,6 +227,29 @@ export function pathNames(doc: CadDoc, path: string[]): string[] {
   return out;
 }
 
+/**
+ * Názvy dílů uvnitř komponenty (cesta „Podsestava › Díl“) pro odkazy `F3@Díl`: díly s touž cestou dostanou pořadí v ní („Kostka#1“,
+ * „Kostka#2“; „##“, když se tak už díl jmenuje) a `base` = cesta bez pořadí, kterou nesou starší skripty.
+ */
+export function partNames(doc: CadDoc, leaves: readonly FlatComponent[]): { part?: string; base?: string }[] {
+  const names = leaves.map((l) => (l.path.length > 1 ? pathNames(doc, l.path).slice(1).join(" › ") : undefined));
+  // bez ohledu na velikost písmen a diakritiku – tak se odkaz i čte (`leafMatch`)
+  const key = (n: string) => n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const count = new Map<string, number>();
+  for (const n of names) if (n) count.set(key(n), (count.get(key(n)) ?? 0) + 1);
+  const at = new Map<string, number>();
+  return names.map((n) => {
+    if (!n) return {};
+    const k = key(n);
+    if (count.get(k) === 1) return { part: n };
+    const i = (at.get(k) ?? 0) + 1;
+    at.set(k, i);
+    let mark = "#";
+    while (count.has(`${k}${mark}${i}`)) mark += "#";
+    return { part: `${n}${mark}${i}`, base: n };
+  });
+}
+
 /** postaví díly listů (jednou na klíč) a vrátí výsledky podle klíče */
 export async function ensureBuilt(env: AsmEnv, leaves: FlatComponent[]): Promise<Map<string, BuildResult | null>> {
   const need = new Map<string, ComponentSource>();
@@ -270,9 +294,9 @@ export async function partFaces(env: AsmEnv, key: string, result: BuildResult | 
   for (let start = 0; start < n; start += 25) {
     const idx = Array.from({ length: Math.min(25, n - start) }, (_, k) => start + k);
     const infos = await Promise.all(idx.map((i) => faceInfo(env, key, i)));
-    const cones = await Promise.all(infos.map((f, k) => (f?.kind === "cylinder" && env.isCone ? env.isCone(key, idx[k]).catch((bug0) => quiet(bug0, "asm-agent.cones", false)) : Promise.resolve(false))));
+    const cones = await Promise.all(infos.map((f, k) => (f?.kind === "cylinder" && !f.cone && !f.turned && env.isCone ? env.isCone(key, idx[k]).catch((bug0) => quiet(bug0, "asm-agent.cones", false)) : Promise.resolve(false))));
     infos.forEach((f, k) => {
-      if (f && f.kind !== "other") faces.push({ face: idx[k], info: { ...f, cone: cones[k] || undefined }, area: areas[idx[k]], ...(boxes[idx[k]] ? { box: boxes[idx[k]] } : {}) });
+      if (f && f.kind !== "other") faces.push({ face: idx[k], info: { ...f, cone: f.cone || cones[k] || undefined }, area: areas[idx[k]], ...(boxes[idx[k]] ? { box: boxes[idx[k]] } : {}) });
     });
   }
   const out = { faces, truncated: total > n };
@@ -287,7 +311,7 @@ export async function leafHoleCyls(doc: CadDoc, leafKey: string, env: AsmEnv): P
   if (!l) return [];
   const built = await ensureBuilt(env, [l]);
   const pf = await partFaces(env, leafKey, built.get(leafKey));
-  return pf.faces.filter((f) => f.info.kind === "cylinder" && !f.info.cone && f.info.radius && f.info.extent).map((f) => ({ face: f.face, radius: f.info.radius!, origin: f.info.origin, normal: f.info.normal, extent: f.info.extent! }));
+  return pf.faces.filter((f) => f.info.kind === "cylinder" && !f.info.cone && !f.info.turned && f.info.radius && f.info.extent).map((f) => ({ face: f.face, radius: f.info.radius!, origin: f.info.origin, normal: f.info.normal, extent: f.info.extent! }));
 }
 
 /** Plochy komponenty nejvyšší úrovně (u podsestavy plochy všech jejích dílů) ve světových souřadnicích sestavy. */
@@ -297,15 +321,15 @@ export async function compFaces(doc: CadDoc, compId: string, env: AsmEnv): Promi
   const rows: CompFaceRow[] = [];
   let truncated = false;
   const failed: string[] = [];
-  for (const l of leaves) {
+  const names = partNames(doc, leaves);
+  for (const [i, l] of leaves.entries()) {
     const r = built.get(l.key);
     if (!r?.metrics) failed.push(pathNames(doc, l.path).join(" › "));
     const pf = await partFaces(env, l.key, r);
     truncated ||= pf.truncated;
-    const part = l.path.length > 1 ? pathNames(doc, l.path).slice(1).join(" › ") : undefined;
     for (const f of pf.faces) {
       const row = faceRow(f.face, f.info, l.placement, f.area);
-      if (row) rows.push({ ...row, leafId: leafId(l), ...(part ? { part } : {}) });
+      if (row) rows.push({ ...row, leafId: leafId(l), ...names[i] });
     }
   }
   return { rows, truncated, failed };
@@ -621,7 +645,7 @@ async function repickMateRef(d: CadDoc, m: Mate, no: number, face: NonNullable<E
     ref = { compId: old.compId, ...(old.leaf ? { leaf: old.leaf } : {}), face: face.spec.index, ent: old.ent };
   } else {
     const k = old.lost?.kind;
-    const need = k === "cylinder" || k === "cone" || (!k && m.type === "concentric") ? "cylinder" : k === "plane" || (!k && !isKinMate(m.type)) ? "plane" : null;
+    const need = k === "cylinder" || k === "cone" || k === "turned" || (!k && m.type === "concentric") ? "cylinder" : k === "plane" || (!k && !isKinMate(m.type)) ? "plane" : null;
     const rows = (await compFaces(d, comp.id, env)).rows;
     const pick = pickFace(face.spec, rows, need, comp.name, `${side.toUpperCase()}: `);
     ref = { compId: comp.id, ...(pick.row.leafId !== comp.id ? { leaf: pick.row.leafId } : {}), face: pick.row.face };
@@ -731,7 +755,8 @@ export async function storedMateConflicts(d: CadDoc, env: AsmEnv, status?: Recor
 }
 
 /** Provede příkaz sestavy nad dokumentem `d` (kopie – nemění se); vrátí nový dokument, protokol a stav vazeb. */
-export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<AsmResult> {
+export async function applyAsmCmd(d: CadDoc, cmd0: AsmCmd, env: AsmEnv): Promise<AsmResult> {
+  const cmd = cmd0.k === "mate" ? innerMate(cmd0) : cmd0;
   const log: string[] = [];
   const done = (doc: CadDoc, changed: boolean, extra: Partial<AsmResult> = {}): AsmResult => {
     // Q26-11: souhrnný ⚠ „v sestavě je konflikt vazeb“ nese kód mate.conflict (dřív msg.warn bez kódu)
@@ -959,6 +984,11 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       return applySpringCmd(d, cmd, env);
     case "comp": {
       asmOnly();
+      const inner = innerHide(d, cmd);
+      if (inner) {
+        log.push(inner.line);
+        return done(inner.doc, true);
+      }
       const c0 = findComp(d, cmd.comp);
       const p = cmd.patch;
       if (!Object.keys(p).length) {
@@ -1465,7 +1495,7 @@ async function bolt(d: CadDoc, cmd: Extract<AsmCmd, { k: "bolt" }>, env: AsmEnv,
   const { row, note } = pickFace(cmd.face, rows, "cylinder", C.name, tr("díra: "));
   const leaf = flattenAssembly(d).find((l) => leafId(l) === row.leafId)!;
   const info = env.geo.get(`${leaf.key}:${row.face}`);
-  if (!info || info.kind !== "cylinder" || !info.extent || !info.radius) throw new Error(tr("plocha {0} není válcová plocha díry", faceRefText(row)));
+  if (!info || info.kind !== "cylinder" || info.cone || info.turned || !info.extent || !info.radius) throw new Error(tr("plocha {0} není válcová plocha díry", faceRefText(row)));
   const wp = leaf.placement;
   const n0 = apply3(rotMatrix(wp.rotation), info.normal);
   const l0 = Math.hypot(...n0) || 1;

@@ -4,11 +4,14 @@
  * Čísla jsou tatáž: jádro je samo vydává v jednoduché přesnosti.
  */
 import * as r from "replicad";
+import { crowdedMesh } from "./flat-mesh";
 
 export type PlainMesh = { vertices: Float32Array; triangles: Uint32Array };
 type Raw = { getVerticesPtr(): number; getVerticesSize(): number; getTrianglesPtr(): number; getTrianglesSize(): number; delete(): void };
 
 export function plainMesh(shape: r.AnyShape, tolerance: number, angular: number): PlainMesh {
+  const quick = crowdedMesh(shape, tolerance, angular);
+  if (quick) return { vertices: quick.vertices, triangles: quick.triangles };
   const oc = r.getOC() as unknown as { wasmMemory: { buffer: ArrayBuffer }; ReplicadMeshExtractor: { extract(s: unknown, t: number, a: number, skipNormals: boolean): Raw } };
   const raw = oc.ReplicadMeshExtractor.extract(shape.wrapped, tolerance, angular, false);
   try {

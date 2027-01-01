@@ -1,0 +1,30 @@
+otevřít "Kyvka.mcad"
+otevřít "Osa kyvky.mcad"
+otevřít "Rozpěrka kyvky.mcad"
+otevřít "Kryt řetězu.mcad"
+otevřít "Tlumič zadní.mcad"
+otevřít "Pružina zadního tlumiče.mcad"
+otevřít "Regulátor útlumu.mcad"
+otevřít "Brzdový třmen zadní dvoupístkový.mcad"
+otevřít "Držák zadního třmenu.mcad"
+otevřít "Šroub M8×40 ISO 4762.mcad"
+otevřít "Brzdová hadice zadní.mcad"
+otevřít "Blatník zadní vnitřní.mcad"
+# souřadnice celé motorky
+nová sestava "Kyvka s tlumičem"
+číslo "A08"
+vložit "Kyvka" v 0 0 0 ukotvit
+vložit "Osa kyvky" v 632 0 426
+vložit "Rozpěrka kyvky" v 632 0 426 jako "R07-1"
+vložit "Rozpěrka kyvky" v 632 0 426 otočení 0 0 180 jako "R07-2"
+vložit "Kryt řetězu" v 0 0 0
+vložit "Tlumič zadní" v 440 0 474 otočení 0 12.2 0
+vložit "Pružina zadního tlumiče" v 451.433 0 526.878 otočení 0 12.2 0
+vložit "Regulátor útlumu" v 562.666 0 729.037 otočení 0 12.2 0
+vložit "Brzdový třmen zadní dvoupístkový" v 0 -71 318 otočení 0 14 0
+vložit "Držák zadního třmenu" v 0 -71 318 otočení 0 14 0
+vložit "Šroub M8×40 ISO 4762" v -3.00217 -110.2 463.034 otočení 90 0 0 jako "N04-1"
+vložit "Šroub M8×40 ISO 4762" v 70.7403 -110.2 444.648 otočení 90 0 0 jako "N04-2"
+vložit "Brzdová hadice zadní" v 0 0 0
+vložit "Blatník zadní vnitřní" v 0 0 318
+stav

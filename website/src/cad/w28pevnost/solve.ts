@@ -18,6 +18,8 @@ export type Loads = {
   accel?: V3;
   /** otáčení kolem osy [rad/s] – odstředivé síly */
   spin?: { p: V3; d: V3; w: number };
+  /** tah lopatek [N, součet velikostí přes všechny]: tlačí na boky drážek, které míří k ose otáčení; bez takových boků rovnoměrně od osy */
+  pull?: { faces: number[]; f: number; /** kolik jich je */ count?: number }[];
   /** ohřátí celého dílu [K] */
   dT?: number;
   /** vlna 28 (SI28-03): ohřátí v uzlech [K] z výpočtu tepla; v prvku se bere lineárně z rohů – stejně jako poměrné prodloužení */
@@ -300,6 +302,34 @@ export function loadVector(m: TetMesh, mat: Mat, l: Loads): Float64Array {
       const t = [a[1] * r[2] - a[2] * r[1], a[2] * r[0] - a[0] * r[2], a[0] * r[1] - a[1] * r[0]];
       ids.forEach((q, k) => [0, 1, 2].forEach((i) => (f[3 * q + i] += t[i] * n[k] * dA)));
     });
+  }
+  if (l.pull?.length && l.spin) {
+    const { p, d } = l.spin;
+    const len = Math.hypot(...d);
+    /** jednotkový směr od osy v bodě plochy */
+    const away = (n: number[], ids: number[]): number[] => {
+      const r = [0, 1, 2].map((i) => ids.reduce((a, q, k) => a + n[k] * x[3 * q + i], 0) - p[i]);
+      const a = (r[0] * d[0] + r[1] * d[1] + r[2] * d[2]) / (len * len);
+      const e = r.map((v, i) => v - a * d[i]);
+      const s = Math.hypot(...e) || 1;
+      return e.map((v) => v / s);
+    };
+    for (const q of l.pull) {
+      let [area, bear] = [0, 0];
+      surf(q.faces, (n, N, w, ids) => {
+        const e = away(n, ids);
+        area += Math.hypot(...N) * w;
+        bear += Math.max(0, -(N[0] * e[0] + N[1] * e[1] + N[2] * e[2])) * w;
+      });
+      const shoulder = bear > 0.05 * area;
+      surf(q.faces, (n, N, w, ids) => {
+        const e = away(n, ids);
+        const on = N[0] * e[0] + N[1] * e[1] + N[2] * e[2] < 0;
+        if (shoulder && !on) return;
+        const t = shoulder ? N.map((v) => (-v * q.f) / bear) : e.map((v) => (v * q.f * Math.hypot(...N)) / area);
+        ids.forEach((i, k) => [0, 1, 2].forEach((c) => (f[3 * i + c] += t[c] * n[k] * w)));
+      });
+    }
   }
   // hustota v t/mm³, zrychlení v mm/s² → síla v N
   const rho = mat.rho * 1e-12;

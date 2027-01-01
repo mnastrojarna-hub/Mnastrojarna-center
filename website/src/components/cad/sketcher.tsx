@@ -3622,7 +3622,7 @@ function CoordDialog({ init, close, insert }: { init: { text: string; kind: Chai
         <CadIcon name="table" tone="tool" className="h-4 w-4" />
         {tr("Body ze seznamu souřadnic")}
       </p>
-      <p className="mb-1.5 text-[#6b7785]">{tr("Čísla po dvojicích X Y, na řádcích nebo za sebou; oddělovač mezera, středník nebo tabulátor, desetinná čárka i tečka. Body se ukotví vazbou „Pevně“.")}</p>
+      <p className="mb-1.5 text-[#6b7785]">{tr("Čísla po dvojicích X Y, na řádcích nebo za sebou; oddělovač mezera, středník nebo tabulátor, desetinná čárka i tečka. Body se ukotví vazbou „Pevně“. Uzavřený obrys: na konec zopakujte první bod.")}</p>
       <textarea
         autoFocus
         rows={7}

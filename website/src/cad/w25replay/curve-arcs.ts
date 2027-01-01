@@ -38,6 +38,29 @@ const flat = (cam: { d: Vec3; x: Vec3 }, p: Vec3): [number, number] => {
 };
 const at = (q: [number, number], c: readonly number[], tol = 0.02) => Math.hypot(q[0] - c[0], q[1] - c[1]) <= tol;
 
+type Corners = { r: number[]; q: [number, number][] };
+const corners = new WeakMap<PartGeom, Map<string, Corners>>();
+/**
+ * Vnější válce ve směru pohledu tečné ke dvěma různoběžným rovinám (zaoblené rohy) a jejich střed v pohledu. Na oblouku nezávisí –
+ * hledají se jednou na pohled: disk se 118 drážkami má tisíce oblouků, válců i rovin a ptal se na každou trojici (VE28-16, 56 s).
+ */
+function cornersIn(cam: { d: Vec3; x: Vec3 }, g: PartGeom): Corners {
+  const by = corners.get(g) ?? new Map<string, Corners>();
+  corners.set(g, by);
+  const k = [...cam.d, ...cam.x].join();
+  let out = by.get(k);
+  if (out) return out;
+  by.set(k, (out = { r: [], q: [] }));
+  for (const c of g.cyls) {
+    if (!c.ext || Math.abs(dot(c.dir, cam.d)) < 0.999) continue;
+    const ns = g.planes.filter((p) => Math.abs(dot(p.n, c.dir)) < 1e-4 && Math.abs(p.n[0] * (p.c[0] - c.p[0]) + p.n[1] * (p.c[1] - c.p[1]) + p.n[2] * (p.c[2] - c.p[2]) - c.r) < 0.01).map((p) => p.n);
+    if (!ns.some((a) => ns.some((b) => Math.abs(dot(a, b)) < 0.999))) continue;
+    out.r.push(c.r);
+    out.q.push(flat(cam, c.p));
+  }
+  return out;
+}
+
 /**
  * KT28-10: oříznuté oblouky, jejichž střed určuje sám tvar a ne kóta:
  * - zaoblení hrany mezi dvěma stěnami, které kus oblouku ztratilo pod dírou nebo kapsou (válcová plocha tečná ke dvěma rovinám),
@@ -45,11 +68,8 @@ const at = (q: [number, number], c: readonly number[], tol = 0.02) => Math.hypot
  * - boční zaoblení zubů řetězového kola (`sides`; norma, tabulka ozubení).
  */
 function shapeArc(cam: { d: Vec3; x: Vec3 }, e: A, g: PartGeom): boolean {
-  for (const c of g.cyls) {
-    if (!c.ext || Math.abs(c.r - e.r) > 0.01 || Math.abs(dot(c.dir, cam.d)) < 0.999 || !at(flat(cam, c.p), e.c)) continue;
-    const ns = g.planes.filter((p) => Math.abs(dot(p.n, c.dir)) < 1e-4 && Math.abs(dot(p.n, [p.c[0] - c.p[0], p.c[1] - c.p[1], p.c[2] - c.p[2]]) - c.r) < 0.01).map((p) => p.n);
-    if (ns.some((a) => ns.some((b) => Math.abs(dot(a, b)) < 0.999))) return true;
-  }
+  const { r, q } = cornersIn(cam, g);
+  for (let i = 0; i < r.length; i++) if (Math.abs(r[i] - e.r) <= 0.01 && at(q[i], e.c)) return true;
   const balls = (g.others ?? []).flatMap((o) => (o.ball && Math.abs(o.ball.r - e.r) < 0.01 ? [o.ball.c] : [])).filter((c, i, l) => l.findIndex((q) => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < 0.01) === i);
   if (balls.length < 3) return false;
   const m = [0, 1, 2].map((k) => balls.reduce((s, b) => s + b[k], 0) / balls.length);

@@ -220,10 +220,10 @@ export function capStencilMaterial(plane: THREE.Plane, pass: "count" | "clear", 
  * id komponenty (gizmo a přehrávání je posunou s tělem) a `cap: true` (nevybírají se); pomocné průchody navíc
  * `capStencil` (nejsou cílem zásahu čela). 3D okno potřebuje kontext se šablonou (`stencil: true`).
  */
-export function capMeshes(geo: THREE.BufferGeometry, st: CapStyle, plane: THREE.Plane, matrix: THREE.Matrix4, ids: { id: string; topId: string; key: string }, k: number, pixelRatio = 1): THREE.Mesh[] {
+export function capMeshes(geo: THREE.BufferGeometry, st: CapStyle, plane: THREE.Plane, matrix: THREE.Matrix4, ids: { id: string; topId: string; key: string }, k: number, pixelRatio = 1, pool?: CapPool): THREE.Mesh[] {
   const transparent = st.opacity < 1;
   const helper = (pass: "count" | "clear") => {
-    const h = new THREE.Mesh(geo, capStencilMaterial(plane, pass, transparent));
+    const h = new THREE.Mesh(geo, pooled(pool, `${pass}:${transparent}`, () => capStencilMaterial(plane, pass, transparent)));
     h.matrixAutoUpdate = false;
     h.matrix.copy(matrix);
     h.userData = { ...ids, cap: true, capStencil: pass };
@@ -233,6 +233,34 @@ export function capMeshes(geo: THREE.BufferGeometry, st: CapStyle, plane: THREE.
   const cap = capMesh(geo, st, plane, matrix, ids, pixelRatio);
   cap.renderOrder = capOrder(k, 1);
   return [helper("count"), cap, helper("clear")];
+}
+
+/**
+ * Materiály stejné u všech součástí jedné stavby řezu. Bez sdílení si sestava s 1 200 součástmi při zapnutí řezu zakládala
+ * 3 600 materiálů a první snímek je všechny připravoval naráz (okno stálo přes 200 ms).
+ */
+export type CapPool = Map<string, THREE.Material>;
+const pooled = <M extends THREE.Material>(pool: CapPool | undefined, key: string, make: () => M): M => {
+  const had = pool?.get(key) as M | undefined;
+  if (had) return had;
+  const m = make();
+  pool?.set(key, m);
+  return m;
+};
+
+const ball = new THREE.Sphere();
+/**
+ * Před snímkem: čelo a jeho průchody se kreslí jen u součásti, jejíž obalovou kouli rovina řezu protíná. U ostatních je
+ * šablona všude sudá a nevykreslilo by se nic – karta i procesor by je jen zbytečně připravovaly.
+ */
+export function hideUncut(objects: readonly THREE.Object3D[], plane: THREE.Plane): void {
+  for (const o of objects) {
+    if (!o.userData.cap || o.userData.capOutline) continue;
+    const g = (o as THREE.Mesh).geometry;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    ball.copy(g.boundingSphere!).applyMatrix4(o.matrixWorld);
+    o.visible = Math.abs(plane.distanceToPoint(ball.center)) <= ball.radius * (1 + 1e-6) + 1e-6;
+  }
 }
 
 /** pomocný průchod šablony čela (ne samo čelo) */

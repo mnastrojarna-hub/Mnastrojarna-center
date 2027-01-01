@@ -37,7 +37,7 @@ export type PlacedBalloon = {
   /** nenašlo se volné místo – leží na nejlepším možném (kontrola překryvů ho započte) */
   lost?: boolean;
 };
-export type BalloonLayout = { placed: PlacedBalloon[]; lost: number; crossings: number; /** pozice s přiřazeným pohledem, který na listu není */ missingView: number[]; /** pozice, jejichž odkaz vede přes jiný díl nebo pohled (jen s mapou viditelnosti, N22-08) */ through: number[] };
+export type BalloonLayout = { /** pozice dílů, které v žádném pohledu nejsou vidět */ hidden: number[]; placed: PlacedBalloon[]; lost: number; crossings: number; /** pozice s přiřazeným pohledem, který na listu není */ missingView: number[]; /** pozice, jejichž odkaz vede přes jiný díl nebo pohled (jen s mapou viditelnosti, N22-08) */ through: number[] };
 
 export type BalloonInput = {
   items: BItem[];
@@ -242,15 +242,21 @@ function orderedRow(v: BView, items: { it: BItem; a: Vec2[] }[], R: number, free
         for (let s = lo - step; s + (n - 1) * gap <= hi + step; s += 4) {
           const ps = items.map((_, j): Vec2 => ((i) => (k === 0 ? [s + i * gap, c] : [c, s + i * gap]) as Vec2)(dir > 0 ? j : n - 1 - j));
           if (!ps.every(free)) continue;
+          // VE28-16: co už teď není levnější než nejlepší řada, nemůže vyhrát (odkazy cenu jen přidávají) – nezkouší se dál
+          const base = ring * 10 + (k ? 10 : 0) + (dir < 0 ? 10 : 0);
+          const over = (cost: number) => !!best && cost + base >= best.cost + 1e-6;
           // kotvy: nejkratší součet odkazů, souřadnice podél řady roste (dynamicky po položkách)
           let st: { a: Vec2[]; cost: number; at: number }[] = [{ a: [], cost: 0, at: -Infinity }];
           for (let i = 0; i < n && st.length; i++) {
             const next: typeof st = [];
             for (const q of items[i].a) {
-              if (hits(ps[i], q)) continue;
-              const slant = Math.abs(q[k] - ps[i][k]);
-              const prev = st.filter((t) => t.at + ANCHOR_GAP < dir * q[k]).sort((x, y) => x.cost - y.cost)[0];
-              if (prev) next.push({ a: [...prev.a, q], cost: prev.cost + dist(ps[i], q) + slant + extra(ps[i], q, i), at: dir * q[k] });
+              let prev: (typeof st)[number] | null = null;
+              for (const t of st) if (t.at + ANCHOR_GAP < dir * q[k] && (!prev || t.cost < prev.cost)) prev = t;
+              if (!prev) continue;
+              const near = prev.cost + dist(ps[i], q) + Math.abs(q[k] - ps[i][k]);
+              if (over(near) || hits(ps[i], q)) continue;
+              const cost = near + extra(ps[i], q, i);
+              if (!over(cost)) next.push({ a: [...prev.a, q], cost, at: dir * q[k] });
             }
             st = next;
           }
@@ -794,7 +800,9 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
   }
   const itemAt = new Map(shown.map((x) => [x.id, x.it]));
   const through = placed.filter((b) => vmap.get(b.view)?.seen && foreign([b.x, b.y], b.a, itemAt.get(b.id)!, vmap.get(b.view)!) > 0).map((b) => b.pos);
-  return { placed, lost: placed.filter((b) => b.lost).length, crossings: countCrossings(placed), missingView, through };
+  // MO28-96: díl schovaný za jinými ve všech pohledech – odkaz by ukazoval na cizí součást
+  const hidden = mapped ? shown.filter((x) => views.every((v) => !v.seen || visible(x.it, v) === Infinity)).map((x) => x.it.pos) : [];
+  return { placed, lost: placed.filter((b) => b.lost).length, crossings: countCrossings(placed), missingView, through, hidden };
 }
 
 /** počet křížení odkazových čar (dvojice) */

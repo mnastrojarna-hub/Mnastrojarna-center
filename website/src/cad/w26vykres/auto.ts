@@ -9,6 +9,10 @@
  * Každý kandidát se skutečně spočítá (jádro promítnuté pohledy drží v mezipaměti) a rozhoduje výsledek: chybějící kóty,
  * překryvy, vynechané pohledy. Vlastní kóty a značky uživatele na listu zůstávají.
  */
+import { quiet } from "../w28hlaseni/quiet";
+import { bladeCut } from "../w28klikani/blade-cut";
+import { placeBladeCut } from "../w28klikani/blade-auto";
+import { nestRows } from "../w28vykresy2/nested-rows";
 import { freeAngles, patternCrowd, patternDims, patternPlaces } from "../w28motor/pattern-detail";
 import { denseDetails, smallerSheets } from "../w28vykresy2/slim-asm";
 import { crowdedProfile } from "../w28vykresy2/profile-table";
@@ -648,6 +652,25 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
       for (const d of details) log.push(tr("  detail {0} ({1}): převody a drobné díly, které se v měřítku celku slévají", d.label, scaleLabel(d.scale)));
       break;
     }
+  // MO28-99: rovnoběžné kóty od nejkratší u obrysu po nejdelší venku
+  {
+    const anns = nestRows(best.res, best.anns);
+    if (anns.some((x, i) => x !== best!.anns[i])) {
+      const e = await evalSheet(c, s0, { ...best.sheet.options, scale: best.res.scaleValue } as Partial<DrawingOptions>, anns, false);
+      if (bad(e) <= bad(best)) best = e;
+    }
+  }
+  // MO28-114: list lopatky – vynesený průřez na volné místo hotového listu
+  if (!asm && brep && !(best.sheet.options.cuts as unknown[] | undefined)?.length) {
+    const cut = bladeCut(brep, best.res.views, nextViewLetter({ ...base, ...best.sheet.options } as DrawingOptions, true));
+    if (cut) {
+      const o = best.sheet.options;
+      const put = (x: Partial<DrawingOptions>) => evalSheet(c, s0, { ...o, scale: best!.res.scaleValue, ...x } as Partial<DrawingOptions>, best!.anns, false).catch((e) => quiet(e, "auto.bladeCut", null));
+      const e = await placeBladeCut(best, cut, put, bad);
+      if (e) best = e;
+      log.push(e ? tr("  průřez {0}–{0} ukazuje profil listu", cut.label) : tr("  průřez listem se na list nevešel – přidejte ho příkazem výkres řez vynesený"));
+    }
+  }
   // 4. izometrie v rohu: nejvýš poloviční normalizované měřítko, jen na skutečně volné místo (kóty nesmí zakrýt)
   const probe = await evalSheet(c, s0, { ...best.sheet.options, scale: best.res.scaleValue, views: { ...best.o.views, iso: true }, isoAt: { x: 20, y: 20, scale: 0.01 } } as Partial<DrawingOptions>, best.anns, false);
   const ir = probe.res.isoRect;

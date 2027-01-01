@@ -4,6 +4,7 @@
  * Vrací jen čísla (mm, mm², mm³, stupně); text do protokolu skládá `agent-measure.ts` v jazyce rozhraní.
  */
 import * as r from "replicad";
+import { coneOf } from "./w28klikani/face-axis";
 import { areaOf, centreOf, volumeOf } from "./w28motor/spline-mass";
 import { subShapes } from "./fastbox";
 import { compositionOf, solidsVolume } from "./check";
@@ -178,16 +179,8 @@ function cylGeom(face: r.Face): CylGeom | null {
 }
 
 function coneAngleOf(face: r.Face): number | undefined {
-  const ad = new (oc().BRepAdaptor_Surface)(face.wrapped, false);
-  try {
-    const c = ad.Cone() as unknown as { SemiAngle(): number };
-    return deg(Math.abs(c.SemiAngle()) * 2);
-  } catch (bug0) {
-    noteBug(bug0, "measure.coneAngleOf");
-    return undefined;
-  } finally {
-    (ad as unknown as { delete(): void }).delete();
-  }
+  const c = coneOf(face);
+  return c ? deg(Math.abs(c.semiAngle) * 2) : undefined;
 }
 
 /* ───────────── jedna entita ───────────── */

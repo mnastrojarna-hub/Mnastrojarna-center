@@ -12,11 +12,12 @@ import { annToSheet, annotationGeometry, convexHull, sheetToAnn, textBox, type A
 import type { OverlapHit } from "../drawing-overlaps";
 import { tr } from "../i18n";
 import type { DrawingAnnotation, Vec2 } from "../types";
+import { hullOf, pushEnt, type SegIndex } from "../w28rychlost/seg-index";
 import { badLead } from "./lead";
 
 type Box = [number, number, number, number];
 export type MarkBody = { id: string; type: DrawingAnnotation["type"]; view: string; name: string; /** tělo (rámeček, symbol, text) */ body: Box[]; /** odkaz k ploše */ lead: [Vec2, Vec2][] };
-type Sheet = Pick<DrawingResult, "polys" | "texts" | "tables" | "frameRect"> & Partial<Pick<DrawingResult, "views" | "details" | "isoRect" | "marks" | "dimView">>;
+type Sheet = Pick<DrawingResult, "polys" | "texts" | "tables" | "frameRect"> & Partial<Pick<DrawingResult, "views" | "details" | "isoRect" | "marks" | "dimView">> & { edges?: SegIndex };
 
 const MARKS = new Set<DrawingAnnotation["type"]>(["note", "roughness", "gdt", "datum", "callout"]);
 /** značka, kterou smí program přesunout (popisy děr mají vlastní rozmístění) */
@@ -96,12 +97,10 @@ const distTo = (q: Vec2, a: Vec2, b: Vec2) => {
 /** obrys pohledu na listu (konvexní obal viditelných hran; bez hran obdélník) */
 export function viewHull(v: PlacedView): Vec2[] {
   const S = (q: Vec2) => annToSheet([v], v.key, q);
+  const ready = hullOf(v);
+  if (ready) return ready;
   const pts: Vec2[] = [];
-  for (const e of v.ents ?? []) {
-    if (e.hidden) continue;
-    if (e.t === "line") pts.push(S(e.a), S(e.b));
-    else for (let i = 0; i <= 12; i++) pts.push(S([e.c[0] + e.r * Math.cos(e.a0 + (e.da * i) / 12), e.c[1] + e.r * Math.sin(e.a0 + (e.da * i) / 12)]));
-  }
+  for (const e of v.ents ?? []) if (!e.hidden) pushEnt(e, S, pts);
   const h = pts.length > 2 ? convexHull(pts) : [];
   return h.length > 2 ? h : corners([v.px, v.py, v.px + v.w * v.s, v.py + v.h * v.s]);
 }
@@ -149,13 +148,14 @@ export function markBodies(d: Parameters<typeof annotationGeometry>[0], anns: re
   return out;
 }
 
-type Ctx = { shapes: Shape[]; marks: MarkBody[]; geo: [Vec2, Vec2][]; dims: { u: string; a: Vec2; b: Vec2 }[]; texts: { t: DText; box: Box }[]; tables: Box[]; frame: Box | null };
+type Ctx = { shapes: Shape[]; marks: MarkBody[]; geo: [Vec2, Vec2][]; /** hrany velkého listu v mřížce */ edges?: SegIndex; dims: { u: string; a: Vec2; b: Vec2 }[]; texts: { t: DText; box: Box }[]; tables: Box[]; frame: Box | null };
 function context(d: Sheet): Ctx {
   const tables = (d.tables ?? []).map((t): Box => [t.x, t.y, t.x + t.w, t.y + t.h]);
   const inTab = (b: Box) => tables.some((t) => b[0] >= t[0] - 0.3 && b[1] >= t[1] - 0.3 && b[2] <= t[2] + 0.3 && b[3] <= t[3] + 0.3);
   return {
     shapes: shapes(d),
     marks: d.marks ?? [],
+    ...(d.edges ? { edges: d.edges } : {}),
     geo: d.polys.flatMap((p) => (p.fill || p.img || p.sym || (p.layer !== "visible" && p.layer !== "thin") ? [] : segs(p.pts))),
     dims: d.polys.flatMap((p) => (p.u && /^(dim|callout):/.test(p.u) && !p.fill && !p.img ? segs(p.pts).map(([a, b]) => ({ u: p.u!, a, b })) : [])),
     texts: d.texts.filter((t) => t.s.trim()).map((t) => ({ t, box: letters(t) })).filter((x) => !inTab(x.box)),
@@ -181,7 +181,7 @@ function hitsOf(M: MarkBody, c: Ctx, pad = 0): OverlapHit[] {
   for (const b0 of M.body) {
     const b = grow(b0, pad - 0.35);
     const bc = corners(b);
-    if (c.geo.some(([p, q]) => cuts(p, q, bc))) add("mark-view", b0, tr("obrys dílu"));
+    if (c.geo.some(([p, q]) => cuts(p, q, bc)) || (c.edges && [...c.edges.near(b), ...c.edges.long].some(([p, q]) => cuts(p, q, bc)))) add("mark-view", b0, tr("obrys dílu"));
     // od cizího pohledu má značka odstup aspoň 1 mm (praporek svaru končil přesně na hraně řezu)
     for (const s of c.shapes) if (s.key !== M.view && clash(corners(grow(b0, pad + 1.5)), s.hull)) add("mark-view", b0, tr("pohled {0}", shapeName(s.key)));
     for (const t of c.tables) if (meet(b, t)) add("mark-view", b0, tr("tabulka"));

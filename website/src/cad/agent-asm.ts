@@ -1291,11 +1291,11 @@ export function insertExtras(doc: CadDoc, op: { fixed: boolean; alias?: string }
 export const insertNote = (op: { fixed: boolean; alias?: string }) => `${op.fixed ? tr(" (ukotvená)") : ""}${op.alias?.trim() ? tr(" · přezdívka „{0}“", op.alias.trim()) : ""}`;
 
 /** Řádek seznamu ploch komponenty ve světových souřadnicích sestavy (`leafId` = list – díl; `part` = cesta dílu uvnitř podsestavy). */
-export type CompFaceRow = FaceRow & { leafId: string; part?: string };
+export type CompFaceRow = FaceRow & { leafId: string; part?: string; /** `part` bez pořadí stejných dílů („Kostka“ u „Kostka#2“) */ base?: string };
 
 /** Odkaz na plochu ve výpisu i ve vazbě: `F12`, u dílu v podsestavě `F3@Díl`. */
 export const faceRefText = (r: CompFaceRow) => `F${r.face + 1}${r.part ? `@${r.part.split(" › ").pop()}` : ""}`;
-const kindText = (r: FaceRow) => (r.kind === "plane" ? tr("rovinná") : r.cone ? tr("kuželová") : `${tr("válcová")} Ø${fmt((r.radius ?? 0) * 2)}`);
+const kindText = (r: FaceRow) => (r.kind === "plane" ? tr("rovinná") : r.cone ? tr("kuželová") : r.turned ? tr("rotační") : `${tr("válcová")} Ø${fmt((r.radius ?? 0) * 2)}`);
 /** Krátký popis plochy (do hlášek): „F3 válcová Ø10“, „F1 rovinná +Z“. */
 export const faceShort = (r: CompFaceRow) => `${faceRefText(r)} ${kindText(r)}${r.kind === "plane" ? ` ${dirLabel(r.normal)}` : ""}`;
 
@@ -1312,8 +1312,8 @@ const unitOf = (a: Vec3): Vec3 => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 
-/** `@Díl` za plochou: název dílu v podsestavě, nebo celá cesta „Podsestava › Díl“ */
-export const leafMatch = (part: string | undefined, leaf: string): boolean => fold(part?.split(" › ").pop() ?? "") === fold(leaf) || fold(part ?? "") === fold(leaf);
+/** `@Díl` za plochou: název dílu v podsestavě (u stejných i s pořadím „Kostka#2“), nebo celá cesta „Podsestava › Díl“ */
+export const leafMatch = (r: { part?: string; base?: string }, leaf: string): boolean => [r.part, r.base].some((p) => fold(p?.split(" › ").pop() ?? "") === fold(leaf) || fold(p ?? "") === fold(leaf));
 
 /**
  * Výběr plochy podle čísla nebo pravidla. `need` = druh, který vazba potřebuje (Souosost / šroub válcovou, ostatní rovinnou).
@@ -1334,13 +1334,13 @@ export function pickFace(spec: FaceSpec | undefined, rows: CompFaceRow[], need: 
     throw new Error(tr("{0}chybí plocha komponenty „{1}“ – zadejte F-číslo (sestava plochy \"{1}\") nebo pravidlo (+Z, horní, největší, válcová Ø8); {2}", what, compName, offer(rows)));
   }
   if (spec.index !== undefined) {
-    const hit = rows.filter((r) => r.face === spec.index && (!spec.leaf || leafMatch(r.part, spec.leaf)));
+    const hit = rows.filter((r) => r.face === spec.index && (!spec.leaf || leafMatch(r, spec.leaf)));
     if (!hit.length) throw new Error(tr("{0}komponenta „{1}“ nemá plochu {2}, kterou by vazba uměla použít – {3}", what, compName, spec.raw, offer(rows)));
     if (hit.length > 1) throw new Error(tr("{0}plocha {1} je ve více dílech podsestavy „{2}“ – upřesněte díl: {3}", what, spec.raw, compName, hit.map(faceRefText).join(", ")));
     if (need && hit[0].kind !== need) throw new Error(tr("{0}plocha {1} komponenty „{2}“ je {3} – vazba potřebuje {4} plochu; {5}", what, spec.raw, compName, kindText(hit[0]), need === "cylinder" ? tr("válcovou") : tr("rovinnou"), offer(rows)));
     return { row: hit[0] };
   }
-  let list = spec.leaf ? rows.filter((r) => leafMatch(r.part, spec.leaf!)) : rows;
+  let list = spec.leaf ? rows.filter((r) => leafMatch(r, spec.leaf!)) : rows;
   if (spec.leaf && !list.length) throw new Error(tr("{0}komponenta „{1}“ nemá díl „{2}“ – plocha dílu v podsestavě: +Z@\"Název dílu\"", what, compName, spec.leaf));
   let order: "largest" | "smallest" | null = null;
   let side: Vec3 | null = null;
@@ -1350,7 +1350,7 @@ export function pickFace(spec: FaceSpec | undefined, rows: CompFaceRow[], need: 
       list = list.filter((r) => r.kind === "plane");
     } else if (F_CYL.has(w)) {
       if (need === "plane") throw new Error(tr("{0}„{1}“: vazba potřebuje rovinnou plochu, ne válcovou", what, spec.raw));
-      list = list.filter((r) => r.kind === "cylinder" && (!/^ku|^cone|^conical|^kegel|^konisch/.test(w) || r.cone));
+      list = list.filter((r) => r.kind === "cylinder" && (/^ku|^cone|^conical|^kegel|^konisch/.test(w) ? !!r.cone : true));
     } else if (SIDE[w]) {
       side = SIDE[w];
       const s = side;
@@ -1360,7 +1360,7 @@ export function pickFace(spec: FaceSpec | undefined, rows: CompFaceRow[], need: 
   }
   if (spec.diameter !== undefined || spec.radius !== undefined) {
     const d = spec.diameter ?? 2 * spec.radius!;
-    list = list.filter((r) => r.kind === "cylinder" && Math.abs(2 * (r.radius ?? 0) - d) <= Math.max(0.05, d * 0.005));
+    list = list.filter((r) => r.kind === "cylinder" && !r.cone && !r.turned && Math.abs(2 * (r.radius ?? 0) - d) <= Math.max(0.05, d * 0.005));
   }
   if (need) list = list.filter((r) => r.kind === need);
   if (!list.length) throw new Error(tr("{0}komponenta „{1}“: žádná {2} plocha neodpovídá „{3}“ – {4}", what, compName, need === "cylinder" ? tr("válcová") : need === "plane" ? tr("rovinná") : tr("použitelná"), spec.raw, offer(rows)));
@@ -1380,7 +1380,7 @@ const STATUS_TEXT = (s: MateStatus | undefined): string => (s === "ok" ? "ok" : 
 /* ── ztracené reference vazeb (vlna 22, bod 20 – cad/mate-remap.ts) ── */
 /** „F3“ / „E2“ / „V1“ – entita odkazu vazby */
 export const refEntText = (r: MateRef): string => `${r.ent === "edge" ? "E" : r.ent === "vertex" ? "V" : "F"}${r.face + 1}`;
-const LOST_KIND: Record<string, string> = { plane: "rovinná", cylinder: "válcová", cone: "kuželová", sphere: "kulová", line: "hrana – úsečka", circle: "hrana – kružnice", curve: "hrana – křivka", point: "vrchol" };
+const LOST_KIND: Record<string, string> = { plane: "rovinná", cylinder: "válcová", cone: "kuželová", turned: "rotační", sphere: "kulová", line: "hrana – úsečka", circle: "hrana – kružnice", curve: "hrana – křivka", point: "vrchol" };
 /** Otisk ztracené entity (souřadnice dílu): „rovinná +Z · střed [10; 20; 5] · 800 mm²“. */
 export function lostPrintText(p: LostRef): string {
   if (p.why === "unknown") return tr("původní geometrie neznámá");

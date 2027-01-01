@@ -1,0 +1,6 @@
+nový díl "Rozpěrka kyvky"
+číslo "R07"
+materiál EN AW-6082
+barva #8d9196
+trubka 24 20.2 45.6 v 0 90.2 0 osa Y
+stav

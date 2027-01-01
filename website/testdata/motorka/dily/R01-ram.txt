@@ -1,0 +1,38 @@
+nový díl "Rám příhradový"
+číslo "R01"
+materiál 25CrMo4
+barva #74767b
+# souřadnice celé motorky; trubkový rám svařený z ohýbaných trubek Ø28 × 2
+trubka ohýbaná 56 44 r 10 body 1248 0 913.6; 1178.5 0 1064.4
+trubka ohýbaná 28 24 r 90 body 1186 0 1050; 1060 90 975; 960 113 895; 800 119 800; 548 115 706
+trubka ohýbaná 28 24 r 90 body 1186 0 1050; 1060 -90 975; 960 -113 895; 800 -119 800; 548 -115 706
+trubka ohýbaná 28 24 r 90 body 1232 0 949; 1080 135 790; 900 150 672; 800 150 600; 644 144 466
+trubka ohýbaná 28 24 r 90 body 1232 0 949; 1080 -135 790; 900 -150 672; 800 -150 600; 644 -144 466
+trubka ohýbaná 25 21 r 10 body 640 144 465; 700 118 764
+trubka ohýbaná 25 21 r 10 body 640 -144 465; 700 -118 764
+trubka ohýbaná 25 21 r 10 body 634 144 465; 574 115 714
+trubka ohýbaná 25 21 r 10 body 634 -144 465; 574 -115 714
+trubka ohýbaná 22 18 r 10 body 960 113 895; 1080 135 790
+trubka ohýbaná 22 18 r 10 body 960 -113 895; 1080 -135 790
+trubka ohýbaná 22 18 r 10 body 800 119 800; 900 150 672
+trubka ohýbaná 22 18 r 10 body 800 -119 800; 900 -150 672
+trubka ohýbaná 25 21 r 25 body 572 -115 714; 590 -72 750; 590 72 750; 572 115 714
+# průchozí otvor hlavy řízení
+trubka ohýbaná 44 0 r 10 body 1251.7 0 905.4; 1174.4 0 1073.5 odebrat
+# konzole uložení kyvky
+skica XZ odsazení -152: čára 607 330 r 6 646 330 r 6 646 380 r 10 657 412 r 10 657 440 r 10 654 486 r 10 622 486 r 10 607 440 r 12 uzavřít
+vysunout 16
+skica XZ odsazení 136: čára 607 330 r 6 646 330 r 6 646 380 r 10 657 412 r 10 657 440 r 10 654 486 r 10 622 486 r 10 607 440 r 12 uzavřít
+vysunout 16
+# závěs tlumiče
+skica XZ odsazení -24: čára 536 728 604 738 r 6 602 766 r 6 498 764 r 14 474 742 r 12 498 722 r 10 uzavřít
+vysunout 9
+skica XZ odsazení 15: čára 536 728 604 738 r 6 602 766 r 6 498 764 r 14 474 742 r 12 498 722 r 10 uzavřít
+vysunout 9
+válec 12.2 80 v 498 -40 742 osa Y odebrat
+válec 20.2 340 v 632 -170 426 osa Y odebrat
+válec 10.2 340 v 626 -170 350 osa Y odebrat
+válec 11 52 v 552 118 707 osa Y odebrat
+válec 11 52 v 552 -170 707 osa Y odebrat
+válec 10.2 340 v 616 -170 446 osa Y odebrat
+stav

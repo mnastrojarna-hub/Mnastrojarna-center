@@ -11,13 +11,13 @@
 import * as r from "replicad";
 import { exactCheck } from "./check";
 import { volumeOf } from "./w28motor/spline-mass";
-import { quickVolume } from "./w28rychlost/quick-volume";
+import { kernelVolume } from "./w28rychlost/quick-volume";
 import { setSizeHint, sizeOf } from "./fastbox";
 import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type ExactBoolOpts = { nonDestructive?: boolean; useOBB?: boolean };
-type BoolOpts = ExactBoolOpts & { optimisation?: "none" | "commonFace" | "sameFace"; simplify?: boolean };
+type BoolOpts = ExactBoolOpts & { optimisation?: "none" | "commonFace" | "sameFace"; simplify?: boolean; /** ověření výsledku přímo z tvaru (w28rychlost/half-cut.ts) */ sure?: (out: Shape) => boolean };
 type OC = any;
 
 /** od kolika ploch se těleso před operací síťuje (malá tělesa problém s obálkami nemají) */
@@ -44,11 +44,18 @@ export const MESH_ANGULAR = 0.2;
 
 /** s jakou jemností už těleso síť má (tvary se po vzniku nemění) – opakovaný průchod všemi plochami se pak vynechá */
 const meshedAt = new WeakMap<object, number>();
+/**
+ * MO28-105: tělesa, která kontrolou jádra (BRepCheck) už prošla a od té doby se nezasíťovala – síť do výsledku kontroly vstupuje.
+ * Sjednocení ploch kontroluje každý výsledek s válcem kolem dokola; kontrola prvku se ho hned nato ptala znovu na totéž.
+ */
+const sound = new WeakSet<object>();
+export const knownSound = (shape: object): boolean => sound.has(shape);
 /** Zasíťuje těleso stejně jako zobrazení (jen plochy, které síť ještě nemají). */
 export function meshShape(shape: Shape) {
   const oc: OC = r.getOC();
   const tolerance = meshTolerance(sizeOf(shape));
   if (meshedAt.get(shape) === tolerance) return;
+  sound.delete(shape);
   const m = new oc.BRepMesh_IncrementalMesh(shape.wrapped, tolerance, false, MESH_ANGULAR, false);
   m.delete();
   meshedAt.set(shape, tolerance);
@@ -68,9 +75,18 @@ export function meshComplete(shape: Shape): boolean {
 }
 /** Další průchod sítě týmž nastavením (to, co s tělesem udělá zobrazení): doplní plochy, které v prvním průchodu síť nedostaly. */
 export function remeshShape(shape: Shape) {
+  sound.delete(shape);
   const oc: OC = r.getOC();
   const m = new oc.BRepMesh_IncrementalMesh(shape.wrapped, meshTolerance(sizeOf(shape)), false, MESH_ANGULAR, false);
   m.delete();
+}
+
+/** obálka tvarů jen z geometrie (bez sítě), zvětšená o vůli pro toleranci operace */
+function roughBox(oc: OC, shapes: unknown[]): { IsOut(b: unknown): boolean; delete(): void } {
+  const box = new oc.Bnd_Box();
+  for (const s of shapes) oc.BRepBndLib.Add(s, box, false);
+  box.Enlarge(0.5);
+  return box;
 }
 
 /**
@@ -78,8 +94,12 @@ export function remeshShape(shape: Shape) {
  * válec a kužel mají těsnou obálku i bez sítě: deska s 90 dírami se dřív před každou další dírou síťovala celá znovu a čas
  * rostl s druhou mocninou počtu děr (27 z 38 s – VE28-13). Těleso s tvarovou plochou (lopatka) se síťuje celé: lomená čára
  * tam zrychlí i obálky hladkých hran sousedních ploch.
+ *
+ * `others` = druhá strana operace: plocha, jejíž hrubá obálka (bez sítě, vždy větší než těsná) se s ní nedotýká, se s ničím
+ * protínat nemůže – síť by jen stála čas (28 zaoblení mimo dosah díry = 0,3 s u každého prvku).
  */
-export function premesh(shape: Shape) {
+export function premesh(shape: Shape, others?: Shape[]) {
+  sound.delete(shape);
   const oc: OC = r.getOC();
   try {
     if (!atLeastFaces(oc, shape.wrapped, PREMESH_MIN_FACES) || meshedAt.has(shape)) return;
@@ -90,6 +110,7 @@ export function premesh(shape: Shape) {
     const ex = new oc.TopExp_Explorer(shape.wrapped, oc.TopAbs_ShapeEnum.TopAbs_FACE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
     let n = 0;
     let free = false;
+    let reach: { IsOut(b: unknown): boolean; delete(): void } | null = null;
     try {
       builder.MakeCompound(comp);
       for (; ex.More(); ex.Next()) {
@@ -105,6 +126,13 @@ export function premesh(shape: Shape) {
             free = true;
             break;
           }
+          if (others) {
+            reach ??= roughBox(oc, others.map((o) => o.wrapped));
+            const own = roughBox(oc, [face]);
+            const far = reach!.IsOut(own);
+            own.delete();
+            if (far) continue;
+          }
           builder.Add(comp, face);
           n++;
         } finally {
@@ -114,6 +142,7 @@ export function premesh(shape: Shape) {
       if (free) meshShape(shape);
       else if (n) new oc.BRepMesh_IncrementalMesh(comp, meshTolerance(sizeOf(shape)), false, MESH_ANGULAR, false).delete();
     } finally {
+      reach?.delete();
       ex.delete();
       builder.delete();
       comp.delete();
@@ -165,7 +194,7 @@ export function setBooleanGuard(g: BooleanGuard | null): BooleanGuard | null {
 }
 
 function run(kind: BoolKind, a: Shape, b: Shape | Shape[], opts?: BoolOpts): Shape {
-  const op = { kind, a, tools: Array.isArray(b) ? b : [b], redo: (fuzzy: number) => runOnce(kind, a, b, opts, fuzzy) };
+  const op = { kind, a, tools: Array.isArray(b) ? b : [b], redo: (fuzzy: number) => runOnce(kind, a, b, opts, fuzzy), ...(opts?.sure ? { sure: opts.sure } : {}) };
   let out: Shape;
   try {
     out = runOnce(kind, a, b, opts, tolerance(sizeOf(a)));
@@ -341,7 +370,9 @@ function seamBroken(simple: Shape, out: Shape): boolean {
       a.delete();
     }
   };
-  return !valid(simple) && valid(out);
+  if (!valid(simple)) return valid(out);
+  sound.add(simple);
+  return false;
 }
 
 /**
@@ -414,7 +445,7 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
     // … a tam jádro samo váhá, proto sjednocený tvar musí projít i přesnou kontrolou (drážka rotací kružnice v kotouči neprošla)
     // Stejný počet ploch i hran = nic se nesloučilo a objem se změnit nemohl (běžná díra) – měřit netřeba (VE28-13).
     const merged = small && (faceCount(simple, Infinity) !== faceCount(out, Infinity) || edgeCount(simple) !== edgeCount(out));
-    if (merged && moved(quickVolume(simple), quickVolume(out)) && (moved(volumeOf(simple), volumeOf(out)) || !exactCheck(simple).valid)) return out;
+    if (merged && moved(kernelVolume(simple), kernelVolume(out)) && (moved(volumeOf(simple), volumeOf(out)) || !exactCheck(simple).valid)) return out;
     // REG-2-2: sjednocení nesmí vyrobit plochu bez hranic (anuloid) – zapisovač STEP by těleso vynechal
     if (wirelessFaces(simple) > wirelessFaces(out)) return out;
     const result = simple;
@@ -434,8 +465,8 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
 function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = "none", simplify = true, nonDestructive = false, useOBB = false }: BoolOpts = {}, fuzzy = 0): Shape {
   const oc: OC = r.getOC();
   const list = Array.isArray(b) ? b : [b];
-  premesh(a);
-  for (const t of list) premesh(t);
+  premesh(a, list);
+  for (const t of list) premesh(t, [a]);
   const builder = new oc[`BRepAlgoAPI_${kind}`]();
   const args = new oc.NCollection_List_TopoDS_Shape();
   const tools = new oc.NCollection_List_TopoDS_Shape();
@@ -485,6 +516,8 @@ function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = 
 export function cutAll(body: Shape, tools: Shape[], opts?: BoolOpts): Shape {
   return run("Cut", body, tools, opts);
 }
+/** odebrání nástroje s vlastním ověřením výsledku */
+export const cutSure = (a: Shape, tool: Shape, sure: (out: Shape) => boolean): Shape => run("Cut", a, tool, { sure });
 export function fuseAll(body: Shape, tools: Shape[], opts?: BoolOpts): Shape {
   return run("Fuse", body, tools, opts);
 }

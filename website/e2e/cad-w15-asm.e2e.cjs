@@ -189,7 +189,7 @@ const line = (log, re) => (log.split('\n').find((l) => re.test(l)) || '').trim()
     if ((await overlay.count()) > 0) await overlay.getByRole('button', { name: /^(Zavřít|×|✕)$/ }).first().click({ timeout: 3000 }).catch(() => {});
     await p.waitForTimeout(400);
   }
-  const treeRow = (name, k = 0) => p.locator('div.group.ml-3').filter({ has: p.locator('span', { hasText: new RegExp(`^${name}$`) }) }).nth(k);
+  const treeRow = (name, k = 0) => p.locator('div.group.ml-3').filter({ has: p.locator('span', { hasText: new RegExp(`^${name}( \\(\\d+\\))?$`) }) }).nth(k);
   // přesun dosedací komponenty B #2 v panelu (sestava BEZ vazeb) → délka pružiny #4 38 → 30 mm
   await treeRow('B', 0).click();
   const z = p.getByLabel('Z', { exact: true }).first();

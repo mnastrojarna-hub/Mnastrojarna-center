@@ -9,7 +9,7 @@
 import * as r from "replicad";
 import type { UnitInertia, Vec3 } from "../types";
 import { noteBug } from "../w28hlaseni/quiet";
-import { xyzReader } from "./fast-xyz";
+import { xyReader, xyzReader } from "./fast-xyz";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type OC = any;
@@ -62,7 +62,7 @@ function intervals(oc: OC, n: number, read: (a: unknown) => void): number[] {
   }
 }
 
-type Side = { ad: OC; t: number[]; sign: number; /** dělení úseku podle stupně křivky */ sub: number; /** přímka v (u, v): počátek a směr na jednotku parametru */ line?: [number, number, number, number] };
+type Side = { ad: OC; /** bod a tečna obrysu z řídicích bodů: u, v, u', v' */ flat?: (t: number, q: Float64Array) => void; t: number[]; sign: number; /** dělení úseku podle stupně křivky */ sub: number; /** mnohočlen nejvýš 3. stupně */ cubic?: boolean; /** přímka v (u, v): počátek a směr na jednotku parametru */ line?: [number, number, number, number] };
 
 /** obrysové křivky plochy v (u, v) s orientací plochy FORWARD */
 function sides(oc: OC, face: OC): Side[] {
@@ -71,6 +71,7 @@ function sides(oc: OC, face: OC): Side[] {
   const O = oc.TopAbs_Orientation;
   // u obrácené plochy by jádro vrátilo druhou křivku švu – obrys se čte z plochy v kladné orientaci
   const fwd = oc.TopoDS.Face(face.Oriented(O.TopAbs_FORWARD));
+  const xy = xyReader();
   const ex = new oc.TopExp_Explorer(fwd, T.TopAbs_EDGE, T.TopAbs_SHAPE);
   try {
     for (; ex.More(); ex.Next()) {
@@ -79,14 +80,15 @@ function sides(oc: OC, face: OC): Side[] {
       if (o !== O.TopAbs_FORWARD && o !== O.TopAbs_REVERSED) continue; // vnitřní a vnější hrany obrys netvoří
       const ad = new oc.BRepAdaptor_Curve2d(e, fwd);
       const line = ad.GetType() === oc.GeomAbs_CurveType.GeomAbs_Line;
-      const n = line ? 1 : ad.NbIntervals(oc.GeomAbs_Shape.GeomAbs_CN);
-      const t = n > 1 ? intervals(oc, n, (a) => ad.Intervals(a, oc.GeomAbs_Shape.GeomAbs_CN)) : [ad.FirstParameter(), ad.LastParameter()];
+      const own = line ? null : flatSpline(oc, ad, xy);
+      const n = line || own ? 1 : ad.NbIntervals(oc.GeomAbs_Shape.GeomAbs_CN);
+      const t = own ? own.t : n > 1 ? intervals(oc, n, (a) => ad.Intervals(a, oc.GeomAbs_Shape.GeomAbs_CN)) : [ad.FirstParameter(), ad.LastParameter()];
       const ends = line ? t.map((x) => ad.Value(x)) : [];
       const [p, q] = ends.map((g) => [g.X(), g.Y()] as const);
       ends.forEach((g) => g.delete());
       const k = 1 / (t[t.length - 1] - t[0]);
-      const free = ad.GetType() === oc.GeomAbs_CurveType.GeomAbs_BSplineCurve || ad.GetType() === oc.GeomAbs_CurveType.GeomAbs_BezierCurve;
-      out.push({ ad, sub: free ? split(ad.Degree(), ad.IsRational()) : 1, ...(line ? { line: [p[0] - (q[0] - p[0]) * k * t[0], p[1] - (q[1] - p[1]) * k * t[0], (q[0] - p[0]) * k, (q[1] - p[1]) * k] } : {}), t: line || free ? t : cuts(t, Math.PI / 4), sign: o === O.TopAbs_FORWARD ? 1 : -1 });
+      const free = !line && !own && [oc.GeomAbs_CurveType.GeomAbs_BSplineCurve, oc.GeomAbs_CurveType.GeomAbs_BezierCurve].includes(ad.GetType());
+      out.push({ ad, ...(own ? { flat: own.at, cubic: own.cubic } : {}), sub: own ? own.sub : free ? split(ad.Degree(), ad.IsRational()) : 1, ...(line ? { line: [p[0] - (q[0] - p[0]) * k * t[0], p[1] - (q[1] - p[1]) * k * t[0], (q[0] - p[0]) * k, (q[1] - p[1]) * k] } : {}), t: line || free ? t : cuts(t, Math.PI / 4), sign: o === O.TopAbs_FORWARD ? 1 : -1 });
     }
   } finally {
     ex.delete();
@@ -191,10 +193,44 @@ function evaluator(oc: OC, ad: OC, type: unknown): Eval {
 
 type Basis = { /** první řídicí bod */ i: number; n: number[]; d: number[] };
 
+/** úsek uzlové posloupnosti, ve kterém leží `t` (první, za jehož koncem už `t` není) */
+function spanAt(U: number[], p: number, c: number, t: number): number {
+  let [lo, hi] = [p, c - 1];
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (t >= U[m + 1]) lo = m + 1;
+    else hi = m;
+  }
+  return lo;
+}
+
+type Scratch = { i: number; n: Float64Array; d: Float64Array; low: Float64Array };
+const scratch = (p: number): Scratch => ({ i: 0, n: new Float64Array(p + 1), d: new Float64Array(p + 1), low: new Float64Array(p + 1) });
+/** totéž co `basisAt` do připravených polí – bodů obrysu jsou miliony a pole na každý bod zahltila uvolňování paměti (MO28-105) */
+function basisInto(U: number[], p: number, c: number, t: number, o: Scratch): void {
+  const s = spanAt(U, p, c, t);
+  const { n: N, d, low } = o;
+  N[0] = 1;
+  low[0] = 1;
+  for (let j = 1; j <= p; j++) {
+    if (j === p) for (let k = 0; k < j; k++) low[k] = N[k];
+    let saved = 0;
+    for (let k = 0; k < j; k++) {
+      const r1 = U[s + k + 1] - t;
+      const l1 = t - U[s + 1 - j + k];
+      const q = N[k] / (r1 + l1);
+      N[k] = saved + r1 * q;
+      saved = l1 * q;
+    }
+    N[j] = saved;
+  }
+  for (let k = 0; k <= p; k++) d[k] = p * ((k > 0 ? low[k - 1] / (U[s + k] - U[s + k - p]) : 0) - (k < p ? low[k] / (U[s + k + 1] - U[s + k + 1 - p]) : 0));
+  o.i = s - p;
+}
+
 /** nenulové bázové funkce B-spline stupně `p` a jejich derivace v `t` (uzlová posloupnost `U`, `c` řídicích bodů) */
 function basisAt(U: number[], p: number, c: number, t: number): Basis {
-  let s = p;
-  while (s < c - 1 && t >= U[s + 1]) s++;
+  const s = spanAt(U, p, c, t);
   const N = [1];
   let low = [1];
   for (let j = 1; j <= p; j++) {
@@ -213,6 +249,76 @@ function basisAt(U: number[], p: number, c: number, t: number): Basis {
 }
 
 /**
+ * Obrys v (u, v) z řídicích bodů: čelo kola s 200 zuby má 1 200 hran a každý bod obrysu stál šest volání jádra (polovina času
+ * objemu). Kontrola proti jádru ve dvou místech; když nesedí, čte se dál z jádra.
+ */
+function flatSpline(oc: OC, ad: OC, xy: ((p: object) => Vec3) | null): { at: NonNullable<Side["flat"]>; t: number[]; sub: number; cubic: boolean } | null {
+  if (ad.GetType() !== oc.GeomAbs_CurveType.GeomAbs_BSplineCurve) return null;
+  // krátká křivka má málo bodů – načíst její řídicí body by trvalo déle než se zeptat jádra (roh řetězového kola)
+  if ((ad.NbKnots() as number) < 6) return null;
+  const g = ad.BSpline();
+  const P = new oc.gp_Pnt2d(0, 0);
+  const V = new oc.gp_Vec2d(0, 0);
+  try {
+    if (g.IsPeriodic()) return null;
+    const [a, b] = [ad.FirstParameter() as number, ad.LastParameter() as number];
+    const [n, deg, rational] = [g.NbPoles() as number, g.Degree() as number, g.IsRational() as boolean];
+    const pole = new Float64Array(n * 3); // bod × váha, váha
+    for (let i = 0; i < n; i++) {
+      const p = g.Pole(i + 1);
+      const h = rational ? (g.Weight(i + 1) as number) : 1;
+      const [x, y] = xy ? xy(p) : [p.X() as number, p.Y() as number];
+      pole[3 * i] = x * h;
+      pole[3 * i + 1] = y * h;
+      pole[3 * i + 2] = h;
+      p.delete();
+    }
+    const K = Array.from({ length: g.NbKnots() as number }, (_, i) => new Array<number>(g.Multiplicity(i + 1)).fill(g.Knot(i + 1))).flat();
+    const x = scratch(deg);
+    const at = (t: number, q: Float64Array) => {
+      basisInto(K, deg, n, t, x);
+      let u = 0;
+      let v = 0;
+      let h = 0;
+      let du = 0;
+      let dv = 0;
+      let dh = 0;
+      for (let i = 0; i <= deg; i++) {
+        const o = 3 * (x.i + i);
+        u += x.n[i] * pole[o];
+        v += x.n[i] * pole[o + 1];
+        h += x.n[i] * pole[o + 2];
+        du += x.d[i] * pole[o];
+        dv += x.d[i] * pole[o + 1];
+        dh += x.d[i] * pole[o + 2];
+      }
+      q[0] = u / h;
+      q[1] = v / h;
+      q[2] = (du - dh * q[0]) / h;
+      q[3] = (dv - dh * q[1]) / h;
+    };
+    const q = new Float64Array(4);
+    for (const f of [0.23, 0.81]) {
+      const t = a + (b - a) * f;
+      at(t, q);
+      ad.D1(t, P, V);
+      const w = [P.X(), P.Y(), V.X(), V.Y()];
+      const size = 1 + Math.hypot(w[0], w[1]);
+      const slope = 1 + Math.hypot(w[2], w[3]);
+      if (!w.every((x, k) => Math.abs(x - q[k]) < (k < 2 ? 1e-11 * size : 1e-9 * slope))) return null;
+    }
+    // křivka je hladká mezi uzly
+    const knots = K.filter((x, i) => x > a + 1e-12 && x < b - 1e-12 && x !== K[i - 1]);
+    return { at, t: [a, ...knots, b], sub: split(deg, rational), cubic: deg <= 3 && !rational };
+  } catch (bug0) {
+    noteBug(bug0, "spline-mass.flatSpline");
+    return null;
+  } finally {
+    for (const x of [g, P, V]) x.delete();
+  }
+}
+
+/**
  * Vysunutý B-spline: bod a tečna křivky z řídicích bodů (VE28-13 – skříň s tvarovými žebry se jinak ptala jádra na statisíce
  * bodů). Výsledek se porovná s jádrem ve třech místech; když nesedí, počítá dál jádro.
  */
@@ -227,25 +333,33 @@ function extrudedSpline(ad: OC, read: (u: number, v: number) => Float64Array): (
     own.delete();
     const turn = g.IsPeriodic() ? ((g.SetNotPeriodic(), g.LastParameter() - g.FirstParameter()) as number) : 0;
     const [n, deg, rational] = [g.NbPoles() as number, g.Degree() as number, g.IsRational() as boolean];
-    const pole = Array.from({ length: n }, (_, i) => {
+    const xyz = xyzReader();
+    const pole = new Float64Array(n * 4); // bod × váha, váha
+    for (let i = 0; i < n; i++) {
       const p = g.Pole(i + 1);
       const h = rational ? (g.Weight(i + 1) as number) : 1;
-      const o = [p.X() * h, p.Y() * h, p.Z() * h, h];
+      const [x, y, z] = xyz(p);
+      pole.set([x * h, y * h, z * h, h], 4 * i);
       p.delete();
-      return o;
-    });
+    }
     const K = Array.from({ length: g.NbKnots() as number }, (_, i) => new Array<number>(g.Multiplicity(i + 1)).fill(g.Knot(i + 1))).flat();
     const [a, b] = [ad.FirstUParameter() as number, ad.LastUParameter() as number];
     const dir = read(a, 0).slice(6, 9);
     const from = K[deg];
+    const x = scratch(deg);
+    const s = new Float64Array(4);
+    const d = new Float64Array(4);
     const at = (u: number, q: Float64Array) => {
-      const x = basisAt(K, deg, n, turn ? u - Math.floor((u - from) / turn) * turn : u);
-      const [s, d] = [[0, 0, 0, 0], [0, 0, 0, 0]];
-      for (let i = 0; i <= deg; i++)
+      basisInto(K, deg, n, turn ? u - Math.floor((u - from) / turn) * turn : u, x);
+      s.fill(0);
+      d.fill(0);
+      for (let i = 0; i <= deg; i++) {
+        const o = 4 * (x.i + i);
         for (let k = 0; k < 4; k++) {
-          s[k] += x.n[i] * pole[x.i + i][k];
-          d[k] += x.d[i] * pole[x.i + i][k];
+          s[k] += x.n[i] * pole[o + k];
+          d[k] += x.d[i] * pole[o + k];
         }
+      }
       for (let k = 0; k < 3; k++) {
         q[k] = s[k] / s[3];
         q[3 + k] = (d[k] - d[3] * q[k]) / s[3];
@@ -275,12 +389,14 @@ function extrudedSpline(ad: OC, read: (u: number, v: number) => Float64Array): (
 function bsplineNet(b: OC): Eval["at"] {
   const [nu, nv, p, q] = [b.NbUPoles(), b.NbVPoles(), b.UDegree(), b.VDegree()] as number[];
   const rational = b.IsURational() || b.IsVRational();
+  const xyz = xyzReader();
   const poles = new Float64Array(nu * nv * 4); // body × váha, váha
   for (let i = 0; i < nu; i++)
     for (let j = 0; j < nv; j++) {
       const g = b.Pole(i + 1, j + 1);
       const h = rational ? (b.Weight(i + 1, j + 1) as number) : 1;
-      poles.set([g.X() * h, g.Y() * h, g.Z() * h, h], (i * nv + j) * 4);
+      const [x, y, z] = xyz(g);
+      poles.set([x * h, y * h, z * h, h], (i * nv + j) * 4);
       g.delete();
     }
   const seq = (n: number, knot: (i: number) => number, mult: (i: number) => number) => Array.from({ length: n }, (_, i) => new Array<number>(mult(i + 1)).fill(knot(i + 1))).flat();
@@ -295,25 +411,45 @@ function bsplineNet(b: OC): Eval["at"] {
     };
   };
   const [bu, bv] = [memo(U, p, nu), memo(V, q, nv)];
+  // integruje se podél u při stálém v: řádky sítě se pro dané v sečtou jednou (hodnota a derivace podle v), bod je pak jen křivka v u
+  const row = new Float64Array(nu * 8);
+  const done = new Int32Array(nu);
+  let turn = 0;
+  let last = NaN;
+  let y: Basis = { i: 0, n: [], d: [] };
   return (u, v, w) => {
-    const [x, y] = [bu(u), bv(v)];
+    if (v !== last) {
+      last = v;
+      turn++;
+      y = bv(v);
+    }
+    const x = bu(u);
     w.fill(0);
     let [h, hu, hv] = [0, 0, 0];
-    for (let i = 0; i <= p; i++)
-      for (let j = 0; j <= q; j++) {
-        const o = ((x.i + i) * nv + y.i + j) * 4;
-        const [a, c, e] = [x.n[i] * y.n[j], x.d[i] * y.n[j], x.n[i] * y.d[j]];
-        for (let k = 0; k < 3; k++) {
-          const z = poles[o + k];
-          w[k] += a * z;
-          w[3 + k] += c * z;
-          w[6 + k] += e * z;
+    for (let i = 0; i <= p; i++) {
+      const at = x.i + i;
+      const o = at * 8;
+      if (done[at] !== turn) {
+        done[at] = turn;
+        row.fill(0, o, o + 8);
+        for (let j = 0; j <= q; j++) {
+          const from = (at * nv + y.i + j) * 4;
+          for (let k = 0; k < 4; k++) {
+            row[o + k] += y.n[j] * poles[from + k];
+            row[o + 4 + k] += y.d[j] * poles[from + k];
+          }
         }
-        if (!rational) continue;
-        h += a * poles[o + 3];
-        hu += c * poles[o + 3];
-        hv += e * poles[o + 3];
       }
+      const [n, d] = [x.n[i], x.d[i]];
+      for (let k = 0; k < 3; k++) {
+        w[k] += n * row[o + k];
+        w[3 + k] += d * row[o + k];
+        w[6 + k] += n * row[o + 4 + k];
+      }
+      h += n * row[o + 3];
+      hu += d * row[o + 3];
+      hv += n * row[o + 7];
+    }
     if (rational)
       for (let k = 0; k < 3; k++) {
         w[k] /= h;
@@ -323,12 +459,33 @@ function bsplineNet(b: OC): Eval["at"] {
   };
 }
 
+/** součty z `runningSums` pro rovinu od `u0` do `u`: A(u) = P + u·D, normála stálá */
+function planeSums(line: (u: number) => Float64Array, flip: number, u0: number): (u: number, t: Float64Array) => void {
+  const q = Float64Array.from(line(u0)); // bod v u0, směr u (3–5), směr v (6–8)
+  const [dx, dy, dz] = [q[3], q[4], q[5]];
+  const n = [dy * q[8] - dz * q[7], dz * q[6] - dx * q[8], dx * q[7] - dy * q[6]];
+  const f = flip * (q[0] * n[0] + q[1] * n[1] + q[2] * n[2]);
+  const size = Math.hypot(n[0], n[1], n[2]);
+  const d = [dx, dy, dz];
+  const pairs = [[0, 0], [1, 1], [2, 2], [0, 1], [0, 2], [1, 2]];
+  return (u, t) => {
+    const h = u - u0;
+    t[0] = f * h;
+    t[1] = size * h;
+    for (let k = 0; k < 3; k++) t[2 + k] = f * h * (q[k] + (d[k] * h) / 2);
+    for (let k = 0; k < 6; k++) {
+      const [a, b] = pairs[k];
+      t[5 + k] = f * h * (q[a] * q[b] + ((q[a] * d[b] + q[b] * d[a]) * h) / 2 + (d[a] * d[b] * h * h) / 3);
+    }
+  };
+}
+
 /**
  * VE28-13: vnitřní integrál od `cells[0]` do `u` u ploch S = A(u) + v·B se stálým B. Normála na v nezávisí a S·n také ne, takže
  * stačí součty f, |n|, f·A a f·A·A podél u; závislost na v se dopočítá. Skříň s řadou otvorů procházela pro každý bod obrysu
  * celý obvod znovu (těžiště a objem střední skříně 34 s).
  */
-function runningSums(line: (u: number) => Float64Array, cells: number[], g: { x: number[]; w: number[] }, flip: number): (u: number, v: number, w: number, sum: Float64Array) => void {
+function runningSums(line: (u: number) => Float64Array, cells: number[], g: { x: number[]; w: number[] }, flip: number, plane = false): (u: number, v: number, w: number, sum: Float64Array) => void {
   const [bx, by, bz] = line(cells[0]).slice(6, 9);
   /** f, |n|, f·Ax, f·Ay, f·Az, f·Axx, f·Ayy, f·Azz, f·Axy, f·Axz, f·Ayz přes [a, b] přičtené do `o` */
   const add = (a: number, b: number, o: Float64Array) => {
@@ -354,16 +511,21 @@ function runningSums(line: (u: number) => Float64Array, cells: number[], g: { x:
     add(cells[i - 1], cells[i], t);
     table.push(t);
   }
+  // rovina: f je stálé a bod lineární v u – součet je mnohočlen
+  const flat = plane ? planeSums(line, flip, cells[0]) : null;
   const t = new Float64Array(N);
   return (u, v, w, sum) => {
-    let [lo, hi] = [0, cells.length - 1];
-    while (hi - lo > 1) {
-      const m = (lo + hi) >> 1;
-      if (cells[m] <= u) lo = m;
-      else hi = m;
+    if (flat) flat(u, t);
+    else {
+      let [lo, hi] = [0, cells.length - 1];
+      while (hi - lo > 1) {
+        const m = (lo + hi) >> 1;
+        if (cells[m] <= u) lo = m;
+        else hi = m;
+      }
+      t.set(table[lo]);
+      if (u !== cells[lo]) add(cells[lo], u, t);
     }
-    t.set(table[lo]);
-    if (u !== cells[lo]) add(cells[lo], u, t);
     const [f, area, x, y, z] = t;
     const [X, Y, Z] = [v * bx, v * by, v * bz];
     sum[0] += (w * f) / 3;
@@ -399,8 +561,23 @@ export function addFace(oc: OC, face: OC, sum: Float64Array): void {
   const flip = face.Orientation() === oc.TopAbs_Orientation.TopAbs_REVERSED ? -1 : 1;
   const d = new Float64Array(9);
   const ev = evaluator(oc, ad, type);
+  const F = new Float64Array(4);
+  /** souřadnice `k` (0 = u, 1 = v) bodu obrysu */
+  const uvAt = (s: Side, t: number, k: 0 | 1): number => {
+    if (s.line) return s.line[k] + t * s.line[2 + k];
+    if (s.flat) {
+      s.flat(t, F);
+      return F[k];
+    }
+    s.ad.D0(t, P2);
+    return k ? P2.Y() : P2.X();
+  };
   const uv = (s: Side, t: number): [number, number] => {
     if (s.line) return [s.line[0] + t * s.line[2], s.line[1] + t * s.line[3]];
+    if (s.flat) {
+      s.flat(t, F);
+      return [F[0], F[1]];
+    }
     s.ad.D0(t, P2);
     return [P2.X(), P2.Y()];
   };
@@ -409,14 +586,14 @@ export function addFace(oc: OC, face: OC, sum: Float64Array): void {
     // začátek vnitřního integrálu: libovolné pevné u (uprostřed obrysu – kratší cesta)
     let [lo, hi] = [Infinity, -Infinity];
     for (const s of list) for (const t of s.t) {
-      const u = uv(s, t)[0];
+      const u = uvAt(s, t, 0);
       lo = Math.min(lo, u);
       hi = Math.max(hi, u);
     }
     const u0 = lo;
     const refine = (raw: number[]) => (trigU ? cuts(raw, Math.PI / 3) : subU > 1 ? parts(raw, subU) : raw);
     // rovina, válec a vysunutá křivka: přímka plochy má všude stejný směr – vnitřní integrál se sečte jen jednou
-    const straight = ev.line && type !== S.GeomAbs_Cone ? runningSums(ev.line, refine([u0, ...uk.filter((x) => x > u0 + 1e-12 && x < hi - 1e-12), Math.max(hi, u0 + 1e-12)]), inG, flip) : null;
+    const straight = ev.line && type !== S.GeomAbs_Cone ? runningSums(ev.line, refine([u0, ...uk.filter((x) => x > u0 + 1e-12 && x < hi - 1e-12), Math.max(hi, u0 + 1e-12)]), inG, flip, plane) : null;
     const inner = (u: number, v: number, w: number) => {
       if (straight) return straight(u, v, w, sum);
       if (u === u0) return;
@@ -444,7 +621,8 @@ export function addFace(oc: OC, face: OC, sum: Float64Array): void {
     };
     for (const s of list) {
       if (s.line && Math.abs(s.line[3]) < 1e-14) continue; // dv = 0
-      const outG = s.line && inG !== G8 ? G6 : G8;
+      // rovina s obrysem do 3. stupně: integrand je mnohočlen nejvýš 11. stupně, šest bodů stačí přesně
+      const outG = (s.line && inG !== G8) || (plane && s.cubic) ? G6 : G8;
       // úseky obrysu navíc dělené tam, kde přejde uzel plochy
       const t = [s.t[0]];
       for (let i = 1; i < s.t.length; i++) {
@@ -452,12 +630,14 @@ export function addFace(oc: OC, face: OC, sum: Float64Array): void {
         const pa = uv(s, a);
         const pb = uv(s, b);
         const x: number[] = [];
-        for (const [q, k] of [...uk.map((q) => [q, 0]), ...vk.map((q) => [q, 1])]) {
+        for (let j = 0; j < uk.length + vk.length; j++) {
+          const k = j < uk.length ? 0 : 1;
+          const q = k ? vk[j - uk.length] : uk[j];
           if ((pa[k] - q) * (pb[k] - q) >= 0) continue;
           let [l, h] = [a, b];
           for (let n = 0; n < 40; n++) {
             const m = (l + h) / 2;
-            if ((uv(s, m)[k] - q) * (pa[k] - q) > 0) l = m;
+            if ((uvAt(s, m, k) - q) * (pa[k] - q) > 0) l = m;
             else h = m;
           }
           x.push((l + h) / 2);
@@ -474,6 +654,11 @@ export function addFace(oc: OC, face: OC, sum: Float64Array): void {
           if (s.line) {
             const [u, v] = uv(s, x);
             inner(u, v, w * s.line[3]);
+            continue;
+          }
+          if (s.flat) {
+            s.flat(x, F);
+            if (Math.abs(w * F[3]) > 1e-15) inner(F[0], F[1], w * F[3]);
             continue;
           }
           s.ad.D1(x, P2, V2);

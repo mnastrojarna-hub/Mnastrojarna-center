@@ -1,0 +1,20 @@
+nový díl "Těleso světlometu"
+číslo "H02"
+materiál PC
+barva #4b4d51
+skica XZ odsazení -160: čára 1372 1128 r 6 1462 1132 r 6 1484 1118 r 10 1502 1096 r 10 1558 940 r 8 1524 930 r 10 1446 985 r 20 1402 1050 r 10 uzavřít
+vysunout 320
+skica YZ odsazení 1300: čára -152 1108 r 8 -100 1140 r 8 100 1140 r 8 152 1108 r 8 74 926 r 10 -74 926 r 10 uzavřít
+vysunout 300 průnik
+# dutina
+skica YZ odsazení 1355: čára -108 1106 r 8 108 1106 r 8 54 996 r 8 -54 996 r 8 uzavřít
+vysunout 124 odebrat
+# prohlubeň hlavního světla a šachta radaru
+skica YZ odsazení 1488: čára -92 1088 r 10 0 1106 r 20 92 1088 r 10 74 1046 r 10 28 1030 r 10 -28 1030 r 10 -74 1046 r 10 uzavřít
+vysunout 80 odebrat
+skica YZ odsazení 1524: čára -26 1004 r 6 26 1004 r 6 22 972 r 6 -22 972 r 6 uzavřít
+vysunout 80 odebrat
+# chladicí žebra
+kvádr 26 3 30 v 1430 -31.5 1112 odebrat
+pole 7 rozteč 10 směr Y
+stav

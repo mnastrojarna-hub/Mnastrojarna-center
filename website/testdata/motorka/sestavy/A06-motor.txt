@@ -1,0 +1,48 @@
+otevřít "Kliková skříň.mcad"
+otevřít "Víko spojky.mcad"
+otevřít "Víko generátoru.mcad"
+otevřít "Kryt řetězového kolečka.mcad"
+otevřít "Skříň sání.mcad"
+otevřít "Chladič oleje.mcad"
+otevřít "Čerpadlo chladicí kapaliny.mcad"
+otevřít "Válec motoru.mcad"
+otevřít "Hlava válce.mcad"
+otevřít "Víko hlavy válce.mcad"
+otevřít "Šroub M6×16 ISO 7380.mcad"
+# souřadnice celé motorky; osa klikové hřídele X 869, Z 411
+nová sestava "Motor V2 75°"
+číslo "A06"
+vložit "Kliková skříň" v 0 0 0 ukotvit
+vložit "Víko spojky" v 0 0 0
+vložit "Víko generátoru" v 0 0 0
+vložit "Kryt řetězového kolečka" v 0 0 0
+vložit "Skříň sání" v 0 0 0
+vložit "Chladič oleje" v 0 0 0
+vložit "Čerpadlo chladicí kapaliny" v 946 97.2 322
+vložit "Válec motoru" v 869 0 411 otočení 0 37.5 0 jako "M05-1"
+vložit "Hlava válce" v 869 0 411 otočení 0 37.5 0 jako "M06-1"
+vložit "Víko hlavy válce" v 869 0 411 otočení 0 37.5 0 jako "M07-1"
+vložit "Válec motoru" v 869 0 411 otočení 0 -37.5 180 jako "M05-2"
+vložit "Hlava válce" v 869 0 411 otočení 0 -37.5 180 jako "M06-2"
+vložit "Víko hlavy válce" v 869 0 411 otočení 0 -37.5 180 jako "M07-2"
+vložit "Šroub M6×16 ISO 7380" v 676 -110.2 330 otočení 90 0 0 jako "N02-1"
+vložit "Šroub M6×16 ISO 7380" v 670 -110.2 421 otočení 90 0 0 jako "N02-2"
+vložit "Šroub M6×16 ISO 7380" v 776 -110.2 490 otočení 90 0 0 jako "N02-3"
+vložit "Šroub M6×16 ISO 7380" v 926 -110.2 460 otočení 90 0 0 jako "N02-4"
+vložit "Šroub M6×16 ISO 7380" v 930 -110.2 378 otočení 90 0 0 jako "N02-5"
+vložit "Šroub M6×16 ISO 7380" v 878 -110.2 338 otočení 90 0 0 jako "N02-6"
+vložit "Šroub M6×16 ISO 7380" v 792 110.2 352 otočení -90 0 0 jako "N02-7"
+vložit "Šroub M6×16 ISO 7380" v 792 110.2 466 otočení -90 0 0 jako "N02-8"
+vložit "Šroub M6×16 ISO 7380" v 850 110.2 496 otočení -90 0 0 jako "N02-9"
+vložit "Šroub M6×16 ISO 7380" v 920 110.2 484 otočení -90 0 0 jako "N02-10"
+vložit "Šroub M6×16 ISO 7380" v 950 110.2 416 otočení -90 0 0 jako "N02-11"
+vložit "Šroub M6×16 ISO 7380" v 860 110.2 330 otočení -90 0 0 jako "N02-12"
+vložit "Šroub M6×16 ISO 7380" v 1017.42 -84 706.266 otočení 0 37.5 0 jako "N02-13"
+vložit "Šroub M6×16 ISO 7380" v 720.584 84 706.266 otočení 0 -37.5 0 jako "N02-14"
+vložit "Šroub M6×16 ISO 7380" v 1017.42 84 706.266 otočení 0 37.5 0 jako "N02-15"
+vložit "Šroub M6×16 ISO 7380" v 720.584 -84 706.266 otočení 0 -37.5 0 jako "N02-16"
+vložit "Šroub M6×16 ISO 7380" v 1115.79 -84 630.779 otočení 0 37.5 0 jako "N02-17"
+vložit "Šroub M6×16 ISO 7380" v 622.208 84 630.779 otočení 0 -37.5 0 jako "N02-18"
+vložit "Šroub M6×16 ISO 7380" v 1115.79 84 630.779 otočení 0 37.5 0 jako "N02-19"
+vložit "Šroub M6×16 ISO 7380" v 622.208 -84 630.779 otočení 0 -37.5 0 jako "N02-20"
+stav

@@ -1,0 +1,29 @@
+otevřít "Držák stupačky levý.mcad"
+otevřít "Držák stupačky pravý.mcad"
+otevřít "Stupačka řidiče.mcad"
+otevřít "Řadicí páka.mcad"
+otevřít "Brzdová páka.mcad"
+otevřít "Boční stojan.mcad"
+otevřít "Držák stupačky spolujezdce levý.mcad"
+otevřít "Držák stupačky spolujezdce pravý.mcad"
+otevřít "Stupačka spolujezdce.mcad"
+otevřít "Kryt motoru spodní.mcad"
+otevřít "Šroub M10×20 ISO 4017.mcad"
+# souřadnice celé motorky
+nová sestava "Stupačky, páky a stojan"
+číslo "A15"
+vložit "Držák stupačky levý" v 0 0 0 ukotvit
+vložit "Držák stupačky pravý" v 0 0 0
+vložit "Stupačka řidiče" v 614 178 294 jako "X01-1"
+vložit "Stupačka řidiče" v 614 -178 294 otočení 0 0 180 jako "X01-2"
+vložit "Řadicí páka" v 0 0 0
+vložit "Brzdová páka" v 0 0 0
+vložit "Boční stojan" v 0 0 0
+vložit "Držák stupačky spolujezdce levý" v 0 0 0
+vložit "Držák stupačky spolujezdce pravý" v 0 0 0
+vložit "Stupačka spolujezdce" v 420 176 460 otočení 0 -16 0 jako "X08-1"
+vložit "Stupačka spolujezdce" v 420 -176 460 otočení 0 -16 180 jako "X08-2"
+vložit "Kryt motoru spodní" v 0 0 0
+vložit "Šroub M10×20 ISO 4017" v 626 164.2 350 otočení -90 0 0 jako "N09-1"
+vložit "Šroub M10×20 ISO 4017" v 626 -164.2 350 otočení 90 0 0 jako "N09-2"
+stav

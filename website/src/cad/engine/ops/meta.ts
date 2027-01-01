@@ -6,7 +6,7 @@ import { coded, say, type OpHandler } from "./util";
 import { supplyWord } from "../../bom-model";
 import { designationNote, materialOpen, materialOpenLine, noteText, withClass } from "../../material-designation";
 import { massSaid } from "../../agent-mass";
-import { withMass } from "../../mass-model";
+import { gradeDensity, withMass } from "../../mass-model";
 import { fmt } from "../../agent-asm";
 import { classifyNote, docNameIssue, titleDataLabel, titleHint } from "../../drawing-notes-rules";
 import { scopedError, scopedText } from "../codes";
@@ -87,7 +87,7 @@ export const metaOp: OpHandler<"meta"> = async (op, ctx) => {
     const note = designationNote(patch.materialName, d.material);
     if (note?.code === "material.class" || note?.code === "material.class-family") {
       // označení s rozpoznanou třídou: hustota podle třídy (EN AW-6082 → hliník) – ℹ material.class (5.2 č. 37)
-      say(ctx, tr("✓ materiál „{0}“ = označení do razítka, třída „{1}“ ({2} g/cm³)", patch.materialName, cls.label, cls.density));
+      say(ctx, tr("✓ materiál „{0}“ = označení do razítka, třída „{1}“ ({2} g/cm³)", patch.materialName, cls.label, gradeDensity(cls.id, patch.materialName)));
       coded(ctx, note.code, { args: note.args });
     } else if (materialOpen(patch.materialName)) {
       say(ctx, materialOpenLine()); // Q26-14d: „?“ = otevřená otázka, ne označení – bez ⚠ o hustotě

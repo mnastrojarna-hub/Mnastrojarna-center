@@ -1,0 +1,9 @@
+nový díl "Blatník přední"
+číslo "F20"
+materiál PA6
+barva #5d5f64
+skica YZ: spline -67.5 296 -67 326 -58 346 -34 356 0 358.5 34 356 58 346 67 326 67.5 296; čára 67.5 296 64.5 296 otevřená; spline 64.5 296 64 325 55.5 343 33 353 0 355.5 -33 353 -55.5 343 -64 325 -64.5 296; čára -64.5 296 -67.5 296 otevřená
+rotovat osa Y
+skica XZ odsazení -100: čára 300 206 r 10 292 236 160 420 -34 420 -14 250 r 10 40 268 r 60 110 262 r 40 170 232 uzavřít
+vysunout 200 průnik
+stav

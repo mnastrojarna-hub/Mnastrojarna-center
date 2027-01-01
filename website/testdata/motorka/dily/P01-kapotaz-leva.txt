@@ -1,0 +1,20 @@
+nový díl "Kapotáž levá"
+číslo "P01"
+materiál PP
+barva #e03930
+# plocha volného tvaru z příčných řezů, potom tloušťka a boční obrys
+skica YZ odsazení 590: spline 132 600 150 700 142 800 112 900 80 1000 60 1080
+skica YZ odsazení 700: spline 160 600 178 700 168 800 132 900 98 1000 72 1080
+skica YZ odsazení 800: spline 195 600 212 700 206 800 170 900 128 1000 98 1080
+skica YZ odsazení 930: spline 222 600 245 700 246 800 224 900 178 1000 138 1080
+skica YZ odsazení 1060: spline 228 600 252 700 263 800 258 900 228 1000 190 1080
+skica YZ odsazení 1200: spline 222 600 248 700 260 800 258 900 232 1000 196 1080
+skica YZ odsazení 1330: spline 190 600 214 700 226 800 224 900 203 1000 172 1080
+skica YZ odsazení 1450: spline 130 600 152 700 166 800 168 900 155 1000 130 1080
+prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3","Skica 4","Skica 5","Skica 6","Skica 7","Skica 8"]
+prvek surf.thicken thickness=3 side=normal mode=new
+skica XZ odsazení -400: čára 604 704 r 4 690 750 r 20 762 784 r 16 788 820 r 12 764 850 r 14 690 868 r 3 706 880 930 1004 r 16 1019 989 r 4 1041 930 1046 932 1030 996 r 10 1050 1014 1112 1041 r 20 1180 1044 1330 1022 1396 1012 r 10 1434 984 r 4 1290 924 1190 878 1050 794 988 748 r 14 975 712 r 14 992 690 r 6 916 640 r 14 868 636 r 40 700 678 uzavřít
+vysunout 395 průnik
+trubka ohýbaná 7 0 r 1 body 1196.00 242.25 1036.06; 1192.00 205.85 1019.94 odebrat
+trubka ohýbaná 7 0 r 1 body 1336.44 233.50 972.56; 1323.56 196.74 963.44 odebrat
+stav

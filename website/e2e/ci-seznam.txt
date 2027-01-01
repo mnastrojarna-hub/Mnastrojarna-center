@@ -62,6 +62,7 @@ cad-w26-klik-dily ONLY=plech|svarence
 cad-w26-klik-vystup
 cad-w27-okna
 cad-w27-ukazky
+cad-w28-ukazka
 cad-w27-vykres2d W27_JEN=pc-dxf
 cad-w27-vykres2d W27_JEN=pc-dwg
 cad-w27-vykres2d W27_JEN=tel-dxf
@@ -69,6 +70,15 @@ cad-w27-vykres2d W27_JEN=tel-dwg
 cad-w27-lista E2E_WHO=PC
 cad-w27-lista E2E_WHO=telefon
 cad-perf-responsive
+cad-w28-okno
+cad-w28-okno-prace
+cad-w28-velky-list
+cad-w28-zmena
+cad-w28-stejne-dily
+cad-w20-3d
+cad-nowebgl
+w26vykon/cad-perf-reopen
+w26vykon/cad-perf-export
 cad-w27-velke E2E_WHO=PC
 cad-w27-velke E2E_WHO=telefon
 cad-w27-motogo ONLY=pc
@@ -116,3 +126,11 @@ web-menu
 cad-w28-razitko
 cad-w28-potrubi
 cad-w28-teplo
+cad-w28-tunel
+cad-w28-kanaly
+cad-w28-hydraulika
+cad-w28-pneumatika
+cad-w28-obvody
+cad-w28-elektronika
+cad-soft-pick
+cad-w28-klikani

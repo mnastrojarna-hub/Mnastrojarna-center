@@ -293,9 +293,9 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await p.waitForTimeout(800);
     const shown = (await inspectPanel(p)) && (await p.evaluate(() => [...document.querySelectorAll('main [data-okno-panel="info"]')].some((d) => d.innerText.includes('Komponenta · Čep'))));
     ok(shown && (await ribbonBtn(p, 'Vlastnosti'))?.active === true, '#2 v sestavě: klik na komponentu ve stromu ukáže panel Vlastnosti (jak slibuje mikronávod)');
-    await treeRow(p, 'Čep');
+    await p.keyboard.press('Escape'); // druhý klik na vybraný díl už výběr neruší (MO28-93)
     await p.waitForTimeout(500);
-    ok(!(await inspectPanel(p)), '#2 zrušení výběru ve stromu panel skryje');
+    ok(!(await inspectPanel(p)), '#2 zrušení výběru (Esc) panel skryje');
   }
 
   if (want(3)) {
@@ -447,8 +447,8 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await clickTab(pe, 'Assembly');
     await clickRibbon(pe, 'Locating ring');
     await pe.waitForTimeout(800);
-    await clickRibbon(pe, 'ISO 4762 screw');
-    await clickMenu(pe, 'M8 × 20');
+    // od vlny 26 vloží tlačítko šroubu rovnou poslední rozměr; jiný se vybírá v rozbalené skupině (dřív klik otevřel nabídku)
+    await clickRibbon(pe, 'M8 × 20');
     await pe.waitForTimeout(800);
     await clickRibbon(pe, 'New part');
     await pe.waitForTimeout(1500);

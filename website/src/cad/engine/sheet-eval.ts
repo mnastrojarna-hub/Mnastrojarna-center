@@ -16,11 +16,13 @@
  * `drawingMemo` pamatuje poslední výsledky jádra pro tentýž dokument, popis a volby listu: vyhodnocení bloku a pozdější
  * export PDF (CLI `--formats`) téhož listu se nepočítají dvakrát (projekce sestavy trvá desítky sekund).
  */
+import { breathe } from "../w28rychlost/breathe";
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
 import { missingBlobs } from "../blobs";
 import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DETACHED_KEY, DIM_DUP_KEY, DIM_UNBOUND_KEY, DIMS_INCOMPLETE_KEY, SECTION_MISS_BADGE, isTextOfKey, issuesOf, type DrawingIssue } from "../drawing-issues";
 import { getLang, tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation } from "../types";
+import { withinPolys } from "../w28rychlost/big-sheet";
 import { contentKey } from "../w28pamet/content-key";
 import { codeDef, codeText, type Code, type CodeLevel } from "./codes";
 import type { KernelApi } from "./kernel";
@@ -50,7 +52,7 @@ export function drawingMemo(kernel: Pick<KernelApi, "drawing">): DrawingCompute 
       return hit.res;
     }
     const res = await kernel.drawing(doc, meta, opts);
-    scope.entries = [{ key, kernel, res }, ...scope.entries.filter((m) => !matches(m))].slice(0, scope.limit);
+    scope.entries = withinPolys([{ key, kernel, res }, ...scope.entries.filter((m) => !matches(m))], (m) => m.res.polys?.length ?? 0, scope.limit);
     return res;
   };
 }
@@ -153,8 +155,10 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   // kóty předlohy porovná protokol (kolo 4, OPP2-18)
   const { isControlSheet } = await import("../reference/print");
   const ctl = isControlSheet(doc, s);
+  await breathe();
   // kontrola kót pro výrobu: úplnost, tolerance a řetězce kót
   if (!ctl) out.push(...(await dimSheetIssues(doc, s, res, o)).map((i) => sheetIssue(i, name)));
+  await breathe();
   // ruční kóty, které po změně modelu neodpovídají geometrii (vlna 22, bod 20): ⚠ drawing.dim-detached – jinak „✓ bez nálezů“ nad visící kótou
   const det = await dimAttachSheetIssue(s, res, o);
   if (det) out.push(sheetIssue(det, name));
@@ -168,13 +172,16 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   const od = sheetOutdated(doc, s);
   const moved = od ? pendingOf(res.views, s.annotations).moved : [];
   if (od && moved.length) out.push(sheetIssue(outdatedIssue(s, od, moved), name));
+  await breathe();
   // překryvy celého listu (vlna 22, bod 17): balónky, odkazy, texty, kóty, geometrie, tabulky, rám → ⚠ drawing.overlap s počtem a radou
   const ov = await sheetOverlapIssue(doc, s, res, o, o2.knownTexts, { idx, compute, extras: await extras() });
   if (ov) out.push(sheetIssue(ov, name));
+  await breathe();
   // odkazová čára poznámky přes jiný pohled / izometrii / přes půl listu (C2, vlna 24 kolo 3) → ⚠ drawing.overlap
   const { leaderIssue } = await import("../drawing-notes-place");
   const li = leaderIssue(res, s.annotations, s.id);
   if (li) out.push(sheetIssue(li, name));
+  await breathe();
   // pravidla poznámek výkresu (vlna 23, R1/R4/R5/R7): ⚠ za text agenta, ℹ za ruční text – žádné „✓ bez nálezů“ nad
   // výkresem s 10 poznámkami, s tvrdostí v poznámce nebo s listem jen s poznámkami
   const { notesSheetIssues } = await import("../drawing-agent");
@@ -211,6 +218,7 @@ export async function sheetOverlapIssue(doc: CadDoc, s: NonNullable<CadDoc["draw
   let anns = s.annotations;
   if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart, false, res.views)?.annotations ?? anns;
   const all = fullOverlaps(withAnnotations(res, anns)); // MO28-63: stejný počet jako hodnocení listu
+  await breathe();
   overlapMemo.set(s.id, { key: sheetKey(doc, s), total: all.total }); // řádek D `overlaps=` = všechny překryvy listu
   // poznámky, jejichž překryv / přesah už ohlásil příkaz výkresu (s id poznámky), se v hlášení listu neopakují
   const ov = withoutKnownTexts(all, knownTexts);

@@ -138,6 +138,9 @@ describe("w26 nálezy konstruktéra – norma a čitelnost listu z PDF", async (
     expect(longChain(chain)).toEqual(["18", "22", "30", "15", "25"]);
     const [a, b] = [titles.find((t) => /DETAIL A/.test(t.s))!, titles.find((t) => /DETAIL B/.test(t.s))!];
     expect(detailOrder({ ...page, texts: page.texts.map((t) => (t === a ? { ...t, x: b.x } : t === b ? { ...t, x: a.x } : t)) })).toBe(true);
+    // po řádcích: první detail nahoře vpravo, ostatní pod ním → v pořádku; první dole → ne
+    const row = (y: number) => detailOrder({ ...page, texts: page.texts.map((t) => (t === a ? { ...t, x: b.x + 200, y } : t)) });
+    expect([row(b.y - 100), row(b.y + 100)]).toEqual([false, true]);
   }, 240_000);
 
   it("B9, B11: shodné průměry 2× Ø30, pozice sestavy 1-2-3 v řadě", async () => {

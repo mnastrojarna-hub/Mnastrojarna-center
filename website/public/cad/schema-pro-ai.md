@@ -2829,7 +2829,8 @@ k výběru. `window.mcad.selection()` vrátí výběr (`{ id: "F3", kind: "face"
 oddělit i `;` nebo `,`), `vyber F4 přidat` (jako Ctrl + klik), `vyber Čep:F3` / `vyber comp:Čep` v sestavě,
 `vyber nic` (zruší), samotné `vyber` výběr vypíše (EN `select F3 E2 / select F4 add / select none`, DE
 `auswählen …`). Je-li v sestavě víc stejně pojmenovaných komponent (dvakrát vložený díl), id je pořadí komponenty:
-`#2:F3`, `comp:#2` (vrací je i `selection()` po kliknutí, platí i pro `měřit`); samotný víceznačný název
+`#2:F3`, `comp:#2` (vrací je i `selection()` po kliknutí, platí i pro `měřit`), u stejných dílů v jedné podsestavě
+i pořadí v ní: `comp:#1/Kostka#2`; samotný víceznačný název
 skončí chybou s výčtem. Výběr převezmou **tlačítka** Zaoblit / Sražení / Skica na pásu karet a „+ aktuální výběr“
 v otevřeném formuláři prvku – **textové příkazy výběr nečtou**: `zaoblit 3` bez `hrany` zaoblí všechny hrany
 (je-li vybraná hrana, protokol na to upozorní řádkem „! … zpracují se všechny hrany …“).
@@ -5112,7 +5113,8 @@ na jednom řádku. Plochy se zadávají pravidlem (`horní`, `-X`, `válcové`) 
 | `síla horní 0 0 -1000` | celková síla na plochu v N |
 | `tlak válcové 5` | MPa, kladný tlačí na plochu |
 | `moment F2 0 0 20` | N·m |
-| `otáčky 3000 osa X [bod x y z]` | odstředivé zatížení, ot/min |
+| `otáčky 3000 osa X [bod x y z]` | odstředivé zatížení, ot/min; samotné otáčky podporu nepotřebují |
+| `lopatky F12;F13 118 0,35 kg poloměr 480` | tah lopatek k otáčkám: plochy jedné drážky, počet, hmotnost jedné, poloměr jejího těžiště v mm |
 | `tíha -Z`, `zrychlení x y z` | vlastní tíha, m/s² |
 | `ohřátí 80` | teplotní napětí při ohřátí o 80 °C |
 | `cykly 1e6 [střídavě] [povrch broušený]` | únava: zatížení 0 → největší, `střídavě` tah a tlak |
@@ -5129,6 +5131,15 @@ pevnost podpora -X síla +X 0 0 -400 cykly 1e6 střídavě
 pevnost kmity 3 podpora -X
 ```
 
+- **Rotující díl (disk, kolo, hřídel)**: stačí `pevnost otáčky 3500 osa X`. Díl drží sám sebe, podporu nezadávejte – vetknutá díra
+  by napětí zkreslila. Nevyvážený díl příkaz odmítne: vyvažte ho, nebo zadejte podporu.
+- Disk s pravidelně rozmístěnými drážkami nebo děrami se počítá na nejmenším souměrném výseku (`sector=1/118` ve výpisu), výsledek
+  platí pro celý díl. Souměrnost se pozná z tvaru sama.
+- **Disk s lopatkami**: `pevnost otáčky 3500 osa X lopatky F3;F4;F5 118 0,252 kg poloměr 424`. Stačí plochy jedné drážky, ostatní se najdou
+  samy; tah se opře jen o boky, které lopatku drží proti vytržení. Hmotnost a těžiště lopatky dá `měřit těleso` (`m`, `com`).
+  Když počet nesedí s počtem drážek, příkaz se neprovede.
+- `u.radial` je zvětšení poloměru za otáčení (vůle nad lopatkami); `u.max` počítá i naklopení a posun podél osy.
+
 - Počítá se dvěma sítěmi. Když se napětí po zjemnění ještě mění, výpis to řekne (`strength.mesh`) – ostrý vnitřní roh zaoblete podle
   skutečného dílu, v ostrém rohu napětí roste bez konce.
 - Přímo u vetknuté plochy je špička přehnaná; výpis proto uvede i největší napětí dál od ní.
@@ -5136,6 +5147,67 @@ pevnost kmity 3 podpora -X
   EN AW-6082…) má mez kluzu a pevnost sama; u neznámé se mez **nevymýšlí** (`strength.no-limit`) – doplňte `Re=` a `Rm=`.
 - Výpočet je pružný, při 20 °C, pro jeden stejnorodý díl bez vůlí a předpětí. Kmity nepočítají ztužení otáčkami. **Neříkejte z něj
   „díl vydrží“ bez výhrady** – je to podklad pro návrh, nenahrazuje posudek podle normy ani zkoušku.
+
+## Aerodynamický tunel (`tunel …`)
+
+**`tunel <tekutina> rychlost … [směr …] [nahoru …] [dovoleno …]`** (EN `windtunnel`, DE `windkanal`; v aplikaci Nástroje › Analýza ›
+Výpočty › Aerodynamický tunel) spočítá obtékání otevřeného dílu nebo sestavy: odpor, vztlak, součinitele, tlak na povrchu. Model nemění.
+
+| zápis | význam |
+|---|---|
+| `vzduch 20`, `voda 15` | tekutina a její teplota (°C) |
+| `tekutina hustota 1100 viskozita 5 cP` | vlastní tekutina |
+| `rychlost 30 m/s`, `rychlost 90 km/h` | rychlost volného proudu |
+| `směr +X`, `směr 1 0 0.2` | kam tekutina proudí (bez zadání +X) |
+| `nahoru +Z` | kterým směrem se měří vztlak (bez zadání +Z) |
+| `dovoleno 5 N` | nejvyšší dovolený odpor – proti němu je závěr |
+| `plocha 0.01 m2`, `délka 100 mm` | vlastní vztažná plocha a délka; bez nich průmět proti proudu a jeho kratší rozměr |
+| `rychle`, `jemně` | hrubší síť (desítky sekund až 3 minuty), jemnější síť (několik až 15 minut); plochý nebo dlouhý díl trvá déle |
+| `obrázek` | barevný obrázek tlaku na povrchu (PNG) |
+
+```
+tunel vzduch 20 rychlost 30 m/s směr +X nahoru +Z dovoleno 5 N
+tunel voda 15 rychlost 0.02 m/s směr -Y jemně obrázek
+```
+
+- První řádek výsledku je závěr: `VYHOVUJE`, `NEVYHOVUJE`, `VYHOVUJE S VÝHRADOU` nebo `NEPOSOUZENO`. **Předejte ho beze změny.** Nevyhovující hlásí
+  `tunnel.fail`, výhrada `tunnel.warn`; strojově `verdict=`, `drag=`, `drag.err=`, `cd=`, `reliable=yes|no`, `doubts=`.
+- **`reliable=no` znamená, že číslo odporu nesmíte předat jako spolehlivé.** U Reynoldsova čísla nad mezí sítě (`re.max`) výpočet vrstvu
+  u stěny nezachytí. Kapesní díl ve vzduchu je nad mezí už při pár metrech za sekundu. Obraz proudění a porovnání podobných tvarů
+  slouží k orientaci, přesné číslo dá měření nebo tabulky.
+- Počítá se dvakrát, na hrubší a jemnější síti; `drag.err` je nejistota z jejich rozdílu, z času a z okrajů tunelu.
+- Nad 0,3 rychlosti zvuku (u vzduchu asi 100 m/s) příkaz výpočet odmítne, stlačitelnost nepočítá.
+- Bez země a stěn tunelu, hladký povrch, díl se nehýbe ani nechvěje. V sestavě se obtékají všechny viditelné díly najednou.
+
+## Proudění uvnitř dílu (`proudění …`)
+
+**`proudění <tekutina> vstup … průtok … [výstup …] [dovoleno …]`** (EN `flow`, DE `strömung`; v aplikaci Nástroje › Analýza ›
+Výpočty › Proudění v dílu) spočítá tekutinu v kanálech otevřeného dílu: tlakovou ztrátu, rozdělení průtoku do výstupů, rychlost a tlak.
+Model nemění. Nejdřív vypište otvory příkazem `proudění otvory`, čísla z něj pak použijte ve výpočtu.
+
+| zápis | význam |
+|---|---|
+| `proudění otvory` | seznam otvorů: číslo, průměr nebo plocha, plocha F, hrana E, střed |
+| `voda 20`, `olej 46 40`, `vzduch 20` | tekutina a teplota (°C); u oleje třída ISO VG a teplota |
+| `tekutina hustota 1100 viskozita 5 cP` | vlastní kapalina |
+| `vstup 1 průtok 20 l/min`, `vstup F5 rychlost 2 m/s` | vstup; otvor = číslo ze seznamu, plocha nebo hrana; vstupů může být víc |
+| `výstup 2 tlak 2 bar` | výstup a přetlak na něm (bez zadání 0); jediný zbylý otvor je výstup sám |
+| `dovoleno 0,5 bar` | nejvyšší dovolená tlaková ztráta – proti ní je závěr |
+| `rychle`, `jemně` | hrubší síť, jemnější síť |
+| `obrázek` | barevný obrázek tlaku na stěnách kanálu (PNG) |
+
+```
+proudění otvory
+proudění voda 20 vstup 1 průtok 6 l/min výstup 2
+proudění olej 46 40 vstup 1 průtok 20 l/min výstup 2 výstup 3 dovoleno 0,5 bar
+```
+
+- Otvory, které v příkazu nejsou, se berou jako **zazátkované** – výsledek je vypíše. Otvor musí ústit do rovinné plochy.
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí `flow.channel-fail`, výhrada `flow.channel-warn`;
+  strojově `dp=` (ztráta celkového tlaku v Pa), `dp.err=`, `out.flow=` (otvor:l/min), `reliable=yes|no`, `doubts=`.
+- **`reliable=no` znamená, že ztrátu nesmíte předat jako spolehlivou.** Nad Reynoldsovým číslem 2000 je proudění turbulentní a vrstvu
+  u stěny síť nezachytí; pro rovné trubky a kolena pak použijte `potrubí`.
+- Počítá se dvakrát, na hrubší a jemnější síti; `dp.err` je nejistota z jejich rozdílu a z ustálení v čase.
 
 ## Teplo v dílu (`teplo …`)
 
@@ -5176,6 +5248,76 @@ teplo teplota -X 200 teplota +X 20 pevnost podpora -X
 - Vlastnosti platí pro 20 °C, sálání, tání a dotyk mezi díly se nepočítají; o kolik by sálání chlazení zvýšilo, program napíše.
 - U ohřevu v čase se napětí počítá pro konec času i pro okamžik s největším rozdílem teplot a hlásí se větší z nich.
 
+## Elektrický obvod (`obvod …`)
+
+**`obvod <prvek>; <prvek>; … [volby]`** (EN `circuit`, DE `schaltung`; v aplikaci Nástroje › Analýza › Výpočty › Elektrický obvod)
+spočítá stejnosměrný nebo střídavý ustálený stav, průběh v čase, úbytek napětí, jištění a motory. Díl k tomu být nemusí. Vše je na
+jednom řádku, prvky odděluje středník. **Prvek = jméno, uzly, hodnota;** druh určí první písmeno jména. První uzel zdroje je plus,
+uzel `0` (nebo `N`, `GND`) je zem. Předpony: `m` = mili, `M` = mega, `u` = mikro, `4k7` = 4700.
+
+| zápis | význam |
+|---|---|
+| `U1 A 0 24 V [Ri 0.1]` | stejnosměrný zdroj, Ri = vnitřní odpor |
+| `U1 L N 230 V 50 Hz [fáze 30] [Ri 0.2] [Li 0.1 mH]` | střídavý zdroj, efektivní hodnota |
+| `U1 A 0 skok 24 V v 5 ms`, `U1 A 0 obdélník 24 V 1 kHz střída 30` | skok a obdélník (jen se slovem `čas`) |
+| `G1 L1 L2 L3 N 400 V 50 Hz` | třífázová síť, sdružené napětí |
+| `I1 A 0 2 A` | zdroj proudu, proud teče ven z prvního uzlu |
+| `R1 A B 100`, `R1 A 0 2 kW 230 V` | odpor; topení příkonem a napětím |
+| `L1 A B 10 mH [R 0.5]`, `C1 B 0 100 uF [počátek 5 V]` | cívka s odporem vinutí, kondenzátor |
+| `Z1 A N 2 kW 230 V cos 0.8` | spotřebič ze štítku |
+| `S1 A B sepnout 5 ms [rozepnout 20 ms]`, `S1 A B sepnuto` | spínač |
+| `F1 A B B16`, `F1 A B gG16` | jistič B, C, D; pojistka gG |
+| `W1 A B 2x25 m 2.5 mm2 [Cu] [70 °C] [Iz 21 A]` | vodič; `2x` = tam i zpět, Iz = dovolený proud z tabulky uložení |
+| `T1 A 0 B 0 230/24` | ideální transformátor: primár, sekundár, převod |
+| `M1 A 0 dc R 0.5 L 1 mH k 0.05 J 1e-4 zátěž 0.2 Nm` | stejnosměrný motor; místo k štítek `24 V 5 A 3000 ot/min` |
+| `M1 A B C async 4 kW 400 V 8.2 A 1440 ot/min cos 0.83 [zátěž 80 %] [rozběh 6.5]` | asynchronní motor ze štítku, jen ustálený stav |
+| `R1 L1,L2,L3 N 10` | seznam uzlů udělá tři stejné prvky (R1.1, R1.2, R1.3) |
+| `čas 50 ms [; od ustáleného]` | průběh; začne z klidu, nebo z ustáleného stavu |
+| `dovoleno 3 %`, `zkrat K; vypnutí 0.4 s` | nejvyšší úbytek ve vedení; posouzení zkratu v uzlu K |
+| `graf [B] [I(R1)] [n(M1)]`, `schéma` | obrázky SVG k výstupům |
+
+Elektronika – druh bloku je slovo za uzly:
+
+| zápis | význam |
+|---|---|
+| `D1 A K [0.7 V 10 mA] [Rs 0.05] [max 1 A]`, `D1 K A zener 5.1 V [5 mA] [Rz 10]`, `LED1 A K 2 V 20 mA` | anoda, katoda; napětí při proudu, nebo `Is` a `n`; Zenerova dioda pracuje katodou k plusu |
+| `Q1 C B E npn beta 100 [Ua 100 V] [Cbe 20 pF] [Cbc 5 pF]` | bipolární tranzistor, i `pnp` |
+| `M1 D G S nmos Uth 2 V K 0.5`, `M1 D G S nmos Uth 2 V Ron 0.1 při 10 V` | MOSFET, i `pmos`; K v A/V² |
+| `OZ1 P M Y [zisk 1e5] [mez 12 V] [GBW 1 MHz] [přeběh 0.5 V/us] [Ro 50]` | operační zesilovač: vstup +, vstup −, výstup; `mez 0 5 V` = dolní a horní |
+| `KOMP1 P M Y mez 0 5 V` | komparátor |
+| `H1 A B Y nand [5 V] [zpoždění 10 ns]` | hradla and, or, nand, nor, xor, xnor, not, buf; poslední uzel je výstup |
+| `KO1 D C Q QN dko`, `tko`, `jkko` (J K C), `rsko` (S R) | klopné obvody, hodiny na náběžnou hranu |
+| `CT1 C R Q0 Q1 Q2 Q3 čítač [modulo 10]`, `CS1 A Y ton 10 ms` (`tof`, `tp`) | čítač s nulováním, časovače |
+| `AD1 X [D0 …] ad 10 bit 5 V [vzorek 1 ms]`, `DA1 D0 D1 D2 D3 Y da 5 V` | převodníky |
+| `PID1 Y X pid žádaná 3 V Kp 2 [Ti 10 ms] [Td 1 ms] mez 0 24 V vzorek 1 ms` | regulátor: měřená hodnota, akční výstup |
+| `Y1 X výstup 24 V; program 1 ms; stav TOPI Y1=24; stav CEKA Y1=0; přechod TOPI CEKA když U(T) > 12` | program: stavy a podmínky (uzel, `AD1`, `t` = čas ve stavu, `a`, `nebo`) |
+| `B1 A B pt100 80 °C`, `ntc 10k 3950 80 °C`, `4-20mA rozsah 0 10 hodnota 4`, `B1 P 0 A B tenzo 350 2 mV/V 50 %`, `B1 A B enkodér 100 600 ot/min` | snímače |
+| `frekvence 10 Hz 1 MHz [výstup C] [vstup U2]` | zesílení a fáze proti kmitočtu kolem pracovního bodu |
+
+```
+obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; čas 50 ms; graf
+obvod U1 L N 230 V 50 Hz Ri 0.2; F1 L A B16; W1 A K 2x25 m 2.5 mm2 Iz 21 A; R1 K N 2 kW 230 V; dovoleno 3 %; zkrat K
+obvod G1 L1 L2 L3 N 400 V 50 Hz; F1 L1,L2,L3 A,B,C D16; M1 A B C async 4 kW 400 V 8.2 A 1440 ot/min cos 0.83 rozběh 6.5
+obvod U1 A 0 12 V 50 Hz; D1 A B Rs 0.05; C1 B 0 1 mF; R1 B 0 220; čas 60 ms; graf
+obvod U1 X 0 0.5 V; R1 X M 1k; R2 M Y 10k; OZ1 0 M Y
+obvod PID1 Y X pid žádaná 3 V Kp 2 Ti 10 ms mez 0 24 V vzorek 1 ms; R1 X Y 10k; C1 Y 0 1 uF; čas 80 ms
+```
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí `circuit.fail`, výhrada `circuit.warn`;
+  strojově `u=` (uzel:napětí, u střídavého i fáze), `i=`, `p=`, `drop.pct=`, `short.i=`, `balance.err=` (% rozdílu bilance),
+  `verdict=ok|warn|bad|open`, `reliable=yes|no`. Kladný proud teče prvkem z prvního uzlu do druhého, kladný výkon prvek bere.
+- **Je to výpočet, ne schválený návrh:** zapojení, průřezy a ochrany kontroluje elektrikář s oprávněním. Tabulky norem program
+  neobsahuje – dovolený proud vodiče podle uložení zadejte jako Iz, jinak posoudí jen vodič volně ve vzduchu a výsledek má výhradu.
+- `reliable=no` = výsledek je orientační a řádek řekne proč (zkrat bez vnitřního odporu zdroje, jiskra při rozepnutí cívky, motor
+  daleko od jmenovitého bodu). Čas vypnutí jističe a pojistky je vždy pásmo nejdřív až nejpozději.
+- Chybné zadání řekne kde a co opravit: uzel bez cesty k zemi, zkratovaný zdroj, smyčka zdrojů, chybějící hodnota, neznámý prvek.
+- Stejnosměrný a střídavý zdroj smí být v obvodu zároveň. S polovodiči je střídavý výsledek malosignálový: velký signál program
+  odmítne a chce `čas`, hraniční označí jako orientační.
+- Když se pracovní bod nenajde, není stabilní nebo číslicová část kmitá, program odmítne a nedá číslo. Spočítejte pak průběh v čase.
+- Strojově navíc `part=` (stav součástky), `part.p=` (ztráta), `logic=`, `state=`, `gain=`, `f.low=`, `f.high=`.
+- Modely platí při 27 °C, bez vlastního ohřevu a s typickými hodnotami; skutečná součástka má velký rozptyl. Tyristory a průběh
+  asynchronního motoru v čase zatím neumí.
+
 ## Potrubí a hydraulika (`potrubí …`, `hydraulika válec …`)
 
 **`potrubí <kapalina> <průtok> <úseky> [volby]`** (EN `pipe`, DE `rohrleitung`; v aplikaci Nástroje › Analýza › Potrubí a hydraulika)
@@ -5212,8 +5354,92 @@ hydraulika válec 63/36 tlak 160 bar průtok 40 l/min zdvih 400 síla 40 kN
 - Co program doplnil sám (teplota, drsnost, otevřená nádrž), vypíše řádkem `ℹ`. Bez tlaku na vstupu neposoudí odpařování, bez NPSH
   čerpadla neposoudí kavitaci a řekne to.
 - Laminární tok počítá 64/Re, turbulentní Colebrook–White; mezi Re 2300 a 4000 bere vyšší ztrátu a upozorní. Plyn se počítá se
-  změnou hustoty při stálé teplotě a jen do 0,3 rychlosti zvuku. Tlakové rázy, var a pevnost trubky nepočítá.
-- `hydraulika válec píst/pístnice` dá sílu, rychlost, čas zdvihu, průtok z druhé strany a výkon oběma směry. Vzpěr pístnice nepočítá.
+  změnou hustoty při stálé teplotě a jen do 0,3 rychlosti zvuku. Var a pevnost trubky nepočítá, tlakový ráz počítá `hydraulika ráz`.
+- `hydraulika válec píst/pístnice` dá sílu, rychlost, čas zdvihu, průtok z druhé strany a výkon oběma směry. Vzpěr pístnice nepočítá. Pohyb v čase je v kapitole Hydraulika v čase.
+
+## Hydraulika v čase (`hydraulika válec | servo | akumulátor | ráz | kroky`)
+
+**`hydraulika …`** (EN `hydraulics`, DE `hydraulik`; v aplikaci Nástroje › Analýza › Výpočty › Hydraulika v čase) počítá pohyb
+hydraulického válce v čase, servo s řízením polohy, vydání akumulátoru, tlakový ráz a sled více válců. Díl k tomu být nemusí.
+`hydraulika válec` jen s tlakem, průtokem, zdvihem a silou zůstává ustáleným výpočtem; v čase se počítá, jakmile zadání obsahuje
+čerpadlo, rozvaděč, hmotnost, vedení nebo jiný údaj o pohybu (nebo slova `v čase`).
+**Průměry a zdvih jsou v mm, délka vedení v m, tlaky jsou přetlaky v bar, průtoky v l/min.**
+
+| zápis | význam |
+|---|---|
+| `válec 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min` | píst/pístnice, zdvih, tlak přepouštěcího ventilu, průtok čerpadla – **povinné** |
+| `regulace`, `objemová 95 mechanická 92` | čerpadlo s regulací tlaku; účinnosti v % (jinak 95 a 92) |
+| `rozvaděč [4/3 zavřený] 60 l/min 5 bar`, `přestavení 30 ms` | průtok z katalogu při ztrátě na **jedné hraně**; se 4/3 i `zastavit 200` |
+| `hmotnost 500`, `sklon 90`, `síla 30 kN [tahem]` | břemeno v kg, sklon osy (90 = vysouvá nahoru), odpor proti vysouvání (tahem = proti zasouvání) |
+| `tření 500 N [rozjezd 700]`, `účinnost 95` | změřené tření nebo účinnost válce; jinak odhad |
+| `hadice 12 délka 3`, `trubka 12 délka 3 stěna 1.5` | vedení na každé straně: odpor, pružnost i setrvačnost sloupce |
+| `škrcení [vysouvání|zasouvání] 20 l/min 10 bar`, `škrcení přívod …`, `… clona 2` | škrticí ventil se zpětným; běžně škrtí odvod |
+| `tlumení 20 [clona 1]` | tlumení v koncích v mm; bez clony si jehlu seřídí výpočet |
+| `akumulátor 10 l plnicí 90 bar [izotermicky|adiabaticky]` | dusík za čerpadlem; bez určení se počítají obě meze |
+| `protitlak 5 bar`, `netěsnost 0.1 l/min` | odpad; netěsnost pístu při tlaku čerpadla |
+| `jednočinný`, `pružina 500 800` | vrací pružina, síla zasunuto a vysunuto v N |
+| `olej 46 40 °C`, `vzduch 1 %`, `modul 1400 MPa` | viskozita, nerozpuštěný vzduch a modul pružnosti oleje bez vzduchu |
+| `dovoleno 2 s`, `dopad 0.1 m/s`, `nejvýš 250 bar`, `cykly 10/min` | meze, proti kterým je závěr; cykly pro střední příkon a teplo |
+| `servo … ventil 40 l/min 70 bar frekvence 60 Hz útlum 0.7 z 100 na 300 zesílení 15 přesnost 0.5` | průtok ventilu z katalogu při spádu na **obou hranách** (servo 70 bar, proporcionální 10 bar); zesílení v 1/s |
+| `akumulátor 10 l plnicí 90 bar z 160 bar na 100 bar clona 5 potřeba 2 l` | kolik oleje vydá a za jak dlouho; místo clony `průtok 60 l/min` |
+| `ráz trubka 12 délka 10 stěna 1.5 průtok 40 l/min tlak 100 bar zavření 5 ms dovoleno 200 bar` | tlaková špička při zavření ventilu na konci potrubí |
+| `kroky A+ B+ prodleva 0.2 s B- A- … válec A 63/36 zdvih 400 válec B …` | sled; `A+&B+` najednou; údaje před prvním `válec` platí pro všechny |
+| `graf` | graf polohy, rychlosti a tlaků, nebo krokový diagram (SVG) k výstupům |
+
+```
+hydraulika válec 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min rozvaděč 60 l/min 5 bar hmotnost 500 síla 30 kN hadice 12 délka 3 dovoleno 2.5 s
+hydraulika servo 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min ventil 40 l/min 70 bar z 100 na 300 zesílení 15 přesnost 0.5 hmotnost 500
+hydraulika akumulátor 10 l plnicí 90 bar z 160 bar na 100 bar clona 5 potřeba 2 l
+hydraulika ráz trubka 12 délka 10 stěna 1.5 průtok 40 l/min tlak 100 bar zavření 5 ms dovoleno 200 bar
+hydraulika kroky A+ B+ B- A- tlak 160 bar čerpadlo 40 l/min válec A 63/36 zdvih 400 síla 30 kN válec B 40/22 zdvih 200 dovoleno 6 s
+```
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí `hydro.fail`, výhrada `hydro.warn`; strojově
+  `out.time=`, `out.time.min=`, `out.time.max=`, `out.p.peak=` (stejně `in.…`), `shaft=`, `heat=`, `p.max=`, `verdict=ok|warn|bad|open`.
+- **Čas předávejte s rozptylem** `time.min` až `time.max`: vzduch v oleji, tření a průtoky z katalogu se na stroji liší.
+- **`reliable=no` znamená orientační výsledek** – zadání je mimo ověřený rozsah a závěr říká proč.
+- Chladič dimenzujte podle `heat.mean=` (vyžaduje `cykly`). Tlakovou špičku porovnejte s dovoleným tlakem hadic a válce z katalogu.
+- Nepočítá ohřev oleje během cyklu, vzpěr pístnice ani pulzace čerpadla. Schéma ISO 1219 program zatím nekreslí.
+
+## Pneumatika (`pneumatika válec | nádoba | návrh | kroky`)
+
+**`pneumatika …`** (EN `pneumatics`, DE `pneumatik`; v aplikaci Nástroje › Analýza › Výpočty › Pneumatika) počítá pneumatický válec
+v čase, navrhne ho podle úlohy, spočítá plnění nádoby a sled kroků více válců. Díl k tomu být nemusí. Vše je na jednom řádku.
+**Průměry, zdvih a hadice jsou v mm, délka hadice v m, tlaky jsou přetlaky v bar, vodivost C v dm³/(s·bar) podle ISO 6358.**
+
+| zápis | význam |
+|---|---|
+| `válec 50/20 zdvih 200 tlak 6 bar` | píst/pístnice, zdvih, přetlak zdroje |
+| `rozvodič C 5 b 0.3`, `rozvodič Qn 750 l/min` | průtok z katalogu – **povinný**; Qn = 6 → 5 bar; bez b se bere 0,3 |
+| `rozvodič 3/2 …`, `jednočinný`, `pružina 100 150` | jednočinný válec; síla pružiny zasunuto a vysunuto v N |
+| `rozvodič 5/3 zavřený|odvětraný|natlakovaný C 5 zastavit 100` | povel do střední polohy v místě 100 mm – kde válec opravdu zastaví |
+| `přestavení 20 ms`, `hadice 6 délka 2` | doba přestavení, hadice na každé straně |
+| `hmotnost 20`, `sklon 90`, `síla 300 N [tahem]` | břemeno v kg, sklon osy (90 = vysouvá nahoru), odpor proti vysouvání (tahem = proti zasouvání) |
+| `tření 60 N [rozjezd 80]` | změřené tření; bez něj odhad podle průměru a rychlosti |
+| `škrcení 1`, `škrcení vysouvání 1 škrcení zasouvání 0.8`, `škrcení přívod 1` | škrticí ventil se zpětným, C škrcení; běžně škrtí odvod |
+| `tlumení 20 [C 0.2]` | tlumení v koncích v mm; bez C si jehlu nastaví výpočet |
+| `vzdušník 5 l přívod C 2` | zdroj se vzdušníkem; bez přívodu tlak klesá |
+| `vysunout`, `zasunout` | jen jeden směr |
+| `dovoleno 0.6 s`, `dopad 0.2 m/s`, `cykly 20/min` | meze, proti kterým je závěr; cykly pro spotřebu |
+| `nádoba 10 l plnění|vyprázdnění tlak 6 bar z 0 bar do 5 bar` | čas plnění; průchod `tryska 2 [součinitel 0.8]`, `C 1 b 0.3` nebo `hadice 6 délka 2` |
+| `návrh síla 500 N [tahem] zdvih 200 čas 0.5 s tlak 6 bar` | průměr z ISO 15552 / 6432, vzpěr, rozvodič, škrcení, tlumení, spotřeba |
+| `kroky A+ B+ prodleva 0.2 s B- A- … válec A 50/20 zdvih 200 válec B …` | sled; `A+&B+` najednou; údaje před prvním `válec` platí pro všechny |
+| `graf` | graf polohy, rychlosti a tlaků, nebo krokový diagram (SVG) k výstupům |
+
+```
+pneumatika válec 50/20 zdvih 200 tlak 6 bar rozvodič C 5 b 0.3 hmotnost 20 hadice 6 délka 2 škrcení 1 tlumení 20 dovoleno 1 s
+pneumatika návrh síla 500 N zdvih 200 čas 0.5 s tlak 6 bar hmotnost 20 sklon 90 cykly 20/min
+pneumatika nádoba 10 l plnění tlak 6 bar do 5 bar tryska 2 dovoleno 20 s
+pneumatika kroky A+ B+ B- A- tlak 6 bar rozvodič C 5 škrcení 1 válec A 50/20 zdvih 200 válec B 32/12 zdvih 100 dovoleno 3 s
+```
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí `pneu.fail`, výhrada `pneu.warn`; strojově
+  `out.time=`, `out.time.min=`, `out.time.max=`, `out.v.impact=` (stejně `in.…`), `air=`, `verdict=ok|warn|bad|open`.
+- **Čas vždy předávejte s rozptylem** `time.min` až `time.max`: tření, výměna tepla a průtok z katalogu se na stroji liší.
+- **`reliable=no` znamená orientační výsledek** – zadání je mimo ověřený rozsah (tlak nad 10 bar, rychlost nad 3 m/s, trhavý pomalý
+  pohyb, dlouhá hadice) a závěr to říká slovy.
+- Když válec nedojede, závěr řekne, kde stojí a proč. Co program doplnil sám, vypíše řádkem `ℹ`.
+- Výpočet nahrazuje odhad, ne katalog: dovolenou energii dopadu, boční síly a životnost ověřte u výrobce válce.
 
 ## Kontrola modelu, porovnání s referencí a třídy kolizí (`kontrola`, `porovnat`, `kolize`)
 

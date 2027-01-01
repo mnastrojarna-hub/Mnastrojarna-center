@@ -30,6 +30,7 @@ import { fitColumns } from "./w28vykresy2/bom-widths";
 import { dimDigits } from "./w28vykresy2/computed-size";
 import { axisRuns, radialCentre } from "./w28vykresy2/radial-axes";
 import { ringOutline } from "./w28vykresy2/round-outline";
+import { facing } from "./w28rychlost/facing";
 import { asmStruts, partRibs, strutsInAsm } from "./w28vykresy2/strut-bodies";
 import { absoluteSection, sectionCoord, sectionMiss, sectionOffsetRange } from "./drawing-section";
 import type { DrawingIssue } from "./drawing-issues";
@@ -56,7 +57,7 @@ import { fastBounds } from "./fastbox";
 import { curveArcs2d, dropSeams } from "./w27vykres/curve-seams";
 import { edgePaths, splitPaths } from "./w27velky/edge-paths";
 import { partHlr, type PartHlr } from "./w28pamet/one-hlr";
-import { kernelMissesOutline, meshHide, wantsMeshHide } from "./w28motor/mesh-hide";
+import { allowMeshError, kernelMissesOutline, meshHide, wantsMeshHide } from "./w28motor/mesh-hide";
 import { explodeShape, type ExplodedShape } from "./w27vykres/explode-shape";
 import { uniqueLines } from "./w27vykres/explode";
 import { balancedShift } from "./w27vykres/balance";
@@ -65,6 +66,7 @@ import { edgePoints, edgeSteps } from "./w28motor/edge-points";
 import { drawStep } from "./w27velky/progress";
 import { short, taped, tapeLacks, tapeReplay } from "./w27ukazky/tape";
 import { plainMesh } from "./w28rychlost/plain-mesh";
+import { BIG_SHEET, LAZY_DXF } from "./w28rychlost/big-sheet";
 import { bigView, dropScene, sceneOf, type Geo, type PartView } from "./w27velky/view";
 import { breatheNow } from "./kernel-breathe";
 import { thinLine } from "./w28vykresy2/whole-edges";
@@ -478,7 +480,7 @@ export type DrawingResult = {
    */
   balloons?: { pos: number; x: number; y: number; id?: string; view?: string; a?: Vec2; r?: number; mode?: "auto" | "moved" | "locked"; assigned?: "user" | "auto"; lost?: boolean }[];
   /** souhrn pozic: nevešlé, křížení odkazových čar, pozice přiřazené pohledu, který na listu není */
-  balloonInfo?: { lost: number; crossings: number; missingView: number[]; /** odkaz vede přes jiný díl (N22-08) */ through?: number[] };
+  balloonInfo?: { lost: number; crossings: number; missingView: number[]; /** odkaz vede přes jiný díl (N22-08) */ through?: number[]; /** díl v žádném pohledu není vidět – chybí řez (MO28-96) */ hidden?: number[]; /** díl celý uvnitř obrysu jiného dílu – zvenku nejvýš škvírou */ inside?: number[] };
   /** tabulky listu (razítko, kusovník – i jeho další sloupce, tabulka děr, pružin, revizí) – obdélníky pro kontrolu překryvů */
   tables?: { kind: "title" | "bom" | "holes" | "springs" | "tubes" | "tech" | "revisions" | "r23" | "points"; x: number; y: number; w: number; h: number }[];
   /** body obrysu vypsané v tabulce (w28vykresy2/profile-table.ts) */
@@ -1570,6 +1572,7 @@ const NO_GEO: Geo = { lines: [], arcs: [], ents: [] };
 const partOf =
   (what: "all" | "sharp" | "tan"): PartView =>
   (shape, cam, hidden, tol, soon) => {
+    allowMeshError(shape, 2 * tol);
     const raw = rawView(shape, cam, what !== "all");
     if (hidden || soon) hiddenGeom(raw, shape);
     else if (raw.hiddenSrc) {
@@ -2131,7 +2134,7 @@ function sectionCut(shape: r.Shape3D, plane: PlaneName, offset: number, cam: Cam
       return null;
     };
     const keep = occ ? (i: number) => side(i) ?? (uncut ? uncut.keep(i, planes) : false) : uncut && ((i: number) => uncut.keep(i, planes));
-    cuts.set(ck, (cut = booleanEach(shape, r.makeBox(bLo, bHi) as r.Shape3D, "cut", keep)));
+    cuts.set(ck, (cut = booleanEach(shape, r.makeBox(bLo, bHi) as r.Shape3D, "cut", keep, { lo: bLo, hi: bHi })));
     if (occ) occsOf(cut, occ);
     projectionStats.sectionParts = crossed;
   }
@@ -2158,10 +2161,10 @@ function makeSectionRaw(shape: r.Shape3D, plane: PlaneName, offset: number, cam:
   const whole = uncut?.outlines(planes).map((o) => ({ name: o.name, polys: o.polys.map((l) => l.map((q) => proj(cam, q))) }));
   return { view, split, ...faces, ...(whole?.length ? { whole } : {}) };
 }
-/** řezné plochy tvaru bez promítání obrazu (rameno sestavy – w28vykresy2/strut-bodies.ts) */
-function sectionFaces(shape: r.Shape3D, sec: SectionOpt, cam: Cam, circles: () => Circle[]): FaceLoops | null {
+/** řezné plochy tvaru bez promítání obrazu (žebra dílu – w26vykres/ribs.ts, rameno sestavy – w28vykresy2/strut-bodies.ts) */
+function sectionFaces(shape: r.Shape3D, sec: SectionOpt, cam: Cam, circles: () => Circle[], springs: SpringMark[] = []): FaceLoops | null {
   const c0 = sectionCut(shape, sec.plane, sec.offset, cam, sec.kind === "half" ? circles() : null);
-  return (c0 && cutFacesOf(c0, PLANE_N[sec.plane], sec.offset, cam, [])?.loops) ?? null;
+  return (c0 && cutFacesOf(c0, PLANE_N[sec.plane], sec.offset, cam, springs)?.loops) ?? null;
 }
 /** řezné plochy tělesa s odebranou částí: obrysy v obraze a těleso, ke kterému patří; null = žádná */
 function cutFacesOf({ cut, k, pad }: { cut: r.Shape3D; k: number; pad: number }, n: Vec3, offset: number, cam: Cam, springs: SpringMark[]): Pick<SectionData, "loops" | "loopSolid" | "solidBoxes"> | null {
@@ -2191,10 +2194,10 @@ function cutFacesOf({ cut, k, pad }: { cut: r.Shape3D; k: number; pad: number },
   for (const [faces, solidK] of groups)
   for (const f of faces) {
     try {
-      if (f.geomType !== "PLANE") continue;
+      if (f.geomType !== "PLANE" || !facing(f, n)) continue;
       const c = V(f.center);
       if (Math.abs(dot(c, n) - offset) > tol * 10) continue;
-      const fn = V(f.normalAt(f.center));
+      const fn = V(f.normalAt([c[0], c[1], c[2]]));
       if (Math.abs(Math.abs(dot(fn, n)) - 1) > 1e-6) continue;
       cutFaces++;
       const face: Vec3[][] = [];
@@ -2647,7 +2650,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       section = makeSection(shape, opts.section, sectionCam(opts.section.plane, rot, opts.section.flip), () => circlesOf(shape), meta.springs, uncut, opts.viewOpts?.section ?? (opts.sectionIn ? opts.viewOpts?.[opts.sectionIn] : undefined));
       const inAsm = asmStruts(shape, opts.section);
       if (section && inAsm.length) section = strutsInAsm(section, inAsm, { n: PLANE_N[opts.section.plane], at: opts.section.offset }, (s) => sectionFaces(s, opts.section!, sectionCam(opts.section!.plane, rot, opts.section!.flip), () => circlesOf(shape)));
-      if (section && ribs) section = ribSection(section, ribs, { n: PLANE_N[opts.section.plane], at: opts.section.offset }, (s) => makeSection(s, opts.section!, sectionCam(opts.section!.plane, rot, opts.section!.flip), () => circlesOf(shape), meta.springs)?.loops ?? null);
+      if (section && ribs) section = ribSection(section, ribs, { n: PLANE_N[opts.section.plane], at: opts.section.offset }, (s) => sectionFaces(s, opts.section!, sectionCam(opts.section!.plane, rot, opts.section!.flip), () => circlesOf(shape), meta.springs));
       if (!section) {
         const badge = tr("Rovina řezu neprotíná těleso – upravte odsazení.");
         warnings.push(badge);
@@ -2758,8 +2761,9 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     for (const ax of turnedCylinders(circlesAll)) {
       const items = ax.items.slice(-STACK_MAX);
       // průměry jsou jako délky vidět v řezu, který osu obsahuje; jinak v pohledu kolmém na osu
-      const inSection = !!secN && !!sectionCell && Math.abs(dot(ax.a, secN)) < 1e-3 && Math.abs(dot(ax.base, secN) - opts.section!.offset) < 1e-3;
-      const cands = inSection ? [sectionCell!] : cells.filter((c) => Math.abs(dot(ax.a, c.v.cam.d)) < 1e-3);
+      const cutCell = sectionCell ?? (secKey === "section" ? null : cells.find((c) => c.v.key === secKey)); // řez vedle, nebo na místě pohledu
+      const inSection = !!secN && !!cutCell && Math.abs(dot(ax.a, secN)) < 1e-3 && Math.abs(dot(ax.base, secN) - opts.section!.offset) < 1e-3;
+      const cands = inSection ? [cutCell!] : cells.filter((c) => Math.abs(dot(ax.a, c.v.cam.d)) < 1e-3);
       let best: { c: Cell; side: Side; cost: number } | null = null;
       for (const c of cands) {
         const e: Vec2 = [dot(ax.a, c.v.cam.x), -dot(ax.a, upOf(c.v.cam))];
@@ -2785,7 +2789,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       if (best) {
         const base0 = STACK_BASE + (overall.some((o) => o.key === best!.c.v.key && o.side === best!.side) ? 8 : 0) + best.c.pad[best.side];
         stacks.push({ key: best.c.v.key, side: best.side, a: ax.a, base: ax.base, items, base0 });
-        best.c.pad[best.side] = base0 + items.length * STACK_PITCH + 2;
+        best.c.pad[best.side] = base0 + items.length * STACK_PITCH + (best.c === cutCell && best.side === "t" ? 14 : 2); // nad řadou ještě nápis řezu
       } else if (cands.length) stacks.push({ key: cands[0].v.key, side: "r", a: ax.a, base: ax.base, items: items.slice(-8), base0: 0, inline: true });
     }
   }
@@ -3333,7 +3337,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const frame = { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M };
     for (const p of ortho) {
       const n0 = polys.length;
-      centerLines(p, circles, polys, frame, !!meta.gears?.length, [...weldInView(p.cam, meta.weldArcs), ...curveArcs2d(p.cam)], p === sec || big || xt.list.some((x) => x.kind === "cut" && x.key === p.key), big);
+      centerLines(p, circles, polys, frame, !!meta.gears?.length, [...weldInView(p.cam, meta.weldArcs), ...curveArcs2d(p.cam)], p === sec || big || partCount > 1 || xt.list.some((x) => x.kind === "cut" && x.key === p.key), big || partCount > 1);
       if (full.has(p.key)) polys.push(...polys.splice(n0).flatMap((pl) => clipPolyRect(pl.pts, [p.px - 3, p.py - 3, p.px + p.w * p.s + 3, p.py + p.h * p.s + 3]).map((pts) => ({ ...pl, pts, arc: undefined }))));
     }
     // zjednodušené pružiny: čerchované osy drátu podél viditelného obrysu vinutí (drawing-springs.ts) – v pohledech i v řezu
@@ -3380,6 +3384,14 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       for (const q of ortho) {
         if (q.brk || full.has(q.key) || Math.abs(q.cam.d[tips.k]) < 1 - 1e-6) continue;
         const f = toSheet(q, proj(q.cam, tips.c));
+        // osový kříž dosáhne k opsané kružnici, ne jen k náboji (MO28-100)
+        for (const l of polys) {
+          if (l.layer !== "center" || l.pts.length !== 2) continue;
+          const k = Math.abs(l.pts[0][1] - f[1]) + Math.abs(l.pts[1][1] - f[1]) < 0.1 ? 0 : Math.abs(l.pts[0][0] - f[0]) + Math.abs(l.pts[1][0] - f[0]) < 0.1 ? 1 : -1;
+          const L = tips.r * q.s + 2.5;
+          if (k === -1 || Math.abs(l.pts[0][k] + l.pts[1][k] - 2 * f[k]) > 0.1 || Math.abs(l.pts[1][k] - l.pts[0][k]) >= 2 * L) continue;
+          l.pts = k ? [[f[0], f[1] - L], [f[0], f[1] + L]] : [[f[0] - L, f[1]], [f[0] + L, f[1]]];
+        }
         polys.push({ layer: "center", pts: Array.from({ length: 181 }, (_, i): Vec2 => [f[0] + tips.r * q.s * Math.cos((i * Math.PI) / 90), f[1] + tips.r * q.s * Math.sin((i * Math.PI) / 90)]) });
       }
       for (const t of texts.slice(nt)) clearCentringMarks(t, SW, SH, o.side === "t" ? [b.x, b.x + b.w] : [b.y, b.y + b.h]);
@@ -3690,7 +3702,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     polys,
     texts,
     svg: toSvg(SW, SH, polys, texts),
-    dxf: toDxf(SH, polys, texts, opts.dimLook ?? null),
+    dxf: polys.length < LAZY_DXF ? toDxf(SH, polys, texts, opts.dimLook ?? null) : "", // velký list: dopočítá klient jádra (big-sheet.ts)
     warnings,
     ...(issues.length ? { issues } : {}),
     holes: holeRows.length ? holeRows : undefined,
@@ -4288,7 +4300,7 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
       } else axes.set(key, { a, base, ts: [t], rmax: c.r });
     }
   }
-  // velká sestava (vlna 27): kříž jen u kružnice, která je v pohledu vidět – ne u děr skrytých za plechem
+  // sestava (vlna 27, MO28-96): kříž jen u kružnice, která je v pohledu vidět – ne u děr skrytých za plechem nebo za kuželem
   const arcs = big ? p.ents.flatMap((e) => (e.t === "arc" && !e.hidden ? [toSheet(p, e.c)] : [])) : null;
   for (const { c, r: rad } of faceOn.values()) {
     const L = rad * s + ext;
@@ -4380,7 +4392,10 @@ export function textBox(t: DText): [number, number, number, number] {
   let by0 = Infinity;
   let bx1 = -Infinity;
   let by1 = -Infinity;
-  for (const [lx, ly] of [[x0, -0.8 * t.size], [x0 + w, -0.8 * t.size], [x0 + w, 0.2 * t.size], [x0, 0.2 * t.size]]) {
+  // rohy bez pomocných polí: kontrola listu se na obdélník textu ptá milionkrát (MO28-105)
+  for (let k = 0; k < 4; k++) {
+    const lx = k === 1 || k === 2 ? x0 + w : x0;
+    const ly = k < 2 ? -0.8 * t.size : 0.2 * t.size;
     const x = t.x + lx * c - ly * s;
     const y = t.y + lx * s + ly * c;
     bx0 = Math.min(bx0, x);
@@ -5572,6 +5587,12 @@ export const BALLOON_VIEWS = ["front", "top", "left", "right", "back", "bottom",
  * výměny proti křížení, zamčené a posunuté pozice) a kresba: kroužek s číslem, odkazová čára k první viditelné části
  * komponenty zakončená tečkou. Vrací souhrn (nevešlé, křížení, chybějící pohledy).
  */
+/** pozice, jejichž všechny kusy leží v obalovém kvádru jednoho kusu jiné pozice (lopatky ve skříni, ložisko v tělese) */
+export function enclosed(items: readonly Pick<BalloonItem, "pos" | "bbox" | "boxes">[]): number[] {
+  const boxes = items.map((it) => (it.boxes?.length ? it.boxes : [it.bbox]));
+  const holds = (a: BalloonItem["bbox"], b: BalloonItem["bbox"]) => [0, 1, 2].every((k) => a[0][k] <= b[0][k] - 0.01 && a[1][k] >= b[1][k] + 0.01);
+  return items.filter((_, i) => boxes.some((l, j) => j !== i && l.some((a) => boxes[i].every((b) => holds(a, b))))).map((it) => it.pos);
+}
 function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null, mainKey: string | null, opts: DrawingOptions, polys: Poly[], texts: DText[], out: NonNullable<DrawingResult["balloons"]>, blocked: Rect[], bounds: Rect, gen: { edit?: GenEdit; out: GenItem[] }, ownerOf: (p: Placed) => OwnerMap | null = () => null, cutViews = false): NonNullable<DrawingResult["balloonInfo"]> {
   const R = 4;
   const byKey = new Map<string, Placed>(ortho.filter((p) => (BALLOON_VIEWS as readonly string[]).includes(p.key)).map((p) => [p.key, p]));
@@ -5624,7 +5645,8 @@ function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null
     gen.out.push({ id: b.id, kind: "balloon", polys: [polys[np].pts], rects: texts.slice(nt).map(textBox) });
     tagUnit(`pos:${b.pos}`, polys, np, texts, nt);
   }
-  return { lost: lay.lost, crossings: lay.crossings, missingView: lay.missingView, ...(lay.through.length ? { through: lay.through } : {}) };
+  const inside = enclosed(items);
+  return { lost: lay.lost, crossings: lay.crossings, missingView: lay.missingView, ...(inside.length ? { inside } : {}), ...(lay.through.length ? { through: lay.through } : {}), ...(lay.hidden.length ? { hidden: lay.hidden } : {}) };
 }
 
 /**
@@ -5656,8 +5678,27 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 export function toSvg(W: number, H: number, polys: Poly[], texts: DText[]) {
   const f = (n: number) => (Math.round(n * 1000) / 1000).toString();
   const out: string[] = [];
+  // velký list: sousední čáry stejného stylu v jedné cestě (čárkování začíná u každé znovu, kresba je táž)
+  const join = polys.length >= BIG_SHEET;
+  let [run, runStyle]: [string[], string] = [[], ""];
+  const flush = () => {
+    if (run.length) out.push(`<path fill="none"${runStyle} d="${run.join("")}"/>`);
+    run = [];
+  };
+  const add = (style: string, d: string) => {
+    if (style !== runStyle || run.length >= 2000) flush();
+    runStyle = style;
+    run.push(d);
+  };
   for (const p of polys) {
     const st = STYLE[p.layer];
+    if (join && !p.img && !p.fill && p.pts.length > 1) {
+      const arc = polyArcOk(p);
+      const d = arc ? svgArcPath(arc, f) : p.pts.map(([x, y], i) => `${i ? "L" : "M"}${f(x)} ${f(y)}`).join("");
+      add(` stroke="${st.color}" stroke-width="${p.width ?? st.w}"${st.dash && p.width == null ? ` stroke-dasharray="${st.dash}"` : ""}`, d);
+      continue;
+    }
+    flush();
     if (p.img) {
       // logo SVG zůstává vektorem (vlna 22, bod 22j), jinak bitmapa PNG / JPEG
       out.push(`<image x="${f(p.img.x)}" y="${f(p.img.y)}" width="${f(p.img.w)}" height="${f(p.img.h)}" preserveAspectRatio="xMidYMid meet" href="${esc(p.img.svg ?? p.img.src)}"/>`);
@@ -5673,6 +5714,7 @@ export function toSvg(W: number, H: number, polys: Poly[], texts: DText[]) {
       else out.push(`<polyline fill="none" stroke="${st.color}" stroke-width="${p.width ?? st.w}"${dash} points="${pts}"/>`);
     }
   }
+  flush();
   for (const t of texts) {
     const rot = t.rotate ? ` transform="rotate(${f(t.rotate)} ${f(t.x)} ${f(t.y)})"` : "";
     out.push(
