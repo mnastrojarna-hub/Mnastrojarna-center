@@ -74,6 +74,10 @@ analogie a zdroj nápadů, ne jako důkaz:
     i několik naráz, bez dalšího souhlasu; víc hypotéz se zkouší zároveň. Platí se jen z předplaceného kreditu.
     Ne na zbytečnosti a ne zbrkle: stroj jen pro připravenou sérii (rešerše, meze předem, zkouška v malém),
     s automatickým vypnutím. Na konci se všechny ověřené díly naskládají na sebe a ověří se celek (série G6).
+14. **Předpis učení** (majitel, 1. 1. 2027). Každé zjištění z pokusů, které je důležité pro učení finálního
+    modelu, se hned po sérii zapíše do [dokumentu 17](docs/17-predpis-uceni.md) jako pokyn pro učicí program: co má
+    dělat, z čeho to plyne a jak pevné to je. Platí to i pro záporné výsledky. Program, který finální model učí,
+    musí každý platný pokyn plnit; kontroluje to skript [`gpu/predpis.py`](gpu/predpis.py).
 
 ## 3. Přebíráme: základ z nejlepšího, co je ověřené
 
@@ -300,7 +304,9 @@ hromadu se přidávají naše nové prvky (kapitola 4), zase po jednom.
 
 ## 5c. Po první verzi: jak se bude učit finální model (majitel, 1. 1. 2027)
 
-Až bude první silná verze (stavba z kapitoly 5b a nové prvky, které v sériích obstojí), postup je:
+Až bude první silná verze (stavba z kapitoly 5b a nové prvky, které v sériích obstojí), postup je níže. Co přesně má
+učicí program při tom dělat (rušená paměť, vrstvy jistoty, opravy, pořadí zhrubení vah, pojistky), je v
+[předpisu učení](docs/17-predpis-uceni.md); doplňuje se po každé sérii.
 
 1. **Základ se neučí od nuly.** Vezmou se veřejné váhy (pravidlo „ověřené přebíráme“) a doučí se s našimi díly: paměť
    ve vrstvách jistoty, hrubé váhy, pyramida. Učení velkého modelu od nuly stojí desítky dní na nejdražších kartách
@@ -407,6 +413,7 @@ Ověřené údaje k velikosti karty a ceně:
 | [docs/14-adn-r-stavba-denik.md](docs/14-adn-r-stavba-denik.md) | měření na hotových modelech, oponentura a opravy |
 | [docs/15-adn-r-vyzkumna-vetev.md](docs/15-adn-r-vyzkumna-vetev.md) | pokusy s novými prvky a jejich výsledky |
 | [docs/16-plan-stavby.md](docs/16-plan-stavby.md) | plán stavby: ověřené díly ve čtyřech oblastech, slepé cesty ověřené jinými, díry |
+| [docs/17-predpis-uceni.md](docs/17-predpis-uceni.md) | předpis učení finálního modelu: zjištění z pokusů přepsaná na pokyny pro učicí program |
 | [experiments/stavba/](experiments/stavba/) | skripty a tabulky k deníku 14 |
 | [experiments/vetev/](experiments/vetev/) | skripty a tabulky k dokumentu 15 |
 | [gpu/](gpu/) | pokusy na grafické kartě, spuštění jedním příkazem |
