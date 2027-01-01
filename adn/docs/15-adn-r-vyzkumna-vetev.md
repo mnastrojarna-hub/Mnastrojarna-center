@@ -1205,7 +1205,7 @@ Skripty jsou vyzkoušené na procesoru od začátku do konce v malém (nejmenš�
 1 200 otázek proudu, desítky zkušebních) a tabulka s mezemi na vymyšlených odpovědích se známými podíly.
 
 **Konečné výsledky prvního proudu (otázky z vyhledávače), 1. 1. 2027 20:09 UTC; závěr platí až po kontrole
-oponenta.** Druhý proud (kvízové otázky) dobíhá; mez platí jen tehdy, když vyjde na obou. Tabulka
+oponenta.** Druhý proud (kvízové otázky) je níž; mez platí jen tehdy, když vyjde na obou. Tabulka
 [`g4.csv`](../experiments/vetev/results/g4/a/g4.csv), výpis [`g4a.out`](../experiments/vetev/results/g4/a/g4a.out).
 Všechny modely **neupravené veřejné**, nic se neučí. 2 000 zkušebních otázek, v paměti 50 419 dřívějších otázek
 proudu. Větší model sám: 27,8 %.
@@ -1247,6 +1247,59 @@ Co z toho plyne:
   (0,6 mld. vah) nad větším modelem bez paměti (30,4 proti 27,8 %).
 - **Paměti otázek a odpovědí se nedá věřit naslepo** (S3): záznam musí nést jistotu a síť se musí učit poznat,
   jestli se k otázce hodí (předpis U31, U4).
+
+**Konečné výsledky druhého proudu (kvízové otázky), 1. 1. 2027 21:05 UTC; závěr platí až po kontrole oponenta.**
+Tabulka [`g4.csv`](../experiments/vetev/results/g4/b/g4.csv), výpis [`g4b.out`](../experiments/vetev/results/g4/b/g4b.out).
+Opět jen **neupravené veřejné** modely, nic se neučí. 2 000 zkušebních otázek, v paměti 87 622 dřívějších otázek
+proudu. Větší model sám: 53,6 %.
+
+| Malý model | soubor | sám | paměť náhodných odpovědí (kontrola) | paměť jeho vlastních potvrzených odpovědí | paměť odpovědí většího modelu | jen potvrzené odpovědi většího | paměť správných odpovědí (strop) |
+|---|---|---|---|---|---|---|---|
+| Qwen3 0,6 mld. vah | 1,2 GB | 11,5 % | 11,7 % | 13,8 % | 32,8 % | 32,5 % | 37,1 % |
+| Qwen3 1,7 mld. vah | 3,4 GB | 21,0 % | 21,6 % | 24,9 % | 38,6 % | 39,6 % | 43,4 % |
+| tři hodnoty váhy, 1,7 mld. vah | 0,46 GB | 17,2 % | 16,8 % | 19,8 % | 35,4 % | 34,8 % | 39,6 % |
+| Qwen3 4 mld. vah | 8,0 GB | 34,1 % | 34,1 % | 39,6 % | 46,4 % | 46,8 % | 52,4 % |
+| **tři hodnoty váhy, 4 mld. vah (hlavní student)** | 1,07 GB | 24,6 % | 25,2 % | 29,6 % | 41,8 % | 41,7 % | 46,5 % |
+
+Hlavní student a brána „na otázkách, které si vezme, není horší než větší model“:
+
+- S pamětí **nekontrolovaných** odpovědí většího modelu taková brána na tomto proudu neexistuje: student si nevezme
+  nic (0,0 % u všech velikostí paměti). Nuly ve výpisu jsou skutečný výsledek, ne chyba: skript hledá práh blízkosti
+  nejbližšího záznamu a žádný práh podmínku nesplnil.
+- S pamětí jen **potvrzených** odpovědí si vezme 0,4 / 0,8 / 1,9 / 5,1 / 13,6 / 26,2 % otázek (při 300 až 87 622
+  záznamech) a celek je proti většímu modelu samotnému na −0,0 / −0,1 / −0,1 / −0,3 / −0,2 / +0,4 bodu (dolní okraj
+  u plné paměti −0,6). Na vzatých otázkách má student 79,0 % správně, větší model 77,6 %.
+
+Meze na tomto proudu tak, jak je vypsal skript:
+
+| | Vyšlo |
+|---|---|
+| S1 | **ne.** S pamětí nekontrolovaných odpovědí si student nevezme nic (viz výše) |
+| S2 | **ano:** odpovědi většího modelu přidají 17,2 bodu (dolní okraj 15,2), vlastní potvrzené odpovědi studenta 5,0 |
+| S3 | **ne, těsně:** s potvrzenými záznamy si student při bráně „devět z deseti“ vezme 9,2 % otázek a má z nich správně 89,1 %; dolní okraj intervalu je 84,2 (mez 85) |
+| S4 | **ano:** student se třemi hodnotami váhy získá z paměti stejně nebo víc než přesný (rozdíl +0,5 bodu u 1,7 mld. vah, +4,9 u 4 mld.) |
+| S5 | **ano:** student s pamětí má 41,8 %, nejbližší uložená odpověď doslova 28,8 % (rozdíl 13 bodů); náhodné záznamy mu neškodí (+0,7) |
+
+**Obě meze dohromady (mez platí jen tehdy, když vyjde na obou proudech):**
+
+| | otázky z vyhledávače | kvízové otázky | platí? |
+|---|---|---|---|
+| S1 větší model je s rostoucí pamětí potřeba méně | ne | ne | **ne** |
+| S2 růst je z dodaných odpovědí, ne z verdiktů | ano (6,3 proti 0,9) | ano (17,2 proti 5,0) | **ano** |
+| S3 potvrzená paměť dává odpovědi, kterým se dá věřit | ne | ne (těsně) | **ne** |
+| S4 tři hodnoty váhy berou z paměti stejně jako přesné váhy | ano | ano | **ano** |
+| S5 student přidá k holému skladu odpovědí aspoň 10 bodů | ne (6,2) | ano (13) | **ne** |
+
+Co z druhého proudu plyne navíc:
+
+- **Paměť odpovědí většího modelu zvedne malý model o 12 až 21 bodů** (hlavní student 24,6 → 41,8 %), ale
+  na větší model (53,6 %) nedosáhne. Závěr prvního proudu platí: tato neučená podoba větší model nenahradí.
+- **Rozhoduje, jestli jsou záznamy potvrzené.** S nekontrolovanými odpověďmi nejde bezpečně vzít nic;
+  s potvrzenými si student na kvízových otázkách vezme čtvrtinu provozu beze ztráty. Na otázkách z vyhledávače
+  to nevyšlo ani s potvrzenými (celek −3,0 bodu). Pro učení: do paměti z provozu patří jen potvrzené odpovědi
+  a každý záznam nese jistotu (předpis U7, U26, U31).
+- **Velmi hrubé váhy paměť využijí stejně dobře jako přesné** (S4 na obou proudech). To je třetí nezávislé
+  měření téhož (umělý svět, série G2, série G4) a jde do stavby: vrstvy 2 a 3 se skládají beze ztráty.
 
 ## 9. Série G7: pyramida učená v jedné síti
 
