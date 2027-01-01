@@ -5294,6 +5294,7 @@ odtržení proudu a u čerpadla kavitaci. Délky jsou v mm, úhly ve stupních, 
 stroj vrtule průměr 1800 náboj 260 lopatek 2 tětiva 0.2:130 0.6:150 1:70 úhel 0.2:48 0.5:27 0.75:19 1:14 profil 4412 otáčky 2400 rychlost 50 m/s výška 1000 m; mez tah nejméně 900 N
 stroj ventilátor průměr 500 náboj 250 lopatek 8 tětiva 80 úhel 250:38 500:20 otáčky 1450 síť 120 Pa při 1.5 m3/s; rozváděč
 stroj kompresor osový průřez 300/450 na 320/450 otáčky 10500 průtok 15 kg/s; stupeň rotor 31 tětiva 40 úhly 52/40 stator 37 tětiva 40 úhly 30/5
+stroj turbína průřez 180/250 na 176/254 otáčky 14000 průtok 3.5 kg/s vstup 1100 K 4 bar; stupeň stator 44 tětiva 30 úhly 0/65 rotor 50 tětiva 25 úhly 30/62
 stroj čerpadlo kolo 250 šířka 20 sání 130 lopatek 7 úhly 18/25 otáčky 1450 průtok 30 l/s; hladina -2 m ztráta 0.1 bar
 stroj motor průtok 120 kg/s obtok 5 dmychadlo 1.6 stlačení 25 teplota 1500 K; let výška 11000 m Mach 0.8 páka 90 %
 \`\`\`
