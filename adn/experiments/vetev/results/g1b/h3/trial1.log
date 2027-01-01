@@ -1,0 +1,6 @@
+step 0 of 195 loss 6.3089 right 0.000 seconds 0
+{"share": 0.125, "questions_million": 0.012, "main": 0.0, "middle": 0.0, "side": 0.0, "new": 0.0, "main_bare": 0.0, "middle_bare": 0.0, "changed": 0.0, "wrong_guess": 0.0}
+{"share": 0.25, "questions_million": 0.025, "main": 0.3226, "middle": 0.0092, "side": 0.0092, "new": 0.0046, "main_bare": 0.0276, "middle_bare": 0.0, "changed": 0.0092, "wrong_guess": 0.0092}
+{"share": 0.5, "questions_million": 0.05, "main": 0.9263, "middle": 0.5806, "side": 0.5622, "new": 0.5806, "main_bare": 0.3364, "middle_bare": 0.0092, "changed": 0.894, "wrong_guess": 0.0}
+step 194 of 195 loss 0.9803 right 0.910 seconds 5
+{"share": 1.0, "questions_million": 0.1, "main": 1.0, "middle": 0.8894, "side": 0.6037, "new": 0.5945, "main_bare": 0.3641, "middle_bare": 0.3088, "changed": 0.9309, "wrong_guess": 0.0}
