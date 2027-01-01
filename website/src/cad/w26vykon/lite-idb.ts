@@ -75,11 +75,20 @@ export const idbLiteBackend: LiteBackend = {
     // čas posledního použití (pro úklid) – na pozadí, čtení na něj nečeká
     const t2 = d.transaction("info", "readwrite");
     const now = Date.now();
-    ids.forEach((id, i) => out[i] && t2.objectStore("info").put({ n: out[i]!.byteLength, t: now } satisfies Info, id));
+    const info = t2.objectStore("info");
+    // jen u dílu, který tu pořád je: po smazání mezipaměti by jinak zůstal záznam o díle bez dat
+    ids.forEach((id, i) => {
+      if (!out[i]) return;
+      const has = info.getKey(id);
+      has.onsuccess = () => void (has.result !== undefined && info.put({ n: out[i]!.byteLength, t: now } satisfies Info, id));
+    });
     return out;
   },
   async putMany(list) {
     const d = await openDb();
+    // volba vypnutá uprostřed ukládání velké sestavy (i z jiné karty): mezipaměť je smazaná a nic dalšího se do ní nesmí zapsat;
+    // dávku rozepsanou před smazáním smaže transakce v `clear`, protože přijde na řadu až po ní
+    if (!liteEnabled()) return;
     const t = d.transaction(["data", "info"], "readwrite");
     const now = Date.now();
     for (const x of list) {
