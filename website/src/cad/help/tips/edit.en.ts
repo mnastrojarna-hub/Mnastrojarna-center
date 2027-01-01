@@ -148,8 +148,8 @@ export default {
   turbo: {
     what: "Calculates a propeller, fan, compressor, turbine, pump and turbofan engine from blade dimensions and speed.",
     when: "When you need thrust, pressure, power and efficiency, and whether the flow separates or the pump cavitates.",
-    steps: ["Pick the machine and enter diameters, blades, speed and flow or velocity.", "For a propeller or fan the dimensions can come from the open part; if they cannot be measured, the window says why.", "The conclusion names what is at the limit; the picture shows where and the table gives numbers along the blade or by stage."],
-    cmd: "turbomachine propeller diameter 1800 blades 2 chord 130 pitch 1400 speed 2400 velocity 40 m/s",
+    steps: ["Pick the machine and enter diameters, blades, speed and flow or velocity.", "For a propeller or fan the dimensions can come from the open part; if they cannot be measured, the window says why.", "The conclusion names what is at the limit; the picture shows where, the table gives numbers along the blade or by stage."],
+    cmd: "turbomachine propeller part speed 2400 velocity 20 m/s",
     note: "Subsonic flow and steady running only. The line for the flight and system commands is next to the result.",
   },
   system: {

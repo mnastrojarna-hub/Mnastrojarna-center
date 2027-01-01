@@ -80,7 +80,7 @@ export function solveProp(c: PropCmd): PropRun {
   for (let i = 0; i <= 24; i++) {
     const V = (end * i) / 24;
     if (Math.hypot(V, c.om * b.R) / m.a >= 0.99) break;
-    const q = at(V, 30);
+    const q = at(V, i ? 30 : undefined);
     if (q.T <= 0 && V > c.V) break;
     sweep.push({ V, T: q.T, P: q.P, eta: q.T > 0 && q.P > 0 ? (q.T * V) / q.P : 0 });
   }

@@ -2316,6 +2316,36 @@
    "scenarios": [],
    "rows": 6
   },
+  "stroj vrtule": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 2
+  },
+  "stroj ventilátor": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "stroj kompresor": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 2
+  },
+  "stroj turbína": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "stroj čerpadlo": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "stroj motor": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -3017,6 +3047,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "soustava w = skok 1; y = filtr w 50 ms; čas 1 s"
+  },
+  "turbo": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "stroj vrtule průměr 1800 lopatek 2 tětiva 130 stoupání 1400 otáčky 2400 rychlost 40 m/s"
   },
   "mbd": {
    "cat": "kontrola",

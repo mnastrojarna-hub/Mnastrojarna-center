@@ -63,8 +63,8 @@ async function flow(b, name, opts, tap) {
   await ribbon(p, 'turbo', tap);
   await p.waitForSelector(P);
   const table = () => p.locator('[data-turbo-result] table').innerText();
-  ok((await settled(p)) !== 'error' && /Vrtule/.test(await verdict(p)), `${name}: vrtule se spočítá hned po otevření`);
-  ok((await p.locator('[data-turbo-picture] svg').count()) === 1, `${name}: barevný obrázek listu`);
+  ok((await settled(p)) !== 'error' && /VYHOVUJE/.test(await verdict(p)) && /Tah/.test(await table()), `${name}: vrtule se spočítá hned po otevření`);
+  ok((await p.locator('[data-turbo-picture] > svg').count()) === 1, `${name}: barevný obrázek listu`);
   await p.screenshot({ path: `${S}${name}-vrtule.png` });
   const thrust = async () => Number((await table()).match(/Tah\s+([\d\s]+) N/)[1].replace(/\s/g, ''));
   const before = await thrust();
@@ -83,10 +83,10 @@ async function flow(b, name, opts, tap) {
   await set(p, 'Otáčky', 2400);
   await settled(p);
 
-  for (const [k, t] of [['fan', 'Ventilátor'], ['axial', 'Osový kompresor'], ['radial', 'Odstředivý kompresor'], ['turbine', 'Osová turbína'], ['pump', 'Odstředivé čerpadlo'], ['engine', 'Dvouproudový motor']]) {
+  for (const [k, t, has] of [['fan', 'Ventilátor', /Zvýšení tlaku/], ['axial', 'Osový kompresor', /[Ss]tlačení|Tlakový poměr/], ['radial', 'Odstředivý kompresor', /[Ss]tlačení|Tlakový poměr/], ['turbine', 'Osová turbína', /Výkon/], ['pump', 'Odstředivé čerpadlo', /Dopravní výška/], ['engine', 'Dvouproudový motor', /potřeba/]]) {
     await pick(p, k);
     const s = await settled(p);
-    ok(['ok', 'open'].includes(s) && (await verdict(p)).includes(t), `${name}: ${t} – ${s}`);
+    ok(['ok', 'open'].includes(s) && has.test(s === 'error' ? '' : await table()), `${name}: ${t} – ${s}`);
     await p.screenshot({ path: `${S}${name}-${k}.png` });
     await view(p, '[data-turbo-result]');
     await p.screenshot({ path: `${S}${name}-${k}-vysledek.png` });
@@ -118,7 +118,7 @@ async function flow(b, name, opts, tap) {
   await hit(p, `${P} label:has-text("Rozměry lopatek z otevřeného dílu")`, tap);
   ok((await settled(p)) === 'error' && /spolehlivě změřit/.test(await p.locator(`${P} [role=alert]`).innerText()), `${name}: z holého válce se nic neodhadne ${log.length ? '' : '(díl nevznikl)'}`);
   await p.screenshot({ path: `${S}${name}-valec.png` });
-  const made = String(await p.evaluate(() => window.mcad.run(LISTY)));
+  const made = String(await p.evaluate((t) => window.mcad.run(t), LISTY));
   ok((await settled(p)) !== 'error' && /počet 3/.test(await p.locator(P).innerText()), `${name}: tři listy se z dílu změří ${/✗/.test(made) ? made.slice(-500) : ''}`);
   await view(p, '[data-turbo-verdict]');
   await p.screenshot({ path: `${S}${name}-dil.png` });

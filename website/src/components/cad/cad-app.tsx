@@ -5985,7 +5985,7 @@ export function CadApp() {
             {pneuOpen && <PneuPanel run={(t) => runAgentRef.current(t)} onClose={() => setPneuOpen(false)} />}
             {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
             {systemOpen && <SystemPanel key={`system:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={systemFill} onClose={() => setSystemOpen(false)} />}
-            {turboOpen && <TurboPanel key={`turbo:${docKeyNow}`} run={(t) => runAgentRef.current(t)} part={turboPart} onClose={() => setTurboOpen(false)} />}
+            {turboOpen && <TurboPanel key={`turbo:${docKeyNow}`} run={(t) => runAgentRef.current(t)} part={turboPart} doc={isAsm ? doc : buildDocView} onClose={() => setTurboOpen(false)} />}
             {strengthOpen && !isAsm && (
               <StrengthPanel
                 key={`strength:${docKeyNow}`}

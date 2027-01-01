@@ -148,8 +148,8 @@ export default {
   turbo: {
     what: "Berechnet Propeller, Lüfter, Kompressor, Turbine, Pumpe und Mantelstromtriebwerk aus Schaufelmaßen und Drehzahl.",
     when: "Wenn Schub, Druck, Leistung und Wirkungsgrad gefragt sind und ob die Strömung abreißt oder die Pumpe kavitiert.",
-    steps: ["Maschine wählen und Durchmesser, Schaufeln, Drehzahl und Durchfluss oder Geschwindigkeit eingeben.", "Bei Propeller und Lüfter können die Maße aus dem offenen Teil kommen; lässt sich nicht messen, nennt das Fenster den Grund.", "Das Ergebnis nennt, was an der Grenze liegt; das Bild zeigt die Stelle, die Tabelle die Werte entlang des Blatts oder je Stufe."],
-    cmd: "turbomaschine propeller durchmesser 1800 blätter 2 sehne 130 steigung 1400 drehzahl 2400 geschwindigkeit 40 m/s",
+    steps: ["Maschine wählen und Durchmesser, Schaufeln, Drehzahl und Durchfluss oder Geschwindigkeit eingeben.", "Propeller und Lüfter lassen sich am offenen Teil messen; geht es nicht, nennt das Fenster den Grund.", "Das Ergebnis nennt, was an der Grenze liegt; das Bild zeigt die Stelle, die Tabelle die Werte je Radius oder Stufe."],
+    cmd: "turbomaschine propeller teil drehzahl 2400",
     note: "Nur Unterschall und stationärer Betrieb. Die Zeile für die Befehle Flug und System steht beim Ergebnis.",
   },
   system: {

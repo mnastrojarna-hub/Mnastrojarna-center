@@ -93,7 +93,8 @@ describe("okno", () => {
   it("výchozí zadání každého stroje se spočítá a vyhoví nebo čeká jen na mez", () => {
     for (const k of kinds()) {
       const line = formLine(k.id, start(k.id));
-      const v = viewTurbo({ cmd: parseTurboLine(line)!, lang: "cs", width: 430 });
+      // zadání i výsledek projdou do vlákna a zpět
+      const v = structuredClone(viewTurbo(structuredClone({ line, lang: "cs", width: 430 })));
       expect(["ok", "open"], `${line}: ${v.verdict.text}`).toContain(v.verdict.state);
       expect(v.picture ?? v.chart).toContain("<svg");
       expect(fields(k.id).every((f) => f.label)).toBe(true);

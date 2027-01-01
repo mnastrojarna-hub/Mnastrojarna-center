@@ -148,8 +148,8 @@ export default {
   turbo: {
     what: "Spočítá vrtuli, ventilátor, kompresor, turbínu, čerpadlo a dvouproudový motor z rozměrů lopatek a otáček.",
     when: "Když potřebujete tah, tlak, příkon a účinnost a vědět, jestli se proud neodtrhne nebo čerpadlo nekavituje.",
-    steps: ["Vyberte stroj a zadejte průměry, lopatky, otáčky a průtok nebo rychlost.", "U vrtule a ventilátoru jde vzít rozměry z otevřeného dílu; když změřit nejdou, okno řekne proč.", "Závěr řekne, co je na hraně; obrázek ukáže místo a tabulka čísla po listu nebo po stupních."],
-    cmd: "stroj vrtule průměr 1800 lopatek 2 tětiva 130 stoupání 1400 otáčky 2400 rychlost 40 m/s",
+    steps: ["Vyberte stroj a zadejte průměry, lopatky, otáčky a průtok nebo rychlost.", "Vrtuli a ventilátor jde změřit z otevřeného dílu; když to nejde, okno řekne proč.", "Závěr řekne, co je na hraně; obrázek ukáže místo, tabulka čísla po listu či stupních."],
+    cmd: "stroj vrtule díl otáčky 2400 rychlost 20 m/s",
     note: "Počítá jen podzvukové proudění a ustálený chod. Řádek pro příkazy let a soustava najdete u výsledku.",
   },
   system: {

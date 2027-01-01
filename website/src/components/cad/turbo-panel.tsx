@@ -18,7 +18,15 @@ import { Btn, Field, FloatPanel, selectCls, Toggle } from "./ui";
 export type GetPart = () => Promise<Part>;
 const grid = "grid grid-cols-2 gap-x-2";
 
-export function TurboPanel({ run, part, onClose }: { run: (line: string) => unknown; part: GetPart; onClose: () => void }) {
+/** pořadové číslo podoby dokumentu */
+const stamps = new WeakMap<object, number>();
+let count = 0;
+const stamp = (doc: object): number => {
+  if (!stamps.has(doc)) stamps.set(doc, ++count);
+  return stamps.get(doc)!;
+};
+
+export function TurboPanel({ run, part, doc, onClose }: { run: (line: string) => unknown; part: GetPart; /** otevřený dokument: po jeho změně se lopatky měří znovu */ doc: object; onClose: () => void }) {
   const [kind, setKind] = useState<Kind>("prop");
   const [forms, setForms] = useState<Partial<Record<Kind, Form>>>({});
   const [graph, setGraph] = useState(false);
@@ -38,11 +46,11 @@ export function TurboPanel({ run, part, onClose }: { run: (line: string) => unkn
   const ask = useCallback(
     async (cmd: TurboCmd, signal: AbortSignal) => {
       const from = (cmd.k === "prop" || cmd.k === "fan") && cmd.blades.from ? await part() : undefined;
-      return askTurbo({ cmd, part: from, lang: getLang(), width: width - 24 }, signal);
+      return askTurbo({ line, part: from, lang: getLang(), width: width - 24 }, signal);
     },
-    [part, width],
+    [line, part, width],
   );
-  const got = useAnswer(read.cmd, line, ask, "turbo-panel.solve");
+  const got = useAnswer(read.cmd, form.from ? `${line}#${stamp(doc)}` : line, ask, "turbo-panel.solve");
   const a = read.err ? { view: null, err: read.err, busy: false } : got;
   const view = a.view as TurboView | null;
 
@@ -68,7 +76,7 @@ export function TurboPanel({ run, part, onClose }: { run: (line: string) => unkn
   const card = "mt-1.5 rounded border border-[#dde3ea] px-2 py-1.5";
   const ls = limits(kind);
   const limit = ls.find((l) => l.id === form.limit.id);
-  const state = a.err ? "error" : a.busy ? "busy" : view?.verdict.state;
+  const state = a.busy ? "busy" : a.err ? "error" : view?.verdict.state;
   return (
     <FloatPanel winId="turbo" title={tr("Točivé stroje")} tab={tr("Stroje")} icon="turbo" tone="tool" onClose={onClose} width={width}>
       <div data-turbo-panel data-turbo-state={state} data-turbo-line={line} className={phone ? "max-h-[56vh] overflow-y-auto pr-1" : "max-h-[70vh] overflow-y-auto pr-1"}>
