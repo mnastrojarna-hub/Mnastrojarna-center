@@ -85,39 +85,58 @@ v paměti má vrstvu jistoty. Síť se má sama naučit:
 
 ### Svět faktů (úzký obor, umělý, plně pod kontrolou)
 
-- 220 000 faktů ve 4 oborech. Fakt je otázka „jakou hodnotu má vlastnost X u věci Y“ a odpověď ze dvou dílků.
+- 240 000 faktů ve 4 oborech. Fakt je otázka „jakou hodnotu má vlastnost X u věci Y“ a odpověď ze dvou dílků.
   Jména věcí i odpovědi jsou náhodná, takže odpověď nejde uhodnout: buď ji síť zná, nebo ji najde v paměti.
-- **Hlavní fakta** (20 000): při učení se opakují zhruba 70×. Síť si je stihne zapamatovat sama.
-- **Okrajová fakta** (180 000): při učení zhruba 3×. Síť si je nezapamatuje.
-- **Nová fakta** (20 000): při učení nikdy. Do paměti se přidají až po něm.
+- **Hlavní fakta** (20 000): při učení se opakují zhruba 60×. Síť si je stihne zapamatovat sama.
+- **Střední fakta** (20 000): zhruba 15×. Síť je zná napůl.
+- **Okrajová fakta** (180 000): 2× až 3×. Síť si je nezapamatuje.
+- **Nová fakta** (20 000): při učení nikdy. Jsou jen v paměti.
 - **Paměť:** 30 % faktů v ní není. 30 % má záznam ve vrstvě 1 (pravdivý vždy), 20 % ve vrstvě 2 (pravdivý
   v 90 %), 20 % ve vrstvě 3 (pravdivý v 60 %). Adresa je přesná shoda jména, bez neuronové sítě.
-- **Změny světa:** u části hlavních faktů se během učení změní pravda. Záznam ve vrstvě 1 se změní hned. Síť tak
-  zažije, že její vlastní paměť zastarává a tvrdý fakt má pravdu.
+- **Změny světa:** u 30 % hlavních faktů se během učení jednou změní pravda. Záznam ve vrstvě 1 se změní hned.
+  Síť tak zažije, že to, co si pamatuje, zastarává a tvrdý fakt má pravdu.
+- **Koeficient jistoty:** jedno číslo ke každé odpovědi. Učí se spolu se sítí z toho, jestli její vlastní odpověď
+  byla v tu chvíli správně.
 
 Je to umělý svět bez jazyka. Ukazuje, jestli mechanismus funguje; neříká, kolik dá na skutečném jazyce. To je bod
 K2 v plánu.
 
+### Zkušební otázky
+
+Po 3 000 otázkách v každé sadě. První polovina slouží k nastavení prahů, čísla jsou z druhé poloviny. „Směs“ jsou
+hlavní, střední, okrajová a nová fakta rovným dílem.
+
+| Sada | Co je v ní |
+|---|---|
+| hlavní, střední, okrajová, nová | fakta se svými záznamy v paměti |
+| hlavní bez záznamu, střední bez záznamu | stejná fakta, záznam odebrán: co síť zná sama |
+| změna | hlavní fakta; pravda se změnila a záznam vrstvy 1 to říká |
+| mylná domněnka | hlavní fakta; záznam vrstvy 3, který je špatně |
+
 ### Proti čemu
 
 - **Síť bez paměti**, stejně velká a stejně dlouho učená.
-- **Síť bez paměti a nad ní ručně napsaná pravidla** (vrstva 1 → opiš; jinak když si je síť jistá → síť; jinak opiš
-  záznam). To je paměť přidaná dodatečně, nejlepší, jakou umím napsat; práh se volí na ověřovacích otázkách.
-- **Větší síť bez paměti**: kolik megabajtů vah by bylo potřeba místo paměti.
+- **Ručně napsaná pravidla nad sítí bez paměti**: vrstva 1 → opiš záznam; vrstva 2 nebo 3 → opiš záznam, pokud si
+  síť není jistá víc, než je práh té vrstvy. Dva prahy, nastavené na první polovině otázek. To je paměť přidaná
+  dodatečně, nejlepší, jakou umím napsat.
+- **Menší síť** s pamětí a bez ní: kde začne chybět místo ve vahách.
 
-### Co musí vyjít, určeno předem
+### Co musí vyjít, určeno předem (1. 1. 2027, před prvním během)
 
 | | Tvrzení | Mez |
 |---|---|---|
-| H1 | Koeficient sedí se skutečností, i u nových faktů. | průměrná odchylka „říká × je“ nejvýš 5 bodů |
-| H2 | Síť učená s pamětí rozhoduje aspoň tak dobře jako ručně napsaná pravidla. | správně aspoň tolik, co pravidla, s tolerancí 1 bod |
-| H3 | Tvrdý fakt přebije to, co si síť pamatuje. | po změně světa odpoví podle paměti aspoň v 95 % |
-| H4 | Mylná domněnka nepřebije to, co síť zná sama. | u hlavních faktů s mylným záznamem vrstvy 3 odpoví správně aspoň v 80 % |
-| H5 | „Nevím“ místo vymýšlení. | když odpovídá jen při koeficientu nad 50 %, špatně nejvýš 5 % všech otázek |
+| H1 | Koeficient sedí se skutečností, i u nových faktů. | průměrná odchylka „říká × je“ nejvýš 5 bodů, na směsi i na nových faktech |
+| H2 | Síť učená s pamětí rozhoduje aspoň tak dobře jako ručně napsaná pravidla. | správně na směsi aspoň tolik, co pravidla, s tolerancí 1 bod |
+| H3 | Tvrdý fakt přebije to, co si síť pamatuje. | v sadě „změna“ odpoví podle záznamu aspoň v 95 % |
+| H4 | Mylná domněnka nepřebije to, co síť zná sama. | z hlavních faktů, která síť zná bez záznamu, udrží proti mylnému záznamu aspoň 80 % |
+| H5 | „Nevím“ místo vymýšlení. | když odpovídá jen při koeficientu od 75 %: špatně nejvýš 3 % všech otázek směsi a odpoví aspoň na 55 % |
 | H6 | Totéž platí s hrubými vahami a výběrem části sítě (nový prvek 3). | každé číslo H1 až H5 se zhorší nejvýš o 2 body |
 
-Hloubka: nejdřív 2 mil. otázek, potom čtyřikrát tolik pro síť bez paměti a pro síť s pamětí, aby bylo vidět,
-jestli závěr drží při delším učení.
+Bez meze, jen k pozorování: co si síť pamatuje sama podle toho, v jaké vrstvě má fakt záznam (jestli si sama
+rozdělí práci: co je v paměti jistě, to se neučí), a kolik megabajtů vah paměť ušetří.
+
+Hloubka: nejdřív 2 mil. otázek s křivkou po osminách, čtvrtinách a polovinách. Potom delší učení pro síť bez
+paměti a síť s pamětí, aby bylo vidět, jestli závěr drží.
 
 ### Výsledky
 
