@@ -1,9 +1,8 @@
 nový díl "Náprava kol"
 číslo "LP-011"
 materiál 34CrNiMo6
-válec 139.7 1560 v -780 0 0 osa X
-válec 180 660 v -330 0 0 osa X přidat
-válec 96 1600 v -800 0 0 osa X odebrat
+skica XZ: čára -640 48 640 48; čára 640 48 640 70; čára 640 70 330 70; čára 330 70 330 90; čára 330 90 -330 90; čára -330 90 -330 70; čára -330 70 -640 70; čára -640 70 -640 48
+rotovat osa X
 stav
 výkres auto
 výkres stav
