@@ -53,7 +53,7 @@ Kontejner běží pod obyčejným uživatelem a bez zvláštních práv. Nikdy m
    mimo server. **Bez něj nejde rozdělané ani hotové úlohy přečíst.**
 3. Oba soubory: `chmod 400`, vlastník uživatel 1000. Do repozitáře ani do zprávy nepatří.
 4. V `.env` nastavte `MCAD_SERVER_PUBLIC_URL`, `MCAD_SERVER_LOAD_KEY` a `MCAD_SERVER_BEHIND_PROXY=ano`.
-5. Před server dejte HTTPS bránu, která hlavičku `X-Forwarded-For` přepisuje, ne jen doplňuje, a pustí tělo do 300 MB a odpověď do 60 s.
+5. Před server dejte HTTPS bránu, která posílá hlavičku `X-Forwarded-For` a pustí tělo do 300 MB a odpověď do 60 s.
 6. Tarify musí být v CRM zapnuté. Dokud nejsou, server každému odpoví, že výpočet zatím není k dispozici.
 
 Aktualizace: nový obraz, `docker compose up -d`. Rozdělané úlohy se uloží a po startu pokračují. Nad jednou složkou dat smí
