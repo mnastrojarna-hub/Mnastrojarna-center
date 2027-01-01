@@ -21,6 +21,9 @@ Deriving is measured on them.
   world2.py train OUT_DIR NAME [key=value ...]
         keys: memory hard  things rules apart  questions (millions)  mix_fact mix_one (the rest: two steps)
               d layers heads hidden  batch lr seed (of the training)  world (seed of the world)
+              group codes parts shared table_start   the chessboard of net.py: weights as sums of entries of a table
+                    (group=4 codes=256: 2 bits a weight; group=1 codes=3: three values of a weight), learned with the
+                    network from the share table_start of the training on (0 = from the first step)
         a stopped run continues from OUT_DIR/NAME.ckpt; uses a graphics card when there is one
   world2.py table OUT_DIR CSV NAME ...
         one row per run, and two controls without any network built from the same training questions as the first
@@ -51,7 +54,7 @@ NONE, TIER, ANS, PAD, KIND = ATTR + 2, ATTR + 3, ATTR + 7, ATTR + 8, ATTR + 9
 VOCAB, LENGTH, WRONG = KIND + 3, 13, 0.4
 BITS_PER_WEIGHT = 3.6  # adopted: arxiv.org/abs/2505.24832
 DEFAULT = dict(memory=1, hard=1.0, things=60_000, rules=200, apart=0.2, questions=8.0, mix_fact=0.3, mix_one=0.4,
-               d=64, layers=3, heads=4, hidden=0, groups=0, active=0, table=0, table_start=0.0, batch=512, lr=2e-3, seed=0, world=0)
+               d=64, layers=3, heads=4, hidden=0, groups=0, active=0, table=0, table_start=0.0, group=0, codes=256, parts=1, shared=1, batch=512, lr=2e-3, seed=0, world=0)
 SETS = ("fact", "one_seen", "one_apart", "two_seen", "two_apart", "fact_bare", "one_apart_bare", "fact_wrong", "one_apart_wrong")
 
 
@@ -189,7 +192,12 @@ def train(out, name, args):
             got[key] = dict(right=ans[rows, last] == want[rows, last], facts=facts, sure=sure)
         return got
 
+    switch, moved = int(c["table_start"] * steps), 0
     for step in range(first, steps):
+        if c["group"] and step >= switch and not all(bool(b.on) for b, _ in model.books()):
+            model.start_books()  # the chessboard is switched on (after a stop the saved state already has it on)
+        elif c["group"] and step > switch and step % 2000 == 0:
+            moved += model.refresh_books()
         rate = c["lr"] * min(1, (step + 1) / 200) * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * step / steps)))
         for group in opt.param_groups:
             group["lr"] = rate
@@ -215,7 +223,8 @@ def train(out, name, args):
             print(json.dumps(curve[-1]), file=log, flush=True)
         if (step + 1) % 1000 == 0 and step + 1 < steps:
             t.save(dict(state=model.state_dict(), head=head.state_dict(), opt=opt.state_dict(), step=step + 1, seconds=time.time() - began, curve=curve), keep)
-    weights = sum(p.numel() for p in model.parameters())
+    skip = ("values", "scale") if c["group"] else ()  # the chessboard: the table and the scales of rows are not weights of the network
+    weights = sum(p.numel() for n, p in model.named_parameters() if not n.endswith(skip))
     np.savez(f"{out}/{name}.npz", **{f"{k}_{f}": v for k, g in got.items() for f, v in g.items()})
     row = dict(name=name, **c, weights=weights, megabytes=round(model.bill()[0], 4), room_kilobits=round(weights * BITS_PER_WEIGHT / 1000),
                facts_kilobits=c["things"] * 8 // 1000, rules_kilobits=c["rules"] * V * V * 4 // 1000, seconds=round(time.time() - began), device=device, curve=curve,
@@ -267,7 +276,7 @@ def table(out, csv, names):
     import pandas as pd
 
     runs = [json.load(open(f"{out}/{n}.json")) for n in names]
-    keep = ["name", "memory", "hard", "world", "d", "weights", "megabytes", "room_kilobits", "questions"] + [f"right_{k}" for k in SETS] + ["facts_one_apart", "sure_one_apart", "sure_one_apart_wrong"]
+    keep = ["name", "memory", "hard", "world", "d", "group", "codes", "parts", "shared", "weights", "megabytes", "room_kilobits", "questions"] + [f"right_{k}" for k in SETS] + ["facts_one_apart", "sure_one_apart", "sure_one_apart_wrong"]
     rows = controls(runs[0]) + [{k: r.get(k) for k in keep} for r in runs]
     frame = pd.DataFrame(rows)[keep]
     frame.to_csv(csv, index=False)

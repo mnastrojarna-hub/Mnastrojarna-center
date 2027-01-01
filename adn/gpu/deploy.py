@@ -43,6 +43,13 @@ PLAN["g1bh2"] = PLAN["g1bh3"] = PLAN["g1bh4"] = PLAN["g1bf"] = PLAN["g1b"]
 PLAN["g4a"] = PLAN["g4b"] = PLAN["g4"]          # the fourth series on two machines: one stream of questions each (run4.sh reads it the same way)
 # g7: the pyramid learned in one network (a nested family of public models and a small learned head); only the heads are trained
 PLAN["g7"] = (["adn/gpu/run7.sh", "adn/gpu/g7.py", "adn/gpu/g1.py"], "g7_*.json g7*.csv *.log")
+# g4t: the trained form of g4 (a small model trained to read a memory of a larger model's answers, against the same traffic
+# trained into its weights); on two machines g4ta takes the exact student, g4tb the three-valued one (run4t.sh reads it)
+PLAN["g4t"] = (["adn/gpu/run4t.sh", "adn/gpu/g4t.py", "adn/gpu/g4.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g4t_*.json g4tdata.json g4t*.csv *.log")
+PLAN["g4ta"] = PLAN["g4tb"] = PLAN["g4t"]
+# the chessboard in the world of rules (run3a.sh); on three machines one draw of the world each
+PLAN["g3a"] = (["adn/gpu/run3a.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out big/*.json small/*.json")
+PLAN["g3aw0"] = PLAN["g3aw1"] = PLAN["g3aw2"] = PLAN["g3a"]
 FILES, COPY = PLAN[SERIES]
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"      # the image of the provider's own example: torch 2.8, CUDA 12.8
 REPO = "mnastrojarna-hub/Mnastrojarna-center"
@@ -411,7 +418,7 @@ def export(args):
     for f in sorted(os.listdir(src)):
         if f.endswith(".done") or f == "series.ended": continue
         data = open(f"{src}/{f}", "rb").read()
-        name = f + ".gz" if f.startswith("res_") or (f.startswith(("g2_", "g4_", "g4data", "g7_")) and f.endswith(".json")) else f
+        name = f + ".gz" if f.startswith("res_") or (f.startswith(("g2_", "g4_", "g4data", "g4t_", "g4tdata", "g7_")) and f.endswith(".json")) else f
         open(f"{args[0]}/{name}", "wb").write(gzip.compress(data, mtime=0) if name.endswith(".gz") else data); total += os.path.getsize(f"{args[0]}/{name}")
     state = load()
     json.dump({k: state.get(k) for k in ("card", "cloud", "price", "commit", "created", "started", "deleted")}, open(f"{args[0]}/machine.json", "w"), indent=1)
