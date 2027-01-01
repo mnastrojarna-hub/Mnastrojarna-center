@@ -852,6 +852,28 @@ nejde připsat jedné příčině. Je to ale jediná veřejná dvojice stejné v
 Když N5 nevyjde, platí pro skutečný jazyk dál to, co změřili autoři: stejná kvalita, ne lepší. Zisk z paměti je
 pak v tom, že fakta neleží ve vahách (menší model na znalosti), ne v lepším uvažování.
 
+**Výsledky části B (1. 1. 2027; dva a tři kroky hotové, čtyři kroky ještě poběží). Závěr platí až po kontrole
+oponenta.** Oba modely jsou **neupravené veřejné** (382 mil. vah), doučené stejně; čísla jsou správné odpovědi na
+pořadích vztahů, která v učení nebyla. Tabulky: [`h3/twins.csv`](../experiments/vetev/results/g1b/h3/twins.csv),
+běhy pro dva kroky `results/g1b/tw_*_h2_s*.json`.
+
+| | model učený s fakty v paměti | jeho dvojče bez paměti | rozdíl (pět pořadí učení) |
+|---|---|---|---|
+| 3 kroky, průměr během učení (mez N5) | **57,6 %** | 45,0 % | +12,6 bodu (10,8 až 17,1; všech pět) |
+| 3 kroky, po 100 krocích učení | 42,8 % | 20,7 % | +22,1 bodu |
+| 3 kroky, na konci (3 000 kroků) | 66,3 % | 60,3 % | +6,0 bodu (3,0 až 12,3; všech pět) |
+| 2 kroky, průměr během učení | 70,9 % | 70,3 % | +0,6 bodu (−1,7 až +2,8) |
+| 2 kroky, na konci | 99,2 % | 99,9 % | −0,7 bodu |
+
+- **N5 je splněna:** model, který se od začátku učil s fakty v paměti, se skládání tří faktů za sebou učí výrazně
+  rychleji než stejně velký model s fakty ve vahách, a to ve všech pěti opakováních. Je to první doklad pro nový
+  prvek 4 na skutečném jazykovém modelu, ne jen v umělém světě.
+- **Co to neříká:** u lehké úlohy (dva kroky) rozdíl není, oba se ji naučí celou. Na konci učení se rozdíl u tří
+  kroků zmenšuje (12 bodů po 1 000 krocích, 6 po 3 000) a model bez paměti ještě pomalu roste; jestli ho při
+  delším učení dožene, není změřeno. Jisté je „učí se rychleji“, ne „skončí výš“.
+- **Omezení platí dál:** modely se liší i jinak než pamětí (čtyři zvláštní značky, jiný výpočet chyby při
+  učení), takže příčinu nejde připsat jen uvolněnému místu. Rozhodnutí o příčině dává série G1c (kapitola 13).
+
 
 ## 7. Série G2: hromada převzatých dílů a nová otázka „vrátí paměť, co vzaly hrubé váhy?“
 
