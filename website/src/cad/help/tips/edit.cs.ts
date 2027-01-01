@@ -173,6 +173,13 @@ export default {
     cmd: "kabina ukázka; výška 3 km; knipl 10 % v 1 s; odečet 5 s",
     note: "Vývojová a výuková simulace, ne letový trenažér. Když počítač nestíhá, let se zpomalí a program to řekne.",
   },
+  turbo: {
+    what: "Spočítá vrtuli, ventilátor, kompresor, turbínu, čerpadlo a dvouproudový motor z rozměrů lopatek a otáček.",
+    when: "Když potřebujete tah, tlak, příkon a účinnost a vědět, jestli se proud neodtrhne nebo čerpadlo nekavituje.",
+    steps: ["Vyberte stroj a zadejte průměry, lopatky, otáčky a průtok nebo rychlost.", "Vrtuli a ventilátor jde změřit z otevřeného dílu; když to nejde, okno řekne proč.", "Závěr řekne, co je na hraně; obrázek ukáže místo, tabulka čísla po listu či stupních."],
+    cmd: "stroj vrtule díl otáčky 2400 rychlost 20 m/s",
+    note: "Počítá jen podzvukové proudění a ustálený chod. Řádek pro příkazy let a soustava najdete u výsledku.",
+  },
   system: {
     what: "Spočítá v čase celou soustavu: regulátor, mechaniku, válce, motory a obvody, které se navzájem ovlivňují.",
     when: "Když záleží na souhře: dojede pohon včas a bez přejezdu, nerozkmitá se, jaká síla a proud při tom vzniknou?",

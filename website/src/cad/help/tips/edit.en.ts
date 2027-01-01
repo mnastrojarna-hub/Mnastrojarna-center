@@ -173,6 +173,13 @@ export default {
     cmd: "cockpit sample; altitude 3 km; stick 9 % at 1 s; readout 5 s",
     note: "A development and teaching simulation, not a flight trainer. If the computer cannot keep up, the flight slows down and the program says so.",
   },
+  turbo: {
+    what: "Calculates a propeller, fan, compressor, turbine, pump and turbofan engine from blade dimensions and speed.",
+    when: "When you need thrust, pressure, power and efficiency, and whether the flow separates or the pump cavitates.",
+    steps: ["Pick the machine and enter diameters, blades, speed and flow or velocity.", "For a propeller or fan the dimensions can come from the open part; if they cannot be measured, the window says why.", "The conclusion names what is at the limit; the picture shows where, the table gives numbers along the blade or by stage."],
+    cmd: "turbomachine propeller part speed 2400 velocity 20 m/s",
+    note: "Subsonic flow and steady running only. The line for the flight and system commands is next to the result.",
+  },
   system: {
     what: "Calculates a whole system over time: controller, mechanics, cylinders, motors and circuits acting on each other.",
     when: "When the interplay matters: does the drive arrive in time without overshoot, does it oscillate, what force and current occur?",

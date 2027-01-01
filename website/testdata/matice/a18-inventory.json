@@ -2346,6 +2346,36 @@
    "scenarios": [],
    "rows": 1
   },
+  "stroj vrtule": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 2
+  },
+  "stroj ventilátor": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "stroj kompresor": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 2
+  },
+  "stroj turbína": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "stroj čerpadlo": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "stroj motor": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -3067,6 +3097,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "kabina ukázka; výška 3 km; knipl 10 % v 1 s; odečet 5 s"
+  },
+  "turbo": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "stroj vrtule díl otáčky 2400 rychlost 20 m/s"
   },
   "mbd": {
    "cat": "kontrola",
