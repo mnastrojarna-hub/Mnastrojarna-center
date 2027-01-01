@@ -2631,7 +2631,9 @@ Data ▸ Export ▸ Textový skript (.txt).
   vazba s plochou v podsestavě; pohled, řez, detail, částečný řez a přerušení, jejichž základní pohled na listu není
   (vypnutý pohled – aplikace je drží, ale nekreslí); vygenerované kóty výkresu vznikají znovu příkazem \`kótovat chytře\`
   (nová id; kóty, které jste smazali, smaže skript znovu – \`výkres smazat a3 a8\`), jejich ruční úpravy (tolerance)
-  a ruční kóty / značky je třeba doplnit (\`výkres tolerance …\`); komponenty z importovaných souborů a podsestavy; barvy
+  je třeba doplnit (\`výkres tolerance …\`). Ruční kóty pravoúhlých pohledů se zapíší příkazem \`výkres kóta …\`; co zapsat nejde
+  (drsnost, základna, popis, tolerance ruční kóty), vypíše ⚠ „skript NENÍ úplná kopie“ po jedné a JSON \`data.lost\` (co, list, pohled,
+  proč). Zakázka a doklad původu se do textu nepřenáší – díl s původem předej souborem .mcad, \`zakázka ověřit\` ho u příjemce prokáže; komponenty z importovaných souborů a podsestavy; barvy
   těles a ploch, podklady skic; 2D výkres se zapíše jako jeden řádek JSON.
 
 ### Vygenerované kóty celkových rozměrů a pozice textem

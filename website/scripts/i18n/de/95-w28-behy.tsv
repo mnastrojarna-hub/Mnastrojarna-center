@@ -17,3 +17,15 @@ Kolize (zkontrolováno {0}): výsledek má všech {1} dvojic	Kollisionen (geprü
 kolize seznam: neznámá třída „{0}“ – skutečné, nevyhodnotitelné, závit, pod hlavou, dotyk, pracovní, závady, bez výsledku, vše	kollision liste: unbekannte Klasse „{0}“ – echte, unbestimmt, gewinde, unterkopf, kontakt, arbeit, fehler, offen, alle
 kontrola kolizí sestavy není hotová ({0} dvojic bez výsledku) – kolize pokračovat	die Kollisionsprüfung der Baugruppe ist nicht fertig ({0} Paare ohne Ergebnis) – kollision fortsetzen
 NEÚPLNÉ: {0} dvojic bez výsledku, pokračuj příkazem kolize pokračovat	UNVOLLSTÄNDIG: {0} Paare ohne Ergebnis, weiter mit kollision fortsetzen
+druh kóty	Maßart
+osa nebo značka středu	Mittellinie oder Mittelpunktmarke
+obláček revize	Revisionswolke
+popis	Beschriftung
+předpona	Präfix
+kótu v tomhle pohledu příkaz výkres kóta nezapíše	der Befehl zeichnung bemaßung kann in dieser Ansicht kein Maß schreiben
+převodník tenhle druh nezapisuje	der Konverter schreibt diese Art nicht
+kóta se přenese bez údajů: {0}	das Maß wird übertragen ohne: {0}
+po přečtení je doplň na kótě {0} (výkres tolerance, výkres upravit)	nach dem Einlesen am Maß {0} ergänzen (zeichnung toleranz, zeichnung bearbeiten)
+ruční kóty a značky, které ve skriptu nejsou ({0}): {1}	manuelle Maße und Zeichen, die im Skript fehlen ({0}): {1}
+zakázka, její deník a doklad původu: skript založí nový dokument a původ tohoto dílu neprokáže – na předání s původem pošli soubor .mcad (uložit)	Auftrag, sein Journal und der Herkunftsnachweis: das Skript legt ein neues Dokument an und weist die Herkunft dieses Teils nicht nach – zur Übergabe mit Herkunft die .mcad-Datei senden (speichern)
+skript NENÍ úplná kopie: chybí v něm {0} ručních kót a značek – {1}. Celý dokument přenese soubor .mcad (uložit).	das Skript ist KEINE vollständige Kopie: es fehlen {0} manuelle Maße und Zeichen – {1}. Das ganze Dokument überträgt die .mcad-Datei (speichern).

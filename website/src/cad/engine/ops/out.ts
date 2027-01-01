@@ -595,6 +595,8 @@ async function exportScript(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "s
   await (await import("../../w25g/script-readback")).checkScriptFile(e, f, r.text);
   e.console(`  ${scriptCoverageText(r.stats)}`);
   if (r.fresh?.checked) e.console(`  ${tr("čísla vybraných hran a ploch ověřena jádrem podle otisků: {0} prvků, z toho {1} s jinými čísly než uloženými", r.fresh.checked, r.fresh.renumbered)}`);
+  // AU28-12: nepřenesené kóty a značky jmenovitě – skript se nesmí brát jako úplná kopie výkresu
+  if (r.lost.length) e.code("msg.warn", { text: tr("skript NENÍ úplná kopie: chybí v něm {0} ručních kót a značek – {1}. Celý dokument přenese soubor .mcad (uložit).", r.lost.length, r.lost.map((x) => `${x.kind} ${x.what} (${x.view})`).join(", ")), indent: "  ", data: { lost: r.lost } });
   for (const note of r.notes) e.code("msg.note", { text: note, indent: "  " });
 }
 

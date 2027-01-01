@@ -17,3 +17,15 @@ Kolize (zkontrolováno {0}): výsledek má všech {1} dvojic	Clashes (checked {0
 kolize seznam: neznámá třída „{0}“ – skutečné, nevyhodnotitelné, závit, pod hlavou, dotyk, pracovní, závady, bez výsledku, vše	clash list: unknown class “{0}” – real, undetermined, thread, underhead, touch, work, faults, unresolved, all
 kontrola kolizí sestavy není hotová ({0} dvojic bez výsledku) – kolize pokračovat	the clash check of the assembly is not finished ({0} pairs without a result) – clash continue
 NEÚPLNÉ: {0} dvojic bez výsledku, pokračuj příkazem kolize pokračovat	INCOMPLETE: {0} pairs without a result, continue with clash continue
+druh kóty	dimension type
+osa nebo značka středu	centre line or centre mark
+obláček revize	revision cloud
+popis	callout
+předpona	prefix
+kótu v tomhle pohledu příkaz výkres kóta nezapíše	the drawing dimension command cannot write a dimension in this view
+převodník tenhle druh nezapisuje	the converter does not write this type
+kóta se přenese bez údajů: {0}	the dimension is transferred without: {0}
+po přečtení je doplň na kótě {0} (výkres tolerance, výkres upravit)	add them to dimension {0} after reading (drawing tolerance, drawing edit)
+ruční kóty a značky, které ve skriptu nejsou ({0}): {1}	manual dimensions and marks missing in the script ({0}): {1}
+zakázka, její deník a doklad původu: skript založí nový dokument a původ tohoto dílu neprokáže – na předání s původem pošli soubor .mcad (uložit)	job, its journal and proof of origin: the script creates a new document and does not prove the origin of this part – to hand it over with its origin, send the .mcad file (save)
+skript NENÍ úplná kopie: chybí v něm {0} ručních kót a značek – {1}. Celý dokument přenese soubor .mcad (uložit).	the script is NOT a full copy: {0} manual dimensions and marks are missing – {1}. The .mcad file (save) carries the whole document.
