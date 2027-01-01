@@ -1289,7 +1289,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       if (covered || !drilledFromViewer(grp.f, hiddenView.cam.d)) side = sideNote(missingViewsAlong(c, grp.dir, true)[0]);
     }
     // vlna 26: díra v ose dílu (závit, zahloubení) bez čelního pohledu – popis na stěnu díry v řezu
-// LT28-19: totéž u hranolového dílu (dutý válec s vidlicí, vahadlo) – jen když řez stěnu díry opravdu ukazuje
+    // LT28-19: totéž u hranolového dílu (dutý válec s vidlicí, vahadlo) – jen když na listu není pohled podél díry a řez její stěnu ukazuje
     const wallIn = (v: PV): { m: Vec2; up: Vec2 } | null => {
       const l = grp.inst[0].line;
       const cy = g.cyls.find((x) => !x.ext && sameAxis(x, l, tol) && Math.abs(x.r - holeR(grp.f)) < 1e-3);
@@ -1302,7 +1302,8 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       }
       return null;
     };
-    const sv = !fv && n === 1 ? c.views.filter((v) => v.sec && Math.abs(dot(v.cam.d, grp.dir)) < 1e-3).map((v) => ({ v, w: wallIn(v) })).find((x) => x.w) : undefined;
+    const alongSeen = !mainAx && c.views.some((v) => Math.abs(dot(v.cam.d, grp.dir)) > 0.999);
+    const sv = !fv && !alongSeen && n === 1 ? c.views.filter((v) => v.sec && Math.abs(dot(v.cam.d, grp.dir)) < 1e-3).map((v) => ({ v, w: wallIn(v) })).find((x) => x.w) : undefined;
     if (sv?.w) {
       const { m, up } = sv.w;
       call(c, { key: `call:${label[0]}`, view: sv.v.key, tip: [m[0] + up[0] * holeR(grp.f), m[1] + up[1] * holeR(grp.f)], lines: label, prefer: up }, label[0]);
