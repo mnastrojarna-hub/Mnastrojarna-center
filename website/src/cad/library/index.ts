@@ -14,7 +14,7 @@
  *
  * TODO (navazující práce, nic z toho neblokuje použití):
  *  - válečková ložiska NU/N, dvouřadá naklápěcí 22xx, ložiskové domky UCF/UCFL, samomazná pouzdra s límcem
- *  - řetěz jako sestava článků; řemenice Poly-V a plochá; hřídelové spojky (pružné, vlnovcové), svěrné pouzdra
+ *  - řetěz jako sestava článků; hřídelové spojky (pružné, vlnovcové), svěrné pouzdra
  *  - normálie forem: tahače jader, zámky desek, horké trysky; Meusburger E 1300 šikmé vedení
  *  - lineární technika: vozíky MGN (miniaturní), lineární moduly, podpěrné lišty SK/SBR
  *  - hydraulické válce ISO 6020; elektro: motory IEC (B5/B14)
@@ -27,6 +27,9 @@ import { isStandardDesignation } from "../bom-model";
 import { ALU_PROFILES } from "./alu-profiles";
 import { BEARING_FAMILIES } from "./bearings";
 import { BEARINGS2 } from "./bearings2";
+import { V_BELTS } from "./belts";
+import { BELTS2 } from "./belts2";
+import { TIMING_BELTS } from "./belts-timing";
 import { LOCKNUTS } from "./locknuts";
 import { FASTENERS } from "./fasteners";
 import { FASTENERS2 } from "./fasteners2";
@@ -43,6 +46,7 @@ import { PNEUMATICS } from "./pneumatics";
 import { PNEU_AIR } from "./pneu-air";
 import { PNEU_VALVES } from "./pneu-valves";
 import { PROFILES } from "./profiles";
+import { PULLEYS } from "./pulleys";
 import { SPRINGS2 } from "./springs2";
 import { GROUPS, defaults, withDefaults, type Family, type Group, type SearchResult, type Values } from "./types";
 
@@ -52,7 +56,7 @@ export { norm } from "./parse-util";
 import { stdAdjust, stdTokens } from "../w25fronta18/std-match";
 import { noteBug } from "../w28hlaseni/quiet";
 
-export const LIBRARY: Family[] = [...FASTENERS, ...FASTENERS2, ...PINS, ...PINS2, ...SPRINGS2, ...BEARING_FAMILIES, ...BEARINGS2, ...LOCKNUTS, ...GEARS, ...GEARS2, ...PROFILES, ...ALU_PROFILES, ...LINEAR, ...PNEUMATICS, ...PNEU_VALVES, ...PNEU_AIR, ...PIPING, ...MOLD_PARTS, ...MOLD2];
+export const LIBRARY: Family[] = [...FASTENERS, ...FASTENERS2, ...PINS, ...PINS2, ...SPRINGS2, ...BEARING_FAMILIES, ...BEARINGS2, ...LOCKNUTS, ...GEARS, ...GEARS2, ...V_BELTS, ...TIMING_BELTS, ...BELTS2, ...PULLEYS, ...PROFILES, ...ALU_PROFILES, ...LINEAR, ...PNEUMATICS, ...PNEU_VALVES, ...PNEU_AIR, ...PIPING, ...MOLD_PARTS, ...MOLD2];
 
 export const familyById = (id: string) => LIBRARY.find((f) => f.id === id);
 
@@ -110,11 +114,12 @@ export function search(query: string, limit = 12): SearchResult[] {
 /**
  * Druh položky kusovníku podle skupiny knihovny (vlna 22, bod 19): spojovací materiál, kolíky, kroužky, pružiny, ložiska
  * a normálie forem = normálie; lineární technika, pneumatika a potrubí = nakupované (katalog); ozubení, řemenice a profily
- * (polotovar dělený na míru) = vyráběné.
+ * (polotovar dělený na míru) = vyráběné. Rodina může mít druh vlastní (`supply`) – řemeny jsou ve skupině s řemenicemi, ale kupují se.
  */
 export function librarySupply(f: Family): SupplyKind {
+  if (f.supply) return f.supply;
   if (f.group === "Lineární technika" || f.group === "Pneumatika a hydraulika" || f.group === "Potrubí a příruby") return "buy";
-  if (f.group === "Ozubení a řetězy" || f.group === "Řemenice" || f.group === "Ocelové profily a trubky" || f.group === "Hliníkové profily") return "make";
+  if (f.group === "Ozubení a řetězy" || f.group === "Řemeny a řemenice" || f.group === "Ocelové profily a trubky" || f.group === "Hliníkové profily") return "make";
   return "standard";
 }
 
@@ -157,7 +162,8 @@ export function strayNumber(query: string, r: SearchResult): number | null {
   const known = new Set(numbers([r.designation, r.family.name, ...r.family.standards, ...Object.values(r.values).map(String), row ? JSON.stringify(row) : ""].join(" ")));
   // pevnostní třída a druh oceli rozměr nejsou (M8x30 8.8, A2-70)
   const sizes = query.replace(/(?:^|\s)(?:4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|9\.8|10\.9|12\.9|[aA][245]-?(?:50|70|80)?)(?=\s|$)/g, " ");
-  return numbers(sizes).find((n) => !known.has(n)) ?? null;
+  // „d1=125“, „z2 = 40“: číslice ve jménu parametru rozměr není
+  return numbers(sizes.replace(/(^|\s)[a-zA-Z]\d(?=\s*=)/g, "$1")).find((n) => !known.has(n)) ?? null;
 }
 
 /** Nejlepší shoda → hotový díl (nebo null). */
