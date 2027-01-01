@@ -1,0 +1,6 @@
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 7808.26it/s]
+out of memory: batch halved to 16
+out of memory: batch halved to 8
+0.23 s per step of 8 questions; the full plan is 12600 steps = 0.82 h; the budget of 1.0 h allows 15438 steps
+14:06:29 {"step": 50, "loss": 1.0964, "own_answer_right": 0.5, "seconds": 10} of 12600
+14:06:38 {"step": 100, "loss": 1.0731, "own_answer_right": 0.25, "seconds": 19} of 12600
