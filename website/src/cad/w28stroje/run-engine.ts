@@ -141,7 +141,7 @@ export function runEngine(c: Cmd, goals: readonly Goal[]): Report {
     facts: [...b.facts, ...(p.cap ? [p.cap === "T4" ? tr("Plný tah omezuje teplota před turbínou {0} K.", Math.round(p.T4)) : tr("Plný tah omezují otáčky dmychadla {0} %.", n3(g.in.Nmax))] : [])],
     notes: [where, tr("Vzorec, kterým let letadla počítá dvouproudový motor, se od tohoto oběhu liší v tahu nejvýš o {0} a ve spotřebě o {1}.", pct(worst), pct(worstB)),
       tr("Meze výpočtu: oběh se stálými vlastnostmi vzduchu a spalin, bez odběru vzduchu a chlazení lopatek; mimo návrh turbíny drží spád a stupně účinnost, zrychlování motoru se nepočítá. Jen podzvukový let.")],
-    hand: [{ to: tr("Pro příkaz let"), line }],
+    hand: [...(c.text ? [{ to: tr("Pro let a kabinu: tah, spotřeba a otáčky přímo z oběhu"), line: `motor stroj [${c.text}]` }] : []), { to: tr("Pro let jen vzorcem: tah na místě a spotřeba"), line }],
     picture: (o = {}) => enginePicture(p.stations, p.bpr, o.width),
     chart: (o = {}) => pile([
       chartSvg({ x: "Mach", y: tr("plný tah [kN]"), zero: true, series: lines((q) => q.F / 1000), width: o.width ?? 560, height: o.height ?? 250 }),

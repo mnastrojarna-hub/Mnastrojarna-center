@@ -11,7 +11,7 @@ import { fold } from "../w28potrubi/units";
 import type { Job } from "../w28let/job";
 import { parseFlightLine, type Bound, type FlightCmd } from "../w28let/parse";
 import { FlightError, RAD } from "../w28let/plane";
-import { headOf, optOf, readNum, type Head, type Kind } from "../w28let/words";
+import { headOf, optOf, readNum, splitParts, type Head, type Kind } from "../w28let/words";
 import { arrange, DT, LONGEST, ORDER, type Act, type Lever } from "./fly";
 import type { Units } from "./panel";
 import { STD } from "./read";
@@ -44,7 +44,7 @@ const SIDE = new Set<Lever>(["stick", "wheel", "pedals", "trim"]);
 export function parseCockpitLine(line: string): CockpitCmd | null {
   const m = /^(\S+)(?:\s+([\s\S]*))?$/.exec(line.trim());
   if (!m || !HEAD.has(fold(m[1]).replace(/;$/, ""))) return null;
-  const parts = (m[2] ?? "").split(";").map((t) => t.trim()).filter(Boolean);
+  const parts = splitParts(m[2] ?? "");
   const rest: string[] = [];
   const acts: Act[] = [];
   const at: number[] = [];

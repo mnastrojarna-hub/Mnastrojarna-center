@@ -5464,6 +5464,8 @@ v šesti stupních volnosti ve standardní atmosféře: vyvážený let, vlastn�
   palivo z hmot s názvem palivo, součinitele z vírové mříže pro tři Machova čísla kolem letu. Tah motorů, pérování a odpor klapek jsou odhad;
   přepište je, např. `motor 300 kN`, `součinitele CDdf 0.06`. Oddíl „Odkud jsou údaje o letadle“ (strojově `src.mass=model`,
   `src.engine=estimate|given`) **předejte s výsledkem.** Mimo úhly náběhu a Machovo číslo tabulky a u výchylky nad 15° platí `reliable=no`.
+- **Motor:** `motor 360 kN v 20.3 9.6 -3.3 m` počítá tah a spotřebu zjednodušeným vzorcem. `motor stroj [průtok 1100 kg/s obtok 5 dmychadlo 1.6 stlačení 25 teplota 1500 K]`
+  je vezme z oběhu motoru (zápis jako `stroj motor`) podle výšky a rychlosti a přidá otáčky `fan1 core1` pro `sleduj`. Bez polohy nahradí motory ukázky nebo draku.
 - **Osy poloh:** X dozadu od přídě, Y doprava, Z nahoru (stejné jako model draku). `souměrně` přidá zrcadlovou dvojici.
 - **Součinitele** jsou na radián a bezrozměrnou rychlost (`q·c/2V`, `p·b/2V`): `CL0 CLa CD0 CDk Cm0 Cma Cmq Cmad Cmde CYb Clb Clp Clr Clda Cnb Cnp Cnr Cndr` a další;
   `CL` je vztlak, `Cl` klonění. `M 0.8` uvede sadu pro Machovo číslo, `náběh -6 12` rozsah platnosti ve stupních.
@@ -5481,6 +5483,7 @@ let drak; výška 3 km; rychlost 150 m/s; motor 300 kN
 let ukázka; výška 3 km; rychlost 150 m/s; náklon 25°; čas 60 s; graf
 let ukázka; poryv svislý 10 m/s délka 100 m v 2 s; čas 20 s; mez nz nejvýš 2.5
 let ukázka; vzlet; klapky 15°; dráha 2500 m; graf; záznam
+let ukázka; motor stroj [průtok 1100 kg/s obtok 5 dmychadlo 1.6 stlačení 25 teplota 1500 K]; výška 11 km; rychlost M 0.8
 let hmotnost 1200 kg těžiště 2.1 0 0 m; setrvačnost 1400 4000 4800; křídlo 17 m² rozpětí 10.2 m tětiva 1.7 m; součinitele CL0 0.3 CLa 5.5 CD0 0.025 CDk 0.05 Cma -0.9 Cmq -12 Cmde -1.2 CYb -0.5 Clb -0.08 Clp -0.45 Cnb 0.07 Cnr -0.12; motor 3 kN v 0.3 0 0 m vrtule 120 kW; rychlost 55 m/s; výška 1000 m
 ```
 
@@ -5525,11 +5528,13 @@ s brzdami a volnoběhem, `přistání 300 m` ustáleným klesáním z této vý�
 
 ```mcad
 kabina ukázka; výška 3 km; rychlost 150 m/s; knipl 10 % v 1 s po 2 s; autopilot výška 3200 m kurz 90° v 10 s; odečet 5 30 60 s
+kabina drak; výška 3 km; rychlost 150 m/s; plyn 80 % v 1 s; odečet 10 s
 kabina ukázka; vzlet; klapky 15°; plyn 100 % v 0 s; brzda 0 % v 1 s; knipl průběh 35=30 39=8; podvozek zasunutý v 50 s; odečet 30 45 60 s; obraz; záznam
 ```
 
 - Strojový řádek: `case=instruments t= ias= mach= alt= alt.std= agl= vs= hdg= pitch= roll= turn= slip= alpha= alpha.max= nz= eng1.power= eng1.thrust= fuel= fuel.last=
-  press.A= elevator= flaps= gear= autopilot= warn= reliable=`. **`?` znamená bez údaje** (otáčky motorů výpočet nezná), nic se nedomýšlí.
+  press.A= elevator= flaps= gear= autopilot= warn= reliable=`. **`?` znamená bez údaje** (otáčky motoru zadaného jen tahem), nic se nedomýšlí; motor `stroj […]` dává `eng1.n1= eng1.n2=` v procentech návrhových otáček.
+- `kabina drak` letí s otevřenou sestavou draku, stejně jako `let drak`; okno ji umí i řídit (volba Z draku).
 - V CLI jde na obrazovku první řádek, všechny časy jsou v `protocol-full.txt`. `reliable=no` = v tom čase je let mimo platnost součinitelů (odtržení, okolozvuk, velké vybočení).
 - Výstrahy `warn`: `stall`, `stall.near`, `bound.…`, `pressure.A`, `fuel`, `fuel.low`, `engine.1`, `gear`. Souhrn `case=cockpit` nese `ended` (`time`, `crash`), `num.error` a závěr.
 - Stejné povely dají stejný let jako živé řízení v okně; okno umí příkaz ze svého letu zkopírovat. Povely platí po taktech 0,05 s, nejdelší let je 30 minut.

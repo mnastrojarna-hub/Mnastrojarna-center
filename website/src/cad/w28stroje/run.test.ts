@@ -1,4 +1,5 @@
 /** Vlna 28, SI28-08 – příkaz `stroj`: zápis ve třech jazycích, chyby, závěry, okno, návaznost na soustavu a měření lopatek z dílu. */
+import { readCycle } from "../w28let/cycle";
 import { describe, expect, it } from "vitest";
 import { runSystem } from "../w28soustava/run";
 import { parseSystemLine } from "../w28soustava/parse";
@@ -12,6 +13,8 @@ import { bothSvg, viewTurbo } from "./view";
 const go = (l: string) => runTurbo(parseTurboLine(l)!);
 const kv = (s: string): Record<string, string> => Object.fromEntries([...s.matchAll(/([\w.]+)=("[^"]*"|\S+)/g)].map((m) => [m[1], m[2].replace(/"/g, "")]));
 const n = (s: string, k: string) => parseFloat(kv(s)[k]);
+/** opis zadání motoru je slovy toho, kdo ho psal; porovnává se, co znamená */
+const means = (c: ReturnType<typeof parseTurboLine>) => JSON.stringify(c, (k, v) => (k === "text" ? readCycle(v).cycle : v));
 const plain = (s: string) => s.replace(/ \[([^\]]*)\]/g, "$1");
 const PROP = "stroj vrtule průměr 1800 náboj 260 lopatek 2 tětiva 0.2:130 0.6:150 1:70 úhel 0.2:48 0.5:27 0.75:19 1:14 profil 4412 otáčky 2400 rychlost 50 m/s výška 1000 m";
 
@@ -20,8 +23,8 @@ describe("zápis", () => {
     for (const c of TURBO_COMMANDS) {
       const a = parseTurboLine(plain(c.cmd));
       expect(a, c.cmd).not.toBeNull();
-      expect(JSON.stringify(parseTurboLine(plain(c.en))), c.en).toBe(JSON.stringify(a));
-      expect(JSON.stringify(parseTurboLine(plain(c.de))), c.de).toBe(JSON.stringify(a));
+      expect(means(parseTurboLine(plain(c.en))), c.en).toBe(means(a));
+      expect(means(parseTurboLine(plain(c.de))), c.de).toBe(means(a));
       if (!/díl/.test(c.cmd)) expect(runTurbo(a!).lines.length).toBeGreaterThan(5);
     }
   });

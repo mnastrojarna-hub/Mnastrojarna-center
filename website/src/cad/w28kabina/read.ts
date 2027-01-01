@@ -87,7 +87,8 @@ export type Readings = {
   /** rychlost zatáčení rad/s (+ vpravo) a výchylka kuličky rad (+ vpravo) */
   turn: N; ball: N;
   alpha: N; amax: N; nz: N;
-  engines: { n: N; thrust: N; rpm: N }[];
+  /** podíl největšího tahu, tah N, otáčky dmychadla a jádra proti návrhovým (jen motor zadaný strojem) */
+  engines: { n: N; thrust: N; fan: N; core: N }[];
   fuel: { kg: N; share: N; flow: N; /** na jak dlouho s */ last: N } | undefined;
   circuits: { p: N; set: N }[];
   /** výchylky rad a jejich rozsah */
@@ -111,7 +112,7 @@ export function readingsAt(tape: Tape, t: number, o: ReadOpts = {}): Readings {
   const [q, r, ny, nz] = [g("q"), g("r"), g("ny"), g("nz")];
   const up = th === undefined ? 0 : Math.cos(th);
   const [cas, alpha, amax] = [g("cas"), g("alpha"), g("amax")];
-  const engines = tape.engines.map((i) => ({ n: g(`N${i}`), thrust: g(`T${i}`), rpm: undefined }));
+  const engines = tape.engines.map((i) => ({ n: g(`N${i}`), thrust: g(`T${i}`), fan: g(`fan${i}`), core: g(`core${i}`) }));
   const [kg, flow] = [g("fuel"), g("flow")];
   const full = info?.fuel;
   const has = full === undefined ? (kg ?? 0) > 0 : full > 0;

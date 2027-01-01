@@ -3,6 +3,8 @@
  * řekne číslem `rate` (1 = skutečný čas), místo aby přeskakoval nebo počítal nepřesně.
  */
 import type { CadLang } from "../i18n";
+import type { Drawn } from "../w28let/craft";
+import type { FlightCmd } from "../w28let/parse";
 import type { Event, Job } from "../w28let/job";
 import type { LogInfo } from "../w28let/log";
 import { arrange, Cockpit, DT, type Act, type Levers } from "./fly";
@@ -10,7 +12,7 @@ import { arrange, Cockpit, DT, type Act, type Levers } from "./fly";
 /** povel bez času: platí od nejbližšího taktu */
 type Free<T> = T extends unknown ? Omit<T, "n"> : never;
 export type Push = Free<Act>;
-export type ToLive = { k: "start"; job: Job; lang: CadLang; /** povely zapsané předem v příkazu */ plan?: Act[] } | { k: "act"; acts: Push[] } | { k: "pause"; on: boolean };
+export type ToLive = { k: "start"; job: Job; lang: CadLang; /** povely zapsané předem v příkazu */ plan?: Act[]; /** nakreslený drak: letadlo se z něj složí až ve vlákně */ craft?: { need: NonNullable<FlightCmd["craft"]>; drawn: Drawn } } | { k: "act"; acts: Push[] } | { k: "pause"; on: boolean };
 export type State = { t: number; rate: number; levers: Levers; ap: boolean; speed: boolean; goal: { h: number; psi: number; V: number }; end: { why: string; text: string } | null; refused: string | null };
 export type FromLive =
   | { k: "ready"; plane: string; info?: LogInfo; cols: { key: string; unit: string }[] }

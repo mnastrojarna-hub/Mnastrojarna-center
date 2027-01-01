@@ -6010,7 +6010,7 @@ export function CadApp() {
             {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
             {systemOpen && <SystemPanel key={`system:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={systemFill} onClose={() => setSystemOpen(false)} />}
             {flightOpen && <FlightPanel craft={isAsm && doc.generator?.kind === "airframe" ? doc : null} run={(t) => runAgentRef.current(t)} onClose={() => setFlightOpen(false)} />}
-            {cockpitOpen && <CockpitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCockpitOpen(false)} />}
+            {cockpitOpen && <CockpitPanel craft={isAsm && doc.generator?.kind === "airframe" ? doc : null} run={(t) => runAgentRef.current(t)} onClose={() => setCockpitOpen(false)} />}
             {turboOpen && <TurboPanel key={`turbo:${docKeyNow}`} run={(t) => runAgentRef.current(t)} part={turboPart} doc={isAsm ? doc : buildDocView} onClose={() => setTurboOpen(false)} />}
             {strengthOpen && !isAsm && (
               <StrengthPanel

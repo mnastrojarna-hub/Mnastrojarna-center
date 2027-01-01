@@ -106,7 +106,7 @@ function finish(e: EngineIn, air: Air, V: number, c: ReturnType<typeof build>, m
     etaT: kin / heat, etaP: V > 0 ? (F * V) / kin : 0, eta0: (F * V) / heat, work: { lp, hp, tlp, thp }, energy: (inn - outH) / (heat * e.etaB), a9, a19,
   };
 }
-export type Engine = { in: EngineIn; ref: Ref; design: Point; at: (air: Air, V: number, throttle: number) => Point; sea: number };
+export type Engine = { in: EngineIn; ref: Ref; design: Point; at: (air: Air, V: number, throttle: number) => Point; /** rovnováha při dané teplotě před turbínou */ run: (air: Air, V: number, T4: number) => Point; sea: number };
 
 export function engine(q: EngineIn): Engine {
   const e = { ...q, lpr: q.lpr || q.fpr, T4max: q.T4max || q.T4 };
@@ -194,5 +194,5 @@ export function engine(q: EngineIn): Engine {
     return run(air, V, hi);
   };
   const sl = isa(0);
-  return { in: e, ref, design: d, at, sea: at(sl, 0, 1).F };
+  return { in: e, ref, design: d, at, run, sea: at(sl, 0, 1).F };
 }

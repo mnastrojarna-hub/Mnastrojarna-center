@@ -7,7 +7,7 @@ export type Setup = {
   own: boolean;
   /** letadlo z otevřeného draku; `thrust` = tah motoru místo odhadu */
   craft?: boolean;
-  thrust?: string;
+  thrust?: string; /** motory ze stroje: zadání oběhu, prázdné = podle vzorce */ cycle?: string;
   plane: PlaneForm;
   kind: "fly" | "takeoff" | "landing";
   h: string; speed: string; bank: string; slope: string; flaps: string; fuel: string; runway: string; temp: string;
@@ -39,10 +39,16 @@ const SAY = {
   span: ["rozpětí", "span", "spannweite"], chord: ["tětiva", "chord", "tiefe"], alpha: ["náběh", "alpha", "anstellwinkel"], prop: ["vrtule", "propeller", "propeller"], eta: ["účinnost", "efficiency", "wirkungsgrad"], stroke: ["zdvih", "stroke", "hub"], brake: ["brzda", "brake", "bremse"], steer: ["řízená", "steered", "gelenkt"],
   control: ["řízení", "controls", "steuerung"], signal: ["signál", "signal", "signal"], cable: ["táhla", "cables", "gestänge"], delay: ["zpoždění", "delay", "totzeit"], damper: ["tlumič vybočení", "damper yaw", "dämpfer gieren"], pilot: ["autopilot", "autopilot", "autopilot"],
   heading: ["kurz", "heading", "kurs"], lostCircuit: ["porucha okruh", "failure circuit", "ausfall kreis"], stick: ["knipl", "stick", "steuerknüppel"], wheel: ["volant", "wheel", "steuerhorn"], pedals: ["pedály", "pedals", "pedale"],
+  machine: ["stroj", "turbomachine", "turbomaschine"],
   circuit: ["okruh", "circuit", "kreis"], acc: ["akumulátor", "accumulator", "speicher"],
 } as const;
 export type Said = keyof typeof SAY;
 export const say = (w: Said): string => SAY[w][{ cs: 0, en: 1, de: 2 }[getLang()]];
+
+/** zadání dvouproudového motoru ve velikosti motorů ukázkového letadla */
+export const CYCLE = (): string => ({ cs: "průtok 1100 kg/s obtok 5 dmychadlo 1.6 stlačení 25 teplota 1500 K", en: "flow 1100 kg/s bypass 5 fan-ratio 1.6 ratio 25 temperature 1500 K", de: "durchfluss 1100 kg/s nebenstrom 5 gebläse 1.6 verdichtung 25 temperatur 1500 K" })[getLang()];
+/** zadání motoru strojem jako část příkazu let */
+export const cycleText = (t: string): string => `${say("machine")} [${t.replace(/[;[\]]/g, " ").trim()}]`;
 
 const clean = (t: string): string => t.replace(/;/g, " ").trim();
 /** číslo bez jednotky dostane jednotku pole; nula a prázdné = nezadáno */
@@ -80,7 +86,8 @@ export function formLine(s: Setup, o: { chart?: boolean; record?: boolean } = {}
     several("leg", p.legs);
   } else {
     out.push(say(s.craft ? "craft" : "sample"));
-    if (s.craft && filled(s.thrust ?? "")) add("engine", unit(s.thrust!, "kN"));
+    if (s.cycle?.trim()) add("engine", cycleText(s.cycle));
+    else if (s.craft && filled(s.thrust ?? "")) add("engine", unit(s.thrust!, "kN"));
     if (clean(s.fuel)) add("fuel", unit(s.fuel, "t"));
   }
   if (s.kind === "fly") {

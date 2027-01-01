@@ -13,12 +13,13 @@
 import { tr } from "../i18n";
 import { fold } from "../w28potrubi/units";
 import { CALM, EARTH, isa, type Earth, type Wind } from "./atmos";
+import { deckOf, readCycle } from "./cycle";
 import { approach, type Channel, type Job, type Move } from "./job";
 import { COEFS, FlightError, RAD, type AeroPoint, type Coef, type Ctrl, type CtrlId, type Engine, withCoef, type Leg, type Plane, type Source, type V3 } from "./plane";
 import { leg, sample } from "./sample";
 import { designQ, letter, rigFor, type Axis, type Circuit, type Given, type Pilot } from "./rig";
 import { type Speed } from "./trim";
-import { headOf, isNum, optOf, readNum, RIG_KEYS, signal, type Head, type Kind, type Opt, type Read } from "./words";
+import { headOf, isNum, optOf, readNum, RIG_KEYS, signal, splitParts, type Head, type Kind, type Opt, type Read } from "./words";
 
 export type Bound = { key: string; max?: number; min?: number };
 export type FlightCmd = { k: "run"; job: Job; bounds: Bound[]; show: string[]; chart: boolean; record: boolean; /** vlastní kmity kolem vyváženého letu */ modes: boolean; sample: boolean; notes: string[]; /** letadlo z otevřeného draku, které se teprve dosadí (craft.ts): řádek a co je z něj potřeba předem */ craft?: { line: string; h: number; speed?: Speed; phase?: boolean }; /** délka dráhy m, do které se má vzlet nebo přistání vejít */ runway?: number };
@@ -80,6 +81,15 @@ class Part {
     if (!this.end) this.bad(tr("slovu „{0}“ tady nerozumím", this.w[this.i]));
   }
 }
+/** `motor stroj [zadání jako u stroj motor]`: tah na místě, volnoběh i spotřeba vyjdou z oběhu */
+function cycled(s: Part): { engine: Engine; notes: string[] } {
+  const w = s.w[s.i] ?? "";
+  if (!/^\[.*\]$/.test(w)) return s.bad(tr("zadání motoru patří do hranatých závorek"), tr("napiš třeba: motor stroj [průtok 1100 kg/s obtok 5 dmychadlo 1.6 stlačení 25 teplota 1500 K]"));
+  s.i++;
+  const { cycle, notes } = readCycle(w.slice(1, -1));
+  const d = deckOf(cycle);
+  return { engine: { at: [0, 0, 0], kind: "fan", T0: d.T0, idle: d.idle, tau: 1.5, rate: 0.2, sfc: d.sfc, cycle }, notes: [tr("motor z oběhu: na místě {0} kN a {1} g/(kN·s), ve výšce a za letu podle stroje, ne podle vzorce", (d.T0 / 1000).toFixed(1), (d.sfc * 1e6).toFixed(2)), ...notes] };
+}
 const mirror = (v: V3): V3 => [v[0], -v[1], v[2]];
 const empty = (): Plane => ({ name: tr("vlastní letadlo"), mass: { m: 0, cog: [0, 0, 0], I: [0, 0, 0, 0, 0, 0] }, tanks: [], aero: { S: 0, b: 0, c: 0, ref: [0, 0, 0], axes: 0, beta: 15 * RAD, sets: [] }, ctrls: {}, engines: [], gear: [] });
 const COEF = new Map(COEFS.map((c) => [c.toLowerCase(), c]));
@@ -93,7 +103,7 @@ export const easySpeed = (kg: number, S: number, h: number): number => Math.roun
 export function parseFlightLine(line: string, base?: Plane): FlightCmd | null {
   const m = /^(\S+)(?:\s+([\s\S]*))?$/.exec(line.trim());
   if (!m || !HEAD.has(fold(m[1]).replace(/;$/, ""))) return null;
-  const parts = (m[2] ?? "").split(";").map((t) => t.trim()).filter(Boolean);
+  const parts = splitParts(m[2] ?? "");
   // `let` je i běžné slovo: bez známé první části to není tento příkaz
   if (parts.length && !headOf(parts[0].split(/\s+/)[0])) throw new FlightError(tr("neznám „{0}“", parts[0].split(/\s+/)[0]), flightUsage());
   const heads = parts.map((t) => ({ h: headOf(t.split(/\s+/)[0]), t }));
@@ -138,7 +148,7 @@ export function parseFlightLine(line: string, base?: Plane): FlightCmd | null {
   };
 
   for (const { h: head, t } of heads) {
-    const s = new Part(t.match(/"[^"]*"|„[^“]*“|\S+/g) ?? [], t);
+    const s = new Part(t.replace("[", " [").match(/"[^"]*"|„[^“]*“|\[.*\]|\S+/g) ?? [], t);
     if (!head) s.bad(tr("neznám slovo „{0}“", s.w[0]), flightUsage());
     const ch = CHAN[head!] ?? LEVER[head!];
     switch (head!) {
@@ -228,10 +238,12 @@ export function parseFlightLine(line: string, base?: Plane): FlightCmd | null {
       }
       case "engine": {
         if (optOf(s.w[1]) === undefined && !isNum(s.w[1])) s.bad(tr("čekám tah motoru"), tr("napiš třeba: motor 120 kN v 20.3 9.6 -3.3 m souměrně"));
-        const e: Engine = { at: [0, 0, 0], kind: "fan", T0: s.num("force", 0, 1e6), idle: 0.05, tau: 1.5, rate: 0.2, sfc: 1.27e-5 };
+        const made = s.opt("cycle") ? cycled(s) : null;
+        if (made) notes.push(...made.notes);
+        const e: Engine = made?.engine ?? { at: [0, 0, 0], kind: "fan", T0: s.num("force", 0, 1e6), idle: 0.05, tau: 1.5, rate: 0.2, sfc: 1.27e-5 };
         let [placed, pair] = [false, false];
         while (!s.end) {
-          const o = s.opt("at", "pair", "prop", "const", "eta", "burn", "idle", "lag");
+          const o = made ? s.opt("at", "pair", "lag") : s.opt("at", "pair", "prop", "const", "eta", "burn", "idle", "lag");
           if (o === "at") (e.at = s.point()), (placed = true);
           else if (o === "pair") pair = true;
           else if (o === "prop") Object.assign(e, { kind: "prop", P: s.num("power", 1, 1e8), eta: e.eta ?? 0.8, tau: 0.3, rate: 1, sfc: 8.5e-8 });
@@ -242,8 +254,8 @@ export function parseFlightLine(line: string, base?: Plane): FlightCmd | null {
           else if (o === "lag") e.tau = s.num("time", 0.01, 60);
           else s.rest();
         }
-        // motor bez polohy v draku: nový tah na místech nakreslených motorů
-        const spots = drawn && !placed && !had.engine ? p.engines.map((q) => q.at) : [];
+        // motor bez polohy v draku: nový tah na místech nakreslených motorů; motor ze stroje i na místech motorů ukázky
+        const spots = (drawn || (made && !own)) && !placed && !had.engine ? p.engines.map((q) => q.at) : [];
         if (!had.engine) p.engines.length = 0;
         had.engine = true;
         given("engine", t);

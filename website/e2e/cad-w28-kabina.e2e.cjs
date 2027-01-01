@@ -91,6 +91,34 @@ function cli(line) {
   return (r.stdout + r.stderr).split('\n').filter((l) => l.includes('case=instruments'));
 }
 
+/** LT28-12: okno řídí otevřený nakreslený drak, motory umí z oběhu a ukazují otáčky */
+async function craft(b, name, opts, tap) {
+  const p = await openCad(b, opts);
+  await tab(p, 'Nástroje').catch(() => {});
+  await ribbon(p, 'cockpit', tap);
+  await p.waitForSelector(P);
+  await hit(p, `${P} button:text-is("Z draku")`, tap);
+  await p.waitForTimeout(500);
+  ok(/není drak/.test(await p.locator(`${P} [role=alert]`).first().innerText()), `${name}: bez draku okno řekne, co udělat`);
+  await p.evaluate(() => window.mcad.run('drak ukázka'));
+  await p.waitForFunction(() => /draku, 200,\d+ t/.test(document.querySelector('[data-cockpit-craft]')?.textContent ?? ''), null, { timeout: 180000 });
+  ok(true, `${name}: drak se zvážil`);
+  await hit(p, `${P} [data-cockpit-cycle] label`, tap);
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: `${S}${name}-drak-start.png` });
+  await hit(p, `${P} [data-cockpit-bar] button:has-text("Letět")`, tap);
+  ok(await mode(p, 'live') && (await until(p, 1.5)), `${name}: nakreslený drak letí`);
+  const k = await kv(p);
+  ok(Math.abs(k.alt - 3000) < 5 && Math.abs(k.roll) < 0.3, `${name}: drak je vyvážený (${k.alt} m, náklon ${k.roll}°)`);
+  ok(parseFloat(k['eng1.n1']) > 20 && parseFloat(k['eng1.n2']) > 40 && /N1/.test(await says(p, 'engines')), `${name}: otáčky motoru N1 ${k['eng1.n1']}, N2 ${k['eng1.n2']}`);
+  const m = await (tap ? touch : drag)(p, '[data-cockpit-stick]', 0.5, 0, 1500);
+  ok(m.roll > 0.5, `${name}: knipl drak nakloní (${m.roll}°)`);
+  await p.screenshot({ path: `${S}${name}-drak-let.png` });
+  ok(await fits(p), `${name}: okno s drakem nepřetéká`);
+  ok(!p.errs.length, `${name}: drak bez chyb stránky ${p.errs.join(' | ')}`);
+  await p.context().close();
+}
+
 async function flow(b, name, opts, tap) {
   const p = await openCad(b, opts);
   await tab(p, 'Nástroje').catch(() => {});
@@ -211,9 +239,11 @@ async function german(b) {
 }
 (async () => {
   const b = await chromium.launch({ args: GL });
-  const only = (process.env.ONLY ?? 'pc mobil runway mrunway de').split(' ');
+  const only = (process.env.ONLY ?? 'pc mobil drak mdrak runway mrunway de').split(' ');
   if (only.includes('pc')) await flow(b, 'pc', {}, false);
   if (only.includes('mobil')) await flow(b, 'mobil', PHONE, true);
+  if (only.includes('drak')) await craft(b, 'pc', {}, false);
+  if (only.includes('mdrak')) await craft(b, 'mobil', PHONE, true);
   if (only.includes('runway')) await runway(b, 'pc-tmavy', {});
   if (only.includes('mrunway')) await runway(b, 'mobil-tmavy', PHONE);
   if (only.includes('de')) await german(b);

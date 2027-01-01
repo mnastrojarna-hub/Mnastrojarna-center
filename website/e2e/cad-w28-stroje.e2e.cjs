@@ -95,7 +95,7 @@ async function flow(b, name, opts, tap) {
   const lag = await p.evaluate(() => new Promise((r) => { let last = performance.now(), worst = 0, n = 0; const f = () => { const q = performance.now(); worst = Math.max(worst, q - last); last = q; if (++n < 40) setTimeout(f, 25); else r(Math.round(worst)); }; f(); }));
   ok(lag < 700, `${name}: okno při výpočtu reaguje (nejdelší prodleva ${lag} ms)`);
   await hit(p, `${P} [data-turbo-hand] summary`, tap);
-  ok(/^motor \d+ N spotřeba/.test(await p.locator(`${P} [data-turbo-hand] code`).first().innerText()), `${name}: motor nabídne řádek pro let`);
+  ok(/^motor stroj \[.+\]$/.test(await p.locator(`${P} [data-turbo-hand] code`).nth(0).innerText()) && /^motor \d+ N spotřeba/.test(await p.locator(`${P} [data-turbo-hand] code`).nth(1).innerText()), `${name}: motor nabídne řádek pro let`);
   await pick(p, 'axial');
   await settled(p);
   await hit(p, `${P} button:has-text("+ další stupeň")`, tap);

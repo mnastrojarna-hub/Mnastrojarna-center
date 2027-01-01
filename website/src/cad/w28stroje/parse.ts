@@ -40,7 +40,7 @@ export type TurboCmd = { goals: Goal[]; chart: boolean } & (
   | { k: "radial"; in: RadIn }
   | { k: "turbine"; in: TuIn }
   | { k: "pump"; in: PumpIn; water: string; npsh?: number }
-  | { k: "engine"; in: EngineIn; fly?: { h: number; M?: number; V?: number; dT: number; x: number }; parts: EnginePart[] }
+  | { k: "engine"; in: EngineIn; fly?: { h: number; M?: number; V?: number; dT: number; x: number }; parts: EnginePart[]; /** zadání motoru bez bodu letu a mezí, tak jak je napsané */ text?: string }
 );
 
 type Key =
@@ -491,8 +491,18 @@ function engineOf(s: Cursor, t: Tail): TurboCmd {
   const pct = (name: string, lo = 50) => s.num("percent", name, lo, 100) / 100;
   /** kde jsme: návrhový bod, nebo let */
   let place: "design" | "fly" = "design";
+  const said: string[] = [];
+  let from = s.i;
+  const keep = () => {
+    if (place === "design" && s.w[from] !== undefined) said.push(...s.w.slice(from, s.i));
+    from = s.i;
+  };
   while (s.more) {
-    if (tail(s, t)) continue;
+    keep();
+    if (tail(s, t)) {
+      from = s.i;
+      continue;
+    }
     if (s.opt("fly")) (place = "fly"), (fly = { h: 0, dT: 0, x: 1 });
     else if (s.opt("design")) place = "design";
     else if (s.opt("alt")) {
@@ -535,9 +545,10 @@ function engineOf(s: Cursor, t: Tail): TurboCmd {
     } else if (s.opt("piece")) parts.push(piece(s));
     else s.unknown();
   }
+  keep();
   const miss: [boolean, string, string][] = [[e.m > 0, tr("chybí průtok vzduchu motorem"), "průtok 120 kg/s"], [e.bpr >= 0, tr("chybí obtokový poměr"), "obtok 5"], [e.fpr > 0 || parts.some((p) => p.what === "fan"), tr("chybí stlačení dmychadla"), "dmychadlo 1.6"], [e.opr > 0 || parts.some((p) => p.what === "hp"), tr("chybí celkové stlačení"), "stlačení 25"], [e.T4 > 0, tr("chybí teplota před turbínou"), "teplota 1500 K"]];
   for (const [ok, what, fix] of miss) if (!ok) s.bad(what, tr("napiš třeba: {0}", fix));
-  return { ...t, k: "engine", in: e, parts, ...(fly ? { fly } : {}) };
+  return { ...t, k: "engine", in: e, parts, text: said.join(" "), ...(fly ? { fly } : {}) };
 }
 /** část motoru z rozměrů: část vysokotlaký [kompresor osový … | stupeň …]; hranaté závorky ohraničí zadání stroje */
 function piece(s: Cursor): EnginePart {
