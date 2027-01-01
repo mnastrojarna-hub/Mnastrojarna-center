@@ -4,7 +4,7 @@
  */
 import { fold } from "../agent-asm";
 import { tr } from "../i18n";
-import { nameOf, rings, type Craft, type Ctrl, type CtrlKind, type Gear, type Mass, type Pod, type Ring, type Seg, type SurfKind, type V3 } from "./craft";
+import { nameOf, rings, type Box, type Craft, type Ctrl, type CtrlKind, type Gear, type Mass, type Pod, type Ring, type Seg, type SurfKind, type V3 } from "./craft";
 import { foilFromPoints, naca4 } from "./foil";
 
 const HEAD = ["drak", "airframe", "flugwerk"];
@@ -42,6 +42,7 @@ const KEYS: [string, string[]][] = [
   ["wing", ["kridlo", "wing", "flugel", "tragflugel"]],
   ["htail", ["vop", "htail", "tailplane", "hohenleitwerk"]],
   ["vtail", ["sop", "vtail", "fin", "seitenleitwerk"]],
+  ["box", ["nosniky", "spars", "holme"]],
   ["seg", ["usek", "segment", "abschnitt"]],
   ["flap", ["klapka", "flap", "klappe"]],
   ["aileron", ["kridelko", "aileron", "querruder"]],
@@ -59,6 +60,7 @@ const WORDS: Record<string, string[]> = {
   chord: ["hloubka", "chord", "tiefe"], foil: ["profil", "profile", "airfoil"], inc: ["nastaveni", "incidence", "einstellwinkel"], sweep: ["sip", "sweep", "pfeilung"],
   dihedral: ["vzepeti", "dihedral", "v-stellung", "vstellung"], twist: ["krouceni", "twist", "schrankung"], from: ["od", "from", "von"], to: ["do", "to", "bis"],
   defl: ["vychylka", "deflection", "ausschlag"], lim: ["meze", "limits", "grenzen"], engine: ["motor", "engine", "triebwerk"], n: ["kola", "wheels", "rader"], wheel: ["kolo", "wheel", "rad"],
+  web: ["stojina", "web", "steg"], cap: ["pasnice", "cap", "gurt"], tip: ["konec", "tip", "ende"], rib: ["zebra", "ribs", "rippen"], str: ["podelniky", "stringers", "stringer"],
   leg: ["noha", "leg", "bein"], legkg: ["hmotnost", "mass", "masse"], up: ["zasunuty", "zasunuto", "retracted", "eingefahren"], pair: ["soumerne", "pair", "symmetrisch"], rings: ["rezy", "sections", "schnitte"], pts: ["body", "points", "punkte"], rm: ["bez", "without", "ohne"],
 };
 
@@ -130,7 +132,7 @@ export function parseCraft(text: string, bare = false): Craft {
       return;
     }
     const key = KEYS.find(([, w]) => w.includes(q.t[0].f))?.[0];
-    if (!key) q.bad(tr("čekám jedno ze slov: trup, křídlo, vop, sop, úsek, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, ukázka"));
+    if (!key) q.bad(tr("čekám jedno ze slov: trup, křídlo, vop, sop, úsek, nosníky, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, ukázka"));
     q.i = 1;
     if (key === "sample") {
       for (const s of SAMPLE_TEXT) clause(s, true);
@@ -216,6 +218,27 @@ export function parseCraft(text: string, bare = false): Craft {
           else unknown();
         }
         s.segs.push(g);
+        return;
+      }
+      case "box": {
+        const s = surf("wing");
+        if (!s) return q.bad(tr("nosníky patří do křídla; zadej nejdřív křídlo"));
+        // bez rozměrů rozumné první hodnoty podle hloubky u kořene a stěny
+        const R = (v: number, to: number) => Math.max(to, Math.round(v / to) * to);
+        const str = R(0.02 * s.chord, 20);
+        const b: Box = { ...(s.box ?? { front: 15, rear: 60, web: R(1.5 * s.skin, 0.5), cap: [R(0.0375 * s.chord, 5), R(0.0045 * s.chord, 0.5)], tip: [R(0.01 * s.chord, 5), R(0.0011 * s.chord, 0.5)], rib: { pitch: R(0.08 * s.chord, 50), t: s.skin }, str: { pitch: str, A: R(str * s.skin, 5) } }) };
+        if (q.isNum()) [b.front, b.rear] = [q.num("pc", 5, 50), q.num("pc", 20, 85)];
+        while (!q.done) {
+          const w = q.word();
+          if (w === "web") b.web = q.num("len", 0.3, 200);
+          else if (w === "cap") b.tip = b.cap = [q.num("len", 3, 2000), q.num("len", 0.5, 300)];
+          else if (w === "tip") b.tip = [q.num("len", 3, 2000), q.num("len", 0.5, 300)];
+          else if (w === "rib") b.rib = { pitch: q.num("len", 50, 20_000), t: q.num("len", 0.3, 100) };
+          else if (w === "str") b.str = { pitch: q.num("len", 20, 5000), A: q.num("n", 1, 50_000) };
+          else unknown();
+        }
+        if (b.rear - b.front < 10) q.bad(tr("zadní nosník musí být aspoň o 10 % hloubky za předním"));
+        s.box = b;
         return;
       }
       case "flap":

@@ -1,7 +1,8 @@
 /** LT28-07 – kontrola popisu draku před stavbou: co nejde postavit bez průniku nebo bez domyšlení, se odmítne s radou. */
 import { tr } from "../i18n";
 import { cutAt, nameOf, planform, ringAt, spanOf, stations, type Craft, type SurfKind } from "./craft";
-import { hingeOf, pieces, rootReach } from "./solids";
+import { capAt, ribPts, rootOf, sparCos } from "./box";
+import { fixedKind, hingeOf, pieces, rootReach } from "./solids";
 
 export const surfName = (k: SurfKind): string => ({ wing: tr("křídlo"), htail: tr("vodorovná ocasní plocha"), vtail: tr("svislá ocasní plocha") })[k];
 
@@ -22,6 +23,21 @@ export function checkCraft(c: Craft): void {
     const first = pieces(c, f)[0];
     const need = reach + (3 * f.skin + 20) / spanOf(f);
     if (reach > 0 && reach + f.skin / spanOf(f) > first.s1 / spanOf(f)) bad(need < 0.9 ? tr("{0}: trup sahá u kořene až do {1} % její délky; začni kormidlo aspoň na {2} % nebo posuň plochu dál od trupu", n, (reach * 100).toFixed(0), Math.ceil(need * 100)) : tr("{0}: je skoro celá uvnitř trupu; posuň ji dozadu nebo dál od osy trupu", n));
+  }
+  for (const f of c.surfs) {
+    if (!f.box) continue;
+    const [sts, L, r] = [stations(c, f), spanOf(f), rootOf(c, f)];
+    // zadní pásnice musí zůstat v pevné části před klapkou a profil ji musí pobrat
+    for (const p of pieces(c, f)) for (const s of [p.s0, p.s1]) {
+      if (s < r) continue;
+      const q = cutAt(sts, s, p.seg);
+      const t = (s - r) / (L - r);
+      const x = f.box.rear / 100;
+      const back = x + capAt(f, t)[0] / sparCos(q, x) / 2 / q.chord;
+      const free = (fixedKind(p)(q) as { to: number }).to - (3 * f.skin + 10) / q.chord;
+      if (back > free) bad(tr("zadní nosník s pásnicí zasahuje na {0} % délky křídla do místa pro klapku; posuň ho nejvýš na {1} % hloubky", ((100 * s) / L).toFixed(0), String(Math.floor(100 * (x - back + free)))));
+      ribPts(q, f, t);
+    }
   }
   for (const x of c.ctrls) {
     const f = c.surfs.find((s) => s.kind === x.on);

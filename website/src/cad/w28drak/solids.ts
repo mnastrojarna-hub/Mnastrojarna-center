@@ -6,6 +6,7 @@ import { emptyAssembly, eulerXYZ, partComponent } from "../assembly";
 import { tr } from "../i18n";
 import { emptyDoc, type AsmComponent, type CadDoc, type Feature, type Placement, type SketchEntity, type SketchPlane, type Vec3 } from "../types";
 import { nameOf, cutAt, FIT, GAP, RAD, ringAt, spanOf, stations, type Body, type Craft, type Ctrl, type Cut, type Pod, type Ring, type Station, type Surf, type V2, type V3 } from "./craft";
+import { ribPts, rootOf, sparPts, sparsOf } from "./box";
 import { hinge, inset, outline, type Kind, type Outline } from "./shape";
 
 /** skupina dílů ve výpisu hmotností; zapíše se ke komponentě */
@@ -323,6 +324,36 @@ function ctrlDoc(c: Craft, x: Ctrl, m: 1 | -1): Feature[] {
   return k.f;
 }
 
+/** kostra křídla po polích mezi žebry potahu: nosník (`x` = zlomek hloubky) nebo všechna žebra jako tělesa jednoho dílu */
+function boneDoc(c: Craft, f: Surf, m: 1 | -1, x: number | null): Feature[] {
+  const k = new Maker();
+  const sts = stations(c, f);
+  const b = f.box!;
+  const [r, L] = [rootOf(c, f) + 2 * f.skin, spanOf(f)];
+  const t = (s: number) => (s - r) / (L - r);
+  const poly = (s: number, seg: number, pts: (q: Cut) => V2[]): string => {
+    const q = cutAt(sts, s, seg);
+    return k.sketch(base("XZ", -m * q.le[1]), [{ type: "polyline", points: pts(q).map(([u, v]): [number, number] => [q.le[0] + u, q.le[2] + v]), closed: true }]);
+  };
+  const play = f.skin + FIT;
+  let n = 0;
+  for (const p of pieces(c, f)) {
+    const [s0, s1] = [Math.max(r, p.s0 + play), p.s1 - play];
+    if (s1 - s0 < 4 * f.skin) continue;
+    if (x !== null) {
+      const name = tr("Pole {0}", ++n);
+      k.loft([s0, s1].map((s) => poly(s, p.seg, (q) => sparPts(q, f, x, t(s)))), "new", name, name);
+      continue;
+    }
+    for (let i = Math.ceil((s0 - r) / b.rib.pitch); r + i * b.rib.pitch + b.rib.t < s1; i++) {
+      const s = Math.max(s0, r + i * b.rib.pitch);
+      const name = tr("Žebro {0}", ++n);
+      k.loft([s, s + b.rib.t].map((v) => poly(v, p.seg, (q) => ribPts(q, f, t(s)))), "new", name, name);
+    }
+  }
+  return k.f;
+}
+
 /** dutý trup: vnější a vnitřní obrysy po stejných řezech */
 function bodyDoc(b: Body): Feature[] {
   const k = new Maker();
@@ -395,6 +426,12 @@ export function buildCraft(c: Craft): CadDoc {
   const label = { wing: tr("Křídlo"), htail: tr("Vodorovná ocasní plocha"), vtail: tr("Svislá ocasní plocha") };
   const sides = (f: { kind: string }): (1 | -1)[] => (f.kind === "vtail" ? [1] : [1, -1]);
   for (const f of c.surfs) for (const m of sides(f)) put(f.kind === "vtail" ? label[f.kind] : side(m, label[f.kind]), surfDoc(c, f, m), f.kind === "wing" ? "wing" : "tail", { color: f.kind === "wing" ? "#c3cad3" : "#b3bcc7" });
+  for (const f of c.surfs.filter((s) => s.box)) for (const m of sides(f)) {
+    const [a, b] = sparsOf(f);
+    put(side(m, tr("Přední nosník")), boneDoc(c, f, m, a), "wing", { color: "#8f9cab" });
+    put(side(m, tr("Zadní nosník")), boneDoc(c, f, m, b), "wing", { color: "#8f9cab" });
+    put(side(m, tr("Žebra")), boneDoc(c, f, m, null), "wing", { color: "#a9b4c0" });
+  }
   for (const x of c.ctrls) {
     const h = hingeOf(c, x);
     for (const m of sides({ kind: x.on })) put(x.on === "vtail" ? nameOf(x.id) : side(m, nameOf(x.id)), ctrlDoc(c, x, m), "ctrl", { color: "#e03930", at: placeCtrl(x, h, m), free: true });
