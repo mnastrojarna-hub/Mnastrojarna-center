@@ -820,7 +820,7 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 | AU28-21 | Počet děr ze dvou protilehlých stran | dvě čela, slepé proti sobě, průchozí ve dvou pohledech | A |
 | AU28-22 | Věta o odhadu tolerancí odmítnutá; druhý list shodí první | viz AU28-08 | A |
 | AU28-23 | U nálezu veřejné číslo, pohled a hotový příkaz opravy | oprava zkopírovaná z hlášky funguje | A |
-| AU28-24 | Chyba jednoho dílu se ukáže u jiného | dávka A chyba, B v pořádku | B |
+| AU28-24 | Chyba jednoho dílu se ukáže u jiného | dávka A chyba, B v pořádku – **HOTOVO (`w28behy/incident.test.ts`): otevřený bod patří dokumentu, kde vznikl (i v zakázce a v dalším běhu), oprava ho zavře, ✗ v historii běhu zůstává** | B |
 | AU28-25 | `výkres poznámka` přepíše text bez upozornění | hláška ukáže smazaný text a `přidat` | A |
 | AU28-26 | **Anuloid: falešná kóta R0** | celý a oříznutý anuloid ve třech osách | hlavní – HOTOVO (vydání 26) |
 | AU28-27 | STEP vidlice s anuloidem: 2 vadné plochy po načtení | tři velikosti vidlice i v sestavě | hlavní – HOTOVO (vydání 26) |
