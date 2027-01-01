@@ -1812,6 +1812,11 @@ je podíl správně odvozených odpovědí na dvojicích, které síť v učení
   0,069 MB, 33,7 %) je `t3` o 4,7 bodu lepší.
 - Zbývá: `c2` šířky 128 a 192 (K1, K3), `t3` a `c1` větších šířek (K4), vlastní tabulka (K5), součet dvou
   položek (K6). O majitelově podobě „váha jako součet více políček“ rozhoduje série G3b (2 až 20 políček).
+- **Losování 1 zastaveno (22:34 UTC).** Stroj `adn-g3aw1` běžel 70 minut a neměl hotový žádný běh (první vlna byla
+  ve dvou třetinách). Důvod: mez K2 v losování 0 nevyšla a musela by vyjít ve všech třech, takže další dvě losování
+  všech 44 běhů by stála asi 10 USD za potvrzení záporného výsledku. Místo dostala série G3b. Losování 2 je
+  z fronty vyřazené. Losování 0 dojede celé; další losování se pustí jen pro podoby, které v něm vyjdou slibně.
+  Meze K1 a K3 až K7 se proto zatím čtou z jednoho losování jako předběžné.
 
 Před tím na procesoru:
 
@@ -1888,6 +1893,9 @@ v megabajtech znát; u modelu s miliardami vah je zanedbatelná. O skutečném j
 **Zkouška skriptu v malém na procesoru** (malý svět, 0,05 až 0,1 milionu otázek; čísla nic neříkají): prošla
 1. 1. 2027 ve 22:01 UTC celá, od zkoušky přes všech deset podob po tabulku. Zkouška ovládání karet prošla
 s novým dvanáctým scénářem. Série je předaná pomocné relaci ke spuštění (losování 0).
+
+**Stav 22:36 UTC:** losování 0 běží na kartě RTX 6000 Ada se 48 GB (stroj `adn-g3bw0`, kód `a54290d9`, pojistka
+vypnutí 05:34 UTC).
 
 **Výsledky:** zatím žádné.
 
