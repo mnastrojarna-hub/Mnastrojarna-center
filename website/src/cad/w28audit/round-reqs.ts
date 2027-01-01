@@ -91,7 +91,9 @@ export function roundReqs(g: PartGeom, box: GBox, facesText: (fs: readonly numbe
       const c = add(ring.p, mul(ring.dir, ring.t));
       reqs.push({ id: `brep:ballpcd:${fmt(r)}:${fmt(ring.R)}`, kind: "size", label: tr("Ø{0} (kružnice středů {1})", fmt(2 * ring.R), head), source: facesText(faces), dim: "dia", value: 2 * ring.R, byValue: true, coneEnd: { c, dir: ring.dir, r: ring.R }, status: "missing" });
       place(c, tr("poloha středů {0}", head), faces, (x) => x !== k);
-    } else for (const c of centers) place(c, tr("poloha středu SR{0}", fmt(r)), faces, (k) => full.some((a) => Math.abs(a.dir[k]) < 1e-6 && len(cross(sub(c, a.p), a.dir)) < 0.01));
+    }
+    // koule sahající na kraj dílu: střed je od něj právě o poloměr, polohu určuje SR s celkovým rozměrem
+    else for (const c of centers) place(c, tr("poloha středu SR{0}", fmt(r)), faces, (k) => eq(box[0][k], c[k] - r) || eq(box[1][k], c[k] + r) || full.some((a) => Math.abs(a.dir[k]) < 1e-6 && len(cross(sub(c, a.p), a.dir)) < 0.01));
   }
   for (const t of g.tori) {
     if (!t.tube || (t.sweep ?? 2 * Math.PI) > 2 * Math.PI - 1e-3) continue;
