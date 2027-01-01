@@ -227,19 +227,18 @@ button.tab{font:inherit}
 <p style="font-size:15px">Strop roste s velikostí největšího modelu. Modely, které se předávání neučily, z něj vytěží pětinu, protože malý model neví, kdy neví. Proto se pyramida musí učit.</p>
 </div>
 <div class="card">
-<h3>Šachovnice: váha jako adresa do tabulky</h3>
+<h3>Šachovnice: váha jako políčko tabulky, nebo součet políček</h3>
 <figure>
-<svg viewBox="0 0 520 190" role="img" aria-label="Vlevo tabulka šestnácti naučených čísel, vpravo řada vah; každá váha si pamatuje jen číslo políčka v tabulce.">
+<svg viewBox="0 0 540 204" role="img" aria-label="Vlevo tabulka šestnácti naučených čísel. Vpravo dvě řady vah: v první si váha pamatuje jedno políčko tabulky, ve druhé dvě políčka, jejichž čísla se sečtou.">
 <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
 <text class="muted" x="16" y="22">tabulka 16 čísel (učí se)</text>
 <g id="board"></g>
-<text class="muted" x="250" y="22">váhy sítě: jen čísla políček</text>
+<text class="muted" x="236" y="22">váha = jedno políčko</text>
+<text class="muted" x="236" y="118">váha = součet dvou políček (kombinace)</text>
 <g id="cells"></g>
-<path class="ar" d="M274 92 C 230 130, 190 120, 150 103" marker-end="url(#ah2)"/>
-<path class="ar" d="M380 92 C 330 160, 150 175, 82 139" marker-end="url(#ah2)"/>
-<text class="muted" x="250" y="150">4 bity na váhu místo 16</text>
+<path class="ar" d="M258 72 C 236 106, 160 136, 102 131" marker-end="url(#ah2)"/>
 </svg>
-<figcaption>Každé číslo je v tabulce jednou a váhy na něj jen ukazují. Tabulka se učí spolu se sítí. Přidaná na hotový model bez učení nefunguje; naučenou podobu měří pokus G3a.</figcaption>
+<figcaption>Každé číslo je v tabulce jednou. Váha si pamatuje jedno políčko, nebo dvě políčka, která se sečtou: z malé tabulky tak vznikne mnohem víc různých vah. Tabulka i adresy se učí spolu se sítí. V pokusu G3a je políčko čtveřice nebo osmice čísel pro několik vah naráz (2 bity na váhu místo 16) a měří se obě podoby: jedno políčko i součet dvou.</figcaption>
 </figure>
 </div>
 </div>
@@ -335,7 +334,7 @@ const B=[
 {id:"addr",x:320,y:152,w:360,h:52,a:"Adresa: kam se podívat",b:"jedna naučená adresa pro síť i paměť",st:"open"},
 {id:"exp",x:272,y:276,w:162,h:64,a:"Směs odborníků",b:"počítá se desetina",st:"good"},
 {id:"w4",x:272,y:350,w:162,h:64,a:"Hrubé váhy: 4 bity",b:"paměť 3,5 až 4× menší",st:"good"},
-{id:"chess",x:272,y:424,w:162,h:62,a:"Šachovnice",b:"váha = adresa, 1–3 bity",st:"open"},
+{id:"chess",x:272,y:424,w:162,h:62,a:"Šachovnice",b:"váha = políčka tabulky",st:"open"},
 {id:"free",x:56,y:436,w:200,h:50,a:"Místo bez faktů",b:"víc síly na odvozování",st:"open"},
 {id:"t1",x:566,y:276,w:378,h:40,a:"1 · tvrdá fakta · ověřil stroj · 100 % · zamčeno",st:"open"},
 {id:"t2",x:566,y:322,w:378,h:40,a:"2 · znalosti se zdrojem a datem · nejvýš 97 %",st:"prom"},
@@ -356,7 +355,7 @@ addr:["Adresa","Jedna naučená adresa vybere, kterou část sítě počítat a 
 pyr:["Pyramida","Malá část sítě leží uvnitř střední a ta uvnitř celku. Lehkou otázku vyřídí malá část, těžkou celek. Kolik dílů se rozsvítí, určí úkol: jeden, dva, nebo většina sítě. Spodní patra mohou po oborech přibývat.","Převzaté: části učené společně jsou do 0,5 bodu od modelů učených zvlášť. Naše: tři úrovně s prostým prahem, výpočet 1,8× menší při ztrátě 0,65 bodu. Na cizích záznamech šesti velikostí je strop 7,6× až 11×, bez učení 1,5 až 2×.","Pokus, kde se patra od začátku učí „vím / nevím“. Rešerše toho, co už kdo naučil, běží."],
 exp:["Směs odborníků","Síť je rozdělená na odborníky; na každé slovo se počítá jen několik z nich.","Cizí ověření: počítá se asi desetina sítě, výpočet 3 až 5× menší.","Nic. Staví se rovnou."],
 w4:["Hrubé váhy: 4 bity","Každá váha se uloží na 4 bity místo 16.","Cizí ověření, zopakované čtyřmi skupinami: paměť 3,5 až 4× menší při asi 99 % kvality u modelů od 8 mld. vah.","Nic. Staví se rovnou."],
-chess:["Šachovnice a váhy na 1 až 3 bity","Váha si pamatuje jen adresu do malé tabulky čísel, která se učí spolu se sítí.","Veřejný model se třemi hodnotami váhy (neupravený): soubor 7,4× menší, znalosti s pamětí 42,9 proti 43,4 %, počítání horší (73,0 proti 79,6 %). Tabulka přidaná na hotový model bez učení nefunguje.","Pokus G3a (šachovnice učená se sítí, běží) a G12 (kolik bitů stačí, když fakta drží paměť)."],
+chess:["Šachovnice a váhy na 1 až 3 bity","Váha si pamatuje jen adresu do malé tabulky čísel, nebo dvě adresy, jejichž čísla se sečtou (kombinace). Každé číslo je v tabulce jednou. Tabulka i adresy se učí spolu se sítí.","Veřejný model se třemi hodnotami váhy (neupravený): soubor 7,4× menší, znalosti s pamětí 42,9 proti 43,4 %, počítání horší (73,0 proti 79,6 %). Tabulka přidaná na hotový model bez učení nefunguje.","Pokus G3a (šachovnice učená se sítí, běží) a G12 (kolik bitů stačí, když fakta drží paměť)."],
 free:["Místo bez faktů","Fakta leží v paměti, takže síť má místo na pravidla a odvozování. To je hlavní sázka: malé jádro s pamětí místo velké sítě.","Umělý svět: síť s pamětí odvodí správně 99,6 až 100 %, stejně velká bez paměti 7 až 19 %. Dva veřejné modely: ten s fakty v paměti se skládání tří faktů učí rychleji (57,6 proti 45,0 %). Příčina ještě není rozhodnutá.","Pokus G1c (běží)."],
 t1:["Vrstva 1: tvrdá fakta","Co ověřil stroj: výpočet, spuštěný kód, důkaz. Jistota 100 %, zamčeno; hodnotitelé ji nemění.","Umělý svět: s vrstvami jistoty má síť 94 % správně a ověřenému záznamu dá přednost před tím, co zná sama. Zapisovatel do této vrstvy je navržený, neměřený.","Pokus se záznamy, které nesou jistotu v procentech."],
 t2:["Vrstva 2: znalosti se zdrojem","Znalosti se zdrojem a datem. Jistota nejvýš 97 %, dokud je neověří stroj. Patří sem i odpovědi učitele.","Umělý svět: se stropem 97 % zůstane po změně světa 2,7 % mylných záznamů, bez stropu 10,4 %.","Zopakování na třech pořadích učení běží."],
@@ -414,7 +413,8 @@ function light(k){const on=new Set(EX[k][2]);CE.forEach(c=>{const o=on.has(c.id)
  [...exb.children].forEach((b,i)=>b.setAttribute("aria-pressed",i==k));
  exs.textContent=`Úkol „${EX[k][1]}“: počítá ${on.size} z ${CE.length} dílů (${Math.round(100*on.size/CE.length)} %).`}
 EX.forEach((e,i)=>{const b=document.createElement("button");b.type="button";b.className="ex";b.textContent=e[0];b.onclick=()=>light(i);exb.append(b)});light(1);
-const ce=document.getElementById("cells");[9,2,14,7,9,0].forEach((v,i)=>{const x=250+i*44;ce.append(el("rect",{x,y:34,width:44,height:36,fill:"var(--surface)",stroke:"var(--line)"}),el("text",{x:x+22,y:57,"text-anchor":"middle","font-weight":700},"č. "+v))});
+const ce=document.getElementById("cells");[["č. 9","= 0,3"],["č. 2","= −0,4"],["č. 14","= 0,8"]].forEach((v,i)=>{const x=236+i*98;ce.append(el("rect",{x,y:34,width:90,height:36,rx:5,fill:"var(--surface)",stroke:"var(--line)"}),el("text",{x:x+45,y:57,"text-anchor":"middle",style:"font-weight:700"},v[0]),el("text",{x:x+45,y:88,"text-anchor":"middle",class:"muted"},v[1]))});
+[["č. 15 + č. 9","0,9 + 0,3 = 1,2"],["č. 2 + č. 7","−0,4 + 0,1 = −0,3"],["č. 14 + č. 4","0,8 − 0,2 = 0,6"]].forEach((v,i)=>{const x=236+i*98;ce.append(el("rect",{x,y:130,width:90,height:36,rx:5,fill:"var(--surface)",stroke:"var(--brand)","stroke-width":1.6}),el("text",{x:x+45,y:153,"text-anchor":"middle",style:"font-weight:700;font-size:12px"},v[0]),el("text",{x:x+45,y:184,"text-anchor":"middle",class:"muted",style:"font-size:11px"},v[1]))});
 </script>
 </body>
 </html>
