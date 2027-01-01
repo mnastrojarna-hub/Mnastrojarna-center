@@ -4,8 +4,9 @@
  */
 import { loadAt, type Plane, type V3 } from "./plane";
 import type { Event, Flight } from "./job";
-import { P } from "./job";
+import { C, P } from "./job";
 import { engineKey, OUT } from "./plant";
+import { AXES, rigOutputs, type Rig } from "./rig";
 
 export type FlightLog = {
   format: "mcad-flight";
@@ -18,10 +19,16 @@ export type FlightLog = {
 };
 const MAX = 3000;
 const CONTROLS: readonly (readonly [string, string, string])[] = [["e", "e", "rad"], ["a", "a", "rad"], ["rud", "r", "rad"], ["f", "f", "rad"], ["s", "s", "rad"], ["thr", "thr", ""], ["brk", "brk", ""], ["gear", "gear", ""]];
-export function logOf(f: Flight, p: Plane): FlightLog {
+/** řízení: povely kormidel, závěsové momenty, síly na řídidlech a tlak okruhů; jen když je řízení zadané */
+const wired = (r: Rig): [string, string, string][] => [
+  ...AXES.map((x): [string, string, string] => [x === "r" ? "rc" : `${x}c`, `${x}_l`, "rad"]),
+  ...rigOutputs(r).filter((k) => k.length > 1).map((k): [string, string, string] => [k, `${C}.${k}`, k[0] === "M" ? "N·m" : k[0] === "F" ? "N" : "Pa"]),
+];
+export function logOf(f: Flight, p: Plane, rig?: Rig): FlightLog {
+  const controls = [...CONTROLS, ...(rig ? wired(rig) : [])];
   const { sim } = f;
   const keys = [...OUT.filter((o) => !["over", "qS", "mass"].includes(o.key)).map((o) => ({ key: o.key, unit: o.unit })), ...p.engines.map((_, i) => ({ key: engineKey(i), unit: "" }))];
-  const slots = [...keys.map((k) => sim.slot(`${P}.${k.key}`)), ...CONTROLS.map((c) => sim.slot(c[1]))];
+  const slots = [...keys.map((k) => sim.slot(`${P}.${k.key}`)), ...controls.map((c) => sim.slot(c[1]))];
   const fuel = sim.slot(`${P}.fuel`);
   const full = loadAt(p, 0).fuel;
   const step = Math.max(0, f.end / MAX);
@@ -33,7 +40,7 @@ export function logOf(f: Flight, p: Plane): FlightLog {
     const r = sim.rows[i];
     rows.push([t, ...slots.map((s) => r[s]), ...loadAt(p, full - r[fuel]).cog].map((v) => Number(v.toPrecision(8))));
   });
-  return { format: "mcad-flight", version: 1, plane: p.name, cols: [{ key: "t", unit: "s" }, ...keys, ...CONTROLS.map(([key, , unit]) => ({ key, unit })), ...["cgx", "cgy", "cgz"].map((key) => ({ key, unit: "m" }))], rows, events: f.events };
+  return { format: "mcad-flight", version: 1, plane: p.name, cols: [{ key: "t", unit: "s" }, ...keys, ...controls.map(([key, , unit]) => ({ key, unit })), ...["cgx", "cgy", "cgz"].map((key) => ({ key, unit: "m" }))], rows, events: f.events };
 }
 /** řádky záznamu kolem okamžiku a poměr mezi nimi */
 function around(l: FlightLog, t: number): [number[], number[], number] {

@@ -1,12 +1,12 @@
 "use client";
 /**
- * Panel Let letadla (vlna 28, LT28-09): letadlo, let nebo vzlet a přistání, vítr, zásahy do řízení, výsledek s grafy. Z polí se složí
+ * Panel Let letadla (vlna 28, LT28-09 a 10): letadlo, let nebo vzlet a přistání, vítr, řízení s hydraulikou a autopilotem, zásahy, výsledek s grafy. Z polí se složí
  * příkaz `let …` a počítá se z něj ve vlákně (w28let/) – okno i text proto dají vždy totéž.
  */
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { getLang, tr } from "@/cad/i18n";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
-import { channelText, example, exampleName, EXAMPLES, formLine, SHOWN, START, type ExampleId, type MoveRow, type PlaneForm, type Setup } from "@/cad/w28let/form";
+import { channelText, example, exampleName, EXAMPLES, formLine, inPercent, say, SHOWN, shownRig, START, type ExampleId, type MoveRow, type PlaneForm, type Setup } from "@/cad/w28let/form";
 import { FlightError } from "@/cad/w28let/plane";
 import { parseFlightLine, type FlightCmd } from "@/cad/w28let/parse";
 import { signalName } from "@/cad/w28let/result";
@@ -14,6 +14,9 @@ import { askFlight } from "@/cad/w28let/view";
 import { AnswerView, More, useAnswer } from "./motion-answer";
 import { VerdictBox } from "./sim-verdict";
 import { Btn, Field, FloatPanel, inputCls, Segmented, selectCls, Toggle } from "./ui";
+
+/** vzor zápisu v jazyce programu */
+const rigHint = (): string => `${say("circuit")} A 207 bar 120 l/min ${say("acc")} 5 l`;
 
 export function FlightPanel({ run, onClose }: { run: (line: string) => unknown; onClose: () => void }) {
   const [set, setSet] = useState<Setup>(START);
@@ -50,6 +53,7 @@ export function FlightPanel({ run, onClose }: { run: (line: string) => unknown; 
   );
   const move = (id: number, p: Partial<MoveRow>) => setSet((o) => ({ ...o, moves: o.moves.map((m) => (m.id === id ? { ...m, ...p } : m)) }));
   const fly = set.kind === "fly";
+  const shown = [...SHOWN, ...shownRig(set.rig)];
   const ready = got.cmd ? formLine(set, { chart: graph, record }) : "";
   return (
     <FloatPanel winId="flight" title={tr("Let letadla")} tab={tr("Let")} icon="flight" tone="tool" onClose={onClose} width={width}>
@@ -100,17 +104,45 @@ export function FlightPanel({ run, onClose }: { run: (line: string) => unknown; 
           {set.fail && input(tr("V čase"), set.failT, (failT) => patch({ failT }), "s")}
           {input(tr("Odchylka teploty"), set.temp, (temp) => patch({ temp }), "°C")}
         </More>
+        <div className="py-1.5"><Segmented value={set.rig} options={[{ v: "", l: tr("Prosté servo") }, { v: "signal", l: tr("Signál a hydraulika") }, { v: "cable", l: tr("Táhla rukou") }]} onChange={(rig) => patch({ rig, ...(rig ? {} : { show: "", bound: { s: "", max: "", min: "" } }) })} /></div>
+        {set.rig && (
+          <div data-flight-rig className="rounded border border-[#dde3ea] px-2 pb-1.5">
+            {fly && <Toggle label={tr("Autopilot drží výšku, kurz a rychlost")} checked={set.pilot} onChange={(pilot) => patch({ pilot })} />}
+            {fly && set.pilot && (
+              <div className="grid grid-cols-3 gap-x-2">
+                {input(tr("Nová výška"), set.pilotH, (pilotH) => patch({ pilotH }), "m")}
+                {input(tr("Nový kurz"), set.pilotPsi, (pilotPsi) => patch({ pilotPsi }), "°")}
+                {input(tr("Nová rychlost"), set.pilotV, (pilotV) => patch({ pilotV }), "m/s")}
+              </div>
+            )}
+            {fly && <Toggle label={tr("Tlumič vybočení")} checked={set.damper} onChange={(damper) => patch({ damper })} />}
+            {set.rig === "signal" && (
+              <div className="grid grid-cols-2 gap-x-2">
+                {pick(tr("Ztráta tlaku"), set.lost, [["", tr("žádná")], ["A", tr("okruh {0}", "A")], ["B", tr("okruh {0}", "B")], ["AB", tr("oba okruhy")]], (lost) => patch({ lost }))}
+                {set.lost ? input(tr("V čase"), set.lostT, (lostT) => patch({ lostT }), "s") : input(tr("Zpoždění signálu"), set.delay, (delay) => patch({ delay }), tr("ms, prázdné = 40"))}
+              </div>
+            )}
+            <More title={tr("Okruhy, válce a kormidla")}>
+              <div className="col-span-2">
+                <Field label={tr("Zápis částí oddělených středníkem")}>
+                  <textarea className={`${inputCls} !h-auto resize-y`} rows={3} value={set.rigText} maxLength={2000} spellCheck={false} autoCapitalize="off" placeholder={rigHint()} onChange={(e) => patch({ rigText: e.target.value.replace(/\n/g, " ") })} />
+                </Field>
+                <p className="text-[11px] leading-snug text-[#5b6776]">{tr("Prázdné = velikost kormidel, válců a čerpadel se odhadne z velikosti letadla.")}</p>
+              </div>
+            </More>
+          </div>
+        )}
         {fly && (
           <ol className="mt-1.5 space-y-1" aria-label={tr("Zásahy do řízení")}>
             {set.moves.map((m) => (
               <li key={m.id} data-flight-move className="rounded border border-[#dde3ea] px-2 pb-1">
                 <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-x-2">
-                  {pick(tr("Čím"), m.ch, (["elevator", "aileron", "rudder", "throttle", "flaps", "spoilers"] as const).map((c) => [c, channelText(c)]), (ch) => move(m.id, { ch }))}
+                  {pick(tr("Čím"), m.ch, ([...(set.rig ? (["stick", "wheel", "pedals"] as const) : []), "elevator", "aileron", "rudder", "throttle", "flaps", "spoilers"] as const).map((c) => [c, channelText(c)]), (ch) => move(m.id, { ch }))}
                   {pick(tr("Jak"), m.how, [["step", tr("skok")], ["pulse", tr("pulz")], ["doublet", tr("tam a zpět")]], (how) => move(m.id, { how }))}
                   <button type="button" aria-label={tr("Odebrat zásah")} className="mb-1.5 min-h-9 min-w-9 text-[15px] text-[#6b7785] hover:text-brand max-sm:min-h-[44px] max-sm:min-w-[44px]" onClick={() => patch({ moves: set.moves.filter((q) => q.id !== m.id) })}>×</button>
                 </div>
                 <div className="grid grid-cols-3 gap-x-2">
-                  {input(tr("O kolik"), m.v, (v) => move(m.id, { v }), m.ch === "throttle" ? "%" : "°")}
+                  {input(tr("O kolik"), m.v, (v) => move(m.id, { v }), inPercent(m.ch) ? "%" : "°")}
                   {input(tr("V čase"), m.at, (at) => move(m.id, { at }), "s")}
                   {input(tr("Jak dlouho"), m.for, (v) => move(m.id, { for: v }), "s")}
                 </div>
@@ -120,11 +152,11 @@ export function FlightPanel({ run, onClose }: { run: (line: string) => unknown; 
         )}
         {fly && <Btn className="mt-1.5 w-full !py-1 text-[12px] max-sm:!py-2" onClick={() => patch({ moves: [...set.moves, { id: 1 + Math.max(0, ...set.moves.map((m) => m.id)), ch: "elevator", how: "pulse", v: "-1", at: "1", for: "2" }], time: set.time || "30" })}>{tr("+ zásah do řízení")}</Btn>}
         <More title={tr("Mez a sledované veličiny")}>
-          {pick(tr("Mez: veličina"), set.bound.s, [["", "–"], ...SHOWN.map((k): [string, string] => [k, signalName(k)])], (s) => patch({ bound: { ...set.bound, s } }))}
+          {pick(tr("Mez: veličina"), set.bound.s, [["", "–"], ...shown.map((k): [string, string] => [k, signalName(k)])], (s) => patch({ bound: { ...set.bound, s } }))}
           {input(tr("Nejvýš"), set.bound.max, (max) => patch({ bound: { ...set.bound, max } }))}
           {input(tr("Nejméně"), set.bound.min, (min) => patch({ bound: { ...set.bound, min } }))}
           <div className="col-span-2 flex flex-wrap gap-1 py-1.5" role="group" aria-label={tr("Sledované veličiny")}>
-            {SHOWN.map((k) => {
+            {shown.map((k) => {
               const on = set.show.split(" ").includes(k);
               return <button key={k} type="button" aria-pressed={on} className={`rounded border px-2 py-1 text-[11.5px] max-sm:min-h-[40px] ${on ? "border-brand bg-brand/10" : "border-[#cfd6de]"}`} onClick={() => patch({ show: (on ? set.show.split(" ").filter((q) => q !== k) : [...set.show.split(" "), k]).filter(Boolean).join(" ") })}>{signalName(k)}</button>;
             })}

@@ -21,6 +21,8 @@ export interface Custom {
   /** počáteční stavy a jejich řád velikosti */
   y0: readonly number[];
   scale: readonly number[];
+  /** řád stavů se nezmenšuje podle hrubého běhu: model má zlomy, které přísnější míra jen zdržuje */
+  coarse?: boolean;
   outputs: readonly { key: string; dim: Dim }[];
   /** výstupy závisejí přímo na vstupech (ne jen na stavech); seznam = jen vyjmenované */
   direct?: boolean | readonly string[];

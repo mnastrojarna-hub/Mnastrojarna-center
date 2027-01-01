@@ -9,5 +9,5 @@ import { flightKv, flightLines, judgeFlight } from "./text";
 export type FlightDone = { kv: string; lines: string[]; verdict: Verdict; r: FlightResult; chart: (o?: Size) => string; log: () => FlightLog | null };
 export function runFlight(c: FlightCmd, o: { ms?: number } = {}): FlightDone {
   const r = solveFlight(c, o);
-  return { kv: flightKv(r), lines: flightLines(r), verdict: judgeFlight(r), r, chart: (s) => flightChart(r, s), log: () => (r.flight ? logOf(r.flight, c.job.plane) : null) };
+  return { kv: flightKv(r), lines: flightLines(r), verdict: judgeFlight(r), r, chart: (s) => flightChart(r, s), log: () => (r.flight ? logOf(r.flight, c.job.plane, c.job.rig) : null) };
 }

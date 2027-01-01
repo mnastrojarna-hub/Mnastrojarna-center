@@ -14,8 +14,9 @@ import { CALM, EARTH, type Earth, type Wind } from "./atmos";
 import { approach, type Channel, type Job, type Move } from "./job";
 import { COEFS, FlightError, RAD, type AeroPoint, type Coef, type Ctrl, type CtrlId, type Engine, type Leg, type Plane, type V3 } from "./plane";
 import { leg, sample } from "./sample";
+import { designQ, letter, rigFor, type Axis, type Circuit, type Given, type Pilot } from "./rig";
 import { type Speed } from "./trim";
-import { headOf, isNum, optOf, readNum, signal, type Head, type Kind, type Opt, type Read } from "./words";
+import { headOf, isNum, optOf, readNum, RIG_KEYS, signal, type Head, type Kind, type Opt, type Read } from "./words";
 
 export type Bound = { key: string; max?: number; min?: number };
 export type FlightCmd = { k: "run"; job: Job; bounds: Bound[]; show: string[]; chart: boolean; record: boolean; /** vlastní kmity kolem vyváženého letu */ modes: boolean; sample: boolean; notes: string[]; /** délka dráhy m, do které se má vzlet nebo přistání vejít */ runway?: number };
@@ -23,10 +24,13 @@ const HEAD = new Set(["let", "flight", "flug"]);
 export const FLIGHT_COMMANDS = [
   { cmd: "let [ukázka] [; výška 11 km] [; rychlost M 0.8] [; náklon 25°] [; výškovka skok -1° v 1 s po 2 s] [; poryv svislý 10 m/s délka 100 m v 2 s] [; čas 60 s] [; graf]", en: "flight [sample] [; altitude 11 km] [; speed M 0.8] [; bank 25°] [; elevator step -1° at 1 s for 2 s] [; gust up 10 m/s length 100 m at 2 s] [; time 60 s] [; chart]", de: "flug [beispiel] [; höhe 11 km] [; geschwindigkeit M 0.8] [; querneigung 25°] [; höhenruder sprung -1° bei 1 s für 2 s] [; böe vertikal 10 m/s länge 100 m bei 2 s] [; zeit 60 s] [; diagramm]", desc: "Let letadla v šesti stupních volnosti: vyvážený let, vlastní kmity, odezva na kormidla a poryv, palivo a těžiště; letadlo ukázkové nebo zadané hmotností, křídlem a součiniteli." },
   { cmd: "let [ukázka]; vzlet | přistání [; klapky 15°] [; vítr 5 m/s od 360] [; graf] [; záznam]", en: "flight [sample]; takeoff | landing [; flaps 15°] [; wind 5 m/s from 360] [; chart] [; record]", de: "flug [beispiel]; start | landung [; klappen 15°] [; wind 5 m/s von 360] [; diagramm] [; aufzeichnung]", desc: "Vzlet z dráhy nebo přistání s podvozkem a brzdami: délky, rychlosti, svislá rychlost dosednutí; záznam uloží průběh letu pro přístroje a pohyb ve 3D." },
+  { cmd: "let [ukázka]; řízení signál | táhla [; okruh A 207 bar] [; autopilot výška 3100 m kurz 90° rychlost 155 m/s] [; tlumič vybočení] [; knipl pulz 20 % v 1 s po 2 s] [; porucha okruh A v 5 s] [; graf]", en: "flight [sample]; controls signal | cables [; circuit A 207 bar] [; autopilot altitude 3100 m heading 90° speed 155 m/s] [; damper yaw] [; stick pulse 20 % at 1 s for 2 s] [; failure circuit A at 5 s] [; chart]", de: "flug [beispiel]; steuerung signal | gestänge [; kreis A 207 bar] [; autopilot höhe 3100 m kurs 90° geschwindigkeit 155 m/s] [; dämpfer gieren] [; steuerknüppel impuls 20 % bei 1 s für 2 s] [; ausfall kreis A bei 5 s] [; diagramm]", desc: "Řízení letadla: řídidla přes táhla nebo signál k hydraulickým válcům a kormidlům se závěsovým momentem, autopilot, tlumič vybočení, ztráta hydraulického okruhu." },
 ];
 export const flightUsage = (): string => tr("let ukázka; výška 11 km; rychlost M 0.8; výškovka skok -1° v 1 s po 2 s; čas 60 s; graf – nebo: let ukázka; vzlet; klapky 15°; graf");
 
 const CHAN: Partial<Record<Head, Channel>> = { elevator: "e", aileron: "a", rudder: "r", flaps: "f", spoilers: "s", throttle: "thr", brake: "brk", gear: "gear" };
+/** řídidla: který kanál ovládají; přitažení, vychýlení vpravo a pravý pedál jsou kladné, kormidlo jde do záporné výchylky */
+const LEVER: Partial<Record<Head, Axis>> = { stick: "e", wheel: "a", pedals: "r" };
 
 /** čtení jedné části */
 class Part {
@@ -105,11 +109,24 @@ export function parseFlightLine(line: string): FlightCmd | null {
   let [chart, record] = [false, false];
   const had = { engine: false, leg: false, fuel: false, coef: false, cog: false, ref: false };
   const todo: (() => void)[] = [];
+  const rig: Omit<Given, "path" | "drive"> & { circuits: Partial<Circuit>[]; path?: Given["path"]; drive?: Given["drive"]; on: boolean } = { circuits: [], hinge: {}, rams: {}, on: false };
+  const axis = (s: Part): Axis => {
+    const c = CHAN[headOf(s.w[s.i]) ?? "sample"];
+    if (c !== "e" && c !== "a" && c !== "r") return s.bad(tr("napiš výškovka, křidélka nebo směrovka"));
+    s.i++;
+    return c;
+  };
+  const circuit = (s: Part): number => {
+    const i = "abc123".indexOf((s.w[s.i] ?? "?").toLowerCase());
+    if (i < 0) s.bad(tr("napiš okruh A, B nebo C"));
+    s.i++;
+    return i % 3;
+  };
 
   for (const { h: head, t } of heads) {
     const s = new Part(t.match(/"[^"]*"|„[^“]*“|\S+/g) ?? [], t);
     if (!head) s.bad(tr("neznám slovo „{0}“", s.w[0]), flightUsage());
-    const ch = CHAN[head!];
+    const ch = CHAN[head!] ?? LEVER[head!];
     switch (head!) {
       case "sample": break;
       case "name": {
@@ -246,9 +263,21 @@ export function parseFlightLine(line: string): FlightCmd | null {
         break;
       }
       case "heading": psi = s.num("angle", -2 * Math.PI, 2 * Math.PI); break;
-      case "elevator": case "aileron": case "rudder": case "flaps": case "spoilers": case "throttle": case "brake": case "gear": {
+      case "stick": case "wheel": case "pedals": case "elevator": case "aileron": case "rudder": case "flaps": case "spoilers": case "throttle": case "brake": case "gear": {
         const c = ch!;
-        const kind: Kind = c === "thr" || c === "brk" ? "pc" : "angle";
+        const lever = !!LEVER[head!];
+        const kind: Kind = c === "thr" || c === "brk" || lever ? "pc" : "angle";
+        if (lever) {
+          // podíl zdvihu řídidla na výchylku kormidla; rozsah kormidla může být zapsaný až později
+          rig.on = true;
+          todo.push(() => {
+            const q = p.ctrls[c as CtrlId];
+            if (!q) return s.bad(tr("řídidlo potřebuje rozsah kormidla"), tr("napiš třeba: výškovka meze -25 20"));
+            moves.forEach((m, i) => m.ch === c && mine.has(m) && (moves[i] = { ...m, pts: m.pts.map(([t, v]) => [t, v > 0 ? v * q.min : -v * q.max]) }));
+          });
+        }
+        const mine = new Set<Move>();
+        const put = (m: Move) => (mine.add(m), void moves.push(m));
         if (s.opt("limits")) {
           const q: Ctrl = { min: s.num("angle", -1.6, 1.6), max: s.num("angle", -1.6, 1.6), rate: 40 * RAD };
           if (s.opt("rate")) q.rate = s.num("arate", 1e-3, 100);
@@ -263,7 +292,7 @@ export function parseFlightLine(line: string): FlightCmd | null {
           if (s.opt("at")) {
             const t0 = s.num("time", 0, 1e5);
             if (gear === undefined) gear = on === "up";
-            moves.push({ ch: c, pts: [[t0, on === "down" ? 0 : 1], [t0, on === "down" ? 1 : 0]], rel: false });
+            put({ ch: c, pts: [[t0, on === "down" ? 0 : 1], [t0, on === "down" ? 1 : 0]], rel: false });
           } else gear = on === "down";
           break;
         }
@@ -273,7 +302,7 @@ export function parseFlightLine(line: string): FlightCmd | null {
           const pts: [number, number][] = [];
           while (s.more()) pts.push([s.num("time", 0, 1e5), s.num(kind, -1.6, 1.6)]);
           if (pts.length < 2 || pts.some((q, i) => i > 0 && q[0] < pts[i - 1][0])) s.bad(tr("body jsou dvojice čas a hodnota, čas roste"), tr("napiš třeba: {0} body 0 0 1 5 3 5 4 0", s.w[0]));
-          moves.push({ ch: c, pts, rel });
+          put({ ch: c, pts, rel });
           break;
         }
         const v = s.num(kind, -1.6, 1.6);
@@ -289,19 +318,19 @@ export function parseFlightLine(line: string): FlightCmd | null {
           if (c === "thr") thr = v;
           else if (c === "f") flap = v;
           else if (c === "s") spoiler = v;
-          else if (c === "brk") moves.push({ ch: c, pts: [[0, v], [1, v]], rel: false });
+          else if (c === "brk") put({ ch: c, pts: [[0, v], [1, v]], rel: false });
           else s.bad(tr("výchylka potřebuje čas; ve vyváženém letu ji najde program"), tr("napiš třeba: {0} skok 1° v 1 s po 2 s", s.w[0]));
           break;
         }
         const a = t0 ?? 1;
         if (o === "doublet") {
           const d = len ?? 1;
-          moves.push({ ch: c, rel, pts: [[a, 0], [a, v], [a + d, v], [a + d, -v], [a + 2 * d, -v], [a + 2 * d, 0]] });
+          put({ ch: c, rel, pts: [[a, 0], [a, v], [a + d, v], [a + d, -v], [a + 2 * d, -v], [a + 2 * d, 0]] });
         } else {
           const back = o === "pulse" ? (len ?? 1) : len;
           const pts: [number, number][] = rel ? [[a, 0], [a, v]] : [[a, NaN], [a, v]];
           if (back !== undefined) pts.push([a + back, v], [a + back, rel ? 0 : NaN]);
-          moves.push({ ch: c, rel, pts });
+          put({ ch: c, rel, pts });
         }
         break;
       }
@@ -339,11 +368,104 @@ export function parseFlightLine(line: string): FlightCmd | null {
       case "runway": runway = s.num("len", 10, 20_000); break;
       case "ground": ground = s.num("len", -500, 6000); break;
       case "fail": {
+        if (s.opt("circuit")) {
+          const i = circuit(s);
+          rig.circuits[i] = { ...rig.circuits[i], fail: s.opt("at") ? s.num("time", 0, 1e5) : 0 };
+          rig.on = true;
+          break;
+        }
         s.opt("engine");
         const n = s.num("", 1, 12);
         fail.push({ engine: Math.round(n) - 1, t: s.opt("at") ? s.num("time", 0, 1e5) : 0 });
         break;
       }
+      case "control": {
+        rig.on = true;
+        while (!s.end) {
+          const o = s.opt("cable", "signal", "hand", "ram", "delay", "play", "stiff");
+          if (o === "cable" || o === "signal") rig.path = o;
+          else if (o === "hand" || o === "ram") rig.drive = o;
+          else if (o === "delay") rig.delay = s.num("time", 1e-3, 1);
+          else if (o === "play") rig.play = s.num("angle", 0, 0.2);
+          else if (o === "stiff") rig.stiff = s.num("turn", 1, 1e9);
+          else s.rest();
+        }
+        break;
+      }
+      case "circuit": {
+        rig.on = true;
+        const i = circuit(s);
+        const c: Partial<Circuit> = { ...rig.circuits[i] };
+        while (!s.end) {
+          if (s.opt("acc")) {
+            const V = s.num("vol", 1e-5, 1);
+            c.acc = { V, p0: s.more() ? s.num("press", 1e5, 1e8) : 0.5 * (c.p ?? 207e5) };
+            continue;
+          }
+          const r = s.read();
+          if (r.kind === "press" && r.v > 0) c.p = r.v;
+          else if (r.kind === "flow" && r.v > 0) c.q = r.v;
+          else s.bad(tr("okruh má tlak v bar a průtok v l/min"), tr("napiš třeba: okruh A 207 bar 120 l/min akumulátor 5 l"));
+        }
+        rig.circuits[i] = c;
+        break;
+      }
+      case "servo": {
+        rig.on = true;
+        const x = axis(s);
+        const q = { ...rig.rams[x] };
+        while (!s.end) {
+          const o = s.opt("circuit", "area", "arm", "rate", "gain", "freq");
+          if (o === "circuit") {
+            const on: number[] = [];
+            while (/^[abc123]$/i.test(s.w[s.i] ?? "")) on.push(circuit(s));
+            if (!on.length) s.bad(tr("napiš okruh A, B nebo C"));
+            q.on = [...new Set(on)];
+          } else if (o === "area") q.A = s.num("area", 1e-6, 1);
+          else if (o === "arm") q.arm = s.num("len", 1e-3, 2);
+          else if (o === "rate") q.rate = s.num("arate", 1e-2, 20);
+          else if (o === "gain") q.gain = s.num("", 0.5, 200);
+          else if (o === "freq") q.f = s.num("freq", 1, 500);
+          else s.rest();
+        }
+        rig.rams[x] = q;
+        break;
+      }
+      case "surface": {
+        rig.on = true;
+        const x = axis(s);
+        const q = { ...rig.hinge[x] };
+        while (!s.end) {
+          const o = s.opt("area", "chord");
+          const w = fold(s.w[s.i] ?? "");
+          if (o === "area") q.S = s.num("area", 1e-4, 500);
+          else if (o === "chord") q.c = s.num("len", 1e-3, 20);
+          else if (w === "cha" || w === "chd") s.i++, (q[w === "cha" ? "Cha" : "Chd"] = s.num("", -5, 5));
+          else s.rest();
+        }
+        rig.hinge[x] = q;
+        break;
+      }
+      case "pilot": {
+        rig.on = true;
+        const q: Pilot = { bank: 25 * RAD, climb: 10, t: 1 };
+        while (!s.end) {
+          if (s.opt("at")) {
+            q.t = s.num("time", 0, 1e5);
+            continue;
+          }
+          const o = headOf(s.w[s.i++]);
+          if (o === "height") q.h = s.num("len", -500, 20_000);
+          else if (o === "heading") q.psi = s.num("angle", -2 * Math.PI, 2 * Math.PI);
+          else if (o === "speed") q.V = s.num("speed", 1, 300);
+          else if (o === "bank") q.bank = s.num("angle", 1 * RAD, 1);
+          else if (o === "slope") q.climb = s.num("speed", 0.1, 50);
+          else s.i--, s.bad(tr("autopilot drží výšku, kurz a rychlost; slovu „{0}“ nerozumí", s.w[s.i]), tr("napiš třeba: autopilot výška 3100 m kurz 90° rychlost 155 m/s"));
+        }
+        rig.pilot = q;
+        break;
+      }
+      case "damper": s.opt("yaw"), (rig.on = rig.damper = true); break;
       case "takeoff": {
         const q: { k: "takeoff"; vr?: number; pitch: number } = { k: "takeoff", pitch: 10 * RAD };
         while (!s.end) {
@@ -407,12 +529,27 @@ export function parseFlightLine(line: string): FlightCmd | null {
   };
   if (h === undefined && !phase) notes.push(tr("výška {0} m", String(want.h)));
   if (runway !== undefined && !phase) throw new FlightError(tr("délka dráhy patří ke vzletu nebo přistání"));
+  const need = [...show, ...bounds.map((b) => b.key)].find((k) => RIG_KEYS.has(k));
+  if (need && !rig.on) throw new FlightError(tr("veličina {0} patří k řízení", need), tr("napiš třeba: řízení signál"));
+  const path = rig.path ?? "signal";
+  for (let i = 0; i < rig.circuits.length; i++) rig.circuits[i] ??= {};
+  const wired = rig.on ? rigFor(p, { ...rig, path, drive: rig.drive ?? (path === "cable" ? "hand" : "ram") }) : undefined;
+  if (wired) {
+    if (phase && (wired.pilot || wired.damper)) throw new FlightError(tr("vzlet a přistání řídí program sám, autopilot a tlumič patří k letu ve výšce"));
+    if (Object.keys(rig.hinge).length < 3) notes.push(tr("velikost kormidel a jejich závěsové momenty jsou odhad z velikosti křídla"));
+    if (wired.drive === "ram" && Object.values(rig.rams).filter((q) => q?.A).length < 3) notes.push(tr("válce jsou zvolené tak, aby okruhy společně udržely plnou výchylku při dynamickém tlaku {0} kPa", String(designQ(p) / 1000)));
+    if (wired.drive === "ram") notes.push(tr("klapky a rušiče mají pohon mimo tyto okruhy"));
+    for (const k of [...show, ...bounds.map((b) => b.key)]) {
+      if (/^p[ABC]$/.test(k) && (wired.drive === "hand" || "ABC".indexOf(k[1]) >= wired.circuits.length)) throw new FlightError(tr("okruh {0} není zadaný", letter("ABC".indexOf(k[1]))));
+    }
+  }
+  const lively = moves.length || wind.gusts.length || fail.length || wired;
   return {
     k: "run", ...(runway === undefined ? {} : { runway }), bounds, show: [...new Set(show)], chart, record, modes: !phase, sample: !own, notes,
-    job: { plane: p, want, wind, dT, ...(earth ? { earth } : {}), ground, time: time || (!phase && (moves.length || wind.gusts.length || fail.length) ? 30 : 0), moves, fail, ...(phase ? { phase } : {}) },
+    job: { plane: p, want, wind, dT, ...(earth ? { earth } : {}), ground, time: time || (!phase && lively ? (wired?.pilot ? 90 : 30) : 0), moves, fail, ...(wired ? { rig: wired } : {}), ...(phase ? { phase } : {}) },
   };
 }
-const known = (): string => tr("známé jsou: {0}", "h V cas mach vz alpha beta phi theta psi gamma p q r nz thrust fuel N1 e a rud f thr");
+const known = (): string => tr("známé jsou: {0}", "h V cas mach vz alpha beta phi theta psi gamma p q r nz thrust fuel N1 e a rud f thr pA Me Fe ec");
 function shares(p: Plane): Leg[] {
   const xs = p.gear.map((l) => l.at[0]);
   const [x0, x1] = [Math.min(...xs), Math.max(...xs)];

@@ -128,7 +128,7 @@ function valve(b: Board, spool: Spool, cmd: () => number, center: Center | undef
 /** vlastní model: výstupy jsou signály, sílu na těleso z nich dělá prvek síla */
 export function addModel(b: Board, e: El & { k: "model" }, m: ReturnType<(El & { k: "model" })["make"]>): void {
   const q = e.in.map((a) => b.arg(e.name, a));
-  const at = m.y0.map((v, i) => b.state(v, m.scale[i]));
+  const at = m.y0.map((v, i) => b.state(v, m.scale[i], !m.coarse));
   const i0 = at[0] ?? 0;
   const sub = (y: Float64Array) => y.subarray(i0, i0 + at.length);
   const slots = m.outputs.map((o) => b.find(e.name, `${e.name}.${o.key}`));

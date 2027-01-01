@@ -5335,7 +5335,28 @@ let hmotnost 1200 kg těžiště 2.1 0 0 m; setrvačnost 1400 4000 4800; křídl
 - První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí \`flight.fail\`, výhrada \`flight.warn\`; strojově \`alpha\`, \`elevator\`,
   \`throttle\`, \`mode.short.period\`, \`mode.phugoid.zeta\`, \`mode.dutch.half\` (\`double\` = narůstá), \`liftoff.s\`, \`screen.s\`, \`touch.sink\`, \`stop.s\`, \`reliable\`.
 - \`.tol\` je odhad nejistoty ze součinitelů. V odtržení proudu, za poslední sadou součinitelů a nad Mach 0,85 je \`reliable=no\`.
-- Nepočítá: pružný drak, přízemní účinek, námrazu, pilota ani autopilota; po výpadku motoru se letadlo bez zásahu překlopí.
+- Nepočítá: pružný drak, přízemní účinek a námrazu; po výpadku motoru se letadlo bez autopilota překlopí.
+
+### Řízení, hydraulika a autopilot
+
+- **\`řízení signál\`** = povel jde signálem (\`zpoždění 40 ms\`) k hydraulickým válcům na okruzích A a B. **\`řízení táhla\`** = pilot řídí rukou přes táhla
+  (\`vůle 0.5°\`, \`tuhost 30 kNm/°\`), \`řízení táhla hydraulika\` = táhla s posilovačem. Bez řízení mají kormidla prosté servo.
+- **Řídidla:** \`knipl pulz 20 % v 1 s po 2 s\` (kladné = přitažení, příď nahoru), \`volant\` a \`pedály\` (kladné = vpravo) v procentech zdvihu.
+- **Autopilot:** \`autopilot\` drží výšku, rychlost a kurz nebo náklon ze začátku; nové hodnoty \`autopilot výška 3100 m kurz 90° rychlost 155 m/s náklon 20° stoupání 8 m/s v 5 s\`.
+  \`tlumič vybočení\` tlumí holandský krok. Vzlet a přistání řídí program sám.
+- **Hydraulika:** \`okruh A 207 bar 120 l/min akumulátor 5 l 100 bar\`, \`servo výškovka okruhy A B plocha 140 cm² rameno 120 mm přestavení 50°/s zesílení 20\`,
+  \`kormidlo výškovka plocha 20 m² tětiva 1.5 m Cha -0.2 Chd -0.55\` (závěsový moment na radián). Co chybí, se odhadne z velikosti letadla a výsledek to řekne.
+- **Porucha:** \`porucha okruh A v 5 s\` – tlak klesne, zbylý okruh drží poloviční moment; po ztrátě všech se kormidla natočí po proudu.
+
+\`\`\`mcad
+let ukázka; výška 3 km; rychlost 150 m/s; autopilot výška 3100 m kurz 90°; tlumič vybočení; čas 120 s; graf
+let ukázka; výška 3 km; rychlost 150 m/s; autopilot; výpadek motor 1 v 5 s; čas 90 s
+let ukázka; výška 3 km; rychlost 150 m/s; řízení signál; knipl pulz 20 % v 1 s po 2 s; porucha okruh A v 2 s; čas 20 s; sleduj pA pB Me e; záznam
+\`\`\`
+
+- Strojově: \`elevator.hinge\`, \`elevator.capacity\`, \`elevator.share\`, \`elevator.lag\`, \`circuitA.min\`, \`circuitA.fail\`, \`mode.dutch.zeta.damper\`, \`pilot.h.err\`, \`pilot.heading.err\`.
+  Veličiny pro \`sleduj\` a \`mez\` navíc: tlak \`pA pB\`, závěsový moment \`Me Ma Mr\`, síla na řídidle \`Fe Fa Fr\`, povely \`ec ac rc\`.
+- Válce nemají vlastní kmit na oleji, klapky a podvozek mají pohon mimo okruhy, čerpadlo běží i po výpadku motoru.
 
 ## Potrubí a hydraulika (\`potrubí …\`, \`hydraulika válec …\`)
 

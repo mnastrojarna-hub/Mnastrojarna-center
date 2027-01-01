@@ -4,6 +4,7 @@ import { watched } from "../w28hlaseni/quiet";
 import type { PneuView } from "../w28pneu/view";
 import { runApart } from "../w28tunel/request";
 import type { FlightCmd } from "./parse";
+import { rigRows } from "./rigreport";
 import { runFlight } from "./run";
 import { eventRows, flightFacts, flightLimits, MODE_HEAD, modeRows, TRACE_HEAD, traceRows, trimRows } from "./text";
 
@@ -16,6 +17,7 @@ export function viewFlight(cmd: FlightCmd, width: number): PneuView {
   const events = eventRows(d.r);
   const trims = trimRows(d.r);
   if (events.length && trims.length) add(tr("Události"), [], events);
+  if (d.r.rig) add(tr("Řízení a hydraulika"), [], rigRows(cmd.job.rig!, d.r.rig));
   add(tr("Průběh v čase"), TRACE_HEAD(), traceRows(d.r));
   return { verdict: d.verdict, head: [], rows: trims.length ? trims : events, more, facts: flightFacts(d.r), notes: [...d.r.notes, flightLimits()], chart: d.chart({ width, height: 170 }) };
 }

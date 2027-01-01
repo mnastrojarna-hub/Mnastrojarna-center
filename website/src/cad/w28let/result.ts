@@ -2,13 +2,14 @@
 import { tr } from "../i18n";
 import { n3 } from "../w28potrubi/text";
 import { isa } from "./atmos";
-import { envOf, fly, P, trimmed, type Event, type Flight } from "./job";
+import { C, envOf, fly, P, trimmed, type Event, type Flight } from "./job";
 import { linearize, modesOf, type Mode } from "./modes";
 import type { Bound, FlightCmd } from "./parse";
 import { FlightError, RAD } from "./plane";
 import { spreadOf, type Spread } from "./spread";
 import type { Trim } from "./trim";
-import { signal } from "./words";
+import { rigReport, type RigReport } from "./rigreport";
+import { RIG_KEYS, signal } from "./words";
 
 export type Check = { id: string; state: "ok" | "bad" | "warn"; text: string };
 export type Trace = { key: string; start: number; end: number; min: number; max: number; tmin: number; tmax: number };
@@ -24,9 +25,11 @@ export type FlightResult = {
   notes: string[];
   /** největší svislá rychlost při dosednutí m/s */
   sink?: number;
+  /** řízení, hydraulika a autopilot (LT28-10) */
+  rig?: RigReport;
 };
 /** název signálu v soustavě: kormidla a plyn jsou samostatné prvky */
-export const slotName = (key: string): string => ({ e: "e", a: "a", rud: "r", f: "f", s: "s", thr: "thr", brk: "brk" })[key] ?? `${P}.${key}`;
+export const slotName = (key: string): string => ({ e: "e", a: "a", rud: "r", f: "f", s: "s", thr: "thr", brk: "brk", ec: "e_l", ac: "a_l", rc: "r_l" })[key] ?? `${RIG_KEYS.has(key) ? C : P}.${key}`;
 
 export function trimValue(t: Trim, key: string): number {
   const { tell: q, u, y } = t;
@@ -53,6 +56,11 @@ function defaults(c: FlightCmd): string[] {
   const { job: j } = c;
   const side = !!j.want.bank || j.moves.some((m) => m.ch === "a" || m.ch === "r") || j.fail.length > 0 || j.wind.gusts.some((g) => g.dir === "side");
   if (j.phase) return ["h", "cas", "theta", "nz", "leg"];
+  const r = j.rig;
+  if (r) {
+    const own = r.drive === "hand" ? ["Fe"] : r.circuits.some((q) => q.fail !== undefined) ? [...r.circuits.map((_, i) => `p${"ABC"[i]}`), "Me"] : ["Me"];
+    return r.pilot || side ? ["h", "V", "phi", "psi", "e", ...own] : ["h", "theta", "nz", "e", ...own];
+  }
   return side ? ["h", "V", "phi", "psi", "beta", "nz"] : ["h", "V", "alpha", "theta", "nz"];
 }
 export const modeText = (n: Mode["name"]): string =>
@@ -98,7 +106,7 @@ export function solveFlight(c: FlightCmd, o: { ms?: number } = {}): FlightResult
     // bez pilota a autopilota se letadlo po poruše nebo zásahu překlápí dál
     const [phi, theta] = [at("phi"), at("theta")];
     const away = Math.max(Math.abs(phi.end - phi.start), Math.abs(theta.end - theta.start));
-    if (!crash && (Math.abs(phi.min) > 60 * RAD || phi.max > 60 * RAD || away > 30 * RAD)) checks.push({ id: "attitude", state: "warn", text: tr("bez zásahu pilota letadlo nezůstalo v klidu: na konci náklon {0}°, podélný sklon {1}°", deg(phi.end), deg(theta.end)) });
+    if (!crash && !j.rig?.pilot && (Math.abs(phi.min) > 60 * RAD || phi.max > 60 * RAD || away > 30 * RAD)) checks.push({ id: "attitude", state: "warn", text: tr("bez zásahu pilota letadlo nezůstalo v klidu: na konci náklon {0}°, podélný sklon {1}°", deg(phi.end), deg(theta.end)) });
     if (j.phase?.k === "takeoff") {
       const [up, screen] = [event("liftoff"), event("screen")];
       if (!up) checks.push({ id: "takeoff", state: "bad", text: tr("letadlo se do {0} neodlepilo", sec(flight.end)) });
@@ -124,6 +132,8 @@ export function solveFlight(c: FlightCmd, o: { ms?: number } = {}): FlightResult
     const max = Math.max(0, ...j.plane.gear.map((l) => l.stroke));
     if (max && at("leg").max > max) checks.push({ id: "gear", state: "bad", text: tr("noha podvozku došla na doraz: stlačení {0} mm, zdvih {1} mm", n3(1000 * at("leg").max), n3(1000 * max)) });
   }
+  const rig = flight && j.rig ? rigReport(j, j.rig, flight, trim) : undefined;
+  if (rig) checks.push(...rig.checks);
   for (const b of c.bounds) checks.push(boundCheck(b, at(b.key)));
   // ── platnost
   const sets = j.plane.aero.sets;
@@ -148,7 +158,7 @@ export function solveFlight(c: FlightCmd, o: { ms?: number } = {}): FlightResult
     else if (M > Math.max(0.3, top.M) + 0.05) doubts.push(tr("Mach {0} je za poslední sadou součinitelů (Mach {1})", n3(M), n3(top.M)));
   }
   if (j.want.h > 32_000) doubts.push(tr("nad 32 km tabulka atmosféry není ověřená"));
-  return { cmd: c, trim: trim ?? flight?.start ?? null, modes, spread, flight, traces, checks, doubts, notes, ...(sink === undefined ? {} : { sink }) };
+  return { cmd: c, trim: trim ?? flight?.start ?? null, modes, spread, flight, traces, checks, doubts, notes, ...(sink === undefined ? {} : { sink }), ...(rig ? { rig } : {}) };
 }
 export const unitOf = (key: string): { k: number; u: string; kv: string } => signal(key) ?? { k: 1, u: "", kv: "" };
 export const shown = (key: string, v: number): string => {
@@ -164,7 +174,10 @@ function boundCheck(b: Bound, t: Trace): Check {
 export function signalName(key: string): string {
   const n = /^N(\d+)$/.exec(key);
   if (n) return tr("tah motoru {0}", n[1]);
+  if (/^p[ABC]$/.test(key)) return tr("tlak v okruhu {0}", key[1]);
   return ({
+    Me: tr("závěsový moment výškovky"), Ma: tr("závěsový moment křidélek"), Mr: tr("závěsový moment směrovky"), Fe: tr("síla na kniplu"), Fa: tr("síla na volantu"), Fr: tr("síla na pedálech"),
+    ec: tr("povel výškovky"), ac: tr("povel křidélek"), rc: tr("povel směrovky"),
     h: tr("výška letu"), agl: tr("výška nad zemí"), V: tr("rychlost vůči vzduchu"), cas: tr("údaj rychloměru (CAS)"), mach: tr("Machovo číslo"), gs: tr("rychlost nad zemí"), vz: tr("svislá rychlost"),
     alpha: tr("úhel náběhu"), beta: tr("vybočení"), phi: tr("náklon"), theta: tr("podélný sklon"), psi: tr("kurz"), gamma: tr("sklon dráhy"), track: tr("směr dráhy"),
     p: tr("rychlost klonění"), q: tr("rychlost klopení"), r: tr("rychlost zatáčení"), nx: tr("násobek vpřed"), ny: tr("násobek do strany"), nz: tr("násobek svisle"),

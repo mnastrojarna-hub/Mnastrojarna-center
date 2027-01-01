@@ -5,6 +5,7 @@ import { trust } from "../w28pneu/text";
 import { n3, verdictOf, type Verdict } from "../w28potrubi/text";
 import type { Event } from "./job";
 import { loadAt, RAD } from "./plane";
+import { rigKv, rigRows } from "./rigreport";
 import { modeText, shown, signalName, unitOf, type FlightResult } from "./result";
 
 export const judgeFlight = (r: FlightResult): Verdict => verdictOf(r.doubts.length ? [...r.checks, { state: "warn", text: tr("mimo ověřený rozsah je výsledek jen orientační: {0}", r.doubts.join(", ")) }] : r.checks);
@@ -49,6 +50,7 @@ export function flightKv(r: FlightResult): string {
           ["energy.miss", num(r.flight.balance.err, 9)], ["num.error", num(r.flight.error, 7)],
         ] as [string, string | undefined][])
       : []),
+    ...(r.rig ? rigKv(r.cmd.job.rig!, r.rig) : []),
     ...trust(r.doubts),
     ["verdict", judgeFlight(r).state],
     ["checks", r.checks.map((c) => `${c.id}:${c.state}`).join(",")],
@@ -89,6 +91,7 @@ export function flightFacts(r: FlightResult): string[] {
   const out: string[] = [];
   if (r.flight) out.push(tr("Přesnost výpočtu: hrubý a přesný běh se liší o {0} %, energie nesedí o {1} %", n3(100 * r.flight.error), n3(100 * Math.max(r.flight.balance.err, 1e-9))));
   if (r.spread) out.push(r.cmd.job.plane.aero.unsure ? tr("Rozptyl ± je z nejistoty součinitelů, kterou dodal jejich výpočet") : tr("Rozptyl ± je odhad: sklony a kormidla ±5 až 15 %, tlumení ±25 %"));
+  if (r.rig && r.cmd.job.rig!.drive === "ram") out.push(tr("Válce kormidel: olej je nestlačitelný a hmotnost kormidla se zanedbává; proti úplnému výpočtu hydrauliky se rychlost liší do 2 %"));
   return out;
 }
 export const flightLimits = (): string =>
@@ -102,6 +105,7 @@ export function flightLines(r: FlightResult): string[] {
     ...table(trimRows(r)),
     ...table(modeRows(r)),
     ...table(eventRows(r)),
+    ...(r.rig ? table(rigRows(r.cmd.job.rig!, r.rig)) : []),
     ...traces,
     ...flightFacts(r),
     ...r.notes.map((n) => `  ℹ ${n}`),

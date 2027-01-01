@@ -405,6 +405,8 @@ function delay(b: Board, e: Extract<Sig, { k: "delay" }>, out: number): void {
     // křivka 3. stupně čtyřmi nejbližšími body téhož úseku (Lagrange)
     const lo = Math.max(from, Math.min(p - 1, end - 3));
     const hi = Math.min(end, lo + 3);
+    // těsně u sebe zapsané body (krok kolem události) by křivku rozkmitaly zaokrouhlením: tam stačí přímka
+    for (let i = lo; i < hi; i++) if (ts[i + 1] - ts[i] < 1e-5 * (ts[hi] - ts[lo])) return void (b.val[out] = vs[p] + ((x - ts[p]) / (ts[q] - ts[p])) * (vs[q] - vs[p]));
     let v = 0;
     for (let i = lo; i <= hi; i++) {
       let w = vs[i];

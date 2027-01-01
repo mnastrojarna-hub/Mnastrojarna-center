@@ -8,8 +8,10 @@ import { Sim, type Balance } from "../w28soustava/sim";
 import { CALM, type Earth, type Wind } from "./atmos";
 import { AT, Body, NEUTRAL, quat, type Env, type Inputs } from "./body";
 import { gains } from "./hold";
-import { checkPlane, FlightError, loadAt, RAD, type Plane } from "./plane";
+import { checkPlane, FlightError, loadAt, RAD, type Ctrl, type Plane } from "./plane";
+import { autopilot } from "./pilot";
 import { flightModel, OUT, engineKey } from "./plant";
+import { AXES, checkRig, rigModel, type Axis, type Rig } from "./rig";
 import { solveDense, trim, type Trim, type Want } from "./trim";
 
 export type Channel = "e" | "a" | "r" | "f" | "s" | "thr" | "brk" | "gear";
@@ -29,6 +31,8 @@ export type Job = {
   fail: readonly { engine: number; t: number }[];
   /** vzlet: rychlost zvednutí přídě (CAS) a podélný sklon ve stoupání; přistání od výšky nad prahem */
   phase?: { k: "takeoff"; vr?: number; pitch: number } | { k: "land"; from: number };
+  /** řízení: táhla nebo signál, pohon kormidel a autopilot (LT28-10); bez něj jednoduché servo */
+  rig?: Rig;
 };
 export type Event = { t: number; what: "rotate" | "liftoff" | "screen" | "touch" | "stop" | "crash" | "dry"; V: number; s: number };
 export type Flight = {
@@ -41,6 +45,8 @@ export type Flight = {
   start: Trim | null;
 };
 export const P = "L";
+/** prvek s kormidly a hydraulikou */
+export const C = "C";
 /** výška nad dráhou, ve které končí délka vzletu a začíná délka přistání (50 stop) */
 export const SCREEN = 50 * 0.3048;
 
@@ -84,7 +90,7 @@ export function parked(p: Plane, env: Env, psi: number, u: Inputs, burned = 0): 
   return y;
 }
 
-/** jednoduché servo kormidla: časová konstanta s; skutečnou hydrauliku dodá LT28-10 */
+/** jednoduché servo kormidla: časová konstanta s; hydrauliku přidá `rig` */
 const SERVO = 0.05;
 const ALL: readonly Channel[] = ["e", "a", "r", "f", "s", "thr", "brk", "gear"];
 /** absolutní povely jednoho kanálu za sebou: pozdější nahradí dřívější, NaN = co platilo předtím */
@@ -99,8 +105,9 @@ function absolute(moves: readonly Move[], base: number): [number, number][] {
   return out;
 }
 /** prvky řízení: základ + povely v čase, pak rozsah a rychlost přestavení */
-function controls(j: Job, base: Inputs, extra: Partial<Record<Channel, string>>): El[] {
+function controls(j: Job, base: Inputs, extra: Partial<Record<Channel, string>>, start?: { q: number; alpha: number; beta: number }): El[] {
   const els: El[] = [];
+  const { rig } = j;
   for (const ch of ALL) {
     const mine = j.moves.filter((m) => m.ch === ch);
     const terms: { s: string | number; m: 1 }[] = [];
@@ -116,6 +123,17 @@ function controls(j: Job, base: Inputs, extra: Partial<Record<Channel, string>>)
     if (!terms.length) terms.push({ s: 0, m: 1 });
     const lim = ch.length === 1 ? j.plane.ctrls[ch as "e"] : ch === "thr" || ch === "brk" ? { min: 0, max: 1, rate: ch === "brk" ? 2 : Infinity } : undefined;
     const flat = terms.length === 1 && typeof terms[0].s === "number";
+    if (rig && lim && AXES.includes(ch as Axis)) {
+      els.push({ name: `${ch}_c`, k: "sum", in: terms }, { name: `${ch}_l`, k: "limit", in: `${ch}_c`, lo: lim.min, hi: lim.max }, { name: `${ch}_v`, k: "slew", in: `${ch}_l`, rate: lim.rate, T: 0.01 });
+      if (rig.path.k === "cable") els.push({ name: `${ch}_p`, k: "play", in: `${ch}_v`, d: rig.path.play });
+      // zpoždění přenosu jako Padého zlomek 2. řádu: do 1/T je fáze přesná na 0,1° a krok výpočtu neomezuje
+      else {
+        const T = rig.path.delay;
+        els.push({ name: `${ch}_p`, k: "tf", in: `${ch}_v`, num: [(T * T) / 12, -T / 2, 1], den: [(T * T) / 12, T / 2, 1] });
+      }
+      els.push({ name: ch, k: "gain", in: `${C}.${ch}`, K: 1, off: 0 });
+      continue;
+    }
     if (!lim || flat) {
       els.push({ name: ch, k: "sum", in: terms });
       continue;
@@ -123,6 +141,10 @@ function controls(j: Job, base: Inputs, extra: Partial<Record<Channel, string>>)
     els.push({ name: `${ch}_c`, k: "sum", in: terms });
     els.push({ name: lim.rate < Infinity ? `${ch}_l` : ch, k: "limit", in: `${ch}_c`, lo: lim.min, hi: lim.max });
     if (lim.rate < Infinity) els.push({ name: ch, k: "slew", in: `${ch}_l`, rate: lim.rate, T: SERVO });
+  }
+  if (rig) {
+    const c = j.plane.ctrls as Record<Axis, Ctrl>;
+    els.push({ name: C, k: "model", in: [...AXES.map((x) => `${x}_p`), `${P}.qS`, `${P}.alpha`, `${P}.beta`], make: () => rigModel(rig, j.plane.aero.S, c, base, start ?? { q: 0, alpha: 0, beta: 0 }) });
   }
   return els;
 }
@@ -132,13 +154,17 @@ type Setup = { els: El[]; start: Trim | null; V: number; stop: (s: Sim, t: numbe
 export function assemble(j: Job): Setup {
   const { plane: p } = j;
   checkPlane(p);
+  if (j.rig) checkRig(j.rig);
+  const airOf = (t: Trim) => ({ q: 0.5 * t.body.air.rho * t.V ** 2, alpha: t.alpha, beta: t.tell.beta });
   const model = (env: Env, y: ArrayLike<number>): El => ({ name: P, k: "model", in: ["e", "a", "r", "f", "s", "thr", "brk", "gear"], make: () => flightModel(p, env, y) });
   if (!j.phase) {
     const env0 = envOf(j, j.want.h, 0);
     const t = trim(p, env0, j.want);
     const env = { ...env0, Vgust: t.V };
-    return { els: [...controls(j, t.u, {}), model(env, t.y)], start: t, V: t.V, stop: () => false, time: j.time };
+    const auto = autopilot(t, P, j.rig?.pilot, !!j.rig?.damper);
+    return { els: [...auto.els, ...controls(j, t.u, auto.extra, airOf(t)), model(env, t.y)], start: t, V: t.V, stop: () => false, time: j.time };
   }
+  if (j.rig?.pilot || j.rig?.damper) throw new FlightError(tr("vzlet a přistání řídí program sám, autopilot a tlumič patří k letu ve výšce"));
   if (j.earth) throw new FlightError(tr("vzlet a přistání se počítají nad rovnou zemí"), tr("kulatou zemi vynech"));
   const on = { ...j.want, gear: true, psi: j.want.psi ?? 0 };
   const level: El[] = [];
@@ -198,7 +224,7 @@ export function assemble(j: Job): Setup {
   add({ name: "x_fl", k: "cmp", a: "x_hw", op: ">", b: -sink * 0.9 }, { name: "x_fo", k: "latch", set: "x_fl", reset: "x_no" }, { name: "x_t", k: "gain", in: "x_fo", K: -1, off: 0 });
   add({ name: "x_b", k: "timer", in: "x_td", T: 1.5 }, { name: "x_sp", k: "gain", in: "x_td", K: p.ctrls.s?.max ?? 0, off: 0 });
   const stop = (s: Sim) => s.get(`${P}.V`) < 60 && s.get(`${P}.gs`) < 1;
-  return { els: [...level, ...controls(j, t.u, { e: "x_e", a: "x_a", r: "x_r", thr: "x_t", ...(j.moves.some((m) => m.ch === "brk") ? {} : { brk: "x_b" }), s: "x_sp" }), model(env, t.y)], start: t, V: t.V, stop, time: j.time || 120 };
+  return { els: [...level, ...controls(j, t.u, { e: "x_e", a: "x_a", r: "x_r", thr: "x_t", ...(j.moves.some((m) => m.ch === "brk") ? {} : { brk: "x_b" }), s: "x_sp" }, airOf(t)), model(env, t.y)], start: t, V: t.V, stop, time: j.time || 120 };
 }
 const y0agl = (p: Plane, y: Float64Array, env: Env): number => env.h0 - y[2] - env.ground;
 /** rychlost (CAS), při které letadlo na mezi úhlu náběhu unese svou hmotnost */
@@ -270,8 +296,10 @@ function once(j: Job, tol: number, ms: number | undefined, scale?: ArrayLike<num
 }
 /** hrubý a přesný běh; rozdíl je odhad chyby */
 export function fly(j: Job, o: { ms?: number } = {}): Flight {
-  const rough = once(j, 1e-5, o.ms);
-  const fine = once(j, 1e-6, o.ms, rough.sim.peak);
+  // hydraulika má drobné zlomy; i tak se běhy shodnou na miliontiny
+  const k = j.rig ? 20 : 1;
+  const rough = once(j, 1e-5 * k, o.ms);
+  const fine = once(j, 1e-6 * k, o.ms, rough.sim.peak);
   const [a, b] = [rough.sim, fine.sim];
   let error = 0;
   for (const k of ["h", "V", "alpha", "theta", "phi", "psi", "nz"]) {
