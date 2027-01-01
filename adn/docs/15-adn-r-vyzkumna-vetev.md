@@ -1626,6 +1626,29 @@ model i student, 120 otázek provozu, 10 zkušebních: data, odpovědi většíh
 i „do vah“ ve dvou velikostech, tabulka a meze). Ztráta při učení klesá a doučené modely píšou smysluplné krátké
 odpovědi; čísla z takhle malé zkoušky nic neříkají.
 
+**Průběžně, 1. 1. 2027 22:30 UTC (oba stroje běží od 21:15; meze se hodnotí až z úplné tabulky).** Číslo je podíl
+správných odpovědí na zkušebních otázkách; „otázky“ jsou otázky z vyhledávače, „kvíz“ kvízové otázky. Data: větev
+`claude/adn-g4-karta`, složky `results/g4t/a` a `b`.
+
+| student | otázky: bez paměti / s pamětí 1 000 / 3 000 / 10 000 záznamů / se správným odstavcem | kvíz: totéž |
+|---|---|---|
+| Qwen3 s 1,7 mld. vah, neupravený | 10,3 / 10,8 / 11,2 / 13,9 / 20,8 % | 21,0 / 22,9 / 23,7 / 26,2 / 27,2 % |
+| se třemi hodnotami váhy a 4 mld. vah, neupravený | 13,6 / 12,8 / 13,8 / 15,4 / 21,7 % | 24,9 / 25,9 / 26,4 / 28,9 / 30,4 % |
+
+První doučení, nejmenší velikost provozu (1 000 otázek), student s 1,7 mld. vah:
+
+| | otázky | kvíz |
+|---|---|---|
+| doučený číst paměť, s pamětí | 12,2 % | 26,4 % |
+| doučený číst paměť, bez paměti | 10,8 % | 25,5 % |
+| provoz doučený do vah, bez paměti | 11,2 % | 25,9 % |
+| provoz doučený do vah, s pamětí | 12,0 % | 26,5 % |
+
+- Při 1 000 otázkách provozu jsou obě cesty zatím stejné (rozdíl do 1 bodu). Meze T1 až T3 se čtou při větším
+  provozu; velikosti 3 000 a 10 000 běží.
+- Náhodné záznamy v paměti neupravenému studentovi nepomáhají (9,3 proti 10,3 % bez paměti); zisk s pamětí je
+  tedy z obsahu záznamů, ne z delšího zadání.
+
 ## 11. Série G3a: šachovnice učená se sítí (váhy jako adresy do jedné tabulky čísel)
 
 Otázka 3 plánu ([README](../README.md), kap. 4) a díra B-7 ([plán stavby](16-plan-stavby.md)). Skripty
@@ -2009,7 +2032,8 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
 |---|---|---|
 | bez paměti, 2 000 věcí | 100 % | 98,9 / 95,6 / 97,9 % |
 | bez paměti, 5 000 věcí | 99,9 až 100 % | 59,3 / 58,8 / 47,9 % |
-| bez paměti, 10 000 věcí | 99,8 až 99,9 % | 18,9 / 18,7 / zatím není |
+| bez paměti, 10 000 věcí | 99,8 až 99,9 % | 18,9 / 18,7 / 12,5 % |
+| bez paměti, 20 000 věcí | 85,2 % (pod 90 %, do mezí se nepočítá) | 13,6 / zatím není / zatím není |
 | s pamětí, 20 000 věcí | čte z paměti | 99,9 / 99,6 / 99,8 % |
 | s pamětí, 60 000 věcí | čte z paměti | 99,3 / 99,5 / 99,9 % |
 
@@ -2022,7 +2046,8 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
 - **Rozhodne šířka 128 (mez C3):** když se tam pokles zmenší aspoň na polovinu, jde o místo ve vahách; když ne,
   o potíž učení.
 - Fáze faktů: síť šířky 64 bez paměti se na stropu 2 000 otázek na věc naučila fakta na 99,2 až 99,5 % jen při
-  2 000 věcech; při 5 000 až 20 000 věcech na 62 až 92 % (zbytek doučila až ve druhé fázi).
+  2 000 věcech; při 5 000 až 20 000 věcech na 62 až 92 % (zbytek doučila až ve druhé fázi). Při 40 000 věcech
+  se zastavila na 52,6 a 56,9 % faktů (80 milionů otázek): tolik faktů se do sítě této velikosti nevejde.
 - Dva kroky za sebou (síť s pamětí, šířka 64): od 12,9 do 99,3 % podle losování a počtu věcí (20 000 věcí:
   99,3 / 42,7 / 12,9 %; 60 000 věcí: 49,0 / 70,8 / 19,5 %). Se správně podaným prvním výsledkem (`step2`) vychází
   skoro stejné číslo (49,3 proti 49,0 %): nedoučená síť tedy neumí druhý krok sám, ne navázání. Mez C6 se čte až
@@ -2249,6 +2274,11 @@ je předaná pomocné relaci ke spuštění na dvou kartách; majitel to tam ve 
 **Stav 22:18 UTC:** první část (patro se 14 mld. vah) běží na kartě RTX A6000 se 48 GB (stroj `adn-g13a`, kód
 `44521671`, pojistka vypnutí 06:15 UTC); začíná zkouškou skriptu na nejmenším modelu. Druhá část (čtyři menší
 patra) čeká na volné místo.
+
+**Průběžně, 22:29 UTC:** zkouška skriptu na kartě prošla. Patro se 14 mld. vah, neupravené, bez příkladů v zadání:
+65,98 % správných odpovědí na zkušebních otázkách (8,9 minuty). Jak dobře jeho jistota třídí správné odpovědi od
+špatných (0,5 = náhoda, 1 = dokonale): rozdíl pravděpodobností písmen 0,797, hlavička nad zmrazeným stavem 0,791.
+Doučení první poloviny běží.
 
 ## 16. Série G14: pyramida po oborech, která roste podle zaplnění (návrh)
 

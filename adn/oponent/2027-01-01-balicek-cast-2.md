@@ -126,7 +126,7 @@ potom pravidla. Číslo je odvození na neviděných dvojicích, když síť dos
 |---|---|---|
 | bez paměti, 2 000 | 100 % | 98,9 / 95,6 / 97,9 % |
 | bez paměti, 5 000 | 99,9 až 100 % | 59,3 / 58,8 / 47,9 % |
-| bez paměti, 10 000 | 99,8 až 99,9 % | 18,9 / 18,7 / zatím není |
+| bez paměti, 10 000 | 99,8 až 99,9 % | 18,9 / 18,7 / 12,5 % |
 | s pamětí, 20 000 | čte | 99,9 / 99,6 / 99,8 % |
 | s pamětí, 60 000 | čte | 99,3 / 99,5 / 99,9 % |
 
@@ -151,7 +151,8 @@ odstavcem 20,8 %. Data: větev `claude/adn-g4-karta`, složky `adn/experiments/v
 
 Patra Qwen1.5 s 0,5 až 14 mld. vah doučená převzatým receptem říkat „jsem si jistý / nejsem“; vrcholy 14 až 110
 mld. vah z veřejných záznamů; dvojí křížové dělení otázek; pět podob. Meze V1 až V7 a upřesnění jsou v deníku,
-kapitola 15, zapsané před prvním během. První část běží od 22:15 UTC.
+kapitola 15, zapsané před prvním během. První část běží od 22:15 UTC. První číslo: neupravené patro se 14 mld.
+vah má 65,98 % správných odpovědí a jeho jistota třídí správné od špatných na 0,797 (0,5 = náhoda).
 
 **Slabá místa, o kterých vím:** vrcholy odpovídaly s pěti příklady, naše patra bez; doučený model viděl otázky
 stejného druhu; jen otázky s výběrem ze čtyř možností; patra jsou hotové modely doučené zvlášť, ne jedna síť.
