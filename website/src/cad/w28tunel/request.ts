@@ -93,7 +93,7 @@ export async function runApart<Q, R>(q: Q, name: string, make: () => Worker, her
   };
   stop();
   if (typeof Worker === "undefined" || typeof window === "undefined") return here({ check: stop, progress: o.progress });
-  const w = watched(make(), name);
+  const w = make();
   const abort = new AbortController();
   try {
     return await new Promise<R>((ok, no) => {
@@ -113,7 +113,7 @@ export async function runApart<Q, R>(q: Q, name: string, make: () => Worker, her
   }
 }
 export const runTunnel = (q: TunnelReq, o: { signal?: AbortSignal; progress?: (part: number) => void } = {}): Promise<TunnelOut> =>
-  runApart(q, "tunnel", () => new Worker(new URL("./tunnel.worker.ts", import.meta.url), { type: "module" }), async (w) => (await import("./job")).tunnel(q, w), o);
+  runApart(q, "tunnel", () => watched(new Worker(new URL("./tunnel.worker.ts", import.meta.url), { type: "module" }), "tunnel"), async (w) => (await import("./job")).tunnel(q, w), o);
 /** přetlak v místě [Pa] ze součinitele tlaku */
 export const paOf = (cp: number, m: Medium, speed: number): number => 0.5 * m.rho * speed * speed * cp;
 export { PATM };

@@ -231,7 +231,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "heat.warn": A("ověř jmenované místo: vlastnosti materiálu za tepla, delší čas nebo jemnější síť (síť h)", "check"),
   "tunnel.fail": A("zmenši průmět proti proudu, udělej náběh oblý a záď užší, nebo sniž rychlost", "check"),
   "tunnel.warn": A("číslo ber jako orientační: zkus jemnější síť (jemně), nebo porovnej varianty mezi sebou; u rychlého proudu ověř měřením", "check"),
-  "flow.channel-fail": A("zvětši průměr kanálu, zaobli ostré rohy a zkrať cestu, nebo sniž průtok", "check"),
+  "flow.channel-fail": A("větší průměr kanálu, rádius v ostrých rozích a kratší cesta, nebo menší průtok", "check"),
   "flow.channel-warn": A("číslo ber jako orientační: zkus jemnější síť (jemně), nebo porovnej varianty mezi sebou; u rychlého proudu ověř měřením", "check"),
   "pneu.fail": A("zvětši průměr válce, tlak nebo průtok rozvodiče, povol škrcení nebo uber zátěž – výpis říká, co a kde nestačí", "check"),
   "pneu.warn": A("doplň do zadání údaj, který výpis jmenuje (tlumení, škrcení, tření), a ověř dovolenou energii v katalogu válce", "check"),
