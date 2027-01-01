@@ -24,7 +24,7 @@ type Handle = { IsSame(s: unknown): boolean };
 const BUDGET_MS = 4000;
 
 /** poslední zkontrolované těleso: přísný režim ho staví po prvku a znovu na konci */
-let last: { shape: Shape; res: ExactCheck | null } | null = null;
+let last: { oc: unknown; shape: Shape; res: ExactCheck | null } | null = null;
 
 /**
  * Přesná kontrola tělesa, které už prošlo rychlou: stačí vazba hrana × plocha po jednotlivých plochách (w26pohyb/exact-progress.ts).
@@ -33,6 +33,9 @@ let last: { shape: Shape; res: ExactCheck | null } | null = null;
 export function finalExact(body: Shape, o: { budget?: number } = {}): ExactCheck | null {
   const faces = countSub(body, "FACE");
   if (!faces || faces > EXACT_AUTO_FACES || !countSub(body, "SOLID")) return null;
+  // těleso z předchozího jádra (po obnově jádra) nejde porovnat ani uvolnit – jen se zapomene
+  const oc = r.getOC();
+  if (last && last.oc !== oc) last = null;
   if (last && (last.shape.wrapped as unknown as Handle).IsSame(body.wrapped)) return last.res;
   const res = byFaces(body, faces, o.budget ?? BUDGET_MS);
   try {
@@ -40,7 +43,7 @@ export function finalExact(body: Shape, o: { budget?: number } = {}): ExactCheck
   } catch (bug0) {
     noteBug(bug0, "final-exact.last");
   }
-  last = { shape: body.clone() as Shape, res };
+  last = { oc, shape: body.clone() as Shape, res };
   return res;
 }
 
