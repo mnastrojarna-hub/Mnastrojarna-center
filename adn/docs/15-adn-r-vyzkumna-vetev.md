@@ -1649,3 +1649,54 @@ Co se stane podle výsledku:
 milionu otázek; jen ověření, že stroj funguje): síť bez paměti po fázi faktů a fázi pravidel zná 97,8 % faktů a
 odvodí 9,7 %, se správnými vlastnostmi 9,6 %; síť s pamětí 14,8 % a 14,8 %. Na závěr je to příliš krátké.
 
+## 14. Pyramida na cizích uložených odpovědích: pomáhá víc u velkého modelu a širokého záběru? (hypotéza majitele)
+
+Skript [`experiments/vetev/pyramid_records.py`](../experiments/vetev/pyramid_records.py). Bez karty a bez učení:
+počítá se z veřejně uložených odpovědí hotových modelů po jednotlivých otázkách.
+
+### Proč
+
+Série G7 měřila pyramidu na rodině, kde je nejmenší část šestina celku, a na šesti sadách školních otázek. Majitel
+(1. 1. 2027): pyramida má mít největší účinek u velké sítě s velmi širokým záběrem témat; na to je G7 malá.
+Než se bude stavět větší vložená rodina, dá se hypotéza zadarmo prověřit na cizích záznamech.
+
+### Co je převzaté a co nové
+
+- **Převzaté:** výběr mezi hotovými modely šetří při kvalitě nejlepšího nejvýš 31,7 % (C11); prostý práh na
+  jistotě je těžké překonat (C15); vložená rodina dorovná modely učené zvlášť (E1 až E5).
+- **Nové:** jak strop a skutečná úspora pyramidy rostou s velikostí největšího modelu v jedné rodině s poměrem
+  velikostí až 220 a jak se liší podle oboru. (Díry E-4, E-5.)
+
+### Jak je to postavené
+
+Rodina Qwen1.5 v šesti velikostech (0,5 / 1,8 / 14 / 32 / 72 / 110 mld. vah), **neupravené veřejné modely**,
+odpovědi ze staré veřejné tabulky modelů (Open LLM Leaderboard). Zkouška MMLU: 14 042 otázek s výběrem ze čtyř
+možností v 57 oborech (od algebry přes právo a medicínu po filozofii). U každé otázky je uložené, jak si model
+cenil každou možnost; z toho je odpověď i jistota (odstup dvou nejlepších možností).
+
+- **Pyramida:** otázku dostane nejmenší model; když je jeho jistota pod prahem, jde o patro výš. Cena patra je
+  počet vah modelu. Hlavní účtování: platí se každé patro, které počítalo (modely učené zvlášť). Vedle toho
+  účtování „vložená rodina“: platí se jen největší použité patro.
+- **Prahy** se nastaví na náhodné polovině otázek tak, aby pyramida ztratila nejvýš 1 bod proti největšímu modelu,
+  zmrazí se a měří se na druhé polovině. Uvádí se změřená ztráta.
+- **Stropy** (znají správné odpovědi): zachovat každou odpověď největšího modelu; být stejně správný jako největší
+  model.
+- **Úspora** = cena největšího modelu samotného děleno průměrnou cenou pyramidy.
+
+### Meze určené předem (zapsáno před stažením dat)
+
+| | Tvrzení hypotézy | Mez |
+|---|---|---|
+| W1 | Čím větší model, tím víc pyramida šetří. | úspora pyramidy s vrcholem 110 mld. je aspoň 2× větší než s vrcholem 14 mld., a to u stropu „stejně správný“ i u skutečných prahů |
+| W2 | Řádová úspora je na dosah. | s vrcholem 110 mld.: strop „zachovat každou odpověď“ aspoň 10×; skutečné prahy aspoň 3× při změřené ztrátě nejvýš 1 bod |
+| W3 | Šíře témat pomáhá: v části oborů stačí malý model. | podíl otázek, které při skutečných prazích vyřídí nejmenší dva modely, se mezi pětinou nejlehčích a pětinou nejtěžších oborů liší aspoň o 20 bodů |
+| W4 | Znalost oboru zlepší předání. | prahy nastavené zvlášť pro čtyři skupiny oborů dají při stejné povolené ztrátě aspoň o 10 % větší úsporu než jedny společné |
+
+### Co to říct může a co ne
+
+- Může říct, jak úspora pyramidy roste s velikostí vrcholu a jestli je v širokém záběru hodně otázek, na které
+  stačí malý model. To je přímo hypotéza majitele, v podobě bez učení.
+- Modely jsou učené zvlášť a „nevím“ se neučily; otázky mají výběr ze čtyř možností. Vložená rodina s naučeným
+  „nevím“ může vyjít líp (účtování „vložená rodina“ ukazuje, kolik by to bylo při stejných prazích).
+- Obory MMLU jsou školní a odborné znalosti; kódování, řemesla ani běžný rozhovor v nich nejsou.
+
