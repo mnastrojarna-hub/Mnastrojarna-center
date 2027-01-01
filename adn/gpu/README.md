@@ -62,6 +62,11 @@ Pojistky proti utrácení:
   `G2_PART=a bash adn/gpu/g2.sh …` (stroj `adn-g2a`, modely do 4 mld. vah) a `G2_PART=b bash adn/gpu/g2.sh …`
   (stroj `adn-g2b`, dva modely s 8 mld. vah). Tabulka a vyhodnocení mezí se pak spočítají ze spojených výsledků. Modely si stahuje sama a po každém běhu
   je maže, takže stačí výchozí disk.
+- Čtvrtá série (G4: malý model s rostoucí pamětí proti většímu modelu, nic se neučí) má skripty
+  [run4.sh](run4.sh) a [g4.py](g4.py) a ovládá se přes `bash adn/gpu/g4.sh …`. Větší model má 14,8 mld. vah, proto
+  karta se 48 GB (`card=A40` nebo jiná se 48 GB). Na dvou strojích zároveň: `G4_PART=a bash adn/gpu/g4.sh …`
+  (stroj `adn-g4a`, proud dotazů z vyhledávače) a `G4_PART=b bash adn/gpu/g4.sh …` (stroj `adn-g4b`, proud kvízových
+  otázek). Tabulka a meze se spočítají pro každý proud z jeho složky výsledků.
 - Před založením se bez vytvoření čehokoli ověří, že klíč smí stroj založit, řídit a smazat (`probe`).
 - Než se na novém stroji cokoli spustí, ověří se, že výpočet kartu opravdu vidí. Stroj s vadnou kartou se hned
   smaže a zkusí se další nabídka (1. 1. 2027 takový stroj přišel: kartu ukazoval, výpočet ji použít nemohl).

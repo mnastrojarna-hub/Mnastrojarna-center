@@ -511,6 +511,37 @@ Co se z toho dá říct už teď a co ne:
 - Většinu rozdílu mezi neupraveným modelem s pamětí (31,6 %) a doučeným (57–58 %) dělá doučení a to, že záznam
   je odstavec, který k otázce patří. To je převzaté, ne naše.
 
+**Doplněno 1. 1. 2027 16:30 UTC** (další hotové běhy téže série, stejných 1 999 zkušebních otázek).
+
+Qwen2.5 s 1,5 mld. vah, čtyři způsoby doučení (stejné otázky, stejný čas učení):
+
+| Doučení | správně | po převodu na hrubé váhy (798 MB) |
+|---|---|---|
+| bez paměti | 25,6 % | 13,3 % |
+| s odstavcem nalezeným adresou (převzatý základ) | 43,6 % | 31,3 % |
+| s vrstvami, vlastní záznam (nové) | 58,4 % | 48,5 % |
+
+Qwen2.5 s 0,5 mld. vah doučený s vrstvami (nové), proti modelu s 1,5 mld. vah:
+
+| Zkušební sada | 0,5 mld. vah (988 MB) | 1,5 mld. vah |
+|---|---|---|
+| vlastní záznam | 52,4 % | 58,4 % |
+| bez záznamu (co model zná sám) | 10,8 % | 21,3 % |
+| svět se změnil, ověřený záznam to říká: odpoví podle záznamu | 85,1 % | 93,2 % |
+| v paměti je mylná domněnka: odpoví správně | 13,2 % | 29,6 % |
+| vlastní záznam, po převodu na hrubé váhy (262 MB) | 35,2 % | 48,5 % |
+
+- **Doučení samo, bez paměti, přidá 9 bodů** (16,4 → 25,6 %) a model s 1,5 mld. vah se tím skoro dostane na
+  neupravený model se 7 mld. vah bez paměti (27,8 %). Paměť nalezená adresou přidá dalších 18 bodů (43,6 %).
+  Obojí je převzatý základ, ne naše.
+- **Nejmenší model s pamětí ve vrstvách (52,4 %) odpoví správně skoro 2× častěji než neupravený model se 7 mld.
+  vah bez paměti (27,8 %).** Pozor na výklad: model s vrstvami má před sebou odstavec, který k otázce patří.
+  Je to horní odhad pro paměť, která najde správný záznam vždy; s adresou počítáním slov je to méně (43,6 % u 1,5 mld.).
+- **Mylné domněnce se nejmenší model brání hůř** (13,2 % proti 29,6 %): sám toho zná málo (10,8 %), takže nemá
+  čím domněnku přebít. Ověřenému záznamu věří o něco méně (85,1 %, pod mezí 90 %, která je ale určená pro 1,5 mld.).
+- **Vlastní převod na hrubé váhy stojí u nejmenšího modelu 17 bodů** (52,4 → 35,2 %), víc než u většího (10 bodů).
+  Potvrzuje to rozhodnutí použít ve stavbě ověřené zmenšování.
+
 Skripty byly předem vyzkoušené na procesoru v malém (nejmenší Qwen, desítky otázek, i v číselném formátu karty).
 
 ## 6. Nový prvek 4: místo uvolněné od faktů se použije na odvozování
@@ -602,6 +633,51 @@ nich při stejném počtu otázek a stejné velikosti.
 
 K pozorování bez meze: kolik faktů si síť s pamětí uloží i sama (otázka na fakt bez záznamu), a jak se to mění
 s nespolehlivou pamětí. To je odpověď na otázku oponenta, kolik síť ukládá dvojmo.
+
+**Průběžně, 1. 1. 2027 16:30 UTC: první ze tří losování světa (17 z 18 běhů; karta A40).** Meze se hodnotí až ze
+všech tří losování. Čísla jsou podíl správných odpovědí po 32 milionech otázek; hádání je 6 %.
+
+Odvození jedním krokem na dvojicích (věc, pravidlo), které síť v učení neviděla:
+
+| Síť (šířka, velikost) | s pamětí | bez paměti | s nespolehlivou pamětí |
+|---|---|---|---|
+| 24 (0,07 MB) | 33,7 % | 5,5 % | 29,1 % |
+| 32 (0,11 MB) | 44,0 % | 7,6 % | 31,5 % |
+| 48 (0,22 MB) | 71,0 % | 7,4 % | 51,6 % |
+| 64 (0,37 MB) | 94,1 % | 8,6 % | 30,5 % |
+| 96 (0,77 MB) | 99,8 % | 9,0 % | 55,2 % |
+| 128 (1,33 MB) | 100,0 % | 14,9 % | běží |
+
+Křivka učení (miliony otázek → podíl správných odvození na dvojicích stranou):
+
+| Síť | 2 | 4 | 8 | 16 | 24 | 32 |
+|---|---|---|---|---|---|---|
+| šířka 64 s pamětí | 10 | 15 | 28 | 64 | 84 | 94 |
+| šířka 128 s pamětí | 10 | 14 | 56 | 95 | 99 | 100 |
+| šířka 128 bez paměti | 7 | 8 | 7 | 11 | 13 | 15 |
+| šířka 128 bez paměti, fakta | 7 | 8 | 8 | 14 | 24 | 31 |
+
+Co to v tomto jednom losování říká:
+
+- **N1 (síť s pamětí odvozuje líp): vychází u všech šesti velikostí**, rozdíl 28 až 91 bodů (mez 15).
+- **N2 (zisk odpovídá uvolněnému místu): formálně vychází, ale příčina je jiná.** Síť s pamětí poprvé přejde 80 %
+  při 0,37 MB; síť bez paměti to nedokáže ani při 1,33 MB (3,6× víc). Největší síť bez paměti má ale místa
+  3,5× víc, než fakta a pravidla potřebují, a přesto umí jen 31 % faktů. Nebrzdí ji místo, ale rychlost učení:
+  120 tisíc faktů se do vah za 32 milionů otázek nenaučila, a bez faktů odvozovat nejde.
+- **N7 (rychlost učení): vychází.** Síť s pamětí přejde 80 % po 16 až 24 milionech otázek; síť bez paměti je po 32
+  milionech na 9 až 15 % a její křivka teprve začíná růst.
+- **N3 (skládání dvou pravidel): nevychází.** Síť s pamětí 7 až 44 % (mez 50 %). Nízko je i u dvojic pravidel, které
+  v učení viděla (13 % při šířce 64), takže nejde o selhání přenosu na nové dvojice: dva kroky po sobě se síť za
+  tuhle dobu nenaučila vůbec. U šířky 48 a 128 křivka na konci roste. Závěr o stropu z toho udělat nejde,
+  chce to delší učení.
+- **N4 (nespolehlivá paměť): nejednoznačné.** Zůstává 26 až 84 % zisku podle velikosti (mez: polovina); křivky na
+  konci strmě rostou. Síť s nespolehlivou pamětí se učí pomaleji.
+- Síť s pamětí si fakta do vah neukládá (bez záznamu odpoví na fakt v 6 % případů, tedy hádá). Ukládání dvojmo
+  se tu neděje.
+
+Opatrně s výkladem: tohle je umělý svět, kde je faktů mnohem víc, než se síť stihne naučit. Ukazuje, **že síť,
+která fakta dostává z paměti, se pravidla naučí, a stejná síť bez paměti uvízne na učení faktů**. Neukazuje to
+ještě, že síť s pamětí je „chytřejší“ při stejné znalosti faktů; to měří část B na skutečném jazyce.
 
 ### Část B: skutečný jazyk, dva veřejné modely stejné velikosti
 
@@ -747,3 +823,82 @@ Série zatím neběžela. Skripty jsou vyzkoušené na procesoru v malém od za�
 a šest otázek každého druhu, tabulka i rozdíly s intervaly). Model se třemi hodnotami váhy tady vyzkoušený není
 (3,4 GB); ověřil jsem jen jeho nastavení a šablonu vstupu. Na kartě ho série zkusí na šesti otázkách, než pustí
 cokoli dlouhého. Odhad: kolem pěti hodin jedné karty s 24 GB.
+
+## 8. Série G4: potřebuje malý model s rostoucí pamětí větší model čím dál méně?
+
+Otázky 5 a 7 plánu ([README](../README.md), kap. 4). Skripty [`g4.py`](../gpu/g4.py), [`run4.sh`](../gpu/run4.sh).
+Návrh a meze zapsány 1. 1. 2027 před prvním během na kartě.
+
+**Pozor na tvar (pravidlo 12 plánu):** nic se tu neučí, všechny modely jsou veřejné a neupravené. Je to tedy levná
+předzkouška. Když vyjde záporně, zavírá jen tvar „paměť přidaná k hotovému modelu“. Tvar, ve kterém se čtenář paměť
+učí používat (doučení jako v sérii G1), přijde potom jako G4b.
+
+### Co je převzaté a co nové
+
+- **Převzato, neměří se znovu:** paměť dřívějších otázek s odpověďmi jako dřívější tahy rozhovoru (díly A13,
+  D17 až D19 [plánu stavby](16-plan-stavby.md)); brána podle blízkosti nejbližšího záznamu (D19); modely se třemi
+  hodnotami váhy (B3). Známé číslo: asi 30 % zkušebních otázek těchto sad má mezi učebními otázkami skoro stejnou
+  otázku ([Lewis a kol.](https://arxiv.org/abs/2008.02637)); paměť z 65 milionů hotových otázek s odpověďmi umí
+  dorovnat hledání v textu ([PAQ](https://arxiv.org/abs/2102.07033)). Uzavřené slepé cesty, které se neopakují:
+  nejbližší uložená odpověď doslova bez modelu (D-slepá 16: 50 → 18 %) a brána nastavená bez paměti.
+- **Nové, měří se:**
+  1. křivka podle velikosti paměti u otevřených otázek a studenta do 4 mld. vah, kterému paměť plní odpovědi
+     většího modelu (díra D-3; rešerše ji nenašla);
+  2. z čeho růst je: z vlastních odpovědí studenta, které hodnotitel potvrdil (jen verdikt), nebo z odpovědí
+     dodaných větším modelem (oprava) (díra D-6);
+  3. paměť, která drží jen potvrzené záznamy, proti paměti, která drží všechno (díra D-8);
+  4. student se třemi hodnotami váhy proti studentovi s přesnými vahami (díra D-2).
+
+### Jak je to postavené
+
+- **Dva proudy otázek**, každý v jednom pevném zamíchaném pořadí. Paměť po N otázkách drží prvních N.
+  Skutečné dotazy z vyhledávače (Natural Questions, 50 419 otázek) a kvízové otázky (TriviaQA, 87 622 otázek).
+- **Velikosti paměti:** 300, 1 000, 3 000, 10 000, 30 000 a celý proud.
+- **Zkušební otázky:** 2 000 na proud, nikdy nejsou v proudu; ptáme se na ně při každé velikosti paměti.
+  **Otázky pro bránu:** dalších 1 000 na proud; brána se volí jen na nich, nikdy na zkušebních.
+- **Větší model:** neupravený Qwen3 se 14,8 mld. vah (29,5 GB). **Studenti:** neupravený Qwen3 s 0,6 / 1,7 / 4 mld.
+  vah a veřejné modely se třemi hodnotami váhy z téhož Qwen3 (1,7 mld. = 457 MB; 4 mld. = 1 068 MB).
+- **Paměť před otázkou:** tři nejbližší uložené otázky (stejný adresní model jako v G2) s odpověďmi, podané jako
+  dřívější tahy rozhovoru. Ze tří zápisů zkoušených na nejmenším modelu před během tenhle nejméně sváděl k opisování
+  pokynu.
+- **Co paměť u uložené otázky drží (varianta):** vlastní odpověď studenta, jen když ji hodnotitel potvrdil
+  („vlastní“); odpověď většího modelu bez kontroly („učitel“); odpověď většího modelu, jen když je potvrzená
+  („potvrzená“); správná odpověď („strop“). Při největší paměti navíc „učitel + vlastní“ a kontrola s náhodnými
+  záznamy. Hodnotitel je tady shoda se správnou odpovědí (dokonalý hodnotitel); nedokonalého měřila kapitola 4.
+- **Brána:** malý model si otázku vezme, když je nejbližší záznam dost blízko; jinak ji dostane větší model.
+  Dvě brány, obě zvolené na otázkách pro bránu: „vyrovnaná“ (nejvolnější, při které je student na otázkách, které
+  si vezme, stejně dobrý jako větší model, s rezervou 2 body) a „jistá“ (nejvolnější, při které je 9 z 10 jeho
+  odpovědí správně).
+- Správně = správná odpověď stojí v prvním řádku odpovědi, jako v G1 a G2. Intervaly losováním otázek znovu.
+  Pořadí proudu je jedno; podíl otázek, které si malý model vezme, se navíc spočítá pro dvě další pořadí.
+
+### Meze určené předem
+
+Hlavní student je model se třemi hodnotami váhy a 4 mld. vah (1 068 MB, 28× menší než větší model). Mez platí,
+když vyjde na obou proudech.
+
+| | Tvrzení | Mez |
+|---|---|---|
+| S1 | Větší model je s rostoucí pamětí potřeba méně. | s celou pamětí si malý model vezme aspoň 15 % otázek, celek (malý + větší) není horší než větší model sám o víc než 2,5 bodu (dolní mez intervalu), a podíl je aspoň 2× větší než při 3 000 záznamech |
+| S2 | Růst je z dodaných odpovědí, ne z verdiktů. | paměť s odpověďmi většího modelu přidá studentovi prokazatelně (dolní mez intervalu nad nulou) a paměť jen z jeho vlastních potvrzených odpovědí přidá nejvýš polovinu toho |
+| S3 | Paměť potvrzených záznamů dává odpovědi, kterým se dá věřit. | s „jistou“ bránou si malý model vezme aspoň 5 % otázek a má z nich správně aspoň 90 % (dolní mez intervalu aspoň 85 %) |
+| S4 | Student se třemi hodnotami váhy využije paměť jako přesný. | zisk z paměti není oproti přesnému modelu stejné velikosti nižší o víc než 3 body (dolní mez intervalu rozdílu), u obou velikostí |
+| S5 | Student je víc než sklad odpovědí a náhodné záznamy mu neškodí. | student s pamětí má aspoň o 10 bodů víc správně, než kdyby se vrátila nejbližší uložená odpověď doslova; s náhodnými záznamy neklesne o víc než 2 body |
+
+Když S1 nevyjde, je v této konfiguraci (hotové modely, paměť otázek a odpovědí, tři nejbližší záznamy, tyto dvě
+sady) zavřené, že paměť plněná provozem nahradí větší model u otevřených otázek, a otázka přechází na učený tvar.
+
+### Co série říct může a co ne
+
+- Může říct, jak rychle roste podíl otázek, které malý model vyřídí sám, když se mu paměť plní provozem, a jestli
+  k tomu potřebuje opravy, nebo stačí verdikty.
+- Neříká nic o otázkách, které se v proudu nikdy nezopakují ani podobně: tam paměť otázek pomoct nemůže a zůstává
+  větší model nebo paměť textů (série G1, G2).
+- Hodnotitel je tu dokonalý. S nedokonalým bude zisk menší (kapitola 4).
+- Jedno pořadí proudu pro odpovědi modelů; šum pořadí se odhaduje jen u podílu vyřízených otázek.
+
+### Výsledky
+
+Série zatím neběžela. Skripty jsou vyzkoušené na procesoru od začátku do konce v malém (nejmenší Qwen jako větší
+model i student, 1 200 otázek proudu, desítky zkušebních) a tabulka s mezemi na vymyšlených odpovědích se známými
+podíly (zisk 6 bodů a 19 % vyřízených otázek vyšly, jak měly). Odhad: čtyři až pět hodin jedné karty se 48 GB.

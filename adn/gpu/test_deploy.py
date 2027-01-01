@@ -38,6 +38,8 @@ case "$url" in
      'echo "a,b" > g1.csv; echo "=== G1 RESULTS BEGIN ==="; cat g1.csv; echo "=== G1 RESULTS END ==="' > "$out";;
   *raw.githubusercontent.com*run3.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
      'echo "{{}}" > g2_q06.json; echo "{{}}" > g2data.json; touch run_q06.done; echo "line" > run_q06.log; echo "a,b" > g2.csv; echo "a,b" > g2_differences.csv' > "$out";;
+  *raw.githubusercontent.com*run4.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
+     'echo "{{}}" > g4_ans_q14.json; echo "{{}}" > g4_read_t4.json; echo "{{}}" > g4data.json; touch read_t4.done; echo "line" > read_t4.log; echo "a,b" > g4.csv' > "$out";;
   *raw.githubusercontent.com*) echo "print(1)" > "$out";;
   *api.runpod.io*action*) echo "$RUNPOD_POD_ID $RUNPOD_API_KEY" >> {box}/inside_stop; echo '{{"ok":true}}';;
   *) echo "unexpected url $url" >&2; exit 1;;
@@ -213,6 +215,14 @@ last, code, copied = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" 
 must(len(last) == 1 and last[0]["name"] == "adn-g2" and {"run3.sh", "g2.py", "g1.py"} <= code and "the series is running" in out
      and {"g2_q06.json.gz", "g2.csv", "g2_differences.csv", "run_q06.log", "machine.json"} <= copied and not any(f.startswith("g2data") for f in copied),
      "the third series runs under its own machine name, downloads its own files, and its results are copied and exported")
+deploy("down", "yes", "force")
+# sixth scenario: the fourth series: its own machine and files; the answers and the data the table is computed from are exported gzipped
+env["G1_STATE"] = f"{box}/state6"; env["G1_SERIES"] = "g4"; n = len([1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b])
+shutil.rmtree(f"{box}/workspace/code"); out = deploy("up"); time.sleep(3); deploy("pull"); deploy("export", f"{box}/export6")
+last, code, copied = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][n:], set(os.listdir(f"{box}/workspace/code")), set(os.listdir(f"{box}/export6"))
+must(len(last) == 1 and last[0]["name"] == "adn-g4" and {"run4.sh", "g4.py", "g2.py", "g1.py"} <= code and "the series is running" in out
+     and {"g4_ans_q14.json.gz", "g4_read_t4.json.gz", "g4data.json.gz", "g4.csv", "read_t4.log", "machine.json"} <= copied,
+     "the fourth series runs under its own machine name, downloads its own files, and its results are copied and exported")
 deploy("down", "yes", "force"); env.pop("G1_SERIES")
 must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")
