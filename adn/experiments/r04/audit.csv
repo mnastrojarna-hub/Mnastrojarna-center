@@ -1,6 +1,0 @@
-dataset,train,test,classes,reused_test_rows,unique_test_rows
-digits,60000,10000,10,0,10000
-fashion,60000,10000,10,0,10000
-letter,16000,4000,26,380,3917
-motion,7352,2947,6,0,2947
-news,120000,7600,4,24,7599

@@ -33,3 +33,15 @@ Při opravě aplikace pracuj se zdrojovým kódem a regresními testy v repozit�
 ## Střídání Claude Code a Codexu na vývoji MCADu
 
 Na vývoji MCADu se střídají Claude Code a Codex. Před jakoukoli prací na `website/` si přečti [PREDANI-CODEX.md](PREDANI-CODEX.md): tabulka štafety (kdo pracuje), závazná pravidla, otevřené body a brána. Po práci tam zapiš předávku.
+
+## Výzkum ADN-R (`adn/`)
+
+Jediný platný plán je [adn/README.md](adn/README.md); nejdřív ho celý přečti. Závazná pravidla (majitel, 1. 1. 2027):
+
+- Nejdřív rešerše: před každým pokusem zjisti, co už ve světě existuje.
+- Co je ověřené, přebíráme jako fakt a použijeme tak, jak to je. Znovu se to neměří ani nevymýšlí. Ověřené díly se vrství na sebe.
+- Zkoumá se jen nové: to, co rešerše nenašla nebo co nikdo nevyzkoušel. Cílem je násobné zlepšení, ne potvrzení známého.
+- Slepé cesty se zavírají (vlastním měřením i cizím ověřením) a nikdo se k nim nevrací. Seznam je v plánu. Vyvrácení platí jen pro konfiguraci, ve které se zkoušelo: tu vždy zapiš. Jiná konfigurace s možným velkým vlivem zavřená není.
+- Nikdy neříkej, že něco nemá smysl zkoumat. Řekni, co už existuje, převezmi to a navrhni, co nového na tom postavit. Negativní výsledek řekni rovně a s důkazem.
+- Trénink do hloubky, závěry z křivky učení, ne z rychlých zkoušek. Žádná větev nezůstává „otevřená“ bez pokusu, který ji rozhodne.
+- Oponent po každé sérii: po každé větší sérii pokusů (nejpozději po dvou) připrav balíček pro nezávislého oponenta (`adn/oponent/`); závěr platí až po jeho kontrole.

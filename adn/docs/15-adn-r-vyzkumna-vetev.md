@@ -1,120 +1,16 @@
-# ADN-R: výzkumná větev – trénink a paměťová hemisféra
+# ADN-R: pokusy s novými prvky
 
-> **Stav k 1. 1. 2027.** Navazuje na [14 – stavba, deník a výsledky](14-adn-r-stavba-denik.md) a na nezávislou
-> oponenturu z téhož dne. Autor: Claude Code. Skripty a tabulky: [`experiments/vetev/`](../experiments/vetev/).
+> **Stav k 1. 1. 2027.** Pokusy a výsledky k plánu [../README.md](../README.md). Plán, pravidla, seznam převzatých
+> dílů a slepých cest jsou tam; tady jsou jen pokusy. Autor: Claude Code.
+> Skripty a tabulky: [`experiments/vetev/`](../experiments/vetev/).
 
-Značky: **[P]** změřeno tady a jde to přepočítat skriptem, **[L]** z literatury po paměti, **[O]** odhad.
+U každého pokusu stojí, jestli měří **převzatý** díl (jedna zkouška, že na našem stroji běží, a výchozí čísla),
+nebo **nový** prvek.
 
-## Cíl
+## 1. Výchozí čísla: paměť na skutečných otázkách (převzato)
 
-Velký jazykový model, který je stejně dobrý nebo jen o málo horší, a běží na malé grafické kartě nebo malém
-počítači. Firemní pošta a třídění zpráv se dál nesledují (rozhodnutí majitele).
-
-## 1. Kde jsme: co je ověřené a co ne
-
-Všechno níže je z dokumentu 14, po opravě podle oponentury. Měřilo se na hotových veřejných modelech, bez vlastního
-tréninku.
-
-| Díl | Ověřeno? | Nejlepší změřená podoba | Je to nové? | Jak velký efekt |
-|---|---|---|---|---|
-| Váhy v tabulce (zmenšení modelu) | ano | 16 hodnot na řádek, s vyrovnáváním chyb; raději větší model s hrubými vahami než menší přesný | ne, známý postup | model 3,9× menší za 3 až 4 body známky; proti běžné praxi jen o málo lepší |
-| Hrubé váhy učené od začátku | ano, na cizím veřejném modelu | tři hodnoty na váhu | ne (cizí práce) | drží čáru s 1,5× až 2,8× menší pamětí; **nejsilnější stopa** |
-| Výběr části neuronů | jen strop | polovina neuronů s dokonalým výběrem | známé | beze ztráty, ale dokonalý výběr v provozu není; levné dodatečné výběry selhaly všechny |
-| Paměť vyřešených případů (třídění) | ano | 10 000 případů, adresa zkrácená na 64 čísel | ne | 90 až 97 %, ale totéž zvládne počítání slov bez neuronové sítě |
-| Paměť textu čtená adresou | ano | adresa = poslední tři slova nebo směrový vektor; hodně záznamů | ne | u nového textu 1,4 až 4 %; 13 až 39 % tam, kde se text doslova opakuje |
-| Paměť jako text vložený před otázku | ano, škodí | – | – | −3,9 a −4,7 bodu ve zkoušce |
-| Paměť faktů na otázkách | **ne, neměřeno** | – | – | pokus D |
-| Dva modely vedle sebe (hemisféry jako dva modely) | ano, nepomáhá | – | – | chybují na stejných položkách; druhý přidá nanejvýš 1,6 bodu |
-| Paměť jako druhá hemisféra | **ne, neměřeno** | – | – | pokus D |
-| Pyramida modelů | ano | – | ne | na těžkých otázkách prodělá; u třídění poctivě jen 2 sestavy z 8 |
-| Vynechání vrstev | ano | poslední 2 z 28 | ne | 6 až 9 % výpočtu |
-| Tabulka vah učená se sítí | **ne, neměřeno** | – | – | pokus A |
-| Výběr neuronů učený se sítí | **ne, neměřeno** | – | – | pokus B |
-| Obojí dohromady (šachovnice) | **ne, neměřeno** | – | – | pokus C |
-
-**Je to průlom?** Zatím ne. Nic z toho, co je změřené, není nové a nic nedává desetinásobek při stejné kvalitě.
-Posunuli jsme se ve třech věcech:
-
-1. Je jeden metr a ví se přesně, co nefunguje a proč.
-2. Všechna selhání mají stejnou příčinu: díl byl přidaný na hotovou síť, která ho při učení neznala. Kde se hrubé
-   váhy učily od začátku (cizí model), funguje to.
-3. Původní myšlenka majitele – síť, která se s tabulkou a výběrem učí od začátku, a vedle ní paměť – není potvrzená
-   ani vyvrácená. Nikdo ji tady ještě nezkusil. To je obsah této větve.
-
-Jednotlivé díly jsou v literatuře známé: učení s hrubými vahami, sítě, které počítají jen vybranou část, hledání
-v paměti [L]. Nové může být až to, jestli se dají složit do jedné stavby tak, aby při stejných megabajtech a stejném
-výpočtu byla lepší než obyčejná síť, a jestli paměť ověřených faktů sníží vymyšlené odpovědi. Obojí jde změřit.
-
-## 2. Nejnadějnější zapojení
-
-```
-                    OTÁZKA
-                       │
-          ┌────────────▼─────────────┐
-          │ ADRESA: kam se podívat   │  malá naučená část
-          └──────┬────────────┬──────┘
-                 │            │
-   ┌─────────────▼───┐   ┌────▼──────────────────────────┐
-   │ HEMISFÉRA A: SÍŤ│   │ HEMISFÉRA B: PAMĚŤ            │
-   │ váhy = adresy   │   │ 1 tvrdá fakta (ověřil stroj)  │
-   │ do tabulek      │◄──┤ 2 znalosti se zdrojem a datem │
-   │ počítá se jen   │   │ 3 domněnky                    │
-   │ vybraná část    │   │ čte se adresou                │
-   └─────────┬───────┘   └────▲──────────────────────────┘
-             │ návrh odpovědi │ zapisuje jen zvláštní agent
-             ▼                │ a strojová kontrola
-   ┌──────────────────────────┴───┐
-   │ KONTROLA NÁVRHU PROTI PAMĚTI │
-   └───┬──────────┬───────────┬───┘
-   souhlasí   nesouhlasí   nic v paměti a síť si není jistá
-       │          │           │
-       ▼          ▼           ▼
-   ODPOVĚĎ   druhé kolo     „NEVÍM“
-             přes síť
-             s nalezeným faktem
-```
-
-Klikací verze je na stránce [`adn-r-stavba.html`](adn-r-stavba.html).
-
-Proč zrovna takhle:
-
-- **Síť je širší, ale levná.** Váhy jsou 4bitové adresy do tabulek (4× méně megabajtů na váhu) a u každého slova se
-  počítá jen vybraná část (méně násobení). Za stejné megabajty a stejný výpočet jako malá přesná síť se tak vejde síť
-  několikrát širší. Jestli je taky chytřejší, to je pokus C.
-- **Druhá hemisféra je paměť, ne další model.** Dva modely chybují na stejných otázkách. Paměť má jinou informaci
-  než síť, a proto ji může opravit.
-- **Paměť má tři vrstvy podle jistoty** a síť do té nejspodnější nezapisuje nikdy.
-- **„Nevím“ je platná odpověď.** Vymyšlená odpověď vzniká, když síť odpoví, i když neví. Kontrola proti paměti dává
-  síti důvod mlčet.
-
-## 3. Plán pokusů a pravidla určená předem
-
-Pravidla pro každý pokus (převzatá z oponentury): dovolená ztráta a pravidlo výběru jsou určené předem; nic se
-nevybírá na zkušebních datech; vždy je změřená nejlevnější dostatečná kontrola; rozdíly se uvádějí s 95% intervalem;
-u paměti zvlášť položky, které v ní jsou, a které ne.
-
-### Pokusy A až C: malá síť učená od nuly ([`net.py`](../experiments/vetev/net.py))
-
-- **Síť:** jazykový model se 4 bloky, šířka 128, slovník 4 096 slovních dílků, okno 128 dílků. Obyčejná podoba má
-  1,3 mil. vah a 2,66 MB.
-- **Text:** anglická encyklopedie WikiText-103, 153 mil. dílků (539 MB textu). Metr: bity na bajt zkušebního textu.
-- **Hloubka učení.** Dvě etapy. *Mapa:* každá varianta přečte 20 mil. dílků. *Hluboký běh:* rozhodující varianty
-  přečtou celý text jednou (150 mil. dílků, 115 dílků na jednu váhu). Po 1, 2,5, 5, 10, 20, 40 a 80 mil. dílků se
-  měří ověřovací text, takže je vidět, jestli rozdíl mezi variantami s hloubkou učení roste, nebo mizí.
-- **Rychlost učení** se vybere jednou, pro obyčejnou síť, na ověřovacím textu ze tří hodnot; pak je pro všechny
-  stejná. To je výhoda pro obyčejnou síť, ne pro naše varianty.
-- **Co se počítá jako rozdíl.** Obyčejná síť se učí třikrát s jiným náhodným začátkem. Rozdíl mezi dvěma variantami
-  menší než rozpětí těchto tří běhů není výsledek.
-- **Pokus A, tabulka vah:** tabulka 16 (a 4) hodnot od prvního kroku; zapnutá až na poslední čtvrtinu učení; přidaná
-  na hotovou síť; přidaná a doladěná. Kontrola při stejných megabajtech: menší přesná síť (šířka 64).
-- **Pokus B, výběr neuronů:** střední vrstva 4× širší v 16 skupinách, u každého dílku se počítají 4 (stejně
-  násobení jako obyčejná síť). Kontroly: obyčejná síť; široká síť počítaná celá (strop); široká síť, na které se
-  výběr dělá až dodatečně (dokonalý a naučený).
-- **Pokus C, obojí dohromady:** střední vrstva 8× širší ve 32 skupinách, počítají se 4, váhy v tabulce 16 hodnot:
-  2,70 MB a 1,46 mil. násobení na dílek proti 2,66 MB a 1,44 mil. u obyčejné sítě. Stejná paměť, stejný výpočet.
-- **O velikost výš:** síť šířky 256 (4,2 mil. vah) přesná a s tabulkou (2,2 MB) proti obyčejné malé (2,66 MB).
-
-### Pokus D: paměťová hemisféra na skutečných otázkách ([`memq.py`](../experiments/vetev/memq.py))
+Známý postup: před odpovědí se v paměti najde text a vloží se před otázku. Měří se jednou, aby bylo proti čemu
+srovnávat nové prvky. Skript [`memq.py`](../experiments/vetev/memq.py).
 
 - **Otázky:** skutečné dotazy lidí z vyhledávače Google s krátkou ověřenou odpovědí (Natural Questions). 600
   zkušebních, 200 ověřovacích.
@@ -122,44 +18,107 @@ u paměti zvlášť položky, které v ní jsou, a které ne.
   byl schválně vyjmut.
 - **Adresa:** počítání slov otázky (BM25), žádná neuronová síť. Správný odstavec najde jako první u 37 % otázek,
   mezi prvními pěti u 64 %.
-- **Modely:** neupravené Qwen2.5 s 0,5, 1,5 a 3,1 mld. vah.
-- **Způsoby:** model sám; odstavec vložený před otázku; paměť jen kontroluje odpověď; smyčka (návrh → kontrola
-  pamětí → druhá adresa z otázky a návrhu → druhé kolo → jinak „nevím“); slova z nalezených odstavců mají při psaní
-  přednost (nic se nevkládá).
-- **Tři přihrádky:** správně (odpověď obsahuje některou z uznaných odpovědí), špatně (vymyšleno), „nevím“.
-- **Prahy** se volí na ověřovacích otázkách pravidlem určeným předem: co nejvíc „správně minus špatně“.
-- **Nejlevnější kontrola:** malý čtecí nástroj (33 mil. vah), který odpověď jen vybere z nalezeného odstavce.
+- **Modely:** neupravené Qwen2.5.
+- **Přihrádky:** správně (odpověď obsahuje některou z uznaných odpovědí), špatně (vymyšleno), „nevím“.
+- Prahy se volí na ověřovacích otázkách, nikdy na zkušebních.
 
-### Co jde na tomto stroji a co ne
+### Qwen2.5 s 0,5 mld. vah, neupravený (988 MB)
 
-Stroj má 4 procesorová jádra a žádnou grafickou kartu.
+| Způsob | Správně | Špatně | „Nevím“ |
+|---|---|---|---|
+| sám, odpoví vždy | 6,7 % | 93,3 % | 0 % |
+| sám, slova z nalezených odstavců mají při psaní přednost (nic se nevkládá) | 9,2 % | 90,8 % | 0 % |
+| sám, paměť jen kontroluje (odpověď musí stát v některém z 5 nalezených odstavců) | 3,2 % | 16,5 % | 80,3 % |
+| s vloženým odstavcem, odpoví vždy | 25,8 % | 74,2 % | 0 % |
+| s vloženým odstavcem, odpověď musí stát v odstavci | 23,0 % | 52,2 % | 24,8 % |
+| s vloženým odstavcem, odpoví jen na čtvrtinu otázek, kde si je nejjistější | 10,5 % | 10,2 % | 79,3 % |
+| smyčka: návrh → kontrola pamětí → druhá adresa → druhé kolo → jinak „nevím“ | 19,5 % | 61,3 % | 19,2 % |
 
-| | Jde tady | Nejde bez grafické karty |
+S vloženým odstavcem: 39,3 % správně, když odpověď v paměti je, a 12,3 %, když není (odpověď se pak našla v jiném
+odstavci).
+
+Koeficient jistoty (dopočítaný na ověřovacích otázkách z jistoty modelu a z toho, jestli paměť odpověď obsahuje,
+zkontrolovaný na zkušebních):
+
+| Způsob | Koeficient říká | Odpovědí | Skutečně správně |
+|---|---|---|---|
+| sám | 8 % | 557 | 5,6 % |
+| sám | 26 % | 43 | 20,9 % |
+| s vloženým odstavcem | 12 % | 122 | 4,9 % |
+| s vloženým odstavcem | 32 % | 457 | 29,8 % |
+| s vloženým odstavcem | 40 % | 21 | 61,9 % |
+
+Co z toho plyne:
+
+- Paměť zvedla správné odpovědi z 6,7 % na 25,8 %, ale model dál odpovídá, i když neví: 74 % špatně.
+- Vymyšlené odpovědi jdou srazit na 10 %, ale jen za cenu, že model odpoví na pětinu otázek.
+- Smyčka v této podobě je slepá cesta: je horší než prostá kontrola proti vloženému odstavci.
+- Slabé místo je adresa. Správný odstavec je první jen u 37 % otázek.
+- Koeficient zhruba sedí, ale nikdy není vysoký: tenhle model si není jistý ničím.
+
+Větší Qweny (1,5 a 3,1 mld. vah) a malý čtecí nástroj jako kontrola: doplní se.
+
+## 2. Zastaveno: opakování známých metod na malé síti
+
+Rozběhl jsem sérii, která na malé síti učené od nuly znovu měřila tabulku vah učenou se sítí, výběr neuronů učený
+se sítí a obojí dohromady. Všechno to je známé z literatury, a proto je série 1. 1. 2027 zastavená (pravidlo 2
+plánu). Skript [`net.py`](../experiments/vetev/net.py) zůstává jako stavebnice: tabulka vah a výběr skupin v něm
+fungují a použijí se v pokusu s novým prvkem 3.
+
+Doběhly jen dva běhy; jsou tu jako zkouška, že stavebnice běží, ne jako výsledek: obyčejná síť (1,3 mil. vah,
+2,66 MB) po 20 mil. slovních dílků encyklopedie 1,667 bitu na bajt; stejná síť s tabulkou 16 hodnot učenou od
+začátku (0,74 MB) po 10 mil. dílků 1,776 proti 1,743 u obyčejné (o 1,9 % horší při 3,6× menší paměti).
+
+## 3. Nový prvek 2: paměť ve vrstvách jistoty, učená se sítí od začátku
+
+Skript [`world.py`](../experiments/vetev/world.py).
+
+### Co se zkouší
+
+Malá síť se od nuly učí odpovídat na otázky o faktech a od prvního kroku má vedle sebe paměť. Každý záznam
+v paměti má vrstvu jistoty. Síť se má sama naučit:
+
+- tvrdému faktu věřit vždy, i proti tomu, co si pamatuje sama,
+- domněnce věřit jen tehdy, když sama neví,
+- ke každé odpovědi dát koeficient jistoty, který sedí se skutečností,
+- a když neví ona ani paměť, dát nízký koeficient, ze kterého se udělá „nevím“.
+
+### Svět faktů (úzký obor, umělý, plně pod kontrolou)
+
+- 220 000 faktů ve 4 oborech. Fakt je otázka „jakou hodnotu má vlastnost X u věci Y“ a odpověď ze dvou dílků.
+  Jména věcí i odpovědi jsou náhodná, takže odpověď nejde uhodnout: buď ji síť zná, nebo ji najde v paměti.
+- **Hlavní fakta** (20 000): při učení se opakují zhruba 70×. Síť si je stihne zapamatovat sama.
+- **Okrajová fakta** (180 000): při učení zhruba 3×. Síť si je nezapamatuje.
+- **Nová fakta** (20 000): při učení nikdy. Do paměti se přidají až po něm.
+- **Paměť:** 30 % faktů v ní není. 30 % má záznam ve vrstvě 1 (pravdivý vždy), 20 % ve vrstvě 2 (pravdivý
+  v 90 %), 20 % ve vrstvě 3 (pravdivý v 60 %). Adresa je přesná shoda jména, bez neuronové sítě.
+- **Změny světa:** u části hlavních faktů se během učení změní pravda. Záznam ve vrstvě 1 se změní hned. Síť tak
+  zažije, že její vlastní paměť zastarává a tvrdý fakt má pravdu.
+
+Je to umělý svět bez jazyka. Ukazuje, jestli mechanismus funguje; neříká, kolik dá na skutečném jazyce. To je bod
+K2 v plánu.
+
+### Proti čemu
+
+- **Síť bez paměti**, stejně velká a stejně dlouho učená.
+- **Síť bez paměti a nad ní ručně napsaná pravidla** (vrstva 1 → opiš; jinak když si je síť jistá → síť; jinak opiš
+  záznam). To je paměť přidaná dodatečně, nejlepší, jakou umím napsat; práh se volí na ověřovacích otázkách.
+- **Větší síť bez paměti**: kolik megabajtů vah by bylo potřeba místo paměti.
+
+### Co musí vyjít, určeno předem
+
+| | Tvrzení | Mez |
 |---|---|---|
-| Pokus D (paměť na otázkách) | naplno, model se jen používá | – |
-| Pokusy A až C (tabulka a výběr učené se sítí) | v malém: síť s 1 až 5 mil. vah, hodiny učení | totéž na velikosti Qwenu |
-| Význam výsledku | síto: co neprojde v malém, nemá cenu platit na kartě | potvrzení pro velký model |
+| H1 | Koeficient sedí se skutečností, i u nových faktů. | průměrná odchylka „říká × je“ nejvýš 5 bodů |
+| H2 | Síť učená s pamětí rozhoduje aspoň tak dobře jako ručně napsaná pravidla. | správně aspoň tolik, co pravidla, s tolerancí 1 bod |
+| H3 | Tvrdý fakt přebije to, co si síť pamatuje. | po změně světa odpoví podle paměti aspoň v 95 % |
+| H4 | Mylná domněnka nepřebije to, co síť zná sama. | u hlavních faktů s mylným záznamem vrstvy 3 odpoví správně aspoň v 80 % |
+| H5 | „Nevím“ místo vymýšlení. | když odpovídá jen při koeficientu nad 50 %, špatně nejvýš 5 % všech otázek |
+| H6 | Totéž platí s hrubými vahami a výběrem části sítě (nový prvek 3). | každé číslo H1 až H5 se zhorší nejvýš o 2 body |
 
-Výsledek v malém je náznak, ne důkaz pro velký model. Výstupem této větve je proto seznam, co pustit na kartě
-(kapitola 6).
+Hloubka: nejdřív 2 mil. otázek, potom čtyřikrát tolik pro síť bez paměti a pro síť s pamětí, aby bylo vidět,
+jestli závěr drží při delším učení.
 
-## 4. Myšlenky majitele k této větvi
+### Výsledky
 
-| Myšlenka | Co o ní zatím říkají měření | Jak ji ověřit |
-|---|---|---|
-| Jedna hemisféra model, druhá paměť; smyčka znovu přes model | Dva modely vedle sebe nepomáhají, protože chybují společně. Paměť má jinou informaci, takže jako druhá hemisféra dává smysl. Smyčka je druhé kolo přes síť s nalezeným faktem. | Pokus D. |
-| Paměť, která se sama ukládá a archivuje | Neměřeno. Zápis má dělat zvláštní agent a do spodní vrstvy smí jen to, co ověří stroj. | Po pokusu D: změřit, kolik zapsaných faktů je správně a jestli starý záznam nepřebije nový. |
-| Paměť s velkým množstvím tvrdých faktů sníží vymyšlené odpovědi | Neměřeno. Na otázkách se dosud měřil jen vložený text ve zkoušce s výběrem z možností, a ten škodil. | Pokus D počítá vymyšlené odpovědi přímo. |
-| Obory: matematika, fyzika, algebra, prostorové úlohy | Mapa příbuznosti oborů v síti je; pevná skupina vah na obor nefunguje. | Spodní vrstvu paměti stavět po oborech, kde jde fakt ověřit strojem (matematika: Lean; fyzika a technika: výpočet, simulace). |
-| Bez tréninku je to k ničemu; začít úzkým tématem a přidávat | Souhlasí s měřením: všechno přidané dodatečně selhalo. | Pokusy A až C jsou trénink v malém. Na kartě: nejdřív jeden obor, změřit, potom další. |
-| Fakta v paměti s koeficientem pravděpodobnosti (E = mc² téměř 100 %, datum 100 %, domněnka třeba 97 %) | Sedí na tři vrstvy: dělá z nich plynulou stupnici. Koeficient musí být kalibrovaný: z tvrzení označených 90 % má být pravda zhruba 90 %. (Riemannova hypotéza dokázaná není; je to příklad domněnky s vysokým koeficientem.) | Pokus D měří první verzi: míru jistoty u každé odpovědi a jestli sedí se skutečností. |
-| Trénink musí být hluboký, ne rychlé zkoušky | Oprávněná výhrada. Krátký běh může dát závěr, který při delším učení neplatí. | Křivka učení u každé varianty a hluboké běhy přes celý text; na kartě řádově víc. |
-| Bohatší trénink z mnoha oborů, učení od velkých modelů | Jak je model naučený, dělá 3,5× (SmolLM2 1,7 mld. = Qwen 0,5 mld.). Malá zkouška učitele vyšla. | Na kartě; před tím ověřit podmínky poskytovatelů k učení na jejich výstupech. |
-
-## 5. Výsledky
-
-Doplňují se sem, jak pokusy dobíhají.
-
-## 6. Co pustit na grafické kartě
-
-Doplní se po výsledcích: pro každý bod co přesně pustit, jak dlouho poběží a kolik zhruba stojí.
+Doplní se.

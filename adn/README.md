@@ -1,92 +1,154 @@
-# ADN a MLab
+# ADN-R: plán výzkumu
 
-**[R05 – postupné učení, zapomínání a rozhodnutí o dalším vývoji](experiments/r05/README.md)**
+> **Jediný platný plán. Stav k 1. 1. 2027.** Co v něm není, neplatí. Starší plány, kola R01–R18 a původní návrh
+> ADN jsou z pracovní větve smazané (kapitola 9 říká, kde je najít v historii).
 
-[44 konfigurací a stav důkazů](experiments/r05/BRANCHES.md) · [Konsolidace a změny pravidel](experiments/r05/replay.svg) · [Metoda](experiments/r05/METHODS.md) · [Kontrola](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/52941414041)
+## 1. Cíl
 
+Dostat z malého modelu to, co dnes umí nejlepší velké. Velký jazykový model, který je stejně dobrý nebo jen
+o málo horší, a běží na malé grafické kartě nebo malém počítači.
 
-**[R04 – společné učení na pěti datových sadách a přenos na šestou](experiments/r04/README.md)**
+První meta: náš nejlepší Qwen je 2× až 3× lepší než standardní Qwen. Menší a rychlejší při stejné kvalitě
+a s méně vymyšlenými odpověďmi. Konečná meta je násobné zlepšení, ne procenta.
 
-[Graf výsledků](experiments/r04/results.svg) · [Data a metodika](experiments/r04/METHODS.md) · [Kontrola kódu](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/52937533491)
+## 2. Pravidla (závazná)
 
-**[R03 – hledání nových synapsí v 67 milionech možností](experiments/r03/README.md)**
+1. **Nejdřív rešerše.** Před každým pokusem se zjistí, co už ve světě existuje.
+2. **Co je ověřené, přebíráme jako fakt.** Použije se tak, jak to autoři udělali. Znovu se to neměří. Nanejvýš
+   jedna zkouška, že převzatý díl na našem stroji běží.
+3. **Co funguje, vrstvíme.** Ověřené díly, které přinášejí zlepšení, se skládají na sebe a násobí.
+4. **Zkoumáme jen nové.** Měří se to, co rešerše nenašla, nebo co nikdo nevyzkoušel. U každého výsledku stojí
+   „převzato“, nebo „nové“.
+5. **Slepé cesty zavíráme.** Co vyvrátilo naše měření, nebo co už ověřil někdo jiný a víme, že to nefunguje nebo
+   zhoršuje, jde do kapitoly 7 jako ověřená slepá cesta. Dál se tím nezabýváme.
+   **Pozor na konfiguraci:** vyvrácení platí jen pro nastavení, ve kterém se zkoušelo. U každé slepé cesty je
+   proto zapsáno, v jaké konfiguraci padla. Jiná konfigurace, která může mít velký vliv, zavřená není: je to nová
+   otázka.
+6. **Nikdy „nemá smysl“.** Když něco existuje, odpověď zní: existuje, bereme to, a tady je, co nového na tom
+   postavit. Negativní výsledek se řekne rovně a s důkazem.
+7. **Hluboký trénink.** Klidně na úzkém oboru, ale do hloubky. Rychlá zkouška slouží jen k odladění; závěr se
+   dělá z křivky učení.
+8. **Poctivé měření.** Dovolená ztráta a pravidlo výběru jsou určené předem. Vždy je změřená nejlevnější
+   dostatečná kontrola. Nic se nevybírá na zkušebních datech. Rozdíly se uvádějí s intervalem. U paměti zvlášť
+   to, co v ní je, a co v ní není.
+9. **Oponent po každé sérii.** Po každé větší sérii pokusů, nejpozději po dvou, se připraví balíček pro
+   nezávislého oponenta: tvrzení, data, skripty a u každého bodu „převzato“ nebo „nové“. Závěr platí až po jeho
+   kontrole. Balíčky jsou ve složce [oponent/](oponent/).
+10. **Postup:** základ z převzatých dílů → nový prvek 1 → nový prvek 2 → nový prvek 3 → jejich kombinace.
+11. Firemní pošta a třídění zpráv se nesledují.
 
-Syntetický test sleduje, jak závisí zrychlení na struktuře vazeb. Časy výběru spojů nelze přenést na celý trénink v R04.
+## 3. Přebíráme: základ z nejlepšího, co je ověřené
 
-**[Experiment R02 – výběr dočasných a trvalých spojů, 430 běhů](experiments/r02/README.md)**
+| Díl | Co přebíráme | Kdo to ověřil | Co k tomu víme z vlastních měření |
+|---|---|---|---|
+| Základní model | Qwen, největší, který se na stroj vejde | veřejný model | známka ve zkoušce z 57 oborů: 0,5 mld. vah 49,8 %, 1,5 mld. 63,8 %, 3,1 mld. 69,9 % |
+| Hrubé váhy | váhy ve 4 bitech a méně, učené při tréninku | běžná praxe; model BitNet se třemi hodnotami vah | dodatečně přidaná tabulka 16 hodnot: model 3,9× menší za 3 až 4 body; cizí model učený se třemi hodnotami drží kvalitu s 1,5× až 2,8× menší pamětí |
+| Jen část sítě se počítá | širší síť ve skupinách, výběr skupin se učí se sítí; jde i s hrubými vahami | směsi odborníků; [Mixture of Quantized Experts](https://arxiv.org/abs/2310.02410) | výběr přidaný dodatečně nefunguje (kapitola 7) |
+| Fakta mimo váhy | fakta leží v paměti, síť se učí je hledat místo pamatovat | [Large Memory Language Models](https://arxiv.org/abs/2505.15962); vyhledávání před odpovědí | neupravený Qwen 0,5 mld. na skutečných otázkách: 6,7 % správně sám, 25,8 % s odstavcem z paměti |
+| Věrohodnost zdroje | u každého zdroje štítek, jak moc se mu dá věřit | [Credibility-aware Generation](https://arxiv.org/abs/2404.06809) | – |
+| „Nevím“ | model smí odmítnout odpověď | práce o odmítání odpovědi | koeficient jistoty dopočítaný z ověřovacích otázek zhruba sedí se skutečností |
+| Strojové ověření | tvrzení ověřené programem Lean, jinak „nevím“ | [Evidence-Grounded Verified Agentic Reasoning](https://arxiv.org/abs/2607.12650) | – |
+| Adresa do paměti | naučený vyhledávací model | běžná praxe | samotné počítání slov najde správný odstavec jako první jen u 37 % otázek |
 
-R02 porovnává obnovu spojů se stabilní topologií, jednorázovým výběrem a adaptivní pamětí. [Výsledný graf](experiments/r02/results.svg) · [Kontrola kódu R02](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/52935833846)
+Tyhle díly se dál nezkoumají. Skládají se na sebe; na velikosti Qwenu k tomu je potřeba grafická karta
+(kapitola 8).
 
-**[Experiment R01 – výsledky, graf a zdrojové kódy](experiments/r01/README.md)**
+## 4. Zkoumáme: co je nové
 
-První pilot zkoumá paměť, směrování a opakované čtení na syntetických datech. [Kontrola na GitHub Actions](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/52932611834) ověřila základní funkčnost. Plné tréninky proběhly samostatně na CPU.
+Rešerše z 1. 1. 2027 (několik hledání na každý bod; „nenašel jsem“ neznamená „neexistuje“).
 
-Níže je zachován původní stav z [větve s V0 a MLabem](https://github.com/mnastrojarna-hub/Mnastrojarna-center/tree/d82e80c0b6e17cb2344551743d64d3aa87236ab2/adn). Rozhodnutí o odložení sítě se vztahuje k původnímu návrhu. MLab má dál vlastní plán.
+| | Nový prvek | Co už existuje nejblíž | Co by bylo nové | Jak se změří |
+|---|---|---|---|---|
+| **1** | **Jedna naučená adresa pro síť i paměť.** Stejná adresa vybere, kterou část sítě počítat a které záznamy číst. | Paměť, která ukládá jen rozhodnutí o výběru části sítě ([Routing by Analogy](https://arxiv.org/abs/2601.02144)). | Jedna adresa pro obojí, učená společně; paměť rozdělená podle téhož výběru jako síť. | Proti dvěma odděleným adresám: kolikrát levnější hledání při stejném podílu nalezených faktů. Potřebuje skutečný jazyk. |
+| **2** | **Paměť ve vrstvách jistoty s koeficientem, učená se sítí od začátku.** Síť se sama naučí, kdy věřit paměti a kdy sobě, a ke každé odpovědi dá koeficient. | Fakta v paměti při tréninku; štítky věrohodnosti při doladění hotového modelu; odmítání odpovědi. Každé zvlášť. | Všechno dohromady a od nuly: tvrdý fakt přebije síť, domněnka jen napoví, koeficient sedí se skutečností, „nevím“ místo vymyšlené odpovědi. | Malá síť učená od nuly na světě faktů. Proti síti bez paměti a proti ručně napsaným pravidlům. Čtyři čísla: správně, špatně, „nevím“, a jak koeficient sedí. |
+| **3** | **Obojí v jednom malém modelu** spolu s hrubými vahami a výběrem části sítě. To je ADN-R. | Jednotlivé díly. | Jestli se zisky násobí, nebo se perou. | Megabajty a výpočet proti obyčejné síti se stejnou kvalitou odpovědí. |
 
----
+Pořadí práce: nejdřív prvek 2, protože jde měřit hned a bez grafické karty. Prvek 1 potřebuje skutečný jazyk.
+Potom prvek 3 a kombinace.
 
-# MLab — zrcadlo pro AI nad MCADem (složka `adn/`)
+K tomu později: **zapisovatel**, který do nejspodnější vrstvy paměti pouští jen to, co ověří stroj, takže se paměť
+plní sama (matematika: Lean; technika: výpočet a simulace). Obory se přidávají postupně.
 
-Podklady k soukromému výzkumnému ústavu řízenému AI. Projekt začal jako ADN — návrh nové
-neuronové sítě. Ta větev je uzavřená; složka si jen ponechala její název.
+## 5. Zapojení
 
-**Samostatný projekt.** Leží ve stejném repozitáři jako CRM (kořen) a web s MCADem (`website/`).
-Jsou tu jen dokumenty a dva pomocné skripty; nic se odtud nenasazuje a do buildu to nezasahuje.
-Složku jde vyčlenit do vlastního repozitáře i s historií: `git subtree split --prefix=adn`.
+```
+                    OTÁZKA
+                       │
+          ┌────────────▼─────────────┐
+          │ ADRESA: kam se podívat   │  jedna naučená adresa (nový prvek 1)
+          └──────┬────────────┬──────┘
+                 │            │
+   ┌─────────────▼───┐   ┌────▼────────────────────────────────┐
+   │ SÍŤ             │   │ PAMĚŤ (nový prvek 2)                │
+   │ hrubé váhy      │   │ 1 tvrdá fakta, ověřil stroj   100 % │
+   │ počítá se jen   │◄──┤ 2 znalosti se zdrojem a datem  ~90 % │
+   │ vybraná část    │   │ 3 domněnky                     ~60 % │
+   │ (převzato)      │   │ každý záznam má koeficient jistoty  │
+   └─────────┬───────┘   └────▲────────────────────────────────┘
+             │                │ zapisuje jen zapisovatel
+             ▼                │ se strojovou kontrolou
+   ┌──────────────────────────┴──────────────┐
+   │ ROZHODNUTÍ, naučené se sítí             │
+   │ tvrdý fakt přebije síť                  │
+   │ domněnka jen napoví                     │
+   └───┬──────────────────────────────┬──────┘
+       ▼                              ▼
+   ODPOVĚĎ + koeficient jistoty    „NEVÍM“
+```
 
-## Platný směr (rozhodnutí autora, 30. 12. 2026)
+## 6. Co je změřeno
 
-1. **Dokončit MCAD** (`website/`, postup v `PREDANI-CAD.md`).
-2. **Nad MCAD postavit MLab** — nástavbu MCADu pod jednou střechou: virtuální laboratoř, která
-   výpočtem a simulací prověřuje hypotézy. Pro lidi srozumitelný vizuál, pro agenty textový
-   přístup, a překážky, aby AI nástroj nikdy neobešla.
-3. **V MLabu postupně přidávat obory:** materiály, kompozity, atomy a prvky, mřížka, neutrony,
-   částice, kvantové jevy.
-4. **AI nad tím navrhuje hypotézy.** Ven projde jen to, co žádné zrcadlo nevyvrátí; potom
-   oponentura velkým modelem, potom člověk.
-5. **Vlastní model až potom.** Dokud zrcadlo není, model se neřeší.
+Měření na hotových veřejných modelech jsou v [docs/14-adn-r-stavba-denik.md](docs/14-adn-r-stavba-denik.md)
+(opraveno po nezávislé oponentuře). Pokusy s novými prvky jsou
+v [docs/15-adn-r-vyzkumna-vetev.md](docs/15-adn-r-vyzkumna-vetev.md). Stránka s grafy:
+[docs/adn-r-stavba.html](docs/adn-r-stavba.html).
 
-Celé je to v [docs/08-zrcadlo-virtualni-laborator.md](docs/08-zrcadlo-virtualni-laborator.md).
+## 7. Ověřené slepé cesty (zavřeno)
 
-## Stav
+Zavřená je vždy jen konfigurace ve třetím sloupci. Sem patří i to, co vyvrátil někdo jiný; zatím jsou tu cesty
+zavřené vlastním měřením.
 
-**Nic z MLabu není postaveno. Žádný experiment neproběhl a žádný model nebyl trénován.**
+| Co | Proč je zavřeno | V jaké konfiguraci padlo | Co zavřené není |
+|---|---|---|---|
+| Výběr neuronů přidaný na hotovou síť | pět způsobů výběru selhalo; stačí jen dokonalý výběr, který v provozu není | hotový Qwen 0,5 až 3,1 mld., výběr přidaný bez doučení | výběr učený se sítí (přebíráme) |
+| Dva modely vedle sebe jako dvě hemisféry | chybují na stejných otázkách; druhý přidá nanejvýš 1,6 bodu | dva hotové modely podobné velikosti, bez společného učení | síť a paměť jako dvě hemisféry (nový prvek 2) |
+| Pyramida malý → velký model | na těžkých otázkách prodělá; u třídění obstály 2 sestavy z 8 | hotové modely, práh podle jistoty malého modelu | rozhodování učené se sítí |
+| Pevná skupina vah pro každý obor | nefunguje | skupiny určené dodatečně na hotovém modelu | skupiny, které si síť při učení vybere sama (přebíráme) |
+| Text z paměti vložený před otázku | škodí, −3,9 a −4,7 bodu | zkouška s výběrem ze 4 možností, text z encyklopedie, hotový Qwen | otevřené otázky: tam vložený odstavec pomáhá (6,7 → 25,8 %) |
+| Třídění zpráv jako důkaz úspory | počítání slov bez neuronové sítě třídí stejně dobře | tři sady krátkých zpráv | – |
+| Paměť textu jako náhrada většího modelu při psaní | u nového textu jen 1,4 až 4 %; zisk je z doslovného opakování | předpověď dalšího slova, hotový Qwen, paměť přidaná dodatečně | paměť faktů a síť, která se s pamětí učí |
+| Smyčka „návrh se přijme, když ho paměť obsahuje“ | horší než prostá kontrola (19,5 % proti 23,0 % správně) | hotový Qwen 0,5 mld., adresa počítáním slov | smyčka s naučeným rozhodováním a lepší adresou |
+| Paměť sama místo sítě (tabulka četností) | končí pod nejmenším skutečným jazykovým modelem | tabulka posledních pěti bajtů, 10 MB textu | – |
+| Směrování, přepojování spojů a dvojí průchod (kola R01–R09) | čtyřikrát nula, kontroly v šumu | sítě s desítkami tisíc vah na umělých úlohách | – |
+| Rozdělení paměti na obory, pyramida tabulek, růst a spánek (R11–R16) | při stejné velikosti 0,4 až 1,8 % a několikrát pomaleji | bajtové tabulky, 10 MB textu | jedna adresa pro síť i paměť (nový prvek 1) |
+| Ručně psané interprety a umělé úlohy jako důkaz o jazykových modelech (R17–R18) | stejný výsledek dá ručně napsaný program | – | – |
+| Původní návrh ADN („koule se stěnami“, verze 0) | nikdy netrénováno; nahrazeno tímto plánem | – | – |
 
-## Dokumenty
+## 8. Co pustit na grafické kartě
 
-**Platí**
+Tento stroj má 4 procesorová jádra a žádnou kartu. Bez karty jde měřit nové prvky v malém a na hotovém Qwenu;
+nejde doučit Qwen.
 
-| Soubor | Obsah |
-| --- | --- |
-| [docs/08-zrcadlo-virtualni-laborator.md](docs/08-zrcadlo-virtualni-laborator.md) | směr a pořadí prací, co zrcadlo umí a neumí, co vrací a jak se rozhoduje, smyčka mezi zrcadly, role a osm pojistek, MLab jako nástavba MCADu, obory a jejich pořadí, jak vzniká nový obor a přejímka první verze, měřítko ústavu, otevřené otázky |
+| | Co | Druh | Podmínka |
+|---|---|---|---|
+| K1 | Doučit Qwen s hrubými vahami (4 bity, potom méně) | převzato, jen provést | žádná |
+| K2 | Doučit Qwen s pamětí ve vrstvách jistoty a s koeficientem | nový prvek 2 na skutečném jazyce | prvek 2 projde v malém |
+| K3 | Jedna adresa pro síť i paměť | nový prvek 1 | prvek 2 hotový |
+| K4 | Všechno dohromady v jednom modelu | nový prvek 3 | K1 až K3 |
 
-**Odloženo — podklady pro dobu, kdy přijde na řadu vlastní model**
+Velikost karty, doba a cena se doplní k jednotlivým bodům, až budou ověřené údaje.
 
-| Soubor | Obsah |
-| --- | --- |
-| [docs/05-rozpocet-a-stropy.md](docs/05-rozpocet-a-stropy.md) | co se dá pořídit za 100 000 Kč měsíčně: hodiny výkonu, velikost modelu, paměť, stropy kvality, hotový otevřený model jako základ; ceny k 30. 12. 2026 |
-| [docs/06-hodnotitel-data.md](docs/06-hodnotitel-data.md) | vlastní hodnotitel hypotéz: co je změřeno, úskalí, data, kde je náskok |
+## 9. Kde co je
 
-**Záznam úvah — z čeho směr vznikl**
+| Místo | Obsah |
+|---|---|
+| [docs/14-adn-r-stavba-denik.md](docs/14-adn-r-stavba-denik.md) | měření na hotových modelech, oponentura a opravy |
+| [docs/15-adn-r-vyzkumna-vetev.md](docs/15-adn-r-vyzkumna-vetev.md) | pokusy s novými prvky a jejich výsledky |
+| [experiments/stavba/](experiments/stavba/) | skripty a tabulky k deníku 14 |
+| [experiments/vetev/](experiments/vetev/) | skripty a tabulky k dokumentu 15 |
+| [oponent/](oponent/) | balíčky pro nezávislého oponenta a jeho posudky |
+| [mlab/](mlab/) | jiný projekt: MLab, virtuální laboratoř nad MCADem. S tímto plánem nesouvisí. |
 
-| Soubor | Obsah |
-| --- | --- |
-| [docs/04-smycka-nastenka-ustav.md](docs/04-smycka-nastenka-ustav.md) | smyčka, databáze, nástěnka a výzkumný ústav; kde jde ověřovat výpočtem a kde ne |
-| [docs/07-oponent-gpt-a-odpoved.md](docs/07-oponent-gpt-a-odpoved.md) | posudek druhého oponenta (GPT) doslova a odpověď na něj |
-| [docs/09-shrnuti-pro-oponenta.md](docs/09-shrnuti-pro-oponenta.md) | snímek k 30. 12. 2026: výsledná myšlenka, plán, pojistky, co se z posudku převzalo, stav autorových myšlenek, otázky pro oponenta |
-| [docs/10-oponent-gpt-k-mlabu.md](docs/10-oponent-gpt-k-mlabu.md) | posudek oponenta k MLabu doslova, ověření jeho tvrzení a odpověď; co se převzalo, je v dokumentu 08 |
-| [docs/11-oponent-gpt-prejimka-mlabu.md](docs/11-oponent-gpt-prejimka-mlabu.md) | podmínky přejímky MLabu od oponenta doslova, ověření, tři rozhodnutí autora a odpověď |
-
-**Uzavřená větev — ADN jako nová neuronová síť**
-
-Verdikt: konstrukce už byla publikována (IntBMoE, 2026), sama nic nešetří a řádové zmenšení
-jazykového modelu vylučuje kapacita parametrů. Do této větve se neinvestuje a nic z ní se nestaví.
-
-| Soubor | Obsah |
-| --- | --- |
-| [docs/00-puvodni-zadani.md](docs/00-puvodni-zadani.md) | původní texty z brainstormingu s GPT, beze změny znění |
-| [docs/01-oponentura.md](docs/01-oponentura.md) | kritický rozbor návrhu: matematika, literatura, slabiny zadání |
-| [docs/02-plan.md](docs/02-plan.md) | plán experimentu, který se neprovádí |
-| [docs/03-puvodni-myslenka.md](docs/03-puvodni-myslenka.md) | rozbor původní představy autora (koule se stěnami) |
-| [v0/v0.py](v0/v0.py) | nespuštěný návrh malého modelu; úlohu vyřeší jednoduchá pravidla, nespouštět |
-| [tools/overeni_identit.py](tools/overeni_identit.py) | numerické ověření matematických tvrzení z oponentury: `python3 adn/tools/overeni_identit.py` (stačí numpy) |
+**Smazáno z pracovní větve 1. 1. 2027:** kola R01–R18 a jejich kontroly, původní zadání a plán ADN (dokumenty
+00–03), oponentura kol R01–R18 (12), starší směr (13), verze 0. Všechno zůstává v historii gitu: poslední stav
+před úklidem je commit `e863fdf3`, kola R01–R18 jsou dál na větvi `adn-experiment-r01`.

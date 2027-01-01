@@ -10,6 +10,14 @@
 6. Hotovo = zelený build, zelené testy, projité všechny moduly, nasaditelné na Vercel + Supabase.
 7. **Rozdělaná práce na CADu (`website/`)**: přesný stav a závazný postup pokračování je v souboru `PREDANI-CAD.md` v kořeni repozitáře – nejdřív ho celý přečti a pokračuj podle něj krok po kroku.
 8. **Zakázky a uživatelské zkoušky v MCADu** se řídí pravidly původu, ověření a hlášení v [AGENTS.md](AGENTS.md).
+9. **Výzkum ADN-R (`adn/`)** má jediný platný plán: [adn/README.md](adn/README.md). Nejdřív ho celý přečti. Závazná pravidla výzkumu (majitel, 1. 1. 2027):
+   - **Nejdřív rešerše.** Před každým pokusem zjisti, co už ve světě existuje.
+   - **Co je ověřené, přebíráme jako fakt** a použijeme tak, jak to je. Znovu se to neměří ani nevymýšlí. Ověřené díly se vrství na sebe.
+   - **Zkoumá se jen nové:** to, co rešerše nenašla nebo co nikdo nevyzkoušel. Cílem je násobné zlepšení, ne potvrzení známého.
+   - **Slepé cesty se zavírají** (vlastním měřením i cizím ověřením) a nikdo se k nim nevrací. Vyvrácení platí jen pro konfiguraci, ve které se zkoušelo: tu vždy zapiš. Jiná konfigurace s možným velkým vlivem zavřená není.
+   - **Nikdy neříkej, že něco nemá smysl zkoumat.** Řekni, co už existuje, převezmi to a navrhni, co nového na tom postavit. Negativní výsledek řekni rovně a s důkazem.
+   - **Trénink do hloubky**, závěry z křivky učení, ne z rychlých zkoušek.
+   - **Oponent po každé sérii.** Po každé větší sérii pokusů (nejpozději po dvou) připrav balíček pro nezávislého oponenta (`adn/oponent/`); závěr platí až po jeho kontrole.
 
 ---
 

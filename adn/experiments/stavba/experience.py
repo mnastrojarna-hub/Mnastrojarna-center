@@ -5,7 +5,7 @@ it costs no computation of the model: the last tokens are the address.  For ever
 alone and the model together with the store are scored:
     p = w * p_model + (1 - w) * p_store,   one w per length of the longest context the store knows,
 the weights w are chosen on N_VAL other train items and applied once to the test items.
-Bill of the store: 12 bytes per stored (context, follower) pair, as in experiments/oponentura/llm_raster.py.
+Bill of the store: 12 bytes per stored (context, follower) pair, as in llm_raster.py from the earlier review (git history, commit e863fdf3).
 A model given as NAME=K:KIND gets the table of weights first (weight_table.py, kept in WORK_DIR).
 
 Usage: experience.py DATA_DIR AG_DIR OUT_CSV WORK_DIR N_STORE N_TEST N_VAL MODEL[=K:KIND] [...]

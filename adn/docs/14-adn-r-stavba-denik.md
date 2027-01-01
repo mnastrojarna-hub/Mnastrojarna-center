@@ -1,6 +1,7 @@
 # ADN-R: stavba – deník a výsledky
 
-> **Stav k 1. 1. 2027.** Navazuje na [13 – směr a pokusy](13-adn-r-smer-a-pokusy.md). Autor: Claude Code.
+> **Stav k 1. 1. 2027.** Měření dílů na hotových veřejných modelech. Platný plán výzkumu je [../README.md](../README.md).
+> Autor: Claude Code.
 > Skripty a tabulky: [`experiments/stavba/`](../experiments/stavba/). Obrázková verze s klikacím schématem:
 > [`adn-r-stavba.html`](adn-r-stavba.html).
 >

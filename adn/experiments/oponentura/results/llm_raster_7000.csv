@@ -1,5 +1,0 @@
-model,params,size_MB,windows,bpb,bpb_with_raster,raster_gain_pct,ci95_low_pct,ci95_high_pct,weight_of_core_by_known_context,tail_bpb,tail_bpb_with_raster,novel_bpb,novel_bpb_with_raster,share_novel
-byte raster depth 5 (R11),0,17.8,7000,1.8253,,,,,,1.7394,,1.9237,,0.704
-token raster alone,0,47.5,7000,1.7291,,,,,,1.5864,,1.9254,,
-distilgpt2,81912576,327.7,7000,1.7947,1.4446,-19.51,-19.98,-19.03,1.000 0.550 0.575 0.375,1.5438,1.2435,1.8008,1.5608,
-gpt2,124439808,497.8,7000,1.7507,1.4172,-19.05,-19.51,-18.59,1.000 0.550 0.575 0.400,1.4651,1.2023,1.7574,1.5278,
