@@ -1,7 +1,7 @@
 {0} těles, zběžně platná	{0} Körper, gültig (Schnellprüfung)
 těleso zběžně platné	Körper gültig (Schnellprüfung)
 kóta × razítko nebo tabulka	Maß × Schriftfeld oder Tabelle
-kóta na razítku nebo tabulce: výkres uspořádat, jinak menší měřítko nebo větší formát (výkres auto)	Maß auf dem Schriftfeld oder einer Tabelle: výkres uspořádat, sonst kleinerer Maßstab oder größeres Blatt (výkres auto)
+kóta na razítku nebo tabulce: výkres uspořádat nebo výkres auto	Maß auf dem Schriftfeld oder einer Tabelle: výkres uspořádat oder výkres auto
 Našla ji přesná kontrola: vadných ploch {0} z {1}{2}. Rychlá kontrola těleso pustila.	Von der genauen Prüfung gefunden: {0} von {1} Flächen fehlerhaft{2}. Die Schnellprüfung ließ den Körper durch.
 Plochu nelze zesílit na {0} mm: má ostrou hranu a odsazené stěny se na ní nepotkají (mezera {1} mm) – těleso by mělo špatný tvar.	Die Fläche lässt sich nicht auf {0} mm aufdicken: an einer scharfen Kante treffen sich die versetzten Wände nicht (Spalt {1} mm) – der Körper hätte eine falsche Form.
 Plochu nelze zesílit na {0} mm: na straně tloušťky je ohnutá na poloměr {1} mm a stěna by protnula sama sebe.	Die Fläche lässt sich nicht auf {0} mm aufdicken: auf der Dickenseite ist sie auf Radius {1} mm gebogen und die Wand würde sich selbst durchdringen.

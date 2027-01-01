@@ -369,7 +369,7 @@ export function overlapAdvice(o: SheetOverlaps): string {
   if (k["table-geometry"] && (tg.has("bom") || !tg.size)) tips.push(tr("kusovník ve sloupcích nebo na samostatném listu (výkres kusovník sloupce | list)"));
   for (const t of new Set([...tf, ...tg])) if (t !== "bom") tips.push(tableTip(t, tg.has(t)));
   if (k["text-text"] || k["text-geometry"] || k["text-axis"] || k["text-frame"] || k["text-dim"] || k["text-ext"] || k["dim-dim"] || k["mark-dim"]) tips.push(textOverlapTip()); // vlna 25 kolo 12 (mcpx): jen úpravy, které výkres upravit u daného druhu přijme
-  if (k["dim-table"]) tips.push(tr("kóta na razítku nebo tabulce: výkres uspořádat, jinak menší měřítko nebo větší formát (výkres auto)"));
+  if (k["dim-table"]) tips.push(tr("kóta na razítku nebo tabulce: výkres uspořádat nebo výkres auto"));
   if (k["leader-hidden"]) tips.push(tr("popis do pohledu, kde je hrana vidět: výkres dokótovat"));
   if (k["view-view"] || k["dim-view"]) tips.push(tr("pohledy přes sebe: výkres uspořádat, menší měřítko nebo větší formát (výkres auto)"));
   if (k["mark-view"] || k["mark-mark"]) tips.push(tr("značky na volné místo: výkres uspořádat"));

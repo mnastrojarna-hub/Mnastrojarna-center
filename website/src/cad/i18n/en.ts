@@ -7592,7 +7592,7 @@ export const EN: Record<string, string> = {
  "kóta má ručně přepsaný text, mezní rozměry do něj nejdou – vraťte jí naměřenou hodnotu (text „<>“)": "the dimension text was typed by hand, limit sizes cannot be added to it – restore the measured value (text \"<>\")",
  "kóta měří bod, který model neurčuje ({0}) – hodnota nepochází z modelu (R13); kótujte mezi vrcholy, středy nebo hranami kolmými ke směru kóty": "the dimension measures a point the model does not define ({0}) – the value does not come from the model (R13); dimension between vertices, centres or edges perpendicular to the dimension direction",
  "kóta na kontrolním výkresu chybí": "the dimension is missing on the control drawing",
- "kóta na razítku nebo tabulce: výkres uspořádat, jinak menší měřítko nebo větší formát (výkres auto)": "dimension on the title block or a table: výkres uspořádat, otherwise a smaller scale or a larger sheet (výkres auto)",
+ "kóta na razítku nebo tabulce: výkres uspořádat nebo výkres auto": "dimension on the title block or a table: výkres uspořádat or výkres auto",
  "kóta nemá toleranci: zapiš ji (výkres kóta … tolerance …) nebo obecnou toleranci v razítku": "the dimension has no tolerance: add it (drawing dim … tolerance …) or a general tolerance in the title block",
  "kóta nemá toleranci: zapiš ji (výkres tolerance aN ±0,1) nebo obecnou toleranci v razítku (výkres nepředepsané ISO 2768-mK)": "the dimension has no tolerance: write it (drawing tolerance aN ±0.1) or a general tolerance in the title block (drawing general ISO 2768-mK)",
  "kóta není přiřazena – předloha položka {0} kóta aN (v panelu: řádek a klik na kótu)": "no dimension assigned – reference item {0} dim aN (in the panel: row and click on the dimension)",

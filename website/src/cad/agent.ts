@@ -123,7 +123,8 @@ function commandWords(): string[] {
   const lang = getLang();
   const out: string[] = [];
   const add = (w?: string) => {
-    if (w && w !== "JSON" && !out.includes(w)) out.push(w);
+    // číslo za lomítkem v ukázce zápisu („číslicový w 0.5 / 1 -0.5“) není příkaz
+    if (w && w !== "JSON" && !/^[-+\d]/.test(w) && !out.includes(w)) out.push(w);
   };
   // čárky uvnitř ukázek v uvozovkách („souhlas: kdo, kdy“) nejsou oddělovače příkazů
   const unq = (s: string) => s.replace(/"[^"]*"/g, '""');
