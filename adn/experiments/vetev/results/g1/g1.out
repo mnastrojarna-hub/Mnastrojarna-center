@@ -1,0 +1,6 @@
+torch 2.8.0+cu128 | card: NVIDIA GeForce RTX 4090
+12:56 start data   [0 min since the start]
+12:58 trial passed
+12:58 start base_0.5B   [3 min since the start]
+13:00 start base_1.5B   [4 min since the start]
+13:02 start base_3B   [7 min since the start]
