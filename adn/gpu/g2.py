@@ -16,7 +16,9 @@ New and measured here (questions 1 and 2 of chapter 4 of the plan):
   g2.py run   WORK NAME MODEL [key=value ...]
         keys: weight_bits (how many bits a weight takes in the model's own packed file; 0 = 16, as loaded)
               style (chat, or occ: the input format of the OCC models)   limit (fewer questions)   batch
-  g2.py table WORK CSV                                                     every finished run in one table, then the limits
+  g2.py table WORK CSV                                                     every finished run in one table, then the differences
+  g2.py limits FOLDER                                                      the limits M1-M6 of docs/15, chapter 7, from the results
+                                                                           in FOLDER (g2_*.json, or g2_*.json.gz as exported)
 
 Question sets.  All answers are checked the same way, as in series G1: the right answer must stand in the first line
 of the reply ("right").  Beside it the table gives the usual overlap of words between the reply and the right answer
@@ -243,14 +245,73 @@ def interval(x, rng, n=2000):
     return round(100 * x.mean(), 1), round(100 * np.quantile(means, 0.025), 1), round(100 * np.quantile(means, 0.975), 1)
 
 
+def finished(folder):
+    """name -> result of every finished run in the folder (plain files, or gzipped as the export writes them)"""
+    import gzip
+
+    runs = {}
+    for f in sorted(os.listdir(folder)):
+        if f.startswith("g2_") and f.endswith((".json", ".json.gz")):
+            r = json.load(gzip.open(f"{folder}/{f}", "rt") if f.endswith(".gz") else open(f"{folder}/{f}"))
+            if "sets" in r:
+                runs[r["name"]] = r
+    return runs
+
+
+def limits(folder):
+    """The limits written down before the first run (docs/15-adn-r-vyzkumna-vetev.md, chapter 7), one line each."""
+    runs, rng = finished(folder), np.random.default_rng(0)
+    ok = lambda name, cond: np.array([x["ok"] for x in runs[name]["sets"][cond]], float)
+    has = lambda *pairs: all(n in runs and c in runs[n]["sets"] for n, c in pairs)
+
+    def say(limit, verdict, text):
+        print(f"{limit:3s} {verdict:14s} {text}", flush=True)
+
+    def minus(a, b):  # right answers of a minus right answers of b, in points, with the 95 % interval
+        return interval(ok(*a) - ok(*b), rng)
+
+    def memory_returns(limit, exact, coarse):  # M1: the loss from coarse weights with the memory against the loss without it
+        if not has((exact, "nq_closed"), (coarse, "nq_closed"), (exact, "nq_dense"), (coarse, "nq_dense")):
+            return say(limit, "not run", f"{exact} and {coarse}")
+        (closed, c_low, c_high), (dense, d_low, d_high) = minus((exact, "nq_closed"), (coarse, "nq_closed")), minus((exact, "nq_dense"), (coarse, "nq_dense"))
+        gold = minus((exact, "nq_gold"), (coarse, "nq_gold"))[0] if has((exact, "nq_gold"), (coarse, "nq_gold")) else None
+        text = (f"{exact} minus {coarse}: loss without memory {closed} points [{c_low}, {c_high}], with memory {dense} [{d_low}, {d_high}]"
+                f", with the paragraph that belongs to the question {gold}")
+        say(limit, "does not decide" if closed < 3 else "met" if dense <= closed / 2 else "NOT met", text + ("" if closed < 3 else f"; {round(100 * dense / closed)} % of the loss is left"))
+
+    def replaces(limit, small, large, conditions):  # small with memory at least as often right as large without: the lower edge is not under zero
+        for with_memory, without in conditions:
+            if not has((small, with_memory), (large, without)):
+                say(limit, "not run", f"{small} {with_memory} against {large} {without}")
+                continue
+            mean, low, high = minus((small, with_memory), (large, without))
+            say(limit, "met" if low >= 0 else "NOT met", f"{small} {with_memory} ({runs[small]['megabytes']:.0f} MB) minus {large} {without} ({runs[large]['megabytes']:.0f} MB): {mean} points [{low}, {high}]")
+
+    knowledge = (("nq_dense", "nq_closed"), ("hotpot_given", "hotpot_closed"))
+    memory_returns("M1", "q8", "t8")
+    replaces("M2", "t8", "q8", knowledge)
+    for exact, coarse in (("q4", "t4"), ("q17", "t17")):
+        memory_returns("M3", exact, coarse)
+        replaces("M3", coarse, exact, knowledge)
+    if has(("q8", "gsm"), ("t8", "gsm")):
+        mean, low, high = minus(("q8", "gsm"), ("t8", "gsm"))
+        say("M4", "met" if mean <= 3 else "NOT met", f"q8 minus t8 on the arithmetic problems: {mean} points [{low}, {high}] (limit 3)")
+    else:
+        say("M4", "not run", "q8 and t8")
+    replaces("M5", "t8", "q4", (("nq_dense", "nq_dense"), ("hotpot_given", "hotpot_given"), ("gsm", "gsm")))
+    replaces("M6", "occ17", "q8", knowledge)
+    if has(("occ17", "nq_dense"), ("q17", "nq_dense")):
+        wrong = lambda name: float(np.mean([not x["ok"] and not x["refused"] and not x["cut"] for x in runs[name]["sets"]["nq_dense"] if x["kept"] is False] or [0]))
+        reader, general = wrong("occ17"), wrong("q17")
+        say("M6", "met" if reader <= general / 2 else "NOT met", f"paragraph taken out of the memory, answered and wrong: occ17 {round(100 * reader, 1)} %, q17 {round(100 * general, 1)} % (limit: half)")
+    else:
+        say("M6", "not run", "occ17 and q17 with the memory")
+
+
 def table(work, csv):
     import pandas as pd
 
-    runs = {}
-    for f in sorted(os.listdir(work)):
-        if f.startswith("g2_") and f.endswith(".json"):
-            r = json.load(open(f"{work}/{f}"))
-            runs[r["name"]] = r
+    runs = finished(work)
     share = lambda rows, what: round(100 * float(np.mean([what(x) for x in rows])), 1) if rows else None
     rows = []
     for name in sorted(runs, key=lambda n: (ORDER.index(n) if n in ORDER else len(ORDER), n)):
@@ -313,5 +374,7 @@ if __name__ == "__main__":
         data(work, sys.argv[3:])
     elif kind == "run":
         run(work, sys.argv[3], sys.argv[4], sys.argv[5:])
+    elif kind == "limits":
+        limits(work)
     else:
         table(work, sys.argv[3])
