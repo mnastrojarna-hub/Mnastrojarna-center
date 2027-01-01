@@ -2246,6 +2246,46 @@
    "scenarios": [],
    "rows": 2
   },
+  "převod tvrdost": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "převod drsnost": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "převod pórovitost": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "materiál hledat": {
+   "cat": "dokument",
+   "scenarios": [],
+   "rows": 1
+  },
+  "materiál převod": {
+   "cat": "dokument",
+   "scenarios": [],
+   "rows": 1
+  },
+  "materiál údaje": {
+   "cat": "dokument",
+   "scenarios": [],
+   "rows": 1
+  },
+  "materiál porovnat": {
+   "cat": "dokument",
+   "scenarios": [],
+   "rows": 1
+  },
+  "materiál použít": {
+   "cat": "dokument",
+   "scenarios": [],
+   "rows": 1
+  },
   "teplo teplota": {
    "cat": "kontrola",
    "scenarios": [],
@@ -3087,6 +3127,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "proudění olej 46 40 vstup 1 průtok 20 l/min výstup 2"
+  },
+  "materials": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "materiál převod 11 523 na JIS"
   },
   "flow": {
    "cat": "kontrola",

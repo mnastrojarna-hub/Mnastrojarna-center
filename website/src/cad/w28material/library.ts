@@ -142,7 +142,9 @@ export function find(text: string, limit = 30): Hit[] {
     const f = new Set([squash(s), ...(has.test(squash(s)) ? [swap(squash(s), CYR)] : [])]);
     const all = index().filter((i) => i.f.some((x) => f.has(x)));
     const own = all.filter((i) => i.std === std);
-    return uniq((std && own.length ? own : all).map((i) => ({ mat: i.m, std: i.std, name: i.name, exact: true, ...(state ? { state } : {}) })));
+    // stejné označení mají různé jakosti: napřed ta, kterou uvádí nejvíc zdrojů a norem
+    const known = (m: Mat) => m.src.split(" ").length * 20 + Object.keys(m.std).length;
+    return uniq((std && own.length ? own : all).map((i) => ({ mat: i.m, std: i.std, name: i.name, exact: true, ...(state ? { state } : {}) }))).sort((x, y) => known(y.mat) - known(x.mat));
   };
   const a = exact(q);
   if (a.length) return a;

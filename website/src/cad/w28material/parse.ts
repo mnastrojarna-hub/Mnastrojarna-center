@@ -130,7 +130,7 @@ const clean = (s: string) => s.trim().replace(/^["„“]|["“”]$/g, "").trim
 /** příkaz knihovny, nebo null, když řádek patří jinému příkazu (`materiál nerez` = materiál dílu) */
 export function parseMaterialLine(line: string): MaterialCmd | null {
   const m = /^\s*(\S+)\s+(\S+)(?:\s+([\s\S]*))?$/.exec(line);
-  if (!m) return null;
+  if (!m) return CONVERT.has(fold(line.trim())) ? bad(tr("napište hodnotu a stupnici – třeba převod tvrdost 45 HRC (HV, HB, HRC, HRB, HRA, MPa)")) : null;
   const [a, b, rest] = [fold(m[1]), fold(m[2]), (m[3] ?? "").trim()];
   if (CONVERT.has(a)) {
     const k = SUB.find(([, s]) => s.has(b))?.[0];

@@ -3,7 +3,7 @@ import { mechOf } from "../w28pevnost/material";
 import { convertTo, filterBy, find, guaranteed, library, propsOf, sinter, STDS } from "./library";
 import { raOfRz, rzOfRa, trianglesOfRa } from "./roughness";
 import { SOURCES } from "./sources";
-import { densityOf, equivalentLines, GROUPS, groupLabel, hardnessAnswer, materialLines, roughnessAnswer } from "./text";
+import { densityOf, equivalentLines, GROUPS, groupLabel, hardnessAnswer, materialKv, materialLines, roughnessAnswer } from "./text";
 
 const metals = () => library().filter((m) => m.kind === "metal");
 const names = (q: string) => find(q).filter((h) => h.exact).map((h) => h.mat.name);
@@ -46,6 +46,8 @@ it("převod na normu: protějšek, rozdíl složení, nerozlišené jakosti; chy
   expect(t.ok).toBe(true);
   expect(t.lines.join("\n")).toMatch(/SM490A.*nejbližší odpovídající, ne totožné/);
   expect(convertTo("S275JR", "JIS")[0].shared).toContain("S275J2");
+  expect(convertTo("11 523", "JIS")[0].from.mat.name).toBe("S355J2"); // nejlépe doložená jakost napřed
+  expect(materialKv(find("42CrMo4")[0].mat, 50)).toMatch(/re=650 rm=900 .*40–100 mm/); // stručný protokol ctí tloušťku
   const none = equivalentLines("1.2312", "CSN", convertTo("1.2312", "CSN"));
   expect(none.ok).toBe(false);
   expect(none.lines[0]).toContain("údaj nemám");

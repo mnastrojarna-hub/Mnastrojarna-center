@@ -11,6 +11,8 @@ const n = (v: number, d = 3): string => v.toLocaleString(cadLocale(), { maximumF
 /** dvě platné číslice – odečet z diagramu víc neunese */
 const two = (v: number): string => n(Number(v.toPrecision(2)));
 const src = (letters: string): string => tr("zdroj: {0}", sourceTitles(letters).join("; "));
+/** zdroj do stručného protokolu (agent čte jen ten) */
+const srcKv = (letters: string): string => { const t = sourceTitles(letters); return `src="${t.slice(0, 2).join("; ").replace(/"/g, "")}${t.length > 2 ? ` +${t.length - 2}` : ""}"`; };
 export const noData = (what: string): string => tr("údaj nemám: {0}", what);
 
 // ---- tvrdost ----
@@ -36,7 +38,7 @@ export function hardnessAnswer(scale: HardnessScale | "ShoreA" | "ShoreD", v: nu
       ...(tool ? [tr("Pozor: {0} je nástrojová ocel, pro vysokolegované nástrojové oceli tabulka není – hodnoty ber jako orientační.", mat!.name)] : []),
       src("h1"),
     ],
-    kv: ["ok=yes", ...HARD_SCALES.flatMap((s) => (r[s] === undefined ? [] : [`${s}=${r[s]}`]))].join(" "),
+    kv: ["ok=yes", ...HARD_SCALES.flatMap((s) => (r[s] === undefined ? [] : [`${s}=${r[s]}`])), `note="${tr("jen nelegované a nízkolegované oceli")}"`, srcKv("h1")].join(" "),
   };
 }
 
@@ -107,7 +109,7 @@ export function roughnessAnswer(q: RoughIn): RoughAnswer {
     rows.push([tr("dřívější značka"), t[0] && t[0] !== t[1] ? `${tri(t[0])} ${tr("až")} ${tri(t[1])}` : tri(t[1])]);
     S("r3");
   }
-  const proc = q.k === "process" ? [] : PROCESSES.filter((p) => p.ra[0] <= ra[1] * 1.001).map((p) => ({ ...p, easy: p.ra[1] <= ra[1] * 1.001 }));
+  const proc = q.k === "process" ? [] : PROCESSES.filter((p) => p.ra[0] <= ra[1] * 1.001 && p.ra[1] >= ra[0] * 0.999).map((p) => ({ ...p, easy: p.ra[1] <= ra[1] * 1.001 }));
   if (proc.length) S("r5");
   const names = proc.map((p) => processLabel(p.id));
   return {
@@ -121,7 +123,7 @@ export function roughnessAnswer(q: RoughIn): RoughAnswer {
       ...(letters.has("r3") ? [tr("Trojúhelníky jsou podle JIS; ČSN a DIN 3141 měly vlastní řady, u starého výkresu ověřte normu.")] : []),
       src([...letters].join(" ")),
     ],
-    kv: ["ok=yes", `Ra=${ra.map((v) => Number(v.toPrecision(3))).filter((v, i, a) => !i || v !== a[0]).join("..")}`, ...(g[1] ? [`N=${g[1].n}`] : []), ...(band ? [`Rz=${band.map((v) => Number(v.toPrecision(2))).filter((v, i, a) => !i || v !== a[0]).join("..")}`] : [])].join(" "),
+    kv: ["ok=yes", `Ra=${ra.map((v) => Number(v.toPrecision(3))).filter((v, i, a) => !i || v !== a[0]).join("..")}`, ...(g[1] ? [`N=${g[0] && g[0].n !== g[1].n ? `${g[0].n}..` : ""}${g[1].n}`] : []), ...(band ? [`Rz=${band.map((v) => Number(v.toPrecision(2))).filter((v, i, a) => !i || v !== a[0]).join("..")}`, `note="${tr("Rz jen jako rozsah")}"`] : []), srcKv([...letters].join(" "))].join(" "),
   };
 }
 
@@ -199,14 +201,14 @@ export function otherRows(m: Mat): [string, string][] {
   ];
 }
 export const namesRows = (m: Mat): [string, string][] => STDS.flatMap((s) => (m.std[s]?.length ? [[stdLabel(s), m.std[s]!.join(", ")] as [string, string]] : []));
-export const evidence = (m: Mat): string => (m.src.split(" ").length > 1 ? tr("označení potvrzují {0} zdroje", m.src.split(" ").length) : tr("jen jeden zdroj – před použitím ověřte"));
+export const evidence = (m: Mat): string => (m.src.split(" ").length > 1 ? tr("zdroje označení: {0}", m.src.split(" ").length) : tr("jen jeden zdroj – před použitím ověřte"));
 export const chemRows = (m: Mat): string[][] => m.chem.map((c) => [`${c.std}${c.grade ? ` ${c.grade}` : ""}`, ...ELEMENTS.map((e) => { const r = c.el[e]; return r ? (r[0] ? `${n(r[0])}–${n(r[1])}` : `≤ ${n(r[1])}`) : ""; })]);
 const letters = (m: Mat): string => [m.src, ...m.props.map((p) => p.src), m.heat?.src ?? "", ...m.chem.map((c) => c.src)].join(" ");
 export const sourcesOf = (m: Mat): { title: string; url: string }[] => [...new Set(letters(m).split(/\s+/).filter(Boolean))].map((k) => SOURCES[k]);
 
 const pomNote = (): string => tr("POM-C × POM-H: homopolymer (POM-H) je o něco pevnější, tužší a tvrdší; kopolymer (POM-C) lépe snáší horkou vodu, louhy a trvalé teplo a má menší sklon k pórům uprostřed silných tyčí.");
 /** poznámky k použití, které jsou ve zdroji */
-export function useNotes(m: Mat): string[] {
+export function usageNotes(m: Mat): string[] {
   if (/^POM-[CH]$/.test(m.name)) return [`${pomNote()} ${src("pa pt pw")}`];
   if (m.kind === "bearing") return [tr("Použití: samomazná pouzdra a ložiska. Olej vyplní nejméně 90 % otevřených pórů; hodnoty platí pro nasucho.")];
   if (m.kind === "pm") return [tr("Použití: konstrukční díly lisované a spékané z prášku. Pevnost roste s hustotou; H = zakaleno a popuštěno.")];
@@ -227,15 +229,22 @@ export function materialLines(m: Mat, o: { t?: number; state?: string } = {}): s
     ...(m.chem.length ? [tr("složení [%]: {0}", m.chem.map((c) => `${c.std}${c.grade ? ` ${c.grade}` : ""}: ${ELEMENTS.flatMap((e) => { const r = c.el[e]; return r ? [`${e} ${r[0] ? `${n(r[0])}–${n(r[1])}` : `≤ ${n(r[1])}`}`] : []; }).join(", ")}`).join(" · "))] : []),
     ...(o.state ? [tr("Stav „{0}“ patří k objednávce, v knihovně se hledá značka bez něj.", o.state)] : []),
     ...(calcLine(m) ? [calcLine(m)] : []),
-    ...useNotes(m),
+    ...usageNotes(m),
     src(letters(m)),
   ];
 }
-export const materialKv = (m: Mat): string => {
-  const p = (k: PropKey) => m.props.find((x) => x.k === k && x.flag !== "x");
+export const materialKv = (m: Mat, t?: number): string => {
+  const at = (x: Prop) => t === undefined || (t >= (x.from ?? 0) && t <= (x.to ?? Infinity));
+  const first = m.props.find((x) => (x.k === "re" || x.k === "rm") && x.flag !== "x" && at(x));
+  // mez kluzu, pevnost i tažnost z téhož stavu a téže tloušťky
+  const p = (k: PropKey) => m.props.find((x) => x.k === k && x.flag !== "x" && at(x) && (k === "E" || !first || (x.state === first.state && x.from === first.from)));
   const rho = densityOf(m);
-  return ["ok=yes", `id="${m.name}"`, ...(m.std.WNr ? [`wnr=${m.std.WNr[0]}`] : []), ...(rho === undefined ? [] : [`rho=${rho}`]), ...(["re", "rm", "a", "E"] as const).flatMap((k) => (p(k) ? [`${k}=${p(k)!.lo}`] : []))].join(" ");
+  const where = first ? [first.state ? stateLabel(first.state) : "", thickness(first), flag(first)].filter(Boolean).join(", ") : "";
+  return ["ok=yes", `id="${m.name}"`, ...(m.std.WNr ? [`wnr=${m.std.WNr[0]}`] : []), ...(rho === undefined ? [] : [`rho=${rho}`]), ...(["re", "rm", "a", "E"] as const).flatMap((k) => (p(k) ? [`${k}=${p(k)!.lo}`] : [])), ...(where ? [`note="${where}"`] : []), ...(m.heat ? [`heat="${heatRows(m).slice(0, 4).map(([a, b]) => `${a} ${b}`).join("; ")}"`] : []), srcKv(letters(m))].join(" ");
 };
+/** výběr a porovnání do stručného protokolu: názvy a nosné hodnoty */
+export const hitsKv = (hits: readonly Hit[]): string => `ok=yes n=${hits.length} hits="${hits.slice(0, 8).map((h) => `${h.mat.name}${h.mat.std.WNr && h.mat.std.WNr[0] !== h.mat.name ? ` (${h.mat.std.WNr[0]})` : ""}`).join("; ")}${hits.length > 8 ? "; …" : ""}"`;
+export const compareKv = (mats: readonly Mat[]): string => `ok=yes n=${mats.length} ${mats.map((m, i) => `${"abcdef"[i]}="${m.name}: ${brief(m).split(" · ").slice(1).join(", ")}"`).join(" ")} ${srcKv(mats.map(letters).join(" "))}`;
 
 // ---- převod označení ----
 export function equivalentLines(text: string, std: Std, list: readonly Equivalent[]): { ok: boolean; lines: string[]; kv: string } {
@@ -251,12 +260,12 @@ export function equivalentLines(text: string, std: Std, list: readonly Equivalen
       ...(e.chem.length ? [tr("rozdíl složení ({0} × EN/DIN): {1}", L, e.chem.join("; "))] : [chemKnown(m, std) ? tr("složení uhlíku a hlavních prvků je podle zdrojů shodné") : noData(tr("porovnání složení – zkontrolujte atest"))]),
       ...(e.to.length > 1 ? [tr("značek je víc, liší se jakostí nebo rozsahem složení: vyberte podle předepsané pevnosti")] : []),
       ...(e.shared.length ? [tr("{0} nerozlišuje tento materiál od: {1}", L, e.shared.join(", "))] : []),
-      e.sources > 1 ? tr("potvrzují {0} zdroje: {1}", e.sources, sourceTitles(e.src).join("; ")) : tr("jen jeden zdroj: {0}", sourceTitles(e.src).join("; ")),
+      e.sources > 1 ? tr("zdroje označení ({0}): {1}", e.sources, sourceTitles(e.src).join("; ")) : tr("jen jeden zdroj: {0}", sourceTitles(e.src).join("; ")),
     ];
   });
   if (got.length && got.length < list.length) lines.push(tr("bez protějšku v {0}: {1}", L, list.filter((e) => !e.to.length).map((e) => e.from.mat.name).join(", ")));
   if (got.length) lines.push(tr("Zaručené hodnoty se mezi normami liší; před záměnou porovnejte mez kluzu, tloušťku, tepelné zpracování a atest."));
-  return { ok: got.length > 0, lines, kv: got.length ? `ok=yes to="${[...new Set(got.flatMap((e) => e.to))].join(", ")}" std=${std}` : `ok=no std=${std}` };
+  return { ok: got.length > 0, lines, kv: got.length ? `ok=yes to="${[...new Set(got.flatMap((e) => e.to))].join(", ")}" std=${std} note="${tr("nejbližší odpovídající, ne totožné")}" ${srcKv(got.map((e) => e.src).join(" "))}` : `ok=no std=${std}` };
 }
 
 // ---- hledání a porovnání ----

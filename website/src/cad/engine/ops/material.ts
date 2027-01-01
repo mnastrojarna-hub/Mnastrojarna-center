@@ -3,7 +3,7 @@ import { designationPatch } from "../../material-designation";
 import { gradeDensity } from "../../mass-model";
 import { tr } from "../../i18n";
 import { convertTo, filterBy, find, library, squash, type Hit } from "../../w28material/library";
-import { compareLines, densityOf, equivalentLines, groupLabel, GROUPS, hardnessAnswer, hitLine, materialKv, materialLines, noData, roughnessAnswer, sinterAnswer, namesRows } from "../../w28material/text";
+import { compareKv, compareLines, densityOf, equivalentLines, groupLabel, GROUPS, hardnessAnswer, hitLine, hitsKv, materialKv, materialLines, noData, roughnessAnswer, sinterAnswer, namesRows } from "../../w28material/text";
 import { materialClass } from "../../agent-strict";
 import { metaOp } from "./meta";
 import { coded, sayKv, type OpHandler } from "./util";
@@ -26,7 +26,7 @@ export const materialOp: OpHandler<"material"> = async (op, ctx) => {
   const { cmd } = op;
   const fail = (lines: string[], kv = "ok=no") => {
     sayKv(ctx, kv, ...lines.slice(1));
-    coded(ctx, "material.no-data", { args: [lines[0].replace(/^✗ /, "")] });
+    coded(ctx, cmd.k === "use" ? "material.not-used" : "material.no-data", { args: [lines[0].replace(/^✗ /, "")] });
   };
   const answer = (r: { ok: boolean; lines: string[]; kv: string }) => (r.ok ? sayKv(ctx, r.kv, ...r.lines) : fail(r.lines, r.kv));
   const unknown = (text: string) => fail([`${noData(tr("materiál „{0}“ v knihovně není", text))}${similar(text)}`]);
@@ -41,12 +41,12 @@ export const materialOp: OpHandler<"material"> = async (op, ctx) => {
       const all = exact(cmd.text);
       if (!all.length) return unknown(cmd.text);
       if (cmd.std) return answer(equivalentLines(cmd.text, cmd.std, convertTo(cmd.text, cmd.std)));
-      return sayKv(ctx, `ok=yes n=${all.length}`, ...all.map((h) => `${h.mat.name}: ${namesRows(h.mat).map(([a, b]) => `${a} ${b}`).join("; ")} – ${tr("nejbližší odpovídající, ne totožné")}`));
+      return sayKv(ctx, hitsKv(all), ...all.map((h) => `${h.mat.name}: ${namesRows(h.mat).map(([a, b]) => `${a} ${b}`).join("; ")} – ${tr("nejbližší odpovídající, ne totožné")}`));
     }
     case "data": {
       const all = exact(cmd.text);
       if (!all.length) return unknown(cmd.text);
-      sayKv(ctx, materialKv(all[0].mat), ...materialLines(all[0].mat, { t: cmd.t, state: all[0].state }), ...(all.length > 1 ? [tr("stejné označení mají i: {0}", all.slice(1).map((h) => h.mat.name).join(", "))] : []));
+      sayKv(ctx, materialKv(all[0].mat, cmd.t), ...materialLines(all[0].mat, { t: cmd.t, state: all[0].state }), ...(all.length > 1 ? [tr("stejné označení mají i: {0}", all.slice(1).map((h) => h.mat.name).join(", "))] : []));
       return;
     }
     case "compare": {
@@ -54,7 +54,7 @@ export const materialOp: OpHandler<"material"> = async (op, ctx) => {
       const miss = found.find((x) => !x.h);
       if (miss) return unknown(miss.t);
       const mats = found.map((x) => x.h.mat);
-      return sayKv(ctx, `ok=yes n=${mats.length}`, ...compareLines(mats));
+      return sayKv(ctx, compareKv(mats), ...compareLines(mats));
     }
     case "find": {
       const groups = cmd.group ? groupsOf(cmd.group) : null;
@@ -64,7 +64,7 @@ export const materialOp: OpHandler<"material"> = async (op, ctx) => {
       const list = hits.filter((h) => keep.has(h.mat) && (!groups || groups.includes(h.mat.group)));
       if (!list.length) return fail([noData(tr("nic neodpovídá – materiál s neznámou hodnotou podmínku nesplní"))]);
       const show = list.slice(0, 20);
-      return sayKv(ctx, `ok=yes n=${list.length}`, ...show.map(hitLine), ...(list.length > show.length ? [tr("a dalších {0} – zpřesněte hledání", list.length - show.length)] : []));
+      return sayKv(ctx, hitsKv(list), ...show.map(hitLine), ...(list.length > show.length ? [tr("a dalších {0} – zpřesněte hledání", list.length - show.length)] : []));
     }
     case "use": {
       const h = exact(cmd.text)[0];

@@ -10,7 +10,7 @@ import { convertHardness, type HardnessScale } from "@/cad/w28material/hardness"
 import { convertTo, filterBy, find, ELEMENTS, library, stdLabel, STDS, type Filter, type Hit, type Mat, type PropKey, type Std } from "@/cad/w28material/library";
 import { q } from "@/cad/w28material/parse";
 import { PROCESSES } from "@/cad/w28material/roughness";
-import { brief, calcLine, chemRows, compareRows, equivalentLines, evidence, groupLabel, GROUPS, hardnessAnswer, HARD_SCALES, heatRows, namesRows, otherRows, processLabel, PROP_LABEL, roughnessAnswer, sinterAnswer, sourcesOf, strengthRows, tri, useNotes, type RoughIn } from "@/cad/w28material/text";
+import { brief, calcLine, chemRows, compareRows, equivalentLines, evidence, groupLabel, GROUPS, hardnessAnswer, HARD_SCALES, heatRows, namesRows, otherRows, processLabel, PROP_LABEL, roughnessAnswer, sinterAnswer, sourcesOf, strengthRows, tri, usageNotes, type RoughIn } from "@/cad/w28material/text";
 import { Num } from "./props";
 import { Btn, Field, FloatPanel, inputCls, Segmented, selectCls } from "./ui";
 
@@ -84,7 +84,7 @@ function Detail({ mat, doc, run, onCompare, inCompare, onPick }: { mat: Mat; doc
       <p className={H}>{tr("Vlastnosti")}</p>
       <Table mark="mat-props" rows={[...otherRows(mat), ...heatRows(mat)]} />
       {mat.chem.length > 0 && (<><p className={H}>{tr("Složení [%]")}</p><Table head={["", ...ELEMENTS]} rows={chemRows(mat)} /></>)}
-      {useNotes(mat).map((t, i) => <p key={i} className="mt-2 text-[12px] leading-snug">{t}</p>)}
+      {usageNotes(mat).map((t, i) => <p key={i} className="mt-2 text-[12px] leading-snug">{t}</p>)}
       {mat.name === "POM-C" || mat.name === "POM-H" ? <button type="button" className={LINK} onClick={() => onPick(library().find((m) => m.name === (mat.name === "POM-C" ? "POM-H" : "POM-C"))!)}>{mat.name === "POM-C" ? "POM-H" : "POM-C"}</button> : null}
       {si && (
         <>

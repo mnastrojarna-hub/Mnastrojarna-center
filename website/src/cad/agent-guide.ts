@@ -5559,7 +5559,7 @@ kabina ukázka; vzlet; klapky 15°; plyn 100 % v 0 s; brzda 0 % v 1 s; knipl pr�
 ## Materiály a převody (\`materiál hledat | převod | údaje | porovnat | použít\`, \`převod …\`)
 
 Knihovna ocelí, nerezů, litin, hliníku, mědi, plastů, spékaných materiálů, karbidů a keramiky (v aplikaci Nástroje › Analýza ›
-Materiály a převody). Každá hodnota má zdroj. **Co žádný zdroj neuvádí, program nedoplní: hlásí \`material.no-data\` a
+Materiály a převody). Každá hodnota má zdroj. **Co žádný zdroj neuvádí, program nedoplní: hlásí \`ℹ material.no-data\` a \`ok=no\` a
 vy ji také neodhadujte.** Díl k dotazu být nemusí.
 
 | příkaz | EN | DE | co vrátí |
