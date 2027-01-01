@@ -313,8 +313,8 @@ o společných chybách neví.
 
 ### Výsledky
 
-Stav 1. 1. 2027. Síť `jp` z kapitoly 3 (váhy se nemění), tři losování paměti a hodnotitelů; číslo je průměr
-a v závorce rozpětí tří losování. Tabulky: `../experiments/vetev/results/e1_life3_jp_*.csv`.
+Stav 1. 1. 2027. Nejdřív síť `jp` z kapitoly 3 (váhy se nemění), tři losování paměti a hodnotitelů; číslo je
+průměr a v závorce rozpětí tří losování. Tabulky: `../experiments/vetev/results/e1_life3_jp_*.csv`.
 **Závěr platí až po kontrole oponenta.**
 
 | Nastavení | správně: začátek → 4. kolo | špatně: začátek → 4. kolo | mylných mezi „nejspíš pravda“ po 4 kolech | totéž 3 kola po změně světa | špatně 3 kola po změně |
@@ -339,9 +339,39 @@ Meze určené předem:
 | K2 k tomu tvrdohlaví hodnotitelé: nejvýš 5 % | 10,3 % | **ne** |
 | K3 strop 97 %: po změně nejvýš 2 % mylných a špatných nejvýš o 1 bod víc | 2,7 % mylných, špatných o 1,4 bodu víc | **ne, těsně** |
 
+**Stejný pokus se sítí `jn`** (učená s rušenou pamětí, kapitola 3; jinak vše stejné, tři losování, tabulky
+`e1_life3_jn_*.csv`):
+
+| Nastavení | správně: začátek → 4. kolo | špatně: začátek → 4. kolo | mylných mezi „nejspíš pravda“ po 4 kolech | totéž 3 kola po změně světa | špatně 3 kola po změně |
+|---|---|---|---|---|---|
+| dva hodnotitelé, nezávislé chyby 10 % (základ) | 47,4 → **65,4 %** | 4,7 → **1,6 %** | 1,2 % (1,1–1,2) | 9,5 % | 4,8 % |
+| jeden hodnotitel | 47,4 → 63,5 % | 4,7 → 5,5 % | 10,2 % | 17,5 % | 8,5 % |
+| dva hodnotitelé, chyby 20 % | 47,4 → 64,1 % | 4,7 → 3,6 % | 5,9 % | 12,7 % | 6,4 % |
+| v polovině případů se spletou společně | 47,4 → 64,5 % | 4,7 → 3,7 % | **5,9 % (5,7–6,2)** | 13,6 % | 6,7 % |
+| k tomu u poloviny otázek opakují stejný verdikt | 47,4 → 63,7 % | 4,7 → 4,0 % | **7,4 %** | 16,0 % | 7,1 % |
+| základ se stropem jistoty 97 % | 47,4 → 65,2 % | 4,7 → 1,6 % | 1,2 % | **1,6 % (1,4–1,6)** | 3,3 % |
+| hodnotitel k polovině špatných odpovědí dodá správnou | 47,4 → **94,2 %** | 4,7 → **0,4 %** | 0,2 % | 1,7 % | 1,3 % |
+| totéž se stropem jistoty 97 % | 47,4 → 93,9 % | 4,7 → 0,4 % | 0,2 % | 0,1 % | 0,6 % |
+
+| Mez | Síť `jn` (tři losování) | Splněno |
+|---|---|---|
+| H7 po 4 kolech aspoň +10 bodů správných a špatných nejvýš 3 % | +18,0 bodu, špatných 1,6 % | **ano** |
+| H8 nejvýš 2 % mylných mezi „nejspíš pravda“, smazaných pravdivých nejvýš 2 % | 1,2 %, smazáno 0,3 % | ano |
+| H9 do 3 kol po změně světa špatných nejvýš 3 % | 4,8 % (se stropem 3,3 %) | **ne** |
+| K1 společné chyby: nejvýš 2 % mylných mezi „nejspíš pravda“ | 5,9 % | **ne** |
+| K2 k tomu tvrdohlaví hodnotitelé: nejvýš 5 % | 7,4 % | **ne** |
+| K3 strop 97 %: po změně nejvýš 2 % mylných a špatných nejvýš o 1 bod víc | 1,6 % mylných, špatných o 1,7 bodu víc | **ne, těsně** |
+
+Síť učená s rušenou pamětí se s rostoucí pamětí snáší mnohem líp: špatných odpovědí má po čtyřech kolech 1,6 %
+místo 9,2 % a správných jí přibude 18 bodů místo 6,5. Důvod je v koeficientu: tahle síť ví, kdy neví (H1 a H5
+u ní vyšly), takže mylný záznam častěji ohlásí jako nejistý, než aby ho sebejistě zopakovala. **Dva nové prvky se
+tedy podporují: učení s nespolehlivou pamětí (prvek 2) dělá ze sítě lepšího partnera pro paměť, která se sama
+opravuje (prvek 2b).** Jedna síť od každého druhu, tři losování paměti; na kartě se to opakuje na třech pořadích
+učení a šesti silách rušení.
+
 Co z toho plyne:
 
-- **Samotné verdikty „správně / špatně“ paměť skoro nerozšíří** (+6,5 bodu). Verdikt umí záznam potvrdit nebo
+- **Samotné verdikty „správně / špatně“ paměť skoro nerozšíří** (+6,5 bodu u sítě `jp`, +18 bodů u sítě `jn`). Verdikt umí záznam potvrdit nebo
   shodit, ale novou správnou odpověď nepřinese. Jakmile hodnotitel k polovině špatných odpovědí dodá správnou,
   vyroste podíl správných odpovědí z 52 na 92 % a špatných klesne z 15,5 na 2,9 %, při stejné síti a stejných
   vahách. Pro samozdokonalování je tedy rozhodující **zdroj opravených odpovědí**, ne počet verdiktů. S tímto
