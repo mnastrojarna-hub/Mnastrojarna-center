@@ -138,6 +138,20 @@ export default {
     cmd: "flow oil 46 40 inlet 1 flow 20 l/min outlet 2",
     note: "The opening must end in a flat face. For fast flow the loss is indicative and the program says so.",
   },
+  aero: {
+    what: "Computes lift, drag, moments and derivatives of the whole aircraft, control effectiveness and the neutral point.",
+    when: "Is the aircraft stable, how much lift and drag does it have, and what does a flap or control deflection do?",
+    steps: ["Open an airframe built in the Airframe window.", "Enter angle of attack or lift, speed, altitude and deflections.", "Click Compute coefficients – pressure and lift appear on the aircraft."],
+    cmd: "aerocoef alpha 3 mach 0.4 altitude 3000 m; sample",
+    note: "Flow separation and transonic speed are not modelled; outside its limits the result is marked as indicative.",
+  },
+  airframe: {
+    what: "Builds an airframe from dimensions: fuselage, wing, tail, control surfaces, flaps, nacelles, landing gear; weighs it.",
+    when: "When designing an aircraft or a model: how heavy is the airframe, where is its centre of gravity, what is its inertia?",
+    steps: ["Choose the sample and edit its parts, or add your own.", "The preview shows the aircraft from above, the side and the front.", "Click Build and weigh – you get an assembly of ordinary parts."],
+    cmd: "airframe sample; flap \"Outer flap\" deflection 20",
+    note: "A design for development and teaching, not a basis for operating or approving an aircraft.",
+  },
   circuit: {
     what: "Calculates an electric circuit: voltages, currents, curves over time, protection, motors, electronics and a control program.",
     when: "When designing a supply, mould heating, a drive or controls: is the cable thick enough, does the breaker trip, how does the controller behave?",

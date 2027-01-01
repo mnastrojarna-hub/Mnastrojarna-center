@@ -5249,6 +5249,72 @@ teplo teplota -X 200 teplota +X 20 pevnost podpora -X
 - Vlastnosti platí pro 20 °C, sálání, tání a dotyk mezi díly se nepočítají; o kolik by sálání chlazení zvýšilo, program napíše.
 - U ohřevu v čase se napětí počítá pro konec času i pro okamžik s největším rozdílem teplot a hlásí se větší z nich.
 
+## Drak letadla (`drak …`)
+
+**`drak ["Název"] <část>; <část>; …`** (EN `airframe`, DE `flugwerk`; v aplikaci Nástroje › Analýza › Výpočty › Drak letadla) postaví
+letoun jako novou sestavu běžných dílů – dají se dál upravovat, měřit i exportovat – a vypíše hmotnost po celcích, těžiště,
+setrvačnost a průniky. Jen `drak` nebo `drak ukázka` = vymyšlený dvoumotorový dopravní dolnoplošník; další části ho mění.
+Osy: X dozadu od přídě, Y doprava, Z nahoru. Zadává se pravá strana, levá se zrcadlí. Bez jednotky platí mm, kg, stupně, %.
+
+| zápis | význam |
+|---|---|
+| `trup délka 59 m průměr 5,8 m příď 8 m záď 18 m stěna 5` | trup; místo průměru i `šířka` a `výška` |
+| `trup řezy 0 400 400 0 / 2000 1200 1400 0 / …` | vlastní řezy: x, šířka, výška, z středu |
+| `křídlo v 20 m 1,8 m -1,6 m hloubka 11 m profil 2412 nastavení 2 stěna 9` | kořen křídla; `vop`, `sop` = vodorovná a svislá ocasní plocha |
+| `úsek 7 m hloubka 7 m šíp 34 vzepětí 6 kroucení -1 [profil 2410]` | další úsek plochy, před kterou stojí; hodnoty na jeho konci |
+| `profil P1 body 1 0 0,6 0,05 … 0 0 … 0,6 -0,02` | vlastní profil: od odtokové hrany horem k náběžné a spodem zpět; ostrá odtoková hrana se rozevře na 0,25 % tětivy |
+| `klapka "K" od 10 do 60 hloubka 25 meze 0 35 výchylka 20` | od–do v % délky plochy, hloubka v % tětivy, + = dolů |
+| `křidélko`, `výškovka`, `směrovka` | totéž; křidélko + = pravé nahoru, směrovka + = odtoková hrana doleva |
+| `gondola "M" v X Y Z průměr 3 m délka 5 m motor 7,5 t` | gondola se stojinou pod křídlem a motorem jako hmotou |
+| `podvozek "P" v X Y Z kola 2 kolo 1050 400 110 noha 220 [zasunutý]` | kolo = průměr, šířka, hmotnost jednoho |
+| `hmota "Palivo" 60 t v X Y Z [souměrně]` | zadaná hmota jako bod; 0 kg ji odebere |
+| `materiál hliník`, `bez kolizí` | materiál dílů; přeskočí kontrolu průniků |
+
+```
+drak ukázka; klapka "Klapka vnější" výchylka 20; hmota "Náklad" 15 t
+drak "Zkušební křídlo"; křídlo v 0 0 0 hloubka 300 profil 2412 stěna 1; úsek 900 hloubka 180 šíp 10; klapka "K" od 20 do 70
+drak hmotnost
+```
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí `airframe.fail`, výhrada `airframe.warn`; strojově
+  `mass=` celkem, `mass.model=` z objemu dílů, `mass.given=` zadané, `mass.solid=` kdyby díly byly plné, `cog=`, `cog.mac=`,
+  `Ixx=` až `Pyz=` (k těžišti; `P` jsou součty m·x·y), `S=`, `b=`, `mac=`, `clash=`.
+- Stěna zastupuje potah i s výztuhami, proto je silnější než plech. Spoje, nátěr a vybavení se zadávají jako hmota.
+- `drak hmotnost` znovu změří otevřenou sestavu draku, i po ruční úpravě dílů. Polohu a výchylku mění zadání, ne tento příkaz.
+- Kořen křídla je ořezaný po obrysu trupu, ocasní plochy a stojiny končí rovinou těsně nad trupem, gondolou nebo pod křídlem
+  (mezera do pár centimetrů); nosná skříň uvnitř trupu, dveře a okna v modelu nejsou.
+- **Vývojový a výukový návrh, ne podklad k provozu nebo schválení letadla.**
+
+## Součinitele letounu (`součinitele …`)
+
+**`součinitele [podmínky] [; <drak>]`** (EN `aerocoef`, DE `beiwerte`; v aplikaci Nástroje › Analýza › Výpočty › Součinitele letounu)
+spočítá vírovou mříží vztlak, odpor a momenty celého letounu, derivace podle úhlů a otáčení, účinnost kormidel a klapek a neutrální
+bod. Bez středníku platí otevřená sestava draku a momenty jsou k jejímu změřenému těžišti; za středníkem jde letoun napsat rovnou.
+
+| zápis | význam |
+|---|---|
+| `náběh 3` nebo `vztlak 0,5` | stav, pro který se vypíšou derivace a zatížení (výchozí 2°) |
+| `od -4 do 12 po 2` | úhly náběhu v tabulce |
+| `mach 0,5` nebo `rychlost 150 m/s`, `výška 6000 m` | stlačitelnost a tření; výchozí Mach 0,3 u země |
+| `vybočení 3`, `výchylka "Klapka vnější" 10` | šikmý let, výchylka místo té ze zadání draku |
+| `těžiště 27500 0 -700` | vztažný bod momentů v mm |
+| `síť 20x8`, `mez 1,2` | pásů na půl křídla × panelů po hloubce; největší místní vztlak před odtržením |
+| `tabulka`, `obrázek` | uloží JSON a CSV pro další výpočty; obrázek rozložení tlaku a vztlaku |
+
+```
+součinitele náběh 3 mach 0,5 výška 6000 m; ukázka
+součinitele vztlak 0,5 rychlost 150 m/s výchylka "Klapka vnější" 10 tabulka; ukázka
+```
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Začíná-li `ORIENTAČNĚ`, je stav mimo ověřený rozsah (odtržení proudu,
+  okolozvuková rychlost, velká výchylka) a strojově platí `reliable=no`. Od Machova čísla 0,95 program nepočítá.
+- Strojově: `CL=`, `CD=`, `CDi=`, `CD0=`, `Cm=`, derivace `Cm.a=` (náběh), `.b` (vybočení), `.p .q .r` (otáčení), `.d1` a další
+  (kormidla v pořadí zadání), `np.x=`, `margin=` zásoba stability v % střední tětivy, `alpha.ok=`, `mach.crit=`.
+- Smysl: Cl + pravé křídlo dolů, Cm + příď nahoru, Cn + příď doprava, CY + doprava. Otáčení je bezrozměrné pb/2V, qc/2V, rb/2V.
+- Mříž je ověřená na obdélníkovém, kruhovém, eliptickém a šípovém křídle z veřejných zdrojů do 0,2 % a na celém letounu proti
+  jinému programu do 4 %. Odpor bez vztlaku je odhad po částech, skutečný bývá o 10 až 30 % větší.
+- Počítá se z parametrů draku; ruční úpravy dílů se projeví jen v těžišti.
+
 ## Elektrický obvod (`obvod …`)
 
 **`obvod <prvek>; <prvek>; … [volby]`** (EN `circuit`, DE `schaltung`; v aplikaci Nástroje › Analýza › Výpočty › Elektrický obvod)
@@ -5994,7 +6060,7 @@ export type CadDoc = {
   /** popisové údaje (razítko výkresu) */
   props?: { number?: string; author?: string; revision?: string; note?: string };
   /** QA3-U156: parametry generátoru, který sestavu vytvořil (rám formy) – průvodce je předvyplní a sestavu přestaví */
-  generator?: { kind: "moldBase"; params: Record<string, unknown> };
+  generator?: { kind: "moldBase" | "airframe"; params: Record<string, unknown> };
   /** druh položky kusovníku dílu (vyráběný / normálie / nakupovaný) a údaje normálie / nakupované položky – cad/bom-model.ts */
   supply?: SupplyInfo;
   /** „part“ (výchozí) = díl z historie prvků; „assembly“ = sestava z komponent; „draft“ = 2D výkres (model v `draft`) */

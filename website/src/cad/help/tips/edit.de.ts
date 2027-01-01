@@ -138,6 +138,20 @@ export default {
     cmd: "strömung öl 46 40 einlass 1 durchfluss 20 l/min auslass 2",
     note: "Die Öffnung muss in einer ebenen Fläche enden. Bei schneller Strömung ist der Verlust nur ein Richtwert.",
   },
+  aero: {
+    what: "Berechnet Auftrieb, Widerstand, Momente und Ableitungen des Flugzeugs, Ruderwirkung und Neutralpunkt.",
+    when: "Ist das Flugzeug stabil, wie groß sind Auftrieb und Widerstand und was bewirkt ein Klappen- oder Ruderausschlag?",
+    steps: ["Ein im Fenster Flugwerk gebautes Flugwerk öffnen.", "Anstellwinkel oder Auftrieb, Geschwindigkeit, Höhe und Ausschläge eingeben.", "Auf Beiwerte berechnen klicken – Druck und Auftrieb erscheinen am Flugzeug."],
+    cmd: "beiwerte anstellwinkel 3 mach 0,4 höhe 3000 m; beispiel",
+    note: "Strömungsablösung und schallnahe Geschwindigkeit fehlen; außerhalb der Grenzen gilt das Ergebnis als Richtwert.",
+  },
+  airframe: {
+    what: "Baut ein Flugwerk aus Maßen: Rumpf, Flügel, Leitwerk, Ruder, Klappen, Gondeln, Fahrwerk; und wiegt es.",
+    when: "Beim Entwurf eines Flugzeugs oder Modells: Wie schwer ist das Flugwerk, wo liegt der Schwerpunkt, wie groß ist die Trägheit?",
+    steps: ["Beispiel wählen und Teile ändern oder eigene hinzufügen.", "Die Vorschau zeigt das Flugzeug von oben, von der Seite und von vorn.", "Auf Bauen und wiegen klicken – es entsteht eine Baugruppe aus normalen Teilen."],
+    cmd: "flugwerk beispiel; klappe \"Klappe außen\" ausschlag 20",
+    note: "Entwurf für Entwicklung und Lehre, keine Grundlage für Betrieb oder Zulassung eines Flugzeugs.",
+  },
   circuit: {
     what: "Berechnet einen Stromkreis: Spannungen, Ströme, Leistungen, Zeitverläufe, Spannungsfall, Absicherung, Motoren, Elektronik, Regler und Steuerprogramm.",
     when: "Beim Auslegen von Maschinenspeisung, Formheizung, Antrieb oder Steuerung: Reicht der Querschnitt, löst der Schutz aus, wie verhält sich Verstärker oder Regler?",

@@ -320,6 +320,9 @@
 "let [ukázka] [; výška 11 km] [; rychlost M 0.8] [; náklon 25°] [; výškovka skok -1° v 1 s po 2 s] [; poryv svislý 10 m/s délka 100 m v 2 s] [; čas 60 s] [; graf]",
 "let [ukázka]; vzlet | přistání [; klapky 15°] [; vítr 5 m/s od 360] [; graf] [; záznam]",
 "let [ukázka]; řízení signál | táhla [; okruh A 207 bar] [; autopilot výška 3100 m kurz 90° rychlost 155 m/s] [; tlumič vybočení] [; knipl pulz 20 % v 1 s po 2 s] [; porucha okruh A v 5 s] [; graf]",
+"drak [\"Název\"] [ukázka] [; trup délka 59 m průměr 5,8 m] [; křídlo v X Y Z hloubka C; úsek L …] [; klapka \"K\" od 10 do 40]",
+"drak hmotnost",
+"součinitele [náběh 2 | vztlak 0,5] [od -4 do 12 po 2] [mach 0,5 | rychlost 150 m/s] [výška 6000 m] [výchylka \"K\" 10] [tabulka] [obrázek] [; části draku]",
 "{ … } nebo [ … ] (JSON)",
 "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše|počítač]",
 "nahlásit \"popis\" · nahlásit stav"

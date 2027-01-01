@@ -134,5 +134,7 @@ cad-w28-obvody
 cad-w28-soustava
 cad-w28-let
 cad-w28-elektronika
+cad-w28-drak
+cad-w28-soucinitele
 cad-soft-pick
 cad-w28-klikani

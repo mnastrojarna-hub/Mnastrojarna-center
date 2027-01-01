@@ -1,0 +1,58 @@
+/** LT28-07 – kontrola popisu draku před stavbou: co nejde postavit bez průniku nebo bez domyšlení, se odmítne s radou. */
+import { tr } from "../i18n";
+import { cutAt, nameOf, planform, ringAt, spanOf, stations, type Craft, type SurfKind } from "./craft";
+import { hingeOf, pieces, rootReach } from "./solids";
+
+export const surfName = (k: SurfKind): string => ({ wing: tr("křídlo"), htail: tr("vodorovná ocasní plocha"), vtail: tr("svislá ocasní plocha") })[k];
+
+export function checkCraft(c: Craft): void {
+  const bad = (t: string): never => {
+    throw new Error(tr("drak: {0}", t));
+  };
+  if (!c.surfs.length && !c.body) bad(tr("není co stavět; zadej trup nebo křídlo, nebo jen: drak"));
+  for (const f of c.surfs) {
+    const n = surfName(f.kind);
+    if (!f.segs.length) bad(tr("{0} nemá žádný úsek; přidej třeba: úsek 5 m hloubka 1,2 m šíp 20", n));
+    const sts = stations(c, f);
+    const min = Math.min(...sts.map((s) => s.chord));
+    if (f.skin * 12 > min) bad(tr("{0}: stěna {1} mm je na tětivu {2} mm moc silná", n, f.skin, Math.round(min)));
+    if (planform(c, f).ar > 60) bad(tr("{0}: štíhlost nad 60; zkontroluj jednotky (bez jednotky jsou to mm)", n));
+    // u kořene musí zbýt aspoň kus plochy mezi trupem a prvním kormidlem
+    const reach = rootReach(c, f);
+    const first = pieces(c, f)[0];
+    const need = reach + (3 * f.skin + 20) / spanOf(f);
+    if (reach > 0 && reach + f.skin / spanOf(f) > first.s1 / spanOf(f)) bad(need < 0.9 ? tr("{0}: trup sahá u kořene až do {1} % její délky; začni kormidlo aspoň na {2} % nebo posuň plochu dál od trupu", n, (reach * 100).toFixed(0), Math.ceil(need * 100)) : tr("{0}: je skoro celá uvnitř trupu; posuň ji dozadu nebo dál od osy trupu", n));
+  }
+  for (const x of c.ctrls) {
+    const f = c.surfs.find((s) => s.kind === x.on);
+    if (!f) {
+      bad(tr("„{0}“ nemá plochu, na které by byla: chybí {1}", nameOf(x.id), surfName(x.on)));
+      return;
+    }
+    const L = spanOf(f);
+    const sts = stations(c, f);
+    const [a, b] = [(x.from / 100) * L, (x.to / 100) * L];
+    const kink = sts.slice(1, -1).find((s) => s.s > a + 1 && s.s < b - 1);
+    if (kink) bad(tr("„{0}“ přechází přes zlom plochy v {1} % délky a osa by nebyla rovná; rozděl ji na dvě", nameOf(x.id), ((kink.s / L) * 100).toFixed(1)));
+    if (b - a < 4 * hingeOf(c, x).gap) bad(tr("„{0}“ je moc krátká: na mezery kolem krajní výchylky by nezbylo místo", nameOf(x.id)));
+    const other = c.ctrls.find((y) => y !== x && y.on === x.on && y.from < x.to - 1e-6 && y.to > x.from + 1e-6);
+    if (other) bad(tr("„{0}“ a „{1}“ se na ploše překrývají", nameOf(x.id), nameOf(other.id)));
+    if (c.body) {
+      // konec pohyblivé části uvnitř trupu by se s ním křížil
+      const h = hingeOf(c, x);
+      const q = cutAt(sts, a + h.gap);
+      let need = 0;
+      for (const t of [0, 0.5, 1]) {
+        const px = h.a[0] + t * q.chord * (x.depth / 100);
+        const r = ringAt(c.body, px);
+        if (px > c.body.rings[c.body.rings.length - 1].x) continue;
+        if (x.on === "vtail") need = Math.max(need, r.z + r.h / 2 - f.at[2]);
+        else {
+          const dz = Math.min(1, Math.abs(q.le[2] - r.z) / (r.h / 2));
+          need = Math.max(need, (r.w / 2) * Math.sqrt(1 - dz * dz) - f.at[1]);
+        }
+      }
+      if (a + h.gap < need + 40) bad(tr("„{0}“ začíná uvnitř trupu; posuň začátek aspoň na {1} % délky", nameOf(x.id), Math.ceil((((need + 40 - h.gap) / L) * 1000 + 1)) / 10));
+    }
+  }
+}
