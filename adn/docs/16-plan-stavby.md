@@ -9,7 +9,8 @@ seznam končí: v dírách, které jsou vypsané na konci každé oblasti.
 levnější výpočet odpovědi, samozdokonalování). Každý hledal, otevřel původní práce a vypsal, co je v nich
 změřeno. Celkem přes 50 hledání a přes 200 otevřených prací. Sám jsem četl jejich výpisy, ne každou práci.
 Téhož dne přibyla pátá rešerše k otázce, jestli malý model s rostoucí pamětí časem nahradí větší (40 hledání,
-23 plných textů): díly D16 až D20, slepé cesty D15 až D21 a díry D-8 a D-9.
+23 plných textů): díly D16 až D20, slepé cesty D15 až D21 a díry D-8 a D-9. Šestá rešerše (35 hledání,
+35 plných textů) se týkala majitelových návrhů v naučené podobě: oblast E.
 
 **Jak to číst.**
 
@@ -230,6 +231,55 @@ U každého dílu je napsáno, jestli je **beze ztráty** (výstup je stejný ja
 - **D-9. Převod do vah jako křivka přes mnoho kol a paměť proti vahám na jednom proudu.** Jen třídění, jediný převod, nebo tři kola. (4 hledání.)
 
 Podklad k D16 až D21 a k dírám D-2 až D-9: rešerše z 1. 1. 2027, 40 hledání, 66 souhrnů, 23 plných textů. Všechna čísla jsou tvrzení autorů, kromě přeměření u D19.
+
+---
+
+## E. Návrhy majitele v naučené podobě: pyramida, dvě hemisféry, odborníci s hodnotiteli
+
+Rešerše z 1. 1. 2027 (35 hledání, 35 plných textů, 26 souhrnů). Dřívější slepé cesty se týkaly jen hotových
+modelů postavených vedle sebe bez učení. Tady je, co svět ví o podobě, ve které se díly **učí společně**.
+Nezávislé přeměření se našlo jen u tří položek a je u nich napsáno; jinak jsou čísla tvrzení autorů.
+
+### E. Ověřené díly (nejlepší nahoře)
+
+| | Díl | Co přesně je ověřeno | Kolik šetří | Zdroj | Kde to platí |
+|---|---|---|---|---|---|
+| E1 | **Pyramida učená v jedné síti: menší model je částí většího** | Rodina 0,5 / 1,5 / 3 mld. vah učená společně od nuly: každá velikost je do 0,5 bodu od modelu téže velikosti učeného zvlášť. Totéž u 12 mld. vah s vnořenými 9 a 6 mld. (75,95 proti 75,99). Psaní napřed vnořenou malou částí je o 20 až 40 % rychlejší než velký model sám. | uložených vah 1,6× méně (3,2 místo 5,2 mld.), učení o 36 % kratší | [2608.09703](https://arxiv.org/abs/2608.09703) (váhy veřejné); [Nemotron Elastic](https://arxiv.org/abs/2511.16664); [MatFormer](https://arxiv.org/abs/2310.07707) | 78 mil. až 12 mld. vah; bez nezávislého přeměření |
+| E2 | **Pyramida + směs odborníků + 4 bity v jednom modelu** | Model s 30 mld. vah (počítá se 3,6 mld.) s vnořenými 23 a 12 mld.: ve 4 bitech drží 97,1 až 99,2 % přesnosti. „Malá část přemýšlí, celek odpovídá“: až o 16 % přesnější a 1,9× rychlejší než běžné nastavení. Vnořených 12 mld. je ale o 10 až 17 bodů slabších než celek. | paměť 3,1× (58,9 → 18,7 GB) při 97,8 % přesnosti | [Star Elastic](https://arxiv.org/abs/2605.07182) (váhy veřejné) | 30 mld. vah; srovnávací modely stejné velikosti autoři neučili, jen odhadli |
+| E3 | Směs odborníků učená s proměnným počtem počítaných odborníků | Model s 20 mld. vah: jeden pružný model je do 0,6 bodu od čtyř modelů učených na pevný počet. | až 6× méně počítaných odborníků za asi 2 body | [Matryoshka MoE](https://arxiv.org/abs/2509.26520) | 20 mld. vah |
+| E4 | Víc přesností vah vnořených v jedněch vahách (8, 4 a 2 bity) | Model s 9 mld. vah: 4 bity 73,24 (plná přesnost 74,38); 2 bity 62,29 proti 56,02 při učení zvlášť. | 4× méně bitů za 1 bod | [Matryoshka Quantization](https://arxiv.org/abs/2502.06786) | 2 až 9 mld. vah |
+| E5 | Malý model učený s vědomím, že za ním stojí velký | O 13 % méně výpočtu při stejné přesnosti; předávání jednotlivých slov velkému: až o 30 % levněji. Malý pomocník učený pro daný velký model: až 6,5× rychleji pro jednoho uživatele, 1,38× při 64 dotazech naráz, výstup je shodný s velkým modelem. | 1,15 až 1,4×; čas až 6,5× | [2406.00060](https://arxiv.org/abs/2406.00060); [CITER](https://arxiv.org/abs/2502.01976); [EAGLE-3](https://arxiv.org/abs/2503.01840) | velký model zůstává nahraný |
+| E6 | **Hodnotitel učený společně s řešitelem, který při učení vidí správná řešení** | Qwen3 s 8 mld. vah a učený hodnotitel: na nejtěžší vědecké sadě 1,5 → 21 %, víc než model asi 30× větší (8,0 %). Učený hodnotitel se 4 mld. vah je skoro stejně dobrý jako s 8 mld. (26,4 proti 27,4 %). Řešitel sám je potom také lepší (36,7 → 47,7 %). Jinde: přesnost hodnotitele asi 50 → 80 %. | hodnotitel 2× menší; 8 až 32× méně výpočtu při odpovědi na stejnou přesnost | [2605.30290](https://arxiv.org/abs/2605.30290); [RL^V](https://arxiv.org/abs/2505.04842); [RL Tango](https://arxiv.org/abs/2505.15034) | 1,5 až 8 mld. vah, matematika a věda; bez nezávislého přeměření |
+| E7 | Rozprava několika modelů složená do jednoho | Jeden model (0,6 až 8 mld. vah) učený na zápisech rozpravy dorovná rozpravu samotnou. | až 14× méně psaného textu | [AgentArk](https://arxiv.org/abs/2602.03955) a dvě práce z ACL 2026 (souhrn) | žáci 0,6 až 8 mld. vah |
+| E8 | Větve uvnitř jedné sítě učené tak, aby se lišily | Qwen2.5 s 0,5 mld. vah s několika souběžnými větvemi a pokutou za podobnost: v průměru o 14,6 % méně vymyšlených odpovědí, obecná přesnost zůstává. Ve znalostních úlohách zisk není. | žádná úspora (o 10 % pomalejší) | [ND-LoRA](https://arxiv.org/abs/2510.20690) (kód a váhy) | 0,5 mld. vah |
+| E9 | Jedna síť s vnitřním dělením: společná paměť, na kterou se opakovaně ptají bloky pro uvažování | Model se 7 mld. vah (počítá se 1 mld.): stejný výsledek ve všeobecné zkoušce s 62,6 % učebních dat. U 35 mld. vah „skoro 4×“ rychleji díky kratšímu přemýšlení, ale srovnání má navíc delší učení. | data 1,6×; čas asi 4× | [Intern-S2-Mobius](https://arxiv.org/abs/2608.14290) (váhy) | 7 a 35 mld. vah; nejblíž majitelově hemisféře „paměť a uvažování“, ale uvnitř jedné sítě a s jedním cílem učení |
+| E10 | Druhá síť se učí na chybách první | Dva Qwen2.5 se 7 mld. vah za sebou proti jednomu se 14 mld.: +0,1 až +0,5 bodu. | čas 1,3× na dvou kartách; vah stejně | [LLMBoost](https://arxiv.org/abs/2512.22309) | jen doučení hotových modelů; rozptyl autoři neuvádějí |
+
+### E. Slepé cesty a známé způsoby selhání (jen v uvedené konfiguraci)
+
+- **E1. Dvojice „rychlá a pomalá síť“ doučená společně neporazí jednu síť stejné celkové velikosti** (GPT-2 124 + 124 mil. vah proti jedné s 254 mil.; je to i nezávislé přeměření staršího výsledku). Sítě se málo rozdělí. [2510.00494](https://arxiv.org/abs/2510.00494). Zavřené není: pokuta, která je nutí se lišit, dala na jedné úloze +11,5 bodu; nic u 1 mld. vah a víc.
+- **E2. Skupina sítí učená na společný výsledek** ztrácí 4 až 14 bodů proti sítím učeným zvlášť (rozpoznávání obrázků). [2301.11323](https://arxiv.org/abs/2301.11323). Zavřené není: sítě s různými úlohami nebo vstupy; jazykové modely.
+- **E3. Dva moduly, pomalý a rychlý, jako zdroj uvažování** (malý model na hlavolamy): nezávislé přeměření ukázalo, že zisk nepochází z dvojice. [TRM](https://arxiv.org/abs/2510.04871). O jazykových modelech to neříká nic.
+- **E4. Poloviny vzešlé z jednoho výchozího modelu zůstávají podobné**: rozdílnost klesá s podílem společného učení. [2611.32801](https://arxiv.org/abs/2611.32801), souhrn.
+- **E5. Vnořená polovina sama nedosáhne na celek**: polovina vah stojí 5 až 10 bodů (tři práce). Zavřené není: předání těžkých vstupů celku; to nikdo při stejné kvalitě nezměřil (díra E-4).
+- **E6. Obyčejná směs odborníků s méně odborníky**, než na kolik byla učená: 57,0 → 45,4 (nezávislá kontrola na veřejných modelech). Řeší díl E3.
+- **E7. Dva bity při plné kvalitě u dodatečně zhrubených vah**: 62,3 proti 74,4 (9 mld. vah). Zavřené není: váhy učené se třemi hodnotami od začátku (oblast B).
+- **E8. Hodnotitel, který při učení nikdy nevidí správnou odpověď**: dlouhé učení se zhroutí u všech čtyř zkoušených modelů (stejná odpověď na všechno). [2505.21444](https://arxiv.org/abs/2505.21444). Dvě novější varianty hlásí stabilitu, nezávislý dlouhý běh se nenašel.
+- **E9. Řešitel odměňovaný jen známkou hodnotitele**: přesnost pod 20 %. [2407.13692](https://arxiv.org/abs/2407.13692).
+- **E10. Hodnotitel stejně velký jako řešitel** nepřidá odolnost; příliš malý je nestálý. Tamtéž.
+- **E11. Hodnotitel učený jen na verdiktech správně/špatně** pomůže jen okrajově; pomáhá, když při učení vidí vzorové řešení. [2605.30290](https://arxiv.org/abs/2605.30290). Shoduje se s naším měřením (verdikty proti opravám).
+- **E12. Hodnotitel podobný řešiteli** (37 hotových modelů): přínos kontroly klesá, čím jsou si podobnější. [2512.02304](https://arxiv.org/abs/2512.02304). Shoduje se s naším měřením hodnotitelů.
+
+### E. Díry: co se nenašlo změřené
+
+- **E-1. Dvě jazykové sítě učené s cílem se doplňovat, proti jedné síti stejné celkové velikosti, s uvedeným překryvem chyb.** (6 hledání.)
+- **E-2. Síť na znalosti a síť na uvažování s rozděleným cílem učení.** Nejblíž je E9 (dělení uvnitř jedné sítě). (1 hledání.) To je majitelova hemisféra a náš nový prvek 4.
+- **E-3. Vnořené velikosti spolu se dvěma bity nebo třemi hodnotami vah.** (2 hledání.)
+- **E-4. Lehké vstupy vyřídí vnořená malá část, těžké celek, při kvalitě celku a se změřenou úsporou.** (3 hledání.)
+- **E-5. Vnoření s poměrem velikostí 10 a víc**, kde malá část ještě dorovná model učený zvlášť. Největší nalezený poměr je 6. (5 hledání.)
+- **E-6. Jak často učený hodnotitel přijme chybnou odpověď vlastního řešitele**, proti neučenému. (3 hledání.)
+- **E-7. Řešitel s hodnotitelem proti jednomu modelu stejné celkové velikosti při stejném výpočtu.** (3 hledání.)
+- **E-8. Hodnotitel učený tak, aby se od řešitele lišil.** (2 hledání.)
 
 ---
 
