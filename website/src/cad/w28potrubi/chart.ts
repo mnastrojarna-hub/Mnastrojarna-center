@@ -21,7 +21,7 @@ const decades = (a: number, b: number): number[] => {
 };
 export function chartSvg(o: { x: string; y: string; series: Series[]; mark?: { x: number; y: number; text: string }; line?: { y: number; text: string }; zero?: boolean; title?: string; width?: number; height?: number; /** popisek dílku osy x; dílky pak jen po celých (dekády) */ fx?: (v: number) => string }): string {
   const [W, H] = [o.width ?? 560, o.height ?? 320];
-  const [l, r, t, b] = [58, 16, o.series.some((s) => s.name) || o.title ? 40 : 16, 46];
+  const [l, r, t, b] = [58, o.fx ? 30 : 16, o.series.some((s) => s.name) || o.title ? 40 : 16, 46];
   const all = o.series.flatMap((s) => s.pts);
   const ys = [...all.map((p) => p[1]), ...(o.line ? [o.line.y] : []), ...(o.zero ? [0] : [])];
   const [x0, x1] = [Math.min(...all.map((p) => p[0])), Math.max(...all.map((p) => p[0]))];

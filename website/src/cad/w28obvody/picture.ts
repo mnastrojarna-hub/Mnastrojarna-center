@@ -34,7 +34,10 @@ export function pick(r: Result, want: readonly string[]): Want & { lost: string[
   }
   const load = r.els.filter((e) => !feeds(e.k) && !/\.C\w*$/.test(e.name));
   for (const e of load.length ? load : r.els) {
-    const key = `${Math.abs(e.rms ?? e.i).toPrecision(5)}|${Math.abs(e.max ?? e.phi ?? 0).toPrecision(4)}`;
+    const c = r.ac?.q.cur.get(e.name);
+    const ph = c === undefined ? 0 : Math.atan2(r.ac!.im[c], r.ac!.re[c]);
+    const key = `${Math.abs(e.rms ?? e.i).toPrecision(5)}|${Math.abs(e.max ?? ph).toPrecision(4)}${ph < 0 && e.max === undefined ? "-" : ""}`;
+    if (r.run && !e.max && !e.rms) continue; // číslicový vstup proud nebere
     if (e.k === "A" || seen.has(key) || out.els.length >= 4) continue;
     seen.add(key);
     out.els.push(e.name);
@@ -106,7 +109,7 @@ export function valueText(e: El): string {
     case "T": return `${n3(e.n)} : 1`;
     case "M": return "";
     case "A": return eng(e.p, "W");
-    case "D": return e.bv ? eng(e.bv.v, "V") : e.led ? "LED" : "";
+    case "D": return e.bv ? eng(e.bv.v, "V") : "";
     case "Q": return `β ${n3(e.bf)}`;
     case "N": return `Uth ${n3(e.vth)} V`;
     case "O": return `${n3(e.lo)} / ${n3(e.hi)} V`;
@@ -139,10 +142,10 @@ const widthOf = (e: El): number => {
  */
 export function schemeSvg(net: Net, o: { width?: number } = {}): string {
   const bands: El[][] = [[]];
-  let w = 70;
+  let w = 62;
   for (const e of net.els) {
     const c = widthOf(e);
-    if (o.width && w + c > o.width && bands[bands.length - 1].length) bands.push([]), (w = 70);
+    if (o.width && w + c > o.width && bands[bands.length - 1].length) bands.push([]), (w = 62);
     bands[bands.length - 1].push(e);
     w += c;
   }
@@ -170,7 +173,7 @@ function band(net: Net, whole: Net): { svg: string; W: number; H: number } {
   const grounded = mine.has(net.ground);
   if (grounded) order.push(net.ground);
   const y = (n: string) => 34 + order.indexOf(n) * ROW;
-  const [W, H] = [70 + net.els.reduce((s, e) => s + widthOf(e), 0), 34 + (order.length - 1) * ROW + 40];
+  const [W, H] = [62 + net.els.reduce((s, e) => s + widthOf(e), 0), 34 + (order.length - 1) * ROW + 40];
   const out: string[] = [];
   const line = (d: string, extra = "") => out.push(`<path d="${d}" fill="none" stroke="#272425" stroke-width="1.6" ${extra}/>`);
   const used = new Map<string, [number, number]>();
@@ -209,14 +212,14 @@ function band(net: Net, whole: Net): { svg: string; W: number; H: number } {
       const k = flip ? -1 : 1;
       L(`M${x - 8} ${m - 7 * k}h16L${x} ${m + 7 * k}Z`);
       L(e.bv ? `M${x - 9} ${m + 11 * k}v${-4 * k}h18v${-4 * k}` : `M${x - 9} ${m + 7 * k}h18`, 2.2, "none");
-      if (e.led) L(`M${x + 11} ${m - 6}l7 -7m-4 0h4v4`, 1.3, "none");
+      if (e.led) L(`M${x - 11} ${m - 4}l-7 -7m0 4v-4h4`, 1.3, "none");
     } else {
       C(15);
       T("M=", 4, 12);
     }
     body.push(...o);
   };
-  let left = 74;
+  let left = 66;
   for (const e of net.els) {
     const x = left;
     left += widthOf(e);
@@ -225,10 +228,10 @@ function band(net: Net, whole: Net): { svg: string; W: number; H: number } {
       // rámeček v mezeře pod nejvyšším ze svých uzlů, vývody svisle ke svým uzlům
       const ys = p.map(([, n]) => y(n)).sort((a, b) => a - b);
       const m = e.k === "A" ? ys[ys.length - 1] - ROW / 2 : ys[Math.floor((ys.length - 1) / 2)] + ROW / 2;
-      const wide = p.length * PIN;
+      const wide = Math.max(p.length * PIN, 34);
       const x0 = x - 12;
       p.forEach(([t, n], k) => {
-        const xx = x0 + (k + 0.5) * PIN;
+        const xx = x0 + (wide - p.length * PIN) / 2 + (k + 0.5) * PIN;
         const up = y(n) < m;
         line(`M${xx} ${y(n)}V${m}`);
         touch(n, xx);
