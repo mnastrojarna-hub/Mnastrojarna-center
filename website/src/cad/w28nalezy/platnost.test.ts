@@ -2,7 +2,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { runReal } from "../w26drobnosti/real-run";
+import { MemoryWorkspace } from "../engine/memory-workspace";
+import { levelsText } from "../feature-levels";
+import { realKernel, runReal } from "../w26drobnosti/real-run";
 
 const sample = (n: string) => fs.readFileSync(path.join(__dirname, "vzorky", n), "utf8");
 type Run = Awaited<ReturnType<typeof runReal>>;
@@ -49,4 +51,28 @@ describe("MT28-21: zesílení plochy", () => {
   it("pozvolný oblouk zesílí na obě strany", async () => {
     for (const s of ["normal", "reverse"]) expect(lines(await arc(20, 4, s)).join("\n")).toMatch(/Zesílit plochu \(ext\).*těleso platné/);
   }, 100_000);
+});
+
+describe("MT28-17: přesná kontrola v aplikaci až po stavbě", () => {
+  it("stavba s `later` vrátí „zběžně platné“, `finalCheck` ji povýší nebo ukáže vadný prvek", async () => {
+    const k = await realKernel();
+    const ws = new MemoryWorkspace();
+    await runReal('nový díl "D"\nkvádr 41 30 10', {}, ws);
+    const good = { ...ws.present(), material: "mosaz" }; // jiný klíč než běh, který už přesně kontroloval
+    const a = await k.build(good, "normal", { later: true });
+    expect(a.metrics).toMatchObject({ valid: true });
+    expect(a.metrics!.validCheck).toBeUndefined();
+    expect(levelsText(a.status[0])).toContain("zběžně");
+    const f = await k.finalCheck(good, "normal");
+    expect(f?.valid).toBe(true);
+    expect(levelsText(f!.status[0])).toContain("těleso platné");
+
+    await runReal(sample("sedlo.txt").replace(/\nkontrola přesně\s*$/, ""), {}, ws);
+    const bad = { ...ws.present(), material: "mosaz" };
+    const b = await k.build(bad, "normal", { later: true });
+    const g = await k.finalCheck(bad, "normal");
+    expect(b.metrics).toMatchObject({ valid: true });
+    expect(g?.valid).toBe(false);
+    expect(g!.status.find((s) => s.warning)?.warning).toContain("Vysunutí 2");
+  }, 200_000);
 });

@@ -280,7 +280,7 @@ async function addExact(res: BuildResult & { body: Shape | null }): Promise<void
 }
 
 async function builtEntry(key: string, s: ComponentSource, depth: number): Promise<Entry> {
-  const res = s.kind === "asm" ? shapeResult(await assemblyShape(s.doc, depth + 1)) : await buildDoc(sourceDoc(s), { light: s.kind === "file" });
+  const res = s.kind === "asm" ? shapeResult(await assemblyShape(s.doc, depth + 1)) : await buildDoc(sourceDoc(s), s.kind === "file" ? { light: true } : { exact: true });
   if (s.kind === "part" && !res.exact) await addExact(res);
   const { body, ...result } = res;
   return { body, result, used: ++tick, bytes: entryBytes(result) };

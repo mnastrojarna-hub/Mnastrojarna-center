@@ -39,7 +39,7 @@ describe("účinek booleovské operace (22b)", () => {
     const b = box([100, 50, 10]);
     const h = hole(20, 25);
     const pocket = box([20, 20, 5], [60, 15, 5], "cut");
-    const res = await buildDoc(doc(b, h, pocket));
+    const res = await buildDoc(doc(b, h, pocket), { exact: true });
     expect(of(res, b)).toMatchObject({ ok: true, effect: { op: "new", level: "changed" }, body: { solids: 1, free: 0, valid: true } });
     expect(of(res, b).effect!.dV).toBeCloseTo(50_000, 3);
     const eh = of(res, h).effect!;

@@ -1860,11 +1860,25 @@ export async function settleFinal(doc: CadDoc, body: Shape | null, status: Featu
   return { status: settleBodyChecks(status, { ...m, valid, exact: !!sure }, invalidLeadText()), exact: sure ? sure.valid : null };
 }
 
-/** `opts.light`: lehká komponenta sestavy (díl velké sestavy STEP) – hrubší síť, objem a plocha ze sítě, bez kontroly platnosti */
-export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgress?: BuildProgressFn; light?: boolean; quality?: MeshQuality } = {}): Promise<DocResult> {
+/** hotový výsledek stavby doplněný o přesnou kontrolu (těleso se znovu nestaví); už zkontrolovaný nebo neplatný se vrátí beze změny */
+async function withExact(doc: CadDoc, x: DocResult): Promise<DocResult> {
+  if (!x.metrics?.valid || x.metrics.approx || x.metrics.validCheck === "exact" || !x.body) return x;
+  const f = await settleFinal(doc, x.body, x.status.map((s) => ({ ...s })), x.metrics);
+  return f.exact === null ? x : { ...x, status: f.status, metrics: { ...x.metrics, valid: f.exact, validCheck: "exact" } };
+}
+
+/**
+ * `opts.light`: lehká komponenta sestavy (díl velké sestavy STEP) – hrubší síť, objem a plocha ze sítě, bez kontroly platnosti.
+ * `opts.exact`: platnost ověří přesná kontrola; bez ní je těleso jen „zběžně platné“ (stavba v aplikaci na ni nečeká, doplní se v klidu).
+ */
+export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgress?: BuildProgressFn; light?: boolean; quality?: MeshQuality; exact?: boolean } = {}): Promise<DocResult> {
   const t0 = Date.now();
   const key = JSON.stringify([doc.features, doc.variables ?? null, doc.bindings ?? null, doc.configs ?? null, doc.activeConfig ?? null, doc.material, doc.kind ?? "part", doc.activeBody ?? null, opts.tolerance ?? null, opts.light ?? null, opts.quality ?? null]);
-  if (lastDocResult?.key === key) return { ...copyDocResult(lastDocResult.res), ms: Date.now() - t0 };
+  if (lastDocResult?.key === key) {
+    const hit = lastDocResult;
+    if (opts.exact && !opts.light) hit.res = await withExact(doc, hit.res);
+    return { ...copyDocResult(hit.res), ms: Date.now() - t0 };
+  }
   const { body, status, paramErrors, resolved, bodies } = await buildShape(doc, Infinity, { preferActive: true, onProgress: opts.onProgress });
   opts.onProgress?.({ index: doc.features.length, total: doc.features.length, phase: "mesh" });
   let sr = shapeResult(body, { status, paramErrors, t0, tolerance: opts.tolerance, light: opts.light, quality: opts.quality, exactBox: !opts.light && !doc.features.some((f) => f.type === "import") });
@@ -1887,7 +1901,7 @@ export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgre
   // úroveň „konečné těleso“: prvky, po kterých se platnost nekontrolovala, dostanou výsledek závěrečné kontroly (nebo důvod, proč není)
   let settled = status;
   if (sr.metrics) {
-    const f = await settleFinal(doc, sr.metrics.valid && !sr.metrics.approx && !opts.light ? body : null, status, sr.metrics);
+    const f = await settleFinal(doc, opts.exact && sr.metrics.valid && !sr.metrics.approx && !opts.light ? body : null, status, sr.metrics);
     settled = f.status;
     if (f.exact !== null) sr = { ...sr, metrics: { ...sr.metrics, valid: f.exact, validCheck: "exact" } };
   }

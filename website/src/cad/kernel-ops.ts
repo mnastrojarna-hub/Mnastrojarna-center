@@ -160,7 +160,7 @@ let active = 0;
 /** požadavky čekající na druhou část jádra nebo programu vlákna */
 let queue: Promise<void> | null = null;
 /** operace, které těleso `body` nečtou */
-const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "partExact", "asmBodies", "asmEnvelope", "process", "drawing", "check", "export", "exportStats", "validity", "asmPartJob", "stepStats"]);
+const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "partExact", "finalCheck", "asmBodies", "asmEnvelope", "process", "drawing", "check", "export", "exportStats", "validity", "asmPartJob", "stepStats"]);
 
 /** výměna jádra uprostřed dlouhé kontroly (w27hlaseni31/kernel-renew.ts) */
 async function renewKernel(): Promise<void> {
@@ -246,7 +246,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, undefined);
         break;
       case "build": {
-        const res = await buildDoc(m.doc, { onProgress: progressTo(m.id), quality: m.meshQuality, ...(m.light ? { light: true } : {}) });
+        const res = await buildDoc(m.doc, { onProgress: progressTo(m.id), quality: m.meshQuality, ...(m.light ? { light: true } : {}), ...(m.later ? {} : { exact: true }) });
         body?.delete?.();
         body = res.body;
         const { body: _b, ...plain } = res;
@@ -261,6 +261,12 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         }
         const t = plain.mesh ? [plain.mesh.vertices.buffer, plain.mesh.normals.buffer, plain.mesh.triangles.buffer, plain.mesh.faceGroups.buffer, plain.mesh.lines.buffer, plain.mesh.edgeGroups.buffer] : [];
         reply(post, m, plain, t as Transferable[], Date.now());
+        break;
+      }
+      case "finalCheck": {
+        const { body: b, status, metrics } = await buildDoc(m.doc, { quality: m.meshQuality, exact: true });
+        b?.delete?.();
+        reply(post, m, metrics?.validCheck === "exact" ? { status, valid: !!metrics.valid } : null);
         break;
       }
       case "face":

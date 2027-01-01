@@ -279,6 +279,7 @@ import { featureOpenPoints } from "@/cad/w25shdx17/feature-open";
 import { ownExt } from "@/cad/w28jmeno/old-name";
 import { packProject, readProjectText } from "@/cad/w28rychlost/pack-file";
 import { closeUpdate, useUpdateOpen } from "./w28provazani/open";
+import { EXACT_AUTO_FACES } from "@/cad/validity";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
@@ -1932,7 +1933,25 @@ export function CadApp() {
       }),
     [],
   );
+  /** MT28-17: přesná kontrola až v klidu po stavbě – do té doby je těleso „zběžně platné“; další stavba čekající kontrolu zruší */
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const settleLater = (d: CadDoc, res: BuildResult, owner: string) => {
+    if (d.kind === "assembly" || !res.metrics?.valid || res.metrics.approx || res.metrics.validCheck || res.metrics.faces > EXACT_AUTO_FACES) return;
+    settleTimer.current = setTimeout(async () => {
+      const sure = await cad.finalCheck(d, loadSettings().meshQuality).catch((bug0) => quiet(bug0, "cad-app.finalCheck", null));
+      if (!sure || owner !== docId.current || resultFor.current?.res !== res) return; // mezitím jiný model
+      const next: BuildResult = { ...res, status: sure.status, metrics: { ...res.metrics!, valid: sure.valid, validCheck: "exact" } };
+      resultFor.current = { ...resultFor.current, res: next };
+      setResult((x) => (x === res ? next : x));
+      setFullStatus((x) => (x?.status === res.status ? { ...x, status: next.status } : x));
+      if (!sure.valid) guiBuildDone(d, next, owner);
+    }, 1200);
+  };
+  const settleLaterRef = useRef(settleLater);
+  settleLaterRef.current = settleLater;
+  useEffect(() => () => clearTimeout(settleTimer.current), []);
   const runBuild = useCallback(async (d: CadDoc) => {
+    clearTimeout(settleTimer.current);
     if (inflight.current) {
       // čekající stavba: viditelný výpočet „čeká“ (compute-runs.ts); dřívější čekající je nahrazen novějším stavem
       queuedRun.current?.end("superseded");
@@ -1955,7 +1974,7 @@ export function CadApp() {
         resultFor.current = { key: owner, geo: "" };
         setResult(pre);
       }
-      const res = await cad.build(d, loadSettings().meshQuality); // kvalita sítě z Nastavení → Vzhled (SETV-010)
+      const res = await cad.build(d, loadSettings().meshQuality, { later: true }); // kvalita sítě z Nastavení → Vzhled (SETV-010)
       // pozdní odpověď: mezitím jiná záložka, nebo čeká novější stav téhož dokumentu → výsledek „nahrazen“, nezobrazí se
       // (roviny skic z něj se nepromítnou do jiného dokumentu – efekt [result])
       if (owner === docId.current && !queued.current) {
@@ -1963,6 +1982,7 @@ export function CadApp() {
         setResult(res);
         guiBuildDone(d, res, owner); // vlna 25 kolo 2: ✗/⚠ z klikání v GUI do automatického hlášení
         if (resultFor.current.geo === geoKey(docRef.current)) setFullStatus({ key: owner, geo: resultFor.current.geo, status: res.status }); // stavba celého dokumentu (ne pohledu „po prvek“)
+        settleLaterRef.current(d, res, owner);
         run.end("done");
       } else run.end("superseded");
       setStale(false);

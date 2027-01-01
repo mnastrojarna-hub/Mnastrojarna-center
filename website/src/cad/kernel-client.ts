@@ -125,7 +125,7 @@ export function makeKernelClient(t: KernelTransport) {
     light = next;
     for (const l of lightListeners) l();
   };
-  const QUIET: ReadonlySet<string> = new Set(["asmKnow", "partExact", "asmBodies", "lang", "init", "stepSplit"]);
+  const QUIET: ReadonlySet<string> = new Set(["finalCheck", "asmKnow", "partExact", "asmBodies", "lang", "init", "stepSplit"]);
   let lightJob = false;
   /** zeptá se jádra, které z odlehčených dílů už mají těleso */
   function refreshLight() {
@@ -330,7 +330,9 @@ export function makeKernelClient(t: KernelTransport) {
     /** jazyk hlášek jádra a textů výkresu (cs / en / de) – nastaví se při startu a při přepnutí jazyka */
     setLang: (lang: CadLang) => call({ op: "lang", lang }),
     /** `meshQuality` = Nastavení → Vzhled „Kvalita sítě“ (normální se neposílá) */
-    build: (doc: CadDoc, meshQuality?: "draft" | "normal" | "fine", o?: { light?: boolean }) => call({ op: "build", doc, ...(meshQuality === "draft" || meshQuality === "fine" ? { meshQuality } : {}), ...(o?.light ? { light: true } : {}) }),
+    build: (doc: CadDoc, meshQuality?: "draft" | "normal" | "fine", o?: { light?: boolean; later?: boolean }) => call({ op: "build", doc, ...(meshQuality === "draft" || meshQuality === "fine" ? { meshQuality } : {}), ...(o?.light ? { light: true } : {}), ...(o?.later ? { later: true } : {}) }),
+    /** přesná kontrola tělesa po stavbě s `later` (MT28-17) */
+    finalCheck: (doc: CadDoc, meshQuality?: "draft" | "normal" | "fine") => call({ op: "finalCheck", doc, ...(meshQuality === "draft" || meshQuality === "fine" ? { meshQuality } : {}) }),
     /** stavba bez sítě – jen výsledek prvků (přísný režim po každé operaci měnící geometrii, balík B4) */
     check: (doc: CadDoc) => call({ op: "check", doc }),
     /** sestaví dokument a v jednom kroku vrátí plochy a hrany pro výběr pravidlem (bez závodu s dalšími sestaveními) */

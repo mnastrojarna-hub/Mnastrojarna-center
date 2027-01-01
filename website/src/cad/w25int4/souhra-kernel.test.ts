@@ -91,7 +91,7 @@ describe("souhra kola 4 – jádro", async () => {
     expect(stateOf(a.t), a.t.slice(-3000)).toBe("HOTOVO");
     expect(a.t).toMatch(/Rozměry proti zadání: doplněno agentem 0/);
     expect(a.t).toMatch(/Původ: NATIVNÍ – ověřeno přehráním/);
-    expect(a.t).toMatch(/Ø216,002 \/ 11,25°/);
+    expect(a.t).toMatch(/Ø216 \/ první díra 11,25° od osy/);
     expect(a.t).not.toMatch(/poloha Díra 1 – [XY] /);
     expect(a.t).not.toMatch(/225,92\d|141,07/);
     // negativní: díra natočená jinak než v zadání (15° místo 11,25°) → NESHODA, BLOKOVÁNO
