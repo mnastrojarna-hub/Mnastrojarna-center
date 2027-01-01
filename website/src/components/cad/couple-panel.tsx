@@ -16,7 +16,7 @@ import { BANDS, linearColors, probeOf, showScale, strengthMesh } from "@/cad/w28
 import { checkInput, stops, type Issue, type Step } from "@/cad/w28soubeh/check";
 import { couple, type CoupleOut, type Phase } from "@/cad/w28soubeh/couple";
 import { coupleLine, parseCoupleLine, SAFETY, type CoupleCmd } from "@/cad/w28soubeh/parse";
-import { coupleLimits, coupleNotes, coupleRows, judge } from "@/cad/w28soubeh/text";
+import { coupleKv, coupleLimits, coupleNotes, coupleRows, judge } from "@/cad/w28soubeh/text";
 import { thermOf, type Therm } from "@/cad/w28teplo/material";
 import type { Quality, V3 } from "@/cad/w28tunel/job";
 import { DESK, PHONE, TunnelInput } from "@/cad/w28tunel/request";
@@ -24,7 +24,7 @@ import { pascal } from "@/cad/w28tunel/text";
 import type { CompareView } from "./compare-dialog";
 import { reportGuiError } from "./gui-error-report";
 import { Num } from "./props";
-import { VerdictBox } from "./sim-verdict";
+import { ProofOf, VerdictBox } from "./sim-verdict";
 import { Btn, Field, FloatPanel, Segmented, selectCls, Toggle } from "./ui";
 
 const STEPS: readonly Step[] = ["flow", "hold", "heat", "limits"];
@@ -343,6 +343,7 @@ export function CouplePanel({ doc, faces, run: say, onSelect, onView, onFit, onC
         {res && v && !stale && !busy && step === "limits" && (
           <div ref={result} data-couple-result className="mt-2 border-t border-[#edf1f5] pt-0.5">
             <VerdictBox v={{ state: v.state, text: v.text.split(": ")[0] }} mark={{ "data-couple-verdict": "" }} />
+            <ProofOf kind="couple" kv={coupleKv(res.r, res.cmd, res.mech, v)} />
             <ul className="mt-1.5 space-y-1 text-[12px] leading-snug">
               {v.checks.map((q, i) => (
                 <li key={i} data-couple-check={q.id} className={ink[q.state]}>

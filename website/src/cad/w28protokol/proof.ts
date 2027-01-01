@@ -41,6 +41,7 @@ const CALCS = {
   heat: (k) => ["heat", k.has("vm.max") && "heat.stress"],
   tunnel: () => ["tunnel"],
   channel: () => ["channel"],
+  couple: () => ["couple"],
   airframe: () => ["airframe"],
   aero: () => ["aero"],
   wingload: (k) => ["wingload", k.get("life") === "unverified" && "wingload.life"],

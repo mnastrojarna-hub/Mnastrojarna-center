@@ -10,7 +10,7 @@ import { coupleKv, coupleLines, inputKv, inputVerdict, judge } from "../../w28so
 import { thermOf } from "../../w28teplo/material";
 import { DESK } from "../../w28tunel/request";
 import { runOf } from "../run-doc";
-import { coded, sayKv, type OpHandler } from "./util";
+import { coded, sayKv, sayProof, type OpHandler } from "./util";
 
 export const coupleOp: OpHandler<"couple"> = async (op, ctx) => {
   const { cmd } = op;
@@ -35,7 +35,9 @@ export const coupleOp: OpHandler<"couple"> = async (op, ctx) => {
   if (input.state === "bad" || !mech) throw new Error(tr("souběh: {0}", input.text.replace(/^[^:]+: /, "")));
   const r = await couple(k, { doc: d, cmd, mech, therm, faces, count: t!.faces.length, budget: DESK }, { signal: (ctx.opts as { signal?: AbortSignal } | undefined)?.signal });
   const v = judge(r, cmd, mech, therm);
-  sayKv(ctx, coupleKv(r, cmd, mech, v), ...coupleLines(r, v, d.name));
+  const line = coupleKv(r, cmd, mech, v);
+  sayKv(ctx, line, ...coupleLines(r, v, d.name));
+  sayProof(ctx, "couple", line);
   if (v.state === "bad") coded(ctx, "couple.fail", { args: [v.text.replace(/^[^:]+: /, "")] });
   else if (v.state === "warn") coded(ctx, "couple.warn", { args: [v.text.replace(/^[^:]+: /, "")] });
   if (!cmd.picture) return;

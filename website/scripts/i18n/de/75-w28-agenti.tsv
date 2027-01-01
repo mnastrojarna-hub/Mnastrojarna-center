@@ -103,3 +103,6 @@ soubor ani složku přes vzdálené připojení číst nejde – pošli script (
 vzory zápisu: {0}	Schreibmuster: {0}
 v poli commands není příkaz, který {0} počítá	commands enthält keinen Befehl, den {0} berechnet
 výpočet potřebuje díl: pošli script (příkazy, které ho postaví), nebo code (odkaz dřívějšího modelu)	die Berechnung braucht ein Teil: script (Befehle, die es bauen) oder code (Link eines früheren Modells) senden
+Proudění a pevnost najednou	Strömung und Festigkeit gemeinsam
+průhyb zpětně nemění proudění	die Durchbiegung wirkt nicht auf die Strömung zurück
+proudění v mezích sítě a napětí ustálené na dvou sítích	Strömung in den Netzgrenzen und Spannung auf zwei Netzen eingeschwungen

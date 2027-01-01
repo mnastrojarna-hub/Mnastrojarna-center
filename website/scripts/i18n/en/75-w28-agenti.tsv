@@ -103,3 +103,6 @@ soubor ani složku přes vzdálené připojení číst nejde – pošli script (
 vzory zápisu: {0}	working examples: {0}
 v poli commands není příkaz, který {0} počítá	commands has no command that {0} computes
 výpočet potřebuje díl: pošli script (příkazy, které ho postaví), nebo code (odkaz dřívějšího modelu)	the calculation needs a part: send script (commands that build it) or code (link of an earlier model)
+Proudění a pevnost najednou	Flow and strength together
+průhyb zpětně nemění proudění	deflection does not change the flow back
+proudění v mezích sítě a napětí ustálené na dvou sítích	flow within the mesh limits and stress settled on two meshes
