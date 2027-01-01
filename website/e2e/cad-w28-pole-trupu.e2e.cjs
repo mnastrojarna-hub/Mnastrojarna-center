@@ -33,7 +33,6 @@ const total = (p) => p.evaluate(() => (document.body.innerText.match(/Hmotnost (
     }
     ok(Object.keys(want).length === 22, `textem postaveno ${Object.keys(want).length} dokumentů`);
   });
-  await a.context().close();
   const p = await L.openCad(b, 'pc');
   const lines = [];
   await step('02-klik', p, async () => {
@@ -58,6 +57,26 @@ const total = (p) => p.evaluate(() => (document.body.innerText.match(/Hmotnost (
       },
     });
   });
+  await step('03-step', p, async () => {
+    /** STEP z nabídky Soubor; počty toho, co v něm je, a součet souřadnic všech bodů */
+    const step1 = async (q, name) => {
+      await q.bringToFront();
+      const f = await L.download(q, async () => {
+        await q.getByRole('button', { name: 'Soubor', exact: true }).first().click();
+        await q.getByRole('button', { name: /STEP AP214/ }).first().click();
+      }, 600000);
+      fs.writeFileSync(`${S}${name}.step`, f.bytes);
+      const t = f.bytes.toString('latin1');
+      const n = (w) => (t.match(new RegExp(`=\\s*${w}\\s*\\(`, 'g')) || []).length;
+      const sum = [...t.matchAll(/CARTESIAN_POINT\('[^']*',\(([^)]+)\)\)/g)].reduce((v, m) => m[1].split(',').map((x, i) => v[i] + Math.abs(+x)), [0, 0, 0]);
+      return { dílů: n('MANIFOLD_SOLID_BREP'), vložení: n('NEXT_ASSEMBLY_USAGE_OCCURRENCE'), ploch: n('ADVANCED_FACE'), válců: n('CYLINDRICAL_SURFACE'), součet: sum.map((v) => v.toFixed(1)).join(' ') };
+    };
+    const [w, g] = [await step1(a, 'text'), await step1(p, 'klik')];
+    ok(w.dílů > 15 && JSON.stringify(w) === JSON.stringify(g), `STEP z textu ${JSON.stringify(w)} = z klikání ${JSON.stringify(g)}`);
+    const [bt, bk] = [await L.run(a, 'kusovník'), await L.run(p, 'kusovník')];
+    ok(/Nýt/.test(bt) && bt === bk, `kusovník stejný (${bt.split('\n').length} řádků)`);
+  });
+  await a.context().close();
   fs.writeFileSync(`${S}klik.txt`, lines.join('\n'));
   ok(p.errs.length === 0, `bez chyb stránky ${p.errs.slice(0, 3).join(' | ')}`);
   await b.close();

@@ -96,13 +96,14 @@ function seatCut(k: Maker, f: Surf, [a, b]: Cut[], [oa, ob]: Outline[], m: 1 | -
 }
 
 /** kus plochy mezi dvěma řezy, dutý se stěnou `skin` a s žebry na koncích; `ends` = ukončení rovinou místo řezu */
-function slab(k: Maker, f: Surf, sts: Station[], seg: number, s0: number, s1: number, kind: (c: Cut) => Kind, m: 1 | -1, name: string, trim?: () => void, ends: [Seat?, Seat?] = []): void {
+function slab(k: Maker, f: Surf, sts: Station[], seg: number, s0: number, s1: number, kind: (c: Cut) => Kind, m: 1 | -1, name: string, trim?: () => void, ends: [Seat?, Seat?] = [], caps: [boolean, boolean] = [true, true]): void {
   const draw = (cuts: Cut[], outs: Outline[], deep: number) => cuts.map((c, i) => (ends[i] ? seatCut(k, f, cuts, outs, m, ends[i]!, deep) : drawCut(k, f, c, outs[i], m)));
   const cuts = [cutAt(sts, s0, seg), cutAt(sts, s1, seg)];
   k.loft(draw(cuts, cuts.map((c) => outline(c, kind(c))), 0), "new", name, name);
   trim?.();
-  const e0 = cutAt(sts, s0 + f.skin, seg);
-  const e1 = cutAt(sts, s1 - f.skin, seg);
+  // bez koncového žebra dutina prochází až za řez
+  const e0 = cutAt(sts, s0 + (caps[0] ? f.skin : -1), seg);
+  const e1 = cutAt(sts, s1 - (caps[1] ? f.skin : -1), seg);
   // obrys stěny se bere z koncových řezů téže přímkové plochy, aby se dutina nekřížila s povrchem
   const inner = [e0, e1].map((c) => inset(c, kind(c), f.skin));
   if (inner[0] && inner[1]) k.loft(draw([e0, e1], inner as Outline[], f.skin), "cut", tr("Dutina – {0}", name), undefined, true);
@@ -316,13 +317,17 @@ export function rootReach(c: Craft, f: Surf): number {
   return (p.s0 + t * (p.s1 - p.s0)) / spanOf(f);
 }
 
-function surfDoc(c: Craft, f: Surf, m: 1 | -1): Feature[] {
+/** potah plochy; `only` = jen panel z kusu `i` mezi délkami `a` a `e` (podrobná konstrukce) */
+export function surfDoc(c: Craft, f: Surf, m: 1 | -1, only?: { i: number; a: number; e: number }): Feature[] {
   const k = new Maker();
   const sts = stations(c, f);
-  pieces(c, f).forEach((p, i) => {
+  pieces(c, f).forEach((q0, i) => {
+    if (only && only.i !== i) return;
+    const p = only ? { ...q0, s0: only.a, s1: only.e } : q0;
+    const first = !i && p.s0 === q0.s0;
     let trim: (() => void) | undefined;
     let root: Seat | undefined;
-    if (!i && c.body) {
+    if (first && c.body) {
       // kořen dosedá na trup: co je uvnitř trupu, se odečte
       const b = c.body;
       const q = cutAt(sts, p.s0, p.seg);
@@ -331,7 +336,7 @@ function surfDoc(c: Craft, f: Surf, m: 1 | -1): Feature[] {
       if (inside && f.kind !== "wing") root = tailSeat(b, f, sts, m);
       else if (inside) trim = () => bodyLoft(k, b, FIT, "cut", tr("Dosednutí na trup"), Math.max(b.rings[0].x + 1, q.le[0] - 1500), Math.min(b.rings[b.rings.length - 1].x - 1, q.le[0] + q.chord + 1500));
     }
-    slab(k, f, sts, p.seg, p.s0, p.s1, fixedKind(p), m, tr("Úsek {0}", i + 1), trim, [root]);
+    slab(k, f, sts, p.seg, p.s0, p.s1, fixedKind(p), m, tr("Úsek {0}", i + 1), trim, [root], [p.s0 === q0.s0, p.s1 === q0.s1]);
   });
   return k.f;
 }
@@ -469,7 +474,7 @@ export function buildCraft(c: Craft, more: Outfit = outfit(c)): CadDoc {
     comps.push({ ...partComponent(doc, o.at ?? {}, { fixed: !o.free, color: o.color, group: groupName(group) }), id });
   };
   const side = (m: 1 | -1, base0: string) => (m > 0 ? tr("{0} – pravá strana", base0) : tr("{0} – levá strana", base0));
-  const built = c.body && c.detail ? buildBody(c, more.holes.body, groupName("body")) : null;
+  const built = c.body && c.detail ? buildBody(c, more.holes.body, more.parts, groupName("body")) : null;
   if (built) more.notes.push(...built.notes);
   else if (c.body && c.detail) more.notes.push(tr("konstrukce trupu se nenakreslila: chce rovnou část aspoň šest roztečí přepážek dlouhou a trup širší než 900 mm"));
   if (built) {
@@ -481,8 +486,8 @@ export function buildCraft(c: Craft, more: Outfit = outfit(c)): CadDoc {
   // podélníky nesou část toho, co jinak zastupuje stěna křídla: potah je o to tenčí
   const plain = c; // kormidla a klapky mají dál zadanou stěnu
   const bones = new Map<Surf, WingFrame>();
-  if (c.detail) c = { ...c, surfs: c.surfs.map((f) => { const w = wingFrame(c, f, more.holes.runs, groupName(f.kind === "wing" ? "wing" : "tail")); if (w) bones.set(w.surf, w); return w?.surf ?? f; }) };
-  for (const f of c.surfs) for (const m of sides(f)) put(f.kind === "vtail" ? label[f.kind] : side(m, label[f.kind]), [...surfDoc(c, f, m), ...drill(more.holes.surf[`${f.kind}${m}`] ?? [])], f.kind === "wing" ? "wing" : "tail", { color: f.kind === "wing" ? "#c3cad3" : "#b3bcc7" });
+  if (c.detail) c = { ...c, surfs: c.surfs.map((f) => { const w = wingFrame(c, f, more.holes, groupName(f.kind === "wing" ? "wing" : "tail")); if (w) bones.set(w.surf, w); return w?.surf ?? f; }) };
+  for (const f of c.surfs) if (!bones.has(f)) for (const m of sides(f)) put(f.kind === "vtail" ? label[f.kind] : side(m, label[f.kind]), [...surfDoc(c, f, m), ...drill(more.holes.surf[`${f.kind}${m}`] ?? [])], f.kind === "wing" ? "wing" : "tail", { color: f.kind === "wing" ? "#c3cad3" : "#b3bcc7" });
   for (const f of c.surfs.filter((s) => s.box)) for (const m of sides(f)) {
     const [a, b] = sparsOf(f);
     const g = f.kind === "wing" ? "wing" : "tail";

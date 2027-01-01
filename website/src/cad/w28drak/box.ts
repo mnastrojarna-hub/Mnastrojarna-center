@@ -75,8 +75,28 @@ export function sparPts(q: Cut, f: Surf, x: number, t: number): V2[] {
   return pts;
 }
 
-/** žebro mezi nosníky: pod potahem, s výřezy pro pásnice */
-export function ribPts(q: Cut, f: Surf, t: number): V2[] {
+/** výřez v okraji žebra pro průchozí podélník: od x do x, dno ve výšce y */
+export type Notch = { x0: number; x1: number; y: number };
+/** okraj žebra s výřezy; počet bodů závisí jen na počtu výřezů, aby se obě čela žebra spojila */
+function notched(e: V2[], cuts: Notch[]): V2[] {
+  const at = (x: number): V2 => {
+    const i = Math.max(1, e.findIndex((p) => p[0] >= x));
+    return [x, mid([e[i - 1], e[i]], x)];
+  };
+  const out: V2[] = [e[0]];
+  const ends = [e[0][0], ...cuts.flatMap((n) => [n.x0, n.x1]), e[e.length - 1][0]];
+  for (let i = 0; i < ends.length; i += 2) {
+    const [a, b] = [ends[i], ends[i + 1]];
+    if (!(b > a)) throw new Error(tr("drak: výřezy žebra pro podélníky se překrývají; zvětši hloubku křídla nebo zvol zjednodušenou konstrukci"));
+    if (i) out.push([a, cuts[i / 2 - 1].y], at(a));
+    out.push(at(a + (b - a) / 3), at(a + (2 * (b - a)) / 3));
+    if (i / 2 < cuts.length) out.push(at(b), [b, cuts[i / 2].y]);
+  }
+  return [...out, e[e.length - 1]];
+}
+
+/** žebro mezi nosníky: pod potahem, s výřezy pro pásnice a průchozí podélníky (`cuts`: nahoře, dole) */
+export function ribPts(q: Cut, f: Surf, t: number, cuts?: [Notch[], Notch[]]): V2[] {
   const [x0, x1] = sparsOf(f);
   const w = capAt(f, t)[0];
   const [F, R] = [sparPts(q, f, x0, t), sparPts(q, f, x1, t)];
@@ -95,8 +115,9 @@ export function ribPts(q: Cut, f: Surf, t: number): V2[] {
     const [u, v] = [s + ((e1 - s) * i) / K, s + ((e1 - s) * (i + 1)) / K];
     return under(q, f.skin, u, v, up);
   }).flatMap((s, i, all) => (i ? [[s[0][0], (up ? Math.min : Math.max)(s[0][1], all[i - 1][1][1])] as V2] : [s[0]]).concat(i === K - 1 ? [s[1]] : []));
-  const [U, D] = [edge(true), edge(false)];
+  const [U, D] = ([true, false] as const).map((up, i) => (cuts?.[i].length ? notched(edge(up), cuts[i]) : edge(up)));
+  const [Ue, De] = [U[U.length - 1][0], D[D.length - 1][0]];
   const [fw, rw] = [F[3][0] + FIT, R[10][0] - FIT];
   if (!(U[U.length - 1][0] - U[0][0] > w)) throw new Error(tr("drak: mezi nosníky nezbývá místo na žebra; zúži pásnice"));
-  return [[fw, F[3][1] - e], [U[0][0], F[2][1] - e], ...U, [U[K][0], R[11][1] - e], [rw, R[10][1] - e], [rw, R[9][1] + e], [D[K][0], R[8][1] + e], ...D.reverse(), [D[K][0], F[5][1] + e], [fw, F[4][1] + e]] as V2[];
+  return [[fw, F[3][1] - e], [U[0][0], F[2][1] - e], ...U, [Ue, R[11][1] - e], [rw, R[10][1] - e], [rw, R[9][1] + e], [De, R[8][1] + e], ...D.reverse(), [D[D.length - 1][0], F[5][1] + e], [fw, F[4][1] + e]] as V2[];
 }

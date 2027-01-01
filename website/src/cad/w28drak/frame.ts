@@ -5,6 +5,7 @@
 import { tr } from "../i18n";
 import { pieceMass } from "../mass-model";
 import { emptyDoc, type AsmComponent, type CadDoc, type ComponentSource, type Feature, type SketchEntity, type SketchPlane, type Vec3 } from "../types";
+import { drill, type Hole } from "./outfit";
 import { RAD, type V2, type V3 } from "./craft";
 
 /** vůle mezi díly na tmel [mm] */
@@ -107,6 +108,11 @@ export class Pen {
     const size = a.map((v, i) => Math.abs(v - b[i])) as Vec3;
     this.add(name, { type: "box", size, position: lo, centered: false, mode: this.f.length ? "add" : "new" });
     this.vol += size[0] * size[1] * size[2];
+    return this;
+  }
+  /** otvory pro vedení */
+  bore(h: Hole[]): this {
+    this.f.push(...drill(h));
     return this;
   }
   /** pás průřezu mezi hloubkami `d0` < `d1` a úhly `f0` < `f1`, vytažený po X */

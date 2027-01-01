@@ -6,7 +6,8 @@ import { ringAt, type Body, type Craft } from "./craft";
 import { Shop, type Unit } from "./frame";
 import { barrel, straight } from "./frame-body";
 import { cone, shellVol } from "./frame-cone";
-import { drill, type Hole } from "./outfit";
+import { drill, type Hole, type Part } from "./outfit";
+import { insideOf } from "./frame-clear";
 import { bodyDoc, fine } from "./solids";
 
 export type BodyBuild = { ends: { name: string; f: Feature[] }[]; roots: Pick<AsmComponent, "name" | "source" | "placement">[]; notes: string[]; shapes: number; /** potah rovné části, hmotnost konstrukce a stěny, kterou nahrazuje */ sheet: number; kg: number; shell: number; pieces: number };
@@ -17,12 +18,13 @@ const PRESSURE = 0.06;
 const part = (b: Body, x0: number, x1: number): Body => ({ skin: b.skin, rings: [ringAt(b, x0), ...b.rings.filter((r) => r.x > x0 + 1e-6 && r.x < x1 - 1e-6), ringAt(b, x1)].map((r, i, a) => ({ ...r, x: i ? (i === a.length - 1 ? x1 : r.x) : x0 })) });
 const set = (u: Unit) => ({ name: u.name, source: u.source, placement: { position: [0, 0, 0], rotation: [0, 0, 0] } as AsmComponent["placement"] });
 
-export function buildBody(c: Craft, holes: readonly Hole[], group: string): BodyBuild | null {
+export function buildBody(c: Craft, holes: readonly Hole[], parts: readonly Part[], group: string): BodyBuild | null {
   const b = c.body;
   const d = c.detail;
   if (!b || !d) return null;
   const rho = densityInfo({ material: c.material }).value ?? 2.7;
-  const m = barrel(b, d, holes, c.material, group, rho);
+  const inside = insideOf(parts);
+  const m = barrel(b, d, holes, inside, c.material, group, rho);
   const s = straight(b);
   if (!m || !s) return null;
   const [r0, r1] = [b.rings[0].x, b.rings[b.rings.length - 1].x];
@@ -38,7 +40,7 @@ export function buildBody(c: Craft, holes: readonly Hole[], group: string): Body
     let shop = new Shop(c.material, group);
     for (let i = 0; i < 4; i++) {
       shop = new Shop(c.material, group);
-      u = cone({ b, x0, x1, way, w: s.w, h: s.h, d, holes, shop, group, sheet, pressure: s.h >= 1900 });
+      u = cone({ b, x0, x1, way, w: s.w, h: s.h, d, holes, inside, notes: i === 3 ? out.notes : [], shop, group, sheet, pressure: s.h >= 1900 });
       if (i < 3) sheet = Math.max(0.16 * b.skin, Math.min(b.skin, sheet + ((want - u.kg) * b.skin) / want));
     }
     out.roots.push(set(u!));

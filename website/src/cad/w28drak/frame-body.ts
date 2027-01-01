@@ -5,10 +5,11 @@
  *
  * Stěna zadaná u trupu zastupuje potah i s kostrou. Tloušťka potahu se proto dopočítá tak, aby konstrukce vážila totéž.
  */
+import { probe, shiftInside, type Inside } from "./frame-clear";
 import { tr } from "../i18n";
 import type { Body, V2, V3 } from "./craft";
 import { deg, GLUE as G, Oval, Pen, Rack, Shop, type Made, type Put, type Unit } from "./frame";
-import type { Hole } from "./outfit";
+import { drill, type Hole } from "./outfit";
 
 export type Detail = { level: 1 | 2 | 3; /** rozteč přepážek a podélníků [mm] */ frame: number; str: number };
 export const DETAIL: Detail = { level: 3, frame: 530, str: 180 };
@@ -47,7 +48,7 @@ export function straight(b: Body): { x0: number; x1: number; w: number; h: numbe
   return best;
 }
 
-export function barrel(b: Body, d: Detail, holes: readonly Hole[], material: string, group: string, density: number): Built | null {
+export function barrel(b: Body, d: Detail, holes: readonly Hole[], inside: Inside, material: string, group: string, density: number): Built | null {
   const s = straight(b);
   if (!s || s.x1 - s.x0 < 6 * d.frame || Math.min(s.w, s.h) < 900) return null;
   const o = new Oval(s.w / 2, s.h / 2);
@@ -57,12 +58,12 @@ export function barrel(b: Body, d: Detail, holes: readonly Hole[], material: str
   const area = Math.PI * (o.a * o.b - inner.a * inner.b);
   // potah nese, co z hmotnosti zbude po kostře; kostra na jeho tloušťce skoro nezávisí, stačí pár kroků
   let sheet = t * 0.5;
-  let out = lay(o, s, b.skin, sheet, d, gaps, material, group);
+  let out = lay(o, s, b.skin, sheet, d, gaps, shiftInside(inside, [0, 0, s.z]), material, group);
   for (let i = 0; i < 4; i++) {
     const want = (area * (out.x[1] - out.x[0]) * density) / 1e6;
     const perMm = (o.girth * (out.x[1] - out.x[0]) * density) / 1e6;
     sheet = Math.max(0.16 * t, Math.min(t, sheet + (want - out.root.kg) / perMm));
-    out = lay(o, s, b.skin, sheet, d, gaps, material, group);
+    out = lay(o, s, b.skin, sheet, d, gaps, shiftInside(inside, [0, 0, s.z]), material, group);
   }
   const shell = (area * (out.x[1] - out.x[0]) * density) / 1e6;
   const notes = Math.abs(out.root.kg / shell - 1) > 0.05 ? [tr("konstrukce rovné části trupu váží {0} kg, zjednodušená stěna {1} kg: potah už tenčí než {2} mm být nemá, zvětši rozteče nebo stěnu", Math.round(out.root.kg), Math.round(shell), (Math.round(sheet * 100) / 100).toString())] : [];
@@ -86,7 +87,7 @@ const near = (a: number, b: number): number => Math.abs(((a - b + Math.PI * 3) %
 
 type Flags = { win: boolean; /** přepážka přerušená dveřmi */ cut: boolean; /** pole s dveřmi: kde nejsou podélníky */ door: boolean };
 
-function lay(o: Oval, s: { x0: number; x1: number; h: number; z: number }, skin: number, sheet: number, d: Detail, gaps: Gap[], material: string, group: string): Omit<Built, "sheet" | "shell"> {
+function lay(o: Oval, s: { x0: number; x1: number; h: number; z: number }, skin: number, sheet: number, d: Detail, gaps: Gap[], inside: Inside, material: string, group: string): Omit<Built, "sheet" | "shell"> {
   const q = dims(2 * o.a, skin, sheet);
   const shop = new Shop(material, group);
   const notes: string[] = [];
@@ -142,7 +143,7 @@ function lay(o: Oval, s: { x0: number; x1: number; h: number; z: number }, skin:
     const g: V2 = [f[0] - mid, f[1] - mid];
     return { m: shop.part(name, { ...spec, g }, color, () => { const pen = new Pen(); draw(pen, g); return pen; }), at: { rot: [deg(mid), 0, 0] } };
   };
-  const box = (name: string, color: string, boxes: [string, V3, V3][], o2?: { kg?: number; material?: string }) => shop.part(name, boxes.map((b) => b.slice(1)), color, () => { const pen = new Pen(); for (const b of boxes) pen.box(...b); return pen; }, o2);
+  const box = (name: string, color: string, boxes: [string, V3, V3][], o2?: { kg?: number; material?: string; bores?: Hole[] }) => shop.part(name, [...boxes.map((b) => b.slice(1)), ...(o2?.bores ?? [])], color, () => { const pen = new Pen(); for (const b of boxes) pen.box(...b); pen.f.push(...drill(o2?.bores ?? [])); return pen; }, o2);
   const rho = (w: number, f: number) => (w * w) / (8 * o.radius(f)) + G;
 
   // ── podélník a jeho díly
@@ -191,32 +192,37 @@ function lay(o: Oval, s: { x0: number; x1: number; h: number; z: number }, skin:
   const B = { t: 10 * c, h: 120 * c };
   const zb = floor - B.t - G;
   const yb = o.half(zb - B.h, Ri) - 3;
-  const beam = () => box(tr("Podlahový nosník"), "#a9b4c0", [
+  const beam = (bores: Hole[]) => box(tr("Podlahový nosník"), "#a9b4c0", [
     [tr("Stojina"), [0, -yb, zb - B.h], [2.5 * q.k, yb, zb]],
     [tr("Horní pásnice"), [2.5 * q.k, -yb, zb - 2.5 * q.k], [30 * q.u, yb, zb]],
     [tr("Dolní pásnice"), [2.5 * q.k, -yb, zb - B.h], [30 * q.u, yb, zb - B.h + 2.5 * q.k]],
-  ]);
+  ], { bores });
   const yS = 0.55 * yb;
   const rim = (y: number) => -(o.b - Ri) * Math.sqrt(Math.max(0, 1 - (y / (o.a - Ri)) ** 2));
   const zs = [rim(yS + 20 * q.u) + 3, zb - B.h - 2];
-  const strut = () => box(tr("Vzpěra podlahy"), "#a9b4c0", [
+  const strut = (bores: Hole[]) => box(tr("Vzpěra podlahy"), "#a9b4c0", [
     [tr("Stojina"), [0, -20 * q.u, zs[0]], [3 * q.k, 20 * q.u, zs[1]]],
     [tr("Pásnice 1"), [3 * q.k, -20 * q.u, zs[0]], [20 * q.u, -20 * q.u + 3 * q.k, zs[1]]],
     [tr("Pásnice 2"), [3 * q.k, 20 * q.u - 3 * q.k, zs[0]], [20 * q.u, 20 * q.u, zs[1]]],
-  ]);
+  ], { bores });
   const plate = (name: string, y: V2, z: V2) => box(name, "#b89a63", [[tr("Deska"), [-G - 4 * q.k, y[0], z[0]], [-G, y[1], z[1]]]]);
   const zEnd: V2 = [zb - B.h + 5 * c, zb - B.h + 75 * c];
   const yEnd: V2 = [yb - 60 * q.u, Math.min(o.half(zEnd[1], Ri) + 12 * q.u, o.half(zEnd[0], Ri - 0.38 * q.fd))];
   const rails = [-0.78, -0.48, -0.17, 0.17, 0.48, 0.78].map((v) => v * yb);
   const rw = 32 * q.u;
-  const rail = (len: number) => box(tr("Kolejnice sedadel"), "#6c6d6f", [[tr("Profil"), [0, -rw / 2, zb + G], [len, rw / 2, zb + G + B.t]]]);
+  const rail = (len: number, bores: Hole[]) => box(tr("Kolejnice sedadel"), "#6c6d6f", [[tr("Profil"), [0, -rw / 2, zb + G], [len, rw / 2, zb + G + B.t]]], { bores });
   const edges = [-yb, ...rails, yb];
-  const board = (i: number, len: number) => {
+  const board = (i: number, len: number, e: number, q3: Inside) => {
     const y0 = edges[i] + (i ? rw / 2 : 0) + 1;
     const y1 = edges[i + 1] - (i < rails.length ? rw / 2 : 0) - 1;
     const kg = ((y1 - y0) * len * 6.5) / 1e6;
-    return { m: box(tr("Podlahová deska"), "#cfd4d9", [[tr("Deska"), [1, -(y1 - y0) / 2, zb + G], [len - 1, (y1 - y0) / 2, zb + G + B.t]]], { kg }), y: (y0 + y1) / 2 };
+    const y = (y0 + y1) / 2;
+    const bores = hit(q3, [e * len + 1, -(y1 - y0) / 2, zb + G], [(e + 1) * len - 1, (y1 - y0) / 2, zb + G + B.t], [0, y, 0]);
+    return bores && { m: box(tr("Podlahová deska"), "#cfd4d9", [[tr("Deska"), [1, -(y1 - y0) / 2, zb + G], [len - 1, (y1 - y0) / 2, zb + G + B.t]]], { kg, bores: bores.map((h) => ({ ...h, a: move(h.a, e * len), b: move(h.b, e * len) })) }), y };
   };
+
+  /** otvory pro vedení v dílu vloženém na místo `pos`, v jeho vlastních souřadnicích; null = stojí tam skříň */
+  const hit = (q3: Inside, lo: V3, hi: V3, pos: V3): Hole[] | null => probe(shiftInside(q3, pos), lo, hi);
 
   // ── okno a dveře: kreslené kolem úhlu 0 (kruh), nebo na svém místě (elipsa)
   type Patch = { d: V2; w: number; h: number; r: number; in?: { w: number; h: number; r: number } };
@@ -302,8 +308,10 @@ function lay(o: Oval, s: { x0: number; x1: number; h: number; z: number }, skin:
 
   // ── pole mezi přepážkami; přepážka je na jeho konci
   const bays = new Map<string, Unit>();
-  const bay = (v: Flags): Unit => {
-    const id = JSON.stringify(v);
+  const bay = (v: Flags, q3: Inside): Unit => {
+    const xf0 = p - q.back;
+    const bores = roomy ? { beam: hit(q3, [0, -yb, zb - B.h], [30 * q.u, yb, zb], [xf0, 0, 0]), strut: [-1, 1].map((m) => hit(q3, [0, -20 * q.u, zs[0]], [20 * q.u, 20 * q.u, zs[1]], [xf0, m * yS, 0])) } : null;
+    const id = JSON.stringify([v, bores]);
     const old = bays.get(id);
     if (old) return old;
     const k = new Rack(v.cut ? tr("Pole s přerušenou přepážkou") : v.win ? tr("Pole trupu s okny") : tr("Pole trupu"), group);
@@ -335,8 +343,8 @@ function lay(o: Oval, s: { x0: number; x1: number; h: number; z: number }, skin:
     }
     if (v.win) for (const f of [fW, Math.PI - fW]) windowAt(k, f, xw);
     if (roomy) {
-      k.put(beam(), { pos: [xf, 0, 0] });
-      for (const m of [-1, 1]) k.put(strut(), { pos: [xf, m * yS, 0] });
+      if (bores?.beam) k.put(beam(bores.beam), { pos: [xf, 0, 0] });
+      [-1, 1].forEach((m, i) => { const h = bores?.strut[i]; if (h) k.put(strut(h), { pos: [xf, m * yS, 0] }); });
       if (d.level > 1) for (const m of [-1, 1]) {
         const y2 = (a: V2): V2 => (m > 0 ? a : [-a[1], -a[0]]);
         k.put(plate(tr("Závěs podlahového nosníku"), y2(yEnd), zEnd), { pos: [xf, 0, 0] });
@@ -354,8 +362,10 @@ function lay(o: Oval, s: { x0: number; x1: number; h: number; z: number }, skin:
   const parts = Math.max(1, Math.round(n / 10));
   const sizes = Array.from({ length: parts }, (_, i) => Math.floor(((i + 1) * n) / parts) - Math.floor((i * n) / parts));
   const units = new Map<string, Unit>();
-  const section = (m: number, door: "none" | "front" | "rear", first: boolean, mine: Gap[]): Unit => {
-    const id = JSON.stringify([m, door, first, mine.length ? mine.map((g) => [g.x, g.f]) : 0]);
+  const section = (m: number, door: "none" | "front" | "rear", first: boolean, mine: Gap[], q3: Inside): Unit => {
+    // do zápisu jen to, co zasahuje do pásma podlahy a vzpěr: bez soustav zůstanou oddíly stejné
+    const near3 = roomy ? { boxes: q3.boxes.filter((v) => probe({ boxes: [v], rods: [] }, [0, -yb, zs[0]], [m * p, yb, floor + 1]) === null), rods: q3.rods.filter((v) => probe({ boxes: [], rods: [v] }, [0, -yb, zs[0]], [m * p, yb, floor + 1])!.length) } : { boxes: [], rods: [] };
+    const id = JSON.stringify([near3, m, door, first, mine.length ? mine.map((g) => [g.x, g.f]) : 0]);
     const old = units.get(id);
     if (old) return old;
     const k = new Rack(door === "none" ? tr("Oddíl trupu") : tr("Oddíl trupu s dveřmi"), group);
@@ -368,7 +378,7 @@ function lay(o: Oval, s: { x0: number; x1: number; h: number; z: number }, skin:
       const inDoor = hasDoor && (i === j + 1 || i === j + 2);
       const win = windows && !inDoor;
       if (win) wins.push(i * p + xw);
-      k.put(bay({ win, cut: hasDoor && i === j + 1, door: hasDoor && (i === j || i === j + 2) && false }), { pos: [i * p, 0, 0] });
+      k.put(bay({ win, cut: hasDoor && i === j + 1, door: false }, shiftInside(near3, [i * p, 0, 0])), { pos: [i * p, 0, 0] });
     }
     // panely potahu
     seams.forEach((a, i) => {
@@ -412,11 +422,11 @@ function lay(o: Oval, s: { x0: number; x1: number; h: number; z: number }, skin:
       }
     }
     if (roomy) {
-      for (const y of rails) k.put(rail(L - 1), { pos: [0.5, y, 0] });
+      for (const y of rails) { const h = hit(near3, [0, -rw / 2, zb + G], [L - 1, rw / 2, zb + G + B.t], [0.5, y, 0]); if (h) k.put(rail(L - 1, h), { pos: [0.5, y, 0] }); }
       const c0 = Math.ceil(m / 4);
       for (let i = 0; i < edges.length - 1; i++) for (let e = 0; e < c0; e++) {
-        const v = board(i, L / c0);
-        k.put(v.m, { pos: [(e * L) / c0, v.y, 0] });
+        const v = board(i, L / c0, e, near3);
+        if (v) k.put(v.m, { pos: [(e * L) / c0, v.y, 0] });
       }
     }
     if (hasDoor) {
@@ -436,7 +446,7 @@ function lay(o: Oval, s: { x0: number; x1: number; h: number; z: number }, skin:
     const x = X0 + at * p;
     const mine = gaps.filter((g) => g.x > x && g.x <= x + m * p).map((g) => ({ ...g, x: g.x - x, hole: { ...g.hole, a: move(g.hole.a, x), b: move(g.hole.b, x) } }));
     const door = doorN && !i ? "front" : doorN > 1 && i === parts - 1 ? "rear" : "none";
-    root.put(section(m, door, !i, mine), { pos: [x, 0, s.z] });
+    root.put(section(m, door, !i, mine, shiftInside(inside, [x, 0, 0])), { pos: [x, 0, s.z] });
     at += m;
   });
   return { root: root.unit(), x: [X0, X0 + n * p], shapes: shop.shapes, notes };

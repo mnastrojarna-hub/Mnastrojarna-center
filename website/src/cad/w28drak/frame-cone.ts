@@ -3,6 +3,7 @@
  * podle zúžení, tlaková přepážka s výztuhami a podlaha. Díly jsou kreslené na svém místě; opakují se jen spojky.
  */
 import { tr } from "../i18n";
+import { probe, shiftInside, type Inside } from "./frame-clear";
 import { ringAt, type Body, type V2, type V3 } from "./craft";
 import { deg, GLUE as G, Oval, Pen, Rack, type Put, type Shop, type Unit } from "./frame";
 import { dims, type Detail } from "./frame-body";
@@ -10,7 +11,7 @@ import { drill, type Hole } from "./outfit";
 
 const TAU = 2 * Math.PI;
 type Place = { o: Oval; z: number };
-export type ConeIn = { b: Body; x0: number; x1: number; way: "nose" | "tail"; w: number; h: number; d: Detail; holes: readonly Hole[]; shop: Shop; group: string; sheet: number; pressure: boolean };
+export type ConeIn = { b: Body; x0: number; x1: number; way: "nose" | "tail"; w: number; h: number; d: Detail; holes: readonly Hole[]; inside: Inside; notes: string[]; shop: Shop; group: string; sheet: number; pressure: boolean };
 
 /** hmotnost stěny tloušťky `t` mezi dvěma řezy [mm³] */
 export function shellVol(b: Body, x0: number, x1: number, t: number): number {
@@ -183,20 +184,25 @@ export function cone(c: ConeIn): Unit {
       const dep = q.top + 0.5 * fd;
       const t = 2.5 * q.k;
       const xb = x - G - t;
-      k.put(shop.part(tr("Tlaková přepážka"), { x }, "#8f9cab", () => {
+      // stojí-li v jejím místě kabina, přepážka se vynechá
+      const wall = probe(c.inside, [xb, -o.o.a, o.z - o.o.b], [xb + t, o.o.a, o.z + o.o.b]);
+      if (!wall) c.notes.push(tr("{0}: tlaková přepážka se nenakreslila, v jejím místě je kabina nebo skříň", k.name));
+      if (wall) k.put(shop.part(tr("Tlaková přepážka"), { x }, "#8f9cab", () => {
         const pen = new Pen();
         const pts = Array.from({ length: 24 }, (_, j): V2 => { const [y, z] = o.o.at((j * TAU) / 24, dep); return [y, z + o.z]; });
         pen.slab(tr("Deska"), xb, { e: [{ type: "spline", points: pts, closed: true, smooth: true }], area: Math.PI * (o.o.a - dep) * (o.o.b - dep) }, t);
+        pen.f.push(...drill(wall));
         return pen;
       }));
       const m = Math.max(1, Math.floor((o.o.a - dep - 60) / 300));
       for (let j = -m; j <= m; j++) {
         const y = (j * (o.o.a - dep - 60)) / (m + 0.5);
         const hz = (o.o.b - dep) * Math.sqrt(Math.max(0, 1 - ((Math.abs(y) + 20) / (o.o.a - dep)) ** 2)) - 15;
-        if (hz < 80) continue;
-        k.put(shop.part(tr("Výztuha tlakové přepážky"), { hz }, "#a9b4c0", () => new Pen()
+        if (hz < 80 || !wall) continue;
+        const bores = probe(shiftInside(c.inside, [xb - G, y, o.z]), [-40 * q.u, 0, -hz], [0, 18 * q.u, hz]);
+        if (bores) k.put(shop.part(tr("Výztuha tlakové přepážky"), { hz, bores }, "#a9b4c0", () => new Pen()
           .box(tr("Stojina"), [-40 * q.u, 0, -hz], [0, 2 * q.k, hz])
-          .box(tr("Patka"), [-2 * q.k, 2 * q.k, -hz], [0, 18 * q.u, hz])), { pos: [xb - G, y, o.z] });
+          .box(tr("Patka"), [-2 * q.k, 2 * q.k, -hz], [0, 18 * q.u, hz]).bore(bores)), { pos: [xb - G, y, o.z] });
       }
     }
     // podlaha jen v kabině: od přední po zadní tlakovou přepážku
@@ -205,13 +211,19 @@ export function cone(c: ConeIn): Unit {
     const rel = zb - H - o.z;
     const yb = Math.abs(rel) < o.o.b - inner ? o.o.half(rel, inner) - 3 : 0;
     if (!roomy || !before || yb < 300 || isBulk) { boardFrom = isBulk ? x + q.fb + 2 : boardFrom; return; }
-    k.put(shop.part(tr("Podlahový nosník"), { yb }, "#a9b4c0", () => new Pen()
+    const bores = probe(shiftInside(c.inside, [x, 0, zb]), [0, -yb, -H], [30 * q.u, yb, 0]);
+    if (bores) k.put(shop.part(tr("Podlahový nosník"), { yb, bores }, "#a9b4c0", () => new Pen()
       .box(tr("Stojina"), [0, -yb, -H], [2.5 * q.k, yb, 0])
       .box(tr("Horní pásnice"), [2.5 * q.k, -yb, -2.5 * q.k], [30 * q.u, yb, 0])
-      .box(tr("Dolní pásnice"), [2.5 * q.k, -yb, -H], [30 * q.u, yb, -H + 2.5 * q.k])), { pos: [x, 0, zb] });
+      .box(tr("Dolní pásnice"), [2.5 * q.k, -yb, -H], [30 * q.u, yb, -H + 2.5 * q.k]).bore(bores)), { pos: [x, 0, zb] });
     const from = boardFrom || Math.max(c.x0 + 0.5, x - p + q.back);
     const wide = Math.min(...[from, x].map((v) => { const s = at(Math.max(c.x0, v)); const z = zb + 10 * s0 - s.z; return Math.abs(z) < s.o.b - inner ? s.o.half(z, inner) : 0; })) - 8;
-    if (wide > 250) for (const m of [-1, 1]) k.put(shop.part(tr("Podlahová deska"), { len: x - from, wide }, "#cfd4d9", () => new Pen().box(tr("Deska"), [1, 1, 0], [x - from - 1, wide, 10 * s0]), { kg: (wide * (x - from) * 6.5) / 1e6 }), m > 0 ? { pos: [from, 0, zb + G] } : { pos: [from, -wide - 1, zb + G] });
+    if (wide > 250) for (const m of [-1, 1]) {
+      const pos: V3 = [from, m > 0 ? 0 : -wide - 1, zb + G];
+      const size: V3 = [x - from - 1, wide, 10 * s0];
+      const cut = probe(shiftInside(c.inside, pos), [1, 1, 0], size);
+      if (cut) k.put(shop.part(tr("Podlahová deska"), { len: x - from, wide, cut }, "#cfd4d9", () => new Pen().box(tr("Deska"), [1, 1, 0], size).bore(cut), { kg: (wide * (x - from) * 6.5) / 1e6 }), { pos });
+    }
     boardFrom = x;
   });
   return k.unit();

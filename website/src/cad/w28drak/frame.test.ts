@@ -53,7 +53,7 @@ it("křídlo: každé žebro a podélník je samostatný díl, obě strany stejn
   const left = made.doc.components!.find((c) => c.name.startsWith("Kostra křídla") && c.name.includes("levá"))!.name;
   expect(names(right)).toEqual(names(left));
   expect(names(right).filter((n) => n.startsWith("Žebro")).length).toBeGreaterThan(5);
-  expect(names(right).filter((n) => n.startsWith("Podélník")).length).toBeGreaterThan(100);
+  expect(names(right).filter((n) => n.startsWith("Podélník")).length).toBeGreaterThan(40);
   expect(craft.surfs[0].skin).toBe(5); // zadání se nemění
 });
 
@@ -64,6 +64,6 @@ it("ocasní plochy: nosníky, žebra a podélníky; bez konstrukce se nemění",
   const { leaves } = make(`${TAILS}; konstrukce 1`);
   const ribs = leaves.filter((l) => l.comp.name.startsWith("Žebro ocasní plochy"));
   expect(ribs.length).toBeGreaterThan(20);
-  expect(leaves.filter((l) => l.comp.name.startsWith("Podélník levého potahu")).length).toBeGreaterThan(20);
+  expect(leaves.filter((l) => l.comp.name.startsWith("Podélník levého potahu")).length).toBeGreaterThan(5);
   expect(new Set(ribs.map((l) => l.group)).size).toBe(1);
 });
