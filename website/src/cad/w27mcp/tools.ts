@@ -17,7 +17,7 @@ import type { LiveStore } from "../live/php";
 import { encodeQr } from "../qr";
 import { qrPng } from "../w26gui/image-file";
 import { checkScript, type CheckResult } from "./check";
-import { getResult, inlineLink, jobLink, newJobCode, parseScriptLink, putJob, isJobCode, type JobResult, type ScriptJob } from "./link";
+import { getResult, inlineLink, jobLink, loadScriptJob, newJobCode, parseScriptLink, putJob, isJobCode, type JobResult, type ScriptJob } from "./link";
 import { TX, RLANGS, type RLang } from "./texts";
 import { isRemoteOutcome, REMOTE_OUTCOME, remoteOutcomeSchema, remoteOutcomeText, remotePlan, type RemoteOutcome } from "../w28agenti/remote"; // vlna 28 (AG28-03): názvy podle výsledku
 import { noteBug, quiet } from "../w28hlaseni/quiet";
@@ -68,7 +68,7 @@ export function remoteToolDefs(): Json[] {
       name: "start",
       title: "zakázka začít / job start",
       description:
-        "Use this first when the user wants a CAD part, assembly or technical drawing made in MCAD. Returns the binding rules, the mandatory guide chapters, a script template and what this server can and cannot do. | Volej jako první: závazná pravidla, povinné kapitoly návodu, vzor skriptu a co server umí.",
+        "Use this when you are going to write an MCAD script yourself, because the shape does not fit the part fields of the create tools above. Returns the binding rules, the mandatory guide chapters and a script template. Not needed for the create tools. | Jen když píšeš skript sám: pravidla, povinné kapitoly návodu a vzor skriptu.",
       inputSchema: obj({ kind: { type: "string", enum: ["model", "výkres", "sestava", "překreslení", "drawing", "assembly", "redraw"], description: "druh úlohy / kind of job (default model)" }, title: str("název dílu / part name, without customer data", { maxLength: 120 }), lang: LANG }),
       outputSchema: out({ kind: { type: "string" }, rules: { type: "string" }, rules_url: { type: "string" }, template: { type: "string" } }, ["rules", "template"]),
       annotations: { title: "MCAD: job start", ...RO },
@@ -93,7 +93,7 @@ export function remoteToolDefs(): Json[] {
       name: "kontrola_zapisu",
       title: "kontrola zápisu skriptu / script syntax check",
       description:
-        "Use this on every MCAD script before giving the user a link. Runs the same parser as MCAD and really executes 2D drafting commands; it does not compute 3D geometry. Fix the script until there are 0 errors. | Přesná kontrola zápisu stejným parserem; 2D příkazy skutečně provede, 3D těleso nepočítá.",
+        "Use this on an MCAD script you wrote, before otevrit (the create tools check their script themselves). Runs the same parser as MCAD and really executes 2D drafting commands; it does not compute 3D geometry. Fix the script until there are 0 errors. | Přesná kontrola zápisu stejným parserem; 2D příkazy skutečně provede, 3D těleso nepočítá.",
       inputSchema: obj({ script: SCRIPT, lang: LANG }, ["script"]),
       outputSchema: out({ syntax_ok: { type: "boolean" }, commands: { type: "integer" }, errors: { type: "integer" }, warnings: { type: "integer" }, issues: ISSUES }, ["syntax_ok", "errors", "warnings", "issues"]),
       annotations: { title: "MCAD: syntax check", ...RO },
@@ -102,7 +102,7 @@ export function remoteToolDefs(): Json[] {
       name: "otevrit",
       title: "otevřít a přepočítat v MCADu / open and compute in MCAD",
       description:
-        "Use this when the script passes kontrola_zapisu. Stores an encrypted copy of the script and returns a link and QR code; the link stops working after 10 days. When the user opens it, MCAD computes the script in the browser and shows the 3D model, drawings and log. Anyone with the link can see the content. A script with errors gets no link. | Odkaz a QR, který skript v prohlížeči sám přepočítá.",
+        "Use this for a script you wrote, once it passes kontrola_zapisu. Stores an encrypted copy of the script and returns a link and QR code; the link stops working after 10 days. When the user opens it, MCAD computes the script in the browser and shows the 3D model, drawings and log. Anyone with the link can see the content. A script with errors gets no link. | Odkaz a QR, který skript v prohlížeči sám přepočítá.",
       inputSchema: obj({ script: SCRIPT, title: str("název pro člověka / title shown to the user", { maxLength: 120 }), lang: LANG }, ["script"]),
       outputSchema: out({ url: { type: "string" }, code: { type: "string" }, expires: { type: "string" }, returns_result: { type: "boolean" }, issues: ISSUES }),
       annotations: { title: "MCAD: open in browser", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
@@ -110,8 +110,8 @@ export function remoteToolDefs(): Json[] {
     {
       name: "stav",
       title: "zakázka stav / job status",
-      description: "Use this after the user has opened the link from otevrit. Returns the real result computed by MCAD in the browser (log, errors, files) or says that nobody has opened it yet. | Skutečný výsledek přepočtu z prohlížeče, nebo že odkaz ještě nikdo neotevřel.",
-      inputSchema: obj({ code: str("kód nebo celý odkaz z nástroje otevrit / code or link from otevrit", { maxLength: 8000 }), lang: LANG }, ["code"]),
+      description: "Use this after the user has opened an MCAD link from any of these tools. Returns the real result computed by MCAD in the browser (log, errors, files) or says that nobody has opened it yet. | Skutečný výsledek přepočtu z prohlížeče, nebo že odkaz ještě nikdo neotevřel.",
+      inputSchema: obj({ code: str("kód nebo celý odkaz, který vrátil některý nástroj / code or link returned by any of these tools", { maxLength: 8000 }), lang: LANG }, ["code"]),
       outputSchema: out({ state: { type: "string", enum: ["waiting", "running", "done", "failed", "unknown"] }, browser_reports: { type: "object" } }, ["state"]),
       annotations: { title: "MCAD: job status", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
@@ -333,12 +333,24 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
 /** nástroj podle výsledku: skript → kontrola zápisu → odkaz; chybějící údaje se vrátí, nic se nedomýšlí */
 async function outcomeCall(name: RemoteOutcome, args: Json, lang: RLang, d: ToolDeps): Promise<ToolOut> {
   const t = TX[lang];
+  let title = "";
+  // odkaz z dřívějška místo skriptu: uživatel má odkaz, ne příkazy
+  if (typeof args.code === "string" && args.code.trim() && !args.script) {
+    const raw = args.code.trim();
+    const l = isJobCode(raw) ? { code: raw } : parseScriptLink(raw);
+    if (!l) return fail(t.stBad, lang);
+    const job = await loadScriptJob(d.store, l).catch((bug0) => quiet(bug0, "tools.outcomeCode", null));
+    if (!job) return fail(t.stNone, lang, t.next.open);
+    const { code: _code, ...rest } = args;
+    args = { ...rest, script: job.script };
+    title = job.title;
+  }
   const p = remotePlan(name, args);
   if ("missing" in p) {
     const part = p.part ? [`part: ${JSON.stringify(p.part)}`] : [];
     return { text: [`✗ ${t.needsInput}`, ...p.missing.map((m) => `- ${m}`), ...part].join("\n"), structured: { ok: false, verified: false, next: t.next.needs, status: "needs_input", missing: p.missing, ...(p.part ? { part: p.part } : {}) }, isError: true, head: { cmd: "fail", open: p.missing.length, next: t.next.needs } };
   }
-  const o = await callRemoteTool("otevrit", { script: p.script, title: p.title, lang }, lang, d);
+  const o = await callRemoteTool("otevrit", { script: p.script, title: p.title || title, lang }, lang, d);
   const notes = [...(p.repairs.length ? [t.repaired, ...p.repairs.map((x) => `- ${x}`)] : []), ...(p.assumed.length ? [t.assumed, ...p.assumed.map((x) => `- ${x}`)] : [])];
   return { ...o, text: [o.text, ...notes, "", "```mcad", p.script, "```"].join("\n"), structured: { ...o.structured, status: o.isError ? "needs_input" : "link_ready", script: p.script, assumed: p.assumed, repaired: p.repairs } };
 }
