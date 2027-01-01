@@ -1,6 +1,6 @@
 # Balíček pro oponenta: návrh série G2 (před výsledky) a průběžný výsledek série G1
 
-Stav 1. 1. 2027, 15:30 UTC. Série G2 právě běží na kartě; tenhle balíček jde ven dřív než výsledky, aby šel
+Stav 1. 1. 2027, 15:20 UTC. Série G2 právě běží na kartě; tenhle balíček jde ven dřív než výsledky, aby šel
 posoudit návrh a meze, dokud je nejde přizpůsobit číslům. Podrobnosti: [deník 15](../docs/15-adn-r-vyzkumna-vetev.md),
 kapitoly 5 a 7. Seznam převzatých dílů: [dokument 16](../docs/16-plan-stavby.md).
 
