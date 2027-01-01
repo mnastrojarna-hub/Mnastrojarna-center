@@ -13,6 +13,8 @@ export const OPS: { [K in OpKind]: K extends CalcKind ? "calc" : Why } = {
   doc: "doc", open: "doc", new: "doc", meta: "doc", job: "doc", cloud: "doc", issue: "doc", view: "doc", strict: "doc", select: "doc", pop: "doc",
   features: "model", feature: "model", entities: "model", constraints: "model", dims: "model", sketchOn: "model", body: "model", library: "model", insert: "model", pneuPart: "model", edit: "model", asm: "model", surf: "model", functional: "model",
   drawing: "drawing", drawingCmd: "drawing", draft: "drawing", api: "info", status: "info", info: "info", reference: "info",
+  // knihovna materiálů a převody: hodnoty z norem, zdroj a rozptyl nese každý řádek výpisu sám (NM28)
+  material: "info",
   // přesná geometrie modelu a její porovnání, ne fyzikální výpočet; přesnost mají ve vlastním výpisu
   measure: "geometry", clash: "geometry", check: "geometry", compare: "geometry", dfm: "geometry", develop: "geometry", out: "output", handover: "output",
 };

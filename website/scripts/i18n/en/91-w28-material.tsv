@@ -1,0 +1,225 @@
+– = údaj nemám. Hodnoty platí pro uvedený stav a tloušťku; u plastů, karbidů a keramiky jsou typické, ne zaručené.	– = no data. Values apply to the stated condition and thickness; for plastics, carbides and ceramics they are typical, not guaranteed.
+‹ zpět na seznam	‹ back to the list
+{0} {1} je mimo tabulku ({2} až {3}) a program ji neodhaduje	{0} {1} is outside the table ({2} to {3}) and the program does not guess it
+{0} nerozlišuje tento materiál od: {1}	{0} does not distinguish this material from: {1}
+{0}: obvykle dosáhne	{0}: usually achieves
+11 523, 1.2379, SUS304, 4140, POM-C…	11 523, 1.2379, SUS304, 4140, POM-C…
+a dalších {0} – zpřesněte hledání	{0} more – refine the search
+aspoň	at least
+bez protějšku v {0}: {1}	no equivalent in {0}: {1}
+bronzy	bronzes
+broušení	grinding
+cementování	carburizing
+dobrá	good
+dobrá ve stavu po žíhání	good when annealed
+dosáhne: {0}	achieved by: {0}
+drsnost musí být kladné číslo	roughness must be a positive number
+dřívější značka	former designation
+elektroerozivní obrábění	electrical discharge machining
+Filtr podle vlastností (0 = nezadáno)	Filter by properties (0 = not set)
+frézování	milling
+GOST 2789 má třídy 1 až 14	GOST 2789 has classes 1 to 14
+Hledat materiál podle označení v kterékoli normě	Find a material by its designation in any standard
+hliník a jeho slitiny	aluminium and its alloys
+hoblování	planing
+honování	honing
+HRC tabulka v tomto místě nemá (stupnice začíná na 20 HRC)	the table has no HRC here (the scale starts at 20 HRC)
+hustota nasucho {0} g/cm³, napuštěno olejem {1} g/cm³	density dry {0} g/cm³, oil-impregnated {1} g/cm³
+Hustota plného materiálu	Density of the solid material
+hustota spékaného dílu nasucho a napuštěného olejem z pórovitosti a hustoty plného materiálu	density of a sintered part, dry and oil-impregnated, from the porosity and the density of the solid material
+Hustota z pórovitosti	Density from porosity
+chybí hodnota – třeba převod drsnost Ra 1.6	value missing – e.g. convert roughness Ra 1.6
+chybí označení materiálu – třeba materiál {0} 11 523	material designation missing – e.g. material {0} 11 523
+chybí, co hledat – třeba materiál hledat 11 523, nebo materiál hledat skupina nerez Rm 500	nothing to search for – e.g. material find 11 523, or material find group stainless Rm 500
+jen jeden zdroj – před použitím ověřte	a single source only – verify before use
+jen jeden zdroj: {0}	a single source only: {0}
+jiná označení: {0}	other designations: {0}
+jiné názvy: {0}	other names: {0}
+kalení	hardening
+ke svařování se nepoužívá	not used for welding
+konstrukční oceli	structural steels
+kování	forging
+krátce nejvýš	short-term maximum
+lapování	lapping
+leštění	polishing
+lití do kokily	permanent mould casting
+lití do písku	sand casting
+litiny	cast irons
+materiál „{0}“ v knihovně není	material "{0}" is not in the library
+Materiál (nepovinné)	Material (optional)
+Materiály	Materials
+Materiály a převody	Materials and conversions
+mědi	coppers
+mez kluzu	yield strength
+modul pružnosti	modulus of elasticity
+mosazi	brasses
+najde materiál podle kteréhokoli označení (W.Nr., EN, DIN, ČSN, JIS, AISI, UNS, GOST, BS, AFNOR, název plastu) nebo podle vlastností	finds a material by any designation (W.Nr., EN, DIN, ČSN, JIS, AISI, UNS, GOST, BS, AFNOR, plastic name) or by properties
+najde materiál podle označení v kterékoli normě, porovná ho a vloží do dílu; převody tvrdosti a drsnosti	finds a material by its designation in any standard, compares it and inserts it into the part; hardness and roughness conversions
+nalezeno: {0}	found: {0}
+napište hodnotu a stupnici – třeba převod tvrdost 45 HRC (HV, HB, HRC, HRB, HRA, MPa)	write a value and a scale – e.g. convert hardness 45 HRC (HV, HB, HRC, HRB, HRA, MPa)
+Napište označení z výkresu v jakékoli normě, nebo vyberte skupinu. V knihovně je {0} materiálů.	Type the designation from the drawing in any standard, or pick a group. The library holds {0} materials.
+napište pórovitost a hustotu plného materiálu – třeba převod pórovitost 20 % hustota 8.8	write the porosity and the density of the solid material – e.g. convert porosity 20 % density 8.8
+nasákavost	water absorption
+nejbližší odpovídající značka v jiné normě, čím se liší a z jakých zdrojů; nikdy ne „totožná“	nearest equivalent grade in another standard, how it differs and from which sources; never "identical"
+nejbližší odpovídající, ne totožné	nearest equivalent, not identical
+nejhrubší, která předpis ještě splní	the coarsest that still meets the requirement
+nejnižší teplota použití	minimum service temperature
+nejvýš	at most
+nejvýš {0} HB	at most {0} HB
+nejvyšší teplota použití	maximum service temperature
+nerezy a žáruvzdorné oceli	stainless and heat-resistant steels
+nerozumím „{0}“ – napište Ra 1.6, Rz 10, N7, 63 uin, RMS 1.8, ∇∇, třída 7 (GOST) nebo způsob obrábění (broušení)	cannot read "{0}" – write Ra 1.6, Rz 10, N7, 63 uin, RMS 1.8, ∇∇, class 7 (GOST) or a machining process (grinding)
+nic neodpovídá – materiál s neznámou hodnotou podmínku nesplní	nothing matches – a material with an unknown value does not meet the condition
+Nic takového v knihovně není. Neznámou hodnotu filtr nepustí.	Nothing like that is in the library. The filter does not let unknown values through.
+niklové slitiny	nickel alloys
+nitridování	nitriding
+normalizačně žíháno (+N)	normalized (+N)
+normalizační žíhání	normalizing
+normu „{0}“ neznám – W.Nr., EN, DIN, ČSN, JIS, AISI, UNS, GOST, BS, AFNOR	unknown standard "{0}" – W.Nr., EN, DIN, ČSN, JIS, AISI, UNS, GOST, BS, AFNOR
+obrobitelnost	machinability
+obtížná	difficult
+oceli k cementování a k nitridování	case-hardening and nitriding steels
+oceli k zušlechťování	quenched and tempered steels
+oceli nástrojové	tool steels
+oceli uhlíkové	carbon steels
+Odebrat {0} z porovnání	Remove {0} from the comparison
+Odebrat z porovnání	Remove from comparison
+odpovídající značku žádný zdroj neuvádí	no source gives a corresponding grade
+olej	oil
+omezená, doporučený předehřev	limited, preheating recommended
+omílání	tumbling
+otevřená pórovitost	open porosity
+Označení do dílu, razítka a kusovníku	Designation for the part, title block and BOM
+Označení v jiných normách	Designations in other standards
+pevnost MPa	strength MPa
+pevnost podle stavu a tloušťky	strength by condition and thickness
+Pevnost podle stavu a tloušťky	Strength by condition and thickness
+pevnost pro tloušťku {0} mm	strength for thickness {0} mm
+pevnost přibližně {0} MPa	strength approx. {0} MPa
+pevnost tabulka v tomto místě nemá	the table has no strength here
+pevnost v ohybu	flexural strength
+pevnost v radiálním tlaku K	radial crushing strength K
+pevnost v tahu	tensile strength
+pevnost v tlaku	compressive strength
+plasty	plastics
+Platí pro nelegované a nízkolegované oceli, přesnost ±1 HRC. Převod nenahrazuje měření tou stupnicí, která je předepsaná.	Applies to unalloyed and low-alloy steels, accuracy ±1 HRC. A conversion does not replace a measurement on the specified scale.
+plynule lito	continuously cast
+po spékání	as sintered
+po zakalení	after hardening
+podíl pojiva	binder content
+podle označení EN	according to the EN designation
+podobné: {0}	similar: {0}
+POM-C × POM-H: homopolymer (POM-H) je o něco pevnější, tužší a tvrdší; kopolymer (POM-C) lépe snáší horkou vodu, louhy a trvalé teplo a má menší sklon k pórům uprostřed silných tyčí.	POM-C × POM-H: the homopolymer (POM-H) is slightly stronger, stiffer and harder; the copolymer (POM-C) withstands hot water, alkalis and continuous heat better and is less prone to centre-line porosity in thick rods.
+popouštění	tempering
+Pórovitost	Porosity
+pórovitost musí být 0 až 60 % a hustota kladná	porosity must be 0 to 60 % and density positive
+porovnání potřebuje dva až šest materiálů oddělených středníkem – materiál porovnat POM-C; POM-H	a comparison needs two to six materials separated by semicolons – material compare POM-C; POM-H
+porovnání složení – zkontrolujte atest	composition compared – check the certificate
+Použití: konstrukční díly lisované a spékané z prášku. Pevnost roste s hustotou; H = zakaleno a popuštěno.	Use: structural parts pressed and sintered from powder. Strength rises with density; H = hardened and tempered.
+Použití: samomazná pouzdra a ložiska. Olej vyplní nejméně 90 % otevřených pórů; hodnoty platí pro nasucho.	Use: self-lubricating bushes and bearings. Oil fills at least 90 % of the open pores; values apply to the dry state.
+Pozor: {0} je nástrojová ocel, pro vysokolegované nástrojové oceli tabulka není – hodnoty ber jako orientační.	Caution: {0} is a tool steel and there is no table for high-alloy tool steels – take the values as approximate.
+protahování	broaching
+protlačování	extrusion
+přesné lití	investment casting
+Převést na	Convert to
+převod drsnosti Ra, N1–N12, µin, RMS a starých značek; Rz jen jako rozsah; řekne, čím se drsnosti dosáhne	converts roughness Ra, N1–N12, µin, RMS and old symbols; Rz only as a range; tells which process achieves it
+převod platí jen pro nelegované a nízkolegované oceli	the conversion applies to unalloyed and low-alloy steels only
+převod tvrdosti HV, HB, HRC, HRB, HRA a pevnosti v MPa podle EN ISO 18265 pro nelegované a nízkolegované oceli; pro jiný materiál, Shore a mimo tabulku převod odmítne	converts hardness HV, HB, HRC, HRB, HRA and strength in MPa to EN ISO 18265 for unalloyed and low-alloy steels; refuses other materials, Shore and values outside the table
+Přidat {0} k porovnání	Add {0} to the comparison
+Přidat k porovnání	Add to comparison
+Ra (přepočet)	Ra (converted)
+Ra a Rz nemají pevný poměr: rozsah platí pro třískově obráběné plochy, na výkres pište veličinu, která se bude měřit.	Ra and Rz have no fixed ratio: the range applies to machined surfaces; put on the drawing the parameter that will be measured.
+Ra k této třídě (mimo diagram)	Ra for this class (outside the chart)
+RMS (Rq) je vždy větší nebo rovno Ra; poměr {0} platí jen pro sinusový profil, skutečný povrch se liší	RMS (Rq) is always greater than or equal to Ra; the ratio {0} holds only for a sinusoidal profile, a real surface differs
+rozdíl složení ({0} × EN/DIN): {1}	difference in composition ({0} × EN/DIN): {1}
+rozpouštěcí žíhání	solution annealing
+rozsah Rz – Ra {0} µm je mimo diagram	Rz range – Ra {0} µm is outside the chart
+Rz (rozsah)	Rz (range)
+Rz {0} µm leží mimo diagram, rozsah Ra k němu nemám	Rz {0} µm is outside the chart, no Ra range for it
+řezání laserem	laser cutting
+řezání pilou	sawing
+řezání plamenem	flame cutting
+Shore se na Vickers, Brinell ani Rockwell nepřevádí: měří pružné zatlačení do plastu a pryže, převodní tabulka neexistuje. Porovnávejte Shore jen se Shore téže stupnice	Shore does not convert to Vickers, Brinell or Rockwell: it measures elastic indentation of plastics and rubber and no conversion table exists. Compare Shore only with the same Shore scale
+skupina „{0}“ v knihovně není – jsou: {1}	group "{0}" is not in the library – available: {1}
+slinuté karbidy	cemented carbides
+Složení [%]	Composition [%]
+složení [%]: {0}	composition [%]: {0}
+složení uhlíku a hlavních prvků je podle zdrojů shodné	carbon and main alloying elements agree according to the sources
+soustružení	turning
+spékané ocelové díly kalené	sintered steel parts, hardened
+spékané železné a ocelové díly	sintered iron and steel parts
+spékané železo na samomazná ložiska	sintered iron for self-lubricating bearings
+spékaný bronz na samomazná ložiska	sintered bronze for self-lubricating bearings
+staré značky ∇	old ∇ symbols
+Stav „{0}“ patří k objednávce, v knihovně se hledá značka bez něj.	Condition "{0}" belongs to the order; the library is searched by the grade without it.
+stejné označení mají i: {0}	the same designation is also used for: {0}
+Stupnice	Scale
+stupnici „{0}“ neznám – HV, HB, HRC, HRB, HRA, MPa	unknown scale "{0}" – HV, HB, HRC, HRB, HRA, MPa
+superfinišování	superfinishing
+svařitelnost	weldability
+tabulka platí jen pro nelegované a nízkolegované oceli; pro „{0}“ převod nemám a neodhaduji ho	the table applies to unalloyed and low-alloy steels only; for "{0}" there is no conversion and the program does not guess it
+tažnost	elongation
+technická keramika	technical ceramics
+teplota tavení	melting temperature
+termomechanicky válcováno (+M)	thermomechanically rolled (+M)
+titanové slitiny	titanium alloys
+tlakové lití	die casting
+tloušťka nad {0} mm	thickness over {0} mm
+Trojúhelníky jsou podle JIS; ČSN a DIN 3141 měly vlastní řady, u starého výkresu ověřte normu.	The triangles follow JIS; ČSN and DIN 3141 had their own series – check the standard of an old drawing.
+tření po oceli za sucha	dry friction against steel
+třída GOST 1 až 14	GOST class 1 to 14
+třída N – řada končí u Ra 50 µm	N grade – the series ends at Ra 50 µm
+třída N (ISO 1302)	N grade (ISO 1302)
+třída N{0} neexistuje – řada je N1 až N12	grade N{0} does not exist – the series is N1 to N12
+třída N1 až N12	grade N1 to N12
+tvrdost {0} HRC	hardness {0} HRC
+tvrdost Brinell	Brinell hardness
+tvrdost Rockwell A	Rockwell A hardness
+tvrdost Shore D	Shore D hardness
+tvrdost Vickers	Vickers hardness
+tyč z polotovaru	bar stock
+typická hodnota	typical value
+Typické hodnoty výrobců při 23 °C, ne zaručené; polyamidy vlhkostí měknou a mění rozměr.	Typical manufacturer values at 23 °C, not guaranteed; polyamides soften and change size with moisture.
+Údaj nemám – žádný čtený zdroj ho neuvádí.	No data – none of the sources read states it.
+údaj nemám: {0}	no data: {0}
+V dílu je: {0}	The part has: {0}
+V sestavě se materiál zadává jednotlivým dílům.	In an assembly the material is set on the individual parts.
+válcování a tažení za studena	cold rolling and drawing
+válcování za tepla	hot rolling
+válcováno	rolled
+válečkování	roller burnishing
+vlastnosti podle stavu a tloušťky, tepelné zpracování, svařitelnost, složení a zdroje; porovnání dvou až šesti materiálů	properties by condition and thickness, heat treatment, weldability, composition and sources; comparison of two to six materials
+Vloženo do dílu	Inserted into the part
+Vložit do dílu	Insert into part
+všechny	all
+vyberte normu	choose a standard
+Vybrat z materiálové knihovny…	Choose from the material library…
+výpočet pevnosti počítá: {0}	strength analysis uses: {0}
+výpočet pevnosti: mez kluzu se zadá ručně (Re=, Rm=)	strength analysis: enter the yield strength yourself (Re=, Rm=)
+Výpočet z plné hustoty {0} g/cm³ a pórovitosti {1} %; olej 0,9 g/cm³ vyplní 90 % otevřených pórů (ISO 5755).	Calculated from solid density {0} g/cm³ and porosity {1} %; oil at 0.9 g/cm³ fills 90 % of the open pores (ISO 5755).
+vystružování	reaming
+vyvrtávání	boring
+zakaleno a popuštěno	hardened and tempered
+zapíše materiál z knihovny do dílu, razítka a kusovníku; když program hustotu značky nezná, vezme ji z knihovny	writes a library material into the part, title block and BOM; if the program does not know the grade's density, it takes it from the library
+Zaručené hodnoty se mezi normami liší; před záměnou porovnejte mez kluzu, tloušťku, tepelné zpracování a atest.	Guaranteed values differ between standards; before substituting, compare yield strength, thickness, heat treatment and the certificate.
+zaručené minimum	guaranteed minimum
+zdroj: {0}	source: {0}
+Zdroje ({0})	Sources ({0})
+zhoršená i po žíhání	impaired even after annealing
+značek je víc, liší se jakostí nebo rozsahem složení: vyberte podle předepsané pevnosti	there are several grades, differing in quality or composition range: choose by the required strength
+značky jsou jeden až čtyři trojúhelníky	the symbols are one to four triangles
+způsob obrábění	machining process
+zušlechtěno (+QT)	quenched and tempered (+QT)
+žíhání na měkko	soft annealing
+žíháno	annealed
+žíháno na měkko	soft annealed
+zdroje označení: {0}	sources of the designations: {0}
+zdroje označení ({0}): {1}	sources of the designations ({0}): {1}
+Rz jen jako rozsah	Rz as a range only
+jen nelegované a nízkolegované oceli	unalloyed and low-alloy steels only
+#!dynamic
+materiály a převody: {0}	materials and conversions: {0}
+ověř označení (materiál hledat <část názvu>), stupnici a rozsah tabulky; co knihovna nemá, doplň z normy nebo atestu a neodhaduj	check the designation (material find <part of the name>), the scale and the table range; take what the library lacks from the standard or certificate and do not guess
+materiál se do dílu nezapsal: {0}	the material was not written to the part: {0}
+napiš označení tak, jak ho vypíše materiál hledat, nebo ho zapiš jen do razítka (materiál <označení>) a hustotu zadej zvlášť	write the designation as material find lists it, or write it to the title block only (material <designation>) and enter the density separately
+Materiály a převody (materiál hledat | převod | údaje | porovnat | použít, převod …)	Materials and conversions (material find | convert | data | compare | use, convert …)

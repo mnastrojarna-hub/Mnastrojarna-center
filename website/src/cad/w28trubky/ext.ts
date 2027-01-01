@@ -5,7 +5,6 @@ import { registerExt, setExtTool } from "../ext/registry";
 import { noteFeatureInfo } from "../feature-notes";
 import { tr } from "../i18n";
 import type { BoolMode } from "../types";
-import { benderOf } from "./bender";
 import { pathHint } from "./path";
 import { BENT, END_NUMS, ENDS, endKey, endLabel, holesHint, SECTIONS, sectionLabel, tubeSpec } from "./spec";
 import type { ExtParam } from "../ext/registry";
@@ -64,7 +63,7 @@ registerExt({
   ],
   build: async (d, ctx) => {
     const spec = tubeSpec(d, (id) => ctx.sketches.get(id) ?? [...ctx.sketches.values()].find((s) => s.name === id));
-    const { tubeSolid } = await import("./solid");
+    const [{ tubeSolid }, { benderOf }] = await Promise.all([import("./solid"), import("./bender")]); // bender nese materiály – až při stavbě
     const tool = tubeSolid(spec);
     const b = benderOf(spec, ctx.doc);
     noteFeatureInfo(tr("rozvinutá délka {0} mm, ohybů {1}", fmt(b.part - b.grow), b.lra.rows.length), { length: b.part - b.grow, blank: b.blank, bends: b.lra.rows.length });

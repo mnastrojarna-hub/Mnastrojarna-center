@@ -17,7 +17,7 @@ export const USAGE: Record<string, Map<string, { rank: number; big: boolean }>> 
   sheet: T("*base *cut *form | *bend | *sheet.unfold *out | *sheet.shape *sheet.unrollFace"),
   weld: T("*profile | *joint | *bead *weld.symbol | *out"),
   asm: T("*ins *library *newpart | *gz *delete *sub | *mates | *clash *out | *norm | *motion | *derived"),
-  tools: T("*measure *section filter check calc | *job.checks *job.lists | *params | *moldtools"),
+  tools: T("*measure *section filter check calc materials | *job.checks *job.lists | *params | *moldtools"),
   view: T("*fit *grid *proj light | *std | *style | color bg mouse"),
   drawing: T("*drw *drwOpen | *job.dims *job.template"),
   data: T("*open *save *importAsm | *export | *asm | *program | *job.job *job.handover | *ex"),

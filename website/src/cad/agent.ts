@@ -75,6 +75,7 @@ import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
 import { DFM_COMMANDS, parseDfmLine } from "./w26vyroba/dfm-parse";
 import { parseStrengthLine, STRENGTH_COMMANDS } from "./w28pevnost/parse";
+import { MATERIAL_COMMANDS, parseMaterialLine } from "./w28material/parse";
 import { FLOW_COMMANDS, parseFlowLine } from "./w28potrubi/parse";
 import { HEAT_COMMANDS, parseHeatLine } from "./w28teplo/parse";
 import { CHANNEL_COMMANDS, parseChannelLine } from "./w28kanaly/parse";
@@ -221,6 +222,7 @@ export type AgentOp =
   | { k: "strength"; cmd: import("./w28pevnost/parse").StrengthCmd; line: number }
   /** vlna 28 (SI28-02): tlaková ztráta potrubí, čerpadlo a hydraulický válec (w28potrubi/) */
   | { k: "flow"; cmd: import("./w28potrubi/parse").FlowCmd; line: number }
+  | { k: "material"; cmd: import("./w28material/parse").MaterialCmd; line: number }
   /** vlna 28 (SI28-03): vedení tepla v dílu, ohřev v čase a tepelné napětí (w28teplo/) */
   | { k: "heat"; cmd: import("./w28teplo/parse").HeatCmd; line: number }
   | { k: "couple"; cmd: import("./w28soubeh/parse").CoupleCmd; line: number }
@@ -915,6 +917,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (hydro) {
         endBlock();
         ops.push({ k: "hydro", cmd: hydro, line: no });
+        return;
+      }
+      // materiálová knihovna a převody (vlna 28, NM28) – null = jiný příkaz, i `materiál <označení>` do razítka
+      const material = parseMaterialLine(line);
+      if (material) {
+        endBlock();
+        ops.push({ k: "material", cmd: material, line: no });
         return;
       }
       // potrubí a hydraulika (vlna 28, SI28-02) – null = jiný příkaz
@@ -2398,6 +2407,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...DFM_COMMANDS,
   ...STRENGTH_COMMANDS,
   ...FLOW_COMMANDS,
+  ...MATERIAL_COMMANDS,
   ...HEAT_COMMANDS,
   ...TUNNEL_COMMANDS,
   ...COUPLE_COMMANDS,

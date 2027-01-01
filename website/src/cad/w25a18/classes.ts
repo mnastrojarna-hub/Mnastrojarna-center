@@ -81,10 +81,10 @@ export const FIRST_WORD: Record<string, Cat> = {
   // sestava a pohyb
   sestava: "sestava", vložit: "sestava", kolize: "sestava", pohyb: "pohyb",
   // kontrola, zakázka
-  měřit: "kontrola", měřicí: "kontrola", naměřeno: "kontrola", stav: "kontrola", kontrola: "kontrola", přepočítat: "kontrola", vyrobitelnost: "kontrola", pevnost: "kontrola", souběh: "kontrola", tisk: "kontrola", potrubí: "kontrola", hydraulika: "kontrola", teplo: "kontrola", tunel: "kontrola", proudění: "kontrola", pneumatika: "kontrola", obvod: "kontrola", drak: "sestava", součinitele: "kontrola", zatížení: "kontrola", soustava: "kontrola", let: "kontrola", kabina: "kontrola", stroj: "kontrola", podmínka: "výkres", podmínky: "výkres", tolerance: "výkres", barvy: "výkres", barevná: "výkres", bez: "výkres",
+  měřit: "kontrola", měřicí: "kontrola", naměřeno: "kontrola", stav: "kontrola", kontrola: "kontrola", přepočítat: "kontrola", vyrobitelnost: "kontrola", pevnost: "kontrola", souběh: "kontrola", tisk: "kontrola", potrubí: "kontrola", převod: "kontrola", hydraulika: "kontrola", teplo: "kontrola", tunel: "kontrola", proudění: "kontrola", pneumatika: "kontrola", obvod: "kontrola", drak: "sestava", součinitele: "kontrola", zatížení: "kontrola", soustava: "kontrola", let: "kontrola", kabina: "kontrola", stroj: "kontrola", podmínka: "výkres", podmínky: "výkres", tolerance: "výkres", barvy: "výkres", barevná: "výkres", bez: "výkres",
   zakázka: "zakázka", přísně: "zakázka", předat: "zakázka", zadání: "zakázka", nahlásit: "zakázka",
   // soubor a dokument
-  nový: "dokument", nová: "dokument", název: "dokument", hustota: "dokument", záložky: "dokument", záložka: "dokument", zavřít: "dokument",
+  materiál: "dokument", nový: "dokument", nová: "dokument", název: "dokument", hustota: "dokument", záložky: "dokument", záložka: "dokument", zavřít: "dokument",
   otevřít: "soubor", uložit: "soubor", export: "soubor", exporty: "soubor", výstupy: "soubor", aktualizovat: "soubor", rodina: "soubor", sdílet: "soubor", odkaz: "soubor", mezipaměť: "soubor",
   // úpravy stromu
   smazat: "úpravy", upravit: "úpravy", potlačit: "úpravy", zapnout: "úpravy", přejmenovat: "úpravy", přesunout: "úpravy",
