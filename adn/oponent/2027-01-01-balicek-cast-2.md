@@ -127,12 +127,14 @@ potom pravidla. Číslo je odvození na neviděných dvojicích, když síť dos
 | bez paměti, 2 000 | 100 % | 98,9 / 95,6 / 97,9 % |
 | bez paměti, 5 000 | 99,9 až 100 % | 59,3 / 58,8 / 47,9 % |
 | bez paměti, 10 000 | 99,8 až 99,9 % | 18,9 / 18,7 / 12,5 % |
+| bez paměti, 2 000, vše naráz od prvního kroku | 100 % | 87,5 / zatím není / zatím není |
+| s pamětí, 2 000 | čte | 94,8 / zatím není / zatím není |
 | s pamětí, 20 000 | čte | 99,9 / 99,6 / 99,8 % |
 | s pamětí, 60 000 | čte | 99,3 / 99,5 / 99,9 % |
 
 **Co tvrdím:** čím víc faktů síť drží ve vahách, tím hůř odvozuje, i když fakta zná; chyba je v odvození samém.
-**Slabá místa:** chybí šířka 128 (mez C3: místo, nebo potíž učení), síť s pamětí při 2 000 věcech a kontrola, že
-učení doběhlo (C5). Síť bez paměti prošla dvěma fázemi; pokles může být i tím, že fáze faktů ztížila pozdější
+**Slabá místa:** chybí šířka 128 (mez C3: místo, nebo potíž učení) a kontrola, že učení doběhlo (C5). Síť
+s pamětí při 2 000 věcech je zatím z jednoho losování (94,8 %, tedy o 4 body méně než síť bez paměti). Síť bez paměti prošla dvěma fázemi; pokles může být i tím, že fáze faktů ztížila pozdější
 učení pravidel.
 
 ## 9. Skládání dvou kroků po delším učení (N3b, průběžné)

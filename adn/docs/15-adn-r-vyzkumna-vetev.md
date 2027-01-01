@@ -2041,7 +2041,9 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
 | bez paměti, 2 000 věcí | 100 % | 98,9 / 95,6 / 97,9 % |
 | bez paměti, 5 000 věcí | 99,9 až 100 % | 59,3 / 58,8 / 47,9 % |
 | bez paměti, 10 000 věcí | 99,8 až 99,9 % | 18,9 / 18,7 / 12,5 % |
-| bez paměti, 20 000 věcí | 85,2 % (pod 90 %, do mezí se nepočítá) | 13,6 / zatím není / zatím není |
+| bez paměti, 20 000 věcí | 85,2 a 89,0 % (pod 90 %, do mezí se nepočítá) | 13,6 / 9,3 / zatím není |
+| bez paměti, 2 000 věcí, fakta i pravidla naráz od prvního kroku | 100 % | 87,5 / zatím není / zatím není |
+| s pamětí, 2 000 věcí | čte z paměti | 94,8 / zatím není / zatím není |
 | s pamětí, 20 000 věcí | čte z paměti | 99,9 / 99,6 / 99,8 % |
 | s pamětí, 60 000 věcí | čte z paměti | 99,3 / 99,5 / 99,9 % |
 
@@ -2060,6 +2062,15 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
   99,3 / 42,7 / 12,9 %; 60 000 věcí: 49,0 / 70,8 / 19,5 %). Se správně podaným prvním výsledkem (`step2`) vychází
   skoro stejné číslo (49,3 proti 49,0 %): nedoučená síť tedy neumí druhý krok sám, ne navázání. Mez C6 se čte až
   na šířce 128.
+- **Doplněno 22:42 UTC (losování 0, 2 000 věcí, šířka 64).** Síť s pamětí odvodí 94,8 %, síť bez paměti učená
+  ve dvou fázích 98,9 %, síť bez paměti učená vše naráz 87,5 %. Při malém počtu věcí tedy paměť odvozování
+  nepřidává (rozdíl do 4 bodů proti ní); její přínos je až tam, kde fakta začnou zabírat místo. Mez C2 pro síť
+  s pamětí (změna mezi 2 000 a 60 000 věcmi nejvýš 5 bodů) v tomto losování vychází: 94,8 → 99,3 %, tedy +4,5.
+- **Dva kroky při 2 000 věcech:** síť učená vše naráz 74,5 %, síť s pamětí 61,1 %, síť učená ve dvou fázích
+  8,3 %. Učení faktů napřed tedy v tomto losování dvěma krokům neprospělo. To je první podklad pro pořadí učení
+  (hypotéza B z návrhu); rozhodnou zbylá losování.
+- Šířka 128 se fakta učí rychle: 2 000 věcí na 99,5 % po 1,5 milionu otázek, 10 000 věcí na 99,1 % po 8,4
+  milionu (šířka 64 se při 10 000 věcech na stropu dostala jen na 62 až 92 %).
 
 ## 14. Pyramida na cizích uložených odpovědích: pomáhá víc u velkého modelu a širokého záběru? (hypotéza majitele)
 
