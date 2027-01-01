@@ -208,22 +208,22 @@ zpětný ventil	Rückschlagventil
 #!dynamic
 obecný obrys	allgemeiner Umriss
 profil tělesa a vnitřek jsou zjednodušené, připojovací rozměry jsou podle normy	Gehäuseprofil und Innenraum sind vereinfacht, die Anschlussmaße folgen der Norm
-vnitřek a průměr pístnice jsou obvyklé, připojovací rozměry jsou podle normy	Innenraum und Kolbenstangendurchmesser sind übliche Werte, die Anschlussmaße folgen der Norm
-trubka, délka závitu na krku a vnitřek jsou obvyklé, připojovací rozměry jsou podle normy	Rohr, Länge des Halsgewindes und Innenraum sind übliche Werte, die Anschlussmaße folgen der Norm
-rozměry obvyklé řady, tabulky upevnění ověřte v normě	Maße der üblichen Reihe, die Befestigungstabellen in der Norm prüfen
+připojovací rozměry jsou podle normy; NEOVĚŘENO: průměr pístnice a vnitřek (obvyklé hodnoty)	die Anschlussmaße folgen der Norm; NICHT GEPRÜFT: Kolbenstangendurchmesser und Innenraum (übliche Werte)
+připojovací rozměry jsou podle normy; NEOVĚŘENO: trubka, délka závitu na krku a vnitřek (obvyklé hodnoty)	die Anschlussmaße folgen der Norm; NICHT GEPRÜFT: Rohr, Länge des Halsgewindes und Innenraum (übliche Werte)
+NEOVĚŘENO: všechny rozměry upevnění jsou obvyklá řada, před výrobou je porovnejte s normou	NICHT GEPRÜFT: alle Befestigungsmaße sind die übliche Reihe, vor der Fertigung mit der Norm vergleichen
 norma tvar neurčuje, všechny rozměry jsou jen obrys podle průměru pístu a zdvihu	keine Norm legt die Form fest, alle Maße sind nur ein Umriss nach Kolbendurchmesser und Hub
 drážku pro snímač norma neurčuje, tvar je jen obrys	keine Norm legt die Sensornut fest, die Form ist nur ein Umriss
-styčná plocha je podle normy, těleso a cívka jsou jen obrys; příkon a napětí zadáváte vy	die Anschlussfläche folgt der Norm, Gehäuse und Spule sind nur ein Umriss; Leistung und Spannung geben Sie ein
-styčná plocha a nejmenší rozteč míst jsou podle normy, těleso desky je jen obrys	Anschlussfläche und kleinster Platzabstand folgen der Norm, der Plattenkörper ist nur ein Umriss
+styčná plocha je podle normy, těleso a cívka jsou jen obrys; příkon a napětí zadáváte vy; NEOVĚŘENO: výška ovládacích kanálů u ISO 5599-1 (odečtená z obrázku)	die Anschlussfläche folgt der Norm, Gehäuse und Spule sind nur ein Umriss; Leistung und Spannung geben Sie ein; NICHT GEPRÜFT: Höhe der Steuerkanäle bei ISO 5599-1 (aus dem Bild abgelesen)
+styčná plocha a nejmenší rozteč míst jsou podle normy, těleso desky je jen obrys; NEOVĚŘENO: výška ovládacích kanálů u ISO 5599-1 (odečtená z obrázku)	Anschlussfläche und kleinster Platzabstand folgen der Norm, der Plattenkörper ist nur ein Umriss; NICHT GEPRÜFT: Höhe der Steuerkanäle bei ISO 5599-1 (aus dem Bild abgelesen)
 norma tvar neurčuje, všechny rozměry jsou jen obrys podle závitu; čísla přípojů podle ISO 11727	keine Norm legt die Form fest, alle Maße sind nur ein Umriss nach dem Gewinde; Anschlussnummern nach ISO 11727
-rozteče 24 a 32 mm jsou obvyklé, v dokumentu VDI/VDE 3845 je ověřte; těleso je jen obrys	die Abstände 24 und 32 mm sind übliche Werte, in VDI/VDE 3845 prüfen; das Gehäuse ist nur ein Umriss
+těleso je jen obrys; NEOVĚŘENO: rozteče 24 a 32 mm, porovnejte je s VDI/VDE 3845	das Gehäuse ist nur ein Umriss; NICHT GEPRÜFT: die Abstände 24 und 32 mm, mit VDI/VDE 3845 vergleichen
 tvar konektoru A, B, C podle normy, rozměry cívky i konektoru jsou jen obrys	Steckerform A, B, C nach Norm, Maße von Spule und Stecker sind nur ein Umriss
 norma tvar neurčuje, rozměry jsou jen obrys podle závitu	keine Norm legt die Form fest, die Maße sind nur ein Umriss nach dem Gewinde
 jmenovité průměry podle normy, tloušťka pouzdra a délka vývodu jsou jen obrys	Nenndurchmesser nach Norm, Gehäusetiefe und Stutzenlänge sind nur ein Umriss
 objem souhlasí se zadáním, stěna a tvar jsou jen obrys; pevnost tlakové nádoby musí doložit výrobce	das Volumen stimmt mit der Eingabe überein, Wand und Form sind nur ein Umriss; die Festigkeit des Druckbehälters muss der Hersteller nachweisen
-závit a průměr hadice jsou skutečné, těleso je jen obrys	Gewinde und Schlauchdurchmesser sind echt, der Körper ist nur ein Umriss
-vnější tvar je jen obrys, profil vsuvky ověřte v ISO 6150	die Außenform ist nur ein Umriss, das Nippelprofil in ISO 6150 prüfen
-vnější průměr podle šroubení, vnitřní průměr a poloměr ohybu jsou obvyklé hodnoty	Außendurchmesser passend zur Verschraubung, Innendurchmesser und Biegeradius sind übliche Werte
+závit a průměr hadice jsou skutečné, těleso je jen obrys; NEOVĚŘENO: hloubka zasunutí hadice	Gewinde und Schlauchdurchmesser sind echt, der Körper ist nur ein Umriss; NICHT GEPRÜFT: die Einstecktiefe des Schlauchs
+vnější tvar je jen obrys; NEOVĚŘENO: profil vsuvky, porovnejte ho s ISO 6150	die Außenform ist nur ein Umriss; NICHT GEPRÜFT: das Nippelprofil, mit ISO 6150 vergleichen
+vnější průměr je podle šroubení; NEOVĚŘENO: vnitřní průměr a nejmenší poloměr ohybu (obvyklé hodnoty)	der Außendurchmesser passt zur Verschraubung; NICHT GEPRÜFT: Innendurchmesser und kleinster Biegeradius (übliche Werte)
 Kompaktní válec ISO 21287	Kompaktzylinder ISO 21287
 Upevnění válce ISO 15552 (příruba, patka, vidlice, oko)	Zylinderbefestigung ISO 15552 (Flansch, Fuß, Gabel, Auge)
 Vidlice na pístnici ISO 8140	Gabelkopf ISO 8140

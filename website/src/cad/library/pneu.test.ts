@@ -128,3 +128,12 @@ describe("označení z návodu pro AI a jazyky", () => {
     ["Rückschlagventil G1/4", "pneuInline"], ["Schnellkupplung G1/4", "pneuCoupling"], ["Saugnapf 40 G1/8", "suctionCup"], ["Manometer 50 G1/8", "pneuGauge"], ["Parallelgreifer 20x10", "pneuAct"], ["clevis pin 16x50", "din1444"],
   ])("anglicky a německy: %s", (text, id) => expect(makeFromText(text)?.result.family.id).toBe(id));
 });
+
+describe("neověřené hodnoty", () => {
+  it.each(["cylMount", "valveNamur", "valveIso", "subBase", "pneuHose", "tubeFit", "pushfit", "pneuCoupling", "cyl21287", "cyl6432"])("%s: poznámka dílu říká NEOVĚŘENO", (id) => {
+    const f = fam(id);
+    const d = makeStandard(f, withDefaults(f, {}));
+    expect(`${f.simple}`).toContain("NEOVĚŘENO");
+    expect(d.props?.note).toContain("NEOVĚŘENO");
+  });
+});

@@ -176,7 +176,7 @@ export const tubeFitting: Family = {
   id: "tubeFit",
   name: "Nástrčné šroubení úhlové, T, spojka a škrticí ventil", group: G, icon: "tube", standards: ["ISO 14743"],
   keywords: ["uhlove sroubeni", "koleno nastrcne", "t sroubeni", "spojka hadic", "skrtici ventil", "elbow fitting", "flow control valve", "drosselventil", "winkelverschraubung"],
-  simple: "závit a průměr hadice jsou skutečné, těleso je jen obrys",
+  simple: "závit a průměr hadice jsou skutečné, těleso je jen obrys; NEOVĚŘENO: hloubka zasunutí hadice",
   params: [kindParam(FITS, "elbow"), tubeParam(), threadParam(SMALL, "G1/8")],
   parse: (q) => {
     const k = kindOf(FITS, q);
@@ -255,7 +255,7 @@ export const silencer: Family = {
 const cpTitle = (v: Values) => `${v.plug ? tr("Vsuvka rychlospojky") : tr("Rychlospojka")} ${str(v.thread, "G1/4")}`;
 export const quickCoupling: Family = {
   id: "pneuCoupling",
-  name: "Rychlospojka a vsuvka na vzduch", group: G, icon: "tube", standards: ["ISO 6150"], keywords: ["rychlospojka vzduch", "rychlospojka", "vsuvka rychlospojky", "quick coupling", "schnellkupplung"], simple: "vnější tvar je jen obrys, profil vsuvky ověřte v ISO 6150",
+  name: "Rychlospojka a vsuvka na vzduch", group: G, icon: "tube", standards: ["ISO 6150"], keywords: ["rychlospojka vzduch", "rychlospojka", "vsuvka rychlospojky", "quick coupling", "schnellkupplung"], simple: "vnější tvar je jen obrys; NEOVĚŘENO: profil vsuvky, porovnejte ho s ISO 6150",
   params: [threadParam(["G1/8", "G1/4", "G3/8", "G1/2"], "G1/4"), { key: "plug", label: tr("Vsuvka"), kind: "bool", default: false }],
   parse: (q) => (has(q, "rychlospojk", "quick coupling", "schnellkuppl") ? { values: { ...(threadOf(q, SMALL.slice(1)) ? { thread: threadOf(q, SMALL.slice(1))! } : {}), ...(has(q, "vsuvka", "plug", "nipple", "nippel") ? { plug: true } : {}) }, score: score(1, 0.2) } : null),
   describe: cpTitle,
@@ -298,7 +298,7 @@ const hoseTitle = (v: Values) => tr("Hadice {0}×{1} PU, {2} mm", str(v.tube, "8
 export const pneuHose: Family = {
   id: "pneuHose",
   name: "Pneumatická hadice (rovný kus)", group: G, icon: "tube", standards: ["ISO 14743"], keywords: ["pneumaticka hadice", "hadice pu", "hadice", "pneumatic tube", "pneumatic hose", "pneumatikschlauch"],
-  simple: "vnější průměr podle šroubení, vnitřní průměr a poloměr ohybu jsou obvyklé hodnoty",
+  simple: "vnější průměr je podle šroubení; NEOVĚŘENO: vnitřní průměr a nejmenší poloměr ohybu (obvyklé hodnoty)",
   params: [tubeParam(), { key: "l", label: tr("Délka"), kind: "number", min: 5, max: 20000, step: 10, unit: "mm", default: 500 }],
   parse: (q) => {
     if (!has(q, "hadice", "pneumatic tube", "pneumatic hose", "pneumatikschlauch") || has(q, "spojka", "natrubek", "sroubeni", "hydraul")) return null;

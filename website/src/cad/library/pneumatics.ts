@@ -132,7 +132,7 @@ export const cylinderIso21287: Family = family({
     icon: "cylinder",
     standards: ["ISO 21287"],
     keywords: ["kompaktni valec", "21287", "compact cylinder", "kompaktzylinder", "valec iso 21287"],
-    simple: "vnitřek a průměr pístnice jsou obvyklé, připojovací rozměry jsou podle normy",
+    simple: "připojovací rozměry jsou podle normy; NEOVĚŘENO: průměr pístnice a vnitřek (obvyklé hodnoty)",
     params: [
       { key: "bore", label: size(""), kind: "enum", options: Object.keys(ISO21287).map((k) => ({ v: k, l: `Ø${k}` })), default: "32" },
       STROKE(25, 500),
@@ -186,7 +186,7 @@ export const cylinderIso6432: Family = family({
     icon: "cylinder",
     standards: ["ISO 6432", "CETOP RP 52 P"],
     keywords: ["minivalec", "kruhovy valec", "valec iso 6432", "6432", "mini cylinder", "round cylinder", "rundzylinder"],
-    simple: "trubka, délka závitu na krku a vnitřek jsou obvyklé, připojovací rozměry jsou podle normy",
+    simple: "připojovací rozměry jsou podle normy; NEOVĚŘENO: trubka, délka závitu na krku a vnitřek (obvyklé hodnoty)",
     params: [
       { key: "bore", label: size(""), kind: "enum", options: Object.keys(ISO6432).map((k) => ({ v: k, l: `Ø${k}` })), default: "20" },
       STROKE(50, 500), OUT(), PART(),
@@ -245,7 +245,7 @@ export const cylinderMount: Family = {
   icon: "flange",
   standards: ["ISO 15552", "ISO 6099"],
   keywords: ["upevneni valce", "priruba valce", "patka valce", "vidlice valce", "oko valce", "cylinder mounting", "zylinderbefestigung", "mf1", "ms1", "mp2", "mp4"],
-  simple: "rozměry obvyklé řady, tabulky upevnění ověřte v normě",
+  simple: "NEOVĚŘENO: všechny rozměry upevnění jsou obvyklá řada, před výrobou je porovnejte s normou",
   params: [
     { key: "kind", label: tr("Druh"), kind: "enum", options: Object.entries(MOUNTS).map(([v, l]) => ({ v, l: l() })), default: "flange" },
     { key: "bore", label: tr("Průměr pístu"), kind: "enum", options: Object.keys(MOUNT15552).map((k) => ({ v: k, l: `Ø${k}` })), default: "50" },
@@ -504,6 +504,7 @@ export const pushInFitting: Family = {
   icon: "tube",
   standards: ["ISO 14743"],
   keywords: ["nastrcne sroubeni", "sroubeni", "nastrcna spojka", "push-in fitting", "push in", "fitting", "steckverschraubung"],
+  simple: "závit a průměr hadice jsou skutečné, těleso je jen obrys; NEOVĚŘENO: hloubka zasunutí hadice",
   params: [
     { key: "tube", label: tr("Hadice Ø"), kind: "enum", options: [4, 6, 8, 10, 12].map((x) => ({ v: String(x), l: `Ø${x}` })), default: "8" },
     { key: "thread", label: tr("Závit"), kind: "enum", options: Object.keys(FIT_THREADS).map((k) => ({ v: k, l: k })), default: "G1/4" },

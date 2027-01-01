@@ -208,22 +208,22 @@ zpětný ventil	check valve
 #!dynamic
 obecný obrys	generic outline
 profil tělesa a vnitřek jsou zjednodušené, připojovací rozměry jsou podle normy	the body profile and the inside are simplified, the mounting dimensions follow the standard
-vnitřek a průměr pístnice jsou obvyklé, připojovací rozměry jsou podle normy	the inside and the rod diameter are usual values, the mounting dimensions follow the standard
-trubka, délka závitu na krku a vnitřek jsou obvyklé, připojovací rozměry jsou podle normy	the tube, the neck thread length and the inside are usual values, the mounting dimensions follow the standard
-rozměry obvyklé řady, tabulky upevnění ověřte v normě	dimensions of the usual series, check the mounting tables in the standard
+připojovací rozměry jsou podle normy; NEOVĚŘENO: průměr pístnice a vnitřek (obvyklé hodnoty)	the mounting dimensions follow the standard; UNVERIFIED: the rod diameter and the inside (usual values)
+připojovací rozměry jsou podle normy; NEOVĚŘENO: trubka, délka závitu na krku a vnitřek (obvyklé hodnoty)	the mounting dimensions follow the standard; UNVERIFIED: the tube, the neck thread length and the inside (usual values)
+NEOVĚŘENO: všechny rozměry upevnění jsou obvyklá řada, před výrobou je porovnejte s normou	UNVERIFIED: all mounting dimensions are the usual series, compare them with the standard before production
 norma tvar neurčuje, všechny rozměry jsou jen obrys podle průměru pístu a zdvihu	no standard defines the shape, all dimensions are only an outline from the bore and stroke
 drážku pro snímač norma neurčuje, tvar je jen obrys	no standard defines the sensor slot, the shape is only an outline
-styčná plocha je podle normy, těleso a cívka jsou jen obrys; příkon a napětí zadáváte vy	the mounting interface follows the standard, body and coil are only an outline; you enter power and voltage
-styčná plocha a nejmenší rozteč míst jsou podle normy, těleso desky je jen obrys	the mounting interface and the smallest station pitch follow the standard, the plate body is only an outline
+styčná plocha je podle normy, těleso a cívka jsou jen obrys; příkon a napětí zadáváte vy; NEOVĚŘENO: výška ovládacích kanálů u ISO 5599-1 (odečtená z obrázku)	the mounting interface follows the standard, body and coil are only an outline; you enter power and voltage; UNVERIFIED: the height of the pilot ports for ISO 5599-1 (read from the figure)
+styčná plocha a nejmenší rozteč míst jsou podle normy, těleso desky je jen obrys; NEOVĚŘENO: výška ovládacích kanálů u ISO 5599-1 (odečtená z obrázku)	the mounting interface and the smallest station pitch follow the standard, the plate body is only an outline; UNVERIFIED: the height of the pilot ports for ISO 5599-1 (read from the figure)
 norma tvar neurčuje, všechny rozměry jsou jen obrys podle závitu; čísla přípojů podle ISO 11727	no standard defines the shape, all dimensions are only an outline from the thread; port numbers follow ISO 11727
-rozteče 24 a 32 mm jsou obvyklé, v dokumentu VDI/VDE 3845 je ověřte; těleso je jen obrys	the 24 and 32 mm spacings are usual values, check them in VDI/VDE 3845; the body is only an outline
+těleso je jen obrys; NEOVĚŘENO: rozteče 24 a 32 mm, porovnejte je s VDI/VDE 3845	the body is only an outline; UNVERIFIED: the 24 and 32 mm spacings, compare them with VDI/VDE 3845
 tvar konektoru A, B, C podle normy, rozměry cívky i konektoru jsou jen obrys	connector form A, B, C per the standard, coil and connector dimensions are only an outline
 norma tvar neurčuje, rozměry jsou jen obrys podle závitu	no standard defines the shape, the dimensions are only an outline from the thread
 jmenovité průměry podle normy, tloušťka pouzdra a délka vývodu jsou jen obrys	nominal diameters per the standard, case depth and stem length are only an outline
 objem souhlasí se zadáním, stěna a tvar jsou jen obrys; pevnost tlakové nádoby musí doložit výrobce	the volume matches the input, wall and shape are only an outline; the manufacturer must prove the strength of the pressure vessel
-závit a průměr hadice jsou skutečné, těleso je jen obrys	thread and tube diameter are real, the body is only an outline
-vnější tvar je jen obrys, profil vsuvky ověřte v ISO 6150	the outer shape is only an outline, check the plug profile in ISO 6150
-vnější průměr podle šroubení, vnitřní průměr a poloměr ohybu jsou obvyklé hodnoty	outside diameter matches the fitting, inside diameter and bend radius are usual values
+závit a průměr hadice jsou skutečné, těleso je jen obrys; NEOVĚŘENO: hloubka zasunutí hadice	thread and tube diameter are real, the body is only an outline; UNVERIFIED: the tube insertion depth
+vnější tvar je jen obrys; NEOVĚŘENO: profil vsuvky, porovnejte ho s ISO 6150	the outer shape is only an outline; UNVERIFIED: the plug profile, compare it with ISO 6150
+vnější průměr je podle šroubení; NEOVĚŘENO: vnitřní průměr a nejmenší poloměr ohybu (obvyklé hodnoty)	the outside diameter matches the fitting; UNVERIFIED: the inside diameter and the smallest bend radius (usual values)
 Kompaktní válec ISO 21287	Compact cylinder ISO 21287
 Upevnění válce ISO 15552 (příruba, patka, vidlice, oko)	Cylinder mounting ISO 15552 (flange, foot, clevis, eye)
 Vidlice na pístnici ISO 8140	Rod clevis ISO 8140

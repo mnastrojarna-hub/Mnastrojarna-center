@@ -86,7 +86,7 @@ export const valveIso: Family = {
   icon: "pneu",
   standards: ["ISO 5599-1", "ISO 15407-1"],
   keywords: ["rozvadec iso", "rozvodic iso", "elektromagneticky ventil", "5599", "15407", "directional valve", "solenoid valve", "wegeventil"],
-  simple: "styčná plocha je podle normy, těleso a cívka jsou jen obrys; příkon a napětí zadáváte vy",
+  simple: "styčná plocha je podle normy, těleso a cívka jsou jen obrys; příkon a napětí zadáváte vy; NEOVĚŘENO: výška ovládacích kanálů u ISO 5599-1 (odečtená z obrázku)",
   params: [ifParam(), ...common(true)],
   sizes: ifRows,
   parse: (q) => {
@@ -120,7 +120,7 @@ export const subBase: Family = {
   icon: "pneu",
   standards: ["ISO 5599-1", "ISO 15407-1"],
   keywords: ["zakladova deska", "ventilova lista", "ventilovy terminal", "sub-base", "subbase", "manifold", "grundplatte", "ventilinsel"],
-  simple: "styčná plocha a nejmenší rozteč míst jsou podle normy, těleso desky je jen obrys",
+  simple: "styčná plocha a nejmenší rozteč míst jsou podle normy, těleso desky je jen obrys; NEOVĚŘENO: výška ovládacích kanálů u ISO 5599-1 (odečtená z obrázku)",
   params: [ifParam(), { key: "n", label: tr("Počet míst"), kind: "number", min: 1, max: 24, step: 1, default: 1 }],
   sizes: ifRows,
   parse: (q) => {
@@ -193,7 +193,7 @@ export const valveNamur: Family = {
   icon: "pneu",
   standards: ["VDI/VDE 3845"],
   keywords: ["namur", "3845", "rozvadec namur", "ventil namur", "namur valve", "namurventil"],
-  simple: "rozteče 24 a 32 mm jsou obvyklé, v dokumentu VDI/VDE 3845 je ověřte; těleso je jen obrys",
+  simple: "těleso je jen obrys; NEOVĚŘENO: rozteče 24 a 32 mm, porovnejte je s VDI/VDE 3845",
   params: common(false),
   parse: (q) => (has(q, "namur", "3845") ? { values: wanted(q), score: 0.9 } : null),
   describe: nTitle,

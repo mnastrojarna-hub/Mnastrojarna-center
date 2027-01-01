@@ -5676,7 +5676,7 @@ kolize
 - \`pneumatika hadice 8 "A" 1 "B" 4 [poloměr 30] [přes x y z …]\` (EN \`hose\`, DE \`schlauch\`): průměry 4, 6, 8, 10, 12 a 16 mm. Šroubení do závitu
   vloží sama. Nejmenší poloměr ohybu je obvyklá hodnota, skutečný ověřte u hadice. **Ostatní díly neobchází** – spusťte \`kolize\` a cestu veďte \`přes\`.
 - Po posunu dílů hlásí \`pneu.hose\`, že hadice nesedí; \`pneumatika hadice obnovit\` je povede znovu.
-- **Co je podle normy a co jen obrys**, říká poznámka dílu. Připojovací rozměry válců, konců pístnic a desek rozvodičů jsou z norem, tvar těles,
+- **Co je podle normy a co jen obrys**, říká poznámka dílu. Hodnoty za slovem **NEOVĚŘENO** porovnejte s normou, než podle nich něco vyrobíte. Připojovací rozměry válců, konců pístnic a desek rozvodičů jsou z norem, tvar těles,
   úprava vzduchu, šroubení a pohony bez normy jsou obecný obrys. **Do výroby je nahraďte modelem skutečného dílu.**
 
 ## Kontrola modelu, porovnání s referencí a třídy kolizí (\`kontrola\`, \`porovnat\`, \`kolize\`)
