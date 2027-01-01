@@ -32,8 +32,11 @@ export function visibleBoxSpan(g: Pick<PartGeom, "planes">, lo: Vec3, hi: Vec3, 
   const faceAt = (c: number) => perp.some((p) => Math.abs(p.c[k] - c) < EPS && into(p.box!));
   const loHidden = !faceAt(lo[k]);
   const hiHidden = !faceAt(hi[k]);
-  if (loHidden === hiHidden) return loHidden ? "buried" : null;
+  // plocha okolního tvaru přesně na konci kvádru (osazení pod širší deskou) – hrana tam na díle je, rozměr zůstává
+  const edgeAt = (c: number) => perp.some((p) => Math.abs(p.c[k] - c) < EPS && around(p.box!));
+  const lost = (loHidden && !edgeAt(lo[k])) || (hiHidden && !edgeAt(hi[k]));
+  if (loHidden === hiHidden) return loHidden && lost ? "buried" : null;
   const cs = perp.filter((p) => p.c[k] > lo[k] + EPS && p.c[k] < hi[k] - EPS && around(p.box!)).map((p) => p.c[k]);
-  if (!cs.length) return "buried";
+  if (!cs.length) return lost ? "buried" : null;
   return loHidden ? { lo: Math.max(...cs), hi: hi[k] } : { lo: lo[k], hi: Math.min(...cs) };
 }

@@ -41,7 +41,7 @@ třída 6g	class 6g
 Úchylky	Deviations
 Uložení	Fit
 uložení ISO 286 je definované do {0} mm – kóta {1} mm; zadejte úchylky nebo mezní rozměry	the ISO 286 fit is defined up to {0} mm – dimension {1} mm; enter deviations or limits
-vlastní závit {0}: jmenovitý průměr {1} mm není v ISO 261 (M2 až M100) – závit se postaví, ale je nestandardní (nástroj, kalibr a protikus na zakázku).	custom thread {0}: nominal diameter {1} mm is not in ISO 261 (M2 to M100) – the thread is built, but it is non-standard (tool, gauge and mating part made to order).
+vlastní závit {0}: jmenovitý průměr {1} mm není v ISO 261 (M1,6 až M300) – závit se postaví, ale je nestandardní (nástroj, kalibr a protikus na zakázku).	custom thread {0}: nominal diameter {1} mm is not in ISO 261 (M1.6 to M300) – the thread is built, but it is non-standard (tool, gauge and mating part made to order).
 Volný rozměr	Free dimension
 výkres razítko název="…" číslo="…" kreslil="…" kontroloval="…" schválil="…" revize="…" datum="…" materiál="…" polotovar="…" počet="…" tepelné="…" tvrdost="58–60 HRC" povrch="…" drsnost="Ra 3,2" nepředepsané="ISO 2768-mK|desetinná" geometrie="ISO 2768-2 K|ISO 22081" úhly="…" sražení="…" hrany="…" zákazník="…" projekt="…" firma="…" logo="soubor.png" šablona=iso7200|kompaktní|nástrojářská poznámka="…"	drawing titleblock name="…" number="…" author="…" checked="…" approved="…" revision="…" date="…" material="…" stock="…" quantity="…" heat="…" hardness="58-60 HRC" surface="…" roughness="Ra 3.2" general="ISO 2768-mK|decimals" geometric="ISO 2768-2 K|ISO 22081" angles="…" chamfers="…" edges="…" customer="…" project="…" company="…" logo="file.png" template=iso7200|compact|toolmaker note="…"
 závit {0}: {1}	thread {0}: {1}

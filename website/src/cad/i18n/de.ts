@@ -22255,7 +22255,7 @@ export const DE: Record<string, string> = {
  "Vlastní zápis prvku": "Eigene Elementzeile",
  "Vlastní závit": "Eigenes Gewinde",
  "Vlastní závit – průměr a stoupání…": "Eigenes Gewinde – Durchmesser und Steigung…",
- "vlastní závit {0}: jmenovitý průměr {1} mm není v ISO 261 (M2 až M100) – závit se postaví, ale je nestandardní (nástroj, kalibr a protikus na zakázku).": "Sondergewinde {0}: Nenndurchmesser {1} mm ist nicht in ISO 261 (M2 bis M100) – das Gewinde wird erstellt, ist aber nicht genormt (Werkzeug, Lehre und Gegenstück auf Bestellung).",
+ "vlastní závit {0}: jmenovitý průměr {1} mm není v ISO 261 (M1,6 až M300) – závit se postaví, ale je nestandardní (nástroj, kalibr a protikus na zakázku).": "Sondergewinde {0}: Nenndurchmesser {1} mm ist nicht in ISO 261 (M1,6 bis M300) – das Gewinde wird erstellt, ist aber nicht genormt (Werkzeug, Lehre und Gegenstück auf Bestellung).",
  "vlastní…": "eigener…",
  "Vlastní…": "Eigener…",
  "vlastnosti": "Eigenschaften",

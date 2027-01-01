@@ -22255,7 +22255,7 @@ export const EN: Record<string, string> = {
  "Vlastní zápis prvku": "Custom element text",
  "Vlastní závit": "Custom thread",
  "Vlastní závit – průměr a stoupání…": "Custom thread – diameter and pitch…",
- "vlastní závit {0}: jmenovitý průměr {1} mm není v ISO 261 (M2 až M100) – závit se postaví, ale je nestandardní (nástroj, kalibr a protikus na zakázku).": "custom thread {0}: nominal diameter {1} mm is not in ISO 261 (M2 to M100) – the thread is built, but it is non-standard (tool, gauge and mating part made to order).",
+ "vlastní závit {0}: jmenovitý průměr {1} mm není v ISO 261 (M1,6 až M300) – závit se postaví, ale je nestandardní (nástroj, kalibr a protikus na zakázku).": "custom thread {0}: nominal diameter {1} mm is not in ISO 261 (M1.6 to M300) – the thread is built, but it is non-standard (tool, gauge and mating part made to order).",
  "vlastní…": "custom…",
  "Vlastní…": "Custom…",
  "vlastnosti": "properties",
