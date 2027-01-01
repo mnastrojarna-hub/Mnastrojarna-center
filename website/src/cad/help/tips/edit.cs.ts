@@ -145,6 +145,13 @@ export default {
     cmd: "obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; čas 50 ms",
     note: "Je to výpočet, ne schválený návrh. Zapojení a ochrany kontroluje elektrikář s oprávněním.",
   },
+  flight: {
+    what: "Spočítá let letadla: vyvážení, vlastní kmity, odezvu na kormidla a poryv, vzlet a přistání.",
+    when: "Když chcete vědět, jestli je letadlo stabilní, jaké výchylky a tah potřebuje a jak dlouhou dráhu.",
+    steps: ["Vyberte ukázku, nebo zadejte vlastní letadlo: hmotnost, křídlo, součinitele a motory.", "Zvolte let, vzlet nebo přistání a doplňte výšku, rychlost, vítr a zásahy do řízení.", "Přečtěte závěr a grafy; záznam letu uložíte pro přístroje a pohyb ve 3D."],
+    cmd: "let ukázka; výška 11 km; rychlost M 0.8",
+    note: "Vývojová a výuková simulace, není podkladem k provozu ani schválení letadla.",
+  },
   system: {
     what: "Spočítá v čase celou soustavu: regulátor, mechaniku, válce, motory a obvody, které se navzájem ovlivňují.",
     when: "Když záleží na souhře: dojede pohon včas a bez přejezdu, nerozkmitá se, jaká síla a proud při tom vzniknou?",

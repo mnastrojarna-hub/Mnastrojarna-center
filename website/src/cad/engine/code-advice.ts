@@ -238,6 +238,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "pneu.fail": A("větší průměr válce, vyšší tlak nebo větší průtok rozvodiče, otevřenější škrcení nebo menší zátěž – závěr říká, co a kde nestačí", "check"),
   "pneu.warn": A("doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, tření), a dovolenou energii dopadu ověř v katalogu válce", "check"),
   "system.fail": A("uprav prvek, který závěr jmenuje: zesílení nebo tlumení regulátoru, větší pohon, menší zátěž, delší čas; průběh ukáže graf", "check"),
+  "flight.fail": A("uprav, co závěr jmenuje: těžiště dopředu nebo větší ocas u nestability, delší dráha, víc klapek nebo menší hmotnost; průběh ukáže graf", "check"),
+  "flight.warn": A("dopiš zásah pilota nebo změň let podle závěru; za mezí součinitelů, v odtržení a v okolozvukové oblasti je výsledek jen orientační", "check"),
   "system.warn": A("doplň nebo uprav prvek, který závěr jmenuje (rozsah tabulky, filtr, tlumení); mimo ověřený rozsah je výsledek jen orientační", "check"),
   "circuit.fail": A("větší průřez nebo kratší vedení, jiná charakteristika či proud jištění v místě, které závěr jmenuje; u motoru menší zátěž", "check"),
   "circuit.warn": A("údaj, který závěr jmenuje, zadej přesně (Iz z tabulky uložení, Ri zdroje, záběrný proud); zapojení a ochrany ať zkontroluje elektrikář s oprávněním", "check"),

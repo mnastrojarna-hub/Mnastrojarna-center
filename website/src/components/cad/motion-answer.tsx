@@ -36,7 +36,7 @@ export function useAnswer<C>(cmd: C | null, line: string, ask: (cmd: C, signal: 
   return "err" in got.out ? { view: null, err: got.out.err, busy: got.line !== line } : { view: got.out, err: null, busy: got.line !== line };
 }
 /** závěr, tabulka, graf, předpoklady a zápis do protokolu; `mark` = předpona značek pro zkoušky */
-export function AnswerView({ a, mark, line, graph, onGraph, run, top }: { a: Answer; mark: "pneu" | "hydro" | "system"; /** řádek příkazu i se slovem graf */ line: string; graph: boolean; onGraph: (v: boolean) => void; run: (line: string) => unknown; /** závěr už okno ukazuje nahoře */ top?: boolean }) {
+export function AnswerView({ a, mark, line, graph, onGraph, run, top }: { a: Answer; mark: "pneu" | "hydro" | "system" | "flight"; /** řádek příkazu i se slovem graf */ line: string; graph: boolean; onGraph: (v: boolean) => void; run: (line: string) => unknown; /** závěr už okno ukazuje nahoře */ top?: boolean }) {
   const [sent, setSent] = useState("");
   const { view, err, busy } = a;
   const d = (s: string) => ({ [`data-${mark}-${s}`]: "" });
@@ -47,14 +47,8 @@ export function AnswerView({ a, mark, line, graph, onGraph, run, top }: { a: Ans
       {line && view && (
         <div {...d("result")} className={busy ? "opacity-50" : ""}>
           {!top && <VerdictBox v={view.verdict} mark={d("verdict")} />}
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full text-[11.5px] tabular-nums">
-              {view.head.length > 0 && <thead><tr>{view.head.map((h, i) => <th key={i} className={`border-b border-[#dde3ea] px-1.5 py-1 font-semibold ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>}
-              <tbody>
-                {view.rows.map((r, i) => <tr key={i} className="border-b border-[#edf1f5]">{r.map((c, k) => <td key={k} className={`px-1.5 py-1 align-top ${k ? "text-right" : "text-left text-[#5b6776]"}`}>{c}</td>)}</tr>)}
-              </tbody>
-            </table>
-          </div>
+          <Grid head={view.head} rows={view.rows} />
+          {view.more?.map((t) => <section key={t.title} className="mt-2"><h4 className="text-[12px] font-semibold">{t.title}</h4><Grid head={t.head} rows={t.rows} /></section>)}
           {view.facts.length > 0 && <ul className="mt-1.5 space-y-0.5 text-[12px]">{view.facts.map((t, i) => <li key={i}>{t}</li>)}</ul>}
           {view.chart && <div {...d("chart")} className="mt-1.5 overflow-hidden rounded border border-[#dde3ea] [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: view.chart }} />}
           <ul className="mt-1.5 space-y-0.5 text-[11.5px] leading-snug text-[#5b6776]">{view.notes.map((t, i) => <li key={i}>{t}</li>)}</ul>
@@ -63,6 +57,18 @@ export function AnswerView({ a, mark, line, graph, onGraph, run, top }: { a: Ans
         </div>
       )}
     </>
+  );
+}
+function Grid({ head, rows }: { head: string[]; rows: string[][] }) {
+  return (
+    <div className="mt-2 overflow-x-auto">
+      <table className="w-full text-[11.5px] tabular-nums">
+        {head.length > 0 && <thead><tr>{head.map((h, i) => <th key={i} className={`border-b border-[#dde3ea] px-1.5 py-1 font-semibold ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>}
+        <tbody>
+          {rows.map((r, i) => <tr key={i} className="border-b border-[#edf1f5]">{r.map((c, k) => <td key={k} className={`px-1.5 py-1 align-top ${k ? "text-right" : "text-left text-[#5b6776]"}`}>{c}</td>)}</tr>)}
+        </tbody>
+      </table>
+    </div>
   );
 }
 /** rozklad údajů, které většinou nejsou potřeba */

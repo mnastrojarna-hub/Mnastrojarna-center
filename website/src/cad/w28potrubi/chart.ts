@@ -21,7 +21,8 @@ const decades = (a: number, b: number): number[] => {
 };
 export function chartSvg(o: { x: string; y: string; series: Series[]; mark?: { x: number; y: number; text: string }; line?: { y: number; text: string }; zero?: boolean; title?: string; width?: number; height?: number; /** popisek dílku osy x; dílky pak jen po celých (dekády) */ fx?: (v: number) => string }): string {
   const [W, H] = [o.width ?? 560, o.height ?? 320];
-  const [l, r, t, b] = [58, o.fx ? 30 : 16, o.series.some((s) => s.name) || o.title ? 40 : 16, 46];
+  const [r, t, b] = [o.fx ? 30 : 16, o.series.some((s) => s.name) || o.title ? 40 : 16, 46];
+  let l = 58;
   const all = o.series.flatMap((s) => s.pts);
   const ys = [...all.map((p) => p[1]), ...(o.line ? [o.line.y] : []), ...(o.zero ? [0] : [])];
   const [x0, x1] = [Math.min(...all.map((p) => p[0])), Math.max(...all.map((p) => p[0]))];
@@ -29,6 +30,11 @@ export function chartSvg(o: { x: string; y: string; series: Series[]; mark?: { x
   if (!(y1 > y0)) [y0, y1] = [y0 - 1, y1 + 1];
   const yt = ticks(y0, y1);
   y1 = Math.max(y1, yt[yt.length - 1]) + (y1 - y0) * 0.04;
+  // stálá velká hodnota s malou změnou: dílky potřebují víc platných míst, jinak by se opakovaly
+  const step = yt.length > 1 ? yt[1] - yt[0] : 1;
+  const fine = Math.min(9, Math.max(5, 1 + Math.floor(Math.log10(Math.max(Math.abs(y0), Math.abs(y1)) || 1)) - Math.floor(Math.log10(step) + 1e-9) + (Math.abs(step / 10 ** Math.floor(Math.log10(step) + 1e-9) - 2.5) < 1e-6 ? 1 : 0)));
+  const fy = (v: number) => v.toLocaleString(cadLocale(), { maximumSignificantDigits: fine });
+  l = Math.max(l, 20 + 6.6 * Math.max(0, ...yt.map((v) => fy(v).length)));
   const X = (v: number) => l + ((v - x0) / (x1 - x0 || 1)) * (W - l - r);
   const Y = (v: number) => H - b - ((v - y0) / (y1 - y0)) * (H - t - b);
   const f = (v: number) => v.toLocaleString(cadLocale(), { maximumSignificantDigits: 5 });
@@ -36,7 +42,7 @@ export function chartSvg(o: { x: string; y: string; series: Series[]; mark?: { x
   const txt = (x: number, y: number, s: string, a = "middle", e = "") => `<text x="${p(x)}" y="${p(y)}" text-anchor="${a}" ${e}>${esc(s)}</text>`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Roboto, Arial, sans-serif" font-size="12" fill="#26303b">`, `<rect width="${W}" height="${H}" fill="#ffffff"/>`];
   for (const v of o.fx ? decades(x0, x1) : ticks(x0, x1)) out.push(`<path d="M${p(X(v))} ${t}V${H - b}" stroke="#e8edf2"/>`, txt(X(v), H - b + 16, o.fx ? o.fx(v) : f(v)));
-  for (const v of yt) out.push(`<path d="M${l} ${p(Y(v))}H${W - r}" stroke="#e8edf2"/>`, txt(l - 6, Y(v) + 4, f(v), "end"));
+  for (const v of yt) out.push(`<path d="M${l} ${p(Y(v))}H${W - r}" stroke="#e8edf2"/>`, txt(l - 6, Y(v) + 4, fy(v), "end"));
   out.push(`<path d="M${l} ${t}V${H - b}H${W - r}" fill="none" stroke="#8795a5"/>`, txt((l + W - r) / 2, H - 10, o.x), txt(0, 0, o.y, "middle", `transform="translate(14 ${p((t + H - b) / 2)}) rotate(-90)"`));
   if (o.line) out.push(`<path d="M${l} ${p(Y(o.line.y))}H${W - r}" stroke="#E03930" stroke-dasharray="6 4"/>`, ...(() => {
       // popisek meze na tu stranu, kde křivky vedou dál od čáry

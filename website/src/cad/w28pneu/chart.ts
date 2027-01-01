@@ -22,7 +22,7 @@ export function thin<T>(all: readonly T[], t: (x: T) => number, n = 260): T[] {
   return out;
 }
 /** grafy pod sebou do jednoho obrázku */
-function stack(svgs: string[], W: number, H: number): string {
+export function stack(svgs: string[], W: number, H: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H * svgs.length}" width="${W}" height="${H * svgs.length}">${svgs.map((s, i) => s.replace("<svg ", `<svg x="0" y="${i * H}" `)).join("")}</svg>`;
 }
 /** zdvih k nakreslení: vzorky v čase, tlaky jsou absolutní; `to` = přidaná čára polohy (žádaná hodnota) m */
