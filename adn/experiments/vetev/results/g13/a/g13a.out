@@ -1,0 +1,20 @@
+torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA RTX A6000
+levels here: 14B 
+22:16 start data   [0 min since the start]
+questions: {'test': 14042, 'validation': 1531, 'dev': 285} | halves of the test: [7032, 7010] | subjects: 57
+questions: {'test': 64, 'validation': 16, 'dev': 16} | halves of the test: [51, 13] | subjects: 45
+0.5B unmodified: right 37.5 % of the test (18.75 % of the validation) | how well the certainty sorts right from wrong: margin 0.6948, head on the frozen state 0.7292 | 116.1 tokens a question | 0.0 min
+0.5B tuned on half 0: right 23.08 % (unmodified 23.08 %) | how well the certainty sorts right from wrong: taught sign 0.2333, margin of the tuned model 0.7, taught sign on the unmodified answers 0.2667 | training 0.0 min
+0.5B tuned on half 1: right 41.18 % (unmodified 41.18 %) | how well the certainty sorts right from wrong: taught sign 0.3905, margin of the tuned model 0.6841, taught sign on the unmodified answers 0.3905 | training 0.0 min
+22:16 trial passed
+22:16 start base_14B   [1 min since the start]
+14B unmodified: right 65.98 % of the test (66.17 % of the validation) | how well the certainty sorts right from wrong: margin 0.7969, head on the frozen state 0.791 | 120.7 tokens a question | 8.9 min
+22:28 start tune_14B_0   [12 min since the start]
+3.67 s a batch; the whole training is 2083 batches = 2.12 h (without the looks at the curve)
+14B tuned on half 0: right 67.69 % (unmodified 65.99 %) | how well the certainty sorts right from wrong: taught sign 0.7972, margin of the tuned model 0.7883, taught sign on the unmodified answers 0.8157 | training 33.2 min
+23:12 start tune_14B_1   [56 min since the start]
+3.68 s a batch; the whole training is 2055 batches = 2.10 h (without the looks at the curve)
+14B tuned on half 1: right 67.56 % (unmodified 65.97 %) | how well the certainty sorts right from wrong: taught sign 0.8077, margin of the tuned model 0.785, taught sign on the unmodified answers 0.8258 | training 32.9 min
+disk: used 129M of 60G
+23:55 all done in 99 min. Results: /workspace/g13a/g13_*.json (the table: pyramid_trained.py)
+run13.sh ended with 0

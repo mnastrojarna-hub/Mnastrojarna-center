@@ -1,0 +1,31 @@
+Loading weights:   0%|          | 0/483 [00:00<?, ?it/s]Loading weights: 100%|██████████| 483/483 [00:00<00:00, 6291.85it/s]
+23:13:18 curve {"step": 0, "seconds": 0, "right": 66.5, "auroc_sign": 0.5196, "auroc_margin": 0.8283}
+14B half 1: 7295 training questions (own answer right in 66.1 %), 2055 batches, weights change every 2 batches, answers the other 7032 questions
+3.68 s a batch; the whole training is 2055 batches = 2.10 h (without the looks at the curve)
+23:14:32 batch 100 of 2055 loss 0.469
+23:15:47 batch 200 of 2055 loss 0.3648
+23:17:03 batch 300 of 2055 loss 0.6104
+23:18:36 curve {"step": 342, "seconds": 315, "right": 66.5, "auroc_sign": 0.7928, "auroc_margin": 0.8006}
+23:19:18 batch 400 of 2055 loss 1.8964
+23:20:33 batch 500 of 2055 loss 0.2149
+23:21:48 batch 600 of 2055 loss 0.5056
+23:23:53 curve {"step": 685, "seconds": 631, "right": 67.5, "auroc_sign": 0.7963, "auroc_margin": 0.7978}
+23:24:04 batch 700 of 2055 loss 0.2277
+23:25:20 batch 800 of 2055 loss 0.0721
+23:26:35 batch 900 of 2055 loss 0.4772
+23:27:51 batch 1000 of 2055 loss 0.6379
+23:29:14 curve {"step": 1027, "seconds": 952, "right": 68.2, "auroc_sign": 0.7986, "auroc_margin": 0.7836}
+23:30:09 batch 1100 of 2055 loss 0.1049
+23:31:25 batch 1200 of 2055 loss 0.1893
+23:32:40 batch 1300 of 2055 loss 0.1384
+23:34:33 curve {"step": 1370, "seconds": 1272, "right": 68.5, "auroc_sign": 0.788, "auroc_margin": 0.7753}
+23:34:56 batch 1400 of 2055 loss 0.0396
+23:36:10 batch 1500 of 2055 loss 0.6461
+23:37:26 batch 1600 of 2055 loss 0.5138
+23:38:42 batch 1700 of 2055 loss 0.1927
+23:39:53 curve {"step": 1712, "seconds": 1591, "right": 67.7, "auroc_sign": 0.8035, "auroc_margin": 0.7881}
+23:41:00 batch 1800 of 2055 loss 0.4857
+23:42:15 batch 1900 of 2055 loss 0.0715
+23:43:30 batch 2000 of 2055 loss 0.0193
+23:45:13 curve {"step": 2055, "seconds": 1911, "right": 67.8, "auroc_sign": 0.8065, "auroc_margin": 0.7993}
+14B tuned on half 1: right 67.56 % (unmodified 65.97 %) | how well the certainty sorts right from wrong: taught sign 0.8077, margin of the tuned model 0.785, taught sign on the unmodified answers 0.8258 | training 32.9 min
