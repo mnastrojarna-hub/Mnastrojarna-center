@@ -31,6 +31,7 @@ import { planeBasis, threadByName, threadLabel, toWorld } from "./defaults";
 import { modelRev } from "./engine/result-key";
 import { BAKED_POS, brepMatch, brepRequirements, coaxPcdMatch, facesText, featureNames, holeInBody, hostFrom, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
 import { hexagons } from "./w27vykres/hexagon";
+import { ballSuggestions } from "./w28audit/round-reqs";
 import { freeAxes, docNoteTexts, setbackFeatures, setbackLabel, setbackPatches, setbackText, shapeByModelNoted, sheetSetbackValues, sheetTextsOf, splitFreeform } from "./dim-freeform";
 import { dimAffixes, dimShownText, fmtDimTol, isAuxDim, shopReading } from "./dim-tol";
 import { angFactOf, angLabel, angMatch, angNoViewWhy, angNominal, angSuggest, angViews, type AngFact, type AngReq } from "./dim-angles";
@@ -163,6 +164,8 @@ export type DimReq = {
   oblPos?: { k: 0 | 1 | 2; c: number; o: { k: 0 | 1 | 2; c: number } }[];
   /** průměr konce kužele (M1-18): střed konce na ose, osa, poloměr – návrh kóty „Ø“ přes površky v pohledu kolmém na osu */
   coneEnd?: { c: Vec3; dir: Vec3; r: number };
+  /** kulová plocha: text popisu „8× SR4,125“ (w28audit/round-reqs.ts) */
+  ball?: string;
   /** nápis na dílu: splní ho popis s textem, výškou písma a hloubkou (w28motor/text-req.ts) */
   textMark?: GText;
   /** Ø prolisu plechu (R4O1-10): středy kružnic Ø na ploše plechu (všechny prolisy prvku), osa – kóta / popis Ø na prolisu, ne hodnotou kdekoli */
@@ -412,7 +415,7 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
       const first = a.lines[0] ?? "";
       const cnt = /^\s*(\d+)\s*×\s/.exec(first);
       const body = first.replace(/^\s*\d+\s*×\s+/, "").replace(/^\s*[⌴⌵]\s*/, "");
-      const m = new RegExp(`^([ØøM⌀R])\\s*${NUM}`).exec(body);
+      const m = new RegExp(`^S?([ØøM⌀R])\\s*${NUM}`).exec(body);
       if (!m) {
         // samotná hloubka odebrání „↧8“ (kapsa, drážka): dno leží o hodnotu pod plochou, kterou pohled vidí (brepMatch)
         // R23 (vlna 25 kolo 4): „↧5?“ = hloubka, kterou dodá zákazník – kóta polohu dna kryje dál (stav K POTVRZENÍ, ne ✗ R8)
@@ -1650,7 +1653,9 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
       const dir = f ? holeDir(f) : null;
       return !!dir && !!axisOf(dir) && !holeInBody(brep, q.point, dir, q.hole.r);
     };
-    reqs = reqs.filter((q) => !(gone.has(/^hole(?:depth|x)?:(\d+)/.exec(q.id)?.[1] ?? "") || goneAt(q)));
+    // AU28-20: díra půlená krajní rovinou dílu (dělená skříň) má střed na základně – „poloha Z 0“ nemá co měřit
+    const onEdge = (q: DimReq) => q.id.startsWith("holepos:") && q.axis !== undefined && !!bbox && !q.skew && [bbox[0][q.axis], bbox[1][q.axis]].some((e) => Math.abs(e - q.value) < 0.005);
+    reqs = reqs.filter((q) => !onEdge(q) && !(gone.has(/^hole(?:depth|x)?:(\d+)/.exec(q.id)?.[1] ?? "") || goneAt(q)));
     const markRev = doc.functional?.some((m) => m.rev) ? modelRev(doc) : undefined;
     const b = brepRequirements(inp.brep, reqs, bbox, { ...featureNames(doc), fits: { functional: doc.functional?.filter((m) => !markStale(m, markRev)) }, rings: circularRings(doc), ...(split ? { setbackFaces: [...split.setback.values()] } : {}) });
     // R4O1-12: poloha prvku z historie na rotačním dílu s osazeními – návrh kóty od povrchové přímky válce prvku, ne od kraje dílu
@@ -2138,6 +2143,7 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
     return pref ?? cands.find((x) => x.v.key === "top") ?? cands.find((x) => x.v.key === "front") ?? cands[0];
   };
   if (q.textMark) return textCallout(q, views);
+  if (q.ball) return ballSuggestions(q, views)[0] ?? null;
   // úhel (M1-18): rameno na ose díry / hraně šikmé plochy / površce kužele (hrany a osy pohledu – PlacedView)
   if (q.ang) return angSuggest(q.ang, views as Parameters<typeof angSuggest>[1]);
   // průměr konce kužele (M1-18): délková kóta „Ø“ přes obě površky v pohledu kolmém na osu (jako C4 u válce z boku)

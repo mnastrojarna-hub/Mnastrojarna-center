@@ -115,6 +115,25 @@ function growTorusFace(oc: OC, face: r.Face, b: B6, cands: Candidate[]) {
   }
 }
 
+/** Kulová plocha (AU28-30): hrany + krajní body koule ve směrech os, leží-li na ploše. Kulovou kapsu načtenou ze STEP jádro bere celou. */
+function growBallFace(oc: OC, face: r.Face, b: B6, cands: Candidate[]) {
+  const ad = new oc.BRepAdaptor_Surface(face.wrapped, false);
+  try {
+    const s = ad.Sphere();
+    const c = s.Location();
+    const q = s.Radius();
+    for (const e of face.edges) growOptimal(oc, e.wrapped, b);
+    for (let i = 0; i < 3; i++)
+      for (const k of [-1, 1]) {
+        const p: V3 = [c.X(), c.Y(), c.Z()];
+        p[i] += k * q;
+        cands.push({ face, point: p });
+      }
+  } finally {
+    ad.delete();
+  }
+}
+
 const outside = (b: B6, p: V3) => p.some((v, i) => v < b[i] - 1e-9 || v > b[i + 3] + 1e-9);
 /** leží bod na (ořezané) ploše? – vzdálenost bodu od plochy */
 function onFace(oc: OC, face: r.Face, p: V3): boolean {
@@ -348,14 +367,16 @@ export function fastBounds(shape: Shape): [V3, V3] {
     faces = [];
   }
   const torus = faces.length ? faces.map((f) => f.geomType === "TORUS") : [];
+  const ball = faces.map((f) => f.geomType === "SPHERE");
   const free = faces.length && faces.length <= FREE_MAX_FACES ? faces.map((f) => isFreeTrimmed(oc, f)) : [];
-  if (!torus.some(Boolean) && !free.some(Boolean)) growOptimal(oc, shape.wrapped, b);
+  if (!torus.some(Boolean) && !ball.some(Boolean) && !free.some(Boolean)) growOptimal(oc, shape.wrapped, b);
   else {
     const cands: Candidate[] = [];
     // volné plochy až po ostatních: jejich hrany a ostatní plochy dají „jistý“ kvádr, ověřují se jen strany, které ho přesahují
     const pending: { face: r.Face; fb: B6; eb: B6 }[] = [];
     faces.forEach((f, i) => {
       if (torus[i]) growTorusFace(oc, f, b, cands);
+      else if (ball[i]) growBallFace(oc, f, b, cands);
       else if (free[i]) {
         const fb = boxOf(oc, f.wrapped);
         const eb = empty();

@@ -96,6 +96,7 @@ import { withGeneral } from "./w25g/title-general";
 import { asksTitle } from "./w26vykres/proposals";
 import { relayout } from "./w26vykres/relayout";
 import { hasSubs, levelExtras, switchSheets } from "./w26podsestavy/bom-level";
+import { keepTolerances, mayKeep, pairs } from "./w28audit/keep-tolerance";
 import { rangesText } from "./drawing-balloons";
 import { dimMark, markFilled, marksLegend } from "./w25g/fill-mark";
 import { dropSmartDupes } from "./w25mcpd17/smart-dup"; // kolo 17 (mcpd, AG17-04)
@@ -886,7 +887,7 @@ const ISSUE_KINDS = new Set<DrawingIssue["kind"]>(["section-miss", "section-lega
 export async function applyDrawingCmd(doc0: CadDoc, cmd: DrawingCmd, compute0: DrawingCompute, env: DrawingEnv = {}): Promise<DrawingCmdResult> {
   let last: SmartResult | null = null;
   const compute: DrawingCompute = async (d, m, o) => (last = await compute0(d, m, o));
-  const r0 = await applyCmd(doc0, cmd, compute, env);
+  const r0 = withTolerances(doc0, cmd, await applyCmd(doc0, cmd, compute, env), () => last?.views.map((v) => v.key));
   // R6: co zapsal příkaz textové cesty, je od agenta (razítko původu na jediném místě zápisu); R1/R2/R4/R5: nový porušený
   // kanál textu (kóta, razítko, revize, odkaz, text …), který žádná cílená kontrola příkazu nezachytila, příkaz odmítne
   const r = r0.changed || r0.doc !== doc0 ? { ...r0, doc: stampDoc(doc0, r0.doc) } : r0;
@@ -903,6 +904,31 @@ export async function applyDrawingCmd(doc0: CadDoc, cmd: DrawingCmd, compute0: D
   const issues = [...computed, ...own];
   const lines = ISSUE_LINES.has(cmd.k) || (cmd.k === "sheet" && "then" in cmd && !!cmd.then) ? issues.filter((i) => i.level === "error" || ISSUE_KINDS.has(i.kind)).map(issueLine) : [];
   return { ...r, log: [...r.log, ...lines.filter((l) => !r.log.includes(l))], ...(issues.length ? { issues } : {}) };
+}
+
+/** AU28-19: příkaz, který list jen přerovnal, vrátí předepsané tolerance, které cestou zmizely; co vrátit nejde, ohlásí */
+function withTolerances(doc0: CadDoc, cmd: DrawingCmd, r: DrawingCmdResult, viewKeys: () => string[] | undefined): DrawingCmdResult {
+  if (!r.changed || r.doc === doc0 || !mayKeep(cmd.k) || (cmd.k === "dim" && cmd.mode !== "smart")) return r;
+  const todo = pairs(doc0.drawings, r.doc.drawings);
+  if (!todo.length) return r;
+  const list = [...r.doc.drawings!];
+  const log: string[] = [];
+  const issues: DrawingIssue[] = [];
+  const active = activeSheetIndex(r.doc);
+  for (const [old, i] of todo) {
+    const k = keepTolerances(old.annotations, list[i].annotations, i === active ? viewKeys() : undefined);
+    if (k.back.length) {
+      list[i] = { ...list[i], annotations: k.annotations };
+      log.push(tr("  zadané tolerance zachovány: {0}", k.back.join(", ")));
+    }
+    for (const x of k.lost) {
+      const text = tr("zadaná tolerance {0} po změně listu nemá kótu – zapište ji znovu (výkres tolerance …)", x.label);
+      log.push(`! ${text}`);
+      issues.push({ level: "warn", code: "drawing.tolerance-missing", kind: "tolerance-missing", text, sheetId: list[i].id, data: { lost: x.label, view: x.view } });
+    }
+  }
+  if (!log.length) return r;
+  return { ...r, doc: { ...r.doc, drawings: list }, log: [...r.log, ...log], ...(issues.length ? { issues: [...(r.issues ?? []), ...issues] } : {}) };
 }
 
 /** listy dokumentu po příkazu textové cesty s razítkem původu „agent“ u všeho, co příkaz zapsal nebo změnil */

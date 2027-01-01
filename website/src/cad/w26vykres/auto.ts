@@ -243,8 +243,10 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   const o0 = sheetOptions(s0);
   // vlastní poznámky uživatele a úpravy vygenerovaných kót (tolerance, text) zůstávají; ostatní vygenerované a doplněné
   // kóty se rozmístí znovu – kóty starého listu by jinak volbu pohledů a měřítka ovlivnily (list z menu ≠ list z příkazu)
-  const own = s0.annotations.filter((a) => !(a as { filled?: true }).filled && !isProposal(a) && (!a.auto || userEdited(a))).map((a) => {
-    if (!a.auto || !a.placed) return a;
+  // doplněná kóta (dokótování) s tolerancí nebo textem už je předpis, ne jen výplň listu (AU28-19: „8 JS9“ se změnilo na „8“)
+  const filled = (a: DrawingAnnotation) => !!(a as { filled?: true }).filled;
+  const own = s0.annotations.filter((a) => !isProposal(a) && ((!a.auto && !filled(a)) || userEdited(filled(a) ? { ...a, placed: undefined } : a))).map((a) => {
+    if ((!a.auto && !filled(a)) || !a.placed) return a;
     const { placed: _p, ...q } = a; // poloha patří ke starému rozmístění; tolerance a text kóty zůstávají
     void _p;
     return q as DrawingAnnotation;
