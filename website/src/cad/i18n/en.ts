@@ -11840,6 +11840,7 @@ export const EN: Record<string, string> = {
  "odkaz se šipkou a textem: bod šipky, (Bod = další vrchol), bod zalomení, text; volby Šipka (Plná, Otevřená, Tečka, Šikmá, Prázdná, Bez), Velikost, Zalomení (délka), Spline, Výška textu": "leader with arrowhead and text: arrowhead point, (Vertex = another vertex), landing point, text; options Arrowhead (Closedfilled, Open, Dot, Oblique, Closedblank, None), Size, Landing (length), Spline, text Height",
  "Odkaz se vytvoří po potvrzení výše.": "The link will be created after you confirm above.",
  "Odkaz se změnil: zakladatel odebral jednoho z účastníků a pozvánka, se kterou jste přišli, přestala platit. Vy zůstáváte připojeni; kolegy zvěte tímto novým odkazem (nový kód i QR).": "Your link changed: the host removed one of the participants and the invite you came with stopped working. You stay connected; invite colleagues with this new link (new code and QR).",
+ "odkaz smí příjemce jen prohlížet: nic neukládej ani neexportuj a neobcházej to (snímek, přepis rozměrů do nového dílu); řekni uživateli, že právo může přidat odesílatel odkazu": "the recipient may only view this link: do not save or export anything and do not work around it (screenshot, copying dimensions into a new part); tell the user that the sender of the link can add the right",
  "odkaz ukazuje starší stav – {0}": "the link shows an older state – {0}",
  "Odkaz ukazuje starší stav – vytvořit nový?": "The link shows an older state – create a new one?",
  "odkaz ukazuje starší stav dokumentu": "the link shows an older state of the document",
