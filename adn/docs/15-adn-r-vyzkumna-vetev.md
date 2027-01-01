@@ -2611,7 +2611,7 @@ na které se při učení nikdo neptal.
 | zp, ze, šířka 32 | běžná síť a koeficient (K = 16) ve světě bez oborů: je to druhem otázky, nebo jen čísly navíc? |
 | u, 8 a 16 dílů | úplné sady neuronů (díly vybírané ukazatelem, 2 aktivní): výpočet jako šířka 32, megabajtů víc |
 
-**Meze** (zapsané 1. 1. 2027 ve 23:30 UTC, před prvním během). Čtou se na nejmenší šířce z 32 a 40, kde běžná síť
+**Meze** (zapsané 1. 1. 2027 ve 23:25 UTC, před prvním během). Čtou se na nejmenší šířce z 32 a 40, kde běžná síť
 po ustálení odvodí 20 až 90 %; když taková není, série neplatí a změní se velikost světa.
 
 - **S1 koeficient směru pomáhá při stejných megabajtech:** nejlepší z běhů „e“ a „f“ odvodí aspoň o 10 bodů víc,
@@ -2632,7 +2632,7 @@ Když S1 nevyjde, koeficient směru vybíraný dotazem megabajty nešetří **v 
 32 až 40, 200 pravidel v 8 oborech, fakta v paměti, učení do ustálení) a zapíše se jako slepá cesta s touto
 konfigurací. Sady adres do jedné tabulky se měří spolu s G16 (díly se společnou tabulkou).
 
-Stav 23:30 UTC: kód běží ve všech podobách (zkouška v malém na procesoru, jen kontrola chodu). První losování
+Stav 23:45 UTC: kód běží ve všech podobách a zkouška skriptu v malém na procesoru prošla (jen kontrola chodu). První losování
 půjde na kartu, až se uvolní místo; další dvě po dobití kreditu.
 
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
@@ -2757,7 +2757,7 @@ milionech otázek, dokud se hlavní číslo mezi dvěma bloky pohne o méně ne�
 jinak se běh zapíše jako neustálený. Hlavní číslo: odvozování se správně dosazenými vlastnostmi na dvojicích (věc,
 pravidlo), na které se při učení nikdo neptal.
 
-**Meze** (zapsané 1. 1. 2027 ve 23:30 UTC, před prvním během):
+**Meze** (zapsané 1. 1. 2027 ve 23:25 UTC, před prvním během):
 
 - **D0 platnost:** každá síť bez paměti zná na konci aspoň 99 % faktů; u každého běhu je zapsáno, jestli se
   ustálil.
@@ -2788,3 +2788,78 @@ Odhad ceny: asi 3 až 4 USD za losování (jedna karta, 4 až 5 hodin).
 
 K tomu první losování G17 (pokyn majitele ověřit; asi 2 až 3 USD). Střed výzkumu podle oponenta i podle nás:
 kolik síť ztrácí tím, že slouží i jako sklad faktů, a o kolik se dá jádro zhrubit, když fakta drží paměť.
+
+## 20. Série G12: jak hrubé mohou být váhy, když síť nemusí držet fakta (hlavní osa podle oponenta)
+
+### Proč
+
+Střed ADN-R je jedna věta: když fakta leží v paměti, jádro sítě se dá zhrubit víc, než když je musí držet samo.
+Oponent (část 2) to označil za hlavní hypotézu a navrhl jí dát čtvrtinu rozpočtu. Dosud jsme měřili každou stranu
+zvlášť: paměť (G1b, G1c, G1d) a hrubé váhy (G3a, G3b). Tady se měří obojí v jedné síti.
+
+### Co už ve světě je (rešerše; z výsledků hledání 1. 1. 2027, práce nečteny celé, čísla nepřevzata)
+
+- **Hotové modely ve 4 bitech s vyhledáváním:**
+  [The Impact of Quantization on Retrieval-Augmented Generation](https://arxiv.org/abs/2406.10251): když model se
+  7 mld. vah úlohu zvládá, 4 bity mu práci s dohledaným textem nezhorší. Jde o převod hotového modelu.
+- **Učení s hrubými vahami od začátku, bez paměti:** [pQuant](https://arxiv.org/abs/2602.22592) (pod 2 bity),
+  [1-Bit Wonder](https://arxiv.org/abs/2602.15563) (při pevné velikosti souboru se vyplatí méně bitů a víc vah),
+  [QuEST](https://arxiv.org/abs/2502.05003) a modely se třemi hodnotami váhy (už převzato, B11).
+- **Co zmenšení bere dřív:** [The Cost of Compression](https://arxiv.org/abs/2312.00960) a
+  [When Reasoning Meets Compression](https://arxiv.org/abs/2504.02010) říkají, že uložené znalosti trpí víc než
+  uvažování; [srovnání z roku 2026](https://arxiv.org/abs/2602.09130) říká opak. Věta v plánu „zmenšení bere
+  nejdřív znalosti“ byla proto příliš silná a je opravená.
+- **Nenalezeno (díra B-1 trvá):** síť učená od začátku s hrubými vahami a zároveň s pamětí, srovnaná se stejnou
+  sítí, která fakta drží ve vahách, při stejném odvozování.
+
+### Jak je to postavené
+
+Kód: `world2.py`, `net.py`; běh `adn/gpu/run12.sh`, obal `adn/gpu/g12.sh`. Svět pravidel s oddělenými generátory
+(200 pravidel, stejná ve všech bězích losování), síť tří vrstev šířky 64.
+
+- **Hrubé váhy od prvního kroku:** každá váha je jedna z K hodnot tabulky společné celé síti, každý řádek matice
+  má své měřítko. K = 16, 4, 2 znamená 4, 2 a 1 bit na váhu; vedle toho přesná síť (16 bitů). Postup je známý
+  (v sérii G3a běží jako „tři hodnoty váhy“); nová je otázka, ne nástroj.
+- **Dvě větve:** „m“ má fakta v paměti. „r“ paměť nemá: nejdřív si fakta uloží do vah (dokud jich nezná 99 %,
+  nejvýš 2 000 otázek na věc), potom se učí pravidla.
+- **Učení do ustálení:** bloky po 32 milionech otázek, dokud se hlavní číslo mezi dvěma bloky pohne o méně než
+  2 body; nejvýš 4 bloky, jinak „neustáleno“.
+- **Hlavní číslo:** odvozování se správně dosazenými vlastnostmi na dvojicích (věc, pravidlo), na které se při
+  učení nikdo neptal.
+- **Velikost souboru:** síť a u větve „m“ i tabulka paměti (3 bajty na věc: 2 bajty jméno, 1 bajt obě
+  vlastnosti; 5 000 věcí je 0,015 MB).
+
+| Věcí | Bity na váhu | Větve | Běhů |
+|---|---|---|---|
+| 5 000 | 16, 4, 2, 1 | m, r | 8 |
+| 2 000 | 16, 2, 1 | m, r | 6 |
+
+### Meze (zapsané 1. 1. 2027 ve 23:45 UTC, před prvním během)
+
+- **Q0 platnost:** přesné sítě obou větví odvodí při 2 000 věcech po ustálení aspoň 90 %. Síť bez paměti se
+  počítá, jen když zná aspoň 99 % faktů; jinak se zapíše „fakta neudržela“ (u hrubých vah je i to výsledek).
+- **Q1 paměť snižuje potřebnou přesnost vah (hlavní):** při 5 000 věcech existuje počet bitů, při kterém síť
+  s pamětí odvodí do 5 bodů od své přesné podoby a síť bez paměti je aspoň 20 bodů pod svou přesnou podobou,
+  nebo neudrží 99 % faktů. Ve všech třech losováních (jedno losování = předběžně).
+- **Q2 úspora megabajtů:** nejmenší soubor (síť a tabulka paměti), se kterým síť s pamětí odvodí aspoň 90 %, je
+  aspoň 2× menší než nejmenší soubor, se kterým to dokáže síť bez paměti (a zná 99 % faktů). Když to síť bez
+  paměti při 5 000 věcech nedokáže vůbec, čte se mez při 2 000 věcech.
+- **Q3 dávka:** výhoda sítě s pamětí při 2 bitech (rozdíl odvozování mezi větvemi) je při 5 000 věcech aspoň
+  o 10 bodů větší než při 2 000 věcech.
+- **Q4 jak nízko:** síť s pamětí drží do 5 bodů od přesné podoby ještě při 2 bitech na váhu (soubor asi 8×
+  menší).
+
+Když Q1 nevyjde (obě větve snesou stejnou hrubost), paměť potřebnou přesnost vah nesnižuje **v této
+konfiguraci**: síť tří vrstev šířky 64, 200 pravidel, 2 000 až 5 000 věcí, jedna společná tabulka K hodnot
+s měřítkem řádku, učená od prvního kroku. Zapíše se jako slepá cesta s konfigurací. Větší zátěž fakty (10 000
+věcí) a vlastní jazykový model učený od nuly tím zavřené nejsou.
+
+### Co série říct může a co ne
+
+Je to umělý svět a malá síť. Řekne, jestli jev existuje a jak je tu velký. Pro velký jazykový model je to podklad
+pro další krok (vlastní model učený od nuly, 10 až 100 milionů vah), ne důkaz. Nespolehlivá paměť a vrstvy
+jistoty přijdou ve druhé vlně. Odhad ceny: 3 až 4 USD za losování.
+
+Stav 23:45 UTC: kód a skript jsou hotové, zkouška v malém na procesoru běží. Na kartu půjde po G17 a G1d, až to
+dovolí kredit.
+

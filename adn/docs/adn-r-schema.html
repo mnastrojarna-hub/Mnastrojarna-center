@@ -118,16 +118,16 @@ button.tab{font:inherit}
 <div class="card"><div class="colhead"><i class="mk open"></i>Ještě ověřujeme</div>
 <ul class="list">
 <li><b>Uvolní paměť síti místo na uvažování?</b><span>Hlavní sázka. Pokus G1c, první čísla: síť, která drží fakta ve vahách, se při stejném rozpočtu učení naučí odvozovat tím hůř, čím víc jich drží (2 000 / 5 000 / 10 000 věcí: 96 až 99 / 48 až 59 / 19 %); síť s pamětí 99 % i při 60 000 věcech. Oponent: sítě se na konci ještě učily, takže není jisté, že jde o trvalou mez. Rozhodne pokus G1d.</span></li>
-<li><b>Kolik bitů na váhu stačí, když fakta drží paměť?</b><span>Pokus G12, meze se píšou.</span></li>
+<li><b>Kolik bitů na váhu stačí, když fakta drží paměť?</b><span>Pokus G12: váhy na 16, 4, 2 a 1 bit učené od začátku, s pamětí a bez ní. První vlna je připravená (meze Q0 až Q4), čeká na kredit.</span></li>
 <li><b>Šachovnice učená se sítí</b><span>Pokus G3a běží. Podoba s jedním políčkem v měřené konfiguraci velký přínos nedává: při stejné velikosti jen o 2,3 bodu nad přesnou sítí (mez byla 15). Rozhoduje součet více políček (G3b).</span></li>
-<li><b>Kolik políček sčítat do váhy: 2, 6, 20</b><span>Pokus G3b, meze zapsané, jde na kartu.</span></li>
+<li><b>Kolik políček sčítat do váhy: 2, 6, 20</b><span>Pokus G3b běží na kartě (součet 2, 4, 6, 8, 12 a 20 políček); první vlna je v polovině, výsledky nad ránem.</span></li>
 <li><b>Váha s více hodnotami podle dotazu a koeficient směru</b><span>Pokus G17, původní myšlenka majitele: váha má jednu uloženou hodnotu a dotaz k ní vybere koeficient (nebo jednu z několika sad adres do společné tabulky). Vše učené od začátku. Kdysi zkoušeno jen na maličkých sítích učených minuty. Doplnění majitele: sadu může vybrat i oblast paměti, která se rozsvítila. První vlna je připravená a jde na kartu hned, jak se uvolní místo.</span></li>
 <li><b>Šachovnice uvnitř každé cihly pyramidy</b><span>Pokus G16: díly po oborech čtou váhy z jedné společné tabulky; zaplnění tabulky spouští růst. I kdyby šachovnice sama megabajty nešetřila, v pyramidě může dát víc dílů za stejné megabajty. Po G3b, G13 a G14.</span></li>
 <li><b>Pyramida i pro paměť, naučená</b><span>Pokus G15. Stará zkouška byla bez učení a nic nezavírá. Dělení plné buňky paměti je známé a přebírá se; nové je stejné pravidlo a stejná adresa pro paměť i síť.</span></li>
-<li><b>Pyramida učená říkat „vím / nevím“</b><span>Pokus G13 běží na kartě (první část): patra 0,5 až 14 mld. vah, vrchol až 110 mld., 14 042 otázek z 57 oborů.</span></li>
-<li><b>Pyramida, která roste podle zaplnění dílů</b><span>Pravidlo zapsané (díl plný z 80 % si vyžádá nový), pokus G14.</span></li>
+<li><b>Pyramida učená říkat „vím / nevím“</b><span>Pokus G13 běží na kartě: patra 0,5 až 14 mld. vah, vrchol až 110 mld., 14 042 otázek z 57 oborů. První patro (14 mld. vah): doučení kvalitu nezhoršilo (67,7 proti 66,0 % správně) a naučené znamení třídí správné odpovědi od špatných o kousek lépe než prostý odhad (0,816 proti 0,797). O úspoře rozhodne až tabulka ze všech pater.</span></li>
+<li><b>Pyramida, která roste podle zaplnění dílů</b><span>Pravidlo zapsané (díl plný z 80 % si vyžádá nový), pokus G14. Zkouška kódu v malém ukázala, že zamknout staré díly nestačí: nové díly přetáhly i staré otázky a staré obory spadly z 34 % na 7 až 11 %. Při růstu se proto musí chránit i staré směrování (opakování starých otázek).</span></li>
 <li><b>Žebřík: dohledat, zeptat se, až pak „nevím“</b><span>Pokus G7b.</span></li>
-<li><b>Provoz ukládat do paměti, nebo učit do vah?</b><span>Pokus G4t běží na dvou kartách.</span></li>
+<li><b>Provoz ukládat do paměti, nebo učit do vah?</b><span>Pokus G4t běží na dvou kartách. Průběžně: při 1 000 a 3 000 otázkách provozu vycházejí obě cesty stejně (rozdíl do 2 bodů); rozhodne 10 000 otázek.</span></li>
 <li><b>Jistota v procentech a počty s ní</b><span>Navazuje na pokus G1.</span></li>
 <li><b>Skládání víc kroků za sebou</b><span>Dva kroky se po 3× delším učení objevily (25 → 99,9 %, první svět). Čtyři kroky u dvou veřejných modelů běží.</span></li>
 <li><b>Kontext 4 až 10 milionů kousků textu</b><span>Pokus G11, navržený.</span></li>
@@ -143,6 +143,8 @@ button.tab{font:inherit}
 <li>Růst paměti jen z verdiktů „dobře / špatně“ bez oprav.</li>
 <li>Dvě stejné sítě vedle sebe místo jedné větší.</li>
 <li>Učení na vlastních výstupech bez vnější kontroly.</li>
+<li>Šachovnice s jedním políčkem na skupinu vah jako cesta k velké úspoře. Zavřená je jen měřená podoba (tabulka 256 položek, 2 bity na váhu, malá síť); součet více políček se měří dál.</li>
+<li>Pyramida složená z hotových modelů, které se předávání neučily: všech šest pater zvlášť vyjde dráž než největší model sám. Učená podoba se měří (G13).</li>
 </ul></details>
 
 <h2>Schéma zapojení</h2>
@@ -330,29 +332,42 @@ button.tab{font:inherit}
 <tbody>
 <tr><td class="n">G1c</td><td>Je slabé odvozování bez paměti tím, že síť zaplnila fakta? Uvolní jí paměť místo?</td><td>běží tři losování; menší síť: s fakty ve vahách odvozování padá z 96 až 99 % na 19 %, s pamětí drží 99 %. Oponent: sítě se na konci ještě učily, rozhodne G1d</td></tr>
 <tr><td class="n">G1d</td><td>Je to množství toho, co si síť musí pamatovat, nebo jen pomalé učení? Stejná pravidla, učení do ustálení, fakta podle pravidla proti náhodným, obrácené pořadí.</td><td>připravená (meze D0 až D5); čeká na kartu a kredit</td></tr>
-<tr><td class="n">G13</td><td>Pyramida s patry učenými říkat „vím / nevím“: kolik stropu vytěží a jestli úspora roste s velikostí vrcholu.</td><td>první část běží na kartě od 22:15 UTC, druhá čeká na místo</td></tr>
+<tr><td class="n">G13</td><td>Pyramida s patry učenými říkat „vím / nevím“: kolik stropu vytěží a jestli úspora roste s velikostí vrcholu.</td><td>první část běží na kartě od 22:15 UTC, druhá čeká na místo; první patro: doučení kvalitu nezhoršilo</td></tr>
 <tr><td class="n">G15</td><td>Pyramida paměti v naučené podobě: kolik buněk paměti stačí přečíst a jestli paměť i síť mohou růst pod jednou adresou.</td><td>návrh zapsán</td></tr>
 <tr><td class="n">G16</td><td>Šachovnice uvnitř cihel pyramidy: násobí se obě úspory?</td><td>návrh zapsán; po G3b, G13, G14</td></tr>
 <tr><td class="n">G17</td><td>Váha s více hodnotami podle dotazu a koeficient směru: dá to víc účinných hodnot skoro zadarmo?</td><td>první vlna připravená (meze S1 až S7); první losování hned po uvolnění karty</td></tr>
-<tr><td class="n">G3a</td><td>Šachovnice učená se sítí proti běžným hrubým vahám stejné velikosti.</td><td>běží; jedno políčko na skupinu vah megabajty nešetří (mez nevyšla)</td></tr>
-<tr><td class="n">G3b</td><td>Kolik políček tabulky sčítat do váhy (2 až 20) a co to dá proti přesné síti stejné velikosti.</td><td>meze zapsané, jde na kartu</td></tr>
+<tr><td class="n">G3a</td><td>Šachovnice učená se sítí proti běžným hrubým vahám stejné velikosti.</td><td>běží; jedno políčko na skupinu vah v měřené podobě velký přínos nedává (mez nevyšla)</td></tr>
+<tr><td class="n">G3b</td><td>Kolik políček tabulky sčítat do váhy (2 až 20) a co to dá proti přesné síti stejné velikosti.</td><td>běží na kartě od 22:34; první vlna v polovině</td></tr>
 <tr><td class="n">G2</td><td>Hromada převzatých dílů na skutečných modelech.</td><td>hotovo 8 modelů z 9: paměť vrátí hrubému modelu znalosti, počty ne; největší hrubý model se pouští znovu</td></tr>
 <tr><td class="n">G4</td><td>Potřebuje malý model s rostoucí pamětí větší model čím dál méně?</td><td>hotovo, oba proudy otázek: paměť malý model zvedá (13,2 → 19,6 % a 24,6 → 41,8 %), větší nenahradí; rozhodne učený tvar G4t</td></tr>
 <tr><td class="n">dvojčata</td><td>Skládání čtyř faktů u modelu s fakty v paměti.</td><td>hotovo: 73,9 proti 62,4 % (+11,4 bodu, všech pět opakování)</td></tr>
 <tr><td class="n">svět faktů</td><td>Dvě kombinace, které chtěl oponent, na třech pořadích učení.</td><td>hotovo: růst dělají opravy (56 → 96 %), strop jistoty jen čistí paměť</td></tr>
-<tr><td class="n">G12</td><td>Kolik bitů na váhu stačí, když fakta drží paměť.</td><td>meze se píšou</td></tr>
-<tr><td class="n">G4t</td><td>Provoz ukládat do paměti, nebo učit do vah.</td><td>běží na dvou kartách</td></tr>
+<tr><td class="n">G12</td><td>Kolik bitů na váhu stačí, když fakta drží paměť.</td><td>první vlna připravená (meze Q0 až Q4); čeká na kredit</td></tr>
+<tr><td class="n">G4t</td><td>Provoz ukládat do paměti, nebo učit do vah.</td><td>běží na dvou kartách; při 1 000 a 3 000 otázkách obě cesty stejné do 2 bodů, rozhodne 10 000</td></tr>
 <tr><td class="n">G7b</td><td>Žebřík: kolik otázek vyřídí dohledání a dotaz na staršího bráchu.</td><td>rozpracováno</td></tr>
-<tr><td class="n">G14</td><td>Pyramida po oborech bez stropu na počet dílů, která roste podle zaplnění (díl plný z 80 % si vyžádá nový, do strany nebo dolů).</td><td>po G13; meze se zapíšou předem</td></tr>
+<tr><td class="n">G14</td><td>Pyramida po oborech bez stropu na počet dílů, která roste podle zaplnění (díl plný z 80 % si vyžádá nový, do strany nebo dolů).</td><td>po G13; meze podle oponenta (růst podle zaplnění musí porazit náhodný růst o 3 body); kód se doplňuje o ochranu starého směrování</td></tr>
 <tr><td class="n">G8, G10, G11</td><td>Učený hodnotitel, růst po dílech, velký kontext přes paměť.</td><td>navrženo</td></tr>
 <tr><td class="n">G6</td><td>Celá stavba naráz: násobí se zisky vrstev, nebo se perou?</td><td>nakonec</td></tr>
+</tbody></table></div>
+<h2>Kombinace, které stojí za pokus</h2>
+<div class="card scroll"><table>
+<thead><tr><th>Kombinace</th><th>Proč může dát víc než součet</th><th>Pokus</th></tr></thead>
+<tbody>
+<tr><td>paměť × hrubé váhy</td><td>Síť, která fakta nedrží, může snést méně bitů na váhu.</td><td class="n">G12</td></tr>
+<tr><td>koeficient směru × paměť</td><td>Jedna adresa vybere buňku paměti i nastavení vah pro tu oblast.</td><td class="n">G17, G15</td></tr>
+<tr><td>koeficient směru × pyramida</td><td>Nulový koeficient vypíná část sítě: výběr sady je zároveň výběr, co se počítá.</td><td class="n">G17, G14</td></tr>
+<tr><td>šachovnice × pyramida</td><td>Díly se společnou tabulkou: víc dílů za stejné megabajty.</td><td class="n">G16</td></tr>
+<tr><td>šachovnice × sady hodnot</td><td>Sady jako sady adres do jedné tabulky: další sada stojí jen adresy.</td><td class="n">G16, G17</td></tr>
+<tr><td>pyramida × „vím / nevím“ × žebřík</td><td>Patro, které neví, napřed dohledá v paměti a teprve pak předá výš.</td><td class="n">G13, G7b</td></tr>
+<tr><td>růst × paměť</td><td>Nový obor je nová buňka paměti a nový díl sítě pod jednou adresou.</td><td class="n">G14, G15</td></tr>
+<tr><td>všechno dohromady</td><td>Násobí se zisky vrstev, nebo se požírají?</td><td class="n">G6</td></tr>
 </tbody></table></div>
 
 <h2>Poctivý součet</h2>
 <div class="card">
 <p style="margin-top:0"><b>Převzatý základ:</b> model s 27 až 35 miliardami vah běží na jedné kartě s 24 GB při asi 99 % kvality a na každé slovo se z něj počítá asi desetina. To není náš výsledek, ale stavíme na něm.</p>
 <p><b>Naše přídavky</b> jsou zatím v jednotkách násobků: pyramida 1,8×, velmi hrubé váhy s pamětí beze ztráty znalostí, méně vymyšlených odpovědí.</p>
-<p style="margin-bottom:0"><b>Kde může být řád:</b> malé jádro s pamětí místo velké sítě (G1c), méně bitů na váhu (G12, G3a) a učená pyramida, jejíž strop je u velkého modelu 7,6× až 11×.</p>
+<p style="margin-bottom:0"><b>Kde může být řád:</b> malé jádro s pamětí místo velké sítě (G1c, G1d), méně bitů na váhu (G12, G3b) a učená pyramida, jejíž strop je u velkého modelu 7,6× až 11×.</p>
 </div>
 </main>
 
