@@ -557,7 +557,6 @@ export type Example = {
 };
 /** Ukázky na úvodní obrazovce, v Data › Ukázky a v příkazu `ukázka`. Velké vyrábí scripts/cad-ukazky/vyrob.mjs. */
 export const EXAMPLES: Example[] = [
-  { id: "tool", label: tr("Postupový nástroj, 16 kroků"), short: tr("Střih, tažení, závit, ražení, ohyby a pohyb zdvihu"), file: "postupovy-nastroj", explode: 0.6 },
   { id: "gearbox", label: tr("Převodovka se šikmými zuby"), short: tr("Dva stupně, ložiska, skříň, pohyb"), file: "prevodovka", explode: 0.9 },
   { id: "weldment", label: tr("Svařovaný ložiskový stojan"), short: tr("Housenky svarů, značky, obrábění po svaření"), file: "svarenec" },
   { id: "cover", label: tr("Plechový kryt s rozvinem"), short: tr("Ohyby, lemy, žaluzie, prolisy a rozvin"), file: "plechovy-kryt" },

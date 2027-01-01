@@ -15,6 +15,7 @@ import { flowOp } from "./flow";
 import { heatOp } from "./heat";
 import { channelOp } from "./channel";
 import { hydroOp, pneuOp } from "./pneu";
+import { pneuPartOp } from "./pneu-parts";
 import { systemOp } from "./system";
 import { cockpitOp, flightOp } from "./flight";
 import { aeroOp } from "./aero";
@@ -24,6 +25,7 @@ import { printOp } from "./print";
 import { turboOp } from "./turbo";
 import { circuitOp } from "./circuit";
 import { tunnelOp } from "./tunnel";
+import { coupleOp } from "./couple";
 import { developOp } from "./develop";
 import { docOp } from "./doc";
 import { draftOp } from "./draft";
@@ -102,8 +104,10 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   flow: flowOp,
   heat: heatOp,
   tunnel: tunnelOp,
+  couple: coupleOp,
   channel: channelOp,
   pneu: pneuOp,
+  pneuPart: pneuPartOp,
   system: systemOp,
   flight: flightOp,
   cockpit: cockpitOp,

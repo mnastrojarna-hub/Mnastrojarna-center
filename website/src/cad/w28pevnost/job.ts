@@ -306,7 +306,7 @@ function everySlot(s: ReturnType<typeof surfaceOf>, l: Loads): Loads["pull"] | n
 /** MO28-06: rotující díl souměrný kolem osy → půlka jedné rozteče; null = počítá se celý díl */
 function sectorOf(body: NonNullable<Awaited<ReturnType<typeof buildDoc>>["body"]>, whole: ReturnType<typeof surfaceOf>, req: StrengthReq): { s: ReturnType<typeof surfaceOf>; job: SectorJob } | null {
   const l = req.loads;
-  if (!l?.spin || req.modes || l.accel || l.force?.length || l.moment?.length || l.temp) return null;
+  if (!l?.spin || req.modes || l.accel || l.force?.length || l.moment?.length || l.temp || l.skin) return null;
   const { p, d } = l.spin;
   const sym = symmetryOf(whole, p, d);
   if (!sym || ![...req.supports, ...(l.pressure ?? []), ...(l.pull ?? [])].every((q) => symmetricFaces(sym, q.faces))) return null;

@@ -124,6 +124,13 @@ export default {
     cmd: "heat temperature F1 100 convection rest 10 20",
     note: "Faces without a condition are taken as insulated. Radiation is not calculated.",
   },
+  couple: {
+    what: "Guides you through flow, support and heat. Pressure and temperature from the flow load the part and the verdict says if it passes.",
+    when: "When wind, water or liquid in channels acts on the part and you want to know whether it holds.",
+    steps: ["Choose whether the fluid flows around the part or inside it and enter speed or flow rate.", "Select the face that holds the part and add it as fixed.", "In the Verdict step fix what is red and click Calculate and judge."],
+    cmd: "coupled windtunnel water 15 speed 2 strength support -Z",
+    note: "Steady state, shape without deflection. The result supports the design, it is not an approval.",
+  },
   tunnel: {
     what: "Blows air or water at a part or assembly: calculates drag, lift and surface pressure, shows streamlines and a velocity section.",
     when: "When you want to know the force of the flow on the part, where it sheds vortices or which shape variant has less drag.",
@@ -218,7 +225,7 @@ export default {
   pneu: {
     what: "Calculates a pneumatic cylinder over time: extend and retract time, speed, end impact, pressures and air consumption.",
     when: "When designing a fixture or machine: which cylinder and valve to choose, does it meet the cycle, will the stops hold?",
-    steps: ["Choose Cylinder, Design, Tank or Steps.", "Enter the dimensions, pressure, mass and the valve conductance C from the catalogue.", "Enter the allowed time – the conclusion says whether the cylinder makes it and the chart shows the motion."],
+    steps: ["Choose Cylinder, Design, Tank or Steps; the Parts tab joins parts and runs hoses in an assembly.", "Enter the dimensions, pressure, mass and the valve conductance C from the catalogue.", "Enter the allowed time – the conclusion says whether the cylinder makes it and the chart shows the motion."],
     cmd: "pneumatics cylinder 50/20 stroke 200 pressure 6 valve C 5",
     note: "No part is needed for the calculation. Friction differs on the machine, so the result also gives the spread of the time.",
   },

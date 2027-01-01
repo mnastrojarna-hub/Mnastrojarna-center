@@ -237,6 +237,13 @@ const LIST = {
     range: ["re<=2000;grid-settled", tr("Re do 2000 a ustálený výsledek na dvou sítích")], dev: 7,
     refs: [ref("poiseuille", "w28kanaly/channel", "trubka Re %i", tr("Hagenův–Poiseuilleův vzorec")), ref("square-duct", "w28kanaly/channel", "čtvercový kanál", tr("přesné řešení čtvercového kanálu"))],
   }),
+  couple: (): Spec => ({
+    title: tr("Proudění a pevnost najednou"), keys: ["vm.max", "u.max", "T.max", "force", "safety"], err: own("err"),
+    assume: [["one-way", tr("průhyb zpětně nemění proudění")], ["incompressible", tr("nestlačitelné proudění")], ...SOLID()],
+    range: ["re<=re.max;grid-settled;err<15%", tr("proudění v mezích sítě a napětí ustálené na dvou sítích")], dev: 21,
+    refs: [ref("drag-beam", "w28soubeh/run", "sloupek v hustém proudu", tr("vzorce pro nosník")), ref("lame", "w28soubeh/run", "olej pod tlakem v trubce", tr("Lamého řešení trubky")), ref("held-rod", "w28soubeh/run", "sevřený prut v teplé vodě", tr("přesné řešení sevřené tyče"))],
+    out: (k) => (k.get("reliable") === "no" ? "flow" : pctOf(k.get("err")) >= 15 ? "mesh" : undefined),
+  }),
   airframe: (): Spec => ({
     title: tr("Hmotnost a těžiště draku"), keys: ["mass", "cog", "Ixx", "Iyy", "Izz"], assume: [["wall-as-structure", tr("stěna zastupuje potah i výztuhy")], ["given-masses", tr("vybavení a náklad podle zadání")]],
     range: ["invalid=0;unchecked=0", tr("všechny díly platné a změřené")], dev: 8,

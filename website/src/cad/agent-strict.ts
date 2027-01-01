@@ -89,6 +89,10 @@ function classOf(designation: string): string | null {
   if (/^(en)?gj[lsmvn][a-z]*\d*/.test(c) || /^ggg?\d{2}/.test(c) || /^0\.[67]\d{3}$/.test(c) || /^4224\d{2}$/.test(c)) return "litina";
   if (/^(nbr|hnbr|fkm|fpm|epdm|vmq|cr|nr|sbr)(\d{2}(sh(ore)?a?)?)?$/.test(c)) return "pryz";
   if (/^1\.[0-35-8]\d{3}$/.test(c)) return "ocel";
+  // podvozek letadla (LT28-19): oceli AISI / SAE 41xx, 43xx, 300M; vytvrditelné nerezy 15-5PH, 17-4PH, PH13-8Mo; hliníkový bronz
+  if (/^(aisi|sae)?(300m|4[13][3-5]0v?)$/.test(c)) return "ocel";
+  if (/^(aisi|sae)?(155ph|174ph|ph138mo)$/.test(c)) return "nerez";
+  if (/^cual\d/.test(c) || /^cw30\d[a-z]$/.test(c) || /^2\.09[2-7]\d$/.test(c)) return "bronz";
   // ČSN 41 xxxx / 1x xxx (11 523, 12 050, 19 312, 14 220.3) – oceli třídy 10–19
   if (/^(41)?1\d \d{3}(\.\d+)?$/.test(s) || /^(41)?1\d{4}(\.\d+)?$/.test(c)) return "ocel";
   // kolo 18 (pravda): plech DC01…DC06 / DD11 / DX51D, třída pevnosti šroubu 4.6…12.9, pružinový drát VDSiCr / FDSiCr / TDCrV, A2-70 / A4-80

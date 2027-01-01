@@ -1,0 +1,13 @@
+nový díl "Polovina kola vnější"
+číslo "LP-012"
+materiál EN AW-2014
+skica XZ: čára 0 95 -65 95; čára -65 95 -65 105; čára -65 105 -112 105; čára -112 105 -112 128; čára -112 128 -60 132; čára -60 132 -60 235; čára -60 235 -75 262; čára -75 262 -153 262; čára -153 262 -170 290; čára -170 290 -170 322; čára -170 322 -150 322; čára -150 322 -138 292; čára -138 292 -30 284; čára -30 284 0 284; čára 0 284 0 262; čára 0 262 -30 240; čára -30 240 -30 132; čára -30 132 0 128; čára 0 128 0 95
+rotovat osa X
+válec 16.5 70 v -80 0 200 osa X odebrat
+pole kruhové 16 osa X
+válec 34 70 v -80 0 160 osa X odebrat
+pole kruhové 9 osa X
+stav
+výkres auto
+výkres stav
+export step

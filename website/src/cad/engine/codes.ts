@@ -250,6 +250,9 @@ export const CODES = [
   // vlna 28 (SI28-03): teplo v dílu (engine/ops/heat.ts)
   { code: "heat.fail", level: "warn", key: "díl teplem nevyhovuje: {0}" },
   { code: "heat.warn", level: "note", key: "teplo v dílu – pozor: {0}" },
+  { code: "couple.input", level: "warn", key: "zadání souběhu nejde spočítat: {0}" },
+  { code: "couple.fail", level: "warn", key: "díl při proudění nevyhovuje: {0}" },
+  { code: "couple.warn", level: "note", key: "souběh – pozor: {0}" },
   { code: "tunnel.fail", level: "warn", key: "obtékání nevyhovuje: {0}" },
   { code: "tunnel.warn", level: "note", key: "tunel – pozor: {0}" },
   { code: "flow.channel-fail", level: "warn", key: "proudění v dílu nevyhovuje: {0}" },
@@ -257,6 +260,7 @@ export const CODES = [
   { code: "hydro.fail", level: "warn", key: "hydraulika nevyhovuje: {0}" },
   { code: "hydro.warn", level: "note", key: "hydraulika – pozor: {0}" },
   { code: "pneu.fail", level: "warn", key: "pneumatika nevyhovuje: {0}" },
+  { code: "pneu.hose", level: "note", key: "hadice – pozor: {0}" },
   { code: "pneu.warn", level: "note", key: "pneumatika – pozor: {0}" },
   { code: "flight.fail", level: "warn", key: "let nevyhovuje: {0}" },
   { code: "flight.warn", level: "note", key: "let – pozor: {0}" },

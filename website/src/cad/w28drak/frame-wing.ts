@@ -18,11 +18,13 @@ export const startOf = (c: Craft, f: Surf): number => (f.kind === "wing" ? rootO
 export const planeOf = (f: Surf, q: Cut, m: 1 | -1) => (f.kind === "vtail" ? { kind: "base" as const, name: "XY" as const, offset: q.le[2] } : { kind: "base" as const, name: "XZ" as const, offset: -m * q.le[1] });
 export const inPlane = (f: Surf, q: Cut, [u, v]: V2): V2 => [q.le[0] + u, q.le[f.kind === "vtail" ? 1 : 2] + v];
 /** ocasní plocha nosníky zadané nemá: dostane lehké, ať se vejdou do hmotnosti zadané stěny a minou válce kormidel */
-function tailBox(f: Surf): Box {
+function tailBox(c: Craft, f: Surf): Box {
   const R = (v: number, to: number) => Math.max(to, Math.round(v / to) * to);
   const t = R(0.35 * f.skin, 0.5);
+  // zadní nosník leží před vedením k válcům kormidla (outfit.ts: 23 % hloubky před jeho osou)
+  const rear = Math.max(30, Math.min(55, 70 - Math.max(0, ...c.ctrls.filter((x) => x.on === f.kind).map((x) => x.depth))));
   const tip = f.segs[f.segs.length - 1].chord;
-  return { front: 15, rear: 46, web: t, cap: [R(0.03 * f.chord, 5), R(0.6 * f.skin, 0.5)], tip: [R(0.03 * tip, 5), t], rib: { pitch: R(0.1 * f.chord, 50), t }, str: { pitch: 150, A: 100 } };
+  return { front: 15, rear, web: t, cap: [R(0.03 * f.chord, 5), R(0.6 * f.skin, 0.5)], tip: [R(0.03 * tip, 5), t], rib: { pitch: R(0.1 * f.chord, 50), t }, str: { pitch: 150, A: 100 } };
 }
 
 /** kolik žeber projde podélník vcelku */
@@ -42,7 +44,7 @@ function grid(f: Surf, sts: Station[], r: number, t: (s: number) => number): num
 export function wingFrame(c: Craft, f0: Surf, holes: Outfit["holes"], group: string): WingFrame | null {
   const own = !!f0.box;
   if (!own && f0.kind === "wing") return null;
-  f0 = own ? f0 : { ...f0, box: tailBox(f0) };
+  f0 = own ? f0 : { ...f0, box: tailBox(c, f0) };
   let f = f0;
   let out = lay(c, f, holes, group);
   // plocha potahu obou stran profilu

@@ -1,0 +1,9 @@
+nový díl "Náprava kol"
+číslo "LP-011"
+materiál 34CrNiMo6
+skica XZ: čára -640 48 640 48; čára 640 48 640 70; čára 640 70 330 70; čára 330 70 330 90; čára 330 90 -330 90; čára -330 90 -330 70; čára -330 70 -640 70; čára -640 70 -640 48
+rotovat osa X
+stav
+výkres auto
+výkres stav
+export step

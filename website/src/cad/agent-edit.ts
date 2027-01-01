@@ -729,6 +729,8 @@ OPTIONAL_KEYS.add("tapDrill");
 OPTIONAL_KEYS.add("helix");
 // vlna 27 (TV27-04): vůle na stranu při odečtení tělesa – upravit "Odečíst těleso 1" clearance=0,1
 OPTIONAL_KEYS.add("clearance");
+// přípojka dílu pneumatiky na souřadném systému (vlna 28, PN28-04)
+for (const k of ["port", "len"]) OPTIONAL_KEYS.add(k);
 // vlna 24 kolo 4 (A5, stopa nq): referenční síť importu – upravit "Import 1" ref=ano|ne
 OPTIONAL_KEYS.add("ref");
 // vlna 12 (agent-extr.ts): břit a rohy úkosu vysunutí, výška kolmo na skicu u šikmého směru

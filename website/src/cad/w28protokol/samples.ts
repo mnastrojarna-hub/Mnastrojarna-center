@@ -9,9 +9,9 @@ import type { CalcKind } from "./proof";
  */
 type Why = "calc" | "doc" | "model" | "drawing" | "info" | "geometry" | "output";
 export const OPS: { [K in OpKind]: K extends CalcKind ? "calc" : Why } = {
-  flow: "calc", hydro: "calc", pneu: "calc", circuit: "calc", system: "calc", flight: "calc", cockpit: "calc", turbo: "calc", strength: "calc", heat: "calc", tunnel: "calc", channel: "calc", airframe: "calc", aero: "calc", wingload: "calc", print: "calc",
+  flow: "calc", hydro: "calc", pneu: "calc", circuit: "calc", system: "calc", flight: "calc", cockpit: "calc", turbo: "calc", strength: "calc", heat: "calc", tunnel: "calc", channel: "calc", couple: "calc", airframe: "calc", aero: "calc", wingload: "calc", print: "calc",
   doc: "doc", open: "doc", new: "doc", meta: "doc", job: "doc", cloud: "doc", issue: "doc", view: "doc", strict: "doc", select: "doc", pop: "doc",
-  features: "model", feature: "model", entities: "model", constraints: "model", dims: "model", sketchOn: "model", body: "model", library: "model", insert: "model", edit: "model", asm: "model", surf: "model", functional: "model",
+  features: "model", feature: "model", entities: "model", constraints: "model", dims: "model", sketchOn: "model", body: "model", library: "model", insert: "model", pneuPart: "model", edit: "model", asm: "model", surf: "model", functional: "model",
   drawing: "drawing", drawingCmd: "drawing", draft: "drawing", api: "info", status: "info", info: "info", reference: "info",
   // přesná geometrie modelu a její porovnání, ne fyzikální výpočet; přesnost mají ve vlastním výpisu
   measure: "geometry", clash: "geometry", check: "geometry", compare: "geometry", dfm: "geometry", develop: "geometry", out: "output", handover: "output",
@@ -76,6 +76,7 @@ export const SAMPLES: { [K in CalcKind]: Partial<Record<CalcId, string[]>> } = {
   },
   tunnel: { tunnel: ['nový díl "Kvádr"', "kvádr 40 20 20", "tunel vzduch 20 rychlost 10 m/s směr +X nahoru +Z rychle"] },
   channel: { channel: [...TUBE, "proudění voda 20 vstup 1 průtok 1 l/min výstup 2 rychle"] },
+  couple: { couple: ['nový díl "Sloupek"', "kvádr 10 10 60", "materiál S235", "souběh tunel tekutina hustota 1260 viskozita 1000 cP rychlost 2 m/s směr +X rychle pevnost podpora -Z průhyb 0,1 mm"] },
   airframe: { airframe: [WING] },
   aero: { aero: ["součinitele náběh 3 mach 0,5 výška 6000 m; ukázka"] },
   wingload: {

@@ -2256,6 +2256,21 @@
    "scenarios": [],
    "rows": 1
   },
+  "souběh tunel": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "souběh proudění": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "souběh kontrola": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "proudění otvory": {
    "cat": "kontrola",
    "scenarios": [],
@@ -2302,6 +2317,21 @@
    "rows": 1
   },
   "pneumatika kroky": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika spojit": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika hadice": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika přípojky": {
    "cat": "kontrola",
    "scenarios": [],
    "rows": 1
@@ -3062,6 +3092,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "teplo teplota F1 100 proudění ostatní 10 20"
+  },
+  "couple": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "souběh tunel voda 15 rychlost 2 pevnost podpora -Z"
   },
   "tunnel": {
    "cat": "kontrola",

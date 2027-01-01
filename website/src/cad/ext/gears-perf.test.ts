@@ -44,7 +44,9 @@ async function measured(key: string, specMs: number, build: () => Promise<{ stat
     clearGearCache();
     const r = await measureRatioAsync(() => repeatAsync(PERF_SLOWDOWN, build, clearGearCache), budget);
     expect(r.value.status.every((s) => s.ok), JSON.stringify(r.value.status)).toBe(true);
-    runs.push({ norm: r.norm, text: ratioText(key, r) });
+    // krátká kalibrace umí chytit chvilkové zrychlení procesoru, které dlouhá stavba nemá (1. 1. 2027: stavba 465–505 ms strojově,
+    // nejrychlejší ze všech běhů, normovaně 552–672); přepočet proto čas jen zkracuje, 2× pomalejší kód dál neprojde
+    runs.push({ norm: Math.min(r.norm, r.cpu), text: ratioText(key, r) });
   }
   const norm = median(runs.map((x) => x.norm));
   const v = judgePerf(key, norm, budget);
