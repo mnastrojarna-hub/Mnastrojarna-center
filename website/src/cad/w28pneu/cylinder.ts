@@ -123,6 +123,7 @@ export function solveCyl(j: CylJob): CylResult {
   }
   if (s.p > 10e5) doubts.push(tr("tlak nad 10 bar"));
   if (c.friction === undefined) notes.push(frictionNote());
+  if (c.spring?.auto) notes.push(tr("pružina nezadaná, počítá se {0} N zasunuto a {1} N vysunuto (10 a 15 % síly pístu)", n3(c.spring.f0), n3(c.spring.f1)));
   if (c.hose === undefined) notes.push(tr("hadice nezadaná – rozvodič se bere přímo na válci"));
   if (!c.throttle?.out && !c.throttle?.in) notes.push(tr("bez škrticích ventilů – rychlost omezuje jen rozvodič"));
   if (c.mass === undefined) notes.push(tr("hmota břemene nezadaná, pohybuje se jen píst s pístnicí ({0} kg)", n3(moving(c))));

@@ -91,6 +91,11 @@ export const pneuUsage = (k?: Key): string =>
   : k === "steps" ? tr("pneumatika kroky A+ B+ [prodleva 0.2 s] B- A- tlak 6 bar rozvodič C 5 b 0.3 válec A 50/20 zdvih 200 válec B 32/12 zdvih 100 [dovoleno 3 s] [graf]")
   : tr("pneumatika válec 50/20 zdvih 200 tlak 6 bar rozvodič C 5 b 0.3 [přestavení 20 ms] [hmotnost 20] [sklon 90] [síla 300 N [tahem]] [hadice 6 délka 2] [škrcení 1] [tlumení 20] [vzdušník 5 l přívod C 2] [dovoleno 0.6 s] [graf]");
 
+/** pružina jednočinného válce, když není zadaná: 10 až 15 % síly pístu */
+export const springOf = (D: number, p: number): NonNullable<CylSpec["spring"]> => {
+  const F = (p * Math.PI * D * D) / 4;
+  return { f0: 0.1 * F, f1: 0.15 * F, auto: true };
+};
 /** kritický poměr, když není v katalogu */
 export const B0 = 0.3;
 /** výtokový součinitel trysky, když není zadaný */
@@ -330,8 +335,7 @@ export function parsePneuLine(line: string): PneuCmd | null {
     if (!c.stroke) bad(who + tr("chybí zdvih (zdvih 200)"));
     if (!c.valve?.C) bad(who + tr("chybí průtok rozvodiče z katalogu (rozvodič C 5 b 0,3, nebo rozvodič Qn 750 l/min)"));
     if ((one || c.spring) && !c.spring) {
-      const F = (supply.p * Math.PI * c.D! ** 2) / 4;
-      c.spring = { f0: 0.1 * F, f1: 0.15 * F };
+      c.spring = springOf(c.D!, supply.p);
     }
     return { c: c as CylSpec, ...(soft === undefined ? {} : { soft }) };
   };

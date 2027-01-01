@@ -1,0 +1,208 @@
+{0} l/min	{0} l/min
+{0} trvá {1} z dovolených {2} (rezerva {3} %)	{0} takes {1} of the allowed {2} (margin {3} %)
+{0} trvá {1} z dovolených {2}, ale nejistota sahá do {3}	{0} takes {1} of the allowed {2}, but the uncertainty reaches {3}
+{0} trvá {1}, dovoleno je {2}	{0} takes {1}, allowed is {2}
+{0}: dopad {1} m/s ({2} J), dovoleno {3} m/s	{0}: impact {1} m/s ({2} J), allowed {3} m/s
+{0}: píst narazí na doraz rychlostí {1} m/s ({2} J) – přiškrťte ho nebo nastavte tlumení a ověřte dovolenou energii v katalogu	{0}: the piston hits the stop at {1} m/s ({2} J) – throttle it or set the cushioning and check the allowed energy in the catalogue
+{0}: píst se v tlumení odrazí zpět – povolte jehlu tlumení	{0}: the piston rebounds in the cushion – open the cushion needle
+{0}: píst se v tlumení před koncem vrátí o {1} mm	{0}: the piston moves back by {1} mm in the cushion before the end
+{0}: po povelu v {1} mm válec zastavil na {2} mm (přejezd {3} mm)	{0}: after the command at {1} mm the cylinder stopped at {2} mm (overrun {3} mm)
+{0}: při větším tření nebo menší vodivosti se válec nemusí rozjet	{0}: with more friction or less conductance the cylinder may not start moving
+{0}: tlak v brzdicí komoře vyskočí na {1} bar, běžné válce jsou na 10 bar	{0}: the pressure in the braking chamber peaks at {1} bar, common cylinders are rated for 10 bar
+{0}: válec zůstal stát na {1} mm z {2} mm	{0}: the cylinder stopped at {1} mm of {2} mm
++ další válec	+ another cylinder
++ vysunout {0}	+ extend {0}
++ zasunout {0}	+ retract {0}
+3/2, jednočinný válec s pružinou	3/2, single-acting cylinder with spring
+5/2, dvojčinný válec	5/2, double-acting cylinder
+5/3, střed odvětraný	5/3, exhausted centre
+5/3, střed pod tlakem	5/3, pressurised centre
+5/3, střed zavřený	5/3, closed centre
+Bez doladění šroubem na stroji vyjde zdvih mezi {0} a {1}	Without fine-tuning on the machine the stroke takes between {0} and {1}
+bez škrticích ventilů – rychlost omezuje jen rozvodič	no throttle valves – only the directional valve limits the speed
+Bezpečnost proti vzpěru	Buckling safety
+Břemeno je vedené (kratší vzpěrná délka)	The load is guided (shorter buckling length)
+cílový tlak nezadaný, počítá se do 95 % rozdílu tlaku ({0})	no target pressure given, calculated to 95 % of the pressure difference ({0})
+Cyklus {0} trvá {1}	Cycle {0} takes {1}
+Cyklus trvá {0}	The cycle takes {0}
+cyklus trvá {0} s z dovolených {1} s	the cycle takes {0} s of the allowed {1} s
+cyklus trvá {0} s, dovoleno je {1} s	the cycle takes {0} s, allowed is {1} s
+čas {0}	time {0}
+čas {0} s nejde stihnout ani s velkým rozvodičem – hmota je na tento průměr moc velká	the time {0} s cannot be met even with a large valve – the mass is too large for this diameter
+čas {0} s s touto hadicí nejde stihnout – zvolte větší vnitřní průměr nebo kratší hadici	the time {0} s cannot be met with this hose – choose a larger inner diameter or a shorter hose
+čas zdvihu nezadaný – rozvodič, škrcení a tlumení se nenavrhují	no stroke time given – valve, throttling and cushioning are not designed
+Délka hadice	Hose length
+Délka tlumení válce (0 = nezadáno)	Cylinder cushion length (0 = not given)
+dlouhá hadice: tlaková vlna se v ní zdrží přes 10 % času zdvihu	long hose: the pressure wave takes over 10 % of the stroke time in it
+Doba od povelu	Time from command
+doba přestavení rozvodiče nezadaná, počítá se 0	no valve shift time given, 0 is used
+Doba zdvihu (0 = nezadáno)	Stroke time (0 = not given)
+dojezd {1} m/s s energií {0} J: válec potřebuje nastavitelné tlumení dlouhé aspoň {2} mm	end speed {1} m/s with energy {0} J: the cylinder needs adjustable cushioning at least {2} mm long
+Dopad bez tlumení	Impact without cushioning
+Dopad na doraz	Impact at the stop
+Dovolená doba cyklu (0 = nezadáno)	Allowed cycle time (0 = not given)
+Dovolená doba zdvihu (0 = nezadáno)	Allowed stroke time (0 = not given)
+Dovolený čas (0 = nezadáno)	Allowed time (0 = not given)
+Dovolený dopad (0 = nezadáno)	Allowed impact (0 = not given)
+Dvojzdvihů za minutu	Double strokes per minute
+Graf pneumatiky	Pneumatics chart
+hadice nezadaná – rozvodič se bere přímo na válci	no hose given – the valve is assumed to sit right on the cylinder
+Hadice, škrcení a přestavení	Hose, throttling and shift time
+Hadice, tlumení a cykly	Hose, cushioning and cycles
+Hadice, vnitřní ⌀ (0 = bez)	Hose, inner ⌀ (0 = none)
+hmota břemene nezadaná, počítá se jen hmota pístu s pístnicí	no load mass given, only the piston and rod mass is used
+hmota břemene nezadaná, pohybuje se jen píst s pístnicí ({0} kg)	no load mass given, only the piston with rod moves ({0} kg)
+Hmotnost břemene	Load mass
+chybí objem nádoby (10 l)	the tank volume is missing (10 l)
+chybí průchod vzduchu: tryska 2, C 1 b 0,3, nebo hadice 6 délka 2	the air passage is missing: nozzle 2, C 1 b 0.3, or hose 6 length 2
+chybí průměr pístu a pístnice (50/20)	the piston and rod diameter is missing (50/20)
+chybí průtok rozvodiče z katalogu (rozvodič C 5 b 0,3, nebo rozvodič Qn 750 l/min)	the valve flow from the catalogue is missing (valve C 5 b 0.3, or valve Qn 750 l/min)
+chybí síla (síla 500 N) nebo hmotnost břemene	the force (force 500 N) or the load mass is missing
+chybí sled kroků (A+ B+ B- A-)	the step sequence is missing (A+ B+ B- A-)
+chybí tlak (tlak 6 bar)	the pressure is missing (pressure 6 bar)
+chybí válce (válec A 50/20 zdvih 200)	the cylinders are missing (cylinder A 50/20 stroke 200)
+chybí zdvih (zdvih 200)	the stroke is missing (stroke 200)
+jehlu tlumení nastavil výpočet: C {0} při vysouvání, {1} při zasouvání (dm³/(s·bar))	the calculation set the cushion needle: C {0} extending, {1} retracting (dm³/(s·bar))
+Kritický poměr b	Critical ratio b
+krok {0} ({1}) se nedokončí: válec {2} stojí na {3} mm	step {0} ({1}) does not finish: cylinder {2} stands at {3} mm
+krok {0}: začátek {1}, konec {2}, trvá {3}	step {0}: start {1}, end {2}, takes {3}
+Kroky	Steps
+Meze výpočtu: ideální plyn, průtok podle ISO 6358, stěna má 20 °C. Rozptyl zahrnuje výměnu tepla se stěnou a vodivost ±10 %. Ověřeno proti vzorcům a zveřejněnému měření dvou nádob.	Calculation limits: ideal gas, flow according to ISO 6358, the wall is at 20 °C. The spread covers heat exchange with the wall and conductance ±10 %. Verified against formulas and a published measurement of two vessels.
+Meze výpočtu: krok začíná povelem hned po dojezdu předchozího (koncový snímač bez zpoždění), prodlevu řízení zadejte slovem prodleva. Čas má stejnou nejistotu jako jednotlivý válec, zhruba ±15 %.	Calculation limits: a step starts right after the previous one arrives (end sensor without delay); enter the control delay with the word pause. The time has the same uncertainty as a single cylinder, about ±15 %.
+Meze výpočtu: vzduch jako ideální plyn do 10 bar, průtok podle ISO 6358, tlak v komoře všude stejný. Rozptyl času zahrnuje výměnu tepla (bez ní až stálá teplota, jmenovitě {0} W/(m²·K)), tření a vodivost ±10 %. Ověřeno proti vzorcům, ne měřením vašeho válce.	Calculation limits: air as an ideal gas up to 10 bar, flow according to ISO 6358, the same pressure everywhere in the chamber. The time spread covers heat exchange (none to constant temperature, nominally {0} W/(m²·K)), friction and conductance ±10 %. Verified against formulas, not by measuring your cylinder.
+mimo ověřený rozsah je výsledek jen orientační: {0}	outside the verified range the result is only indicative: {0}
+místo zastavení je za koncem zdvihu	the stop position is beyond the end of the stroke
+na konci cyklu zůstává vysunutý válec {0}	cylinder {0} stays extended at the end of the cycle
+Nádoba	Tank
+napište plnění, nebo vyprázdnění	write fill or empty
+napište, co počítat: válec, nádoba, návrh, nebo kroky	say what to calculate: cylinder, tank, design or steps
+Návrh	Design
+Návrh pro sílu {0} N, zdvih {1}, tlak {2}	Design for force {0} N, stroke {1}, pressure {2}
+návrh válce podle úlohy: průměr z řady ISO 15552 nebo ISO 6432 s rezervou síly, vzpěr pístnice, potřebné C rozvodiče, nastavení škrcení na zadaný čas, tlumení a spotřeba vzduchu; výsledek rovnou projde výpočtem v čase	cylinder design for the task: diameter from the ISO 15552 or ISO 6432 series with a force reserve, rod buckling, required valve C, throttle setting for the given time, cushioning and air consumption; the result is then checked by a time calculation
+Návrh, ne katalogový výběr: tření 10 % síly, rozvodič 5/2 s b 0,3 a přestavením 20 ms, škrcení odvodu. Vodivost rozvodiče má rezervu 50 %, síla a vzpěr podle zadání. Dovolenou energii, boční síly a životnost ověřte v katalogu válce.	Design, not a catalogue selection: friction 10 % of the force, 5/2 valve with b 0.3 and a shift time of 20 ms, exhaust throttling. The valve conductance has a 50 % reserve, force and buckling as given. Check the allowed energy, side loads and service life in the cylinder catalogue.
+nejmenší vhodná	smallest suitable
+Největší průtok	Highest flow
+Největší rychlost	Highest speed
+Objem nádoby	Tank volume
+Odebrat válec {0}	Remove cylinder {0}
+Ověřeno výpočtem v čase: {0}	Verified by a time calculation: {0}
+pístnice na vzpěr nestačí: bezpečnost {0}, požadováno {1} – zkraťte zdvih, veďte břemeno nebo zvolte silnější pístnici	the piston rod buckles: safety {0}, required {1} – shorten the stroke, guide the load or choose a thicker rod
+Plnění	Filling
+Plnění nádoby {0} na {1} ze zdroje {2}	Filling a {0} tank to {1} from a {2} source
+plnění nebo vyprázdnění nádoby a vzdušníku přes trysku, ventil nebo hadici: čas s rozptylem, největší průtok, spotřeba a teplota vzduchu; bez slova do končí na 95 % rozdílu tlaku	filling or emptying a tank through a nozzle, valve or hose: time with spread, highest flow, air quantity and temperature; without the word to it ends at 95 % of the pressure difference
+Pneumatický válec {0}/{1} mm, zdvih {2}, tlak {3}, rozvodič C {4} (Qn {5} l/min), b {6}	Pneumatic cylinder {0}/{1} mm, stroke {2}, pressure {3}, valve C {4} (Qn {5} l/min), b {6}
+pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků více válců	pneumatic cylinder over time, cylinder and valve design, tank filling, step sequence of several cylinders
+pneumatický válec v čase: doba vysunutí a zasunutí s rozptylem, rychlost, dopad na doraz, tlaky v komorách a spotřeba vzduchu. Průměry a zdvih v mm, tlak je přetlak, vodivost C v dm³/(s·bar) z katalogu (nebo průtok Qn), škrcení je škrticí ventil se zpětným na odvodu, tlumení bez C si jehlu seřídí samo; závěr řekne, jestli se zdvih stihne, a když válec stojí, proč	pneumatic cylinder over time: extend and retract time with spread, speed, impact at the stop, chamber pressures and air consumption. Diameters and stroke in mm, pressure is gauge pressure, conductance C in dm³/(s·bar) from the catalogue (or flow Qn), throttle is a one-way flow control on the exhaust, cushion without C sets its needle itself; the conclusion says whether the stroke time is met and, if the cylinder stands still, why
+pneumatika	pneumatics
+Pneumatika	Pneumatics
+pneumatika kroky A+ B+ [prodleva 0.2 s] B- A- tlak 6 bar rozvodič C 5 b 0.3 válec A 50/20 zdvih 200 válec B 32/12 zdvih 100 [dovoleno 3 s] [graf]	pneumatics steps A+ B+ [pause 0.2 s] B- A- pressure 6 bar valve C 5 b 0.3 cylinder A 50/20 stroke 200 cylinder B 32/12 stroke 100 [allowed 3 s] [chart]
+pneumatika nádoba 10 l plnění|vyprázdnění tlak 6 bar [z 0.5 bar] [do 5 bar] tryska 2 | C 1 b 0.3 [hadice 6 délka 2] [dovoleno 10 s] [graf]	pneumatics tank 10 l fill|empty pressure 6 bar [from 0.5 bar] [to 5 bar] nozzle 2 | C 1 b 0.3 [hose 6 length 2] [allowed 10 s] [chart]
+pneumatika návrh síla 500 N [tahem] zdvih 200 čas 0.5 s tlak 6 bar [hmotnost 20] [sklon 90] [rezerva 30] [řada 15552] [průměr 50] [vedené] [hadice 6 délka 2] [tlumení 20] [cykly 20/min] [graf]	pneumatics design force 500 N [pull] stroke 200 time 0.5 s pressure 6 bar [mass 20] [angle 90] [reserve 30] [series 15552] [diameter 50] [guided] [hose 6 length 2] [cushion 20] [cycles 20/min] [chart]
+pneumatika válec 50/20 zdvih 200 tlak 6 bar rozvodič C 5 b 0.3 [přestavení 20 ms] [hmotnost 20] [sklon 90] [síla 300 N [tahem]] [hadice 6 délka 2] [škrcení 1] [tlumení 20] [vzdušník 5 l přívod C 2] [dovoleno 0.6 s] [graf]	pneumatics cylinder 50/20 stroke 200 pressure 6 bar valve C 5 b 0.3 [shift 20 ms] [mass 20] [angle 90] [force 300 N [pull]] [hose 6 length 2] [throttle 1] [cushion 20] [tank 5 l supply C 2] [allowed 0.6 s] [chart]
+pneumatika: krok {0} – válec {1} není zadaný	pneumatics: step {0} – cylinder {1} is not given
+pneumatika: krok {0} – válec {1} už v té poloze je	pneumatics: step {0} – cylinder {1} is already in that position
+pneumatika: pístnice musí být tenčí než píst	pneumatics: the rod must be thinner than the piston
+pneumatika: průměr {0} mm v řadě není	pneumatics: the series has no diameter {0} mm
+pneumatika: tlak v nádobě nemůže z {0} dojít na {1} (zdroj nebo okolí má {2})	pneumatics: the tank pressure cannot go from {0} to {1} (the source or surroundings are at {2})
+pneumatika: tlumení je delší než zdvih	pneumatics: the cushion is longer than the stroke
+pohyb je moc pomalý nebo ho drží tlak v druhé komoře	the motion is too slow or the pressure in the other chamber holds it
+Potřebná síla	Required force
+Potřebné tlumení	Required cushioning
+Prodleva mezi kroky	Pause between steps
+průchod C {0}, b {1}	passage C {0}, b {1}
+Průchod vzduchu	Air passage
+Průměr trysky	Nozzle diameter
+průměrná rychlost pod 30 mm/s – pohyb může být trhavý	average speed below 30 mm/s – the motion may be jerky
+Průtok rozvodiče zadán	Valve flow given by
+průtokem Qn	flow Qn
+pružina nezadaná, počítá se {0} N zasunuto a {1} N vysunuto (10 a 15 % síly pístu)	no spring given, {0} N retracted and {1} N extended are used (10 and 15 % of the piston force)
+pružina tření a zátěž nepřetlačí	the spring does not overcome friction and load
+Pružina vysunuto	Spring force extended
+Pružina zasunuto (0 = 10 % síly)	Spring force retracted (0 = 10 % of force)
+Přestavení rozvodiče	Valve shift time
+Přetlak na konci (0 = 95 %)	Gauge pressure at the end (0 = 95 %)
+Přetlak na začátku	Gauge pressure at the start
+Přetlak v nádobě	Gauge pressure in the tank
+Přetlak zdroje	Source gauge pressure
+při 20 °C a 1 bar	at 20 °C and 1 bar
+Přidat současně s posledním krokem	Add together with the last step
+Přidejte první krok tlačítkem nahoře.	Add the first step with the button above.
+Přívod do vzdušníku C	Supply to the tank C
+Rezerva síly	Force reserve
+rezerva síly nezadaná, počítá se 30 %	no force reserve given, 30 % is used
+Rozjezd za	Starts moving after
+Rozptyl doby	Time spread
+Rozvodič 5/2	5/2 valve
+Rozvodič C	Valve C
+Rozvodič Qn	Valve Qn
+rychlost nad 3 m/s	speed above 3 m/s
+rychlost pístu	piston speed
+řada je 15552, nebo 6432	the series is 15552 or 6432
+Řada válců	Cylinder series
+síla {0} N při {1} bar nestačí ani s průměrem {2} mm (využití {3} %, dovoleno {4} %)	force {0} N at {1} bar is too much even for diameter {2} mm (use {3} %, allowed {4} %)
+Síla proti pohybu	Force against the motion
+Síla působí proti zasouvání	The force acts against retracting
+Síla vysouvání / zasouvání	Force extending / retracting
+síla vzduchu {0} N nestačí na {1} N (zátěž, tíha, tření při rozjezdu)	air force {0} N is less than {1} N (load, weight, breakaway friction)
+síle by stačil průměr {0} mm, větší je kvůli vzpěru pístnice	diameter {0} mm would be enough for the force, it is larger because of rod buckling
+Sklon (90 = vysouvá nahoru)	Incline (90 = extends upwards)
+Sled kroků	Step sequence
+Smazat poslední krok	Delete the last step
+součinitel	coefficient
+Spotřeba {0} vzduchu na cyklus (při 20 °C a 1 bar), nejnižší tlak zdroje {1}	Consumption {0} of air per cycle (at 20 °C and 1 bar), lowest source pressure {1}
+Spotřeba {0} vzduchu na dvojzdvih	Consumption {0} of air per double stroke
+Spotřeba {0} vzduchu na zdvih	Consumption {0} of air per stroke
+střední polohu má jen rozvodič 5/3	only a 5/3 valve has a centre position
+škrcení je nastavené na jmenovité tření; na stroji ho doladíte šroubem, rozvodič má na to rezervu	the throttle is set for nominal friction; fine-tune it with the screw on the machine, the valve has a reserve for it
+Škrcení při vysouvání (0 = bez)	Throttle when extending (0 = none)
+Škrcení při zasouvání (0 = bez)	Throttle when retracting (0 = none)
+Škrcení vysouvání / zasouvání	Throttling extending / retracting
+Teplota vzduchu na konci	Air temperature at the end
+tlak nad 10 bar	pressure above 10 bar
+tlak nad 12 bar	pressure above 12 bar
+Tlak v brzdicí komoře	Pressure in the braking chamber
+tlak ve vzdušníku klesne na {0} bar – zvětšete vzdušník nebo přívod	the tank pressure drops to {0} bar – enlarge the tank or its supply
+tlumení {0} mm nestačí, potřeba je {1} mm	the cushion of {0} mm is not enough, {1} mm is needed
+tlumení {0} mm stačí, potřeba je {1} mm	the cushion of {0} mm is enough, {1} mm is needed
+Tlumení v konci (0 = bez)	End cushion (0 = none)
+tlumení ve válci energii {0} J nepohltí – použijte vnější tlumič	the cushioning in the cylinder cannot absorb {0} J – use an external shock absorber
+Trvá	Takes
+trvá {0} z dovolených {1}	takes {0} of the allowed {1}
+trvá {0} z dovolených {1}, ale nejistota sahá do {2}	takes {0} of the allowed {1}, but the uncertainty reaches {2}
+trvá {0}, dovoleno je {1}	takes {0}, allowed is {1}
+tryska nebo otvor	nozzle or orifice
+tření nezadáno, počítá se 5 % síly pístu a dalších 5 % na každých 0,3 m/s	no friction given, 5 % of the piston force plus 5 % for every 0.3 m/s is used
+Typ rozvodiče	Valve type
+u kroků zadejte tlumení i s jehlou (tlumení 20 C 0,2)	for steps give the cushion with its needle (cushion 20 C 0.2)
+u pístnice	rod side
+Uložit i graf jako obrázek	Save the chart as an image too
+v mezích nejistoty {0} až {1}	within the uncertainty {0} to {1}
+válec {0}	cylinder {0}
+Válec {0}	Cylinder {0}
+válec {0} je zadaný dvakrát	cylinder {0} is given twice
+válec {0}/{1} mm využije {2} % síly (dovoleno {3} %)	cylinder {0}/{1} mm uses {2} % of its force (allowed {3} %)
+ventil s vodivostí C	valve with conductance C
+více válců za sebou: A+ vysune, A- zasune, A+&B+ najednou; každý krok začne po dojezdu předchozího. Údaje před prvním slovem válec platí pro všechny; výsledkem je doba kroků a cyklu, krokový diagram a nejnižší tlak zdroje	several cylinders in sequence: A+ extends, A- retracts, A+&B+ together; each step starts when the previous one arrives. Data before the first word cylinder apply to all; the result is the step and cycle times, a step diagram and the lowest source pressure
+vnější tlumič	external shock absorber
+Vodivost C	Conductance C
+vodivostí C	conductance C
+Vyprázdnění	Emptying
+Vyprázdnění nádoby {0} z {1} na {2}	Emptying a {0} tank from {1} to {2}
+vysunutí	extending
+Výtokový součinitel	Discharge coefficient
+výtokový součinitel trysky nezadaný, počítá se 0,8 (ostrá hrana 0,6–0,85, zaoblená až 0,97)	no discharge coefficient given, 0.8 is used (sharp edge 0.6–0.85, rounded up to 0.97)
+Využití vysouvání / zasouvání	Use extending / retracting
+Vzduch ze zdroje	Air from the source
+Vzdušník (0 = stálý tlak)	Tank (0 = constant pressure)
+vzdušník se nedoplňuje	the tank is not refilled
+vzpěr pístnice má bezpečnost {0} (požadováno {1})	rod buckling safety is {0} (required {1})
+vzpěrná délka = dvojnásobek zdvihu (volný konec pístnice nebo kyvné uložení)	buckling length = twice the stroke (free rod end or swivel mounting)
+za „{0}“ chybí označení válce (A, B)	the cylinder name is missing after "{0}" (A, B)
+za „{0}“ chybí průtok: C 5 (dm³/(s·bar)), Qn 750 l/min, nebo tryska 2	the flow is missing after "{0}": C 5 (dm³/(s·bar)), Qn 750 l/min, or nozzle 2
+za pístem	piston side
+Zastavit v poloze (0 = nezastavit)	Stop at position (0 = do not stop)
+zastavit v poloze umí jen rozvodič 5/3	only a 5/3 valve can stop in a position
+zasunutí	retracting
+Zátěž, vzdušník a meze	Load, tank and limits
+zdvih {0}	stroke {0}
+zdvih podle výpočtu v čase trvá {0} s, zadáno {1} s	the stroke takes {0} s in the time calculation, {1} s is required

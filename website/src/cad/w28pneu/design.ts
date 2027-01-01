@@ -64,8 +64,9 @@ const E = 210e9;
 export const euler = (d: number, l: number): number => (Math.PI ** 3 * E * d ** 4) / (64 * l * l);
 /** délka tlumení, na které stlačený vzduch pohltí pohybovou energii i práci tlaku za pístem (adiabaticky, špička `peak` abs.) */
 export function cushionLength(energy: number, push: number, B: number, p2: number, peak = 10e5 + PATM): number {
-  // objem B·l stlačený z p2 na peak: W = p2·B·l/(κ−1)·((peak/p2)^((κ−1)/κ) − 1), z toho se odečte práce tlačné síly na délce l
-  const w = ((p2 * B) / (KAPPA - 1)) * ((peak / p2) ** ((KAPPA - 1) / KAPPA) - 1) - push;
+  // uzavřený objem B·l se stlačí z p2 na peak na dráze l·(1 − ε), ε = (p2/peak)^(1/κ); na téže dráze tlačí i síla za pístem
+  const eps = (p2 / peak) ** (1 / KAPPA);
+  const w = ((p2 * B) / (KAPPA - 1)) * ((peak / p2) ** ((KAPPA - 1) / KAPPA) - 1) - push * (1 - eps);
   return w > 0 ? energy / w : Infinity;
 }
 
@@ -154,6 +155,8 @@ export function design(q: DesignIn): DesignOut {
     const push = (out ? end.pa * a - PATM * (a - b) - w : end.pb * b + PATM * (a - b) + w) - res;
     return cushionLength(x.energy ?? 0, Math.max(0, push), out ? b : a, Math.max(PATM, out ? end.pb : end.pa));
   }));
+  // vestavěné tlumení bývá dlouhé 15–35 mm; delší potřeba = práce pro vnější tlumič
+  if (q.cushion === undefined && r.cushion > 0.04) r.cushion = Infinity;
   notes.push(tr("škrcení je nastavené na jmenovité tření; na stroji ho doladíte šroubem, rozvodič má na to rezervu"));
   r.spec = spec;
   r.run = plain;

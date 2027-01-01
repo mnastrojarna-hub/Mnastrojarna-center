@@ -293,6 +293,10 @@
 "tunel vzduch 20 | voda 15 | tekutina hustota 1100 viskozita 5 cP rychlost 30 m/s [směr +X] [nahoru +Z] [rychle | jemně] [plocha 0.01 m2] [délka 100 mm] [dovoleno 5 N] [obrázek]",
 "proudění otvory",
 "proudění voda 20 | olej 46 40 | vzduch 20 | tekutina hustota 1100 viskozita 5 cP vstup 1 průtok 20 l/min [vstup F5 rychlost 2 m/s] výstup 2 [tlak 2 bar] [výstup E7] [dovoleno 0.5 bar] [rychle | jemně] [obrázek]",
+"pneumatika válec 50/20 zdvih 200 tlak 6 bar rozvodič C 5 b 0.3 [rozvodič 5/3 zavřený C 5 zastavit 100] [rozvodič Qn 750 l/min] [přestavení 20 ms] [hmotnost 20] [sklon 90] [síla 300 N [tahem]] [tření 60 N [rozjezd 80]] [hadice 6 délka 2] [škrcení 1 | škrcení vysouvání 1 | škrcení přívod 1] [tlumení 20 [C 0.2]] [jednočinný [pružina 100 150]] [vzdušník 5 l [přívod C 2]] [vysunout|zasunout] [dovoleno 0.6 s] [dopad 0.2 m/s] [cykly 20/min] [graf]",
+"pneumatika nádoba 10 l plnění|vyprázdnění tlak 6 bar [z 0.5 bar] [do 5 bar] tryska 2 [součinitel 0.8] | C 1 b 0.3 [hadice 6 délka 2] [adiabaticky|izotermicky] [dovoleno 10 s] [graf]",
+"pneumatika návrh síla 500 N [tahem] zdvih 200 čas 0.5 s tlak 6 bar [hmotnost 20] [sklon 90] [rezerva 30] [řada 15552|6432] [průměr 50] [vedené] [bezpečnost 5] [hadice 6 délka 2] [tlumení 20] [cykly 20/min] [graf]",
+"pneumatika kroky A+ B+ [prodleva 0.2 s] B- A- tlak 6 bar rozvodič C 5 b 0.3 [škrcení 1] válec A 50/20 zdvih 200 válec B 32/12 zdvih 100 [vzdušník 5 l přívod C 2] [dovoleno 3 s] [graf]",
 "{ … } nebo [ … ] (JSON)",
 "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše|počítač]",
 "nahlásit \"popis\" · nahlásit stav"

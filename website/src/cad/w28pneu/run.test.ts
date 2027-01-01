@@ -2,7 +2,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { MemoryWorkspace } from "@/cad/engine/memory-workspace";
 import { realKernel, runReal } from "../w26drobnosti/real-run";
-import { design, euler } from "./design";
+import { cushionLength, design, euler } from "./design";
+import { solveCyl } from "./cylinder";
 import { parsePneuLine } from "./parse";
 import { runPneu } from "./run";
 
@@ -44,6 +45,24 @@ describe("návrh válce", () => {
     expect(data(r.kv, "air") / 1000 / geo).toBeGreaterThan(0.98);
     expect(data(r.kv, "air") / 1000 / geo).toBeLessThan(1.15);
     expect(data(r.kv, "air.flow")).toBeCloseTo(20 * data(r.kv, "air"), 0);
+  });
+});
+
+describe("potřebná délka tlumení", () => {
+  it("vzorec: 2 J, píst 16,49 cm², z 5 bar abs. na 11 bar abs., tlačná síla 600 N → 7,6 mm", () => {
+    // ručně: ε = (5/11)^(1/1,4) = 0,5694; W/l = 5e5·1,649e−3/0,4·((11/5)^(0,4/1,4) − 1) = 520,8 N; 520,8 − 600·0,4306 = 262,4 N; 2/262,4 = 7,62 mm
+    expect(1000 * cushionLength(2, 600, 1.649e-3, 5e5, 11e5)).toBeCloseTo(7.62, 1);
+  });
+  it("válec s navrženou délkou tlumení podle výpočtu v čase opravdu dojede měkce a tlak nepřekročí 10 bar o víc než pětinu", () => {
+    for (const t of ["síla 500 N zdvih 200 čas 0.5 s hmotnost 10 hadice 6 délka 2", "síla 300 N zdvih 200 čas 0.5 s hmotnost 3", "síla 0 N zdvih 300 čas 0.6 s hmotnost 8 průměr 40"]) {
+      const d = out(`pneumatika návrh ${t} tlak 6`).plan!.r;
+      expect(d.cushion, t).toBeLessThan(0.0401);
+      const r = solveCyl({ c: d.spec!, s: { p: 6e5 }, soft: d.cushion });
+      for (const [i, q] of r.runs.entries()) {
+        expect(q.impact!, `${t} ${q.way} ${d.cushion}`).toBeLessThan(0.4 * d.run!.runs[i].impact!);
+        expect(q.peak, `${t} ${q.way}`).toBeLessThan(12e5);
+      }
+    }
   });
 });
 

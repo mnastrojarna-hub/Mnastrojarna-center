@@ -11,7 +11,7 @@ function cylWords(c: CylSpec, soft?: number): string[] {
   const type = c.spring ? "3/2 " : c.valve.center ? `5/3 ${{ closed: "zavřený", vented: "odvětraný", pressure: "natlakovaný" }[c.valve.center]} ` : "";
   w.push(`rozvodič ${type}${way(c.valve)}`);
   if (c.valve.shift !== undefined) w.push(`přestavení ${N(c.valve.shift * 1000)} ms`);
-  if (c.spring) w.push(`pružina ${N(c.spring.f0)} ${N(c.spring.f1)}`);
+  if (c.spring && !c.spring.auto) w.push(`pružina ${N(c.spring.f0)} ${N(c.spring.f1)}`);
   if (c.mass !== undefined) w.push(`hmotnost ${N(c.mass)}`);
   if (c.angle) w.push(`sklon ${N(c.angle)}`);
   if (c.load) w.push(`síla ${N(c.load.f)} N${c.load.pull ? " tahem" : ""}`);

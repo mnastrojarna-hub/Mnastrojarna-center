@@ -15,7 +15,7 @@ export type CylSpec = {
   d: number;
   stroke: number;
   /** jednočinný: pružina tlačí zpět silou f0 (zasunuto) až f1 (vysunuto) N */
-  spring?: { f0: number; f1: number };
+  spring?: { f0: number; f1: number; /** nezadaná, zvolil ji výpočet */ auto?: true };
   /** hmota na pístnici kg; vlastní hmota pístu a pístnice se připočte */
   mass?: number;
   /** sklon osy °: 90 = vysouvá nahoru */

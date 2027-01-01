@@ -2266,6 +2266,26 @@
    "scenarios": [],
    "rows": 1
   },
+  "pneumatika válec": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika nádoba": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika návrh": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika kroky": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -2947,6 +2967,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "potrubí voda průtok 50 průměr 25 délka 12 koleno 3"
+  },
+  "pneu": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "pneumatika válec 50/20 zdvih 200 tlak 6 rozvodič C 5 hmotnost 20"
   },
   "mbd": {
    "cat": "kontrola",

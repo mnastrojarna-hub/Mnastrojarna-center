@@ -145,6 +145,13 @@ export default {
     cmd: "potrubí voda průtok 50 průměr 25 délka 12 koleno 3",
     note: "Díl k výpočtu není potřeba. Rozměry umí převzít z ohýbané trubky v dílu.",
   },
+  pneu: {
+    what: "Spočítá pneumatický válec v čase: doba vysunutí a zasunutí, rychlost, dopad na doraz, tlaky a spotřeba vzduchu.",
+    when: "Při návrhu přípravku nebo automatu: jaký válec a rozvodič zvolit, stihne to takt, vydrží dorazy?",
+    steps: ["Zvolte Válec, Návrh, Nádobu nebo Kroky.", "Zadejte rozměry, tlak, hmotnost a průtok rozvodiče C z katalogu.", "Zadejte dovolenou dobu – závěr řekne, jestli ji válec stihne, a graf ukáže průběh."],
+    cmd: "pneumatika válec 50/20 zdvih 200 tlak 6 rozvodič C 5 hmotnost 20",
+    note: "Díl k výpočtu není potřeba. Tření se na stroji liší, proto výsledek uvádí i rozptyl doby.",
+  },
   dfm: {
     what: "Najde místa, která půjdou těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, díry u ohybu, tolerance.",
     when: "Před nabídkou nebo předáním do výroby – obrábění, drát, laser, ohýbaný plech i 3D tisk.",
