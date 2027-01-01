@@ -16,7 +16,7 @@ import { heatOp } from "./heat";
 import { channelOp } from "./channel";
 import { hydroOp, pneuOp } from "./pneu";
 import { systemOp } from "./system";
-import { flightOp } from "./flight";
+import { cockpitOp, flightOp } from "./flight";
 import { aeroOp } from "./aero";
 import { airframeOp } from "./airframe";
 import { circuitOp } from "./circuit";
@@ -103,6 +103,7 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   pneu: pneuOp,
   system: systemOp,
   flight: flightOp,
+  cockpit: cockpitOp,
   circuit: circuitOp,
   aero: aeroOp,
   airframe: airframeOp,

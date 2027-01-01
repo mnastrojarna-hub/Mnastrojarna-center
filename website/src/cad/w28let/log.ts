@@ -5,7 +5,8 @@
 import { loadAt, type Plane, type V3 } from "./plane";
 import type { Event, Flight } from "./job";
 import { C, P } from "./job";
-import { engineKey, OUT } from "./plant";
+import type { Sim } from "../w28soustava/sim";
+import { engineKey, OUT, thrustKey } from "./plant";
 import { AXES, rigOutputs, type Rig } from "./rig";
 
 export type FlightLog = {
@@ -16,7 +17,10 @@ export type FlightLog = {
   cols: { key: string; unit: string }[];
   rows: number[][];
   events: Event[];
+  /** rozsahy pro přístroje; starší záznam je nemá */
+  info?: LogInfo;
 };
+export type LogInfo = { /** plné nádrže kg */ fuel: number; engines: { kind: string; idle: number }[]; gear: boolean; /** největší vybočení, pro které součinitele platí */ beta: number; ctrls: Record<string, [number, number]>; /** nastavený tlak okruhů Pa */ circuits: number[] };
 const MAX = 3000;
 const CONTROLS: readonly (readonly [string, string, string])[] = [["e", "e", "rad"], ["a", "a", "rad"], ["rud", "r", "rad"], ["f", "f", "rad"], ["s", "s", "rad"], ["thr", "thr", ""], ["brk", "brk", ""], ["gear", "gear", ""]];
 /** řízení: povely kormidel, závěsové momenty, síly na řídidlech a tlak okruhů; jen když je řízení zadané */
@@ -24,23 +28,42 @@ const wired = (r: Rig): [string, string, string][] => [
   ...AXES.map((x): [string, string, string] => [x === "r" ? "rc" : `${x}c`, `${x}_l`, "rad"]),
   ...rigOutputs(r).filter((k) => k.length > 1).map((k): [string, string, string] => [k, `${C}.${k}`, k[0] === "M" ? "N·m" : k[0] === "F" ? "N" : "Pa"]),
 ];
-export function logOf(f: Flight, p: Plane, rig?: Rig): FlightLog {
-  const controls = [...CONTROLS, ...(rig ? wired(rig) : [])];
-  const { sim } = f;
-  const keys = [...OUT.filter((o) => !["over", "qS", "mass"].includes(o.key)).map((o) => ({ key: o.key, unit: o.unit })), ...p.engines.map((_, i) => ({ key: engineKey(i), unit: "" }))];
-  const slots = [...keys.map((k) => sim.slot(`${P}.${k.key}`)), ...controls.map((c) => sim.slot(c[1]))];
+/** sloupce záznamu: jméno, signál v soustavě a jednotka */
+export const logCols = (p: Plane, rig?: Rig): { key: string; ref: string; unit: string }[] => [
+  ...OUT.filter((o) => !["over", "qS", "mass"].includes(o.key)).map((o) => ({ key: o.key, ref: `${P}.${o.key}`, unit: o.unit })),
+  ...p.engines.map((_, i) => ({ key: engineKey(i), ref: `${P}.${engineKey(i)}`, unit: "" })),
+  ...p.engines.map((_, i) => ({ key: thrustKey(i), ref: `${P}.${thrustKey(i)}`, unit: "N" })),
+  ...[...CONTROLS, ...(rig ? wired(rig) : [])].map(([key, ref, unit]) => ({ key, ref, unit })),
+];
+/** rozsahy, ke kterým se údaje vztahují */
+export const logInfo = (p: Plane, rig?: Rig): LogInfo => ({
+  fuel: p.tanks.reduce((a, t) => a + t.kg, 0), engines: p.engines.map((e) => ({ kind: e.kind, idle: e.idle })), gear: p.gear.length > 0, beta: p.aero.beta,
+  ctrls: Object.fromEntries((["e", "a", "r", "f", "s"] as const).filter((k) => p.ctrls[k]).map((k) => [k === "r" ? "rud" : k, [p.ctrls[k]!.min, p.ctrls[k]!.max]])),
+  circuits: rig?.drive === "ram" ? rig.circuits.map((c) => c.p) : [],
+});
+/** řádky průběhu soustavy jako řádky záznamu */
+export function rowMaker(sim: Sim, p: Plane, rig?: Rig): (t: number, r: ArrayLike<number>) => number[] {
+  const slots = logCols(p, rig).map((c) => sim.slot(c.ref));
   const fuel = sim.slot(`${P}.fuel`);
   const full = loadAt(p, 0).fuel;
+  return (t, r) => [t, ...slots.map((s) => r[s]), ...loadAt(p, full - r[fuel]).cog].map((v) => Number(v.toPrecision(8)));
+}
+export const emptyLog = (p: Plane, rig?: Rig): FlightLog => ({
+  format: "mcad-flight", version: 1, plane: p.name, info: logInfo(p, rig), rows: [], events: [],
+  cols: [{ key: "t", unit: "s" }, ...logCols(p, rig).map(({ key, unit }) => ({ key, unit })), ...["cgx", "cgy", "cgz"].map((key) => ({ key, unit: "m" }))],
+});
+export function logOf(f: Flight, p: Plane, rig?: Rig): FlightLog {
+  const { sim } = f;
+  const row = rowMaker(sim, p, rig);
   const step = Math.max(0, f.end / MAX);
   const rows: number[][] = [];
   let last = -Infinity;
   sim.ts.forEach((t, i) => {
     if (t - last < step && i < sim.ts.length - 1) return;
     last = t;
-    const r = sim.rows[i];
-    rows.push([t, ...slots.map((s) => r[s]), ...loadAt(p, full - r[fuel]).cog].map((v) => Number(v.toPrecision(8))));
+    rows.push(row(t, sim.rows[i]));
   });
-  return { format: "mcad-flight", version: 1, plane: p.name, cols: [{ key: "t", unit: "s" }, ...keys, ...controls.map(([key, , unit]) => ({ key, unit })), ...["cgx", "cgy", "cgz"].map((key) => ({ key, unit: "m" }))], rows, events: f.events };
+  return { ...emptyLog(p, rig), rows, events: f.events };
 }
 /** řádky záznamu kolem okamžiku a poměr mezi nimi */
 function around(l: FlightLog, t: number): [number[], number[], number] {

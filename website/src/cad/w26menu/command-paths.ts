@@ -292,6 +292,7 @@ obvod => g:circuit
 soustava => g:system
 let => g:flight
 let drak => g:flight
+kabina => g:cockpit
 hydraulika válec => u:flow-panel.tsx#Hydraulický válec
 hydraulika servo => u:hydro-panel.tsx#Servo
 hydraulika akumulátor => u:hydro-panel.tsx#Akumulátor

@@ -143,7 +143,7 @@ export function solveFlight(c: FlightCmd, o: { ms?: number } = {}): FlightResult
     const { rows, sim } = { rows: flight.sim.rows, sim: flight.sim };
     const [io, iq, im, ib, iM, iAgl] = ["over", "qS", "mass", "beta", "mach", "agl"].map((k) => sim.slot(`${P}.${k}`));
     const heavy = (r: Float64Array) => r[iq] > 0.25 * r[im] * 9.81 && (!j.phase || r[iAgl] > 0);
-    const over = Math.max(0, ...rows.filter(heavy).map((r) => r[io]));
+    const over = Math.max(0, ...rows.filter(heavy).map((r) => Math.abs(r[io])));
     if (over > 1e-3) doubts.push(tr("úhel náběhu byl o {0}° za mezí součinitelů (odtržení proudu)", n3(over / RAD)));
     const beta = Math.max(0, ...rows.filter(heavy).map((r) => Math.abs(r[ib])));
     if (beta > j.plane.aero.beta) doubts.push(tr("vybočení {0}° je za mezí součinitelů {1}°", n3(beta / RAD), n3(j.plane.aero.beta / RAD)));

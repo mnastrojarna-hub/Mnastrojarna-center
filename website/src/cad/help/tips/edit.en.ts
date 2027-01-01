@@ -166,6 +166,13 @@ export default {
     cmd: "flight sample; altitude 11 km; speed M 0.8",
     note: "A development and teaching simulation, not a basis for operating or certifying an aircraft.",
   },
+  cockpit: {
+    what: "You fly: control the aircraft with mouse, finger or keyboard while the instruments show the calculated flight.",
+    when: "When you want to try a flight from the pilot's seat, review a flight record or read the instruments at a given time.",
+    steps: ["Choose the aircraft and the start: in the air, on the runway or on approach.", "Press Fly and guide the aircraft with stick, pedals and throttle, or switch on the autopilot.", "Pause and rewind the flight, save the record or copy the command that repeats it exactly."],
+    cmd: "cockpit sample; altitude 3 km; stick 9 % at 1 s; readout 5 s",
+    note: "A development and teaching simulation, not a flight trainer. If the computer cannot keep up, the flight slows down and the program says so.",
+  },
   system: {
     what: "Calculates a whole system over time: controller, mechanics, cylinders, motors and circuits acting on each other.",
     when: "When the interplay matters: does the drive arrive in time without overshoot, does it oscillate, what force and current occur?",

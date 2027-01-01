@@ -2341,6 +2341,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "kabina": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -3057,6 +3062,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "let ukázka; výška 11 km; rychlost M 0.8"
+  },
+  "cockpit": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "kabina ukázka; výška 3 km; knipl 10 % v 1 s; odečet 5 s"
   },
   "mbd": {
    "cat": "kontrola",
