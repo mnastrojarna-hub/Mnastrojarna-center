@@ -3,3 +3,8 @@
 ℹ na listu není žádné přerušení	ℹ there is no break on the sheet
 pohled „{0}“ na listu není – pohledy: {1}; přidáte ho příkazem výkres pohledy {2}	view “{0}” is not on the sheet – views: {1}; add it with drawing views {2}
 výkres export png – v příkazovém řádku vyexportujte list jako PDF, SVG nebo DXF (výkres export pdf)	drawing export png – on the command line export the sheet as PDF, SVG or DXF (drawing export pdf)
+souosá se zaoblením R{0}	coaxial with radius R{0}
+závit bez tenké kružnice	thread without thin circle
+osa v plném materiálu řezu	axis in solid material of the section
+čáru kreslí MCAD sám, příkazem ji opravit nejde – nahlaste: nahlásit "{0}"	MCAD draws this line itself, no command can fix it – report it: nahlásit "{0}"
+✓ poznámka: {0} (nahrazuje „{1}“; vrátit původní k nové: výkres poznámka přidat "{2}")	✓ note: {0} (replaces “{1}”; to bring the original back alongside: drawing note add "{2}")

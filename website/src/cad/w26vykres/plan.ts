@@ -45,8 +45,14 @@ function blindMouths(g: PartGeom, holes: readonly GCyl[], k: 0 | 1 | 2, tol: num
   for (const c of holes) {
     const [lo, hi] = [Math.min(c.t0, c.t1), Math.max(c.t0, c.t1)];
     const face = (at: number, s: number) => g.planes.some((p) => p.n[k] * s > 0.9999 && Math.abs(p.c[k] - at) < tol);
-    const top = hi > g.bbox[1][k] - tol || face(hi, 1);
-    const bot = lo < g.bbox[0][k] + tol || face(lo, -1);
+    // sražené ústí (1×45° u závitu): válec končí pod čelem, k čelu vede kužel – bez něj se díra nebrala a pohled mířil na druhou stranu
+    const beyond = (at: number): number => {
+      const q = g.cones.find((x) => !x.ext && coaxial(c, x, tol) && Math.min(Math.abs(Math.min(x.t0, x.t1) - at), Math.abs(Math.max(x.t0, x.t1) - at)) < tol);
+      return q ? (Math.abs(Math.min(q.t0, q.t1) - at) < tol ? Math.max(q.t0, q.t1) : Math.min(q.t0, q.t1)) : at;
+    };
+    const [up, dn] = [beyond(hi), beyond(lo)];
+    const top = up > g.bbox[1][k] - tol || face(up, 1);
+    const bot = dn < g.bbox[0][k] + tol || face(dn, -1);
     if (top !== bot) r[top ? "up" : "down"] += c.r;
   }
   return r;

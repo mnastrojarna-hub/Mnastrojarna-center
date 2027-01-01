@@ -93,6 +93,11 @@ function linCircle(v: PlacedView, a: DimA): Circ | null {
     // osa → kraj kulatého obrysu (poloha osy od hlavy zubu)
     const radial = !exact && !outline && ((Math.abs(lo - cu) <= tol && edge(hi) && hi <= cu + k.r + tol && hi - cu >= 0.8 * k.r) || (Math.abs(hi - cu) <= tol && edge(lo) && lo >= cu - k.r - tol && cu - lo >= 0.8 * k.r));
     if (!exact && !outline && !radial) continue;
+    // výseč (jediný oblouk bez vrcholu na kraji): šířka 34,64 vede do jeho konce a z R40 neplyne – kus chybějící k vrcholu je
+    // povolený jen hlavové kružnici ozubení, kterou tvoří řada oblouků
+    const end = radial ? (Math.abs(lo - cu) <= tol ? hi : lo) : NaN;
+    const short = radial ? Math.abs(Math.abs(end - cu) - k.r) > tol : outline;
+    if (short && k.arcs.length < 3) continue;
     const ends = radial ? [Math.abs(lo - cu) <= tol ? hi : lo] : [lo, hi];
     if (ends.some((x) => flatAt(v, u, x))) continue;
     if (!best || k.r > best.r) best = { c: k.c, r: k.r };

@@ -1012,7 +1012,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       return [tr("✓ poznámka přidána: {0} (řádků {1})", v, String(m.note).split("\n").length)];
     }
     m.note = v;
-    return [old && old !== v ? tr("✓ poznámka: {0} (nahrazuje „{1}“; ponechat obě: výkres poznámka přidat \"…\")", v, old.replace(/\n/g, " / ")) : tr("✓ poznámka: {0}", v)];
+    return [old && old !== v ? tr("✓ poznámka: {0} (nahrazuje „{1}“; vrátit původní k nové: výkres poznámka přidat \"{2}\")", v, old.replace(/\n/g, " / "), old.replace(/\n/g, "\\n").replace(/"/g, "”")) : tr("✓ poznámka: {0}", v)];
   };
   const extras = env.extras?.(doc);
   // vlna 27 (MG27-06): první list velké sestavy s podsestavami – kusovník a pozice po podsestavách (stejně jako list z okna výkresu)

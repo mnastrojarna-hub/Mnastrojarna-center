@@ -26,6 +26,12 @@ export function axisTries(items: readonly DimReq[], views: readonly PlacedView[]
     // stejné díry ve dvou stěnách (shora a zepředu) jsou jedna položka s více směry – pohled musí mít každý z nich
     const dirs = [...(q.holes?.dirs ?? []), ...[q.holes?.dir ?? c?.dir]].filter((d, i, l): d is Vec3 => !!d && l.findIndex((x) => !!x && Math.abs(dot(x, d)) > 0.999) === i);
     if (!isMissing(q)) continue;
+    // šikmá díra mimo rovinu hlavního řezu: úhel osy je skutečně vidět jen v řezu rovinou, ve které osa leží
+    if (q.ang?.kind === "axis") {
+      const { dir, pts } = q.ang;
+      const k = dir.findIndex((x) => Math.abs(x) < 1e-6);
+      if (k >= 0 && dir.filter((x) => Math.abs(x) < 1e-6).length === 1) at.push({ dir: [0, 1, 2].map((i) => (i === k ? 1 : 0)) as Vec3, t: pts[0][k] });
+    }
     for (const dir of dirs) {
       const seen = views.filter((v) => v.cam && Math.abs(dot(v.cam.d, dir)) > 0.999);
       if (plan.section && plan.sectionIn && seen.some((v) => v.key === plan.sectionIn)) whole = true;

@@ -6,6 +6,7 @@
  * Totéž platí pro vrchol, který odebral výřez po obvodu – 31,78 přes hrany oken klece není rozměr k výrobě.
  */
 import { axisOf, isMissing, type DimReq } from "../dim-complete";
+import { tr } from "../i18n";
 import type { GCyl, GPlane } from "../drawing-dims-geom";
 import type { Vec3 } from "../types";
 
@@ -37,5 +38,29 @@ export function roundOverall(reqs: readonly DimReq[], bbox: readonly [Vec3, Vec3
       q.anns = [...new Set([...(q.anns ?? []), ...(t.by.anns ?? []), ...(end?.by.anns ?? [])])];
       break;
     }
+  }
+}
+
+/**
+ * Díra souosá s okótovaným zaobleným koncem (oko táhla: R35 a v jeho středu Ø20): poloha osy od vrcholu oblouku se rovná poloměru –
+ * kóta „35“ vedle „R35“ je týž rozměr podruhé. Poloha se uzná, když vrchol oblouku leží na kraji dílu; jinak ho nic nedrží.
+ */
+export function roundCentre(reqs: readonly DimReq[], bbox: readonly [Vec3, Vec3] | null): void {
+  if (!bbox) return;
+  const open = reqs.filter((q) => q.kind === "pos" && isMissing(q) && q.hole && q.axis !== undefined && q.point && !q.functional);
+  if (!open.length) return;
+  const known = reqs.flatMap((q) => (q.kind === "size" && q.status === "ok" && q.entity?.t === "round" ? (q.brepGeom?.cyls ?? []).map((c) => ({ c, q })) : []));
+  for (const q of open) {
+    const k = q.axis!;
+    const hit = known.find(({ c }) => {
+      const a = axisOf(c.dir);
+      if (!a || a.k !== q.hole!.ka || !c.ext || !c.box) return false;
+      if ([0, 1, 2].some((i) => i !== a.k && Math.abs(c.p[i] - q.point![i]) > TOL)) return false;
+      return [0, 1].some((s) => Math.abs(Math.abs(bbox[s][k] - c.p[k]) - c.r) <= TOL && Math.abs(c.box![s][k] - bbox[s][k]) <= TOL);
+    });
+    if (!hit) continue;
+    q.status = "ok";
+    q.why = tr("souosá se zaoblením R{0}", String(Math.round(hit.c.r * 1000) / 1000).replace(".", ","));
+    q.anns = [...new Set([...(q.anns ?? []), ...(hit.q.anns ?? [])])];
   }
 }

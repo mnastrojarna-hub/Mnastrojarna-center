@@ -45,7 +45,7 @@ import { labelHasAngle, pcdAngled } from "./w25a21/pcd-angle";
 import { reliefPositions } from "./w25pravda18/open-relief";
 import type { CadDoc, DetailDimRef, DrawingAnnotation, Feature, FunctionalMark, SketchEntity, Vec2, Vec3 } from "./types";
 import { cutRing } from "./w28hlaseni/cut-ring";
-import { roundOverall } from "./w28hlaseni/round-overall";
+import { roundCentre, roundOverall } from "./w28hlaseni/round-overall";
 import { shaftThread, type ShaftThread } from "./w28hlaseni/shaft-thread";
 import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 
@@ -1096,6 +1096,23 @@ const inTable = (f: Facts, views: readonly CheckView[], p: Vec3): Facts["table"]
 const inRowText = (f: Facts, views: readonly CheckView[], centers: readonly Vec3[], mark: "↧" | "Ø", value: number) =>
   f.table.length > 0 && centers.every((p) => inTable(f, views, p).some((r) => [...(r.text ?? "").matchAll(new RegExp(`${mark}\\s*${NUM}`, "g"))].some((m) => eq(num(m[1]), value))));
 
+/**
+ * Díra splněná jen hodnotou textu („Ø10“ někde na listu), když ten popis prokazatelně patří jiné díře téhož průměru („Ø10 ↧90“ z boku
+ * a „Ø10 ↧25“ zepředu): na listu chybí. Dřív kontrola list uznala a druhá díra zůstala bez popisu.
+ */
+function foreignText(reqs: readonly DimReq[], f: Facts, used: ReadonlyMap<number, string[]>): void {
+  const sizes = reqs.filter((q) => q.holes && q.kind === "size" && q.dim !== "lin");
+  for (const q of sizes) {
+    if (q.status !== "ok" || q.why !== tr("podle textu kóty – poloha popisu neověřena")) continue;
+    const own = f.circ.filter((x) => eq(x.value, q.value) && !onSkewHole(x, q, true) && sizes.some((r) => r !== q && ((used.get(x.i) ?? []).includes(r.id) || onSkewHole(x, r, true)))).reduce((n, x) => n + x.count, 0);
+    if (!own || (q.have ?? 0) - own >= q.holes!.n) continue;
+    q.have = Math.max(0, (q.have ?? 0) - own);
+    q.status = q.have ? "partial" : "missing";
+    delete q.why;
+    if (q.have) q.why = tr("na listu {0}× z {1}×", q.have, q.holes!.n);
+  }
+}
+
 function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boolean, used: Map<number, string[]>): void {
   const tols: string[] = [];
   const take = (i: number, tol: string) => {
@@ -1714,6 +1731,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
   const used = new Map<number, string[]>();
   const overdet: NonNullable<DimCompleteResult["overdet"]> = [];
   for (const q of reqs) if (!q.entity && !q.pattern) matchReq(q, facts, inp.views, baked, used);
+  if (!baked) foreignText(reqs, facts, used);
   groupAngles(reqs); // N21-02
   if (inp.brep) {
     const rev = doc.functional?.some((m) => m.rev) ? modelRev(doc) : undefined;
@@ -1733,6 +1751,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     // polovina válce (pánev, víko, klínek): výška = R, šířka = 2R – další kóta by byla táž podruhé
     for (const [i, ids] of used) for (const q of reqs) if (ids.includes(q.id) && inp.annotations[i] && !(q.anns ?? []).includes(inp.annotations[i].id)) q.anns = [...(q.anns ?? []), inp.annotations[i].id];
     roundOverall(reqs, bbox, inp.brep?.planes);
+    roundCentre(reqs, bbox);
     // Q26-01 (vlna 26): díra kolmá na šikmou plochu, jejíž sklon list určuje – úhel osy je tím dán (samostatná kóta by byla druhá)
     const slopes = reqs.flatMap((q) => (q.status === "ok" && q.ang?.kind === "plane" ? [q.ang.n, ...(q.ang.alts ?? []).map((x) => x.n)] : []));
     for (const q of reqs) {
