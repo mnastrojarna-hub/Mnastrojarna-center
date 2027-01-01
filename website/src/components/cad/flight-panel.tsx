@@ -17,6 +17,7 @@ import { signalName } from "@/cad/w28let/result";
 import { askFlight } from "@/cad/w28let/view";
 import { AnswerView, More, useAnswer } from "./motion-answer";
 import { VerdictBox } from "./sim-verdict";
+import { raiseSheet } from "./w27okna/sheet-tabs";
 import { Btn, Field, FloatPanel, inputCls, Segmented, selectCls, Toggle } from "./ui";
 
 /** vzor zápisu v jazyce programu */
@@ -59,6 +60,13 @@ export function FlightPanel({ craft: open, run, onClose }: { /** otevřený drak
     return () => void (live = false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wants, craft?.rev]);
+  // stavba a vážení draku otevře i okno Kolize; na mobilu by zakrylo výsledek letu, na který uživatel čeká
+  const weighed = drawn?.rev;
+  useEffect(() => {
+    if (!weighed) return;
+    const t = window.setTimeout(() => raiseSheet(tr("Let")), 300);
+    return () => window.clearTimeout(t);
+  }, [weighed]);
   const plane = set.craft && craft && drawn?.rev === craft.rev ? drawn : null;
   const cmd = set.craft && !plane ? null : got.cmd;
   const ask = useCallback((cmd: FlightCmd, signal: AbortSignal) => askFlight({ cmd, ...(plane && cmd.craft ? { drawn: { text: plane.text, w: plane.w } } : {}), lang: getLang(), width: width - 24 }, signal), [width, plane]);
