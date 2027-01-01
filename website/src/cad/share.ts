@@ -393,6 +393,8 @@ function storeErrorText(status: number, j: { error?: unknown; php?: unknown; nee
   if (j && typeof j.error === "string") return tr("HTTP {0}: {1}", status, j.error);
   return status ? tr("HTTP {0} bez odpovědi úložiště (PHP skript na serveru selhal nebo chybí)", status) : tr("server nedostupný (síť nebo časový limit)");
 }
+/** časové limity tří dotazů na úložiště (ms) */
+const probeTimeouts = [6000, 10_000, 15_000];
 /** Odpovídá vlastní úložiště (`?ping`)? Výsledek se pamatuje 5 min (nedostupnost 30 s). `store` = adresa od volajícího (ShareOptions.store). */
 export function probeSelfStore(force = false, store?: string | null): Promise<SelfStoreInfo | null> {
   const base = store !== undefined ? (store ? store.replace(/\/?$/, "/") : null) : selfStoreBase();
@@ -400,16 +402,17 @@ export function probeSelfStore(force = false, store?: string | null): Promise<Se
   if (!force && probeCache && probeCache.base === base && Date.now() < probeCache.until) return probeCache.p;
   const entry = { base, until: Date.now() + 300_000, p: Promise.resolve<SelfStoreInfo | null>(null) };
   entry.p = (async () => {
-    const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = ctl ? setTimeout(() => ctl.abort(), 6000) : null;
     let status = 0;
     try {
-      let res: Response;
-      try {
-        res = await fetch(base + "?ping", { cache: "no-store", credentials: "same-origin", ...(ctl ? { signal: ctl.signal } : {}) });
-      } catch {
-        throw new Error(storeErrorText(0, null));
+      let res: Response | null = null;
+      // Jeden pomalý nebo přerušený dotaz ještě neznamená, že úložiště neběží (MN16: po dlouhém výpočtu vypršelo 6 s dřív,
+      // než se odpověď stihla přečíst) – zkusí se třikrát, pokaždé s delším limitem.
+      for (const ms of probeTimeouts) {
+        const signal = timeoutSignal(ms);
+        res = await fetch(base + "?ping", { cache: "no-store", credentials: "same-origin", ...(signal ? { signal } : {}) }).catch(() => null);
+        if (res) break;
       }
+      if (!res) throw new Error(storeErrorText(0, null));
       status = res.status;
       const json = /json/i.test(res.headers.get("content-type") ?? "");
       if (!json) {
@@ -428,8 +431,6 @@ export function probeSelfStore(force = false, store?: string | null): Promise<Se
       probeStatus = status;
       entry.until = Date.now() + 30_000;
       return null;
-    } finally {
-      if (timer) clearTimeout(timer);
     }
   })();
   probeCache = entry;
@@ -510,6 +511,8 @@ class ShareStoreError extends Error {
     readonly fallback: boolean,
     /** úložiště neodpovídá (síť, časový limit) – ne odmítnutí serverem */
     readonly unavailable = false,
+    /** vypršel časový limit požadavku */
+    readonly timedOut = false,
   ) {
     super(message);
   }
@@ -517,6 +520,11 @@ class ShareStoreError extends Error {
 /** Úložiště při nahrávání neodpovídá (síť, časový limit) – engine/share-out.ts pak hlásí ✗ share.store-unavailable, ne odmítnutí. */
 export const storeUnavailable = (e: unknown): boolean => e instanceof ShareStoreError && e.unavailable;
 
+/** kolikrát se po výpadku zopakuje jedna část nahrávání a první čekání (ms), pak dvojnásobek */
+const uploadRetries = 4;
+let retryWaitMs = 1000;
+/** testy: kratší čekání mezi pokusy */
+export const setUploadRetryWait = (ms: number) => void (retryWaitMs = ms);
 let uploadBaseMs = 20_000;
 /** Časový limit jednoho požadavku nahrávání (ms): 20 s + 10 ms na kB – úložiště, které odpoví na ?ping, ale nahrávání nedokončí, nezastaví celý běh. */
 export const uploadTimeoutMs = (bytes: number) => uploadBaseMs + Math.ceil(bytes / 100);
@@ -592,16 +600,35 @@ const fullPayload = (p: SharePayload): SharePayload => ({ ...p, doc: restoreSour
 const validPayload = (p: SharePayload | null | undefined): p is SharePayload => p?.v === 1 && p.doc?.app === "mnastrojarna-cad" && Array.isArray(p.doc.features);
 
 /** Nahraje šifrovaný obsah do vlastního úložiště (po částech podle limitu serveru). */
-async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, onProgress?: (sent: number, total: number) => void, clientId?: string, origin?: string): Promise<{ id: string; del: string; exp: number }> {
-  const chunk = Math.max(65_536, Math.min(info.chunkBytes, blob.length));
-  const post = async (url: string, body: Uint8Array, headers: Record<string, string> = {}) => {
+export async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, onProgress?: (sent: number, total: number) => void, clientId?: string, origin?: string): Promise<{ id: string; del: string; exp: number }> {
+  let chunk = Math.max(65_536, Math.min(info.chunkBytes, blob.length));
+  const once = async (url: string, body: Uint8Array, headers: Record<string, string> = {}) => {
     const ms = uploadTimeoutMs(body.length);
     const signal = timeoutSignal(ms);
     try {
       return await fetch(url, { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/octet-stream", ...headers }, body: body as BodyInit, ...(signal ? { signal } : {}) });
     } catch {
-      if (signal?.aborted) throw new ShareStoreError(tr("Úložiště sdílení neodpovídá – nahrávání nedoběhlo do {0} s.", Math.round(ms / 1000)), true, true);
+      if (signal?.aborted) throw new ShareStoreError(tr("Úložiště sdílení neodpovídá – nahrávání nedoběhlo do {0} s.", Math.round(ms / 1000)), true, true, true);
       throw new ShareStoreError(tr("Úložiště sdílení není dostupné (síť)."), true, true);
+    }
+  };
+  /**
+   * Výpadek spojení (reset HTTP/2, časový limit, 502–504 brány) neruší celý odkaz: část se zkusí znovu, menší. `body` se
+   * bere až při pokusu (po výpadku je část menší). Ztracená odpověď nevadí – další část se zapíše jen na pozici, kterou
+   * má server (409 vrátí skutečnou velikost), a obsazené id při zakládání dostane nový kód.
+   */
+  const post = async (url: string, body: () => Uint8Array, headers: Record<string, string> = {}) => {
+    for (let n = 0; ; n++) {
+      try {
+        const res = await once(url, body(), headers);
+        if (n >= uploadRetries || res.status < 502 || res.status > 504) return res;
+        await drain(res);
+      } catch (e) {
+        // úložiště, které mlčí celý časový limit, se zkusí jen jednou znovu (jinak by běh stál minuty)
+        if (n >= uploadRetries || (n >= 1 && (e as ShareStoreError).timedOut)) throw e;
+      }
+      chunk = Math.max(262_144, Math.ceil(chunk / 2));
+      await new Promise((ok) => setTimeout(ok, retryWaitMs * 2 ** n));
     }
   };
   const fail = async (res: Response): Promise<never> => {
@@ -619,7 +646,7 @@ async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, o
   };
   onProgress?.(0, blob.length);
   // štítek původu (vlna 25, A10): server ho po dokončení nahrávání podepíše s otiskem uložených bajtů (store.php ?origin=)
-  let res = await post(`${info.base}?days=${days}&total=${blob.length}${clientId ? `&id=${clientId}` : ""}`, blob.slice(0, chunk), origin ? { "X-MNCAD-Origin": origin } : {});
+  let res = await post(`${info.base}?days=${days}&total=${blob.length}${clientId ? `&id=${clientId}` : ""}`, () => blob.slice(0, chunk), origin ? { "X-MNCAD-Origin": origin } : {});
   if (clientId && res.status === 409) throw new ShareIdTaken();
   if (!res.ok) await fail(res);
   const j = (await res.json()) as { id: string; del: string; exp: number; size: number };
@@ -628,9 +655,11 @@ async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, o
   let retries = 0;
   while (size < blob.length) {
     onProgress?.(size, blob.length);
-    res = await post(`${info.base}?id=${j.id}&offset=${size}`, blob.slice(size, size + chunk), { "X-Delete-Token": j.del });
+    res = await post(`${info.base}?id=${j.id}&offset=${size}`, () => blob.slice(size, size + chunk), { "X-Delete-Token": j.del });
     if (res.status === 409 && retries++ < 3) {
-      size = Number(((await res.json()) as { size?: number }).size) || 0;
+      const have = Number(((await res.json()) as { size?: number }).size) || 0;
+      if (have > size) retries = 0; // část dorazila, jen se ztratila odpověď
+      size = have;
       continue;
     }
     if (!res.ok) await fail(res);

@@ -16,7 +16,7 @@ const area = (r: Views) => r.views.filter((v) => v.key !== "iso").reduce((s, v) 
 /** menší listy a měřítka, na kterých se má skoro prázdný list A1/A0 zkusit (nejmenší list první); jinak nic */
 export function smallerSheets(r: Views): { n: SheetName; scale: number }[] {
   const at = SHEETS.indexOf(r.sheet.name as SheetName);
-  if (at < 2 || area(r) >= EMPTY * r.sheet.w * r.sheet.h) return [];
+  if (at < 3 || area(r) >= EMPTY * r.sheet.w * r.sheet.h) return [];
   const scale = STANDARD_SCALES.filter((s) => s < r.scaleValue - 1e-9).sort((a, b) => b - a)[0];
   // pohledy se na listu nesmějí ztratit ani zmenšit pod čtvrtinu
   return scale && scale >= r.scaleValue / 2.6 ? SHEETS.slice(0, at).map((n) => ({ n, scale })) : [];

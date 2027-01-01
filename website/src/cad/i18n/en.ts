@@ -56,6 +56,7 @@ export const EN: Record<string, string> = {
  "  kamera neuložena – při použití pohledu zůstane kamera okna (v aplikaci tlačítko „Uložit pohled“ uloží i kameru)": "  camera not stored – the view keeps the window camera when used (in the app, “Save view” also stores the camera)",
  "  kód k přečtení nebo opsání: {0} ({1} znaků odkazu)": "  code to read aloud or retype: {0} (link is {1} characters)",
  "  kusovník a pozice po podsestavách ({0} řádků): {1} dílů by se na jeden list čitelně nevešlo. Díly uvádějí výkresy podsestav; po dílech: výkres kusovník díly": "  parts list and item numbers by subassembly ({0} rows): {1} parts would not fit legibly on one sheet. The parts are listed on the subassembly drawings; by part: drawing bom parts",
+ "  kusovník a pozice po podsestavách: {0} dílů je v pohledech schovaných, odkaz by ukazoval na cizí součást. Díly uvádějí výkresy podsestav; po dílech: výkres kusovník díly": "  BOM and balloons by subassembly: {0} parts are hidden in the views, a leader would point at another part. The parts are listed on the subassembly drawings; by parts: drawing bom parts",
  "  legenda i na papír: bez výkresu balíček legenda": "  legend on paper as well: without drawing package legend",
  "  mimo skupinu {0} dílů: kolize s nimi NEKONTROLOVÁNY (dráhy počítá celá sestava) – celá kontrola: pohyb skupina vše": "  outside the group {0} parts: clashes with them NOT CHECKED (paths are computed for the whole assembly) – full check: motion group all",
  "  mimo tabulku – {0}: {1}": "  not in the table – {0}: {1}",

@@ -9,7 +9,7 @@ import { parseAgentText } from "../agent";
 import type { OutCmd } from "../agent-out";
 import { setLang } from "../i18n";
 import { emptyDraftDoc } from "../draft/doc";
-import { resetShareProbe, setUploadTimeoutBase } from "../share";
+import { resetShareProbe, setUploadRetryWait, setUploadTimeoutBase, uploadSelf } from "../share";
 import { emptyDoc, type AsmComponent, type CadDoc, type DrawingDoc } from "../types";
 import { assertDrawable, documentSheetJobs, hasDrawings, isEmptyDoc, OUT_BASE64_MAX, projectFile, resetExportChecks, sheetScope, stableStep, STEP_STABLE_TIME, verifyExport } from "./files";
 import { filesSummaryLine, formatShort, GRAMMAR, ReportBuilder, shortProtocol } from "./protocol";
@@ -21,6 +21,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   resetShareProbe();
   setUploadTimeoutBase(20_000);
+  setUploadRetryWait(1000);
 });
 
 const cmdOf = (text: string): OutCmd => {
@@ -309,8 +310,43 @@ describe("sdílení – cesta podle volby (engine/share-out.ts)", () => {
     }
   });
 
+  it("první dotaz na úložiště se přeruší, druhý projde → krátký odkaz (ne „úložiště neodpovídá“)", async () => {
+    const calls = fakeStore({ ping: true, post: 200 });
+    const ok = globalThis.fetch;
+    let n = 0;
+    vi.stubGlobal("fetch", (u: string, i?: RequestInit) => (String(u).endsWith("?ping") && !n++ ? Promise.reject(new TypeError("fetch failed")) : ok(u, i)));
+    const r = await shareWithPolicy(d, { days: 10, view: "model", want: "store", base: BASE, store: STORE }, note);
+    expect(r?.mode).not.toBe("link");
+    expect(notes).toEqual([]);
+    expect(calls.length).toBeGreaterThan(1);
+  });
+
+  it("výpadek spojení uprostřed velkého modelu odkaz neshodí: část se zopakuje menší, ztracená odpověď nic nezdvojí", async () => {
+    setUploadRetryWait(1);
+    const blob = Uint8Array.from({ length: 3_000_000 }, (_, i) => (i * 7) % 251);
+    const info = { base: STORE, maxBytes: 2e8, chunkBytes: 1_000_000, maxDays: 90, clientId: true, perm: true };
+    let got = new Uint8Array(0);
+    let n = 0;
+    vi.stubGlobal("fetch", async (input: string, init: RequestInit) => {
+      const body = init.body as unknown as Uint8Array;
+      const at = Number(new URL(input).searchParams.get("offset") ?? 0);
+      const json = (status: number, o: object) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
+      n++;
+      if (n === 1 || n === 4) throw new TypeError("ERR_HTTP2_PROTOCOL_ERROR"); // nic nedorazilo
+      if (n === 6) return new Response("bad gateway", { status: 502 });
+      if (at !== got.length) return json(409, { size: got.length });
+      got = Uint8Array.from([...got, ...body]);
+      if (n === 3) throw new TypeError("connection reset"); // dorazilo, ztratila se odpověď
+      return json(200, { id: "Ab3kZ9xQ2m", del: "tok", exp: 1, size: got.length });
+    });
+    await uploadSelf(info, blob, 10);
+    expect(got.length).toBe(blob.length);
+    expect(Buffer.compare(Buffer.from(got), Buffer.from(blob))).toBe(0);
+  });
+
   it("regrese: úložiště odpoví na ?ping, ale nahrávání visí → časový limit, ✗ share.store-unavailable (ne odmítnutí), výchozí sdílet = dlouhý odkaz s ⚠", async () => {
     setUploadTimeoutBase(60);
+    setUploadRetryWait(5);
     fakeStore({ ping: true, post: "hang" });
     const t0 = Date.now();
     expect(await shareWithPolicy(d, { days: 10, view: "model", want: "store", base: BASE, store: STORE }, note)).toBeNull();

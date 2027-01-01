@@ -96,6 +96,7 @@ import { withGeneral } from "./w25g/title-general";
 import { asksTitle } from "./w26vykres/proposals";
 import { relayout } from "./w26vykres/relayout";
 import { hasSubs, levelExtras, switchSheets } from "./w26podsestavy/bom-level";
+import { rangesText } from "./drawing-balloons";
 import { dimMark, markFilled, marksLegend } from "./w25g/fill-mark";
 import { dropSmartDupes } from "./w25mcpd17/smart-dup"; // kolo 17 (mcpd, AG17-04)
 import { dropOrdinateDupes } from "./w28motor/ordinate-rows";
@@ -1217,7 +1218,19 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         }
         log.push(...b.log);
       }
-      const r = await autoSheet({ doc, idx, compute, ...(extras ? { extras } : {}) }, { ...(cmd.sheet ? { sheet: cmd.sheet } : {}), ...(cmd.step ? { step: true } : {}) });
+      const plan = () => autoSheet({ doc, idx, compute, ...(extras ? { extras } : {}) }, { ...(cmd.sheet ? { sheet: cmd.sheet } : {}), ...(cmd.step ? { step: true } : {}) });
+      let r = await plan();
+      // LT28-19: pozice dílu schovaného v podsestavě by ukazovala na cizí součást – podsestava dostane jednu pozici
+      const buried = r.res.balloonInfo?.hidden;
+      if (buried?.length && hasSubs(doc) && !sheetOptions(sheet()).bomLevel) {
+        const was = doc.drawings!;
+        doc.drawings = switchSheets(was, setSheets(doc, idx), "subs", extras?.level).list;
+        const next = await plan();
+        if ((next.res.balloonInfo?.hidden?.length ?? 0) < buried.length) {
+          r = next;
+          log.push(tr("  kusovník a pozice po podsestavách: {0} dílů je v pohledech schovaných, odkaz by ukazoval na cizí součást. Díly uvádějí výkresy podsestav; po dílech: výkres kusovník díly", buried.length));
+        } else doc.drawings = was;
+      }
       put(r.sheet);
       log.push(...r.log);
       // vlna 28 (AG28-02): co jediný průchod volby listu neokótoval (R rohů kapsy), dokreslí úplné dokótování; list se nezmění,
@@ -1282,6 +1295,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const pc = posCheckLine(doc, sheetOptions(sheet()), now, extras);
       if (pc?.ok) log.push(pc.line);
       else if (pc) issue("other", pc.line);
+      if (now.balloonInfo?.hidden?.length) issue("other", tr("⚠ pozice {0}: díl je ve všech pohledech schovaný za jinými, odkaz ukazuje na cizí součást – přidejte řez (výkres řez …)", rangesText(now.balloonInfo.hidden)).replace(/^⚠ /, ""));
       await rate(true);
       return done({ changed: true, open: true });
     }

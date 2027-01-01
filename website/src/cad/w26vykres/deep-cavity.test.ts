@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { DrawingAnnotation, DrawingDoc } from "../types";
 import { testKit } from "./testkit";
 
-const script = (n: string) => fs.readFileSync(path.join(__dirname, "../../../testdata/letadlo/podvozek", `${n}.txt`), "utf8").split("\n").filter((l) => l && !/^(#|export|výkres stav)/.test(l));
+// tvar dílů je zmrazený: podvozek v testdata se dál vyvíjí
+const script = (n: string) => fs.readFileSync(path.join(__dirname, "__podvozek__", `${n}.txt`), "utf8").split("\n").filter((l) => l && !/^(#|export|výkres stav)/.test(l));
 
 describe("výkres dlouhých dutin", async () => {
   const run = await testKit();
