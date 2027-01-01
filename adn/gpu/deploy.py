@@ -25,7 +25,11 @@ IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"      # the image of th
 REPO = "mnastrojarna-hub/Mnastrojarna-center"
 WORK = "/workspace/g1"
 PREFER = ["RTX 4090", "RTX 5090", "L40S", "RTX 6000 Ada", "RTX A6000", "A40", "RTX 3090", "RTX A5000"]   # 24 GB or more
+# exact names from the provider's list of cards (docs.runpod.io/references/gpu-types), for a key that may not read the catalogue
+KNOWN = [("NVIDIA GeForce RTX 4090", 24), ("NVIDIA GeForce RTX 5090", 32), ("NVIDIA L40S", 48), ("NVIDIA RTX 6000 Ada Generation", 48),
+         ("NVIDIA RTX A6000", 48), ("NVIDIA A40", 48), ("NVIDIA GeForce RTX 3090", 24), ("NVIDIA RTX A5000", 24)]
 STATE = os.environ.get("G1_STATE", "g1_state")
+LEASE = 1.0         # hours: the automatic stop set at creation, replaced by the full time once the series runs
 CHUNK = 700_000     # bytes per call: the interface returns at most 1 MiB of output, base64 makes it a third longer
 
 
@@ -96,16 +100,41 @@ def pods(): return [p for p in (call("GET", "/pods")[1] or {}).get("pods", []) i
 
 
 def offers(min_ram=30):
-    """Cards with 24 GB or more that can be had now: (rank in PREFER, price, cloud, id, memory, availability)."""
+    """Cards with 24 GB or more: (rank in PREFER, price or None, cloud, id, memory, availability).  With a key that may
+    not read the catalogue the known cards are returned without prices; the price is then checked right after creation."""
     found = []
     for cloud in ("COMMUNITY", "SECURE"):
-        _, d = call("GET", f"/catalog/gpus?include=AVAILABILITY&product=POD&cloud={cloud}&minRamPerGpu={min_ram}")
+        status, d = call("GET", f"/catalog/gpus?include=AVAILABILITY&product=POD&cloud={cloud}&minRamPerGpu={min_ram}", ok=None)
+        if status == 403:
+            print("the key may not read the catalogue of cards: the known cards are tried in order, the price is checked after creation")
+            return sorted((rank, None, c, gpu, memory, "unknown") for rank, (gpu, memory) in enumerate(KNOWN) for c in ("COMMUNITY", "SECURE"))
+        if status != 200: raise SystemExit(f"the catalogue answered {status}: {json.dumps(d)[:300]}")
         for g in d.get("gpus", []):
             if g.get("memory", 0) < 24 or g.get("manufacturer") != "NVIDIA" or g.get("availability", "NONE") == "NONE": continue
             if not g.get(cloud.lower()): continue
             rank = next((i for i, p in enumerate(PREFER) if p in g["id"] or p in g.get("name", "")), None)
             found.append((rank if rank is not None else 99, g["price"][cloud.lower()], cloud, g["id"], g["memory"], g["availability"]))
     return sorted(found)
+
+
+def show(c): return f"   {c[3]:34s} {c[4]:3d} GB  {c[2]:9s} {'price unknown' if c[1] is None else f'{c[1]:.2f} USD/h'}  availability {c[5]}"
+
+
+def probe(args=()):
+    """Which rights the key has, found without creating anything: requests that cannot succeed are sent and the refusals read."""
+    tests = [("read the balance", "GET", "/billing/balance", None), ("list machines", "GET", "/pods", None),
+             ("read the catalogue of cards", "GET", "/catalog/gpus", None),
+             ("create a machine", "POST", "/pods", {"name": NAME + "-probe"}),          # no card and no image: cannot be created
+             ("run a command in a machine", "POST", "/pods/no-such-machine/exec", {"command": ["true"]}),
+             ("change a machine", "PATCH", "/pods/no-such-machine", {"stopAt": None}),
+             ("delete a machine", "DELETE", "/pods/no-such-machine", None)]
+    missing = []
+    for what, method, path, body in tests:
+        status, d = call(method, path, body, ok=None, tries=2)
+        refused = status in (401, 403)
+        if refused: missing.append(what)
+        print(f"   {what:30s} {'REFUSED' if refused else 'allowed'}  (answer {status}{': ' + json.dumps(d)[:140] if refused else ''})")
+    return missing
 
 
 def run(pod, script, seconds=20, must=True):
@@ -150,24 +179,27 @@ def up(args):
     if urllib.request.urlopen(f"https://raw.githubusercontent.com/{REPO}/{commit}/adn/gpu/g1.py", timeout=30).status != 200:
         raise SystemExit("the commit is not on GitHub yet - push first")
     money = balance()
-    cards = [c for c in offers(o["ram"]) if c[1] <= o["cap"] and (o["card"] is None or o["card"] in c[3]) and (o["cloud"] is None or o["cloud"] == c[2])]
+    missing = [m for m in probe() if m != "read the catalogue of cards"]
+    if missing: raise SystemExit(f"the key lacks the right to: {', '.join(missing)}. Nothing was created. A key with all permissions is needed.")
+    cards = [c for c in offers(o["ram"]) if (c[1] is None or c[1] <= o["cap"]) and (o["card"] is None or o["card"] in c[3]) and (o["cloud"] is None or o["cloud"] == c[2])]
     if not cards: raise SystemExit(f"no card with 24 GB or more is on offer now under {o['cap']} USD per hour")
-    print(f"balance {money:.2f} USD; cards on offer (best first):")
-    for c in cards[:8]: print(f"   {c[3]:34s} {c[4]:3d} GB  {c[2]:9s} {c[1]:.2f} USD/h  availability {c[5]}")
+    print(f"balance {money:.2f} USD; cards to try (best first):")
+    for c in cards[:8]: print(show(c))
     pod = None
     for rank, price, cloud, gpu, memory, _ in cards:
-        worst = price * o["hours"] + (o["disk"] + o["volume"]) * 0.10 / 30 / 24 * o["hours"]
+        worst = (o["cap"] if price is None else price) * o["hours"] + (o["disk"] + o["volume"]) * 0.10 / 30 / 24 * o["hours"]
         if worst > money:
             print(f"   skip {gpu}: {o['hours']:.0f} h would cost up to {worst:.2f} USD, the balance is {money:.2f}"); continue
+        # created with a short lease: if anything goes wrong before the series runs, the provider stops the machine within the hour
         body = {"name": NAME, "image": IMAGE, "cloud": cloud, "gpu": {"id": gpu, "count": 1, "minRamPerGpu": o["ram"], "minVcpuCountPerGpu": o["cpus"]},
-                "disk": o["disk"], "mounts": {"persistent": {"size": o["volume"], "path": "/workspace"}}, "stopAt": stamp(o["hours"])}
+                "disk": o["disk"], "mounts": {"persistent": {"size": o["volume"], "path": "/workspace"}}, "stopAt": stamp(LEASE)}
         # the key makes a repeat of this one request safe when its answer is lost; a second `up` is stopped by the name check above
         status, made = call("POST", "/pods", body, headers={"Idempotency-Key": str(uuid.uuid4())}, ok=None)
         if status != 201:
             print(f"   {gpu} ({cloud}) was refused: {status} {json.dumps(made)[:300]}"); continue
         state.update(pod=made["id"], card=gpu, cloud=cloud, price=made.get("cost", price), commit=commit, created=stamp(0), stop_at=body["stopAt"], fetched={}); save(state)
         print(f"created {made['id']}: {gpu} ({cloud}), {state['price']} USD/h, stops by itself at {body['stopAt']}")
-        why = ready(made["id"])
+        why = f"it costs {state['price']} USD/h, over the cap of {o['cap']}" if (state["price"] or 0) > o["cap"] else ready(made["id"])
         if why is None: pod = made["id"]; break
         print(f"   {made['id']} is not usable ({why}); deleting it and trying the next offer")
         call("DELETE", f"/pods/{made['id']}", ok=(200, 202, 204, 404)); state.pop("pod"); save(state)
@@ -175,6 +207,13 @@ def up(args):
     print(run(pod, "nvidia-smi --query-gpu=name,memory.total --format=csv,noheader; python3 --version; df -h /workspace | tail -1", must=False).strip())
     print(run(pod, STARTER % dict(work=WORK, repo=REPO, commit=commit), seconds=25).strip())
     state["started"] = stamp(0); save(state)
+    # the series runs: the lease is replaced by the full time
+    status, d = call("PATCH", f"/pods/{pod}", {"stopAt": stamp(o["hours"])}, ok=None)
+    if status != 200:
+        print(f"THE AUTOMATIC STOP COULD NOT BE MOVED ({status}: {json.dumps(d)[:200]}). The machine would stop at {state['stop_at']}, before the series ends: deleting it.")
+        call("DELETE", f"/pods/{pod}", ok=(200, 202, 204, 404)); state.pop("pod"); save(state); raise SystemExit("nothing is running")
+    state["stop_at"] = stamp(o["hours"]); save(state)
+    print(f"the series is running; the machine stops by itself at {state['stop_at']} at the latest")
 
 
 def ready(pod, wait=1500):
@@ -297,14 +336,14 @@ def export(args):
 
 
 def check(args):
-    _, a = call("GET", "/account")
-    print(f"the key works (account {a['id']}); balance {balance():.2f} USD")
-    have = pods()
-    print("machines:", [(p["id"], p["status"], p.get("cost")) for p in have] or "none")
-    for c in offers()[:12]: print(f"   {c[3]:34s} {c[4]:3d} GB  {c[2]:9s} {c[1]:.2f} USD/h  availability {c[5]}")
+    print(f"balance {balance():.2f} USD")
+    print("machines:", [(p["id"], p["status"], p.get("cost")) for p in pods()] or "none")
+    print("rights of the key:"); missing = probe()
+    for c in offers()[:12]: print(show(c))
+    if [m for m in missing if m != "read the catalogue of cards"]: raise SystemExit("the key lacks rights that the series needs")
 
 
 if __name__ == "__main__":
-    commands = dict(check=check, up=up, status=status, pull=pull, watch=watch, export=export, extend=extend, down=down)
+    commands = dict(check=check, probe=probe, up=up, status=status, pull=pull, watch=watch, export=export, extend=extend, down=down)
     if len(sys.argv) < 2 or sys.argv[1] not in commands: raise SystemExit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

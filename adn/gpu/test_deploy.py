@@ -18,6 +18,7 @@ seen = dict(bodies=[], idempotency=[], inside_stop=0, deleted=0, bad=[])
 pod = dict(id="standin01", name="adn-g1", status="PROVISIONING", cost=0.34, stopAt=None, asked=0)
 exists = [False]
 broken = [None]      # a cloud whose machines never take commands (second scenario)
+narrow = [False]     # a key that may not read the catalogue of cards (third scenario)
 
 
 def check(schema, body):
@@ -62,6 +63,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path == "/v2/account": return self.answer(200, {"id": "user_standin", "email": None})
         if path == "/v2/billing/balance": return self.answer(200, {"balanceAmount": 25.0, "billingMode": "PREPAID"})
         if path == "/v2/pods": return self.answer(200, {"pods": [pod] if exists[0] else []})
+        if path == "/v2/catalog/gpus" and narrow[0]: return self.answer(403, {"detail": "this token does not grant catalog:read", "status": 403})
         if path == "/v2/catalog/gpus":
             if "include=AVAILABILITY" not in self.path or "product=POD" not in self.path: return self.answer(400, {"detail": "include and product"})
             gpus = [dict(id="NVIDIA GeForce RTX 4090", name="RTX 4090", pool="ADA_24", manufacturer="NVIDIA", memory=24, secure=True, community=True, price=dict(secure=0.69, community=0.34), maxCount=dict(secure=8, community=4), availability="HIGH"),
@@ -78,6 +80,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = self.body(); seen["bodies"].append((self.path, body))
+        if self.path == "/v2/pods" and "gpu" not in body: return self.answer(422, {"detail": "supply exactly one of gpu or cpu"})     # the probe
+        if self.path == "/v2/pods/no-such-machine/exec": return self.answer(404, {"title": "Not Found"})
         if self.path == "/v2/pods":
             check("CreatePodRequest", body); seen["idempotency"].append(self.headers.get("Idempotency-Key"))
             exists[0] = True; pod.update(stopAt=body.get("stopAt"), status="PROVISIONING", asked=0, cloud=body.get("cloud"))
@@ -96,10 +100,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.answer(404, {"title": "no such path in the stand-in"})
 
     def do_PATCH(self):
-        body = self.body(); seen["bodies"].append((self.path, body)); check("UpdatePodRequest" if "UpdatePodRequest" in doc["components"]["schemas"] else "CreatePodRequest", body)
+        if "no-such-machine" in self.path: self.body(); return self.answer(404, {"title": "Not Found"})
+        body = self.body(); seen["bodies"].append((self.path, body)); seen["patched"] = body.get("stopAt"); check("UpdatePodRequest" if "UpdatePodRequest" in doc["components"]["schemas"] else "CreatePodRequest", body)
         pod["stopAt"] = body.get("stopAt"); self.answer(200, pod)
 
     def do_DELETE(self):
+        if "no-such-machine" in self.path: return self.answer(404, {"title": "Not Found"})
         seen["deleted"] += 1; exists[0] = False; pod["status"] = "TERMINATED"; self.answer(204)
 
 
@@ -125,13 +131,15 @@ def must(condition, what):
 
 deploy("check")
 out = deploy("up", "hours=20")
-create = next(b for p, b in seen["bodies"] if p == "/v2/pods")
+create = next(b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b)
+lease = (time.mktime(time.strptime(create["stopAt"], "%Y-%m-%dT%H:%M:%SZ")) - time.mktime(time.gmtime())) / 3600
+must(0.8 < lease < 1.1 and seen.get("patched") and seen["patched"] > create["stopAt"], "the machine is created with a one-hour lease; the full time is set only after the series started")
 must(create["gpu"]["id"] == "NVIDIA GeForce RTX 4090" and create["cloud"] == "COMMUNITY", "the cheapest offered card with 24 GB was chosen, the 16 GB one and the sold-out one were not")
 must(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", create["stopAt"] or "") is not None, "the machine is created with a time of automatic stop")
 must(bool(seen["idempotency"][0]), "the create request carries a key that makes a repeat safe")
 must("started" in out, "the series was started in the machine")
 deploy("up", expect=1)
-must(sum(1 for p, _ in seen["bodies"] if p == "/v2/pods") == 1, "a second `up` does not create a second machine")
+must(sum(1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b) == 1, "a second `up` does not create a second machine")
 time.sleep(3)
 deploy("status")
 out = deploy("pull")
@@ -161,9 +169,16 @@ must(seen["deleted"] == 1, "`down yes` deletes the machine")
 # second scenario: the cheapest machine never takes commands; it must be deleted and the next offer used
 broken[0] = "COMMUNITY"; before = seen["deleted"]; env["G1_STATE"] = f"{box}/state2"; env["G1_FAST"] = "1"
 deploy("up")
-creates = [b for p, b in seen["bodies"] if p == "/v2/pods"][1:]
+creates = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][1:]
 must([b["cloud"] for b in creates] == ["COMMUNITY", "SECURE"] and seen["deleted"] == before + 1 and exists[0] and pod["cloud"] == "SECURE",
      "a machine that does not take commands is deleted and the series starts on the next offer")
+deploy("down", "yes", "force")
+# third scenario: a key that may not read the catalogue: the known cards are tried in order
+broken[0] = None; narrow[0] = True; env["G1_STATE"] = f"{box}/state3"; n = len([1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b])
+out = deploy("up")
+last = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][n:]
+must(len(last) == 1 and last[0]["gpu"]["id"] == "NVIDIA GeForce RTX 4090" and last[0]["cloud"] == "COMMUNITY" and "the series is running" in out,
+     "with a key that may not read the catalogue, the series still starts on the first known card")
 deploy("down", "yes", "force")
 must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")

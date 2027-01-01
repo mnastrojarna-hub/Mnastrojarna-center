@@ -45,8 +45,12 @@ python adn/gpu/deploy.py down yes     # zkopíruje výsledky a stroj smaže
 
 Pojistky proti utrácení:
 
-- Stroj se zakládá s časem automatického zastavení (výchozí 20 hodin od založení). Zastaví ho poskytovatel sám,
-  i kdyby relace, která ho řídí, přestala existovat.
+- Stroj se zakládá s časem automatického zastavení za 1 hodinu. Teprve když na něm série opravdu běží, posune se
+  zastavení na plnou dobu (výchozí 20 hodin). Zastaví ho poskytovatel sám, i kdyby relace, která ho řídí, přestala
+  existovat.
+- Před založením se bez vytvoření čehokoli ověří, že klíč smí stroj založit, řídit a smazat (`probe`).
+- Když klíč nesmí číst nabídku karet, zkoušejí se známé karty v pevném pořadí a cena se kontroluje hned po založení;
+  dražší stroj se okamžitě smaže.
 - Stroj se nezaloží, když by zůstatek nestačil na celou dobu do automatického zastavení.
 - Karta dražší než 0,95 dolaru za hodinu se nevybere (`cap=`).
 - Po skončení série stroj počká nejvýš 90 minut na zkopírování výsledků a pak požádá o své zastavení.
@@ -56,6 +60,6 @@ Pojistky proti utrácení:
 
 Zkouška nanečisto (`python adn/gpu/test_deploy.py openapi.json`, popis rozhraní je na
 `https://api.runpod.io/v2/openapi.json`): každý odeslaný požadavek se ověřuje proti zveřejněnému popisu rozhraní a
-příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 18 kontrol. Proti skutečné službě to
+příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 20 kontrol. Proti skutečné službě to
 vyzkoušené není: co popis rozhraní neříká (skutečné chování obrazu stroje, zastavení stroje jeho vlastním
 klíčem), ukáže až první ostré spuštění.
