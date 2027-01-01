@@ -3,7 +3,7 @@
  * se složí odmocninou součtu čtverců. Nejistotu dodá zdroj součinitelů (LT28-08), jinak platí výchozí odhad.
  */
 import { noteBug } from "../w28hlaseni/quiet";
-import { FlightError } from "./plane";
+import { FlightError, scaleCoef } from "./plane";
 import type { Coef, Plane } from "./plane";
 import { linearize, modesOf, type Mode } from "./modes";
 import { trim, type Trim, type Want } from "./trim";
@@ -20,7 +20,7 @@ export function spreadOf(p: Plane, env: Env, want: Want, t0: Trim, m0: readonly 
   for (const k of Object.keys(u) as Coef[]) {
     const d = u[k]!;
     if (!d || !p.aero.sets.some((s) => s.c[k])) continue;
-    const q: Plane = { ...p, ctrls: {}, aero: { ...p.aero, sets: p.aero.sets.map((s) => ({ ...s, c: { ...s.c, [k]: (s.c[k] ?? 0) * (1 + d) } })) } };
+    const q: Plane = { ...p, ctrls: {}, aero: { ...p.aero, sets: p.aero.sets.map((s) => scaleCoef(s, k, 1 + d)) } };
     try {
       const t = trim(q, env, want);
       sum.alpha += (t.alpha - t0.alpha) ** 2;

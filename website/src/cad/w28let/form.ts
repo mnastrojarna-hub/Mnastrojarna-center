@@ -5,6 +5,9 @@ export type PlaneForm = { mass: string; cog: string; inertia: string; fuel: stri
 export type MoveRow = { id: number; ch: "elevator" | "aileron" | "rudder" | "throttle" | "flaps" | "spoilers" | "stick" | "wheel" | "pedals"; how: "step" | "pulse" | "doublet"; v: string; at: string; for: string };
 export type Setup = {
   own: boolean;
+  /** letadlo z otevřeného draku; `thrust` = tah motoru místo odhadu */
+  craft?: boolean;
+  thrust?: string;
   plane: PlaneForm;
   kind: "fly" | "takeoff" | "landing";
   h: string; speed: string; bank: string; slope: string; flaps: string; fuel: string; runway: string; temp: string;
@@ -25,6 +28,7 @@ export type Setup = {
 };
 /** slova příkazu v jazyce programu (ne popisky – ty mají v překladu jiný tvar) */
 const SAY = {
+  craft: ["drak", "airframe", "flugwerk"],
   let: ["let", "flight", "flug"], sample: ["ukázka", "sample", "beispiel"], mass: ["hmotnost", "mass", "masse"], cog: ["těžiště", "cog", "schwerpunkt"], inertia: ["setrvačnost", "inertia", "trägheit"], fuel: ["palivo", "fuel", "kraftstoff"], wing: ["křídlo", "wing", "flügel"],
   coef: ["součinitele", "coefficients", "beiwerte"], engine: ["motor", "engine", "triebwerk"], leg: ["noha", "leg", "bein"], height: ["výška", "altitude", "höhe"], speed: ["rychlost", "speed", "geschwindigkeit"], slope: ["sklon", "slope", "bahnneigung"], bank: ["náklon", "bank", "querneigung"],
   elevator: ["výškovka", "elevator", "höhenruder"], aileron: ["křidélka", "aileron", "querruder"], rudder: ["směrovka", "rudder", "seitenruder"], flaps: ["klapky", "flaps", "klappen"], spoilers: ["rušiče", "spoilers", "störklappen"], throttle: ["plyn", "throttle", "schub"],
@@ -75,7 +79,8 @@ export function formLine(s: Setup, o: { chart?: boolean; record?: boolean } = {}
     several("engine", p.engines);
     several("leg", p.legs);
   } else {
-    out.push(say("sample"));
+    out.push(say(s.craft ? "craft" : "sample"));
+    if (s.craft && filled(s.thrust ?? "")) add("engine", unit(s.thrust!, "kN"));
     if (clean(s.fuel)) add("fuel", unit(s.fuel, "t"));
   }
   if (s.kind === "fly") {

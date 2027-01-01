@@ -1,0 +1,302 @@
+„{0}“ a „{1}“ se na ploše překrývají	"{0}" and "{1}" overlap on the surface
+„{0}“ je moc krátká: na mezery kolem krajní výchylky by nezbylo místo	"{0}" is too short: there would be no room for the gaps at full deflection
+„{0}“ nemá plochu, na které by byla: chybí {1}	"{0}" has no surface to sit on: missing {1}
+„{0}“ přechází přes zlom plochy v {1} % délky a osa by nebyla rovná; rozděl ji na dvě	"{0}" crosses the kink of the surface at {1} % of its length and the hinge would not be straight; split it in two
+„{0}“ začíná uvnitř trupu; posuň začátek aspoň na {1} % délky	"{0}" starts inside the fuselage; move its start to at least {1} % of the length
+{0} – levá strana	{0} – left side
+{0} – pravá strana	{0} – right side
+{0} až {1} %, výchylka {2}°	{0} to {1} %, deflection {2}°
+{0} dvojic dílů se nepodařilo porovnat	{0} pairs of parts could not be compared
+{0} kola ⌀ {1} mm	{0} wheels ⌀ {1} mm
+{0} t na obě strany	{0} t, both sides
+{0} nemá žádný úsek; přidej třeba: úsek 5 m hloubka 1,2 m šíp 20	{0} has no segment; add for example: segment 5 m chord 1.2 m sweep 20
+{0}: stěna {1} mm je na tětivu {2} mm moc silná	{0}: a {1} mm skin is too thick for a {2} mm chord
+{0}: štíhlost nad 60; zkontroluj jednotky (bez jednotky jsou to mm)	{0}: aspect ratio above 60; check the units (without a unit it is mm)
++ klapka, gondola, podvozek, hmota, profil…	+ flap, nacelle, landing gear, mass, airfoil…
+✓ drak „{0}“ – nová sestava, počet dílů {1}	✓ airframe "{0}" – new assembly, number of parts {1}
+✓ drak „{0}“ – znovu použitá záložka, počet dílů {1}	✓ airframe "{0}" – existing tab reused, number of parts {1}
+Bod hmoty	Mass point
+body jsou dvojice x z, zadáno {0} čísel	points are x z pairs, {0} numbers given
+Body x z (tětiva = 1): od odtokové hrany horem k náběžné a spodem zpět	Points x z (chord = 1): from the trailing edge over the top to the leading edge and back along the bottom
+Celkem {0}: z modelu {1}, zadáno {2}	Total {0}: from the model {1}, entered {2}
+čekám číslo, je tu „{0}“	a number is expected, found "{0}"
+čekám jedno ze slov: trup, křídlo, vop, sop, úsek, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, ukázka	one of these words is expected: fuselage, wing, htail, vtail, segment, flap, aileron, elevator, rudder, nacelle, gear, mass, airfoil, material, sample
+Délka přídě	Nose length
+Délka zádě	Tail length
+díly do sebe nezasahují	the parts do not overlap
+Díly z modelu by plné vážily {0}; skutečná stěna je {1} % z toho	Solid, the modelled parts would weigh {0}; the real skin is {1} % of that
+Dmychadlo	Fan
+Dosednutí na gondolu	Fit to the nacelle
+Dosednutí na křídlo	Fit to the wing
+Dosednutí na trup	Fit to the fuselage
+Drak	Airframe
+drak hmotnost: otevřený dokument není sestava draku; postav ji příkazem drak	airframe weight: the open document is not an airframe assembly; build one with the command airframe
+Drak letadla	Airframe
+Drak se nepostavil; důvod je v protokolu.	The airframe was not built; the log gives the reason.
+drak: {0}	airframe: {0}
+drak: část „{0}“ – {1}	airframe: part "{0}" – {1}
+drak: příď {0} a záď {1} mm jsou dohromady delší než trup {2} mm	airframe: nose {0} and tail {1} mm together are longer than the fuselage {2} mm
+drak: trup potřebuje délku a průměr (nebo šířku a výšku), třeba: trup délka 59 m průměr 5,8 m; nebo řezy	airframe: the fuselage needs a length and a diameter (or width and height), for example: fuselage length 59 m diameter 5.8 m; or sections
+Dutina – {0}	Cavity – {0}
+Dutina pláště	Cowl cavity
+Dutina trupu	Fuselage cavity
+Dvoumotorový dopravní dolnoplošník	Twin-engine low-wing airliner
+Gondola	Nacelle
+Gondola {0}	Nacelle {0}
+Gondola s motorem	Nacelle with engine
+Gondoly a stojiny	Nacelles and pylons
+hlavní	main
+Hloubka (podíl tětivy)	Depth (share of chord)
+Hloubka na konci	Chord at the end
+Hloubka u kořene	Root chord
+Hmota (palivo, náklad…)	Mass (fuel, cargo…)
+hmota potřebuje název v uvozovkách, třeba "Palivo"	a mass needs a name in quotes, for example "Fuel"
+Hmotnost „z modelu“ je objem skutečných dutých těles krát hustota. Stěna zastupuje potah i s výztuhami, žebry a nosníky, proto se zadává silnější než samotný plech; spoje, nátěr a vybavení v ní nejsou a zadávají se jako hmoty. Je to vývojový a výukový návrh, ne podklad k provozu nebo schválení letadla.	The mass "from the model" is the volume of the real hollow bodies times density. The skin stands for the sheet with stringers, ribs and spars, so it is entered thicker than the bare sheet; joints, paint and equipment are not in it and are entered as masses. This is a design for development and teaching, not a basis for operating or approving an aircraft.
+Hmotnost kola	Wheel mass
+Hmotnost motoru	Engine mass
+hodnota {0} je mimo {1} až {2}	the value {0} is outside {1} to {2}
+chybí název profilu	the airfoil name is missing
+Jádro motoru	Engine core
+jednotka „{0}“ sem nepatří	the unit "{0}" does not belong here
+Jen křídlo	Wing only
+Kdyby byl plný	If it were solid
+Klapka	Flap
+kol na jedné noze může být 2, 4 nebo 6	one leg can have 2, 4 or 6 wheels
+Kol na noze	Wheels per leg
+Kolo {0}	Wheel {0}
+Konec (podíl délky)	End (share of length)
+Kormidla a klapky	Control surfaces and flaps
+Krajní výchylka +	Limit deflection +
+Krajní výchylka −	Limit deflection −
+Kroucení na konci	Twist at the end
+Křidélko	Aileron
+křídlo	wing
+Křídlo	Wing
+Křídlo: rozpětí {0}, plocha i přes trup {1} m², střední tětiva {2}, štíhlost {3}	Wing: span {0}, area including the fuselage part {1} m², mean chord {2}, aspect ratio {3}
+Momenty setrvačnosti k těžišti (x dozadu, y doprava, z nahoru): Ixx {0}, Iyy {1}, Izz {2} kg·m²; deviační Pxz {3} kg·m²	Moments of inertia about the centre of gravity (x aft, y right, z up): Ixx {0}, Iyy {1}, Izz {2} kg·m²; product Pxz {3} kg·m²
+Motor {0} (náhradní tvar)	Engine {0} (substitute shape)
+Motory	Engines
+Na zemi nese příďový podvozek {0} % hmotnosti	On the ground the nose gear carries {0} % of the mass
+Náprava {0}	Axle {0}
+Název sestavy	Assembly name
+nebo {0}	or {0}
+není co stavět; zadej trup nebo křídlo, nebo jen: drak	there is nothing to build; enter a fuselage or a wing, or just: airframe
+neplatné nebo nezměřené díly: {0}	invalid or unmeasured parts: {0}
+Noha podvozku {0}	Landing gear leg {0}
+Nosník kol	Wheel beam
+Ocasní plochy	Tail surfaces
+od {0} do {1} %: konec musí být aspoň o 2 % dál než začátek	from {0} to {1} %: the end must be at least 2 % beyond the start
+Osa otáčení	Hinge axis
+platných a změřených dílů {0} z {0}	valid and measured parts {0} of {0}
+Podíl stěny	Skin share
+Podvozek	Landing gear
+Podvozek {0} zasunutý	Landing gear {0} retracted
+podvozek {0}: noha v x {1}, y {2} mm není pod trupem ani pod pevnou částí křídla (ta je v x {3} až {4})	landing gear {0}: the leg at x {1}, y {2} mm is neither below the fuselage nor below the fixed part of the wing (that is at x {3} to {4})
+Podvozková noha	Landing gear leg
+Poloha X od přídě	Position X from the nose
+Poloha Y doprava	Position Y to the right
+Poloha Z nahoru	Position Z up
+Postavit a zvážit	Build and weigh
+profil „{0}“ není zadaný; napiš třeba: profil {0} body 1 0 0,7 0,06 … nebo použij čtyři číslice 2412	airfoil "{0}" is not defined; write for example: airfoil {0} points 1 0 0.7 0.06 … or use four digits 2412
+Profil (čtyři číslice)	Airfoil (four digits)
+Profil {0}	Airfoil {0}
+profil {0}: body musí začít na odtokové hraně, jít po horní straně k náběžné a po dolní zpět	airfoil {0}: the points must start at the trailing edge, run along the top to the leading edge and back along the bottom
+profil {0}: body na jedné straně se vracejí; seřaď je podle obrysu	airfoil {0}: the points on one side go backwards; sort them along the outline
+profil {0}: čekám čtyři číslice, například 2412 nebo 0010 (tloušťka 4 až 30 %)	airfoil {0}: four digits are expected, for example 2412 or 0010 (thickness 4 to 30 %)
+profil {0}: je potřeba aspoň 9 bodů od odtokové hrany přes náběžnou zpět, zadáno {1}	airfoil {0}: at least 9 points are needed from the trailing edge around the leading edge and back, {1} given
+profil {0}: tloušťka {1} % tětivy je mimo 3 až 35 %; zkontroluj body	airfoil {0}: thickness {1} % of the chord is outside 3 to 35 %; check the points
+Profil na konci	Airfoil at the end
+Profil u kořene (čtyři číslice)	Root airfoil (four digits)
+Průchod vzduchu	Air duct
+Průměr kola	Wheel diameter
+Průměr nohy	Leg diameter
+průniků dílů: {0}	overlapping parts: {0}
+průniky dílů se nekontrolovaly	overlaps between parts were not checked
+Přidat část	Add a part
+Přidat úsek	Add a segment
+příďový podvozek nese {0} % hmotnosti, obvykle je to 5 až 20 %	the nose gear carries {0} % of the mass, usually it is 5 to 20 %
+Rozdělit půl na půl vpravo a vlevo	Split half and half, right and left
+Rozpětí {0}, plocha {1} m², střední tětiva {2}, štíhlost {3}	Span {0}, area {1} m², mean chord {2}, aspect ratio {3}
+řezy trupu: aspoň dva, každý x šířka výška z, oddělené lomítkem a seřazené podle x	fuselage sections: at least two, each x width height z, separated by a slash and sorted by x
+Řezy trupu: x šířka výška z [mm], řádek = řez	Fuselage sections: x width height z [mm], one line = one section
+Skica {0}	Sketch {0}
+slovu „{0}“ tady nerozumím	the word "{0}" is not understood here
+Směrové kormidlo	Rudder
+Stavím a měřím díly…	Building and measuring the parts…
+Stojina	Pylon
+Stojina {0}	Pylon {0}
+svislá ocasní plocha	vertical tail
+Svislá ocasní plocha	Vertical tail
+Šíp náběžné hrany	Leading-edge sweep
+Šířka kola	Wheel width
+těžiště je za hlavním podvozkem, letadlo by na zemi kleslo na záď	the centre of gravity is behind the main gear, the aircraft would tip onto its tail on the ground
+Těžiště leží v {0} % střední tětivy	The centre of gravity is at {0} % of the mean chord
+Těžiště: x {0}, y {1}, z {2} mm od přídě a osy trupu	Centre of gravity: x {0}, y {1}, z {2} mm from the nose and the fuselage axis
+Trup	Fuselage
+trup, křídlo, ocasní plochy, kormidla a klapky, gondoly a podvozek z rozměrů; hmotnost, těžiště a setrvačnost	fuselage, wing, tail, control surfaces and flaps, nacelles and landing gear from dimensions; mass, centre of gravity and inertia
+Úhel nastavení	Incidence angle
+úsek patří za křídlo, vop nebo sop	a segment belongs after wing, htail or vtail
+úseků {0}, délka {1}	segments {0}, length {1}
+Vlastní profil z bodů	Own airfoil from points
+Vnější plášť	Outer cowl
+Vnější tvar	Outer shape
+vodorovná ocasní plocha	horizontal tail
+Vodorovná ocasní plocha	Horizontal tail
+vyberte letoun, rozměry pak upravíte…	choose an aircraft, then edit the dimensions…
+Výchylka	Deflection
+výchylka {0}° je mimo meze {1} až {2}°	the deflection {0}° is outside the limits {1} to {2}°
+Výškové kormidlo	Elevator
+Vzepětí	Dihedral
+Z modelu	From the model
+Začátek (podíl délky)	Start (share of length)
+zadané body	given points
+Zadané hmoty	Entered masses
+Zadání se od stavby změnilo; výsledek platí pro předchozí.	The input has changed since the build; the result applies to the previous one.
+Zadává se pravá strana, levá vznikne zrcadlením. Nula je na přídi v ose trupu; X dozadu, Y doprava, Z nahoru.	The right side is entered, the left one is mirrored. Zero is at the nose on the fuselage axis; X aft, Y right, Z up.
+zadává se pravá strana, y musí být kladné nebo nula; levá vznikne zrcadlením	the right side is entered, y must be positive or zero; the left one is mirrored
+Zasunutý (v modelu jen jako hmota)	Retracted (only a mass in the model)
+Zkontrolovat, že díly do sebe nezasahují	Check that the parts do not overlap
+CL {0}, CD {1}, klouzavost {2}	CL {0}, CD {1}, lift-to-drag ratio {2}
+Čára vztlaku nad plochami ve 3D	Lift line above the surfaces in 3D
+čtvrtina střední tětivy, těžiště není zadané	quarter of the mean chord, no centre of gravity given
+Derivace při náběhu {0}°:	Derivatives at angle of attack {0}°:
+Gondoly se počítají jen do odporu; tah a proud motorů ve výsledku nejsou.	Nacelles count only towards drag; engine thrust and jet are not included.
+klonění pb/2V	roll pb/2V
+klopení qc/2V	pitch qc/2V
+letoun je podélně nestabilní: neutrální bod leží {0} % střední tětivy před vztažným bodem	the aircraft is longitudinally unstable: the neutral point lies {0} % of the mean chord ahead of the reference point
+letoun je směrově nestabilní	the aircraft is directionally unstable
+Machovo číslo	Mach number
+Machovo číslo {0} je nad odhadem kritického {1}: na křídle začíná nadzvuková oblast a vlnový odpor, které výpočet nemá	Mach number {0} is above the estimated critical value {1}: a supersonic region and wave drag start on the wing, which the calculation does not include
+Machovo číslo {0}, výška {1} m, Reynoldsovo číslo {2} mil.	Mach number {0}, altitude {1} m, Reynolds number {2} million
+Náběh	Angle of attack
+Náběh °	Angle of attack °
+Neutrální bod x {0} mm (bez trupu {1} mm), zásoba stability {2} % střední tětivy	Neutral point x {0} mm (without fuselage {1} mm), static margin {2} % of the mean chord
+Obrázek rozložení vztlaku	Lift distribution picture
+Odpor bez vztlaku CD0 {0}: {1}	Zero-lift drag CD0 {0}: {1}
+Odpor bez vztlaku: tření turbulentní desky a tvarové součinitele po částech (Raymer, kap. 12). Nejsou v něm spáry, drsnost, vysunutý podvozek a klapky; skutečný bývá o 10 až 30 % větší.	Zero-lift drag: turbulent flat-plate friction and form factors per component (Raymer, ch. 12). Gaps, roughness, extended landing gear and flaps are not included; real drag is usually 10 to 30 % higher.
+orientačně	indicative
+ORIENTAČNĚ: {0}	INDICATIVE: {0}
+Otevřený dokument není drak, spočítá se ukázkový letoun. Vlastní letoun nejdřív postavte v okně Drak letadla.	The open document is not an airframe; the sample aircraft will be computed. Build your own aircraft in the Airframe window first.
+Platí	Valid
+Platí pro náběh {0} až {1}°, do Machova čísla asi {2}	Valid for angles of attack {0} to {1}°, up to about Mach {2}
+Počítám součinitele…	Computing coefficients…
+podélná zásoba stability {0} % střední tětivy	static margin {0} % of the mean chord
+Podle	With respect to
+při úhlu náběhu {0}° je místní vztlak na křídle {1} nad mezí {2}: proud se může odtrhávat a to mříž nezná	at angle of attack {0}° the local wing lift is {1}, above the limit {2}: the flow may separate and the lattice does not model that
+Reynoldsovo číslo pod 300 000: třecí odpor plně turbulentní deskou neplatí	Reynolds number below 300,000: fully turbulent flat-plate friction does not apply
+rozdíl tlaku spodní a horní strany Δcp {0} až {1}	pressure difference between lower and upper side Δcp {0} to {1}
+Rozložení tlaku na plochách ve 3D	Pressure distribution on the surfaces in 3D
+Rychlost letu	Flight speed
+Smysl: Cl + pravé křídlo dolů, Cm + příď nahoru, Cn + příď doprava, CY + doprava	Signs: Cl + right wing down, Cm + nose up, Cn + nose right, CY + to the right
+součinitele	coefficients
+Součinitele	Coefficients
+Součinitele letounu	Aircraft coefficients
+Součinitele se nespočítaly; důvod je v protokolu.	The coefficients were not computed; the log gives the reason.
+součinitele: {0} {1} je mimo rozsah {2} až {3}	aerocoef: {0} {1} is outside the range {2} to {3}
+součinitele: jednotka „{0}“ sem nepatří	aerocoef: the unit "{0}" does not belong here
+součinitele: letoun nemá křídlo ani jinou nosnou plochu	aerocoef: the aircraft has no wing or other lifting surface
+součinitele: letoun nemá pohyblivou část „{0}“; má: {1}	aerocoef: the aircraft has no movable surface "{0}"; it has: {1}
+součinitele: Machovo číslo {0} je mimo; počítá se jen podzvuk do 0,95	aerocoef: Mach number {0} is out of range; only subsonic flow up to 0.95 is computed
+součinitele: otevřený dokument není drak; postav ho příkazem drak, nebo ho napiš za středník, třeba: součinitele náběh 3; ukázka	aerocoef: the open document is not an airframe; build one with the command airframe or write it after a semicolon, for example: aerocoef alpha 3; sample
+součinitele: rozsah úhlů {0} až {1} po {2} nedává 2 až 41 řádků	aerocoef: the angle range {0} to {1} by {2} does not give 2 to 41 rows
+součinitele: síť má {0} panelů, nejvýš 2200; zmenši síť	aerocoef: the grid has {0} panels, at most 2200 are allowed; use a coarser grid
+součinitele: síť se píše 20x8 (pásů na půl křídla 8 až 60, panelů po hloubce 3 až 16)	aerocoef: write the grid as 20x8 (8 to 60 strips per half wing, 3 to 16 panels along the chord)
+součinitele: slovu „{0}“ nerozumím; drak se píše až za středník	aerocoef: the word "{0}" is not understood; the airframe goes after a semicolon
+součinitele: výchylka {0}° části „{1}“ je mimo meze {2} až {3}°	aerocoef: deflection {0}° of "{1}" is outside its limits {2} to {3}°
+součinitele: vztlaku CL {0} letoun v rozsahu do 30° nedosáhne	aerocoef: the aircraft does not reach lift CL {0} within 30°
+součinitele: za slovem „{0}“ čekám číslo	aerocoef: a number is expected after the word "{0}"
+SPOČÍTÁNO: {0}	COMPUTED: {0}
+Spočítat součinitele	Compute coefficients
+Tabulka součinitelů	Coefficient table
+těžiště změřeného modelu	centre of gravity of the measured model
+Trup: jen klopný a zatáčivý moment štíhlého tělesa (Munk); ve skutečnosti bývá o něco menší. Vliv trupu na proud u křídla a ocasu chybí.	Fuselage: only the pitching and yawing moment of a slender body (Munk); in reality it is usually somewhat smaller. Its effect on the flow at the wing and tail is missing.
+úhlu náběhu [1/rad]	angle of attack [1/rad]
+Uložit i tabulku (JSON, CSV) a obrázek	Also save the table (JSON, CSV) and the picture
+V zadaném rozsahu úhlů není žádný, kde by výpočet platil	There is no angle in the given range where the calculation is valid
+Vybočení	Sideslip
+vybočení [1/rad]	sideslip [1/rad]
+vybočení nad 10°	sideslip above 10°
+výchylka nad 15° ({0}): skutečný účinek je menší, proud na klapce se odtrhává	deflection above 15° ({0}): the real effect is smaller, the flow separates on the flap
+výchylky: {0} [1/rad]	deflection: {0} [1/rad]
+Výpočet z parametrů draku, ne z ručně upravených dílů. Odtržení proudu, okolozvukové a nadzvukové proudění v něm nejsou. Účinnost klapek a kormidel je bez vlivu tření, skutečná bývá menší. Je to vývojová a výuková simulace, ne podklad k provozu nebo schválení letadla.	Computed from the airframe parameters, not from manually edited parts. Flow separation, transonic and supersonic flow are not included. Flap and control effectiveness ignores friction; real values are usually lower. This is a development and teaching simulation, not a basis for operating or certifying an aircraft.
+Výška letu	Flight altitude
+Vztažné hodnoty: plocha {0} m², rozpětí {1} m, střední tětiva {2} m; vztažný bod x {3}, y {4}, z {5} mm ({6})	Reference values: area {0} m², span {1} m, mean chord {2} m; reference point x {3}, y {4}, z {5} mm ({6})
+Vztlak CL	Lift CL
+Vztlak po rozpětí křídla (čárkovaně eliptický)	Lift along the wing span (dashed: elliptical)
+Vztlak, momenty a derivace: vírová mříž, {0} panelů, stlačitelnost podle Prandtla a Glauerta. Hrubší síť dává sklon vztlaku o {1} % jiný.	Lift, moments and derivatives: vortex lattice, {0} panels, compressibility after Prandtl and Glauert. A coarser grid changes the lift slope by {1} %.
+vztlak, odpor, momenty, stabilita a účinnost kormidel otevřeného draku; tlak a vztlak na letounu	lift, drag, moments, stability and control effectiveness of the open airframe; pressure and lift shown on the aircraft
+zadané těžiště	given centre of gravity
+Zadání se změnilo; výsledek platí pro předchozí.	The input has changed; the result belongs to the previous one.
+Zadat Machovo číslo místo rychlosti	Enter the Mach number instead of the speed
+zatáčení rb/2V	yaw rb/2V
+Drak letadla z parametrů jako sestava běžných dílů: trup, křídlo, ocasní plochy, kormidla a klapky s osou, gondoly, podvozek; vypíše hmotnost po celcích, těžiště a setrvačnost a zkontroluje průniky.	Airframe from parameters as an assembly of ordinary parts: fuselage, wing, tail surfaces, controls and flaps with hinges, nacelles, landing gear; lists mass by group, centre of gravity and inertia and checks interferences.
+Znovu změří otevřenou sestavu draku: hmotnost po celcích, těžiště, momenty setrvačnosti, průniky dílů.	Measures the open airframe assembly again: mass by group, centre of gravity, moments of inertia, part interferences.
+Aerodynamické součinitele celého letounu vírovou mříží: vztlak, odpor, momenty, derivace podle úhlů a otáčení, účinnost kormidel a klapek, neutrální bod; tabulka pro let a zatížení.	Aerodynamic coefficients of the whole aircraft by vortex lattice: lift, drag, moments, derivatives with angles and rotation, control and flap effectiveness, neutral point; table for flight and loads.
+{0}: trup sahá u kořene až do {1} % její délky; začni kormidlo aspoň na {2} % nebo posuň plochu dál od trupu	{0}: at the root the fuselage reaches up to {1} % of its length; start the control surface at {2} % or more, or move the surface away from the fuselage
+{0}: je skoro celá uvnitř trupu; posuň ji dozadu nebo dál od osy trupu	{0}: lies almost entirely inside the fuselage; move it aft or away from the fuselage axis
+⚠ díly draku nejsou všechny platné ({0}), těžiště nejde změřit; momenty jsou ke čtvrtině střední tětivy	⚠ not all airframe parts are valid ({0}), the centre of gravity cannot be measured; moments refer to the quarter of the mean chord
+Derivace podle rychlosti změny náběhu: zpoždění srázu na ocasní ploše, dε/dα {0}, rameno {1} m (Etkin, Reid: Dynamics of Flight, kap. 5.5); zpoždění vztlaku křídla v nich není.	Derivatives with the rate of change of the angle of attack: downwash lag at the tail, dε/dα {0}, arm {1} m (Etkin, Reid: Dynamics of Flight, ch. 5.5); the lag of the wing lift is not included.
+Drak se nepodařilo zvážit; důvod je v protokolu.	The airframe could not be weighed; the reason is in the log.
+Hmotnost, těžiště, setrvačnost a součinitele jsou z otevřeného draku, {0} t.	Mass, centre of gravity, inertia and coefficients come from the open airframe, {0} t.
+Kormidla	Control surfaces
+Mach {0} je nad odhadem kritického: na křídle začíná nadzvuková oblast a vlnový odpor, které součinitele nemají	Mach {0} is above the estimated critical value: supersonic flow and wave drag start on the wing and the coefficients do not include them
+Odkud	From
+Odkud jsou údaje	Where the data come from
+Odkud jsou údaje o letadle:	Where the aircraft data come from:
+Odpor klapek a podvozku	Flap and gear drag
+Otevřený dokument není drak. Postavte letoun v okně Drak letadla, pak se sem načte.	The open document is not an airframe. Build the aircraft in the Airframe window and it will load here.
+Tah jednoho motoru	Thrust per engine
+Těžiště a setrvačnost	Centre of gravity and inertia
+Ukázkové	Sample
+Vážím model draku…	Weighing the airframe model…
+Z draku	From airframe
+drak má neplatné díly: {0}	the airframe has invalid parts: {0}
+drak nemá gondolu s motorem, letadlo klouže; doplň: motor 3 kN v 0.3 0 0 m vrtule 120 kW	the airframe has no engine nacelle, the aircraft glides; add: engine 3 kN at 0.3 0 0 m propeller 120 kW
+drak nemá hmotu s názvem palivo, hmotnost se za letu nemění	the airframe has no mass named fuel, the mass does not change in flight
+drak nemá křídlo	the airframe has no wing
+kN, prázdné = odhad z hmotnosti motoru	kN, empty = estimate from engine mass
+letadlo z draku ještě není načtené	the aircraft from the airframe is not loaded yet
+momenty setrvačnosti zůstaly z modelu, změnila se jen hmotnost bez paliva	the moments of inertia stayed from the model, only the mass without fuel changed
+odpor vysunutého podvozku v součinitelích není, doplň ho: součinitele CDg 0.018	the drag of the extended gear is not in the coefficients, add it: coefficients CDg 0.018
+odpor vysunutých klapek v součinitelích není, doplň ho: součinitele CDdf 0.08	the drag of the extended flaps is not in the coefficients, add it: coefficients CDdf 0.08
+oprav je v zadání draku, jinak nejde zvážit	fix them in the airframe definition, otherwise it cannot be weighed
+otevřený dokument není drak	the open document is not an airframe
+otevři sestavu draku, nebo ji postav příkazem: drak ukázka	open an airframe assembly, or build one with the command: airframe sample
+plocha {0} m², rozpětí {1} m, střední tětiva {2} m z parametrů draku	area {0} m², span {1} m, mean chord {2} m from the airframe parameters
+podle Raymera, kap. 12: klapky o 30° přidají {0}, podvozek {1} k součiniteli odporu	after Raymer, ch. 12: flaps at 30° add {0}, the gear {1} to the drag coefficient
+poloha kol z draku, pérování a zdvih jsou odhad z velikosti kol	wheel positions from the airframe, springing and stroke estimated from the wheel size
+poloha z draku, tah {0} kN na motor je odhad: {1}násobek tíhy motoru; přepiš ho: motor 360 kN	position from the airframe, thrust {0} kN per engine is an estimate: {1} times the engine weight; override it: engine 360 kN
+postav ho příkazem: drak ukázka	build it with the command: airframe sample
+rozsah kormidel z draku, rychlost přestavení {0}°/s je odhad	control travel from the airframe, rate {0}°/s is an estimate
+rozsah ze zadání místo z draku: {0}	travel from the command instead of the airframe: {0}
+rychlost {0} m/s je zvolená pro součinitel vztlaku 0,4	speed {0} m/s is chosen for a lift coefficient of 0.4
+sady součinitelů musí mít stejné úhly náběhu	coefficient sets must share the same angles of attack
+těžiště a setrvačnost ze změřených těles a zadaných hmot	centre of gravity and inertia from measured bodies and given masses
+ukázka i drak najednou nejdou, vyber jedno letadlo	sample and airframe cannot be combined, choose one aircraft
+vypočteno z modelu	calculated from the model
+vírová mříž a třecí odpor pro Mach {0} ve výšce {1} m; platí pro náběh {2} až {3}°, výchylky do 15° a Mach asi do {4}	vortex lattice and friction drag for Mach {0} at {1} m; valid for angle of attack {2} to {3}°, deflections up to 15° and Mach up to about {4}
+výchylka {0}° je nad {1}°, kde se proud na kormidle odtrhává a účinek je menší	deflection {0}° is above {1}°, where the flow on the control surface separates and the effect is smaller
+z modelu	from the model
+zadané součinitele nahradily vypočtené: {0}	given coefficients replaced the calculated ones: {0}
+zadáno v příkazu: {0}	given in the command: {0}
+změny náběhu α̇c/2V	rate of angle of attack α̇c/2V
+{0} bez paliva: {1} zvážené z modelu, {2} zadané hmoty	{0} without fuel: {1} weighed from the model, {2} given masses
+{0} z hmot draku s názvem palivo	{0} from airframe masses named fuel
+Údaj	Item
+#!dynamic
+{0} t	{0} t
+příďový	nose
+Klapka vnitřní	Inner flap
+Klapka vnější	Outer flap
+Náklad	Cargo
+Palivo	Fuel
+Vybavení a soustavy	Equipment and systems
+drak nevyhovuje: {0}	the airframe does not meet the requirement: {0}
+drak – pozor: {0}	airframe – caution: {0}
+Drak letadla (drak …)	Airframe (airframe …)
+díl, který závěr jmenuje, posuň nebo změň v zadání draku (poloha, hloubka, začátek klapky) a postav drak znovu	move or change the part named in the conclusion in the airframe input (position, chord, flap start) and build the airframe again
+doplň údaj, který závěr jmenuje; polohu hmot nebo podvozku změň v zadání draku a postav ho znovu	add the value named in the conclusion; change the position of masses or landing gear in the airframe input and build it again
+součinitele – pozor: {0}	aerocoef – caution: {0}
+zmenši úhel náběhu, rychlost nebo výchylku, kterou závěr jmenuje; u nestability posuň hmoty dopředu nebo zvětši ocasní plochu a spočítej součinitele znovu	reduce the angle of attack, speed or deflection named in the conclusion; for instability move masses forward or enlarge the tail and compute the coefficients again
+Součinitele letounu (součinitele …)	Aircraft coefficients (aerocoef …)
+Let nakresleného draku: hmotnost, těžiště a setrvačnost ze změřeného modelu, součinitele z vírové mříže; výpis řekne, které údaje jsou z modelu a které odhad.	Flight of the drawn airframe: mass, centre of gravity and inertia from the measured model, coefficients from a vortex lattice; the report says which data come from the model and which are estimates.

@@ -105,7 +105,7 @@ function absolute(moves: readonly Move[], base: number): [number, number][] {
   return out;
 }
 /** prvky řízení: základ + povely v čase, pak rozsah a rychlost přestavení */
-function controls(j: Job, base: Inputs, extra: Partial<Record<Channel, string>>, start?: { q: number; alpha: number; beta: number }): El[] {
+export function controls(j: Job, base: Inputs, extra: Partial<Record<Channel, string>>, start?: { q: number; alpha: number; beta: number }): El[] {
   const els: El[] = [];
   const { rig } = j;
   for (const ch of ALL) {

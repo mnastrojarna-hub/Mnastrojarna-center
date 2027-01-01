@@ -69,6 +69,7 @@ const deg = (v: number): string => n3(Math.abs(v) < 1e-5 ? 0 : v / RAD);
 const sec = (v: number): string => `${n3(v)} s`;
 
 export function solveFlight(c: FlightCmd, o: { ms?: number } = {}): FlightResult {
+  if (c.craft) throw new FlightError(tr("letadlo z draku ještě není načtené"), tr("otevři sestavu draku, nebo ji postav příkazem: drak ukázka"));
   const { job: j } = c;
   const checks: Check[] = [];
   const doubts: string[] = [];
@@ -136,22 +137,42 @@ export function solveFlight(c: FlightCmd, o: { ms?: number } = {}): FlightResult
   if (rig) checks.push(...rig.checks);
   for (const b of c.bounds) checks.push(boundCheck(b, at(b.key)));
   // ── platnost
-  const sets = j.plane.aero.sets;
+  const { sets, defl, korn, clean } = j.plane.aero;
   const top = sets[sets.length - 1];
   if (flight) {
     const { rows, sim } = { rows: flight.sim.rows, sim: flight.sim };
     const [io, iq, im, ib, iM, iAgl] = ["over", "qS", "mass", "beta", "mach", "agl"].map((k) => sim.slot(`${P}.${k}`));
     const heavy = (r: Float64Array) => r[iq] > 0.25 * r[im] * 9.81 && (!j.phase || r[iAgl] > 0);
-    const over = Math.max(0, ...rows.filter(heavy).map((r) => r[io]));
+    const over = Math.max(0, ...rows.filter(heavy).map((r) => Math.abs(r[io])));
     if (over > 1e-3) doubts.push(tr("úhel náběhu byl o {0}° za mezí součinitelů (odtržení proudu)", n3(over / RAD)));
     const beta = Math.max(0, ...rows.filter(heavy).map((r) => Math.abs(r[ib])));
     if (beta > j.plane.aero.beta) doubts.push(tr("vybočení {0}° je za mezí součinitelů {1}°", n3(beta / RAD), n3(j.plane.aero.beta / RAD)));
+    if (korn) {
+      const inz = sim.slot(`${P}.nz`);
+      const past = rows.filter(heavy).filter((r) => r[iM] > korn[0] - korn[1] * Math.abs((r[inz] * r[im] * 9.80665) / r[iq]));
+      if (past.length) fastWing(Math.max(...past.map((r) => r[iM])));
+    }
+    if (defl) bent(Math.max(...["e", "a", "r", "f", "s"].map((k) => sim.slot(k)).flatMap((i) => [sim.max[i], -sim.min[i]])));
+    if (clean) drag(sim.max[sim.slot("f")] > 0.5 * RAD, sim.max[sim.slot("gear")] > 0.5);
     fast(Math.max(...rows.map((r) => r[iM])));
     if (flight.error > 0.01) doubts.push(tr("hrubý a přesný výpočet se liší o {0} %", n3(100 * flight.error)));
     if (flight.balance.err > 1e-3) doubts.push(tr("energie nesedí o {0} %", n3(100 * flight.balance.err)));
   } else {
     if (trim!.tell.over > 1e-3) doubts.push(tr("úhel náběhu byl o {0}° za mezí součinitelů (odtržení proudu)", n3(trim!.tell.over / RAD)));
+    if (korn && trim!.tell.M > korn[0] - korn[1] * Math.abs(trim!.CL)) fastWing(trim!.tell.M);
+    if (defl) bent(Math.max(...[trim!.u.e, trim!.u.a, trim!.u.r, trim!.u.f, trim!.u.s].map(Math.abs)));
+    if (clean) drag(trim!.u.f > 0.5 * RAD, trim!.u.gear > 0.5);
     fast(trim!.tell.M);
+  }
+  function fastWing(M: number): void {
+    doubts.push(tr("Mach {0} je nad odhadem kritického: na křídle začíná nadzvuková oblast a vlnový odpor, které součinitele nemají", n3(M)));
+  }
+  function bent(v: number): void {
+    if (v > defl! + 1e-6) doubts.push(tr("výchylka {0}° je nad {1}°, kde se proud na kormidle odtrhává a účinek je menší", n3(v / RAD), n3(defl! / RAD)));
+  }
+  function drag(flap: boolean, gear: boolean): void {
+    if (flap && !sets.some((s) => s.c.CDdf)) doubts.push(tr("odpor vysunutých klapek v součinitelích není, doplň ho: součinitele CDdf 0.08"));
+    if (gear && !sets.some((s) => s.c.CDg)) doubts.push(tr("odpor vysunutého podvozku v součinitelích není, doplň ho: součinitele CDg 0.018"));
   }
   function fast(M: number): void {
     if (M > 0.85) doubts.push(tr("Mach {0} je v okolozvukové oblasti, kde se součinitele prudce mění", n3(M)));

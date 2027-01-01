@@ -298,6 +298,9 @@ const HydroPanel = lazyPanel("hydro-panel", () => import("./hydro-panel").then((
 const PneuPanel = lazyPanel("pneu-panel", () => import("./pneu-panel").then((m) => m.PneuPanel)); // vlna 28 (LT28-03, PN28-05): pneumatika v čase a návrh válce
 const SystemPanel = lazyPanel("system-panel", () => import("./system-panel").then((m) => m.SystemPanel)); // vlna 28 (LT28-06): systémová simulace
 const FlightPanel = lazyPanel("flight-panel", () => import("./flight-panel").then((m) => m.FlightPanel)); // vlna 28 (LT28-09): let letadla
+const AeroPanel = lazyPanel("aero-panel", () => import("./aero-panel").then((m) => m.AeroPanel)); // vlna 28 (LT28-08): součinitele letounu
+const AirframePanel = lazyPanel("airframe-panel", () => import("./airframe-panel").then((m) => m.AirframePanel)); // vlna 28 (LT28-07): drak letadla
+const CockpitPanel = lazyPanel("cockpit-panel", () => import("./cockpit-panel").then((m) => m.CockpitPanel)); // vlna 28 (LT28-11): kabina a přístroje
 const CircuitPanel = lazyPanel("circuit-panel", () => import("./circuit-panel").then((m) => m.CircuitPanel)); // vlna 28 (LT28-04): elektrický obvod
 const ClashPanel = lazyPanel("clash-panel", () => import("./clash-panel").then((m) => m.ClashPanel));
 const MotionLiveViews = lazyPanel("motion-live-views", () => import("./motion-live-views").then((m) => m.MotionLiveViews)); // živé pohledy studie (kolo 7b, bod 14)
@@ -544,9 +547,13 @@ export function CadApp() {
   const [flowOpen, setFlowOpen] = useState(false);
   const [hydroOpen, setHydroOpen] = useState(false);
   const [pneuOpen, setPneuOpen] = useState(false);
+  const [airframeOpen, setAirframeOpen] = useState(false);
+  const [aeroOpen, setAeroOpen] = useState(false);
+  const [aeroView, setAeroView] = useState<CompareView | null>(null);
   const [circuitOpen, setCircuitOpen] = useState(false);
   const [systemOpen, setSystemOpen] = useState(false);
   const [flightOpen, setFlightOpen] = useState(false);
+  const [cockpitOpen, setCockpitOpen] = useState(false);
   const [heatOpen, setHeatOpen] = useState(false);
   const [tunnelOpen, setTunnelOpen] = useState(false);
   const [channelOpen, setChannelOpen] = useState(false);
@@ -2277,7 +2284,7 @@ export function CadApp() {
   const mateState: ResultState = mateRec ? resultState(mateRec, { doc: docKeyNow, sig: mateSigNow }) : "unchecked";
   const mateStatus = mateState === "ok" && mateRec ? mateRec : NO_MATES;
   /** otisk toho, co je teď v 3D okně k měření / mapě / dělicí rovině: díl = naposledy postavená geometrie, sestava = listy a polohy */
-  const anyViewResult = !!measureRes || !!cmpView || !!strengthView || !!heatView || !!tunnelView || !!channelView || !!partingZ || !!inspect || !!surfSt.overlay;
+  const anyViewResult = !!measureRes || !!cmpView || !!strengthView || !!heatView || !!tunnelView || !!channelView || !!aeroView || !!partingZ || !!inspect || !!surfSt.overlay;
   const viewSigNow = useMemo(() => (anyViewResult ? (isAsm ? docAsmSig : geoKey(buildDocView)) : ""), [anyViewResult, isAsm, docAsmSig, buildDocView]);
   const viewNow = { doc: docKeyNow, sig: viewSigNow };
   const buildDocViewRef = useRef(buildDocView);
@@ -2290,7 +2297,7 @@ export function CadApp() {
   const measureOk = !!measureRes && resultState(measureRes, viewNow) === "ok";
   const inspectOk = !!inspect && resultState(inspect, viewNow) === "ok";
   /** mapa porovnání s referencí / průhledná tělesa: jen pro dokument a geometrii, pro které vznikly (kritik M3) */
-  const cmpShown = [cmpView, heatView, strengthView, tunnelView, channelView].find((v) => v && resultState(v, viewNow) === "ok") ?? null;
+  const cmpShown = [cmpView, heatView, strengthView, tunnelView, channelView, aeroView].find((v) => v && resultState(v, viewNow) === "ok") ?? null;
   const probeTip = (p: Vec3 | null, x: number, y: number) => {
     const el = probeEl.current;
     if (!el) return;
@@ -5016,9 +5023,12 @@ export function CadApp() {
           { id: "flow", label: tr("Potrubí a hydraulika"), icon: "flow", tone: "tool", active: flowOpen, onClick: () => setFlowOpen((v) => !v), hint: tr("tlaková ztráta potrubí s vodou, olejem nebo vzduchem, čerpadlo, hydraulický válec") },
           { id: "hydro", label: tr("Hydraulika v čase"), icon: "hydro", tone: "tool", active: hydroOpen, onClick: () => setHydroOpen((v) => !v), hint: tr("hydraulický válec v čase, servo s řízením polohy, akumulátor, tlakový ráz, sled kroků více válců") },
           { id: "pneu", label: tr("Pneumatika"), icon: "pneu", tone: "tool", active: pneuOpen, onClick: () => setPneuOpen((v) => !v), hint: tr("pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků více válců") },
+          { id: "aero", label: tr("Součinitele letounu"), icon: "aero", tone: "tool", active: aeroOpen, onClick: () => setAeroOpen((v) => !v), hint: tr("vztlak, odpor, momenty, stabilita a účinnost kormidel otevřeného draku; tlak a vztlak na letounu") },
+          { id: "airframe", label: tr("Drak letadla"), icon: "airframe", tone: "create", active: airframeOpen, onClick: () => setAirframeOpen((v) => !v), hint: tr("trup, křídlo, ocasní plochy, kormidla a klapky, gondoly a podvozek z rozměrů; hmotnost, těžiště a setrvačnost") },
           { id: "circuit", label: tr("Elektrický obvod"), icon: "circuit", tone: "tool", active: circuitOpen, onClick: () => setCircuitOpen((v) => !v), hint: tr("napětí, proudy a výkony obvodu, průběhy v čase, úbytek napětí, jištění, motory") },
           { id: "system", label: tr("Soustava v čase"), icon: "system", tone: "tool", active: systemOpen, onClick: () => setSystemOpen((v) => !v), hint: tr("regulátor, mechanika, válce a motory v jednom výpočtu v čase: ustálení, přejezd, síly, energie") },
           { id: "flight", label: tr("Let letadla"), icon: "flight", tone: "tool", active: flightOpen, onClick: () => setFlightOpen((v) => !v), hint: tr("vyvážený let, vlastní kmity, odezva na kormidla a poryv, vzlet a přistání") },
+          { id: "cockpit", label: tr("Kabina letadla"), icon: "cockpit", tone: "tool", active: cockpitOpen, onClick: () => setCockpitOpen((v) => !v), hint: tr("živé řízení letadla s přístroji a přehrání záznamu letu") },
         ],
       },
       {
@@ -5982,9 +5992,21 @@ export function CadApp() {
             {flowOpen && <FlowPanel doc={doc} run={(t) => runAgentRef.current(t)} onClose={() => setFlowOpen(false)} />}
             {hydroOpen && <HydroPanel run={(t) => runAgentRef.current(t)} onClose={() => setHydroOpen(false)} />}
             {pneuOpen && <PneuPanel run={(t) => runAgentRef.current(t)} onClose={() => setPneuOpen(false)} />}
+            {aeroOpen && doc.kind !== "draft" && (
+              <AeroPanel
+                key={`aero:${docKeyNow}`}
+                text={isAsm && doc.generator?.kind === "airframe" ? String(doc.generator.params.text ?? "") : null}
+                run={(t) => runAgentRef.current(t)}
+                onView={(v) => setAeroView(v && stampResult(v, resultId("compare", docKeyNow, isAsm ? doc : buildDocView, { sig: isAsm ? docAsmSig : geoKey(buildDocView) })))}
+                onFit={(c, r) => vp.current?.focus(c, r)}
+                onClose={() => setAeroOpen(false)}
+              />
+            )}
+            {airframeOpen && <AirframePanel text={doc.generator?.kind === "airframe" ? String(doc.generator.params.text ?? "") : null} run={(t) => runAgentRef.current(t)} onClose={() => setAirframeOpen(false)} />}
             {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
             {systemOpen && <SystemPanel key={`system:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={systemFill} onClose={() => setSystemOpen(false)} />}
-            {flightOpen && <FlightPanel run={(t) => runAgentRef.current(t)} onClose={() => setFlightOpen(false)} />}
+            {flightOpen && <FlightPanel craft={isAsm && doc.generator?.kind === "airframe" ? doc : null} run={(t) => runAgentRef.current(t)} onClose={() => setFlightOpen(false)} />}
+            {cockpitOpen && <CockpitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCockpitOpen(false)} />}
             {strengthOpen && !isAsm && (
               <StrengthPanel
                 key={`strength:${docKeyNow}`}

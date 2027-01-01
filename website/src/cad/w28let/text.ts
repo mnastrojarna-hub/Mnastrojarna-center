@@ -21,6 +21,7 @@ export function flightKv(r: FlightResult): string {
   return kv([
     ["case", j.phase ? (j.phase.k === "land" ? "landing" : "takeoff") : j.time ? "flight" : "trim"],
     ["plane", j.plane.name],
+    ...(j.plane.from ?? []).map((s): [string, string] => [`src.${s.key}`, s.how]),
     ["mass", num(sig(q.m), 3, "kg")],
     ["fuel", num(sig(q.fuel), 3, "kg")],
     ["cog.x", num(sig(q.cog[0]), 4, "m")],
@@ -77,6 +78,14 @@ export function trimRows(r: FlightResult): string[][] {
     ...(t.tell.flow > 0 ? [[tr("Spotřeba paliva"), `${n3(3600 * t.tell.flow)} kg/h`]] : []),
   ];
 }
+/** u letadla z draku: odkud je který údaj */
+export const SOURCE_HEAD = (): string[] => [tr("Údaj"), tr("Odkud"), tr("Podrobnosti")];
+export const sourceRows = (r: FlightResult): string[][] =>
+  (r.cmd.job.plane.from ?? []).map((s) => [
+    { mass: tr("Hmotnost"), inertia: tr("Těžiště a setrvačnost"), fuel: tr("Palivo"), wing: tr("Křídlo"), coef: tr("Součinitele"), drag: tr("Odpor klapek a podvozku"), controls: tr("Kormidla"), engine: tr("Motory"), legs: tr("Podvozek") }[s.key],
+    { model: tr("z modelu"), calc: tr("vypočteno z modelu"), given: tr("zadáno"), estimate: tr("odhad") }[s.how],
+    s.text,
+  ]);
 export const MODE_HEAD = (): string[] => [tr("Vlastní pohyb"), tr("Perioda"), tr("Poměrný útlum"), tr("Na polovinu / dvojnásobek")];
 export const modeRows = (r: FlightResult): string[][] =>
   r.modes.map((m, i) => {
@@ -107,6 +116,7 @@ export function flightLines(r: FlightResult): string[] {
     ...table(eventRows(r)),
     ...(r.rig ? table(rigRows(r.cmd.job.rig!, r.rig)) : []),
     ...traces,
+    ...(r.cmd.job.plane.from ? [tr("Odkud jsou údaje o letadle:"), ...sourceRows(r).map((q) => `  ${q[0]} – ${q[1]}: ${q[2]}`)] : []),
     ...flightFacts(r),
     ...r.notes.map((n) => `  ℹ ${n}`),
     flightLimits(),

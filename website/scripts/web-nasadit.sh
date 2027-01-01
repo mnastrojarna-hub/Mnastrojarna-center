@@ -17,6 +17,11 @@ if [ "$C" = 000 ]; then
   echo "::warning::Vydání je hotové, ale tento stroj se na $WEB nedovolal."
   exit 75
 fi
+# ochrana hostingu občas odmítne sdílenou adresu stroje GitHubu (odpoví 200 s prostým textem) – vydání za to nemůže
+if grep -qi 'IP address may be blocked' "$TMP"; then
+  echo "::warning::Hosting odmítl adresu tohoto stroje, zkusí to jiný."
+  exit 75
+fi
 grep -q '"ok":true' "$TMP" || { echo "::error::Aktualizační skript na webu odpověděl $C: $(head -c 300 "$TMP")"; exit 1; }
 cat "$TMP"; echo
 

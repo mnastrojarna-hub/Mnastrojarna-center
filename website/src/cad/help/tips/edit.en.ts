@@ -138,6 +138,20 @@ export default {
     cmd: "flow oil 46 40 inlet 1 flow 20 l/min outlet 2",
     note: "The opening must end in a flat face. For fast flow the loss is indicative and the program says so.",
   },
+  aero: {
+    what: "Computes lift, drag, moments and derivatives of the whole aircraft, control effectiveness and the neutral point.",
+    when: "Is the aircraft stable, how much lift and drag does it have, and what does a flap or control deflection do?",
+    steps: ["Open an airframe built in the Airframe window.", "Enter angle of attack or lift, speed, altitude and deflections.", "Click Compute coefficients – pressure and lift appear on the aircraft."],
+    cmd: "aerocoef alpha 3 mach 0.4 altitude 3000 m; sample",
+    note: "Flow separation and transonic speed are not modelled; outside its limits the result is marked as indicative.",
+  },
+  airframe: {
+    what: "Builds an airframe from dimensions: fuselage, wing, tail, control surfaces, flaps, nacelles, landing gear; weighs it.",
+    when: "When designing an aircraft or a model: how heavy is the airframe, where is its centre of gravity, what is its inertia?",
+    steps: ["Choose the sample and edit its parts, or add your own.", "The preview shows the aircraft from above, the side and the front.", "Click Build and weigh – you get an assembly of ordinary parts."],
+    cmd: "airframe sample; flap \"Outer flap\" deflection 20",
+    note: "A design for development and teaching, not a basis for operating or approving an aircraft.",
+  },
   circuit: {
     what: "Calculates an electric circuit: voltages, currents, curves over time, protection, motors, electronics and a control program.",
     when: "When designing a supply, mould heating, a drive or controls: is the cable thick enough, does the breaker trip, how does the controller behave?",
@@ -151,6 +165,13 @@ export default {
     steps: ["Pick an example, or enter your own aircraft: mass, wing, coefficients and engines.", "Choose flight, take-off or landing and add altitude, speed, wind and control inputs.", "Read the conclusion and the charts; the flight record can be saved for instruments and 3D motion."],
     cmd: "flight sample; altitude 11 km; speed M 0.8",
     note: "A development and teaching simulation, not a basis for operating or certifying an aircraft.",
+  },
+  cockpit: {
+    what: "You fly: control the aircraft with mouse, finger or keyboard while the instruments show the calculated flight.",
+    when: "When you want to try a flight from the pilot's seat, review a flight record or read the instruments at a given time.",
+    steps: ["Choose the aircraft and the start: in the air, on the runway or on approach.", "Press Fly and guide the aircraft with stick, pedals and throttle, or switch on the autopilot.", "Pause and rewind the flight, save the record or copy the command that repeats it exactly."],
+    cmd: "cockpit sample; altitude 3 km; stick 9 % at 1 s; readout 5 s",
+    note: "A development and teaching simulation, not a flight trainer. If the computer cannot keep up, the flight slows down and the program says so.",
   },
   system: {
     what: "Calculates a whole system over time: controller, mechanics, cylinders, motors and circuits acting on each other.",

@@ -1,0 +1,131 @@
+autopilot pro toto letadlo nemá zesílení, protože nejde vyvážit	the autopilot has no gains for this aircraft because it cannot be trimmed
+autopilot se na zemi nezapne	the autopilot does not engage on the ground
+autopilot se vypnul: přetažení	the autopilot disengaged: stall
+autopilot se vypnul: letadlo je na zemi	the autopilot disengaged: the aircraft is on the ground
+letadlo narazilo do země v čase {0} s	the aircraft hit the ground at {0} s
+let dosáhl nejdelší doby {0} min	the flight reached the longest time of {0} min
+mimo stupnici	off the scale
+Křidélka	Ailerons
+Směrovka	Rudder
+Rušiče	Spoilers
+dole	down
+zasunutý	retracted
+v pohybu {0} %	moving {0} %
+Přístrojová rychlost	Indicated airspeed
+RYCHLOST	AIRSPEED
+Umělý horizont	Artificial horizon
+HORIZONT	HORIZON
+příď {0}°, náklon {1}°	pitch {0}°, bank {1}°
+Výškoměr	Altimeter
+VÝŠKA	ALTITUDE
+Variometr	Vertical speed indicator
+STOUPÁNÍ	CLIMB
+Kurz	Heading
+KURZ	HEADING
+Zatáčkoměr a skluz	Turn and slip indicator
+ZATÁČKA A SKLUZ	TURN AND SLIP
+skluz	slip
+Úhel náběhu a přetížení	Angle of attack and load factor
+NÁBĚH A PŘETÍŽENÍ	ALPHA AND LOAD
+přetížení	load
+MOTORY – TAH	ENGINES – THRUST
+celkem	total
+Palivo	Fuel
+PALIVO	FUEL
+plno	full
+spotřeba	use
+vydrží	lasts
+Tlak okruhů	Circuit pressure
+HYDRAULIKA	HYDRAULICS
+letadlo nemá okruhy	the aircraft has no circuits
+Kormidla, klapky a podvozek	Control surfaces, flaps and gear
+KORMIDLA A PODVOZEK	SURFACES AND GEAR
+Podvozek	Gear
+bez výstrah	no warnings
+čas {0} s	time {0} s
+let řízený povely pilota a údaje přístrojů ve zvolených časech: rychloměr, horizont, výškoměr, variometr, kurz, zatáčka a skluz, motory, palivo, tlaky okruhů, kormidla a výstrahy; stejné povely jako v okně dají stejný let	a flight controlled by pilot commands with instrument readings at chosen times: airspeed, horizon, altimeter, vertical speed, heading, turn and slip, engines, fuel, circuit pressures, surfaces and warnings; the same commands as in the window give the same flight
+kabina ukázka; výška 3 km; rychlost 150 m/s; knipl 10 % v 1 s po 2 s; odečet 5 10 20 s	cockpit sample; altitude 3 km; speed 150 m/s; stick 10 % at 1 s for 2 s; readout 5 10 20 s
+časy povelů se zaokrouhlily na takt 0,05 s	command times were rounded to the 0.05 s step
+tlak pro výškoměr je v hPa, 850 až 1100	the altimeter pressure is in hPa, 850 to 1100
+chybí čas odečtu	the readout time is missing
+napiš metrické nebo letecké	write metric or aviation
+průběh jsou dvojice čas=hodnota, je tu „{0}“	a course is pairs of time=value, found "{0}"
+napiš třeba: {0} průběh 1=20 1.5=35 2=0	write for example: {0} course 1=20 1.5=35 2=0
+v kabině se řídí kniplem, volantem a pedály, ne výchylkou kormidla	in the cockpit you fly with stick, wheel and pedals, not with surface deflections
+sleduj a délka dráhy patří k příkazu let; kabina ukazuje všechny přístroje	show and runway length belong to the flight command; the cockpit shows all instruments
+PŘETAŽENÍ – potlačte	STALL – push forward
+blízko přetažení	close to stall
+{0} {1}, nejvýš {2}	{0} {1}, maximum {2}
+{0} {1}, nejméně {2}	{0} {1}, minimum {2}
+okruh {0} ztratil tlak	circuit {0} lost pressure
+málo paliva: na {0} min	low fuel: {0} min left
+motor {0} netáhne	engine {0} gives no thrust
+podvozek není dole	gear is not down
+odtržení proudu	flow separation
+okolozvuková rychlost	transonic speed
+velké vybočení	large sideslip
+letadlo se přetáhlo v čase {0} s	the aircraft stalled at {0} s
+Přesnost výpočtu: běh s desetkrát přísnějším krokem se liší o {0} %	Accuracy: a run with a ten times tighter step differs by {0} %
+Přístroje v čase {0} s	Instruments at {0} s
+Vývojová a výuková simulace, není podkladem k provozu, výcviku ani schválení letadla. Přístroje jsou bez vlastních chyb a zpoždění, kurz je zeměpisný, otáčky motorů výpočet nezná.	A development and teaching simulation, not a basis for operation, training or certification of an aircraft. The instruments have no errors or delays of their own, the heading is true, engine speed is not calculated.
+vlákno výpočtu se nespustilo	the calculation thread did not start
+soubor není záznam letu	the file is not a flight record
+záznam je z novější verze programu	the record is from a newer program version
+záznam letu je poškozený	the flight record is damaged
+Knipl a volant: táhnout dolů = přitáhnout, do stran = naklonit	Stick and wheel: drag down = pull, sideways = bank
+knipl – dolů přitáhnout	stick – down is pull
+Pedály	Pedals
+Pedály: do stran	Pedals: sideways
+Plyn	Throttle
+drží autopilot	held by autopilot
+Brzdy zapnuté	Brakes on
+Brzdy	Brakes
+Autopilot	Autopilot
+Klapky, podvozek, vyvážení a autopilot	Flaps, gear, trim and autopilot
+letadlo nemá	not fitted
+Zasunout podvozek	Retract gear
+Vysunout podvozek	Lower gear
+Vyvážení	Trim
+Vyvážit na příď	Trim nose down
+Vyvážit na ocas	Trim nose up
+vypnutý	off
+Klávesy: šipky knipl, A D pedály, W S plyn, F V klapky, R T vyvážení, G podvozek, B brzda, P autopilot, mezerník pauza.	Keys: arrows stick, A D pedals, W S throttle, F V flaps, R T trim, G gear, B brake, P autopilot, space pause.
+Let je pozastavený. Dalším stiskem Zavřít se okno zavře a záznam se zahodí.	The flight is paused. Press Close again to close the window and discard the record.
+Kabina letadla	Aircraft cockpit
+Začátek letu	Start of flight
+Ve vzduchu	In the air
+Na dráze	On the runway
+Na přiblížení	On approach
+Dopravní letadlo	Airliner
+Malé letadlo	Light aircraft
+Zadání letu nebo celý příkaz kabina i s povely	Flight setup or a whole cockpit command with pilot inputs
+Rychlost letu	Flight speed
+Výška nad dráhou	Height above runway
+Kormidla	Control surfaces
+Hydraulika	Hydraulics
+Letět znovu	Fly again
+Letět	Fly
+Pozastavit	Pause
+Pokračovat v letu	Resume flight
+Otevřít záznam	Open record
+Tlak, od kterého měří výškoměr	Pressure the altimeter measures from
+Tlak pro výškoměr v hPa	Altimeter pressure in hPa
+Počítač nestíhá: let běží {0}× pomaleji než ve skutečnosti. Výpočet zůstává přesný.	The computer cannot keep up: the flight runs {0}× slower than real time. The calculation stays accurate.
+jen orientační: {0}	indicative only: {0}
+Zastavit přehrávání	Stop playback
+Přehrát záznam	Play record
+Čas záznamu	Record time
+Rychlost přehrávání	Playback speed
+Uložit záznam	Save record
+Příkaz zkopírován. Zopakuje tento let se stejnými údaji.	Command copied. It repeats this flight with the same readings.
+Kopírování prohlížeč nepovolil, příkaz je pod tlačítky.	The browser did not allow copying, the command is below the buttons.
+Kopírovat příkaz	Copy command
+Příkaz se počítá, výsledek bude v protokolu.	The command is running, the result will be in the log.
+Příkaz, který let zopakuje	Command that repeats the flight
+živé řízení letadla s přístroji a přehrání záznamu letu	live control of the aircraft with instruments and flight record playback
+Přístrojová deska	Instrument panel
+kabina	cockpit
+#!dynamic
+Kabina a přístroje (kabina …)	Cockpit and instruments (cockpit …)
+nakreslený drak se v okně kabiny zatím neřídí	the drawn airframe cannot be flown in the cockpit window yet
+pošli ho příkazem: kabina drak; …	use the command: cockpit airframe; …
