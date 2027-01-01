@@ -4,3 +4,8 @@ odkaz {0}	link {0}
 odkaz je hotový: {0}	the link is ready: {0}
 odkaz ověřen {0}	link verified {0}
 poslední uložený soubor {0} platí a jde otevřít	the last saved file {0} is valid and can be opened
+na řádku {0} tohoto běhu	on line {0} of this run
+v předchozím běhu, řádek {0}	in the previous run, line {0}
+podle deníku zakázky {0}, řádek {1}	according to the job journal {0}, line {1}
+„{0}“ už proběhlo {1}; v dokumentu „{2}“ ta položka není a nic se nezměnilo. Nejspíš jde o opakovaný skript – pokračuj dalším řádkem. ({3})	“{0}” was already done {1}; the item is not in document “{2}” and nothing changed. This is most likely a repeated script – continue with the next line. ({3})
+„{0}“ už jednou proběhlo {1}. Položky se po smazání přečíslovaly, takže teď zmizela další v pořadí. Pokud šlo jen o opakovaný skript, vrať ji příkazem zpět.	“{0}” was already done once {1}. Items are renumbered after deletion, so the next one was deleted now. If this was only a repeated script, restore it with the undo command.

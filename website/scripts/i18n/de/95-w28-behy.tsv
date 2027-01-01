@@ -4,3 +4,8 @@ odkaz {0}	Link {0}
 odkaz je hotový: {0}	der Link ist fertig: {0}
 odkaz ověřen {0}	Link geprüft {0}
 poslední uložený soubor {0} platí a jde otevřít	die zuletzt gespeicherte Datei {0} ist gültig und lässt sich öffnen
+na řádku {0} tohoto běhu	in Zeile {0} dieses Laufs
+v předchozím běhu, řádek {0}	im vorherigen Lauf, Zeile {0}
+podle deníku zakázky {0}, řádek {1}	laut Auftragsjournal {0}, Zeile {1}
+„{0}“ už proběhlo {1}; v dokumentu „{2}“ ta položka není a nic se nezměnilo. Nejspíš jde o opakovaný skript – pokračuj dalším řádkem. ({3})	„{0}“ wurde bereits ausgeführt ({1}); das Element ist nicht im Dokument „{2}“, nichts wurde geändert. Wahrscheinlich ein wiederholtes Skript – mit der nächsten Zeile fortfahren. ({3})
+„{0}“ už jednou proběhlo {1}. Položky se po smazání přečíslovaly, takže teď zmizela další v pořadí. Pokud šlo jen o opakovaný skript, vrať ji příkazem zpět.	„{0}“ wurde schon einmal ausgeführt ({1}). Elemente werden nach dem Löschen neu nummeriert, daher wurde jetzt das nächste gelöscht. War es nur ein wiederholtes Skript, mit dem Befehl rückgängig wiederherstellen.

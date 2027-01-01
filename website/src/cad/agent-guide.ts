@@ -4959,6 +4959,9 @@ O https://www.mnastrojarna.cz/cad#s=1d.RY9BTsQwEAS_gvo8SE5WIWG-wBOiHIZ4FhkltmUb7
   = prošel svou kontrolou a jeho dokument nemá žádné ✗, \`own=open\` = soubor je zapsaný, ale ✗ je v jeho dokumentu, \`own=fail\` =
   neprošel kontrolou. Bez \`own\` nejde ✗ přiřadit dokumentu. Vyžádaný soubor, který nevznikl, zůstává v soupisu:
   \`F pdf "vyber.pdf" 0B written=no at=L10 why=drawing.dims-incomplete\` – oprav řádek L10 a export zopakuj; JSON \`unwritten\`.
+- **Opakovaný skript po přerušení.** Smazání, které na tomto dokumentu už prokazatelně proběhlo (tento běh, předchozí běh okna, deník zakázky),
+  není podruhé chyba: \`ℹ … už proběhlo …, nic se nezměnilo\`. Překlep a jiný název zůstávají ✗. Položky s pořadovým číslem
+  (\`výkres přerušení smazat 1\`, \`sestava vazba 1 smazat\`) se po smazání přečíslují – opakovaný řádek smaže další a řekne to; vrátí ji \`zpět\`.
 - **Záznam každého běhu** (CLI, \`mcad mcp\`, \`mcad serve\`): \`<out>/.mcad-behy/posledni.json\` = poslední dokončený běh (číslo, stav, soubory
   s otiskem a revizí, soubory, které nevznikly, odkazy, \`full_protocol\` = název plného protokolu, nebo \`null\`); starší běhy jsou vedle pod
   svým číslem. \`protocol-full.txt\` je vždy jen z posledního běhu, a když ho běh nemá, ve složce není.
