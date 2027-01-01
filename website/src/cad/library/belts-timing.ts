@@ -172,7 +172,7 @@ export const timingBelt: Family = {
     return s.open || bad ? `${name}${bad || off}` : `${name} – ${tr("řemenice {0}/{1} zubů", s.z1, s.z2)} – ${axisText(() => path(s))}${off}`;
   },
   make: build,
-  simple: "tvar zubu řemene je přiblížený (bez zaoblení u paty), rozteč, výška zubu a tloušťka jsou podle normy",
+  simple: "tvar zubu řemene je přiblížený (o něco užší, bez zaoblení u paty); rozteč, výška zubu a tloušťka jsou podle normy nebo katalogů",
 };
 const nums2 = (q: string): number[] => (q.replace(/gt2|2gt/g, " ").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 

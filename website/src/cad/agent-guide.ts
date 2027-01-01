@@ -274,7 +274,7 @@ předat pdf step
 | \`těleso N\` · \`rozdělit XY|XZ|YZ [odsazení N] [jako Název]\` · \`kopie [těleso N] [posun dx dy dz] [jako Název]\` · \`sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] [vůle N]\` | více těles v dílu (viz níže) |
 | \`vložit "Díl"\` (v dílu) · \`umístit "Čep" F3 k F12 [odsazení N] [obráceně] [natočit A]\` · \`odečíst 1 2 [vůle N] [ponechat]\` · \`pole celé N rozteč P [vynechat 2 3]\` · \`smazat těleso N\` · \`těleso aktualizovat\` | jiný díl jako těleso, usazení, odečet, pole celého tělesa (viz níže) |
 | \`prvek <typ|rozšíření> klíč=hodnota …\` | kterýkoli typ prvku i prvek rozšíření bez JSON (viz níže) |
-| \`normálie <označení> [v x y z]\` | díl z knihovny (M8x30, ložisko 6204, pero 8x7x40): v dílu nová záložka, v sestavě komponenta |
+| \`normálie <označení> [v x y z]\` | díl z knihovny (M8x30, ložisko 6204, pero 8x7x40, klínový řemen SPA 1250 d1=125 d2=250, ozubený řemen T5-500-15 z1=20 z2=32, drážkový řemen 6PK 1195; řemen leží osou první řemenice v počátku, druhá řemenice patří na X = osová vzdálenost z popisu dílu; \`otevřený\` = rovná metráž): v dílu nová záložka, v sestavě komponenta |
 | \`vložit "název záložky" [v x y z] [otočení rx ry rz] [ukotvit] [jako "K48"]\` | sestava: vloží díl z otevřené záložky jako komponentu; \`jako\` (EN \`as\`, DE \`als\`) = přezdívka instance pro vazby místo #k |
 | \`sestava\` · \`sestava plochy "Čep" [rovinné|válcové]\` · \`sestava vazba <druh> "A" <plocha> "B" <plocha> [hodnota N] [obráceně]\` · \`sestava vazby\` · \`sestava vazba 2 hodnota=5|obráceně|potlačit|zapnout|smazat\` · \`sestava vazba 2 plocha b F6\` | sestava textem: komponenty, plochy pro vazby, trvalé vazby a jejich správa (viz „Sestava textem“) |
 | \`sestava vazba ozubení|šroub|hřeben|vačka|kardan|kolmo|tečně|shodně|symetricky|šířka|dráha|drážka|závěs|zámek|mez … "A" <F|E|V> "B" <F|E|V> [poměr|stoupání|min|max]\` · \`pohyb motor rotační "Klika" 0..360 krok 5 [kolize]\` · \`pohyb stav|krok N|přehrát|export csv\` | pokročilé a mechanické vazby (23 druhů) a pohybová studie (viz „Pokročilé a mechanické vazby, pohybová studie“) |
@@ -2002,7 +2002,7 @@ druhu (slovo, jednotka, výchozí hodnota, rozsah, norma) vypíše \`kolo nápov
 | \`šnek\` (ZA) · \`šnekové\` (kolo) | gear.worm / wormwheel | \`m 2 q 10 l 0\` · \`m 2 z 30 q 10\` | DIN 3975 |
 | \`cykloidní\` (hodinové kolo / \`pastorek\` s lístky) · \`cyklodisk\` (kotouč reduktoru / \`věnec\` s čepy) | gear.cycloid / cyclodisc | \`m 1 z 30 protikolo 8\` · \`n 10 dp 60 čep 6 e 1,5\` | BS 978-2 |
 | \`řetězové\` (\`08B\`, \`10B\` … \`24B\`, ANSI \`40\` … \`80\`) | gear.sprocket | \`08B z 19\`, \`řady 1–3\` | ISO 606 |
-| \`řemenice\` (HTD \`3M\`…\`14M\`, \`T5\`, \`T10\`) · \`rohatka\` | gear.pulley / ratchet | \`5M z 32\` · \`z 24 da 60\` | ISO 13050, DIN 7721 |
+| \`řemenice\` (HTD \`3M\`…\`14M\`, \`T2.5\`…\`T20\`, \`AT3\`…\`AT20\`, \`MXL\`…\`XXH\`, \`S2M\`…\`S14M\`, \`R5M\`…\`R14M\`, \`2M\`) · \`rohatka\` | gear.pulley / ratchet | \`5M z 32\` · \`z 24 da 60\` | ISO 13050, DIN 7721, ISO 5294 |
 | \`drážkování\` (evolventní drážkování hřídele \`W\` nebo náboje \`N\`) | gear.spline | \`W 30 × 1,25 × 30 × 22 b 36\` · \`db 30 m 2 náboj\` (z podle normy) | DIN 5480 |
 
 **Zápis:** \`slovo hodnota\` (\`m 2\`, \`z 24\`, \`úhel 20\`, \`x 0,2\`), zkráceně \`m2 z24 b20\` i \`m=2 z=24\`, desetinná čárka i tečka,
@@ -2118,7 +2118,7 @@ kolo cyklodisk n 10 dp 60 čep 6 e 1,5 b 8 věnec
 | šnekové kolo (vlna 24, kolo 4) | boky = obálka šneku ZA (kolo odvalené šnekem jako frézou s hlavovou vůlí 0,2·m, boční vůle jₙ), dno zubové mezery = toroid po hlavě frézy; soukolí bez průniku, mezera boků = boční vůle | body boků přesné, plocha mezi řezy proložená (v dosahu šneku pod 0,001 mm) – „bez obálky šneku“ v řádku výše už neplatí |
 | cykloidní, cyklodisk | epicykloida, hypocykloida, ekvidistanta epitrochoidy | proporce BS 978-2 jen jako výchozí hodnoty |
 | řetězové | oblouky ISO 606, průměry | boční sražení zubu zjednodušené |
-| řemenice | rozteč, průměry | tvar drážky HTD (oblouk + zaoblení) |
+| řemenice | rozteč, průměry | tvar drážky (HTD a 2M oblouk + zaoblení, S a R oblouky boků, AT a palcové lichoběžník bez zaoblení) |
 
 **Stupeň přesnosti** čelních kol (ISO 1328-1) nese tabulka ozubení řádkem „Stupeň přesnosti = 8 ISO 1328-1“ (výchozí 8;
 \`kolo čelní m 2 z 24 b 20 přesnost 7\`, EN \`accuracy 7\`, DE \`genauigkeit 7\`). Úchylky kontrolního rozměru W tabulka sama

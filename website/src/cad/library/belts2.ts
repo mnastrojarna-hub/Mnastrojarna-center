@@ -68,7 +68,7 @@ const flatSpec = (v: Values): BeltSpec => {
 };
 export const flatBelt: Family = {
   id: "belt-flat", name: "Plochý řemen", group: "Řemeny a řemenice", icon: "settings", supply: "buy",
-  standards: [], keywords: ["plochy remen", "flat belt", "flachriemen"],
+  standards: ["ISO 22"], keywords: ["plochy remen", "flat belt", "flachriemen"],
   params: [{ key: "b", label: tr("Šířka b"), kind: "number", min: 3, max: 1000, step: 1, unit: "mm", default: 50 }, { key: "t", label: tr("Tloušťka t"), kind: "number", min: 0.3, max: 20, step: 0.1, unit: "mm", default: 3 }, lenParam(1500, tr("vnitřní délka Li")), ...wheelParams("d"), openParam],
   parse: (q) => {
     const word = /ploch|flat|flachriemen/.test(q);
@@ -92,7 +92,7 @@ const roundSpec = (v: Values): BeltSpec => {
 };
 export const roundBelt: Family = {
   id: "belt-round", name: "Kruhový řemen", group: "Řemeny a řemenice", icon: "settings", supply: "buy",
-  standards: [], keywords: ["kruhovy remen", "kulaty remen", "ctvercovy remen", "round belt", "rundriemen", "square belt"],
+  standards: ["katalogová řada"], keywords: ["kruhovy remen", "kulaty remen", "ctvercovy remen", "round belt", "rundriemen", "square belt"],
   params: [{ key: "shape", label: tr("Průřez"), kind: "enum", options: [{ v: "round", l: tr("kruhový") }, { v: "square", l: tr("čtvercový") }], default: "round" }, { key: "d", label: tr("Průměr / strana"), kind: "number", min: 1, max: 50, step: 0.5, unit: "mm", default: 6 }, lenParam(1000, tr("délka v ose řemene")), ...wheelParams("d"), openParam],
   sizes: { key: "d", columns: [{ key: "d", label: tr("Průměr / strana") }, { key: "dmin", label: tr("Nejmenší řemenice") }], rows: Object.entries(ROUND_SIZES).map(([d, dmin]) => ({ d: Number(d), dmin })).sort((a, b) => a.d - b.d) },
   parse: (q) => {

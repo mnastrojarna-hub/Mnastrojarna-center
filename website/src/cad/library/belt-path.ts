@@ -22,7 +22,7 @@ export function beltPath(L: number, d1: number, d2: number, gap = 0): BeltPath {
   const r2 = d2 / 2;
   if (!(L > 0 && r1 > 0 && r2 > 0)) throw new Error(tr("Délka řemene a průměry řemenic musí být kladné."));
   const need = minLength(r1, r2, gap);
-  if (L < need) throw new Error(tr("Řemen délky {0} mm je na řemenice {1} a {2} mm krátký – řemenice by se překrývaly. Potřebná délka je aspoň {3} mm, nebo zadej menší řemenice.", fmt(L), fmt(d1), fmt(d2), fmt(Math.ceil(need))));
+  if (L < need) throw new Error(tr("Řemen délky {0} mm je na řemenice {1} a {2} mm krátký – řemenice by se překrývaly. Potřebná délka je aspoň {3} mm, nebo zadejte menší řemenice.", fmt(L), fmt(d1), fmt(d2), fmt(Math.ceil(need))));
   let lo = r1 + r2;
   let hi = L;
   for (let i = 0; i < 80; i++) {

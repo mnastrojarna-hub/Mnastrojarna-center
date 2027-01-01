@@ -112,7 +112,7 @@ export const flatPulley: Family = {
 
 export const roundPulley: Family = {
   id: "roundpulley", name: "Řemenice pro kruhový řemen", group: "Řemeny a řemenice", icon: "settings",
-  standards: [], keywords: ["remenice pro kruhovy remen", "round belt pulley", "rundriemenscheibe"],
+  standards: ["katalogová řada"], keywords: ["remenice pro kruhovy remen", "round belt pulley", "rundriemenscheibe"],
   params: [{ key: "d", label: tr("Průměr řemene"), kind: "number", min: 1, max: 50, step: 0.5, unit: "mm", default: 6 }, { key: "dp", label: tr("Průměr v ose řemene"), kind: "number", min: 10, max: 2000, step: 1, unit: "mm", default: 80 }, ...boreParams],
   sizes: { key: "d", columns: [{ key: "d", label: tr("Průměr řemene") }, { key: "dmin", label: tr("Nejmenší řemenice") }], rows: Object.entries(ROUND_SIZES).map(([d, dmin]) => ({ d: Number(d), dmin })).sort((a, b) => a.d - b.d) },
   parse: (q) => {
