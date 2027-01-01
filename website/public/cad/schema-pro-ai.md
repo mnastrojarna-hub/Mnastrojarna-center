@@ -5276,10 +5276,31 @@ uzel `0` (nebo `N`, `GND`) je zem. Předpony: `m` = mili, `M` = mega, `u` = mikr
 | `dovoleno 3 %`, `zkrat K; vypnutí 0.4 s` | nejvyšší úbytek ve vedení; posouzení zkratu v uzlu K |
 | `graf [B] [I(R1)] [n(M1)]`, `schéma` | obrázky SVG k výstupům |
 
+Elektronika – druh bloku je slovo za uzly:
+
+| zápis | význam |
+|---|---|
+| `D1 A K [0.7 V 10 mA] [Rs 0.05] [max 1 A]`, `D1 K A zener 5.1 V [5 mA] [Rz 10]`, `LED1 A K 2 V 20 mA` | anoda, katoda; napětí při proudu, nebo `Is` a `n`; Zenerova dioda pracuje katodou k plusu |
+| `Q1 C B E npn beta 100 [Ua 100 V] [Cbe 20 pF] [Cbc 5 pF]` | bipolární tranzistor, i `pnp` |
+| `M1 D G S nmos Uth 2 V K 0.5`, `M1 D G S nmos Uth 2 V Ron 0.1 při 10 V` | MOSFET, i `pmos`; K v A/V² |
+| `OZ1 P M Y [zisk 1e5] [mez 12 V] [GBW 1 MHz] [přeběh 0.5 V/us] [Ro 50]` | operační zesilovač: vstup +, vstup −, výstup; `mez 0 5 V` = dolní a horní |
+| `KOMP1 P M Y mez 0 5 V` | komparátor |
+| `H1 A B Y nand [5 V] [zpoždění 10 ns]` | hradla and, or, nand, nor, xor, xnor, not, buf; poslední uzel je výstup |
+| `KO1 D C Q QN dko`, `tko`, `jkko` (J K C), `rsko` (S R) | klopné obvody, hodiny na náběžnou hranu |
+| `CT1 C R Q0 Q1 Q2 Q3 čítač [modulo 10]`, `CS1 A Y ton 10 ms` (`tof`, `tp`) | čítač s nulováním, časovače |
+| `AD1 X [D0 …] ad 10 bit 5 V [vzorek 1 ms]`, `DA1 D0 D1 D2 D3 Y da 5 V` | převodníky |
+| `PID1 Y X pid žádaná 3 V Kp 2 [Ti 10 ms] [Td 1 ms] mez 0 24 V vzorek 1 ms` | regulátor: měřená hodnota, akční výstup |
+| `Y1 X výstup 24 V; program 1 ms; stav TOPI Y1=24; stav CEKA Y1=0; přechod TOPI CEKA když U(T) > 12` | program: stavy a podmínky (uzel, `AD1`, `t` = čas ve stavu, `a`, `nebo`) |
+| `B1 A B pt100 80 °C`, `ntc 10k 3950 80 °C`, `4-20mA rozsah 0 10 hodnota 4`, `B1 P 0 A B tenzo 350 2 mV/V 50 %`, `B1 A B enkodér 100 600 ot/min` | snímače |
+| `frekvence 10 Hz 1 MHz [výstup C] [vstup U2]` | zesílení a fáze proti kmitočtu kolem pracovního bodu |
+
 ```
 obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; čas 50 ms; graf
 obvod U1 L N 230 V 50 Hz Ri 0.2; F1 L A B16; W1 A K 2x25 m 2.5 mm2 Iz 21 A; R1 K N 2 kW 230 V; dovoleno 3 %; zkrat K
 obvod G1 L1 L2 L3 N 400 V 50 Hz; F1 L1,L2,L3 A,B,C D16; M1 A B C async 4 kW 400 V 8.2 A 1440 ot/min cos 0.83 rozběh 6.5
+obvod U1 A 0 12 V 50 Hz; D1 A B Rs 0.05; C1 B 0 1 mF; R1 B 0 220; čas 60 ms; graf
+obvod U1 X 0 0.5 V; R1 X M 1k; R2 M Y 10k; OZ1 0 M Y
+obvod PID1 Y X pid žádaná 3 V Kp 2 Ti 10 ms mez 0 24 V vzorek 1 ms; R1 X Y 10k; C1 Y 0 1 uF; čas 80 ms
 ```
 
 - První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí `circuit.fail`, výhrada `circuit.warn`;
@@ -5290,7 +5311,12 @@ obvod G1 L1 L2 L3 N 400 V 50 Hz; F1 L1,L2,L3 A,B,C D16; M1 A B C async 4 kW 400 
 - `reliable=no` = výsledek je orientační a řádek řekne proč (zkrat bez vnitřního odporu zdroje, jiskra při rozepnutí cívky, motor
   daleko od jmenovitého bodu). Čas vypnutí jističe a pojistky je vždy pásmo nejdřív až nejpozději.
 - Chybné zadání řekne kde a co opravit: uzel bez cesty k zemi, zkratovaný zdroj, smyčka zdrojů, chybějící hodnota, neznámý prvek.
-- Diody, tranzistory a průběh asynchronního motoru v čase zatím neumí.
+- Stejnosměrný a střídavý zdroj smí být v obvodu zároveň. S polovodiči je střídavý výsledek malosignálový: velký signál program
+  odmítne a chce `čas`, hraniční označí jako orientační.
+- Když se pracovní bod nenajde, není stabilní nebo číslicová část kmitá, program odmítne a nedá číslo. Spočítejte pak průběh v čase.
+- Strojově navíc `part=` (stav součástky), `part.p=` (ztráta), `logic=`, `state=`, `gain=`, `f.low=`, `f.high=`.
+- Modely platí při 27 °C, bez vlastního ohřevu a s typickými hodnotami; skutečná součástka má velký rozptyl. Tyristory a průběh
+  asynchronního motoru v čase zatím neumí.
 
 ## Soustava v čase (`soustava …`)
 

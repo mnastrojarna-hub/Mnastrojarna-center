@@ -57,7 +57,7 @@ describe("chybné zadání řekne kde a co opravit", () => {
     ["U1 A 0 24 V; R1 A 0 10 V", /R1: nerozumím „V“/],
     ["U1 A 0 24 V; R1 A 0 -5", /R1: odpor má neplatnou hodnotu -5/],
     ["U1 A 0 24 V; X1 A 0 5", /X1: neznámý prvek – jméno začni písmenem/],
-    ["U1 A 0 24 V; D1 A B; R1 B 0 100", /D1: diody.* zatím neumí/],
+    ["U1 A 0 24 V; TY1 A B; R1 B 0 100", /TY1: tyristory.* zatím neumí/],
     ["U1 A 0 24 V", /^$/],
     ["U1 A B 24 V; R1 A B 10", /chybí uzel 0/],
     ["U1 A 0 24 V; R1 A 0 10; R2 K M 5", /uzly K, M: nemá cestu k nule \(připojeno: R2\).*spoj/],
@@ -105,7 +105,7 @@ describe("výpis a obrázky", () => {
 });
 describe("okno skládá tentýž příkaz", () => {
   it("ukázky z okna jdou spočítat a ve všech jazycích znamenají totéž", async () => {
-    for (const k of ["feed", "rc", "three", "dcmotor", "start3"] as const) {
+    for (const k of ["feed", "rc", "three", "dcmotor", "start3", "rectifier", "amp", "invert", "osc", "pid", "program"] as const) {
       const e = example(k);
       const cs = parseCircuitLine(formLine(e.rows, e.setup))!;
       const r = solveCircuit(cs.net);
@@ -123,7 +123,9 @@ describe("okno skládá tentýž příkaz", () => {
     for (const k of Object.keys(KINDS) as FormKind[]) rows.push(newRow(k, rows));
     for (const s of ["on", "off", "close", "open"]) rows.push(newRow("S", rows, { o: { s } }));
     const c = parseCircuitLine(formLine(rows, { ...SETUP, time: true, steady: true, drop: 3, short: "K" }))!;
-    expect(c.net.els.length).toBe(rows.length + 2);
+    // síť je za tři zdroje, můstek za čtyři odpory, enkodér za dvě stopy; stav, přechod prvek nejsou
+    expect(c.net.els.length).toBe(rows.length + 2 + 3 + 1 - 2);
+    expect(c.net.program).toMatchObject({ states: [{ name: "S1" }], moves: [{ from: "S1", to: "S1" }] });
     expect(c.net).toMatchObject({ time: 0.05, steady: true, drop: 3, short: "K", trip: 0.4 });
   });
 });

@@ -5,7 +5,7 @@
  */
 import { tr } from "../i18n";
 import { stateAt } from "../w28obvody/check";
-import { inductance, layout, matrices, OPEN, resistance, solver, stateOf } from "../w28obvody/mna";
+import { inductance, layout, matrices, noPoint, OPEN, resistance, solver, stateOf } from "../w28obvody/mna";
 import { CircuitError, sourceAt, type El as Part, type Net } from "../w28obvody/net";
 import type { Board } from "./board";
 import type { Mech } from "./mech";
@@ -101,7 +101,7 @@ export function addCircuit(b: Board, mech: Mech, name: string, net: Net, ctl: Re
     const s = signal.get(e.name);
     return s ? s() : sourceAt(e.src, t, inside());
   };
-  let lu: ((b: Float64Array, x0: Float64Array) => Float64Array) | null = null;
+  let lu: ReturnType<typeof solver> | null = null;
   let x = new Float64Array(q.n);
   const solve = (t: number, y: Float64Array): void => {
     const r = new Float64Array(q.n);
@@ -111,7 +111,9 @@ export function addCircuit(b: Board, mech: Mech, name: string, net: Net, ctl: Re
     for (const s of live) r[s.i] = y[s.state];
     try {
       lu ??= solver(flat, q, matrices(flat, q, st, hz).G);
-      x = Float64Array.from(lu(r, x));
+      const got = lu(r, x);
+      if (!got) throw noPoint(flat);
+      x = Float64Array.from(got.x);
     } catch (e) {
       if (!(e instanceof CircuitError)) throw e;
       throw new SysError(`${name}: ${e.where}`, tr("obvod tu nemá jednoznačné řešení"), tr("dvě cívky v sérii spoj do jedné, ke kondenzátoru na tvrdém zdroji přidej odpor, každý uzel spoj se zemí"));

@@ -6,7 +6,7 @@ name: CAD acceptance (mcad)
 # PHP povinně), přísný běh projde s režií ≤ 25 %. V CI Node 22 (Node 24 lokálně). Skript a dokument agenta (NDA) v CI nejsou – ty případy
 # se přeskočí; pouští se lokálně s website/.local/fixtures (viz hlavička skriptu).
 
-# Spouští se jen u PR do main a ručně (Actions ▸ Run workflow) – ne při každém push do pracovní větve (šetří minuty Actions).
+# Spouští se u PR do main, v kontrole vydání (vetev-testy.yml) a ručně (Actions ▸ Run workflow) – ne při každém push do pracovní větve (šetří minuty Actions).
 on:
   pull_request:
     branches:
@@ -19,6 +19,7 @@ on:
       - "website/package*.json"
       - ".github/workflows/cad-acceptance.yml"
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   acceptance:

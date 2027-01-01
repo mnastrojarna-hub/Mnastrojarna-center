@@ -23,6 +23,10 @@ defaults:
     working-directory: website
 
 jobs:
+  # přejímka sestaveného CLI; dřív běžela jen u PR do main a dva dny červená nikomu nevadila (1. 1. 2027)
+  prejimka:
+    uses: ./.github/workflows/cad-acceptance.yml
+
   kontrola:
     runs-on: ubuntu-latest
     timeout-minutes: 30

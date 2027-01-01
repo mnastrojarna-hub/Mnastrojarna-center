@@ -1,5 +1,10 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **1. 1. 2027 dopoledne – kde navázat:** vydání 13 je na webu a ověřené (`9064dc39`, CLI `0.1.0-b8e1f5b8`): ukázky motoru v řezu i motorky jdou na PC i v napodobeném mobilu cs/en/de, sdílený motor se otevře (13 154 kg, 3 558 výskytů).
+> **Vydání 14** = `claude/w28-vydani-14`: pneumatika, obvody, hydraulika v čase, elektronika (LT28-02 až 05), „Umístit k“ mezi kliknutími není chyba, hlášení exportu nese důvod kontroly, pořadí ploch u řady děr je stejné v přísném i běžném režimu (`w28rychlost/hole-batch.ts`: poslední díra řady se řeže zvlášť).
+> Brána `vetev-testy.yml` nově pouští i přejímku CLI. Po zelené: PR do výchozí větve, nasazení, kontrola naživo; PR #208 (výchozí → `main`) sloučit až potom. Hlášení `2fc0991c` a `4cbbb7f9` jsou `triaged`, po nasazení `2fc0991c` uzavřít; u `4cbbb7f9` (STEP neprošel kontrolou) příčina neznámá, čeká na další výskyt s důvodem.
+> Běží větve: `claude/w28-soustava` (LT28-06), `claude/w28-nalezy` (MT28), `claude/w28-drak` (LT28-07, 08). Dál LT28-09 až 13, pak MF28.
+
 > **1. 1. 2027 ráno – kde navázat:** vydání 12 je na webu (`3a1162c6`, CLI `0.1.0-2a74382e`), motor ze sdíleného odkazu se otevře na PC za 19 s, v napodobeném mobilu za 13 s. **Vydání 13** = `claude/w28-vydani-13`:
 > motor v řezu na úvodní stránce (MO28-118), proudění uvnitř dílu (SI28-05, `w28kanaly/`, příkaz `proudění`), výkresy MO28-112 až 116, rychlejší výkresy velkých dílů (MO28-105, VE28-16). Brána `vetev-testy.yml`, po zelené PR, nasazení, kontrola naživo, srovnat `main`.
 > Běží: `claude/w28-motorka` (motorka 1:1, MT28) a `claude/w28-pneumatika` (LT28-03, PN28-05, `w28pneu/`). Dál podle majitele: hydraulika v čase (LT28-02), elektro a elektronika (LT28-04, 05), simulace celku a let (LT28), pak chemie a materiály (MF28).

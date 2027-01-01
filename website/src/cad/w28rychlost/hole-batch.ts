@@ -193,9 +193,13 @@ export function cutHoles(body: Shape, before: ShapeSignature, tools: Shape[], ef
   const faces = effects.reduce((s, e) => s + e.faces, before.faces);
   const least = Math.min(...effects.map((e) => e.removed));
   let out: Shape | null = null;
+  let rest: Shape | null = null;
   let ok = false;
   try {
-    out = cutAll(body, tools);
+    // Jádro řadí plochy děr podle polohy v obalu celé řady a díru přesně v ose desky zařadí podle zaokrouhlení, které se u čerstvé
+    // a starší hrany liší. Poslední díra proto jde zvlášť: čísla ploch i STEP pak vyjdou stejně jako při stavbě po jedné.
+    if (tools.length > 1) rest = cutAll(body, tools.slice(0, -1));
+    out = cutAll(rest ?? body, tools.slice(-1));
     const sig = signatureOf(out)!;
     const comp = compositionOf(out);
     ok =
@@ -210,6 +214,7 @@ export function cutHoles(body: Shape, before: ShapeSignature, tools: Shape[], ef
     noteBug(e, "hole-batch.cutHoles");
     return null; // jádro společný řez nezvládlo – po jedné díře se ukáže, která za to může
   } finally {
+    rest?.delete();
     if (!ok) out?.delete();
   }
 }
