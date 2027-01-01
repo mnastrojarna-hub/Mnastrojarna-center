@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyAssembly, partComponent } from "@/cad/assembly";
 import { emptyDoc, type CadDoc } from "@/cad/types";
+import { parseSelectionId } from "@/cad/agent-api";
 import { flattenLeaves } from "./asm-flatten";
 import { compRef, leafByRef, leafRef } from "./leaf-ref";
 
@@ -45,5 +46,27 @@ describe("odkaz na komponentu sestavy – stejně pojmenované instance (oprava 
     const leaves = flattenLeaves(one);
     expect(leaves.map((l) => leafRef(one, leaves, l))).toEqual(["Čep", "Deska"]);
     expect(leafByRef(one, leaves, "deska").id).toBe("b");
+  });
+});
+
+describe("stejně pojmenované díly v téže podsestavě", () => {
+  const kostka = { ...emptyDoc("Kostka"), kind: "part" as const };
+  const sub: CadDoc = { ...emptyAssembly("Rám"), components: [partComponent(kostka, {}, { id: "a" }), partComponent(kostka, { position: [50, 0, 0] }, { id: "b" }), partComponent({ ...kostka, name: "Kostka#2" }, {}, { id: "c", name: "Kostka#2" })] };
+  const at = (id: string) => ({ id, name: "Rám", source: { kind: "asm" as const, doc: sub }, placement: { position: [0, 0, 0] as [number, number, number], rotation: [0, 0, 0] as [number, number, number] } });
+  const d: CadDoc = { ...emptyAssembly("S"), components: [at("r1"), at("r2")] };
+  const leaves = flattenLeaves(d);
+
+  it("každý kus má vlastní odkaz a ten vede zpět na něj; díl, který se tak doslova jmenuje, má přednost", () => {
+    const refs = leaves.map((l) => leafRef(d, leaves, l));
+    expect(refs).toEqual(["#1/Kostka#1", "#1/Kostka##2", "#1/Kostka#2", "#2/Kostka#1", "#2/Kostka##2", "#2/Kostka#2"]);
+    leaves.forEach((l, i) => expect(leafByRef(d, leaves, refs[i]).id).toBe(l.id));
+  });
+  it("starý odkaz bez pořadí platí dál (první kus); pořadí mimo rozsah je chyba", () => {
+    expect(leafByRef(d, leaves, "#2/Kostka").id).toBe(leaves[3].id);
+    expect(() => leafByRef(d, leaves, "#1/Kostka#7")).toThrow(/v sestavě není/);
+  });
+  it("odkaz projde rozborem id výběru i se stěnou", () => {
+    expect(parseSelectionId("#1/Kostka##2:F3")).toMatchObject({ kind: "face", index: 2, comp: "#1/Kostka##2" });
+    expect(parseSelectionId("comp:#2/Kostka#1")).toMatchObject({ kind: "component", name: "#2/Kostka#1" });
   });
 });

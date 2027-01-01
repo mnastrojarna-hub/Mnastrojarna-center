@@ -73,13 +73,24 @@ export function remeshShape(shape: Shape) {
   m.delete();
 }
 
+/** obálka tvarů jen z geometrie (bez sítě), zvětšená o vůli pro toleranci operace */
+function roughBox(oc: OC, shapes: unknown[]): { IsOut(b: unknown): boolean; delete(): void } {
+  const box = new oc.Bnd_Box();
+  for (const s of shapes) oc.BRepBndLib.Add(s, box, false);
+  box.Enlarge(0.5);
+  return box;
+}
+
 /**
  * Zasíťuje kulové a toroidní plochy tělesa (jen ty, které síť ještě nemají) – kvůli těsným obálkám ploch v booleovské operaci. Rovina,
  * válec a kužel mají těsnou obálku i bez sítě: deska s 90 dírami se dřív před každou další dírou síťovala celá znovu a čas
  * rostl s druhou mocninou počtu děr (27 z 38 s – VE28-13). Těleso s tvarovou plochou (lopatka) se síťuje celé: lomená čára
  * tam zrychlí i obálky hladkých hran sousedních ploch.
+ *
+ * `others` = druhá strana operace: plocha, jejíž hrubá obálka (bez sítě, vždy větší než těsná) se s ní nedotýká, se s ničím
+ * protínat nemůže – síť by jen stála čas (28 zaoblení mimo dosah díry = 0,3 s u každého prvku).
  */
-export function premesh(shape: Shape) {
+export function premesh(shape: Shape, others?: Shape[]) {
   const oc: OC = r.getOC();
   try {
     if (!atLeastFaces(oc, shape.wrapped, PREMESH_MIN_FACES) || meshedAt.has(shape)) return;
@@ -90,6 +101,7 @@ export function premesh(shape: Shape) {
     const ex = new oc.TopExp_Explorer(shape.wrapped, oc.TopAbs_ShapeEnum.TopAbs_FACE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
     let n = 0;
     let free = false;
+    let reach: { IsOut(b: unknown): boolean; delete(): void } | null = null;
     try {
       builder.MakeCompound(comp);
       for (; ex.More(); ex.Next()) {
@@ -105,6 +117,13 @@ export function premesh(shape: Shape) {
             free = true;
             break;
           }
+          if (others) {
+            reach ??= roughBox(oc, others.map((o) => o.wrapped));
+            const own = roughBox(oc, [face]);
+            const far = reach!.IsOut(own);
+            own.delete();
+            if (far) continue;
+          }
           builder.Add(comp, face);
           n++;
         } finally {
@@ -114,6 +133,7 @@ export function premesh(shape: Shape) {
       if (free) meshShape(shape);
       else if (n) new oc.BRepMesh_IncrementalMesh(comp, meshTolerance(sizeOf(shape)), false, MESH_ANGULAR, false).delete();
     } finally {
+      reach?.delete();
       ex.delete();
       builder.delete();
       comp.delete();
@@ -434,8 +454,8 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
 function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = "none", simplify = true, nonDestructive = false, useOBB = false }: BoolOpts = {}, fuzzy = 0): Shape {
   const oc: OC = r.getOC();
   const list = Array.isArray(b) ? b : [b];
-  premesh(a);
-  for (const t of list) premesh(t);
+  premesh(a, list);
+  for (const t of list) premesh(t, [a]);
   const builder = new oc[`BRepAlgoAPI_${kind}`]();
   const args = new oc.NCollection_List_TopoDS_Shape();
   const tools = new oc.NCollection_List_TopoDS_Shape();

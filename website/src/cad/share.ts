@@ -112,7 +112,36 @@ export type OpenResult =
 /** poškození obsahu dlouhého odkazu (`#s=…`): useknutý × změněný */
 export type ShareDamage = "truncated" | "corrupt";
 /** volby otevření: `store` = vlastní úložiště, ze kterého se stáhne obsah odkazu s kódem / `#q=` (výchozí `selfStoreBase()`) */
-export type OpenOptions = { store?: string | null };
+export type OpenOptions = {
+  store?: string | null;
+  /** průběh stahování v bajtech; `total` null = server velikost neřekl */
+  onProgress?: (loaded: number, total: number | null) => void;
+  signal?: AbortSignal;
+};
+
+/** tělo odpovědi po kouscích s hlášením průběhu; spojení přerušené v půlce vyhodí chybu (volající ji nahlásí jako výpadek) */
+async function readBody(res: Response, onProgress?: OpenOptions["onProgress"]): Promise<Uint8Array> {
+  if (!onProgress || !res.body) return new Uint8Array(await res.arrayBuffer());
+  const len = Number(res.headers.get("content-length"));
+  const total = len > 0 && !res.headers.get("content-encoding") ? len : null;
+  const parts: Uint8Array[] = [];
+  let n = 0;
+  onProgress(0, total);
+  const rd = res.body.getReader();
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    parts.push(value);
+    onProgress((n += value.length), total);
+  }
+  const out = new Uint8Array(n);
+  let at = 0;
+  for (const x of parts) {
+    out.set(x, at);
+    at += x.length;
+  }
+  return out;
+}
 
 /** nabízené platnosti (dny); null = bez omezení (jen v odkazu) */
 export const SHARE_DAYS = [1, 7, 10, 30, 90] as const;
@@ -1110,7 +1139,7 @@ async function fetchSelf(id: string, o: OpenOptions = {}): Promise<Uint8Array | 
   if (cached) return cached;
   let res: Response;
   try {
-    res = await fetch(`${base}?id=${encodeURIComponent(id)}`, { credentials: "same-origin" });
+    res = await fetch(`${base}?id=${encodeURIComponent(id)}`, { credentials: "same-origin", ...(o.signal ? { signal: o.signal } : {}) });
   } catch {
     return { ok: false, reason: "network" };
   }
@@ -1131,7 +1160,12 @@ async function fetchSelf(id: string, o: OpenOptions = {}): Promise<Uint8Array | 
     await drain(res);
     return { ok: false, reason: res.status === 404 || res.status === 400 ? "notfound" : "network" };
   }
-  const body = new Uint8Array(await res.arrayBuffer());
+  let body: Uint8Array;
+  try {
+    body = await readBody(res, o.onProgress);
+  } catch {
+    return { ok: false, reason: "network" }; // spojení spadlo uprostřed stahování (mobilní síť) – dřív tichá chyba a prázdný model
+  }
   selfCache.set(id, body);
   while (selfCache.size > 2) selfCache.delete(selfCache.keys().next().value as string);
   return body;
@@ -1251,13 +1285,18 @@ export async function openShareLink(parsed: ParsedShare, password?: string, o: O
   if (parsed.salt && !password) return { ok: false, reason: "password" };
   let res: Response;
   try {
-    res = await fetch(`${store.url}/storage/v1/object/public/${STORE_BUCKET}/${parsed.path}`, { headers: { apikey: store.key } });
+    res = await fetch(`${store.url}/storage/v1/object/public/${STORE_BUCKET}/${parsed.path}`, { headers: { apikey: store.key }, ...(o.signal ? { signal: o.signal } : {}) });
   } catch {
     return { ok: false, reason: "network" };
   }
   if (res.status === 404 || res.status === 400) return { ok: false, reason: "notfound" };
   if (!res.ok) return { ok: false, reason: "network" };
-  const body = new Uint8Array(await res.arrayBuffer());
+  let body: Uint8Array;
+  try {
+    body = await readBody(res, o.onProgress);
+  } catch {
+    return { ok: false, reason: "network" };
+  }
   try {
     const key = parsed.salt ? await keyFromPassword(parsed.key + "\u0000" + password, unb64u(parsed.salt)) : await keyFromRaw(unb64u(parsed.key));
     const packed = await decrypt(key, body);

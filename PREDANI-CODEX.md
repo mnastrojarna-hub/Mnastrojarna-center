@@ -58,6 +58,12 @@ každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Pra
 
 ---
 
+## Stav 31. 12. 2026 v noci
+- **Vydání 11 (PR 205) je na webu** od 31. 12. 22:17 UTC, `c8a0d01d`, CLI 0.1.0-15e4cbd3. Velký motor (3 558 kusů) se ze sdíleného odkazu otevřel v napodobeném iPhonu asi za 13 s, hmotnost sedí, minutu běžel bez pádu; skutečný iPhone zatím neověřen. Odkaz musí být nový (starší nenese hotové tvary dílů).
+- **Vydání 12** = `claude/w28-vydani-12`: sloučené `w28-okno` a `w28-klikani`, tvary i v odkazu z `window.mcad.share`, „zařízení“ místo „počítač“. Úplná brána běží. Další krok: po zelené bráně přidat hotová kola pomocníků a nasadit.
+- Běží tři pomocníci: `w28-klikani` (výkresy skříní a lopatky, MO28-112 až 116), `w28-okno` (rychlost skříní a listů, MO28-105, VE28-16), `w28-motorka` (MT28).
+- Noční úloha: fronta Supabase prázdná (nové 0, rozpracované 0). Uzavřena dvě hlášení z 15:42 a jedno vlastní zkušební. npm beze změny (0.1.0-0fb574c5), nic se nezveřejňuje.
+
 ## Stav 31. 12. 2026 večer
 - Vydání 10 (PR 203, 204) je na webu od 31. 12. 18:22 UTC, CLI 0.1.0-6335465b, ověřeno naživo na PC, na mobilu i textem. PR 204 mění jen referenční časy zkoušky ozubených kol: stavba je 1,3–2× rychlejší a hlídač zastaralých hodnot nasazení zastavil.
 - Vydání 11 = `claude/w28-vydani-11`: plynulé okno velkých sestav (`claude/w28-okno`), klikané podsestavy motoru (`claude/w28-klikani`), pevnost rotorů s tahem lopatek (`pevnost otáčky … lopatky …`), barevná mapa celého dílu, zvětšení poloměru. Celá brána pro něj ještě neběžela.

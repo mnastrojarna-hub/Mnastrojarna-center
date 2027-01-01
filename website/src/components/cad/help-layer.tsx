@@ -57,6 +57,8 @@ export function controlInfo(el: HTMLElement): ControlInfo {
   else if (tag === "INPUT") kind = type === "checkbox" ? "toggle" : type === "radio" ? "option" : type === "range" ? "range" : type === "color" ? "color" : type === "file" ? "file" : type === "number" || /decimal|numeric/.test(el.getAttribute("inputmode") ?? "") || el.classList.contains("font-mono") ? "number" : "text";
   else if (role === "switch" || role === "checkbox") kind = "toggle";
   else if (role === "tab" || role === "option" || pressed !== null) kind = "option";
+  // MO28-108: nadpis oddílu, který jen rozbaluje (nabídky mají aria-haspopup)
+  else if (tag === "BUTTON" && el.hasAttribute("aria-expanded") && !el.hasAttribute("aria-haspopup")) kind = "summary";
   return { kind, label: controlLabel(el), group: groupOf(el), help: el.dataset.help, pressed: tag === "INPUT" ? (el as HTMLInputElement).checked : pressed === "true", disabled: (el as HTMLButtonElement).disabled };
 }
 

@@ -132,7 +132,7 @@ Sdílený odkaz jako vstup: --open "https://…/s#KÓD", kód nebo obrázek QR k
 server mcad v {0}	Server mcad in {0}
 Skořepina, úkos, žebro	Schale, Formschräge, Rippe
 složku označ jako důvěryhodnou a ověř příkazem codex mcp list	den Ordner als vertrauenswürdig markieren und mit codex mcp list prüfen
-Smaže uloženou práci a nastavení z tohoto počítače. Nejde vrátit.	Löscht gespeicherte Arbeit und Einstellungen von diesem Computer. Nicht umkehrbar.
+Smaže uloženou práci a nastavení z tohoto zařízení. Nejde vrátit.	Löscht gespeicherte Arbeit und Einstellungen von diesem Gerät. Nicht umkehrbar.
 Spline a bod	Spline und Punkt
 Spočítá polohy dílů v celém čase studie.	Berechnet die Teilepositionen über die gesamte Zeit der Studie.
 Spočítá výsledek znovu podle aktuálního modelu.	Berechnet das Ergebnis aus dem aktuellen Modell neu.

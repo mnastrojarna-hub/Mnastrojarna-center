@@ -14,10 +14,12 @@ import { MATE_LABEL, dirLabel, faceAreas, worldGeo, type FaceGeo, type KinMateTy
 import type { AsmComponent, CadDoc, ComponentSource, MateRef, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { flattenLeaves, matrixToPlacement } from "./asm-flatten";
+import { partLabel } from "@/cad/leaf-ref";
 import { CadIcon } from "./cad-icons";
 import { Num } from "./props";
 import type { SelItem } from "./selection";
 import { quiet } from "@/cad/w28hlaseni/quiet";
+import { teethRatio } from "@/cad/w28klikani/teeth-ratio";
 
 /* ───────────────────────── tlačítka druhů vazeb ───────────────────────── */
 
@@ -112,7 +114,7 @@ function useCompEnts(doc: CadDoc, compId: string | null): { rows: EntRowUi[]; lo
     if (loaded.sig !== sig) return out;
     for (const l of leaves) {
       const pl = matrixToPlacement(l.matrix);
-      const part = l.id !== l.topId ? l.path.slice(1).join(" › ") : undefined;
+      const part = partLabel(leaves, l);
       const p = loaded.parts[l.key];
       if (!p) continue;
       for (const f of p.faces) out.push({ leafId: l.id, part, index: f.i, kind: entKindOf(f.info), g: worldGeo(pl, f.info), size: f.area ?? 0 });
@@ -236,9 +238,10 @@ export function KinMatePicker({
     if (defaulted.current || slot || mode === "lock" || !spec.params.length) return;
     if (!gA || !gB) return;
     defaulted.current = true;
-    const d = kinDefaults(mode, gA, gB);
+    const z = mode === "gear" ? teethRatio(doc, mate.a, mate.b) : null;
+    const d = z ? { value: z } : kinDefaults(mode, gA, gB);
     onPatch({ ...(mate.value === undefined && d.value !== undefined ? { value: d.value } : {}), ...(mate.min === undefined && d.min !== undefined ? { min: d.min } : {}), ...(mate.max === undefined && d.max !== undefined ? { max: d.max } : {}) });
-  }, [slot, gA, gB, mode, spec.params.length, mate.value, mate.min, mate.max, onPatch]);
+  }, [slot, gA, gB, mode, spec.params.length, doc, mate.a, mate.b, mate.value, mate.min, mate.max, onPatch]);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.scrollIntoView?.({ block: "nearest" });

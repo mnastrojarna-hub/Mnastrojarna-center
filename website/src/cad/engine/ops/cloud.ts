@@ -26,7 +26,7 @@ export const cloudOp: OpHandler<"cloud"> = async (op, ctx) => {
       ctx,
       `cloud=${!cloudConfig() ? "unavailable" : host?.allowed() ? "on" : "off"} local=${host?.localOn?.() ? "on" : "off"} days=${host?.days() ?? s.days} saved=${s.sets.length}${room ? ` local_mb=${mb(room.bytes)}` : ""}`,
       !cloudConfig() ? tr("Cloud: zatím není k dispozici.") : host?.allowed() ? tr("Cloud: zapnutý, data se smažou po {0} dnech.", host.days()) : tr("Cloud: vypnutý."),
-      room ? tr("Tento počítač: zapnuto, uloženo {0} dílů, {1} MB, volno {2} GB.", room.count, mb(room.bytes), room.free === null ? "?" : (room.free / 1073741824).toFixed(1)) : host?.localOn?.() ? tr("Tento počítač: zapnuto.") : tr("Tento počítač: vypnuto."),
+      room ? tr("Toto zařízení: zapnuto, uloženo {0} dílů, {1} MB, volno {2} GB.", room.count, mb(room.bytes), room.free === null ? "?" : (room.free / 1073741824).toFixed(1)) : host?.localOn?.() ? tr("Toto zařízení: zapnuto.") : tr("Toto zařízení: vypnuto."),
       ...s.sets.map((r) => tr("V cloudu: sestava z {0}, {1} dílů, {2} MB, platí do {3}.", iso(r.at), r.parts, mb(r.bytes), iso(r.exp))),
     );
   }

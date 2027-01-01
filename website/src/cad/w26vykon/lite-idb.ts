@@ -143,6 +143,7 @@ export async function setLiteEnabled(on: boolean): Promise<void> {
   }
 }
 export async function wipeLite(): Promise<void> {
+  cache?.close();
   cache = null;
   if (typeof indexedDB === "undefined") return;
   await idbLiteBackend.clear().catch((bug0) => quiet(bug0, "lite-idb.wipeLite", undefined));

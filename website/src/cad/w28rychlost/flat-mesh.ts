@@ -10,6 +10,7 @@
 import * as r from "replicad";
 import { Earcut } from "three/src/extras/Earcut.js";
 import { noteBug } from "../w28hlaseni/quiet";
+import { ringJobs, ringMesh, type RingFace } from "./ring-mesh";
 
 type V3 = [number, number, number];
 /** hotová síť jedné plochy (body v tělese, trojúhelníky ven) */
@@ -211,13 +212,19 @@ function kernelMesh(shape: unknown, tolerance: number, angular: number): KernelM
   }
 }
 
-/** síť tělesa bez velkých děrovaných rovin, které doplní `flatFaces`; null = těleso takové plochy nemá, nebo to nevyšlo */
-export function crowdedMesh(body: r.AnyShape, tolerance: number, angular: number): KernelMesh | null {
+/**
+ * síť tělesa bez velkých děrovaných rovin, které doplní `flatFaces`; null = těleso takové plochy nemá, nebo to nevyšlo.
+ * `round` = i zaoblení po obvodu děr a čepů doplní `ringMesh` (jen síť na obrazovku, výkres a kontroly mají síť jádra)
+ */
+export function crowdedMesh(body: r.AnyShape, tolerance: number, angular: number, round = false): KernelMesh | null {
   const faces = body.faces;
   const planes = crowdedPlanes(faces);
-  if (!planes.length) return null;
-  const hashes = faces.map((f) => f.hashCode);
   const skip = new Set(planes.map((p) => p.index));
+  const jobs = round ? ringJobs(faces, skip) : [];
+  for (const j of jobs) skip.add(j.index);
+  if (!skip.size) return null;
+  if (skip.size === faces.length) return null;
+  const hashes = faces.map((f) => f.hashCode);
   const rest = r.makeCompound(faces.filter((_, i) => !skip.has(i))); // předané plochy přitom smaže
 
   let m: KernelMesh;
@@ -228,13 +235,40 @@ export function crowdedMesh(body: r.AnyShape, tolerance: number, angular: number
   }
   const at = (g: Int32Array) => new Map(Array.from({ length: g.length / 3 }, (_, i) => [g[3 * i + 2], [g[3 * i], g[3 * i + 1]] as const]));
   const [groups, edges] = [at(m.faceGroups), at(m.edgeGroups)];
+  const rings: RingFace[] = [];
+  if (jobs.length) {
+    const more: number[] = [];
+    const point = (i: number): V3 => [m.lines[3 * i], m.lines[3 * i + 1], m.lines[3 * i + 2]];
+    const base = m.lines.length / 3;
+    for (const j of jobs) {
+      const f = ringMesh(
+        j,
+        (h) => {
+          const e = edges.get(h);
+          return !e || e[0] >= base ? null : Array.from({ length: e[1] / 2 }, (_, i) => point(e[0] + 2 * i));
+        },
+        (h, line) => {
+          edges.set(h, [base + more.length / 3, 2 * (line.length - 1)]);
+          for (let i = 1; i < line.length; i++) more.push(...line[i - 1], ...line[i]);
+        },
+        tolerance,
+        angular,
+      );
+      if (!f) return null;
+      rings.push(f);
+    }
+    const lines = new Float32Array(m.lines.length + more.length);
+    lines.set(m.lines);
+    lines.set(more, m.lines.length);
+    m = { ...m, lines };
+  }
   // hrana jen mezi dvěma vynechanými plochami body nemá
   const order = body.edges.map((e) => e.hashCode);
   if (order.some((h) => !edges.has(h)) || new Set(order).size !== edges.size) return null;
   const flats = flatFaces(planes, m.lines, edges);
   if (!flats) return null;
-  const own = new Map(flats.map((f) => [f.index, f]));
-  const size = (k: "vertices" | "triangles") => flats.reduce((s, f) => s + f[k].length, m[k].length);
+  const own = new Map<number, FlatFace | RingFace>([...flats, ...rings].map((f) => [f.index, f]));
+  const size = (k: "vertices" | "triangles") => [...own.values()].reduce((s, f) => s + f[k].length, m[k].length);
   const vertices = new Float32Array(size("vertices"));
   const normals = new Float32Array(vertices.length);
   vertices.set(m.vertices);
@@ -252,7 +286,8 @@ export function crowdedMesh(body: r.AnyShape, tolerance: number, angular: number
     const from = t;
     if (f) {
       vertices.set(f.vertices, v);
-      for (let k = 0; k < f.vertices.length; k += 3) normals.set(f.normal, v + k);
+      if ("normals" in f) normals.set(f.normals, v);
+      else for (let k = 0; k < f.vertices.length; k += 3) normals.set(f.normal, v + k);
       for (const x of f.triangles) triangles[t++] = x + v / 3;
       v += f.vertices.length;
     } else if (g) {
@@ -275,6 +310,6 @@ export function crowdedMesh(body: r.AnyShape, tolerance: number, angular: number
 }
 
 /** Síť ploch a hran tělesa jako typovaná pole. */
-export function bodyMesh(body: r.AnyShape, tolerance: number, angular: number): KernelMesh {
-  return crowdedMesh(body, tolerance, angular) ?? kernelMesh(body.wrapped, tolerance, angular);
+export function bodyMesh(body: r.AnyShape, tolerance: number, angular: number, round = false): KernelMesh {
+  return crowdedMesh(body, tolerance, angular, round) ?? kernelMesh(body.wrapped, tolerance, angular);
 }

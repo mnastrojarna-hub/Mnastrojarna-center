@@ -188,16 +188,16 @@ const brakes = () => {
       await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: 20000 });
       // Chromium si volné místo pamatuje asi 30 s: počkat, až plný disk opravdu platí
       ok(await until(() => p.evaluate(probeFull), 60000), `${who}: disk je plný`);
-      await light(p, 'Uložit do počítače pro rychlé otevření…');
-      await p.getByRole('button', { name: 'Ano, do tohoto počítače' }).click();
+      await light(p, 'Uložit do zařízení pro rychlé otevření…');
+      await p.getByRole('button', { name: 'Ano, do tohoto zařízení' }).click();
       await cloud(p, 'fail').waitFor({ timeout: 30000 });
       ok(/není dost místa/.test(await cloud(p, 'fail').innerText()) && (await count(p)) === 0, `${who}: plný disk = pravdivá hláška („${(await cloud(p, 'fail').innerText()).trim().slice(0, 110)}“), nic nezůstalo`);
       await shot(p, '3-plny-disk');
       await cdp.send('Storage.overrideQuotaForOrigin', { origin });
 
       step = 'uložení a otevření bez sítě';
-      await light(p, 'Uložit do počítače pro rychlé otevření…');
-      await p.getByRole('button', { name: 'Ano, do tohoto počítače' }).click();
+      await light(p, 'Uložit do zařízení pro rychlé otevření…');
+      await p.getByRole('button', { name: 'Ano, do tohoto zařízení' }).click();
       await cloud(p, 'done').waitFor({ timeout: 60000 });
       const n = await count(p);
       ok(n > 50, `${who}: uloženo do počítače (${n} různých dílů)`);
@@ -246,7 +246,7 @@ const brakes = () => {
       p = await page(fresh);
       await p.evaluate(() => { const put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...a) { const t = performance.now() + 15; while (performance.now() < t); return put.apply(this, a); }; });
       await open(p);
-      await cloud(p, 'ask').getByRole('button', { name: 'Ano, do tohoto počítače' }).click();
+      await cloud(p, 'ask').getByRole('button', { name: 'Ano, do tohoto zařízení' }).click();
       await p.waitForTimeout(700);
       await p.close();
       p = await page(fresh);

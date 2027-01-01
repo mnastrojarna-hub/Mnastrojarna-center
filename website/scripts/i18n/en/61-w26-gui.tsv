@@ -132,7 +132,7 @@ Sdílený odkaz jako vstup: --open "https://…/s#KÓD", kód nebo obrázek QR k
 server mcad v {0}	server mcad in {0}
 Skořepina, úkos, žebro	Shell, draft, rib
 složku označ jako důvěryhodnou a ověř příkazem codex mcp list	mark the folder as trusted and check with codex mcp list
-Smaže uloženou práci a nastavení z tohoto počítače. Nejde vrátit.	Deletes the saved work and settings from this computer. This cannot be undone.
+Smaže uloženou práci a nastavení z tohoto zařízení. Nejde vrátit.	Deletes the saved work and settings from this device. This cannot be undone.
 Spline a bod	Spline and point
 Spočítá polohy dílů v celém čase studie.	Calculates the part positions over the whole study time.
 Spočítá výsledek znovu podle aktuálního modelu.	Calculates the result again from the current model.

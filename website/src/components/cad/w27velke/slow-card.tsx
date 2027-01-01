@@ -105,7 +105,7 @@ export function SlowCard(p: Props) {
     motion: { label: tr("Odlehčit otáčení"), run: () => setLightView({ motion: true }) },
     std: { label: tr("Skrýt normálie ({0})", p.std.toLocaleString(cadLocale())), run: () => setLightView({ doc: p.docKey, std: true, ...(view.doc === p.docKey ? {} : { focus: null }) }) },
     focus: { label: tr("Ukázat jen „{0}“", p.pick?.name ?? ""), run: () => p.pick && setLightView({ doc: p.docKey, focus: p.pick.id, ...(view.doc === p.docKey ? {} : { std: false }) }) },
-    disk: { label: tr("Uložit do počítače…"), run: p.onDisk },
+    disk: { label: tr("Uložit do zařízení…"), run: p.onDisk },
     cancel: { label: tr("Zrušit výpočet"), run: () => void cad.cancel() },
   };
   return (

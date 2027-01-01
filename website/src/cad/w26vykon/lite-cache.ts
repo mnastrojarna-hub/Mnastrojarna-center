@@ -76,6 +76,8 @@ export type LiteCache = ReturnType<typeof makeLiteCache>;
 export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "light") {
   // verze programu je v soli – jiná verze = jiné záznamy
   const salt = `mnl2|${kernel}|${quality}|`;
+  /** volba vypnutá: ukládání, které právě běží, po smazání už nic nedopíše */
+  let off = false;
   const idOf = (secret: string) => sha(`${salt}id|${secret}`);
   const keyOf = async (secret: string, use: "encrypt" | "decrypt") => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", te.encode(`${salt}key|${secret}`)), "AES-GCM", false, [use]);
   const seal = async (secret: string, data: Uint8Array) => {
@@ -143,6 +145,7 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
       const todo = parts.filter((p) => !stored.has(p.key));
       for (let i = 0; i < todo.length; i += chunk) {
         o.signal?.throwIfAborted();
+        if (off) return n;
         o.onStep?.(i, todo.length);
         const list = (
           await Promise.all(
@@ -156,6 +159,7 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
             }),
           )
         ).filter((x): x is { key: string; id: string; data: Uint8Array } => !!x);
+        if (off) return n;
         if (list.length) await backend.putMany(list.map(({ id, data }) => ({ id, data })));
         for (const x of list) stored.add(x.key); // až po zápisu – nepovedený (plný disk) se příště zkusí znovu
         n += list.length;
@@ -188,7 +192,8 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
         if (s) shas.push([id, s]);
       }
       const secret = `asm|${fileSha}`;
-      await backend.putMany([{ id: await idOf(secret), data: await seal(secret, await deflate(te.encode(JSON.stringify({ v: 2, split, shas })))) }]);
+      const row = { id: await idOf(secret), data: (await seal(secret, await deflate(te.encode(JSON.stringify({ v: 2, split, shas }))))) as Uint8Array };
+      if (!off) await backend.putMany([row]);
     },
     fileSha: (b: Uint8Array) => sha(b),
     /** otisk velkého souboru po blocích 32 MB (otisk otisků) – celý soubor v paměti není */
@@ -201,6 +206,7 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
       }
       return sha(all);
     },
+    close: () => void (off = true),
     clear: async () => {
       stored.clear();
       await backend.clear();

@@ -41,6 +41,7 @@ import { MassFields } from "./mass-fields";
 import { MATERIALS, fmtNum } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { flattenLeaves, matrixToPlacement, moreRowsThan } from "./asm-flatten";
+import { partLabel } from "@/cad/leaf-ref";
 import { KinMateButtons, KinMatePicker, kinPrompt } from "./asm-mates-kin";
 import { AsmInstanceProps } from "./asm-spring-props";
 import { lostSpringComps, springLostSides, springLostSideTexts, springRemoveCmd, withoutSpringOf } from "@/cad/spring-lost";
@@ -118,9 +119,18 @@ export function AsmTree({
   onRun?: (text: string) => void;
 }) {
   const comps = doc.components ?? [];
-  const groups = groupComponents(comps); // „Normálie“ i „Standard parts“ = jedna skupina (asm-groups.ts)
+  const groups = useMemo(() => groupComponents(doc.components ?? []), [doc.components]); // „Normálie“ i „Standard parts“ = jedna skupina (asm-groups.ts)
   const smallTree = useMemo(() => !moreRowsThan(doc.components ?? [], 200), [doc.components]);
   const [closed, setClosed] = useState<Record<string, boolean>>({});
+  /** bloky řádků skupiny; při výběru a přejetí myší se nepočítají znovu (VE28-02: desítky tisíc komponent) */
+  const rowsOf = useMemo(() => {
+    const made = new WeakMap<AsmComponent[], { part: TreeRow[]; rows: number }[]>();
+    return (list: AsmComponent[]) => {
+      let out = made.get(list);
+      if (!out) made.set(list, (out = blocks(treeRows(list, (id) => !!closed[`pole:${id}`])).map((part) => ({ part, rows: part.reduce((n, r) => n + (r.comp ? rowsIn([r.comp]) : 1), 0) }))));
+      return out;
+    };
+  }, [closed]);
   // KT28-18: desítky článků řetězu nebo řemenu jsou ve stromu sbalené, dokud je člověk nerozbalí
   const links = useMemo(() => new Set((doc.chains ?? []).flatMap((c) => c.links)), [doc.chains]);
   const shut = (g: string, list: AsmComponent[]) => closed[g] ?? (links.size > 0 && list.every((c) => links.has(c.id)));
@@ -153,8 +163,8 @@ export function AsmTree({
             <span className="ml-auto pr-2 font-mono text-[10px] font-normal text-[#8a95a3]">{list.length}</span>
           </button>
           {!shut(g, list) &&
-            blocks(treeRows(list, (id) => !!closed[`pole:${id}`])).map((part) => (
-              <NearRows key={part[0].key} rows={part.reduce((n, r) => n + (r.comp ? rowsIn([r.comp]) : 1), 0)} all={smallTree}>
+            rowsOf(list).map(({ part, rows }) => (
+              <NearRows key={part[0].key} rows={rows} all={smallTree}>
               {() => part.map((row) => {
               if (row.pattern) return <AsmPatternRow key={row.key} info={row.pattern} open={!!closed[row.key]} selected={row.pattern.members.some((m) => m.id === selected || picked?.includes(m.id))} onToggle={() => setClosed((x) => ({ ...x, [row.key]: !x[row.key] }))} onSelect={() => onSelect(row.pattern.base.id)} onHide={() => onCommit(hidePattern(doc, row.pattern.id, row.pattern.members.some((m) => !m.hidden)))} onContext={(x, y) => (onSelect(row.pattern.base.id), onContext(x, y, patternMenu(row.pattern)))} />;
               const c = row.comp;
@@ -519,7 +529,7 @@ function useCompFaces(doc: CadDoc, compId: string | null): CompFaces {
       const world = matrixToPlacement(l.matrix);
       for (const f of loaded.parts[l.key]?.faces ?? []) {
         const r = faceRow(f.face, f.info, world, f.area);
-        if (r) out.push({ ...r, leafId: l.id, part: l.id !== l.topId ? l.path.slice(1).join(" › ") : undefined });
+        if (r) out.push({ ...r, leafId: l.id, part: partLabel(leaves, l) });
       }
     }
     return out;

@@ -12,7 +12,7 @@ import type { MotionCmd } from "./agent-motion";
 import type { MotorLeg } from "./motor-model";
 import { moveNotes } from "./w28pohyb/move-report";
 import { gearSenses, senseCodes, senseLine, sensesOf, wheelsOf } from "./w28pohyb/gear-sense";
-import { codesOf, ensureBuilt, faceInfo, geoProvider, leafId, movedText, partFaces, pathNames, solveAsm, solveNotes, STATUS_WORD, type AsmEnv, type AsmResult } from "./asm-agent";
+import { codesOf, ensureBuilt, faceInfo, geoProvider, leafId, movedText, partFaces, partNames, solveAsm, solveNotes, STATUS_WORD, type AsmEnv, type AsmResult } from "./asm-agent";
 import { modelRev } from "./engine/result-key";
 import { tr } from "./i18n";
 // kolize pohybu podle tříd (vlna 22, bod 5): zařazení při výpočtu kroku, souhrny a `pohyb krok` – cad/clash-motion.ts, clash-report.ts
@@ -51,6 +51,7 @@ import type { DynMotionStep } from "./motion-dynamic";
 import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT, isPartial, markPartial, scanNote } from "./w25vstup19/face-scan";
 import { uid, type AsmComponent, type CadDoc, type Mate, type MateRef, type MotionMotor, type MotionPhase, type MotionStudy, type Vec3 } from "./types";
 import { quiet } from "./w28hlaseni/quiet";
+import { teethRatio } from "./w28klikani/teeth-ratio";
 import { physicsLine } from "./w28pohyb/verdict-parts";
 import { chainMotionLines } from "./w28pohyb/chain-drive";
 import { chainLinks } from "./w28pohyb/chain-follow";
@@ -61,7 +62,7 @@ export type MotionSignal = { play?: boolean; loop?: boolean; stop?: boolean; ste
 /* ───────────────────────── entity komponent ───────────────────────── */
 
 /** Entita komponenty ve světových souřadnicích: plocha / hrana / vrchol listového dílu. */
-export type EntRow = { leafId: string; part?: string; index: number; ent?: "edge" | "vertex"; kind: EntKind; g: FaceGeo; size: number };
+export type EntRow = { leafId: string; part?: string; /** `part` bez pořadí stejných dílů */ base?: string; index: number; ent?: "edge" | "vertex"; kind: EntKind; g: FaceGeo; size: number };
 const LIMIT = ENT_FIRST_LIMIT; // N19-09: první dávka hran / obecných ploch, zbytek dílu líně (`full`)
 
 /** Entity komponenty nejvyšší úrovně (u podsestavy všech jejích dílů): plochy (i obecné), hrany a vrcholy podle potřeby. */
@@ -70,10 +71,10 @@ export async function compEntRows(doc: CadDoc, compId: string, env: AsmEnv, want
   const leaves = flattenAssembly(doc).filter((l) => l.path[0] === compId);
   const built = await ensureBuilt(env, leaves);
   const rows: EntRow[] = [];
-  for (const l of leaves) {
+  const names = partNames(doc, leaves);
+  for (const [n, l] of leaves.entries()) {
     const r = built.get(l.key);
-    const part = l.path.length > 1 ? pathNames(doc, l.path).slice(1).join(" › ") : undefined;
-    const base = { leafId: leafId(l), ...(part ? { part } : {}) };
+    const base = { leafId: leafId(l), ...names[n] };
     if (want.face) {
       const pf = await partFaces(env, l.key, r);
       const seen = new Set<number>();
@@ -133,12 +134,12 @@ export function pickEnt(spec: FaceSpec | undefined, rows: EntRow[], kinds: EntKi
     return l ? tr("vhodné: {0}{1}", l, ok.length > 12 ? tr(" … (celkem {0})", ok.length) : "") : tr("žádná vhodná entita ({0})", kindsText(kinds));
   };
   if (spec?.index !== undefined) {
-    const hit = rows.filter((r) => r.index === spec.index && r.ent === spec.ent && (!spec.leaf || (r.part ?? "").toLowerCase().endsWith(spec.leaf.toLowerCase())));
+    const hit = rows.filter((r) => r.index === spec.index && r.ent === spec.ent && (!spec.leaf || [r.part, r.base].some((x) => (x ?? "").toLowerCase().endsWith(spec.leaf!.toLowerCase()))));
     if (!hit.length) throw new Error(tr("{0}komponenta „{1}“ nemá {2} – {3}", what, compName, spec.raw, offer()));
     if (!accepts(kinds, hit[0].kind)) throw new Error(tr("{0}{1} komponenty „{2}“ je {3} – vazba potřebuje {4}; {5}", what, spec.raw, compName, tr(KIND_TEXT[hit[0].kind]), kindsText(kinds), offer()));
     return hit[0];
   }
-  let list = spec?.leaf ? ok.filter((r) => leafMatch(r.part, spec.leaf!)) : ok;
+  let list = spec?.leaf ? ok.filter((r) => leafMatch(r, spec.leaf!)) : ok;
   if (spec) {
     const W = faceArgWords();
     let side: Vec3 | null = null;
@@ -245,8 +246,9 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
     if (bad) throw new Error(bad);
     if (kind === "hinge" && !!m.c !== !!m.d) throw new Error(tr("vazba Závěs: dosedací roviny zadejte obě (A i B), nebo žádnou"));
   }
+  let teeth: number | null = null;
   if (cmd.value !== undefined) m.value = cmd.value;
-  else if (kinHasValue(kind)) m.value = kinDefaults(kind, geos.a ?? null, geos.b ?? null).value;
+  else if (kinHasValue(kind)) m.value = (teeth = kind === "gear" ? teethRatio(d, m.a, m.b) : null) ?? kinDefaults(kind, geos.a ?? null, geos.b ?? null).value;
   if (cmd.min !== undefined) m.min = cmd.min;
   if (cmd.max !== undefined) m.max = cmd.max;
   // B98 / B99 / U118 / U119 (vlna 24): stejná pravidla jako panel – nulový / záporný poměr, nulové stoupání, obrácené meze
@@ -261,7 +263,7 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
   const made = s.doc.mates!.find((x) => x.id === m.id)!;
   log.push(tr("{0} vazba {1}: {2} · {3}", st === "ok" ? "✓" : "⚠", mateText(s.doc, made), STATUS_WORD(st), s.moved.length ? movedText(s.doc, s.moved) : tr("poloha beze změny")));
   if (picked.length) log.push(tr("  vybráno: {0}", picked.join(" · ")));
-  if (cmd.value === undefined && kinHasValue(kind)) log.push(tr("  hodnota z geometrie: {0} – změna: sestava vazba {1} hodnota=N", fmt(m.value ?? 0, 4), s.doc.mates!.length));
+  if (cmd.value === undefined && kinHasValue(kind)) log.push(tr(teeth ? "  hodnota z počtu zubů: {0} – změna: sestava vazba {1} hodnota=N" : "  hodnota z geometrie: {0} – změna: sestava vazba {1} hodnota=N", fmt(m.value ?? 0, 4), s.doc.mates!.length));
   if (st === "conflict") log.push(tr("⚠ vazbu {0} nelze splnit spolu s ostatními – sestava vazby, sestava vazba {1} potlačit|smazat|obráceně", label, s.doc.mates!.length));
   if (st === "missing") log.push(tr("⚠ geometrii vazby se nepodařilo načíst z jádra – sestava vazby po dostavění dílů vazbu přepočítá"));
   const mv = moveNotes(d, s.doc, env, s.eqMoved);
