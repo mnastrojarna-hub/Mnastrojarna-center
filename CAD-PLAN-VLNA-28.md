@@ -683,8 +683,9 @@ v tamním README). Cestou zkoušen MCAD; „opraveno“ = v kódu s testem na v�
 | MT28-16 | Vzorový převod `soukolí řetězové`: po zvětšení díry kola a obnovení kusu se vazba průvodce ztratí | vazba kol má držet osu ozubení, ne plochu díry | otevřené (obejití: vazbu smazat, řetěz založit z kol) |
 | MT28-17 | Hlášky po prvku píší „těleso platné“, ale přesná kontrola téhož tělesa najde vadu: sedlo (dutina v šablonovaném tělese), rám (díra vrtaná skrz konce trubek), držák přístrojů. Zjistí se to až při exportu STEP | slovo „platné“ jen po přesné kontrole, jinak „zběžně platné“; nabídnout přesnou kontrolu u prvku, po kterém vada vznikla | otevřené; díly motorky upravené a přesně platné |
 | MT28-18 | Zaoblení hran splinu (páčka, zrcátko): model je platný, ale STEP po znovunačtení neprojde úplnou kontrolou. Program soubor správně odmítne, neřekne však, který prvek za to může | zapsat platný STEP, nebo ukázat vadné zaoblení | otevřené (obejito sražením a rovnými přechody) |
-| MT28-19 | `export step` celé motorky (411 kusů) uvázl přes 20 minut na neplatném dílu a průběh neukázal, na kterém; běh jsem ukončil | po vyčerpání pokusů díl pojmenovat a skončit | otevřené, k zopakování s opravenými díly |
+| MT28-19 | `export step` celé motorky uvázl přes 20 minut na neplatném dílu a průběh neukázal, na kterém. Po opravě dílů trvá 15 minut a soubor je věrná kopie (433 těles) | vadný díl po vyčerpání pokusů pojmenovat a skončit; export zrychlit | otevřené |
 | MT28-20 | Ostré hlášení z jednoho zkušebního běhu (prázdný dokument) odešlo do databáze, protože příkaz neměl obě proměnné `MCAD_REPORT_URL` a `MNCAD_REPORT_URL` | zkušební běhy jen přes obal, který nastaví obě | hlášení uzavřeno, pracovní skripty opravené |
+| MT28-21 | Zesílení plochy (`surf.thicken`) na lomené ploše z profilů (kryt ruky, tři řezy s hranou) vytvořilo neplatné těleso. Program na to upozornil až dalším prvkem hláškou o záporném objemu | prvek zesílení po výpočtu zkontrolovat a odmítnout hned, s radou (vnější minus vnitřní těleso) | otevřené; kryt postaven rozdílem dvou těles, přesně platný |
 
 ## Celé letadlo v letu (LT28, zadání majitele 31. 12. 2026) – cíl celého programu
 

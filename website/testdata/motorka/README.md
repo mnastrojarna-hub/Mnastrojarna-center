@@ -42,14 +42,14 @@ s měřítkem podle rozvoru, přesnost asi ±10 mm.
 
 | Kontrola | Výsledek |
 | --- | --- |
-| Kusy a kolize celku | KUSY |
-| Hmotnost | HMOT |
+| Kusy a kolize celku | 415 kusů ze 163 různých dílů, 0 kolizí; součet objemů dílů 81 126,3 cm³ = objem sjednocení |
+| Hmotnost | 180,5 kg; předloha bez paliva 227 kg (proč, je níže). Těžiště celku program v sestavě nevypsal, není ověřené |
 | Řetěz | 118 článků po 15,875 mm, délka i dráha 1 873,25 mm, chyba rozteče nejvýš 0,001 mm |
-| STEP | STEPY |
+| STEP | celek 45,6 MB, po znovunačtení 433 těles, rozdíl objemu 0,0000 %, obálka sedí na 0,0003 mm |
 | Zdvih zadního kola +75, +150, +220 mm | 0 kolizí |
 | Zdvih předního kola +150 mm | 0 kolizí |
 | Zdvih předního kola +220 mm | narazí: vnější trubka na patku vidlice, kryt radaru na blatník |
-| Řízení ±34° | RIZ |
+| Řízení ±34° | 0 kolizí |
 | Řízení 20° a zdvih 150 mm najednou | pravý chladič zasahuje do zadního dílu blatníku (5,5 cm³) a pneumatiky (0,2 cm³) |
 
 Vidlice je nakreslená propružená: do dorazu zbývá 150 mm z 220 mm zdvihu, který uvádí výrobce. Zadní kolo má v modelu volných celých 220 mm,
