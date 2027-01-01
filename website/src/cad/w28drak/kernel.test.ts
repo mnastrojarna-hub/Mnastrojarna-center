@@ -46,6 +46,14 @@ describe("drak na skutečném jádře", { timeout: 600_000 }, () => {
     expect(k).toMatchObject({ parts: "2", invalid: "0", clash: "0", verdict: "ok" });
   });
 
+  it("profil zadaný body s ostrou odtokovou hranou: dutina i vychýlená klapka jsou platná tělesa", async () => {
+    const r = await run(['drak "Křídlo"; profil P1 body 1 0 0,6 0,05 0,3 0,075 0,1 0,05 0 0 0,1 -0,025 0,3 -0,03 0,6 -0,015 1 0; křídlo v 0 0 0 hloubka 1500 profil P1 stěna 1,5; úsek 5000 hloubka 900 šíp 5 vzepětí 3 profil P1; klapka "Klapka" od 15 do 55 hloubka 25 meze 0 35 výchylka 25']);
+    expect(r.errors).toEqual([]);
+    const k = kvOf(r)[0];
+    expect(k).toMatchObject({ parts: "4", invalid: "0", clash: "0", verdict: "ok" });
+    expect(n(k["mass.model"])).toBeLessThan(0.2 * n(k["mass.solid"]));
+  });
+
   it("trup jako válec: objem, těžiště a setrvačnost z učebnicových vzorců; hmoty se přičtou jako body", async () => {
     const r = await run(['drak "Roura"; trup řezy 0 800 800 0 / 3000 800 800 0 stěna 10; hmota "A" 100 kg v 1000 500 0 souměrně; hmota "B" 50 kg v 2500 0 300']);
     expect(r.errors).toEqual([]);
