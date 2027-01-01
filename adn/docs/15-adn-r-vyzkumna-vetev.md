@@ -888,6 +888,10 @@ učení), tři losování. Vychází, když ve všech třech losováních odvod�
 Když nevyjde, je skládání dvou kroků v této síti a tomto světě zavřené i pro trojnásobnou délku učení.
 Běží spolu se sérií G3a na jejích strojích (jeden běh na losování; skript [`run3a.sh`](../gpu/run3a.sh)).
 
+**Průběžně, 1. 1. 2027 21:17 UTC (losování 0):** po 96 milionech otázek odvodí síť šířky 128 správně 99,9 % dvojic
+pravidel stranou (viděné dvojice 100,0 %); po 32 milionech to u téhož losování bylo 25,0 %. V prvním losování mez
+vychází; zbylá dvě losování čekají na kartu. Skládání dvou kroků se tedy v této síti naučí, jen pozdě a skokem.
+
 ### Část B: skutečný jazyk, dva veřejné modely stejné velikosti
 
 Autoři LMLM zveřejnili dvojice modelů se stejnou velikostí a stejnými daty: jeden učený s pamětí faktů, druhý
@@ -1737,6 +1741,27 @@ Co se stane podle výsledku:
 **Stav 1. 1. 2027, 19:35 UTC:** první část (losování světa 0) běží na kartě A40 od 19:34 (stroj `adn-g3aw0`,
 nejvýš 7 hodin). Části pro losování 1 a 2 čekají na kredit.
 
+**Průběžně, 1. 1. 2027 21:17 UTC (losování světa 0, první hotové běhy; jedna síť od každé podoby; meze se
+hodnotí až z úplných tabulek tří losování a po oponentovi).** Všechny sítě mají paměť a 32 milionů otázek. Číslo
+je podíl správně odvozených odpovědí na dvojicích, které síť v učení neviděla; fakta z paměti čtou všechny na 100 %.
+
+| síť | megabajty | odvodí správně (jeden krok) | dva kroky |
+|---|---|---|---|
+| šachovnice `c2` (2 bity na váhu), šířka 64 | 0,057 | 30,1 % | 14,3 % |
+| šachovnice `c2`, šířka 80 | 0,082 | 31,7 % | 14,3 % |
+| šachovnice `c1` (1 bit na váhu), šířka 64 | 0,036 | 16,6 % | 9,7 % |
+| šachovnice `c1`, šířka 80 | 0,050 | 17,4 % | 10,8 % |
+| přesná síť šířky 24 (série G1b, stejné losování) | 0,069 | 33,7 % | 6,9 % |
+| přesná síť šířky 32 (série G1b) | 0,111 | 44,0 % | 10,6 % |
+| přesná síť šířky 64 (série G1b) | 0,369 | 94,1 % | 13,6 % |
+
+- **Při stejných megabajtech zatím šachovnice přesnou síť nepředčí:** `c2` šířky 64 a 80 (0,057 a 0,082 MB) má
+  30 až 32 %, přesná síť šířky 24 a 32 (0,069 a 0,111 MB) 34 a 44 %.
+- **Při stejné šířce je soubor 6,5× menší, ale odvozování padá** z 94,1 na 30,1 % (šířka 64).
+- **Jeden bit na váhu je zřetelně horší než dva** (17 proti 31 %).
+- Rozhodující šířky 96 a 128 (meze K1 a K2), tři hodnoty váhy (`t3`, mez K4), vlastní tabulka pro každou vrstvu
+  (`c2own`, K5) a součet dvou položek (`c2s`, K6) ještě běží.
+
 Před tím na procesoru:
 
 - **Celý skript v malém** od zkoušky po tabulky prošel (malý svět, 0,1 milionu otázek, všech pět podob i přesná
@@ -2059,6 +2084,16 @@ vrcholu.
 
 Vedle mezí se vypíše rozklad (bez meze): kolik z rozdílu mezi prostou a naučenou podobou dělá lepší odpověď
 (doučený, odstup) a kolik lepší signál (signál na neupravené odpovědi; hlava na zamčeném modelu).
+
+**Upřesnění zapsaná před prvním během (1. 1. 2027, 21:45 UTC; meze se nemění, jen se říká, jak se počítají):**
+
+- **V6** se počítá na vybrané naučené pyramidě z meze V2 (vrchol 110 mld. vah, modely zvlášť, povolená ztráta
+  1 bod). Obory se seřadí podle toho, jak v nich odpovídá vrchol; „vyřídí patra do 7 mld. vah“ znamená, že se
+  otázka zastavila na patře s nejvýš 7 mld. vah.
+- **„Vybraná patra“** jsou ta podmnožina pater, která na polovině otázek určené k nastavení prahů dává největší
+  úsporu při povolené ztrátě; výsledek se čte jen z druhé poloviny (stejně jako v kapitole 14).
+- **Zkouška v malém na procesoru** (nejmenší model, 240 otázek, jedno kolo) slouží jen k ověření, že kód doběhne.
+  Její čísla nic neříkají a do výsledků se nepočítají.
 
 ### Co se stane po sérii
 
