@@ -19,10 +19,12 @@
  */
 import { tr } from "../i18n";
 import { createShareLink, probeSelfStore, SELF_STORE_PATH, selfStoreBase, selfStoreProbeError, shareStoreConfigured, storeDownText, storeUnavailable, type ShareMode, type ShareOptions, type ShareResult, type ShareView } from "../share";
+import { allRights, type Right } from "../w28omezeni/rights";
 import type { CadDoc } from "../types";
 import type { Code, CodeEntryInit } from "./codes";
 import type { ShareInfo } from "./protocol-types";
 import { rememberQrTarget } from "../share-file-verify";
+import { demand } from "../w28omezeni/gate";
 import { foreignFallbackNote, foreignFallbackSite } from "../w25msg3/foreign-fallback";
 
 /** nejdelší adresa, kterou přijme prohlížeč agenta v cloudu (polní zpráva 959) */
@@ -52,6 +54,8 @@ export type LastLink = {
   /** vlastní úložiště: id a token ke smazání (`odkaz zneplatnit` – vlna 24, kolo 4, 2DSH-016) */
   id?: string;
   del?: string;
+  /** omezený odkaz (SO28): co příjemce smí */
+  rights?: Right[];
   /** odkaz byl zneplatněn (`odkaz zneplatnit`) – další `odkaz kopírovat|zpráva…` ho nepředá */
   revoked?: boolean;
 };
@@ -97,6 +101,8 @@ export type ShareRequest = {
   from?: string;
   view: ShareView;
   want: ShareWant;
+  /** omezený odkaz (SO28) – jen přes vlastní úložiště, nikdy náhradou odkaz bez omezení */
+  limit?: ShareOptions["limit"];
   /** hotové tvary dílů, které běh má (VE28-17) */
   shapes?: ShareOptions["shapes"];
   /** `nebo odkaz`: selže-li úložiště, dlouhý odkaz s ⚠ místo ✗ */
@@ -120,6 +126,8 @@ const fallbackText = (r: ShareResult, why: string) =>
  * (✗ už je v `note`). Chyby, které nemají náhradu (prázdný / příliš velký dokument), vyhodí.
  */
 export async function shareWithPolicy(doc: CadDoc, q: ShareRequest, note: (n: ShareNote) => void): Promise<ShareResult | null> {
+  demand("share"); // omezený odkaz (SO28): hned, bez pokusu o úložiště a bez náhradního odkazu
+  demand("save");
   const r = await sharePolicy(doc, q, note);
   // odkaz bez komprese (prostředí bez deflate-raw) nikdy tiše – ℹ share.uncompressed (soupis 5.2 č. 34)
   if (r && /#s=1r\./.test(r.url)) note({ code: "share.uncompressed" });
@@ -135,11 +143,21 @@ async function sharePolicy(doc: CadDoc, q: ShareRequest, note: (n: ShareNote) =>
     ...(q.base ? { base: q.base } : {}),
     ...(q.store !== undefined ? { store: q.store } : {}),
     ...(q.shapes ? { shapes: q.shapes } : {}),
+    ...(q.limit ? { limit: q.limit } : {}),
   };
   const long = (r: ShareResult) => {
     if (r.mode === "link" && r.url.length > LINK_BROWSER_MAX) note({ code: "share.long-link", args: [r.url.length] });
     return r;
   };
+  if (q.limit && !allRights(q.limit.rights)) {
+    try {
+      return await createShareLink(doc, { ...opts, mode: q.want === "link" ? "link" : "self" });
+    } catch (e) {
+      if (!storeUnavailable(e)) throw e;
+      note({ code: "share.store-unavailable", text: errText(e) });
+      return null;
+    }
+  }
   const asLink = () => createShareLink(doc, { ...opts, mode: "link" });
   if (q.want === "link") return long(await asLink());
   // vlna 25 kolo 11 (msg3, M3): úložiště od hostitele na jiném webu než stránka dlouhého odkazu → žádná tichá náhrada

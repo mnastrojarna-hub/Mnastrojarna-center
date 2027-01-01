@@ -323,7 +323,11 @@ export class JobThread {
         break;
       case "op-end":
         c.entries.push(...m.entries);
-        c.files.push(...m.files);
+        for (const f of m.files) {
+          const at = c.files.findIndex((x) => x.name === f.name);
+          if (at < 0) c.files.push(f);
+          else c.files[at] = f;
+        }
         if (m.line !== null) c.ops.push({ line: m.line, op: m.op, ms: m.ms });
         c.inFlight = null;
         this.lastMem = m.mem;

@@ -20,7 +20,8 @@
  */
 import type { LiveFp } from "./fingerprint";
 import type { Sel3d } from "./sel3d";
-import { LIVE_INVITE_DAYS, LIVE_MAX_PEERS, LIVE_PROTOCOL } from "./config";
+import { LIVE_RIGHTS, type Right } from "../w28omezeni/rights";
+import { LIVE_INVITE_DAYS, LIVE_MAX_PEERS, LIVE_PROTOCOL, LIVE_PROTOCOL_LIMITED } from "./config";
 import {
   aesKey,
   b64u,
@@ -67,6 +68,8 @@ export type LiveInvite = {
   /** removed = zneplatněna odebráním účastníka (L9) – zbývající dostali nové klíče a kód náhradní pozvánky */
   why?: "revoked" | "expired" | "removed";
   label?: string;
+  /** omezená pozvánka (SO28): co smí příjemce s modelem mimo relaci; chybí = bez omezení */
+  lim?: Right[];
   cs?: string;
   /** L9: jméno odebraného účastníka (u zneplatněné i u náhradní pozvánky) */
   by?: string;
@@ -125,7 +128,7 @@ export type LiveEndWhy = "ended" | "revoked" | "expired" | "left" | "removed";
 export type LiveConflict = Overwrite & { id: number; byName: string; at: number };
 /** záznam změny v relaci (kdo co změnil – L11): k = set / add / del / order, p = cesta v pracovní ploše */
 export type LiveChange = { id: number; at: number; by: string; name: string; me: boolean; items: { k: "set" | "add" | "del" | "order"; p: string }[]; more: number };
-export type LiveJoinFail = "notfound" | "revoked" | "expired" | "full" | "version" | "network" | "ended";
+export type LiveJoinFail = "notfound" | "revoked" | "expired" | "full" | "version" | "network" | "ended" | "restricted";
 export class LiveJoinError extends Error {
   constructor(readonly reason: LiveJoinFail) {
     super(`live join: ${reason}`);
@@ -135,7 +138,7 @@ export class LiveJoinError extends Error {
 /** obálka pozvánky (šifrovaná kek z kódu) */
 /** `g` = podpis klíčem zakladatele (op) – živou odpověď v lobby jinak podvrhne kdokoli se stejnou pozvánkou (OPP-11) */
 type Env =
-  | { p: number; sid: string; e: number; k: string; wp: string; ws?: string; op: string; role: InviteRole; inv: string; exp: number; ver: string; g?: string; cs?: string }
+  | { p: number; sid: string; e: number; k: string; wp: string; ws?: string; op: string; role: InviteRole; inv: string; exp: number; ver: string; g?: string; cs?: string; lim?: Right[] }
   | { p: number; x: "revoked" | "expired" | "full" | "ended"; op?: string; g?: string; cs?: string; mv?: Moved };
 type Secrets = { sid: string; e: number; k: CryptoKey; kRaw: string; wp: CryptoKey; wpRaw: string; ws?: CryptoKey; wsRaw?: string; op: CryptoKey; opRaw: string };
 type HostKeys = { os: CryptoKey; osRaw: string };
@@ -166,6 +169,8 @@ export type LiveOptions = {
   blobs?: LiveBlobs;
   /** sloučení změn do dávky [ms] */
   flushMs?: number;
+  /** umí zavřít výstupy podle práv omezené pozvánky (SO28); bez toho se k ní nepřipojí */
+  limited?: boolean;
   /** časový limit čekání na obálku pozvánky [ms] */
   joinTimeoutMs?: number;
   /** úložiště slotů (obálky pozvánek, průběžný snímek) – store.php; bez něj jen živé spojení */
@@ -192,6 +197,8 @@ type Events = {
   notice: (n: LiveNotice) => void;
   ended: (why: LiveEndWhy) => void;
   invites: (list: LiveInvite[]) => void;
+  /** zakladatel změnil práva mojí omezené pozvánky (SO28) */
+  limit: (rights: Right[]) => void;
   /** L9: moje pozvánka byla po odebrání účastníka nahrazena – nový kód (odkaz, QR, obnovení po F5); relace běží dál */
   myInvite: (inv: { id: string; code: string; role: InviteRole; exp: number }) => void;
 };
@@ -434,7 +441,9 @@ export class LiveSession {
     await room.leave();
     if (!env) throw new LiveJoinError("notfound");
     if ("x" in env) throw new LiveJoinError(env.x);
-    if (env.p !== LIVE_PROTOCOL) throw new LiveJoinError("version");
+    if (env.p !== LIVE_PROTOCOL && !(env.p === LIVE_PROTOCOL_LIMITED && Array.isArray(env.lim))) throw new LiveJoinError("version");
+    // omezená pozvánka: jen volající, který umí zavřít výstupy (okno prohlížení v prohlížeči)
+    if (env.lim && !opts.limited) throw new LiveJoinError("restricted");
     const now = (opts.now ?? Date.now)();
     if (env.exp < now) throw new LiveJoinError("expired");
     const s = new LiveSession(opts, me, env.role, id.idk);
@@ -442,6 +451,7 @@ export class LiveSession {
     s.ipProof = await invProof(kek, env.inv, me);
     s.sec = await secretsFrom(env);
     s.viaStore = source === "store";
+    if (env.lim) s.limit = onlyRights(env.lim);
     await s.enterRoom();
     void s.post("nd", {});
     if (s.store) {
@@ -459,6 +469,16 @@ export class LiveSession {
   saveHost(): LiveHostSaved | null {
     if (!this.host || !this.sec.wsRaw) return null;
     return { v: 1, me: this.me, name: this.name, color: this.color, sid: this.sec.sid, e: this.sec.e, k: this.sec.kRaw, wp: this.sec.wpRaw, ws: this.sec.wsRaw, op: this.sec.opRaw, os: this.host.osRaw, invites: this.inviteList.map((i) => ({ ...i })), opsN: this.opsN, ik: this.idk.privRaw, ipk: this.idk.pubRaw, seq: this.seq };
+  }
+  /** co smím s modelem mimo relaci (SO28); null = bez omezení */
+  limit: Right[] | null = null;
+  /** práva mojí pozvánky znovu ze slotu (zapisuje ho jen zakladatel a obálka je jím podepsaná); null = neodpovědělo */
+  async askLimit(): Promise<Right[] | null> {
+    const env = await this.readMyEnv();
+    if (!env || "x" in env) return env ? [] : null;
+    const next = onlyRights(env.lim ?? []);
+    if (JSON.stringify(next) !== JSON.stringify(this.limit)) this.emit("limit", (this.limit = next));
+    return next;
   }
   get canWrite() {
     return !!this.sec?.ws;
@@ -1438,7 +1458,7 @@ export class LiveSession {
       const affected = pinv ? [pinv] : this.inviteList.filter((i) => !i.revoked && i.exp >= this.now());
       const moved: { from: LiveInvite; to: LiveInvite }[] = [];
       for (const old of affected) {
-        const to = await this.makeInvite(old.role, old.label, { replaces: old.id, by: name });
+        const to = await this.makeInvite(old.role, old.label, { replaces: old.id, by: name, ...(old.lim ? { lim: old.lim } : {}) });
         old.revoked = this.now();
         old.why = "removed";
         old.by = name;
@@ -1462,13 +1482,24 @@ export class LiveSession {
     return this.inviteList.map((i) => ({ ...i }));
   }
   /** Nová pozvánka (k úpravám / jen k nahlížení), platná 10 dní. */
-  async createInvite(role: InviteRole, label?: string): Promise<LiveInvite> {
+  async createInvite(role: InviteRole, label?: string, lim?: readonly Right[]): Promise<LiveInvite> {
     if (!this.host) throw new Error("live: pozvánky vydává zakladatel");
-    const inv = await this.makeInvite(role, label);
+    const inv = await this.makeInvite(role, label, lim ? { lim: onlyRights(lim) } : {});
     this.emit("invites", this.invites());
     return { ...inv };
   }
-  private async makeInvite(role: InviteRole, label?: string, extra: Pick<LiveInvite, "replaces" | "by"> = {}): Promise<LiveInvite> {
+  /** změní práva omezené pozvánky (SO28); účastník je převezme do minuty ze slotu. false = nejde (bez omezení, úložiště mlčí) */
+  async setInviteRights(id: string, rights: readonly Right[]): Promise<boolean> {
+    const inv = this.inviteList.find((i) => i.id === id);
+    if (!this.host || !inv?.lim || inv.revoked || this.closed) return false;
+    const old = inv.lim;
+    inv.lim = onlyRights(rights);
+    const ok = await this.saveEnv(inv);
+    if (!ok) inv.lim = old;
+    this.emit("invites", this.invites());
+    return ok;
+  }
+  private async makeInvite(role: InviteRole, label?: string, extra: Pick<LiveInvite, "replaces" | "by" | "lim"> = {}): Promise<LiveInvite> {
     const t = this.now();
     // OPP-11: kód svázaný s klíčem zakladatele (sůl v obálce) – obálku za zakladatele nepodvrhne ani držitel téže pozvánky
     const cs = randomId(22);
@@ -1512,7 +1543,8 @@ export class LiveSession {
     if (inv.exp < this.now()) return { p: LIVE_PROTOCOL, x: "expired", op, cs };
     if (live && this.peers().length >= LIVE_MAX_PEERS) return { p: LIVE_PROTOCOL, x: "full", op, cs };
     return {
-      p: LIVE_PROTOCOL,
+      p: inv.lim ? LIVE_PROTOCOL_LIMITED : LIVE_PROTOCOL,
+      ...(inv.lim ? { lim: inv.lim } : {}),
       sid: this.sec.sid,
       e: this.sec.e,
       k: this.sec.kRaw,
@@ -1844,10 +1876,10 @@ export class LiveSession {
    * Obálka musí být podepsaná týmž zakladatelem.
    */
   private probeAt = 0;
-  async probeEpoch(): Promise<boolean> {
+  /** obálka mojí pozvánky ze slotu podepsaná týmž zakladatelem; null = úložiště neodpovědělo nebo nesedí */
+  private async readMyEnv(): Promise<Env | null> {
     const inv = this.myInvite;
-    if (!this.store || !inv || this.closed || this.isOwner) return false;
-    this.probeAt = this.now();
+    if (!this.store || !inv) return null;
     let env: Env | null = null;
     try {
       const raw = await this.store.get(`l-${inv.lobby}`);
@@ -1856,8 +1888,15 @@ export class LiveSession {
     } catch {
       env = null;
     }
+    return !env || this.closed || env.op !== this.sec.opRaw || this.myInvite !== inv ? null : env;
+  }
+  async probeEpoch(): Promise<boolean> {
+    const inv = this.myInvite;
+    if (!this.store || !inv || this.closed || this.isOwner) return false;
+    this.probeAt = this.now();
     // mezitím jsem převzal náhradní pozvánku (zpráva „rk“ předběhla dotaz) – tato obálka už nerozhoduje
-    if (!env || this.closed || env.op !== this.sec.opRaw || this.myInvite !== inv) return false;
+    const env = await this.readMyEnv();
+    if (!env) return false;
     if ("x" in env && env.x === "revoked" && env.mv?.w?.[this.me]) {
       // L9: pozvánka zneplatněná odebráním jiného účastníka – nové klíče (a náhradní pozvánka) zabalené pro mě
       if (!(env.mv.e > this.sec.e)) return false;
@@ -1959,6 +1998,9 @@ export class LiveSession {
   }
 }
 
+/** jen známá práva, která má smysl v živé relaci měnit */
+const onlyRights = (r: readonly Right[]): Right[] => LIVE_RIGHTS.filter((x) => r.includes(x));
+
 /** L9: doklad pozvánky – {id, inv} zašifrované klíčem obálky pozvánky (umí jen ten, kdo zná její kód) */
 async function invProof(kek: CryptoKey, inv: string, me: string): Promise<string> {
   return sealJson(kek, { id: me, inv }, `ip|${inv}|${me}`);
@@ -1975,7 +2017,7 @@ function envSigText(env: Env): string {
  */
 async function checkEnv(v: Env, code: string): Promise<Env | null> {
   if (!v || typeof v !== "object") return null;
-  if (v.p !== LIVE_PROTOCOL) return v;
+  if (v.p !== LIVE_PROTOCOL && v.p !== LIVE_PROTOCOL_LIMITED) return v;
   if (typeof v.g !== "string" || typeof v.op !== "string" || typeof v.cs !== "string") return null;
   try {
     if ((await liveCodeFor(v.op, v.cs)) !== code) return null;

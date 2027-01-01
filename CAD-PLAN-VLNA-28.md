@@ -797,8 +797,8 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 
 | Bod | Co opravit | Zkouška | Řeší |
 | --- | --- | --- | --- |
-| AU28-01 | Plný protokol staršího běhu zůstává pod stejným názvem; po opětovném uložení jiný otisk v soupisu | dlouhý neúspěšný běh, pak krátký úspěšný; uložit → PDF → uložit | B |
-| AU28-02 | Jeden celkový neúspěch zakryje platné soubory | dávka dvou dílů, jeden bez kóty: stav u každého souboru zvlášť | B |
+| AU28-01 | Plný protokol staršího běhu zůstává pod stejným názvem; po opětovném uložení jiný otisk v soupisu | dlouhý neúspěšný běh, pak krátký úspěšný; uložit → PDF → uložit – **HOTOVO (`w28behy/runs.test.ts`): záznam každého běhu v `.mcad-behy`, `posledni.json`, starší plný protokol se odloží; soupis má otisk posledního uložení** | B |
+| AU28-02 | Jeden celkový neúspěch zakryje platné soubory | dávka dvou dílů, jeden bez kóty: stav u každého souboru zvlášť – **HOTOVO (`w28behy/runs.test.ts`): `own=ok|open|fail` u každého souboru, nevzniklý soubor zůstává `written=no` s řádkem a důvodem** | B |
 | AU28-03 | „HOTOVO pro výrobu“ a „všechny díly mají platný výkres“ říkají víc, než bylo ověřeno | neúplný list podřízeného dílu se v přehledu sestavy přizná | hlavní – HOTOVO (vydání 26) |
 | AU28-04 | Vložení podle názvu souboru místo názvu dokumentu | `vložit` najde i podle souboru, nebo nabídne správný název | hlavní – HOTOVO (vydání 26) |
 | AU28-05 | Polokruh: kontrola chce poloměr i výšku a pak je hlásí jako dvojí kótu | polokruh, čtvrtkruh, výseč, pánev, víko | A |
@@ -814,13 +814,13 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 | AU28-15 | „Vyhovuje“ bez rozsahu; úloha pevnosti a proudění se s modelem neuloží | otevřený model úlohu znovu spočítá | hlavní |
 | AU28-16 | Neúplná kontrola kolizí vypadá jako hotová, nejde pokračovat | vypsané nevyřešené páry a pokračování od nich | B |
 | AU28-17 | Opakovaný příkaz po přerušení | druhé smazání téhož není chyba | B |
-| AU28-18 | Popsat všechny síťové cíle a obsah hlášení v návodu a pluginu | seznam v `mcad help` a v popisu pluginu | hlavní |
+| AU28-18 | Popsat všechny síťové cíle a obsah hlášení v návodu a pluginu | seznam v `mcad help` a v popisu pluginu | hlavní – HOTOVO (vydání 26) |
 | AU28-19 | **`výkres auto` zahodí zadanou toleranci (JS9, H7)** | tolerance, drsnost i základny přežijí třikrát auto, změnu formátu, uložení a otevření | hlavní – HOTOVO (vydání 26) |
 | AU28-20 | **Kóta k díře, kterou pozdější řez odstranil** | díra celá, rozříznutá, částečná, pryč | hlavní – HOTOVO (vydání 26) |
 | AU28-21 | Počet děr ze dvou protilehlých stran | dvě čela, slepé proti sobě, průchozí ve dvou pohledech | A |
 | AU28-22 | Věta o odhadu tolerancí odmítnutá; druhý list shodí první | viz AU28-08 | A |
 | AU28-23 | U nálezu veřejné číslo, pohled a hotový příkaz opravy | oprava zkopírovaná z hlášky funguje | A |
-| AU28-24 | Chyba jednoho dílu se ukáže u jiného | dávka A chyba, B v pořádku | B |
+| AU28-24 | Chyba jednoho dílu se ukáže u jiného | dávka A chyba, B v pořádku – **HOTOVO (`w28behy/incident.test.ts`): otevřený bod patří dokumentu, kde vznikl (i v zakázce a v dalším běhu), oprava ho zavře, ✗ v historii běhu zůstává** | B |
 | AU28-25 | `výkres poznámka` přepíše text bez upozornění | hláška ukáže smazaný text a `přidat` | A |
 | AU28-26 | **Anuloid: falešná kóta R0** | celý a oříznutý anuloid ve třech osách | hlavní – HOTOVO (vydání 26) |
 | AU28-27 | STEP vidlice s anuloidem: 2 vadné plochy po načtení | tři velikosti vidlice i v sestavě | hlavní – HOTOVO (vydání 26) |
@@ -829,6 +829,8 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 | AU28-30 | **Kulové kapsy v kontrole kót chybějí** | klec ložiska: poloměr, počet, rozmístění | hlavní – HOTOVO (vydání 26) |
 | AU28-31 | Listy dílů podsestavy se do celku nepřenesou | tříúrovňová sestava, nový list dítěte – **HOTOVO (`w28behy/nested-sheets.test.ts`): listy dílů uvnitř otevřené podsestavy převezme výkres připojit díly, sestava obnovit vše i sdílení celého projektu** | B |
 | AU28-32 | **Krátký odkaz nevznikl** – jediný pomalý dotaz nebo výpadek části | dotaz třikrát, část se zopakuje menší | **hotovo**, vydání 26 |
+
+**Po vydání 26 (přání majitele 1. 1. 2027):** připravit aktualizovaný balíček pluginu pro GPT (texty, seznam nástrojů, oddíl o datech), zkusit ho proti živému serveru a poslat majiteli s postupem nasazení.
 
 ## Zpětná vazba pro agenty i lidi (ZV28, zadání majitele 1. 1. 2027)
 

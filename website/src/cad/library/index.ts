@@ -96,6 +96,8 @@ export function search(query: string, limit = 12): SearchResult[] {
       values = withDefaults(family, hit.values);
       missing = hit.missing ?? missingThread(q, family);
     }
+    const named = namedSize(q, family);
+    if (named && !(family.sizes!.key in (hit?.values ?? {}))) values = withDefaults(family, { ...(family.parse?.(norm(`${family.name} ${named}`))?.values ?? {}), ...(hit?.values ?? {}), [family.sizes!.key]: named });
     const kw = keywordScore(q, family);
     score = stdAdjust(q, family.standards, Math.max(score, kw * 0.9), toks); // kolo 18 NS18-06: číslo normy rozhoduje
     if (score <= 0.05) continue;
@@ -164,6 +166,14 @@ export function strayNumber(query: string, r: SearchResult): number | null {
   const sizes = query.replace(/(?:^|\s)(?:4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|9\.8|10\.9|12\.9|[aA][245]-?(?:50|70|80)?)(?=\s|$)/g, " ");
   // „d1=125“, „z2 = 40“: číslice ve jménu parametru rozměr není
   return numbers(sizes.replace(/(^|\s)[a-zA-Z]\d(?=\s*=)/g, "$1")).find((n) => !known.has(n)) ?? null;
+}
+
+/** velikost označená písmeny na konci dotazu („DIN 2215 Z“, „ozubený řemen XL“) – bez ní by se vložil výchozí profil */
+function namedSize(q: string, f: Family): string | null {
+  const last = q.split(" ").pop() ?? "";
+  if (!f.sizes || !/[a-z]/.test(last)) return null;
+  const row = f.sizes.rows.find((r) => norm(String(r[f.sizes!.key])) === last);
+  return row ? String(row[f.sizes.key]) : null;
 }
 
 /** Nejlepší shoda → hotový díl (nebo null). */

@@ -18,6 +18,7 @@ import { inputRevOf, isRunCancelled, RunTracker, type RunEntry, type RunHandle, 
 import { modelRev } from "@/cad/engine/result-key";
 import type { CadDoc } from "@/cad/types";
 import { warmDoc } from "@/cad/w28rychlost/warm-asm";
+import { demandApi } from "@/cad/w28omezeni/gate";
 import type { RunReport } from "@/cad/engine/protocol-types";
 import type { MotionSignal } from "@/cad/asm-agent-kin";
 
@@ -294,7 +295,8 @@ export function guardApi<T extends object>(api: T, o: { flush: (why: string) => 
   const out: Record<string, unknown> = { ...(api as Record<string, unknown>) };
   for (const [k, v] of Object.entries(api as Record<string, unknown>)) {
     if (typeof v !== "function" || API_PLAIN.has(k)) continue;
-    const fn = v as (...a: unknown[]) => unknown;
+    const raw = v as (...a: unknown[]) => unknown;
+    const fn = (...a: unknown[]) => (demandApi(k, a[0]), raw(...a)); // omezený odkaz (SO28): dokument ani soubor nevydá
     out[k] = API_WAIT.has(k)
       ? async (...a: unknown[]) => {
           o.flush(`api:${k}`);

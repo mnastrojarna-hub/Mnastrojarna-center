@@ -19,6 +19,8 @@ import type { PeerSel } from "../viewport";
 import { Btn, Modal } from "../ui";
 import { QrPick } from "../qr-pick";
 import { LIVE_COLORS, useLiveEph, type LiveCtl } from "./use-live";
+import { LIVE_RIGHTS, type Right } from "@/cad/w28omezeni/rights";
+import { RightChecks } from "../w28omezeni/limit-choice";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
 
 const POS_KEY = "mn-cad-live-panel";
@@ -121,14 +123,14 @@ export const agentNote = (url: string, edit: boolean): string =>
     : tr("Podívej se do mé živé relace MCADu (jen čtení): {0}\nPříkaz: npx mncad live join \"{0}\" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join).", url);
 
 /** Odkaz pozvánky: kopírovat + QR (sdílený kodér a komponenta – stejné jako u statického odkazu) */
-function InviteRow({ inv, url, owner, onRevoke, onFlash }: { inv: Pick<LiveInvite, "role" | "exp" | "id"> & { revoked?: number; replaces?: string; by?: string }; url: string; owner: boolean; onRevoke?: () => void; onFlash: (m: string) => void }) {
+function InviteRow({ inv, url, owner, onRights, onRevoke, onFlash }: { onRights?: (r: Right[]) => void; inv: Pick<LiveInvite, "role" | "exp" | "id" | "lim"> & { revoked?: number; replaces?: string; by?: string }; url: string; owner: boolean; onRevoke?: () => void; onFlash: (m: string) => void }) {
   const [qr, setQr] = useState(true);
   const [copied, setCopied] = useState(false);
   const edit = inv.role === "edit";
   return (
     <div className="rounded-lg border border-[#e3e8ee] bg-white p-2.5" data-live-invite={inv.role} data-live-invite-id={inv.id}>
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
-        <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", edit ? "bg-[#fdeceb] text-[#b3261e]" : "bg-[#e8f1fb] text-[#1f5fa8]")}>{edit ? tr("K úpravám") : tr("Jen k nahlížení")}</span>
+        <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", edit ? "bg-[#fdeceb] text-[#b3261e]" : "bg-[#e8f1fb] text-[#1f5fa8]")}>{edit ? tr("K úpravám") : inv.lim ? tr("Jen prohlížet") : tr("Jen k nahlížení")}</span>
         <span className="text-[11px] text-[#6b7785]">{tr("platí do {0}", fmtDate(inv.exp))}</span>
         {inv.replaces && (
           <span className="rounded-full bg-[#fff4e0] px-2 py-0.5 text-[11px] font-semibold text-[#8a5a00]" data-live-invite-new={inv.by ?? ""} title={tr("Stará pozvánka přestala platit po odebrání účastníka – kdo byl připojen, zůstal; noví se připojí touto")}>
@@ -159,6 +161,12 @@ function InviteRow({ inv, url, owner, onRevoke, onFlash }: { inv: Pick<LiveInvit
           QR
         </button>
       </div>
+      {owner && inv.lim && onRights && (
+        <div className="mt-2 text-[11.5px]" data-live-rights={inv.lim.join(",") || "view"}>
+          <p className="mb-1 text-[#6b7785]">{tr("Povolit navíc (živě se posílá celý projekt i s postupem tvorby; snímku obrazovky zabránit nejde):")}</p>
+          <RightChecks rights={inv.lim} list={LIVE_RIGHTS} onChange={onRights} />
+        </div>
+      )}
       {qr && (
         <div className="mt-2">
           <ShareQr url={url} name={edit ? tr("živě-úpravy") : tr("živě-nahlížení")} />
@@ -514,11 +522,12 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
                 </p>
               )}
               {ctl.invites.filter((i) => !i.revoked).map((inv) => (
-                <InviteRow key={inv.id} inv={inv} url={ctl.inviteUrl(inv)} owner onRevoke={() => void ctl.revokeInvite(inv.id)} onFlash={onFlash} />
+                <InviteRow key={inv.id} inv={inv} url={ctl.inviteUrl(inv)} owner onRights={(r) => void ctl.setInviteRights(inv.id, r)} onRevoke={() => void ctl.revokeInvite(inv.id)} onFlash={onFlash} />
               ))}
               <div className="flex flex-wrap gap-2">
                 <Btn onClick={() => void ctl.createInvite("edit")}>{tr("+ Pozvánka k úpravám")}</Btn>
                 <Btn onClick={() => void ctl.createInvite("view")}>{tr("+ Pozvánka k nahlížení")}</Btn>
+                <Btn onClick={() => void ctl.createInvite("view", [])} title={tr("Model uvidí jen v prohlížeči; uložit ani exportovat ho nemůže, dokud to nepovolíte")}>{tr("+ Jen prohlížet, bez uložení")}</Btn>
               </div>
               {ctl.invites.some((i) => i.revoked) && (
                 <details className="text-[11.5px] text-[#6b7785]">

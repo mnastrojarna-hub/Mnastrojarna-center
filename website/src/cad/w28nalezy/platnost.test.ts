@@ -7,10 +7,7 @@ import { levelsText } from "../feature-levels";
 import { realKernel, runReal } from "../w26drobnosti/real-run";
 
 // Sedlo s dutinou stavba od AU28-27 sama zpřesní (w28audit/heal.test.ts). Tady jde o hlášení tělesa, které opravit nejde – oprava je vypnutá.
-vi.mock("../w28audit/heal", async () => {
-  const { exactCheck } = await import("../check");
-  return { exactSound: exactCheck, soundOf: () => null };
-});
+vi.mock("../w28audit/heal-repair", () => ({ repair: () => null }));
 
 const sample = (n: string) => fs.readFileSync(path.join(__dirname, "vzorky", n), "utf8");
 type Run = Awaited<ReturnType<typeof runReal>>;

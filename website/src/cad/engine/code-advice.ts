@@ -91,6 +91,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "share.uncompressed": A(INFO, "outText"),
   "share.picked": A(INFO, "outText"),
   "share.store-off": A(INFO, "outText"),
+  "share.restricted": A("odkaz smí příjemce jen prohlížet: nic neukládej ani neexportuj a neobcházej to (snímek, přepis rozměrů do nového dílu); řekni uživateli, že právo může přidat odesílatel odkazu", "outText"),
   "share.link-broken": A("odkaz se příjemci neotevře: vytvoř ho znovu (sdílet úložiště dní N) a ověř (odkaz ověřit); nikdy ho nevydávej za funkční", "outText"),
   "share.link-unverified": A("úložiště odkazů teď není dostupné – nevydávej odkaz za ověřený ani za poškozený; ověř ho znovu, až bude úložiště dostupné (odkaz ověřit), nebo předej stav K POTVRZENÍ s odkazem neověřeným", "outText"),
   "share.store-unavailable": A("úložiště odkazů není dostupné: zopakuj později nebo použij sdílet odkazem; stav nahlas, odkaz nevytvářej externě", "outText"),

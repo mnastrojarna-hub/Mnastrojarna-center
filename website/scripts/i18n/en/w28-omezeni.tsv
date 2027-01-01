@@ -1,0 +1,75 @@
+. Příjemce odkaz otevře v prohlížeči bez instalace a registrace – může model prohlížet, otáčet, měřit, řezat a prohlédnout výkresy.	. The recipient opens the link in a browser without installing or registering – they can view, rotate, measure and section the model and look at the drawings.
+„{0}“: příjemce teď smí {1}	“{0}”: the recipient may now {1}
++ Jen prohlížet, bez uložení	+ View only, no saving
+Bez omezení – příjemce model má celý, dodatečně omezit nejde.	No restriction – the recipient has the whole model, it cannot be restricted afterwards.
+Co smí příjemce:	The recipient may:
+export souborů	export files
+Jde o	This is a
+jen prohlížení	view only
+Jen prohlížení	View only
+jen prohlížet	view only
+Jen prohlížet	View only
+Kopii si může uložit a upravovat.	They can save a copy and edit it.
+Model můžete otáčet, řezat, měřit a na zkoušku v něm mazat nebo kreslit; po zavření se to neuloží.	You can rotate, section and measure the model and delete or draw in it as a trial; nothing is kept after closing.
+Model si otočí, změří a na zkoušku v něm může mazat nebo kreslit, ale neodnese ho.	They can rotate and measure the model and delete or draw in it as a trial, but not take it away.
+Model uvidí jen v prohlížeči; uložit ani exportovat ho nemůže, dokud to nepovolíte	They see the model only in the browser; they cannot save or export it until you allow it
+Moje odkazy ({0})	My links ({0})
+odesílatel {0}	the sender {0}
+odesílatel odkazu	the sender of the link
+Odeslané odkazy z tohoto počítače: {0}	Links sent from this computer: {0}
+odkaz „{0}“ ({1}): příjemce teď smí {2}; otevřená okna to převezmou do minuty	link “{0}” ({1}): the recipient may now {2}; open windows take it over within a minute
+Odkaz je jen k prohlížení	The link is view only
+Odkaz je jen k prohlížení – {0} není povoleno. Povolit to může {1}.	The link is view only – not allowed: {0}. It can be allowed by {1}.
+odkaz jen k prohlížení: díl „{0}“ nemá hotový tvar – {1}	view-only link: part “{0}” has no finished shape – {1}
+Odkaz má omezení od odesílatele – otevřete ho přímo v CADu v prohlížeči.	The link is restricted by the sender – open it directly in the CAD in a browser.
+odkaz nemá další volby – vypíše poslední sdílený odkaz („odkaz ověřit [odkaz] [heslo X]“ ho ověří; „odkaz práva“ ukáže a změní, co příjemce smí; kopírovat, zpráva, whatsapp, e-mail, zneplatnit = tlačítka dialogu Sdílet); nový vytvoří „sdílet“	link has no further options – it prints the last shared link (“link verify [link] [password X]” verifies it; “link rights” shows and changes what the recipient may do; copy, message, whatsapp, email, revoke = buttons of the Share dialog); “share” creates a new one
+odkaz práva [kód] uložit, export, tisk, sdílet | vše | nic	link rights [code] save, export, print, share | all | none
+odkaz práva: nerozumím „{0}“ – {1}	link rights: “{0}” is not understood – {1}
+odkaz práva: odkaz „{0}“ z tohoto počítače neodešel – práva mění jen ten, kdo ho vytvořil	link rights: link “{0}” was not sent from this computer – only the one who created it can change the rights
+odkaz práva: žádný omezený odkaz z tohoto počítače – vytvoří ho „sdílet jen prohlížení“	link rights: no restricted link from this computer – “share view only” creates one
+Odkaz s omezením	Restricted link
+Odkaz už neplatí.	The link is no longer valid.
+Odkaz zatím dovolí jen prohlížení: {0}	For now the link allows viewing only: {0}
+Omezený odkaz potřebuje krátký odkaz přes úložiště na webu – celý dokument v odkazu omezit nejde.	A restricted link needs the short link through the web store – a whole document inside the link cannot be restricted.
+Omezený odkaz zatím nejde vytvořit: úložiště odkazů na webu je starší verze a práva příjemce neumí.	A restricted link cannot be created yet: the link store on the web is an older version and does not support recipient rights.
+omezený odkaz, příjemce smí: {0}	restricted link, the recipient may: {0}
+omezí příjemce krátkého odkazu: bez práv model jen prohlíží a zkouší, neuloží, neexportuje, nevytiskne ani nesdílí; „odkaz práva“ vypíše odeslané odkazy a práva změní i po odeslání (příjemce je převezme do minuty)	restricts the recipient of a short link: without rights they only view and try things out, they cannot save, export, print or share; “link rights” lists the sent links and changes the rights even after sending (the recipient takes them over within a minute)
+Otevřete ho v novém okně prohlížeče. V tomhle máte rozdělanou práci, která se neukládá, a prohlížení by ji zavřelo.	Open it in a new browser window. This one holds work in progress that is not being saved, and viewing would close it.
+Postup tvorby v odkazu není.	The link does not contain the feature history.
+Povolit navíc (živě se posílá celý projekt i s postupem tvorby; snímku obrazovky zabránit nejde):	Also allow (live sharing sends the whole project including its feature history; screenshots cannot be prevented):
+Pozvánka má omezení – otevřete ji v prohlížeči; příkazový řádek a agent se s ní nepřipojí.	The invitation is restricted – open it in a browser; the command line and the agent cannot join with it.
+Práva k odkazu se změnila – teď smíte: {0}	The rights of the link have changed – you may now: {0}
+Práva můžete změnit i po odeslání, snímku obrazovky ale zabránit nejde.	You can change the rights after sending, but screenshots cannot be prevented.
+práva odkazu: mezitím je změnilo jiné okno – otevřete seznam znovu	link rights: another window changed them in the meantime – open the list again
+práva odkazu: odkaz „{0}“ byl odeslán bez omezení – příjemce už model má celý; omezit jde jen nový odkaz	link rights: link “{0}” was sent without restriction – the recipient already has the whole model; only a new link can be restricted
+práva odkazu: odkaz „{0}“ nenese postup tvorby, úpravy dodatečně povolit nejde – pošlete nový odkaz	link rights: link “{0}” does not contain the feature history, editing cannot be allowed afterwards – send a new link
+práva odkazu: odkaz už neplatí	link rights: the link is no longer valid
+práva odkazu: úložiště neodpovídá – práva zůstala, jak byla; zkuste to znovu	link rights: the store does not respond – the rights stayed as they were; try again
+práva odkazu: úložiště odkazů není nastavené	link rights: no link store is set
+práva odkazu: úložiště změnu odmítlo ({0}) – práva zůstala, jak byla	link rights: the store refused the change ({0}) – the rights stayed as they were
+Práva pozvánky se nezměnila – úložiště neodpovědělo, zkuste to znovu.	The rights of the invitation did not change – the store did not respond, try again.
+Práva pozvánky změněna – účastník je převezme do minuty.	The rights of the invitation changed – the participant takes them over within a minute.
+Prohlížeč má vypnuté úložiště karty, bez něj se odkaz s omezením otevřít nedá.	The browser has tab storage turned off; a restricted link cannot be opened without it.
+příjemce smí: {0}	the recipient may: {0}
+sdílet [celý projekt] [model|výkres] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9] [jen prohlížení|smí uložit, export, tisk, sdílet, upravovat] [dní N|bez omezení] [heslo X] [od "Jméno"]	share [whole project] [model|drawing] [only drawings|parts|assemblies|"Name"|#3|#5-#9] [view only|allow save, export, print, share, edit] [days N|unlimited] [password X] [from "Name"]
+sdílet dál	share further
+sdílet smí: chybí, co příjemce smí (uložit, export, tisk, sdílet, upravovat)	share allow: say what the recipient may do (save, export, print, share, edit)
+share: rights je seznam z {0}; prázdný = jen prohlížení	share: rights is a list of {0}; empty = view only
+Smí navíc: {0}.	They may also: {0}.
+smíte: {0}	you may: {0}
+snímku obrazovky zabránit nejde	screenshots cannot be prevented
+ten, kdo vede relaci	the one leading the session
+tisk a PDF	print and PDF
+Úložiště odkazů teď neodpovídá, proto platí jen prohlížení.	The link store does not respond now, so viewing only applies.
+Uložit ani exportovat ho nemůže.	They cannot save or export it.
+uložit kopii	save a copy
+upravovat (s postupem tvorby)	edit (with feature history)
+vše (odkaz bez omezení)	everything (link without restriction)
+Výkresy ({0})	Drawings ({0})
+Výkresy z odkazu	Drawings from the link
+Výsledný tvar	Finished shape
+Zavřít prohlížení	Close viewing
+živá relace	live session
+#!dynamic
+odkaz je jen k prohlížení – akci nepovolil odesílatel: {0}	the link is view only – the sender has not allowed the action: {0}
+odkaz smí příjemce jen prohlížet: nic neukládej ani neexportuj a neobcházej to (snímek, přepis rozměrů do nového dílu); řekni uživateli, že právo může přidat odesílatel odkazu	the recipient may only view this link: do not save or export anything and do not work around it (screenshot, copying dimensions into a new part); tell the user that the sender of the link can add the right

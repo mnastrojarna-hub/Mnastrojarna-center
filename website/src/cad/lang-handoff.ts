@@ -1,4 +1,5 @@
 import { noteBug } from "./w28hlaseni/quiet";
+import { keepsWork } from "./w28omezeni/gate";
 
 /**
  * QA3-B117 (vlna 24, kolo 2): přepnutí jazyka znovu načte aplikaci na jiné adrese (/en/cad/…). V režimu „Neukládat“
@@ -15,6 +16,7 @@ type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /** Uloží předávku; false = nevešla se (kvóta) nebo úložiště není – volající se pak zeptá na zahození. */
 export function writeHandoff(store: Store | null, active: string, tabs: HandoffTab[], now = Date.now()): boolean {
+  if (!keepsWork()) return false; // omezený odkaz (SO28): nová stránka ho otevře znovu z odkazu
   if (!store || !tabs.length) return false;
   try {
     store.setItem(LANG_HANDOFF_KEY, JSON.stringify({ v: 1, at: now, active, tabs } satisfies LangHandoff));

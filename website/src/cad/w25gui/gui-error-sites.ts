@@ -86,6 +86,7 @@ export const GUI_ERROR_SITES = {
   "sketch.draft-annot": { area: "sketch", file: "draft/ui-annot.tsx", line: "2d text" },
   "sketch.draft-scale": { area: "sketch", file: "draft/ui-layout.tsx", line: "2d měřítko" },
   // výkres
+  "drawing.reattach": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres kóta" },
   "drawing.rows": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres kóty zarovnat" },
   "drawing.compute": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres list" },
   "drawing.title-import": { area: "drawing", file: "w28razitko/title-designer.tsx", line: "výkres vzhled-razítka dovoz" },
@@ -99,6 +100,7 @@ export const GUI_ERROR_SITES = {
   "import.draft-insert": { area: "import", file: "draft/ui-io.tsx", line: "2d vložit" },
   // sdílení
   "share.create": { area: "share", file: "share-dialog.tsx", line: "sdílet odkaz" },
+  "share.rights": { area: "share", file: "w28omezeni/sent-list.tsx", line: "odkaz práva" },
   "share.revoke": { area: "share", file: "share-dialog.tsx", line: "sdílet odkaz smazat" },
   "share.origin": { area: "share", file: "share-origin-badge.tsx", line: "odkaz ověřit" },
   "share.live": { area: "share", file: "live/use-live.ts", line: "sdílet stav" },

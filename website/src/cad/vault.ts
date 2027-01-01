@@ -1,5 +1,6 @@
 import { tr } from "./i18n";
 import { noteBug } from "./w28hlaseni/quiet";
+import { keepsWork } from "./w28omezeni/gate";
 /**
  * Úložiště rozpracované práce v prohlížeči – ochrana dokumentace (NDA).
  *
@@ -168,7 +169,7 @@ export function disableEncrypted() {
 
 /** Uloží text pod klíčem – jen v režimu „encrypted“ a odemčeno; jinak se nic neuloží. */
 export async function vaultSet(k: string, text: string): Promise<void> {
-  if (persistMode() !== "encrypted" || !key) return;
+  if (persistMode() !== "encrypted" || !key || !keepsWork()) return;
   try {
     ls()?.setItem(k, await encryptText(key, text));
   } catch (bug0) {
