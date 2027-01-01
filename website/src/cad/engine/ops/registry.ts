@@ -15,6 +15,7 @@ import type { ReportBuilder } from "../protocol";
 import type { RunOptions } from "../protocol-types";
 import type { StrictState } from "../strict";
 import { beginSheetRun, noteSheetOp } from "../../w26menu/refused-sheet";
+import { noteDelete, repeatedDelete } from "../../w28behy/repeat";
 import type { Workspace } from "../workspace";
 
 export type OpKind = AgentOp["k"];
@@ -142,10 +143,21 @@ export async function runEngineOp(op: AgentOp, ctx: OpCtx): Promise<boolean> {
     const sheet = error !== undefined && d.drawings?.length ? (d.drawings[(await import("../../drawing-agent")).activeSheetIndex(d)]?.id ?? null) : null;
     noteSheetOp(op, { ws: ctx.ws, report: ctx.report, line: op.line, srcLines: ctx.run.srcLines, doc: d, sheet, ...(error !== undefined ? { error } : {}) });
   };
+  const said = (d: typeof ctx.run.doc | undefined) => ({ ws: ctx.ws, report: ctx.report, src: ctx.run?.srcLines?.[op.line - 1], line: op.line, doc: d! });
+  const tell = (text: string) => void (ctx.log ? ctx.log.coded(op.line, "msg.note", { text, doc: ctx.run.doc.name }) : ctx.report.code("msg.note", { line: op.line, text, doc: ctx.run.doc.name }));
+  const target = ctx.run?.doc; // mazání se pamatuje k dokumentu, na kterém začalo
   try {
     await h(op as OpOf<OpKind>, ctx);
     await sheetOp();
+    const again = target && ctx.ws ? noteDelete(op, said(target)) : null; // AU28-17
+    if (again) tell(again);
   } catch (e) {
+    const done = target && ctx.ws ? repeatedDelete(op, { ...said(target), error: e }) : null; // AU28-17: totéž už je smazané
+    if (done) {
+      await sheetOp();
+      tell(done);
+      return true;
+    }
     await sheetOp(e ?? new Error("?"));
     throw e;
   } finally {

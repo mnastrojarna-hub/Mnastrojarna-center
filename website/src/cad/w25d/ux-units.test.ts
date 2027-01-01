@@ -157,6 +157,14 @@ describe("CLI: mezikrok zakázky a relace po STOP (T02 / T04)", () => {
     expect(sessionAfterRun(rb(true), true, prev, () => snap)).toBe(prev);
     expect(sessionAfterRun(rb(true), true, null, () => snap)).toBeUndefined();
     expect(log).toEqual(["session.kept", "session.not-saved"]);
+    // AU28-17: živá relace (mcp, serve) řekne, po který řádek je hotovo – netvrdí, že se změny nedrží
+    const live = (doneTo: number | null) => {
+      const said: [string, unknown][] = [];
+      sessionAfterRun({ stopped: true, doneTo, code: (c: string, o: unknown) => void said.push([c, o]) } as never, true, null, () => snap, true);
+      return said;
+    };
+    expect(live(7)).toEqual([["session.in-memory", { args: [7] }]]);
+    expect(JSON.stringify(live(null))).toContain("beze změny");
     for (const c of ["session.kept", "session.not-saved", "out.job-interim"]) expect(CODES.find((d) => d.code === c)?.level).toBe("note");
   });
 });

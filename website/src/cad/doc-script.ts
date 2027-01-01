@@ -65,6 +65,7 @@ import type { Direction, Ref } from "./refs";
 import { colorScript, mbdScript } from "./w28bezvykresu/script";
 import type { CadDoc, DrawingDoc, Feature, Mate, MateRef, SketchConstraint, SketchDim, SketchEntity, SketchRef, Vec3 } from "./types";
 import { noteBug } from "./w28hlaseni/quiet";
+import { lostText, manualDims, type LostItem } from "./w28behy/script-dims";
 import { chainScript } from "./w28pohyb/chain-drive";
 import { chainLinks } from "./w28pohyb/chain-follow";
 
@@ -97,6 +98,8 @@ export type DocScriptOptions = {
    * Bez nich převodník vynechá jen klíče, které na listu podle voleb být nemohou, a ohlásí, že zbytek jádrem ověřený není.
    */
   genKeys?: Record<string, string[]>;
+  /** ruční kóty listů zapsat příkazy `výkres kóta` (výchozí ano); deník akcí okna (job-gui.ts) je nezapisuje */
+  manualDims?: boolean;
   /** poznámky volajícího (co ověřilo jádro) – přidají se k poznámkám převodníku i do komentáře skriptu */
   notes?: string[];
 };
@@ -117,7 +120,7 @@ export type ScriptStats = {
   lines: number;
   bytes: number;
 };
-export type DocScript = { text: string; notes: string[]; stats: ScriptStats };
+export type DocScript = { text: string; notes: string[]; stats: ScriptStats; /** položky, které v textu nejsou, po jedné (AU28-12) */ lost: LostItem[] };
 
 type SketchF = Extract<Feature, { type: "sketch" }>;
 type Rec = Record<string, unknown>;
@@ -555,6 +558,8 @@ class Ctx {
   genKeys: Record<string, string[]>;
   out: string[] = [];
   notes: string[] = [];
+  manualDims: boolean;
+  lost: LostItem[] = [];
   noteSet = new Set<string>();
   /** čítače automatických názvů – stejné jako v `parseAgentText` (na celý skript) */
   counts: Record<string, number> = {};
@@ -567,6 +572,7 @@ class Ctx {
     this.names = o.names ?? "auto";
     this.sigs = o.sigs === "drop" ? "drop" : "keep";
     this.comments = o.comments !== false;
+    this.manualDims = o.manualDims !== false;
     this.deletedDims = o.deletedDims ?? {};
     this.genKeys = o.genKeys ?? {};
   }
@@ -1876,7 +1882,11 @@ function emitDrawings(c: Ctx, doc: CadDoc, name = doc.name) {
       c.sum("editedDims", edited);
       c.sum("editedSheets");
     }
-    if (ann.length - auto) {
+    if (c.manualDims) {
+      const m = manualDims(s, c.sheetOut);
+      for (const l of m.lines) c.line(l);
+      c.lost.push(...m.lost);
+    } else if (ann.length - auto) {
       c.sum("manualAnn", ann.length - auto);
       c.sum("manualSheets");
     }
@@ -2497,6 +2507,8 @@ export function docToScript(doc: CadDoc, opts: DocScriptOptions = {}): DocScript
   if (S.smartOff) c.note(tr("smazané vygenerované kóty výkresů ({0} na {1} listech) se po „kótovat chytře“ vrátí – jejich id umí určit jen jádro (export v aplikaci je smaže příkazem výkres smazat a…)", S.smartOff, S.smartOffSheets));
   if (S.editedDims) c.note(tr("úpravy vygenerovaných kót (tolerance, vlastní text, revize) se do skriptu nepřenášejí: {0} na {1} listech – doplňte je příkazem výkres tolerance <kóta> <tolerance>", S.editedDims, S.editedSheets));
   if (S.manualAnn) c.note(tr("ruční kóty a značky výkresu se do skriptu nepřenášejí: {0} na {1} listech", S.manualAnn, S.manualSheets));
+  if (c.lost.length) c.note(tr("ruční kóty a značky, které ve skriptu nejsou ({0}): {1}", c.lost.length, c.lost.map(lostText).join(" · ")));
+  if (c.manualDims && (doc.job || doc.autoJob)) c.note(tr("zakázka, její deník a doklad původu: skript založí nový dokument a původ tohoto dílu neprokáže – na předání s původem pošli soubor .mcad (uložit)"));
   if (S.propsLost) c.note(tr("popisové údaje (autor, revize, poznámka) se nastavují razítkem výkresu – {0} dokumentů bez výkresu je do skriptu nepřenese", S.propsLost));
   if (fin.errors.length) c.note(tr("skript se nepřečetl bez chyb ({0}): {1}", fin.errors.length, fin.errors.slice(0, 3).join(" · ")));
   if (!fin.namesOk) c.note(tr("názvy některých prvků se po přečtení skriptu mohou lišit (stejné názvy v jednom dílu)"));
@@ -2511,7 +2523,7 @@ export function docToScript(doc: CadDoc, opts: DocScriptOptions = {}): DocScript
   }
   c.stats.lines = text.split("\n").length - 1;
   c.stats.bytes = new TextEncoder().encode(text).length;
-  return { text, notes: c.notes, stats: c.stats };
+  return { text, notes: c.notes, stats: c.stats, lost: c.lost };
 }
 
 /** Jednořádkové shrnutí pokrytí pro protokol: „183 prvků: 181 vlastním příkazem, 2 obecným příkazem prvek, 0 jako JSON“. */

@@ -27,6 +27,12 @@ describe.each([["zakázka", 'zakázka začít model "Z"\n'], ["bez zakázky", ""
   }, 180_000);
 });
 
+it("✗ zápisu na pozdějším řádku jiného dílu neznehodnotí dřívější výstup prvního", async () => {
+  const r = await runReport(new MemoryWorkspace(), `zakázka začít model "Z"\n${PART("A")}\nvýkres export pdf "a.pdf"\n${PART("B")}\nvýkres kóta nesmysl\nvýkres export pdf "b.pdf"`, host());
+  const open = (doc: string) => r.entries.filter((e) => e.code === "drawing.output-working" && e.doc === doc && /není na listu/.test(e.text)).length;
+  expect([open("A"), open("B")]).toEqual([0, 1]);
+}, 180_000);
+
 it("nový běh zakázky: bod zůstane u A a přejmenování ho neztratí", async () => {
   const ws = new MemoryWorkspace();
   await runReport(ws, `zakázka začít model "Z"\n${PART("A")}\n${BAD[0]}\n${PART("B")}`, host());

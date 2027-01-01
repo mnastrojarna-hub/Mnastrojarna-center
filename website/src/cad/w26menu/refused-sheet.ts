@@ -15,7 +15,8 @@
  * s `předat` by jinak z téhož listu udělal HOTOVO. Bod zruší oprava téže věci, `předat odblokovat` (zapíše se do deníku),
  * nebo nová zakázka.
  */
-import type { AgentOp } from "../agent";
+import { parseAgentText, type AgentOp } from "../agent";
+import { docAt } from "../w28behy/file-state";
 import type { DrawingCmd } from "../agent-drawing";
 import type { CadDoc } from "../types";
 import { jobOf, type CadJob } from "../job";
@@ -136,7 +137,11 @@ function unread(run: Run, d: DocRef): Omit<Refused, "doc">[] {
   const out: Omit<Refused, "doc">[] = [];
   for (const e of (run.report as OpOutcome["report"]).entries) {
     if (e.level !== "error" || !e.code?.startsWith("parse.") || e.line === null || e.line < (run.withdrawnAt ?? 0)) continue;
-    const doc = run.at.filter((x) => x.line < e.line!).at(-1)?.doc;
+    const last = run.at.filter((x) => x.line < e.line!).at(-1);
+    // řádek teprve přijde (✗ zápisu je známé předem): mezi tím může běh přejít na jiný dokument – rozhodne text skriptu
+    const ahead = last && run.at.at(-1) === last ? parseAgentText((run.src ?? []).map((l, i) => (i >= last.line && i < e.line! - 1 ? l : "")).join("\n")).ops : [];
+    const moved = ahead.some((o) => o.k === "new" || o.k === "asm" || o.k === "open" || o.k === "doc");
+    const doc = moved ? docAt(ahead, e.line)?.trim().toLowerCase() : last?.doc; // neznámý dokument = bod platí všem
     if (doc && doc !== keyOf(d)) continue; // řádek před prvním příkazem nejde přiřadit – zůstane otevřený všem
     const src = run.src?.[e.line - 1]?.trim();
     const w = word(src);

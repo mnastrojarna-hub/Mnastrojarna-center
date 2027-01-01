@@ -808,12 +808,12 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 | AU28-09 | Po změně modelu nabídnout nové navázání kóty | změna průměru, kóta se znovu odvodí | A |
 | AU28-10 | Opakovaný export malého dílu staví celou zakázku (koule 142 s STEP, 132 s PDF) | export nezměněného dílu v zakázce do 15 s – **HOTOVO (`w28behy/replay-slice.test.ts`): koule v zakázce s těžkými díly STEP + PDF 138–207 s → 4,2 s; přehrává se jen historie dílu, při neshodě celý deník** | B |
 | AU28-11 | Hotový soubor a odkaz ohlásit hned; překročení paměti po uložení | odkaz v protokolu před závěrečnou kontrolou, chyba nese poslední uložený soubor – **HOTOVO (`w28behy/early.test.ts`): hotové soubory a odkazy po 3 s na stderr a ve stavu úlohy MCP, zásah hlídače nese uložený soubor, revizi, otisk a odkaz** | B |
-| AU28-12 | Původ dílu při předání mezi agenty, seznam ztrát u převodu do textu | převod vypíše nepřenesené kóty | B |
+| AU28-12 | Původ dílu při předání mezi agenty, seznam ztrát u převodu do textu | převod vypíše nepřenesené kóty – **HOTOVO (`w28behy/script-dims.test.ts`): skript nese ruční kóty, zbytek vypíše po jedné (co, kde, proč); .mcad v jiné relaci původ prokáže** | B |
 | AU28-13 | Věrnost modelu a materiál u řemene a ozubení | kusovník a hmotnost řeknou „zjednodušeno, materiál neurčen“ | hlavní (RE28) |
 | AU28-14 | Napínací kladka potichu pootočí řemenice | volba držet polohu, vypsaná stará a nová poloha | hlavní (RE28) |
 | AU28-15 | „Vyhovuje“ bez rozsahu; úloha pevnosti a proudění se s modelem neuloží | otevřený model úlohu znovu spočítá | hlavní |
-| AU28-16 | Neúplná kontrola kolizí vypadá jako hotová, nejde pokračovat | vypsané nevyřešené páry a pokračování od nich | B |
-| AU28-17 | Opakovaný příkaz po přerušení | druhé smazání téhož není chyba | B |
+| AU28-16 | Neúplná kontrola kolizí vypadá jako hotová, nejde pokračovat | vypsané nevyřešené páry a pokračování od nich – **HOTOVO (`w28behy/clash-open.test.ts`): hláška, výpis, řádek D, `stav`, otevřené body výkresu i titulek okna uvádějí nevyřešené páry; pokračování dojde ke stejnému výsledku** | B |
+| AU28-17 | Opakovaný příkaz po přerušení | druhé smazání téhož není chyba – **HOTOVO (`w28behy/repeat.test.ts`): doložené opakované smazání = poznámka, ne ✗; u pořadových čísel řekne, že zmizela další položka** | B |
 | AU28-18 | Popsat všechny síťové cíle a obsah hlášení v návodu a pluginu | seznam v `mcad help` a v popisu pluginu | hlavní – HOTOVO (vydání 26) |
 | AU28-19 | **`výkres auto` zahodí zadanou toleranci (JS9, H7)** | tolerance, drsnost i základny přežijí třikrát auto, změnu formátu, uložení a otevření | hlavní – HOTOVO (vydání 26) |
 | AU28-20 | **Kóta k díře, kterou pozdější řez odstranil** | díra celá, rozříznutá, částečná, pryč | hlavní – HOTOVO (vydání 26) |

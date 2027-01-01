@@ -4,3 +4,31 @@ odkaz {0}	link {0}
 odkaz je hotový: {0}	the link is ready: {0}
 odkaz ověřen {0}	link verified {0}
 poslední uložený soubor {0} platí a jde otevřít	the last saved file {0} is valid and can be opened
+na řádku {0} tohoto běhu	on line {0} of this run
+v předchozím běhu, řádek {0}	in the previous run, line {0}
+podle deníku zakázky {0}, řádek {1}	according to the job journal {0}, line {1}
+„{0}“ už proběhlo {1}; v dokumentu „{2}“ ta položka není a nic se nezměnilo. Nejspíš jde o opakovaný skript – pokračuj dalším řádkem. ({3})	“{0}” was already done {1}; the item is not in document “{2}” and nothing changed. This is most likely a repeated script – continue with the next line. ({3})
+„{0}“ už jednou proběhlo {1}. Položky se po smazání přečíslovaly, takže teď zmizela další v pořadí. Pokud šlo jen o opakovaný skript, vrať ji příkazem zpět.	“{0}” was already done once {1}. Items are renumbered after deletion, so the next one was deleted now. If this was only a repeated script, restore it with the undo command.
+ … a dalších {0}	 … and {0} more
+kontrola kolizí NENÍ hotová: z {0} dvojic má výsledek {1} ({2}), {3} nemá, protože došel čas. Chybí: {4}. Pokračuj příkazem kolize pokračovat (spočítá jen chybějící), celý seznam dá kolize seznam bez výsledku nebo kolize export.	the clash check is NOT finished: {1} of {0} pairs have a result ({2}), {3} do not because time ran out. Missing: {4}. Continue with clash continue (it computes only the missing ones); clash list unresolved or clash export gives the full list.
+Dvojice bez výsledku: {0} z {1} – dopočítá je kolize pokračovat	Pairs without a result: {0} of {1} – clash continue computes them
+  … a dalších {0} (celý seznam v tabulce CSV)	  … and {0} more (full list in the CSV table)
+Kolize (zkontrolováno {0}): výsledek má všech {1} dvojic	Clashes (checked {0}): all {1} pairs have a result
+kolize seznam: neznámá třída „{0}“ – skutečné, nevyhodnotitelné, závit, pod hlavou, dotyk, pracovní, závady, bez výsledku, vše	clash list: unknown class “{0}” – real, undetermined, thread, underhead, touch, work, faults, unresolved, all
+kontrola kolizí sestavy není hotová ({0} dvojic bez výsledku) – kolize pokračovat	the clash check of the assembly is not finished ({0} pairs without a result) – clash continue
+NEÚPLNÉ: {0} dvojic bez výsledku, pokračuj příkazem kolize pokračovat	INCOMPLETE: {0} pairs without a result, continue with clash continue
+druh kóty	dimension type
+osa nebo značka středu	centre line or centre mark
+obláček revize	revision cloud
+popis	callout
+předpona	prefix
+kótu v tomhle pohledu příkaz výkres kóta nezapíše	the drawing dimension command cannot write a dimension in this view
+převodník tenhle druh nezapisuje	the converter does not write this type
+kóta se přenese bez údajů: {0}	the dimension is transferred without: {0}
+po přečtení je doplň na kótě {0} (výkres tolerance, výkres upravit)	add them to dimension {0} after reading (drawing tolerance, drawing edit)
+ruční kóty a značky, které ve skriptu nejsou ({0}): {1}	manual dimensions and marks missing in the script ({0}): {1}
+zakázka, její deník a doklad původu: skript založí nový dokument a původ tohoto dílu neprokáže – na předání s původem pošli soubor .mcad (uložit)	job, its journal and proof of origin: the script creates a new document and does not prove the origin of this part – to hand it over with its origin, send the .mcad file (save)
+skript NENÍ úplná kopie: chybí v něm {0} ručních kót a značek – {1}. Celý dokument přenese soubor .mcad (uložit).	the script is NOT a full copy: {0} manual dimensions and marks are missing – {1}. The .mcad file (save) carries the whole document.
+zdroj kóty	dimension source
+desetinná místa	decimal places
+běh skončil STOP dřív, než se provedl první řádek – relace je beze změny; oprav řádek a pošli skript znovu celý	the run ended with STOP before the first line was executed – the session is unchanged; fix the line and send the whole script again

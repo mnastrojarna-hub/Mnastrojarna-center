@@ -200,6 +200,8 @@ předat pdf step
 ### Velká sestava – kolize po částech, pohyb jedné skupiny, diagram kanálů
 
 - \`kolize limit 120\` skončí nejpozději po zadaných sekundách a napíše pokrytí (\`Pokrytí 62 % …\`) s ⚠ \`clash.incomplete\`.
+  Hláška jmenuje první chybějící dvojice, všechny vypíše \`kolize seznam bez výsledku\` (JSON \`data.pairs\`, \`resolved\`, \`open\`, \`items\`);
+  řádky D a Σ nesou \`open=N\`. Dokud je \`open\` větší než 0, kontrola není hotová – \`kolize pokračovat\` počítá jen chybějící dvojice.
   Neúplná kontrola **není** „bez kolizí“. \`kolize pokračovat 120\` dopočítá jen zbylé dvojice; \`kolize export "kolize.csv"\`
   zapíše celou tabulku (dvojice, objem průniku, místo, důvod u nevyhodnocených).
 - \`pohyb skupina "Šnek" "Kolo"\` omezí kontrolu kolizí studie na jmenované díly a díly s nimi spojené vazbami; protokol
@@ -2634,7 +2636,9 @@ Data ▸ Export ▸ Textový skript (.txt).
   vazba s plochou v podsestavě; pohled, řez, detail, částečný řez a přerušení, jejichž základní pohled na listu není
   (vypnutý pohled – aplikace je drží, ale nekreslí); vygenerované kóty výkresu vznikají znovu příkazem \`kótovat chytře\`
   (nová id; kóty, které jste smazali, smaže skript znovu – \`výkres smazat a3 a8\`), jejich ruční úpravy (tolerance)
-  a ruční kóty / značky je třeba doplnit (\`výkres tolerance …\`); komponenty z importovaných souborů a podsestavy; barvy
+  je třeba doplnit (\`výkres tolerance …\`). Ruční kóty pravoúhlých pohledů se zapíší příkazem \`výkres kóta …\`; co zapsat nejde
+  (drsnost, základna, popis, tolerance ruční kóty), vypíše ⚠ „skript NENÍ úplná kopie“ po jedné a JSON \`data.lost\` (co, list, pohled,
+  proč). Zakázka a doklad původu se do textu nepřenáší – díl s původem předej souborem .mcad, \`zakázka ověřit\` ho u příjemce prokáže; komponenty z importovaných souborů a podsestavy; barvy
   těles a ploch, podklady skic; 2D výkres se zapíše jako jeden řádek JSON.
 
 ### Vygenerované kóty celkových rozměrů a pozice textem
@@ -4079,7 +4083,8 @@ konci skriptu – konzole prohlížeče i CLI dají pro týž skript stejný vý
 - chyba nebo varování **rozboru** (✗/⚠ na přísném řádku): neprovede se nic, vypíšou se všechny;
 - za běhu **první ⚠ nebo ✗ zastaví** (konzole: „■ přísný režim: zastaveno na řádku N (kód)“, CLI hlavička \`STOP\`, JSON
   \`stopped\`, kód ukončení 2); výstupy \`--formats\` se nezapíšou a **relace se nezmění** (atomicky): s \`--resume\` zůstane
-  \`session.mcad-ws\` ve stavu před během (ℹ \`session.kept\`), bez něj se nezapíše (ℹ \`session.not-saved\`) – oprav řádek
+  \`session.mcad-ws\` ve stavu před během (ℹ \`session.kept\`), bez něj se nezapíše (ℹ \`session.not-saved\`; v \`mcad mcp\` a \`mcad serve\`
+  řádky před STOP v otevřené relaci zůstávají provedené, ℹ \`session.in-memory\` řekne po který) – oprav řádek
   a spusť znovu; \`--formats none\` relaci zapíše vždy (další běh \`--resume\`);
 - model se staví **po každé operaci**, která ho změnila (bez sítě, přírůstkově) – zastaví se na řádku prvku;
 - list výkresu se spočítá **po bloku** po sobě jdoucích příkazů \`výkres …\` (a při \`výkres list …\`), varování listu jdou na
@@ -4964,6 +4969,9 @@ O https://www.mnastrojarna.cz/cad#s=1d.RY9BTsQwEAS_gvo8SE5WIWG-wBOiHIZ4FhkltmUb7
   = prošel svou kontrolou a jeho dokument nemá žádné ✗, \`own=open\` = soubor je zapsaný, ale ✗ je v jeho dokumentu, \`own=fail\` =
   neprošel kontrolou. Bez \`own\` nejde ✗ přiřadit dokumentu. Vyžádaný soubor, který nevznikl, zůstává v soupisu:
   \`F pdf "vyber.pdf" 0B written=no at=L10 why=drawing.dims-incomplete\` – oprav řádek L10 a export zopakuj; JSON \`unwritten\`.
+- **Opakovaný skript po přerušení.** Smazání, které na tomto dokumentu už prokazatelně proběhlo (tento běh, předchozí běh okna, deník zakázky),
+  není podruhé chyba: \`ℹ … už proběhlo …, nic se nezměnilo\`. Překlep a jiný název zůstávají ✗. Položky s pořadovým číslem
+  (\`výkres přerušení smazat 1\`, \`sestava vazba 1 smazat\`) se po smazání přečíslují – opakovaný řádek smaže další a řekne to; vrátí ji \`zpět\`.
 - **Záznam každého běhu** (CLI, \`mcad mcp\`, \`mcad serve\`): \`<out>/.mcad-behy/posledni.json\` = poslední dokončený běh (číslo, stav, soubory
   s otiskem a revizí, soubory, které nevznikly, odkazy, \`full_protocol\` = název plného protokolu, nebo \`null\`); starší běhy jsou vedle pod
   svým číslem. \`protocol-full.txt\` je vždy jen z posledního běhu, a když ho běh nemá, ve složce není.

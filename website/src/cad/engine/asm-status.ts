@@ -14,6 +14,7 @@ import { staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
 import { motionStatusOf, motionStoreOf } from "../motion-cache";
 import { apply3, rotMatrix, sourceKey } from "../assembly";
 import { clashStale, countClasses } from "../clash-class";
+import { openPairs } from "../w26pohyb/clash-opts";
 import { entryClashes, statusPairs } from "../clash-report";
 import type { DrawingExtras } from "../drawing-agent";
 import type { MateStatus } from "../mates";
@@ -185,7 +186,7 @@ export function asmStatusOf(ws: Workspace, doc: CadDoc, key: string, all: Leaf[]
     massKg: known ? mass : undefined,
     ...(known && massUnknown ? { massUnknown } : {}),
     ...(known && massSoft ? { massAssumed: massSoft } : {}),
-    clash: clash ? { count: clash.res.length, pairs: statusPairs(cls, doc), classes: countClasses(cls), at: clash.at, ...(clashStale(clash, doc) ? { stale: true } : {}) } : null,
+    clash: clash ? { count: clash.res.length, pairs: statusPairs(cls, doc), classes: countClasses(cls), at: clash.at, ...(openPairs(clash) ? { open: openPairs(clash) } : {}), ...(clashStale(clash, doc) ? { stale: true } : {}) } : null,
     mates: ws.asm.mateStatus.get(key),
     // stav vazeb spočítaný pro jiný stav sestavy (nebo pro polohy po přepočtu, které dokument nemá) – nikdy jako platný
     ...((doc.mates ?? []).length && mateStatusState(ws, key, doc).state === "stale" ? { matesStale: true } : {}),

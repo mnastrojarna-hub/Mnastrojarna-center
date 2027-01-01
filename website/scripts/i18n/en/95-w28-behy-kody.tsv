@@ -1,0 +1,3 @@
+#!dynamic
+běh skončil STOP; řádky 1 až {0} zůstaly v otevřené relaci provedené – neopakuj je, oprav chybu a pošli skript až od dalšího řádku (soubor relace na disku se nezměnil)	the run ended with STOP; lines 1 to {0} stay done in the open session – do not repeat them, fix the error and send the script from the next line on (the session file on disk did not change)
+STOP: řádky před chybou v relaci platí – oprav chybný řádek a pošli skript až od něj	STOP: the lines before the error are valid in the session – fix the faulty line and send the script from it on
