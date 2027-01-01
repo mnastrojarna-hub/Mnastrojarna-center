@@ -393,7 +393,7 @@ turbína nemá žádný stupeň	die Turbine hat keine Stufe
 turbíny	Turbinen
 u mříže chybí tětiva	beim Gitter fehlt die Sehne
 u mříže chybí úhly lopatky	beim Gitter fehlen die Schaufelwinkel
-U obvodová	U Umfangsgeschwindigkeit
+U obvodová	U Umfang
 u sítě chybí průtok, pro který ztráta platí	beim Netz fehlt der Durchfluss, für den der Verlust gilt
 u vlastní poláry chybí Reynoldsovo číslo měření	bei der eigenen Polare fehlt die Reynoldszahl der Messung
 ucpaná	gesperrt
@@ -473,7 +473,7 @@ vzor je v seznamu příkazů u slova stroj	das Muster steht in der Befehlsliste 
 vzorec letu: spotřeba	Flugformel: Verbrauch
 vzorec letu: tah	Flugformel: Schub
 Vzorec, kterým let letadla počítá dvouproudový motor, se od tohoto oběhu liší v tahu nejvýš o {0} a ve spotřebě o {1}.	Die Formel, mit der der Flugbefehl ein Mantelstromtriebwerk rechnet, weicht von diesem Kreisprozess beim Schub höchstens um {0} und beim Verbrauch um {1} ab.
-w vůči lopatce	w relativ zur Schaufel
+w vůči lopatce	w relativ
 Za kompresorem	Hinter dem Verdichter
 zadej jeho průměr větší než průměr kola	seinen Durchmesser größer als den Raddurchmesser angeben
 zadej výšku od −1000 do 20 000 m	Höhe von −1000 bis 20 000 m angeben

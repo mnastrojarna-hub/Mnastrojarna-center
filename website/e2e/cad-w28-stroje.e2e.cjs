@@ -119,7 +119,7 @@ async function flow(b, name, opts, tap) {
   ok((await settled(p)) === 'error' && /spolehlivě změřit/.test(await p.locator(`${P} [role=alert]`).innerText()), `${name}: z holého válce se nic neodhadne ${log.length ? '' : '(díl nevznikl)'}`);
   await p.screenshot({ path: `${S}${name}-valec.png` });
   const made = String(await p.evaluate((t) => window.mcad.run(t), LISTY));
-  ok((await settled(p)) !== 'error' && /počet 3/.test(await p.locator(P).innerText()), `${name}: tři listy se z dílu změří ${/✗/.test(made) ? made.slice(-500) : ''}`);
+  ok((await settled(p)) !== 'error' && /počet 3/.test(await p.locator(P).innerText()), `${name}: tři listy se z dílu změří ${/^.*✗.*$/m.exec(made)?.[0] ?? ''}`);
   await view(p, '[data-turbo-verdict]');
   await p.screenshot({ path: `${S}${name}-dil.png` });
   await hit(p, '.cad-okno-btn[aria-label="Zavřít"]', tap);
