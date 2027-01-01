@@ -314,6 +314,17 @@ def status(args):
     if p["status"] == "RUNNING": print(run(pod, LOOK, must=False).strip())
 
 
+def peek(args):
+    """Reads only: the last lines of files in the results folder, e.g. `peek 'w2/*.out' lines=2`, with the count of processors and the load."""
+    pattern = next((a for a in args if "=" not in a), "*.out"); o = options([a for a in args if "=" in a], lines=2)
+    if any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_*?./-" for ch in pattern) or ".." in pattern or pattern.startswith("/"):
+        raise SystemExit("the pattern may hold only letters, digits and _ * ? . / - and must stay inside the results folder")
+    pod = machine(load())
+    print(run(pod, f"""cd {WORK} || exit 0
+echo "processors: $(nproc --all), load: $(cut -d' ' -f1-3 /proc/loadavg), card: $(nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader)"
+for f in {pattern}; do [ -f "$f" ] && echo "== $f: $(tail -n {int(o['lines'])} "$f" | cut -c1-200 | tr '\n' '|')"; done; true""", must=False).strip())
+
+
 def fetch(pod, path):
     """Copies one file from the machine (gzip, then base64 in pieces that fit the limit of one call)."""
     size = int(run(pod, f"gzip -c {path} > /tmp/out.gz && stat -c %s /tmp/out.gz").strip())
@@ -405,6 +416,6 @@ def check(args):
 
 
 if __name__ == "__main__":
-    commands = dict(check=check, probe=probe, up=up, status=status, pull=pull, watch=watch, export=export, extend=extend, restart=restart, down=down)
+    commands = dict(check=check, probe=probe, up=up, status=status, peek=peek, pull=pull, watch=watch, export=export, extend=extend, restart=restart, down=down)
     if len(sys.argv) < 2 or sys.argv[1] not in commands: raise SystemExit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])
