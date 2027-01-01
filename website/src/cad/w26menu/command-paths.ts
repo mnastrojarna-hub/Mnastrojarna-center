@@ -287,6 +287,7 @@ pneumatika návrh => u:pneu-panel.tsx#Návrh
 pneumatika kroky => u:pneu-panel.tsx#Kroky
 obvod => g:circuit
 soustava => g:system
+stroj => g:turbo
 hydraulika válec => u:flow-panel.tsx#Hydraulický válec
 hydraulika servo => u:hydro-panel.tsx#Servo
 hydraulika akumulátor => u:hydro-panel.tsx#Akumulátor

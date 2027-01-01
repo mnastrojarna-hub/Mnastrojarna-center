@@ -145,6 +145,13 @@ export default {
     cmd: "obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; čas 50 ms",
     note: "Je to výpočet, ne schválený návrh. Zapojení a ochrany kontroluje elektrikář s oprávněním.",
   },
+  turbo: {
+    what: "Spočítá vrtuli, ventilátor, kompresor, turbínu, čerpadlo a dvouproudový motor z rozměrů lopatek a otáček.",
+    when: "Když potřebujete tah, tlak, příkon a účinnost a vědět, jestli se proud neodtrhne nebo čerpadlo nekavituje.",
+    steps: ["Vyberte stroj a zadejte průměry, lopatky, otáčky a průtok nebo rychlost.", "U vrtule a ventilátoru jde vzít rozměry z otevřeného dílu; když změřit nejdou, okno řekne proč.", "Závěr řekne, co je na hraně; obrázek ukáže místo a tabulka čísla po listu nebo po stupních."],
+    cmd: "stroj vrtule průměr 1800 lopatek 2 tětiva 130 stoupání 1400 otáčky 2400 rychlost 40 m/s",
+    note: "Počítá jen podzvukové proudění a ustálený chod. Řádek pro příkazy let a soustava najdete u výsledku.",
+  },
   system: {
     what: "Spočítá v čase celou soustavu: regulátor, mechaniku, válce, motory a obvody, které se navzájem ovlivňují.",
     when: "Když záleží na souhře: dojede pohon včas a bez přejezdu, nerozkmitá se, jaká síla a proud při tom vzniknou?",

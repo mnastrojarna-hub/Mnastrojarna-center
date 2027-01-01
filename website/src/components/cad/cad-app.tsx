@@ -84,6 +84,7 @@ import { histStep } from "@/cad/agent-edit";
 import { carryOutputs, recordOutsideHistory, undoKeepOutputs } from "@/cad/history-outputs";
 import { resolveTab, type TabInfo } from "@/cad/agent-asm";
 import type { El as SystemEl } from "@/cad/w28soustava/model";
+import type { TurboCmd } from "@/cad/w28stroje/parse";
 import type { AsmEnv, PartFaces } from "@/cad/asm-agent";
 import { guideNow, loadGuide } from "@/cad/w28rychlost/guide-lazy";
 import { loadTips } from "@/cad/help/tips";
@@ -297,6 +298,7 @@ const FlowPanel = lazyPanel("flow-panel", () => import("./flow-panel").then((m) 
 const HydroPanel = lazyPanel("hydro-panel", () => import("./hydro-panel").then((m) => m.HydroPanel)); // vlna 28 (LT28-02): hydraulika v čase
 const PneuPanel = lazyPanel("pneu-panel", () => import("./pneu-panel").then((m) => m.PneuPanel)); // vlna 28 (LT28-03, PN28-05): pneumatika v čase a návrh válce
 const SystemPanel = lazyPanel("system-panel", () => import("./system-panel").then((m) => m.SystemPanel)); // vlna 28 (LT28-06): systémová simulace
+const TurboPanel = lazyPanel("turbo-panel", () => import("./turbo-panel").then((m) => m.TurboPanel)); // vlna 28 (SI28-08): točivé stroje
 const CircuitPanel = lazyPanel("circuit-panel", () => import("./circuit-panel").then((m) => m.CircuitPanel)); // vlna 28 (LT28-04): elektrický obvod
 const ClashPanel = lazyPanel("clash-panel", () => import("./clash-panel").then((m) => m.ClashPanel));
 const MotionLiveViews = lazyPanel("motion-live-views", () => import("./motion-live-views").then((m) => m.MotionLiveViews)); // živé pohledy studie (kolo 7b, bod 14)
@@ -545,6 +547,7 @@ export function CadApp() {
   const [pneuOpen, setPneuOpen] = useState(false);
   const [circuitOpen, setCircuitOpen] = useState(false);
   const [systemOpen, setSystemOpen] = useState(false);
+  const [turboOpen, setTurboOpen] = useState(false);
   const [heatOpen, setHeatOpen] = useState(false);
   const [tunnelOpen, setTunnelOpen] = useState(false);
   const [channelOpen, setChannelOpen] = useState(false);
@@ -1325,6 +1328,7 @@ export function CadApp() {
   /** hmotnost dílu do okna Soustava (LT28-06); dokument se vezme ten právě otevřený */
   const systemDoc = useRef<CadDoc | null>(null);
   const systemFill = useCallback(async (els: readonly SystemEl[]) => (await import("@/cad/w28soustava/mass")).fillMasses(els, systemDoc.current!, asmEnvRef.current(), (d) => cad.build(d)), []);
+  const turboFill = useCallback(async (cmd: TurboCmd) => (await import("@/cad/w28stroje/measure")).fillBlades(cmd, cad, systemDoc.current!), []);
   /** příkazy živé relace (`živě …`) provádí useLive níže (L5, K13) */
   const liveTextRef = useRef<(c: LiveCmd[]) => Promise<string>>(async () => "");
   /**
@@ -5016,6 +5020,7 @@ export function CadApp() {
           { id: "pneu", label: tr("Pneumatika"), icon: "pneu", tone: "tool", active: pneuOpen, onClick: () => setPneuOpen((v) => !v), hint: tr("pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků více válců") },
           { id: "circuit", label: tr("Elektrický obvod"), icon: "circuit", tone: "tool", active: circuitOpen, onClick: () => setCircuitOpen((v) => !v), hint: tr("napětí, proudy a výkony obvodu, průběhy v čase, úbytek napětí, jištění, motory") },
           { id: "system", label: tr("Soustava v čase"), icon: "system", tone: "tool", active: systemOpen, onClick: () => setSystemOpen((v) => !v), hint: tr("regulátor, mechanika, válce a motory v jednom výpočtu v čase: ustálení, přejezd, síly, energie") },
+          { id: "turbo", label: tr("Točivé stroje"), icon: "turbo", tone: "tool", active: turboOpen, onClick: () => setTurboOpen((v) => !v), hint: tr("vrtule, ventilátor, kompresor, turbína, čerpadlo a dvouproudový motor: tah, tlak, příkon, účinnost, odtržení a kavitace") },
         ],
       },
       {
@@ -5981,6 +5986,7 @@ export function CadApp() {
             {pneuOpen && <PneuPanel run={(t) => runAgentRef.current(t)} onClose={() => setPneuOpen(false)} />}
             {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
             {systemOpen && <SystemPanel key={`system:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={systemFill} onClose={() => setSystemOpen(false)} />}
+            {turboOpen && <TurboPanel key={`turbo:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={turboFill} onClose={() => setTurboOpen(false)} />}
             {strengthOpen && !isAsm && (
               <StrengthPanel
                 key={`strength:${docKeyNow}`}

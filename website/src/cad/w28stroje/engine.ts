@@ -26,6 +26,8 @@ export type EngineIn = {
 export const ENGINE0: Omit<EngineIn, "m" | "bpr" | "fpr" | "opr" | "T4"> = { h: 0, M: 0, lpr: 0, eF: 0.9, eL: 0.89, eH: 0.89, eTH: 0.89, eTL: 0.9, pd: 0.99, pb: 0.95, pn: 0.99, pnf: 0.985, etaB: 0.995, etaM: 0.99, fuel: 43.1e6, T4max: 0, Nmax: 105, idle: 25 };
 const [KC, KT, RG] = [1.4, 1.333, 287.05];
 const [CPC, CPT] = [(KC * RG) / (KC - 1), (KT * RG) / (KT - 1)];
+/** výhřevnost platí pro 25 °C, od ní se počítá i teplo vzduchu a spalin */
+const HOT = 298.15;
 const [EC, ET] = [(KC - 1) / KC, (KT - 1) / KT];
 
 export type Station = { id: "0" | "2" | "13" | "25" | "3" | "4" | "45" | "5"; T: number; p: number; m: number };
@@ -65,7 +67,7 @@ function build(e: EngineIn, air: Air, V: number, s: { fpr: number; lpr: number; 
   const T3 = T25 * s.hpr ** (EC / e.eH);
   const p3 = p2 * s.lpr * s.hpr;
   if (!(s.T4 > T3 + 50)) throw new TurboError(tr("teplota za kompresorem {0} K je skoro tak velká jako před turbínou", Math.round(T3)), tr("zmenši stlačení nebo zvětši teplotu před turbínou"));
-  const f = (CPT * s.T4 - CPC * T3) / (e.etaB * e.fuel - CPT * s.T4);
+  const f = (CPT * (s.T4 - HOT) - CPC * (T3 - HOT)) / (e.etaB * e.fuel - CPT * (s.T4 - HOT));
   const T45 = s.tauTH === undefined ? s.T4 - (CPC * (T3 - T25)) / (e.etaM * (1 + f) * CPT) : s.T4 * s.tauTH;
   const T5 = s.tauTL === undefined ? T45 - (CPC * (T25 - T2 + s.bpr * (T13 - T2))) / (e.etaM * (1 + f) * CPT) : T45 * s.tauTL;
   if (!(T5 > air.T * 0.9 && T45 > 0)) throw new TurboError(tr("turbína nemá dost energie na pohon dmychadla a kompresoru"), tr("zvětši teplotu před turbínou nebo zmenši obtokový poměr a stlačení dmychadla"));
@@ -96,12 +98,12 @@ function finish(e: EngineIn, air: Air, V: number, c: ReturnType<typeof build>, m
   const [e9, e19] = [veq(m9, n9.v, a9, n9.p), veq(mb, n19.v, a19, n19.p)];
   const kin = 0.5 * (m9 * e9 * e9 + mb * e19 * e19 - (mc + mb) * V * V);
   // celková entalpie ven − dovnitř = teplo z paliva − ztráty hoření − ložiska
-  const inn = (mc + mb) * CPC * c.T2 + heat * e.etaB;
-  const outH = m9 * CPT * c.T5 + mb * CPC * c.T13 + (lp + hp) * (1 / e.etaM - 1);
+  const inn = (mc + mb) * CPC * (c.T2 - HOT) + heat * e.etaB;
+  const outH = m9 * CPT * (c.T5 - HOT) + mb * CPC * (c.T13 - HOT) + (lp + hp) * (1 / e.etaM - 1);
   const put = (id: Station["id"]) => (id === "13" ? mb : id === "4" || id === "45" || id === "5" ? m9 : id === "0" || id === "2" ? mc + mb : mc);
   return {
     F, Fcore, Ffan, mf, sfc: mf / F, m0: mc + mb, bpr: mb / mc, ...s, opr: s.lpr * s.hpr, T4, N1, N2, stations: c.st.map((q) => ({ ...q, m: put(q.id) })), v9: n9.v, v19: n19.v, choked: [n9.choked, n19.choked],
-    etaT: kin / heat, etaP: V > 0 ? (F * V) / kin : 0, eta0: (F * V) / heat, work: { lp, hp, tlp, thp }, energy: (inn - outH) / inn, a9, a19,
+    etaT: kin / heat, etaP: V > 0 ? (F * V) / kin : 0, eta0: (F * V) / heat, work: { lp, hp, tlp, thp }, energy: (inn - outH) / (heat * e.etaB), a9, a19,
   };
 }
 export type Engine = { in: EngineIn; ref: Ref; design: Point; at: (air: Air, V: number, throttle: number) => Point; sea: number };

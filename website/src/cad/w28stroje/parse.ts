@@ -556,7 +556,7 @@ function piece(s: Cursor): EnginePart {
 }
 
 export function parseTurboLine(line: string): TurboCmd | null {
-  const w = line.trim().replace(/;/g, " ").replace(/\[/g, " [ ").replace(/\]/g, " ] ").split(/\s+/);
+  const w = line.trim().replace(/;/g, " ").replace(/\[/g, " [ ").replace(/\]/g, " ] ").trim().split(/\s+/);
   if (!isTurbo(w[0])) return null;
   if (w.length < 2) throw new TurboError(tr("chybí druh stroje"), tr("umí vrtule, ventilátor, kompresor osový nebo odstředivý, turbína, čerpadlo a motor"));
   return machine(new Cursor(w.slice(1), w[1]), { goals: [], chart: false });
@@ -589,9 +589,9 @@ export const TURBO_COMMANDS: { cmd: string; en: string; de: string; desc: string
     desc: tr("osový kompresor po stupních: rychlostní trojúhelníky, stlačení, příkon, účinnost a odtržení. Průřez je průměr patky / špičky, úhly lopatek od osy stroje na vstupu / výstupu; více stejných stupňů: stupeň 4x rotor …"),
   },
   {
-    cmd: "stroj kompresor odstředivý kolo 160 šířka 7 sání 50/95 lopatek 15 úhel 52 sklon 30 spára 0.3 otáčky 38000 průtok 0.5 kg/s difuzor 180 lopatkový [; graf]",
-    en: "turbomachine compressor centrifugal impeller 160 width 7 eye 50/95 blades 15 angle 52 backsweep 30 clearance 0.3 speed 38000 flow 0.5 kg/s diffuser 180 vaned [; chart]",
-    de: "turbomaschine kompressor radial rad 160 breite 7 saugmund 50/95 schaufeln 15 winkel 52 rückwärtsneigung 30 spalt 0.3 drehzahl 38000 durchfluss 0.5 kg/s diffusor 180 beschaufelt [; diagramm]",
+    cmd: "stroj kompresor odstředivý kolo 160 šířka 7 sání 50/95 lopatek 15 úhel 62 sklon 30 spára 0.3 otáčky 38000 průtok 0.5 kg/s difuzor 180 lopatkový [; graf]",
+    en: "turbomachine compressor centrifugal impeller 160 width 7 eye 50/95 blades 15 angle 62 backsweep 30 clearance 0.3 speed 38000 flow 0.5 kg/s diffuser 180 vaned [; chart]",
+    de: "turbomaschine kompressor radial rad 160 breite 7 saugmund 50/95 schaufeln 15 winkel 62 rückwärtsneigung 30 spalt 0.3 drehzahl 38000 durchfluss 0.5 kg/s diffusor 180 beschaufelt [; diagramm]",
     desc: tr("odstředivý kompresor: stlačení, příkon, účinnost, rozpis ztrát a odtržení. Sklon je zahnutí lopatek dozadu na výstupu, úhel je lopatka na špičce vstupu od osy; jiný plyn: plyn argon, nebo plyn 1.4 287"),
   },
   {
