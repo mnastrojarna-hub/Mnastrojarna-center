@@ -62,6 +62,8 @@ export type SmartReport = {
   expected: number;
   /** kolik kót se nevešlo (málo místa kolem pohledů) */
   noRoom: number;
+  /** kapsy a výstupky, jejichž obrys na listu žádný pohled neukazuje (výkres auto pak zkusí další sadu pohledů) */
+  noView?: number;
   /** klíče kót a popisů, které se tentokrát nevešly – upravené (tolerance, revize) se při sloučení ponechají */
   dropped?: string[];
   /** polohy děr podle pohledu (B12): souřadnicově / tabulkou děr / od hran (řetězově, od základny) */
@@ -306,6 +308,7 @@ type Ctx = {
   queue: { v: PV; req: Omit<LinReq, "view">; what: string; alt?: Partial<Record<Side, { a: Vec2; b: Vec2 }>>; /** rozměr prvního tělesa: pomocný „(…)“, jen když ho ostatní kóty fronty určují (rozhodne flushLin – RES9-PRESAH) */ ref?: { k: number; a: number; b: number } }[];
   /** odložené popisy děr a prvků: umístí se až po délkových kótách (pevné řady mají přednost, popis si najde jiný směr) */
   calls: { req: CallReq; what: string }[];
+  noView?: number;
   noRoom: number;
   dropped: string[];
   ovSkipped?: { view: string; dir: "h" | "v"; L: number; text: string }[];
@@ -566,7 +569,7 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
     gen: smartGenKey(doc, d.views, opts),
     annotations,
     report: {
-      kind: turned ? "turned" : "prismatic", perView, skipped: c.skipped, expected: expectedDims(doc, g.bbox).length, noRoom: c.noRoom, dropped: c.dropped, ...(c.featSkipped?.length ? { featSkipped: c.featSkipped } : {}), ...(c.ovSkipped?.length ? { ovSkipped: c.ovSkipped } : {}), ...(c.angSkipped?.length ? { angSkipped: c.angSkipped } : {}), ...(c.axSkipped?.length ? { axSkipped: c.axSkipped } : {}),
+      kind: turned ? "turned" : "prismatic", perView, skipped: c.skipped, expected: expectedDims(doc, g.bbox).length, noRoom: c.noRoom, ...(c.noView ? { noView: c.noView } : {}), dropped: c.dropped, ...(c.featSkipped?.length ? { featSkipped: c.featSkipped } : {}), ...(c.ovSkipped?.length ? { ovSkipped: c.ovSkipped } : {}), ...(c.angSkipped?.length ? { angSkipped: c.angSkipped } : {}), ...(c.axSkipped?.length ? { axSkipped: c.axSkipped } : {}),
       ...(Object.keys(c.holeMode).length ? { holeMode: c.holeMode } : {}),
       ...(posSkipped.length ? { posSkipped } : {}),
       ...(c.ordFailed.length ? { ordFailed: c.ordFailed } : {}),
@@ -1776,6 +1779,7 @@ function extrudeDims(c: Ctx) {
     // okno) nebo v žádném → první pohled podle pořadí jako dřív
     const along = viewAlong(c, n).sort(byOrder);
     const v = along.find((x) => outlineVisible(x, sk, solid)) ?? along[0];
+    if (solid.length && sk.plane.kind !== "custom" && !(v && outlineVisible(v, sk, solid))) c.noView = (c.noView ?? 0) + 1;
     // co Chytré kóty u vysunutí neokótují, řeknou (Kontrola kót pak nechybí beze stopy)
     if (!v) {
       if (solid.length) c.skipped.push(sk.plane.kind === "custom" && !VIEW_KEYS.some((k) => Math.abs(Math.abs(dot(camOf(k, c.rot).d, n)) - 1) < 1e-6) ? tr("{0}: skica ve šikmé rovině – kótujte obrys v pomocném pohledu kolmém na rovinu skici (výkres pohled pomocný směr {1}) ručně", f.name, n.map((x) => fmtDim(Math.round(x * 1000) / 1000)).join(" ")) : tr("{0}: chybí pohled ve směru vysunutí – zapněte pohled {1}", f.name, missingViewsAlong(c, n).join(" / ") || "—"));

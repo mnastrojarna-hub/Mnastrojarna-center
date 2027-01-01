@@ -116,4 +116,16 @@ describe("výkres: audit vlny 28", async () => {
     expect(y.errors).toEqual([]);
     expect(y.r.entries.filter((e) => e.code === "drawing.dim-duplicate")).toEqual([]);
   }, 240_000);
+
+  it("kapsa zespodu desky: výkres ji ukáže a okótuje v pohledu zespodu, kapsy z obou stran v obou pohledech", async () => {
+    const POCKET = [...HEAD("Deska"), "kvádr 80 50 10", "díra 8 skrz v 20 20", "skica XY: obdélník 20 10 roh 50 20", "vysunout 3 odebrat"];
+    const views = (x: { doc: { drawings?: DrawingDoc[] } }) => Object.entries((x.doc.drawings![0].options as { views: Record<string, boolean> }).views).filter(([, on]) => on).map(([k]) => k).sort();
+    const one = await sheet([...POCKET, ...AUTO]);
+    clean(one);
+    expect(views(one)).toEqual(["bottom", "front", "iso"]);
+    expect(one.anns.filter((a) => a.type === "callout" && a.view === "bottom" && a.lines.includes("↧3")).length).toBe(1);
+    const two = await sheet([...POCKET, "skica XY odsazení 7: obdélník 12 8 roh 25 5", "vysunout 3 odebrat", ...AUTO]);
+    clean(two);
+    expect(views(two)).toEqual(expect.arrayContaining(["bottom", "top"]));
+  }, 240_000);
 });
