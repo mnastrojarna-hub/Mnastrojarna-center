@@ -287,6 +287,7 @@ pneumatika návrh => u:pneu-panel.tsx#Návrh
 pneumatika kroky => u:pneu-panel.tsx#Kroky
 drak => g:airframe
 drak hmotnost => g:airframe
+drak celé => u:airframe-panel.tsx#Celé letadlo: i motory, soustavy a kabina
 součinitele => g:aero
 obvod => g:circuit
 soustava => g:system
