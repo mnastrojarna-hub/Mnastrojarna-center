@@ -29,6 +29,7 @@ p{margin:8px 0;max-width:70ch}.sub{color:var(--text2)}
 ul,ol{margin:6px 0;padding-left:20px}li{margin:6px 0}
 .list{list-style:none;padding:0;margin:8px 0 0}.list li{padding:8px 0;border-top:1px solid var(--line);margin:0;font-size:15px}
 .list li b{display:block}.list li span{color:var(--text2);font-size:14px}
+.exb{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}.ex{font:inherit;font-size:14px;padding:5px 13px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}.ex[aria-pressed="true"]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);font-weight:700}.exs{margin:0 0 4px;font-size:15px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;background:var(--surface)}
 .mk{width:12px;height:12px;display:inline-block;flex:none}
 .mk.good{background:var(--good);border-radius:50%}
@@ -244,17 +245,15 @@ button.tab{font:inherit}
 </div>
 
 <div class="card" style="margin-top:12px">
-<h3>Pyramida má dva směry: obtížnost a obor <span class="pill"><i class="mk open"></i>ověřujeme pokusem</span></h3>
+<h3>Otázka rozsvítí jen díly, které potřebuje: jeden, dva, nebo většinu sítě <span class="pill"><i class="mk open"></i>ověřujeme pokusem</span></h3>
+<div id="exb" class="exb" role="group" aria-label="Příklady úkolů"></div>
+<p id="exs" class="exs" aria-live="polite"></p>
 <figure class="scroll">
-<svg id="two" viewBox="0 0 860 262" style="min-width:680px" role="img" aria-label="Mřížka dílů sítě: vodorovně obory, svisle patra od malých oborových dílů po celek. U otázky na velikost cihly počítají jen malé díly pro matematiku a stavbu, ostatní stojí.">
-<defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<svg id="two" viewBox="0 28 860 174" style="min-width:700px" role="img" aria-label="Mřížka dílů sítě: dole malé díly po oborech, nad nimi střední části, nahoře celek. Podle úkolu se rozsvítí jeden díl, dva díly, nebo většina sítě.">
 <text class="muted" x="8" y="66">celek</text><text class="muted" x="8" y="122">střední části</text><text class="muted" x="8" y="178">malé díly</text>
 <g id="floors"></g>
-<path class="ar" d="M200 236 L170 200" marker-end="url(#ah3)"/><path class="ar" d="M240 236 L270 200" marker-end="url(#ah3)"/>
-<text x="220" y="252" text-anchor="middle" font-weight="700">„Jak velká je cihla?“</text>
-<text class="muted" x="470" y="252">počítají jen dva malé díly; biologie, právo a ostatní stojí</text>
 </svg>
-<figcaption>Lehká otázka nejde nahoru a nejde ani do šířky: počítají jen obory, které potřebuje. Těžší otázka přibere vyšší patro, ale zase jen ve svých oborech. Spodní patra mohou při učení přibývat (čárkovaný díl), staré díly se přitom zamknou. Výběr jen potřebných odborníků a přidávání nových jsou ověřené jinde; spojení s patry podle obtížnosti nikdo nezměřil.</figcaption>
+<figcaption>Počet dílů není ničím omezený. Síť začne úzce a přibírá další obory a vyšší patra, dokud si není jistá: u násobilky zůstane u jednoho dílu, složitý úkol rozsvítí většinu sítě. Spodní patra mohou při učení přibývat (čárkovaný díl), staré díly se přitom zamknou. Ověřené jinde: výběr jen potřebných odborníků, jejich proměnný počet v jednom modelu a přidávání nových. Nezměřené a naše: spojit to s patry podle obtížnosti a přibírat díly podle naučeného „vím / nevím“.</figcaption>
 </figure>
 </div>
 
@@ -354,7 +353,7 @@ const B=[
 const D={
 desk:["Pracovní stůl a nástěnka","Okno, které model vidí naráz, a jeho vlastní poznámky. Stůl je krátký; velká práce leží v paměti a na stůl se bere jen to, co je zrovna potřeba.","Přímá cesta je drahá: 10 milionů kousků textu v okně malého modelu by stálo asi 1 150 GB paměti karty. Model s 8 mld. vah spadne ze 77 % na 14 %, když vstup naroste na 32 tisíc kousků (cizí měření).","Pokus G11: krátký stůl, paměť a poznámky nad miliony kousků textu. Nikdo to zatím nezměřil."],
 addr:["Adresa","Jedna naučená adresa vybere, kterou část sítě počítat a které záznamy z paměti číst.","Naučená adresa do paměti je převzatá a funguje: nejmenší veřejný model s ní odpoví správně 35,6 %, bez paměti 3,8 %. Nové a nezměřené je, že stejná adresa řídí i výběr části sítě.","Stavba celku (pokus G6)."],
-pyr:["Pyramida","Malá část sítě leží uvnitř střední a ta uvnitř celku. Lehkou otázku vyřídí malá část, těžkou celek. Druhý směr je obor: počítají jen díly, které otázka potřebuje, a spodní patra mohou po oborech přibývat.","Převzaté: části učené společně jsou do 0,5 bodu od modelů učených zvlášť. Naše: tři úrovně s prostým prahem, výpočet 1,8× menší při ztrátě 0,65 bodu. Na cizích záznamech šesti velikostí je strop 7,6× až 11×, bez učení 1,5 až 2×.","Pokus, kde se patra od začátku učí „vím / nevím“. Rešerše toho, co už kdo naučil, běží."],
+pyr:["Pyramida","Malá část sítě leží uvnitř střední a ta uvnitř celku. Lehkou otázku vyřídí malá část, těžkou celek. Kolik dílů se rozsvítí, určí úkol: jeden, dva, nebo většina sítě. Spodní patra mohou po oborech přibývat.","Převzaté: části učené společně jsou do 0,5 bodu od modelů učených zvlášť. Naše: tři úrovně s prostým prahem, výpočet 1,8× menší při ztrátě 0,65 bodu. Na cizích záznamech šesti velikostí je strop 7,6× až 11×, bez učení 1,5 až 2×.","Pokus, kde se patra od začátku učí „vím / nevím“. Rešerše toho, co už kdo naučil, běží."],
 exp:["Směs odborníků","Síť je rozdělená na odborníky; na každé slovo se počítá jen několik z nich.","Cizí ověření: počítá se asi desetina sítě, výpočet 3 až 5× menší.","Nic. Staví se rovnou."],
 w4:["Hrubé váhy: 4 bity","Každá váha se uloží na 4 bity místo 16.","Cizí ověření, zopakované čtyřmi skupinami: paměť 3,5 až 4× menší při asi 99 % kvality u modelů od 8 mld. vah.","Nic. Staví se rovnou."],
 chess:["Šachovnice a váhy na 1 až 3 bity","Váha si pamatuje jen adresu do malé tabulky čísel, která se učí spolu se sítí.","Veřejný model se třemi hodnotami váhy (neupravený): soubor 7,4× menší, znalosti s pamětí 42,9 proti 43,4 %, počítání horší (73,0 proti 79,6 %). Tabulka přidaná na hotový model bez učení nefunguje.","Pokus G3a (šachovnice učená se sítí, běží) a G12 (kolik bitů stačí, když fakta drží paměť)."],
@@ -402,13 +401,19 @@ for(const [n,c,r] of [["vrchol 14 mld. vah",2.4,1.1],["vrchol 32 mld. vah",3.5,1
  bars.insertAdjacentHTML("beforeend",`<div>${n}</div><div><div class="bar cap"><i style="width:${c/8.4*100}%"></i><b>${f(c)}</b></div><div class="bar now"><i style="width:${r/8.4*100}%"></i><b>${f(r)}</b></div></div>`)}
 const bd=document.getElementById("board"),vals=["−0,9","−0,6","−0,4","−0,3","−0,2","−0,1","0","0,1","0,2","0,3","0,4","0,5","0,6","0,7","0,8","0,9"];
 vals.forEach((v,i)=>{const x=16+(i%4)*46,y=34+Math.floor(i/4)*36;bd.append(el("rect",{x,y,width:46,height:36,fill:"var(--surface)",stroke:"var(--line)"}),el("text",{x:x+23,y:y+23,"text-anchor":"middle","font-size":12},v))});
-const fl=document.getElementById("floors"),cell=(x,w,y,t,on,dash)=>{const g=el("g",on?{}:{opacity:dash?1:.5});
- g.append(el("rect",Object.assign({x,y,width:w,height:44,rx:7,fill:"var(--surface)",stroke:on?"var(--brand)":"var(--line)","stroke-width":on?2.6:1.5},dash?{"stroke-dasharray":"5 4",fill:"none",stroke:"var(--text2)"}:{})));
- g.append(el("text",{x:x+w/2,y:y+27,"text-anchor":"middle","font-weight":on?700:400},t));fl.append(g)};
-cell(120,592,38,"celek: všechno dohromady");
-["technika","život a společnost","jazyk a kód"].forEach((t,i)=>cell(120+i*200,192,94,t));
-["matematika","stavba","biologie","právo","kód","jazyky"].forEach((t,i)=>cell(120+i*100,92,150,t,i<2));
-cell(720,120,150,"nový obor",false,true);
+const fl=document.getElementById("floors"),CE=[],CW=70,X0=88;
+function cell(id,x,w,y,t,dash){const g=el("g",{}),r=el("rect",Object.assign({x,y,width:w,height:44,rx:7,fill:"var(--surface)",stroke:"var(--line)","stroke-width":1.5},dash?{"stroke-dasharray":"5 4",fill:"none",stroke:"var(--text2)"}:{})),tx=el("text",{x:x+w/2,y:y+27,"text-anchor":"middle",style:"font-size:"+(w<70?11.5:13)+"px"},t);
+ g.append(r,tx);fl.append(g);if(id)CE.push({id,g,r,tx,w})}
+cell("celek",X0,CW*10-4,38,"celek: všechno dohromady");
+[["technika",0,3],["příroda",3,2],["společnost",5,3],["jazyk a kód",8,2]].forEach(([t,a,n])=>cell(t,X0+a*CW,n*CW-4,94,t));
+["matematika","fyzika","stavba","biologie","lékařství","právo","ekonomie","dějiny","kód","jazyky"].forEach((t,i)=>cell(t,X0+i*CW,CW-4,150,t));
+cell("",X0+10*CW+4,64,150,"nový obor",1);
+const EX=[["násobilka","Kolik je 7 × 8?",["matematika"]],["cihla","Jak velká je cihla?",["matematika","stavba"]],["plíseň","Proč plesniví zeď za skříní?",["fyzika","stavba","biologie","technika","příroda"]],["zateplení domu","Navrhni zateplení starého domu: výpočet, materiály, plíseň, předpisy, rozpočet a text nabídky",["matematika","fyzika","stavba","biologie","právo","ekonomie","jazyky","technika","příroda","společnost","jazyk a kód","celek"]]];
+const exb=document.getElementById("exb"),exs=document.getElementById("exs");
+function light(k){const on=new Set(EX[k][2]);CE.forEach(c=>{const o=on.has(c.id);c.g.setAttribute("opacity",o?1:.45);c.r.setAttribute("stroke",o?"var(--brand)":"var(--line)");c.r.setAttribute("stroke-width",o?2.6:1.5);c.tx.style.fontWeight=o&&c.w>=70?700:400});
+ [...exb.children].forEach((b,i)=>b.setAttribute("aria-pressed",i==k));
+ exs.textContent=`Úkol „${EX[k][1]}“: počítá ${on.size} z ${CE.length} dílů (${Math.round(100*on.size/CE.length)} %).`}
+EX.forEach((e,i)=>{const b=document.createElement("button");b.type="button";b.className="ex";b.textContent=e[0];b.onclick=()=>light(i);exb.append(b)});light(1);
 const ce=document.getElementById("cells");[9,2,14,7,9,0].forEach((v,i)=>{const x=250+i*44;ce.append(el("rect",{x,y:34,width:44,height:36,fill:"var(--surface)",stroke:"var(--line)"}),el("text",{x:x+22,y:57,"text-anchor":"middle","font-weight":700},"č. "+v))});
 </script>
 </body>
