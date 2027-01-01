@@ -358,6 +358,7 @@ stavbě a učení žádná neztratila. Co se z pokusů ukáže jako pokyn pro u�
 | sloužit jednotkám uživatelů, ale tisícům agentů naráz se společnou pamětí | kapitola 1 (cílový provoz) | návrh |
 | sám si brát a vracet pronajaté karty podle úlohy, se stropy od majitele | kapitola 1 | návrh |
 | lehké vyřídit malou částí sítě, těžké celkem | otázka 10; série G7 | změřeno: úspora 1,3× až 1,8×, strop 3,9× |
+| **hypotéza majitele (1. 1. 2027):** pyramida šetří tím víc, čím větší je model a čím širší je záběr témat | díry E-4, E-5 (poměr velikostí 10 a víc), E-3 | výpočet: při části 100× menší a dnešních 38 % vyřízených otázek je úspora 1,6×, při 88 % (tolik jich podle série G7 stačí, 86 až 90 % v každé ze šesti sad) 7,7×; platí tedy jen s dobrým rozhodnutím o předání. Pyramida podle obtížnosti a zároveň podle tématu se nenašla změřená; ověření na větší rodině po sérii G7b |
 | mít váhy jako adresy do jedné tabulky čísel (šachovnice) | série G3a (deník 15, kap. 11); díra B-7 | připraveno na kartu |
 | skládat se z menších sítí a pamětí propojených jako schéma; vracet jen část, které se týká kritika | kapitola 5a (růst po dílech) | myšlenka, zatím bez pokusu |
 | učit se od učitele přes API a od hodnotitelů | kapitola 5c, série G4, G8 | část změřena; podmínky služby se ověří předem |
