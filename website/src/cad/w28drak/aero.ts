@@ -32,7 +32,7 @@ export type AeroTable = {
   S: number; b: number; c: number; macX: number; ref: V3;
   rows: AeroRow[]; /** řádek v zadaném úhlu */ at: AeroRow; loads: StripLoad[];
   cd0: number; drag: Part0[]; /** neutrální bod [m] s trupem a bez něj */ np: number; npNoBody: number; margin: number;
-  limits: { alpha: [number, number]; mCrit: number; clMax: number };
+  limits: { /** rozsah úhlů, kde výsledek platí */ alpha: [number, number] | null; mCrit: number; clMax: number };
   controls: { id: string; kind: string; min: number; max: number }[];
   panels: number; /** rozdíl sklonu vztlaku proti hrubší síti [%] */ grid: number; balance: number;
   reliable: boolean; why: string[]; notes: string[];
@@ -112,7 +112,7 @@ function parasite(c: Craft, m: number, reM: number, S: number): Part0[] {
 
 const KEYS = ["CL", "CD", "CY", "Cl", "Cm", "Cn"] as const;
 
-export function aeroTable(c: Craft, set: AeroSet): AeroTable {
+export function aeroTable(c: Craft, set: AeroSet): { table: AeroTable; map: AeroMap } {
   const wing = c.surfs.find((s) => s.kind === "wing") ?? c.surfs[0];
   if (!wing) throw new Error(tr("součinitele: letoun nemá křídlo ani jinou nosnou plochu"));
   if (!(set.mach < 0.95)) throw new Error(tr("součinitele: Machovo číslo {0} je mimo; počítá se jen podzvuk do 0,95", set.mach));
@@ -195,6 +195,7 @@ export function aeroTable(c: Craft, set: AeroSet): AeroTable {
     for (let k = s.from; k < s.to; k++) g += here.r.gamma[k];
     return t + 2 * g * s.ds * s.n0[2];
   }, 0) / S;
+  const safe = rows.filter((r) => r.reliable).map((r) => r.alpha);
   const mCrit = wave(here.row.CL);
   const why: string[] = [];
   const n1 = (q: number, d = 1) => q.toLocaleString(cadLocale(), { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -206,20 +207,26 @@ export function aeroTable(c: Craft, set: AeroSet): AeroTable {
   if (Math.min(...drag.map((x) => x.re)) < 3e5) why.push(tr("Reynoldsovo číslo pod 300 000: třecí odpor plně turbulentní deskou neplatí"));
   const notes = [
     tr("Vztlak, momenty a derivace: vírová mříž, {0} panelů, stlačitelnost podle Prandtla a Glauerta. Hrubší síť dává sklon vztlaku o {1} % jiný.", grid.panels.length, n1(Math.abs(err), 2)),
-    ...(body ? [tr("Trup: jen klopný a zatáčivý moment štíhlého tělesa (Munk); vliv trupu na proud u křídla a ocasu chybí.")] : []),
+    ...(body ? [tr("Trup: jen klopný a zatáčivý moment štíhlého tělesa (Munk); ve skutečnosti bývá o něco menší. Vliv trupu na proud u křídla a ocasu chybí.")] : []),
     tr("Odpor bez vztlaku: tření turbulentní desky a tvarové součinitele po částech (Raymer, kap. 12). Nejsou v něm spáry, drsnost, vysunutý podvozek a klapky; skutečný bývá o 10 až 30 % větší."),
     ...(c.pods.length ? [tr("Gondoly se počítají jen do odporu; tah a proud motorů ve výsledku nejsou.")] : []),
   ];
-  return {
+  const x = new Float32Array(12 * grid.panels.length);
+  grid.panels.forEach((_, i) => v.corners(i, defl).forEach((p, k) => x.set(p.map((q) => q * 1000), 12 * i + 3 * k)));
+  const map: AeroMap = { x, dcp: v.dcp(here.r), lines: strips.map((s, i) => ({ at: s.c4.map((q) => q * 1000) as V3, n: s.n0, load: here.r.cl[i] * s.chord, surf: s.surf, side: s.side })) };
+  const table: AeroTable = {
     format: "mcad-aero/1", name: c.name, mach: set.mach, beta: set.beta, defl, h: set.h, re: reM * mac,
     S, b, c: mac, macX: pf.macLe[0] / 1000, ref: grid.ref, rows, at: here.row, cd0, drag, np, npNoBody: x0 - (noBody / a.CL) * mac, margin: ((np - x0) / mac) * 100,
     loads: strips.map((s, i) => ({ surf: s.surf, side: s.side, c4: s.c4, chord: s.chord, ds: s.ds, f: here.r.strip[i], m: here.r.torque[i], cl: here.r.cl[i], ...(s.ctrl ? { ctrl: s.ctrl } : {}) })),
-    limits: { alpha: [Math.min(...rows.filter((r) => r.reliable).map((r) => r.alpha)), Math.max(...rows.filter((r) => r.reliable).map((r) => r.alpha))], mCrit, clMax: set.clMax },
+    limits: { alpha: safe.length ? [safe[0], safe[safe.length - 1]] : null, mCrit, clMax: set.clMax },
     controls: c.ctrls.map((x) => ({ id: x.id, kind: x.kind, min: x.min, max: x.max })),
     panels: grid.panels.length, grid: err, balance: (far / here.r.CL - 1) * 100, reliable: !why.length, why, notes,
   };
+  return { table, map };
 }
 
+/** obrázek rozložení: rohy panelů [mm], rozdíl tlaku a čára vztlaku nad plochami */
+export type AeroMap = { x: Float32Array; dcp: Float64Array; /** pásy za sebou: místo ve čtvrtině tětivy, normála, zatížení cl·c [m] */ lines: { at: V3; n: V3; load: number; surf: string; side: 1 | -1 }[] };
 /** okamžitý stav letu pro tabulku: úhly °, výchylky ° (celkové, ne změna), rychlosti bezrozměrně */
 export type State = { alpha: number; beta: number; p: number; q: number; r: number; defl: Record<string, number> };
 /** součinitele v daném stavu: mezi úhly náběhu přímkově, ostatní přes derivace; mimo tabulku `reliable: false` */

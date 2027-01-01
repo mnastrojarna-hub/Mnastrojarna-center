@@ -307,6 +307,7 @@
 "obvod G1 L1 L2 L3 N 400 V 50 Hz; F1 L1,L2,L3 A,B,C C16; M1 A B C async 4 kW 400 V 8.2 A 1440 ot/min cos 0.83 [zátěž 20 Nm] [rozběh 6.5] [přetížitelnost 2.8]",
 "drak [\"Název\"] [ukázka] [; trup délka 59 m průměr 5,8 m] [; křídlo v X Y Z hloubka C; úsek L …] [; klapka \"K\" od 10 do 40]",
 "drak hmotnost",
+"součinitele [náběh 2 | vztlak 0,5] [od -4 do 12 po 2] [mach 0,5 | rychlost 150 m/s] [výška 6000 m] [výchylka \"K\" 10] [tabulka] [obrázek] [; části draku]",
 "{ … } nebo [ … ] (JSON)",
 "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše|počítač]",
 "nahlásit \"popis\" · nahlásit stav"

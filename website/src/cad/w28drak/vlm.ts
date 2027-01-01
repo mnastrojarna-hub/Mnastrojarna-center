@@ -6,12 +6,12 @@
  *
  * Osy jako v modelu: x dozadu, y doprava, z nahoru; tady v metrech. Ustálený vztlakový odhad bez tloušťky a tření.
  */
-import { camberSlope } from "./foil";
+import { at, camberSlope } from "./foil";
 import { cutAt, RAD, spanOf, stations, type Craft, type Ctrl, type Surf, type SurfKind, type V3 } from "./craft";
 import { hingeOf, pieces } from "./solids";
 
 export type Strip = { surf: SurfKind; side: 1 | -1; /** střed čtvrtinové čáry [m] */ c4: V3; /** náběžná hrana uprostřed */ le: V3; chord: number; ds: number; y: number; z: number; n0: V3; a2: [number, number]; b2: [number, number]; cosL: number; from: number; to: number; ctrl?: string; /** přes trup: nosná část bez skutečné plochy */ inner: boolean };
-type Panel = { a: V3; b: V3; /** odtoková hrana za koncem a, b */ ta: number; tb: number; cp: V3; n: V3; /** čtyři rohy pro obrázek */ quad: [V3, V3, V3, V3]; area: number; strip: number; hinge?: { id: string; axis: V3; sign: number } };
+type Panel = { a: V3; b: V3; /** odtoková hrana za koncem a, b */ ta: number; tb: number; cp: V3; n: V3; /** rohy na horní straně plochy, pro obrázek */ quad: [V3, V3, V3, V3]; area: number; strip: number; hinge?: { id: string; axis: V3; sign: number; at: V3 } };
 export type Lattice = { strips: Strip[]; panels: Panel[]; ref: V3; S: number; b: number; c: number };
 export type Flow = { /** ° */ alpha: number; beta: number; /** bezrozměrné rychlosti pb/2V, qc/2V, rb/2V */ p: number; q: number; r: number; /** výchylky ° podle názvu */ defl: Record<string, number> };
 /** součinitele; CD je jen indukovaný odpor; momenty k vztažnému bodu: Cl pravé křídlo dolů +, Cm příď nahoru +, Cn příď doprava + */
@@ -69,10 +69,20 @@ function addStrip(c: Craft, f: Surf, sts: ReturnType<typeof stations>, side: 1 |
   const sec = (h: number) => {
     const q = cutAt(sts, w.inner ? 0 : h - inner, w.inner ? 0 : w.seg);
     const le: V3 = w.inner ? [q.le[0], h, q.le[2]] : [...q.le];
-    return { le: [le[0] / 1000, (side * le[1]) / 1000, le[2] / 1000] as V3, chord: q.chord / 1000, ends: [q.a, q.b] as const, w: (q.t * q.b.chord) / q.chord };
+    return { le: [le[0] / 1000, (side * le[1]) / 1000, le[2] / 1000] as V3, chord: q.chord / 1000, ends: [q.a, q.b] as const, w: (q.t * q.b.chord) / q.chord, t: q.t };
   };
   const [e0, e1, mid] = [sec(h0), sec(h1), sec(hm)];
   const pt = (e: typeof e0, x: number): V3 => [e.le[0] + x * e.chord, e.le[1], e.le[2]];
+  /** výška střední plochy nad rovinou náběžné hrany (prohnutí a kroucení) [m] */
+  const lift = (e: typeof e0, x: number) => {
+    const [a, b] = e.ends.map((q) => (q.chord / 1000) * ((at(q.foil.up, x) + at(q.foil.lo, x)) / 2 - x * Math.tan(q.twist * RAD)));
+    return a * (1 - e.t) + b * e.t;
+  };
+  const skin = (e: typeof e0, x: number): V3 => {
+    const [a, b] = e.ends.map((q) => (q.chord / 1000) * (at(q.foil.up, x) - x * Math.tan(q.twist * RAD)));
+    const up = a * (1 - e.t) + b * e.t + 0.004 * e.chord;
+    return pt(e, x).map((v, i) => v + n0[i] * up) as V3;
+  };
   const dy = e1.le[1] - e0.le[1];
   const dz = e1.le[2] - e0.le[2];
   const ds = Math.hypot(dy, dz);
@@ -87,11 +97,11 @@ function addStrip(c: Craft, f: Surf, sts: ReturnType<typeof stations>, side: 1 |
   const marks = [...Array.from({ length: fore }, (_, i) => (cut * i) / fore), ...Array.from({ length: aft }, (_, i) => cut + ((1 - cut) * i) / aft), 1];
   let hinge: Panel["hinge"];
   if (x) {
-    const d = hingeOf(c, x).dir;
+    const { a: h, dir: d } = hingeOf(c, x);
     const axis = unit([d[0], side * d[1], d[2]]);
     const grow = cross(axis, n0)[0] >= 0 ? 1 : -1;
     // křidélko: kladná výchylka = pravé nahoru, levé dolů
-    hinge = { id: x.id, axis, sign: grow * (x.kind === "aileron" ? -side : 1) };
+    hinge = { id: x.id, at: [h[0] / 1000, (side * h[1]) / 1000, h[2] / 1000], axis, sign: grow * (x.kind === "aileron" ? -side : 1) };
   }
   const id = strips.length;
   const from = panels.length;
@@ -102,10 +112,15 @@ function addStrip(c: Craft, f: Surf, sts: ReturnType<typeof stations>, side: 1 |
     // mezi řezy je plocha přímková, sklon se proto prokládá v poměru délek tětiv, ne jen vzdálenosti
     const [ta, tb] = mid.ends.map((e) => e.twist * RAD - Math.atan(camberSlope(e.foil, ctrl)));
     const tilt = ta * (1 - mid.w) + tb * mid.w;
+    // normála střední plochy i se sklonem napříč: u šípového křídla ho dává už prohnutí a kroucení a ve vybočení se projeví
+    const [ct, st] = [Math.cos(tilt), Math.sin(tilt)];
+    const rise = lift(e1, ctrl) - lift(e0, ctrl);
+    const span = sub(pt(e1, ctrl), pt(e0, ctrl)).map((v, i) => v + n0[i] * rise) as V3;
+    const nn = unit(cross(span, [ct, -st * n0[1], -st * n0[2]]));
     panels.push({
       a: pt(A, bound), b: pt(B, bound), ta: pt(A, 1)[0], tb: pt(B, 1)[0], cp: pt(mid, ctrl), strip: id, area: (x1 - x0) * mid.chord * ds,
-      n: [Math.sin(tilt), n0[1] * Math.cos(tilt), n0[2] * Math.cos(tilt)],
-      quad: [pt(e0, x0), pt(e1, x0), pt(e1, x1), pt(e0, x1)],
+      n: dot(nn, n0) < 0 ? [-nn[0], -nn[1], -nn[2]] : nn,
+      quad: [skin(e0, x0), skin(e1, x0), skin(e1, x1), skin(e0, x1)],
       ...(x && x0 >= cut - 1e-9 ? { hinge } : {}),
     });
   }
@@ -261,6 +276,12 @@ export class Vlm {
       CL: lift(F) / L.S, CD: di / L.S, CY: F[1] / L.S, Cl: -M[0] / (L.S * L.b), Cm: M[1] / (L.S * L.c), Cn: -M[2] / (L.S * L.b),
       gamma: g, strip, torque, cl: L.strips.map((s, i) => dot(strip[i], s.n0) / (s.chord * s.ds)), bySurf,
     };
+  }
+  /** rohy panelu i s výchylkou [m] */
+  corners(i: number, defl: Record<string, number>): V3[] {
+    const { quad, hinge: h } = this.L.panels[i];
+    const d = h ? (defl[h.id] ?? 0) * h.sign * RAD : 0;
+    return d ? quad.map((p) => spin(sub(p, h!.at), h!.axis, d).map((v, k) => v + h!.at[k]) as V3) : quad;
   }
   /** rozdíl tlakových součinitelů na panelech (spodní − horní strana) */
   dcp(r: Loads): Float64Array {

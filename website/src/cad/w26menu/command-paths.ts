@@ -287,6 +287,7 @@ pneumatika návrh => u:pneu-panel.tsx#Návrh
 pneumatika kroky => u:pneu-panel.tsx#Kroky
 drak => g:airframe
 drak hmotnost => g:airframe
+součinitele => g:aero
 obvod => g:circuit
 hydraulika válec => u:flow-panel.tsx#Hydraulický válec
 hydraulika servo => u:hydro-panel.tsx#Servo

@@ -28,7 +28,7 @@ const ADD: [string, () => string, string][] = [
   ["pod", () => tr("Gondola s motorem"), 'gondola "M{0}" v 2 m 3 m -1 m průměr 0,8 m délka 1,6 m motor 200 kg'],
   ["gear", () => tr("Podvozková noha"), 'podvozek "noha{0}" v 4 m 1 m -1,2 m kola 2 kolo 500 160 12 noha 80'],
   ["mass", () => tr("Hmota (palivo, náklad…)"), 'hmota "Hmota{0}" 100 kg v 4 m 0 0'],
-  ["foil", () => tr("Vlastní profil z bodů"), "profil P{0} body 1 0 0,6 0,05 0,3 0,075 0,1 0,05 0 0 0,1 -0,025 0,3 -0,03 0,6 -0,015"],
+  ["foil", () => tr("Vlastní profil z bodů"), "profil P{0} body 1 0 0,6 0,05 0,3 0,075 0,1 0,05 0 0 0,1 -0,025 0,3 -0,03 0,6 -0,015 1 0"],
 ];
 
 /** jedna položka seznamu: popis, pole a jak se změna zapíše zpět */

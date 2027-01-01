@@ -132,5 +132,6 @@ cad-w28-hydraulika
 cad-w28-pneumatika
 cad-w28-obvody
 cad-w28-drak
+cad-w28-soucinitele
 cad-soft-pick
 cad-w28-klikani

@@ -65,4 +65,26 @@ describe("vírová mříž", () => {
     expect(m.solve(flow({ alpha: 3, defl: { K: 10 } })).CL).toBeGreaterThan(m.solve(flow({ alpha: 3 })).CL);
     expect(m.solve(flow({ alpha: 3, defl: { KR: 5 } })).Cl).toBeGreaterThan(0); // pravé křidélko nahoru = pravé křídlo dolů
   });
+  it("celý letoun proti jinému programu (AeroSandbox 4.6.2, vírová mříž 8 × 24 na úsek)", () => {
+    // totéž uspořádání: křídlo s profilem 2412, obě ocasní plochy, bez trupu a výchylek; vztažný bod x 27,5 m, náběh 2°, M 0
+    const c = parseCraft("ukázka; křídlo profil 2412; sop v 47,5 m 0 2,3 m hloubka 7,6 m; úsek 9,6 m hloubka 2,7 m šíp 40");
+    for (const g of c.surfs[0].segs) g.foil = "2412";
+    c.ctrls = [];
+    const m = new Vlm(lattice(c, [27500, 0, -700], { S: 359.83e6, b: 57000, c: 7425.9 }, 24, 8), 0);
+    const at = (p: Partial<Flow>) => m.solve(flow({ alpha: 2, ...p }));
+    const R = Math.PI / 180;
+    const d = (k: keyof Flow, h: number, by: number, n: "CL" | "CY" | "Cl" | "Cm" | "Cn") => ((at({ [k]: (k === "alpha" ? 2 : 0) + h })[n] as number) - (at({ [k]: (k === "alpha" ? 2 : 0) - h })[n] as number)) / (2 * by);
+    near("letoun CL", at({}).CL, 0.3923, 5);
+    near("letoun CLα", d("alpha", 0.5, 0.5 * R, "CL"), 5.1966, 5);
+    near("letoun Cmα", d("alpha", 0.5, 0.5 * R, "Cm"), -2.5386, 5);
+    near("letoun CYβ", d("beta", 0.5, 0.5 * R, "CY"), -0.3293, 5);
+    near("letoun Clβ", d("beta", 0.5, 0.5 * R, "Cl"), -0.1848, 5);
+    near("letoun Cnβ", d("beta", 0.5, 0.5 * R, "Cn"), 0.1231, 5);
+    near("letoun Clp", d("p", 0.01, 0.01, "Cl"), -0.4458, 5);
+    near("letoun Cnp", d("p", 0.01, 0.01, "Cn"), -0.0286, 5);
+    near("letoun CLq", d("q", 0.01, 0.01, "CL"), 12.138, 5);
+    near("letoun Cmq", d("q", 0.01, 0.01, "Cm"), -26.8903, 5);
+    near("letoun Clr", d("r", 0.01, 0.01, "Cl"), 0.1287, 5);
+    near("letoun Cnr", d("r", 0.01, 0.01, "Cn"), -0.1354, 5);
+  });
 });

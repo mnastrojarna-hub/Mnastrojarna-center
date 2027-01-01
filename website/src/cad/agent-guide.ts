@@ -5236,6 +5236,36 @@ drak hmotnost
   (mezera do pár centimetrů); nosná skříň uvnitř trupu, dveře a okna v modelu nejsou.
 - **Vývojový a výukový návrh, ne podklad k provozu nebo schválení letadla.**
 
+## Součinitele letounu (\`součinitele …\`)
+
+**\`součinitele [podmínky] [; <drak>]\`** (EN \`aerocoef\`, DE \`beiwerte\`; v aplikaci Nástroje › Analýza › Výpočty › Součinitele letounu)
+spočítá vírovou mříží vztlak, odpor a momenty celého letounu, derivace podle úhlů a otáčení, účinnost kormidel a klapek a neutrální
+bod. Bez středníku platí otevřená sestava draku a momenty jsou k jejímu změřenému těžišti; za středníkem jde letoun napsat rovnou.
+
+| zápis | význam |
+|---|---|
+| \`náběh 3\` nebo \`vztlak 0,5\` | stav, pro který se vypíšou derivace a zatížení (výchozí 2°) |
+| \`od -4 do 12 po 2\` | úhly náběhu v tabulce |
+| \`mach 0,5\` nebo \`rychlost 150 m/s\`, \`výška 6000 m\` | stlačitelnost a tření; výchozí Mach 0,3 u země |
+| \`vybočení 3\`, \`výchylka "Klapka vnější" 10\` | šikmý let, výchylka místo té ze zadání draku |
+| \`těžiště 27500 0 -700\` | vztažný bod momentů v mm |
+| \`síť 20x8\`, \`mez 1,2\` | pásů na půl křídla × panelů po hloubce; největší místní vztlak před odtržením |
+| \`tabulka\`, \`obrázek\` | uloží JSON a CSV pro další výpočty; obrázek rozložení tlaku a vztlaku |
+
+\`\`\`
+součinitele náběh 3 mach 0,5 výška 6000 m; ukázka
+součinitele vztlak 0,5 rychlost 150 m/s výchylka "Klapka vnější" 10 tabulka; ukázka
+\`\`\`
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Začíná-li \`ORIENTAČNĚ\`, je stav mimo ověřený rozsah (odtržení proudu,
+  okolozvuková rychlost, velká výchylka) a strojově platí \`reliable=no\`. Od Machova čísla 0,95 program nepočítá.
+- Strojově: \`CL=\`, \`CD=\`, \`CDi=\`, \`CD0=\`, \`Cm=\`, derivace \`Cm.a=\` (náběh), \`.b\` (vybočení), \`.p .q .r\` (otáčení), \`.d1\` a další
+  (kormidla v pořadí zadání), \`np.x=\`, \`margin=\` zásoba stability v % střední tětivy, \`alpha.ok=\`, \`mach.crit=\`.
+- Smysl: Cl + pravé křídlo dolů, Cm + příď nahoru, Cn + příď doprava, CY + doprava. Otáčení je bezrozměrné pb/2V, qc/2V, rb/2V.
+- Mříž je ověřená na obdélníkovém, kruhovém, eliptickém a šípovém křídle z veřejných zdrojů do 0,2 % a na celém letounu proti
+  jinému programu do 4 %. Odpor bez vztlaku je odhad po částech, skutečný bývá o 10 až 30 % větší.
+- Počítá se z parametrů draku; ruční úpravy dílů se projeví jen v těžišti.
+
 ## Elektrický obvod (\`obvod …\`)
 
 **\`obvod <prvek>; <prvek>; … [volby]\`** (EN \`circuit\`, DE \`schaltung\`; v aplikaci Nástroje › Analýza › Výpočty › Elektrický obvod)

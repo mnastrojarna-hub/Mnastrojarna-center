@@ -156,6 +156,79 @@ Zadává se pravá strana, levá vznikne zrcadlením. Nula je na přídi v ose t
 zadává se pravá strana, y musí být kladné nebo nula; levá vznikne zrcadlením	eingegeben wird die rechte Seite, y muss positiv oder null sein; die linke entsteht durch Spiegeln
 Zasunutý (v modelu jen jako hmota)	Eingefahren (im Modell nur als Masse)
 Zkontrolovat, že díly do sebe nezasahují	Prüfen, dass sich die Teile nicht durchdringen
+CL {0}, CD {1}, klouzavost {2}	CL {0}, CD {1}, Gleitzahl {2}
+Čára vztlaku nad plochami ve 3D	Auftriebslinie über den Flächen in 3D
+čtvrtina střední tětivy, těžiště není zadané	Viertel der mittleren Flügeltiefe, kein Schwerpunkt angegeben
+Derivace při náběhu {0}°:	Ableitungen bei Anstellwinkel {0}°:
+Gondoly se počítají jen do odporu; tah a proud motorů ve výsledku nejsou.	Gondeln zählen nur zum Widerstand; Schub und Strahl der Triebwerke fehlen im Ergebnis.
+klonění pb/2V	Rollen pb/2V
+klopení qc/2V	Nicken qc/2V
+letoun je podélně nestabilní: neutrální bod leží {0} % střední tětivy před vztažným bodem	das Flugzeug ist längsinstabil: der Neutralpunkt liegt {0} % der mittleren Flügeltiefe vor dem Bezugspunkt
+letoun je směrově nestabilní	das Flugzeug ist richtungsinstabil
+Machovo číslo	Machzahl
+Machovo číslo {0} je nad odhadem kritického {1}: na křídle začíná nadzvuková oblast a vlnový odpor, které výpočet nemá	Machzahl {0} liegt über dem geschätzten kritischen Wert {1}: am Flügel beginnen ein Überschallgebiet und Wellenwiderstand, die nicht berechnet werden
+Machovo číslo {0}, výška {1} m, Reynoldsovo číslo {2} mil.	Machzahl {0}, Höhe {1} m, Reynoldszahl {2} Mio.
+Náběh	Anstellwinkel
+Náběh °	Anstellwinkel °
+Neutrální bod x {0} mm (bez trupu {1} mm), zásoba stability {2} % střední tětivy	Neutralpunkt x {0} mm (ohne Rumpf {1} mm), Stabilitätsmaß {2} % der mittleren Flügeltiefe
+Obrázek rozložení vztlaku	Bild der Auftriebsverteilung
+Odpor bez vztlaku CD0 {0}: {1}	Nullwiderstand CD0 {0}: {1}
+Odpor bez vztlaku: tření turbulentní desky a tvarové součinitele po částech (Raymer, kap. 12). Nejsou v něm spáry, drsnost, vysunutý podvozek a klapky; skutečný bývá o 10 až 30 % větší.	Nullwiderstand: Reibung der turbulenten Platte und Formfaktoren je Bauteil (Raymer, Kap. 12). Spalte, Rauheit, ausgefahrenes Fahrwerk und Klappen fehlen; in Wirklichkeit meist 10 bis 30 % mehr.
+orientačně	Richtwert
+ORIENTAČNĚ: {0}	RICHTWERT: {0}
+Otevřený dokument není drak, spočítá se ukázkový letoun. Vlastní letoun nejdřív postavte v okně Drak letadla.	Das geöffnete Dokument ist kein Flugwerk, berechnet wird das Beispielflugzeug. Das eigene Flugzeug zuerst im Fenster Flugwerk bauen.
+Platí	Gültig
+Platí pro náběh {0} až {1}°, do Machova čísla asi {2}	Gültig für Anstellwinkel {0} bis {1}°, bis etwa Machzahl {2}
+Počítám součinitele…	Beiwerte werden berechnet…
+podélná zásoba stability {0} % střední tětivy	Stabilitätsmaß {0} % der mittleren Flügeltiefe
+Podle	Nach
+při úhlu náběhu {0}° je místní vztlak na křídle {1} nad mezí {2}: proud se může odtrhávat a to mříž nezná	bei Anstellwinkel {0}° liegt der örtliche Auftrieb am Flügel {1} über der Grenze {2}: die Strömung kann ablösen, das kennt das Wirbelgitter nicht
+Reynoldsovo číslo pod 300 000: třecí odpor plně turbulentní deskou neplatí	Reynoldszahl unter 300 000: die Reibung der voll turbulenten Platte gilt nicht
+rozdíl tlaku spodní a horní strany Δcp {0} až {1}	Druckunterschied zwischen Unter- und Oberseite Δcp {0} bis {1}
+Rozložení tlaku na plochách ve 3D	Druckverteilung auf den Flächen in 3D
+Rychlost letu	Fluggeschwindigkeit
+Smysl: Cl + pravé křídlo dolů, Cm + příď nahoru, Cn + příď doprava, CY + doprava	Vorzeichen: Cl + rechter Flügel nach unten, Cm + Nase nach oben, Cn + Nase nach rechts, CY + nach rechts
+součinitele	Beiwerte
+Součinitele	Beiwerte
+Součinitele letounu	Flugzeugbeiwerte
+Součinitele se nespočítaly; důvod je v protokolu.	Die Beiwerte wurden nicht berechnet; der Grund steht im Protokoll.
+součinitele: {0} {1} je mimo rozsah {2} až {3}	beiwerte: {0} {1} liegt außerhalb von {2} bis {3}
+součinitele: jednotka „{0}“ sem nepatří	beiwerte: die Einheit „{0}“ passt hier nicht
+součinitele: letoun nemá křídlo ani jinou nosnou plochu	beiwerte: das Flugzeug hat keinen Flügel und keine andere tragende Fläche
+součinitele: letoun nemá pohyblivou část „{0}“; má: {1}	beiwerte: das Flugzeug hat keine bewegliche Fläche „{0}“; vorhanden: {1}
+součinitele: Machovo číslo {0} je mimo; počítá se jen podzvuk do 0,95	beiwerte: Machzahl {0} liegt außerhalb; berechnet wird nur Unterschall bis 0,95
+součinitele: otevřený dokument není drak; postav ho příkazem drak, nebo ho napiš za středník, třeba: součinitele náběh 3; ukázka	beiwerte: das geöffnete Dokument ist kein Flugwerk; mit dem Befehl flugwerk bauen oder nach einem Semikolon schreiben, zum Beispiel: beiwerte anstellwinkel 3; beispiel
+součinitele: rozsah úhlů {0} až {1} po {2} nedává 2 až 41 řádků	beiwerte: der Winkelbereich {0} bis {1} Schritt {2} ergibt nicht 2 bis 41 Zeilen
+součinitele: síť má {0} panelů, nejvýš 2200; zmenši síť	beiwerte: das Netz hat {0} Felder, höchstens 2200 sind erlaubt; gröberes Netz wählen
+součinitele: síť se píše 20x8 (pásů na půl křídla 8 až 60, panelů po hloubce 3 až 16)	beiwerte: das Netz als 20x8 schreiben (8 bis 60 Streifen je Flügelhälfte, 3 bis 16 Felder über die Tiefe)
+součinitele: slovu „{0}“ nerozumím; drak se píše až za středník	beiwerte: das Wort „{0}“ ist unbekannt; das Flugwerk steht nach einem Semikolon
+součinitele: výchylka {0}° části „{1}“ je mimo meze {2} až {3}°	beiwerte: Ausschlag {0}° von „{1}“ liegt außerhalb der Grenzen {2} bis {3}°
+součinitele: vztlaku CL {0} letoun v rozsahu do 30° nedosáhne	beiwerte: das Flugzeug erreicht den Auftrieb CL {0} bis 30° nicht
+součinitele: za slovem „{0}“ čekám číslo	beiwerte: nach dem Wort „{0}“ wird eine Zahl erwartet
+SPOČÍTÁNO: {0}	BERECHNET: {0}
+Spočítat součinitele	Beiwerte berechnen
+Tabulka součinitelů	Beiwerttabelle
+těžiště změřeného modelu	Schwerpunkt des gemessenen Modells
+Trup: jen klopný a zatáčivý moment štíhlého tělesa (Munk); ve skutečnosti bývá o něco menší. Vliv trupu na proud u křídla a ocasu chybí.	Rumpf: nur Nick- und Giermoment des schlanken Körpers (Munk); in Wirklichkeit meist etwas kleiner. Sein Einfluss auf die Strömung an Flügel und Leitwerk fehlt.
+úhlu náběhu [1/rad]	Anstellwinkel [1/rad]
+Uložit i tabulku (JSON, CSV) a obrázek	Auch Tabelle (JSON, CSV) und Bild speichern
+V zadaném rozsahu úhlů není žádný, kde by výpočet platil	Im angegebenen Winkelbereich gibt es keinen, für den die Rechnung gilt
+Vybočení	Schiebewinkel
+vybočení [1/rad]	Schiebewinkel [1/rad]
+vybočení nad 10°	Schiebewinkel über 10°
+výchylka nad 15° ({0}): skutečný účinek je menší, proud na klapce se odtrhává	Ausschlag über 15° ({0}): die wirkliche Wirkung ist kleiner, an der Klappe löst die Strömung ab
+výchylky: {0} [1/rad]	Ausschlag: {0} [1/rad]
+Výpočet z parametrů draku, ne z ručně upravených dílů. Odtržení proudu, okolozvukové a nadzvukové proudění v něm nejsou. Účinnost klapek a kormidel je bez vlivu tření, skutečná bývá menší. Je to vývojová a výuková simulace, ne podklad k provozu nebo schválení letadla.	Berechnet aus den Parametern des Flugwerks, nicht aus von Hand geänderten Teilen. Ablösung, schallnahe und Überschallströmung fehlen. Die Wirkung von Klappen und Rudern gilt ohne Reibung, in Wirklichkeit ist sie meist kleiner. Simulation für Entwicklung und Lehre, keine Grundlage für Betrieb oder Zulassung eines Flugzeugs.
+Výška letu	Flughöhe
+Vztažné hodnoty: plocha {0} m², rozpětí {1} m, střední tětiva {2} m; vztažný bod x {3}, y {4}, z {5} mm ({6})	Bezugswerte: Fläche {0} m², Spannweite {1} m, mittlere Flügeltiefe {2} m; Bezugspunkt x {3}, y {4}, z {5} mm ({6})
+Vztlak CL	Auftrieb CL
+Vztlak po rozpětí křídla (čárkovaně eliptický)	Auftrieb über die Spannweite (gestrichelt: elliptisch)
+Vztlak, momenty a derivace: vírová mříž, {0} panelů, stlačitelnost podle Prandtla a Glauerta. Hrubší síť dává sklon vztlaku o {1} % jiný.	Auftrieb, Momente und Ableitungen: Wirbelgitter, {0} Felder, Kompressibilität nach Prandtl und Glauert. Ein gröberes Netz ändert den Auftriebsanstieg um {1} %.
+vztlak, odpor, momenty, stabilita a účinnost kormidel otevřeného draku; tlak a vztlak na letounu	Auftrieb, Widerstand, Momente, Stabilität und Ruderwirkung des geöffneten Flugwerks; Druck und Auftrieb am Flugzeug
+zadané těžiště	angegebener Schwerpunkt
+Zadání se změnilo; výsledek platí pro předchozí.	Die Eingabe wurde geändert; das Ergebnis gehört zur vorherigen.
+Zadat Machovo číslo místo rychlosti	Machzahl statt Geschwindigkeit eingeben
+zatáčení rb/2V	Gieren rb/2V
 #!dynamic
 {0} t	{0} t
 příďový	Bug
@@ -169,3 +242,6 @@ drak – pozor: {0}	Flugwerk – Achtung: {0}
 Drak letadla (drak …)	Flugwerk (flugwerk …)
 díl, který závěr jmenuje, posuň nebo změň v zadání draku (poloha, hloubka, začátek klapky) a postav drak znovu	das im Ergebnis genannte Teil in der Flugwerk-Eingabe verschieben oder ändern (Position, Tiefe, Klappenanfang) und das Flugwerk neu bauen
 doplň údaj, který závěr jmenuje; polohu hmot nebo podvozku změň v zadání draku a postav ho znovu	den im Ergebnis genannten Wert ergänzen; Position von Massen oder Fahrwerk in der Flugwerk-Eingabe ändern und neu bauen
+součinitele – pozor: {0}	Beiwerte – Achtung: {0}
+zmenši úhel náběhu, rychlost nebo výchylku, kterou závěr jmenuje; u nestability posuň hmoty dopředu nebo zvětši ocasní plochu a spočítej součinitele znovu	den im Ergebnis genannten Anstellwinkel, die Geschwindigkeit oder den Ausschlag verkleinern; bei Instabilität Massen nach vorn setzen oder das Leitwerk vergrößern und die Beiwerte neu berechnen
+Součinitele letounu (součinitele …)	Flugzeugbeiwerte (beiwerte …)

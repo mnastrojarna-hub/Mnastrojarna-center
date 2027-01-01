@@ -138,6 +138,13 @@ export default {
     cmd: "proudění olej 46 40 vstup 1 průtok 20 l/min výstup 2",
     note: "Otvor musí ústit do rovné plochy. U rychlého proudu je ztráta orientační a program to napíše.",
   },
+  aero: {
+    what: "Spočítá vztlak, odpor, momenty a derivace celého letounu, účinnost kormidel a polohu neutrálního bodu.",
+    when: "Je letoun stabilní, jak velký má vztlak a odpor a co udělá výchylka klapky nebo kormidla?",
+    steps: ["Otevřete drak postavený v okně Drak letadla.", "Zadejte náběh nebo vztlak, rychlost, výšku a výchylky.", "Klikněte na Spočítat součinitele – tlak a vztlak se ukážou na letounu."],
+    cmd: "součinitele náběh 3 mach 0,4 výška 3000 m; ukázka",
+    note: "Odtržení proudu ani okolozvukovou rychlost výpočet nezná; mimo meze napíše, že je výsledek orientační.",
+  },
   airframe: {
     what: "Postaví drak letadla z rozměrů: trup, křídlo, ocasní plochy, kormidla a klapky, gondoly, podvozek; zváží ho.",
     when: "Při návrhu letounu nebo modelu: kolik draku váží, kde má těžiště a jaké má momenty setrvačnosti?",
