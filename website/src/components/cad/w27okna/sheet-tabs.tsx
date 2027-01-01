@@ -24,6 +24,12 @@ export function useSheet(s: { title: string; icon: string; tone: Tone; alert?: A
   return { key, covered: !s.off && view.top !== key && view.all.some((x) => x.key === key), many: view.all.length > 1 };
 }
 
+/** ukáže list podle názvu záložky (výsledek, na který uživatel čeká, nezůstane pod oknem otevřeným během výpočtu) */
+export const raiseSheet = (title: string): void => {
+  const s = stack.get().all.find((x) => x.title === title);
+  if (s) stack.show(s.key);
+};
+
 /** Záložky všech otevřených oken; při jediném okně nic. */
 export function SheetTabs({ current }: { current: string }) {
   const { all, top } = useSyncExternalStore(stack.subscribe, stack.get, () => empty);

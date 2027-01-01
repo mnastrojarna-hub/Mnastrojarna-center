@@ -3,7 +3,7 @@
  * Panel Drak letadla (vlna 28, LT28-07): trup, nosné plochy po úsecích, kormidla, gondoly, podvozek a hmoty. Ze seznamu se
  * složí příkaz `drak …` a model postaví ten (w28drak/) – okno i text proto dají vždy totéž.
  */
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { tr } from "@/cad/i18n";
 import { checkCraft, surfName } from "@/cad/w28drak/check";
 import { nameOf, planform, type Craft, type Surf } from "@/cad/w28drak/craft";
@@ -13,6 +13,7 @@ import { parseCraft } from "@/cad/w28drak/parse";
 import { airframeLimits, airframeLines, judge, lastReport, setLastReport, WEIGHT_HEAD, weightRows, type Report } from "@/cad/w28drak/text";
 import { Num } from "./props";
 import { VerdictBox } from "./sim-verdict";
+import { raiseSheet } from "./w27okna/sheet-tabs";
 import { Btn, Field, FloatPanel, inputCls, selectCls, Toggle } from "./ui";
 
 const WING_ONLY = 'křídlo v 0 0 0 hloubka 1500 profil 2412 stěna 1,5; úsek 5000 hloubka 900 šíp 5 vzepětí 3';
@@ -44,6 +45,12 @@ export function AirframePanel({ text, run, onClose }: { /** zadání otevřenéh
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [phone] = useState(() => typeof window !== "undefined" && window.innerWidth < 640);
   const [width] = useState(() => (typeof window === "undefined" ? 440 : Math.min(440, window.innerWidth - 16)));
+  // stavba otevře i okno Kolize; na mobilu by zakrylo výsledek
+  useEffect(() => {
+    if (!rep) return;
+    const t = window.setTimeout(() => raiseSheet(tr("Drak")), 300);
+    return () => window.clearTimeout(t);
+  }, [rep]);
   const line = `drak ${craftText(c)}${clash ? "" : "; bez kolizí"}`;
   const shown = useDeferredValue(c);
   const out = useMemo(() => {
