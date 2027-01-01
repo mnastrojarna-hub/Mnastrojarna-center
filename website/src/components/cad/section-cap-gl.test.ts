@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { capStyle, hatchWorld } from "@/cad/section-cap";
 import { contourLength } from "@/cad/section-contour";
-import { CAP_OUTLINE_PX, CAP_SHADER_ANCHORS, capHatchView, capMaterial, capMesh, capMeshes, capOrder, capOutline, capOutlineSegments, isCapObject, isCapStencil, patchCapShader, syncCapCamera, updateCapOutline } from "./section-cap-gl";
+import { CAP_OUTLINE_PX, CAP_SHADER_ANCHORS, capHatchView, capMaterial, capMesh, capMeshes, capOrder, capOutline, capOutlineSegments, hideUncut, isCapObject, isCapStencil, patchCapShader, syncCapCamera, updateCapOutline } from "./section-cap-gl";
 
 const style = capStyle({ id: "deska-a", color: "#b9c2cc" }, "shadedEdges", 0)!;
 const fakeUniforms = () => ({ capProj: { value: new THREE.Matrix4() }, capHatch: { value: new THREE.Vector4(1, 0, 0, 0) }, capHatchWidth: { value: 1 }, capHatchColor: { value: new THREE.Color() } });
@@ -305,5 +305,27 @@ describe("kolo 7 – šrafy čela vázané na model a obrys (3D okno)", () => {
     expect(isCapStencil(a[0]) && !isCapStencil(a[1]) && isCapStencil(a[2])).toBe(true);
     const cm = a[0].material as THREE.Material;
     expect(cm.colorWrite || cm.depthWrite || cm.depthTest).toBe(false);
+  });
+
+  it("součásti jedné stavby sdílejí pomocné materiály, čelo má každá vlastní", () => {
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const pool = new Map<string, THREE.Material>();
+    const all = Array.from({ length: 50 }, (_, k) => capMeshes(geo, style, plane, new THREE.Matrix4(), { id: `${k}`, topId: `${k}`, key: "k" }, k, 1, pool)).flat();
+    expect(new Set(all.filter(isCapStencil).map((o) => o.material)).size).toBe(2);
+    expect(new Set(all.filter((o) => !isCapStencil(o)).map((o) => o.material)).size).toBe(50);
+  });
+
+  it("čelo se kreslí jen u protnuté součásti a po posunu roviny se vrátí", () => {
+    const geo = new THREE.BoxGeometry(10, 10, 10);
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const at = (y: number, id: string) => capMeshes(geo, style, plane, new THREE.Matrix4().makeTranslation(0, y, 0), { id, topId: id, key: id }, 0);
+    const objs = [...at(0, "a"), ...at(5, "dotyk"), ...at(40, "b")];
+    for (const o of objs) o.updateMatrixWorld(true);
+    hideUncut(objs, plane);
+    expect(objs.map((o) => o.visible)).toEqual([true, true, true, true, true, true, false, false, false]);
+    plane.constant = -40;
+    hideUncut(objs, plane);
+    expect(objs.map((o) => o.visible)).toEqual([false, false, false, false, false, false, true, true, true]);
   });
 });
