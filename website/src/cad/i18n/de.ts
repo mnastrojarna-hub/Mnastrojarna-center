@@ -937,6 +937,7 @@ export const DE: Record<string, string> = {
  "„{0}“ se pod podlahu kabiny nevejde": "„{0}“ passt nicht unter den Cockpitboden",
  "„{0}“ sedí na víc otvorů ({1}) – použijte číslo otvoru": "„{0}“ passt zu mehreren Öffnungen ({1}) – Nummer der Öffnung verwenden",
  "„{0}“ tabulka „{1}“ nemá – vyberte jinou velikost v seznamu nebo v tabulce rozměrů.": "„{0}“ ist in der Tabelle „{1}“ nicht enthalten – wählen Sie eine andere Größe in der Liste oder in der Maßtabelle.",
+ "„{0}“ tu není – šířka se zadává šířkou řemene: w {1} (ozubená část vyjde o 2 až 3 mm širší)": "„{0}“ gibt es hier nicht – die Breite wird als Riemenbreite angegeben: w {1} (der verzahnte Teil wird 2 bis 3 mm breiter)",
  "„{0}“ uložené není – jsou: {1}": "„{0}“ ist nicht gespeichert – vorhanden: {1}",
  "„{0}“ uložené není, zatím není uložené nic": "„{0}“ ist nicht gespeichert, bisher ist nichts gespeichert",
  "„{0}“ upravuje celé těleso – nemá vlastní nástroj, pole ho opakovat neumí; opakujte prvek, který tvar přidal nebo odebral": "„{0}“ ändert den ganzen Körper – es hat kein eigenes Werkzeug, ein Muster kann es nicht wiederholen; wiederholen Sie das Element, das die Form hinzugefügt oder entfernt hat",

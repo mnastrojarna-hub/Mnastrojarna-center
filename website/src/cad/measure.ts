@@ -96,12 +96,14 @@ export type MeasureCyl = {
   cylDepth?: number;
   entryFeature?: string;
 };
+/** část stěny díry s obvodem pod 180° (půlkruhové vybrání ve spáře, díra přes okraj dílu) */
+export type OpenHole = { radius: number; axis: Vec3; from: Vec3; span: number };
 export type MeasureReport =
   | { kind: "entity"; entity: MeasureEnt }
   | { kind: "pair"; pair: MeasurePair }
   | { kind: "list"; what: "faces" | "edges"; rule: string; entities: MeasureEnt[] }
   | { kind: "body"; body: MeasureBody }
-  | { kind: "holes"; label: string; holes: MeasureCyl[] }
+  | { kind: "holes"; label: string; holes: MeasureCyl[]; /** otevřené díry (okraj dílu z nich nechal jen menší část stěny) – osa a poloměr */ open?: OpenHole[] }
   | { kind: "cylinders"; label: string; cylinders: MeasureCyl[] };
 
 export type MeasureItem = { src: ShapeSrc; ref: EntRef; label: string };
@@ -479,6 +481,17 @@ export function measureCylinders(shape: Shape, holes: boolean, o: { bottom?: boo
   }
 }
 
+/**
+ * Otevřené díry: vnitřní válcové plochy, ze kterých zbyla menší část obvodu (díra přes okraj, půlené ložisko, mezera mezi
+ * kusy). V tabulce děr nejsou, ale prvek díry se v geometrii projevil – kontrola ho nesmí hlásit jako chybějící (303 hlášení
+ * z 1. 1. 2027: díly ze sady 12 kusů oddělených dírami dostaly 12 falešných varování).
+ */
+export function openHoles(shape: Shape): OpenHole[] {
+  return cylGroups(shape)
+    .filter((g) => g.inner >= g.outer && g.span < MIN_SPAN)
+    .map((g) => ({ radius: q6(g.r), axis: qv(g.d), from: qv(add(g.o, mul(g.d, g.t0))), span: q6(g.span) }));
+}
+
 /* ───────────── dotaz z UI ───────────── */
 /** Provede dotaz měření; `get` vrací těleso pro zdroj (díl / komponenta sestavy), `density` v g/cm³ (hmotnost tělesa). */
 export function measureQuery(get: (src: ShapeSrc) => Shape | null, qy: MeasureQuery, density?: number | null): MeasureReport {
@@ -499,7 +512,7 @@ export function measureQuery(get: (src: ShapeSrc) => Shape | null, qy: MeasureQu
     case "body":
       return { kind: "body", body: measureBody(need(qy.src), qy.label, density) };
     case "holes":
-      return { kind: "holes", label: qy.label, holes: measureCylinders(need(qy.src), true) };
+      return { kind: "holes", label: qy.label, holes: measureCylinders(need(qy.src), true), open: openHoles(need(qy.src)) };
     case "cylinders":
       return { kind: "cylinders", label: qy.label, cylinders: measureCylinders(need(qy.src), false) };
   }

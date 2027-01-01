@@ -108,6 +108,7 @@ import { literalTokens } from "./agent-quoted";
 import { isQuotedMark, maskQuoted, type QuotedLine } from "./w27slova/quoted-text";
 import { parseSupplyTokens } from "./bom-model";
 import { outputsStatusLines } from "./doc-outputs";
+import { plainNumbers } from "./w28hlaseni/plain-number";
 import { HUMAN_HEADS, humanTokens, swapPatternHead, typoMessage, typoOf } from "./agent-human";
 import { parseXformLine } from "./agent-xform";
 import { splitCutFeature } from "./w25a18/split-cut";
@@ -773,7 +774,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
   const outerDiags = lineDiags; // vnořený rozbor (2d zpět, JSON na řádku) vrátí sběr varování volajícímu
   lines.forEach((raw, idx) => {
     // komentář „# …“ / „// …“ na konci řádku; „#e03930“ (barva), „#2“ (pořadí komponenty) a „#“ / „//“ v uvozovkách komentář nejsou
-    let line = stripLineComment(raw).trim();
+    let line = plainNumbers(stripLineComment(raw).trim());
     if (!line || line.startsWith("#") || line.startsWith("//")) return;
     const no = idx + 1;
     const mine: Omit<AgentDiag, "line">[] = [];

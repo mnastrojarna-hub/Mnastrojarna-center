@@ -22,7 +22,7 @@ import { holeDrillD, holeTip } from "../hole-spec";
 import { cadLocale, tr } from "../i18n";
 import { threadsOfFeatures } from "../thread-spec";
 import { leafByRef } from "../leaf-ref";
-import type { MeasureBody, MeasureCyl } from "../measure";
+import type { MeasureBody, MeasureCyl, OpenHole } from "../measure";
 import type { ComponentSource, CadDoc, Feature, Vec3 } from "../types";
 import { EXACT_MAX_FACES, validityText, type ValidityResult } from "../validity";
 import { noteValidity } from "./validity-store";
@@ -167,7 +167,7 @@ function orientThrough(h: CheckHole, f: HoleF | ThreadF, pts: Vec3[] | null): vo
  * Sloučí souosé navazující úseky děr z jádra (zahloubení + vrtání = jedna díra; P4) a spojí je s prvky díry a vnitřního
  * závitu podle osy a polohy (polohy odkazem / polem: podle průměru vrtáku). Vrací díry a prvky děr bez díry v geometrii.
  */
-export function holeTable(doc: CadDoc, cyls: readonly MeasureCyl[], bbox?: [Vec3, Vec3]): { holes: CheckHole[]; missing: { feature: string; missing: number; expected: number | null }[] } {
+export function holeTable(doc: CadDoc, cyls: readonly MeasureCyl[], bbox?: [Vec3, Vec3], open: readonly OpenHole[] = []): { holes: CheckHole[]; missing: { feature: string; missing: number; expected: number | null }[] } {
   // sjednocení souosých úseků (rovnoběžná osa, tatáž přímka, navazující nebo překrývající se rozsah)
   const parent = cyls.map((_, i) => i);
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
@@ -273,9 +273,9 @@ export function holeTable(doc: CadDoc, cyls: readonly MeasureCyl[], bbox?: [Vec3
     const p = pts.get(f.id);
     const got = used.get(f.id) ?? 0;
     if (p) {
-      const miss = p.filter((q) => !merged.some((h) => onAxis(q, h))).length;
+      const miss = p.filter((q) => !merged.some((h) => onAxis(q, h)) && !open.some((o) => lineDist(q, o.from, o.axis) < 0.05)).length;
       if (miss > 0) missing.push({ feature: f.name, missing: miss, expected: p.length });
-    } else if (!got) missing.push({ feature: f.name, missing: 1, expected: null });
+    } else if (!got && !(f.type === "hole" && open.some((o) => Math.abs(2 * o.radius - holeDrillD(f) * laterTransforms(doc, f).scale) < 0.01))) missing.push({ feature: f.name, missing: 1, expected: null });
   }
   return { holes: merged, missing };
 }
@@ -387,7 +387,7 @@ async function measurePart(ctx: OpCtx, o: { label: string; doc: CadDoc | null; s
   let missing: ReturnType<typeof holeTable>["missing"] = [];
   if (o.holes) {
     const rh = await k.measure({ kind: "holes", src, label: o.label }, extra);
-    if (rh.kind === "holes") ({ holes, missing } = holeTable(o.doc ?? { features: [] } as unknown as CadDoc, rh.holes, o.doc ? rb.body.bbox : undefined));
+    if (rh.kind === "holes") ({ holes, missing } = holeTable(o.doc ?? { features: [] } as unknown as CadDoc, rh.holes, o.doc ? rb.body.bbox : undefined, rh.open));
   }
   const b = rb.body;
   return { body: b, holes, missing, check: { part: o.label, volume_mm3: b.volume, mass_kg: pieceMass(ms, b.volume) ?? null, density: ms.massEach ? effectiveDensity(ms, b.volume) : density, densityAssumed: assumedDensity(o.doc), bbox: b.bbox, solids: b.solids, valid: o.valid, holes: holeRows(holes) } };

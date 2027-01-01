@@ -937,6 +937,7 @@ export const EN: Record<string, string> = {
  "„{0}“ se pod podlahu kabiny nevejde": "“{0}” does not fit under the cockpit floor",
  "„{0}“ sedí na víc otvorů ({1}) – použijte číslo otvoru": "\"{0}\" matches several openings ({1}) – use the opening number",
  "„{0}“ tabulka „{1}“ nemá – vyberte jinou velikost v seznamu nebo v tabulce rozměrů.": "“{0}” is not in the table “{1}” – choose another size from the list or the size table.",
+ "„{0}“ tu není – šířka se zadává šířkou řemene: w {1} (ozubená část vyjde o 2 až 3 mm širší)": "“{0}” is not used here – give the width as the belt width: w {1} (the toothed part comes out 2 to 3 mm wider)",
  "„{0}“ uložené není – jsou: {1}": "\"{0}\" is not saved – saved: {1}",
  "„{0}“ uložené není, zatím není uložené nic": "\"{0}\" is not saved, nothing is saved yet",
  "„{0}“ upravuje celé těleso – nemá vlastní nástroj, pole ho opakovat neumí; opakujte prvek, který tvar přidal nebo odebral": "“{0}” modifies the whole body – it has no tool of its own, a pattern cannot repeat it; repeat the feature that added or removed the shape",

@@ -73,8 +73,8 @@ const words = (s: string) => fold(s).split(/[^a-z0-9]+/).filter(Boolean);
 const HEAT = ["kalit", "kalen", "zakal", "prokal", "popoust", "popust", "zihan", "zihat", "zihn", "vyzih", "normaliz", "cementov", "cementac", "nitrid", "nitrocement", "karbonitrid", "vytvrd", "vytvrz", "tvrdit", "tvrzen", "zatvrd", "indukc", "zuslecht", "harden", "quench", "temper", "anneal", "carburi", "nitrocarbur", "induction", "case-hard", "hart", "gehart", "gehaert", "haert", "vergut", "verguet", "anlass", "angelass", "gluh", "glueh", "gegluh", "einsatzh", "aufkohl", "nitrier", "induktiv", "flammh", "stabiliz", "kryogen", "cryogen", "tiefkuhl", "tenifer", "tufftrid", "qpq", "nitrocarb", "spannungsarm", "entspann", "tvrzen"];
 /** zkratky tepelného zpracování jako celé slovo (CHT = hloubka cementace / kalené vrstvy, EHT, NHT) */
 const HEAT_EXACT = new Set(["cht", "eht", "nht", "sht"]);
-const SURFACE = ["cernit", "cernen", "brunyr", "brunir", "chromat", "cinov", "pocin", "kataforez", "katafor", "nater", "natrit", "nastrik", "metaliz", "kathod", "tauchlack", "verzinn", "blackox", "e-coat", "ecoat", "zinkov", "pozink", "galvan", "chromov", "pochrom", "niklov", "poniklov", "elox", "anodiz", "anodis", "lakov", "nalakov", "praskov", "fosfat", "pasivov", "trysk", "povlak", "pisk", "otryskat", "kulickov", "blacken", "zincplat", "galvaniz", "plated", "plating", "chrome", "nickel", "paint", "powder", "coating", "coated", "phosphat", "passivat", "sandblast", "shotblast", "beadblast", "blast", "brunier", "verzink", "verchrom", "vernickel", "eloxier", "lackier", "beschicht", "phosphatier", "sandstrahl", "kugelstrahl", "strahl", "pulverbe", "povrch", "surface", "oberflach", "pasiv", "passiv", "geomet", "dacromet", "deltatone", "smalt", "emailier", "fosf", "phosph"];
-const SURFACE_EXACT = new Set(["tin", "tialn", "ticn", "crn", "dlc", "pvd", "cvd", "eloxal", "zn", "znni", "fezn", "ral", "zink", "zinc", "zinek", "nikl", "ni", "chemni", "chrom", "ktl", "kts"]);
+const SURFACE = ["cernit", "cernen", "brunyr", "brunir", "chromat", "cinov", "pocin", "kataforez", "katafor", "nater", "natrit", "nastrik", "metaliz", "kathod", "tauchlack", "verzinn", "blackox", "e-coat", "ecoat", "zinkov", "pozink", "galvan", "chromov", "pochrom", "niklov", "poniklov", "elox", "anodiz", "anodis", "lakov", "nalakov", "praskov", "fosfat", "pasivov", "trysk", "povlak", "pisk", "otryskat", "kulickov", "blacken", "zincplat", "galvaniz", "plated", "plating", "chrome", "nickel", "paint", "powder", "coating", "coated", "phosphat", "passivat", "sandblast", "shotblast", "beadblast", "blast", "brunier", "verzink", "verchrom", "vernickel", "eloxier", "lackier", "beschicht", "phosphatier", "sandstrahl", "kugelstrahl", "strahl", "pulverbe", "povrch", "surface", "oberflach", "pasiv", "passiv", "dacromet", "deltatone", "smalt", "emailier", "fosf", "phosph"];
+const SURFACE_EXACT = new Set(["geomet", "tin", "tialn", "ticn", "crn", "dlc", "pvd", "cvd", "eloxal", "zn", "znni", "fezn", "ral", "zink", "zinc", "zinek", "nikl", "ni", "chemni", "chrom", "ktl", "kts"]);
 const EDGES = ["sraz", "otrep", "odjehl", "odhrot", "omil", "otup", "fazet", "deburr", "burr", "chamfer", "edge", "corner", "kant", "ecke", "entgrat", "grat", "fase", "gebrochen", "brechen"];
 /** kolo 5 (correct-F5): slova, která začínají jako tepelné zpracování, ale jsou povlakem („Hartcoat“, „Hartverchromt“) nebo
  *  materiálem („Hartmetall“, „Tvrdokov“) – rozhodují dřív než seznam HEAT */
@@ -306,6 +306,14 @@ function segKinds(seg0: string): SegKinds {
 /** popisek pole na začátku části („Hrany:“, „Povrchová úprava –“, „Materiál“) se do hodnoty nepíše */
 const LABEL_RE = /^\s*(?:tol\.|mat\.|voln[éeá]\s+(?:míry|rozměry)|obecně|obecne|nek[óo]tovan[éeá]\s+(?:rozměry|tolerance)|nepředepsan[éeá]\s+tolerance|obecn[éeá]\s+tolerance|tolerance|toleranz|tepeln[éeá]\s+zpracování|povrchov[áaé]\s+úprava|povrch|hrany|materi[áa]l|werkstoff|material|edges|kanten|heat\s+treatment|surface(?:\s+treatment)?|oberfl[äa]che|wärmebehandlung|drsnost|roughness|rauheit|tvrdost|hardness|härte)\s*[:–-]?\s*/i;
 
+const DRAFT_RE = /\b(?:pracovni (?:navrh|studie|verze|vykres)|navrhov\w* rozmer\w*|odhad\w*|neover\w*|predbezn\w*|draft|preliminary|estimated?|unverified|not verified|entwurf\w*|vorlaufig\w*|geschatzt\w*|ungepruft\w*)\b/;
+/**
+ * Stav návrhu („PRACOVNÍ NÁVRH – rozměry a tolerance odhad“, „Tepelné zpracování dosud neověřeno“) není údaj razítka, i když
+ * jmenuje materiál nebo tolerance: nic nepředepisuje, jen přiznává, co zatím neplatí. Text s hodnotou (číslo, třída, značka
+ * oceli) stavem není a do razítka patří dál.
+ */
+export const draftStatus = (text: string): boolean => !/\d/.test(text) && DRAFT_RE.test(fold(text));
+
 /**
  * R1: je text údajem razítka? `null` = není (obyčejná poznámka). Jinak části s polem razítka a hodnotou, zbytek textu
  * a příznak `mixed` (údaj razítka uprostřed věty – „Díl po kalení brousit na rovinnost 0,01“: nejde přesunout, agent text
@@ -313,7 +321,12 @@ const LABEL_RE = /^\s*(?:tol\.|mat\.|voln[éeá]\s+(?:míry|rozměry)|obecně|ob
  * ČSN materiál („1.2379“, „C45“, „19 436“), ostatní = text části bez popisku pole.
  */
 export function classifyNote(text: string): NoteClass | null {
-  const t = stripEnum(vis(text).replace(/\s+/g, " "));
+  // řádky se stavem návrhu stranou, ostatní se posoudí dál (víc poznámek na listu je jeden text po řádcích)
+  const rows = text.split(/\r?\n|;\s+/);
+  const kept = rows.filter((l) => !draftStatus(l));
+  const own = kept.length === rows.length ? text : kept.join("; ");
+  if (!own.trim()) return null;
+  const t = stripEnum(vis(own).replace(/\s+/g, " "));
   const segs = segmentsOf(t);
   const parts: NoteClass["parts"] = [];
   const rest: string[] = [];
