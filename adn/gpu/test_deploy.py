@@ -8,7 +8,7 @@ deploy.py sends into "the machine" are really run, in a temporary folder that st
 for curl, nvidia-smi and the series itself (which only writes result files, one of them bigger than one call can carry).
 What it cannot show: how the real service behaves where its description says nothing.
 """
-import hashlib, http.server, json, os, re, subprocess, sys, tempfile, threading, time
+import hashlib, http.server, json, os, re, shutil, subprocess, sys, tempfile, threading, time
 import jsonschema, referencing, referencing.jsonschema
 
 doc = json.load(open(sys.argv[1]))
@@ -36,6 +36,8 @@ case "$url" in
   *raw.githubusercontent.com*run.sh|*raw.githubusercontent.com*run2.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
      'head -c 2300000 /dev/urandom | base64 > res_big_tiers.json; echo "{{}}" > res_small.json; touch tune_big.done; echo "line" > tune_big.log' \\
      'echo "a,b" > g1.csv; echo "=== G1 RESULTS BEGIN ==="; cat g1.csv; echo "=== G1 RESULTS END ==="' > "$out";;
+  *raw.githubusercontent.com*run3.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
+     'echo "{{}}" > g2_q06.json; echo "{{}}" > g2data.json; touch run_q06.done; echo "line" > run_q06.log; echo "a,b" > g2.csv; echo "a,b" > g2_differences.csv' > "$out";;
   *raw.githubusercontent.com*) echo "print(1)" > "$out";;
   *api.runpod.io*action*) echo "$RUNPOD_POD_ID $RUNPOD_API_KEY" >> {box}/inside_stop; echo '{{"ok":true}}';;
   *) echo "unexpected url $url" >&2; exit 1;;
@@ -192,6 +194,14 @@ must(len(last) == 1 and last[0]["name"] == "adn-g1b" and {"run2.sh", "twins.py",
 os.remove(f"{box}/workspace/g1b/g1.csv"); out = deploy("restart"); time.sleep(3)
 must("started" in out and "started again from commit" in out and os.path.exists(f"{box}/workspace/g1b/g1.csv") and os.path.exists(f"{box}/workspace/g1b/res_small.json"),
      "`restart` stops the series, starts it again from the given commit and keeps what was finished")
+deploy("down", "yes", "force")
+# fifth scenario: the third series: its own machine, its files, and its per-question results gzipped on export (the data file stays out)
+env["G1_STATE"] = f"{box}/state5"; env["G1_SERIES"] = "g2"; n = len([1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b])
+shutil.rmtree(f"{box}/workspace/code"); out = deploy("up"); time.sleep(3); deploy("pull"); deploy("export", f"{box}/export5")
+last, code, copied = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][n:], set(os.listdir(f"{box}/workspace/code")), set(os.listdir(f"{box}/export5"))
+must(len(last) == 1 and last[0]["name"] == "adn-g2" and {"run3.sh", "g2.py", "g1.py"} <= code and "the series is running" in out
+     and {"g2_q06.json.gz", "g2.csv", "g2_differences.csv", "run_q06.log", "machine.json"} <= copied and not any(f.startswith("g2data") for f in copied),
+     "the third series runs under its own machine name, downloads its own files, and its results are copied and exported")
 deploy("down", "yes", "force"); env.pop("G1_SERIES")
 must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")

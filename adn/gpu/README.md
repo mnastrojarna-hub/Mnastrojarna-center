@@ -52,6 +52,10 @@ Pojistky proti utrácení:
   vlastní složku stavu (`g1b_state`) a skript [run2.sh](run2.sh). Ovládá se stejnými příkazy přes
   `bash adn/gpu/g1b.sh …` (například `bash adn/gpu/g1b.sh up hours=8 cpus=6`). Bez něj míří `deploy.py` na stroj
   první série.
+- Třetí série (G2: hromada převzatých dílů na veřejných modelech, nic se neučí) má stejně tak vlastní stroj
+  (`adn-g2`), složku stavu (`g2_state`) a skripty [run3.sh](run3.sh) a [g2.py](g2.py). Ovládá se přes
+  `bash adn/gpu/g2.sh …` (například `bash adn/gpu/g2.sh up hours=8`). Modely si stahuje sama a po každém běhu
+  je maže, takže stačí výchozí disk.
 - Před založením se bez vytvoření čehokoli ověří, že klíč smí stroj založit, řídit a smazat (`probe`).
 - Když klíč nesmí číst nabídku karet, zkoušejí se známé karty v pevném pořadí a cena se kontroluje hned po založení;
   dražší stroj se okamžitě smaže.
@@ -64,6 +68,6 @@ Pojistky proti utrácení:
 
 Zkouška nanečisto (`python adn/gpu/test_deploy.py openapi.json`, popis rozhraní je na
 `https://api.runpod.io/v2/openapi.json`): každý odeslaný požadavek se ověřuje proti zveřejněnému popisu rozhraní a
-příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 22 kontrol. Proti skutečné službě to
+příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 23 kontrol. Proti skutečné službě to
 vyzkoušené není: co popis rozhraní neříká (skutečné chování obrazu stroje, zastavení stroje jeho vlastním
 klíčem), ukáže až první ostré spuštění.

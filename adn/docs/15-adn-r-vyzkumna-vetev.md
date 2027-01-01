@@ -595,3 +595,118 @@ nejde připsat jedné příčině. Je to ale jediná veřejná dvojice stejné v
 Když N5 nevyjde, platí pro skutečný jazyk dál to, co změřili autoři: stejná kvalita, ne lepší. Zisk z paměti je
 pak v tom, že fakta neleží ve vahách (menší model na znalosti), ne v lepším uvažování.
 
+
+## 7. Série G2: hromada převzatých dílů a nová otázka „vrátí paměť, co vzaly hrubé váhy?“
+
+Skripty [`gpu/g2.py`](../gpu/g2.py) a [`gpu/run3.sh`](../gpu/run3.sh), ovládání `bash adn/gpu/g2.sh …`.
+Zapsáno 1. 1. 2027, před prvním během. **Nic se neučí:** všechny modely jsou veřejné a použijí se tak, jak jsou.
+
+### Co je převzaté a co nové
+
+- **Převzato, jen se poskládá** (čísla dílů podle [16-plan-stavby.md](16-plan-stavby.md)): veřejný model se třemi
+  hodnotami váhy (B3), větší model s hrubými vahami místo menšího přesného (B2), paměť s naučenou adresou (A2),
+  malý model učený odpovídat z dodaného textu (A3).
+- **Převzato a neměří se:** běžné 4bitové váhy drží odpovědi přesného modelu (B1, od 8 mld. vah ztráta kolem 1 %,
+  zopakováno čtyřmi skupinami). V tabulce proto 4bitový běh není; přesný model v ní stojí i za svou 4bitovou verzi.
+- **Nové, otázka 1 plánu:** vrátí paměť modelu s hrubými vahami znalosti, o které ho hrubé váhy připravily?
+- **Nové, otázka 2 plánu:** co dá hromada jako celek proti běžnému modelu a co se změní, když se jeden díl vynechá.
+  Jedno číslo kvality na stejných otázkách pro všechny řádky.
+
+### Co už existuje (rešerše 1. 1. 2027)
+
+- Hrubé váhy berou hlavně znalost faktů ([2505.13963](https://arxiv.org/abs/2505.13963)).
+- 4bitový model se 7–8 mld. vah s dodaným textem odpovídá skoro stejně jako přesný, na dvou úlohách
+  ([2406.10251](https://arxiv.org/abs/2406.10251)). To je 4 bity, ne 2, a bez srovnání „stejná velikost souboru“.
+- Vaish a kol. 2026 (Discover Computing) se tématu týká; článek se nepodařilo otevřít, znám jen úryvek z hledání.
+  Nepřebírám z něj nic.
+- Ztracenou kvalitu jde vrátit doučením ([2606.04238](https://arxiv.org/abs/2606.04238)). To je učení, ne paměť.
+- Malý čtenář OCC-RAG proti obecným modelům s dodaným textem: změřili autoři
+  ([2606.00683](https://arxiv.org/abs/2606.00683)). S pamětí, ve které polovina odpovědí chybí, ho neměřili.
+- Čísla modelů se třemi hodnotami váhy (Ternary Bonsai) udává jen výrobce; nezávislé zopakování jsem nenašel.
+  Tahle série je tedy zároveň první naše kontrola výrobcových čísel.
+
+Pět hledání, žádná práce se skutečným modelem se třemi hodnotami váhy, skutečnou pamětí a srovnáním při stejné
+velikosti souboru.
+
+### Modely
+
+| Značka | Model | Co to je | Vah | Velikost souboru |
+|---|---|---|---|---|
+| q06 | Qwen3-0.6B | neupravený, přesné váhy | 0,60 mld. | 1,2 GB |
+| q17 | Qwen3-1.7B | neupravený, přesné váhy | 1,72 mld. | 3,4 GB |
+| q4 | Qwen3-4B | neupravený, přesné váhy | 4,02 mld. | 8,0 GB |
+| q8 | Qwen3-8B | neupravený, přesné váhy | 8,19 mld. | 16,4 GB |
+| t17 | Ternary Bonsai 1.7B | veřejný model se třemi hodnotami váhy, vyrobený z Qwen3 stejné velikosti | 1,72 mld. | 0,46 GB |
+| t4 | Ternary Bonsai 4B | totéž | 4,02 mld. | 1,07 GB |
+| t8 | Ternary Bonsai 8B | totéž | 8,19 mld. | 2,18 GB |
+| occ06 | OCC-RAG-0.6B | veřejný malý čtenář, učený odpovídat z dodaného textu | 0,60 mld. | 1,2 GB |
+| occ17 | OCC-RAG-1.7B | totéž | 1,72 mld. | 3,4 GB |
+
+Velikost souboru: u přesných modelů 16 bitů na váhu; vstupní tabulka slov, kterou dva nejmenší modely ukládají
+dvakrát, se počítá jednou. U modelů se třemi hodnotami váhy 2,125 bitu na váhu, jak udává výrobce; jeho zabalené
+soubory mají 0,463 / 1,075 / 2,182 GB, což sedí. Na kartě poběží jejich rozbalená kopie: stejné váhy uložené
+v běžném formátu. Všechny modely počítají ve stejných 16bitových číslech karty. Rychlost a spotřebu zabaleného
+souboru neměříme, ty přebíráme od výrobce.
+
+### Otázky
+
+Všude se odpověď kontroluje stejně jako v sérii G1: správná odpověď musí stát v prvním řádku toho, co model
+napsal. To je hlavní číslo a k němu se vztahují meze. Vedle něj tabulka uvádí obvyklou shodu slov mezi odpovědí
+a správnou odpovědí (F1), která nezvýhodňuje dlouhou odpověď proti krátké.
+
+- **Otázky z vyhledávače** (Natural Questions, 2 000 zkušebních otázek série G1). Čtyři podmínky: bez paměti; jeden
+  odstavec nalezený počítáním slov (adresa série G1); tři odstavce nalezené naučenou adresou (e5-base-v2);
+  odstavec, který k otázce patří. U poloviny otázek byl odstavec s odpovědí z paměti vyjmut.
+- **Otázky na dva fakty** (HotpotQA, 1 000 otázek): bez textu; s deseti odstavci, které k otázce patří.
+- **Slovní úlohy z aritmetiky** (GSM8K, 500 úloh): kontrola uvažování, paměť tu není k ničemu.
+
+Malý čtenář se měří jen s textem; bez textu odpovídat neumí. Před odpovědí si píše rozbor (ve zkoušce kolem
+220 kousků textu na odpověď), obecné modely odpovídají rovnou. Kolik textu kdo napíše, je v tabulce. Srovnání
+čtenáře s obecným modelem, který si smí odpověď rozmyslet, změřili autoři a přebíráme ho.
+
+### Meze určené předem
+
+„Ztráta z hrubých vah“ je rozdíl správných odpovědí přesného modelu a modelu se třemi hodnotami váhy stejné
+velikosti, v bodech. Každý rozdíl má 95% interval z opakovaného losování otázek.
+
+| | Tvrzení | Mez |
+|---|---|---|
+| M1 | Paměť vrátí znalosti, které hrubé váhy vzaly. | u 8 mld. vah je na otázkách z vyhledávače ztráta z hrubých vah s pamětí (naučená adresa) nejvýš poloviční proti ztrátě bez paměti. Když je ztráta bez paměti menší než 3 body, sada nerozhoduje a řekne se to tak. |
+| M2 | Model s hrubými vahami a pamětí nahradí osmkrát větší přesný model bez paměti. | t8 s pamětí (2,2 GB) odpoví správně aspoň tak často jako q8 bez paměti (16,4 GB): dolní okraj intervalu rozdílu není pod nulou, na otázkách z vyhledávače i na otázkách na dva fakty |
+| M3 | Platí to i u menších modelů. | M1 a M2 zvlášť u 4 a u 1,7 mld. vah (křivka přes velikost) |
+| M4 | Hrubé váhy neberou uvažování. To by paměť vrátit neuměla. | na slovních úlohách ztratí t8 proti q8 nejvýš 3 body (výrobce udává 2) |
+| M5 | Větší model s hrubými vahami je lepší než menší přesný, i když zabere méně místa. | t8 (2,2 GB) odpoví s pamětí aspoň tak často jako q4 (8,0 GB; jeho 4bitová verze asi 2,5 GB) na všech třech sadách: dolní okraj intervalu není pod nulou |
+| M6 | Malý čtenář s pamětí nahradí velký model bez paměti a nevymýšlí si, když paměť mlčí. | occ17 s pamětí odpoví správně aspoň tak často jako q8 bez paměti na obou sadách se znalostmi; a u otázek, jejichž odstavec byl z paměti vyjmut, odpoví špatně nejvýš v polovině případů proti q17 se stejnou pamětí |
+
+Otázka 2 (hromada a vynechání jednoho dílu) se čte z jedné tabulky, mez nemá: hromada je t8 s pamětí; bez paměti
+je to t8 sám; bez hrubých vah q8 s pamětí; bez většího modelu t4 a t17 s pamětí; s naučeným čtenářem místo
+obecného modelu occ17 proti q17.
+
+### Co série říct může a co ne
+
+- **Kolik může ukázat nejvíc.** M2: stejné nebo lepší odpovědi na znalostní otázky ze souboru 7,5× menšího než
+  přesný model a asi 2,3× menšího než jeho běžná 4bitová verze (zhruba 5 GB). M6: totéž z modelu se čtyřikrát až
+  pětkrát méně vahami. Součin obou (malý čtenář se třemi hodnotami váhy) veřejně neexistuje; to je učení a patří
+  do série G3.
+- Model se třemi hodnotami váhy není jen zaokrouhlený Qwen: výrobce ho znovu učil a neříká jak. Rozdíl q proti t
+  je cena téhle veřejné výroby, ne cena tří hodnot obecně.
+- Část otázek z vyhledávače mohou modely znát z učení; platí to pro obě verze stejně.
+- Uvažování kontroluje jedna sada. Bez textu a ve slovních úlohách se modely neučí nic nového, takže M4 je hrubá
+  pojistka, ne důkaz.
+- Nic se neučí, pořadí učení tedy není. Nejistota je jen z výběru otázek.
+
+### Co se stane po sérii
+
+- **M1 a M2 vyjdou:** série G3 naučí jádro rovnou v hrubých vahách s pamětí (vlastní model místo veřejného)
+  a zkusí jít pod 2 bity na váhu; k tomu vlajkový model s 27 mld. vah a třemi hodnotami váhy s pamětí.
+- **M1 nevyjde:** podle podmínky „odstavec, který k otázce patří“ se pozná proč. Když ztráta zůstane i tam, hrubé
+  váhy poškodily čtení, ne znalosti, a jádro se musí na čtení v hrubých vahách učit (jiná podoba G3).
+- **M4 nevyjde:** hrubé váhy berou uvažování. Pak je strop otázky 1 níž a váha se přesune na prvek 4.
+- Výsledky půjdou před rozhodnutím oponentovi.
+
+### Výsledky
+
+Série zatím neběžela. Skripty jsou vyzkoušené na procesoru v malém od začátku do konce (dva nejmenší modely, tři
+a šest otázek každého druhu, tabulka i rozdíly s intervaly). Model se třemi hodnotami váhy tady vyzkoušený není
+(3,4 GB); ověřil jsem jen jeho nastavení a šablonu vstupu. Na kartě ho série zkusí na šesti otázkách, než pustí
+cokoli dlouhého. Odhad: kolem pěti hodin jedné karty s 24 GB.
