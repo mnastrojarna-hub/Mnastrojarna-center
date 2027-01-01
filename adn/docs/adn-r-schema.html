@@ -101,17 +101,17 @@ button.tab{font:inherit}
 <li><b>Malý model jako část velkého <span class="src">převzaté</span></b><span>Každá velikost je do 0,5 bodu od modelu učeného zvlášť.</span></li>
 <li><b>Paměť zkušeností a učitel <span class="src">převzaté</span></b><span>Slabší model se zvedne o 4,5 až 18,8 bodu.</span></li>
 <li><b>Učit síť s pamětí od začátku <span class="src">naše</span></b><span>Umělý svět: 80 % správně, bez paměti 32 až 37 %.</span></li>
-<li><b>Učit s občas rušenou pamětí <span class="src">naše</span></b><span>Síť pak ví, kdy neví: chyb mezi odpověďmi 2,5 % proti 4,6 %.</span></li>
+<li><b>Učit s občas rušenou pamětí <span class="src">naše</span></b><span>Síť pak ví, kdy neví. Když smí část otázek odmítnout (odpovídá na 60 až 75 %), má mezi odpověďmi o třetinu až polovinu méně chyb. Doměřeno na třech pořadích učení.</span></li>
 <li><b>Pojistky samozdokonalování <span class="src">převzaté</span></b><span>Po každé změně kontrolní sada starých znalostí; když klesne, vrátí se stará verze.</span></li>
 </ul></div>
 <div class="card"><div class="colhead"><i class="mk prom"></i>Slibné: nejspíš půjde</div>
 <ul class="list">
-<li><b>Vrstvy jistoty u záznamů <span class="src">naše</span></b><span>Umělý svět: 94 % správně, síť ověřenému záznamu dá přednost.</span></li>
-<li><b>Strop jistoty 97 % <span class="src">naše</span></b><span>Po změně světa zůstane 2,7 % mylných záznamů, bez stropu 10,4 %.</span></li>
-<li><b>Paměť roste z oprav <span class="src">naše</span></b><span>S opravami ze 48 na 94 % správně; jen z verdiktu „špatně“ ze 48 na 65 %.</span></li>
+<li><b>Vrstvy jistoty u záznamů <span class="src">naše</span></b><span>Skutečný model (1,5 mld. vah): ověřenému záznamu uvěří v 93 % případů, vlastní znalost proti mylné domněnce udrží v 81 %. Přesnost samy nezvednou: je to pojistka důvěry.</span></li>
+<li><b>Strop jistoty 97 % <span class="src">naše</span></b><span>Mylných záznamů je s ním 4× až 15× méně (2,8 proti 10,7 %). Doměřeno na třech pořadích učení.</span></li>
+<li><b>Paměť roste z oprav <span class="src">naše</span></b><span>S opravami z 56 na 96 % správně (tři pořadí učení); jen z verdiktu „špatně“ skoro nic.</span></li>
 <li><b>Velmi hrubé váhy a paměť <span class="src">naše měření cizího modelu</span></b><span>Soubor 7,4× menší, znalosti stejné (42,9 proti 43,4 %), počítání horší (73,0 proti 79,6 %).</span></li>
 <li><b>Fakta v paměti zrychlí učení úvah <span class="src">naše, nové</span></b><span>Dva veřejné modely stejné velikosti: skládání tří faktů 57,6 proti 45,0 %.</span></li>
-<li><b>Paměť odpovědí většího modelu <span class="src">naše</span></b><span>Malý model se zvedne o 5 až 22 bodů; většímu se nevyrovná.</span></li>
+<li><b>Paměť odpovědí většího modelu <span class="src">naše</span></b><span>Malý model se zvedne (kvízové otázky 24,6 → 41,8 %), většímu se nevyrovná (53,6 %). S potvrzenými záznamy si vezme čtvrtinu otázek beze ztráty.</span></li>
 <li><b>Pyramida se třemi úrovněmi <span class="src">naše</span></b><span>Výpočet 1,8× menší při ztrátě 0,65 bodu. Strop u velké rodiny je 7,6× až 11×.</span></li>
 <li><b>Paměť nenahradí příliš malou síť <span class="src">naše</span></b><span>Velikost jádra se volí podle toho, co má odvozovat.</span></li>
 </ul></div>
@@ -119,12 +119,14 @@ button.tab{font:inherit}
 <ul class="list">
 <li><b>Uvolní paměť síti místo na uvažování?</b><span>Hlavní sázka. Pokus G1c běží.</span></li>
 <li><b>Kolik bitů na váhu stačí, když fakta drží paměť?</b><span>Pokus G12, meze se píšou.</span></li>
-<li><b>Šachovnice učená se sítí</b><span>Pokus G3a běží.</span></li>
-<li><b>Pyramida učená: „vím / nevím“, výběr oboru, přibývání pater</b><span>Rešerše běží, potom pokus.</span></li>
+<li><b>Šachovnice učená se sítí</b><span>Pokus G3a běží. První čísla: při stejných megabajtech zatím stejná jako přesná síť; rozhodující velikosti se počítají.</span></li>
+<li><b>Kolik políček sčítat do váhy: 2, 6, 20</b><span>Pokus G3b, meze zapsané, jde na kartu.</span></li>
+<li><b>Pyramida učená říkat „vím / nevím“</b><span>Pokus G13 jde na karty: patra 0,5 až 14 mld. vah, vrchol až 110 mld., 14 042 otázek z 57 oborů.</span></li>
+<li><b>Pyramida, která roste podle zaplnění dílů</b><span>Pravidlo zapsané (díl plný z 80 % si vyžádá nový), pokus G14.</span></li>
 <li><b>Žebřík: dohledat, zeptat se, až pak „nevím“</b><span>Pokus G7b.</span></li>
-<li><b>Provoz ukládat do paměti, nebo učit do vah?</b><span>Pokus G4t, připravený.</span></li>
+<li><b>Provoz ukládat do paměti, nebo učit do vah?</b><span>Pokus G4t běží na dvou kartách.</span></li>
 <li><b>Jistota v procentech a počty s ní</b><span>Navazuje na pokus G1.</span></li>
-<li><b>Skládání víc kroků za sebou</b><span>Čtyři kroky u dvou veřejných modelů běží.</span></li>
+<li><b>Skládání víc kroků za sebou</b><span>Dva kroky se po 3× delším učení objevily (25 → 99,9 %, první svět). Čtyři kroky u dvou veřejných modelů běží.</span></li>
 <li><b>Kontext 4 až 10 milionů kousků textu</b><span>Pokus G11, navržený.</span></li>
 <li><b>Růst po dílech, učený hodnotitel</b><span>Pokusy G10 a G8, navržené.</span></li>
 <li><b>Násobí se zisky všech vrstev?</b><span>Pokus G6: celá stavba naráz, nakonec.</span></li>
@@ -238,7 +240,7 @@ button.tab{font:inherit}
 <g id="cells"></g>
 <path class="ar" d="M258 72 C 236 106, 160 136, 102 131" marker-end="url(#ah2)"/>
 </svg>
-<figcaption>Každé číslo je v tabulce jednou. Váha si pamatuje jedno políčko, nebo dvě políčka, která se sečtou: z malé tabulky tak vznikne mnohem víc různých vah. Tabulka i adresy se učí spolu se sítí. V pokusu G3a je políčko čtveřice nebo osmice čísel pro několik vah naráz (2 bity na váhu místo 16) a měří se obě podoby: jedno políčko i součet dvou.</figcaption>
+<figcaption>Každé číslo je v tabulce jednou. Váha si pamatuje jedno políčko, nebo dvě políčka, která se sečtou: z malé tabulky tak vznikne mnohem víc různých vah. Tabulka i adresy se učí spolu se sítí. V pokusu G3a je políčko čtveřice nebo osmice čísel pro několik vah naráz (2 bity na váhu místo 16) a měří se obě podoby: jedno políčko i součet dvou. <b>Počet sčítaných políček je šroub, kterým se šachovnice škáluje:</b> 2, 6 nebo 20 políček dává hrubší nebo jemnější váhu (1 až 10 bitů). To měří pokus G3b. U každé tabulky se zapisuje i zaplnění: kolik políček a kolik jejich kombinací síť opravdu používá.</figcaption>
 </figure>
 </div>
 </div>
@@ -252,7 +254,7 @@ button.tab{font:inherit}
 <text class="muted" x="8" y="66">celek</text><text class="muted" x="8" y="122">střední části</text><text class="muted" x="8" y="178">malé díly</text>
 <g id="floors"></g>
 </svg>
-<figcaption>Počet dílů není ničím omezený. Síť začne úzce a přibírá další obory a vyšší patra, dokud si není jistá: u násobilky zůstane u jednoho dílu, složitý úkol rozsvítí většinu sítě. Spodní patra mohou při učení přibývat (čárkovaný díl), staré díly se přitom zamknou. Ověřené jinde: výběr jen potřebných odborníků, jejich proměnný počet v jednom modelu a přidávání nových. Nezměřené a naše: spojit to s patry podle obtížnosti a přibírat díly podle naučeného „vím / nevím“.</figcaption>
+<figcaption>Počet dílů není ničím omezený. Síť začne úzce a přibírá další obory a vyšší patra, dokud si není jistá: u násobilky zůstane u jednoho dílu, složitý úkol rozsvítí většinu sítě. Spodní patra mohou při učení přibývat (čárkovaný díl), staré díly se přitom zamknou. Ověřené jinde: výběr jen potřebných odborníků, jejich proměnný počet v jednom modelu a přidávání nových. Nezměřené a naše: spojit to s patry podle obtížnosti a přibírat díly podle naučeného „vím / nevím“. <b>Pravidlo růstu:</b> díl, jehož kombinace jsou z 80 % plné, si vyžádá nový. Jsou-li plné dva sousední díly, vznikne mezi nimi díl do strany (oddělí se obor). Je-li plný jen jeden, vzniknou pod ním jeden až dva díly stejné velikosti. Staré díly se zamknou; růst navrhuje systém a schvaluje člověk.</figcaption>
 </figure>
 </div>
 
@@ -290,30 +292,51 @@ button.tab{font:inherit}
 <li>Učení se nesoudí, dokud křivka roste: verdikt až při změně pod 2 body. <span class="u">U29</span></li>
 <li>Zvlášť se měří otázky, kde odpověď v paměti je, není a je špatně. <span class="u">U3</span></li>
 <li>Zvlášť se měří vybavení faktu a úvaha nad správnými fakty. <span class="u">U30</span></li>
-<li>Úlohy na víc kroků jsou v datech a měří se zvlášť. <span class="u">U16</span></li>
+<li>Úlohy na víc kroků jsou v datech, měří se zvlášť a učení nekončí, dokud se jejich křivka nezvedne (naskočila až po 3× delším učení). <span class="u">U16</span></li>
 <li>Síť říká, které nalezené záznamy se k otázce hodí. <span class="u">U31</span></li>
 <li>Jen verdikt nestačí; učení i provoz mají zdroj oprav. <span class="u">U7</span></li>
 <li>Původní data se nezahazují; na vlastních výstupech se neučí bez kontroly. <span class="u">U22</span></li>
 <li>Zapisuje se skutečná spotřeba: paměť karty, velikost, rychlost, cena. <span class="u">U28</span></li>
 <li>Po každé změně kontrolní sada starých znalostí; při poklesu návrat. <span class="u">U20</span></li>
+<li>U každého dílu se měří zaplnění; při 80 % program navrhne nový díl, do strany nebo dolů. <span class="u">U33</span></li>
+<li>Počet políček sčítaných do váhy se volí podle změřené křivky, ne odhadem. <span class="u">U32</span></li>
 </ul>
-<p class="sub" style="font-size:14px">Celý předpis má 31 pokynů: 14 platí, 10 je předběžných, 7 čeká na pokus.</p></div>
+<p class="sub" style="font-size:14px">Celý předpis má 33 pokynů: 14 platí, 10 je předběžných, 9 čeká na pokus.</p></div>
 </div>
+
+<h2>Co z výsledků už měníme v modelu a v učení</h2>
+<p class="sub">Každý výsledek se hned zaplánuje: co mění ve stavbě a co v učení. Výsledek, který se nepoužije, je k ničemu.</p>
+<div class="card scroll"><table>
+<thead><tr><th>Výsledek</th><th>Co mění ve stavbě modelu</th><th>Co mění v učení</th></tr></thead>
+<tbody>
+<tr><td>Síť s pamětí se odvozování naučí (94 až 100 %), bez paměti ne (6 až 19 %).</td><td>Jádro na uvažování a paměť faktů jsou dva oddělené díly. Fakta se do vah neukládají.</td><td>Paměť je před sítí od prvního kroku. <span class="u">U1</span></td></tr>
+<tr><td>Síť učená s občas rušenou pamětí ví, kdy neví.</td><td>Každá odpověď nese jistotu; práh, pod kterým se neodpovídá, je nastavitelný.</td><td>Část příkladů má paměť záměrně rušenou. <span class="u">U2</span></td></tr>
+<tr><td>Ověřenému záznamu model věří (93 %); přesnost to samo nezvedne.</td><td>Každý záznam nese vrstvu a procento jistoty. Je to pojistka důvěry.</td><td>Učí se číst procenta a počítat s nimi. <span class="u">U4</span> <span class="u">U26</span> <span class="u">U27</span></td></tr>
+<tr><td>Opravy zvednou paměť z 56 na 96 %, verdikty ne. Strop 97 % dá 4× až 15× méně mylných záznamů.</td><td>Zapisovatel paměti přijímá opravy; jistota záznamu má strop.</td><td>Učení i provoz musí mít zdroj oprav. <span class="u">U6</span> <span class="u">U7</span></td></tr>
+<tr><td>Paměť odpovědí většího modelu malý zvedá, nenahradí. Jen potvrzené záznamy dovolí vzít čtvrtinu otázek beze ztráty.</td><td>U záznamu je brána; nepotvrzený záznam větší model nenahrazuje.</td><td>Síť říká, které záznamy se hodí. <span class="u">U31</span></td></tr>
+<tr><td>Hrubé váhy s pamětí drží znalosti (tři nezávislá měření), počty a úvaha padají.</td><td>Část, která čte z paměti, snese hrubé váhy. Jádro na uvažování potřebuje víc bitů.</td><td>Po zhrubení se měří zvlášť znalosti a zvlášť úvaha. <span class="u">U12</span></td></tr>
+<tr><td>Skládání dvou kroků naskočí až po 3× delším učení, skokem (25 → 99,9 %).</td><td>Stavbu nemění.</td><td>Učení nekončí, dokud se křivka úloh na víc kroků nezvedne. <span class="u">U16</span> <span class="u">U29</span></td></tr>
+<tr><td>Šachovnice, první čísla: při stejných megabajtech zatím jako přesná síť.</td><td>Zatím nenahrazuje převzaté 4 bity na váhu. Rozhodnou větší velikosti a počet sčítaných políček (G3b).</td><td>Otevřené. <span class="u">U14</span> <span class="u">U32</span></td></tr>
+<tr><td>Pyramida: strop 7,6× až 11× u vrcholu 110 mld. vah; neučená patra z něj vytěží 1,5× až 2×.</td><td>Patra musí mít naučený výstup „vím / nevím“ (měří G13).</td><td>Malá část se učí sama hlásit, kdy neví. <span class="u">U18</span> <span class="u">U24</span></td></tr>
+<tr><td>Pravidlo růstu podle zaplnění (návrh, zatím neměřeno).</td><td>Díly po oborech s měřidlem zaplnění; nový díl do strany mezi dva plné sousedy, nebo dolů pod jeden plný.</td><td>Program měří zaplnění a navrhuje růst; schvaluje člověk. <span class="u">U21</span> <span class="u">U33</span></td></tr>
+</tbody></table></div>
 
 <h2>Co nás čeká ve výzkumu</h2>
 <div class="card scroll"><table>
 <thead><tr><th>Pokus</th><th>Na co odpoví</th><th>Stav</th></tr></thead>
 <tbody>
 <tr><td class="n">G1c</td><td>Je slabé odvozování bez paměti tím, že síť zaplnila fakta? Uvolní jí paměť místo?</td><td>první losování běží</td></tr>
-<tr><td class="n">G3a</td><td>Šachovnice učená se sítí proti běžným hrubým vahám stejné velikosti.</td><td>běží</td></tr>
+<tr><td class="n">G13</td><td>Pyramida s patry učenými říkat „vím / nevím“: kolik stropu vytěží a jestli úspora roste s velikostí vrcholu.</td><td>jde na dvě karty</td></tr>
+<tr><td class="n">G3a</td><td>Šachovnice učená se sítí proti běžným hrubým vahám stejné velikosti.</td><td>běží; první čísla: při stejných megabajtech zatím bez zisku</td></tr>
+<tr><td class="n">G3b</td><td>Kolik políček tabulky sčítat do váhy (2 až 20) a co to dá proti přesné síti stejné velikosti.</td><td>meze zapsané, jde na kartu</td></tr>
 <tr><td class="n">G2</td><td>Hromada převzatých dílů na skutečných modelech.</td><td>hotovo 8 modelů z 9: paměť vrátí hrubému modelu znalosti, počty ne; největší hrubý model se pouští znovu</td></tr>
-<tr><td class="n">G4</td><td>Potřebuje malý model s rostoucí pamětí větší model čím dál méně?</td><td>první proud hotový: paměť malý model zvedá (13,2 → 19,6 %), větší nenahradí (27,8 %); rozhodne učený tvar G4t</td></tr>
+<tr><td class="n">G4</td><td>Potřebuje malý model s rostoucí pamětí větší model čím dál méně?</td><td>hotovo, oba proudy otázek: paměť malý model zvedá (13,2 → 19,6 % a 24,6 → 41,8 %), větší nenahradí; rozhodne učený tvar G4t</td></tr>
 <tr><td class="n">dvojčata</td><td>Skládání čtyř faktů u modelu s fakty v paměti.</td><td>běží</td></tr>
-<tr><td class="n">svět faktů</td><td>Dvě kombinace, které chtěl oponent, na třech pořadích učení.</td><td>běží</td></tr>
+<tr><td class="n">svět faktů</td><td>Dvě kombinace, které chtěl oponent, na třech pořadích učení.</td><td>hotovo: růst dělají opravy (56 → 96 %), strop jistoty jen čistí paměť</td></tr>
 <tr><td class="n">G12</td><td>Kolik bitů na váhu stačí, když fakta drží paměť.</td><td>meze se píšou</td></tr>
-<tr><td class="n">G4t</td><td>Provoz ukládat do paměti, nebo učit do vah.</td><td>připraveno</td></tr>
+<tr><td class="n">G4t</td><td>Provoz ukládat do paměti, nebo učit do vah.</td><td>běží na dvou kartách</td></tr>
 <tr><td class="n">G7b</td><td>Žebřík: kolik otázek vyřídí dohledání a dotaz na staršího bráchu.</td><td>rozpracováno</td></tr>
-<tr><td class="n">učená pyramida</td><td>Kolik stropu vytěží patra, která se „vím / nevím“ učila.</td><td>rešerše běží</td></tr>
+<tr><td class="n">G14</td><td>Pyramida po oborech bez stropu na počet dílů, která roste podle zaplnění (díl plný z 80 % si vyžádá nový, do strany nebo dolů).</td><td>po G13; meze se zapíšou předem</td></tr>
 <tr><td class="n">G8, G10, G11</td><td>Učený hodnotitel, růst po dílech, velký kontext přes paměť.</td><td>navrženo</td></tr>
 <tr><td class="n">G6</td><td>Celá stavba naráz: násobí se zisky vrstev, nebo se perou?</td><td>nakonec</td></tr>
 </tbody></table></div>

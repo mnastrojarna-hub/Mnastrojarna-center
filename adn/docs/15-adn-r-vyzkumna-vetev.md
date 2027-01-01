@@ -1772,6 +1772,71 @@ Před tím na procesoru:
   učení se tedy síť se šachovnicí učí pomaleji; pozdější zapnutí tabulky tu nepomohlo víc než o šum. Na kartě je
   učení 50× delší a srovnává se při stejných megabajtech, ne při stejné šířce.
 
+### Série G3b: kolik políček tabulky se sčítá do váhy (majitel, 1. 1. 2027 večer)
+
+Majitel: „škálování, že váha je součet 2 políček, nebo 6 nebo 20, je naprosto klíčový“.
+
+**Co to znamená v síti.** Skupina 8 sousedních vah se nezapisuje osmi čísly. Zapíše se N adresami. Každá adresa
+ukazuje na jedno políčko svého seznamu; políčko je osmice čísel. Skupina vah je součet těch N políček. Víc
+sčítaných políček znamená jemnější váhy a víc bitů: bity na váhu = N × bity jedné adresy / 8. Se seznamy po 16
+políčkách má adresa 4 bity, takže N = 2, 4, 6, 8, 12, 20 dává 1, 2, 3, 4, 6 a 10 bitů na váhu (přesná síť má 16).
+
+**Převzaté a nové.**
+
+- Převzato ([plán stavby](16-plan-stavby.md), B14): součet položek z několika tabulek u hotového modelu, jedna až
+  čtyři tabulky, 2 až 4 bity na váhu; každá další tabulka opravuje chybu předchozích
+  ([AQLM](https://arxiv.org/abs/2401.06118)). Tam se převádí hotový model a tabulky jsou pro každou matici zvlášť.
+- Nové (díra B-8): počet sčítaných políček jako osa škálování u sítě, která se s tabulkou učí od prvního kroku,
+  s jednou tabulkou pro celou síť, až do 20 políček a spolu s pamětí. A měřidlo zaplnění tabulky: kolik políček a
+  kolik jejich kombinací síť opravdu používá. To měřidlo potřebuje majitelovo pravidlo růstu (README, kapitola 5d).
+- Hledání 1. 1. 2027 večer (jeden dotaz navíc k pěti dřívějším): učení sítě od začátku se součtem položek ze
+  společné tabulky se nenašlo. Výsledek hledání uvádí práci se společnými, ale zamčenými tabulkami napříč vrstvami
+  i modely ([arXiv 2502.05376](https://arxiv.org/pdf/2502.05376); práce nečtena, přiřazení odkazu neověřeno).
+
+**Podoby** (svět pravidel s pamětí: 60 000 věcí, 200 pravidel, 32 milionů otázek, šířky 96 a 64; nejdřív
+losování 0; skript [`run3b.sh`](../gpu/run3b.sh)):
+
+| podoba | jak je skupina 8 vah složená | bity na váhu | k čemu |
+|---|---|---|---|
+| `s2`, `s4`, `s6`, `s8`, `s12`, `s20` | součet 2, 4, 6, 8, 12, 20 políček, každé z vlastního seznamu 16 políček | 1, 2, 3, 4, 6, 10 | škála: víc políček, jemnější váha |
+| `m8`, `m16` | součet 8 políček ze seznamů po 4, nebo 16 políček ze seznamů po 2 | 2 | stejné bity jako `s4`: hodně malých seznamů, nebo málo velkých? |
+| `c2s` (běží v sérii G3a) | součet 2 políček ze seznamů po 256 | 2 | opačný konec téže otázky |
+| `late4`, `late2` | přesná síť převedená na 16 nebo 4 hodnoty váhy v posledních 0,05 % učení | 4, 2 | co dá převod po učení (povinné srovnání z oponentury) |
+
+Srovnává se s přesnými sítěmi série G1b téhož losování. V losování 0 mají při šířkách 24 / 32 / 48 / 64 / 96
+megabajtů 0,069 / 0,111 / 0,221 / 0,369 / 0,775 a odvodí správně 33,7 / 44,0 / 71,0 / 94,1 / 99,8 %.
+
+**Meze určené předem (1. 1. 2027, 21:55 UTC, před prvním během).** Hlavní číslo je podíl správně odvozených
+odpovědí na dvojicích, které síť v učení neviděla. Megabajty se berou změřené, včetně tabulky.
+
+| | Co se tvrdí | Kdy to vychází |
+|---|---|---|
+| P1 | Škálování funguje: víc sčítaných políček dává lepší síť, až k přesné. | při šířkách 64 i 96 hlavní číslo od 2 do 20 políček neklesá (tolerance 3 body) a podoba s 20 políčky má aspoň 90 % toho, co přesná síť stejné šířky a téhož losování (v losování 0 aspoň 84,7 % a 89,8 %) |
+| P2 | Při stejných megabajtech je síť se součtem políček lepší než přesná. | 8 políček při šířce 96 je aspoň o 10 bodů nad přesnou sítí šířky 48 (0,221 MB; v losování 0 má 71,0 %) a 8 políček při šířce 64 aspoň o 15 bodů nad přesnou sítí šířky 32 (0,111 MB; 44,0 %). Když změřené megabajty podoby přesáhnou megabajty srovnávané přesné sítě o víc než 10 %, mez nevychází. |
+| P3 | Na stejnou schopnost stačí aspoň 2× méně megabajtů. | některá síť se součtem políček odvodí aspoň 80 % a má nejvýš polovinu megabajtů nejmenší přesné sítě, která odvodí 80 % (v losování 0 je to šířka 64, tedy nejvýš 0,184 MB) |
+| P4 | Při stejných bitech rozhoduje počet políček. | při 2 bitech je nejlepší z podob `s4`, `m8`, `m16` aspoň o 5 bodů nad součtem 2 políček z 256 (`c2s`), při šířce 64 nebo 96 |
+| P5 | Učení s tabulkou od začátku dá víc než převod po učení. | při 2 bitech je `s4` aspoň o 10 bodů nad `late2`, při šířce 64 nebo 96 |
+
+Průběžně se čte losování 0; závěr platí, když mez vyjde aspoň ve dvou losováních ze tří, a až po oponentovi.
+K pozorování bez meze: `late4` proti `s8` (obojí 4 bity), křivky učení, měřidlo zaplnění (kolik políček a kolik
+kombinací je v užívání), skládání dvou pravidel.
+
+Co se stane podle výsledku:
+
+- P1 a P2 nebo P3 vyjdou: počet sčítaných políček se stává nastavitelným parametrem každé vrstvy finálního modelu
+  (předpis U32) a zkouší se na skutečném jazykovém modelu: doučení hotového modelu do této podoby, srovnání s B14.
+- P1 vyjde, P2 a P3 ne: součet políček škáluje, ale megabajty proti přesné síti nešetří. V tomto světě zůstává
+  jako jedna z podob hrubých vah; rozhodne se proti třem hodnotám váhy (K4) a převodu po učení (P5).
+- P1 nevyjde: součet víc políček učený od prvního kroku je v této konfiguraci (skupiny po 8, seznamy po 16, tři
+  vrstvy, šířky 64 a 96, 32 milionů otázek) zavřený. Tabulka zapnutá až po části učení zavřená není.
+- P5 nevyjde: stačí přesná síť převedená po učení a tabulka učená od začátku v tomto světě nic nepřidává.
+
+Co série říct může a co ne: je to malý umělý svět a síť o třech vrstvách. Tabulka je u takhle malé sítě
+v megabajtech znát; u modelu s miliardami vah je zanedbatelná. O skutečném jazyce série neříká nic.
+
+**Zkouška skriptu v malém na procesoru** (malý svět, 0,05 až 0,1 milionu otázek; čísla nic neříkají): viz stav
+níže u výsledků série.
+
 ## 12. Série G7b: žebřík při nejistotě (návrh majitele)
 
 Skript [`gpu/g7b.py`](../gpu/g7b.py). Plán: [README](../README.md), kap. 4, otázka 14. **Stav 1. 1. 2027:** skript

@@ -50,6 +50,9 @@ PLAN["g4ta"] = PLAN["g4tb"] = PLAN["g4t"]
 # the chessboard in the world of rules (run3a.sh); on three machines one draw of the world each
 PLAN["g3a"] = (["adn/gpu/run3a.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out big/*.json small/*.json")
 PLAN["g3aw0"] = PLAN["g3aw1"] = PLAN["g3aw2"] = PLAN["g3a"]
+# g3b: how many table entries to sum into a weight (run3b.sh: the chessboard with 2 to 20 summed entries, the same world of rules)
+PLAN["g3b"] = (["adn/gpu/run3b.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out big/*.json")
+PLAN["g3bw0"] = PLAN["g3bw1"] = PLAN["g3bw2"] = PLAN["g3b"]
 # is it the facts, or the deriving? (run1c.sh: the world of rules with the right intermediate values put in, and a growing
 # load of facts in the weights); on three machines one draw of the world each
 PLAN["g1c"] = (["adn/gpu/run1c.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out")

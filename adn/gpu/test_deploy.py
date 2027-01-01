@@ -42,6 +42,8 @@ case "$url" in
      'echo "{{}}" > big/c2_d128_w1.json; echo "{{}}" > small/c2_d24_m0_w1.json; echo x > big/c2_d128_w1.npz; echo "a,b" > chess_w1.csv; echo "a,b" > small_w1.csv; touch big.done' > "$out";;
   *raw.githubusercontent.com*run1c.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start trial"; sleep 1; echo "{{}}" > trial_r.json' \\
      'echo "{{}}" > r_n60000_d128_w2.json; echo x > r_n60000_d128_w2.npz; echo x > r_n60000_d128_w2.pt; echo "a,b" > given_w2.csv; echo "line" > r_n60000_d128_w2.log; touch runs.done' > "$out";;
+  *raw.githubusercontent.com*run3b.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W/big; cd $W' 'echo "12:00 start trial"; sleep 1; echo "{{}}" > trial_s4.json' \\
+     'echo "{{}}" > big/s8_d96_w0.json; echo x > big/s8_d96_w0.npz; echo "a,b" > sum_w0.csv; touch big.done' > "$out";;
   *raw.githubusercontent.com*run13.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
      'echo "{{}}" > g13_questions.json; echo "{{}}" > g13_base_14B.json; echo "{{}}" > g13_tune_14B_0.json; echo "{{}}" > g13data.json; touch tune_14B_0.done; echo "line" > tune_14B_0.log' > "$out";;
   *raw.githubusercontent.com*run4.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
@@ -280,6 +282,15 @@ print("--- export of the taught pyramid:", sorted(copied))
 must(len(last) == 1 and last[0]["name"] == "adn-g13a" and {"run13.sh", "g13.py", "g1.py"} <= code and "the series is running" in out
      and {"g13_questions.json.gz", "g13_base_14B.json.gz", "g13_tune_14B_0.json.gz", "tune_14B_0.log", "machine.json"} <= copied and not any(f.startswith("g13data") for f in copied),
      "the series of the taught pyramid runs under its own machine name, downloads its own files, and its results (not the full list of questions) are copied and exported")
+deploy("down", "yes", "force")
+# twelfth scenario: how many table entries to sum into a weight, one draw of the world on its own machine
+env["G1_STATE"] = f"{box}/state12"; env["G1_SERIES"] = "g3bw0"; n = len([1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b])
+shutil.rmtree(f"{box}/workspace/code"); out = deploy("up"); time.sleep(3); deploy("pull"); deploy("export", f"{box}/export12")
+last, code, copied = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][n:], set(os.listdir(f"{box}/workspace/code")), set(os.listdir(f"{box}/export12"))
+print("--- export of the summed entries:", sorted(copied))
+must(len(last) == 1 and last[0]["name"] == "adn-g3bw0" and {"run3b.sh", "world2.py", "net.py"} <= code and "the series is running" in out
+     and {"sum_w0.csv", "trial_s4.json", "machine.json"} <= copied and any("s8_d96_w0.json" in f for f in copied) and not any(f.endswith(".npz") for f in copied),
+     "the series of the summed entries runs under its own machine name, downloads its own files, and its tables and results (not the networks) are copied and exported")
 deploy("down", "yes", "force"); env.pop("G1_SERIES")
 # the wrappers: the part of a series can be the first argument (a permission rule for the script covers that form); a stand-in python3 shows the series
 os.makedirs(f"{box}/stub"); open(f"{box}/stub/python3", "w").write('#!/bin/bash\necho "series=$G1_SERIES args=${*:2}"\n'); os.chmod(f"{box}/stub/python3", 0o755)
@@ -291,14 +302,16 @@ got = [wrapper("g4", "part=b", "up", "card=A40"), wrapper("g1b", "part=h3", "sta
        wrapper("g4t", "part=b", "up", "card=A40"), wrapper("g4t", "status"), wrapper("g4t", "part=c", "up"),
        wrapper("g3a", "part=w2", "up", "card=A40"), wrapper("g3a", "pull"), wrapper("g3a", "part=w3", "up"),
        wrapper("g1c", "part=w0", "up", "card=A40"), wrapper("g1c", "status"), wrapper("g1c", "part=c7t", "up"),
-       wrapper("g13", "part=a", "up", "card=A40"), wrapper("g13", "status"), wrapper("g13", "part=c", "up")]
+       wrapper("g13", "part=a", "up", "card=A40"), wrapper("g13", "status"), wrapper("g13", "part=c", "up"),
+       wrapper("g3b", "part=w0", "up", "hours=7"), wrapper("g3b", "status"), wrapper("g3b", "part=w3", "up")]
 print("--- wrappers:", got)
 must(got[:6] == [(0, "series=g4b args=up card=A40"), (0, "series=g1bh3 args=status"), (0, "series=g2b args=fleet"), (0, "series=g1c7t args=pull"),
                  (0, "series=g4 args=status"), (0, "series=g4a args=pull")] and got[6][0] == 1 and "series=" not in got[6][1] and got[7] == (0, "series=g7 args=up hours=3")
      and got[8:10] == [(0, "series=g4tb args=up card=A40"), (0, "series=g4t args=status")] and got[10][0] == 1 and "series=" not in got[10][1]
      and got[11:13] == [(0, "series=g3aw2 args=up card=A40"), (0, "series=g3a args=pull")] and got[13][0] == 1 and "series=" not in got[13][1]
      and got[14:16] == [(0, "series=g1cw0 args=up card=A40"), (0, "series=g1c args=status")] and got[16][0] == 1 and "series=" not in got[16][1]
-     and got[17:19] == [(0, "series=g13a args=up card=A40"), (0, "series=g13 args=status")] and got[19][0] == 1 and "series=" not in got[19][1],
+     and got[17:19] == [(0, "series=g13a args=up card=A40"), (0, "series=g13 args=status")] and got[19][0] == 1 and "series=" not in got[19][1]
+     and got[20:22] == [(0, "series=g3bw0 args=up hours=7"), (0, "series=g3b args=status")] and got[22][0] == 1 and "series=" not in got[22][1],
      "each wrapper addresses the part given as its first argument or by its variable, and refuses an unknown part")
 must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")

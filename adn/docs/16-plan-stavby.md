@@ -120,6 +120,7 @@ klíčových prací (C12, E13, E16, E17 a E1) přečetl druhý agent znovu pří
 - **B-5. Tři hodnoty vah u směsi odborníků** (málo počítaných vah × málo bitů). Nehledáno zvlášť.
 - **B-6. Model s hrubými vahami, který se průběžně doučuje** (drží, nebo ujíždí?). Nehledáno zvlášť.
 - **B-7. Šachovnice učená se sítí od začátku, a spolu s pamětí.** Nalezené práce vždy převádějí hotový model: součty položek z tabulek při 2 bitech mají tabulku pro každou matici zvlášť (B14); jedna tabulka pro celou síť existuje jen při 3 bitech a jako převod (B15). Model učený takhle od nuly hledání nenašlo (5 dotazů a 5 přečtených prací, 1. 1. 2027); modely se třemi hodnotami váhy se od nuly učí (B11), ale bez tabulky. Nikdo to neměřil spolu s pamětí. Patří k jádru ADN-R (nový prvek 3, série G3).
+- **B-8. Počet sčítaných políček jako osa škálování u sítě učené s tabulkou od začátku.** Převod hotového modelu zná jednu až čtyři tabulky (B14). Síť učená s tabulkou od prvního kroku, s jednou tabulkou pro celou síť a se 2 až 20 sčítanými políčky, se nenašla (6 dotazů, 1. 1. 2027). Návrh majitele z 1. 1. 2027 večer; měří série G3b (deník 15, kap. 11).
 
 ---
 
@@ -277,6 +278,8 @@ Nezávislé přeměření se našlo jen u tří položek a je u nich napsáno; j
 | E17 | **Síť učená od nuly si sama vybírá, která slova počítat v které vrstvě** | Stejná ztráta při až o polovinu menším výpočtu na průchod. Ověřeno v textu práce. | výpočet až 2× | [Mixture-of-Depths](https://arxiv.org/abs/2404.02258) | 60 mil. až 3 mld. vah; měřena jen ztráta, ne úlohy |
 | E18 | **Vnoření odborníci s naučeným výběrem pro každý kousek vstupu** | Stejná přesnost při asi 2× menším výpočtu u obrázků, 2 až 3× u videa. | výpočet 2 až 3× | [Mixture of Nested Experts](https://arxiv.org/abs/2407.19985) | jen obraz a video; pro psaní textu podle autorů „není přímočaré“ |
 | E19 | Dobře seřízená jistota malého modelu překoná zvlášť učený vnější rozhodovač | Llama s 8 mld. vah → 70 mld.: seřízená jistota vytěží 70 až 76 % rozdílu mezi náhodným a dokonalým předáváním, učený vnější rozhodovač 55 až 62 %. Shoduje se s C15. | – | [2601.07965](https://arxiv.org/abs/2601.07965) | dva samostatné modely |
+| E20 | Růst po jednotkách podle chyby: do strany i dolů | Malé mapy pro třídění dat, ne jazykové modely. Nová jednotka se vkládá mezi jednotku s největší chybou a jejího souseda s největší chybou (rostoucí neuronový plyn). Mapa roste do strany vložením řady mezi nejhorší jednotku a jejího nejodlišnějšího souseda, a dolů tím, že pod přetíženou jednotkou vznikne nová mapa (rostoucí hierarchická mapa). Z výsledků hledání 1. 1. 2027; původní práce nečteny celé. | neuvádí se | [rostoucí hierarchická mapa](https://www.ifs.tuwien.ac.at/~andi/somlib/publications/html/dit_ijcnn2000/ijcnn00.html); [rostoucí neuronový plyn, výklad](https://www.cs.hmc.edu/courses/2004/fall/cs152/slides/GNG.pdf) | popis postupu | jiný druh sítě a jiná úloha; přebírá se pravidlo „kde je největší chyba, tam se přidá“, ne čísla |
+| E21 | Přidání odborníka do jazykového modelu při novém oboru, staré díly zamčené | Nový odborník se přidá, jen když staří zamčení nestačí; nové učení jde do vyhrazené kapacity a staré směrování se nemění. Z výsledků hledání 1. 1. 2027; práce nečteny celé, čísla nepřevzata. | neuvádí se | [LEGO](https://icml.cc/virtual/2026/67405); [odborníci z malých přídavných matic](https://ojs.aaai.org/index.php/AAAI/article/view/40077/44038); [nový jazyk do přidaných dílů](https://arxiv.org/html/2410.02744v1) | neověřeno | přidává se celý odborník při novém úkolu; dělení podle zaplnění a růst dolů tam není |
 
 ### E. Slepé cesty a známé způsoby selhání (jen v uvedené konfiguraci)
 
@@ -314,6 +317,7 @@ Nezávislé přeměření se našlo jen u tří položek a je u nich napsáno; j
 - **E-12. Úrovně učené poznat, kdy nevědí, rušením nebo odebráním paměti.** Nenašlo se. Nejblíž: E11, E13. U nás to u jedné sítě funguje (předpis U2).
 - **E-13. Naučený signál „nevím“ uvnitř výstupů jedné sítě u jazykového modelu.** E13 a E11 používají dva samostatné modely; uvnitř jedné sítě jen u malých modelů a obrazu.
 - **E-14. Pyramida podle obtížnosti i podle oboru zároveň, s počtem dílů podle úkolu.** Nenašlo se: odborníci různé velikosti (E16) se dělí jen podle velikosti. To je návrh majitele z 1. 1. 2027 večer (obory, diamant, počet dílů bez stropu).
+- **E-15. Růst dílů jazykového modelu podle změřeného zaplnění.** Známé je přidání odborníka, když staří nestačí (E21), a růst malých map do strany i dolů podle chyby (E20). Nenašlo se: díl jazykového modelu, který se při zaplnění (majitel: 80 %) rozroste do strany mezi dva plné sousedy, nebo dolů pod jeden plný, s měřidlem zaplnění z využití kombinací tabulky. Návrh majitele z 1. 1. 2027 večer; série G14.
 
 ---
 
