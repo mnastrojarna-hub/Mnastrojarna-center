@@ -312,3 +312,69 @@ Skripty [`gpu/g1.py`](../gpu/g1.py) a [`gpu/run.sh`](../gpu/run.sh). Rozpočet m
 Série zatím neběžela. Skripty jsou vyzkoušené na procesoru v malém (nejmenší Qwen, desítky otázek, i v číselném
 formátu karty); na kartě samotné vyzkoušené nejsou.
 
+## 6. Nový prvek 4: místo uvolněné od faktů se použije na odvozování
+
+Stav: navrženo 1. 1. 2027 po posudku oponenta. Meze jsou určené před prvním během. Žádný výsledek zatím není.
+
+### Co už existuje (rešerše 1. 1. 2027)
+
+| Co | Kdo | Co z toho bereme |
+|---|---|---|
+| Síť uloží zhruba 3,6 bitu na váhu; zobecňovat začne, až když je dat víc, než se vejde. | [Morris a kol.](https://arxiv.org/abs/2505.24832) | Fakt. Dá se z něj spočítat, kolik místa fakta zaberou. |
+| Ukládání faktů soutěží s učením pravidel; skládání dvou faktů se síť naučí až dlouhým učením. | [Grokked Transformers](https://arxiv.org/abs/2405.15071) | Fakt. Učit dlouho, ne rychlé zkoušky. |
+| Model s fakty v paměti má při stejné velikosti stejné obecné porozumění jako model bez paměti (průměr pěti zkoušek +0,0 až +0,7 bodu). | [LMLM](https://arxiv.org/abs/2505.15962), tabulka 12 | Na skutečném jazyce zisk zatím nikdo neukázal. Konfigurace: 124 až 382 mil. vah, jen Wikipedie, zkoušky těsně nad hádáním, odvozování se neměřilo. |
+| Skládání faktů se dá naučit na vymyšlených světech a přenese se na skutečné otázky. | [Phantom reasoning](https://arxiv.org/abs/2603.02091), [PhantomEnvironments](https://arxiv.org/abs/2609.40221) | Fakt. Vymyšlený svět je platný materiál k učení, ne jen hračka. |
+| Otázky na více kroků přes tabulku faktů, kterou si model staví sám. | [KBevo](https://arxiv.org/abs/2608.26386) | Způsob, jak se síť ptá paměti postupně. Přebíráme. |
+
+Co rešerše nenašla: přímé měření, že stejně velká síť bez faktů ve vahách odvozuje líp, a o kolik větší musí být
+síť bez paměti, aby ji dohnala. A nic o tom, co se stane, když je paměť nespolehlivá.
+
+### Co umělý svět říct může a co ne
+
+V umělém světě určujeme my, kolik je faktů a kolik pravidel. Násobek úspory z něj proto není číslo o skutečných
+modelech. Svět odpoví na tři věci: jestli síť uvolněné místo opravdu využije (nebo ho nechá ležet), jestli to
+využije celé (proti výpočtu z 3,6 bitu na váhu) a jak zisk mizí s nespolehlivou pamětí. Číslo pro skutečný jazyk
+dá druhá část pokusu.
+
+### Část A: svět pravidel (umělý)
+
+- 20 000 věcí, každá má dvě vlastnosti s hodnotou 0 až 15. To jsou fakta (160 000 bitů).
+- 200 skrytých pravidel. Pravidlo je tabulka: ze dvou vlastností věci udělá odvozenou hodnotu 0 až 15. Pravidla
+  nikde zapsaná nejsou, síť je musí poznat z příkladů (205 000 bitů).
+- Otázky: na fakt (věc, vlastnost); na odvození jedním krokem (věc, pravidlo); na odvození dvěma kroky (věc, dvě
+  pravidla po sobě).
+- Paměť drží jen fakta. Odvozená odpověď v paměti není nikdy.
+- Stranou zůstane 20 % věcí, které se v učení nikdy neobjeví v otázce na odvození, a 20 % dvojic pravidel, které se
+  v učení nikdy neobjeví po sobě. Na nich se měří odvozování.
+- Dvě varianty stejné sítě: bez paměti (fakta musí do vah) a s pamětí (fakta dostane). Čtyři velikosti sítě,
+  stejný počet otázek, tři losování světa.
+- Kontroly: tabulka oponenta (fakta umí, odvození na věcech stranou ne) a tabulka, která pravidla zná (strop).
+
+Meze určené předem:
+
+| | Tvrzení | Mez |
+|---|---|---|
+| N1 | Síť s pamětí odvozuje líp než stejně velká síť bez paměti. | aspoň u jedné velikosti je na věcech stranou o 15 bodů výš, ve všech třech losováních |
+| N2 | Zisk odpovídá uvolněnému místu. | síť bez paměti potřebuje ke stejnému odvozování aspoň 1,5× víc vah (výpočet z bitů říká 1,8×) |
+| N3 | Skládání pravidel, které síť po sobě neviděla. | síť s pamětí aspoň 50 % správně na dvojicích stranou (hádání je 6 %) |
+| N4 | Nespolehlivá paměť zisk sníží, ale nesmaže. | při 20 % rušení zůstane aspoň polovina zisku z N1 |
+
+Když N1 nevyjde u žádné velikosti, je prvek 4 v této konfiguraci vyvrácený a zapíše se to tak.
+
+### Část B: skutečný jazyk, dva veřejné modely stejné velikosti
+
+Autoři LMLM zveřejnili dvojice modelů se stejnou velikostí a stejnými daty: jeden učený s pamětí faktů, druhý
+bez (176 a 382 mil. vah). Obecné porozumění jim vyšlo stejné. Neměřili, jak rychle se který naučí skládat fakta.
+
+- Oba modely se stejně dlouho doučí na vymyšlených otázkách s více kroky (fakta jsou v zadání, není co si
+  pamatovat) a změří se na otázkách, které v učení nebyly.
+- K tomu zkouška gramatiky bez učení (dvojice vět, správná a chybná).
+
+| | Tvrzení | Mez |
+|---|---|---|
+| N5 | Model bez faktů ve vahách se skládání naučí líp. | po stejném počtu kroků aspoň o 5 bodů výš u obou velikostí |
+| N6 | Gramatika není horší. | rozdíl nejvýš 1 bod v neprospěch modelu s pamětí |
+
+Když N5 nevyjde, platí pro skutečný jazyk dál to, co změřili autoři: stejná kvalita, ne lepší. Zisk z paměti je
+pak v tom, že fakta neleží ve vahách (menší model na znalosti), ne v lepším uvažování.
+
