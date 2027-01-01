@@ -24,14 +24,20 @@ import base64, gzip, json, os, subprocess, sys, time, urllib.error, urllib.reque
 API = os.environ.get("G1_API", "https://api.runpod.io/v2")      # G1_API: a stand-in for tests
 SERIES = os.environ.get("G1_SERIES", "g1")          # g1: the first series; g1b: the toy worlds in depth and the two public models;
                                                     # g2: the heap of adopted parts on public models (nothing is trained)
+                                                    # g4: a small model whose memory grows in use, against a larger model
 NAME = "adn-" + SERIES
 # what a series downloads from the repository (the first file is the script that is started) and which results are copied
 PLAN = {"g1": (["adn/gpu/run.sh", "adn/gpu/g1.py"], "res_*.json g1.csv *.log"),
         "g1b": (["adn/gpu/run2.sh", "adn/gpu/twins.py", "adn/experiments/vetev/world.py", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out w1/*.json w2/*.json"),
-        "g2": (["adn/gpu/run3.sh", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g2_*.json g2*.csv *.log")}
+        "g2": (["adn/gpu/run3.sh", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g2_*.json g2*.csv *.log"),
+        "g4": (["adn/gpu/run4.sh", "adn/gpu/g4.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g4_*.json g4data.json g4*.csv *.log")}
 # the third series on two machines at once: g2a runs the models up to 4 billion weights, g2b the two with 8 billion
 # (run3.sh reads which part it is from the name of its results folder)
 PLAN["g2a"] = PLAN["g2b"] = PLAN["g2"]
+# the second series on several machines: g1bh2, g1bh3, g1bh4 run the two public models on questions of 2, 3, 4 steps,
+# g1bf the world of facts (run2.sh reads which part it is from the name of its results folder)
+PLAN["g1bh2"] = PLAN["g1bh3"] = PLAN["g1bh4"] = PLAN["g1bf"] = PLAN["g1b"]
+PLAN["g4a"] = PLAN["g4b"] = PLAN["g4"]          # the fourth series on two machines: one stream of questions each (run4.sh reads it the same way)
 FILES, COPY = PLAN[SERIES]
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"      # the image of the provider's own example: torch 2.8, CUDA 12.8
 REPO = "mnastrojarna-hub/Mnastrojarna-center"
@@ -400,7 +406,7 @@ def export(args):
     for f in sorted(os.listdir(src)):
         if f.endswith(".done") or f == "series.ended": continue
         data = open(f"{src}/{f}", "rb").read()
-        name = f + ".gz" if f.startswith("res_") or (f.startswith("g2_") and f.endswith(".json")) else f
+        name = f + ".gz" if f.startswith("res_") or (f.startswith(("g2_", "g4_", "g4data")) and f.endswith(".json")) else f
         open(f"{args[0]}/{name}", "wb").write(gzip.compress(data, mtime=0) if name.endswith(".gz") else data); total += os.path.getsize(f"{args[0]}/{name}")
     state = load()
     json.dump({k: state.get(k) for k in ("card", "cloud", "price", "commit", "created", "started", "deleted")}, open(f"{args[0]}/machine.json", "w"), indent=1)
