@@ -321,8 +321,9 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
   }
 }
 
-export function checkShape(shape: r.AnyShape): ShapeCheck {
-  return { valid: isValidShape(shape), solids: countSub(shape, "SOLID"), shells: countSub(shape, "SHELL"), faces: countSub(shape, "FACE") };
+/** `known` = platnost už zjistila kontrola téhož tělesa (fastbool.ts `knownSound`), zbývá spočítat, z čeho je */
+export function checkShape(shape: r.AnyShape, known = false): ShapeCheck {
+  return { valid: known || isValidShape(shape), solids: countSub(shape, "SOLID"), shells: countSub(shape, "SHELL"), faces: countSub(shape, "FACE") };
 }
 
 /** Pokus o opravu neplatného tělesa (ShapeFix_Solid na každém solidu). Vrátí opravené těleso jen pokud je platné. */

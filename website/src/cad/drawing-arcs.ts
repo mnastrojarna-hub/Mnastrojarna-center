@@ -75,13 +75,36 @@ export function subArc(a: PolyArc, pts: Vec2[]): PolyArc | undefined {
   return Math.abs(da) > 1e-9 ? { c: a.c, r: a.r, a0: ang(pts[0]), da: Math.max(-2 * Math.PI, Math.min(2 * Math.PI, da)) } : undefined;
 }
 
-/** cesta SVG oblouku (y dolů – kladný rozsah = sweep 1); celá kružnice = dva půloblouky */
+/**
+ * Posune zaokrouhlení konců střed oblouku SVG? SVG střed nezná, dopočítá ho z konců a poloměru – u oblouku blízkého
+ * půlkružnici (nebo celé kružnici) udělá tisícina milimetru na konci i desetiny ve středu a čára na výkrese uhne.
+ */
+function svgArcMoves(a: PolyArc, t0: number, da: number, f: (n: number) => string): boolean {
+  const at = (t: number): Vec2 => [Number(f(a.c[0] + a.r * Math.cos(t))), Number(f(a.c[1] + a.r * Math.sin(t)))];
+  const [p, e] = [at(t0), at(t0 + da)];
+  const [dx, dy] = [(e[0] - p[0]) / 2, (e[1] - p[1]) / 2];
+  const d = Math.hypot(dx, dy);
+  if (!(d > 0)) return false; // kratší než zaokrouhlení
+  const r = Math.max(Number(f(a.r)), d);
+  const k = (Math.sqrt(r * r - d * d) / d) * (Math.abs(da) > Math.PI === da > 0 ? -1 : 1);
+  return Math.hypot((p[0] + e[0]) / 2 - k * dy - a.c[0], (p[1] + e[1]) / 2 + k * dx - a.c[1]) > 0.005; // zpětné čtení dovolí 0,02 mm a samo čte oblouk po úsecích s odchylkou do 0,01
+}
+
+/** cesta SVG oblouku (y dolů – kladný rozsah = sweep 1); celá kružnice = dva půloblouky, nepřesně určený oblouk = čtvrtiny */
 export function svgArcPath(a: PolyArc, f: (n: number) => string = (n) => String(n)): string {
   const P = (t: number) => `${f(a.c[0] + a.r * Math.cos(t))} ${f(a.c[1] + a.r * Math.sin(t))}`;
   const sw = a.da > 0 ? 1 : 0;
   // celá kružnice dvěma půloblouky: i „skoro celá“ z projekce (2π − 6e-8 u děr se závitem) – oblouk SVG se shodným počátkem
   // a koncem (po zaokrouhlení) prohlížeč vůbec nenakreslí a zpětné čtení (R19) ho postrádá
-  if (Math.abs(a.da) >= TWO_PI - 1e-6 || (Math.abs(a.da) > Math.PI && P(a.a0) === P(a.a0 + a.da))) return `M ${P(a.a0)} A ${f(a.r)} ${f(a.r)} 0 0 ${sw} ${P(a.a0 + a.da / 2)} A ${f(a.r)} ${f(a.r)} 0 0 ${sw} ${P(a.a0)}`;
+  const full = Math.abs(a.da) >= TWO_PI - 1e-6 || (Math.abs(a.da) > Math.PI && P(a.a0) === P(a.a0 + a.da));
+  const half = a.da / 2;
+  if (full ? svgArcMoves(a, a.a0, half, f) || svgArcMoves(a, a.a0 + half, half, f) : svgArcMoves(a, a.a0, a.da, f)) {
+    const n = Math.max(2, Math.ceil(Math.abs(a.da) / (Math.PI / 2) - 1e-9));
+    let d = `M ${P(a.a0)}`;
+    for (let i = 1; i <= n; i++) d += ` A ${f(a.r)} ${f(a.r)} 0 0 ${sw} ${P(full && i === n ? a.a0 : a.a0 + (a.da * i) / n)}`;
+    return d;
+  }
+  if (full) return `M ${P(a.a0)} A ${f(a.r)} ${f(a.r)} 0 0 ${sw} ${P(a.a0 + half)} A ${f(a.r)} ${f(a.r)} 0 0 ${sw} ${P(a.a0)}`;
   return `M ${P(a.a0)} A ${f(a.r)} ${f(a.r)} 0 ${Math.abs(a.da) > Math.PI ? 1 : 0} ${sw} ${P(a.a0 + a.da)}`;
 }
 

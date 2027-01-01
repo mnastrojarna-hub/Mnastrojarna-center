@@ -18,6 +18,9 @@ import { inSpringEnvelope } from "./drawing-springs";
 import { ribHatch, type RibPlane, type Ribs } from "./w26vykres/ribs";
 import type { CutPlane, Uncut } from "./w26vykres/uncut";
 import { noteBug } from "./w28hlaseni/quiet";
+import { cutSure } from "./fastbool";
+import { facing } from "./w28rychlost/facing";
+import { cutawaySure, type Cutaway } from "./w28rychlost/half-cut";
 
 // ---------------------------------------------------------------- volby (uložené v DrawingOptions)
 
@@ -399,9 +402,9 @@ const apart = (a: [Vec3, Vec3], b: [Vec3, Vec3]) => [0, 1, 2].some((k) => a[1][k
  * zvlášť je platný argument. Těleso mimo obalový kvádr nástroje se nepočítá: u odebrání zůstane celé, u průniku zmizí.
  * Tvar s jedním tělesem se počítá jako dřív.
  */
-/** `keep(i)` = těleso i zůstane celé (součást, která se podélně neřeže – w26vykres/uncut.ts); "drop" = vynechá se */
-export function booleanEach(shape: Shape3, tool: Shape3, op: "cut" | "intersect", keep?: (i: number) => boolean | "drop"): Shape3 {
-  const run = (s: Shape3) => (op === "cut" ? s.cut(tool) : s.intersect(tool)) as Shape3;
+/** `keep(i)` = těleso i zůstane celé (součást, která se podélně neřeže – w26vykres/uncut.ts); "drop" = vynechá se; `away` = nástroj je kvádr přesahující těleso (řez rovinou, čtvrtinový řez) */
+export function booleanEach(shape: Shape3, tool: Shape3, op: "cut" | "intersect", keep?: (i: number) => boolean | "drop", away?: Cutaway): Shape3 {
+  const run = (s: Shape3) => (away ? cutSure(s, tool, (out) => cutawaySure(s, out, away)) : op === "cut" ? s.cut(tool) : s.intersect(tool)) as Shape3;
   let solids: Shape3[] = [];
   try {
     solids = shape.solids as unknown as Shape3[];
@@ -467,10 +470,10 @@ function planeLoops(shape: Shape3, n: Vec3, c: number, cam: Cam, keep?: (center:
   const tol = Math.max(1e-4, diag(shape) * 1e-6) * 10;
   for (const f of shape.faces) {
     try {
-      if (f.geomType !== "PLANE") continue;
+      if (f.geomType !== "PLANE" || !facing(f, n)) continue;
       const ctr = V(f.center);
       if (Math.abs(dot(ctr, n) - c) > tol) continue;
-      const fn = V(f.normalAt(f.center));
+      const fn = V(f.normalAt([ctr[0], ctr[1], ctr[2]]));
       if (Math.abs(Math.abs(dot(fn, n)) - 1) > 1e-6) continue;
       if (keep && !keep(ctr)) continue;
       const face: Vec3[][] = [];
