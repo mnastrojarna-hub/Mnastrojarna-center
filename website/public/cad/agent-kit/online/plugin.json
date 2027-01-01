@@ -1,6 +1,6 @@
 {
   "name": "mcad-online",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Create 3D parts, assemblies and technical drawings in MCAD, a web CAD by the Czech machine shop Mnástrojárna.",
   "author": {
     "name": "Mnástrojárna s.r.o.",
@@ -96,11 +96,11 @@
         }
       },
       "publication": {
-        "release_notes": "First version: 24 tools – parts, assemblies, drawings, standard parts, calculations of strength, heat, flow, drives, circuits, control and flight, help search, exact syntax check, result read-back, QR code, problem reports.",
+        "release_notes": "24 tools – parts, assemblies, drawings, standard parts including belts and pulleys, calculations of strength, heat, flow, drives, circuits, control and flight, help search, exact syntax check, result read-back, QR code, problem reports. Messages name the place, the likely cause and the fix; every calculation lists what it does not assess.",
         "translations": {
           "cs-CZ": {
             "subtitle": "3D díly a výkresy z chatu",
-            "description": "Popište strojní díl a dostanete ho v MCADu, webovém CADu české nástrojárny Mnástrojárna.\n\nChatGPT najde přesné příkazy, napíše skript a zkontroluje ho stejným parserem jako MCAD. Dostanete odkaz a QR kód. Otevřete ho na počítači nebo v telefonu, bez instalace a přihlášení: MCAD díl spočítá ve vašem prohlížeči a ukáže 3D model, výkresy a protokol. Díl pak můžete upravit a uložit jako STEP, PDF, DXF nebo vlastní soubor.\n\nPo otevření odkazu si ChatGPT přečte protokol a opraví skript, když se něco nepovedlo.\n\nMCAD také počítá: pevnost, průhyb a teplotu dílu, proudění vzduchu a kapalin, hydraulické a pneumatické pohony, elektrické obvody, regulaci, čerpadla, ventilátory a vrtule, let jednoduchého modelu letadla a připravenost na 3D tisk. U výsledku je vždy uvedená nejistota.\n\nCo neumí: ChatGPT sám geometrii nepočítá a díl nepotvrzuje jako hotový. Rozměry a tolerance musí před výrobou zkontrolovat člověk. Server MCADu skript při kontrole přečte a uloží jen zašifrovanou kopii. Odkaz přestane platit po 10 dnech; do té doby obsah vidí každý, kdo ho má, proto do něj nedávejte důvěrné údaje."
+            "description": "Popište strojní díl a dostanete ho v MCADu, webovém CADu české nástrojárny Mnástrojárna.\n\nChatGPT najde přesné příkazy, napíše skript a zkontroluje ho stejným parserem jako MCAD. Dostanete odkaz a QR kód. Otevřete ho na počítači nebo v mobilu, bez instalace a přihlášení: MCAD díl spočítá ve vašem prohlížeči a ukáže 3D model, výkresy a protokol. Díl pak můžete upravit a uložit jako STEP, PDF, DXF nebo vlastní soubor.\n\nPo otevření odkazu si ChatGPT přečte protokol a opraví skript, když se něco nepovedlo.\n\nMCAD také počítá: pevnost, průhyb a teplotu dílu, proudění vzduchu a kapalin, hydraulické a pneumatické pohony, elektrické obvody, regulaci, čerpadla, ventilátory a vrtule, let jednoduchého modelu letadla a připravenost na 3D tisk. U výsledku je vždy uvedená nejistota.\n\nCo neumí: ChatGPT sám geometrii nepočítá a díl nepotvrzuje jako hotový. Rozměry a tolerance musí před výrobou zkontrolovat člověk. Server MCADu skript při kontrole přečte a uloží jen zašifrovanou kopii. Odkaz přestane platit po 10 dnech; do té doby obsah vidí každý, kdo ho má, proto do něj nedávejte důvěrné údaje."
           },
           "de-DE": {
             "subtitle": "3D-Teile und Zeichnungen",
