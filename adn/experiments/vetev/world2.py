@@ -267,7 +267,27 @@ def train(out, name, args):
     took = dict(seconds=round(time.time() - began), questions_done=round(done * c["batch"] / 1e6, 3), answers_per_second=round(len(s["e"]) / max(time.time() - clock, 1e-9)),
                 peak_card_megabytes=round(t.cuda.max_memory_allocated() / 1e6, 1) if device == "cuda" else None,
                 peak_computer_megabytes=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1))
-    row = dict(name=name, **c, weights=weights, megabytes=round(model.bill()[0], 4), room_kilobits=round(weights * BITS_PER_WEIGHT / 1000),
+    # how full the table is (the owner, 1 January 2027: a part that is 80 % full asks for a new part): the share of table
+    # entries some group points to, the share of the possible combinations of entries in use, and how evenly they are used
+    fill = {}
+    if c["group"]:
+        with t.no_grad():
+            used = entries = distinct = possible = 0
+            spread, weight = 0.0, 0
+            for book, mats in model.books():
+                x = t.cat([m.groups() for m in mats]).detach()
+                idx, codes = book.point(x), book.values.shape[1]
+                used += sum(int((t.bincount(i, minlength=codes) > 0).sum()) for i in idx)
+                entries += len(idx) * codes
+                count = t.unique(t.stack(idx, 1), dim=0, return_counts=True)[1].double()
+                most = min(len(x), codes ** len(idx))
+                distinct += len(count)
+                possible += most
+                share = count / count.sum()
+                spread += float(-(share * share.log()).sum() / max(math.log(most), 1e-9)) * len(x)
+                weight += len(x)
+        fill = dict(entries_used=round(100 * used / entries, 1), combinations_used=round(100 * distinct / possible, 1), addresses_even=round(100 * spread / weight, 1))
+    row = dict(name=name, **c, weights=weights, megabytes=round(model.bill()[0], 4), **fill, room_kilobits=round(weights * BITS_PER_WEIGHT / 1000),
                facts_kilobits=c["things"] * 8 // 1000, rules_kilobits=c["rules"] * V * V * 4 // 1000, device=device, curve=curve, **took,
                **{f"right_{k}": round(float(g["right"].mean()) * 100, 1) for k, g in got.items()}, **{f"facts_{k}": round(float(g["facts"].mean()) * 100, 1) for k, g in got.items()},
                **{f"sure_{k}": round(float(g["sure"].mean()) * 100, 1) for k, g in got.items()},
@@ -320,7 +340,7 @@ def table(out, csv, names):
     runs = [json.load(open(f"{out}/{n}.json")) for n in names]
     keep = ["name", "memory", "hard", "world", "d", "group", "codes", "parts", "shared", "weights", "megabytes", "room_kilobits", "questions"] + [f"right_{k}" for k in SETS] + ["facts_one_apart", "sure_one_apart", "sure_one_apart_wrong"]
     keep += ["things", "rules", "init", "questions_done", "given_one_seen", "given_one_apart", "given_two_seen", "given_two_apart", "step2_two_seen", "step2_two_apart", "facts_two_apart",
-             "seconds", "answers_per_second", "peak_card_megabytes", "peak_computer_megabytes"]
+             "seconds", "answers_per_second", "peak_card_megabytes", "peak_computer_megabytes", "entries_used", "combinations_used", "addresses_even"]
     rows = controls(runs[0]) + [{k: r.get(k) for k in keep} for r in runs]
     frame = pd.DataFrame(rows).reindex(columns=keep)
     frame.to_csv(csv, index=False)

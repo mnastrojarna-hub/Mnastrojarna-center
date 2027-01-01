@@ -50,10 +50,17 @@ PLAN["g4ta"] = PLAN["g4tb"] = PLAN["g4t"]
 # the chessboard in the world of rules (run3a.sh); on three machines one draw of the world each
 PLAN["g3a"] = (["adn/gpu/run3a.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out big/*.json small/*.json")
 PLAN["g3aw0"] = PLAN["g3aw1"] = PLAN["g3aw2"] = PLAN["g3a"]
+# g3b: how many table entries to sum into a weight (run3b.sh: the chessboard with 2 to 20 summed entries, the same world of rules)
+PLAN["g3b"] = (["adn/gpu/run3b.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out big/*.json")
+PLAN["g3bw0"] = PLAN["g3bw1"] = PLAN["g3bw2"] = PLAN["g3b"]
 # is it the facts, or the deriving? (run1c.sh: the world of rules with the right intermediate values put in, and a growing
 # load of facts in the weights); on three machines one draw of the world each
 PLAN["g1c"] = (["adn/gpu/run1c.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out")
 PLAN["g1cw0"] = PLAN["g1cw1"] = PLAN["g1cw2"] = PLAN["g1c"]
+# g13: a pyramid whose levels were taught to say "sure / unsure" (run13.sh: the Qwen1.5 models with 0.5 to 14 billion weights,
+# unmodified and tuned, answer the MMLU questions); on two machines g13a takes the model with 14 billion weights, g13b the rest
+PLAN["g13"] = (["adn/gpu/run13.sh", "adn/gpu/g13.py", "adn/gpu/g1.py"], "g13_*.json *.log")
+PLAN["g13a"] = PLAN["g13b"] = PLAN["g13"]
 FILES, COPY = PLAN[SERIES]
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"      # the image of the provider's own example: torch 2.8, CUDA 12.8
 REPO = "mnastrojarna-hub/Mnastrojarna-center"
@@ -422,7 +429,7 @@ def export(args):
     for f in sorted(os.listdir(src)):
         if f.endswith(".done") or f == "series.ended": continue
         data = open(f"{src}/{f}", "rb").read()
-        name = f + ".gz" if f.startswith("res_") or (f.startswith(("g2_", "g4_", "g4data", "g4t_", "g4tdata", "g7_")) and f.endswith(".json")) else f
+        name = f + ".gz" if f.startswith("res_") or (f.startswith(("g2_", "g4_", "g4data", "g4t_", "g4tdata", "g7_", "g13_")) and f.endswith(".json")) else f
         open(f"{args[0]}/{name}", "wb").write(gzip.compress(data, mtime=0) if name.endswith(".gz") else data); total += os.path.getsize(f"{args[0]}/{name}")
     state = load()
     json.dump({k: state.get(k) for k in ("card", "cloud", "price", "commit", "created", "started", "deleted")}, open(f"{args[0]}/machine.json", "w"), indent=1)

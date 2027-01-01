@@ -1,0 +1,2 @@
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 7859.42it/s]
+18:33:27 trivia with the whole memory, right: own 24.9 teacher 38.6 trusted 39.6 gold 43.4 both 39.1 random 21.6 | replies written 39354 of 56000 | pieces per second 205.8 | e.g. [["0|0|own", "Childe Harold's Pilgrimage"], ["0|0|teacher", "The Prisoner of Azkaban"]]

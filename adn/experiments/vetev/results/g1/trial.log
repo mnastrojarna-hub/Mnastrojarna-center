@@ -1,0 +1,14 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Your IP address has downloaded a large amount without being logged in over the last 30 days. To protect our platform health, once it reaches the max quota for anonymous downloads, downloads will be throttled or blocked. Log in to use your account's own allowance.
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 7543.57it/s]
+out of memory: batch halved to 16
+12:58:50 {"step": 16, "loss": 1.2913, "own_answer_right": 0.375, "seconds": 4} of 16
+12:58:50 valid own 16 right 43.8
+12:58:51 valid bare 16 right 0.0
+12:58:51 valid changed 16 right 43.8
+12:58:51 valid wrong_guess 16 right 0.0
+12:58:52 test own 16 right 43.8
+12:58:52 test bare 16 right 0.0
+12:58:53 test changed 16 right 37.5
+12:58:54 test wrong_guess 16 right 0.0
+coarse weights: 261.7 MB, right 18.8

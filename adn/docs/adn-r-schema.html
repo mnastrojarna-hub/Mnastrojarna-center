@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADN-R: schéma modelu</title>
+<meta name="claude:search" content="Přehled stavu výzkumu úsporného jazykového modelu ADN-R. Klikací schéma zapojení: síť, paměť ve vrstvách jistoty, pyramida, šachovnice, žebřík při nejistotě. Seznamy toho, co je jisté, co je slibné a co se ještě ověřuje, postup učení, velký kontext a plán dalších pokusů.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<style>
+/* layout: one column, 1080px; the wiring diagram is the centre of the page, lists before it, detail after it */
+:root{color-scheme:light;--bg:#f6f5f4;--surface:#ffffff;--text:#1d1b1c;--text2:#66676a;--line:#dcdad8;--chip:#efedeb;--brand:#E03930;
+--good:#0a8f2a;--prom:#1f6fd0;--open:#b97a00;--plan:#66676a;--font:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121112;--surface:#1c1a1b;--text:#efeeee;--text2:#a3a3a6;--line:#3a3738;--chip:#282526;
+--good:#3fc460;--prom:#5aa2f5;--open:#f0b23a;--plan:#a3a3a6}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121112;--surface:#1c1a1b;--text:#efeeee;--text2:#a3a3a6;--line:#3a3738;--chip:#282526;
+--good:#3fc460;--prom:#5aa2f5;--open:#f0b23a;--plan:#a3a3a6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 var(--font)}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 72px}
+h1{font-size:30px;line-height:1.2;margin:0 0 4px;text-wrap:balance}
+h2{font-size:21px;margin:44px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--brand);text-wrap:balance}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:8px 0;max-width:70ch}.sub{color:var(--text2)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.cols4{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+@media (max-width:860px){.cols,.cols2{grid-template-columns:1fr}}
+ul,ol{margin:6px 0;padding-left:20px}li{margin:6px 0}
+.list{list-style:none;padding:0;margin:8px 0 0}.list li{padding:8px 0;border-top:1px solid var(--line);margin:0;font-size:15px}
+.list li b{display:block}.list li span{color:var(--text2);font-size:14px}
+.exb{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}.ex{font:inherit;font-size:14px;padding:5px 13px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}.ex[aria-pressed="true"]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);font-weight:700}.exs{margin:0 0 4px;font-size:15px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;background:var(--surface)}
+.mk{width:12px;height:12px;display:inline-block;flex:none}
+.mk.good{background:var(--good);border-radius:50%}
+.mk.prom{background:var(--prom);transform:rotate(45deg) scale(.82)}
+.mk.open{border:3px solid var(--open);border-radius:50%}
+.mk.plan{border:2px dashed var(--plan);border-radius:50%}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.colhead{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
+.src{font-size:12px;color:var(--text2);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:4px;white-space:nowrap}
+#detail{position:sticky;bottom:10px;margin-top:12px;box-shadow:0 6px 24px rgba(0,0,0,.2)}
+.dh{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.dh h3{margin:0;font-size:19px}
+#detail dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 20px;margin:8px 0 0;font-size:15px}
+@media (max-width:760px){#detail{position:static}#detail dl{grid-template-columns:1fr}}
+.scroll{overflow-x:auto}
+svg{max-width:100%;height:auto;color:var(--text2);display:block}
+svg text{fill:var(--text);font:13px var(--font)}svg .muted{fill:var(--text2);font-size:12px}svg .ttl{font-weight:700;font-size:14px}
+svg .frame{fill:var(--chip);stroke:var(--line);stroke-width:1.5}
+.blk{cursor:pointer;outline:none}.blk rect.b{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.blk:hover rect.b,.blk:focus-visible rect.b,.blk.on rect.b{stroke:var(--brand);stroke-width:2.6}
+.blk text{pointer-events:none}.io rect{fill:none;stroke:var(--text2);stroke-width:1.5;stroke-dasharray:5 4}
+.ar{stroke:currentColor;stroke-width:1.5;fill:none}
+#schema{min-width:760px}
+#detail dt{font-weight:700;font-size:13px;color:var(--text2)}#detail dd{margin:2px 0 0}
+figure{margin:0}figcaption{color:var(--text2);font-size:14px;margin-top:8px;max-width:75ch}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--text2);font-weight:500;font-size:14px}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rec{display:grid;grid-template-columns:34px minmax(0,3fr) minmax(0,2fr) 84px minmax(0,3fr);gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px;align-items:center}
+.rec.h{color:var(--text2);font-size:13px;border-top:0;padding-top:0}.rec .pc{font-weight:700;font-variant-numeric:tabular-nums}
+.rec .lv{width:28px;height:28px;border-radius:6px;background:var(--chip);display:grid;place-items:center;font-weight:700}
+@media (max-width:700px){.rec{grid-template-columns:34px minmax(0,1fr) 70px}.rec .x{grid-column:2/-1;color:var(--text2);font-size:14px}.rec.h{display:none}}
+.bars{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px;align-items:center;font-size:14px;margin-top:10px}
+.bar{display:flex;align-items:center;gap:8px;height:18px}.bar i{display:block;height:14px;border-radius:0 4px 4px 0;min-width:2px}
+.bar.cap i{border:2px solid var(--prom);border-left:0}.bar.now i{background:var(--prom)}.bar b{font-variant-numeric:tabular-nums;font-weight:500}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--text2);margin-top:10px}.key i{display:inline-block;width:22px;height:10px;margin-right:6px;vertical-align:middle;border-radius:0 3px 3px 0}
+.key .cap{border:2px solid var(--prom);border-left:0}.key .now{background:var(--prom)}
+.big{font-size:26px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.steps{counter-reset:s;list-style:none;padding:0}.steps li{counter-increment:s;padding:10px 0 10px 44px;border-top:1px solid var(--line);position:relative;margin:0}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-weight:700}
+.steps small{color:var(--text2);display:block}
+.u{font-size:12px;color:var(--text2);white-space:nowrap}
+button.tab{font:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>Jak bude náš model vypadat</h1>
+<p class="sub">Výzkum ADN-R, stav k 1. 1. 2027 večer. Značka u každého dílu říká, jak jistý je. Čísla, u kterých stojí „naše“, platí až po kontrole oponenta.</p>
+
+<div class="card" style="margin-top:14px">
+<p style="margin-top:0"><b>Kde jsme.</b> Základ stavby je ověřený cizími měřeními a bereme ho hotový: velký model v hrubých vahách, ze kterého se na každé slovo počítá jen desetina, a znalosti v paměti místo ve vahách. Na tom stojí naše díly: síť učená s pamětí, která ví, kdy neví, paměť ve vrstvách jistoty, která roste z oprav, a pyramida.</p>
+<p style="margin-bottom:0"><b>Co ještě nevíme.</b> Řádová úspora nad převzatý základ prokázaná není. Nejblíž k ní vedou tři otázky: jestli paměť uvolní síti místo na uvažování, kolik bitů na váhu pak stačí, a kolik ze stropu pyramidy (7,6× až 11×) vytěží síť, která se předávání učila.</p>
+</div>
+
+<div class="legend" aria-label="Legenda stavů">
+<span class="pill"><i class="mk good"></i>jisté: jde do modelu</span>
+<span class="pill"><i class="mk prom"></i>slibné: nejspíš půjde</span>
+<span class="pill"><i class="mk open"></i>ověřujeme pokusem</span>
+<span class="pill"><i class="mk plan"></i>návrh, zatím bez pokusu</span>
+</div>
+
+<h2>Tři seznamy</h2>
+<div class="cols">
+<div class="card"><div class="colhead"><i class="mk good"></i>Jisté: jde do modelu</div>
+<ul class="list">
+<li><b>Hrubé váhy na 4 bity <span class="src">převzaté</span></b><span>Model zabere 3,5 až 4× méně paměti při asi 99 % kvality.</span></li>
+<li><b>Směs odborníků <span class="src">převzaté</span></b><span>Na každé slovo se počítá asi desetina sítě.</span></li>
+<li><b>Obsluha víc dotazů naráz <span class="src">převzaté</span></b><span>2 až 4× víc odpovědí z jedné karty, beze ztráty kvality.</span></li>
+<li><b>Znalosti v paměti, ne ve vahách <span class="src">převzaté</span></b><span>Dohledání odpoví správně 87,5 %, doučení faktů do vah 50 až 59 %.</span></li>
+<li><b>Malý model jako část velkého <span class="src">převzaté</span></b><span>Každá velikost je do 0,5 bodu od modelu učeného zvlášť.</span></li>
+<li><b>Paměť zkušeností a učitel <span class="src">převzaté</span></b><span>Slabší model se zvedne o 4,5 až 18,8 bodu.</span></li>
+<li><b>Učit síť s pamětí od začátku <span class="src">naše</span></b><span>Umělý svět: 80 % správně, bez paměti 32 až 37 %.</span></li>
+<li><b>Učit s občas rušenou pamětí <span class="src">naše</span></b><span>Síť pak ví, kdy neví. Když smí část otázek odmítnout (odpovídá na 60 až 75 %), má mezi odpověďmi o třetinu až polovinu méně chyb. Doměřeno na třech pořadích učení.</span></li>
+<li><b>Pojistky samozdokonalování <span class="src">převzaté</span></b><span>Po každé změně kontrolní sada starých znalostí; když klesne, vrátí se stará verze.</span></li>
+</ul></div>
+<div class="card"><div class="colhead"><i class="mk prom"></i>Slibné: nejspíš půjde</div>
+<ul class="list">
+<li><b>Vrstvy jistoty u záznamů <span class="src">naše</span></b><span>Skutečný model (1,5 mld. vah): ověřenému záznamu uvěří v 93 % případů, vlastní znalost proti mylné domněnce udrží v 81 %. Přesnost samy nezvednou: je to pojistka důvěry.</span></li>
+<li><b>Strop jistoty 97 % <span class="src">naše</span></b><span>Mylných záznamů je s ním 4× až 15× méně (2,8 proti 10,7 %). Doměřeno na třech pořadích učení.</span></li>
+<li><b>Paměť roste z oprav <span class="src">naše</span></b><span>S opravami z 56 na 96 % správně (tři pořadí učení); jen z verdiktu „špatně“ skoro nic.</span></li>
+<li><b>Velmi hrubé váhy a paměť <span class="src">naše měření cizího modelu</span></b><span>Soubor 7,4× menší, znalosti stejné (42,9 proti 43,4 %), počítání horší (73,0 proti 79,6 %).</span></li>
+<li><b>Fakta v paměti zrychlí učení úvah <span class="src">naše, nové</span></b><span>Dva veřejné modely stejné velikosti: skládání tří faktů 57,6 proti 45,0 %.</span></li>
+<li><b>Paměť odpovědí většího modelu <span class="src">naše</span></b><span>Malý model se zvedne (kvízové otázky 24,6 → 41,8 %), většímu se nevyrovná (53,6 %). S potvrzenými záznamy si vezme čtvrtinu otázek beze ztráty.</span></li>
+<li><b>Pyramida se třemi úrovněmi <span class="src">naše</span></b><span>Výpočet 1,8× menší při ztrátě 0,65 bodu. Strop u velké rodiny je 7,6× až 11×.</span></li>
+<li><b>Paměť nenahradí příliš malou síť <span class="src">naše</span></b><span>Velikost jádra se volí podle toho, co má odvozovat.</span></li>
+</ul></div>
+<div class="card"><div class="colhead"><i class="mk open"></i>Ještě ověřujeme</div>
+<ul class="list">
+<li><b>Uvolní paměť síti místo na uvažování?</b><span>Hlavní sázka. Pokus G1c běží.</span></li>
+<li><b>Kolik bitů na váhu stačí, když fakta drží paměť?</b><span>Pokus G12, meze se píšou.</span></li>
+<li><b>Šachovnice učená se sítí</b><span>Pokus G3a běží. První čísla: při stejných megabajtech zatím stejná jako přesná síť; rozhodující velikosti se počítají.</span></li>
+<li><b>Kolik políček sčítat do váhy: 2, 6, 20</b><span>Pokus G3b, meze zapsané, jde na kartu.</span></li>
+<li><b>Pyramida učená říkat „vím / nevím“</b><span>Pokus G13 jde na karty: patra 0,5 až 14 mld. vah, vrchol až 110 mld., 14 042 otázek z 57 oborů.</span></li>
+<li><b>Pyramida, která roste podle zaplnění dílů</b><span>Pravidlo zapsané (díl plný z 80 % si vyžádá nový), pokus G14.</span></li>
+<li><b>Žebřík: dohledat, zeptat se, až pak „nevím“</b><span>Pokus G7b.</span></li>
+<li><b>Provoz ukládat do paměti, nebo učit do vah?</b><span>Pokus G4t běží na dvou kartách.</span></li>
+<li><b>Jistota v procentech a počty s ní</b><span>Navazuje na pokus G1.</span></li>
+<li><b>Skládání víc kroků za sebou</b><span>Dva kroky se po 3× delším učení objevily (25 → 99,9 %, první svět). Čtyři kroky u dvou veřejných modelů běží.</span></li>
+<li><b>Kontext 4 až 10 milionů kousků textu</b><span>Pokus G11, navržený.</span></li>
+<li><b>Růst po dílech, učený hodnotitel</b><span>Pokusy G10 a G8, navržené.</span></li>
+<li><b>Násobí se zisky všech vrstev?</b><span>Pokus G6: celá stavba naráz, nakonec.</span></li>
+</ul></div>
+</div>
+<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Co do modelu nejde (zavřené cesty)</summary>
+<ul>
+<li>Cokoliv přidané k hotovému modelu bez učení (tabulka hodnot, hlavička pro předání).</li>
+<li>Přepínání mezi hotovými samostatnými modely: při kvalitě nejlepšího ušetří nejvýš 31,7 %.</li>
+<li>Doučování faktů do vah. Fakta patří do paměti.</li>
+<li>Růst paměti jen z verdiktů „dobře / špatně“ bez oprav.</li>
+<li>Dvě stejné sítě vedle sebe místo jedné větší.</li>
+<li>Učení na vlastních výstupech bez vnější kontroly.</li>
+</ul></details>
+
+<h2>Schéma zapojení</h2>
+<p class="sub">Cesta jedné otázky shora dolů. Klikněte na díl; v pruhu pod schématem se ukáže, co to je, co o něm víme a co ho ještě rozhodne.</p>
+<div class="stack">
+<figure class="card scroll">
+<svg id="schema" viewBox="-12 0 1024 772" role="img" aria-label="Schéma zapojení modelu: vstup jde přes pracovní stůl a adresu do sítě a paměti, rozhodnutí vím nebo nevím vede k odpovědi nebo na žebřík, hodnotitelé vracejí opravy do paměti.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="frame" x="40" y="236" width="410" height="262" rx="10"/>
+<text class="ttl" x="56" y="262">SÍŤ: přemýšlí</text>
+<rect class="frame" x="550" y="236" width="410" height="262" rx="10"/>
+<text class="ttl" x="566" y="262">PAMĚŤ: pamatuje</text>
+<g id="blocks"></g>
+<g class="ar" marker-end="url(#ah)">
+<line x1="500" y1="52" x2="500" y2="75"/><line x1="500" y1="128" x2="500" y2="151"/>
+<line x1="400" y1="204" x2="400" y2="235"/><line x1="600" y1="204" x2="600" y2="235"/>
+<line x1="550" y1="330" x2="451" y2="330"/>
+<line x1="400" y1="498" x2="400" y2="529"/><line x1="600" y1="498" x2="600" y2="529"/>
+<line x1="500" y1="586" x2="500" y2="617"/>
+<line x1="680" y1="558" x2="739" y2="558"/><line x1="850" y1="530" x2="850" y2="499"/>
+<line x1="680" y1="640" x2="739" y2="640"/>
+<polyline points="960,640 978,640 978,380 961,380"/>
+<polyline points="40,640 22,640 22,380 39,380"/>
+</g>
+<line class="ar" x1="261" y1="558" x2="319" y2="558" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<g class="muted">
+<text class="muted" x="508" y="68">text, soubory, kód, obraz</text>
+<text class="muted" x="508" y="144">co je právě na stole</text>
+<text class="muted" x="392" y="224" text-anchor="end">vybere část sítě</text>
+<text class="muted" x="608" y="224">vybere záznamy</text>
+<text class="muted" x="500" y="320" text-anchor="middle">záznamy</text>
+<text class="muted" x="500" y="348" text-anchor="middle">s jistotou</text>
+<text class="muted" x="392" y="518" text-anchor="end">návrh odpovědi</text>
+<text class="muted" x="608" y="518">váha záznamu</text>
+<text class="muted" x="508" y="606">vím</text>
+<text class="muted" x="710" y="550" text-anchor="middle">nevím</text>
+<text class="muted" x="842" y="518" text-anchor="end">uloží, co zjistí</text>
+<text class="muted" x="710" y="632" text-anchor="middle">posoudí</text>
+<text class="muted" x="290" y="550" text-anchor="middle">volá</text>
+<text class="muted" x="1000" y="510" text-anchor="middle" transform="rotate(-90 1000 510)">opravy a nová fakta</text>
+<text class="muted" x="10" y="510" text-anchor="middle" transform="rotate(-90 10 510)">doučení ve spánku</text>
+</g>
+</svg>
+<figcaption>Síť a paměť pracují jako dvě hemisféry: paměť drží fakta s jistotou, síť z nich odvozuje. Když síť neví, jde po žebříku; co zjistí a co opraví hodnotitelé, se vrací do paměti.</figcaption>
+</figure>
+<div class="card" id="detail" aria-live="polite"></div>
+</div>
+
+<h2>Uvnitř paměti</h2>
+<p class="sub">Každý záznam nese jistotu v procentech a vrstvu. Síť obojí vidí a učí se podle toho rozhodovat.</p>
+<div class="card">
+<div class="rec h"><span>vrstva</span><span>záznam</span><span>kdo ho ověřil</span><span>jistota</span><span>jak s ním síť zachází</span></div>
+<div class="rec"><span class="lv">1</span><span><b>E = mc²</b></span><span class="x">stroj: výpočet, důkaz, spuštěný kód</span><span class="pc">100 %</span><span class="x">věří vždy; záznam je zamčený a hodnotitelé ho nemění</span></div>
+<div class="rec"><span class="lv">2</span><span><b>Riemannova hypotéza platí</b></span><span class="x">zdroj a datum, nezávislý hodnotitel</span><span class="pc">až 97 %</span><span class="x">většinou věří; sto procent dostane až po ověření strojem</span></div>
+<div class="rec"><span class="lv">3</span><span><b>domněnka z jednoho rozhovoru</b></span><span class="x">nikdo</span><span class="pc">kolem 60 %</span><span class="x">jen napoví; do odpovědi jde s upozorněním, nebo vůbec</span></div>
+</div>
+<div class="cols">
+<div class="card"><h3>Jak se jistota mění</h3>
+<ul>
+<li><b>Stroj ověřil</b> (výpočet, spuštěný kód): záznam jde do vrstvy 1 a zamkne se.</li>
+<li><b>Nezávislý zdroj potvrdil:</b> jistota stoupne, nejvýš na 97 %. Opakování téhož hodnotitele ji nezvedá.</li>
+<li><b>Hodnotitel našel chybu a dodal opravu:</b> záznam se přepíše hned.</li>
+<li><b>Jen verdikt „špatně“:</b> jistota klesne. Paměť se tím čistí, ale neroste.</li>
+</ul></div>
+<div class="card"><h3>Počty s procenty</h3>
+<ul>
+<li><b>Všechno musí platit zároveň:</b> násobí se. 10 % × 55 % × 80 % = 4,4 %.</li>
+<li><b>Možnosti se vylučují:</b> sčítají se. 80 % + 10 % = 90 %.</li>
+<li><b>Dvě nezávislá potvrzení téhož</b> (80 % a 10 %): 82 %, ne 90 %.</li>
+</ul>
+<p class="sub" style="font-size:14px">Síť se to má naučit; pokus je navržený.</p></div>
+<div class="card"><h3>Tři paměti vedle sebe</h3>
+<ul>
+<li><b>Fakta</b> ve třech vrstvách jistoty.</li>
+<li><b>Zkušenosti a postupy:</b> co se osvědčilo, včetně odpovědí silnějšího učitele.</li>
+<li><b>Paměť dlouhé práce:</b> soubory, kód a mezivýsledky jedné úlohy; společná pro všechny agenty.</li>
+</ul></div>
+</div>
+
+<h2>Uvnitř sítě: pyramida a šachovnice</h2>
+<div class="cols2">
+<div class="card">
+<h3>Pyramida: kolik jde ušetřit a kolik šetří dnes</h3>
+<p class="sub" style="font-size:14px">Jedna rodina neupravených veřejných modelů v šesti velikostech, 14 042 otázek z 57 oborů. Číslo říká, kolikrát méně výpočtu než největší model sám.</p>
+<div class="bars" id="bars"></div>
+<div class="key"><span><i class="cap"></i>strop: kdyby pyramida dokonale věděla, kdy stačí menší model</span><span><i class="now"></i>dnes, bez učení (patra v jedné síti, prostý práh)</span></div>
+<p style="font-size:15px">Strop roste s velikostí největšího modelu. Modely, které se předávání neučily, z něj vytěží pětinu, protože malý model neví, kdy neví. Proto se pyramida musí učit.</p>
+</div>
+<div class="card">
+<h3>Šachovnice: váha jako políčko tabulky, nebo součet políček</h3>
+<figure>
+<svg viewBox="0 0 540 204" role="img" aria-label="Vlevo tabulka šestnácti naučených čísel. Vpravo dvě řady vah: v první si váha pamatuje jedno políčko tabulky, ve druhé dvě políčka, jejichž čísla se sečtou.">
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text class="muted" x="16" y="22">tabulka 16 čísel (učí se)</text>
+<g id="board"></g>
+<text class="muted" x="236" y="22">váha = jedno políčko</text>
+<text class="muted" x="236" y="118">váha = součet dvou políček (kombinace)</text>
+<g id="cells"></g>
+<path class="ar" d="M258 72 C 236 106, 160 136, 102 131" marker-end="url(#ah2)"/>
+</svg>
+<figcaption>Každé číslo je v tabulce jednou. Váha si pamatuje jedno políčko, nebo dvě políčka, která se sečtou: z malé tabulky tak vznikne mnohem víc různých vah. Tabulka i adresy se učí spolu se sítí. V pokusu G3a je políčko čtveřice nebo osmice čísel pro několik vah naráz (2 bity na váhu místo 16) a měří se obě podoby: jedno políčko i součet dvou. <b>Počet sčítaných políček je šroub, kterým se šachovnice škáluje:</b> 2, 6 nebo 20 políček dává hrubší nebo jemnější váhu (1 až 10 bitů). To měří pokus G3b. U každé tabulky se zapisuje i zaplnění: kolik políček a kolik jejich kombinací síť opravdu používá.</figcaption>
+</figure>
+</div>
+</div>
+
+<div class="card" style="margin-top:12px">
+<h3>Otázka rozsvítí jen díly, které potřebuje: jeden, dva, nebo většinu sítě <span class="pill"><i class="mk open"></i>ověřujeme pokusem</span></h3>
+<div id="exb" class="exb" role="group" aria-label="Příklady úkolů"></div>
+<p id="exs" class="exs" aria-live="polite"></p>
+<figure class="scroll">
+<svg id="two" viewBox="0 28 860 174" style="min-width:700px" role="img" aria-label="Mřížka dílů sítě: dole malé díly po oborech, nad nimi střední části, nahoře celek. Podle úkolu se rozsvítí jeden díl, dva díly, nebo většina sítě.">
+<text class="muted" x="8" y="66">celek</text><text class="muted" x="8" y="122">střední části</text><text class="muted" x="8" y="178">malé díly</text>
+<g id="floors"></g>
+</svg>
+<figcaption>Počet dílů není ničím omezený. Síť začne úzce a přibírá další obory a vyšší patra, dokud si není jistá: u násobilky zůstane u jednoho dílu, složitý úkol rozsvítí většinu sítě. Spodní patra mohou při učení přibývat (čárkovaný díl), staré díly se přitom zamknou. Ověřené jinde: výběr jen potřebných odborníků, jejich proměnný počet v jednom modelu a přidávání nových. Nezměřené a naše: spojit to s patry podle obtížnosti a přibírat díly podle naučeného „vím / nevím“. <b>Pravidlo růstu:</b> díl, jehož kombinace jsou z 80 % plné, si vyžádá nový. Jsou-li plné dva sousední díly, vznikne mezi nimi díl do strany (oddělí se obor). Je-li plný jen jeden, vzniknou pod ním jeden až dva díly stejné velikosti. Staré díly se zamknou; růst navrhuje systém a schvaluje člověk.</figcaption>
+</figure>
+</div>
+
+<h2>Velký kontext: 4 až 10 milionů kousků textu</h2>
+<div class="cols">
+<div class="card"><div class="big">1 150 GB</div><p>Tolik paměti karty by stálo držet 10 milionů kousků textu přímo v okně malého modelu (1,7 mld. vah). Přímá cesta proto nejde.</p></div>
+<div class="card"><div class="big">77 % → 14 %</div><p>Tak spadne model s 8 mld. vah, když vstup naroste na 32 tisíc kousků (cizí měření). Dlouhé okno u malých modelů neplatí tak, jak se udává.</p></div>
+<div class="card"><div class="big">od 128 tisíc</div><p>Od této délky je hledání v paměti stejně dobré nebo lepší než celé okno (cizí měření).</p></div>
+</div>
+<p><b>Naše cesta:</b> krátký pracovní stůl, vedle něj paměť dlouhé práce, která se sama rozvíjí, a nástěnka vlastních poznámek. Model si na stůl bere jen to, co zrovna potřebuje. Malý model s krátkým oknem, pamětí a poznámkami nad miliony kousků zatím nikdo nezměřil; to je pokus G11.</p>
+
+<h2>Co má model umět</h2>
+<div class="cols4">
+<div class="card"><h3>Programování <span class="pill"><i class="mk plan"></i>návrh</span></h3><p>Spuštěný kód je strojové ověření: co projde testem, může do zamčené vrstvy paměti. Vlastní měření na programovacích úlohách zatím nemáme.</p></div>
+<div class="card"><h3>Soubory a pluginy <span class="pill"><i class="mk plan"></i>návrh</span></h3><p>Model volá nástroje: soubory, internet, připojené služby. Dnešní otevřené modely to umějí; přebereme a změříme.</p></div>
+<div class="card"><h3>Obraz a video <span class="pill"><i class="mk plan"></i>návrh</span></h3><p>Chce základ, který vidí obrázky; video je dlouhá řada snímků, takže stojí na velkém kontextu. Rešerše nás teprve čeká.</p></div>
+<div class="card"><h3>Tisíce agentů <span class="pill"><i class="mk good"></i>základ převzatý</span></h3><p>Váhy leží na kartách jednou. Úzké hrdlo jsou pracovní stoly: tisíc agentů po 32 tisících kousků je asi 3 500 GB. Proto krátké stoly a jedna společná paměť.</p></div>
+<div class="card"><h3>Desítky pronajatých karet <span class="pill"><i class="mk plan"></i>návrh</span></h3><p>Lehký úkol jedna karta, těžký třeba třicet. Strop počtu karet a útraty za hodinu nastavuje majitel.</p></div>
+<div class="card"><h3>Zlepšovat se sám <span class="pill"><i class="mk prom"></i>slibné</span></h3><p>Provozem roste paměť; síť se doučuje ve spánku; když je plná, navrhne růst a člověk ho schválí.</p></div>
+</div>
+
+<h2>Jak budeme model učit</h2>
+<div class="cols2">
+<div class="card"><h3>Postup</h3>
+<ol class="steps">
+<li><b>Základ se neučí od nuly.</b><small>Vezmou se veřejné váhy největšího modelu, který se vejde.</small></li>
+<li><b>Doučení s pamětí před sebou.</b><small>Síť při učení dostává záznamy jako v provozu; v pětině příkladů je paměť záměrně rušená.</small></li>
+<li><b>Pyramida.</b><small>Části v sobě se učí společně; malá část se učí sama hlásit „nevím“.</small></li>
+<li><b>Zhrubení vah až po doučení.</b><small>Nikdy obráceně. Potom se zvlášť změří znalosti a zvlášť počítání.</small></li>
+<li><b>Učitel s otevřenými vahami.</b><small>Jeho odpovědi plní paměť jako „pravděpodobné“. Placená služba jen po ověření podmínek.</small></li>
+<li><b>Provoz.</b><small>Opravy do paměti hned, síť ve spánku do malých přídavných matic, růst po dílech.</small></li>
+</ol></div>
+<div class="card"><h3>Na co program při učení dbá</h3>
+<ul>
+<li>Učení se nesoudí, dokud křivka roste: verdikt až při změně pod 2 body. <span class="u">U29</span></li>
+<li>Zvlášť se měří otázky, kde odpověď v paměti je, není a je špatně. <span class="u">U3</span></li>
+<li>Zvlášť se měří vybavení faktu a úvaha nad správnými fakty. <span class="u">U30</span></li>
+<li>Úlohy na víc kroků jsou v datech, měří se zvlášť a učení nekončí, dokud se jejich křivka nezvedne (naskočila až po 3× delším učení). <span class="u">U16</span></li>
+<li>Síť říká, které nalezené záznamy se k otázce hodí. <span class="u">U31</span></li>
+<li>Jen verdikt nestačí; učení i provoz mají zdroj oprav. <span class="u">U7</span></li>
+<li>Původní data se nezahazují; na vlastních výstupech se neučí bez kontroly. <span class="u">U22</span></li>
+<li>Zapisuje se skutečná spotřeba: paměť karty, velikost, rychlost, cena. <span class="u">U28</span></li>
+<li>Po každé změně kontrolní sada starých znalostí; při poklesu návrat. <span class="u">U20</span></li>
+<li>U každého dílu se měří zaplnění; při 80 % program navrhne nový díl, do strany nebo dolů. <span class="u">U33</span></li>
+<li>Počet políček sčítaných do váhy se volí podle změřené křivky, ne odhadem. <span class="u">U32</span></li>
+</ul>
+<p class="sub" style="font-size:14px">Celý předpis má 33 pokynů: 14 platí, 10 je předběžných, 9 čeká na pokus.</p></div>
+</div>
+
+<h2>Co z výsledků víme a jak to použijeme</h2>
+<p class="sub">Každý výsledek se hned zaplánuje: jak se použije ve stavbě modelu a jak v učení. Výsledek, který se nepoužije, je k ničemu.</p>
+<div class="card scroll"><table>
+<thead><tr><th>Co víme</th><th>Jak to použijeme ve stavbě modelu</th><th>Jak to použijeme v učení</th></tr></thead>
+<tbody>
+<tr><td>Síť s pamětí se odvozování naučí (94 až 100 %), bez paměti ne (6 až 19 %).</td><td>Jádro na uvažování a paměť faktů jsou dva oddělené díly. Fakta se do vah neukládají.</td><td>Paměť je před sítí od prvního kroku. <span class="u">U1</span></td></tr>
+<tr><td>Síť učená s občas rušenou pamětí ví, kdy neví.</td><td>Každá odpověď nese jistotu; práh, pod kterým se neodpovídá, je nastavitelný.</td><td>Část příkladů má paměť záměrně rušenou. <span class="u">U2</span></td></tr>
+<tr><td>Ověřenému záznamu model věří (93 %); přesnost to samo nezvedne.</td><td>Každý záznam nese vrstvu a procento jistoty. Je to pojistka důvěry.</td><td>Učí se číst procenta a počítat s nimi. <span class="u">U4</span> <span class="u">U26</span> <span class="u">U27</span></td></tr>
+<tr><td>Opravy zvednou paměť z 56 na 96 %, verdikty ne. Strop 97 % dá 4× až 15× méně mylných záznamů.</td><td>Zapisovatel paměti přijímá opravy; jistota záznamu má strop.</td><td>Učení i provoz musí mít zdroj oprav. <span class="u">U6</span> <span class="u">U7</span></td></tr>
+<tr><td>Paměť odpovědí většího modelu malý zvedá, nenahradí. Jen potvrzené záznamy dovolí vzít čtvrtinu otázek beze ztráty.</td><td>U záznamu je brána; nepotvrzený záznam větší model nenahrazuje.</td><td>Síť říká, které záznamy se hodí. <span class="u">U31</span></td></tr>
+<tr><td>Hrubé váhy s pamětí drží znalosti (tři nezávislá měření), počty a úvaha padají.</td><td>Část, která čte z paměti, snese hrubé váhy. Jádro na uvažování potřebuje víc bitů.</td><td>Po zhrubení se měří zvlášť znalosti a zvlášť úvaha. <span class="u">U12</span></td></tr>
+<tr><td>Skládání dvou kroků naskočí až po 3× delším učení, skokem (25 → 99,9 %).</td><td>Stavba zůstává stejná.</td><td>Učení nekončí, dokud se křivka úloh na víc kroků nezvedne. <span class="u">U16</span> <span class="u">U29</span></td></tr>
+<tr><td>Šachovnice, první čísla: při stejných megabajtech zatím jako přesná síť.</td><td>Zatím nenahrazuje převzaté 4 bity na váhu. Rozhodnou větší velikosti a počet sčítaných políček (G3b).</td><td>Otevřené. <span class="u">U14</span> <span class="u">U32</span></td></tr>
+<tr><td>Pyramida: strop 7,6× až 11× u vrcholu 110 mld. vah; neučená patra z něj vytěží 1,5× až 2×.</td><td>Patra musí mít naučený výstup „vím / nevím“ (měří G13).</td><td>Malá část se učí sama hlásit, kdy neví. <span class="u">U18</span> <span class="u">U24</span></td></tr>
+<tr><td>Pravidlo růstu podle zaplnění (návrh, zatím neměřeno).</td><td>Díly po oborech s měřidlem zaplnění; nový díl do strany mezi dva plné sousedy, nebo dolů pod jeden plný.</td><td>Program měří zaplnění a navrhuje růst; schvaluje člověk. <span class="u">U21</span> <span class="u">U33</span></td></tr>
+</tbody></table></div>
+
+<h2>Co nás čeká ve výzkumu</h2>
+<div class="card scroll"><table>
+<thead><tr><th>Pokus</th><th>Na co odpoví</th><th>Stav</th></tr></thead>
+<tbody>
+<tr><td class="n">G1c</td><td>Je slabé odvozování bez paměti tím, že síť zaplnila fakta? Uvolní jí paměť místo?</td><td>první losování běží</td></tr>
+<tr><td class="n">G13</td><td>Pyramida s patry učenými říkat „vím / nevím“: kolik stropu vytěží a jestli úspora roste s velikostí vrcholu.</td><td>jde na dvě karty</td></tr>
+<tr><td class="n">G3a</td><td>Šachovnice učená se sítí proti běžným hrubým vahám stejné velikosti.</td><td>běží; první čísla: při stejných megabajtech zatím bez zisku</td></tr>
+<tr><td class="n">G3b</td><td>Kolik políček tabulky sčítat do váhy (2 až 20) a co to dá proti přesné síti stejné velikosti.</td><td>meze zapsané, jde na kartu</td></tr>
+<tr><td class="n">G2</td><td>Hromada převzatých dílů na skutečných modelech.</td><td>hotovo 8 modelů z 9: paměť vrátí hrubému modelu znalosti, počty ne; největší hrubý model se pouští znovu</td></tr>
+<tr><td class="n">G4</td><td>Potřebuje malý model s rostoucí pamětí větší model čím dál méně?</td><td>hotovo, oba proudy otázek: paměť malý model zvedá (13,2 → 19,6 % a 24,6 → 41,8 %), větší nenahradí; rozhodne učený tvar G4t</td></tr>
+<tr><td class="n">dvojčata</td><td>Skládání čtyř faktů u modelu s fakty v paměti.</td><td>běží</td></tr>
+<tr><td class="n">svět faktů</td><td>Dvě kombinace, které chtěl oponent, na třech pořadích učení.</td><td>hotovo: růst dělají opravy (56 → 96 %), strop jistoty jen čistí paměť</td></tr>
+<tr><td class="n">G12</td><td>Kolik bitů na váhu stačí, když fakta drží paměť.</td><td>meze se píšou</td></tr>
+<tr><td class="n">G4t</td><td>Provoz ukládat do paměti, nebo učit do vah.</td><td>běží na dvou kartách</td></tr>
+<tr><td class="n">G7b</td><td>Žebřík: kolik otázek vyřídí dohledání a dotaz na staršího bráchu.</td><td>rozpracováno</td></tr>
+<tr><td class="n">G14</td><td>Pyramida po oborech bez stropu na počet dílů, která roste podle zaplnění (díl plný z 80 % si vyžádá nový, do strany nebo dolů).</td><td>po G13; meze se zapíšou předem</td></tr>
+<tr><td class="n">G8, G10, G11</td><td>Učený hodnotitel, růst po dílech, velký kontext přes paměť.</td><td>navrženo</td></tr>
+<tr><td class="n">G6</td><td>Celá stavba naráz: násobí se zisky vrstev, nebo se perou?</td><td>nakonec</td></tr>
+</tbody></table></div>
+
+<h2>Poctivý součet</h2>
+<div class="card">
+<p style="margin-top:0"><b>Převzatý základ:</b> model s 27 až 35 miliardami vah běží na jedné kartě s 24 GB při asi 99 % kvality a na každé slovo se z něj počítá asi desetina. To není náš výsledek, ale stavíme na něm.</p>
+<p><b>Naše přídavky</b> jsou zatím v jednotkách násobků: pyramida 1,8×, velmi hrubé váhy s pamětí beze ztráty znalostí, méně vymyšlených odpovědí.</p>
+<p style="margin-bottom:0"><b>Kde může být řád:</b> malé jádro s pamětí místo velké sítě (G1c), méně bitů na váhu (G12, G3a) a učená pyramida, jejíž strop je u velkého modelu 7,6× až 11×.</p>
+</div>
+</main>
+
+<script>
+const ST={good:"jisté: jde do modelu",prom:"slibné: nejspíš půjde",open:"ověřujeme pokusem",plan:"návrh, zatím bez pokusu"};
+const B=[
+{id:"in",x:320,y:12,w:360,h:40,a:"Vstup",b:"otázka, soubory, úkoly agentů",io:1},
+{id:"desk",x:320,y:76,w:360,h:52,a:"Pracovní stůl a nástěnka",b:"krátké okno a vlastní poznámky",st:"open"},
+{id:"addr",x:320,y:152,w:360,h:52,a:"Adresa: kam se podívat",b:"jedna naučená adresa pro síť i paměť",st:"open"},
+{id:"exp",x:272,y:276,w:162,h:64,a:"Směs odborníků",b:"počítá se desetina",st:"good"},
+{id:"w4",x:272,y:350,w:162,h:64,a:"Hrubé váhy: 4 bity",b:"paměť 3,5 až 4× menší",st:"good"},
+{id:"chess",x:272,y:424,w:162,h:62,a:"Šachovnice",b:"váha = políčka tabulky",st:"open"},
+{id:"free",x:56,y:436,w:200,h:50,a:"Místo bez faktů",b:"víc síly na odvozování",st:"open"},
+{id:"t1",x:566,y:276,w:378,h:40,a:"1 · tvrdá fakta · ověřil stroj · 100 % · zamčeno",st:"open"},
+{id:"t2",x:566,y:322,w:378,h:40,a:"2 · znalosti se zdrojem a datem · nejvýš 97 %",st:"prom"},
+{id:"t3",x:566,y:368,w:378,h:40,a:"3 · domněnky · kolem 60 %",st:"prom"},
+{id:"xp",x:566,y:424,w:182,h:62,a:"Zkušenosti a postupy",b:"co se osvědčilo",st:"good"},
+{id:"long",x:762,y:424,w:182,h:62,a:"Paměť dlouhé práce",b:"miliony kousků textu",st:"open"},
+{id:"tools",x:40,y:530,w:220,h:56,a:"Nástroje a pluginy",b:"soubory, internet, kód",st:"plan"},
+{id:"decide",x:320,y:530,w:360,h:56,a:"Rozhodnutí: vím, nebo nevím",b:"naučené s rušenou pamětí",st:"good"},
+{id:"ladder",x:740,y:530,w:220,h:56,a:"Žebřík při nejistotě",b:"dohledat, zeptat se výš",st:"open"},
+{id:"night",x:40,y:612,w:220,h:56,a:"Noční doučení sítě",b:"jen co prošlo ověřením",st:"good"},
+{id:"out",x:320,y:618,w:360,h:44,a:"Odpověď a její jistota v procentech",io:1},
+{id:"judge",x:740,y:612,w:220,h:56,a:"Hodnotitelé a stroj",b:"vracejí opravy",st:"prom"},
+{id:"grow",x:40,y:706,w:410,h:52,a:"Růst po dílech",b:"systém navrhne, člověk schválí",st:"open"},
+{id:"serve",x:550,y:706,w:410,h:52,a:"Obsluha: tisíce agentů na desítkách karet",b:"váhy jednou, každý agent svůj stůl",st:"good"}];
+const D={
+desk:["Pracovní stůl a nástěnka","Okno, které model vidí naráz, a jeho vlastní poznámky. Stůl je krátký; velká práce leží v paměti a na stůl se bere jen to, co je zrovna potřeba.","Přímá cesta je drahá: 10 milionů kousků textu v okně malého modelu by stálo asi 1 150 GB paměti karty. Model s 8 mld. vah spadne ze 77 % na 14 %, když vstup naroste na 32 tisíc kousků (cizí měření).","Pokus G11: krátký stůl, paměť a poznámky nad miliony kousků textu. Nikdo to zatím nezměřil."],
+addr:["Adresa","Jedna naučená adresa vybere, kterou část sítě počítat a které záznamy z paměti číst.","Naučená adresa do paměti je převzatá a funguje: nejmenší veřejný model s ní odpoví správně 35,6 %, bez paměti 3,8 %. Nové a nezměřené je, že stejná adresa řídí i výběr části sítě.","Stavba celku (pokus G6)."],
+pyr:["Pyramida","Malá část sítě leží uvnitř střední a ta uvnitř celku. Lehkou otázku vyřídí malá část, těžkou celek. Kolik dílů se rozsvítí, určí úkol: jeden, dva, nebo většina sítě. Spodní patra mohou po oborech přibývat.","Převzaté: části učené společně jsou do 0,5 bodu od modelů učených zvlášť. Naše: tři úrovně s prostým prahem, výpočet 1,8× menší při ztrátě 0,65 bodu. Na cizích záznamech šesti velikostí je strop 7,6× až 11×, bez učení 1,5 až 2×.","Pokus, kde se patra od začátku učí „vím / nevím“. Rešerše toho, co už kdo naučil, běží."],
+exp:["Směs odborníků","Síť je rozdělená na odborníky; na každé slovo se počítá jen několik z nich.","Cizí ověření: počítá se asi desetina sítě, výpočet 3 až 5× menší.","Nic. Staví se rovnou."],
+w4:["Hrubé váhy: 4 bity","Každá váha se uloží na 4 bity místo 16.","Cizí ověření, zopakované čtyřmi skupinami: paměť 3,5 až 4× menší při asi 99 % kvality u modelů od 8 mld. vah.","Nic. Staví se rovnou."],
+chess:["Šachovnice a váhy na 1 až 3 bity","Váha si pamatuje jen adresu do malé tabulky čísel, nebo dvě adresy, jejichž čísla se sečtou (kombinace). Každé číslo je v tabulce jednou. Tabulka i adresy se učí spolu se sítí.","Veřejný model se třemi hodnotami váhy (neupravený): soubor 7,4× menší, znalosti s pamětí 42,9 proti 43,4 %, počítání horší (73,0 proti 79,6 %). Tabulka přidaná na hotový model bez učení nefunguje.","Pokus G3a (šachovnice učená se sítí, běží) a G12 (kolik bitů stačí, když fakta drží paměť)."],
+free:["Místo bez faktů","Fakta leží v paměti, takže síť má místo na pravidla a odvozování. To je hlavní sázka: malé jádro s pamětí místo velké sítě.","Umělý svět: síť s pamětí odvodí správně 99,6 až 100 %, stejně velká bez paměti 7 až 19 %. Dva veřejné modely: ten s fakty v paměti se skládání tří faktů učí rychleji (57,6 proti 45,0 %). Příčina ještě není rozhodnutá.","Pokus G1c (běží)."],
+t1:["Vrstva 1: tvrdá fakta","Co ověřil stroj: výpočet, spuštěný kód, důkaz. Jistota 100 %, zamčeno; hodnotitelé ji nemění.","Umělý svět: s vrstvami jistoty má síť 94 % správně a ověřenému záznamu dá přednost před tím, co zná sama. Zapisovatel do této vrstvy je navržený, neměřený.","Pokus se záznamy, které nesou jistotu v procentech."],
+t2:["Vrstva 2: znalosti se zdrojem","Znalosti se zdrojem a datem. Jistota nejvýš 97 %, dokud je neověří stroj. Patří sem i odpovědi učitele.","Umělý svět: se stropem 97 % zůstane po změně světa 2,7 % mylných záznamů, bez stropu 10,4 %.","Zopakování na třech pořadích učení běží."],
+t3:["Vrstva 3: domněnky","Neověřené záznamy. Síti jen napoví.","Síť mylnému záznamu v paměti věří. Domněnky proto třídí paměť a zapisovatel dřív, než se k síti dostanou.","Počty s jistotou v procentech: násobení a sčítání."],
+xp:["Zkušenosti a postupy","Co se osvědčilo, se uloží a příště použije. Postupy může dodat silnější učitel.","Cizí ověření: asi +8 bodů úspěšnosti bez změny vah; postupy od učitele +4,5 až +18,8 bodu. Naše měření na neupravených modelech: paměť odpovědí většího modelu zvedne malý o 5 až 22 bodů, ale většímu se nevyrovná.","Pokus G4t: ukládat do paměti, nebo učit do vah."],
+long:["Paměť dlouhé práce","Všechno, s čím model v dlouhé úloze pracuje: soubory, kód, výsledky agentů. Jedna společná pro všechny agenty; co zjistí jeden, najdou ostatní.","Cíl je 4 až 10 milionů kousků textu. Silný model, který takový vstup prochází po částech, má 91 %, malý 2 až 14 % (cizí měření).","Pokus G11."],
+tools:["Nástroje a pluginy","Soubory, internet, spouštění kódu, připojené služby. Výsledek spuštěného kódu je strojové ověření, takže může plnit zamčenou vrstvu paměti.","Volání nástrojů dnešní otevřené modely umějí. U nás zatím neměřeno.","Rešerše a zkouška na programovacích úlohách."],
+decide:["Rozhodnutí: vím, nebo nevím","Síť se rozhodne, jestli věří paměti, sobě, nebo řekne „nevím“. Učí se to s pamětí, která je v pětině příkladů záměrně rušená.","Umělý svět, tři opakování: chyb mezi odpověďmi 2,5 % proti 4,6 % u sítě učené jen s čistou pamětí.","Zopakování se stejným podílem zodpovězených otázek běží."],
+ladder:["Žebřík při nejistotě","Když malá část neví: nejdřív si dohledá, potom se zeptá větší části sítě, potom staršího bráchy přes API, až nakonec řekne „nevím“. Co zjistí, uloží do paměti.","Kusy jsou změřené jinde (hledat jen při potřebě; nejdřív paměť, potom silnější model). Celek v jedné síti se spočítanou cenou nikdo nezměřil.","Pokus G7b."],
+night:["Noční doučení sítě","Co prošlo ověřením, se mimo provoz převede do malých přídavných matic sítě. Nová fakta zůstávají v paměti.","Cizí ověření u modelu se 7 mld. vah: udrží 80 % sděleného. Přes mnoho kol s bránou a návratem to nikdo neměřil.","Po první verzi."],
+judge:["Hodnotitelé a stroj","Odpověď posoudí člověk, druhý model nebo stroj. Do paměti se vrací oprava, ne jen verdikt.","Umělý svět: s opravami paměť vyroste ze 48 na 94 % správných odpovědí, jen z verdiktů ze 48 na 65 %. Hodnotitelé se pletou na stejných otázkách, proto jistotu zvedá jen nezávislý zdroj.","Pokus G8: hodnotitel učený spolu s řešitelem."],
+grow:["Růst po dílech","Když je paměť nebo síť plná, systém to pozná a navrhne zvětšení: víc paměti, další karta, širší nebo hlubší síť. Staré díly se zamknou, nové se přidají vedle.","Cizí ověření v malém: síť, která roste během učení, dojde ke stejné chybě s o 5 až 30 % menším výpočtem.","Pokus G10. Růst vždy schvaluje člověk."],
+serve:["Obsluha: tisíce agentů","Váhy leží na kartách jednou, každý agent má jen svůj stůl. Karty se pronajímají podle úlohy, se stropy od majitele.","Cizí ověření: společné zpracování dotazů dá 2 až 4× víc odpovědí za stejný čas. Úzké hrdlo jsou stoly: tisíc agentů po 32 tisících kousků je u malého modelu asi 3 500 GB.","Krátké stoly a společná paměť (pokus G11)."]};
+const NS="http://www.w3.org/2000/svg",el=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
+function mark(g,x,y,st){
+ if(st==="good")g.append(el("circle",{cx:x,cy:y,r:6,fill:"var(--good)"}));
+ else if(st==="prom")g.append(el("rect",{x:x-5,y:y-5,width:10,height:10,fill:"var(--prom)",transform:`rotate(45 ${x} ${y})`}));
+ else if(st==="open")g.append(el("circle",{cx:x,cy:y,r:5,fill:"none",stroke:"var(--open)","stroke-width":3}));
+ else g.append(el("circle",{cx:x,cy:y,r:5,fill:"none",stroke:"var(--plan)","stroke-width":2,"stroke-dasharray":"3 2"}));
+}
+const G=document.getElementById("blocks");
+function pick(id){if(!D[id])return;document.querySelectorAll(".blk").forEach(b=>b.classList.toggle("on",b.dataset.id===id));
+ const d=D[id],st=id==="pyr"?"prom":B.find(b=>b.id===id).st;
+ document.getElementById("detail").innerHTML=`<div class="dh"><h3>${d[0]}</h3><span class="pill"><i class="mk ${st}"></i>${ST[st]}</span></div><dl><div><dt>Co to je</dt><dd>${d[1]}</dd></div><div><dt>Co o tom víme</dt><dd>${d[2]}</dd></div><div><dt>Co ještě rozhodne</dt><dd>${d[3]}</dd></div></dl>`}
+function button(g,id,name){g.dataset.id=id;g.setAttribute("tabindex",0);g.setAttribute("role","button");g.setAttribute("aria-label",name);
+ g.addEventListener("click",()=>pick(id));g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(id)}})}
+for(const b of B){const g=el("g",{class:b.io?"io":"blk"});
+ g.append(el("rect",{class:"b",x:b.x,y:b.y,width:b.w,height:b.h,rx:8}));
+ const cx=b.x+b.w/2,one=!b.b;
+ g.append(el("text",{x:cx,y:b.y+(one?b.h/2+5:b.h/2-3),"text-anchor":"middle","font-weight":b.io?400:700},b.a));
+ if(b.b)g.append(el("text",{class:"muted",x:cx,y:b.y+b.h/2+15,"text-anchor":"middle"},b.b));
+ if(!b.io){mark(g,b.x+b.w-14,b.y+14,b.st);button(g,b.id,b.a)}
+ G.append(g)}
+{const g=el("g",{class:"blk"});
+ g.append(el("rect",{class:"b",x:56,y:276,width:200,height:150,rx:8}),el("rect",{class:"b",x:56,y:276,width:144,height:100,rx:8}),el("rect",{class:"b",x:56,y:276,width:88,height:52,rx:8}));
+ g.append(el("text",{x:66,y:307,"font-weight":700},"malá část"),el("text",{x:66,y:358},"střední část"),el("text",{x:66,y:408},"celek"),el("text",{class:"muted",x:150,y:408},"PYRAMIDA"));
+ mark(g,242,290,"prom");button(g,"pyr","Pyramida");G.append(g)}
+pick("free");
+const bars=document.getElementById("bars");
+for(const [n,c,r] of [["vrchol 14 mld. vah",2.4,1.1],["vrchol 32 mld. vah",3.5,1.4],["vrchol 72 mld. vah",6.0,2.1],["vrchol 110 mld. vah",7.6,2.0]]){
+ const f=v=>String(v.toFixed(1)).replace(".",",")+"×";
+ bars.insertAdjacentHTML("beforeend",`<div>${n}</div><div><div class="bar cap"><i style="width:${c/8.4*100}%"></i><b>${f(c)}</b></div><div class="bar now"><i style="width:${r/8.4*100}%"></i><b>${f(r)}</b></div></div>`)}
+const bd=document.getElementById("board"),vals=["−0,9","−0,6","−0,4","−0,3","−0,2","−0,1","0","0,1","0,2","0,3","0,4","0,5","0,6","0,7","0,8","0,9"];
+vals.forEach((v,i)=>{const x=16+(i%4)*46,y=34+Math.floor(i/4)*36;bd.append(el("rect",{x,y,width:46,height:36,fill:"var(--surface)",stroke:"var(--line)"}),el("text",{x:x+23,y:y+23,"text-anchor":"middle","font-size":12},v))});
+const fl=document.getElementById("floors"),CE=[],CW=70,X0=88;
+function cell(id,x,w,y,t,dash){const g=el("g",{}),r=el("rect",Object.assign({x,y,width:w,height:44,rx:7,fill:"var(--surface)",stroke:"var(--line)","stroke-width":1.5},dash?{"stroke-dasharray":"5 4",fill:"none",stroke:"var(--text2)"}:{})),tx=el("text",{x:x+w/2,y:y+27,"text-anchor":"middle",style:"font-size:"+(w<70?11.5:13)+"px"},t);
+ g.append(r,tx);fl.append(g);if(id)CE.push({id,g,r,tx,w})}
+cell("celek",X0,CW*10-4,38,"celek: všechno dohromady");
+[["technika",0,3],["příroda",3,2],["společnost",5,3],["jazyk a kód",8,2]].forEach(([t,a,n])=>cell(t,X0+a*CW,n*CW-4,94,t));
+["matematika","fyzika","stavba","biologie","lékařství","právo","ekonomie","dějiny","kód","jazyky"].forEach((t,i)=>cell(t,X0+i*CW,CW-4,150,t));
+cell("",X0+10*CW+4,64,150,"nový obor",1);
+const EX=[["násobilka","Kolik je 7 × 8?",["matematika"]],["cihla","Jak velká je cihla?",["matematika","stavba"]],["plíseň","Proč plesniví zeď za skříní?",["fyzika","stavba","biologie","technika","příroda"]],["zateplení domu","Navrhni zateplení starého domu: výpočet, materiály, plíseň, předpisy, rozpočet a text nabídky",["matematika","fyzika","stavba","biologie","právo","ekonomie","jazyky","technika","příroda","společnost","jazyk a kód","celek"]]];
+const exb=document.getElementById("exb"),exs=document.getElementById("exs");
+function light(k){const on=new Set(EX[k][2]);CE.forEach(c=>{const o=on.has(c.id);c.g.setAttribute("opacity",o?1:.45);c.r.setAttribute("stroke",o?"var(--brand)":"var(--line)");c.r.setAttribute("stroke-width",o?2.6:1.5);c.tx.style.fontWeight=o&&c.w>=70?700:400});
+ [...exb.children].forEach((b,i)=>b.setAttribute("aria-pressed",i==k));
+ exs.textContent=`Úkol „${EX[k][1]}“: počítá ${on.size} z ${CE.length} dílů (${Math.round(100*on.size/CE.length)} %).`}
+EX.forEach((e,i)=>{const b=document.createElement("button");b.type="button";b.className="ex";b.textContent=e[0];b.onclick=()=>light(i);exb.append(b)});light(1);
+const ce=document.getElementById("cells");[["č. 9","= 0,3"],["č. 2","= −0,4"],["č. 14","= 0,8"]].forEach((v,i)=>{const x=236+i*98;ce.append(el("rect",{x,y:34,width:90,height:36,rx:5,fill:"var(--surface)",stroke:"var(--line)"}),el("text",{x:x+45,y:57,"text-anchor":"middle",style:"font-weight:700"},v[0]),el("text",{x:x+45,y:88,"text-anchor":"middle",class:"muted"},v[1]))});
+[["č. 15 + č. 9","0,9 + 0,3 = 1,2"],["č. 2 + č. 7","−0,4 + 0,1 = −0,3"],["č. 14 + č. 4","0,8 − 0,2 = 0,6"]].forEach((v,i)=>{const x=236+i*98;ce.append(el("rect",{x,y:130,width:90,height:36,rx:5,fill:"var(--surface)",stroke:"var(--brand)","stroke-width":1.6}),el("text",{x:x+45,y:153,"text-anchor":"middle",style:"font-weight:700;font-size:12px"},v[0]),el("text",{x:x+45,y:184,"text-anchor":"middle",class:"muted",style:"font-size:11px"},v[1]))});
+</script>
+</body>
+</html>
