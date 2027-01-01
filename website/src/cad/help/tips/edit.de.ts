@@ -138,6 +138,13 @@ export default {
     cmd: "strömung öl 46 40 einlass 1 durchfluss 20 l/min auslass 2",
     note: "Die Öffnung muss in einer ebenen Fläche enden. Bei schneller Strömung ist der Verlust nur ein Richtwert.",
   },
+  circuit: {
+    what: "Berechnet einen Stromkreis: Spannungen, Ströme, Leistungen, Zeitverläufe, Spannungsfall, Absicherung und Motoren.",
+    when: "Beim Auslegen von Maschinenspeisung, Formheizung oder Antrieb: Reicht der Querschnitt, löst der Schutz aus, wie läuft der Motor an?",
+    steps: ["Beispiel wählen oder Quelle und weitere Elemente hinzufügen.", "Knoten und Werte eingeben; gleicher Knotenname = verbunden, Knoten 0 ist Masse.", "Beharrungszustand oder Zeitverlauf wählen – das Ergebnis sagt, was nicht passt und wo."],
+    cmd: "schaltung U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; zeit 50 ms",
+    note: "Es ist eine Berechnung, keine freigegebene Planung. Schaltung und Schutz prüft eine Elektrofachkraft.",
+  },
   flow: {
     what: "Berechnet den Druckverlust einer Rohrleitung mit Wasser, Öl oder Luft, die Pumpe sowie Kraft und Geschwindigkeit eines Hydraulikzylinders.",
     when: "Beim Auslegen von Kühlung, Öl- oder Luftleitungen und der Hydraulik einer Form oder Vorrichtung.",

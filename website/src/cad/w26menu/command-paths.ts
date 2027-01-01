@@ -285,6 +285,7 @@ pneumatika válec => g:pneu
 pneumatika nádoba => u:pneu-panel.tsx#Nádoba
 pneumatika návrh => u:pneu-panel.tsx#Návrh
 pneumatika kroky => u:pneu-panel.tsx#Kroky
+obvod => g:circuit
 hydraulika válec => u:flow-panel.tsx#Hydraulický válec
 pevnost kmity => u:strength-panel.tsx#Spočítat vlastní kmity
 vyrobitelnost meze => u:dfm-panel.tsx#Meze

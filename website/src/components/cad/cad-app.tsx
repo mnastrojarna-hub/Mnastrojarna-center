@@ -293,6 +293,7 @@ const ChannelPanel = lazyPanel("channel-panel", () => import("./channel-panel").
 const HeatPanel = lazyPanel("heat-panel", () => import("./heat-panel").then((m) => m.HeatPanel)); // vlna 28 (SI28-03): teplo v dílu
 const FlowPanel = lazyPanel("flow-panel", () => import("./flow-panel").then((m) => m.FlowPanel)); // vlna 28 (SI28-02): potrubí a hydraulika
 const PneuPanel = lazyPanel("pneu-panel", () => import("./pneu-panel").then((m) => m.PneuPanel)); // vlna 28 (LT28-03, PN28-05): pneumatika v čase a návrh válce
+const CircuitPanel = lazyPanel("circuit-panel", () => import("./circuit-panel").then((m) => m.CircuitPanel)); // vlna 28 (LT28-04): elektrický obvod
 const ClashPanel = lazyPanel("clash-panel", () => import("./clash-panel").then((m) => m.ClashPanel));
 const MotionLiveViews = lazyPanel("motion-live-views", () => import("./motion-live-views").then((m) => m.MotionLiveViews)); // živé pohledy studie (kolo 7b, bod 14)
 const LibraryDialog = lazyPanel("library-dialog", () => import("./library-dialog").then((m) => m.LibraryDialog));
@@ -537,6 +538,7 @@ export function CadApp() {
   const [strengthOpen, setStrengthOpen] = useState(false);
   const [flowOpen, setFlowOpen] = useState(false);
   const [pneuOpen, setPneuOpen] = useState(false);
+  const [circuitOpen, setCircuitOpen] = useState(false);
   const [heatOpen, setHeatOpen] = useState(false);
   const [tunnelOpen, setTunnelOpen] = useState(false);
   const [channelOpen, setChannelOpen] = useState(false);
@@ -4982,6 +4984,7 @@ export function CadApp() {
           { id: "tunnel", label: tr("Aerodynamický tunel"), icon: "tunnel", tone: "tool", active: tunnelOpen, disabled: !hasBody, why: WHY_BODY, onClick: () => setTunnelOpen((v) => !v), hint: tr("obtékání dílu nebo sestavy vzduchem či vodou: odpor, vztlak, tlak na povrchu, proudnice") },
           { id: "flow", label: tr("Potrubí a hydraulika"), icon: "flow", tone: "tool", active: flowOpen, onClick: () => setFlowOpen((v) => !v), hint: tr("tlaková ztráta potrubí s vodou, olejem nebo vzduchem, čerpadlo, hydraulický válec") },
           { id: "pneu", label: tr("Pneumatika"), icon: "pneu", tone: "tool", active: pneuOpen, onClick: () => setPneuOpen((v) => !v), hint: tr("pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků více válců") },
+          { id: "circuit", label: tr("Elektrický obvod"), icon: "circuit", tone: "tool", active: circuitOpen, onClick: () => setCircuitOpen((v) => !v), hint: tr("napětí, proudy a výkony obvodu, průběhy v čase, úbytek napětí, jištění, motory") },
         ],
       },
       {
@@ -5944,6 +5947,7 @@ export function CadApp() {
             )}
             {flowOpen && <FlowPanel doc={doc} run={(t) => runAgentRef.current(t)} onClose={() => setFlowOpen(false)} />}
             {pneuOpen && <PneuPanel run={(t) => runAgentRef.current(t)} onClose={() => setPneuOpen(false)} />}
+            {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
             {strengthOpen && !isAsm && (
               <StrengthPanel
                 key={`strength:${docKeyNow}`}

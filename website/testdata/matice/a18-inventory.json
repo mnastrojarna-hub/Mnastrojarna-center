@@ -2286,6 +2286,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "obvod": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 3
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -2972,6 +2977,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "pneumatika válec 50/20 zdvih 200 tlak 6 rozvodič C 5"
+  },
+  "circuit": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; čas 50 ms"
   },
   "mbd": {
    "cat": "kontrola",
