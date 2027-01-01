@@ -1,7 +1,7 @@
 // Dohled nad veřejným MCP (AG28-09): initialize, tools/list a kontrola zápisu zkušební desky. Nic neukládá ani nehlásí.
 // node scripts/mcp-dohled.mjs [adresa …]   → řádek JSON za každou adresu, návratový kód 1 při poruše
 const URLS = process.argv.slice(2).length ? process.argv.slice(2) : ["https://www.mnastrojarna.cz/mcp"];
-const TOOLS = 15;
+const TOOLS = 24;
 const DESKA = 'nový díl "Deska"\nkvádr 100 60 12\ndíra 20 skrz v 50 30';
 
 async function rpc(url, id, method, params) {

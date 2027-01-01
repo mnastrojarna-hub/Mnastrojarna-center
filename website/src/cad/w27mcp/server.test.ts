@@ -1,4 +1,6 @@
 /** Vzdálený MCP server (vlna 27): nástroje, obě éry protokolu, odmítnutí, limity, hlášení – bez sítě. */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryStore, PhpStore } from "../live/php";
 import { decodePng } from "../w26gui/image-file";
@@ -320,6 +322,13 @@ describe("hlášení", () => {
     const r = await s.call("stav", { code: newJobCode() });
     expect(r.isError).toBe(true);
     expect(JSON.stringify(r)).not.toContain("bum");
+  });
+});
+
+describe("dohled nad živým serverem", () => {
+  it("čeká tolik nástrojů, kolik jich server má (jednou zůstal na starém počtu a hlásil falešnou poruchu)", () => {
+    const src = readFileSync(join(__dirname, "../../../scripts/mcp-dohled.mjs"), "utf8");
+    expect(Number(/const TOOLS = (\d+);/.exec(src)?.[1])).toBe(REMOTE_TOOLS.length);
   });
 });
 
