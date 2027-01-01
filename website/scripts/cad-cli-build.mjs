@@ -59,7 +59,7 @@ export const CLI_MINIFY = Object.freeze({ compress: true, mangle: { keepNames: t
  * `minify` / `keepNames` jen pro testy (výchozí = distribuce: `CLI_MINIFY`, názvy tříd zachované).
  * Vrací seznam modulů grafu; při zakázaném modulu vyhodí chybu (a soubor nezapíše).
  */
-export async function bundle({ outFile, entryCode, minify = CLI_MINIFY, keepNames = true, src = SRC } = {}) {
+export async function bundle({ outFile, entryCode, minify = CLI_MINIFY, keepNames = true, src = SRC, banner = CLI_BANNER } = {}) {
   const require = createRequire(path.join(ROOT, "package.json"));
   const { build } = await import(pathToFileURL(require.resolve("rolldown")).href);
   let moduleIds = [];
@@ -102,7 +102,7 @@ export async function bundle({ outFile, entryCode, minify = CLI_MINIFY, keepName
         },
       },
     ],
-    output: { file: outFile, format: "esm", codeSplitting: false, minify, keepNames, banner: CLI_BANNER, comments: { legal: false } },
+    output: { file: outFile, format: "esm", codeSplitting: false, minify, keepNames, banner, comments: { legal: false } },
   });
   return { moduleIds, externals, warnings, ms: Date.now() - t0, bytes: fs.statSync(outFile).size };
 }

@@ -36,3 +36,4 @@ netguard.log
 # snímky zkoušky spuštěné s adresou místo složky (viz e2e/lib/slozka.cjs)
 /http:/
 /https:/
+/server/dist/
