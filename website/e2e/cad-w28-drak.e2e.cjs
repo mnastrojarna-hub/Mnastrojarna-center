@@ -130,11 +130,70 @@ async function airframe(b, name, opts, tap) {
   await p.context().close();
 }
 
+/** LT28-12: celé letadlo – motory, soustavy, kabina; hmotnosti po celcích, plynulé otáčení, let z okna kabiny */
+async function whole(b, name, opts, tap) {
+  const p = await openCad(b, opts);
+  await tab(p, 'Nástroje').catch(() => {});
+  await ribbon(p, 'airframe', tap);
+  await p.waitForSelector(P);
+  await p.locator(`${P} select`).first().selectOption('full');
+  await p.waitForTimeout(500);
+  ok((await state(p)) === 'ready' && /motory \[.+\]; soustavy; kabina/.test(await attr(p, P, 'data-airframe-line')) && (await fits(p, P)), `${name}: okno má zadání celého letadla`);
+  await p.locator('[data-airframe-outfit]').scrollIntoViewIfNeeded();
+  await p.screenshot({ path: `${S}${name}-cele-zadani.png` });
+  // dmychadlo, které se do gondoly nevejde, okno odmítne dřív, než se staví
+  await openRow(p, 'pods:M', tap);
+  await setNum(p, row('pods:M'), 'Průměr', 2.6);
+  ok((await state(p)) === 'error' && /zvětši průměr gondoly/.test(await p.locator(`${P} [role="alert"]`).innerText()), `${name}: malá gondola se odmítne s potřebným průměrem`);
+  await setNum(p, row('pods:M'), 'Průměr', 3.7);
+  if (tap) await hit(p, `${P} label:has-text("Zkontrolovat, že díly")`, tap);
+  const t0 = Date.now();
+  await build(p, tap, 900000);
+  const sec = Math.round((Date.now() - t0) / 1000);
+  const w = await p.locator('[data-airframe-verdict]').innerText().catch(() => '');
+  ok((await state(p)) === (tap ? 'warn' : 'ok') && /134 z 134/.test(w), `${name}: celé letadlo postavené za ${sec} s (${w.replace(/\n/g, ' ').slice(0, 160)})`);
+  const cells = await p.locator('[data-airframe-table] tbody tr').evaluateAll((r) => r.map((e) => [...e.children].map((x) => x.textContent)));
+  const kg = (t) => (/–/.test(t) ? 0 : parseFloat(t.replace(/[\s\u00a0]/g, '').replace(',', '.')) * (/t$/.test(t) ? 1000 : 1));
+  const sum = cells.reduce((v, r) => v + kg(r[2]) + kg(r[3]), 0);
+  ok(cells.length === 10 && Math.abs(sum / Number(await attr(p, P, 'data-airframe-mass')) - 1) < 0.001, `${name}: deset celků dá dohromady celou hmotnost ${Math.round(sum)} kg`);
+  await p.locator('[data-airframe-table]').scrollIntoViewIfNeeded();
+  await p.screenshot({ path: `${S}${name}-cele-vysledek.png` });
+  await p.locator('button[aria-label="Zavřít"], button[title="Zavřít"]').last().click().catch(() => {});
+  await p.waitForTimeout(800);
+  // otáčení: okno během tažení nesmí zamrznout
+  const c = await p.locator('canvas').first().boundingBox();
+  const lag = p.evaluate(() => new Promise((r) => { let last = performance.now(), worst = 0; const end = last + 2500; const f = (t) => { worst = Math.max(worst, t - last); last = t; if (t < end) requestAnimationFrame(f); else r(Math.round(worst)); }; requestAnimationFrame(f); }));
+  await p.mouse.move(c.x + c.width * 0.6, c.y + c.height * 0.6);
+  await p.mouse.down({ button: 'right' });
+  for (let i = 0; i < 40; i++) { await p.mouse.move(c.x + c.width * 0.6 - i * 3, c.y + c.height * 0.6 - i); await p.waitForTimeout(40); }
+  await p.mouse.up({ button: 'right' });
+  console.log(`  ${name}: nejdelší snímek při otáčení ${await lag} ms (softwarové kreslení)`);
+  await p.screenshot({ path: `${S}${name}-cele-model.png` });
+  await p.evaluate(() => window.mcad.run('sestava komponenta "Trup" skrýt'));
+  await p.waitForTimeout(1200);
+  await p.screenshot({ path: `${S}${name}-cele-uvnitr.png` });
+  await tab(p, 'Nástroje').catch(() => {});
+  await ribbon(p, 'cockpit', tap);
+  await p.waitForSelector('[data-cockpit]');
+  await hit(p, '[data-cockpit] button:text-is("Z draku")', tap);
+  await p.waitForSelector('[data-cockpit-craft]', { timeout: 300000 });
+  ok(/s motory z jeho zadání/.test(await p.locator('[data-cockpit-craft]').innerText()), `${name}: kabina převzala motory z letadla`);
+  await hit(p, '[data-cockpit-bar] button:has-text("Letět")', tap);
+  await p.waitForFunction(() => Number(document.querySelector('[data-cockpit]')?.getAttribute('data-cockpit-t')) > 2, null, { timeout: 60000 });
+  const kv = await p.getAttribute('[data-cockpit]', 'data-cockpit-kv');
+  ok(/eng1\.n1="[\d.]+%"/.test(kv) && /eng2\.n2="[\d.]+%"/.test(kv), `${name}: celé letadlo letí a ukazuje otáčky (${/eng1\.n1="[^"]+"/.exec(kv)?.[0]})`);
+  await p.screenshot({ path: `${S}${name}-cele-let.png` });
+  ok(!p.errs.length, `${name}: celé letadlo bez chyb stránky ${p.errs.join(' | ')}`);
+  await p.context().close();
+}
+
 (async () => {
   const b = await chromium.launch({ args: GL });
   try {
     if (!process.env.E2E_JEN || process.env.E2E_JEN === 'pc') await airframe(b, 'pc', {}, false);
     if (!process.env.E2E_JEN || process.env.E2E_JEN === 'mobil') await airframe(b, 'mobil', PHONE, true);
+    if (!process.env.E2E_JEN || process.env.E2E_JEN === 'cele') await whole(b, 'pc', {}, false);
+    if (!process.env.E2E_JEN || process.env.E2E_JEN === 'mcele') await whole(b, 'mobil', PHONE, true);
   } catch (e) {
     ok(false, `zkouška spadla: ${String(e).slice(0, 600)}`);
   }

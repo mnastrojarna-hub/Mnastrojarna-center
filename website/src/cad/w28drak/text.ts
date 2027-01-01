@@ -10,7 +10,7 @@ const nf = (v: number, d = 0) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocale
 export const tons = (kg: number): string => (Math.abs(kg) >= 1000 ? `${nf(kg / 1000, 2)} t` : `${nf(kg, 1)} kg`);
 const m = (mm: number, d = 2) => `${nf(mm / 1000, d)} m`;
 
-export type Report = { craft?: Craft; w: Weight; clash: { real: number; open: number } | null };
+export type Report = { /** co se z výbavy nenakreslilo */ notes?: string[]; craft?: Craft; w: Weight; clash: { real: number; open: number } | null };
 
 /** poslední změřený drak – okno z něj ukáže tabulku, aniž by počítalo znovu */
 let last: Report | null = null;
@@ -75,6 +75,9 @@ export const weightRows = (w: Weight): string[][] => w.rows.map((r) => [r.group,
 export const airframeLimits = (): string =>
   tr("Hmotnost „z modelu“ je objem skutečných dutých těles krát hustota. Stěna zastupuje potah i s výztuhami, žebry a nosníky, proto se zadává silnější než samotný plech; spoje, nátěr a vybavení v ní nejsou a zadávají se jako hmoty. Je to vývojový a výukový návrh, ne podklad k provozu nebo schválení letadla.");
 
+export const outfitLimits = (): string =>
+  tr("Motory, soustavy a kabina jsou zjednodušené tvary na svém místě. Hmotnost motoru je zadaná a na díly rozdělená odhadem, hmotnost vedení, válců a skříní je odhad z rozměrů; průměry vedení a válců nejsou návrh. Nekreslí se vedení stojinou k motoru, krátké přívody k válcům, pohon klapek a zatahování podvozku.");
+
 export function airframeLines(r: Report): string[] {
   const { w } = r;
   const wing = r.craft?.surfs.find((s) => s.kind === "wing");
@@ -89,6 +92,8 @@ export function airframeLines(r: Report): string[] {
   if (b.mac !== undefined) out.push(tr("Těžiště leží v {0} % střední tětivy", nf(b.mac, 1)));
   out.push(tr("Momenty setrvačnosti k těžišti (x dozadu, y doprava, z nahoru): Ixx {0}, Iyy {1}, Izz {2} kg·m²; deviační Pxz {3} kg·m²", ...[w.I[0], w.I[1], w.I[2], w.I[4]].map((v) => nf(v, digits(w)))));
   if (b.nose !== undefined) out.push(tr("Na zemi nese příďový podvozek {0} % hmotnosti", nf(b.nose, 1)));
+  out.push(...(r.notes ?? []));
+  if (r.craft && (r.craft.systems || r.craft.engines || r.craft.cabin)) out.push(outfitLimits());
   out.push(airframeLimits());
   return out;
 }
