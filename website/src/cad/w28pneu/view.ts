@@ -2,6 +2,7 @@
 import { tr, type CadLang } from "../i18n";
 import { runApart } from "../w28tunel/request";
 import { watched } from "../w28hlaseni/quiet";
+import { proofsOf, type Proof } from "../w28protokol/proof";
 import type { Verdict } from "../w28potrubi/text";
 import { cylLimits, ms, wayText } from "./cylinder";
 import { designLimits } from "./design";
@@ -10,12 +11,12 @@ import { runPneu } from "./run";
 import { stepLimits } from "./steps";
 import { airText, cylRows, designRows, stepRows, tankLimits, tankNotes, tankRows } from "./text";
 
-export type PneuView = { verdict: Verdict; head: string[]; rows: string[][]; facts: string[]; notes: string[]; chart?: string; /** další tabulky pod hlavní */ more?: { title: string; head: string[]; rows: string[][] }[]; /** hlavní čas s – doba prvního zdvihu, plnění nebo cyklu */ time?: number };
+export type PneuView = { verdict: Verdict; /** protokol ověřeného výsledku (LT28-01) */ proof: Proof[]; head: string[]; rows: string[][]; facts: string[]; notes: string[]; chart?: string; /** další tabulky pod hlavní */ more?: { title: string; head: string[]; rows: string[][] }[]; /** hlavní čas s – doba prvního zdvihu, plnění nebo cyklu */ time?: number };
 export type PneuReq = { cmd: PneuCmd; lang: CadLang; width: number };
 
 export function viewPneu(cmd: PneuCmd, width: number): PneuView {
   const d = runPneu(cmd);
-  const base = { verdict: d.verdict, chart: d.chart?.({ width, height: cmd.k === "tank" ? 230 : 170 }) };
+  const base = { verdict: d.verdict, proof: proofsOf("pneu", d.kv), chart: d.chart?.({ width, height: cmd.k === "tank" ? 230 : 170 }) };
   if (d.cyl) {
     const r = d.cyl.r;
     return { ...base, head: [tr("Výsledek"), ...r.runs.map((q) => (q.way === "out" ? tr("Vysouvání") : tr("Zasouvání")))], rows: cylRows(r), facts: [airText(r.air, r.runs.length > 1, r.flow)], notes: [...r.notes, cylLimits()], time: r.runs[0].time };

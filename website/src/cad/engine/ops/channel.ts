@@ -5,7 +5,7 @@ import { channelKv, channelLines, channelWhy, judge, listKv, listLines, paIn } f
 import { strengthPicture } from "../../w28pevnost/picture";
 import { DESK } from "../../w28tunel/request";
 import { runOf } from "../run-doc";
-import { coded, sayKv, type OpHandler } from "./util";
+import { coded, sayKv, sayProof, type OpHandler } from "./util";
 
 export const channelOp: OpHandler<"channel"> = async (op, ctx) => {
   const { cmd } = op;
@@ -18,6 +18,7 @@ export const channelOp: OpHandler<"channel"> = async (op, ctx) => {
   if (r.why) throw new Error(channelWhy(r));
   const v = judge(r, cmd, f);
   sayKv(ctx, channelKv(r, q.ports, f, v), ...channelLines(r, cmd, f, v, d.name, body.openings, q.ports));
+  sayProof(ctx, "channel", channelKv(r, q.ports, f, v));
   if (v.state === "bad") coded(ctx, "flow.channel-fail", { args: [v.text.replace(/^[^:]+: /, "")] });
   else if (v.state === "warn") coded(ctx, "flow.channel-warn", { args: [v.text.replace(/^[^:]+: /, "")] });
   if (!cmd.picture || !r.map) return;

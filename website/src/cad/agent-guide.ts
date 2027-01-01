@@ -5053,6 +5053,28 @@ potíže, ne kárat běžný díl. Upravte je podle svých strojů:
 Tolerance se berou z funkčních prvků (\`funkční … H7\`) a z kót výkresů dílu; stupeň IT se počítá z velikosti rozměru. Nad 3000 ploch
 se zkontrolují jen díry a tolerance, zbytek je neurčený.
 
+## Protokol ověřeného výsledku (\`= proof …\`)
+
+Každý výpočet (\`pevnost\`, \`tunel\`, \`proudění\`, \`teplo\`, \`potrubí\`, \`hydraulika\`, \`pneumatika\`, \`obvod\`, \`soustava\`, \`let\`, \`kabina\`, \`stroj\`,
+\`drak\`, \`součinitele\`, \`tisk\`) přidá za výsledek řádek \`proof\`. Má vždy stejný tvar, stejný je i v okně výpočtu.
+
+\`\`\`
+= L1 proof "Díl 1" calc=flow.pipe state=verified of=dp.loss value=0.19679 unit=bar err="10%" dev="0.6%" covers=dp.loss,dp.total,q,v,f range="re<2300|re>4000;mach<0.3" assume=steady,full-round,table-fittings ref=moody,poiseuille,textbook
+\`\`\`
+
+| klíč | význam |
+|---|---|
+| \`state\` | \`verified\` výsledek je v ověřeném rozsahu, \`outside\` mimo něj (\`why=\` říká proč), \`unverified\` výpočet nemá nezávislé srovnání |
+| \`of\`, \`value\`, \`unit\` | hlavní hodnota, její klíč ve výsledku a jednotka |
+| \`err\` | nejistota hlavní hodnoty, kterou výpočet sám odhadl (podíl, hodnota nebo rozptyl od–do); \`unknown\` = nezná ji |
+| \`dev\` | největší odchylka od vzorce, měření nebo jiného programu v ověřovacích úlohách |
+| \`covers\` | hodnoty výsledku, kterých se stav týká; ostatní ověřené nejsou |
+| \`range\`, \`assume\`, \`ref\` | ověřený rozsah, předpoklady a s čím se srovnávalo |
+
+- **Číslo se stavem \`outside\` nebo \`unverified\` předejte vždy s tímto stavem, nikdy jako jisté.**
+- \`verified\` potvrzuje výpočet, ne zadání: platí pro předpoklady v \`assume=\` a nenahrazuje zkoušku. Jeden příkaz může mít protokolů víc
+  (napětí ověřené, únava ne).
+
 ## Pevnost dílu (\`pevnost …\`)
 
 **\`pevnost podpora <plochy> [posuvná <plochy>] <zatížení> [volby]\`** (EN \`strength\`, DE \`festigkeit\`; v aplikaci Nástroje › Analýza

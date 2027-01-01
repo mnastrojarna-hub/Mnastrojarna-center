@@ -1,12 +1,15 @@
 /** `pneumatika …` a `hydraulika …` v čase (vlna 28, LT28-02, LT28-03, PN28-05). Model nemění a nepotřebují ho. */
 import { tr } from "../../i18n";
 import { runHydro } from "../../w28hydro/run";
+import type { CalcKind } from "../../w28protokol/proof";
 import { runPneu, type PneuDone } from "../../w28pneu/run";
-import { coded, sayKv, type OpCtx, type OpHandler } from "./util";
+import { coded, sayKv, sayProof, type OpCtx, type OpHandler } from "./util";
 
 type Said = Pick<PneuDone, "kv" | "lines" | "verdict" | "chart">;
-export async function tell(ctx: OpCtx, r: Said, code: "pneu" | "hydro" | "system" | "flight" | "turbo" | "print", graph: { title: string; file: string } | null): Promise<void> {
+/** výsledek, závěr s kódem a protokol; `proof` = řádek pro protokol, když ho nenese hlavní řádek (kabina) */
+export async function tell(ctx: OpCtx, r: Said, code: "pneu" | "hydro" | "system" | "flight" | "turbo" | "print", graph: { title: string; file: string } | null, proof: { kind: CalcKind; kv: string } = { kind: code, kv: r.kv }): Promise<void> {
   sayKv(ctx, r.kv, ...r.lines);
+  sayProof(ctx, proof.kind, proof.kv);
   const v = r.verdict;
   const why = v.text.replace(/^[^:]+: /, "");
   if (v.state === "bad") coded(ctx, `${code}.fail`, { args: [why] });

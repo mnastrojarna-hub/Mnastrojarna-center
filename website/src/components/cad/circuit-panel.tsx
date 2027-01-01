@@ -12,10 +12,10 @@ import { CircuitError } from "@/cad/w28obvody/net";
 import { parseCircuitLine } from "@/cad/w28obvody/parse";
 import { schemeSvg, waveSvg } from "@/cad/w28obvody/picture";
 import { solveCircuit } from "@/cad/w28obvody/solve";
-import { balanceText, bodeText, circuitLimits, circuitWarning, elCells, elHead, judge, logicText, motorText, nodeCells, nodeHead, partText, statesText, wireText } from "@/cad/w28obvody/text";
+import { balanceText, bodeText, circuitKv, circuitLimits, circuitWarning, elCells, elHead, judge, logicText, motorText, nodeCells, nodeHead, partText, statesText, wireText } from "@/cad/w28obvody/text";
 import { n3 } from "@/cad/w28potrubi/text";
 import { Num } from "./props";
-import { VerdictBox } from "./sim-verdict";
+import { ProofOf, VerdictBox } from "./sim-verdict";
 import { Btn, Field, FloatPanel, inputCls, Segmented, selectCls, Toggle } from "./ui";
 
 /** nejdelší výpočet při psaní; delší se dopočítá zápisem do protokolu */
@@ -162,6 +162,7 @@ export function CircuitPanel({ run, onClose }: { run: (line: string) => unknown;
           </p>
         )}
         {v && <VerdictBox v={v} mark={{ "data-circuit-verdict": "" }} />}
+        {out.r && end === undefined && <ProofOf kind="circuit" kv={circuitKv(out.r)} />}
         {end !== undefined && <p className="mt-1 text-[11.5px] text-amber-900">{tr("Delší výpočet dokončí tlačítko Zapsat do protokolu.")}</p>}
         {out.scheme && svg(out.scheme, { "data-circuit-scheme": "" })}
         {out.r && (

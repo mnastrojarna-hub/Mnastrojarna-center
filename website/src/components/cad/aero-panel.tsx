@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cadLocale, tr } from "@/cad/i18n";
-import { AERO_HEAD, aeroJudge, aeroLimits, aeroLines, aeroRows, aeroSvg, colorOf, DERIV_HEAD, derivRows, lastAero, scaleOf, setLastAero, type AeroReport } from "@/cad/w28drak/aero-text";
+import { AERO_HEAD, aeroJudge, aeroKv, aeroLimits, aeroLines, aeroRows, aeroSvg, colorOf, DERIV_HEAD, derivRows, lastAero, scaleOf, setLastAero, type AeroReport } from "@/cad/w28drak/aero-text";
 import type { AeroMap } from "@/cad/w28drak/aero";
 import { nameOf } from "@/cad/w28drak/craft";
 import { parseCraft } from "@/cad/w28drak/parse";
@@ -14,7 +14,7 @@ import { BANDS } from "@/cad/w28pevnost/picture";
 import type { Stream } from "@/cad/w28tunel/field";
 import type { CompareView } from "./compare-dialog";
 import { Num } from "./props";
-import { VerdictBox } from "./sim-verdict";
+import { ProofOf, VerdictBox } from "./sim-verdict";
 import { Btn, FloatPanel, Segmented, Toggle } from "./ui";
 import { flowLayer } from "./w28tunel/flow-layer";
 
@@ -128,6 +128,7 @@ export function AeroPanel({ text, run, onView, onFit, onClose }: { /** zadání 
           <div ref={result} data-aero-result className="mt-2 border-t border-[#edf1f5] pt-0.5">
             {res.line !== line && <p className="mt-1 text-[11.5px] text-amber-900">{tr("Zadání se změnilo; výsledek platí pro předchozí.")}</p>}
             <VerdictBox v={aeroJudge(res.r)} mark={{ "data-aero-verdict": "" }} />
+            <ProofOf kind="aero" kv={aeroKv(res.r)} />
             {text !== null && (
               <div className="mt-1.5">
                 <Toggle label={tr("Rozložení tlaku na plochách ve 3D")} checked={paint} onChange={setPaint} />

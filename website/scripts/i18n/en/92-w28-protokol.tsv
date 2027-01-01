@@ -1,0 +1,220 @@
+Allieviho vzorec	Allievi formula
+Asynchronní motor v obvodu	Induction motor in a circuit
+bez sálání a tání	no radiation or melting
+bez ztužení otáčkami a předpětím	no stiffening from rotation or preload
+bilance energie	energy balance
+celkový rozdíl tlaku	total pressure difference
+číslo ber jen orientačně	treat the number as a guide only
+doba	time
+doba cyklu	cycle time
+doba ustálení	settling time
+Doba vypnutí jističe a pojistky	Trip time of breakers and fuses
+doba vysunutí	extend time
+doba zasunutí	retract time
+dokonale tuhé podpory, bez vůlí a předpětí	perfectly rigid supports, no clearance or preload
+dusík jako ideální plyn mezi stálou teplotou a dějem bez výměny tepla	nitrogen as an ideal gas between constant temperature and no heat exchange
+Elektronický obvod	Electronic circuit
+energie ze zdrojů	energy from sources
+Eulerova rovnice	Euler equation
+Hagenův–Poiseuilleův vzorec	Hagen–Poiseuille formula
+hladký povrch	smooth surface
+Hmotnost a čas tisku	Printed mass and time
+Hmotnost a těžiště draku	Airframe mass and centre of gravity
+hustota mříže 0,5 až 2,2, Re nad 20 tisíc	blade solidity 0.5 to 2.2, Re above 20 thousand
+Hydraulické servo	Hydraulic servo
+Hydraulický akumulátor	Hydraulic accumulator
+Hydraulický sled kroků	Hydraulic step sequence
+Hydraulický válec v čase	Hydraulic cylinder over time
+Hydraulický válec v ustáleném chodu	Hydraulic cylinder in steady motion
+chybí nezávislé srovnání, číslo ber jen orientačně	no independent comparison, treat the number as a guide only
+integrace obrysu křídla	integration of the wing outline
+jeden souvislý díl	one connected part
+krok začíná hned po dojezdu předchozího	each step starts right after the previous one ends
+Lamého řešení trubky	Lamé solution for a tube
+Let v čase	Flight over time
+letadlo jako tuhé těleso	aircraft as a rigid body
+lopatka po pásech, sousední pásy se neovlivňují	blade in strips, neighbouring strips do not interact
+lopatky bez chlazení	uncooled blades
+malé deformace, pružný stejnorodý materiál	small deformations, elastic uniform material
+malé proudy do 1 A, nebo zadaný odpor přívodů; do 1 MHz	small currents up to 1 A, or a given lead resistance; up to 1 MHz
+mez únavy odhadnutá z pevnosti v tahu, povrchu a velikosti	fatigue limit estimated from tensile strength, surface and size
+Millmanova věta pro třífázovou zátěž	Millman theorem for a three-phase load
+Mimo ověřený rozsah	Outside the verified range
+místní ztráty podle tabulek, nejistota až ±25 %	fitting losses from tables, uncertainty up to ±25 %
+moment motoru	motor torque
+Moodyho diagram	Moody chart
+náběh a výchylky v mezích součinitelů, pod kritickým Machovým číslem, do 32 km	angle of attack and deflections within the coefficient limits, below the critical Mach number, up to 32 km
+náběh bez odtržení a pod kritickým Machovým číslem	angle of attack without stall and below the critical Mach number
+náhradní schéma odhadnuté ze štítku	equivalent circuit estimated from the nameplate
+Napětí a průhyb dílu	Stress and deflection of the part
+napětí ustálené na dvou sítích	stress settled on two meshes
+Napětí z tepla	Thermal stress
+Návrh pneumatického válce	Pneumatic cylinder sizing
+Nejistota výpočtu	Calculation uncertainty
+nejnižší tlak	lowest pressure
+největší redukované napětí	largest equivalent stress
+největší tlak	highest pressure
+nejvyšší teplota	highest temperature
+není s čím srovnat	nothing to compare with
+Neověřeno	Not verified
+nestlačitelné proudění	incompressible flow
+nestlačitelný olej	incompressible oil
+nezávislý program	independent program
+oběh s účinnostmi podle zadání nebo obvyklými	cycle with given or usual efficiencies
+objem podpor	support volume
+Obtékání tělesa	Flow around a body
+obvyklá tiskárna a výplň, ne vaše nastavení	typical printer and infill, not your settings
+odezva na poryv s jedním stupněm volnosti	gust response with one degree of freedom
+odchylka polohy	position error
+Odchylka proti referenci	Deviation from reference
+odpor koule podle Schillera a Naumanna	sphere drag by Schiller and Naumann
+odpor vodiče podle průřezu a teploty	wire resistance from cross-section and temperature
+Odpoutání a výška nad překážkou	Lift-off and obstacle height
+olej stlačitelný, s pohlceným vzduchem	compressible oil with entrained air
+otáčky dmychadla od 60 %, do Machova čísla 0,9	fan speed from 60 %, up to Mach 0.9
+Ověření výpočtu	Calculation check
+Ověřeno	Verified
+Ověřený rozsah	Verified range
+pásmo vypnutí podle mezí z normy, ne podle výrobce	trip band from the standard limits, not from the maker
+Plnění a vyprázdnění nádoby	Filling and emptying a tank
+plný kruhový průřez	full circular section
+plynové zákony	gas laws
+Pneumatický sled kroků	Pneumatic step sequence
+Pneumatický válec v čase	Pneumatic cylinder over time
+počet cyklů	number of cycles
+Podpory při tisku	Print supports
+podrovnání řídí zjednodušený pilot	the flare is flown by a simplified pilot
+polovodiče podle základních rovnic při 27 °C	semiconductors from the basic equations at 27 °C
+Porovnáno s	Compared with
+program ji neodhaduje	the program does not estimate it
+Proudění v kanálu dílu	Flow in a channel of the part
+Proudový motor	Jet engine
+průtok podle ISO 6358	flow according to ISO 6358
+pružná trubka a stlačitelný olej	elastic pipe and compressible oil
+první veličina na konci	first quantity at the end
+před vstupem je rovná trubka	straight pipe before the inlet
+přesná řešení křídel	exact wing solutions
+přesná řešení RC, RL a RLC	exact RC, RL and RLC solutions
+přesné řešení čtvercového kanálu	exact solution of a square channel
+přesné řešení diody s odporem	exact solution of a diode with a resistor
+přesné řešení duté stěny	exact solution of a hollow wall
+přesné řešení hmoty na pružině	exact solution of a mass on a spring
+přesné řešení chladnutí	exact cooling solution
+přesné řešení lineární soustavy	exact solution of a linear system
+přesné řešení regulační smyčky	exact solution of a control loop
+přesné řešení sevřené tyče	exact solution of a clamped rod
+přesné řešení smyčky 1. a 3. řádu	exact solution of 1st and 3rd order loops
+přesné řešení tyče	exact solution of a rod
+přesné vzorce plnění a vyprázdnění	exact filling and emptying formulas
+přesný vzorec vyprázdnění clonou	exact formula for emptying through an orifice
+převisy po vrstvách podle mezního úhlu	overhangs layer by layer from the limit angle
+příklad z učebnice	textbook example
+příklady z učebnice elektroniky	electronics textbook examples
+Re do 2000 a ustálený výsledek na dvou sítích	Re up to 2000 and a result settled on two grids
+Re do meze sítě a ustálený výsledek na dvou sítích	Re up to the grid limit and a result settled on two grids
+Re pod 2300 nebo nad 4000, plyn do 0,3 rychlosti zvuku, kapalina bez odpařování	Re below 2300 or above 4000, gas up to 0.3 of the speed of sound, liquid without boiling
+rovnováha sil a průtoku	force and flow balance
+rozdíl dvou přesností výpočtu do 1 %, tlak do 350 bar, natočení páky do 15°	two accuracies within 1 %, pressure up to 350 bar, lever rotation up to 15°
+rozdíl tlaku	pressure difference
+rozjezd do zvednutí přídě	ground run to rotation
+Rozjezd na dráze	Ground run
+rozvodič s rezervou 50 %	valve with a 50 % margin
+ručně spočtená doba zdvihu	stroke time calculated by hand
+ručně spočtený objem dělený průtokem	volume divided by flow calculated by hand
+ručně spočtený objem pod převisem	volume under the overhang calculated by hand
+ruční výpočet délky tlumení	cushion length calculated by hand
+ruční výpočet F = p·A a v = Q/A	hand calculation F = p·A and v = Q/A
+ruční výpočet síly a vzpěru	force and buckling calculated by hand
+rychloběžnost 10 až 100, průtok 50 až 125 % bezrázového, od 5 l/s	specific speed 10 to 100, flow 50 to 125 % of shockless flow, from 5 l/s
+rychlost do 10 m/s, tlak za vlnou nad nulou	speed up to 10 m/s, pressure behind the wave above zero
+signály bez rušení	signals without noise
+síla při vysouvání	extend force
+sloupec oleje se neodtrhne	the oil column does not separate
+součástky s hodnotami podle zadání	components with the values you entered
+součástky se neohřívají	components do not heat up
+součinitel vztlaku	lift coefficient
+součinitele a tah podle zadání nebo odhadu, ne z měření	coefficients and thrust as entered or estimated, not measured
+stálá rychlost bez rozjezdu a brzdění	constant speed without starting and braking
+standardní atmosféra, vítr jen zadaný	standard atmosphere, wind only as entered
+statistika vyrobených čerpadel	statistics of manufactured pumps
+stěna nádoby má 20 °C	tank wall at 20 °C
+stěna zastupuje potah i výztuhy	the wall stands for the skin and stiffeners
+suchá rovná dráha, rozjezd po zvednutí přídě	dry level runway, run up to rotation
+tabulky standardní atmosféry	standard atmosphere tables
+tělesa, pružiny a bloky podle zadání, bez vlastní pružnosti dílů	bodies, springs and blocks as entered, parts themselves rigid
+tenké plochy, proud se neodtrhává	thin surfaces, flow stays attached
+Teplota dílu	Part temperature
+teplota, kde se materiál ještě nemění, a napětí ustálené na dvou sítích	temperature where the material does not change yet, and stress settled on two meshes
+teplota, kde se materiál ještě nemění, a ustálená síť	temperature where the material does not change yet, and a settled mesh
+Théveninova věta	Thévenin theorem
+tlak do 10 bar	pressure up to 10 bar
+tlak do 10 bar, rychlost 0,03 až 3 m/s, krátká hadice	pressure up to 10 bar, speed 0.03 to 3 m/s, short hose
+tlak do 200 bar	pressure up to 200 bar
+tlak do 350 bar	pressure up to 350 bar
+tlak do 350 bar, rychlost od 10 mm/s, krátké vedení	pressure up to 350 bar, speed from 10 mm/s, short line
+tlak v komoře všude stejný	same pressure everywhere in the chamber
+tlaková ztráta	pressure loss
+Tlakový ráz	Pressure surge
+tření 10 % síly	friction 10 % of the force
+tření odhadem, když není zadané	friction estimated when not given
+tření podle hladké desky	friction of a smooth plate
+úbytek napětí	voltage drop
+učebnicové lehké letadlo	textbook light aircraft
+učebnicový dopravní letoun	textbook transport aircraft
+údaj rychloměru	airspeed reading
+Údaje přístrojů v letu	Instrument readings in flight
+Únava dílu	Part fatigue
+Ustálený let	Steady flight
+ustálený pohyb	steady motion
+ustálený průtok	steady flow
+uzavřené těleso	closed body
+úzké listy, Re a náběh v rozsahu změřeného profilu	narrow blades, Re and angle of attack within the measured aerofoil range
+v ověřovacích úlohách do {0} %	up to {0} % in the check cases
+vedení jako jeden sloupec oleje	line as one oil column
+ventil 2. řádu podle katalogu	2nd order valve from the catalogue
+veřejné zkušební případy letové mechaniky	public flight mechanics check cases
+vlastní frekvence [Hz]	natural frequencies [Hz]
+Vlastní kmity dílu	Natural vibration of the part
+vlastnosti materiálu při 20 °C	material properties at 20 °C
+vodiče do 50 mm² a 1 kHz, ostatní obvody do 100 kHz	wires up to 50 mm² and 1 kHz, other circuits up to 100 kHz
+vodivost a měrné teplo při 20 °C	conductivity and specific heat at 20 °C
+volný proud bez země a stěn	free stream without ground and walls
+všechny díly platné a změřené	all parts valid and measured
+vybavení a náklad podle zadání	equipment and payload as entered
+vydaný objem oleje	delivered oil volume
+výkon ze zdrojů	power from sources
+vypnutí při provozu	trip in operation
+vypnutí zkratu	short-circuit trip
+výpočet na středním průměru	calculated at the mean diameter
+výpočet pro návrh, ne měření skutečného stroje	design calculation, not a measurement of a real machine
+výška na konci	altitude at the end
+výtok clonou	outflow through an orifice
+vzdálenost do výšky 15 m	distance to a height of 15 m
+vzdálenost do zastavení	distance to standstill
+vzduch jako ideální plyn	air as an ideal gas
+vzorce kmitů nosníku	beam vibration formulas
+vzorce pro nosník	beam formulas
+vzorce rychloměru a výškoměru	airspeed and altimeter formulas
+vzorce trubky	tube formulas
+vzorec rotujícího kotouče	rotating disc formula
+vzorec rozjezdu s odporem	ground run formula with drag
+vzorec ustálené rychlosti	steady speed formula
+vzorec zatáčky	turn formula
+vzpěr pístnice se neposuzuje	rod buckling is not checked
+vzpěr podle Eulera	buckling according to Euler
+zadaný úhel lopatky na vstupu	blade inlet angle given
+zesílení pod mezí stability, tlak do 350 bar	gain below the stability limit, pressure up to 350 bar
+Ztráta v potrubí	Pipe pressure loss
+zvednutí přídě řídí zjednodušený pilot	rotation is flown by a simplified pilot
+zveřejněná měření kol	published wheel measurements
+zveřejněná měření vrtulí	published propeller measurements
+zveřejněné měření dvou nádob	published measurement of two tanks
+zveřejněné měření dvoustupňové turbíny	published measurement of a two-stage turbine
+zveřejněné měření rotoru	published rotor measurement
+zveřejněný odpor profilu	published aerofoil drag
+zveřejněný příklad oběhu	published cycle example
+zveřejněný příklad stupně	published stage example
+žádný, srovnání s nezávislým výpočtem chybí	none, no comparison with an independent calculation
+Žukovského vzorec	Joukowsky formula
+#!dynamic
+Protokol ověřeného výsledku (= proof …)	Verified result record (= proof …)

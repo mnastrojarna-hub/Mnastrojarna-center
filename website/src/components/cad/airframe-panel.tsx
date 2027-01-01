@@ -11,9 +11,9 @@ import { CYCLE } from "@/cad/w28let/form";
 import { craftText, FIELDS, getAt, previewSvg, setAt, type FieldDef } from "@/cad/w28drak/form";
 import { foilFromPoints, pointsOf } from "@/cad/w28drak/foil";
 import { parseCraft } from "@/cad/w28drak/parse";
-import { airframeLimits, airframeLines, judge, lastReport, outfitLimits, setLastReport, WEIGHT_HEAD, weightRows, type Report } from "@/cad/w28drak/text";
+import { airframeKv, airframeLimits, airframeLines, judge, lastReport, outfitLimits, setLastReport, WEIGHT_HEAD, weightRows, type Report } from "@/cad/w28drak/text";
 import { Num } from "./props";
-import { VerdictBox } from "./sim-verdict";
+import { ProofOf, VerdictBox } from "./sim-verdict";
 import { raiseSheet } from "./w27okna/sheet-tabs";
 import { Btn, Field, FloatPanel, inputCls, selectCls, Toggle } from "./ui";
 
@@ -229,6 +229,7 @@ export function AirframePanel({ text, run, onClose }: { /** zadání otevřenéh
           <div data-airframe-result>
             {rep.line !== line && <p className="mt-2 text-[11.5px] text-amber-900">{tr("Zadání se od stavby změnilo; výsledek platí pro předchozí.")}</p>}
             <VerdictBox v={judge(rep.r)} mark={{ "data-airframe-verdict": "" }} />
+            <ProofOf kind="airframe" kv={airframeKv(rep.r)} />
             <div className="mt-2 overflow-x-auto" data-airframe-table>
               <table className="w-full text-[11.5px] tabular-nums">
                 <thead><tr>{WEIGHT_HEAD().map((h, i) => <th key={i} className={`border-b border-[#dde3ea] px-1.5 py-1 font-semibold ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>

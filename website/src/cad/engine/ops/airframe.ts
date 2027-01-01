@@ -12,7 +12,7 @@ import { ensureLeaves } from "../asm-status";
 import { docKeyOf, flush, runOf } from "../run-doc";
 import { startRunDoc } from "../runs";
 import { checkClashes, clashFindings, ctxOut } from "./clash";
-import { asmHooks, coded, say, sayKv, type OpHandler } from "./util";
+import { asmHooks, coded, say, sayKv, sayProof, type OpHandler } from "./util";
 
 export const airframeOp: OpHandler<"airframe"> = async (op, ctx) => {
   const r = runOf(ctx);
@@ -50,6 +50,7 @@ export const airframeOp: OpHandler<"airframe"> = async (op, ctx) => {
   }
   setLastReport(rep);
   sayKv(ctx, airframeKv(rep), ...airframeLines(rep));
+  sayProof(ctx, "airframe", airframeKv(rep));
   const v = judge(rep);
   const why = v.text.replace(/^[^:]+: /, "");
   if (v.state === "bad") coded(ctx, "airframe.fail", { args: [why] });
