@@ -1123,12 +1123,15 @@ Co to říká:
 - **Hrubší váhy pyramidě nevadí** (P6): se 4,5 bitu na váhu je podíl stejný a model 3,6× menší.
 - **Co z toho plyne pro další krok:** malá část musí sama umět říct „tohle nevím“. To hotová rodina neumí, protože
   ji na to nikdo neučil. Další pokus proto není lepší hlavička, ale doučení rodiny tak, aby malá část svou jistotu
-  hlásila správně (signál se učí spolu se sítí), a měření proti stropu 88 %.
+  hlásila správně (signál se učí spolu se sítí), a měření proti stropu 88 %. Způsob doladění existuje pro dva
+  oddělené modely a převezme se ([plán stavby](16-plan-stavby.md), E11); nové je použít ho uvnitř vložené rodiny,
+  kde malá část sdílí váhy s celkem a celek se nesmí zhoršit. Že rozhodovač nad vnitřními stavy přidá proti prahu
+  jen málo, vyšlo i jinde (E12).
 - **Návrh majitele k tomu (1. 1. 2027): žebřík při nejistotě.** Než malá část řekne „nevím“ a pošle otázku výš,
   má si nejdřív dohledat (paměť, internet) a potom se zeptat „staršího bráchy“ (větší části, případně silnějšího
   cizího modelu přes API); co se dozví, uloží. „Nevím“ má dvě příčiny: chybí fakt (pomůže dohledání), nebo je úloha
   těžká na uvažování (pomůže větší část). Kolik je kterých mezi 62 až 72 % předávaných otázek, změří série G7b
-  (otázka 14 plánu, díra E-8).
+  (otázka 14 plánu, díra E-9).
 
 ## 10. Série G4t: provoz do paměti, nebo do vah? (naučená podoba série G4)
 
