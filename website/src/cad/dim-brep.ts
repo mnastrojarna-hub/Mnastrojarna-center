@@ -18,6 +18,7 @@
  * nekótují; hodnoty jsou z přesné geometrie (poloměr plochy, souřadnice roviny), ne z promítnutí. Co se z tělesa poznat
  * nedá (šikmé plochy, obecné kužely, plochy volného tvaru), výsledek vypíše jako „nezkontrolováno“ – nikdy ✓.
  */
+import { roundReqs } from "./w28audit/round-reqs";
 import { axisIndexOf } from "./w28rychlost/axis-index";
 import { textReq } from "./w28motor/text-req";
 import { derivedAngle, roundCorners } from "./w27vykres/angle-or-length";
@@ -275,6 +276,8 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
       }));
   for (const t of g.tori) {
     if (zones.length && inTeeth({ p: t.p, dir: t.dir, r: t.R, box: t.box }, false)) continue;
+    // prstenec, který jiný prvek rozdělil na úseky, má průřez jeden („R3“, ne „2× R3“)
+    if (t.tube && g.tori.some((x) => x !== t && x.tube && x.face < t.face && eq(x.r, t.r) && eq(x.R, t.R) && eq(x.t, t.t) && sameAxis(x, t))) continue;
     const key = fmt(t.r);
     const e = rounds.get(key) ?? { r: t.r, cyls: [], tori: [] };
     e.tori.push(t);
@@ -302,6 +305,9 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     const pt = add(t.p, mul(t.dir, t.t));
     reqs.push({ id, kind: "size", label: tr("poloha středu zápichu R{0} – Ø{1}", fmt(t.r), fmt(2 * t.R)), source: src([], [t.face]), dim: "dia", value: 2 * t.R, byValue: true, coneEnd: { c: pt, dir: t.dir, r: t.R }, status: "missing" });
   }
+  // AU28-26, AU28-30: kulové plochy a oříznuté prstence
+  const ownRound = roundReqs(g, box, facesText, (k, c) => histAt(k, c) || reqs.some((q) => q.kind === "pos" && q.axis === k && eq(q.value, c)), hist);
+  reqs.push(...ownRound.reqs);
   for (const [key, e] of rounds) {
     const faces = [...e.cyls.map((c) => c.face), ...e.tori.map((t) => t.face)];
     // oblouky jednoho válce rozděleného výřezem (okno klece otevřené dovnitř i ven) jsou jeden tvar, ne dva
@@ -666,7 +672,7 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   const sbArea = [...(names.setbackFaces ?? [])].reduce((t, fs) => t + fs.reduce((u, o) => u + o.area, 0), 0);
   // rovinné boky zubů kruhového pole (spline) určuje popis pole
   const ringFlats = (g.others ?? []).filter((o) => rings.covered.has(o.face));
-  const other = g.otherArea - sbArea - ringFlats.reduce((t, o) => t + o.area, 0);
+  const other = g.otherArea - sbArea - ownRound.area - ringFlats.reduce((t, o) => t + o.area, 0);
   if (other > 1e-6) unchecked.push(tr("plochy volného tvaru (spline, šroubovice) – {0} mm²", fmt(Math.round(other))));
   return { reqs, unchecked, ringFaces: rings.covered };
 }

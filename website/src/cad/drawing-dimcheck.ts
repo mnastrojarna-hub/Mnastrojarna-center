@@ -16,6 +16,7 @@ import { nextViewLetter } from "./drawing-views-agent";
 import { agentToView, makeManualDim, OutOfViewError, outsideFrame, patchAnn, viewToAgent } from "./drawing-marks";
 import { DIM_CHAIN_KEY, DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing-issues";
 import { isAuxDim } from "./dim-tol";
+import { ballSuggestions } from "./w28audit/round-reqs";
 import { checkSheet, cylSuggestions, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, torusSuggestions, upOf, viewName, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
 import { annToSheet, dimLabel } from "./drawing";
 import { arcEndDims, centerCheck, centerFixed } from "./drawing-centers";
@@ -692,7 +693,7 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       if (item.oblPos) for (const c of item.oblPos) tries.push(...obliqueCorner(item, c, res.views, overallBox(r!)));
       // MO28-49: krajní bod na obrysu volné plochy (lopatka) se přichytí k celé hraně vedle – nakonec body přesně podle návrhu
       const raw = item.kind === "pos" && !item.hole && (dim0.kind === "horizontal" || dim0.kind === "vertical") ? [{ ...dim0, raw: true as const }] : [];
-      for (const t of [...tries, ...(item.entity?.t === "round" && item.brepGeom?.tori?.length ? torusSuggestions(item, res.views).slice(1) : []), ...(item.entity?.t === "cyl" ? cyls : cyls.filter((x) => x.kind === "callout")), ...raw]) {
+      for (const t of [...tries, ...(item.ball ? ballSuggestions(item, res.views).slice(1) : item.entity?.t === "round" && item.brepGeom?.tori?.length ? torusSuggestions(item, res.views).slice(1) : []), ...(item.entity?.t === "cyl" ? cyls : cyls.filter((x) => x.kind === "callout")), ...raw]) {
         let ann: DrawingAnnotation;
         try {
           ann = suggestionAnn(res, o, item, t, n);

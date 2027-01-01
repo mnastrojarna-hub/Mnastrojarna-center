@@ -1199,6 +1199,9 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const onLine = (x: GCyl) => lineNear(x.p, x.dir).some((l) => sameAxis(l, x, tol));
     for (const x of cands) if (flat ? onLine(x) : mine.has(x) || (!(f.depth > 0) && onLine(x))) claimed.add(x);
     if (!lines.length) {
+      // AU28-20: díru celou odebral další prvek (výřez, větší díra) – na dílu není, takže na listu nic nechybí
+      const at = c.doc.features.findIndex((x) => x.id === f.id);
+      if (c.doc.features.slice(at + 1).some((x) => !x.suppressed && (x.type === "hole" || (x as { mode?: string }).mode === "cut" || (x as { op?: string }).op === "cut"))) continue;
       skipSoft(c, tr("{0}: díra v geometrii nenalezena", f.name));
       continue;
     }

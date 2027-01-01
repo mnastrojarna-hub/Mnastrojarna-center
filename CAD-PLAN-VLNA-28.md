@@ -830,6 +830,26 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 | AU28-31 | Listy dílů podsestavy se do celku nepřenesou | tříúrovňová sestava, nový list dítěte | B |
 | AU28-32 | **Krátký odkaz nevznikl** – jediný pomalý dotaz nebo výpadek části | dotaz třikrát, část se zopakuje menší | **hotovo**, vydání 26 |
 
+## Zpětná vazba pro agenty i lidi (ZV28, zadání majitele 1. 1. 2027)
+
+Pravidlo pro celý program: kdo čeká nebo narazí, dostane odpověď od MCADu a nemusí ji zkoumat. Platí stejně v okně, v textu, v CLI i v pluginu.
+
+**Dlouhá práce** řekne, co dělá, kolik procent je hotovo, kolik času nejspíš zbývá a jestli má smysl čekat. Odhad se opírá o změřený průběh, jinak se napíše „neznámo“.
+**Chyba** řekne co, kde (díl, plocha nebo kóta, souřadnice), o kolik, nejspíš proč a co s tím; totéž místo jde v modelu nebo na výkrese označit. Nejistá příčina se napíše jako „nejspíš“.
+
+| Bod | Co | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| ZV28-01 | Soupis všech prací nad 2 s a všech kódů chyb: co z pravidla dnes chybí | tabulka kód × kde, o kolik, proč, co s tím; hlídá ji zkouška, nový kód bez místa neprojde | |
+| ZV28-02 | Vadný STEP: místo vadné plochy, dotykový bod a rada | hláška obsahuje souřadnice, zkouška | **hotovo**, vydání 26 |
+| ZV28-03 | Jeden průběh pro všechny práce: krok, procenta, uplynulo, zbývá, čekat ano/ne | stejná data v okně, CLI, `mcad mcp` i vzdáleném pluginu | |
+| ZV28-04 | Plugin: průběh během volání (oznámení MCP), u práce delší než limit číslo úlohy a dotaz na stav | agent se dozví „62 %, zbývá 40 s“, práce se neztratí | |
+| ZV28-05 | Kolize a přesahy: dvojice dílů, plochy, souřadnice, hloubka, objem, nejspíš příčina, o kolik a kam posunout | zkouška na deseti typických chybách sestavy; po provedení rady kolize zmizí | |
+| ZV28-06 | Vazby a pohyb: která vazba brání, při jaké poloze se zasekne, které díly drhnou | zkouška na zaseklém mechanismu | |
+| ZV28-07 | Výkres: překryté kóty a texty s názvem listu, pohledu a polohou; obrázek s vyznačením | agent dostane souřadnice i obrázek | |
+| ZV28-08 | Označení místa chyby ve 3D a na výkrese jedním klikem z hlášky; textem a v pluginu obrázek s kroužkem | `ukázat chybu`, smoke v prohlížeči i na mobilu | |
+| ZV28-09 | Stavba prvku (zaoblení, skořepina, průnik): která hrana, největší hodnota, která ještě projde | rada se spočítá a ověří stavbou | |
+| ZV28-10 | Přehrání se skutečným agentem bez znalosti programu | u každé z 20 nastražených chyb ji najde a opraví na první pokus | |
+
 ## Omezení sdíleného odkazu (SO28, zadání majitele 1. 1. 2027)
 
 Ten, kdo odkaz nebo QR kód vytváří, vybere, co smí příjemce. Výchozí je vše. Platí pro živý i obyčejný odkaz.

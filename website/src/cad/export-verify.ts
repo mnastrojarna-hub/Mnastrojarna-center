@@ -20,6 +20,7 @@ import { readStepRefine, readStepUncertainty } from "./formats/step-pcurves";
 import type { CadDoc, ComponentSource, Vec3 } from "./types";
 import { EXACT_AUTO_FACES, EXACT_MAX_FACES, EXPORT_VALID_FACES } from "./validity";
 import { badFaceFeatures } from "./w28nalezy/bad-face-owner";
+import { badPlaces, touchPlaces } from "./w28audit/bad-places";
 import { noteBug } from "./w28hlaseni/quiet";
 
 /**
@@ -66,6 +67,9 @@ export type KernelShapeStats = {
   devSamples?: number;
   /** soubor: prvky dílu, které vytvořily vadné plochy (MT28-18) */
   badFeatures?: string[];
+  /** soubor: kde vadné plochy leží; model: body, kde se plochy jen dotýkají (ZV28-02) */
+  badPlaces?: string[];
+  touchPlaces?: string[];
   /** soubor STEP: zpřesnění p-křivek při zápisu (hlavička, formats/step-pcurves.ts) – hran, p-křivek, odchylka před / po [mm] */
   refinedEdges?: number;
   refinedPcurves?: number;
@@ -332,6 +336,7 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
     if (rt && fileStats.badFaceIds?.length) {
       const at = await badFaceFeatures(doc, file, fileStats.badFaceIds);
       if (at.length) fileStats.badFeatures = at;
+      fileStats.badPlaces = badPlaces(file, fileStats.badFaceIds);
     }
     if (rt?.dev) Object.assign(fileStats, { devMax: rt.dev.max, devOver: rt.dev.over, devSamples: rt.dev.n });
     if (fileStats.validExact === false) {
@@ -341,7 +346,10 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
           free(file);
           file = null;
           body = await shapeOfDoc(doc);
-          if (body) Object.assign(modelStats, { devMax: edgeDeviation(body, rt.dev.n).max, devSamples: rt.dev.n });
+          if (body) {
+            Object.assign(modelStats, { devMax: edgeDeviation(body, rt.dev.n).max, devSamples: rt.dev.n });
+            fileStats.touchPlaces = touchPlaces(body);
+          }
         }
       } catch (bug0) {
         noteBug(bug0, "export-verify.exportStats.2");
