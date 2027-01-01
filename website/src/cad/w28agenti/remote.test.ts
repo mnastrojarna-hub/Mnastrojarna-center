@@ -57,6 +57,48 @@ describe("vzdálené volání", () => {
     expect(r.isError, r.text).toBeUndefined();
     expect((r.structured.script as string).match(/předat/g)).toHaveLength(1);
   });
+  it("díly místo skriptu a dřívější odkaz místo skriptu", async () => {
+    const d = deps();
+    const box = (name: string, x: number) => ({ name, shape: "plate", length: 50, width: 50, thickness: 50, at: [x, 0, 0] });
+    const k = await callRemoteTool("check_interferences", { parts: [box("A", 0), box("B", 40)] }, "cs", d);
+    expect(k.isError, k.text).toBeUndefined();
+    expect(k.structured.script).toMatch(/\nkolize\nkolize seznam$/);
+    expect(k.structured.script).not.toMatch(/^\s*(?:výkres|export|předat)/mu);
+    const first = await callRemoteTool("create_manufacturing_drawing", { brief: BRIEF }, "cs", d);
+    for (const code of [first.structured.code, first.structured.url]) {
+      const r = await callRemoteTool("repair_drawing", { code }, "cs", d);
+      expect(r.isError, r.text).toBeUndefined();
+      expect(r.structured.script).toContain("výkres dokótovat");
+      expect(r.structured.code).not.toBe(first.structured.code);
+    }
+    expect((await callRemoteTool("repair_drawing", { code: "nesmysl" }, "cs", d)).isError).toBe(true);
+    expect((await callRemoteTool("simulate_mechanism", {}, "cs", d)).text).toContain("code | script");
+  });
+  it("3D tisk dostane STL, jediný díl se na kolize neposílá, nový odkaz řekne nový kód", async () => {
+    const d = deps();
+    for (const [brief, lang] of [["STL kostky, deska 20 × 20 × 20", "cs"], ["Plate 20 x 20 x 20 as STL and 3MF for 3D printing", "en"]] as const) {
+      const m = await callRemoteTool("create_3d_cad_model", { brief, part: { shape: "plate", length: 20, width: 20, thickness: 20 }, lang }, "cs", d);
+      expect(m.isError, m.text).toBeUndefined();
+      expect(m.structured.script).toMatch(/\nexport step\nexport stl\n/);
+      expect(m.structured.script).not.toMatch(/název "STL/);
+      expect((m.structured.assumed as string[]).join()).toMatch(/7[.,]85/);
+      const k = await callRemoteTool("check_interferences", { code: m.structured.code, lang }, "cs", d);
+      expect(k.structured).toMatchObject({ status: "needs_input" });
+      expect(k.structured.url).toBeUndefined();
+    }
+    const box = (name: string, x: number) => ({ name, shape: "plate", length: 50, width: 50, thickness: 50, material: "S235", at: [x, 0, 0] });
+    const a = await callRemoteTool("create_assembly", { brief: "Vytvoř sestavu desky a čepu", parts: [box("A", 0), box("B", 60)] }, "cs", d);
+    expect(a.structured.script).toContain('sestava "A + B"');
+    const k = await callRemoteTool("check_interferences", { code: a.structured.code }, "cs", d);
+    expect(k.isError, k.text).toBeUndefined();
+    expect(k.text).toMatch(/nový kód/);
+  });
+  it("každý nástroj, který vydá odkaz, řekne předem, že se kopie uloží a kdo ji uvidí", () => {
+    for (const t of remoteToolDefs() as { name: string; description: string }[]) if ((REMOTE_OUTCOME as readonly string[]).includes(t.name)) expect(t.description, t.name).toMatch(/Stores an encrypted copy.*10 days.*anyone with it/);
+  });
+  it("popisy jsou krátké a začínají tím, čím se nástroj liší", () => {
+    for (const t of remoteToolDefs() as { name: string; description: string }[]) expect(t.description.length, t.name).toBeLessThanOrEqual(1000);
+  });
   it("chybějící údaj a špatný vstup vrátí větu, ne výjimku ani odkaz", async () => {
     for (const a of [{}, { brief: "Držák podle představy" }, { brief: 5 }, { part: { shape: "koule" } }, { file: "a.step" }, { parts: [null] }] as Record<string, unknown>[]) {
       const r = await callRemoteTool("export_manufacturing_package", a, "cs", deps());

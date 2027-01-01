@@ -13,7 +13,7 @@ and issues a link. MCAD computes the model in the user's browser once the user o
 - `export_manufacturing_package` – part and drawing for production. Put the user's words into `brief` verbatim and the shape into
   `part` (mm), or several parts into `parts`. `brief` alone is enough for a plate, flange, stepped shaft, tube or sheet-metal angle.
 - `create_3d_cad_model` (no drawing), `create_manufacturing_drawing`, `create_assembly` (with a bill of materials).
-- `check_interferences`, `simulate_mechanism`, `repair_drawing` – take the MCAD `script`.
+- `check_interferences` (from `parts` with dimensions), `simulate_mechanism`, `repair_drawing` – take `code` = an earlier link, or `script`.
 
 They return the script and the link. `needs_input` lists the missing data: ask the user, complete it and call again. Tell the
 user the assumptions listed in the answer. Then continue with step 6 (`stav`).
@@ -26,10 +26,12 @@ user the assumptions listed in the answer. Then continue with step 6 (`stav`).
 4. `kontrola_zapisu` (syntax check) – fix the script until it reports 0 errors.
 5. `otevrit` (open) – send the user the link and QR code. Say that the model is computed only after opening it.
 6. `stav` (status) – after the user has opened the link, read the real result. With errors, fix the script and issue a new link.
-7. `nahlasit` (report) – send every MCAD error or missing feature, without customer data.
+7. `nahlasit` (report) – when MCAD itself fails or lacks something; technical description only, no user data.
 
 Until `stav` returns the result, never say that the model is finished, valid or checked, and never offer STEP or PDF from the
-chat: the user saves them in MCAD. Do not switch to another CAD, Python or hand-written CAD files.
+chat: the user saves them in MCAD. If MCAD cannot do something, say so; a hand-written CAD file is not a substitute.
+For 3D printing say STL or 3MF in `brief`. Strength, flow, hydraulics, circuits and flight are commands in a script: find them
+with `hledat`.
 
 Do not use this server when the user only asks a general question about CAD, wants changes in another CAD program, or wants a
 picture instead of a technical model.

@@ -295,7 +295,7 @@ export function fitsOfBrief(brief: string): { fits: BriefFit[]; lost: string[] }
   const lost = [...t.matchAll(/(?<![\p{L}\d.,])(\d+(?:[.,]\d+)?)\s*(?:mm\s*)?((?:[E-HJKNPRS]|JS|[d-hjknprs]|js)(?:[5-9]|1[0-3]))(?![\p{L}\d.,-])/gu)].filter((m) => !fits.some((f) => eq(f.d, num(m[1])))).map((m) => `${m[1]} ${m[2]}`);
   return { fits, lost };
 }
-const NAME_STOP = /^(?:außen|innen|s|z|a|an|i|the|with|mit|aus|made|of|on|ein|eine|einen|mi|me|mir|for|pro|für|need|want|please|prosím|bitte|potřebuji|potřebuju|chci|chceme|brauche|ich|wir|we|udělej|udělejte|vyrob|vyrobte|navrhni|nakresli|vymodeluj|připrav|create|make|design|model|draw|erstelle|konstruiere|zeichne|vnější|vnitřní|průměr|průměru|délka|délky|tloušťka|outer|inner|outside|inside|diameter|length|thickness|od|id|außendurchmesser|durchmesser|länge|dicke|lang)$/iu;
+const NAME_STOP = /^(?:stl|3mf|step|sestav\p{L}*|assembly|baugruppe|vytvoř|vytvořte|außen|innen|s|z|a|an|i|the|with|mit|aus|made|of|on|ein|eine|einen|mi|me|mir|for|pro|für|need|want|please|prosím|bitte|potřebuji|potřebuju|chci|chceme|brauche|ich|wir|we|udělej|udělejte|vyrob|vyrobte|navrhni|nakresli|vymodeluj|připrav|create|make|design|model|draw|erstelle|konstruiere|zeichne|vnější|vnitřní|průměr|průměru|délka|délky|tloušťka|outer|inner|outside|inside|diameter|length|thickness|od|id|außendurchmesser|durchmesser|länge|dicke|lang)$/iu;
 /** název dílu, když ho agent nedal: první slova zadání do prvního čísla */
 export function nameFromBrief(brief: string): string {
   const m = /^[^\d,.:;Ø⌀()]+/u.exec(brief.trim());

@@ -33,6 +33,8 @@ function openDb(): Promise<IDBDatabase> {
         rq.result.close();
         db = null;
       };
+      // prohlížeč spojení občas zavře sám (málo místa, uspaná karta): příště se otevře nové, jinak by selhalo čtení i smazání
+      rq.result.onclose = () => void (db = null);
       resolve(rq.result);
     };
     rq.onerror = () => reject(rq.error);
@@ -75,11 +77,20 @@ export const idbLiteBackend: LiteBackend = {
     // čas posledního použití (pro úklid) – na pozadí, čtení na něj nečeká
     const t2 = d.transaction("info", "readwrite");
     const now = Date.now();
-    ids.forEach((id, i) => out[i] && t2.objectStore("info").put({ n: out[i]!.byteLength, t: now } satisfies Info, id));
+    const info = t2.objectStore("info");
+    // jen u dílu, který tu pořád je: po smazání mezipaměti by jinak zůstal záznam o díle bez dat
+    ids.forEach((id, i) => {
+      if (!out[i]) return;
+      const has = info.getKey(id);
+      has.onsuccess = () => void (has.result !== undefined && info.put({ n: out[i]!.byteLength, t: now } satisfies Info, id));
+    });
     return out;
   },
   async putMany(list) {
     const d = await openDb();
+    // volba vypnutá uprostřed ukládání velké sestavy (i z jiné karty): mezipaměť je smazaná a nic dalšího se do ní nesmí zapsat;
+    // dávku rozepsanou před smazáním smaže transakce v `clear`, protože přijde na řadu až po ní
+    if (!liteEnabled()) return;
     const t = d.transaction(["data", "info"], "readwrite");
     const now = Date.now();
     for (const x of list) {
@@ -89,8 +100,15 @@ export const idbLiteBackend: LiteBackend = {
     await done(t);
   },
   async clear() {
-    const d = await openDb();
-    const t = d.transaction(["data", "info"], "readwrite");
+    let t: IDBTransaction;
+    try {
+      t = (await openDb()).transaction(["data", "info"], "readwrite");
+    } catch (bug0) {
+      // zavřené spojení: smazání je slib uživateli, proto druhý pokus s novým
+      noteBug(bug0, "lite-idb.clear");
+      db = null;
+      t = (await openDb()).transaction(["data", "info"], "readwrite");
+    }
     t.objectStore("data").clear();
     t.objectStore("info").clear();
     t.objectStore("info").put(LITE_VERSION, VER);

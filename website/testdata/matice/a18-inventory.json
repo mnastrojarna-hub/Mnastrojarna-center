@@ -2316,6 +2316,36 @@
    "scenarios": [],
    "rows": 6
   },
+  "let": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 3
+  },
+  "let drak": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "drak": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "drak hmotnost": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "součinitele": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kabina": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -3008,6 +3038,16 @@
    "where": "Nástroje › Analýza",
    "cmd": "pneumatika válec 50/20 zdvih 200 tlak 6 rozvodič C 5"
   },
+  "airframe": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "drak ukázka; klapka \"Klapka vnější\" výchylka 20"
+  },
+  "aero": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "součinitele náběh 3 mach 0,4 výška 3000 m; ukázka"
+  },
   "circuit": {
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
@@ -3017,6 +3057,16 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "soustava w = skok 1; y = filtr w 50 ms; čas 1 s"
+  },
+  "flight": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "let ukázka; výška 11 km; rychlost M 0.8"
+  },
+  "cockpit": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "kabina ukázka; výška 3 km; knipl 10 % v 1 s; odečet 5 s"
   },
   "mbd": {
    "cat": "kontrola",

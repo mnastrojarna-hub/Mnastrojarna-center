@@ -109,10 +109,10 @@ export function LightProp({ c }: { c: AsmComponent }) {
 
 /** Nastavení → Soubory: rychlé znovuotevření sestav (mezipaměť teselací) – výchozí vypnuto */
 export function LiteCacheSetting() {
-  const [on, setOn] = useState(false);
+  // skutečný stav hned při prvním vykreslení: políčko, které se na okamžik ukáže vypnuté, by klik „vypnout“ naopak minul
+  const [on, setOn] = useState(liteEnabled);
   const [size, setSize] = useState<{ count: number; bytes: number } | null>(null);
   const [free, setFree] = useState<number | null>(null);
-  useEffect(() => setOn(liteEnabled()), []);
   useEffect(() => void navigator.storage?.estimate?.().then((e) => setFree(e.quota === undefined ? null : Math.max(0, e.quota - (e.usage ?? 0))), (bug0) => quiet(bug0, "w26vykon-light.LiteCacheSetting", undefined)), []);
   useEffect(() => {
     if (on) void liteCache()?.size().then(setSize, () => setSize(null));

@@ -51,7 +51,7 @@ export function brief(e: El): string {
     case "mul": return "×";
     case "div": return "÷";
     case "gain": return e.K === 1 && !e.off ? "=" : `× ${short(e.K)}`;
-    case "func": return { abs: "|u|", sqrt: "√u", sin: "sin", cos: "cos", square: "u²" }[e.f];
+    case "func": return { abs: "|u|", sqrt: "√u", sin: "sin", cos: "cos", square: "u²", wrap: "±180°" }[e.f];
     case "int": return "∫";
     case "der": return "d/dt";
     case "tf": return tr("přenos {0}. řádu", e.den.length - 1);

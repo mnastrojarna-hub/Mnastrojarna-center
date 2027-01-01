@@ -10,7 +10,7 @@ import { runPneu } from "./run";
 import { stepLimits } from "./steps";
 import { airText, cylRows, designRows, stepRows, tankLimits, tankNotes, tankRows } from "./text";
 
-export type PneuView = { verdict: Verdict; head: string[]; rows: string[][]; facts: string[]; notes: string[]; chart?: string; /** hlavní čas s – doba prvního zdvihu, plnění nebo cyklu */ time?: number };
+export type PneuView = { verdict: Verdict; head: string[]; rows: string[][]; facts: string[]; notes: string[]; chart?: string; /** další tabulky pod hlavní */ more?: { title: string; head: string[]; rows: string[][] }[]; /** hlavní čas s – doba prvního zdvihu, plnění nebo cyklu */ time?: number };
 export type PneuReq = { cmd: PneuCmd; lang: CadLang; width: number };
 
 export function viewPneu(cmd: PneuCmd, width: number): PneuView {
