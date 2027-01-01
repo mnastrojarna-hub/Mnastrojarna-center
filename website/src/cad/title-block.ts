@@ -756,8 +756,10 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
   // poznámky k plechu (křížový zlom) jedním řádkem
   if (meta.formNotes?.length) req.push(meta.formNotes.join(", "));
   // revize modelu, ze které list vznikl (vlna 22, bod 20) – na konci řádku poznámky a čísla listu
-  const noteRow = [meta.overview ? tr("PŘEHLEDOVÝ LIST – nenahrazuje výkresy dílů") : "", keys.has("note") ? "" : (meta.note?.trim() ?? ""), keys.has("sheet") ? "" : tr("List {0}/{1}", meta.sheetIndex ?? 1, meta.sheetCount ?? 1), meta.modelRev ? tr("Model {0}", meta.modelRev) : ""].filter(Boolean);
-  const footer = footerLines([req.join(" · "), ...(meta.zoneLegend ?? []), ...(meta.dimLegend ?? []), noteRow.join(" · ")].filter(Boolean), room);
+  // víc poznámek = každá na svém řádku patičky, jen poslední stojí u čísla listu (zalomení uvnitř textu PDF nenese a zpětné čtení list odmítlo)
+  const notes = keys.has("note") ? [] : (meta.note ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const noteRow = [meta.overview ? tr("PŘEHLEDOVÝ LIST – nenahrazuje výkresy dílů") : "", notes.at(-1) ?? "", keys.has("sheet") ? "" : tr("List {0}/{1}", meta.sheetIndex ?? 1, meta.sheetCount ?? 1), meta.modelRev ? tr("Model {0}", meta.modelRev) : ""].filter(Boolean);
+  const footer = footerLines([req.join(" · "), ...(meta.zoneLegend ?? []), ...(meta.dimLegend ?? []), ...notes.slice(0, -1), noteRow.join(" · ")].filter(Boolean), room);
   const ny = y - a.above;
   // vlna 26: list na výšku – razítko sahá k levému rámu (ISO 5457: 20 mm); text patičky by ležel přes jeho čáru
   const x0 = a.W - a.margin - room;

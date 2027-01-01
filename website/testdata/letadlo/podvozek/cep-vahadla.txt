@@ -1,0 +1,11 @@
+nový díl "Čep vahadla"
+číslo "LP-048"
+materiál 300M
+válec 170 10 v 172 0 0 osa X
+válec 150 360 v -188 0 0 osa X přidat
+válec 100 400 v -200 0 0 osa X odebrat
+válec 10 200 v -179 0 -100 odebrat
+stav
+výkres auto
+výkres stav
+export step

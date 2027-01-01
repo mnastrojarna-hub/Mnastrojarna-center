@@ -320,6 +320,8 @@ export function readWords(g: Grammar, toks: Tok[], label: string, helpCmd: strin
       const t = g.index.get(fold(cm[1]));
       const row = t?.t === "row" ? t.row : t?.t === "phrase" ? g.rows.find((r) => r.key === t.ph.keys[0]) : undefined;
       if (row && (row.kind === "number" || row.kind === "int")) {
+        // „b 8 b1 8“: řádek b už má hodnotu a za slovem jde číslo – slovo „b1“ tu neplatí (dřív tiše b = 1 a chyba u čísla 8)
+        if (done.has(row.key) && toks[i + 1] && !toks[i + 1].q && isNum(toks[i + 1].t)) unknown(tk.t);
         const v = num(cm[2]);
         if (row.kind === "int" && !Number.isInteger(v)) fail(tr("„{0}“ je celé číslo, ne {1}", cm[1], cm[2]));
         setv(row.key, v);
@@ -327,6 +329,8 @@ export function readWords(g: Grammar, toks: Tok[], label: string, helpCmd: strin
         continue;
       }
     }
+    // řemenice nemá „b“: šířka se zadává šířkou řemene, ozubená část je o 2–3 mm širší (gears/pulley.ts)
+    if (g.index.has("w") && !g.index.has("b") && /^b(\d|$)/.test(fold(tk.t))) fail(tr("„{0}“ tu není – šířka se zadává šířkou řemene: w {1} (ozubená část vyjde o 2 až 3 mm širší)", tk.t, tk.t.slice(1) || toks[i + 1]?.t || "15"));
     if (isNum(tk.t)) fail(tr("číslo {0} bez slova řádku – napište např. „m 2“, „z 24“ (řádky: {1})", tk.t, rowWords(g, lang)));
     unknown(tk.t);
   }

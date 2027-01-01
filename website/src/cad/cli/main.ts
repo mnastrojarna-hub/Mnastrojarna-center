@@ -145,6 +145,7 @@ export const fmtEvent = (e: ThreadEvent): string | null => {
     case "progress":
       // pojmenované fáze (vlna 22, bod 22h): síť modelu (dřív „build 3/2“), fáze exportu (přestavba, převod, kontrola, zápis)
       if (e.phase) return `  ${e.op}: ${progressPhaseText(e.op, e.phase)}`;
+      if (e.name === "%") return `  ${e.op} ${e.index ?? 0} %`; // dlouhý výpočet (host.calc)
       return e.total ? `  ${e.op} ${Math.min((e.index ?? 0) + 1, e.total)}/${e.total}${e.name ? ` ${e.name}` : ""}` : null;
     case "dead":
     case "note":

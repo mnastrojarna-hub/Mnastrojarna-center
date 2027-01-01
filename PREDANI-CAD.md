@@ -1,5 +1,9 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **1. 1. 2027 večer – kde navázat:** na webu je vydání 24 (`acf204dd`), nasazuje se 25 (`87b2fc27`, materiály a převody NM28). **Vydání 26** = `claude/w28-vydani-26`: 23 dílů podvozku (LT28-19, `testdata/letadlo/README.md`), opravy výkresu, MCP při krátkém výpadku, dohled počítá 24 nástrojů (do nasazení 26 hlásí falešně 15).
+> Fronta: 303 hlášení z kreslení motoru s převodovkou (1. 1. 16:13–19:39 UTC) je přečtená (`triaged`), po nasazení 26 uzavřít. Opraveno: čísla `1.2e-14`, poznámky „pracovní návrh“, patička s víc poznámkami (PDF se odmítlo vydat), poloviční díra není chybějící, `b` u řemenice, `mcad run --help` (`w28hlaseni/engine-session.test.ts`).
+> Kótovací nálezy z fronty řeší `claude/w28-hlaseni-vykres`, trup `claude/w28-konstrukce`. Nedohledané: dva díly, jejichž STEP po načtení neprojde přesnou kontrolou (85 zkušebních dílů prošlo), neplatné těleso o 552 plochách, `proudění` 176 s bez známky postupu.
+
 > **1. 1. 2027 dopoledne – kde navázat:** vydání 13 je na webu a ověřené (`9064dc39`, CLI `0.1.0-b8e1f5b8`): ukázky motoru v řezu i motorky jdou na PC i v napodobeném mobilu cs/en/de, sdílený motor se otevře (13 154 kg, 3 558 výskytů).
 > **Vydání 14** = `claude/w28-vydani-14`: pneumatika, obvody, hydraulika v čase, elektronika (LT28-02 až 05), „Umístit k“ mezi kliknutími není chyba, hlášení exportu nese důvod kontroly, pořadí ploch u řady děr je stejné v přísném i běžném režimu (`w28rychlost/hole-batch.ts`: poslední díra řady se řeže zvlášť). **Živé od 1. 1. 2027** (`1d7102cf`, CLI `0.1.0-55c7c002`): okna pneumatiky, hydrauliky, obvodů a elektroniky, ukázky i odkaz na motor vyzkoušené na webu, `main` dorovnaná (PR #208). Vzdálené připojení agentů (`mcad-mcp`) zůstalo na vydání 13 – Supabase svazek 4,56 MB odmítla (413); menší svazek jde s vydáním 15.
 >

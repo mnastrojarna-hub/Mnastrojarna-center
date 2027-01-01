@@ -71,6 +71,7 @@ const ifJoin = (k: string) => `ISO ${k}`;
 const ifParam = () => ({ key: "size", label: tr("Styčná plocha"), kind: "enum" as const, options: Object.keys(INTERFACES).map((k) => ({ v: k, l: ifTitle(k) })), default: "5599-1" });
 const ifRows = { key: "size", columns: [{ key: "A", label: "A" }, { key: "B", label: "B" }, { key: "W", label: "W" }, { key: "LT", label: "LT" }, { key: "T", label: "T" }, { key: "Y", label: "Y" }, { key: "area", label: tr("průřez mm²") }], rows: Object.entries(INTERFACES).map(([k, c]) => ({ size: k, A: c.A, B: c.B, W: c.W, LT: c.LT, T: c.T, Y: c.Y, area: c.area })) };
 const ifOf = (q: string): string | undefined => {
+  q = q.replace(/5599-1(?=[ ,]+5599)/g, ""); // „ISO 5599-1 5599-2“: norma, pak velikost
   const a = q.match(/5599(?:-1)?(?:\s*(?:velikost|size|grosse|vel\.?))?\s*[- ]?\s*([123])\b(?!\d)/);
   if (a && !/5599-1$/.test(a[0])) return `5599-${a[1]}`;
   const b = q.match(/15407(?:-1)?\D*(18|26)\b/);

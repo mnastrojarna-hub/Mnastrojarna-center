@@ -569,6 +569,12 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   const inputs = req.inputs.kind === "dirs" ? new CliFileSource(req.inputs.roots, req.inputs.explicit) : memoryFileSource(req.inputs.files);
   // fáze výstupů (export: přestavba / převod / kontrola / zápis – engine/export-job.ts) → průběh hlídače (`--progress`)
   const host: EngineHost = { kernel: st.kernel, files: sink, inputs, ...hostFonts(), pdfjs: () => import("../w25fronta18/node-pdfjs").then((m) => m.nodePdfJs()), now: () => Date.now(), phase: (op, phase) => post({ t: "progress", id, op, phase }) }; // kolo 18: předloha PDF i v CLI
+  let calcAt = 0;
+  host.calc = (op, part) => {
+    if (Date.now() - calcAt < 1000) return;
+    calcAt = Date.now();
+    post({ t: "progress", id, op, index: Math.min(99, Math.floor(part * 100)), total: 100, name: "%" });
+  };
   if (req.out.kind === "dir") {
     const dir = req.out.dir;
     host.unsentReports = unsentFrom(dir);

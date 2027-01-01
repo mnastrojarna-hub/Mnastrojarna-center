@@ -331,6 +331,8 @@ function shareOpt(v: string | true | undefined): false | ShareView {
 export function parseArgs(argv: string[]): CliArgs {
   const [cmd0, ...rest] = argv;
   const cmd = (cmd0 ?? "").toLowerCase();
+  // `mcad run --help`: nápověda příkazu místo chyby „neznámá volba“ (kód 3)
+  if (cmd && rest.some((a) => a === "--help" || a === "-h") && !rest.includes("--")) return { cmd: "help", topic: [], lang: langOpt(parseOpts(rest.includes("--lang") ? ["--lang", rest[rest.indexOf("--lang") + 1] ?? ""] : [], { lang: { kind: "value" } }, "help")) };
   if (!cmd || cmd === "help" || cmd === "--help" || cmd === "-h" || cmd === "nápověda" || cmd === "napoveda") {
     const p = parseOpts(rest, { lang: { kind: "value" } }, "help");
     return { cmd: "help", topic: p.pos, lang: langOpt(p) };
