@@ -315,7 +315,8 @@ got = [wrapper("g4", "part=b", "up", "card=A40"), wrapper("g1b", "part=h3", "sta
        wrapper("g1c", "part=w0", "up", "card=A40"), wrapper("g1c", "status"), wrapper("g1c", "part=c7t", "up"),
        wrapper("g13", "part=a", "up", "card=A40"), wrapper("g13", "status"), wrapper("g13", "part=c", "up"),
        wrapper("g3b", "part=w0", "up", "hours=7"), wrapper("g3b", "status"), wrapper("g3b", "part=w3", "up"),
-       wrapper("g14", "part=w0", "up", "hours=7"), wrapper("g14", "status"), wrapper("g14", "part=w3", "up")]
+       wrapper("g14", "part=w0", "up", "hours=7"), wrapper("g14", "status"), wrapper("g14", "part=w7", "up"), wrapper("g14", "part=w4", "status"),
+       *[wrapper(n, *a) for n in ("g1d", "g17", "g12") for a in (("part=w0", "up", "hours=7"), ("status",), ("part=w3", "up"))]]
 print("--- wrappers:", got)
 must(got[:6] == [(0, "series=g4b args=up card=A40"), (0, "series=g1bh3 args=status"), (0, "series=g2b args=fleet"), (0, "series=g1c7t args=pull"),
                  (0, "series=g4 args=status"), (0, "series=g4a args=pull")] and got[6][0] == 1 and "series=" not in got[6][1] and got[7] == (0, "series=g7 args=up hours=3")
@@ -324,7 +325,10 @@ must(got[:6] == [(0, "series=g4b args=up card=A40"), (0, "series=g1bh3 args=stat
      and got[14:16] == [(0, "series=g1cw0 args=up card=A40"), (0, "series=g1c args=status")] and got[16][0] == 1 and "series=" not in got[16][1]
      and got[17:19] == [(0, "series=g13a args=up card=A40"), (0, "series=g13 args=status")] and got[19][0] == 1 and "series=" not in got[19][1]
      and got[20:22] == [(0, "series=g3bw0 args=up hours=7"), (0, "series=g3b args=status")] and got[22][0] == 1 and "series=" not in got[22][1]
-     and got[23:25] == [(0, "series=g14w0 args=up hours=7"), (0, "series=g14 args=status")] and got[25][0] == 1 and "series=" not in got[25][1],
+     and got[23:25] == [(0, "series=g14w0 args=up hours=7"), (0, "series=g14 args=status")] and got[25][0] == 1 and "series=" not in got[25][1]
+     and got[26] == (0, "series=g14w4 args=status")  # the growing pyramid has five draws (its limits ask for four of five)
+     and all(got[27 + 3 * i: 29 + 3 * i] == [(0, f"series={n}w0 args=up hours=7"), (0, f"series={n} args=status")] and got[29 + 3 * i][0] == 1 and "series=" not in got[29 + 3 * i][1]
+             for i, n in enumerate(("g1d", "g17", "g12"))),
      "each wrapper addresses the part given as its first argument or by its variable, and refuses an unknown part")
 must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")
