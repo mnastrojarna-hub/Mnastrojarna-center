@@ -1,0 +1,19 @@
+cascade,goal,megabytes_all_models,questions,biggest_alone_correct_pct,correct_pct,change_points,ci95_points,bill_vs_biggest,times_cheaper_than_biggest,times_cheaper_than_ordinary_of_same_grade,note,ended_at_step_pct,thresholds_per_half
+Qwen2.5-0.5B_exact+Qwen2.5-1.5B_exact,match,4075.5,1140,63.77,63.68,-0.09,0.3,1.231,0.81,0.81,,9 91,0.95 | 0.90
+Qwen2.5-0.5B_exact+Qwen2.5-1.5B_exact,minus2,4075.5,1140,63.77,61.23,-2.54,1.04,1.016,0.98,0.8,,30 70,0.75 | 0.60
+Qwen2.5-0.5B_exact+Qwen2.5-1.5B_exact,perfect judge,4075.5,1140,63.77,71.49,,,0.822,,,,50 50,
+Qwen2.5-0.5B_exact+Qwen2.5-3B_exact,match,7159.9,1140,69.91,70.0,0.09,0.17,1.087,0.92,0.93,outside,7 93,0.95 | 0.95
+Qwen2.5-0.5B_exact+Qwen2.5-3B_exact,minus2,7159.9,1140,69.91,68.07,-1.84,0.82,0.931,1.07,0.87,,23 77,0.80 | 0.70
+Qwen2.5-0.5B_exact+Qwen2.5-3B_exact,perfect judge,7159.9,1140,69.91,76.14,,,0.662,,,,50 50,
+Qwen2.5-1.5B_exact+Qwen2.5-3B_exact,match,9259.3,1140,69.91,69.39,-0.53,0.54,1.205,0.83,0.78,,30 70,0.75 | 0.98
+Qwen2.5-1.5B_exact+Qwen2.5-3B_exact,minus2,9259.3,1140,69.91,68.25,-1.67,1.51,0.844,1.18,0.98,,66 34,0.55 | 0.55
+Qwen2.5-1.5B_exact+Qwen2.5-3B_exact,perfect judge,9259.3,1140,69.91,76.67,,,0.863,,,,64 36,
+Qwen2.5-0.5B_exact+Qwen2.5-1.5B_exact+Qwen2.5-3B_exact,match,10247.4,1140,69.91,69.47,-0.44,0.57,1.319,0.76,0.72,,7 23 69,0.95 0.75 | 0.95 0.98
+Qwen2.5-0.5B_exact+Qwen2.5-1.5B_exact+Qwen2.5-3B_exact,minus2,10247.4,1140,69.91,67.63,-2.28,1.59,0.923,1.08,0.84,,15 51 34,0.90 0.55 | 0.80 0.55
+Qwen2.5-0.5B_exact+Qwen2.5-1.5B_exact+Qwen2.5-3B_exact,perfect judge,10247.4,1140,69.91,80.79,,,0.696,,,,50 22 29,
+Qwen2.5-0.5B_exact+Qwen2.5-1.5B_exact:reader,match,4075.5,1140,63.77,63.77,0.0,0.0,1.238,0.81,0.81,,8 92,0.85 | 0.85
+Qwen2.5-0.5B_exact+Qwen2.5-1.5B_exact:reader,minus2,4075.5,1140,63.77,62.02,-1.75,0.84,1.098,0.91,0.79,,22 78,0.70 | 0.65
+Qwen2.5-0.5B_exact+Qwen2.5-1.5B_exact:reader,perfect judge,4075.5,1140,63.77,71.49,,,0.822,,,,50 50,
+Qwen2.5-0.5B_exact+Qwen2.5-3B_exact:reader,match,7159.9,1140,69.91,69.91,0.0,0.0,1.123,0.89,0.89,outside,4 96,0.90 | 0.90
+Qwen2.5-0.5B_exact+Qwen2.5-3B_exact:reader,minus2,7159.9,1140,69.91,68.16,-1.75,0.8,0.958,1.04,0.86,,20 80,0.70 | 0.70
+Qwen2.5-0.5B_exact+Qwen2.5-3B_exact:reader,perfect judge,7159.9,1140,69.91,76.14,,,0.662,,,,50 50,

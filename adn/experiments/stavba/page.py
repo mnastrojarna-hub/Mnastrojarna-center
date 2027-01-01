@@ -45,6 +45,39 @@ CS = dict(zip("abstract_algebra anatomy astronomy business_ethics clinical_knowl
               "abstraktní algebra|anatomie|astronomie|etika v podnikání|klinické znalosti|biologie VŠ|chemie VŠ|informatika VŠ|matematika VŠ|medicína VŠ|fyzika VŠ|počítačová bezpečnost|fyzika pojmově|ekonometrie|elektrotechnika|matematika ZŠ|formální logika|fakta o světě|biologie SŠ|chemie SŠ|informatika SŠ|dějiny Evropy|zeměpis|stát a politika|makroekonomie|matematika SŠ|mikroekonomie|fyzika SŠ|psychologie SŠ|statistika|dějiny USA|světové dějiny|stárnutí|lidská sexualita|mezinárodní právo|právní věda|logické klamy|strojové učení|management|marketing|lékařská genetika|různé|morální spory|morální situace|výživa|filosofie|pravěk|účetnictví|právo v praxi|medicína v praxi|psychologie v praxi|vztahy s veřejností|bezpečnostní studia|sociologie|zahraniční politika USA|virologie|světová náboženství".split("|")))
 fields = [dict(id=a, near=b.split(",")) for a, b in (x.split(":") for x in (R / "fields_qwen05_lineup.txt").read_text().strip().split(";"))]
 
+
+def routine_rows(name):
+    """rows of results/routine_<name>.csv as dicts keyed by (model, what, stored cases)"""
+    path = R / f"routine_{name}.csv"
+    return {(r["model"], r["what"], r["stored_cases"].split(".")[0]): r for r in csv.DictReader(open(path))} if path.exists() else {}
+
+
+def bar(rows, key, name, sub, kind, big_mb):
+    r = rows[key]
+    mb, cheaper = float(r["megabytes"]), float(r.get("times_cheaper") or 1)
+    cost = "paměť i výpočet 1× (laťka)" if kind == "line" and cheaper == 1 else f"paměť {num(big_mb / mb, 0)}× menší, výpočet {num(cheaper, 0)}× menší"
+    return dict(name=name, sub=sub, kind=kind, correct=float(r["correct_pct"]), ci=float(r["ci95_points"]), cost=cost)
+
+
+S135, Q05T, Q3 = "HuggingFaceTB/SmolLM2-135M", "Qwen/Qwen2.5-0.5B=16:compensated", "Qwen/Qwen2.5-3B"
+news, requests, spam, taught = routine_rows("news"), routine_rows("requests"), routine_rows("spam"), routine_rows("news_taught")
+routine = []
+if news:
+    routine.append(dict(name="Zprávy do 4 rubrik", note="Novinové zprávy (AG News). Jádro se neučí; směrový vektor zkrácený na 64 čísel je adresa do paměti vyřešených případů, hlasuje 16 nejbližších.", rows=[
+        bar(news, (Q3, "alone, evened", ""), "Qwen 3,1 mld. sám", "jen podle zadání, bez příkladů", "line", 6171.9),
+        bar(news, (Q3, "memory short 64", "1000"), "Qwen 3,1 mld. + paměť 1 000 případů", "velký model se stejnou pamětí", "line", 6171.9),
+        bar(news, (S135, "alone, evened", ""), "jádro 135 mil. samo", "bez paměti", "adn", 6171.9),
+        bar(news, (S135, "memory short 64", "100"), "jádro 135 mil. + paměť 100 případů", "", "adn", 6171.9),
+        bar(news, (S135, "memory short 64", "1000"), "jádro 135 mil. + paměť 1 000 případů", "", "adn", 6171.9),
+        bar(news, (S135, "memory short 64", "10000"), "jádro 135 mil. + paměť 10 000 případů", "", "adn", 6171.9)]))
+if requests:
+    routine.append(dict(name="Zákaznické požadavky (77 druhů)", note="Zprávy zákazníků banky (Banking77). U 77 tříd hlasování sousedů nestačí; směr čte naučená lineární vrstva (čtenář). Jádro se neučí.", rows=[
+        bar(requests, (Q3, "reader", "10000"), "Qwen 3,1 mld. + čtenář, 10 000 případů", "velký model se stejnou zkušeností", "line", 6171.9),
+        bar(requests, (Q05T, "reader", "10000"), "Qwen 0,5 mld. s tabulkou vah + čtenář", "10 000 případů", "adn", 6171.9),
+        bar(requests, (S135, "reader", "10000"), "jádro 135 mil. + čtenář", "10 000 případů", "adn", 6171.9),
+        bar(requests, (S135, "reader", "1000"), "jádro 135 mil. + čtenář", "1 000 případů", "adn", 6171.9),
+        bar(requests, (S135, "memory short 64", "10000"), "jádro 135 mil., jen hlasování sousedů", "10 000 případů, bez čtenáře", "adn", 6171.9)]))
+
 blocks = [
     dict(id="in", x=230, y=8, w=180, h=32, title="Vstup: text", status="good", what="Otázka nebo zadání.", measured="—", next="—"),
     dict(id="core", x=14, y=62, w=412, h=262, title="Centrum řeči (jádro)", status="good",
@@ -138,7 +171,7 @@ patterns = [
 data = dict(stamp="Stav k 31. 12. 2026. Měřeno na 4 procesorových jádrech bez grafické karty. Známka = podíl správných odpovědí v testu 1 140 otázek z 57 oborů.",
             verdict="VERDICT", tiles=[[f"{num(m15)}×", "méně paměti při stejné známce (tabulka vah, model 1,5 mld. vah)"], ["1×", "výpočet: zatím žádná skutečná úspora; strop s dokonalou adresou 1,5×"],
                                       ["9×", "méně paměti na textu oboru (tabulka vah + paměť zkušeností, starší modely)"], ["3,5×", "rozdíl mezi dvěma obyčejnými rodinami jen tréninkem"]],
-            chartNote="Číslo u oranžového bodu je počet hodnot v tabulce u modelu 0,5 mld. Šedý kroužek je běžná 4bitová mřížka pro srovnání.", points=points, blocks=blocks, arrows=arrows, setups=setups, combos=combos, fields=fields, cs=CS, patterns=patterns)
+            chartNote="Číslo u oranžového bodu je počet hodnot v tabulce u modelu 0,5 mld. Šedý kroužek je běžná 4bitová mřížka pro srovnání.", points=points, routine=routine, blocks=blocks, arrows=arrows, setups=setups, combos=combos, fields=fields, cs=CS, patterns=patterns)
 text = json.dumps(data, ensure_ascii=False)
 for key, value in json.loads((R / "page_texts.json").read_text()).items():
     assert key in text, key

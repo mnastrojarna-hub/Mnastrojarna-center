@@ -1,0 +1,2 @@
+model,stored_numbers,mb_at_16_bits,madds_per_token,questions,correct_pct,se_pct,prob_correct,pieces,bpb,seconds
+microsoft/bitnet-b1.58-2B-4T,2412820480,4825.6,2412380160,1140,55.79,1.47,0.4941,60,1.0391,432

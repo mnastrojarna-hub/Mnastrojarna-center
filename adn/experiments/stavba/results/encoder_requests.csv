@@ -1,0 +1,17 @@
+task,model,what,stored_cases,megabytes,items,correct_pct,ci95_points,bill_vs_big,times_cheaper,note,seconds
+requests,sentence-transformers/all-MiniLM-L6-v2,memory whole vector,100,45.5,1000,11.7,1.99,0.0027,372.7,tokens per item 15,101
+requests,sentence-transformers/all-MiniLM-L6-v2,memory short 64,100,45.4,1000,11.3,1.96,0.0027,372.8,tokens per item 15,101
+requests,sentence-transformers/all-MiniLM-L6-v2,memory whole vector,1000,46.2,1000,67.8,2.9,0.0027,371.9,tokens per item 15,101
+requests,sentence-transformers/all-MiniLM-L6-v2,memory short 64,1000,45.6,1000,66.9,2.92,0.0027,372.7,tokens per item 15,101
+requests,sentence-transformers/all-MiniLM-L6-v2,reader,1000,45.5,1000,84.3,2.26,0.0027,372.8,,102
+requests,sentence-transformers/all-MiniLM-L6-v2,memory whole vector,10000,53.1,1000,90.5,1.82,0.0027,364.3,tokens per item 15,102
+requests,sentence-transformers/all-MiniLM-L6-v2,memory short 64,10000,46.7,1000,89.6,1.89,0.0027,371.4,tokens per item 15,102
+requests,sentence-transformers/all-MiniLM-L6-v2,reader,10000,45.5,1000,92.9,1.59,0.0027,372.8,,103
+requests,intfloat/multilingual-e5-small,memory whole vector,100,235.4,1000,9.9,1.85,0.0066,152.6,tokens per item 19,223
+requests,intfloat/multilingual-e5-small,memory short 64,100,235.3,1000,10.4,1.89,0.0066,152.6,tokens per item 19,223
+requests,intfloat/multilingual-e5-small,memory whole vector,1000,236.1,1000,63.0,2.99,0.0066,152.5,tokens per item 19,223
+requests,intfloat/multilingual-e5-small,memory short 64,1000,235.4,1000,61.1,3.02,0.0066,152.6,tokens per item 19,223
+requests,intfloat/multilingual-e5-small,reader,1000,235.4,1000,81.2,2.42,0.0066,152.6,,223
+requests,intfloat/multilingual-e5-small,memory whole vector,10000,243.0,1000,89.1,1.93,0.0066,151.2,tokens per item 19,224
+requests,intfloat/multilingual-e5-small,memory short 64,10000,236.6,1000,86.2,2.14,0.0066,152.4,tokens per item 19,224
+requests,intfloat/multilingual-e5-small,reader,10000,235.4,1000,92.1,1.67,0.0066,152.6,,225
