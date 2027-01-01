@@ -48,6 +48,8 @@ export function throughWall(g: PartGeom, f: HoleF): boolean {
     const e = at(c, t);
     const onFlat = flat.some((q) => q.circles.some((o) => Math.abs(o.r - c.r) < 1e-3 && Math.hypot(o.c[0] - e[0], o.c[1] - e[1], o.c[2] - e[2]) < tol));
     if (onFlat) flats++;
+    // válec končí přesně v zadané hloubce a není tam rovina = hrot po vrtáku (kužel s jedinou kružnicí výtah mezi kužely nemá)
+    else if (Math.abs(Math.abs(t - t0(c)) - f.depth) < tol) return false;
     // ústí do příčného vývrtu = díra do dutiny, ne skrz stěnu ven
     else if (g.cyls.some((o) => !o.ext && !parallel(o.dir, c.dir) && Math.abs(o.r - c.r) > 1e-3 && offAxis(o, e) < o.r + c.r)) return false;
   }

@@ -3,6 +3,7 @@ import { tr } from "../i18n";
 import type { KernelApi } from "../engine/kernel";
 import type { CadDoc, MeshData } from "../types";
 import { fluidOf, PATM, soundOf, type Fluid } from "../w28potrubi/fluid";
+import { watched } from "../w28hlaseni/quiet";
 import { runApart, TunnelInput, type Budget } from "../w28tunel/request";
 import type { ChannelOut, ChannelReq, Port } from "./job";
 import { openingsOf, type Opening } from "./openings";
@@ -82,4 +83,4 @@ export function channelReq(c: ChannelRunCmd, f: Fluid, b: Cavity, o: Budget): Ch
   return { tri: b.tri, face: b.face, openings: b.openings, ports, rho: f.rho, mu: f.mu, quality: c.quality, bytes: o.bytes, seconds: o.seconds[c.quality] };
 }
 export const runChannel = (q: ChannelReq, o: { signal?: AbortSignal; progress?: (part: number) => void } = {}): Promise<ChannelOut> =>
-  runApart(q, "channel", () => new Worker(new URL("./channel.worker.ts", import.meta.url), { type: "module" }), async (w) => (await import("./job")).channel(q, w), o);
+  runApart(q, "channel", () => watched(new Worker(new URL("./channel.worker.ts", import.meta.url), { type: "module" }), "channel"), async (w) => (await import("./job")).channel(q, w), o);

@@ -5198,6 +5198,7 @@ Model nemění. Nejdřív vypište otvory příkazem `proudění otvory`, čísl
 
 ```
 proudění otvory
+proudění voda 20 vstup 1 průtok 6 l/min výstup 2
 proudění olej 46 40 vstup 1 průtok 20 l/min výstup 2 výstup 3 dovoleno 0,5 bar
 ```
 

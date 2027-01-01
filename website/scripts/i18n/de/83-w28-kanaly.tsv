@@ -76,3 +76,7 @@ zazátkované otvory: {0}	verschlossene Öffnungen: {0}
 Ztracený výkon	Verlustleistung
 ztráta je přes desetinu tlaku vzduchu, ten se cestou rozepne – výpočet s tím nepočítá	der Verlust übersteigt ein Zehntel des Luftdrucks, die Luft dehnt sich unterwegs aus – das berücksichtigt die Berechnung nicht
 ztráta: hrubší síť {0}, jemnější {1} ({2} a {3} ok na nejužší otvor)	Verlust: gröberes Gitter {0}, feineres {1} ({2} und {3} Zellen in der engsten Öffnung)
+#!dynamic
+proudění v dílu nevyhovuje: {0}	die Strömung im Teil erfüllt die Vorgabe nicht: {0}
+proudění v dílu – pozor: {0}	Strömung im Teil – Achtung: {0}
+Proudění uvnitř dílu (proudění …)	Strömung im Teil (strömung …)

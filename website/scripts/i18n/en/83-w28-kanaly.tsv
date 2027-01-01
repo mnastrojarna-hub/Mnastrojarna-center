@@ -76,3 +76,7 @@ zazátkované otvory: {0}	plugged openings: {0}
 Ztracený výkon	Lost power
 ztráta je přes desetinu tlaku vzduchu, ten se cestou rozepne – výpočet s tím nepočítá	the loss is over a tenth of the air pressure, the air expands on the way – the calculation does not include this
 ztráta: hrubší síť {0}, jemnější {1} ({2} a {3} ok na nejužší otvor)	loss: coarser grid {0}, finer {1} ({2} and {3} cells across the narrowest opening)
+#!dynamic
+proudění v dílu nevyhovuje: {0}	the flow in the part does not meet the requirement: {0}
+proudění v dílu – pozor: {0}	flow in the part – caution: {0}
+Proudění uvnitř dílu (proudění …)	Flow inside a part (flow …)
