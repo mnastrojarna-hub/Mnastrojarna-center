@@ -35,7 +35,7 @@ import { GEARS2 } from "./gears2";
 import { LINEAR } from "./linear";
 import { MOLD_PARTS } from "./mold-parts";
 import { MOLD2 } from "./mold2";
-import { metric, norm } from "./parse-util";
+import { metric, norm, nums } from "./parse-util";
 import { PINS } from "./pins";
 import { PINS2 } from "./pins2";
 import { PIPING } from "./piping";
@@ -149,12 +149,12 @@ function withNote(doc: CadDoc, f: Family): CadDoc {
 const numbers = (s: string) => (s.replace(/(\d),(?=\d)/g, "$1.").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 /**
  * LT28-19: číslo z dotazu, které vybraný kus nikde nemá („KM 28“ → matice M8, „kuželíkové ložisko 140“ → 30206).
- * Srovnává se s označením, hodnotami, normami a řádkem tabulky velikostí; null = všechna čísla sedí.
+ * Srovnává se s označením, hodnotami, normami a klíčem řádku tabulky (jiný rozměr řádku – Ø16 u podložky 8 – hledanou velikost nepotvrzuje); null = všechna čísla sedí.
  */
 export function strayNumber(query: string, r: SearchResult): number | null {
   const size = r.family.sizes;
   const row = size?.rows.find((x) => String(x[size.key]) === String(r.values[size.key]));
-  const known = new Set(numbers([r.designation, r.family.name, ...r.family.standards, ...Object.values(r.values).map(String), row ? JSON.stringify(row) : ""].join(" ")));
+  const known = new Set(numbers([r.designation, r.family.name, ...r.family.standards.map((x) => x.replace(/-\d+/g, "")), ...Object.values(r.values).map(String), row ? String(row[size!.key]) : ""].join(" ")));
   // pevnostní třída a druh oceli rozměr nejsou (M8x30 8.8, A2-70)
   const sizes = query.replace(/(?:^|\s)(?:4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|9\.8|10\.9|12\.9|[aA][245]-?(?:50|70|80)?)(?=\s|$)/g, " ");
   return numbers(sizes).find((n) => !known.has(n)) ?? null;
@@ -164,6 +164,9 @@ export function strayNumber(query: string, r: SearchResult): number | null {
 export function makeFromText(query: string): { doc: CadDoc; result: SearchResult } | null {
   const r = search(query, 1)[0];
   if (!r || r.score < 0.3 || r.missing || strayNumber(query, r) !== null) return null; // jiný rozměr místo hledaného se potichu nevloží
+  // číslo v dotazu, ze kterého rodina žádný rozměr nepřečetla („EN 10255 2“) – hodnoty by byly jen výchozí
+  const q = norm(query);
+  if (nums(q).length && !Object.keys(r.family.parse?.(q)?.values ?? {}).length) return null;
   return { doc: makeStandard(r.family, r.values), result: r };
 }
 

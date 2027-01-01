@@ -3,7 +3,7 @@ import { tr } from "../i18n";
 import { uid, type Feature, type Vec2 } from "../types";
 import { has, nums } from "./parse-util";
 import type { Family } from "./types";
-import { box, cyl, part, revolveProfile, str, tube } from "./util";
+import { box, part, revolveProfile, str, tube } from "./util";
 
 /** DIN 981 / ISO 2982-2: označení, závit d×P, D3 (vnější), D4 (čelo), B (šířka), b (drážka), h (hloubka drážky). */
 const KM_ROWS = `
@@ -154,7 +154,6 @@ export const bearingLockWasher: Family = {
       tube("Podložka", D4, D1, t, 0, "new"),
       tooth,
       { id: uid(), name: tr("Zuby"), type: "pattern", featureId: tooth.id, kind: "circular", count: n, angle: 360, axis: "Z", center: [0, 0, 0] },
-      cyl(tr("Díra"), D1, t + 2, -1, "cut"),
       box(tr("Jazýček"), [D1 / 2 + E / 4 - tip, E, t], [-(D1 / 2 + E / 4 + tip) / 2, 0, t / 2], "add"),
     ];
     return part(tr("Podložka {0} DIN 5406", code), "ocel", f, `DIN 5406 – ${code}`, "#9aa4ae");
