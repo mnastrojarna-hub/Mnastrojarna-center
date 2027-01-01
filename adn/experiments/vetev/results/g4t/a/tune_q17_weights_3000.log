@@ -1,0 +1,6 @@
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:  20%|█▉        | 62/311 [00:00<00:00, 587.40it/s]Loading weights:  39%|███▉      | 121/311 [00:00<00:00, 534.31it/s]Loading weights:  61%|██████▏   | 191/311 [00:00<00:00, 604.65it/s]Loading weights:  81%|████████▏ | 253/311 [00:00<00:00, 603.23it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 631.10it/s]
+23:01:54 examples 6000 | mean length of a prompt in pieces 50.3 | batch 32 | trained numbers 17432576
+23:02:10 step 28 of 562 | loss 1.9759 | minutes 0.6
+23:02:24 step 56 of 562 | loss 1.4221 | minutes 0.8
+23:02:38 step 84 of 562 | loss 1.3487 | minutes 1.1
+23:02:53 step 112 of 562 | loss 1.3334 | minutes 1.3
