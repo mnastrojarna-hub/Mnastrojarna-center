@@ -60,6 +60,9 @@ PLAN["g1cw0"] = PLAN["g1cw1"] = PLAN["g1cw2"] = PLAN["g1c"]
 # G1d: the same world with a generator of its own for every part; the same number of things, a different amount to remember
 PLAN["g1d"] = (["adn/gpu/run1d.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out *.settled")
 PLAN["g1dw0"] = PLAN["g1dw1"] = PLAN["g1dw2"] = PLAN["g1d"]
+# G17: a weight with several values by the kind of question (the direction coefficient chosen by the query)
+PLAN["g17"] = (["adn/gpu/run17.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out *.settled")
+PLAN["g17w0"] = PLAN["g17w1"] = PLAN["g17w2"] = PLAN["g17"]
 # g13: a pyramid whose levels were taught to say "sure / unsure" (run13.sh: the Qwen1.5 models with 0.5 to 14 billion weights,
 # unmodified and tuned, answer the MMLU questions); on two machines g13a takes the model with 14 billion weights, g13b the rest
 PLAN["g13"] = (["adn/gpu/run13.sh", "adn/gpu/g13.py", "adn/gpu/g1.py"], "g13_*.json *.log")

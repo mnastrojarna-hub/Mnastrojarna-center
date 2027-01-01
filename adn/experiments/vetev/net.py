@@ -14,6 +14,12 @@ What can be switched on (docs/15-adn-r-vyzkumna-vetev.md):
                    different size of numbers.  As with table=K, the network keeps an exact hidden copy of each weight
                    that decides where the group points; the computation uses the table entries; the copies, the table
                    and the scales are all learned.  G=1, K=3 is "three values of a weight".
+  sets=K set_by=each|first|cell   the direction coefficient chosen by the query (series G17; the owner's first idea in
+                   its trained form): the stored weights of the middle layer stay one, and each of K learned sets holds a
+                   coefficient for every column of its two matrices, so one stored weight has K effective values.  A
+                   token's set is chosen by a small learned pointer in every block (each), once by the first block for
+                   all blocks (first), or it is given from outside by the memory cell that was read (cell).  set_soft=1
+                   mixes the sets by the pointer's weights instead of taking one.  A set costs d + hidden numbers a block.
   groups=G active=A   the middle layer of each block is G groups of neurons; a small learned pointer (G numbers per
                    token) picks A of them and only those are computed.  The pointer is learned with the network; a
                    small extra loss keeps all groups in use.
@@ -200,6 +206,20 @@ class Block(nn.Module):
         self.w1, self.w2, self.b1 = Mat(h, d, k, **book), Mat(d, h, k, 0.02 / math.sqrt(2 * c["layers"]), **book), nn.Parameter(t.zeros(h))
         self.pointer = nn.Parameter(t.randn(max(c["groups"], 1), d) * 0.02)
         self.mode, self.fill, self.extra = "learned" if c["groups"] else "dense", 0.0, 0.0
+        if c.get("sets"):
+            assert not c["groups"], "the direction coefficient is written for the dense middle layer"
+            self.set_gain = nn.Parameter(t.zeros(c["sets"], d + h))  # coefficient = 1 + this: all sets start as the stored weights
+            if c.get("set_by", "each") != "cell":
+                self.set_pointer = nn.Parameter(t.randn(c["sets"], d) * 0.02)
+
+    def choose(self, x):
+        """tokens x sets: the set of each token.  One set a token; the gradient passes as if the choice were soft."""
+        soft = F.softmax(x @ self.set_pointer.T, dim=1)
+        used = t.bincount(soft.detach().argmax(1), minlength=soft.shape[1]).to(soft.dtype) / len(soft)
+        self.extra = soft.shape[1] * (used * soft.mean(0)).sum()  # small when the tokens are spread over the sets (the loss may add it)
+        if self.c.get("set_soft"):
+            return soft
+        return F.one_hot(soft.argmax(1), soft.shape[1]).to(soft.dtype) + soft - soft.detach()
 
     def attention(self, x):
         b, n, d = x.shape
@@ -207,9 +227,12 @@ class Block(nn.Module):
         y = F.scaled_dot_product_attention(q, k, v, is_causal=True)
         return y.transpose(1, 2).reshape(b, n, d) @ self.proj.get().T
 
-    def middle(self, x):
-        """x: tokens x width"""
+    def middle(self, x, pick=None):
+        """x: tokens x width; pick: tokens x sets (the direction coefficient), or None"""
         w1, w2, g, a = self.w1.get(), self.w2.get(), self.c["groups"], self.c["active"]
+        if pick is not None:  # the same stored weights, their columns multiplied by the coefficients of the chosen set
+            gain = 1 + pick @ self.set_gain
+            return (F.gelu((x * gain[:, : x.shape[1]]) @ w1.T + self.b1) * gain[:, x.shape[1] :]) @ w2.T
         if self.mode == "dense":
             return F.gelu(x @ w1.T + self.b1) @ w2.T
         size = w1.shape[0] // g
@@ -240,9 +263,14 @@ class Block(nn.Module):
         self.extra = g * (used * F.softmax(scores, dim=1).mean(0)).sum()
         return out
 
-    def forward(self, x):
+    def forward(self, x, pick=None):
+        """-> the output, and the choice of sets made here (None when it was given or there are no sets)"""
         x = x + self.attention(self.n1(x))
-        return x + self.middle(self.n2(x).reshape(-1, x.shape[2])).reshape(x.shape)
+        y, chosen = self.n2(x).reshape(-1, x.shape[2]), None
+        if pick is None and hasattr(self, "set_pointer"):
+            pick = chosen = self.choose(y)
+        self.picked = pick
+        return x + self.middle(y, pick).reshape(x.shape), chosen
 
 
 class Net(nn.Module):
@@ -254,6 +282,10 @@ class Net(nn.Module):
         book = dict(book=self.book, own=shape if shape[1] and not c.get("shared", 1) else None)
         self.words, self.place = Mat(VOCAB, c["d"], c["table"], **book), nn.Parameter(t.randn(CTX, c["d"]) * 0.02)
         self.blocks, self.norm = nn.ModuleList(Block(c, **book) for _ in range(c["layers"])), nn.LayerNorm(c["d"])
+        self.cells = None  # set_by=cell: a function ids -> the memory cell of every token (-1: none), given by the world
+        if c.get("sets") and c.get("set_by", "each") == "first":
+            for b in self.blocks[1:]:
+                del b.set_pointer
 
     def mats(self):
         return [m for m in self.modules() if isinstance(m, Mat)]
@@ -285,8 +317,14 @@ class Net(nn.Module):
     def hidden(self, ids, w=None):
         w = self.words.get() if w is None else w
         x = w[ids] + self.place[: ids.shape[1]]
+        pick, first = None, self.c.get("sets") and self.c.get("set_by", "each") == "first"
+        if self.c.get("sets") and self.c.get("set_by", "each") == "cell":
+            cell = self.cells(ids).reshape(-1)
+            pick = F.one_hot(cell.clamp(min=0), self.c["sets"]).to(x.dtype) * (cell >= 0)[:, None]
         for b in self.blocks:
-            x = b(x)
+            x, chosen = b(x, pick)
+            if first and pick is None:
+                pick = chosen  # the first block chooses for all the blocks
         return self.norm(x)
 
     def forward(self, ids):
@@ -301,7 +339,9 @@ class Net(nn.Module):
         bits = sum(m.bits() for m in self.mats()) + 16 * (plain + (c["layers"] * c["groups"] * c["d"] if sparse else 0))
         share = c["active"] / c["groups"] if sparse else 1.0
         per_block = 4 * c["d"] ** 2 + 2 * CTX * c["d"] + 2 * c["d"] * c["hidden"] * share + (c["groups"] * c["d"] if sparse else 0)
-        return bits / 8e6, c["layers"] * per_block + VOCAB * c["d"]
+        sets = c.get("sets", 0)  # choosing a set (a pointer of sets x d where there is one) and multiplying by its coefficients
+        pointers = sum(hasattr(b, "set_pointer") for b in self.blocks)
+        return bits / 8e6, c["layers"] * per_block + VOCAB * c["d"] + (pointers * sets * c["d"] + c["layers"] * (c["d"] + c["hidden"]) if sets else 0)
 
 
 def batches(data, batch, first, steps, seed):

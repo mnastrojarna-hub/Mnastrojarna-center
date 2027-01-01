@@ -43,11 +43,13 @@ DEFAULT = dict(world2.DEFAULT, things=20_000, rules=96, areas=8, alike=0.5, fres
 class Areas(World):
     def __init__(self, c):
         super().__init__(c)
-        rng, n = np.random.default_rng(5000 + c["world"]), c["areas"]
-        share = 1.0 + np.arange(n) % 4  # areas of uneven size: 1, 2, 3, 4, 1, 2 ...
-        self.area = np.sort(rng.choice(n, self.R, p=share / share.sum()))  # the area of every rule
-        base = rng.integers(0, V, (n, V, V))
-        self.table = np.where(rng.random((self.R, V, V)) < c["alike"], base[self.area], self.table)
+        n = c["areas"]
+        if not c.get("split"):  # with split=1 the world of world2.py has made the areas itself
+            rng = np.random.default_rng(5000 + c["world"])
+            share = 1.0 + np.arange(n) % 4  # areas of uneven size: 1, 2, 3, 4, 1, 2 ...
+            self.area = np.sort(rng.choice(n, self.R, p=share / share.sum()))  # the area of every rule
+            base = rng.integers(0, V, (n, V, V))
+            self.table = np.where(rng.random((self.R, V, V)) < c["alike"], base[self.area], self.table)
         self.fresh = self.area >= n - c["fresh"]
         self.pool = dict(old=np.nonzero(~self.fresh)[0], new=np.nonzero(self.fresh)[0], all=np.arange(self.R))
 
