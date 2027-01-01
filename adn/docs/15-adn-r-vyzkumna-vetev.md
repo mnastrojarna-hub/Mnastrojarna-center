@@ -1995,3 +1995,91 @@ výpočet. V doplnění se na polovině otázek vybere i to, která patra pod vr
 - **Vložená rodina je výhodnější než modely zvlášť** (2,0× proti 1,5×), protože neplatí za patra, která otázku
   jen poslala dál. To podporuje převzatý díl E1 až E5 v plánu stavby.
 
+
+## 15. Série G13: pyramida s naučeným „vím / nevím“ na velké rodině
+
+Požadavek majitele (1. 1. 2027): pyramida se nedá dopočítat, model se ji musí naučit; největší účinek čeká
+u velkého modelu se širokým záběrem. Skripty: [`gpu/g13.py`](../gpu/g13.py) (karta), tabulka
+[`experiments/vetev/pyramid_trained.py`](../experiments/vetev/pyramid_trained.py).
+
+### Proč
+
+Kapitola 14 ukázala na neupravených modelech rodiny Qwen1.5: strop úspory u vrcholu 110 mld. vah je 7,6× až
+11,1×, ale prostý práh na jistotě z něj vytěží 1,5×. Brzdou je, že menší model neví, kdy neví. Tahle série
+menší patra učí říkat „jsem si jistý / nejsem“ a měří, kolik ze stropu se tím získá a jak to roste s velikostí
+vrcholu.
+
+### Co je převzaté a co nové
+
+- **Převzaté jako fakt, neměří se znovu** ([plán stavby](16-plan-stavby.md), E13 až E19, C12): signál „jsem si
+  jistý / nejsem“ doučený do modelu stačí k tomu, aby model s 8 mld. vah předal modelu se 70 mld. jen 39 % otázek
+  místo 90 % (Self-REF); patra s naučeným výstupem dají zhruba 2× do 13 mld. vah; přišroubování předávání na
+  hotové modely bez učení skoro nic nedá; víc než dvě patra s prostou jistotou nepřidají (118 ze 135 srovnání).
+  Recept doučení je převzatý ze Self-REF (malé přídavné váhy ve všech vrstvách, dva nové výstupní znaky „jistý“
+  a „nejistý“ za odpovědí, učí se na vlastních odpovědích modelu; špatná odpověď se neučí, jen její „nejistý“).
+- **Nové** (díry E-10 až E-14 plánu stavby): (1) jak skutečná úspora s naučeným signálem roste s velikostí
+  vrcholu v jedné rodině od 0,5 do 110 mld. vah; (2) víc než dvě patra, každé s vlastním naučeným signálem;
+  (3) rozklad, co dělá lepší odpověď a co lepší signál, a jestli stačí malá hlava na zamčeném modelu.
+
+### Jak je to postavené
+
+- **Otázky a vrcholy** jako v kapitole 14: 14 042 otázek MMLU v 57 oborech; odpovědi vrcholů (14, 32, 72
+  a 110 mld. vah, **neupravené veřejné modely**) z veřejných záznamů. Velké modely se nepouštějí.
+- **Patra pod vrcholem** pouštíme sami: Qwen1.5 s 0,5 / 1,8 / 4 / 7 / 14 mld. vah. Každé patro ve dvou podobách:
+  **neupravené** a **doučené** (naše úprava převzatým receptem).
+- **Čisté učení:** otázky se rozdělí na dvě poloviny po oborech. Model doučený na první polovině odpovídá na
+  druhou a naopak, takže každou otázku hodnotí model, který ji při učení neviděl. Křivka učení se sleduje na
+  1 531 otázkách, které v učení ani v měření nejsou.
+- **Pět podob signálu u každého patra:**
+
+  | podoba | odpovídá | jistotu dává | co je učené |
+  |---|---|---|---|
+  | prostá | neupravený model | odstup dvou nejlepších možností | nic |
+  | hlava | neupravený model | malá hlava na jeho vnitřním stavu | jen hlava, model zamčený |
+  | signál na neupravené odpovědi | neupravený model | doučený model (ohodnotí cizí odpověď) | signál; odpovědi stejné jako u prosté |
+  | doučený, odstup | doučený model | odstup dvou nejlepších možností | odpovědi |
+  | **doučený, naučený signál** | doučený model | jeho znak „jistý / nejistý“ | odpovědi i signál (celý převzatý recept) |
+
+- **Pyramida, prahy, účtování, úspora** přesně jako v kapitole 14 (stejné dvě poloviny otázek pro prahy a pro
+  měření, povolená ztráta 1 bod a půl bodu, hlavní účtování „modely zvlášť“, vedle něj „vložená rodina“).
+  Naučený signál stojí jeden znak navíc za odpovědí (méně než 1 % výpočtu patra) a neúčtuje se.
+- Cena: dvě karty se 48 GB asi na 6 hodin, odhadem 5 USD.
+
+### Meze určené předem (zapsáno 1. 1. 2027 před prvním během)
+
+| | Tvrzení | Mez |
+|---|---|---|
+| V1 | Převzatý díl funguje i v této rodině (podmínka pro zbytek). | dvojice 14 mld. → 110 mld., povolená ztráta 1 bod: doučené patro s naučeným signálem si nechá aspoň o 10 bodů víc otázek než neupravené patro s prostou jistotou |
+| V2 | Naučená pyramida vytěží ze stropu výrazně víc. | vrchol 110 mld., vybraná patra, modely zvlášť, povolená ztráta 1 bod: úspora s doučenými patry aspoň 1,5× větší než s týmiž patry neupravenými, při změřené ztrátě nejvýš 1,5 bodu |
+| V3 | Čím větší vrchol, tím víc naučená pyramida šetří. | úspora naučené pyramidy s vrcholem 110 mld. je aspoň 2× větší než s vrcholem 14 mld. (účtování a ztráta jako V2) |
+| V4 | Víc pater má cenu, když má každé vlastní naučený signál. | vrchol 110 mld.: nejlepší naučená pyramida s aspoň dvěma patry pod vrcholem ušetří aspoň o 10 % víc než nejlepší naučená dvojice |
+| V5 | Řádová úspora je na dosah. | vrchol 110 mld., doučená patra, modely zvlášť: aspoň 3× při změřené ztrátě nejvýš 1 bod |
+| V6 | Šíře témat: v části oborů stačí malá patra. | podíl otázek, které vyřídí patra do 7 mld. vah, se mezi pětinou nejlehčích a pětinou nejtěžších oborů liší aspoň o 30 bodů |
+| V7 | Učení signálu nezhorší odpovědi (pojistka). | doučené patro není v žádné velikosti o víc než 1 bod horší než neupravené |
+
+Vedle mezí se vypíše rozklad (bez meze): kolik z rozdílu mezi prostou a naučenou podobou dělá lepší odpověď
+(doučený, odstup) a kolik lepší signál (signál na neupravené odpovědi; hlava na zamčeném modelu).
+
+### Co se stane po sérii
+
+- **V1 a V2 vyjdou:** naučený signál „vím / nevím“ se stává povinnou součástí každého patra pyramidy
+  (předpis U24) a další krok je totéž uvnitř jedné vložené sítě a pyramida po oborech bez stropu na počet dílů
+  (série G14).
+- **V2 nevyjde:** zavírá se jen tato konfigurace (modely učené zvlášť, doučení hotových modelů malými
+  přídavnými váhami, otázky s výběrem ze čtyř možností). Učení pater od začátku zavřené není.
+
+### Co série říct může a co ne
+
+- Může říct, jestli naučené „vím / nevím“ posune skutečnou úsporu pyramidy ke stropu a jestli ta úspora roste
+  s velikostí vrcholu, na 14 042 otázkách z 57 oborů a s vrcholem až 110 mld. vah.
+- Patra jsou hotové modely doučené zvlášť, ne jedna síť učená jako pyramida od začátku. Učení od začátku
+  v tomto měřítku je převzaté z cizích prací (do 13 mld. vah); tady se měří doučení.
+- Doučený model viděl otázky stejného druhu (jiné než měřené), takže odpovídá o něco líp než neupravený; vrchol
+  doučený není. Proto je vedle hlavní podoby i podoba „signál na neupravené odpovědi“, kde se odpovědi nemění.
+- Vrcholy odpovídaly s pěti příklady v zadání (cizí záznamy), naše patra bez příkladů. Každé patro je ale
+  pevný systém a ztráta se měří proti vrcholu tak, jak je zaznamenán.
+- Otázky mají výběr ze čtyř možností a jsou školní a odborné; kódování, řemesla ani běžný rozhovor v nich nejsou.
+
+### Výsledky
+
+Zatím žádné; série se připravuje (zkouška v malém na procesoru, potom karta).
