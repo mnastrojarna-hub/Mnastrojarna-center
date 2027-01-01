@@ -1,94 +1,94 @@
 task,model,what,stored_cases,megabytes,items,correct_pct,ci95_points,bill_vs_last_model,times_cheaper,note,seconds
-spam,HuggingFaceTB/SmolLM2-135M,alone,,269.0,1000,52.9,3.1,0.047,21.47,answers per class 27 973,26
-spam,HuggingFaceTB/SmolLM2-135M,"alone, evened",,269.0,1000,55.1,3.08,0.047,21.47,answers per class 513 487,26
-spam,HuggingFaceTB/SmolLM2-135M,memory whole vector,100,269.1,1000,89.6,1.89,0.047,21.47,,197
-spam,HuggingFaceTB/SmolLM2-135M,memory short 64,100,269.0,1000,89.8,1.88,0.047,21.47,,197
-spam,HuggingFaceTB/SmolLM2-135M,memory whole vector,1000,270.2,1000,91.8,1.7,0.047,21.47,,197
-spam,HuggingFaceTB/SmolLM2-135M,memory short 64,1000,269.2,1000,92.3,1.65,0.047,21.47,,197
-spam,HuggingFaceTB/SmolLM2-135M,reader,1000,269.0,1000,93.9,1.48,0.047,21.47,,198
-spam,HuggingFaceTB/SmolLM2-135M,memory whole vector,5000,274.8,1000,94.4,1.43,0.047,21.47,,198
-spam,HuggingFaceTB/SmolLM2-135M,memory short 64,5000,269.7,1000,94.6,1.4,0.047,21.47,,198
-spam,HuggingFaceTB/SmolLM2-135M,reader,5000,269.0,1000,95.1,1.34,0.047,21.47,,200
-spam,HuggingFaceTB/SmolLM2-360M,alone,,723.6,1000,50.7,3.1,0.125,7.98,answers per class 3 997,115
-spam,HuggingFaceTB/SmolLM2-360M,"alone, evened",,723.6,1000,46.4,3.09,0.125,7.98,answers per class 504 496,115
-spam,HuggingFaceTB/SmolLM2-360M,memory whole vector,100,723.8,1000,84.4,2.25,0.125,7.98,,955
-spam,HuggingFaceTB/SmolLM2-360M,memory short 64,100,723.7,1000,85.0,2.21,0.125,7.98,,955
-spam,HuggingFaceTB/SmolLM2-360M,memory whole vector,1000,725.6,1000,92.6,1.62,0.125,7.98,,955
-spam,HuggingFaceTB/SmolLM2-360M,memory short 64,1000,723.8,1000,92.8,1.6,0.125,7.98,,955
-spam,HuggingFaceTB/SmolLM2-360M,reader,1000,723.6,1000,96.4,1.16,0.125,7.98,,956
-spam,HuggingFaceTB/SmolLM2-360M,memory whole vector,5000,733.2,1000,94.5,1.41,0.125,7.98,,956
-spam,HuggingFaceTB/SmolLM2-360M,memory short 64,5000,724.3,1000,94.2,1.45,0.125,7.98,,956
-spam,HuggingFaceTB/SmolLM2-360M,reader,5000,723.6,1000,97.4,0.99,0.125,7.98,,957
-spam,Qwen/Qwen2.5-0.5B=16:compensated,alone,,261.7,1000,52.5,3.1,0.16,6.25,answers per class 389 611,61
-spam,Qwen/Qwen2.5-0.5B=16:compensated,"alone, evened",,261.7,1000,52.5,3.1,0.16,6.25,answers per class 509 491,61
-spam,Qwen/Qwen2.5-0.5B=16:compensated,memory whole vector,100,261.9,1000,74.5,2.7,0.16,6.25,,363
-spam,Qwen/Qwen2.5-0.5B=16:compensated,memory short 64,100,261.7,1000,75.0,2.69,0.16,6.25,,363
-spam,Qwen/Qwen2.5-0.5B=16:compensated,memory whole vector,1000,263.5,1000,87.7,2.04,0.16,6.25,,363
-spam,Qwen/Qwen2.5-0.5B=16:compensated,memory short 64,1000,261.8,1000,89.3,1.92,0.16,6.25,,363
-spam,Qwen/Qwen2.5-0.5B=16:compensated,reader,1000,261.7,1000,94.3,1.44,0.16,6.25,,363
-spam,Qwen/Qwen2.5-0.5B=16:compensated,memory whole vector,5000,270.7,1000,92.0,1.68,0.16,6.25,,363
-spam,Qwen/Qwen2.5-0.5B=16:compensated,memory short 64,5000,262.4,1000,92.3,1.65,0.16,6.25,,363
-spam,Qwen/Qwen2.5-0.5B=16:compensated,reader,5000,261.7,1000,95.4,1.3,0.16,6.25,,364
-spam,Qwen/Qwen2.5-1.5B,alone,,3087.4,1000,53.2,3.09,0.5,2.0,answers per class 28 972,210
-spam,Qwen/Qwen2.5-1.5B,"alone, evened",,3087.4,1000,68.1,2.89,0.5,2.0,answers per class 439 561,210
+spam,HuggingFaceTB/SmolLM2-135M,alone,,269.0,1000,52.9,3.1,0.0409,24.43,answers per class 27 973,26
+spam,HuggingFaceTB/SmolLM2-135M,"alone, evened",,269.0,1000,55.1,3.08,0.0409,24.43,answers per class 513 487,26
+spam,HuggingFaceTB/SmolLM2-135M,memory whole vector,100,269.1,1000,89.6,1.89,0.0409,24.48,,197
+spam,HuggingFaceTB/SmolLM2-135M,memory short 64,100,269.0,1000,89.8,1.88,0.0409,24.48,,197
+spam,HuggingFaceTB/SmolLM2-135M,memory whole vector,1000,270.2,1000,91.8,1.7,0.0409,24.48,,197
+spam,HuggingFaceTB/SmolLM2-135M,memory short 64,1000,269.2,1000,92.3,1.65,0.0409,24.48,,197
+spam,HuggingFaceTB/SmolLM2-135M,reader,1000,269.0,1000,93.9,1.48,0.0409,24.48,,198
+spam,HuggingFaceTB/SmolLM2-135M,memory whole vector,5000,274.8,1000,94.4,1.43,0.0409,24.47,,198
+spam,HuggingFaceTB/SmolLM2-135M,memory short 64,5000,269.7,1000,94.6,1.4,0.0409,24.48,,198
+spam,HuggingFaceTB/SmolLM2-135M,reader,5000,269.0,1000,95.1,1.34,0.0409,24.48,,200
+spam,HuggingFaceTB/SmolLM2-360M,alone,,723.6,1000,50.7,3.1,0.1212,8.25,answers per class 3 997,115
+spam,HuggingFaceTB/SmolLM2-360M,"alone, evened",,723.6,1000,46.4,3.09,0.1212,8.25,answers per class 504 496,115
+spam,HuggingFaceTB/SmolLM2-360M,memory whole vector,100,723.8,1000,84.4,2.25,0.121,8.26,,955
+spam,HuggingFaceTB/SmolLM2-360M,memory short 64,100,723.7,1000,85.0,2.21,0.121,8.26,,955
+spam,HuggingFaceTB/SmolLM2-360M,memory whole vector,1000,725.6,1000,92.6,1.62,0.121,8.26,,955
+spam,HuggingFaceTB/SmolLM2-360M,memory short 64,1000,723.8,1000,92.8,1.6,0.121,8.26,,955
+spam,HuggingFaceTB/SmolLM2-360M,reader,1000,723.6,1000,96.4,1.16,0.121,8.26,,956
+spam,HuggingFaceTB/SmolLM2-360M,memory whole vector,5000,733.2,1000,94.5,1.41,0.1211,8.26,,956
+spam,HuggingFaceTB/SmolLM2-360M,memory short 64,5000,724.3,1000,94.2,1.45,0.121,8.26,,956
+spam,HuggingFaceTB/SmolLM2-360M,reader,5000,723.6,1000,97.4,0.99,0.121,8.26,,957
+spam,Qwen/Qwen2.5-0.5B=16:compensated,alone,,261.7,1000,52.5,3.1,0.1293,7.74,answers per class 389 611,61
+spam,Qwen/Qwen2.5-0.5B=16:compensated,"alone, evened",,261.7,1000,52.5,3.1,0.1293,7.74,answers per class 509 491,61
+spam,Qwen/Qwen2.5-0.5B=16:compensated,memory whole vector,100,261.9,1000,74.5,2.7,0.1288,7.76,,363
+spam,Qwen/Qwen2.5-0.5B=16:compensated,memory short 64,100,261.7,1000,75.0,2.69,0.1288,7.76,,363
+spam,Qwen/Qwen2.5-0.5B=16:compensated,memory whole vector,1000,263.5,1000,87.7,2.04,0.1288,7.76,,363
+spam,Qwen/Qwen2.5-0.5B=16:compensated,memory short 64,1000,261.8,1000,89.3,1.92,0.1288,7.76,,363
+spam,Qwen/Qwen2.5-0.5B=16:compensated,reader,1000,261.7,1000,94.3,1.44,0.1288,7.76,,363
+spam,Qwen/Qwen2.5-0.5B=16:compensated,memory whole vector,5000,270.7,1000,92.0,1.68,0.1289,7.76,,363
+spam,Qwen/Qwen2.5-0.5B=16:compensated,memory short 64,5000,262.4,1000,92.3,1.65,0.1288,7.76,,363
+spam,Qwen/Qwen2.5-0.5B=16:compensated,reader,5000,261.7,1000,95.4,1.3,0.1288,7.76,,364
+spam,Qwen/Qwen2.5-1.5B,alone,,3087.4,1000,53.2,3.09,0.4725,2.12,answers per class 28 972,210
+spam,Qwen/Qwen2.5-1.5B,"alone, evened",,3087.4,1000,68.1,2.89,0.4725,2.12,answers per class 439 561,210
 spam,Qwen/Qwen2.5-3B,alone,,6171.9,1000,52.0,3.1,1.0,1.0,answers per class 14 986,474
 spam,Qwen/Qwen2.5-3B,"alone, evened",,6171.9,1000,72.8,2.76,1.0,1.0,answers per class 514 486,474
-spam,Qwen/Qwen2.5-3B,memory whole vector,100,6172.3,1000,77.6,2.59,1.0,1.0,,1009
-spam,Qwen/Qwen2.5-3B,memory short 64,100,6171.9,1000,78.1,2.56,1.0,1.0,,1009
-spam,Qwen/Qwen2.5-3B,memory whole vector,1000,6176.0,1000,91.6,1.72,1.0,1.0,,1009
-spam,Qwen/Qwen2.5-3B,memory short 64,1000,6172.0,1000,92.5,1.63,1.0,1.0,,1009
-spam,Qwen/Qwen2.5-3B,reader,1000,6171.9,1000,97.8,0.91,1.0,1.0,,1010
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",100,6440.9,1000,76.1,2.64,0.864,1.16,"memory answers 18.3 % of items, right in 100.0 % of them",
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",100,6440.9,1000,85.1,2.21,0.549,1.82,"memory answers 49.8 % of items, right in 99.4 % of them",
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",100,6440.9,1000,90.1,1.85,0.313,3.2,"memory answers 73.4 % of items, right in 96.7 % of them",
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",100,6440.9,1000,90.7,1.8,0.155,6.47,"memory answers 89.2 % of items, right in 93.3 % of them",
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",1000,6441.0,1000,86.2,2.14,0.551,1.82,"memory answers 49.6 % of items, right in 99.4 % of them",
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",1000,6441.0,1000,92.1,1.67,0.298,3.36,"memory answers 74.9 % of items, right in 98.8 % of them",
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",1000,6441.0,1000,93.2,1.56,0.196,5.11,"memory answers 85.1 % of items, right in 97.2 % of them",
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",1000,6441.0,1000,93.2,1.56,0.112,8.96,"memory answers 93.5 % of items, right in 94.1 % of them",
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",5000,6441.6,1000,89.3,1.92,0.418,2.39,"memory answers 62.9 % of items, right in 99.5 % of them",
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",5000,6441.6,1000,93.2,1.56,0.237,4.23,"memory answers 81.0 % of items, right in 98.4 % of them",
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",5000,6441.6,1000,94.7,1.39,0.155,6.47,"memory answers 89.2 % of items, right in 97.4 % of them",
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",5000,6441.6,1000,94.4,1.43,0.096,10.46,"memory answers 95.1 % of items, right in 96.1 % of them",
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",100,6895.5,1000,75.6,2.66,0.988,1.01,"memory answers 13.7 % of items, right in 100.0 % of them",
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",100,6895.5,1000,80.7,2.45,0.74,1.35,"memory answers 38.5 % of items, right in 99.2 % of them",
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",100,6895.5,1000,85.3,2.2,0.521,1.92,"memory answers 60.4 % of items, right in 97.4 % of them",
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",100,6895.5,1000,86.0,2.15,0.256,3.9,"memory answers 86.9 % of items, right in 90.1 % of them",
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",1000,6895.6,1000,84.2,2.26,0.663,1.51,"memory answers 46.2 % of items, right in 99.6 % of them",
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",1000,6895.6,1000,88.7,1.96,0.443,2.26,"memory answers 68.2 % of items, right in 97.9 % of them",
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",1000,6895.6,1000,92.1,1.67,0.279,3.58,"memory answers 84.6 % of items, right in 96.7 % of them",
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",1000,6895.6,1000,93.4,1.54,0.178,5.61,"memory answers 94.7 % of items, right in 95.1 % of them",
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",5000,6896.2,1000,89.0,1.94,0.503,1.99,"memory answers 62.2 % of items, right in 100.0 % of them",
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",5000,6896.2,1000,93.1,1.57,0.289,3.46,"memory answers 83.6 % of items, right in 98.3 % of them",
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",5000,6896.2,1000,94.7,1.39,0.215,4.64,"memory answers 91.0 % of items, right in 97.5 % of them",
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",5000,6896.2,1000,94.5,1.41,0.159,6.28,"memory answers 96.6 % of items, right in 95.5 % of them",
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",100,6433.6,1000,73.0,2.75,1.15,0.87,"memory answers 1.0 % of items, right in 100.0 % of them",
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",100,6433.6,1000,74.1,2.72,1.055,0.95,"memory answers 10.5 % of items, right in 98.1 % of them",
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",100,6433.6,1000,77.6,2.59,0.772,1.3,"memory answers 38.8 % of items, right in 87.6 % of them",
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",100,6433.6,1000,78.9,2.53,0.424,2.36,"memory answers 73.6 % of items, right in 81.8 % of them",
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",1000,6433.7,1000,77.2,2.6,0.96,1.04,"memory answers 20.0 % of items, right in 100.0 % of them",
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",1000,6433.7,1000,83.3,2.31,0.678,1.47,"memory answers 48.2 % of items, right in 97.7 % of them",
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",1000,6433.7,1000,87.3,2.06,0.466,2.15,"memory answers 69.4 % of items, right in 95.7 % of them",
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",1000,6433.7,1000,90.4,1.83,0.265,3.77,"memory answers 89.5 % of items, right in 92.8 % of them",
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",5000,6434.2,1000,83.8,2.28,0.745,1.34,"memory answers 41.5 % of items, right in 99.5 % of them",
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",5000,6434.2,1000,89.3,1.92,0.491,2.04,"memory answers 66.9 % of items, right in 99.0 % of them",
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",5000,6434.2,1000,92.0,1.68,0.344,2.91,"memory answers 81.6 % of items, right in 96.7 % of them",
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",5000,6434.2,1000,93.1,1.57,0.239,4.18,"memory answers 92.1 % of items, right in 94.9 % of them",
-spam,HuggingFaceTB/SmolLM2-135M,"taught by the last model, memory short 64",100,269.0,1000,87.1,2.08,0.047,21.47,the last model is right on 74.4 % of the stored cases; same answer as the last model on 67.7 % of test items,
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 16 of 16 agree",100,6440.9,1000,73.0,2.75,1.028,0.97,memory answers 1.9 % of items,
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 12 of 16 agree",100,6440.9,1000,80.3,2.47,0.668,1.5,memory answers 37.9 % of items,
-spam,HuggingFaceTB/SmolLM2-135M,"taught by the last model, memory short 64",1000,269.2,1000,83.0,2.33,0.047,21.47,the last model is right on 74.4 % of the stored cases; same answer as the last model on 72.8 % of test items,
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 16 of 16 agree",1000,6441.0,1000,72.9,2.76,1.026,0.98,memory answers 2.1 % of items,
-spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 12 of 16 agree",1000,6441.0,1000,79.3,2.51,0.54,1.85,memory answers 50.7 % of items,
-spam,HuggingFaceTB/SmolLM2-360M,"taught by the last model, memory short 64",100,723.7,1000,78.3,2.56,0.125,7.98,the last model is right on 74.4 % of the stored cases; same answer as the last model on 68.1 % of test items,
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 16 of 16 agree",100,6895.5,1000,73.4,2.74,1.094,0.91,memory answers 3.1 % of items,
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 12 of 16 agree",100,6895.5,1000,76.8,2.62,0.679,1.47,memory answers 44.6 % of items,
-spam,HuggingFaceTB/SmolLM2-360M,"taught by the last model, memory short 64",1000,723.8,1000,81.6,2.4,0.125,7.98,the last model is right on 74.4 % of the stored cases; same answer as the last model on 73.0 % of test items,
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 16 of 16 agree",1000,6895.6,1000,73.0,2.75,1.094,0.91,memory answers 3.1 % of items,
-spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 12 of 16 agree",1000,6895.6,1000,80.3,2.47,0.616,1.62,memory answers 50.9 % of items,
-spam,Qwen/Qwen2.5-0.5B=16:compensated,"taught by the last model, memory short 64",100,261.7,1000,61.0,3.02,0.16,6.25,the last model is right on 74.4 % of the stored cases; same answer as the last model on 67.0 % of test items,
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 16 of 16 agree",100,6433.6,1000,72.8,2.76,1.159,0.86,memory answers 0.1 % of items,
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 12 of 16 agree",100,6433.6,1000,67.8,2.9,0.805,1.24,memory answers 35.5 % of items,
-spam,Qwen/Qwen2.5-0.5B=16:compensated,"taught by the last model, memory short 64",1000,261.8,1000,66.6,2.92,0.16,6.25,the last model is right on 74.4 % of the stored cases; same answer as the last model on 72.8 % of test items,
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 16 of 16 agree",1000,6433.7,1000,73.0,2.75,1.12,0.89,memory answers 4.0 % of items,
-spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 12 of 16 agree",1000,6433.7,1000,72.5,2.77,0.666,1.5,memory answers 49.4 % of items,
+spam,Qwen/Qwen2.5-3B,memory whole vector,100,6172.3,1000,77.6,2.59,0.999,1.0,,1009
+spam,Qwen/Qwen2.5-3B,memory short 64,100,6171.9,1000,78.1,2.56,0.999,1.0,,1009
+spam,Qwen/Qwen2.5-3B,memory whole vector,1000,6176.0,1000,91.6,1.72,0.999,1.0,,1009
+spam,Qwen/Qwen2.5-3B,memory short 64,1000,6172.0,1000,92.5,1.63,0.999,1.0,,1009
+spam,Qwen/Qwen2.5-3B,reader,1000,6171.9,1000,97.8,0.91,0.999,1.0,,1010
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",100,6440.9,1000,76.1,2.64,0.8579,1.17,"memory answers 18.3 % of items, right in 100.0 % of them",
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",100,6440.9,1000,85.1,2.21,0.5429,1.84,"memory answers 49.8 % of items, right in 99.4 % of them",
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",100,6440.9,1000,90.1,1.85,0.3069,3.26,"memory answers 73.4 % of items, right in 96.7 % of them",
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",100,6440.9,1000,90.7,1.8,0.1489,6.72,"memory answers 89.2 % of items, right in 93.3 % of them",
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",1000,6441.0,1000,86.2,2.14,0.5449,1.84,"memory answers 49.6 % of items, right in 99.4 % of them",
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",1000,6441.0,1000,92.1,1.67,0.2919,3.43,"memory answers 74.9 % of items, right in 98.8 % of them",
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",1000,6441.0,1000,93.2,1.56,0.1899,5.27,"memory answers 85.1 % of items, right in 97.2 % of them",
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",1000,6441.0,1000,93.2,1.56,0.1059,9.45,"memory answers 93.5 % of items, right in 94.1 % of them",
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",5000,6441.6,1000,89.3,1.92,0.4119,2.43,"memory answers 62.9 % of items, right in 99.5 % of them",
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",5000,6441.6,1000,93.2,1.56,0.2309,4.33,"memory answers 81.0 % of items, right in 98.4 % of them",
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",5000,6441.6,1000,94.7,1.39,0.1489,6.72,"memory answers 89.2 % of items, right in 97.4 % of them",
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",5000,6441.6,1000,94.4,1.43,0.0899,11.13,"memory answers 95.1 % of items, right in 96.1 % of them",
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",100,6895.5,1000,75.6,2.66,0.984,1.02,"memory answers 13.7 % of items, right in 100.0 % of them",
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",100,6895.5,1000,80.7,2.45,0.736,1.36,"memory answers 38.5 % of items, right in 99.2 % of them",
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",100,6895.5,1000,85.3,2.2,0.517,1.93,"memory answers 60.4 % of items, right in 97.4 % of them",
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",100,6895.5,1000,86.0,2.15,0.252,3.97,"memory answers 86.9 % of items, right in 90.1 % of them",
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",1000,6895.6,1000,84.2,2.26,0.659,1.52,"memory answers 46.2 % of items, right in 99.6 % of them",
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",1000,6895.6,1000,88.7,1.96,0.439,2.28,"memory answers 68.2 % of items, right in 97.9 % of them",
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",1000,6895.6,1000,92.1,1.67,0.275,3.64,"memory answers 84.6 % of items, right in 96.7 % of them",
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",1000,6895.6,1000,93.4,1.54,0.174,5.75,"memory answers 94.7 % of items, right in 95.1 % of them",
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",5000,6896.2,1000,89.0,1.94,0.499,2.0,"memory answers 62.2 % of items, right in 100.0 % of them",
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",5000,6896.2,1000,93.1,1.57,0.285,3.51,"memory answers 83.6 % of items, right in 98.3 % of them",
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",5000,6896.2,1000,94.7,1.39,0.211,4.74,"memory answers 91.0 % of items, right in 97.5 % of them",
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",5000,6896.2,1000,94.5,1.41,0.155,6.45,"memory answers 96.6 % of items, right in 95.5 % of them",
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",100,6433.6,1000,73.0,2.75,1.1188,0.89,"memory answers 1.0 % of items, right in 100.0 % of them",
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",100,6433.6,1000,74.1,2.72,1.0238,0.98,"memory answers 10.5 % of items, right in 98.1 % of them",
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",100,6433.6,1000,77.6,2.59,0.7408,1.35,"memory answers 38.8 % of items, right in 87.6 % of them",
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",100,6433.6,1000,78.9,2.53,0.3928,2.55,"memory answers 73.6 % of items, right in 81.8 % of them",
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",1000,6433.7,1000,77.2,2.6,0.9288,1.08,"memory answers 20.0 % of items, right in 100.0 % of them",
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",1000,6433.7,1000,83.3,2.31,0.6468,1.55,"memory answers 48.2 % of items, right in 97.7 % of them",
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",1000,6433.7,1000,87.3,2.06,0.4348,2.3,"memory answers 69.4 % of items, right in 95.7 % of them",
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",1000,6433.7,1000,90.4,1.83,0.2338,4.28,"memory answers 89.5 % of items, right in 92.8 % of them",
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 16 of 16 agree",5000,6434.2,1000,83.8,2.28,0.7138,1.4,"memory answers 41.5 % of items, right in 99.5 % of them",
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 14 of 16 agree",5000,6434.2,1000,89.3,1.92,0.4598,2.17,"memory answers 66.9 % of items, right in 99.0 % of them",
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 12 of 16 agree",5000,6434.2,1000,92.0,1.68,0.3128,3.2,"memory answers 81.6 % of items, right in 96.7 % of them",
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, memory short 64, 10 of 16 agree",5000,6434.2,1000,93.1,1.57,0.2078,4.81,"memory answers 92.1 % of items, right in 94.9 % of them",
+spam,HuggingFaceTB/SmolLM2-135M,"taught by the last model, memory short 64",100,269.0,1000,87.1,2.08,0.0409,24.48,the last model is right on 74.4 % of the stored cases; same answer as the last model on 67.7 % of test items,
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 16 of 16 agree",100,6440.9,1000,73.0,2.75,1.0219,0.98,memory answers 1.9 % of items,
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 12 of 16 agree",100,6440.9,1000,80.3,2.47,0.6619,1.51,memory answers 37.9 % of items,
+spam,HuggingFaceTB/SmolLM2-135M,"taught by the last model, memory short 64",1000,269.2,1000,83.0,2.33,0.0409,24.48,the last model is right on 74.4 % of the stored cases; same answer as the last model on 72.8 % of test items,
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 16 of 16 agree",1000,6441.0,1000,72.9,2.76,1.0199,0.98,memory answers 2.1 % of items,
+spam,HuggingFaceTB/SmolLM2-135M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 12 of 16 agree",1000,6441.0,1000,79.3,2.51,0.5339,1.87,memory answers 50.7 % of items,
+spam,HuggingFaceTB/SmolLM2-360M,"taught by the last model, memory short 64",100,723.7,1000,78.3,2.56,0.121,8.26,the last model is right on 74.4 % of the stored cases; same answer as the last model on 68.1 % of test items,
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 16 of 16 agree",100,6895.5,1000,73.4,2.74,1.09,0.92,memory answers 3.1 % of items,
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 12 of 16 agree",100,6895.5,1000,76.8,2.62,0.675,1.48,memory answers 44.6 % of items,
+spam,HuggingFaceTB/SmolLM2-360M,"taught by the last model, memory short 64",1000,723.8,1000,81.6,2.4,0.121,8.26,the last model is right on 74.4 % of the stored cases; same answer as the last model on 73.0 % of test items,
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 16 of 16 agree",1000,6895.6,1000,73.0,2.75,1.09,0.92,memory answers 3.1 % of items,
+spam,HuggingFaceTB/SmolLM2-360M -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 12 of 16 agree",1000,6895.6,1000,80.3,2.47,0.612,1.63,memory answers 50.9 % of items,
+spam,Qwen/Qwen2.5-0.5B=16:compensated,"taught by the last model, memory short 64",100,261.7,1000,61.0,3.02,0.1288,7.76,the last model is right on 74.4 % of the stored cases; same answer as the last model on 67.0 % of test items,
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 16 of 16 agree",100,6433.6,1000,72.8,2.76,1.1278,0.89,memory answers 0.1 % of items,
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 12 of 16 agree",100,6433.6,1000,67.8,2.9,0.7738,1.29,memory answers 35.5 % of items,
+spam,Qwen/Qwen2.5-0.5B=16:compensated,"taught by the last model, memory short 64",1000,261.8,1000,66.6,2.92,0.1288,7.76,the last model is right on 74.4 % of the stored cases; same answer as the last model on 72.8 % of test items,
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 16 of 16 agree",1000,6433.7,1000,73.0,2.75,1.0888,0.92,memory answers 4.0 % of items,
+spam,Qwen/Qwen2.5-0.5B=16:compensated -> Qwen/Qwen2.5-3B,"pyramid, taught by the last model, 12 of 16 agree",1000,6433.7,1000,72.5,2.77,0.6348,1.58,memory answers 49.4 % of items,

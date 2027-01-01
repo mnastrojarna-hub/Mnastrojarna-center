@@ -1,23 +1,23 @@
 task,pair,what,items,correct_pct,ci95_points,bill_vs_big,times_cheaper,note
 requests,Qwen_Qwen2.5-3B,reader,1000,90.8,1.79,1.0,1.0,
-requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,"reader, first alone",1000,88.7,1.96,0.0458,21.83,
-requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,"reader, second alone",1000,92.8,1.6,0.0027,372.81,
-requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,joint address,1000,91.7,1.71,0.0485,20.63,
-requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,joint vote,1000,92.6,1.62,0.0485,20.63,"both wrong on 4.9 % of items, if their errors were independent it would be 0.8 %"
-requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,agree -> answer,1000,92.3,1.65,0.1535,6.52,"the pair answers 89.5 % of items, right in 96.5 % of them"
-requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,agree and sure 0.7,1000,92.2,1.66,0.1735,5.76,"the pair answers 87.5 % of items, right in 97.4 % of them"
-requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,agree and sure 0.9,1000,91.9,1.69,0.2765,3.62,"the pair answers 77.2 % of items, right in 98.6 % of them"
-requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,"reader, first alone",1000,88.7,1.96,0.0458,21.83,
-requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,"reader, second alone",1000,89.7,1.88,0.1232,8.12,
-requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,joint address,1000,90.6,1.81,0.169,5.92,
-requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,joint vote,1000,91.3,1.75,0.169,5.92,"both wrong on 6.2 % of items, if their errors were independent it would be 1.2 %"
-requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,agree -> answer,1000,91.6,1.72,0.283,3.53,"the pair answers 88.6 % of items, right in 95.5 % of them"
-requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,agree and sure 0.7,1000,92.1,1.67,0.309,3.24,"the pair answers 86.0 % of items, right in 96.6 % of them"
-requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,agree and sure 0.9,1000,91.5,1.73,0.408,2.45,"the pair answers 76.1 % of items, right in 98.2 % of them"
-requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,"reader, first alone",1000,92.8,1.6,0.0027,372.81,
-requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,"reader, second alone",1000,92.0,1.68,0.0066,152.61,
-requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,joint address,1000,93.2,1.56,0.0092,108.28,
-requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,joint vote,1000,93.0,1.58,0.0092,108.28,"both wrong on 5.1 % of items, if their errors were independent it would be 0.6 %"
-requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,agree -> answer,1000,93.4,1.54,0.0772,12.95,"the pair answers 93.2 % of items, right in 96.5 % of them"
-requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,agree and sure 0.7,1000,92.7,1.61,0.1122,8.91,"the pair answers 89.7 % of items, right in 97.5 % of them"
-requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,agree and sure 0.9,1000,92.0,1.68,0.1802,5.55,"the pair answers 82.9 % of items, right in 98.1 % of them"
+requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,"reader, first alone",1000,88.7,1.96,0.0402,24.88,
+requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,"reader, second alone",1000,92.8,1.6,0.003,335.34,
+requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,joint address,1000,91.7,1.71,0.0432,23.16,
+requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,joint vote,1000,92.6,1.62,0.0432,23.16,"both wrong on 4.9 % of items, if their errors were independent it would be 0.8 %"
+requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,agree -> answer,1000,92.3,1.65,0.1482,6.75,"the pair answers 89.5 % of items, right in 96.5 % of them"
+requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,agree and sure 0.7,1000,92.2,1.66,0.1682,5.95,"the pair answers 87.5 % of items, right in 97.4 % of them"
+requests,HuggingFaceTB_SmolLM2-135M + sentence-transformers_all-MiniLM-L6-v2,agree and sure 0.9,1000,91.9,1.69,0.2712,3.69,"the pair answers 77.2 % of items, right in 98.6 % of them"
+requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,"reader, first alone",1000,88.7,1.96,0.0402,24.88,
+requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,"reader, second alone",1000,89.7,1.88,0.1191,8.4,
+requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,joint address,1000,90.6,1.81,0.1593,6.28,
+requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,joint vote,1000,91.3,1.75,0.1593,6.28,"both wrong on 6.2 % of items, if their errors were independent it would be 1.2 %"
+requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,agree -> answer,1000,91.6,1.72,0.2733,3.66,"the pair answers 88.6 % of items, right in 95.5 % of them"
+requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,agree and sure 0.7,1000,92.1,1.67,0.2993,3.34,"the pair answers 86.0 % of items, right in 96.6 % of them"
+requests,HuggingFaceTB_SmolLM2-135M + HuggingFaceTB_SmolLM2-360M,agree and sure 0.9,1000,91.5,1.73,0.3983,2.51,"the pair answers 76.1 % of items, right in 98.2 % of them"
+requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,"reader, first alone",1000,92.8,1.6,0.003,335.34,
+requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,"reader, second alone",1000,92.0,1.68,0.0073,137.27,
+requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,joint address,1000,93.2,1.56,0.0103,97.4,
+requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,joint vote,1000,93.0,1.58,0.0103,97.4,"both wrong on 5.1 % of items, if their errors were independent it would be 0.6 %"
+requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,agree -> answer,1000,93.4,1.54,0.0783,12.78,"the pair answers 93.2 % of items, right in 96.5 % of them"
+requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,agree and sure 0.7,1000,92.7,1.61,0.1133,8.83,"the pair answers 89.7 % of items, right in 97.5 % of them"
+requests,sentence-transformers_all-MiniLM-L6-v2 + intfloat_multilingual-e5-small,agree and sure 0.9,1000,92.0,1.68,0.1813,5.52,"the pair answers 82.9 % of items, right in 98.1 % of them"

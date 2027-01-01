@@ -1,0 +1,6 @@
+task,model,what,cases_fitted_on,certainty,correct_pct,errors,loss_vs_big_points,loss_low95,loss_high95,within_2_points,bill_vs_big,times_cheaper,megabytes,note
+news,routine_news_taught_Qwen_Qwen2.5-3B,big reader alone,2400,,89.5,105,,,,,1.0,1.0,6171.9,
+news,routine_news_taught_HuggingFaceTB_SmolLM2-135M,small reader alone,2400,,87.9,121,1.6,-0.2,3.4,no,0.0416,24.01,269.0,
+news,routine_news_taught_HuggingFaceTB_SmolLM2-135M -> big,"pyramid, certainty chosen on the cases put aside",2400,0.7,88.4,116,1.1,-0.5,2.7,no,0.0836,11.95,6440.9,"the small reader answers 95.8 % of items, right in 89.1 % of them"
+news,encoder_news_sentence-transformers_all-MiniLM-L6-v2,small reader alone,2400,,80.6,194,8.9,6.6,11.0,no,0.0029,339.56,45.4,
+news,encoder_news_sentence-transformers_all-MiniLM-L6-v2 -> big,"pyramid, certainty chosen on the cases put aside",2400,0.99,88.2,118,1.3,0.1,2.5,no,0.3059,3.27,6217.3,"the small reader answers 69.7 % of items, right in 91.4 % of them"

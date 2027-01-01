@@ -3,7 +3,7 @@
 As "memory short 64" of routine.py, but the direction vector is read after layer L instead of after the last layer,
 so only the first L layers are computed and the output layer is not computed at all.
 Bill of the core per token: the weights of the first L layers (looking up the word's vector is free).
-The CSV gives the share of the whole core's multiply-adds (whole = all layers + output layer, as billed in routine.py).
+The CSV gives the share of the whole core's multiply-adds (whole = all its layers; reading needs no output layer).
 
 Usage: routine_depth.py TASK DATA_DIR TASK_DIR OUT_CSV WORK_DIR N_TEST N_STORE MODEL[=K:KIND] L[,L...]
 """
@@ -18,7 +18,7 @@ WORDS, items = routine.load_task(task, folder)
 test, test_y = items("test", n_test)
 store, store_y = items("train", n_store)
 classes = int(max(store_y.max(), test_y.max())) + 1
-tok, model, madds, megabytes = routine.load(spec, data, work)
+tok, model, _, _, megabytes = routine.load(spec, data, work)
 blocks = adnr.bill(model)[2]
 layers = model.config.num_hidden_layers
 depths = sorted({min(int(x), layers) for x in sys.argv[9].split(",")} | {layers})
@@ -47,7 +47,7 @@ for d in depths:
     choice, agree = routine.vote((k - mean) @ turn, store_y, (q - mean) @ turn, classes)
     acc = choice == test_y
     rows.append([task, spec, d, layers, n_store, round(megabytes * (blocks * d / layers + model.get_input_embeddings().weight.numel()) / (blocks + model.get_input_embeddings().weight.numel()) + n_store * 129 / 1e6, 1),
-                 n_test, round(100 * acc.mean(), 2), routine.ci(acc), round(blocks * d / layers / madds, 3)])
+                 n_test, round(100 * acc.mean(), 2), routine.ci(acc), round(d / layers, 3)])
     print(*rows[-1], flush=True)
 with open(out, "w") as f:
     w = csv.writer(f)

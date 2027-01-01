@@ -18,9 +18,12 @@ Rows:
             (its evened answer; for "requests" its own memory answer)
   taught    as memory, but nobody gave the right classes of the stored cases: the last model answered them (evened)
             and its answers are stored.  The small core learns the routine from the big model, with no human labels.
-Bills: multiply-adds per item relative to the last model alone (a model is paid for every token of the item, the
-search costs N x numbers of the address once per item); megabytes of the model (with the table of weights if given)
-+ the memory (2 bytes per number of an address + 1 byte for the class).
+Bills: multiply-adds per item relative to the last model alone: the model's blocks for every token of the item, its
+output layer once per item and only in the rows "alone" (reading the direction vector needs none), the search
+N x numbers of the address once per item, the reader classes x width.  Attention over the tokens, padding and sorting
+are not counted; time and memory of a running program are measured by speed.py.  (Until the review of 1 January 2027
+the output layer was charged for every token; rebill.py recomputed the tables.)  Megabytes of the model (with the
+table of weights if given) + the memory (2 bytes per number of an address + 1 byte for the class).
 
 Usage: routine.py TASK DATA_DIR TASK_DIR OUT_CSV WORK_DIR N_TEST N[,N...] MODEL[=K:KIND][@N] [...]
 """
@@ -68,14 +71,14 @@ def load_task(task, folder, raw=False):
 def load(spec, data, work):
     name, _, table = spec.partition("=")
     tok, model = adnr.load(name)
-    stored, madds, _ = adnr.bill(model)
+    stored, madds, blocks = adnr.bill(model)
     megabytes = stored * 16 / 8e6
     if table:
         k, kind = table.split(":")
         where = f"{work}/{name.split('/')[-1]}"
         os.makedirs(where, exist_ok=True)
         megabytes = weight_table.apply(model, tok, data, k, kind, where) * stored / 8e6
-    return tok, model, madds, megabytes
+    return tok, model, blocks, madds - blocks, megabytes
 
 
 def read(tok, model, prompts, answer=None):
@@ -129,16 +132,16 @@ if __name__ == "__main__":
     for spec in sys.argv[8:]:
         spec, _, most = spec.partition("@")
         start = time.time()
-        tok, model, madds, megabytes = load(spec, data, work)
+        tok, model, blocks, head, megabytes = load(spec, data, work)
         vec, probs, tokens = read(tok, model, test, WORDS)
-        cost = madds * tokens
-        last = dict(spec=spec, cost=cost, megabytes=megabytes)
+        cost = blocks * tokens                                        # reading one item; the output layer is added where it is used
+        last = dict(spec=spec, cost=cost + head, megabytes=megabytes)
         if WORDS:
             evened = np.log(probs + 1e-9) - np.log(probs + 1e-9).mean(0)
             last["answer"] = evened.argmax(1)
             for label, choice in (("alone", probs.argmax(1)), ("alone, evened", evened.argmax(1))):
                 acc = choice == test_y
-                rows.append([task, spec, label, "", round(megabytes, 1), n_test, round(100 * acc.mean(), 2), ci(acc), cost, "",
+                rows.append([task, spec, label, "", round(megabytes, 1), n_test, round(100 * acc.mean(), 2), ci(acc), cost + head, "",
                              "answers per class " + " ".join(str(int((choice == c).sum())) for c in range(classes)), round(time.time() - start)])
                 print(*rows[-1], f"tokens per item {tokens:.0f}", flush=True)
         if most:

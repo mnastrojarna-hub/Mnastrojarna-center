@@ -1,24 +1,24 @@
 task,model,what,stored_cases,megabytes,items,correct_pct,ci95_points,bill_vs_big,times_cheaper,note
 requests,routine_requests_Qwen_Qwen2.5-3B,reader,10000,,1000,90.8,1.79,1.0,1.0,
-requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader,300,,1000,50.1,3.1,0.046,21.83,
-requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader,1000,,1000,71.9,2.79,0.046,21.83,
-requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader,3000,,1000,82.8,2.34,0.046,21.83,
-requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader,10000,,1000,88.7,1.96,0.046,21.83,
-requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader short 16,10000,,1000,61.6,3.02,0.046,21.83,the memory of an address: 32 bytes
-requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader short 64,10000,,1000,82.8,2.34,0.046,21.83,the memory of an address: 128 bytes
-requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader short 256,10000,,1000,88.5,1.98,0.046,21.83,the memory of an address: 512 bytes
-requests,routine_requests_HuggingFaceTB_SmolLM2-135M -> big,pyramid sure 0.5,10000,,1000,89.6,1.89,0.068,14.75,"the small core answers 97.8 % of items, right in 90.1 % of them"
-requests,routine_requests_HuggingFaceTB_SmolLM2-135M -> big,pyramid sure 0.7,10000,,1000,90.8,1.79,0.137,7.31,"the small core answers 90.9 % of items, right in 93.0 % of them"
-requests,routine_requests_HuggingFaceTB_SmolLM2-135M -> big,pyramid sure 0.9,10000,,1000,91.3,1.75,0.263,3.81,"the small core answers 78.3 % of items, right in 96.3 % of them"
-requests,routine_requests_HuggingFaceTB_SmolLM2-135M -> big,pyramid sure 0.97,10000,,1000,91.4,1.74,0.362,2.76,"the small core answers 68.4 % of items, right in 98.2 % of them"
-requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader,300,,1000,52.8,3.1,0.16,6.25,
-requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader,1000,,1000,77.5,2.59,0.16,6.25,
-requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader,3000,,1000,87.6,2.04,0.16,6.25,
-requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader,10000,,1000,90.6,1.81,0.16,6.25,
-requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader short 16,10000,,1000,71.4,2.8,0.16,6.25,the memory of an address: 32 bytes
-requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader short 64,10000,,1000,86.3,2.13,0.16,6.25,the memory of an address: 128 bytes
-requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader short 256,10000,,1000,89.9,1.87,0.16,6.25,the memory of an address: 512 bytes
-requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated -> big,pyramid sure 0.5,10000,,1000,90.9,1.78,0.178,5.62,"the small core answers 98.2 % of items, right in 91.6 % of them"
-requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated -> big,pyramid sure 0.7,10000,,1000,91.6,1.72,0.22,4.54,"the small core answers 94.0 % of items, right in 93.8 % of them"
-requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated -> big,pyramid sure 0.9,10000,,1000,91.6,1.72,0.292,3.42,"the small core answers 86.8 % of items, right in 96.1 % of them"
-requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated -> big,pyramid sure 0.97,10000,,1000,91.5,1.73,0.379,2.64,"the small core answers 78.1 % of items, right in 98.0 % of them"
+requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader,300,,1000,50.1,3.1,0.0402,24.88,
+requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader,1000,,1000,71.9,2.79,0.0402,24.88,
+requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader,3000,,1000,82.8,2.34,0.0402,24.88,
+requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader,10000,,1000,88.7,1.96,0.0402,24.88,
+requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader short 16,10000,,1000,61.6,3.02,0.0402,24.88,the memory of an address: 32 bytes
+requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader short 64,10000,,1000,82.8,2.34,0.0402,24.88,the memory of an address: 128 bytes
+requests,routine_requests_HuggingFaceTB_SmolLM2-135M,reader short 256,10000,,1000,88.5,1.98,0.0402,24.88,the memory of an address: 512 bytes
+requests,routine_requests_HuggingFaceTB_SmolLM2-135M -> big,pyramid sure 0.5,10000,,1000,89.6,1.89,0.0622,16.08,"the small core answers 97.8 % of items, right in 90.1 % of them"
+requests,routine_requests_HuggingFaceTB_SmolLM2-135M -> big,pyramid sure 0.7,10000,,1000,90.8,1.79,0.1312,7.62,"the small core answers 90.9 % of items, right in 93.0 % of them"
+requests,routine_requests_HuggingFaceTB_SmolLM2-135M -> big,pyramid sure 0.9,10000,,1000,91.3,1.75,0.2572,3.89,"the small core answers 78.3 % of items, right in 96.3 % of them"
+requests,routine_requests_HuggingFaceTB_SmolLM2-135M -> big,pyramid sure 0.97,10000,,1000,91.4,1.74,0.3562,2.81,"the small core answers 68.4 % of items, right in 98.2 % of them"
+requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader,300,,1000,52.8,3.1,0.1289,7.76,
+requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader,1000,,1000,77.5,2.59,0.1289,7.76,
+requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader,3000,,1000,87.6,2.04,0.1289,7.76,
+requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader,10000,,1000,90.6,1.81,0.1289,7.76,
+requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader short 16,10000,,1000,71.4,2.8,0.1289,7.76,the memory of an address: 32 bytes
+requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader short 64,10000,,1000,86.3,2.13,0.1289,7.76,the memory of an address: 128 bytes
+requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated,reader short 256,10000,,1000,89.9,1.87,0.1289,7.76,the memory of an address: 512 bytes
+requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated -> big,pyramid sure 0.5,10000,,1000,90.9,1.78,0.1469,6.81,"the small core answers 98.2 % of items, right in 91.6 % of them"
+requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated -> big,pyramid sure 0.7,10000,,1000,91.6,1.72,0.1889,5.29,"the small core answers 94.0 % of items, right in 93.8 % of them"
+requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated -> big,pyramid sure 0.9,10000,,1000,91.6,1.72,0.2609,3.83,"the small core answers 86.8 % of items, right in 96.1 % of them"
+requests,routine_requests_Qwen_Qwen2.5-0.5B_16_compensated -> big,pyramid sure 0.97,10000,,1000,91.5,1.73,0.3479,2.87,"the small core answers 78.1 % of items, right in 98.0 % of them"

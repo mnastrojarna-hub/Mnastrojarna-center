@@ -1,0 +1,8 @@
+task,model,what,cases_fitted_on,certainty,correct_pct,errors,loss_vs_big_points,loss_low95,loss_high95,within_2_points,bill_vs_big,times_cheaper,megabytes,note
+spam,routine_spam_Qwen_Qwen2.5-3B,big reader alone,800,,98.1,19,,,,,1.0,1.0,6171.9,
+spam,routine_spam_HuggingFaceTB_SmolLM2-135M,small reader alone,800,,93.8,62,4.3,2.9,5.8,no,0.0409,24.47,269.0,
+spam,routine_spam_HuggingFaceTB_SmolLM2-135M -> big,"pyramid, certainty chosen on the cases put aside",800,0.5,93.8,62,4.3,2.9,5.8,no,0.0409,24.47,6440.9,"the small reader answers 100.0 % of items, right in 93.8 % of them"
+spam,routine_spam_HuggingFaceTB_SmolLM2-360M,small reader alone,800,,96.1,39,2.0,1.0,3.1,no,0.1211,8.26,723.6,
+spam,routine_spam_HuggingFaceTB_SmolLM2-360M -> big,"pyramid, certainty chosen on the cases put aside",800,0.5,96.1,39,2.0,0.9,3.1,no,0.1211,8.26,6895.5,"the small reader answers 100.0 % of items, right in 96.1 % of them"
+spam,encoder_spam_sentence-transformers_all-MiniLM-L6-v2,small reader alone,800,,94.1,59,4.0,2.6,5.4,no,0.0029,339.02,45.4,
+spam,encoder_spam_sentence-transformers_all-MiniLM-L6-v2 -> big,"pyramid, certainty chosen on the cases put aside",800,0.6,94.5,55,3.6,2.3,5.0,no,0.0159,62.7,6217.3,"the small reader answers 98.7 % of items, right in 94.6 % of them"

@@ -1,0 +1,15 @@
+task,reads,stored_cases,items,correct_pct,ci95_points,errors,megabytes,seconds_to_learn,microseconds_per_item
+news,words and pairs of words,1000,1000,84.7,2.23,153,1.7,0.1,34
+news,groups of 2 to 5 letters,1000,1000,85.0,2.21,150,2.1,0.4,255
+news,words and pairs of words,3000,1000,87.5,2.05,125,4.0,0.3,38
+news,groups of 2 to 5 letters,3000,1000,86.3,2.13,137,3.4,1.1,239
+news,words and pairs of words,10000,1000,90.2,1.84,98,9.5,1.1,45
+news,groups of 2 to 5 letters,10000,1000,89.2,1.92,108,5.2,4.1,248
+spam,words and pairs of words,1000,1000,96.5,1.14,35,1.0,0.1,44
+spam,groups of 2 to 5 letters,1000,1000,96.5,1.14,35,0.9,0.5,329
+spam,words and pairs of words,5000,1000,97.9,0.89,21,3.4,0.7,61
+spam,groups of 2 to 5 letters,5000,1000,97.9,0.89,21,1.9,1.9,413
+requests,words and pairs of words,1000,1000,67.3,2.91,327,1.8,0.1,11
+requests,groups of 2 to 5 letters,1000,1000,71.9,2.79,281,3.1,0.3,55
+requests,words and pairs of words,10000,1000,89.5,1.9,105,3.5,0.7,13
+requests,groups of 2 to 5 letters,10000,1000,91.2,1.76,88,4.5,2.3,59

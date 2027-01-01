@@ -1,0 +1,6 @@
+task,model,how,items,milliseconds_per_item,peak_memory_megabytes,threads
+news,sentence-transformers/all-MiniLM-L6-v2,read,300,8.14,522,4
+news,HuggingFaceTB/SmolLM2-135M,vector,300,56.28,796,4
+news,Qwen/Qwen2.5-0.5B,vector,100,103.6,1341,4
+news,Qwen/Qwen2.5-3B,vector,40,310.63,5970,4
+news,Qwen/Qwen2.5-3B,gen,40,324.65,6455,4

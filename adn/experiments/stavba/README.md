@@ -22,6 +22,11 @@ zveřejněné. Vždy jen jedna úloha najednou; dvě úlohy na stejných jádrec
 | `routine_depth.py` | mělké čtení × paměť případů: adresa přečtená po L-té vrstvě jádra | `routine_depth_*.csv` |
 | `routine_pair.py` | dva malé modely vedle sebe („dvě hemisféry“): společná adresa, společný hlas, shoda jako rozhodčí | `routine_pair_*.csv` |
 | `routine_encoder.py` | poctivá laťka: malý model, který jen čte (větný kodér), měřený stejně | `encoder_*.csv` |
+| `control.py` | kontrola po oponentuře: třídění bez neuronové sítě (počty slov + lineární vrstva), stejné případy a zprávy | `control.csv` |
+| `rebill.py` | oprava účtu výpočtu po oponentuře (výstupní vrstva se účtovala za každé slovo); přepočítá tabulky třídění | `bill_models.csv` |
+| `speed.py` | skutečný čas na zprávu a špička paměti běžícího programu | `speed.csv` |
+| `pyramid_fair.py` | pyramida poctivě: stejné případy pro všechny, práh vybraný na odložených případech, párový interval ztráty | `pyramid_fair_*.csv` |
+| `overlap.py` | kolik zkušebního textu stojí v paměti doslova a výsledky zvlášť bez překryvu | `overlap_text.csv`, `overlap_news.csv` |
 | `answers.py`, `cascade.py` | pyramida modelů na zkouškových otázkách: malý odpoví, když si je jistý, jinak větší | `cascade.csv` |
 | `pairs.py` | chybují dva modely na stejných otázkách? (cena druhého názoru) | `pairs.csv` |
 | `depth.py` | hloubka podle potřeby: odpověď z nižší vrstvy, zastavení podle jistoty, vynechání běhu vrstev | `depth_*.csv` |

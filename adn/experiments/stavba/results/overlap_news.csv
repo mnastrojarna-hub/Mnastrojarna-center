@@ -1,0 +1,13 @@
+setup,part,items,correct_pct,ci95_points,overlap_counts
+"no network, words",all items,1000,90.2,1.84,"32+: 250, 64+: 44, 96+: 27, identical: 0, of 1000"
+"no network, words",no run of 32 bytes in the store,750,90.13,2.14,
+"no network, words",a run of 32+ bytes in the store,250,90.4,3.66,
+"no network, words",a run of 64+ bytes in the store,44,93.18,7.53,
+SmolLM2-135M + memory,all items,1000,91.1,1.77,
+SmolLM2-135M + memory,no run of 32 bytes in the store,750,91.07,2.04,
+SmolLM2-135M + memory,a run of 32+ bytes in the store,250,91.2,3.52,
+SmolLM2-135M + memory,a run of 64+ bytes in the store,44,95.45,6.23,
+MiniLM + memory,all items,1000,90.0,1.86,
+MiniLM + memory,no run of 32 bytes in the store,750,90.53,2.1,
+MiniLM + memory,a run of 32+ bytes in the store,250,88.4,3.98,
+MiniLM + memory,a run of 64+ bytes in the store,44,88.64,9.49,

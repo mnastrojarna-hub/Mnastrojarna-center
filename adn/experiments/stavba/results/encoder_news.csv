@@ -1,9 +1,9 @@
 task,model,what,stored_cases,megabytes,items,correct_pct,ci95_points,bill_vs_big,times_cheaper,note,seconds
-news,sentence-transformers/all-MiniLM-L6-v2,memory whole vector,100,45.5,1000,75.3,2.67,0.0026,377.5,tokens per item 53,273
-news,sentence-transformers/all-MiniLM-L6-v2,memory short 64,100,45.4,1000,73.7,2.73,0.0026,377.5,tokens per item 53,273
-news,sentence-transformers/all-MiniLM-L6-v2,memory whole vector,1000,46.2,1000,87.6,2.04,0.0027,377.2,tokens per item 53,273
-news,sentence-transformers/all-MiniLM-L6-v2,memory short 64,1000,45.6,1000,86.8,2.1,0.0026,377.4,tokens per item 53,273
-news,sentence-transformers/all-MiniLM-L6-v2,reader,1000,45.4,1000,83.6,2.3,0.0026,377.5,,274
-news,sentence-transformers/all-MiniLM-L6-v2,memory whole vector,10000,53.1,1000,90.0,1.86,0.0027,375.0,tokens per item 53,274
-news,sentence-transformers/all-MiniLM-L6-v2,memory short 64,10000,46.7,1000,90.0,1.86,0.0027,377.1,tokens per item 53,274
-news,sentence-transformers/all-MiniLM-L6-v2,reader,10000,45.4,1000,85.9,2.16,0.0026,377.5,,274
+news,sentence-transformers/all-MiniLM-L6-v2,memory whole vector,100,45.5,1000,75.3,2.67,0.00294,340.0,tokens per item 53,273
+news,sentence-transformers/all-MiniLM-L6-v2,memory short 64,100,45.4,1000,73.7,2.73,0.00294,340.0,tokens per item 53,273
+news,sentence-transformers/all-MiniLM-L6-v2,memory whole vector,1000,46.2,1000,87.6,2.04,0.00294,339.7,tokens per item 53,273
+news,sentence-transformers/all-MiniLM-L6-v2,memory short 64,1000,45.6,1000,86.8,2.1,0.00294,339.9,tokens per item 53,273
+news,sentence-transformers/all-MiniLM-L6-v2,reader,1000,45.4,1000,83.6,2.3,0.00294,340.0,,274
+news,sentence-transformers/all-MiniLM-L6-v2,memory whole vector,10000,53.1,1000,90.0,1.86,0.00296,337.7,tokens per item 53,274
+news,sentence-transformers/all-MiniLM-L6-v2,memory short 64,10000,46.7,1000,90.0,1.86,0.00294,339.6,tokens per item 53,274
+news,sentence-transformers/all-MiniLM-L6-v2,reader,10000,45.4,1000,85.9,2.16,0.00294,340.0,,274

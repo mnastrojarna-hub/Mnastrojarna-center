@@ -1,0 +1,6 @@
+model,blocks_madds_per_token,output_layer_madds,width,tokens_per_item_news,tokens_per_item_spam,tokens_per_item_requests
+HuggingFaceTB/SmolLM2-135M,106168320,28311552,576,76.3,124.3,20.9
+HuggingFaceTB/SmolLM2-360M,314572800,47185920,960,76.3,124.3,20.9
+Qwen/Qwen2.5-0.5B,357826560,136134656,896,70.1,116.4,19.9
+Qwen/Qwen2.5-1.5B,1310195712,233373696,1536,70.1,116.4,19.9
+Qwen/Qwen2.5-3B,2774532096,311164928,2048,70.1,116.4,19.9
