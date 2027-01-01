@@ -7,7 +7,7 @@ import { apply3, rotMatrix } from "../assembly";
 import { toDirection } from "../ext/place";
 import { fmt, nf } from "../gears/common";
 import { kindOfExt } from "../gears/registry";
-import { CHAINS, HTD, TBELTS } from "../gears/tables";
+import { ARC_BELTS, beltInfo, CHAINS, HTD, STD_BELTS, TBELTS } from "../gears/tables";
 import type { GearData } from "../gears/types";
 import { tr } from "../i18n";
 import { box, cyl, part } from "../library/util";
@@ -103,11 +103,11 @@ function chainLink(w: Wheel, outer: boolean): CadDoc {
 }
 /** rozteč řemenu: hřbet a zub (zjednodušený lichoběžník), roztečná čára y = 0, vnější strana −Y (kolo leží na straně +Y) */
 function beltLink(w: Wheel): CadDoc {
-  const h = HTD[w.label];
-  const t = TBELTS[w.label];
-  const u = h ? h.pld : t.u2 / 2;
-  const depth = (h ? h.h : t.hg) * 0.9;
-  const width = h ? h.r * 1.6 : t.br * 0.75;
+  const h = HTD[w.label] ?? ARC_BELTS[w.label];
+  const { hg, u2 } = beltInfo(w.label)!;
+  const u = u2 / 2;
+  const depth = hg * 0.9;
+  const width = h ? h.r * 1.6 : (TBELTS[w.label]?.br ?? STD_BELTS[w.label].w * 0.8) * 0.75;
   const back = w.pitch * 0.25;
   return part(tr("Rozteč řemenu {0}", w.label), "", [box(tr("Hřbet"), [w.pitch, back + u, w.w], [0, (u - back) / 2, 0], "new"), box(tr("Zub"), [width, depth, w.w], [0, u + depth / 2, 0])]);
 }
