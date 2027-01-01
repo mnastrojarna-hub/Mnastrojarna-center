@@ -6035,6 +6035,7 @@ export const DE: Record<string, string> = {
  "hmotnost neznámá": "Masse unbekannt",
  "Hmotnost plechu": "Blechgewicht",
  "hmotnost plechu z výkresu: tloušťka, materiál a klik dovnitř obrysu; otvory odečte a víc kusů sečte": "Blechgewicht aus der Zeichnung: Dicke, Werkstoff und Klick in die Kontur; Löcher werden abgezogen, mehrere Teile addiert",
+ "hmotnost počítá s ocelí 7,85 g/cm³; jakost materiálu zadej v material": "die Masse rechnet mit Stahl 7,85 g/cm³; die Werkstoffsorte in material angeben",
  "hmotnost podsestavy je součet jejích dílů – zadejte ji dílům (sestava upravit \"{0}\")": "die Masse einer Unterbaugruppe ist die Summe ihrer Teile – bei den Teilen angeben (baugruppe bearbeiten \"{0}\")",
  "hmotnost sestavy je nepotvrzená ({3}): vypočteno {0} kg, předloha {1} kg, rozdíl {2} % – u dílů zadejte třídu materiálu": "die Masse der Baugruppe ist nicht bestätigt ({3}): berechnet {0} kg, Vorlage {1} kg, Abweichung {2} % – bei den Teilen die Werkstoffklasse angeben",
  "Hmotnost svařence (profily): {0} kg": "Masse der Schweißkonstruktion (Profile): {0} kg",

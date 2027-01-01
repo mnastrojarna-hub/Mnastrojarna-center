@@ -6035,6 +6035,7 @@ export const EN: Record<string, string> = {
  "hmotnost neznámá": "mass unknown",
  "Hmotnost plechu": "Sheet weight",
  "hmotnost plechu z výkresu: tloušťka, materiál a klik dovnitř obrysu; otvory odečte a víc kusů sečte": "sheet weight from the drawing: thickness, material and a click inside the outline; holes are subtracted and several pieces added up",
+ "hmotnost počítá s ocelí 7,85 g/cm³; jakost materiálu zadej v material": "the mass assumes steel 7.85 g/cm³; set the material grade in material",
  "hmotnost podsestavy je součet jejích dílů – zadejte ji dílům (sestava upravit \"{0}\")": "the mass of a subassembly is the sum of its parts – set it on the parts (assembly edit \"{0}\")",
  "hmotnost sestavy je nepotvrzená ({3}): vypočteno {0} kg, předloha {1} kg, rozdíl {2} % – u dílů zadejte třídu materiálu": "the assembly mass is unconfirmed ({3}): calculated {0} kg, reference {1} kg, difference {2} % – enter the material class of the parts",
  "Hmotnost svařence (profily): {0} kg": "Weldment mass (profiles): {0} kg",

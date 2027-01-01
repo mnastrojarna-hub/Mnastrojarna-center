@@ -77,6 +77,11 @@ const SHORT = {
 } as const;
 
 export type RemotePlan = { script: string; title: string; assumed: string[]; repairs: string[] } | { missing: string[]; part?: PartSpec | null };
+/** hláška „materiál bez jakosti“ už v předpokladech je – druhá nesmí tvrdit, že materiál chybí */
+const noGrade = (assumed: string[]) => {
+  const head = tr("materiál „{0}“ je bez označení jakosti", "\0").split("\0");
+  return assumed.some((x) => x.startsWith(head[0]) && x.endsWith(head[1]));
+};
 const GOAL: Partial<Record<RemoteOutcome, TaskGoal>> = { create_3d_cad_model: "model", create_manufacturing_drawing: "drawing", create_assembly: "assembly" };
 const q = (s: string) => `"${s.replace(/["„“”]/g, "'").replace(/\s+/g, " ").trim()}"`;
 
@@ -139,7 +144,7 @@ export function remotePlan(n: RemoteOutcome, raw: Json): RemotePlan {
     // tisk chce síť: formát jmenovaný v zadání jde ven vedle STEP
     const mesh = goal === "drawing" ? [] : (["stl", "3mf"] as const).filter((f) => new RegExp(`(?<![\\p{L}\\d])${f}(?![\\p{L}\\d])`, "iu").test(i.brief ?? "") && !new RegExp(`^\\s*export\\s+${f}`, "imu").test(p.model)).map((f) => `export ${f}`);
     // bez materiálu se hmotnost počítá s ocelí – uživatel to má vědět dřív, než jí uvěří
-    const bare = !script && !/^\s*materiál(?=\s)/mu.test(p.model) ? [tr("materiál není určený – hmotnost počítá s ocelí 7,85 g/cm³; zadej ho v material")] : [];
+    const bare = !script && !/^\s*materiál(?=\s)/mu.test(p.model) ? [noGrade(p.assumed) ? tr("hmotnost počítá s ocelí 7,85 g/cm³; jakost materiálu zadej v material") : tr("materiál není určený – hmotnost počítá s ocelí 7,85 g/cm³; zadej ho v material")] : [];
     return { script: [...start, ...named, ...brief, p.model, ...(p.noDrawing ? p.drawing : goal === "model" ? [] : [...p.drawing, "výkres export pdf", "výkres export dxf"]), ...(goal === "drawing" || p.noDrawing ? [] : ["export step"]), ...mesh, "předat"].join("\n"), title: p.name, assumed: [...p.assumed, ...bare], repairs };
   } catch (e) {
     if (!(e instanceof SpecError)) throw e;
