@@ -14,13 +14,9 @@ asistent přečte nástrojem `stav`. Kdo chce soubory rovnou na počítači, pou
 
 Skript server při kontrole přečte a uloží jen zašifrovanou kopii. Odkaz přestane platit po 10 dnech; do té doby obsah vidí každý, kdo ho má.
 
-## Než se podá žádost do katalogu ChatGPT
+## Žádost do katalogů
 
-Žádost podává majitel. Chybí jen to, co jde doplnit až po spuštění serveru:
-
-1. ověřená totožnost firmy v nastavení organizace OpenAI,
-2. krátké video se zkouškou – jeho adresa patří do `plugin.json` › `review.demo_recording_url`,
-3. text pro ověření domény ze stránky žádosti uložený beze změny jako `website/public/.well-known/openai-apps-challenge`.
+Žádost podává majitel, postup krok za krokem je v kořeni repozitáře v `PLUGINY-ODESLANI.md`.
 
 **English:** one folder for Claude Code, ChatGPT, Codex and Gemini CLI. All use the remote server `https://www.mnastrojarna.cz/mcp`;
 nothing to install, no sign-in. The server checks the script and issues a link, MCAD computes the model in the user's browser.
