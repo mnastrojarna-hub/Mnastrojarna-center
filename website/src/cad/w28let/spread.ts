@@ -2,6 +2,8 @@
  * Vlna 28, LT28-09 – odhad nejistoty: každý součinitel se změní o svou nejistotu, vyvážený let a kmity se spočítají znovu a rozdíly
  * se složí odmocninou součtu čtverců. Nejistotu dodá zdroj součinitelů (LT28-08), jinak platí výchozí odhad.
  */
+import { noteBug } from "../w28hlaseni/quiet";
+import { FlightError } from "./plane";
 import type { Coef, Plane } from "./plane";
 import { linearize, modesOf, type Mode } from "./modes";
 import { trim, type Trim, type Want } from "./trim";
@@ -32,8 +34,9 @@ export function spreadOf(p: Plane, env: Env, want: Want, t0: Trim, m0: readonly 
         // rychlost útlumu, ne její převrácená hodnota: kolem nuly by doba utekla do nekonečna
         sum.modes[i].h += (b.l.re / a.l.re - 1) ** 2;
       });
-    } catch {
+    } catch (e) {
       // s takovou odchylkou letadlo vyvážit nejde (plný plyn) – do odhadu se nepočítá
+      if (!(e instanceof FlightError)) noteBug(e, "flight.spread");
     }
   }
   return { alpha: Math.sqrt(sum.alpha), e: Math.sqrt(sum.e), thr: Math.sqrt(sum.thr), modes: sum.modes.map((m, i) => ({ ...(m0[i].period ? { period: Math.sqrt(m.p) } : {}), half: Math.sqrt(m.h) })) };

@@ -2,6 +2,8 @@
 import { tr } from "../i18n";
 import { chartSvg } from "../w28potrubi/chart";
 import { stack, thin } from "../w28pneu/chart";
+import { noteBug } from "../w28hlaseni/quiet";
+import { FlightError } from "./plane";
 import { envOf } from "./job";
 import { signalName, slotName, unitOf, type FlightResult } from "./result";
 import { trim } from "./trim";
@@ -58,8 +60,9 @@ function thrustChart(r: FlightResult, W: number, H: number): string {
       if (t.tell.over > 1e-3) continue;
       const D = t.CD * 0.5 * t.body.air.rho * V * V * j.plane.aero.S;
       need.push([V, D / 1000]), have.push([V, t.tell.T / 1000]);
-    } catch {
+    } catch (e) {
       // v této rychlosti letadlo neletí
+      if (!(e instanceof FlightError)) noteBug(e, "flight.curve");
     }
   }
   return chartSvg({
