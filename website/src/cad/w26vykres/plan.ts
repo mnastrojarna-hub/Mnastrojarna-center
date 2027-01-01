@@ -111,7 +111,13 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
   const mouths = blindMouths(g, holes.filter((c) => axisOf(c.dir) === main), main, tol);
   const opens = mouths.up - mouths.down;
   const along: ViewKey = opens * eye < 0 ? ({ front: "front", top: "bottom", left: "right" } as Record<string, ViewKey>)[near] : near;
-  const second: ViewKey = along === "front" ? "left" : "front";
+  // LT28-19: dlouhá dutina napříč dírám (vahadlo, trubka s náboji) – krátký řez z boku by z ní ukázal jen kolečko, její délku
+  // a tloušťku stěny ukáže řez podél ní; leží-li v jeho rovině i osy děr, ukáže je všechny
+  const deep = along !== "front" ? undefined : holes.find((c) => {
+    const k = axisOf(c.dir);
+    return k !== null && k !== main && k === long && Math.abs(c.t1 - c.t0) > 0.2 * size && k !== look("top", rotation);
+  });
+  const second: ViewKey = along === "front" ? (deep ? "top" : "left") : "front";
   let section: DrawingOptions["section"] = null;
   const group = holes.filter((c) => axisOf(c.dir) === main);
   if (group.length) {
@@ -127,6 +133,7 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
       const q = r3(c.p[across]);
       rows.set(q, (rows.get(q) ?? 0) + 1 + (radii.size > 1 ? 4 : 0) + (blind ? 3 : 0) + c.r / size);
     }
+    if (deep) rows.set(r3(deep.p[across]), (rows.get(r3(deep.p[across])) ?? 0) + 10);
     const best = [...rows].sort((a, b) => b[1] - a[1])[0];
     if (best) section = sectionAt(PLANE[across], best[0]);
   }

@@ -9,6 +9,7 @@
  * Každý kandidát se skutečně spočítá (jádro promítnuté pohledy drží v mezipaměti) a rozhoduje výsledek: chybějící kóty,
  * překryvy, vynechané pohledy. Vlastní kóty a značky uživatele na listu zůstávají.
  */
+import { danglingDims } from "../w27vykres/seen-dims";
 import { axisTries, ownCuts } from "../w28nalezy/axis-view";
 import { quiet } from "../w28hlaseni/quiet";
 import { bladeCut } from "../w28klikani/blade-cut";
@@ -174,7 +175,7 @@ async function evalNow(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>
     }
   }
   const lost = isLost(res);
-  return { sheet, o: sheetOptions(sheet), res, anns, dc, missing: dc ? dc.items.filter(isMissing).length : 0, overlaps: overlapsAll(withAnnotations(res, anns)), /* co nese tabulka bodů obrysu, Chytré kóty vynechat smějí – úplnost hlídá kontrola kót */ skipped: res.profile ? 0 : (res.smart?.report.noRoom ?? 0), lost };
+  return { sheet, o: sheetOptions(sheet), res, anns, dc, missing: (dc ? dc.items.filter(isMissing).length : 0) + danglingDims(res.views, anns), overlaps: overlapsAll(withAnnotations(res, anns)), /* co nese tabulka bodů obrysu, Chytré kóty vynechat smějí – úplnost hlídá kontrola kót */ skipped: res.profile ? 0 : (res.smart?.report.noRoom ?? 0), lost };
 }
 
 const toSheet2 = (v: { px: number; py: number; s: number; x0: number; y0: number }, q: Vec2): Vec2 => [v.px + (q[0] - v.x0) * v.s, v.py + (q[1] - v.y0) * v.s];
@@ -346,7 +347,8 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     const m = want.step ? missedHoles(top!.res, o) : null;
     if (want.step && !m) log.push(tr("ℹ lomený řez není potřeba – rovný řez ukazuje všechny druhy děr"));
     if (m) base.cuts = [...(base.cuts ?? []), { id: "w26-step", label: "A", parent: m.parent, kind: "stepped", pts: m.pts }];
-    if (base.cuts?.length && !missedHoles(top!.res, { ...o, section: { ...plan.section, offset: 1e6 }, cuts: base.cuts })) {
+    // LT28-19: příčný řez, který si automat přidal sám (ownCuts), podélný řez nenahradí – dno slepé díry by nebylo vidět
+    if (ownCuts(base.cuts)?.length && !missedHoles(top!.res, { ...o, section: { ...plan.section, offset: 1e6 }, cuts: base.cuts })) {
       plan = { ...plan, section: null, sectionIn: undefined };
       top = await evalSheet(c, s0, optsOf(plan, { sheet: "A2" }), own);
     }

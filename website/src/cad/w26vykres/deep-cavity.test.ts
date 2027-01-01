@@ -1,0 +1,38 @@
+/** LT28-19: dlouhé dutiny a příčné náboje (díly podvozku letadla) – podélný řez, pravdivá hloubka děr a kóty jen na viditelných hranách. */
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import type { DrawingAnnotation, DrawingDoc } from "../types";
+import { testKit } from "./testkit";
+
+const script = (n: string) => fs.readFileSync(path.join(__dirname, "../../../testdata/letadlo/podvozek", `${n}.txt`), "utf8").split("\n").filter((l) => l && !/^(#|export|výkres stav)/.test(l));
+
+describe("výkres dlouhých dutin", async () => {
+  const run = await testKit();
+  const sheet = async (n: string) => {
+    const x = await run(script(n));
+    expect(x.errors).toEqual([]);
+    const s = (x.doc as unknown as { drawings: DrawingDoc[] }).drawings[0];
+    const anns = (s as unknown as { annotations: DrawingAnnotation[] }).annotations;
+    return { s: s.options as unknown as { sectionIn?: string; section?: { plane?: string } | null }, anns, calls: anns.flatMap((a) => (a.type === "callout" ? a.lines : [])) };
+  };
+  it("vahadlo: podélný řez v horním pohledu, uzavřená dutina bez hloubky", async () => {
+    const { s, calls } = await sheet("vahadlo");
+    expect(s.sectionIn).toBe("top");
+    expect(calls).toContain("Ø190");
+    expect(calls.join(" ")).not.toMatch(/473/);
+  }, 300_000);
+  it("vnitřní válec: dno hluboké díry ukazuje podélný řez a popis nese hloubku", async () => {
+    const { s, calls } = await sheet("valec-vnitrni");
+    expect(s.section).toBeTruthy();
+    expect(calls.some((t) => /Ø200 ↧1150$/.test(t))).toBe(true);
+  }, 300_000);
+  it("vnější válec: slepé vrty nejsou „skrz“ a tloušťka ok je v pohledu, kde jsou oka vidět", async () => {
+    const { s, anns, calls } = await sheet("valec-vnejsi");
+    expect(calls.join("|")).toMatch(/Ø260 ↧1380/);
+    expect(calls.join("|")).toMatch(/Ø110 ↧339/);
+    expect(s.sectionIn).toBeTruthy();
+    const inSection = anns.filter((a) => a.type === "dim" && a.view === s.sectionIn && a.kind === "vertical" && Math.abs(Math.abs(a.a[1] - a.b[1]) - 30) < 0.01);
+    expect(inSection).toEqual([]);
+  }, 300_000);
+});
