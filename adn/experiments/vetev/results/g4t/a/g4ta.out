@@ -23,3 +23,9 @@ disk: used 469T of 693T
 21:47:59 nq untrained, right on probe and gate questions: memory|1000 10.8 memory|3000 11.2 plain 10.3 memory|10000 13.9 random|10000 9.3 gold|10000 20.8
 21:54:47 trivia untrained, right on probe and gate questions: memory|1000 22.9 memory|3000 23.7 plain 21.0 memory|10000 26.2 random|10000 20.5 gold|10000 27.2
 21:54 start tune_q17_read_1000   [39 min since the start]
+21:55:29 examples 2000 | mean length of a prompt in pieces 143.2 | batch 32 | trained numbers 17432576
+21:58:14 after pass 1 right on the gate questions: {'passes': 1, 'nq': 12.3, 'trivia': 27.2}
+22:00:50 after pass 2 right on the gate questions: {'passes': 2, 'nq': 12.1, 'trivia': 27.0}
+22:15:51 nq trained (read, size 1000), right on probe and gate questions: memory 12.2 plain 10.8 random 11.4 gold 13.3
+22:15:52 trivia trained (read, size 1000), right on probe and gate questions: memory 26.4 plain 25.5 random 25.2 gold 26.8
+22:15 start tune_q17_weights_1000   [60 min since the start]

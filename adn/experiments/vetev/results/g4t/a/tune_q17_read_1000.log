@@ -7,3 +7,20 @@
 21:56:30 step 45 of 187 | loss 1.2992 | minutes 1.5
 21:56:43 step 54 of 187 | loss 1.3644 | minutes 1.7
 21:56:55 step 63 of 187 | loss 1.4504 | minutes 1.9
+21:58:14 after pass 1 right on the gate questions: {'passes': 1, 'nq': 12.3, 'trivia': 27.2}
+21:58:26 step 72 of 187 | loss 0.9646 | minutes 3.4
+21:58:38 step 81 of 187 | loss 0.9113 | minutes 3.6
+21:58:49 step 90 of 187 | loss 0.9922 | minutes 3.8
+21:59:01 step 99 of 187 | loss 0.8776 | minutes 4.0
+21:59:13 step 108 of 187 | loss 0.955 | minutes 4.2
+21:59:25 step 117 of 187 | loss 0.919 | minutes 4.4
+22:00:50 after pass 2 right on the gate questions: {'passes': 2, 'nq': 12.1, 'trivia': 27.0}
+22:00:51 step 126 of 187 | loss 0.9086 | minutes 5.8
+22:01:04 step 135 of 187 | loss 0.5927 | minutes 6.0
+22:01:16 step 144 of 187 | loss 0.5248 | minutes 6.2
+22:01:27 step 153 of 187 | loss 0.4756 | minutes 6.4
+22:01:39 step 162 of 187 | loss 0.4833 | minutes 6.6
+22:01:51 step 171 of 187 | loss 0.4692 | minutes 6.8
+22:02:04 step 180 of 187 | loss 0.5045 | minutes 7.0
+22:15:51 nq trained (read, size 1000), right on probe and gate questions: memory 12.2 plain 10.8 random 11.4 gold 13.3
+22:15:52 trivia trained (read, size 1000), right on probe and gate questions: memory 26.4 plain 25.5 random 25.2 gold 26.8

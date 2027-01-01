@@ -1,0 +1,12 @@
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:  30%|██▉       | 93/311 [00:00<00:00, 915.96it/s]Loading weights:  59%|█████▉    | 185/311 [00:00<00:00, 586.23it/s]Loading weights:  88%|████████▊ | 274/311 [00:00<00:00, 684.82it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 726.18it/s]
+22:16:27 examples 2000 | mean length of a prompt in pieces 50.5 | batch 32 | trained numbers 17432576
+22:16:33 step 9 of 187 | loss 2.2905 | minutes 0.5
+22:16:37 step 18 of 187 | loss 1.8215 | minutes 0.6
+22:16:42 step 27 of 187 | loss 1.5595 | minutes 0.7
+22:16:46 step 36 of 187 | loss 1.5402 | minutes 0.8
+22:16:52 step 45 of 187 | loss 1.3186 | minutes 0.8
+22:16:57 step 54 of 187 | loss 1.3763 | minutes 0.9
+22:17:01 step 63 of 187 | loss 1.4425 | minutes 1.0
+22:18:00 after pass 1 right on the gate questions: {'passes': 1, 'nq': 10.9, 'trivia': 26.4}
+22:18:05 step 72 of 187 | loss 0.9443 | minutes 2.1
+22:18:09 step 81 of 187 | loss 0.9211 | minutes 2.1
