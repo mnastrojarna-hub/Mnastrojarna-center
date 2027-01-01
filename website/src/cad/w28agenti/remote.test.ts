@@ -74,6 +74,28 @@ describe("vzdálené volání", () => {
     expect((await callRemoteTool("repair_drawing", { code: "nesmysl" }, "cs", d)).isError).toBe(true);
     expect((await callRemoteTool("simulate_mechanism", {}, "cs", d)).text).toContain("code | script");
   });
+  it("3D tisk dostane STL, jediný díl se na kolize neposílá, nový odkaz řekne nový kód", async () => {
+    const d = deps();
+    for (const [brief, lang] of [["STL kostky, deska 20 × 20 × 20", "cs"], ["Plate 20 x 20 x 20 as STL and 3MF for 3D printing", "en"]] as const) {
+      const m = await callRemoteTool("create_3d_cad_model", { brief, part: { shape: "plate", length: 20, width: 20, thickness: 20 }, lang }, "cs", d);
+      expect(m.isError, m.text).toBeUndefined();
+      expect(m.structured.script).toMatch(/\nexport step\nexport stl\n/);
+      expect(m.structured.script).not.toMatch(/název "STL/);
+      expect((m.structured.assumed as string[]).join()).toMatch(/7[.,]85/);
+      const k = await callRemoteTool("check_interferences", { code: m.structured.code, lang }, "cs", d);
+      expect(k.structured).toMatchObject({ status: "needs_input" });
+      expect(k.structured.url).toBeUndefined();
+    }
+    const box = (name: string, x: number) => ({ name, shape: "plate", length: 50, width: 50, thickness: 50, material: "S235", at: [x, 0, 0] });
+    const a = await callRemoteTool("create_assembly", { brief: "Vytvoř sestavu desky a čepu", parts: [box("A", 0), box("B", 60)] }, "cs", d);
+    expect(a.structured.script).toContain('sestava "A + B"');
+    const k = await callRemoteTool("check_interferences", { code: a.structured.code }, "cs", d);
+    expect(k.isError, k.text).toBeUndefined();
+    expect(k.text).toMatch(/nový kód/);
+  });
+  it("každý nástroj, který vydá odkaz, řekne předem, že se kopie uloží a kdo ji uvidí", () => {
+    for (const t of remoteToolDefs() as { name: string; description: string }[]) if ((REMOTE_OUTCOME as readonly string[]).includes(t.name)) expect(t.description, t.name).toMatch(/Stores an encrypted copy.*10 days.*anyone with it/);
+  });
   it("popisy jsou krátké a začínají tím, čím se nástroj liší", () => {
     for (const t of remoteToolDefs() as { name: string; description: string }[]) expect(t.description.length, t.name).toBeLessThanOrEqual(1000);
   });

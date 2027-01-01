@@ -1,0 +1,3 @@
+v odkazu je jen jeden díl, není s čím kolidovat – pošli aspoň dva díly v parts nebo odkaz na sestavu	the link holds a single part, there is nothing to collide with – send at least two parts in parts, or the link of an assembly
+u každého dílu: název, tvar, rozměry v mm a poloha at [x, y, z] – co uživatel neřekl, na to se zeptej	for each part: name, shape, dimensions in mm and position at [x, y, z] – ask the user for anything they did not say
+materiál není určený – hmotnost počítá s ocelí 7,85 g/cm³; zadej ho v material	no material given – the mass assumes steel 7.85 g/cm³; set it in material

@@ -15,11 +15,8 @@ export const REMOTE_OUTCOME = ["export_manufacturing_package", "create_3d_cad_mo
 export type RemoteOutcome = (typeof REMOTE_OUTCOME)[number];
 export const isRemoteOutcome = (n: string): n is RemoteOutcome => (REMOTE_OUTCOME as readonly string[]).includes(n);
 
-const HOW: Record<L, string> = {
-  en: "Returns a link; opening it builds the result in the user's browser, then read it with stav.",
-  cs: "Vrátí odkaz; po otevření se výsledek spočítá v prohlížeči a přečte ho nástroj stav.",
-  de: "Liefert einen Link; beim Öffnen entsteht das Ergebnis im Browser, danach mit stav lesen.",
-};
+/** co se s odkazem stane, musí vědět i ten, kdo nástroj jen vybírá (uložení, platnost, kdo obsah vidí) */
+const HOW = "Stores an encrypted copy and returns a link (valid 10 days, anyone with it can see the content); opening it builds the result in the user's browser, then read it with stav.";
 const DO: Record<"check_interferences" | "simulate_mechanism" | "repair_drawing", Record<L, string>> = {
   check_interferences: {
     en: "interferences between parts, e.g. “check for collisions”, “do these two parts overlap”. Give parts (dimensions in mm and placement at), or code = the link of an assembly made earlier, or script.",
@@ -56,24 +53,24 @@ export function remoteOutcomeSchema(n: RemoteOutcome, lang: Json): Json {
 export function remoteOutcomeText(n: RemoteOutcome): { title: string; description: string } {
   const t = OUTCOME_TEXT[n];
   const text = (l: L) => (n in DO ? DO[n as keyof typeof DO][l] : { cs: SHORT.cs[n as keyof typeof SHORT.cs], en: SHORT.en[n as keyof typeof SHORT.en], de: SHORT.de[n as keyof typeof SHORT.de] }[l]);
-  return { title: `${t.title.cs} / ${t.title.en}`, description: `Use this when the user asks for: ${text("en")} ${HOW.en} | ${text("cs")} ${HOW.cs} | ${text("de")} ${HOW.de}` };
+  return { title: `${t.title.cs} / ${t.title.en}`, description: `Use this when the user asks for: ${text("en")} ${HOW} | ${text("cs")} | ${text("de")}` };
 }
 const SHORT = {
   en: {
     export_manufacturing_package: "a part to be manufactured: model AND drawing, e.g. “make this part and its drawing” → STEP, PDF, DXF and a report. brief = the user's words verbatim, part (mm) or parts = the shape; brief alone is enough for a plate, flange, stepped shaft, tube and sheet-metal angle. “Without a drawing” in brief = tolerances and colours on the model plus a legend PDF.",
-    create_3d_cad_model: "a 3D model only, e.g. “model this bracket”, “STEP of a tube”, “I want to 3D print it” (STL and 3MF are saved in MCAD after opening). brief + part (mm); any other shape as MCAD commands in script (syntax: hledat).",
+    create_3d_cad_model: "a 3D model only, e.g. “model this bracket”, “STEP of a tube”, “I want to 3D print it” (say STL or 3MF in brief). brief + part (mm); any other shape as MCAD commands in script (syntax: hledat).",
     create_manufacturing_drawing: "only a dimensioned drawing sheet (PDF, DXF) of a described part, e.g. “make a drawing of this flange”. The DXF holds the whole sheet with views and dimensions. A STEP file of the user cannot be read here.",
     create_assembly: "an assembly with a bill of materials, e.g. “assembly with BOM”, “two plates bolted together”. parts = at least two named parts with dimensions in mm and a placement at.",
   },
   cs: {
     export_manufacturing_package: "Díl do výroby, model I výkres, např. „udělej díl a výkres“ → STEP, PDF, DXF a protokol. brief = slova uživatele doslova, part (mm) nebo parts = tvar.",
-    create_3d_cad_model: "Jen 3D model, např. „vymodeluj držák“, „STEP trubky“, „chci to vytisknout“ (STL a 3MF se uloží v MCADu po otevření). brief + part (mm); jiný tvar příkazy ve script.",
+    create_3d_cad_model: "Jen 3D model, např. „vymodeluj držák“, „STEP trubky“, „chci to vytisknout“ (STL nebo 3MF napiš do brief). brief + part (mm); jiný tvar příkazy ve script.",
     create_manufacturing_drawing: "Jen okótovaný výkres (PDF, DXF) popsaného dílu, např. „udělej výkres příruby“. DXF nese celý list s pohledy a kótami. STEP uživatele se tu přečíst nedá.",
     create_assembly: "Sestava s kusovníkem. parts = aspoň dva pojmenované díly s rozměry v mm a polohou at.",
   },
   de: {
     export_manufacturing_package: "Ein Teil für die Fertigung, Modell UND Zeichnung → STEP, PDF, DXF und Protokoll. brief = Wortlaut des Nutzers, part (mm) oder parts = Form.",
-    create_3d_cad_model: "Nur ein 3D-Modell, z. B. „modelliere diesen Halter“, „ich will es drucken“ (STL und 3MF speichert man in MCAD nach dem Öffnen). brief + part (mm); andere Formen als Befehle in script.",
+    create_3d_cad_model: "Nur ein 3D-Modell, z. B. „modelliere diesen Halter“, „ich will es drucken“ (STL oder 3MF in brief nennen). brief + part (mm); andere Formen als Befehle in script.",
     create_manufacturing_drawing: "Nur ein bemaßtes Zeichnungsblatt (PDF, DXF) eines beschriebenen Teils. Das DXF enthält das ganze Blatt. Die STEP-Datei des Nutzers ist hier nicht lesbar.",
     create_assembly: "Eine Baugruppe mit Stückliste. parts = mindestens zwei benannte Teile mit Maßen in mm und Lage at.",
   },
@@ -82,6 +79,12 @@ const SHORT = {
 export type RemotePlan = { script: string; title: string; assumed: string[]; repairs: string[] } | { missing: string[]; part?: PartSpec | null };
 const GOAL: Partial<Record<RemoteOutcome, TaskGoal>> = { create_3d_cad_model: "model", create_manufacturing_drawing: "drawing", create_assembly: "assembly" };
 const q = (s: string) => `"${s.replace(/["„“”]/g, "'").replace(/\s+/g, " ").trim()}"`;
+
+/** sestava bez názvu se jmenuje po dílech – první slova zadání („Vytvoř sestavu desky…“) název nejsou */
+const partNames = (parts: unknown): string | undefined => {
+  const l = Array.isArray(parts) ? parts.map((p) => (p as Json).name).filter((x): x is string => typeof x === "string" && !!x.trim()) : [];
+  return l.length > 1 ? `${l.slice(0, 2).join(" + ")}${l.length > 2 ? " + …" : ""}`.slice(0, 60) : undefined;
+};
 
 /** vstup nástroje → celý skript od začátku zakázky po předání, nebo co chybí */
 export function remotePlan(n: RemoteOutcome, raw: Json): RemotePlan {
@@ -115,15 +118,17 @@ export function remotePlan(n: RemoteOutcome, raw: Json): RemotePlan {
   if (n in DO) {
     if (!script) return { missing: [tr("chybí pole „{0}“", n === "check_interferences" ? "parts | code | script" : "code | script")] };
     const cmds = s("commands")?.split(/\r?\n/) ?? [];
+    // jediný díl nemá s čím kolidovat: odkaz by uživatel otevíral zbytečně
+    if (n === "check_interferences" && !/^\s*(?:nov[áa]|new|neue)\s+(?:sestava|assembly|baugruppe)|^\s*(?:vložit|vlozit|insert|einfügen|einfugen|import\w*|otevřít|open)(?=\s|$)|^\s*(?:zakázka|zakazka|job|auftrag)\s+\S+\s+(?:sestava|assembly|baugruppe)/imu.test(script)) return { missing: [tr("v odkazu je jen jeden díl, není s čím kolidovat – pošli aspoň dva díly v parts nebo odkaz na sestavu")] };
     const tail = n === "check_interferences" ? ["kolize", "kolize seznam"] : n === "simulate_mechanism" ? [...cmds, "pohyb spustit", "pohyb ověřit"] : [...cmds, "výkres přepočítat", "výkres dokótovat", "výkres stav", "předat"];
     const body = script.split(/\r?\n/).filter((l) => !/^\s*(?:předat|predat|deliver|übergeben)(?=\s|$)/iu.test(l));
     return { script: [...body, ...tail].join("\n"), title: s("name") ?? "", assumed: [], repairs };
   }
   if ([a.part, a.parts, script].filter((x) => x !== undefined).length > 1) return { missing: [tr("pošli jen jedno z polí part, parts, script")] };
-  if (n === "create_assembly" && !a.parts && !script) return { missing: [tr("sestava potřebuje aspoň dva díly (parts)")] };
+  if (n === "create_assembly" && !a.parts && !script) return { missing: [tr("sestava potřebuje aspoň dva díly (parts)"), tr("u každého dílu: název, tvar, rozměry v mm a poloha at [x, y, z] – co uživatel neřekl, na to se zeptej")] };
   if (!s("brief") && !a.part && !a.parts && !script) return { missing: [tr("chybí zadání: vyplň brief (věta uživatele), nebo part / parts / script")] };
   const goal = GOAL[n] ?? "package";
-  const i: TaskInput = { goal, brief: s("brief"), name: s("name"), part: a.part as PartSpec | undefined, parts: a.parts as PlacedPart[] | undefined, script, author: s("author"), drawing_number: s("drawing_number") };
+  const i: TaskInput = { goal, brief: s("brief"), name: s("name") ?? partNames(a.parts), part: a.part as PartSpec | undefined, parts: a.parts as PlacedPart[] | undefined, script, author: s("author"), drawing_number: s("drawing_number") };
   try {
     const p = plan(i, slugOf(taskName(i)));
     if ("missing" in p) return { missing: p.missing, part: p.part };
@@ -131,7 +136,11 @@ export function remotePlan(n: RemoteOutcome, raw: Json): RemotePlan {
     const brief = i.brief && !/^\s*(?:zadání|zadani|brief|aufgabe)\s/imu.test(p.model) ? [`zadání ${q(i.brief)}`] : [];
     // bez názvu by díl v prohlížeči zůstal „Nový díl“ (sestava a skript s vlastním dokumentem název mají)
     const named = start.length && !i.parts && !script && p.name ? [`název ${q(p.name)}`] : [];
-    return { script: [...start, ...named, ...brief, p.model, ...(p.noDrawing ? p.drawing : goal === "model" ? [] : [...p.drawing, "výkres export pdf", "výkres export dxf"]), ...(goal === "drawing" || p.noDrawing ? [] : ["export step"]), "předat"].join("\n"), title: p.name, assumed: p.assumed, repairs };
+    // tisk chce síť: formát jmenovaný v zadání jde ven vedle STEP
+    const mesh = goal === "drawing" ? [] : (["stl", "3mf"] as const).filter((f) => new RegExp(`(?<![\\p{L}\\d])${f}(?![\\p{L}\\d])`, "iu").test(i.brief ?? "") && !new RegExp(`^\\s*export\\s+${f}`, "imu").test(p.model)).map((f) => `export ${f}`);
+    // bez materiálu se hmotnost počítá s ocelí – uživatel to má vědět dřív, než jí uvěří
+    const bare = !script && !/^\s*materiál(?=\s)/mu.test(p.model) ? [tr("materiál není určený – hmotnost počítá s ocelí 7,85 g/cm³; zadej ho v material")] : [];
+    return { script: [...start, ...named, ...brief, p.model, ...(p.noDrawing ? p.drawing : goal === "model" ? [] : [...p.drawing, "výkres export pdf", "výkres export dxf"]), ...(goal === "drawing" || p.noDrawing ? [] : ["export step"]), ...mesh, "předat"].join("\n"), title: p.name, assumed: [...p.assumed, ...bare], repairs };
   } catch (e) {
     if (!(e instanceof SpecError)) throw e;
     return { missing: [`${e.field}: ${e.message}`], part: i.part ?? null };
