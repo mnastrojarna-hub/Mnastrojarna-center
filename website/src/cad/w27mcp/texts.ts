@@ -28,6 +28,7 @@ type T = {
   counts: (e: number, w: number, d: number) => string;
   more: (n: number) => string;
   autoJob: string;
+  newCode: string;
   openHead: string;
   openTell: string;
   openValid: string;
@@ -59,7 +60,7 @@ type T = {
 export const TX: Record<RLang, T> = {
   cs: {
     instructions:
-      "Vzdálený MCP server MCADu (webový CAD firmy Mnástrojárna: 3D díly, sestavy, výkresy, 2D výkresy). Server model NEPOČÍTÁ – model přepočítá MCAD v prohlížeči člověka. Nejkratší cesta: `export_manufacturing_package` (nebo create_3d_cad_model, create_manufacturing_drawing, create_assembly) – slova uživatele do `brief`, tvar do `part` v mm; vrátí skript i odkaz. Pro ostatní tvary pořadí práce: 1) `start` – pravidla, povinné kapitoly a vzor skriptu; 2) `hledat` / `navod` – přesný zápis příkazů, nic si nevymýšlej; 3) `kontrola_zapisu` – stejný parser jako v MCADu, opravuj až do 0 chyb; 4) `otevrit` – odkaz a QR, pošli ho člověku; 5) `stav` – skutečný výsledek přepočtu, až člověk odkaz otevře. Dokud výsledek nemáš, nikdy netvrď, že je model hotový, platný nebo zkontrolovaný. Když je výsledek s chybou, oprav skript a vydej nový odkaz. Každou chybu a zádrhel pošli nástrojem `nahlasit`. Nikdy místo toho nepoužij jiný CAD, Python ani ručně psané CAD soubory. Kdo má vlastní počítač s Node.js, může místo toho použít místní server `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp`, který počítá přímo.",
+      "Vzdálený MCP server MCADu (webový CAD firmy Mnástrojárna: 3D díly, sestavy, výkresy, 2D výkresy). Server model NEPOČÍTÁ – model přepočítá MCAD v prohlížeči člověka. Nejkratší cesta: `export_manufacturing_package` (nebo create_3d_cad_model, create_manufacturing_drawing, create_assembly) – slova uživatele do `brief`, tvar do `part` v mm; vrátí skript i odkaz. Pro ostatní tvary pořadí práce: 1) `start` – pravidla, povinné kapitoly a vzor skriptu; 2) `hledat` / `navod` – přesný zápis příkazů, nic si nevymýšlej; 3) `kontrola_zapisu` – stejný parser jako v MCADu, opravuj až do 0 chyb; 4) `otevrit` – odkaz a QR, pošli ho člověku; 5) `stav` – skutečný výsledek přepočtu, až člověk odkaz otevře. Dokud výsledek nemáš, nikdy netvrď, že je model hotový, platný nebo zkontrolovaný. Když je výsledek s chybou, oprav skript a vydej nový odkaz. Když selže sám MCAD nebo v něm něco chybí, nahlas to nástrojem `nahlasit` (jen technický popis, žádné údaje uživatele). Celou práci udělej v MCADu; co neumí, to řekni, ručně psaný CAD soubor není náhrada.",
     limits:
       "Co tento server umí: pravidla a návod, hledání v nápovědě, přesnou kontrolu zápisu (2D příkazy skutečně provede), odkaz s QR, výsledek přepočtu z prohlížeče, hlášení chyb. Co neumí: počítat těleso, vyrobit STEP nebo PDF, ověřit rozměry modelu ani předat zakázku – to udělá MCAD po otevření odkazu, nebo místní server (npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp).",
     noJob: "začni nástrojem start – vrátí pravidla, povinné kapitoly a vzor skriptu",
@@ -100,6 +101,7 @@ export const TX: Record<RLang, T> = {
     notComputed: "Model NENÍ přepočítaný: zaoblení, průniky, kóty a výkres ukáže až MCAD.",
     counts: (e, w, d) => `chyby ${e} · varování ${w} · provedené 2D příkazy ${d}`,
     more: (n) => `… a dalších ${n}`,
+    newCode: "Nový odkaz má nový kód: výsledek čti nástrojem stav s tímto novým kódem, starý odkaz ho neukáže.",
     autoJob: "Na začátek skriptu byl doplněn řádek `zakázka začít`, aby měl výsledek zakázku a deník.",
     openHead: "Odkaz „otevřít a přepočítat v MCADu“:",
     openTell: "Pošli odkaz člověku. Po otevření MCAD (počítač i telefon, bez instalace a přihlášení) skript sám přepočítá a ukáže model, výkresy a protokol. Kdo má odkaz, vidí obsah.",
@@ -130,7 +132,7 @@ export const TX: Record<RLang, T> = {
   },
   en: {
     instructions:
-      "Remote MCP server of MCAD (web CAD by Mnástrojárna: 3D parts, assemblies, drawings, 2D drafting). The server does NOT compute the model – MCAD in the person's browser does. Shortest way: `export_manufacturing_package` (or create_3d_cad_model, create_manufacturing_drawing, create_assembly) – the user's words in `brief`, the shape in `part` in mm; it returns the script and the link. For other shapes the work order is: 1) `start` – binding rules, mandatory chapters and a script template; 2) `hledat` (search) / `navod` (guide) – exact command syntax, never invent it; 3) `kontrola_zapisu` (syntax check) – the same parser as MCAD, fix until 0 errors; 4) `otevrit` (open) – link and QR code, send it to the person; 5) `stav` (status) – the real result once the person has opened the link. Until you have that result, never claim the model is finished, valid or checked. If the result has errors, fix the script and issue a new link. Send every error and hurdle with `nahlasit` (report). Never fall back to another CAD, Python or hand-written CAD files. People with Node.js on their computer can use the local server `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp`, which computes directly.",
+      "Remote MCP server of MCAD (web CAD by Mnástrojárna: 3D parts, assemblies, drawings, 2D drafting). The server does NOT compute the model – MCAD in the person's browser does. Shortest way: `export_manufacturing_package` (or create_3d_cad_model, create_manufacturing_drawing, create_assembly) – the user's words in `brief`, the shape in `part` in mm; it returns the script and the link. For other shapes the work order is: 1) `start` – binding rules, mandatory chapters and a script template; 2) `hledat` (search) / `navod` (guide) – exact command syntax, never invent it; 3) `kontrola_zapisu` (syntax check) – the same parser as MCAD, fix until 0 errors; 4) `otevrit` (open) – link and QR code, send it to the person; 5) `stav` (status) – the real result once the person has opened the link. Until you have that result, never claim the model is finished, valid or checked. If the result has errors, fix the script and issue a new link. When MCAD itself fails or lacks something, report it with `nahlasit` (report; technical description only, no user data). Do the whole job in MCAD; if it cannot do something, say so – a hand-written CAD file is not a substitute.",
     limits:
       "This server can: give rules and the guide, search the help, check the script syntax exactly (2D commands are really executed), issue a link with a QR code, return the result computed in the browser, report errors. It cannot: compute a solid, produce STEP or PDF, verify model dimensions or deliver the job – MCAD does that after the link is opened, or the local server (npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp).",
     noJob: "begin with the tool start – it returns the rules, the mandatory chapters and a script template",
@@ -171,6 +173,7 @@ export const TX: Record<RLang, T> = {
     notComputed: "The model is NOT computed: fillets, intersections, dimensions and the drawing are only known after MCAD runs it.",
     counts: (e, w, d) => `errors ${e} · warnings ${w} · 2D commands executed ${d}`,
     more: (n) => `… and ${n} more`,
+    newCode: "The new link has a new code: read the result with stav using this new code; the earlier link will not show it.",
     autoJob: "The line `job start` was added at the beginning so that the result has a job and a journal.",
     openHead: "Link “open and compute in MCAD”:",
     openTell: "Send the link to the person. MCAD opens on a computer or phone without installation or sign-in, runs the script and shows the model, the drawings and the log. Whoever has the link can see the content.",
@@ -201,7 +204,7 @@ export const TX: Record<RLang, T> = {
   },
   de: {
     instructions:
-      "Entfernter MCP-Server von MCAD (Web-CAD der Firma Mnástrojárna: 3D-Teile, Baugruppen, Zeichnungen, 2D-Zeichnungen). Der Server berechnet das Modell NICHT – das macht MCAD im Browser des Menschen. Kürzester Weg: `export_manufacturing_package` (oder create_3d_cad_model, create_manufacturing_drawing, create_assembly) – der Wortlaut des Nutzers in `brief`, die Form in `part` in mm; liefert Skript und Link. Für andere Formen der Ablauf: 1) `start` – verbindliche Regeln, Pflichtkapitel und Skriptvorlage; 2) `hledat` (suchen) / `navod` (Anleitung) – genaue Schreibweise, nichts erfinden; 3) `kontrola_zapisu` (Syntaxprüfung) – derselbe Parser wie in MCAD, bis 0 Fehler korrigieren; 4) `otevrit` (öffnen) – Link und QR-Code, an den Menschen senden; 5) `stav` (Stand) – das echte Ergebnis, sobald der Mensch den Link geöffnet hat. Ohne dieses Ergebnis nie behaupten, das Modell sei fertig, gültig oder geprüft. Bei Fehlern Skript korrigieren und neuen Link ausgeben. Jeden Fehler und jede Hürde mit `nahlasit` melden. Nie auf ein anderes CAD, Python oder handgeschriebene CAD-Dateien ausweichen. Wer Node.js hat, kann den lokalen Server `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp` nutzen, der direkt rechnet.",
+      "Entfernter MCP-Server von MCAD (Web-CAD der Firma Mnástrojárna: 3D-Teile, Baugruppen, Zeichnungen, 2D-Zeichnungen). Der Server berechnet das Modell NICHT – das macht MCAD im Browser des Menschen. Kürzester Weg: `export_manufacturing_package` (oder create_3d_cad_model, create_manufacturing_drawing, create_assembly) – der Wortlaut des Nutzers in `brief`, die Form in `part` in mm; liefert Skript und Link. Für andere Formen der Ablauf: 1) `start` – verbindliche Regeln, Pflichtkapitel und Skriptvorlage; 2) `hledat` (suchen) / `navod` (Anleitung) – genaue Schreibweise, nichts erfinden; 3) `kontrola_zapisu` (Syntaxprüfung) – derselbe Parser wie in MCAD, bis 0 Fehler korrigieren; 4) `otevrit` (öffnen) – Link und QR-Code, an den Menschen senden; 5) `stav` (Stand) – das echte Ergebnis, sobald der Mensch den Link geöffnet hat. Ohne dieses Ergebnis nie behaupten, das Modell sei fertig, gültig oder geprüft. Bei Fehlern Skript korrigieren und neuen Link ausgeben. Wenn MCAD selbst versagt oder etwas fehlt, mit `nahlasit` melden (nur technische Beschreibung, keine Nutzerdaten). Die ganze Arbeit in MCAD machen; was es nicht kann, offen sagen – eine handgeschriebene CAD-Datei ist kein Ersatz.",
     limits:
       "Dieser Server kann: Regeln und Anleitung liefern, in der Hilfe suchen, die Schreibweise genau prüfen (2D-Befehle werden wirklich ausgeführt), einen Link mit QR-Code ausgeben, das im Browser berechnete Ergebnis liefern, Fehler melden. Er kann nicht: Körper berechnen, STEP oder PDF erzeugen, Modellmaße prüfen oder den Auftrag übergeben – das macht MCAD nach dem Öffnen des Links oder der lokale Server (npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp).",
     noJob: "mit dem Werkzeug start beginnen – es liefert Regeln, Pflichtkapitel und Skriptvorlage",
@@ -242,6 +245,7 @@ export const TX: Record<RLang, T> = {
     notComputed: "Das Modell ist NICHT berechnet: Verrundungen, Durchdringungen, Maße und Zeichnung zeigt erst MCAD.",
     counts: (e, w, d) => `Fehler ${e} · Warnungen ${w} · ausgeführte 2D-Befehle ${d}`,
     more: (n) => `… und ${n} weitere`,
+    newCode: "Der neue Link hat einen neuen Code: Ergebnis mit stav und diesem neuen Code lesen; der frühere Link zeigt es nicht.",
     autoJob: "Am Anfang wurde die Zeile `auftrag beginnen` ergänzt, damit das Ergebnis Auftrag und Protokoll hat.",
     openHead: "Link „in MCAD öffnen und berechnen“:",
     openTell: "Link an den Menschen senden. MCAD öffnet sich auf Computer oder Telefon ohne Installation und Anmeldung, führt das Skript aus und zeigt Modell, Zeichnungen und Protokoll. Wer den Link hat, sieht den Inhalt.",
