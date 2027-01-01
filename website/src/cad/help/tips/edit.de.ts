@@ -145,6 +145,13 @@ export default {
     cmd: "schaltung U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; zeit 50 ms",
     note: "Es ist eine Berechnung, keine freigegebene Planung. Schaltung und Schutz prüft eine Elektrofachkraft.",
   },
+  flight: {
+    what: "Berechnet ein Flugzeug im Flug: Trimmung, Eigenbewegungen, Antwort auf Ruder und Böen, Start und Landung.",
+    when: "Wenn Sie wissen wollen, ob das Flugzeug stabil ist, welche Ausschläge und welchen Schub es braucht und wie lang die Piste sein muss.",
+    steps: ["Beispiel wählen oder eigenes Flugzeug eingeben: Masse, Flügel, Beiwerte und Triebwerke.", "Flug, Start oder Landung wählen und Höhe, Geschwindigkeit, Wind und Rudereingaben ergänzen.", "Ergebnis und Diagramme lesen; die Flugaufzeichnung lässt sich für Instrumente und 3D-Bewegung speichern."],
+    cmd: "flug beispiel; höhe 11 km; geschwindigkeit M 0.8",
+    note: "Entwicklungs- und Lehrsimulation, keine Grundlage für Betrieb oder Zulassung eines Flugzeugs.",
+  },
   system: {
     what: "Berechnet ein ganzes System über der Zeit: Regler, Mechanik, Zylinder, Motoren und Schaltungen mit Rückwirkung aufeinander.",
     when: "Wenn das Zusammenspiel zählt: Kommt der Antrieb rechtzeitig und ohne Überschwingen an, schwingt er, welche Kraft und welcher Strom entstehen?",

@@ -37,6 +37,9 @@ describe("plugin mcad-online", () => {
     for (const p of i.defaultPrompt) expect(p.length).toBeLessThanOrEqual(128);
     for (const k of ["websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"]) expect(i[k]).toMatch(/^https:\/\/www\.mnastrojarna\.cz\/en\//);
     for (const k of ["logo", "composerIcon"]) expect(fs.existsSync(path.join(ON, i[k]))).toBe(true);
+    // kategorie jen ze seznamu žádosti; o ceně ani „zdarma“ se v katalogu psát nesmí (plugin guidelines, 1. 1. 2027)
+    expect(["Productivity", "Creativity", "Developer Tools", "Business & Operations", "Data & Analytics", "Communication", "Education & Research", "Security", "Finance", "Healthcare", "Travel", "Entertainment", "Other"]).toContain(i.category);
+    expect(JSON.stringify([json("plugin.json").description, i, o.publication])).not.toMatch(/\bfree\b|zdarma|bezplatn|kostenlos|pricing|subscription|předplatn/i);
     for (const t of Object.values<{ subtitle: string; description: string }>(o.publication.translations)) {
       expect(t.subtitle.length).toBeLessThanOrEqual(30);
       expect(t.description.length).toBeLessThanOrEqual(4000);

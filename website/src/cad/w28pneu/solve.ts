@@ -104,7 +104,8 @@ export function solveTime(m: Model, y0: ArrayLike<number>, t0: number, tEnd: num
   };
   if (settle()) return out("stop");
   if (o.step?.(t, y)) return out("stop");
-  while (t < tEnd) {
+  // zbytek pod zaokrouhlením času (konec úseku těsně za skokem v zadání) se už nepočítá
+  while (tEnd - t > 4e-15 * Math.max(1, Math.abs(t))) {
     if (++steps > (o.maxSteps ?? 60_000)) throw new Error(TOO_MANY);
     const brk = Math.min(tEnd, m.next?.(t) ?? Infinity);
     rhs(t, y, f0);

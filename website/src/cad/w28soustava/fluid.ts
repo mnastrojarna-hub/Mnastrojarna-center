@@ -128,16 +128,22 @@ function valve(b: Board, spool: Spool, cmd: () => number, center: Center | undef
 /** vlastní model: výstupy jsou signály, sílu na těleso z nich dělá prvek síla */
 export function addModel(b: Board, e: El & { k: "model" }, m: ReturnType<(El & { k: "model" })["make"]>): void {
   const q = e.in.map((a) => b.arg(e.name, a));
-  const at = m.y0.map((v, i) => b.state(v, m.scale[i]));
+  const at = m.y0.map((v, i) => b.state(v, m.scale[i], !m.coarse));
   const i0 = at[0] ?? 0;
   const sub = (y: Float64Array) => y.subarray(i0, i0 + at.length);
   const slots = m.outputs.map((o) => b.find(e.name, `${e.name}.${o.key}`));
   const to = new Float64Array(slots.length);
   const u = () => q.map((a) => a.get());
-  b.cell(e.name, m.direct ? q.flatMap((a) => a.needs) : [], slots, (t, y) => {
-    m.out(t, sub(y), u(), to);
-    slots.forEach((s, i) => (b.val[s] = to[i]));
-  });
+  const due = (key: string) => m.direct === true || (!!m.direct && m.direct.includes(key));
+  const all = m.outputs.map((o, i) => ({ i, slot: slots[i], direct: due(o.key) }));
+  for (const direct of [false, true]) {
+    const mine = all.filter((o) => o.direct === direct);
+    if (!mine.length) continue;
+    b.cell(e.name, direct ? q.flatMap((a) => a.needs) : [], mine.map((o) => o.slot), (t, y) => {
+      m.out(t, sub(y), u(), to);
+      for (const o of mine) b.val[o.slot] = to[o.i];
+    });
+  }
   b.rates.push((t, y, dy) => m.rate(t, sub(y), u(), sub(dy)));
   if (m.guards) {
     const n = m.guards(0, m.y0, q.map(() => 0)).length;

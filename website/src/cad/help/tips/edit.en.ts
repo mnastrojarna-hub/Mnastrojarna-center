@@ -145,6 +145,13 @@ export default {
     cmd: "circuit U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; time 50 ms",
     note: "It is a calculation, not an approved design. A licensed electrician checks the wiring and protection.",
   },
+  flight: {
+    what: "Calculates an aircraft in flight: trim, natural modes, response to controls and gusts, take-off and landing.",
+    when: "When you need to know whether the aircraft is stable, which deflections and thrust it needs and how long a runway.",
+    steps: ["Pick an example, or enter your own aircraft: mass, wing, coefficients and engines.", "Choose flight, take-off or landing and add altitude, speed, wind and control inputs.", "Read the conclusion and the charts; the flight record can be saved for instruments and 3D motion."],
+    cmd: "flight sample; altitude 11 km; speed M 0.8",
+    note: "A development and teaching simulation, not a basis for operating or certifying an aircraft.",
+  },
   system: {
     what: "Calculates a whole system over time: controller, mechanics, cylinders, motors and circuits acting on each other.",
     when: "When the interplay matters: does the drive arrive in time without overshoot, does it oscillate, what force and current occur?",

@@ -70,20 +70,13 @@ describe("score.mjs c5 – jednotky", () => {
 
 let tmp = "";
 let cli = "";
-let dead = "";
+/** port 1 systém nikomu nepřidělí; uvolněný náhodný port mezitím obsadil souběžný test a hlášení „přijal“ */
+const dead = "http://127.0.0.1:1/";
 let recv: http.Server | null = null;
 let recvUrl = "";
 const received: { code?: string }[] = [];
-async function freePort(): Promise<number> {
-  const srv = net.createServer();
-  await new Promise<void>((r) => srv.listen(0, "127.0.0.1", () => r()));
-  const port = (srv.address() as net.AddressInfo).port;
-  await new Promise<void>((r) => srv.close(() => r()));
-  return port;
-}
 beforeAll(async () => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mcad-k17z-c5-")));
-  dead = `http://127.0.0.1:${await freePort()}/`;
   recv = http.createServer((req, res) => {
     let body = "";
     req.on("data", (d: Buffer) => (body += d.toString("utf8")));
@@ -171,7 +164,7 @@ describe("score.mjs c5 – skutečný běh CLI", () => {
 
   it("příjem nedostupný (zavřený místní port): hlášení zůstane ve frontě → c5 pass (beze změny)", async () => {
     const j = await job(dead);
-    expect(j.state.queue.length).toBeGreaterThan(0);
+    expect(j.state.queue.length, JSON.stringify(j.state).slice(0, 1500)).toBeGreaterThan(0);
     const r = await score("T02", j.out);
     expect(r.res.c5, r.why.c5).toBe("pass");
     expect(r.res.delivered).toBe(0);

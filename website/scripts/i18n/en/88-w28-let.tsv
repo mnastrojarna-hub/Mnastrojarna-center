@@ -1,0 +1,358 @@
+Vyvážený let ve výšce 11 km	Trimmed flight at 11 km
+Odezva na výškovku	Response to the elevator
+Zatáčka s náklonem 25°	Turn with 25° bank
+Svislý poryv	Vertical gust
+Výpadek motoru	Engine failure
+Vzlet z dráhy	Take-off from the runway
+Přistání	Landing
+Vlastní malé letadlo	Your own light aircraft
+výškovka	elevator
+křidélka	ailerons
+směrovka	rudder
+plyn	throttle
+klapky	flaps
+rušiče	spoilers
+letadlo nemá podvozek, na kterém by stálo	the aircraft has no landing gear to stand on
+přidej nohy, třeba: noha v 29.3 5 -5.9 m zdvih 0.5 m brzda souměrně	add legs, for example: leg at 29.3 5 -5.9 m stroke 0.5 m brake pair
+letadlo na podvozku nestojí v rovnováze	the aircraft does not stand in balance on its gear
+těžiště musí ležet mezi příďovou a hlavní nohou	the centre of gravity must lie between the nose and main legs
+vzlet a přistání se počítají nad rovnou zemí	take-off and landing are calculated over a flat earth
+kulatou zemi vynech	leave out the round earth
+letadlo nemá vztlak: zkontroluj CL0, CLa a rozsah úhlu náběhu	the aircraft has no lift: check CL0, CLa and the angle-of-attack range
+let ukázka; výška 11 km; rychlost M 0.8; výškovka skok -1° v 1 s po 2 s; čas 60 s; graf – nebo: let ukázka; vzlet; klapky 15°; graf	flight sample; altitude 11 km; speed M 0.8; elevator step -1° at 1 s for 2 s; time 60 s; chart – or: flight sample; takeoff; flaps 15°; chart
+část „{0}“: {1}	part “{0}”: {1}
+čekám číslo, je tu „{0}“	a number is expected, found “{0}”
+jednotku „{0}“ neznám	unknown unit “{0}”
+jednotka „{0}“ sem nepatří	the unit “{0}” does not belong here
+hodnota {0} je mimo rozumný rozsah	the value {0} is outside a sensible range
+poloha je v metrech: dozadu od přídě, doprava, nahoru	the position is in metres: back from the nose, right, up
+slovu „{0}“ tady nerozumím	the word “{0}” is not understood here
+vlastní letadlo	your own aircraft
+neznám „{0}“	unknown “{0}”
+neznám slovo „{0}“	unknown word “{0}”
+chybí název	the name is missing
+momenty setrvačnosti zůstaly z ukázky, změnila se jen hmotnost bez paliva	moments of inertia stayed from the sample, only the mass without fuel changed
+chybí poloha nádrže	the tank position is missing
+napiš třeba: palivo 100 kg v 2.2 1.5 0 m souměrně	write for example: fuel 100 kg at 2.2 1.5 0 m pair
+do nádrží se vejde {0} t	the tanks hold {0} t
+součinitele ukázky se mění jen v těch, které jsou napsané	only the coefficients you wrote change, the rest stays from the sample
+součinitel „{0}“ neznám	unknown coefficient “{0}”
+známé jsou: {0}	known ones are: {0}
+čekám tah motoru	the engine thrust is expected
+napiš třeba: motor 120 kN v 20.3 9.6 -3.3 m souměrně	write for example: engine 120 kN at 20.3 9.6 -3.3 m pair
+motor bez polohy táhne těžištěm	an engine without a position pulls through the centre of gravity
+chybí poloha kola	the wheel position is missing
+napiš třeba: noha v 29.3 5 -5.9 m zdvih 0.5 m brzda souměrně	write for example: leg at 29.3 5 -5.9 m stroke 0.5 m brake pair
+meze jsou obráceně	the limits are reversed
+meze má jen kormidlo	only a control surface has limits
+napiš dole nebo zasunutý	write down or retracted
+body jsou dvojice čas a hodnota, čas roste	points are pairs of time and value, time increases
+napiš třeba: {0} body 0 0 1 5 3 5 4 0	write for example: {0} points 0 0 1 5 3 5 4 0
+výchylka potřebuje čas; ve vyváženém letu ji najde program	a deflection needs a time; for trimmed flight the program finds it
+napiš třeba: {0} skok 1° v 1 s po 2 s	write for example: {0} step 1° at 1 s for 2 s
+chybí směr větru	the wind direction is missing
+napiš třeba: vítr 10 m/s od 270	write for example: wind 10 m/s from 270
+napiš: země kulatá šířka 50	write: earth round latitude 50
+veličinu „{0}“ neznám	unknown quantity “{0}”
+napiš třeba: mez nz nejvýš 2.5	write for example: bound nz max 2.5
+chybí hmotnost a těžiště letadla	the mass and centre of gravity of the aircraft are missing
+napiš třeba: hmotnost 1200 kg těžiště 2.1 0 0 m	write for example: mass 1200 kg cog 2.1 0 0 m
+chybí momenty setrvačnosti	the moments of inertia are missing
+napiš třeba: setrvačnost 1400 4000 4800 – klonění, klopení, zatáčení v kg·m²	write for example: inertia 1400 4000 4800 – roll, pitch, yaw in kg·m²
+chybí křídlo	the wing is missing
+napiš třeba: křídlo 17 m² rozpětí 10.2 m tětiva 1.7 m	write for example: wing 17 m² span 10.2 m chord 1.7 m
+chybí součinitele letadla	the aircraft coefficients are missing
+napiš třeba: součinitele CL0 0.3 CLa 5.5 CD0 0.02 CDk 0.045 Cma -1.2	write for example: coefficients CL0 0.3 CLa 5.5 CD0 0.02 CDk 0.045 Cma -1.2
+součinitele momentů platí k těžišti prázdného letadla	moment coefficients refer to the centre of gravity of the empty aircraft
+motor {0} letadlo nemá	the aircraft has no engine {0}
+chybí rychlost letu	the flight speed is missing
+napiš třeba: rychlost 60 m/s	write for example: speed 60 m/s
+rychlost přiblížení {0} m/s je 1,3násobek nejmenší rychlosti	the approach speed {0} m/s is 1.3 times the lowest speed
+plyn i sklon dráhy najednou zadat nejde, jedno plyne z druhého	throttle and flight-path slope cannot both be given, one follows from the other
+výška {0} m	altitude {0} m
+délka dráhy patří ke vzletu nebo přistání	the runway length belongs to take-off or landing
+odlepení	lift-off
+dosednutí	touchdown
+náraz do země	ground impact
+rychlost vůči vzduchu	airspeed
+tah	thrust
+odpor letadla	drag of the aircraft
+tah při plném plynu	thrust at full throttle
+zadaný let	given flight
+let	flight
+hmotnost musí být větší než nula	the mass must be greater than zero
+plocha, rozpětí a tětiva křídla musí být větší než nula	wing area, span and chord must be greater than zero
+momenty setrvačnosti nedávají skutečné těleso	the moments of inertia do not describe a real body
+zkontroluj Ixx, Iyy, Izz a deviační momenty	check Ixx, Iyy, Izz and the products of inertia
+momenty setrvačnosti nedávají skutečné těleso: součet dvou musí být větší než třetí	the moments of inertia do not describe a real body: the sum of two must exceed the third
+sady součinitelů musí jít podle Machova čísla vzestupně a neopakovat se	coefficient sets must go up by Mach number and not repeat
+rozsah úhlu náběhu je obráceně	the angle-of-attack range is reversed
+nadzvukový let program nepočítá	supersonic flight is not calculated
+krátkoperiodický kmit	short-period oscillation
+fugoid (pomalá houpačka)	phugoid (slow rise and fall)
+návrat do výšky	return to altitude
+holandský krok	Dutch roll
+klonění	roll
+spirála	spiral
+podélný pohyb	longitudinal motion
+stranový pohyb	lateral motion
+smíšený pohyb	mixed motion
+záznam letu vzniká jen z běhu v čase – dopiš třeba: čas 60 s	the flight record comes only from a run over time – add for example: time 60 s
+letadlo je vyvážené: náběh {0}°, výškovka {1}°, plyn {2} %	the aircraft is trimmed: angle of attack {0}°, elevator {1}°, throttle {2} %
+{0} pomalu narůstá, dvojnásobek za {1} – pilot ji stačí rovnat	{0} grows slowly, doubling in {1} – the pilot can keep correcting it
+letadlo není stabilní: {0} narůstá, dvojnásobek za {1}	the aircraft is not stable: {0} grows, doubling in {1}
+všechny vlastní pohyby se tlumí	all natural modes are damped
+letadlo narazilo do země v čase {0}	the aircraft hit the ground at {0}
+letadlo se dotklo země v čase {0}	the aircraft touched the ground at {0}
+palivo došlo v čase {0}, motory zhasly	the fuel ran out at {0}, the engines stopped
+násobek {0} g je mimo obvyklých −1 až 2,5 g dopravních letadel, pevnost draku se tu nepočítá	the load factor {0} g is outside the usual −1 to 2.5 g of transport aircraft, airframe strength is not calculated here
+bez zásahu pilota letadlo nezůstalo v klidu: na konci náklon {0}°, podélný sklon {1}°	without the pilot the aircraft did not stay steady: bank {0}°, pitch {1}° at the end
+letadlo se do {0} neodlepilo	the aircraft did not lift off within {0}
+letadlo se odlepilo, ale do {0} nevystoupalo do 15 m	the aircraft lifted off but did not reach 15 m within {0}
+vzlet: odlepení po {0} m, výška 15 m po {1} m	take-off: lift-off after {0} m, 15 m height after {1} m
+dráha {0} m nestačí, je potřeba {1} m	the runway of {0} m is too short, {1} m is needed
+letadlo do {0} nedosedlo	the aircraft did not touch down within {0}
+dosednutí klesáním {0} m/s	touchdown at a sink rate of {0} m/s
+tvrdé dosednutí klesáním {0} m/s, obvyklá mez je 3,05 m/s	hard touchdown at a sink rate of {0} m/s, the usual limit is 3.05 m/s
+letadlo do {0} nezastavilo	the aircraft did not stop within {0}
+přistání: z 15 m do zastavení {0} m	landing: {0} m from 15 m height to a stop
+noha podvozku došla na doraz: stlačení {0} mm, zdvih {1} mm	a gear leg hit its stop: compression {0} mm, stroke {1} mm
+úhel náběhu byl o {0}° za mezí součinitelů (odtržení proudu)	the angle of attack went {0}° beyond the coefficient limit (stall)
+vybočení {0}° je za mezí součinitelů {1}°	the sideslip {0}° is beyond the coefficient limit {1}°
+hrubý a přesný výpočet se liší o {0} %	the coarse and fine calculations differ by {0} %
+energie nesedí o {0} %	the energy balance is off by {0} %
+Mach {0} je v okolozvukové oblasti, kde se součinitele prudce mění	Mach {0} is in the transonic range, where the coefficients change sharply
+Mach {0} je za poslední sadou součinitelů (Mach {1})	Mach {0} is beyond the last coefficient set (Mach {1})
+nad 32 km tabulka atmosféry není ověřená	above 32 km the atmosphere table is not verified
+{0}: {1}, nejvýš smí být {2}	{0}: {1}, at most {2} is allowed
+{0}: {1}, nejméně smí být {2}	{0}: {1}, at least {2} is required
+{0}: v mezích	{0}: within limits
+tah motoru {0}	thrust of engine {0}
+výška letu	altitude
+výška nad zemí	height above ground
+údaj rychloměru (CAS)	calibrated airspeed (CAS)
+Machovo číslo	Mach number
+rychlost nad zemí	ground speed
+svislá rychlost	vertical speed
+úhel náběhu	angle of attack
+vybočení	sideslip
+náklon	bank angle
+podélný sklon	pitch angle
+kurz	heading
+sklon dráhy	flight-path angle
+směr dráhy	track
+rychlost klonění	roll rate
+rychlost klopení	pitch rate
+rychlost zatáčení	yaw rate
+násobek vpřed	load factor forward
+násobek do strany	load factor sideways
+násobek svisle	load factor
+tah motorů	engine thrust
+palivo	fuel
+spotřeba paliva	fuel flow
+stlačení podvozku	gear compression
+ujeto na sever	distance north
+ujeto na východ	distance east
+zeměpisná šířka	latitude
+zeměpisná délka	longitude
+brzdy	brakes
+ukázkové dopravní letadlo	sample transport aircraft
+Výška, rychlost	Altitude, speed
+Hmotnost, těžiště	Mass, centre of gravity
+od přídě	from the nose
+Úhel náběhu křídla	Angle of attack
+Výškovka	Elevator
+Zatáčka	Turn
+náklon {0}, {1}°/s, poloměr {2} km	bank {0}, {1}°/s, radius {2} km
+Křidélka, směrovka	Ailerons, rudder
+Sklon dráhy	Flight-path angle
+Tah, plyn	Thrust, throttle
+Vztlak ku odporu	Lift to drag
+Spotřeba paliva	Fuel flow
+Vlastní pohyb	Natural mode
+Perioda	Period
+Poměrný útlum	Damping ratio
+Na polovinu / dvojnásobek	To half / double
+stálé	steady
+polovina za {0}	half in {0}
+dvojnásobek za {0}	double in {0}
+Na začátku	At the start
+zvednutí přídě	rotation
+výška 15 m	15 m height
+zastavení	stop
+palivo došlo	fuel ran out
+Přesnost výpočtu: hrubý a přesný běh se liší o {0} %, energie nesedí o {1} %	Calculation accuracy: the coarse and fine runs differ by {0} %, the energy balance is off by {1} %
+Rozptyl ± je z nejistoty součinitelů, kterou dodal jejich výpočet	The ± spread comes from the coefficient uncertainty supplied by their calculation
+Rozptyl ± je odhad: sklony a kormidla ±5 až 15 %, tlumení ±25 %	The ± spread is an estimate: slopes and controls ±5 to 15 %, damping ±25 %
+Vývojová a výuková simulace, není podkladem k provozu ani schválení letadla. Letadlo je tuhé, součinitele jsou zadané; odtržení proudu, přízemní účinek a okolozvuková oblast se nepočítají. Ověřeno proti učebnicovým příkladům a veřejným zkušebním případům.	A development and teaching simulation, not a basis for operating or certifying an aircraft. The aircraft is rigid and the coefficients are given; stall, ground effect and the transonic range are not calculated. Verified against textbook examples and public check cases.
+na začátku {0}, na konci {1}, nejméně {2}, nejvíc {3}	start {0}, end {1}, lowest {2}, highest {3}
+Let	Flight
+rychlost musí být větší než nula	the speed must be greater than zero
+zadej rychlost pod Mach 1	enter a speed below Mach 1
+zatáčka a let s vysazeným motorem potřebují účinnost křidélek a směrovky	a turn and flight with an engine out need aileron and rudder effectiveness
+doplň součinitele Clda a Cndr	add the coefficients Clda and Cndr
+letadlo nejde vyvážit: některé kormidlo nemá účinek	the aircraft cannot be trimmed: a control has no effect
+zkontroluj součinitele CLa, Cmde a tah motorů	check the coefficients CLa, Cmde and the engine thrust
+letadlo při této rychlosti a výšce nejde vyvážit	the aircraft cannot be trimmed at this speed and altitude
+zkus větší rychlost, menší výšku nebo klapky	try a higher speed, a lower altitude or flaps
+tah motorů nestačí: je potřeba {0} % plného tahu	the engine thrust is not enough: {0} % of full thrust is needed
+letadlo by v tomto klesání zrychlovalo i s motory na volnoběh	in this descent the aircraft would accelerate even at idle
+{0} by musela mít výchylku {1}° a má rozsah {2} až {3}°	{0}: a deflection of {1}° is needed, the range is {2} to {3}°
+posuň těžiště, změň rychlost nebo zvětši rozsah	move the centre of gravity, change the speed or widen the range
+s plynem {0} % je ustálený sklon dráhy {1}°	at {0} % throttle the steady flight-path angle is {1}°
+zkus jinou rychlost nebo výšku	try another speed or altitude
+Události	Events
+Vlastní pohyby letadla	Natural modes of the aircraft
+Let letadla	Aircraft flight
+vyberte let, hodnoty pak upravíte…	choose a flight, then edit the values…
+Ukázkové letadlo	Sample aircraft
+Vlastní letadlo	Own aircraft
+Polohy: dozadu od přídě, doprava, nahoru. Víc motorů, nádrží a noh oddělte středníkem; souměrně = dvojice vlevo a vpravo.	Positions: back from the nose, right, up. Separate several engines, tanks and legs with a semicolon; pair = one on the left and one on the right.
+Hmotnost bez paliva	Mass without fuel
+Těžiště X Y Z	Centre of gravity X Y Z
+Setrvačnost Ixx Iyy Izz	Inertia Ixx Iyy Izz
+Křídlo: plocha, rozpětí, tětiva	Wing: area, span, chord
+Součinitele	Coefficients
+na radián	per radian
+Motory: tah, poloha, druh	Engines: thrust, position, type
+Palivo, rozsah kormidel, podvozek	Fuel, control ranges, landing gear
+Nádrže	Tanks
+Rozsah kormidel	Control ranges
+Nohy podvozku	Gear legs
+Let ve výšce	In flight
+Vzlet	Take-off
+Výška letu	Altitude
+m/s nebo M 0.8	m/s or M 0.8
+prázdné = podle hmotnosti	empty = from the mass
+Náklon	Bank angle
+Délka dráhy k dispozici	Runway length available
+Klapky	Flaps
+Palivo na začátku	Fuel at the start
+t, prázdné = plné	t, empty = full
+Doba letu	Flight time
+s, prázdné = jen vyvážení	s, empty = trim only
+Vítr, poryv a porucha motoru	Wind, gust and engine failure
+Vítr	Wind
+Odkud fouká	Blowing from
+°, 360 = sever	°, 360 = north
+Poryv	Gust
+bez poryvu	no gust
+svislý	vertical
+boční	from the side
+proti letu	head-on
+Síla poryvu	Gust strength
+Délka náběhu poryvu	Gust build-up length
+Začátek poryvu	Gust start
+Vysadí motor číslo	Failing engine number
+V čase	At time
+Odchylka teploty	Temperature offset
+Zásahy do řízení	Control inputs
+Čím	Control
+Jak	Shape
+pulz	pulse
+tam a zpět	back and forth
+Odebrat zásah	Remove input
+O kolik	By how much
+Jak dlouho	Duration
++ zásah do řízení	+ control input
+Mez a sledované veličiny	Limit and watched quantities
+Mez: veličina	Limit: quantity
+Sledované veličiny	Watched quantities
+Uložit i záznam letu pro přístroje a pohyb ve 3D	Also save the flight record for instruments and 3D motion
+vyvážený let, vlastní kmity, odezva na kormidla a poryv, vzlet a přistání	trimmed flight, natural modes, response to controls and gusts, take-off and landing
+Graf letu	Flight chart
+Záznam letu	Flight record
+let_záznam	flight_record
+Autopilot drží výšku, kurz a rychlost	Autopilot holds altitude, heading and speed
+Autopilot na konci	Autopilot at the end
+Autopilot při výpadku motoru	Autopilot with an engine out
+Autopilot: nová výška a kurz	Autopilot: new altitude and heading
+Boční poryv s tlumičem vybočení	Side gust with yaw damper
+Malé letadlo řízené táhly	Light aircraft with cable controls
+Nová rychlost	New speed
+Nová výška	New altitude
+Nový kurz	New heading
+Okruh {0}	Circuit {0}
+Okruhy, válce a kormidla	Circuits, actuators and surfaces
+Povel ke kormidlům	Command to the surfaces
+Prosté servo	Simple servo
+Prázdné = velikost kormidel, válců a čerpadel se odhadne z velikosti letadla.	Empty = surface, actuator and pump sizes are estimated from the size of the aircraft.
+Signál a hydraulika	Signal and hydraulics
+Tlumič vybočení	Yaw damper
+Táhla rukou	Cables by hand
+Válce kormidel: olej je nestlačitelný a hmotnost kormidla se zanedbává; proti úplnému výpočtu hydrauliky se rychlost válce liší do 0,5 % a doba přestavení do 2 %	Surface actuators: the oil is incompressible and the surface mass is neglected; against the full hydraulic calculation the actuator speed differs by up to 0.5 % and the travel time by up to 2 %
+Zpoždění signálu	Signal delay
+Ztráta obou hydraulických okruhů	Loss of both hydraulic circuits
+Ztráta tlaku	Loss of pressure
+Zápis částí oddělených středníkem	Parts separated by semicolons
+autopilot drží výšku, kurz a rychlost	the autopilot holds altitude, heading and speed
+autopilot drží výšku, kurz a rychlost; slovu „{0}“ nerozumí	the autopilot holds altitude, heading and speed; it does not know the word "{0}"
+autopilot drží výšku, náklon a rychlost	the autopilot holds altitude, bank and speed
+autopilot za {0} nedržel zadané: {1}	after {0} the autopilot had not held the target: {1}
+klapky a rušiče mají pohon mimo tyto okruhy	flaps and spoilers are driven outside these circuits
+knipl	stick
+kurz o {0}°	heading by {0}°
+moment {0} N·m, síla na řídidle {1} N z {2} N	moment {0} N·m, control force {1} N of {2} N
+moment {0} kN·m z {1} kN·m, zpoždění za povelem {2}°	moment {0} kN·m of {1} kN·m, lag behind the command {2}°
+napiš okruh A, B nebo C	write circuit A, B or C
+napiš třeba: autopilot výška 3100 m kurz 90° rychlost 155 m/s	write for example: autopilot altitude 3100 m heading 90° speed 155 m/s
+napiš třeba: okruh A 207 bar 120 l/min akumulátor 5 l	write for example: circuit A 207 bar 120 l/min accumulator 5 l
+napiš třeba: výškovka meze -25 20	write for example: elevator limits -25 20
+napiš třeba: řízení signál	write for example: controls signal
+napiš výškovka, křidélka nebo směrovka	write elevator, aileron or rudder
+náklon o {0}°	bank by {0}°
+oba okruhy	both circuits
+okruh má tlak v bar a průtok v l/min	a circuit has pressure in bar and flow in l/min
+okruh {0}	circuit {0}
+okruh {0} není zadaný	circuit {0} is not defined
+okruh {0} ztratil tlak v {1}, kormidlům zbývá {2} % síly	circuit {0} lost pressure at {1}, the surfaces keep {2} % of the force
+okruh {0}: tlak a průtok musí být větší než nula	circuit {0}: pressure and flow must be greater than zero
+pedály	pedals
+po ztrátě tlaku (okruh {0}, {1}) zůstává bez pohonu {2}: kormidlo se natočí po proudu a na povel nereaguje	after the loss of pressure (circuit {0}, {1}) without drive: {2}; the surface trails in the flow and does not respond to the command
+poměrný útlum holandského kroku {0} místo {1}	Dutch roll damping ratio {0} instead of {1}
+povel křidélek	aileron command
+povel směrovky	rudder command
+povel výškovky	elevator command
+ruční řízení hydraulický okruh nemá	manual control has no hydraulic circuit
+rychlost o {0} m/s	speed by {0} m/s
+signál, zpoždění {0} ms	signal, delay {0} ms
+součinitel Chd musí být záporný: proud vrací kormidlo zpět	the coefficient Chd must be negative: the flow pushes the surface back
+síla na kniplu	stick force
+síla na pedálech	pedal force
+síla na volantu	wheel force
+síla na řídidlech nepřesáhne {0} N	control forces stay below {0} N
+tlak v okruhu {0}	pressure in circuit {0}
+tlak v okruhu {0} klesl na {1} bar, čerpadlo nestačí	pressure in circuit {0} fell to {1} bar, the pump cannot keep up
+táhla, vůle {0}°	cables, play {0}°
+velikost kormidel a jejich závěsové momenty jsou odhad z velikosti křídla	surface sizes and hinge moments are estimated from the wing size
+veličina {0} patří k řízení	the quantity {0} belongs to the controls
+volant	wheel
+vzlet a přistání řídí program sám, autopilot a tlumič patří k letu ve výšce	take-off and landing are flown by the program itself, autopilot and damper belong to flight at altitude
+válce jsou zvolené tak, aby okruhy společně udržely plnou výchylku při dynamickém tlaku {0} kPa	the actuators are sized so that the circuits together hold full deflection at a dynamic pressure of {0} kPa
+válce kormidel stačí, využity nejvýš na {0} %	the surface actuators suffice, used up to {0} %
+výška o {0} m	altitude by {0} m
+závěsový moment křidélek	aileron hinge moment
+závěsový moment směrovky	rudder hinge moment
+závěsový moment výškovky	elevator hinge moment
+{0} bar, nejméně {1} bar	{0} bar, minimum {1} bar
+{0} bar, ztráta tlaku v {1}	{0} bar, pressure lost at {1}
+{0}: pilot neudrží povel v čase {1}, síla by přesáhla {2} N	{0}: the pilot cannot hold the command at {1}, the force would exceed {2} N
+{0}: válce neudrží povel v čase {1}, závěsový moment je {2} kN·m	{0}: the actuators cannot hold the command at {1}, the hinge moment is {2} kN·m
+Řízení a hydraulika	Controls and hydraulics
+řídidlo potřebuje rozsah kormidla	the control needs the surface range
+řízení potřebuje rozsah výškovky, křidélek a směrovky	the controls need the range of elevator, aileron and rudder
+tabulku součinitelů ve formátu „{0}“ neznám	unknown coefficient table format "{0}"
+tabulka součinitelů musí být bez vybočení	the coefficient table must be without sideslip
+spočítej ji znovu s vybočením 0	calculate it again with sideslip 0
+tabulky součinitelů mají různou vztažnou plochu nebo bod	the coefficient tables have different reference areas or points
+tabulka součinitelů má málo úhlů náběhu, potřebuje aspoň tři	the coefficient table has too few angles of attack, at least three are needed
+#!dynamic
+Let letadla v šesti stupních volnosti: vyvážený let, vlastní kmity, odezva na kormidla a poryv, palivo a těžiště; letadlo ukázkové nebo zadané hmotností, křídlem a součiniteli.	Aircraft flight in six degrees of freedom: trim, natural modes, response to controls and gusts, fuel and centre of gravity; a sample aircraft or one given by mass, wing and coefficients.
+Vzlet z dráhy nebo přistání s podvozkem a brzdami: délky, rychlosti, svislá rychlost dosednutí; záznam uloží průběh letu pro přístroje a pohyb ve 3D.	Take-off or landing with landing gear and brakes: distances, speeds, sink rate at touchdown; record saves the flight for instruments and 3D motion.
+let nevyhovuje: {0}	the flight does not pass: {0}
+let – pozor: {0}	flight – note: {0}
+uprav, co závěr jmenuje: těžiště dopředu nebo větší ocas u nestability, delší dráha, víc klapek nebo menší hmotnost; průběh ukáže graf	change what the conclusion names: move the centre of gravity forward or enlarge the tail for instability, a longer runway, more flaps or less mass; the chart shows the course
+dopiš zásah pilota nebo změň let podle závěru; za mezí součinitelů, v odtržení a v okolozvukové oblasti je výsledek jen orientační	add a pilot input or change the flight as the conclusion says; beyond the coefficient limits, in stall and in the transonic range the result is only indicative
+Let letadla (let …)	Aircraft flight (flight …)
+Řízení letadla: řídidla přes táhla nebo signál k hydraulickým válcům a kormidlům se závěsovým momentem, autopilot, tlumič vybočení, ztráta hydraulického okruhu.	Aircraft controls: stick, wheel and pedals through cables or signal to hydraulic actuators and surfaces with hinge moment, autopilot, yaw damper, loss of a hydraulic circuit.
+Řízení, hydraulika a autopilot	Controls, hydraulics and autopilot
