@@ -113,7 +113,8 @@ export function transient(net: Net, f: number | undefined, o: { ms?: number; rto
   /** hodnoty těsně po skoku: nepatrný implicitní krok zachová náboj kondenzátorů a proud cívek */
   const tiny = Math.max(1e-12 * T, 1e-15);
   const settle = (t: number) => {
-    M = matrices(net, q, st, f);
+    // přidané kapacity spojů na začátku náboj nemají předepsaný, převezmou ho z prvního řešení
+    M = matrices(first ? { ...net, stray: undefined } : net, q, st, f);
     const A = M.G.map((v, i) => v + M.C[i] / tiny);
     const r = charge(M.C, x);
     if (first) for (const e of net.els) if (e.k === "C" && e.v0) r[q.cur.get(e.name)!] = -e.c * e.v0;
@@ -121,6 +122,7 @@ export function transient(net: Net, f: number | undefined, o: { ms?: number; rto
     for (let i = 0; i < n; i++) b[i] += r[i] / tiny;
     const s = solver(net, q, A);
     x = Float64Array.from(s(b, x)?.x ?? s.static(b));
+    if (first) M = matrices(net, q, st, f);
     first = false;
   };
   /** motor stojí, dokud moment kotvy nepřekoná zátěž */

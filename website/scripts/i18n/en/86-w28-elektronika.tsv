@@ -260,3 +260,4 @@ ztráta {0}	loss {0}
 ztráta průměrně {0}, špička {1}	loss average {0}, peak {1}
 žádaná hodnota	setpoint
 Žádaná hodnota	Setpoint
+obvod se překlápí skokem; k uzlům polovodičů je přidaná kapacita spojů {0}, aby měl přechod konečnou rychlost	the circuit flips over in a jump; a wiring capacitance of {0} is added at the semiconductor nodes so that the transition has a finite speed

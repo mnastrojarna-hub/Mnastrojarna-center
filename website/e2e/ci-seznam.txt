@@ -129,5 +129,6 @@ cad-w28-teplo
 cad-w28-tunel
 cad-w28-kanaly
 cad-w28-obvody
+cad-w28-elektronika
 cad-soft-pick
 cad-w28-klikani

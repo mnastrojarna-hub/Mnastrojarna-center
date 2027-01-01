@@ -8,7 +8,7 @@ import { checkNet, mixed, modeOf, stateAt, type Mode } from "./check";
 import { channel, diode, pointOf, VT, type Point } from "./devices";
 import { eng, duration } from "./fmt";
 import { Logic } from "./logic";
-import { biasNet, biasPoint, layout, resistance, solveAc, solveDc, stateOf, type AcMotor, type Layout } from "./mna";
+import { biasNet, biasPoint, layout, NoPoint, resistance, solveAc, solveDc, stateOf, type AcMotor, type Layout } from "./mna";
 import { induction, torque, type Cx, type Induction } from "./motor";
 import { CircuitError, feeds as gives, isAc, isCurved, isLogic, sourceSize, type El, type Kind, type Net } from "./net";
 import { MAGNETIC, tripBand, type Band } from "./protect";
@@ -112,7 +112,15 @@ export function solveCircuit(net: Net, o: { ms?: number } = {}): Result {
   let amps: (e: El) => number; // efektivní proud prvkem
   let current: (e: El) => Cx;
   if (mode === "time") {
-    const r = transient(net, f, { ms: o.ms });
+    let r: Run;
+    try {
+      r = transient(net, f, { ms: o.ms });
+    } catch (e) {
+      if (!(e instanceof NoPoint) || !net.els.some((x) => x.k === "Q" || x.k === "N" || x.k === "D")) throw e;
+      // překlopení s kladnou vazbou je bez kapacit nekonečně rychlé
+      r = transient({ ...net, stray: STRAY }, f, { ms: o.ms });
+      notes.push(tr("obvod se překlápí skokem; k uzlům polovodičů je přidaná kapacita spojů {0}, aby měl přechod konečnou rychlost", eng(STRAY, "F")));
+    }
     res.run = r;
     const T = r.tracks;
     res.nodes = q.nodes.map((n, k) => ({ name: n, u: T[k].end, min: T[k].min, max: T[k].max, rms: T[k].rms }));
@@ -402,6 +410,7 @@ export function solveCircuit(net: Net, o: { ms?: number } = {}): Result {
   res.checks = samePhases(checks);
   return res;
 }
+const STRAY = 1e-11;
 /** je střídavý signál dost malý, aby přímková náhrada platila? Velký signál se odmítne, hraniční je výhrada */
 function smallEnough(e: Extract<El, { k: "D" | "Q" | "N" | "O" }>, pt: Point, ctl: number, out: number, f: number, doubts: string[]): void {
   const big = (what: string): never => {

@@ -10180,6 +10180,7 @@ export const EN: Record<string, string> = {
  "Obvod – střídavý ustálený stav {0} Hz, efektivní hodnoty": "Circuit – AC steady state {0} Hz, RMS values",
  "obvod {0} mm, délka polotovaru {1} mm bez přídavků na upnutí": "circumference {0} mm, blank length {1} mm without clamping allowances",
  "obvod {0}°": "circumference {0}°",
+ "obvod se překlápí skokem; k uzlům polovodičů je přidaná kapacita spojů {0}, aby měl přechod konečnou rychlost": "the circuit flips over in a jump; a wiring capacitance of {0} is added at the semiconductor nodes so that the transition has a finite speed",
  "obvod tu nemá jednoznačné řešení (rezonance beze ztrát, nebo protichůdné zdroje)": "the circuit has no unique solution here (lossless resonance, or conflicting sources)",
  "obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [čas 50 ms]; [graf] – prvek = jméno, uzly, hodnota; U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G třífázová síť, D dioda, Q tranzistor, OZ zesilovač, H hradlo, PID regulátor, B snímač; uzel 0 = zem": "circuit U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [time 50 ms]; [chart] – element = name, nodes, value; U I source, R L C, Z load, S switch, F breaker or fuse, W cable, T transformer, M motor, G three-phase mains, D diode, Q transistor, OZ amplifier, H gate, PID controller, B sensor; node 0 = ground",
  "obvod-graf": "circuit-chart",

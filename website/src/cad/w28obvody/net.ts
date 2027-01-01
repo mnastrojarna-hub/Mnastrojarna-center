@@ -63,6 +63,8 @@ export type Net = {
   program?: Program;
   /** co zápis převedl sám (snímače), pro výpis předpokladů */
   info?: string[];
+  /** kapacita spojů uzlů polovodičů k zemi [F]; přidá se, když se obvod bez ní překlápí nekonečně rychle */
+  stray?: number;
 };
 /** chyba zadání: kde je, co je špatně a co s tím */
 export class CircuitError extends Error {

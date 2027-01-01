@@ -10180,6 +10180,7 @@ export const DE: Record<string, string> = {
  "Obvod – střídavý ustálený stav {0} Hz, efektivní hodnoty": "Stromkreis – Wechselstrom, Beharrungszustand {0} Hz, Effektivwerte",
  "obvod {0} mm, délka polotovaru {1} mm bez přídavků na upnutí": "Umfang {0} mm, Zuschnittlänge {1} mm ohne Spannzugaben",
  "obvod {0}°": "Umfang {0}°",
+ "obvod se překlápí skokem; k uzlům polovodičů je přidaná kapacita spojů {0}, aby měl přechod konečnou rychlost": "die Schaltung kippt sprunghaft; an den Halbleiterknoten ist eine Leitungskapazität von {0} ergänzt, damit der Übergang eine endliche Geschwindigkeit hat",
  "obvod tu nemá jednoznačné řešení (rezonance beze ztrát, nebo protichůdné zdroje)": "der Stromkreis hat hier keine eindeutige Lösung (verlustlose Resonanz oder widersprüchliche Quellen)",
  "obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [čas 50 ms]; [graf] – prvek = jméno, uzly, hodnota; U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G třífázová síť, D dioda, Q tranzistor, OZ zesilovač, H hradlo, PID regulátor, B snímač; uzel 0 = zem": "schaltung U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [zeit 50 ms]; [diagramm] – Element = Name, Knoten, Wert; U I Quelle, R L C, Z Verbraucher, S Schalter, F Leitungsschutz oder Sicherung, W Leitung, T Transformator, M Motor, G Drehstromnetz, D Diode, Q Transistor, OZ Verstärker, H Gatter, PID Regler, B Sensor; Knoten 0 = Masse",
  "obvod-graf": "stromkreis-diagramm",

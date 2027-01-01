@@ -166,6 +166,20 @@ describe("tranzistory", () => {
   });
 });
 
+describe("obvod, který se překlápí skokem", () => {
+  it("astabilní klopný obvod ze dvou tranzistorů: T = 2·R·C·ln((2U − Ube − Uces)/(U − Ube))", () => {
+    const r = run("U1 P 0 12 V; R1 P C1 1k; R2 P C2 1k; R3 P B1 47k; R4 P B2 47k; C1 C1 B2 100 nF počátek 1 V; C2 C2 B1 100 nF; Q1 C1 B1 0 npn; Q2 C2 B2 0 npn; čas 40 ms");
+    const c = r.run!.q.at.get("C1")!;
+    const ups: number[] = [];
+    for (let k = 1; k < r.run!.t.length; k++) if (r.run!.x[k - 1][c] < 6 && r.run!.x[k][c] >= 6) ups.push(r.run!.t[k]);
+    // napětí sepnutého tranzistoru z Ebersova–Mollova modelu: Ube 0,72 V těsně před překlopením a 0,6 V na začátku vedení
+    close("astabilní obvod perioda", (ups[ups.length - 1] - ups[1]) / (ups.length - 2), 2 * 47e3 * 1e-7 * Math.log((24 - 0.72 - 0.12) / (12 - 0.6)), 0.02);
+    expect(r.notes.join()).toMatch(/kapacita spojů/);
+    expect(Math.abs(el(r, "C1").max!)).toBeLessThan(5);
+    expect(r.balance.err).toBeLessThan(1e-4);
+  });
+});
+
 describe("malý signál", () => {
   it("Sedra–Smith příklad 5.14: zesílení −3,04 (s Vt 25 mV); přesně s Vt při 27 °C", () => {
     const Is = 2.3e-3 / Math.exp(0.7 / VT);

@@ -130,6 +130,10 @@ export function matrices(net: Net, q: Layout, st: State, f?: number): { G: Float
       }
     }
   }
+  if (net.stray) {
+    const fixed = new Set([net.ground, ...net.els.flatMap((e) => (e.k === "U" || isLogic(e) || e.k === "O" ? [e.a, e.b, ...(e.k === "O" ? [e.c] : []), ...(isLogic(e) ? e.outs : [])] : []))]);
+    for (const m of new Set(net.els.flatMap((e) => (e.k === "D" ? [e.a, e.b] : e.k === "Q" || e.k === "N" ? [e.a, e.b, e.c] : [])))) if (!fixed.has(m)) add(C, q.at.get(m)!, q.at.get(m)!, net.stray);
+  }
   return { G, C };
 }
 /** pravá strana v čase t; `seg` = čas uvnitř úseku mezi skoky (sourceAt) */
@@ -147,8 +151,9 @@ export const noAnswer = (q: Layout, col: number): CircuitError =>
   new CircuitError(q.label(col), tr("obvod tu nemá jednoznačné řešení (rezonance beze ztrát, nebo protichůdné zdroje)"), tr("přidej do této větve odpor"));
 
 /** výpočet se neustálil – odmítnutí místo čísla bez záruky */
+export class NoPoint extends CircuitError {}
 export const noPoint = (net: Net): CircuitError =>
-  new CircuitError(net.els.filter(isCurved).map((e) => e.name).slice(0, 6).join(", "), tr("pracovní bod se nepodařilo najít, výsledek proto není"), tr("zkontroluj polaritu a hodnoty součástek, k zesilovači zadej mez výstupu, nebo počítej v čase: čas 20 ms"));
+  new NoPoint(net.els.filter(isCurved).map((e) => e.name).slice(0, 6).join(", "), tr("pracovní bod se nepodařilo najít, výsledek proto není"), tr("zkontroluj polaritu a hodnoty součástek, k zesilovači zadej mez výstupu, nebo počítej v čase: čas 20 ms"));
 export type Answer = { x: Float64Array; /** rozklad matice v řešení (jen s křivými prvky) */ lu?: Lu };
 /** soustava A·x + f(x) = b: bez křivých prvků jedno řešení, jinak Newtonova metoda; null = z daného odhadu se neustálila */
 export function solver(net: Net, q: Layout, A: Float64Array, C?: Float64Array): { (b: Float64Array, x0: Float64Array): Answer | null; static: (b: Float64Array, x0?: Float64Array) => Float64Array } {

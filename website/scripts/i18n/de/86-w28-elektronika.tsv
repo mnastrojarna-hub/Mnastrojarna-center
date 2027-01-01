@@ -260,3 +260,4 @@ ztráta {0}	Verlust {0}
 ztráta průměrně {0}, špička {1}	Verlust im Mittel {0}, Spitze {1}
 žádaná hodnota	Sollwert
 Žádaná hodnota	Sollwert
+obvod se překlápí skokem; k uzlům polovodičů je přidaná kapacita spojů {0}, aby měl přechod konečnou rychlost	die Schaltung kippt sprunghaft; an den Halbleiterknoten ist eine Leitungskapazität von {0} ergänzt, damit der Übergang eine endliche Geschwindigkeit hat
