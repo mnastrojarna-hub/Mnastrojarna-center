@@ -6,8 +6,8 @@ import { emptyAssembly, eulerXYZ, partComponent } from "../assembly";
 import { tr } from "../i18n";
 import { emptyDoc, type AsmComponent, type CadDoc, type Feature, type Placement, type SketchEntity, type SketchPlane, type Vec3 } from "../types";
 import { nameOf, cutAt, FIT, GAP, RAD, ringAt, spanOf, stations, type Body, type Craft, type Ctrl, type Cut, type Pod, type Ring, type Station, type Surf, type V2, type V3 } from "./craft";
-import { docOf, drill, outfit, type Outfit } from "./outfit";
 import { ribPts, rootOf, sparPts, sparsOf } from "./box";
+import { docOf, drill, outfit, type Hole, type Outfit } from "./outfit";
 import { hinge, inset, outline, type Kind, type Outline } from "./shape";
 
 /** skupina dílů ve výpisu hmotností; zapíše se ke komponentě */
@@ -332,7 +332,7 @@ const fine = (b: Body): Body => ({ ...b, rings: b.rings.flatMap((r, i) => {
   return [r, ...Array.from({ length: n - 1 }, (_, k) => ringAt(b, r.x + ((q.x - r.x) * (k + 1)) / n))];
 }) });
 /** kostra křídla po polích mezi žebry potahu: nosník (`x` = zlomek hloubky) nebo všechna žebra jako tělesa jednoho dílu */
-function boneDoc(c: Craft, f: Surf, m: 1 | -1, x: number | null): Feature[] {
+function boneDoc(c: Craft, f: Surf, m: 1 | -1, x: number | null, runs: readonly Hole[] = []): Feature[] {
   const k = new Maker();
   const sts = stations(c, f);
   const b = f.box!;
@@ -343,6 +343,7 @@ function boneDoc(c: Craft, f: Surf, m: 1 | -1, x: number | null): Feature[] {
     return k.sketch(base("XZ", -m * q.le[1]), [{ type: "polyline", points: pts(q).map(([u, v]): [number, number] => [q.le[0] + u, q.le[2] + v]), closed: true }]);
   };
   const play = f.skin + FIT;
+  const holes: Hole[] = [];
   let n = 0;
   for (const p of pieces(c, f)) {
     const [s0, s1] = [Math.max(r, p.s0 + play), p.s1 - play];
@@ -356,8 +357,18 @@ function boneDoc(c: Craft, f: Surf, m: 1 | -1, x: number | null): Feature[] {
       const s = Math.max(s0, r + i * b.rib.pitch);
       const name = tr("Žebro {0}", ++n);
       k.loft([s, s + b.rib.t].map((v) => poly(v, p.seg, (q) => ribPts(q, f, t(s)))), "new", name, name);
+      // vedení prochází žebrem: otvor kolmo na ně, v místě, kde ho osa vedení protne
+      const mid = f.at[1] + s + b.rib.t / 2;
+      for (const h of runs) {
+        const u = (mid - Math.abs(h.a[1])) / (Math.abs(h.b[1]) - Math.abs(h.a[1]));
+        if (!(u >= 0 && u <= 1)) continue;
+        const at = h.a.map((v, i) => v + (h.b[i] - v) * u);
+        const w = b.rib.t / 2 + 2;
+        holes.push({ a: [at[0], m * (mid - w), at[2]], b: [at[0], m * (mid + w), at[2]], r: h.r, body: name });
+      }
     }
   }
+  k.f.push(...drill(holes));
   return k.f;
 }
 
@@ -437,7 +448,7 @@ export function buildCraft(c: Craft, more: Outfit = outfit(c)): CadDoc {
     const [a, b] = sparsOf(f);
     put(side(m, tr("Přední nosník")), boneDoc(c, f, m, a), "wing", { color: "#8f9cab" });
     put(side(m, tr("Zadní nosník")), boneDoc(c, f, m, b), "wing", { color: "#8f9cab" });
-    put(side(m, tr("Žebra")), boneDoc(c, f, m, null), "wing", { color: "#a9b4c0" });
+    put(side(m, tr("Žebra")), boneDoc(c, f, m, null, more.holes.runs[`${f.kind}${m}`]), "wing", { color: "#a9b4c0" });
   }
   for (const x of c.ctrls) {
     const h = hingeOf(c, x);

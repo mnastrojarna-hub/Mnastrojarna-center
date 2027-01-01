@@ -2356,6 +2356,16 @@
    "scenarios": [],
    "rows": 1
   },
+  "tisk struna": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 2
+  },
+  "tisk pryskyřice": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "stroj vrtule": {
    "cat": "kontrola",
    "scenarios": [],
@@ -3112,6 +3122,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "kabina ukázka; výška 3 km; knipl 10 % v 1 s; odečet 5 s"
+  },
+  "print3d": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "tisk struna podložka 220x220x250 kusů 4 export 3mf"
   },
   "turbo": {
    "cat": "kontrola",

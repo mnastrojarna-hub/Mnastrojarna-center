@@ -5454,6 +5454,34 @@ stroj motor průtok 120 kg/s obtok 5 dmychadlo 1.6 stlačení 25 teplota 1500 K;
   `head`, `npsh.r`, `sfc`, `verdict`, `reliable`. Při `reliable=no` je výsledek jen orientační a řekněte proč.
 - Nadzvukový proud v lopatkách i nadzvukový let příkaz odmítne. Nepočítá rozběh, pevnost lopatek, hluk ani skutečnou mez pumpování.
 
+## 3D tisk (`tisk …`)
+
+**`tisk struna | pryskyřice | prášek podložka 220x220x250 …`** (EN `print filament | resin | powder`, DE `drucken filament | harz | pulver`; v aplikaci
+Nástroje › Analýza › Kontroly modelu › 3D tisk) připraví otevřený díl na tisk a uloží soubor pro kráječ. Model nemění. V sestavě doplňte `díl "A"`.
+
+- **Podložka:** šířka x hloubka x výška tiskárny v mm. Zeptejte se na ni; bez ní se počítá běžná velikost a výsledek ji vypíše mezi předpoklady.
+- **Poloha:** `orientace nejlepší` (výchozí) porovná rovné plochy a osy podle toho, zda se díl vejde, stojí a kolik stojí času i s podporami.
+  Jinak `orientace model`, `orientace -Z`, `orientace plocha 3` (ta leží dole) nebo `orientace natočit 45 0 0`.
+- **Podpory:** hledají se pod stěnou plošší než `převis 45` (stupně od vodorovné), pod hroty ve vzduchu a pod mosty delšími než `most 10`.
+  Program je netvoří, jen řekne kde a kolik; vytvoří je kráječ. Prášek podpory nepotřebuje.
+- **Stěny a díry:** `stěna 0.8` a `díra 2` jsou nejmenší tisknutelné; nálezy jsou stejné jako u `vyrobitelnost tisk`.
+- **Nastavení:** `vrstva`, `čára`, `obvody`, `výplň`, `rychlost`, `materiál petg` nebo `hustota 1,3 g/cm3`, `okraj`, `mezera`, `navrstvu` (s na vrstvu).
+- **Přídavek na díry:** `přídavek 0.2` rozšíří celé kruhové díry v souboru pro tisk o 0,2 mm na průměru.
+- **Soubor:** `export 3mf` (každý kus zvlášť) nebo `export stl`, počet `kusů 6` nebo `kusů max`. Soubor se po zápisu přečte zpět a porovná s dílem.
+
+```mcad
+nový díl "Vzorek"
+kvádr 60 40 20
+díra 8 skrz v 30 20
+tisk struna podložka 220x220x250 materiál petg
+tisk pryskyřice podložka 140x80x160 orientace natočit 45 0 0
+tisk struna kusů 6 mezera 5 přídavek 0.2 export 3mf
+```
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí `print.fail`, výhrada `print.warn`; strojově `fits`, `room`, `rotate`,
+  `support`, `overhang`, `contact`, `closed`, `v.mesh`, `v.body`, `mass`, `time`, `thin`, `small`.
+- Materiál a čas jsou hrubý odhad s rozsahem `time.min` až `time.max`. Kroucení, přilnavost, pevnost napříč vrstvami a chladnutí se nepočítají – řekněte to.
+
 ## Soustava v čase (`soustava …`)
 
 **`soustava jméno = druh údaje; …; čas 2 s`** (EN `system`, DE `system`; v aplikaci Nástroje › Analýza › Výpočty › Soustava v čase)

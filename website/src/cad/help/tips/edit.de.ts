@@ -180,6 +180,13 @@ export default {
     cmd: "cockpit beispiel; höhe 3km; schub 90 % bei 1 s; ablesung 5 s",
     note: "Entwicklungs- und Lehrsimulation, kein Flugtrainer. Wenn der Rechner nicht mitkommt, läuft der Flug langsamer und das Programm sagt es.",
   },
+  print3d: {
+    what: "Bereitet ein Teil für den 3D-Druck vor: findet die Lage auf der Platte, zeigt Stellen für Stützen und speichert die Druckdatei.",
+    when: "Bevor das Teil in den Slicer geht: passt es, sind Wände oder Bohrungen zu klein, wie viel Material und Zeit braucht es?",
+    steps: ["Verfahren wählen und die Plattengröße des Druckers eingeben – das Fenster merkt sie sich.", "Die beste Lage suchen lassen oder die Auflagefläche wählen; rote Stellen brauchen eine Stütze.", "Stückzahl und bei Bedarf ein Bohrungsaufmaß eingeben, dann 3MF oder STL speichern."],
+    cmd: "drucken filament druckplatte 220x220x250 stück 4 datei 3mf",
+    note: "Material und Zeit sind grobe Schätzungen. Die Stützen erzeugt der Slicer.",
+  },
   turbo: {
     what: "Berechnet Propeller, Lüfter, Kompressor, Turbine, Pumpe und Mantelstromtriebwerk aus Schaufelmaßen und Drehzahl.",
     when: "Wenn Schub, Druck, Leistung und Wirkungsgrad gefragt sind und ob die Strömung abreißt oder die Pumpe kavitiert.",

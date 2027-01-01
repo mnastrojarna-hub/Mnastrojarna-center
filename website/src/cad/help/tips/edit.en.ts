@@ -180,6 +180,13 @@ export default {
     cmd: "cockpit sample; altitude 3 km; stick 9 % at 1 s; readout 5 s",
     note: "A development and teaching simulation, not a flight trainer. If the computer cannot keep up, the flight slows down and the program says so.",
   },
+  print3d: {
+    what: "Prepares a part for 3D printing: finds its position on the plate, shows where supports are needed and saves the print file.",
+    when: "Before you send the part to the slicer: does it fit, are walls or holes too small, how much material and time will it take?",
+    steps: ["Choose the technology and enter the plate size of your printer – the window remembers it.", "Let it find the best position, or pick the face the part should lie on; red areas need support.", "Enter the number of copies and, if needed, a hole allowance, then save 3MF or STL."],
+    cmd: "print filament plate 220x220x250 copies 4 file 3mf",
+    note: "Material and time are rough estimates. The slicer creates the supports.",
+  },
   turbo: {
     what: "Calculates a propeller, fan, compressor, turbine, pump and turbofan engine from blade dimensions and speed.",
     when: "When you need thrust, pressure, power and efficiency, and whether the flow separates or the pump cavitates.",

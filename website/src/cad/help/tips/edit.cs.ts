@@ -180,6 +180,13 @@ export default {
     cmd: "kabina ukázka; výška 3 km; knipl 10 % v 1 s; odečet 5 s",
     note: "Vývojová a výuková simulace, ne letový trenažér. Když počítač nestíhá, let se zpomalí a program to řekne.",
   },
+  print3d: {
+    what: "Připraví díl na 3D tisk: najde polohu na podložce, ukáže místa pro podpory a uloží soubor pro tisk.",
+    when: "Než díl pošlete do kráječe: vejde se, nemá moc tenké stěny a malé díry, kolik materiálu a času asi vezme?",
+    steps: ["Vyberte technologii a zadejte velikost podložky své tiskárny – okno si ji zapamatuje.", "Nechte najít nejlepší polohu, nebo vyberte spodní plochu; červená místa chtějí podporu.", "Zadejte počet kusů, případně přídavek na díry, a uložte 3MF nebo STL."],
+    cmd: "tisk struna podložka 220x220x250 kusů 4 export 3mf",
+    note: "Materiál a čas jsou hrubý odhad. Podpory vytvoří až kráječ.",
+  },
   turbo: {
     what: "Spočítá vrtuli, ventilátor, kompresor, turbínu, čerpadlo a dvouproudový motor z rozměrů lopatek a otáček.",
     when: "Když potřebujete tah, tlak, příkon a účinnost a vědět, jestli se proud neodtrhne nebo čerpadlo nekavituje.",

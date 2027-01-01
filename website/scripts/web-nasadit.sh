@@ -17,6 +17,11 @@ if [ "$C" = 000 ]; then
   echo "::warning::Vydání je hotové, ale tento stroj se na $WEB nedovolal."
   exit 75
 fi
+# ochrana hostingu občas odmítne sdílenou adresu stroje GitHubu (odpoví 200 s prostým textem) – vydání za to nemůže
+if grep -qi 'IP address may be blocked' "$TMP"; then
+  echo "::warning::Hosting odmítl adresu tohoto stroje, zkusí to jiný."
+  exit 75
+fi
 grep -q '"ok":true' "$TMP" || { echo "::error::Aktualizační skript na webu odpověděl $C: $(head -c 300 "$TMP")"; exit 1; }
 cat "$TMP"; echo
 
@@ -45,5 +50,11 @@ L=$(curl -fsS -m 30 "$WEB/cad/cli/latest.json?t=$SHA" | node -p "JSON.parse(requ
 echo "Na webu: $L, vydáno: $VERZE"
 [ "$L" = "$VERZE" ] || { echo "::error::Na webu běží $L, čekala se $VERZE"; exit 1; }
 curl -fsS -m 30 -o /dev/null "$WEB/cad/" || { echo "::error::Stránka /cad/ neodpovídá"; exit 1; }
-curl -fsS -m 30 "$WEB/cad/share/?ping" | grep -q '"ok":true' || { echo "::error::Sdílení odkazem neodpovídá"; exit 1; }
+# hned po výměně souborů umí hosting jednu žádost nechat viset (18: 30 s bez odpovědi, další za 1 s) – chyba je to, až když neodpoví pětkrát
+sdileni=""
+for _ in 1 2 3 4 5; do
+  curl -fsS -m 30 "$WEB/cad/share/?ping" | grep -q '"ok":true' && { sdileni=1; break; }
+  sleep "$PAUZA"
+done
+[ -n "$sdileni" ] || { echo "::error::Sdílení odkazem neodpovídá"; exit 1; }
 [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "### Web nasazen: MCAD $VERZE" >> "$GITHUB_STEP_SUMMARY"

@@ -86,6 +86,7 @@ import { AERO_COMMANDS, parseAeroLine } from "./w28drak/aero-parse";
 import { LOAD_COMMANDS, parseLoadLine } from "./w28zatizeni/parse";
 import { AIRFRAME_COMMANDS, parseAirframeLine } from "./w28drak/parse";
 import { COCKPIT_COMMANDS, parseCockpitLine } from "./w28kabina/parse";
+import { parsePrintLine, PRINT_COMMANDS } from "./w28tisk/parse";
 import { parseTurboLine, TURBO_COMMANDS } from "./w28stroje/parse";
 import { CIRCUIT_COMMANDS, parseCircuitLine } from "./w28obvody/parse";
 import { parseTunnelLine, TUNNEL_COMMANDS } from "./w28tunel/parse";
@@ -238,6 +239,7 @@ export type AgentOp =
   /** vlna 28 (LT28-06): systémová simulace (w28soustava/) */
   | { k: "system"; cmd: import("./w28soustava/parse").SystemCmd; line: number }
   /** vlna 28 (SI28-08): točivé stroje (w28stroje/) */
+  | { k: "print"; cmd: import("./w28tisk/parse").PrintCmd; line: number }
   | { k: "turbo"; cmd: import("./w28stroje/parse").TurboCmd; line: number }
   /** rozviny stáčených tvarů a ploch modelu: rozvin stav | export | výkres | plocha F3 (vlna 27 – cad/w27rozvin) */
   | { k: "develop"; cmd: import("./w27rozvin/parse").DevelopCmd; line: number };
@@ -881,6 +883,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (cockpit) {
         endBlock();
         ops.push({ k: "cockpit", cmd: cockpit, line: no });
+        return;
+      }
+      // příprava 3D tisku (vlna 28, 3T28-01) – null = jiný příkaz
+      const print = parsePrintLine(line);
+      if (print) {
+        endBlock();
+        ops.push({ k: "print", cmd: print, line: no });
         return;
       }
       // točivé stroje (vlna 28, SI28-08) – null = jiný příkaz
@@ -2381,6 +2390,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...AERO_COMMANDS,
   ...LOAD_COMMANDS,
   ...COCKPIT_COMMANDS,
+  ...PRINT_COMMANDS,
   ...TURBO_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mcad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
   { cmd: "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše|počítač]", en: "cache [status] / cache save cloud [days 10] / cache save local / cache link / cache delete [all|local]", de: "zwischenspeicher [status] / zwischenspeicher speichern cloud [tage 10] / zwischenspeicher speichern lokal / zwischenspeicher link / zwischenspeicher löschen [alle|lokal]", desc: tr("rychlé znovuotevření velké sestavy: uloží zašifrované zobrazení dílů (bez názvů a původního souboru) do cloudu na 1–30 dní nebo jen do počítače; odkaz otevře sestavu na jiném zařízení; v okně se na cloud nejdřív zeptá, v CLI jen s --cloud") },
