@@ -137,14 +137,16 @@ export function flowLayer(f: FlowScene, moving?: (on: boolean) => void): Overlay
         if (gone) return;
         timer = window.setTimeout(() => requestAnimationFrame(tick), EACH);
         const t = performance.now();
+        const late = t - last - EACH;
         const dt = Math.min(100, t - last);
         last = t;
         if (document.hidden) return;
         clock += (dt / 1000) * (GAP / 1.1);
         place();
         render();
+        // bez grafické karty kreslí až prohlížeč po návratu z render(): zdržení se pozná podle opožděného dalšího snímku
         const cost = performance.now() - t;
-        slow = cost > SLOW ? slow + 1 : 0;
+        slow = cost > SLOW || (late > 4 * SLOW && late < 20_000) ? slow + 1 : 0;
         if (slow < 4) return;
         gone = true;
         window.clearTimeout(timer);
