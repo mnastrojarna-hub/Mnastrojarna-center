@@ -106,19 +106,19 @@ obrázek, protokol a odkazy ke stažení platné 15 minut. Přidává `run` (vla
 
 ## Jaký stroj
 
-Naměřeno 1. 1. 2027 na zkušebním stroji se 4 jádry, který zároveň dělal jinou práci (zátěž 7–11).
+Naměřeno 1. 1. 2027. Klidný stroj = GitHub, 4 jádra a 16 GB; zatížený = zkušební stroj se 4 jádry, kde zároveň běžela jiná práce.
 
-| Měření | Hodnota |
-| --- | --- |
-| malý díl s výkresem, od odeslání po výsledek | 5–7 s |
-| procesor a paměť jedné malé úlohy | asi 5 s jednoho jádra, 590–640 MB |
-| 30 úloh naráz, 4 místa | 55 s do poslední, paměť úloh 2,1 GB |
-| sám server | 70 MB |
-| STEP 25 MB (316 ploch), otevření a úplná kontrola exportu | 77 s, 1,0 GB |
+| Měření | Klidný | Zatížený |
+| --- | --- | --- |
+| malý díl s výkresem, od odeslání po výsledek | 2–3,3 s | 4–8 s |
+| paměť jedné malé úlohy | 600 MB | 590–640 MB |
+| 30 úloh naráz, 4 místa | 34 s do poslední, paměť úloh 2,0 GB | 55 s, 2,1 GB |
+| sám server | 80 MB | 70 MB |
+| STEP 25 MB (316 ploch), otevření a úplná kontrola exportu | neměřeno | 77 s, 1,0 GB |
 
 Odhad pro 10 až 15 lidí pracujících zároveň: **8 jader, 32 GB paměti, 200 GB rychlého disku**. Běží na něm 8 úloh naráz, takže
-když všech 15 pošle malou úlohu v jednu chvíli, poslední má výsledek asi do 15 s; paměť stačí na 6 velkých úloh po 4 GB.
-Nejmenší rozumný stroj jsou 4 jádra a 16 GB: totéž asi do 30 s a nejvýš 3 velké úlohy naráz. Je to výpočet z malých dílů;
+když všech 15 pošle malou úlohu v jednu chvíli, poslední má výsledek asi do 10 s; paměť stačí na 6 velkých úloh po 4 GB.
+Nejmenší rozumný stroj jsou 4 jádra a 16 GB: totéž asi do 20 s a nejvýš 3 velké úlohy naráz. Je to výpočet z malých dílů;
 skutečnou skladbu práce ukáže `/v1/load` po prvním týdnu.
 
 Nativní jádro zatím není. Totéž čtení 25MB STEPu přímo v jádru: dnešní 7,4 s, nativní 3,7–4,0 s; objem 0,7 × 0,5 s, síť 3,4 × 2,6 až
