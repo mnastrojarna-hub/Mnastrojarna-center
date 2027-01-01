@@ -5287,6 +5287,46 @@ hydraulika válec 63/36 tlak 160 bar průtok 40 l/min zdvih 400 síla 40 kN
   změnou hustoty při stálé teplotě a jen do 0,3 rychlosti zvuku. Tlakové rázy, var a pevnost trubky nepočítá.
 - `hydraulika válec píst/pístnice` dá sílu, rychlost, čas zdvihu, průtok z druhé strany a výkon oběma směry. Vzpěr pístnice nepočítá.
 
+## Pneumatika (`pneumatika válec | nádoba | návrh | kroky`)
+
+**`pneumatika …`** (EN `pneumatics`, DE `pneumatik`; v aplikaci Nástroje › Analýza › Výpočty › Pneumatika) počítá pneumatický válec
+v čase, navrhne ho podle úlohy, spočítá plnění nádoby a sled kroků více válců. Díl k tomu být nemusí. Vše je na jednom řádku.
+**Průměry, zdvih a hadice jsou v mm, délka hadice v m, tlaky jsou přetlaky v bar, vodivost C v dm³/(s·bar) podle ISO 6358.**
+
+| zápis | význam |
+|---|---|
+| `válec 50/20 zdvih 200 tlak 6 bar` | píst/pístnice, zdvih, přetlak zdroje |
+| `rozvodič C 5 b 0.3`, `rozvodič Qn 750 l/min` | průtok z katalogu – **povinný**; Qn = 6 → 5 bar; bez b se bere 0,3 |
+| `rozvodič 3/2 …`, `jednočinný`, `pružina 100 150` | jednočinný válec; síla pružiny zasunuto a vysunuto v N |
+| `rozvodič 5/3 zavřený|odvětraný|natlakovaný C 5 zastavit 100` | povel do střední polohy v místě 100 mm – kde válec opravdu zastaví |
+| `přestavení 20 ms`, `hadice 6 délka 2` | doba přestavení, hadice na každé straně |
+| `hmotnost 20`, `sklon 90`, `síla 300 N [tahem]` | břemeno v kg, sklon osy (90 = vysouvá nahoru), odpor proti vysouvání (tahem = proti zasouvání) |
+| `tření 60 N [rozjezd 80]` | změřené tření; bez něj odhad podle průměru a rychlosti |
+| `škrcení 1`, `škrcení vysouvání 1 škrcení zasouvání 0.8`, `škrcení přívod 1` | škrticí ventil se zpětným, C škrcení; běžně škrtí odvod |
+| `tlumení 20 [C 0.2]` | tlumení v koncích v mm; bez C si jehlu nastaví výpočet |
+| `vzdušník 5 l přívod C 2` | zdroj se vzdušníkem; bez přívodu tlak klesá |
+| `vysunout`, `zasunout` | jen jeden směr |
+| `dovoleno 0.6 s`, `dopad 0.2 m/s`, `cykly 20/min` | meze, proti kterým je závěr; cykly pro spotřebu |
+| `nádoba 10 l plnění|vyprázdnění tlak 6 bar z 0 bar do 5 bar` | čas plnění; průchod `tryska 2 [součinitel 0.8]`, `C 1 b 0.3` nebo `hadice 6 délka 2` |
+| `návrh síla 500 N [tahem] zdvih 200 čas 0.5 s tlak 6 bar` | průměr z ISO 15552 / 6432, vzpěr, rozvodič, škrcení, tlumení, spotřeba |
+| `kroky A+ B+ prodleva 0.2 s B- A- … válec A 50/20 zdvih 200 válec B …` | sled; `A+&B+` najednou; údaje před prvním `válec` platí pro všechny |
+| `graf` | graf polohy, rychlosti a tlaků, nebo krokový diagram (SVG) k výstupům |
+
+```
+pneumatika válec 50/20 zdvih 200 tlak 6 bar rozvodič C 5 b 0.3 hmotnost 20 hadice 6 délka 2 škrcení 1 tlumení 20 dovoleno 1 s
+pneumatika návrh síla 500 N zdvih 200 čas 0.5 s tlak 6 bar hmotnost 20 sklon 90 cykly 20/min
+pneumatika nádoba 10 l plnění tlak 6 bar do 5 bar tryska 2 dovoleno 20 s
+pneumatika kroky A+ B+ B- A- tlak 6 bar rozvodič C 5 škrcení 1 válec A 50/20 zdvih 200 válec B 32/12 zdvih 100 dovoleno 3 s
+```
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí `pneu.fail`, výhrada `pneu.warn`; strojově
+  `out.time=`, `out.time.min=`, `out.time.max=`, `out.v.impact=` (stejně `in.…`), `air=`, `verdict=ok|warn|bad|open`.
+- **Čas vždy předávejte s rozptylem** `time.min` až `time.max`: tření, výměna tepla a průtok z katalogu se na stroji liší.
+- **`reliable=no` znamená orientační výsledek** – zadání je mimo ověřený rozsah (tlak nad 10 bar, rychlost nad 3 m/s, trhavý pomalý
+  pohyb, dlouhá hadice) a závěr to říká slovy.
+- Když válec nedojede, závěr řekne, kde stojí a proč. Co program doplnil sám, vypíše řádkem `ℹ`.
+- Výpočet nahrazuje odhad, ne katalog: dovolenou energii dopadu, boční síly a životnost ověřte u výrobce válce.
+
 ## Kontrola modelu, porovnání s referencí a třídy kolizí (`kontrola`, `porovnat`, `kolize`)
 
 **`kontrola [díl "A" | sestava | vše] [díry] [polohy] [přesně] [step]`** (EN `check`, DE `prüfen`) vypíše kontrolní tabulku – vždy

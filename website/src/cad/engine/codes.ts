@@ -254,6 +254,8 @@ export const CODES = [
   { code: "tunnel.warn", level: "note", key: "tunel – pozor: {0}" },
   { code: "flow.channel-fail", level: "warn", key: "proudění v dílu nevyhovuje: {0}" },
   { code: "flow.channel-warn", level: "note", key: "proudění v dílu – pozor: {0}" },
+  { code: "pneu.fail", level: "warn", key: "pneumatika nevyhovuje: {0}" },
+  { code: "pneu.warn", level: "note", key: "pneumatika – pozor: {0}" },
   { code: "check.hole-missing", level: "warn", key: "prvek díry „{0}“ nemá v geometrii díru" },
   /** A03 (vlna 25): neplatné konečné těleso dílu = ✗ (engine/solid-verdict.ts), hlavička FAIL i mimo přísný režim */
   { code: "solid.invalid", level: "error", key: "konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi" },

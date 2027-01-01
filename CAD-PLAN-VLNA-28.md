@@ -220,7 +220,7 @@ Kde norma tvar neurčuje, je díl **obecný obrys** a je tak označený; do výr
 | PN28-02 | Rozvodiče: ruční, pneumatické a elektropneumatické 3/2, 5/2, 5/3 (ISO 5599-1, ISO 15407), připojení NAMUR, ventilové terminály a lišty, cívky a konektory | funkce, závity a příkon v údajích dílu |
 | PN28-03 | Úprava vzduchu: filtr, regulátor, maznice, náběhový a uzavírací ventil, tlakový spínač, manometr, odvod kondenzátu, vzdušník | skládá se do sestavy jednotky |
 | PN28-04 | Drobné: škrticí a zpětné ventily, rychloodvětrání, tlumiče hluku, šroubení, spojky, hadice, vakuové ejektory a přísavky | hadice vede mezi přípojkami (společné s TR28-06), hlídá poloměr ohybu |
-| PN28-05 | **Návrh podle úlohy:** síla, zdvih, čas, tlak, poloha → průměr válce, vzpěr pístnice, tlumení, spotřeba vzduchu, rozvodič a škrcení | ručně spočtené příklady; výsledek je návrh s uvedenou rezervou |
+| PN28-05 | **Návrh podle úlohy:** síla, zdvih, čas, tlak, poloha → průměr válce, vzpěr pístnice, tlumení, spotřeba vzduchu, rozvodič a škrcení | ručně spočtené příklady; výsledek je návrh s uvedenou rezervou – **hotovo** na větvi claude/w28-pneumatika (`pneumatika návrh`, okno Pneumatika › Návrh); dovolená energie dopadu, boční síly a životnost zůstávají na katalogu |
 | PN28-06 | **Pneumatické schéma** značkami ISO 1219 ve 2D, čísla prvků shodná se sestavou a kusovníkem, krokový diagram | chybějící napojení a rozdíl schéma × sestava se nahlásí |
 
 ## Elektroinstalace (EL28, zadání majitele 27. 12. 2026)
@@ -704,7 +704,7 @@ systémová simulace a let → materiály, kompozity, chemie, fyzika, prvky, ato
 |---|---|---|---|
 | LT28-01 | Jednotný protokol ověřeného výsledku pro všechny výpočty (hodnota, jednotka, předpoklady, nejistota, ověřený rozsah, stav „neověřeno“) | každý výpočet v MCADu ho vrací textem i v okně; test hlídá, že žádný nechybí | otevřeno |
 | LT28-02 | Hydraulika v čase: čerpadlo, akumulátor, rozvaděče, serva, válce, netěsnost, tlakové rázy; schéma ISO 1219 shodné se sestavou | ručně spočtený válec se zátěží a vyprázdnění akumulátoru sedí do 2 % | otevřeno (ustálený stav je SI28-02) |
-| LT28-03 | Pneumatika v čase: plnění a vyprázdnění objemů, kritický průtok, rychlost válce, krokový diagram (navazuje na PN28) | plnění nádoby přes trysku sedí se vzorcem do 2 % | otevřeno |
+| LT28-03 | Pneumatika v čase: plnění a vyprázdnění objemů, kritický průtok, rychlost válce, krokový diagram (navazuje na PN28) | plnění nádoby přes trysku sedí se vzorcem do 2 % | hotovo na větvi claude/w28-pneumatika: válec s rozvodičem 3/2, 5/2, 5/3, hadicí, škrcením, tlumením a vzdušníkem, nádoba a krokový diagram více válců, textem (`pneumatika`) i oknem na PC a mobilu, s rozptylem času; nádoba sedí na vzorce do 0,03 %, ustálená rychlost válce do 0,01 %, bilance hmoty na zaokrouhlení, dvě změřené nádoby (Dutton, Coverdill 1997) do 0,03 poměrného tlaku; zbývá porovnání s měřeným válcem, tlaková vlna v dlouhé hadici, netěsnost a schéma ISO 1219 (PN28) |
 | LT28-04 | Elektrické obvody: stejnosměrné, střídavé a přechodné děje, zdroje, jištění, vodiče a úbytek napětí, motory | RC, RL, RLC a třífázová zátěž sedí s ručním výpočtem do 0,1 % | otevřeno |
 | LT28-05 | Elektronika: diody, tranzistory, zesilovače, číslicové obvody, snímače, řídicí program | veřejné učebnicové obvody sedí; mimo rozsah „neověřeno“ | otevřeno |
 | LT28-06 | Systémová simulace: bloky a signály v čase, regulátory, propojení mechaniky, hydrauliky, elektřiny a řízení v jednom výpočtu | hmota s pružinou, regulovaný pohon a servo sedí s přesným řešením; energie se neztrácí | otevřeno |
