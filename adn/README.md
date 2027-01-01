@@ -197,7 +197,7 @@ nejde doučit Qwen.
 | | Co | Druh | Stav |
 |---|---|---|---|
 | G1 | Qwen doučený s pamětí ve vrstvách jistoty a s koeficientem, na skutečných otázkách; k tomu převzatý základ (paměť s adresou, hrubé váhy) | nový prvek 2 | připraveno: [gpu/](gpu/), meze v [dokumentu 15](docs/15-adn-r-vyzkumna-vetev.md), kap. 5 |
-| G1b | Umělé světy do hloubky a na více losováních (řada síly rušení paměti, svět pravidel v několika velikostech sítě); dva veřejné modely stejné velikosti, jeden s pamětí a druhý bez, doučené na skládání faktů | nové prvky 2 a 4 | připravuje se; na stejném stroji hned po G1, odhad 1 až 2 hodiny |
+| G1b | Umělé světy do hloubky a na více losováních (řada síly rušení paměti, svět pravidel v několika velikostech sítě); dva veřejné modely stejné velikosti, jeden s pamětí a druhý bez, doučené na skládání faktů | nové prvky 2 a 4 | připraveno ([run2.sh](gpu/run2.sh)), zkouška v malém na procesoru prošla; vlastní stroj vedle G1, odhad 4 až 6 hodin (asi 2 USD) |
 | G2 | Zpětná vazba hodnotitelů do paměti na skutečných otázkách | nový prvek 2b | po G1 |
 | G3 | Jedna adresa pro síť i paměť | nový prvek 1 | po G1 |
 | G4 | Hrubé váhy učené při doučení (4 bity, potom méně) | převzato, jen provést | po G1 |

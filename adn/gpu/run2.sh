@@ -17,10 +17,11 @@ JOBS=${JOBS:-$(( $(nproc) > 8 ? 8 : $(nproc) ))}; echo "runs side by side: $JOBS
 
 if [ -n "${G1B_SMALL:-}" ]; then
   WORLDS="0"; SIZES="24 32"; Q2=0.2; W2="things=2000 rules=20"; SEEDS="0"; NOISES="0.0 0.2"; Q1=0.2; W1="main=300 middle=300 side=2000 new=300"
-  TWINS=${TWINS:-}; TW="steps=4 batch=2 test=50"; TWSEEDS="0"
+  TWINS=${TWINS:-}; TW="steps=4 batch=2 test=50"; TWSEEDS="0"; HOPS="2"
 else
   WORLDS="0 1 2"; SIZES="24 32 48 64 96 128"; Q2=32; W2=""; SEEDS="0 1 2"; NOISES="0.0 0.05 0.1 0.2 0.4 0.6"; Q1=8; W1="main=5000 middle=5000 side=200000 new=5000"
-  TWINS="kilian-group/Standard-llama2-382M kilian-group/LMLM-llama2-382M kilian-group/Standard-llama2-176M kilian-group/LMLM-llama2-176M"; TW=""; TWSEEDS="0 1 2"
+  # the pair with 382 million weights can be downloaded by anyone; of the smaller pair, the model with the memory needs a login
+  TWINS="kilian-group/Standard-llama2-382M kilian-group/LMLM-llama2-382M"; TW=""; TWSEEDS="0 1 2 3 4"; HOPS="2 3 4"
 fi
 
 say() { echo "$(date -u +%H:%M) $*"; }
@@ -48,7 +49,27 @@ for w in $WORLDS; do
 done
 touch rules.done; say "done rules"
 
-# 2. the world of facts (new element 2): how strongly the memory is disturbed during training (the opponent's row),
+# 2. the two public models of the same size (new element 4, part B)
+say "start twins"
+# the models are downloaded once, patiently (the hub slows anonymous downloads down), and then used without the network
+got=yes
+for m in $TWINS; do case $m in tiny:*) continue;; esac
+  for i in 1 2 3 4 5 6 7 8; do
+    python -c "import sys; from huggingface_hub import snapshot_download as get; get(sys.argv[1], allow_patterns=['*.json', '*.safetensors', 'tokenizer.model'])" $m > fetch.out 2>&1 && break
+    echo "$(date -u +%H:%M) download of $m failed ($(tail -1 fetch.out | cut -c1-160)), try $i"; [ $i = 8 ] && got=no; sleep 90
+  done
+done
+[ $got = yes ] && export HF_HUB_OFFLINE=1
+KEEP=$JOBS; JOBS=3
+for h in $HOPS; do for s in $TWSEEDS; do for m in $TWINS; do
+  name=tw_$(basename $m | tr -c 'A-Za-z0-9\n' '_')_h${h}_s$s
+  go $W $name python $CODE/twins.py run $W $name $m seed=$s hops=$h $TW
+done; done; done; wait
+names=$(ls tw_*.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
+[ -n "$names" ] && python $CODE/twins.py table $W twins.csv $names > twins.out 2>&1
+touch twins.done; say "done twins"; JOBS=$KEEP; unset HF_HUB_OFFLINE
+
+# 3. the world of facts (new element 2): how strongly the memory is disturbed during training (the opponent's row),
 #    the targeted clashes, three orders of training; then the life of the memory with evaluators on each of them
 say "start facts"
 for s in $SEEDS; do
@@ -57,25 +78,14 @@ for s in $SEEDS; do
   go w1 c0.1_s$s python $CODE/world.py train w1 c0.1_s$s memory=1 changes=1 clash=0.1 seed=$s questions=$Q1 $W1
   go w1 n0.2c0.1_s$s python $CODE/world.py train w1 n0.2c0.1_s$s memory=1 changes=1 noise=0.2 clash=0.1 seed=$s questions=$Q1 $W1
 done; wait
-for s in $SEEDS; do
+for s in $SEEDS; do (   # the three orders of training side by side, each into its own files
   names=$(cd w1 && ls n*_s$s.json c*_s$s.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
   [ -f w1/b0_s$s.json ] && python $CODE/world.py table w1 $W/facts_s$s.csv b0_s$s $names > facts_s$s.out 2>&1
   for n in $names; do for a in "" "together=0.5" "cap=0.97" "teach=0.5 cap=0.97"; do
     python $CODE/world.py life w1 $n $W/life_s$s.csv seed=$s $a >> life_s$s.out 2>&1
-  done; done
-done
+  done; done ) &
+done; wait
 touch facts.done; say "done facts"
-
-# 3. the two public models of the same size (new element 4, part B)
-say "start twins"
-JOBS=2
-for m in $TWINS; do for s in $TWSEEDS; do
-  name=tw_$(basename $m | tr -c 'A-Za-z0-9\n' '_')_s$s
-  go $W $name python $CODE/twins.py run $W $name $m seed=$s $TW
-done; done; wait
-names=$(ls tw_*.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
-[ -n "$names" ] && python $CODE/twins.py table $W twins.csv $names > twins.out 2>&1
-touch twins.done; say "done twins"
 
 echo "=== G1B RESULTS BEGIN ==="; for f in rules_w?.csv facts_s?.csv twins.csv; do [ -f $f ] && { echo "--- $f"; cat $f; }; done; echo "=== G1B RESULTS END ==="
 say "series finished"

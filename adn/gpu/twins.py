@@ -12,9 +12,11 @@ All names are invented anew for every question and the facts stand in the questi
 remember: the model has to follow the chain.  20 % of the orders of relations are kept apart and never trained;
 the test uses only those.  "Right" = every word piece of the answer is the model's first choice.
 
-  twins.py run OUT_DIR NAME MODEL [steps=1500 batch=16 lr=5e-5 seed=0 hops=3 chains=3 test=1000]
-        MODEL: a name on the Hugging Face hub, or tiny:TOKENIZER for a trial with a small untrained network
-        the test is measured before the tuning and after 100, 250, 500, 1000 and `steps` steps
+  twins.py run OUT_DIR NAME MODEL [steps=3000 batch=16 lr=5e-5 seed=0 hops=3 chains=3 test=1000]
+        MODEL: a name on the Hugging Face hub, a folder, or tiny:TOKENIZER for a trial with a small untrained network
+        hops: how many steps a question needs; chains: how many chains of facts stand in it (one is asked about)
+        the test is measured before the tuning and after 100, 250, 500, 1000, 2000 and `steps` steps;
+        right_during = the average of those measurements after the start (how fast the model learns)
   twins.py table OUT_DIR CSV NAME ...
 """
 
@@ -24,8 +26,8 @@ import torch as t
 
 RELATIONS = ["boss", "friend", "teacher", "neighbor", "doctor", "coach", "cousin", "lawyer", "landlord", "mentor", "partner", "rival"]
 SYLLABLES = [c + v for c in "bdfgklmnprstvz" for v in "aeiou"]
-MARKS = (0, 100, 250, 500, 1000)
-DEFAULT = dict(steps=1500, batch=16, lr=5e-5, seed=0, hops=3, chains=3, test=1000)
+MARKS = (0, 100, 250, 500, 1000, 2000)
+DEFAULT = dict(steps=3000, batch=16, lr=5e-5, seed=0, hops=3, chains=3, test=1000)
 
 
 def apart(order):
@@ -128,7 +130,7 @@ def run(out, name, model, args):
         opt.step()
         if step % 50 == 0:
             print(f"step {step} loss {loss.item():.4f} seconds {time.time() - began:.0f}", file=log, flush=True)
-    during = [p["right"] for p in curve if p["step"] in (100, 250, 500, 1000)]
+    during = [p["right"] for p in curve if p["step"] > 0]
     row = dict(name=name, model=model, **c, weights=sum(p.numel() for p in net.parameters()), device=device, seconds=round(time.time() - began),
                right_before=curve[0]["right"], right_end=curve[-1]["right"], right_during=round(sum(during) / max(len(during), 1), 1), curve=curve)
     json.dump(row, open(f"{out}/{name}.json", "w"))
@@ -141,9 +143,9 @@ def table(out, csv, names):
     rows = []
     for n in names:
         r = json.load(open(f"{out}/{n}.json"))
-        rows.append(dict(name=n, model=r["model"], seed=r["seed"], weights=r["weights"], steps=r["steps"], right_before=r["right_before"],
+        rows.append(dict(name=n, model=r["model"], hops=r["hops"], seed=r["seed"], weights=r["weights"], steps=r["steps"], right_before=r["right_before"],
                          **{f"right_at_{p['step']}": p["right"] for p in r["curve"]}, right_during=r["right_during"], seconds=r["seconds"]))
-    frame = pd.DataFrame(rows)
+    frame = pd.DataFrame(rows).sort_values(["hops", "seed", "model"])
     frame.to_csv(csv, index=False)
     pd.set_option("display.width", 250)
     print(frame.to_string(index=False))

@@ -48,8 +48,10 @@ Pojistky proti utrácení:
 - Stroj se zakládá s časem automatického zastavení za 1 hodinu. Teprve když na něm série opravdu běží, posune se
   zastavení na plnou dobu (výchozí 20 hodin). Zastaví ho poskytovatel sám, i kdyby relace, která ho řídí, přestala
   existovat.
-- Druhá série (G1b: umělé světy do hloubky a dva veřejné modely stejné velikosti) se spouští stejnými příkazy
-  s `G1_SERIES=g1b` před nimi. Má vlastní stroj (`adn-g1b`), vlastní složku stavu a skript [run2.sh](run2.sh).
+- Druhá série (G1b: umělé světy do hloubky a dva veřejné modely stejné velikosti) má vlastní stroj (`adn-g1b`),
+  vlastní složku stavu (`g1b_state`) a skript [run2.sh](run2.sh). Ovládá se stejnými příkazy přes
+  `bash adn/gpu/g1b.sh …` (například `bash adn/gpu/g1b.sh up hours=8 cpus=6`). Bez něj míří `deploy.py` na stroj
+  první série.
 - Před založením se bez vytvoření čehokoli ověří, že klíč smí stroj založit, řídit a smazat (`probe`).
 - Když klíč nesmí číst nabídku karet, zkoušejí se známé karty v pevném pořadí a cena se kontroluje hned po založení;
   dražší stroj se okamžitě smaže.

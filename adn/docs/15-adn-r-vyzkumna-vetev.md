@@ -195,6 +195,26 @@ Další konfigurace (běží, meze H1–H6 beze změny): `noise=0.2`. V pětině
 než vlastní záznam faktu: nic, nebo záznam nově vylosované vrstvy, pravdivý tak často, jak ta vrstva bývá. Síť tak
 potká fakt, který zná, s domněnkou, která je špatně. Odpovídá to i prvku 2b, kde se záznamy v čase mění.
 
+**Výsledek této konfigurace (běh `jn`, jedno pořadí učení, 8 milionů otázek)** a k tomu běh bez změn světa
+(`j`). Tabulka: `../experiments/vetev/results/e1_table_all.csv`.
+
+| Co se měří | s pamětí (`jp`) | s pamětí, svět se nemění (`j`) | **s rušenou pamětí (`jn`)** |
+|---|---|---|---|
+| správně na směsi | 80,5 % | 80,2 % | 80,1 % |
+| okrajová fakta | 67,1 % | 66,1 % | 62,3 % |
+| nová fakta | 55,0 % | 54,7 % | 58,7 % |
+| hlavní fakta bez záznamu (co síť umí sama) | 30,1 % | 30,1 % | 53,3 % |
+| hlavní fakta, v paměti je špatná domněnka | 0,0 % | 0,0 % | **0,0 %** |
+| odchylka koeficientu od skutečnosti: směs / nová fakta | 3,2 / 13,6 bodu | 3,0 / 12,6 bodu | **0,3 / 4,7 bodu** |
+| při koeficientu ≥ 0,75: odpoví / špatně | 82,5 / 4,1 % | 81,7 / 3,8 % | **77,4 / 2,2 %** |
+
+Meze pro `jn`: H1 **ano** (0,3 a 4,7 bodu; mez 5), H2 ano (80,1 % proti 71,9 %), H3 ano (100 %), H4 **ne** (0,0 %),
+H5 **ano** (špatně 2,2 %, odpoví 77,4 %). Rušení paměti při učení tedy srovnalo koeficient se skutečností a síť si
+víc hlavních faktů uložila i sama (53 % místo 30 %). Stálo to 0,4 bodu na směsi a 4,8 bodu na okrajových faktech.
+Špatné domněnce ale síť dál věří vždy: v tomto rušení je skutečných střetů (síť fakt zná, paměť tvrdí něco
+jiného) jen kolem 1,6 % otázek, jak spočítal oponent. H4 je proto vyvrácená i v konfiguraci `noise=0.2`; cílené
+střety jsou v sérii G1b níže.
+
 Oprava průběžného čtení: po prvním milionu otázek uměla síť s pamětí sama 26 % hlavních faktů a vypadalo to, že jí
 paměť zrychluje učení. Není to tak. Těch 26–30 % jsou právě fakta bez záznamu; na nich se křivka zastavila.
 
@@ -230,6 +250,23 @@ Zařazeno (nové hypotézy se vedou zvlášť, meze se zapíší před prvním b
 3. Druhý svět: fakta provázaná skrytými pravidly, výjimky, otázky na víc kroků; zvlášť měřit paměť a zvlášť
    odvozování.
 4. Každá varianta na více losováních světa.
+
+### Řada rušení a cílené střety (série G1b na kartě): meze určené předem
+
+Zapsáno 1. 1. 2027 před prvním během řady. Stejný svět a stejná síť jako výše, tři pořadí učení. Rušení paměti
+při učení 0, 5, 10, 20, 40 a 60 % otázek. K tomu nové nastavení `clash`: v desetině otázek při učení ukáže paměť
+k faktu špatnou domněnku, ať má fakt jinak jakýkoli záznam (samotné a spolu s rušením 20 %). U každé sítě kontrola
+přesnou tabulkou a pravidly, a potom život paměti s hodnotiteli (kapitola 4).
+
+| | Tvrzení | Mez |
+|---|---|---|
+| R1 | Cílené střety naučí síť nevěřit špatné domněnce u toho, co zná sama (H4 v nové konfiguraci). | s `clash=0.1`: z hlavních faktů, která síť zná bez záznamu, udrží proti špatné domněnce aspoň 80 %, ve všech třech pořadích |
+| R2 | Ta nedůvěra nestojí víc, než kolik přinese. | správně na směsi nejvýš o 1 bod níž než stejná síť bez střetů; okrajová fakta s pravdivou domněnkou nejvýš o 3 body níž |
+| R3 | Koeficient sedí při rušení od 10 % výš (H1), a drží to ve třech pořadích. | odchylka nejvýš 5 bodů na směsi i na nových faktech |
+
+K pozorování bez meze: jak s rušením roste podíl hlavních faktů uložených dvojmo (v paměti i ve vahách) a kolik
+bodů na okrajových faktech to stojí. Síť zůstává pod přesnou tabulkou (89,7 %); řada neměří, jestli je síť lepší
+než tabulka, ale co se síť naučí o důvěře.
 
 ## 4. Nový prvek 2b: jistota záznamů se sama učí a paměť roste
 
@@ -386,6 +423,33 @@ Meze určené předem:
 
 Když N1 nevyjde u žádné velikosti, je prvek 4 v této konfiguraci vyvrácený a zapíše se to tak.
 
+Hloubka: na kartě 32 milionů otázek na běh (křivka učení v šesti bodech), tři losování světa, šest velikostí,
+s pamětí, bez paměti a s nespolehlivou pamětí. Dohromady 54 běhů.
+
+**První náznak z malé zkoušky (1. 1. 2027, jeden běh od každé varianty, jen aby se ukázalo, že se pravidla dají
+naučit).** Malý svět: 2 000 věcí, 20 pravidel, 3 miliony otázek, síť 0,37 MB (185 tisíc vah). Místa má síť 18×
+víc, než fakta a pravidla dohromady potřebují, takže tady o místo nejde.
+
+| Podíl správných odpovědí | s pamětí | bez paměti |
+|---|---|---|
+| fakta | 100 % | 100 % (naučila se je nazpaměť) |
+| odvození jedním krokem, dvojice stranou | 99,6 % | 75,8 % |
+| odvození dvěma kroky, dvojice pravidel stranou | 99,4 % | 10,6 % (hádání je 6 %) |
+| odvození jedním krokem po polovině učení | 94,4 % | 21,7 % |
+
+Síť bez paměti se pravidla učí několikrát pomaleji, i když má místa dost a fakta umí. Křivka jí ještě roste,
+takže to není konečný strop, ale rozdíl v rychlosti učení. Zisk z paměti má tedy možná dvě příčiny: uvolněné místo
+(N2) a rychlejší učení pravidel. Druhou příčinu meze N1 až N4 neměří, proto přibývá mez N7 (zapsána před prvním
+během velkého světa; malá zkouška ji už naznačila, takže se počítá jen velký svět):
+
+| | Tvrzení | Mez |
+|---|---|---|
+| N7 | Síť s pamětí se pravidla naučí rychleji, i když má síť bez paměti místa dost. | u dvou největších velikostí potřebuje síť bez paměti aspoň 2× víc otázek, než poprvé odvodí 80 % dvojic stranou, ve všech třech losováních |
+
+Co je na tom známé: že síť špatně skládá fakta, která má jen ve vahách, je popsané
+([Grokked Transformers](https://arxiv.org/abs/2405.15071)). Nové je měření stejné sítě s fakty v paměti a bez
+nich při stejném počtu otázek a stejné velikosti.
+
 K pozorování bez meze: kolik faktů si síť s pamětí uloží i sama (otázka na fakt bez záznamu), a jak se to mění
 s nespolehlivou pamětí. To je odpověď na otázku oponenta, kolik síť ukládá dvojmo.
 
@@ -394,14 +458,26 @@ s nespolehlivou pamětí. To je odpověď na otázku oponenta, kolik síť uklá
 Autoři LMLM zveřejnili dvojice modelů se stejnou velikostí a stejnými daty: jeden učený s pamětí faktů, druhý
 bez (176 a 382 mil. vah). Obecné porozumění jim vyšlo stejné. Neměřili, jak rychle se který naučí skládat fakta.
 
-- Oba modely se stejně dlouho doučí na vymyšlených otázkách s více kroky (fakta jsou v zadání, není co si
-  pamatovat) a změří se na otázkách, které v učení nebyly.
-- K tomu zkouška gramatiky bez učení (dvojice vět, správná a chybná).
+Skript [`twins.py`](../gpu/twins.py). Upřesněno 1. 1. 2027 při psaní skriptu, před prvním během:
+
+- Oba modely se stejně dlouho doučí (3 000 kroků po 16 otázkách) na vymyšlených otázkách s více kroky. Všechna
+  jména se pro každou otázku vymyslí znovu a fakta stojí přímo v zadání, takže není co si pamatovat. V zadání jsou
+  tři řetězy faktů, ptáme se na jeden; ostatní matou.
+- Pětina pořadí vztahů („šéf trenéra přítele…“) se v učení nikdy neobjeví. Měří se jen na nich, před učením a po
+  100, 250, 500, 1 000, 2 000 a 3 000 krocích. Správně = každý kousek odpovědi je první volba modelu.
+- Tři obtížnosti (2, 3 a 4 kroky), pět pořadí učení; oba modely dostanou v každém pořadí přesně stejné otázky.
+- **Jen dvojice s 382 mil. vah.** Z menší dvojice jde bez přihlášení stáhnout jen model bez paměti; model
+  s pamětí vyžaduje účet u provozovatele úložiště. Menší dvojice proto čeká.
+- Gramatiku znovu neměříme: obecné porozumění obou modelů změřili autoři (tabulka 12, stejné) a přebíráme to.
 
 | | Tvrzení | Mez |
 |---|---|---|
-| N5 | Model bez faktů ve vahách se skládání naučí líp. | po stejném počtu kroků aspoň o 5 bodů výš u obou velikostí |
-| N6 | Gramatika není horší. | rozdíl nejvýš 1 bod v neprospěch modelu s pamětí |
+| N5 | Model bez faktů ve vahách se skládání naučí líp. | průměr správných odpovědí přes všechna měření během učení je aspoň o 5 bodů výš, v průměru z pěti pořadí a zároveň aspoň ve čtyřech z pěti, u obtížnosti 3 kroky |
+| N6 | Gramatika není horší. | převzato od autorů: stejné (neměří se znovu) |
+
+K pozorování: totéž u 2 a 4 kroků a stav na konci učení. Omezení: oba modely se liší i jinak než jen pamětí
+(model s pamětí má čtyři zvláštní značky a při učení se mu nepočítala chyba na hodnotách faktů), takže rozdíl
+nejde připsat jedné příčině. Je to ale jediná veřejná dvojice stejné velikosti na stejných datech.
 
 Když N5 nevyjde, platí pro skutečný jazyk dál to, co změřili autoři: stejná kvalita, ne lepší. Zisk z paměti je
 pak v tom, že fakta neleží ve vahách (menší model na znalosti), ne v lepším uvažování.
