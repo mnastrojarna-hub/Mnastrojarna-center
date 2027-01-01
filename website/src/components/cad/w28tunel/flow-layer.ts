@@ -2,6 +2,7 @@
  * Vlna 28, SI28-13 – vrstva proudění ve 3D okně: řez rychlostí, proudnice a částice, které po nich plynou. Částice běží jen když je
  * uživatel chce, nemá v systému omezené animace a stránka je vidět; na pomalém počítači (bez grafické karty) se samy zastaví.
  */
+import { afterGpu } from "../gpu-pace";
 import * as THREE from "three";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
@@ -108,6 +109,7 @@ export function flowLayer(f: FlowScene, moving?: (on: boolean) => void): Overlay
     scene.add(g);
     let timer = 0;
     let gone = false;
+    let waiting = () => {};
     const run = f.move && f.streams.length > 0 && !calm();
     if (run) {
       const GAP = Math.max(...f.streams.map((s) => s.t[s.t.length - 1])) / 7;
@@ -119,6 +121,13 @@ export function flowLayer(f: FlowScene, moving?: (on: boolean) => void): Overlay
       const dots = new THREE.Points(geo, mat);
       dots.frustumCulled = false;
       dots.raycast = () => undefined;
+      let asked = 0;
+      // `render()` snímek jen objedná: dokreslení se měří od chvíle, kdy se body opravdu vykreslily
+      dots.onAfterRender = (r) => {
+        const from = asked;
+        asked = 0;
+        if (from) waiting = afterGpu(r.getContext(), () => drawn(performance.now() - from));
+      };
       dots.renderOrder = f.inside ? 8 : 4;
       g.add(dots);
       trash.push(geo, mat);
@@ -133,35 +142,37 @@ export function flowLayer(f: FlowScene, moving?: (on: boolean) => void): Overlay
         });
         geo.attributes.position.needsUpdate = true;
       };
+      const next = () => { timer = window.setTimeout(() => requestAnimationFrame(tick), EACH); };
       const tick = () => {
         if (gone) return;
-        timer = window.setTimeout(() => requestAnimationFrame(tick), EACH);
         const t = performance.now();
-        const late = t - last - EACH;
         const dt = Math.min(100, t - last);
         last = t;
-        if (document.hidden) return;
+        if (document.hidden) return next();
         clock += (dt / 1000) * (GAP / 1.1);
         place();
+        asked = t;
         render();
-        // bez grafické karty kreslí až prohlížeč po návratu z render(): zdržení se pozná podle opožděného dalšího snímku
-        const cost = performance.now() - t;
-        slow = cost > SLOW || (late > 4 * SLOW && late < 20_000) ? slow + 1 : 0;
-        if (slow < 4) return;
+      };
+      // další snímek až po dokreslení předchozího; zařízení, které nestíhá ani tak, dostane stojící obraz
+      const drawn = (cost: number) => {
+        if (gone) return;
+        slow = cost > SLOW ? slow + 1 : 0;
+        if (slow < 4 && cost < 8 * SLOW) return next();
         gone = true;
-        window.clearTimeout(timer);
         g.remove(dots);
         render();
         moving?.(false);
       };
       place();
-      timer = window.setTimeout(() => requestAnimationFrame(tick), EACH);
+      next();
     }
     moving?.(run);
     render();
     return () => {
       gone = true;
       window.clearTimeout(timer);
+      waiting();
       scene.remove(g);
       for (const t of trash) t.dispose();
       render();

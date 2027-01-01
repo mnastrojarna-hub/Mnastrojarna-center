@@ -1,3 +1,4 @@
+import { afterGpu } from "../cad/gpu-pace";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -188,12 +189,15 @@ export async function openSample(host: HTMLElement, signal: AbortSignal, def: Sa
     let spinning = false;
     let seen = true;
     let last = 0;
-    let drawn = 0;
     let rest = 0;
-    /** oddech před tímto snímkem [ms]; −1 = předchozí snímek byl poslední před klidem */
-    let pause = -1;
+    /** předchozí snímek se ještě kreslí; `again` = mezitím si někdo řekl o další */
+    let busy = false;
+    let again = false;
+    let waiting = () => {};
     const draw = (now = performance.now()) => {
       frame = 0;
+      busy = true; // i změna pohledu z controls.update() počká na dokreslení
+      window.clearTimeout(rest);
       if (spinning) {
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
@@ -201,18 +205,21 @@ export async function openSample(host: HTMLElement, signal: AbortSignal, def: Sa
       }
       const moving = controls.update();
       renderer.render(scene, camera);
+      const more = moving || controls.autoRotate || spinning;
+      waiting();
       // zařízení, které pohyb nestíhá, dostane mezi snímky stejně dlouhý oddech – stránka zůstane ovladatelná
-      const cost = pause < 0 ? 0 : now - drawn - pause;
-      drawn = now;
-      pause = -1;
-      if (!(moving || controls.autoRotate || spinning)) return;
-      pause = cost > 60 ? Math.min(cost, 3000) : 0;
-      window.clearTimeout(rest);
-      if (pause) rest = window.setTimeout(() => ask(), pause);
-      else ask();
+      waiting = afterGpu(renderer.getContext(), (ms) => {
+        busy = false;
+        const go = () => { if (more || again) { again = false; ask(); } };
+        if (more && ms > 40) rest = window.setTimeout(go, Math.min(ms, 4000));
+        else go();
+      });
     };
-    const ask = () => { if (!frame && !document.hidden && seen) frame = requestAnimationFrame(draw); };
-    cleanup.push(() => (cancelAnimationFrame(frame), window.clearTimeout(rest)));
+    const ask = () => {
+      if (busy) again = true;
+      else if (!frame && !document.hidden && seen) frame = requestAnimationFrame(draw);
+    };
+    cleanup.push(() => (cancelAnimationFrame(frame), window.clearTimeout(rest), waiting()));
     let selected: string | null = null;
     const focus = (dir = camera.position.clone().sub(controls.target).normalize()) => {
       fit(parts.filter((p) => !selected || p.group === selected).map((p) => new THREE.Box3().setFromObject(p.mesh)), dir);
