@@ -1,1 +1,16 @@
-{"VERDICT": "<b>Zkušební text.</b> Verdikt se doplní.", "MEMORY_MEASURED": "zkušební", "MEMORY_SETUP": "zkušební", "COMBO_GROUP": "zkušební", "COMBO_MEMORY": "zkušební", "MEMORY_PATTERN": "zkušební"}
+{
+ "VERDICT": "<b>Má to smysl a jedna část už vychází vysoko přes 10×.</b> Opakovanou práci (třídění zpráv) zvládne malé jádro s pamětí vyřešených případů na 90 až 97 % při 21× menším výpočtu a 23× menší paměti než velký model; s malým čtecím modelem jako vrátným 370×. U znalostí a inteligence (zkouškové otázky) je změřená úspora 2,8× v paměti a ve výpočtu zatím žádná; tam cesta vede přes vlastní trénink. Třídění z paměti není nový objev, je to známý postup. Nové je, že přesně sedí do stavby ADN-R (směr je adresa, zkušenost místo počítání, pyramida) a že je všechno změřené jedním metrem.",
+ "TABLE_TAUGHT": "Doučení hodnot tabulky učitelem (8 hodnot, 100 kroků na procesoru): škoda na textu klesla ze 17 % na 10 %, známka se nepohnula (41,9 %). Zabalení adres beze ztráty zmenší soubor o dalších 20 % (na disku celkem 3,4×).",
+ "TABLE_NEXT": "Doučení na grafické kartě s tisíci kroků a s přehazováním adres; tabulka učená uvnitř sítě od začátku (veřejný model se třemi hodnotami ukazuje, že to jde).",
+ "DEPTH_ADDRESS": "Adresa zraje až v posledních vrstvách: po 25. vrstvě ze 30 je skoro hotová, po 20. ještě ne.",
+ "MEMORY_TEXT": "Starší měření na GPT-2: paměť zkušeností z textů oboru dá 9× méně paměti při stejné kvalitě textu oboru.",
+ "TAUGHT_MEASURED": "Případy popsané velkým modelem místo člověka: nejmenší jádro s 3 000 takovými případy třídí zprávy stejně dobře jako učitel (79,8 % proti 79,9 %) při 21× menším výpočtu. U spamu žák učitele předčil (83 až 87 % proti 73 %).",
+ "SETUP2_CEILING": "s polovinou neuronů (dokonalý výběr) navíc 1,6× méně výpočtu beze ztráty; levná adresa zatím není",
+ "WHERE_TAUGHT": "rubriky a spam, jádro 135 mil.",
+ "COMBO_TAUGHT": "žák dosáhne učitele (79,8 % proti 79,9 %) při 21× menším výpočtu; u spamu ho předčí (83 až 87 % proti 73 %); se slabší adresou (Qwen 0,5 mld.) ne",
+ "COMBO_TABLE_MEMORY": "jádro 135 mil. s tabulkou 16 hodnot: 75 MB a 88,9 % (přesné 91,1 %); s 8 hodnotami 55 MB a 87,2 %; velký model sám 79,9 % a 6 172 MB",
+ "COMBO_DEPTH_MEMORY": "adresa po 25. vrstvě ze 30: 90,0 % místo 91,1 %, výpočet 32× menší než velký model; po 20. vrstvě jen 77 %",
+ "COMBO_TUNE": "100 kroků na procesoru: škoda na textu ze 17 % na 10 %, známka beze změny (41,9 %); učení nebylo u konce",
+ "PATTERN_TAUGHT": "Paměť popsaná velkým modelem místo člověka dovede nejmenší jádro na úroveň učitele (rubriky) nebo nad ni (spam: 83 až 87 % proti 73 %). Hlasování sousedů průměruje učitelovy chyby.",
+ "PATTERN_DEPTH": "<b>Adresa i odpověď zrají v posledních vrstvách.</b> U třídění je adresa skoro hotová po 25. vrstvě ze 30 (90,0 % proti 91,1 %), po 20. ještě ne (77 %). U znalostí vzniká odpověď skokem ve 22. až 24. vrstvě z 28; dřívější zastavení ušetří nanejvýš 12 % výpočtu."
+}

@@ -115,10 +115,10 @@ for kind, (store, val, test) in kinds.items():
     n = len(keys)
     print(f"{kind}: store {len(store)} items, {n} records; test {len(test)} items, {len(part['test'][1])} tokens; {time.time() - start:.0f}s", flush=True)
 
-    def row(address, mixed_prob, megabytes, extra, note):
+    def row(address, mixed_prob, megabytes, extra, note, records=None):
         mixed = per_item(-np.log2(mixed_prob), test)
         gain = mixed - alone
-        rows.append([name, kind, address, n, round(megabytes, 1), round(extra / madds, 3), len(test), round(alone.sum() / size.sum(), 4), round(mixed.sum() / size.sum(), 4),
+        rows.append([name, kind, address, records or n, round(megabytes, 1), round(extra / madds, 3), len(test), round(alone.sum() / size.sum(), 4), round(mixed.sum() / size.sum(), 4),
                      round(100 * gain.sum() / alone.sum(), 2), round(196 * gain.std(ddof=1) * np.sqrt(len(gain)) / alone.sum(), 2), note, round(time.time() - start)])
         print(*rows[-1], flush=True)
 
@@ -138,13 +138,13 @@ for kind, (store, val, test) in kinds.items():
     # address = the direction vector, whole and cut short
     mean = keys.mean(0)
     turn = t.linalg.eigh(((keys - mean).T @ (keys - mean)) / n)[1].flip(1)  # principal directions of the stored vectors, strongest first
-    for r in [keys.shape[1]] + ranks:
+    for r, m in [(keys.shape[1], n // 4), (keys.shape[1], n)] + [(r, n) for r in ranks]:  # m = how many records of the store are used
         cut = (lambda v: v) if r == keys.shape[1] else (lambda v: (v - mean) @ turn[:, :r])
-        k_r = cut(keys)
-        found = {label: (part[label][2],) + search(k_r, values, cut(part[label][0]), part[label][1]) for label in ("val", "test")}
+        k_r = cut(keys[:m])
+        found = {label: (part[label][2],) + search(k_r, values[:m], cut(part[label][0]), part[label][1]) for label in ("val", "test")}
         mixed, c, lam = fit_and_apply(found["val"], found["test"])
-        row("direction vector" if r == keys.shape[1] else f"short vector {r}", mixed, n * (2 * r + 3) / 1e6, n * r,
-            f"T factor {c}, weight of store by nearness " + " ".join(f"{x:.2f}" for x in lam) + f", right word among the neighbours {100 * found['test'][2].any(1).mean():.1f} %")
+        row("direction vector" if r == keys.shape[1] else f"short vector {r}", mixed, m * (2 * r + 3) / 1e6, m * r,
+            f"T factor {c}, weight of store by nearness " + " ".join(f"{x:.2f}" for x in lam) + f", right word among the neighbours {100 * found['test'][2].any(1).mean():.1f} %", m)
     with open(out, "w") as f:
         c = csv.writer(f)
         c.writerow("model text address records store_megabytes search_madds_vs_model items bpb bpb_with_store change_pct ci95_pct note seconds".split())

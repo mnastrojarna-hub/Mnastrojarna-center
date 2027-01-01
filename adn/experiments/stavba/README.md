@@ -18,6 +18,9 @@ zveřejněné. Vždy jen jedna úloha najednou; dvě úlohy na stejných jádrec
 | `experience.py` | paměť zkušeností: tabulka četností podle posledních tokenů, míchaná s modelem | `experience.csv` |
 | `vector_memory.py` | paměť čtená adresou: adresa je směrový vektor (i zkrácený), hlasuje 16 nejbližších záznamů | `vector_*.csv` |
 | `routine.py` | rutinní práce (třídění zpráv, spam, zákaznické požadavky): malé jádro + paměť vyřešených případů proti většímu modelu, i jako pyramida | `routine_*.csv` |
+| `routine_more.py` | z uložených adres: kolik případů čtenář potřebuje, jak krátká adresa stačí, pyramida podle jistoty čtenáře | `routine_more_*.csv` |
+| `routine_depth.py` | mělké čtení × paměť případů: adresa přečtená po L-té vrstvě jádra | `routine_depth_*.csv` |
+| `routine_encoder.py` | poctivá laťka: malý model, který jen čte (větný kodér), měřený stejně | `encoder_*.csv` |
 | `answers.py`, `cascade.py` | pyramida modelů na zkouškových otázkách: malý odpoví, když si je jistý, jinak větší | `cascade.csv` |
 | `pairs.py` | chybují dva modely na stejných otázkách? (cena druhého názoru) | `pairs.csv` |
 | `depth.py` | hloubka podle potřeby: odpověď z nižší vrstvy, zastavení podle jistoty, vynechání běhu vrstev | `depth_*.csv` |
@@ -29,4 +32,5 @@ zveřejněné. Vždy jen jedna úloha najednou; dvě úlohy na stejných jádrec
 Data (stahují se z Hugging Face, do repozitáře nepatří): `cais/mmlu` (`all/*.parquet`), `Salesforce/wikitext`
 (`wikitext-2-raw-v1/*.parquet`), `wikimedia/wikipedia` (`20231101.simple`), AG News (`train.csv`, `test.csv`),
 `SetFit/enron_spam` (`train.jsonl`, `test.jsonl`), `PolyAI/banking77` (`data/*.parquet`). Modely: `HuggingFaceTB/SmolLM2-135M`,
-`-360M`, `-1.7B`, `Qwen/Qwen2.5-0.5B`, `-1.5B`, `-3B`, `microsoft/bitnet-b1.58-2B-4T` (potřebuje balík `accelerate`). Použití každého skriptu je v jeho hlavičce.
+`-360M`, `-1.7B`, `Qwen/Qwen2.5-0.5B`, `-1.5B`, `-3B`, `microsoft/bitnet-b1.58-2B-4T` (potřebuje balík `accelerate`), čtecí modely `sentence-transformers/all-MiniLM-L6-v2` a
+`intfloat/multilingual-e5-small`. Použití každého skriptu je v jeho hlavičce.

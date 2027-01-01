@@ -1,0 +1,4 @@
+model,variant,bits_per_weight,megabytes,questions,correct_pct,change_points,ci95_points,prob_correct,bpb,bpb_change_pct,ci95_pct,build_seconds,seconds
+Qwen/Qwen2.5-0.5B,exact,16.0,988.1,1140,49.82,0.0,,0.4249,1.0426,0.0,,0,0
+Qwen/Qwen2.5-0.5B,8:compensated,3.12,192.7,1140,41.93,-7.89,3.05,0.338,1.2185,16.87,1.14,0,88
+Qwen/Qwen2.5-0.5B,8:compensated taught,3.12,192.7,1140,41.93,-7.89,2.69,0.359,1.1473,10.04,0.97,2332,94

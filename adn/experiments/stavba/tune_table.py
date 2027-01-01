@@ -7,7 +7,7 @@ split and MMLU validation questions.  The addresses do not change, so the size d
 Measured before and after, on the same test questions and pieces as everything else (none of them is trained on).
 
 Usage: tune_table.py DATA_DIR OUT_CSV PER_SUBJECT N_PIECES WORK_DIR MODEL K:KIND STEPS LR
-       (one step = 8 pieces of text + 16 questions, about 4 thousand tokens)
+       (one step = 8 pieces of text + 16 questions, about 4 thousand tokens, run three texts at a time)
 """
 
 import csv, os, sys, time
@@ -29,49 +29,60 @@ bits = weight_table.apply(model, tok, data, k, kind, folder) * stored
 for p in list(model.parameters()) + list(teacher.parameters()):
     p.requires_grad_(False)
 
-# every weight matrix -> the values of its rows (rows x K), the addresses (rows x columns) and where it is used
-slots, seen = [], {}
-for module in model.modules():
-    for attr, p in list(module._parameters.items()):
-        if p is None or p.ndim != 2:
-            continue
-        if id(p) not in seen:
-            w = p.data.float()
-            cent, idx = t.full((w.shape[0], k), float("inf")), t.empty(w.shape, dtype=t.long)
-            step = max(1, (1 << 25) // w.shape[1])
-            for a in range(0, w.shape[0], step):
-                s = w[a : a + step].sort(dim=1).values
-                new = t.ones_like(s, dtype=t.bool)
-                new[:, 1:] = s[:, 1:] != s[:, :-1]
-                cent[a : a + step].scatter_(1, (new.cumsum(1) - 1).clamp(max=k - 1), s)
-                idx[a : a + step] = t.searchsorted(cent[a : a + step].contiguous(), w[a : a + step].contiguous()).clamp(max=k - 1)
-            cent[cent == float("inf")] = 0
-            assert t.equal(cent.gather(1, idx), w), "the table does not reproduce the weights"
-            seen[id(p)] = len(slots)
-            slots.append(dict(cent=cent, idx=idx, scale=w.std(1, keepdim=True).clamp(min=1e-8), delta=t.zeros(w.shape[0], k, requires_grad=True), dtype=p.dtype, users=[]))
-        slots[seen[id(p)]]["users"].append((module, attr))
-        del module._parameters[attr]
+# every weight matrix -> the values of its rows (rows x K), the addresses (rows x columns, one byte each)
+slots, seen = [], set()
+for p in model.parameters():
+    if p.ndim != 2 or id(p) in seen:
+        continue
+    seen.add(id(p))
+    w = p.data.float()
+    cent, idx = t.full((w.shape[0], k), float("inf")), t.empty(w.shape, dtype=t.uint8)
+    step = max(1, (1 << 24) // w.shape[1])
+    for a in range(0, w.shape[0], step):
+        s = w[a : a + step].sort(dim=1).values
+        new = t.ones_like(s, dtype=t.bool)
+        new[:, 1:] = s[:, 1:] != s[:, :-1]
+        cent[a : a + step].scatter_(1, (new.cumsum(1) - 1).clamp(max=k - 1), s)
+        idx[a : a + step] = t.searchsorted(cent[a : a + step].contiguous(), w[a : a + step].contiguous()).clamp(max=k - 1).to(t.uint8)
+    cent[cent == float("inf")] = 0
+    slot = dict(p=p, cent=cent, idx=idx, scale=w.std(1, keepdim=True).clamp(min=1e-8), delta=t.zeros(w.shape[0], k), grad=t.zeros(w.shape[0], k), step=step)
+    slot["delta"].grad = t.zeros_like(slot["delta"])
+    slots.append(slot)
+    p.requires_grad_(True)
+    del w
 print(f"{len(slots)} matrices, {sum(s['cent'].numel() for s in slots)} table values to train", flush=True)
 
 
-def place(grad):
+def place(check=False):
+    """writes the weights the tables and addresses give into the model"""
+    with t.no_grad():
+        for s in slots:
+            values = s["cent"] + s["scale"] * s["delta"]
+            for a in range(0, len(values), s["step"]):
+                w = values[a : a + s["step"]].gather(1, s["idx"][a : a + s["step"]].long()).to(s["p"].dtype)
+                if check:
+                    assert t.equal(w, s["p"].data[a : a + s["step"]]), "the table does not reproduce the weights"
+                s["p"].data[a : a + s["step"]] = w
+
+
+def collect():
+    """the gradient of the weights -> the gradient of the table values (the sum over the weights that share a value)"""
     for s in slots:
-        w = (s["cent"] + s["scale"] * s["delta"]).gather(1, s["idx"]).to(s["dtype"])
-        if not grad:
-            w = w.detach()
-        for module, attr in s["users"]:
-            object.__setattr__(module, attr, w)
+        g = s["p"].grad
+        for a in range(0, len(g), s["step"]):
+            s["grad"][a : a + s["step"]].scatter_add_(1, s["idx"][a : a + s["step"]].long(), g[a : a + s["step"]].float())
+        s["p"].grad = None
 
 
 def measure(label, built):
     start = time.time()
-    with t.no_grad():
-        place(False)
+    place()
     right, prob = adnr.mmlu(model, tok, items)
     b, size = adnr.bpb(model, tok, pieces)
     return label, right, prob, b, size, built, time.time() - start
 
 
+place(check=True)
 with t.no_grad():
     t_right, t_prob = adnr.mmlu(teacher, tok, items)
     t_b, t_size = adnr.bpb(teacher, tok, pieces)
@@ -88,20 +99,22 @@ for step in range(steps):
         g["lr"] = lr * (1 - step / steps)
     texts = [train_text[i] for i in rng.integers(0, len(train_text), 8)] + [train_q[i] for i in rng.integers(0, len(train_q), 16)]
     seqs = [tok.encode(x, add_special_tokens=False) for x in texts]
-    place(True)
     total, count = 0.0, 0
-    opt.zero_grad()
-    for idx, x, n in adnr.batches(seqs, 12, tok.pad_token_id or 0):
+    for idx, x, n in adnr.batches(seqs, 3, tok.pad_token_id or 0):       # few texts at a time: the scores of all words on every position are big
         mask = t.arange(x.shape[1])[None] < n[:, None]
         with t.no_grad():
-            target = adnr.run(teacher, x, n)[mask].float().log_softmax(-1)
-        pred = adnr.run(model, x, n)[mask].float().log_softmax(-1)
-        loss = (target.exp() * (target - pred)).sum()
-        loss.backward(retain_graph=True)
-        total, count = total + float(loss.detach()), count + int(mask.sum())
+            target = adnr.run(teacher, x, n)[mask].float().softmax(-1)
+            own = float((target * t.log(target.clamp(min=1e-30))).sum())
+        loss = -(target * adnr.run(model, x, n)[mask].float().log_softmax(-1)).sum()
+        loss.backward()
+        collect()
+        total, count = total + float(loss.detach()) + own, count + int(mask.sum())
+        del target, loss
     for s in slots:
-        s["delta"].grad /= count
+        s["delta"].grad.copy_(s["grad"] * s["scale"] / count)
+        s["grad"].zero_()
     opt.step()
+    place()
     if step % 5 == 0 or step == steps - 1:
         print(f"step {step} distance from the teacher {total / count:.4f} nats per token, {count} tokens, {time.time() - start:.0f}s", flush=True)
 results.append(measure(variant + " taught", time.time() - start))

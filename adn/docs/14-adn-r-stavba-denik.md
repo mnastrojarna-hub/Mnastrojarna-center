@@ -1,10 +1,34 @@
 # ADN-R: stavba – deník a výsledky
 
-> **Stav k 31. 12. 2026.** Navazuje na [13 – směr a pokusy](13-adn-r-smer-a-pokusy.md). Autor: Claude Code.
+> **Stav k 1. 1. 2027.** Navazuje na [13 – směr a pokusy](13-adn-r-smer-a-pokusy.md). Autor: Claude Code.
 > Skripty a tabulky: [`experiments/stavba/`](../experiments/stavba/). Obrázková verze s klikacím schématem:
 > [`adn-r-stavba.html`](adn-r-stavba.html).
 
 Značky: **[P]** změřeno tady a jde to přepočítat skriptem, **[L]** z literatury po paměti, **[O]** odhad.
+
+## Souhrn
+
+Otázka majitele: kolikrát úsporněji při stejné kvalitě, inteligenci a znalostech?
+
+| Kde | Paměť | Výpočet | Při jaké kvalitě | Jak jisté |
+|---|---:|---:|---|---|
+| **Opakovaná práce** (třídění zpráv): nejmenší jádro + paměť vyřešených případů | **23× méně** (s tabulkou vah 82× až 112×) | **21× méně** (s mělkým čtením 32×) | 90 až 95 % správně; velký model sám 73 až 80 %, se stejnou zkušeností 88 až 98 % | změřeno na 3 úlohách |
+| Totéž, adresu dělá malý čtecí model (vrátný) | 130× méně | 370× méně | 90 až 97 % | změřeno na 3 úlohách; známý postup |
+| Pyramida na rutině: vrátný + velký model na výjimky | | 7× méně (s čtecím modelem 11×) | stejná jako velký model se zkušeností | změřeno na 2 úlohách |
+| **Znalosti**: větší jádro s tabulkou vah | **2,8× méně** (na disku po zabalení adres 3,4×) | žádná úspora (1,4× víc) | stejná známka v testu z 57 oborů | změřeno na 3 velikostech |
+| Znalosti: tabulka vah + polovina neuronů | 3,9× proti stejnému modelu | 1,6× méně | o 3 až 4 body méně | strop: jen s dokonalým výběrem |
+| Znalosti: tabulka 8 hodnot doučená učitelem (100 kroků) | 5,1× proti stejnému modelu | | o 8 bodů méně; doučení opravilo 40 % škody na textu, známku ne | změřeno, malá dávka |
+| Znalosti: hloubka podle potřeby | | 1,1× méně | stejná | změřeno |
+| Znalosti: pyramida modelů | | žádná (o 9 až 32 % dráž) | stejná | změřeno |
+| Znalosti: tři hodnoty vah učené od začátku (veřejný model) | 1,5× až 2,8× méně | 3× víc operací | stejná | změřeno, jiná rodina modelů |
+
+**Závěr.** Zabývat se tím smysl má. Úspora přes 10× je změřená tam, kde se práce opakuje: malé jádro nic nepočítá
+znovu, jen najde podle směru nejbližší vyřešený případ. U znalostí a inteligence je změřeno 2,8× v paměti a nic ve
+výpočtu; víc tam bez vlastního tréninku nevyšlo žádnou z vyzkoušených cest. Celková úspora stavby proto závisí na
+tom, kolik práce je rutina: při 90 % asi 7×, při 97 % asi 13×, s malým čtecím modelem jako vrátným 10× a 30×.
+
+Třídění z paměti není nový objev, je to známý postup. Nové je, že všechny díly jsou změřené jedním metrem, že se
+skládají (tabulka vah × paměť × pyramida) a že je vidět, co nefunguje a proč.
 
 ## 1. Co se dělalo
 
@@ -153,8 +177,8 @@ Meze: volně stažitelné „4bitové“ soubory modelů používají jemnějš�
 Tabulky po řádcích s vyrovnáváním chyb jsou v literatuře popsané (SqueezeLLM [L]). Tenhle díl tedy není objev, je to
 potvrzení, že první díl ADN-R funguje a kolik dává.
 
-Směr dál: tabulku učit uvnitř sítě při tréninku. Bez učení je mez u 16 hodnot. S učením jsou v literatuře modely
-se třemi hodnotami na váhu (BitNet [L], 1,6 bitu), tedy paměť asi 10× menší. To je cíl pro vlastní trénink.
+Směr dál: bez učení je mez u 16 hodnot. Dvě pokračování jsou změřená níž: veřejný model se třemi hodnotami na
+váhu naučenými od začátku (kap. 9) a zabalení adres s doučením hodnot tabulek učitelem (kap. 11).
 
 ## 6. Složení: tabulka vah a poloviční skupina dohromady [P]
 
@@ -226,7 +250,7 @@ přesných čísel tabulky slov). Nijak jsem ho neupravoval, jen změřil na na�
 | naše tabulka 16 hodnot, čára přepočtená na 585 MB | 585 MB | | 56,1 % | |
 
 Paměť: 2,08 mld. vah po 1,58 bitu je 413 MB, tabulka slov po 16 bitech 657 MB. Kdyby se tabulka slov uložila naší
-tabulkou 16 hodnot, měl by model asi 585 MB (měření, kolik to stojí známky, je ve frontě).
+tabulkou 16 hodnot, měl by model asi 585 MB (kolik by to stálo známky, změřeno není).
 
 - Na megabajty: 1,5× proti obyčejnému modelu stejné známky, s tabulkou slov v naší tabulce asi 2,8×.
 - **To je stejně jako naše tabulka nasazená dodatečně** (při 585 MB dává naše řada 56,1 %, tento model 55,8 %).
@@ -286,20 +310,71 @@ stejná jako u velkého modelu samotného a výpočet 7× menší. S prahem 50 %
 Křivka učení čtenáře u jádra 135 mil.: 300 případů 50 %, 1 000 případů 72 %, 3 000 případů 83 %, 10 000 případů
 89 %. Ještě roste.
 
+### Spam v e-mailech (Enron)
+
+| Kdo třídí | Správně (±95 %) | Paměť | Výpočet proti laťce |
+|---|---:|---:|---:|
+| Qwen 3,1 mld. sám, jen podle zadání | 72,8 % (±2,8) | 6 172 MB | 1 |
+| Qwen 3,1 mld. + čtenář, 1 000 případů | 97,8 % (±0,9) | 6 172 MB | 1 |
+| jádro 135 mil. + paměť 100 případů | 89,8 % | 269 MB | 0,047 |
+| jádro 135 mil. + paměť 5 000 případů | 94,6 % | 270 MB | 0,047 |
+| **jádro 135 mil. + čtenář, 5 000 případů** | **95,1 % (±1,3)** | **269 MB (23× méně)** | **0,047 (21× méně)** |
+| jádro 360 mil. + čtenář, 5 000 případů | 97,4 % | 724 MB | 0,125 (8× méně) |
+| Qwen 0,5 mld. s tabulkou vah + čtenář, 5 000 případů | 95,4 % | 262 MB (24× méně) | 0,16 (6× méně) |
+
+Bez příkladů modely spam skoro nepoznají (velký 73 %, malé kolem 50 %, tedy hádání). Zkušenost tu dělá všechno.
+
+Pyramida (vrátný odpoví, když si je čtenář jistý aspoň na 97 %, jinak velký model se čtenářem):
+
+| Vrátný | Vyřídí sám | Celkem správně | Výpočet proti velkému modelu |
+|---|---:|---:|---:|
+| jádro 135 mil. | 90,5 % zpráv | 97,5 % | 0,142 (7× méně) |
+| jádro 360 mil. (jistota 70 %) | 98,9 % zpráv | 98,1 % | 0,136 (7× méně) |
+| malý čtecí model 23 mil. vah | 91,4 % zpráv | 96,9 % | 0,089 (11× méně) |
+
+Stejný výsledek jako u požadavků: **přesně na úrovni velkého modelu se zkušeností (97,8 %) vychází pyramida na 7×
+menší výpočet**, s malým čtecím modelem jako vrátným na 11× při 96,9 %.
+
+### Kombinace: tabulka vah × paměť případů, a velký model jako učitel
+
+Zprávy do 4 rubrik, jádro 135 mil. vah:
+
+| Jádro | Paměť celkem | Samo | + paměť 10 000 případů | + 3 000 případů popsaných velkým modelem |
+|---|---:|---:|---:|---:|
+| přesné | 270 MB | 69,1 % | 91,1 % | 79,8 % |
+| s tabulkou 16 hodnot | 75 MB (82× méně než velký model) | 67,3 % | 88,9 % | 81,1 % |
+| s tabulkou 8 hodnot | 55 MB (112× méně) | 65,0 % | 87,2 % | 79,2 % |
+| Qwen 3,1 mld. sám (laťka a učitel) | 6 172 MB | 79,9 % | | |
+
+- **Tabulka vah a paměť případů se skládají.** Tabulka 16 hodnot stojí 2 body, tabulka 8 hodnot 4 body; obě jádra
+  jsou pořád o 7 až 9 bodů lepší než velký model sám a zabírají 82× až 112× méně.
+- **Velký model jako učitel, bez popisků od člověka.** Velký model zatřídil 3 000 uložených zpráv (správně má
+  82 % z nich) a jeho odpovědi šly do paměti. Nejmenší jádro s touto pamětí třídí na 79,8 %, tedy stejně jako
+  učitel (79,9 %), a počítá 21× méně. U spamu žák učitele předčil: 83 až 87 % proti 73 % (učitel má správně 74 %
+  uložených případů). Hlasování 16 sousedů průměruje učitelovy chyby. U jádra Qwen 0,5 mld., které má horší adresu,
+  to neplatí (61 až 67 %).
+- **Pyramida u rubrik:** paměť odpoví, když se shodne aspoň 10 ze 16 sousedů (93 % zpráv), ostatní jdou k velkému
+  modelu: 90,1 % při 8,7× menším výpočtu (velký model sám 79,9 %).
+
+- **Mělké čtení × paměť případů:** adresa se dá přečíst už po 25. vrstvě ze 30 (90,0 % místo 91,1 %) a výstupní
+  vrstva se u třídění nepočítá vůbec. Výpočet je pak 32× menší než u velkého modelu. Po 22. vrstvě je to 83,7 %,
+  po 20. a 15. vrstvě 77 %: adresa zraje až v posledních vrstvách.
+
 ### Poctivá laťka: malý model, který jen čte
 
 Třídit zprávy velkým modelem, který umí psát, není běžné uspořádání. Běžný nástroj je malý model, který text jen
 čte a dává mu vektor (neumí psát). Změřil jsem ho stejně jako naše jádra, aby úspora nebyla proti slabému soupeři.
 Oba modely jsou veřejné a neupravené.
 
-| Kdo dělá adresu (10 000 případů) | Zprávy do 4 rubrik | Požadavky 77 druhů | Paměť | Výpočet proti Qwen 3,1 mld. |
-|---|---:|---:|---:|---:|
-| Qwen 3,1 mld. (umí psát) | 79,9 % sám, 87,9 % s pamětí 1 000 | 90,8 % | 6 172 MB | 1 |
-| jádro 135 mil. (umí psát) | 91,1 % | 88,6 % | 270 MB | 21× menší |
-| čtecí model 23 mil. (`all-MiniLM-L6-v2`) | 90,0 % | 92,9 % | 47 MB | **370× menší** |
-| čtecí model 118 mil., vícejazyčný včetně češtiny (`multilingual-e5-small`) | | 92,1 % | 235 MB | 150× menší |
+| Kdo dělá adresu | Zprávy do 4 rubrik | Požadavky 77 druhů | Spam | Paměť | Výpočet proti Qwen 3,1 mld. |
+|---|---:|---:|---:|---:|---:|
+| Qwen 3,1 mld. (umí psát) | 79,9 % sám, 87,9 % s pamětí 1 000 | 90,8 % | 72,8 % sám, 97,8 % se čtenářem | 6 172 MB | 1 |
+| jádro 135 mil. (umí psát) | 91,1 % | 88,6 % | 95,1 % | 270 MB | 21× menší |
+| čtecí model 23 mil. (`all-MiniLM-L6-v2`) | 90,0 % | 92,9 % | 96,7 % | 47 MB | **370× menší** |
+| čtecí model 118 mil., vícejazyčný včetně češtiny (`multilingual-e5-small`) | | 92,1 % | | 235 MB | 150× menší |
 
-U rubrik hlasuje paměť, u požadavků čte čtenář (u čtecího modelu dá samo hlasování 90,5 %).
+Případů v paměti je 10 000 (u spamu 5 000). U rubrik a spamu hlasuje paměť, u požadavků čte čtenář (u čtecího modelu
+dá samo hlasování 90,5 %); u jádra 135 mil. je u spamu uveden čtenář.
 
 **Co z toho plyne.**
 
@@ -313,3 +388,179 @@ U rubrik hlasuje paměť, u požadavků čte čtenář (u čtecího modelu dá s
 4. Úspora platí pro práci, která se opakuje. Na zkouškových otázkách (kap. 8) malý model jistě zvládne jen 7 až 9 %.
    Celková úspora stavby tedy závisí na podílu rutiny: při 90 % rutiny je účet celku asi 7× menší, při 97 % asi 13×.
 
+## 11. Tabulka vah: zabalení adres a doučení hodnot učitelem [P]
+
+Dva pokusy, jak z tabulky vah dostat víc než 2,8×.
+
+### Zabalení adres (beze ztráty)
+
+Adresy v tabulce nejsou využité rovnoměrně: prostřední hodnoty se berou mnohem častěji než krajní. Častým adresám
+jde dát kratší zápis (stejný princip jako ZIP). Model se tím nemění vůbec, známka zůstává.
+
+| Model s tabulkou 16 hodnot | Bitů na váhu | Megabajty | Po zabalení | Megabajty | Zmenšení |
+|---|---:|---:|---:|---:|---:|
+| Qwen 0,5 mld. | 4,24 | 261,7 | 3,53 | 217,9 | 1,20× |
+| Qwen 1,5 mld. | 4,13 | 797,6 | 3,44 | 663,2 | 1,20× |
+
+Spočítáno jako nejmenší možná délka zápisu adres po řádcích (entropie), tedy mez; skutečný balicí program se k ní
+blíží na 1 až 2 %. **Na disku a při přenosu tak tabulka dává 2,8 × 1,2 = 3,4× proti stejně chytrému obyčejnému
+modelu.** V paměti počítače při běhu zůstává 2,8×, protože tam se adresy čtou rozbalené.
+
+### Doučení hodnot tabulky učitelem
+
+Tabulka s 8 hodnotami na řádek je o čtvrtinu menší než se 16, ale bez učení model poškodí moc (41,9 % místo 49,8 %).
+Zkouška: adresy nechat, jak jsou, a hýbat jen samotnými hodnotami v tabulkách (3,6 mil. čísel, 0,7 % modelu) tak,
+aby se upravený model choval jako původní přesný model (učitel). 100 kroků, každý krok 8 kousků textu a 16
+otázek z cvičné části testu (jiné než zkušební). Na procesoru to trvá 39 minut.
+
+| Qwen 0,5 mld. | Megabajty | Známka | Pravděpodobnost správné odpovědi | Text: zhoršení proti přesnému |
+|---|---:|---:|---:|---:|
+| přesný (učitel) | 988 | 49,8 % | 0,425 | 0 |
+| tabulka 8 hodnot | 192,7 | 41,9 % | 0,338 | +16,9 % (±1,1) |
+| tabulka 8 hodnot, doučená | 192,7 | 41,9 % (beze změny, ±2,7) | 0,359 | +10,0 % (±1,0) |
+| pro srovnání: tabulka 16 hodnot bez učení | 261,7 | 46,6 % | 0,396 | +5,0 % |
+
+**Doučení pomáhá, ale v téhle dávce málo.** Škoda na textu klesla ze 17 % na 10 % (opraveno 40 % škody) a jistota
+správných odpovědí trochu stoupla, známka se ale nepohnula. Osm doučených hodnot je pořád horší než 16 hodnot bez
+učení. Vzdálenost od učitele klesala až do konce (z 0,52 na 0,29), učení tedy nebylo u konce: sto kroků je asi
+350 tisíc slov, tisíckrát méně, než se na takové doučení běžně používá.
+
+**Směr:** stejný skript pustit na grafické kartě s tisíci kroků a učit i adresy (přehazovat váhy mezi hodnotami).
+Tady změřeno jen to, že i pouhé hodnoty tabulek (0,7 % čísel modelu) nesou čtyřicet procent opravy textu.
+
+## 12. Hloubka podle potřeby [P]
+
+Model 1,5 mld. vah má 28 vrstev. Zkoušel jsem tři způsoby, jak jich počítat méně (1 140 otázek):
+
+| Co | Výpočet | Známka |
+|---|---:|---:|
+| celý model | 1,00 | 63,8 % |
+| odpověď přečtená po 24. vrstvě | 0,88 | 63,1 % (−0,7) |
+| odpověď přečtená po 23. vrstvě | 0,85 | 57,5 % |
+| odpověď přečtená po 22. vrstvě | 0,82 | 34,6 % |
+| odpověď přečtená po 21. vrstvě a dřív | 0,79 a méně | 23 % (hádání) |
+| vynechané 2 vrstvy (24. a 25.) | 0,94 | 63,5 % (−0,3 ±1,7) |
+| vynechané 4 vrstvy (22. až 25.) | 0,88 | 53,3 % (−10,5) |
+| vynechaných 8 vrstev (7. až 14.) | 0,76 | 24,0 % (hádání) |
+| zastavení, když si je model jistý | 1,00 | žádný práh neušetří nic beze ztráty |
+| dokonalý rozhodčí, kdy zastavit (strop) | 0,85 | 63,8 % |
+
+U modelu 0,5 mld. (24 vrstev) je to stejné: odpověď přečtená po 21. vrstvě má stejnou známku jako celý model
+(49,8 %) při výpočtu 0,91; vynechání dvou vrstev stojí 10 bodů.
+
+Vynechávané vrstvy se vybíraly podle toho, které nejméně otočí směrový vektor (na jiných otázkách než zkušebních).
+
+**Odpověď vzniká skokem ve 22. až 24. vrstvě.** Do 21. vrstvy z vektoru odpověď přečíst nejde vůbec. Úspora hloubkou
+je tedy asi 9 až 12 % výpočtu a ani dokonalý rozhodčí by nedal víc než 15 %. Stejný vzor jako u třídění:
+adresa i odpověď zrají až v posledních vrstvách.
+
+**Směr:** hloubka není cesta k velké úspoře na hotovém modelu. U vlastního tréninku stojí za zkoušku učit síť
+odpovídat dřív (výstup z více vrstev při učení).
+
+## 13. Paměť textu čtená směrovým vektorem
+
+Měření běží (Qwen 0,5 mld., 240 tisíc záznamů: směrový vektor před každým slovem jako adresa, 16 nejbližších
+záznamů hlasuje o dalším slově). Výsledek bude doplněn sem.
+
+## 14. Vzory a tendence k dalšímu bádání
+
+Seřazeno podle toho, jak moc mění další postup.
+
+1. **Zkušenost poráží velikost.** Nejmenší jádro se stovkou vyřešených případů třídí líp než 23× větší model bez
+   nich. Na všech třech úlohách. *Dál:* skutečná pošta, čeština, psaní odpovědí podle nejbližšího případu.
+2. **Adresa se musí učit.** Hlasování sousedů stačí u 4 tříd, u 77 ne; naučený čtenář směru přidá 20 bodů. Model
+   učený na čtení (23 mil. vah) dělá lepší adresu než jádro 3,1 mld. Uvnitř sítě totéž: všechny levné neučené adresy
+   skupin vah selhaly. *Dál:* adresu skupin vah učit společně se sítí.
+3. **Pyramida šetří jen tam, kde většina práce končí dole.** Rutina: první patro vyřídí 91 % zpráv. Zkouškové
+   otázky: 7 až 9 %. Hranice je poměr ceny malého a velkého modelu. *Dál:* u každé nové úlohy nejdřív změřit, kolik
+   skončí dole.
+4. **Žák může předčít učitele.** Paměť popsaná velkým modelem místo člověka dovede nejmenší jádro na úroveň učitele (rubriky: 79,8 % proti
+   79,9 %) nebo nad ni (spam: 83 až 87 % proti 73 %). Hlasování sousedů průměruje učitelovy chyby. *Dál:* velký model
+   jako zdroj případů do vrstvy domněnek, člověk jen potvrzuje.
+5. **Modely jedné rodiny chybují na stejných otázkách.** Druhý názor menšího modelu přidá tolik co model, který hádá.
+   *Dál:* hodnotitele a hemisféry stavět z modelů naučených jinak (jiná rodina, jiná data).
+6. **Vložený text ruší.** Pasáže z encyklopedie před otázkou zhoršily oba modely. *Dál:* fakta krátká, přesná,
+   čtená adresou.
+7. **Jak je model naučený, dělá 3,5×.** SmolLM2 s 1,7 mld. vah má stejnou známku jako Qwen s 0,5 mld. Trénink je
+   páka stejně velká jako všechny úpravy znalostního jádra dohromady.
+8. **Větší síť s hrubou tabulkou poráží menší přesnou.** Na starých i současných modelech. Tři hodnoty naučené od
+   začátku vycházejí na megabajty stejně jako 16 hodnot nasazených dodatečně.
+9. **Několik velkých vah nese většinu práce.** Proto je tabulka hodnot lepší než rovnoměrná mřížka a proto
+   vyrovnávání chyb tolik pomáhá.
+10. **Polovina neuronů stačí, jen se neví která.** Dokonalý výběr poloviny je beze ztráty na GPT-2 i na Qwenu,
+    i s tabulkou vah.
+11. **Čím lépe naučená síť, tím méně volného místa.** Na starém GPT-2 hrubé adresy zčásti fungovaly, na Qwenu ne.
+    Malý současný model snese hrubší tabulku hůř než velký.
+12. **Obory mají v síti mapu, ale společné jádro je větší.** 68 % nejpoužívanějších neuronů sdílejí i nepříbuzné
+    obory.
+13. **Dva teploměry se mezi rodinami neshodnou.** SmolLM2 360 mil. předpovídá text líp než Qwen 0,5 mld., ale na
+    otázky jen hádá. Inteligenci měří otázky.
+14. **Adresa i odpověď zrají v posledních vrstvách.** U třídění je adresa skoro hotová po 25. vrstvě ze 30, u znalostí
+    vzniká odpověď skokem ve 22. až 24. vrstvě z 28. Hloubkou se na hotovém modelu ušetří nanejvýš 9 až 12 %.
+
+## 15. Tři nejslibnější sestavy
+
+Klikací schémata jsou na stránce [`adn-r-stavba.html`](adn-r-stavba.html).
+
+**Sestava 1: Rutina z paměti (změřeno, funguje).** Vrátný (malý čtecí model nebo nejmenší jádro) přečte zprávu.
+Směr vektoru je adresa do paměti vyřešených případů. Jistou odpověď dá hned, nejistou pošle velkému modelu nebo
+člověku a jejich odpověď si uloží. Úspora 21× až 370× ve výpočtu a 23× až 130× v paměti při 90 až 97 % úspěšnosti.
+Jádro se neučí.
+
+**Sestava 2: Znalosti ve větším jádru s tabulkou vah (změřeno, funguje).** Místo malého přesného modelu větší
+model, jehož váhy jsou 4bitové adresy do tabulek. 2,8× méně paměti při stejné známce. Výpočet nešetří.
+
+**Sestava 3: Cílová stavba (zčásti změřeno).** Pyramida o třech patrech: vrátný s pamětí případů → jádro s tabulkou
+vah a pamětí faktů → velký model na výjimky a jako učitel. K tomu, co dnes chybí, vede trénink: adresa skupin vah
+učená se sítí (strop dnešní sítě je 1,6× ve výpočtu), tabulka učená uvnitř (cíl 5× v paměti).
+
+## 16. Zpětná vazba na myšlenky majitele
+
+| Myšlenka | Co řeklo měření | Co s ní dál |
+|---|---|---|
+| Tabulka vah („šachovnice“) | Funguje: 2,8× méně paměti při stejné známce (na disku 3,4×). Nejlíp 16 až 32 hodnot na řádek. Výpočet nešetří. Doučení hodnot učitelem v malé dávce opravilo 40 % škody na textu, známku ne (kap. 11). | Doučení na grafické kartě s tisíci kroků; tabulku učit uvnitř sítě od začátku. |
+| Směrový vektor jako adresa | Pro paměť případů funguje výborně. Uvnitř sítě pro skupiny vah zatím ne. | Adresu učit. Pro paměť zvlášť (minuty), pro skupiny vah se sítí. |
+| Počítat jen aktivní skupinu | Polovina neuronů stačí beze ztráty, ale jen s dokonalým výběrem. | Síť učit řídkosti při tréninku. |
+| Obory vedle sebe | Mapa příbuznosti v síti je. Pevná skupina vah na obor nefunguje; většina neuronů je společná. | Centra dělit podle naučené mapy, ne podle názvů oborů. |
+| Paměť ve třech vrstvách, zapisuje zvláštní agent | Paměť případů funguje. Encyklopedie jako vložený text škodí. | Úsporný zápis (vzorec + odkaz) a čtení adresou je správně. První vrstvu (Lean, konstanty) postavit a změřit. |
+| Pyramida | Na rutině funguje (7× při přesně stejné známce). Na těžkých otázkách ne. | Stavět ji pro opakovanou práci; u těžkých úloh rovnou větší model. |
+| Odborníci, hodnotitelé, hemisféry | Nepřímo: modely jedné rodiny chybují stejně. | Hodnotitele brát z jiných rodin. Tři různé velké modely jako učitelé tomu odpovídají. |
+| Učení od velkých modelů (Qwen jako základ) | Malá zkouška vyšla: nejmenší jádro s pamětí případů popsaných velkým modelem dosáhne jeho úspěšnosti (rubriky) nebo ji překoná (spam), při 21× menším výpočtu. | Před tréninkem ověřit podmínky poskytovatelů k učení na jejich výstupech. |
+| Psycholog jako hodnotitel | Neměřeno. | Hodí se jako hodnotitel tónu odpovědí. Zkouška: shoda s lidským hodnocením na stovce odpovědí. |
+| Fyzikální zpětná vazba (MLab, MCAT) | Neměřeno. | Je to pro techniku totéž co Lean pro matematiku: strojová kontrola. Výsledek simulace může rozhodovat, co smí do první vrstvy paměti. |
+
+## 17. Cesta k 10× a co dál
+
+**Kde 10× je (změřeno):** opakovaná práce vyřizovaná z paměti případů, sestava 1.
+
+**Kde 10× zatím není:**
+
+- *Paměť znalostního jádra:* 2,8×, na disku po zabalení adres 3,4× (kap. 11). Doučení hodnot tabulky učitelem
+  v malé dávce známku nezvedlo; potřebuje grafickou kartu. Realistický cíl s doučením 4 až 5×. [O]
+- *Výpočet znalostního jádra:* skutečná úspora žádná, strop 1,6×. Víc jen se sítí naučenou řídkosti.
+- *Celek:* závisí na podílu rutiny. Při 90 % rutiny asi 7×, při 97 % asi 13× (s naším nejmenším jádrem jako
+  vrátným); s čtecím modelem 10× a 30×.
+
+**Pořadí dalších kroků:**
+
+1. Sestavu 1 zkusit na skutečné poště firmy: vícejazyčný čtecí model, paměť ze schválených e-mailů, 9 kategorií
+   z e-mailového centra. Měřit podíl zpráv vyřízených bez velkého modelu a počet oprav člověkem.
+2. Totéž pro psaní: nejbližší vyřešený případ jako předloha odpovědi, malé jádro jen doplní. Měřit, kolik slov
+   musí jádro skutečně vygenerovat.
+3. Paměť faktů čtená adresou (vzorec + odkaz), nejdřív vrstva 2, potom vrstva 1 s kontrolou Leanem.
+4. Trénink jádra na grafické kartě: tabulka vah uvnitř, řídké neurony, zpětná vazba od velkých modelů. Před tím
+   malý pokus na modelu 0,5 mld.
+5. Fáze B (centra, hemisféry) až potom, a hodnotitele z jiných rodin modelů.
+
+## 18. Meze
+
+- Všechno je na hotových veřejných modelech bez tréninku. Výjimka: čtenář směru (jedna lineární vrstva) a doučení
+  hodnot tabulek (kap. 11).
+- Megabajty jsou spočítané z počtu bitů, ne změřené v běžícím programu. Výpočet je počet násobení, ne čas.
+- Známka je z 1 140 otázek, nejistota jednoho měření ±1,4 bodu; rozdíly proti přesnému modelu jsou párové.
+- Třídění je měřeno na anglických veřejných sadách, 1 000 zpráv na úlohu. Velký model v laťce je základní model
+  bez ladění na pokyny; laděný model by bez příkladů dopadl lépe. Proto je v tabulkách i velký model se zkušeností
+  a malý čtecí model.
+- Model se třemi hodnotami vah je z jiné rodiny než čára.
+- Jak zopakovat: [`experiments/stavba/README.md`](../experiments/stavba/README.md), použití každého skriptu je
+  v jeho hlavičce.
