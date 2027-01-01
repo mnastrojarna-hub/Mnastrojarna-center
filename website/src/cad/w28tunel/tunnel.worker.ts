@@ -1,11 +1,11 @@
 /// <reference lib="webworker" />
 /** Vlákno aerodynamického tunelu (vlna 28, SI28-04): výpočet neblokuje okno, zrušení = ukončení vlákna i s jeho pamětí. */
 import { sendBugsToPage } from "../w28hlaseni/quiet";
+import type { Say } from "./request";
 import { tunnel, type TunnelOut, type TunnelReq } from "./job";
 
-export type TunnelSay = { part: number } | { out: TunnelOut } | { error: string };
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
-const say = (m: TunnelSay, move: Transferable[] = []) => ctx.postMessage(m, move);
+const say = (m: Say<TunnelOut>, move: Transferable[] = []) => ctx.postMessage(m, move);
 sendBugsToPage();
 ctx.onmessage = (e: MessageEvent<TunnelReq>) => {
   tunnel(e.data, { progress: (part) => say({ part }) }).then(

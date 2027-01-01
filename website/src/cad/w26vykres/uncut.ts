@@ -122,6 +122,7 @@ export function uncutOf(solids: () => readonly SolidLike[], cylsOf: (i: number) 
 
 /** ruční volba řezu řádku kusovníku (všechny výskyty stejného dílu sdílejí pozici – platí první zadaná) */
 export const sectionRule = (doc: { components?: { id: string; section?: SectionRule }[] }, ids: readonly string[]): { section?: SectionRule } => {
-  const s = doc.components?.find((c) => ids.includes(c.id) && c.section)?.section;
+  const own = doc.components?.some((c) => c.section) ? new Set(ids) : null; // řádek s tisíci výskyty (VE28-02)
+  const s = own && doc.components!.find((c) => c.section && own.has(c.id))?.section;
   return s ? { section: s } : {};
 };

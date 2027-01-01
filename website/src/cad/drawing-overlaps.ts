@@ -20,11 +20,12 @@ import { textBox } from "./drawing";
 import { countCrossings, segmentHitsCircle, segmentsCross } from "./drawing-balloons";
 import { tr } from "./i18n";
 import type { Vec2 } from "./types";
-import { dimTextCrossings } from "./drawing-overlaps-dim";
+import { dimLines, dimTextCrossings, type DimLines } from "./drawing-overlaps-dim";
 import { textOverlapTip } from "./w25mcpx/overlap-tip";
 import { spreadHits } from "./w27vykres/spread";
 import { sharedLines } from "./w28vykresy2/shared-line";
 import { allElementOverlaps } from "./w25pravda18/overlap-all";
+import { SegIndex, splitSheet } from "./w28rychlost/seg-index";
 import { calloutsOnHatch, calloutTextHits, hiddenLeaders, unitId } from "./w27vykres/callout-hits";
 
 export type OverlapKind = "balloon-balloon" | "balloon-text" | "balloon-table" | "balloon-frame" | "balloon-geometry" | "leader-balloon" | "leader-anchor" | "leader-dim" | "text-text" | "text-geometry" | "text-axis" | "table-geometry" | "text-frame" | "table-frame" | "text-dim" | "text-ext" | "dim-dim" | "leader-hidden" | "mark-dim" | "view-view" | "dim-view" | "mark-view" | "mark-mark";
@@ -48,38 +49,6 @@ const hit = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1
 const inside = (a: Box, b: Box) => a[0] >= b[0] && a[1] >= b[1] && a[2] <= b[2] && a[3] <= b[3];
 const rbox = (r: { x: number; y: number; w: number; h: number }): Box => [r.x, r.y, r.x + r.w, r.y + r.h];
 const union = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
-
-/** úsečky geometrie pohledů v mřížce (rychlý dotaz obdélník → úsečky) */
-class SegIndex {
-  private readonly C = 10;
-  private cells = new Map<number, number[]>();
-  readonly long: [Vec2, Vec2][] = [];
-  readonly segs: [Vec2, Vec2][] = [];
-  add(a: Vec2, b: Vec2) {
-    const i = this.segs.push([a, b]) - 1;
-    const x0 = Math.floor(Math.min(a[0], b[0]) / this.C);
-    const x1 = Math.floor(Math.max(a[0], b[0]) / this.C);
-    const y0 = Math.floor(Math.min(a[1], b[1]) / this.C);
-    const y1 = Math.floor(Math.max(a[1], b[1]) / this.C);
-    if ((x1 - x0 + 1) * (y1 - y0 + 1) > 400) {
-      this.long.push([a, b]);
-      return; // dlouhé úsečky (rám, osy) – geometrie pohledu je krátká
-    }
-    for (let gx = x0; gx <= x1; gx++)
-      for (let gy = y0; gy <= y1; gy++) {
-        const k = gx * 65536 + gy;
-        const l = this.cells.get(k);
-        if (l) l.push(i);
-        else this.cells.set(k, [i]);
-      }
-  }
-  near(b: Box): [Vec2, Vec2][] {
-    const out = new Set<number>();
-    for (let gx = Math.floor(b[0] / this.C); gx <= Math.floor(b[2] / this.C); gx++)
-      for (let gy = Math.floor(b[1] / this.C); gy <= Math.floor(b[3] / this.C); gy++) for (const i of this.cells.get(gx * 65536 + gy) ?? []) out.add(i);
-    return [...out].map((i) => this.segs[i]);
-  }
-}
 
 let lastGeo: { list: DrawingResult["polys"]; index: SegIndex } | null = null;
 /** mřížka hran pohledů; táž geometrie s jinými kótami (rozmístění zkouší desítky poloh) se nepočítá znovu */
@@ -187,14 +156,19 @@ function symbolGap(t: DText, texts: readonly DText[]): Box | null {
 }
 
 /** Překryvy na hotovém listu (výsledek jádra po `withAnnotations`). */
-export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect" | "zones"> & Partial<Pick<DrawingResult, "views" | "details" | "isoRect" | "marks" | "dimView">>): SheetOverlaps {
+export function sheetOverlaps(res0: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect" | "zones"> & Partial<Pick<DrawingResult, "views" | "details" | "isoRect" | "marks" | "dimView">>): SheetOverlaps {
+  // velký list: holé hrany pohledů jsou už v mřížce z převzetí, zbytek kontroly prochází jen ostatní čáry (VE28-02)
+  const big = splitSheet(res0.polys);
+  const { texts: allTexts, balloons: bal0, tables: tab0, frameRect, zones, views, details, isoRect, marks, dimView } = res0;
+  const res = big ? { polys: big.rest, texts: allTexts, balloons: bal0, tables: tab0, frameRect, zones, views, details, isoRect, marks, dimView, edges: big.index } : res0;
   const hits: OverlapHit[] = [];
   const push = (kind: OverlapKind, at: Box, what: string) => hits.push({ kind, at: at.map((v) => Math.round(v * 10) / 10) as Box, what });
   const balloons = (res.balloons ?? []).filter((b) => b.a && b.r);
   const tables = (res.tables ?? []).map((t) => ({ kind: t.kind, box: rbox(t) }));
   const frame = res.frameRect ? rbox(res.frameRect) : null;
   // geometrie pohledů: viditelné hrany (pravoúhlé pohledy) a tenké čáry izometrie, mimo tabulky a razítko
-  const geo = geoIndex(res.polys);
+  const loud = geoIndex(res.polys);
+  const geo = big ? { near: (b: Box) => [...loud.near(b), ...big.index.near(b)] } : loud;
   const axes = new SegIndex();
   for (const x of axisSegs(res.polys)) axes.add(x.a, x.b);
   // čára řezu A–A × texty (vlna 26) – mimo její vlastní písmena
@@ -436,10 +410,10 @@ export class OverlapProbe {
   private readonly axes: { a: Vec2; b: Vec2; box: Box }[];
   private readonly marks: [Vec2, Vec2][];
   /** čáry a šipky kót kontextu (text nové kóty přes ně = překryv „text kóty × čára jiné kóty“, R4O1-12) */
-  private readonly dimPolys: DrawingResult["polys"];
+  private readonly dims: DimLines;
   constructor(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect">) {
     this.axes = [...axisSegs(res.polys), ...cutSegs(res.polys)];
-    this.dimPolys = res.polys.filter((p) => p.layer === "dim" && !p.img);
+    this.dims = dimLines(res.polys);
     for (const p of res.polys) {
       if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin" && !p.rev)) continue;
       for (let i = 0; i + 1 < p.pts.length; i++) this.geo.add(p.pts[i], p.pts[i + 1]);
@@ -465,7 +439,7 @@ export class OverlapProbe {
       else if (this.tables.some((b) => hit(g, b)) || this.balloons.some((b) => hit(g, b))) n++;
       else if (this.frame && !inside(shrink(box, 0.3), this.frame)) n++;
       else if (this.marks.some(([p, q]) => segInBox(p, q, g))) n++; // centrovací značka rámu přes text (vd1 – REG4-2-5, x-opp1-20)
-      else if (this.dimPolys.length && dimTextCrossings({ polys: this.dimPolys, texts: [t] }).length) n++; // text × čára jiné kóty (vd2 – R4O1-12)
+      else if (dimTextCrossings({ polys: [], texts: [t] }, this.dims).length) n++; // text × čára jiné kóty (vd2 – R4O1-12)
     }
     return n;
   }
@@ -474,7 +448,11 @@ export class OverlapProbe {
     let n = 0;
     for (const b of this.boxes) {
       const s = shrink(b, 0.2);
-      if (segs.some(([p, q]) => segInBox(p, q, s))) n++;
+      for (const g of segs)
+        if (segInBox(g[0], g[1], s)) {
+          n++;
+          break;
+        }
     }
     return n;
   }

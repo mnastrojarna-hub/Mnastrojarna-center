@@ -138,5 +138,6 @@ const formats = new Map<number, Intl.NumberFormat>();
 export function fmtNum(n: number, digits = 1) {
   let f = formats.get(digits);
   if (!f) formats.set(digits, (f = new Intl.NumberFormat("cs-CZ", { minimumFractionDigits: digits, maximumFractionDigits: digits })));
-  return f.format(n);
+  // MO28-111: hodnota, která se zaokrouhlí na nulu, se nepíše „-0,00“
+  return f.format(Math.abs(n) < 0.5 / 10 ** digits ? 0 : n);
 }

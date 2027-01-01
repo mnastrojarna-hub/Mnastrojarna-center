@@ -24,20 +24,20 @@ skryté	hidden
 skrytých dílů: {0}, v sestavě zůstávají	hidden parts: {0}, they stay in the assembly
 Smazat uložené sestavy z počítače	Delete saved assemblies from this computer
 Teď ne	Not now
-Tento počítač: zapnuto, uloženo {0} dílů, {1} MB, volno {2} GB.	This computer: on, {0} parts saved, {1} MB, {2} GB free.
+Toto zařízení: zapnuto, uloženo {0} dílů, {1} MB, volno {2} GB.	This device: on, {0} parts saved, {1} MB, {2} GB free.
 tento prohlížeč ukládání nepovoluje (soukromé okno?)	this browser does not allow saving (private window?)
 U velké sestavy, když nestíhá grafika. Po zastavení jsou vidět zase všechny díly, obraz zůstává ostrý.	For a large assembly when graphics cannot keep up. When you stop, all parts are visible again; the picture stays sharp.
 Ukázat jen „{0}“	Show only “{0}”
 Ukázat jen vybranou podsestavu	Show only the selected subassembly
 Ukázat vše	Show all
 Ukládám do tohoto počítače… {0} %	Saving to this computer… {0}%
-Ukládání do počítače zrušeno.	Saving to this computer cancelled.
-Uložit do počítače pro rychlé otevření…	Save to this computer for fast opening…
-Uložit do počítače…	Save to this computer…
+Ukládání do zařízení zrušeno.	Saving to this device cancelled.
+Uložit do zařízení pro rychlé otevření…	Save to this device for fast opening…
+Uložit do zařízení…	Save to this device…
 Už se neptat	Do not ask again
 Už uložené sestavy: {0} MB.	Already saved assemblies: {0} MB.
-V počítači zabere asi {0} MB, volno je {1}.	It takes about {0} MB on this computer, {1} is free.
-V počítači zabere asi {0} MB.	It takes about {0} MB on this computer.
+V zařízení zabere asi {0} MB, volno je {1}.	It takes about {0} MB on this device, {1} is free.
+V zařízení zabere asi {0} MB.	It takes about {0} MB on this device.
 v příkazovém řádku smažte složku zadanou přepínačem --cache	on the command line, delete the folder given by --cache
 V sestavě nejsou vidět žádné normálie.	No standard parts are visible in the assembly.
 velká sestava plynuleji: při otáčení jen velké díly, bez normálií, jen vybraná podsestava	smoother large assembly: only large parts while rotating, no standard parts, only the selected subassembly
@@ -49,7 +49,7 @@ zobraz odlehčit: normálie a podsestavu jde skrýt jen v sestavě	view lighten:
 zobraz odlehčit: použijte pohyb [vyp], normálie [vyp], jen "název" nebo #číslo, vyp	view lighten: use motion [off], fasteners [off], only "name" or #number, off
 Zrušit výpočet	Cancel calculation
 odlehčené zobrazení velké sestavy (Zobrazení ▸ Odlehčit), mění jen 3D okno: při otáčení jen největší díly, bez normálií, jen jedna komponenta nejvyšší úrovně; vyp = vše zpět; bez volby vypíše stav; model, kusovník a export zůstávají celé	lighter view of a large assembly (View ▸ Lighten), changes only the 3D window: only the largest parts while rotating, no standard parts, only one top-level component; off = back to everything; without an option prints the state; model, BOM and export stay complete
-Sestava je uložená v tomto počítači.	The assembly is saved on this computer.
+Sestava je uložená v tomto zařízení.	The assembly is saved on this device.
 Tuto sestavu to skoro nezrychlí: má jen {0} různých dílů a čas zabere vykreslení všech kusů.	This will hardly speed up this assembly: it has only {0} different parts and the time goes into drawing all the pieces.
 MCAD kreslí bez grafické karty	MCAD is drawing without a graphics card
 Prohlížeč se ke grafické kartě nedostal, proto MCAD přešel na rychlé kreslení procesorem. S kartou bude otáčení plynulejší a podrobnější.	The browser could not reach the graphics card, so MCAD switched to fast drawing by the processor. With the card, rotation will be smoother and more detailed.

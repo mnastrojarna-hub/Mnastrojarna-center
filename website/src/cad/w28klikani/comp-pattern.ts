@@ -76,7 +76,11 @@ export type TreeRow = { key: string; comp: AsmComponent; /** kus pole (odsazený
 /** Řádky stromu: kusy téhož pole pod jedním řádkem (`open` = rozbalená pole); pole o jediném kusu je obyčejný řádek. */
 export function treeRows(list: readonly AsmComponent[], open: (id: string) => boolean): TreeRow[] {
   const by = new Map<string, AsmComponent[]>();
-  for (const c of list) if (c.pattern) by.set(c.pattern.id, [...(by.get(c.pattern.id) ?? []), c]);
+  for (const c of list) {
+    const had = c.pattern && by.get(c.pattern.id);
+    if (had) had.push(c);
+    else if (c.pattern) by.set(c.pattern.id, [c]);
+  }
   const out: TreeRow[] = [];
   const done = new Set<string>();
   for (const c of list) {

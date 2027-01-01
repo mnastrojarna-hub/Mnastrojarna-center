@@ -5,6 +5,7 @@
  * Zámek, Mez vzdálenosti / úhlu; Ozubení, Hřeben, Šroub, Vačka, Kardan) a průvodce zadáním – entity (plochy, hrany, vrcholy)
  * postupně podle cad/mate-spec.ts ze seznamů nebo kliknutím na plochu v modelu, pak hodnoty (poměr, stoupání, meze) a potvrzení.
  */
+import { compLabel } from "@/cad/w28klikani/comp-labels";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt } from "@/cad/agent-asm";
 import { cad } from "@/cad/client";
@@ -14,10 +15,12 @@ import { MATE_LABEL, dirLabel, faceAreas, worldGeo, type FaceGeo, type KinMateTy
 import type { AsmComponent, CadDoc, ComponentSource, MateRef, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { flattenLeaves, matrixToPlacement } from "./asm-flatten";
+import { partLabel } from "@/cad/leaf-ref";
 import { CadIcon } from "./cad-icons";
 import { Num } from "./props";
 import type { SelItem } from "./selection";
 import { quiet } from "@/cad/w28hlaseni/quiet";
+import { teethRatio } from "@/cad/w28klikani/teeth-ratio";
 
 /* ───────────────────────── tlačítka druhů vazeb ───────────────────────── */
 
@@ -112,7 +115,7 @@ function useCompEnts(doc: CadDoc, compId: string | null): { rows: EntRowUi[]; lo
     if (loaded.sig !== sig) return out;
     for (const l of leaves) {
       const pl = matrixToPlacement(l.matrix);
-      const part = l.id !== l.topId ? l.path.slice(1).join(" › ") : undefined;
+      const part = partLabel(leaves, l);
       const p = loaded.parts[l.key];
       if (!p) continue;
       for (const f of p.faces) out.push({ leafId: l.id, part, index: f.i, kind: entKindOf(f.info), g: worldGeo(pl, f.info), size: f.area ?? 0 });
@@ -236,9 +239,10 @@ export function KinMatePicker({
     if (defaulted.current || slot || mode === "lock" || !spec.params.length) return;
     if (!gA || !gB) return;
     defaulted.current = true;
-    const d = kinDefaults(mode, gA, gB);
+    const z = mode === "gear" ? teethRatio(doc, mate.a, mate.b) : null;
+    const d = z ? { value: z } : kinDefaults(mode, gA, gB);
     onPatch({ ...(mate.value === undefined && d.value !== undefined ? { value: d.value } : {}), ...(mate.min === undefined && d.min !== undefined ? { min: d.min } : {}), ...(mate.max === undefined && d.max !== undefined ? { max: d.max } : {}) });
-  }, [slot, gA, gB, mode, spec.params.length, mate.value, mate.min, mate.max, onPatch]);
+  }, [slot, gA, gB, mode, spec.params.length, doc, mate.a, mate.b, mate.value, mate.min, mate.max, onPatch]);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.scrollIntoView?.({ block: "nearest" });
@@ -254,10 +258,7 @@ export function KinMatePicker({
     onPatch(resetSlot(mate, s.key));
     defaulted.current = false;
   };
-  const optionLabel = (x: AsmComponent) => {
-    const same = (doc.components ?? []).filter((y) => y.name === x.name);
-    return same.length > 1 ? `${x.name} (${same.indexOf(x) + 1})` : x.name;
-  };
+  const optionLabel = (x: AsmComponent) => compLabel(doc.components, x);
   const compSelect = (value: string, list: AsmComponent[], onChange: (id: string) => void, attr: string) => (
     <select data-kin-comp={attr} aria-label={tr("Komponenta")} value={value} onChange={(e) => onChange(e.target.value)} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12px] outline-none focus:border-brand">
       {list.map((x) => (

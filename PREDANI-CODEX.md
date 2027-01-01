@@ -8,6 +8,11 @@ každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Pra
 
 > **27. 12. 2026 – tarify, platby a výpočetní server (vlna 28) jsou v [CAD-PLAN-VLNA-28.md](CAD-PLAN-VLNA-28.md)**, větev `claude/w27-tarify`. Hotové jsou účty, firemní klíč, správa a hlavní vypínač v CRM (TA28-01 až 05, AD28), nic není nasazené ani zapnuté. Server se neobjednává.
 >
+> **31. 12. 2026 večer – kde navázat:** vydání 11 je na webu. **Vydání 12** = `claude/w28-vydani-12` (`9bfadc86`): okno s průběhem otevírání odkazu (VE28-18),
+> hotové tvary starší verze se u velké sestavy znovu nepočítají (VE28-19), velké výkresy, plán celého letadla (LT28) a hmoty (MF28). **Vydání 13** = `claude/w28-motor-web`
+> (motor v řezu na úvodní stránce, MO28-118) + větve `claude/w28-klikani` (výkresy MO28-112 až 116), `claude/w28-okno` (VE28-16), `claude/w28-motorka` (motorka 1:1).
+> Dál podle majitele: proudění, pneumatika, hydraulika, elektro, simulace celku (LT28), pak chemie a materiály (MF28).
+>
 > **30. 12. 2026 pozdě v noci – kde navázat (majitel: pokračovat 31. 12.):** vydání 9 je na webu a ověřené (`f236685d`, CLI `0.1.0-78090058`),
 > fronta hlášení je prázdná, `main` je srovnaný. Chystá se **vydání 10** na větvi `claude/w28-vydani-10`: vzduchový tunel (SI28-04), rychlejší list
 > velké sestavy (VE28-16, 565 → 194 s), dvě kóty na jedné čáře (MO28-80), společné razítko sady (MO28-81), kontrola objemů a vah (MO28-82).
@@ -57,6 +62,12 @@ každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Pra
 > **20. 12. 2026 – rozdělaná práce kol 18 a 19 je v [CAD-VLNA25-KOLO18-19.md](CAD-VLNA25-KOLO18-19.md)** (zadání stop kola 18, průzkum OB18/NS18, všechny nové chyby N19-01..24 od agentů a z fronty, přejímací testy, rozdělení do stop). Kdo přebírá, pokračuje podle něj.
 
 ---
+
+## Stav 31. 12. 2026 v noci
+- **Vydání 11 (PR 205) je na webu** od 31. 12. 22:17 UTC, `c8a0d01d`, CLI 0.1.0-15e4cbd3. Velký motor (3 558 kusů) se ze sdíleného odkazu otevřel v napodobeném iPhonu asi za 13 s, hmotnost sedí, minutu běžel bez pádu; skutečný iPhone zatím neověřen. Odkaz musí být nový (starší nenese hotové tvary dílů).
+- **Vydání 12** = `claude/w28-vydani-12`: sloučené `w28-okno` a `w28-klikani`, tvary i v odkazu z `window.mcad.share`, „zařízení“ místo „počítač“. Úplná brána běží. Další krok: po zelené bráně přidat hotová kola pomocníků a nasadit.
+- Běží tři pomocníci: `w28-klikani` (výkresy skříní a lopatky, MO28-112 až 116), `w28-okno` (rychlost skříní a listů, MO28-105, VE28-16), `w28-motorka` (MT28).
+- Noční úloha: fronta Supabase prázdná (nové 0, rozpracované 0). Uzavřena dvě hlášení z 15:42 a jedno vlastní zkušební. npm beze změny (0.1.0-0fb574c5), nic se nezveřejňuje.
 
 ## Stav 31. 12. 2026 večer
 - Vydání 10 (PR 203, 204) je na webu od 31. 12. 18:22 UTC, CLI 0.1.0-6335465b, ověřeno naživo na PC, na mobilu i textem. PR 204 mění jen referenční časy zkoušky ozubených kol: stavba je 1,3–2× rychlejší a hlídač zastaralých hodnot nasazení zastavil.

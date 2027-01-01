@@ -261,7 +261,7 @@ function DeleteAccount() {
         if (!busy && pass) void act(() => deleteAccount(pass));
       }}
     >
-      <p>{tr("Účet zrušíme hned a nejde to vrátit. Soubory v tomto počítači zůstanou.")}</p>
+      <p>{tr("Účet zrušíme hned a nejde to vrátit. Soubory v tomto zařízení zůstanou.")}</p>
       <Password label={tr("Heslo")} value={pass} onChange={setPass} auto="current-password" />
       <Err>{err}</Err>
       <Btn danger submit disabled={busy || !pass}>

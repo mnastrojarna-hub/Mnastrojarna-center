@@ -155,6 +155,18 @@ describe("mezipaměť teselací", () => {
     full.putMany = be.putMany as never;
     expect(await d.put(parts, (k) => res.get(k))).toBe(3); // nepovedený zápis se nepovažuje za uložený
   });
+  it("volba vypnutá uprostřed ukládání: po smazání se už nic nedopíše", async () => {
+    const be = memoryBackend();
+    const c = makeLiteCache(be, "k1");
+    const run = c.put(parts, (k) => res.get(k), 1, { onStep: (n) => {
+      if (n !== 1) return;
+      c.close();
+      be.map.clear();
+    } });
+    expect(await run).toBeLessThan(3);
+    await c.putAssembly("a".repeat(64), { parts: [] }, []);
+    expect(be.map.size).toBe(0);
+  });
   it("struktura sestavy podle obsahu souboru, díly se najdou i bez svých dat", async () => {
     const be = memoryBackend();
     const c = makeLiteCache(be, "k1");

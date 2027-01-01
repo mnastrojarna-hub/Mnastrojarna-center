@@ -252,6 +252,8 @@ export const CODES = [
   { code: "heat.warn", level: "note", key: "teplo v dílu – pozor: {0}" },
   { code: "tunnel.fail", level: "warn", key: "obtékání nevyhovuje: {0}" },
   { code: "tunnel.warn", level: "note", key: "tunel – pozor: {0}" },
+  { code: "flow.channel-fail", level: "warn", key: "proudění v dílu nevyhovuje: {0}" },
+  { code: "flow.channel-warn", level: "note", key: "proudění v dílu – pozor: {0}" },
   { code: "check.hole-missing", level: "warn", key: "prvek díry „{0}“ nemá v geometrii díru" },
   /** A03 (vlna 25): neplatné konečné těleso dílu = ✗ (engine/solid-verdict.ts), hlavička FAIL i mimo přísný režim */
   { code: "solid.invalid", level: "error", key: "konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi" },
@@ -385,7 +387,7 @@ export const CODES = [
   // cloudová mezipaměť velké sestavy (vlna 26, C1 – engine/ops/cloud.ts)
   { code: "cloud.saved", level: "note", key: "sestava uložena do cloudu: {0} dílů, {1} MB, smaže se {2} – odkaz pro jiné zařízení: mezipaměť odkaz", short: true },
   { code: "cloud.asked", level: "note", key: "v okně programu se objevil dotaz – do cloudu se uloží, až ho člověk potvrdí", short: true },
-  { code: "cloud.local", level: "note", key: "sestava uložena v tomto počítači", short: true },
+  { code: "cloud.local", level: "note", key: "sestava uložena v tomto zařízení", short: true },
   { code: "cloud.deleted", level: "note", key: "smazáno z cloudu: {0}", short: true },
   { code: "cloud.failed", level: "error", key: "mezipaměť: {0}" },
   // zakázka agenta (vlna 25, kap. 4a.1 – cad/job.ts, engine/ops/job.ts)

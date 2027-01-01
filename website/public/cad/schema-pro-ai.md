@@ -2829,7 +2829,8 @@ k výběru. `window.mcad.selection()` vrátí výběr (`{ id: "F3", kind: "face"
 oddělit i `;` nebo `,`), `vyber F4 přidat` (jako Ctrl + klik), `vyber Čep:F3` / `vyber comp:Čep` v sestavě,
 `vyber nic` (zruší), samotné `vyber` výběr vypíše (EN `select F3 E2 / select F4 add / select none`, DE
 `auswählen …`). Je-li v sestavě víc stejně pojmenovaných komponent (dvakrát vložený díl), id je pořadí komponenty:
-`#2:F3`, `comp:#2` (vrací je i `selection()` po kliknutí, platí i pro `měřit`); samotný víceznačný název
+`#2:F3`, `comp:#2` (vrací je i `selection()` po kliknutí, platí i pro `měřit`), u stejných dílů v jedné podsestavě
+i pořadí v ní: `comp:#1/Kostka#2`; samotný víceznačný název
 skončí chybou s výčtem. Výběr převezmou **tlačítka** Zaoblit / Sražení / Skica na pásu karet a „+ aktuální výběr“
 v otevřeném formuláři prvku – **textové příkazy výběr nečtou**: `zaoblit 3` bez `hrany` zaoblí všechny hrany
 (je-li vybraná hrana, protokol na to upozorní řádkem „! … zpracují se všechny hrany …“).
@@ -5177,6 +5178,35 @@ tunel voda 15 rychlost 0.02 m/s směr -Y jemně obrázek
 - Počítá se dvakrát, na hrubší a jemnější síti; `drag.err` je nejistota z jejich rozdílu, z času a z okrajů tunelu.
 - Nad 0,3 rychlosti zvuku (u vzduchu asi 100 m/s) příkaz výpočet odmítne, stlačitelnost nepočítá.
 - Bez země a stěn tunelu, hladký povrch, díl se nehýbe ani nechvěje. V sestavě se obtékají všechny viditelné díly najednou.
+
+## Proudění uvnitř dílu (`proudění …`)
+
+**`proudění <tekutina> vstup … průtok … [výstup …] [dovoleno …]`** (EN `flow`, DE `strömung`; v aplikaci Nástroje › Analýza ›
+Výpočty › Proudění v dílu) spočítá tekutinu v kanálech otevřeného dílu: tlakovou ztrátu, rozdělení průtoku do výstupů, rychlost a tlak.
+Model nemění. Nejdřív vypište otvory příkazem `proudění otvory`, čísla z něj pak použijte ve výpočtu.
+
+| zápis | význam |
+|---|---|
+| `proudění otvory` | seznam otvorů: číslo, průměr nebo plocha, plocha F, hrana E, střed |
+| `voda 20`, `olej 46 40`, `vzduch 20` | tekutina a teplota (°C); u oleje třída ISO VG a teplota |
+| `tekutina hustota 1100 viskozita 5 cP` | vlastní kapalina |
+| `vstup 1 průtok 20 l/min`, `vstup F5 rychlost 2 m/s` | vstup; otvor = číslo ze seznamu, plocha nebo hrana; vstupů může být víc |
+| `výstup 2 tlak 2 bar` | výstup a přetlak na něm (bez zadání 0); jediný zbylý otvor je výstup sám |
+| `dovoleno 0,5 bar` | nejvyšší dovolená tlaková ztráta – proti ní je závěr |
+| `rychle`, `jemně` | hrubší síť, jemnější síť |
+| `obrázek` | barevný obrázek tlaku na stěnách kanálu (PNG) |
+
+```
+proudění otvory
+proudění olej 46 40 vstup 1 průtok 20 l/min výstup 2 výstup 3 dovoleno 0,5 bar
+```
+
+- Otvory, které v příkazu nejsou, se berou jako **zazátkované** – výsledek je vypíše. Otvor musí ústit do rovinné plochy.
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí `flow.channel-fail`, výhrada `flow.channel-warn`;
+  strojově `dp=` (ztráta celkového tlaku v Pa), `dp.err=`, `out.flow=` (otvor:l/min), `reliable=yes|no`, `doubts=`.
+- **`reliable=no` znamená, že ztrátu nesmíte předat jako spolehlivou.** Nad Reynoldsovým číslem 2000 je proudění turbulentní a vrstvu
+  u stěny síť nezachytí; pro rovné trubky a kolena pak použijte `potrubí`.
+- Počítá se dvakrát, na hrubší a jemnější síti; `dp.err` je nejistota z jejich rozdílu a z ustálení v čase.
 
 ## Teplo v dílu (`teplo …`)
 

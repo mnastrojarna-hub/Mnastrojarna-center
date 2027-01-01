@@ -16,6 +16,8 @@ import * as r from "replicad";
 import { packShapes } from "./w28motor/carry-shapes";
 import { splineMass, volumeOf } from "./w28motor/spline-mass";
 import { quickVolume } from "./w28rychlost/quick-volume";
+import { joinApart } from "./w28rychlost/join-apart";
+import { startsInAir } from "./w28rychlost/hole-start";
 import { BATCH_MIN, batchSize, cutHoles, holeBatch, holeCircle, holeEffect, holePlan, type HoleEffect, type HolePlan } from "./w28rychlost/hole-batch";
 import { DEFAULT_BODY, isNewBodyMode, nextBodyName } from "./bodies";
 import "./fastbox";
@@ -575,6 +577,7 @@ function holeStartInside(f: HoleF, ctx: Ctx, body: Shape): string | null {
   const up = f.flip ? V.mul(d, -1) : d; // proti směru vrtání
   const lift = holeLift(h.back);
   const solids = solidsOf(body); // „uvnitř“ pozná jádro jen u objemového tělesa, ne u složeného tvaru
+  if (startsInAir(solids, pts, up, lift)) return null; // MO28-105: rychlý důkaz z povrchu; jinak rozhodne těleso bod po bodu
   const inside = pts.filter((at) => {
     try {
       return solids.some((s) => r.measureDistanceBetween(r.makeVertex(V.add(at, V.mul(up, lift))) as unknown as Shape, s) < 1e-7);
@@ -595,10 +598,25 @@ const startInsideText = (at: Vec3, back: number) =>
  * mezistavu tělesa nebo na něj působí tak, že se účinek předem říct nedá. Místo díry se v rozboru zabere v obou případech – mimo
  * něj ani díra postavená samostatně těleso nezmění, takže rozbor platí dál.
  */
-type BatchHole = { f: HoleF; tool: Shape; effect: HoleEffect; toolVolume: number; notes: string[]; code?: string };
+type BatchHole = { f: PlainF & Feature; tool: Shape; effect: HoleEffect; toolVolume: number; notes: string[]; code?: string };
 /** díra, jejíž poloha, směr i konec jsou dané čísly */
-const plainHole = (f: Feature): f is HoleF & Feature => f.type === "hole" && !f.suppressed && !f.dirDef && (!f.points?.length || f.points.every((p) => p.kind === "xyz")) && (!f.end || f.end.kind === "blind" || f.end.kind === "throughAll");
-function batchHole(f: HoleF & Feature, plan: HolePlan, ctx: Ctx): BatchHole | null {
+type RoundF = Extract<Feature, { type: "cylinder" }>;
+type PlainF = HoleF | RoundF;
+const plainHole = (f: Feature): f is PlainF & Feature =>
+  // odebraný válec v ose (textem `válec 8 40 … odebrat`) se řeže a kontroluje stejně jako díra bez dna
+  (f.type === "cylinder" && !f.suppressed && f.mode === "cut" && !f.dirDef && !f.positionRef && f.radius > 0 && f.height > 0) ||
+  (f.type === "hole" && !f.suppressed && !f.dirDef && (!f.points?.length || f.points.every((p) => p.kind === "xyz")) && (!f.end || f.end.kind === "blind" || f.end.kind === "throughAll"));
+/** válec odebraný od tělesa: nástroj i účinek jako u díry, jen bez nástupu nad bodem */
+function batchRound(f: RoundF & Feature, plan: HolePlan): BatchHole | null {
+  const profile: [number, number][] = [[0, 0], [f.radius, 0], [f.radius, f.height], [0, f.height]];
+  const effect = holeEffect(plan, profile, f.position, 1, 0);
+  plan.taken.push(holeCircle(plan, profile, f.position));
+  const toolVolume = Math.PI * f.radius * f.radius * f.height;
+  if (!effect || !(effect.removed > 2e-3 * toolVolume)) return null;
+  return { f, tool: r.makeCylinder(f.radius, f.height, f.position, axisVec(f.axis)), effect, toolVolume, notes: [] };
+}
+function batchHole(f: PlainF & Feature, plan: HolePlan, ctx: Ctx): BatchHole | null {
+  if (f.type === "cylinder") return batchRound(f, plan);
   let tool: Shape | null = null;
   let ok = false;
   try {
@@ -676,7 +694,7 @@ function holeTools(f: HoleF, ctx: Ctx, strict = false): Shape {
     const inside = T.intersect(body);
     return nearestSolid(inside, at, dir).solid;
   });
-  return tools.reduce((a, b) => a.fuse(b));
+  return joinApart(tools) ?? tools.reduce((a, b) => a.fuse(b));
 }
 
 /**
@@ -1358,7 +1376,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       for (let n = i; n < end; n++) {
         const f = doc.features[n];
         opts.onProgress?.({ index: n, total: doc.features.length, id: f.id, name: f.name, type: f.type, phase: "feature" });
-        const h = batchHole(f as HoleF & Feature, of, ctx);
+        const h = batchHole(f as PlainF & Feature, of, ctx);
         placed = true;
         if (!h) break;
         got.push(h);
@@ -1882,7 +1900,7 @@ export function bodyInfos(bodies: NamedBody[], knownVolume?: number): BodyInfo[]
 }
 
 /** Síť ploch a hran tělesa rovnou jako typovaná pole (deska se stovkami děr rychle: w28rychlost/flat-mesh.ts). */
-export const meshArrays = (body: Shape, tolerance: number, angular: number): KernelMesh => bodyMesh(body, tolerance, angular);
+export const meshArrays = (body: Shape, tolerance: number, angular: number, round = false): KernelMesh => bodyMesh(body, tolerance, angular, round);
 
 /** Síť, hrany, vrcholy a metriky libovolného tělesa (i složeného – např. podsestavy). */
 export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; paramErrors?: string[]; t0?: number; tolerance?: number; light?: boolean; quality?: MeshQuality; /** díl z postupu: přesná obálka i u složitého tvaru (import ji má ze sítě) */ exactBox?: boolean } = {}): BuildResult & { body: Shape | null } {
@@ -1899,7 +1917,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   const tol = opts.tolerance ?? mp.tolerance;
   if (big) perfMark("kernel.bounds", Date.now() - tm, { light: o.light ? 1 : 0 });
   tm = Date.now();
-  const m = meshArrays(body, tol, mp.angular);
+  const m = meshArrays(body, tol, mp.angular, !big); // zaoblení děr a čepů bez zbytečně husté sítě (VE28-13); velká tělesa z ní berou objem → síť jádra
   if (big) perfMark("kernel.mesh", Date.now() - tm, { triangles: m.triangles.length / 3, tolerance: +tol.toFixed(3), wasmMB: wasmMB() });
   const faces = body.faces;
   const edges = body.edges;

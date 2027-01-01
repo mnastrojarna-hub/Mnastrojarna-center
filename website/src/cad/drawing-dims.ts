@@ -15,6 +15,8 @@
  *   „⌴ Ø14 ↧8,5“, „⌵ Ø16,5 × 90°“);
  * - rozmístění: cad/drawing-dims-layout.ts (řady mimo obrys, texty bez překryvů; co se nevejde, se vynechá a nahlásí).
  */
+import { edgeSpan, flankPairs } from "./w28klikani/flank-pairs";
+import { wallHolesThrough } from "./w28klikani/through-wall";
 import { AxisIndex } from "./w28rychlost/axis-index";
 import { usedSketch } from "./w28profil/chosen";
 import { lookLayoutTag } from "./w27vykres/dim-look";
@@ -95,7 +97,7 @@ export const ORDINATE_MIN = 12;
  * po prvním průchodu přešla na souřadnicové kóty / tabulku děr; `tableOnly` = pohled jediné tabulky děr listu (ostatní pohledy
  * v režimu tabulky dostanou souřadnicové kóty – tabulka na listu je jen jedna).
  */
-export type SmartOptions = { style?: "chain" | "baseline"; rotation?: ViewRotation; functional?: number[]; holes?: HoleDimMode; forceOrd?: string[]; forceTable?: string[]; tableOnly?: string; /** vlna 25 kolo 11 (drw): popisy mimo prodloužení hran pohledů (místo pro celkové kóty) */ corridors?: boolean; /** vlna 26 (`výkres auto`): délky hřídele od čel k největšímu osazení, zápich „šířka × Ø“, shodné průměry „2× Ø30“ */ faces?: boolean };
+export type SmartOptions = { style?: "chain" | "baseline"; rotation?: ViewRotation; functional?: number[]; holes?: HoleDimMode; forceOrd?: string[]; forceTable?: string[]; tableOnly?: string; /** vlna 25 kolo 11 (drw): popisy mimo prodloužení hran pohledů (místo pro celkové kóty) */ corridors?: boolean; /** MO28-114: celková délka rotačního dílu se umístí před ostatními délkami (jinak se na list nevešla) */ overallFirst?: boolean; /** vlna 26 (`výkres auto`): délky hřídele od čel k největšímu osazení, zápich „šířka × Ø“, shodné průměry „2× Ø30“ */ faces?: boolean };
 
 type PV = PlacedView & { cam: Cam };
 type HoleF = Extract<Feature, { type: "hole" }>;
@@ -289,6 +291,8 @@ type Ctx = {
   lay: DimLayout;
   style: "chain" | "baseline";
   faces?: boolean;
+  /** MO28-114: celková délka před ostatními délkami */
+  overallFirst?: boolean;
   undercuts?: Undercut[];
   /** sražení ústí děr zapsaná v popisu díry (plochy) */ holeCham?: Set<number>;
   skipped: string[];
@@ -519,7 +523,7 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
   if (opts.corridors) lay.corridors = true; // vlna 25 kolo 11 (drw): w25drw/overall-corridor.ts
   const uc = opts.faces ? undercuts(g, doc) : [];
   g = withoutUndercuts(g, uc);
-  const c: Ctx = { doc, g, views, lay, rows: d.holes, style: opts.style ?? "chain", ...(uc.length ? { undercuts: uc } : {}), ...(opts.faces ? { faces: true } : {}), skipped: [], seen: new Set(), size, queue: [], calls: [], noRoom: 0, dropped: [], rot: opts.rotation ?? 0, turn: null, functional: opts.functional ?? [], holes: opts.holes ?? "auto", ordViews: new Set(opts.forceOrd ?? []), tableViews: new Set(opts.forceTable ?? []), ord: new Map(), ordFailed: [], holeMode: {}, tableOnly: opts.tableOnly ?? null, holeN: {} };
+  const c: Ctx = { doc, g, views, lay, rows: d.holes, style: opts.style ?? "chain", ...(uc.length ? { undercuts: uc } : {}), ...(opts.faces ? { faces: true } : {}), ...(opts.overallFirst ? { overallFirst: true } : {}), skipped: [], seen: new Set(), size, queue: [], calls: [], noRoom: 0, dropped: [], rot: opts.rotation ?? 0, turn: null, functional: opts.functional ?? [], holes: opts.holes ?? "auto", ordViews: new Set(opts.forceOrd ?? []), tableViews: new Set(opts.forceTable ?? []), ord: new Map(), ordFailed: [], holeMode: {}, tableOnly: opts.tableOnly ?? null, holeN: {} };
   // vlna 26: ozubené kolo, jehož hlavní pohled je v řezu (`výkres auto`), se kótuje jako rotační díl (Ø v řezu, délky podél osy)
   const turned = turnedAxis(g) ?? (views.some((v) => v.sec) ? gearAxis(g, featureNames(doc).teeth.map((t) => t.tip)) : null);
   const holeAxes: GAxis[] = [];
@@ -537,6 +541,8 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
       const far = s.pts[axis].every((q) => (axis === 0 ? q[1] < (e.y0 + e.y1) / 2 : q[0] > (e.x0 + e.x1) / 2));
       if (s.pts[axis].length) positionDims(c, v, s.pts[axis], null, null, [axis !== 0, axis !== 1], far);
     }
+  // MO28-114: krček a hlava zámku na dílu z natočené rotace – šířky mezi souměrnými boky
+  if (!turned && doc.features.find((f) => !f.suppressed && f.type !== "sketch" && f.type !== "csys")?.type === "revolve") flankDims(c);
   // souřadnicové kóty poloh (desky s mnoha dírami) v první řadě u obrysu
   flushOrd(c);
   // polohy a rozměry prvků najednou – kratší blíž obrysu, delší vně (vynášecí čáry se nekříží s kótovacími)
@@ -589,6 +595,7 @@ function holeTextsOf(doc: CadDoc, g: PartGeom): HoleText[] {
  */
 export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMeta, opts: Partial<DrawingOptions> = {}, extra: Record<string, r.Shape3D> = {}, geom?: PartGeom): DrawingResult & { smart: SmartDims } {
   const g = geom ?? partGeom(shape);
+  doc = wallHolesThrough(doc, g); // MO28-113: díra hlubší než stěna = „skrz“
   meta = { ...meta, holeTexts: holeTextsOf(doc, g) };
   // tabulka děr zapnutá na listu: polohy děr v jejím pohledu jsou v tabulce – kótami se neopakují (auto)
   const sheetTable = opts.holeTable ? holeTableViewOf(shape, meta, opts) : null;
@@ -637,6 +644,12 @@ export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMet
     if (x.smart.report.ovSkipped?.length && !so.corridors) {
       const y = run(room, { ...so, corridors: true });
       if (y.smart.report.noRoom < x.smart.report.noRoom) x = y;
+    }
+    // MO28-114: rotační díl bez celkové délky – znovu s celkovou délkou jako první
+    const noLen = (r: Res) => !!r.smart.report.dropped?.includes("len:all");
+    if (noLen(x) && !so.overallFirst) {
+      const y = run(room, { ...so, overallFirst: true });
+      if (!noLen(y)) x = y;
     }
     return x;
   };
@@ -899,6 +912,11 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
     return res;
   };
   const L = Math.abs(tMax - tMin);
+  // MO28-114: celková délka nesmí na listu chybět – nevešla-li se jako poslední, dostane vnější řadu dřív než dílčí délky
+  if (c.overallFirst && !c.functional.length && c.style !== "baseline" && ts.length > 2) {
+    const { req, alt } = lenReq(ts[0], ts[ts.length - 1], "len:all");
+    for (const minRow of [3, 2, 1, 0]) if (lin(c, sv, { ...req, minRow }, fmtDim(L), alt, true)) break;
+  }
   let refAll = false;
   if (ts.length > 2) {
     if (c.style === "baseline") {
@@ -1845,6 +1863,26 @@ function generalProfileDims(c: Ctx, f: Extract<Feature, { type: "extrude" }>, sk
  * v pohledu z boku (vynášecí čáry na základně a čele výstupku), když výstupek celou výšku dílu nepokrývá. Dřív se nekótovala:
  * tloušťka desky byla jen pomocná „(10)“ a R8 hlásil výšku i polohu horní plochy desky.
  */
+function flankDims(c: Ctx) {
+  for (const { k, lo, hi } of flankPairs(c.g)) {
+    for (const v of c.views.filter((x) => x.key !== "section").sort(byOrder)) {
+      const axis = axisOf(v.cam.x) === k ? 0 : axisOf(upOf(v.cam)) === k ? 1 : null;
+      if (axis === null) continue;
+      const at = (t: number) => P(v, [0, 1, 2].map((i) => (i === k ? t : 0)) as Vec3)[axis];
+      const [p, q] = [at(lo), at(hi)].sort((a, b) => a - b);
+      const [e, f] = [edgeSpan(v, axis, p), edgeSpan(v, axis, q)];
+      if (!e || !f) continue;
+      const x = partExt(c, v);
+      const [m0, m1] = axis ? [x.x0, x.x1] : [x.y0, x.y1];
+      // na bližší kraj obrysu, vynášecí čáry pak nevedou přes celý díl
+      const near = Math.min(e[0], f[0]) - m0 <= m1 - Math.max(e[1], f[1]);
+      const pt = (a: number, r: Vec2): Vec2 => (axis ? [near ? r[0] : r[1], a] : [a, near ? r[0] : r[1]]);
+      linQ(c, v, { key: `flank:${k}:${r3(lo)}`, dir: axis ? "v" : "h", a: pt(p, e), b: pt(q, f), sides: [axis ? (near ? "left" : "right") : near ? "top" : "bottom"] }, fmtDim(hi - lo));
+      break;
+    }
+  }
+}
+
 function bossHeight(c: Ctx, f: Extract<Feature, { type: "extrude" }>, sk: Extract<Feature, { type: "sketch" }>, n: Vec3, solid: readonly SketchEntity[]) {
   if ((f.mode !== "add" && f.mode !== "new") || f.from || f.dir || f.extent2 || f.thin || f.draftAngle || f.twist || (f.endScale !== undefined && f.endScale !== 1)) return;
   if (f.extent && f.extent.kind !== "blind") return;

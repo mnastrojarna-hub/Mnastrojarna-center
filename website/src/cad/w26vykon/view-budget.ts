@@ -6,6 +6,7 @@
  */
 import { BLOB_PREFIX } from "../blobs";
 import type { BuildResult, ComponentSource, Vec3 } from "../types";
+import { deviceMem } from "../w28rychlost/device";
 
 /** velikost polí sítě dílu; na kartě a v dávkách kreslení je zhruba dvakrát až třikrát tolik navíc */
 export function meshBytes(r: BuildResult | undefined | null): number {
@@ -18,7 +19,7 @@ export function meshBytes(r: BuildResult | undefined | null): number {
 
 const MB = 1048576;
 /** rozpočet sítí podle paměti zařízení (prohlížeč hlásí nejvýš 8 GB); `extra` = kolikrát uživatel povolil víc */
-export function viewBudget(extra = 0, memGB = (typeof navigator !== "undefined" ? (navigator as { deviceMemory?: number }).deviceMemory : undefined) ?? 8): number {
+export function viewBudget(extra = 0, memGB = deviceMem()): number {
   const base = memGB >= 8 ? 850 * MB : memGB >= 4 ? 350 * MB : memGB >= 1 ? 120 * MB : 12 * MB;
   return base * 1.5 ** extra;
 }

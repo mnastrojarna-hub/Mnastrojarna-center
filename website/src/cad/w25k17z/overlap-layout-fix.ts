@@ -34,7 +34,7 @@ export function layoutCandidates(sheet: string, scale: number): { cmd: string; s
   return out;
 }
 
-export type LayoutFix = { say: string; before: number; after: number } | { tried: string[]; before: number };
+export type LayoutFix = { say: string; before: number; after: number } | { tried: string[]; before: number } | { /** list je na zkoušky moc velký */ lines: number; next: string };
 
 /**
  * Zkusí kandidáty na listu `idx` (aktivní list se na dobu zkoušky přepne a vrátí). `before` = překryvy listu teď.
@@ -49,9 +49,10 @@ export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingComput
   const [{ parseAgentText }, da, { withAnnotations }, { overlapsAll }] = await Promise.all([import("../agent"), import("../drawing-agent"), import("../drawing"), import("../w26vykres/frame-gap")]);
   const asIs = () => compute(doc, da.sheetMeta(doc, s, idx, extras), da.sheetOptions(s));
   const res0 = await asIs();
-  if (res0.polys.length > NO_TRIALS) return null; // sestava s desítkami tisíc součástí: rada nesmí stát další čtyři celé listy
   const cands = layoutCandidates(res0.sheet.name, res0.scaleValue);
   if (!cands.length) return null;
+  // sestava s desítkami tisíc součástí: každá zkouška = další celý list; rada se nesmí tiše vynechat, jen se řekne, že se nezkoušelo
+  if (res0.polys.length > NO_TRIALS) return { lines: res0.polys.length, next: cands[0].say };
   const prev = da.activeSheet.get();
   da.activeSheet.set(s.id, false);
   busy = true;
@@ -89,6 +90,7 @@ export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingComput
 /** doplněk textu hlášení: ověřený příkaz s počty, nebo poctivě „nepomůže“ (bez příkazu k provedení) */
 export function layoutFixNote(f: LayoutFix | null): string {
   if (!f) return "";
+  if ("lines" in f) return tr("jiný formát ani měřítko MCAD nezkoušel, list je na to příliš velký (čar: {0}) – zkuste sami {1}, výkres stav pak ukáže, jestli překryvů ubylo; přehlednější je nakreslit podsestavy na vlastní listy", f.lines, f.next);
   if ("after" in f) return tr("oprava ověřená MCADem: {0} (překryvů na listu {1} → {2})", f.say, f.before, f.after);
   return tr("větší formát ani menší měřítko listu překryvy nesníží (MCAD zkusil: {0})", f.tried.join(", "));
 }

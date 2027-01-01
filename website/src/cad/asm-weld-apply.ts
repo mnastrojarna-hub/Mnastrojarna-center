@@ -10,7 +10,7 @@
  */
 import { apply3, flattenAssembly, invertPlacement, rotMatrix, transformPoint, type FlatComponent } from "./assembly";
 import { findComp, fmt, pt } from "./agent-asm";
-import { ensureBuilt, faceInfo, pathNames, type AsmEnv, type AsmResult } from "./asm-agent";
+import { ensureBuilt, faceInfo, partNames, pathNames, type AsmEnv, type AsmResult } from "./asm-agent";
 import { asmWeldLine, asmWeldLines, checkAsmWeldAngle, mergeSym, WELD_DEFAULT, WELD_GAP_MAX, type AsmWeldCmd, type AsmWeldEnt } from "./asm-weld";
 import { asmWeldAllIssues } from "./asm-weld-check";
 import { symbolData, symbolText } from "./ext/weld-symbol";
@@ -35,16 +35,19 @@ const entWord = (e: AsmWeldEnt["ent"]) => (e === "edge" ? tr("hranu") : e === "f
 function leafOf(doc: CadDoc, compId: string, compName: string, ent: AsmWeldEnt): FlatComponent {
   const leaves = flattenAssembly(doc).filter((l) => l.path[0] === compId);
   if (!leaves.length) throw new Error(tr("svar: komponenta „{0}“ nemá díl", compName));
+  const names = partNames(doc, leaves);
+  const listed = names.map((n) => n.part || compName).join(", ");
   if (!ent.leaf) {
-    if (leaves.length > 1) throw new Error(tr("svar: „{0}“ je podsestava – zadejte díl: {1}@<díl> (díly: {2})", compName, ent.label, leaves.map((l) => pathNames(doc, l.path).slice(1).join(" › ")).join(", ")));
+    if (leaves.length > 1) throw new Error(tr("svar: „{0}“ je podsestava – zadejte díl: {1}@<díl> (díly: {2})", compName, ent.label, listed));
     return leaves[0];
   }
   const f = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-  const hits = leaves.filter((l) => {
+  const exact = leaves.filter((_, i) => [names[i].part, names[i].part?.split(" › ").pop()].some((x) => x && f(x) === f(ent.leaf!)));
+  const hits = exact.length === 1 ? exact : leaves.filter((l) => {
     const names = pathNames(doc, l.path);
     return f(names[names.length - 1] ?? "") === f(ent.leaf!) || f(names.slice(1).join("/")) === f(ent.leaf!);
   });
-  if (hits.length !== 1) throw new Error(tr("svar: díl „{0}“ v komponentě „{1}“ {2} – díly: {3}", ent.leaf, compName, hits.length ? tr("není jednoznačný") : tr("není"), leaves.map((l) => pathNames(doc, l.path).slice(1).join(" › ") || compName).join(", ")));
+  if (hits.length !== 1) throw new Error(tr("svar: díl „{0}“ v komponentě „{1}“ {2} – díly: {3}", ent.leaf, compName, hits.length ? tr("není jednoznačný") : tr("není"), listed));
   return hits[0];
 }
 

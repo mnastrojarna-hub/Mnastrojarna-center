@@ -36,7 +36,7 @@
 import * as r from "replicad";
 import { volumeOf as exactVolume } from "./w28motor/spline-mass";
 import { checkShape, isValidShape, tryFixShape, type ShapeCheck } from "./check";
-import { MESH_ANGULAR, baseFuzzy, booleanOnce, meshComplete, meshShape, meshTolerance, remeshShape, setBooleanGuard, type BoolKind } from "./fastbool";
+import { MESH_ANGULAR, baseFuzzy, booleanOnce, knownSound, meshComplete, meshShape, meshTolerance, remeshShape, setBooleanGuard, type BoolKind } from "./fastbool";
 import { sizeOf, subShapes } from "./fastbox";
 import { getLang, tr } from "./i18n";
 import type { Feature, FeatureStatus, Vec3 } from "./types";
@@ -236,7 +236,7 @@ type Doubt = { exact: number; other: number; by: "tolerance" | "overlap" };
  * Booleovská operace, kterou lze zopakovat: druh, původní těleso, nástroje a opakování s tolerancí (mm). Pamatuje si, co
  * už se o ní zjistilo – objem průniku tělesa s nástroji a výsledek hledání náhrady – aby se nic nepočítalo dvakrát.
  */
-export type BoolOp = { kind: BoolKind; a: Shape; tools: Shape[]; redo: (fuzzy: number) => Shape; overlap?: number; fix?: Checked | Doubt | null; /** objem nástrojů (měří se nejvýš jednou) */ vt?: number };
+export type BoolOp = { kind: BoolKind; a: Shape; tools: Shape[]; redo: (fuzzy: number) => Shape; overlap?: number; /** ověření výsledku přímo z tvaru (řez rovinou – w28rychlost/half-cut.ts); projde-li, náhrada se nehledá */ sure?: (out: Shape) => boolean; fix?: Checked | Doubt | null; /** objem nástrojů (měří se nejvýš jednou) */ vt?: number };
 
 const toolsVolume = (op: BoolOp) => (op.vt ??= op.tools.reduce((sum, t) => sum + Math.abs(volumeOf(t)), 0));
 
@@ -361,7 +361,7 @@ const AGREE = 5e-3;
 /** Do jakého zlomku účinku je opakovaná operace „tentýž výsledek“ jako přesná. */
 const SAME = 1e-6;
 /** tolerance vrcholu ku velikosti tělesa, která u velkých dílů patří k běžné přesnosti průniku (u malé střižnice značí vadu) */
-const COARSE = 4e-7;
+export const COARSE = 4e-7;
 
 /** Objem průniku tělesa s nástroji operace (přesně) – kolik má odebrání ubrat a o kolik méně než objem nástrojů má přidání přidat. */
 function overlapVolume(op: BoolOp): number {
@@ -478,7 +478,7 @@ setBooleanGuard((out, given) => {
   try {
     // přesná operace skončila chybou jádra, nebo příznak a): zvětšila toleranci některého vrcholu
     // (na vadném vstupu se neopravuje – operace stavěla na vadné geometrii)
-    if ((!out || newFatVertex(out, [op.a, ...op.tools])) && !origin.has(op.a)) {
+    if ((!out || newFatVertex(out, [op.a, ...op.tools])) && !origin.has(op.a) && !(out && op.sure?.(out))) {
       boolStats.suspect++;
       const better = repair(op, out);
       if (better && "shape" in better) {
@@ -721,8 +721,12 @@ export const sinceMessage = (since: string) => tr("Těleso je neplatné už od p
 /** síť jako pro zobrazení + kontrola jádra */
 function displayCheck(s: Shape): ShapeCheck {
   meshForCheck(s);
-  return checkShape(s);
+  const c = checkShape(s);
+  if (c.valid) meshedFine.set(s, c);
+  return c;
 }
+/** platná tělesa zkontrolovaná po zasíťování (hledání náhrady kontroluje i přesný výsledek; kontrola prvku by to opakovala) */
+const meshedFine = new WeakMap<object, ShapeCheck>();
 
 export type Verified = Checked & {
   warning?: string;
@@ -834,7 +838,7 @@ export function verifyResult(input: Shape, f: Pick<Feature, "name" | "type">, vo
       }
     }
   }
-  check ??= checkShape(shape);
+  check ??= meshedFine.get(shape) ?? checkShape(shape, knownSound(shape));
   if (!check.solids) {
     // operace nevrátila objemové těleso – zjevné selhání jádra; zkusí se náhrada
     const better = replace();

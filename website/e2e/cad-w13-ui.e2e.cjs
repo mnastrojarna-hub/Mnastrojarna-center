@@ -447,8 +447,8 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await clickTab(pe, 'Assembly');
     await clickRibbon(pe, 'Locating ring');
     await pe.waitForTimeout(800);
-    await clickRibbon(pe, 'ISO 4762 screw');
-    await clickMenu(pe, 'M8 × 20');
+    // od vlny 26 vloží tlačítko šroubu rovnou poslední rozměr; jiný se vybírá v rozbalené skupině (dřív klik otevřel nabídku)
+    await clickRibbon(pe, 'M8 × 20');
     await pe.waitForTimeout(800);
     await clickRibbon(pe, 'New part');
     await pe.waitForTimeout(1500);

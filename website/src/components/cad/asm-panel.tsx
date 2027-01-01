@@ -41,6 +41,8 @@ import { MassFields } from "./mass-fields";
 import { MATERIALS, fmtNum } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { flattenLeaves, matrixToPlacement, moreRowsThan } from "./asm-flatten";
+import { partLabel } from "@/cad/leaf-ref";
+import { compLabel, compLabels } from "@/cad/w28klikani/comp-labels";
 import { KinMateButtons, KinMatePicker, kinPrompt } from "./asm-mates-kin";
 import { AsmInstanceProps } from "./asm-spring-props";
 import { lostSpringComps, springLostSides, springLostSideTexts, springRemoveCmd, withoutSpringOf } from "@/cad/spring-lost";
@@ -118,9 +120,18 @@ export function AsmTree({
   onRun?: (text: string) => void;
 }) {
   const comps = doc.components ?? [];
-  const groups = groupComponents(comps); // „Normálie“ i „Standard parts“ = jedna skupina (asm-groups.ts)
+  const groups = useMemo(() => groupComponents(doc.components ?? []), [doc.components]); // „Normálie“ i „Standard parts“ = jedna skupina (asm-groups.ts)
   const smallTree = useMemo(() => !moreRowsThan(doc.components ?? [], 200), [doc.components]);
   const [closed, setClosed] = useState<Record<string, boolean>>({});
+  /** bloky řádků skupiny; při výběru a přejetí myší se nepočítají znovu (VE28-02: desítky tisíc komponent) */
+  const rowsOf = useMemo(() => {
+    const made = new WeakMap<AsmComponent[], { part: TreeRow[]; rows: number }[]>();
+    return (list: AsmComponent[]) => {
+      let out = made.get(list);
+      if (!out) made.set(list, (out = blocks(treeRows(list, (id) => !!closed[`pole:${id}`])).map((part) => ({ part, rows: part.reduce((n, r) => n + (r.comp ? rowsIn([r.comp]) : 1), 0) }))));
+      return out;
+    };
+  }, [closed]);
   // KT28-18: desítky článků řetězu nebo řemenu jsou ve stromu sbalené, dokud je člověk nerozbalí
   const links = useMemo(() => new Set((doc.chains ?? []).flatMap((c) => c.links)), [doc.chains]);
   const shut = (g: string, list: AsmComponent[]) => closed[g] ?? (links.size > 0 && list.every((c) => links.has(c.id)));
@@ -153,8 +164,8 @@ export function AsmTree({
             <span className="ml-auto pr-2 font-mono text-[10px] font-normal text-[#8a95a3]">{list.length}</span>
           </button>
           {!shut(g, list) &&
-            blocks(treeRows(list, (id) => !!closed[`pole:${id}`])).map((part) => (
-              <NearRows key={part[0].key} rows={part.reduce((n, r) => n + (r.comp ? rowsIn([r.comp]) : 1), 0)} all={smallTree}>
+            rowsOf(list).map(({ part, rows }) => (
+              <NearRows key={part[0].key} rows={rows} all={smallTree}>
               {() => part.map((row) => {
               if (row.pattern) return <AsmPatternRow key={row.key} info={row.pattern} open={!!closed[row.key]} selected={row.pattern.members.some((m) => m.id === selected || picked?.includes(m.id))} onToggle={() => setClosed((x) => ({ ...x, [row.key]: !x[row.key] }))} onSelect={() => onSelect(row.pattern.base.id)} onHide={() => onCommit(hidePattern(doc, row.pattern.id, row.pattern.members.some((m) => !m.hidden)))} onContext={(x, y) => (onSelect(row.pattern.base.id), onContext(x, y, patternMenu(row.pattern)))} />;
               const c = row.comp;
@@ -186,7 +197,7 @@ export function AsmTree({
                   </button>
                 ) : null}
                 {c.source.kind === "asm" ? <CadIcon name="layers" tone="create" className="h-3.5 w-3.5 shrink-0" /> : <span className="h-3 w-3 shrink-0 rounded-sm border border-black/20" style={{ background: c.color ?? "#b9c2cc" }} />}
-                <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                <span className="min-w-0 flex-1 truncate" data-comp-label>{compLabel(doc.components, c)}</span>
                 <LightChip c={c} />
                 {c.alias && <span className="shrink-0 rounded bg-[#eef2f6] px-1 font-mono text-[10px] text-[#4a5563]" data-tree-alias title={tr("Přezdívka instance (vazby místo #k)")}>{c.alias}</span>}
                 {c.spring && <span className="shrink-0 font-mono text-[10px] text-[#8a95a3]" title={tr("Pružina mezi komponentami")}>⌇</span>}
@@ -229,7 +240,7 @@ const STATUS_TITLE: Record<MateStatus, string> = { ok: "splněno", conflict: "ko
 function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick, onRepickSpring, repickMate, onRun, onGears }: { onGears?: LoadGears; doc: CadDoc; status?: Record<string, MateStatus>; state?: "ok" | "stale" | "unchecked"; onCommit: (d: CadDoc) => void; onResolve?: () => void; onSelect: (id: string | null) => void; onRepick?: (mateId: string, side: "a" | "b" | "c" | "d") => void; onRepickSpring?: (springId: string, side: "a" | "b") => void; repickMate?: string | null; onRun?: (text: string) => void }) {
   const mates = doc.mates ?? [];
   const [closed, setClosed] = useState(false);
-  const name = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? "?";
+  const name = (id: string) => (doc.components && compLabels(doc.components).get(id)) ?? "?";
   // pružiny se ztracenou dosedací plochou patří do seznamu vazeb (reference jako strana vazby) – vlna 22, bod 20, kolo 4
   const lostSprings = lostSpringComps(doc);
   if (!mates.length && !lostSprings.length) return null;
@@ -416,7 +427,7 @@ const SubTree = memo(function SubTree({ comps, depth, all }: { comps: AsmCompone
             <div key={c.id} data-sub-row="">
               <div className={cn("flex items-center gap-2 px-2 py-[2px] text-[12px] text-[#4a5664]", c.hidden && "opacity-45")} style={{ paddingLeft: 8 + depth * 2 }}>
                 {c.source.kind === "asm" ? <CadIcon name="layers" tone="create" className="h-3.5 w-3.5 shrink-0" /> : <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-black/20" style={{ background: c.color ?? "#b9c2cc" }} />}
-                <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                <span className="min-w-0 flex-1 truncate">{compLabel(comps, c)}</span>
                 <LightChip c={c} />
               </div>
               {c.source.kind === "asm" && <SubTree comps={c.source.doc.components ?? []} depth={depth + 1} all={all} />}
@@ -519,7 +530,7 @@ function useCompFaces(doc: CadDoc, compId: string | null): CompFaces {
       const world = matrixToPlacement(l.matrix);
       for (const f of loaded.parts[l.key]?.faces ?? []) {
         const r = faceRow(f.face, f.info, world, f.area);
-        if (r) out.push({ ...r, leafId: l.id, part: l.id !== l.topId ? l.path.slice(1).join(" › ") : undefined });
+        if (r) out.push({ ...r, leafId: l.id, part: partLabel(leaves, l) });
       }
     }
     return out;
@@ -658,11 +669,7 @@ function MatePicker({
     input?.focus();
     input?.select();
   }, [stage, valued]);
-  /** stejně pojmenované komponenty (dva čepy) rozliší pořadové číslo */
-  const optionLabel = (x: AsmComponent) => {
-    const same = others.filter((y) => y.name === x.name);
-    return same.length > 1 ? `${x.name} (${same.indexOf(x) + 1})` : x.name;
-  };
+  const optionLabel = (x: AsmComponent) => compLabel(doc.components, x);
   return (
     <div ref={box} data-mate-picker={mate.mode} className="mt-2 space-y-2 rounded-lg border border-brand/30 bg-[#fbfcfd] p-2">
       <div>

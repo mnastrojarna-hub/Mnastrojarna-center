@@ -18,8 +18,8 @@ export const SAMPLE_GROUPS = [
 
 export type SampleGroupId = (typeof SAMPLE_GROUPS)[number]["id"];
 
-/** průhledné díly (sklo): větrný štít a kryty světel */
-export const SAMPLE_GLASS: Record<string, number> = { H07: 0.35, H04: 0.3, H03: 0.75, H15: 0.75 };
+/** průhledné díly (sklo): větrný štít, kryty světel a nádobka brzdové kapaliny */
+export const SAMPLE_GLASS: Record<string, number> = { H07: 0.35, H04: 0.3, H03: 0.75, H15: 0.75, G06: 0.6 };
 
 export const SAMPLE_FILE = "/cad/ukazky/motorka.glb";
 export const SAMPLE_POSTER = "/cad/docs/motorka.webp";
@@ -71,7 +71,7 @@ export const CAD_SAMPLE: Record<Locale, SampleCopy> = {
   en: {
     title: "A complete motorcycle in one assembly",
     text: `${SAMPLE_PIECES} components in subassemblies, modelled in Mnástrojárna CAD without a single collision. Rotate it, explode it or look at one subassembly at a time.`,
-    posterAlt: "3D model of a adventure motorcycle, created in Mnástrojárna CAD",
+    posterAlt: "3D model of an adventure motorcycle, created in Mnástrojárna CAD",
     start: "View in 3D",
     loading: "Loading model…",
     failed: "The 3D model could not be displayed. Try again or use a browser that supports WebGL.",

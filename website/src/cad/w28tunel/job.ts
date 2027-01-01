@@ -206,7 +206,7 @@ async function solve(s: Setup, n: number, until: number, w: Watch, part: [number
 }
 
 /** hodnoty průměrného pole v místě (souřadnice proudu v mm) */
-function sampler(g: Grid) {
+export function sampler(g: Pick<Grid, "plan" | "t" | "h" | "shift" | "u">) {
   const lv = g.plan.levels.map((l, k) => ({ l, f: g.t.mean(k) }));
   const mask = g.t.mask();
   const cu = 1 / g.u;
@@ -241,7 +241,7 @@ function sampler(g: Grid) {
 
 const MAX_TRI = 90_000;
 /** povrch dílu rozdělený na malé trojúhelníky s cp ve vrcholech; vrací i odpor tlakem */
-function surface(req: TunnelReq, s: Setup, g: Grid) {
+export function surface(req: Pick<TunnelReq, "dir" | "up" | "face">, s: { tri: Float64Array; area: number }, g: Parameters<typeof sampler>[0]) {
   const at = sampler(g);
   let area = 0;
   const T = s.tri.length / 9;

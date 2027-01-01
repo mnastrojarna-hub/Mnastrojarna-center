@@ -9,15 +9,23 @@ type Pt = readonly number[];
 export function visibilityNodes(lines: readonly (readonly Pt[])[], min: number): number[][] {
   let [x0, y0, x1, y1, total, count] = [Infinity, Infinity, -Infinity, -Infinity, 0, 0];
   for (const l of lines)
-    l.forEach((q, i) => {
-      [x0, y0, x1, y1] = [Math.min(x0, q[0]), Math.min(y0, q[1]), Math.max(x1, q[0]), Math.max(y1, q[1])];
-      if (i) [total, count] = [total + Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]), count + 1];
-    });
+    for (let i = 0; i < l.length; i++) {
+      const q = l[i];
+      x0 = Math.min(x0, q[0]);
+      y0 = Math.min(y0, q[1]);
+      x1 = Math.max(x1, q[0]);
+      y1 = Math.max(y1, q[1]);
+      if (!i) continue;
+      total += Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]);
+      count++;
+    }
   const step = Math.max((Math.max(x1 - x0, y1 - y0) || 1) / 500, count ? total / count : 1);
   const w = Math.floor((x1 - x0) / step) + 2;
   const cells = (a: Pt, b: Pt, f: (c: number) => void) => {
-    const [i0, i1] = [Math.floor((Math.min(a[0], b[0]) - x0) / step), Math.floor((Math.max(a[0], b[0]) - x0) / step)];
-    const [j0, j1] = [Math.floor((Math.min(a[1], b[1]) - y0) / step), Math.floor((Math.max(a[1], b[1]) - y0) / step)];
+    const i0 = Math.floor((Math.min(a[0], b[0]) - x0) / step);
+    const i1 = Math.floor((Math.max(a[0], b[0]) - x0) / step);
+    const j0 = Math.floor((Math.min(a[1], b[1]) - y0) / step);
+    const j1 = Math.floor((Math.max(a[1], b[1]) - y0) / step);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(j * w + i);
   };
   // VE28-16: úsečky v jednom poli a políčka v pořadí – sestava s tisíci čarami se jinak brodila mapami a množinami
@@ -28,7 +36,11 @@ export function visibilityNodes(lines: readonly (readonly Pt[])[], min: number):
   let m = 0;
   lines.forEach((l, k) => {
     for (let i = 1; i < l.length; i++) {
-      seg.set([l[i - 1][0], l[i - 1][1], l[i][0], l[i][1]], 4 * m);
+      const o = 4 * m;
+      seg[o] = l[i - 1][0];
+      seg[o + 1] = l[i - 1][1];
+      seg[o + 2] = l[i][0];
+      seg[o + 3] = l[i][1];
       line[m++] = k;
       cells(l[i - 1], l[i], (c) => void from[c + 1]++);
     }
@@ -45,8 +57,10 @@ export function visibilityNodes(lines: readonly (readonly Pt[])[], min: number):
     const n = l.length - 1;
     const at: number[] = [];
     for (let i = 1; i <= n; i++) {
-      const [a, b] = [l[i - 1], l[i]];
-      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+      const a = l[i - 1];
+      const b = l[i];
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
       const long = Math.hypot(dx, dy);
       const mark = ++m;
       cells(a, b, (c) => {
@@ -54,8 +68,10 @@ export function visibilityNodes(lines: readonly (readonly Pt[])[], min: number):
           const o = grid[g];
           if (seen[o] === mark || line[o] === k) continue;
           seen[o] = mark;
-          const [px, py] = [seg[4 * o], seg[4 * o + 1]];
-          const [ex, ey] = [seg[4 * o + 2] - px, seg[4 * o + 3] - py];
+          const px = seg[4 * o];
+          const py = seg[4 * o + 1];
+          const ex = seg[4 * o + 2] - px;
+          const ey = seg[4 * o + 3] - py;
           const det = dx * ey - dy * ex;
           if (Math.abs(det) < 1e-9 * long * Math.hypot(ex, ey)) continue;
           const t = ((px - a[0]) * ey - (py - a[1]) * ex) / det;

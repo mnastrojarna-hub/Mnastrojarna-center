@@ -291,6 +291,8 @@
 "hydraulika válec 63/36 tlak 160 bar průtok 40 l/min [rychlost 0.1 m/s] [zdvih 400] [síla 40 kN [tahem]] [protitlak 5 bar] [účinnost 95]",
 "teplo teplota F1 100 | tok F3 5000 | výkon F2 200 | proudění ostatní 10 20 | zdroj 50 [čas 10 min] [výchozí 20] [dovoleno 120] [lambda=50 c=470] [síť 5] [obrázek] [graf] [pevnost volný | pevnost podpora F1 …]",
 "tunel vzduch 20 | voda 15 | tekutina hustota 1100 viskozita 5 cP rychlost 30 m/s [směr +X] [nahoru +Z] [rychle | jemně] [plocha 0.01 m2] [délka 100 mm] [dovoleno 5 N] [obrázek]",
+"proudění otvory",
+"proudění voda 20 | olej 46 40 | vzduch 20 | tekutina hustota 1100 viskozita 5 cP vstup 1 průtok 20 l/min [vstup F5 rychlost 2 m/s] výstup 2 [tlak 2 bar] [výstup E7] [dovoleno 0.5 bar] [rychle | jemně] [obrázek]",
 "{ … } nebo [ … ] (JSON)",
 "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše|počítač]",
 "nahlásit \"popis\" · nahlásit stav"

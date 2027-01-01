@@ -83,6 +83,31 @@ describe("VE28-13: řada děr jedním řezem", () => {
     expect(text.filter((t) => /Neznámý závit/.test(t))).toHaveLength(1);
   }, 120_000);
 
+  it("odebrané válce v řadě: stejný výsledek jako po jednom, i přes okraj, do kapsy, se dnem a na povrchu", async () => {
+    n = 0;
+    const round = (x: number, y: number, z: number, height: number, radius = 4, more = {}) => ({ id: `v${++n}`, name: `Válec ${n}`, type: "cylinder", radius, height, position: [x, y, z], axis: "Z", mode: "cut", ...more }) as unknown as Feature;
+    const list = [
+      { ...base({ id: "kapsa", name: "Kapsa", size: [60, 40, 10], position: [90, 60, 15], mode: "cut" } as never) },
+      ...Array.from({ length: 24 }, (_, i) => round(12 + (i % 8) * 29, 12 + Math.floor(i / 8) * 60, i % 3 ? -5 : 10, i % 3 ? 40 : 30, 3 + (i % 3))),
+      round(120, 80, -5, 40), // dnem kapsy
+      round(0, 45, -5, 40), // přes okraj
+      round(20, 45, 0, 40), // začíná přesně ve spodní ploše
+      round(60, 45, 8, 9), // dutina uvnitř
+      round(60, 45, -5, 40, 4), // skrz dutinu
+      round(200, 45, 5, 3, 4, { axis: "X" }),
+      round(500, 45, 5, 3), // mimo
+    ];
+    const doc = part(base(), ...list);
+    const one = await snap(doc, false);
+    const spy = vi.spyOn(fastbool, "cutAll");
+    const all = await snap(doc, true);
+    const batched = spy.mock.calls.reduce((k, [, t]) => k + t.length, 0);
+    spy.mockRestore();
+    expect(batched).toBeGreaterThanOrEqual(20);
+    same(one, all);
+    expect(all.stepText).toBe(one.stepText);
+  }, 120_000);
+
   it("řez se opravdu dělá společně a změna díry uprostřed nestaví vše od začátku", async () => {
     n = 0;
     const holes = Array.from({ length: 150 }, (_, i) => hole(8 + (i % 15) * 16, 8 + Math.floor(i / 15) * 15.5, 4 + (i % 3)));

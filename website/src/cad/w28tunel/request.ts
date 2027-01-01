@@ -11,7 +11,6 @@ import { watched } from "../w28hlaseni/quiet";
 import { fluidOf, PATM, soundOf } from "../w28potrubi/fluid";
 import type { Quality, TunnelOut, TunnelReq, V3 } from "./job";
 import type { TunnelCmd, TunnelFluid } from "./parse";
-import type { TunnelSay } from "./tunnel.worker";
 
 /** zadání, které spočítat nejde – věta pro uživatele */
 export class TunnelInput extends Error {}
@@ -85,28 +84,27 @@ export function tunnelReq(c: TunnelCmd, m: Medium, b: Body, o: Budget): TunnelRe
   return { tri: b.tri, face: b.face, dir: c.dir, up: c.up ?? [0, 0, 1], speed: c.speed, rho: m.rho, mu: m.mu, ...(c.area ? { area: c.area * 1e6 } : {}), ...(c.length ? { length: c.length * 1000 } : {}), quality: c.quality, bytes: o.bytes, seconds: o.seconds[c.quality] };
 }
 
-/** výpočet; v prohlížeči ve vlákně, které zrušení ukončí i s pamětí */
-export async function runTunnel(q: TunnelReq, o: { signal?: AbortSignal; progress?: (part: number) => void } = {}): Promise<TunnelOut> {
+/** zprávy vlákna výpočtu */
+export type Say<R> = { part: number } | { out: R } | { error: string };
+/** výpočet; v prohlížeči ve vlákně, které zrušení ukončí i s pamětí, v Node přímo */
+export async function runApart<Q, R>(q: Q, name: string, make: () => Worker, here: (w: { check: () => void; progress?: (part: number) => void }) => Promise<R>, o: { signal?: AbortSignal; progress?: (part: number) => void }): Promise<R> {
   const stop = () => {
     if (o.signal?.aborted) throw new CadCancelled();
   };
   stop();
-  if (typeof Worker === "undefined" || typeof window === "undefined") {
-    const { tunnel } = await import("./job");
-    return tunnel(q, { check: stop, progress: o.progress });
-  }
-  const w = watched(new Worker(new URL("./tunnel.worker.ts", import.meta.url), { type: "module" }), "tunnel");
+  if (typeof Worker === "undefined" || typeof window === "undefined") return here({ check: stop, progress: o.progress });
+  const w = watched(make(), name);
   const abort = new AbortController();
   try {
-    return await new Promise<TunnelOut>((ok, no) => {
+    return await new Promise<R>((ok, no) => {
       o.signal?.addEventListener("abort", () => no(new CadCancelled()), { signal: abort.signal });
-      w.onmessage = (e: MessageEvent<TunnelSay>) => {
+      w.onmessage = (e: MessageEvent<Say<R>>) => {
         const d = e.data;
         if ("part" in d) o.progress?.(d.part);
         else if ("out" in d) ok(d.out);
         else if ("error" in d) no(new Error(d.error));
       };
-      w.onerror = (e) => no(new Error(e.message || "tunnel worker"));
+      w.onerror = (e) => no(new Error(e.message || `${name} worker`));
       w.postMessage(q);
     });
   } finally {
@@ -114,6 +112,8 @@ export async function runTunnel(q: TunnelReq, o: { signal?: AbortSignal; progres
     w.terminate();
   }
 }
+export const runTunnel = (q: TunnelReq, o: { signal?: AbortSignal; progress?: (part: number) => void } = {}): Promise<TunnelOut> =>
+  runApart(q, "tunnel", () => new Worker(new URL("./tunnel.worker.ts", import.meta.url), { type: "module" }), async (w) => (await import("./job")).tunnel(q, w), o);
 /** přetlak v místě [Pa] ze součinitele tlaku */
 export const paOf = (cp: number, m: Medium, speed: number): number => 0.5 * m.rho * speed * speed * cp;
 export { PATM };

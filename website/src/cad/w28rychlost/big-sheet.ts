@@ -11,7 +11,7 @@ export const BIG_SHEET = 20_000;
 export const LAZY_DXF = 100_000;
 /** kolik čar smí dohromady držet paměť spočítaných listů (poslední list zůstává vždy) */
 export const MEMO_POLYS = 400_000;
-/** od kolika čar MCAD sám nezkouší jiný formát a měřítko (každá zkouška = celý další list) */
+/** od kolika čar MCAD sám nezkouší jiný formát a měřítko (každá zkouška = celý další list) a řekne to v hlášení */
 export const NO_TRIALS = 200_000;
 
 /** odpověď jádra: chybějící DXF velkého listu se spočítá při prvním čtení */

@@ -1291,7 +1291,7 @@ export function insertExtras(doc: CadDoc, op: { fixed: boolean; alias?: string }
 export const insertNote = (op: { fixed: boolean; alias?: string }) => `${op.fixed ? tr(" (ukotvená)") : ""}${op.alias?.trim() ? tr(" · přezdívka „{0}“", op.alias.trim()) : ""}`;
 
 /** Řádek seznamu ploch komponenty ve světových souřadnicích sestavy (`leafId` = list – díl; `part` = cesta dílu uvnitř podsestavy). */
-export type CompFaceRow = FaceRow & { leafId: string; part?: string };
+export type CompFaceRow = FaceRow & { leafId: string; part?: string; /** `part` bez pořadí stejných dílů („Kostka“ u „Kostka#2“) */ base?: string };
 
 /** Odkaz na plochu ve výpisu i ve vazbě: `F12`, u dílu v podsestavě `F3@Díl`. */
 export const faceRefText = (r: CompFaceRow) => `F${r.face + 1}${r.part ? `@${r.part.split(" › ").pop()}` : ""}`;
@@ -1312,8 +1312,8 @@ const unitOf = (a: Vec3): Vec3 => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 
-/** `@Díl` za plochou: název dílu v podsestavě, nebo celá cesta „Podsestava › Díl“ */
-export const leafMatch = (part: string | undefined, leaf: string): boolean => fold(part?.split(" › ").pop() ?? "") === fold(leaf) || fold(part ?? "") === fold(leaf);
+/** `@Díl` za plochou: název dílu v podsestavě (u stejných i s pořadím „Kostka#2“), nebo celá cesta „Podsestava › Díl“ */
+export const leafMatch = (r: { part?: string; base?: string }, leaf: string): boolean => [r.part, r.base].some((p) => fold(p?.split(" › ").pop() ?? "") === fold(leaf) || fold(p ?? "") === fold(leaf));
 
 /**
  * Výběr plochy podle čísla nebo pravidla. `need` = druh, který vazba potřebuje (Souosost / šroub válcovou, ostatní rovinnou).
@@ -1334,13 +1334,13 @@ export function pickFace(spec: FaceSpec | undefined, rows: CompFaceRow[], need: 
     throw new Error(tr("{0}chybí plocha komponenty „{1}“ – zadejte F-číslo (sestava plochy \"{1}\") nebo pravidlo (+Z, horní, největší, válcová Ø8); {2}", what, compName, offer(rows)));
   }
   if (spec.index !== undefined) {
-    const hit = rows.filter((r) => r.face === spec.index && (!spec.leaf || leafMatch(r.part, spec.leaf)));
+    const hit = rows.filter((r) => r.face === spec.index && (!spec.leaf || leafMatch(r, spec.leaf)));
     if (!hit.length) throw new Error(tr("{0}komponenta „{1}“ nemá plochu {2}, kterou by vazba uměla použít – {3}", what, compName, spec.raw, offer(rows)));
     if (hit.length > 1) throw new Error(tr("{0}plocha {1} je ve více dílech podsestavy „{2}“ – upřesněte díl: {3}", what, spec.raw, compName, hit.map(faceRefText).join(", ")));
     if (need && hit[0].kind !== need) throw new Error(tr("{0}plocha {1} komponenty „{2}“ je {3} – vazba potřebuje {4} plochu; {5}", what, spec.raw, compName, kindText(hit[0]), need === "cylinder" ? tr("válcovou") : tr("rovinnou"), offer(rows)));
     return { row: hit[0] };
   }
-  let list = spec.leaf ? rows.filter((r) => leafMatch(r.part, spec.leaf!)) : rows;
+  let list = spec.leaf ? rows.filter((r) => leafMatch(r, spec.leaf!)) : rows;
   if (spec.leaf && !list.length) throw new Error(tr("{0}komponenta „{1}“ nemá díl „{2}“ – plocha dílu v podsestavě: +Z@\"Název dílu\"", what, compName, spec.leaf));
   let order: "largest" | "smallest" | null = null;
   let side: Vec3 | null = null;
