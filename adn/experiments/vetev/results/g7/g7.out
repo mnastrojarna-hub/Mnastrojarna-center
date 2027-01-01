@@ -80,3 +80,137 @@ running text test 1200000 characters
 18:47:15 qasc test 926 questions | right per exit [35.6, 41.9, 44.6] | words per second 15415 | e.g. ["Climate is generally described in terms of what?", "Global warming", "local weather conditions"]
 18:47:26 running text: words {'train': 60000, 'dev': 20000, 'test': 60000} | first guess right per exit (test) [44.4, 47.4, 48.4]
 18:47 start gate_m60   [29 min since the start]
+18:49:37 exit 0 heads learned on 35881 questions | agrees with the last exit 75.8 % | right 43.8 % | held-out losses {"0|head_agree": 0.4728, "0|head_right": 0.5883, "0|state_agree": 0.5558, "0|scal_agree": 0.4541, "0|wo_arc_easy": 0.4797, "0|wo_arc_challenge"
+18:50:35 exit 1 heads learned on 35881 questions | agrees with the last exit 86.4 % | right 49.1 % | held-out losses {"1|head_agree": 0.3295, "1|head_right": 0.5773, "1|state_agree": 0.4013, "1|scal_agree": 0.2863}
+18:50:49 running text: heads learned on 60000 words | held-out losses {"t|head_agree": 0.464, "t|head_right": 0.4992}
+18:50 start score_pair   [33 min since the start]
+18:51:37 arc_easy train 2251 questions | right per exit [69.2, 76.1] | words per second 21673 | e.g. ["Which factor will most likely cause a person to develop a fe", "a bacterial population in the ", "a bacterial population in the "]
+18:51:41 arc_easy dev 570 questions | right per exit [69.5, 77.5] | words per second 22680 | e.g. ["Which technology was developed most recently?", "television", "cellular telephone"]
+18:51:54 arc_easy test 2376 questions | right per exit [70.2, 76.6] | words per second 23228 | e.g. ["Which statement best explains why photosynthesis is the foun", "Sunlight is the source of ener", "Sunlight is the source of ener"]
+18:52:01 arc_challenge train 1119 questions | right per exit [35.4, 43.1] | words per second 23574 | e.g. ["George wants to warm his hands quickly by rubbing them. Whic", "dry palms", "dry palms"]
+18:52:04 arc_challenge dev 299 questions | right per exit [31.4, 41.1] | words per second 23497 | e.g. ["Juan and LaKeisha roll a few objects down a ramp. They want ", "Change the height of the ramp.", "Record the details of the inve"]
+18:52:12 arc_challenge test 1172 questions | right per exit [34.9, 43.3] | words per second 23357 | e.g. ["An astronomer observes that a planet rotates faster after a ", "Planetary density will decreas", "Planetary days will become sho"]
+18:53:00 sciq train 11679 questions | right per exit [78.0, 85.0] | words per second 22153 | e.g. ["What type of organism is commonly used in preparation of foo", "viruses", "mesophilic organisms"]
+18:53:05 sciq dev 1000 questions | right per exit [77.6, 84.4] | words per second 22137 | e.g. ["Who proposed the theory of evolution by natural selection?", "Linnaeus", "darwin"]
+18:53:09 sciq test 1000 questions | right per exit [77.5, 83.1] | words per second 20782 | e.g. ["Compounds that are capable of accepting electrons, such as o", "Oxygen", "oxidants"]
+18:53:28 openbookqa train 4957 questions | right per exit [22.3, 27.9] | words per second 22087 | e.g. ["The sun is responsible for", "children growing up and gettin", "plants sprouting, blooming and"]
+18:53:30 openbookqa dev 500 questions | right per exit [21.8, 26.8] | words per second 22465 | e.g. ["Frilled sharks and angler fish live far beneath the surface ", "fish", "Deep sea animals"]
+18:53:33 openbookqa test 500 questions | right per exit [22.4, 28.2] | words per second 22497 | e.g. ["A person wants to start saving money so that they can afford", "quit eating lunch out", "quit eating lunch out"]
+18:54:18 commonsense_qa train 8741 questions | right per exit [43.7, 53.9] | words per second 22236 | e.g. ["Why does a person find a routine odd when things go astray?", "even", "habitual"]
+18:54:23 commonsense_qa dev 1000 questions | right per exit [45.2, 53.9] | words per second 22270 | e.g. ["What can someone do to end relaxing?", "stress", "invigorating"]
+18:54:30 commonsense_qa test 1221 questions | right per exit [43.3, 56.6] | words per second 22455 | e.g. ["A revolving door is convenient for two direction travel, but", "bank", "bank"]
+18:55:16 qasc train 7134 questions | right per exit [27.3, 35.2] | words per second 21703 | e.g. ["what happens in response to change in environment?", "density changes", "lifeforms change their pattern"]
+18:55:22 qasc dev 1000 questions | right per exit [29.1, 36.5] | words per second 21885 | e.g. ["What does Lake Tahoe originate from?", "An ocean", "A mountain stream"]
+18:55:28 qasc test 926 questions | right per exit [42.7, 53.0] | words per second 21678 | e.g. ["Climate is generally described in terms of what?", "Global warming", "local weather conditions"]
+18:55:38 running text: words {'train': 60000, 'dev': 20000, 'test': 60000} | first guess right per exit (test) [46.9, 51.2]
+18:55 start gate_pair   [37 min since the start]
+18:57:28 exit 0 heads learned on 35881 questions | agrees with the last exit 76.3 % | right 50.0 % | held-out losses {"0|head_agree": 0.4451, "0|head_right": 0.5509, "0|state_agree": 0.5391, "0|scal_agree": 0.4337, "0|wo_arc_easy": 0.4538, "0|wo_arc_challenge"
+18:57:40 running text: heads learned on 60000 words | held-out losses {"t|head_agree": 0.4721, "t|head_right": 0.4978}
+==== TABLE ====
+model          set levels                  gate  share_small  right_small  right_full  right_whole  whole_minus_full  same_as_full  compute
+  m35          all    1>3                margin         38.4         48.0        56.3         55.8             -0.58          98.1    0.685
+  m35          all    1>3            head_agree         27.8         48.0        56.3         56.0             -0.35          99.0    0.777
+  m35          all    1>3            head_right         12.3         48.0        56.3         56.2             -0.19          99.4    0.910
+  m35          all    1>3           state_agree          5.6         48.0        56.3         56.0             -0.33          99.1    0.969
+  m35          all    1>3            scal_agree         39.4         48.0        56.3         55.7             -0.64          98.1    0.676
+  m35          all    1>3        head_agree@300          8.2         48.0        56.3         55.8             -0.50          98.7    0.946
+  m35          all    1>3       head_agree@1000          8.8         48.0        56.3         55.9             -0.40          98.8    0.941
+  m35          all    1>3       head_agree@3000         12.9         48.0        56.3         55.8             -0.53          98.9    0.905
+  m35          all    1>3      head_agree@10000         22.2         48.0        56.3         56.1             -0.28          99.0    0.825
+  m35          all    1>3                random          5.2         48.0        56.3         55.9             -0.49          99.0    0.972
+  m35          all    1>3                oracle         87.9         48.0        56.3         60.2              3.84          88.7    0.257
+  m35          all    1>3 head_agree_unseen_set         29.4         48.0        56.3         55.8             -0.50          98.6    0.763
+  m35          all    2>3                margin         78.2         54.3        56.3         55.5             -0.86          95.6    0.584
+  m35          all    2>3            head_agree         78.5         54.3        56.3         55.3             -1.06          93.8    0.583
+  m35          all    2>3            head_right         32.1         54.3        56.3         56.0             -0.36          98.4    0.852
+  m35          all    2>3           state_agree         28.6         54.3        56.3         55.7             -0.68          97.0    0.872
+  m35          all    2>3            scal_agree         73.4         54.3        56.3         55.8             -0.54          96.7    0.612
+  m35          all    2>3                random         40.3         54.3        56.3         55.4             -0.96          94.7    0.804
+  m35          all    2>3                oracle         94.4         54.3        56.3         59.9              3.52          92.4    0.490
+  m35          all  1>2>3            head_agree         17.2         48.0        56.3         55.3             -1.00          94.3    0.556
+  m35 running text    1>3                margin         53.5         43.4        46.9         46.2             -0.70          95.3    0.554
+  m35 running text    1>3                random         18.1         43.4        46.9         46.3             -0.63          95.2    0.861
+  m35 running text    1>3            head_agree         46.5         43.4        46.9         46.4             -0.54          96.4    0.615
+  m35 running text    1>3            head_right         30.2         43.4        46.9         46.4             -0.53          98.0    0.756
+  m35 running text    1>3                oracle         93.3         43.4        46.9         50.2               NaN           NaN    0.210
+ m35q          all    1>3                margin         35.1         47.2        54.4         54.0             -0.40          98.1    0.713
+ m35q          all    1>3            head_agree         32.1         47.2        54.4         53.8             -0.64          98.2    0.740
+ m35q          all    1>3            head_right         13.4         47.2        54.4         54.1             -0.26          99.1    0.901
+ m35q          all    1>3           state_agree          8.2         47.2        54.4         53.9             -0.49          98.6    0.946
+ m35q          all    1>3            scal_agree         34.7         47.2        54.4         54.1             -0.33          98.0    0.717
+ m35q          all    1>3        head_agree@300          8.7         47.2        54.4         53.9             -0.49          98.4    0.942
+ m35q          all    1>3       head_agree@1000         11.6         47.2        54.4         53.8             -0.56          98.2    0.916
+ m35q          all    1>3       head_agree@3000         11.3         47.2        54.4         54.1             -0.32          99.1    0.920
+ m35q          all    1>3      head_agree@10000         17.8         47.2        54.4         54.3             -0.11          99.3    0.863
+ m35q          all    1>3                random          7.6         47.2        54.4         53.8             -0.56          98.2    0.951
+ m35q          all    1>3                oracle         87.8         47.2        54.4         59.4              5.05          86.9    0.258
+ m35q          all    1>3 head_agree_unseen_set         24.5         47.2        54.4         54.1             -0.31          98.7    0.805
+ m35q          all    2>3                margin         98.2         52.7        54.4         52.9             -1.49          86.4    0.468
+ m35q          all    2>3            head_agree         96.4         52.7        54.4         53.0             -1.45          87.2    0.479
+ m35q          all    2>3            head_right         76.1         52.7        54.4         53.0             -1.42          91.7    0.597
+ m35q          all    2>3           state_agree         52.0         52.7        54.4         53.4             -0.99          93.2    0.736
+ m35q          all    2>3            scal_agree         94.7         52.7        54.4         53.0             -1.36          88.5    0.489
+ m35q          all    2>3                random         44.2         52.7        54.4         53.7             -0.72          93.8    0.781
+ m35q          all    2>3                oracle         94.3         52.7        54.4         58.4              4.02          91.2    0.491
+ m35q          all  1>2>3            head_agree          9.7         47.2        54.4         53.3             -1.11          89.6    0.502
+ m35q running text    1>3                margin         46.9         42.9        46.5         45.9             -0.56          96.2    0.611
+ m35q running text    1>3                random         13.5         42.9        46.5         45.9             -0.56          96.1    0.900
+ m35q running text    1>3            head_agree         42.2         42.9        46.5         46.0             -0.45          96.9    0.652
+ m35q running text    1>3            head_right         25.4         42.9        46.5         46.1             -0.38          98.6    0.797
+ m35q running text    1>3                oracle         92.8         42.9        46.5         50.1               NaN           NaN    0.214
+  m60          all    1>3                margin         37.7         46.9        55.1         54.6             -0.54          98.1    0.691
+  m60          all    1>3            head_agree         37.1         46.9        55.1         54.4             -0.76          97.9    0.696
+  m60          all    1>3            head_right         12.7         46.9        55.1         54.9             -0.21          99.4    0.907
+  m60          all    1>3           state_agree          7.4         46.9        55.1         54.8             -0.33          98.8    0.953
+  m60          all    1>3            scal_agree         35.1         46.9        55.1         54.6             -0.49          98.6    0.713
+  m60          all    1>3        head_agree@300         12.1         46.9        55.1         54.3             -0.81          97.9    0.912
+  m60          all    1>3       head_agree@1000         11.9         46.9        55.1         54.6             -0.49          98.6    0.914
+  m60          all    1>3       head_agree@3000         13.5         46.9        55.1         54.8             -0.32          98.9    0.900
+  m60          all    1>3      head_agree@10000         24.6         46.9        55.1         54.6             -0.47          98.7    0.804
+  m60          all    1>3                random          5.5         46.9        55.1         54.8             -0.33          98.9    0.969
+  m60          all    1>3                oracle         87.7         46.9        55.1         59.1              4.00          88.1    0.258
+  m60          all    1>3 head_agree_unseen_set         27.6         46.9        55.1         54.7             -0.40          98.7    0.778
+  m60          all    2>3                margin         78.8         53.6        55.1         54.6             -0.49          94.8    0.581
+  m60          all    2>3            head_agree         77.0         53.6        55.1         54.4             -0.69          94.0    0.591
+  m60          all    2>3            head_right         66.9         53.6        55.1         54.5             -0.65          93.6    0.650
+  m60          all    2>3           state_agree         44.5         53.6        55.1         54.3             -0.81          94.5    0.780
+  m60          all    2>3            scal_agree         78.0         53.6        55.1         54.6             -0.53          95.2    0.586
+  m60          all    2>3                random         36.9         53.6        55.1         54.5             -0.61          94.8    0.824
+  m60          all    2>3                oracle         94.6         53.6        55.1         59.0              3.88          91.2    0.489
+  m60          all  1>2>3            head_agree         22.9         46.9        55.1         54.5             -0.67          94.7    0.554
+  m60 running text    1>3                margin         47.8         44.4        48.4         47.8             -0.59          96.6    0.603
+  m60 running text    1>3                random         14.5         44.4        48.4         47.7             -0.66          96.0    0.891
+  m60 running text    1>3            head_agree         42.8         44.4        48.4         47.9             -0.46          97.2    0.647
+  m60 running text    1>3            head_right         31.3         44.4        48.4         47.8             -0.58          97.9    0.746
+  m60 running text    1>3                oracle         92.7         44.4        48.4         51.7               NaN           NaN    0.215
+ pair          all    1>2                margin         40.5         54.0        62.3         61.3             -1.00          97.6    0.806
+ pair          all    1>2            head_agree         31.0         54.0        62.3         61.8             -0.44          98.7    0.901
+ pair          all    1>2            head_right         22.0         54.0        62.3         61.7             -0.58          98.7    0.991
+ pair          all    1>2           state_agree         11.0         54.0        62.3         61.7             -0.56          98.7    1.101
+ pair          all    1>2            scal_agree         40.8         54.0        62.3         61.2             -1.10          97.7    0.803
+ pair          all    1>2        head_agree@300         16.2         54.0        62.3         61.4             -0.89          97.5    1.049
+ pair          all    1>2       head_agree@1000         12.9         54.0        62.3         61.5             -0.78          98.3    1.083
+ pair          all    1>2       head_agree@3000         13.8         54.0        62.3         61.9             -0.42          98.5    1.073
+ pair          all    1>2      head_agree@10000         25.8         54.0        62.3         61.7             -0.61          98.5    0.954
+ pair          all    1>2                random          9.3         54.0        62.3         61.3             -0.97          97.9    1.119
+ pair          all    1>2                oracle         87.7         54.0        62.3         66.4              4.06          89.3    0.335
+ pair          all    1>2 head_agree_unseen_set         34.6         54.0        62.3         61.4             -0.86          98.1    0.866
+ pair running text    1>2                margin         49.6         46.9        51.2         50.7             -0.50          96.0    0.716
+ pair running text    1>2                random         12.1         46.9        51.2         50.7             -0.53          96.7    1.090
+ pair running text    1>2            head_agree         41.9         46.9        51.2         50.8             -0.46          96.8    0.793
+ pair running text    1>2            head_right         36.6         46.9        51.2         50.5             -0.68          97.0    0.845
+ pair running text    1>2                oracle         91.9         46.9        51.2         54.9               NaN           NaN    0.292
+==== END ====
+P1 (the small part settles at least 40 % of the questions at the quality of the whole): NOT met. the small part answers 27.8 % of the test questions; the whole is right in 56.0 %, the full model alone in 56.3 % (difference -0.35, interval -0.54 to -0.17); the small part alone 48.0 %; a hand-over by chance: 5.2 %; one that knows where the small part fails: 87.9 %
+P2 (the learned head beats the untrained threshold): NOT met. learned head 27.8 %, threshold on the gap between the two best choices 38.4 % (its whole: -0.58 from the full model)
+P3 (a head learned without right answers is as good as one learned with them): met. learned from agreement with the full model 27.8 %, learned from right answers 12.3 % (its whole: -0.19)
+P4 (the pyramid of two levels needs at most 0.75 of the full model's computation): NOT met. computation 0.777 of the full model alone; between two models that share nothing the same hand-over would need 0.874
+P5 (three levels save at least 0.05 more than two): met. two levels 0.777, three levels 0.556 (small part 17.2 %, middle 59.3 %, whole -1.0 from the full model)
+P6 (with 4.5 bits a weight the small part settles as many questions, within 5 points): met. exact weights 27.8 %, 4.5 bits 32.1 % (its full model is right in 54.4 %, the exact one in 56.3 %; computation 0.74)
+P7 (a head that never saw a question set still settles at least half as many of its questions): met. set not seen by the head: 29.4 % (whole -0.5 from the full model); set seen: 27.8 %
+P8 (the share grows with the traffic the head learned from: at least 5 points from 1,000 questions to all): met. share after N questions of traffic: 300: 8.2 % (whole -0.5), 1000: 8.8 % (whole -0.4), 3000: 12.9 % (whole -0.53), 10000: 22.2 % (whole -0.28), all: 27.8 %
+repeat on the same family trained longer (m60): the small one answers 37.1 % (untrained threshold 37.7 %, knowing hand-over 87.7 %), whole -0.76 from the larger alone (54.4 against 55.1 %, the small one alone 46.9 %), computation 0.696
+repeat on two models trained apart (pair): the small one answers 31.0 % (untrained threshold 40.5 %, knowing hand-over 87.7 %), whole -0.44 from the larger alone (61.8 against 62.3 %, the small one alone 54.0 %), computation 0.901
+running text (what a hand-over word by word could reach; the cost of filling in the skipped words' state is not counted): the small part's guess is kept for 46.5 % of the words, first guess right 46.4 % against 46.9 % for the full model, computation 0.615
+18:58 all done in 40 min. Results: /workspace/g7/g7.csv
+run7.sh ended with 0
